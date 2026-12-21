@@ -43,10 +43,9 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {Γ : Set (E × E)} {γ : ℝ}
 
-/-- A step of the proximal-point algorithm with parameter `γ ≥ 0` either leaves the point `a`
-unchanged, or goes from `a` to a point `b` with `a = b + γ u` for some `u ∈ Γ b`. In the second
-case `γ > 0`, or `u = 0` and `b` is the only zero of `Γ`. The second alternative with `γ = 0`
-comes from the convention `0⁻¹ = 0` in the definition of the resolvent. -/
+/-- A resolvent step from `a` to `b` with `γ ≥ 0` either leaves `a` unchanged, has `γ > 0` and
+`(b, γ⁻¹ • (a - b)) ∈ Γ`, or lands at the unique zero of `Γ`. The last case accounts for a
+nontrivial step when `γ = 0`, since `0⁻¹ = 0` in the definition of the resolvent. -/
 private theorem resolvent_step (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (hγ : 0 ≤ γ) (a : E) :
     resolvent Γ γ a = a ∨ (0 < γ ∧ (resolvent Γ γ a, γ⁻¹ • (a - resolvent Γ γ a)) ∈ Γ) ∨
       ((resolvent Γ γ a, 0) ∈ Γ ∧ ∀ z, (z, (0 : E)) ∈ Γ → z = resolvent Γ γ a) := by
@@ -61,15 +60,11 @@ private theorem resolvent_step (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ) (
 private theorem norm_resolvent_sub_sq_add_le (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ)
     (hγ : 0 ≤ γ) (a : E) {z : E} (hz : (z, (0 : E)) ∈ Γ) :
     ‖resolvent Γ γ a - z‖ ^ 2 + ‖a - resolvent Γ γ a‖ ^ 2 ≤ ‖a - z‖ ^ 2 := by
-  rcases resolvent_step hΓ hγ a with h | ⟨hγ, h⟩ | ⟨-, h⟩
+  rcases resolvent_step hΓ hγ a with h | ⟨hγ, -⟩ | ⟨-, h⟩
   · simp [h]
-  · set b := resolvent Γ γ a
-    have hmono := hΓ.prop.nonneg h hz
-    rw [innerₗ_apply_apply, sub_zero, inner_smul_right] at hmono
-    have hnonneg : 0 ≤ ⟪b - z, a - b⟫ := nonneg_of_mul_nonneg_right hmono (inv_pos.2 hγ)
-    have hsplit := norm_add_sq_real (b - z) (a - b)
-    rw [sub_add_sub_comm, add_comm b a, add_sub_add_right_eq_sub] at hsplit
-    linarith
+  · have hJ : resolvent Γ γ z = z := hΓ.prop.resolvent_eq hγ (by simpa using hz)
+    simpa [hJ] using FirmlyNonexpansiveOn.iff_norm_sub_sq_add_le.mp
+      (resolvent_spec hΓ hγ).2 a trivial z trivial
   · simp [h z hz]
 
 /-- If some `w ∈ Γ a` has norm at most `r`, the same holds at the next point of the proximal-point
@@ -85,11 +80,13 @@ private theorem exists_mem_norm_le_resolvent (hΓ : Maximal (IsMonotoneSet (inne
     -- Monotonicity at `(a, w)` and `(b, u)`, where `a - b = γ u`, gives `‖u‖² ≤ ⟪u, w⟫`.
     have hmono := hΓ.prop.nonneg hw h
     have hab : a - resolvent Γ γ a = γ • u := by rw [hu, smul_inv_smul₀ hγ.ne']
-    rw [innerₗ_apply_apply, hab, real_inner_smul_left, mul_nonneg_iff_of_pos_left hγ,
-      inner_sub_right, real_inner_self_eq_norm_sq] at hmono
-    have hcs := real_inner_le_norm u w
-    by_contra! hlt
-    nlinarith [norm_nonneg w]
+    simp only [innerₗ_apply_apply, hab, real_inner_smul_left, inner_sub_right,
+      real_inner_self_eq_norm_sq] at hmono
+    have hsq : ‖u‖ ^ 2 ≤ ⟪u, w⟫ :=
+      le_of_mul_le_mul_left (sub_nonneg.mp hmono) hγ
+    rcases (norm_nonneg u).eq_or_lt with hu₀ | hu₀
+    · exact hu₀.symm.trans_le (norm_nonneg w)
+    · exact le_of_mul_le_mul_left ((sq ‖u‖).symm.trans_le (hsq.trans (real_inner_le_norm u w))) hu₀
   · exact ⟨0, h, norm_zero.trans_le ((norm_nonneg w).trans hwr)⟩
 
 /-- **The proximal-point algorithm converges weakly** (Bauschke–Combettes, Theorem 23.41(i)). Let
@@ -110,13 +107,8 @@ theorem proximalPoint_weakTendsto (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ
     (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (by nlinarith [hstep hc n])
   obtain ⟨p, hp⟩ := hzer
   -- The squared lengths of the steps are summable.
-  have hsum : Summable fun n ↦ ‖x n - x (n + 1)‖ ^ 2 := by
-    refine summable_of_sum_range_le (c := ‖x 0 - p‖ ^ 2) (fun n ↦ sq_nonneg _) fun n ↦ ?_
-    calc ∑ k ∈ Finset.range n, ‖x k - x (k + 1)‖ ^ 2
-        ≤ ∑ k ∈ Finset.range n, (‖x k - p‖ ^ 2 - ‖x (k + 1) - p‖ ^ 2) :=
-          Finset.sum_le_sum fun k _ ↦ by linarith [hstep hp k]
-      _ = ‖x 0 - p‖ ^ 2 - ‖x n - p‖ ^ 2 := Finset.sum_range_sub' (fun k ↦ ‖x k - p‖ ^ 2) n
-      _ ≤ ‖x 0 - p‖ ^ 2 := sub_le_self _ (sq_nonneg _)
+  have hsum : Summable fun n ↦ ‖x n - x (n + 1)‖ ^ 2 :=
+    summable_of_norm_sub_sq_add_le (fun _ ↦ sq_nonneg _) (hstep hp)
   -- Eventually `Γ (x n)` contains elements of norm at most `ε`.
   have hsmall (ε : ℝ) (hε : 0 < ε) : ∀ᶠ n in atTop, ∃ w, (x n, w) ∈ Γ ∧ ‖w‖ ≤ ε := by
     obtain ⟨n, hn⟩ : ∃ n, ‖x n - x (n + 1)‖ < γ n * ε := by
@@ -129,7 +121,9 @@ theorem proximalPoint_weakTendsto (hΓ : Maximal (IsMonotoneSet (innerₗ E)) Γ
     filter_upwards [eventually_ge_atTop (n + 1)] with m hm
     induction m, hm using Nat.le_induction with
     | base =>
-      refine ⟨_, hx n ▸ resolvent_mem ((resolvent_spec hΓ hpos).1 (x n)), ?_⟩
+      refine ⟨(γ n)⁻¹ • (x n - x (n + 1)), ?_, ?_⟩
+      · rw [hx n]
+        exact resolvent_mem ((resolvent_spec hΓ hpos).1 (x n))
       rw [norm_smul, norm_inv, Real.norm_of_nonneg hpos.le, inv_mul_le_iff₀ hpos]
       exact hn.le
     | succ m _ ih => exact hx m ▸ exists_mem_norm_le_resolvent hΓ (hγ m) ih

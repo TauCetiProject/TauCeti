@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 import Mathlib.Analysis.InnerProductSpace.LinearMap
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Convex.Uniform.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.WeakCompact
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
@@ -49,6 +50,17 @@ open Filter Set Topology
 open scoped InnerProductSpace
 
 namespace TauCeti
+
+/-- Nonnegative errors bounded by the decrease in squared distance to a point are summable. -/
+theorem summable_of_norm_sub_sq_add_le {E : Type*} [SeminormedAddCommGroup E] {x : ℕ → E}
+    {p : E} {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
+    (h : ∀ n, ‖x (n + 1) - p‖ ^ 2 + a n ≤ ‖x n - p‖ ^ 2) : Summable a := by
+  refine summable_of_sum_range_le (c := ‖x 0 - p‖ ^ 2) ha fun n ↦ ?_
+  calc ∑ k ∈ Finset.range n, a k
+      ≤ ∑ k ∈ Finset.range n, (‖x k - p‖ ^ 2 - ‖x (k + 1) - p‖ ^ 2) :=
+        Finset.sum_le_sum fun k _ ↦ le_sub_iff_add_le'.mpr (h k)
+    _ = ‖x 0 - p‖ ^ 2 - ‖x n - p‖ ^ 2 := Finset.sum_range_sub' (fun k ↦ ‖x k - p‖ ^ 2) n
+    _ ≤ ‖x 0 - p‖ ^ 2 := sub_le_self _ (sq_nonneg _)
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
