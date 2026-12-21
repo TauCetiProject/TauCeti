@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.LineShift
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
@@ -736,14 +737,6 @@ theorem rationalEmbedding_mul_adelicCenter {γ : unitaryGroupOf V.gram} {a : Mat
 
 variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
   {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V₁ : FramedHermitianSpace E s₁} {V₂ : FramedHermitianSpace E s₂}
-
-omit [Fintype p] [DecidableEq p] in
-/-- The blocks of the skew-hermitian matrix `N - N*`. -/
-private theorem sub_conjTranspose_eq_fromBlocks {R : Type*} [CommRing R] [StarRing R]
-    (N : Matrix (Unit ⊕ p) (Unit ⊕ p) R) :
-    N - Nᴴ = fromBlocks (N.toBlocks₁₁ - N.toBlocks₁₁ᴴ) (-(N.toBlocks₂₁ᴴ - N.toBlocks₁₂))
-      (N.toBlocks₂₁ᴴ - N.toBlocks₁₂)ᴴ (N.toBlocks₂₂ - N.toBlocks₂₂ᴴ) := by
-  ext (i | i) (k | k) <;> simp [toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]
 
 /-- **The centre along a frame with one more column.** Let `u` be a column of the core of `D`, and
 let `A` and `C` be splittings of the same space with frames `ι u` and `(ι u, k)`. Then
