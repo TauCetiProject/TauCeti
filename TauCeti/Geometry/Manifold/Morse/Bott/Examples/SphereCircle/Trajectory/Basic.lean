@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.KleinBottle
 public import TauCeti.Geometry.Manifold.Riemannian.Prod.Gradient
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Sphere.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Prod
@@ -102,6 +103,8 @@ made here.
   on the equator.
 * `TauCeti.existsUnique_mk_eq_sphereCircleSlice`: each curve `[t, γ]` from `C` to `D` meets the
   slice exactly once.
+* `TauCeti.exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero`: for `v ≠ 0` a linear
+  isometry `j` defining the slice exists.
 
 ## References
 
@@ -427,6 +430,50 @@ theorem exists_isMIntegralCurve_neg_mgradient_sphereCircleHeight_sphereCircleSli
       hcrit s, hγ0]
   · rw [hγ0, sphereHeight_apply]
     simp [hju z]
+
+/-- **A plane isometry for the slice.** If `v ≠ 0` is orthogonal to the unit vector `u`, some
+linear isometry `j : ℂ → E` with values in `u^⊥` satisfies `ρ ∘ j = j ∘ conj` for the reflection
+`ρ` across `v^⊥`: it sends `1` to a unit vector orthogonal to `u` and `v`, and `i` to `v / ‖v‖`.
+So the slice `TauCeti.sphereCircleSlice` of the trajectories from `(N, π)` to `(S, π)` exists
+whenever `v ≠ 0`. -/
+theorem exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero (hv : v ≠ 0)
+    (huv : ⟪v, (u : E)⟫ = 0) :
+    ∃ j : ℂ →ₗᵢ[ℝ] E,
+      (∀ z, (ℝ ∙ v)ᗮ.reflection (j z) = j (starRingEnd ℂ z)) ∧ ∀ z, ⟪j z, (u : E)⟫ = 0 := by
+  -- A nonzero vector `w₀` orthogonal to `u` and `v`, as `E` has dimension three.
+  obtain ⟨w₀, hw₀, hw₀0⟩ := exists_ne_zero_mem_orthogonal_pair
+    (Fact.out : finrank ℝ E = 2 + 1).ge (u : E) v
+  have hw₀u : ⟪(u : E), w₀⟫ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (by simp)) hw₀
+  have hw₀v : ⟪v, w₀⟫ = 0 :=
+    Submodule.inner_right_of_mem_orthogonal (Submodule.subset_span (by simp)) hw₀
+  -- The images `w` of `1` and `v'` of `i`.
+  set w := ‖w₀‖⁻¹ • w₀
+  set v' := ‖v‖⁻¹ • v
+  have hw : ‖w‖ = 1 := norm_smul_inv_norm hw₀0
+  have hv' : ‖v'‖ = 1 := norm_smul_inv_norm hv
+  have hwv' : ⟪w, v'⟫ = 0 := by
+    simp [w, v', inner_smul_left, inner_smul_right, real_inner_comm, hw₀v]
+  have hwu : ⟪w, (u : E)⟫ = 0 := by rw [real_inner_comm]; simp [w, inner_smul_right, hw₀u]
+  have hv'u : ⟪v', (u : E)⟫ = 0 := by simp [v', inner_smul_left, huv]
+  -- `ρ` fixes `w ∈ v^⊥` and negates `v'`.
+  have hρw : (ℝ ∙ v)ᗮ.reflection w = w := Submodule.reflection_mem_subspace_eq_self
+    (Submodule.mem_orthogonal_singleton_iff_inner_right.2 (by simp [w, inner_smul_right, hw₀v]))
+  have hρv' : (ℝ ∙ v)ᗮ.reflection v' = -v' := by
+    simp [v', Submodule.reflection_orthogonalComplement_singleton_eq_neg]
+  clear_value w v'
+  refine ⟨{ toLinearMap := Complex.reLm.smulRight w + Complex.imLm.smulRight v'
+            norm_map' := fun z ↦ ?_ }, fun z ↦ ?_, fun z ↦ ?_⟩
+  · -- `‖Re z • w + Im z • v'‖² = (Re z)² + (Im z)²`, since `w` and `v'` are orthonormal.
+    refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+    have h := norm_add_sq_eq_norm_sq_add_norm_sq_real
+      (x := z.re • w) (y := z.im • v') (by simp [inner_smul_left, inner_smul_right, hwv'])
+    simp only [LinearMap.add_apply, LinearMap.smulRight_apply, Complex.reLm_coe,
+      Complex.imLm_coe]
+    rw [sq, h, norm_smul, norm_smul, hw, hv', Complex.sq_norm, Complex.normSq_apply]
+    simp only [Real.norm_eq_abs, mul_one, abs_mul_abs_self]
+  · simp [hρw, hρv']
+  · simp [inner_add_left, inner_smul_left, hwu, hv'u]
 
 end Slice
 
