@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Group.AddChar.Basic
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Identity
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Parabolic
+import TauCeti.LinearAlgebra.RootSystem.Weyl.WeylVectorMultiple
 
 /-!
 # Weyl alternating phase sums
@@ -39,17 +40,23 @@ among the finite sums `B` that hold for every additive character `e`.
   by `c`, `B(x + t, y) = c B(x, y)` (`RootPairing.weylPhaseSum_add_left_of_forall_eq`). The scalar
   `c` may depend on the column `y`; the rows of `x + t` and `x` are proportional when a single `c`
   serves for every column `y`.
+* Negating either argument inverts the phase, `B_e(-x, y) = B_e(x, -y) = B_{e⁻¹}(x, y)`
+  (`RootPairing.weylPhaseSum_neg_left`, `RootPairing.weylPhaseSum_neg_right`).
 * Duality: `λ ↦ -w₀ λ` replaces the phase by its inverse,
   `B_e(-w₀ λ + ρ, y) = ε(w₀) B_{e⁻¹}(λ + ρ, y)`
   (`RootPairing.weylPhaseSum_neg_longestElement_smul_add_weylVector`), so the normalized ratios of
   the dual label are those of the inverse phase
   (`RootPairing.weylPhaseSum_neg_longestElement_smul_add_weylVector_div`).
-* The unit row is a product over the positive roots, by the Weyl denominator identity:
+* The unit row is a product over the positive roots, by the Weyl denominator identity in its
+  un-shifted form `e^{ρ} Δ = ∑_{w ∈ W} ε(w) e^{w ρ}`
+  (`TauCeti.single_weylVector_mul_weylNumerator`):
   `B(x, ρ) = ∏_{α > 0} (e((x, α)/2) - e(-(x, α)/2))`
   (`RootPairing.weylPhaseSum_weylVector_right`, and `RootPairing.weylPhaseSum_weylVector_left` for
   the row `B(ρ, y)`). When `n = ⟨x, α^∨⟩` is an integer the factor of `α` is `q_α^{n} - q_α^{-n}`
-  with `q_α = e((α, α)/4)` (`RootPairing.weylPhaseSum_weylVector_right_eq_prod_zpow`); for the
-  phase above `q_α = q^{(α, α)/2}` with `q = s^L`. Hence, when `B(ρ, ρ) ≠ 0`, the ratio
+  with `q_α = e((α, α)/4)`, a unit of the coefficient ring
+  (`RootPairing.weylPhaseSum_weylVector_right_eq_prod_units_zpow`, and
+  `RootPairing.weylPhaseSum_weylVector_right_eq_prod_zpow` over a field); for the phase above
+  `q_α = q^{(α, α)/2}` with `q = s^L`. Hence, when `B(ρ, ρ) ≠ 0`, the ratio
   `B(λ + ρ, ρ) / B(ρ, ρ)` is the quantum Weyl dimension
   `∏_{α > 0} [⟨λ + ρ, α^∨⟩]_{q_α} / [⟨ρ, α^∨⟩]_{q_α}`.
 * In a domain, `B(x, ρ) ≠ 0` if and only if `e((x, α)) ≠ 1` for every positive root `α`
@@ -107,11 +114,9 @@ theorem weylPhaseSum_smul_right (v : P.weylGroup) (x y : M) :
 theorem weylPhaseSum_comm (x y : M) : weylPhaseSum P b B e x y = weylPhaseSum P b B e y x := by
   rw [weylPhaseSum_def, weylPhaseSum_def]
   refine Fintype.sum_bijective (·⁻¹) inv_involutive.bijective _ _ fun w ↦ ?_
-  rw [map_inv, Int.units_inv_eq_self, ← InvariantForm.apply_weylGroup_smul P (B := B) w⁻¹ x (w • y),
-    inv_smul_smul]
-  have hB := B.symm.eq (w⁻¹ • x) y
+  have hB := B.symm.eq x (w • y)
   rw [RingHom.id_apply] at hB
-  rw [hB]
+  rw [map_inv, Int.units_inv_eq_self, hB, B.apply_weylGroup_smul_left w y x]
 
 /-- **The Weyl phase sum is alternating in its first argument**: `B(v x, y) = ε(v) B(x, y)`. -/
 @[simp]
@@ -145,8 +150,7 @@ theorem weylPhaseSum_eq_zero_of_smul_eq_self {v : P.weylGroup}
 theorem weylPhaseSum_eq_zero_of_coroot'_eq_zero {i : ι} {x : M}
     (hx : P.coroot' i x = 0) (y : M) : weylPhaseSum P b B e x y = 0 :=
   weylPhaseSum_eq_zero_of_smul_eq_self P b B e (weylSign_ofIdx P b i)
-    (by rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, hx, zero_smul,
-      sub_zero]) y
+    (ofIdx_smul_eq_self_of_coroot'_eq_zero hx) y
 
 /-- **Translations with constant phase rescale the Weyl phase sum.** If `e((t, w y))` takes the
 same value `c` for every `w ∈ W`, then `B(x + t, y) = c B(x, y)`. -/
@@ -163,6 +167,13 @@ theorem weylPhaseSum_add_left_of_forall_eq {t y : M} {c : A}
 theorem weylPhaseSum_neg_left (x y : M) :
     weylPhaseSum P b B e (-x) y = weylPhaseSum P b B e⁻¹ x y := by
   simp only [weylPhaseSum_def, map_neg, LinearMap.neg_apply, AddChar.inv_apply]
+
+/-- Negating the second argument of the Weyl phase sum inverts the phase:
+`B_e(x, -y) = B_{e⁻¹}(x, y)`. -/
+@[simp]
+theorem weylPhaseSum_neg_right (x y : M) :
+    weylPhaseSum P b B e x (-y) = weylPhaseSum P b B e⁻¹ x y := by
+  rw [weylPhaseSum_comm, weylPhaseSum_neg_left, weylPhaseSum_comm]
 
 end Basic
 
@@ -212,32 +223,24 @@ theorem weylPhaseSum_weylVector_right (x : M) :
     weylPhaseSum P b B e x (weylVector P b) =
       ∏ i ∈ posRootsFinset P b,
         (e (⅟(2 : R) * B.form x (P.root i)) - e (-(⅟(2 : R) * B.form x (P.root i)))) := by
-  -- Evaluate the Weyl denominator identity `Δ = N(0)` at the torus point `e((x, -))`.
+  -- Evaluate `e^{ρ} Δ = ∑_{w ∈ W} ε(w) e^{w ρ}`, the un-shifted Weyl numerator at `0` together with
+  -- the denominator identity `Δ = N(0)`, at the torus point `e((x, -))`.
+  have hΔ := single_weylVector_mul_weylNumerator P b 0
+  rw [← weylDenominator_eq_weylNumerator_zero] at hΔ
   have h := congrArg
-    (AddMonoidAlgebra.lift ℤ A M (e.compAddMonoidHom (B.form x).toAddMonoidHom).toMonoidHom)
-    (weylDenominator_eq_weylNumerator_zero P b)
-  simp only [weylDenominator_def, weylNumerator_def, map_prod, map_sub, map_one, map_sum,
+    (AddMonoidAlgebra.lift ℤ A M (e.compAddMonoidHom (B.form x).toAddMonoidHom).toMonoidHom) hΔ
+  simp only [weylDenominator_def, map_mul, map_prod, map_sub, map_one, map_sum,
     AddMonoidAlgebra.lift_single, AddChar.toMonoidHom_apply, AddChar.compAddMonoidHom_apply,
-    toAdd_ofAdd, LinearMap.toAddMonoidHom_coe, one_smul, dotAction_def, zero_add] at h
+    toAdd_ofAdd, LinearMap.toAddMonoidHom_coe, one_smul, zero_add] at h
   have hρ : e (B.form x (weylVector P b)) =
       ∏ i ∈ posRootsFinset P b, e (⅟(2 : R) * B.form x (P.root i)) := by
     rw [weylVector_def, twoWeylVector_def, map_smul, map_sum, smul_eq_mul, Finset.mul_sum,
       AddChar.map_sum_eq_prod]
-  calc weylPhaseSum P b B e x (weylVector P b)
-      = e (B.form x (weylVector P b)) * ∑ w : P.weylGroup,
-          (weylSign P b w : ℤ) • e (B.form x (w • weylVector P b - weylVector P b)) := by
-        rw [weylPhaseSum_def, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun w _ ↦ ?_
-        rw [mul_smul_comm, ← AddChar.map_add_eq_mul, map_sub, add_sub_cancel]
-    _ = e (B.form x (weylVector P b)) *
-          ∏ i ∈ posRootsFinset P b, (1 - e (B.form x (-P.root i))) := by
-        simp only [map_sub, h]
-    _ = _ := by
-        rw [hρ, ← Finset.prod_mul_distrib]
-        refine Finset.prod_congr rfl fun i _ ↦ ?_
-        rw [mul_sub, mul_one, ← AddChar.map_add_eq_mul, map_neg]
-        congr 2
-        linear_combination B.form x (P.root i) * mul_invOf_self (2 : R)
+  rw [weylPhaseSum_def, ← h, hρ, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [mul_sub, mul_one, ← AddChar.map_add_eq_mul, map_neg]
+  congr 2
+  linear_combination B.form x (P.root i) * mul_invOf_self (2 : R)
 
 /-- **The unit row of the Weyl phase sum**: `B(ρ, y) = ∏_{α > 0} (e((y, α)/2) - e(-(y, α)/2))`. -/
 theorem weylPhaseSum_weylVector_left (y : M) :
@@ -263,16 +266,18 @@ theorem weylPhaseSum_weylVector_right_ne_zero_iff [IsDomain A] (x : M) :
   rw [h, mul_ne_zero_iff, and_iff_right (e.val_isUnit _).ne_zero, sub_ne_zero]
 
 /-- **The unit row in quantum-integer form.** If `x` has integer coroot values `⟨x, α^∨⟩ = n_α`
-on the positive roots, then `B(x, ρ) = ∏_{α > 0} (q_α ^ n_α - q_α ^ (-n_α))` with
-`q_α = e((α, α)/4)`. When `e` agrees with `t ↦ s^{2 L t}` on the values involved,
-`q_α = q^{(α, α)/2}` with `q = s^L`, which is `q^{d_α}` for the form with `(α, α) = 2` on short
-roots. -/
-theorem weylPhaseSum_weylVector_right_eq_prod_zpow {F : Type*} [Field F] (e : AddChar R F)
-    (x : M) (n : ι → ℤ) (hn : ∀ i ∈ posRootsFinset P b, P.coroot' i x = n i) :
+on the positive roots, then `B(x, ρ) = ∏_{α > 0} (q_α ^ n_α - q_α ^ (-n_α))`, where `q_α` is the
+unit `e((α, α)/4)` of the coefficient ring. When `e` agrees with `t ↦ s^{2 L t}` on the values
+involved, `q_α = q^{(α, α)/2}` with `q = s^L`, which is `q^{d_α}` for the form with `(α, α) = 2`
+on short roots. -/
+theorem weylPhaseSum_weylVector_right_eq_prod_units_zpow (x : M) (n : ι → ℤ)
+    (hn : ∀ i ∈ posRootsFinset P b, P.coroot' i x = n i) :
     weylPhaseSum P b B e x (weylVector P b) =
       ∏ i ∈ posRootsFinset P b,
-        (e (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)) ^ n i -
-          e (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)) ^ (-n i)) := by
+        (((e.toMonoidHom.toHomUnits (Multiplicative.ofAdd
+              (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)))) ^ n i : Aˣ) -
+          ((e.toMonoidHom.toHomUnits (Multiplicative.ofAdd
+              (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)))) ^ (-n i) : Aˣ) : A) := by
   rw [weylPhaseSum_weylVector_right]
   refine Finset.prod_congr rfl fun i hi ↦ ?_
   have h : ⅟(2 : R) * B.form x (P.root i) =
@@ -282,7 +287,21 @@ theorem weylPhaseSum_weylVector_right_eq_prod_zpow {F : Type*} [Field F] (e : Ad
     rw [zsmul_eq_mul]
     linear_combination (⅟(2 : R) * ⅟(2 : R)) * h2 -
       (⅟(2 : R) * B.form x (P.root i)) * mul_invOf_self (2 : R)
-  rw [h, ← neg_zsmul, AddChar.map_zsmul_eq_zpow, AddChar.map_zsmul_eq_zpow]
+  rw [h, ← neg_zsmul, ← map_zpow e.toMonoidHom.toHomUnits, ← map_zpow e.toMonoidHom.toHomUnits,
+    ← ofAdd_zsmul, ← ofAdd_zsmul]
+  simp only [MonoidHom.coe_toHomUnits, AddChar.toMonoidHom_apply, toAdd_ofAdd]
+
+/-- **The unit row in quantum-integer form, over a field.** If `x` has integer coroot values
+`⟨x, α^∨⟩ = n_α` on the positive roots, then `B(x, ρ) = ∏_{α > 0} (q_α ^ n_α - q_α ^ (-n_α))` with
+`q_α = e((α, α)/4)`. -/
+theorem weylPhaseSum_weylVector_right_eq_prod_zpow {F : Type*} [Field F] (e : AddChar R F)
+    (x : M) (n : ι → ℤ) (hn : ∀ i ∈ posRootsFinset P b, P.coroot' i x = n i) :
+    weylPhaseSum P b B e x (weylVector P b) =
+      ∏ i ∈ posRootsFinset P b,
+        (e (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)) ^ n i -
+          e (⅟(2 : R) * ⅟(2 : R) * B.form (P.root i) (P.root i)) ^ (-n i)) := by
+  simp only [weylPhaseSum_weylVector_right_eq_prod_units_zpow P b B e x n hn,
+    Units.val_zpow_eq_zpow_val, MonoidHom.coe_toHomUnits, AddChar.toMonoidHom_apply, toAdd_ofAdd]
 
 end Product
 
