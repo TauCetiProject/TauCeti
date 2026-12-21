@@ -13,7 +13,6 @@ import TauCeti.Analysis.Complex.Poisson.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MinimumPrinciple
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.Lebesgue.CompactlySupported
-import TauCeti.Topology.Instances.EReal
 
 /-!
 # The Poisson inequality for superharmonic functions on a disk
@@ -23,18 +22,19 @@ disk `closedBall c R`. This file shows that `s` dominates in the open disk the p
 integral (`TauCeti.planarPoissonIntegral`) of every continuous minorant on the circle
 `sphere c R`, and that the restriction of `s` to the circle, parametrized by
 `θ ↦ circleMap c R θ`, is circle integrable and finite almost everywhere as soon as `s` is finite
-at one point of the open disk.
+at one point of the open disk. In particular `s` dominates in the open disk the Poisson integral
+of its own values on the circle.
 
 The argument is the classical one. For continuous boundary data `g ≤ s` on the circle, the Poisson
 integral `P[g]` extended by `g` on the circle is harmonic in the disk and continuous on its
-closure (`TauCeti.continuousOn_piecewise_planarPoissonIntegral`), so the comparison principle
-`TauCeti.SubharmonicOn.le_of_liminf_sub_nonneg` gives `P[g] ≤ s` in the disk. A real lower bound
-`a` of `s` on the compact circle exists by lower semicontinuity, and the positive part of `s - a`
-on the circle is the increasing limit of continuous functions; monotone convergence bounds the
-lower integral of `K(x, ·) (s - a)⁺` by `2π (s(x) - a)⁺`, where `K = poissonKernel c x`. Since
-`K(x, ·)` is bounded below on the circle by a positive constant
-(`TauCeti.sub_div_add_le_poissonKernel`), this gives integrability of `s` on the circle whenever
-`s(x)` is finite.
+closure (`TauCeti.continuousOn_piecewise_planarPoissonIntegral`), so the comparison principle on
+a ball (`TauCeti.IsSuperharmonicOn.coe_le_of_harmonicOnNhd`) gives `P[g] ≤ s` in the disk. A real
+lower bound `a` of `s` on the compact circle exists by lower semicontinuity, and the positive part
+of `s - a` on the circle is the increasing limit of continuous functions; monotone convergence
+bounds the lower integral of `K(x, ·) (s - a)⁺` by `2π (s(x) - a)⁺`, where `K = poissonKernel c x`.
+Since `K(x, ·)` is bounded below on the circle by a positive constant
+(`le_re_herglotzRieszKernel`), this gives integrability of `s` on the circle whenever `s(x)` is
+finite, and then the Poisson inequality `P[s] ≤ s` in the disk.
 
 In the subharmonic sign, for an upper semicontinuous subharmonic `u` (`TauCeti.ESubharmonicOn`),
 finite somewhere on each connected component, the Poisson integrals of functions `w i` squeezed
@@ -55,6 +55,8 @@ mollifications to the limit in the Riesz representation of `u` on a disk, whose 
 * `TauCeti.IsSuperharmonicOn.ae_ne_top_circleMap` and
   `TauCeti.IsSuperharmonicOn.circleIntegrable_toReal`: if `s` is finite at a point of the open
   disk, it is finite almost everywhere on the circle and circle integrable.
+* `TauCeti.IsSuperharmonicOn.planarPoissonIntegral_le`: the Poisson inequality `P[s] ≤ s` in the
+  open disk.
 * `TauCeti.ESubharmonicOn.tendsto_planarPoissonIntegral_of_le`: Poisson integrals of
   approximations of a subharmonic `u` from above converge to the Poisson integral of `u`.
 
@@ -99,37 +101,9 @@ theorem IsSuperharmonicOn.planarPoissonIntegral_le_of_continuousOn (hs : IsSuper
     rw [hRa]
     exact disjoint_right.mp sphere_disjoint_ball hy
   rw [← piecewise_eq_of_mem (ball c R) (planarPoissonIntegral g c R) g hx]
-  refine hh.subharmonicOn.le_of_liminf_sub_nonneg hs isOpen_ball
-    (ball_subset_closedBall.trans hΩ) (fun y hy ↦ ?_) (fun hb ↦ absurd isBounded_ball hb) x hx
-  rw [frontier_ball c hR.ne'] at hy
-  have hyc : y ∈ closedBall c R := sphere_subset_closedBall hy
+  refine hs.coe_le_of_harmonicOnNhd hΩ hh hcont (fun y hy ↦ ?_) x hx
   have hhy : h y = g y := piecewise_eq_of_notMem _ _ _ (disjoint_left.mp sphere_disjoint_ball hy)
-  -- `s - h` is lower semicontinuous within the closed disk at the boundary point `y`.
-  have hlsc : LowerSemicontinuousWithinAt (fun z ↦ s z - h z) (closedBall c R) y := by
-    simp only [sub_eq_add_neg, ← EReal.coe_neg]
-    exact LowerSemicontinuousWithinAt.add'
-      (LowerSemicontinuousWithinAt.mono (hs.lowerSemicontinuousOn y (hΩ hyc)) hΩ)
-      (continuous_coe_real_ereal.continuousAt.comp_continuousWithinAt
-        (hcont y hyc).neg).lowerSemicontinuousWithinAt
-      (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
-  have hy0 : 0 ≤ s y - h y := by
-    rw [hhy]
-    exact (EReal.sub_nonneg (.inr (EReal.coe_ne_top _)) (.inr (EReal.coe_ne_bot _))).2 (hgs y hy)
-  exact hy0.trans (hlsc.mono ball_subset_closedBall).le_liminf
-
-/-- On the circle `sphere c R`, the excess `(s - a)⁺` of a superharmonic function over a real level
-is lower semicontinuous. -/
-private theorem IsSuperharmonicOn.lowerSemicontinuous_toENNReal_sub_circle
-    (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall c R ⊆ Ω) (a : ℝ) :
-    LowerSemicontinuous fun z : sphere c R ↦ (s z - a).toENNReal := by
-  have hsub : LowerSemicontinuous fun z : sphere c R ↦ s z - a := by
-    simp only [sub_eq_add_neg, ← EReal.coe_neg]
-    exact (lowerSemicontinuous_restrict_iff.2
-      (hs.lowerSemicontinuousOn.mono (sphere_subset_closedBall.trans hΩ))).add'
-      lowerSemicontinuous_const
-      fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
-  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous hsub
-    fun _ _ h ↦ EReal.toENNReal_le_toENNReal h
+  exact hhy ▸ hgs y hy
 
 /-- **The Poisson inequality against a continuous minorant of the excess.** Let `s` be
 superharmonic on a set containing the closed disk `closedBall c R`, with a real lower bound `a` on
@@ -202,7 +176,7 @@ theorem IsSuperharmonicOn.lintegral_poissonKernel_mul_toENNReal_sub_le
     ENNReal.measurable_ofReal.comp ((continuousOn_poissonKernel
       (disjoint_right.mp sphere_disjoint_ball hx)).comp_continuous continuous_subtypeVal
         Subtype.prop).measurable
-  have hlsc := hs.lowerSemicontinuous_toENNReal_sub_circle hΩ a
+  have hlsc := hs.lowerSemicontinuous_toENNReal_sub (sphere_subset_closedBall.trans hΩ) a
   have hwd (f : sphere c R → ℝ≥0∞) (hf : Measurable f) :
       ∫⁻ z, f z ∂(μ.withDensity fun z ↦ ENNReal.ofReal (poissonKernel c x z)) =
         ∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal (poissonKernel c x (circleMap c R θ)) *
@@ -226,8 +200,6 @@ private theorem IsSuperharmonicOn.lintegral_toENNReal_sub_ne_top (hs : IsSuperha
     ∫⁻ θ in Ioc 0 (2 * π), (s (circleMap c R θ) - a).toENNReal ≠ ⊤ := by
   have hR : 0 < R := pos_of_mem_ball hx₀
   have hx₀R : ‖x₀ - c‖ < R := mem_ball_iff_norm.1 hx₀
-  have hnorm (θ : ℝ) : ‖circleMap c R θ - c‖ = R :=
-    mem_sphere_iff_norm.1 (circleMap_mem_sphere c hR.le θ)
   -- The Poisson kernel `K(x₀, ·)` is at least `κ = (R - ‖x₀ - c‖) / (R + ‖x₀ - c‖) > 0` on the
   -- circle.
   set κ := (R - ‖x₀ - c‖) / (R + ‖x₀ - c‖)
@@ -238,26 +210,18 @@ private theorem IsSuperharmonicOn.lintegral_toENNReal_sub_ne_top (hs : IsSuperha
     refine (lintegral_mono fun θ ↦ ?_).trans
       (hs.lintegral_poissonKernel_mul_toENNReal_sub_le hΩ ha hx₀)
     gcongr
-    have := sub_div_add_le_poissonKernel (c := c) (w := x₀) (z := circleMap c R θ)
-      (by rw [hnorm]; exact hx₀R.le)
-    rwa [hnorm] at this
+    simpa [poissonKernel_eq_re_herglotzRieszKernel, herglotzRieszKernel_def] using
+      le_re_herglotzRieszKernel (circleMap_mem_sphere c hR.le θ) hx₀
   refine fun h ↦ (hbound.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
     (EReal.toENNReal_sub_coe_lt_top hfin a))).ne ?_
   rw [h, ENNReal.mul_top (ENNReal.ofReal_pos.2 hκ).ne']
-
-/-- On the circle, a superharmonic function on a set containing the closed disk has a real lower
-bound. -/
-private theorem IsSuperharmonicOn.exists_coe_le_circle (hs : IsSuperharmonicOn s Ω)
-    (hΩ : closedBall c R ⊆ Ω) : ∃ a : ℝ, ∀ z ∈ sphere c R, (a : EReal) ≤ s z :=
-  (hs.lowerSemicontinuousOn.mono (sphere_subset_closedBall.trans hΩ)).exists_forall_coe_le
-    (isCompact_sphere c R) fun z hz ↦ hs.ne_bot z (hΩ (sphere_subset_closedBall hz))
 
 /-- On the circle, the excess of a superharmonic function over a real level is measurable along
 the parametrization `θ ↦ circleMap c R θ`. -/
 private theorem IsSuperharmonicOn.measurable_toENNReal_sub_circleMap (hs : IsSuperharmonicOn s Ω)
     (hΩ : closedBall c R ⊆ Ω) (hR : 0 ≤ R) (a : ℝ) :
     Measurable fun θ ↦ (s (circleMap c R θ) - a).toENNReal :=
-  (hs.lowerSemicontinuous_toENNReal_sub_circle hΩ a).measurable.comp
+  (hs.lowerSemicontinuous_toENNReal_sub (sphere_subset_closedBall.trans hΩ) a).measurable.comp
     (((continuous_circleMap c R).subtype_mk (circleMap_mem_sphere c hR)).measurable)
 
 /-- **A superharmonic function is finite almost everywhere on the circle.** If `s` is
@@ -266,7 +230,8 @@ open disk, then `s (circleMap c R θ)` is finite for almost every `θ ∈ (0, 2�
 theorem IsSuperharmonicOn.ae_ne_top_circleMap (hs : IsSuperharmonicOn s Ω)
     (hΩ : closedBall c R ⊆ Ω) {x₀ : ℂ} (hx₀ : x₀ ∈ ball c R) (hfin : s x₀ ≠ ⊤) :
     ∀ᵐ θ ∂volume.restrict (Ioc 0 (2 * π)), s (circleMap c R θ) ≠ ⊤ := by
-  obtain ⟨a, ha⟩ := hs.exists_coe_le_circle hΩ
+  obtain ⟨a, ha⟩ :=
+    hs.exists_forall_coe_le (isCompact_sphere c R) (sphere_subset_closedBall.trans hΩ)
   filter_upwards [ae_lt_top (hs.measurable_toENNReal_sub_circleMap hΩ (pos_of_mem_ball hx₀).le a)
     (hs.lintegral_toENNReal_sub_ne_top hΩ ha hx₀ hfin)] with θ hθ htop
   simp [htop] at hθ
@@ -278,13 +243,65 @@ theorem IsSuperharmonicOn.circleIntegrable_toReal (hs : IsSuperharmonicOn s Ω)
     (hΩ : closedBall c R ⊆ Ω) {x₀ : ℂ} (hx₀ : x₀ ∈ ball c R) (hfin : s x₀ ≠ ⊤) :
     CircleIntegrable (fun z ↦ (s z).toReal) c R := by
   have hR : 0 ≤ R := (pos_of_mem_ball hx₀).le
-  obtain ⟨a, ha⟩ := hs.exists_coe_le_circle hΩ
+  obtain ⟨a, ha⟩ :=
+    hs.exists_forall_coe_le (isCompact_sphere c R) (sphere_subset_closedBall.trans hΩ)
   have hmeas := hs.measurable_toENNReal_sub_circleMap hΩ hR a
   rw [circleIntegrable_def, intervalIntegrable_iff_integrableOn_Ioc_of_le two_pi_pos.le]
   refine ((integrable_const a).add (integrable_toReal_of_lintegral_ne_top hmeas.aemeasurable
     (hs.lintegral_toENNReal_sub_ne_top hΩ ha hx₀ hfin))).congr ?_
   filter_upwards [hs.ae_ne_top_circleMap hΩ hx₀ hfin] with θ hθ
   exact (EReal.toReal_eq_add_toReal_toENNReal_sub (ha _ (circleMap_mem_sphere c hR θ)) hθ).symm
+
+/-- **The Poisson inequality.** A function `s` superharmonic on a set containing the closed disk
+`closedBall c R` dominates in the open disk the Poisson integral of its values on the circle
+`sphere c R`. Where `s` is finite these values are circle integrable
+(`TauCeti.IsSuperharmonicOn.circleIntegrable_toReal`); where `s` is `⊤` the inequality is
+trivial. -/
+theorem IsSuperharmonicOn.planarPoissonIntegral_le (hs : IsSuperharmonicOn s Ω)
+    (hΩ : closedBall c R ⊆ Ω) (hx : x ∈ ball c R) :
+    (planarPoissonIntegral (fun z ↦ (s z).toReal) c R x : EReal) ≤ s x := by
+  by_cases htop : s x = ⊤
+  · simp [htop]
+  have hR : 0 < R := pos_of_mem_ball hx
+  have hxR : x ∈ ball c |R| := by rwa [abs_of_pos hR]
+  have hmem := circleMap_mem_sphere c hR.le
+  obtain ⟨a, ha⟩ :=
+    hs.exists_forall_coe_le (isCompact_sphere c R) (sphere_subset_closedBall.trans hΩ)
+  -- The constant `a` is a continuous minorant on the circle, so `a ≤ s x`.
+  have hax : (a : EReal) ≤ s x := by
+    simpa [planarPoissonIntegral_const hxR] using
+      hs.planarPoissonIntegral_le_of_continuousOn hΩ continuousOn_const ha hx
+  have hK : Continuous fun θ ↦ poissonKernel c x (circleMap c R θ) :=
+    (continuousOn_poissonKernel (disjoint_right.mp sphere_disjoint_ball hx)).comp_continuous
+      (continuous_circleMap c R) hmem
+  have hKnn (θ : ℝ) : 0 ≤ poissonKernel c x (circleMap c R θ) :=
+    poissonKernel_nonneg ((mem_ball_iff_norm.1 hx).le.trans (mem_sphere_iff_norm.1 (hmem θ)).ge)
+  have hmeas : Measurable fun θ ↦ ENNReal.ofReal (poissonKernel c x (circleMap c R θ)) *
+      (s (circleMap c R θ) - a).toENNReal :=
+    (ENNReal.measurable_ofReal.comp hK.measurable).mul
+      (hs.measurable_toENNReal_sub_circleMap hΩ hR.le a)
+  have hae := hs.ae_ne_top_circleMap hΩ hx htop
+  -- `2π (P[s] - a)` is the integral of `K(x, ·) (s - a)⁺` over one period, which the Poisson
+  -- inequality in lower-integral form bounds by `2π (s x - a)⁺`.
+  have hP : 2 * π * (planarPoissonIntegral (fun z ↦ (s z).toReal) c R x - a) =
+      (∫⁻ θ in Ioc 0 (2 * π), ENNReal.ofReal (poissonKernel c x (circleMap c R θ)) *
+        (s (circleMap c R θ) - a).toENNReal).toReal := by
+    rw [planarPoissonIntegral_sub_const (hs.circleIntegrable_toReal hΩ hx htop) hxR a,
+      circleAverage_def, intervalIntegral.integral_of_le two_pi_pos.le, smul_eq_mul, ← mul_assoc,
+      mul_inv_cancel₀ two_pi_pos.ne', one_mul, ← integral_toReal hmeas.aemeasurable
+        (hae.mono fun θ hθ ↦
+          ENNReal.mul_lt_top ENNReal.ofReal_lt_top (EReal.toENNReal_sub_coe_lt_top hθ a))]
+    refine integral_congr_ae (hae.mono fun θ hθ ↦ ?_)
+    dsimp only
+    rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (hKnn θ),
+      EReal.toReal_eq_add_toReal_toENNReal_sub (ha _ (hmem θ)) hθ, add_sub_cancel_left]
+  have hle := ENNReal.toReal_mono
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (EReal.toENNReal_sub_coe_lt_top htop a).ne)
+    (hs.lintegral_poissonKernel_mul_toENNReal_sub_le hΩ ha hx)
+  rw [← hP, ENNReal.toReal_mul, ENNReal.toReal_ofReal two_pi_pos.le] at hle
+  have hsx := EReal.toReal_eq_add_toReal_toENNReal_sub hax htop
+  rw [← EReal.coe_toReal htop (hs.ne_bot x (hΩ (ball_subset_closedBall hx)))]
+  exact EReal.coe_le_coe_iff.2 (by linarith [le_of_mul_le_mul_left hle two_pi_pos])
 
 /-- **Poisson integrals of approximations from above.** Let `u` be subharmonic on an open `U`
 containing the closed disk `closedBall c R`, in the sense of functions with values in `[-∞, ∞)`,

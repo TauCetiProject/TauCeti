@@ -14,7 +14,6 @@ import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Integral.Lebesgue.CompactlySupported
-import TauCeti.Topology.Instances.EReal
 
 /-!
 # The Poisson inequality and the Poisson remainder for superharmonic functions on balls
@@ -111,46 +110,14 @@ theorem IsSuperharmonicOn.ballPoissonIntegral_le_of_continuous (hn : n ≠ 0)
   have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
   obtain ⟨u, hu, huc, hug, huP⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eq hg
   rw [← huP hx]
-  refine hu.subharmonicOn.le_of_liminf_sub_nonneg hs isOpen_ball
-    (ball_subset_closedBall.trans hΩ) (fun y hy ↦ ?_) (fun h ↦ absurd isBounded_ball h) x hx
-  rw [frontier_ball 0 one_ne_zero] at hy
-  have hyc : y ∈ closedBall (0 : EuclideanSpace ℝ (Fin n)) 1 := sphere_subset_closedBall hy
-  -- `s - u` is lower semicontinuous within the closed ball at the boundary point `y`.
-  have hlsc : LowerSemicontinuousWithinAt (fun z ↦ s z - u z) (closedBall 0 1) y := by
-    simp only [sub_eq_add_neg, ← EReal.coe_neg]
-    exact LowerSemicontinuousWithinAt.add'
-      (LowerSemicontinuousWithinAt.mono (hs.lowerSemicontinuousOn y (hΩ hyc)) hΩ)
-      (continuous_coe_real_ereal.continuousAt.comp_continuousWithinAt
-        (huc y hyc).neg).lowerSemicontinuousWithinAt
-      (EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
-  have hy0 : 0 ≤ s y - u y := by
-    rw [hug ⟨y, hy⟩]
-    exact (EReal.sub_nonneg (.inr (EReal.coe_ne_top _)) (.inr (EReal.coe_ne_bot _))).2
-      (hgs ⟨y, hy⟩)
-  exact hy0.trans (hlsc.mono ball_subset_closedBall).le_liminf
+  exact hs.coe_le_of_harmonicOnNhd hΩ hu huc (fun y hy ↦ hug ⟨y, hy⟩ ▸ hgs ⟨y, hy⟩) x hx
 
 /-- On the unit sphere, a superharmonic function has a real lower bound. -/
 private theorem IsSuperharmonicOn.exists_coe_le_sphere (hs : IsSuperharmonicOn s Ω)
     (hΩ : closedBall 0 1 ⊆ Ω) :
-    ∃ c : ℝ, ∀ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, (c : EReal) ≤ s y := by
-  obtain ⟨c, hc⟩ := (hs.lowerSemicontinuousOn.mono (sphere_subset_closedBall.trans hΩ))
-    |>.exists_forall_coe_le (isCompact_sphere 0 1)
-      fun y hy ↦ hs.ne_bot y (hΩ (sphere_subset_closedBall hy))
-  exact ⟨c, fun y ↦ hc y y.property⟩
-
-/-- On the unit sphere, the excess `(s - c)⁺` of a superharmonic function over a real level is
-lower semicontinuous. -/
-private theorem IsSuperharmonicOn.lowerSemicontinuous_toENNReal_sub_sphere
-    (hs : IsSuperharmonicOn s Ω) (hΩ : closedBall 0 1 ⊆ Ω) (c : ℝ) :
-    LowerSemicontinuous fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ (s y - c).toENNReal := by
-  have hsub : LowerSemicontinuous fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦ s y - c := by
-    simp only [sub_eq_add_neg, ← EReal.coe_neg]
-    exact (lowerSemicontinuous_restrict_iff.2
-      (hs.lowerSemicontinuousOn.mono (sphere_subset_closedBall.trans hΩ))).add'
-      lowerSemicontinuous_const
-      fun _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
-  exact EReal.continuous_toENNReal.comp_lowerSemicontinuous hsub
-    fun _ _ h ↦ EReal.toENNReal_le_toENNReal h
+    ∃ c : ℝ, ∀ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, (c : EReal) ≤ s y :=
+  (hs.exists_forall_coe_le (isCompact_sphere 0 1) (sphere_subset_closedBall.trans hΩ)).imp
+    fun _ hc y ↦ hc y y.property
 
 /-- **The Poisson inequality in lower-integral form.** Let `s` be superharmonic on a set
 containing the closed unit ball of `ℝⁿ`, `n ≠ 0`, with a real lower bound `c` on the unit sphere.
@@ -166,7 +133,7 @@ theorem IsSuperharmonicOn.lintegral_ballPoissonKernel_mul_toENNReal_sub_le (hn :
   have hxn : ‖x‖ < 1 := mem_ball_zero_iff.1 hx
   have hK := ENNReal.measurable_ofReal.comp
     (continuous_ballPoissonKernel_on_sphere (n := n) x).measurable
-  have hlsc := hs.lowerSemicontinuous_toENNReal_sub_sphere hΩ c
+  have hlsc := hs.lowerSemicontinuous_toENNReal_sub (sphere_subset_closedBall.trans hΩ) c
   -- Against the density `K(x, ·)`, the lower integral of the lower semicontinuous `(s - c)⁺` is
   -- the supremum over the compactly supported continuous `g ≤ (s - c)⁺`.
   have hwd (f : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 → ℝ≥0∞) (hf : Measurable f) :
@@ -217,7 +184,7 @@ private theorem IsSuperharmonicOn.lintegral_toENNReal_sub_ne_top (hn : n ≠ 0)
   have hκ := ballPoissonKernel_pos_on_sphere x₀ hx₀n y₀
   have hmeas : Measurable fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (s y - c).toENNReal :=
-    (hs.lowerSemicontinuous_toENNReal_sub_sphere hΩ c).measurable
+    (hs.lowerSemicontinuous_toENNReal_sub (sphere_subset_closedBall.trans hΩ) c).measurable
   have hbound : ENNReal.ofReal (ballPoissonKernel n x₀ y₀) *
       ∫⁻ y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1, (s y - c).toENNReal ∂volume.toSphere ≤
       (s x₀ - c).toENNReal := by
@@ -239,7 +206,7 @@ theorem IsSuperharmonicOn.ae_ne_top_sphere (hn : n ≠ 0) (hs : IsSuperharmonicO
   obtain ⟨c, hc⟩ := hs.exists_coe_le_sphere hΩ
   have hmeas : Measurable fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (s y - c).toENNReal :=
-    (hs.lowerSemicontinuous_toENNReal_sub_sphere hΩ c).measurable
+    (hs.lowerSemicontinuous_toENNReal_sub (sphere_subset_closedBall.trans hΩ) c).measurable
   filter_upwards [ae_lt_top hmeas (hs.lintegral_toENNReal_sub_ne_top hn hΩ hc hx₀ hfin)]
     with y hy htop
   simp [htop] at hy
@@ -255,7 +222,7 @@ theorem IsSuperharmonicOn.integrable_toReal_sphere (hn : n ≠ 0) (hs : IsSuperh
   obtain ⟨c, hc⟩ := hs.exists_coe_le_sphere hΩ
   have hmeas : Measurable fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       (s y - c).toENNReal :=
-    (hs.lowerSemicontinuous_toENNReal_sub_sphere hΩ c).measurable
+    (hs.lowerSemicontinuous_toENNReal_sub (sphere_subset_closedBall.trans hΩ) c).measurable
   refine ((integrable_const c).add (integrable_toReal_of_lintegral_ne_top hmeas.aemeasurable
     (hs.lintegral_toENNReal_sub_ne_top hn hΩ hc hx₀ hfin))).congr ?_
   filter_upwards [hs.ae_ne_top_sphere hn hΩ hx₀ hfin] with y hy
@@ -280,7 +247,7 @@ theorem IsSuperharmonicOn.ballPoissonIntegral_le (hn : n ≠ 0) (hs : IsSuperhar
   have hmeas : Measurable fun y : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       ENNReal.ofReal (ballPoissonKernel n x y) * (s y - c).toENNReal :=
     (ENNReal.measurable_ofReal.comp (continuous_ballPoissonKernel_on_sphere x).measurable).mul
-      (hs.lowerSemicontinuous_toENNReal_sub_sphere hΩ c).measurable
+      (hs.lowerSemicontinuous_toENNReal_sub (sphere_subset_closedBall.trans hΩ) c).measurable
   have hae := hs.ae_ne_top_sphere hn hΩ hx htop
   have hL := hs.lintegral_ballPoissonKernel_mul_toENNReal_sub_le hn hΩ hc hx
   -- In the ball, `P[s] - c` is the integral of `K(x, ·) (s - c)⁺`, bounded by `(s x - c)⁺`.
