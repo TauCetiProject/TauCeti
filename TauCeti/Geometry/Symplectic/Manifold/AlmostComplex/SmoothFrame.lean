@@ -95,12 +95,13 @@ theorem ContMDiffAlmostComplexStructure.exists_contMDiff_frame_eventuallyEq_of_f
         ContinuousLinearMap.complexLinearPart_restrictScalars]
     rw [h, ContinuousLinearMap.norm_restrictScalars]
     exact (ContinuousLinearMap.norm_complexLinearPart_le _).trans_lt (hφ₁δ y)
-  obtain ⟨φ, hφ, hφε⟩ := exists_frame_apply_eq_of_norm_sub_one_lt (φ₀ := φ₀) hT
+  obtain ⟨φ, hφ, hφT⟩ := exists_frame_apply_eq_of_norm_sub_one_lt (φ₀ := φ₀) fun y ↦
+    (hT y).trans_le (min_le_right _ _)
   -- The resulting frame is the complex-linear part of `φ₁`.
   have happly (y : Y) (v : G) :
       φ y v = (2⁻¹ : ℝ) • (φ₁ y v - J (f y) (φ₁ y (Complex.I • v))) := by
     simp [hφ, B, map_sub, map_smul, hφ₀J]
-  refine ⟨φ, ?_, fun y v ↦ ?_, hφε, ?_⟩
+  refine ⟨φ, ?_, fun y v ↦ ?_, fun y ↦ by rw [hφT y]; exact (hT y).trans_le (min_le_left _ _), ?_⟩
   · simp_rw [happly]
     have hI : ContMDiff (IY.prod 𝓘(ℝ, G)) (IY.prod 𝓘(ℝ, G)) n
         (fun q : Y × G ↦ (q.1, Complex.I • q.2)) :=
