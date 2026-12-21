@@ -91,9 +91,8 @@ theorem preimage (h : IsKuratowskiLimit l Z Z₀) {Y : Type*} [TopologicalSpace 
     {f : Y → X} (hf : Continuous f) (ho : IsOpenMap f) :
     IsKuratowskiLimit l (fun i ↦ f ⁻¹' Z i) (f ⁻¹' Z₀) where
   eventually_inter_nonempty y hy U hU := by
-    filter_upwards [h.eventually_inter_nonempty (f y) hy _ (ho.image_mem_nhds hU)] with i hi
-    obtain ⟨_, hz, z, hu, rfl⟩ := hi
-    exact ⟨z, hz, hu⟩
+    simpa only [← Set.image_preimage_inter, Set.image_nonempty] using
+      h.eventually_inter_nonempty (f y) hy _ (ho.image_mem_nhds hU)
   exists_mem_nhds_eventually_disjoint y hy := by
     obtain ⟨U, hU, hd⟩ := h.exists_mem_nhds_eventually_disjoint (f y) hy
     exact ⟨_, hf.continuousAt.preimage_mem_nhds hU, hd.mono fun _ hi ↦ hi.preimage f⟩

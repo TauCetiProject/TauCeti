@@ -50,7 +50,7 @@ theorem isKuratowskiLimit_iff_tendsto_resolvent
     refine ⟨fun hx ↦ ?_, hA.prop.resolvent_eq hγ⟩
     subst x
     exact resolvent_mem ((resolvent_spec hA hγ).1 z)
-  rw [← isKuratowskiLimit_graphOn_iff_tendsto heq, graph G hG,
+  rw [← heq.isKuratowskiLimit_graphOn_iff_tendsto, graph G hG,
     funext fun i ↦ graph (Γ i) (hΓ i)]
   refine ⟨fun h ↦ h.preimage e.continuous e.isOpenMap, fun h ↦ ?_⟩
   simpa only [e.preimage_symm, e.image_preimage] using
