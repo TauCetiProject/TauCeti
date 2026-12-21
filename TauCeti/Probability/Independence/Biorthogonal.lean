@@ -30,8 +30,8 @@ requiring a second moment.
 With a second moment the coordinates need no separate tests: pairwise independent centered
 coordinates of second absolute moment one are their own biorthogonal tests at every exponent `p`
 for which they lie in both `Lᵖ` and the conjugate space
-(`TauCeti.biorthogonalAt_self_of_pairwise_indepFun`). For coordinates with a common law these
-are moment conditions on the law alone (`TauCeti.biorthogonalAt_self_of_hasLaw`).
+(`Pairwise.biorthogonalAt_self`). For coordinates with a common law these
+are moment conditions on the law alone (`Pairwise.biorthogonalAt_self_of_hasLaw`).
 
 Both constructions work over the real or complex field and for arbitrary index sets, and only
 pairwise independence of the coordinates is assumed. The structure `TauCeti.BiorthogonalAt`,
@@ -194,7 +194,7 @@ variable [MeasurableSpace 𝕜] [BorelSpace 𝕜] {p : ℝ≥0∞}
 biorthogonal tests at every exponent `p` for which they lie in `Lᵖ` and in the conjugate
 space. The coordinates may have different laws, and neither the index set nor the measure need
 be finite. -/
-theorem biorthogonalAt_self_of_pairwise_indepFun
+theorem _root_.Pairwise.biorthogonalAt_self
     (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ)
     (hp : ∀ i, MemLp (a i) p μ) (hq : ∀ i, MemLp (a i) p.conjExponent μ)
     (hmean : ∀ i, ∫ ω, a i ω ∂μ = 0) (hsecond : ∀ i, ∫ ω, ‖a i ω‖ ^ 2 ∂μ = 1) :
@@ -209,12 +209,12 @@ theorem biorthogonalAt_self_of_pairwise_indepFun
 /-- Pairwise independent coordinates with a common centered law of second absolute moment one
 are their own biorthogonal tests at every exponent `p` for which the law has moments of orders
 `p` and the conjugate exponent. -/
-theorem biorthogonalAt_self_of_hasLaw {ν : Measure 𝕜}
+theorem _root_.Pairwise.biorthogonalAt_self_of_hasLaw {ν : Measure 𝕜}
     (hi : Pairwise fun i j ↦ IndepFun (a i) (a j) μ) (ha : ∀ i, HasLaw (a i) ν μ)
     (hp : MemLp id p ν) (hq : MemLp id p.conjExponent ν)
     (hmean : ∫ z, z ∂ν = 0) (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν = 1) :
     BiorthogonalAt a a p μ :=
-  biorthogonalAt_self_of_pairwise_indepFun hi (fun i ↦ (ha i).memLp hp)
+  hi.biorthogonalAt_self (fun i ↦ (ha i).memLp hp)
     (fun i ↦ (ha i).memLp hq) (fun i ↦ (ha i).integral_eq.trans hmean)
     (fun i ↦ ((ha i).integral_comp (f := fun z : 𝕜 ↦ ‖z‖ ^ 2) (by fun_prop)).trans hsecond)
 
