@@ -53,10 +53,11 @@ approximations.
 **Classical operators.** A classical operator `P` of order `m ≥ 0` is the sum of its chart terms
 and of an operator `S` of order `-∞`, which need not be a sum of chart terms. For Hermitian
 bundles and finite measures `μ` on `M` and `ν` on `N` with smooth positive densities, `S` is
-bounded on `L²(E₀, μ)` (`TauCeti.sectionLpExtension`), so its amplification `S ⊗ 1` acts on
-`L²(E₀, μ) ⊗̂ L²(F, ν)`, which is `L²(E₀ ⊠ F, μ ⊗ ν)`
-(`TauCeti.LpSection.completedTensorProdEquiv`). Adding the chart terms, read in
-`H⁰(M × N) = L²(M × N)`, gives for every `r ≥ m` a continuous linear map
+bounded from `L²(E₀, μ)` to `L²(E₁, μ)` (`TauCeti.sectionLpExtension`), so its amplification
+`S ⊗ 1` is bounded from `L²(E₀, μ) ⊗̂ L²(F, ν)` to `L²(E₁, μ) ⊗̂ L²(F, ν)`, which are
+`L²(E₀ ⊠ F, μ ⊗ ν)` and `L²(E₁ ⊠ F, μ ⊗ ν)` (`TauCeti.LpSection.completedTensorProdEquiv`).
+Adding the chart terms, read in `H⁰(M × N) = L²(M × N)`, gives for every `r ≥ m` a continuous
+linear map
 
 `P ⊗ 1 : H^r(M × N; E₀ ⊠ F) → L²(E₁ ⊠ F, μ ⊗ ν)`
 
@@ -473,9 +474,10 @@ variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
 
 omit [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N] [VectorBundle ℝ V₀ E₀]
   [VectorBundle ℝ V₁ E₁] [VectorBundle ℝ G₀ F₀] in
-/-- The amplification `A ⊗ 1` of an operator `A` on `L²(E₀, μ)`, carried to
-`L²(E₀ ⊠ F₀, μ ⊗ ν)` by `TauCeti.LpSection.completedTensorProdEquiv`, sends the pointwise tensor
-`[f ⊠ g]` to `[A f ⊠ g]`. -/
+/-- The amplification `A ⊗ 1` of an operator `A` from `L²(E₀, μ)` to `L²(E₁, μ)`, carried to a
+map from `L²(E₀ ⊠ F₀, μ ⊗ ν)` to `L²(E₁ ⊠ F₀, μ ⊗ ν)` by
+`TauCeti.LpSection.completedTensorProdEquiv`, sends the pointwise tensor `[f ⊠ g]` to
+`[A f ⊠ g]`. -/
 private theorem completedTensorProdEquiv_comp_rTensorCompletion_prodTmul
     (A : LpSection ℂ V₀ E₀ 2 μ →L[ℂ] LpSection ℂ V₁ E₁ 2 μ) (f : LpSection ℂ V₀ E₀ 2 μ)
     (g : LpSection ℂ G₀ F₀ 2 ν) :
@@ -488,9 +490,10 @@ private theorem completedTensorProdEquiv_comp_rTensorCompletion_prodTmul
 
 omit [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N] [VectorBundle ℝ V₀ E₀]
   [VectorBundle ℝ G₀ F₀] [VectorBundle ℝ G₁ F₁] in
-/-- The amplification `1 ⊗ A` of an operator `A` on `L²(F₀, ν)`, carried to
-`L²(E₀ ⊠ F₀, μ ⊗ ν)` by `TauCeti.LpSection.completedTensorProdEquiv`, sends the pointwise tensor
-`[f ⊠ g]` to `[f ⊠ A g]`. -/
+/-- The amplification `1 ⊗ A` of an operator `A` from `L²(F₀, ν)` to `L²(F₁, ν)`, carried to a
+map from `L²(E₀ ⊠ F₀, μ ⊗ ν)` to `L²(E₀ ⊠ F₁, μ ⊗ ν)` by
+`TauCeti.LpSection.completedTensorProdEquiv`, sends the pointwise tensor `[f ⊠ g]` to
+`[f ⊠ A g]`. -/
 private theorem completedTensorProdEquiv_comp_lTensorCompletion_prodTmul
     (A : LpSection ℂ G₀ F₀ 2 ν →L[ℂ] LpSection ℂ G₁ F₁ 2 ν) (f : LpSection ℂ V₀ E₀ 2 μ)
     (g : LpSection ℂ G₀ F₀ 2 ν) :
@@ -646,15 +649,7 @@ them. Then there is a continuous linear map
 `P ⊗ 1 : H^r(M × N; E₀ ⊠ F₀) → L²(E₁ ⊠ F₀, μ ⊗ ν)`
 
 sending every pure tensor `s ⊠ u` of smooth sections to the class of `P s ⊠ u`. It is unique
-(`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`).
-
-`P` is a sum `∑ᵢ Op_{eᵢ}(aᵢ)` of chart quantizations up to an operator `S` of order `-∞`
-(`TauCeti.exists_sub_sum_sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`).
-The chart terms act from `H^r(M × N)` to `H⁰(M × N) = L²` (in the namespace `TauCeti`,
-`exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChartQuantization_tmul`),
-and `S` is bounded on `L²(E₀, μ)` (`TauCeti.sectionLpExtension`), so
-its amplification `S ⊗ 1` acts on `L²(E₀, μ) ⊗̂ L²(F₀, ν) = L²(E₀ ⊠ F₀, μ ⊗ ν)`
-(`TauCeti.LpSection.completedTensorProdEquiv`), which contains `H^r(M × N; E₀ ⊠ F₀)`. -/
+(`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`). -/
 theorem exists_continuousLinearMap_toLp_eq_apply_tmul
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hν : HasSmoothPositiveDensity (CoordinateSpace n') ν) {m r : ℝ} (hm : 0 ≤ m) (hmr : m ≤ r)
@@ -867,12 +862,7 @@ are `1` over them. Then there is a continuous linear map
 `1 ⊗ Q : H^r(M × N; E₀ ⊠ F₀) → L²(E₀ ⊠ F₁, μ ⊗ ν)`
 
 sending every pure tensor `s ⊠ u` of smooth sections to the class of `s ⊠ Q u`. It is unique
-(`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`). As for
-`TauCeti.exists_continuousLinearMap_toLp_eq_apply_tmul`, it is the sum of the amplified chart
-terms of `Q` (in the namespace `TauCeti`,
-`exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectionChartQuantization`) and
-of the amplification `1 ⊗ S` of the remainder `S` of order `-∞` of `Q`, which is bounded on
-`L²(E₀, μ) ⊗̂ L²(F₀, ν) = L²(E₀ ⊠ F₀, μ ⊗ ν)`. -/
+(`TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`). -/
 theorem exists_continuousLinearMap_toLp_eq_tmul_apply
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hν : HasSmoothPositiveDensity (CoordinateSpace n') ν) {m r : ℝ} (hm : 0 ≤ m) (hmr : m ≤ r)
