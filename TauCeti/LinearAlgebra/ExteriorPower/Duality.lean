@@ -32,18 +32,20 @@ The constant-rank hypothesis cannot be dropped: for a nonzero ring `R`, the `R �
 `M = R × 0` is projective of rank `1` and `0` at the two factors, and for `k = 0`, `l = 1` the
 wedge map `⋀⁰ M = R × R → Hom(⋀¹ M, ⋀¹ M) ≅ R × 0` is not injective.
 
-This is the module-theoretic input to the duality `⋀ᵏ ρ ≅ (⋀ˡ ρ)^∨ ⊗ det ρ` of exterior powers of
-a representation on a finite projective module of rank `k + l`.
+This is the module-theoretic input to the duality `⋀ᵏ ρ ≅ (⋀ˡ ρ)^∨ ⊗ Dρ` of exterior powers of a
+representation on a finite projective module of rank `k + l`, where `Dρ` is the determinant line
+`TauCeti.ContinuousRep.detLineRep` (not the determinant character).
 
 ## Main results
 
-* `exteriorPower.bijective_wedge_of_finrank_eq`: the wedge product identifies `⋀ᵏ M` with
+* `exteriorPower.wedge_bijective_of_finrank_eq`: the wedge product identifies `⋀ᵏ M` with
   `Hom(⋀ˡ M, ⋀ᵏ⁺ˡ M)` for a finite free module of rank `k + l`.
-* `exteriorPower.bijective_wedge_of_rankAtStalk_eq`: the same for a finite projective module of
+* `exteriorPower.wedge_bijective_of_rankAtStalk_eq`: the same for a finite projective module of
   constant rank `k + l`.
 * `exteriorPower.wedgeEquiv`: the resulting linear equivalence.
-* `IsBaseChange.wedge_exteriorPowerEquiv_one_tmul`: the scalar-extension comparison of exterior
-  powers commutes with the wedge product.
+
+The localization step uses `IsBaseChange.wedge_exteriorPowerEquiv_one_tmul`: the scalar-extension
+comparison of exterior powers commutes with the wedge product.
 
 ## References
 
@@ -55,47 +57,13 @@ public section
 
 open Module TensorProduct
 
-namespace IsBaseChange
-
-variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Module A N]
-  [IsScalarTower R A N] {f : M →ₗ[R] N}
-
-/-- The scalar-extension comparison of exterior powers commutes with the wedge product:
-`1 ⊗ x ∧ 1 ⊗ y = 1 ⊗ (x ∧ y)`. -/
-theorem wedge_exteriorPowerEquiv_one_tmul (h : IsBaseChange A f) {k l : ℕ} (x : ⋀[R]^k M)
-    (y : ⋀[R]^l M) :
-    exteriorPower.wedge A N k l (h.exteriorPowerEquiv k (1 ⊗ₜ x))
-        (h.exteriorPowerEquiv l (1 ⊗ₜ y)) =
-      h.exteriorPowerEquiv (k + l) (1 ⊗ₜ exteriorPower.wedge R M k l x y) := by
-  induction exteriorPower.mem_span_ιMulti x using Submodule.span_induction with
-  | mem x hx =>
-    obtain ⟨u, rfl⟩ := hx
-    induction exteriorPower.mem_span_ιMulti y using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨v, rfl⟩ := hy
-      simp only [exteriorPower.wedge_ιMulti, exteriorPowerEquiv_tmul_ιMulti, one_smul]
-      congr 1
-      ext i
-      refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
-    | zero => simp only [tmul_zero, map_zero]
-    | add y y' _ _ hy hy' => simp only [tmul_add, map_add, hy, hy']
-    | smul a y _ hy =>
-      simp only [map_smul, tmul_smul, ← algebraMap_smul A a, hy]
-  | zero => simp only [tmul_zero, map_zero, LinearMap.zero_apply]
-  | add x x' _ _ hx hx' => simp only [tmul_add, map_add, LinearMap.add_apply, hx, hx']
-  | smul a x _ hx =>
-    simp only [map_smul, tmul_smul, ← algebraMap_smul A a, LinearMap.smul_apply, hx]
-
-end IsBaseChange
-
 namespace exteriorPower
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- For a finite free module of rank `k + l`, the wedge product identifies `⋀ᵏ M` with the linear
 maps `⋀ˡ M → ⋀ᵏ⁺ˡ M`. -/
-theorem bijective_wedge_of_finrank_eq [Module.Free R M] [Module.Finite R M] {k l : ℕ}
+theorem wedge_bijective_of_finrank_eq [Module.Free R M] [Module.Finite R M] {k l : ℕ}
     (h : finrank R M = k + l) : Function.Bijective (wedge R M k l) := by
   cases subsingleton_or_nontrivial R with
   | inl _ =>
@@ -121,7 +89,7 @@ theorem bijective_wedge_of_finrank_eq [Module.Free R M] [Module.Finite R M] {k l
 /-- **Duality of complementary exterior powers.** For a finite projective module `M` of constant
 rank `k + l`, the wedge product identifies `⋀ᵏ M` with the linear maps `⋀ˡ M → ⋀ᵏ⁺ˡ M` into the
 top exterior power. -/
-theorem bijective_wedge_of_rankAtStalk_eq [Module.Finite R M] [Module.Projective R M] {k l : ℕ}
+theorem wedge_bijective_of_rankAtStalk_eq [Module.Finite R M] [Module.Projective R M] {k l : ℕ}
     (h : ∀ p, rankAtStalk (R := R) M p = k + l) : Function.Bijective (wedge R M k l) := by
   -- Localize at each maximal ideal `P` by scalar extension to `Rₚ P`, where `Mₚ P` is free.
   let Rₚ (P : Ideal R) [P.IsMaximal] := Localization.AtPrime P
@@ -164,19 +132,27 @@ theorem bijective_wedge_of_rankAtStalk_eq [Module.Finite R M] [Module.Projective
     rw [← rankAtStalk_eq_finrank_tensorProduct (p := ⟨P, inferInstance⟩)]
     exact h _
   rw [hmap, LinearMap.coe_restrictScalars]
-  exact bijective_wedge_of_finrank_eq hfin
+  exact wedge_bijective_of_finrank_eq hfin
 
 /-- **Duality of complementary exterior powers**, `⋀ᵏ M ≃ Hom(⋀ˡ M, ⋀ᵏ⁺ˡ M)`, `x ↦ (y ↦ x ∧ y)`,
 for a finite projective module `M` of constant rank `k + l`. -/
 noncomputable def wedgeEquiv [Module.Finite R M] [Module.Projective R M] {k l : ℕ}
     (h : ∀ p, rankAtStalk (R := R) M p = k + l) :
     ⋀[R]^k M ≃ₗ[R] (⋀[R]^l M →ₗ[R] ⋀[R]^(k + l) M) :=
-  LinearEquiv.ofBijective (wedge R M k l) (bijective_wedge_of_rankAtStalk_eq h)
+  LinearEquiv.ofBijective (wedge R M k l) (wedge_bijective_of_rankAtStalk_eq h)
 
 @[simp]
 theorem wedgeEquiv_apply [Module.Finite R M] [Module.Projective R M] {k l : ℕ}
     (h : ∀ p, rankAtStalk (R := R) M p = k + l) (x : ⋀[R]^k M) :
     wedgeEquiv h x = wedge R M k l x :=
   (rfl)
+
+/-- The inverse of `exteriorPower.wedgeEquiv` sends `f` to the element whose wedge product is
+`f`. -/
+@[simp]
+theorem wedge_wedgeEquiv_symm_apply [Module.Finite R M] [Module.Projective R M] {k l : ℕ}
+    (h : ∀ p, rankAtStalk (R := R) M p = k + l) (f : ⋀[R]^l M →ₗ[R] ⋀[R]^(k + l) M) :
+    wedge R M k l ((wedgeEquiv h).symm f) = f :=
+  (wedgeEquiv h).apply_symm_apply f
 
 end exteriorPower

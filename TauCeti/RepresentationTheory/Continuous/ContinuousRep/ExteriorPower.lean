@@ -79,18 +79,27 @@ noncomputable def exteriorPowerIsoLinHom (ρ : ContinuousRep Γ A M)
     Iso (ρ.exteriorPower k) ((ρ.exteriorPower l).linHom (ρ.exteriorPower (k + l))) :=
   Iso.ofEquiv <| .mk (_root_.exteriorPower.wedgeEquiv h) fun g ↦ LinearMap.ext fun x ↦
     LinearMap.ext fun y ↦ by
+      -- `⋀ˡ ρ g` undoes `⋀ˡ ρ g⁻¹`, and the wedge product commutes with exterior powers of maps.
+      have hy := (ρ.exteriorPower l).toRepresentation.self_inv_apply g y
+      simp only [coe_toRepresentation, exteriorPower_apply] at hy
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         _root_.exteriorPower.wedgeEquiv_apply, coe_toRepresentation, exteriorPower_apply,
-        linHom_apply_apply, ← _root_.exteriorPower.wedge_map_apply]
-      rw [← LinearMap.comp_apply (_root_.exteriorPower.map l (ρ g)),
-        ← _root_.exteriorPower.map_comp, ← Module.End.mul_eq_comp, ← map_mul, mul_inv_cancel,
-        map_one, Module.End.one_eq_id, _root_.exteriorPower.map_id, LinearMap.id_apply]
+        linHom_apply_apply, ← _root_.exteriorPower.wedge_map_apply, hy]
 
 @[simp]
 theorem exteriorPowerIsoLinHom_apply (ρ : ContinuousRep Γ A M)
     (h : ∀ p, Module.rankAtStalk (R := A) M p = k + l) (x : ⋀[A]^k M) :
     ρ.exteriorPowerIsoLinHom h x = _root_.exteriorPower.wedge A M k l x := by
   simp [exteriorPowerIsoLinHom]
+
+/-- The inverse of `TauCeti.ContinuousRep.exteriorPowerIsoLinHom` sends `f` to the element whose
+wedge product is `f`. -/
+@[simp]
+theorem wedge_exteriorPowerIsoLinHom_symm_apply (ρ : ContinuousRep Γ A M)
+    (h : ∀ p, Module.rankAtStalk (R := A) M p = k + l)
+    (f : ⋀[A]^l M →ₗ[A] ⋀[A]^(k + l) M) :
+    _root_.exteriorPower.wedge A M k l ((ρ.exteriorPowerIsoLinHom h).symm f) = f := by
+  rw [← exteriorPowerIsoLinHom_apply ρ h, Iso.apply_symm_apply]
 
 end Duality
 

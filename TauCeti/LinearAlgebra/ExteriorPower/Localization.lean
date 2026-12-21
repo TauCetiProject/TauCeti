@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
+import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
 # Exterior powers of localized modules
@@ -15,7 +17,8 @@ public import Mathlib.RingTheory.Localization.BaseChange
 If `f : M →ₗ[R] N` exhibits `N` as an extension of scalars to an `R`-algebra `A`, the
 exterior power of `N` is the scalar extension of the exterior power of `M`. The comparison
 sends `a ⊗ (m₁ ∧ ⋯ ∧ mₙ)` to `a • (f m₁ ∧ ⋯ ∧ f mₙ)` and is natural in maps commuting
-with `f`.
+with `f`, and it commutes with the wedge product of exterior powers
+(`IsBaseChange.wedge_exteriorPowerEquiv_one_tmul`).
 
 In particular, a map on exterior powers sending each wedge to the wedge of the images is a
 localization when `f` is a localization. This allows the sectionwise exterior power of a
@@ -70,6 +73,34 @@ theorem exteriorPower (h : IsBaseChange A f) (n : ℕ) :
     IsBaseChange A ((h.exteriorPowerEquiv n).toLinearMap.restrictScalars R ∘ₗ
       TensorProduct.mk R A (⋀[R]^n M) 1) :=
   .of_equiv (h.exteriorPowerEquiv n) fun _ ↦ rfl
+
+/-- The scalar-extension comparison of exterior powers commutes with the wedge product:
+`1 ⊗ x ∧ 1 ⊗ y = 1 ⊗ (x ∧ y)`. -/
+theorem wedge_exteriorPowerEquiv_one_tmul (h : IsBaseChange A f) {k l : ℕ} (x : ⋀[R]^k M)
+    (y : ⋀[R]^l M) :
+    exteriorPower.wedge A N k l (h.exteriorPowerEquiv k (1 ⊗ₜ x))
+        (h.exteriorPowerEquiv l (1 ⊗ₜ y)) =
+      h.exteriorPowerEquiv (k + l) (1 ⊗ₜ exteriorPower.wedge R M k l x y) := by
+  induction exteriorPower.mem_span_ιMulti x using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨u, rfl⟩ := hx
+    induction exteriorPower.mem_span_ιMulti y using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨v, rfl⟩ := hy
+      simp only [exteriorPower.wedge_ιMulti, exteriorPowerEquiv_tmul_ιMulti, one_smul]
+      congr 1
+      ext i
+      refine Fin.addCases (fun i ↦ ?_) (fun i ↦ ?_) i <;> simp
+    | zero => simp only [TensorProduct.tmul_zero, map_zero]
+    | add y y' _ _ hy hy' => simp only [TensorProduct.tmul_add, map_add, hy, hy']
+    | smul a y _ hy =>
+      simp only [map_smul, TensorProduct.tmul_smul, ← algebraMap_smul A a, hy]
+  | zero => simp only [TensorProduct.tmul_zero, map_zero, LinearMap.zero_apply]
+  | add x x' _ _ hx hx' =>
+    simp only [TensorProduct.tmul_add, map_add, LinearMap.add_apply, hx, hx']
+  | smul a x _ hx =>
+    simp only [map_smul, TensorProduct.tmul_smul, ← algebraMap_smul A a, LinearMap.smul_apply,
+      hx]
 
 variable {M' N' : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N']
   [Module R N'] [Module A N'] [IsScalarTower R A N'] {f' : M' →ₗ[R] N'}

@@ -314,14 +314,24 @@ variable {M' N' : Type*} [AddCommGroup M'] [Module A M'] [TopologicalSpace M']
 /-- **The tensor product of two isomorphisms** of continuous representations, acting as
 `x ⊗ y ↦ e₁ x ⊗ e₂ y`. -/
 noncomputable def Iso.tprod (e₁ : Iso ρ ρ') (e₂ : Iso σ σ') : Iso (ρ.tprod σ) (ρ'.tprod σ') :=
-  Iso.ofEquiv <| .mk (TensorProduct.congr e₁.toRepresentationEquiv.toLinearEquiv
-    e₂.toRepresentationEquiv.toLinearEquiv) fun g ↦ TensorProduct.ext' fun x y ↦ by
-      simp [Iso.isIntertwining]
+  let e := e₁.toRepresentationEquiv.tprod e₂.toRepresentationEquiv
+  Iso.ofEquiv <| .mk e.toLinearEquiv fun g ↦ by
+    rw [toRepresentation_tprod, toRepresentation_tprod]
+    exact e.toIntertwiningMap.isIntertwining' g
 
 @[simp]
 theorem Iso.tprod_tmul (e₁ : Iso ρ ρ') (e₂ : Iso σ σ') (x : M) (y : N) :
     e₁.tprod e₂ (x ⊗ₜ y) = e₁ x ⊗ₜ e₂ y := by
   simp [Iso.tprod]
+
+@[simp]
+theorem Iso.symm_tprod (e₁ : Iso ρ ρ') (e₂ : Iso σ σ') :
+    (e₁.tprod e₂).symm = e₁.symm.tprod e₂.symm :=
+  Iso.ext fun x ↦ EquivLike.injective (e₁.tprod e₂) <| by
+    rw [Iso.apply_symm_apply]
+    induction x using TensorProduct.inductionOn with
+    | tmul x y => simp
+    | add x y hx hy => rw [map_add, map_add, ← hx, ← hy]
 
 end TprodIso
 
@@ -599,6 +609,12 @@ noncomputable def dualTensorIsoHom (ρ : ContinuousRep Γ A M) (σ : ContinuousR
 @[simp]
 theorem dualTensorIsoHom_tmul_apply (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N)
     (ψ : Module.Dual A M) (y : N) (x : M) : dualTensorIsoHom ρ σ (ψ ⊗ₜ y) x = ψ x • y := by
+  simp [dualTensorIsoHom]
+
+/-- On the underlying modules, `TauCeti.ContinuousRep.dualTensorIsoHom` is Mathlib's contraction
+`dualTensorHom`. -/
+theorem dualTensorIsoHom_apply (ρ : ContinuousRep Γ A M) (σ : ContinuousRep Γ A N)
+    (s : Module.Dual A M ⊗[A] N) : dualTensorIsoHom ρ σ s = dualTensorHom A M N s := by
   simp [dualTensorIsoHom]
 
 end Dual

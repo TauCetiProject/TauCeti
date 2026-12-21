@@ -305,25 +305,29 @@ theorem coe_dualTensorHom_exteriorPowerIsoDualTprodDetLineRep_apply (ρ : Contin
     (h : ∀ p, rankAtStalk (R := A) M p = k + l) (x : ⋀[A]^k M) (y : ⋀[A]^l M) :
     (dualTensorHom A (⋀[A]^l M) (projectiveDeterminant A M)
       (ρ.exteriorPowerIsoDualTprodDetLineRep h x) y : ExteriorAlgebra A M) = x * y := by
-  -- The contraction `dualTensorIsoHom` is Mathlib's `dualTensorHom` on the underlying modules.
-  have hd (s : Dual A (⋀[A]^l M) ⊗[A] ⋀[A]^(k + l) M) :
-      dualTensorIsoHom (ρ.exteriorPower l) (ρ.exteriorPower (k + l)) s =
-        dualTensorHom A _ _ s := by
-    induction s using TensorProduct.inductionOn with
-    | tmul φ z => ext; simp
-    | add s s' hs hs' => rw [map_add, map_add, hs, hs']
   -- Replacing the top exterior power by the determinant line commutes with the contraction.
   have key (s : Dual A (⋀[A]^l M) ⊗[A] ⋀[A]^(k + l) M) :
       dualTensorHom A _ _ ((Iso.refl (ρ.exteriorPower l).dual).tprod
         (ρ.detLineRepExteriorPowerIso h).symm s) y =
-      (ρ.detLineRepExteriorPowerIso h).symm (dualTensorHom A _ _ s y) := by
+      (ρ.detLineRepExteriorPowerIso h).symm
+        (dualTensorIsoHom (ρ.exteriorPower l) (ρ.exteriorPower (k + l)) s y) := by
+    rw [dualTensorIsoHom_apply]
     induction s using TensorProduct.inductionOn with
     | tmul φ z => simp
-    | add s s' hs hs' =>
-      rw [map_add, map_add, LinearMap.add_apply, hs, hs', map_add, LinearMap.add_apply, map_add]
-  rw [exteriorPowerIsoDualTprodDetLineRep, Iso.trans_apply, Iso.trans_apply, key, ← hd,
-    Iso.apply_symm_apply, exteriorPowerIsoLinHom_apply, coe_detLineRepExteriorPowerIso_symm_apply,
+    | add s s' hs hs' => simp only [map_add, LinearMap.add_apply, hs, hs']
+  simp only [exteriorPowerIsoDualTprodDetLineRep, Iso.trans_apply, key, Iso.apply_symm_apply,
+    exteriorPowerIsoLinHom_apply, coe_detLineRepExteriorPowerIso_symm_apply,
     _root_.exteriorPower.coe_wedge]
+
+/-- The inverse of `⋀ᵏ ρ ≅ (⋀ˡ ρ)^∨ ⊗ Dρ` sends `s` to the element whose product with each
+`y ∈ ⋀ˡ M` in the exterior algebra is the contraction of `s` against `y`. -/
+@[simp]
+theorem coe_exteriorPowerIsoDualTprodDetLineRep_symm_apply_mul (ρ : ContinuousRep G A M)
+    (h : ∀ p, rankAtStalk (R := A) M p = k + l)
+    (s : Dual A (⋀[A]^l M) ⊗[A] projectiveDeterminant A M) (y : ⋀[A]^l M) :
+    ((ρ.exteriorPowerIsoDualTprodDetLineRep h).symm s : ExteriorAlgebra A M) * y =
+      dualTensorHom A (⋀[A]^l M) (projectiveDeterminant A M) s y := by
+  rw [← coe_dualTensorHom_exteriorPowerIsoDualTprodDetLineRep_apply ρ h, Iso.apply_symm_apply]
 
 end ExteriorDuality
 
