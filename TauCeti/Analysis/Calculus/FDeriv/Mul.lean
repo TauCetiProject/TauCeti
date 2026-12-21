@@ -124,6 +124,26 @@ theorem DifferentiableAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [Nontr
   simpa only [Pi.sub_def, sub_add_sub_cancel] using
     (he.symm.isLittleO.trans_isBigO hgo).add hder
 
+open Filter ContinuousLinearMap in
+/-- A local equation `A * B = D` with differentiable `B` and `D` determines differentiability
+and the derivative of `A` at a point where `B` is a unit. -/
+theorem DifferentiableAt.and_fderiv_eq_of_eventuallyEq_mul_right {𝕜 E 𝔸 : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] {A B D : E → 𝔸} {s : E}
+    (hD : DifferentiableAt 𝕜 D s) (hB : DifferentiableAt 𝕜 B s) (hu : IsUnit (B s))
+    (heq : ∀ᶠ t in 𝓝 s, A t * B t = D t) :
+    DifferentiableAt 𝕜 A s ∧
+      ∀ v, fderiv 𝕜 A s v = (fderiv 𝕜 D s v - A s * fderiv 𝕜 B s v) * (B s)⁻¹ʳ := by
+  have hprod := hD.hasFDerivAt.congr_of_eventuallyEq heq
+  have hA := hprod.differentiableAt.of_mul_right_of_mul_eq_one hB (Ring.mul_inverse_cancel _ hu)
+  refine ⟨hA, fun v ↦ ?_⟩
+  have h : A s * fderiv 𝕜 B s v + fderiv 𝕜 A s v * B s = fderiv 𝕜 D s v := by
+    simpa only [add_apply, smul_apply, smul_eq_mul, MulOpposite.smul_eq_mul_unop,
+      MulOpposite.unop_op] using
+      congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) ((hA.hasFDerivAt.fun_mul' hB.hasFDerivAt).unique hprod)
+  simpa only [mul_assoc, Ring.mul_inverse_cancel _ hu, mul_one] using
+    congrArg (· * (B s)⁻¹ʳ) (eq_sub_of_add_eq' h)
+
 /-- **The derivative of the inverse along a family.** If `f` has derivative `f'` at `x` and
 `f x` is a unit, then `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`. -/
 theorem HasFDerivAt.ringInverse {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
@@ -146,17 +166,10 @@ theorem HasFDerivAt.ringInverse_of_eventually_isUnit {𝕜 E 𝔸 : Type*}
     (hf : HasFDerivAt f f' x) (hu : ∀ᶠ y in 𝓝 x, IsUnit (f y)) :
     HasFDerivAt (fun y ↦ (f y)⁻¹ʳ)
       (-(mulLeftRight 𝕜 𝔸 (f x)⁻¹ʳ (f x)⁻¹ʳ ∘L f')) x := by
-  have hx := hu.self_of_nhds
-  have hc : HasFDerivAt (fun y ↦ (f y)⁻¹ʳ * f y) (0 : E →L[𝕜] 𝔸) x :=
-    (hasFDerivAt_const (𝕜 := 𝕜) (1 : 𝔸) x).congr_of_eventuallyEq
+  obtain ⟨hi, hder⟩ := (hasFDerivAt_const (𝕜 := 𝕜) (1 : 𝔸) x).differentiableAt
+    |>.and_fderiv_eq_of_eventuallyEq_mul_right hf.differentiableAt hu.self_of_nhds
       (hu.mono fun y hy ↦ Ring.inverse_mul_cancel _ hy)
-  have hi := hc.differentiableAt.of_mul_right_of_mul_eq_one hf.differentiableAt
-    (Ring.mul_inverse_cancel _ hx)
   refine hi.hasFDerivAt.congr_fderiv ?_
   ext v
-  have h := congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) ((hi.hasFDerivAt.fun_mul' hf).unique hc)
-  simp only [add_apply, smul_apply, smul_eq_mul, MulOpposite.smul_eq_mul_unop,
-    MulOpposite.unop_op, zero_apply] at h
-  have he := congrArg (· * (f x)⁻¹ʳ) (eq_neg_of_add_eq_zero_right h)
-  simpa only [mul_assoc, Ring.mul_inverse_cancel _ hx, mul_one, neg_mul,
-    neg_apply, ContinuousLinearMap.comp_apply, mulLeftRight_apply] using he
+  simpa only [fderiv_const_apply, zero_apply, zero_sub, neg_mul, neg_apply,
+    ContinuousLinearMap.comp_apply, mulLeftRight_apply, hf.fderiv, mul_assoc] using hder v

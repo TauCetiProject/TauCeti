@@ -63,25 +63,13 @@ theorem _root_.DifferentiableAt.fderiv_eq_rightMaurerCartan_mul_sub_mul {A B₁ 
     (hhor : ∀ᶠ t in 𝓝 s, A t * B₁ t = B₂ t * C) (v : E) :
     fderiv 𝕜 A s v =
       rightMaurerCartan 𝕜 B₂ s v * A s - A s * rightMaurerCartan 𝕜 B₁ s v := by
-  have hprod : DifferentiableAt 𝕜 (fun t ↦ A t * B₁ t) s :=
-    (hB₂.mul_const C).congr_of_eventuallyEq hhor
-  have hA := hprod.of_mul_right_of_mul_eq_one hB (Ring.mul_inverse_cancel _ hBu)
-  have hlhs := (hA.hasFDerivAt.fun_mul' hB.hasFDerivAt).congr_of_eventuallyEq
-    (hhor.mono fun _ ht ↦ ht.symm)
-  have hrhs := hB₂.hasFDerivAt.fun_mul' (hasFDerivAt_const C s)
-  have huniq := congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) (hlhs.unique hrhs)
+  have hder := ((hB₂.mul_const C).and_fderiv_eq_of_eventuallyEq_mul_right hB hBu hhor).2 v
   have hval : C = (B₂ s)⁻¹ʳ * (A s * B₁ s) := by
     rw [hhor.self_of_nhds, ← mul_assoc, Ring.inverse_mul_cancel _ hB₂u, one_mul]
-  have hmul : A s * (fderiv 𝕜 B₁ s v * (B₁ s)⁻¹ʳ) + fderiv 𝕜 A s v =
-      fderiv 𝕜 B₂ s v * (C * (B₁ s)⁻¹ʳ) := by
-    simpa [MulOpposite.smul_eq_mul_unop, add_mul, mul_assoc, Ring.mul_inverse_cancel _ hBu]
-      using congrArg (· * (B₁ s)⁻¹ʳ) huniq
-  rw [rightMaurerCartan_apply, rightMaurerCartan_apply]
-  have hrhs' : fderiv 𝕜 B₂ s v * (C * (B₁ s)⁻¹ʳ) =
-      fderiv 𝕜 B₂ s v * (B₂ s)⁻¹ʳ * A s := by
-    rw [hval, mul_assoc, mul_assoc, Ring.mul_inverse_cancel _ hBu, mul_one, ← mul_assoc]
-  rw [hrhs'] at hmul
-  exact eq_sub_of_add_eq' hmul
+  have hC : C * (B₁ s)⁻¹ʳ = (B₂ s)⁻¹ʳ * A s := by
+    rw [hval, mul_assoc, mul_assoc, Ring.mul_inverse_cancel _ hBu, mul_one]
+  simpa only [fderiv_mul_const' hB₂, smul_apply, MulOpposite.smul_eq_mul_unop,
+    MulOpposite.unop_op, sub_mul, mul_assoc, hC, rightMaurerCartan_apply] using hder
 
 /-- If the pulled-back families satisfy the horizontal equation near `u` for a constant `C`,
 the hypotheses on the two frames yield the `q`-Lax equation with the respective pullbacks
