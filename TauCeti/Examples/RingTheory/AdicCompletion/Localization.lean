@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Int.Parity
-public import TauCeti.RingTheory.AdicCompletion.Localization
+public import TauCeti.RingTheory.AdicCompletion.Basic
+public import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IdealCompletion
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
@@ -45,14 +46,14 @@ example {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {M : Submonoid R}
 theorem subsingleton_adicCompletion_away_two :
     Subsingleton (AdicCompletion (Ideal.span {(2 : Localization.Away (2 : ℤ))})
       (Localization.Away (2 : ℤ))) := by
-  rw [Ideal.span_singleton_eq_top.2 (map_ofNat (algebraMap ℤ (Localization.Away (2 : ℤ))) 2 ▸
-    IsLocalization.Away.algebraMap_isUnit 2)]
-  exact IsHausdorff.subsingleton (R := Localization.Away (2 : ℤ)) inferInstance
+  rw [Ideal.subsingleton_adicCompletion_iff, Ideal.span_singleton_eq_top]
+  exact map_ofNat (algebraMap ℤ (Localization.Away (2 : ℤ))) 2 ▸
+    IsLocalization.Away.algebraMap_isUnit 2
 
 /-- The dyadic completion of `ℚ` is the zero ring. -/
-example : Subsingleton (AdicCompletion (Ideal.span {(2 : ℚ)}) ℚ) := by
-  rw [Ideal.span_singleton_eq_top.2 (isUnit_iff_ne_zero.2 two_ne_zero)]
-  exact IsHausdorff.subsingleton (R := ℚ) inferInstance
+example : Subsingleton (AdicCompletion (Ideal.span {(2 : ℚ)}) ℚ) :=
+  Ideal.subsingleton_adicCompletion_iff.2 <|
+    Ideal.span_singleton_eq_top.2 (isUnit_iff_ne_zero.2 two_ne_zero)
 
 /-- Inverting the dyadic element `2` changes the dyadic completion: `ℤ₂` is not the zero ring,
 but the dyadic completion of `ℤ[1/2]` is. -/

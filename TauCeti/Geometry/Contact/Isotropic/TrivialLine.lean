@@ -42,9 +42,16 @@ This file proves the **isotropic neighbourhood theorem** in this setting
 there is a partial diffeomorphism `φ` from a neighbourhood of `i(Q)` in `M` to `N` with
 `φ ∘ i = j`, whose differential carries `D` onto `D'` at every point of its source, and which pulls
 `σ' q` back to `c q • σ q` at `i q`, so that it induces exactly the given identification of contact
-lines along `Q`. Neither compactness of `Q` nor closedness of its images is assumed. As in the
-theorem for contact forms that it rests on, the map induced by `φ` on conformal symplectic normal
-spaces is not claimed to be the one given by `C`.
+lines along `Q`. Neither compactness of `Q` nor closedness of its images is assumed.
+
+**The conformal symplectic normal map.** When `i(Q)` is closed in `M` and `C` maps the tangent
+image of `i` into that of `j`, as a lift of a map of conformal symplectic normal bundles does, `φ`
+can moreover be chosen so that `dφ_(i q) v - C q v` lies in the tangent image of `j` for every `v`
+in the Levi orthogonal of `i`
+(`exists_partialDiffeomorph_comp_eq_comap_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap`, in
+the namespace `TauCeti.SmoothEmbedding`). So `φ` induces exactly the map
+`(T_q Q)^⊥ ⧸ di_q(T_q Q) → (T_q Q)^⊥' ⧸ dj_q(T_q Q)` given by `C` on conformal symplectic normal
+spaces, and not only a map homotopic to it.
 
 The proof reduces to the theorem for contact forms
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap`).
@@ -58,19 +65,28 @@ carries the Levi form of `D` to `dα`. So `C` is conformal for `dα` and `dβ`, 
 `c k / k'`, and the theorem for contact forms on `W` and `W'` gives `φ`, read in `M` and `N`
 through the inclusions of `W` and `W'` (`PartialDiffeomorph.liftOpens`). That theorem pulls `β`
 back to exactly `(c k / k') • α` at `i q`; since `σ = k α` and `σ' = k' β` there, `φ` pulls `σ'`
-back to `k' (c k / k') k⁻¹ • σ = c • σ`.
+back to `k' (c k / k') k⁻¹ • σ = c • σ`. For the conformal symplectic normal map, the theorem for
+contact forms realizing it
+(`exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq_add_of_isHorizontalMap`,
+in the namespace `TauCeti.SmoothEmbedding`) is used instead, on `W`, where the image of `i` is
+still closed; read in `M`, the germ keeps its differential along `i`.
 
 ## Main results
 
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap`:
   the isotropic neighbourhood theorem for contact structures whose contact lines are trivial along
   the isotropic submanifold.
+* `exists_partialDiffeomorph_comp_eq_comap_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap`, in
+  the namespace `TauCeti.SmoothEmbedding`: for a closed isotropic embedding, the germ can be chosen
+  to induce the map of conformal symplectic normal spaces given by `C` as well.
 
 ## References
 
 * H. Geiges, *An Introduction to Contact Topology*, Cambridge Studies in Advanced Mathematics 109
   (2008), Section 2.5 (the isotropic neighbourhood theorem, which compares two contact structures
   after identifying their first-order data along the submanifold).
+* A. Weinstein, *Neighborhood classification of isotropic embeddings*, Journal of Differential
+  Geometry 16 (1981), 125–128.
 -/
 
 public section
@@ -188,7 +204,7 @@ omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [FiniteDimensional ℝ
 form `β` defining `D'` on `W'` back to positive multiples of a contact form `α` defining `D` on
 `W`, carries `D` onto `D'` when read in `M` and `N`. If moreover `φ₀ ∘ i' = j'`, `α = k⁻¹ σ` and
 `β = k'⁻¹ σ'` along `i'` and `j'`, and `φ₀` pulls `β` back to `(c k / k') • α` along `i'`, then it
-pulls `σ'` back to `c • σ` along `i`. -/
+pulls `σ'` back to `c • σ` along `i`. Along `i` its differential is that of `φ₀` along `i'`. -/
 private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     {i : Q → M} {i' : Q → W} (hi' : Subtype.val ∘ i' = i) {j : Q → N} {j' : Q → W'}
     (hj' : Subtype.val ∘ j' = j) {α : SmoothForm I W ℝ 1} {β : SmoothForm K W' ℝ 1}
@@ -203,8 +219,14 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     (hφα : ∀ q, TauCeti.mpullback I K φ₀ β.val (i' q) = (c q * k q / k' q) • α.val (i' q)) :
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
       (∀ x ∈ φ.source, D x = (D' (φ x)).comap (mfderiv I K φ x).toLinearMap) ∧
-      ∀ q v, σ' q (mfderiv I K φ (i q) v) = c q * σ q v := by
+      (∀ q v, σ' q (mfderiv I K φ (i q) v) = c q * σ q v) ∧
+      ∀ q (v : TangentSpace I (i q)), mfderiv I K φ (i q) v = mfderiv I K φ₀ (i' q) v := by
   have hW : Nonempty W := ⟨i' (Classical.arbitrary Q)⟩
+  -- Along `i`, the differential of the lift is that of `φ₀`.
+  have hd (q : Q) (x : M) (hx : (i' q : M) = x) (w : TangentSpace I x) :
+      mfderiv I K (φ₀.liftOpens hW) x w = mfderiv I K φ₀ (i' q) w := by
+    subst hx
+    exact PartialDiffeomorph.mfderiv_liftOpens_apply_coe φ₀ (i' q) w
   -- `φ₀` pulls `β` back to `h α` with `h > 0`.
   have hβα (y : W) (hy : y ∈ φ₀.source) : ∃ h : ℝ, 0 < h ∧ ∀ v,
       β.val (φ₀ y) ![mfderiv I K φ₀ y v] = h * α.val y ![v] := by
@@ -215,7 +237,7 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
   -- and `hαk` apply to it. This is definitional because `TangentSpace I x` is `E` for every `x`,
   -- even though `(i' q : M) = i q` holds only propositionally (`congrFun hi' q`).
   refine ⟨φ₀.liftOpens hW, ?_, ?_, fun x hx ↦ ?_,
-    fun q (v : TangentSpace I (i' q)) ↦ ?_⟩
+    fun q (v : TangentSpace I (i' q)) ↦ ?_, fun q v ↦ hd q (i q) (congrFun hi' q) v⟩
   · rintro _ ⟨q, rfl⟩
     rw [PartialDiffeomorph.liftOpens_source]
     exact ⟨i' q, hsrc ⟨q, rfl⟩, congrFun hi' q⟩
@@ -235,17 +257,82 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     have e : β.val (φ₀ (i' q)) ![mfderiv I K φ₀ (i' q) v] = c q * k q / k' q * α.val (i' q) ![v] :=
       ((TauCeti.mpullback_apply_one (⇑φ₀) β.val (i' q) v).symm.trans
         (DFunLike.congr_fun (hφα q) ![v])).trans (smul_apply _ _ _)
-    -- Along `i`, the differential of the lift is that of `φ₀`, and `σ'` is `k' β` along `j`.
-    have hd (x : M) (hx : (i' q : M) = x) (w : TangentSpace I x) :
-        mfderiv I K (φ₀.liftOpens hW) x w = mfderiv I K φ₀ (i' q) w := by
-      subst hx
-      exact PartialDiffeomorph.mfderiv_liftOpens_apply_coe φ₀ (i' q) w
+    -- Along `j`, `σ'` is `k' β`.
     have hσβ (y : W') (hy : y = j' q) (w : TangentSpace K y) :
         σ' q w = k' q * β.val y ![w] := by
       subst hy
       rw [hβk, ← mul_assoc, mul_inv_cancel₀ (hk'₀ q).ne', one_mul]
-    rw [hd (i q) (congrFun hi' q) v, hσβ (φ₀ (i' q)) (congrFun hφi q), e, hαk q v]
+    rw [hd q (i q) (congrFun hi' q) v, hσβ (φ₀ (i' q)) (congrFun hφi q), e, hαk q v]
     field_simp [(hk₀ q).ne', (hk'₀ q).ne']
+
+omit [FiniteDimensional ℝ E'] [I.Boundaryless] [J.Boundaryless] [K.Boundaryless] [T2Space M]
+  [SecondCountableTopology M] [T2Space N] [SecondCountableTopology N] [IsManifold J ∞ Q]
+  [Nonempty Q] in
+/-- Read through contact forms `α` and `β` defining `D` and `D'` along `i'` and `j'`, with
+`α = k⁻¹ σ` and `β = k'⁻¹ σ'` there, linear maps `C q` mapping the Levi orthogonal of `i'` into
+that of `j'`, conformally for the Levi forms in the trivializations `σ` and `σ'` with factor `c`,
+map the Levi orthogonal `{v | α(v) = 0, dα(di' ·, v) = 0}` of `α` into that of `β`, conformally
+for `dα` and `dβ` with factor `c k / k'`. -/
+private theorem levi_conformal_of_isContactForm {W : Opens M} {W' : Opens N}
+    {i' : Q → W} {j' : Q → W'} {α : SmoothForm I W ℝ 1} {β : SmoothForm K W' ℝ 1}
+    {σ : Π q : Q, TangentSpace I (i' q : M) →L[ℝ] ℝ}
+    {σ' : Π q : Q, TangentSpace K (j' q : N) →L[ℝ] ℝ} {k k' c : Q → ℝ}
+    (hk₀ : ∀ q, 0 < k q) (hk'₀ : ∀ q, 0 < k' q)
+    (hαk : ∀ q v, α.val (i' q) ![v] = (k q)⁻¹ * σ q v)
+    (hβk : ∀ q v, β.val (j' q) ![v] = (k' q)⁻¹ * σ' q v)
+    (hαL : ∀ q v, (α.val (i' q) ![v] = 0 ∧
+        ∀ t, mextDeriv α.val (i' q) ![mfderiv J I i' q t, v] = 0) ↔
+      v ∈ leviOrthogonal J D (Subtype.val ∘ i') q)
+    (hβL : ∀ q v, (β.val (j' q) ![v] = 0 ∧
+        ∀ t, mextDeriv β.val (j' q) ![mfderiv J K j' q t, v] = 0) ↔
+      v ∈ leviOrthogonal J D' (Subtype.val ∘ j') q)
+    (hαd : ∀ q (v w : D (i' q)) (u : TangentSpace I (i' q)),
+      (D (i' q)).mkQ u = distributionLeviForm D (i' q) v w →
+        α.val (i' q) ![u] = mextDeriv α.val (i' q)
+          ![(v : TangentSpace I (i' q : M)), (w : TangentSpace I (i' q : M))])
+    (hβd : ∀ q (v w : D' (j' q)) (u : TangentSpace K (j' q)),
+      (D' (j' q)).mkQ u = distributionLeviForm D' (j' q) v w →
+        β.val (j' q) ![u] = mextDeriv β.val (j' q)
+          ![(v : TangentSpace K (j' q : N)), (w : TangentSpace K (j' q : N))])
+    {C : ∀ q, TangentSpace I ((Subtype.val ∘ i') q) →L[ℝ] TangentSpace K ((Subtype.val ∘ j') q)}
+    (hCL : ∀ q, ∀ v ∈ leviOrthogonal J D (Subtype.val ∘ i') q,
+      C q v ∈ leviOrthogonal J D' (Subtype.val ∘ j') q)
+    (hCω : ∀ q (v w : D ((Subtype.val ∘ i') q)) (hv : C q v ∈ D' ((Subtype.val ∘ j') q))
+      (hw : C q w ∈ D' ((Subtype.val ∘ j') q))
+      (u : TangentSpace I ((Subtype.val ∘ i') q)) (u' : TangentSpace K ((Subtype.val ∘ j') q)),
+      (v : TangentSpace I ((Subtype.val ∘ i') q)) ∈ leviOrthogonal J D (Subtype.val ∘ i') q →
+      (w : TangentSpace I ((Subtype.val ∘ i') q)) ∈ leviOrthogonal J D (Subtype.val ∘ i') q →
+      (D ((Subtype.val ∘ i') q)).mkQ u = distributionLeviForm D ((Subtype.val ∘ i') q) v w →
+      (D' ((Subtype.val ∘ j') q)).mkQ u' =
+          distributionLeviForm D' ((Subtype.val ∘ j') q) ⟨C q v, hv⟩ ⟨C q w, hw⟩ →
+        σ' q u' = c q * σ q u) :
+    (∀ q v, α.val (i' q) ![v] = 0 → (∀ t, mextDeriv α.val (i' q) ![mfderiv J I i' q t, v] = 0) →
+      β.val (j' q) ![C q v] = 0 ∧ ∀ t, mextDeriv β.val (j' q) ![mfderiv J K j' q t, C q v] = 0) ∧
+    ∀ q v w, α.val (i' q) ![v] = 0 →
+      (∀ t, mextDeriv α.val (i' q) ![mfderiv J I i' q t, v] = 0) → α.val (i' q) ![w] = 0 →
+      (∀ t, mextDeriv α.val (i' q) ![mfderiv J I i' q t, w] = 0) →
+        mextDeriv β.val (j' q) ![C q v, C q w] =
+          c q * k q / k' q * mextDeriv α.val (i' q) ![v, w] := by
+  refine ⟨fun q v hv₀ hv₁ ↦ (hβL q (C q v)).2 (hCL q v ((hαL q v).1 ⟨hv₀, hv₁⟩)),
+    fun q v w hv₀ hv₁ hw₀ hw₁ ↦ ?_⟩
+  have hv := (hαL q v).1 ⟨hv₀, hv₁⟩
+  have hw := (hαL q w).1 ⟨hw₀, hw₁⟩
+  have hCv := leviOrthogonal_le (hCL q v hv)
+  have hCw := leviOrthogonal_le (hCL q w hw)
+  -- Representatives of the two Levi forms in the contact lines.
+  obtain ⟨u, hu⟩ := (D ((Subtype.val ∘ i') q)).mkQ_surjective
+    (distributionLeviForm D ((Subtype.val ∘ i') q) ⟨v, leviOrthogonal_le hv⟩
+      ⟨w, leviOrthogonal_le hw⟩)
+  obtain ⟨u', hu'⟩ := (D' ((Subtype.val ∘ j') q)).mkQ_surjective
+    (distributionLeviForm D' ((Subtype.val ∘ j') q) ⟨C q v, hCv⟩ ⟨C q w, hCw⟩)
+  have hσu : σ' q u' = c q * σ q u :=
+    hCω q ⟨v, leviOrthogonal_le hv⟩ ⟨w, leviOrthogonal_le hw⟩ hCv hCw u u' hv hw hu hu'
+  have hα' : mextDeriv α.val (i' q) ![v, w] = (k q)⁻¹ * σ q u :=
+    (hαd q _ _ u hu).symm.trans (hαk q u)
+  have hβ' : mextDeriv β.val (j' q) ![C q v, C q w] = (k' q)⁻¹ * σ' q u' :=
+    (hβd q _ _ u' hu').symm.trans (hβk q u')
+  rw [hα', hβ', hσu]
+  field_simp [(hk₀ q).ne', (hk'₀ q).ne']
 
 /-- **The isotropic neighbourhood theorem for contact structures with trivial contact lines.**
 Let `D` and `D'` be contact structures on Hausdorff second-countable boundaryless manifolds `M` and
@@ -301,40 +388,97 @@ theorem exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap
   -- `TangentSpace K y` is `F` for all `x`, `y`; the base points `(i' q : M) = i q` and
   -- `(j' q : N) = j q` agree only propositionally (`congrFun hi' q`, `congrFun hj' q`).
   -- `C` maps the Levi orthogonals of `α` to those of `β`, conformally with factor `c k / k'`.
-  have hCL' (q : Q) (v : TangentSpace I (i' q)) (hv₀ : α.val (i' q) ![v] = 0)
-      (hv₁ : ∀ t, mextDeriv α.val (i' q) ![mfderiv J I i' q t, v] = 0) :
-      β.val (j' q) ![C q v] = 0 ∧ ∀ t, mextDeriv β.val (j' q) ![mfderiv J K j' q t, C q v] = 0 :=
-    (hβL q (C q v)).2 (hCL q v ((hαL q v).1 ⟨hv₀, hv₁⟩))
-  have hCω' (q : Q) (v w : TangentSpace I (i' q)) (hv₀ : α.val (i' q) ![v] = 0)
-      (hv₁ : ∀ t, mextDeriv α.val (i' q) ![mfderiv J I i' q t, v] = 0)
-      (hw₀ : α.val (i' q) ![w] = 0)
-      (hw₁ : ∀ t, mextDeriv α.val (i' q) ![mfderiv J I i' q t, w] = 0) :
-      mextDeriv β.val (j' q) ![C q v, C q w] =
-        c q * k q / k' q * mextDeriv α.val (i' q) ![v, w] := by
-    have hv := (hαL q v).1 ⟨hv₀, hv₁⟩
-    have hw := (hαL q w).1 ⟨hw₀, hw₁⟩
-    have hCv := leviOrthogonal_le (hCL q v hv)
-    have hCw := leviOrthogonal_le (hCL q w hw)
-    -- Representatives of the two Levi forms in the contact lines.
-    obtain ⟨u, hu⟩ := (D ((Subtype.val ∘ i') q)).mkQ_surjective
-      (distributionLeviForm D ((Subtype.val ∘ i') q) ⟨v, leviOrthogonal_le hv⟩
-        ⟨w, leviOrthogonal_le hw⟩)
-    obtain ⟨u', hu'⟩ := (D' ((Subtype.val ∘ j') q)).mkQ_surjective
-      (distributionLeviForm D' ((Subtype.val ∘ j') q) ⟨C q v, hCv⟩ ⟨C q w, hCw⟩)
-    have hσu : σ' q u' = c q * σ q u :=
-      hCω q ⟨v, leviOrthogonal_le hv⟩ ⟨w, leviOrthogonal_le hw⟩ hCv hCw u u' hv hw hu hu'
-    have hα' : mextDeriv α.val (i' q) ![v, w] = (k q)⁻¹ * σ q u :=
-      (hαd q _ _ u hu).symm.trans (hαk q u)
-    have hβ' : mextDeriv β.val (j' q) ![C q v, C q w] = (k' q)⁻¹ * σ' q u' :=
-      (hβd q _ _ u' hu').symm.trans (hβk q u')
-    rw [hα', hβ', hσu]
-    field_simp [(hk₀ q).ne', (hk'₀ q).ne']
+  obtain ⟨hCL', hCω'⟩ := levi_conformal_of_isContactForm hk₀ hk'₀ hαk hβk hαL hβL hαd hβd hCL hCω
   obtain ⟨φ₀, hsrc, hφi, hφ, hφα⟩ :=
     exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap i' j' hi'α hj'β hα hβ
       hdim ((hc.mul hk).div₀ hk' fun q ↦ (hk'₀ q).ne')
       (fun q ↦ div_pos (mul_pos (hc₀ q) (hk₀ q)) (hk'₀ q))
       (Manifold.contMDiff_pullback_codRestrict i.contMDiff i'.contMDiff hi' hj' hC) hCL' hCω'
-  exact exists_partialDiffeomorph_of_opens hi' hj' hαD hβD hk₀ hk'₀ hαk hβk φ₀ hsrc hφi hφ hφα
+  obtain ⟨φ, hsrc', hφi', hφD, hφσ, -⟩ :=
+    exists_partialDiffeomorph_of_opens hi' hj' hαD hβD hk₀ hk'₀ hαk hβk φ₀ hsrc hφi hφ hφα
+  exact ⟨φ, hsrc', hφi', hφD, hφσ⟩
+
+/-- **The isotropic neighbourhood theorem for contact structures with trivial contact lines,
+realizing the conformal symplectic normal map.** In the setting of
+`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap`,
+suppose moreover that `i(Q)` is closed in `M` and that `C q` maps the tangent image of `i` into
+that of `j`, as every lift of a map of conformal symplectic normal bundles does. Then `φ` can
+moreover be chosen so that `dφ_(i q) v - C q v` lies in the tangent image of `j` for every `v` in
+the Levi orthogonal of the tangent image of `i`: it induces on the conformal symplectic normal
+spaces exactly the map given by `C`. -/
+theorem exists_partialDiffeomorph_comp_eq_comap_mfderiv_mfderiv_apply_eq_add_of_isHorizontalMap
+    (hD : IsContactDistribution I ∞ D) (hD' : IsContactDistribution K ∞ D')
+    (i : SmoothEmbedding J I ∞ Q M) (j : SmoothEmbedding J K ∞ Q N) (hic : IsClosed (range i))
+    (hi : IsHorizontalMap J D i) (hj : IsHorizontalMap J D' j)
+    (hdim : finrank ℝ E = finrank ℝ F)
+    {σ : Π q : Q, TangentSpace I (i q) →L[ℝ] ℝ}
+    (hσ : ContMDiff J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun q ↦ TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (i q) (σ q))
+    (hσ₀ : ∀ q, σ q ≠ 0) (hσD : ∀ q, σ q ∈ CotangentBundle.annihilatorSpace I D (i q))
+    {σ' : Π q : Q, TangentSpace K (j q) →L[ℝ] ℝ}
+    (hσ' : ContMDiff J (K.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ fun q ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
+      (E := fun y : N ↦ TangentSpace K y →L[ℝ] ℝ) (j q) (σ' q))
+    (hσ'₀ : ∀ q, σ' q ≠ 0) (hσ'D : ∀ q, σ' q ∈ CotangentBundle.annihilatorSpace K D' (j q))
+    {c : Q → ℝ} (hc : ContMDiff J 𝓘(ℝ) ∞ c) (hc₀ : ∀ q, 0 < c q)
+    {C : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q)}
+    (hC : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
+      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
+        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle K N)))
+    (hCL : ∀ q, ∀ v ∈ leviOrthogonal J D i q, C q v ∈ leviOrthogonal J D' j q)
+    (hCω : ∀ q (v w : D (i q)) (hv : C q v ∈ D' (j q)) (hw : C q w ∈ D' (j q))
+      (u : TangentSpace I (i q)) (u' : TangentSpace K (j q)),
+      (v : TangentSpace I (i q)) ∈ leviOrthogonal J D i q →
+      (w : TangentSpace I (i q)) ∈ leviOrthogonal J D i q →
+      (D (i q)).mkQ u = distributionLeviForm D (i q) v w →
+      (D' (j q)).mkQ u' = distributionLeviForm D' (j q) ⟨C q v, hv⟩ ⟨C q w, hw⟩ →
+        σ' q u' = c q * σ q u)
+    (hCi : ∀ q t, ∃ t', C q (mfderiv J I i q t) = mfderiv J K j q t') :
+    ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = j ∧
+      (∀ x ∈ φ.source, D x = (D' (φ x)).comap (mfderiv I K φ x).toLinearMap) ∧
+      (∀ q v, σ' q (mfderiv I K φ (i q) v) = c q * σ q v) ∧
+      ∀ q, ∀ v ∈ leviOrthogonal J D i q,
+        ∃ t, mfderiv I K φ (i q) v = C q v + mfderiv J K j q t := by
+  obtain ⟨W, i', α, k, hi', hi'α, hα, hαD, hk, hk₀, hαk, hαL, hαd⟩ :=
+    exists_isContactForm_eq_inv_mul hD i hi hσ hσ₀ hσD
+  obtain ⟨W', j', β, k', hj', hj'β, hβ, hβD, hk', hk'₀, hβk, hβL, hβd⟩ :=
+    exists_isContactForm_eq_inv_mul hD' j hj hσ' hσ'₀ hσ'D
+  -- As in the theorem without the normal map, `C` is read between the fibres at `i' q` and
+  -- `j' q`, which are those at `i q` and `j q` up to the propositional equalities `hi'`, `hj'`.
+  have hLevi (q : Q) : leviOrthogonal J D i q = leviOrthogonal J D (Subtype.val ∘ i') q := by
+    rw [hi']
+  rw [← hi'] at hCL hCω
+  rw [← hj'] at hCL hCω
+  obtain ⟨hCL', hCω'⟩ := levi_conformal_of_isContactForm hk₀ hk'₀ hαk hβk hαL hβL hαd hβd hCL hCω
+  -- The image of `i'` is the trace of the closed image of `i` on `W`.
+  have hic' : IsClosed (range i') := by
+    rw [← hi', range_comp] at hic
+    rw [← preimage_image_eq (range i') Subtype.val_injective]
+    exact hic.preimage continuous_subtypeVal
+  -- `C` maps the tangent image of `i'` into that of `j'`.
+  have hCi' (q : Q) (t : TangentSpace J q) :
+      ∃ t', C q (mfderiv J I i' q t) = mfderiv J K j' q t' := by
+    obtain ⟨t', ht'⟩ := hCi q t
+    refine ⟨t', ?_⟩
+    rw [← Manifold.mfderiv_subtype_val_comp_apply, ← Manifold.mfderiv_subtype_val_comp_apply,
+      hi', hj']
+    exact ht'
+  obtain ⟨φ₀, hsrc, hφi, hφ, hφα, hφd⟩ :=
+    exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq_add_of_isHorizontalMap
+      i' j' hic' hi'α hj'β hα hβ hdim ((hc.mul hk).div₀ hk' fun q ↦ (hk'₀ q).ne')
+      (fun q ↦ div_pos (mul_pos (hc₀ q) (hk₀ q)) (hk'₀ q))
+      (Manifold.contMDiff_pullback_codRestrict i.contMDiff i'.contMDiff hi' hj' hC) hCL' hCω' hCi'
+  obtain ⟨φ, hsrc', hφi', hφD, hφσ, hφd'⟩ :=
+    exists_partialDiffeomorph_of_opens hi' hj' hαD hβD hk₀ hk'₀ hαk hβk φ₀ hsrc hφi hφ hφα
+  refine ⟨φ, hsrc', hφi', hφD, hφσ, fun q v hv ↦ ?_⟩
+  -- On the Levi orthogonal, the form-level germ has the differential `C` up to the tangent image
+  -- of `j'`, which is that of `j`.
+  obtain ⟨hv₀, hv₁⟩ := (hαL q v).2 ((hLevi q) ▸ hv)
+  obtain ⟨t, ht⟩ := hφd q v hv₀ hv₁
+  refine ⟨t, (hφd' q v).trans (ht.trans ?_)⟩
+  -- After the rewrite the two sides differ only in the fibres in which they are formed, the
+  -- tangent spaces at `(j' q : N)` and at `j q`, which are both definitionally `F`.
+  rw [← Manifold.mfderiv_subtype_val_comp_apply, hj']
+  rfl
 
 end SmoothEmbedding
 

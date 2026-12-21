@@ -254,6 +254,13 @@ theorem integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul {E : Type*}
       (MeasureTheory.ae_of_all _ fun _ => gaussianPDF_lt_top)]
   simp only [toReal_gaussianPDF]
 
+/-- The first moment of the Gaussian density at positive variance is its mean. -/
+theorem integral_mul_gaussianPDFReal (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+    ∫ x, x * gaussianPDFReal μ v x = μ := by
+  have h := integral_id_gaussianReal (μ := μ) (v := v)
+  rw [integral_gaussianReal_eq_integral_smul hv] at h
+  simpa only [smul_eq_mul, mul_comm (gaussianPDFReal μ v _)] using h
+
 /-- At positive variance, a set integral against `gaussianReal μ v` is the Lebesgue set integral
 of the function weighted by the Gaussian density: the set-integral form of Mathlib's
 `ProbabilityTheory.integral_gaussianReal_eq_integral_smul`. -/

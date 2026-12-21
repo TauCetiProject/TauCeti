@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
+import TauCeti.RingTheory.Flat.Colinear
 
 /-!
 # Corestriction of finitely generated comodules
@@ -104,6 +106,12 @@ theorem corestrict_map_toLinearMap (f : C →ₗc[R] D) {M N : FGComoduleCat.{u,
       g.hom.toLinearMap :=
   rfl
 
+/-- Corestriction is faithful since it preserves the underlying linear maps. -/
+instance (f : C →ₗc[R] D) : (corestrict.{u, v, w, x} f).Faithful where
+  map_injective {M N} g h e := by
+    exact hom_ext_toLinearMap <| (corestrict_map_toLinearMap f g).symm.trans <|
+      (congrArg (fun i ↦ i.hom.toLinearMap) e).trans (corestrict_map_toLinearMap f h)
+
 /-- Corestriction leaves the underlying function of a finitely generated comodule morphism
 unchanged. -/
 theorem corestrict_map_apply (f : C →ₗc[R] D) {M N : FGComoduleCat.{u, v, x} R C}
@@ -158,7 +166,7 @@ end FGComoduleCat
 
 end TauCeti
 
-open TauCeti
+open TauCeti TauCeti.FGComoduleCat
 
 namespace CoalgHom
 
@@ -167,6 +175,34 @@ universe u v w x
 variable {R : Type u} [CommSemiring R]
 variable {C : Type v} {D : Type w} [AddCommMonoid C] [Module R C] [Coalgebra R C]
   [AddCommMonoid D] [Module R D] [Coalgebra R D]
+
+variable {E : Type*} [AddCommMonoid E] [Module R E] [Coalgebra R E]
+
+/-- Corestriction along a composite is naturally isomorphic to successive corestriction,
+with identity linear maps as components. -/
+def corestrictCompIso (f : C →ₗc[R] D) (g : D →ₗc[R] E) :
+    corestrict.{u, v, _, x} (g.comp f) ≅ corestrict f ⋙ corestrict g :=
+  NatIso.ofComponents (fun M ↦ isoOfLinearEquiv (LinearEquiv.refl R M) (by
+    -- Both corestrictions have carrier `M` by definition.
+    exact TensorProduct.map_refl_id_comp_of_eq (R₀ := R) (C₀ := E) (M := M)
+      (Comodule.corestrictCoact_comp f g))) fun i ↦ by
+      -- On underlying linear maps both composites are i composed with an identity.
+      exact hom_ext_toLinearMap ((LinearMap.id_comp i.hom.toLinearMap).trans
+        (LinearMap.comp_id i.hom.toLinearMap).symm)
+
+/-- The comparison for a composite acts by the identity on the underlying module. -/
+@[simp]
+theorem corestrictCompIso_hom_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIso g).hom.app M).hom.toLinearMap = LinearMap.id :=
+  (rfl)
+
+/-- The inverse comparison for a composite acts by the identity on the underlying module. -/
+@[simp]
+theorem corestrictCompIso_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗc[R] E)
+    (M : FGComoduleCat.{u, v, x} R C) :
+    ((f.corestrictCompIso g).inv.app M).hom.toLinearMap = LinearMap.id :=
+  (rfl)
 
 /-- Every matrix coefficient of a finite comodule corestricted along `f` lies in the range of
 `f`. -/
@@ -180,5 +216,25 @@ theorem matrixCoefficient_corestrict_mem_range (f : C →ₗc[R] D) (Y : FGComod
         Comodule.matrixCoefficient (C := D) ψ z) ∈ LinearMap.range (f : C →ₗ[R] D) :=
     ⟨_, (CoalgHom.matrixCoefficient_corestrict f ψ z).symm⟩
   exact key φ y
+
+variable {k : Type u} [Field k] {C : Type v} {D : Type w}
+variable [AddCommMonoid C] [Module k C] [Coalgebra k C]
+  [AddCommMonoid D] [Module k D] [Coalgebra k D]
+
+/-- Corestriction along a coalgebra inclusion over a field is full. -/
+theorem full_corestrict_of_injective (f : C →ₗc[k] D) (hf : Function.Injective f) :
+    (corestrict.{u, v, w, x} f).Full where
+  map_surjective {M N} g := by
+    let l : M →ₗ[k] N := g.hom.toLinearMap
+    have hl : l.rTensor C ∘ₗ Comodule.coact (R := k) (C := C) =
+        Comodule.coact (R := k) (C := C) ∘ₗ l := by
+      refine ((LinearMap.lTensor_comp_comp_eq_rTensor_comp_iff (g := f.toLinearMap) hf).1 ?_).symm
+      rw [← Comodule.corestrictCoact_eq_lTensor, ← Comodule.corestrictCoact_eq_lTensor]
+      -- The coaction of the corestriction along `f` is `Comodule.corestrictCoact f` by definition
+      -- (`Comodule.corestrict_coact`), on the same carrier.
+      exact LinearMap.ext fun m ↦ (g.hom.map_coact_apply m).symm
+    -- `LinearMap.rTensor_def` gives the form of `Comodule.Hom.map_coact`.
+    let g' : Comodule.Hom k C M N := ⟨l, by rwa [LinearMap.rTensor_def] at hl⟩
+    exact ⟨ObjectProperty.homMk g', hom_ext_toLinearMap (corestrict_map_toLinearMap f _)⟩
 
 end CoalgHom

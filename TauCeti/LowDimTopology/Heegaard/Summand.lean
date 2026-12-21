@@ -92,6 +92,8 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
   `TauCeti.HeegaardRegionSystem.minusDifferential_filter`,
   `TauCeti.HeegaardRegionSystem.infinityDifferential_filter`: the differentials commute with the
   projections onto the summands.
+* `TauCeti.HeegaardRegionSystem.epsilonProjection_comp_hatDifferential`: the same for the hat
+  differential, as an identity of linear maps.
 
 ## References
 
@@ -372,17 +374,12 @@ theorem single_mem_epsilonSummand (x : H.Generator) (a : R) :
 variable (H R)
 
 /-- The summands of distinct `ε`-classes are independent. -/
-theorem iSupIndep_epsilonSummand : iSupIndep (H.epsilonSummand R) := fun c =>
-  (Finsupp.disjoint_supported_supported (s := {x | H.epsilonClass x = c})
-    (t := {x | H.epsilonClass x ≠ c}) (Set.disjoint_left.mpr fun _ h₁ h₂ => h₂ h₁)).mono_right
-    (iSup₂_le fun d hd =>
-      Finsupp.supported_mono fun _ hx => (hx : H.epsilonClass _ = d).trans_ne hd)
+theorem iSupIndep_epsilonSummand : iSupIndep (H.epsilonSummand R) :=
+  Finsupp.iSupIndep_supported_setOf_eq R H.epsilonClass
 
 /-- The summands span the chain group. -/
-theorem iSup_epsilonSummand : ⨆ c, H.epsilonSummand R c = ⊤ := by
-  simp_rw [epsilonSummand]
-  rw [← Finsupp.supported_iUnion,
-    Set.iUnion_eq_univ_iff.mpr fun x => ⟨H.epsilonClass x, rfl⟩, Finsupp.supported_univ]
+theorem iSup_epsilonSummand : ⨆ c, H.epsilonSummand R c = ⊤ :=
+  Finsupp.iSup_supported_setOf_eq R H.epsilonClass
 
 /-- **The splitting of the chain group along `ε`-classes.** The free module on generators is the
 internal direct sum of the summands spanned by the `ε`-classes. -/
@@ -493,6 +490,13 @@ theorem hatDifferential_filter [DecidableEq H.EpsilonClass] (c : H.EpsilonClass)
       (H.hatDifferential χ v).filter fun y => H.epsilonClass y = c :=
   Finsupp.filter_of_apply_eq_sum hatDifferential_apply
     (fun _ _ h => by rw [epsilonClass_eq_of_hatCoefficient_ne_zero h]) v
+
+/-- The projection of `CF̂` onto the summand of an `ε`-class commutes with the hat
+differential. -/
+theorem epsilonProjection_comp_hatDifferential [DecidableEq H.EpsilonClass] (c : H.EpsilonClass) :
+    H.epsilonProjection (ZMod 2) (ZMod 2) c ∘ₗ H.hatDifferential χ =
+      H.hatDifferential χ ∘ₗ H.epsilonProjection (ZMod 2) (ZMod 2) c :=
+  LinearMap.ext fun v => by simp [hatDifferential_filter]
 
 variable [Fintype Basepoint]
 

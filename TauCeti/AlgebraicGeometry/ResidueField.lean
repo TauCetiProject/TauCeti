@@ -42,12 +42,12 @@ give residue-field generators even after restricting the source to an open subsc
   is nonzero in every residue field of `X`.
 * `AlgebraicGeometry.Spec.isSepClosed_residueField`: the residue field of the spectrum of a
   separably closed field is separably closed.
-* `AlgebraicGeometry.Spec.isIso_fromSpecResidueField`: for a field `k`, the morphism
-  `Spec κ(s) ⟶ Spec k` from the residue field at the unique point is an isomorphism.
 * `AlgebraicGeometry.Spec.exists_algebra_residueField`: the residue field of `Spec k` is a finite
   `k`-algebra whose spectrum maps to `Spec k` by the canonical morphism.
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective`: a geometric point lifts
   along a surjective morphism after an extension of algebraically closed fields.
+* `AlgebraicGeometry.Scheme.Hom.surjective_of_geometricPoint_lifts`: a morphism is surjective if
+  every geometric point of its target lifts over its field.
 * `AlgebraicGeometry.Scheme.eq_of_SpecMap_comp_fromSpecResidueField`: maps out of `κ(x)` are
   determined by their spectra composed with `Spec κ(x) ⟶ X`, since this morphism is a monomorphism.
 * `AlgebraicGeometry.Scheme.fromSpecResidueField_closedPoint_mem`: the closed point of
@@ -144,17 +144,6 @@ field itself (`AlgebraicGeometry.Scheme.Spec.residueFieldIsoOfField`). -/
 instance Spec.isSepClosed_residueField {K : Type u} [Field K] [IsSepClosed K]
     (s : Spec (.of K)) : IsSepClosed ((Spec (.of K)).residueField s) :=
   IsSepClosed.of_ringEquiv (Scheme.Spec.residueFieldIsoOfField s).symm.commRingCatIsoToRingEquiv
-
-/-- The spectrum of a field `k` is identified with the spectrum of its residue field at its unique
-point: `Spec κ(s) ⟶ Spec k` is an isomorphism, as `κ(s) = k`. -/
-instance Spec.isIso_fromSpecResidueField {k : Type u} [Field k] (s : Spec (.of k)) :
-    IsIso ((Spec (.of k)).fromSpecResidueField s) := by
-  have := s.isPrime
-  have h : (Ideal.algEquivResidueFieldOfField s.asIdeal).toRingEquiv.toCommRingCatIso.hom =
-      CommRingCat.ofHom (algebraMap (CommRingCat.of k) s.asIdeal.ResidueField) := by
-    ext a; simp [Ideal.algEquivResidueFieldOfField_apply]
-  rw [← Scheme.Spec.map_residueFieldIso_inv_eq_fromSpecResidueField, ← h]
-  infer_instance
 
 /-- For a field `k` and the point `s` of `Spec k`, the residue field `κ(s)` carries a `k`-algebra
 structure under which it is finite-dimensional over `k` and the morphism `Spec κ(s) ⟶ Spec k` of
@@ -292,6 +281,17 @@ theorem Scheme.residueField_hom_ext {X : Scheme.{u}} [X.IsQuasiAffine] {x : X}
   rw [reassoc_of% h₁, reassoc_of% h₁, h]
 
 namespace Scheme
+
+/-- A section is a unit exactly when it is nonzero in each residue field of its domain. -/
+theorem isUnit_iff_forall_evaluation_ne_zero (X : Scheme.{u})
+    {U : X.Opens} (s : Γ(X, U)) : IsUnit s ↔ ∀ x : U, X.evaluation U x x.property s ≠ 0 := by
+  constructor
+  · exact fun hs x ↦ isUnit_iff_ne_zero.mp (hs.map (X.evaluation U x x.property).hom)
+  · intro hs
+    apply X.toRingedSpace.isUnit_of_isUnit_germ U s
+    intro x hx
+    exact (X.mem_basicOpen s x hx).mp
+      ((X.evaluation_ne_zero_iff_mem_basicOpen x hx s).mp (hs ⟨x, hx⟩))
 
 /-- The values of the coordinates of `Spec R` at `x` generate its residue field. -/
 @[simp↓]
@@ -434,6 +434,20 @@ theorem Scheme.Hom.exists_comp_eq_specMap_comp_of_surjective {S T : Scheme.{u}} 
   refine ⟨_, inferInstance, inferInstance, this, e ≫ Limits.pullback.snd x g, ?_⟩
   rw [show Spec.map (CommRingCat.ofHom (algebraMap Ω _)) = e ≫ Limits.pullback.fst x g from
     Spec.map_preimage _, Category.assoc, Category.assoc, Limits.pullback.condition]
+
+/-- A scheme morphism is surjective when each geometric point of the target lifts over its
+field. -/
+theorem Scheme.Hom.surjective_of_geometricPoint_lifts
+    {X Y : Scheme.{u}} (f : X ⟶ Y)
+    (h : ∀ (K : Type u) [Field K] [IsAlgClosed K] (p : Spec (.of K) ⟶ Y),
+      ∃ x : Spec (.of K) ⟶ X, x ≫ f = p) : Surjective f := by
+  constructor
+  intro y
+  let K := AlgebraicClosure (Y.residueField y)
+  obtain ⟨x, hx⟩ := h K (Y.fromSpecAlgebraicClosure y)
+  let s : Spec (.of K) := IsLocalRing.closedPoint K
+  exact ⟨x s, by
+    rw [← Scheme.Hom.comp_apply, hx, Scheme.fromSpecAlgebraicClosure_apply]⟩
 
 /-- Two ring maps out of the residue field `κ(x)` agree once their spectra agree after
 composition with the canonical morphism `Spec κ(x) ⟶ X`. -/

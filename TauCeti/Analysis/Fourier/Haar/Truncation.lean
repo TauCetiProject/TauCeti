@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Convolution.Young
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Truncating the continuous Petermichl average
@@ -135,6 +136,16 @@ theorem integrable_petermichlTruncationError : Integrable petermichlTruncationEr
   exact hasCompactSupport_petermichlTruncationError.memLp_of_bound
     measurable_petermichlTruncationError.aestronglyMeasurable (3 / 4)
     (.of_forall norm_petermichlTruncationError_le)
+
+/-- The cutoff error has `L¹` norm at most `3/2`. -/
+theorem integral_norm_petermichlTruncationError_le :
+    (∫ x, ‖petermichlTruncationError x‖) ≤ 3 / 2 := by
+  have h := integral_norm_le_of_forall_compl_eq_zero (mu := volume) (s := Icc (-1 : ℝ) 1)
+    measure_Icc_lt_top (fun x _ ↦ norm_petermichlTruncationError_le x)
+    (fun x hx ↦ petermichlTruncationError_eq_zero_of_one_le_abs (le_of_lt (by
+      simpa only [mem_Icc, ← abs_le, not_le] using hx)))
+  norm_num at h ⊢
+  exact h
 
 /-- The cutoff error kernel has integral zero. -/
 @[simp] theorem integral_petermichlTruncationError : ∫ x, petermichlTruncationError x = 0 := by

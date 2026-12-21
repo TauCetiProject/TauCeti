@@ -52,9 +52,12 @@ vertex or a terminal vertex is weakly contractible (`SSet.IsInitialVertex.isWeak
 vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
 `SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
 exactly when the target of a trivial fibration out of it does
-(`SSet.exists_isInitialVertex_iff_of_rlp`). Cocones under a span `Λ[2, 0] ⟶ Y` whose source is an
-initial vertex are, up to a trivial fibration, pairs of cocones under its two targets with a common
-cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
+(`SSet.exists_isInitialVertex_iff_of_rlp`). Through two pairs of trivial fibrations out of a common
+source, preservation of initial vertices by a map transfers from one target to the other
+(`SSet.forall_isInitialVertex_app_iff_of_rlp`); this compares preservation of the colimits of two
+diagrams whose cocones are related through a simplicial set of cocones. Cocones under a span
+`Λ[2, 0] ⟶ Y` whose source is an initial vertex are, up to a trivial fibration, pairs of cocones
+under its two targets with a common cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
 
 ## References
 
@@ -243,6 +246,46 @@ theorem exists_isInitialVertex_iff_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSe
     obtain ⟨x, rfl⟩ := exists_app_eq_of_rlp hf y
     exact ⟨x, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).1 hy⟩
 
+section Transfer
+
+open MorphismProperty
+
+variable {Z A B Z' A' B' : SSet.{u}} {a : Z ⟶ A} {b : Z ⟶ B} {a' : Z' ⟶ A'} {b' : Z' ⟶ B'}
+  {m : Z ⟶ Z'} {mA : A ⟶ A'} {mB : B ⟶ B'}
+
+/-- One direction of `SSet.forall_isInitialVertex_app_iff_of_rlp`. -/
+private lemma forall_isInitialVertex_app_of_rlp (ha : (monomorphisms SSet.{u}).rlp a)
+    (hb : (monomorphisms SSet.{u}).rlp b) (ha' : (monomorphisms SSet.{u}).rlp a')
+    (hb' : (monomorphisms SSet.{u}).rlp b') (hA : a ≫ mA = m ≫ a') (hB : b ≫ mB = m ≫ b')
+    (h : ∀ x, A.IsInitialVertex x → A'.IsInitialVertex (mA.app _ x)) (y : B _⦋0⦌)
+    (hy : B.IsInitialVertex y) : B'.IsInitialVertex (mB.app _ y) := by
+  -- Lift `y` to an initial vertex `z` of `Z`; then `m z` is initial, detected through `a'`.
+  obtain ⟨z, rfl⟩ := exists_app_eq_of_rlp hb y
+  have hz := (isInitialVertex_app_iff_of_rlp_monomorphisms hb z).1 hy
+  have hmz := h _ ((isInitialVertex_app_iff_of_rlp_monomorphisms ha z).2 hz)
+  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, hA, NatTrans.comp_app,
+    ConcreteCategory.comp_apply, isInitialVertex_app_iff_of_rlp_monomorphisms ha'] at hmz
+  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, hB, NatTrans.comp_app,
+    ConcreteCategory.comp_apply]
+  exact (isInitialVertex_app_iff_of_rlp_monomorphisms hb' _).2 hmz
+
+/-- **Transfer of preservation of initial vertices along trivial fibrations.** Let
+`a : Z ⟶ A`, `b : Z ⟶ B`, `a' : Z' ⟶ A'` and `b' : Z' ⟶ B'` be trivial fibrations, and let
+`m : Z ⟶ Z'`, `mA : A ⟶ A'` and `mB : B ⟶ B'` be maps with `a ≫ mA = m ≫ a'` and
+`b ≫ mB = m ≫ b'`. Then `mA` sends initial vertices to initial vertices exactly when `mB` does.
+For a map of quasicategories and a comparison of two diagrams through a simplicial set of cocones,
+this says that the map preserves the colimits of one diagram exactly when it preserves those of the
+other. -/
+theorem forall_isInitialVertex_app_iff_of_rlp (ha : (monomorphisms SSet.{u}).rlp a)
+    (hb : (monomorphisms SSet.{u}).rlp b) (ha' : (monomorphisms SSet.{u}).rlp a')
+    (hb' : (monomorphisms SSet.{u}).rlp b') (hA : a ≫ mA = m ≫ a') (hB : b ≫ mB = m ≫ b') :
+    (∀ x, A.IsInitialVertex x → A'.IsInitialVertex (mA.app _ x)) ↔
+      ∀ y, B.IsInitialVertex y → B'.IsInitialVertex (mB.app _ y) :=
+  ⟨forall_isInitialVertex_app_of_rlp ha hb ha' hb' hA hB,
+    forall_isInitialVertex_app_of_rlp hb ha hb' ha' hB hA⟩
+
+end Transfer
+
 /-- Initiality is invariant under equivalence. Both evaluations from the quasicategory of
 equivalences are trivial fibrations, so they detect initiality of the vertex given by the edge. -/
 theorem Edge.IsEquivalence.isInitialVertex_iff [Quasicategory X]
@@ -364,6 +407,14 @@ theorem rlp_map_coprod_targets_of_isInitialVertex {s : (Λ[2, 0] : SSet.{u}) ⟶
   exact (cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp _ _).1 hr
 
 end coslice
+
+/-- An initial vertex of the larger simplicial set lying in the section
+is initial in the retract. -/
+theorem IsInitialVertex.of_retract {X Y : SSet.{u}} {x : X _⦋0⦌}
+    (f : X ⟶ Y) (r : Y ⟶ X) (w : f ≫ r = 𝟙 X)
+    (h : Y.IsInitialVertex (f.app _ x)) : X.IsInitialVertex x :=
+  IsTerminalVertex.of_retract (opFunctor.map f) (opFunctor.map r)
+    (by rw [← Functor.map_comp, w, opFunctor.map_id]) h
 
 namespace HomotopyCategory
 
