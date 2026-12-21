@@ -763,7 +763,7 @@ private theorem locallyHasStokesGaugeSection_birkhoffGuentherEval
   locallyHasStokesGaugeSection_of_differentiableOn hq hC
     (differentiableOn_birkhoffGuentherEval μ C.val u)
     (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-    (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_eq_model μ C.val u z h)
+    (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_eq_scaleRowsBySlopeEval_apply_of_eq μ C.val u z h)
 
 include hq hC in
 /-- The Stokes torsor of a Birkhoff–Guenther normal form with parameters `u` is the Stokes torsor
@@ -777,7 +777,8 @@ theorem birkhoffGuentherStokesTorsor_def (u : meromorphicGerms.BirkhoffGuentherP
     birkhoffGuentherStokesTorsor hq hC u =
       stokesTorsor hq hC (differentiableOn_birkhoffGuentherEval μ C.val u)
         (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-        (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_eq_model μ C.val u z h) := (rfl)
+        (fun z _ _ _ h ↦
+          birkhoffGuentherEval_apply_eq_scaleRowsBySlopeEval_apply_of_eq μ C.val u z h) := (rfl)
 
 include hq hC in
 /-- The Stokes class of a Birkhoff–Guenther normal form with parameters `u` is the Stokes class
