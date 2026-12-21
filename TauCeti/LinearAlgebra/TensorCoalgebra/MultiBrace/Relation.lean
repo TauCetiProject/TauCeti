@@ -7,7 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.TensorCoalgebra.Grading
 public import TauCeti.LinearAlgebra.TensorCoalgebra.MultiBrace.Basic
+import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.Module.LinearMap.BigOperators
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The brace relation
@@ -76,82 +78,20 @@ private theorem koszulTwist_comp_comp_reducedProjection {h : ReducedTensorWords 
     ReducedTensorWords.koszulTwist_grading, LinearMap.smul_comp, LinearMap.comp_assoc,
     negOnePowCast_eq_intCast]
 
-/-- The words obtained by cutting a word, applying `Φ` to the right half and prepending the image
-under `α` of the left half. -/
-private noncomputable def cutApply : (TensorWords R M →ₗ[R] M) →ₗ[R]
-    (TensorWords R M →ₗ[R] TensorWords R M) →ₗ[R] TensorWords R M →ₗ[R] TensorWords R M :=
-  LinearMap.mk₂ R (fun α Φ ↦ TensorProduct.lift ((cons R M).compl₁₂ α Φ) ∘ₗ deconcatenation R M)
-    (fun α₁ α₂ Φ ↦ by
-      rw [← LinearMap.add_comp]; congr 1; exact TensorProduct.ext' fun u v ↦ by simp)
-    (fun c α Φ ↦ by
-      rw [← LinearMap.smul_comp]; congr 1; exact TensorProduct.ext' fun u v ↦ by simp)
-    (fun α Φ₁ Φ₂ ↦ by
-      rw [← LinearMap.add_comp]; congr 1; exact TensorProduct.ext' fun u v ↦ by simp)
-    (fun c α Φ ↦ by
-      rw [← LinearMap.smul_comp]; congr 1; exact TensorProduct.ext' fun u v ↦ by simp)
-
-private theorem cutApply_def (α : TensorWords R M →ₗ[R] M)
-    (Φ : TensorWords R M →ₗ[R] TensorWords R M) :
-    cutApply α Φ = TensorProduct.lift ((cons R M).compl₁₂ α Φ) ∘ₗ deconcatenation R M :=
-  rfl
-
-private theorem cutApply_eq_lTensor (α : TensorWords R M →ₗ[R] M)
-    (Φ : TensorWords R M →ₗ[R] TensorWords R M) :
-    cutApply α Φ = TensorProduct.lift ((cons R M).compl₁₂ α LinearMap.id) ∘ₗ
-      Φ.lTensor (TensorWords R M) ∘ₗ deconcatenation R M := by
-  rw [cutApply_def, ← LinearMap.comp_assoc]
-  congr 1
-  exact TensorProduct.ext' fun u v ↦ by simp
-
-private theorem cutApply_comp_map (α : TensorWords R M →ₗ[R] M)
-    (Φ : TensorWords R M →ₗ[R] TensorWords R M) (f : M →ₗ[R] M) :
-    cutApply α Φ ∘ₗ map f = cutApply (α ∘ₗ map f) (Φ ∘ₗ map f) := by
-  rw [cutApply_def, cutApply_def, LinearMap.comp_assoc, deconcatenation_natural,
-    ← LinearMap.comp_assoc, TensorProduct.lift_comp_map]
-  rfl
-
-private theorem map_comp_cutApply (α : TensorWords R M →ₗ[R] M)
-    (Φ : TensorWords R M →ₗ[R] TensorWords R M) (f : M →ₗ[R] M) :
-    map f ∘ₗ cutApply α Φ = cutApply (f ∘ₗ α) (map f ∘ₗ Φ) := by
-  rw [cutApply_def, cutApply_def, ← LinearMap.comp_assoc]
-  congr 1
-  exact TensorProduct.ext' fun u v ↦ by simp
-
-/-- The recursion of `braceInsertion` on the first letter, in terms of `cutApply`. -/
-private theorem braceInsertion_cons_comp_cons (g : ReducedTensorWords R M →ₗ[R] M) (q : ℤ)
-    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) (x : M) :
-    braceInsertion G ((g, q) :: L) ∘ₗ cons R M x =
-      cutApply (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (L.map Prod.snd).sum) ∘ₗ
-          cons R M x) (braceInsertion G L) +
-        cons R M (G.koszulTwist (((g, q) :: L).map Prod.snd).sum x) ∘ₗ
-          braceInsertion G ((g, q) :: L) :=
-  LinearMap.ext fun w ↦ by
-    simp only [LinearMap.comp_apply, LinearMap.add_apply, braceInsertion_cons_cons, cutApply_def,
-      List.map_cons, List.sum_cons]
-
-/-- `cutApply` followed by an insertion -/
-private theorem cutApply_comp_braceInsertion (β : TensorWords R M →ₗ[R] M)
-    (Ξ : TensorWords R M →ₗ[R] TensorWords R M)
-    (K : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
-    cutApply β Ξ ∘ₗ braceInsertion G K =
-      ∑ j ∈ Finset.range (K.length + 1),
-        cutApply (β ∘ₗ braceInsertion G (K.take j) ∘ₗ
-          map (G.koszulTwist ((K.drop j).map Prod.snd).sum))
-          (Ξ ∘ₗ braceInsertion G (K.drop j)) := by
-  rw [cutApply_def, LinearMap.comp_assoc, deconcatenation_comp_braceInsertion]
-  refine LinearMap.ext fun w ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum, cutApply_def]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [← LinearMap.comp_apply (TensorProduct.lift _), TensorProduct.lift_comp_map]
-  rfl
-
-private theorem koszulTwist_koszulTwist_apply (a b : ℤ) (x : M) :
-    G.koszulTwist a (G.koszulTwist b x) = G.koszulTwist (a + b) x := by
-  rw [← LinearMap.comp_apply, InternalGrading.koszulTwist_comp]
-
-private theorem map_koszulTwist_map_koszulTwist_apply (a b : ℤ) (w : TensorWords R M) :
-    map (G.koszulTwist a) (map (G.koszulTwist b) w) = map (G.koszulTwist (a + b)) w := by
-  rw [← LinearMap.comp_apply, map_koszulTwist_comp_map_koszulTwist]
+/-- Moving a Koszul twist past a homogeneous Taylor map `h` read on the twisted words `x u`: the
+twist passes `h` with the sign `(-1) ^ (a * p)` and adds to the twist of the letters. -/
+private theorem koszulTwist_comp_comp_cons {h : ReducedTensorWords R M →ₗ[R] M} {p : ℤ}
+    (hh : LinearMap.IsHomogeneous h (ReducedTensorWords.gradedPiece G) G.piece p)
+    (a s : ℤ) (x : M) :
+    G.koszulTwist a ∘ₗ h ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist s) ∘ₗ cons R M x =
+      negOnePowCast R (a * p) •
+        (h ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (a + s)) ∘ₗ cons R M x) := by
+  simp only [← LinearMap.comp_assoc]
+  rw [LinearMap.comp_assoc (reducedProjection R M) h, koszulTwist_comp_comp_reducedProjection G hh,
+    LinearMap.smul_comp, LinearMap.smul_comp]
+  simp only [LinearMap.comp_assoc]
+  rw [← LinearMap.comp_assoc (cons R M x) (map (G.koszulTwist s)),
+    map_koszulTwist_comp_map_koszulTwist]
 
 /-- **Twisting the letters of the inserted words.** When every operation `hᵢ` of `K` is
 homogeneous of degree its twist parameter `pᵢ`, twisting the letters of the inserted words by `a`
@@ -170,38 +110,33 @@ theorem map_koszulTwist_comp_braceInsertion (a : ℤ)
     have hh := hK (h, p) List.mem_cons_self
     have ih := ih fun c hc ↦ hK c (List.mem_cons_of_mem _ hc)
     refine linearMap_ext_cons' (by simp) fun x w hw ↦ ?_
+    -- The block of `h` opened by `x`.
     have hα : G.koszulTwist a ∘ₗ h ∘ₗ reducedProjection R M ∘ₗ
           map (G.koszulTwist (K.map Prod.snd).sum) ∘ₗ cons R M x =
         negOnePowCast R (a * p) • ((h ∘ₗ reducedProjection R M ∘ₗ
           map (G.koszulTwist (K.map Prod.snd).sum) ∘ₗ cons R M (G.koszulTwist a x)) ∘ₗ
             map (G.koszulTwist a)) := by
+      rw [koszulTwist_comp_comp_cons G hh, add_comm a]
+      congr 1
       refine LinearMap.ext fun u ↦ ?_
-      have e := LinearMap.congr_fun (koszulTwist_comp_comp_reducedProjection G hh a)
-        (map (G.koszulTwist (K.map Prod.snd).sum) (cons R M x u))
-      simp only [LinearMap.comp_apply, LinearMap.smul_apply] at e ⊢
-      rw [e]
-      simp only [map_cons, map_koszulTwist_map_koszulTwist_apply, koszulTwist_koszulTwist_apply]
-      rw [add_comm a]
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply] at hw ⊢
-    rw [← LinearMap.comp_apply (braceInsertion G _), braceInsertion_cons_comp_cons, map_cons,
-      ← LinearMap.comp_apply (braceInsertion G _) (cons R M _), braceInsertion_cons_comp_cons]
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, map_cons, hw]
-    rw [← LinearMap.comp_apply (map _) (cutApply _ _), map_comp_cutApply,
-      ← LinearMap.comp_apply (cutApply _ _) (map _), cutApply_comp_map, LinearMap.comp_assoc, hα,
-      ih]
+      simp only [LinearMap.comp_apply, map_cons, map_koszulTwist_map_koszulTwist,
+        InternalGrading.koszulTwist_koszulTwist_add]
+    -- Expand both insertions on their first letter, and move the twist into `cutApply`.
+    have e₁ := LinearMap.congr_fun (braceInsertion_cons_comp_cons G h p K x) w
+    have e₂ := LinearMap.congr_fun
+      (braceInsertion_cons_comp_cons G h p K (G.koszulTwist a x)) (map (G.koszulTwist a) w)
+    have e₃ := LinearMap.congr_fun (map_comp_cutApply (h ∘ₗ reducedProjection R M ∘ₗ
+      map (G.koszulTwist (K.map Prod.snd).sum) ∘ₗ cons R M x) (braceInsertion G K)
+        (G.koszulTwist a)) w
+    have e₄ := LinearMap.congr_fun (cutApply_comp_map (h ∘ₗ reducedProjection R M ∘ₗ
+      map (G.koszulTwist (K.map Prod.snd).sum) ∘ₗ cons R M (G.koszulTwist a x)) (braceInsertion G K)
+        (G.koszulTwist a)) w
+    simp only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.smul_apply] at e₁ e₂ e₃ e₄ hw ⊢
+    rw [e₁, map_cons, e₂, map_add, e₃, map_cons, hw, e₄, hα, ih]
     simp only [map_smul, LinearMap.smul_apply, smul_smul, ← negOnePowCast_add,
-      koszulTwist_koszulTwist_apply, smul_add, List.map_cons, List.sum_cons]
+      InternalGrading.koszulTwist_koszulTwist_add, smul_add, List.map_cons, List.sum_cons]
     rw [show a * (K.map Prod.snd).sum + a * p = a * (p + (K.map Prod.snd).sum) by ring,
       add_comm a]
-    simp only [LinearMap.comp_assoc]
-
-/-- The empty word goes to a word of positive length or to zero: its projection vanishes. -/
-private theorem reducedProjection_braceInsertion_one
-    (K : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
-    reducedProjection R M (braceInsertion G K 1) = 0 := by
-  rcases K with _ | ⟨⟨g, q⟩, K⟩
-  · simp
-  · simp
 
 end TensorWords
 
@@ -210,23 +145,13 @@ namespace ReducedTensorWords
 variable {R : Type uR} {M : Type uM} [CommRing R] [AddCommGroup M] [Module R M]
   (G : InternalGrading R M ℤ)
 
-/-- The multi-brace of `F`, read on the positive-length part of a word of the coaugmented tensor
-coalgebra, is `F` read on the positive-length part of the inserted words. -/
-theorem multiBrace_comp_reducedProjection (F : ReducedTensorWords R M →ₗ[R] M)
-    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
-    multiBrace G F L ∘ₗ TensorWords.reducedProjection R M =
-      F ∘ₗ TensorWords.reducedProjection R M ∘ₗ TensorWords.braceInsertion G L := by
-  refine LinearMap.ext fun w ↦ ?_
-  conv_rhs => rw [← TensorWords.reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
-  simp [multiBrace_def, Algebra.algebraMap_eq_smul_one,
-    TensorWords.reducedProjection_braceInsertion_one]
-
 /-- The signed configurations of the **brace relation** for `L = [(g₁, q₁), …, (gᵣ, qᵣ)]` and
 `K = [(h₁, p₁), …, (hₛ, pₛ)]`: the pairs `(e, P)` with
-`(F{g₁, …, gᵣ}){h₁, …, hₛ} = ∑ (-1) ^ e • F{P}`.  Each list `P` interleaves the `hⱼ` placed
-directly into `F` with the inner braces `gᵢ{hₐ, …, h_b}` (possibly `gᵢ{} = gᵢ`), of twist parameter
-`qᵢ + pₐ + ⋯ + p_b`, both in their original orders; the exponent `e` adds `pⱼ * qᵢ` whenever
-`hⱼ`, directly or inside an inner brace, comes before `gᵢ`.
+`(F{g₁, …, gᵣ}){h₁, …, hₛ} = ∑ (-1) ^ e • F{P}` whenever each `hⱼ` is homogeneous of degree
+`pⱼ` (`TauCeti.ReducedTensorWords.multiBrace_multiBrace`).  Each list `P` interleaves the `hⱼ`
+placed directly into `F` with the inner braces `gᵢ{hₐ, …, h_b}` (possibly `gᵢ{} = gᵢ`), of twist
+parameter `qᵢ + pₐ + ⋯ + p_b`, both in their original orders; the exponent `e` adds `pⱼ * qᵢ`
+whenever `hⱼ`, directly or inside an inner brace, comes before `gᵢ`.
 
 The recursion is on the first operations: for `L = []` the only configuration is `(0, K)`, and
 otherwise either `h₁` comes first, before the block of `g₁`, and passes every `gᵢ`, or the block
@@ -277,7 +202,7 @@ theorem braceConfigs_cons_cons (g : ReducedTensorWords R M →ₗ[R] M) (q : ℤ
               (multiBrace G g (((h, p) :: K).take j),
                 q + ((((h, p) :: K).take j).map Prod.snd).sum) :: c.2) := by
   rw [braceConfigs]
-  rfl
+  simp only [List.length_cons]
 
 /-- Without inner operations the only configuration is the list of outer operations. -/
 @[simp]
@@ -306,8 +231,7 @@ theorem sum_snd_of_mem_braceConfigs (L K : List ((ReducedTensorWords R M →ₗ[
     · obtain ⟨j, -, hj⟩ := List.mem_flatMap.1 hc
       obtain ⟨c', hc', rfl⟩ := List.mem_map.1 hj
       simp only [List.map_cons, List.sum_cons]
-      have := List.sum_take_add_sum_drop (((h, p) :: K).map Prod.snd) j
-      rw [← List.map_take, ← List.map_drop] at this
+      have := List.sum_map_take_add_sum_map_drop Prod.snd ((h, p) :: K) j
       simp only [List.map_cons, List.sum_cons] at this
       rw [ih₂ j hc']
       omega
@@ -396,8 +320,7 @@ private theorem configSum_braceConfigs_cons_cons_comp_cons (g : ReducedTensorWor
   have ht (j : ℕ) : q + ((((h, p) :: K).take j).map Prod.snd).sum +
       ((L.map Prod.snd).sum + ((((h, p) :: K).drop j).map Prod.snd).sum) =
         q + (L.map Prod.snd).sum + (p + (K.map Prod.snd).sum) := by
-    have := List.sum_take_add_sum_drop (((h, p) :: K).map Prod.snd) j
-    rw [← List.map_take, ← List.map_drop] at this
+    have := List.sum_map_take_add_sum_map_drop Prod.snd ((h, p) :: K) j
     simp only [List.map_cons, List.sum_cons] at this
     omega
   simp only [ht, Finset.sum_add_distrib, ← LinearMap.comp_finsetSum]
@@ -413,14 +336,11 @@ private theorem cutApply_comp_deconcatenation (β : TensorWords R M ⊗[R] Tenso
       TensorProduct.lift ((cons R M).compl₁₂ β Ξ) ∘ₗ
         (TensorProduct.assoc R _ _ _).symm.toLinearMap ∘ₗ
           (deconcatenation R M).lTensor (TensorWords R M) ∘ₗ deconcatenation R M := by
-  refine LinearMap.ext fun w ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    ← LinearMap.comp_apply ((deconcatenation R M).lTensor _), ← deconcatenation_coassoc,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply, cutApply_def, LinearMap.comp_apply, LinearMap.comp_apply]
-  induction deconcatenation R M w using TensorProduct.inductionOn with
-  | tmul a b => simp
-  | add y z hy hz => simp only [map_add, hy, hz]
+  rw [← deconcatenation_coassoc,
+    ← LinearMap.comp_assoc _ _ (TensorProduct.assoc R _ _ _).symm.toLinearMap,
+    LinearEquiv.symm_comp, LinearMap.id_comp, cutApply_def, ← LinearMap.comp_assoc,
+    LinearMap.rTensor_def, TensorProduct.lift_comp_map, LinearMap.compl₂_id,
+    LinearMap.compl₁₂_comp_left]
 
 /-- Applying a tensor product of maps inside the three-block assembly. -/
 private theorem lift_comp_assoc_symm_comp_lTensor_map
@@ -468,12 +388,6 @@ private theorem braceInsertion_cons_comp_cutApply (g : ReducedTensorWords R M �
     | add y z hy hz => simp only [TensorProduct.tmul_add, map_add, hy, hz]
   rw [cutApply_def, cutApply_def, ← LinearMap.comp_assoc, key, LinearMap.add_comp]
   simp only [LinearMap.comp_assoc]
-
-omit [AddCommGroup M] [Module R M] in
-private theorem lTensor_finset_sum {ι N P Q : Type*} [AddCommMonoid N] [Module R N]
-    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q] (s : Finset ι)
-    (f : ι → P →ₗ[R] Q) : (∑ i ∈ s, f i).lTensor N = ∑ i ∈ s, (f i).lTensor N :=
-  map_sum (LinearMap.lTensorHom (R := R) N) f s
 
 /-- The three-block assembly after cutting the right half of a cut word and applying a tensor
 product of maps to the two pieces. -/
@@ -529,7 +443,7 @@ private theorem braceInsertion_comp_braceInsertion_cons_comp_cons
     ← LinearMap.comp_assoc (braceInsertion G ((h, p) :: K)) (cons R M _),
     braceInsertion_cons_comp_cons G g q L, LinearMap.add_comp, cutApply_comp_braceInsertion,
     deconcatenation_comp_braceInsertion]
-  simp only [lTensor_finset_sum, LinearMap.finsetSum_comp, LinearMap.comp_finsetSum]
+  simp only [LinearMap.lTensor_sum, LinearMap.finsetSum_comp, LinearMap.comp_finsetSum]
   rw [Finset.sum_congr rfl fun j _ ↦ lift_comp_assoc_symm_comp_lTensor_map_comp
     (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (L.map Prod.snd).sum))
     (h ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (K.map Prod.snd).sum) ∘ₗ cons R M x)
@@ -563,9 +477,7 @@ private theorem map_koszulTwist_comp_lift_comp_deconcatenation (h : ReducedTenso
               map (G.koszulTwist (a + ((K.drop j).map Prod.snd).sum)))
           (braceInsertion G (K.take j) ∘ₗ
             map (G.koszulTwist (a + ((K.drop j).map Prod.snd).sum))) := by
-  have hsum : ((K.take j).map Prod.snd).sum + ((K.drop j).map Prod.snd).sum =
-      (K.map Prod.snd).sum := by
-    rw [List.map_take, List.map_drop, List.sum_take_add_sum_drop]
+  have hsum := List.sum_map_take_add_sum_map_drop Prod.snd K j
   set σt := ((K.take j).map Prod.snd).sum
   set σd := ((K.drop j).map Prod.snd).sum
   -- The left halves: `h` opens the block.
@@ -573,14 +485,12 @@ private theorem map_koszulTwist_comp_lift_comp_deconcatenation (h : ReducedTenso
       map (G.koszulTwist (K.map Prod.snd).sum) ∘ₗ cons R M x =
       negOnePowCast R (a * p) • ((h ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist σt) ∘ₗ
         cons R M (G.koszulTwist (a + σd) x)) ∘ₗ map (G.koszulTwist (a + σd))) := by
+    rw [koszulTwist_comp_comp_cons G (hK _ List.mem_cons_self), ← hsum,
+      show a + (σt + σd) = σt + (a + σd) by ring]
+    congr 1
     refine LinearMap.ext fun u ↦ ?_
-    have e := LinearMap.congr_fun
-      (koszulTwist_comp_comp_reducedProjection G (hK _ List.mem_cons_self) a)
-      (map (G.koszulTwist (K.map Prod.snd).sum) (cons R M x u))
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply] at e ⊢
-    rw [e]
-    simp only [map_cons, map_koszulTwist_map_koszulTwist_apply, koszulTwist_koszulTwist_apply]
-    rw [← hsum, show a + (σt + σd) = σt + (a + σd) by ring]
+    simp only [LinearMap.comp_apply, map_cons, map_koszulTwist_map_koszulTwist,
+      InternalGrading.koszulTwist_koszulTwist_add]
   -- The right halves: the run of operations.
   have hΦ : map (G.koszulTwist a) ∘ₗ braceInsertion G (K.take j) ∘ₗ map (G.koszulTwist σd) =
       negOnePowCast R (a * σt) •
@@ -589,7 +499,8 @@ private theorem map_koszulTwist_comp_lift_comp_deconcatenation (h : ReducedTenso
     simp only [LinearMap.comp_apply, LinearMap.smul_apply,
       map_koszulTwist_braceInsertion G a _ fun c hc ↦
         hK c (List.mem_cons_of_mem _ (List.mem_of_mem_take hc)),
-      map_koszulTwist_map_koszulTwist_apply]
+      map_koszulTwist_map_koszulTwist]
+    -- `σt` is the `set` abbreviation of the twist parameters of `K.take j`.
     rfl
   rw [← cutApply_def, map_comp_cutApply, hα, hΦ, map_smul, map_smul, LinearMap.smul_apply,
     smul_comm]
@@ -619,9 +530,7 @@ private theorem lift_comp_add_comp_eq_smul_multiBrace (g h : ReducedTensorWords 
       rcases List.mem_cons.1 hc with rfl | hc
       · exact hK _ List.mem_cons_self
       · exact hK c (List.mem_cons_of_mem _ (List.mem_of_mem_take hc))
-  have hsum : ((K.take j).map Prod.snd).sum + ((K.drop j).map Prod.snd).sum =
-      (K.map Prod.snd).sum := by
-    rw [List.map_take, List.map_drop, List.sum_take_add_sum_drop]
+  have hsum := List.sum_map_take_add_sum_map_drop Prod.snd K j
   have hmb (z : TensorWords R M) : ReducedTensorWords.multiBrace G g ((h, p) :: K.take j)
       (reducedProjection R M z) =
         g (reducedProjection R M (braceInsertion G ((h, p) :: K.take j) z)) :=
@@ -645,7 +554,8 @@ private theorem lift_comp_add_comp_eq_smul_multiBrace (g h : ReducedTensorWords 
   have e3 := map_koszulTwist_braceInsertion G σL _ hKt' (map (G.koszulTwist σd) u)
   rw [e1, e2, e3]
   simp only [List.map_cons, List.sum_cons, map_smul, map_add, smul_add, smul_smul,
-    ← negOnePowCast_add, map_koszulTwist_map_koszulTwist_apply, koszulTwist_koszulTwist_apply]
+    ← negOnePowCast_add, map_koszulTwist_map_koszulTwist,
+    InternalGrading.koszulTwist_koszulTwist_add]
   have e4 : σL + (p + (K.map Prod.snd).sum) = p + σt + (σL + σd) := by rw [← hsum]; ring
   rw [e4, show σL * p + σL * σt = σL * (p + σt) by ring]
 
@@ -673,20 +583,6 @@ private theorem cutApply_add_cutApply_eq_smul_multiBrace (g h : ReducedTensorWor
   rw [← LinearMap.add_apply, ← LinearMap.map_add₂,
     lift_comp_add_comp_eq_smul_multiBrace G g h p L K hK x j, LinearMap.map_smul₂,
     LinearMap.smul_apply]
-
-/-- Agreement after cutting determines the value. -/
-private theorem eq_of_lTensor_deconcatenation_eq {Φ Ψ : TensorWords R M →ₗ[R] TensorWords R M}
-    {w : TensorWords R M}
-    (h : Φ.lTensor (TensorWords R M) (deconcatenation R M w) =
-      Ψ.lTensor (TensorWords R M) (deconcatenation R M w)) : Φ w = Ψ w := by
-  have key (Ξ : TensorWords R M →ₗ[R] TensorWords R M) :
-      TensorProduct.lid R (TensorWords R M) ((counit R M).rTensor (TensorWords R M)
-        (Ξ.lTensor (TensorWords R M) (deconcatenation R M w))) = Ξ w := by
-    rw [← LinearMap.comp_apply ((counit R M).rTensor _), LinearMap.rTensor_comp_lTensor,
-      ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
-      ← LinearMap.comp_apply ((counit R M).rTensor _), rTensor_counit_comp_deconcatenation]
-    simp
-  rw [← key Φ, h, key]
 
 private theorem cutApply_apply_congr (α : TensorWords R M →ₗ[R] M)
     {Φ Ψ : TensorWords R M →ₗ[R] TensorWords R M} {w : TensorWords R M}
@@ -734,12 +630,7 @@ private theorem braceInsertion_braceInsertion_cons (g : ReducedTensorWords R M �
       map (G.koszulTwist (K.map Prod.snd).sum) ∘ₗ cons R M x =
       negOnePowCast R (p * (q + (L.map Prod.snd).sum)) • (h ∘ₗ reducedProjection R M ∘ₗ
         map (G.koszulTwist (q + (L.map Prod.snd).sum + (K.map Prod.snd).sum)) ∘ₗ cons R M x) := by
-    refine LinearMap.ext fun u ↦ ?_
-    have e := LinearMap.congr_fun (koszulTwist_comp_comp_reducedProjection G
-      (hK (h, p) List.mem_cons_self) (q + (L.map Prod.snd).sum))
-        (map (G.koszulTwist (K.map Prod.snd).sum) (cons R M x u))
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply] at e ⊢
-    rw [e, map_koszulTwist_map_koszulTwist_apply, mul_comm]
+    rw [koszulTwist_comp_comp_cons G (hK (h, p) List.mem_cons_self), mul_comm]
   -- The term in which `g` comes first, with an empty inner brace.
   have h0 : (g ∘ₗ reducedProjection R M ∘ₗ map (G.koszulTwist (L.map Prod.snd).sum) ∘ₗ
       cons R M (G.koszulTwist (p + (K.map Prod.snd).sum) x)) ∘ₗ
@@ -747,12 +638,12 @@ private theorem braceInsertion_braceInsertion_cons (g : ReducedTensorWords R M �
       g ∘ₗ reducedProjection R M ∘ₗ
         map (G.koszulTwist ((L.map Prod.snd).sum + (p + (K.map Prod.snd).sum))) ∘ₗ cons R M x := by
     refine LinearMap.ext fun u ↦ ?_
-    simp only [LinearMap.comp_apply, map_cons, map_koszulTwist_map_koszulTwist_apply,
-      koszulTwist_koszulTwist_apply]
+    simp only [LinearMap.comp_apply, map_cons, map_koszulTwist_map_koszulTwist,
+      InternalGrading.koszulTwist_koszulTwist_add]
   rw [hA, h0, map_smul, LinearMap.smul_apply, LinearMap.smul_apply,
     ← Finset.sum_congr rfl fun j _ ↦ cutApply_add_cutApply_eq_smul_multiBrace G g h p L K hK x j
       (configSum G (braceConfigs G L (K.drop j))) w,
-    Finset.sum_add_distrib, koszulTwist_koszulTwist_apply]
+    Finset.sum_add_distrib, InternalGrading.koszulTwist_koszulTwist_add]
   abel
 
 private theorem configSum_map_prepend_apply_one
@@ -799,6 +690,12 @@ private theorem braceInsertion_comp_braceInsertion_eq_configSum
     (L K : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ))
     (hK : ∀ c ∈ K, LinearMap.IsHomogeneous c.1 (ReducedTensorWords.gradedPiece G) G.piece c.2) :
     braceInsertion G L ∘ₗ braceInsertion G K = configSum G (braceConfigs G L K) := by
+  -- Induction on the first letter of a word, for all pairs `(L, K)` with homogeneous `K` at once:
+  -- the recursion on `x w` calls pairs other than `(L, K)` (shorter lists, and runs of `K`), so the
+  -- hypothesis must quantify over every such pair, which index the family `ι`.  It is also stated
+  -- after `lTensor ∘ deconcatenation`, on the right halves of the cuts of the word: the step for
+  -- `x w` uses agreement on the right halves of the cuts of `w`, which this form provides, and
+  -- `eq_of_lTensor_deconcatenation_eq` recovers agreement on the word itself.
   let ι := {LK : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ) ×
     List ((ReducedTensorWords R M →ₗ[R] M) × ℤ) //
       ∀ c ∈ LK.2, LinearMap.IsHomogeneous c.1 (ReducedTensorWords.gradedPiece G) G.piece c.2}

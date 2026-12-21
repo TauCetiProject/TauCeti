@@ -32,6 +32,8 @@ brace relation, expressing a multi-brace of a multi-brace as a signed sum of mul
 
 * `TauCeti.ReducedTensorWords.multiBrace_nil` and `TauCeti.ReducedTensorWords.multiBrace_singleton`:
   `F{} = F` and `F{g}` is the brace.
+* `TauCeti.ReducedTensorWords.multiBrace_comp_reducedProjection`: the multi-brace read on the
+  positive-length part of a word of the coaugmented tensor coalgebra.
 
 ## References
 
@@ -65,6 +67,17 @@ theorem multiBrace_def (F : ReducedTensorWords R M →ₗ[R] M)
     (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
     multiBrace G F L = F ∘ₗ TensorWords.restrictReduced (TensorWords.braceInsertion G L) :=
   (rfl)
+
+/-- The multi-brace of `F`, read on the positive-length part of a word of the coaugmented tensor
+coalgebra, is `F` read on the positive-length part of the inserted words. -/
+theorem multiBrace_comp_reducedProjection (F : ReducedTensorWords R M →ₗ[R] M)
+    (L : List ((ReducedTensorWords R M →ₗ[R] M) × ℤ)) :
+    multiBrace G F L ∘ₗ TensorWords.reducedProjection R M =
+      F ∘ₗ TensorWords.reducedProjection R M ∘ₗ TensorWords.braceInsertion G L := by
+  refine LinearMap.ext fun w ↦ ?_
+  conv_rhs => rw [← TensorWords.reducedInclusion_reducedProjection_add_algebraMap_counit R M w]
+  simp [multiBrace_def, Algebra.algebraMap_eq_smul_one,
+    TensorWords.reducedProjection_braceInsertion_one]
 
 /-- The multi-brace with no operations is the Taylor map itself: `F{} = F`. -/
 @[simp]

@@ -47,6 +47,8 @@ constraint `d ≤ c` as an explicit `if`.  Coassociativity is then `Finset.sum_c
 ## Main results
 
 * `TauCeti.TensorWords.instCoalgebra`: tensor words are a coalgebra.
+* `TauCeti.TensorWords.eq_of_lTensor_deconcatenation_eq`: a linear map is determined on a word by
+  its action on the right halves of the cuts of the word.
 * `TauCeti.TensorWords.isGroupLikeElem_one`: the empty word is group-like.
 * `TauCeti.TensorWords.deconcatenation_comp_reducedInclusion`: on a word of positive length the
   coproduct is the reduced coproduct together with its two degenerate cuts.
@@ -526,6 +528,22 @@ theorem lTensor_counit_comp_deconcatenation :
     rw [counit_subword_of_pos R y (a := c) (b := k - c) (by omega), TensorProduct.tmul_zero]
   · intro h
     exact absurd (Finset.mem_range.2 (by omega)) h
+
+variable {R M} in
+/-- A linear map on tensor words is determined, on a word `w`, by its action on the right halves of
+the cuts of `w`: applying the counit to the left halves recovers `w`. -/
+theorem eq_of_lTensor_deconcatenation_eq {N : Type*} [AddCommMonoid N] [Module R N]
+    {Φ Ψ : TensorWords R M →ₗ[R] N} {w : TensorWords R M}
+    (h : Φ.lTensor (TensorWords R M) (deconcatenation R M w) =
+      Ψ.lTensor (TensorWords R M) (deconcatenation R M w)) : Φ w = Ψ w := by
+  have key (Ξ : TensorWords R M →ₗ[R] N) :
+      TensorProduct.lid R N ((counit R M).rTensor N
+        (Ξ.lTensor (TensorWords R M) (deconcatenation R M w))) = Ξ w := by
+    rw [← LinearMap.comp_apply ((counit R M).rTensor _), LinearMap.rTensor_comp_lTensor,
+      ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
+      ← LinearMap.comp_apply ((counit R M).rTensor _), rTensor_counit_comp_deconcatenation]
+    simp
+  rw [← key Φ, h, key]
 
 /-- Deconcatenation and the length-zero coefficient are the coalgebra data of tensor words. -/
 noncomputable instance instCoalgebraStruct : CoalgebraStruct R (TensorWords R M) where
