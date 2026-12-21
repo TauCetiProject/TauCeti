@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Quotient
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ExactOrder
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
@@ -86,7 +86,8 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
   `(m ω₁ + n ω₂) / N` of exact order `N` has `gcd(m, n)` prime to `N`, comes from
   `TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.Basic`.
 * `TauCeti.gamma1QuotientDiamond N`, the diamond action of `(ℤ/Nℤ)ˣ` on `Γ₁(N) \ X` for any
-  `SL(2, ℤ)`-space `X`, comes from `TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond`.
+  `SL(2, ℤ)`-space `X`, comes from
+  `TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Basic`.
 * The map `PointedWeierstrassCurve.nsmulExactOrder` comes from
   `TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Basic`, and the action of
   `(ℤ/Nℤ)ˣ` on marked curves and on their isomorphism classes comes from its siblings
