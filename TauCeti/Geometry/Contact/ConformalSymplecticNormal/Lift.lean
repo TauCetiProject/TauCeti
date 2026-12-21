@@ -17,21 +17,17 @@ immersion. Its conformal symplectic normal bundle `CSN(f)` has fibres `(T_q Q)^�
 `(T_q Q)^⊥` is the Levi orthogonal of the tangent image (`TauCeti.ConformalSymplecticNormal`,
 `TauCeti.conformalSymplecticNormalPrebundle`). This file lifts its classes back to tangent vectors.
 
-* **Smooth maps into `CSN(f)`.** A map into `CSN(f)` is smooth exactly when, locally, it is the
-  class of a map into the Levi orthogonals over a smooth map to `Q` which is smooth as a map into
-  `TM` (`TauCeti.contMDiffAt_totalSpace_conformalSymplecticNormal_iff`).
-* **Normal representatives.** For a smooth embedding `j : Q → N` into a contact manifold
-  `(N, D')` and a smooth metric `gN` on `N`, the `gN`-normal part `u - dj_q (P u)` of a
-  representative `u` of a class of `CSN(j)` does not depend on the representative
-  (`TauCeti.SmoothEmbedding.conformalSymplecticNormalLift`). It lies in the Levi orthogonal and
-  represents the class (`TauCeti.SmoothEmbedding.mk_conformalSymplecticNormalLift`), it is
-  `gN`-orthogonal to the tangent image, and it depends smoothly on the class
-  (`TauCeti.SmoothEmbedding.contMDiffAt_conformalSymplecticNormalLift`).
+For a smooth embedding `j : Q → N` into a contact manifold `(N, D')` and a smooth metric `gN` on
+`N`, the `gN`-normal part `u - dj_q (P u)` of a representative `u` of a class of `CSN(j)` does not
+depend on the representative (`TauCeti.SmoothEmbedding.conformalSymplecticNormalLift`). It lies in
+the Levi orthogonal and represents the class
+(`TauCeti.SmoothEmbedding.mk_conformalSymplecticNormalLift`), it is `gN`-orthogonal to the tangent
+image, and it depends smoothly on the class
+(`TauCeti.SmoothEmbedding.contMDiffAt_conformalSymplecticNormalLift`), by the smoothness criterion
+`TauCeti.contMDiffAt_totalSpace_conformalSymplecticNormal_iff` for maps into `CSN(j)`.
 
 ## Main results
 
-* `TauCeti.contMDiffAt_totalSpace_conformalSymplecticNormal_iff`: smooth maps into the conformal
-  symplectic normal bundle are local classes of smooth maps into the Levi orthogonals.
 * `TauCeti.SmoothEmbedding.conformalSymplecticNormalLift`: the normal representatives of
   conformal symplectic normal classes.
 * `TauCeti.SmoothEmbedding.mk_conformalSymplecticNormalLift`,
@@ -67,72 +63,6 @@ variable {E E' F H H' G M N Q : Type*}
   [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N]
   [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
   {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace K y)}
-
-/-! ### Smooth maps into the conformal symplectic normal bundle -/
-
-section Smooth
-
-/-- `C^(∞ + 1)` charts on `M`, needed by the smooth vector bundle structure of a smooth
-distribution at smoothness `∞`. -/
-local instance instIsManifoldLiftSource : IsManifold I ((∞ : WithTop ℕ∞) + 1) M :=
-  IsManifold.of_le (n := ∞) (by simp)
-
-variable [T2Space M] [Nonempty Q] {L : Type*} [FunLike L Q M] [ContinuousMapClass L Q M]
-
-/-- **Smooth maps into the conformal symplectic normal bundle.** For a smooth isotropic immersion
-`f : Q → M` into a smooth contact manifold `(M, D)`, a map `g` into the conformal symplectic normal
-bundle of `f` is smooth at `x₀` exactly when its base map is smooth at `x₀` and, near `x₀`, its
-values are the classes of vectors `σ x` of the Levi orthogonals which, read in `TM`, form a map
-smooth at `x₀`. -/
-theorem contMDiffAt_totalSpace_conformalSymplecticNormal_iff {EX HX X : Type*}
-    [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
-    {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
-    (hD : IsContactDistribution I ∞ D) {f : L} (hf : ContMDiff J I ∞ f)
-    (hfD : IsHorizontalMap J D f) (hinj : ∀ q, Injective (mfderiv J I f q))
-    {g : X → TotalSpace (Fin (finrank ℝ E - 2 * finrank ℝ E' - 1) → ℝ)
-      (fun q ↦ ConformalSymplecticNormal J D f q)} {x₀ : X} :
-    (letI := (conformalSymplecticNormalPrebundle hD hf hfD hinj).totalSpaceTopology;
-      letI := (conformalSymplecticNormalPrebundle hD hf hfD hinj).toFiberBundle;
-      ContMDiffAt IX (J.prod 𝓘(ℝ, Fin (finrank ℝ E - 2 * finrank ℝ E' - 1) → ℝ)) ∞ g x₀) ↔
-      ContMDiffAt IX J ∞ (fun x ↦ (g x).proj) x₀ ∧
-        ∃ σ : Π x, ((LinearMap.range (mfderiv J I f (g x).proj).toLinearMap).comap
-            (D (f (g x).proj)).subtype).orthogonalBilin (distributionLeviForm D (f (g x).proj)),
-          ContMDiffAt IX (I.prod 𝓘(ℝ, E)) ∞
-            (fun x ↦ (⟨f (g x).proj, ((σ x : D (f (g x).proj)) : TangentSpace I (f (g x).proj))⟩ :
-              TangentBundle I M)) x₀ ∧
-          ∀ᶠ x in 𝓝 x₀, Submodule.Quotient.mk (σ x) = (g x).snd := by
-  let := hD.isContMDiffDistribution.fiberBundle
-  let := hD.isContMDiffDistribution.vectorBundle
-  have := hD.isContMDiffDistribution.contMDiffVectorBundle
-  have := Bundle.Pullback.contMDiffVectorBundle (n := ∞) (F := Fin (finrank ℝ E - 1) → ℝ)
-    (E := fun x ↦ D x) (IB := I) (IB' := J) hf
-  let := subbundleTopology (Fin (finrank ℝ E - 1) → ℝ) (E := (f : Q → M) *ᵖ fun x ↦ D x)
-    (F' := Fin (finrank ℝ E - (finrank ℝ E' + 1)) → ℝ) (leviOrthogonalPullback J D f)
-  let := (hasLocalContMDiffSubbundleFrames_orthogonalBilin hD hf hfD hinj).fiberBundle
-  let := (hasLocalContMDiffSubbundleFrames_orthogonalBilin hD hf hfD hinj).vectorBundle
-  have := contMDiffVectorBundle_leviOrthogonalPullback hD hf hfD hinj
-  rw [conformalSymplecticNormalPrebundle_eq hD hf hfD hinj]
-  have hT := hasLocalContMDiffSubbundleFrames_comap_range hD hf hfD hinj
-  have hκ := hfD.card_add_card_eq_finrank hD hf hinj
-  have hO := hasLocalContMDiffSubbundleFrames_orthogonalBilin hD hf hfD hinj
-  refine ⟨fun hg ↦ ?_, fun ⟨hproj, σ, hσ, hσg⟩ ↦ ?_⟩
-  · obtain ⟨σ, hσ, hσg⟩ := (hT.contMDiffAt_totalSpace_iff_exists_mk_eq hκ).1 hg
-    -- The representatives, read in `f^* D` and then in `TM`.
-    refine ⟨(contMDiffAt_totalSpace_iff.1 hσ).1, σ, ?_, hσg⟩
-    exact hD.isContMDiffDistribution.contMDiff_totalSpace_inclusion.contMDiffAt.comp x₀
-      ((Bundle.Pullback.contMDiffAt_iff f hf.contMDiffAt).1
-        (hO.contMDiff_totalSpace_inclusion.contMDiffAt.comp x₀ hσ)).2
-  · -- The representatives, read in `D`, then in `f^* D` and then in the Levi orthogonals.
-    have h₁ := hD.isContMDiffDistribution.contMDiffAt_totalSpace_mk hσ
-      fun x ↦ (σ x : D (f (g x).proj)).property
-    have h₂ : ContMDiffAt IX (J.prod 𝓘(ℝ, Fin (finrank ℝ E - 1) → ℝ)) ∞
-        (fun x ↦ TotalSpace.mk' (Fin (finrank ℝ E - 1) → ℝ) (E := (f : Q → M) *ᵖ fun x ↦ D x)
-          (g x).proj (σ x : D (f (g x).proj))) x₀ :=
-      (Bundle.Pullback.contMDiffAt_iff f hf.contMDiffAt).2 ⟨hproj, h₁⟩
-    exact (hT.contMDiffAt_totalSpace_iff_exists_mk_eq hκ).2
-      ⟨σ, hO.contMDiffAt_totalSpace_mk le_rfl h₂ fun x ↦ (σ x).property, hσg⟩
-
-end Smooth
 
 namespace SmoothEmbedding
 
@@ -211,15 +141,24 @@ theorem exists_mk_eq_of_sub_conformalSymplecticNormalLift_mem_range
     convert add_zero (Submodule.Quotient.mk (p := _) r)
     exact (Submodule.Quotient.mk_eq_zero _).2 ⟨s, rfl⟩
 
+/-- The normal representative of a class `x` is the image of a representative of `x`. -/
+private theorem exists_coe_eq_conformalSymplecticNormalLift_and_mk_eq
+    (hD' : IsContactDistribution K ∞ D') (hj : IsHorizontalMap J D' j) {q : Q}
+    (x : ConformalSymplecticNormal J D' j q) :
+    ∃ a : ((LinearMap.range (mfderiv J K j q).toLinearMap).comap (D' (j q)).subtype).orthogonalBilin
+        (distributionLeviForm D' (j q)),
+      ((a : D' (j q)) : TangentSpace K (j q)) = conformalSymplecticNormalLift D' j gN q x ∧
+        Submodule.Quotient.mk a = x :=
+  exists_mk_eq_of_sub_conformalSymplecticNormalLift_mem_range j gN hD' hj x
+    (by rw [sub_self]; exact zero_mem _)
+
 /-- The normal representatives of conformal symplectic normal classes lie in the Levi orthogonal
 of the tangent image. -/
 theorem conformalSymplecticNormalLift_mem_leviOrthogonal (hD' : IsContactDistribution K ∞ D')
     (hj : IsHorizontalMap J D' j) {q : Q} (x : ConformalSymplecticNormal J D' j q) :
     conformalSymplecticNormalLift D' j gN q x ∈ leviOrthogonal J D' j q := by
-  obtain ⟨a, ha, -⟩ := exists_mk_eq_of_sub_conformalSymplecticNormalLift_mem_range j gN hD' hj x
-    (w := conformalSymplecticNormalLift D' j gN q x) (by rw [sub_self]; exact zero_mem _)
-  rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal]
-  exact ⟨a, a.property, ha⟩
+  obtain ⟨a, ha, -⟩ := exists_coe_eq_conformalSymplecticNormalLift_and_mk_eq j gN hD' hj x
+  exact ha ▸ coe_mem_leviOrthogonal a
 
 /-- The normal representatives of conformal symplectic normal classes lie in the contact
 hyperplanes. -/
@@ -236,8 +175,7 @@ theorem mk_conformalSymplecticNormalLift (hD' : IsContactDistribution K ∞ D')
       ((LinearMap.range (mfderiv J K j q).toLinearMap).comap (D' (j q)).subtype).orthogonalBilin
         (distributionLeviForm D' (j q))) :
     Submodule.Quotient.mk ⟨⟨conformalSymplecticNormalLift D' j gN q x, h₁⟩, h₂⟩ = x := by
-  obtain ⟨a, ha, hax⟩ := exists_mk_eq_of_sub_conformalSymplecticNormalLift_mem_range j gN hD' hj
-    x (w := conformalSymplecticNormalLift D' j gN q x) (by rw [sub_self]; exact zero_mem _)
+  obtain ⟨a, ha, hax⟩ := exists_coe_eq_conformalSymplecticNormalLift_and_mk_eq j gN hD' hj x
   obtain rfl : a = ⟨⟨conformalSymplecticNormalLift D' j gN q x, h₁⟩, h₂⟩ :=
     Subtype.ext (Subtype.ext ha)
   exact hax

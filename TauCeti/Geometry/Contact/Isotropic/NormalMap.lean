@@ -45,7 +45,8 @@ orthogonals. The work here is to lift `Ψ` to such a field.
   into that of `j`, the tangent image of `i` into that of `j`, and `[u]` to `Ψ [u]`; when `Ψ` is
   conformally symplectic it carries the Levi form of `D` on the Levi orthogonal to that of `D'`.
 * **Local lifts.** Near each point, the quotient of `i^* TM` by the Levi orthogonals has a smooth
-  linear lift, which gives a smooth retraction `R` of `T_(i q) M` onto the Levi orthogonal. The
+  linear lift, which gives a smooth retraction `R` of `T_(i q) M` onto the Levi orthogonal
+  (`TauCeti.HasLocalContMDiffSubbundleFrames.exists_contMDiffAt_retraction`). The
   field `C₀ - C₀ ∘ R + ℓ ∘ Ψ ∘ [·] ∘ R`, with `ℓ` the normal representatives, is admissible and
   smooth there. A partition of unity glues these local fields into a global smooth admissible
   field, to which the theorem for first-order data applies.
@@ -171,8 +172,7 @@ private theorem mem_leviOrthogonal_of_mem_normalDataSet (hD' : IsContactDistribu
   obtain ⟨u, hu, rfl⟩ := hv
   obtain ⟨a, ha, -⟩ := exists_mk_eq_of_mem_normalDataSet hD' hj hA ⟨u, hu⟩ (t := 0)
   rw [map_zero, add_zero] at ha
-  rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal]
-  exact ⟨a, a.property, ha⟩
+  exact ha ▸ coe_mem_leviOrthogonal a
 
 /-- A map of `normalDataSet` carries the Levi form of `D` on the Levi orthogonal of `i` to that of
 `D'`, through `c`, when `Ψ` is conformally symplectic for `c`. -/
@@ -214,46 +214,22 @@ private theorem exists_contMDiffAt_leviRetraction (hD : IsContactDistribution I 
     ∃ U : Set Q, IsOpen U ∧ q₀ ∈ U ∧
       ∃ R : ∀ q, TangentSpace I (i q) →ₗ[ℝ] TangentSpace I (i q),
         (∀ q ∈ U, ∀ v, R q v ∈ leviOrthogonal J D i q) ∧
-        (∀ q ∈ U, ∀ v ∈ leviOrthogonal J D i q, R q v = v) ∧
+        (∀ q, ∀ v ∈ leviOrthogonal J D i q, R q v = v) ∧
         ∀ p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)), p.proj ∈ U →
           ContMDiffAt (J.prod 𝓘(ℝ, E)) (J.prod 𝓘(ℝ, E)) ∞
             (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
               TotalSpace.mk' E (E := (i : Q → M) *ᵖ (TangentSpace I)) p.proj
                 (R p.proj p.snd)) p := by
-  have hinj (q : Q) : Injective (mfderiv J I i q) := i.isImmersion.mfderiv_injective (by simp) q
   have := Bundle.Pullback.contMDiffVectorBundle (n := ∞) (F := E) (E := TangentSpace I)
     (IB := I) (IB' := J) i.contMDiff
-  -- The Levi orthogonals, typed as subspaces of the fibres of `i^* TM`, so that their quotients
-  -- carry the module structures of these fibres.
+  -- The Levi orthogonals, typed as subspaces of the fibres of `i^* TM`, a smooth subbundle with
+  -- smooth local retractions onto it.
   let V (q : Q) : Submodule ℝ (((i : Q → M) *ᵖ (TangentSpace I)) q) := leviOrthogonal J D i q
   have hV : HasLocalContMDiffSubbundleFrames (E := (i : Q → M) *ᵖ (TangentSpace I)) J ∞ E
       (Fin (finrank ℝ E - (finrank ℝ E' + 1))) V :=
-    hasLocalContMDiffSubbundleFrames_leviOrthogonal hD i.contMDiff hi hinj
-  have hκ : Fintype.card (Fin (finrank ℝ E - (finrank ℝ E' + 1))) +
-      Fintype.card (Fin (finrank ℝ E' + 1)) = finrank ℝ E := by
-    have := hi.two_mul_finrank_add_one_le hD (n := ∞) (by simp)
-      (i.contMDiff.contMDiffAt.of_le (by simp)) (hinj q₀)
-    simp only [Fintype.card_fin]
-    omega
-  let := (hV.quotientPrebundle hκ).totalSpaceTopology
-  let := (hV.quotientPrebundle hκ).toFiberBundle
-  obtain ⟨U, hU, hq₀, L, hL, hLn⟩ := hV.exists_contMDiffAt_linearMap_mk_eq hκ q₀
-  -- The retractions `v ↦ v - L [v]`, read in the fibres of `i^* TM`.
-  let R (q : Q) : ((i : Q → M) *ᵖ (TangentSpace I)) q →ₗ[ℝ] ((i : Q → M) *ᵖ (TangentSpace I)) q :=
-    LinearMap.id - L q ∘ₗ (V q).mkQ
-  have hRV (q : Q) (hq : q ∈ U) (v : ((i : Q → M) *ᵖ (TangentSpace I)) q) : R q v ∈ V q := by
-    rw [← Submodule.Quotient.mk_eq_zero, LinearMap.sub_apply, Submodule.Quotient.mk_sub,
-      LinearMap.comp_apply, Submodule.mkQ_apply, hL q hq, LinearMap.id_apply, sub_self]
-  have hRid (q : Q) (v : ((i : Q → M) *ᵖ (TangentSpace I)) q) (hv : v ∈ V q) : R q v = v := by
-    rw [LinearMap.sub_apply, LinearMap.comp_apply, Submodule.mkQ_apply,
-      (Submodule.Quotient.mk_eq_zero (V q)).2 hv, map_zero, sub_zero, LinearMap.id_apply]
-  refine ⟨U, hU, hq₀, R, hRV, fun q _ ↦ hRid q, fun p hp ↦ ?_⟩
-  · have h₀ : ContMDiffAt (J.prod 𝓘(ℝ, E)) (J.prod 𝓘(ℝ, E)) ∞
-        (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
-          TotalSpace.mk' E (E := (i : Q → M) *ᵖ (TangentSpace I)) p.proj p.snd) p :=
-      contMDiffAt_id
-    have h₁ := (hLn _ hp).comp p (hV.contMDiff_totalSpace_mkQ hκ).contMDiffAt
-    exact ContMDiffAt.sub_sectionAlong h₀ h₁
+    hasLocalContMDiffSubbundleFrames_leviOrthogonal hD i.contMDiff hi
+      fun q ↦ i.isImmersion.mfderiv_injective (by simp) q
+  exact hV.exists_contMDiffAt_retraction q₀
 
 variable (D) in
 /-- The projection of `T_(i q) M` onto the Levi orthogonal of the tangent image of `i`, along a
@@ -289,10 +265,7 @@ private theorem leviProj_coe (i : SmoothEmbedding J I ∞ Q M) {q : Q}
     (u : ((LinearMap.range (mfderiv J I i q).toLinearMap).comap (D (i q)).subtype).orthogonalBilin
       (distributionLeviForm D (i q))) :
     leviProj D i q ((u : D (i q)) : TangentSpace I (i q)) = u := by
-  have hu : ((u : D (i q)) : TangentSpace I (i q)) ∈ leviOrthogonal J D i q := by
-    rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal]
-    exact ⟨u, u.property, rfl⟩
-  exact Subtype.ext (Subtype.ext (coe_leviProj_of_mem i hu))
+  exact Subtype.ext (Subtype.ext (coe_leviProj_of_mem i (coe_mem_leviOrthogonal u)))
 
 omit [SecondCountableTopology M] [SecondCountableTopology N] [T2Space N] in
 /-- Along a smooth field `R` of maps into the Levi orthogonal of `i` over an open set `U`, the
@@ -394,12 +367,10 @@ private theorem exists_local_mem_normalDataSet (hD : IsContactDistribution I ∞
     simp only [A, add_apply, sub_apply,
       ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
       Submodule.mkQ_apply, map_add, map_sub, hC₀c, h₁, map_zero, sub_zero, h₂, add_zero]
-  · have hu : ((u : D (i q)) : TangentSpace I (i q)) ∈ leviOrthogonal J D i q := by
-      rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal]
-      exact ⟨u, u.property, rfl⟩
-    simp only [A, add_apply, sub_apply,
+  · simp only [A, add_apply, sub_apply,
       ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
-      Submodule.mkQ_apply, hRid q hq _ hu, leviProj_coe, sub_self, zero_add]
+      Submodule.mkQ_apply, hRid q _ (coe_mem_leviOrthogonal u), leviProj_coe, sub_self,
+      zero_add]
     exact zero_mem _
 
 omit [SecondCountableTopology N] in
@@ -517,10 +488,7 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mk_eq_of_isHorizontalMa
         distributionLeviForm_of_mem_normalDataSet hD' hj (hΨω q) (hCm q) v w hv hw hvL hwL)
       (fun q t ↦ exists_apply_mfderiv_eq_of_mem_normalDataSet hD hi (hCm q) t)
   refine ⟨φ, hsrc, hφi, hφD, hφc, fun q u ↦ ?_⟩
-  have hu : ((u : D (i q)) : TangentSpace I (i q)) ∈ leviOrthogonal J D i q := by
-    rw [← map_subtype_orthogonalBilin_eq_leviOrthogonal]
-    exact ⟨u, u.property, rfl⟩
-  obtain ⟨t, ht⟩ := hφΨ q _ hu
+  obtain ⟨t, ht⟩ := hφΨ q _ (coe_mem_leviOrthogonal u)
   rw [ht]
   exact exists_mk_eq_of_mem_normalDataSet hD' hj (hCm q) u
 
