@@ -46,7 +46,7 @@ open Set
 variable {I : Type*} {U : Ultrafilter I}
 
 /-- A pushforward is principal at exactly the values with a large fiber. -/
-theorem map_eq_pure_iff {B : Type*} {f : I → B} {b : B} :
+@[simp] theorem map_eq_pure_iff {B : Type*} {f : I → B} {b : B} :
     U.map f = pure b ↔ {i | f i = b} ∈ U := by
   rw [← coe_injective.eq_iff, coe_pure, (U.map f).neBot.eq_pure_iff, mem_coe, mem_map]
   rfl

@@ -38,7 +38,7 @@ theorem Cardinal.isMeasurable_iff :
       CardinalInterFilter (U : Filter κ.ord.ToType) κ ∧ ∀ a, U ≠ pure a :=
   Iff.rfl
 
-/-- Countable completeness makes the first failure of intersection closure measurable. -/
+/-- The completeness of a countably complete nonprincipal ultrafilter is a measurable cardinal. -/
 theorem Ultrafilter.isMeasurable_completeness [CountableInterFilter (U : Filter I)]
     (hU : ∀ a, U ≠ pure a) : U.completeness.IsMeasurable := by
   obtain ⟨f, hc, hf⟩ := U.exists_map_completeness hU

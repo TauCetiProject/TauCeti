@@ -161,6 +161,6 @@ theorem exists_map_completeness (hU : ∀ a, U ≠ pure a) :
   have := (cardinalInterFilter_iff_le_completeness hU).mpr le_rfl
   refine ⟨e ∘ f, inferInstance, fun a ha ↦ ?_⟩
   apply hf (e.symm a)
-  simpa [map_eq_pure_iff, Equiv.eq_symm_apply] using ha
+  simpa [Equiv.eq_symm_apply] using ha
 
 end Ultrafilter
