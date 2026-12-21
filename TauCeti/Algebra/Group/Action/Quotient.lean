@@ -57,14 +57,12 @@ theorem bijective_smul_sub_of_quotient (g : G) (f : M →+[G] N)
   -- The additive restriction changes only the subtype membership proofs, so its value is `D x`.
   have hDker_apply (x : K) : (Dker x : M) = D x := rfl
   have hDker : Function.Bijective Dker := by
-    constructor
-    · intro x y hxy
+    have heq : (Dker : K → K) = hD.mapsTo.restrict D (K : Set M) (K : Set M) := by
+      funext x
       apply Subtype.ext
-      apply hD.injOn x.property y.property
-      simpa only [hDker_apply] using congrArg (fun z : K ↦ (z : M)) hxy
-    · intro y
-      obtain ⟨x, hx, hxy⟩ := hD.surjOn y.property
-      exact ⟨⟨x, hx⟩, Subtype.ext ((hDker_apply ⟨x, hx⟩).trans hxy)⟩
+      rw [hDker_apply, Set.MapsTo.val_restrict_apply]
+    rw [heq]
+    exact hD.bijective
   have hleft : Function.Exact (0 : Unit →+ K) K.subtype := by
     rw [AddMonoidHom.exact_iff]
     simp
