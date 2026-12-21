@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
+import TauCeti.Geometry.Manifold.Morse.DG.Cochain.Augmentation
 
 /-!
 # The direct map after the Umkehr map in equal dimensions
@@ -395,9 +396,8 @@ variable {ι : Type u} [Countable ι] (hX₀ : IsAdaptedPseudoGradient f₀ X₀
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) (-f₀))] in
 /-- **The augmentations of the entries of the Umkehr cocycle** are those of the `0`-dimensional
-parts of the chains of `T`: the entry from `z` to `x` is, up to a sign, the reversal of an entry of
-the direct cocycle along `φ`, the reversal of loops preserves augmentations, and the sign is `+1`
-on the entries of degree zero, the only ones with nonzero augmentation. -/
+parts of the chains of `T`: the entry from `z` to `x` is an entry of the cochain continuation
+cocycle along `φ` (`loopChainAugmentation_morseDirectCochainCocycle_ν`). -/
 theorem loopChainAugmentation_morseUmkehrCocycle_ν (hn : Module.finrank ℝ E = Module.finrank ℝ E')
     (z : criticalPoints 𝓘(ℝ, E') (-f₁)) (x : criticalPoints 𝓘(ℝ, E) (-f₀)) :
     loopChainAugmentation Y y₀ R
@@ -405,21 +405,7 @@ theorem loopChainAugmentation_morseUmkehrCocycle_ν (hn : Module.finrank ℝ E =
           hn).ν z x) =
       NormalizedCubicalChain.augment _ R
         (T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0) := by
-  rw [morseUmkehrCocycle_ν, morseDirectCochainCocycle_ν, map_zsmul_unit,
-    loopChainAugmentation_unop_loopChainReversal, loopChainAugmentation_morseDirectCocycle_ν,
-    loopChainAugmentation_morseContinuationCocycle_ν]
-  by_cases hi : (manifoldMorseIndex 𝓘(ℝ, E) f₀ (Set.equivOfEq criticalPoints_neg x) : ℤ) =
-      manifoldMorseIndex 𝓘(ℝ, E') f₁ (Set.equivOfEq criticalPoints_neg z)
-  · rw [hi, sub_self, InternalGrading.quadraticExponent_zero, Int.negOnePow_zero, one_smul]
-  · -- Off degree zero the chain of `T` has no `0`-dimensional part.
-    have h0 : T.chain (Set.equivOfEq criticalPoints_neg x) (Set.equivOfEq criticalPoints_neg z) 0 =
-        0 := by
-      rcases (mem_cubicalChainGrading_iff _ _).1 (T.mem_graded (Set.equivOfEq criticalPoints_neg x)
-        (Set.equivOfEq criticalPoints_neg z)) with h | ⟨n, y, hny, h⟩
-      · rw [h, DirectSum.zero_apply]
-      · rw [← h]
-        exact DirectSum.of_eq_of_ne _ _ _ (by rintro rfl; omega)
-    rw [h0, map_zero, smul_zero]
+  rw [morseUmkehrCocycle_ν, loopChainAugmentation_morseDirectCochainCocycle_ν]
 
 variable (K : Type*)
   (Γ : CellChainSystem ((hX₁.neg hf₁).morseLatourCellComp
