@@ -66,10 +66,10 @@ theorem ker_transpose :
 
 /-- Every transposed functional is a dual relation, even over a semiring.
 This inclusion requires no splitting of the multiplication image. -/
-theorem range_transpose_le_quadraticOrthogonal :
-    LinearMap.range (transpose m h) ≤ (relations m).quadraticOrthogonal := by
+theorem range_transpose_le_orthogonal :
+    LinearMap.range (transpose m h) ≤ orthogonal (relations m) := by
   rintro _ ⟨φ, rfl⟩
-  refine (Submodule.mem_quadraticOrthogonal_iff _ _).2 fun r hr ↦ ?_
+  refine (mem_orthogonal_iff _ _).2 fun r hr ↦ ?_
   rw [pairing_transpose, LinearMap.comp_apply, (mem_relations_iff m r).1 hr, map_zero]
 
 end Semiring
@@ -83,11 +83,11 @@ variable {R : Type*} [CommRing R] {ι : Type*}
 
 /-- With projective cokernel, a dual relation is represented on composable pairs by a functional
 on the degree-two target, even without finite support or finite dimensions. -/
-theorem mem_quadraticOrthogonal_relations_iff (z : Square R (reverseDual R V) j i) :
-    z ∈ (relations m).quadraticOrthogonal ↔
+theorem mem_orthogonal_relations_iff (z : Square R (reverseDual R V) j i) :
+    z ∈ orthogonal (relations m) ↔
       ∃ φ : Dual R P, ∀ x (a : V x j) (b : V i x),
         φ (m x a b) = pairing R V i j z (path R x a b) := by
-  rw [quadraticOrthogonal_relations, Submodule.mem_comap, LinearMap.mem_range]
+  rw [orthogonal_relations, Submodule.mem_comap, LinearMap.mem_range]
   refine exists_congr fun φ => ⟨fun e x a b => ?_, fun e => ?_⟩
   · rw [← e, LinearMap.dualMap_apply, lift_path]
   · apply path_ext
@@ -100,9 +100,9 @@ variable [∀ x, Module.Finite R (V x j)] [∀ x, Projective R (V x j)]
 /-- With finite projective last arrows and finite middle support, a projective
 multiplication cokernel ensures every dual relation is a transpose. -/
 theorem range_transpose :
-    LinearMap.range (transpose m h) = (relations m).quadraticOrthogonal := by
+    LinearMap.range (transpose m h) = orthogonal (relations m) := by
   ext z
-  simp only [LinearMap.mem_range, transpose_eq_iff, mem_quadraticOrthogonal_relations_iff]
+  simp only [LinearMap.mem_range, transpose_eq_iff, mem_orthogonal_relations_iff]
 
 /-- For projective multiplication cokernel, injectivity of the transpose detects
 generation in degree two because the cokernel dual separates points. -/

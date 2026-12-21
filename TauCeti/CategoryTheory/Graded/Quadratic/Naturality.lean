@@ -31,10 +31,10 @@ variable {R : Type*} [CommRing R] {ι : Type*}
 
 /-- The map of dual degree-two quotients induced by pulling back both arrows. -/
 def dualQuotientMap :
-    (Square R (reverseDual R W) j i ⧸ N.quadraticOrthogonal) →ₗ[R]
-      (Square R (reverseDual R V) j i ⧸ L.quadraticOrthogonal) :=
-  N.quadraticOrthogonal.mapQ L.quadraticOrthogonal _
-    (Submodule.map_le_iff_le_comap.mp (Submodule.map_dualMap_quadraticOrthogonal_le L f N hf))
+    (Square R (reverseDual R W) j i ⧸ orthogonal N) →ₗ[R]
+      (Square R (reverseDual R V) j i ⧸ orthogonal L) :=
+  (orthogonal N).mapQ (orthogonal L) _
+    (Submodule.map_le_iff_le_comap.mp (map_dualMap_orthogonal_le L f N hf))
 
 @[simp]
 theorem dualQuotientMap_mk (z : Square R (reverseDual R W) j i) :
@@ -45,14 +45,14 @@ theorem dualQuotientMap_mk (z : Square R (reverseDual R W) j i) :
 
 /-- Under the restriction comparisons, the induced map is the dual of the
 restriction to relations. -/
-theorem quadraticQuotientEquivOfSurjective_dualQuotientMap
-    (hL : Function.Surjective L.quadraticDualRestrict)
-    (hN : Function.Surjective N.quadraticDualRestrict)
-    (z : Square R (reverseDual R W) j i ⧸ N.quadraticOrthogonal) :
-    L.quadraticQuotientEquivOfSurjective hL (dualQuotientMap f hf z) =
+theorem quotientEquivOfSurjective_dualQuotientMap
+    (hL : Function.Surjective (dualRestrict L))
+    (hN : Function.Surjective (dualRestrict N))
+    (z : Square R (reverseDual R W) j i ⧸ orthogonal N) :
+    quotientEquivOfSurjective L hL (dualQuotientMap f hf z) =
       ((map f i j).restrict (p := L) (q := N)
         (fun _ hx => hf (Submodule.mem_map_of_mem hx))).dualMap
-          (N.quadraticQuotientEquivOfSurjective hN z) := by
+          (quotientEquivOfSurjective N hN z) := by
   obtain ⟨t, rfl⟩ := Submodule.Quotient.mk_surjective _ z
   ext r
   simp [pairing_map_dualMap, LinearMap.dualMap_apply]
