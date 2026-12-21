@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+import Mathlib.Analysis.Calculus.Deriv.Add
+import TauCeti.Analysis.Calculus.Deriv.Second
 
 /-!
 # The time derivative and the wave operator
@@ -24,6 +26,8 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 ## Main statements
 
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
+* `TauCeti.timeDeriv_sub`, `TauCeti.waveOp_sub`: subtraction laws for the time derivative and
+  the wave operator.
 -/
 
 public section
@@ -48,6 +52,13 @@ theorem timeDeriv_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     timeDeriv u t x = deriv (fun s ↦ u s x) t :=
   (rfl)
 
+/-- The time derivative of a difference `u - v` at `(t, x)` is the difference of the time
+derivatives, when both time sections through `x` are differentiable at `t`. -/
+theorem timeDeriv_sub {u v : ℝ → E → F} {t : ℝ} {x : E}
+    (hu : DifferentiableAt ℝ (fun s ↦ u s x) t) (hv : DifferentiableAt ℝ (fun s ↦ v s x) t) :
+    timeDeriv (u - v) t x = timeDeriv u t x - timeDeriv v t x :=
+  deriv_fun_sub hu hv
+
 end TimeDeriv
 
 section WaveOp
@@ -64,6 +75,17 @@ def waveOp (u : ℝ → E → F) (t : ℝ) (x : E) : F :=
 theorem waveOp_def (u : ℝ → E → F) (t : ℝ) (x : E) :
     waveOp u t x = deriv (deriv fun s ↦ u s x) t - Δ (u t) x :=
   (rfl)
+
+/-- The wave operator of a difference `u - v` at `(t, x)` is the difference of the wave
+operators, when the time sections through `x` are `C²` at `t` and the space sections at time
+`t` are `C²` at `x`. -/
+theorem waveOp_sub {u v : ℝ → E → F} {t : ℝ} {x : E}
+    (hut : ContDiffAt ℝ 2 (fun s ↦ u s x) t) (hvt : ContDiffAt ℝ 2 (fun s ↦ v s x) t)
+    (hux : ContDiffAt ℝ 2 (u t) x) (hvx : ContDiffAt ℝ 2 (v t) x) :
+    waveOp (u - v) t x = waveOp u t x - waveOp v t x := by
+  simp only [waveOp_def, Pi.sub_apply]
+  rw [deriv_deriv_fun_sub hut hvt, hux.laplacian_sub hvx]
+  abel
 
 end WaveOp
 

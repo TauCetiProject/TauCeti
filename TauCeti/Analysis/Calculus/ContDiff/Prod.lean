@@ -54,7 +54,8 @@ joint `C^m` regularity of the spatial differential of a `C^n` family.
 
 For a scalar factor, `ContDiffAt.contDiffAt_deriv_snd` and
 `ContDiffAt.contDiffAt_deriv_fst` give joint `C^m` regularity of the corresponding partial
-derivative of a `C^n` map, for `m + 1 ≤ n` (with global form `ContDiff.deriv_fst`), and
+derivative of a `C^n` map, for `m + 1 ≤ n` (with global forms `ContDiff.deriv_snd` and
+`ContDiff.deriv_fst`), and
 `ContDiffAt.contDiffAt_iterate_deriv_fst` gives
 joint `C^m` regularity of the `k`-th partial derivative in the first variable, for `m + k ≤ n`.
 
@@ -384,6 +385,12 @@ variable, for `m + 1 ≤ n`. -/
 theorem fderiv_slice {m : WithTop ℕ∞} {f : T × E → F} (hf : ContDiff 𝕜 n f) (hmn : m + 1 ≤ n) :
     ContDiff 𝕜 m (fun q : T × E ↦ fderiv 𝕜 (fun y ↦ f (q.1, y)) q.2) :=
   contDiff_iff_contDiffAt.2 fun _ ↦ hf.contDiffAt.fderiv_slice hmn
+
+/-- For a `C^n` map on a product with a scalar second factor, the partial derivative in the
+second variable is jointly `C^m` for `m + 1 ≤ n`. -/
+theorem deriv_snd {m : WithTop ℕ∞} {g : E × 𝕜 → F} (hg : ContDiff 𝕜 n g) (hmn : m + 1 ≤ n) :
+    ContDiff 𝕜 m (fun w : E × 𝕜 ↦ deriv (fun r ↦ g (w.1, r)) w.2) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ hg.contDiffAt.contDiffAt_deriv_snd hmn
 
 /-- For a `C^n` map on a product with a scalar first factor, the partial derivative in the
 first variable is jointly `C^m` for `m + 1 ≤ n`. -/
