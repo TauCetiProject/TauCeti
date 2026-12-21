@@ -70,8 +70,8 @@ point exactly when they are conjugate
 gauge by their holonomies along `C²` loops
 (`TauCeti.PrincipalBundle.flatModuli_mk_eq_mk_iff`), and the holonomy of a `C²` loop is the value of
 the holonomy representation of every connection at one loop class, that of its affine
-reparametrization (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.exists_forall_holonomy_eq`),
-so equal or conjugate representations give equal or conjugate `C²` holonomies.
+reparametrization (`TauCeti.PrincipalBundle.flatHolonomy_loopClass`), so equal or conjugate
+representations give equal or conjugate `C²` holonomies.
 
 **Stabilizers.** The holonomies along `C²` loops and the holonomy representation have the same
 centralizer in `G`
@@ -420,7 +420,24 @@ theorem flatModuliHolonomy_op_smul (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
 
 section Injective
 
-variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] [PreconnectedSpace B]
+variable [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+
+/-- **The holonomy representation of a flat connection at the loop class of a `C²` curve.** For a
+`C²` curve `γ` with `γ s = b` and `γ t = b`, the holonomy representation of a flat connection form
+`A` based at `x₀` sends the loop class of `γ` from time `s` to time `t` to the holonomy of `γ` from
+time `s` to time `t`. -/
+theorem flatHolonomy_loopClass (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
+    (A : flatConnectionForms G P IB IG hβ) {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ}
+    (hs : γ s = b) (ht : γ t = b) :
+    flatHolonomy hβ x₀ hx₀ A (WithHorizontalLeafTopology.loopClass hγ.continuous hs ht) =
+      holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) γ s t x₀ := by
+  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA.1 hA.2
+  rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
+  exact WithHorizontalLeafTopology.holonomy_loopClass hA.1 hp hx₀ hγ hs ht
+
+variable [PreconnectedSpace B]
 
 /-- **Points of the framed moduli space are determined by their holonomy representation.** Over a
 connected finite-dimensional base without boundary, two flat connections define the same point of
@@ -433,13 +450,9 @@ theorem framedFlatModuli_mk_eq_mk_iff_flatHolonomy
       flatHolonomy hβ x₀ hx₀ A = flatHolonomy hβ x₀ hx₀ A' := by
   refine ⟨fun h ↦ by simpa using congrArg (framedFlatModuliHolonomy IB IG hβ x₀ hx₀) h,
     fun h ↦ (framedFlatModuli_mk_eq_mk_iff hβ x₀ A A').2 fun γ s t hγ hs hts ↦ ?_⟩
-  obtain ⟨c, hc⟩ := WithHorizontalLeafTopology.exists_forall_holonomy_eq (G := G) (P := P)
-    (IG := IG) (EG := EG) hγ (hs.trans hx₀) (hts.trans (hs.trans hx₀))
-  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  have hA' := (mem_flatConnectionForms_iff hβ).1 A'.property
-  rw [← hc hA.1 (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA.1 hA.2) x₀ hx₀,
-    ← hc hA'.1 (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA'.1 hA'.2) x₀ hx₀,
-    ← flatHolonomy_eq_holonomy hβ hx₀ A, ← flatHolonomy_eq_holonomy hβ hx₀ A', h]
+  have hs' := hs.trans hx₀
+  rw [← flatHolonomy_loopClass hβ hx₀ A hγ hs' (hts.trans hs'),
+    ← flatHolonomy_loopClass hβ hx₀ A' hγ hs' (hts.trans hs'), h]
 
 /-- **The holonomy map of the framed moduli space is injective**: a point of the framed moduli
 space of flat connections at `x₀` is determined by its holonomy representation `π₁(B, b) →* G`. -/
@@ -465,13 +478,9 @@ theorem flatModuli_mk_eq_mk_iff_flatHolonomy (hβ : ∀ a b : GroupLieAlgebra IG
   refine ⟨fun h ↦ by simpa using congrArg (flatModuliHolonomy IB IG hβ x₀ hx₀) h, fun h ↦ ?_⟩
   obtain ⟨k, hk⟩ := MonoidHom.conjugacyClass_eq_iff.1 h
   refine (flatModuli_mk_eq_mk_iff hβ x₀ A A').2 ⟨k, fun γ s t hγ hs hts ↦ ?_⟩
-  obtain ⟨c, hc⟩ := WithHorizontalLeafTopology.exists_forall_holonomy_eq (G := G) (P := P)
-    (IG := IG) (EG := EG) hγ (hs.trans hx₀) (hts.trans (hs.trans hx₀))
-  have hA := (mem_flatConnectionForms_iff hβ).1 A.property
-  have hA' := (mem_flatConnectionForms_iff hβ).1 A'.property
-  rw [← hc hA.1 (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA.1 hA.2) x₀ hx₀,
-    ← hc hA'.1 (WithHorizontalLeafTopology.isQuotientCoveringMap_proj hβ hA'.1 hA'.2) x₀ hx₀,
-    ← flatHolonomy_eq_holonomy hβ hx₀ A, ← flatHolonomy_eq_holonomy hβ hx₀ A', hk]
+  have hs' := hs.trans hx₀
+  rw [← flatHolonomy_loopClass hβ hx₀ A hγ hs' (hts.trans hs'),
+    ← flatHolonomy_loopClass hβ hx₀ A' hγ hs' (hts.trans hs'), hk]
   simp [mul_assoc]
 
 /-- **The holonomy map of the moduli space is injective**: a point of the moduli space of flat
@@ -514,24 +523,12 @@ theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnection
     (WithHorizontalLeafTopology.holonomySet_subset_range_holonomy hA hp x₀ hx₀))
   rw [← hA.range_evalGaugeStabilizer x₀] at hg
   obtain ⟨u, rfl⟩ := hg
-  have hu : (u : gaugeGroup G P IB IG) • A = A := by
-    have h := mem_gaugeStabilizer_iff.1 (inv_mem u.property)
-    rwa [← inv_smul_eq_mpullback, inv_inv] at h
+  have hu : (u : gaugeGroup G P IB IG) • A = A :=
+    MulAction.mem_stabilizer_iff.1 ((stabilizer_eq_gaugeStabilizer A).ge u.property)
   rw [Subgroup.mem_centralizer_iff]
   rintro _ ⟨γ, rfl⟩
-  have key : ∀ (A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1), A' = A →
-      ∀ hp' : IsQuotientCoveringMap
-        (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A' → B) Gᵐᵒᵖ,
-      WithHorizontalLeafTopology.holonomy hp' x₀ hx₀ γ =
-        WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ := by
-    rintro _ rfl _
-    rfl
-  have hp' : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj :
-      WithHorizontalLeafTopology ((u : gaugeGroup G P IB IG) • A) → B) Gᵐᵒᵖ := by
-    rw [hu]
-    exact hp
-  have h := WithHorizontalLeafTopology.holonomy_smul hp u hp' hx₀ γ
-  rw [key _ hu] at h
+  have h := WithHorizontalLeafTopology.holonomy_smul hp u (by rwa [hu]) hx₀ γ
+  rw [WithHorizontalLeafTopology.holonomy_congr hu _ hp] at h
   rw [evalGaugeStabilizer_apply]
   calc WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ * (u : ManifoldTotalSpace G P → G) x₀
       = ((u : ManifoldTotalSpace G P → G) x₀ * WithHorizontalLeafTopology.holonomy hp x₀ hx₀ γ *
