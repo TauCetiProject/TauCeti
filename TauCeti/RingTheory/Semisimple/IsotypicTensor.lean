@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import TauCeti.RingTheory.Semisimple.Multiplicity
--- Non-public: the rank criterion for a self-map to be injective is used only inside the proof of
--- injectivity on a finite-dimensional target.
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
+-- Non-public: coordinates in a basis of the multiplicity space are used only inside the proof of
+-- injectivity.
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+-- Non-public: Schur's lemma over an algebraically closed field.
+import Mathlib.RepresentationTheory.AlgebraRepresentation.Basic
 -- Non-public: the rank of a product with finitely many nontrivial factors is used only inside the
 -- proof of the hom-space dimension formula.
 import TauCeti.LinearAlgebra.Pi
@@ -36,8 +37,9 @@ as its range (`TauCeti.range_isotypicEval`).  This file proves that it is inject
 
 `S ⊗[k] (S →ₗ[A] M) ≃ₗ[A] isotypicComponent A M S`.
 
-Injectivity asks that `S` be simple and finite-dimensional over an algebraically closed `k`, and
-nothing at all of `M`.
+Injectivity asks that `S` be simple with only the scalars of `k` as `A`-linear endomorphisms, and
+nothing at all of `M`.  By Schur's lemma this holds for `S` finite-dimensional over an algebraically
+closed `k`, which is the form in which most of this file is stated.
 
 This is the *uncounted* form of the isotypic decomposition.  A counted form is already available
 — `TauCeti.nonempty_linearEquiv_isotypicComponent` writes the component as `S ^ m` with
@@ -80,6 +82,10 @@ spaces, and for finite-dimensional `M` and `N` the dimension of `M →ₗ[A] N` 
 
 ## Main results
 
+* `TauCeti.isotypicEval_injective_of_surjective_algebraMap` and
+  `TauCeti.directSumIsotypicEval_injective_of_surjective_algebraMap`: injectivity of evaluation and
+  of its sum over pairwise non-isomorphic types, for simple modules whose endomorphisms are scalars,
+  over any field and in any dimension.
 * `TauCeti.isotypicEval_injective`: **evaluation is injective**, for `S` simple and
   finite-dimensional over an algebraically closed `k`, with no finiteness asked of the target.
 * `TauCeti.isotypicComponentTensorEquiv_map_coe` and `TauCeti.isotypicTensorEquiv_map`:
@@ -146,56 +152,68 @@ variable [Field k] [Ring A] [Algebra k A]
 variable [AddCommGroup S] [Module k S] [Module A S] [IsScalarTower k A S]
 variable [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
 variable [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
-variable [IsSimpleModule A S] [IsAlgClosed k] [FiniteDimensional k S]
+variable [IsSimpleModule A S]
 
-private theorem finrank_tensor_eq_finrank_isotypicComponent [FiniteDimensional k M] :
-    finrank k (S ⊗[k] (S →ₗ[A] M)) = finrank k (isotypicComponent A M S) := by
-  rw [Module.finrank_tensorProduct, finrank_isotypicComponent (k := k), mul_comm]
+/-- If every `A`-endomorphism of the simple module `S` is a scalar, linearly independent maps
+`b i : S →ₗ[A] M` have independent ranges: `∑ i, b i (v i) = 0` only for `v = 0`. -/
+private theorem finsuppLsum_injective_of_linearIndependent {ι : Type*}
+    (hEnd : Function.Surjective (algebraMap k (Module.End A S))) {b : ι → S →ₗ[A] M}
+    (hb : LinearIndependent k b) : Function.Injective (Finsupp.lsum ℕ b) := by
+  classical
+  rw [← LinearMap.ker_eq_bot]
+  by_contra hne
+  -- A simple submodule of the kernel is a copy of `S`, embedded by scalars `c i`.
+  obtain ⟨m, hm, hmle⟩ := (eq_bot_or_exists_atom_le (LinearMap.ker (Finsupp.lsum ℕ b))).resolve_left
+    hne
+  have : IsSimpleModule A m := isSimpleModule_iff_isAtom.mpr hm
+  obtain ⟨e⟩ := (IsIsotypicOfType.of_isSimpleModule A S).finsupp ι m
+  have key : ∀ g : S →ₗ[A] (ι →₀ S), (∀ s, Finsupp.lsum ℕ b (g s) = 0) → ∀ s, g s = 0 := by
+    intro g hg s₀
+    choose c hc using fun i ↦ hEnd (FunLike.evalLinearMap A (ι →₀ S) i ∘ₗ g)
+    have hc' (i : ι) (s : S) : g s i = c i • s := by
+      simpa using (LinearMap.congr_fun (hc i) s).symm
+    by_contra h0
+    have hs₀ : s₀ ≠ 0 := fun h ↦ h0 (by rw [h, map_zero])
+    -- The support of `g s` lies in the support of `c`, which is that of `g s₀`.
+    have hsupp (s : S) : (g s).support ⊆ (g s₀).support := fun i hi ↦ by
+      rw [Finsupp.mem_support_iff, hc'] at hi ⊢
+      exact smul_ne_zero (left_ne_zero_of_smul hi) hs₀
+    have hzero : ∑ i ∈ (g s₀).support, c i • b i = 0 := by
+      ext s
+      have := hg s
+      rw [Finsupp.lsum_apply, Finsupp.sum_of_support_subset _ (hsupp s) _ (by simp)] at this
+      simpa [hc', LinearMap.map_smul_of_tower] using this
+    refine h0 (Finsupp.ext fun i ↦ ?_)
+    by_cases hi : i ∈ (g s₀).support
+    · rw [hc', linearIndependent_iff'.mp hb _ c hzero i hi, zero_smul, zero_apply]
+    · exact Finsupp.notMem_support_iff.mp hi
+  refine hm.1 ((Submodule.eq_bot_iff _).mpr fun x hx ↦ ?_)
+  simpa using key (m.subtype ∘ₗ e.symm.toLinearMap) (fun s ↦ hmle (e.symm s).property) (e ⟨x, hx⟩)
 
-/-- Evaluation is injective on a finite-dimensional target: it is onto the isotypic component,
-and the two have the same dimension by the multiplicity theorem.  The general case reduces to
-this one. -/
-private theorem isotypicEval_injective_of_finiteDimensional [FiniteDimensional k M] :
+/-- **Evaluation is injective when the endomorphisms of `S` are scalars.** Here `S` is a simple
+module over an algebra over any field `k`, of any dimension, and the target `M` is arbitrary. -/
+theorem isotypicEval_injective_of_surjective_algebraMap
+    (hEnd : Function.Surjective (algebraMap k (Module.End A S))) :
     Function.Injective (isotypicEval k (A := A) (S := S) (M := M)) := by
-  have : FiniteDimensional k (isotypicComponent A M S) :=
-    .of_injective ((isotypicComponent A M S).subtype.restrictScalars k) Subtype.val_injective
-  have hinj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (f := (isotypicEvalCodRestrict k (A := A) (S := S) (M := M)).restrictScalars k)
-    (finrank_tensor_eq_finrank_isotypicComponent k)).2
-      (isotypicEvalCodRestrict_surjective k (A := A) (S := S) (M := M))
-  exact fun _ _ h ↦ hinj (Subtype.ext h)
+  classical
+  let b := Module.Basis.ofVectorSpace k (S →ₗ[A] M)
+  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
+  obtain ⟨v, rfl⟩ := (TensorProduct.equivFinsuppOfBasisRight b).symm.surjective x
+  rw [TensorProduct.equivFinsuppOfBasisRight_symm_apply] at hx
+  have : v = 0 := by
+    refine (injective_iff_map_eq_zero _).mp
+      (finsuppLsum_injective_of_linearIndependent k hEnd b.linearIndependent) v ?_
+    simpa [Finsupp.lsum_apply, Finsupp.sum, map_sum] using hx
+  rw [this, map_zero]
+
+variable [IsAlgClosed k] [FiniteDimensional k S]
 
 /-- **Evaluation is injective.**  Only `S` is asked to be simple and finite-dimensional over the
 algebraically closed field `k`; the target `M` is arbitrary. -/
 theorem isotypicEval_injective :
-    Function.Injective (isotypicEval k (A := A) (S := S) (M := M)) := by
-  classical
-  refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-  obtain ⟨t, rfl⟩ := TensorProduct.exists_finset x
-  -- Collect the ranges of the maps occurring in the sum into one finite-dimensional submodule.
-  obtain ⟨F, hF⟩ : ∃ F : (t → S) →ₗ[A] M,
-      ∀ (p : t) (s : S), F (Pi.single p s) = (p : S × (S →ₗ[A] M)).2 s :=
-    ⟨LinearMap.lsum A (fun _ : t ↦ S) ℕ (fun p ↦ (p : S × (S →ₗ[A] M)).2),
-      LinearMap.lsum_piSingle A _ ℕ _⟩
-  have hFD : FiniteDimensional k (LinearMap.range F) :=
-    Module.Finite.of_surjective (F.rangeRestrict.restrictScalars k) F.surjective_rangeRestrict
-  have hmem : ∀ (p : t) (s : S), (p : S × (S →ₗ[A] M)).2 s ∈ LinearMap.range F :=
-    fun p s ↦ ⟨Pi.single p s, hF p s⟩
-  -- Over that submodule the sum vanishes, hence is zero by the finite-dimensional case.
-  have hzero : ∑ p : t, (p : S × (S →ₗ[A] M)).1 ⊗ₜ[k]
-      ((p : S × (S →ₗ[A] M)).2.codRestrict (LinearMap.range F) (hmem p)) = 0 := by
-    refine (injective_iff_map_eq_zero _).mp
-      (isotypicEval_injective_of_finiteDimensional k (A := A) (S := S)
-        (M := LinearMap.range F)) _ ?_
-    rw [← Submodule.coe_eq_zero]
-    simp only [map_sum, isotypicEval_tmul, Submodule.coe_sum, LinearMap.codRestrict_apply]
-    rw [Finset.sum_coe_sort t fun q : S × (S →ₗ[A] M) ↦ q.2 q.1]
-    simpa using hx
-  -- Pushing back along the inclusion recovers the original sum.
-  have := congrArg (AlgebraTensorModule.map (LinearMap.id (R := A) (M := S))
-    (LinearMap.compRight (M := S) k (LinearMap.range F).subtype)) hzero
-  rw [← Finset.sum_coe_sort t fun q : S × (S →ₗ[A] M) ↦ q.1 ⊗ₜ[k] q.2]
-  simpa using this
+    Function.Injective (isotypicEval k (A := A) (S := S) (M := M)) :=
+  isotypicEval_injective_of_surjective_algebraMap k
+    (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed k).2
 
 private theorem isotypicEvalCodRestrict_bijective :
     Function.Bijective (isotypicEvalCodRestrict k (A := A) (S := S) (M := M)) :=
@@ -409,10 +427,13 @@ variable (k : Type*) {A : Type*} [Field k] [IsAlgClosed k] [Ring A] [Algebra k A
   {M : Type*} [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
   {N : Type*} [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
 
-/-- For pairwise non-isomorphic simple modules `S j`, finite-dimensional over the algebraically
-closed field `k`, evaluation `⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) → M` is injective. No finiteness is asked
-of `M`. -/
-theorem directSumIsotypicEval_injective (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j) :
+omit [IsAlgClosed k] [∀ j, FiniteDimensional k (S j)] in
+/-- For pairwise non-isomorphic simple modules `S j` whose endomorphisms are scalars, evaluation
+`⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) → M` is injective. Nothing is asked of the field `k`, of the dimensions
+of the `S j`, or of `M`. -/
+theorem directSumIsotypicEval_injective_of_surjective_algebraMap
+    (hEnd : ∀ j, Function.Surjective (algebraMap k (Module.End A (S j))))
+    (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j) :
     Function.Injective (directSumIsotypicEval k A S M) := by
   -- Each summand maps injectively onto its isotypic component, and these are independent.
   have hind : iSupIndep fun j => LinearMap.range (isotypicEval k (A := A) (S := S j) (M := M)) := by
@@ -420,7 +441,16 @@ theorem directSumIsotypicEval_injective (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S
   rw [directSumIsotypicEval_eq_lsum_comp, LinearMap.coe_comp]
   exact hind.dfinsupp_lsum_injective.comp <|
     (DFinsupp.mapRange_injective _ fun _ => map_zero _).mpr fun _ =>
-      (LinearMap.injective_rangeRestrict_iff _).mpr (isotypicEval_injective k)
+      (LinearMap.injective_rangeRestrict_iff _).mpr
+        (isotypicEval_injective_of_surjective_algebraMap k (hEnd _))
+
+/-- For pairwise non-isomorphic simple modules `S j`, finite-dimensional over the algebraically
+closed field `k`, evaluation `⨁ⱼ S j ⊗[k] (S j →ₗ[A] M) → M` is injective. No finiteness is asked
+of `M`. -/
+theorem directSumIsotypicEval_injective (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j) :
+    Function.Injective (directSumIsotypicEval k A S M) :=
+  directSumIsotypicEval_injective_of_surjective_algebraMap k S
+    (fun _ ↦ (IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed k).2) hS
 
 /-- **The isotypic decomposition of a semisimple module.** Let `S j` be pairwise non-isomorphic
 simple modules, finite-dimensional over the algebraically closed field `k`, such that every simple
