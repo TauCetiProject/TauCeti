@@ -27,8 +27,9 @@ the two standard examples.
   needed there.
 * Over `ℂ = ℝ(i)`, `-(-1) = 1` is a square, so the trace form `⟨2, -2⟩` is hyperbolic and trace
   transfer does make the sequence exact.
-* Over `ℂ`, every transfer `W(ℂ) → W(ℝ)` along a nonzero functional is zero, because its image
-  is annihilated by `⟨1, 1⟩`, which is `2` in `W(ℝ) ≅ ℤ`.
+* Over `ℂ`, the kernel of scalar extension `W(ℝ) → W(ℂ)` is `2 · W(ℝ)`, and every transfer
+  `W(ℂ) → W(ℝ)` along a nonzero functional is zero, because its image is annihilated by `⟨1, 1⟩`,
+  which is `2` in `W(ℝ) ≅ ℤ`.
 
 ## References
 
@@ -72,23 +73,29 @@ example :
   rintro ⟨r, hr⟩
   simpa using congrArg Complex.im hr
 
-/-- Over `ℂ`, Scharlau transfer `W(ℂ) → W(ℝ)` along any nonzero functional is zero: its image is
-annihilated by `⟨1, 1⟩`, which is `2` in `W(ℝ) ≅ ℤ`. For `s (x + i y) = y` this matches the
-hyperbolic form `(x, y) ↦ 2 x y` to which `s` transfers `⟨1⟩`. -/
+/-- **The exact sequence for `ℂ / ℝ`.** The kernel of scalar extension `W(ℝ) → W(ℂ)` is
+`⟨1, 1⟩ · W(ℝ) = 2 · W(ℝ)`, which is `2ℤ` under `W(ℝ) ≅ ℤ`. Scharlau transfer `W(ℂ) → W(ℝ)` along
+any nonzero functional is zero: its image is annihilated by `⟨1, 1⟩ = 2`, and `W(ℝ) ≅ ℤ` has no
+`2`-torsion. For `s (x + i y) = y` this matches the hyperbolic form `(x, y) ↦ 2 x y` to which `s`
+transfers `⟨1⟩`. -/
 example (s : ℂ →ₗ[ℝ] ℝ) (hs : s ≠ 0) :
     letI : Invertible (2 : ℂ) := invertibleTwoOfBaseField ℝ ℂ
-    WittRing.scharlauTransfer s hs = 0 := by
+    RingHom.ker (WittRing.baseChange (K := ℝ) (L := ℂ)) = Ideal.span {2} ∧
+      WittRing.scharlauTransfer s hs = 0 := by
   let : Invertible (2 : ℂ) := invertibleTwoOfBaseField ℝ ℂ
   have hI : Complex.I ∉ Set.range (algebraMap ℝ ℂ) := by
     rintro ⟨r, hr⟩
     simpa using congrArg Complex.im hr
+  have hP : oneFoldPfisterClass (-1 : ℝˣ) = 2 := by
+    rw [oneFoldPfisterClass_eq, neg_neg, RegularFormClass.mk_rankOne_one, map_one,
+      one_add_one_eq_two]
+  refine ⟨by rw [WittRing.ker_baseChange_quadraticExtension (a := -1) hI (by simp), hP], ?_⟩
   ext x
   have h := (WittRing.exact_scharlauTransfer_mul_oneFoldPfisterClass (a := -1) hI (by simp) s hs
     (WittRing.scharlauTransfer s hs x)).mpr ⟨x, rfl⟩
   have hsig := congrArg WittRing.signature h
-  simp only [map_mul, WittRing.signature_oneFoldPfisterClass, map_zero] at hsig
-  norm_num at hsig
-  rw [zero_apply, ← WittRing.intCast_signature (WittRing.scharlauTransfer s hs x), hsig,
-    Int.cast_zero]
+  simp only [hP, map_mul, map_ofNat, map_zero] at hsig
+  rw [zero_apply, ← WittRing.intCast_signature (WittRing.scharlauTransfer s hs x),
+    (mul_eq_zero.mp hsig).resolve_left two_ne_zero, Int.cast_zero]
 
 end TauCeti
