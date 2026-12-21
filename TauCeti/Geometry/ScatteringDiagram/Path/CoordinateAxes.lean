@@ -8,6 +8,7 @@ module
 import TauCeti.LinearAlgebra.AffineSpace.Ordered
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.AmbientSubdivision
+public import TauCeti.Geometry.Convex.PolyhedralComplex.HyperplanePair
 public import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
 import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
 
@@ -80,8 +81,8 @@ theorem isRationalFunctional_coordinateAxesRow (j : Bool) :
 
 /-- The finite polyhedral complex obtained by cutting `ℝ × ℝ` along the two coordinate axes. -/
 def coordinateAxesComplex : FinitePolyhedralComplex h :=
-  FinitePolyhedralComplex.ofArrangement (fun j => (coordinateAxesRow j).toContinuousAffineMap)
-    (isRationalFunctional_coordinateAxesRow h)
+  hyperplanePairComplex (ContinuousLinearMap.fst ℝ ℝ ℝ) (ContinuousLinearMap.snd ℝ ℝ ℝ)
+    (isRationalFunctional_coordinateAxesRow h false) (isRationalFunctional_coordinateAxesRow h true)
 
 /-- The direction of an axis wall is the kernel of its vanishing coordinate. -/
 theorem direction_affineSpan_coordinateAxesComplex_wall_eq_ker
@@ -106,11 +107,10 @@ theorem coordinateAxesWallAxis_spec (P : (coordinateAxesComplex h).walls) :
   by_cases ht : (P : Set (ℝ × ℝ)) ⊆ {v | coordinateAxesRow true v = 0}
   · simp only [coordinateAxesWallAxis, decide_eq_true ht]; exact ht
   · simp only [coordinateAxesWallAxis, decide_eq_false ht]
-    obtain ⟨j, hj⟩ := FinitePolyhedralComplex.exists_subset_zeroLocus_of_mem_ofArrangement_walls
-      (fun j => (coordinateAxesRow j).toContinuousAffineMap)
-      (isRationalFunctional_coordinateAxesRow h)
-      P.property
-    cases j; exacts [hj, (ht hj).elim]
+    exact (subset_ker_or_subset_ker_of_mem_hyperplanePairComplex_walls
+      (isRationalFunctional_coordinateAxesRow h false)
+      (isRationalFunctional_coordinateAxesRow h true) P.property).resolve_right ht
+
 /-- The containing axis determines the coordinate functional of a wall. -/
 theorem coordinateAxesWallAxis_eq_of_subset {P : (coordinateAxesComplex h).walls} {j : Bool}
     (hPj : (P : Set (ℝ × ℝ)) ⊆ {v | coordinateAxesRow j v = 0}) :
@@ -125,12 +125,17 @@ theorem coordinateAxesWallAxis_eq_of_subset {P : (coordinateAxesComplex h).walls
 theorem exists_coordinateAxesComplex_wall {j : Bool} {v : ℝ × ℝ} (hv : coordinateAxesRow j v = 0) :
     ∃ P : (coordinateAxesComplex h).walls, v ∈ (P : Set (ℝ × ℝ)) ∧
       (P : Set (ℝ × ℝ)) ⊆ {w | coordinateAxesRow j w = 0} := by
-  obtain ⟨P, hP, hvP, hsub⟩ :=
-    FinitePolyhedralComplex.exists_mem_ofArrangement_walls_subset_zeroLocus
-      (fun j => (coordinateAxesRow j).toContinuousAffineMap)
-        (isRationalFunctional_coordinateAxesRow h)
-      (coordinateAxesRow_ne_zero j) (x := v) hv
-  exact ⟨⟨P, hP⟩, hvP, hsub⟩
+  have hne : coordinateAxesRow j ≠ 0 :=
+    fun he => coordinateAxesRow_ne_zero j (congrArg ContinuousLinearMap.toLinearMap he)
+  cases j
+  · obtain ⟨P, hP, hvP, hsub⟩ := exists_mem_hyperplanePairComplex_walls_subset_ker_left
+      (isRationalFunctional_coordinateAxesRow h false)
+      (isRationalFunctional_coordinateAxesRow h true) hne hv
+    exact ⟨⟨P, hP⟩, hvP, hsub⟩
+  · obtain ⟨P, hP, hvP, hsub⟩ := exists_mem_hyperplanePairComplex_walls_subset_ker_right
+      (isRationalFunctional_coordinateAxesRow h false)
+      (isRationalFunctional_coordinateAxesRow h true) hne hv
+    exact ⟨⟨P, hP⟩, hvP, hsub⟩
 
 /-- The unique singular point of the coordinate-axes wall family is the origin. -/
 @[simp] theorem singularSupport_coordinateAxesComplex :
@@ -142,10 +147,10 @@ theorem exists_coordinateAxesComplex_wall {j : Bool} {v : ℝ × ℝ} (hv : coor
     obtain ⟨hQC, hdim⟩ := FinitePolyhedralComplex.mem_cells_codimensionGE.mp hQ
     have hbot : (affineSpan ℝ Q).direction = ⊥ := Submodule.finrank_eq_zero.mp (by
       rw [Module.finrank_prod, Module.finrank_self] at hdim; omega)
-    obtain ⟨σ, hσ, rfl⟩ := FinitePolyhedralComplex.mem_cells_ofArrangement.mp hQC
-    have h0 : (0 : ℝ × ℝ) ∈
-        closure (Convex.signCell (fun j => (coordinateAxesRow j).toContinuousAffineMap)
-        σ) := by rw [Convex.closure_signCell hσ, Convex.mem_weakSignCell]; intro j; simp
+    obtain ⟨σ, hσ⟩ := isConical_iff.mp (isConical_hyperplanePairComplex
+      (isRationalFunctional_coordinateAxesRow h false)
+      (isRationalFunctional_coordinateAxesRow h true)) Q hQC
+    have h0 : (0 : ℝ × ℝ) ∈ Q := by rw [← hσ]; exact σ.zero_mem
     have hm := AffineSubspace.vsub_mem_direction (subset_affineSpan ℝ _ hxQ)
       (subset_affineSpan ℝ _ h0)
     rw [hbot, Submodule.mem_bot, vsub_eq_sub, sub_zero] at hm; exact hm
