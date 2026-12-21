@@ -43,7 +43,7 @@ The argument runs as follows.
 
 * `TauCeti.CompactFormPair.tendsto_iff_forall_tendsto_inclusion_apply`: `Sᵢ → S₀` in operator
   norm if and only if `j (Sᵢ f) → j (S₀ f)` for every `f`.
-* `TauCeti.CompactFormPair.norm_solutionMap_sub_le_sqrt`: `‖S₀ - S‖ ≤ √(‖T - T_S‖ / α)`, and
+* `TauCeti.CompactFormPair.norm_solutionMap_sub_le_sqrt`: `‖S₀ - S‖ ≤ √(‖j ∘ S₀ - j ∘ S‖ / α)`, and
   hence `TauCeti.CompactFormPair.tendsto_solutionMap_of_tendsto_norm`: if `‖T - Tᵢ‖ → 0`, then
   `Sᵢ → S₀` in operator norm.
 

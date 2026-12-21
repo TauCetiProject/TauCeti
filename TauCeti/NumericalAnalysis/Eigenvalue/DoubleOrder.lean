@@ -18,14 +18,16 @@ import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Successive
 Let `P` be a real compact form pair on Hilbert spaces `V` and `H`, with inclusion `j : V → H` and a
 coercive form `a`, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and let `Lᵢ` be trial subspaces of `V` with
 solution maps `Sᵢ` converging in norm: `‖T - Tᵢ‖ → 0` for the solution operators `T = j ∘ S₀`
-and `Tᵢ = j ∘ Sᵢ` on `H`. For the `k`-th eigenvalue `λ_k` of `P` and its variational eigenspace
-`E`, the `k`-th Ritz value of `Lᵢ` satisfies
+and `Tᵢ = j ∘ Sᵢ` on `H`. For the `k`-th eigenvalue `λ_k = rayleighMinMax ⊤ k` of `P` and its
+variational eigenspace `E`, the `k`-th Ritz value of `Lᵢ` satisfies
 
 `rayleighMinMax Lᵢ k ≤ λ_k + C δ(E, Lᵢ)²`
 
 for all large `i`, where `δ(E, Lᵢ)` is the directed gap from `E` to `Lᵢ` in the norm of `V`
 (`TauCeti.CompactFormPair.rayleighMinMax_le_add_sq_directedGap`): the eigenvalue error is of the
-order of the square of the approximation error of the eigenspace. Since `λ_k ≤ rayleighMinMax Lᵢ k`
+order of the square of the approximation error of the eigenspace. Here `rayleighMinMax ⊤ k` is an
+eigenvalue when `⊤` has a `(k + 1)`-dimensional submodule; otherwise it is the junk value `0` and
+the bound is trivial. Since `λ_k ≤ rayleighMinMax Lᵢ k`
 (`TauCeti.CompactFormPair.eigenvalue_le_rayleighMinMax`), this is the double order of convergence
 of the Ritz values. Only the eigenspace of `λ_k` enters the bound, not the eigenvectors of the lower
 eigenvalues.
@@ -389,9 +391,8 @@ private theorem eventually_eq_top_of_finiteDimensional [FiniteDimensional ℝ H]
   have hinj : Function.Injective (P.inclusion ∘L S₀) := by
     refine (injective_iff_map_eq_zero _).2 fun f hf ↦ ?_
     have h0 : S₀ f = 0 := P.injective (by simpa using hf)
-    refine inner_self_eq_zero.1 (P.denseRange.induction_on (p := fun x ↦ ⟪f, x⟫_ℝ = 0) f
-      (isClosed_eq (continuous_const.inner continuous_id) continuous_const) fun v ↦ ?_)
-    rw [← hS₀.form_apply f Submodule.mem_top, h0, map_zero, zero_apply]
+    exact P.denseRange.eq_zero_of_inner_left ℝ fun v ↦ by
+      rw [← hS₀.form_apply f Submodule.mem_top, h0, map_zero, zero_apply]
   have hT : Tendsto (fun i ↦ P.inclusion ∘L S i) l (𝓝 (P.inclusion ∘L S₀)) :=
     tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using hconv)
   filter_upwards [hT.eventually (ContinuousLinearMap.isOpen_injective.mem_nhds hinj)] with i hinj'
@@ -407,8 +408,10 @@ compact form pair on Hilbert spaces with coercive form, `α ‖u‖² ≤ a(u, u
 `S i` be solution maps on subspaces `L i` whose solution operators converge in norm,
 `‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`. For every `k` there is `C` with
 `rayleighMinMax (L i) k ≤ λ_k + C δ(E, L i)²` eventually along `l`, where
-`λ_k = rayleighMinMax ⊤ k` is the `k`-th eigenvalue of `P` and `δ(E, L i)` is the directed gap in
-`V` from its eigenspace `E` to `L i`. For finite-dimensional `H`, `C = 0` works. -/
+`λ_k = rayleighMinMax ⊤ k` is the `k`-th eigenvalue of `P` when `⊤` has a `(k + 1)`-dimensional
+submodule (otherwise `rayleighMinMax ⊤ k` is the junk value `0` and the bound is trivial), and
+`δ(E, L i)` is the directed gap in `V` from its eigenspace `E` to `L i`. For finite-dimensional `H`,
+`C = 0` works. -/
 theorem rayleighMinMax_le_add_sq_directedGap [CompleteSpace V] [CompleteSpace H]
     (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
     (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
