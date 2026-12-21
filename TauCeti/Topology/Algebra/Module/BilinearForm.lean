@@ -495,10 +495,20 @@ theorem _root_.ContinuousLinearEquiv.precomp_comp_mem_setOfPred_symm_pos_isVonNB
       {g : V →L[ℝ] V →L[ℝ] ℝ | (∀ v w, g v w = g w v) ∧ (∀ v, v ≠ 0 → 0 < g v v) ∧
         IsVonNBounded ℝ {v | g v v < 1}} := by
   obtain ⟨hqs, hqp, hqb⟩ := hq
-  refine ⟨fun v w ↦ hqs _ _, fun v hv ↦ hqp _ (by simpa using hv), ?_⟩
+  have happ (v w : V) :
+      (ContinuousLinearMap.precomp ℝ (L : V →L[ℝ] W)).comp (q.comp (L : V →L[ℝ] W)) v w =
+        q (L v) (L w) := by
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
+      ContinuousLinearEquiv.coe_coe]
+  refine ⟨fun v w ↦ by rw [happ, happ, hqs], fun v hv ↦ ?_, ?_⟩
+  · rw [happ]
+    exact hqp _ (by simpa using hv)
   -- The unit set is the image of the unit set of `q` under `L⁻¹`.
-  refine (hqb.image (L.symm : W →L[ℝ] V)).subset fun v hv ↦ ?_
-  exact ⟨L v, hv, by simp⟩
+  refine (hqb.image (L.symm : W →L[ℝ] V)).subset ?_
+  intro v hv
+  refine ⟨L v, ?_, by simp⟩
+  rw [mem_ofPred_eq, happ] at hv
+  exact hv
 
 end Convex
 

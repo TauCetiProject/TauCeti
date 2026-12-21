@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
+import TauCeti.Topology.Algebra.Module.BilinearForm
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 
 /-!
@@ -53,18 +54,24 @@ def pullbackBundleEquiv (g : ContMDiffRiemannianMetric IB n G W)
     (VectorBundle.continuousLinearEquivAt ℝ F V x).isNormableSpace
   let : ∀ x, IsNormableSpace ℝ (W x) := fun x ↦
     (VectorBundle.continuousLinearEquivAt ℝ G W x).isNormableSpace
-  refine
+  -- The fibrewise conditions are those of `g`, pulled back along the equivalences `A x`.
+  have h (x : B) := (A x).precomp_comp_mem_setOfPred_symm_pos_isVonNBounded
+    ⟨g.symm x, g.pos x, g.isVonNBounded x⟩
+  have heq (x : B) :
+      (ContinuousLinearMap.precomp ℝ (A x : V x →L[ℝ] W x)).comp
+          ((g.inner x).comp (A x : V x →L[ℝ] W x)) =
+        (g.inner x).bilinearComp (A x).toContinuousLinearMap (A x).toContinuousLinearMap := by
+    ext v w
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply,
+      ContinuousLinearMap.bilinearComp_apply, ContinuousLinearEquiv.coe_coe]
+  simp only [heq] at h
+  exact
     { inner := fun x ↦ (g.inner x).bilinearComp (A x).toContinuousLinearMap
         (A x).toContinuousLinearMap
-      symm := fun x v w ↦ g.symm x (A x v) (A x w)
-      pos := fun x v hv ↦ g.pos x (A x v) (by
-        simpa only [ne_eq, EmbeddingLike.map_eq_zero_iff] using hv)
-      isVonNBounded := fun x ↦ ?_
-      contMDiff := ?_ }
-  · refine ((g.isVonNBounded x).image (A x).symm.toContinuousLinearMap).subset ?_
-    intro v hv
-    exact ⟨A x v, hv, (A x).symm_apply_apply v⟩
-  · exact g.contMDiff.bilinearComp_bundle hA
+      symm := fun x ↦ (h x).1
+      pos := fun x ↦ (h x).2.1
+      isVonNBounded := fun x ↦ (h x).2.2
+      contMDiff := g.contMDiff.bilinearComp_bundle hA }
 
 /-- Evaluation of the pulled-back metric uses the original metric on the images. -/
 @[simp]

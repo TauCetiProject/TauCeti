@@ -235,8 +235,10 @@ theorem averageMetric_inner_act_act {x x' : C} (b : x ⟶ x') (v w : V x) :
       (ρ.averageMetric hc hcs hs ht g).inner x v w := by
   simp only [averageMetric_inner, ← act_comp_apply]
   -- Precomposition with `b` matches the arrows out of `x'` with the arrows out of `x`.
-  exact finsum_comp_equiv (Equiv.sigmaCongrRight fun _ ↦ (asIso b).homFromEquiv.symm)
-    (f := fun p : Σ y, (x ⟶ y) ↦ c p.1 * g.inner p.1 (ρ.act p.2 v) (ρ.act p.2 w))
+  rw [← finsum_comp_equiv (Equiv.sigmaCongrRight fun _ ↦ (asIso b).homFromEquiv.symm)]
+  refine finsum_congr fun p ↦ ?_
+  rw [Equiv.sigmaCongrRight_apply]
+  simp only [Iso.homFromEquiv_symm_apply, asIso_hom]
 
 /-- **Averaging fixes exactly the invariant metrics.** -/
 theorem averageMetric_eq_self_iff :
