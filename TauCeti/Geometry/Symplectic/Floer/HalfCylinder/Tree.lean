@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 import TauCeti.MeasureTheory.Measure.BubblingSet
@@ -38,9 +39,10 @@ All names below are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
   `Rₖ → ∞`, the translates `uₖ(z + (Rₖ, 0))` converge along a subsequence to a Floer cylinder off
   the translates of a finite set `Z`, and every `z ∈ Z` carries a mass `m z ≥ δ`
   (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_translates_add_Ici`). The
-  translates solve the equation on a bounded open set about `Z` from some index on, so the bubble
+  translates solve the equation on every bounded set about `Z` from some index on, so the bubble
   trees at all the points of `Z` are those of
-  `exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff`.
+  `exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn` (in
+  `TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree`).
 * **The chain of levels**
   (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioi`). Along one
   subsequence, the chain of levels along the end carries at every bubbling point of every level a
@@ -123,11 +125,10 @@ private theorem eventually_contMDiffOn_and_floer_and_integrableOn_comp_add (hHpe
     fun y hy ↦ hend.1 y (by simpa using hUb hy), ?_⟩
   -- The energy density of the translate, of period one in `t`, is integrable over the half-strip
   -- `[b - Rₖ, ∞) × [-1, 1)`.
-  exact (integrableOn_prod_Ico_sub_add_of_periodic (μ := volume)
-    (ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t)
-      fun s t ↦ by simpa using hper k (s + R k) t)
-    (by rw [zero_add, ← hpre]; exact hend.2.1)).mono_set fun y hy ↦
-      ⟨mem_Ici.2 (by linarith [hUb hy]), by simpa using Ioo_subset_Ico_self hy.2.2⟩
+  exact (ω.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic (fun _ _ ↦ rfl)
+    (fun _ t ↦ hHper t) (fun s t ↦ by simpa using hper k (s + R k) t)
+    (by rw [← hpre]; exact hend.2.1)).mono_set fun y hy ↦
+      ⟨mem_Ici.2 (by linarith [hUb hy]), Ioo_subset_Ico_self hy.2.2⟩
 
 /-- **The translates of Floer half-cylinders in a closed manifold converge to a Floer cylinder,
 with a bubble tree at every bubbling point.** Let `ω` be a nondegenerate two-form on a compact
@@ -193,36 +194,20 @@ theorem exists_pos_forall_exists_isBubbleTree_off_translates_add_Ici
   refine ⟨δ, hδ, fun a b u R E₀ hR hab hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, m, hφ, hZ, hcard, -, hvC1, hvper, hconv, -, -, hvfl, hvint, hδm, hm, hmE⟩ :=
     h1 hR hab hu hper hfl hint hE
-  -- The trees are built on a bounded open set `U` about `Z`, of height two in `t`, on which the
-  -- translates solve the equation from some index `N` on.
-  obtain ⟨S, hS⟩ := Z.finite_toSet.isBounded.subset_ball (0 : ℝ × ℝ)
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_contMDiffOn_and_floer_and_integrableOn_comp_add
-    hHper (hR.comp hφ.tendsto_atTop) hab (fun k ↦ hu (φ k)) (fun k ↦ hper (φ k))
-    (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k)) (fun k ↦ hE (φ k)) S)
-  have hN' (n : ℕ) := hN (n + N) (Nat.le_add_left N n)
-  have hJ' (α : M) :=
-    (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical (n := 2)
-      hH hJ α).1
-  -- One subsequence of the translates from the index `N` on carries a tree at every point of `Z`.
-  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff
+  -- From some index on, the translates solve the equation on every bounded set
+  -- `B_S(0) ∩ ℝ × (-1, 1)`.
+  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn
     (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) (J := fun z ↦ J z.2) contMDiff_const
-    (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)) hJ'
-    (fun z x ↦ hJt z.2 x) he he_inj (isOpen_ball.inter (isOpen_univ.prod isOpen_Ioo))
-    (u := fun n w ↦ u (φ (n + N)) (w + (R (φ (n + N)), 0))) (fun n ↦ (hN' n).1)
-    (fun n ↦ (hN' n).2.1) (fun n ↦ (hN' n).2.2)
-    (fun z hz ↦ ⟨hS hz, mem_univ _, by linarith [(hZ hz).2.1], (hZ hz).2.2⟩)
-    (fun z _ ↦ hJ₀ z.2)
-    ((integrableOn_prod_Ico_sub_add_of_periodic (μ := volume)
-      (ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) hvper)
-      (by rwa [zero_add])).mono_set fun y hy ↦
-        ⟨mem_univ _, by simpa using Ioo_subset_Ico_self hy.1.2.2⟩)
-    (fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp (tendsto_add_atTop_nat N))
-    fun z hz ↦ hδ.trans_le (hδm z hz)
-  -- The subsequence along which everything holds.
-  have hχN : StrictMono fun n ↦ χ n + N := fun _ _ h ↦ Nat.add_lt_add_right (hχ h) N
-  exact ⟨φ ∘ fun n ↦ χ n + N, Z, v, m, hφ.comp hχN, hZ, hcard, hvC1, hvper,
-    hconv.comp_tendsto hχN.tendsto_atTop, hvfl, hvint, hδm,
-    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχN.tendsto_atTop, hmE, htree⟩
+    (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
+    (fun α ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
+      (n := 2) hH hJ α).1) (fun z x ↦ hJt z.2 x) (fun z _ ↦ hJ₀ z.2) (fun _ _ ↦ rfl)
+    (fun _ t ↦ hHper t) he he_inj (w := fun n w ↦ u (φ n) (w + (R (φ n), 0))) hZ hvper hvint
+    (fun z hz ↦ hδ.trans_le (hδm z hz)) hm fun S ↦
+      eventually_contMDiffOn_and_floer_and_integrableOn_comp_add hHper (hR.comp hφ.tendsto_atTop)
+        hab (fun k ↦ hu (φ k)) (fun k ↦ hper (φ k)) (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k))
+        (fun k ↦ hE (φ k)) S
+  exact ⟨φ ∘ χ, Z, v, m, hφ.comp hχ, hZ, hcard, hvC1, hvper, hconv.comp_tendsto hχ.tendsto_atTop,
+    hvfl, hvint, hδm, fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχ.tendsto_atTop, hmE, htree⟩
 
 /-! ### The chain of levels along the end -/
 

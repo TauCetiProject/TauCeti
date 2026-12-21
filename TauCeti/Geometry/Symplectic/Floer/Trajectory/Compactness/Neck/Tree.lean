@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.BrokenLimit
-import TauCeti.Geometry.Manifold.ContMDiff.HalfCylinder
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Tree
-import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 import TauCeti.MeasureTheory.Measure.BubblingSet
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
@@ -44,13 +42,15 @@ All names below are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
   (`exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_translates_add_Ioo`) and a
   bubble tree of that mass (`exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo`). The
   `uₖ` agree on the bands `[a + 1, bₖ - 1]` with maps `u'ₖ` smooth on the whole cylinder whose
-  translates solve the equation on bands exhausting it (`exists_contMDiff_floer_comp_add_of_band`),
-  so the masses are those of
+  translates solve the equation on bands exhausting it, and on every closed ball the translates of
+  `uₖ` and of `u'ₖ` eventually have the same germs
+  (`exists_contMDiff_floer_comp_add_and_eventually_eventuallyEq_of_band`). So the masses are those
+  of
   `exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset_translates_of_ends_Icc`
-  for the translates of the `u'ₖ`. On every compact set the translates of `uₖ` and of `u'ₖ`
-  eventually have the same germs, so the convergence and the masses pass to the translates of the
-  `uₖ`, which from some index on solve the equation on a bounded open set about `Z`; the bubble
-  trees there are those of `exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff`.
+  for the translates of the `u'ₖ`, and the convergence and the masses pass to the translates of the
+  `uₖ`, which from some index on solve the equation on every bounded set about `Z`; the bubble
+  trees there are those of
+  `exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn`.
 * **Levels with trees** (`exists_pos_forall_exists_strictMono_forall_isBubbleTree_comp_add_Ioo`).
   Given finitely many levels read at heights moving away from both ends of the bands, one
   subsequence carries, at the heights of every level, a limit with masses and bubble trees, which
@@ -98,51 +98,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 /-! ### The translates at one height -/
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- Floer solutions `uₖ` on the bands `a < s < bₖ`, of period one in `t` there and of energy at
-most `E₀`, agree on `[a + 1, bₖ - 1]` with maps `u'ₖ` smooth on the whole cylinder and of period
-one in `t`, whose translates by heights `Rₖ` moving away from both ends of the bands solve the
-equation on the bands `[a + 2 - Rₖ, bₖ - 2 - Rₖ]`, which exhaust the cylinder, with energy at most
-`E₀` there. On every closed ball the translates of the `u'ₖ` and of the `uₖ` eventually have the
-same germs. -/
-private theorem exists_contMDiff_floer_comp_add_and_eventually_eventuallyEq_of_band
-    (hω : ω.IsNondegenerate) (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (J t x)) {a E₀ : ℝ}
-    {b R : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} (hR : Tendsto R atTop atTop)
-    (hbR : Tendsto (fun k ↦ b k - R k) atTop atTop)
-    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (Ioo a (b k) ×ˢ univ))
-    (hper : ∀ k, ∀ s ∈ Ioo a (b k), Periodic (fun t ↦ u k (s, t)) 1)
-    (hfl : ∀ k, ∀ z ∈ Ioo a (b k) ×ˢ univ,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
-    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
-      (Ioo a (b k) ×ˢ Ico 0 1))
-    (hE : ∀ k, ∫ z in Ioo a (b k) ×ˢ Ico 0 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z ≤ E₀) :
-    ∃ u' : ℕ → ℝ × ℝ → M, (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u' k)) ∧
-      (∀ k s t, u' k (s, t + 1) = u' k (s, t)) ∧
-      (∀ k, (∀ z : ℝ × ℝ, z.1 ∈ Icc (a + 2 - R k) (b k - 2 - R k) →
-          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u' k (z + (R k, 0))))
-            (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u' k (w + (R k, 0)))
-              z).toLinearMap) ∧
-        IntegrableOn
-          (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u' k (w + (R k, 0)))
-          (Icc (a + 2 - R k) (b k - 2 - R k) ×ˢ Ico 0 1) ∧
-        ∫ z in Icc (a + 2 - R k) (b k - 2 - R k) ×ˢ Ico 0 1, ω.floerEnergyDensity
-          (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u' k (w + (R k, 0))) z ≤ E₀) ∧
-      Tendsto (fun k ↦ a + 2 - R k) atTop atBot ∧ Tendsto (fun k ↦ b k - 2 - R k) atTop atTop ∧
-      ∀ S : ℝ, ∀ᶠ k in atTop, ∀ y ∈ closedBall (0 : ℝ × ℝ) S,
-        (fun w ↦ u' k (w + (R k, 0))) =ᶠ[𝓝 y] fun w ↦ u k (w + (R k, 0)) := by
-  choose u' hu'C hper' hu' htr using fun k ↦
-    hω.exists_contMDiff_floer_comp_add_of_band hJt (hu k) (hper k) (hfl k) (hint k) (hE k)
-  exact ⟨u', hu'C, hper', fun k ↦ htr k (R k),
-    (tendsto_atBot_add_const_left _ (a + 2) (tendsto_neg_atTop_atBot.comp hR)).congr
-      fun _ ↦ (sub_eq_add_neg _ _).symm,
-    (tendsto_atTop_add_const_right _ (-2) hbR).congr fun _ ↦ by ring,
-    fun S ↦ eventually_forall_mem_eventuallyEq_comp_add_of_forall_mem_Ioo (a := a + 1)
-      (b := fun k ↦ b k - 1) (fun k z hz ↦ hu' k z (Ioo_subset_Icc_self hz)) hR
-      ((tendsto_atTop_add_const_right _ (-1) hbR).congr fun _ ↦ by ring)
-      (isCompact_closedBall (0 : ℝ × ℝ) S)⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- From some index on, the translates `w ↦ uₖ(w + (Rₖ, 0))` of Floer solutions `uₖ` on the bands
 `a < s < bₖ`, of period one in `t` there and of energy at most `E₀`, by heights `Rₖ` moving away
 from both ends of the bands, are smooth and solve the Floer equation on the bounded set
@@ -187,12 +142,10 @@ private theorem eventually_contMDiffOn_and_floer_and_integrableOn_comp_add_of_ba
       ((htr k).1 y (hband hy.1).1), ?_⟩
   -- The energy density of the translate of `u'ₖ`, of period one in `t`, is integrable over
   -- `[a + 2 - Rₖ, bₖ - 2 - Rₖ] × [-1, 1)`, and agrees with that of the translate of `uₖ` there.
-  exact ((integrableOn_prod_Ico_sub_add_of_periodic (μ := volume)
-      (ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t)
-        fun s t ↦ by simpa using hper' k (s + R k) t)
-      (by rw [zero_add]; exact (htr k).2.1)).mono_set
+  exact ((ω.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic (fun _ _ ↦ rfl)
+      (fun _ t ↦ hHper t) (fun s t ↦ by simpa using hper' k (s + R k) t) (htr k).2.1).mono_set
         fun y (hy : y ∈ ball (0 : ℝ × ℝ) S ∩ univ ×ˢ Ioo (-1) 1) ↦
-          ⟨(hband hy.1).1, by simpa using Ioo_subset_Ico_self hy.2.2⟩).congr_fun
+          ⟨(hband hy.1).1, Ioo_subset_Ico_self hy.2.2⟩).congr_fun
     (fun y (hy : y ∈ ball (0 : ℝ × ℝ) S ∩ univ ×ˢ Ioo (-1) 1) ↦
       ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hU y hy))
     (measurableSet_ball.inter (MeasurableSet.univ.prod measurableSet_Ioo))
@@ -342,34 +295,19 @@ theorem exists_pos_forall_exists_isBubbleTree_off_translates_add_Ioo
   refine ⟨δ, hδ, fun a b u R E₀ hR hbR hu hper hfl hint hE ↦ ?_⟩
   obtain ⟨φ, Z, v, m, hφ, hZ, hcard, hv, hvper, hconv, hvfl, hint_v, hδm, hm, hmE⟩ :=
     h1 hR hbR hu hper hfl hint hE
-  -- The trees are built on a bounded open set about `Z`, of height two in `t`, on which the
-  -- translates of the `uₖ` solve the equation from some index `N` on.
-  obtain ⟨S, hS⟩ := Z.finite_toSet.isBounded.subset_ball (0 : ℝ × ℝ)
-  obtain ⟨N, hN⟩ := eventually_atTop.1 (hφ.tendsto_atTop.eventually
-    (eventually_contMDiffOn_and_floer_and_integrableOn_comp_add_of_band hω hHper hJt hR hbR hu
-      hper hfl hint hE S))
-  have hN' (n : ℕ) := hN (n + N) (Nat.le_add_left N n)
-  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isBubbleTree_of_contMDiff
+  -- From some index on, the translates of the `uₖ` solve the equation on every bounded set
+  -- `B_S(0) ∩ ℝ × (-1, 1)`.
+  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn
     (Ks := fun _ _ ↦ 0) (Kt := fun w ↦ H w.2) (J := fun z ↦ J z.2) contMDiff_const
     (hH.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd))
     (fun α ↦ (hω.contDiffOn_almostComplexInChartAt_and_hamiltonianVectorFieldInChartAt_cylindrical
-      (n := 2) hH hJ α).1) (fun z x ↦ hJt z.2 x) he he_inj
-    (isOpen_ball.inter (isOpen_univ.prod isOpen_Ioo))
-    (u := fun n w ↦ u (φ (n + N)) (w + (R (φ (n + N)), 0))) (fun n ↦ (hN' n).1)
-    (fun n ↦ (hN' n).2.1) (fun n ↦ (hN' n).2.2)
-    (fun z hz ↦ ⟨hS hz, mem_univ _, by linarith [(hZ hz).2.1], (hZ hz).2.2⟩)
-    (fun z _ ↦ hJ₀ z.2)
-    ((integrableOn_prod_Ico_sub_add_of_periodic (μ := volume)
-      (ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) hvper)
-      (by rwa [zero_add])).mono_set fun y hy ↦
-        ⟨mem_univ _, by simpa using Ioo_subset_Ico_self hy.1.2.2⟩)
-    (fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp (tendsto_add_atTop_nat N))
-    fun z hz ↦ hδ.trans_le (hδm z hz)
-  -- The subsequence along which everything holds.
-  have hχN : StrictMono fun n ↦ χ n + N := fun _ _ h ↦ Nat.add_lt_add_right (hχ h) N
-  exact ⟨φ ∘ fun n ↦ χ n + N, Z, v, m, hφ.comp hχN, hZ, hcard, hv, hvper,
-    hconv.comp_tendsto hχN.tendsto_atTop, hvfl, hint_v, hδm,
-    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχN.tendsto_atTop, hmE, htree⟩
+      (n := 2) hH hJ α).1) (fun z x ↦ hJt z.2 x) (fun z _ ↦ hJ₀ z.2) (fun _ _ ↦ rfl)
+    (fun _ t ↦ hHper t) he he_inj (w := fun n w ↦ u (φ n) (w + (R (φ n), 0))) hZ hvper hint_v
+    (fun z hz ↦ hδ.trans_le (hδm z hz)) hm fun S ↦ hφ.tendsto_atTop.eventually
+      (eventually_contMDiffOn_and_floer_and_integrableOn_comp_add_of_band hω hHper hJt hR hbR hu
+        hper hfl hint hE S)
+  exact ⟨φ ∘ χ, Z, v, m, hφ.comp hχ, hZ, hcard, hv, hvper, hconv.comp_tendsto hχ.tendsto_atTop,
+    hvfl, hint_v, hδm, fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχ.tendsto_atTop, hmE, htree⟩
 
 /-! ### The chain of levels along the neck -/
 
