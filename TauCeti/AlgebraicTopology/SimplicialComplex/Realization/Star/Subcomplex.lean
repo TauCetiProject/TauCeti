@@ -88,16 +88,14 @@ theorem support_starLinkProjection_mem_iff
   refine ⟨fun h => ?_, fun h => P.isRelLowerSet_faces.mem_of_le h (Finset.erase_subset _ _) hne⟩
   have hx : x.val.val.support ∪ {v} ∈ K :=
     (mem_closedStarRealization_iff K).mp ((mem_puncturedClosedStar K v _).mp x.property).1
-  have hK : x.val.val.support.erase v ∪ {v} ∈ K :=
-    K.isRelLowerSet_faces.mem_of_le hx
-      (Finset.union_subset_union (Finset.erase_subset _ _) Finset.Subset.rfl)
-      (hne.mono Finset.subset_union_left)
-  refine P.isRelLowerSet_faces.mem_of_le (hfull.union_singleton_mem hv h hK)
-    (fun u hu => ?_) (K.isRelLowerSet_faces.prop_of_mem (support_mem K x.val))
-  by_cases huv : u = v <;> simp [huv, hu]
+  have hK : x.val.val.support.erase v ∪ {v} ∈ K := by
+    rwa [Finset.erase_union_of_mem (Finset.mem_singleton_self v)]
+  refine P.isRelLowerSet_faces.mem_of_le (hfull.union_singleton_mem hv h hK) ?_
+    (K.isRelLowerSet_faces.prop_of_mem (support_mem K x.val))
+  simpa only [Finset.union_singleton] using Finset.insert_erase_subset v x.val.val.support
 
 /-- **Radial extension of a map of link pairs.** If a map of geometric links carries the link
-points of a subcomplex `Q`, and only those, to the link points of a subcomplex `P`, its radial
+points of a subcomplex `P`, and only those, to the link points of a subcomplex `Q`, its radial
 extension carries the closed-star points of `P`, and only those, to the closed-star points of
 `Q`. Both subcomplexes are assumed full at the apexes. -/
 theorem support_closedStarMap_mem_iff
