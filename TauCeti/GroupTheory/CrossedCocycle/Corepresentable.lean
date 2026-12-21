@@ -186,6 +186,7 @@ def universalCocycle : CrossedCocycle (φ κ.pt) :=
   (corepresentableByCofork P φ hφ e c d hd hc hκ).homEquiv (𝟙 κ.pt)
 
 /-- The identity classifies the universal crossed cocycle. -/
+@[simp]
 theorem corepresentableByCofork_homEquiv_id :
     (corepresentableByCofork P φ hφ e c d hd hc hκ).homEquiv (𝟙 κ.pt) =
       universalCocycle P φ hφ e c d hd hc hκ :=
