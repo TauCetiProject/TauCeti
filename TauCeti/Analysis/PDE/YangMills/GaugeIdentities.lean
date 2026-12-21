@@ -213,7 +213,8 @@ theorem differentiableAt_gaugeAction {A : E → E →L[𝕜] 𝔸} (hO : Differe
     (hdO : DifferentiableAt 𝕜 (fderiv 𝕜 O) x) (hOx : IsUnit (O x))
     (hA : DifferentiableAt 𝕜 A x) : DifferentiableAt 𝕜 (gaugeAction 𝕜 O A) x := by
   unfold gaugeAction
-  simp only [rightMaurerCartan_def]
+  refine DifferentiableAt.sub ?_ (hO.rightMaurerCartan hdO
+    (hO.continuousAt.eventually (Units.isOpen.eventually_mem hOx)))
   fun_prop (disch := assumption)
 
 /-- **Curvature transforms by the adjoint action**: `F[O·A] = Ad(O) F[A]`, for a gauge

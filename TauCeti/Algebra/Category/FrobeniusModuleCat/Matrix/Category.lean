@@ -252,11 +252,9 @@ theorem gaugeFamily_horizontal {s t : τ} {B : Matrix (Fin n) (Fin n) R}
     ((γ t).val * B * ((γ s)⁻¹).val).map σ * (gaugeFamily σ γ A s).val =
       (gaugeFamily σ γ A t).val * ((γ t).val * B * ((γ s)⁻¹).val) := by
   let f : (⟨n, A s⟩ : MatrixDifferenceSystem σ) ⟶ ⟨n, A t⟩ := homMk B h
-  have hc := (((⟨n, A s⟩ : MatrixDifferenceSystem σ).gaugeIso (γ s)).inv ≫ f ≫
-    ((⟨n, A t⟩ : MatrixDifferenceSystem σ).gaugeIso (γ t)).hom).property
+  have hc := ((gaugeFamilyIso σ γ A s).inv ≫ f ≫ (gaugeFamilyIso σ γ A t).hom).property
   -- The source and target size indices of the composite both reduce to `Fin n`.
-  simpa only [f, comp_val, homMk_val, gaugeIso_inv_val, gaugeIso_hom_val, gauge_matrix,
-    gaugeFamily_apply] using! hc
+  simpa only [f, comp_val, homMk_val, gaugeFamilyIso_inv_val, gaugeFamilyIso_hom_val] using! hc
 
 end GaugeFamily
 

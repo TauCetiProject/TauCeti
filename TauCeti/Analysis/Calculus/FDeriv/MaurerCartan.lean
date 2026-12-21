@@ -195,6 +195,15 @@ theorem _root_.DifferentiableAt.fderiv_ringInverse_mul_eq_zero_of_rightMaurerCar
   simpa only [mul_one, one_mul] using hA.fderiv_ringInverse_mul_mul_eq_zero hO hO' hO'x
     (IsUnit.fderiv_apply_eq_rightMaurerCartan_apply_mul hOx) h₂ (fun v ↦ by simp)
 
+/-- The right Maurer–Cartan form is differentiable at a point where the frame and its
+derivative are differentiable and the frame takes unit values nearby. -/
+theorem _root_.DifferentiableAt.rightMaurerCartan (hO : DifferentiableAt 𝕜 O x)
+    (hdO : DifferentiableAt 𝕜 (fderiv 𝕜 O) x) (hu : ∀ᶠ y in 𝓝 x, IsUnit (O y)) :
+    DifferentiableAt 𝕜 (TauCeti.rightMaurerCartan 𝕜 O) x := by
+  have hi := (hO.hasFDerivAt.ringInverse_of_eventually_isUnit hu).differentiableAt
+  rw [rightMaurerCartan_def]
+  fun_prop (disch := assumption)
+
 /-- For a locally unit-valued map of class `minSmoothness 𝕜 2`, the antisymmetric part of
 the derivative of its right Maurer–Cartan form equals the commutator. -/
 theorem _root_.ContDiffAt.fderiv_rightMaurerCartan_apply_sub_swap {n : ℕ∞ω}
@@ -220,11 +229,7 @@ theorem _root_.ContDiffAt.fderiv_rightMaurerCartan_sub_swap {n : ℕ∞ω}
       ⁅rightMaurerCartan 𝕜 O x v, rightMaurerCartan 𝕜 O x w⁆ := by
   have hn2 : (2 : ℕ∞ω) ≤ n := le_minSmoothness.trans hn
   have hdO := (hO.hasFDerivAt_fderiv hn2).differentiableAt
-  have hi := ((hO.differentiableAt (zero_lt_two.trans_le hn2).ne').hasFDerivAt
-    |>.ringInverse_of_eventually_isUnit hu).differentiableAt
-  have hω : DifferentiableAt 𝕜 (rightMaurerCartan 𝕜 O) x := by
-    rw [rightMaurerCartan_def]
-    fun_prop (disch := assumption)
+  have hω := (hO.differentiableAt (zero_lt_two.trans_le hn2).ne').rightMaurerCartan hdO hu
   rw [← fderiv_clm_apply_const_apply hω w v, ← fderiv_clm_apply_const_apply hω v w]
   exact hO.fderiv_rightMaurerCartan_apply_sub_swap hn hu v w
 

@@ -32,7 +32,7 @@ factor is differentiable at the point and has a right inverse there.
 
 A differentiable product with a differentiable right factor determines differentiability of
 the left factor at a point where the right factor has a right inverse
-(`DifferentiableAt.of_mul_right_of_mul_eq_one`).
+(`HasFDerivAt.of_mul_right_of_mul_eq_one`).
 
 Finally, `TauCeti.norm_fderiv_mul_le` states the product rule as a bound on the norm of the
 derivative: `‖d(f g)(x)‖ ≤ ‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`.
@@ -96,19 +96,19 @@ theorem norm_fderiv_mul_le {f g : E → 𝔸} {x : E} (hf : DifferentiableAt �
 
 end TauCeti
 
-open scoped Ring
+open scoped Ring RightActions
 
 open Filter Asymptotics in
-/-- If `A * B` and `B` are differentiable at `s` and `B s` has a right inverse, then `A`
-is differentiable at `s`. -/
-theorem DifferentiableAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
+/-- If the derivatives of `A * B` and `B` at `s` are `P′` and `B′` and `B s * C = 1`, then
+the derivative of `A` at `s` sends `v` to `(P′ v - A s * B′ v) * C`. -/
+theorem HasFDerivAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
-    {A B : E → 𝔸} {s : E}
-    (h : DifferentiableAt 𝕜 (fun t ↦ A t * B t) s) (hB : DifferentiableAt 𝕜 B s)
-    {C : 𝔸} (hC : B s * C = 1) : DifferentiableAt 𝕜 A s := by
+    {A B : E → 𝔸} {P' B' : E →L[𝕜] 𝔸} {s : E}
+    (h : HasFDerivAt (fun t ↦ A t * B t) P' s) (hB : HasFDerivAt B B' s)
+    {C : 𝔸} (hC : B s * C = 1) : HasFDerivAt A ((P' - A s • B') <• C) s := by
   let G := fun t ↦ (A t * B t - A s * B t) * C
-  have hg : DifferentiableAt 𝕜 G s :=
-    (h.sub (hB.const_mul (A s))).mul_const _
+  have hg : HasFDerivAt G ((P' - A s • B') <• C) s :=
+    (h.sub (hB.const_mul (A s))).mul_const' C
   have hzero : G s = 0 := by simp [G]
   have hG : G = (fun t ↦ A t - A s) * (fun t ↦ B t * C) := funext fun t ↦ by
     simp only [G, Pi.mul_apply, sub_mul, mul_assoc]
@@ -118,10 +118,10 @@ theorem DifferentiableAt.of_mul_right_of_mul_eq_one {𝕜 E 𝔸 : Type*} [Nontr
       simpa only [hC] using hB.continuousAt.tendsto.mul_const C
     rw [hG]
     exact (IsEquivalent.refl (u := fun t ↦ A t - A s)).mul_of_tendsto_one ht
-  have hgo := hg.isBigO_sub
+  have hgo := hg.differentiableAt.isBigO_sub
   simp only [hzero, sub_zero] at hgo
-  refine ⟨fderiv 𝕜 G s, hasFDerivAt_iff_isLittleO.mpr ?_⟩
-  have hder := hg.hasFDerivAt.isLittleO
+  refine hasFDerivAt_iff_isLittleO.mpr ?_
+  have hder := hg.isLittleO
   simp only [hzero, sub_zero] at hder
   simpa only [Pi.sub_def, sub_add_sub_cancel] using
     (he.symm.isLittleO.trans_isBigO hgo).add hder
@@ -138,14 +138,10 @@ theorem differentiableAt_and_fderiv_eq_of_eventuallyEq_mul_right {𝕜 E 𝔸 : 
     DifferentiableAt 𝕜 A s ∧
       ∀ v, fderiv 𝕜 A s v = (fderiv 𝕜 D s v - A s * fderiv 𝕜 B s v) * C := by
   have hprod := hD.hasFDerivAt.congr_of_eventuallyEq heq
-  have hA := hprod.differentiableAt.of_mul_right_of_mul_eq_one hB hC
-  refine ⟨hA, fun v ↦ ?_⟩
-  have h : A s * fderiv 𝕜 B s v + fderiv 𝕜 A s v * B s = fderiv 𝕜 D s v := by
-    simpa only [add_apply, smul_apply, smul_eq_mul, MulOpposite.smul_eq_mul_unop,
-      MulOpposite.unop_op] using
-      congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) ((hA.hasFDerivAt.fun_mul' hB.hasFDerivAt).unique hprod)
-  simpa only [mul_assoc, hC, mul_one] using
-    congrArg (· * C) (eq_sub_of_add_eq' h)
+  have hA := hprod.of_mul_right_of_mul_eq_one hB.hasFDerivAt hC
+  refine ⟨hA.differentiableAt, fun v ↦ ?_⟩
+  rw [hA.fderiv, smul_apply, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
+    sub_apply, smul_apply, smul_eq_mul]
 
 /-- **The derivative of the inverse along a family.** If `f` has derivative `f'` at `x` and
 `f x` is a unit, then `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * f' v * (f x)⁻¹ʳ` at `x`. -/
