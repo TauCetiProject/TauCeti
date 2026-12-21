@@ -151,6 +151,16 @@ theorem goodPathBasis_apply (p : {p : Quiver.TotalPath Q // s.IsGood p.2.2}) :
   rw [goodPathBasis, pathQuotientBasis_apply]
   exact Ideal.Quotient.mk_eq_mk _
 
+/-- The good-path coordinates of a quotient class are the coefficients of its representative
+on the good paths. -/
+@[simp]
+theorem goodPathBasis_repr_mk (x : pathAlgebra k Q)
+    (p : {p : Quiver.TotalPath Q // s.IsGood p.2.2}) :
+    (s.goodPathBasis k).repr (Ideal.Quotient.mk (s.badPairIdeal k) x) p =
+      (pathAlgebraBasis k Q).repr x p.val := by
+  rw [goodPathBasis, pathQuotientBasis_repr_ideal_mk, pathCoords_apply,
+    Finsupp.subtypeDomain_apply]
+
 end Ring
 
 end TauCeti.PathAlgebra.Bisection

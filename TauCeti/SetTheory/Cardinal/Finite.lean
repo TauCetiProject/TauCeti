@@ -99,7 +99,6 @@ ring.
 
 public section
 
-@[simp high]
 theorem ENat.card_bool : ENat.card Bool = 2 := by
   simp [ENat.card_eq_coe_fintype_card]
 

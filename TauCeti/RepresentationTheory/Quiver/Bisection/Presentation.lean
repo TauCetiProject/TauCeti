@@ -123,7 +123,7 @@ end Semiring
 
 /-- The canonical quotient map can serve as both systems of lifts exactly in the
 special biserial case. -/
-theorem isSpecialBiserialPresentation_iff_diagonal_quotient [CommRing k]
+theorem isSpecialBiserialPresentation_iff_exists_bisectedPresentation_mkₐ [CommRing k]
     (I : Ideal (pathAlgebra k Q)) [I.IsTwoSided] :
     IsSpecialBiserialPresentation I ↔
       ∃ P : BisectedPresentation k (pathAlgebra k Q ⧸ I) Q,
