@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Basic
+public import Mathlib.Combinatorics.Quiver.Cast
 
 /-!
 # Strict double categories
@@ -49,6 +50,8 @@ rewriting without manipulating heterogeneous equalities.
 * `TauCeti.DoubleCategoryStruct`: boundary-indexed cells with identities and both pastings.
 * `TauCeti.DoubleCategoryStruct.Cell.cast`: transport of a cell along equalities of its
   boundary edges.
+* `TauCeti.DoubleCategoryStruct.Cell.castObj`: transport of a cell along equalities of its four
+  corner objects.
 * `TauCeti.StrictDoubleCategory`: the laws of a strict double category, including
   `TauCeti.StrictDoubleCategory.interchange` and `TauCeti.StrictDoubleCategory.hId_id`.
 
@@ -90,6 +93,12 @@ abbrev edgeId {O : Type u} (C : Category.{h} O) (a : O) : Edge C a a :=
 abbrev edgeComp {O : Type u} (C : Category.{h} O) {a b c : O} (f : Edge C a b)
     (g : Edge C b c) : Edge C a c :=
   @CategoryStruct.comp O C.toCategoryStruct a b c f g
+
+/-- Change the two endpoints of a morphism of an explicitly supplied category structure `C` along
+equalities: `Quiver.Hom.cast` for the quiver of `C`. -/
+abbrev edgeCast {O : Type u} (C : Category.{h} O) {a b a' b' : O} (ha : a = a') (hb : b = b')
+    (f : Edge C a b) : Edge C a' b' :=
+  @Quiver.Hom.cast O C.toCategoryStruct.toQuiver a b a' b' ha hb f
 
 end StrictDoubleCategory
 
@@ -204,6 +213,53 @@ theorem Cell.cast_injective (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = 
   fun _ _ ↦ (Cell.cast_inj hp hq hl hr).1
 
 end Cast
+
+section CastObj
+
+variable {a b c d a' b' c' d' : O} {p : Edge H a b} {q : Edge H c d} {l : Edge V a c}
+  {r : Edge V b d}
+
+/-- Change the four corner objects of a cell along equalities. Each boundary edge is transported
+along the equalities of its two endpoints by `TauCeti.StrictDoubleCategory.edgeCast`. -/
+def _root_.TauCeti.DoubleCategoryStruct.Cell.castObj
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (α : D.Cell p q l r) :
+    D.Cell (edgeCast H ha hb p) (edgeCast H hc hd q) (edgeCast V ha hc l)
+      (edgeCast V hb hd r) := by
+  subst ha hb hc hd
+  exact α
+
+@[simp]
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_rfl (α : D.Cell p q l r) :
+    α.castObj rfl rfl rfl rfl = α :=
+  rfl
+
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_heq
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (α : D.Cell p q l r) :
+    α.castObj ha hb hc hd ≍ α := by
+  subst ha hb hc hd
+  rfl
+
+/-- A cell is the transport of another along equalities of corner objects and of boundary edges
+exactly when the two are heterogeneously equal. This turns a heterogeneous equality of cells into
+an equation between cells of one type. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.eq_cast_castObj_iff_heq
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {p' : Edge H a' b'} {q' : Edge H c' d'} {l' : Edge V a' c'} {r' : Edge V b' d'}
+    (hp : edgeCast H ha hb p = p') (hq : edgeCast H hc hd q = q')
+    (hl : edgeCast V ha hc l = l') (hr : edgeCast V hb hd r = r')
+    (α : D.Cell p q l r) (β : D.Cell p' q' l' r') :
+    β = (α.castObj ha hb hc hd).cast hp hq hl hr ↔ β ≍ α := by
+  subst ha hb hc hd hp hq hl hr
+  exact heq_iff_eq.symm
+
+/-- Transport of cells along equalities of corner objects is injective. -/
+@[simp]
+theorem Cell.castObj_inj (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+    {α β : D.Cell p q l r} : α.castObj ha hb hc hd = β.castObj ha hb hc hd ↔ α = β := by
+  subst ha hb hc hd
+  rfl
+
+end CastObj
 
 section Pasting
 

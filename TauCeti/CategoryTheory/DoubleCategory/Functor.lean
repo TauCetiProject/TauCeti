@@ -23,7 +23,13 @@ of double functors. A double isomorphism is a pair of strict double functors who
 are equal to the identity double functors; its inverse laws are equalities of double functors,
 not equivalences of categories of cells. Applied to an object, an edge or a cell, these inverse
 laws say that a double isomorphism followed by its inverse returns it, up to the equalities of
-boundary objects provided by the same laws.
+boundary objects provided by the same laws. They are stated twice: as heterogeneous equalities
+(`TauCeti.StrictDoubleIso.inv_map_hom_map_heq`), and as equations between cells of one type, in
+which the cell is transported along the equalities of its corner objects by
+`TauCeti.DoubleCategoryStruct.Cell.castObj` (`TauCeti.StrictDoubleIso.inv_map_hom_map` and
+`TauCeti.StrictDoubleIso.hom_map_inv_map`, with `TauCeti.StrictDoubleIso.inv_hMap_hom_hMap` and
+its three variants for the boundary edges). The equations hold for every cell, whatever its
+boundary edges are; in particular they are not restricted to cells bounded by identities.
 
 `TauCeti.StrictDoubleIso.ofCellEquiv` constructs a double isomorphism between two strict double
 categories on the same edge categories, which is the identity on objects and on edges, from a
@@ -517,6 +523,34 @@ theorem inv_map_hom_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₁} {p 
     e.inv.map (e.hom.map α) ≍ α :=
   StrictDoubleFunctor.hcongr_map e.hom_inv_id α
 
+/-- A double isomorphism followed by its inverse returns every horizontal edge, transported
+along `inv_obj_hom_obj` at its two endpoints. -/
+theorem inv_hMap_hom_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge H₁ a b) :
+    e.inv.hMap (e.hom.hMap f) =
+      edgeCast H₁ (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm f := by
+  let : Category O₁ := H₁
+  exact (Quiver.Hom.eq_cast_iff_heq _ _ _ _).2 (e.inv_hMap_hom_hMap_heq f)
+
+/-- A double isomorphism followed by its inverse returns every vertical edge, transported along
+`inv_obj_hom_obj` at its two endpoints. -/
+theorem inv_vMap_hom_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₁} (f : Edge V₁ a b) :
+    e.inv.vMap (e.hom.vMap f) =
+      edgeCast V₁ (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm f := by
+  let : Category O₁ := V₁
+  exact (Quiver.Hom.eq_cast_iff_heq _ _ _ _).2 (e.inv_vMap_hom_vMap_heq f)
+
+/-- A double isomorphism followed by its inverse returns every cell, transported along
+`inv_obj_hom_obj` at its four corners and along `inv_hMap_hom_hMap` and `inv_vMap_hom_vMap` on its
+boundary. This is `inv_map_hom_map_heq` as an equation between cells of one type. -/
+theorem inv_map_hom_map (e : StrictDoubleIso D₁ D₂) {a b c d : O₁} {p : Edge H₁ a b}
+    {q : Edge H₁ c d} {l : Edge V₁ a c} {r : Edge V₁ b d} (α : D₁.Cell p q l r) :
+    e.inv.map (e.hom.map α) =
+      (α.castObj (e.inv_obj_hom_obj a).symm (e.inv_obj_hom_obj b).symm
+        (e.inv_obj_hom_obj c).symm (e.inv_obj_hom_obj d).symm).cast
+        (e.inv_hMap_hom_hMap p).symm (e.inv_hMap_hom_hMap q).symm
+        (e.inv_vMap_hom_vMap l).symm (e.inv_vMap_hom_vMap r).symm :=
+  (Cell.eq_cast_castObj_iff_heq _ _ _ _ _ _ _ _ _ _).2 (e.inv_map_hom_map_heq α)
+
 /-- If a strict double isomorphism fixes objects, its inverse fixes objects. -/
 theorem inv_obj_eq {O : Type*} {H₁ : Category O} {V₁ : Category O}
     {H₂ : Category O} {V₂ : Category O}
@@ -564,6 +598,33 @@ theorem hom_map_inv_map_heq (e : StrictDoubleIso D₁ D₂) {a b c d : O₂} {p 
     {q : Edge H₂ c d} {l : Edge V₂ a c} {r : Edge V₂ b d} (α : D₂.Cell p q l r) :
     e.hom.map (e.inv.map α) ≍ α :=
   StrictDoubleFunctor.hcongr_map e.inv_hom_id α
+
+/-- The inverse of a double isomorphism followed by the isomorphism returns every horizontal
+edge, transported along `hom_obj_inv_obj` at its two endpoints. -/
+theorem hom_hMap_inv_hMap (e : StrictDoubleIso D₁ D₂) {a b : O₂} (f : Edge H₂ a b) :
+    e.hom.hMap (e.inv.hMap f) =
+      edgeCast H₂ (e.hom_obj_inv_obj a).symm (e.hom_obj_inv_obj b).symm f :=
+  e.symm.inv_hMap_hom_hMap f
+
+/-- The inverse of a double isomorphism followed by the isomorphism returns every vertical edge,
+transported along `hom_obj_inv_obj` at its two endpoints. -/
+theorem hom_vMap_inv_vMap (e : StrictDoubleIso D₁ D₂) {a b : O₂} (f : Edge V₂ a b) :
+    e.hom.vMap (e.inv.vMap f) =
+      edgeCast V₂ (e.hom_obj_inv_obj a).symm (e.hom_obj_inv_obj b).symm f :=
+  e.symm.inv_vMap_hom_vMap f
+
+/-- The inverse of a double isomorphism followed by the isomorphism returns every cell,
+transported along `hom_obj_inv_obj` at its four corners and along `hom_hMap_inv_hMap` and
+`hom_vMap_inv_vMap` on its boundary. This is `hom_map_inv_map_heq` as an equation between cells of
+one type. -/
+theorem hom_map_inv_map (e : StrictDoubleIso D₁ D₂) {a b c d : O₂} {p : Edge H₂ a b}
+    {q : Edge H₂ c d} {l : Edge V₂ a c} {r : Edge V₂ b d} (α : D₂.Cell p q l r) :
+    e.hom.map (e.inv.map α) =
+      (α.castObj (e.hom_obj_inv_obj a).symm (e.hom_obj_inv_obj b).symm
+        (e.hom_obj_inv_obj c).symm (e.hom_obj_inv_obj d).symm).cast
+        (e.hom_hMap_inv_hMap p).symm (e.hom_hMap_inv_hMap q).symm
+        (e.hom_vMap_inv_vMap l).symm (e.hom_vMap_inv_vMap r).symm :=
+  e.symm.inv_map_hom_map α
 
 section OfCellEquiv
 
