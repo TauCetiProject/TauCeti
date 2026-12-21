@@ -99,7 +99,9 @@ a convex target (Caffarelli 1992), whose Monge–Ampère measure lives on the so
 
 The local argument adapts G. Chazareix's SexionDasso/VarOpt formalization in
 `VarOpt/Regularity/Caffarelli.lean` at revision `b5be49e`. The global argument adapts
-`VarOpt/Regularity/BrenierRegularity.lean` at revision `842ae3b`.
+`VarOpt/Regularity/BrenierRegularity.lean` at revision `842ae3b`. The use of extreme points on the
+frontier for affine boundary values adapts `RP3/Regularity/DirichletExistence.lean` at revision
+`0019037`.
 
 ## References
 
