@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Data.List.SignVariations
 public import TauCeti.Analysis.Spline.BSpline.Basic
+import Mathlib.Order.Interval.Set.Union
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Spline.BSpline.KnotInsertion
 import TauCeti.Data.List.SignVariations.ConvexCombination
 import TauCeti.Data.List.SignVariations.Filling
@@ -75,22 +77,6 @@ private theorem varDim_of_insertKnot (ht : Monotone t) {l : ℕ} {u : ℝ}
   simp only [sum_mul_bSpline_eq_sum_insertKnot ht k l hu n c]
   exact (h (n + 1) _).trans (List.signVariations_convexCombination_le n c _
     fun j _ ↦ boehmWeight_mem_Icc ht k l (Ico_subset_Icc_self hu) j)
-
-/-- A nonzero sum `∑ j ∈ s, c j * w j` with nonnegative weights `w` has a term with positive
-weight whose coefficient has the sign of the sum. -/
-private theorem exists_pos_sign_eq_of_sum_mul_ne_zero {ι : Type*} {s : Finset ι} {c w : ι → ℝ}
-    (hw : ∀ j ∈ s, 0 ≤ w j) (h : ∑ j ∈ s, c j * w j ≠ 0) :
-    ∃ j ∈ s, 0 < w j ∧ SignType.sign (c j) = SignType.sign (∑ j ∈ s, c j * w j) := by
-  wlog hpos : 0 < ∑ j ∈ s, c j * w j generalizing c
-  · have hneg : 0 < ∑ j ∈ s, -c j * w j := by
-      simpa [neg_mul, sum_neg_distrib] using h.lt_or_gt.resolve_right hpos
-    obtain ⟨j, hj, hb, hs⟩ := this (by rw [← neg_ne_zero]; simpa using h) hneg
-    refine ⟨j, hj, hb, neg_injective ?_⟩
-    simpa only [neg_mul, sum_neg_distrib, Left.sign_neg] using hs
-  obtain ⟨j, hj, hlt⟩ := exists_lt_of_sum_lt (f := 0) (g := fun j ↦ c j * w j) (by simpa using hpos)
-  obtain ⟨hc, hb⟩ := (pos_and_pos_or_neg_and_neg_of_mul_pos hlt).resolve_right
-    fun h' ↦ h'.2.not_ge (hw j hj)
-  exact ⟨j, hj, hb, by rw [sign_pos hc, sign_pos hpos]⟩
 
 /-- If between any two sites `τ r < τ s`, the second of which lies inside the knots, there are
 `k + 1` knots, then no B-spline of degree `k` is positive at two sites, and the
@@ -185,13 +171,8 @@ private theorem Refines.trans {t' t'' : ℕ → ℝ} (h : Refines t t' k τ) (h'
 /-- A knot can be inserted at every point inside the knots. -/
 private theorem exists_refines_insertKnot (ht : Monotone t) {u : ℝ} (hu : Inside t u) :
     ∃ l, u ∈ Ico (t l) (t (l + 1)) ∧ Refines t (insertKnot t l u) k τ := by
-  classical
-  obtain ⟨h0, hm⟩ := hu
-  have hpos : Nat.find hm ≠ 0 := fun h ↦ (h ▸ Nat.find_spec hm).not_ge h0
-  have hl : u ∈ Ico (t (Nat.find hm - 1)) (t (Nat.find hm - 1 + 1)) := by
-    refine ⟨not_lt.1 (Nat.find_min hm (by omega)), ?_⟩
-    rw [Nat.sub_add_cancel (Nat.pos_of_ne_zero hpos)]
-    exact Nat.find_spec hm
+  obtain ⟨h0, m, hm⟩ := hu
+  obtain ⟨l, -, hl⟩ := mem_iUnion₂.1 (Ico_subset_biUnion_Ico m t ⟨h0, hm⟩)
   have hl' := Ico_subset_Icc_self hl
   exact ⟨_, hl, monotone_insertKnot ht hl', varDim_of_insertKnot ht hl, knotsIn_insertKnot ht hl',
     inside_insertKnot_iff ht hl'⟩
