@@ -103,8 +103,7 @@ theorem unitVector_neg [HasDistribNeg G₀] (x : G₀) : unitVector (-x) = unitV
   have hx' : -x ≠ 0 := fun h ↦ hx (by rw [← neg_neg x, h, neg_zero])
   have h := unitVector_mul hx' hx'
   rw [neg_mul_neg, unitVector_mul hx hx, ← two_smul ℚ, ← two_smul ℚ] at h
-  rw [← one_smul ℚ (unitVector (-x)), ← inv_mul_cancel₀ (two_ne_zero' ℚ), mul_smul, ← h,
-    ← mul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  exact ((IsUnit.mk0 (2 : ℚ) two_ne_zero).smul_left_cancel.1 h).symm
 
 /-- In a field, `u(1 - 1/a) = u(1 - a) - u(a)`, since `1 - 1/a = -(1 - a)/a`; at `a = 0` and
 `a = 1` both sides vanish. -/

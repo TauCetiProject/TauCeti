@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import TauCeti.Algebra.GroupWithZero.Units.UnitVector
 public import TauCeti.RingTheory.BlochGroup.InversionSymbol
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 import TauCeti.Algebra.Module.Torsion.Localization
 
@@ -30,21 +31,23 @@ This differential `TauCeti.preBloch.rationalDifferential F` is the negative of t
 rationalization of the Bloch boundary `TauCeti.preBloch.boundary`, `[x] ↦ x ∧ (1 − x)`, read in
 the exterior square over `ℚ`. The weight-three complex continues with
 `B₂(F) ⊗ U(F) → Λ³U(F)`, `[x]₂ ⊗ c ↦ (1 − x) ∧ x ∧ c`, which is
-`TauCeti.preBloch.rationalDifferentialWedge F`, valued in the exterior algebra of `U(F)`. Both
+`TauCeti.preBloch.rationalDifferentialWedge F`, valued in the third exterior power of `U(F)`. Both
 maps are defined, and are functorial, for every commutative ring, with `ℚ ⊗ Aˣ` in place of
 `U(F)`; over a field their values on all symbols are expressed through `TauCeti.unitVector`.
 
 Rationally the symbols are odd under inversion, `[x⁻¹]₂ = -[x]₂`, as soon as `F` has at least
 four elements, because the inversion symbol `[x] + [x⁻¹]` is killed by two
-(`TauCeti.two_nsmul_preBlochInvSymbol`). Over the fields with two or three elements this fails
-in `B₂(F)`, but `U(F)` is then zero, so the relation holds in `B₂(F) ⊗ U(F)` over every field.
+(`TauCeti.two_nsmul_preBlochInvSymbol`). It holds trivially over the field with two elements,
+where `P(F) = 0`, but fails over the field with three elements, where `P(F)` is infinite cyclic
+on `[-1] = [(-1)⁻¹]` (`TauCeti.RingTheory.BlochGroup.SmallField`). Since `U(F)` is zero for every
+finite field, the relation holds in `B₂(F) ⊗ U(F)` over every field.
 
 ## Main definitions
 
 * `TauCeti.preBloch.rationalDifferential A`: the differential `ℚ ⊗ P(A) → Λ²(ℚ ⊗ Aˣ)`,
   `[x]₂ ↦ (1 − x) ∧ x`.
 * `TauCeti.preBloch.rationalDifferentialWedge A`: the map
-  `(ℚ ⊗ P(A)) ⊗ (ℚ ⊗ Aˣ) → Λ(ℚ ⊗ Aˣ)`, `[x]₂ ⊗ c ↦ (1 − x) ∧ x ∧ c`.
+  `(ℚ ⊗ P(A)) ⊗ (ℚ ⊗ Aˣ) → Λ³(ℚ ⊗ Aˣ)`, `[x]₂ ⊗ c ↦ (1 − x) ∧ x ∧ c`.
 
 ## Main results
 
@@ -108,17 +111,28 @@ private def wedgeSwap : Additive Aˣ →ₗ[ℤ] Additive Aˣ →ₗ[ℤ] ⋀[�
   LinearMap.mk₂ ℤ (fun a b ↦ exteriorPower.ιMulti ℚ 2 ![(1 : ℚ) ⊗ₜ b, (1 : ℚ) ⊗ₜ a])
     (fun a a' b ↦ by rw [tmul_add, exteriorPower.ιMulti_two_add_right])
     (fun n a b ↦ by
-      rw [exteriorPower.ιMulti_two_swap, tmul_smul, ← Int.cast_smul_eq_zsmul ℚ,
-        AlternatingMap.map_vecCons_smul, exteriorPower.ιMulti_two_swap _ (_ ⊗ₜ b), smul_neg,
-        Int.cast_smul_eq_zsmul])
+      rw [tmul_smul, ← Int.cast_smul_eq_zsmul ℚ, exteriorPower.ιMulti_two_smul_right]
+      exact Int.cast_smul_eq_zsmul ℚ (M := ⋀[ℚ]^2 (ℚ ⊗[ℤ] Additive Aˣ)) n _)
     (fun a b b' ↦ by rw [tmul_add, exteriorPower.ιMulti_two_add_left])
     (fun n a b ↦ by
-      rw [tmul_smul, ← Int.cast_smul_eq_zsmul ℚ, AlternatingMap.map_vecCons_smul,
-        Int.cast_smul_eq_zsmul])
+      rw [tmul_smul, ← Int.cast_smul_eq_zsmul ℚ, exteriorPower.ιMulti_two_smul_left]
+      exact Int.cast_smul_eq_zsmul ℚ (M := ⋀[ℚ]^2 (ℚ ⊗[ℤ] Additive Aˣ)) n _)
 
 private theorem wedgeSwap_apply (a b : Additive Aˣ) :
     wedgeSwap A a b = exteriorPower.ιMulti ℚ 2 ![(1 : ℚ) ⊗ₜ b, (1 : ℚ) ⊗ₜ a] :=
   (rfl)
+
+variable (A) in
+/-- The map `a ∧ b ↦ (1 ⊗ b) ∧ (1 ⊗ a)` from `antisymSquare ℤ (Additive Aˣ)` into
+`Λ²(ℚ ⊗ Aˣ)`. -/
+private def wedgeSwapLift : antisymSquare ℤ (Additive Aˣ) →ₗ[ℤ] ⋀[ℚ]^2 (ℚ ⊗[ℤ] Additive Aˣ) :=
+  antisymSquare.lift (wedgeSwap A) fun a b ↦ by
+    rw [wedgeSwap_apply, wedgeSwap_apply, exteriorPower.ιMulti_two_swap, neg_add_cancel]
+
+private theorem wedgeSwapLift_mk (a b : Additive Aˣ) :
+    wedgeSwapLift A (antisymSquare.mk ℤ _ a b) =
+      exteriorPower.ιMulti ℚ 2 ![(1 : ℚ) ⊗ₜ b, (1 : ℚ) ⊗ₜ a] :=
+  antisymSquare.lift_mk _ _ _ _
 
 variable (A) in
 /-- The **differential of the rational pre-Bloch group**
@@ -129,16 +143,13 @@ to the exterior square. For a field `F` it is the differential `B₂(F) → Λ²
 weight-two polylogarithmic complex, `[x]₂ ↦ u(1 − x) ∧ u(x)` for every `x`
 (`TauCeti.preBloch.rationalDifferential_one_tmul`). -/
 def rationalDifferential : ℚ ⊗[ℤ] preBloch A →ₗ[ℚ] ⋀[ℚ]^2 (ℚ ⊗[ℤ] Additive Aˣ) :=
-  LinearMap.liftBaseChange ℚ
-    (antisymSquare.lift (wedgeSwap A) (fun a b ↦ by
-        rw [wedgeSwap_apply, wedgeSwap_apply, exteriorPower.ιMulti_two_swap, neg_add_cancel]) ∘ₗ
-      (boundary A).toIntLinearMap)
+  LinearMap.liftBaseChange ℚ (wedgeSwapLift A ∘ₗ (boundary A).toIntLinearMap)
 
 /-- `δ[x]₂ = (1 − x) ∧ x` for an exceptional unit `x`. -/
 theorem rationalDifferential_one_tmul_of_isUnit {x : A} (hx : IsUnit x) (hx1 : IsUnit (1 - x)) :
     rationalDifferential A ((1 : ℚ) ⊗ₜ preBlochSymbol x) =
       exteriorPower.ιMulti ℚ 2 ![(1 : ℚ) ⊗ₜ ofMul hx1.unit, (1 : ℚ) ⊗ₜ ofMul hx.unit] := by
-  simp [rationalDifferential, boundary_preBlochSymbol hx hx1, wedgeSwap_apply]
+  simp [rationalDifferential, boundary_preBlochSymbol hx hx1, wedgeSwapLift_mk]
 
 /-- **Functoriality.** The differential commutes with the maps induced by a ring homomorphism
 `f : A →+* B` on the rational pre-Bloch groups and on `Λ²(ℚ ⊗ Aˣ)`. -/
@@ -147,40 +158,44 @@ theorem rationalDifferential_comp_baseChange_map (f : A →+* B) :
       exteriorPower.map 2
           ((MonoidHom.toAdditive (Units.map (f : A →* B))).toIntLinearMap.baseChange ℚ) ∘ₗ
         rationalDifferential A := by
-  refine AlgebraTensorModule.curry_injective (LinearMap.ext_ring ?_)
-  refine LinearMap.toAddMonoidHom_injective (hom_ext fun x hx ↦ ?_)
-  obtain ⟨hx1, hx2⟩ := mem_exceptionalUnits.1 hx
-  have hfx : IsUnit (1 - f x) := by simpa using hx2.map f
-  have e₁ : (hx1.map f).unit = Units.map (f : A →* B) hx1.unit := Units.ext (by simp)
-  have e₂ : hfx.unit = Units.map (f : A →* B) hx2.unit := Units.ext (by simp)
-  simp only [AlgebraTensorModule.curry_apply, LinearMap.restrictScalars_comp,
-    LinearMap.toAddMonoidHom_coe, LinearMap.coe_comp, Function.comp_apply, curry_apply,
-    LinearMap.coe_restrictScalars, LinearMap.baseChange_tmul, AddMonoidHom.coe_toIntLinearMap,
-    map_preBlochSymbol _ hx, rationalDifferential_one_tmul_of_isUnit hx1 hx2,
-    rationalDifferential_one_tmul_of_isUnit (hx1.map f) hfx, e₁, e₂,
-    exteriorPower.map_apply_ιMulti]
-  congr 1
-  ext i
-  fin_cases i <;> simp
+  -- The wedge-swap map commutes with the maps induced on units.
+  have hsq : wedgeSwapLift B ∘ₗ
+        antisymSquare.map (MonoidHom.toAdditive (Units.map (f : A →* B))).toIntLinearMap =
+      (exteriorPower.map 2 ((MonoidHom.toAdditive
+        (Units.map (f : A →* B))).toIntLinearMap.baseChange ℚ)).restrictScalars ℤ ∘ₗ
+        wedgeSwapLift A :=
+    antisymSquare.ext fun a b ↦ by
+      rw [LinearMap.comp_apply, antisymSquare.map_mk, LinearMap.comp_apply, wedgeSwapLift_mk,
+        wedgeSwapLift_mk, LinearMap.restrictScalars_apply, exteriorPower.map_apply_ιMulti_two]
+      simp
+  refine AlgebraTensorModule.curry_injective (LinearMap.ext_ring (LinearMap.ext fun p ↦ ?_))
+  simpa [rationalDifferential, boundary_map] using LinearMap.congr_fun hsq (boundary A p)
 
 variable (A) in
-/-- The map `(ℚ ⊗ P(A)) ⊗ (ℚ ⊗ Aˣ) → Λ(ℚ ⊗ Aˣ)`, `[x]₂ ⊗ c ↦ (1 − x) ∧ x ∧ c`
-(`TauCeti.preBloch.rationalDifferentialWedge_tmul`): the differential
+/-- The map `(ℚ ⊗ P(A)) ⊗ (ℚ ⊗ Aˣ) → Λ³(ℚ ⊗ Aˣ)`, `[x]₂ ⊗ c ↦ (1 − x) ∧ x ∧ c`
+(`TauCeti.preBloch.coe_rationalDifferentialWedge_tmul`): the differential
 `TauCeti.preBloch.rationalDifferential` on the first factor followed by the wedge product with
-the second. Its values lie in degree three of the exterior algebra. For a field `F` it is the
-second differential `B₂(F) ⊗ U(F) → Λ³U(F)` of the weight-three polylogarithmic complex. -/
+the second. For a field `F` it is the second differential `B₂(F) ⊗ U(F) → Λ³U(F)` of the
+weight-three polylogarithmic complex. -/
 def rationalDifferentialWedge :
-    (ℚ ⊗[ℤ] preBloch A) ⊗[ℚ] (ℚ ⊗[ℤ] Additive Aˣ) →ₗ[ℚ]
-      ExteriorAlgebra ℚ (ℚ ⊗[ℤ] Additive Aˣ) :=
-  TensorProduct.lift ((LinearMap.mul ℚ _).compl₁₂
-    ((⋀[ℚ]^2 (ℚ ⊗[ℤ] Additive Aˣ)).subtype ∘ₗ rationalDifferential A) (ExteriorAlgebra.ι ℚ))
+    (ℚ ⊗[ℤ] preBloch A) ⊗[ℚ] (ℚ ⊗[ℤ] Additive Aˣ) →ₗ[ℚ] ⋀[ℚ]^3 (ℚ ⊗[ℤ] Additive Aˣ) :=
+  LinearMap.codRestrict _ (TensorProduct.lift ((LinearMap.mul ℚ _).compl₁₂
+      ((⋀[ℚ]^2 (ℚ ⊗[ℤ] Additive Aˣ)).subtype ∘ₗ rationalDifferential A) (ExteriorAlgebra.ι ℚ)))
+    fun t ↦ by
+      induction t using TensorProduct.inductionOn with
+      | tmul b c =>
+        have hc : ExteriorAlgebra.ι ℚ c ∈ ⋀[ℚ]^1 (ℚ ⊗[ℤ] Additive Aˣ) := by
+          simpa only [pow_one] using LinearMap.mem_range_self (ExteriorAlgebra.ι ℚ) c
+        exact SetLike.mul_mem_graded (rationalDifferential A b).property hc
+      | add x y hx hy => rw [map_add]; exact add_mem hx hy
 
+/-- The wedge `δb ∧ c` for the generator `b ⊗ c`, as a product in the exterior algebra. -/
 @[simp]
-theorem rationalDifferentialWedge_tmul (b : ℚ ⊗[ℤ] preBloch A) (c : ℚ ⊗[ℤ] Additive Aˣ) :
-    rationalDifferentialWedge A (b ⊗ₜ c) =
+theorem coe_rationalDifferentialWedge_tmul (b : ℚ ⊗[ℤ] preBloch A) (c : ℚ ⊗[ℤ] Additive Aˣ) :
+    (rationalDifferentialWedge A (b ⊗ₜ c) : ExteriorAlgebra ℚ (ℚ ⊗[ℤ] Additive Aˣ)) =
       (rationalDifferential A b : ExteriorAlgebra ℚ (ℚ ⊗[ℤ] Additive Aˣ)) *
-        ExteriorAlgebra.ι ℚ c :=
-  (rfl)
+        ExteriorAlgebra.ι ℚ c := by
+  simp [rationalDifferentialWedge]
 
 end CommRing
 
@@ -197,17 +212,15 @@ theorem rationalDifferential_one_tmul (x : F) :
   rcases eq_or_ne (1 - x) 0 with hx1 | hx1
   · obtain rfl : x = 1 := (sub_eq_zero.1 hx1).symm
     simp
-  have e₁ : (IsUnit.mk0 x hx).unit = Units.mk0 x hx := Units.ext (by simp)
-  have e₂ : (IsUnit.mk0 _ hx1).unit = Units.mk0 (1 - x) hx1 := Units.ext (by simp)
-  rw [rationalDifferential_one_tmul_of_isUnit (IsUnit.mk0 x hx) (IsUnit.mk0 _ hx1), e₁, e₂,
+  simp [rationalDifferential, boundary_preBlochSymbol_mk0 hx hx1, wedgeSwapLift_mk,
     unitVector_of_ne_zero hx, unitVector_of_ne_zero hx1]
 
-/-- `(1 − x) ∧ x ∧ c` for the generator `[x]₂ ⊗ c`, as a product in the exterior algebra. -/
+/-- `δ([x]₂ ⊗ c) = u(1 − x) ∧ u(x) ∧ c` for every `x ∈ F`. -/
 theorem rationalDifferentialWedge_one_tmul_tmul (x : F) (c : ℚ ⊗[ℤ] Additive Fˣ) :
     rationalDifferentialWedge F (((1 : ℚ) ⊗ₜ preBlochSymbol x) ⊗ₜ c) =
-      ExteriorAlgebra.ι ℚ (unitVector (1 - x)) * ExteriorAlgebra.ι ℚ (unitVector x) *
-        ExteriorAlgebra.ι ℚ c := by
-  simp [ExteriorAlgebra.ιMulti_apply]
+      exteriorPower.ιMulti ℚ 3 ![unitVector (1 - x), unitVector x, c] := by
+  ext1
+  simp [ExteriorAlgebra.ιMulti_apply, mul_assoc]
 
 end Field
 

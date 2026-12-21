@@ -113,9 +113,7 @@ formula gives `−[1/x]₂ ⊗ u(1−x)`, which is the same by inversion. -/
 theorem weightThreeCobracket_double_one_right (x : Fˣ) :
     weightThreeCobracket (double x 1) =
       ((1 : ℚ) ⊗ₜ[ℤ] preBlochSymbol (x : F)) ⊗ₜ[ℚ] unitVector (1 - (x : F)) := by
-  simp only [weightThreeCobracket_double, Units.val_one, sub_self, zero_div, preBlochSymbol_zero,
-    tmul_zero, zero_tmul, one_div, one_tmul_preBlochSymbol_inv_tmul, unitVector_zero, zero_sub,
-    inv_one, preBlochSymbol_one, zero_add, add_zero, tmul_neg, neg_neg]
+  simp [one_tmul_preBlochSymbol_inv_tmul, tmul_neg]
 
 /-- The cobracket vanishes on `D₂₁(1, 1)`. -/
 theorem weightThreeCobracket_double_one_one : weightThreeCobracket (double (1 : Fˣ) 1) = 0 := by
@@ -167,8 +165,14 @@ open ExteriorAlgebra in
 arguments included. -/
 theorem rationalDifferentialWedge_comp_weightThreeCobracket :
     preBloch.rationalDifferentialWedge F ∘ₗ weightThreeCobracket = 0 := by
-  refine hom_ext (fun x ↦ ?_) fun x y ↦ ?_
-  · simp [← unitVector_coe, mul_assoc]
+  -- Compute in the exterior algebra, where `[z]₂ ⊗ c` goes to `u(1−z) * u(z) * c`.
+  have hw (z : F) (c : ℚ ⊗[ℤ] Additive Fˣ) :
+      (preBloch.rationalDifferentialWedge F (((1 : ℚ) ⊗ₜ preBlochSymbol z) ⊗ₜ c) :
+        ExteriorAlgebra ℚ (ℚ ⊗[ℤ] Additive Fˣ)) =
+        ι ℚ (unitVector (1 - z)) * ι ℚ (unitVector z) * ι ℚ c := by
+    simp [ιMulti_apply, mul_assoc]
+  refine hom_ext (fun x ↦ Subtype.ext ?_) fun x y ↦ Subtype.ext ?_
+  · simp [hw, ← unitVector_coe, mul_assoc]
   -- Write every term through the letters `A = u(1−x)`, `B = u(1−y)`, `C = u(x−y)`, `U = u(x)`
   -- and `V = u(y)`; the two products of letters hold also at the degenerate arguments.
   have hx0 : (x : F) ≠ 0 := x.ne_zero
@@ -195,8 +199,8 @@ theorem rationalDifferentialWedge_comp_weightThreeCobracket :
     rw [show 1 - (1 - (y : F)) / (1 - x) = -(x - y) / (1 - x) by field_simp; ring,
       unitVector_div (neg_ne_zero.2 (sub_ne_zero.2 hxy)) hx1', unitVector_neg,
       unitVector_div (sub_ne_zero.2 hy1.symm) hx1']
-  simp only [LinearMap.comp_apply, weightThreeCobracket_double, map_add,
-    preBloch.rationalDifferentialWedge_one_tmul_tmul, LinearMap.zero_apply, ← unitVector_coe,
+  simp only [LinearMap.comp_apply, weightThreeCobracket_double, map_add, Submodule.coe_add, hw,
+    LinearMap.zero_apply, ZeroMemClass.coe_zero, ← unitVector_coe,
     Units.val_div_eq_div_val, unitVector_div hy0 hx0, ha, hb, unitVector_one_sub_inv]
   exact ι_mul_ι_mul_ι_add_eq_zero (unitVector (1 - (x : F))) (unitVector (1 - (y : F)))
     (unitVector ((x : F) - y)) (unitVector (x : F)) (unitVector (y : F))
