@@ -56,6 +56,14 @@ noncomputable def latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
   Λ.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
     (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩))
 
+/-- The lattice map is base change for the coefficient algebra induced by the morphism. -/
+theorem latticeMap_eq_baseChange {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+    (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
+    latticeMap n f Λ =
+      (letI := f.hom.toRingHom.toAlgebra
+       Λ.baseChange B⟦X⟧ (Submonoid.powers (PowerSeries.X : A⟦X⟧))
+         (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩))) := (rfl)
+
 /-- The submodule underlying a lattice after base change is the power-series span of its
 coefficientwise image. -/
 @[simp] theorem toSubmodule_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
@@ -67,7 +75,7 @@ coefficientwise image. -/
     (.finitePow (Fin n) (.linearMap A⸨X⸩ B⸨X⸩)) Λ
 
 /-- Base change preserves the lattice bound. -/
-theorem latticeMap_isBounded {A B : CommAlgCat.{u} R} (f : A ⟶ B)
+theorem isBounded_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)} {N : ℕ} (hΛ : Λ.IsBounded N) :
     (latticeMap n f Λ).IsBounded N := by
   let := f.hom.toRingHom.toAlgebra
@@ -77,10 +85,10 @@ theorem latticeMap_isBounded {A B : CommAlgCat.{u} R} (f : A ⟶ B)
 with the corresponding affine scheme morphism. -/
 theorem latticeChartEquiv_latticeMap {A B : CommAlgCat.{u} R} (f : A ⟶ B) {N : ℕ}
     (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // Λ.IsBounded N}) :
-    (latticeChartEquiv R n N B ⟨latticeMap n f Λ.val, latticeMap_isBounded n f Λ.property⟩).val =
+    (latticeChartEquiv R n N B ⟨latticeMap n f Λ.val, isBounded_latticeMap n f Λ.property⟩).val =
       Spec.map (CommRingCat.ofHom f.hom.toRingHom) ≫ (latticeChartEquiv R n N A Λ).val := by
   let := f.hom.toRingHom.toAlgebra
-  have : IsScalarTower R A B := IsScalarTower.of_algebraMap_eq fun r ↦ (f.hom.commutes r).symm
+  have : IsScalarTower R A B := IsScalarTower.of_algHom f.hom
   exact latticeChartEquiv_baseChange Λ
 
 variable (R) in
@@ -96,7 +104,7 @@ noncomputable abbrev latticeFunctor :
     apply ConcreteCategory.hom_ext
     intro Λ
     obtain ⟨N, hN⟩ := Λ.exists_isBounded
-    have heq : (⟨latticeMap n (𝟙 A) Λ, latticeMap_isBounded n (𝟙 A) hN⟩ :
+    have heq : (⟨latticeMap n (𝟙 A) Λ, isBounded_latticeMap n (𝟙 A) hN⟩ :
         {L : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // L.IsBounded N}) = ⟨Λ, hN⟩ := by
       apply (latticeChartEquiv R n N A).injective
       apply Subtype.ext
@@ -108,17 +116,17 @@ noncomputable abbrev latticeFunctor :
     apply ConcreteCategory.hom_ext
     intro Λ
     obtain ⟨N, hN⟩ := Λ.exists_isBounded
-    have heq : (⟨latticeMap n (f ≫ g) Λ, latticeMap_isBounded n (f ≫ g) hN⟩ :
+    have heq : (⟨latticeMap n (f ≫ g) Λ, isBounded_latticeMap n (f ≫ g) hN⟩ :
         {L : ProjectiveLattice C⟦X⟧ C⸨X⸩ (Fin n → C⸨X⸩) // L.IsBounded N}) =
         ⟨latticeMap n g (latticeMap n f Λ),
-          latticeMap_isBounded n g (latticeMap_isBounded n f hN)⟩ := by
+          isBounded_latticeMap n g (isBounded_latticeMap n f hN)⟩ := by
       apply (latticeChartEquiv R n N C).injective
       apply Subtype.ext
       rw [latticeChartEquiv_latticeMap n (f ≫ g) ⟨Λ, hN⟩,
-        latticeChartEquiv_latticeMap n g ⟨latticeMap n f Λ, latticeMap_isBounded n f hN⟩,
+        latticeChartEquiv_latticeMap n g ⟨latticeMap n f Λ, isBounded_latticeMap n f hN⟩,
         latticeChartEquiv_latticeMap n f ⟨Λ, hN⟩]
       rw [← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, CommAlgCat.hom_comp]
-      rfl
+      simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
     exact congrArg Subtype.val heq
 
 /-- A morphism of coefficient algebras acts by base change of the lattice. -/
@@ -199,7 +207,7 @@ end LoopAction
 The body is exposed so that its bounded points can be used directly in `latticeChartEquiv`. -/
 @[expose] noncomputable def boundedLatticeSubfunctor (N : ℕ) : Subfunctor (latticeFunctor R n) where
   obj _ := {Λ | Λ.IsBounded N}
-  map f := fun _ hΛ ↦ latticeMap_isBounded n f hΛ
+  map f := fun _ hΛ ↦ isBounded_latticeMap n f hΛ
 
 /-- Membership in the bounded subfunctor is exactly the corresponding lattice bound. -/
 @[simp] theorem mem_boundedLatticeSubfunctor {N : ℕ} {A : CommAlgCat.{u} R}
@@ -207,7 +215,7 @@ The body is exposed so that its bounded points can be used directly in `latticeC
     Λ ∈ (boundedLatticeSubfunctor R n N).obj A ↔ Λ.IsBounded N := Iff.rfl
 
 /-- The bounded subfunctors increase with the pole bound. -/
-theorem monotone_boundedLatticeSubfunctor : Monotone (boundedLatticeSubfunctor R n) :=
+theorem boundedLatticeSubfunctor_monotone : Monotone (boundedLatticeSubfunctor R n) :=
   fun _ _ h _ _ hΛ ↦ hΛ.mono h
 
 /-- Every lattice belongs to a bounded subfunctor. -/
