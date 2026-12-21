@@ -122,11 +122,10 @@ theorem sphere_subset_closure_ball_diff_closedBall {z₀ : ℂ} {r r₁ r₂ : �
 /-- On the annulus with reciprocal radii `ρ⁻¹` and `ρ`, the norm of the Laurent weight
 `z ^ k` is bounded by `ρ ^ |k|`. -/
 theorem norm_zpow_mul_zpow_neg_abs_le_one {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
-    (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) (k : ℤ) :
+    (hz : z ∈ ball (0 : ℂ) ρ' \ closedBall (0 : ℂ) ρ'⁻¹) (k : ℤ) :
     ‖z‖ ^ k * ρ' ^ (-|k|) ≤ 1 := by
   have hρ'_pos : 0 < ρ' := zero_lt_one.trans hρ'
-  have hz_lt : ‖z‖ < ρ' := by
-    simpa only [Metric.eball_ofReal, mem_ball_zero_iff] using hz.1
+  have hz_lt : ‖z‖ < ρ' := mem_ball_zero_iff.1 hz.1
   have hz_gt : ρ'⁻¹ < ‖z‖ := not_le.1 (by simpa [mem_closedBall, dist_zero_right] using hz.2)
   cases k with
   | ofNat n =>

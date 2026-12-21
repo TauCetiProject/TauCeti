@@ -12,15 +12,12 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.Topology.MetricSpace.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Normed.Operator.Compact.Basic
-import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Algebra.InfiniteSum.Constructions
-import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.Annulus.Basic
@@ -132,24 +129,6 @@ private theorem birkhoffOp_comp_parametrix {ρ' : ℝ} (hρ' : 1 ≤ ρ')
   calc P x + (Q x - RM (P (RN (Q x)))) = (P x + Q x) - RM (P (RN (Q x))) := by abel
     _ = x - RM (P (RN (Q x))) := by rw [hpq x]
 
-private theorem differentiableOn_negSeries {ρ' : ℝ} (hρ' : 1 < ρ') (y : SeqSpace ι) :
-    DifferentiableOn ℂ (fun w : ℂ ↦ ∑' n : ℕ, w ^ (n + 1) • unweight ρ' y (-((n : ℤ) + 1)))
-      (ball 0 ρ') := by
-  have hρ'_pos : 0 < ρ' := zero_lt_one.trans hρ'
-  have hsum_neg : Summable fun n : ℕ ↦ ‖y (-((n : ℤ) + 1))‖ :=
-    ((lp.hasSum_norm_one y).summable).comp_injective (fun _ _ h ↦ by omega)
-  have hbound (n : ℕ) (w : ℂ) (hw : w ∈ ball (0 : ℂ) ρ') :
-      ‖w ^ (n + 1) • unweight ρ' y (-((n : ℤ) + 1))‖ ≤ ‖y (-((n : ℤ) + 1))‖ := by
-    have habs : |-((n : ℤ) + 1)| = ((n + 1 : ℕ) : ℤ) := by
-      rw [abs_neg, Nat.cast_add, Nat.cast_one, abs_of_nonneg (by positivity)]
-    simp only [norm_smul, norm_unweight hρ'_pos.le, norm_pow, habs, _root_.zpow_neg, zpow_natCast,
-      ← mul_assoc]
-    exact mul_le_of_le_one_left (norm_nonneg _) (by
-      rw [← div_eq_mul_inv, div_le_one (pow_pos hρ'_pos _)]
-      exact pow_le_pow_left₀ (norm_nonneg _) (mem_ball_zero_iff.1 hw).le _)
-  exact differentiableOn_tsum_of_summable_norm hsum_neg
-    (fun n ↦ ((differentiable_pow (n + 1)).smul_const _).differentiableOn) isOpen_ball hbound
-
 private theorem evalAnnulus_sum_smul_single_neg [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ')
     {d : ℕ} (c : Fin (d + 1) → ℂ) (S : Finset (Fin (d + 1)))
     (hS : ∀ k, k ∉ S → c k = 0) (i : ι) {z : ℂ}
@@ -169,8 +148,7 @@ private theorem row_factorization_eq [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ
     (ha : (posProjCLM ι + (weightedVecMulCLM ρ' hρ'.le aM haM).comp (negProjCLM ι)) a =
       ∑ k : Fin (d + 1), c k • negBasisVec ρ' i k.val)
     {z : ℂ} (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
-    (z ^ (kmax.val + 1) •
-      (∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (negProjCLM ι a) (-((n : ℤ) + 1)))) ᵥ* M z =
+    (z ^ (kmax.val + 1) • laurentNegPart (unweight ρ' (negProjCLM ι a)) 0 z) ᵥ* M z =
       (∑ k ∈ S, c k * z ^ (kmax.val - k.val)) • Pi.single i 1 -
         z ^ (kmax.val + 1) • laurentPosPart (unweight ρ' (posProjCLM ι a)) 0 z := by
   have hz0 : z ≠ 0 :=
@@ -178,7 +156,7 @@ private theorem row_factorization_eq [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 < ρ
   let P := posProjCLM ι; let Q := negProjCLM ι; let RM := weightedVecMulCLM ρ' hρ'.le aM haM
   have hLHS : evalAnnulus ρ' ((P + RM.comp Q) a) z =
       laurentPosPart (unweight ρ' (P a)) 0 z +
-        (∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (Q a) (-((n : ℤ) + 1))) ᵥ* M z := by
+        laurentNegPart (unweight ρ' (Q a)) 0 z ᵥ* M z := by
     simp only [ContinuousLinearMap.comp_apply, FunLike.coe_add, Pi.add_apply]
     rw [evalAnnulus_add hρ' hz, evalAnnulus_filterCLM_nonneg hρ' a hz,
       evalAnnulus_weightedVecMulCLM hρ' haM hLM' (Q a) hz,
@@ -229,12 +207,18 @@ private theorem exists_row_factorization [DecidableEq ι] {ρ' : ℝ} (hρ' : 1 
       have hlt := (Finset.le_max' S k hk).lt_of_ne hkne
       simp [zero_pow (by omega : kmax.val - k.val ≠ 0)]) (fun h ↦ absurd hkmax h),
       Nat.sub_self, pow_zero, mul_one]
-  refine ⟨g₀, fun w ↦ ∑' n : ℕ, w ^ (n + 1) • unweight ρ' (negProjCLM ι a) (-((n : ℤ) + 1)),
-    kmax.val + 1, ?_, differentiableOn_negSeries hρ' (negProjCLM ι a),
+  have hneg := (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' (negProjCLM ι a))
+    |>.differentiableOn_laurentNegPart_inv
+  rw [← ENNReal.ofReal_inv_of_pos (inv_pos.mpr (zero_lt_one.trans hρ')), inv_inv,
+    Metric.eball_ofReal] at hneg
+  refine ⟨g₀, fun w ↦ laurentNegPart (unweight ρ' (negProjCLM ι a)) 0 w⁻¹,
+    kmax.val + 1, ?_, by simpa only [zero_add] using hneg,
     by rw [hg₀_zero]; ext j; simp [Pi.single_apply],
     by simpa [hg₀_zero] using (Finset.mem_filter.1 hkmax).2,
-    fun z hz ↦ row_factorization_eq hρ' haM hLM' (fun k hk ↦ by simpa [S] using hk)
-      (fun k hk ↦ Fin.le_def.1 (Finset.le_max' S k hk)) i a ha hz⟩
+    fun z hz ↦ by
+      simpa only [inv_inv] using row_factorization_eq hρ' haM hLM'
+        (fun k hk ↦ by simpa [S] using hk) (fun k hk ↦ Fin.le_def.1 (Finset.le_max' S k hk))
+        i a ha hz⟩
   have hpos := (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' (posProjCLM ι a))
     |>.differentiableOn_laurentPosPart
   have hsub : ball (0 : ℂ) ρ' ⊆ eball (0 : ℂ) (ENNReal.ofReal ρ') := by

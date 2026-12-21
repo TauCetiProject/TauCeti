@@ -51,7 +51,7 @@ private def evalAnnulusMapCLM {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
         Real.norm_of_nonneg (zpow_nonneg hρ'_pos.le _), ← mul_assoc]
       exact (mul_le_of_le_one_right (by positivity)
         (ContinuousLinearMap.norm_id_le (𝕜 := ℂ) (E := ι → ℂ))).trans
-        (Complex.norm_zpow_mul_zpow_neg_abs_le_one hρ' hz k)
+        (Complex.norm_zpow_mul_zpow_neg_abs_le_one hρ' (by rwa [← Metric.eball_ofReal]) k)
 
 /-- The `k`-th coordinate is the `k`-th summand of the Laurent series at `z`. -/
 private theorem evalAnnulusMapCLM_apply {ρ' : ℝ} (hρ' : 1 < ρ') {z : ℂ}
@@ -127,11 +127,11 @@ theorem evalAnnulus_filterCLM_nonneg {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace 
   exact (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' _).eqOn_laurentPosPart_of_neg_eq_zero
     (fun n ↦ by rw [unweight_filterCLM, ite_eq_right (by omega)]) hz
 
-/-- Evaluating the negative degrees gives the power series in the reciprocal variable. -/
+/-- Evaluating the negative degrees gives the negative Laurent part. -/
 theorem evalAnnulus_filterCLM_neg {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) :
     evalAnnulus ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x) z =
-      ∑' n : ℕ, z⁻¹ ^ (n + 1) • unweight ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x) (-((n : ℤ) + 1)) := by
+      laurentNegPart (unweight ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x)) 0 z := by
   have hs := (hasLaurentSeriesOnAnnulus_evalAnnulus hρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x))
     |>.eq_laurentPosPart_add_laurentNegPart hz
   have hpos : laurentPosPart (unweight ρ' (lp.filterCLM (𝕜 := ℂ) (· < 0) x)) 0 z = 0 := by
@@ -139,10 +139,7 @@ theorem evalAnnulus_filterCLM_neg {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι)
     exact (tsum_congr fun n ↦ by
       rw [unweight_filterCLM, ite_eq_right (by omega), smul_zero]).trans
       tsum_zero
-  rw [hs, hpos, zero_add, laurentNegPart_def]
-  exact tsum_congr fun n ↦ by
-    rw [sub_zero, inv_pow, ← _root_.zpow_natCast z (n + 1), ← _root_.zpow_neg,
-      show -((n + 1 : ℕ) : ℤ) = -((n : ℤ) + 1) by omega]
+  rw [hs, hpos, zero_add]
 
 private theorem evalAnnulus_coord {ρ' : ℝ} (hρ' : 1 < ρ') (x : SeqSpace ι) {z : ℂ}
     (hz : z ∈ eball (0 : ℂ) (ENNReal.ofReal ρ') \ closedBall (0 : ℂ) ρ'⁻¹) (i : ι) :

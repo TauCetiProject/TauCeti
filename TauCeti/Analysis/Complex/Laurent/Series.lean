@@ -635,6 +635,48 @@ theorem differentiableOn_laurentNegPart {f : ℂ → E} {a : ℤ → E} {c : ℂ
     DifferentiableOn ℂ (laurentNegPart a c) (closedBall c r)ᶜ :=
   h.analyticOnNhd_laurentNegPart.differentiableOn
 
+omit [CompleteSpace E] in
+private theorem negCoordPowerSeries_sum_zero (a : ℤ → E) :
+    (negCoordPowerSeries a).sum 0 = 0 := by
+  rw [FormalMultilinearSeries.sum, tsum_eq_single 0]
+  · exact negCoordPowerSeries_apply_zero a 0
+  · intro n hn
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+    rw [negCoordPowerSeries_apply_succ]
+    simp
+
+/-- In the reciprocal coordinate at infinity, the negative Laurent part is holomorphic
+on the open disk of reciprocal inner radius, including the origin. -/
+theorem differentiableOn_laurentNegPart_inv
+    {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) :
+    DifferentiableOn ℂ (fun w : ℂ ↦ laurentNegPart a c (c + w⁻¹))
+      (eball 0 (ENNReal.ofReal r)⁻¹) := by
+  have hout (w : ℂ) (hw : w ∈ eball (0 : ℂ) (ENNReal.ofReal r)⁻¹) (hne : w ≠ 0) :
+      c + w⁻¹ ∉ closedBall c r := by
+    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_inv, not_le]
+    rcases h.r_nonneg.eq_or_lt with hr | hr
+    · rw [← hr]
+      exact inv_pos.mpr (norm_pos_iff.mpr hne)
+    rw [mem_eball, edist_zero_right, eNorm_eq_nnNorm, ← ENNReal.ofReal_inv_of_pos hr] at hw
+    exact (lt_inv_comm₀ hr (norm_pos_iff.mpr hne)).mpr (ENNReal.coe_lt_ofReal.mp hw)
+  have hfp := (negCoordPowerSeries a).hasFPowerSeriesOnBall h.radius_negCoordPowerSeries_pos
+  refine (hfp.analyticOnNhd.differentiableOn.mono ?_).congr ?_
+  · intro w hw
+    by_cases hne : w = 0
+    · exact hne ▸ mem_eball_self h.radius_negCoordPowerSeries_pos
+    simpa only [add_sub_cancel_left, inv_inv] using
+      h.inv_sub_mem_eball_radius_negCoordPowerSeries (hout w hw hne)
+  · intro w hw
+    by_cases hne : w = 0
+    · simp only [hne, inv_zero, add_zero, negCoordPowerSeries_sum_zero, laurentNegPart, sub_self]
+      trans ∑' _ : ℕ, (0 : E)
+      · exact tsum_congr fun n ↦ by
+          rw [zero_zpow _ (by omega : -((n : ℤ) + 1) ≠ 0), zero_smul]
+      exact tsum_zero
+    simpa only [add_sub_cancel_left, inv_inv] using
+      h.laurentNegPart_eq_negCoordPowerSeries_sum (hout w hw hne)
+
 /-- The negative part `laurentNegPart a c` vanishes at infinity (`Filter.cocompact ℂ`). -/
 theorem tendsto_laurentNegPart_cocompact {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) :
@@ -643,13 +685,7 @@ theorem tendsto_laurentNegPart_cocompact {f : ℂ → E} {a : ℤ → E} {c : �
     mem_eball_self h.radius_negCoordPowerSeries_pos
   have hcont0 : ContinuousAt (negCoordPowerSeries a).sum 0 :=
     (negCoordPowerSeries a).continuousOn.continuousAt (isOpen_eball.mem_nhds h0_mem)
-  have hsum0 : (negCoordPowerSeries a).sum 0 = 0 := by
-    rw [FormalMultilinearSeries.sum, tsum_eq_single 0]
-    · exact negCoordPowerSeries_apply_zero a 0
-    · intro n hn
-      obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-      rw [negCoordPowerSeries_apply_succ]
-      simp
+  have hsum0 := negCoordPowerSeries_sum_zero a
   have hinv : Tendsto (fun z : ℂ => (z - c)⁻¹) (cocompact ℂ) (𝓝 0) := by
     rw [← Metric.cobounded_eq_cocompact]
     exact Filter.tendsto_inv₀_cobounded.comp (tendsto_sub_const_cobounded c)
