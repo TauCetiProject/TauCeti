@@ -98,19 +98,19 @@ the energy concentrates, while no energy concentrates on the neck away from them
 the heights converge, off finitely many bubbling points, to levels joined at `1`-periodic orbits,
 and the chain runs from the orbit along `q` of the limit on the receiving pair of pants to the
 orbit along `∞` of the limit on the inserted pair of pants, read through the plumbing maps; without
-levels these two orbits agree. This is the chain of levels on long necks
-(`exists_pos_forall_exists_strictMono_levels_of_floer_Ioo`), applied to the clamped readings on
-the bands `3 < s < Lₖ - 3`.
+levels these two orbits agree. On the bands `3 < s < Lₖ - 3` the readings `uₖ ∘ φ'_q` are Floer
+bands of `H_q(t) dt`, since they agree there with the clamped readings, so this is the chain of
+levels on long necks (`exists_pos_forall_exists_strictMono_levels_of_floer_Ioo`), applied to the
+readings on these bands.
 
 **Bubble trees on the levels.** When moreover every structure `J_t` is a smooth almost complex
-structure, the same chain comes with a mass and a bubble tree at every bubbling point of every
-level, for the structure `J_t` frozen there, along one subsequence
-(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_plumbedPerturbation_neck`). On the
-bands `3 < s < Lₖ - 3` the readings `uₖ ∘ φ'_q` themselves are Floer bands of `H_q(t) dt`, since
-they agree there with the clamped readings, so the chain of levels with bubble trees on long necks
-(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo`) applies to them
-directly, and its masses and trees are those of the readings. The accounting of the energy between
-the levels is not treated here.
+structure, a chain of levels with the same properties, along its own subsequence, comes with a mass
+and a bubble tree at every bubbling point of every level, for the structure `J_t` frozen there
+(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_plumbedPerturbation_neck`). This is
+the chain of levels with bubble trees on long necks
+(`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_of_floer_Ioo`), applied to the same
+readings on the same bands, so its masses and trees are those of the readings. The accounting of
+the energy between the levels is not treated here.
 
 ## References
 
@@ -894,43 +894,74 @@ theorem
 /-! ### The chain of levels along the neck
 
 As `Lₖ → ∞`, the whole neck breaks into a chain of Floer cylinders, the levels of the broken
-limit between the two pieces. The clamped readings `uₖ ∘ C ∘ φ'_q` solve the Floer equation of
-`H_q(t) dt` on the bands `3 < s < Lₖ - 3`, so the chain of levels on long necks
-(`exists_pos_forall_exists_strictMono_levels_of_floer_Ioo`) applies to them, and on the open neck
-they agree with the readings `uₖ ∘ φ'_q`. -/
+limit between the two pieces. On the bands `3 < s < Lₖ - 3` the readings `uₖ ∘ φ'_q` solve the
+Floer equation of `H_q(t) dt`, since they agree there with the clamped readings `uₖ ∘ C ∘ φ'_q`,
+so the chain of levels on long necks (`exists_pos_forall_exists_strictMono_levels_of_floer_Ioo`)
+applies to them directly. -/
 
-omit [TopologicalSpace M] [CompactSpace M] [NormedSpace ℝ F] in
-/-- A limit `v` of solutions on the receiving pair of pants along its end `q`, read at `t = 0`, is
-also the limit of the clamped readings `uₙ ∘ C ∘ φ'_q` at the bottom of the necks, once `Lₙ → ∞`. -/
-private theorem eventually_tendsto_comp_neckClamp_of_positiveEndChart (hq : q ≠ inf)
-    {L : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M} (hL : Tendsto L atTop atTop)
-    (hv : ∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (positiveEndChart q (s, 0)))) atTop
-      (𝓝 (e (v (positiveEndChart q (s, 0)))))) :
-    ∀ᶠ s in atTop, Tendsto (fun n ↦ e ((u n ∘ plumbedNeckClamp q (L n))
-      (positiveEndChart q ((s, 0) + (0, 0))))) atTop (𝓝 (e (v (positiveEndChart q (s, 0))))) := by
-  refine (hv.and (eventually_gt_atTop 2)).mono fun s hs ↦ hs.1.congr' ?_
-  filter_upwards [hL.eventually_gt_atTop (s + 2)] with n hn
-  exact congrArg e (comp_neckClamp_positiveEndChart_eq hq _ hs.2 (by linarith)).symm
-
-omit [TopologicalSpace M] [CompactSpace M] [NormedSpace ℝ F] in
-/-- A limit `v'` of solutions read through the plumbing maps `ψ_{Lₙ}` on the inserted pair of pants
-along its output end, read at `t = 0`, is also the limit of the clamped readings
-`uₙ ∘ C ∘ φ'_q` at the heights `Lₙ - 3` near the top of the necks, shifted by `-3`, once `Lₙ → ∞`:
-`φ_q(y + (L, 0)) = ψ_L(φ_∞(y))`. -/
-private theorem eventually_tendsto_comp_neckClamp_of_plumbingMap (hq : q ≠ inf)
-    {L : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {v' : ℝ × ℝ → M} (hL : Tendsto L atTop atTop)
-    (hv' : ∀ᶠ s in atBot, Tendsto (fun n ↦ e (u n
-      (realChart (q.plumbingMap (L n)) (endChart inf (s, 0))))) atTop
-        (𝓝 (e (v' (endChart inf (s, 0)))))) :
-    ∀ᶠ s in atBot, Tendsto (fun n ↦ e ((u n ∘ plumbedNeckClamp q (L n))
-      (positiveEndChart q ((s + (L n - 3), 0) + (0, 0))))) atTop
-        (𝓝 (e (v' (endChart inf (s + -3, 0))))) := by
-  refine (((tendsto_atBot_add_const_right atBot (-3) tendsto_id).eventually hv').and
-    (eventually_lt_atBot 1)).mono fun s hs ↦ hs.1.congr' ?_
-  filter_upwards [hL.eventually_gt_atTop (5 - s)] with n hn
-  rw [comp_neckClamp_positiveEndChart_eq hq _ (z := (s + (L n - 3), 0))
-    (show (2 : ℝ) < s + (L n - 3) by linarith) (show s + (L n - 3) < L n - 2 by linarith),
-    positiveEndChart_add_sub_eq_realChart_plumbingMap hq, id]
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The readings of the neck are Floer bands.** Let `u` be a smooth solution on `Σ_L`, `L > 2`,
+of the Floer equation of the plumbed perturbation, for structures `J` equal to `J_t` on the neck
+`2 ≤ s ≤ L - 2` of the end `q`, with Floer energy at most `E₀ ≥ 0`. Then on the band
+`(3, L - 3) × ℝ` the reading `u ∘ φ'_q` is smooth, of period one in `t`, and solves the Floer
+equation of `H_q(t) dt` and `J_t`, and its energy density is integrable over
+`(3, L - 3) × [0, 1)`, with energy at most `E₀` there. -/
+private theorem contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart_neck
+    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hab : Hb q = Ha inf) (hHper : Periodic (Hb q) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (Hb q)))
+    {Jn : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jn t x)) {L E₀ : ℝ} (hL : 2 < L)
+    {u : ℝ × ℝ → M} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u {z | (equivRealProdCLM.symm z ≠ 0 ∧
+      equivRealProdCLM.symm z ≠ 1) ∧ equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
+    (hfl : ∀ z ∈ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
+        equivRealProdCLM.symm z ≠ q.plumbingMap L 1},
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedMFDeriv
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x Complex.I)
+        u z).toLinearMap)
+    (hJ : ∀ s t, 2 ≤ s → s ≤ L - 2 → J (positiveEndChart q (s, t)) = Jn t) (hE0 : 0 ≤ E₀)
+    (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x Complex.I) u z) ≤
+        ENNReal.ofReal E₀) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u ∘ positiveEndChart q) (Ioo 3 (L - 3) ×ˢ univ) ∧
+      (∀ s ∈ Ioo 3 (L - 3), Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1) ∧
+      (∀ z ∈ Ioo 3 (L - 3) ×ˢ univ,
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jn z.2 ((u ∘ positiveEndChart q) z))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q)
+            z).toLinearMap) ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q))
+        (Ioo 3 (L - 3) ×ˢ Ico 0 1) ∧
+      ∫ z in Ioo 3 (L - 3) ×ˢ Ico 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q) z ≤ E₀ := by
+  -- The clamped reading has these properties on `[3, L - 3]`, and agrees with the reading near
+  -- every point of the open neck.
+  obtain ⟨hws, -, -, hwfl, hint, hle⟩ := floer_and_integrableOn_and_setIntegral_le_comp_neckClamp
+    hω hq hab hHper hHs hJt (ρ := 0) hL hu hfl hJ hE0 hE
+  simp only [sub_zero] at hwfl hint hle
+  have hev (z : ℝ × ℝ) (hz : z.1 ∈ Ioo 3 (L - 3)) :
+      (fun z ↦ (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (0, 0)))) =ᶠ[𝓝 z]
+        u ∘ positiveEndChart q := by
+    simpa only [Prod.mk_zero_zero, add_zero, comp_def] using
+      comp_neckClamp_positiveEndChart_add_eventuallyEq hq u (ρ := 0) (z := z)
+        (by rw [add_zero]; linarith [hz.1]) (by rw [add_zero]; linarith [hz.2])
+  have heq : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2)
+      (fun z ↦ (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (0, 0)))))
+      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q))
+      (Ioo 3 (L - 3) ×ˢ Ico 0 1) := fun z hz ↦
+    floerEnergyDensity_comp_neckClamp_eq hq u _ _ (by linarith [hz.1.1]) (by linarith [hz.1.2])
+  have hmeas : MeasurableSet (Ioo (3 : ℝ) (L - 3) ×ˢ Ico (0 : ℝ) 1) :=
+    measurableSet_Ioo.prod measurableSet_Ico
+  have hsub : Ioo (3 : ℝ) (L - 3) ×ˢ Ico (0 : ℝ) 1 ⊆ Icc 3 (L - 3) ×ˢ Ico 0 1 :=
+    prod_mono Ioo_subset_Icc_self subset_rfl
+  exact ⟨fun z hz ↦ ((hws z).congr_of_eventuallyEq (hev z hz.1).symm).contMDiffWithinAt,
+    fun s _ t ↦ congrArg u (positiveEndChart_add_one q s t),
+    fun z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hev z hz.1).symm
+      (hwfl z ⟨hz.1.1.le, hz.1.2.le⟩),
+    (hint.mono_set hsub).congr_fun heq hmeas,
+    ((setIntegral_congr_fun hmeas heq).symm.trans
+      (setIntegral_congr_set (Measure.set_prod_ae_eq Ioo_ae_eq_Icc .rfl))).trans_le hle⟩
 
 /-- **Floer solutions on plumbed four-punctured spheres break into a chain of levels along the
 neck.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold `M`, such as a closed
@@ -1050,113 +1081,27 @@ theorem exists_pos_forall_exists_strictMono_levels_plumbedPerturbation_neck
     exists_pos_forall_exists_strictMono_levels_of_floer_Ioo hω hH hHper hJn hJper he he_inj hde
       hJt hnd
   refine ⟨δ, hδ, ℓ, hℓ, κ, hκ, fun L u J E₀ hL hL' hu hfl hJ hE0 hE ↦ ?_⟩
-  -- The clamped readings `wₖ = uₖ ∘ C ∘ φ'_q` are Floer bands of `H_q(t) dt` and `J_t` on
-  -- `3 ≤ s ≤ Lₖ - 3`, with energy at most `E₀` there.
-  have hk (k : ℕ) := floer_and_integrableOn_and_setIntegral_le_comp_neckClamp hω hq hab hHper
-    (hH.of_le (by norm_num)) hJt (ρ := 0) (hL k) (hu k) (hfl k) (hJ k) hE0 (hE k)
-  simp only [sub_zero] at hk
-  set w : ℕ → ℝ × ℝ → M :=
-    fun k z ↦ (u k ∘ plumbedNeckClamp q (L k)) (positiveEndChart q (z + (0, 0)))
-  obtain ⟨φ, hφ, m, σ, hσ, htop, hbot, hσL, hheavy, ⟨D, hlight⟩, γ, Z, v, hγ, hv, hmatch⟩ :=
-    hlev (a := 3) (b := fun k ↦ L k - 3) (u := w) (E₀ := E₀)
+  -- The readings `uₖ ∘ φ'_q` are Floer bands of `H_q(t) dt` and `J_t` on `3 < s < Lₖ - 3`, with
+  -- energy at most `E₀` there.
+  have hk (k : ℕ) := contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart_neck hω hq hab
+    hHper (hH.of_le (by norm_num)) hJt (hL k) (hu k) (hfl k) (hJ k) hE0 (hE k)
+  obtain ⟨φ, hφ, m, σ, hσ, htop, hbot, hσL, hheavy, hlight, γ, Z, v, hγ, hv, hmatch⟩ :=
+    hlev (a := 3) (b := fun k ↦ L k - 3) (u := fun k ↦ u k ∘ positiveEndChart q) (E₀ := E₀)
       (by simpa [sub_eq_add_neg] using tendsto_atTop_add_const_right atTop (-3) hL')
-      (fun k ↦ (hk k).1.contMDiffOn) (fun k s _ t ↦ (hk k).2.1 s t)
-      (fun k z hz ↦ (hk k).2.2.2.1 z ⟨hz.1.1.le, hz.1.2.le⟩)
-      (fun k ↦ (hk k).2.2.2.2.1.mono_set (prod_mono Ioo_subset_Icc_self subset_rfl))
-      (fun k ↦ (setIntegral_congr_set (Measure.set_prod_ae_eq Ioo_ae_eq_Icc .rfl)).trans_le
-        (hk k).2.2.2.2.2)
-  have hbot' (i : Fin m) : Tendsto (fun n ↦ L (φ n) - σ i n) atTop atTop :=
-    (tendsto_atTop_add_const_right atTop 3 (hbot i)).congr fun n ↦ by ring
-  refine ⟨φ, hφ, m, σ, hσ, htop, hbot', hσL, fun i n ↦ (hheavy i n).trans_eq
-    (setLIntegral_floerEnergyDensity_comp_neckClamp_eq hq _ _ _ (by linarith [(hσL i n).1])
-      (by linarith [(hσL i n).2])),
-    ⟨max D ℓ, fun n s hs hs' hs'' ↦ ?_⟩, γ, Z, v, hγ, fun i ↦ ?_, ?_⟩
-  · -- A light window for `D` is one for `max D ℓ`, and lies in the open neck, where the clamped
-    -- readings have the energy density of the readings `uₖ ∘ φ'_q`.
-    rw [← setLIntegral_floerEnergyDensity_comp_neckClamp_eq hq _ _ _
-      (by linarith [le_max_right D ℓ]) (by linarith [le_max_right D ℓ])]
-    exact hlight n s (by linarith [le_max_left D ℓ]) (by linarith [le_max_left D ℓ])
-      fun i ↦ (le_max_left D ℓ).trans_lt (hs'' i)
-  · obtain ⟨hZ, hcard, hvC1, hvper, hconv, hrest⟩ := hv i
-    simp only [w, Prod.mk_zero_zero, add_zero] at hconv
-    exact ⟨hZ, hcard, hvC1, hvper,
-      tendstoLocallyUniformlyOn_positiveEndChart_of_comp_neckClamp hq (htop i) (hbot' i) hconv,
-      hrest⟩
-  · -- The extreme orbits of the chain: the limit on the receiving pair of pants is read from the
-    -- bottom of the bands, and the limit on the inserted one, through the plumbing maps, from
-    -- their top.
-    intro χ hχ v₀ v₀' hv₀ hv₀' x x' hx hx' hv₀x hv₀'x
-    have hLχ : Tendsto (fun n ↦ L (φ (χ n))) atTop atTop :=
-      (hL'.comp hφ.tendsto_atTop).comp hχ.tendsto_atTop
-    exact hmatch hχ (g := fun z ↦ v₀ (positiveEndChart q z))
-      (g' := fun z ↦ v₀' (endChart inf (z.1 + -3, z.2)))
-      (eventually_tendsto_comp_neckClamp_of_positiveEndChart hq hLχ hv₀)
-      (eventually_tendsto_comp_neckClamp_of_plumbingMap hq hLχ hv₀') hx hx' hv₀x
-      (hv₀'x.comp (tendsto_atBot_add_const_right atBot (-3) tendsto_id))
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- **The readings of the neck are Floer bands.** Let `u` be a smooth solution on `Σ_L`, `L > 2`,
-of the Floer equation of the plumbed perturbation, for structures `J` equal to `J_t` on the neck
-`2 ≤ s ≤ L - 2` of the end `q`, with Floer energy at most `E₀ ≥ 0`. Then on the band
-`(3, L - 3) × ℝ` the reading `u ∘ φ'_q` is smooth, of period one in `t`, and solves the Floer
-equation of `H_q(t) dt` and `J_t`, and its energy density is integrable over
-`(3, L - 3) × [0, 1)`, with energy at most `E₀` there. -/
-private theorem contMDiffOn_and_floer_and_setIntegral_le_comp_positiveEndChart_neck
-    (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hab : Hb q = Ha inf) (hHper : Periodic (Hb q) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 2 (uncurry (Hb q)))
-    {Jn : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jn t x)) {L E₀ : ℝ} (hL : 2 < L)
-    {u : ℝ × ℝ → M} {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u {z | (equivRealProdCLM.symm z ≠ 0 ∧
-      equivRealProdCLM.symm z ≠ 1) ∧ equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
-    (hfl : ∀ z ∈ {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
-        equivRealProdCLM.symm z ≠ q.plumbingMap L 1},
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z)) (ω.perturbedMFDeriv
-        (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x Complex.I)
-        u z).toLinearMap)
-    (hJ : ∀ s t, 2 ≤ s → s ≤ L - 2 → J (positiveEndChart q (s, t)) = Jn t) (hE0 : 0 ≤ E₀)
-    (hE : ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x Complex.I) u z) ≤
-        ENNReal.ofReal E₀) :
-    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u ∘ positiveEndChart q) (Ioo 3 (L - 3) ×ˢ univ) ∧
-      (∀ s ∈ Ioo 3 (L - 3), Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1) ∧
-      (∀ z ∈ Ioo 3 (L - 3) ×ˢ univ,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jn z.2 ((u ∘ positiveEndChart q) z))
-          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q)
-            z).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q))
-        (Ioo 3 (L - 3) ×ˢ Ico 0 1) ∧
-      ∫ z in Ioo 3 (L - 3) ×ˢ Ico 0 1,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q) z ≤ E₀ := by
-  -- The clamped reading has these properties on `[3, L - 3]`, and agrees with the reading near
-  -- every point of the open neck.
-  obtain ⟨hws, -, -, hwfl, hint, hle⟩ := floer_and_integrableOn_and_setIntegral_le_comp_neckClamp
-    hω hq hab hHper hHs hJt (ρ := 0) hL hu hfl hJ hE0 hE
-  simp only [sub_zero] at hwfl hint hle
-  have hev (z : ℝ × ℝ) (hz : z.1 ∈ Ioo 3 (L - 3)) :
-      (fun z ↦ (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (0, 0)))) =ᶠ[𝓝 z]
-        u ∘ positiveEndChart q := by
-    simpa only [Prod.mk_zero_zero, add_zero, comp_def] using
-      comp_neckClamp_positiveEndChart_add_eventuallyEq hq u (ρ := 0) (z := z)
-        (by rw [add_zero]; linarith [hz.1]) (by rw [add_zero]; linarith [hz.2])
-  have heq : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2)
-      (fun z ↦ (u ∘ plumbedNeckClamp q L) (positiveEndChart q (z + (0, 0)))))
-      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ Hb q w.2) (u ∘ positiveEndChart q))
-      (Ioo 3 (L - 3) ×ˢ Ico 0 1) := fun z hz ↦
-    floerEnergyDensity_comp_neckClamp_eq hq u _ _ (by linarith [hz.1.1]) (by linarith [hz.1.2])
-  have hmeas : MeasurableSet (Ioo (3 : ℝ) (L - 3) ×ˢ Ico (0 : ℝ) 1) :=
-    measurableSet_Ioo.prod measurableSet_Ico
-  have hsub : Ioo (3 : ℝ) (L - 3) ×ˢ Ico (0 : ℝ) 1 ⊆ Icc 3 (L - 3) ×ˢ Ico 0 1 :=
-    prod_mono Ioo_subset_Icc_self subset_rfl
-  exact ⟨fun z hz ↦ ((hws z).congr_of_eventuallyEq (hev z hz.1).symm).contMDiffWithinAt,
-    fun s _ t ↦ congrArg u (positiveEndChart_add_one q s t),
-    fun z hz ↦ ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hev z hz.1).symm
-      (hwfl z ⟨hz.1.1.le, hz.1.2.le⟩),
-    (hint.mono_set hsub).congr_fun heq hmeas,
-    ((setIntegral_congr_fun hmeas heq).symm.trans
-      (setIntegral_congr_set (Measure.set_prod_ae_eq Ioo_ae_eq_Icc .rfl))).trans_le hle⟩
+      (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1) (fun k ↦ (hk k).2.2.1) (fun k ↦ (hk k).2.2.2.1)
+      fun k ↦ (hk k).2.2.2.2
+  refine ⟨φ, hφ, m, σ, hσ, htop, fun i ↦ (tendsto_atTop_add_const_right atTop 3 (hbot i)).congr
+    fun n ↦ by ring, hσL, hheavy, hlight, γ, Z, v, hγ, hv, ?_⟩
+  -- The extreme orbits of the chain: the limit on the receiving pair of pants is read from the
+  -- bottom of the bands, and the limit on the inserted one, through the plumbing maps, from their
+  -- top, since `φ'_q(s + (L - 3), t) = ψ_L(φ_∞(s - 3, t))`.
+  intro χ hχ v₀ v₀' hv₀ hv₀' x x' hx hx' hv₀x hv₀'x
+  have hshift : Tendsto (fun s : ℝ ↦ s + -3) atBot atBot :=
+    tendsto_atBot_add_const_right atBot (-3) tendsto_id
+  refine hmatch hχ (g := fun z ↦ v₀ (positiveEndChart q z))
+    (g' := fun z ↦ v₀' (endChart inf (z.1 + -3, z.2))) hv₀ ?_ hx hx' hv₀x (hv₀'x.comp hshift)
+  filter_upwards [hshift.eventually hv₀'] with s hs
+  simpa only [comp_apply, positiveEndChart_add_sub_eq_realChart_plumbingMap hq] using hs
 
 /-- **Floer solutions on plumbed four-punctured spheres break into a chain of levels along the
 neck, with a bubble tree at every bubbling point of every level.** Under the hypotheses of
