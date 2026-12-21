@@ -12,9 +12,8 @@ public import TauCeti.AlgebraicGeometry.Surfaces.Hirzebruch.Fiber
 # Fibres and restriction degrees on Hirzebruch surfaces
 
 Let `F_n = ℙ(𝒪 ⊕ 𝒪(n))` over a field `k`, with projection `π : F_n ⟶ ℙ¹_k`. Write
-`f = π^* [𝒪_{ℙ¹}(1)]` and `s = [𝒪(1)] - n f` in the Picard group. We choose a parametrization
-of the fibre over any `p : Spec k ⟶ ℙ¹_k` by `ℙ¹_k`. For a `k`-rational point, the resulting
-map to the surface is a closed immersion.
+`f = π^* [𝒪_{ℙ¹}(1)]` and `s = [𝒪(1)] - n f` in the Picard group. The parametrization is
+constructed in `Hirzebruch/Fiber.lean`. The fibre map is a closed immersion when `p` is one.
 
 For each class `a s + b f`, the degree of the pullback is `b - n a` along the zero section,
 `b` along the infinity section and `a` along each parametrized fibre. These computations give
@@ -100,17 +99,17 @@ theorem intersectionNumber_infinitySection_negativeSectionClass :
 @[simp]
 theorem intersectionNumber_fiberToTotalSpace_twistingSheaf_one
     (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberToTotalSpace k n p)
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace k k n p)
         (LineBundleClass.mk (twistingSheaf k n 1)) = 1 := by
   rw [LineBundleClass.intersectionNumber_def, LineBundleClass.pullback_mk,
-    pullback_fiberToTotalSpace_twistingSheaf_one,
+    pullback_fiberToTotalSpace_twistingSheaf,
     projectiveLine.eulerDegree_twistingSheafClass]
 
 /-- The restriction of `f` to the parametrized fibre over any `p` has degree `0`. -/
 @[simp]
 theorem intersectionNumber_fiberToTotalSpace_fiberClass
     (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberToTotalSpace k n p)
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace k k n p)
         (fiberClass k n) = 0 := by
   rw [LineBundleClass.intersectionNumber_def, pullback_fiberToTotalSpace_fiberClass,
     LineBundleClass.eulerDegree_one]
@@ -119,7 +118,7 @@ theorem intersectionNumber_fiberToTotalSpace_fiberClass
 @[simp]
 theorem intersectionNumber_fiberToTotalSpace_negativeSectionClass
     (p : Spec (.of k) ⟶ projectiveLine k) :
-    LineBundleClass.intersectionNumber k (fiberToTotalSpace k n p)
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace k k n p)
         (negativeSectionClass k n) = 1 := by
   rw [LineBundleClass.intersectionNumber_def,
     pullback_fiberToTotalSpace_negativeSectionClass,
@@ -148,7 +147,7 @@ theorem intersectionNumber_infinitySection_zpow_mul_zpow (a b : ℤ) :
 /-- The restriction of `a s + b f` to the parametrized fibre over any `p` has degree `a`. -/
 theorem intersectionNumber_fiberToTotalSpace_zpow_mul_zpow
     (p : Spec (.of k) ⟶ projectiveLine k) (a b : ℤ) :
-    LineBundleClass.intersectionNumber k (fiberToTotalSpace k n p)
+    LineBundleClass.intersectionNumber k (fiberToTotalSpace k k n p)
         (negativeSectionClass k n ^ a * fiberClass k n ^ b) = a := by
   simp only [LineBundleClass.intersectionNumber_mul_of_isIntegral,
     LineBundleClass.intersectionNumber_zpow_of_isIntegral,
@@ -168,7 +167,7 @@ image of `picardHom`. -/
 def picardRetract (k : Type u) [Field k] (n : ℕ) :
     Additive (LineBundleClass (hirzebruchSurface k n)) →+ ℤ × ℤ :=
   let a := LineBundleClass.intersectionNumberHom k
-    (fiberToTotalSpace k n (projectiveLine.infinitySection k))
+    (fiberToTotalSpace k k n (projectiveLine.infinitySection k))
   let b := LineBundleClass.intersectionNumberHom k (zeroSection k n)
   a.prod (b + n • a)
 
@@ -178,10 +177,10 @@ times the fibre degree. -/
     (L : Additive (LineBundleClass (hirzebruchSurface k n))) :
     picardRetract k n L =
       (LineBundleClass.intersectionNumber k
-        (fiberToTotalSpace k n (projectiveLine.infinitySection k)) L.toMul,
+        (fiberToTotalSpace k k n (projectiveLine.infinitySection k)) L.toMul,
        LineBundleClass.intersectionNumber k (zeroSection k n) L.toMul +
          (n : ℤ) * LineBundleClass.intersectionNumber k
-           (fiberToTotalSpace k n (projectiveLine.infinitySection k)) L.toMul) := by
+           (fiberToTotalSpace k k n (projectiveLine.infinitySection k)) L.toMul) := by
   simp only [picardRetract, AddMonoidHom.prod_apply, AddMonoidHom.add_apply,
     AddMonoidHom.nsmul_apply, nsmul_eq_mul, LineBundleClass.intersectionNumberHom_apply]
 

@@ -267,9 +267,8 @@ instance isClosedImmersion_infinitySection :
 on the projective line. -/
 def zeroSectionTwistingSheafOneIso :
     ((InvertibleSheaf.pullback (zeroSection R n)).obj (twistingSheaf R n 1)).obj ≅
-      (ℒ 0).obj := by
-  rw [zeroSection_def, twistingSheaf_def]
-  exact eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
+      (ℒ 0).obj :=
+  eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
     @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
       (ℒ 0) (zeroQuotient R n) (epi_zeroQuotient R n)
 
@@ -285,9 +284,8 @@ theorem pullback_zeroSection_twistingSheaf_one :
 on the projective line. -/
 def infinitySectionTwistingSheafOneIso :
     ((InvertibleSheaf.pullback (infinitySection R n)).obj (twistingSheaf R n 1)).obj ≅
-      (ℒ (n : ℤ)).obj := by
-  rw [infinitySection_def, twistingSheaf_def]
-  exact eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
+      (ℒ (n : ℤ)).obj :=
+  eqToIso (InvertibleSheaf.pullback_obj_obj _ _) ≪≫
     @projectiveBundle.sectionOfQuotientTwistIso (projectiveLine R) (bundleQC R n)
       (ℒ (n : ℤ)) (infinityQuotient R n) (epi_infinityQuotient R n)
 

@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Hom
 
 On the projective line `ℙ¹_k` over a field `k`, the direct sum `𝒪(a) ⊕ 𝒪(b)` of two twisting
 sheaves is a vector bundle of rank two of degree `a + b`
-(`TauCeti.AlgebraicGeometry.projectiveLine.vectorBundleDegree_biprod_twistingSheaf`). In particular
+(`TauCeti.AlgebraicGeometry.projectiveLine.vectorBundleDegree_split`). In particular
 `𝒪(1) ⊕ 𝒪(-1)` has degree `0`, the degree of the trivial bundle of rank two.
 
 The cohomology of every finite locally free sheaf on `ℙ¹_k` is finite-dimensional in degrees `0`
@@ -52,7 +52,7 @@ local instance {r : ℕ} (E : FiniteLocallyFreeSheaf.FixedRank (projectiveLine k
 /-- **The degree of `𝒪(a) ⊕ 𝒪(b)` on the projective line.** For all `a b : ℤ`, the direct sum of
 the twisting sheaves `𝒪(a)` and `𝒪(b)` on `ℙ¹_k`, a vector bundle of rank two, has degree
 `a + b`. -/
-theorem vectorBundleDegree_biprod_twistingSheaf (a b : ℤ) :
+theorem vectorBundleDegree_split (a b : ℤ) :
     vectorBundleDegree k (split k a b) = a + b := by
   rw [split_def, vectorBundleDegree_biprod, vectorBundleDegree_toFixedRankOne_obj,
     vectorBundleDegree_toFixedRankOne_obj, eulerDegree_twistingSheaf, eulerDegree_twistingSheaf]
@@ -71,7 +71,7 @@ theorem nonempty_iso_biprod_twistingSheaf_iff {a b a' b' : ℤ} (hba : b ≤ a) 
   have hdeg : vectorBundleDegree k (split k a b) =
       vectorBundleDegree k (split k a' b') :=
     vectorBundleDegree_congr k (splitObjIso k a b ≪≫ e ≪≫ (splitObjIso k a' b').symm)
-  rw [vectorBundleDegree_biprod_twistingSheaf, vectorBundleDegree_biprod_twistingSheaf] at hdeg
+  rw [vectorBundleDegree_split, vectorBundleDegree_split] at hdeg
   exact ⟨ha, by omega⟩
 
 end TauCeti.AlgebraicGeometry.projectiveLine

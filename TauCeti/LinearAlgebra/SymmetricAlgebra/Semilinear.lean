@@ -185,6 +185,15 @@ theorem gradedMapₛₗ_symm_gradedMapₛₗ {ψ : S →+* R}
       (_root_.SymmetricAlgebra.mapₛₗ_eq_id (fun _ ↦ rfl) (fun _ ↦ rfl))
   exact DFunLike.congr_fun h x
 
+/-- The graded map of a semilinear equivalence cancels the graded map of its inverse. -/
+theorem gradedMapₛₗ_gradedMapₛₗ_symm {ψ : S →+* R}
+    [RingHomInvPair φ ψ] [RingHomInvPair ψ φ]
+    (e : M ≃ₛₗ[φ] N) :
+    Function.RightInverse (gradedMapₛₗ e.symm.toLinearMap) (gradedMapₛₗ e.toLinearMap) := by
+  intro x
+  simpa only [LinearEquiv.symm_symm] using gradedMapₛₗ_symm_gradedMapₛₗ e.symm x
+
+
 end TauCeti.SymmetricAlgebra
 
 namespace SymmetricAlgebra

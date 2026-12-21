@@ -250,6 +250,14 @@ theorem gradedSymmetricAlgebraSectionsGradedHomInv_leftInverse (hU : IsAffineOpe
   rw [gradedSymmetricAlgebraSectionsGradedHom_apply,
     gradedSymmetricAlgebraSectionsGradedHomInv_apply, AlgEquiv.symm_apply_apply]
 
+/-- The inverse graded sections comparison is a right inverse to the forward comparison. -/
+theorem gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse (hU : IsAffineOpen U) :
+    Function.RightInverse (gradedSymmetricAlgebraSectionsGradedHomInv F hU)
+      (gradedSymmetricAlgebraSectionsGradedHom F hU) := by
+  intro x
+  rw [gradedSymmetricAlgebraSectionsGradedHom_apply F hU,
+    gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU, AlgEquiv.apply_symm_apply]
+
 /-- The inverse graded sections comparison is surjective. -/
 theorem gradedSymmetricAlgebraSectionsGradedHomInv_surjective (hU : IsAffineOpen U) :
     Function.Surjective (gradedSymmetricAlgebraSectionsGradedHomInv F hU) :=
