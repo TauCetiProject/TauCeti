@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ReadsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Integral
@@ -23,19 +24,19 @@ norm-one ideles, `ν` an automorphic character of `U(1)`, and `S` a finite set o
 
 Let `X` be a hermitian space with index set `n`, of signs `s`, and `V` one with index set `r`, of
 signs `t`. For a Fock vector `v` of the real coordinates of `Hom(X, V)` and a locally constant
-function `Φ` with compact support on the `r × n` matrices over `E_S`, the **large theta integral**
+function `f` with compact support on the `r × n` matrices over `E_S`, the **large theta integral**
 (`TauCeti.WeilData.thetaLarge`) is the function
 
-  `I_large(v, Φ)(g) = ∫_{[U(V)]} θ(ω(g, h)(v ⊗ (Φ ∘ π)·vac)) dh`
+  `I_large(v, f)(g) = ∫_{[U(V)]} θ(ω(g, h)(v ⊗ (f ∘ π)·vac)) dh`
 
 on `U(X)(𝔸)`: the theta integral over `[U(V)]` of the datum with real part `v`, the function
-`x ↦ Φ(π x)` at `S` and the vacuum elsewhere (`TauCeti.WeilData.localDatum`), for the Weil
+`x ↦ f(π x)` at `S` and the vacuum elsewhere (`TauCeti.WeilData.localDatum`), for the Weil
 representation `ω` of the pair with the character `ν⁻¹ υ₁^{⌊n/2⌋}` on both groups.
 
 For a space `U` with index set `b`, of signs `u`, a Fock vector `y` of the real coordinates of
-`Hom(X, U)` and a locally constant function `Ψ` with compact support on the `n × b` matrices over
+`Hom(X, U)` and a locally constant function `f'` with compact support on the `n × b` matrices over
 `E_S`, the **small theta integral** (`TauCeti.WeilData.thetaSmall`) is the theta integral over
-`[U(U)]` of the datum with real part `y` and the function `x ↦ Ψ(π(conj x)ᵀ)` at the conjugates of
+`[U(U)]` of the datum with real part `y` and the function `x ↦ f'(π(conj x)ᵀ)` at the conjugates of
 the places of `S`, for the characters `ν υ₁^{⌊n/2⌋}` on `U(X)` and `υ₁^{#b}` on `U(U)`.
 
 Here `[U(V)]` carries the measure `Γ_V.cutoffMeasure μ` of a measure `μ` on `U(V)(𝔸)`, the
@@ -44,15 +45,15 @@ rational vectors of `Hom(X, V)`, for instance a theta functional.
 
 ## Main definitions
 
-* `TauCeti.WeilData.thetaLarge`: the theta integral `I_large(v, Φ)`.
-* `TauCeti.WeilData.thetaSmall`: the theta integral `I_small(y, Ψ)`.
+* `TauCeti.WeilData.thetaLarge`: the theta integral `I_large(v, f)`.
+* `TauCeti.WeilData.thetaSmall`: the theta integral `I_small(y, f')`.
 
 ## Main results
 
+* `TauCeti.WeilData.thetaLarge_def`, `TauCeti.WeilData.thetaSmall_def`: they are theta integrals
+  `TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral` of pair theta kernels.
 * `TauCeti.WeilData.thetaLarge_apply`, `TauCeti.WeilData.thetaSmall_apply`: the integrals of the
   theta kernel that define them.
-* `TauCeti.indicatorOne_preimage_conjPlace_mul_star`: the conjugates of a set of places disjoint
-  from its conjugates are disjoint from their conjugates.
 
 ## References
 
@@ -62,8 +63,8 @@ Adapted from `New.Exchange.thetaLarge` in `src/Lib/Weil/DualPair/ThetaIntegrals.
 community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the character is the one of a bundled
-split tame character, `Φ` is any function on matrices and the theta functional is fixed; here
-`ν` is any automorphic character, `Φ` and `Ψ` are locally constant with compact support, as
+split tame character, `f` is any function on matrices and the theta functional is fixed; here
+`ν` is any automorphic character, `f` and `f'` are locally constant with compact support, as
 `TauCeti.WeilData.localDatum` requires, and the form `θ` and the measure are parameters.
 -/
 
@@ -79,14 +80,6 @@ namespace TauCeti
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
-/-- If a set `S` of finite places contains no place together with its conjugate, in the form
-`e_S · conj e_S = 0`, then so does the set `conj⁻¹ S` of the conjugates of its places. -/
-theorem indicatorOne_preimage_conjPlace_mul_star {S : Set (HeightOneSpectrum (𝓞 E))}
-    (hS : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0) :
-    indicatorOne (K := E) (conjPlace ⁻¹' S) * star (indicatorOne (K := E) (conjPlace ⁻¹' S)) =
-      0 := by
-  rw [← star_indicatorOne, star_star, mul_comm, hS]
-
 open ReproducingModel
 
 namespace WeilData
@@ -99,79 +92,112 @@ variable [DecidableEq (InfinitePlace E)] {Φ : CMType E} (W : WeilData Φ)
   (ν : normOneAutomorphicCharacters E) {S : Set (HeightOneSpectrum (𝓞 E))} (hSf : S.Finite)
   (hS : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
 
-/-- The **large theta integral** `I_large(v, Φ)` on `U(X)(𝔸)`: the theta integral over `[U(V)]`,
+/-- The **large theta integral** `I_large(v, f)` on `U(X)(𝔸)`: the theta integral over `[U(V)]`,
 for the measure `Γ_V.cutoffMeasure μ` and the form `θ`, of the datum with real part `v`, the
-function `x ↦ Φ(π x)` of the components `π x ∈ E_S` of `x` at the finite set `S`, and the vacuum
+function `x ↦ f(π x)` of the components `π x ∈ E_S` of `x` at the finite set `S`, and the vacuum
 elsewhere, for the Weil representation of the pair `(X, V)` with the character `ν⁻¹ υ₁^{⌊n/2⌋}` on
-both groups. Here `Φ` is a function of the `r × n` matrices over `E_S`, written as functions on
+both groups. Here `f` is a function of the `r × n` matrices over `E_S`, written as functions on
 `r × n`. -/
 def thetaLarge {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
     (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
     [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t))
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
-    (Φ' : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    (f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ) :
     adelicUnitaryGroup E s → ℂ :=
   (W.pairThetaKernel (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
       (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇ hθ).thetaIntegral
     (V.rationalPoints.cutoffMeasure μ)
-    (W.localDatum (pairSigns t s) hS (readsAt_restrictAt hSf) Φ' v)
+    (W.localDatum (pairSigns t s) hS (readsAt_restrictAt hSf) f v)
 
-/-- The large theta integral at `g` is `∫ θ(ω(g, h)(v ⊗ (Φ ∘ π)·vac)) dh` over `[U(V)]`, for the
+/-- The large theta integral is the theta integral over `[U(V)]` of the pair theta kernel with the
+character `ν⁻¹ υ₁^{⌊n/2⌋}` on both groups, at the datum `v ⊗ (f ∘ π)·vac`. -/
+theorem thetaLarge_def {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t))
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
+    (f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f =
+      (W.pairThetaKernel (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+          (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇ hθ).thetaIntegral
+        (V.rationalPoints.cutoffMeasure μ)
+        (W.localDatum (pairSigns t s) hS (readsAt_restrictAt hSf) f v) :=
+  (rfl)
+
+/-- The large theta integral at `g` is `∫ θ(ω(g, h)(v ⊗ (f ∘ π)·vac)) dh` over `[U(V)]`, for the
 Weil representation of the pair with the character `ν⁻¹ υ₁^{⌊n/2⌋}` on both groups. -/
 theorem thetaLarge_apply {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
     (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
     [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t))
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
-    (Φ' : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ)
+    (f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ)
     (g : adelicUnitaryGroup E s) :
-    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v Φ' g =
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f g =
       ∫ h, θ (W.pairWeilRep s t (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
         (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇ (g, h)
-          (W.localDatum (pairSigns t s) hS (readsAt_restrictAt hSf) Φ' v))
+          (W.localDatum (pairSigns t s) hS (readsAt_restrictAt hSf) f v))
         ∂V.rationalPoints.cutoffMeasure μ := by
   rw [thetaLarge, FramedHermitianSpace.ThetaKernel.thetaIntegral_def, pairThetaKernel_omega,
     pairThetaKernel_theta]
 
-/-- The **small theta integral** `I_small(y, Ψ)` on `U(X)(𝔸)`: the theta integral over `[U(U)]`,
+/-- The **small theta integral** `I_small(y, f')` on `U(X)(𝔸)`: the theta integral over `[U(U)]`,
 for the measure `Γ_U.cutoffMeasure μ` and the form `θ`, of the datum with real part `y`, the
-function `x ↦ Ψ(π(conj x)ᵀ)` of the components of `x` at the conjugates of the places of `S`, and
+function `x ↦ f'(π(conj x)ᵀ)` of the components of `x` at the conjugates of the places of `S`, and
 the vacuum elsewhere, for the Weil representation of the pair `(X, U)` with the characters
-`ν υ₁^{⌊n/2⌋}` on `U(X)` and `υ₁^{#b}` on `U(U)`. Here `Ψ` is a function of the `n × b` matrices
-over `E_S`, written as functions on `n × b`, and its transpose `x ↦ Ψ(xᵀ)` is
+`ν υ₁^{⌊n/2⌋}` on `U(X)` and `υ₁^{#b}` on `U(U)`. Here `f'` is a function of the `n × b` matrices
+over `E_S`, written as functions on `n × b`, and its transpose `x ↦ f'(xᵀ)` is
 `LocallyConstant.compactlySupported.congrLeftₗ` along the homeomorphism
 `Homeomorph.piCongrLeft (Equiv.prodComm n b)`. -/
 def thetaSmall {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
     (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
     [MeasurableSpace (adelicUnitaryGroup E u)] (μ : Measure (adelicUnitaryGroup E u))
     (y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns u s)))
-    (Ψ : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    (f' : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ) :
     adelicUnitaryGroup E s → ℂ :=
-  (W.pairThetaKernel (normOneAutomorphicRestriction W.υ ^ Fintype.card b)
-      (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇ hθ).thetaIntegral
+  (W.pairThetaKernel (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+      (normOneAutomorphicRestriction W.υ ^ Fintype.card b) h₄ h₇ hθ).thetaIntegral
     (U.rationalPoints.cutoffMeasure μ)
-    (W.localDatum (pairSigns u s) (indicatorOne_preimage_conjPlace_mul_star hS)
+    (W.localDatum (pairSigns u s) (indicatorOne_preimage_conjPlace_mul_star_eq_zero hS)
       (readsAt_restrictAt hSf).comp_star
       (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
         (Homeomorph.piCongrLeft (Y := fun _ ↦ ∀ w : S, w.val.adicCompletion E)
-          (Equiv.prodComm n b)) Ψ) y)
+          (Equiv.prodComm n b)) f') y)
 
-/-- The small theta integral at `g` is `∫ θ(ω(g, h)(y ⊗ (x ↦ Ψ(π(conj x)ᵀ))·vac)) dh` over
+/-- The small theta integral is the theta integral over `[U(U)]` of the pair theta kernel with the
+characters `ν υ₁^{⌊n/2⌋}` on `U(X)` and `υ₁^{#b}` on `U(U)`, at the datum
+`y ⊗ (x ↦ f'(π(conj x)ᵀ))·vac`. -/
+theorem thetaSmall_def {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E u)] (μ : Measure (adelicUnitaryGroup E u))
+    (y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns u s)))
+    (f' : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    W.thetaSmall h₄ h₇ ν hSf hS hθ μ y f' =
+      (W.pairThetaKernel (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+          (normOneAutomorphicRestriction W.υ ^ Fintype.card b) h₄ h₇ hθ).thetaIntegral
+        (U.rationalPoints.cutoffMeasure μ)
+        (W.localDatum (pairSigns u s) (indicatorOne_preimage_conjPlace_mul_star_eq_zero hS)
+          (readsAt_restrictAt hSf).comp_star
+          (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
+            (Homeomorph.piCongrLeft (Y := fun _ ↦ ∀ w : S, w.val.adicCompletion E)
+              (Equiv.prodComm n b)) f') y) :=
+  (rfl)
+
+/-- The small theta integral at `g` is `∫ θ(ω(g, h)(y ⊗ (x ↦ f'(π(conj x)ᵀ))·vac)) dh` over
 `[U(U)]`, for the Weil representation of the pair with the characters `ν υ₁^{⌊n/2⌋}` on `U(X)` and
 `υ₁^{#b}` on `U(U)`. -/
 theorem thetaSmall_apply {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
     (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
     [MeasurableSpace (adelicUnitaryGroup E u)] (μ : Measure (adelicUnitaryGroup E u))
     (y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns u s)))
-    (Ψ : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ)
+    (f' : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ)
     (g : adelicUnitaryGroup E s) :
-    W.thetaSmall h₄ h₇ ν hSf hS hθ μ y Ψ g =
-      ∫ h, θ (W.pairWeilRep s u (normOneAutomorphicRestriction W.υ ^ Fintype.card b)
-        (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)) h₄ h₇ (g, h)
-          (W.localDatum (pairSigns u s) (indicatorOne_preimage_conjPlace_mul_star hS)
+    W.thetaSmall h₄ h₇ ν hSf hS hθ μ y f' g =
+      ∫ h, θ (W.pairWeilRep s u (ν * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2))
+        (normOneAutomorphicRestriction W.υ ^ Fintype.card b) h₄ h₇ (g, h)
+          (W.localDatum (pairSigns u s) (indicatorOne_preimage_conjPlace_mul_star_eq_zero hS)
             (readsAt_restrictAt hSf).comp_star
             (LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
               (Homeomorph.piCongrLeft (Y := fun _ ↦ ∀ w : S, w.val.adicCompletion E)
-                (Equiv.prodComm n b)) Ψ) y))
+                (Equiv.prodComm n b)) f') y))
         ∂U.rationalPoints.cutoffMeasure μ := by
   rw [thetaSmall, FramedHermitianSpace.ThetaKernel.thetaIntegral_def, pairThetaKernel_omega,
     pairThetaKernel_theta]
