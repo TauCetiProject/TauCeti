@@ -66,7 +66,7 @@ structure BirkhoffEndpointData (q : ℂˣ) {n : Type*} [Fintype n] [DecidableEq 
   /-- Meromorphic gauge on `ℂ` from `C₀` to `A`. -/
   F₀ : GL n 𝓜₀
   /-- Gauge equation at `0`: `σ_q(F₀) C₀ = A F₀` on `ℂ`. -/
-  hF₀ : GeneralLinearGroup.map (rescalePlane q).toRingEquiv.toRingHom F₀ *
+  hF₀ : GeneralLinearGroup.map (rescalePlane q : 𝓜₀ →+* 𝓜₀) F₀ *
       GeneralLinearGroup.map (algebraMap ℂ 𝓜₀) C₀ =
     GeneralLinearGroup.map restrictRatFuncPlane.toRingHom A * F₀
   /-- Constant system matrix at `∞` (in the original `z`-shift). -/
@@ -74,7 +74,7 @@ structure BirkhoffEndpointData (q : ℂˣ) {n : Type*} [Fintype n] [DecidableEq 
   /-- Meromorphic gauge on `ℙ¹ \ {0}` from `CInf` to `A`. -/
   FInf : GL n 𝓜i
   /-- Gauge equation at `∞`: `σ_q(FInf) CInf = A FInf` on `ℙ¹ \ {0}`. -/
-  hFInf : GeneralLinearGroup.map (rescaleComplZero q).toRingEquiv.toRingHom FInf *
+  hFInf : GeneralLinearGroup.map (rescaleComplZero q : 𝓜i →+* 𝓜i) FInf *
       GeneralLinearGroup.map (algebraMap ℂ 𝓜i) CInf =
     GeneralLinearGroup.map restrictRatFuncComplZero.toRingHom A * FInf
 
@@ -170,10 +170,10 @@ private theorem local_gauge_infty_to_germ {q : ℂˣ} {n : ℕ} {A : GL (Fin n) 
   let D := GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInf
   let M := GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A
   have hd : MatrixDifferenceSystem.reverseMatrix σ D = D⁻¹ := by
-    rw [MatrixDifferenceSystem.reverseMatrix_eq]
-    -- The inverse ring equivalence of `σ` is the ring equivalence of the inverse rescaling.
-    exact congrArg Inv.inv
-      (map_algHom_map_algebraMap (meromorphicGerms.rescale q).symm.toAlgHom DInf)
+    dsimp only [σ, D]
+    rw [MatrixDifferenceSystem.reverseMatrix_eq, ← GeneralLinearGroup.map_eq_unitsMap,
+      AlgEquiv.toRingEquiv_symm, AlgEquiv.toRingEquiv_toRingHom,
+      ← AlgEquiv.toAlgHom_toRingHom (meromorphicGerms.rescale q).symm, map_algHom_map_algebraMap]
   have he := (MatrixDifferenceSystem.map_symm_mul_reverseMatrix_eq_mul_iff σ D
     (MatrixDifferenceSystem.reverseMatrix σ.symm M) GInf⁻¹.val).mpr (congrArg Units.val h1)
   rw [hd, MatrixDifferenceSystem.reverseMatrix_symm_reverseMatrix] at he
@@ -212,7 +212,7 @@ private theorem extendEndpointZero {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : �
         GeneralLinearGroup.map (meromorphicGerms.ofRatFunc (0 : ℂ)).toRingHom A * G₀⁻¹ =
       GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) C₀) :
     ∃ F₀ : GL (Fin n) 𝓜₀,
-      GeneralLinearGroup.map (rescalePlane q).toRingEquiv.toRingHom F₀ *
+      GeneralLinearGroup.map (rescalePlane q : 𝓜₀ →+* 𝓜₀) F₀ *
           GeneralLinearGroup.map (algebraMap ℂ 𝓜₀) C₀ =
         GeneralLinearGroup.map restrictRatFuncPlane.toRingHom A * F₀ := by
   have hH₀ : (G₀⁻¹ : GL (Fin n) (meromorphicGerms ℂ 0)).val.map (meromorphicGerms.rescale q) *
@@ -235,7 +235,7 @@ private theorem extendEndpointInfty {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {n : 
           (GeneralLinearGroup.map meromorphicGerms.ofRatFuncAtInfty.toRingHom A) * GInf⁻¹ =
       GeneralLinearGroup.map (algebraMap ℂ (meromorphicGerms ℂ 0)) DInf) :
     ∃ FInf : GL (Fin n) 𝓜i,
-      GeneralLinearGroup.map (rescaleComplZero q).toRingEquiv.toRingHom FInf *
+      GeneralLinearGroup.map (rescaleComplZero q : 𝓜i →+* 𝓜i) FInf *
           GeneralLinearGroup.map (algebraMap ℂ 𝓜i) DInf⁻¹ =
         GeneralLinearGroup.map restrictRatFuncComplZero.toRingHom A * FInf := by
   have hHInf0 : (GInf⁻¹ : GL (Fin n) (meromorphicGerms ℂ 0)).val.map
@@ -453,26 +453,28 @@ theorem eq_inv_mul_mul_of_map_comapQuotientZPowers [Fact (‖(q : ℂ)‖ < 1)]
   rw [AlgHom.toRingHom_eq_coe, ← hP', h0, hi, mul_inv_rev, map_mul, map_mul, map_inv, ← hP]
   simp only [mul_assoc]
 
+private theorem conjEndpoint_gauge {S : Type*} [CommRing S] [Algebra ℂ S]
+    (σ : S ≃ₐ[ℂ] S) (G : GL n ℂ) {F A' : GL n S} {C : GL n ℂ}
+    (hF : GeneralLinearGroup.map (σ : S →+* S) F *
+      GeneralLinearGroup.map (algebraMap ℂ S) C = A' * F) :
+    GeneralLinearGroup.map (σ : S →+* S) (F * GeneralLinearGroup.map (algebraMap ℂ S) G⁻¹) *
+      GeneralLinearGroup.map (algebraMap ℂ S) (G * C * G⁻¹) =
+        A' * (F * GeneralLinearGroup.map (algebraMap ℂ S) G⁻¹) := by
+  have hG : GeneralLinearGroup.map (σ : S →+* S) (GeneralLinearGroup.map (algebraMap ℂ S) G⁻¹) =
+      GeneralLinearGroup.map (algebraMap ℂ S) G⁻¹ := by
+    simpa only [AlgEquiv.toAlgHom_toRingHom] using map_algHom_map_algebraMap σ.toAlgHom G⁻¹
+  rw [map_mul, hG, mul_assoc, ← map_mul,
+    show G⁻¹ * (G * C * G⁻¹) = C * G⁻¹ by simp [mul_assoc],
+    map_mul, ← mul_assoc, hF, mul_assoc]
+
 /-- Conjugate the constant endpoint models by constant matrices `G₀, GInf ∈ GL n ℂ`. -/
 def conjEndpoint (G₀ GInf : GL n ℂ) : BirkhoffEndpointData q A where
   C₀ := G₀ * d.C₀ * G₀⁻¹
   F₀ := d.F₀ * GeneralLinearGroup.map (algebraMap ℂ 𝓜₀) G₀⁻¹
-  hF₀ := by
-    rw [map_mul]
-    -- The algebra and ring equivalences induce the same ring homomorphism.
-    erw [map_algHom_map_algebraMap (rescalePlane q).toAlgHom]
-    rw [mul_assoc,
-      ← map_mul, show G₀⁻¹ * (G₀ * d.C₀ * G₀⁻¹) = d.C₀ * G₀⁻¹ by simp [mul_assoc],
-      map_mul, ← mul_assoc, d.hF₀, mul_assoc]
+  hF₀ := conjEndpoint_gauge (rescalePlane q) G₀ d.hF₀
   CInf := GInf * d.CInf * GInf⁻¹
   FInf := d.FInf * GeneralLinearGroup.map (algebraMap ℂ 𝓜i) GInf⁻¹
-  hFInf := by
-    rw [map_mul]
-    -- The algebra and ring equivalences induce the same ring homomorphism.
-    erw [map_algHom_map_algebraMap (rescaleComplZero q).toAlgHom]
-    rw [mul_assoc,
-      ← map_mul, show GInf⁻¹ * (GInf * d.CInf * GInf⁻¹) = d.CInf * GInf⁻¹ by simp [mul_assoc],
-      map_mul, ← mul_assoc, d.hFInf, mul_assoc]
+  hFInf := conjEndpoint_gauge (rescaleComplZero q) GInf d.hFInf
 
 @[simp] theorem conjEndpoint_C₀ (G₀ GInf : GL n ℂ) :
     (d.conjEndpoint G₀ GInf).C₀ =
@@ -887,7 +889,11 @@ theorem connectionMatrix_ofConstant_one_eq_three_and_not_exists_gauge_half :
   let c := Units.mk0 (3 : ℂ) (by norm_num)
   have hc : c * 1⁻¹ ∈ Subgroup.zpowers q :=
     (exists_rescale_mul_eq_mul_iff_mem_zpowers q 1 c).mp
-      ⟨B.det, congrArg Units.val hd⟩
+      ⟨B.det, by
+        simpa only [Units.val_mul, Units.coe_map, ← RingHom.toMonoidHom_eq_coe,
+          RingHom.coe_toMonoidHom, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+          using congrArg Units.val hd⟩
+  -- Multiplying by `q²` puts the norm in the required annulus `(‖q‖, 1)`.
   have hm := (Subgroup.zpowers q).mul_mem hc ((Subgroup.zpowers q).pow_mem
     (Subgroup.mem_zpowers q) 2)
   exact TauCeti.notMem_zpowers_of_norm_lt_of_norm_lt_one

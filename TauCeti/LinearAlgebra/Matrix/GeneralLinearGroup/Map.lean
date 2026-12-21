@@ -397,21 +397,20 @@ theorem map_map_mul_map_algebraMap_eq_of_semiconj {K R S T n : Type*}
     (ρ : S →ₐ[K] T) (σS : S ≃ₐ[K] S) (σT : T ≃ₐ[K] T) (ιR : R →ₐ[K] S) (ιT : R →ₐ[K] T)
     (hσ : Function.Semiconj ρ σS σT) (hι : ∀ x, ρ (ιR x) = ιT x)
     {A : GL n R} {C : GL n K} {F : GL n S}
-    (hF : GeneralLinearGroup.map σS.toRingEquiv.toRingHom F *
-      GeneralLinearGroup.map (algebraMap K S) C = GeneralLinearGroup.map ιR.toRingHom A * F) :
-    GeneralLinearGroup.map (σT : T →+* T) (GeneralLinearGroup.map ρ.toRingHom F) *
+    (hF : GeneralLinearGroup.map (σS : S →+* S) F *
+      GeneralLinearGroup.map (algebraMap K S) C = GeneralLinearGroup.map (ιR : R →+* S) A * F) :
+    GeneralLinearGroup.map (σT : T →+* T) (GeneralLinearGroup.map (ρ : S →+* T) F) *
       GeneralLinearGroup.map (algebraMap K T) C =
-      GeneralLinearGroup.map ιT.toRingHom A * GeneralLinearGroup.map ρ.toRingHom F := by
-  have hσ' : ρ.toRingHom.comp σS.toRingEquiv.toRingHom =
-      σT.toRingEquiv.toRingHom.comp ρ.toRingHom := RingHom.ext fun x => hσ x
-  have hC := map_algHom_map_algebraMap ρ C
-  rw [← AlgHom.toRingHom_eq_coe] at hC
-  have h := congrArg (GeneralLinearGroup.map ρ.toRingHom) hF
-  rw [map_mul, map_mul, map_map_of_comp_eq _ _ _ hσ', hC,
-    map_map_of_comp_eq _ _ _ (RingHom.ext hι),
-    ← map_map_of_comp_eq ρ.toRingHom σT.toRingEquiv.toRingHom
-      (σT.toRingEquiv.toRingHom.comp ρ.toRingHom) rfl] at h
-  simpa only [RingEquiv.toRingHom_eq_coe, AlgEquiv.toRingEquiv_toRingHom] using h
+      GeneralLinearGroup.map (ιT : R →+* T) A * GeneralLinearGroup.map (ρ : S →+* T) F := by
+  have hσ' : (ρ : S →+* T).comp (σS : S →+* S) =
+      (σT : T →+* T).comp (ρ : S →+* T) := RingHom.ext fun x => hσ x
+  have hι' : (ρ : S →+* T).comp (ιR : R →+* S) = (ιT : R →+* T) := RingHom.ext hι
+  have h := congrArg (GeneralLinearGroup.map (ρ : S →+* T)) hF
+  rw [map_mul, map_mul, map_map_of_comp_eq _ _ _ hσ', map_algHom_map_algebraMap ρ,
+    map_map_of_comp_eq _ _ _ hι',
+    ← map_map_of_comp_eq (ρ : S →+* T) (σT : T →+* T)
+      ((σT : T →+* T).comp (ρ : S →+* T)) rfl] at h
+  exact h
 
 end Matrix.GeneralLinearGroup
 
