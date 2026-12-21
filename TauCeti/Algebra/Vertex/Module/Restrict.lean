@@ -24,6 +24,9 @@ support reasoning about generated relations. Stability, restriction and stable c
 are compatible with pullback along a vertex-algebra morphism; a surjective state map
 reflects stability and preserves the generated stable subspace.
 
+Stable subspaces of a restricted weak module correspond to stable subspaces of the ambient
+module, and generated stable subspaces may be computed in either.
+
 -/
 
 public section
@@ -56,6 +59,11 @@ theorem isStable_bot (B : A.WeakModule M) : B.IsStable ⊥ := by
 theorem isStable_top (B : A.WeakModule M) : B.IsStable ⊤ := by
   intro a n x _
   exact Submodule.mem_top
+
+/-- The intersection of two stable subspaces is stable. -/
+theorem IsStable.inf {B : A.WeakModule M} {p q : Submodule R M} (hp : B.IsStable p)
+    (hq : B.IsStable q) : B.IsStable (p ⊓ q) :=
+  fun a n x hx ↦ ⟨hp a n x hx.1, hq a n x hx.2⟩
 
 /-- A stable subspace carries a weak-module structure through the restricted fields.
 Each field is the restriction of the ambient field, and its modes agree after inclusion
@@ -96,6 +104,26 @@ theorem coe_ncoeff_restrict_apply (B : A.WeakModule M) (p : Submodule R M)
     ((((B.restrict p hB).field a)[[n]]) x : M) = ((B.field a)[[n]]) x := by
   simp only [restrict_field_apply, VertexOperator.coe_ncoeff_restrict_apply]
 
+/-- A subspace of a restricted weak module is stable exactly when its image in the ambient
+module is stable. -/
+theorem isStable_restrict_iff (B : A.WeakModule M) (p : Submodule R M) (hp : B.IsStable p)
+    (q : Submodule R p) : (B.restrict p hp).IsStable q ↔ B.IsStable (q.map p.subtype) := by
+  simp only [isStable_iff]
+  constructor
+  · rintro h a n _ ⟨x, hx, rfl⟩
+    exact ⟨_, h a n x hx, B.coe_ncoeff_restrict_apply p hp a n x⟩
+  · intro h a n x hx
+    obtain ⟨y, hy, hxy⟩ := h a n x ⟨x, hx, rfl⟩
+    rwa [← Subtype.ext (hxy.trans (B.coe_ncoeff_restrict_apply p hp a n x).symm)]
+
+/-- The part of a stable subspace lying in a stable subspace `p` is stable in the restricted
+weak module on `p`. -/
+theorem IsStable.comap_subtype {B : A.WeakModule M} {p q : Submodule R M} (hq : B.IsStable q)
+    (hp : B.IsStable p) : (B.restrict p hp).IsStable (q.comap p.subtype) := by
+  rw [isStable_iff]
+  intro a n x hx
+  rw [Submodule.mem_comap, Submodule.subtype_apply, coe_ncoeff_restrict_apply]
+  exact (B.isStable_iff q).1 hq a n x hx
 
 /-- The smallest all-mode stable subspace containing a given linear subspace. -/
 def stableClosure (B : A.WeakModule M) (p : Submodule R M) : Submodule R M :=
@@ -145,6 +173,20 @@ theorem stableClosure_mono (B : A.WeakModule M) {p p' : Submodule R M} (h : p �
 theorem stableClosure_eq (B : A.WeakModule M) (p : Submodule R M)
     (hp : B.IsStable p) : B.stableClosure p = p :=
   le_antisymm ((B.stableClosure_le p p hp).2 le_rfl) (B.le_stableClosure p)
+
+/-- Generating a stable subspace inside a restricted weak module gives the same subspace as
+generating it in the ambient module. -/
+theorem map_subtype_stableClosure_restrict (B : A.WeakModule M) (p : Submodule R M)
+    (hp : B.IsStable p) (q : Submodule R p) :
+    ((B.restrict p hp).stableClosure q).map p.subtype = B.stableClosure (q.map p.subtype) := by
+  apply le_antisymm
+  · rw [Submodule.map_le_iff_le_comap,
+      stableClosure_le _ _ _ ((B.isStable_stableClosure _).comap_subtype hp),
+      ← Submodule.map_le_iff_le_comap]
+    exact B.le_stableClosure _
+  · rw [stableClosure_le _ _ _
+      ((B.isStable_restrict_iff p hp _).1 ((B.restrict p hp).isStable_stableClosure q))]
+    exact Submodule.map_mono ((B.restrict p hp).le_stableClosure q)
 
 section Pullback
 
