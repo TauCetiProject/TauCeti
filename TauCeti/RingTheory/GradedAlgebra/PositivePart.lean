@@ -317,6 +317,7 @@ theorem _root_.AlgHom.forall_sub_algebraMap_mem_positivePart_iff_ker_eq (ε : A 
     rw [← hker, LinearMap.mem_ker]
     simp
 
+omit [GradedAlgebra 𝒜] in
 /-- For an augmentation vanishing on the positive part, an augmentation derivation vanishes on
 products of positive-part elements. -/
 theorem map_mul_eq_zero_of_augmentationLeibniz {M : Type*} [AddCommMonoid M] [Module R M]
