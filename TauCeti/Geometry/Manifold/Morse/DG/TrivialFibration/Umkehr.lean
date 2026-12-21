@@ -39,11 +39,13 @@ boundary, such a class exists
 Over a ring whose only unit is `1`, such as `ZMod 2`, the Umkehr map keeps the component at the
 maximum, read through a morphism to a system on which the loops act through their augmentation
 (`cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_of_subsingleton_units`,
-in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`), and the shriek map takes its
-value: the component at the point of `i_! v`, sent by the morphism to the cohomology of `𝓕`, is
-the class of `α`
+in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`). So, for any Morse–Smale map
+`φ`, without assuming that `x_max` is the only critical point of `-f₀`, the component at `x_max`
+of the Umkehr map `φ_! v`, sent by the morphism to the cohomology of `𝓕`, is the class of `α`
 (`cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_eq_homologyπ_crossChain`).
-For the trivial fibration below, with transport as the morphism, this is `i_!([B] × α) = α`.
+For the inclusion of a point, where `x_max` is the only critical point of `-f₀`, `φ_!` is the
+shriek map `i_!` and this component determines `i_! v`; for the trivial fibration below, with
+transport as the morphism, it reads `i_!([B] × α) = α`.
 
 For the trivial fibration, the DG local system of the fibration theorem is not `C_*(F)` but the
 chains `C_*(F')` on the fibre of its Moore-path replacement, which transport to `C_*(F)` by a
@@ -66,8 +68,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`:
   quasi-isomorphism of coefficients and a cycle `α` that is not a boundary, a class sent to
   `[α × b]` exists and lives over the fundamental class.
 * `cohomologyMap_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_of_eq_homologyπ_crossChain`:
-  over a ring whose only unit is `1`, the shriek map of a point sends a class sent to `[α × b]` to
-  the class of `α`.
+  over a ring whose only unit is `1`, the component at `x_max` of the Umkehr map of a class sent to
+  `[α × b]` is sent to the class of `α`; for the shriek map of a point, `i_!([B] × α) = α`.
 * `shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_transportLocalSystemHom_fst_eq_crossChain`: the
   iff for the trivial fibration, through transport `C_*(F') → C_*(F)`.
 * `exists_transportLocalSystemHom_fst_eq_crossChain_and_shiftMap_dgMorseComplexUmkehrHom_ne_zero`:
@@ -266,12 +268,15 @@ theorem exists_homologyMap_eq_homologyπ_crossChain_and_shiftMap_dgMorseComplexU
     hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓖 hxmax hzmax hall hT hμ hφ v).1 h0)⟩
 
 include h h₀ h₁ hf₀ hxmax hzmax in
-/-- **The value of the shriek map of a point on cross products.** Under the hypotheses of
-`shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain`, but with
-`ψ` not required to be injective on cohomology, let `1` be the only unit of `R`, as for `ZMod 2`.
-If a morphism `ψ : 𝓖 → 𝓕` sends a class `v` to the class of the cross product `α × b`, then the
-component at the point `x_max` of `i_! v`, read in the cohomology of `𝓖` and sent by `ψ` to that
-of `𝓕`, is the class of `α`: `i_!([B] × α) = α`.
+/-- **The component at the maximum of the Umkehr map on cross products.** Under the hypotheses of
+`shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_homologyMap_eq_homologyπ_crossChain`, but without
+`hall` (`x_max` need not be the only critical point of `-f₀`) and with `ψ` not required to be
+injective on cohomology, let `1` be the only unit of `R`, as for `ZMod 2`. If a morphism
+`ψ : 𝓖 → 𝓕` sends a class `v` to the class of the cross product `α × b`, then the component at
+`x_max` of the Umkehr map `φ_! v`, read in the cohomology of `𝓖` and sent by `ψ` to that of `𝓕`,
+is the class of `α`. When `x_max` is the only critical point of `-f₀`, as for the inclusion `i`
+of a point, `φ_!` is the shriek map `i_!` and this component determines `i_! v`, so this reads
+`i_!([B] × α) = α`.
 
 For the trivial fibration `Y × F → Y`, `𝓖` is the DG local system `C_*(F')` of the fibration
 theorem, `𝓕` the chains `C_*(F)` on the fibre, and `ψ` transport, a quasi-isomorphism
