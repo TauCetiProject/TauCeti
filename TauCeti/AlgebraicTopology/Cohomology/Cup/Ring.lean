@@ -529,23 +529,13 @@ theorem bijective_singularCohomologyAlgHom (f : X ⟶ Y)
     (hf : ∀ n, IsIso (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{w} k)) (k := k)
       (M := 𝟙_ (ModuleCat.{w} k)) f n)) :
     Function.Bijective (singularCohomologyAlgHom (k := k) f) := by
-  refine ⟨fun x y hxy ↦ DirectSum.ext fun n ↦ ?_, fun z ↦ ?_⟩
-  · -- Each component of the pullback is an injective map.
-    have h := congrArg (· n) hxy
-    simp only [singularCohomologyAlgHom_apply] at h
-    exact (ConcreteCategory.injective_of_mono_of_preservesPullback
-      (TopCat.singularCohomologyMap f n)) h
-  · -- Each homogeneous class is the pullback of a homogeneous class.
-    induction z using DirectSum.induction_on with
-    | zero => exact ⟨0, map_zero _⟩
-    | add x y hx hy =>
-      obtain ⟨x', rfl⟩ := hx
-      obtain ⟨y', rfl⟩ := hy
-      exact ⟨x' + y', map_add _ x' y'⟩
-    | of n a =>
-      refine ⟨DirectSum.of _ n (inv (TopCat.singularCohomologyMap f n) a), ?_⟩
-      rw [singularCohomologyAlgHom_of, ← ConcreteCategory.comp_apply, IsIso.inv_hom_id,
-        ConcreteCategory.id_apply]
+  -- The pullback is the direct sum of the pullbacks in each degree.
+  have h : ⇑(singularCohomologyAlgHom (k := k) f) =
+      DirectSum.lmap (fun n ↦ (TopCat.singularCohomologyMap f n).hom) :=
+    funext fun x ↦ DirectSum.ext fun n ↦ singularCohomologyAlgHom_apply f x n
+  rw [h]
+  exact ⟨(DirectSum.lmap_injective _).2 fun n ↦ (ConcreteCategory.bijective_of_isIso _).1,
+    (DirectSum.lmap_surjective _).2 fun n ↦ (ConcreteCategory.bijective_of_isIso _).2⟩
 
 /-- **Pullback on the even cohomology ring**: a continuous map `f : X ⟶ Y` induces a
 homomorphism of commutative `k`-algebras `⨁ i, H²ⁱ(Y; k) → ⨁ i, H²ⁱ(X; k)`, given in each degree

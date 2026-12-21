@@ -149,6 +149,8 @@ theorem exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq
       β ≫ TopCat.ofHom ⟨totalSpaceMap (P := MapFiber (torusModelProj ι n)) V.subtype,
         continuous_totalSpaceMap _ continuous_subtypeVal⟩ := by
     refine TopCat.hom_ext (ContinuousMap.ext fun y ↦ ?_)
+    simp only [β, TopCat.hom_comp, TopCat.hom_ofHom, ContinuousMap.comp_apply,
+      ContinuousMap.coe_mk, Function.comp_apply]
     exact totalSpaceMap_comp i V.subtype _
   have hproj : β ≫ AssociatedBundle.projHom (ι → sphere (0 : ℂ) 1)
       (MapFiber (torusModelProj ι n)) V = TopCat.ofHom ContinuousMap.fst := by
