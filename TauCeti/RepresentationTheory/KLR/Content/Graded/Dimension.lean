@@ -62,15 +62,36 @@ section Decomposition
 
 variable [DirectSum.Decomposition (contentGradedPiece P (n := n) ν)]
 
+/-- When its homogeneous spans form a decomposition, the normal forms `ψ_w y^a e(i)` of degree
+`d` with `i` of content `ν`, for the chosen reduced expressions of `permCoxeterSystem n`, form a
+basis of the piece of degree `d` of a fixed-content algebra `R(ν)`. -/
+def contentGradedPieceBasis (d : ℤ) :
+    Module.Basis {x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × {i : Fin n → I // content i = ν} //
+      A.permutationDegree x.1 x.2.2 +
+        Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2.val r)) x.2.1 = d} k
+      (contentGradedPiece P (n := n) ν d) :=
+  let cs := permCoxeterSystem n
+  InternalGrading.basisDecompositionPiece
+    (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
+      cs.wordProd_reducedWord) _ _
+    (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _) d
+
+/-- The basis of a homogeneous piece of `R(ν)` consists of the fixed-content quiver Hecke basis
+vectors of that degree. -/
+@[simp]
+theorem coe_contentGradedPieceBasis_apply (d : ℤ) (x) :
+    (contentGradedPieceBasis P n ν d x :
+      (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner) =
+      contentBasisOfReducedWords P n ν (permCoxeterSystem n).reducedWord
+        (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord
+        x.val :=
+  InternalGrading.coe_basisDecompositionPiece_apply _ _ _ _ _ _
+
 /-- When its homogeneous spans form a decomposition, every homogeneous piece of a fixed-content
 algebra `R(ν)` is free over the coefficient ring. -/
 instance instFreeContentGradedPiece (d : ℤ) :
     Module.Free k (contentGradedPiece P (n := n) ν d) :=
-  let cs := permCoxeterSystem n
-  .of_basis (InternalGrading.basisDecompositionPiece
-    (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
-      cs.wordProd_reducedWord) _ _
-    (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _) d)
+  .of_basis (contentGradedPieceBasis P n ν d)
 
 /-- When its homogeneous spans form a decomposition, the rank of the piece of degree `d` of a
 fixed-content algebra `R(ν)` over a nonzero coefficient ring is the number of triples `(w, a, i)`,
@@ -80,11 +101,7 @@ theorem finrank_contentGradedPiece [Nontrivial k] (d : ℤ) :
       Nat.card {x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × {i : Fin n → I // content i = ν} //
         A.permutationDegree x.1 x.2.2 +
           Finsupp.weight (fun r => 2 * A.symmetrizer (x.2.2.val r)) x.2.1 = d} :=
-  let cs := permCoxeterSystem n
-  Module.finrank_eq_nat_card_basis (InternalGrading.basisDecompositionPiece
-    (contentBasisOfReducedWords P n ν cs.reducedWord cs.isReduced_reducedWord
-      cs.wordProd_reducedWord) _ _
-    (contentBasisOfReducedWords_mem_contentGradedPiece P n ν _ _ _) d)
+  Module.finrank_eq_nat_card_basis (contentGradedPieceBasis P n ν d)
 
 /-- When its homogeneous spans form a decomposition, the homogeneous pieces of a fixed-content
 algebra `R(ν)` are finite free and vanish in sufficiently negative degree. -/

@@ -812,6 +812,30 @@ def shiftedWeightEqEquivSigma (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
       (Equiv.sigmaCongrRight fun j ↦ Equiv.subtypeEquivRight
         (q := fun a ↦ (weight (w j) a : ℤ) = d - s j) fun a ↦ by omega)
 
+omit [Finite σ] in
+/-- The label of `shiftedWeightEqEquivSigma` is the label of the pair. -/
+@[simp]
+theorem shiftedWeightEqEquivSigma_apply_fst (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (x : {x : β × (σ →₀ ℕ) // s x.1 + weight (w x.1) x.2 = d}) :
+    (shiftedWeightEqEquivSigma s w d x).1 = x.val.1 := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
+omit [Finite σ] in
+/-- The exponent vector of `shiftedWeightEqEquivSigma` is the exponent vector of the pair. -/
+@[simp]
+theorem coe_shiftedWeightEqEquivSigma_apply_snd (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (x : {x : β × (σ →₀ ℕ) // s x.1 + weight (w x.1) x.2 = d}) :
+    ((shiftedWeightEqEquivSigma s w d x).2 : σ →₀ ℕ) = x.val.2 := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
+omit [Finite σ] in
+/-- The inverse of `shiftedWeightEqEquivSigma` reassembles the label and exponent vector. -/
+@[simp]
+theorem coe_shiftedWeightEqEquivSigma_symm_apply (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (j : β) (a : {a : σ →₀ ℕ // (weight (w j) a : ℤ) = d - s j}) :
+    ((shiftedWeightEqEquivSigma s w d).symm ⟨j, a⟩ : β × (σ →₀ ℕ)) = (j, a.val) := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
 end Count
 
 end Finsupp
