@@ -38,7 +38,7 @@ namespace CommAlgCat.Hom
 
 variable (K) in
 /-- Tensoring a map on the right intertwines automorphisms tensored on the left. -/
-theorem rTensorRingHom_comp_lTensorRingEquiv
+theorem rTensor_toRingHom_comp_lTensorRingEquiv
     {R S : CommAlgCat.{w} k} (f : R ⟶ S) (σ : K ≃ₐ[k] K) :
     (Algebra.TensorProduct.rTensor K f.hom).toRingHom.comp (σ.lTensorRingEquiv R).toRingHom =
       (σ.lTensorRingEquiv S).toRingHom.comp (Algebra.TensorProduct.rTensor K f.hom).toRingHom := by
