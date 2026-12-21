@@ -54,7 +54,8 @@ Morse-side algebraic input to the reference's naturality of the shriek map of th
 point under maps of fibrations (Proposition 2.12) and to its Corollary 2.13, where the hypothesis
 on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. The component at the
 maximum is related to the shriek map in `TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr`
-(see below), but Proposition 2.12 and Corollary 2.13 themselves are not stated.
+(see below); Proposition 2.12 and Corollary 2.13, read through the shriek map, are in
+`TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr.LivesOver`.
 
 The same component is defined on the superlevel DG Morse complex
 `𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩` (`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelComplex`) of a level
