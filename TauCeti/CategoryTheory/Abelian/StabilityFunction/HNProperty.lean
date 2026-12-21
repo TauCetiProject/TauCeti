@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Abelian.Subobject.SecondIsomorphism
 import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
@@ -325,7 +324,7 @@ private lemma nonempty_hnFiltration_subobject
       Z.phase (cokernel (Subobject.ofLE M X hMX.le)) < Z.phase (F.factor i) by
     obtain ⟨F, hF⟩ := this
     have hE : (ShortComplex.mk _ _ (cokernel.condition (Subobject.ofLE M X hMX.le))).ShortExact :=
-      cokernelSequence_shortExact _
+      { exact := ShortComplex.exact_cokernel _ }
     exact ⟨.ofShortExact hE F (.single (isSemistable_cokernel_ofLE Z hMX.le hMdq.ss))
       fun i hi j hj => (Abelian.HNFiltration.phase_factor_single _ hj).trans_lt (hF i hi)⟩
   rcases eq_or_ne M ⊥ with rfl | hM
@@ -360,7 +359,7 @@ private lemma nonempty_hnFiltration_of_wellFounded
   obtain ⟨F⟩ := nonempty_hnFiltration_subobject Z hS hQ ⊤
   -- The inclusion of `⊤` in `E` is an isomorphism, so its cokernel is zero.
   have hE : (ShortComplex.mk _ _ (cokernel.condition (⊤ : Subobject E).arrow)).ShortExact :=
-    cokernelSequence_shortExact _
+    { exact := ShortComplex.exact_cokernel _ }
   exact ⟨.ofShortExact hE F (.ofIsZero (isZero_cokernel_of_epi _)) (by simp)⟩
 
 end Lattice

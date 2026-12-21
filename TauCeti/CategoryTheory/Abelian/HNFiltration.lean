@@ -143,7 +143,7 @@ omit [Abelian C] in
 /-- For phases in a linear order, when objects of `P` are nonzero, hom-vanishing makes the phase
 invariant under isomorphisms between objects of `P`. -/
 lemma HomVanishing.phase_eq_of_iso [HasZeroMorphisms C] [LinearOrder T] {P : ObjectProperty C}
-    {φ : C → T} [P.NotIsZero] [P.HomVanishing φ] {X Y : C} (e : X ≅ Y) (hX : P X) (hY : P Y) :
+    (φ : C → T) [P.NotIsZero] [P.HomVanishing φ] {X Y : C} (e : X ≅ Y) (hX : P X) (hY : P Y) :
     φ X = φ Y := by
   have le {X Y : C} (e : X ≅ Y) (hX : P X) (hY : P Y) : φ X ≤ φ Y :=
     le_of_not_gt fun h =>
@@ -306,10 +306,9 @@ noncomputable def factorZeroIso (F : HNFiltration P φ E) (h : F.n ≤ 1) : F.fa
 /-- `factorZeroIso` is induced by the inclusion of the first step, which is `⊤`. -/
 @[reassoc (attr := simp)]
 lemma π_factorZeroIso_hom (F : HNFiltration P φ E) (h : F.n ≤ 1) :
-    cokernel.π (Subobject.ofLE _ _ (F.monotone_chain (Nat.le_succ 0))) ≫
-      (F.factorZeroIso h).hom = (F.chain 1).arrow :=
-  (SubquotientPresentation.cokernel_π_isoOfEq_hom _ (SubquotientPresentation.refl E) _ _).trans
-    (by simp)
+    cokernel.π (Subobject.ofLE _ (F.chain 1) (F.monotone_chain zero_le_one)) ≫
+      (F.factorZeroIso h).hom = (F.chain 1).arrow := by
+  simp [factorZeroIso]
 
 /-- When `P` is closed under isomorphisms and the Harder–Narasimhan filtrations of `E` are unique, a
 Harder–Narasimhan filtration of `E` has exactly one factor exactly when `E` lies in `P`. -/
@@ -391,7 +390,7 @@ instance instSubsingleton : Subsingleton (HNFiltration P φ E) := by
 lemma phase_factor_single [P.IsClosedUnderIsomorphisms] (hE : P E) {i : ℕ}
     (hi : i < (single (φ := φ) hE).n) : φ ((single (φ := φ) hE).factor i) = φ E := by
   obtain rfl : i = 0 := by simpa using hi
-  exact HomVanishing.phase_eq_of_iso (factorZeroIso _ (single_n hE).le)
+  exact HomVanishing.phase_eq_of_iso φ (factorZeroIso _ (single_n hE).le)
     (isSemistable_factor _ _ hi) hE
 
 end LinearOrder
@@ -481,7 +480,7 @@ noncomputable def ofShortExact (hS : S.ShortExact) (F : HNFiltration P φ S.X₁
   phase_factor_lt i j hij hj := by
     -- The factors are isomorphic to those of `F` and `G`, so have the same phases.
     have hφ {X Y : C} (e : X ≅ Y) (hY : P Y) : φ X = φ Y :=
-      HomVanishing.phase_eq_of_iso e (P.prop_of_iso e.symm hY) hY
+      HomVanishing.phase_eq_of_iso φ e (P.prop_of_iso e.symm hY) hY
     have hF {i : ℕ} (hi : i < F.n) :=
       hφ (shortExactFactorIsoOfLT hS F G hi) (F.isSemistable_factor i hi)
     have hG {j : ℕ} (hj : j < G.n) :=
@@ -541,12 +540,12 @@ lemma π_ofShortExactFactorIsoOfLT_hom {i : ℕ} (hi : i < F.n) :
   haveI := hS.mono_f
   (SubquotientPresentation.cokernel_π_isoOfEq_hom _
     ((SubquotientPresentation.ofMono S.f).subquotient _ _ (F.monotone_chain i.le_succ)) _ _).trans
-    (congrArg _ (SubquotientPresentation.π_subquotient _ _ _ _))
+    (by simp only [SubquotientPresentation.π_subquotient', Subobject.ofLE_comp_ofLE_assoc])
 
 /-- The first factors of `ofShortExact` have the phases of the factors of `F`. -/
 lemma phase_factor_ofShortExact_of_lt {i : ℕ} (hi : i < F.n) :
     φ ((ofShortExact hS F G h).factor i) = φ (F.factor i) :=
-  HomVanishing.phase_eq_of_iso (ofShortExactFactorIsoOfLT hS F G h hi)
+  HomVanishing.phase_eq_of_iso φ (ofShortExactFactorIsoOfLT hS F G h hi)
     (isSemistable_factor _ i (by rw [ofShortExact_n]; omega)) (F.isSemistable_factor i hi)
 
 /-- The isomorphism from the `(F.n + j)`-th factor of `ofShortExact` to the `j`-th factor of `G`. -/
@@ -563,19 +562,17 @@ lemma π_ofShortExactFactorIsoAdd_hom {i j : ℕ} (hi : F.n + j = i) :
         (ofShortExactFactorIsoAdd hS F G h hi).hom =
       Subobject.ofLE _ ((Subobject.pullback S.g).obj (G.chain (j + 1)))
           (by rw [← ofShortExact_chain_add hS F G h, ← add_assoc, hi]) ≫
-        Subobject.pullbackπ S.g (G.chain (j + 1)) ≫ cokernel.π _ := by
-  have := hS.epi_g
-  refine (SubquotientPresentation.cokernel_π_isoOfEq_hom _
-    ((SubquotientPresentation.ofEpiTop S.g).subquotient _ _ (G.monotone_chain j.le_succ))
-    _ _).trans ?_
-  rw [SubquotientPresentation.π_subquotient, SubquotientPresentation.preimageπ_ofEpiTop,
-    Category.assoc]
-  exact Subobject.ofLE_comp_ofLE_assoc _ _ _ _ _ _
+        Subobject.pullbackπ S.g (G.chain (j + 1)) ≫ cokernel.π _ :=
+  haveI := hS.epi_g
+  (SubquotientPresentation.cokernel_π_isoOfEq_hom _
+    ((SubquotientPresentation.ofEpiTop S.g).subquotient _ _ (G.monotone_chain j.le_succ)) _ _).trans
+    (by simp only [SubquotientPresentation.π_subquotient',
+      SubquotientPresentation.preimageπ_ofEpiTop, Category.assoc, Subobject.ofLE_comp_ofLE_assoc])
 
 /-- The factors of `ofShortExact` from the `F.n`-th on have the phases of the factors of `G`. -/
 lemma phase_factor_ofShortExact_add {i j : ℕ} (hi : F.n + j = i) (hj : j < G.n) :
     φ ((ofShortExact hS F G h).factor i) = φ (G.factor j) :=
-  HomVanishing.phase_eq_of_iso (ofShortExactFactorIsoAdd hS F G h hi)
+  HomVanishing.phase_eq_of_iso φ (ofShortExactFactorIsoAdd hS F G h hi)
     (isSemistable_factor _ i (by rw [ofShortExact_n]; omega)) (G.isSemistable_factor j hj)
 
 end ShortExact

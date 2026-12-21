@@ -607,6 +607,15 @@ lemma π_subquotient (I K : Subobject X) (h : I ≤ K) :
   -- well-typed, so `π_trans` applies with `P.preimageπ K` as the restricted projection.
   (P.π_trans _).trans (congrArg (P.preimageπ K ≫ ·) (π_quotient I K h))
 
+/-- The projection of the presentation of the cokernel of `I ≤ K`, as a morphism out of
+`P.preimage K`. -/
+lemma π_subquotient' (I K : Subobject X) (h : I ≤ K) :
+    (P.subquotient I K h).π = ofLE _ (P.preimage K) (P.subquotient_Z I K h).le ≫
+      P.preimageπ K ≫ cokernel.π (ofLE I K h) := by
+  rw [π_subquotient]
+  -- `(P.subquotient I K h).Z` is `P.preimage K` by definition (`subquotient_Z`).
+  exact (ofLE_self_comp _ _).symm
+
 /-- Taking preimages along the presentation of a cokernel is taking preimages first along the
 presentation of that cokernel inside `X`, which identifies its subobjects with the interval
 `[I, K]`. -/
@@ -796,10 +805,11 @@ lemma π_isoOfEq_hom (P' : SubquotientPresentation A Y) (hB : P.B = P'.B) (hZ : 
 /-- `π_isoOfEq_hom` for the presentation of the cokernel of a pair `I ≤ K` of subobjects: the
 cokernel projection followed by the isomorphism to an object presented by `I` and `K` is the
 projection of that presentation. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma cokernel_π_isoOfEq_hom {I K : Subobject A} (h : I ≤ K) (Q : SubquotientPresentation A Y)
-    (hB : I = Q.B) (hZ : K = Q.Z) :
-    cokernel.π (ofLE I K h) ≫ ((quotient I K h).isoOfEq Q hB hZ).hom = ofLE K Q.Z hZ.le ≫ Q.π := by
+    (hB : (quotient I K h).B = Q.B) (hZ : (quotient I K h).Z = Q.Z) :
+    cokernel.π (ofLE I K h) ≫ ((quotient I K h).isoOfEq Q hB hZ).hom =
+      ofLE K Q.Z ((quotient_Z I K h).ge.trans hZ.le) ≫ Q.π := by
   rw [← π_quotient]
   -- `(quotient I K h).Z` is `K` by definition (`quotient_Z`).
   exact (quotient I K h).π_isoOfEq_hom Q hB hZ
