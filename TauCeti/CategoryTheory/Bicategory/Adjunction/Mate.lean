@@ -39,6 +39,8 @@ inverse unit and inverse counit, giving `Equivalence.mateIsoEquiv`.
   `CategoryTheory.Bicategory.Adjunction.mateEquiv_symm_comp_whiskerRight`,
   `CategoryTheory.Bicategory.Adjunction.whiskerLeft_comp_mateEquiv_eq_iff`: naturality of
   `mateEquiv` and its inverse with respect to `2`-morphisms between the vertical `1`-morphisms;
+* `CategoryTheory.Bicategory.Adjunction.conjugateEquiv_eq_iff_counit`: a `2`-cell is the conjugate
+  of another exactly when the two intertwine the specified counits;
 * `CategoryTheory.Bicategory.Adjunction.unit_mateEquiv`,
   `CategoryTheory.Bicategory.Adjunction.unit_mateEquiv_symm`,
   `CategoryTheory.Bicategory.Adjunction.mateEquiv_counit`,
@@ -113,6 +115,38 @@ theorem conjugateEquiv_eq_iff {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶
     mateEquiv_eq_iff, homEquiv₁_symm_apply, homEquiv₂_apply]
   simp
   simp only [← Category.assoc, cancel_mono, eq_comm]
+
+/-- Two 2-cells are conjugate exactly when they intertwine the specified counits. Thus the
+conjugate of `α : l₂ ⟶ l₁` is the unique `β : r₁ ⟶ r₂` with `β ▷ l₂ ≫ adj₂.counit` equal to
+`r₁ ◁ α ≫ adj₁.counit`. -/
+theorem conjugateEquiv_eq_iff_counit {a b : B} {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a}
+    (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) (α : l₂ ⟶ l₁) (β : r₁ ⟶ r₂) :
+    conjugateEquiv adj₁ adj₂ α = β ↔
+      β ▷ l₂ ≫ adj₂.counit = r₁ ◁ α ≫ adj₁.counit := by
+  have hA : conjugateEquiv adj₁ adj₂ α =
+      adj₂.homEquiv₂ (r₁ ◁ α ≫ adj₁.counit) ≫ (λ_ r₂).hom := by
+    rw [conjugateEquiv_apply', homEquiv₂_apply]
+    simp only [comp_whiskerRight, Category.assoc]
+    bicategory
+  have hB : β = adj₂.homEquiv₂ (β ▷ l₂ ≫ adj₂.counit) ≫ (λ_ r₂).hom := by
+    have h1 : adj₂.homEquiv₂.symm (β ≫ (λ_ r₂).inv) = β ▷ l₂ ≫ adj₂.counit := by
+      rw [homEquiv₂_symm_apply]
+      simp only [comp_whiskerRight, Category.assoc]
+      bicategory
+    have h2 := adj₂.homEquiv₂.apply_symm_apply (β ≫ (λ_ r₂).inv)
+    rw [h1] at h2
+    rw [h2]
+    simp
+  have hinj : ∀ θ θ' : r₁ ≫ l₂ ⟶ 𝟙 b,
+      adj₂.homEquiv₂ θ ≫ (λ_ r₂).hom = adj₂.homEquiv₂ θ' ≫ (λ_ r₂).hom → θ = θ' :=
+    fun θ θ' h => adj₂.homEquiv₂.injective ((cancel_mono _).1 h)
+  rw [hA]
+  constructor
+  · intro h
+    exact (hinj _ _ (h.trans hB)).symm
+  · intro h
+    rw [← h]
+    exact hB.symm
 
 section Naturality
 

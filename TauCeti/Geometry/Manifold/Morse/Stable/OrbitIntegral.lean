@@ -1,0 +1,279 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Local.Basic
+public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.ModelTransport
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.MeasureTheory.Integral.Asymptotics
+import Mathlib.MeasureTheory.Integral.ExpDecay
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+
+/-!
+# Integrals of one-forms along the orbits of a pseudo-gradient
+
+Let `X` be a pseudo-gradient adapted to a Morse function `f` on a compact manifold. Every orbit
+`s ↦ Φ_s y` of `X` converges to a critical point `q` as `s → ∞` and to a critical point `p` as
+`s → -∞`, so it is a trajectory from `p` to `q`. This file integrates a smooth `1`-form `φ` along
+it: the **orbit integral** (`TauCeti.IsAdaptedPseudoGradient.orbitIntegral`) is
+
+`∫_{-∞}^{∞} φ(Φ_s y)(X(Φ_s y)) ds`,
+
+the integral of `φ` over the trajectory through `y`, oriented in the direction of `X`. These are
+the integrals over the unstable manifolds of the critical points of index `1` that enter the
+Witten integration map of Helffer and Sjöstrand.
+
+**Exponential decay.** The integrand converges, since it decays exponentially at both ends. Near
+`q`, in a Morse chart in which `X` is the linear field `z ↦ (-wᵢ zᵢ)ᵢ` with weights `wᵢ = ±1`, the
+orbit eventually follows the linear flow, and its coordinates of negative weight vanish since it
+tends to `q`; so its coordinates are `e^{-s} z` for a fixed `z`. A function `G` differentiable at
+`q` with `G q = 0` is `O(‖z‖)` near `q` in these coordinates, so `G (Φ_s y) = O(e^{-s})` as
+`s → ∞` (`TauCeti.IsAdaptedPseudoGradient.isBigO_comp_flow_atTop`). Reversing the flow gives
+`G (Φ_s y) = O(e^{s})` as `s → -∞` when `y` lies on the unstable manifold of a critical point
+(`TauCeti.IsAdaptedPseudoGradient.isBigO_comp_flow_atBot`). The integrand is such a function
+`G = φ(·)(X ·)`, which vanishes at the critical points, where `X` does. Hence it is integrable
+(`TauCeti.IsAdaptedPseudoGradient.integrable_orbitIntegrand`), and the orbit integral is linear
+in `φ` (`TauCeti.IsAdaptedPseudoGradient.orbitIntegralₗ`).
+
+**The fundamental theorem of calculus.** For the differential of a function `ψ`, the integrand is
+the derivative of `s ↦ ψ(Φ_s y)`, and the orbit integral is the difference `ψ(q) - ψ(p)` of the
+values at the ends of the trajectory
+(`TauCeti.IsAdaptedPseudoGradient.orbitIntegral_mextDerivₗ`).
+
+## Main definitions
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `orbitIntegral`: the integral of a `1`-form along the orbit of a point.
+* `orbitIntegralₗ`: the same, as a linear map on smooth `1`-forms.
+
+## Main results
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `isBigO_comp_flow_atTop`, `isBigO_comp_flow_atBot`: a function differentiable at a critical
+  point and vanishing there decays exponentially along the orbits converging to it.
+* `integrable_orbitIntegrand`: a smooth `1`-form evaluated on the velocity of an orbit is
+  integrable over the line.
+* `orbitIntegral_eq_zero_of_forall_apply_flow_eq_zero`: the orbit integral of a `1`-form vanishes
+  along an orbit on which the form vanishes.
+* `orbitIntegral_mextDerivₗ`: the orbit integral of an exact form `dψ` along a trajectory from `p`
+  to `q` is `ψ(q) - ψ(p)`.
+
+## References
+
+* B. Helffer and J. Sjöstrand, *Puits multiples en mécanique semi-classique IV: étude du
+  complexe de Witten*, Comm. Partial Differential Equations **10** (1985), 245–340 (integration
+  over the unstable manifolds).
+* M. Audin and M. Damian, *Morse Theory and Floer Homology*, Springer Universitext, 2014,
+  Section 2.1 (the flow near a critical point).
+-/
+
+public section
+
+noncomputable section
+
+open Asymptotics Filter MeasureTheory Set Topology
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+
+namespace IsAdaptedPseudoGradient
+
+/-! ### Exponential decay along an orbit -/
+
+section Decay
+
+variable {hX : IsAdaptedPseudoGradient f X} {c y : M} {G : M → ℝ}
+
+/-- **Exponential decay near the end of an orbit.** If `y` lies on the stable manifold of `c` and
+`G` is differentiable at `c` with `G c = 0`, then `G (Φ_s y) = O(e^{-s})` as `s → ∞`. -/
+theorem isBigO_comp_flow_atTop (hy : y ∈ hX.flow.stableSet c)
+    (hG : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) G c) (hGc : G c = 0) :
+    (fun s ↦ G (hX.flow s y)) =O[atTop] fun s ↦ Real.exp (-s) := by
+  obtain ⟨φ, hφ⟩ := hX.exists_morseChart c (hX.mfderiv_eq_zero_of_mem_stableSet hy)
+  obtain ⟨ρ, hρ, hcontr⟩ := hX.exists_forall_coord_flow_eq_exp_smul φ hφ
+  obtain ⟨T, hT, hTρ⟩ :=
+    ((Flow.mem_stableSet.1 hy).eventually (φ.eventually_mem_source_norm_coord_lt hρ)).exists
+  set z := φ.coord (φ.toChart (hX.flow T y))
+  -- After the time `T` the orbit has coordinates `e^{-u} z`.
+  have hflow (u : ℝ) (hu : 0 ≤ u) :
+      hX.flow (u + T) y = φ.toChart.symm (φ.coord.symm (Real.exp (-u) • z)) := by
+    obtain ⟨hsrc, hcoord⟩ := hcontr _ ((Flow.apply_mem_stableSet_iff _ _).2 hy) hT hTρ u hu
+    rw [Flow.map_add, ← hcoord, φ.toChart_symm_coord_symm_coord hsrc]
+  -- In the chart, `G` vanishes at the centre and is differentiable there, so it is `O(‖w‖)`.
+  set H : (Fin (Module.finrank ℝ E) → ℝ) → ℝ := fun w ↦ G (φ.toChart.symm (φ.coord.symm w))
+  have h0 : (0 : E) ∈ φ.toChart.target := φ.apply_self ▸ φ.toChart.map_source φ.mem_source
+  have hH : DifferentiableAt ℝ H 0 := by
+    have hs : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart.symm (φ.coord.symm 0) := by
+      rw [map_zero]
+      exact (contMDiffAt_symm_of_mem_maximalAtlas φ.mem_maximalAtlas h0).mdifferentiableAt
+        (by simp)
+    have hGs : DifferentiableAt ℝ (G ∘ φ.toChart.symm) (φ.coord.symm 0) := by
+      rw [← mdifferentiableAt_iff_differentiableAt]
+      exact (φ.toChart_symm_coord_symm_zero ▸ hG).comp _ hs
+    exact hGs.comp 0 (LinearEquiv.toContinuousLinearEquiv φ.coord.symm).differentiableAt
+  have hH0 : H 0 = 0 := by simp only [H, φ.toChart_symm_coord_symm_zero, hGc]
+  have hO : H =O[𝓝 0] fun w ↦ w := by simpa [hH0] using hH.isBigO_sub
+  have hz : Tendsto (fun u : ℝ ↦ Real.exp (-u) • z) atTop (𝓝 0) := by
+    simpa using Real.tendsto_exp_neg_atTop_nhds_zero.smul_const z
+  have hzO : (fun u : ℝ ↦ Real.exp (-u) • z) =O[atTop] fun u ↦ Real.exp (-u) :=
+    IsBigO.of_bound ‖z‖ (Eventually.of_forall fun u ↦ by
+      rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le, mul_comm])
+  have hshift : (fun u ↦ G (hX.flow (u + T) y)) =O[atTop] fun u ↦ Real.exp (-u) := by
+    refine IsBigO.congr' ((hO.comp_tendsto hz).trans hzO) ?_ EventuallyEq.rfl
+    filter_upwards [eventually_ge_atTop 0] with u hu
+    simp only [Function.comp_apply, H, hflow u hu]
+  -- Shift the time back by `T`.
+  have h := hshift.comp_tendsto (tendsto_atTop_add_const_right atTop (-T) tendsto_id)
+  refine (h.congr' (Eventually.of_forall fun s ↦ ?_) EventuallyEq.rfl).trans
+    (IsBigO.of_bound (Real.exp T) (Eventually.of_forall fun s ↦ ?_))
+  · simp
+  · simp only [Function.comp_apply, id_eq, neg_add_rev, neg_neg, Real.exp_add]
+    rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), mul_comm]
+
+/-- **Exponential decay near the start of an orbit.** If `y` lies on the unstable manifold of `c`
+and `G` is differentiable at `c` with `G c = 0`, then `G (Φ_s y) = O(e^{s})` as `s → -∞`. -/
+theorem isBigO_comp_flow_atBot (hf : IsMorse 𝓘(ℝ, E) f) (hy : y ∈ hX.flow.unstableSet c)
+    (hG : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) G c) (hGc : G c = 0) :
+    (fun s ↦ G (hX.flow s y)) =O[atBot] fun s ↦ Real.exp s := by
+  rw [hX.unstableSet_eq_stableSet_neg hf] at hy
+  have h := (isBigO_comp_flow_atTop (hX := hX.neg hf) hy hG hGc).comp_tendsto
+    tendsto_neg_atBot_atTop
+  simpa [Function.comp_def, hX.neg_flow hf] using h
+
+end Decay
+
+/-! ### The orbit integral -/
+
+variable (hX : IsAdaptedPseudoGradient f X)
+
+/-- The **integrand of the orbit integral**: the `1`-form `φ` evaluated, at the point `Φ_s y` of the
+orbit of `y`, on the velocity `X (Φ_s y)` of the orbit. -/
+def orbitIntegrand (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (y : M) (s : ℝ) : ℝ :=
+  φ.val (hX.flow s y) fun _ ↦ X (hX.flow s y)
+
+/-- The **orbit integral** of a `1`-form `φ` through `y`: the integral of `φ` over the trajectory
+of `X` through `y`, oriented in the direction of `X`,
+`∫_{-∞}^{∞} φ(Φ_s y)(X(Φ_s y)) ds`. For a Morse function the integrand is integrable
+(`TauCeti.IsAdaptedPseudoGradient.integrable_orbitIntegrand`). -/
+def orbitIntegral (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (y : M) : ℝ :=
+  ∫ s, hX.orbitIntegrand φ y s
+
+variable {hX}
+
+/-- The orbit integrand at time `s` is `φ` evaluated, at `Φ_s y`, on `X (Φ_s y)`. -/
+@[simp]
+theorem orbitIntegrand_apply (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (y : M) (s : ℝ) :
+    hX.orbitIntegrand φ y s = φ.val (hX.flow s y) fun _ ↦ X (hX.flow s y) :=
+  (rfl)
+
+/-- The orbit integral is the integral of the orbit integrand. -/
+theorem orbitIntegral_def (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (y : M) :
+    hX.orbitIntegral φ y = ∫ s, hX.orbitIntegrand φ y s :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
+/-- Evaluated on the vector field `X`, a smooth `1`-form is a function differentiable everywhere. -/
+private theorem mdifferentiableAt_apply (hX : IsAdaptedPseudoGradient f X)
+    (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (z : M) :
+    MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ) (fun x ↦ φ.val x fun _ ↦ X x) z :=
+  φ.mdifferentiableAt_apply_vectorField fun _ ↦ (hX.contMDiff z).mdifferentiableAt (by simp)
+
+omit [FiniteDimensional ℝ E] [CompactSpace M] [T2Space M] in
+/-- A `1`-form evaluated on `X` vanishes at the critical points, where `X` does. -/
+private theorem apply_eq_zero_of_mfderiv_eq_zero (hX : IsAdaptedPseudoGradient f X)
+    (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) {z : M} (hz : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0) :
+    (φ.val z fun _ ↦ X z) = 0 := by
+  rw [hX.eq_zero_of_mfderiv_eq_zero hz]
+  exact (φ.val z).map_coord_zero 0 rfl
+
+/-- The orbit integral of a `1`-form vanishes along every orbit on which the form vanishes. -/
+theorem orbitIntegral_eq_zero_of_forall_apply_flow_eq_zero {φ : SmoothForm 𝓘(ℝ, E) M ℝ 1} {y : M}
+    (hy : ∀ s, φ.val (hX.flow s y) = 0) :
+    hX.orbitIntegral φ y = 0 := by
+  rw [orbitIntegral_def]
+  refine (integral_congr_ae (Filter.Eventually.of_forall fun s ↦ ?_)).trans (integral_zero ℝ ℝ)
+  simp [orbitIntegrand_apply, hy s]
+
+/-- The orbit integrand is continuous. -/
+theorem continuous_orbitIntegrand (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) (y : M) :
+    Continuous (hX.orbitIntegrand φ y) :=
+  continuous_iff_continuousAt.2 fun s ↦
+    (mdifferentiableAt_apply hX φ _).continuousAt.comp
+      (hX.isMIntegralCurve_flow y s).continuousAt
+
+/-- **The orbit integrand is integrable.** For a Morse function, a smooth `1`-form evaluated on
+the velocity of an orbit is integrable over the line. -/
+theorem integrable_orbitIntegrand (hf : IsMorse 𝓘(ℝ, E) f) (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1)
+    (y : M) : Integrable (hX.orbitIntegrand φ y) := by
+  obtain ⟨p, hp, hpy⟩ := hX.exists_tendsto_atBot y
+  obtain ⟨q, hq, hqy⟩ := hX.exists_tendsto_atTop y
+  refine (continuous_orbitIntegrand φ y).locallyIntegrable.integrable_of_isBigO_atBot_atTop
+    (isBigO_comp_flow_atBot hf (Flow.mem_unstableSet.2 hpy) (mdifferentiableAt_apply hX φ p)
+      (apply_eq_zero_of_mfderiv_eq_zero hX φ hp))
+    ⟨Iic 0, Iic_mem_atBot 0, integrableOn_exp_Iic 0⟩
+    (isBigO_comp_flow_atTop (Flow.mem_stableSet.2 hqy) (mdifferentiableAt_apply hX φ q)
+      (apply_eq_zero_of_mfderiv_eq_zero hX φ hq))
+    ⟨Ioi 0, Ioi_mem_atTop 0, by simpa using exp_neg_integrableOn_Ioi 0 one_pos⟩
+
+variable (hX) in
+/-- The **orbit integral as a linear map** on smooth `1`-forms, for a Morse function, where the
+integrands are integrable (`TauCeti.IsAdaptedPseudoGradient.integrable_orbitIntegrand`). -/
+def orbitIntegralₗ (hf : IsMorse 𝓘(ℝ, E) f) (y : M) : SmoothForm 𝓘(ℝ, E) M ℝ 1 →ₗ[ℝ] ℝ where
+  toFun φ := hX.orbitIntegral φ y
+  map_add' φ ψ := by
+    rw [orbitIntegral, orbitIntegral, orbitIntegral, ← integral_add
+      (integrable_orbitIntegrand hf φ y) (integrable_orbitIntegrand hf ψ y)]
+    simp only [orbitIntegrand_apply, Submodule.coe_add, Pi.add_apply,
+      add_apply]
+  map_smul' a φ := by
+    rw [orbitIntegral, orbitIntegral, RingHom.id_apply, smul_eq_mul, ← integral_const_mul]
+    simp only [orbitIntegrand_apply, Submodule.coe_smul, Pi.smul_apply,
+      smul_apply, smul_eq_mul]
+
+/-- The linear map `TauCeti.IsAdaptedPseudoGradient.orbitIntegralₗ` is the orbit integral. -/
+@[simp]
+theorem orbitIntegralₗ_apply (hf : IsMorse 𝓘(ℝ, E) f) (y : M) (φ : SmoothForm 𝓘(ℝ, E) M ℝ 1) :
+    hX.orbitIntegralₗ hf y φ = hX.orbitIntegral φ y :=
+  (rfl)
+
+/-- **The fundamental theorem of calculus along a trajectory.** For a Morse function and a point
+`y` on a trajectory from `p` to `q`, the orbit integral of the differential `dψ` of a function `ψ`
+is the difference `ψ(q) - ψ(p)` of its values at the ends of the trajectory. -/
+theorem orbitIntegral_mextDerivₗ (hf : IsMorse 𝓘(ℝ, E) f) (ψ : SmoothForm 𝓘(ℝ, E) M ℝ 0)
+    {p q y : M} (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q) :
+    hX.orbitIntegral (mextDerivₗ 𝓘(ℝ, E) 0 ψ) y = ψ.val q 0 - ψ.val p 0 := by
+  have hγ : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, E) 1 fun s ↦ hX.flow s y :=
+    (hX.contMDiff_flow_uncurry.comp (contMDiff_id.prodMk contMDiff_const)).of_le (by simp)
+  -- The velocity of the orbit is `X`, so the integrand is that of the line integral.
+  have hvel (s : ℝ) : Manifold.curveVelocity 𝓘(ℝ, E) (fun s ↦ hX.flow s y) s = X (hX.flow s y) := by
+    rw [Manifold.curveVelocity_apply, ((hX.isMIntegralCurve_flow y) s).mfderiv]
+    exact one_smul ℝ _
+  have hpath (T : ℝ) : ∫ s in -T..T, hX.orbitIntegrand (mextDerivₗ 𝓘(ℝ, E) 0 ψ) y s =
+      ψ.val (hX.flow T y) 0 - ψ.val (hX.flow (-T) y) 0 := by
+    rw [← pathIntegral_mextDeriv (ψ.isSmoothForm.of_le (by simp)) hγ, pathIntegral_def]
+    simp only [orbitIntegrand_apply, hvel, mextDerivₗ_apply]
+  have hψ : Continuous fun x ↦ ψ.val x 0 := ψ.contMDiff_apply_zero.continuous
+  have hlim : Tendsto (fun T ↦ ∫ s in -T..T, hX.orbitIntegrand (mextDerivₗ 𝓘(ℝ, E) 0 ψ) y s)
+      atTop (𝓝 (ψ.val q 0 - ψ.val p 0)) := by
+    simp only [hpath]
+    refine ((hψ.tendsto q).comp (Flow.mem_stableSet.1 hy.2)).sub
+      ((hψ.tendsto p).comp ((Flow.mem_unstableSet.1 hy.1).comp tendsto_neg_atTop_atBot))
+  exact tendsto_nhds_unique
+    (intervalIntegral_tendsto_integral (integrable_orbitIntegrand hf _ y) tendsto_neg_atTop_atBot
+      tendsto_id) hlim
+
+end IsAdaptedPseudoGradient
+
+end TauCeti

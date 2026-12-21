@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Curves.ProjectiveLine.FiniteCover
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Generic

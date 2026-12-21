@@ -86,8 +86,8 @@ theorem stableLocus_chartBasisEquiv_symm_eq_bot_iff_sq_eq_zero (Φ : Matrix (Fin
     rintro ⟨c, hc⟩
     have h₁ := congrArg (fun x ↦ B.repr x (.inl 0)) hc
     have h₂ := congrArg (fun x ↦ B.repr x (.inr 0)) hc
-    simp only [hv, smul_sub, map_sub, map_smul, map_neg, Basis.repr_self, Finsupp.sub_apply,
-      Finsupp.smul_apply, Finsupp.neg_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
+    simp only [hv, smul_sub, map_sub, map_smul, map_neg, Basis.repr_self, sub_apply,
+      smul_apply, neg_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
       not_false_eq_true, Finsupp.single_eq_of_ne, smul_eq_mul, mul_one, mul_zero, sub_zero,
       zero_sub, neg_zero] at h₁ h₂
     rw [h₁] at h₂

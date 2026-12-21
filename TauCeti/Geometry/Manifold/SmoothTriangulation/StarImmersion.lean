@@ -630,7 +630,7 @@ private theorem eq_of_hasDerivWithinAt_of_forall_mul_norm_sub_le {c δ : ℝ} (h
         (faceInclusion K τ (StandardSimplex.lineMap b' y ⟨s, hs⟩)).val = s • (⇑(x : ι →₀ ℝ) - y)
             := by
       simp only [faceInclusion_val, StandardSimplex.coe_lineMap, hb,
-        AffineMap.lineMap_apply_module, Finsupp.coe_add, Finsupp.coe_smul]
+        AffineMap.lineMap_apply_module, FunLike.coe_add, FunLike.coe_smul]
       module
     rw [h, norm_smul, Real.norm_of_nonneg hs.1]
   have hb₀ : faceInclusion K σ b = faceInclusion K τ b' :=

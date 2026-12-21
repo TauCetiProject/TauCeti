@@ -113,7 +113,7 @@ theorem span_row_basisCoord_le [Finite ι'] (A : Matrix m n L) (b : Basis ι K L
       ∑ l, b.repr (b' l) k • (A.basisCoord b').row (i, l) := by
     ext j
     have h := congrArg (fun x ↦ b.repr x k) (b'.sum_repr (A i j))
-    simpa only [map_sum, map_smul, Finsupp.finsetSum_apply, Finset.sum_apply, Finsupp.smul_apply,
+    simpa only [map_sum, map_smul, sum_apply, Finset.sum_apply, smul_apply,
       Pi.smul_apply, smul_eq_mul, row_apply, basisCoord_apply, mul_comm] using h.symm
   rw [hrow]
   exact Submodule.sum_mem _ fun l _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨(i, l), rfl⟩)
@@ -179,12 +179,12 @@ theorem basisCoord_mulVec_eq_zero_iff (A : Matrix m n L) (b : Basis ι K L) (x :
     ext i
     apply b.repr.injective
     ext k
-    simpa only [Pi.zero_apply, map_zero, Finsupp.zero_apply, basisCoord_mulVec_apply] using
+    simpa only [Pi.zero_apply, map_zero, zero_apply, basisCoord_mulVec_apply] using
       congr_fun h (i, k)
   · intro h
     ext p
     simp only [basisCoord_mulVec_apply, congr_fun h p.1, Pi.zero_apply, map_zero,
-      Finsupp.zero_apply]
+      zero_apply]
 
 end Algebra
 

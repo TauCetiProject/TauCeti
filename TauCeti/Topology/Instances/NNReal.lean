@@ -44,7 +44,7 @@ def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
   toFun s := ⟨s.val, s.property⟩
   invFun t := ⟨(t : ℝ), t.coe_nonneg⟩
   left_inv _ := Subtype.ext rfl
-  right_inv _ := Subtype.ext rfl
+  right_inv _ := Nonneg.ext rfl
   isometry_toFun := Isometry.of_dist_eq fun s t ↦
     (isometry_coe.dist_eq _ _).symm.trans (isometry_subtypeVal.dist_eq s t)
 
@@ -62,7 +62,7 @@ def isometryEquivFromIciZero : Set.Ici (0 : ℝ) ≃ᵢ ℝ≥0 where
 @[fun_prop]
 theorem continuous_inv_add {c : ℝ≥0} (hc : 0 < c) :
     Continuous (fun t : ℝ≥0 ↦ (c + t)⁻¹) :=
-  (continuous_const.add continuous_id).inv₀ fun t ↦ (add_pos_of_pos_of_nonneg hc t.property).ne'
+  (continuous_const.add continuous_id).inv₀ fun t ↦ (add_pos_of_pos_of_nonneg hc t.val_nonneg).ne'
 
 /-- For a positive `c : ℝ≥0`, the bounded rational map `t ↦ t * (c + t)⁻¹` is continuous on
 `ℝ≥0`. -/

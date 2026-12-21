@@ -36,7 +36,10 @@ computes the homology of the twisted complex. This file proves two versions.
   tensor product of the complex `ℳ` with `R ⊗ ⟨P⟩`
   (`TauCeti.TwistingCocycle.twistedCochainComplexTensorIso`), through `α ⊗ g ↦ (x ↦ g x • α)`,
   with inverse `f ↦ Σ_x f x ⊗ x`, built from the coefficients
-  `TauCeti.TwistingCocycle.twistedCochainComplexCoeff` of a chain. Over a field `k`, the Künneth
+  `TauCeti.TwistingCocycle.twistedCochainComplexCoeff` of a chain. The image of `α ⊗ g` is the
+  cross product `α × g = Σ_x g(x) α ⊗ x` (`TauCeti.TwistingCocycle.crossChain`), which satisfies
+  the Leibniz rule and whose class, for cycles `α` and `g`, is the homology cross product of their
+  classes (`TauCeti.TwistingCocycle.homologyπ_crossChain`). Over a field `k`, the Künneth
   map is then an isomorphism
   (`HomologicalComplex.isIso_homologyKunneth_of_isSplitMono_of_isSplitEpi`), and
   `Hⁿ(ℳ ⊗ ⟨P⟩) ≅ ⨁_{p + q = n} Hᵖ(ℳ) ⊗ H^q(k ⊗ ⟨P⟩)`
@@ -81,6 +84,8 @@ which the loops act trivially, this is the Künneth formula for DG Morse homolog
 
 * `TauCeti.TwistingCocycle.twistedCochainComplexTensorIso`: with coefficients acted on trivially,
   the tensor product of the coefficients with the free complex of `ε ∘ m` is the twisted complex.
+* `TauCeti.TwistingCocycle.crossChain`: the cross product `α × g = Σ_x g(x) α ⊗ x` of a chain of
+  the coefficients with a chain of the free complex of `ε ∘ m`.
 * `TauCeti.TwistingCocycle.twistedCochainComplexHomologyKunnethIso`: the Künneth isomorphism
   `⨁_{p + q = n} Hᵖ(M) ⊗ H^q(k ⊗ ⟨P⟩) ≅ Hⁿ(M ⊗ ⟨P⟩)` over a field.
 * `TauCeti.TwistingCocycle.twistedCochainComplexMatrixTensorIso`: the twisted complex of a cocycle
@@ -97,9 +102,13 @@ which the loops act trivially, this is the Künneth formula for DG Morse homolog
 
 In the namespace `TauCeti.TwistingCocycle`:
 
-* `twistedCochainComplexXEquiv_twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul`: the
-  isomorphism sends `α ⊗ g` to `x ↦ g x • α`, and `twistedCochainComplexTensorIso_inv_f_apply`: its
+* `twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul`: the isomorphism sends `α ⊗ g` to the
+  cross product `α × g`, whose coefficients are `x ↦ g x • α`
+  (`twistedCochainComplexXEquiv_crossChain`), and `twistedCochainComplexTensorIso_inv_f_apply`: its
   inverse sends `f` to `Σ_x f x ⊗ x`.
+* `d_crossChain`: the Leibniz rule `D(α × g) = dα × g + (-1)^p α × dg`, and
+  `homologyπ_crossChain`: the class of a cross product of cycles is the homology cross product of
+  their classes.
 * `ι_twistedCochainComplexHomologyKunnethIso_hom`: on each summand the Künneth isomorphism is the
   homology cross product.
 * `tensorHom_toCochainMap_twistedCochainComplexMatrixTensorIso_hom`: the isomorphism
@@ -235,6 +244,29 @@ private theorem matrixComplexXEquiv_d (q : ℤ) (b : (𝒦).X q) :
 end MatrixComplex
 
 /-! ### Coefficients acted on trivially through an augmentation -/
+
+namespace IsDGRightModule
+
+variable {R : Type u} [CommRing R] {A : Type uA} [Ring A] [Algebra R A]
+  {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜] {d : A →ₗ[R] A} {h : IsDGAlgebra 𝒜 d}
+  {M : Type u} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+  {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
+  [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
+  {dM : M →ₗ[R] M} (hM : IsDGRightModule h ℳ dM)
+
+/-- A multiple `r • α` of a cycle `α` of the underlying cochain complex of a DG right module is a
+cycle of the module, such as the coefficients `g(x) α` of a cross product `α × g`
+(`TauCeti.TwistingCocycle.twistedCochainComplexXEquiv_crossChain`). -/
+theorem smul_gradedCochainComplexXEquiv_mem_cycles {p : ℤ}
+    {α : (gradedCochainComplex ℳ dM hM.isHomogeneous fun _ x ↦ hM.sq_zero x).X p}
+    (hα : ((gradedCochainComplex ℳ dM hM.isHomogeneous fun _ x ↦ hM.sq_zero x).d p
+      (p + 1)).hom α = 0) (r : R) :
+    r • (gradedCochainComplexXEquiv p α : M) ∈ hM.cycles :=
+  hM.mem_cycles.mpr (by
+    rw [map_smul, ← gradedCochainComplexXEquiv_d_of_add_one_eq rfl α, hα, map_zero,
+      ZeroMemClass.coe_zero, smul_zero])
+
+end IsDGRightModule
 
 namespace TwistingCocycle
 
@@ -467,18 +499,6 @@ def twistedCochainComplexTensorIso (hε : ∀ (a : A) (α : M), op a • α = e 
     obtain rfl : i + 1 = j := hij
     exact toTwisted_comm hM hε i
 
-/-- The isomorphism `twistedCochainComplexTensorIso` sends `α ⊗ g` to `x ↦ g x • α`. -/
-@[simp]
-theorem twistedCochainComplexXEquiv_twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul
-    (hε : ∀ (a : A) (α : M), op a • α = e a • α) {p q n : ℤ} (hpq : p + q = n)
-    (α : (𝒦).X p) (g : (𝒞).X q) :
-    (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n
-        (((m.twistedCochainComplexTensorIso hM e hε).hom.f n).hom
-          ((ιTensorObj (𝒦) (𝒞) p q n hpq).hom (α ⊗ₜ g))) : P → M) =
-      fun x ↦ (ℰ q g : P → R) x • (gradedCochainComplexXEquiv p α : M) := by
-  simp only [twistedCochainComplexTensorIso, Hom.isoOfComponents_hom_f, degreeIso]
-  rw [toTwisted_ιTensorObj_apply, twistedCochainComplexXEquiv_toTwistedLinear_tmul]
-
 /-- The inverse of `twistedCochainComplexTensorIso` sends a chain `f` of the twisted complex to
 `Σ_x f x ⊗ x`, the sum over the generators of the coefficient of `x` tensored with the generator
 `x` of the free complex. -/
@@ -488,6 +508,94 @@ theorem twistedCochainComplexTensorIso_inv_f_apply (hε : ∀ (a : A) (α : M), 
       ∑ x, (ιTensorObj (𝒦) (𝒞) (n + ind x) (-ind x) n (by ring)).hom
         (twistedCochainComplexCoeff hM n x f ⊗ₜ (map e m).twistedCochainComplexGenerator x) :=
   (rfl)
+
+/-- **The cross product of a chain of the coefficients with a chain of the free complex.** A chain
+`α` of `M` of degree `p` and a chain `g` of degree `q` of the free complex `R ⊗ ⟨P⟩` of the
+augmented cocycle `ε ∘ m` give the chain `α × g = Σ_x g(x) α ⊗ x` of degree `n = p + q` of the
+twisted complex (`twistedCochainComplexXEquiv_crossChain`). With coefficients acted on trivially,
+it is the image of `α ⊗ g` under `twistedCochainComplexTensorIso`
+(`twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul`). -/
+def crossChain {p q n : ℤ} (hpq : p + q = n) (α : (𝒦).X p) (g : (𝒞).X q) : (𝒯).X n :=
+  toTwistedLinear hM m e p q n hpq (α ⊗ₜ g)
+
+/-- The coefficient of the cross product `α × g` at a generator `x` is `g(x) α`. -/
+@[simp]
+theorem twistedCochainComplexXEquiv_crossChain {p q n : ℤ} (hpq : p + q = n) (α : (𝒦).X p)
+    (g : (𝒞).X q) :
+    (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n (m.crossChain hM e hpq α g) :
+        P → M) =
+      fun x ↦ (ℰ q g : P → R) x • (gradedCochainComplexXEquiv p α : M) :=
+  twistedCochainComplexXEquiv_toTwistedLinear_tmul hM m e hpq α g
+
+/-- The cross product with the zero chain of the coefficients is zero. -/
+@[simp]
+theorem crossChain_zero_left {p q n : ℤ} (hpq : p + q = n) (g : (𝒞).X q) :
+    m.crossChain hM e hpq 0 g = 0 := by
+  rw [crossChain, TensorProduct.zero_tmul, map_zero]
+
+/-- The cross product with the zero chain of the free complex is zero. -/
+@[simp]
+theorem crossChain_zero_right {p q n : ℤ} (hpq : p + q = n) (α : (𝒦).X p) :
+    m.crossChain hM e hpq α (0 : (𝒞).X q) = 0 := by
+  rw [crossChain, TensorProduct.tmul_zero, map_zero]
+
+/-- With coefficients acted on trivially, `twistedCochainComplexTensorIso` sends `α ⊗ g` to the
+cross product `α × g`. -/
+@[simp]
+theorem twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul
+    (hε : ∀ (a : A) (α : M), op a • α = e a • α) {p q n : ℤ} (hpq : p + q = n)
+    (α : (𝒦).X p) (g : (𝒞).X q) :
+    ((m.twistedCochainComplexTensorIso hM e hε).hom.f n).hom
+        ((ιTensorObj (𝒦) (𝒞) p q n hpq).hom (α ⊗ₜ g)) = m.crossChain hM e hpq α g := by
+  simp only [twistedCochainComplexTensorIso, Hom.isoOfComponents_hom_f, degreeIso]
+  exact toTwisted_ιTensorObj_apply hM m e hpq α g
+
+/-- **The Leibniz rule of the cross product**: with coefficients acted on trivially,
+`D(α × g) = dα × g + (-1)^p α × dg` for `α` of degree `p`. -/
+theorem d_crossChain (hε : ∀ (a : A) (α : M), op a • α = e a • α) {p q n : ℤ}
+    (hpq : p + q = n) (α : (𝒦).X p) (g : (𝒞).X q) :
+    ((𝒯).d n (n + 1)).hom (m.crossChain hM e hpq α g) =
+      m.crossChain hM e (by omega : p + 1 + q = n + 1) (((𝒦).d p (p + 1)).hom α) g +
+        p.negOnePow • m.crossChain hM e (by omega : p + (q + 1) = n + 1) α
+          (((𝒞).d q (q + 1)).hom g) := by
+  have h := ConcreteCategory.congr_hom ((m.twistedCochainComplexTensorIso hM e hε).hom.comm n
+    (n + 1)) ((ιTensorObj (𝒦) (𝒞) p q n hpq).hom (α ⊗ₜ g))
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul] at h
+  rw [h, d_ιTensorObj_tmul _ _ hpq rfl rfl (by omega) (by omega), map_add, ComplexShape.ε_up_ℤ,
+    map_zsmul_unit, twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul,
+    twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul]
+
+/-- With coefficients acted on trivially, the cross product of two cycles is a cycle. -/
+theorem d_crossChain_eq_zero (hε : ∀ (a : A) (α : M), op a • α = e a • α) {p q n : ℤ}
+    (hpq : p + q = n) {α : (𝒦).X p} {g : (𝒞).X q} (hα : ((𝒦).d p (p + 1)).hom α = 0)
+    (hg : ((𝒞).d q (q + 1)).hom g = 0) :
+    ((𝒯).d n (n + 1)).hom (m.crossChain hM e hpq α g) = 0 := by
+  rw [m.d_crossChain hM e hε, hα, hg, crossChain_zero_left, crossChain_zero_right, smul_zero,
+    add_zero]
+
+/-- **The class of a cross product of cycles is their Künneth cross product**: with coefficients
+acted on trivially, the class of `α × g` is the image of `[α] ⊗ [g]` under the homology cross
+product `Hᵖ(M) ⊗ H^q(R ⊗ ⟨P⟩) ⟶ Hⁿ(M ⊗ (R ⊗ ⟨P⟩))`, followed by
+`twistedCochainComplexTensorIso`. -/
+theorem homologyπ_crossChain (hε : ∀ (a : A) (α : M), op a • α = e a • α) {p q n : ℤ}
+    (hpq : p + q = n) {α : (𝒦).X p} {g : (𝒞).X q} (hα : ((𝒦).d p (p + 1)).hom α = 0)
+    (hg : ((𝒞).d q (q + 1)).hom g = 0) :
+    ((𝒯).homologyπ n).hom ((𝒯).moduleCatCyclesMk (m.crossChain hM e hpq α g) (n + 1) (by simp)
+        (m.d_crossChain_eq_zero hM e hε hpq hα hg)) =
+      (homologyMap (m.twistedCochainComplexTensorIso hM e hε).hom n).hom
+        ((homologyCross (𝒦) (𝒞) p q n hpq).hom
+          (((𝒦).homologyπ p).hom ((𝒦).moduleCatCyclesMk α (p + 1) (by simp) hα) ⊗ₜ
+            ((𝒞).homologyπ q).hom ((𝒞).moduleCatCyclesMk g (q + 1) (by simp) hg))) := by
+  rw [moduleCat_homologyMap_homologyCross_tmul]
+  congr 1
+  apply moduleCat_iCycles_injective
+  have hi := ConcreteCategory.congr_hom (cyclesCross_iCycles (𝒦) (𝒞) p q n hpq)
+    ((𝒦).moduleCatCyclesMk α (p + 1) (by simp) hα ⊗ₜ (𝒞).moduleCatCyclesMk g (q + 1) (by simp) hg)
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.tensorHom_tmul, iCycles_moduleCatCyclesMk] at hi
+  rw [iCycles_moduleCatCyclesMk, moduleCat_iCycles_cyclesMap_apply, hi,
+    twistedCochainComplexTensorIso_hom_f_ιTensorObj_tmul]
 
 end TensorComparison
 

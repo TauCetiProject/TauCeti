@@ -83,7 +83,8 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
 
-/-- Loops along the end of the positive plane, read in the coordinates `(s, t)` of its end lift. -/
+/-- Loops along the end of the positive plane, read in the coordinates `(s, t)` of its end lift
+(`TauCeti.Floer.PSSPlane.tendstoUniformly_comp_realChart_positive` for the positive plane). -/
 private theorem tendstoUniformlyOn_comp_realChart_positive {X : Type*} [UniformSpace X]
     {f : ℝ × ℝ → X} {g : ℝ → X}
     (h : TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
@@ -91,10 +92,12 @@ private theorem tendstoUniformlyOn_comp_realChart_positive {X : Type*} [UniformS
     TendstoUniformlyOn (fun s t ↦ f (realChart positive.cylindricalEndLift (s, t))) g atTop
       (Icc 0 1) :=
   TendstoUniformly.tendstoUniformlyOn <| by
-    simpa only [TauCeti.Complex.realChart_mk, endSign_positive, one_mul] using h
+    simpa only [comp_def, endSign_positive, one_mul] using
+      positive.tendstoUniformly_comp_realChart_positive h
 
 /-- The loops along the end of the negative plane are those along the end of the positive plane,
-run backwards, so their limits are the limits for the positive plane, run backwards. -/
+run backwards, so their limits are the limits for the positive plane, run backwards
+(`TauCeti.Floer.PSSPlane.tendstoUniformly_comp_realChart_positive` for the negative plane). -/
 private theorem tendstoUniformly_positive_of_negative {X : Type*} [UniformSpace X]
     {f : ℝ × ℝ → X} {g : ℝ → X}
     (h : TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
@@ -102,8 +105,8 @@ private theorem tendstoUniformly_positive_of_negative {X : Type*} [UniformSpace 
     TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
       (positive.cylindricalEndLift (↑(positive.endSign * R) + ↑t * Complex.I))))
       (fun t ↦ g (-t)) atTop := by
-  simpa only [Function.comp_def, cylindricalEndLift_negative_endSign_mul, neg_neg] using
-    h.comp fun t : ℝ ↦ -t
+  simpa only [comp_def, TauCeti.Complex.realChart_mk, endSign_positive, endSign_negative, one_mul,
+    neg_one_mul] using negative.tendstoUniformly_comp_realChart_positive h
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The data of a sequence of solutions on the end of the positive plane, read through its end lift

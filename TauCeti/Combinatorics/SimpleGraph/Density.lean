@@ -34,6 +34,8 @@ with itself is even (`SimpleGraph.even_card_interedges_self`). The edge count of
 type with itself is twice the number of edges (`SimpleGraph.card_interedges_univ_univ`), and in
 the complete graph the edge count between `s` and `t` misses from `#s * #t` exactly the diagonal
 pairs, of which there are `#(s ∩ t)` (`SimpleGraph.card_interedges_top_add_card_inter`).
+In a graph the edge count from `s` to `t` is the edge count from `t` to `s`
+(`SimpleGraph.card_interedges_comm`).
 By Cauchy–Schwarz, the deviation of the edge count from `p |s| |t|` is controlled by the
 deviations of the counts of related points in `t` (`Rel.sq_card_interedges_sub_le` and
 `SimpleGraph.sq_card_interedges_sub_le`).
@@ -179,6 +181,12 @@ neighbours of `x` in `t`. -/
 theorem card_interedges_eq_sum (s t : Finset V) :
     #(G.interedges s t) = ∑ x ∈ s, #{y ∈ t | G.Adj x y} :=
   Rel.card_interedges_eq_sum G.Adj s t
+
+/-- In a graph the number of ordered adjacent pairs from `s` to `t` equals the number from `t` to
+`s`: swapping the coordinates exchanges them. -/
+theorem card_interedges_comm (s t : Finset V) : #(G.interedges s t) = #(G.interedges t s) :=
+  have := G.symm
+  Rel.card_interedges_comm s t
 
 /-- The number of ordered adjacent pairs from `s` to `t`, less `c` times the number `#s * #t` of
 all ordered pairs, is the sum over `s ×ˢ t` of the adjacency indicator less `c`. -/

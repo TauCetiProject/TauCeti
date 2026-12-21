@@ -20,7 +20,9 @@ each `U j`. The product `∏ⱼ (ι_j)_* F j` of the pushforwards along the incl
 `ι_j : U j → X` (`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue`) comes with projections
 `TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.π`, a lift
 `TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.lift` and the universal property
-`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.isLimit`. When the `U j` are pairwise
+`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.isLimit`, and isomorphisms of the prescribed
+modules induce isomorphisms of the products
+(`TauCeti.AlgebraicGeometry.Scheme.Modules.disjointGlue.mapIso`). When the `U j` are pairwise
 disjoint, it restricts to `F j` on each `U j`
 (`TauCeti.AlgebraicGeometry.Scheme.Modules.restrictDisjointGlueIso`): over an open inside `U j`,
 every other factor has only the zero section. When the `U j` moreover cover `X`, it is
@@ -79,6 +81,33 @@ theorem disjointGlue.hom_ext {M : X.Modules} {g h : M ⟶ disjointGlue U F}
 /-- `disjointGlue U F` with its projections is a product of the pushforwards of the `F j`. -/
 def disjointGlue.isLimit : IsLimit (Fan.mk (disjointGlue U F) (disjointGlue.π U F)) :=
   productIsProduct fun j ↦ (pushforward (U j).ι).obj (F j)
+
+variable {F} in
+/-- Isomorphisms `F j ≅ G j` of the prescribed modules induce an isomorphism of
+`disjointGlue U F` with `disjointGlue U G`, factorwise the pushforward of `F j ≅ G j`. -/
+def disjointGlue.mapIso {G : ∀ j, (U j).toScheme.Modules} (e : ∀ j, F j ≅ G j) :
+    disjointGlue U F ≅ disjointGlue U G :=
+  Pi.mapIso fun j ↦ (pushforward (U j).ι).mapIso (e j)
+
+variable {F} in
+/-- The forward map of `disjointGlue.mapIso e` is, on the `j`-th factor, the pushforward of
+`(e j).hom`. -/
+@[reassoc (attr := simp)]
+theorem disjointGlue.mapIso_hom_π {G : ∀ j, (U j).toScheme.Modules} (e : ∀ j, F j ≅ G j)
+    (j : J) :
+    (disjointGlue.mapIso U e).hom ≫ disjointGlue.π U G j =
+      disjointGlue.π U F j ≫ (pushforward (U j).ι).map (e j).hom :=
+  Pi.map_π (fun i ↦ (pushforward (U i).ι).map (e i).hom) j
+
+variable {F} in
+/-- The inverse map of `disjointGlue.mapIso e` is, on the `j`-th factor, the pushforward of
+`(e j).inv`. -/
+@[reassoc (attr := simp)]
+theorem disjointGlue.mapIso_inv_π {G : ∀ j, (U j).toScheme.Modules} (e : ∀ j, F j ≅ G j)
+    (j : J) :
+    (disjointGlue.mapIso U e).inv ≫ disjointGlue.π U F j =
+      disjointGlue.π U G j ≫ (pushforward (U j).ι).map (e j).inv :=
+  Pi.map_π (fun i ↦ (pushforward (U i).ι).map (e i).inv) j
 
 variable {U}
 

@@ -113,15 +113,13 @@ theorem exists_mem_riemannRochSpace_add_ofPoint_ord_neg (hF : IsFunctionField k 
     {B : Divisor k F} (hB : 0 ≤ B) (hBdeg : degree B = genus k F)
     (hBdim : dim B = 1) {Q : Place k F} (hQ : Q.degree = 1) :
     ∃ z ∈ riemannRochSpace (B + WeilDivisor.ofPoint Q), Q.ord z < 0 := by
-  have := finiteDimensional_riemannRochSpace hF (B + WeilDivisor.ofPoint Q)
   have hdim := degree_add_one_sub_genus_le_dim hF (B + WeilDivisor.ofPoint Q)
   rw [degree_add, degree_ofPoint, hBdeg, hQ] at hdim
   have hlt : riemannRochSpace B < riemannRochSpace (B + WeilDivisor.ofPoint Q) := by
-    refine Submodule.lt_of_le_of_finrank_lt_finrank (riemannRochSpace_mono ?_) ?_
-    · exact WeilDivisor.le_add_ofPoint B Q
-    · rw [← dim_def, ← dim_def, hBdim]
-      push_cast at hdim
-      omega
+    refine riemannRochSpace_lt_of_dim_lt (riemannRochSpace_mono (WeilDivisor.le_add_ofPoint B Q)) ?_
+    rw [hBdim]
+    push_cast at hdim
+    omega
   obtain ⟨z, hz, hzB⟩ := exists_mem_notMem_of_lt hlt
   refine ⟨z, hz, ?_⟩
   have h := ord_eq_neg_coeff_of_not_mem_sub_ofPoint hz (by rwa [add_sub_cancel_right])

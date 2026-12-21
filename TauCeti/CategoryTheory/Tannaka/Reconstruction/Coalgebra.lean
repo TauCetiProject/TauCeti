@@ -64,6 +64,8 @@ every morphism `g`. No tensor structure on `C` is used.
 * `CategoryTheory.Functor.toReconstructionComodule`: the lift of `ω` to finite `B`-comodules.
 * `CategoryTheory.Functor.toReconstructionComoduleCompForget₂Iso`: its underlying vector spaces
   are the values of `ω`.
+* `CategoryTheory.Functor.reconstructionFiberIso`: the same comparison, with values in
+  `SemimoduleCat K`.
 
 ## References
 
@@ -590,6 +592,32 @@ elements. -/
 @[simp]
 theorem toReconstructionComoduleCompForget₂Iso_inv_app_hom_apply (Y : C) (y : ω.obj Y) :
     dsimp% (ω.toReconstructionComoduleCompForget₂Iso.inv.app Y).hom y = y :=
+  (rfl)
+
+/-- **The comparison of fibre functors**, with values in `SemimoduleCat K`: the vector space
+underlying the comodule attached to `Y` is `ω Y`, and the components are the identity on
+elements. This is `toReconstructionComoduleCompForget₂Iso` read through
+`ModuleCat.equivalenceSemimoduleCat`, the target of the braided forgetful functor of finite
+comodules. -/
+noncomputable def reconstructionFiberIso :
+    ω.toReconstructionComodule ⋙
+        forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (SemimoduleCat.{u} K) ≅
+      ω ⋙ ModuleCat.equivalenceSemimoduleCat.functor :=
+  -- The forgetful functor to `SemimoduleCat K` is the one to `ModuleCat K` followed by
+  -- `ModuleCat.equivalenceSemimoduleCat.functor`.
+  isoWhiskerRight ω.toReconstructionComoduleCompForget₂Iso
+    ModuleCat.equivalenceSemimoduleCat.functor
+
+/-- The components of `reconstructionFiberIso` are the identity on elements. -/
+@[simp]
+theorem reconstructionFiberIso_hom_app_hom_apply (Y : C) (y : ω.obj Y) :
+    dsimp% (ω.reconstructionFiberIso.hom.app Y).hom y = y :=
+  (rfl)
+
+/-- The inverse components of `reconstructionFiberIso` are the identity on elements. -/
+@[simp]
+theorem reconstructionFiberIso_inv_app_hom_apply (Y : C) (y : ω.obj Y) :
+    dsimp% (ω.reconstructionFiberIso.inv.app Y).hom y = y :=
   (rfl)
 
 end CategoryTheory.Functor

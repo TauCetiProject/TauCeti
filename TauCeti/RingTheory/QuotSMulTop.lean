@@ -379,14 +379,19 @@ end QuotSMulTop
 
 namespace Module.IsTorsionBy
 
+/-- If `x` kills `M`, then `x M = 0`. -/
+theorem smul_top_eq_bot {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {x : R}
+    (hx : Module.IsTorsionBy R M x) : x • (⊤ : Submodule R M) = ⊥ :=
+  eq_bot_iff.2 fun _ hy ↦ by
+    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
+    exact (Submodule.mem_bot R).2 (hx (x := y))
+
 variable {R : Type*} [CommRing R] {M : Type*} [AddCommGroup M] [Module R M]
 
 /-- Modulo an element killing `M`, the module is unchanged: `M ⧸ x M ≃ M` when `x • M = 0`. -/
 noncomputable def quotSMulTopEquiv {x : R} (hx : Module.IsTorsionBy R M x) :
     QuotSMulTop x M ≃ₗ[R] M :=
-  Submodule.quotEquivOfEqBot _ <| eq_bot_iff.2 fun _ hy ↦ by
-    obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
-    exact (Submodule.mem_bot R).2 (@hx y)
+  Submodule.quotEquivOfEqBot _ hx.smul_top_eq_bot
 
 /-- The identification `M ⧸ x M ≃ M` sends the residue class of `m` to `m`. -/
 @[simp]

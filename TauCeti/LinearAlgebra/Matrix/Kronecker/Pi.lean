@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Slice
 
 /-!
 # Kronecker product of a finite family of matrices
@@ -49,10 +50,12 @@ coordinate updates and slicing, and the binary Kronecker product `⊗ₖ`.
   inside `kroneckerPi`.
 * `Matrix.mul_kroneckerPi_update_one_apply`, `Matrix.kroneckerPi_update_one_mul_apply`,
   `Matrix.mul_kroneckerPi_update_one_eq_slice_mul_apply`,
-  `Matrix.kroneckerPi_update_one_mul_eq_mul_slice_apply`, and
-  `Matrix.mul_kroneckerPi_update_one_eq_iff_slice`: right/left multiplication and intertwining by
+  `Matrix.kroneckerPi_update_one_mul_eq_mul_slice_apply`,
+  `Matrix.mul_kroneckerPi_update_one_eq_iff_slice`, `Matrix.exists_kroneckerPi_ne_zero`, and
+  `Matrix.exists_eq_smul_kroneckerPi_of_slice`: right/left multiplication and intertwining by
   a single-factor `kroneckerPi` equal to `1` away from `s₀` act entrywise and slicewise along the
-  `s₀`-th coordinate.
+  `s₀`-th coordinate, and over a commutative group with zero `[CommGroupWithZero R]` a matrix whose
+  coordinate slices are scalar multiples of factors `B s` is a scalar multiple of `kroneckerPi B`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
 * `Matrix.kroneckerPi_mulVec_comp_funUnique` and
@@ -333,6 +336,50 @@ theorem mul_kroneckerPi_update_one_eq_iff_slice {S R : Type*} [Fintype S] [Decid
     rw [mul_kroneckerPi_update_one_eq_slice_mul_apply,
       kroneckerPi_update_one_mul_eq_mul_slice_apply]
     exact congrFun (congrFun (h i j) (i s₀)) (j s₀)
+
+/-- If every factor matrix `B s` is nonzero over a nontrivial commutative monoid with zero and no
+zero divisors, then `kroneckerPi B` has a nonzero entry. -/
+theorem exists_kroneckerPi_ne_zero {S R : Type*} [Fintype S] [CommMonoidWithZero R]
+    [NoZeroDivisors R] [Nontrivial R] {a b : S → Type*}
+    {B : ∀ s : S, Matrix (a s) (b s) R} (hB : ∀ s, B s ≠ 0) :
+    ∃ i j, kroneckerPi B i j ≠ 0 := by
+  have hne : ∀ s, ∃ r k, B s r k ≠ 0 := fun s ↦ by
+    by_contra h
+    push Not at h
+    exact hB s (Matrix.ext fun r k ↦ h r k)
+  choose r₀ k₀ hBk using hne
+  exact ⟨r₀, k₀, by
+    rw [kroneckerPi_apply]
+    exact Finset.prod_ne_zero_iff.mpr fun s _ ↦ hBk s⟩
+
+/-- **Slice criterion for scalar multiples of a Kronecker product.** Over a commutative group with
+zero `[CommGroupWithZero R]`, if every `s₀`-slice of `T : Matrix (∀ s, a s) (∀ s, b s) R` is a
+scalar multiple of `B s₀`, then `T = c • kroneckerPi B` for some `c : R`. -/
+theorem exists_eq_smul_kroneckerPi_of_slice {S R : Type*} [Fintype S] [DecidableEq S]
+    [CommGroupWithZero R] {a b : S → Type*}
+    (B : ∀ s : S, Matrix (a s) (b s) R) (T : Matrix (∀ s, a s) (∀ s, b s) R)
+    (hslice : ∀ (s₀ : S) (i : ∀ s, a s) (j : ∀ s, b s), ∃ c : R,
+      (Matrix.of fun r k ↦ T (Function.update i s₀ r) (Function.update j s₀ k)) = c • B s₀) :
+    ∃ c : R, T = c • kroneckerPi B := by
+  by_cases hB : ∀ s, B s ≠ 0
+  · obtain ⟨r₀, k₀, hprod_ne⟩ := exists_kroneckerPi_ne_zero hB
+    rw [kroneckerPi_apply] at hprod_ne
+    refine ⟨T r₀ k₀ * (∏ s : S, B s (r₀ s) (k₀ s))⁻¹, Matrix.ext fun i j ↦ ?_⟩
+    have huniv := piecewise_mul_prod_eq_of_slice_eq_smul B T Finset.univ
+      (fun s _ ↦ hslice s) r₀ k₀ i j
+    simp only [Finset.piecewise_univ] at huniv
+    simp only [Matrix.smul_apply, kroneckerPi_apply, smul_eq_mul]
+    calc
+      T i j = (T i j * ∏ s, B s (r₀ s) (k₀ s)) * (∏ s, B s (r₀ s) (k₀ s))⁻¹ :=
+        (mul_inv_cancel_right₀ hprod_ne _).symm
+      _ = (T r₀ k₀ * ∏ s, B s (i s) (j s)) * (∏ s, B s (r₀ s) (k₀ s))⁻¹ := by rw [huniv]
+      _ = T r₀ k₀ * (∏ s, B s (r₀ s) (k₀ s))⁻¹ * ∏ s, B s (i s) (j s) := by ac_rfl
+  · push Not at hB
+    obtain ⟨s₀, hs₀⟩ := hB
+    refine ⟨0, Matrix.ext fun i j ↦ ?_⟩
+    obtain ⟨c, hc⟩ := hslice s₀ i j
+    have h0 := congrFun (congrFun hc (i s₀)) (j s₀)
+    simpa [hs₀] using h0
 
 /-- Reindexing a two-factor `kroneckerPi` (indexed by `Fin 2`) along `piFinTwoEquiv` recovers the
 binary Kronecker product `A 0 ⊗ₖ A 1`. -/

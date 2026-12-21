@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
+public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Jet
+public import TauCeti.Topology.Algebra.PointTopology.Scheme.FiberProduct
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 
 /-!
@@ -23,11 +25,17 @@ pull-backs, whose values along a family are the values along its projections.
 
 * `TauCeti.SchemePointTopology.isAnalyticFamilyAt_iff_of_isPullback`: a family of points of a
   fibre product is analytic exactly when its two projections are.
+* `TauCeti.SchemePointTopology.IsAnalyticFamilyAt.pair`: pairing two analytic families gives an
+  analytic family into the fibre product over `Spec k`.
+* `TauCeti.SchemePointTopology.IsJet.pair`: the pair of jets of two analytic families is the jet
+  of the paired family into the fibre product over `Spec k`.
 -/
 
 public section
 
 open CategoryTheory AlgebraicGeometry IsLocalRing Topology
+
+open scoped DualNumber
 
 universe u
 
@@ -102,5 +110,34 @@ theorem isAnalyticFamilyAt_iff_of_isPullback (hP : IsPullback p₁ p₂ g₁ g�
   | add s t _ _ hs ht => simpa only [Scheme.Hom.sectionValue_add] using hs.fun_add ht
   | neg s _ hs => simpa only [Scheme.Hom.sectionValue_neg] using hs.fun_neg
   | mul s t _ _ hs ht => simpa only [Scheme.Hom.sectionValue_mul] using hs.fun_mul ht
+
+/-- Pairing two analytic families of `𝕜`-points of `X₁` and `X₂` gives an analytic family of
+`𝕜`-points of their fibre product `Z` over `Spec k`. -/
+theorem IsAnalyticFamilyAt.pair {φ₁ : E → Points (R := 𝕜) f₁} {φ₂ : E → Points (R := 𝕜) f₂}
+    (hP : IsPullback p₁ p₂ f₁ f₂) (hp₁ : p₁ ≫ f₁ = f)
+    (hφ₁ : IsAnalyticFamilyAt φ₁ w) (hφ₂ : IsAnalyticFamilyAt φ₂ w) :
+    IsAnalyticFamilyAt (fun z ↦ (pointsProdEquivOfIsPullback hP hp₁).symm (φ₁ z, φ₂ z)) w :=
+  (isAnalyticFamilyAt_iff_of_isPullback hP hp₁ (hP.w.symm.trans hp₁)).2
+    (by simpa using ⟨hφ₁, hφ₂⟩)
+
+/-- **Pairing rule for jets**: for analytic families `φ₁` and `φ₂` of `𝕜`-points of `X₁` and `X₂`
+with jets `x₁` and `x₂`, the paired point `(x₁, x₂)` in the fibre product `Z` over `Spec k` is
+the jet of the paired family. -/
+theorem IsJet.pair {φ₁ : E → Points (R := 𝕜) f₁} {φ₂ : E → Points (R := 𝕜) f₂}
+    {v : E} {x₁ : Points (R := 𝕜[ε]) f₁} {x₂ : Points (R := 𝕜[ε]) f₂}
+    (hP : IsPullback p₁ p₂ f₁ f₂) (hp₁ : p₁ ≫ f₁ = f)
+    (hφ₁ : IsAnalyticFamilyAt φ₁ w) (hφ₂ : IsAnalyticFamilyAt φ₂ w)
+    (hx₁ : IsJet φ₁ w v x₁) (hx₂ : IsJet φ₂ w v x₂) :
+    IsJet (fun z ↦ (pointsProdEquivOfIsPullback hP hp₁).symm (φ₁ z, φ₂ z)) w v
+      ((pointsProdEquivOfIsPullback hP hp₁).symm (x₁, x₂)) := by
+  obtain ⟨q, hq⟩ := (hφ₁.pair hP hp₁ hφ₂).exists_isJet v
+  have hq₁ : SchemePointTopology.map p₁ hp₁ q = x₁ :=
+    IsJet.unique (by simpa using hq.map p₁ hp₁) hx₁
+  have hq₂ : SchemePointTopology.map p₂ (hP.w.symm.trans hp₁) q = x₂ :=
+    IsJet.unique (by simpa using hq.map p₂ (hP.w.symm.trans hp₁)) hx₂
+  have hq_eq : (pointsProdEquivOfIsPullback hP hp₁).symm (x₁, x₂) = q :=
+    (pointsProdEquivOfIsPullback hP hp₁).symm_apply_eq.mpr
+      (by rw [pointsProdEquivOfIsPullback_apply, hq₁, hq₂])
+  exact hq_eq ▸ hq
 
 end TauCeti.SchemePointTopology

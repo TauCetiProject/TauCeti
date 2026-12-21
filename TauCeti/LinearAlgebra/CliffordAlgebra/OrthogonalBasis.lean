@@ -428,7 +428,7 @@ theorem commute_basis_iff [Nontrivial R] (hb : (QuadraticMap.associated Q).IsOrt
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
   -- Compare the coefficients of `e_{s ∆ t}` on both sides and cancel the unit `∏ Q (b i)`.
   have hc := congrArg (fun z ↦ (basis Q b).repr z (s ∆ t)) h
-  simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
+  simp only [map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same,
     smul_eq_mul, mul_one] at hc
   have hc' := (IsUnit.mul_left_inj (IsUnit.prod_iff.mpr fun i _ ↦ hQ i)).mp hc
   have h1 : (-1 : R) ≠ 1 := fun h ↦ Nat.not_even_one
@@ -562,8 +562,7 @@ theorem scalarTrace_reverse_basis_mul (hb : (QuadraticMap.associated Q).IsOrtho�
     (f₂ := (∏ i ∈ s, Q (b i)) • (basis Q b).coord s) fun t ↦ ?_) x
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.smul_apply,
     Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul,
-    scalarTrace_reverse_basis_mul_basis hb, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
-    eq_comm]
+    scalarTrace_reverse_basis_mul_basis hb, Finsupp.single_apply, mul_ite, mul_one, mul_zero]
 
 /-- **The trace pairing in coordinates**: for an orthogonal basis `b`,
 `τ (reverse x * y) = ∑ₛ xₛ * ((∏ i ∈ s, Q (b i)) * yₛ)`, the sum running over the support of the

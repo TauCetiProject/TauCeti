@@ -63,6 +63,8 @@ elements has no proper subgroup of index less than `p`.
 * `Subgroup.mul_eq_univ_of_ker_le`: if `f(K) = f(G)` and `ker f ≤ H`, then `K H = G`.
 * `Subgroup.relIndex_eq_index_of_sup_eq_top`: a normal subgroup has the same index in a supplement
   as in the whole group.
+* `Subgroup.relIndex_dvd_of_le_right`: the relative index of a normal subgroup in `K` divides its
+  relative index in any `L ≥ K`.
 * `Subgroup.index_sup_mul_card_mul_card`: if `H` normalises `N`, then
   `[G : N ⊔ H] · #N · #H = #G · #(N ∩ H)`.
 * `Subgroup.le_of_coprime_index`: if `H` normalises `N` and `[G : H]` is coprime to `Nat.card N`,
@@ -186,6 +188,13 @@ theorem sum_compositeTransversal {G M : Type*} [Group G] [AddCommMonoid M]
     Subgroup.smul_def]
 
 end
+
+/-- If `H ≤ K` with `H` finite and `Nat.card K = d * Nat.card H`, then `H.relIndex K = d`. -/
+theorem relIndex_eq_of_card_eq_mul {G : Type*} [Group G] {H K : Subgroup G} [Finite H]
+    {d : ℕ} (hHK : H ≤ K) (hcard : Nat.card K = d * Nat.card H) : H.relIndex K = d := by
+  have h := H.relIndex_mul_card K
+  rw [inf_eq_left.2 hHK, hcard] at h
+  exact Nat.eq_of_mul_eq_mul_right Nat.card_pos h
 
 end Subgroup
 
@@ -451,17 +460,11 @@ normal factor instead. -/
   `H ⊔ N` as in `N`: `[H ⊔ N : H] = [N : H ⊓ N]`. -/]
 theorem relIndex_sup_of_le_normalizer {H N : Subgroup G} (hH : H ≤ normalizer N) :
     H.relIndex (H ⊔ N) = H.relIndex N := by
-  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`.
+  -- The inclusion `N → H ⊔ N` induces a bijection on cosets of `H`, since `H ⊔ N = N * H`.
   let e := quotientSubgroupOfEmbeddingOfLE H (le_sup_right : N ≤ H ⊔ N)
   refine (Nat.card_congr (Equiv.ofBijective e ⟨e.injective, ?_⟩)).symm
-  -- Write `g = n * h` with `n ∈ N` and `h ∈ H`.
-  intro q
-  obtain ⟨⟨g, hg⟩, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [sup_comm, ← SetLike.mem_coe, coe_mul_of_right_le_normalizer_left N H hH] at hg
-  obtain ⟨n, hn, h, hh, rfl⟩ := hg
-  refine ⟨QuotientGroup.mk ⟨n, hn⟩, ?_⟩
-  rw [quotientSubgroupOfEmbeddingOfLE_apply_mk, QuotientGroup.eq, mem_subgroupOf]
-  simpa using hh
+  exact quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul H le_sup_right
+    (by rw [sup_comm, coe_mul_of_right_le_normalizer_left N H hH])
 
 /-- A normal subgroup `N` has the same index in a supplement `M` (a subgroup with `N ⊔ M = ⊤`) as
 in the whole group. -/
@@ -471,6 +474,18 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+/-- The relative index of a normal subgroup `H` in `K` divides its relative index in any larger
+subgroup `L`: `[K : H ⊓ K]` divides `[L : H ⊓ L]`. This is the counterpart, in the right argument,
+of Mathlib's `Subgroup.relIndex_dvd_of_le_left`. -/
+@[to_additive
+  /-- The relative index of an additive subgroup `H` in `K` divides its relative index in any
+  larger additive subgroup `L`, when `H` is normal. -/]
+theorem relIndex_dvd_of_le_right {H K L : Subgroup G} [H.Normal] (hKL : K ≤ L) :
+    H.relIndex K ∣ H.relIndex L := by
+  rw [← relIndex_sup_right K H, ← relIndex_sup_right L H]
+  exact dvd_of_mul_right_eq _
+    (relIndex_mul_relIndex H (K ⊔ H) (L ⊔ H) le_sup_right (sup_le_sup_right hKL H))
 
 open scoped Pointwise in
 /-- A subgroup `H` has the same index in a subgroup `K` with `K H = G` as in the whole group:
@@ -641,6 +656,12 @@ theorem isUnit_natCard_subgroup {k : Type*} {G : Type*} [Semiring k] [Group G]
     rwa [← Nat.cast_mul, S.card_mul_index]
   exact ((Nat.cast_commute _ _).isUnit_mul_iff.mp h).1
 
+/-- If a subgroup has invertible order in a semiring, so does every smaller subgroup. -/
+theorem isUnit_natCard_of_le {k G : Type*} [Semiring k] [Group G] {H K : Subgroup G}
+    (h : H ≤ K) (hK : IsUnit (Nat.card K : k)) : IsUnit (Nat.card H : k) := by
+  rw [← Nat.card_congr (Subgroup.subgroupOfEquivOfLe h).toEquiv]
+  exact isUnit_natCard_subgroup _ hK
+
 end TauCeti
 
 namespace Subgroup
@@ -652,5 +673,20 @@ theorem inv_natCard_mul_index {k : Type*} {G : Type*} [DivisionSemiring k] [Grou
     (Nat.card G : k)⁻¹ * S.index = (Nat.card S : k)⁻¹ := by
   rw [← mul_inv_cancel_right₀ (TauCeti.isUnit_natCard_subgroup S hG).ne_zero (S.index : k),
     ← Nat.cast_mul, S.index_mul_card, ← mul_assoc, inv_mul_cancel₀ hG.ne_zero, one_mul]
+
+
+/-- If `H` has prime relative index in `K`, any subgroup `M` with `H < M ≤ K` equals `K`. -/
+theorem eq_of_lt_of_relIndex_eq_prime {G : Type*} [Group G] {H M K : Subgroup G} {p : ℕ}
+    (hp : p.Prime) (hHM : H < M) (hMK : M ≤ K) (hidx : H.relIndex K = p) : M = K := by
+  have hmul : H.relIndex M * M.relIndex K = p := by
+    rw [relIndex_mul_relIndex H M K hHM.le hMK, hidx]
+  rcases hp.eq_one_or_self_of_dvd (H.relIndex M) ⟨M.relIndex K, hmul.symm⟩ with h1 | hp'
+  · exact absurd (relIndex_eq_one.1 h1) hHM.not_ge
+  · have hMK1 : M.relIndex K = 1 :=
+      Nat.eq_of_mul_eq_mul_left hp.pos <| by
+        rw [mul_one]
+        calc p * M.relIndex K = H.relIndex M * M.relIndex K := by rw [hp']
+          _ = p := hmul
+    exact le_antisymm hMK (relIndex_eq_one.1 hMK1)
 
 end Subgroup

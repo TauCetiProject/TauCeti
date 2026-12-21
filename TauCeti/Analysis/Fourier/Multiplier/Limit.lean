@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Continuous
 public import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
+public import Mathlib.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 
@@ -23,6 +24,7 @@ The common essential symbol bound is an explicit hypothesis. These results suppl
 dominated-limit passage used in multiplier lower semicontinuity and in limits of regularized
 Riesz symbols; they do not derive an essential symbol bound from a multiplier estimate.
 Neither operator-norm measurability nor operator-norm convergence is required.
+The same limit passage holds for finite randomized sums, with an arbitrary joint phase law.
 
 ## References
 
@@ -90,5 +92,41 @@ theorem eLpNorm_fourierInv_clm_apply_le_of_ae_tendsto {p : ℝ≥0∞} {C : ℝ�
     eLpNorm (𝓕⁻ (fun ξ ↦ m ξ (g ξ))) p volume ≤ C * eLpNorm (𝓕⁻ g) p volume := by
   refine (eLpNorm_fourierInv_clm_apply_le_liminf hM hB hlim hg p).trans ?_
   exact liminf_le_of_frequently_le' (.of_forall hC)
+
+omit hM hB hlim in
+/-- A common randomized inverse Fourier estimate passes to strong almost-everywhere limits
+of uniformly bounded symbols. Each summand may have its own symbol sequence and essential
+bound. The phase law is arbitrary and the exponent may be infinite. -/
+theorem eLpNorm_sum_fourierInv_clm_apply_le_of_ae_tendsto
+    {ι : Type*} [Fintype ι] {ρ : Measure (ι → Circle)}
+    {M : ℕ → ι → V → X →L[ℂ] Y} {m : ι → V → X →L[ℂ] Y} {B : ι → ℝ}
+    (hM : ∀ n i x, AEStronglyMeasurable (fun ξ ↦ M n i ξ x) volume)
+    (hB : ∀ n i, ∀ᵐ ξ ∂volume, ‖M n i ξ‖ ≤ B i)
+    (hlim : ∀ i, ∀ᵐ ξ ∂volume, ∀ x,
+      Tendsto (fun n ↦ M n i ξ x) atTop (𝓝 (m i ξ x)))
+    (g : ι → V → X) (hg : ∀ i, Integrable (g i)) {p R : ℝ≥0∞}
+    (hR : ∀ n, eLpNorm (fun z : V × (ι → Circle) ↦
+      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ M n i ξ (g i ξ)) z.1) p
+        (volume.prod ρ) ≤ R) :
+    eLpNorm (fun z : V × (ι → Circle) ↦
+      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ m i ξ (g i ξ)) z.1) p
+        (volume.prod ρ) ≤ R := by
+  have hc (n : ℕ) (i : ι) : Continuous (𝓕⁻ (fun ξ ↦ M n i ξ (g i ξ))) :=
+    ((hg i).clm_apply_of_forall (hM n i) (hB n i)).continuous_fourierInv
+  have hmeas (n : ℕ) : AEStronglyMeasurable (fun z : V × (ι → Circle) ↦
+      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ M n i ξ (g i ξ)) z.1) (volume.prod ρ) := by
+    have hcont : Continuous (fun z : V × (ι → Circle) ↦
+        ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ M n i ξ (g i ξ)) z.1) := by fun_prop
+    exact hcont.aestronglyMeasurable
+  have ht : ∀ᵐ z ∂volume.prod ρ, Tendsto (fun n ↦
+      ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ M n i ξ (g i ξ)) z.1) atTop
+      (𝓝 (∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ m i ξ (g i ξ)) z.1)) := by
+    apply ae_of_all
+    intro z
+    exact tendsto_finsetSum _ fun i _ ↦
+      (tendsto_fourierInv_clm_apply_of_ae_tendsto
+        (fun n ↦ hM n i) (fun n ↦ hB n i) (hlim i) (hg i) z.1).const_smul _
+  exact Lp.eLpNorm_le_of_ae_tendsto (.of_forall hR) hmeas
+    (aestronglyMeasurable_of_tendsto_ae atTop hmeas ht) ht
 
 end TauCeti

@@ -8,8 +8,7 @@ module
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.IntegerGrading
 public import TauCeti.RingTheory.KoszulComplex.LinearResolution
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Basic
-public import TauCeti.RingTheory.MvPolynomial.RegularSequence
-public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+public import TauCeti.LinearAlgebra.SymmetricAlgebra.RegularSequence
 
 /-!
 # A linear resolution of the symmetric algebra's right augmentation
@@ -40,21 +39,13 @@ local notation "vars" => MulOpposite.op ∘ _root_.SymmetricAlgebra.ι k V ∘ b
 over the zero ring. -/
 theorem opposite_basisVariables_isWeaklyRegular :
     RingTheory.Sequence.IsWeaklyRegular Sᵐᵒᵖ (List.ofFn vars) := by
-  let e := (_root_.SymmetricAlgebra.equivMvPolynomial b).symm.toRingEquiv.trans
-    (RingEquiv.toOpposite S)
+  let e := RingEquiv.toOpposite S
   have := RingHomInvPair.of_ringEquiv e
   have := RingHomInvPair.of_ringEquiv_symm e
-  have h := MvPolynomial.isWeaklyRegular_map_X (R := k)
-    (List.finRange d) (List.nodup_finRange d)
-  have hr := (e.toSemilinearEquiv.isWeaklyRegular_congr' _).mp h
-  have hmap : List.ofFn vars =
-      List.map e (List.map (MvPolynomial.X (R := k)) (List.finRange d)) := by
-    rw [List.ofFn_eq_map, List.map_map]
-    congr 1
-    funext i
-    simp [e, Function.comp_def]
-  rw [hmap]
-  exact hr
+  have h : List.ofFn vars = (List.ofFn (_root_.SymmetricAlgebra.ι k V ∘ b)).map e := by
+    simp [e, List.map_ofFn, Function.comp_def]
+  rw [h]
+  exact (e.toSemilinearEquiv.isWeaklyRegular_congr' _).mp b.isWeaklyRegular_ofFn_symmetricAlgebra_ι
 
 /-- The explicit graded Koszul resolution of the regular right augmentation module.
 The body is exposed to identify its term carriers with the graded free terms; the differential

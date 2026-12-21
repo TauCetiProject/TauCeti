@@ -14,7 +14,7 @@ import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Plane
 /-!
 # The CW model of a coadjoint orbit
 
-Let `T` be a maximal torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
+Let `T` be a torus of a compact Lie group `G`, with Lie algebra `𝔱` and Weyl group
 `W = N(T) / T`, let `B` be an `Ad`-invariant bilinear form on `𝔤` with trivial left radical, and
 let `𝔤 = t + Σ F_i` be a root-plane decomposition over the image `t` of `𝔱`, with planes `F_i` of
 dimension two and roots `α_i : t → ℝ`. For `μ ∈ 𝔱` let `O_μ = G ⧸ G_ν` be the coadjoint orbit of
@@ -37,10 +37,9 @@ integral homology and cohomology. Write `S_m ⊆ W / W_μ` for the set of cosets
   bijection with `S_m`
   (`exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepresentation`, in the
   namespace `TauCeti.IsRootPlaneDecomposition`). So the cells are indexed by `W / W_μ`, one for
-  each critical point of `f_X`, and all of them have even dimension. For an `Ad`-invariant inner
-  product, which always admits a root-plane decomposition with a regular element, this gives a
-  finite CW model of `O_μ` whose cells are in bijection with `W / W_μ` and which has no cells of
-  odd dimension
+  each critical point of `f_X`, and all of them have even dimension. For a maximal torus and an
+  `Ad`-invariant inner product, the same description of the cells holds without choosing a
+  root-plane decomposition or a regular height
   (`TauCeti.Lie.exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepresentation`).
 * **Integral homology is free on `S_m`.** Since no two indices differ by one, the cellular
   differentials vanish and `H_m(O_μ; ℤ)` is isomorphic to the free abelian group on `S_m`
@@ -110,7 +109,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 class of some `w` with `2 n(w) = m` exactly when the critical point indexed by `c` has Morse
 index `m`. -/
 theorem mem_image_mk_iff_manifoldMorseIndex_weylQuotientEquivCriticalPoints
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -128,7 +127,7 @@ theorem mem_image_mk_iff_manifoldMorseIndex_weylQuotientEquivCriticalPoints
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap
           (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
             BoundarylessManifold.isInteriorPoint μ)) y X)
-        (hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX c) = m := by
+        (hD.weylQuotientEquivCriticalPoints hT hB hsep ht.le μ (fun i _ ↦ hX i) c) = m := by
   -- The index of the critical point indexed by the class of `w` is `2 n(w)`.
   have hidx (w : T.normalizerQuotient) :
       manifoldMorseIndex
@@ -138,9 +137,9 @@ theorem mem_image_mk_iff_manifoldMorseIndex_weylQuotientEquivCriticalPoints
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap
           (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
             BoundarylessManifold.isInteriorPoint μ)) y X)
-        (hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX w) =
+        (hD.weylQuotientEquivCriticalPoints hT hB hsep ht.le μ (fun i _ ↦ hX i) w) =
         2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} := by
-    rw [hD.coe_weylQuotientEquivCriticalPoints_mk hT hB hsep ht μ hX w]
+    rw [hD.coe_weylQuotientEquivCriticalPoints_mk hT hB hsep ht.le μ (fun i _ ↦ hX i) w]
     exact hD.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card hB hF ht μ X w
   constructor
   · rintro ⟨w, hw, rfl⟩
@@ -156,7 +155,7 @@ inverse sends the class of `w` to the Weyl group point `[n_w]`
 (`coe_criticalPointsManifoldMorseIndexEquivQuotientStabilizer_symm_apply` and
 `IsRootPlaneDecomposition.coe_weylQuotientEquivCriticalPoints_mk`). -/
 def criticalPointsManifoldMorseIndexEquivQuotientStabilizer
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -181,7 +180,7 @@ def criticalPointsManifoldMorseIndexEquivQuotientStabilizer
       ↥(QuotientGroup.mk '' {w : T.normalizerQuotient |
         2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m} :
           Set (T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ)) :=
-  ((Equiv.subtypeEquiv (hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX)
+  ((Equiv.subtypeEquiv (hD.weylQuotientEquivCriticalPoints hT hB hsep ht.le μ (fun i _ ↦ hX i))
     (hD.mem_image_mk_iff_manifoldMorseIndex_weylQuotientEquivCriticalPoints hT hB hsep hF ht μ hX
       m)).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ _)).symm
 
@@ -189,7 +188,7 @@ def criticalPointsManifoldMorseIndexEquivQuotientStabilizer
 `weylQuotientEquivCriticalPoints`. -/
 @[simp]
 theorem coe_criticalPointsManifoldMorseIndexEquivQuotientStabilizer_symm_apply
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -204,17 +203,17 @@ theorem coe_criticalPointsManifoldMorseIndexEquivQuotientStabilizer_symm_apply
         G ⧸ (coadjointRepresentation ℝ I G).stabilizer
           (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
             BoundarylessManifold.isInteriorPoint μ))) =
-      hD.weylQuotientEquivCriticalPoints hT hB hsep ht μ hX c :=
+      hD.weylQuotientEquivCriticalPoints hT hB hsep ht.le μ (fun i _ ↦ hX i) c :=
   (rfl)
 
 /-- **The CW model of a coadjoint orbit** (Bott). In a root-plane decomposition `𝔤 = t + Σ F_i`
-with planes of dimension two over the image `t` of the Lie algebra of a maximal torus `T` of a
+with planes of dimension two over the image `t` of the Lie algebra of a torus `T` of a
 compact Lie group, for an invariant form `B` with trivial left radical, `μ ∈ 𝔱` and `X ∈ t` at
 which no root vanishes, the coadjoint orbit `O_μ` of `B (e μ)` is homotopy equivalent to a finite
 CW complex whose `m`-cells are in bijection with the cosets `w W_μ` of the stabilizer `W_μ` of `μ`
 in the Weyl group `W` with `2 #{i | α_i(w μ) α_i(X) > 0} = m`. -/
 theorem exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepresentation
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -230,21 +229,21 @@ theorem exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepre
         ↥(QuotientGroup.mk '' {w : T.normalizerQuotient |
           2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m} :
             Set (T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ))) := by
-  obtain ⟨W, _, _, _, hfin, h, c, -⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
-      hX).exists_finite_cwComplex_homotopyEquiv
+  obtain ⟨W, _, _, _, hfin, h, c, -⟩ :=
+    (hD.isMorse_orbitMap_coadjointRepresentation_apply
+      (fun i _ ↦ hX i)).exists_finite_cwComplex_homotopyEquiv
   exact ⟨W, _, ‹_›, ‹_›, hfin, ⟨h⟩, fun m ↦ ⟨(c m).trans
     (hD.criticalPointsManifoldMorseIndexEquivQuotientStabilizer hT hB hsep hF ht μ hX m)⟩⟩
 
 /-- **The integral homology of a coadjoint orbit is free on the Weyl cosets** (Bott). In a
 root-plane decomposition `𝔤 = t + Σ F_i` with planes of dimension two over the image `t` of the Lie
-algebra of a maximal torus `T` of a compact Lie group, for an invariant form `B` with trivial left
+algebra of a torus `T` of a compact Lie group, for an invariant form `B` with trivial left
 radical, `μ ∈ 𝔱` and `X ∈ t` at which no root vanishes, the integral homology `H_m(O_μ; ℤ)` of the
 coadjoint orbit of `B (e μ)` is the free abelian group on the cosets `w W_μ` of the stabilizer
 `W_μ` of `μ` in the Weyl group with `2 #{i | α_i(w μ) α_i(X) > 0} = m`. -/
 theorem
     nonempty_singularHomology_int_linearEquiv_finsupp_quotient_stabilizer_coadjointRepresentation
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -261,8 +260,7 @@ theorem
         2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m} :
           Set (T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ)) →₀
         ℤ)) := by
-  obtain ⟨e⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hX)
+  obtain ⟨e⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i))
     |>.nonempty_singularHomology_int_linearEquiv_finsupp_of_forall_ne_add_one
       (forall_manifoldMorseIndex_ne_add_one_of_even fun _ ↦
         Module.Dual.even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply _) m
@@ -271,14 +269,14 @@ theorem
 
 /-- **The integral cohomology of a coadjoint orbit is a product over the Weyl cosets** (Bott). In a
 root-plane decomposition `𝔤 = t + Σ F_i` with planes of dimension two over the image `t` of the Lie
-algebra of a maximal torus `T` of a compact Lie group, for an invariant form `B` with trivial left
+algebra of a torus `T` of a compact Lie group, for an invariant form `B` with trivial left
 radical, `μ ∈ 𝔱` and `X ∈ t` at which no root vanishes, the cohomology `H^m(O_μ; A)` of the
 coadjoint orbit of `B (e μ)` with coefficients in an abelian group `A` is the group of functions to
 `A` on the cosets `w W_μ` of the stabilizer `W_μ` of `μ` in the Weyl group with
 `2 #{i | α_i(w μ) α_i(X) > 0} = m`. -/
 theorem
     nonempty_singularCohomology_int_linearEquiv_pi_quotient_stabilizer_coadjointRepresentation
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -294,8 +292,7 @@ theorem
         2 * #{i | 0 < α i (weylOrbitPoint ht μ w) * α i X} = m} :
           Set (T.normalizerQuotient ⧸ (T.weylAdjointRepresentation (I := I)).stabilizer μ)) →
         A)) := by
-  obtain ⟨e⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply
-    (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hX)
+  obtain ⟨e⟩ := (hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i))
     |>.nonempty_singularCohomology_int_linearEquiv_pi_of_forall_ne_add_one
       (forall_manifoldMorseIndex_ne_add_one_of_even fun _ ↦
         Module.Dual.even_manifoldMorseIndex_orbitMap_coadjointRepresentation_apply _) A m
@@ -304,7 +301,7 @@ theorem
 
 /-- The sets `S_m` of cosets `w W_μ` with `2 n(w) = m` partition `W / W_μ`. -/
 private def sigmaImageMkEquiv
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2)
     (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
@@ -352,11 +349,11 @@ theorem exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepre
   have hsep : B.SeparatingLeft :=
     LinearMap.BilinForm.separatingLeft_of_anisotropic fun a ha ↦ by_contra fun h ↦ (hpos a h).ne' ha
   obtain ⟨W, _, _, _, hfin, he, hcell⟩ :=
-    hD.exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepresentation hT hB hsep
-      hF rfl μ hX
+    hD.exists_finite_cwComplex_homotopyEquiv_quotient_stabilizer_coadjointRepresentation
+      hT.isTorus hB hsep hF rfl μ hX
   let c := fun m ↦ (hcell m).some
   refine ⟨W, _, ‹_›, ‹_›, hfin, he,
-    ⟨(Equiv.sigmaCongrRight c).trans (hD.sigmaImageMkEquiv hT hB hsep hF rfl μ hX)⟩,
+    ⟨(Equiv.sigmaCongrRight c).trans (hD.sigmaImageMkEquiv hT.isTorus hB hsep hF rfl μ hX)⟩,
     fun m hm ↦ ⟨fun j ↦ ?_⟩⟩
   -- An `m`-cell gives a Weyl group element `w` with `2 n(w) = m`, so `m` is even.
   obtain ⟨w, hw : 2 * _ = m, -⟩ := (c m j).property

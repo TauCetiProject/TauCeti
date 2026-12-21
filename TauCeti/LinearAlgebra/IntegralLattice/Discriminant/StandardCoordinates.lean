@@ -63,6 +63,26 @@ section Column
 variable {M : Matrix ι ι ℤ} {d : ℤ} (hM : G * M = d • 1) (hd : d ≠ 0)
 include hM hd
 
+/-- The discriminant class of a dual vector with integral pairings `w` is the linear combination
+of the classes of the columns of `M / d` with coefficients `w`. -/
+theorem discriminantGroup_mk_eq_sum_smul_of_mul_eq_smul_one
+    (x : (ofGramMatrix (Pi.basisFun ℚ ι) G hG).dualCarrier) (w : ι → ℤ)
+    (hw : ∀ i, (ofGramMatrix (Pi.basisFun ℚ ι) G hG).form x (Pi.single i 1) = w i) :
+    (Submodule.Quotient.mk x : (ofGramMatrix (Pi.basisFun ℚ ι) G hG).DiscriminantGroup) =
+      ∑ i, w i • Submodule.Quotient.mk
+        ⟨_, mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one G hG hM hd i⟩ := by
+  let u (i : ι) : (ofGramMatrix (Pi.basisFun ℚ ι) G hG).dualCarrier :=
+    ⟨_, mem_ofGramMatrix_basisFun_dualCarrier_of_mul_eq_smul_one G hG hM hd i⟩
+  have hx : x = ∑ i, w i • u i := by
+    apply Subtype.ext
+    funext j
+    rw [apply_eq_sum_mul_form_ofGramMatrix_basisFun_div G hG hM hd x j]
+    simp only [Pi.basisFun_apply, hw, Submodule.coe_sum, Finset.sum_apply,
+      Submodule.coe_smul_of_tower, Pi.smul_apply, u, div_eq_mul_inv, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ by rw [zsmul_eq_mul]; ring
+  simpa only [map_sum, map_smul, Submodule.mkQ_apply] using
+    congrArg (ofGramMatrix (Pi.basisFun ℚ ι) G hG).carrierInDual.mkQ hx
+
 /-- The classes of the `i`-th and `i'`-th columns of `M / d` agree exactly when the two columns of
 `M` are congruent modulo `d`. -/
 theorem discriminantGroup_mk_eq_mk_iff_of_mul_eq_smul_one (i i' : ι) :

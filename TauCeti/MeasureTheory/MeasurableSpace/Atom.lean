@@ -17,8 +17,9 @@ containing it. The atoms of any σ-algebra partition the space. Mathlib proves t
 measurable in countable and in countably generated spaces. This file records the case of a
 σ-algebra with finitely many measurable sets: its atoms are measurable and there are only finitely
 many of them, so they form a finite measurable partition of the space. Atoms shrink when the
-σ-algebra grows, and a measurable function into a space with measurable singletons, or a strongly
-measurable function into a metrizable space, is constant on every atom.
+σ-algebra grows, the atom of every point in the trivial σ-algebra is the whole space, and a
+measurable function into a space with measurable singletons, or a strongly measurable function
+into a metrizable space, is constant on every atom.
 
 These facts identify a level of a filtration by finite σ-algebras with the finite partition of
 its atoms.
@@ -59,6 +60,15 @@ theorem measurableAtom_subset_of_le {m' : MeasurableSpace α} (h : m ≤ m') (x 
   intro y hy
   simp only [measurableAtom, mem_iInter] at hy ⊢
   exact fun s hxs hs => hy s hxs (h s hs)
+
+/-- In the trivial σ-algebra the measurable atom of every point is the whole space. -/
+theorem measurableAtom_bot (x : α) : @measurableAtom α ⊥ x = univ :=
+  eq_univ_of_forall fun _ => by
+    simp only [measurableAtom, mem_iInter]
+    intro s hxs hs
+    rcases MeasurableSpace.measurableSet_bot_iff.1 hs with rfl | rfl
+    · exact absurd hxs (notMem_empty x)
+    · trivial
 
 end TauCeti
 

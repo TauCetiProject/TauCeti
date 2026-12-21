@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
-public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # The complement of an effective Cartier divisor is scheme-theoretically dense
@@ -29,6 +29,8 @@ and so identifies the strict transform of a closed subscheme with a scheme-theor
   Cartier divisor is scheme-theoretically dominant.
 * `IsEffectiveCartier.dense_support_compl`, in the same namespace: the complement of an effective
   Cartier divisor is dense.
+* `IsEffectiveCartier.isOpen_support_iff`, in the same namespace: an effective Cartier divisor has
+  open support only if it is empty.
 
 ## References
 
@@ -93,5 +95,27 @@ theorem IsEffectiveCartier.dense_support_compl (hI : I.IsEffectiveCartier) :
   obtain ⟨z, hz⟩ := (Opens.ne_bot_iff_nonempty _).1 hne
   exact ⟨z, hUW (X.basicOpen_le a hz),
     I.basicOpen_le_support_compl (hUa ▸ Ideal.mem_span_singleton_self _) hz⟩
+
+/-- **An effective Cartier divisor with open support is empty.** Its support is open exactly when
+the ideal sheaf is the unit ideal. -/
+theorem IsEffectiveCartier.isOpen_support_iff (hI : I.IsEffectiveCartier) :
+    IsOpen (I.support : Set X) ↔ I = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← support_eq_bot_iff, ← Closeds.coe_eq_empty, Set.eq_empty_iff_forall_notMem]
+    intro x hx
+    -- An open support would meet the dense complement.
+    obtain ⟨y, hy, hy'⟩ := hI.dense_support_compl.inter_open_nonempty _ h ⟨x, hx⟩
+    exact hy' hy
+  · rw [h, support_top, Closeds.coe_bot]
+    exact isOpen_empty
+
+/-- The Cartier complement is schematically dense in any larger open. -/
+theorem IsEffectiveCartier.isSchemeTheoreticallyDominant_homOfLE_compl_support
+    (hI : I.IsEffectiveCartier) {V : X.Opens} (h : I.support.compl ≤ V) :
+    IsSchemeTheoreticallyDominant (X.homOfLE h) := by
+  have : IsAffineHom (Scheme.Opens.ι I.support.compl) :=
+    I.isAffineHom_support_compl_ι_of_locallyPrincipal hI.locallyPrincipal
+  have := hI.isSchemeTheoreticallyDominant_support_compl_ι
+  exact IsOpenImmersion.isSchemeTheoreticallyDominant_lift _ _ _
 
 end AlgebraicGeometry.Scheme.IdealSheafData

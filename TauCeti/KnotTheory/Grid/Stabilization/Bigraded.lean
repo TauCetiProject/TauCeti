@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Basic
+public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Collapsed
 public import TauCeti.KnotTheory.Grid.Stabilization.Components
 public import TauCeti.KnotTheory.Grid.Stabilization.Homology
 public import TauCeti.KnotTheory.Grid.Stabilization.Map.Grading
@@ -24,6 +24,11 @@ The equivalences are over the ground ring. The total comparison retains its semi
 along the renaming that merges the two variables in the stabilization block. Only the
 stabilization `G.stabilizeX s.castSucc (G.X s).castSucc s` is treated here.
 
+For a diagram with any number of components the comparison preserves the (`O`-Maslov, collapsed
+Alexander) bigrading, on chains
+(`TauCeti.GridDiagram.stabilizeXChainMap_mem_collapsedBigradedChainMinusPiece`) and on homology
+(`TauCeti.GridDiagram.stabilizeXHomologyMap_mem_collapsedBigradedPiece`).
+
 ## References
 
 Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and Links*, Section 5.2;
@@ -36,6 +41,35 @@ open MvPolynomial
 
 namespace TauCeti
 
+namespace GridDiagram
+
+variable {n : ℕ} (G : GridDiagram n) (s : Fin n) (R : Type*) [CommRing R]
+
+/-- The stabilization chain map preserves the (`O`-Maslov, collapsed Alexander) bigrading, for a
+diagram with any number of components. -/
+theorem stabilizeXChainMap_mem_collapsedBigradedChainMinusPiece {g : ℤ × ℤ}
+    {c : GridChainMinus R (n + 1)}
+    (hc : c ∈ (G.stabilizeX s.castSucc (G.X s).castSucc s).collapsedBigradedChainMinusPiece R g) :
+    G.stabilizeXChainMap s R c ∈ G.collapsedBigradedChainMinusPiece R g := by
+  rw [stabilizeXChainMap_apply]
+  exact G.stabilizeXCoefficientFormula_mem_collapsedBigradedChainMinusPiece s R hc
+
+variable [CharP R 2]
+
+/-- The stabilization comparison on homology preserves the (`O`-Maslov, collapsed Alexander)
+bigrading, for a diagram with any number of components. -/
+theorem stabilizeXHomologyMap_mem_collapsedBigradedPiece {g : ℤ × ℤ}
+    {y : (G.stabilizeX s.castSucc (G.X s).castSucc s).unblockedHomology R}
+    (hy : y ∈ (collapsedBigradedUnblockedHomologyGrading
+      (G.stabilizeX s.castSucc (G.X s).castSucc s) R).piece g) :
+    G.stabilizeXHomologyMap s R y ∈ (G.collapsedBigradedUnblockedHomologyGrading R).piece g := by
+  obtain ⟨z, hz, rfl⟩ := (mem_collapsedBigradedUnblockedHomologyGrading_piece_iff _ R).mp hy
+  rw [stabilizeXHomologyMap_unblockedHomologyClass]
+  exact G.unblockedHomologyClass_mem_collapsedBigradedUnblockedHomologyGrading_piece R
+    (G.stabilizeXChainMap_mem_collapsedBigradedChainMinusPiece s R hz)
+
+end GridDiagram
+
 namespace OddComponentGridDiagram
 
 variable {n : ℕ} (G : OddComponentGridDiagram n) (s : Fin n)
@@ -47,11 +81,9 @@ theorem stabilizeXChainMap_mem_bigradedChainMinusPiece {g : ℤ × ℤ}
       ⟨G.val.stabilizeX s.castSucc (G.val.X s).castSucc s,
         (G.val.componentCount_stabilizeX _ _ _).symm ▸ G.property⟩ R g) :
     G.val.stabilizeXChainMap s R c ∈ G.bigradedChainMinusPiece R g := by
-  have hG' : G.stabilizeX s = ⟨G.val.stabilizeX s.castSucc (G.val.X s).castSucc s,
-      (G.val.componentCount_stabilizeX _ _ _).symm ▸ G.property⟩ := Subtype.ext (G.val_stabilizeX s)
-  rw [← hG'] at hc
-  rw [GridDiagram.stabilizeXChainMap_apply]
-  exact G.stabilizeXCoefficientFormula_mem_bigradedChainMinusPiece s R hc
+  rw [← collapsedBigradedChainMinusPiece_add_eq_bigradedChainMinusPiece] at hc ⊢
+  simp only [GridDiagram.componentCount_stabilizeX] at hc
+  exact G.val.stabilizeXChainMap_mem_collapsedBigradedChainMinusPiece s R hc
 
 variable [CharP R 2]
 
@@ -62,10 +94,9 @@ theorem stabilizeXHomologyMap_mem_bigradedUnblockedHomologyPiece {g : ℤ × ℤ
       ⟨G.val.stabilizeX s.castSucc (G.val.X s).castSucc s,
         (G.val.componentCount_stabilizeX _ _ _).symm ▸ G.property⟩ R g) :
     G.val.stabilizeXHomologyMap s R y ∈ G.bigradedUnblockedHomologyPiece R g := by
-  obtain ⟨z, hz, rfl⟩ := (mem_bigradedUnblockedHomologyPiece_iff _ R).mp hy
-  rw [GridDiagram.stabilizeXHomologyMap_unblockedHomologyClass]
-  exact G.unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece R
-    (G.stabilizeXChainMap_mem_bigradedChainMinusPiece s R hz)
+  rw [← collapsedBigradedUnblockedHomologyGrading_piece_add_eq] at hy ⊢
+  simp only [GridDiagram.componentCount_stabilizeX] at hy
+  exact G.val.stabilizeXHomologyMap_mem_collapsedBigradedPiece s R hy
 
 /-- The comparison reflects homology bidegrees as well as preserving them. -/
 @[simp]

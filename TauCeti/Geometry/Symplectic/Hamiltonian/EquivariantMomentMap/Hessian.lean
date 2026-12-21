@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.Morse.Index
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson
 public import TauCeti.Geometry.Symplectic.PolarCompatible
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 
 /-!
 # Morse–Bott data of the components of the moment map of a compact linear symplectic action
@@ -194,15 +195,13 @@ theorem exists_compatible_forall_isComplexLinearMap_fundamentalLinearMap [Finite
     ∃ J : AlmostComplexStructure V, ω.Compatible J ∧
       ∀ ξ : GroupLieAlgebra I G, IsComplexLinearMap J J (fundamentalLinearMap I G V ξ) := by
   -- The action as a continuous representation of `G` by continuous linear maps.
-  let π : ContRepresentation ℝ G V := ContRepresentation.ofMonoidHom
-    { toFun g := LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ V g)
-      map_one' := by ext; simp
-      map_mul' g h := by ext; simp [mul_smul] }
-  have hπ : Continuous π := continuous_clm_apply.2 fun v ↦
-    (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := 𝓘(ℝ, V)) (n := 1) v).continuous
-  obtain ⟨J, hJ, hπJ⟩ := exists_compatible_forall_isComplexLinearMap ω π hπ hω
+  have : ContinuousSMul G V := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) 1
+  let π := (ContinuousRep.ofDistribMulAction G ℝ V).toContRepresentation
+  obtain ⟨J, hJ, hπJ⟩ := exists_compatible_forall_isComplexLinearMap ω π
+    (ContinuousRep.ofDistribMulAction G ℝ V).continuous_toContRepresentation
+    fun g u w ↦ by simpa [π] using hω g u w
   refine ⟨J, hJ, isComplexLinearMap_fundamentalLinearMap fun g v ↦ ?_⟩
-  exact ((isComplexLinearMap_iff_apply _ _ _).1 (hπJ g) v).symm
+  simpa [π] using ((isComplexLinearMap_iff_apply _ _ _).1 (hπJ g) v).symm
 
 variable (I G ω)
 

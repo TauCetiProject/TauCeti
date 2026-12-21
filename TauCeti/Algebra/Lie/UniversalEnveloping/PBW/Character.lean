@@ -219,14 +219,16 @@ private theorem _root_.UniversalEnvelopingAlgebra.characterForm_map_incl
     characterForm B hA bA bB χ α (map R A.incl y) = bA.pbwBasis.repr y α := by
   have hlin := bA.pbwBasis.ext
     (f₁ := characterForm B hA bA bB χ α ∘ₗ (map R A.incl).toLinearMap)
-    (f₂ := Finsupp.lapply α ∘ₗ bA.pbwBasis.repr.toLinearMap) fun α' ↦ by
+    (f₂ := FunLike.evalLinearMap R ((ιA →₀ ℕ) →₀ R) α ∘ₗ bA.pbwBasis.repr.toLinearMap)
+    fun α' ↦ by
       have hmon : map R A.incl (bA.pbwBasis α') =
           complementMonomial (A := (A : Submodule R L)) bA α' * map R B.incl 1 := by
         rw [map_one, mul_one, complementMonomial, Basis.pbwBasis_apply, map_pbwMonomial]
         simp only [pbwMonomial_def, List.map_map, Function.comp_def, LieSubalgebra.coe_incl]
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
-        Basis.repr_self, Finsupp.lapply_apply, Finsupp.single_apply]
+        Basis.repr_self, FunLike.evalLinearMap_apply, Finsupp.single_apply]
       rw [hmon, _root_.UniversalEnvelopingAlgebra.characterForm_complementMonomial_mul, map_one]
+      exact if_congr eq_comm rfl rfl
   exact LinearMap.congr_fun hlin y
 
 /-- The character form of index `α` sends the generator `ι (bA j)` to `1` if `α` is the exponent
@@ -263,14 +265,15 @@ private theorem characterForm_single_ι_add_algebraMap (j : ιA) (w : A) (r : R)
       (_root_.UniversalEnvelopingAlgebra.ι R (w : L) + algebraMap R U r) = bA.repr w j := by
   have hι : characterForm B hA bA bB χ (Finsupp.single j 1) ∘ₗ
       (_root_.UniversalEnvelopingAlgebra.ι R).toLinearMap ∘ₗ A.subtype =
-        Finsupp.lapply j ∘ₗ bA.repr.toLinearMap :=
+        FunLike.evalLinearMap _ _ j ∘ₗ bA.repr.toLinearMap :=
     bA.ext fun i ↦ by
       simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
-        characterForm_ι_basis, LinearEquiv.coe_toLinearMap, Basis.repr_self, Finsupp.lapply_apply]
-      simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero]
+        characterForm_ι_basis, LinearEquiv.coe_toLinearMap, Basis.repr_self,
+            FunLike.evalLinearMap_apply]
+      simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero, eq_comm]
   have hw := LinearMap.congr_fun hι w
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply] at hw
+    LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply] at hw
   rw [map_add, hw, Algebra.algebraMap_eq_smul_one, map_smul, characterForm_one_apply]
   simp [(Finsupp.single_ne_zero.2 one_ne_zero).symm]
 
@@ -397,7 +400,7 @@ theorem map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl {A : LieSubalgebra R
   refine (Module.Free.chooseBasis R A).pbwBasis.repr.injective (Finsupp.ext fun α ↦ ?_)
   rw [← _root_.UniversalEnvelopingAlgebra.characterForm_map_incl B
       (Module.Free.chooseBasis R B) χ hAB,
-    characterForm_eq_zero_of_mem_span B hAB _ _ χ α hy, map_zero, Finsupp.zero_apply]
+    characterForm_eq_zero_of_mem_span B hAB _ _ χ α hy, map_zero, zero_apply]
 
 variable {B} in
 /-- For Lie subalgebras `A` and `B` that are complementary in `L` as `R`-submodules and each free

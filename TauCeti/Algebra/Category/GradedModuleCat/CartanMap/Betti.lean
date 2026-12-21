@@ -169,6 +169,6 @@ theorem gradedCartanMatrix_mul_eval_trunc_bettiPoincarePowerSeriesMatrix_eq_one
       GradedProjectiveResolution.eval_trunc_bettiPoincarePowerSeries]
   rw [Matrix.mul_apply', hcol, ← Matrix.mulVec, gradedCartanMatrix_mulVec_repr,
     (r j).gradedCartanMap_sum_finiteProjectiveTerm (hN j), ← hbS, Module.Basis.repr_self]
-  simp [Matrix.one_apply, Finsupp.single_apply, eq_comm]
+  simp [Matrix.one_apply, Finsupp.single_apply]
 
 end TauCeti

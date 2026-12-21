@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Function.Monotone
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso
 public import TauCeti.Probability.Cdf
 
@@ -114,6 +115,8 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt` and
   `MeasureTheory.Measure.upperQuantile_eq_quantile_of_continuousWithinAt_Iio` — they agree where
   the lower quantile is right continuous or the upper quantile is left continuous;
+* `MeasureTheory.Measure.upperQuantile_ae_eq_quantile` — the two quantiles agree almost
+  everywhere on `(0, 1)`;
 * `MeasureTheory.Measure.upperQuantile_zero_of_tendsto_quantile` and
   `MeasureTheory.Measure.quantile_one_of_tendsto_upperQuantile` — the right limit of the lower
   quantile at `0` determines the upper quantile there, and the left limit of the upper quantile
@@ -123,6 +126,7 @@ makes the monotone rearrangement of two real laws a transport plan between them.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_quantile` and
   `MeasureTheory.Measure.continuousWithinAt_Ioi_upperQuantile` — left continuity of the lower
   and right continuity of the upper quantile;
+* `MeasureTheory.Measure.measurable_quantile` — the quantile function is measurable;
 * `MeasureTheory.Measure.measurable_uncurry_quantile_probabilityMeasure` — joint measurability of
   the quantile in a probability law and an arbitrary level, with
   `MeasureTheory.Measure.measurable_quantile_cdf_family` its parameterized-family form;
@@ -134,9 +138,13 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   `MeasureTheory.Measure.measurePreserving_quantile`, and
   `MeasureTheory.Measure.map_pi_quantile_volume_Ioo` its version for a sample of independent
   coordinates;
+* `MeasureTheory.Measure.setIntegral_comp_quantile_eq_integral` — the integral over the levels of
+  a function composed with the quantile function is its integral against the law;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
-  `MeasureTheory.Measure.integrableOn_quantile_iff`;
+  `MeasureTheory.Measure.integrableOn_quantile_iff`; if only the negative part of the law is
+  integrable, `MeasureTheory.Measure.integrableOn_quantile_Ioo_zero` still gives integrability on
+  the levels `Ioo 0 t` for `t < 1`;
 * `MeasureTheory.Measure.quantile_map_volume_Ioo_ae` — conversely, the law of a monotone function
   of a uniform variable has that function as its quantile function, almost everywhere;
 * `MeasureTheory.Measure.cdf_map_eq_volume_restrict` — the probability integral transform for an
@@ -697,6 +705,17 @@ theorem upperQuantile_eq_quantile_of_continuousWithinAt_Iio (μ : Measure ℝ)
       · exact (quantile_one_of_tendsto_upperQuantile μ h.tendsto).symm
       · rw [upperQuantile_of_one_le μ h1.le, quantile_of_one_lt μ h1]
 
+/-- The upper and lower quantiles agree at almost every level in `(0, 1)`, since the lower
+quantile has only countably many discontinuities there. -/
+theorem upperQuantile_ae_eq_quantile (μ : Measure ℝ) :
+    μ.upperQuantile =ᵐ[volume.restrict (Ioo (0 : ℝ) 1)] μ.quantile := by
+  refine (ae_restrict_iff' measurableSet_Ioo).2 ?_
+  filter_upwards [(monotoneOn_quantile μ).countable_not_continuousWithinAt.ae_notMem volume]
+    with t hct ht
+  have hc : ContinuousWithinAt μ.quantile (Ioo 0 1) t := by_contra fun h ↦ hct ⟨ht, h⟩
+  exact upperQuantile_eq_quantile_of_continuousWithinAt μ
+    (hc.continuousAt (Ioo_mem_nhds ht.1 ht.2)).continuousWithinAt
+
 /-- The upper quantile function is monotone on the levels where it is an honest generalized
 inverse. -/
 theorem monotoneOn_upperQuantile (μ : Measure ℝ) : MonotoneOn μ.upperQuantile (Ioo 0 1) := by
@@ -1106,9 +1125,8 @@ theorem measurable_upperQuantile_cdf_family {α : Type*} [MeasurableSpace α]
 uniform law on the open unit interval forward to that law. -/
 theorem map_quantile_volume_Ioo (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     (volume.restrict (Ioo (0 : ℝ) 1)).map μ.quantile = μ := by
-  have huniform : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   have _ : IsProbabilityMeasure ((volume.restrict (Ioo (0 : ℝ) 1)).map μ.quantile) :=
-    (Measure.isProbabilityMeasure_map_iff (measurable_quantile μ).aemeasurable).mpr huniform
+    (Measure.isProbabilityMeasure_map_iff (measurable_quantile μ).aemeasurable).mpr inferInstance
   refine Measure.ext_of_Iic _ _ fun x ↦ ?_
   rw [Measure.map_apply (measurable_quantile μ) measurableSet_Iic,
     Measure.restrict_apply (measurable_quantile μ measurableSet_Iic), ← ofReal_cdf μ x]
@@ -1134,7 +1152,6 @@ theorem map_pi_quantile_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure P] (�
     [Fintype κ] :
     (Measure.pi fun _ : κ ↦ volume.restrict (Ioo (0 : ℝ) 1)).map
       (fun u i ↦ P.quantile (u i)) = Measure.pi fun _ : κ ↦ P := by
-  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
   rw [Measure.pi_map_pi fun _ ↦ (measurable_quantile P).aemeasurable]
   simp only [map_quantile_volume_Ioo P]
 
@@ -1143,6 +1160,15 @@ interval. -/
 theorem measurePreserving_quantile (μ : Measure ℝ) [IsProbabilityMeasure μ] :
     MeasurePreserving μ.quantile (volume.restrict (Ioo (0 : ℝ) 1)) μ :=
   ⟨measurable_quantile μ, map_quantile_volume_Ioo μ⟩
+
+/-- **Integrals over the levels.** The integral over the levels `Ioo 0 1` of a function composed
+with the quantile function of a real probability law is its integral against the law. -/
+theorem setIntegral_comp_quantile_eq_integral (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
+    (hf : AEStronglyMeasurable f μ) :
+    ∫ u in Ioo 0 1, f (μ.quantile u) = ∫ t, f t ∂μ := by
+  rw [← integral_map (measurable_quantile μ).aemeasurable
+    (by rwa [map_quantile_volume_Ioo]), map_quantile_volume_Ioo]
 
 /-- The quantile function of a real probability law (or the zero measure) is integrable on the
 levels `Ioo 0 1` exactly when the law has a finite first moment. -/
@@ -1153,6 +1179,27 @@ theorem integrableOn_quantile_iff (μ : Measure ℝ) [IsZeroOrProbabilityMeasure
     simp [IntegrableOn, h0]
   exact (measurePreserving_quantile μ).integrable_comp aestronglyMeasurable_id
 
+/-- If the negative part of a real probability law (or the zero measure) is integrable, its quantile
+function is integrable on the levels `Ioo 0 t` for every `t < 1`: there it is bounded above by
+its value at `t`. -/
+theorem integrableOn_quantile_Ioo_zero (μ : Measure ℝ) [IsZeroOrProbabilityMeasure μ]
+    (hμ : Integrable (fun x : ℝ ↦ max (-x) 0) μ) (h1 : t < 1) :
+    IntegrableOn μ.quantile (Ioo 0 t) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
+  · have h0 : (0 : Measure ℝ).quantile = fun _ ↦ 0 := funext Measure.quantile_zero
+    simp [IntegrableOn, h0]
+  have hneg : IntegrableOn (fun s ↦ max (-μ.quantile s) 0) (Ioo 0 t) :=
+    IntegrableOn.mono_set ((measurePreserving_quantile μ).integrable_comp_of_integrable hμ)
+      (Ioo_subset_Ioo_right h1.le)
+  refine (hneg.add (integrableOn_const (C := |μ.quantile t|) (by simp))).mono'
+    (measurable_quantile μ).aestronglyMeasurable (ae_restrict_of_forall_mem measurableSet_Ioo ?_)
+  intro s hs
+  have hst := monotoneOn_quantile μ ⟨hs.1, hs.2.trans h1⟩ ⟨hs.1.trans hs.2, h1⟩ hs.2.le
+  rw [Pi.add_apply, Real.norm_eq_abs, abs_le]
+  constructor
+  · linarith [le_max_left (-μ.quantile s) 0, abs_nonneg (μ.quantile t)]
+  · linarith [le_max_right (-μ.quantile s) 0, le_abs_self (μ.quantile t)]
+
 /-- **The mean as the average quantile.** The average over the levels
 `Ioo 0 1` of the quantile function of a real probability law (or the zero measure) is its mean.
 Both sides vanish when the law has no finite first moment. -/
@@ -1160,8 +1207,7 @@ theorem setIntegral_quantile_eq_integral (μ : Measure ℝ) [IsZeroOrProbability
     ∫ t in Ioo 0 1, μ.quantile t = ∫ x, x ∂μ := by
   rcases eq_zero_or_isProbabilityMeasure μ with rfl | h
   · simp
-  rw [← integral_map (f := fun x ↦ x) (measurable_quantile μ).aemeasurable
-    aestronglyMeasurable_id, map_quantile_volume_Ioo]
+  exact setIntegral_comp_quantile_eq_integral μ aestronglyMeasurable_id
 
 /-- **The quantile of a monotone rearrangement.** The law of `f (U)`, for `U` uniform on the open
 unit interval and `f` monotone there, has quantile function `f` at almost every level: they can

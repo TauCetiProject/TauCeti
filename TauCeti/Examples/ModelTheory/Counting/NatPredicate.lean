@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.Basic
-public import TauCeti.ModelTheory.Counting.Classes
+public import TauCeti.ModelTheory.Counting.OneElement
 public import TauCeti.ModelTheory.Scott.NatPredicate
 
 /-!
 # Continuum many one-element models
 
-In the language with unary predicates indexed by `ℕ`, the sentence asserting that there is
-exactly one element has continuum many countable models up to isomorphism. Each model records
-an arbitrary sequence of truth values for the predicates. The configurations on `Fin 1` form
-a copy of Cantor space, and no two distinct configurations are isomorphic.
+In the language with unary predicates indexed by `ℕ`, the sentence `TauCeti.oneElementSentence`
+asserting that there is exactly one element has continuum many countable models up to
+isomorphism. Each model records an arbitrary sequence of truth values for the predicates. The
+configurations on `Fin 1` form a copy of Cantor space (`configuration`), and no two distinct
+configurations are isomorphic.
 
 The perfect-set witness is entirely on `Fin 1`: the sentence has no models on `ℕ`, on the empty
 carrier, or on any `Fin n` with `n ≠ 1`. Thus counting only models on `ℕ` would miss all its
@@ -23,7 +23,8 @@ models, not merely a countable contribution. In particular, a vacuous bound on r
 models on `ℕ` cannot rule out continuum many finite models.
 
 The models are `TauCeti.natPredicateLanguage`-structures built from `TauCeti.natPredicateStructure`.
-The cardinality assertion uses Mathlib's finitary sentences `FirstOrder.Language.Sentence.cardGe`.
+The count is the case of countably infinitely many relation symbols of
+`TauCeti.countableModelCount_oneElementSentence`.
 -/
 
 public section
@@ -33,45 +34,6 @@ open FirstOrder FirstOrder.Language Cardinal Set
 namespace TauCeti.NatPredicateCounting
 
 open RelationalConfiguration
-
-/-- The sentence asserting that there is exactly one element, in the language of countably many
-unary predicates. It places no restrictions on the predicates. -/
-def oneElementSentence : natPredicateLanguage.Sentenceω :=
-  (Sentence.cardGe natPredicateLanguage 1).toInf ⊓
-    (Sentence.cardGe natPredicateLanguage 2).toInf.not
-
-/-- The sentence holds exactly on carriers of cardinality one, including when the carrier lies
-in a larger universe. -/
-@[simp]
-theorem realize_oneElementSentence_iff {M : Type*} [natPredicateLanguage.Structure M] :
-    SentenceInf.Realize oneElementSentence M ↔ #M = 1 := by
-  simp only [oneElementSentence, SentenceInf.realize_inf, SentenceInf.realize_not,
-    Sentence.realize_toInf, Sentence.realize_cardGe, Nat.cast_one, Nat.cast_ofNat,
-    not_le]
-  -- Express `2` as a successor to apply the cardinal bound for a finite successor.
-  rw [show (2 : Cardinal) = (1 : ℕ) + 1 by norm_num, Cardinal.lt_natCast_add_one_iff]
-  exact ⟨fun h => le_antisymm h.2 h.1, fun h => by simp [h]⟩
-
-/-- Every configuration on the one-element carrier satisfies the sentence. -/
-@[simp]
-theorem modelsOf_oneElementSentence_fin_one :
-    modelsOf (V := Fin 1) oneElementSentence = Set.univ := by
-  ext c
-  simp
-
-/-- The one-element sentence has no models on the countably infinite carrier `ℕ`. -/
-@[simp]
-theorem modelsOf_oneElementSentence_nat :
-    modelsOf (V := ℕ) oneElementSentence = ∅ := by
-  ext c
-  simp [one_lt_aleph0.ne']
-
-/-- No finite tier other than `Fin 1` contributes a model, including the empty tier. -/
-@[simp]
-theorem modelsOf_oneElementSentence_fin {n : ℕ} (hn : n ≠ 1) :
-    modelsOf (V := Fin n) oneElementSentence = ∅ := by
-  ext c
-  simp [hn]
 
 private noncomputable def code (z : ℕ → Bool) :
     RelationalConfiguration natPredicateLanguage (Fin 1) :=
@@ -121,50 +83,10 @@ theorem configuration_symm_apply (c : RelationalConfiguration natPredicateLangua
     (i : ℕ) : configuration.symm c i = c.eval (atom (NatPredicateRel.pred i) (fun _ => 0)) :=
   (rfl)
 
-/-- Isomorphism in this Cantor family is equality of the truth sequences: a one-element carrier
-has no nontrivial permutation that could change the predicates. -/
-@[simp]
-theorem isoSetoid_configuration_iff (z w : ℕ → Bool) :
-    isoSetoid natPredicateLanguage (Fin 1) (configuration z) (configuration w) ↔ z = w := by
-  constructor
-  · intro h
-    obtain ⟨σ, hσ⟩ := isoSetoid_iff_exists_perm_smul_eq.1 h
-    have hs : σ = 1 := Subsingleton.elim _ _
-    rw [hs, one_smul] at hσ
-    exact configuration.injective hσ
-  · rintro rfl
-    exact (isoSetoid natPredicateLanguage (Fin 1)).refl _
-
-/-- The one-element models contain a continuous Cantor family of pairwise non-isomorphic
-structures, explicitly given by `configuration`. -/
-theorem hasCantorAntichainOn_oneElementSentence_fin_one :
-    (isoSetoid natPredicateLanguage (Fin 1)).HasCantorAntichainOn
-      (modelsOf oneElementSentence) := by
-  apply Setoid.hasCantorAntichainOn_iff.2
-  refine ⟨configuration, configuration.continuous, fun z => ?_, fun z w hzw h => ?_⟩
-  · simp
-  · exact hzw ((isoSetoid_configuration_iff z w).1 h)
-
-/-- There is a nonempty perfect set of pairwise non-isomorphic one-element models. -/
-theorem hasPerfectAntichainOn_oneElementSentence_fin_one :
-    (isoSetoid natPredicateLanguage (Fin 1)).HasPerfectAntichainOn
-      (modelsOf oneElementSentence) :=
-  hasCantorAntichainOn_oneElementSentence_fin_one.hasPerfectAntichainOn
-
-/-- The one-element sentence has perfectly many countable models, witnessed on a finite tier
-rather than on `ℕ`. -/
-theorem hasPerfectlyManyCountableModels_oneElementSentence :
-    HasPerfectlyManyCountableModels oneElementSentence :=
-  .of_fin hasPerfectAntichainOn_oneElementSentence_fin_one
-
-/-- There are continuum many isomorphism classes already on the one-element tier. -/
-theorem mk_quotient_isoSetoidOn_fin_one_oneElementSentence :
-    #(Quotient (isoSetoidOn (Fin 1) oneElementSentence)) = 𝔠 := by
-  exact (mk_quotient_isoSetoidOn_le_continuum (Fin 1) oneElementSentence).antisymm
-    hasCantorAntichainOn_oneElementSentence_fin_one.continuum_le_mk_quotient_comap
-
-/-- The sentence has exactly continuum many countable models, all with one element. -/
-theorem countableModelCount_oneElementSentence : countableModelCount oneElementSentence = 𝔠 :=
-  hasPerfectlyManyCountableModels_oneElementSentence.countableModelCount_eq
+/-- The sentence has exactly continuum many countable models, all with one element: the
+language has countably infinitely many relation symbols. -/
+theorem countableModelCount_oneElementSentence :
+    countableModelCount (oneElementSentence natPredicateLanguage) = 𝔠 :=
+  (hasPerfectlyManyCountableModels_oneElementSentence_iff.2 inferInstance).countableModelCount_eq
 
 end TauCeti.NatPredicateCounting

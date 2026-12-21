@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inhomogeneous.Comparison
 public import Mathlib.RepresentationTheory.Homological.ContCohomology.Functoriality
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Topology.Discrete
 
 /-!
@@ -20,14 +20,15 @@ topological `H`-representations. Postcomposing with `f` and precomposing with `�
 sends a continuous inhomogeneous cochain `c : C(Gⁿ, X)` to `f ∘ c ∘ φⁿ : C(Hⁿ, Y)`. This file
 shows that these maps commute with the inhomogeneous differentials, giving the cochain map
 `TopRep.continuousInhomogeneousCochainsMap φ f hX hY`, and that it is compatible with identities
-and composition in the same way as Mathlib's `ContinuousCohomology.cochainsMap`.
+and composition in the same way as Mathlib's `ContinuousCohomology.cochainsResMap`.
 
 Over locally compact groups, the identification `TopRep.continuousInhomogeneousCochainsIso` of the
 continuous inhomogeneous cochains with Mathlib's homogeneous cochains is natural: it carries
-`TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.cochainsMap φ f`
+`TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.cochainsResMap φ f`
 (`TopRep.continuousInhomogeneousCochainsIso_hom_naturality`). Consequently the identification
 `TopRep.continuousInhomogeneousCochainsHomologyIso` of the cohomology of the inhomogeneous complex
-with continuous cohomology carries the induced map on homology to `ContinuousCohomology.map φ f n`
+with continuous cohomology carries the induced map on homology to
+`ContinuousCohomology.resMap φ f n`
 (`TopRep.continuousInhomogeneousCochainsHomologyIso_hom_naturality`). Taking `φ` to be the
 identity gives the naturality in continuous equivariant coefficient maps alone.
 
@@ -35,7 +36,7 @@ When the coefficients are discrete, a surjective coefficient map induces surject
 inhomogeneous cochains in every degree
 (`TopRep.continuousInhomogeneousCochainsMap_f_surjective_of_discrete`). This is the inhomogeneous
 counterpart of
-`TauCeti.ContinuousCohomology.continuousCochainsFunctor_map_f_surjective_of_discrete`.
+`TauCeti.ContinuousCohomology.homogeneousCochainsFunctor_map_f_surjective_of_discrete`.
 
 ## Main definitions
 
@@ -130,7 +131,7 @@ theorem continuousInhomogeneousCochainsMap_id (hX : Continuous fun p : G × X.V 
     continuousInhomogeneousCochainsMap X X (ContinuousMonoidHom.id G) (𝟙 X) hX hX = 𝟙 _ := by
   ext n c g
   -- Both sides send `c` to `c`; the statement itself identifies `res (id) X` with `X` by
-  -- definition, as Mathlib's `ContinuousCohomology.cochainsMap_id` does, so no rewrite applies.
+  -- definition, as Mathlib's `ContinuousCohomology.cochainsResMap_id` does, so no rewrite applies.
   rfl
 
 /-- The cochain map of a composite pair is the composite of the cochain maps. -/
@@ -170,32 +171,32 @@ theorem continuousInhomogeneousCochainsMap_f_surjective_of_discrete {X Y : TopRe
 variable [LocallyCompactSpace G] [LocallyCompactSpace H]
 
 /-- **Dehomogenization commutes with the cochain maps.** For a compatible pair `(φ, f)`, the
-dehomogenization of `cochainsMap φ f F` is `f ∘ F' ∘ φⁿ`, where `F'` is the dehomogenization of
+dehomogenization of `cochainsResMap φ f F` is `f ∘ F' ∘ φⁿ`, where `F'` is the dehomogenization of
 the homogeneous cochain `F`. -/
 theorem homogeneousCochainsLinearEquiv_cochainsMap (φ : H →ₜ* G) (f : res φ X ⟶ Y)
     (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
     (hY : Continuous fun p : H × Y.V ↦ Y.ρ p.1 p.2) (n : ℕ) (F : (homogeneousCochains X).X n) :
-    homogeneousCochainsLinearEquiv Y hY n (((cochainsMap φ f).f n).hom F) =
+    homogeneousCochainsLinearEquiv Y hY n (((cochainsResMap φ f).f n).hom F) =
       ((continuousInhomogeneousCochainsMap X Y φ f hX hY).f n).hom
         (homogeneousCochainsLinearEquiv X hX n F) := by
   ext g
   -- A group homomorphism carries the partial products of `g` to those of `φ ∘ g`.
   rw [homogeneousCochainsLinearEquiv_apply, continuousInhomogeneousCochainsMap_f_apply,
-    homogeneousCochainsLinearEquiv_apply, cochainsMap_f_hom,
-    ContIntertwiningMap.mapInvariantsOfRes_apply, resolutionEval_resolutionMap,
+    homogeneousCochainsLinearEquiv_apply, TauCeti.ContinuousCohomology.coe_cochainsMap_f_apply,
+    resolutionEval_resolutionMap,
     funext (Fin.map_partialProd φ g)]
   -- The two sides differ only by unfolding `φ ∘ g` to `fun i ↦ φ (g i)`.
   rfl
 
 /-- **Naturality of dehomogenization.** The inverse of
 `TopRep.continuousInhomogeneousCochainsIso`, dehomogenization, carries the cochain map
-`ContinuousCohomology.cochainsMap φ f` of homogeneous cochains to the cochain map
+`ContinuousCohomology.cochainsResMap φ f` of homogeneous cochains to the cochain map
 `TopRep.continuousInhomogeneousCochainsMap φ f hX hY` of continuous inhomogeneous cochains. -/
 @[reassoc]
 theorem continuousInhomogeneousCochainsIso_inv_naturality (φ : H →ₜ* G) (f : res φ X ⟶ Y)
     (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
     (hY : Continuous fun p : H × Y.V ↦ Y.ρ p.1 p.2) :
-    ((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).map (cochainsMap φ f) ≫
+    ((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).map (cochainsResMap φ f) ≫
         (continuousInhomogeneousCochainsIso Y hY).inv =
       (continuousInhomogeneousCochainsIso X hX).inv ≫
         continuousInhomogeneousCochainsMap X Y φ f hX hY := by
@@ -209,7 +210,8 @@ theorem continuousInhomogeneousCochainsIso_inv_naturality (φ : H →ₜ* G) (f 
 /-- **Naturality of the comparison with homogeneous cochains.** Over locally compact groups, the
 isomorphism `TopRep.continuousInhomogeneousCochainsIso` between the continuous inhomogeneous
 cochains and Mathlib's homogeneous cochains, with topology forgotten, carries the cochain map
-`TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.cochainsMap φ f`. -/
+`TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to
+`ContinuousCohomology.cochainsResMap φ f`. -/
 @[reassoc]
 theorem continuousInhomogeneousCochainsIso_hom_naturality (φ : H →ₜ* G) (f : res φ X ⟶ Y)
     (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
@@ -218,14 +220,14 @@ theorem continuousInhomogeneousCochainsIso_hom_naturality (φ : H →ₜ* G) (f 
         (continuousInhomogeneousCochainsIso Y hY).hom =
       (continuousInhomogeneousCochainsIso X hX).hom ≫
         ((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).map
-          (cochainsMap φ f) := by
+          (cochainsResMap φ f) := by
   rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv,
     continuousInhomogeneousCochainsIso_inv_naturality]
 
 /-- **Naturality of the comparison of cohomology.** Over locally compact groups, the
 identification `TopRep.continuousInhomogeneousCochainsHomologyIso` of the cohomology of the
 continuous inhomogeneous cochains with continuous cohomology carries the map induced on homology
-by `TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.map φ f n`. -/
+by `TopRep.continuousInhomogeneousCochainsMap φ f hX hY` to `ContinuousCohomology.resMap φ f n`. -/
 @[reassoc]
 theorem continuousInhomogeneousCochainsHomologyIso_hom_naturality (φ : H →ₜ* G)
     (f : res φ X ⟶ Y) (hX : Continuous fun p : G × X.V ↦ X.ρ p.1 p.2)
@@ -233,13 +235,13 @@ theorem continuousInhomogeneousCochainsHomologyIso_hom_naturality (φ : H →ₜ
     HomologicalComplex.homologyMap (continuousInhomogeneousCochainsMap X Y φ f hX hY) n ≫
         (continuousInhomogeneousCochainsHomologyIso Y hY n).hom =
       (continuousInhomogeneousCochainsHomologyIso X hX n).hom ≫
-        (forget₂ (TopModuleCat k) (ModuleCat k)).map (map φ f n) := by
+        (forget₂ (TopModuleCat k) (ModuleCat k)).map (ContinuousCohomology.resMap φ f n) := by
   rw [continuousInhomogeneousCochainsHomologyIso_hom,
     continuousInhomogeneousCochainsHomologyIso_hom, ← HomologicalComplex.homologyMap_comp_assoc,
     continuousInhomogeneousCochainsIso_hom_naturality, HomologicalComplex.homologyMap_comp,
     Category.assoc]
   exact congrArg (_ ≫ ·) (ShortComplex.mapHomologyIso_hom_naturality
-    ((HomologicalComplex.shortComplexFunctor _ _ n).map (cochainsMap φ f))
+    ((HomologicalComplex.shortComplexFunctor _ _ n).map (cochainsResMap φ f))
     (forget₂ (TopModuleCat k) (ModuleCat k)))
 
 end TopRep

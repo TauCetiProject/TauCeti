@@ -160,7 +160,7 @@ theorem morseBoundary_comp_morseDegreeOneMap_morseDigonSlice_add_eq_iff
     (morseContinuationSlice (V 0) p q).ncard + (morseContinuationSlice (V 1) p q).ncard)
     fun p q ↦ ?_]
   · simp only [add_assoc]
-  rw [LinearMap.add_apply, Finsupp.add_apply, morseContinuationMap_single_apply,
+  rw [LinearMap.add_apply, add_apply, morseContinuationMap_single_apply,
     morseContinuationMap_single_apply, one_mul, one_mul]
   split_ifs with hind
   · rw [morseContinuationCoeff_eq_ncard hind, morseContinuationCoeff_eq_ncard hind, Nat.cast_add]

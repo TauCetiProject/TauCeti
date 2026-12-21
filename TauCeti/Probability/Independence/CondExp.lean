@@ -52,6 +52,8 @@ module.
 * `ProbabilityTheory.Indep.condExp_sup_eq`: **adjoining independent information.** For
   sub-σ-algebras `m ≤ m₁` and `m₂` of the ambient σ-algebra with `m₁` and `m₂` independent, if
   `f` is known to `m₁`, then `μ[f | m ⊔ m₂] = μ[f | m]` `μ`-almost everywhere.
+* `ProbabilityTheory.Indep.condExp_ae_eq_integral`: **conditioning on independent information.** If
+  `f` is known to `m₁`, independent of `m₂`, then `μ[f | m₂] = E f` `μ`-almost everywhere.
 * `ProbabilityTheory.Indep.condExp_smul_sup_eq`, `ProbabilityTheory.Indep.condExp_smul_eq`,
   `ProbabilityTheory.Indep.condExp_smul_sup_sub_eq`: **conditioning a product with an
   independent bounded factor.** If `a` is known to `m₁` and `g` is bounded and known to `m₂`, then
@@ -192,6 +194,39 @@ theorem condExp_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ �
     (stronglyMeasurable_condExp.aestronglyMeasurable.mono hm) hf
     (fun t ht ↦ setIntegral_condExp (hm.trans h₁) hint ht) hs
 
+/-- **Conditioning on independent information.** If `f` is almost everywhere strongly measurable for
+a σ-algebra `m₁` independent of the sub-σ-algebra `m₂`, then `E[f | m₂] = E f` almost everywhere.
+This is Mathlib's `MeasureTheory.condExp_indep_eq` for an `f` that is only almost everywhere
+`m₁`-measurable, a σ-algebra `m₁` that need not be contained in the ambient one, and an arbitrary
+measure. If `f` is not integrable, both sides are `0` by convention. -/
+theorem condExp_ae_eq_integral (h : Indep m₁ m₂ μ) (h₂ : m₂ ≤ mΩ) {f : Ω → E}
+    (hf : AEStronglyMeasurable[m₁] f μ) : μ[f | m₂] =ᵐ[μ] fun _ ↦ ∫ ω, f ω ∂μ := by
+  by_cases hint : Integrable f μ
+  swap
+  · rw [condExp_of_not_integrable hint, integral_undef hint]
+    exact .rfl
+  by_cases hμ : μ Set.univ = ⊤
+  · have hf0 := h.ae_eq_zero_of_measure_univ_eq_top hμ hint hf
+    refine (condExp_congr_ae hf0).trans ?_
+    simp [integral_congr_ae hf0, Pi.zero_def]
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.2 hμ⟩
+  borelize E
+  -- Pass to a representative `g` measurable for the ambient σ-algebra; the σ-algebra that it
+  -- generates is still independent of `m₂`.
+  obtain ⟨g, hg, hfg⟩ := hint.1
+  have hgm : StronglyMeasurable[MeasurableSpace.comap g inferInstance] g :=
+    stronglyMeasurable_iff_measurable_separable.2
+      ⟨comap_measurable g, hg.isSeparable_range⟩
+  have hind : Indep (MeasurableSpace.comap g inferInstance) m₂ μ := by
+    refine (Indep_iff _ _ _).2 ?_
+    rintro _ t ⟨s, hs, rfl⟩ ht
+    have hs' : g ⁻¹' s =ᵐ[μ] hf.mk f ⁻¹' s :=
+      (hfg.symm.trans hf.ae_eq_mk).preimage s
+    rw [measure_congr hs', measure_congr (hs'.inter .rfl)]
+    exact (Indep_iff _ _ _).1 h _ _ (hf.stronglyMeasurable_mk.measurable hs) ht
+  rw [integral_congr_ae hfg]
+  exact (condExp_congr_ae hfg).trans (condExp_indep_eq hg.measurable.comap_le h₂ hgm hind)
+
 section Smul
 
 variable {a : Ω → ℝ} {g : Ω → E}
@@ -223,12 +258,8 @@ theorem condExp_smul_eq [IsFiniteMeasure μ] (h : Indep m₁ m₂ μ) (hm : m �
   have hpull := condExp_smul_of_aestronglyMeasurable_left (m := m) (f := μ[a | m])
     stronglyMeasurable_condExp.aestronglyMeasurable (integrable_condExp.smul_of_top_left hgb)
     (hgb.integrable le_top)
-  have hindg : μ[g | m] =ᵐ[μ] fun _ => ∫ x, g x ∂μ := by
-    have hind := condExp_indep_eq h₂ hmΩ hg.stronglyMeasurable_mk
-      (indep_of_indep_of_le_right h.symm hm)
-    have hmk : g =ᵐ[μ] hg.mk g := hg.ae_eq_mk
-    filter_upwards [condExp_congr_ae (m := m) hmk, hind] with ω hω₁ hω₂
-    rw [hω₁, hω₂, integral_congr_ae hmk]
+  have hindg : μ[g | m] =ᵐ[μ] fun _ => ∫ x, g x ∂μ :=
+    (indep_of_indep_of_le_right h.symm hm).condExp_ae_eq_integral hmΩ hg
   filter_upwards [htower, hsup, hpull, hindg] with ω hω₁ hω₂ hω₃ hω₄
   rw [← hω₁, hω₂, hω₃, Pi.smul_apply', hω₄]
 

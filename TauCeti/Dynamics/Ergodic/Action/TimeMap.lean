@@ -30,6 +30,8 @@ null-measurable set and its complement both have positive measure
 
 ## Main results
 
+* `ErgodicSMul.ergodic_of_zpowers` and `ErgodicVAdd.ergodic_of_zmultiples` give
+  ergodicity of the generator of an ergodic cyclic action.
 * `ErgodicSMul.of_ergodic_smul`, `ErgodicVAdd.of_ergodic_vadd`: an invariant measure for which one
   element of the acting monoid acts ergodically is ergodic for the action.
 * `not_ergodicSMul_of_forall_smul_eq`, `not_ergodicVAdd_of_forall_vadd_eq`: the trivial action on a
@@ -96,3 +98,28 @@ theorem ergodicSMul_dirac (x : X) [SMulInvariantMeasure M X (Measure.dirac x)] :
     eventuallyEmptyOrUniv_ae_dirac hs.nullMeasurableSet
 
 end TauCeti
+
+section Cyclic
+
+variable {H Y : Type*} [Group H] [MeasurableSpace Y] [MulAction H Y]
+  [MeasurableConstSMul H Y] {ν : Measure Y} {b : H}
+
+/-- Ergodicity of a cyclic group action gives ergodicity of its generator. -/
+@[to_additive /-- An ergodic action of the integer multiples gives an ergodic generator. -/]
+theorem ErgodicSMul.ergodic_of_zpowers [ErgodicSMul (Subgroup.zpowers b) Y ν] :
+    Ergodic (b • ·) ν := by
+  let a : Subgroup.zpowers b := ⟨b, Subgroup.mem_zpowers b⟩
+  -- Subgroup.smul_def identifies the action of a with that of its value b
+  -- both in the measure preservation proof and in the preimage of s.
+  refine ⟨measurePreserving_smul a ν, ⟨fun s hs hi ↦ ?_⟩⟩
+  have ha : a⁻¹ ∈ MulAction.aestabilizer (Subgroup.zpowers b) ν s := by
+    rw [MulAction.mem_aestabilizer, ← preimage_smul]
+    exact hi
+  apply MeasureTheory.aeconst_of_forall_preimage_smul_ae_eq (Subgroup.zpowers b) hs
+  intro c
+  obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.mp c.property
+  have hc : a ^ k = c := Subtype.ext hk
+  rw [preimage_smul, ← MulAction.mem_aestabilizer, ← hc, ← inv_zpow]
+  exact Subgroup.zpow_mem _ ha k
+
+end Cyclic
