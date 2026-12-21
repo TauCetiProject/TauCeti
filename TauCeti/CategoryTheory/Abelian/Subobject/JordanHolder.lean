@@ -110,9 +110,12 @@ to `⊤` in which each covers the previous one. -/
 theorem exists_compositionSeries_of_isNoetherianObject_isArtinianObject [IsNoetherianObject X]
     [IsArtinianObject X] : ∃ s : CompositionSeries (Subobject X), s.head = ⊥ ∧ s.last = ⊤ := by
   obtain ⟨f, f0, n, hn⟩ := exists_covBy_seq_of_wellFoundedLT_wellFoundedGT (Subobject X)
-  -- `RelSeries.head` and `RelSeries.last` are the terms at `0` and `Fin.last n`, and `IsMaximal`
-  -- is `⋖` in the Jordan–Hölder lattice of a modular lattice, by definition.
-  exact ⟨⟨n, fun i ↦ f i, fun i ↦ hn.2 i i.isLt⟩, f0.eq_bot, hn.1.eq_top⟩
+  -- In the Jordan–Hölder lattice of a modular lattice, `IsMaximal` is `⋖` by definition.
+  refine ⟨⟨n, fun i ↦ f i, fun i ↦ hn.2 i i.isLt⟩, ?_, ?_⟩
+  · rw [← RelSeries.apply_zero]
+    simpa using f0.eq_bot
+  · rw [← RelSeries.apply_last]
+    simpa using hn.1.eq_top
 
 namespace Subobject
 
@@ -216,11 +219,13 @@ theorem isCompositionFactorAt_iff_of_simple :
     IsCompositionFactorAt s i S ↔ Nonempty (X ≅ S) := by
   -- The subobjects of `X` are `⊥` and `⊥ < ⊤`, so the step at `i` is `⊥ ⋖ ⊤`.
   have hlt := (s.step i).lt
-  rw [isCompositionFactorAt_iff_of_eq ((eq_bot_or_eq_top _).resolve_right hlt.ne_top)
-    ((eq_bot_or_eq_top _).resolve_left hlt.ne_bot) bot_le]
-  let e := (TauCeti.SubquotientPresentation.refl X).iso
-  -- `(refl X).B` is `⊥` and `(refl X).Z` is `⊤` by definition (`refl_B`, `refl_Z`).
-  exact ⟨fun ⟨f⟩ ↦ ⟨e.symm ≪≫ f⟩, fun ⟨f⟩ ↦ ⟨e ≪≫ f⟩⟩
+  let P := TauCeti.SubquotientPresentation.refl X
+  rw [isCompositionFactorAt_iff_of_eq
+    (((eq_bot_or_eq_top _).resolve_right hlt.ne_top).trans
+      TauCeti.SubquotientPresentation.refl_B.symm)
+    (((eq_bot_or_eq_top _).resolve_left hlt.ne_bot).trans
+      TauCeti.SubquotientPresentation.refl_Z.symm) P.le]
+  exact ⟨fun ⟨f⟩ ↦ ⟨P.iso.symm ≪≫ f⟩, fun ⟨f⟩ ↦ ⟨P.iso ≪≫ f⟩⟩
 
 /-- A composition series of a simple object from `⊥` to `⊤` has a single step. -/
 theorem length_eq_one_of_simple (hb : s.head = ⊥) (ht : s.last = ⊤) : s.length = 1 := by
