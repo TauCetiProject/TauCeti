@@ -76,8 +76,7 @@ proves the Riesz representation `u(x) = P[u](x) - ∫_B G_{c,R}(x, t) dν(t)` at
 every interval `B(c, R)` whose closure lies in the domain of `u`, for every measure `ν` representing
 the distributional Laplacian of `u`
 (`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one`), in
-particular for the Riesz measure `μ_u` of `u`
-(`ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rieszMeasure_one`).
+particular for the Riesz measure `μ_u` of `u` (its variant `..._one_rieszMeasure`).
 
 ## References
 
@@ -338,6 +337,8 @@ theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBa
   filter_upwards [hae] with y hy
   rw [hy, hG]
 
+namespace ESubharmonicOn
+
 /-- **The Riesz representation on an interval with the Riesz measure.** Let `u` be subharmonic on
 an open `Ω ⊆ ℝ¹` containing the closed ball `closedBall c R`, in the sense of functions with values
 in `[-∞, ∞)`, and finite somewhere on each connected component of `Ω` (for instance, `Ω` connected
@@ -348,7 +349,7 @@ and `u ≢ -∞`). Then for every `x` in the interval `B = B(c, R)`,
 with `P_{c,R}[u]` the Poisson integral of the values of `u` at the two endpoints, `G_{c,R}` the
 Green kernel of `B` and `μ_u = TauCeti.rieszMeasure volume Ω (fun y ↦ (u y).toReal)` the Riesz
 measure of `u`, its distributional Laplacian on `Ω`. In particular `u` is finite on `B`. -/
-theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rieszMeasure_one
+theorem eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one_rieszMeasure
     {Ω : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 1))} {u : EuclideanSpace ℝ (Fin 1) → EReal}
     (hu : ESubharmonicOn u Ω) (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
     {c : EuclideanSpace ℝ (Fin 1)} {R : ℝ} (hΩ : closedBall c R ⊆ Ω)
@@ -360,5 +361,7 @@ theorem ESubharmonicOn.eq_rescaledBallPoissonIntegral_sub_setIntegral_rieszMeasu
   hu.eq_rescaledBallPoissonIntegral_sub_setIntegral_rescaledBallGreenKernel_one hfin
     (fun φ ↦ by simpa only [smul_eq_mul] using
       hu.weaklySubharmonicOn_toReal.integral_laplacian_mul_eq_integral_rieszMeasure φ) hΩ hx
+
+end ESubharmonicOn
 
 end TauCeti
