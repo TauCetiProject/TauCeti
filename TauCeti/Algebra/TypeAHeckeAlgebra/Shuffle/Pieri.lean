@@ -19,10 +19,10 @@ Let `ν` be a partition of `l` and `Λ` a partition of `k + l`. The shuffle modu
 induction of `triv_k ⊠ S^ν` to the Hecke algebra `H_(k+l)(q)`. This file computes the dimension of
 the image of the central Young idempotent `z_Λ` on it: it is the number `f^Λ` of standard tableaux
 of shape `Λ` when `Λ / ν` is a horizontal strip (`YoungDiagram.InterlacedBy`), and zero otherwise.
-Over `ℂ` at `q = 1` this holds for all `k` and `l`; for every positive real parameter `q` it is
-proved when the rest block is nonempty, that is for `l ≥ 1`. Equivalently, on the fixed regular
-shuffle carrier the continuous projection `z_Λ(Q) B_t(Q)` has rank `f^Λ` on horizontal strips and
-rank zero otherwise.
+At `q = 1` this holds over every field of characteristic zero, for all `k` and `l`; for every
+positive real parameter `q` it is proved when the rest block is nonempty, that is for `l ≥ 1`.
+Equivalently, on the fixed regular shuffle carrier the continuous projection `z_Λ(Q) B_t(Q)` has
+rank `f^Λ` on horizontal strips and rank zero otherwise.
 
 ## The argument
 
@@ -38,9 +38,10 @@ rank zero otherwise.
   `χ^Λ` over the horizontal strips `Λ / ν`, as
 `TauCeti.TypeAHeckeAlgebra.character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one`
   states.
-* **Transport.** These dimensions are the same over `ℝ` and `ℂ`
-  (`TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormalCentralIdempotent_map`) and are
-  constant in the positive real parameter
+* **Transport.** At parameter one these dimensions are the same over `ℚ` and over every field of
+  characteristic zero
+  (`TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormalCentralIdempotent_map`), and over
+  `ℝ` they are constant in the positive real parameter
   (`TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormal_eq`).
 
 ## Main results
@@ -49,7 +50,7 @@ rank zero otherwise.
   over `ℂ` at parameter one, `Sh_k(S^ν)` has the sum of the seminormal characters of the
   horizontal strips over `ν` as its character.
 * `TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormalCentralIdempotent_one`: the Pieri
-  dimensions over `ℂ` at parameter one, for all `k` and `l`.
+  dimensions at parameter one over every field of characteristic zero, for all `k` and `l`.
 * `TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormalCentralIdempotent`: the Pieri
   dimensions over `ℝ` at every positive parameter, for a nonempty rest block.
 * `TauCeti.TypeAHeckeAlgebra.rank_regularShuffleYoungProjector_mul_regularShuffleRightProjector`:
@@ -71,7 +72,7 @@ open _root_.Representation YoungDiagram Module
 
 namespace TauCeti.TypeAHeckeAlgebra
 
-section Complex
+section One
 
 variable (k : ℕ) {l : ℕ}
 
@@ -97,24 +98,36 @@ theorem character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one (ν
   simpa [Finset.sum_apply] using congrArg (fun f => f.val σ) h
 
 open scoped Classical in
-/-- **The parabolic Pieri rule for seminormal shuffles at parameter one.** Over `ℂ`, the image of
-the central Young idempotent of a partition `Λ` of `k + l` on the shuffle module `Sh_k(S^ν)` of the
-seminormal block of `ν` has dimension `f^Λ` when `Λ / ν` is a horizontal strip, and is zero
-otherwise. -/
-theorem finrank_range_shuffleRep_seminormalCentralIdempotent_one (ν : l.Partition)
-    (Λ : (k + l).Partition) :
-    finrank ℂ (LinearMap.range
-        (shuffleRep k (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ)
+/-- **The parabolic Pieri rule for seminormal shuffles at parameter one.** Over a field of
+characteristic zero, the image of the central Young idempotent of a partition `Λ` of `k + l` on
+the shuffle module `Sh_k(S^ν)` of the seminormal block of `ν` has dimension `f^Λ` when `Λ / ν` is
+a horizontal strip, and is zero otherwise. -/
+theorem finrank_range_shuffleRep_seminormalCentralIdempotent_one {K : Type*} [Field K]
+    [CharZero K] (ν : l.Partition) (Λ : (k + l).Partition) :
+    finrank K (LinearMap.range
+        (shuffleRep k (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := K)
             inv_one.symm) ν)
-          (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ)
+          (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_eq_inv (R := K)
             inv_one.symm) Λ))) =
       if (ofPartition Λ).InterlacedBy (ofPartition ν) then standardCount (ofPartition Λ)
       else 0 := by
-  rw [finrank_range_seminormalCentralIdempotent_of_character_eq_sum _ inv_one.symm _ _
-    (character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one k ν)]
-  simp
+  have hK : algebraMap ℚ K ((1 : ℚˣ) : ℚ) = ((1 : Kˣ) : K) := by simp
+  have hC : algebraMap ℚ ℂ ((1 : ℚˣ) : ℚ) = ((1 : ℂˣ) : ℂ) := by simp
+  have hℚ := additiveContent_sq_ne_zero_of_eq_inv (R := ℚ) (m := k + l) inv_one.symm
+  have hℂ : finrank ℂ (LinearMap.range
+      (shuffleRep k (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ)
+          inv_one.symm) ν)
+        (seminormalCentralIdempotent (additiveContent_sq_ne_zero_of_eq_inv (R := ℂ)
+          inv_one.symm) Λ))) =
+      if (ofPartition Λ).InterlacedBy (ofPartition ν) then standardCount (ofPartition Λ)
+      else 0 := by
+    rw [finrank_range_seminormalCentralIdempotent_of_character_eq_sum _ inv_one.symm _ _
+      (character_groupRepresentationEquiv_shuffleRep_seminormalBlockRep_one k ν)]
+    simp
+  exact (finrank_range_shuffleRep_seminormalCentralIdempotent_map hK ν Λ hℚ).trans
+    ((finrank_range_shuffleRep_seminormalCentralIdempotent_map hC ν Λ hℚ).symm.trans hℂ)
 
-end Complex
+end One
 
 section Real
 
@@ -132,13 +145,10 @@ theorem finrank_range_shuffleRep_seminormalCentralIdempotent (q : ℝˣ) (hq : 0
           (seminormalCentralIdempotent (additiveContent_sq_ne_zero hq) Λ))) =
       if (ofPartition Λ).InterlacedBy (ofPartition ν) then standardCount (ofPartition Λ)
       else 0 := by
-  have h1 : algebraMap ℝ ℂ ((1 : ℝˣ) : ℝ) = ((1 : ℂˣ) : ℂ) := by simp
   rw [← sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent,
     finrank_range_shuffleRep_seminormal_eq q 1 hq one_pos Λ
       ⟨ν, StandardYoungTableau.rowSuperstandard _⟩,
-    sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent,
-    ← finrank_range_shuffleRep_seminormalCentralIdempotent_map h1 ν Λ
-      (additiveContent_sq_ne_zero one_pos)]
+    sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent]
   exact finrank_range_shuffleRep_seminormalCentralIdempotent_one k ν Λ
 
 open scoped Classical in
