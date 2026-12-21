@@ -64,6 +64,7 @@ from `log_p` only through its value at `p`.
 * `TauCeti.IsIwasawaLog.eq_of_hasIwasawaDecomposition`: uniqueness.
 * `TauCeti.IsIwasawaLog.toContinuousMonoidHom`: the continuous logarithm on the group of units.
 * `TauCeti.IsIwasawaLog.map_of_continuous`: compatibility with continuous field embeddings.
+* `TauCeti.HasIwasawaDecomposition.of_denseRange`: transfer along a dense continuous embedding.
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
 * `TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one` and
   `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`:
@@ -149,6 +150,30 @@ theorem localIwasawaLog_zero : localIwasawaLog p K 0 = 0 := by
   exact lt_irrefl _ h
 
 end Defs
+
+/-- The Iwasawa decomposition passes through a continuous field embedding with dense image.
+A sufficiently close approximation gives the very same admissible pair. -/
+theorem HasIwasawaDecomposition.of_denseRange {p : ℕ} {K E : Type*}
+    [NormedField K] [NormedField E] [IsUltrametricDist E]
+    (hK : HasIwasawaDecomposition p K) (f : K →+* E) (hf : Continuous f)
+    (hd : DenseRange f) : HasIwasawaDecomposition p E := by
+  refine hasIwasawaDecomposition_iff.mpr fun x hx ↦ ?_
+  have h : ContinuousAt (fun y ↦ ‖x / y - 1‖) x :=
+    ((continuousAt_const.div continuousAt_id hx).sub continuousAt_const).norm
+  obtain ⟨y, hy⟩ := hd.mem_nhds (s := {y | ‖x / y - 1‖ < 1})
+    (h.eventually (gt_mem_nhds (by simp [hx])))
+  have hu : ‖x / f y - 1‖ < 1 := hy
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    simp at hu
+  obtain ⟨N, hN, m, hm⟩ := hasIwasawaDecomposition_iff.mp hK y hy0
+  have hv : ‖f y ^ N * (p : E) ^ (-m) - 1‖ < 1 := by
+    simpa only [map_sub, map_mul, map_pow, map_zpow₀, map_natCast, map_one] using
+      norm_map_lt_one_of_continuousAt_zero (fun z _ _ ↦ norm_pow z _) hf.continuousAt hm
+  refine ⟨N, hN, m, ?_⟩
+  have he : x / f y * f y = x := div_mul_cancel₀ _ ((map_ne_zero_iff f f.injective).mpr hy0)
+  simpa only [← mul_assoc, ← mul_pow, he] using
+    norm_mul_sub_one_lt le_rfl (norm_pow_sub_one_lt_one hu N) hv
 
 section Multiplicative
 
