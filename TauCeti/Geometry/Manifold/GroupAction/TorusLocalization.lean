@@ -33,10 +33,11 @@ in the namespace `TauCeti.ComplexProjectiveSpace`):
 The weights do not depend on `n`. Here `c ∈ H²(CPⁿ; ℤ)` is the first Chern class of the Hopf line
 (`TauCeti.ComplexProjectiveSpace.hopfLineFirstChernClass`) and `pᵢ : (CPⁿ)^ι → CPⁿ` are the
 projections, so `∑ᵢ aᵢ pᵢ^* c` is the first Chern class of the line of the character
-`t ↦ ∏ᵢ tᵢ ^ aᵢ`. So once the nonzero weights are inverted, the equivariant cohomology of `N`
-becomes that of its fixed locus. The statement is integral and holds at each finite stage; this
-file does not construct the stable equivariant cohomology (the limit over `n`) or its localization
-at the weights.
+`t ↦ ∏ᵢ tᵢ ^ aᵢ`. The statement is integral and holds at each finite stage. It is the
+finite-stage form of localization: at each stage `e` is nilpotent (when there is a nonzero weight),
+and only after passing to the limit over `n` does inverting the weights identify the equivariant
+cohomology of `N` with that of `N^T`. This file does not construct that limit (the stable
+equivariant cohomology) or its localization at the weights.
 
 The theorem for a continuous action of `T` on a compact Hausdorff space
 (`exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul`, in the
