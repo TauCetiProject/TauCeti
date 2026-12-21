@@ -154,7 +154,6 @@ private theorem Q_asIdeal (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
 omit [IsLocallyNoetherian X] in
 private theorem base_eq (c : ChartSetup ξ) (i : Fin (c.m + 1)) :
     (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupToBase (c.j i (c.Q i)) = ξ := by
-  have := c.isPrime
   let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
   refine (chart_blowupToBase_eq_iff I c.U c.hξU (Localization.Away (c.s i)) (c.hs i) (c.Q i)).mpr ?_
   rw [← vanishingIdeal_closure_singleton_ideal ξ c.U c.hξU, Q_asIdeal]
@@ -238,31 +237,32 @@ private theorem ChartSetup.chart_point_specializes {ξ : X}
   rw [← hp]
   exact (c.chart_exceptionalPoint_specializes i (hp.symm ▸ c.base_eq k)).map (c.j i).continuous
 
-private theorem ChartSetup.props {ξ : X} [IsRegularLocalRing (X.presheaf.stalk ξ)]
-    (c : ChartSetup ξ) :
-    let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
-    let pt := c.j 0 (c.Q 0)
-    I.blowupToBase pt = ξ ∧ Order.coheight pt = 1 ∧
-      IsRegularLocalRing (I.blowup.presheaf.stalk pt) ∧
-      ∀ z : I.blowup, I.blowupToBase z = ξ → pt ⤳ z ∧ (Order.coheight z = 1 → z = pt) := by
-  intro I pt
-  have := c.isPrime
+omit [IsLocallyNoetherian X] in
+private theorem ChartSetup.specializes_of_blowupToBase_eq {ξ : X}
+    [IsRegularLocalRing (X.presheaf.stalk ξ)] (c : ChartSetup ξ)
+    {z : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowup}
+    (hz : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupToBase z = ξ) :
+    c.j 0 (c.Q 0) ⤳ z := by
+  let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
   have hU : IsAffineOpen c.U.val := c.U.property
-  have hbase := c.base_eq 0
-  obtain ⟨hco, hregQ⟩ := c.coheight_and_regular 0
-  refine ⟨hbase, hco, hregQ, fun z hz ↦ ?_⟩
   have hspan_s : Ideal.span (Set.range c.s) = I.ideal c.U := by
     rw [← Ideal.ofList_ofFn, c.hof]
   have hzU : I.blowupToBase z ∈ c.U.val := by rw [hz]; exact c.hξU
   obtain ⟨i, p, hp⟩ := I.exists_mem_range_affineBlowupι_blowupChart hU hspan_s hzU
   -- The constructed chart morphism is the chart map bundled in `c.j`.
   have hji : c.j i p = z := hp
-  have hsp := c.chart_exceptionalPoint_specializes i (congrArg I.blowupToBase hji |>.trans hz)
-  have hptz : pt ⤳ z := (c.chart_point_specializes 0 i).trans
-    (hji ▸ hsp.map (c.j i).continuous)
-  exact ⟨hptz, fun hzco ↦ congrArg Subtype.val
+  have hsp := c.chart_exceptionalPoint_specializes i ((congrArg I.blowupToBase hji).trans hz)
+  exact (c.chart_point_specializes 0 i).trans (hji ▸ hsp.map (c.j i).continuous)
+
+private theorem ChartSetup.eq_of_coheight_eq_one {ξ : X}
+    [IsRegularLocalRing (X.presheaf.stalk ξ)] (c : ChartSetup ξ)
+    {z : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowup}
+    (hz : (vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).blowupToBase z = ξ)
+    (hzco : Order.coheight z = 1) : z = c.j 0 (c.Q 0) :=
+  congrArg Subtype.val
     (CodimensionOnePoint.eq_of_specializes
-      (x := ⟨z, hzco⟩) (y := ⟨pt, hco⟩) hptz).symm⟩
+      (x := ⟨z, hzco⟩) (y := ⟨c.j 0 (c.Q 0), (c.coheight_and_regular 0).1⟩)
+      (c.specializes_of_blowupToBase_eq hz)).symm
 
 /-- **Uniqueness of the dominating exceptional divisor.** When `ξ` has a regular local ring that
 is not a field, there is a unique codimension-one point of the blowup along `closure {ξ}` mapping
@@ -272,8 +272,8 @@ theorem existsUnique_coheight_eq_one_blowupToBase_eq {ξ : X}
     let I := vanishingIdeal (X := X) ⟨closure {ξ}, isClosed_closure⟩
     ∃! η : I.blowup, I.blowupToBase η = ξ ∧ Order.coheight η = 1 := by
   obtain ⟨c⟩ := exists_chartSetup hξ
-  obtain ⟨hbase, hco, -, hspec⟩ := c.props
-  exact ⟨_, ⟨hbase, hco⟩, fun y ⟨hybase, hyco⟩ ↦ (hspec y hybase).2 hyco⟩
+  exact ⟨_, ⟨c.base_eq 0, (c.coheight_and_regular 0).1⟩,
+    fun _ ⟨hz, hzco⟩ ↦ c.eq_of_coheight_eq_one hz hzco⟩
 
 /-- The generic point `η_Z` of the unique component of the exceptional divisor dominating the
 closure of a regular point `ξ` of positive codimension. -/
@@ -319,7 +319,7 @@ theorem dominatingExceptionalPoint_specializes {ξ : X}
     dominatingExceptionalPoint ξ hξ ⤳ z := by
   obtain ⟨c⟩ := exists_chartSetup hξ
   rw [← c.j_Q_zero_eq hξ]
-  exact (c.props.2.2.2 z hz).1
+  exact c.specializes_of_blowupToBase_eq hz
 
 /-- The local ring of the blowup at the dominating exceptional point is regular. -/
 instance isRegularLocalRing_stalk_dominatingExceptionalPoint {ξ : X}
@@ -354,10 +354,8 @@ variable {X : Scheme.{u}} [IsLocallyNoetherian X]
       maximalIdeal (I.blowup.presheaf.stalk (dominatingExceptionalPoint ξ hξ)) := by
   intro I
   obtain ⟨c⟩ := exists_chartSetup hξ
-  have := c.isPrime
   have hηeq := c.j_Q_zero_eq hξ
   have hU : IsAffineOpen c.U.val := c.U.property
-  have : (c.Q 0).asIdeal.IsPrime := (c.Q 0).isPrime
   have hcomap : (I.comap I.blowupToBase).comap (c.j 0) =
       ofIdealTop (Ideal.span
         {(Scheme.ΓSpecIso (.of (c.B 0))).inv (algebraMap Γ(X, c.U) (c.B 0) (c.s 0))}) :=
@@ -400,7 +398,6 @@ theorem stalkIdeal_ramificationIdealSheaf_dominatingExceptionalPoint
       ((I.comap I.blowupToBase) ^ (c - 1)).stalkIdeal (dominatingExceptionalPoint ξ hξ) := by
   intro I
   obtain ⟨c₀⟩ := exists_chartSetup hξ
-  have := c₀.isPrime
   have hηeq := c₀.j_Q_zero_eq hξ
   have hcm : c = c₀.m + 1 := by exact_mod_cast (hdim.symm.trans c₀.hdim)
   have hU : IsAffineOpen c₀.U.val := c₀.U.property
