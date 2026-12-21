@@ -45,6 +45,11 @@ positive-ray blowup charts
 (`chartH` and `chartX`) and the negative-ray chart (`chartNeg`), together with the structure
 morphism compatibilities and the opposite-ray blowup symmetry `blowupNegIsoPosNeg`.
 
+Write `x` for the ray monomial `rayMonomial e` and `h_+ = 1 + c z^m` for the binomial on the
+positive ray chart. The coordinates `u = x/h_+` (`chartU` on `chartH`) and `s = h_+/x`
+(`chartS` on `chartX`) satisfy `h_+ u = x` and `x s = h_+`. When `m ≠ 0`, `s` is a
+nonzerodivisor, as shown by `isSMulRegular_chartS`.
+
 ## References
 
 * P. Hacking and S. Keel, *Mirror symmetry and cluster algebras*, Proc. ICM 2018, Vol. 2, §3.2.
@@ -197,9 +202,8 @@ theorem isEffectiveCartier_binomialIdeal (m : N →+ ℤ) (hmv : m v = 0) (hm : 
   refine Scheme.IdealSheafData.isEffectiveCartier_of_forall_exists_isOpenImmersion _ fun x ↦ ?_
   obtain ⟨σ, y, hy⟩ := (oppositeRays hi hv).exists_affineChartι_apply_eq R x
   refine ⟨_, (oppositeRays hi hv).affineChartι R σ, inferInstance, ⟨y, hy⟩, ?_⟩
-  rw [comap_binomialIdeal, Scheme.IdealSheafData.ofIdealSpec, Ideal.map_span,
-    Set.image_singleton]
-  exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealTop_span_ΓSpecIso_inv
+  rw [comap_binomialIdeal]
+  exact Scheme.IdealSheafData.isEffectiveCartier_ofIdealSpec_span_singleton
     (isSMulRegular_binomial R hi hv m hmv hm c σ)
 
 private noncomputable def boundaryIdealPosPiece
@@ -476,15 +480,23 @@ private noncomputable abbrev posChartProjToBlowup (m : N →+ ℤ) (hmv : m v = 
     ((oppositeRays hi hv).affineChartι R ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
     (comap_centerIdealPos_pos R hi hv m hmv c e he)
 
+/-- The affine coordinate ring of the `h`-chart of `Bl_Z P`, inside `A_+[1/h_+]`. -/
+noncomputable abbrev chartHRing (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
+    (e : N →+ ℤ) (he : e v = 1) :
+    Subalgebra (affineChartRing R hi (rayCone i v))
+      (Localization.Away (binomial R hi hv m hmv c
+        ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)) :=
+  (centerChartIdeal R hi hv m hmv c e he).affineBlowup
+    (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+    (Localization.Away (binomial R hi hv m hmv c
+      ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩))
+
 /-- The `h`-chart of `X = (centerIdealPos ...).blowup`: the affine blowup chart over `U_+` where
 `h_+ = 1 + c z^m` (`binomial R hi hv m hmv c ⟨rayCone i v, _⟩`) generates the pulled-back center
 ideal `(x, h_+)` (`centerChartIdeal`). It is `Spec` of the affine blowup algebra inside `A_+[1/h_+]`
 mapping to the open set `D₊(h_+ t)` of `Bl_Z P` over `U_+`. -/
 noncomputable def chartH (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ ℤ) (he : e v = 1) :
-    Spec (.of ((centerChartIdeal R hi hv m hmv c e he).affineBlowup
-      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
-      (Localization.Away (binomial R hi hv m hmv c
-        ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)))) ⟶
+    Spec (.of (chartHRing R hi hv m hmv c e he)) ⟶
       (centerIdealPos R hi hv m hmv c).blowup :=
   affineBlowupι (I := centerChartIdeal R hi hv m hmv c e he)
     (Localization.Away (binomial R hi hv m hmv c
@@ -691,6 +703,125 @@ theorem elemTransCover_f_two (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ)
     (e : N →+ ℤ) (he : e v = 1) :
     (elemTransCover R hi hv m hmv c e he).f (2 : Fin 3) = chartNeg R hi hv m hmv c :=
   (rfl)
+
+variable (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) (e : N →+ ℤ) (he : e v = 1)
+
+/-- The object of the cover at index zero is the spectrum of the `h`-chart ring. -/
+@[simp] theorem elemTransCover_X_zero : (elemTransCover R hi hv m hmv c e he).X (0 : Fin 3) =
+    Spec (.of (chartHRing R hi hv m hmv c e he)) := (rfl)
+
+/-- The object of the cover at index one is the spectrum of the `x`-chart ring. -/
+@[simp] theorem elemTransCover_X_one : (elemTransCover R hi hv m hmv c e he).X (1 : Fin 3) =
+    Spec (.of (chartXRing R hi hv m hmv c e he)) := (rfl)
+
+/-- The object of the cover at index two is the negative ray chart. -/
+@[simp] theorem elemTransCover_X_two : (elemTransCover R hi hv m hmv c e he).X (2 : Fin 3) =
+    affineChart R hi (rayCone i (-v)) := (rfl)
+
+/-- The blowup coordinate `u = x / h_+` on the `h`-chart of `Bl_Z P`. -/
+noncomputable def chartU : chartHRing R hi hv m hmv c e he :=
+  ⟨TauCeti.Localization.divBy (rayMonomial R hi e he)
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩),
+    Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert _ _))⟩
+
+/-- The blowup coordinate `s = h_+ / x` on the `x`-chart of `Bl_Z P`. -/
+noncomputable def chartS : chartXRing R hi hv m hmv c e he :=
+  ⟨TauCeti.Localization.divBy
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+      (rayMonomial R hi e he),
+    Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))⟩
+
+theorem chartU_def :
+    chartU R hi hv m hmv c e he =
+      ⟨TauCeti.Localization.divBy (rayMonomial R hi e he)
+          (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩),
+        Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert _ _))⟩ := (rfl)
+
+@[simp] theorem coe_chartU :
+    (chartU R hi hv m hmv c e he).val = TauCeti.Localization.divBy (rayMonomial R hi e he)
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) := (rfl)
+
+theorem chartS_def :
+    chartS R hi hv m hmv c e he =
+      ⟨TauCeti.Localization.divBy
+          (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+          (rayMonomial R hi e he),
+        Ideal.divBy_mem_affineBlowup (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))⟩ := (rfl)
+
+@[simp] theorem coe_chartS :
+    (chartS R hi hv m hmv c e he).val = TauCeti.Localization.divBy
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+      (rayMonomial R hi e he) := (rfl)
+
+/-- Defining relation `h_+ · u = x` on the `h`-chart. -/
+@[simp] theorem binomial_mul_chartU :
+    algebraMap (affineChartRing R hi (rayCone i v)) (chartHRing R hi hv m hmv c e he)
+        (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) *
+      chartU R hi hv m hmv c e he =
+    algebraMap (affineChartRing R hi (rayCone i v)) (chartHRing R hi hv m hmv c e he)
+      (rayMonomial R hi e he) :=
+  Subtype.ext (TauCeti.Localization.algebraMap_mul_divBy _ _)
+
+/-- Defining relation `x · s = h_+` on the `x`-chart. -/
+@[simp] theorem rayMonomial_mul_chartS :
+    algebraMap (affineChartRing R hi (rayCone i v)) (chartXRing R hi hv m hmv c e he)
+        (rayMonomial R hi e he) *
+      chartS R hi hv m hmv c e he =
+    algebraMap (affineChartRing R hi (rayCone i v)) (chartXRing R hi hv m hmv c e he)
+      (binomial R hi hv m hmv c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩) :=
+  Subtype.ext (TauCeti.Localization.algebraMap_mul_divBy _ _)
+
+/-- The chart coordinate `s` is a nonzerodivisor when `m ≠ 0`. -/
+theorem isSMulRegular_chartS (hm : m ≠ 0) :
+    IsSMulRegular (chartXRing R hi hv m hmv c e he) (chartS R hi hv m hmv c e he) := by
+  let := rayToBotAlgebra R hi v
+  have h := Ideal.isSMulRegular_algebraMap_affineBlowup
+    (I := centerChartIdeal R hi hv m hmv c e he) (a := rayMonomial R hi e he)
+    (S := affineChartRing R hi (⊥ : PointedCone ℝ V))
+    (isSMulRegular_binomial R hi hv m hmv hm c ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)
+  rw [← rayMonomial_mul_chartS] at h
+  exact h.of_mul
+
+/-- Reversing the chosen ray leaves the binomial on the negative chart unchanged. -/
+theorem binomial_opposite :
+    binomial R hi hv.neg m (by simp [hmv]) c
+      ⟨rayCone i (-v), rayCone_mem_oppositeRays hi hv.neg⟩ =
+      binomial R hi hv m hmv c ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩ := by
+  simp [binomial_def]
+
+/-- Along a map through the negative ray chart, the opposite center `Z' = D_{-v} ∩ H`
+pulls back to the ideal generated by the images of the negative ray monomial and the binomial. -/
+theorem comap_centerIdealNeg_specMap {B : Type u} [CommRing B]
+    (φ : affineChartRing R hi (rayCone i (-v)) →+* B) :
+    (centerIdealNeg R hi hv m hmv c).comap
+      (Spec.map (CommRingCat.ofHom φ) ≫ (oppositeRays hi hv).affineChartι R
+        ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩) =
+      Scheme.IdealSheafData.ofIdealSpec (R := .of B)
+        (Ideal.span {φ (rayMonomial R hi (v := -v) (-e) (by simp [he])),
+          φ (binomial R hi hv m hmv c ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩)}) := by
+  rw [Scheme.IdealSheafData.comap_comp,
+    comap_centerIdealNeg_neg R hi hv m hmv c (-e) (by simp [he])]
+  simp only [Scheme.IdealSheafData.comap_ofIdealSpec, CommRingCat.hom_ofHom, centerChartIdeal,
+    Ideal.map_span, Set.image_pair]
+  rw [binomial_opposite R hi hv m hmv c]
+
+/-- The two positive charts agree on functions pulled back from the base on their overlap. -/
+theorem specHomRingHom_algebraMap_eq_of_comp_chartH_eq_comp_chartX {P : Scheme.{u}}
+    (p₀ : P ⟶ Spec (.of (chartHRing R hi hv m hmv c e he)))
+    (p₁ : P ⟶ Spec (.of (chartXRing R hi hv m hmv c e he)))
+    (hcond : p₀ ≫ chartH R hi hv m hmv c e he = p₁ ≫ chartX R hi hv m hmv c e he)
+    (x : affineChartRing R hi (rayCone i v)) :
+      p₀.specHomRingHom (algebraMap (affineChartRing R hi (rayCone i v))
+        (chartHRing R hi hv m hmv c e he) x) =
+      p₁.specHomRingHom (algebraMap (affineChartRing R hi (rayCone i v))
+        (chartXRing R hi hv m hmv c e he) x) := by
+    have h := congrArg (· ≫ (centerIdealPos R hi hv m hmv c).blowupToBase) hcond
+    simp only [Category.assoc, chartH_blowupToBase, chartX_blowupToBase] at h
+    rw [← Category.assoc, ← Category.assoc] at h
+    simpa only [Scheme.Hom.comp_SpecMap_specHomRingHom, RingHom.comp_apply] using congrArg
+      (fun g ↦ g.specHomRingHom x)
+      ((cancel_mono ((oppositeRays hi hv).affineChartι R
+        ⟨rayCone i v, rayCone_mem_oppositeRays hi hv⟩)).mp h)
 
 end Atlas
 
