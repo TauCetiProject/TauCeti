@@ -98,7 +98,7 @@ and `P K(t + d) = K(t) P`, no unitary frame needs to be supplied.
 These are statements about classical `C²` sections over the parameter plane, with the twists
 recorded as quasi-periodicity conditions. The determinant signs of the twisted operators need a
 Fredholm realization and a homotopy to a complex-linear reference.
-`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.FrameOrientation` reads off from the return
+`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Frame.Orientation` reads off from the return
 map the signs of the Sobolev model operators in a frame, for the two twists periodic along the
 circle factor; identifying these model operators with a Fredholm realization of the actual normal
 operator is not done.

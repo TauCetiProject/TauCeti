@@ -19,7 +19,7 @@ structure of the suspension acts on vertical vectors, with the seam identity
 `P K(t + d) = K(t) P`. A *unitary frame* from `ℂ` along the orbit is a path of isomorphisms
 `Φ(t) : ℂ → V` with `K(t) Φ(t) = Φ(t) i`, `σ(Φ(t) x, Φ(t) y) = ⟪i x, y⟫` and `P Φ(t + d) = Φ(t)`;
 when `K` is smooth there is a smooth one (`TauCeti.exists_unitary_frame`). In the frame `Φ` the
-normal operator of the orbit torus is the model operator `∂s + i ∂t + S(t)`
+normal operator of the orbit-torus slice sends `∂s` to half the model operator `∂s + i ∂t + S(t)`
 (`TauCeti.SmoothEmbedding.`
 `fiberEquiv_normalCauchyRiemannOperator_prodMkLeft_apply_stdComplexLineReal_of_frame`), where
 `S(t) = i Φ(t)⁻¹ Φ'(t)` is the connection of the frame (`TauCeti.frameConnection`), a smooth
@@ -29,19 +29,21 @@ and `d i`, that operator is `2 (∂bar + ν + μ conj)` for the smooth coefficie
 
 This file shows that the twisted determinant signs of that operator (`TauCeti.torusTwistSign`) are
 the signs that the actual return map `P` prescribes (`TauCeti.orbitTorusTwistSign`), read in any
-basis of `V`: `+` for a sign character nontrivial on the circle, `sgn det (1 - P)` for the trivial
-character and `sgn det (1 + P)` for the character nontrivial on the orbit only.
+basis of `V`, for every sign character whose prescribed sign is nonzero: `+` for a sign character
+nontrivial on the circle, `sgn det (1 - P)` for the trivial character when `det (1 - P) ≠ 0`, and
+`sgn det (1 + P)` for the character nontrivial on the orbit only when `det (1 + P) ≠ 0`.
 
 * The return map `Ψ(d)` of the loop equation `w' = i S(t) w` of the frame is conjugate to `P`
   (`TauCeti.det_aeval_dysonSeriesLeft_frameConnection`), so the two prescribe the same signs
   (`TauCeti.orbitTorusTwistSign_toMatrix_dysonSeriesLeft_frameConnection`).
 * The twisted signs of the model operator of any symmetric periodic loop are the signs its return
   map prescribes (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign`); together with the previous
-  step this gives the signs of `P` for the connection of a unitary frame
+  step this gives the signs of `P` for the connection of a unitary frame, for every sign character
+  whose sign prescribed by `P` is nonzero
   (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_frame`).
 * For a smooth loop `K` there is a smooth unitary frame, and its connection has smooth coefficients
   on the orbit torus, so the label of the orbit torus read in such a frame is the one its return
-  map prescribes
+  map prescribes, wherever that sign is nonzero
   (`TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`).
 
 The frame lives on the cover `(ℝ × ℝ) × M` of the suspension. Reading the normal operator of the
@@ -53,9 +55,11 @@ needs the frame to descend to the torus, which is not done here.
 * `TauCeti.orbitTorusTwistSign_toMatrix_dysonSeriesLeft_frameConnection`: the return map of the
   connection of a frame and the return map `P` prescribe the same signs.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_frame`: the twisted signs of the model operator
-  of the connection of a unitary frame are the signs of `P`.
+  of the connection of a unitary frame are the signs of `P`, for every sign character whose sign
+  prescribed by `P` is nonzero.
 * `TauCeti.exists_unitary_frame_forall_torusTwistSign_eq_orbitTorusTwistSign`: a smooth unitary
-  frame exists, and in it the twisted signs are the signs of `P`.
+  frame exists, and in it the twisted signs are the signs of `P`, for every sign character whose
+  sign prescribed by `P` is nonzero.
 
 ## References
 
