@@ -339,14 +339,6 @@ theorem continuous_determinantLineChargeConjEquiv (s : SpinCStructure F V n) :
         (s.determinantLineChargeConjEquiv v.proj v.snd) :=
   Extend.continuous_associatedEquivOfEquivariant_symm χ hχ DeterminantModel.conj conj_smul
 
-/-- The equivalence `s.chargeConj.chargeConj ≃ s` sends `[[p, 1], 1]` to `p`. -/
-@[simp]
-theorem chargeConjChargeConjEquiv_toEquiv_inl_inl (s : SpinCStructure F V n) (x : X)
-    (p : s.P x) :
-    (chargeConjChargeConjEquiv s).toEquiv x (Extend.inl χ hχ (Extend.inl χ hχ p)) = p := by
-  rw [Extend.inl_def, Extend.inl_def, chargeConjChargeConjEquiv_toEquiv_mk, map_one, mul_one,
-    op_one, one_smul]
-
 /-- The equivalence `s.chargeConj.chargeConj ≃ s` sends `[[p, 1], 1]` to `p`, stated with the
 canonical maps `TauCeti.SpinCStructure.chargeConjInl`. -/
 @[simp]
@@ -354,8 +346,11 @@ theorem chargeConjChargeConjEquiv_toEquiv_chargeConjInl_chargeConjInl (s : SpinC
     (x : X) (p : s.P x) :
     (chargeConjChargeConjEquiv s).toEquiv x (s.chargeConj.chargeConjInl x (s.chargeConjInl x p)) =
       p := by
-  -- `chargeConjInl` is `Extend.inl χ hχ` (`chargeConjInl_def`).
-  exact s.chargeConjChargeConjEquiv_toEquiv_inl_inl x p
+  -- `chargeConjInl` is `Extend.inl χ hχ` (`chargeConjInl_def`); rewriting with it under the
+  -- dependent argument is not type-correct, so unfold it by `change` instead.
+  change (chargeConjChargeConjEquiv s).toEquiv x (Extend.inl χ hχ (Extend.inl χ hχ p)) = p
+  rw [Extend.inl_def, Extend.inl_def, chargeConjChargeConjEquiv_toEquiv_mk, map_one, mul_one,
+    op_one, one_smul]
 
 /-- **Charge conjugation of determinant lines is involutive**: conjugating twice,
 `L(s.chargeConj.chargeConj) ≃ L(s.chargeConj) ≃ L(s)`, is the identification of determinant lines
