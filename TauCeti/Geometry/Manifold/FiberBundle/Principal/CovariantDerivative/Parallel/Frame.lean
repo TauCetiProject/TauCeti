@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
+import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Center
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Bianchi
@@ -69,7 +70,7 @@ action, even where it is nowhere flat.
 Over a surface these frames and products reduce the duality between the second cohomology of the
 deformation complex of a connection whose curvature takes values fixed by the adjoint action and
 its parallel sections to the top-degree duality of real forms, in
-`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`.
+`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`.
 
 ## Main results
 
@@ -285,21 +286,16 @@ theorem exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint [T2Space 
       β y z = 0 :=
     (Lie.skew_of_eq_lie hβ y z).trans (neg_eq_zero.2 ((hβ z y).trans
       ((LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) y).1
-        (Lie.mem_center_of_forall_adjointContinuousLinearMap_apply_eq_self hy) z)))
-  have hJ (a b c : GroupLieAlgebra IG G) : β a (β b c) = β (β a b) c + β b (β a c) := by
-    rw [hβ b c, hβ a b, hβ a c, hβ, hβ, hβ]
-    exact leibniz_lie a b c
+        (Lie.invariants_adjointRepresentation_le_center
+          (Lie.mem_invariants_adjointRepresentation_iff.2 hy)) z)))
   have hdc : c.IsClosed := by
     rw [← (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).isClosed_mpullback_iff
       (ManifoldTotalSpace.proj_surjective G P), hcF, SmoothForm.isClosed_iff_mextDerivₗ_eq_zero]
-    exact mextDerivₗ_gaugeCurvature_eq_zero_of_apply_eq_zero β (Lie.skew_of_eq_lie hβ) hJ
+    exact mextDerivₗ_gaugeCurvature_eq_zero_of_apply_eq_zero β (Lie.skew_of_eq_lie hβ)
+      (Lie.leibniz_of_eq_lie hβ)
       fun x v ↦ hfix (hF · x v)
   -- A continuous linear projection `p` onto the vectors fixed by the adjoint action.
   let W : Submodule ℝ EG := (Lie.adjointRepresentation ℝ IG G).invariants
-  have hW {y : EG} : y ∈ W ↔ ∀ g : G, Lie.adjointContinuousLinearMap (I := IG) g y = y :=
-    (Representation.mem_invariants (Lie.adjointRepresentation ℝ IG G) y).trans
-      (forall_congr' fun g ↦ Iff.of_eq <| congrArg (· = y) <|
-        Lie.adjointRepresentation_apply (𝕜 := ℝ) g (y : GroupLieAlgebra IG G))
   obtain ⟨p, hp⟩ := Submodule.ClosedComplemented.of_finiteDimensional W
   -- A primitive `ψ` of `c` near `b₀`, projected onto the fixed vectors.
   obtain ⟨U, hU, ψ, hψ, hdψ⟩ := exists_mextDeriv_eq_nhds (I := IB) (r := ⊤) le_top
@@ -310,13 +306,14 @@ theorem exists_eventually_gaugeCurvature_add_eq_zero_of_forall_adjoint [T2Space 
     ContinuousAlternatingMap.ext fun u ↦ by
       rw [SmoothForm.mextDerivₗ_mapCoeff, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
         mextDerivₗ_apply, hdψ b hb, ContinuousLinearMap.comp_apply,
-        hp ⟨_, hW.2 fun g ↦ hc g b u⟩, Submodule.subtypeL_apply]
+        hp ⟨_, Lie.mem_invariants_adjointRepresentation_iff.2 fun g ↦ hc g b u⟩,
+        Submodule.subtypeL_apply]
   have hα (g : G) (b : B) (u : Fin 1 → TangentSpace IB b) :
       Lie.adjointContinuousLinearMap (I := IG) g ((-α).val b u) = (-α).val b u := by
     simp only [α, Submodule.coe_neg, Pi.neg_apply, neg_apply, SmoothForm.coe_mapCoeff,
       RoughForm.mapCoeff_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
     exact (map_neg (Lie.adjointContinuousLinearMap (I := IG) g : EG →L[ℝ] EG) _).trans
-      (congrArg Neg.neg (hW.1 (p _).property g))
+      (congrArg Neg.neg (Lie.mem_invariants_adjointRepresentation_iff.1 (p _).property g))
   -- The one-form `a = -π^* α` is tensorial with central values, since fixed vectors are central.
   set a := SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) (-α)
   have hcent (x : ManifoldTotalSpace G P) (v : Fin 1 → TangentSpace (IB.prod IG) x) (z : EG) :

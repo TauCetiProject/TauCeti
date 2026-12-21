@@ -45,7 +45,7 @@ When the curvature of `A` takes values fixed by the adjoint action, for instance
 connection or at a constant curvature level `X ⊗ vol_Σ` with `X` fixed by the adjoint action (any
 central `X` when `G` is connected), the connection that `A` induces on `ad P` is flat and the
 pairing is injective for every structure group, which is twisted Poincaré duality in top degree for
-the local system `ad P` (`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`). This
+the local system `ad P` (`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`). This
 covers every connection when the structure group is commutative, whose adjoint action is trivial
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative`); there,
 over a closed connected oriented surface, `dim H²_A = dim 𝔤 = dim H⁰_A`

@@ -44,7 +44,7 @@ deformation complex does not vanish, even at the flat connections of the degree-
 is dual to the Lie algebra `H⁰_A` of the constant gauge transformations, which act trivially on
 the connections
 (`TauCeti.PrincipalBundle.adCohomologyTwo.poincarePairing_bijective_of_isMulCommutative` in
-`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Flat`).
+`TauCeti.Geometry.Symplectic.AtiyahBott.SecondCohomology.Duality`).
 
 ## Main definitions
 
