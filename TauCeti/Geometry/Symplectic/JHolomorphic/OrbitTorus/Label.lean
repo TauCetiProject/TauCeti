@@ -55,7 +55,9 @@ loop:
   `C` is the torus of a lattice with a basis `k ℓ`, `a ℓ + n d i`, `k, n > 0`, the skew covers
   `a ≠ 0` included, and its normal operator has the same loop `S`. If
   `det (1 - P ^ (2 n)) ≠ 0`, every twisted determinant sign of the cover is the sign prescribed by
-  the return map `P ^ n` of the orbit traversed `n` times.
+  the return map `P ^ n` of the orbit traversed `n` times, so the local series of the cover is the
+  local factor of the iterated orbit
+  (`TauCeti.X_mul_derivative_torusWeightSeries_torusTwistSign_of_cover`).
 
 The proof uses the model loops, the constant loops and the constant loops read in a rotating frame,
 which carry the signs of their return maps
@@ -700,6 +702,33 @@ theorem torusTwistSign_eq_orbitTorusTwistSign (hp : 1 < p) (hp_top : p ≠ ⊤) 
   exact torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero_orbit A hp hp_top hℓ hd he₁ he₂ hS
     hper hsym hν hμ hνμ h₁₀ h₀₁ hχ
 
+/-- **All twisted signs of an orbit torus at once.** Under the hypotheses of
+`TauCeti.torusTwistSign_eq_orbitTorusTwistSign`, if `det (1 - P ^ 2) ≠ 0`, that is if `P` has
+neither `1` nor `-1` as an eigenvalue, then the four twisted signs of the orbit torus are the signs
+of its return map `P`, read on the sign characters of `Λ` through the basis `e`. -/
+theorem torusTwistSign_eq_orbitTorusTwistSign_comp (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ)
+    (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    {S : ℝ → ℂ →L[ℝ] ℂ} (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) {ν μ : ℂ ⧸ Λ → ℂ}
+    (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
+    (hP : (1 - LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ 2).det ≠ 0) :
+    torusTwistSign A hν hμ hp hp_top =
+      orbitTorusTwistSign (LinearMap.toMatrix basisOneI basisOneI
+        ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+          ℂ →ₗ[ℝ] ℂ)) ∘ e.symm.addMonoidHomCongrLeft := by
+  set P := LinearMap.toMatrix basisOneI basisOneI
+    ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+      ℂ →ₗ[ℝ] ℂ)
+  rw [show (1 : Matrix (Fin 2) (Fin 2) ℝ) - P ^ 2 = (1 - P) * (1 + P) by noncomm_ring,
+    det_mul] at hP
+  funext χ
+  rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
+    hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2
+      ⟨left_ne_zero_of_mul hP, right_ne_zero_of_mul hP⟩ _),
+    AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
+
 open PowerSeries in
 /-- **The local series of an orbit torus is the local zeta factor of its orbit.** Under the
 hypotheses of `TauCeti.torusTwistSign_eq_orbitTorusTwistSign`, suppose that no iterate of the return
@@ -724,31 +753,12 @@ theorem X_mul_derivative_torusWeightSeries_torusTwistSign [Module.Free ℤ Λ] [
         mk fun k ↦ if k = 0 then 0 else (SignType.sign (1 - LinearMap.toMatrix basisOneI basisOneI
           ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
             ℂ →ₗ[ℝ] ℂ) ^ k).det : ℤ) := by
-  set P := LinearMap.toMatrix basisOneI basisOneI
-    ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
-      ℂ →ₗ[ℝ] ℂ)
-  have hP₁ : (1 - P).det ≠ 0 := by simpa using hP 1 one_ne_zero
-  have hP₂ : (1 + P).det ≠ 0 := by
-    have h := hP 2 two_ne_zero
-    rw [show (1 : Matrix (Fin 2) (Fin 2) ℝ) - P ^ 2 = (1 - P) * (1 + P) by noncomm_ring,
-      det_mul] at h
-    exact right_ne_zero_of_mul h
   -- All four twisted signs are the signs of the return map, read through the basis `e`.
-  have hs : torusTwistSign A hν hμ hp hp_top =
-      orbitTorusTwistSign P ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
-    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂ hsym
-      hν hμ hνμ ((forall_orbitTorusTwistSign_ne_zero_iff P).2 ⟨hP₁, hP₂⟩ _),
-      AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
-  have hlabel : twistLabel hrank (torusTwistSign A hν hμ hp hp_top) =
-      twistLabel (by simp) (orbitTorusTwistSign P) :=
-    Fin.ext (by rw [val_twistLabel, val_twistLabel, hs, twistIndex_comp_addMonoidHomCongrLeft])
-  have h₀ : torusTwistSign A hν hμ hp hp_top 0 = orbitTorusTwistSign P 0 := by
-    rw [hs, Function.comp_apply, map_zero]
-  have hdet : P.det = 1 := by
-    rw [LinearMap.det_toMatrix]
-    exact det_dysonSeriesLeft_eq_one (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d
-  rw [hlabel, h₀]
-  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign hdet hP
+  rw [torusTwistSign_eq_orbitTorusTwistSign_comp A hp hp_top hℓ hd he₁ he₂ hsym hν hμ hνμ
+    (hP 2 two_ne_zero)]
+  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign_comp hrank e
+    (det_toMatrix_dysonSeriesLeft_eq_one basisOneI
+      (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d) hP
 
 end Comparison
 
@@ -806,9 +816,7 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_pow (hp : 1 < p) (hp_top : p ≠ �
     ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
       ℂ →ₗ[ℝ] ℂ)
   have hS : ContDiff ℝ ∞ S := contDiff_of_apply_im_eq_two_mul hν hμ hνμ
-  have hdet : P.det = 1 := by
-    rw [LinearMap.det_toMatrix]
-    exact det_dysonSeriesLeft_eq_one hS.continuous hsym d
+  have hdet : P.det = 1 := det_toMatrix_dysonSeriesLeft_eq_one basisOneI hS.continuous hsym d
   -- The cover winds at least once around each factor: `e` is injective, and `P ^ 0 = 1`.
   have hk : 0 < k := Nat.pos_of_ne_zero fun hk ↦ by
     have h : e (1, 0) = e 0 := Subtype.ext (by simp [he₁, hk])
@@ -850,6 +858,45 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_pow (hp : 1 < p) (hp_top : p ≠ �
       (e.trans (AddSubgroup.addSubgroupOfEquivOfLe hΛ).symm) (Subtype.ext (by rw [← h₁]; simp))
       (Subtype.ext (by rw [← h₂]; simp)) hP]
   exact congrArg _ (AddMonoidHom.ext fun v ↦ by simp)
+
+open PowerSeries in
+/-- **The local series of a finite cover of an orbit torus is the local zeta factor of the
+iterated orbit.** Under the hypotheses of `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_pow`,
+suppose that no iterate of the return map `P ^ n` of the cover has the eigenvalue `1`. Then the
+local series `f = f_(σ, i)` of the cover, with its label read off the twisted determinant signs of
+its normal operator, `σ` the untwisted sign and `i` the twist label of the four signs, satisfies
+`t f' = f ∑_{j ≥ 1} sgn det (1 - (P ^ n) ^ j) t ^ j`. -/
+theorem X_mul_derivative_torusWeightSeries_torusTwistSign_of_cover [Module.Free ℤ Λ]
+    [Module.Finite ℤ Λ] (hrank : Module.finrank ℤ Λ = 2) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hℓ : 0 < ℓ) (hd : 0 < d) {k n : ℕ} {a : ℤ} (he₁ : (e (1, 0) : ℂ) = k * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = a * ℓ + n * d * I) {S : ℝ → ℂ →L[ℝ] ℂ}
+    (hsym : ∀ t v w, ⟪S t v, w⟫ = ⟪v, S t w⟫) (hper : Periodic S d) {ν μ : ℂ ⧸ Λ → ℂ}
+    (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+    (hνμ : ∀ (z : ℂ) w, S z.im w = 2 * (ν z * w + μ z * conj w))
+    (hP : ∀ j ≠ 0, (1 - (LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ n) ^ j).det ≠ 0) :
+    X * d⁄dX (torusWeightSeries (decide (torusTwistSign A hν hμ hp hp_top 0 = 1))
+        (twistLabel hrank (torusTwistSign A hν hμ hp hp_top))) =
+      torusWeightSeries (decide (torusTwistSign A hν hμ hp hp_top 0 = 1))
+          (twistLabel hrank (torusTwistSign A hν hμ hp hp_top)) *
+        mk fun j ↦ if j = 0 then 0 else (SignType.sign (1 - (LinearMap.toMatrix basisOneI basisOneI
+          ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+            ℂ →ₗ[ℝ] ℂ) ^ n) ^ j).det : ℤ) := by
+  set P := LinearMap.toMatrix basisOneI basisOneI
+    ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L S t) d : ℂ →L[ℝ] ℂ) :
+      ℂ →ₗ[ℝ] ℂ)
+  -- All four twisted signs of the cover are the signs of `P ^ n`, read through the basis `e`.
+  have hs : torusTwistSign A hν hμ hp hp_top =
+      orbitTorusTwistSign (P ^ n) ∘ e.symm.addMonoidHomCongrLeft := funext fun χ ↦ by
+    rw [Function.comp_apply, torusTwistSign_eq_orbitTorusTwistSign_pow A hp hp_top hℓ hd he₁ he₂
+      hsym hper hν hμ hνμ (by rw [pow_mul']; exact hP 2 two_ne_zero),
+      AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddEquiv.toAddMonoidHom_eq_coe]
+  have hdet : (P ^ n).det = 1 := by
+    rw [det_pow, det_toMatrix_dysonSeriesLeft_eq_one basisOneI
+      (contDiff_of_apply_im_eq_two_mul hν hμ hνμ).continuous hsym d, one_pow]
+  rw [hs]
+  exact X_mul_derivative_torusWeightSeries_orbitTorusTwistSign_comp hrank e hdet hP
 
 end Cover
 
