@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Geometry.Toric.Algebraic.Fan.Ray
+
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.Noetherian
@@ -38,6 +40,9 @@ over `R`. The proof exhibits `X_{Φ,S}` as glued relative to the chart cover of 
 (Mathlib's `AlgebraicGeometry.Scheme.Cover.RelativeGluingData`), and checks the cartesian
 square chart by chart, where it is the base change of an affine semigroup scheme.
 
+If the fan is complete, a Laurent polynomial that lies in every cone chart ring has zero
+coefficients at all nonzero exponents (`coeff_eq_zero_of_forall_cone_mem_range`).
+
 ## Main declarations
 
 * `TauCeti.Toric.Fan.finiteFanScheme`: the toric scheme of a finite fan over `R`.
@@ -69,7 +74,9 @@ public section
 open AlgebraicGeometry CategoryTheory Limits
 open scoped AlgebraMonoidAlgebra
 
-namespace TauCeti.Toric.Fan
+namespace TauCeti.Toric
+
+namespace Fan
 
 universe u
 
@@ -570,4 +577,24 @@ theorem isIso_pullbackLift_faceAffineChartMap (Φ : Fan i) (R : Type u) [CommRin
       (Φ.faceAffineChartMap_inf_comp_affineChartι R σ τ)) :=
   (Φ.isPullback_faceAffineChartMap_inf_affineChartι R σ τ).isIso_pullbackLift
 
-end TauCeti.Toric.Fan
+end Fan
+
+open _root_.AddMonoidAlgebra
+
+variable {R : Type*} [CommSemiring R] {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : N →+ V}
+
+/-- A Laurent polynomial extending to every chart of a complete fan is constant. -/
+theorem coeff_eq_zero_of_forall_cone_mem_range {Φ : Fan i} (hcomp : Φ.IsComplete)
+    {c : AddMonoidAlgebra R (N →+ ℤ)}
+    (hc : ∀ σ (_ : σ ∈ Φ.cones), c ∈ Set.range (chartToTorus R Φ.lattice σ))
+    {m : N →+ ℤ} (hm : m ≠ 0) : c.coeff m = 0 := by
+  by_contra hne
+  refine hm (hcomp.eq_zero_of_forall_ray_nonneg fun ρ ↦ ?_)
+  have hmem : m ∈ dualSemigroup Φ.lattice ρ.toCone.val := by
+    have hr := (mem_range_chartToTorus_iff R Φ.lattice ρ.toCone.val).mp
+      (hc _ ρ.toCone.property)
+    exact AddMonoidAlgebra.mem_supported.mp hr (Finsupp.mem_support_iff.mpr hne)
+  exact (Φ.mem_dualSemigroup_iff_forall_ray_le ρ.toCone m).1 hmem ρ le_rfl
+
+end TauCeti.Toric
