@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
-import TauCeti.Data.Matrix.Basic
 import TauCeti.GroupTheory.FixedSubgroup.TwistedTransporter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
