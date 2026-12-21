@@ -39,10 +39,14 @@ variable {ι κ : Type*}
 
 section Characters
 
-variable (G R M : Type*) [CommMonoid G] [TopologicalSpace G] [Semiring R]
+variable (G R M : Type*) [TopologicalSpace G] [Semiring R]
   [AddCommGroup M] [Module R M] [TopologicalSpace M] [ContinuousAdd M] [ContinuousConstSMul R M]
 
-/-- Additive characters which are smooth up to twists by the block determinants. The fibres
+section
+
+variable [Monoid G]
+
+/-- Sums of locally constant character tuples and tuples constant on each block. The fibres
 of `b` index the coordinates in each block. For `G = Kˣ` and `R = M = E` this is the tuple
 description of `Hom_{P,g′}(T(K), E)`. -/
 def parabolicAddHom (b : ι → κ) : Submodule R (ι → continuousAddHom (Additive G) R M) :=
@@ -68,21 +72,6 @@ theorem funLeft_mem_parabolicAddHom {b : ι → κ} {f : ι → ι} (hf : b ∘ 
   rw [parabolicAddHom_def] at hψ ⊢
   simpa only [hf] using Submodule.funLeft_mem_pi_sup_range_funLeft _ b f hψ
 
-/-- A character given by a block tuple evaluates on the two block determinants. The
-formula includes the empty blocks at either end. -/
-theorem continuousAddHomPiEquiv_symm_blockTuple_apply {n j : ℕ}
-    (a c : continuousAddHom (Additive G) R M) (t : Fin n → G) :
-    ((continuousAddHomPiEquiv (fun _ : Fin n ↦ Additive G) R M).symm
-        (blockTuple R _ n j (a, c))).val (fun i ↦ Additive.ofMul (t i)) =
-      a.val (Additive.ofMul (∏ i with i.val < j, t i)) +
-        c.val (Additive.ofMul (∏ i with j ≤ i.val, t i)) := by
-  rw [continuousAddHomPiEquiv_symm_apply, ofMul_prod, ofMul_prod, map_sum, map_sum,
-    ← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin n ↦ i.val < j)]
-  simp only [not_lt]
-  exact congrArg₂ (· + ·)
-    (Finset.sum_congr rfl fun i hi ↦ by rw [blockTuple_apply_of_lt _ (Finset.mem_filter.mp hi).2])
-    (Finset.sum_congr rfl fun i hi ↦ by rw [blockTuple_apply_of_le _ (Finset.mem_filter.mp hi).2])
-
 /-- The character directions `H_j` are contained in the parabolic space for the two blocks
 before and from `j`, including the boundary cases when one block is empty. -/
 theorem range_blockTuple_le_parabolicAddHom (n j : ℕ) :
@@ -90,6 +79,10 @@ theorem range_blockTuple_le_parabolicAddHom (n j : ℕ) :
       parabolicAddHom G R M (fun i : Fin n ↦ decide (i.val < j)) := by
   rw [parabolicAddHom_def, range_blockTuple_eq_range_funLeft]
   exact le_sup_right
+
+end
+
+variable {G R M} [CommMonoid G]
 
 /-- The character of the full torus belongs to the parabolic space precisely when it differs
 from a continuous character of the block determinants by a locally constant function. -/

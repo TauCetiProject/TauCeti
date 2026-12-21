@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Submodule
-public import Mathlib.LinearAlgebra.Pi
+public import TauCeti.LinearAlgebra.Pi.BlockTuple
 import Mathlib.Topology.Algebra.Monoid
 import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Topology.LocallyConstant.Algebra
@@ -88,5 +88,23 @@ theorem continuousAddHomPiEquiv_symm_funLeft_apply {κ B : Type*} [Fintype κ] [
   rw [← Finset.sum_fiberwise Finset.univ b (fun i ↦ (g (b i)).val (x i))]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i hi ↦ by
     rw [(Finset.mem_filter.mp hi).2]
+
+/-- A character given by a block tuple evaluates on the two block determinants. The
+formula includes the empty blocks at either end. -/
+theorem continuousAddHomPiEquiv_symm_blockTuple_apply {G : Type*} [CommMonoid G]
+    [TopologicalSpace G] {n j : ℕ}
+    (a c : continuousAddHom (Additive G) R M) (t : Fin n → G) :
+    ((continuousAddHomPiEquiv (fun _ : Fin n ↦ Additive G) R M).symm
+        (blockTuple R _ n j (a, c))).val (fun i ↦ Additive.ofMul (t i)) =
+      a.val (Additive.ofMul (∏ i with i.val < j, t i)) +
+        c.val (Additive.ofMul (∏ i with j ≤ i.val, t i)) := by
+  have h : blockTuple R _ n j (a, c) =
+      LinearMap.funLeft R _ (fun i : Fin n ↦ decide (i.val < j))
+        (fun u ↦ if u then a else c) := by
+    funext i
+    simp [LinearMap.funLeft_apply]
+  rw [h, continuousAddHomPiEquiv_symm_funLeft_apply, continuousAddHomPiEquiv_symm_apply,
+    Fintype.sum_bool]
+  simp [ofMul_prod]
 
 end TauCeti
