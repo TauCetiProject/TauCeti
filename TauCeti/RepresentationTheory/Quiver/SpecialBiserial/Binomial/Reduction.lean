@@ -85,8 +85,9 @@ noncomputable def stringQuotientEquiv :
       pathAlgebra k Q ⧸ stringIdeal I :=
   (Ideal.quotientEquivAlgOfEq k h.ker_factorₐ_stringIdeal.symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective (f := Ideal.Quotient.factorₐ k h.le_stringIdeal)
-      (show Function.Surjective (Ideal.Quotient.factorₐ k h.le_stringIdeal) from
-        Ideal.Quotient.factor_surjective h.le_stringIdeal))
+      (by
+        rw [← AlgHom.coe_toRingHom, Ideal.Quotient.coe_factorₐ]
+        exact Ideal.Quotient.factor_surjective h.le_stringIdeal))
 
 @[simp]
 theorem stringQuotientEquiv_mk (x : pathAlgebra k Q) :
