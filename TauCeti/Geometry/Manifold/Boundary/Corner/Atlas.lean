@@ -521,27 +521,13 @@ private theorem exists_transition (j j' : Piece) (x : Piece.carrier p q M N j)
       rw [hxy]
       exact pieceMap_notMem_boundary_prod_of_ne_corner c d (Ne.symm hjj) y
     · exact pieceMap_notMem_boundary_prod_of_ne_corner c d hj x
-  have : Nonempty (Piece.carrier p q M N j') := ⟨y⟩
-  set φ := pieceMap c d j
-  set Φ := (isOpenEmbedding_pieceMap c d j').toOpenPartialHomeomorph (pieceMap c d j')
-  have hφ := (isOpenEmbedding_pieceMap c d j).continuous
-  have hrange : φ x ∈ range (pieceMap c d j') := ⟨y, hxy.symm⟩
-  have hT : (Φ.symm ∘ φ) x = y := by
-    rw [comp_apply, hxy, IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
-  have hφT : pieceMap c d j' ∘ (Φ.symm ∘ φ) =ᶠ[𝓝 x] φ := by
-    filter_upwards [hφ.continuousAt.preimage_mem_nhds
-      ((isOpenEmbedding_pieceMap c d j').isOpen_range.mem_nhds hrange)] with z hz
-    exact IsOpenEmbedding.toOpenPartialHomeomorph_right_inv _ _ hz
-  have hc : ContinuousAt (Φ.symm ∘ φ) x :=
-    (Φ.continuousOn_symm.continuousAt (by
-      simpa only [Φ, IsOpenEmbedding.toOpenPartialHomeomorph_target] using
-        (isOpenEmbedding_pieceMap c d j').isOpen_range.mem_nhds hrange)).comp hφ.continuousAt
-  have hy : pieceMap c d j' ((Φ.symm ∘ φ) x) ∉
-      ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := by
-    rwa [hT, ← hxy]
-  refine ⟨Φ.symm ∘ φ, ?_, hφT⟩
-  rw [← ((isLocalDiffeomorphAt_pieceMap c d hy).comp_contMDiffAt_iff hc)]
-  exact (isLocalDiffeomorphAt_pieceMap c d hx).contMDiffAt.congr_of_eventuallyEq hφT
+  have hy : pieceMap c d j' y ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := by
+    rwa [← hxy]
+  have hx' := isLocalDiffeomorphAt_pieceMap c d hx
+  have hy' := isLocalDiffeomorphAt_pieceMap c d hy
+  refine ⟨hy'.localInverse ∘ pieceMap c d j, ?_, ?_⟩
+  · exact (hxy ▸ hy'.contMDiffAt_localInverse).comp x hx'.contMDiffAt
+  · exact (hxy ▸ hy'.localInverse_eventuallyEq_right).comp_tendsto hx'.contMDiffAt.continuousAt
 
 end IsManifold
 
