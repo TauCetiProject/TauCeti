@@ -236,12 +236,8 @@ identity group homomorphism. -/
 @[simp]
 theorem completedMap_codRestrictGradedLieHom_id [DecidableEq Γ] :
     ((id d ρ U).codRestrictGradedLieHom id_characterMap_mem).completedMap =
-      MonoidHom.id (d.completedBCHGroup (restrictedGrading d ρ U)) := by
-  exact (GradedLieHom.completedMap_congr _
-    (GradedLieHom.id (restrictedGrading d ρ U))
-    (LieHom.congr_fun (by
-      rw [GradedLieHom.toLieHom_id, toLieHom_codRestrictGradedLieHom_id]))).trans
-    GradedLieHom.completedMap_id
+      MonoidHom.id (d.completedBCHGroup (restrictedGrading d ρ U)) :=
+  GradedLieHom.completedMap_eq_id_of_toLieHom_eq_id _ toLieHom_codRestrictGradedLieHom_id
 
 /-- Pairing maps compose on completed BCH groups, with cutoff modulus
 `p.degreeMap.modulus ∘ q.degreeMap.modulus`. -/
