@@ -42,8 +42,9 @@ under local diffeomorphisms (`TauCeti.distributionLeviForm_mfderivRestrictEquiv`
 differential of `Θ` induces the identity on the contact lines, so `φ` induces the same map of
 contact lines as `Ψ` there. The last step holds for any partial diffeomorphism `Θ` of an open
 subset of the source of `Ψ` fixing `S` and carrying the restriction of `ξ` onto the pullback of
-`ξ'` (`PartialDiffeomorph.exists_eqOn_map_mfderiv_eq_of_opens`), and the differential of `φ` along
-`S` is then `dΨ ∘ dΘ`.
+`ξ'` and inducing the identity on the contact lines along `S`
+(`PartialDiffeomorph.exists_eqOn_map_mfderiv_eq_of_opens`), and the differential of `φ` along `S`
+is then `dΨ ∘ dΘ`.
 
 **Prescribed first-order data along an embedding.** Let `i : Q → M` be a smooth embedding and
 `g : Q → N` a smooth map inducing the topology of `Q`, and let `A q : T_{i q} M → T_{g q} N` be
@@ -69,7 +70,8 @@ chooses `φ` with differential `A q` on the contact hyperplane `ξ (i q)`.
 
 * `PartialDiffeomorph.exists_eqOn_map_mfderiv_eq_of_opens`: a partial diffeomorphism `Ψ` composed
   with a partial diffeomorphism of an open subset of its source which fixes `S` and carries the
-  restriction of `ξ` onto the pullback of `ξ'`, read in `M`.
+  restriction of `ξ` onto the pullback of `ξ'`, read in `M`; it induces the same map of contact
+  lines as `Ψ` along `S` when the correction induces the identity on them.
 * `PartialDiffeomorph.exists_eqOn_map_mfderiv_eq`: a partial diffeomorphism whose differential
   carries the first-order data of `ξ` to those of `ξ'` along `S` agrees on `S` with a partial
   diffeomorphism from a neighbourhood of `S` carrying `ξ` onto `ξ'` and inducing the same map of
@@ -212,44 +214,77 @@ theorem isContMDiffDistribution_comap_mfderiv_comp_subtypeVal (Ψ : PartialDiffe
 
 omit [FiniteDimensional ℝ E] [CompleteSpace F] [I.Boundaryless] [IsManifold I ∞ M]
   [T2Space M] [SecondCountableTopology M] [IsManifold K ∞ N] in
+/-- Let `y` be a point of the source `U` of `Ψ`, with inclusion `ι`, at which `dΨ_y` carries `ξ y`
+into `ξ' (Ψ y)`, and let `Θ` be a partial diffeomorphism of `U` whose differential at `y` induces
+the identity on the contact line of `ξ|_U`. A map whose differential at `y` is that of `Ψ` composed
+with that of `Θ` induces the same map of contact lines as `Ψ` at `y`. -/
+private theorem mkQ_mfderiv_eq_of_mfderiv_eq_comp (Ψ : PartialDiffeomorph I K M N ∞)
+    (Θ : PartialDiffeomorph I I (⟨Ψ.source, Ψ.open_source⟩ : Opens M)
+      (⟨Ψ.source, Ψ.open_source⟩ : Opens M) ∞) {y : (⟨Ψ.source, Ψ.open_source⟩ : Opens M)}
+    (hΨξ : ξ y ≤ (ξ' (Ψ y)).comap (mfderiv I K Ψ y).toLinearMap)
+    (hΘ : ∀ v, ((ξ y).comap (mfderiv I I Subtype.val y).toLinearMap).mkQ (mfderiv I I Θ y v) =
+      ((ξ y).comap (mfderiv I I Subtype.val y).toLinearMap).mkQ v)
+    {f : M → N} (hf : ∀ v, mfderiv I K f y v = mfderiv I K Ψ y (mfderiv I I Θ y v))
+    (v : TangentSpace I (y : M)) :
+    (ξ' (Ψ y)).mkQ (mfderiv I K f y v) = (ξ' (Ψ y)).mkQ (mfderiv I K Ψ y v) := by
+  -- `Θ` moves `v` by a vector of `ξ`, which `dΨ` carries into `ξ'`.
+  have h := Submodule.mem_comap.1 ((Submodule.Quotient.eq _).1 (hΘ v))
+  rw [ContinuousLinearMap.coe_coe, Manifold.mfderiv_subtype_val_apply] at h
+  refine (Submodule.Quotient.eq _).2 ?_
+  rw [hf v]
+  -- `dΘ v` lies in the tangent space of `U`, which is that of `M`, so `map_sub` is stated
+  -- across the two and closes the goal only up to this identification.
+  convert Submodule.mem_comap.1 (hΨξ h) using 1
+  exact (map_sub _ _ _).symm
+
+omit [FiniteDimensional ℝ E] [CompleteSpace F] [I.Boundaryless] [IsManifold I ∞ M]
+  [T2Space M] [SecondCountableTopology M] [IsManifold K ∞ N] in
 /-- **Correcting `Ψ` by a partial diffeomorphism of its source.** Let `U` be the source of `Ψ`,
 with inclusion `ι`, and let `Θ` be a partial diffeomorphism of `U` whose source contains the points
 of `S` and which fixes them, and whose differential carries the restriction `ξ|_U` onto the pullback
 of `ξ'` along `Ψ ∘ ι`. Then `Θ`, read in `M` and followed by `Ψ`, is a partial diffeomorphism `φ`
 which agrees with `Ψ` on `S` and whose differential carries `ξ` onto `ξ'` at every point of its
-source. At every `x ∈ S` its differential is that of `Ψ` composed with that of `Θ`. -/
+source. At every `x ∈ S` its differential is that of `Ψ` composed with that of `Θ`. If moreover the
+differential of `Θ` induces the identity on the contact lines along `S`, and that of `Ψ` carries
+`ξ` into `ξ'` there, then `φ` induces the same map of contact lines as `Ψ` along `S`. -/
 theorem exists_eqOn_map_mfderiv_eq_of_opens (Ψ : PartialDiffeomorph I K M N ∞) {S : Set M}
-    (hS : S ⊆ Ψ.source)
+    (hS : S ⊆ Ψ.source) (hΨξ : ∀ x ∈ S, ξ x ≤ (ξ' (Ψ x)).comap (mfderiv I K Ψ x).toLinearMap)
     (Θ : PartialDiffeomorph I I (⟨Ψ.source, Ψ.open_source⟩ : Opens M)
       (⟨Ψ.source, Ψ.open_source⟩ : Opens M) ∞)
     (hsrc : Subtype.val ⁻¹' S ⊆ Θ.source) (hfix : ∀ y ∈ Subtype.val ⁻¹' S, Θ y = y)
     (hΘ : ∀ y ∈ Θ.source,
       ((ξ y).comap (mfderiv I I Subtype.val y).toLinearMap).map (mfderiv I I Θ y).toLinearMap =
         (ξ' ((Ψ ∘ Subtype.val) (Θ y))).comap
-          (mfderiv I K (Ψ ∘ Subtype.val) (Θ y)).toLinearMap) :
+          (mfderiv I K (Ψ ∘ Subtype.val) (Θ y)).toLinearMap)
+    (hΘS : ∀ y : (⟨Ψ.source, Ψ.open_source⟩ : Opens M), y ∈ Subtype.val ⁻¹' S → ∀ v,
+      ((ξ y).comap (mfderiv I I Subtype.val y).toLinearMap).mkQ (mfderiv I I Θ y v) =
+        ((ξ y).comap (mfderiv I I Subtype.val y).toLinearMap).mkQ v) :
     ∃ φ : PartialDiffeomorph I K M N ∞, S ⊆ φ.source ∧ EqOn φ Ψ S ∧
       (∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) ∧
+      (∀ x ∈ S, ∀ v, (ξ' (Ψ x)).mkQ (mfderiv I K φ x v) = (ξ' (Ψ x)).mkQ (mfderiv I K Ψ x v)) ∧
       ∀ x (hx : x ∈ S) v, mfderiv I K φ x v = mfderiv I K Ψ x (mfderiv I I Θ ⟨x, hS hx⟩ v) := by
   rcases S.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
   · exact ⟨Ψ.restrOpen ∅ isOpen_empty, by simp, by simp, fun x hx ↦ by simp at hx,
-      fun x hx ↦ by simp at hx⟩
+      fun x hx ↦ by simp at hx, fun x hx ↦ by simp at hx⟩
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hU : Nonempty (⟨Ψ.source, Ψ.open_source⟩ : Opens M) := ⟨⟨x₀, hS hx₀⟩⟩
   set Φ := Θ.liftOpens hU
   have hΦS (x : M) (hx : x ∈ S) : Φ x = x :=
     (Θ.liftOpens_apply_coe ⟨x, hS hx⟩).trans (congrArg Subtype.val (hfix ⟨x, hS hx⟩ hx))
-  refine ⟨Φ.trans Ψ, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx v ↦ ?_⟩
-  · rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.liftOpens_source]
-    exact ⟨⟨⟨x, hS hx⟩, hsrc hx, rfl⟩, by rw [mem_preimage, hΦS x hx]; exact hS hx⟩
-  · rw [PartialDiffeomorph.coe_trans, comp_apply, hΦS x hx]
-  rotate_left
-  · -- At `x ∈ S` the differential of `Φ` is that of `Θ`, and `Φ x = x`.
+  -- At `x ∈ S` the differential of `Φ` is that of `Θ`, and `Φ x = x`.
+  have hd (x : M) (hx : x ∈ S) (v : TangentSpace I x) :
+      mfderiv I K (Φ.trans Ψ) x v = mfderiv I K Ψ x (mfderiv I I Θ ⟨x, hS hx⟩ v) := by
     have hΦd : MDifferentiableAt I I Φ x := Φ.mdifferentiableAt hn (by
       rw [PartialDiffeomorph.liftOpens_source]; exact ⟨⟨x, hS hx⟩, hsrc hx, rfl⟩)
     have hΨd : MDifferentiableAt I K Ψ (Φ x) :=
       Ψ.mdifferentiableAt hn (by rw [hΦS x hx]; exact hS hx)
     rw [PartialDiffeomorph.coe_trans, mfderiv_comp_apply x hΨd hΦd,
       Θ.mfderiv_liftOpens_apply_coe ⟨x, hS hx⟩ v, hΦS x hx]
+  refine ⟨Φ.trans Ψ, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx ↦ ?_, fun x hx v ↦
+    mkQ_mfderiv_eq_of_mfderiv_eq_comp Ψ Θ (hΨξ x hx) (hΘS ⟨x, hS hx⟩ hx) (hd x hx) v, hd⟩
+  · rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.liftOpens_source]
+    exact ⟨⟨⟨x, hS hx⟩, hsrc hx, rfl⟩, by rw [mem_preimage, hΦS x hx]; exact hS hx⟩
+  · rw [PartialDiffeomorph.coe_trans, comp_apply, hΦS x hx]
   rw [PartialDiffeomorph.trans_source, PartialDiffeomorph.liftOpens_source] at hx
   obtain ⟨⟨y, hy, rfl⟩, -⟩ := hx
   have hΦy : Φ y = Θ y := Θ.liftOpens_apply_coe y
@@ -323,18 +358,10 @@ theorem exists_eqOn_map_mfderiv_eq (Ψ : PartialDiffeomorph I K M N ∞)
         (by simp) (.of_forall fun _ ↦ rfl)).1 (hξS z hz)) hK
       fun z hz ↦ distributionLeviForm_comap_mfderiv_comp_subtypeVal Ψ hξ hξ' (hΨξ z hz)
         (hΨL z hz) (hK z hz)
-  -- Correct `Ψ` to `φ = Ψ ∘ Θ`. Along `S`, `Θ` moves vectors by vectors of `ξ`, which `dΨ` carries
-  -- into `ξ'`, the tangent spaces of `U` and `M` being the same.
-  obtain ⟨φ, hφS, hφΨ, hφ, hφd⟩ := Ψ.exists_eqOn_map_mfderiv_eq_of_opens hS Θ hsrc hfix hΘ
-  refine ⟨φ, hφS, hφΨ, hφ, fun x hx v ↦ (Submodule.Quotient.eq _).2 ?_⟩
-  have h := (Submodule.Quotient.eq _).1 (hΘS ⟨x, hS hx⟩ hx v)
-  rw [Submodule.mem_comap, ContinuousLinearMap.coe_coe, Manifold.mfderiv_subtype_val_apply] at h
-  have h' := Submodule.mem_comap.1 ((hΨξ x hx).le h)
-  rw [hφd x hx v]
-  -- `dΘ v` lies in the tangent space of `U`, which is that of `M`, so `map_sub` is stated
-  -- across the two and closes the goal only up to this identification.
-  convert h' using 1
-  exact (map_sub _ _ _).symm
+  -- Correct `Ψ` to `φ = Ψ ∘ Θ`.
+  obtain ⟨φ, hφS, hφΨ, hφ, hφL, -⟩ := Ψ.exists_eqOn_map_mfderiv_eq_of_opens hS
+    (fun x hx ↦ (hΨξ x hx).le) Θ hsrc hfix hΘ hΘS
+  exact ⟨φ, hφS, hφΨ, hφ, hφL⟩
 
 end PartialDiffeomorph
 

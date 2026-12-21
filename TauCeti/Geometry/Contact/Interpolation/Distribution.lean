@@ -71,8 +71,9 @@ linear interpolation of forms is replaced by an interpolation of hyperplanes.
 * `IsContMDiffDistribution.exists_isContactDistributionFamily_of_distributionLeviForm_eq`, in the
   namespace `TauCeti`: two hyperplane fields which agree to first order along a set, along which
   they are contact, are joined on an open neighbourhood of it by a smooth family of contact
-  structures which does not move to first order along it, with local defining families whose
-  values and exterior derivatives on the contact hyperplanes are constant at its points.
+  structures which does not move to first order along it: near each of its points the family is
+  cut out by one-forms whose values and exterior derivatives on the contact hyperplane are
+  constant there.
 * `IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_distributionLeviForm_eq`,
   in the namespace `TauCeti`: two such hyperplane fields are related near the set by a partial
   diffeomorphism fixing it and inducing the identity on the contact lines along it.
@@ -349,9 +350,10 @@ fields on a Hausdorff σ-compact manifold of positive dimension, and let `K` be 
 `x` of which the Levi form of `ξ₀` is nondegenerate and `ξ₀` and `ξ₁` agree to first order: the
 hyperplanes agree, `ξ₁ x = ξ₀ x`, and so do the Levi forms, read in the common contact line. Then on
 an open neighbourhood `W` of `K` there is a smooth family `ξ_t` of contact structures with
-`ξ_0 = ξ₀` and `ξ_1 = ξ₁`, which does not move along `K`. Near every point `x` of `K` it is, at all
-times, the family of kernels of a local defining family of contact forms whose value at `x` and
-whose exterior derivative at `x` on the contact hyperplane `ξ₀ x` do not depend on the time. -/
+`ξ_0 = ξ₀` and `ξ_1 = ξ₁`, which does not move along `K`. Near every point `x` of `K` its
+hyperplanes are, at all times, the kernels of the slices of a smooth family of one-forms on `W`
+which are contact there, and neither the value at `x` of these slices nor their exterior derivative
+at `x` on the contact hyperplane `ξ₀ x` depends on the time. -/
 theorem IsContMDiffDistribution.exists_isContactDistributionFamily_of_distributionLeviForm_eq
     (hξ₀ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₀)
     (hξ₁ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ₁) {K : Set M}
@@ -364,17 +366,20 @@ theorem IsContMDiffDistribution.exists_isContactDistributionFamily_of_distributi
     ∃ W : Opens M, K ⊆ W ∧ ∃ ξ : ℝ → Π y : W, Submodule ℝ (TangentSpace I y),
       IsContactDistributionFamily ξ ∧ (∀ y, ξ 0 y = ξ₀ y) ∧ (∀ y, ξ 1 y = ξ₁ y) ∧
       (∀ y : W, (y : M) ∈ K → ∀ u, ξ u y = ξ₀ y) ∧
-      ∀ y : W, (y : M) ∈ K → ∃ U : Opens W, ∃ hyU : y ∈ U,
-        ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × U) ℝ 1, (∀ t, IsLocalContactFormFamily ξ U α t) ∧
-          (∀ u, (SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val
-              ⟨y, hyU⟩ =
-            (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val
-              ⟨y, hyU⟩) ∧
+      ∀ y : W, (y : M) ∈ K → ∃ U : Opens W, y ∈ U ∧
+        ∃ α : SmoothForm (𝓘(ℝ, ℝ).prod I) (ℝ × W) ℝ 1,
+          (∀ t, ∀ z ∈ U,
+            IsContactFormAt
+                (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val z ∧
+              (SmoothForm.mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id)
+                α).kerDistribution z = ξ t z) ∧
+          (∀ u, (SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id) α).val y =
+            (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) α).val y) ∧
           ∀ u, ∀ v ∈ ξ₀ y, ∀ w ∈ ξ₀ y,
             mextDeriv (SmoothForm.mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id)
-                α).val ⟨y, hyU⟩ ![v, w] =
+                α).val y ![v, w] =
               mextDeriv (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id)
-                α).val ⟨y, hyU⟩ ![v, w] := by
+                α).val y ![v, w] := by
   -- A line field `ℓ` complementary to `ξ₀`, along which the hyperplanes are interpolated.
   obtain ⟨ℓ, hℓ, hc⟩ := hξ₀.exists_isCompl
   rw [show finrank ℝ E - (finrank ℝ E - 1) = 1 by omega] at hℓ
@@ -398,30 +403,24 @@ theorem IsContMDiffDistribution.exists_isContactDistributionFamily_of_distributi
     exact h0 x hx y hyx
   · rw [Real.smoothTransition.one]
     exact interpolation_one hc y
-  -- Restricted to `U ∩ W`, the family of forms at `y` is a local defining family of contact forms,
-  -- which does not move at `y` to first order.
-  let U' : Opens W := ⟨Subtype.val ⁻¹' U y hy, (hU y hy).preimage continuous_subtypeVal⟩
-  have hdU (β : SmoothForm I M ℝ 1) (z : U') (v w : TangentSpace I z) :
-      mextDeriv (SmoothForm.mpullback (Subtype.val : U' → W) contMDiff_subtypeVal
-        (SmoothForm.mpullback (Subtype.val : W → M) contMDiff_subtypeVal β)).val z ![v, w] =
-        mextDeriv β.val z ![v, w] := by
-    rw [SmoothForm.mextDeriv_mpullback_apply_two, Manifold.mfderiv_subtype_val_apply,
-      Manifold.mfderiv_subtype_val_apply]
-    -- The tangent spaces of `U'`, `W` and `M` at `z` are all the model space.
-    refine (SmoothForm.mextDeriv_mpullback_apply_two (Subtype.val : W → M) contMDiff_subtypeVal β
-      (z : W) v w).trans ?_
-    exact congrArg₂ (fun a b ↦ mextDeriv β.val (z : M) ![a, b])
-      (Manifold.mfderiv_subtype_val_apply (z : W) v) (Manifold.mfderiv_subtype_val_apply (z : W) w)
-  refine ⟨U', hxU y hy, _, fun t ↦ isLocalContactFormFamily_restrict (ξ := fun t z ↦
-    interpolation ξ₁ hc (Real.smoothTransition t) z) (fun t z ↦ hα y hy t _ z.property) t,
-    fun u ↦ ?_, fun u v hv w hw ↦ ?_⟩
-  · simp only [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal,
-      SmoothForm.coe_mpullback_subtype_val_apply]
+  -- Restricted to `W`, the family of forms at `y` is contact on `U ∩ W` with kernels the
+  -- interpolations there, and does not move at `y` to first order.
+  refine ⟨⟨Subtype.val ⁻¹' U y hy, (hU y hy).preimage continuous_subtypeVal⟩, hxU y hy,
+    SmoothForm.mpullback (Prod.map id (Subtype.val : W → M))
+      (contMDiff_id.prodMap contMDiff_subtypeVal) (α y hy), fun t z hz ↦ ?_, fun u ↦ ?_,
+    fun u v hv w hw ↦ ?_⟩
+  · rw [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
+    refine ⟨(SmoothForm.isContactFormAt_mpullback_subtype_val_iff _ z).2 (hα y hy t z hz).1, ?_⟩
+    rw [SmoothForm.kerDistribution_mpullback, (hα y hy t z hz).2,
+      Submodule.comap_mfderiv_subtype_val]
+  · rw [SmoothForm.mpullback_prodMk_mpullback_prodMap_subtypeVal_apply,
+      SmoothForm.mpullback_prodMk_mpullback_prodMap_subtypeVal_apply]
     exact hαx y hy u
-  · simp only [SmoothForm.mpullback_prodMk_mpullback_prodMap _ contMDiff_subtypeVal]
-    exact (hdU _ ⟨y, hxU y hy⟩ v w).trans ((hαd y hy u v hv w hw).trans
-      (hdU (SmoothForm.mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id) (α y hy))
-        ⟨y, hxU y hy⟩ v w).symm)
+  · -- The tangent spaces of `W` and `M` at `y` are both `E`, so the two sides are compared with
+    -- `trans` rather than rewritten.
+    exact (SmoothForm.mextDeriv_mpullback_prodMk_mpullback_prodMap_subtypeVal_apply _ u y v w).trans
+      ((hαd y hy u v hv w hw).trans
+        (SmoothForm.mextDeriv_mpullback_prodMk_mpullback_prodMap_subtypeVal_apply _ 0 y v w).symm)
 
 /-- The nondegenerate case of
 `IsContMDiffDistribution.exists_partialDiffeomorph_map_mfderiv_eq_of_distributionLeviForm_eq`:
@@ -464,7 +463,11 @@ private theorem exists_partialDiffeomorph_of_mem_of_finrank_pos
     exact LinearMap.ext (Ψ.mfderiv_liftOpens_apply_coe y)
   -- Along `K`, `Ψ` induces the identity on the contact line, as the defining forms do not move.
   obtain ⟨U, hxU, α, hα, hαx, -⟩ := hloc ⟨x, hKW hx⟩ hx
-  have h := hfam.mkQ_mfderiv_grayPartialDiffeomorph hxU hα hαx 0 1 v
+  have h := hfam.mkQ_mfderiv_grayPartialDiffeomorph hxU
+    (isLocalContactFormFamily_mpullback_prodMap_subtypeVal hα) (fun u ↦ by
+      rw [SmoothForm.mpullback_prodMk_mpullback_prodMap_subtypeVal_apply,
+        SmoothForm.mpullback_prodMk_mpullback_prodMap_subtypeVal_apply]
+      exact hαx u) 0 1 v
   rw [h0] at h
   rw [Ψ.mfderiv_liftOpens_apply_coe ⟨x, hKW hx⟩ v]
   exact h

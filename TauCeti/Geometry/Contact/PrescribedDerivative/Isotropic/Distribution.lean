@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Contact.PrescribedDerivative.Distribution
 import TauCeti.Geometry.Contact.Interpolation.Isotropic.Distribution
-import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
 
@@ -43,9 +42,10 @@ In particular `φ` induces on the conformal symplectic normal spaces of `i(Q)`, 
 subquotients of `ξ`, the same map as `A`. This is the version for contact structures of
 `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_mfderiv_apply_eq`,
 which needs global defining forms. For a point, whose conformal symplectic normal space is the whole
-contact hyperplane, it says that every linear identification of contact hyperplanes which is
-conformally symplectic for the Levi forms is the differential of a contactomorphism germ
-(`TauCeti.exists_partialDiffeomorph_apply_eq_map_mfderiv_eq_mfderiv_apply_eq`).
+contact hyperplane, the statement that every linear identification of contact hyperplanes which is
+conformally symplectic for the Levi forms is the differential of a contactomorphism germ is
+`TauCeti.IsContactDistribution.exists_partialDiffeomorph_mkQ_mfderiv_eq`, a first-order form of
+Darboux's theorem, which needs neither a global topology nor boundarylessness.
 
 ## Main results
 
@@ -57,9 +57,6 @@ conformally symplectic for the Levi forms is the differential of a contactomorph
   identification of the first-order data of `ξ` and `ξ'` along a closed isotropic embedding extends
   to a partial diffeomorphism carrying `ξ` onto `ξ'`, with the given differential on the contact
   hyperplanes along the submanifold.
-* `TauCeti.exists_partialDiffeomorph_apply_eq_map_mfderiv_eq_mfderiv_apply_eq`: the case of a point;
-  a conformally symplectic linear identification of contact hyperplanes is the differential of a
-  contactomorphism germ.
 
 ## References
 
@@ -137,8 +134,9 @@ theorem exists_eqOn_map_mfderiv_eq_mfderiv_apply_eq (Ψ : PartialDiffeomorph I K
   set iU := i.codRestrict U fun q ↦ hS (mem_range_self q)
   have hmem (q : Q) : ((iU q : U) : M) ∈ range i := ⟨q, (i.val_codRestrict_apply U _ q).symm⟩
   have hpre : Subtype.val ⁻¹' range i = range iU := i.preimage_val_range_eq_range_codRestrict U _
+  have hΨξ' (x : M) (hx : x ∈ range i) := (hΨξ x hx).le
   rw [show (⇑i : Q → M) = Subtype.val ∘ iU from (SmoothEmbedding.val_comp_codRestrict i U _).symm]
-    at hi hiξ hpre hS ⊢
+    at hi hiξ hpre hS hΨξ' ⊢
   simp only [comp_apply]
   -- On `U`, a contactomorphism `Θ` from `ξ|_U` to the pullback of `ξ'`, fixing `i(Q)`, with the
   -- identity as differential on the contact hyperplanes there.
@@ -147,29 +145,18 @@ theorem exists_eqOn_map_mfderiv_eq_mfderiv_apply_eq (Ψ : PartialDiffeomorph I K
       (hξ.comap_mfderiv_subtypeVal (by simp) U)
       (Ψ.isContMDiffDistribution_comap_mfderiv_comp_subtypeVal hξ' hEF) iU
       (hpre ▸ hi.preimage continuous_subtypeVal)
-      (isHorizontalMap_iff.2 fun q t ↦ Submodule.mem_comap.2 (by
-        have h := hiξ.mfderiv_mem q t
-        rw [Manifold.mfderiv_subtype_val_comp_apply] at h
-        rw [ContinuousLinearMap.coe_coe, Manifold.mfderiv_subtype_val_apply]
-        exact h))
+      (by simpa only [Submodule.comap_mfderiv_subtype_val] using
+        isHorizontalMap_subtypeVal_comp_iff.1 hiξ)
       (fun q ↦ hK _ (hmem q)) fun q ↦ hL _ (hmem q)
   -- Read `Θ` in `M`, and correct `Ψ` to `φ = Ψ ∘ Θ`.
-  obtain ⟨φ, hφS, hφΨ, hφ, hφd⟩ := Ψ.exists_eqOn_map_mfderiv_eq_of_opens hS Θ
+  obtain ⟨φ, hφS, hφΨ, hφ, hφL, hφd⟩ := Ψ.exists_eqOn_map_mfderiv_eq_of_opens hS hΨξ' Θ
     (by rw [hpre]; exact hΘs) (by rw [hpre]; rintro _ ⟨q, rfl⟩; exact hΘfix q) hΘ
-  refine ⟨φ, hφS, fun q ↦ hφΨ (mem_range_self q), hφ, fun q v ↦ (Submodule.Quotient.eq _).2 ?_,
+    (by rw [hpre]; rintro _ ⟨q, rfl⟩; exact hΘi q)
+  refine ⟨φ, hφS, fun q ↦ hφΨ (mem_range_self q), hφ, fun q ↦ hφL _ (mem_range_self q),
     fun q v hv ↦ ?_⟩
-  · -- `Θ` moves `v` by a vector of `ξ`, which `dΨ` carries into `ξ'`.
-    have h := Submodule.mem_comap.1 ((Submodule.Quotient.eq _).1 (hΘi q v))
-    rw [ContinuousLinearMap.coe_coe, Manifold.mfderiv_subtype_val_apply] at h
-    have h' := Submodule.mem_comap.1 ((hΨξ _ (hmem q)).le h)
-    rw [hφd (iU q) ⟨q, rfl⟩ v]
-    -- `dΘ v` lies in the tangent space of `U`, which is that of `M`, so `map_sub` is stated
-    -- across the two and closes the goal only up to this identification.
-    convert h' using 1
-    exact (map_sub _ _ _).symm
-  · rw [hφd (iU q) ⟨q, rfl⟩ v]
-    exact congrArg (mfderiv I K Ψ _) (hΘd q v (Submodule.mem_comap.2
-      ((congrArg (· ∈ ξ (iU q : M)) (Manifold.mfderiv_subtype_val_apply (iU q) v)).mpr hv)))
+  rw [hφd (iU q) ⟨q, rfl⟩ v]
+  exact congrArg (mfderiv I K Ψ _) (hΘd q v (Submodule.mem_comap.2
+    ((congrArg (· ∈ ξ (iU q : M)) (Manifold.mfderiv_subtype_val_apply (iU q) v)).mpr hv)))
 
 end PartialDiffeomorph
 
@@ -219,53 +206,3 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq
   exact ⟨φ, hφS, funext hφΨ, hφ, hφL, hφd⟩
 
 end TauCeti.SmoothEmbedding
-
-namespace TauCeti
-
-variable [FiniteDimensional ℝ F] [K.Boundaryless] [T2Space N] [SecondCountableTopology N]
-
-/-- **Contact germs at a point with prescribed differential on the contact hyperplane.** Let `ξ`
-be a contact structure on `M` and `ξ'` a smooth hyperplane field on `N`, where `M` and `N` are
-finite-dimensional, boundaryless, Hausdorff and second countable, and let `A : T_x M → T_y N` be a
-linear isomorphism such that `ξ x` is the preimage of `ξ' y` under `A` and `L_ξ' (A u, A v)` is the
-image of `L_ξ (u, v)` under the map of contact lines induced by `A`, for `u` and `v` in `ξ x`. Then
-there is a partial diffeomorphism `φ` from `M` to `N` with `φ x = y`, whose differential carries
-`ξ` onto `ξ'` at every point of its source, induces the map of contact lines given by `A` at `x`,
-and agrees with `A` on the contact hyperplane `ξ x`. This is the isotropic neighbourhood theorem for
-a point, whose conformal symplectic normal space is the whole contact hyperplane: every linear
-identification of contact hyperplanes which is conformally symplectic for the Levi forms is the
-differential of a contactomorphism germ. -/
-theorem exists_partialDiffeomorph_apply_eq_map_mfderiv_eq_mfderiv_apply_eq
-    (hξ : IsContactDistribution I ∞ ξ) (hξ' : IsContMDiffDistribution K ∞ (finrank ℝ F - 1) ξ')
-    (x : M) (y : N) {A : TangentSpace I x →L[ℝ] TangentSpace K y} (hA : A.IsInvertible)
-    (hAξ : ξ x = (ξ' y).comap A.toLinearMap)
-    (hAL : ∀ u v : ξ x,
-      distributionLeviForm ξ' y (A.toLinearMap.restrict hAξ.le u)
-          (A.toLinearMap.restrict hAξ.le v) =
-        (ξ x).mapQ (ξ' y) A.toLinearMap hAξ.le (distributionLeviForm ξ x u v)) :
-    ∃ φ : PartialDiffeomorph I K M N ∞, x ∈ φ.source ∧ φ x = y ∧
-      (∀ z ∈ φ.source, (ξ z).map (mfderiv I K φ z).toLinearMap = ξ' (φ z)) ∧
-      (∀ v, (ξ' y).mkQ (mfderiv I K φ x v) = (ξ' y).mkQ (A v)) ∧
-      ∀ v ∈ ξ x, mfderiv I K φ x v = A v := by
-  -- The point `x` as the image of the zero-dimensional manifold `Fin 0 → ℝ`.
-  obtain ⟨i, hix⟩ : ∃ i : SmoothEmbedding 𝓘(ℝ, Fin 0 → ℝ) I ∞ (Fin 0 → ℝ) M, i 0 = x :=
-    ⟨.ofIsSmoothEmbedding _ (isSmoothEmbedding_const_of_subsingleton (by simp) x),
-      by rw [SmoothEmbedding.coe_ofIsSmoothEmbedding]⟩
-  obtain rfl := hix
-  -- The tangent spaces of `Fin 0 → ℝ` are zero.
-  have hT (q : Fin 0 → ℝ) (t : TangentSpace 𝓘(ℝ, Fin 0 → ℝ) q) : t = 0 :=
-    Subsingleton.elim (α := Fin 0 → ℝ) t 0
-  obtain ⟨φ, hφS, hφi, hφ, hφL, hφd⟩ :=
-    i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_mfderiv_apply_eq
-      (isCompact_range i.contMDiff.continuous).isClosed hξ hξ'
-      (isHorizontalMap_iff.2 fun q t ↦ by rw [hT q t, map_zero]; exact zero_mem _)
-      (g := fun _ ↦ y) contMDiff_const
-      (isSmoothEmbedding_const_of_subsingleton (E := Fin 0 → ℝ) (J := K) (n := 1) le_rfl
-        y).isEmbedding.isInducing
-      (A := fun _ ↦ A) (fun _ ↦ contMDiff_of_discreteTopology.contMDiffAt) (fun _ ↦ hA)
-      (fun q ↦ ContinuousLinearMap.ext fun t ↦ by rw [hT q t, map_zero, map_zero])
-      (fun q ↦ by obtain rfl := Subsingleton.elim q 0; exact hAξ)
-      fun q ↦ by obtain rfl := Subsingleton.elim q 0; exact hAL
-  exact ⟨φ, hφS (mem_range_self 0), congrFun hφi 0, hφ, hφL 0, hφd 0⟩
-
-end TauCeti
