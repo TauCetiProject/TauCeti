@@ -81,17 +81,15 @@ theorem exists_costandard_socle_map (f : costandard E i ⟶ costandard E j) :
 
 variable [Injective (E j)] (f : costandard E i ⟶ costandard E j)
 
-include h ej in
-/-- A map of costandards extends to an ambient map carrying the marked simple
-into the marked subobject of the target. -/
+include ej in
+/-- A map of costandards extends to an ambient map whose composite with any map
+from a simple object factors through the essential target subobject. -/
 theorem exists_costandard_ambient_extension :
     ∃ (a : S ⟶ T) (g : E i ⟶ E j),
       costandardι E i ≫ g = f ≫ costandardι E j ∧ u ≫ g = a ≫ v := by
-  obtain ⟨a, ha⟩ := exists_costandard_socle_map h ej f
   let g := Injective.factorThru (f ≫ costandardι E j) (costandardι E i)
   have hg : costandardι E i ≫ g = f ≫ costandardι E j := Injective.comp_factorThru _ _
-  refine ⟨a, g, hg, ?_⟩
-  rw [← costandardLift_ι E i u h, Category.assoc, hg, ha]
+  exact ⟨ej.simpleSocleHom u g, g, hg, (ej.simpleSocleHom_comp u g).symm⟩
 
 end
 

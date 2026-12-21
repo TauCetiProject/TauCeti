@@ -38,7 +38,7 @@ include ej hij in
 theorem existsUnique_properCostandardMap :
     ∃! g : properCostandard ι i ⟶ properCostandard ι j,
       g ≫ properCostandardToCostandard hj = properCostandardToCostandard hi ≫ f := by
-  obtain ⟨_, u, hu, huι⟩ := exists_costandard_ambient_extension hi ej f
+  obtain ⟨_, u, hu, huι⟩ := exists_costandard_ambient_extension (u := ι i) ej f
   let b := properCostandardLift ι j (properCostandardι ι i ≫ u)
     (fun _ hk _ hv ↦ properCostandardι_comp_comp_eq_zero hij huι hk hv)
   have hb : b ≫ properCostandardToCostandard hj = properCostandardToCostandard hi ≫ f := by
