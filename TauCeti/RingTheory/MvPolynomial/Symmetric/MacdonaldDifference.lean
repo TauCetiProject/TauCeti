@@ -105,6 +105,12 @@ theorem coordinate_def (i : Fin N) :
     (coordinate i : FractionRing (MvPolynomial (Fin N) R)) =
       algebraMap (MvPolynomial (Fin N) R) _ (X i) := (rfl)
 
+/-- Distinct variables are distinct in the total fraction ring. -/
+theorem coordinate_injective [Nontrivial R] : Function.Injective
+    (coordinate : Fin N → FractionRing (MvPolynomial (Fin N) R)) := fun i j h ↦
+  X_injective (IsFractionRing.injective (MvPolynomial (Fin N) R) _
+    (by rwa [coordinate_def, coordinate_def] at h))
+
 /-- The simultaneous `q`-shift `xᵢ ↦ q xᵢ` of the variables in `I`, with values in the total
 fraction ring. -/
 noncomputable def shift (q : R) (I : Finset (Fin N)) (f : MvPolynomial (Fin N) R) :
@@ -453,8 +459,8 @@ theorem algebraMap_rescale_alternant (t : R) (I : Finset (Fin N)) :
       algebraMap R _ (t ^ (#I * (#I - 1) / 2)) *
         algebraMap _ _ (TauCeti.alternant (Fin N) R fun j ↦ j) * coefficient t I := by
   have hx (i j : Fin N) (h : i ≠ j) :
-      (coordinate i : FractionRing (MvPolynomial (Fin N) R)) - coordinate j ≠ 0 := by
-    simpa [coordinate_def, sub_eq_zero] using h
+      (coordinate i : FractionRing (MvPolynomial (Fin N) R)) - coordinate j ≠ 0 :=
+    sub_ne_zero.2 (coordinate_injective.ne h)
   -- The factor `(t xᵢ - xⱼ) / (xᵢ - xⱼ)` of the coefficient, for `i ∈ I` and `j ∉ I`.
   set g : Fin N → Fin N → FractionRing (MvPolynomial (Fin N) R) := fun i j ↦
     if i ∈ I ∧ j ∉ I then (algebraMap R _ t * coordinate i - coordinate j) /
