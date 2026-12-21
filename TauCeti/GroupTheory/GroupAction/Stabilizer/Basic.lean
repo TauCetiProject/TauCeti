@@ -413,6 +413,8 @@ theorem conj_smul_stabilizer (g : G) (a : α) :
 
 /-- An element `g` normalizes the point stabilizer of `a` if and only if `g • a` and `a` have the
 same stabilizer. -/
+@[to_additive /-- An element `g` normalizes the point stabilizer of `a` if and only if `g +ᵥ a`
+and `a` have the same stabilizer. -/]
 theorem mem_normalizer_stabilizer_iff (a : α) (g : G) :
     g ∈ Subgroup.normalizer (stabilizer G a : Set G) ↔ stabilizer G (g • a) = stabilizer G a := by
   rw [Subgroup.mem_normalizer_iff_map_conj_eq, ← MulEquiv.toMonoidHom_eq_coe,
@@ -443,10 +445,8 @@ theorem normal_stabilizer_iff_isCancelSMul [FaithfulSMul G α] [IsPretransitive 
   refine ⟨fun hN ↦ isCancelSMul_iff_stabilizer_eq_bot.mpr fun b ↦ ?_, fun _ ↦ ?_⟩
   · have hstab (y : α) : stabilizer G y = stabilizer G a := by
       obtain ⟨g, rfl⟩ := exists_smul_eq G a y
-      ext k
-      rw [stabilizer_smul_eq_stabilizer_map_conj, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
-      exact ⟨fun hk ↦ by simpa [mul_assoc] using hN.conj_mem _ hk g,
-        fun hk ↦ by simpa [mul_assoc] using hN.conj_mem _ hk g⁻¹⟩
+      exact (mem_normalizer_stabilizer_iff a g).mp
+        (Subgroup.normalizer_eq_top_iff.mpr hN ▸ Subgroup.mem_top g)
     refine (Subgroup.eq_bot_iff_forall _).mpr fun x hx ↦ eq_of_smul_eq_smul (α := α) fun c ↦ ?_
     rw [one_smul, ← mem_stabilizer_iff, hstab c, ← hstab b]
     exact hx
@@ -681,10 +681,20 @@ Stated at the level of a single group acting on `α`; the two-group form used be
 theorem card_stabilizer_coset_eq_card_stabilizer_inv_smul (H : Subgroup G) (p : α) (g : G) :
     Nat.card (stabilizer (↥(stabilizer G p)) ((g : G ⧸ H))) =
       Nat.card (stabilizer (↥H) (g⁻¹ • p)) := by
-  rw [← Subgroup.card_subtype, Subgroup.map_subtype_stabilizer,
-    ← Subgroup.card_subtype, Subgroup.map_subtype_stabilizer,
-    stabilizer_quotientGroup_mk, ← conj_smul_stabilizer, ← card_conj_smul_eq g⁻¹,
-    Subgroup.smul_inf, ← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul, inf_comm]
+  -- Inside `G`, the left-hand stabilizer is `stabilizer G p ⊓ (MulAut.conj g • H)`.
+  have hlhs : Nat.card (stabilizer (↥(stabilizer G p)) ((g : G ⧸ H))) =
+      Nat.card ↥(stabilizer G p ⊓ (MulAut.conj g • H)) := by
+    rw [← Subgroup.card_subtype, Subgroup.map_subtype_stabilizer, stabilizer_quotientGroup_mk]
+  -- Inside `G`, the right-hand stabilizer is `H ⊓ stabilizer G (g⁻¹ • p)`.
+  have hrhs : Nat.card (stabilizer (↥H) (g⁻¹ • p)) =
+      Nat.card ↥(H ⊓ stabilizer G (g⁻¹ • p)) := by
+    rw [← Subgroup.card_subtype, Subgroup.map_subtype_stabilizer]
+  -- Conjugation by `g` maps `H ⊓ stabilizer G (g⁻¹ • p)` onto
+  -- `stabilizer G p ⊓ (MulAut.conj g • H)`.
+  have hconj : MulAut.conj g • (H ⊓ stabilizer G (g⁻¹ • p)) =
+      stabilizer G p ⊓ (MulAut.conj g • H) := by
+    rw [Subgroup.smul_inf, conj_smul_stabilizer, smul_inv_smul, inf_comm]
+  rw [hlhs, hrhs, ← hconj, card_conj_smul_eq]
 
 open _root_.MulAction in
 /-- **Counting group elements by where they send a point.** If every point of `S` lies in the
@@ -762,25 +772,15 @@ theorem comap_stabilizer_eq_ker_iff (ρ : G →* H) (i : α) :
 
 /-- For a group homomorphism whose image acts faithfully and transitively on `α`, a point
 stabiliser pulled back to the source is normal if and only if the image acts freely. -/
-@[to_additive /-- For an additive group homomorphism whose image acts faithfully and transitively
-on `α`, a point stabiliser pulled back to the source is normal if and only if the image acts
-freely. -/]
 theorem normal_comap_stabilizer_iff_isCancelSMul (ρ : G →* H) [FaithfulSMul ρ.range α]
     (hρ : MulAction.IsPretransitive ρ.range α) (i : α) :
     ((MulAction.stabilizer H i).comap ρ).Normal ↔ IsCancelSMul ρ.range α := by
-  have hnorm : ((MulAction.stabilizer H i).comap ρ).Normal ↔
-      (MulAction.stabilizer ρ.range i).Normal := by
-    refine ⟨fun hN ↦ ⟨?_⟩, fun hN ↦ ?_⟩
-    · rintro ⟨_, ⟨g, rfl⟩⟩ hg ⟨_, ⟨k, rfl⟩⟩
-      simpa only [Subgroup.mem_comap, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
-        Subgroup.coe_mul, Subgroup.coe_inv, ← map_inv, ← map_mul] using hN.conj_mem g hg k
-    · have hcomap : (MulAction.stabilizer H i).comap ρ =
-          (MulAction.stabilizer ρ.range i).comap ρ.rangeRestrict := by
-        ext g
-        simp [MulAction.mem_stabilizer_iff, Subgroup.smul_def]
-      rw [hcomap]
-      exact hN.comap ρ.rangeRestrict
-  exact hnorm.trans (MulAction.normal_stabilizer_iff_isCancelSMul i)
+  have hcomap : (MulAction.stabilizer H i).comap ρ =
+      (MulAction.stabilizer ρ.range i).comap ρ.rangeRestrict := by
+    ext g
+    simp [MulAction.mem_stabilizer_iff, Subgroup.smul_def]
+  rw [hcomap, Subgroup.normal_comap_iff_of_surjective ρ.rangeRestrict_surjective]
+  exact MulAction.normal_stabilizer_iff_isCancelSMul i
 
 end MonoidHom
 
