@@ -56,7 +56,8 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
   standard form `ε = (diag(s₀), 1_{n₀})`.
 * `TauCeti.IsotropicSplitting.commutatorElement_adelicLevi_scalar_adelicUnipotent`: for
   `r ∈ E^×`, `⁅m(r, 1), n(c, b)⁆ = n(r* c, r r* b) n(-c, -b)`.
-* `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`.
+* `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`, and
+  `TauCeti.IsotropicSplitting.adelicCenter_eq_one_of_isHermitian`: `z_D(M) = 1` for hermitian `M`.
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent_smul`: `z_D(M) = n(0, -2 j M)`.
 * `TauCeti.IsotropicSplitting.adelicLineShift_mem_rationalPoints`: the line shift by a row over
   `E` lies in `Γ_V`.
@@ -484,6 +485,12 @@ theorem adelicCenter_snd (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p �
 @[simp]
 theorem adelicCenter_zero : D.adelicCenter 0 = 1 := by
   refine Subtype.ext (Prod.ext ?_ ?_) <;> simp
+
+/-- `z_D(M) = 1` for hermitian `M`: in each component `z_D(M)` is the shear by `M - M* = 0`. -/
+theorem adelicCenter_eq_one_of_isHermitian
+    {M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]} (h₁ : M.1.IsHermitian)
+    (h₂ : M.2.IsHermitian) : D.adelicCenter M = 1 := by
+  refine Subtype.ext (Prod.ext ?_ ?_) <;> simp [h₁.eq, h₂.eq]
 
 /-- `z_D` is additive: `z_D(M + N) = z_D(M) z_D(N)`, componentwise the group law of the
 shears. -/
