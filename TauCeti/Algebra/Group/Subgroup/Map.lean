@@ -54,6 +54,9 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   centreless group.
 * `Subgroup.map_inf_comap`, `AddSubgroup.map_inf_comap`: the image of `H ⊓ f⁻¹(K)` is
   `f(H) ⊓ K`.
+* `Subgroup.subgroupOf_map_subgroupMap_of_ker_le`,
+  `AddSubgroup.addSubgroupOf_map_addSubgroupMap_of_ker_le`: for `ker f ≤ A`, the image of
+  `B ∩ A` in `f(A)` is `f(B) ∩ f(A)`.
 * `Subgroup.mem_normalCore_iff`, `AddSubgroup.mem_normalCore_iff`: an element lies in the normal
   core of `H` if and only if all its conjugates lie in `H`.
 * `Subgroup.sup_map_eq_of_comap_sup_eq`, `AddSubgroup.sup_map_eq_of_comap_sup_eq`: subgroups with
@@ -438,6 +441,24 @@ theorem _root_.Subgroup.map_inf_comap {N : Type*} [Group N]
   apply SetLike.coe_injective
   simp only [Subgroup.coe_map, Subgroup.coe_inf, Subgroup.coe_comap]
   exact Set.image_inter_preimage f H K
+
+/-- If the kernel of `f` lies in `A`, then the image under `f` of the part of `B` inside `A` is the
+part of `f(B)` inside `f(A)`, both read as subgroups of `A` and `f(A)`. Without the kernel
+condition only `≤` holds: an element of `A` can have the same image as an element of `B` outside
+`A`. -/
+@[to_additive /-- If the kernel of `f` lies in `A`, then the image under `f` of the part of `B`
+inside `A` is the part of `f(B)` inside `f(A)`, both read as additive subgroups of `A` and
+`f(A)`. -/]
+theorem _root_.Subgroup.subgroupOf_map_subgroupMap_of_ker_le (f : G →* H) {A : Subgroup G}
+    (B : Subgroup G) (hf : f.ker ≤ A) :
+    (B.subgroupOf A).map (f.subgroupMap A) = (B.map f).subgroupOf (A.map f) := by
+  ext ⟨_, a, ha, rfl⟩
+  refine ⟨fun ⟨b, hb, hba⟩ ↦ ⟨b, hb, congrArg Subtype.val hba⟩, fun ⟨b, hb, hba⟩ ↦ ?_⟩
+  -- `b = a * (a⁻¹ * b)` lies in `A`, because `a⁻¹ * b` lies in the kernel of `f`.
+  have hbA : b ∈ A := by
+    have hk : a⁻¹ * b ∈ f.ker := by simp [MonoidHom.mem_ker, hba]
+    simpa using A.mul_mem ha (hf hk)
+  exact ⟨⟨b, hbA⟩, hb, Subtype.ext hba⟩
 
 /-- An element lies in the normal core of a subgroup `H` if and only if all its conjugates lie in
 `H`. -/
