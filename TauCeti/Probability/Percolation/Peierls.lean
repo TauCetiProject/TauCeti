@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Percolation.Basic
 public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.Dual
 import TauCeti.Combinatorics.SimpleGraph.LatticeGraph.Surrounds
+import TauCeti.Combinatorics.SimpleGraph.Paths
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -41,6 +42,8 @@ percolation probability on `ℤ²` is positive for `p > 2/3`.
 
 * `TauCeti.closedDualCycleEvent m`: some cycle of the closed dual graph surrounds the origin and
   uses a ray edge with index at least `m`.
+* `TauCeti.cyclesAt k n` consists of the length-`n` lattice cycles surrounding the origin
+  with first step from `(k, 0)` to `(k, -1)`.
 
 ## Main results
 
@@ -143,8 +146,13 @@ theorem isLowerSet_closedDualCycleEvent (m : ℕ) : IsLowerSet (closedDualCycleE
 
 /-- The cycles of the lattice of length `n` that surround the origin, start at `(k, 0)` and step
 first to `(k, -1)`. -/
-private def cyclesAt (k n : ℕ) : Set ((latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]) :=
+def cyclesAt (k n : ℕ) : Set ((latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]) :=
   {c | c.IsCycle ∧ c.Surrounds ∧ c.length = n ∧ c.snd = ![(k : ℤ), -1]}
+
+/-- Membership in `cyclesAt k n` specifies the cycle, its crossing parity, length and first step. -/
+theorem mem_cyclesAt {k n : ℕ} {c : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0]} :
+    c ∈ cyclesAt k n ↔ c.IsCycle ∧ c.Surrounds ∧ c.length = n ∧ c.snd = ![(k : ℤ), -1] :=
+  Iff.rfl
 
 /-- A cycle starting at `(k, 0)` is determined by its first `n` vertices, a path of length `n - 1`
 with a prescribed first step to `(k, -1)`; there are at most `3 ^ (n - 2)` of them. -/
@@ -184,24 +192,11 @@ private theorem exists_mem_cyclesAt {G : SimpleGraph (Fin 2 → ℤ)} {u : Fin 2
     ∃ d : (latticeGraph 2).Walk ![(k : ℤ), 0] ![(k : ℤ), 0], d ∈ cyclesAt k d.length ∧
       ∀ e ∈ d.edges, e ∈ (closedDualGraph G).edgeSet := by
   have hle := closedDualGraph_le_latticeGraph G
-  -- As a walk of the lattice, the cycle passes through `(k, 0)`; rotate it to start there.
-  rw [← edges_mapLe_eq_edges hle] at he
-  have hx := (c.mapLe hle).snd_mem_support_of_mem_edges he
-  have hr := (hc.mapLe hle).rotate hx
-  have hrs := (surrounds_rotate hx).2 ((surrounds_mapLe hle).2 hs)
-  have hre : ∀ e ∈ ((c.mapLe hle).rotate _ hx).edges, e ∈ (closedDualGraph G).edgeSet :=
-    fun e he => by
-      rw [((c.mapLe hle).rotate_edges _ hx).mem_iff, edges_mapLe_eq_edges] at he
-      exact c.edges_subset_edgeSet he
-  have hry : s(![(k : ℤ), 0], ![(k : ℤ), -1]) ∈ ((c.mapLe hle).rotate _ hx).edges := by
-    rw [((c.mapLe hle).rotate_edges _ hx).mem_iff, Sym2.eq_swap]
-    exact he
-  -- The rotated cycle steps first or last to `(k, -1)`; reversing it if needed, it steps first.
-  rcases hr.isPath_dropLast.eq_snd_or_eq_penultimate_of_start_mem_edges hry with h | h
-  · exact ⟨_, ⟨hr, hrs, rfl, h.symm⟩, hre⟩
-  · refine ⟨_, ⟨hr.reverse, surrounds_reverse.2 hrs, rfl, by rw [snd_reverse, h]⟩, fun e he => ?_⟩
-    rw [edges_reverse, List.mem_reverse] at he
-    exact hre e he
+  rw [← edges_mapLe_eq_edges hle, Sym2.eq_swap] at he
+  obtain ⟨d, hd, hsnd, hp⟩ := (hc.mapLe hle).exists_isCycle_snd_eq_edges_perm he
+  rw [edges_mapLe_eq_edges] at hp
+  exact ⟨d, mem_cyclesAt.mpr ⟨hd, (surrounds_iff_of_edges_perm hp).mpr hs, rfl, hsnd⟩,
+    fun e he => c.edges_subset_edgeSet (hp.mem_iff.mp he)⟩
 
 /-- The event `closedDualCycleEvent m` is the union, over `k ≥ m` and `n ≥ 2k + 4`, of the events
 that a cycle of `cyclesAt k n` lies in the closed dual graph. -/
