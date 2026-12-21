@@ -40,6 +40,9 @@ quadratic forms with the subgroup preserving both summands.
 
 ## Main results
 
+* `LinearMap.snd_apply_inr_leftInverse`: if `B ∘ A = id` and `B` maps `E' × 0` into `E × 0`,
+  the normal block of `B` is a left inverse of the normal block of `A`.
+
 * `LinearEquiv.complementExchange`: exchange the two complements of a common factor
   after taking products with the opposite splitting targets.
 * `LinearEquiv.prodAssoc_symm_apply`: the inverse of the reassociation of a triple product
@@ -859,5 +862,30 @@ theorem range_comp_eq_top_and_disjoint_ker {K E C C' : Type*} [Ring K] [AddCommG
     have h0 := hinj _ (Submodule.mem_prod.2 ⟨trivial, hvW⟩)
       ((hB v).symm.trans (by simp [← ht, ht0]))
     exact congrArg Prod.snd h0
+
+end LinearMap
+
+namespace LinearMap
+
+variable {𝕜 E N E' N' : Type*} [Semiring 𝕜]
+  [AddCommMonoid E] [Module 𝕜 E] [AddCommMonoid N] [Module 𝕜 N]
+  [AddCommMonoid E'] [Module 𝕜 E'] [AddCommMonoid N'] [Module 𝕜 N']
+
+/-- The normal blocks of left-inverse product maps are left inverses when the
+left inverse sends the first factor into the first factor.
+
+Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean). -/
+theorem snd_apply_inr_leftInverse {A : (E × N) →ₗ[𝕜] (E' × N')}
+    {B : (E' × N') →ₗ[𝕜] (E × N)}
+    (hBA : B.comp A = LinearMap.id)
+    (hBT : ∀ v : E', (B (v, 0)).2 = 0) :
+    Function.LeftInverse (fun v : N' ↦ (B (0, v)).2) (fun v : N ↦ (A (0, v)).2) := by
+  intro v
+  have h : (B (A (0, v))).2 = v := by
+    simpa only [LinearMap.comp_apply, LinearMap.id_apply] using
+      congrArg Prod.snd (DFunLike.congr_fun hBA (0, v))
+  have hs : A (0, v) = ((A (0, v)).1, 0) + (0, (A (0, v)).2) := by simp
+  rw [hs, map_add, Prod.snd_add, hBT, zero_add] at h
+  exact h
 
 end LinearMap
