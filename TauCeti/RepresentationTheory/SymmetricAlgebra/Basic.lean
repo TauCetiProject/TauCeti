@@ -68,6 +68,8 @@ Mathlib's invariant extensions `Algebra.IsInvariant`.
   part is `M^G` and has rank `finrank R ρ.invariants`.
 * `Representation.map_symmetricAlgebraInvariants_of_leftInverse`: an intertwining map with an
   intertwining right inverse carries the invariant subalgebra onto the invariant subalgebra.
+* `Representation.map_symmetricAlgebraInvariants_of_surjective`: so does a linear equivalence
+  that is equivariant along a surjective homomorphism of the acting monoids.
 * `Representation.mem_invariants_symmetricAlgebraOverInvariants_iff`: the invariants of the
   action over the invariant subalgebra are the invariant subalgebra.
 * `Representation.symmetricAlgebraHomogeneous_apply`: on `Symⁿ M`, `g` acts by the map
@@ -313,6 +315,21 @@ theorem symmetricAlgebraInvariants_comp_of_surjective {H : Type*} [Monoid H]
       obtain ⟨h, rfl⟩ := hf g; simpa [symmetricAlgebra_comp_apply] using
         (mem_symmetricAlgebraInvariants (ρ.comp f) p).1 hp h)
     (ρ.symmetricAlgebraInvariants_le_comp f)
+
+variable {ρ} in
+/-- **Invariants under an isomorphism equivariant along a surjection.** If a linear equivalence
+`e : N ≃ M` carries the action of each `h` on `N` to the action of `f h` on `M`, for a surjective
+homomorphism `f : H →* G`, the induced map `Sym N → Sym M` carries the invariant subalgebra of `N`
+onto that of `M`. -/
+theorem map_symmetricAlgebraInvariants_of_surjective {H N : Type*} [Monoid H] [AddCommMonoid N]
+    [Module R N] {σ : Representation R H N} (f : H →* G) (hf : Function.Surjective f)
+    (e : N ≃ₗ[R] M) (he : ∀ h y, e (σ h y) = ρ (f h) (e y)) :
+    σ.symmetricAlgebraInvariants.map (SymmetricAlgebra.map R (e : N →ₗ[R] M)) =
+      ρ.symmetricAlgebraInvariants := by
+  rw [← ρ.symmetricAlgebraInvariants_comp_of_surjective f hf]
+  refine map_symmetricAlgebraInvariants_of_leftInverse (s := e.symm.toLinearMap) ⟨he⟩
+    ⟨fun h x ↦ e.injective ?_⟩ e.apply_symm_apply
+  simp only [LinearEquiv.coe_toLinearMap, MonoidHom.comp_apply, he, LinearEquiv.apply_symm_apply]
 
 /-- The action of `G` on `Sym M` induced by `ρ`, as a representation by linear maps over the
 invariant subalgebra `Sym(M)^G`: each `ρ g` fixes the invariants, so it is linear over them. Its

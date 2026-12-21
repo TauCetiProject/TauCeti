@@ -44,6 +44,8 @@ its restriction is fixed by the coreflection.
   `L` vanishing on `H` is zero.
 * `LieSubalgebra.lieCartanRestriction_injOn_lieInvariants`: `lieCartanRestriction H` is injective
   on `S(L)^L`.
+* `LieSubalgebra.map_dualMap_injOn_lieInvariants`: restriction to `H` is injective on the invariant
+  polynomial functions `S(L*)^L`.
 * `TauCeti.map_coreflection_lieCartanRestriction`: the coreflection of a root fixes the
   restriction of an invariant.
 
@@ -146,5 +148,22 @@ theorem lieCartanRestriction_injOn_lieInvariants :
   have hincl : H.incl.toLinearMap ⟨h, hh⟩ = h := by simp
   rw [← hincl, ← lift_eval_map_dualMap, map_dualMap_killingSymmetricEquiv, map_sub, hpq, sub_self,
     map_zero, map_zero]
+
+omit [FiniteDimensional K L] in
+/-- **Chevalley's restriction theorem for polynomial functions, injectivity.** Restriction of
+polynomial functions from `L` to the splitting Cartan subalgebra `H` is injective on the invariant
+polynomial functions `S(L*)^L`. -/
+theorem map_dualMap_injOn_lieInvariants :
+    Set.InjOn (_root_.SymmetricAlgebra.map K H.incl.toLinearMap.dualMap)
+      (lieInvariants K L (Dual K L)) := by
+  have : FiniteDimensional K L := finite_of_isKilling
+  intro p hp q hq hpq
+  obtain ⟨p, rfl⟩ := (killingSymmetricEquiv K L).surjective p
+  obtain ⟨q, rfl⟩ := (killingSymmetricEquiv K L).surjective q
+  rw [map_dualMap_killingSymmetricEquiv, map_dualMap_killingSymmetricEquiv,
+    ← _root_.SymmetricAlgebra.mapEquiv_apply, ← _root_.SymmetricAlgebra.mapEquiv_apply] at hpq
+  rw [SetLike.mem_coe, killingSymmetricEquiv_mem_lieInvariants_iff] at hp hq
+  exact congrArg _ <| H.lieCartanRestriction_injOn_lieInvariants hp hq
+    ((_root_.SymmetricAlgebra.mapEquiv K (IsKilling.cartanEquivDual H)).injective hpq)
 
 end LieSubalgebra
