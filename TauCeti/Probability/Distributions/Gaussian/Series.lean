@@ -12,8 +12,6 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
-public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
-public import TauCeti.Probability.IndependentSeries.PartialSum
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
@@ -44,15 +42,17 @@ No moment assumption is made on the sums: almost sure limits of Gaussian variabl
 and their variances are the limits of the variances
 (`ProbabilityTheory.tendsto_variance_of_ae_tendsto`).
 
-Convergence in measure suffices for the scalar projections of a series `∑ i, gᵢ xᵢ` with
-independent real standard Gaussian coefficients `gᵢ` and vectors `xᵢ` in a real normed space. If
-`f(Sₙ) → f(S)` in measure, where `Sₙ` are the partial sums and `f` is a continuous linear
-functional, then:
+Convergence in measure suffices for real Gaussian series. Let `gᵢ` be independent real standard
+Gaussian variables and `bᵢ` real coefficients. If the partial sums of `∑ i, bᵢ gᵢ` converge in
+measure to `Y`, then:
 
-* `ProbabilityTheory.iIndepFun.hasLaw_apply_of_tendstoInMeasure`: `f(S)` is a centred real
-  Gaussian variable with variance `𝔼 f(S)²`;
-* `ProbabilityTheory.iIndepFun.hasSum_sq_apply_of_tendstoInMeasure`: this variance is the sum of
-  the series `∑ i, f(xᵢ)²`.
+* `ProbabilityTheory.iIndepFun.hasLaw_of_tendstoInMeasure_sum_mul_gaussianReal`: `Y` is a centred
+  real Gaussian variable with variance `𝔼 Y²`;
+* `ProbabilityTheory.iIndepFun.hasSum_sq_of_tendstoInMeasure_sum_mul_gaussianReal`: this variance
+  is the sum of the series `∑ i, bᵢ²`.
+
+Applied to `bᵢ = f(xᵢ)` and `Y = f(S)`, these describe the scalar projections of a series
+`∑ i, gᵢ xᵢ` of vectors whose partial sums `Sₙ` satisfy `f(Sₙ) → f(S)` in measure.
 
 For a power series `∑ k, a k * t ^ k` whose second moments satisfy `∑ k, E[a k ²] r ^ (2 k) < ∞`
 for every `r < R`, the series converges almost surely, for all `|t| < R` at once
@@ -93,60 +93,46 @@ end ProbabilityTheory.IsGaussianProcess
 
 namespace ProbabilityTheory.iIndepFun
 
-open TauCeti.Probability (partialSum partialSum_apply)
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {g : ℕ → Ω → ℝ} {Y : Ω → ℝ}
 
-variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {μ : Measure Ω} {g : ℕ → Ω → ℝ} {S : Ω → E}
-
-/-- If the centred Gaussian variables `f(Sₙ)`, of variances `∑ i < n, f(xᵢ)²`, converge in
-measure to `f(S)`, then `f(S)` is centred Gaussian and these variances converge to its
-variance. -/
-private theorem exists_tendsto_sum_sq_apply_and_hasLaw (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
-    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
-      fun ω ↦ f (S ω)) :
-    ∃ v : ℝ≥0, Tendsto (fun n ↦ ∑ i ∈ Finset.range n, f (x i) ^ 2) atTop (𝓝 (v : ℝ)) ∧
-      HasLaw (fun ω ↦ f (S ω)) (gaussianReal 0 v) μ := by
+/-- If the centred Gaussian variables `∑ i < n, bᵢ gᵢ`, of variances `∑ i < n, bᵢ²`, converge in
+measure to `Y`, then `Y` is centred Gaussian and these variances converge to its variance. -/
+private theorem exists_tendsto_sum_sq_and_hasLaw_gaussianReal (hi : iIndepFun g μ)
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (b : ℕ → ℝ)
+    (hY : TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω) atTop Y) :
+    ∃ v : ℝ≥0, Tendsto (fun n ↦ ∑ i ∈ Finset.range n, b i ^ 2) atTop (𝓝 (v : ℝ)) ∧
+      HasLaw Y (gaussianReal 0 v) μ := by
   have := hi.isProbabilityMeasure
-  set Z : ℕ → Ω → E := fun i ω ↦ g i ω • x i
-  have hfS (n : ℕ) (ω : Ω) :
-      f (partialSum Z n ω) = ∑ i ∈ Finset.range n, f (x i) * g i ω := by
-    simp [Z, partialSum_apply, map_sum, mul_comm]
-  have hlaw (n : ℕ) : HasLaw (fun ω ↦ f (partialSum Z n ω))
-      (gaussianReal 0 (∑ i ∈ Finset.range n, ‖f (x i)‖₊ ^ 2)) μ := by
-    simp_rw [hfS]
-    simpa using (hi.restrict (Finset.range n)).hasLaw_sum_mul_gaussianReal (fun i _ ↦ hg i)
-      fun i ↦ f (x i)
-  have hdist := hS.tendstoInDistribution fun n ↦ (hlaw n).aemeasurable
+  have hlaw (n : ℕ) : HasLaw (fun ω ↦ ∑ i ∈ Finset.range n, b i * g i ω)
+      (gaussianReal 0 (∑ i ∈ Finset.range n, ‖b i‖₊ ^ 2)) μ := by
+    simpa using (hi.restrict (Finset.range n)).hasLaw_sum_mul_gaussianReal (fun i _ ↦ hg i) b
+  have hdist := hY.tendstoInDistribution fun n ↦ (hlaw n).aemeasurable
   obtain ⟨m₀, v₀, hm, hv, heq⟩ := exists_tendsto_and_eq_gaussianReal_of_tendsto_charFun
-    (l := atTop) (μ := μ.map fun ω ↦ f (S ω)) (m := fun _ ↦ 0)
-    (v := fun n ↦ ∑ i ∈ Finset.range n, ‖f (x i)‖₊ ^ 2) fun u ↦ by
+    (l := atTop) (μ := μ.map Y) (m := fun _ ↦ 0)
+    (v := fun n ↦ ∑ i ∈ Finset.range n, ‖b i‖₊ ^ 2) fun u ↦ by
       simpa only [(hlaw _).map_eq] using hdist.tendsto_charFun u
   obtain rfl : m₀ = 0 := tendsto_nhds_unique hm tendsto_const_nhds
   refine ⟨v₀, ?_, ⟨hdist.aemeasurable_limit, heq⟩⟩
   simpa [NNReal.coe_sum] using NNReal.tendsto_coe.2 hv
 
-/-- **Scalar projections of Gaussian series are Gaussian.** Let `Sₙ` be the partial sums of
-`∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, and let `f` be a continuous
-linear functional. If `f(Sₙ) → f(S)` in measure, then `f(S)` is a centred real Gaussian variable
-with variance `𝔼 f(S)²`. -/
-theorem hasLaw_apply_of_tendstoInMeasure (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
-    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
-      fun ω ↦ f (S ω)) :
-    HasLaw (fun ω ↦ f (S ω)) (gaussianReal 0 (∫ ω, f (S ω) ^ 2 ∂μ).toNNReal) μ := by
-  obtain ⟨v, -, hlaw⟩ := exists_tendsto_sum_sq_apply_and_hasLaw hi hg x f hS
+/-- **Limits in measure of real Gaussian series are Gaussian.** Let `gᵢ` be independent real
+standard Gaussian variables. If the partial sums of `∑ i, bᵢ gᵢ` converge in measure to `Y`, then
+`Y` is a centred real Gaussian variable with variance `𝔼 Y²`. -/
+theorem hasLaw_of_tendstoInMeasure_sum_mul_gaussianReal (hi : iIndepFun g μ)
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (b : ℕ → ℝ)
+    (hY : TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω) atTop Y) :
+    HasLaw Y (gaussianReal 0 (∫ ω, Y ω ^ 2 ∂μ).toNNReal) μ := by
+  obtain ⟨v, -, hlaw⟩ := exists_tendsto_sum_sq_and_hasLaw_gaussianReal hi hg b hY
   rwa [hlaw.integral_sq_gaussianReal, zero_pow two_ne_zero, add_zero, Real.toNNReal_coe]
 
-/-- **Variances of scalar projections of Gaussian series.** Let `Sₙ` be the partial sums of
-`∑ i, gᵢ xᵢ`, with independent real standard Gaussian coefficients, and let `f` be a continuous
-linear functional. If `f(Sₙ) → f(S)` in measure, then `∑ i, f(xᵢ)² = 𝔼 f(S)²`. -/
-theorem hasSum_sq_apply_of_tendstoInMeasure (hi : iIndepFun g μ)
-    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (x : ℕ → E) (f : StrongDual ℝ E)
-    (hS : TendstoInMeasure μ (fun n ω ↦ f (partialSum (fun i ω ↦ g i ω • x i) n ω)) atTop
-      fun ω ↦ f (S ω)) :
-    HasSum (fun i ↦ f (x i) ^ 2) (∫ ω, f (S ω) ^ 2 ∂μ) := by
-  obtain ⟨v, hv, hlaw⟩ := exists_tendsto_sum_sq_apply_and_hasLaw hi hg x f hS
+/-- **Variances of limits in measure of real Gaussian series.** Let `gᵢ` be independent real
+standard Gaussian variables. If the partial sums of `∑ i, bᵢ gᵢ` converge in measure to `Y`, then
+`∑ i, bᵢ² = 𝔼 Y²`. -/
+theorem hasSum_sq_of_tendstoInMeasure_sum_mul_gaussianReal (hi : iIndepFun g μ)
+    (hg : ∀ i, HasLaw (g i) (gaussianReal 0 1) μ) (b : ℕ → ℝ)
+    (hY : TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, b i * g i ω) atTop Y) :
+    HasSum (fun i ↦ b i ^ 2) (∫ ω, Y ω ^ 2 ∂μ) := by
+  obtain ⟨v, hv, hlaw⟩ := exists_tendsto_sum_sq_and_hasLaw_gaussianReal hi hg b hY
   rw [hlaw.integral_sq_gaussianReal, zero_pow two_ne_zero, add_zero]
   exact (hasSum_iff_tendsto_nat_of_nonneg (fun i ↦ sq_nonneg _) _).2 hv
 
