@@ -176,19 +176,12 @@ theorem eq_zero_of_e_smul_eq_zero_of_pairing_neg
   have h := f_pow_smul_eq_zero_of_e_smul_eq_zero i hgen hm he hF
   rwa [show (D.pairing lam (D.coroot i) + 1).toNat = 0 by omega, pow_zero, one_smul] at h
 
-/-- `Fᵢ^(n)` lowers weights by `nαᵢ`. -/
-theorem quantumDividedPower_f_smul_mem_weightSpace (hm : m ∈ weightSpace D q M lam)
-    (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m ∈
-      weightSpace D q M (lam - n • D.root i) := by
-  rw [quantumDividedPower_def, smul_assoc]
-  exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
-
 /-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + a + c`,
-`Eᵢ^(a) Fᵢ^(b + a) m = [a + c choose a] Fᵢ^(b) m`, for generic `qᵢ`. -/
+`Eᵢ^(a) Fᵢ^(b + a) m = [a + c choose a] Fᵢ^(b) m`, if `[b + a]ᵢ! ≠ 0`. -/
 theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
-    (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (hm : m ∈ weightSpace D q M lam)
-    (he : e D q i • m = 0) {a b c : ℕ} (hp : D.pairing lam (D.coroot i) = b + a + c) :
+    {a b c : ℕ} (hfac : quantumFactorial (q ^ D.symmetrizer i) (b + a) ≠ 0)
+    (hm : m ∈ weightSpace D q M lam) (he : e D q i • m = 0)
+    (hp : D.pairing lam (D.coroot i) = b + a + c) :
     quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m =
       quantumBinomial (q ^ D.symmetrizer i) (a + c) a •
@@ -200,7 +193,7 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
         quantumInteger (q ^ D.symmetrizer i) (c + 1) •
           quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m := by
       have h0 : quantumInteger (q ^ D.symmetrizer i) ((b + a : ℕ) + 1) ≠ 0 :=
-        quantumInteger_ne_zero hgen (by omega)
+        quantumInteger_ne_zero_of_quantumFactorial_ne_zero hfac (by omega) (by omega)
       rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc,
         smul_comm (e D q i), e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hm he, smul_smul,
         smul_smul, quantumFactorial_succ, hp]
@@ -208,12 +201,13 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
       rw [show ((b : ℤ) + (a + 1 : ℕ) + c - (b + a : ℕ)) = c + 1 by push_cast; ring]
       field_simp
     have h1 : quantumInteger (q ^ D.symmetrizer i) ((a : ℤ) + 1) ≠ 0 :=
-      quantumInteger_ne_zero hgen (by omega)
+      quantumInteger_ne_zero_of_quantumFactorial_ne_zero hfac (by omega) (by omega)
     refine smul_right_injective M h1 ?_
     dsimp only
-    rw [← smul_assoc, ← quantumDividedPower_mul_self _ (quantumFactorial_ne_zero hgen _), mul_smul,
-      ← add_assoc, hstep, smul_comm, ih (c := c + 1) (by rw [hp]; push_cast; ring), smul_smul,
-      smul_smul]
+    rw [← smul_assoc, ← quantumDividedPower_mul_self _
+        (quantumFactorial_ne_zero_of_le (by omega) hfac), mul_smul, ← add_assoc, hstep, smul_comm,
+      ih (c := c + 1) (quantumFactorial_ne_zero_of_le (by omega) hfac)
+        (by rw [hp]; push_cast; ring), smul_smul, smul_smul]
     congr 1
     have h := quantumBinomial_succ_right_eq (q ^ D.symmetrizer i) (a + 1 + c) a
     rw [show ((a + 1 + c : ℕ) : ℤ) - a = c + 1 by push_cast; ring] at h

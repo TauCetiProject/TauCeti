@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
-public import TauCeti.QuantumGroups.QuantumInteger.Basic
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
@@ -54,10 +54,12 @@ these classes are closed under quotients and direct sums, and under submodules.
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
-  `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`.
+  `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
+  and the divided powers `quantumDividedPower_f_smul_mem_weightSpace`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
-  are independent.
+  are independent; `IsTypeOneWeightModule.isInternal_weightSpace`: a type-1 weight module is their
+  direct sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
@@ -271,6 +273,14 @@ theorem f_pow_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q
     rw [pow_succ', mul_smul, succ_nsmul, ← sub_sub]
     exact f_smul_mem_weightSpace ih i
 
+/-- `Fᵢ^(n)` lowers weights by `nαᵢ`. -/
+theorem quantumDividedPower_f_smul_mem_weightSpace {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) (i : ι) (n : ℕ) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m ∈
+      weightSpace D q M (lam - n • D.root i) := by
+  rw [quantumDividedPower_def, smul_assoc]
+  exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
+
 /-- `Kᵢ` acts on `M_λ` by `qᵢ^⟨λ, hᵢ⟩`. -/
 theorem simpleK_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
     (i : ι) : simpleK D q i • m = (q ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) • m := by
@@ -334,6 +344,13 @@ theorem iSupIndep_weightSpace (hq : IsGenericQuantumParameter q) :
   refine (hind.comp (injective_zpow_pairing (D := D) hq)).mono fun lam => ?_
   rw [weightSpace_eq_iInf_eigenspace, Function.comp_apply]
   exact iInf_mono fun y => Module.End.eigenspace_le_maxGenEigenspace
+
+/-- For a generic parameter `q`, a type-1 weight module is the direct sum of its weight spaces. -/
+theorem IsTypeOneWeightModule.isInternal_weightSpace [DecidableEq X]
+    (h : IsTypeOneWeightModule D q M) (hq : IsGenericQuantumParameter q) :
+    DirectSum.IsInternal (weightSpace D q M) :=
+  DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (iSupIndep_weightSpace hq)
+    (isTypeOneWeightModule_iff.mp h)
 
 /-- A `U`-submodule `S` meets the sum of the type-1 weight spaces in the sum of its intersections
 with them, for every `q`. -/

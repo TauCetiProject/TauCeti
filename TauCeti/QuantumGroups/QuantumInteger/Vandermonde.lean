@@ -91,7 +91,7 @@ theorem quantumBinomial_add_left_eq (hq : q ≠ 0) (m n r : ℕ) :
       ac_rfl
 
 /-- The Pascal rule applied to the term `a + 1` of
-`sum_neg_one_pow_mul_quantumBinomial_mul_quantumBinomial_add` at `n + 1`. -/
+`sum_neg_one_pow_mul_zpow_mul_quantumBinomial_mul_quantumBinomial_add` at `n + 1`. -/
 private lemma alternating_step {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (k m : ℕ) {n a : ℕ}
     (ha : a ≤ n) :
     (-1 : K) ^ (a + 1) * q ^ (((a + 1 : ℕ) : ℤ) * (k + 1 - (n + 1 : ℕ))) *
@@ -116,8 +116,8 @@ private lemma alternating_step {K : Type*} [Field K] {q : K} (hq : q ≠ 0) (k m
 /-- An alternating convolution of quantum binomial coefficients:
 `∑_(a ≤ n) (-1)^a q^(a(k+1-n)) [n choose a]_q [a+m choose k]_q` is
 `(-1)^n q^(n(m+1)) [m choose k-n]_q` for `n ≤ k`, and `0` for `k < n`. -/
-theorem sum_neg_one_pow_mul_quantumBinomial_mul_quantumBinomial_add {K : Type*} [Field K] {q : K}
-    (hq : q ≠ 0) (n k m : ℕ) :
+theorem sum_neg_one_pow_mul_zpow_mul_quantumBinomial_mul_quantumBinomial_add {K : Type*} [Field K]
+    {q : K} (hq : q ≠ 0) (n k m : ℕ) :
     ∑ a ∈ range (n + 1), (-1 : K) ^ a * q ^ ((a : ℤ) * (k + 1 - n)) * quantumBinomial q n a *
         quantumBinomial q (a + m) k =
       if n ≤ k then (-1) ^ n * q ^ (n * (m + 1)) * quantumBinomial q m (k - n) else 0 := by
