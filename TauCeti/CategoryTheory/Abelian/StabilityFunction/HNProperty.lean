@@ -8,9 +8,9 @@ module
 public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import Mathlib.CategoryTheory.Subobject.ArtinianObject
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.CategoryTheory.Abelian.Subobject.SecondIsomorphism
-import TauCeti.CategoryTheory.Exact.Abelian
 import TauCeti.CategoryTheory.GrothendieckGroup.SubquotientPresentation
 
 /-!
@@ -305,12 +305,6 @@ private lemma exists_isMDQ {X : Subobject E}
     exact lt_ar_of_lt_of_le Z (right_lt_sup.2 hAL) hsupX' hsup (hM _ le_sup_left hsupX').1
   exact ⟨hlt.le, fun h => (hlt.ne' h).elim⟩
 
-omit [EssentiallySmall.{w} C] in
-/-- A monomorphism and its cokernel form a short exact sequence. -/
-private lemma shortExact_cokernel {X Y : C} (i : X ⟶ Y) [Mono i] :
-    (ShortComplex.mk i (cokernel.π i) (cokernel.condition i)).ShortExact :=
-  (ExactStructure.abelian_conflation _).1 (ExactStructure.abelian_conflation_of_mono i)
-
 /-- Under both chain conditions, each subobject `X` of `E` has a Harder–Narasimhan filtration. -/
 private lemma nonempty_hnFiltration_subobject
     (hS : ∀ K : Subobject E, WellFounded fun A B : Subobject E =>
@@ -330,8 +324,10 @@ private lemma nonempty_hnFiltration_subobject
   suffices ∃ F : Z.HNFiltration (M : C), ∀ i < F.n,
       Z.phase (cokernel (Subobject.ofLE M X hMX.le)) < Z.phase (F.factor i) by
     obtain ⟨F, hF⟩ := this
-    exact ⟨.ofShortExact (shortExact_cokernel (Subobject.ofLE M X hMX.le)) F
-      (.single (isSemistable_cokernel_ofLE Z hMX.le hMdq.ss))
+    -- This is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+    have hE : (ShortComplex.mk _ _ (cokernel.condition (Subobject.ofLE M X hMX.le))).ShortExact :=
+      cokernelSequence_shortExact _
+    exact ⟨.ofShortExact hE F (.single (isSemistable_cokernel_ofLE Z hMX.le hMdq.ss))
       fun i hi j hj => (Abelian.HNFiltration.phase_factor_single _ hj).trans_lt (hF i hi)⟩
   rcases eq_or_ne M ⊥ with rfl | hM
   · exact ⟨.ofIsZero h0, by simp⟩
@@ -364,8 +360,10 @@ private lemma nonempty_hnFiltration_of_wellFounded
     Nonempty (Z.HNFiltration E) := by
   obtain ⟨F⟩ := nonempty_hnFiltration_subobject Z hS hQ ⊤
   -- The inclusion of `⊤` in `E` is an isomorphism, so its cokernel is zero.
-  exact ⟨.ofShortExact (shortExact_cokernel (⊤ : Subobject E).arrow) F
-    (.ofIsZero (isZero_cokernel_of_epi _)) (by simp)⟩
+  -- The sequence is `ShortComplex.cokernelSequence`, unfolded to show its objects.
+  have hE : (ShortComplex.mk _ _ (cokernel.condition (⊤ : Subobject E).arrow)).ShortExact :=
+    cokernelSequence_shortExact _
+  exact ⟨.ofShortExact hE F (.ofIsZero (isZero_cokernel_of_epi _)) (by simp)⟩
 
 end Lattice
 
