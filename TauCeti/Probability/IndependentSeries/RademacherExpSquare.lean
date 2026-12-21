@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.IndependentSeries.ChaosMoments
 public import TauCeti.Probability.RandomSums.ExpSquare
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 
 /-!
 # Exponential square integrability of Rademacher series
@@ -29,7 +30,7 @@ sum is essentially bounded and can be absorbed into a constant in the exponent.
 public section
 
 open MeasureTheory Filter
-open TauCeti.Probability (partialSum partialSum_apply partialSum_sub_partialSum)
+open TauCeti.Probability (partialSum partialSum_sub_partialSum)
 open scoped ENNReal Topology
 
 namespace ProbabilityTheory.iIndepFun
@@ -51,20 +52,14 @@ theorem integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_partialSum_sub_rademacherM
   obtain ⟨-, h2⟩ :=
     hi.memLp_and_tendsto_eLpNorm_partialSum_sub_of_hasLaw_rademacherMeasure ha x hp
       (by norm_num : (0 : ℝ) < 2) h
-  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) 2 μ := by
-    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
-      (ContinuousLinearMap.toSpanSingleton ℝ (x i)).comp_memLp'
-        ((ha i).memLp_rademacherMeasure 2)
+  have hf (n : ℕ) : MemLp (partialSum (fun i ω ↦ a i ω • x i) n) ∞ μ :=
+    TauCeti.Probability.memLp_partialSum fun i _ ↦
+      ((ha i).memLp_rademacherMeasure ∞).smul (memLp_top_const (x i))
   apply integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_sub_of_bounded
     (f := fun n ↦ partialSum (fun i ω ↦ a i ω • x i) n)
-    (fun n ↦ TauCeti.Probability.memLp_partialSum (fun i _ ↦ hZ i)) prob_le_one ?_ ?_
+    (fun n ↦ (hf n).aestronglyMeasurable) prob_le_one
+    (fun n ↦ ⟨_, ae_le_lpNorm_exponent_top (hf n)⟩) ?_
     (by simpa only [ENNReal.ofReal_ofNat] using h2) δ
-  · intro n
-    refine ⟨∑ i ∈ Finset.range n, ‖x i‖, ?_⟩
-    filter_upwards [ae_all_iff.mpr (fun i ↦ (ha i).ae_norm_eq_one_of_rademacherMeasure)]
-      with ω hω
-    simpa only [partialSum_apply, norm_smul, hω, one_mul] using
-      (norm_sum_le (Finset.range n) (fun i ↦ a i ω • x i))
   · intro n k hk
     filter_upwards [eventually_ge_atTop n] with m hnm
     have heq : partialSum (fun i ω ↦ a i ω • x i) m -
@@ -72,7 +67,7 @@ theorem integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_partialSum_sub_rademacherM
           fun ω ↦ ∑ i : Finset.Ico n m, a i ω • x i := by
       ext ω
       rw [Pi.sub_apply, partialSum_sub_partialSum _ hnm]
-      exact (Finset.sum_attach _ _).symm
+      exact (Finset.sum_coe_sort (Finset.Ico n m) (fun i ↦ a i ω • x i)).symm
     rw [heq]
     have hnk : (2 : ℝ) ≤ 2 * k := by exact_mod_cast (by omega : 2 ≤ 2 * k)
     have his := hi.restrict (Finset.Ico n m)

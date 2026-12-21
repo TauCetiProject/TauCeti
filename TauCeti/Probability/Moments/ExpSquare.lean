@@ -31,10 +31,10 @@ factorially with `c = 2e ‖Z‖₂²`. Therefore `exp (δ ‖Z‖²)` is integr
 `2e δ ‖Z‖₂² < 1` (for `δ ≤ 0` because the integrand is at most `1`), and
 `𝔼 exp (δ ‖Z‖²) ≤ (1 - 2e δ ‖Z‖₂²)⁻¹` when in addition `0 ≤ δ`.
 
-For `L²`-convergent sequences whose increments satisfy this moment comparison, each
-exponential square moment of the remaining error is eventually finite. If every
-approximating function is essentially bounded, the limit has all exponential square
-moments. This applies to convergent Rademacher series.
+When `μ` has total mass at most `1`, for `L²`-convergent families whose increments
+satisfy this moment comparison, each exponential square moment of the remaining error is
+eventually finite. If every approximating function is essentially bounded, the limit has
+all exponential square moments. This applies to convergent Rademacher series.
 
 ## Main results
 
@@ -183,51 +183,53 @@ namespace MeasureTheory
 open Filter
 open scoped Topology
 
-variable {F : Type*} [NormedAddCommGroup F] {f : ℕ → Ω → F} {S : Ω → F}
+variable {F ι : Type*} [NormedAddCommGroup F] {l : Filter ι} [l.NeBot]
+  [l.IsCountablyGenerated] {f : ι → Ω → F} {S : Ω → F}
 
-/-- If the increments of an `L²`-convergent sequence have hypercontractive even moments,
-then every fixed exponential square moment of the remaining error is eventually finite.
-The increment comparison need only hold eventually in the terminal index. -/
+/-- Let `μ` have total mass at most `1`. If the increments of an `L²`-convergent family
+have hypercontractive even moments, then every fixed exponential square moment of the
+remaining error is eventually finite. The increment comparison need only hold eventually
+in the terminal index of the nontrivial, countably generated filter. -/
 theorem eventually_integrable_exp_mul_norm_sq_sub_of_tendsto_eLpNorm_sub
-    (hf : ∀ n, MemLp (f n) 2 μ) (hμ : μ Set.univ ≤ 1)
-    (hcomp : ∀ n k : ℕ, 1 ≤ k → ∀ᶠ m in atTop,
+    (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hμ : μ Set.univ ≤ 1)
+    (hcomp : ∀ n, ∀ k : ℕ, 1 ≤ k → ∀ᶠ m in l,
       eLpNorm (f m - f n) (2 * k) μ ≤
         ENNReal.ofReal √(2 * k - 1) * eLpNorm (f m - f n) 2 μ)
-    (h : Tendsto (fun n ↦ eLpNorm (f n - S) 2 μ) atTop (𝓝 0)) (δ : ℝ) :
-    ∀ᶠ n in atTop, Integrable (fun ω ↦ exp (δ * ‖S ω - f n ω‖ ^ 2)) μ := by
-  have hS := memLp_of_tendsto_eLpNorm_sub (by norm_num : (2 : ℝ≥0∞) ≠ 0)
-    (.of_forall hf) h
+    (h : Tendsto (fun n ↦ eLpNorm (f n - S) 2 μ) l (𝓝 0)) (δ : ℝ) :
+    ∀ᶠ n in l, Integrable (fun ω ↦ exp (δ * ‖S ω - f n ω‖ ^ 2)) μ := by
+  have hS := TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub hf h
   have hsmall : Tendsto (fun n ↦
-      2 * exp 1 * δ * (eLpNorm (f n - S) 2 μ).toReal ^ 2) atTop (𝓝 0) := by
+      2 * exp 1 * δ * (eLpNorm (f n - S) 2 μ).toReal ^ 2) l (𝓝 0) := by
     simpa using tendsto_const_nhds.mul
       (((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h).pow 2)
-  filter_upwards [hsmall.eventually (gt_mem_nhds zero_lt_one)] with n hn
+  filter_upwards [hsmall.eventually (gt_mem_nhds zero_lt_one),
+    h.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with n hn hfin
   refine AEStronglyMeasurable.integrable_exp_mul_norm_sq_of_eLpNorm_le_sqrt_mul
-    (hS.sub (hf n)).aestronglyMeasurable hμ
-      (hS.sub (hf n)).eLpNorm_ne_top (fun k hk ↦ ?_) ?_
+    (hS.sub (hf n)) hμ (by simpa only [eLpNorm_sub_comm] using hfin.ne)
+      (fun k hk ↦ ?_) ?_
   · have ht : Tendsto (fun m ↦ eLpNorm ((f m - f n) - (S - f n)) 2 μ)
-        atTop (𝓝 0) := by
+        l (𝓝 0) := by
       simpa only [sub_sub_sub_cancel_right] using h
     have hbound := eLpNorm_le_mul_of_tendsto_eLpNorm_sub (q := (2 * k : ℝ≥0∞))
-      (fun m ↦ ((hf m).sub (hf n)).aestronglyMeasurable) (by norm_num)
+      (fun m ↦ (hf m).sub (hf n)) (by norm_num)
       (NNReal.mk √(2 * k - 1) (sqrt_nonneg _)) ht (by
         simpa only [ENNReal.coe_nnreal_eq, NNReal.coe_mk] using hcomp n k hk)
     simpa only [ENNReal.coe_nnreal_eq, NNReal.coe_mk] using hbound
   · simpa only [eLpNorm_sub_comm] using hn
 
-/-- An `L²` limit of essentially bounded functions has every exponential square moment
-if the increments satisfy the hypercontractive even-moment comparison. No common bound
-on the approximating functions, completeness, or scalar structure is required. -/
+/-- Let `μ` have total mass at most `1`. An `L²` limit of essentially bounded functions
+along a nontrivial, countably generated filter has every exponential square moment if the
+increments satisfy the hypercontractive even-moment comparison. No common bound on the
+approximating functions, completeness, or scalar structure is required. -/
 theorem integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_sub_of_bounded
-    (hf : ∀ n, MemLp (f n) 2 μ) (hμ : μ Set.univ ≤ 1)
+    (hf : ∀ n, AEStronglyMeasurable (f n) μ) (hμ : μ Set.univ ≤ 1)
     (hb : ∀ n, ∃ M : ℝ, ∀ᵐ ω ∂μ, ‖f n ω‖ ≤ M)
-    (hcomp : ∀ n k : ℕ, 1 ≤ k → ∀ᶠ m in atTop,
+    (hcomp : ∀ n, ∀ k : ℕ, 1 ≤ k → ∀ᶠ m in l,
       eLpNorm (f m - f n) (2 * k) μ ≤
         ENNReal.ofReal √(2 * k - 1) * eLpNorm (f m - f n) 2 μ)
-    (h : Tendsto (fun n ↦ eLpNorm (f n - S) 2 μ) atTop (𝓝 0)) (δ : ℝ) :
+    (h : Tendsto (fun n ↦ eLpNorm (f n - S) 2 μ) l (𝓝 0)) (δ : ℝ) :
     Integrable (fun ω ↦ exp (δ * ‖S ω‖ ^ 2)) μ := by
-  have hS := memLp_of_tendsto_eLpNorm_sub (by norm_num : (2 : ℝ≥0∞) ≠ 0)
-    (.of_forall hf) h
+  have hS := TauCeti.aestronglyMeasurable_of_tendsto_eLpNorm_sub hf h
   have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
   rcases le_or_gt 0 δ with hδ | hδ
   · obtain ⟨n, hn⟩ :=
@@ -235,7 +237,7 @@ theorem integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_sub_of_bounded
         hf hμ hcomp h (2 * δ)).exists
     obtain ⟨M, hM⟩ := hb n
     refine TauCeti.integrable_exp_of_ae_le_add
-      ((hS.aestronglyMeasurable.norm.pow 2).const_mul δ).aemeasurable hn
+      ((hS.norm.pow 2).const_mul δ).aemeasurable hn
       (2 * δ * |M| ^ 2) ?_
     filter_upwards [hM] with ω hω
     have hnorm : ‖S ω‖ ≤ ‖S ω - f n ω‖ + |M| :=
@@ -244,6 +246,6 @@ theorem integrable_exp_mul_norm_sq_of_tendsto_eLpNorm_sub_of_bounded
       add_sq_le
     nlinarith [mul_le_mul_of_nonneg_left hsq hδ]
   · exact TauCeti.integrable_exp_mul_of_ge δ 0 hδ.le
-      (hS.aestronglyMeasurable.norm.pow 2).aemeasurable (.of_forall fun _ ↦ sq_nonneg _)
+      (hS.norm.pow 2).aemeasurable (.of_forall fun _ ↦ sq_nonneg _)
 
 end MeasureTheory
