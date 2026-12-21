@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.SMul
-public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Identity
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.DirectMap.Augmentation
+public import TauCeti.Geometry.Manifold.Morse.DG.Fibration
+public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
 /-!
 # The direct map after the Umkehr map
