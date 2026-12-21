@@ -313,6 +313,14 @@ theorem extendScalarsAlgebraMapIso_inv_naturality {M N : ModuleCat.{w} R} (g : M
     exact (ExtendScalars.map_tmul (algebraMap R S) g s x).symm
   | add x y hx hy => simp_all
 
+/-- Naturality of the scalar extension identification, evaluated on a pure tensor. -/
+theorem extendScalars_map_extendScalarsAlgebraMapIso_inv_tmul {M N : ModuleCat.{w} R}
+    (g : M ⟶ N) (s : S) (z : M) :
+    (extendScalars (algebraMap R S)).map g ((extendScalarsAlgebraMapIso M).inv (s ⊗ₜ[R] z)) =
+      (extendScalarsAlgebraMapIso N).inv (s ⊗ₜ[R] g z) := by
+  rw [← ModuleCat.comp_apply, ← extendScalarsAlgebraMapIso_inv_naturality,
+    ModuleCat.comp_apply, ModuleCat.ofHom_apply, LinearMap.baseChange_tmul]
+
 /-- `extendScalarsAlgebraMapIso` is natural: it carries the extension of scalars of an `R`-linear
 map `φ` to its base change `S ⊗[R] φ`. -/
 @[reassoc]
