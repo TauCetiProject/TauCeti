@@ -175,15 +175,10 @@ open Cone
 /-- Radial coordinates on the complement of the rank-zero cells. -/
 def posHomeomorph (B : BranchComplex.{u}) :
     B.DualComplex × Set.Ioi (0 : ℝ≥0) ≃ₜ {x : B.ConeComplex // x.totalWeight ≠ 0} :=
-  let f := fun p : B.DualComplex × Set.Ioi (0 : ℝ≥0) ↦
-    (⟨p.2.val • p.1.toConeComplex, by
-      rw [totalWeight_smul_toConeComplex]
-      exact ne_of_gt p.2.property⟩ : {x : B.ConeComplex // x.totalWeight ≠ 0})
-  have he : IsEmbedding f := IsEmbedding.of_comp
-    (((continuous_subtypeVal.comp continuous_snd).smul
-      (DualComplex.continuous_toConeComplex.comp continuous_fst)).subtype_mk _)
-      continuous_subtypeVal
-    isOpenEmbedding_smul_toConeComplex.isEmbedding
+  have he := isOpenEmbedding_smul_toConeComplex.isEmbedding.codRestrict
+    {x : B.ConeComplex | x.totalWeight ≠ 0} (fun p ↦ by
+      rw [Set.mem_ofPred_eq, totalWeight_smul_toConeComplex]
+      exact ne_of_gt p.2.property)
   he.toHomeomorphOfSurjective fun x ↦ by
     obtain ⟨q, hq⟩ := exists_smul_toConeComplex x.property
     have hp : (0 : ℝ≥0) < x.val.totalWeight := pos_iff_ne_zero.mpr x.property
@@ -230,15 +225,13 @@ theorem isEmbedding_toConeComplex : IsEmbedding (toConeComplex (B := B)) := by
 
 end DualComplex
 
-open DualComplex (totalWeight_toConeComplex continuous_toConeComplex isEmbedding_toConeComplex)
+open DualComplex (totalWeight_toConeComplex isEmbedding_toConeComplex)
 
 /-- The dual complex identifies with the slice of total weight one. -/
 def unitWeightHomeomorph (B : BranchComplex.{u}) :
     B.DualComplex ≃ₜ {x : B.ConeComplex // x.totalWeight = 1} :=
-  let f := fun q : B.DualComplex ↦
-    (⟨q.toConeComplex, totalWeight_toConeComplex q⟩ : {x : B.ConeComplex // x.totalWeight = 1})
-  have he : IsEmbedding f := IsEmbedding.of_comp (continuous_toConeComplex.subtype_mk _)
-    continuous_subtypeVal isEmbedding_toConeComplex
+  have he := isEmbedding_toConeComplex.codRestrict
+    {x : B.ConeComplex | x.totalWeight = 1} totalWeight_toConeComplex
   he.toHomeomorphOfSurjective fun x ↦ by
     obtain ⟨q, hq⟩ := exists_smul_toConeComplex (x.property.trans_ne one_ne_zero)
     rw [x.property, one_smul] at hq
