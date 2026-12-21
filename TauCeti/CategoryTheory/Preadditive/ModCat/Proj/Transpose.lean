@@ -74,6 +74,10 @@ theorem π_transposeMap {f g : Arrow (proj C).FullSubcategory} (a : g ⟶ f) :
     cokernel.π ((projDualFunctor C).map f.hom.op).hom ≫ transposeMap a =
       ((projDualFunctor C).map a.left.op).hom ≫
         cokernel.π ((projDualFunctor C).map g.hom.op).hom :=
+  -- This is `π_presentationCokernel_map` for the dual morphism of presentations, read through
+  -- `transposeMap_def` and the `rfl` lemmas `projDualArrow_obj_hom` and `projDualArrow_map_right`.
+  -- The match is left to unification: rewriting with `projDualArrow_obj_hom` gives a motive
+  -- that is not type correct, since the source of the cokernel map depends on that arrow.
   π_presentationCokernel_map ((projDualArrow C).map a.op)
 
 /-- The identity morphism of presentations induces the identity of the transpose. -/

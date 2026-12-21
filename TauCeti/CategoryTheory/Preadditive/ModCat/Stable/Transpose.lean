@@ -113,11 +113,13 @@ theorem projectiveStableFunctor_map_transposeMap_eq_iff
   obtain rfl : u' = (ofFinitelyPresented C).map ((presentationCokernel C).map b) :=
     coequalizer.hom_ext (hu'.trans (π_presentationCokernel_map b).symm)
   have h := ofPresentationFunctor_map_projDualArrow_map_eq_zero_iff (a - b).op
-  rw [op_sub, Functor.map_sub, Functor.map_sub, sub_eq_zero, unop_sub, Functor.map_sub,
-    sub_eq_zero] at h
-  rw [StableFP.ofPresentationFunctor_eq, StableFP.ofPresentationFunctor_eq, Functor.comp_map,
-    Functor.comp_map, Functor.comp_map, Functor.comp_map, stableFPFunctor_map_eq_iff,
-    stableFPFunctor_map_eq_iff] at h
+  -- `simp` does not fire with `StableFP.ofPresentationFunctor_eq` (the type of `Functor.map`
+  -- depends on the functor it rewrites) nor with `stableFPFunctor_map_eq_iff` here, so these
+  -- two steps use `rw`.
+  rw [StableFP.ofPresentationFunctor_eq, StableFP.ofPresentationFunctor_eq] at h
+  simp only [op_sub, unop_sub, Quiver.Hom.unop_op, Functor.map_sub, sub_eq_zero,
+    Functor.comp_map] at h
+  rw [stableFPFunctor_map_eq_iff, stableFPFunctor_map_eq_iff] at h
   rwa [transposeMap_def, transposeMap_def]
 
 /-- The cokernel of the dual presentation and the cokernel of the presentation have the same
