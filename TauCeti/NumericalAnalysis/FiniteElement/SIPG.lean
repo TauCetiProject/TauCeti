@@ -349,6 +349,12 @@ theorem sipgPenalty_comm : M.sipgPenalty u v = M.sipgPenalty v u := by
 @[simp] theorem sipgNormSq_zero : M.sipgNormSq 0 = 0 := by
   simp [sipgNormSq_def]
 
+@[simp] theorem sipgNormSq_smul : M.sipgNormSq (r • v) = r ^ 2 * M.sipgNormSq v := by
+  simp [sipgNormSq_def, sq, mul_add, mul_assoc]
+
+@[simp] theorem sipgNormSq_neg : M.sipgNormSq (-v) = M.sipgNormSq v := by
+  simpa using M.sipgNormSq_smul v (-1)
+
 @[simp] theorem sipgFlux_add_left :
     M.sipgFlux (u + v) w = M.sipgFlux u w + M.sipgFlux v w := by
   simp (disch := fun_prop) only [sipgFlux_def, Pi.add_apply, map_add, gradient_add,
