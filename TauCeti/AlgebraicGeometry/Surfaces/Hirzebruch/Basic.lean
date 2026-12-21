@@ -268,6 +268,8 @@ theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (infinitySection R n)).obj
         (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R (m * n) := by
   rw [infinitySection_def, twistingSheaf_def]
+  -- The quotient uses the bundle via toQuasicoherent, while the twist uses its
+  -- underlying module directly. These agree after unfolding the forgetful functor.
   erw [projectiveBundle.pullback_sectionOfQuotient_twistingSheaf]
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ),
@@ -277,8 +279,10 @@ theorem pullback_infinitySection_twistingSheaf (m : ℤ) :
 @[simp]
 theorem pullback_zeroSection_twistingSheaf (m : ℤ) :
     LineBundleClass.mk ((InvertibleSheaf.pullback (zeroSection R n)).obj
-        (twistingSheaf R n m)) = projectiveLine.twistingSheafClass R 0 := by
+        (twistingSheaf R n m)) = 1 := by
   rw [zeroSection_def, twistingSheaf_def]
+  -- The quotient uses the bundle via toQuasicoherent, while the twist uses its
+  -- underlying module directly. These agree after unfolding the forgetful functor.
   erw [projectiveBundle.pullback_sectionOfQuotient_twistingSheaf]
   rw [← projectiveLine.twistingSheafClass_eq_mk R 0, projectiveLine.twistingSheafClass_zero,
     one_zpow]
@@ -313,7 +317,7 @@ theorem pullback_zeroSection_negativeSectionClass :
     LineBundleClass.pullback (zeroSection R n) (negativeSectionClass R n) =
       projectiveLine.twistingSheafClass R (-(n : ℤ)) := by
   rw [pullback_negativeSectionClass, pullback_zeroSection_twistingSheaf,
-    projectiveLine.twistingSheafClass_zero, one_mul, pullback_zeroSection_fiberClass]
+    one_mul, pullback_zeroSection_fiberClass]
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (-(n : ℤ)), inv_pow]
   rw [← zpow_natCast, zpow_neg]
@@ -321,10 +325,9 @@ theorem pullback_zeroSection_negativeSectionClass :
 /-- Pulling back `s = [𝒪(1)] - n f` along `σ_∞` gives the trivial class `𝒪_{ℙ¹}(0)`. -/
 @[simp]
 theorem pullback_infinitySection_negativeSectionClass :
-    LineBundleClass.pullback (infinitySection R n) (negativeSectionClass R n) =
-      projectiveLine.twistingSheafClass R 0 := by
+    LineBundleClass.pullback (infinitySection R n) (negativeSectionClass R n) = 1 := by
   rw [pullback_negativeSectionClass, pullback_infinitySection_twistingSheaf, one_mul,
-    pullback_infinitySection_fiberClass, projectiveLine.twistingSheafClass_zero]
+    pullback_infinitySection_fiberClass]
   simp only [projectiveLine.twistingSheafClass_eq_mk,
     projectiveLine.lineBundleClass_twistingSheaf_eq_zpow R (n : ℤ), inv_pow]
   rw [← zpow_natCast, mul_inv_cancel]

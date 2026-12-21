@@ -54,7 +54,7 @@ theorem intersectionNumber_zeroSection_twistingSheaf (m : ℤ) :
     LineBundleClass.intersectionNumber k (zeroSection k n)
         (LineBundleClass.mk (twistingSheaf k n m)) = 0 := by
   rw [LineBundleClass.intersectionNumber_def, LineBundleClass.pullback_mk,
-    pullback_zeroSection_twistingSheaf, projectiveLine.eulerDegree_twistingSheafClass]
+    pullback_zeroSection_twistingSheaf, LineBundleClass.eulerDegree_one]
 
 /-- The restriction of `f` to the zero section has degree `1`. -/
 @[simp]
@@ -94,7 +94,7 @@ theorem intersectionNumber_infinitySection_negativeSectionClass :
     LineBundleClass.intersectionNumber k (infinitySection k n)
         (negativeSectionClass k n) = 0 := by
   rw [LineBundleClass.intersectionNumber_def, pullback_infinitySection_negativeSectionClass,
-    projectiveLine.eulerDegree_twistingSheafClass]
+    LineBundleClass.eulerDegree_one]
 
 variable (R : Type u) [CommRing R]
 
@@ -172,11 +172,11 @@ theorem intersectionNumber_baseChangeProjection_pullback_infinitySection_zpow_mu
         (negativeSectionClass R n ^ a * fiberClass R n ^ b)) = b := by
   simp only [LineBundleClass.pullback_mul, LineBundleClass.pullback_zpow,
     pullback_infinitySection_negativeSectionClass, pullback_infinitySection_fiberClass,
-    LineBundleClass.intersectionNumber_mul_of_isIntegral,
+    one_zpow, one_mul,
     LineBundleClass.intersectionNumber_zpow_of_isIntegral]
   simp only [LineBundleClass.intersectionNumber_def,
     projectiveLine.pullback_twistingSheafClass_baseChangeProjection,
-    projectiveLine.eulerDegree_twistingSheafClass, mul_zero, mul_one, zero_add]
+    projectiveLine.eulerDegree_twistingSheafClass, mul_one]
 
 variable (R k : Type u) [CommRing R] [Field k] [Algebra R k] (n : ℕ)
 

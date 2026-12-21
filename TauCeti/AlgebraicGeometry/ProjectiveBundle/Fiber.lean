@@ -80,23 +80,6 @@ theorem fiberToTotalSpace_def :
       ((toQuasicoherent X).obj E) :=
   (rfl)
 
-private theorem fiberChartIso_hom_projToSpec :
-    (Φ).hom ≫ Proj.toSpecCoeff (fiberGrading k E p) =
-      Proj.toSpecCoeff 𝒜 ≫
-        Spec.map (CommRingCat.ofHom (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)) := by
-  let e := pullbackSectionsBasisEquiv k E p hr
-  have hcomp := e.toLinearMap.symmetricAlgebraGradedMap_gradedZeroRingHom_comp_algebraMap
-  rw [Proj.symmetricAlgebraMapIsoₛₗ, Proj.mapIso_hom, Proj.toSpecCoeff_def]
-  calc
-    _ = Proj.toSpecZero 𝒜 ≫
-        Spec.map (CommRingCat.ofHom
-          e.toLinearMap.symmetricAlgebraGradedMap.gradedZeroRingHom)
-          ≫ Spec.map (CommRingCat.ofHom (algebraMap Γ(Spec (.of k), ⊤) (fiberGrading k E p 0))) :=
-      Proj.map_toSpecZero_assoc _ _ _
-    _ = _ := by
-      rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, hcomp, CommRingCat.ofHom_comp,
-        Spec.map_comp, Proj.toSpecCoeff_def, Category.assoc]
-
 -- Rewriting the inner Iso.trans_hom directly cannot match the bundled projective bundle
 -- against its relative Proj presentation. Record the definitional equality at this type.
 private lemma fiberIso_hom_eq :
@@ -116,7 +99,7 @@ theorem fiberIso_hom_projection :
   rw [
     Category.assoc, Category.assoc, CommMon.relativeProjIsoProj_inv_relativeProjToBase,
     ← Category.assoc (Ψ).hom, sectionsProjIso_hom_toSpecCoeff,
-    ← Category.assoc, fiberChartIso_hom_projToSpec]
+    ← Category.assoc, Proj.symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff]
   rw [ofHom_ΓSpecRingEquiv, ← Scheme.isoSpec_Spec_hom (.of k)]
   rw [SymmetricAlgebra.over_eq_projToSpec, ← Proj.toSpecCoeff_homogeneousSubmodule]
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
@@ -167,20 +150,12 @@ private lemma irrelevant_le_map_sectionsInv :
   HomogeneousIdeal.irrelevant_le_map_of_surjective _
     (gradedSymmetricAlgebraSectionsGradedHomInv_surjective _ _)
 
-private lemma irrelevant_le_map_fiberChart :
-    HomogeneousIdeal.irrelevant 𝒜 ≤
-      (HomogeneousIdeal.irrelevant (fiberGrading k E p)).map
-        (pullbackSectionsBasisEquiv k E p hr).toLinearMap.symmetricAlgebraGradedMap :=
-  HomogeneousIdeal.irrelevant_le_map_of_surjective _
-    (LinearEquiv.symmetricAlgebraGradedMap_symm_rightInverse
-      (pullbackSectionsBasisEquiv k E p hr)).surjective
-
 lemma irrelevant_le_map_fiberCoordMap :
     HomogeneousIdeal.irrelevant 𝒜 ≤
       (HomogeneousIdeal.irrelevant ((fiberAlg k E p).gradedSectionsGrading ⊤)).map
         (fiberCoordMap k E p hr) :=
   HomogeneousIdeal.irrelevant_le_map_comp (irrelevant_le_map_sectionsInv k E p)
-    (irrelevant_le_map_fiberChart k E p hr)
+    (pullbackSectionsBasisEquiv k E p hr).irrelevant_le_map_symmetricAlgebraGradedMap
 
 /-- The fibre parametrization is induced by the coordinate map on the affine chart. -/
 theorem fiberIso_hom :
@@ -188,12 +163,12 @@ theorem fiberIso_hom :
       Proj.map (fiberCoordMap k E p hr) (irrelevant_le_map_fiberCoordMap k E p hr) ≫
         (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top (Spec (.of k))⟩ := by
   rw [fiberIso_hom_eq,
-    Proj.symmetricAlgebraMapIsoₛₗ, sectionsProjIso_hom, Proj.mapIso_hom,
+    Proj.symmetricAlgebraMapIsoₛₗ_hom, sectionsProjIso_hom,
     CommMon.relativeProjIsoProj_inv]
   exact (Category.assoc _ _ _).symm.trans
     (congrArg (· ≫ (fiberAlg k E p).relativeProjCover.f ⟨⊤, isAffineOpen_top _⟩)
       (Proj.map_comp _ _ (irrelevant_le_map_sectionsInv k E p)
-        (irrelevant_le_map_fiberChart k E p hr)).symm)
+        (pullbackSectionsBasisEquiv k E p hr).irrelevant_le_map_symmetricAlgebraGradedMap).symm)
 
 /-- The graded change of coordinates identifies the twist on the affine chart with the
 twist on the coordinate projective space. -/
