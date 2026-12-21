@@ -71,10 +71,7 @@ theorem exists_mem_supportedOn_integralAdelicUnitaryReduction_eq
   -- At a place `w` dividing `N`, the residue matrix of `M` is the image of `x`, hence invertible.
   have hunit (w : {w : HeightOneSpectrum (𝓞 E) // N ≤ w.asIdeal}) :
       IsUnit ((Matrix.of M).map (integralProj E w.val)) := by
-    let φ : integralAdeles (𝓞 E) E ⧸ completedIdeal E N →+*
-        ResidueField (w.val.adicCompletionIntegers E) :=
-      Ideal.Quotient.lift _ ((residue _).comp (integralProj E w.val)) fun a ha ↦
-        (w.val.residue_integralProj_eq_zero_iff a).2 (completedIdeal_mono E w.property ha)
+    let φ := w.val.quotientCompletedIdealResidue E w.property
     have hφ : ((Matrix.of M).map (integralProj E w.val)).map (residue _) =
         (GeneralLinearGroup.map φ x : Matrix ι ι _) := by
       ext i j
