@@ -26,8 +26,8 @@ The whole-line absolute real-power moments are also characterized and evaluated.
 
 ## Main results
 
-* `TauCeti.integral_Ioi_dilate_weightedGaussian` evaluates the integral over positive scales
-  of a Gaussian weighted by a real power of the last coordinate.
+* `TauCeti.integral_Ioi_rpow_mul_exp_neg_div_sq` evaluates the Gaussian integral
+  `∫ t in Ioi 0, t ^ (-(s + 3)) * exp (-b / t ^ 2)` for `-2 < s` and `0 < b`.
 * `TauCeti.integrableOn_Ioi_pow_mul_exp_neg_mul_sq_iff`: `x ↦ x ^ k * exp (-b * x ^ 2)` is
   integrable on `(0, ∞)` if and only if `0 < b`.
 * `TauCeti.integral_Ioi_pow_mul_exp_neg_mul_sq`: general evaluation
@@ -67,42 +67,23 @@ theorem integral_abs_rpow_mul_exp_neg_mul_sq {q b : ℝ} (hq : -1 < q) (hb : 0 <
   simpa only [Real.rpow_two, sq_abs, div_self (by norm_num : (2 : ℝ) ≠ 0),
     one_mul] using h
 
-/-- Integrating the dilations of a Gaussian weighted by a power of the last coordinate
-against `dt / t` gives a power of the squared radius. The normalization exponent `d + 1`
-is independent of the dimension of the space. -/
-theorem integral_Ioi_dilate_weightedGaussian {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] (d : ℕ) {s : ℝ} (hs : -2 < s)
-    (x : E) (y : ℝ) (hb : 0 < ‖x‖ ^ 2 + y ^ 2) :
-    (∫ t in Ioi (0 : ℝ), (t ^ (d + 1))⁻¹ *
-      (|t⁻¹ * y| ^ (s + 1 - (d : ℝ)) * Real.exp (-(‖t⁻¹ • x‖ ^ 2 + (t⁻¹ * y) ^ 2))) *
-        t⁻¹) = (Real.Gamma (s / 2 + 1) / 2) *
-      (|y| ^ (s + 1 - (d : ℝ)) * (‖x‖ ^ 2 + y ^ 2) ^ (-s / 2 - 1)) := by
-  let b := ‖x‖ ^ 2 + y ^ 2
+/-- The Gaussian moment in the reciprocal variable on the positive half-line. -/
+theorem integral_Ioi_rpow_mul_exp_neg_div_sq {s b : ℝ} (hs : -2 < s) (hb : 0 < b) :
+    ∫ t in Ioi (0 : ℝ), t ^ (-(s + 3)) * Real.exp (-b / t ^ 2) =
+      Real.Gamma (s / 2 + 1) / 2 * b ^ (-s / 2 - 1) := by
   rw [← integral_comp_rpow_Ioi _ (p := -1) (by norm_num)]
   calc
-    _ = ∫ t in Ioi (0 : ℝ), |y| ^ (s + 1 - (d : ℝ)) *
-        (t ^ (s + 1) * Real.exp (-b * t ^ (2 : ℝ))) := by
+    _ = ∫ t in Ioi (0 : ℝ), t ^ (s + 1) * Real.exp (-b * t ^ (2 : ℝ)) := by
       apply setIntegral_congr_fun measurableSet_Ioi
       intro t (ht : 0 < t)
-      have hex : -(‖t • x‖ ^ 2 + (t * y) ^ 2) = -b * t ^ (2 : ℝ) := by
-        rw [norm_smul, Real.norm_of_nonneg ht.le, Real.rpow_two]
-        dsimp [b]
-        ring
-      simp only [abs_neg, abs_one, one_mul, Real.rpow_neg_one, inv_pow, inv_inv, hex,
-        abs_mul, abs_of_pos ht, Real.mul_rpow ht.le (abs_nonneg y)]
-      have hp : t ^ ((-1 : ℝ) - 1) * t ^ (d + 1) *
-          t ^ (s + 1 - (d : ℝ)) * t = t ^ (s + 1) := by
-        rw [← Real.rpow_natCast, ← Real.rpow_add ht, ← Real.rpow_add ht, ← Real.rpow_add_one ht.ne']
-        congr 1
-        push_cast
-        ring
-      rw [← hp]
-      ring
+      simp only [abs_neg, abs_one, one_mul, smul_eq_mul, Real.rpow_neg_one]
+      rw [Real.inv_rpow ht.le, ← Real.rpow_neg ht.le, neg_neg, ← mul_assoc, ← Real.rpow_add ht,
+        div_eq_mul_inv, inv_pow, inv_inv, Real.rpow_two]
+      rw [show (-1 : ℝ) - 1 + (s + 3) = s + 1 by ring]
     _ = _ := by
-      rw [integral_const_mul, integral_rpow_mul_exp_neg_mul_rpow (by norm_num : (0 : ℝ) < 2)
-        (by linarith : -1 < s + 1) (show 0 < b from hb)]
+      rw [integral_rpow_mul_exp_neg_mul_rpow (by norm_num : (0 : ℝ) < 2)
+        (by linarith : -1 < s + 1) hb]
       rw [show -(s + 1 + 1) / 2 = -s / 2 - 1 by ring, show (s + 1 + 1) / 2 = s / 2 + 1 by ring]
-      unfold b
       ring
 
 /-- The monomial Gaussian weight `x ↦ x ^ k * exp (-b * x ^ 2)` is integrable on `(0, ∞)` if and

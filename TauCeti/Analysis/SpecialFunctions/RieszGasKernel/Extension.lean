@@ -214,21 +214,35 @@ private theorem integral_dilate_gaussian_indicator {s : ℝ} (hs : -2 < s)
   by_cases hm : p.2 ∈ S
   · rw [indicator_of_mem (show p ∈ Prod.snd ⁻¹' S from hm),
       gasKernelExtensionPairing_eq_fderiv s hφ]
+    let γ := s + 1 - (finrank ℝ E : ℝ)
+    let b := ‖p.1‖ ^ 2 + p.2 ^ 2
+    have hb : 0 < b := by
+      simpa only [b, Real.norm_eq_abs, sq_abs] using Prod.norm_fst_pow_add_norm_snd_pow_pos hp 2
     calc
-      _ = ∫ t in Ioi (0 : ℝ), (t ^ (finrank ℝ E + 1))⁻¹ *
-          (|t⁻¹ * p.2| ^ (s + 1 - (finrank ℝ E : ℝ)) *
-            Real.exp (-(‖t⁻¹ • p.1‖ ^ 2 + (t⁻¹ * p.2) ^ 2))) *
-            t⁻¹ * fderiv ℝ φ p p := by
+      _ = ∫ t in Ioi (0 : ℝ), (|p.2| ^ γ * fderiv ℝ φ p p) *
+          (t ^ (-(s + 3)) * Real.exp (-b / t ^ 2)) := by
         apply setIntegral_congr_fun measurableSet_Ioi
         intro t (ht : 0 < t)
-        simp only [indicator_of_mem ((hS _ (inv_pos.mpr ht) _).2 hm), verticalGaussian, map_smul,
-          smul_eq_mul, neg_add, Real.exp_add]
+        dsimp only
+        have hi := inv_pos.mpr ht
+        have hex : -(‖t⁻¹ • p.1‖ ^ 2) + -((t⁻¹ * p.2) ^ 2) = -b / t ^ 2 := by
+          rw [norm_smul, Real.norm_of_nonneg hi.le, div_eq_mul_inv, ← inv_pow]
+          unfold b
+          ring
+        have hpows : (t ^ (finrank ℝ E + 1))⁻¹ * (t⁻¹) ^ γ * t⁻¹ = t ^ (-(s + 3)) := by
+          rw [← inv_pow, ← Real.rpow_natCast, ← Real.rpow_add hi, ← Real.rpow_add_one hi.ne',
+            Real.inv_rpow ht.le, ← Real.rpow_neg ht.le]
+          unfold γ
+          push_cast
+          ring_nf
+        rw [indicator_of_mem ((hS _ hi _).2 hm), verticalGaussian, map_smul, smul_eq_mul,
+          abs_mul, abs_of_pos hi, Real.mul_rpow hi.le (abs_nonneg p.2), ← hpows, ← hex,
+          Real.exp_add]
+        unfold γ
         ring
       _ = _ := by
-        have hb : 0 < ‖p.1‖ ^ 2 + p.2 ^ 2 := by
-          simpa only [Real.norm_eq_abs, sq_abs] using Prod.norm_fst_pow_add_norm_snd_pow_pos hp 2
-        rw [integral_mul_const,
-          integral_Ioi_dilate_weightedGaussian (finrank ℝ E) hs p.1 p.2 hb]
+        rw [integral_const_mul, integral_Ioi_rpow_mul_exp_neg_div_sq hs hb]
+        unfold b γ
         ring
   · rw [indicator_of_notMem (show p ∉ Prod.snd ⁻¹' S from hm), mul_zero]
     calc
