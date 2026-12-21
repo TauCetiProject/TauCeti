@@ -126,12 +126,9 @@ theorem existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback_of_isImmersi
         mfderiv IZ I' i z (fundamentalVectorField IZ ξ z) = fundamentalVectorField I' ξ (i z) :=
       mfderiv_fundamentalVectorField_of_map_smul ((hi.contMDiff z).mdifferentiableAt (by simp))
         ((ContMDiffSMul.contMDiff_smul_const (n := 1) z).mdifferentiableAt one_ne_zero) (hiG · z) ξ
-    ext v
-    simp only [Submodule.mem_comap, LinearMap.mem_range, InfinitesimalAction.mem_orbitTangent_iff,
-      InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
-      ContinuousLinearMap.coe_coe]
-    exact ⟨fun ⟨ξ, hξ⟩ ↦ ⟨ξ, hξ ▸ (hfund ξ).symm⟩,
-      fun ⟨ξ, hξ⟩ ↦ ⟨ξ, hi.mfderiv_injective (by simp) z ((hfund ξ).trans hξ)⟩⟩
+    rw [← InfinitesimalAction.orbitTangent_eq_range,
+      orbitTangent_fundamental_eq_map (A := mfderiv IZ I' i z) (by simpa using hfund),
+      Submodule.comap_map_eq_of_injective (hi.mfderiv_injective (by simp) z)]
   exact h.toIsEquivariantMomentMap.existsUnique_isSymplectic_mpullback_eq_mpullback
     hσ h.mpullback_smul hi.contMDiff hμi hrange
     (ProperSMul.isSubmersion_quotientMk (I := I) (G := G) (I' := IZ) (M := Z))
