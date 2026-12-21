@@ -186,6 +186,23 @@ theorem mem_dualWeylModule :
 
 namespace DualWeylModule
 
+/-- For any degree `d : ℕ`, row map `e : Fin r → Fin N`, and exponent `α : Fin r →₀ ℕ` of
+degree `d`, the single-column monomial `monomial (α.mapDomain fun i ↦ (e i, 0)) 1` lies in
+`dualWeylModule R N (fun _ : Fin 1 ↦ d)` over every commutative semiring `R`. -/
+theorem monomial_mapDomain_mem_dualWeylModule (R : Type*) [CommSemiring R]
+    {N r d : ℕ} (e : Fin r → Fin N) {α : Fin r →₀ ℕ} (hα : ∑ i : Fin r, α i = d) :
+    monomial (α.mapDomain fun i : Fin r ↦ (e i, (0 : Fin 1))) (1 : R) ∈
+      dualWeylModule R N (fun _ : Fin 1 ↦ d) := by
+  refine mem_dualWeylModule.mpr
+    ⟨fun m hm s ↦ ?_, fun s t hst ↦ (hst.ne (Subsingleton.elim s t)).elim⟩
+  obtain rfl : m = α.mapDomain fun i : Fin r ↦ (e i, (0 : Fin 1)) :=
+    Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hm)
+  obtain rfl : s = 0 := Subsingleton.elim s 0
+  have hdeg : (α.mapDomain fun i : Fin r ↦ (e i, (0 : Fin 1))).degree = d := by
+    rw [Finsupp.degree_mapDomain, Finsupp.degree_eq_sum, hα]
+  simpa only [Finsupp.degree_eq_sum, Fintype.sum_prod_type, Fintype.sum_unique,
+    Fin.default_eq_zero] using hdeg
+
 open Matrix in
 /-- The upper triangular semi-invariance identity over commutative algebras in the
 coefficient ring's universe detects the elementary column-operation and column-degree conditions,

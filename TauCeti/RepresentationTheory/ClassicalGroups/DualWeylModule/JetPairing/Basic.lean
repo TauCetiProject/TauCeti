@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurM
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
 import TauCeti.Combinatorics.Young.Diagram
+import TauCeti.Data.Finsupp.Factorial
 import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 
 /-!
@@ -260,6 +261,37 @@ theorem star_dotProduct_jetPairingMatrix_mulVec [CommRing R] [StarRing R] {μ : 
     Pi.star_apply, jetPairingMatrix_apply, Finset.mul_sum]
   conv_rhs => rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun T _ ↦ Finset.sum_congr rfl fun U _ ↦ by ac_rfl
+
+/-- Over any additively torsion-free commutative ring `R`, if `mvPolynomialMulLeft gᵀ` fixes
+`monomial δ 1`, then `schurMatrix μ g` fixes the vector of `δ`-coefficients of the standard
+bideterminants. Adapted from `New.schur_mulVec_coeff_nablaBasis` in
+`src/New/OneLift/ComparisonOperator/ExchangeData.lean` of `grh-lean` (revision `72fead1`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem schurMatrix_mulVec_coeff_bideterminant [CommRing R] [IsAddTorsionFree R]
+    {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
+    {g : Matrix (Fin N) (Fin N) R} {δ : Fin N × Fin n →₀ ℕ}
+    (hg : Matrix.mvPolynomialMulLeft gᵀ (monomial δ (1 : R)) = monomial δ (1 : R)) :
+    schurMatrix μ g *ᵥ (fun T ↦ (bideterminant R μ hμ (ssytFilling T)).coeff δ) =
+      fun T ↦ (bideterminant R μ hμ (ssytFilling T)).coeff δ := by
+  ext T
+  have hpair : jetPairing (monomial δ (1 : R))
+      (Matrix.mvPolynomialMulLeft g (bideterminant R μ hμ (ssytFilling T)) :
+        MvPowerSeries (Fin N × Fin n) R) =
+      jetPairing (monomial δ (1 : R))
+        (bideterminant R μ hμ (ssytFilling T) : MvPowerSeries (Fin N × Fin n) R) := by
+    rw [jetPairing_mvPolynomialMulLeft, hg]
+  rw [mvPolynomialMulLeft_bideterminant μ hμ g T, jetPairing_monomial, jetPairing_monomial,
+    one_mul, coeff_coe, coeff_coe, coeff_sum] at hpair
+  have hfac_nat : (δ.prod fun _ k ↦ k !) ≠ 0 := Finsupp.prod_factorial_ne_zero (R := ℕ) δ
+  have hcast : (δ.prod fun _ k ↦ (k ! : R)) = ((δ.prod fun _ k ↦ k ! : ℕ) : R) := by
+    simp [Finsupp.prod]
+  rw [hcast, ← nsmul_eq_mul, ← nsmul_eq_mul] at hpair
+  have hsum : (∑ U : BoundedSSYT N μ,
+      (schurMatrix μ g T U • bideterminant R μ hμ (ssytFilling U)).coeff δ) =
+      (schurMatrix μ g *ᵥ fun U ↦ (bideterminant R μ hμ (ssytFilling U)).coeff δ) T := by
+    simp [Matrix.mulVec, dotProduct, smul_eq_C_mul, coeff_C_mul]
+  rw [hsum] at hpair
+  exact ((AddCommute.all _ _).nsmul_right_inj hfac_nat).mp hpair
 
 end DualWeylModule
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter.Product
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing.Basic
 
 /-!
 # Multi-place Schur matrices and product-group representations
@@ -334,6 +335,26 @@ theorem trace_prodSchurRep_eq_prodSchurChar [DecidableEq Φ] (μ : Φ → YoungD
     trace (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
       (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) = prodSchurChar N μ e g := by
   rw [coe_prodSchurRep_eq_kroneckerPi, trace_kroneckerPi, prodSchurChar_def]
+
+/-- Multi-place version of `schurMatrix_mulVec_coeff_bideterminant`: over any additively
+torsion-free commutative ring `R`, if `mvPolynomialMulLeft (g τ)ᵀ` fixes `monomial (δ τ) 1` for
+every `τ : Φ`, then `prodSchurMatrix μ g` fixes the product of the monomial-coefficient vectors.
+Adapted from `New.schur_mulVec_coeff_nablaBasis` in
+`src/New/OneLift/ComparisonOperator/ExchangeData.lean` of `grh-lean` (revision `72fead1`,
+Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem prodSchurMatrix_mulVec_coeff_bideterminant [IsAddTorsionFree R] [DecidableEq Φ]
+    {n : Φ → ℕ} {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    {g : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) R}
+    {δ : ∀ τ, Fin (N τ) × Fin (n τ) →₀ ℕ}
+    (hg : ∀ τ, mvPolynomialMulLeft (g τ)ᵀ (monomial (δ τ) (1 : R)) = monomial (δ τ) (1 : R)) :
+    prodSchurMatrix μ g *ᵥ
+        (fun T ↦ ∏ τ, (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))).coeff (δ τ)) =
+      fun T ↦ ∏ τ, (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))).coeff (δ τ) := by
+  rw [prodSchurMatrix_def,
+    kroneckerPi_mulVec_prod _ fun τ U ↦ (bideterminant R (μ τ) (hμ τ) (ssytFilling U)).coeff (δ τ)]
+  ext T
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  exact congrFun (schurMatrix_mulVec_coeff_bideterminant (hμ τ) (hg τ)) (T τ)
 
 end CommRing
 
