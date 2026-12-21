@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Group
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.InternalHom
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Module
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.HomExt
-import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 
 /-!
 # The evaluation pairing between a vector bundle and its dual
@@ -54,10 +53,10 @@ zero with every point of the other bundle is zero
 (`forall_lift_comp_totalSpacePairing_eq_zero_iff_left`,
 `forall_lift_comp_totalSpacePairing_eq_zero_iff_right`). Taking for `T` the spectrum of a field
 over a point of `X`, this is the nondegeneracy of the pairing on the fibres of `𝕍(E)` and
-`𝕍(E^∨)`. On points it says that over an affine scheme a section of the finite locally free module
-`q^* E` is detected by the linear functionals on `q^* E`, whose global sections form a projective
-module, and a linear functional by its values on sections, which generate the quasicoherent module
-`q^* E`.
+`𝕍(E^∨)`. On points, nondegeneracy in the second variable says that over an affine scheme a linear
+functional on the finite locally free module `q^* E` is determined by its values on sections, which
+generate the quasicoherent module `q^* E`; nondegeneracy in the first variable follows from it for
+`E^∨` by the symmetry under biduality.
 
 The pairing defines the kernel `⟨ , ⟩^*ℒ_ψ` of the Fourier–Deligne transform on the vector
 bundle `𝕍(E)`: the transform pulls a complex back along the projections of `𝕍(E) ×_X 𝕍(E^∨)`
@@ -65,9 +64,9 @@ and twists it by the pullback `⟨ , ⟩^*ℒ_ψ` along the pairing of an Artin�
 on `𝔾_a`. The bilinearity and transpose laws are what make that kernel multiplicative and
 compatible with linear maps, the symmetry under biduality makes the kernel of the dual
 bundle `𝕍(E^∨)` the transpose of the kernel of `𝕍(E)`, and the base change of the pairing makes
-the kernel compatible with base change of the bundle. The nondegeneracy on fibres makes the
-fibrewise pairing over a finite field the evaluation pairing of a finite vector space with its
-dual, against which the finite Fourier transform of trace functions is taken.
+the kernel compatible with base change of the bundle. Nondegeneracy on fibres makes the
+fibrewise pairing over a finite field a perfect pairing of a finite vector space with its dual, as
+the finite Fourier transform of trace functions requires.
 
 ## Main declarations
 
@@ -432,29 +431,6 @@ section Nondegenerate
 
 variable {T : Over X} [IsAffine T.left]
 
-/-- **The pairing is nondegenerate in the first variable over an affine base.** For a scheme
-`T` over `X` whose underlying scheme is affine, a point `e` of `𝕍(E)` over `T` is determined by the
-functions `⟨e, e'⟩` for all points `e'` of `𝕍(E^∨)` over `T`. In particular this holds on the fibre
-of `𝕍(E)` over a point of `X`, with `T` the spectrum of its residue field. -/
-theorem totalSpacePairing_injective_left :
-    Function.Injective fun
-      (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
-      (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) ↦
-        lift e e' ≫ totalSpacePairing E := by
-  intro e₁ e₂ h
-  have hE := Scheme.Modules.isFiniteLocallyFree_pullback T.hom E.property
-  have := ((Scheme.Modules.pullback T.hom).obj E.obj).isQuasicoherent_of_isFiniteLocallyFree hE
-  -- the global sections of `q^* E` over the affine scheme `T` form a projective module
-  have := ((((Scheme.Modules.pullback T.hom).obj E.obj).isFiniteLocallyFree_iff_forall_isAffineOpen
-    ).mp hE ⊤ (isAffineOpen_top _)).2
-  apply (totalSpaceHomEquiv E T).injective
-  -- the section of `e` is separated by the linear functionals `φ`, which are the points of `𝕍(E^∨)`
-  refine Scheme.Modules.unitHom_ext_of_forall_comp_eq fun φ ↦ ?_
-  have hφ := congrArg (totalSpaceHomEquiv (𝟙_ _) T)
-    (congrFun h ((totalSpaceDualHomEquiv E T).symm φ))
-  simp only [totalSpaceHomEquiv_lift_comp_totalSpacePairing, Equiv.apply_symm_apply] at hφ
-  exact (cancel_mono _).1 (by simpa only [Category.assoc] using hφ)
-
 /-- **The pairing is nondegenerate in the second variable over an affine base.** For a scheme
 `T` over `X` whose underlying scheme is affine, a point `e'` of `𝕍(E^∨)` over `T` is determined by
 the functions `⟨e, e'⟩` for all points `e` of `𝕍(E)` over `T`. In particular this holds on the fibre
@@ -474,6 +450,22 @@ theorem totalSpacePairing_injective_right :
     (congrFun h ((totalSpaceHomEquiv E T).symm s))
   simp only [totalSpaceHomEquiv_lift_comp_totalSpacePairing, Equiv.apply_symm_apply] at hs
   exact (cancel_mono _).1 (by simpa only [Category.assoc] using hs)
+
+/-- **The pairing is nondegenerate in the first variable over an affine base.** For a scheme
+`T` over `X` whose underlying scheme is affine, a point `e` of `𝕍(E)` over `T` is determined by the
+functions `⟨e, e'⟩` for all points `e'` of `𝕍(E^∨)` over `T`. In particular this holds on the fibre
+of `𝕍(E)` over a point of `X`, with `T` the spectrum of its residue field. This is nondegeneracy in
+the second variable for `E^∨`, through the symmetry of the pairing under biduality. -/
+theorem totalSpacePairing_injective_left :
+    Function.Injective fun
+      (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E))
+      (e' : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj (dual E))) ↦
+        lift e e' ≫ totalSpacePairing E := by
+  intro e₁ e₂ h
+  refine (cancel_mono ((MorphismProperty.Over.forget _ _ X).map
+    ((totalSpaceScheme X).map (evalIso E).hom))).1
+    (totalSpacePairing_injective_right (dual E) (funext fun e' ↦ ?_))
+  simpa only [lift_comp_map_evalIso_hom_comp_totalSpacePairing] using congrFun h e'
 
 /-- **Nondegeneracy in the first variable, as a trivial kernel.** Over a scheme `T` over `X`
 whose underlying scheme is affine, a point `e` of `𝕍(E)` with `⟨e, e'⟩ = 0` for every point `e'` of
