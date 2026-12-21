@@ -155,12 +155,11 @@ theorem OuterRegular.le_of_isOpen [OuterRegular ν] (h : ∀ U, IsOpen U → μ 
   exact le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ (measure_mono hAU).trans (h U hU)
 
 /-- Domination on open subsets of an open set controls the restricted measures. -/
-theorem OuterRegular.restrict_le_restrict_of_isOpen [OpensMeasurableSpace α] [OuterRegular ν]
+theorem OuterRegular.restrict_le_restrict_of_isOpen [OuterRegular ν]
     {U : Set α} (hU : IsOpen U) (h : ∀ V, IsOpen V → V ⊆ U → μ V ≤ ν V) :
     μ.restrict U ≤ ν.restrict U := by
-  refine Measure.le_iff'.2 fun A ↦ ?_
-  rw [Measure.restrict_apply' hU.measurableSet, Measure.restrict_apply' hU.measurableSet,
-    (A ∩ U).measure_eq_iInf_isOpen ν]
+  refine Measure.le_iff.2 fun A hA ↦ ?_
+  rw [Measure.restrict_apply hA, Measure.restrict_apply hA, (A ∩ U).measure_eq_iInf_isOpen ν]
   refine le_iInf fun V ↦ le_iInf fun hAV ↦ le_iInf fun hVo ↦ ?_
   exact (measure_mono (subset_inter hAV inter_subset_right)).trans
     ((h (V ∩ U) (hVo.inter hU) inter_subset_right).trans (measure_mono inter_subset_left))
