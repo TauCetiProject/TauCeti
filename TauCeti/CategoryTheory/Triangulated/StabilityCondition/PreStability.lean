@@ -46,6 +46,8 @@ nonzero object for two stability conditions (Bridgeland, Proposition 8.1).
   the mass vanishes exactly on the zero objects.
 * `TauCeti.PreStabilityCondition.mass_congr`, `TauCeti.PreStabilityCondition.mass_shift`: the mass
   is invariant under isomorphisms and shifts.
+* `TauCeti.PreStabilityCondition.isEmpty_zero_of_not_isZero`: a category with a nonzero object has
+  no pre-stability condition with respect to the zero class map.
 
 ## References
 
@@ -178,5 +180,11 @@ theorem mass_shift (E : C) (n : ℤ) : σ.mass (E⟦n⟧) = σ.mass E := by
     norm_units_zsmul]
 
 end PreStabilityCondition
+
+/-- A category with a nonzero object has no pre-stability condition with respect to the zero class
+map `0 : K₀(C) →+ M`. -/
+theorem PreStabilityCondition.isEmpty_zero_of_not_isZero {M : Type*} [AddZeroClass M] {E : C}
+    (hE : ¬ IsZero E) : IsEmpty (PreStabilityCondition (0 : TriangulatedK0.{w} C →+ M)) :=
+  ⟨fun σ ↦ (σ.mass_pos_iff.2 hE).ne' (by simp [PreStabilityCondition.mass_def])⟩
 
 end TauCeti

@@ -49,6 +49,8 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.cartan_pair_cases_of_mul_lt_four`: the six pairs `(aᵢⱼ, aⱼᵢ)` with
   `aᵢⱼ aⱼᵢ < 4`.
 * `TauCeti.CartanDatum.pairing_reflection_coreflection`: the two reflections preserve the pairing.
+* `TauCeti.CartanDatum.linearIndependent_simpleTorus`: the toral directions `dᵢ hᵢ` are linearly
+  independent.
 * `TauCeti.CartanDatum.coreflection_simpleTorus`:
   `sᵢ(dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ dᵢ hᵢ`, by symmetrizability.
 * `TauCeti.CartanDatum.coxeterMatrixOfGeneralizedCartanMatrix_cartan_apply_eq_zero_iff`: the
@@ -126,6 +128,16 @@ lemma cartan_apply_self (i : ι) : D.cartan i i = 2 := by
 lemma pairing_add_root_coroot_self (x : X) (i : ι) :
     D.pairing (x + D.root i) (D.coroot i) = D.pairing x (D.coroot i) + 2 := by
   rw [map_add, LinearMap.add_apply, D.pairing_root_coroot_self]
+
+/-- The pairing of `x + nαᵢ` with `hᵢ` is `⟨x, hᵢ⟩ + 2n`. -/
+lemma pairing_add_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
+    D.pairing (x + n • D.root i) (D.coroot i) = D.pairing x (D.coroot i) + 2 * n := by
+  simp [D.pairing_root_coroot, mul_comm]
+
+/-- The pairing of `x - nαᵢ` with `hᵢ` is `⟨x, hᵢ⟩ - 2n`. -/
+lemma pairing_sub_nsmul_root_coroot_self (x : X) (i : ι) (n : ℕ) :
+    D.pairing (x - n • D.root i) (D.coroot i) = D.pairing x (D.coroot i) - 2 * n := by
+  simp [D.pairing_root_coroot, mul_comm]
 
 lemma cartan_nonpos {i j : ι} (hij : i ≠ j) : D.cartan i j ≤ 0 := by
   rw [cartan_apply]
@@ -321,6 +333,21 @@ lemma pairing_root_simpleTorus (i j : ι) :
 lemma pairing_root_simpleTorus_self (i : ι) :
     D.pairing (D.root i) (D.simpleTorus i) = 2 * D.symmetrizer i := by
   rw [pairing_root_simpleTorus, cartan_apply_self, mul_comm]
+
+/-- The simple toral directions `dᵢhᵢ` are linearly independent. -/
+lemma linearIndependent_simpleTorus : LinearIndependent ℤ D.simpleTorus := by
+  have h := D.linearIndependent_coroot.smul_of_isRightRegular
+    (w := fun i => (D.symmetrizer i : ℤ)) fun i =>
+      (IsRegular.of_ne_zero (Int.natCast_ne_zero.2 (D.symmetrizer_pos i).ne')).right
+  convert h using 1
+  ext i
+  simp [simpleTorus_def]
+
+/-- The pairing of a simple root with a simple toral direction is symmetric in the two indices:
+`⟨αᵢ, dⱼhⱼ⟩ = dᵢaᵢⱼ = dⱼaⱼᵢ = ⟨αⱼ, dᵢhᵢ⟩`. -/
+lemma pairing_root_simpleTorus_comm (i j : ι) :
+    D.pairing (D.root i) (D.simpleTorus j) = D.pairing (D.root j) (D.simpleTorus i) := by
+  rw [pairing_root_simpleTorus, pairing_root_simpleTorus, D.symmetrizer_mul_cartan]
 
 /-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=

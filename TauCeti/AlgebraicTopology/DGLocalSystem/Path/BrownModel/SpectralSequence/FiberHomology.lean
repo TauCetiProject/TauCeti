@@ -325,7 +325,8 @@ private theorem pullback_map_fiberLocalSystemMapOver_comp
     congr 1
     exact (LocalCoefficientSystem.pullbackIdIso (TopCat.of B)).hom.naturality
       (TopCat.serreFiberLocalSystemIsoFiberLocalSystem hp'' q Λ'' R).hom
-  rw [← Functor.map_comp, hB, Functor.map_comp, TopCat.serreFiberLocalSystemOnMap_def]
+  rw [← Functor.map_comp, hB, Functor.map_comp, TopCat.serreFiberLocalSystemOnMap_def,
+    TopCat.serreFiberLocalSystemMapOver_def]
   -- The two sides differ only in the implicit target object of the composite:
   -- `TopCat.serreFiberLocalSystemOn C R hp'' q` on the right restricts along
   -- `⟨Subtype.val, continuous_subtypeVal⟩`, the left along `ContinuousMap.subtypeVal C`, which is

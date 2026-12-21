@@ -88,7 +88,7 @@ private theorem neg_one_pow_koszulExponent_add_single_snd (K L : Γ →₀ ℕ) 
     (-1 : ℤˣ) ^ koszulExponent par (K + L) (single γ 1) *
         (-1) ^ koszulExponent par K (L + single γ 1) =
       (-1) ^ koszulExponent par K L * (-1) ^ koszulExponent par L (single γ 1) := by
-  simp only [map_add, AddMonoidHom.add_apply, ← pow_add]
+  simp only [map_add, add_apply, ← pow_add]
   rw [Int.units_pow_eq_pow_mod_two, Int.units_pow_eq_pow_mod_two (n := _ + _)]
   congr 1
   omega
@@ -102,7 +102,7 @@ private theorem koszulExponent_single_add_koszulExponent_single (γ : Γ) (L : �
   induction L using Finsupp.induction_linear with
   | zero => simp
   | add f g hf hg =>
-    simp only [map_add, AddMonoidHom.add_apply, add_apply, mul_add, ← hf, ← hg]
+    simp only [map_add, add_apply, add_apply, mul_add, ← hf, ← hg]
     omega
   | single η n =>
     simp only [koszulExponent_single_single, oddDegree_single, single_apply]
@@ -120,7 +120,7 @@ private theorem neg_one_pow_koszulExponent_add_single_fst (K L : Γ →₀ ℕ) 
       (-1) ^ (oddDegree par (single γ 1) * L γ) * (-1) ^ koszulExponent par (K + L) (single γ 1) *
         (-1) ^ koszulExponent par (K + single γ 1) L := by
   have h := koszulExponent_single_add_koszulExponent_single (par := par) γ L
-  simp only [map_add, AddMonoidHom.add_apply, ← pow_add]
+  simp only [map_add, add_apply, ← pow_add]
   rw [Int.units_pow_eq_pow_mod_two, Int.units_pow_eq_pow_mod_two (n := _ + _)]
   congr 1
   omega
@@ -337,7 +337,7 @@ theorem pderiv_pderiv_comm (γ η : Γ) (x : SuperMvPowerSeries par σ) :
     rw [← Nat.cast_add_one, ← Nat.cast_add_one, ← Nat.cast_mul, ← Nat.cast_mul, mul_comm]
   rw [hcast]
   congr 1
-  simp only [map_add, AddMonoidHom.add_apply, pow_add,
+  simp only [map_add, add_apply, pow_add,
     neg_one_pow_koszulExponent_single_single_swap par hne]
   simp only [mul_left_comm, mul_assoc]
 

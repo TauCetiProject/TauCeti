@@ -424,21 +424,11 @@ private theorem continuous_floerLinearization_perturbation (ω : SymplecticForm 
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u ξ) ∧
     HasCompactSupport (ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u ξ) := by
-  set D := ω.floerLinearization (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-    (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u ξ
-  -- The support of `D ξ` lies in that of `ξ`.
-  have hsupp : tsupport D ⊆ tsupport ξ := ω.tsupport_floerLinearization_subset _ _ _ u ξ
-  have hD : Continuous D := continuous_iff_continuousAt.2 fun z ↦ by
-    by_cases hz : z ∈ tsupport ξ
-    · exact ω.continuousAt_floerLinearization (hJ z (hξΩ hz))
-        ((contDiff_uncurry_perturbation (p := p) hH hHs 1).contDiffAt)
-        ((contDiff_uncurry_perturbation (p := p) hH hHs Complex.I).contDiffAt) (hu z (hξΩ hz))
-        hξ.contDiffAt
-    · exact continuousAt_const.congr
-        (notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hz (hsupp h)).symm
-  exact ⟨hD, hξc.mono' ((subset_tsupport _).trans hsupp)⟩
+      (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u ξ) :=
+  ⟨ω.continuous_floerLinearization_of_tsupport_subset hJ
+      (fun _ _ ↦ (contDiff_uncurry_perturbation (p := p) hH hHs 1).contDiffAt)
+      (fun _ _ ↦ (contDiff_uncurry_perturbation (p := p) hH hHs Complex.I).contDiffAt) hu hξ hξΩ,
+    ω.hasCompactSupport_floerLinearization _ _ _ u hξc⟩
 
 /-- **The half-cylinder estimate at the end of a PSS plane.** Under the convergence hypotheses of
 `exists_forall_setIntegral_comp_realChart_le_mul_integral_floerLinearization`, there are `C₁`,

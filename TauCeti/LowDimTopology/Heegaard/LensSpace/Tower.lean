@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Heegaard.Flavor.PlusConvention
+public import TauCeti.LowDimTopology.Heegaard.Flavor.PlusConvention.Summand
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Grading
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Summand
 
@@ -36,7 +36,11 @@ In the convention of Ozsváth and Szabó for `HF⁺`
 is `gr(x₀)` for a generator `x₀` of least grading
 (`TauCeti.HeegaardRegionSystem.isLeast_shiftedTowerDegrees_lensSpace`). For `S³` with its single
 generator in degree `0`, the normalization of `HF̂(S³)`, this is `d(S³) = 0`
-(`TauCeti.HeegaardRegionSystem.isLeast_shiftedTowerDegrees_lensSpace_one`).
+(`TauCeti.HeegaardRegionSystem.isLeast_shiftedTowerDegrees_lensSpace_one`). In the summand `HF⁺(c)`
+of a class `c` (`TauCeti.LowDimTopology.Heegaard.Flavor.PlusConvention.Summand`), the least degree
+of the image of `HF^∞` in their convention is `gr(x)` for the generator `x` of `c`
+(`TauCeti.HeegaardRegionSystem.isLeast_shiftedEpsilonTowerDegrees_lensSpace`): the generator of
+each `ε`-class lies at the bottom of its tower, one tower for each spin^c structure of `L(p, q)`.
 
 ## Main results
 
@@ -47,6 +51,8 @@ generator in degree `0`, the normalization of `HF̂(S³)`, this is `d(S³) = 0`
 * `TauCeti.HeegaardRegionSystem.isLeast_shiftedTowerDegrees_lensSpace`,
   `TauCeti.HeegaardRegionSystem.isLeast_shiftedTowerDegrees_lensSpace_one`: the bottom of the tower
   in the convention of Ozsváth and Szabó, for this diagram and for `S³`.
+* `TauCeti.HeegaardRegionSystem.isLeast_shiftedEpsilonTowerDegrees_lensSpace`: the bottom of the
+  tower of each `ε`-class in the convention of Ozsváth and Szabó.
 -/
 
 public section
@@ -99,6 +105,18 @@ theorem isLeast_shiftedTowerDegrees_lensSpace {gr : (lensSpace p q r).Generator 
     IsLeast ((isMaslovGrading_lensSpace gr).shiftedTowerDegrees hd) (gr x₀) :=
   (isMaslovGrading_lensSpace gr).isLeast_shiftedTowerDegrees_of_minusDifferential_eq_zero
     minusDifferential_lensSpace hx₀
+
+/-- **The bottom of the tower of Ozsváth and Szabó of each `ε`-class for the genus-one diagram of
+a lens space** is `gr(x)` for the generator `x` of the class: the class consists of `x` alone, and
+the minus differential of this diagram vanishes. -/
+theorem isLeast_shiftedEpsilonTowerDegrees_lensSpace [DecidableEq (lensSpace p q r).EpsilonClass]
+    {gr : (lensSpace p q r).Generator → ℚ}
+    {hd : (lensSpace p q r).minusDifferential 1 ∘ₗ (lensSpace p q r).minusDifferential 1 = 0}
+    (x : (lensSpace p q r).Generator) :
+    IsLeast ((isMaslovGrading_lensSpace gr).shiftedEpsilonTowerDegrees hd
+      ((lensSpace p q r).epsilonClass x)) (gr x) :=
+  (isMaslovGrading_lensSpace gr).isLeast_shiftedEpsilonTowerDegrees_of_minusDifferential_eq_zero
+    minusDifferential_lensSpace fun _ hy => (epsilonClass_lensSpace_injective hy) ▸ le_rfl
 
 /-- **The tower bottom of Ozsváth and Szabó for `S³ = L(1, 1)` is the degree of its generator.**
 On the genus-one diagram of `S³ = L(1, 1)`, in the convention of Ozsváth and Szabó, the least

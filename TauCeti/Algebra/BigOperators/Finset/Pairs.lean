@@ -72,6 +72,8 @@ by `ℕ`, and the positions of `Fin n` form the initial segment of length `n.cho
   off-diagonal pairs is twice its sum over the strictly increasing pairs.
 * `Finset.sum_mul_sum_Ioi_sub_sum_Iio`: folds a weighted antisymmetric difference of upper and
   lower sums onto strictly increasing index pairs.
+* `Finset.prod_prod_filter_lt_insert_of_forall_lt`: inserting a new largest element into `s` adds
+  to the product over the increasing pairs only the factors pairing it with the old elements.
 * `Finset.sum_mul_sum_eq_sum_add_sum_filter_lt`: expands a product of two sums over the same
   finite set into the diagonal terms and the strictly increasing pairs.
 * `TauCeti.prod_prod_Ioi_eq_of_two`: separates the first pair and its cross terms from a product
@@ -774,5 +776,20 @@ theorem sum_mul_sum_eq_sum_add_sum_filter_lt {ι R : Type*} [LinearOrder ι]
     sum_diag, TauCeti.sum_offDiag_eq_sum_lt_add_swap]
   congr 1
   simp [Finset.sum_filter, Finset.sum_product]
+
+/-- Inserting an element `k` above every element of `s` adds to a product over the strictly
+increasing pairs of `s` only the factors `f i k`, for `i ∈ s`. -/
+@[to_additive /-- Inserting an element `k` above every element of `s` adds to a sum over the
+strictly increasing pairs of `s` only the terms `f i k`, for `i ∈ s`. -/]
+theorem prod_prod_filter_lt_insert_of_forall_lt {ι M : Type*} [LinearOrder ι] [CommMonoid M]
+    {s : Finset ι} {k : ι} (hk : ∀ i ∈ s, i < k) (f : ι → ι → M) :
+    ∏ i ∈ insert k s, ∏ j ∈ insert k s with i < j, f i j =
+      (∏ i ∈ s, f i k) * ∏ i ∈ s, ∏ j ∈ s with i < j, f i j := by
+  have hks : k ∉ s := fun h ↦ (hk k h).false
+  rw [prod_insert hks]
+  simp only [filter_insert, lt_irrefl, ↓reduceIte]
+  rw [filter_eq_empty_iff.mpr fun j hj ↦ (hk j hj).not_gt, prod_empty, one_mul,
+    ← prod_mul_distrib]
+  exact prod_congr rfl fun i hi ↦ by simp [hk i hi, hks]
 
 end Finset

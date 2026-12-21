@@ -121,6 +121,15 @@ theorem eventually_deckChange_eq (h : x ∈ (hp.isLocalHomeomorph.localInverseAt
   rw [hp.map_smul, hp.isLocalHomeomorph.apply_localInverseAt_of_mem h₁,
     hp.isLocalHomeomorph.apply_localInverseAt_of_mem h₂]
 
+/-- Any function of the deck transformation between two local sections is continuous on the
+intersection of their domains, where that deck transformation is locally constant. -/
+theorem continuousOn_comp_deckChange {Y : Type*} [TopologicalSpace Y] (f : G → Y) (e e' : E) :
+    ContinuousOn (fun x ↦ f (hp.deckChange e e' x))
+      ((hp.isLocalHomeomorph.localInverseAt e).source ∩
+        (hp.isLocalHomeomorph.localInverseAt e').source) :=
+  fun _ hx ↦ (continuousAt_const.congr ((hp.eventually_deckChange_eq hx).mono
+    fun _ h ↦ by rw [h])).continuousWithinAt
+
 /-- Reversing the source and target lifts inverts the deck transformation. -/
 theorem deckChange_symm (e e' : E) (x : X) :
     hp.deckChange e' e x = (hp.deckChange e e' x)⁻¹ := by

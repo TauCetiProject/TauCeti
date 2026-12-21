@@ -380,7 +380,7 @@ theorem isZero_iff_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Op
   refine hom_ext _ _ fun V ↦ ?_
   ext s
   simp only [Hom.id_app, Hom.zero_app, AddCommGrpCat.hom_id, AddCommGrpCat.hom_zero,
-    AddMonoidHom.id_apply, AddMonoidHom.zero_apply]
+    AddMonoidHom.id_apply, zero_apply]
   -- `s` vanishes on each `V ⊓ U i`, the image of the preimage of `V` in `U i`
   refine TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
     (fun i ↦ (U i).ι ''ᵁ ((U i).ι ⁻¹ᵁ V)) V (fun i ↦ homOfLE ((U i).ι.image_preimage_le V))

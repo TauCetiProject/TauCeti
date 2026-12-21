@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Isometry
+public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import TauCeti.Algebra.Lie.Heisenberg.Affine
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.OfEnd
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.PDeriv
@@ -108,6 +109,29 @@ abbrev HeisenbergFockSpace : Type _ := SymmetricAlgebra R (ℕ →₀ H)
 namespace HeisenbergFockSpace
 
 attribute [local instance 100] LieRing.ofAssociativeRing
+
+section PolynomialChart
+
+variable {R H} {ι : Type*}
+
+/-- The creation generator of a basis vector is its variable in the existing Sigma chart. -/
+theorem equivMvPolynomial_ι_single_basis (b : Module.Basis ι R H) (j : ℕ) (a : ι) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+      (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j (b a))) = MvPolynomial.X ⟨j, a⟩ := by
+  simpa only [Finsupp.coe_basis] using
+    SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨j, a⟩
+
+/-- A creation generator is the coordinate linear polynomial in the existing Sigma chart. -/
+theorem equivMvPolynomial_ι_single [Fintype ι] (b : Module.Basis ι R H) (j : ℕ) (h : H) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)
+      (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h)) =
+        ∑ a, b.repr h a • MvPolynomial.X ⟨j, a⟩ := by
+  conv_lhs => rw [← b.sum_repr h, Finsupp.single_finsetSum, map_sum, map_sum]
+  apply Finset.sum_congr rfl
+  intro a _ha
+  rw [← Finsupp.smul_single, map_smul, map_smul, equivMvPolynomial_ι_single_basis]
+
+end PolynomialChart
 
 variable {R H} (B : LinearMap.BilinForm R H)
 

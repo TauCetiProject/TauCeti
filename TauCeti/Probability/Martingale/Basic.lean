@@ -76,8 +76,10 @@ increment on an earlier event equals the integral of the difference of its squar
 (`MeasureTheory.Martingale.setIntegral_sub_sq`). For a real submartingale,
 multiplication by a nonnegative position known at an earlier date preserves the expectation
 inequality when both products are integrable (`MeasureTheory.Submartingale.integral_mul_le`).
-In particular, positions need not be bounded. A predictable height times a later martingale
-increment has mean zero when the product is integrable
+In particular, positions need not be bounded. For levels `b ≤ a`, the positive part of a real
+submartingale minus `a` lies below the conditional expectation of the positive part of its later
+value minus `b` (`MeasureTheory.Submartingale.max_sub_le_condExp`). A predictable height times a
+later martingale increment has mean zero when the product is integrable
 (`MeasureTheory.Martingale.integral_mul_sub_eq_zero`), with a Banach-valued scalar-action form
 `MeasureTheory.Martingale.integral_smul_sub_eq_zero`. Martingale values inherit deterministic
 norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
@@ -795,5 +797,33 @@ theorem Martingale.condExp_indicator_sub (hX : Martingale X ℱ μ) {s t : ι} (
   · have hsS := le_of_not_ge hSs
     simpa only [min_eq_left hsS, max_eq_right (le_min hst hsS)] using
       (condExp_indicator hint (ℱ.mono hsS _ hA)).trans (hcond S).indicator
+
+section CallPayoff
+
+variable {Ω ι : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ] [Preorder ι]
+  {ℱ : Filtration ι m} {Y : ι → Ω → ℝ}
+
+/-- For a real submartingale `Y`, dates `i ≤ j` and levels `b ≤ a`, the positive part of
+`Y i - a` lies below the conditional expectation, given `ℱ i`, of the positive part of
+`Y j - b`. -/
+theorem Submartingale.max_sub_le_condExp (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j)
+    {a b : ℝ} (hab : b ≤ a) :
+    (fun ω ↦ max (Y i ω - a) 0) ≤ᵐ[μ] μ[fun ω ↦ max (Y j ω - b) 0 | ℱ i] := by
+  have hYj := hY.integrable j
+  have hlow : μ[fun ω ↦ Y j ω - b | ℱ i] ≤ᵐ[μ] μ[fun ω ↦ max (Y j ω - b) 0 | ℱ i] :=
+    condExp_mono (hYj.sub (integrable_const _))
+      ((hYj.sub (integrable_const b)).sup (integrable_const (0 : ℝ)))
+      (ae_of_all _ fun ω ↦ le_max_left _ _)
+  have hnn : 0 ≤ᵐ[μ] μ[fun ω ↦ max (Y j ω - b) 0 | ℱ i] :=
+    condExp_nonneg (ae_of_all _ fun ω ↦ le_max_right _ _)
+  have hlin : μ[fun ω ↦ Y j ω - b | ℱ i] =ᵐ[μ] μ[Y j | ℱ i] - fun _ ↦ b := by
+    refine (condExp_sub (m := ℱ i) hYj (integrable_const b)).trans ?_
+    rw [condExp_const (ℱ.le i)]
+  filter_upwards [hlow, hnn, hlin, hY.ae_le_condExp hij] with ω h1 h2 h3 h4
+  simp only [Pi.zero_apply, Pi.sub_apply] at h1 h2 h3 h4 ⊢
+  refine max_le ?_ h2
+  linarith
+
+end CallPayoff
 
 end MeasureTheory

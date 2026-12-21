@@ -17,7 +17,8 @@ Every pair `(p, q)` of Hölder conjugate exponents has `2 ≤ max p q`, since `p
 
 The maximum of `p` and its conjugate exponent is the conjugate exponent for `1 < p ≤ 2`
 and is `p` for `2 ≤ p` (`Real.max_conjExponent_of_le_two`,
-`Real.max_conjExponent_of_two_le`). Subtracting one from the conjugate gives `(p - 1)⁻¹`
+`Real.max_conjExponent_of_two_le`). The conjugate exponent is strictly below `2` if `p > 2`
+(`Real.conjExponent_lt_two`). Subtracting one from the conjugate gives `(p - 1)⁻¹`
 (`Real.conjExponent_sub_one`).
 
 In addition, a natural number `n` that has a Hölder conjugate exponent satisfies `2 ≤ n`, since
@@ -65,6 +66,11 @@ theorem Real.max_conjExponent_of_two_le {p : ℝ} (h₂ : 2 ≤ p) :
   apply max_eq_left
   rw [Real.conjExponent, div_le_iff₀ (by linarith : 0 < p - 1)]
   nlinarith
+
+/-- The conjugate exponent of a real exponent strictly above two is strictly below two. -/
+theorem Real.conjExponent_lt_two {p : ℝ} (hp : 2 < p) : conjExponent p < 2 := by
+  rw [Real.conjExponent, div_lt_iff₀ (by linarith)]
+  linarith
 
 /-- The conjugate exponent minus one is the reciprocal of the original exponent minus one. -/
 theorem Real.conjExponent_sub_one {p : ℝ} (hp : 1 < p) :

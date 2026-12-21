@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
 import TauCeti.MeasureTheory.Group.OpenSubgroup.FiniteQuotient
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FinImageApprox
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The adelic Weil representation on the vacuum projections and the finite part

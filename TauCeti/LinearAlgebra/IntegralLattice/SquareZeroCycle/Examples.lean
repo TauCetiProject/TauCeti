@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.IntegralLattice.Examples
-public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
-public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
+
+public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.CyclicShift
 import TauCeti.Data.ZMod.Two
 
 /-!
 # Square-zero cycles in hyperbolic planes
 
 The hyperbolic plane and its orthogonal sum with itself admit square-zero cycles of lengths
-one and two, respectively.
+one and two, respectively. The length-two cycle in `U ⊕ U` has an explicit splitting
+`e = (f₁, 0)` and its cyclic shift acts nontrivially.
 -/
 
 public section
@@ -69,5 +69,56 @@ noncomputable def doubleHyperbolicPlaneCycle :
           (hyperbolicPlaneBasis 1 - hyperbolicPlaneBasis 0) := by
   have h : (1 : ZMod 2) ≠ 0 := by decide
   simp [doubleHyperbolicPlaneCycle, h]
+
+/-- The splitting vector `(f₁, 0) ∈ U ⊕ U` for `doubleHyperbolicPlaneCycle`, satisfying
+`δ · (f₁, 0) = 1`. -/
+noncomputable def doubleHyperbolicPlaneCycleSplitting :
+    doubleHyperbolicPlaneCycle.Splitting where
+  e := orthogonalSumInl hyperbolicPlane hyperbolicPlane (hyperbolicPlaneBasis 1)
+  integralForm_nullClass_e := by
+    rw [SquareZeroCycle.nullClass_def, ZMod.sum_univ_two]
+    simp +decide [doubleHyperbolicPlaneCycle_comp_zero, doubleHyperbolicPlaneCycle_comp_one,
+      integralForm_orthogonalSum]
+
+
+/-- The example uses the second basis vector in the first hyperbolic plane. -/
+@[simp] theorem doubleHyperbolicPlaneCycleSplitting_e :
+    doubleHyperbolicPlaneCycleSplitting.e =
+      orthogonalSumInl hyperbolicPlane hyperbolicPlane (hyperbolicPlaneBasis 1) := by
+  unfold doubleHyperbolicPlaneCycleSplitting
+  rfl
+
+/-- The splitting coefficient of component zero in the double hyperbolic plane is zero. -/
+@[simp]
+theorem doubleHyperbolicPlaneCycleSplitting_compCoeff_zero :
+    doubleHyperbolicPlaneCycleSplitting.compCoeff 0 = 0 := by
+  simp +decide [SquareZeroCycle.Splitting.compCoeff_def, doubleHyperbolicPlaneCycleSplitting,
+    doubleHyperbolicPlaneCycle_comp_zero, integralForm_orthogonalSum]
+
+/-- The splitting coefficient of component `1` in `doubleHyperbolicPlaneCycle` is `1`. -/
+@[simp]
+theorem doubleHyperbolicPlaneCycleSplitting_compCoeff_one :
+    doubleHyperbolicPlaneCycleSplitting.compCoeff 1 = 1 := by
+  simp +decide [SquareZeroCycle.Splitting.compCoeff_def, doubleHyperbolicPlaneCycleSplitting,
+    doubleHyperbolicPlaneCycle_comp_one, integralForm_orthogonalSum]
+
+/-- The cyclic shift attached to `doubleHyperbolicPlaneCycleSplitting` is nontrivial. -/
+theorem doubleHyperbolicPlaneCycleSplitting_cyclicShift_ne_one :
+    doubleHyperbolicPlaneCycleSplitting.cyclicShift ≠ 1 := by
+  intro h
+  have h0 := congrArg (fun g : Isometry _ _ ↦
+    g.carrierEquiv (doubleHyperbolicPlaneCycleSplitting.projOrthogonal
+      (doubleHyperbolicPlaneCycle.comp 0) : _)) h
+  rw [doubleHyperbolicPlaneCycleSplitting.cyclicShift_carrierEquiv_projOrthogonal_comp,
+    zero_add, Isometry.one_def, Isometry.carrierEquiv_refl, LinearEquiv.refl_apply] at h0
+  have hpair := congrArg (fun x ↦
+    (hyperbolicPlane.orthogonalSum hyperbolicPlane).integralForm
+      (doubleHyperbolicPlaneCycleSplitting.projOrthogonal
+        (doubleHyperbolicPlaneCycle.comp 0) : _) x) h0
+  rw [doubleHyperbolicPlaneCycleSplitting.integralForm_projOrthogonal_comp,
+    doubleHyperbolicPlaneCycleSplitting.integralForm_projOrthogonal_comp,
+    doubleHyperbolicPlaneCycle.integralForm_comp,
+    doubleHyperbolicPlaneCycle.integralForm_comp] at hpair
+  exact absurd hpair (by decide)
 
 end TauCeti.IntegralLattice

@@ -19,8 +19,8 @@ let `Z` be a set through a point `b` of the unstable manifold `W^u(q)`, flattene
 transverse to `W^u(q)` at `b`. The orbit of `a` runs into `q` and that of `b` out of it, so
 `(a, b)` is a configuration broken at `q` (the points may be `q` itself). This file shows that it
 is glued by orbits of every large length: for all large `T` there is a point `w T` of `A` with
-`flow T (w T) ∈ Z`, and as `T → ∞` the points `w T` tend to `a` while the points `flow T (w T)`
-tend to `b`
+`flow T (w T) ∈ Z`, depending continuously on `T`, and as `T → ∞` the points `w T` tend to `a`
+while the points `flow T (w T)` tend to `b`
 (`TauCeti.IsAdaptedPseudoGradient.exists_tendsto_eventually_flow_mem_of_isSliceChart`). When
 moreover `dim A ≤ ind q` and `dim Z + ind q ≤ dim M`, so that by transversality `A` and `Z` have
 the dimensions of `W^u(q)` and `W^s(q)` and the glued orbits are isolated, these orbits are unique
@@ -44,7 +44,9 @@ The proof flows `a` forward and `b` backward into a Morse box at `q`, where `X` 
 flow is the split hyperbolic flow. There the images of `A` and `Z` contain Lipschitz graphs
 `v ↦ (g v, v)` over the expanding factor and `u ↦ (u, k u)` over the contracting factor, by the
 inverse function theorem, and the fixed-time gluing of the split model
-(`TauCeti.eventually_existsUnique_splitQuadraticFlow_snd_eq`) joins them in every large time. For
+(`TauCeti.eventually_existsUnique_splitQuadraticFlow_snd_eq`) joins them in every large time, by a
+point of the first graph that depends continuously on the time
+(`TauCeti.eventually_continuousAt_of_splitQuadraticFlow_snd_eq`). For
 uniqueness, in complementary dimensions the images of `A` and `Z` are near these points nothing
 but such graphs (`TauCeti.exists_forall_norm_splitCoord_sub_le`), and an orbit between the two
 halves of the box cannot leave it, since `f` is below `f q` on the exit face and above it on the
@@ -54,7 +56,7 @@ entrance face; so every glued orbit is an orbit of the split model between the t
 
 * `TauCeti.IsAdaptedPseudoGradient.exists_tendsto_eventually_flow_mem_of_isSliceChart`: a
   configuration broken at a critical point between two transverse sets is glued by orbits of every
-  large length, converging to it.
+  large length, converging to it and depending continuously on the length.
 * `TauCeti.IsAdaptedPseudoGradient.eventually_eq_of_flow_mem_of_isSliceChart`: in complementary
   dimensions, the glued orbit of each large length is unique near the broken configuration.
 * `TauCeti.IsAdaptedPseudoGradient.eventually_existsUnique_flow_mem_of_isSliceChart`: exactly one
@@ -156,6 +158,28 @@ private theorem flow_flow_neg_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudo
     ← Flow.map_add]
   congr 1; ring
 
+/-- Reading the points `(g (y T), y T)` of a Lipschitz graph back on `M` through a Morse chart and
+flowing them for a fixed time is continuous at the times `T` where `y` is continuous with values
+inside the ball over which the graph is Lipschitz and read in the chart. -/
+private theorem continuousAt_flow_toChart_symm_graph (hX : IsAdaptedPseudoGradient f X) {q : M}
+    (φ : MorseChart E f q) {δ : ℝ} {K : NNReal}
+    {g : ({i // ¬φ.weight i = 1} → ℝ) → {i // φ.weight i = 1} → ℝ}
+    (hg : LipschitzOnWith K g (closedBall 0 δ))
+    (hgt : ∀ v ∈ closedBall 0 δ,
+      φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v))) ∈ φ.toChart.target)
+    {y : ℝ → {i // ¬φ.weight i = 1} → ℝ} {T t : ℝ} (hy : ContinuousAt y T) (hyT : y T ∈ ball 0 δ) :
+    ContinuousAt
+      (fun T ↦ hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm
+        (WithLp.toLp 2 (g (y T), y T)))))) T := by
+  have hgT : ContinuousAt g (y T) := hg.continuousOn.continuousAt (closedBall_mem_nhds_of_mem hyT)
+  have hz : ContinuousAt (fun T ↦ WithLp.toLp 2 (g (y T), y T)) T :=
+    (WithLp.prod_continuous_toLp 2 _ _).continuousAt.comp (f := fun T ↦ (g (y T), y T))
+      ((hgT.comp hy).prodMk hy)
+  exact (hX.flow.continuous_toFun t).continuousAt.comp (x := T)
+    ((φ.continuousAt_toChart_symm_coord_symm_splitCoord_symm
+      (hgt _ (ball_subset_closedBall hyT))).comp
+      (f := fun T ↦ WithLp.toLp 2 (g (y T), y T)) (x := T) hz)
+
 /-- **Gluing in a fixed time at a critical point.** Let `X` be a pseudo-gradient adapted to a
 Morse function `f` on a compact manifold, and `q` a critical point. Let `A` be a set through a
 point `a` of `W^s(q)`, flattened near `a` by a chart of the maximal atlas and transverse to
@@ -163,7 +187,8 @@ point `a` of `W^s(q)`, flattened near `a` by a chart of the maximal atlas and tr
 maximal atlas and transverse to `W^u(q)` at `b`. Then there are points `w T` of `A`, for all large
 `T`, which the flow carries in time `T` into `Z`, and as `T → ∞` the points `w T` tend to `a` while
 the points `flow T (w T)` tend to `b`: the configuration broken at `q` is glued by orbits of every
-large length. -/
+large length. The glued points depend continuously on the length: `w` is continuous at every large
+`T`. -/
 theorem exists_tendsto_eventually_flow_mem_of_isSliceChart (hX : IsAdaptedPseudoGradient f X)
     (hf : IsMorse 𝓘(ℝ, E) f) {q a b : M} {A Z : Set M} (ha : a ∈ hX.flow.stableSet q)
     (hb : b ∈ hX.flow.unstableSet q) {LA LZ : Submodule ℝ E}
@@ -176,7 +201,7 @@ theorem exists_tendsto_eventually_flow_mem_of_isSliceChart (hX : IsAdaptedPseudo
     (htrZ : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) Z b) ⊔
       Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet q) b) = ⊤) :
     ∃ w : ℝ → M, Tendsto w atTop (𝓝 a) ∧ Tendsto (fun T ↦ hX.flow T (w T)) atTop (𝓝 b) ∧
-      ∀ᶠ T in atTop, w T ∈ A ∧ hX.flow T (w T) ∈ Z := by
+      (∀ᶠ T in atTop, w T ∈ A ∧ hX.flow T (w T) ∈ Z) ∧ ∀ᶠ T in atTop, ContinuousAt w T := by
   obtain ⟨φ, ρ, hφ, hρ, hT, hloc⟩ :=
     hX.exists_morseChart_box hf (hX.mfderiv_eq_zero_of_mem_stableSet ha)
   have hε₁ : ∀ z, ‖z‖ ≤ ρ / 2 → φ.coord.symm z ∈ φ.toChart.target := fun z hz ↦
@@ -218,15 +243,21 @@ theorem exists_tendsto_eventually_flow_mem_of_isSliceChart (hX : IsAdaptedPseudo
         (by rw [hsq]; exact (hkpts _ hyη).1.le)
     exact ⟨(hgpts _ hyδ).2.2, hend, by rw [hend, hsq]; exact (hkpts _ hyη).2.2⟩
   -- Convergence, from the model.
-  obtain ⟨-, hstart, hfinish⟩ := tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq hg
+  obtain ⟨hy₀, hstart, hfinish⟩ := tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq hg
     hk hτ (y := y) ((eventually_ge_atTop T₀).mono fun T hT ↦ hy T hT)
+  -- The glued points depend continuously on the length, from the model.
+  have hycont : ∀ᶠ T in atTop, ContinuousAt y T :=
+    eventually_continuousAt_of_splitQuadraticFlow_snd_eq hg hk hτ (.of_forall fun _ ↦ by fun_prop)
+      ((eventually_ge_atTop T₀).mono fun T hT ↦ hy T hT)
   refine ⟨fun T ↦ hX.flow (-t₁) (Ψ (WithLp.toLp 2 (g (y T), y T))), ?_, ?_,
-    (eventually_ge_atTop T₀).mono fun T hT ↦ ⟨(hev T hT).1, (hev T hT).2.2⟩⟩
+    (eventually_ge_atTop T₀).mono fun T hT ↦ ⟨(hev T hT).1, (hev T hT).2.2⟩, ?_⟩
   · simpa only [Flow.map_neg_apply_map] using
       tendsto_flow_toChart_symm_coord_symm_splitCoord_symm hX φ (-t₁) ha₁φ (hg₀ ▸ hstart)
   · have h := tendsto_flow_toChart_symm_coord_symm_splitCoord_symm hX φ (-s₂) hb₁φ (hk₀ ▸ hfinish)
     rw [Flow.map_neg_apply_map] at h
     exact h.congr' ((eventually_ge_atTop T₀).mono fun T hT ↦ (hev T hT).2.1.symm)
+  · filter_upwards [hycont, hy₀.eventually (ball_mem_nhds 0 hδ)] with T hT hyT
+    exact hX.continuousAt_flow_toChart_symm_graph φ hg (fun v hv ↦ (hgpts v hv).2.1) hT hyT
 
 /-- **The glued orbits are unique.** In the setting of
 `exists_tendsto_eventually_flow_mem_of_isSliceChart`, suppose also that `A` and `Z` have the
@@ -327,8 +358,8 @@ theorem eventually_existsUnique_flow_mem_of_isSliceChart (hX : IsAdaptedPseudoGr
     ∃ Na ∈ 𝓝 a, ∃ Nb ∈ 𝓝 b, ∀ᶠ T in atTop, ∃! w, w ∈ A ∩ Na ∧ hX.flow T w ∈ Z ∩ Nb := by
   obtain ⟨Na, hNa, Nb, hNb, huniq⟩ := hX.eventually_eq_of_flow_mem_of_isSliceChart hf ha hb hφA hA
     haφA haA htrA hφZ hZ hbφZ hbZ htrZ hdimA hdimZ
-  obtain ⟨w, hwa, hwb, hw⟩ := hX.exists_tendsto_eventually_flow_mem_of_isSliceChart hf ha hb hφA
-    hA haφA haA htrA hφZ hZ hbφZ hbZ htrZ
+  obtain ⟨w, hwa, hwb, hw, -⟩ := hX.exists_tendsto_eventually_flow_mem_of_isSliceChart hf ha hb
+    hφA hA haφA haA htrA hφZ hZ hbφZ hbZ htrZ
   refine ⟨Na, hNa, Nb, hNb, ?_⟩
   filter_upwards [huniq, hw, hwa.eventually hNa, hwb.eventually hNb] with T hT ⟨hwA, hwZ⟩ hwN hwN'
   exact ⟨w T, ⟨⟨hwA, hwN⟩, hwZ, hwN'⟩, fun w' ⟨hw'A, hw'Z⟩ ↦ hT w' hw'A (w T) ⟨hwA, hwN⟩ hw'Z

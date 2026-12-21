@@ -45,7 +45,7 @@ noncomputable section
 
 namespace TauCeti.KLR
 
-open _root_.MvPolynomial TauCeti.MvPolynomial Module
+open _root_.MvPolynomial TauCeti.MvPolynomial Module BraidGroup
 
 variable {I k : Type*} {ν : I →₀ ℕ}
 
@@ -69,6 +69,14 @@ theorem mem_contentPolynomialInvariants {f : Seq ν → MvPolynomial (Fin ν.deg
     f ∈ contentPolynomialInvariants ν k ↔
       ∀ (w : Equiv.Perm (Fin ν.degree)) (i : Seq ν), f (w • i) = rename w (f i) := Iff.rfl
 
+/-- Invariance of fixed-content families can be tested on adjacent strand exchanges. -/
+theorem mem_contentPolynomialInvariants_iff_adjacent
+    {f : Seq ν → MvPolynomial (Fin ν.degree) k} :
+    f ∈ contentPolynomialInvariants ν k ↔
+      ∀ (r : Fin (ν.degree - 1)) (i : Seq ν),
+        f (transposition r • i) = rename (transposition r) (f i) :=
+  TauCeti.MvPolynomial.family_equivariant_iff_adjacent
+
 /-- Restrict an invariant family on all colour sequences to the sequences of content `ν`. -/
 def restrictInvariantPolynomialFamilies : invariantPolynomialFamilies I (Fin ν.degree) k →ₐ[k]
     contentPolynomialInvariants ν k :=
@@ -85,6 +93,12 @@ theorem restrictInvariantPolynomialFamilies_apply
     (f : invariantPolynomialFamilies I (Fin ν.degree) k) (i : Seq ν) :
     (restrictInvariantPolynomialFamilies f : Seq ν → MvPolynomial (Fin ν.degree) k) i =
       (f : (Fin ν.degree → I) → MvPolynomial (Fin ν.degree) k) i := (rfl)
+
+/-- Restriction precomposes the underlying polynomial family with the sequence coercion. -/
+@[simp]
+theorem val_restrictInvariantPolynomialFamilies
+    (f : invariantPolynomialFamilies I (Fin ν.degree) k) :
+    (restrictInvariantPolynomialFamilies f).val = fun i : Seq ν => f.val i := (rfl)
 
 /-- The invariant algebra of fixed-content polynomial families is the Young-subgroup invariant
 algebra at any chosen sequence. The equivalence evaluates the family at that sequence. -/

@@ -532,17 +532,7 @@ private theorem mem_interior_planarSurface {z : ℂ} (h : boundaryWeight g z < 1
     by_contra hk
     have : 1 ≤ holeWeight g k z := le_max_of_le_right (by linarith)
     linarith [holeWeight_le_boundaryWeight k z]
-  refine mem_interior.2 ⟨ball 0 (g + 1) ∩ ⋂ k : Fin g, (closedBall (holeCenter g k : ℂ) 2⁻¹)ᶜ,
-    fun w hw ↦ ?_,
-    isOpen_ball.inter (isOpen_iInter_of_finite fun _ ↦ isClosed_closedBall.isOpen_compl),
-    mem_ball_zero_iff.2 hout, mem_iInter.2 fun k ↦ ?_⟩
-  · rw [mem_inter_iff, mem_ball_zero_iff, mem_iInter] at hw
-    refine mem_planarSurface.2 ⟨hw.1.le, fun k ↦ ?_⟩
-    have := hw.2 k
-    rw [mem_compl_iff, mem_closedBall, dist_eq_norm, not_le] at this
-    exact this.le
-  · rw [mem_compl_iff, mem_closedBall, dist_eq_norm, not_le]
-    exact hhole k
+  exact mem_interior_planarSurface_of_norm_lt hout hhole
 
 /-- A point of the plane with boundary weight at least `1` is not an interior point of the planar
 surface. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 
 /-!
 # Evaluating the coinduced resolution at tuples of group elements
@@ -130,21 +131,21 @@ theorem resolutionEval_d_apply :
       rw [Function.comp_def, resolutionEval_succ_apply]
       simp [pow_succ, Fin.tail_def, Function.comp_def]
 
-/-- On values at tuples, the map `ContinuousCohomology.resolutionMap φ f`, `F ↦ f ∘ F ∘ φ`, induced
-by a continuous group homomorphism `φ : H →ₜ* G` and a morphism `f : res φ X ⟶ Y`, is
-`x ↦ f (F (φ x₀, …, φ xₙ₋₁))`. -/
+/-- On values at tuples, the map `TauCeti.ContinuousCohomology.resolutionResMap φ f`,
+`F ↦ f ∘ F ∘ φ`, induced by a continuous group homomorphism `φ : H →ₜ* G` and a morphism
+`f : res φ X ⟶ Y`, is `x ↦ f (F (φ x₀, …, φ xₙ₋₁))`. -/
 theorem resolutionEval_resolutionMap {H : Type v} [Group H] [TopologicalSpace H]
     [IsTopologicalGroup H] {X : TopRep.{max v w} k G} {Y : TopRep.{max v w} k H} (φ : H →ₜ* G)
     (f : res φ X ⟶ Y) :
     ∀ (n : ℕ) (F : (resolutionX X n).V) (x : Fin n → H),
-      resolutionEval Y n ((ContinuousCohomology.resolutionMap φ f n).hom F) x =
+      resolutionEval Y n ((TauCeti.ContinuousCohomology.resolutionResMap φ f n).hom F) x =
         f.hom (resolutionEval X n F fun i ↦ φ (x i))
   | 0, F, x => by
     rw [resolutionEval_zero_apply, resolutionEval_zero_apply,
-      ContinuousCohomology.resolutionMap_zero]
+      TauCeti.ContinuousCohomology.resolutionResMap_zero]
   | n + 1, F, x => by
     rw [resolutionEval_succ_apply, resolutionEval_succ_apply,
-      ContinuousCohomology.resolutionMap_succ]
+      TauCeti.ContinuousCohomology.resolutionMap_succ_apply]
     exact resolutionEval_resolutionMap φ f n _ (Fin.tail x)
 
 /-! ### Currying continuous functions on tuples -/

@@ -160,6 +160,15 @@ theorem coe_projectiveDeterminantComponent (n : ℕ) (x : projectiveDeterminant 
     (projectiveDeterminantComponent n x : ExteriorAlgebra R P) = rankIdempotent R P n • (x : _) :=
   (rfl)
 
+/-- The projections onto the rank loci jointly determine a determinant element. -/
+theorem projectiveDeterminant.ext_component {x y : projectiveDeterminant R P}
+    (h : ∀ n, projectiveDeterminantComponent n x = projectiveDeterminantComponent n y) :
+    x = y := by
+  apply Subtype.ext
+  rw [← sum_rankIdempotent_smul (P := P) (range_rankAtStalk_subset_toFinset R P) x.val,
+    ← sum_rankIdempotent_smul (P := P) (range_rankAtStalk_subset_toFinset R P) y.val]
+  exact Finset.sum_congr rfl fun n _ ↦ congrArg Subtype.val (h n)
+
 /-- Project an exterior power onto the part supported on the corresponding rank locus,
 viewed as a submodule of the determinant line. -/
 noncomputable def projectiveDeterminantOfExteriorPower (n : ℕ) :

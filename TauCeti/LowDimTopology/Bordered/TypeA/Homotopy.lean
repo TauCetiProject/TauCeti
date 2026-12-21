@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Hom
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded.ConeHom
 
 /-!
 # Homotopic morphisms of type `A` modules induce homotopic maps of box tensor products
@@ -113,8 +114,8 @@ theorem typeABoxMapOfHom_add_of_act_eq_zero (N : TypeDStructure d ι X)
     N.typeABoxMapOfHom (f + g) = N.typeABoxMapOfHom f + N.typeABoxMapOfHom g :=
   typeABoxMapOfHom_add_of_bound N f g (N.cone_matrixAct_eq_zero_of_act_eq_zero hM hM' hf)
     (N.cone_matrixAct_eq_zero_of_act_eq_zero hM hM' hg)
-    (N.cone_matrixAct_eq_zero_of_act_eq_zero hM hM' fun n hn => by
-      rw [UngradedAInfinityRightModuleHom.add_map, hf n hn, hg n hn, add_zero])
+    (N.cone_matrixAct_eq_zero_of_act_eq_zero hM hM' fun n hn =>
+      UngradedAInfinityRightModuleHom.add_map_eq_zero (hf n hn) (hg n hn))
 
 /-! ### The induced homotopy -/
 
@@ -226,14 +227,13 @@ theorem typeABoxMapOfHom_add_typeABoxMapOfHom_of_act_eq_zero (N : TypeDStructure
     N.typeABoxMapOfHom f φ + N.typeABoxMapOfHom g φ =
       N.typeABoxDifferential Mm' (N.typeABoxHomotopy H φ) +
         N.typeABoxHomotopy H (N.typeABoxDifferential Mm φ) := by
-  have hfg (n : ℕ) (hn : K ≤ n) : (f + g).map n = 0 := by
-    rw [UngradedAInfinityRightModuleHom.add_map, hf n hn, hg n hn, add_zero]
+  have hfg (n : ℕ) (hn : K ≤ n) : (f + g).map n = 0 :=
+    UngradedAInfinityRightModuleHom.add_map_eq_zero (hf n hn) (hg n hn)
   have hcone (n : ℕ) (hn : K ≤ n) : (f + g).cone.act n = 0 :=
     (f + g).cone_act_eq_zero (hM n hn) (hM' n hn) (hfg n hn)
   -- The component `id_{n+1}` of `(id, h)` vanishes only for `n ≥ 1`, so the bound is `K + 1`.
-  have hΦ (n : ℕ) (hn : K + 1 ≤ n) : H.toConeHom.map n = 0 := by
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.one_le_of_lt hn)
-    ext a m <;> simp [hH (n + 1) (by omega)]
+  have hΦ (n : ℕ) (hn : K + 1 ≤ n) : H.toConeHom.map n = 0 :=
+    H.toConeHom_map_eq_zero (by omega) (hH n (by omega))
   have hM₁ (n : ℕ) (hn : K + 1 ≤ n) : Mm.act n = 0 := hM n (by omega)
   have hcone₁ (n : ℕ) (hn : K + 1 ≤ n) : (f + g).cone.act n = 0 := hcone n (by omega)
   exact typeABoxMapOfHom_add_typeABoxMapOfHom_of_bound N H (K := K + 1)
