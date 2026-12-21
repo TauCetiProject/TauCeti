@@ -40,7 +40,7 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 theorem Ideal.finite_torsionBySet_primaryComponent_characterModule (I J : Ideal R)
     [Finite (M ⧸ (J • ⊤ : Submodule R M))] :
     Finite (torsionBySet R (I.primaryComponent (CharacterModule M)) J) := by
-  have := Finite.of_equiv _ (quotientSMulTopEquiv M J).toEquiv
+  have := Finite.of_equiv _ (quotientSMulTopDualEquiv M J).toEquiv
   let f := (I.primaryComponent (CharacterModule M)).subtype
   refine Finite.of_injective (f.torsionByIdeal J) ?_
   rw [LinearMap.injective_torsionByIdeal_iff, ker_subtype]
@@ -91,7 +91,7 @@ private theorem exists_eval_mod (I : Ideal R) (n : ℕ)
     ∃ x : M, ∀ χ : I.primaryComponent (CharacterModule M),
       χ.val ∈ torsionBySet R (CharacterModule M) ↑(I ^ n) → χ.val x = ψ χ := by
   let Q := (I ^ n • ⊤ : Submodule R M)
-  let e := quotientSMulTopEquiv M (I ^ n)
+  let e := quotientSMulTopDualEquiv M (I ^ n)
   let i : torsionBySet R (CharacterModule M) ↑(I ^ n) →ₗ[R]
       I.primaryComponent (CharacterModule M) :=
     inclusion fun χ hχ ↦ (I.primaryComponent_mem _ _).mpr ⟨n, hχ⟩
@@ -100,7 +100,7 @@ private theorem exists_eval_mod (I : Ideal R) (n : ℕ)
   refine ⟨x, fun χ hχ ↦ ?_⟩
   simpa only [e, i, inclusion_apply, mkQ_apply, LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-    Ideal.quotientSMulTopEquiv_symm_apply_mk] using hq (e.symm ⟨χ.val, hχ⟩)
+    Ideal.quotientSMulTopDualEquiv_symm_apply_mk] using hq (e.symm ⟨χ.val, hχ⟩)
 
 /-- If all reductions are finite, adic precompleteness suffices for every character
 of the adic dual to be evaluation at a point. -/
@@ -222,14 +222,14 @@ noncomputable def discreteEvalEquiv (hI : I.FG) (hM : I.primaryComponent M = ⊤
   obtain ⟨n, hn⟩ := (I.primaryComponent_mem _ _).mp ψ.property
   -- Descend ψ to the reduction of the dual and transport it to a character of M[Iⁿ]⁺.
   let e := torsionBySetDualEquiv M (I := I ^ n) hI.pow
-  let φ := (quotientSMulTopEquiv (CharacterModule M) (I ^ n)).symm ⟨ψ.val, hn⟩
+  let φ := (quotientSMulTopDualEquiv (CharacterModule M) (I ^ n)).symm ⟨ψ.val, hn⟩
   have := hI.finite_torsionBySet_pow (M := M) n
   obtain ⟨x, hx⟩ := exists_eval_pullback e.symm.toLinearMap.toAddMonoidHom φ
   refine ⟨x.val, ?_⟩
   ext χ
   simpa only [e, φ, CharacterModule.discreteEval_apply, LinearMap.toAddMonoidHom_coe,
     LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply, torsionBySetDualEquiv_apply_mk,
-    Ideal.quotientSMulTopEquiv_symm_apply_mk] using hx (e (Submodule.Quotient.mk χ))
+    Ideal.quotientSMulTopDualEquiv_symm_apply_mk] using hx (e (Submodule.Quotient.mk χ))
 
 /-- The discrete biduality isomorphism is evaluation, without any choice of trace. -/
 @[simp]

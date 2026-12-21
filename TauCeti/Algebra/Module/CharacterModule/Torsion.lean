@@ -56,7 +56,7 @@ theorem Ideal.range_dual_mkQ_smul_top (I : Ideal R) :
 
 variable (M) in
 /-- Characters of the reduction, identified by pullback with the torsion in the dual. -/
-noncomputable def TauCeti.CharacterModule.quotientSMulTopEquiv (I : Ideal R) :
+noncomputable def TauCeti.CharacterModule.quotientSMulTopDualEquiv (I : Ideal R) :
     CharacterModule (M ⧸ (I • ⊤ : Submodule R M)) ≃ₗ[R]
       torsionBySet R (CharacterModule M) I :=
   (LinearEquiv.ofInjective _ (dual_injective_of_surjective _ (mkQ_surjective _))).trans
@@ -64,17 +64,17 @@ noncomputable def TauCeti.CharacterModule.quotientSMulTopEquiv (I : Ideal R) :
 
 /-- The character corresponding to a character on the reduction evaluates by reduction. -/
 @[simp]
-theorem Ideal.quotientSMulTopEquiv_apply (I : Ideal R)
+theorem Ideal.quotientSMulTopDualEquiv_apply (I : Ideal R)
     (χ : CharacterModule (M ⧸ (I • ⊤ : Submodule R M))) (x : M) :
-    (quotientSMulTopEquiv M I χ).val x = χ (Submodule.Quotient.mk x) :=
+    (quotientSMulTopDualEquiv M I χ).val x = χ (Submodule.Quotient.mk x) :=
   (rfl)
 
 /-- Evaluate the descended character on a representative. -/
 @[simp]
-theorem Ideal.quotientSMulTopEquiv_symm_apply_mk (I : Ideal R)
+theorem Ideal.quotientSMulTopDualEquiv_symm_apply_mk (I : Ideal R)
     (χ : torsionBySet R (CharacterModule M) I) (x : M) :
-    (quotientSMulTopEquiv M I).symm χ (Submodule.Quotient.mk x) = χ.val x := by
-  rw [← I.quotientSMulTopEquiv_apply, LinearEquiv.apply_symm_apply]
+    (quotientSMulTopDualEquiv M I).symm χ (Submodule.Quotient.mk x) = χ.val x := by
+  rw [← I.quotientSMulTopDualEquiv_apply, LinearEquiv.apply_symm_apply]
 
 /-- Congruence modulo `IM` can be tested against the characters killed by `I`. -/
 theorem Ideal.smodEq_iff_forall_torsionBySet (I : Ideal R) {x y : M} :
@@ -88,9 +88,9 @@ theorem Ideal.smodEq_iff_forall_torsionBySet (I : Ideal R) {x y : M} :
     rw [SModEq.def]
     apply TauCeti.CharacterModule.eval_injective
     ext χ
-    have he := h _ (quotientSMulTopEquiv M I χ).property
-    exact (I.quotientSMulTopEquiv_apply χ x).symm.trans
-      (he.trans (I.quotientSMulTopEquiv_apply χ y))
+    have he := h _ (quotientSMulTopDualEquiv M I χ).property
+    exact (I.quotientSMulTopDualEquiv_apply χ x).symm.trans
+      (he.trans (I.quotientSMulTopDualEquiv_apply χ y))
 
 /-- The kernel of restriction to `M[I]` consists of sums of ideal multiples of characters.
 Finite generation lets us realize `M[I]` as the kernel of a map to a *finite* product. -/
