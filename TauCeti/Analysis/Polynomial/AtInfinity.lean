@@ -11,19 +11,16 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import TauCeti.Analysis.Polynomial.Basic
 import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.MeasureTheory.Integral.Asymptotics
 
 /-!
 # Complex polynomials at infinity
 
-A polynomial `P` over a normed field satisfies `P z / z ^ P.natDegree → P.leadingCoeff` along
-`Bornology.cobounded`; consequently, if `‖p z / q z‖` is bounded on an unbounded set then
-`p.natDegree ≤ q.natDegree`. As a corollary, a monic complex polynomial `P` of degree `m`
-satisfies `P z / z ^ m → 1` as `z → ∞` in the cocompact filter of `ℂ`, which is uniform in the
-argument of `z`. For every complex polynomial,
+A monic complex polynomial `P` of degree `m` satisfies `P z / z ^ m → 1` as `z → ∞` in the
+cocompact filter of `ℂ`, which is uniform in the argument of `z`. For every complex polynomial,
 `‖P'‖² / (1 + ‖P‖²)²` is integrable and square integrable on the plane, and when `P` is
 nonconstant `(1 + ‖P‖²)⁻¹` is square integrable: the first function and the square of the second
 decay like `‖z‖ ^ (-4)` or faster at infinity, while `(1 + ‖P‖²)⁻¹` itself decays only like
@@ -34,9 +31,6 @@ The polynomial input is Mathlib's `Polynomial.isEquivalent_cobounded_leading_mon
 
 ## Main results
 
-* `Polynomial.tendsto_eval_div_pow_natDegree_cobounded`: `P z / z ^ P.natDegree → P.leadingCoeff`.
-* `Polynomial.natDegree_le_of_forall_norm_eval_div_le`: a bounded quotient `p / q` on an
-  unbounded set forces `p.natDegree ≤ q.natDegree`.
 * `Polynomial.Monic.tendsto_eval_div_pow_natDegree_cocompact`: `P z / z ^ m → 1`.
 * `Polynomial.integrable_norm_derivative_eval_sq_div_one_add_norm_eval_sq_sq`:
   `‖P'‖² / (1 + ‖P‖²)²` is integrable.
@@ -83,59 +77,12 @@ open Asymptotics Filter MeasureTheory Topology
 
 variable {P : Polynomial ℂ}
 
-/-- Every polynomial `P` over a normed field `𝕜` satisfies
-`P z / z ^ P.natDegree → P.leadingCoeff` along `Bornology.cobounded 𝕜`. -/
-theorem tendsto_eval_div_pow_natDegree_cobounded {𝕜 : Type*} [NormedField 𝕜] (P : Polynomial 𝕜) :
-    Tendsto (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree)
-      (Bornology.cobounded 𝕜) (𝓝 P.leadingCoeff) := by
-  have heq : (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded 𝕜]
-      fun z : 𝕜 ↦ P.leadingCoeff * z ^ P.natDegree / z ^ P.natDegree :=
-    Polynomial.isEquivalent_cobounded_leading_monomial.div .refl
-  have heq' : (fun z : 𝕜 ↦ P.eval z / z ^ P.natDegree) ~[Bornology.cobounded 𝕜]
-      Function.const 𝕜 P.leadingCoeff := by
-    refine heq.trans (Filter.EventuallyEq.isEquivalent ?_)
-    filter_upwards [Bornology.eventually_ne_cobounded (0 : 𝕜)] with z hz
-    exact mul_div_cancel_right₀ _ (pow_ne_zero _ hz)
-  exact heq'.tendsto_const
-
 /-- A monic complex polynomial of degree `m` is asymptotic to `z ^ m` at infinity:
 `P z / z ^ m → 1` in the cocompact filter. -/
 theorem Monic.tendsto_eval_div_pow_natDegree_cocompact (hP : P.Monic) :
     Tendsto (fun z ↦ P.eval z / z ^ P.natDegree) (cocompact ℂ) (𝓝 1) := by
   simpa [hP.leadingCoeff, Metric.cobounded_eq_cocompact] using
     tendsto_eval_div_pow_natDegree_cobounded P
-
-/-- If `p, q : Polynomial 𝕜` over a normed field `𝕜` with `q ≠ 0` and `‖p.eval z / q.eval z‖` is
-bounded on an unbounded set `S ⊆ 𝕜`, then `p.natDegree ≤ q.natDegree`. -/
-theorem natDegree_le_of_forall_norm_eval_div_le {𝕜 : Type*} [NormedField 𝕜] {p q : Polynomial 𝕜}
-    (hq : q ≠ 0) {S : Set 𝕜} (hS : ¬ Bornology.IsBounded S) {c : ℝ}
-    (hc : ∀ z ∈ S, ‖p.eval z / q.eval z‖ ≤ c) :
-    p.natDegree ≤ q.natDegree := by
-  classical
-  by_contra! hlt
-  -- By Mathlib's little-o comparison, eventually ‖q z‖ ≤ ε ‖p z‖ with ε = 1 / (|c| + 1);
-  -- off a bounded set (where also q z ≠ 0) this forces ‖p z / q z‖ > c.
-  have hε : (0 : ℝ) < 1 / (|c| + 1) := by positivity
-  have hlo := (isLittleO_cobounded_of_degree_lt (degree_lt_degree hlt)).def hε
-  have hqz : ∀ᶠ z : 𝕜 in Bornology.cobounded 𝕜, q.eval z ≠ 0 :=
-    Filter.mem_of_superset (Bornology.isBounded_def.mp q.roots.toFinset.finite_toSet.isBounded)
-      fun z hz hq0 ↦ hz (by simpa [mem_roots hq] using hq0)
-  refine hS (Bornology.isBounded_def.mpr ?_)
-  filter_upwards [hlo, hqz] with z hle hq0 hzS
-  have hqpos : 0 < ‖q.eval z‖ := norm_pos_iff.mpr hq0
-  have hpq : ‖p.eval z‖ ≤ c * ‖q.eval z‖ := by
-    have := hc z hzS
-    rwa [norm_div, div_le_iff₀ hqpos] at this
-  have hcq : c * ‖q.eval z‖ ≤ |c| * (1 / (|c| + 1) * ‖p.eval z‖) :=
-    (mul_le_mul_of_nonneg_right (le_abs_self c) hqpos.le).trans
-      (mul_le_mul_of_nonneg_left hle (abs_nonneg c))
-  have hppos : 0 < ‖p.eval z‖ := by
-    by_contra! h0
-    nlinarith [norm_nonneg (p.eval z)]
-  have : |c| * (1 / (|c| + 1) * ‖p.eval z‖) < ‖p.eval z‖ := by
-    rw [← mul_assoc, mul_one_div]
-    exact mul_lt_of_lt_one_left hppos ((div_lt_one (by positivity)).mpr (lt_add_one _))
-  linarith
 
 -- Polynomial growth bounds at infinity: `‖z‖ ^ m ≤ c ‖P z‖` for `m ≥ 1`, and
 -- `‖A z‖ ≤ c ‖z‖ ^ (deg A)`, `‖B z‖ ≤ c ‖z‖ ^ (deg B)`.
