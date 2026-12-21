@@ -164,9 +164,9 @@ noncomputable def homStupidFiltrationSubmodule : Submodule R (Z ⟶ (Q.obj K)⟦
 additive subgroup `homStupidFiltration Z K p n`. -/
 @[simp]
 lemma homStupidFiltrationSubmodule_toAddSubgroup :
-    (homStupidFiltrationSubmodule R Z K p n).toAddSubgroup = homStupidFiltration Z K p n := by
-  ext x
-  simp [homStupidFiltrationSubmodule, mem_homStupidFiltration]
+    (homStupidFiltrationSubmodule R Z K p n).toAddSubgroup = homStupidFiltration Z K p n :=
+  LinearMap.range_toAddSubgroup (Linear.rightComp R Z
+    ((Q.map (K.ιStupidTrunc (ComplexShape.embeddingUpIntGE p)))⟦n⟧'))
 
 end Linear
 
