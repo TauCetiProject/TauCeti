@@ -48,7 +48,11 @@ component at `p` of `φ_! α` vanishes exactly when the component of `α` at `r`
 (`IsMorseSmaleMap.dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`).
 
 When the loops act on the coefficients through their augmentation, or on the target of a morphism
-from the coefficients, the class of the entry acts there by its augmentation, a unit of `R`
+from the coefficients, the class of the entry acts there by its augmentation, so over any ring the
+Umkehr map multiplies the component at the maximum, read through the morphism, by the sign of the
+two Poincaré dualities times that augmentation
+(`cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`). Along a single
+configuration with a unit coefficient the augmentation is a unit of `R`
 (`isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single`). Over a ring whose only
 unit is `1`, such as `ZMod 2`, both this unit and the sign of the two Poincaré dualities are `1`,
 and the Umkehr map keeps the component at the maximum, read through the morphism (in the
@@ -77,6 +81,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   that entry.
 * `dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_single`: the Umkehr map
   then preserves exactly the classes with nonzero component at the maximum.
+* `cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`: for coefficients mapped
+  to a system on which the loops act through their augmentation, the Umkehr map multiplies the
+  component at the maximum by the sign of the two Poincaré dualities times the augmentation of the
+  entry.
 * `IsMorseSmaleMap.dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: the same for a
   Morse–Smale map and a continuation chain system representing fundamental classes.
 * `IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: for the inclusion of a point, the
@@ -286,6 +294,76 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_s
       hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hzmax hu hc)
     α
 
+include hxmax hzmax in
+/-- **Through a morphism to a system on which the loops act through their augmentation, the
+Umkehr map multiplies the component at the maximum by a scalar.** Under the hypotheses of
+`coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`, over any ring, let the coefficients `𝓖`
+map, by a morphism `ψ : 𝓖 → 𝓕`, to a DG local system `𝓕` on which the loops act through their
+augmentation `ε`, as `C_*(F')` maps to `C_*(F)` for the trivial fibration `Y × F → Y`. Then the
+class of the entry `νᵀ z_max x_max` acts on the cohomology of `𝓕` by `ε(νᵀ z_max x_max)`, so
+`ψ` sends the component at the maximum `x_max` of `φ_! α` (`dgMorseComplexUmkehrHom`), read in the
+cohomology of `𝓖`, to
+
+`ψ(m₀(φ_! α)) = (-1)^(n' k) (-1)^(n (k + n' - n)) ε(νᵀ z_max x_max) ψ(m₁(α))`,
+
+where `m₁` is the component at the maximum `z_max`. Along a single configuration with a unit
+coefficient, `ε(νᵀ z_max x_max)` is a unit
+(`isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single`). -/
+theorem cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom
+    {𝓖 : DGLocalSystem Y y₀ R} (ψ : 𝓖 ⟶ 𝓕)
+    (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (β : 𝓕),
+      MulOpposite.op a • β = loopChainAugmentation Y y₀ R a • β)
+    (hν : ∀ z : criticalPoints 𝓘(ℝ, E') (-f₁),
+      manifoldMorseIndex 𝓘(ℝ, E') (-f₁) z = finrank ℝ E' → z ≠ zmax →
+      (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+        Tm T).ν (Set.equivOfEq criticalPoints_neg z) (Set.equivOfEq criticalPoints_neg xmax) = 0)
+    {k : ℤ}
+    (α : ((hX₁.neg hf₁).dgMorseComplex hf₁.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁)
+        𝓖).homology k) (w : 𝓕.isDGRightModule.cycles)
+    (hw : (Submodule.Quotient.mk w : 𝓕.isDGRightModule.Cohomology) =
+      DGRightModuleHom.cohomologyMap ψ ((hX₁.neg hf₁).dgMorseMaxComponent hf₁.neg
+        (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+          (Set.equivOfEq criticalPoints_neg x) y :
+          Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+        (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+        (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+        (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓖 hzmax k α :
+          𝓖.isDGRightModule.Cohomology)) :
+    DGRightModuleHom.cohomologyMap ψ (DGRightModuleCat.restrictScalarsCohomologyEquiv
+        (loopChainMap R g hg) 𝓖
+        ((hX₀.neg hf₀).dgMorseMaxComponent hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀) ((DGLocalSystem.pullback R g hg).obj 𝓖)
+          hxmax (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))
+          (((HomologicalComplex.homologyFunctor _ _ 0).shiftMap
+            (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+              hg H Tm T 𝓖) k (k + ((finrank ℝ E' : ℤ) - finrank ℝ E)) (add_comm _ _)).hom α))) =
+      (((finrank ℝ E' : ℤ) * k).negOnePow *
+          ((finrank ℝ E : ℤ) * (k + ((finrank ℝ E' : ℤ) - finrank ℝ E))).negOnePow) •
+        (Submodule.Quotient.mk ⟨loopChainAugmentation Y y₀ R
+          ((hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+            hg H Tm T).ν (Set.equivOfEq criticalPoints_neg zmax)
+              (Set.equivOfEq criticalPoints_neg xmax)) • (w : 𝓕),
+          𝓕.isDGRightModule.mem_cycles.mpr (by
+            rw [map_smul, 𝓕.isDGRightModule.mem_cycles.mp w.property, smul_zero])⟩ :
+          𝓕.isDGRightModule.Cohomology) := by
+  rw [coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+    hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓖 hxmax hzmax hν, map_zsmul_unit,
+    DGRightModuleHom.cohomologyMap_cohomologyAction, ← hw,
+    ContinuationCocycle.indexClassicalClass_def, IsDGRightModule.cohomologyAction_mk_quotientMk]
+  -- Through `ψ`, the entry acts on `𝓕` by its augmentation.
+  refine congrArg (_ • ·) (congrArg Submodule.Quotient.mk (Subtype.ext ?_))
+  rw [Submodule.coe_smul, IsDGAlgebra.cycles_op_smul_def, h𝓕]
+
 end Entry
 
 /-! ### Morse–Smale maps and representing continuation chain systems -/
@@ -344,9 +422,9 @@ namespace IsMorseSmaleMap
 
 variable {hX₀ φ hX₁} (h : IsMorseSmaleMap hX₀ hX₁ φ)
 
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
-  [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-include h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ hxmax in
+omit [Countable ι] [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))]
+  [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
+include h h₀ h₁ hf₀ hc₀ hc₁ hxmax in
 /-- From the minimum `x_max` of `f₀`, a continuation chain system representing classes of the
 continuation spaces, fundamental from `x_max` to the minimum `z_max` of `f₁` whose stable manifold
 contains `φ x_max`, has as `0`-chain to `z_max` a unit multiple of the single configuration, and the
@@ -381,10 +459,8 @@ private theorem exists_chain_eq_single_and_chain_eq_zero
     ext v
     rw [Subsingleton.elim v u, Finsupp.single_eq_same]
   -- A fundamental chain of that point has unit augmentation, its coefficient at `u`.
-  have hc := h.isUnit_loopChainAugmentation_morseContinuationCocycle_ν h₀ h₁ hf₀ hc₀ hc₁ hdense₀
-    hdense₁ hθφ hθ T (θ.comp φ) (fun _ ↦ rfl) hT hp hpr hμ
-  rw [loopChainAugmentation_morseContinuationCocycle_ν,
-    NormalizedCubicalChain.augment_eq_zeroEquiv_apply _ _ u] at hc
+  have hc := h.isUnit_augment_chain_of_isRepresenting h₀ h₁ hf₀ hc₀ hc₁ T hT hp hpr hμ
+  rw [h.augment_chain_eq_zeroEquiv_apply h₀ h₁ hf₀ hc₀ hc₁ (T := T) hp u] at hc
   refine ⟨⟨u, _, hu, hc⟩, fun z hz ↦ ?_⟩
   -- From `p`, the only nonempty continuation space is the one to `r`, so the others carry the
   -- zero chain.
@@ -440,7 +516,7 @@ theorem dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff
           (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓕 hzmax k α = 0 := by
   obtain ⟨⟨u, c, hu, hc⟩, hz⟩ := h.exists_chain_eq_single_and_chain_eq_zero h₀ h₁ hf₀ hf₁ hc₀
-    hc₁ hdense₀ hdense₁ hθφ hθ T hxmax hT hμ hφ
+    hc₁ T hxmax hT hμ hφ
   exact dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff_of_eq_single hX₀ φ hX₁ h₀
     h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax
     (fun z _ hne ↦ hz z hne) hu hc α
@@ -458,8 +534,9 @@ If `1` is the only unit of `R`, as for `ZMod 2`, then the component at the maxim
 the maximum `z_max` have the same image under `ψ` in the cohomology of `𝓕`; when `ψ` is injective
 on cohomology, as transport is, they are equal. Over a general ring the two differ by a unit, the
 sign of the two Poincaré dualities times the augmentation of the entry `νᵀ z_max x_max`
-(`coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`,
-`isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single`). -/
+(`cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom`,
+`isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single`), and this theorem is
+the case where both are `1`. -/
 theorem
     cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_of_subsingleton_units
     [Subsingleton Rˣ] {𝓖 : DGLocalSystem Y y₀ R} (ψ : 𝓖 ⟶ 𝓕)
@@ -501,20 +578,7 @@ theorem
           (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓖 hzmax k α :
         𝓖.isDGRightModule.Cohomology) := by
   obtain ⟨⟨u, c, hu, hc⟩, hz⟩ := h.exists_chain_eq_single_and_chain_eq_zero h₀ h₁ hf₀ hf₁ hc₀
-    hc₁ hdense₀ hdense₁ hθφ hθ T hxmax hT hμ hφ
-  -- The entries from the other minima of `f₁` vanish, so only the entry `νᵀ z_max x_max` acts.
-  rw [coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-    hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓖 hxmax hzmax (fun z _ hne ↦ by
-      rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_chain_eq_zero
-        hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
-        (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) (hz z hne)]
-      simp)]
-  -- In `R`, `-1 = 1` and the unit augmentation of the entry is `1`.
-  have h1 : (-1 : R) = 1 := isUnit_neg_one.eq_one
-  have hε := (isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single hX₀ φ hX₁ h₀ h₁
-    hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hu hc).eq_one
-  rw [map_zsmul_unit, DGRightModuleHom.cohomologyMap_cohomologyAction]
-  -- Through `ψ`, the entry acts on the cohomology of `𝓕` by its augmentation.
+    hc₁ T hxmax hT hμ hφ
   obtain ⟨w, hw⟩ := Submodule.Quotient.mk_surjective _
     (DGRightModuleHom.cohomologyMap ψ (((hX₁.neg hf₁).dgMorseMaxComponent hf₁.neg
       (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
@@ -524,21 +588,22 @@ theorem
       (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
       (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁) 𝓖 hzmax k α :
         𝓖.isDGRightModule.Cohomology)))
-  rw [← hw, ContinuationCocycle.indexClassicalClass_def,
-    IsDGRightModule.cohomologyAction_mk_quotientMk]
-  have hfix : ∀ z : (loopChain_isDGAlgebra Y y₀ R).cycles,
-      loopChainAugmentation Y y₀ R z = 1 → MulOpposite.op z • w = w := fun z hz ↦
-    Subtype.ext (by rw [Submodule.coe_smul, IsDGAlgebra.cycles_op_smul_def, h𝓕, hz, one_smul])
-  have hsign : ∀ s : ℤˣ, s • (Submodule.Quotient.mk w : 𝓕.isDGRightModule.Cohomology) =
-      Submodule.Quotient.mk w := by
-    intro s
-    rcases Int.units_eq_one_or s with rfl | rfl
-    · exact one_smul _ _
-    · rw [Units.neg_smul, one_smul, ← Submodule.Quotient.mk_neg]
-      congr 1
-      exact Subtype.ext (by rw [Submodule.coe_neg, ← neg_one_smul R (w : 𝓕), h1, one_smul])
-  rw [hfix _ hε]
-  exact hsign _
+  -- The entries from the other minima of `f₁` vanish, so only the entry `νᵀ z_max x_max` acts,
+  -- by its augmentation.
+  rw [cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom hX₀ φ hX₁ h₀ h₁ hf₀
+    hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T 𝓕 hxmax hzmax ψ h𝓕 (fun z _ hne ↦ by
+      rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_chain_eq_zero
+        hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T
+        (hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax) (hz z hne)]
+      simp) α w hw, ← hw, IsDGRightModule.units_smul_quotientMk]
+  -- Compare representatives; `dsimp only` reduces the values of the anonymous cycles.
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  dsimp only
+  -- In `R`, the augmentation of the entry is a unit and so `1`, and so is the image of the sign.
+  have hs : ∀ s : ℤˣ, ((s : ℤ) : R) = 1 := fun s ↦ ((Units.isUnit s).map (Int.castRingHom R)).eq_one
+  rw [Units.smul_def, ← Int.cast_smul_eq_zsmul R, hs, one_smul,
+    (isUnit_loopChainAugmentation_morseDirectCochainCocycle_ν_of_eq_single hX₀ φ hX₁ h₀ h₁ hf₀ hf₁
+      hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hxmax hu hc).eq_one, one_smul]
 
 include h hxmax hzmax in
 /-- **The shriek map of the inclusion of a point is detected by the component at the maximum.** Let
