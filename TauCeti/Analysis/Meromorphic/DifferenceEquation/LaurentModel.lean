@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
 public import TauCeti.Algebra.Module.LinearMap.Iterate
-public import TauCeti.Algebra.Category.FrobeniusModuleCat.InvariantLattice
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Analysis.Meromorphic.RatFunc
 public import TauCeti.LinearAlgebra.End.OrbitSpan
@@ -376,14 +376,8 @@ theorem laurentModelComparison_naturality (r : ℕ) (a : ℤ)
     (FrobeniusModuleCat.extendScalars laurentScalarMap (ofLaurentPolynomial_comp_rescale q)).map
         ((laurentModelFunctor q r a).map φ) ≫ laurentModelComparison N r a =
       laurentModelComparison M r a ≫ φ := by
-  apply FrobeniusModuleCat.hom_ext
-  refine ModuleCat.ExtendScalars.hom_ext fun v ↦ ?_
-  simp only [FrobeniusModuleCat.comp_hom_f]
-  -- The scalar-extension tensor is typed on the underlying module of the Frobenius base change.
-  erw [ModuleCat.comp_apply (laurentModelComparison M r a).hom.f φ.hom.f,
-    ModuleCat.comp_apply, FrobeniusModuleCat.extendScalars_map_hom_f,
-    ModuleCat.ExtendScalars.map_tmul, laurentModelComparison_tmul,
-    laurentModelComparison_tmul, one_smul, one_smul, laurentModelFunctor_map_val]
+  exact FrobeniusModuleCat.restrictToSubmoduleComparison_naturality laurentScalarMap
+    (ofLaurentPolynomial_comp_rescale q) φ (fun _ hv ↦ map_mem_laurentModelSubmodule φ r a hv)
 
 /-- The natural transformation from `laurentModelFunctor q r a` followed by scalar extension
 to the identity functor on local `q`-difference modules. Its component at `M` is
