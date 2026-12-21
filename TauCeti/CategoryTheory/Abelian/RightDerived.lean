@@ -111,6 +111,37 @@ lemma InjectiveResolution.isoRightDerivedObj_inv_comp_rightDerived_app {F G : C 
         (P.isoRightDerivedObj G n).inv := by
   rw [P.rightDerived_app_eq, Iso.inv_hom_id_assoc, HomologicalComplex.homologyFunctor_map]
 
+private theorem toRightDerivedZero_comp_of_cochainMap {C' : Type*} [Category* C'] [Abelian C']
+    [HasInjectiveResolutions C'] {F : C ⥤ D} {G : C' ⥤ D} [F.Additive] [G.Additive]
+    {X : C} {Y : C'} (I : InjectiveResolution X) (J : InjectiveResolution Y)
+    (c : (F.mapHomologicalComplex _).obj I.cocomplex ⟶
+      (G.mapHomologicalComplex _).obj J.cocomplex) (a : F.obj X ⟶ G.obj Y)
+    (hc : F.map (I.ι.f 0) ≫ c.f 0 = a ≫ G.map (J.ι.f 0)) :
+    F.toRightDerivedZero.app X ≫ ((I.isoRightDerivedObj F 0).hom ≫
+      HomologicalComplex.homologyMap c 0 ≫ (J.isoRightDerivedObj G 0).inv) =
+      a ≫ G.toRightDerivedZero.app Y := by
+  have hcycles : I.toRightDerivedZero' F ≫ HomologicalComplex.cyclesMap c 0 =
+      a ≫ J.toRightDerivedZero' G := by
+    rw [← cancel_mono (HomologicalComplex.iCycles _ _)]
+    simpa only [Category.assoc, HomologicalComplex.cyclesMap_i,
+      InjectiveResolution.toRightDerivedZero'_comp_iCycles,
+      InjectiveResolution.toRightDerivedZero'_comp_iCycles_assoc] using hc
+  rw [I.toRightDerivedZero_eq F, J.toRightDerivedZero_eq G]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc, HomologicalComplex.isoHomologyπ_hom]
+  rw [HomologicalComplex.homologyπ_naturality_assoc, reassoc_of% hcycles]
+
+/-- The canonical maps to the zeroth right derived functors commute with a natural
+transformation between additive functors. -/
+@[reassoc]
+theorem NatTrans.toRightDerivedZero_app_comp_rightDerived_app {F G : C ⥤ D}
+    [F.Additive] [G.Additive] (α : F ⟶ G) (X : C) :
+    F.toRightDerivedZero.app X ≫ (α.rightDerived 0).app X =
+      α.app X ≫ G.toRightDerivedZero.app X := by
+  let I := injectiveResolution X
+  let c := (NatTrans.mapHomologicalComplex α (ComplexShape.up ℕ)).app I.cocomplex
+  rw [I.rightDerived_app_eq α 0, HomologicalComplex.homologyFunctor_map]
+  exact toRightDerivedZero_comp_of_cochainMap I I c (α.app X) (α.naturality (I.ι.f 0))
+
 /-- Right derived functors of an additive functor are additive. -/
 instance Functor.additive_rightDerived (F : C ⥤ D) [F.Additive] (q : ℕ) :
     (F.rightDerived q).Additive :=
@@ -591,16 +622,12 @@ theorem toRightDerivedZero_app_comp_rightDerivedPrecompIso_hom_app (F'' : C' ⥤
     dsimp only [c, HomologicalComplex.comp_f, NatTrans.mapHomologicalComplex_app_f,
       mapHomologicalComplexCompIso_inv_app_f, Iso.refl_inv, NatTrans.id_app]
     exact Category.comp_id _
-  -- on degree-zero cycles, `c` carries the augmentation of `I` to that of `J`
-  have hcycles : I.toRightDerivedZero' F ≫ HomologicalComplex.cyclesMap c 0 =
-      e'.hom.app X ≫ J.toRightDerivedZero' F'' := by
-    rw [← cancel_mono (HomologicalComplex.iCycles _ _)]
-    simp only [Category.assoc, InjectiveResolution.toRightDerivedZero'_comp_iCycles,
-      HomologicalComplex.cyclesMap_i, hc, J, mapInjectiveResolution_ι_f_zero]
-    exact (I.toRightDerivedZero'_comp_iCycles_assoc F _).trans (e'.hom.naturality (I.ι.f 0))
-  rw [I.toRightDerivedZero_eq F, J.toRightDerivedZero_eq F'', hiso]
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, HomologicalComplex.isoHomologyπ_hom]
-  rw [HomologicalComplex.homologyπ_naturality_assoc, reassoc_of% hcycles]
+  rw [hiso]
+  apply toRightDerivedZero_comp_of_cochainMap I J c (e'.hom.app X)
+  have hJ : J.ι.f 0 = H'.map (I.ι.f 0) := mapInjectiveResolution_ι_f_zero H' I
+  exact (congrArg (F.map (I.ι.f 0) ≫ ·) hc).trans
+    ((e'.hom.naturality (I.ι.f 0)).trans
+      (congrArg (fun g ↦ e'.hom.app X ≫ F''.map g) hJ.symm))
 
 end Component
 end CategoryTheory.Functor

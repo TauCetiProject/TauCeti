@@ -50,6 +50,12 @@ def higherDirectImageZeroIso (f : X ⟶ Y) :
   letI := (Scheme.Modules.pushforward f).additive_of_preserves_binary_products
   (Scheme.Modules.pushforward f).rightDerivedZeroIsoSelf
 
+/-- The inverse of the degree-zero comparison is the canonical map to the zeroth right
+derived functor. -/
+theorem higherDirectImageZeroIso_inv (f : X ⟶ Y) :
+    f.higherDirectImageZeroIso.inv = (Scheme.Modules.pushforward f).toRightDerivedZero := by
+  rw [higherDirectImageZeroIso, Functor.rightDerivedZeroIsoSelf_inv]
+
 /-- Every higher direct image from an empty scheme vanishes. -/
 theorem isZero_higherDirectImage_of_isEmpty (f : X ⟶ Y) [IsEmpty X]
     (F : X.Modules) (q : ℕ) : IsZero ((f.higherDirectImage q).obj F) := by

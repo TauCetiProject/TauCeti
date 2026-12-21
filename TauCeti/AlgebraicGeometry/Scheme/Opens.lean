@@ -805,6 +805,12 @@ lemma Scheme.opensRange_homOfLE_sup_eq_top {T V W : X.Opens} (hV : V ≤ T) (hW 
   simpa only [Scheme.opensRange_homOfLE, ← Scheme.Hom.preimage_sup, Scheme.Opens.ι_preimage_self,
     top_le_iff] using T.ι.preimage_mono h
 
+/-- The image of the inverse image of an open along an open inclusion is their intersection. -/
+@[simp]
+theorem Scheme.Opens.ι_image_preimage (W T : X.Opens) :
+    W.ι ''ᵁ W.ι ⁻¹ᵁ T = T ⊓ W := by
+  rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_comm]
+
 /-- Intersecting a fixed open with two nested opens preserves their inclusion. -/
 theorem Scheme.Opens.ι_image_preimage_mono {V W : X.Opens} (h : W ≤ V) (T : X.Opens) :
     W.ι ''ᵁ W.ι ⁻¹ᵁ T ≤ V.ι ''ᵁ V.ι ⁻¹ᵁ T := by
