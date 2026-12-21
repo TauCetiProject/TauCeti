@@ -84,32 +84,7 @@ open Filter Set Function MeasureTheory ContinuousLinearMap Real TauCeti.ThricePu
 open TauCeti.Complex (realChart)
 open scoped ENNReal NNReal
 
-namespace TauCeti
-
-namespace Floer
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {q r : Puncture} {x : ℝ → V}
-  {u u' : ℝ × ℝ → V}
-
-/-- **The pre-glued compositions are smooth on the plumbed spheres.** Let `q` and `r` be the two
-inputs of a pair of pants. If `u` and `u'` are `Cⁿ` on `S = ℂ ∖ {0, 1}` and the loop `x` is `Cⁿ`
-and of period one, then for every large `R` the pre-glued composition
-`preglueComposition q x u u' R` is `Cⁿ` on the plumbed sphere `ℂ ∖ {c_q, ψ(1), c_r}` of neck
-length `2R`. -/
-theorem eventually_contDiffOn_preglueComposition {n : ℕ∞} (hq : q ≠ inf) (hrq : r ≠ q)
-    (hr : r ≠ inf) (hx : ContDiff ℝ n x) (hxp : Periodic x 1)
-    (hu : ContDiffOn ℝ n u thricePuncturedSphereReal)
-    (hu' : ContDiffOn ℝ n u' thricePuncturedSphereReal) :
-    ∀ᶠ R in atTop, ContDiffOn ℝ n (preglueComposition q x u u' R)
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
-  filter_upwards [eventually_ge_atTop 1] with R hR
-  rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
-  exact contDiffOn_preglueComposition hq hx hxp hu hu' hR
-
-end Floer
-
-namespace SymplecticForm
+namespace TauCeti.SymplecticForm
 
 open Floer
 
@@ -516,6 +491,4 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
     (.of_forall fun _ ↦ hE _) hw hB' hF hJℓ (hK 1) (hK Complex.I) hJ'c hG'c hJC
     hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ
 
-end SymplecticForm
-
-end TauCeti
+end TauCeti.SymplecticForm
