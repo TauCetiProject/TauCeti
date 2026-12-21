@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.MarkovChain.Simulation
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Kernel.Composition.Power
@@ -179,10 +180,8 @@ theorem multiplicativeWalk_pow_apply (μ : Measure α) [SFinite μ] (n : ℕ) (a
   /-- Started from the law `π`, one step of the walk has the law `π ∗ μ`. -/]
 theorem bind_multiplicativeWalk (π μ : Measure α) [SFinite μ] :
     π.bind (multiplicativeWalk μ) = π ∗ₘ μ := by
-  apply Measure.ext_of_lintegral
-  intro f hf
-  rw [Measure.lintegral_bind (Kernel.aemeasurable _) hf.aemeasurable, Measure.lintegral_mconv hf]
-  simp_rw [lintegral_multiplicativeWalk _ _ hf]
+  simpa only [id_eq, Measure.map_id, ← multiplicativeWalk_apply] using
+    bind_map_mul_eq_mconv π μ measurable_id
 
 /-- A right-invariant s-finite measure is stationary for the walk driven by any probability
 measure. -/
