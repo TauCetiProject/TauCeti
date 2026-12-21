@@ -8,7 +8,8 @@ module
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.SingleLabel.Basic
 public import TauCeti.KnotTheory.Foam.CircleAlgebra.Grading
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-import Mathlib.RingTheory.Polynomial.Vieta
+import TauCeti.RingTheory.Polynomial.Vieta
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -22,20 +23,23 @@ the monic polynomial `φ(P_N)` of degree `N` over `S`, the polynomial whose quot
 is the specialized one-labelled circle. For `R = ℤ`, `R`-algebra maps are all ring maps
 (`RingHom.equivIntAlgHom`).
 
-* `TauCeti.CircleAlgebra.specialization R N P` is the `R`-algebra map attached to a polynomial
-  `P = xᴺ + p₁xᴺ⁻¹ + ⋯ + p_N`, sending `e_k` to `(−1)ᵏ p_k`.
-* `TauCeti.CircleAlgebra.specializationEquiv` is the bijection `φ ↦ φ(P_N)` between
+* `TauCeti.CircleAlgebra.coefficientSpecialization R N P` is the `R`-algebra map attached to a
+  polynomial `P = xᴺ + p₁xᴺ⁻¹ + ⋯ + p_N`, sending `e_k` to `(−1)ᵏ p_k`.
+* `TauCeti.CircleAlgebra.coefficientSpecializationEquiv` is the bijection `φ ↦ φ(P_N)` between
   `R`-algebra maps `R[e₁, …, e_N] → S` and Mathlib's `Polynomial.MonicDegreeEq S N`, with inverse
-  `specialization`; `TauCeti.CircleAlgebra.map_singleLabelPolynomial_specialization` is its
-  defining property for a monic `P` of degree `N`.
-* `TauCeti.CircleAlgebra.specialization_map` and `TauCeti.CircleAlgebra.specializationEquiv_comp`:
-  following a specialization by an algebra map `g : S → T` is the specialization of the image
-  polynomial, so every construction over a coefficient system is a base change of the universal
-  one.
+  `coefficientSpecialization`. Its two halves are
+  `TauCeti.CircleAlgebra.map_singleLabelPolynomial_coefficientSpecialization` (the specialization
+  of a monic `P` of degree `N` carries `P_N` to `P`) and
+  `TauCeti.CircleAlgebra.coefficientSpecialization_map_singleLabelPolynomial` (every coefficient
+  system is the specialization of its polynomial).
+* `TauCeti.CircleAlgebra.coefficientSpecialization_map` and
+  `TauCeti.CircleAlgebra.coefficientSpecializationEquiv_comp`: the bijection is natural in `S`,
+  that is, following a specialization by an algebra map `g : S → T` is the specialization of the
+  image polynomial.
 * `TauCeti.CircleAlgebra.forall_map_mem_coefficientGrading_iff`: for a graded `S`, a coefficient
   system is homogeneous for the grading `deg e_k = 2k` exactly when the coefficient `p_k` of
   `φ(P_N)` has degree `2k` (the foam degree; the quantum degree is its negative).
-* `TauCeti.CircleAlgebra.specialization_prod_X_sub_C` and
+* `TauCeti.CircleAlgebra.coefficientSpecialization_prod_X_sub_C` and
   `TauCeti.CircleAlgebra.map_singleLabelPolynomial_aeval_esymm`: the specialization of a split
   polynomial `∏ⱼ (x − rⱼ)` sends `e_k` to the elementary symmetric function `e_k(r)`; in particular
   `P_N(x) = ∏ⱼ (x − Xⱼ)` under `e_k ↦ e_k(X₁, …, X_N)`.
@@ -58,115 +62,120 @@ open scoped Polynomial
 
 variable (R : Type*) [CommRing R] (N : ℕ)
 
-/-! ### The coefficients of the circle polynomial -/
-
-/-- The circle polynomial has leading coefficient `1` in degree `N`. -/
-@[simp] theorem singleLabelPolynomial_coeff_self : (singleLabelPolynomial R N).coeff N = 1 := by
-  simp [singleLabelPolynomial_coeff R N N le_rfl]
-
-/-- The coefficient of `x^(N-k)` in the circle polynomial is `(-1)^k e_k`, for `1 ≤ k ≤ N`;
-the variable `i : Fin N` is `e_(i+1)`. -/
-theorem singleLabelPolynomial_coeff_sub_succ (i : Fin N) :
-    (singleLabelPolynomial R N).coeff (N - (i.val + 1)) = (-1) ^ (i.val + 1) * X i := by
-  rw [singleLabelPolynomial_coeff R N _ (Nat.sub_le _ _),
-    Nat.sub_sub_self (Nat.succ_le_of_lt i.isLt), chernPolynomial_coeff_succ]
-
-/-- The circle polynomial has no coefficients above degree `N`. -/
-theorem singleLabelPolynomial_coeff_eq_zero {i : ℕ} (hi : N < i) :
-    (singleLabelPolynomial R N).coeff i = 0 := by
-  nontriviality R
-  exact Polynomial.coeff_eq_zero_of_natDegree_lt (by simpa using hi)
-
 /-! ### Specialization along a polynomial -/
 
 variable {S : Type*} [CommRing S] [Algebra R S]
 
-/-- The **specialization** of the equivariant coefficient ring `R[e₁, …, e_N]` along a polynomial
-`P = xᴺ + p₁xᴺ⁻¹ + ⋯ + p_N` over an `R`-algebra `S`: the `R`-algebra map `e_k ↦ (−1)ᵏ p_k`.
-Only the coefficients of `P` below degree `N` enter; for `P` monic of degree `N` it carries the
-circle polynomial to `P` (`map_singleLabelPolynomial_specialization`). -/
-def specialization (P : S[X]) : MvPolynomial (Fin N) R →ₐ[R] S :=
+/-- The image of the circle polynomial under a coefficient system `φ` has coefficient
+`(−1)^(i+1) φ(e_(i+1))` in degree `N-(i+1)`. -/
+theorem coeff_map_singleLabelPolynomial_sub_succ (φ : MvPolynomial (Fin N) R →ₐ[R] S)
+    (i : Fin N) :
+    ((singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S)).coeff (N - (i.val + 1)) =
+      (-1) ^ (i.val + 1) * φ (X i) := by
+  simp [Polynomial.coeff_map, singleLabelPolynomial_coeff_sub_succ]
+
+/-- The **coefficient specialization** of the equivariant coefficient ring `R[e₁, …, e_N]` along
+a polynomial `P = xᴺ + p₁xᴺ⁻¹ + ⋯ + p_N` over an `R`-algebra `S`: the `R`-algebra map
+`e_k ↦ (−1)ᵏ p_k`. Only the coefficients of `P` below degree `N` enter; for `P` monic of degree
+`N` it carries the circle polynomial to `P`
+(`map_singleLabelPolynomial_coefficientSpecialization`). -/
+def coefficientSpecialization (P : S[X]) : MvPolynomial (Fin N) R →ₐ[R] S :=
   aeval fun i ↦ (-1) ^ (i.val + 1) * P.coeff (N - (i.val + 1))
 
-/-- The specialization sends `e_(i+1)` to `(−1)^(i+1)` times the coefficient of `x^(N-(i+1))`. -/
-@[simp] theorem specialization_X (P : S[X]) (i : Fin N) :
-    specialization R N P (X i) = (-1) ^ (i.val + 1) * P.coeff (N - (i.val + 1)) :=
+/-- The coefficient specialization sends `e_(i+1)` to `(−1)^(i+1)` times the coefficient of
+`x^(N-(i+1))`. -/
+@[simp] theorem coefficientSpecialization_X (P : S[X]) (i : Fin N) :
+    coefficientSpecialization R N P (X i) = (-1) ^ (i.val + 1) * P.coeff (N - (i.val + 1)) :=
   aeval_X _ _
 
 variable {R N} in
-/-- Two specializations agree when the polynomials agree below degree `N`. -/
-theorem specialization_eq_specialization_iff {P Q : S[X]} :
-    specialization R N P = specialization R N Q ↔ ∀ k < N, P.coeff k = Q.coeff k := by
+/-- Two coefficient specializations agree when the polynomials agree below degree `N`. -/
+theorem coefficientSpecialization_eq_coefficientSpecialization_iff {P Q : S[X]} :
+    coefficientSpecialization R N P = coefficientSpecialization R N Q ↔
+      ∀ k < N, P.coeff k = Q.coeff k := by
   constructor
   · intro h k hk
     have h' := congr($h (X ⟨N - (k + 1), by omega⟩))
-    simp only [specialization_X] at h'
+    simp only [coefficientSpecialization_X] at h'
     have hk' : N - (N - (k + 1) + 1) = k := by omega
     rw [hk'] at h'
-    simpa only [← mul_assoc, ← mul_pow, neg_mul_neg, one_mul, one_pow] using
-      congr((-1) ^ (N - (k + 1) + 1) * $h')
+    simpa only [neg_one_pow_mul_neg_one_pow_mul] using congr((-1) ^ (N - (k + 1) + 1) * $h')
   · intro h
     ext i
     simp [h _ (by omega : N - (i.val + 1) < N)]
 
-/-- The specialization of the image of a polynomial under an algebra map `g` is `g` after the
-specialization of the polynomial. -/
-theorem specialization_map {T : Type*} [CommRing T] [Algebra R T] (g : S →ₐ[R] T) (P : S[X]) :
-    specialization R N (P.map (g : S →+* T)) = g.comp (specialization R N P) := by
+/-- The coefficient specialization of the image of a polynomial under an algebra map `g` is `g`
+after the coefficient specialization of the polynomial. -/
+theorem coefficientSpecialization_map {T : Type*} [CommRing T] [Algebra R T] (g : S →ₐ[R] T)
+    (P : S[X]) :
+    coefficientSpecialization R N (P.map (g : S →+* T)) =
+      g.comp (coefficientSpecialization R N P) := by
   ext i
   simp [Polynomial.coeff_map]
 
 variable (S) in
 /-- **The universal coefficient ring**: an `R`-algebra map `φ : R[e₁, …, e_N] → S` is the same as
 a monic polynomial of degree `N` over `S`, by `φ ↦ φ(P_N)`, the image of the circle polynomial.
-The inverse is `specialization`. -/
-def specializationEquiv : (MvPolynomial (Fin N) R →ₐ[R] S) ≃ Polynomial.MonicDegreeEq S N where
+The inverse is `coefficientSpecialization`. -/
+def coefficientSpecializationEquiv :
+    (MvPolynomial (Fin N) R →ₐ[R] S) ≃ Polynomial.MonicDegreeEq S N where
   toFun φ := ⟨(singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S),
     by simp [Polynomial.coeff_map],
     fun i hi ↦ by simp [Polynomial.coeff_map, singleLabelPolynomial_coeff_eq_zero R N hi]⟩
-  invFun P := specialization R N P.val
+  invFun P := coefficientSpecialization R N P.val
   left_inv φ := by
     ext i
-    simp only [specialization_X, Polynomial.coeff_map, singleLabelPolynomial_coeff_sub_succ,
-      RingHom.coe_coe, map_mul, map_pow, map_neg, map_one, ← mul_assoc, ← mul_pow, neg_mul_neg,
-      one_mul, one_pow]
+    rw [coefficientSpecialization_X, coeff_map_singleLabelPolynomial_sub_succ,
+      neg_one_pow_mul_neg_one_pow_mul]
   right_inv P := by
     apply Subtype.ext
     ext k
-    simp only [Polynomial.coeff_map]
     rcases lt_or_ge k N with hk | hk
     · -- Below degree `N`, write `k = N - (i + 1)` and cancel the two signs `(-1)^(i+1)`.
       obtain ⟨i, rfl⟩ : ∃ i : Fin N, N - (i.val + 1) = k :=
-        ⟨⟨N - (k + 1), by omega⟩, by simp; omega⟩
-      simp only [singleLabelPolynomial_coeff_sub_succ, RingHom.coe_coe, map_mul, map_pow, map_neg,
-        map_one, specialization_X, ← mul_assoc, ← mul_pow, neg_mul_neg, one_mul, one_pow]
-    · rcases hk.eq_or_lt with rfl | hk
+        ⟨⟨N - (k + 1), by omega⟩, by dsimp only; omega⟩
+      rw [coeff_map_singleLabelPolynomial_sub_succ, coefficientSpecialization_X,
+        neg_one_pow_mul_neg_one_pow_mul]
+    · simp only [Polynomial.coeff_map]
+      rcases hk.eq_or_lt with rfl | hk
       · simp [P.property.1]
       · simp [singleLabelPolynomial_coeff_eq_zero R N hk, P.property.2 k hk]
 
 /-- The polynomial of a coefficient system is the image of the circle polynomial. -/
-@[simp] theorem coe_specializationEquiv_apply (φ : MvPolynomial (Fin N) R →ₐ[R] S) :
-    (specializationEquiv R N S φ : S[X]) =
+@[simp] theorem coe_coefficientSpecializationEquiv_apply (φ : MvPolynomial (Fin N) R →ₐ[R] S) :
+    (coefficientSpecializationEquiv R N S φ : S[X]) =
       (singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S) :=
   (rfl)
 
-/-- The coefficient system of a monic polynomial of degree `N` is its specialization. -/
-@[simp] theorem specializationEquiv_symm_apply (P : Polynomial.MonicDegreeEq S N) :
-    (specializationEquiv R N S).symm P = specialization R N P.val :=
+/-- The coefficient system of a monic polynomial of degree `N` is its coefficient
+specialization. -/
+@[simp] theorem coefficientSpecializationEquiv_symm_apply (P : Polynomial.MonicDegreeEq S N) :
+    (coefficientSpecializationEquiv R N S).symm P = coefficientSpecialization R N P.val :=
   (rfl)
 
-/-- **The specialization of a monic polynomial `P` of degree `N` carries the circle polynomial
-to `P`.** -/
-theorem map_singleLabelPolynomial_specialization {P : S[X]} (hP : P.Monic)
+/-- **The coefficient specialization of a monic polynomial `P` of degree `N` carries the circle
+polynomial to `P`.** -/
+theorem map_singleLabelPolynomial_coefficientSpecialization {P : S[X]} (hP : P.Monic)
     (hN : P.natDegree = N) :
-    (singleLabelPolynomial R N).map (specialization R N P : MvPolynomial (Fin N) R →+* S) = P :=
+    (singleLabelPolynomial R N).map
+      (coefficientSpecialization R N P : MvPolynomial (Fin N) R →+* S) = P :=
   congr(Subtype.val
-    $((specializationEquiv R N S).apply_symm_apply (Polynomial.MonicDegreeEq.mk P hP hN)))
+    $((coefficientSpecializationEquiv R N S).apply_symm_apply
+      (Polynomial.MonicDegreeEq.mk P hP hN)))
+
+/-- **Every coefficient system is the coefficient specialization of its polynomial**: `φ` is
+recovered from the image `φ(P_N)` of the circle polynomial. -/
+@[simp] theorem coefficientSpecialization_map_singleLabelPolynomial
+    (φ : MvPolynomial (Fin N) R →ₐ[R] S) :
+    coefficientSpecialization R N
+      ((singleLabelPolynomial R N).map (φ : MvPolynomial (Fin N) R →+* S)) = φ :=
+  (coefficientSpecializationEquiv R N S).symm_apply_apply φ
 
 /-- A coefficient system followed by an algebra map `g` has the image polynomial under `g`. -/
-theorem specializationEquiv_comp {T : Type*} [CommRing T] [Algebra R T]
+theorem coefficientSpecializationEquiv_comp {T : Type*} [CommRing T] [Algebra R T]
     (φ : MvPolynomial (Fin N) R →ₐ[R] S) (g : S →ₐ[R] T) :
-    specializationEquiv R N T (g.comp φ) = (specializationEquiv R N S φ).map (g : S →+* T) :=
+    coefficientSpecializationEquiv R N T (g.comp φ) =
+      (coefficientSpecializationEquiv R N S φ).map (g : S →+* T) :=
   Subtype.ext (Polynomial.map_map _ _ _).symm
 
 /-! ### Graded coefficient systems -/
@@ -185,9 +194,8 @@ theorem forall_map_mem_coefficientGrading_iff (𝒮 : ℤ → Submodule R S) [Se
   have hcoeff (i : Fin N) : ((singleLabelPolynomial R N).map
       (φ : MvPolynomial (Fin N) R →+* S)).coeff (N - (i.val + 1)) =
         ((-1 : R) ^ (i.val + 1)) • φ (X i) := by
-    rw [Polynomial.coeff_map, singleLabelPolynomial_coeff_sub_succ, RingHom.coe_coe, map_mul,
-      map_pow, map_neg, map_one, ← map_one (algebraMap R S), ← map_neg, ← map_pow,
-      ← Algebra.smul_def]
+    rw [coeff_map_singleLabelPolynomial_sub_succ, Algebra.smul_def]
+    simp
   simp_rw [hcoeff]
   constructor
   · intro h i
@@ -200,22 +208,14 @@ theorem forall_map_mem_coefficientGrading_iff (𝒮 : ℤ → Submodule R S) [Se
 
 /-! ### Split polynomials -/
 
-/-- **Vieta's formulas for coefficient systems.** The specialization of the split polynomial
-`∏ⱼ (x − rⱼ)` sends `e_k` to the elementary symmetric function `e_k(r₁, …, r_N)`. -/
-theorem specialization_prod_X_sub_C (r : Fin N → S) :
-    specialization R N (∏ j, (Polynomial.X - Polynomial.C (r j))) =
+/-- **Vieta's formulas for coefficient systems.** The coefficient specialization of the split
+polynomial `∏ⱼ (x − rⱼ)` sends `e_k` to the elementary symmetric function `e_k(r₁, …, r_N)`. -/
+theorem coefficientSpecialization_prod_X_sub_C (r : Fin N → S) :
+    coefficientSpecialization R N (∏ j, (Polynomial.X - Polynomial.C (r j))) =
       aeval fun i : Fin N ↦ aeval r (esymm (Fin N) R (i.val + 1)) := by
   ext i
-  have hprod : ∏ j, (Polynomial.X - Polynomial.C (r j)) =
-      ((Finset.univ.val.map r).map fun t ↦ Polynomial.X - Polynomial.C t).prod := by
-    rw [Multiset.map_map]
-    rfl
-  have hk : N - (i.val + 1) ≤ Multiset.card (Finset.univ.val.map r) := by simp
-  rw [specialization_X, aeval_X, aeval_esymm_eq_multiset_esymm, hprod,
-    Multiset.prod_X_sub_C_coeff _ hk]
-  simp only [Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_fin,
-    Nat.sub_sub_self (Nat.succ_le_of_lt i.isLt), ← mul_assoc, ← mul_pow, neg_mul_neg, one_mul,
-    one_pow]
+  rw [coefficientSpecialization_X, aeval_X,
+    aeval_esymm_eq_coeff_prod_X_sub_C r (by simp only [Fintype.card_fin]; omega), Fintype.card_fin]
 
 /-- The circle polynomial is `∏ⱼ (x − Xⱼ)` under the map `e_k ↦ e_k(X₁, …, X_N)` to the
 polynomial ring in `N` roots. -/
@@ -225,10 +225,10 @@ theorem map_singleLabelPolynomial_aeval_esymm :
           MvPolynomial (Fin N) R →+* MvPolynomial (Fin N) R) =
       ∏ j, (Polynomial.X - Polynomial.C (X j)) := by
   nontriviality R
-  have h := specialization_prod_X_sub_C R N (X : Fin N → MvPolynomial (Fin N) R)
+  have h := coefficientSpecialization_prod_X_sub_C R N (X : Fin N → MvPolynomial (Fin N) R)
   simp only [aeval_X_left_apply] at h
   rw [← h]
-  exact map_singleLabelPolynomial_specialization R N (Polynomial.monic_prod_X_sub_C _ _)
-    (by simp)
+  exact map_singleLabelPolynomial_coefficientSpecialization R N
+    (Polynomial.monic_prod_X_sub_C _ _) (by simp)
 
 end TauCeti.CircleAlgebra
