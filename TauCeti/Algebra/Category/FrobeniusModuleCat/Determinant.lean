@@ -465,7 +465,7 @@ variable {S : Type u} [CommRing S] {τ : S →+* S}
   [Module.Finite R N.carrier] [Module.Projective R N.carrier]
 
 /-- Determinant base change is natural for morphisms between modules of equal local ranks. -/
-theorem extendScalarsDetIso_hom_naturality (g : M ⟶ N)
+@[reassoc] theorem extendScalarsDetIso_hom_naturality (g : M ⟶ N)
     (h : Module.rankAtStalk (R := R) M.carrier = Module.rankAtStalk N.carrier) :
     (extendScalars f hf).map (detMap g h) ≫ (extendScalarsDetIso f hf N).hom =
       (extendScalarsDetIso f hf M).hom ≫ detMap ((extendScalars f hf).map g)
@@ -473,11 +473,12 @@ theorem extendScalarsDetIso_hom_naturality (g : M ⟶ N)
   apply hom_ext
   simp only [comp_hom_f, extendScalars_map_hom_f, detMap_hom_f, extendScalarsDetIso_hom_hom_f]
   -- The target rank equality is transported through the extended module carrier.
-  erw [detMap_hom_f, extendScalars_map_hom_f]
+  rw [detMap_hom_f (h := Module.rankAtStalk_extendScalars_obj_eq f M.carrier N.carrier h),
+    extendScalars_map_hom_f]
   exact TauCeti.extendScalarsProjectiveDeterminantIso_hom_naturality f g.hom.f h
 
 /-- Determinant base change is natural in isomorphisms. -/
-theorem extendScalarsDetIso_hom_naturality_iso (e : M ≅ N) :
+@[reassoc] theorem extendScalarsDetIso_hom_naturality_iso (e : M ≅ N) :
     (extendScalars f hf).map (detIso e).hom ≫ (extendScalarsDetIso f hf N).hom =
       (extendScalarsDetIso f hf M).hom ≫ (detIso ((extendScalars f hf).mapIso e)).hom :=
   extendScalarsDetIso_hom_naturality f hf e.hom

@@ -13,7 +13,7 @@ import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 # Coherence of scalar extension for linearized Frobenius modules
 
 The identity and composition comparisons for scalar extension are monoidal and satisfy the
-pseudofunctor coherence laws.
+pseudofunctor coherence laws. The square comparison `extendScalarsSquareIso` is monoidal.
 
 The dual comparison of a finite projective module evaluates on pure tensors by
 `(s ⊗ φ)(t ⊗ m) = s * t * f (φ m)`

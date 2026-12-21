@@ -255,9 +255,9 @@ section RightRigid
 variable {F G} (x : F ⊡ G) [HasRightDual x.fst] [HasRightDual x.snd]
 
 /-- The comparison of component duals uses the mate for the two mapped pairings. -/
-private noncomputable def dualIso : F.obj (x.fstᘁ) ≅ G.obj (x.sndᘁ) :=
-  letI := F.mapHasRightDual x.fst
-  letI := G.mapHasRightDual x.snd
+noncomputable def dualIso : F.obj (x.fstᘁ) ≅ G.obj (x.sndᘁ) :=
+  let := F.mapHasRightDual x.fst
+  let := G.mapHasRightDual x.snd
   x.iso.rightAdjointMate.symm
 
 private lemma coevaluation_w :
@@ -278,7 +278,10 @@ private lemma coevaluation_w :
   refine (cancel_mono (Functor.OplaxMonoidal.δ G x.snd x.sndᘁ)).mp ?_
   simp only [Functor.Monoidal.ε_η_assoc, Category.assoc, Functor.Monoidal.μ_δ, Category.comp_id]
   have h := x.iso.coevaluation_comp_hom_tensorHom_rightAdjointMate_inv
-  erw [Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_coevaluation,
+  let := F.mapExactPairing x.fst x.fstᘁ
+  let := G.mapExactPairing x.snd x.sndᘁ
+  change η_ (F.obj x.fst) (F.obj x.fstᘁ) ≫ _ = η_ (G.obj x.snd) (G.obj x.sndᘁ) at h
+  rw [Functor.mapExactPairing_coevaluation, Functor.mapExactPairing_coevaluation,
     Category.assoc, Category.assoc] at h
   exact h
 
@@ -300,7 +303,10 @@ private lemma evaluation_w :
   refine (cancel_mono (Functor.OplaxMonoidal.η G)).mp ?_
   simp only [Functor.Monoidal.μ_δ_assoc, Category.assoc, Functor.Monoidal.ε_η, Category.comp_id]
   have h := x.iso.rightAdjointMate_inv_tensorHom_hom_comp_evaluation
-  erw [Functor.mapExactPairing_evaluation, Functor.mapExactPairing_evaluation] at h
+  let := F.mapExactPairing x.fst x.fstᘁ
+  let := G.mapExactPairing x.snd x.sndᘁ
+  change _ ≫ ε_ (G.obj x.snd) (G.obj x.sndᘁ) = ε_ (F.obj x.fst) (F.obj x.fstᘁ) at h
+  rw [Functor.mapExactPairing_evaluation, Functor.mapExactPairing_evaluation] at h
   exact h.symm
 
 /-- Each object of `F ⊡ G` has a right dual formed componentwise from the right duals of its
@@ -309,10 +315,7 @@ noncomputable instance instHasRightDual : HasRightDual x where
   rightDual :=
     { fst := x.fstᘁ
       snd := x.sndᘁ
-      iso := by
-        letI := F.mapHasRightDual x.fst
-        letI := G.mapHasRightDual x.snd
-        exact x.iso.rightAdjointMate.symm }
+      iso := dualIso x }
   exact :=
     { coevaluation' := ⟨η_ x.fst x.fstᘁ, η_ x.snd x.sndᘁ, by exact coevaluation_w x⟩
       evaluation' := ⟨ε_ x.fst x.fstᘁ, ε_ x.snd x.sndᘁ, by exact evaluation_w x⟩
@@ -325,9 +328,7 @@ noncomputable instance instHasRightDual : HasRightDual x where
 @[simp] lemma rightDual_snd : xᘁ.snd = x.sndᘁ := rfl
 
 @[simp] lemma rightDual_iso :
-    xᘁ.iso = (letI := F.mapHasRightDual x.fst
-              letI := G.mapHasRightDual x.snd
-              x.iso.rightAdjointMate.symm) := (rfl)
+    xᘁ.iso = dualIso x := (rfl)
 
 @[simp] lemma coevaluation_fst :
     (η_ x xᘁ).fst = η_ x.fst x.fstᘁ := rfl
@@ -349,6 +350,58 @@ noncomputable instance instRightRigidCategory [RightRigidCategory A] [RightRigid
 end RightRigid
 
 end Monoidal
+
+section Lift
+
+variable {X : Type*} [Category* X] [MonoidalCategory X]
+  {F : A ⥤ B} {G : C ⥤ B} [F.Monoidal] [G.Monoidal]
+  (L : X ⥤ A) (R : X ⥤ C) [L.Monoidal] [R.Monoidal]
+  (e : L ⋙ F ≅ R ⋙ G) [NatTrans.IsMonoidal e.hom]
+
+lemma lift_ε_w :
+    F.map (Functor.Monoidal.εIso L).hom ≫ (e.app (𝟙_ X)).hom =
+      (𝟙_ (F ⊡ G)).iso.hom ≫ G.map (Functor.Monoidal.εIso R).hom := by
+  apply (cancel_epi (Functor.LaxMonoidal.ε F)).mp
+  have h := NatTrans.IsMonoidal.unit (τ := e.hom)
+  simpa only [Functor.LaxMonoidal.comp_ε, Category.assoc, tensorUnit_iso, Iso.trans_hom,
+    Iso.symm_hom, Iso.app_hom, Functor.Monoidal.εIso_hom, Functor.Monoidal.εIso_inv,
+    Functor.Monoidal.ε_η_assoc] using h
+
+lemma lift_μ_w (x y : X) :
+    F.map (Functor.Monoidal.μIso L x y).hom ≫ (e.app (x ⊗ y)).hom =
+      ((Functor.Monoidal.μIso F (L.obj x) (L.obj y)).symm ≪≫
+        tensorIso (e.app x) (e.app y) ≪≫ Functor.Monoidal.μIso G (R.obj x) (R.obj y)).hom ≫
+        G.map (Functor.Monoidal.μIso R x y).hom := by
+  apply (cancel_epi (Functor.LaxMonoidal.μ F (L.obj x) (L.obj y))).mp
+  have h := NatTrans.IsMonoidal.tensor (τ := e.hom) x y
+  simpa only [Functor.LaxMonoidal.comp_μ, Category.assoc, Iso.trans_hom, Iso.symm_hom,
+    Iso.app_hom, tensorIso_hom, Functor.Monoidal.μIso_hom, Functor.Monoidal.μIso_inv,
+    Functor.Monoidal.μ_δ_assoc] using h
+
+/-- A monoidal comparison lifts two strong monoidal functors to the categorical pullback. -/
+-- The comparison arrows of the lifted structure compute componentwise.
+@[instance_reducible, expose] noncomputable def liftMonoidal :
+    ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩).Monoidal :=
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := mkIso (Functor.Monoidal.εIso L) (Functor.Monoidal.εIso R) (lift_ε_w L R e)
+      μIso := fun x y ↦ mkIso (Functor.Monoidal.μIso L x y)
+        (Functor.Monoidal.μIso R x y) (lift_μ_w L R e x y)
+      μIso_hom_natural_left := fun a _ ↦
+        hom_ext (Functor.LaxMonoidal.μ_natural_left L a _)
+          (Functor.LaxMonoidal.μ_natural_left R a _)
+      μIso_hom_natural_right := fun _ a ↦
+        hom_ext (Functor.LaxMonoidal.μ_natural_right L _ a)
+          (Functor.LaxMonoidal.μ_natural_right R _ a)
+      associativity := fun x y z ↦
+        hom_ext (Functor.LaxMonoidal.associativity L x y z)
+          (Functor.LaxMonoidal.associativity R x y z)
+      left_unitality := fun x ↦
+        hom_ext (Functor.LaxMonoidal.left_unitality L x) (Functor.LaxMonoidal.left_unitality R x)
+      right_unitality := fun x ↦
+        hom_ext (Functor.LaxMonoidal.right_unitality L x)
+          (Functor.LaxMonoidal.right_unitality R x) }
+
+end Lift
 
 section Braided
 
@@ -390,6 +443,16 @@ noncomputable instance instBraidedπ₂ : (π₂ F G).Braided where
   braided _ _ := by
     simp only [π₂_μ, π₂_map, braiding_hom_snd]
     exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+/-- The lift of a pair of braided functors is braided for its componentwise monoidal structure. -/
+@[instance_reducible] noncomputable def liftBraided {X : Type*} [Category* X] [MonoidalCategory X]
+    [BraidedCategory X] (L : X ⥤ A) (R : X ⥤ C) [L.Braided] [R.Braided]
+    (e : L ⋙ F ≅ R ⋙ G) [NatTrans.IsMonoidal e.hom] :
+    let := liftMonoidal L R e
+    ((CatCommSqOver.toFunctorToCategoricalPullback F G X).obj ⟨L, R, e⟩).Braided :=
+  let := liftMonoidal L R e
+  { braided := fun x y ↦ hom_ext (Functor.LaxBraided.braided (F := L) x y)
+      (Functor.LaxBraided.braided (F := R) x y) }
 
 /-- The categorical pullback of braided monoidal functors between braided right rigid categories
 is rigid. -/

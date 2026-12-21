@@ -14,6 +14,7 @@ import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 Scalar extension restricts to braided monoidal functors on the finitely generated,
 finite projective and finite free full subcategories.
+The square comparison `extendScalarsFiniteProjectiveSquareIso` is monoidal.
 
 ## References
 
@@ -167,7 +168,8 @@ variable {R S R' S' : Type u} [CommRing R] [CommRing S] [CommRing R'] [CommRing 
   {i : R →+* R'} {hi : i.comp σ = σ'.comp i}
   {j : S →+* S'} {hj : j.comp τ = τ'.comp j}
 
-/-- Restricted scalar extension preserves the tensor comparison. -/
+/-- The tensor comparison of `extendScalarsFiniteProjective g hg` has underlying morphism
+the tensor comparison of `extendScalars g hg`. -/
 @[simp] theorem extendScalarsFiniteProjective_μ_hom {A B : Type u} [CommRing A] [CommRing B]
     {α : A →+* A} {β : B →+* B} (g : A →+* B) (hg : g.comp α = β.comp g)
     (X Y : (isFiniteProjective α).FullSubcategory) :
