@@ -38,6 +38,8 @@ divisor sums with pullback.
   along a scheme isomorphism `e : X ≅ Y` is the image of the support of `I` under `e.hom`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_eq_top_iff`: `I.comap f` is the unit ideal sheaf
   exactly when `f` maps into the complement of the support of `I`.
+* `compl_support_mul_comap_le_preimage` bounds the complement of the support of a product
+  by the inverse image of the complement of one factor's support.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_injective_of_isIso`,
   `AlgebraicGeometry.Scheme.IdealSheafData.comap_inj_of_isIso`: pulling back along an
   isomorphism of schemes is injective on ideal sheaves.
@@ -218,6 +220,13 @@ theorem compl_support_comap_mono {I J : Y.IdealSheafData}
     (I.comap f).support.compl ≤ (J.comap f).support.compl := by
   rw [compl_support_comap, compl_support_comap]
   exact f.preimage_mono hle
+
+/-- The complement of the support of `J * K.comap f` lies in the inverse image under `f`
+of the complement for `K`. -/
+theorem compl_support_mul_comap_le_preimage (J : X.IdealSheafData) (f : X ⟶ Y)
+    (K : Y.IdealSheafData) : (J * K.comap f).support.compl ≤ f ⁻¹ᵁ K.support.compl := by
+  rw [← compl_support_comap, support_mul]
+  exact (TopologicalSpace.Closeds.complOrderIso X).monotone le_sup_right
 
 /-- Pulling back along an isomorphism of schemes is injective on ideal sheaves. -/
 theorem comap_injective_of_isIso (f : X ⟶ Y) [IsIso f] :
