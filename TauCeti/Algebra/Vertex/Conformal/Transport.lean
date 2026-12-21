@@ -109,6 +109,28 @@ theorem transport_trans (A : TauCeti.VertexOperatorAlgebraAxioms K V)
     (e : V ≃ₗ[K] W) :
     (A.transport e).transport e.symm = A := by
   rw [transport_trans, LinearEquiv.self_trans_symm, transport_refl]
+/-- The coordinate change `e`, viewed as a morphism of vertex algebras from `A` to its
+transport along `e`. It preserves the integer grading by `transportHom_apply_mem_grading`. -/
+def transportHom (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W) :
+    A.Hom (A.transport e).toFormalVertexAxioms where
+  toLinearMap := e.toLinearMap
+  map_vacuum' := by
+    rw [transport_toFormalVertexAxioms, FormalVertexAxioms.transport_vacuum]
+    rfl
+  map_ncoeff_field_apply' a b n := by
+    rw [transport_toFormalVertexAxioms, FormalVertexAxioms.ncoeff_transport_field_apply]
+    simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, e.symm_apply_apply]
+/-- The transport morphism acts by the supplied change of coordinates. -/
+@[simp] theorem transportHom_apply (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W)
+    (v : V) : A.transportHom e v = e v := (rfl)
+/-- The transport morphism has the supplied linear equivalence as its underlying linear map. -/
+@[simp] theorem toLinearMap_transportHom (A : VertexOperatorAlgebraAxioms K V)
+    (e : V ≃ₗ[K] W) : (A.transportHom e).toLinearMap = e.toLinearMap := (rfl)
+/-- The transport morphism carries each weight space `V_d` into the transported `W_d`. -/
+theorem transportHom_apply_mem_grading (A : VertexOperatorAlgebraAxioms K V) (e : V ≃ₗ[K] W)
+    {d : ℤ} {u : V} (hu : u ∈ A.grading d) :
+    A.transportHom e u ∈ (A.transport e).grading d :=
+  Submodule.mem_map_of_mem hu
 end VertexOperatorAlgebraAxioms
 namespace CFTTypeVertexOperatorAlgebraAxioms
 /-- A complete CFT-type structure transports along the same carrier equivalence. -/
