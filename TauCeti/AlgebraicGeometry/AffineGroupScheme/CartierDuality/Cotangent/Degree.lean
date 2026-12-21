@@ -225,7 +225,7 @@ theorem groupSchemeDegree_eq_of_isShortExact_of_etale_kernel
   have hsurj : Function.Surjective ((cotangentSpaceFunctor R).map π.op).hom := fun y ↦
     (exact_cotangentSpaceFunctor_map h y).1 (Subsingleton.elim _ _)
   exact (v.fittingDegree_congr (LinearEquiv.ofBijective _
-    ⟨injective_cotangentSpaceFunctor_map_of_etale h hH', hsurj⟩)).symm
+    ⟨cotangentSpaceFunctor_map_injective_of_etale h hH', hsurj⟩)).symm
 
 section IsBezout
 
@@ -306,7 +306,7 @@ theorem groupSchemeDegree_le_add_of_isShortExact (hv : ∀ x, 0 ≤ v x)
 commutative group schemes over `Spec R` whose conormal map `ω_{H''} → ω_H` is injective gives
 `deg H = deg H' + deg H''`. The conormal sequence `0 → ω_{H''} → ω_H → ω_{H'} → 0` is then
 exact. Injectivity holds, for instance, when `H'` is étale
-(`FiniteLocallyFreeCommAffineGroupSchemeCat.injective_cotangentSpaceFunctor_map_of_etale`). -/
+(`FiniteLocallyFreeCommAffineGroupSchemeCat.cotangentSpaceFunctor_map_injective_of_etale`). -/
 theorem groupSchemeDegree_eq_add_of_isShortExact_of_injective (hv : ∀ x, 0 ≤ v x)
     {H' H H'' : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} {i : H' ⟶ H}
     {π : H ⟶ H''}
