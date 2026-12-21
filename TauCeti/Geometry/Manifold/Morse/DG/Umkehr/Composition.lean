@@ -47,8 +47,10 @@ fundamental at the minima, which gives the composition law in that form
 `IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp`). Over `ℤ` it is a compatibility of the
 signs of the points that the chains at the minima represent.
 
-The argument is the one for the identity law
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id`). The cochain
+The argument is the one for the identity law over any coefficient ring (in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
+`nonempty_homotopy_dgMorseCochainPullbackHom_id_of_augment_eq` and
+`homologyMap_dgMorseComplexUmkehrHom_id_of_augment_eq`). The cochain
 pullback is the continuation map of the transpose of the direct cocycle, and transposition acts on
 cocycles, not on maps, so a statement about direct maps in homology does not suffice. Instead the
 Brown models join the direct cocycle of `ψ ∘ φ` to the composite of the direct cocycles of `φ` and
