@@ -77,8 +77,8 @@ independent of `R` (`TauCeti.SymplecticForm.`
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueAffineEnd_of_cappedDomain`).
 So capped surfaces converging to a configuration of regular pieces broken at the recentred output
 end are eventually glued solutions, with no hypothesis on the operators along the pre-glued maps
-(`TauCeti.SymplecticForm.CappedDomain.`
-`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_regular`).
+(`TauCeti.SymplecticForm.`
+`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedRegular`).
 Its counterpart for existence is `TauCeti.SymplecticForm.`
 `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular`.
 
@@ -96,12 +96,9 @@ In the namespace `TauCeti.SymplecticForm`:
   `cappedLimit`:
   capped surfaces converging to a configuration broken at the recentred
   output end are eventually glued solutions.
-
-In the namespace `TauCeti.SymplecticForm.CappedDomain`:
-
-* `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_regular`:
-  the same for regular `u` and `v`, with the right inverses along the pre-glued maps constructed
-  instead of assumed.
+* `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_`
+  `cappedRegular`: the same for regular `u` and `v`, with the right inverses along the pre-glued
+  maps constructed instead of assumed.
 
 ## References
 
@@ -715,8 +712,6 @@ private theorem continuousOn_floerConformalZerothOrder_and_fderiv_cappedExchange
     ω.continuousOn_fderiv_structure_and_floerConformalZerothOrder isOpen_cappedDomain
       hρ.continuousOn hρ.pos hJ₁ (hK₂ 1) (hK₂ Complex.I) (fun z _ ↦ hJ z) (fun z _ ↦ hG z)⟩
 
-namespace CappedDomain
-
 /-- **Capped surfaces converging to a configuration broken at the recentred output end are glued
 solutions, for regular pieces.** Under the hypotheses of
 `TauCeti.SymplecticForm.`
@@ -748,7 +743,7 @@ in the target point is derived rather than assumed; so is the regularity of the 
 surjectivity counterpart of `TauCeti.SymplecticForm.`
 `exists_eventually_exists_floerOperator_eq_zero_preglueAffineEnd_of_cappedDomain_of_regular`. -/
 theorem
-    exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_regular
+exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffineEnd_of_cappedRegular
     {H : Puncture → ℝ → V → ℝ} (hH : ∀ r, ContDiff ℝ 3 (uncurry (H r)))
     (hHper : ∀ r, Periodic (H r) 1) {L c : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {J : ℝ × ℝ → V → AlmostComplexStructure V}
@@ -946,7 +941,5 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
       hKW hJet hΛ hnd hJeq hJeq₁ hx hxper hxK hxp hxpper hxpK hy hyper hyK hu huF hv hvp hvF hκ₀
       hux huy hvx hvxp huB hvB hp hpt hJ₁.continuousOn hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L
       hKs hKt hQ hR hw hwF hwK hwKy hAwxp hAwy hwu hdwu hwv hdwv⟩
-
-end CappedDomain
 
 end TauCeti.SymplecticForm
