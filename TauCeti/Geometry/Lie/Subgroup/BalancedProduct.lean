@@ -357,6 +357,33 @@ theorem congrRightDiffeomorphRightTranslation_mk (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
     congrRightDiffeomorphRightTranslation I F e he (mk K g z) = mk K g (e z) := by
   rw [coe_congrRightDiffeomorphRightTranslation, mapRight_mk]
 
+variable (I F) in
+/-- The inverse of the diffeomorphism `G ×_K Z ≃ G ×_K Z'` induced by an equivariant
+diffeomorphism `e` of fibres sends `[g, z']` to `[g, e⁻¹ z']`. -/
+@[simp]
+theorem congrRightDiffeomorphRightTranslation_symm_mk (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) (g : K.RightTranslation) (z' : Z') :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F e he).symm (mk K g z') = mk K g (e.symm z') := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  exact congrRightDiffeomorph_symm_mk 𝓘(ℝ, F) I e he g z'
+
+variable (I F) in
+/-- The homeomorphism underlying the diffeomorphism `G ×_K Z ≃ G ×_K Z'` induced by an equivariant
+diffeomorphism `e` of fibres is the homeomorphism `TauCeti.BalancedProduct.congrRight` induced by
+`e`. -/
+@[simp]
+theorem toHomeomorph_congrRightDiffeomorphRightTranslation (e : Z ≃ₘ⟮IZ, IZ'⟯ Z')
+    (he : ∀ (k : K) (z : Z), e (k • z) = k • e z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    letI := rightTranslationChartedSpace K Z' I IZ' F
+    (congrRightDiffeomorphRightTranslation I F e he).toHomeomorph =
+      congrRight (E := K.RightTranslation) e.toHomeomorph
+        (by simpa only [Diffeomorph.coe_toHomeomorph] using he) := by
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  exact toHomeomorph_congrRightDiffeomorph 𝓘(ℝ, F) I e he
+
 end CongrRight
 
 /-- Smoothness descends from `G × Z` to `G ×_K Z`: a map out of the balanced product is `C^m`,

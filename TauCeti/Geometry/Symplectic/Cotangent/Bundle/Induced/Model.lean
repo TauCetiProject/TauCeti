@@ -120,6 +120,9 @@ All declarations are in the namespace `TauCeti.CotangentBundle`.
   hypotheses of symplectic induction.
 * `mpullback_smul_localModelForm_eq_iff`: an element of `K` preserves the fibre form exactly when
   it acts on `V` by a linear symplectomorphism.
+* `exists_diffeomorph_localModelMap_eq_mpullback_localModelForm_eq`: an equivariant linear
+  symplectic isomorphism `L : V ≃ V'` of slices gives the equivariant diffeomorphism
+  `(a, v) ↦ (a, L v)` of fibres carrying the fibre map and fibre form of `V'` to those of `V`.
 * `isMomentMap_localModelForm_linearActionMomentMap`: `μ_V ∘ pr_V` is a moment map of the fibre.
 * `localModelMap_comp_eq_add_linearActionMomentMap`, `localModelMap_eq_iff`: on `𝔨` the fibre map
   is `ν|_𝔨 + μ_V`, and its level through the base point is `{0} × μ_V⁻¹(0)`.
@@ -259,7 +262,9 @@ theorem mpullback_prodMap_localModelForm {V' : Type*} [NormedAddCommGroup V'] [N
         (localModelForm 𝔪 ωV') = localModelForm 𝔪 ωV := by
   rw [localModelForm, localModelForm, SmoothForm.mpullback_mpullback_of_comp_eq
     ((ContinuousLinearMap.id ℝ (StrongDual ℝ 𝔪)).prodMap L).contMDiff contDiff_snd.contMDiff
-    contDiff_snd.contMDiff L.contMDiff (funext fun _ ↦ rfl),
+    contDiff_snd.contMDiff L.contMDiff (funext fun _ ↦ by
+      rw [Function.comp_apply, Function.comp_apply, ContinuousLinearMap.coe_prodMap',
+        Prod.map_snd]),
     ωV'.mpullback_constSmooth_eq_smul L (c := 1) fun u w ↦ by rw [hL, one_mul],
     one_smul]
 
@@ -315,6 +320,42 @@ theorem mpullback_smul_localModelForm_eq_iff (k : K) :
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     ContinuousLinearEquiv.apply_symm_apply] at this
   simpa only [NormedSpace.fromTangentSpace_symm_apply, hsnd] using this
+
+omit [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, StrongDual ℝ 𝔪 × V) ∞ K (StrongDual ℝ 𝔪 × V)] in
+variable {ωV} in
+/-- **The fibre data of the local model are natural in the slice.** Let `L : V ≃ V'` be a
+`K`-equivariant linear isomorphism carrying the form `ω'` of `V'` to the form `ω` of `V`. Then
+the diffeomorphism `e (a, v) = (a, L v)` of fibres `𝔪* × V ≃ 𝔪* × V'` is `K`-equivariant, carries
+the fibre map `ν + a ∘ P + μ_V'(v') ∘ R` of `V'` to that of `V`, and pulls the fibre form of `V'`
+back to that of `V`: it carries the data of the local model `G ×_K (𝔪* × V)` to those of
+`G ×_K (𝔪* × V')`. -/
+theorem exists_diffeomorph_localModelMap_eq_mpullback_localModelForm_eq
+    {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V'] [FiniteDimensional ℝ V']
+    [DistribMulAction K V'] [SMulCommClass K ℝ V'] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V') ∞ K V']
+    (ωV' : SymplecticForm V') (L : V ≃L[ℝ] V') (hL : ∀ u w, ωV' (L u) (L w) = ωV u w)
+    (hLK : ∀ (k : K) v, L (k • v) = k • L v) :
+    ∃ e : (StrongDual ℝ 𝔪 × V) ≃ₘ⟮𝓘(ℝ, StrongDual ℝ 𝔪 × V), 𝓘(ℝ, StrongDual ℝ 𝔪 × V')⟯
+        (StrongDual ℝ 𝔪 × V'),
+      (∀ y, e y = (y.1, L y.2)) ∧ (∀ (k : K) y, e (k • y) = k • e y) ∧
+      (∀ y, localModelMap ωV' ν P R (e y) = localModelMap ωV ν P R y) ∧
+      SmoothForm.mpullback e e.contMDiff (localModelForm 𝔪 ωV') = localModelForm 𝔪 ωV := by
+  let e := ((ContinuousLinearEquiv.refl ℝ (StrongDual ℝ 𝔪)).prodCongr L).toDiffeomorph
+  have he (y : StrongDual ℝ 𝔪 × V) : e y = (y.1, L y.2) := by
+    rw [ContinuousLinearEquiv.coe_toDiffeomorph, ContinuousLinearEquiv.prodCongr_apply,
+      ContinuousLinearEquiv.refl_apply]
+  -- `L` intertwines the quadratic moment maps of the slices.
+  have hμ (v : V) : SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV' (L v) =
+      SymplecticForm.linearActionMomentMap 𝓘(ℝ, F) K ωV v :=
+    ωV.linearActionMomentMap_map ωV' (L : V →L[ℝ] V') hL hLK v
+  refine ⟨e, he, fun k y ↦ by rw [he, he, Prod.smul_fst, Prod.smul_snd, hLK, Prod.smul_mk],
+    fun y ↦ ?_, ?_⟩
+  · ext ξ
+    rw [he, localModelMap_apply, localModelMap_apply, hμ]
+  · refine (SmoothForm.mpullback_congr _
+      ((ContinuousLinearMap.id ℝ (StrongDual ℝ 𝔪)).prodMap (L : V →L[ℝ] V')).contMDiff
+      (funext fun y ↦ ?_) _).trans (mpullback_prodMap_localModelForm ωV ωV' L hL)
+    rw [he, ContinuousLinearMap.coe_prodMap', Prod.map_apply, ContinuousLinearMap.coe_id',
+      id_eq, ContinuousLinearEquiv.coe_coe]
 
 variable [FiniteDimensional ℝ F] [LieGroup 𝓘(ℝ, F) ∞ K]
 

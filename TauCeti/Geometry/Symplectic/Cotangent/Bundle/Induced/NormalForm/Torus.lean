@@ -396,8 +396,8 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
     exists_diffeomorph_localModelMap_eq_mpullback_localModelForm_eq
       (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)
       (sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮)
-      (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange) L hL hLχ
-      (characterRotationAction_smul_def χ) hβ
+      (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange) stdSymplecticForm L hL
+      fun k v ↦ (hLχ k v).trans (characterRotationAction_smul_def χ k (L v)).symm
   -- The chart `Φ' = Ψ ∘ Φ`, followed by the diffeomorphism `Ψ : [g, a, v] ↦ [g, a, L v]` of models.
   obtain ⟨Φ', hsrc, hΨΦ, hΦ'σ⟩ :=
     exists_partialDiffeomorph_mapRight_eq_eval₂_balancedProductInducedForm e he hfe hσe Φ hΦσ
@@ -557,7 +557,7 @@ theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
     (ν := (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)) (P := P) (R := R)
     (V := EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (ωV := stdSymplecticForm)
     (fun k a ↦ by rw [Lie.strongDualCoadjointAction_smul_eq_self])
-    (fun k u w ↦ by rw [hχ, hχ]; exact stdSymplecticForm_weightRotation _ u w)
+    (stdSymplecticForm_smul_characterRotationAction χ)
   -- `Φ` carries `μ` to the moment map of the model.
   have hΦμ (x : M) (hx : x ∈ Φ.source) : balancedProductInducedMomentMap G hfK (Φ x) = μ x := by
     induction hΦx : Φ x using BalancedProduct.induction_on_toRightTranslation with
