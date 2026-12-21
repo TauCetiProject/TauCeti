@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.DifferentialOperator.Affine
-public import TauCeti.RingTheory.Derivation.Localization
 
 /-!
 # Derivations as differential operators on an affine scheme
@@ -20,7 +18,7 @@ the structure sheaf, a locally constant fraction `r / t`, gives the section loca
 sections over every open `V` of `Spec R`, compatible with restriction, hence a global section
 `Derivation.toStructureEnd δ` of the sheaf of differential operators of `Spec R`, of order at
 most one, which acts on global sections as `δ`. The affine comparison
-`IsAffineOpen.differentialOperatorsEquiv` recovers `δ` under the canonical identification of
+`Scheme.Opens.differentialOperatorsEquiv` recovers `δ` under the canonical identification of
 `R` with the global sections.
 
 For `R = k[X]` and `δ` the derivative this gives the checks of the sheaf of differential
@@ -143,14 +141,16 @@ theorem _root_.Derivation.endApp_toStructureEnd_algebraMap (r : R) :
   rw [Derivation.endApp_toStructureEnd]
   exact δ.specSections_algebraMap ⊤ r
 
+local instance : IsAffine (⊤ : (Spec R).Opens).toScheme := isAffineOpen_top (Spec R)
+
 /-- Under the canonical map from `R` to global sections, the affine comparison sends the
 sheaf differential operator induced by `δ` to the derivation `δ`. -/
 theorem _root_.Derivation.coe_differentialOperatorsEquiv_toStructureEnd_apply (r : R) :
-    (IsAffineOpen.differentialOperatorsEquiv (isAffineOpen_top (Spec R)) 1
+    (Scheme.Opens.differentialOperatorsEquiv (⊤ : (Spec R).Opens) 1
       ⟨δ.toStructureEnd, Scheme.mem_differentialOperatorsSubmodule.mpr
         δ.toStructureEnd_mem_differentialOperators_one⟩).val ((Scheme.ΓSpecIso R).inv r) =
     (Scheme.ΓSpecIso R).inv (δ r) := by
-  rw [IsAffineOpen.coe_differentialOperatorsEquiv_apply]
+  rw [Scheme.Opens.coe_differentialOperatorsEquiv_apply]
   have hd := δ.endApp_toStructureEnd_algebraMap r
   simp only [IsAffineOpen.algebraMap_Spec_obj (R := R) (U := ⊤), homOfLE_refl, op_id] at hd
   rw [(Spec R).presheaf.map_id (op (⊤ : (Spec R).Opens)), Category.comp_id] at hd

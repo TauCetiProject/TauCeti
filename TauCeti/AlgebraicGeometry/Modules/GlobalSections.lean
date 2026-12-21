@@ -613,6 +613,13 @@ theorem presheaf_map_algebraMap {U V : X.Opens} (i : V ⟶ U) (c : k) :
     X.presheaf.map i.op (algebraMap k Γ(X, U) c) = algebraMap k Γ(X, V) c :=
   (ConcreteCategory.congr_hom ((X.baseRingToStructurePresheaf k).naturality i.op) c).symm
 
+/-- The base-ring algebras on two opens form a scalar tower with restriction of functions. -/
+theorem isScalarTower_algebraOfOver_restriction {U V : X.Opens} (i : V ⟶ U) :
+    letI := (X.presheaf.map i.op).hom.toAlgebra
+    IsScalarTower k Γ(X, U) Γ(X, V) := by
+  let := (X.presheaf.map i.op).hom.toAlgebra
+  exact .of_algebraMap_eq fun c ↦ (presheaf_map_algebraMap i c).symm
+
 end SectionsAlgebra
 
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
