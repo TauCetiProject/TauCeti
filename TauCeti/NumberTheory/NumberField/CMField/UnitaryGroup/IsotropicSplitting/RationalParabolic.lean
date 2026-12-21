@@ -17,7 +17,8 @@ signs `s` and `s₀`, and `D = (k, l, ι)` a rational isotropic splitting of `J`
 The **rational parabolic subgroup** `P_D(E)` (`TauCeti.IsotropicSplitting.rationalParabolic`) is
 the image in the adelic unitary group `G(s)` of the parabolic subgroup of `D` over `E`, the
 stabiliser of the span of `k`: the rational points `x⁻¹ γ x` with `γ k = k a`. It is a discrete
-subgroup of `G(s)`, contained in the rational points `Γ_V`.
+subgroup of `G(s)`, contained in the rational points `Γ_V`. These first facts need only the Gram
+matrix `J₀` of the core, not its adelic frame.
 
 Its elements are, up to rational Levi elements, the rational unipotent elements: every
 `γ ∈ P_D(E)` satisfies `γ m(a, g₀) = n(x₀⁻¹ c, b)` for some `a ∈ GL_p(E)`, `g₀ ∈ Γ_{V₀}` and
@@ -63,8 +64,11 @@ namespace TauCeti.IsotropicSplitting
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
-  [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
-  {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
+  [DecidableEq p] {s : n → ℤˣ} {V : FramedHermitianSpace E s}
+
+section Core
+
+variable {A₀ : Matrix n₀ n₀ E} (D : IsotropicSplitting V.gram A₀ p)
 
 /-- The **rational parabolic subgroup** `P_D(E)` of a rational splitting `D` of `V`: the image in
 `G(s)` of the parabolic subgroup of `D` over `E`, that is the rational points `x⁻¹ γ x` with
@@ -97,6 +101,10 @@ theorem rationalParabolic_le_rationalPoints : D.rationalParabolic ≤ V.rational
 instance discreteTopology_rationalParabolic : DiscreteTopology D.rationalParabolic :=
   DiscreteTopology.of_subset (inferInstance : DiscreteTopology V.rationalPoints)
     D.rationalParabolic_le_rationalPoints
+
+end Core
+
+variable {s₀ : n₀ → ℤˣ} {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
 
 /-- **Rational Levi elements lie in `P_D(E)`**: for `a ∈ GL_p(E)` and `g₀ ∈ Γ_{V₀}`, the adelic
 Levi element of `(a, g₀)` lies in the rational parabolic subgroup. -/
@@ -139,8 +147,8 @@ theorem exists_mul_adelicLevi_eq_adelicUnipotent {γ : adelicUnitaryGroup E s}
   refine ⟨x.1⁻¹, V₀.rationalEmbedding x.2⁻¹, ?_, c, b, ?_⟩
   · rw [FramedHermitianSpace.rationalPoints_def]
     exact MonoidHom.mem_range.2 ⟨_, rfl⟩
-  · rw [adelicLevi_eq_rationalEmbedding, adelicUnipotent_eq_rationalEmbedding, ← map_mul,
-      mul_assoc, ← map_mul, ← Prod.inv_mk, mul_inv_cancel, map_one, mul_one]
+  · rw [adelicLevi_eq_rationalEmbedding, adelicUnipotent_eq_rationalEmbedding, ← Prod.inv_mk]
+    simp only [map_mul, map_inv, mul_inv_cancel_right]
 
 /-- **The Levi elements meet the unipotent elements only in the identity**: if the adelic Levi
 element of `x` is an adelic unipotent element, then `x = 1`. -/
