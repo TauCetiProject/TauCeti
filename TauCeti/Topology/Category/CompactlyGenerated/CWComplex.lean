@@ -318,8 +318,7 @@ theorem IsCellular.mapsTo_iUnion_kelleyProd_skeleton_le {D C : Set X} [RelCWComp
       {y : kelleyProd.{u} C₁ C₂ | y.val ∈ ⋃ (p : ℕ) (q : ℕ) (_ : p + q ≤ m),
         kelleyProd.{u} (skeleton C₁ p : Set Y) (skeleton C₂ q : Set Z)} := by
   intro x hx
-  have h : (g x).val ∈ (skeleton (kelleyProd.{u} C₁ C₂) m : Set _) := hg (m + 1) (by
-    simpa [skeleton] using hx)
+  have h : (g x).val ∈ (skeleton (kelleyProd.{u} C₁ C₂) m : Set _) := hg.mapsTo_skeleton m hx
   rw [skeleton_cwComplexKelleyProd] at h
   simp only [Nat.cast_le] at h
   exact h
