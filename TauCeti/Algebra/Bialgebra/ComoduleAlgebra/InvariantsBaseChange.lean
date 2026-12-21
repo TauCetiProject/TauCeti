@@ -18,15 +18,16 @@ has to be commutative. The algebra of invariants is the kernel of the first Hoch
 `a ↦ coact a - a ⊗ 1`. In `ComoduleAlgebra/ScalarExtension.lean`, the flat-cokernel criterion
 shows that the canonical map from `S ⊗ A^{co H}` onto the invariants of `S ⊗ A` is surjective.
 
-Over a Dedekind domain, and for flat `H` and `A`, the canonical map is injective. If moreover the
-first Hochschild cohomology `H¹(H, A)` is torsion-free, then the cokernel is flat, and the canonical
+For flat `H` and `A` and a flat cokernel, the canonical map is an isomorphism over every
+commutative ring (`coinvariantsScalarExtensionEquivOfFlatQuotient`). Over a Dedekind domain, the
+cokernel is flat if the first Hochschild cohomology `H¹(H, A)` is torsion-free. Then the canonical
 map is an isomorphism. In particular, this holds if `H¹(H, A) = 0`. When `H` is the
 coordinate algebra of a reductive group over `ℤ_ℓ`, this is the base change of rings of invariants
 from `ℤ_ℓ` to `𝔽_ℓ`, for which the change of coefficients is not flat.
 
-The kernel and flat-cokernel comparisons in `ScalarExtension.lean` allow independent universes for
-`A` and `H`. The results here inherit the Hochschild cohomology bound `A : Type (max v w)`
-for `H : Type v`.
+The kernel and flat-cokernel comparisons in `ScalarExtension.lean`, and the isomorphism there,
+allow independent universes for `A` and `H`. The results here inherit the Hochschild cohomology
+bound `A : Type (max v w)` for `H : Type v`.
 
 ## Main results
 
@@ -62,23 +63,23 @@ variable [IsDedekindDomain R] [Module.Flat R H] [Module.Flat R A]
 
 variable [Module.IsTorsionFree R (Cohomology.cohomology.{u, v, w} R H A 1)]
 
+/-- Over a Dedekind domain, for flat `H` and `A` with torsion-free `H¹(H, A)`, the cokernel of
+`a ↦ coact a - a ⊗ 1` is flat. -/
+private theorem flat_quotient_range_defect :
+    Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A)) := by
+  rw [← hochschildDifferential_zero_eq_defect.{u, v, max v w} R H A]
+  -- The module `hochschildCochains R H A 1` is `A ⊗[R] H` by definition.
+  exact Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
+
 /-- **Invariants commute with every change of coefficients over a Dedekind domain.** If `H` and `A`
 are flat and `H¹(H, A)` is torsion-free, then for every coefficient algebra `S` the canonical map
-from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of `S`-algebras. -/
+from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of `S`-algebras. This is
+`coinvariantsScalarExtensionEquivOfFlatQuotient`. -/
 noncomputable def coinvariantsScalarExtensionEquivOfIsTorsionFree :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
-  letI := scalarExtension (R := R) (H := H) (A := A) S
-  AlgEquiv.ofBijective (coinvariantsScalarExtension R H A S)
-    ⟨coinvariantsScalarExtension_injective R H A S, by
-      rintro ⟨y, hy⟩
-      have : Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A)) := by
-        rw [← hochschildDifferential_zero_eq_defect.{u, v, max v w} R H A]
-        -- The module `hochschildCochains R H A 1` is `A ⊗[R] H` by definition.
-        exact Cohomology.flat_quotient_range_hochschildDifferential_zero.{u, v, w} R H A
-      rw [← range_map_val_coinvariants_eq R H A S] at hy
-      obtain ⟨x, hx⟩ := hy
-      exact ⟨x, Subtype.ext ((coe_coinvariantsScalarExtension S x).trans hx)⟩⟩
+  haveI := flat_quotient_range_defect.{u, v, w} R H A
+  coinvariantsScalarExtensionEquivOfFlatQuotient R H A S
 
 /-- The isomorphism is the canonical map induced by the inclusion of the invariants. -/
 @[simp]
@@ -86,17 +87,17 @@ theorem coe_coinvariantsScalarExtensionEquivOfIsTorsionFree (z : S ⊗[R] coinva
     letI := scalarExtension (R := R) (H := H) (A := A) S
     (coinvariantsScalarExtensionEquivOfIsTorsionFree.{u, v, w} R H A S z : S ⊗[R] A) =
       Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
-  coe_coinvariantsScalarExtension S z
+  haveI := flat_quotient_range_defect.{u, v, w} R H A
+  coe_coinvariantsScalarExtensionEquivOfFlatQuotient R H A S z
 
 /-- The isomorphism for torsion-free first cohomology agrees with the canonical map. -/
 theorem coinvariantsScalarExtensionEquivOfIsTorsionFree_apply
     (z : S ⊗[R] coinvariants R H A) :
     letI := scalarExtension (R := R) (H := H) (A := A) S
     coinvariantsScalarExtensionEquivOfIsTorsionFree.{u, v, w} R H A S z =
-      coinvariantsScalarExtension R H A S z := by
-  let := scalarExtension (R := R) (H := H) (A := A) S
-  exact Subtype.ext (by
-    rw [coe_coinvariantsScalarExtensionEquivOfIsTorsionFree, coe_coinvariantsScalarExtension])
+      coinvariantsScalarExtension R H A S z :=
+  haveI := flat_quotient_range_defect.{u, v, w} R H A
+  coinvariantsScalarExtensionEquivOfFlatQuotient_apply R H A S z
 
 end Dedekind
 

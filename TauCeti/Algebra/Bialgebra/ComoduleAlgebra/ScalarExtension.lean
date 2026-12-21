@@ -36,7 +36,9 @@ For arbitrary `S` the same construction gives the canonical map
 Over a commutative ring, the coinvariants after scalar extension are also the kernel of the scalar
 extension of the difference from the trivial coaction. If the cokernel of that difference is flat,
 then the canonical map on coinvariants is surjective even for nonflat `S`. These are
-`mem_coinvariants_scalarExtension_iff` and `range_map_val_coinvariants_eq`.
+`mem_coinvariants_scalarExtension_iff` and `range_map_val_coinvariants_eq`. If moreover `H` and `A`
+are flat, then the canonical map is an isomorphism for every `S`
+(`coinvariantsScalarExtensionEquivOfFlatQuotient`).
 
 ## References
 
@@ -174,6 +176,77 @@ theorem range_map_val_coinvariants_eq
     LinearMap.ker_baseChange_of_flat_quotient_range,
     ker_defect, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
     Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
+
+/-- A submodule of a flat module with flat quotient is flat. -/
+private theorem flat_of_flat_quotient {M : Type*} [AddCommGroup M] [Module R M]
+    [Module.Flat R M] (K : Submodule R M) [Module.Flat R (M ⧸ K)] : Module.Flat R K := by
+  rw [Module.Flat.iff_rTensor_preserves_injective_linearMap]
+  intro X Y _ _ _ _ f hf
+  -- The inclusion `X ⊗ K → X ⊗ M` is injective because the quotient `M ⧸ K` is flat.
+  have hK : Function.Injective (K.subtype.lTensor X) :=
+    LinearMap.lTensor_injective_of_exact_of_flat K.mkQ K.mkQ_surjective _ K.injective_subtype
+      (LinearMap.exact_subtype_mkQ K) X
+  have h : K.subtype.lTensor Y ∘ₗ f.rTensor K = f.rTensor M ∘ₗ K.subtype.lTensor X := by
+    rw [LinearMap.lTensor_comp_rTensor, LinearMap.rTensor_comp_lTensor]
+  refine Function.Injective.of_comp (f := K.subtype.lTensor Y) ?_
+  rw [← LinearMap.coe_comp, h, LinearMap.coe_comp]
+  exact (Module.Flat.rTensor_preserves_injective_linearMap f hf).comp hK
+
+/-- **Invariants commute with every change of coefficients if the cokernel is flat.** If `H` and
+`A` are flat and the cokernel of `a ↦ coact a - a ⊗ 1` is flat, then for every coefficient algebra
+`S` the canonical map from `S ⊗ A^{co H}` to the invariants of `S ⊗ A` is an isomorphism of
+`S`-algebras. -/
+noncomputable def coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R H]
+    [Module.Flat R A] [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))] :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    S ⊗[R] coinvariants R H A ≃ₐ[S] coinvariants S (S ⊗[R] H) (S ⊗[R] A) :=
+  letI := scalarExtension (R := R) (H := H) (A := A) S
+  AlgEquiv.ofBijective (coinvariantsScalarExtension R H A S)
+    ⟨by
+      -- The quotient `A ⧸ A^{co H}` is the range of the defect, a submodule of the flat module
+      -- `A ⊗ H` with flat quotient.
+      have : Module.Flat R (LinearMap.range (defect R H A)) := flat_of_flat_quotient R _
+      have : Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A)) := by
+        rw [toSubmodule_coinvariants, ← ker_defect]
+        exact Module.Flat.of_linearEquiv (LinearMap.quotKerEquivRange _)
+      have hinj : Function.Injective
+          ((Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S) :=
+        LinearMap.lTensor_injective_of_exact_of_flat (Submodule.mkQ _)
+          (Submodule.mkQ_surjective _) _ (Submodule.injective_subtype _)
+          (LinearMap.exact_subtype_mkQ _) S
+      have h : Subtype.val ∘ coinvariantsScalarExtension R H A S =
+          (Subalgebra.toSubmodule (coinvariants R H A)).subtype.lTensor S := by
+        funext z
+        rw [Function.comp_apply, coe_coinvariantsScalarExtension]
+        exact congrFun (Subalgebra.coe_lTensor_val_eq_lTensor_subtype (S := S) (R' := S)
+          (coinvariants R H A)) z
+      refine Function.Injective.of_comp (f := Subtype.val) ?_
+      rw [h]
+      exact hinj, by
+      rintro ⟨y, hy⟩
+      rw [← range_map_val_coinvariants_eq R H A S] at hy
+      obtain ⟨x, hx⟩ := hy
+      exact ⟨x, Subtype.ext ((coe_coinvariantsScalarExtension S x).trans hx)⟩⟩
+
+/-- The isomorphism for a flat cokernel is the canonical map induced by the inclusion of the
+invariants. -/
+@[simp]
+theorem coe_coinvariantsScalarExtensionEquivOfFlatQuotient [Module.Flat R H] [Module.Flat R A]
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))]
+    (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    (coinvariantsScalarExtensionEquivOfFlatQuotient R H A S z : S ⊗[R] A) =
+      Algebra.TensorProduct.map (AlgHom.id S S) (coinvariants R H A).val z :=
+  coe_coinvariantsScalarExtension S z
+
+/-- The isomorphism for a flat cokernel agrees with the canonical map. -/
+theorem coinvariantsScalarExtensionEquivOfFlatQuotient_apply [Module.Flat R H] [Module.Flat R A]
+    [Module.Flat R ((A ⊗[R] H) ⧸ LinearMap.range (defect R H A))]
+    (z : S ⊗[R] coinvariants R H A) :
+    letI := scalarExtension (R := R) (H := H) (A := A) S
+    coinvariantsScalarExtensionEquivOfFlatQuotient R H A S z =
+      coinvariantsScalarExtension R H A S z :=
+  (rfl)
 
 end Difference
 
