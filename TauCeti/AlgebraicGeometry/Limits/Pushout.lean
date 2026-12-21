@@ -256,41 +256,77 @@ theorem unitsDiffHom_apply (i : W ⟶ X) (j : W ⟶ Y) (p : Γ(X, ⊤)ˣ × Γ(Y
 
 end AlgebraicGeometry.Scheme.Hom
 
-namespace CategoryTheory.IsPushout
-
 open AlgebraicGeometry.Scheme.Hom
+
+/-- Agreement of the two composites on global sections makes the unit difference trivial. -/
+theorem CategoryTheory.CommSq.unitsDiffHom_unitsPullbackProdHom_appTop
+    (h : CommSq f.appTop g.appTop i.appTop j.appTop) (u : Γ(Z, ⊤)ˣ) :
+    unitsDiffHom i j (unitsPullbackProdHom f g u) = 1 := by
+  simp only [unitsPullbackProdHom_apply, unitsDiffHom_apply, mul_inv_eq_one]
+  exact Units.ext (ConcreteCategory.congr_hom h.w u.val)
+
+/-- The two restrictions of a global unit agree around any commutative square of schemes. -/
+theorem CategoryTheory.CommSq.unitsDiffHom_unitsPullbackProdHom
+    (h : CommSq i j f g) (u : Γ(Z, ⊤)ˣ) :
+    unitsDiffHom i j (unitsPullbackProdHom f g u) = 1 := by
+  have sq : CommSq f.appTop g.appTop i.appTop j.appTop :=
+    ⟨by rw [← Scheme.Hom.comp_appTop, ← Scheme.Hom.comp_appTop, h.w]⟩
+  exact sq.unitsDiffHom_unitsPullbackProdHom_appTop u
+
+namespace CategoryTheory.IsPullback
+
+/-- The pullback map `Γ(Z, ⊤)ˣ → Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ` is injective. -/
+theorem unitsPullbackProdHom_injective
+    (h : IsPullback f.appTop g.appTop i.appTop j.appTop) :
+    Function.Injective (unitsPullbackProdHom f g) := fun _ _ hu ↦
+  Units.ext (Types.ext_of_isPullback ((forget CommRingCat).map_isPullback h)
+    (congrArg (fun p ↦ p.1.val) hu) (congrArg (fun p ↦ p.2.val) hu))
+
+/-- A pair of global units on `X` and `Y` descends to `Z` if and only if they agree on `W`. -/
+theorem mem_range_unitsPullbackProdHom_iff
+    (h : IsPullback f.appTop g.appTop i.appTop j.appTop)
+    (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
+    p ∈ Set.range (unitsPullbackProdHom f g) ↔ unitsDiffHom i j p = 1 := by
+  constructor
+  · rintro ⟨u, rfl⟩
+    exact h.toCommSq.unitsDiffHom_unitsPullbackProdHom_appTop u
+  · intro hp
+    rw [unitsDiffHom_apply, mul_inv_eq_one] at hp
+    obtain ⟨u, ⟨huX, huY⟩, -⟩ :=
+      h.existsUnique_unit p.1 p.2 (congrArg Units.val hp)
+    exact ⟨u, Prod.ext (Units.ext huX) (Units.ext huY)⟩
+
+/-- The pullback and difference maps give an exact sequence of global units. -/
+theorem range_unitsPullbackProdHom_eq_ker
+    (h : IsPullback f.appTop g.appTop i.appTop j.appTop) :
+    (unitsPullbackProdHom f g).range = (unitsDiffHom i j).ker := by
+  ext p
+  exact mem_range_unitsPullbackProdHom_iff h p
+
+end CategoryTheory.IsPullback
+
+namespace CategoryTheory.IsPushout
 
 /-- The global sections of a pushout form a pullback square of commutative rings. -/
 theorem isPullback_appTop (h : IsPushout i j f g) :
     IsPullback f.appTop g.appTop i.appTop j.appTop :=
   (Scheme.Γ.map_isPullback h.op).flip
 
-/-- The pullback map `Γ(Z, ⊤)ˣ → Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ` is injective. -/
+/-- A pushout of schemes detects global units on its two pieces. -/
 theorem unitsPullbackProdHom_injective (h : IsPushout i j f g) :
-    Function.Injective (unitsPullbackProdHom f g) := fun _ _ hu ↦
-  Units.ext (Types.ext_of_isPullback ((forget CommRingCat).map_isPullback h.isPullback_appTop)
-    (congrArg (fun p ↦ p.1.val) hu) (congrArg (fun p ↦ p.2.val) hu))
+    Function.Injective (unitsPullbackProdHom f g) :=
+  h.isPullback_appTop.unitsPullbackProdHom_injective
 
-/-- A pair of global units on `X` and `Y` descends to `Z` if and only if they agree on `W`. -/
+/-- A pair of units descends to the pushout precisely when its restrictions agree. -/
 theorem mem_range_unitsPullbackProdHom_iff (h : IsPushout i j f g)
     (p : Γ(X, ⊤)ˣ × Γ(Y, ⊤)ˣ) :
-    p ∈ Set.range (unitsPullbackProdHom f g) ↔ unitsDiffHom i j p = 1 := by
-  constructor
-  · rintro ⟨u, rfl⟩
-    simp only [unitsPullbackProdHom_apply, unitsDiffHom_apply, mul_inv_eq_one]
-    apply Units.ext
-    exact ConcreteCategory.congr_hom h.isPullback_appTop.w u.val
-  · intro hp
-    rw [unitsDiffHom_apply, mul_inv_eq_one] at hp
-    obtain ⟨u, ⟨huX, huY⟩, -⟩ :=
-      h.isPullback_appTop.existsUnique_unit p.1 p.2 (congrArg Units.val hp)
-    exact ⟨u, Prod.ext (Units.ext huX) (Units.ext huY)⟩
+    p ∈ Set.range (unitsPullbackProdHom f g) ↔ unitsDiffHom i j p = 1 :=
+  h.isPullback_appTop.mem_range_unitsPullbackProdHom_iff p
 
-/-- The pullback and difference maps give an exact sequence of global units. -/
+/-- The sequence of global units of a pushout is exact at the pair of units. -/
 theorem range_unitsPullbackProdHom_eq_ker (h : IsPushout i j f g) :
-    (unitsPullbackProdHom f g).range = (unitsDiffHom i j).ker := by
-  ext p
-  exact h.mem_range_unitsPullbackProdHom_iff p
+    (unitsPullbackProdHom f g).range = (unitsDiffHom i j).ker :=
+  h.isPullback_appTop.range_unitsPullbackProdHom_eq_ker
 
 end CategoryTheory.IsPushout
 

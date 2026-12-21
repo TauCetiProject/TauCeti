@@ -25,7 +25,7 @@ namespace AlgHom
 
 /-- After localizing an integral quasi-finite algebra `A` over `R` at a prime `p`, a unit in a
 surjective quotient `φ : A →ₐ[R] C` lifts to `A` up to denominators in `p.primeCompl`. -/
-theorem exists_unit_lift_data_of_isIntegral_of_quasiFinite
+theorem exists_dvd_algebraMap_and_mul_apply_eq_mul_unit
     {R A C : Type*} [CommRing R] [CommRing A] [CommRing C]
     [Algebra R A] [Algebra R C] [Algebra.IsIntegral R A] [Algebra.QuasiFinite R A]
     (φ : A →ₐ[R] C) (hφ : Function.Surjective φ)

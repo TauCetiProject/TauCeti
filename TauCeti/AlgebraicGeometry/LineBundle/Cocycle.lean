@@ -637,6 +637,8 @@ lemma exists_units_of_iso_twist {Z : Scheme.{u}} {κ : Type*} {U : κ → Z.Open
       ⟨(unitsGlobalSectionsMulEquivAut M).symm (Aut.of e),
         globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm M (Aut.of e)⟩
     rw [← Pseudofunctor.DescentData.isoApp_hom ψ a]
+    -- Mapping the chart isomorphism through the inclusion sends its hom to the underlying
+    -- module morphism `(isoApp ψ a).hom.hom`.
     exact hunit (D.obj a).obj
       ((CategoryTheory.ObjectProperty.ι (SheafOfModules.isQuasicoherent
         (U a).toScheme.ringCatSheaf)).mapIso (Pseudofunctor.DescentData.isoApp ψ a))

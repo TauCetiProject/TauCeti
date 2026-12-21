@@ -45,7 +45,7 @@ theorem exists_open_mem_unit_lift [IsFinite f] [IsClosedImmersion i]
   have hφ (x) : φ x = i.app (f ⁻¹ᵁ U₀) x := rfl
   let u₀ := Units.map
     (W.presheaf.map (homOfLE (i.preimage_mono (f.preimage_mono hU₀U))).op).hom.toMonoidHom u
-  obtain ⟨s₁, s₂, s₃, a, hdvd, hlift⟩ := φ.exists_unit_lift_data_of_isIntegral_of_quasiFinite
+  obtain ⟨s₁, s₂, s₃, a, hdvd, hlift⟩ := φ.exists_dvd_algebraMap_and_mul_apply_eq_mul_unit
     (i.app_surjective (f ⁻¹ᵁ U₀) (hU₀.preimage f)) (hU₀.primeIdealOf ⟨z, hz₀⟩).asIdeal u₀
   let s : (hU₀.primeIdealOf ⟨z, hz₀⟩).asIdeal.primeCompl := ⟨s₁.val * s₂.val * s₃.val,
     mul_mem (mul_mem s₁.property s₂.property) s₃.property⟩
@@ -65,8 +65,8 @@ theorem exists_open_mem_unit_lift [IsFinite f] [IsClosedImmersion i]
       (i.naturality (homOfLE (f.preimage_mono (Z.basicOpen_le s.val))).op).symm
   have hlift₀ : i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₃.val) * i.app (f ⁻¹ᵁ U₀) a =
       i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₃.val) * (u₀.val * i.app (f ⁻¹ᵁ U₀) (f.app U₀ s₁.val)) := by
-    rw [← hφ a]
-    exact hlift
+    simpa only [RingHom.algebraMap_toAlgebra, CommRingCat.hom_comp, RingHom.comp_apply, hφ]
+      using hlift
   have hliftV : i.app (f ⁻¹ᵁ V) (ρX a) = ρW u₀.val * i.app (f ⁻¹ᵁ V) (ρX (f.app U₀ s₁.val)) := by
     have h := congrArg ρW hlift₀
     rw [map_mul, map_mul, map_mul, hnatW, hnatW, hnatW] at h
