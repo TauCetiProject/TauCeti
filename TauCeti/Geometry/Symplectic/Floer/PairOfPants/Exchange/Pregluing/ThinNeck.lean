@@ -41,7 +41,7 @@ The neck and the end beyond it of the recentred output end are thin by
 `eventually_eventually_norm_comp_sub_le_and_integral_le_neck_and_end` for the chart `ψ_c`, which
 maps the half-plane `s > 0` into `S` when `|c| ≤ 1`
 (`TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`), and the ends of `E` by
-`eventually_eventually_forall_norm_comp_sub_le_and_integral_le` for their positive end charts.
+`eventually_eventually_forall_norm_comp_sub_le_and_integral_le` for the end charts `φ'_r`.
 
 ## References
 

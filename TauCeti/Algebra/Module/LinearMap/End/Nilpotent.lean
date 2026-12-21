@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.Noetherian.Defs
 
 import TauCeti.CategoryTheory.Functor.RingEquivEnd
 import TauCeti.CategoryTheory.Preadditive.ModCat.EndNilpotent
-import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
+import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
 
 /-!
 # Nil subsets of the endomorphism ring of an Artinian or Noetherian module
