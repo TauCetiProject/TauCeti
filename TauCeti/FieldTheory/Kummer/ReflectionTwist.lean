@@ -182,10 +182,23 @@ theorem congr_kummerReflection_mul_kummerRotationBaseChange [CommRing M] [Algebr
   exact congr_mul_rotation_of_gen F hy hgen hm _ σ
     (kummerReflection_algebraMap hy hgen hm σ hσ) g ζ _ (by simp [-map_inv])
 
+/-- The rotation by `ζ` commutes with the twisted action of `g` if `g` acts on `ζ` by the
+sign `δ g`. For negative sign the reflection cancels inversion of the root of unity. -/
+theorem commute_quadraticTwistAction_kummerRotationBaseChange_of_restrictRootsOfUnity_eq_zpow
+    [CommRing M] [Algebra F M] (hσσ : Function.Involutive σ) (δ : (M ≃ₐ[F] M) →* ℤˣ)
+    (g : M ≃ₐ[F] M) (ζ : rootsOfUnity m M) (hδ : restrictRootsOfUnity g m ζ = ζ ^ (δ g : ℤ)) :
+    Commute ((kummerReflection hy hgen hm σ hσ).quadraticTwistAction
+      (kummerReflection_mul_self hy hgen hm σ hσ hσσ) δ g)
+      ((kummerRotationBaseChange F hy hgen hm ζ).restrictScalars F) := by
+  rw [Commute, SemiconjBy, AlgEquiv.quadraticTwistAction_apply]
+  rcases Int.units_eq_one_or (δ g) with s | s
+  · simpa [s, hδ] using congr_one_mul_kummerRotationBaseChange F hy hgen hm g ζ
+  · simpa [s, hδ] using congr_kummerReflection_mul_kummerRotationBaseChange hy hgen hm σ hσ g ζ
+
 variable [Field M] [Algebra F M]
 
-/-- After twisting by the cyclotomic sign, rotations are equivariant for the coefficient
-extension. In the negative-sign case the reflection cancels inversion of the root of unity. -/
+/-- After twisting by the cyclotomic sign, every rotation is equivariant for the coefficient
+extension. -/
 theorem commute_quadraticTwistAction_kummerRotationBaseChange (hσσ : Function.Involutive σ)
     {n : ℕ} {ξ : M} (hξ : IsPrimitiveRoot ξ n) (hn : 2 < n)
     (ht : ξ + ξ⁻¹ ∈ Set.range (algebraMap F M)) (hd : m ∣ n)
@@ -194,21 +207,11 @@ theorem commute_quadraticTwistAction_kummerRotationBaseChange (hσσ : Function.
       (kummerReflection_mul_self hy hgen hm σ hσ hσσ)
       (hξ.cyclotomicQuadraticCharacter hn ht).toMonoidHom g)
       ((kummerRotationBaseChange F hy hgen hm ζ).restrictScalars F) := by
-  have hz := hξ.apply_eq_zpow_cyclotomicQuadraticCharacter hn ht g
+  refine commute_quadraticTwistAction_kummerRotationBaseChange_of_restrictRootsOfUnity_eq_zpow
+    hy hgen hm σ hσ hσσ _ g ζ ?_
+  ext
+  rw [restrictRootsOfUnity_coe_apply, Subgroup.coe_zpow, Units.val_zpow_eq_zpow_val]
+  exact hξ.apply_eq_zpow_cyclotomicQuadraticCharacter hn ht g
     ((mem_rootsOfUnity' _ _).mp (rootsOfUnity_le_of_dvd hd ζ.property))
-  simp only [Commute, SemiconjBy, AlgEquiv.quadraticTwistAction_apply,
-    ContinuousMonoidHom.coe_toMonoidHom]
-  rcases Int.units_eq_one_or (hξ.cyclotomicQuadraticCharacter hn ht g) with s | s
-  · have hfix : restrictRootsOfUnity g m ζ = ζ := by
-      ext
-      simpa [s] using hz
-    rw [ite_eq_left (by simp [s])]
-    simpa only [hfix] using congr_one_mul_kummerRotationBaseChange F hy hgen hm g ζ
-  · have hinv : restrictRootsOfUnity g m ζ = ζ⁻¹ := by
-      ext
-      simpa [s] using hz
-    rw [ite_eq_right (by simp [s])]
-    simpa only [hinv, inv_inv] using
-      congr_kummerReflection_mul_kummerRotationBaseChange hy hgen hm σ hσ g ζ
 
 end TauCeti
