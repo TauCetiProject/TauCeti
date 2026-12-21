@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Torus.Complex
 public import TauCeti.AlgebraicTopology.Singular.Torus.PeriodLoop
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Change
 
 /-!
 # Complex tori with ordered periods
@@ -55,6 +55,11 @@ def torusPeriod (τ : ℍ) : Module.Basis (Fin 2) ℤ τ.periodPair.lattice :=
 @[simp]
 theorem coe_torusPeriod (τ : ℍ) (i : Fin 2) : (τ.torusPeriod i : ℂ) = ![1, (τ : ℂ)] i := by
   fin_cases i <;> simp [torusPeriod, Module.Basis.reindex_apply]
+
+/-- The period change carries each ordered lattice basis vector to the matching vector. -/
+theorem periodChange_torusPeriod (τ σ : ℍ) (i : Fin 2) :
+    τ.periodPair.periodChange σ.periodPair (τ.torusPeriod i : ℂ) = (σ.torusPeriod i : ℂ) := by
+  fin_cases i <;> simp
 
 /-- The first homology class of the period loop at index `i`, with `1` at index zero and
 `τ` at index one. -/
