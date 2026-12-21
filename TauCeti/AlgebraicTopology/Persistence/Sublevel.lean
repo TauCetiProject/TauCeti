@@ -161,6 +161,14 @@ theorem isZero_offsetModule_obj {E : Type} [PseudoMetricSpace E] (A : Set E) (p 
   offsetModule_eq_sublevelModule R A p ▸
     isZero_sublevelModule_obj R p fun _ ↦ hr.trans_le infDist_nonneg
 
+private theorem functor_comp_eq_setFiltrationModule {F : ℝ → Set X} (hF : Monotone F) (p : ℕ) :
+    hF.functor ⋙ (subsetDiagram (X := TopCat.of X) (U := id) monotone_id ⋙
+      (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R)) =
+        setFiltrationModule R F hF p := by
+  -- The resulting subset diagram is indexed by `id ∘ F`, definitionally equal to `F`.
+  rw [← Functor.assoc, hF.functor_comp_subsetDiagram]
+  rfl
+
 /-- **Interleaved filtrations have interleaved persistent homology.** If `F t ⊆ G (t + δ)` and
 `G t ⊆ F (t + δ)` for every `t`, the persistent homology modules of `F` and `G` are
 `δ`-interleaved in every degree, by the maps induced by these inclusions. -/
@@ -170,39 +178,18 @@ theorem isInterleaved_setFiltrationModule {F G : ℝ → Set X} (hF : Monotone F
   have I := Interleaving.ofMonotone (subsetDiagram (X := TopCat.of X) (U := id)
     monotone_id ⋙ (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R))
     hF hG hFG hGF
-  rw [← Functor.assoc, ← Functor.assoc, hF.functor_comp_subsetDiagram,
-    hG.functor_comp_subsetDiagram] at I
-  -- `I` interleaves the homology of `subsetDiagram` of `id ∘ F` and `id ∘ G`
+  rw [functor_comp_eq_setFiltrationModule R hF, functor_comp_eq_setFiltrationModule R hG] at I
   exact I.isInterleaved
-
-/-- Let `K` be a diagram of modules over a preorder `P` and `F, G : ℝ → P` monotone. If
-`F s ≤ G s' ≤ G t' ≤ F t`, the structure map of `F` from `s` to `t` factors through that of `G`
-from `s'` to `t'`. -/
-private theorem rankInv_functor_comp_le {P : Type*} [Preorder P] (K : P ⥤ ModuleCat.{0} R)
-    {F G : ℝ → P} (hF : Monotone F) (hG : Monotone G) {s s' t t' : ℝ} (hs : F s ≤ G s')
-    (hst : s' ≤ t') (ht : G t' ≤ F t) :
-    rankInv (hF.functor ⋙ K) s t ≤ rankInv (hG.functor ⋙ K) s' t' := by
-  rcases lt_or_ge t s with h | h
-  · simp [h]
-  have hcomp : (hF.functor ⋙ K).map (homOfLE h) =
-      K.map (homOfLE hs) ≫ (hG.functor ⋙ K).map (homOfLE hst) ≫ K.map (homOfLE ht) := by
-    simp only [Functor.comp_map, ← K.map_comp]
-    -- morphisms of a preorder are unique
-    congr 1
-  rw [rankInv_of_le _ h, rankInv_of_le _ hst, hcomp]
-  exact OrderHomClass.mono _ ((LinearMap.rank_comp_le_left _ _).trans
-    (LinearMap.rank_comp_le_right _ _))
 
 /-- If `F s ⊆ G s'` and `G t' ⊆ F t` with `s' ≤ t'`, the inclusion `F s ⊆ F t` factors through
 `G s' ⊆ G t'`, so the rank of `H_p(F s) → H_p(F t)` is at most that of `H_p(G s') → H_p(G t')`. -/
 theorem rankInv_setFiltrationModule_le {F G : ℝ → Set X} (hF : Monotone F) (hG : Monotone G)
     {s s' t t' : ℝ} (hs : F s ⊆ G s') (hst : s' ≤ t') (ht : G t' ⊆ F t) (p : ℕ) :
     rankInv (setFiltrationModule R F hF p) s t ≤ rankInv (setFiltrationModule R G hG p) s' t' := by
-  have h := rankInv_functor_comp_le R (subsetDiagram (X := TopCat.of X) (U := id)
+  have h := rankInv_functor_comp_le (subsetDiagram (X := TopCat.of X) (U := id)
     monotone_id ⋙ (singularHomologyFunctor (ModuleCat.{0} R) p).obj (ModuleCat.of R R))
     hF hG hs hst ht
-  rwa [← Functor.assoc, ← Functor.assoc, hF.functor_comp_subsetDiagram,
-    hG.functor_comp_subsetDiagram] at h
+  rwa [functor_comp_eq_setFiltrationModule R hF, functor_comp_eq_setFiltrationModule R hG] at h
 
 /-- **Sublevel interleaving.** If `|f x - g x| ≤ δ` for every `x`, the inclusions
 `{f ≤ t} ⊆ {g ≤ t + δ}` and `{g ≤ t} ⊆ {f ≤ t + δ}` give a `δ`-interleaving of the sublevel

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Persistence.Sublevel
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CechRips.Basic
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.FacePoints
 public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.AlgebraicTopology.SimplicialComplex.CechRips.Jung
@@ -34,7 +34,6 @@ invariants on the original scale. In a real inner product space `2` improves to 
 
 ## Main definitions
 
-* `TauCeti.facePoints L`: the points of the realization of the full simplex in a face of `L`.
 * `TauCeti.complexFiltrationModule R L hL p`: the degree-`p` persistent homology of a monotone
   family `L` of precomplexes.
 * `TauCeti.IsMonotoneOn K f`, `TauCeti.sublevelComplex K f hf t`,
@@ -45,10 +44,6 @@ invariants on the original scale. In a real inner product space `2` improves to 
 
 ## Main results
 
-* `TauCeti.mem_facePoints_iff_exists_convexHull`, `TauCeti.isClosed_facePoints`,
-  `TauCeti.facePoints_subset_facePoints_iff`, `TauCeti.realizationHomeomorphFacePoints`: the set
-  `facePoints L` is the union of the closed simplices of the faces of `L`, it is closed, it
-  determines `L`, and for a complex `K` it is homeomorphic to the realization of `K`.
 * `TauCeti.isInterleaved_complexFiltrationModule`, `TauCeti.rankInv_complexFiltrationModule_le`:
   interleaved families have interleaved modules, and the comparison of rank invariants.
 * `TauCeti.isInterleaved_simplicialModule`, `TauCeti.isInterleaved_ripsModule`,
@@ -68,76 +63,6 @@ open CategoryTheory Limits _root_.AbstractSimplicialComplex
 open scoped NNReal
 
 namespace TauCeti
-
-/-! ### The points of a subcomplex of the full simplex -/
-
-section FacePoints
-
-variable {ι : Type*} {L L' : PreAbstractSimplicialComplex ι}
-
-/-- The points of the realization of the full simplex on `ι` lying in a face of `L`: those whose
-barycentric coordinates are supported on a face of `L`. It is the realization of `L` inside that
-of the full simplex. -/
-def facePoints (L : PreAbstractSimplicialComplex ι) :
-    Set (Realization (⊤ : AbstractSimplicialComplex ι)) :=
-  {x | x.val.support ∈ L}
-
-@[simp]
-theorem mem_facePoints {x : Realization (⊤ : AbstractSimplicialComplex ι)} :
-    x ∈ facePoints L ↔ x.val.support ∈ L :=
-  Iff.rfl
-
-/-- A point lies in `facePoints L` exactly when it lies in the closed simplex, the convex hull of
-the vertices, of some face of `L`. -/
-theorem mem_facePoints_iff_exists_convexHull
-    {x : Realization (⊤ : AbstractSimplicialComplex ι)} :
-    x ∈ facePoints L ↔
-      ∃ σ ∈ L, x.val ∈ convexHull ℝ ((fun v ↦ Finsupp.single v (1 : ℝ)) '' (σ : Set ι)) := by
-  classical
-  have hx := support_mem _ x
-  obtain ⟨τ, -, hτ⟩ := mem_realization_iff.1 x.property
-  rw [Finset.coe_image, mem_standardSimplex_iff] at hτ
-  refine ⟨fun h ↦ ⟨_, h, mem_standardSimplex_iff.2 ⟨hτ.1, hτ.2.1, subset_rfl⟩⟩, ?_⟩
-  rintro ⟨σ, hσ, h⟩
-  exact L.isRelLowerSet_faces.mem_of_le hσ (mem_standardSimplex_iff.1 h).2.2
-    ((⊤ : AbstractSimplicialComplex ι).isRelLowerSet_faces.prop_of_mem hx)
-
-/-- The set of points of `L` determines `L`, and is monotone in it. -/
-@[simp]
-theorem facePoints_subset_facePoints_iff : facePoints L ⊆ facePoints L' ↔ L ≤ L' := by
-  refine ⟨fun h σ hσ ↦ ?_, fun h x hx ↦ h hx⟩
-  -- the barycenter of `σ` is supported on `σ`
-  obtain ⟨x, hx⟩ := exists_support_eq (K := (⊤ : AbstractSimplicialComplex ι)) (σ := σ)
-    (L.isRelLowerSet_faces.prop_of_mem hσ)
-  have hxL : x ∈ facePoints L := mem_facePoints.2 (hx.symm ▸ hσ)
-  exact hx ▸ mem_facePoints.1 (h hxL)
-
-theorem facePoints_mono : Monotone (facePoints (ι := ι)) :=
-  fun _ _ ↦ facePoints_subset_facePoints_iff.2
-
-@[simp]
-theorem facePoints_bot : facePoints (⊥ : PreAbstractSimplicialComplex ι) = ∅ :=
-  Set.eq_empty_of_forall_notMem fun _ hx ↦ hx
-
-theorem isClosed_facePoints (L : PreAbstractSimplicialComplex ι) : IsClosed (facePoints L) :=
-  isClosed_setOf_support_mem L
-
-/-- The realization of a complex `K` on `ι` is homeomorphic to the set of points of `K` in the
-realization of the full simplex, with the same barycentric coordinates. -/
-def realizationHomeomorphFacePoints [DecidableEq ι] (K : AbstractSimplicialComplex ι) :
-    Realization K ≃ₜ facePoints K.toPreAbstractSimplicialComplex :=
-  K.toPreAbstractSimplicialComplex.realizationRelabelingHomeomorph (Function.Embedding.refl ι)
-    (by rw [Function.Embedding.coe_refl]; exact PreAbstractSimplicialComplex.map_id) rfl
-    (PreAbstractSimplicialComplex.le_top _)
-
-@[simp]
-theorem realizationHomeomorphFacePoints_val [DecidableEq ι] (K : AbstractSimplicialComplex ι)
-    (x : Realization K) : (realizationHomeomorphFacePoints K x).val.val = x.val := by
-  rw [realizationHomeomorphFacePoints]
-  exact (PreAbstractSimplicialComplex.realizationRelabelingHomeomorph_val ..).trans
-    Finsupp.mapDomain_id
-
-end FacePoints
 
 variable (R : Type) [Ring R] {ι : Type}
 
@@ -213,13 +138,13 @@ theorem sublevelComplex_mono {ι : Type*} {K : PreAbstractSimplicialComplex ι} 
     (hf : IsMonotoneOn K f) : Monotone (sublevelComplex K f hf) :=
   fun _ _ h _ hσ ↦ ⟨hσ.1, hσ.2.trans h⟩
 
-/-- If `|f σ - g σ| ≤ δ` on the faces of `K`, the sublevel complex of `f` at `t` is contained in
+/-- If `g σ ≤ f σ + δ` on the faces of `K`, the sublevel complex of `f` at `t` is contained in
 that of `g` at `t + δ`. -/
-theorem sublevelComplex_le_add {ι : Type*} {K : PreAbstractSimplicialComplex ι}
+theorem sublevelComplex_le_sublevelComplex_add {ι : Type*} {K : PreAbstractSimplicialComplex ι}
     {f g : Finset ι → ℝ} (hf : IsMonotoneOn K f) (hg : IsMonotoneOn K g) {δ : ℝ}
-    (h : ∀ σ ∈ K, |f σ - g σ| ≤ δ) (t : ℝ) :
+    (h : ∀ σ ∈ K, g σ ≤ f σ + δ) (t : ℝ) :
     sublevelComplex K f hf t ≤ sublevelComplex K g hg (t + δ) := fun σ ⟨hσ, ht⟩ ↦
-  ⟨hσ, by linarith [(abs_le.1 (h σ hσ)).1]⟩
+  ⟨hσ, (h σ hσ).trans (add_le_add_left ht δ)⟩
 
 /-- The persistent homology of the sublevel complexes of a monotone function `f` on the faces of
 `K` (Dey–Wang, Def 3.3, p. 67). -/
@@ -246,8 +171,9 @@ face of `K` have `δ`-interleaved modules in every degree. -/
 theorem isInterleaved_simplicialModule (hf : IsMonotoneOn K f) (hg : IsMonotoneOn K g) {δ : ℝ≥0}
     (h : ∀ σ ∈ K, |f σ - g σ| ≤ δ) (p : ℕ) :
     IsInterleaved (simplicialModule R K f hf p) (simplicialModule R K g hg p) δ :=
-  isInterleaved_complexFiltrationModule R _ _ (sublevelComplex_le_add hf hg h)
-    (sublevelComplex_le_add hg hf fun σ hσ ↦ (abs_sub_comm _ _).trans_le (h σ hσ)) p
+  isInterleaved_complexFiltrationModule R _ _
+    (sublevelComplex_le_sublevelComplex_add hf hg fun σ hσ ↦ by linarith [(abs_le.1 (h σ hσ)).1])
+    (sublevelComplex_le_sublevelComplex_add hg hf fun σ hσ ↦ by linarith [(abs_le.1 (h σ hσ)).2]) p
 
 end Sublevel
 

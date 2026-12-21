@@ -187,6 +187,29 @@ theorem rankInv_le_rankInv_right (V : PersistenceModule R) (hst : s ≤ t) (ht :
   rw [rankInv_of_le V (hst.trans ht), rankInv_of_le V hst, hom_map_homOfLE_trans V hst ht]
   exact OrderHomClass.mono _ (LinearMap.rank_comp_le_right _ _)
 
+/-- A structure map factoring through another has at most its rank. -/
+theorem rankInv_le_rankInv_of_factorization (h : s ≤ t) (h' : s' ≤ t')
+    (a : V.obj s ⟶ W.obj s') (b : W.obj t' ⟶ V.obj t)
+    (hcomp : V.map (homOfLE h) = a ≫ W.map (homOfLE h') ≫ b) :
+    rankInv V s t ≤ rankInv W s' t' := by
+  rw [rankInv_of_le _ h, rankInv_of_le _ h', hcomp]
+  exact OrderHomClass.mono _ ((LinearMap.rank_comp_le_left _ _).trans
+    (LinearMap.rank_comp_le_right _ _))
+
+/-- Let `K` be a diagram of modules over a preorder `P` and `F, G : ℝ → P` monotone. If
+`F s ≤ G s' ≤ G t' ≤ F t`, the structure map of `F` from `s` to `t` factors through that of `G`
+from `s'` to `t'`. -/
+theorem rankInv_functor_comp_le {P : Type*} [Preorder P] (K : P ⥤ ModuleCat.{0} R)
+    {F G : ℝ → P} (hF : Monotone F) (hG : Monotone G) (hs : F s ≤ G s')
+    (hst : s' ≤ t') (ht : G t' ≤ F t) :
+    rankInv (hF.functor ⋙ K) s t ≤ rankInv (hG.functor ⋙ K) s' t' := by
+  rcases lt_or_ge t s with h | h
+  · simp [h]
+  refine rankInv_le_rankInv_of_factorization h hst (K.map (homOfLE hs)) (K.map (homOfLE ht)) ?_
+  simp only [Functor.comp_map, ← K.map_comp]
+  -- Morphisms of a preorder are unique.
+  congr 1
+
 /-- Ranks are monotone: `rankInv V s' t' ≤ rankInv V s t` for `s' ≤ s ≤ t ≤ t'`, since the map
 `V_{s'} → V_{t'}` factors through `V_s → V_t`. -/
 theorem rankInv_le_rankInv (V : PersistenceModule R) (hs : s' ≤ s) (hst : s ≤ t)
