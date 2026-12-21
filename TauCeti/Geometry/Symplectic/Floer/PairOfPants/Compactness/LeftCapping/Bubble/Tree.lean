@@ -273,19 +273,12 @@ theorem exists_pos_forall_exists_isBubbleTree_off_finset_cappedExchange_ne_one
   refine ⟨δ, hδ, fun c u x₁ xinf A hcC hu hfl hx₁ hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, -, hv, hconv, hpt, -, hvfl, hint_v, hδm, hm, hmE⟩ :=
     hacc hcC hu hfl hx₁ hxinf harea htop
-  -- The energy densities are integrable over `S`, since the end loops converge, hence over the
-  -- capped domain `S₁`, which is `S` up to the null set `{0}`.
-  have hSS₁ : thricePuncturedSphereReal ⊆ S₁ := fun z hz ↦
-    (mem_thricePuncturedSphereReal_iff.1 hz).2
-  have hint (k : ℕ) :=
-    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_of_tendsto_endLoop hH
+  -- The energy densities are integrable over the capped domain `S₁`, since the end loops converge.
+  have hint₁ (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_cappedExchangePerturbation_ne_one hH
       (fun q ↦ (hHs q).of_le (by norm_num)) hB hL (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
-      (((hu k).mono hSS₁).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k)
-      (J := fun z ↦ J (c k) z (u k z))
-      (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hSS₁ hz⟩) (hSS₁ hz) _)
-      (fun z hz ↦ hfl k z (hSS₁ hz))
-  have hint₁ (n : ℕ) := (hint n).mono_set_ae (show S₁ ≤ᵐ[volume] thricePuncturedSphereReal by
-    filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz _ using hz)
+      ((hu k).of_le (by norm_cast)) (hx₁ k) (hxinf k) (harea k) (J := fun z ↦ J (c k) z (u k z))
+      (fun z hz ↦ hJt (c k, z) (hCW ⟨hcC k, hz⟩) hz _) (hfl k)
   -- One further subsequence `χ` carries a bubble tree at every bubbling point.
   obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_mem_exists_isBubbleTree_cappedExchange hω hH
     hHs hL hW hJ hJt hJc he he_inj
