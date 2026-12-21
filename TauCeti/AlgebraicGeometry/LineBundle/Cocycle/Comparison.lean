@@ -28,12 +28,12 @@ open _root_.AlgebraicGeometry.Scheme.Modules Descent
 variable {Z : Scheme.{u}}
 
 /-- Each chart of the descent data of an invertible sheaf is invertible. -/
-lemma isInvertible_descentData_chart {κ : Type*} {U : κ → Z.Opens}
+lemma isInvertible_descentData_chart {κ : Type*} {Y : κ → Scheme.{u}} (d : ∀ a, Y a ⟶ Z)
     (L : Z.Modules) [SheafOfModules.isInvertible Z L] (a : κ) :
-    SheafOfModules.isInvertible (U a).toScheme
-      (((qcohPseudofunctor.toDescentData fun a ↦ (U a).ι).obj
+    SheafOfModules.isInvertible (Y a)
+      (((qcohPseudofunctor.toDescentData d).obj
         ((InvertibleSheaf.toQuasicoherent Z).obj ⟨L, inferInstance⟩)).obj a).obj :=
-  SheafOfModules.isInvertible_pullback (U a).ι L
+  SheafOfModules.isInvertible_pullback (d a) L
 
 variable {κ : Type*} {S : Scheme.{u}} {Y Y' : κ → Scheme.{u}}
   (d : ∀ a, Y a ⟶ Z) (d' : ∀ a, Y' a ⟶ S) (q : S ⟶ Z) (p' : ∀ a, Y' a ⟶ Y a)
@@ -94,14 +94,10 @@ def descentDataComparisonIso :
     hinv a
   simp only [descentDataComparisonIso, Iso.trans_hom, Iso.symm_hom,
     Pseudofunctor.DescentData.comp_hom, UnitCocycle.pullFunctorObjTwistIso_hom_hom]
+  -- Evaluating the comparison iso before taking hom or inv gives the same component
+  -- as first taking the natural transformation and then evaluating it at the sheaf.
   erw [← h1, ← h2, Category.comp_id]
-  -- Project the composite in the induced category before comparing its final factor.
-  erw [InducedCategory.comp_hom]
-  refine congrArg (_ ≫ ·) ?_
-  erw [InducedCategory.comp_hom]
-  refine congrArg (_ ≫ ·) ?_
-  erw [InducedCategory.comp_hom]
-  refine congrArg (_ ≫ ·) ?_
-  exact congrArg (fun k ↦ (pullback (p' a)).map k.hom) h3
+  have he := congrArg (fun k ↦ (pullback (p' a)).map k.hom) h3
+  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·) (congrArg (_ ≫ ·) he))
 
 end TauCeti.AlgebraicGeometry

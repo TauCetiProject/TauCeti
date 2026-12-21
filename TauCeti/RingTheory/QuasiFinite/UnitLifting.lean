@@ -46,11 +46,13 @@ theorem surjective_units_map_of_isIntegral
       AlgHom.coe_toRingHom, Subalgebra.val_apply]
   have hab : ψ.rangeRestrict a * ψ.rangeRestrict b = 1 := by
     apply Subtype.ext
+    -- Subtype.ext leaves projections of the range subtype, while coe_mul uses the subring coercion.
     erw [Subring.coe_mul, Subring.coe_one, hψ, hψ, hx, hy, Units.mul_inv]
   obtain ⟨w, hw⟩ := RingHom.surjective_units_map_of_surjective ψ.rangeRestrict
     ψ.rangeRestrict_surjective (Units.mkOfMulEqOne _ _ hab)
   refine ⟨Units.map B.val.toRingHom.toMonoidHom w, Units.ext ?_⟩
   have hw' := congrArg (fun z : ψ.rangeˣ ↦ (z.val : C)) hw
+  -- Units.map evaluates in the range subring. Project both unit values back to C.
   change (ψ.rangeRestrict w.val : C) = (ψ.rangeRestrict a : C) at hw'
   rw [hψ, hψ] at hw'
   exact hw'.trans hx

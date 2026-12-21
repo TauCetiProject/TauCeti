@@ -172,7 +172,7 @@ theorem _root_.CategoryTheory.CommSq.nonempty_iso_of_pullback_iso
   let D₁ := (qcohPseudofunctor.toDescentData fZ).obj Q₁
   let D₂ := (qcohPseudofunctor.toDescentData fZ).obj Q₂
   have hinv (z : Z) : SheafOfModules.isInvertible (U z).toScheme (D₂.obj z).obj :=
-    isInvertible_descentData_chart (U := U) L₂ z
+    isInvertible_descentData_chart (fun a ↦ (U a).ι) L₂ z
   let σQ (z : Z) : D₁.obj z ≅ D₂.obj z := ObjectProperty.isoMk _
     (((restrictFunctorIsoPullback (U z).ι).app L₁).symm ≪≫ (hU₁ z).some.symm ≪≫
       (hU₂ z).some ≪≫ (restrictFunctorIsoPullback (U z).ι).app L₂)
