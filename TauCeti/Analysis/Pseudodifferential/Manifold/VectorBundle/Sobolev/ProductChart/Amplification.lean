@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # The chart terms of `P ⊗ 1` and `1 ⊗ Q` on the Sobolev spaces of `M × N`
@@ -169,36 +168,6 @@ theorem exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_norm_su
   exact ⟨T, hT⟩
 
 end General
-
-/-! ### Trivializing charts with a partition of unity -/
-
-section Partition
-
-variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
-  {X : Type*} [TopologicalSpace X] [ChartedSpace EM X] [T2Space X] [CompactSpace X]
-  [IsManifold 𝓘(ℝ, EM) ∞ X] (G : Type*) [TopologicalSpace G] (V : X → Type*)
-  [TopologicalSpace (TotalSpace G V)] [∀ x, TopologicalSpace (V x)] [FiberBundle G V]
-
-/-- **Trivializing charts with a partition of unity.** A fibre bundle `V` over a compact manifold
-`X` has finitely many charts `eⱼ` of the maximal atlas and points `cⱼ`, the source of `eⱼ` lying
-in the base set of the trivialization of `V` at `cⱼ`, with cutoffs `θⱼ` in the charts whose
-pullbacks add up to `1` and cutoffs `θ'ⱼ` equal to `1` on the supports of the `θⱼ`. -/
-private theorem exists_sum_cutoffPullback_eq_one_of_source_subset_baseSet_trivializationAt :
-    ∃ (N : ℕ) (e : Fin N → OpenPartialHomeomorph X EM)
-      (he : ∀ j, e j ∈ IsManifold.maximalAtlas 𝓘(ℝ, EM) ∞ X) (c : Fin N → X)
-      (θ θ' : ∀ j, 𝓓(⟨(e j).target, (e j).open_target⟩, ℝ)),
-      (∀ j, (e j).source ⊆ (trivializationAt G V (c j)).baseSet) ∧
-        (∀ x, ∑ j, (e j).cutoffPullback (he j) (θ j) 1 x = 1) ∧
-        ∀ j, EqOn (θ' j) 1 (support (θ j)) := by
-  choose e he hx hE _ using fun x : X ↦
-    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, EM) ∞ G V G V x
-  obtain ⟨N, c, θ, -, hθ⟩ := isCompact_univ.exists_sum_cutoffPullback_eq_one_of_mem_source e he
-    (fun x _ ↦ hx x) (U := fun _ ↦ univ) fun _ _ ↦ Filter.univ_mem
-  obtain ⟨θ', hθ'⟩ := TestFunction.exists_forall_eq_one_of_mem_tsupport (n := ⊤) θ
-  exact ⟨N, fun j ↦ e (c j), fun j ↦ he (c j), c, θ, θ', fun j ↦ hE (c j),
-    fun x ↦ hθ x (mem_univ x), fun j _ hz ↦ hθ' j _ (subset_tsupport _ hz)⟩
-
-end Partition
 
 /-! ### The chart terms of `P ⊗ 1` -/
 
