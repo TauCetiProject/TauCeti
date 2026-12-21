@@ -250,14 +250,11 @@ theorem semilinearCentralizer.toSubmonoid_le_of_iterate
     (semilinearCentralizer F σ hσ φ).toSubmonoid ≤
       (semilinearCentralizer K τ hτ ψ).toSubmonoid := by
   intro f hf
-  have hf' : f ∈ semilinearCentralizer F σ hσ φ := by
-    simpa only [Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using hf
-  have hc : Function.Commute f φ := mem_semilinearCentralizer_iff.mp hf'
-  have hg : f ∈ semilinearCentralizer K τ hτ ψ := by
-    apply mem_semilinearCentralizer_iff.mpr
-    rw [hψ]
-    exact hc.iterate_right n
-  simpa only [Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using hg
+  simp only [Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] at hf ⊢
+  have hc : Function.Commute f φ := mem_semilinearCentralizer_iff.mp hf
+  apply mem_semilinearCentralizer_iff.mpr
+  rw [hψ]
+  exact hc.iterate_right n
 
 /-- Endomorphisms commuting with `φ` commute with the `n`-fold semilinear iterate,
 even if the centralizers are taken over different fixed scalar semirings. -/
@@ -268,13 +265,10 @@ theorem semilinearCentralizer_subset_semilinearCentralizer_iterate
     (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = τ) :
     (semilinearCentralizer F σ hσ φ : Set (Module.End E V)) ⊆
       semilinearCentralizer M τ hτ (φ.semilinearIterate hn) := by
-  intro f hf
-  have hf' : f ∈ (semilinearCentralizer F σ hσ φ).toSubmonoid := by
-    simpa only [SetLike.mem_coe, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using hf
-  simpa only [SetLike.mem_coe, Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using
-    semilinearCentralizer.toSubmonoid_le_of_iterate
-      (K := M) (hσ := hσ) (hτ := hτ) (φ := φ) (ψ := φ.semilinearIterate hn)
-      (φ.coe_semilinearIterate hn) hf'
+  simpa only [Subsemiring.coe_toSubmonoid, Subalgebra.coe_toSubsemiring] using
+    SetLike.coe_subset_coe.mpr (semilinearCentralizer.toSubmonoid_le_of_iterate
+      (hσ := hσ) (hτ := hτ) (φ := φ) (ψ := φ.semilinearIterate hn)
+      (φ.coe_semilinearIterate hn))
 
 /-- Endomorphisms commuting with a semilinear map commute with each linear iterate. -/
 theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
@@ -282,15 +276,10 @@ theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
     {n : ℕ} (hn : (σ : E → E)^[n] = id) :
     semilinearCentralizer F σ hσ φ ≤
       (Subalgebra.centralizer E {φ.linearIterate hn}).restrictScalars F := by
-  rw [← semilinearCentralizer_id E (φ.linearIterate hn)]
-  intro f hf
-  have hf' : f ∈ (semilinearCentralizer F σ hσ φ).toSubmonoid := by
-    simpa only [Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using hf
-  apply (Subalgebra.mem_restrictScalars F).mpr
-  simpa only [Subsemiring.mem_toSubmonoid, Subalgebra.mem_toSubsemiring] using
-    (semilinearCentralizer.toSubmonoid_le_of_iterate (K := E) (hσ := hσ)
-      (τ := RingHom.id E) (hτ := fun _ ↦ rfl) (φ := φ) (ψ := φ.linearIterate hn)
-      (funext (φ.linearIterate_apply hn)) hf')
+  rw [← semilinearCentralizer_id E (φ.linearIterate hn), ← SetLike.coe_subset_coe,
+    Subalgebra.coe_restrictScalars, LinearMap.linearIterate_eq_semilinearIterate]
+  exact semilinearCentralizer_subset_semilinearCentralizer_iterate
+    (M := E) (τ := RingHom.id E) hσ (fun _ ↦ rfl) φ hn
 
 /-- An endomorphism centralizes a linear iterate of a semilinear equivalence exactly when
 the corresponding iterate of conjugation fixes it. -/

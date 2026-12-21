@@ -80,7 +80,8 @@ theorem _root_.LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (e : 
   · intro h
     have hg : LinearMap.GeneralLinearGroup.ofLinearEquiv e ∈
         (semilinearCentralizer F σ hσ φ).toSubmonoid.units := by
-      simpa using h
+      simpa only [LinearMap.GeneralLinearGroup.mem_semilinearCentralizer_units_iff,
+        LinearMap.GeneralLinearGroup.coe_ofLinearEquiv] using h
     refine ⟨(semilinearCentralizer F σ hσ φ).toSubmonoid.unitsEquivUnitsType
       ⟨_, hg⟩, ?_⟩
     ext x
@@ -198,12 +199,9 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
     fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
   intro i x
   simp only [Pi.smul_apply]
-  have he := Submodule.equivSMul_apply_coe u W x
-  refine (Eq.to_iff (congrArg (fun y : V ↦ y ∈ u • P i) he)).trans ?_
-  change u • (x : V) ∈ (↑(u • P i) : Set V) ↔ (x : V) ∈ (P i : Set V)
-  have hcoe : (↑(u • P i) : Set V) = u • (P i : Set V) :=
-    Submodule.coe_pointwise_smul u (P i)
-  rw [hcoe]
+  -- The `DistribMulAction` and `Units` scalar action instances agree definitionally.
+  -- Use `erw` to rewrite across these instance definitions.
+  erw [Submodule.equivSMul_apply_coe, ← SetLike.mem_coe, Submodule.coe_pointwise_smul]
   exact Set.smul_mem_smul_set_iff
 
 variable (F σ hσ φ)
