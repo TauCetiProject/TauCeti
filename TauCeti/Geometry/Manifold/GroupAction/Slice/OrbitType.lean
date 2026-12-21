@@ -70,6 +70,8 @@ a conjugate of itself equals that conjugate (`TauCeti.Lie.map_conj_eq_of_map_con
 
 ## Main results
 
+* `ProperSMul.exists_openPartialHomeomorph_liftRightTranslation`: the slice theorem at `x` with a
+  linear slice `V` on which `G_x` acts linearly, in the form used by the results below.
 * `ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le`: an open invariant neighbourhood of
   `x` on which every stabilizer is conjugate to a subgroup of `G_x`.
 * `ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_le`: the same, with the
@@ -166,6 +168,56 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 variable (I I')
 
 include I I' in
+/-- **The tube around an orbit, with a linear slice.** For a point `x` of a proper smooth action of
+a finite-dimensional real Lie group, the stabilizer `K = G_x` is a Lie group, modelled on its Lie
+subalgebra `Lie.lieSubalgebraOfSubgroup K`, acting smoothly and linearly on a subspace `V` of the
+model space of `M`. There are a `K`-equivariant continuous map `ι : V → M` with `ι 0 = x`, an open
+`K`-invariant neighbourhood `W` of `0` in `V`, and an open partial homeomorphism from `G ×_K V`
+to `M` acting as `[g, v] ↦ g • ι v`, with source `G ×_K W` and target `G • ι(W)`. This is the
+slice theorem for a linear slice `V` complementary to the orbit tangent space at `x`. -/
+theorem _root_.ProperSMul.exists_openPartialHomeomorph_liftRightTranslation (x : M) :
+    haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    ∃ (_ : ChartedSpace (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule
+        (stabilizer G x))
+      (_ : LieGroup 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule) ∞
+        (stabilizer G x)) (V : Submodule ℝ E') (_ : DistribMulAction (stabilizer G x) V),
+      ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule)
+        𝓘(ℝ, V) ∞ (stabilizer G x) V ∧
+      ∃ (ι : V →ₑ[((↑) : stabilizer G x → G)] M) (W : Set V)
+        (e : OpenPartialHomeomorph
+          (BalancedProduct (stabilizer G x) (stabilizer G x).RightTranslation V) M),
+        Continuous ι ∧ ι 0 = x ∧ IsOpen W ∧ (0 : V) ∈ W ∧
+        (∀ k : stabilizer G x, ∀ v ∈ W, k • v ∈ W) ∧
+        ⇑e = BalancedProduct.liftRightTranslation ι ∧
+        e.source = {y | ∃ g, ∃ v ∈ W,
+          y = BalancedProduct.mk (stabilizer G x) ((stabilizer G x).toRightTranslation g) v} ∧
+        e.target = {y | ∃ g : G, ∃ v ∈ W, y = g • ι v} := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  set K := stabilizer G x
+  have hKc : IsCompact (K : Set G) := ProperSMul.isCompact_stabilizer x
+  have : IsClosed (K : Set G) := hKc.isClosed
+  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
+  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hKc.isClosed
+  let _ := d.chartedSpace
+  have := d.lieGroup
+  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
+    d.contMDiffSMul
+  -- A complement `V` of the orbit tangent space, on which `K` acts smoothly and linearly by the
+  -- restricted tangent representation.
+  obtain ⟨V, _, hVs, hVc, hVK⟩ :=
+    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I') I hKc
+      (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)
+  -- The slice theorem for the linear slice `V ⊆ T_x M`.
+  let _ := BalancedProduct.rightTranslationChartedSpace K V I 𝓘(ℝ, V)
+    (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule
+  obtain ⟨ι, W, Φ, hι, hι0, -, hW, h0W, hWK, hΦ, hsource, htarget, -, -⟩ :=
+    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (I := I)
+      (K := K) (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) (p := x) rfl
+      V.subtypeL Subtype.val_injective hVc hVK
+  exact ⟨d.chartedSpace, d.lieGroup, V, _, hVs, ι, W, Φ.toOpenPartialHomeomorph, hι.continuous,
+    hι0, hW, h0W, hWK, hΦ, hsource, htarget⟩
+
+include I I' in
 /-- **Stabilizers of a proper action near a point are subconjugate to its stabilizer, through
 nearby points.** Let `N` be a neighbourhood of a point `x` of a proper smooth action of a
 finite-dimensional real Lie group. Then `x` has an open `G`-invariant neighbourhood `U` such that
@@ -178,33 +230,13 @@ theorem _root_.ProperSMul.exists_isOpen_forall_exists_smul_mem_stabilizer_smul_l
       ∀ y ∈ U, ∃ g : G, g • y ∈ N ∧ stabilizer G (g • y) ≤ stabilizer G x := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
-  set K := stabilizer G x
-  have hKc : IsCompact (K : Set G) := ProperSMul.isCompact_stabilizer x
-  have : IsClosed (K : Set G) := hKc.isClosed
-  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hKc.isClosed
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
-    d.contMDiffSMul
-  -- A complement `V` of the orbit tangent space, on which `K` acts smoothly and linearly by the
-  -- restricted tangent representation.
-  obtain ⟨V, _, _, hVc, hVK⟩ :=
-    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I') I hKc
-      (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)
-  have : ContinuousSMul K V :=
-    ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule))
-      (I' := 𝓘(ℝ, V)) ∞
-  -- The slice theorem for the linear slice `V ⊆ T_x M`.
-  let _ := BalancedProduct.rightTranslationChartedSpace K V I 𝓘(ℝ, V)
-    (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule
-  obtain ⟨ι, W, Φ, hι, hι0, -, hW, h0W, -, hΦ, hsource, -, -, -⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (I := I)
-      (K := K) (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) (p := x) rfl
-      V.subtypeL Subtype.val_injective hVc hVK
+  obtain ⟨_, _, V, _, _, ι, W, e, hι, hι0, hW, h0W, -, he, hsource, -⟩ :=
+    ProperSMul.exists_openPartialHomeomorph_liftRightTranslation I I' (G := G) x
+  have : ContinuousSMul (stabilizer G x) V := ContMDiffSMul.continuousSMul
+    (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) (stabilizer G x)).toSubmodule))
+    (I' := 𝓘(ℝ, V)) ∞
   obtain ⟨U, hU, hxU, hUG, hstab⟩ := exists_isOpen_forall_exists_smul_mem_stabilizer_le_of_tube ι
-    hι.continuous hW Φ.toOpenPartialHomeomorph hΦ hsource h0W (hι0.symm ▸ hN)
+    hι hW e he hsource h0W (hι0.symm ▸ hN)
   exact ⟨U, hU, hι0 ▸ hxU, hUG, hstab⟩
 
 include I I' in

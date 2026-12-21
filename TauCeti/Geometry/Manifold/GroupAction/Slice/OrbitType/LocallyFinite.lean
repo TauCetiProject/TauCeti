@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Finite
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Proper actions have locally finitely many orbit types
@@ -21,9 +22,10 @@ open `G`-invariant neighbourhood `U` and a finite set `t` of subgroups of `G_x` 
 stabilizer of every point of `U` is conjugate to a member of `t`
 (`ProperSMul.exists_isOpen_finite_forall_exists_stabilizer_smul_mem`). Consequently only finitely
 many orbit types meet a compact set
-(`ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact`), and a proper action
-with compact orbit space `M ⧸ G`, for instance on a compact manifold, has finitely many orbit types
-(`ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem`).
+(`ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact`) or a compact set of
+orbits (`ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact_quotient`), and a
+proper action with compact orbit space `M ⧸ G`, for instance on a compact manifold, has finitely
+many orbit types (`ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem`).
 
 This local finiteness is what makes the decomposition of `M` by orbit types, and of the levels of
 a moment map and of the singular reduced spaces by their orbit-type pieces, a locally finite
@@ -31,9 +33,9 @@ partition, as a stratification requires.
 
 **Proof.** Let `K = G_x`, a compact Lie group by properness and the closed-subgroup theorem. The
 slice theorem with a `K`-invariant complement `V` of the orbit tangent space in `T_x M` as linear
-slice (`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`) gives
-a `K`-equivariant map `ι : V → M` with `ι 0 = x` and a `K`-invariant open neighbourhood `W` of `0`
-such that `[g, v] ↦ g • ι v` is a diffeomorphism from `G ×_K W` onto the open `G`-invariant set
+slice (`ProperSMul.exists_openPartialHomeomorph_liftRightTranslation`) gives a `K`-equivariant
+map `ι : V → M` with `ι 0 = x` and a `K`-invariant open neighbourhood `W` of `0` such that
+`[g, v] ↦ g • ι v` is a homeomorphism from `G ×_K W` onto the open `G`-invariant set
 `U = G • ι(W)`. The stabilizer of `ι v`, for `v ∈ W`, is the stabilizer `K_v` of `v` for the
 linear action of `K` on `V` (`TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`). That
 linear action has finitely many orbit types
@@ -47,6 +49,9 @@ is `y = g • ι v`, and `(k g⁻¹) • y = ι (k • v)` has stabilizer `K_{k 
   neighbourhood of `x` meeting only finitely many orbit types, all subconjugate to `G_x`.
 * `ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact`: finitely many orbit
   types meet a compact set.
+* `ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact_quotient`: finitely many
+  orbit types meet a compact set of orbits; the orbit projection being open, such a set is covered
+  by the orbits through a compact set.
 * `ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem`: a proper action with compact
   orbit space has finitely many orbit types.
 
@@ -90,32 +95,14 @@ theorem _root_.ProperSMul.exists_isOpen_finite_forall_exists_stabilizer_smul_mem
       ∃ t : Set (Subgroup G), t.Finite ∧ (∀ L ∈ t, L ≤ stabilizer G x) ∧
         ∀ y ∈ U, ∃ g : G, stabilizer G (g • y) ∈ t := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   set K := stabilizer G x
-  have hKc : IsCompact (K : Set G) := ProperSMul.isCompact_stabilizer x
-  have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
-  have : IsClosed (K : Set G) := hKc.isClosed
-  -- The stabilizer is a compact Lie group, with the structure of the closed-subgroup theorem.
-  let d := Lie.EmbeddedLieSubgroupData.ofIsClosed (I := I) hKc.isClosed
-  let _ := d.chartedSpace
-  have := d.lieGroup
-  have : ContMDiffSMul 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) I ∞ K G :=
-    d.contMDiffSMul
-  -- A complement `V` of the orbit tangent space, on which `K` acts smoothly and linearly by the
-  -- restricted tangent representation.
-  obtain ⟨V, _, _, hVc, hVK⟩ :=
-    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I') I hKc
-      (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)
+  have : CompactSpace K := isCompact_iff_compactSpace.mp (ProperSMul.isCompact_stabilizer x)
+  -- The slice theorem with a linear slice `V`, on which `K` acts linearly.
+  obtain ⟨_, _, V, _, _, ι, W, Φ, -, hι0, -, h0W, hWK, hΦ, hsource, htarget⟩ :=
+    ProperSMul.exists_openPartialHomeomorph_liftRightTranslation I I' (G := G) x
   -- The linear action of `K` on `V` has finitely many orbit types.
   obtain ⟨t, ht, htV⟩ := exists_finite_forall_exists_stabilizer_smul_mem
     (I := 𝓘(ℝ, (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule)) (K := K) (V := V)
-  -- The slice theorem for the linear slice `V ⊆ T_x M`.
-  let _ := BalancedProduct.rightTranslationChartedSpace K V I 𝓘(ℝ, V)
-    (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule
-  obtain ⟨ι, W, Φ, -, hι0, -, -, h0W, hWK, hΦ, hsource, htarget, -, -⟩ :=
-    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (I := I)
-      (K := K) (F := (Lie.lieSubalgebraOfSubgroup (I := I) K).toSubmodule) (p := x) rfl
-      V.subtypeL Subtype.val_injective hVc hVK
   have hinj : InjOn (BalancedProduct.liftRightTranslation ι)
       {y | ∃ g, ∃ z ∈ W, y = BalancedProduct.mk K (K.toRightTranslation g) z} :=
     hΦ ▸ hsource ▸ Φ.injOn
@@ -155,6 +142,30 @@ theorem _root_.ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isC
   exact ⟨t, t.finite_toSet, ht⟩
 
 include I I' in
+/-- **Finitely many orbit types meet a compact set of orbits.** For a proper smooth action of a
+finite-dimensional real Lie group and a compact set `Q` of orbits in `M ⧸ G`, there is a finite set
+`t` of subgroups of `G` such that every orbit in `Q` contains a point whose stabilizer lies in
+`t`. -/
+theorem _root_.ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact_quotient
+    {Q : Set (orbitRel.Quotient G M)} (hQ : IsCompact Q) :
+    ∃ t : Set (Subgroup G), t.Finite ∧
+      ∀ y : M, Quotient.mk (orbitRel G M) y ∈ Q → ∃ g : G, stabilizer G (g • y) ∈ t := by
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : ContinuousConstSMul G M :=
+    (ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞).continuousConstSMul
+  have := Manifold.locallyCompact_of_finiteDimensional (M := M) I'
+  -- The orbit projection is open, so `Q` is covered by the orbits through a compact set `S`.
+  obtain ⟨S, hS, hQS⟩ := MulAction.isOpenQuotientMap_quotientMk.isOpenMap
+    |>.exists_isCompact_subset_image hQ fun q _ ↦ Quotient.mk_surjective q
+  obtain ⟨t, ht, htS⟩ :=
+    ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact I I' (G := G) hS
+  refine ⟨t, ht, fun y hy ↦ ?_⟩
+  obtain ⟨y', hy', hyy'⟩ := hQS hy
+  obtain ⟨h, rfl⟩ := MulAction.orbitRel_apply.1 (Quotient.exact hyy')
+  obtain ⟨g, hg⟩ := htS _ hy'
+  exact ⟨g * h, by rwa [mul_smul]⟩
+
+include I I' in
 /-- **A proper action with compact orbit space has finitely many orbit types.** For a proper smooth
 action of a finite-dimensional real Lie group whose orbit space `M ⧸ G` is compact, for instance
 on a compact manifold, there is a finite set `t` of subgroups of `G` such that every orbit contains
@@ -162,23 +173,9 @@ a point whose stabilizer lies in `t`: the stabilizers fall into finitely many co
 theorem _root_.ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem
     [CompactSpace (orbitRel.Quotient G M)] :
     ∃ t : Set (Subgroup G), t.Finite ∧ ∀ y : M, ∃ g : G, stabilizer G (g • y) ∈ t := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ContinuousConstSMul G M :=
-    (ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞).continuousConstSMul
-  choose U hU hxU hUG t ht _ htU using
-    ProperSMul.exists_isOpen_finite_forall_exists_stabilizer_smul_mem I I' (G := G) (M := M)
-  -- The images of the invariant open sets `U x` cover the compact orbit space; finitely many do.
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
-    (fun x ↦ Quotient.mk (orbitRel G M) '' U x)
-    (fun x ↦ MulAction.isOpenQuotientMap_quotientMk.isOpenMap _ (hU x))
-    fun q _ ↦ by
-      obtain ⟨y, rfl⟩ := Quotient.mk_surjective q
-      exact mem_iUnion.2 ⟨y, y, hxU y, rfl⟩
-  refine ⟨⋃ x ∈ s, t x, s.finite_toSet.biUnion fun x _ ↦ ht x, fun y ↦ ?_⟩
-  -- Some `U x`, `x ∈ s`, contains a point `h • y` of the orbit of `y`, hence `y` itself.
-  obtain ⟨x, hx, y', hy', hyy'⟩ := mem_iUnion₂.1 (hs (mem_univ (Quotient.mk (orbitRel G M) y)))
-  obtain ⟨h, rfl⟩ := Quotient.exact hyy'
-  obtain ⟨g, hg⟩ := htU x y (by simpa only [inv_smul_smul] using hUG x h⁻¹ _ hy')
-  exact ⟨g, mem_biUnion hx hg⟩
+  obtain ⟨t, ht, htQ⟩ :=
+    ProperSMul.exists_finite_forall_exists_stabilizer_smul_mem_of_isCompact_quotient I I' (G := G)
+      (isCompact_univ (X := orbitRel.Quotient G M))
+  exact ⟨t, ht, fun y ↦ htQ y (mem_univ _)⟩
 
 end TauCeti
