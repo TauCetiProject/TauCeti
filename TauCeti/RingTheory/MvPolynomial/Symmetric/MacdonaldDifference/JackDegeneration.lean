@@ -40,9 +40,11 @@ The proof compares the two operators through their alternant forms, where the co
 
 * `TauCeti.Macdonald.C_pow_three_dvd_sub_of_algebraMap_eq_difference_one`: the expansion
   of `D_N^1 f` modulo `h³`.
-* `TauCeti.Macdonald.exists_smul_laplaceBeltrami_map_eq_smul`: for `h ≠ 0`, a ring
-  homomorphism `φ` with `φ h = 0` carries a homogeneous symmetric eigenvector of `D_N^1` with a
-  unit coefficient to an eigenvector of `φ(α) D(φ(α))`.
+* `TauCeti.Macdonald.exists_smul_laplaceBeltrami_map_eq_smul`: for `h ≠ 0`, if a homogeneous
+  symmetric polynomial `P` with a unit coefficient satisfies `D_N^1 P = e P`, then its image under a
+  ring homomorphism `φ` with `φ h = 0` satisfies the eigenvector equation
+  `φ(α) D(φ(α)) (φ P) = c (φ P)` for some `c`. If the target of `φ` is nontrivial, then `φ P ≠ 0`,
+  so `φ P` is an eigenvector.
 * `TauCeti.Macdonald.C_X_pow_three_dvd_sub_of_algebraMap_eq_difference_one_exp`: the expansion for
   `q = exp (α h)` and `t = exp h`.
 * `TauCeti.Macdonald.exists_laplaceBeltrami_map_constantCoeff_eq_smul`: the limit at `h = 0` of an
@@ -63,39 +65,7 @@ open MvPolynomial Finset
 
 namespace TauCeti.Macdonald
 
-variable {R : Type*} [CommRing R] {n N : ℕ}
-
-/-- The coefficient `∑ⱼ tʲ q^(dⱼ)` of the alternant form of `D_N^1`, modulo `h³`. -/
-private theorem pow_three_dvd_sum_pow_mul_pow_sub {h q t α β b : R}
-    (hq : h ^ 3 ∣ q - (1 + α * h + β * h ^ 2)) (ht : h ^ 3 ∣ t - (1 + h + b * h ^ 2))
-    (d : Fin N → ℕ) :
-    h ^ 3 ∣ ∑ j : Fin N, t ^ (j : ℕ) * q ^ d j -
-      (N + (N.choose 2 + α * ∑ j, (d j : R)) * h +
-        (N.choose 3 + b * N.choose 2 + β * ∑ j, (d j : R)) * h ^ 2 +
-        α * h ^ 2 * (α * ∑ j, ((d j).choose 2 : R) + ∑ j : Fin N, (j * d j : R))) := by
-  have hchoose (k M : ℕ) : ∑ j ∈ range M, j.choose k = M.choose (k + 1) := by
-    cases M with
-    | zero => simp
-    | succ M =>
-      rw [← Nat.sum_Icc_choose]
-      refine (sum_subset (fun j hj ↦ by simp_all) fun j _ hj ↦ ?_).symm
-      exact Nat.choose_eq_zero_of_lt (by simp_all)
-  have hsum (k : ℕ) : ∑ j : Fin N, ((j : ℕ).choose k : R) = N.choose (k + 1) := by
-    rw [Fin.sum_univ_eq_sum_range fun j ↦ (j.choose k : R), ← Nat.cast_sum, hchoose]
-  have hterm (j : Fin N) : h ^ 3 ∣ t ^ (j : ℕ) * q ^ d j -
-      (1 + (((j : ℕ).choose 1 : R) + α * d j) * h + (((j : ℕ).choose 2 : R) +
-        b * (j : ℕ).choose 1 + β * d j) * h ^ 2 +
-        α * h ^ 2 * (α * (d j).choose 2 + j * d j)) := by
-    obtain ⟨r, hr⟩ := dvd_mul_sub_mul (pow_three_dvd_pow_sub (x := 1) (by rwa [one_mul]) j)
-      (pow_three_dvd_pow_sub hq (d j))
-    rw [Nat.choose_one_right]
-    refine ⟨r + j * (d j * β + (d j).choose 2 * α ^ 2) + (j * b + (j : ℕ).choose 2) * (d j * α) +
-      (j * b + (j : ℕ).choose 2) * (d j * β + (d j).choose 2 * α ^ 2) * h, ?_⟩
-    linear_combination hr
-  simpa only [sum_sub_distrib, sum_add_distrib, ← sum_mul, ← mul_sum, hsum, sum_const, card_univ,
-    Fintype.card_fin, nsmul_eq_mul, mul_one] using dvd_sum fun j (_ : j ∈ univ) ↦ hterm j
-
-variable [IsDomain R]
+variable {R : Type*} [CommRing R] [IsDomain R] {n N : ℕ}
 
 /-- **Macdonald's first difference operator to second order**: let `q ≡ 1 + α h + β h²` and
 `t ≡ 1 + h + b h²` modulo `h³`. For a homogeneous symmetric polynomial `f` of degree `n` in `N`
@@ -146,14 +116,20 @@ theorem C_pow_three_dvd_sub_of_algebraMap_eq_difference_one {h q t α β b : R}
     simp [Finsupp.weight_apply, Finsupp.sum_fintype]
   rw [mul_comm a, ← C_pow]
   refine mul_dvd_mul (map_dvd C (dvd_mul_of_dvd_right ?_ _)) (alternant_fin_val_dvd_alternant _)
-  simpa only [hdeg] using pow_three_dvd_sum_pow_mul_pow_sub hq ht d
+  have hE : K + α * h ^ 2 * E d = N + (1 * N.choose 2 + α * n) * h +
+      (b * N.choose 2 + 1 ^ 2 * N.choose 3 + β * n + α ^ 2 * ∑ j, ((d j).choose 2 : R) +
+        1 * α * ∑ j : Fin N, (j * d j : R)) * h ^ 2 := by ring
+  rw [hE, ← hdeg]
+  exact pow_three_dvd_sum_pow_val_mul_pow_sub (by rwa [one_mul]) hq d
 
-/-- **Eigenvectors of `D_N^1` degenerate to eigenvectors of `α D(α)`**: let `q ≡ 1 + α h + β h²` and
-`t ≡ 1 + h + b h²` modulo `h³`, with `h ≠ 0`, and let `φ` be a ring homomorphism with `φ h = 0`. If
-`P` is symmetric and homogeneous of degree `n`, has a coefficient that is a unit, and satisfies
-`D_N^1 P = e P`, then
+/-- **The eigenvector equation of `D_N^1` degenerates to that of `α D(α)`**: let
+`q ≡ 1 + α h + β h²` and `t ≡ 1 + h + b h²` modulo `h³`, with `h ≠ 0`, and let `φ` be a ring
+homomorphism with `φ h = 0`. If `P` is symmetric and homogeneous of degree `n`, has a coefficient
+that is a unit, and satisfies `D_N^1 P = e P`, then
 `e = N + ((N choose 2) + α n) h + ((N choose 3) + b (N choose 2) + β n + k) h²` for some `k`, and
-the image of `P` under `φ` satisfies `φ(α) D(φ(α)) (φ P) = φ(k) (φ P)`. -/
+the image of `P` under `φ` satisfies `φ(α) D(φ(α)) (φ P) = φ(k) (φ P)`. If the target ring of `φ` is
+nontrivial, then the unit coefficient of `P` has a nonzero image, so `φ P` is an eigenvector of
+`φ(α) D(φ(α))`. -/
 theorem exists_smul_laplaceBeltrami_map_eq_smul {S : Type*} [CommRing S] (φ : R →+* S)
     {h q t α β b : R} (h0 : h ≠ 0) (hφ : φ h = 0)
     (hq : h ^ 3 ∣ q - (1 + α * h + β * h ^ 2)) (ht : h ^ 3 ∣ t - (1 + h + b * h ^ 2))
