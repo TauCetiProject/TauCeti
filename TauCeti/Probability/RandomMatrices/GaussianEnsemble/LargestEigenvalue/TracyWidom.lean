@@ -368,17 +368,13 @@ theorem tracyWidomTwo_mul_setIntegral_airyKernel_self_le_one {s : ℝ} {B : Set 
     (hB : MeasurableSet B) (hBs : B ⊆ Ioi s) :
     tracyWidomTwo s * ∫ x in B, airyKernel x x ≤ 1 := by
   -- Exhaust `B` by the bounded windows `B ∩ (-∞, R]`.
-  have hU : ⋃ R : ℕ, B ∩ Iic (R : ℝ) = B :=
-    Subset.antisymm (iUnion_subset fun _ ↦ inter_subset_left) fun x hx ↦
-      mem_iUnion.2 ⟨⌈x⌉₊, hx, Nat.le_ceil x⟩
-  have h := tendsto_setIntegral_of_monotone (μ := volume) (f := fun x ↦ airyKernel x x)
-    (fun R : ℕ ↦ hB.inter measurableSet_Iic)
-    (fun R R' hR ↦ inter_subset_inter_right B (Iic_subset_Iic.2 (Nat.cast_le.2 hR)))
-    (by rw [hU]; exact (integrableOn_airyKernel_self_Ioi s).mono_set hBs)
-  rw [hU] at h
+  have h := (aecover_Iic (μ := volume.restrict B)
+    (tendsto_natCast_atTop_atTop (R := ℝ))).integral_tendsto_of_countably_generated
+      ((integrableOn_airyKernel_self_Ioi s).mono_set hBs)
+  simp only [Measure.restrict_restrict measurableSet_Iic, inter_comm (Iic _) B] at h
   exact le_of_tendsto' (h.const_mul _) fun R ↦ tracyWidomTwo_mul_setIntegral_le_one_of_isBounded
-    (hB.inter measurableSet_Iic) ((Metric.isBounded_Icc s R).subset fun x hx ↦
-      ⟨(hBs hx.1).le, hx.2⟩) (inter_subset_left.trans hBs)
+    (hB.inter measurableSet_Iic) ((bddBelow_Ioi.mono hBs).isBounded_inter bddAbove_Iic)
+    (inter_subset_left.trans hBs)
 
 /-- **The upper tail of `F₂` is controlled by the Airy kernel**: `1 - F₂(s) ≤ ∫_s^∞ K_Ai(x, x) dx`,
 the mean number of points of the Airy process in `(s, ∞)`, since at finite `N` an edge-rescaled
