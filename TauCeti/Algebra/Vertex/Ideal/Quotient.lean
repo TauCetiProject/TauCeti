@@ -69,19 +69,6 @@ private def quotientField : (V ⧸ p) →ₗ[R] VertexOperator R (V ⧸ p) :=
 private theorem quotientField_mk (a : V) : quotientField A p hp (Submodule.Quotient.mk a) =
     (A.field a).quotient (p := p) fun n _ ↦ hp.ncoeff_mem_left a n := rfl
 
-/-- Locality descends to the fields of the quotient. -/
-private theorem exists_isLocalOfOrder_quotientField (a b : V) :
-    ∃ N : ℕ, (quotientField A p hp (Submodule.Quotient.mk a)).IsLocalOfOrder
-      (quotientField A p hp (Submodule.Quotient.mk b)) N := by
-  obtain ⟨N, hN⟩ := A.exists_isLocalOfOrder a b
-  refine ⟨N, isLocalOfOrder_iff.2 fun m n ↦ p.quot_hom_ext _ _ fun x ↦ ?_⟩
-  have h := congrArg p.mkQ (LinearMap.congr_fun (isLocalOfOrder_iff.1 hN m n) x)
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.sub_apply, mul_apply_eq_comp,
-    LinearMap.zero_apply, map_sum, map_nsmul, map_zsmul, map_sub, map_zero] at h
-  simpa only [quotientField_mk, LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply,
-    LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.zero_apply, Submodule.mkQ_apply,
-    ncoeff_quotient_mk_apply] using h
-
 /-- The quotient of a formal vertex algebra by an ideal, with modes `[a]₍ₙ₎ [b] = [a₍ₙ₎ b]`. -/
 def quotient : FormalVertexAxioms R (V ⧸ p) where
   field := quotientField A p hp
@@ -108,7 +95,8 @@ def quotient : FormalVertexAxioms R (V ⧸ p) where
   exists_isLocalOfOrder a b := by
     obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective p a
     obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective p b
-    exact exists_isLocalOfOrder_quotientField A p hp a b
+    obtain ⟨N, hN⟩ := A.exists_isLocalOfOrder a b
+    exact ⟨N, hN.quotient _ _⟩
 
 /-- The field of a projected state is the field with descended modes. Together with
 `VertexOperator.ncoeff_quotient_mk_apply` this gives `[a]₍ₙ₎ [b] = [a₍ₙ₎ b]`. -/
@@ -138,9 +126,6 @@ theorem toLinearMap_quotientProjection : (A.quotientProjection p hp).toLinearMap
 /-- The projection is the canonical quotient function. -/
 @[simp]
 theorem coe_quotientProjection : ⇑(A.quotientProjection p hp) = p.mkQ := (rfl)
-
-/-- The projection evaluates as the canonical linear quotient map. -/
-theorem quotientProjection_apply (x : V) : A.quotientProjection p hp x = p.mkQ x := (rfl)
 
 /-- The projection onto the quotient is surjective. -/
 theorem quotientProjection_surjective : Function.Surjective (A.quotientProjection p hp) :=
@@ -192,9 +177,6 @@ theorem toLinearMap_quotientLift :
 /-- The descended morphism acts by the canonical quotient lift. -/
 @[simp]
 theorem coe_quotientLift : ⇑(f.quotientLift p hp hf) = p.liftQ f.toLinearMap hf := (rfl)
-
-/-- The descended morphism evaluates as the original morphism on projected states. -/
-theorem quotientLift_mkQ (x : V) : f.quotientLift p hp hf (p.mkQ x) = f x := by simp
 
 /-- Descending and then composing with the projection recovers the original morphism. -/
 @[simp]
