@@ -54,6 +54,18 @@ open scoped MonObj
 
 universe v u
 
+section Monoidal
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] (P : ObjectProperty C)
+
+/-- A class closed under isomorphisms and arbitrary left tensoring is the entire category
+if it contains the tensor unit. -/
+lemma eq_top_of_prop_unit [P.IsClosedUnderIsomorphisms] [TensorLE (⊤ : ObjectProperty C) P P]
+    (h : P (𝟙_ C)) : P = ⊤ :=
+  eq_top_iff.mpr fun X _ ↦ P.prop_of_iso (ρ_ X) (prop_tensor (P₁ := ⊤) trivial h)
+
+end Monoidal
+
 section Mon
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (P : ObjectProperty C) [P.IsMonoidal]
