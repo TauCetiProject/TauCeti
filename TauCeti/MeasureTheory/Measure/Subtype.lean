@@ -208,8 +208,8 @@ theorem map_subtypeVal_apply_ne_top {X : Type*} [TopologicalSpace X] [Measurable
     (hs : MeasurableSet s) (hK : IsCompact K) (hKΩ : K ⊆ Ω) (hsK : s ⊆ K) :
     μ.map (↑) s ≠ ∞ := by
   rw [map_apply measurable_subtypeVal hs]
-  have hK' : IsCompact (((↑) : Ω → X) ⁻¹' K) := by
-    rwa [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hKΩ hx⟩, rfl⟩]
+  have hK' : IsCompact (((↑) : Ω → X) ⁻¹' K) :=
+    IsInducing.subtypeVal.isCompact_preimage' hK (by simpa using hKΩ)
   exact ((measure_mono (preimage_mono hsK)).trans_lt hK'.measure_lt_top).ne
 
 /-- A measure that is finite on compact sets pulls back to a σ-finite measure on every σ-compact
