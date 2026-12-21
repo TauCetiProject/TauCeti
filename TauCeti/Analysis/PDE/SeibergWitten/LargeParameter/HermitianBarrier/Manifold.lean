@@ -77,7 +77,7 @@ with `Φ(v, j v) ≤ -C`, and the term in `∇θ` and `∇j` is at least `-r |α
 bounding `∇θ`, `θ` and `∇j`. So for `C` with `2 D ≤ s C` and `r s (s C / 2 - D)` larger than the
 bounds on the remaining terms, the maximum principle needs its barrier condition only at
 minimizing unit vectors where `|α| < s`
-(`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm`),
+(`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_norm_lt`),
 and none at all if `|α| ≥ s` everywhere.
 
 ## Main results
@@ -95,7 +95,7 @@ and none at all if `|α| ≥ s` everywhere.
 * `TauCeti.SeibergWitten.sub_le_barrier_of_le_norm`: a lower bound for the barrier terms where
   `|α| ≥ s`.
 * `TauCeti.SeibergWitten.`
-  `neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm`: the barrier
+  `neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_norm_lt`: the barrier
   condition is only needed where `|α| < s`.
 * `TauCeti.SeibergWitten.`
   `neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_forall_le_norm`: the
@@ -475,7 +475,7 @@ minimizing unit vectors `v ∈ T_x M` with value below `-C` and `|α(x)| < s`: i
 `  - (Hess k (v, v) + Hess k (j v, j v)) + (d d*η)(v, j v)`,
 
 then `-C |u|² ≤ Φ(u, j u)` for every tangent vector `u`. -/
-theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm [I.Boundaryless]
+theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_norm_lt [I.Boundaryless]
     [CompactSpace M] (hjo : j.IsCompatibleOrientation o)
     (hω : mextDerivₗ I 2 (j.kahlerTwoForm hjo.inner_apply_apply) = 0)
     (hL : cov.IsHermitianLine J) (hα : CMDiff ∞ (T% α))
@@ -545,7 +545,7 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm
   linarith
 
 /-- **Taubes's Hermitian curvature bound where `|α|` is bounded below.** Under the hypotheses of
-`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm`
+`TauCeti.SeibergWitten.neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_norm_lt`
 without its barrier condition, if `s ≤ |α|` on all of `M`, then the Hermitian part of `Φ` is
 bounded below by `-C`: `-C |u|² ≤ Φ(u, j u)` for every tangent vector `u`. -/
 theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_forall_le_norm
@@ -580,7 +580,7 @@ theorem neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_forall_
       r * s * (s * C / 2 - (2 * D_θ + C_θ * C_j)))
     (hsα : ∀ x, s ≤ ‖α x‖) (x : M) (u : TangentSpace I x) :
     -C * ‖u‖ ^ 2 ≤ Φ.val x ![u, j x u] :=
-  neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_le_norm hjo hω hL hα hf hΦ hΦη
+  neg_mul_norm_sq_le_apply_self_of_add_hodgeStar_eq_sub_norm_sq_of_norm_lt hjo hω hL hα hf hΦ hΦη
     hΦL hR hΦC hj hK hΔj hθ hDθ hk hη hr hC hsC hrs
     (fun y _ _ hαs ↦ ((hsα y).not_gt hαs).elim) x u
 

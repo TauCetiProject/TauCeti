@@ -161,17 +161,9 @@ theorem innerOperator_apply (σ : SmoothTwoForm I M) (x : M) (u : TangentSpace I
 /-- If `|σ(u, w)| ≤ C |u| |w|` at `x`, the operator of `σ` at `x` has norm at most `C`. -/
 theorem norm_innerOperator_le (σ : SmoothTwoForm I M) {x : M} {C : ℝ} (hC : 0 ≤ C)
     (hσ : ∀ u w : TangentSpace I x, |σ.eval₂ x u w| ≤ C * ‖u‖ * ‖w‖) :
-    ‖σ.innerOperator x‖ ≤ C := by
-  refine ContinuousLinearMap.opNorm_le_bound _ hC fun u ↦ ?_
-  set w := σ.innerOperator x u
-  -- `|A u|² = σ(u, A u) ≤ C |u| |A u|`.
-  have h : ‖w‖ ^ 2 ≤ C * ‖u‖ * ‖w‖ := by
-    rw [← real_inner_self_eq_norm_sq, inner_innerOperator_apply]
-    exact (le_abs_self _).trans (hσ u w)
-  rcases (norm_nonneg w).eq_or_lt with hw | hw
-  · rw [← hw]
-    positivity
-  · nlinarith
+    ‖σ.innerOperator x‖ ≤ C :=
+  ContinuousLinearMap.opNorm_le_of_re_inner_le hC fun u w hu hw ↦ by
+    simpa [inner_innerOperator_apply, hu, hw] using (le_abs_self _).trans (hσ u w)
 
 end SmoothTwoForm
 
