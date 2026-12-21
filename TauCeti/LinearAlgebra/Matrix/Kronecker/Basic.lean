@@ -75,10 +75,10 @@ theorem _root_.PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
     (e : m ≃ n) (f : p ≃ q) :
     (e.toPEquiv.toMatrix ⊗ₖ f.toPEquiv.toMatrix : Matrix _ _ K) =
       (e.prodCongr f).toPEquiv.toMatrix := by
-  ext ⟨i, j⟩ ⟨a, b⟩
-  simp only [PEquiv.toMatrix_toPEquiv_eq, Matrix.kroneckerMap_apply, Matrix.submatrix_apply,
-    id_eq, Matrix.one_apply, Equiv.prodCongr_apply]
-  split_ifs <;> simp_all
+  rw [PEquiv.toMatrix_toPEquiv_eq, PEquiv.toMatrix_toPEquiv_eq, PEquiv.toMatrix_toPEquiv_eq,
+    Matrix.kroneckerMap_submatrix_submatrix,
+    Matrix.one_kronecker_one]
+  rfl
 
 /-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
 theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]

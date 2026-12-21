@@ -78,13 +78,6 @@ theorem laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul [CommS
   simp only [laurentFlatten_eq_mapRange]
   rw [← mapRange_reindex_laurentMatrixMul, laurentMatrixMul_laurentKronecker_laurentMatrixMul]
 
-theorem laurentFlatten_single_laurentKronecker_single_zero [NonUnitalNonAssocSemiring K]
-    {m₁ m₂ n₁ n₂ : ℕ} (k : ℤ)
-    (A : Matrix (Fin m₁) (Fin n₁) K) (B : Matrix (Fin m₂) (Fin n₂) K) :
-    ((Finsupp.single k A).laurentKronecker (Finsupp.single 0 B)).laurentFlatten =
-      Finsupp.single k (Matrix.reindex finProdFinEquiv finProdFinEquiv (A ⊗ₖ B)) := by
-  rw [Finsupp.laurentKronecker_single_single, add_zero, laurentFlatten_single]
-
 private theorem reindex_conv [AddCommMonoid K] {M N m n p q : Type*}
     [AddCommMonoid M] [AddCommMonoid N] (e : m ≃ p) (e' : n ≃ q)
     (f : M →+ N →+ Matrix m n K) (F : ℤ →₀ M) (G : ℤ →₀ N) :
@@ -152,14 +145,15 @@ theorem laurentFlatten_laurentReindexMatrix_laurentKronecker_laurentReindexMatri
       laurentReindexMatrix (finProdFinCongr e₁ e₂) := by
   rw [laurentReindexMatrix_eq_single, laurentReindexMatrix_eq_single,
     laurentReindexMatrix_eq_single,
-    laurentFlatten_single_laurentKronecker_single_zero,
+    laurentKronecker_single_single, add_zero, laurentFlatten_single,
     Matrix.reindex_finProdFinEquiv_toMatrix_toPEquiv_kronecker]
 
 theorem laurentFlatten_single_one_laurentKronecker_single_one [NonAssocSemiring K] (m n : ℕ) :
     laurentFlatten ((Finsupp.single (0 : ℤ) (1 : Matrix (Fin m) (Fin m) K)).laurentKronecker
       (Finsupp.single (0 : ℤ) (1 : Matrix (Fin n) (Fin n) K))) =
       Finsupp.single (0 : ℤ) (1 : Matrix (Fin (m * n)) (Fin (m * n)) K) := by
-  rw [laurentFlatten_single_laurentKronecker_single_zero, Matrix.one_kronecker_one,
+  rw [laurentKronecker_single_single, add_zero, laurentFlatten_single,
+    Matrix.one_kronecker_one,
     Matrix.reindex_apply, Matrix.submatrix_one_equiv]
 
 theorem laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix [NonAssocSemiring K]
@@ -179,14 +173,6 @@ theorem laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one [NonAsso
   simpa only [laurentReindexMatrix_refl] using
     laurentFlatten_laurentReindexMatrix_laurentKronecker_laurentReindexMatrix
       (K := K) e (Equiv.refl (Fin c))
-
-/-- Replace the outer factors of a Laurent matrix product with a fixed permutation factor. -/
-theorem comp_perm_congr [NonAssocSemiring K] {a b c d : ℕ}
-    {F F' : ℤ →₀ Matrix (Fin d) (Fin c) K} {G G' : ℤ →₀ Matrix (Fin b) (Fin a) K}
-    (e : Fin b ≃ Fin c) (hF : F = F') (hG : G = G') :
-    (F.laurentMatrixMul (laurentReindexMatrix e)).laurentMatrixMul G =
-      (F'.laurentMatrixMul (laurentReindexMatrix e)).laurentMatrixMul G' := by
-  rw [hF, hG]
 
 /-- The Laurent matrices of the flattening permutations satisfy the triangle identity. -/
 theorem laurentReindexMatrix_triangle [NonAssocSemiring K] (a b : ℕ) :

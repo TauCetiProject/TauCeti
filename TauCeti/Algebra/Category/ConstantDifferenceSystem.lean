@@ -173,55 +173,40 @@ section Monoidal
 
 variable {K : Type u} [CommSemiring K] {q : Kˣ}
 
-/-- The tensor product of two constant systems, using the flattened Kronecker product. -/
-abbrev tensorObj (A B : ConstantDifferenceSystem q) : ConstantDifferenceSystem q :=
-  ⟨A.size * B.size, Units.map (Matrix.reindexRingEquiv K finProdFinEquiv).toMonoidHom
-    (A.matrix.kronecker B.matrix)⟩
-
-/-- The coefficient matrix of a tensor product is the flattened Kronecker product. -/
-theorem tensorObj_matrix_val (A B : ConstantDifferenceSystem q) :
-    (tensorObj A B).matrix.val =
-      Matrix.reindex finProdFinEquiv finProdFinEquiv (A.matrix.val ⊗ₖ B.matrix.val) := by
-  simp only [tensorObj, Matrix.val_map_reindexRingEquiv, GeneralLinearGroup.kronecker]
-
-/-- The unit constant system of size `1`. -/
-abbrev tensorUnit (q : Kˣ) : ConstantDifferenceSystem q := ⟨1, 1⟩
-
-/-- The tensor product of two Laurent morphisms. -/
-def tensorHom {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
-    tensorObj A₁ A₂ ⟶ tensorObj B₁ B₂ :=
-  ⟨(f.val.laurentKronecker g.val).laurentFlatten,
-    by
-      -- Work in the horizontal submodule of the two tensor coefficient matrices.
-      change _ ∈ horizontalLaurentSubmodule q (tensorObj A₁ A₂).matrix.val
-        (tensorObj B₁ B₂).matrix.val
-      rw [laurentFlatten_eq_mapRange, tensorObj_matrix_val A₁ A₂, tensorObj_matrix_val B₁ B₂]
-      exact mapRange_reindex_mem_horizontalLaurentSubmodule finProdFinEquiv finProdFinEquiv
-        (laurentKronecker_mem_horizontalLaurentSubmodule f.property g.property)⟩
-
-private theorem tensorHom_comp_eq {A₁ B₁ C₁ A₂ B₂ C₂ : ConstantDifferenceSystem q}
-    (f₁ : A₁ ⟶ B₁) (f₂ : B₁ ⟶ C₁) (g₁ : A₂ ⟶ B₂) (g₂ : B₂ ⟶ C₂) :
-    tensorHom f₁ g₁ ≫ tensorHom f₂ g₂ = tensorHom (f₁ ≫ f₂) (g₁ ≫ g₂) :=
-  hom_ext (laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul
-    f₁.val f₂.val g₁.val g₂.val).symm
-
-instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
-  tensorObj := tensorObj
-  whiskerLeft X _ _ g := tensorHom (𝟙 X) g
-  whiskerRight f Y := tensorHom f (𝟙 Y)
-  tensorHom := tensorHom
-  tensorUnit := tensorUnit q
-  associator A B C := reindexIso (finCongr (Nat.mul_assoc A.size B.size C.size)) (Units.ext (by
-    rw [tensorObj_matrix_val A (tensorObj B C), tensorObj_matrix_val B C,
-      Matrix.val_map_reindexRingEquiv, tensorObj_matrix_val (tensorObj A B) C,
-      tensorObj_matrix_val A B]
-    exact Matrix.reindex_finProdFinEquiv_kronecker_assoc A.matrix.val B.matrix.val C.matrix.val))
-  leftUnitor A := reindexIso (finCongr (Nat.one_mul A.size)) (Units.ext (by
-    rw [Matrix.val_map_reindexRingEquiv, tensorObj_matrix_val (tensorUnit q) A]
-    exact (Matrix.reindex_finProdFinEquiv_one_kronecker A.matrix.val).symm))
-  rightUnitor A := reindexIso (finCongr (Nat.mul_one A.size)) (Units.ext (by
-    rw [Matrix.val_map_reindexRingEquiv, tensorObj_matrix_val A (tensorUnit q)]
-    exact (Matrix.reindex_finProdFinEquiv_kronecker_one A.matrix.val).symm))
+instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) :=
+  let obj (A B : ConstantDifferenceSystem q) : ConstantDifferenceSystem q :=
+    ⟨A.size * B.size, Units.map (Matrix.reindexRingEquiv K finProdFinEquiv).toMonoidHom
+      (A.matrix.kronecker B.matrix)⟩
+  have hval (A B : ConstantDifferenceSystem q) :
+      (obj A B).matrix.val =
+        Matrix.reindex finProdFinEquiv finProdFinEquiv (A.matrix.val ⊗ₖ B.matrix.val) := by
+    simp only [obj, Matrix.val_map_reindexRingEquiv, GeneralLinearGroup.kronecker]
+  let unit : ConstantDifferenceSystem q := ⟨1, 1⟩
+  let hom {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q} (f : A₁ ⟶ B₁) (g : A₂ ⟶ B₂) :
+      obj A₁ A₂ ⟶ obj B₁ B₂ :=
+    ⟨(f.val.laurentKronecker g.val).laurentFlatten,
+      by
+        rw [homSubmodule]
+        rw [laurentFlatten_eq_mapRange, hval A₁ A₂,
+          hval B₁ B₂]
+        exact mapRange_reindex_mem_horizontalLaurentSubmodule finProdFinEquiv finProdFinEquiv
+          (laurentKronecker_mem_horizontalLaurentSubmodule f.property g.property)⟩
+  { tensorObj := obj
+    whiskerLeft X _ _ g := hom (𝟙 X) g
+    whiskerRight f Y := hom f (𝟙 Y)
+    tensorHom := hom
+    tensorUnit := unit
+    associator A B C := reindexIso (finCongr (Nat.mul_assoc A.size B.size C.size)) (Units.ext (by
+      rw [hval A (obj B C), hval B C,
+        Matrix.val_map_reindexRingEquiv, hval (obj A B) C,
+        hval A B]
+      exact Matrix.reindex_finProdFinEquiv_kronecker_assoc A.matrix.val B.matrix.val C.matrix.val))
+    leftUnitor A := reindexIso (finCongr (Nat.one_mul A.size)) (Units.ext (by
+      rw [Matrix.val_map_reindexRingEquiv, hval (unit) A]
+      exact (Matrix.reindex_finProdFinEquiv_one_kronecker A.matrix.val).symm))
+    rightUnitor A := reindexIso (finCongr (Nat.mul_one A.size)) (Units.ext (by
+      rw [Matrix.val_map_reindexRingEquiv, hval A (unit)]
+      exact (Matrix.reindex_finProdFinEquiv_kronecker_one A.matrix.val).symm)) }
 
 @[simp] theorem tensorObj_size (A B : ConstantDifferenceSystem q) :
     (A ⊗ B).size = A.size * B.size := (rfl)
@@ -229,6 +214,12 @@ instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
     (A ⊗ B).matrix = Units.map (Matrix.reindexRingEquiv K finProdFinEquiv).toMonoidHom
     (A.matrix.kronecker B.matrix) :=
   (rfl)
+/-- The coefficient matrix of a tensor product is the flattened Kronecker product. -/
+@[simp↓] theorem tensorObj_matrix_val (A B : ConstantDifferenceSystem q) :
+    (A ⊗ B).matrix.val =
+      Matrix.reindex finProdFinEquiv finProdFinEquiv (A.matrix.val ⊗ₖ B.matrix.val) :=
+  by rw [tensorObj_matrix, Matrix.val_map_reindexRingEquiv, GeneralLinearGroup.kronecker]
+
 @[simp] theorem tensorUnit_size : (𝟙_ (ConstantDifferenceSystem q)).size = 1 := (rfl)
 @[simp] theorem tensorUnit_matrix : (𝟙_ (ConstantDifferenceSystem q)).matrix = 1 := (rfl)
 @[simp] theorem tensorHom_val {A₁ B₁ A₂ B₂ : ConstantDifferenceSystem q}
@@ -265,8 +256,14 @@ instance : MonoidalCategoryStruct (ConstantDifferenceSystem q) where
     (ρ_ A).inv.val = laurentReindexMatrix (finCongr (Nat.mul_one A.size)).symm :=
   reindexIso_inv_val _ _
 
+private theorem tensorHom_comp_eq {A₁ B₁ C₁ A₂ B₂ C₂ : ConstantDifferenceSystem q}
+    (f₁ : A₁ ⟶ B₁) (f₂ : B₁ ⟶ C₁) (g₁ : A₂ ⟶ B₂) (g₂ : B₂ ⟶ C₂) :
+    (f₁ ⊗ₘ g₁) ≫ (f₂ ⊗ₘ g₂) = (f₁ ≫ f₂) ⊗ₘ (g₁ ≫ g₂) :=
+  hom_ext (laurentFlatten_laurentMatrixMul_laurentKronecker_laurentMatrixMul
+    f₁.val f₂.val g₁.val g₂.val).symm
+
 private theorem tensorHom_id_id (A B : ConstantDifferenceSystem q) :
-    tensorHom (𝟙 A) (𝟙 B) = 𝟙 (tensorObj A B) :=
+    (𝟙 A ⊗ₘ 𝟙 B) = 𝟙 (A ⊗ B) :=
   hom_ext (laurentFlatten_single_one_laurentKronecker_single_one A.size B.size)
 
 instance : MonoidalCategory (ConstantDifferenceSystem q) :=
@@ -295,19 +292,12 @@ instance : MonoidalCategory (ConstantDifferenceSystem q) :=
     (pentagon := fun W X Y Z ↦ by
       apply hom_ext
       simp only [comp_val, tensorHom_val, id_val, associator_hom_val]
-      exact (comp_perm_congr (finCongr (Nat.mul_assoc W.size (X.size * Y.size) Z.size))
-        (laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix
-          W.size (finCongr (Nat.mul_assoc X.size Y.size Z.size)))
-        (laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one
-          (finCongr (Nat.mul_assoc W.size X.size Y.size)) Z.size)).trans
-        (laurentReindexMatrix_pentagon (K := K) W.size X.size Y.size Z.size))
+      rw [laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix,
+        laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one]
+      exact laurentReindexMatrix_pentagon (K := K) W.size X.size Y.size Z.size)
 
 instance : BraidedCategory (ConstantDifferenceSystem q) where
   braiding A B := reindexIso finMulCommEquiv (Units.ext (by
-    -- The tensor notation here uses the monoidal structure defined by `tensorObj` above.
-    change (tensorObj B A).matrix.val =
-      (Units.map (Matrix.reindexRingEquiv K finMulCommEquiv).toMonoidHom
-        (tensorObj A B).matrix).val
     rw [tensorObj_matrix_val B A, Matrix.val_map_reindexRingEquiv, tensorObj_matrix_val A B]
     exact (Matrix.reindex_finProdFinEquiv_kronecker_comm A.matrix.val B.matrix.val).symm))
   braiding_naturality_right X {Y Z} f := by
@@ -324,22 +314,16 @@ instance : BraidedCategory (ConstantDifferenceSystem q) where
     apply hom_ext
     simp only [comp_val, whiskerLeft_val, whiskerRight_val, associator_hom_val,
       reindexIso_hom_val]
-    exact (laurentReindexMatrix_hexagon_forward X.size Y.size Z.size).trans
-      (comp_perm_congr (finCongr (Nat.mul_assoc Y.size X.size Z.size))
-        (laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix
-          Y.size (finMulCommEquiv (m := X.size) (n := Z.size)))
-        (laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one
-          (finMulCommEquiv (m := X.size) (n := Y.size)) Z.size)).symm
+    rw [laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix,
+      laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one]
+    exact laurentReindexMatrix_hexagon_forward X.size Y.size Z.size
   hexagon_reverse X Y Z := by
     apply hom_ext
     simp only [comp_val, whiskerLeft_val, whiskerRight_val, associator_inv_val,
       reindexIso_hom_val]
-    exact (laurentReindexMatrix_hexagon_reverse X.size Y.size Z.size).trans
-      (comp_perm_congr (finCongr (Nat.mul_assoc X.size Z.size Y.size)).symm
-        (laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one
-          (finMulCommEquiv (m := X.size) (n := Z.size)) Y.size)
-        (laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix
-          X.size (finMulCommEquiv (m := Y.size) (n := Z.size)))).symm
+    rw [laurentFlatten_single_one_laurentKronecker_laurentReindexMatrix,
+      laurentFlatten_laurentReindexMatrix_laurentKronecker_single_one]
+    exact laurentReindexMatrix_hexagon_reverse X.size Y.size Z.size
 
 -- The braiding field is defined by reindexIso for the equivalence swapping the factors.
 @[simp] theorem braiding_hom_val (A B : ConstantDifferenceSystem q) :

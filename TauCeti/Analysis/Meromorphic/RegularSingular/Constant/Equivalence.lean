@@ -46,10 +46,29 @@ noncomputable section
 open CategoryTheory CategoryTheory.Limits Matrix
 open scoped ZeroObject
 
+namespace TauCeti.MatrixDifferenceSystem
+
+open meromorphicGerms
+
+/-- A morphism between constant systems is precisely a horizontal matrix of germs. -/
+theorem ofConstant_hom_cond_iff_mem_horizontalSubmodule (q : ℂˣ) {n m : ℕ}
+    (A : GL (Fin n) ℂ) (B : GL (Fin m) ℂ) (H : Matrix (Fin m) (Fin n) (meromorphicGerms ℂ 0)) :
+    H.map (rescale q).toRingEquiv.toRingHom * (show Matrix (Fin n) (Fin n) _ from
+      (ofConstant q A).matrix.val) =
+      (show Matrix (Fin m) (Fin m) _ from (ofConstant q B).matrix.val) * H ↔
+      H ∈ horizontalSubmodule q A.val B.val := by
+  rw [mem_horizontalSubmodule, ofConstant_matrix, ofConstant_matrix,
+    GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_map_apply]
+  -- Only the coercion from the rescaling equivalence to its ring hom remains.
+  rfl
+
+end TauCeti.MatrixDifferenceSystem
+
 namespace TauCeti.ConstantDifferenceSystem
 
 open meromorphicGerms
-open MatrixDifferenceSystem (ofConstant realization)
+open MatrixDifferenceSystem
+  (ofConstant realization ofConstant_hom_cond_iff_mem_horizontalSubmodule)
 
 section LaurentHom
 
@@ -58,7 +77,7 @@ variable {q : ℂˣ} {A B C : ConstantDifferenceSystem q}
 /-- Interpret a Laurent intertwiner as a morphism of matrix difference systems. -/
 def laurentHom (f : A ⟶ B) : ofConstant q A.matrix ⟶ ofConstant q B.matrix :=
   MatrixDifferenceSystem.homMk (matrixOfLaurentCoeffs f.val)
-    ((mem_horizontalSubmodule q A.matrix.val B.matrix.val _).mp
+    ((ofConstant_hom_cond_iff_mem_horizontalSubmodule q A.matrix B.matrix _).mpr
       (matrixOfLaurentCoeffs_mem_horizontalSubmodule f.property))
 
 @[simp] theorem laurentHom_val (f : A ⟶ B) : (laurentHom f).val = matrixOfLaurentCoeffs f.val :=
@@ -138,19 +157,13 @@ instance (q : ℂˣ) : (toRegularSingular q).Faithful := by
   unfold toRegularSingular
   infer_instance
 
-private theorem mem_horizontalSubmodule_ofConstant {q : ℂˣ}
-    {A B : ConstantDifferenceSystem q} (g : ofConstant q A.matrix ⟶ ofConstant q B.matrix) :
-    g.val ∈ horizontalSubmodule q A.matrix.val B.matrix.val :=
-  -- The rescaling ring hom and the entries of ofConstant reduce to the two matrix maps.
-  (mem_horizontalSubmodule q _ _ _).mpr g.property
-
 /-- At infinite order every horizontal matrix of germs has a Laurent representative. -/
 theorem full_laurentFunctor (q : ℂˣ) (hq : ¬ IsOfFinOrder q) :
     (laurentFunctor q).Full where
   map_surjective {A B} g := by
     let eqv := horizontalLaurentEquiv q hq A.matrix.val A.matrix.isUnit B.matrix.val
     let x : horizontalSubmodule q A.matrix.val B.matrix.val :=
-      ⟨g.val, mem_horizontalSubmodule_ofConstant (A := A) (B := B) g⟩
+      ⟨g.val, (ofConstant_hom_cond_iff_mem_horizontalSubmodule q A.matrix B.matrix _).mp g.property⟩
     let F := eqv x
     have hF := (mem_horizontalLaurentSubmodule q _ _ F.val).mp F.property
     refine ⟨homMk F.val hF, ?_⟩
