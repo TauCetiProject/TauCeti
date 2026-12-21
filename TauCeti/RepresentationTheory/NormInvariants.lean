@@ -27,8 +27,8 @@ whose kernel and cokernel are the Tate cohomology groups in degrees `-1` and `0`
 
 * `Representation.coe_normInvariants_apply`: the norm into the invariants followed by the
   inclusion is `Representation.norm`.
-* `Representation.normCoinvariants_mk`: the norm out of the coinvariants is induced by
-  `Representation.normInvariants`.
+* `Representation.normCoinvariants_mk`, `Representation.normCoinvariants_comp_mk`: the norm out of
+  the coinvariants is induced by `Representation.normInvariants`.
 -/
 
 public section
@@ -55,5 +55,9 @@ noncomputable def normCoinvariants : ρ.Coinvariants →ₗ[k] ρ.invariants :=
 @[simp]
 theorem normCoinvariants_mk (x : V) :
     ρ.normCoinvariants (Coinvariants.mk ρ x) = ρ.normInvariants x := (rfl)
+
+@[simp]
+theorem normCoinvariants_comp_mk :
+    ρ.normCoinvariants ∘ₗ Coinvariants.mk ρ = ρ.normInvariants := (rfl)
 
 end Representation

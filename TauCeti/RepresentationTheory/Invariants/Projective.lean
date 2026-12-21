@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.AsModule.Projective
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.NormInvariants
 public import TauCeti.RepresentationTheory.RelativeNorm
-import TauCeti.Algebra.MonoidAlgebra.CosetBasis
-import TauCeti.LinearAlgebra.Projection.BaseChange
+import TauCeti.Algebra.Module.Projective.Complement
+import TauCeti.Algebra.Module.Submodule.Finite
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.NormSplit.Projective
@@ -44,8 +45,6 @@ isomorphism.
 
 ## Main results
 
-* `Representation.moduleProjective_asModule_comp_of_injective`: restriction along an injective
-  group homomorphism preserves projectivity of the group-algebra module.
 * `Representation.isProj_norm_comp`: if `∑ g, ρ g ∘ ψ ∘ ρ g⁻¹ = id`, then `N ∘ ψ` is a
   projection onto the invariants.
 * `Representation.ker_norm_eq_coinvariantsKer_of_id_mem_range_norm_linHom`,
@@ -65,8 +64,10 @@ isomorphism.
   coinvariants of a projective representation are projective `k`-modules, and
   `Representation.moduleFinite_invariants_of_projective`: the invariants are finitely generated
   when `V` is (the coinvariants, a quotient of `V`, always are).
-* `Representation.relNormInvariants_surjective_of_projective`: the relative norm maps the
-  invariants of a subgroup onto the invariants of `G`.
+* `Representation.relNormInvariants_surjective_of_invariants_le_range_norm`,
+  `Representation.relNormInvariants_surjective_of_projective`: the relative norm maps the
+  invariants of a subgroup onto the invariants of `G` when every invariant is a norm, in
+  particular for a projective representation.
 
 ## References
 
@@ -81,42 +82,6 @@ public section
 open scoped MonoidAlgebra TensorProduct
 
 namespace Representation
-
-section Restriction
-
-variable {k G H V : Type*} [CommSemiring k] [Group G] [Group H] [AddCommMonoid V] [Module k V]
-
-/-- **Restriction preserves projectivity.** If the `k[G]`-module of `ρ` is projective, then so is
-the `k[H]`-module of its restriction `ρ.comp φ` along an injective group homomorphism
-`φ : H →* G`: the group algebra `k[G]` is a free `k[H]`-module on a set of coset
-representatives. -/
-theorem moduleProjective_asModule_comp_of_injective (ρ : Representation k G V)
-    [Module.Projective k[G] ρ.asModule] (φ : H →* G) (hφ : Function.Injective φ) :
-    Module.Projective k[H] (asModule (ρ.comp φ)) := by
-  let f : k[H] →+* k[G] := MonoidAlgebra.mapDomainRingHom k φ
-  let _ : Module k[H] k[G] := f.toModule
-  let _ : Module k[H] ρ.asModule := Module.compHom _ f
-  have : IsScalarTower k[H] k[G] k[G] := ⟨fun r s t ↦ mul_assoc (f r) s t⟩
-  have : IsScalarTower k[H] k[G] ρ.asModule := ⟨fun r s x ↦ mul_smul (f r) s x⟩
-  have := φ.mapDomainRingHom_moduleProjective_of_injective (R := k) hφ
-  have : Module.Projective k[H] ρ.asModule := .trans k[H] k[G] ρ.asModule
-  -- Both `k[H]`-module structures on `V` act through `ρ.asAlgebraHom ∘ mapDomain φ`.
-  let e : ρ.asModule ≃ₗ[k[H]] asModule (ρ.comp φ) :=
-    { ρ.asModuleEquiv.toAddEquiv.trans (asModuleEquiv (ρ.comp φ)).symm.toAddEquiv with
-      map_smul' := fun r x ↦ (asModuleEquiv (ρ.comp φ)).injective <| by
-        -- `r` acts on `ρ.asModule` through `Module.compHom`, that is, as `f r`.
-        change ρ.asModuleEquiv (f r • x) = _
-        simp [asModuleEquiv_map_smul, f] }
-  exact .of_equiv e
-
-/-- **Restriction to a subgroup preserves projectivity.** If the `k[G]`-module of `ρ` is
-projective, then so is the `k[H]`-module of its restriction to a subgroup `H`. -/
-instance moduleProjective_asModule_comp_subtype (ρ : Representation k G V)
-    [Module.Projective k[G] ρ.asModule] (S : Subgroup G) :
-    Module.Projective k[S] (asModule (ρ.comp S.subtype)) :=
-  ρ.moduleProjective_asModule_comp_of_injective S.subtype S.subtype_injective
-
-end Restriction
 
 variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   (ρ : Representation k G V)
@@ -211,13 +176,22 @@ theorem invariantsBaseChangeMap_bijective_of_id_mem_range_norm_linHom {A : Type*
   have hA : LinearMap.IsProj (baseChange A ρ).invariants ((ρ.norm ∘ₗ ψ).baseChange A) := by
     rw [LinearMap.baseChange_comp, ← hnorm]
     exact isProj_norm_comp hψA
-  have hmap : ⇑(ρ.invariantsBaseChangeMap (A := A)) =
-      (isProj_norm_comp hψ).baseChangeEquiv hA :=
-    funext fun x ↦ Subtype.ext <| by
-      rw [coe_invariantsBaseChangeMap, LinearMap.IsProj.coe_baseChangeEquiv_apply,
-        LinearMap.baseChange_eq_lTensor]
-  rw [hmap]
-  exact LinearEquiv.bijective _
+  exact ρ.invariantsBaseChangeMap_bijective_of_isProj (isProj_norm_comp hψ) hA
+
+/-- **The relative norm is onto the invariants when every invariant is a norm.** If every
+invariant vector is a norm `∑ g, ρ g x` and `H ≤ G`, then every invariant vector is the relative
+norm `∑_{q ∈ G ⧸ H} ρ q` of an `H`-invariant vector. -/
+theorem relNormInvariants_surjective_of_invariants_le_range_norm (H : Subgroup G)
+    [Fintype (G ⧸ H)] (h : ρ.invariants ≤ LinearMap.range ρ.norm) :
+    Function.Surjective (relNormInvariants ρ H) := by
+  let _ := Fintype.ofFinite H
+  intro y
+  obtain ⟨x, hx⟩ := h y.property
+  refine ⟨⟨Representation.norm (ρ.comp H.subtype) x,
+    fun g ↦ self_norm_apply (ρ.comp H.subtype) g x⟩, Subtype.ext ?_⟩
+  rw [coe_relNormInvariants, ← hx]
+  -- `convert` identifies the given instance of `Fintype (G ⧸ H)` with the one used there.
+  convert relNorm_norm_apply (H := H) x using 3
 
 end IdMemRangeNorm
 
@@ -255,6 +229,13 @@ theorem normCoinvariantsEquiv_apply (x : ρ.Coinvariants) :
     ρ.normCoinvariantsEquiv x = ρ.normCoinvariants x :=
   (rfl)
 
+/-- The inverse of `Representation.normCoinvariantsEquiv` sends the norm of `x` to the class of
+`x` in the coinvariants. -/
+@[simp]
+theorem normCoinvariantsEquiv_symm_normInvariants (x : V) :
+    ρ.normCoinvariantsEquiv.symm (ρ.normInvariants x) = Coinvariants.mk ρ x :=
+  (LinearEquiv.symm_apply_eq _).2 (normCoinvariants_mk ρ x).symm
+
 end Fintype
 
 variable [Finite G]
@@ -279,8 +260,7 @@ instance moduleProjective_invariants_of_projective : Module.Projective k ρ.inva
   have : Module.Projective k ρ.asModule := .trans k k[G] ρ.asModule
   have : Module.Projective k V := .of_equiv ρ.asModuleEquiv
   obtain ⟨q, hq⟩ := isComplemented_invariants_of_projective ρ
-  exact .of_split ρ.invariants.subtype (Submodule.projectionOnto _ _ hq)
-    (LinearMap.ext (Submodule.projectionOnto_apply_left hq))
+  exact .of_isCompl hq
 
 /-- **The coinvariants of a projective representation are a projective `k`-module**, being
 isomorphic to the invariants through the norm. -/
@@ -293,24 +273,16 @@ being a direct summand of `V`. -/
 instance moduleFinite_invariants_of_projective [Module.Finite k V] :
     Module.Finite k ρ.invariants := by
   obtain ⟨q, hq⟩ := isComplemented_invariants_of_projective ρ
-  exact .of_surjective _ (Submodule.projectionOnto_surjective hq)
+  exact .of_isCompl hq
 
 /-- **The relative norm of a projective representation is onto the invariants.** If the
 `k[G]`-module of `ρ` is projective and `H ≤ G`, then every invariant vector is the relative norm
 `∑_{q ∈ G ⧸ H} ρ q` of an `H`-invariant vector. -/
 theorem relNormInvariants_surjective_of_projective (H : Subgroup G) [Fintype (G ⧸ H)] :
-    Function.Surjective (relNormInvariants ρ H) := by
+    Function.Surjective (relNormInvariants ρ H) :=
   let _ := Fintype.ofFinite G
-  let _ := Fintype.ofFinite H
-  intro y
-  obtain ⟨x, hx⟩ : (y : V) ∈ LinearMap.range ρ.norm := by
-    rw [range_norm_eq_invariants_of_projective]
-    exact y.property
-  refine ⟨⟨Representation.norm (ρ.comp H.subtype) x,
-    fun h ↦ self_norm_apply (ρ.comp H.subtype) h x⟩, Subtype.ext ?_⟩
-  rw [coe_relNormInvariants, ← hx]
-  -- `convert` identifies the given instance of `Fintype (G ⧸ H)` with the one used there.
-  convert relNorm_norm_apply (H := H) x using 3
+  relNormInvariants_surjective_of_invariants_le_range_norm H
+    (range_norm_eq_invariants_of_projective ρ).ge
 
 end Projective
 
