@@ -275,7 +275,7 @@ theorem exists_differentiableOn_rescale_mul_sub_mul_eq {m n : Type*} [Fintype m]
 private lemma coeff_eq_zero_of_recurrence {p r : Type*} [Fintype p] [Fintype r]
     [DecidableEq p] [DecidableEq r] {q : ℂˣ} (hq : ‖(q : ℂ)‖ < 1) {d : ℕ} (hd : 0 < d)
     {A : Matrix p p ℂ} (hA : IsUnit A) {B : Matrix r r ℂ} (hB : IsUnit B)
-    {a : ℤ → (p → r → ℂ)} (hsum : Summable fun k : ℤ ↦ ‖a k‖)
+    {a : ℤ → (p → r → ℂ)} (ha : Tendsto a cofinite (𝓝 0))
     (hrec : ∀ n : ℤ, ¬ (0 ≤ n ∧ n < (d : ℤ)) →
       (q : ℂ) ^ n • B.mulRightCLM p (a n) = A.mulLeftCLM r (a (n - d))) : ∀ n, a n = 0 := by
   let uL := (Matrix.isUnit_mulLeftCLM hA r).unit
@@ -291,7 +291,8 @@ private lemma coeff_eq_zero_of_recurrence {p r : Type*} [Fintype p] [Fintype r]
     have h1 := (T₁.le_opNorm (T₂ v)).trans
       (mul_le_mul_of_nonneg_left (T₂.le_opNorm v) (norm_nonneg _))
     linarith [mul_le_mul_of_nonneg_left h1 hc]
-  have hpos := hsum.eq_zero_of_contracting_step (norm_nonneg _) hq (by omega : (d : ℤ) ≠ 0)
+  have hpos := eq_zero_of_tendsto_cofinite_of_contracting_step ha (norm_nonneg _) hq
+    (by omega : (d : ℤ) ≠ 0)
     (f := fun k : ℕ ↦ (k : ℤ)) (fun k ↦ by push_cast; ring)
     (C := ‖(q : ℂ)‖ ^ d * (‖invL‖ * ‖B.mulRightCLM p‖)) fun k ↦ by
       have he := congrArg invL (hrec ((k : ℤ) + d) (by omega))
@@ -299,7 +300,8 @@ private lemma coeff_eq_zero_of_recurrence {p r : Type*} [Fintype p] [Fintype r]
       rw [← he, norm_smul, norm_zpow, ← Nat.cast_add, zpow_natCast]
       simpa only [pow_add, mul_assoc] using
         hbd (‖(q : ℂ)‖ ^ (k + d)) (by positivity) invL (B.mulRightCLM p) _
-  have hneg := hsum.eq_zero_of_contracting_step (norm_nonneg _) hq (by omega : -(d : ℤ) ≠ 0)
+  have hneg := eq_zero_of_tendsto_cofinite_of_contracting_step ha (norm_nonneg _) hq
+    (by omega : -(d : ℤ) ≠ 0)
     (f := fun k : ℕ ↦ -((k : ℤ) + 1)) (fun k ↦ by push_cast; ring)
     (C := ‖(q : ℂ)‖ * (‖invR‖ * ‖A.mulLeftCLM r‖)) fun k ↦ by
       have he := congrArg (fun v ↦ (q : ℂ) ^ ((k : ℤ) + 1) • invR v)
@@ -338,7 +340,8 @@ theorem eqOn_zero_and_coeff_eq_zero_of_differentiableOn_rescale_mul_sub_pow_mul
       have hij := congrArg (fun M : Matrix p r ℂ ↦ M i j) (heq z (by simpa using hz))
       have hXeq (w : ℂ) : Matrix.of (Xf w) = X w := Matrix.ext fun _ _ ↦ rfl
       simpa [yf, hXeq, Matrix.sum_apply, Finset.sum_apply] using hij.symm)
-  have ha_zero := coeff_eq_zero_of_recurrence hq hd hA hB hsum fun n hnot ↦
+  have ha := tendsto_zero_iff_norm_tendsto_zero.mpr hsum.tendsto_cofinite_zero
+  have ha_zero := coeff_eq_zero_of_recurrence hq hd hA hB ha fun n hnot ↦
     sub_eq_zero.mp <| by simpa only [hnot, ↓reduceDIte] using congrFun hcoeff n
   refine ⟨fun z hz ↦ Matrix.ext fun i j ↦
     congr_fun₂ (hXL.eqOn_zero ha_zero (by simpa using hz)) i j, fun k ↦ ?_⟩

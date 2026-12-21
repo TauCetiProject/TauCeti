@@ -247,6 +247,8 @@ instance : One (StokesSection μ B U) := ⟨StokesGaugeSection.id B U⟩
 instance : Mul (StokesSection μ B U) := ⟨StokesGaugeSection.comp⟩
 instance : Inv (StokesSection μ B U) := ⟨StokesGaugeSection.inv⟩
 
+theorem one_def : (1 : StokesSection μ B U) = StokesGaugeSection.id B U := (rfl)
+
 theorem mul_def (S T : StokesSection μ B U) : S * T = S.comp T := (rfl)
 
 theorem inv_def (S : StokesSection μ B U) : S⁻¹ = S.inv := (rfl)
@@ -271,6 +273,21 @@ def restrict (h : V ≤ U) : StokesSection μ B U →* StokesSection μ B V wher
 /-- Bundled restriction acts by restriction of local gauges. -/
 @[simp] theorem restrict_apply (h : V ≤ U) (S : StokesSection μ B U) :
     restrict h S = StokesGaugeSection.restrict h S := (rfl)
+
+@[simp] theorem _root_.TauCeti.StokesGaugeSection.restrict_one (h : V ≤ U) :
+    StokesGaugeSection.restrict h (1 : StokesSection μ B U) = 1 :=
+  StokesGaugeSection.restrict_id h
+
+@[simp] theorem _root_.TauCeti.StokesGaugeSection.restrict_mul (h : V ≤ U)
+    (S T : StokesSection μ B U) :
+    StokesGaugeSection.restrict h (S * T) =
+      StokesGaugeSection.restrict h S * StokesGaugeSection.restrict h T :=
+  StokesGaugeSection.restrict_comp h S T
+
+@[simp] theorem _root_.TauCeti.StokesGaugeSection.restrict_inv_stokesSection (h : V ≤ U)
+    (S : StokesSection μ B U) :
+    StokesGaugeSection.restrict h S⁻¹ = (StokesGaugeSection.restrict h S)⁻¹ :=
+  StokesGaugeSection.restrict_inv h S
 
 end StokesSection
 
