@@ -85,8 +85,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   of their signs.
 * `eventually_isTransverseContinuation_circleRotatingContinuationField`: for all large rates, the
   continuation along the rotating field is transverse;
-  `eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi`: in particular along
-  the half-turn.
+  `eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi`,
+  `eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi_div_three` and
+  `eventually_isTransverseContinuation_circleRotatingContinuationField_add_two_mul_pi_div_three`:
+  in particular along the half-turn, the third-turn and the concatenation of two third-turns.
 * `eventually_signedContinuationMap_single_circleCosTwoMaxCrit_add_pi`,
   `eventually_signedContinuationMap_single_circleCosTwoMinCrit_add_pi`: the half-turn exchanges the
   tracked labels.
@@ -702,6 +704,33 @@ theorem eventually_isTransverseContinuation_circleRotatingContinuationField_add_
   eventually_isTransverseContinuation_circleRotatingContinuationField hX (by fun_prop)
     (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num) (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
     (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 1 (by simp [Real.pi_pos])
+
+/-- **A third of a turn is transverse for all large rates.** For the path `r = r₀ + (π / 3) ρ`,
+from `f_{r₀}` to `f_{r₀ + π / 3}`, the continuation along the rotating continuation field is
+transverse for all large rates `C`. -/
+theorem eventually_isTransverseContinuation_circleRotatingContinuationField_add_pi_div_three :
+    ∀ᶠ C in atTop, IsTransverseContinuation C
+      (circleRotatingContinuationField X (fun t ↦ r₀ + π / 3 * ρ t) C)
+      (hX.circleRotatedField_circleCosTwo r₀)
+      (hX.circleRotatedField_circleCosTwo (r₀ + π / 3)) :=
+  eventually_isTransverseContinuation_circleRotatingContinuationField hX (by fun_prop)
+    (t₀ := 1 / 3) (t₁ := 2 / 3) (by norm_num) (by norm_num) (fun t ht ↦ rotation_eq_of_le h0 ht)
+    (fun t ht ↦ rotation_eq_of_ge h1 ht) hδ 0 (abs_pi_div_three_sub_lt r₀)
+
+/-- **The concatenation of two third-turns is transverse for all large rates.** For the
+concatenation `r = r₀ + (π / 3) ρ (2 t) + (π / 3) ρ (2 t - 1)` of the third-turns
+`r₀ + (π / 3) ρ` and `r₀ + π / 3 + (π / 3) ρ`, from `f_{r₀}` to `f_{r₀ + 2 π / 3}`, the
+continuation along the rotating continuation field is transverse for all large rates `C`. -/
+theorem
+    eventually_isTransverseContinuation_circleRotatingContinuationField_add_two_mul_pi_div_three :
+    ∀ᶠ C in atTop, IsTransverseContinuation C
+      (circleRotatingContinuationField X
+        (fun t ↦ r₀ + π / 3 * ρ (2 * t) + π / 3 * ρ (2 * t - 1)) C)
+      (hX.circleRotatedField_circleCosTwo r₀)
+      (hX.circleRotatedField_circleCosTwo (r₀ + 2 * π / 3)) :=
+  eventually_isTransverseContinuation_circleRotatingContinuationField hX (by fun_prop)
+    (t₀ := 1 / 6) (t₁ := 5 / 6) (by norm_num) (by norm_num) (fun t ht ↦ concat_eq_of_le h0 ht)
+    (fun t ht ↦ concat_eq_of_ge h1 ht) hδ 1 (abs_two_mul_pi_div_three_sub_lt r₀)
 
 end Examples
 
