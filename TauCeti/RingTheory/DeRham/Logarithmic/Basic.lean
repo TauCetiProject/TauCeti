@@ -432,14 +432,12 @@ variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A T] [A
 
 /-- A wedge of coordinate differentials scaled by their logarithmic basis factors is closed. -/
 theorem d_logBasisFactor_smul_ιMulti_D (J : Set.powersetCard ι n) :
-    d A T n ((∏ i ∈ J.val, logBasisFactor T x s i) • exteriorPower.ιMulti T n
-      (fun m ↦ D A T (algebraMap R T (x (Set.powersetCard.ofFinEmbEquiv.symm J m))))) = 0 := by
-  have hw := exteriorPower.ιMulti_family_smul (logBasisFactor T x s)
-    (fun i ↦ D A T (algebraMap R T (x i))) J
-  simp only [exteriorPower.ιMulti_family, Function.comp_def] at hw
-  rw [← hw]
+    d A T n ((∏ i ∈ J.val, logBasisFactor T x s i) •
+      exteriorPower.ιMulti_family T n (fun i ↦ D A T (algebraMap R T (x i))) J) = 0 := by
+  rw [← exteriorPower.ιMulti_family_smul]
   apply Subtype.ext
-  rw [coe_d, ZeroMemClass.coe_zero, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
+  rw [coe_d, ZeroMemClass.coe_zero, exteriorPower.ιMulti_family_apply_coe,
+    ExteriorAlgebra.ιMulti_family, ExteriorAlgebra.ιMulti_apply]
   refine (KaehlerDeRham.isDGAlgebra A T).mem_cycles.mp (Subalgebra.list_prod_mem _ fun v hv ↦ ?_)
   obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hv
   exact (IsDGAlgebra.mem_cycles _).mpr (extDeriv_ι_logBasisFactor_smul_D (A := A) (T := T) x s _)
@@ -457,8 +455,8 @@ private theorem prod_smul_logBasisFactor_smul_pullback (J : Finset ι) (ω : For
 /-- A wedge of coordinate differentials scaled by their logarithmic basis factors is logarithmic
 along the product of the selected divisor coordinates. -/
 theorem logBasisFactor_smul_ιMulti_D_mem_logForms (J : Set.powersetCard ι n) :
-    (∏ i ∈ J.val, logBasisFactor T x s i) • exteriorPower.ιMulti T n
-      (fun m ↦ D A T (algebraMap R T (x (Set.powersetCard.ofFinEmbEquiv.symm J m)))) ∈
+    (∏ i ∈ J.val, logBasisFactor T x s i) •
+      exteriorPower.ιMulti_family T n (fun i ↦ D A T (algebraMap R T (x i))) J ∈
       logForms A R T (∏ i ∈ s, x i) n := by
   have h := prod_smul_logBasisFactor_smul_pullback (T := T) x s J.val
     (exteriorPower.ιMulti R n (D A R ∘ x ∘ Set.powersetCard.ofFinEmbEquiv.symm J))
@@ -512,16 +510,16 @@ private theorem d_logBasisVec (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
     (I : Set.powersetCard ι n) :
     d A T n (logBasisCoeff T x s I.val • (localizedKaehlerBasis T b x s).exteriorPower n I) =
       0 := by
-  simpa only [logBasisCoeff_eq_prod, exteriorPower.basis_apply, exteriorPower.ιMulti_family,
-    Function.comp_def, localizedKaehlerBasis_apply b x s hs] using
+  simpa only [logBasisCoeff_eq_prod, exteriorPower.basis_apply,
+    funext (localizedKaehlerBasis_apply b x s hs)] using
     d_logBasisFactor_smul_ιMulti_D (A := A) (T := T) x s I
 
 private theorem logBasisVec_mem_logForms (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
     (I : Set.powersetCard ι n) :
     logBasisCoeff T x s I.val • (localizedKaehlerBasis T b x s).exteriorPower n I ∈
       logForms A R T (∏ i ∈ s, x i) n := by
-  simpa only [logBasisCoeff_eq_prod, exteriorPower.basis_apply, exteriorPower.ιMulti_family,
-    Function.comp_def, localizedKaehlerBasis_apply b x s hs] using
+  simpa only [logBasisCoeff_eq_prod, exteriorPower.basis_apply,
+    funext (localizedKaehlerBasis_apply b x s hs)] using
     logBasisFactor_smul_ιMulti_D_mem_logForms (A := A) (T := T) x s I
 
 private theorem pullback_d_sub_eq_sum (hs : ∀ i, D A R (x i) = b i) {n : ℕ}
