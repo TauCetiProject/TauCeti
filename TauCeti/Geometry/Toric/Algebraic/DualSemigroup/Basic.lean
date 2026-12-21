@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Group.Submonoid.Units
 public import TauCeti.Geometry.Convex.Cone.Saturation
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Ray.Basic
+import TauCeti.LinearAlgebra.Reflection
 
 /-!
 # Dual semigroups of toric cones
@@ -297,8 +298,12 @@ noncomputable def rayProjection (σ : PointedCone ℝ V) (he : e v = 1) :
      (dualSemigroup hi σ).subtype).codRestrict
     (dualSemigroup hi (rayCone i v)) fun a ↦ by
       apply (mem_dualSemigroup_rayCone_iff hi v _).mpr
-      rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe]
-      exact (AddMonoidHom.preReflection_eval_apply_self he a.val).ge
+      rw [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, AddSubmonoid.subtype_apply]
+      let f : Module.Dual ℤ (N →+ ℤ) := (AddMonoidHom.eval v).toIntLinearMap
+      have hf : f e = 1 := by
+        simpa only [f, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply] using he
+      simpa only [f, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply] using
+        (Module.apply_preReflection_of_eq_one hf a.val).ge
 
 @[simp] theorem rayProjection_val (σ : PointedCone ℝ V) (he : e v = 1) (a : dualSemigroup hi σ) :
     (rayProjection hi σ he a).val =
@@ -333,8 +338,12 @@ theorem rayProjection_rayCone_neg_val_add_nsmul_neg (he : e v = 1)
 
 /-- The ray projection fixes characters whose value on the ray is zero. -/
 theorem rayProjection_val_of_eq_zero (σ : PointedCone ℝ V) (he : e v = 1)
-    {a : dualSemigroup hi σ} (ha : a.val v = 0) : (rayProjection hi σ he a).val = a.val :=
-  AddMonoidHom.preReflection_eval_eq_self e ha
+    {a : dualSemigroup hi σ} (ha : a.val v = 0) : (rayProjection hi σ he a).val = a.val := by
+  rw [rayProjection_val]
+  let f : Module.Dual ℤ (N →+ ℤ) := (AddMonoidHom.eval v).toIntLinearMap
+  have hf : f a.val = 0 := by
+    simpa only [f, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.eval_apply_apply] using ha
+  exact Module.preReflection_apply_of_eq_zero (x := e) hf
 
 theorem rayProjection_rayCone_of_eq_zero (he : e v = 1) {a : dualSemigroup hi (rayCone i v)}
     (ha : a.val v = 0) : rayProjection hi (rayCone i v) he a = a :=
@@ -348,8 +357,8 @@ theorem rayProjection_rayCone_neg_of_eq_zero (he : e v = 1) {a : N →+ ℤ} (ha
   Subtype.ext (rayProjection_val_of_eq_zero hi (rayCone i (-v)) he
     (a := ⟨a, (mem_dualSemigroup_rayCone_neg_iff hi v _).mpr ha.le⟩) ha)
 
-/-- Nonnegative degree on the positive ray. -/
-def posDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where
+/-- The nonnegative degree obtained by evaluating a character at the ray generator. -/
+def rayDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where
   toFun a := (a.val v).toNat
   map_zero' := by simp
   map_add' a b := by
@@ -357,8 +366,8 @@ def posDegree (v : N) : dualSemigroup hi (rayCone i v) →+ ℕ where
       ((mem_dualSemigroup_rayCone_iff hi v _).mp a.property)
       ((mem_dualSemigroup_rayCone_iff hi v _).mp b.property)]
 
-@[simp] theorem posDegree_apply (v : N) (a : dualSemigroup hi (rayCone i v)) :
-    posDegree hi v a = (a.val v).toNat := (rfl)
+@[simp] theorem rayDegree_apply (v : N) (a : dualSemigroup hi (rayCone i v)) :
+    rayDegree hi v a = (a.val v).toNat := (rfl)
 
 end Projections
 

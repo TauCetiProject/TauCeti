@@ -71,6 +71,15 @@ namespace Module
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
   {x : M} {f : Module.Dual R M} (h : f x = 2)
 
+/-- If `f x = 1`, applying `preReflection x f` sends every vector into the kernel of `f`. -/
+theorem apply_preReflection_of_eq_one (h : f x = 1) (y : M) :
+    f (preReflection x f y) = 0 := by
+  rw [preReflection_apply, map_sub, map_smul, h, smul_eq_mul, mul_one, sub_self]
+
+/-- A pre-reflection fixes vectors in the kernel of its defining linear form. -/
+theorem preReflection_apply_of_eq_zero {y : M} (h : f y = 0) : preReflection x f y = y := by
+  rw [preReflection_apply, h, zero_smul, sub_zero]
+
 /-- The determinant of a module reflection is `-1` on a finite free module. -/
 @[simp]
 theorem det_reflection [Module.Free R M] [Module.Finite R M] :

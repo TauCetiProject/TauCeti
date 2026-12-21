@@ -24,10 +24,11 @@ toric scheme of `oppositeRays hi hv = {0, ℝ≥0 v, ℝ≥0 (-v)}`, with bounda
 Given a splitting `e : N →+ ℤ` with `e v = 1`, this file glues the three explicit chart ring
 homomorphisms (`contractionChartHAlgHom`, `contractionChartXAlgHom`,
 `contractionChartNegAlgHom`) on the affine open cover `elemTransCover` into the **contraction
-morphism** `TauCeti.ElementaryTransformation.contraction : Bl_Z P ⟶ P`. This second structure map
-contracts the strict transform of `H` onto `Z′`, while `blowupToBase` contracts the exceptional
-divisor onto `Z`. When `m ≠ 0`, the pullback
-of `Z' = D_{-v} ∩ H` along `contraction` is an effective Cartier divisor
+morphism** `TauCeti.ElementaryTransformation.contraction : Bl_Z P ⟶ P`. Hacking–Keel (§3.2)
+describe the expected contraction of the strict transform of `H` onto `Z'`. Identifying
+the image of that strict transform is left for a separate proof.
+
+When `m ≠ 0`, the pullback of `Z' = D_{-v} ∩ H` along `contraction` is an effective Cartier divisor
 (`isEffectiveCartier_comap_contraction`), so the universal property of the blowup yields the
 unique lift for this splitting `e`,
 `TauCeti.ElementaryTransformation.elemTransHom : Bl_Z P ⟶ Bl_{Z'} P`.
@@ -77,7 +78,7 @@ noncomputable def contractionChartNegAlgHom :
     affineChartRing R hi (rayCone i (-v)) →ₐ[R] affineChartRing R hi (rayCone i (-v)) :=
   AddMonoidAlgebra.lift R _ _
     (MonoidHom.mulPowComp (AddMonoidAlgebra.of R _)
-      (AddMonoidHom.id _) (posDegree hi (-v))
+      (AddMonoidHom.id _) (rayDegree hi (-v))
       (binomial R hi hv m hmv c ⟨rayCone i (-v), rayCone_neg_mem_oppositeRays hi hv⟩))
 
 @[simp] theorem contractionChartNegAlgHom_single
@@ -116,7 +117,7 @@ noncomputable def contractionChartHAlgHom :
     (MonoidHom.mulPowComp
       ((algebraMap (affineChartRing R hi (rayCone i v)) _).toMonoidHom.comp
         (AddMonoidAlgebra.of R _))
-      (rayProjection hi (rayCone i v) he) (posDegree hi v) (chartU R hi hv m hmv c e he))
+      (rayProjection hi (rayCone i v) he) (rayDegree hi v) (chartU R hi hv m hmv c e he))
 
 @[simp] theorem contractionChartHAlgHom_single (a : dualSemigroup hi (rayCone i v)) (r : R) :
     contractionChartHAlgHom R hi hv m hmv c e he (single a r) =
@@ -151,7 +152,7 @@ noncomputable def contractionChartXAlgHom :
     (MonoidHom.mulPowComp
       ((algebraMap (affineChartRing R hi (rayCone i v)) _).toMonoidHom.comp
         (AddMonoidAlgebra.of R _))
-      (rayProjection hi (rayCone i (-v)) he) (posDegree hi (-v)) (chartS R hi hv m hmv c e he))
+      (rayProjection hi (rayCone i (-v)) he) (rayDegree hi (-v)) (chartS R hi hv m hmv c e he))
 
 @[simp] theorem contractionChartXAlgHom_single (a : dualSemigroup hi (rayCone i (-v))) (r : R) :
     contractionChartXAlgHom R hi hv m hmv c e he (single a r) =
@@ -413,9 +414,10 @@ private theorem contraction_compat_12 :
   exact congrArg (fun x ↦ q.specHomRingHom (single x (1 : R)) * _)
     (Subtype.ext (rayProjection_rayCone_neg_val_add_nsmul_neg hi he a))
 
-/-- The second structure map of the elementary transformation contracts the strict transform
-of `H` onto `Z' = D_{-v} ∩ H`. The first structure map `blowupToBase` contracts the exceptional
-divisor onto `Z`. The chart formulas for the second map depend on the splitting `e`. -/
+/-- The second structure map of the elementary transformation glues the morphisms from
+`contractionChartHAlgHom`, `contractionChartXAlgHom` and `contractionChartNegAlgHom` on
+`elemTransCover`, using the splitting `e`. Hacking–Keel (§3.2) describe the expected image
+of the strict transform of `H` as `Z' = D_{-v} ∩ H`, which is left for a separate proof. -/
 noncomputable def contraction :
     (centerIdealPos R hi hv m hmv c).blowup ⟶ (oppositeRays hi hv).finiteFanScheme R :=
   (elemTransCover R hi hv m hmv c e he).glueMorphisms

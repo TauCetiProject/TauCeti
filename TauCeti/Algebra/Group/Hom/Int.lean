@@ -251,14 +251,6 @@ namespace AddMonoidHom
 
 variable {N : Type*} [AddZeroClass N] {v : N} {e : N →+ ℤ}
 
-@[simp↓] theorem preReflection_eval_apply_self (he : e v = 1) (a : N →+ ℤ) :
-    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a v = 0 := by
-  simp [Module.preReflection_apply, he]
-
-theorem preReflection_eval_eq_self (e : N →+ ℤ) {a : N →+ ℤ} (ha : a v = 0) :
-    (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a := by
-  simp [Module.preReflection_apply, ha]
-
 theorem preReflection_eval_of_nonneg (e : N →+ ℤ) (a : N →+ ℤ) (ha : 0 ≤ a v) :
     (Module.preReflection e (AddMonoidHom.eval v).toIntLinearMap) a = a - (a v).toNat • e := by
   rw [← natCast_zsmul, Int.toNat_of_nonneg ha]
