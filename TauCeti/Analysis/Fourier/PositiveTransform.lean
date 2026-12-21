@@ -29,7 +29,7 @@ transforms are visibly nonnegative, such as the triangle function with transform
 The integrals `∫ 𝓕 f(ξ) e^{−‖ξ‖²/c} dξ` are the values at `0` of Gaussian regularizations of `f`,
 so they tend to `f 0` as `c → ∞` (`TauCeti.tendsto_fourierInv_fourier_mul_gaussian`). For a
 nonnegative transform they are also the `L¹` norms of the damped transforms, so Fatou's lemma
-bounds `∫ ‖𝓕 f‖` by `(f 0).re`, and dominated convergence then identifies `∫ 𝓕 f`.
+bounds `∫ ‖𝓕 f‖` by `(f 0).re`. Fourier inversion at `0` then identifies `∫ 𝓕 f`.
 
 ## Main results
 
@@ -112,18 +112,8 @@ namespace MeasureTheory.Integrable
 continuous at `0`, and `𝓕 f ξ` is a nonnegative real for every `ξ`, then `∫ 𝓕 f = f 0`. -/
 theorem integral_fourier_of_nonneg (hf : Integrable f) (h0 : ContinuousAt f 0)
     (hpos : ∀ ξ, 0 ≤ 𝓕 f ξ) : ∫ ξ, 𝓕 f ξ = f 0 := by
-  refine tendsto_nhds_unique ?_ (TauCeti.tendsto_integral_fourier_mul_cexp hf h0)
-  refine tendsto_integral_filter_of_dominated_convergence (fun ξ ↦ ‖𝓕 f ξ‖)
-    (Eventually.of_forall fun c ↦
-      (hf.continuous_fourier.mul (by fun_prop)).aestronglyMeasurable) ?_
-    (TauCeti.integrable_fourier_of_nonneg h0 hpos).norm
-    (ae_of_all _ fun ξ ↦ TauCeti.tendsto_fourier_mul_cexp ξ)
-  filter_upwards [eventually_ge_atTop 0] with c hc
-  refine ae_of_all _ fun ξ ↦ ?_
-  rw [norm_mul, norm_exp_ofReal]
-  refine mul_le_of_le_one_right (norm_nonneg _) (Real.exp_le_one_iff.mpr ?_)
-  rw [neg_mul, neg_nonpos]
-  positivity
+  rw [← Real.fourierInv_apply_zero, hf.fourierInv_fourier_eq
+    (TauCeti.integrable_fourier_of_nonneg h0 hpos) h0]
 
 /-- **Fourier inversion under a nonnegative transform.** If `f : V → ℂ` is integrable and
 continuous at `0`, and `𝓕 f ξ` is a nonnegative real for every `ξ`, then `𝓕⁻ (𝓕 f) x = f x` at
