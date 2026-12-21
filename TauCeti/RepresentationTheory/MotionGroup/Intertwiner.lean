@@ -33,11 +33,11 @@ Conversely, the half-turn `f ↦ f(· + π)` intertwines `T_R` and `T_{-R}`.
   recurrences for its diagonal entries.
 * `TauCeti.MotionGroup.IsCircleRealization.sq_eq_sq_of_intertwines`: a nonzero bounded intertwiner
   from `T_R` to `T_{R'}` forces `R'² = R²`.
-* `TauCeti.MotionGroup.IsCircleRealization.translateLp_pi_apply`: the half-turn intertwines
+* `TauCeti.MotionGroup.IsCircleRealization.translateLp_pi_intertwines`: the half-turn intertwines
   `T_R` and `T_{-R}`.
-* `TauCeti.MotionGroup.IsCircleRealization.exists_continuousLinearEquiv_iff`: realizations of
-  `T_R` and `T_{R'}` are equivalent by a bounded operator with bounded inverse exactly when
-  `R'² = R²`.
+* `TauCeti.MotionGroup.IsCircleRealization.exists_continuousLinearEquiv_intertwines_iff`:
+  realizations of `T_R` and `T_{R'}` are equivalent by a bounded operator with bounded inverse
+  exactly when `R'² = R²`.
 
 None of the statements assumes `R` or `R'` nonzero, or the realizations unitary.
 
@@ -152,7 +152,7 @@ theorem sq_eq_sq_of_intertwines (hU : IsCircleRealization R U)
 
 /-- **The half-turn intertwines `T_R` and `T_{-R}`.** For realizations of `T_R` and `T_{-R}`,
 translation by `π` carries the action of `T_R` to that of `T_{-R}`. -/
-theorem translateLp_pi_apply (hU : IsCircleRealization R U)
+theorem translateLp_pi_intertwines (hU : IsCircleRealization R U)
     (hU' : IsCircleRealization (-R) U') (g : MotionGroup 2) (v : H) :
     Measure.translateLp σ 2 (π : 𝕋) (U g v) =
       U' g (Measure.translateLp σ 2 (π : 𝕋) v) := by
@@ -169,7 +169,7 @@ theorem translateLp_pi_apply (hU : IsCircleRealization R U)
 
 /-- **Equivalence classes of the circle models.** Realizations of `T_R` and `T_{R'}` are
 intertwined by a bounded operator with bounded inverse exactly when `R'² = R²`. -/
-theorem exists_continuousLinearEquiv_iff (hU : IsCircleRealization R U)
+theorem exists_continuousLinearEquiv_intertwines_iff (hU : IsCircleRealization R U)
     (hU' : IsCircleRealization R' U') :
     (∃ A : H ≃L[ℂ] H, ∀ g v, A (U g v) = U' g (A v)) ↔ R' ^ 2 = R ^ 2 := by
   constructor
@@ -190,6 +190,6 @@ theorem exists_continuousLinearEquiv_iff (hU : IsCircleRealization R U)
     have hT (v : H) : T v = Measure.translateLp σ 2 (π : 𝕋) v :=
       Lp.ext ((Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ _ _ _ v).trans
         (Measure.coeFn_translateLp (π : 𝕋) v).symm)
-    exact ⟨T, fun g v ↦ by rw [hT, hT, hU.translateLp_pi_apply hU' g v]⟩
+    exact ⟨T, fun g v ↦ by rw [hT, hT, hU.translateLp_pi_intertwines hU' g v]⟩
 
 end TauCeti.MotionGroup.IsCircleRealization
