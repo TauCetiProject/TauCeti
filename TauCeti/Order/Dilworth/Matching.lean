@@ -353,17 +353,6 @@ variable {r : α → α → Prop} {s : Finset α} {E : Finset (α × α)}
 theorem empty (r : α → α → Prop) (s : Finset α) : IsSplitMatching r s ∅ :=
   ⟨empty_subset _, by simp, by simp, by simp⟩
 
-/-- The first coordinates of the edges of a split-graph matching on `s` lie in `s`. -/
-theorem image_fst_subset [DecidableEq α] (hE : IsSplitMatching r s E) : E.image Prod.fst ⊆ s :=
-  fun x hx => by
-    obtain ⟨e, he, rfl⟩ := mem_image.1 hx
-    exact (mem_product.1 (hE.subset he)).1
-
-/-- A split-graph matching on `s` has at most `#s` edges. -/
-theorem card_le_card (hE : IsSplitMatching r s E) : #E ≤ #s := by
-  classical
-  exact card_image_of_injOn hE.injOn_fst ▸ Finset.card_le_card hE.image_fst_subset
-
 /-- Mapping a split-graph matching along an embedding `f` which sends related points to related
 points gives a split-graph matching on any finite set containing the image of `s`. -/
 theorem map {β : Type*} {r' : β → β → Prop} {t : Finset β} (hE : IsSplitMatching r s E)
