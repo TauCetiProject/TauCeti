@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Dual
 public import TauCeti.RepresentationTheory.Continuous.IntegralModel.Subquotient
-import Mathlib.LinearAlgebra.Basis.Fin
-import Mathlib.LinearAlgebra.Basis.SMul
 
 /-!
 # Integral models of unipotent extensions
@@ -104,23 +102,23 @@ theorem lattice_quotientModel_unipotent [IsFractionRing O E] :
   simp only [Set.image_insert_eq, Set.image_singleton, LinearMap.restrictScalars_apply, hz,
     span_insert_zero]
 
-/-- Scaling the standard model cannot shrink only the second coordinate. -/
+/-- A homothety of the standard model cannot change only the second coordinate lattice. -/
 theorem smul_unipotent_one_ne [FaithfulSMul O E] (hψ : ∀ g, (ψ g).toAdd ∈ (1 : Submodule O E))
-    (hproper : (1 : E) ∉ O ∙ b) (c : Eˣ) :
+    (hne : O ∙ b ≠ (1 : Submodule O E)) (c : Eˣ) :
     c • unipotent one_ne_zero (ψ := ψ) (O := O) (by simpa using hψ) ≠ unipotent hb h := by
   intro he
   have he' := congrArg lattice he
   rw [lattice_smul, lattice_unipotent, lattice_unipotent, ← one_eq_span] at he'
-  have hx : ((1, 0) : E × E) ∈ c • (1 : Submodule O E).prod 1 := by
-    rw [he']
-    exact mem_prod.mpr ⟨by simp, zero_mem _⟩
-  obtain ⟨x, hx, hx'⟩ := (mem_smul_pointwise_iff_exists ..).mp hx
-  obtain ⟨hx₁, hx₂⟩ := mem_prod.mp hx
-  have hy : ((0, 1) : E × E) ∈ c • (1 : Submodule O E).prod 1 :=
-    (mem_smul_pointwise_iff_exists ..).mpr
-      ⟨x.swap, mem_prod.mpr ⟨hx₂, hx₁⟩, congrArg Prod.swap hx'⟩
-  rw [he'] at hy
-  exact hproper (mem_prod.mp hy).2
+  have swap_mem (x : E × E) (hx : x ∈ (1 : Submodule O E).prod (O ∙ b)) :
+      x.swap ∈ (1 : Submodule O E).prod (O ∙ b) := by
+    rw [← he'] at hx ⊢
+    obtain ⟨y, hy, rfl⟩ := (mem_smul_pointwise_iff_exists ..).mp hx
+    obtain ⟨hy₁, hy₂⟩ := mem_prod.mp hy
+    exact (mem_smul_pointwise_iff_exists ..).mpr ⟨y.swap, mem_prod.mpr ⟨hy₂, hy₁⟩, rfl⟩
+  apply hne
+  ext x
+  exact ⟨fun hx ↦ (mem_prod.mp (swap_mem (0, x) (mem_prod.mpr ⟨zero_mem _, hx⟩))).1,
+    fun hx ↦ (mem_prod.mp (swap_mem (x, 0) (mem_prod.mpr ⟨hx, zero_mem _⟩))).2⟩
 
 end Monoid
 
