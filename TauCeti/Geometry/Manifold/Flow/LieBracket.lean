@@ -35,20 +35,9 @@ open scoped Manifold Topology ContDiff
 
 namespace TauCeti
 
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
-
-/-- In the chart `e` at `z`, the differential of the chart at a point `y` of its source sends the
-value of a vector field to the value of its coordinate expression at `e y`. -/
-private theorem mfderiv_extChartAt_apply_eq_mpullbackWithin {z y : M}
-    (hy : y ∈ (extChartAt I z).source) (Z : (x : M) → TangentSpace I x) :
-    (mfderiv I 𝓘(ℝ, E) (extChartAt I z) y (Z y) : E) =
-      mpullbackWithin 𝓘(ℝ, E) I (extChartAt I z).symm Z (range I) (extChartAt I z y) := by
-  have h := (eventuallyEq_mpullback_mpullbackWithin_extChartAt_of_mem Z hy).self_of_nhds
-  rw [h, mpullback_apply]
-  exact (isInvertible_mfderiv_extChartAt hy).self_apply_inverse _
-
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace H M] [T2Space M] [IsManifold I 2 M]
   {X Y : (x : M) → TangentSpace I x} {t : ℝ} {x : M}
 
 variable (hX : CMDiff 1 (T% X))
@@ -91,9 +80,12 @@ private theorem eventuallyEq_mpullback_flowOf_inverse {z : M} (ht : (t, x) ∈ f
   have hopen : IsOpen {s : ℝ | (s, x) ∈ flowDomain X ∧ flowOf X s x ∈ (extChartAt I z).source} :=
     (isOpen_setOf_mem_flowDomain_and_flowOf_mem hX
       (isOpen_extChartAt_source (I := I) z)).preimage (continuous_id.prodMk continuous_const)
+  have : IsManifold I 1 M := .of_le (n := 2) (by norm_num)
   filter_upwards [hopen.mem_nhds ⟨ht, hte⟩] with s hs
+  rw [I.range_eq_univ, mpullbackWithin_univ]
   exact (mpullback_flowOf_apply_eq_inverse hX hs.1 hs.2 Z).trans
-    (congrArg _ (mfderiv_extChartAt_apply_eq_mpullbackWithin hs.2 Z))
+    (congrArg _ (mpullback_extChartAt_symm_apply_eq_mfderiv Z hs.2
+      (by simp [I.range_eq_univ])).symm)
 
 /-- **The Lie derivative along a flow is the velocity of pulled-back vector fields.** Let `X` be a
 `C¹` vector field with maximal flow `φ`, `(t, x)` a point of its domain and `Y` a vector field

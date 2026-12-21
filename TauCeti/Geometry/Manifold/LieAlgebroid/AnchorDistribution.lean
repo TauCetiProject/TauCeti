@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Tangent
-import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.Distribution.Flow
+import TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -74,9 +74,14 @@ anchor, a subspace of the tangent space at `x` whose dimension may vary with `x`
 def anchorDistribution (x : M) : Submodule ℝ (TangentSpace I x) :=
   LinearMap.range (A.anchor x : V x →ₗ[ℝ] TangentSpace I x)
 
+/-- The anchor distribution at `x` is the range of the anchor at `x`. -/
+theorem anchorDistribution_def (x : M) :
+    A.anchorDistribution x = LinearMap.range (A.anchor x : V x →ₗ[ℝ] TangentSpace I x) :=
+  (rfl)
+
 theorem mem_anchorDistribution {x : M} {v : TangentSpace I x} :
-    v ∈ A.anchorDistribution x ↔ ∃ w : V x, A.anchor x w = v :=
-  LinearMap.mem_range
+    v ∈ A.anchorDistribution x ↔ ∃ w : V x, A.anchor x w = v := by
+  rw [anchorDistribution_def, LinearMap.mem_range, ContinuousLinearMap.coe_coe]
 
 @[simp]
 theorem anchor_apply_mem_anchorDistribution (x : M) (w : V x) :
@@ -91,7 +96,7 @@ theorem anchorField_apply_mem_anchorDistribution (a : Cₛ^∞⟮I; F, V⟯) (x 
 
 /-- The anchor distribution vanishes at a point exactly when the anchor does. -/
 theorem anchorDistribution_eq_bot_iff {x : M} : A.anchorDistribution x = ⊥ ↔ A.anchor x = 0 := by
-  rw [anchorDistribution, LinearMap.range_eq_bot, ← ContinuousLinearMap.toLinearMap_zero,
+  rw [anchorDistribution_def, LinearMap.range_eq_bot, ← ContinuousLinearMap.toLinearMap_zero,
     ContinuousLinearMap.coe_inj]
 
 /-- A Lie algebroid with zero anchor has zero anchor distribution. -/
@@ -133,23 +138,16 @@ theorem map_mfderiv_flowOf_anchorField (a : Cₛ^∞⟮I; F, V⟯) {t : ℝ} {x 
       eventually_all.2 fun i ↦
         ContMDiffSection.liftModel_eventuallyEq (I := I) (V := V) (n := ∞) y (b i)]
       with y' hy' hfr
-    refine ⟨hy', fun i ↦ (hfr i).trans ?_⟩
-    rw [Trivialization.symmL_apply e hy', e.localFrame_apply_of_mem_baseSet b hy',
-      Trivialization.basisAt, Basis.map_apply, Trivialization.linearEquivAt_symm_apply]
+    exact ⟨hy', fun i ↦ (hfr i).trans (Manifold.symmL_basis_eq_localFrame b i)⟩
   refine ⟨W, hW, finrank ℝ F, fun i ↦ A.anchorField (fr i),
     fun i k y' ↦ e.localFrameCoeff I b k y' (A.bracket a (fr i) y'), fun i y' _ ↦
       (A.anchorField (fr i)).contMDiff.mdifferentiableAt (by simp), fun i k y' hy' ↦
       (contMDiffAt_localFrameCoeff b hy'.1 (A.bracket a (fr i)).contMDiff.contMDiffAt
         k).continuousAt.continuousWithinAt, fun y' hy' ↦ ?_, fun i y' hy' ↦ ?_⟩
-  · -- The anchor distribution is the image of the span of the frame.
-    have hspan : Submodule.span ℝ (range fun i ↦ fr i y') = ⊤ := by
-      refine top_le_iff.1 (le_of_le_of_eq
-        ((e.isLocalFrameOn_localFrame_baseSet I 1 b).generating hy'.1) ?_)
-      congr 2
-      exact funext fun i ↦ (hy'.2 i).symm
-    rw [anchorDistribution, LinearMap.range_eq_map, ← hspan, Submodule.map_span, ← range_comp]
-    congr 2
-    exact funext fun i ↦ (A.anchorField_apply (fr i) y').symm
+  · -- The anchors of the frame span the range of the anchor.
+    rw [anchorDistribution_def,
+      ← e.span_range_localFrame_map b (A.anchor y' : V y' →ₗ[ℝ] TangentSpace I y') hy'.1]
+    simp only [anchorField_apply, hy'.2, ContinuousLinearMap.coe_coe]
   · -- `[ρ(a), ρ(frᵢ)] = ρ([a, frᵢ])`, expanded in the frame.
     have hexp := Trivialization.eq_sum_localFrameCoeff_smul (I := I) (e := e) (b := b)
       (s := ⇑(A.bracket a (fr i))) hy'.1
