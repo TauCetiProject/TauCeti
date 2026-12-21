@@ -63,8 +63,6 @@ one in `t` (`TauCeti.Floer.movingEndChart_add_one`) beyond the height `max R₁ 
   end in the end charts.
 
 These are the counterparts on spheres with moving input ends of the bounds for the pair of pants,
-`exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_thin`
-and
 `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`.
 
 ## References
