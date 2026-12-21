@@ -102,57 +102,7 @@ theorem apply_mul_of_mem_rationalFrameStabilizer {F : Type*} (X : Matrix ι b E)
   have := heq γ X rfl h
   rwa [hγ] at this
 
-private noncomputable def rationalFrameEquiv : unitaryGroupOf V.gram ≃* V.rationalPoints :=
-  (MonoidHom.ofInjective V.rationalEmbedding_injective).trans
-    (MulEquiv.subgroupCongr V.rationalPoints_def.symm)
-
-private noncomputable abbrev frameAction : MulAction V.rationalPoints (Matrix ι b E) :=
-  MulAction.compHom _ (rationalFrameEquiv V).symm.toMonoidHom
-
-attribute [local instance] frameAction
-
-private theorem rationalEmbedding_frameEquiv_symm (γ : V.rationalPoints) :
-    V.rationalEmbedding (V.rationalFrameEquiv.symm γ) = γ := by
-  rw [rationalFrameEquiv, MulEquiv.symm_trans_apply, MonoidHom.apply_ofInjective_symm,
-    MulEquiv.subgroupCongr_symm_apply]
-
-/-- The transported action of a rational point is the action of the unitary matrix it comes from. -/
-private theorem frameAction_smul (γ : V.rationalPoints) (Z : Matrix ι b E) :
-    γ • Z = (V.rationalFrameEquiv.symm γ) • Z :=
-  MulAction.compHom_smul_def _ γ Z
-
-private theorem map_frameAction_stabilizer (X : Matrix ι b E) :
-    (stabilizer V.rationalPoints X).map V.rationalPoints.subtype = V.rationalFrameStabilizer X := by
-  let e := V.rationalFrameEquiv
-  ext h
-  constructor
-  · rintro ⟨γ, hγ, rfl⟩
-    have hγ' := MulAction.mem_stabilizer_iff.1 hγ
-    rw [V.frameAction_smul] at hγ'
-    exact ⟨e.symm γ, MulAction.mem_stabilizer_iff.2 hγ', V.rationalEmbedding_frameEquiv_symm γ⟩
-  · rintro ⟨g, hg, rfl⟩
-    have hg' := MulAction.mem_stabilizer_iff.1 hg
-    refine ⟨e g, MulAction.mem_stabilizer_iff.2 ?_,
-      (V.rationalEmbedding_frameEquiv_symm (e g)).symm.trans
-        (congrArg V.rationalEmbedding (e.symm_apply_apply g))⟩
-    rw [V.frameAction_smul, e.symm_apply_apply]
-    exact hg'
-
 variable [Fintype b] [DecidableEq b]
-
-/-- The frames with the Gram matrix of an invertible-Gram frame `X` form the orbit of `X` under the
-rational points acting through the unitary group of the Gram matrix. -/
-private theorem orbit_rationalPoints_eq_gramFiber (X : Matrix ι b E)
-    (hX : IsUnit (Xᴴ * V.gram * X)) :
-    orbit V.rationalPoints X = {Y | Yᴴ * V.gram * Y = Xᴴ * V.gram * X} := by
-  rw [← unitaryGroupOf.orbit_eq_gramFiber_of_isUnit
-    (TauCeti.NumberField.IsCMField.exists_star_ne_self E) V.isHermitian_gram
-    (Nondegenerate.of_det_ne_zero
-      ((isUnit_iff_isUnit_det _).mp V.isUnit_gram).ne_zero).separatingLeft X hX]
-  ext Z
-  simp only [MulAction.mem_orbit_iff, V.frameAction_smul]
-  exact ⟨fun ⟨γ, h⟩ ↦ ⟨V.rationalFrameEquiv.symm γ, h⟩,
-    fun ⟨g, h⟩ ↦ ⟨V.rationalFrameEquiv g, by rwa [V.rationalFrameEquiv.symm_apply_apply]⟩⟩
 
 /-- A Gram-fibre sum of equivariant summands unfolds to a single stabilizer period. Let the
 summand `k X` at the frame `X` be measurable, and let the family be equivariant under the rational
@@ -177,15 +127,20 @@ theorem tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer
     (∑' Z : {Z : Matrix ι b E | Zᴴ * V.gram * Z = Xᴴ * V.gram * X},
       ∫ h, k Z h ∂V.rationalPoints.cutoffMeasure μ) =
       ∫ h, k X h ∂(V.rationalFrameStabilizer X).cutoffMeasure μ := by
-  classical
-  let : Countable (Matrix ι b E) := inferInstanceAs (Countable (ι → b → E))
-  let : LocallyCompactSpace (adelicUnitaryGroup E s) :=
+  have : Countable (Matrix ι b E) := inferInstanceAs (Countable (ι → b → E))
+  have : LocallyCompactSpace (adelicUnitaryGroup E s) :=
     (adelicUnitaryGroup.isClosedEmbedding_toMatrixProd (E := E) s).locallyCompactSpace
-  let e := V.rationalFrameEquiv
-  have horb := V.orbit_rationalPoints_eq_gramFiber X hX
-  have hstab := V.map_frameAction_stabilizer X
+  have : DiscreteTopology V.rationalEmbedding.range := by
+    rw [← V.rationalPoints_def]
+    infer_instance
+  -- The Gram fibre of `X` is its orbit.
+  have horb : orbit (unitaryGroupOf V.gram) X = {Z | Zᴴ * V.gram * Z = Xᴴ * V.gram * X} :=
+    unitaryGroupOf.orbit_eq_gramFiber_of_isUnit
+      (TauCeti.NumberField.IsCMField.exists_star_ne_self E) V.isHermitian_gram
+      (Nondegenerate.of_det_ne_zero
+        ((isUnit_iff_isUnit_det _).mp V.isUnit_gram).ne_zero).separatingLeft X hX
   rw [← horb] at hfin ⊢
-  let O := orbit V.rationalPoints X
+  let O := orbit (unitaryGroupOf V.gram) X
   let K := O.indicator k
   have hkO (Z : O) : K Z = k Z := Set.indicator_of_mem Z.property k
   have hgram {Z} (hZ : Z ∈ O) : Zᴴ * V.gram * Z = Xᴴ * V.gram * X :=
@@ -193,32 +148,28 @@ theorem tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer
   -- The summands on the orbit are left translates of `k X`.
   have hm (Z) (hZ : Z ∈ O) : Measurable (k Z) := by
     obtain ⟨γ, rfl⟩ := hZ
-    have hγ := heq (e.symm γ) X rfl
-    rw [← V.frameAction_smul] at hγ
-    have hkZ : k (γ • X) = k X ∘ fun h ↦ (V.rationalEmbedding (e.symm γ))⁻¹ * h := by
-      ext h
-      simpa [mul_assoc] using hγ ((V.rationalEmbedding (e.symm γ))⁻¹ * h)
-    rw [hkZ]
-    exact hk.comp (measurable_const_mul _)
+    have hkZ : k (γ • X) = fun h ↦ k X ((V.rationalEmbedding γ)⁻¹ * h) :=
+      funext fun h ↦ by rw [← heq γ X rfl, mul_inv_cancel_left]
+    exact hkZ ▸ hk.comp (measurable_const_mul _)
   have hmeas (Z) : Measurable (K Z) := by
     by_cases hZ : Z ∈ O
     · exact (hkO ⟨Z, hZ⟩) ▸ hm Z hZ
     · simp only [K, Set.indicator_of_notMem hZ]
       exact measurable_const
-  have htrans (γ : V.rationalPoints) (Z : Matrix ι b E) (h : adelicUnitaryGroup E s) :
-      K (γ • Z) (γ * h) = K Z h := by
+  have htrans (γ : unitaryGroupOf V.gram) (Z : Matrix ι b E) (h : adelicUnitaryGroup E s) :
+      K (γ • Z) (V.rationalEmbedding γ * h) = K Z h := by
     have hiff : γ • Z ∈ O ↔ Z ∈ O := by simp only [O, ← orbit_eq_iff, orbit_smul]
     by_cases hZ : Z ∈ O
-    · rw [hkO ⟨_, hiff.2 hZ⟩, hkO ⟨_, hZ⟩, ← V.rationalEmbedding_frameEquiv_symm γ]
-      exact (congrArg (fun Y ↦ k Y (V.rationalEmbedding (e.symm γ) * h))
-        (V.frameAction_smul γ Z)).trans (heq (e.symm γ) Z (hgram hZ) h)
+    · rw [hkO ⟨_, hiff.2 hZ⟩, hkO ⟨_, hZ⟩, heq γ Z (hgram hZ)]
     · simp only [K, Set.indicator_of_notMem hZ, Set.indicator_of_notMem (hZ ∘ hiff.mp),
-      Pi.zero_apply]
+        Pi.zero_apply]
   have hX' : K X = k X := hkO ⟨X, mem_orbit_self X⟩
-  obtain ⟨hnorm, _, hi, heq'⟩ := Subgroup.integral_tsum_orbit_eq_integral_stabilizer
-    (μ := μ) hmeas htrans (y := X)
-    (hfin.imp (fun h ↦ by simpa only [hkO] using h) (fun h ↦ by simpa only [hstab, hX'] using h))
-  simp only [hstab, hX', hkO] at hnorm hi heq'
+  rw [V.rationalPoints_def, V.rationalFrameStabilizer_def] at hfin ⊢
+  obtain ⟨hnorm, _, hi, heq'⟩ :=
+    V.rationalEmbedding.integral_tsum_orbit_eq_integral_map_stabilizer
+      V.rationalEmbedding_injective (μ := μ) hmeas htrans (y := X)
+      (hfin.imp (fun h ↦ by simpa only [hkO] using h) (fun h ↦ by simpa only [hX'] using h))
+  simp only [hX', hkO] at hnorm hi heq'
   refine ⟨hi, Eq.trans ?_ heq'⟩
   symm
   refine integral_tsum (fun Z : O ↦ (hm Z Z.property).aestronglyMeasurable) ?_
