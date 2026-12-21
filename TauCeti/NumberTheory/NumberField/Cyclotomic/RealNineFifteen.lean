@@ -17,9 +17,9 @@ import Mathlib.Tactic.NormNum
 /-!
 # Real cyclotomic generators at levels nine and fifteen
 
-The sums of primitive roots and their inverses have degrees three and four
-respectively. At levels divisible by five a power of the primitive root gives
-an explicit square root of five in the real subfield.
+At level nine the sum of a primitive root and its inverse generates a cubic field.
+At levels divisible by five a power of the primitive root gives an explicit
+square root of five in the real subfield.
 -/
 
 public section
@@ -43,28 +43,6 @@ theorem minpoly_add_inv_of_nine (hζ : IsPrimitiveRoot ζ 9) :
     field_simp
     linear_combination hs
   · rw [hζ.finrank_adjoin_add_inv_rat (by decide), show Nat.totient 9 / 2 = 3 by decide]
-    compute_degree!
-
-/-- The real generator at level fifteen has minimal polynomial
-`X⁴ - X³ - 4X² + 4X + 1`. -/
-theorem minpoly_add_inv_of_fifteen (hζ : IsPrimitiveRoot ζ 15) :
-    minpoly ℚ (ζ + ζ⁻¹) = X ^ 4 - X ^ 3 - 4 * X ^ 2 + 4 * X + 1 := by
-  refine TauCeti.IntermediateField.minpoly_eq_of_natDegree_le_finrank_adjoin_simple
-    (by monicity!) ?_ ?_
-  · have h₃ : IsPrimitiveRoot (ζ ^ 5) 3 := hζ.pow (by decide) (by decide)
-    have hs := h₃.geom_sum_eq_zero (by decide : 1 < 3)
-    norm_num [Finset.sum_range_succ] at hs
-    have hz := hζ.ne_zero (by decide : 15 ≠ 0)
-    have hc : ζ ^ 2 + ζ + 1 ≠ 0 := by
-      intro he
-      apply (by decide : ¬ 15 ∣ 3)
-      apply hζ.dvd_of_pow_eq_one
-      linear_combination (ζ - 1) * he
-    norm_num [map_ofNat]
-    field_simp
-    apply mul_left_cancel₀ hc
-    linear_combination hs
-  · rw [hζ.finrank_adjoin_add_inv_rat (by decide), show Nat.totient 15 / 2 = 4 by decide]
     compute_degree!
 
 /-- Every real cyclotomic field of level divisible by five contains a square root of five. -/
