@@ -260,7 +260,7 @@ homology. -/
 theorem hatSummandHomologyMap_injective (c : H.EpsilonClass) :
     Function.Injective (H.hatSummandHomologyMap χ hd c) := by
   classical
-  exact LinearMap.homologyMap_injective_of_comp_eq_id
+  exact LinearMap.homologyMap_injective_of_comp_eq_id _ hd (subtype_comp_hatSummandDifferential c)
     (summandRetraction_comp_hatDifferential (χ := χ) c) (summandRetraction_comp_subtype c)
 
 /-- **The image of the map induced by the inclusion of the chains supported on `c` is the summand

@@ -27,13 +27,13 @@ public section
 namespace LinearMap
 
 variable {S M N : Type*} [Ring S] [AddCommGroup M] [Module S M] [AddCommGroup N] [Module S N]
-  {d : M →ₗ[S] M} {e : N →ₗ[S] N} {hd : d ∘ₗ d = 0} {he : e ∘ₗ e = 0} {i : N →ₗ[S] M}
-  {r : M →ₗ[S] N} {hi : i ∘ₗ e = d ∘ₗ i}
+  {d : M →ₗ[S] M} {e : N →ₗ[S] N} {i : N →ₗ[S] M} {r : M →ₗ[S] N}
 
 /-- If `r ∘ i = 1` for chain maps `i` and `r`, then the map induced by `r` on homology is a left
 inverse of the map induced by `i`. -/
-theorem homologyMap_homologyMap_of_comp_eq_id (hr : r ∘ₗ d = e ∘ₗ r)
-    (hri : r ∘ₗ i = LinearMap.id) (c : e.homology he) :
+theorem homologyMap_homologyMap_of_comp_eq_id (he : e ∘ₗ e = 0) (hd : d ∘ₗ d = 0)
+    (hi : i ∘ₗ e = d ∘ₗ i) (hr : r ∘ₗ d = e ∘ₗ r) (hri : r ∘ₗ i = LinearMap.id)
+    (c : e.homology he) :
     homologyMap r hd he hr (homologyMap i he hd hi c) = c := by
   rw [homologyMap_homologyMap_of_comp_eq
     (hk := (LinearMap.id_comp _).trans (LinearMap.comp_id _).symm) hri, homologyMap_id,
@@ -41,10 +41,10 @@ theorem homologyMap_homologyMap_of_comp_eq_id (hr : r ∘ₗ d = e ∘ₗ r)
 
 /-- **A chain map with a chain retraction is injective on homology**: if `r ∘ i = 1` for chain
 maps `i` and `r`, the map induced by `r` is a left inverse of the map induced by `i`. -/
-theorem homologyMap_injective_of_comp_eq_id (hr : r ∘ₗ d = e ∘ₗ r)
-    (hri : r ∘ₗ i = LinearMap.id) :
+theorem homologyMap_injective_of_comp_eq_id (he : e ∘ₗ e = 0) (hd : d ∘ₗ d = 0)
+    (hi : i ∘ₗ e = d ∘ₗ i) (hr : r ∘ₗ d = e ∘ₗ r) (hri : r ∘ₗ i = LinearMap.id) :
     Function.Injective (homologyMap i he hd hi) :=
-  Function.LeftInverse.injective (homologyMap_homologyMap_of_comp_eq_id hr hri)
+  Function.LeftInverse.injective (homologyMap_homologyMap_of_comp_eq_id he hd hi hr hri)
 
 /-- **The image on homology of a chain map with a chain retraction**: if `r ∘ i = 1` for chain
 maps `i` and `r`, the map induced by `i` has the image of the map induced by the idempotent chain
@@ -55,6 +55,6 @@ theorem range_homologyMap_eq_range_homologyMap_comp (he : e ∘ₗ e = 0) (hd : 
       range (homologyMap (i ∘ₗ r) hd hd
         (by rw [comp_assoc, hr, ← comp_assoc, hi, comp_assoc])) := by
   rw [homologyMap_comp i r hd he hd hr hi, range_comp_of_range_eq_top]
-  exact range_eq_top.mpr fun c => ⟨_, homologyMap_homologyMap_of_comp_eq_id (hi := hi) hr hri c⟩
+  exact range_eq_top.mpr fun c => ⟨_, homologyMap_homologyMap_of_comp_eq_id he hd hi hr hri c⟩
 
 end LinearMap
