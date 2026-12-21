@@ -163,7 +163,7 @@ theorem hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft
       (fun n ↦ (q : ℂ) ^ n • B.mulRightCLM p (a n) - A.mulLeftCLM r (a (n - d))) 0 0 ⊤ := by
   simpa only [sub_zero] using
     ((hX.map (B.mulRightCLM p)).rescale_mul_zero_top (q : ℂ) q.ne_zero).sub
-      ((hX.map (A.mulLeftCLM r)).pow_smul d)
+      ((hX.map (A.mulLeftCLM r)).sub_pow_smul d)
 
 private theorem hasLaurentSeries_rescale_mul_sub_mul
     {m n : Type*} [Fintype m] [Fintype n] (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ)

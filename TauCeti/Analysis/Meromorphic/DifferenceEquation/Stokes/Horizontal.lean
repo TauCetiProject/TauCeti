@@ -203,9 +203,13 @@ theorem _root_.Units.stokesHorizontalPresheaf_isSheaf
     obtain ⟨G, hG, _⟩ := exists_gluing_stokesDomain (q := q) (W := O)
       (fun k ↦ (X k).val) (fun _ ↦ 0)
       fun k l z hk hl ↦ by
+        have hr := (stokesHorizontalPresheaf_map_apply q B₁ B₂ P ((O k).infLELeft (O l)).op
+          (X k)).symm.trans <|
+            (hc k l).trans
+              (stokesHorizontalPresheaf_map_apply q B₁ B₂ P ((O k).infLERight (O l)).op (X l))
         exact val_eq_val_of_restrict_eq_of_mem_stokesDomain (F := StokesHorizontalSection B₁ B₂ P)
           StokesHorizontalSection.val (fun h x ↦ StokesHorizontalSection.restrict h x)
-          StokesHorizontalSection.val_restrict (x := X k) (y := X l) (hc k l) hk hl
+          StokesHorizontalSection.val_restrict (x := X k) (y := X l) hr hk hl
     let S : StokesHorizontalSection B₁ B₂ P (iSup O) := StokesHorizontalSection.ofLocal G
       (fun z hz i j hne ↦ by obtain ⟨k, hk⟩ := mem_stokesDomain_iSup.mp hz; rw [hG k z hk]
                              exact (X k).support z hk i j hne)
@@ -217,9 +221,12 @@ theorem _root_.Units.stokesHorizontalPresheaf_isSheaf
       fun T hT ↦ StokesHorizontalSection.ext fun z hz ↦ ?_⟩
     · rw [stokesHorizontalPresheaf_map_apply, StokesHorizontalSection.val_restrict _ _ hz,
         hSval z (stokesDomain_mono (le_iSup O k) hz), hG k z hz]
-    · exact (val_eq_of_restrict_eq_of_mem_stokesDomain_iSup (F := StokesHorizontalSection B₁ B₂ P)
+    · have hrestrict (k) : StokesHorizontalSection.restrict (le_iSup O k) T = X k :=
+        (stokesHorizontalPresheaf_map_apply q B₁ B₂ P (Opens.leISup O k).op T).symm.trans (hT k)
+      exact (val_eq_of_restrict_eq_of_mem_stokesDomain_iSup (F := StokesHorizontalSection B₁ B₂ P)
         StokesHorizontalSection.val (fun h x ↦ StokesHorizontalSection.restrict h x)
-        StokesHorizontalSection.val_restrict (x := T) (y := X) hT hG hz).trans (hSval z hz).symm
+        StokesHorizontalSection.val_restrict (x := T) (y := X) hrestrict hG hz).trans
+          (hSval z hz).symm
 
 /-- The abelian sheaf of horizontal matrices on `ℂˣ ⧸ ⟨q⟩`. -/
 def _root_.Units.stokesHorizontalSheaf

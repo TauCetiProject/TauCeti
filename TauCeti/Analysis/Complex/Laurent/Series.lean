@@ -338,7 +338,7 @@ theorem const_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ�
     simpa only [smul_comm _ b] using (hf.hasSum hw).const_smul b
 
 /-- A Laurent monomial `(w - c) ^ m • v` has the single-term Laurent expansion supported at `m`. -/
-theorem sub_zpow_smul (v : E) (c : ℂ) (m : ℤ) {r : ℝ} {R : ℝ≥0∞}
+theorem sub_zpow_smul_const (v : E) (c : ℂ) (m : ℤ) {r : ℝ} {R : ℝ≥0∞}
     (hr : 0 ≤ r) (hrR : ENNReal.ofReal r < R) :
     HasLaurentSeriesOnAnnulus (fun w => (w - c) ^ m • v)
       (fun n => if n = m then v else 0) c r R where
@@ -351,7 +351,7 @@ theorem sub_zpow_smul (v : E) (c : ℂ) (m : ℤ) {r : ℝ} {R : ℝ≥0∞}
     · simp
 
 /-- Multiplication by an integer power of `z - c` shifts the Laurent coefficients. -/
-theorem zpow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+theorem sub_zpow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℤ) :
     HasLaurentSeriesOnAnnulus (fun z ↦ (z - c) ^ d • f z) (fun k ↦ a (k - d)) c r R where
   r_nonneg := h.r_nonneg
@@ -366,10 +366,10 @@ theorem zpow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ�
     rw [← zpow_add₀ hz0, add_sub_cancel]
 
 /-- Multiplication by a natural power of `z - c` shifts the Laurent coefficients. -/
-theorem pow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+theorem sub_pow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℕ) :
     HasLaurentSeriesOnAnnulus (fun z ↦ (z - c) ^ d • f z) (fun k ↦ a (k - d)) c r R := by
-  simpa only [zpow_natCast] using h.zpow_smul (d : ℤ)
+  simpa only [zpow_natCast] using h.sub_zpow_smul (d : ℤ)
 
 /-- Precomposing with dilation about the center divides both radii by the dilation norm. -/
 theorem rescale {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}

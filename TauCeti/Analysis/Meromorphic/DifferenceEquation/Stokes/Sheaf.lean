@@ -438,8 +438,11 @@ theorem stokesGaugePresheaf_isSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → M
   let S : ∀ i, StokesGaugeSection μ A B (W i) := sf
   have agree (i j : κ) (z : ℂ) (hi : z ∈ stokesDomain (W i)) (hj : z ∈ stokesDomain (W j)) :
       (S i).val z = (S j).val z := by
+    have hr := (stokesGaugePresheaf_map_apply q μ A B ((W i).infLELeft (W j)).op
+      (S i)).symm.trans <|
+        (hc i j).trans (stokesGaugePresheaf_map_apply q μ A B ((W i).infLERight (W j)).op (S j))
     exact val_eq_val_of_restrict_eq_of_mem_stokesDomain (F := StokesGaugeSection μ A B)
-      val (fun h x ↦ restrict h x) val_restrict (x := S i) (y := S j) (hc i j) hi hj
+      val (fun h x ↦ restrict h x) val_restrict (x := S i) (y := S j) hr hi hj
   obtain ⟨F, he, _⟩ := exists_gluing_stokesDomain (fun i ↦ (S i).val) (fun _ ↦ 1) agree
   have ht z (hz : z ∈ stokesDomain (iSup W)) : (F z).BlockUnitriangular μ := by
     obtain ⟨i, hi⟩ := mem_stokesDomain_iSup.mp hz; rw [he i z hi]; exact (S i).triangular z hi
@@ -449,8 +452,10 @@ theorem stokesGaugePresheaf_isSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → M
       (val_restrict (le_iSup W i) _ hz).trans <|
         (val_ofLocal F ht ha hh (stokesDomain_mono (le_iSup W i) hz)).trans (he i z hz),
     fun T hT ↦ ext fun z hz ↦ ?_⟩
+  have hrestrict (i : κ) : T.restrict (le_iSup W i) = S i :=
+    (stokesGaugePresheaf_map_apply q μ A B (Opens.leISup W i).op T).symm.trans (hT i)
   exact (val_eq_of_restrict_eq_of_mem_stokesDomain_iSup (F := StokesGaugeSection μ A B)
-    val (fun h x ↦ restrict h x) val_restrict (x := T) (y := S) hT he hz).trans
+    val (fun h x ↦ restrict h x) val_restrict (x := T) (y := S) hrestrict he hz).trans
       (val_ofLocal F ht ha hh hz).symm
 
 /-- The sheaf of local holomorphic block upper-unitriangular gauges from `A` to `B`.
