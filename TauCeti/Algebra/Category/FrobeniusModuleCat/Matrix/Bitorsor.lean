@@ -101,61 +101,47 @@ theorem mul_inv_mem_horizontalAut {σ : R →+* R} {A B G₁ G₂ : GL ι R}
   apply (mul_right_mem_twistedTransporter_iff h₁ _).mp
   rwa [inv_mul_cancel_right]
 
-/-- Given a basepoint `G₀ : A → B`, right multiplication identifies `horizontalAut σ A` with
+/-- Multiplying a basepoint `G₀ : A → B` on the right identifies `horizontalAut σ A` with
 `horizontalIsos σ A B`. -/
 def rightTorsorEquiv {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ : G₀ ∈ horizontalIsos σ A B) :
-    horizontalAut σ A ≃ horizontalIsos σ A B :=
-  ((Equiv.mulLeft G₀).image (horizontalAut σ A : Set (GL ι R))).trans
-    (Set.equivOfEq (twistedTransporter_eq_image_mul_left hG₀).symm)
+    horizontalAut σ A ≃ horizontalIsos σ A B where
+  toFun U := ⟨G₀ * U.val, (mul_left_mem_twistedTransporter_iff hG₀ _).mpr U.property⟩
+  invFun G := ⟨G₀⁻¹ * G.val, inv_mul_mem_horizontalAut hG₀ G.property⟩
+  left_inv U := Subtype.ext (inv_mul_cancel_left G₀ U.val)
+  right_inv G := Subtype.ext (mul_inv_cancel_left G₀ G.val)
 
 /-- The forward map of `rightTorsorEquiv` multiplies on the left by the basepoint `G₀`. -/
 @[simp]
 theorem coe_rightTorsorEquiv_apply {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ : G₀ ∈ horizontalIsos σ A B)
     (U : horizontalAut σ A) : ((rightTorsorEquiv hG₀ U : horizontalIsos σ A B) : GL ι R) =
-      G₀ * U.val := by
-  rw [rightTorsorEquiv, Equiv.trans_apply]
-  calc
-    _ = _ := congrArg Subtype.val (Set.equivOfEq_apply _ _)
-    _ = Equiv.mulLeft G₀ U.val := Equiv.image_apply_coe _ _ U
-    _ = _ := congrFun (Equiv.coe_mulLeft G₀) U.val
+      G₀ * U.val := by rfl
 
 /-- The inverse map of `rightTorsorEquiv` multiplies on the left by `G₀⁻¹`. -/
 @[simp]
 theorem coe_rightTorsorEquiv_symm_apply {σ : R →+* R} {A B G₀ : GL ι R}
     (hG₀ : G₀ ∈ horizontalIsos σ A B) (G : horizontalIsos σ A B) :
-    ((rightTorsorEquiv hG₀).symm G : GL ι R) = G₀⁻¹ * G.val := by
-  rw [rightTorsorEquiv, Equiv.symm_trans_apply, Equiv.image_symm_apply_coe]
-  refine (congrArg (Equiv.mulLeft G₀).symm
-    (congrArg Subtype.val (Set.equivOfEq_symm_apply _ G))).trans ?_
-  exact congrFun (Equiv.mulLeft_symm_apply G₀) G.val
+    ((rightTorsorEquiv hG₀).symm G : GL ι R) = G₀⁻¹ * G.val := by rfl
 
-/-- Given a basepoint `G₀ : A → B`, left multiplication identifies `horizontalAut σ B` with
+/-- Multiplying a basepoint `G₀ : A → B` on the left identifies `horizontalAut σ B` with
 `horizontalIsos σ A B`. -/
 def leftTorsorEquiv {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ : G₀ ∈ horizontalIsos σ A B) :
-    horizontalAut σ B ≃ horizontalIsos σ A B :=
-  ((Equiv.mulRight G₀).image (horizontalAut σ B : Set (GL ι R))).trans
-    (Set.equivOfEq (twistedTransporter_eq_image_mul_right hG₀).symm)
+    horizontalAut σ B ≃ horizontalIsos σ A B where
+  toFun V := ⟨V.val * G₀, (mul_right_mem_twistedTransporter_iff hG₀ _).mpr V.property⟩
+  invFun G := ⟨G.val * G₀⁻¹, mul_inv_mem_horizontalAut hG₀ G.property⟩
+  left_inv V := Subtype.ext (mul_inv_cancel_right V.val G₀)
+  right_inv G := Subtype.ext (inv_mul_cancel_right G.val G₀)
 
 /-- The forward map of `leftTorsorEquiv` multiplies on the right by the basepoint `G₀`. -/
 @[simp]
 theorem coe_leftTorsorEquiv_apply {σ : R →+* R} {A B G₀ : GL ι R} (hG₀ : G₀ ∈ horizontalIsos σ A B)
     (V : horizontalAut σ B) : ((leftTorsorEquiv hG₀ V : horizontalIsos σ A B) : GL ι R) =
-      V.val * G₀ := by
-  rw [leftTorsorEquiv, Equiv.trans_apply]
-  calc
-    _ = _ := congrArg Subtype.val (Set.equivOfEq_apply _ _)
-    _ = Equiv.mulRight G₀ V.val := Equiv.image_apply_coe _ _ V
-    _ = _ := congrFun (Equiv.coe_mulRight G₀) V.val
+      V.val * G₀ := by rfl
 
 /-- The inverse map of `leftTorsorEquiv` multiplies on the right by `G₀⁻¹`. -/
 @[simp]
 theorem coe_leftTorsorEquiv_symm_apply {σ : R →+* R} {A B G₀ : GL ι R}
     (hG₀ : G₀ ∈ horizontalIsos σ A B) (G : horizontalIsos σ A B) :
-    ((leftTorsorEquiv hG₀).symm G : GL ι R) = G.val * G₀⁻¹ := by
-  rw [leftTorsorEquiv, Equiv.symm_trans_apply, Equiv.image_symm_apply_coe]
-  refine (congrArg (Equiv.mulRight G₀).symm
-    (congrArg Subtype.val (Set.equivOfEq_symm_apply _ G))).trans ?_
-  exact congrFun (Equiv.mulRight_symm_apply G₀) G.val
+    ((leftTorsorEquiv hG₀).symm G : GL ι R) = G.val * G₀⁻¹ := by rfl
 
 /-- **Right torsor property.** Any two horizontal isomorphisms `G₁, G₂ : A → B` differ on the
 right by a unique horizontal automorphism of `A`. -/

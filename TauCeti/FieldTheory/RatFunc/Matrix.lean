@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 # Regularity and singular support of rational matrices
 
 A matrix is regular at `t` when it belongs to `Set.matrix (regularSubring t)`. Entrywise
-evaluation preserves addition, subtraction and multiplication for matrices regular at `t`.
+evaluation preserves subtraction and multiplication for matrices regular at `t`.
 
 The singular support of an invertible matrix consists of the poles of its entries and those
 of its inverse. A point is outside the support exactly when the matrix is regular there and
@@ -24,8 +24,7 @@ evaluates to an invertible matrix.
 
 ## Main results
 
-* `TauCeti.RationalSpecialization.map_eval_add_of_mem_matrix_regularSubring`,
-  `TauCeti.RationalSpecialization.map_eval_sub_of_mem_matrix_regularSubring`, and
+* `TauCeti.RationalSpecialization.map_eval_sub_of_mem_matrix_regularSubring` and
   `TauCeti.RationalSpecialization.map_eval_mul_of_mem_matrix_regularSubring` give the evaluation
   laws for regular matrices.
 * `Matrix.GeneralLinearGroup.finite_singularSupport` proves finiteness of the singular support.
@@ -57,16 +56,6 @@ theorem map_eval_map_rescale {m n : Type*} (q : Kˣ) (t : K)
     (M.map (TauCeti.RatFunc.rescale q)).map (_root_.RatFunc.eval (RingHom.id K) t) =
       M.map (_root_.RatFunc.eval (RingHom.id K) ((q : K) * t)) := by
   rw [Matrix.map_map, TauCeti.RatFunc.eval_comp_rescale]
-
-/-- Entrywise evaluation is additive on matrices regular at `t`. -/
-theorem map_eval_add_of_mem_matrix_regularSubring {m n : Type*} {t : K}
-    {M N : Matrix m n (RatFunc K)}
-    (hM : M ∈ (regularSubring t : Set _).matrix) (hN : N ∈ (regularSubring t : Set _).matrix) :
-    (M + N).map (_root_.RatFunc.eval (RingHom.id K) t) =
-      M.map (_root_.RatFunc.eval (RingHom.id K) t) +
-        N.map (_root_.RatFunc.eval (RingHom.id K) t) := by
-  ext i j
-  exact eval_add_of_mem_regularSubring (hM i j) (hN i j)
 
 /-- Entrywise evaluation is subtractive on matrices regular at `t`. -/
 theorem map_eval_sub_of_mem_matrix_regularSubring {m n : Type*} {t : K}
