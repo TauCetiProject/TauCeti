@@ -256,17 +256,9 @@ theorem isMonoidal_eqToHom_extendScalars_congr {g₁ g₂ : R →+* S'}
 instance isMonoidal_extendScalarsSquareIso (hsq : f'.comp i = j.comp f) :
     NatTrans.IsMonoidal
       (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom := by
-  have heq : (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom =
-      (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).inv ≫
-        eqToHom (extendScalars_congr
-          (hf := RingHom.comp_intertwines hi hf') (hg := RingHom.comp_intertwines hf hj) hsq) ≫
-        (extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)).hom := by
-    ext M
-    rw [extendScalarsSquareIso_hom_app (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq]
-    simp only [NatTrans.comp_app, eqToHom_app]
   have := isMonoidal_eqToHom_extendScalars_congr
     (hg₁ := RingHom.comp_intertwines hi hf') (hg₂ := RingHom.comp_intertwines hf hj) hsq
-  rw [heq]
+  rw [extendScalarsSquareIso_hom]
   infer_instance
 
 end SquareMonoidal

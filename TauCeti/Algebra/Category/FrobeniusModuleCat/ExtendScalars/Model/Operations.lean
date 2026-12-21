@@ -102,13 +102,12 @@ instance baseChangeComparison_isMonoidal (hsq : f'.comp i = j.comp f) :
       Category.comp_id, Functor.LaxMonoidal.id_μ,
       baseChangeComparison_hom_app, comparison_eq_iso, tensorObj_fst, tensorObj_iso, Iso.trans_hom,
       Iso.symm_hom, Functor.Monoidal.μIso_inv, Functor.Monoidal.μIso_hom, tensorIso_hom]
-    -- The composite source is definitionally the scalar extension of the projected tensor.
-    -- Unfold its object map to match the domain of the monoidality square.
-    erw [Category.assoc, reassoc_of% h, ← CategoryTheory.Functor.map_comp,
+    -- Reduce both projections so the tensor comparison has source objects x.fst and y.fst.
+    simp only [π₁, π₂, Functor.id_obj] at *
+    rw [Category.assoc, reassoc_of% h, ← CategoryTheory.Functor.map_comp,
       Functor.Monoidal.μ_δ_assoc]
-    simp only [Functor.id_obj]
     -- Naturality uses the underlying target objects of the two comparison arrows.
-    erw [← Functor.LaxMonoidal.μ_natural, tensorHom_comp_tensorHom_assoc]
+    rw [← Functor.LaxMonoidal.μ_natural, tensorHom_comp_tensorHom_assoc]
     exact congrArg (_ ≫ ·) (Functor.id_map
       (Functor.LaxMonoidal.μ (extendScalarsFiniteProjective j hj) x.snd y.snd)).symm
 
@@ -291,6 +290,25 @@ section Determinant
 
 variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+* S}
 
+private theorem detCore_map_w (f : R →+* S) (hf : f.comp σ = τ.comp f)
+    {x y : Core (ScalarExtensionModel f hf)} (a : x ⟶ y) :
+    let u : x.of.fst.obj ≅ y.of.fst.obj := (π₁ _ _ ⋙ (isFiniteProjective σ).ι).mapIso a.iso
+    let v : x.of.snd.obj ≅ y.of.snd.obj := (π₂ _ _ ⋙ (isFiniteProjective τ).ι).mapIso a.iso
+    (extendScalars f hf).map (detIso u).hom ≫ (extendScalarsDetIso f hf y.of.fst.obj).hom ≫
+        (detIso (show (extendScalars f hf).obj y.of.fst.obj ≅ y.of.snd.obj from
+          (isFiniteProjective τ).ι.mapIso y.of.iso)).hom =
+      ((extendScalarsDetIso f hf x.of.fst.obj).hom ≫
+        (detIso (show (extendScalars f hf).obj x.of.fst.obj ≅ x.of.snd.obj from
+          (isFiniteProjective τ).ι.mapIso x.of.iso)).hom) ≫ (detIso v).hom := by
+  intro u v
+  have hw : (extendScalars f hf).mapIso u ≪≫
+      (isFiniteProjective τ).ι.mapIso y.of.iso =
+      (isFiniteProjective τ).ι.mapIso x.of.iso ≪≫ v :=
+    Iso.ext (congrArg (fun u ↦ u.hom) a.iso.hom.w)
+  rw [← Category.assoc, extendScalarsDetIso_hom_naturality_iso, Category.assoc,
+    ← Iso.trans_hom, ← detIso_trans, hw,
+    detIso_trans (N := x.of.snd.obj), Iso.trans_hom, Category.assoc]
+
 /-- The determinant endofunctor on the core of scalar extension models. -/
 -- The object must reduce in the types of the comparison and map projection equations.
 @[expose] noncomputable def ScalarExtensionModel.detCore (f : R →+* S) (hf : f.comp σ = τ.comp f) :
@@ -312,16 +330,10 @@ variable {R S : Type u} [CommRing R] [CommRing S] {σ : R →+* R} {τ : S →+*
       ⟨mkIso ((isFiniteProjective σ).isoMk (detIso (coreFstIso a)))
         ((isFiniteProjective τ).isoMk (detIso (coreSndIso a)))
         (ObjectProperty.hom_ext _ <| by
-          have hw : (extendScalars f hf).mapIso (coreFstIso a) ≪≫
-              (isFiniteProjective τ).ι.mapIso y.of.iso =
-              (isFiniteProjective τ).ι.mapIso x.of.iso ≪≫ coreSndIso a :=
-            Iso.ext (congrArg (fun u ↦ u.hom) a.iso.hom.w)
           simp only [ScalarExtensionModel.mk, ObjectProperty.FullSubcategory.comp_hom,
             extendScalarsFiniteProjective_map_hom, ObjectProperty.isoMk_hom,
             ObjectProperty.homMk_hom, Iso.trans_hom, Functor.id_map]
-          rw [← Category.assoc, extendScalarsDetIso_hom_naturality_iso, Category.assoc,
-            ← Iso.trans_hom, ← detIso_trans, hw,
-            detIso_trans (N := x.of.snd.obj), Iso.trans_hom, Category.assoc])⟩
+          exact detCore_map_w f hf a)⟩
     map_id _ := CoreHom.ext <| Iso.ext <| CategoricalPullback.hom_ext
       (ObjectProperty.hom_ext _ (congrArg Iso.hom (detIso_refl _)))
       (ObjectProperty.hom_ext _ (congrArg Iso.hom (detIso_refl _)))
@@ -475,9 +487,11 @@ noncomputable def detCoreBaseChangeIso (hsq : f'.comp i = j.comp f) :
     ((isFiniteProjective σ').isoMk (extendScalarsDetIso i hi x.of.fst.obj))
     ((isFiniteProjective τ').isoMk (extendScalarsDetIso j hj x.of.snd.obj))
     (ObjectProperty.hom_ext _ <| by
-      simpa only [comparison_eq_iso, ObjectProperty.FullSubcategory.comp_hom, Functor.id_map,
-        Functor.comp_obj] using! detCoreBaseChange_comparison
-          (hf' := hf') (hi := hi) (hj := hj) hsq x))) fun {x y} a ↦ by
+      have h := detCoreBaseChange_comparison (hf' := hf') (hi := hi) (hj := hj) hsq x
+      simp only [comparison_eq_iso] at h
+      simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.id_map, Functor.comp_obj,
+        extendScalarsFiniteProjective_map_hom]
+      exact h))) fun {x y} a ↦ by
       apply CoreHom.ext
       apply Iso.ext
       apply hom_ext_of_faithful

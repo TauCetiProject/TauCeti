@@ -579,6 +579,8 @@ variable {R' S' : Type u} [CommRing R'] [CommRing S']
           (N := (extendScalars j hj).obj ((extendScalars f hf).obj M))
           ((extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj)
             hsq).app M)).hom := by
+  -- Precompose with the comparison for the first route. Compatibility with composition
+  -- reduces both sides to determinants of the same transported scalar-extension isomorphism.
   let A := extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')
   let B := extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)
   let C := eqToIso (extendScalars_congr (hf := RingHom.comp_intertwines hi hf')
@@ -587,8 +589,8 @@ variable {R' S' : Type u} [CommRing R'] [CommRing S']
   have he (X : FrobeniusModuleCat σ) :
       A.app X ≪≫ E.app X = C.app X ≪≫ B.app X := by
     apply Iso.ext
-    simp only [E, extendScalarsSquareIso_hom_app, Iso.trans_hom, Iso.app_hom,
-      A, B, C, eqToIso.hom, eqToHom_app, Iso.hom_inv_id_app_assoc]
+    simp only [E, Iso.trans_hom, Iso.app_hom, extendScalarsSquareIso_hom, NatTrans.comp_app,
+      A, B, C, eqToIso.hom, Iso.hom_inv_id_app_assoc]
   apply (cancel_epi (A.app M.det).hom).mp
   have heh := congrArg Iso.hom (he M.det)
   simp only [Iso.trans_hom, Iso.app_hom] at heh
@@ -599,12 +601,7 @@ variable {R' S' : Type u} [CommRing R'] [CommRing S']
   have hd := congrArg (fun e ↦ (detIso
     (M := (extendScalars (f'.comp i) (RingHom.comp_intertwines hi hf')).obj M)
     (N := (extendScalars j hj).obj ((extendScalars f hf).obj M)) e).hom) (he M)
-  let : Module.Finite S' (((extendScalars i hi ⋙ extendScalars f' hf').obj M).carrier) :=
-    inferInstanceAs (Module.Finite S' ((extendScalars f' hf').obj
-      ((extendScalars i hi).obj M)).carrier)
-  let : Module.Projective S' (((extendScalars i hi ⋙ extendScalars f' hf').obj M).carrier) :=
-    inferInstanceAs (Module.Projective S' ((extendScalars f' hf').obj
-      ((extendScalars i hi).obj M)).carrier)
+  simp only [Functor.comp_obj] at hd
   simp only [detIso_trans, Iso.trans_hom] at hd
   exact congrArg ((extendScalarsDetIso (f'.comp i) (RingHom.comp_intertwines hi hf') M).hom ≫ ·)
     hd.symm

@@ -318,20 +318,24 @@ theorem extendScalarsProjectiveDeterminantIso_comp (M : ModuleCat.{u} R)
   refine ModuleCat.extendScalarsComp_hom_ext f g _ _ _ _ fun x ↦ ?_
   let N := (ModuleCat.extendScalars f).obj M
   refine projectiveDeterminant.ext_component fun n ↦ ?_
-  have h3 := projectiveDeterminantComponent_baseChangeOne g N n
-    (projectiveDeterminantBaseChangeOne f M x)
   let e : (ModuleCat.extendScalars (g.comp f)).obj M ⟶
       (ModuleCat.extendScalars g).obj N := (ModuleCat.extendScalarsComp f g).hom.app M
   let y := projectiveDeterminantBaseChangeOne (g.comp f) M x
-  have h4 := component_map (A := (ModuleCat.extendScalars (g.comp f)).obj M)
-    (B := (ModuleCat.extendScalars g).obj ((ModuleCat.extendScalars f).obj M))
-    e h n y
-  have h5 := (congrArg (exteriorPowerBaseChange g n N)
-    (projectiveDeterminantComponent_baseChangeOne f M n x))
-  have h6 := (exteriorPowerBaseChange_comp f g M n (projectiveDeterminantComponent n x))
-  have h7 := congrArg (ModuleCat.exteriorPower.map ((ModuleCat.extendScalarsComp f g).hom.app M) n)
-    (projectiveDeterminantComponent_baseChangeOne (g.comp f) M n x).symm
-  exact h3.trans (h5.trans (h6.trans (h7.trans h4)))
+  refine Eq.trans (projectiveDeterminantComponent_baseChangeOne g N n
+    (projectiveDeterminantBaseChangeOne f M x)) ?_
+  refine Eq.trans ?_ (component_map (A := (ModuleCat.extendScalars (g.comp f)).obj M)
+    (B := (ModuleCat.extendScalars g).obj N) e h n y)
+  calc
+    _ = exteriorPowerBaseChange g n N
+        (exteriorPowerBaseChange f n M (projectiveDeterminantComponent n x)) :=
+      congrArg (exteriorPowerBaseChange g n N)
+        (projectiveDeterminantComponent_baseChangeOne f M n x)
+    _ = ModuleCat.exteriorPower.map e n
+        (exteriorPowerBaseChange (g.comp f) n M (projectiveDeterminantComponent n x)) :=
+      exteriorPowerBaseChange_comp f g M n _
+    _ = ModuleCat.exteriorPower.map e n (projectiveDeterminantComponent n y) :=
+      congrArg (ModuleCat.exteriorPower.map e n)
+        (projectiveDeterminantComponent_baseChangeOne (g.comp f) M n x).symm
 
 end Composition
 

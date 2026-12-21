@@ -85,7 +85,7 @@ variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.
 @[simp] theorem binaryBicone_pt_snd :
     (binaryBicone x y).pt.snd = (x.snd ⊞ y.snd) := (rfl)
 
-@[simp] theorem binaryBicone_pt_iso :
+theorem binaryBicone_pt_iso :
     (binaryBicone x y).pt.iso =
       F.mapBiprod x.fst y.fst ≪≫ biprod.mapIso x.iso y.iso ≪≫ (G.mapBiprod x.snd y.snd).symm :=
   (rfl)
@@ -114,20 +114,43 @@ variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.
 @[simp] theorem binaryBicone_inr_snd :
     (binaryBicone x y).inr.snd = biprod.inr := (rfl)
 
--- The maps into and out of the bicone reduce to maps between the component biproducts.
--- The rewrites below unfold the projections of its point to match the comparison maps.
+@[reassoc (attr := simp)]
+theorem binaryBicone_pt_iso_hom_map_fst :
+    (binaryBicone x y).pt.iso.hom ≫ G.map biprod.fst = F.map biprod.fst ≫ x.iso.hom :=
+  (binaryBicone x y).fst.w.symm
+
+@[reassoc (attr := simp)]
+theorem binaryBicone_pt_iso_hom_map_snd :
+    (binaryBicone x y).pt.iso.hom ≫ G.map biprod.snd = F.map biprod.snd ≫ y.iso.hom :=
+  (binaryBicone x y).snd.w.symm
+
+@[reassoc, simp]
+theorem map_inl_binaryBicone_pt_iso_hom :
+    F.map biprod.inl ≫ (binaryBicone x y).pt.iso.hom = x.iso.hom ≫ G.map biprod.inl :=
+  (binaryBicone x y).inl.w
+
+@[reassoc, simp]
+theorem map_inr_binaryBicone_pt_iso_hom :
+    F.map biprod.inr ≫ (binaryBicone x y).pt.iso.hom = y.iso.hom ≫ G.map biprod.inr :=
+  (binaryBicone x y).inr.w
+
 private noncomputable def binaryBiconeIsLimit : IsLimit (binaryBicone x y).toCone :=
   BinaryFan.isLimitMk
     (fun s ↦ ⟨biprod.lift s.fst.fst s.snd.fst, biprod.lift s.fst.snd s.snd.snd, by
-      erw [binaryBicone_pt_iso, Iso.trans_hom, ← Category.assoc, biprod.map_lift_mapBiprod]
-      apply (cancel_mono (G.mapBiprod x.snd y.snd).hom).mp
-      erw [Iso.trans_hom, Iso.symm_hom, Category.assoc, Category.assoc, Iso.inv_hom_id,
-        Category.comp_id, Category.assoc, biprod.map_lift_mapBiprod]
-      apply biprod.hom_ext
-      · erw [Category.assoc, biprod.mapIso_hom, biprod.map_fst, ← Category.assoc,
-          biprod.lift_fst, Category.assoc, biprod.lift_fst, s.fst.w]
-      · erw [Category.assoc, biprod.mapIso_hom, biprod.map_snd, ← Category.assoc,
-          biprod.lift_snd, Category.assoc, biprod.lift_snd, s.snd.w]⟩)
+      apply BinaryFan.IsLimit.hom_ext
+        (isBinaryBilimitOfPreserves G (BinaryBiproduct.isBilimit x.snd y.snd)).isLimit
+      · change (F.map (biprod.lift s.fst.fst s.snd.fst) ≫ (binaryBicone x y).pt.iso.hom) ≫
+            G.map biprod.fst =
+          (s.pt.iso.hom ≫ G.map (biprod.lift s.fst.snd s.snd.snd)) ≫ G.map biprod.fst
+        erw [Category.assoc, binaryBicone_pt_iso_hom_map_fst]
+        simp only [Category.assoc, ← F.map_comp_assoc,
+          biprod.lift_fst, ← G.map_comp, s.fst.w]
+      · change (F.map (biprod.lift s.fst.fst s.snd.fst) ≫ (binaryBicone x y).pt.iso.hom) ≫
+            G.map biprod.snd =
+          (s.pt.iso.hom ≫ G.map (biprod.lift s.fst.snd s.snd.snd)) ≫ G.map biprod.snd
+        erw [Category.assoc, binaryBicone_pt_iso_hom_map_snd]
+        simp only [Category.assoc, ← F.map_comp_assoc,
+          biprod.lift_snd, ← G.map_comp, s.snd.w]⟩)
     (fun _ ↦ hom_ext (biprod.lift_fst ..) (biprod.lift_fst ..))
     (fun _ ↦ hom_ext (biprod.lift_snd ..) (biprod.lift_snd ..))
     (fun _ _ h₁ h₂ ↦ hom_ext
@@ -139,15 +162,20 @@ private noncomputable def binaryBiconeIsLimit : IsLimit (binaryBicone x y).toCon
 private noncomputable def binaryBiconeIsColimit : IsColimit (binaryBicone x y).toCocone :=
   BinaryCofan.isColimitMk
     (fun s ↦ ⟨biprod.desc s.inl.fst s.inr.fst, biprod.desc s.inl.snd s.inr.snd, by
-      erw [binaryBicone_pt_iso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, Category.assoc,
-        Category.assoc, biprod.mapBiprod_inv_map_desc, ← biprod.mapBiprod_hom_desc]
-      erw [Category.assoc]
-      congr 1
-      apply biprod.hom_ext'
-      · erw [← Category.assoc, biprod.inl_desc, ← Category.assoc, biprod.mapIso_hom,
-          biprod.inl_map, Category.assoc, biprod.inl_desc, s.inl.w]
-      · erw [← Category.assoc, biprod.inr_desc, ← Category.assoc, biprod.mapIso_hom,
-          biprod.inr_map, Category.assoc, biprod.inr_desc, s.inr.w]⟩)
+      apply BinaryCofan.IsColimit.hom_ext
+        (isBinaryBilimitOfPreserves F (BinaryBiproduct.isBilimit x.fst y.fst)).isColimit
+      · change F.map biprod.inl ≫ F.map (biprod.desc s.inl.fst s.inr.fst) ≫ s.pt.iso.hom =
+          F.map biprod.inl ≫ (binaryBicone x y).pt.iso.hom ≫
+            G.map (biprod.desc s.inl.snd s.inr.snd)
+        conv_rhs => erw [← Category.assoc, map_inl_binaryBicone_pt_iso_hom,
+          Category.assoc, ← G.map_comp]
+        simp only [← F.map_comp_assoc, biprod.inl_desc, s.inl.w]
+      · change F.map biprod.inr ≫ F.map (biprod.desc s.inl.fst s.inr.fst) ≫ s.pt.iso.hom =
+          F.map biprod.inr ≫ (binaryBicone x y).pt.iso.hom ≫
+            G.map (biprod.desc s.inl.snd s.inr.snd)
+        conv_rhs => erw [← Category.assoc, map_inr_binaryBicone_pt_iso_hom,
+          Category.assoc, ← G.map_comp]
+        simp only [← F.map_comp_assoc, biprod.inr_desc, s.inr.w]⟩)
     (fun _ ↦ hom_ext (biprod.inl_desc ..) (biprod.inl_desc ..))
     (fun _ ↦ hom_ext (biprod.inr_desc ..) (biprod.inr_desc ..))
     (fun _ _ h₁ h₂ ↦ hom_ext
@@ -298,8 +326,8 @@ instance instAdditiveπ₂ : (π₂ F G).Additive where
 instance : (toComma F G).Additive where
   map_add {x y f g} := by
     apply Comma.hom_ext
-    · simpa only [toComma_map_left, CommaMorphism.add_left] using! add_fst f g
-    · simpa only [toComma_map_right, CommaMorphism.add_right] using! add_snd f g
+    · exact add_fst f g
+    · exact add_snd f g
 
 variable {F G}
 

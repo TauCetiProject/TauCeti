@@ -298,6 +298,16 @@ noncomputable def extendScalarsSquareIso (hsq : f'.comp i = j.comp f) :
       (hg := RingHom.comp_intertwines hf hj) hsq) ≪≫
     extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)
 
+/-- The square comparison first composes extensions, transports the composite ring map,
+then separates the extensions along the other side. -/
+theorem extendScalarsSquareIso_hom (hsq : f'.comp i = j.comp f) :
+    (extendScalarsSquareIso (hf := hf) (hf' := hf') (hi := hi) (hj := hj) hsq).hom =
+      (extendScalarsComp i hi f' hf' (RingHom.comp_intertwines hi hf')).inv ≫
+        eqToHom (extendScalars_congr
+          (hf := RingHom.comp_intertwines hi hf') (hg := RingHom.comp_intertwines hf hj) hsq) ≫
+        (extendScalarsComp f hf j hj (RingHom.comp_intertwines hf hj)).hom :=
+  (rfl)
+
 /-- The forward square comparison composes the inverse composition comparison, transport
 along the square equality, and the forward composition comparison. -/
 @[simp]
