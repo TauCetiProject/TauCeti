@@ -81,7 +81,7 @@ private theorem norm_pair_sub_le {h M : ℝ} {v w : State n N}
   have hM : 0 ≤ M := (norm_nonneg _).trans (hvw 0 (by simp) j)
   have hsub (β : Fin n → ℕ) :
       fwdQuotPow h β (w - v) j = fwdQuotPow h β w j - fwdQuotPow h β v j := by
-    rw [map_sub, Finsupp.sub_apply]
+    rw [map_sub, sub_apply]
   refine norm_prod_le_iff.2 ⟨?_, (pi_norm_le_iff_of_nonneg hM).2 fun i ↦ ?_⟩
   · have := hvw 0 (by simp) j
     rwa [hsub, fwdQuotPow_zero_apply, fwdQuotPow_zero_apply] at this

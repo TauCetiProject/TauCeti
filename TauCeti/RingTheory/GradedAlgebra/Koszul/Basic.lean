@@ -74,6 +74,20 @@ theorem rightAugmentationModule_piece_eq_bot (hneg : ∀ p < 0, G.piece p = ⊥)
   gradedPositiveMulQuotient_piece_eq_bot (G.opposite_piece_eq_bot_of_neg hneg)
     IsIdempotentElem.one (SetLike.one_mem_graded G.opposite.piece) hp
 
+/-- Shifting the right augmentation module by `i` concentrates it in degree `i`. -/
+theorem rightAugmentationModule_shiftObj_piece_eq_bot (hn : ∀ p < 0, G.piece p = ⊥)
+    (i p : ℤ) (hp : p ≠ i) : (G.rightAugmentationModule.shiftObj i).grading.piece p = ⊥ :=
+  GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated (p := 0)
+    (fun _ => G.rightAugmentationModule_piece_eq_bot hn) i p (by rwa [zero_add])
+
+/-- Two successive shifts concentrate the right augmentation module in the sum of their
+internal degrees. -/
+theorem rightAugmentationModule_shiftObj_shiftObj_piece_eq_bot (hn : ∀ p < 0, G.piece p = ⊥)
+    (i j p : ℤ) (hp : p ≠ i + j) :
+    ((G.rightAugmentationModule.shiftObj i).shiftObj j).grading.piece p = ⊥ :=
+  GradedModuleCat.shiftObj_piece_eq_bot_of_concentrated
+    (G.rightAugmentationModule_shiftObj_piece_eq_bot hn i) j p hp
+
 /-- Linearity forces graded self-Ext of the right augmentation module to vanish off the diagonal. -/
 theorem IsRightKoszul.subsingleton_ext {G : InternalGrading k A ℤ} [GradedAlgebra G.piece]
     (h : G.IsRightKoszul) [HasExt.{w} (GradedModuleCat.{uA} G.opposite.piece)]

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.Morse.Quartic.Trajectory
 public import TauCeti.Data.SignType.Basic
 public import TauCeti.Data.SignType.Specializes
 public import TauCeti.Data.SignType.Sum
+import TauCeti.Data.Finset.Update
 
 /-!
 # The strata of the compactified cells of the Euclidean quartic
@@ -21,7 +22,11 @@ in the cube `[-1, 1]^ι` exactly when `r ≠ s` is obtained from `s` by replacin
 coordinates by `±1` (`TauCeti.quarticDescends_iff`); we write `TauCeti.QuarticDescends s r`. This
 is the strict part of the specialization order `TauCeti.SignSpecializes s r`, so the relation is a
 strict order (an `IsStrictOrder` instance), and it lowers the index
-(`TauCeti.QuarticDescends.card_lt`).
+(`TauCeti.QuarticDescends.card_lt`). The critical points `r` of index one less with
+`QuarticDescends s r` are those obtained by replacing a single zero coordinate `i` of `s` by `±1`
+(`TauCeti.quarticDescends_update`, `TauCeti.card_filter_update_eq_zero_add_one`,
+`TauCeti.exists_eq_update_of_quarticDescends`): in the cube, the centres of the codimension-one
+faces of the face of `s`.
 
 The compactified unstable cell of a critical point `p` adds to the open cell the broken
 half-trajectories from `p`. Its strata are the products
@@ -171,6 +176,54 @@ theorem QuarticDescends.card_lt [Fintype ι] {s r : ι → SignType} (h : Quarti
       exact hi (h.apply_eq hs).symm
     have hr : r i = 0 := by simpa using hsub (by simpa using hs)
     exact hi (hs.trans hr.symm)
+
+/-- Replacing a zero coordinate of a critical point `σ` of the Euclidean quartic by `±1` gives a
+critical point joined to `σ` by a trajectory. -/
+theorem quarticDescends_update [DecidableEq ι] {σ : ι → SignType} {i : ι} (hσ : σ i = 0)
+    {a : SignType} (ha : a ≠ 0) : QuarticDescends σ (Function.update σ i a) := by
+  refine quarticDescends_iff_ne_and_signSpecializes.2
+    ⟨fun h ↦ ha ?_, signSpecializes_iff.2 fun j ↦ ?_⟩
+  · simpa [hσ] using (congrFun h i).symm
+  · by_cases hj : j = i
+    · exact Or.inl (hj ▸ hσ)
+    · exact Or.inr (by simp [hj])
+
+/-- Replacing a zero coordinate of a critical point of the Euclidean quartic by `±1` lowers its
+Morse index, the number of its zero coordinates, by one. -/
+theorem card_filter_update_eq_zero_add_one [Fintype ι] [DecidableEq ι] {σ : ι → SignType}
+    {i : ι} (hσ : σ i = 0) {a : SignType} (ha : a ≠ 0) :
+    #{j | Function.update σ i a j = 0} + 1 = #{j | σ j = 0} := by
+  rw [filter_update_eq_zero _ _ _ ha, card_erase_add_one (by simpa using hσ)]
+
+/-- Conversely, a critical point `ρ` of the Euclidean quartic joined to `σ` by a trajectory, of
+Morse index one less, is obtained from `σ` by replacing one zero coordinate by `±1`. -/
+theorem exists_eq_update_of_quarticDescends [Fintype ι] [DecidableEq ι] {σ ρ : ι → SignType}
+    (h : QuarticDescends σ ρ) (hcard : #{j | ρ j = 0} + 1 = #{j | σ j = 0}) :
+    ∃ i, σ i = 0 ∧ ρ i ≠ 0 ∧ ρ = Function.update σ i (ρ i) := by
+  have hsub : ({j | ρ j = 0} : Finset ι) ⊆ ({j | σ j = 0} : Finset ι) := fun j hj ↦ by
+    simp only [mem_filter, mem_univ, true_and] at hj ⊢
+    rcases signSpecializes_iff.1 h.signSpecializes j with h' | h'
+    · exact h'
+    · exact h'.trans hj
+  have hsdiff : #(({j | σ j = 0} : Finset ι) \ ({j | ρ j = 0} : Finset ι)) = 1 := by
+    have := card_sdiff_add_card_eq_card hsub
+    omega
+  obtain ⟨i, hi⟩ := card_eq_one.1 hsdiff
+  have hmem : ∀ j, j ∈ ({j | σ j = 0} : Finset ι) \ ({j | ρ j = 0} : Finset ι) ↔ j = i := fun j ↦ by
+    rw [hi, mem_singleton]
+  simp only [mem_sdiff, mem_filter, mem_univ, true_and] at hmem
+  obtain ⟨hσi, hρi⟩ := (hmem i).2 rfl
+  refine ⟨i, hσi, hρi, funext fun j ↦ ?_⟩
+  by_cases hj : j = i
+  · subst hj
+    simp
+  · rw [Function.update_of_ne hj]
+    by_cases hσj : σ j = 0
+    · have : ρ j = 0 := by
+        by_contra hρj
+        exact hj ((hmem j).1 ⟨hσj, hρj⟩)
+      rw [this, hσj]
+    · exact h.apply_eq hσj
 
 /-! ### Chains of critical points -/
 

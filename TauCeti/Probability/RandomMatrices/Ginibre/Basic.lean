@@ -470,7 +470,7 @@ theorem integrable_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) 
     measurable_symmetricInv_wishartGram_columns.aemeasurable).1 (by
       rw [← inverseWishartMeasure_eq_map_ginibreReal (by omega)]
       exact (symmetricTrace m).integrable_comp
-        (integrable_id_inverseWishartMeasure PosDef.one (by exact_mod_cast (by omega : m + 1 < n))))
+        (integrable_id_inverseWishartMeasure (by exact_mod_cast (by omega : m + 1 < n))))
   simpa only [Function.comp_def, symmetricTrace_symmetricInv_wishartGram_columns] using h
 
 /-- **The mean of the inverse Gram matrix of a real Ginibre matrix.** For `m + 2 ≤ n`, the mean
@@ -483,7 +483,7 @@ theorem integral_trace_inv_mul_transpose_self_ginibreReal (hmn : m + 2 ≤ n) :
   rw [← integral_map (μ := ginibreReal m n) measurable_symmetricInv_wishartGram_columns.aemeasurable
       (symmetricTrace m).continuous.aestronglyMeasurable,
     ← inverseWishartMeasure_eq_map_ginibreReal (by omega),
-    (symmetricTrace m).integral_comp_comm (integrable_id_inverseWishartMeasure PosDef.one hlt),
+    (symmetricTrace m).integral_comp_comm (integrable_id_inverseWishartMeasure hlt),
     integral_id_inverseWishartMeasure PosDef.one hlt, map_smul, symmetricTrace_apply]
   simp [div_eq_inv_mul]
 

@@ -403,13 +403,13 @@ theorem sum_ofArrow_mul_eq_zero_iff [Fintype R] [∀ a b : R, Fintype (a ⟶ b)]
   · intro h i b
     refine (pathAlgebraBasis k R).repr.injective (Finsupp.ext fun x => ?_)
     obtain ⟨s, t, q⟩ := x
-    rw [pathAlgebraBasis_repr_vertexIdempotent_mul, map_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [pathAlgebraBasis_repr_vertexIdempotent_mul, map_zero, FunLike.coe_zero, Pi.zero_apply]
     split_ifs with ht
     · subst ht
       -- Read off the coordinate of the sum on the path `q` followed by `b`.
       have h' := congrArg (fun F => (pathAlgebraBasis k R).repr F ⟨s, j, q.cons b⟩) h
-      simp only [map_sum, Finsupp.coe_finsetSum, Finset.sum_apply, map_zero,
-        Finsupp.coe_zero, Pi.zero_apply] at h'
+      simp only [map_sum, FunLike.coe_sum, Finset.sum_apply, map_zero,
+        FunLike.coe_zero, Pi.zero_apply] at h'
       rw [Finset.sum_eq_single t, Finset.sum_eq_single b,
         pathAlgebraBasis_repr_ofArrow_mul_cons] at h'
       · exact h'

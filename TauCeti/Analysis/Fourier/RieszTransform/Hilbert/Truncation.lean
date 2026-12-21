@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Interval
 public import TauCeti.Analysis.SpecialFunctions.SineIntegral
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Basic.Real.Sign
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -250,11 +251,7 @@ theorem tendsto_fourier_truncatedHilbertKernel (ξ : ℝ) :
   simp only [mul_zero, Real.sineIntegral_zero] at hε
   have h := (Complex.continuous_ofReal.continuousAt.tendsto.comp (hR.sub hε)).const_mul
     (-(2 * I / Real.pi))
-  have hs : Real.sign (2 * Real.pi * ξ) = Real.sign ξ := by
-    rcases lt_trichotomy ξ 0 with hξ | rfl | hξ
-    · rw [Real.sign_of_neg hξ, Real.sign_of_neg (by nlinarith [Real.pi_pos])]
-    · simp
-    · rw [Real.sign_of_pos hξ, Real.sign_of_pos (by positivity)]
+  have hs : Real.sign (2 * Real.pi * ξ) = Real.sign ξ := Real.sign_mul_of_pos Real.two_pi_pos ξ
   simp only [sub_zero, hs, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_ofNat] at h
   convert h.congr' ?_ using 1
   · field_simp

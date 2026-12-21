@@ -378,7 +378,7 @@ private theorem exists_memLp_setIntegral_norm_sub_sq_le {α K : ℝ≥0} (hα : 
     have h := hG.dist_le ⟨hzT hx.1, hx.2⟩ hyT
     rw [dist_eq_norm] at h
     refine h.trans
-      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg ?_ α.property) K.property)
+      (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow dist_nonneg ?_ α.val_nonneg) K.val_nonneg)
     have := dist_triangle x z y
     rw [dist_comm z y, hyz] at this
     have hxz := mem_ball.1 hx.1
@@ -638,7 +638,8 @@ private theorem holderOnWith_gradient_of_iteration {α : ℝ≥0} (hα : 0 < α)
       one_mul]
     exact le_add_of_nonneg_left (by positivity)
   have hKX : (K : ℝ) ^ 2 * R ^ γ ≤ (R ^ (((n : ℝ) + 1) / 2 + α) * Q) ^ 2 :=
-    hγ ▸ Real.sq_mul_rpow_add_two_mul_le hR K.property (hQ ▸ le_add_of_nonneg_right (by positivity))
+    hγ ▸ Real.sq_mul_rpow_add_two_mul_le hR K.val_nonneg
+      (hQ ▸ le_add_of_nonneg_right (by positivity))
   have hIX : ∀ z ∈ S, ∫ x in ball z R, ‖W1p.gradient w x‖ ^ 2 ≤
       (R ^ (((n : ℝ) + 1) / 2 + α) * Q) ^ 2 := fun z hz =>
     (Lp.setIntegral_norm_sq_le_norm_sq (W1p.gradient w) (hball z hz)).trans

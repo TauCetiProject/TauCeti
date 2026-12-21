@@ -329,7 +329,7 @@ theorem baseChange_coord {ι : Type*} (b : Module.Basis ι R M) (i : ι) (z : A 
     ((TensorProduct.isBaseChange R M A).basis b).repr z i =
       Module.Dual.baseChange A (b.coord i) z := by
   induction z using TensorProduct.inductionOn with
-  | add z w hz hw => simpa only [map_add, Finsupp.add_apply] using congrArg₂ (· + ·) hz hw
+  | add z w hz hw => simpa only [map_add, add_apply] using congrArg₂ (· + ·) hz hw
   | tmul a m =>
       calc
         ((TensorProduct.isBaseChange R M A).basis b).repr (a ⊗ₜ[R] m) i =

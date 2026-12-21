@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
 /-!
 # The reduced induced closed subscheme
@@ -45,6 +46,8 @@ discrete valuation ring.
   closed subscheme.
 * `Scheme.IdealSheafData.vanishingIdeal_le_map_vanishingIdeal`: a morphism mapping `Z` into a
   closed subset `W` restricts to a morphism of the reduced induced closed subschemes.
+* `Scheme.IdealSheafData.isDominant_subschemeMap_vanishingIdeal_closure_singleton`: the induced
+  morphism from the reduced closure of `x` to that of `f x` is dominant.
 * `Scheme.Hom.ker_eq_vanishingIdeal_closure_range`: the kernel of a morphism from a reduced
   scheme is the vanishing ideal of the closure of its image, so its scheme-theoretic image is the
   reduced induced closed subscheme on that closure.
@@ -71,12 +74,32 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
-variable {U X : Scheme.{u}}
+variable {X : Scheme.{u}}
 
 /-- The support of the vanishing ideal of a closed subset is that closed subset. -/
 @[simp]
 theorem support_vanishingIdeal (Z : Closeds X) : (vanishingIdeal Z).support = Z :=
   SetLike.coe_injective (coe_support_vanishingIdeal Z)
+
+/-- Two closed subsets with the same vanishing ideal are equal. -/
+@[simp]
+theorem vanishingIdeal_inj {Z₁ Z₂ : Closeds X} :
+    vanishingIdeal Z₁ = vanishingIdeal Z₂ ↔ Z₁ = Z₂ :=
+  ⟨fun h ↦ by simpa only [support_vanishingIdeal] using congrArg support h, congrArg _⟩
+
+/-- Two points whose closures have the same vanishing ideal are equal. -/
+theorem vanishingIdeal_closure_singleton_inj {p q : X} :
+    vanishingIdeal ⟨closure {p}, isClosed_closure⟩ =
+      vanishingIdeal ⟨closure {q}, isClosed_closure⟩ ↔ p = q := by
+  rw [vanishingIdeal_inj, Closeds.ext_iff, Closeds.coe_mk, Closeds.coe_mk]
+  exact inseparable_iff_closure_eq.symm.trans inseparable_iff_eq
+
+/-- The vanishing ideal of the closed complement of an open has that open as its support
+complement. -/
+@[simp↓]
+theorem support_compl_vanishingIdeal_compl (V : X.Opens) :
+    (vanishingIdeal V.compl).support.compl = V := by
+  rw [support_vanishingIdeal, Opens.compl_compl]
 
 /-- If the local ring at a point has positive Krull dimension, the vanishing ideal of its closure
 has proper support. -/
@@ -171,6 +194,19 @@ theorem vanishingIdeal_le_map_vanishingIdeal {Y : Scheme.{u}} (f : Y ⟶ X) {Z :
     {W : Closeds X} (h : Set.MapsTo f Z W) : vanishingIdeal W ≤ (vanishingIdeal Z).map f := by
   rw [map_vanishingIdeal]
   exact vanishingIdeal_antimono (Closeds.closure_le.mpr h.image_subset)
+
+/-- If a morphism `f : Y ⟶ X` maps a point `x` to `y`, the morphism `subschemeMap` it induces from
+the reduced closure of `x` to the reduced closure of `y` is dominant. -/
+theorem isDominant_subschemeMap_vanishingIdeal_closure_singleton {Y : Scheme.{u}} (f : Y ⟶ X)
+    {x : Y} {y : X} (hxy : f x = y)
+    (hle : vanishingIdeal ⟨closure {y}, isClosed_closure⟩ ≤
+      (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).map f) :
+    IsDominant (subschemeMap _ _ f hle) := by
+  refine isDominant_iff_genericPoint_eq.mpr <|
+    (vanishingIdeal ⟨closure {y}, isClosed_closure⟩).subschemeι.isClosedEmbedding.injective ?_
+  rw [← Scheme.Hom.comp_apply, subschemeMap_subschemeι, Scheme.Hom.comp_apply,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton, hxy]
 
 /-- The kernel of a morphism from a reduced scheme is the vanishing ideal of the closure of its
 topological image, so its scheme-theoretic image is the reduced induced closed subscheme on that
@@ -308,21 +344,6 @@ theorem comap_vanishingIdeal_closure_singleton_eq_top_of_notMem_range {U : Schem
   simp only [Closeds.coe_mk, Set.mem_preimage]
   rw [j.isOpenEmbedding.isInducing.closure_eq_preimage_closure_image, Set.image_singleton,
     Set.mem_preimage]
-
-/-- Along an open immersion `j : U ⟶ X`, the vanishing ideal sheaf of `closure {j u}` pulls back to
-the vanishing ideal sheaf of `closure {u}`. -/
-theorem comap_vanishingIdeal_closure_singleton_of_isOpenImmersion (j : U ⟶ X) [IsOpenImmersion j]
-    (u : U) :
-    (vanishingIdeal ⟨closure {j u}, isClosed_closure⟩).comap j =
-      vanishingIdeal ⟨closure {u}, isClosed_closure⟩ := by
-  rw [comap_vanishingIdeal_of_isOpenImmersion]
-  congr 1
-  ext1
-  simp only [Closeds.coe_mk]
-  rw [j.isOpenEmbedding.isOpenMap.preimage_closure_eq_closure_preimage j.continuous]
-  congr 1
-  ext w
-  simp [j.isOpenEmbedding.injective.eq_iff]
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

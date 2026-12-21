@@ -54,6 +54,11 @@ theorem riemannianTotalVolume_def :
     riemannianTotalVolume I M = (riemannianVolume I M).real univ :=
   (rfl)
 
+/-- An empty Riemannian manifold has total volume zero. -/
+@[simp]
+theorem riemannianTotalVolume_of_isEmpty [IsEmpty M] : riemannianTotalVolume I M = 0 := by
+  rw [riemannianTotalVolume_def, Set.univ_eq_empty_iff.mpr inferInstance, measureReal_empty]
+
 /-- The total volume recovers the finite mass of the Riemannian volume measure. -/
 @[simp]
 theorem ofReal_riemannianTotalVolume :

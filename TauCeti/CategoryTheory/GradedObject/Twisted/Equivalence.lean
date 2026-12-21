@@ -137,6 +137,8 @@ lemma functor_map {X Y : GradedObject I C} (f : X ⟶ Y) :
     (g.functor C).map f = f := (rfl)
 
 /-- The equivalence underlying a change of cocycle. -/
+-- Expose the identity carrier, so that full subcategories of both twists are related by it.
+@[expose]
 def equivalence : TwistedGradedObject c C ≌ TwistedGradedObject d C where
   functor := g.functor C
   inverse := g.symm.functor C

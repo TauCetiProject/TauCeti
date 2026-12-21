@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Bernstein
 public import TauCeti.Algebra.Polynomial.Coeff.IntervalSignVariations
-public import TauCeti.Algebra.Polynomial.LinearFactor
+public import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 
 /-!
 # The Bernstein basis of an interval

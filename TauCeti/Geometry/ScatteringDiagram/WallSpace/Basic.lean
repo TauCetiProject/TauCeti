@@ -229,6 +229,20 @@ theorem mapTangent_wall_comp_symm (T : Λ ≃+ Λ') (n : Γ)
   ext v
   simp
 
+/-- Projection by the identity preserves the directed wall spaces. -/
+@[simp]
+theorem mapTangent_id : H.mapTangent (AddMonoidHom.id Λ) = H := by
+  ext n m
+  simp
+
+/-- Successive spatial projections compose. -/
+@[simp]
+theorem mapTangent_mapTangent {Λ'' : Type*} [AddCommMonoid Λ'']
+    (π : Λ →+ Λ') (π' : Λ' →+ Λ'') :
+    (H.mapTangent π).mapTangent π' = H.mapTangent (π'.comp π) := by
+  ext n m
+  simp only [mapTangent_wall, AddMonoidHom.comp_assoc]
+
 end Tangent
 
 end DirectedWallSpaces

@@ -12,9 +12,9 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.Basic
 import TauCeti.Algebra.AddCircle
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Descent
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.PeriodLattice
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
-import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 
 /-!
@@ -473,7 +473,11 @@ theorem not_exists_actionAngle_torusSymplecticForm [DecidableEq ι] [Nonempty ι
         CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle q))
       (_ : IsLocalDiffeomorph (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ))
         ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
-      ∀ x, torusActions q (Φ x) = a fun j ↦ x (.inr j) :=
-  (isLagrangianTorusFibration_torusSymplecticForm p).not_exists_actionAngle_of_compactSpace q
+      ∀ x, torusActions q (Φ x) = a fun j ↦ x (.inr j) := by
+  have h := isLagrangianTorusFibration_torusSymplecticForm (ι := ι) p
+  have hπ := h.isSubmersion.isOpenMap.isQuotientMap h.contMDiff.continuous h.surjective
+  rintro ⟨a, Φ, hΦ, hΦa⟩
+  exact hπ.not_exists_actionAngle_of_compactSpace q
+    ⟨a, Φ, hΦ.contMDiff.continuous, hΦ.isOpenMap, hΦa⟩
 
 end TauCeti

@@ -40,8 +40,9 @@ over the strip: the Sobolev space with boundary conditions in
 fundamental domain is the strip, in `TauCeti.Analysis.Sobolev.Cylinder`.
 
 * `TauCeti.StripSobolev.stripMeasure` is Lebesgue measure on `ℝ × [0, 1]`; it is the product of
-  Lebesgue measure on `ℝ` and on `[0, 1]` (`TauCeti.StripSobolev.stripMeasure_eq_prod`), and
-  Lebesgue measure on the bands `ℝ × [0, 1)` and `ℝ × (0, 1)`
+  Lebesgue measure on `ℝ` and on `[0, 1]` (`TauCeti.StripSobolev.stripMeasure_eq_prod`), or on
+  `(0, 1]`, the measure of paths on the segment (`TauCeti.StripSobolev.stripMeasure_eq_prod_Ioc`),
+  and Lebesgue measure on the bands `ℝ × [0, 1)` and `ℝ × (0, 1)`
   (`TauCeti.StripSobolev.stripMeasure_eq_restrict_univ_prod_Ico`,
   `TauCeti.StripSobolev.stripMeasure_eq_restrict_univ_prod_Ioo`).
   A section that is bounded on a box `[-R, R] × [0, 1]` and vanishes outside it lies in every `Lᵖ`
@@ -131,6 +132,13 @@ theorem stripMeasure_eq_prod :
     stripMeasure = (volume : Measure ℝ).prod (volume.restrict (Icc (0 : ℝ) 1)) := by
   unfold stripMeasure
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict, Measure.restrict_univ]
+
+/-- The strip measure is the product of Lebesgue measure on `ℝ` and on `(0, 1]`, the measure of
+paths on the segment: the two differ by the null line `ℝ × {0}`. -/
+theorem stripMeasure_eq_prod_Ioc :
+    stripMeasure = (volume : Measure ℝ).prod (volume.restrict (Ioc (0 : ℝ) 1)) := by
+  rw [stripMeasure_eq_prod, Measure.restrict_congr_set (μ := volume (α := ℝ))
+    (Ioc_ae_eq_Icc (a := (0 : ℝ)) (b := 1)).symm]
 
 /-- The strip measure is Lebesgue measure on the band `ℝ × [0, 1)`: the two differ by the null
 line `ℝ × {1}`. -/
@@ -226,6 +234,21 @@ theorem continuous_jet (hξ : ContDiff ℝ 1 ξ) : Continuous (jet ξ) := by
   have := hξ.continuous
   unfold jet
   fun_prop
+
+/-- The jet of a map that is `C¹` on an open set is continuous there. -/
+theorem continuousOn_jet {s : Set (ℝ × ℝ)} (hs : IsOpen s) (hξ : ContDiffOn ℝ 1 ξ s) :
+    ContinuousOn (jet ξ) s := by
+  have hd := hξ.continuousOn_fderiv_of_isOpen hs le_rfl
+  exact (hξ.continuousOn.prodMk ((hd.clm_apply continuousOn_const).prodMk
+    (hd.clm_apply continuousOn_const))).congr fun z _ ↦ jet_apply ξ z
+
+/-- The jet of a map that is `C¹` on an open set `s`, extended by zero off `s`, is almost
+everywhere strongly measurable for every measure. -/
+theorem aestronglyMeasurable_indicator_jet {s : Set (ℝ × ℝ)} (hs : IsOpen s)
+    (hξ : ContDiffOn ℝ 1 ξ s) {μ : Measure (ℝ × ℝ)} :
+    AEStronglyMeasurable (s.indicator (jet ξ)) μ :=
+  (aestronglyMeasurable_indicator_iff hs.measurableSet).2
+    ((continuousOn_jet hs hξ).aestronglyMeasurable hs.measurableSet)
 
 /-- The jet is additive on differentiable maps. -/
 theorem jet_add (hξ : Differentiable ℝ ξ) (hη : Differentiable ℝ η) :

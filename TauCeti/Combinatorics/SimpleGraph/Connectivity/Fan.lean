@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Connectivity
 import TauCeti.Combinatorics.SimpleGraph.Paths
 
 /-!

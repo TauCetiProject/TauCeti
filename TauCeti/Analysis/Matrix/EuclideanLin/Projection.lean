@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.Analysis.Normed.Lp.Matrix
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The orthogonal projector onto the column space of a matrix
@@ -29,6 +31,7 @@ left exactly when it annihilates `B`.
 * `Matrix.isStarProjection_rangeProj`: `rangeProj B` is a star projection.
 * `Matrix.rangeProj_mul_self`: `rangeProj B * B = B`.
 * `Matrix.exists_rangeProj_eq_mul`: `rangeProj B = B * M` for some `M`.
+* `Matrix.rank_rangeProj`: `rangeProj B` has the rank of `B`.
 * `Matrix.mul_rangeProj_conjTranspose`: `B * rangeProj Bᴴ = B`.
 * `Matrix.mul_rangeProj_eq_zero_iff`: `E * rangeProj B = 0 ↔ E * B = 0`.
 -/
@@ -91,6 +94,13 @@ theorem exists_rangeProj_eq_mul (B : Matrix n m 𝕜) : ∃ M : Matrix m n 𝕜,
   have h := congrArg Subtype.val (LinearMap.congr_fun hs (K.orthogonalProjectionOnto v))
   rw [toLpLin_mul_same, toEuclideanLin_rangeProj, LinearEquiv.apply_symm_apply]
   simpa using h.symm
+
+/-- The column-space projector of `B` has the rank of `B`. -/
+@[simp]
+theorem rank_rangeProj (B : Matrix n m 𝕜) : (rangeProj B).rank = B.rank := by
+  obtain ⟨M, hM⟩ := exists_rangeProj_eq_mul B
+  rw [hM]
+  exact rank_mul_eq_left_of_mul_mul_eq_self (by rw [← hM, rangeProj_mul_self])
 
 /-- The column-space projector of `Bᴴ`, the projector onto the row space of `B`, fixes `B` from
 the right. -/

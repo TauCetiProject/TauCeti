@@ -99,9 +99,7 @@ theorem exists_ne_zero_analyticAt_mul_div
     fun g h ↦ ((u (g, h)).isUnit.map (Scheme.ΓSpecIso (.of 𝕜)).hom.hom).ne_zero,
     fun {V} _ _ φ ψ w hφ hψ i j k l m hi hj ↦ ?_⟩
   have hpair : IsAnalyticFamilyAt (fun p ↦ pair (φ p, ψ p)) w :=
-    (isAnalyticFamilyAt_iff_of_isPullback hP (Over.tensorObj_hom A A).symm
-      (Over.w (snd A A))).2 ⟨(funext fun z ↦ h₁ (φ z, ψ z)) ▸ hφ,
-        (funext fun z ↦ h₂ (φ z, ψ z)) ▸ hψ⟩
+    hφ.pair hP (Over.tensorObj_hom A A).symm hψ
   let W (p : V) : (I × I) ⊕ ((I × I) × I) → 𝕜 :=
     Sum.elim (fun r ↦ (v (φ p) r.1 * v (ψ p) r.2) ^ 2) fun r ↦
       (Scheme.ΓSpecIso (.of 𝕜)).hom (u (φ p, ψ p)) *

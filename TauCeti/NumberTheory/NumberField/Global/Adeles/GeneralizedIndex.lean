@@ -82,7 +82,7 @@ def genIndex : 𝔸ᶠ[K] →*₀ ℚ where
   map_zero' := dite_eq_right not_isUnit_zero
   map_one' := by
     rw [dite_eq_left isUnit_one, IsUnit.unit_one, map_one, Units.val_one,
-      FractionalIdeal.absNorm_one]
+      map_one]
   map_mul' a b := by
     by_cases ha : IsUnit a
     · by_cases hb : IsUnit b

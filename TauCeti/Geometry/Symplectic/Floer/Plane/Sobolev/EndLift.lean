@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.JetOperator
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
 import TauCeti.Geometry.Symplectic.Floer.Plane.Linearization
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.BandChart
@@ -33,7 +34,10 @@ into its end.
   of `J` by a unit vector (`TauCeti.AlmostComplexStructure.rotation`), so it is invertible, with
   inverse the rotation of `-J` (`TauCeti.AlmostComplexStructure.rotation_comp_rotation_neg`), has
   norm at most `1 + ‖J‖` and depends `1`-Lipschitz on `J`
-  (`TauCeti.AlmostComplexStructure.norm_rotation_sub_rotation_le`).
+  (`TauCeti.AlmostComplexStructure.norm_rotation_sub_rotation_le`). So composing an essentially
+  bounded coefficient field with the rotation of a field of structures changes neither the
+  Fredholm property nor the index of its jet operator
+  (`TauCeti.Floer.PSSPlane.isFredholm_and_index_jetOperator_endRotation_comp`).
 * **The operator in the end lift.** Where the structures are `J_e(t)` and the perturbation is that
   of the plane, beyond the height `2` of the end, the coefficient field of `D_u` read through the
   transfer differs from the rotation of `J_e(t, u)` composed with the coefficient field of the
@@ -75,8 +79,9 @@ public section
 
 noncomputable section
 
-open Set Function Real
+open Set Function Real MeasureTheory
 open TauCeti.Complex (realChart)
+open scoped ENNReal
 
 namespace TauCeti.Floer.PSSPlane
 
@@ -94,7 +99,8 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 (`TauCeti.Floer.PSSPlane.endLiftScale_inv_smul_fderiv_realChart_positive`), so this is
 `r⁻¹ (a + b J)` for `(a, b) = dφ (1, 0)`: the rotation by which the linearized operator of the
 plane, read along `φ`, differs from the linearized operator of the end datum. It is invertible,
-with inverse the rotation of `-J` (`TauCeti.AlmostComplexStructure.rotation_comp_rotation_neg`). -/
+with inverse the rotation of `-J` (`TauCeti.Floer.PSSPlane.endRotation_comp_endRotation_neg`,
+`TauCeti.Floer.PSSPlane.endRotation_neg_comp_endRotation`). -/
 def endRotation (J : AlmostComplexStructure V) (t : ℝ) : V →L[ℝ] V :=
   J.rotation (Real.cos (2 * π * t), Real.sin (2 * π * t))
 
@@ -120,6 +126,27 @@ theorem endRotation_neg_comp_endRotation (J : AlmostComplexStructure V) (t : ℝ
     (endRotation (-J) t).comp (endRotation J t) = ContinuousLinearMap.id ℝ V := by
   rw [endRotation_def, endRotation_def]
   exact J.rotation_neg_comp_rotation (Real.cos_sq_add_sin_sq _)
+
+/-- **Rotating by the end lift keeps a jet operator Fredholm of the same index.** For a field `L`
+of almost complex structures on the cylinder, the rotation `cos (2π t) + sin (2π t) L(s, t)` of
+the end lift is invertible, with inverse the rotation of `-L(s, t)`, so composing an essentially
+bounded coefficient field with it changes neither the Fredholm property nor the index of its
+operator on a space of jets mapped in by `ι`. -/
+theorem isFredholm_and_index_jetOperator_endRotation_comp {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {μ : Measure (ℝ × ℝ)} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+    {L : ℝ × ℝ → AlmostComplexStructure V} {N : ℝ × ℝ → V × V × V →L[ℝ] V}
+    (hR : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (L ζ) ζ.2) ∞ μ)
+    (hR' : MemLp (fun ζ : ℝ × ℝ ↦ endRotation (-L ζ) ζ.2) ∞ μ) (hN : MemLp N ∞ μ)
+    {ι : X →L[ℝ] Lp (V × V × V) p μ} (h : ((jetOperator p μ N).comp ι).IsFredholm) :
+    ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).IsFredholm ∧
+      ((jetOperator p μ fun ζ ↦ (endRotation (L ζ) ζ.2).comp (N ζ)).comp ι).index =
+        ((jetOperator p μ N).comp ι).index := by
+  have h₁ : ∀ᵐ ζ ∂μ, (endRotation (L ζ) ζ.2).comp (endRotation (-L ζ) ζ.2) =
+      ContinuousLinearMap.id ℝ V := .of_forall fun ζ ↦ endRotation_comp_endRotation_neg _ _
+  have h₂ : ∀ᵐ ζ ∂μ, (endRotation (-L ζ) ζ.2).comp (endRotation (L ζ) ζ.2) =
+      ContinuousLinearMap.id ℝ V := .of_forall fun ζ ↦ endRotation_neg_comp_endRotation _ _
+  exact ⟨isFredholm_jetOperator_comp_comp hR hR' hN h₁ h₂ h,
+    index_jetOperator_comp_comp hR hR' hN h₁ h₂ ι⟩
 
 /-- **The rotation part of the end lift.** For `(a, b) = dφ (1, 0)` and the conformal scale `r` of
 the end lift `φ` at `ζ = (s, t)`, the map `r⁻¹ (a + b J)` is the rotation of `J` at `t`. -/

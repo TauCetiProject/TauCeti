@@ -10,9 +10,11 @@ public import Mathlib.RingTheory.Polynomial.Chebyshev
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.GaussPolynomial
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
 import TauCeti.Analysis.SpecialFunctions.Jacobi.Legendre
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
+import TauCeti.RingTheory.Polynomial.Jacobi.Derivative
 import TauCeti.RingTheory.Polynomial.CyclicInvariants.SemiInvariant
 
 /-!
@@ -52,6 +54,10 @@ and `4` it is the Chebyshev polynomial `T_l`, the Legendre polynomial `P_l = P_l
 * `TauCeti.derivative_zonalPolynomial`: `ω_{n,l+1}' = ((l + 1)(l + n - 1)/(n - 1)) ω_{n+2,l}`.
 * `TauCeti.zonalPolynomial_ode`: the differential equation
   `(1 - t²) ω'' - (n - 1) t ω' + l(l + n - 2) ω = 0` for `n ≠ 1`.
+* `TauCeti.eq_C_mul_zonalPolynomial_of_ode`: for `n ≠ 1`, every polynomial solution `P` of that
+  differential equation is `P(1) ω_{n,l}`.
+* `TauCeti.zonalPolynomial_eq_C_mul_jacobi`: `ω_{n,l} = (l! / ((n-1)/2)_l) P_l^{(α,α)}` with
+  `α = (n - 3)/2`, for `n ≠ 1`.
 * `TauCeti.zonalPolynomial_two`, `TauCeti.zonalPolynomial_three`,
   `TauCeti.zonalPolynomial_four`: `ω_{2,l} = T_l`, `ω_{3,l} = P_l^{(0,0)}` and
   `(l + 1) ω_{4,l} = U_l`.
@@ -112,6 +118,11 @@ theorem zonalPolynomial_def (n l : ℕ) :
 theorem zonalPolynomial_zero_right (n : ℕ) : zonalPolynomial n 0 = 1 := by
   simp [zonalPolynomial_def]
 
+/-- In dimension one the lower parameter is zero, so only the constant term survives. -/
+@[simp]
+theorem zonalPolynomial_one_left (l : ℕ) : zonalPolynomial 1 l = 1 := by
+  simp [zonalPolynomial_def, Finset.sum_range_succ', ascPochhammer_eval_zero]
+
 /-- `ω_{n,l}(1) = 1`, for every `n`. -/
 @[simp]
 theorem zonalPolynomial_eval_one (n l : ℕ) : (zonalPolynomial n l).eval 1 = 1 := by
@@ -159,6 +170,18 @@ private theorem natCast_ne_neg_upperParameter {n l : ℕ} (hn : 2 ≤ n) (j : �
   have : (0 : ℝ) ≤ j := j.cast_nonneg
   intro h
   linarith
+
+/-- For `n ≠ 1` the lower parameter `(n - 1)/2` is not a nonpositive integer: it is `-1/2` for
+`n = 0` and positive for `n ≥ 2`. -/
+private theorem natCast_ne_neg_lowerParameter_of_ne_one {n : ℕ} (hn : n ≠ 1) (k : ℕ) :
+    (k : ℝ) ≠ -(((n : ℝ) - 1) / 2) := by
+  intro h
+  rcases Nat.lt_or_gt_of_ne hn with hn | hn
+  · obtain rfl : n = 0 := by omega
+    have hreal : ((2 * k : ℕ) : ℝ) = 1 := by push_cast; linarith
+    have h2 : 2 * k = 1 := by exact_mod_cast hreal
+    omega
+  · exact natCast_ne_neg_lowerParameter hn k h
 
 /-! ### Parity and degree -/
 
@@ -235,6 +258,23 @@ theorem derivative_zonalPolynomial (n l : ℕ) :
   rw [hC]
   ring
 
+/-- **Change of variables.** The substitution `s = (1 - t)/2` turns Gauss's equation with the
+parameters `(-l, l + n - 2; (n - 1)/2)` of `ω_{n,l}` into the differential equation
+`(1 - t²) P'' - (n - 1) t P' + l(l + n - 2) P = 0`: for `P(t) = R((1 - t)/2)` the operator of the
+latter applied to `P` is the Gauss operator applied to `R`, composed with the substitution. -/
+private theorem zonalODE_comp_eq (n l : ℕ) (R : ℝ[X]) :
+    (1 - X ^ 2) * derivative (derivative (R.comp (C (1 / 2) * (1 - X)))) -
+        C ((n : ℝ) - 1) * X * derivative (R.comp (C (1 / 2) * (1 - X))) +
+      C ((l : ℝ) * ((l : ℝ) + n - 2)) * R.comp (C (1 / 2) * (1 - X)) =
+    (X * (1 - X) * derivative (derivative R) +
+        (C (((n : ℝ) - 1) / 2) - C (-(l : ℝ) + ((l : ℝ) + n - 2) + 1) * X) * derivative R -
+      C (-(l : ℝ) * ((l : ℝ) + n - 2)) * R).comp (C (1 / 2) * (1 - X)) := by
+  refine Polynomial.funext fun t ↦ ?_
+  simp only [derivative_comp, derivative_mul, derivative_C, derivative_sub, derivative_one,
+    derivative_X, derivative_neg, zero_mul, zero_add, zero_sub, neg_zero, mul_zero, eval_mul,
+    eval_sub, eval_add, eval_comp, eval_C, eval_X, eval_one, eval_pow, eval_neg]
+  ring
+
 /-- **Differential equation.** For `n ≠ 1`,
 `(1 - t²) ω'' - (n - 1) t ω' + l(l + n - 2) ω = 0`: Gauss's hypergeometric equation in the
 variable `s = (1 - t)/2`. For `n = 1` the lower parameter `(n - 1)/2` vanishes and the equation
@@ -243,25 +283,46 @@ theorem zonalPolynomial_ode {n : ℕ} (hn : n ≠ 1) (l : ℕ) :
     (1 - X ^ 2) * derivative (derivative (zonalPolynomial n l)) -
         C ((n : ℝ) - 1) * X * derivative (zonalPolynomial n l) +
       C ((l : ℝ) * ((l : ℝ) + n - 2)) * zonalPolynomial n l = 0 := by
-  -- the lower parameter `(n - 1)/2` is not a nonpositive integer
-  have hc (k : ℕ) : (k : ℝ) ≠ -(((n : ℝ) - 1) / 2) := by
-    intro h
-    rcases Nat.lt_or_gt_of_ne hn with hn | hn
-    · obtain rfl : n = 0 := by omega
-      have hreal : ((2 * k : ℕ) : ℝ) = 1 := by push_cast; linarith
-      have h2 : 2 * k = 1 := by exact_mod_cast hreal
-      omega
-    · have : (2 : ℝ) ≤ n := by exact_mod_cast hn
-      have : (0 : ℝ) ≤ k := k.cast_nonneg
-      linarith
-  have hG := gaussEquation_ordinaryHypergeometricPolynomial l (b := (l : ℝ) + n - 2) hc
-  rw [zonalPolynomial_eq_comp]
-  refine Polynomial.funext fun t ↦ ?_
-  have h := congrArg (eval (1 / 2 * (1 - t))) hG
-  simp only [derivative_comp, derivative_mul, derivative_C, derivative_sub, derivative_one,
-    derivative_X, derivative_neg, zero_mul, zero_add, zero_sub, neg_zero, mul_zero, eval_mul,
-    eval_sub, eval_add, eval_comp, eval_C, eval_X, eval_one, eval_pow, eval_neg, eval_zero] at h ⊢
-  linear_combination h
+  rw [zonalPolynomial_eq_comp, zonalODE_comp_eq, gaussEquation_ordinaryHypergeometricPolynomial l
+    (natCast_ne_neg_lowerParameter_of_ne_one hn), zero_comp]
+
+/-- **Uniqueness for the differential equation.** For `n ≠ 1`, every polynomial solution `P` of
+`(1 - t²) P'' - (n - 1) t P' + l(l + n - 2) P = 0` is `P(1) ω_{n,l}`: in the variable
+`s = (1 - t)/2` the equation is Gauss's equation, whose polynomial solutions are determined by their
+constant term. -/
+theorem eq_C_mul_zonalPolynomial_of_ode {n : ℕ} (hn : n ≠ 1) {l : ℕ} {P : ℝ[X]}
+    (hP : (1 - X ^ 2) * derivative (derivative P) - C ((n : ℝ) - 1) * X * derivative P +
+      C ((l : ℝ) * ((l : ℝ) + n - 2)) * P = 0) :
+    P = C (P.eval 1) * zonalPolynomial n l := by
+  set R := P.comp (1 - C 2 * X) with hRdef
+  -- `t ↦ 1 - 2t` and `t ↦ (1 - t)/2` are inverse
+  have hPR : P = R.comp (C (1 / 2) * (1 - X)) := by
+    have h : (1 - C 2 * X : ℝ[X]).comp (C (1 / 2) * (1 - X)) = X := by
+      have h2 : (C 2 : ℝ[X]) * C (1 / 2) = 1 := by
+        rw [← C_mul]
+        norm_num
+      simp only [sub_comp, one_comp, mul_comp, C_comp, X_comp]
+      linear_combination (X - 1) * h2
+    rw [hRdef, comp_assoc, h, comp_X]
+  -- so `R(s) = P(1 - 2s)` solves Gauss's equation with the parameters of `ω_{n,l}`
+  have hR : X * (1 - X) * derivative (derivative R) +
+      (C (((n : ℝ) - 1) / 2) - C (-(l : ℝ) + ((l : ℝ) + n - 2) + 1) * X) * derivative R -
+        C (-(l : ℝ) * ((l : ℝ) + n - 2)) * R = 0 := by
+    rw [hPR, zonalODE_comp_eq] at hP
+    refine Polynomial.funext fun s ↦ ?_
+    have hs : eval (1 - 2 * s) (C (1 / 2) * (1 - X) : ℝ[X]) = s := by
+      simp only [eval_mul, eval_C, eval_sub, eval_one, eval_X]
+      ring
+    simpa only [eval_comp, hs, eval_zero] using congrArg (eval (1 - 2 * s)) hP
+  have hRF : R = C (R.coeff 0) *
+      ordinaryHypergeometricPolynomial l ((l : ℝ) + n - 2) (((n : ℝ) - 1) / 2) := by
+    ext k
+    rw [coeff_C_mul, coeff_ordinaryHypergeometricPolynomial,
+      coeff_eq_coeff_zero_mul_of_gaussEquation (natCast_ne_neg_lowerParameter_of_ne_one hn) hR k]
+  have hR0 : R.coeff 0 = P.eval 1 := by
+    rw [coeff_zero_eq_eval_zero, hRdef, eval_comp]
+    simp
+  conv_lhs => rw [hPR, hRF, mul_comp, C_comp, ← zonalPolynomial_eq_comp, hR0]
 
 /-! ### The hypergeometric form and the special dimensions -/
 
@@ -305,5 +366,40 @@ theorem zonalPolynomial_four (l : ℕ) :
   congr 1
   · simp
   · congr 2 <;> push_cast <;> ring
+
+/-- The zonal polynomial is a multiple of a Jacobi polynomial with equal parameters: for `n ≠ 1`,
+`ω_{n,l} = (l! / ((n - 1)/2)_l) P_l^{(α,α)}` with `α = (n - 3)/2`. At `n = 0`, where the zonal
+polynomial has no spherical interpretation, this is an algebraic identity. -/
+theorem zonalPolynomial_eq_C_mul_jacobi {n : ℕ} (hn : n ≠ 1) (l : ℕ) :
+    zonalPolynomial n l = C (l ! / (ascPochhammer ℝ l).eval (((n : ℝ) - 1) / 2)) *
+      jacobi (((n : ℝ) - 3) / 2) (((n : ℝ) - 3) / 2) l := by
+  induction l generalizing n with
+  | zero => simp
+  | succ l ih =>
+    have h₅ : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast hn)
+    have h₃ : (ascPochhammer ℝ (l + 1)).eval (((n : ℝ) - 1) / 2) =
+        ((n : ℝ) - 1) / 2 * (ascPochhammer ℝ l).eval (((n : ℝ) - 1) / 2 + 1) := by
+      rw [ascPochhammer_succ_eval, ascPochhammer_eval_succ]
+    have h₄ : (ascPochhammer ℝ l).eval (((n : ℝ) - 1) / 2 + 1) ≠ 0 :=
+      (ascPochhammer_pos l _ (by linarith [n.cast_nonneg (α := ℝ)])).ne'
+    refine eq_of_derivative_eq_of_eval_eq 1 ?_ ?_
+    · have h₁ : (((n + 2 : ℕ) : ℝ) - 3) / 2 = ((n : ℝ) - 3) / 2 + 1 := by push_cast; ring
+      have h₂ : (((n + 2 : ℕ) : ℝ) - 1) / 2 = ((n : ℝ) - 1) / 2 + 1 := by push_cast; ring
+      rw [derivative_zonalPolynomial, derivative_C_mul, derivative_jacobi, ih (by omega), h₁, h₂,
+        h₃]
+      simp only [← Rat.cast_smul_eq_qsmul ℝ, smul_eq_C_mul, ← mul_assoc, ← C_mul]
+      congr 2
+      rw [Nat.factorial_succ]
+      push_cast
+      field_simp
+      ring
+    · have h₁ : ((n : ℝ) - 3) / 2 + 1 = ((n : ℝ) - 1) / 2 := by ring
+      have h₂ : (ascPochhammer ℝ (l + 1)).eval (((n : ℝ) - 1) / 2) ≠ 0 :=
+        h₃ ▸ mul_ne_zero (div_ne_zero h₅ two_ne_zero) h₄
+      have h₆ : ((l + 1)! : ℝ) ≠ 0 := by positivity
+      rw [zonalPolynomial_eval_one, eval_mul, eval_C, eval_one_jacobi, h₁, Rat.smul_def,
+        ← eval_eq_smeval]
+      push_cast
+      field_simp
 
 end TauCeti

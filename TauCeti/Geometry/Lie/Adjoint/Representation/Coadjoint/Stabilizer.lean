@@ -86,6 +86,8 @@ of `T`.
   the Lie algebra of `G_ν` has the dimension of `𝔤_ν`.
 * `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation`: the
   differential at `1` of the inclusion `G_ν → G` maps the Lie algebra of `G_ν` onto `𝔤_ν`.
+* `TauCeti.Lie.groupLieAlgebraMap_mem_lieAnnihilator`: the differential at `1` of any group
+  homomorphism into `G_ν` takes values in `𝔤_ν`.
 * `Module.Dual.lieAnnihilator_eq_top_of_mem_invariants`: a label fixed by the coadjoint action has
   `𝔤_ν = 𝔤`.
 * `TauCeti.Lie.apply_lie_eq_zero_of_apply_adjointContinuousLinearMap_eq`: a linear map `L` with
@@ -303,6 +305,31 @@ theorem range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation {F :
   rw [hrange, lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
       BoundarylessManifold.isInteriorPoint]
   exact Submodule.map_comap_eq_of_surjective e.surjective _
+
+omit [T2Space G] in
+/-- **A homomorphism into the coadjoint stabilizer has its differential in the infinitesimal
+stabilizer.** If a group homomorphism `φ : K → G` takes values in `G_ν`, then its differential at
+`1` takes values in `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`: each component `g ↦ (Ad*_g ν) η` is constant along
+`φ`, and its derivative at `1` in the direction `ζ` is `ν ⁅η, ζ⁆`. (Where `φ` is not
+differentiable at `1`, its differential is `0` by convention.) -/
+theorem groupLieAlgebraMap_mem_lieAnnihilator {F HK : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [TopologicalSpace HK] {J : ModelWithCorners ℝ F HK} {K : Type*}
+    [TopologicalSpace K] [ChartedSpace HK K] [Group K] {φ : K →* G}
+    (hφν : ∀ k, φ k ∈ (coadjointRepresentation ℝ I G).stabilizer ν) (ξ : GroupLieAlgebra J K) :
+    φ.groupLieAlgebraMap J I ξ ∈ lieAnnihilator ℝ (GroupLieAlgebra I G) ν := by
+  by_cases hφ : MDifferentiableAt J I φ 1
+  swap
+  · rw [MonoidHom.groupLieAlgebraMap_apply, mfderiv_zero_of_not_mdifferentiableAt hφ]
+    exact zero_mem _
+  rw [mem_lieAnnihilator]
+  ext η
+  have hconst : (fun g : G ↦ coadjointRepresentation ℝ I G g ν η) ∘ φ = fun _ ↦ ν η :=
+    funext fun k ↦ by rw [Function.comp_apply, Representation.mem_stabilizer.1 (hφν k)]
+  have h := mvfderiv_comp_apply_of_eq (1 : K)
+    ((contMDiff_coadjointRepresentation_apply ν η).mdifferentiableAt (by simp)) hφ (map_one φ) ξ
+  rw [hconst, mvfderiv_const] at h
+  rw [Module.Dual.lie_apply_eq_apply_lie, LinearMap.zero_apply, MonoidHom.groupLieAlgebraMap_apply]
+  simpa using (h.trans (mvfderiv_coadjointRepresentation_apply_one ν η _)).symm
 
 /-! ### Covectors of an invariant form -/
 

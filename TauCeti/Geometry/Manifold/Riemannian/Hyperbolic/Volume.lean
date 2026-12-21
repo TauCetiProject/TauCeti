@@ -109,7 +109,7 @@ theorem hypVolumeOfMetric_eq_of_mostow [BoundarylessManifold I M]
       let _ : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
         IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
           (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-      rw [riemannianTotalVolume_def, Set.univ_eq_empty_iff.mpr hM, MeasureTheory.measureReal_empty]
+      exact riemannianTotalVolume_of_isEmpty
     rw [h0, h0]
   · let _ : ConnectedSpace M := ⟨hM⟩
     obtain ⟨Φ⟩ := h.isometry (hdim := hdim) g g'

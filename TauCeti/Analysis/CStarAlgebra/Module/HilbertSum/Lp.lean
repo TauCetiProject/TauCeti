@@ -60,7 +60,8 @@ variable (A E)
 C⋆-module sum. This is not in general an isometry or a surjection. -/
 noncomputable def toHilbertSum : lp E 2 →L[ℂ] TauCeti.hilbertSum A E :=
   LinearMap.mkContinuous
-    { toFun := fun x ↦ ⟨x, TauCeti.mem_hilbertSum_iff.mpr (lp.memℓp x).summable_inner_self⟩
+    { toFun := fun x ↦ ⟨(⇑x : ∀ i, E i),
+        TauCeti.mem_hilbertSum_iff.mpr (lp.memℓp x).summable_inner_self⟩
       map_add' := fun _ _ ↦ TauCeti.hilbertSum.ext fun _ ↦ rfl
       map_smul' := fun _ _ ↦ TauCeti.hilbertSum.ext fun _ ↦ rfl }
     1 fun x ↦ by

@@ -17,7 +17,6 @@ import TauCeti.Analysis.Contour.Residue.Assembly
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Reparam
 import TauCeti.Analysis.Contour.Winding.Number.Reverse
 import TauCeti.Analysis.Meromorphic.Order
-import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Finset.Basic
 import TauCeti.Analysis.Contour.Crossing.Finiteness
 import TauCeti.Analysis.Contour.FlatnessOne
@@ -253,7 +252,8 @@ private theorem hungerbuhlerWasem_residueTheorem_of_meromorphicAt {f : ℂ → �
     (hA.mono hsub) hB
   have hsum : ∑ s ∈ S.filter (· ∈ U), windingNumber γ a b s * residue f s =
       ∑ s ∈ S, windingNumber γ a b s * residue f s :=
-    Finset.sum_filter_mem_mul_eq S U fun s hsU ↦ isNullHomologous_iff.mp hnull s hsU
+    Finset.sum_filter_of_ne fun s _ hne ↦
+      by_contra fun hsU ↦ left_ne_zero_of_mul hne (isNullHomologous_iff.mp hnull s hsU)
   rwa [PolarPartDecomposition.intervalIntegral_deriv_smul_analyticRemainder_eq_zero
     (PolarPartDecomposition.ofMeromorphic hf' hmero') hU
     hγ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval hγU hclosed hnull, zero_add, hsum] at h

@@ -92,28 +92,6 @@ variable {E E' V H H₁ H' M M' X : Type*}
   {j : SmoothAlmostComplexStructure I M} {j' : SmoothAlmostComplexStructure I₁ M'}
   {J : SmoothAlmostComplexStructure I' X}
 
-omit [IsManifold I ∞ M] [IsManifold I₁ ∞ M'] in
-/-- The normal maps of the square `id ∘ g = f ∘ φ` are complex linear: they intertwine the normal
-complex structures `J_N [w] = [J w]` of `g` and of `f`, since they are the identity on ambient
-representatives. -/
-private theorem normalMap_normalComplexStructureAt_of_comp_eq (hn : n ≠ 0) (hn' : n' ≠ 0)
-    (h : (f : M → X) ∘ φ = g) {x : M'}
-    (hJ : MapsTo (J (f (φ x))) (f.isImmersion.tangentRange (φ x) hn)
-      (f.isImmersion.tangentRange (φ x) hn))
-    (hJ' : MapsTo (J (g x)) (g.isImmersion.tangentRange x hn') (g.isImmersion.tangentRange x hn'))
-    (a : g.isImmersion.NormalSpace x hn') :
-    g.normalMap f (v := _root_.id) hn' hn (.of_eq h.symm)
-        (g.normalComplexStructureAt hn' J x hJ' a) =
-      f.normalComplexStructureAt hn J (φ x) hJ
-        (g.normalMap f (v := _root_.id) hn' hn (.of_eq h.symm) a) := by
-  obtain ⟨w, rfl⟩ := g.isImmersion.normalClass_surjective x hn' a
-  rw [normalComplexStructureAt_normalClass, normalMap_normalClass, normalMap_normalClass,
-    normalComplexStructureAt_normalClass, mfderiv_id]
-  -- Both sides are normal classes of `J (g x) w`, once `g x` is read as `f (φ x)`.
-  congr 1
-  rw [← h, Function.comp_apply]
-  rfl
-
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [FiniteDimensional ℝ V]
   [I.Boundaryless] [I₁.Boundaryless] [I'.Boundaryless]
@@ -184,10 +162,7 @@ private theorem cauchyRiemannLinearization_normalChartLift_comp (hn : n ≠ 0)
       f.normalChartLinearization hn j J ν (φ x) (mfderiv I₁ I φ x w) := by
   have hφd : MDifferentiableAt I₁ I φ x := hφ.mdifferentiableAt
   -- The coordinate expression of `g` is that of `f` composed with that of `φ` near the centre.
-  have hc := writtenInExtChartAt_comp (I := I₁) (I' := I) (I'' := I') (g := f) (s := univ)
-    (hφd.continuousAt.continuousWithinAt (x := x))
-  simp only [preimage_univ, univ_inter, ModelWithCorners.Boundaryless.range_eq_univ,
-    nhdsWithin_univ] at hc
+  have hc := hφd.continuousAt.writtenInExtChartAt_comp (I := I₁) (I' := I) (I'' := I') (g := f)
   rw [h] at hc
   set c' := extChartAt I₁ x x
   set ψ := writtenInExtChartAt I₁ I x φ
@@ -343,7 +318,8 @@ theorem normalMap_fiberEquiv_normalCauchyRiemannOperator (hn : n ≠ 0) (hn' : n
   have hνR' := (g.normalComplexStructure hn' J hdim' hJ').mdifferentiableAt_section_fiberEquiv G'
     hJN' hν'
   rw [fiberEquiv_normalCauchyRiemannOperator_apply, fiberEquiv_normalCauchyRiemannOperator_apply,
-    map_smul, normalMap_normalComplexStructureAt_of_comp_eq hn hn' h (hJ (φ x)) (hJ' x),
+    map_smul, normalMap_normalComplexStructureAt (u := φ) (v := _root_.id) hn' hn (.of_eq h.symm)
+      (isPseudoholomorphicAt_id J _) (hJ' x) (hJ (φ x)),
     normalMap_normalClass_normalChartLinearization hn hn' h h2 h2' hdim hdim' hf hφ hdimE hνR hνR'
       hνν' w]
 

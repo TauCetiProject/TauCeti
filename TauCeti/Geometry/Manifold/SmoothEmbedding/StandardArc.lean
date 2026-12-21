@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Concordance
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Geometry.Manifold.Diffeomorph.Extend
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Deriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Prod.Basic
@@ -94,8 +94,7 @@ private theorem slabChart_apply (p : sphere (0 : E) 1) (y : EuclideanSpace ℝ (
 
 private theorem isOpenEmbedding_slabChart (p : sphere (0 : E) 1) :
     IsOpenEmbedding (slabChart (n := n) p) :=
-  ((stereographic' n p).symm.isOpenEmbedding (by simp)).prodMap
-    ⟨IsEmbedding.subtypeVal.comp Topology.isEmbedding_sigmoid, Real.range_sigmoid ▸ isOpen_Ioo⟩
+  ((stereographic' n p).symm.isOpenEmbedding (by simp)).prodMap Real.isOpenEmbedding_sigmoid
 
 private theorem isLocalDiffeomorph_slabChart (p : sphere (0 : E) 1) :
     IsLocalDiffeomorph 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × ℝ) ((𝓡 n).prod 𝓘(ℝ)) ∞

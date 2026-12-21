@@ -638,7 +638,7 @@ private theorem coord_compVectorWkpL_sum (b : Module.Basis ι ℝ V) (k : ℕ)
     ← ContinuousLinearMap.compLpL_apply, map_sum]
   simp only [ContinuousLinearMap.compLpL_compLpL, ContinuousLinearMap.comp_toSpanSingleton,
     LinearMap.coe_toContinuousLinearMap', coord_apply, repr_self, Finsupp.single_apply]
-  rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (by simp)]
+  rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [Ne.symm hij]) (by simp)]
   simp only [↓reduceIte,
     show ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ) = ContinuousLinearMap.id ℝ ℝ by ext; simp,
     ContinuousLinearMap.id_compLpL, ContinuousLinearMap.id_apply]

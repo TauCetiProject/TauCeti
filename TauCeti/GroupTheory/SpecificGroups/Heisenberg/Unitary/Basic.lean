@@ -27,6 +27,11 @@ Multiplication and inversion are inherited from the Heisenberg group, so the par
 nontrivial commutative ring with an involution the group is nontrivial
 (`TauCeti.HeisenbergGroup.nontrivial_unitarySubgroup`).
 
+The construction is functorial in the ring with its endomorphism. An injective ring homomorphism
+intertwining `σ` and `τ` whose range contains the fixed points of `τ ∘ τ` maps the unitary root
+subgroup for `σ` onto the one for `τ` (`TauCeti.HeisenbergGroup.map_unitarySubgroup`), since the
+coordinates of a unitary root element are fixed by `τ ∘ τ`.
+
 ## References
 
 * R. W. Carter, *Simple Groups of Lie Type*, Wiley (1972), Chapter 13.
@@ -97,6 +102,14 @@ theorem z_add_map_z (a : unitarySubgroup σ) :
   rw [y_eq a, map_map_x a] at hz
   linear_combination hz
 
+/-- The square of the endomorphism fixes the last coordinate of every unitary root element. -/
+@[simp]
+theorem map_map_z (a : unitarySubgroup σ) :
+    σ (σ (a : HeisenbergGroup R).z) = (a : HeisenbergGroup R).z := by
+  have h := congrArg σ (z_add_map_z a)
+  rw [map_add, map_mul, map_map_x a] at h
+  linear_combination h - z_add_map_z a
+
 end unitarySubgroup
 
 /-- A Heisenberg element preserves the signed reversal form exactly when `y = σ x`, `x = σ y`
@@ -120,6 +133,49 @@ theorem mem_unitarySubgroup_iff {a : HeisenbergGroup R} :
       linear_combination hz
     · fin_cases i <;> fin_cases j <;>
         simp [toMatrix_apply, Matrix.mul_apply, Fin.sum_univ_three, ← hx, ← hy] at hij ⊢
+
+section Map
+
+variable {S : Type*} [CommRing S] {τ : S →+* S} {f : R →+* S}
+
+/-- A ring homomorphism `f` with `f ∘ σ = τ ∘ f` carries the unitary root subgroup for `σ` into
+the unitary root subgroup for `τ`. -/
+theorem map_mem_unitarySubgroup (hf : ∀ r, f (σ r) = τ (f r)) {a : HeisenbergGroup R}
+    (ha : a ∈ unitarySubgroup σ) : map f a ∈ unitarySubgroup τ := by
+  obtain ⟨hy, hx, hz⟩ := mem_unitarySubgroup_iff.mp ha
+  refine mem_unitarySubgroup_iff.mpr ⟨?_, ?_, ?_⟩
+  · simp [← hf, ← hy]
+  · simp [← hf, ← hx]
+  · simp [← hf, ← map_add, ← map_mul, hz]
+
+/-- For an injective ring homomorphism `f` with `f ∘ σ = τ ∘ f`, a Heisenberg element lies in the
+unitary root subgroup for `σ` exactly when its image lies in the unitary root subgroup for `τ`. -/
+theorem map_mem_unitarySubgroup_iff (hf : ∀ r, f (σ r) = τ (f r)) (hinj : Function.Injective f)
+    {a : HeisenbergGroup R} : map f a ∈ unitarySubgroup τ ↔ a ∈ unitarySubgroup σ := by
+  refine ⟨fun ha ↦ ?_, map_mem_unitarySubgroup hf⟩
+  obtain ⟨hy, hx, hz⟩ := mem_unitarySubgroup_iff.mp ha
+  simp only [map_apply, ← hf, ← map_add, ← map_mul] at hy hx hz
+  exact mem_unitarySubgroup_iff.mpr ⟨hinj hy, hinj hx, hinj hz⟩
+
+/-- **The unitary root subgroup only depends on the fixed points of the squared endomorphism.**
+Let `f` be an injective ring homomorphism with `f ∘ σ = τ ∘ f` whose range contains every element
+fixed by `τ ∘ τ`. Then `f` maps the unitary root subgroup for `σ` onto the unitary root subgroup
+for `τ`: the coordinates of a unitary root element are fixed by `τ ∘ τ`. -/
+theorem map_unitarySubgroup (hf : ∀ r, f (σ r) = τ (f r)) (hinj : Function.Injective f)
+    (hrange : ∀ s, τ (τ s) = s → s ∈ Set.range f) :
+    (unitarySubgroup σ).map (map f) = unitarySubgroup τ := by
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun a ↦ map_mem_unitarySubgroup hf) ?_
+  intro b hb
+  obtain ⟨x, hx⟩ := hrange _ (unitarySubgroup.map_map_x ⟨b, hb⟩)
+  obtain ⟨z, hz⟩ := hrange _ (unitarySubgroup.map_map_z ⟨b, hb⟩)
+  have hmap : map f ⟨x, σ x, z⟩ = b := by
+    ext
+    · simpa using hx
+    · simpa [hf, hx] using (unitarySubgroup.y_eq ⟨b, hb⟩).symm
+    · simpa using hz
+  exact ⟨⟨x, σ x, z⟩, (map_mem_unitarySubgroup_iff hf hinj).mp (hmap ▸ hb), hmap⟩
+
+end Map
 
 variable (hσ : Function.Involutive σ)
 

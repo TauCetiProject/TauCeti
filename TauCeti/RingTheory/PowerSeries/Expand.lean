@@ -39,12 +39,16 @@ finite field with `q` elements, the iterates of `expand q` are the `q ^ j`-th po
 * `PowerSeries.toMvPowerSeries_expand`: embedding in one coordinate commutes with expansion.
 * `PowerSeries.expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one`: the geometric series `∑ aⁿ Xᵖⁿ`
   inverts `1 - a Xᵖ`.
+* `PowerSeries.mk_sum_antidiagonal_pow_mul_sum_filter_le`: the series with coefficients
+  `∑_(k + m = n) yᵏ ∑_(i + j = m, i ≤ k) hᵢ aⱼ` is `(∑ yᵏ Xᵏ) (∑ hᵢ yⁱ X²ⁱ) (∑ aⱼ Xʲ)`.
 * `PowerSeries.coeff_prod_expand`: the `n`-th coefficient of `∏ c ∈ s, f c (X ^ m c)` is the sum
   over `l ∈ s.weightedFinsuppAntidiag m n` of `∏ c ∈ s, coeff (l c) (f c)`.
 * `PowerSeries.coeff_prod_expand_of_subset`: adjoining factors with `n < m c` and constant term
   `1` does not change the `n`-th coefficient.
 * `PowerSeries.X_pow_dvd_expand_sub_C_constantCoeff`: an expanded series agrees with its
   constant coefficient modulo the corresponding power of `X`.
+* `PowerSeries.map_expand_sub_self_eq_zero`: a ring homomorphism sending `f` to a constant sends
+  `f (X ^ p) - f` to `0`.
 * `PowerSeries.linearIndependent_expand_of_exists_coeff_ne_zero`,
   `PowerSeries.linearIndependent_expand_iff`: over a commutative ring without zero divisors, the
   expansions `f (X ^ d)` over `d : ℕ+` are linearly independent when `f` has a nonzero coefficient
@@ -149,6 +153,39 @@ theorem expand_mk_pow_mul_one_sub_C_mul_X_pow_eq_one (p : ℕ) (hp : p ≠ 0) (a
   simpa [expand_C] using congrArg (expand p hp)
     (TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one a)
 
+/-- **A truncated convolution as a product of power series**: for sequences `h` and `a`,
+`∑ₙ (∑_(k + m = n) yᵏ ∑_(i + j = m, i ≤ k) hᵢ aⱼ) Xⁿ` is the product of `∑ₖ yᵏ Xᵏ`,
+`∑ᵢ hᵢ yⁱ X²ⁱ` and `∑ⱼ aⱼ Xʲ`. -/
+theorem mk_sum_antidiagonal_pow_mul_sum_filter_le (y : R) (h a : ℕ → R) :
+    mk (fun n ↦ ∑ p ∈ Finset.antidiagonal n, y ^ p.1 *
+        ∑ q ∈ Finset.antidiagonal p.2 with q.1 ≤ p.1, h q.1 * a q.2) =
+      mk (y ^ ·) * (expand 2 two_ne_zero (rescale y (mk h)) * mk a) := by
+  ext n
+  simp only [coeff_mk, coeff_mul, coeff_expand, coeff_rescale, ite_mul, zero_mul,
+    ← Finset.sum_filter, Finset.mul_sum, Finset.sum_sigma']
+  -- Substitute `k = i + k'`: the factor `yᵏ` splits as `yⁱ yᵏ'`, and `n = k' + 2 i + j`.
+  refine Finset.sum_nbij' (fun t ↦ ⟨(t.1.1 - t.2.1, t.1.2 + t.2.1), (2 * t.2.1, t.2.2)⟩)
+    (fun t ↦ ⟨(t.1.1 + t.2.1 / 2, t.1.2 - t.2.1 / 2), (t.2.1 / 2, t.2.2)⟩) ?_ ?_ ?_ ?_ ?_
+  · rintro ⟨⟨k, m⟩, i, j⟩ ht
+    simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_antidiagonal,
+      dvd_mul_right, and_true] at ht ⊢
+    omega
+  · rintro ⟨⟨k, m⟩, i, j⟩ ht
+    simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_antidiagonal] at ht ⊢
+    omega
+  · rintro ⟨⟨k, m⟩, i, j⟩ ht
+    simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_antidiagonal] at ht
+    simp [Nat.sub_add_cancel ht.2.2]
+  · rintro ⟨⟨k, m⟩, i, j⟩ ht
+    simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_antidiagonal] at ht
+    obtain ⟨-, hm, i, rfl⟩ := ht
+    have hi : m - i + i = m := by omega
+    simp [hi]
+  · rintro ⟨⟨k, m⟩, i, j⟩ ht
+    simp only [Finset.mem_sigma, Finset.mem_filter, Finset.mem_antidiagonal] at ht
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' ht.2.2
+    simp [pow_add, mul_assoc]
+
 /-- **Expansion of a product of expanded power series**: the `n`-th coefficient of
 `∏ c ∈ s, f c (X ^ m c)` is the sum, over all `l ∈ s.weightedFinsuppAntidiag m n`, of the products
 `∏ c ∈ s, coeff (l c) (f c)`. -/
@@ -230,6 +267,12 @@ theorem X_pow_dvd_expand_sub_C_constantCoeff (p : ℕ) (hp : p ≠ 0) (f : R⟦X
   obtain ⟨g, hg⟩ := X_dvd_iff.2 (by simp : constantCoeff (f - C (constantCoeff f)) = 0)
   refine ⟨expand p hp g, ?_⟩
   rw [← expand_C p hp, ← map_sub, hg, map_mul, expand_X]
+
+/-- If a ring homomorphism sends the series `φ` to a constant, it sends `φ (X ^ p) - φ` to `0`,
+since expansion fixes constants. -/
+theorem map_expand_sub_self_eq_zero {S : Type*} [CommRing S] (p : ℕ) (hp : p ≠ 0)
+    {f : R →+* S} {φ : R⟦X⟧} {c : S} (h : φ.map f = C c) : (expand p hp φ - φ).map f = 0 := by
+  rw [map_sub, map_expand, h, expand_C, sub_self]
 
 /-- **Linear independence of expanded power series.** Over a commutative ring without zero divisors,
 if `f` has a nonzero coefficient of positive degree, then the expanded series `f (X ^ d)` for

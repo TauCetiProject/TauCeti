@@ -77,7 +77,15 @@ For the enlarged cutoffs `Ψⱼ = ∑_{j + 1 - L ≤ k < j + L} ψₖ`, see
   `ContDiffBump.exists_one_le_mul_sum_sq_inhomogeneousLittlewoodPaley`: it is bounded below by a
   positive constant.
 * `ContDiffBump.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_inhomogeneousLittlewoodPaley`: on
-  the support of `ψⱼ`, `(1 + ‖ξ‖ ^ 2) ^ (t / 2) ≤ c (2^j) ^ t` with `c` independent of `j`.
+  the support of `ψⱼ`, `(1 + ‖ξ‖ ^ 2) ^ (t / 2) ≤ c (2^j) ^ t` with `c` independent of `j`, and
+  the reverse bound
+  `exists_rpow_le_mul_one_add_norm_sq_rpow_of_mem_tsupport_inhomogeneousLittlewoodPaley`.
+* `ContDiffBump.exists_tsum_rpow_mul_inhomogeneousLittlewoodPaley_sq_le` and
+  `exists_one_add_norm_sq_rpow_sq_le_mul_tsum_rpow_mul_inhomogeneousLittlewoodPaley_sq`:
+  the power-weighted sum of squares `∑ⱼ ((2^j)^s ψⱼ ξ)²`, summable by
+  `ContDiffBump.summable_rpow_mul_inhomogeneousLittlewoodPaley_sq`, is comparable to
+  `((1 + ‖ξ‖²)^{s/2})²`, uniformly in `ξ`. This is the pointwise statement behind
+  `B^s_{2,2} = H^{s,2}`.
 * `ContDiffBump.exists_norm_iteratedFDeriv_inhomogeneousLittlewoodPaley_le`: the uniform rescaled
   derivative bounds for the inhomogeneous partition, and
   `ContDiffBump.exists_norm_iteratedFDeriv_inhomogeneousLittlewoodPaley_mul_le`: their weighted
@@ -105,6 +113,13 @@ theorem two_mul_rOut_div_rIn_mul {E : Type*} {c : E} (φ : ContDiffBump c) (k : 
     2 * φ.rOut / φ.rIn * (2 ^ k * φ.rIn) = 2 ^ (k + 1) * φ.rOut := by
   field_simp [φ.rIn_pos.ne']
   ring
+
+/-- Every radius `r` is at most some dyadic dilate `2^N φ.rIn` of the inner radius, so every point
+lies in a ball on which the finite cutoffs of the partition apply. -/
+theorem exists_le_two_pow_mul_rIn {E : Type*} {c : E} (φ : ContDiffBump c) (r : ℝ) :
+    ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
+  exact ⟨N, ((div_lt_iff₀ φ.rIn_pos).1 hN).le⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -377,11 +392,10 @@ theorem inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le {N j : ℕ} (hj : 
 sum having only finitely many nonzero terms. -/
 theorem hasSum_inhomogeneousLittlewoodPaley (ξ : E) :
     HasSum (fun j ↦ φ.inhomogeneousLittlewoodPaley j ξ) 1 := by
-  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (‖ξ‖ / φ.rIn) (one_lt_two (α := ℝ))
-  have hN' : ‖ξ‖ ≤ 2 ^ N * φ.rIn := ((div_lt_iff₀ φ.rIn_pos).1 hN).le
-  rw [← φ.sum_inhomogeneousLittlewoodPaley_range_eq_one_of_norm_le hN']
+  obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖ξ‖
+  rw [← φ.sum_inhomogeneousLittlewoodPaley_range_eq_one_of_norm_le hN]
   exact hasSum_sum_of_ne_finset_zero fun j hj =>
-    φ.inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le (by simpa using hj) hN'
+    φ.inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le (by simpa using hj) hN
 
 /-- **The tail of the partition.** If `ψₖ ξ ψᵢ ξ = 0` for `i ≥ k + L`, then
 `ψₖ ξ (1 - ∑_{i ≤ N} ψᵢ ξ) = ψₖ ξ ∑_{N < i < k + L} ψᵢ ξ`, since the pieces sum to one. -/
@@ -647,6 +661,100 @@ theorem exists_one_le_mul_sum_sq_inhomogeneousLittlewoodPaley :
     _ ≤ (L + 1 : ℕ) * ∑ j ∈ s, φ.inhomogeneousLittlewoodPaley j ξ ^ 2 := by
         gcongr
         exact_mod_cast (hL s ξ).trans L.le_succ
+
+/-- At every point only the pieces of index at most some `N` are nonzero, so the weighted squares
+`((2^j)^s ψⱼ ξ)²` are summable. -/
+theorem summable_rpow_mul_inhomogeneousLittlewoodPaley_sq (s : ℝ) (ξ : E) :
+    Summable fun j : ℕ ↦ (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2 := by
+  obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖ξ‖
+  refine summable_of_ne_finset_zero (s := Finset.range (N + 1)) fun j hj ↦ ?_
+  rw [φ.inhomogeneousLittlewoodPaley_eq_zero_of_lt_of_norm_le (by simpa using hj) hN]
+  simp
+
+/-- On the support of `ψⱼ`, `(2^j)^t` is bounded by a constant independent of `j` times
+`(1 + ‖ξ‖ ^ 2) ^ (t / 2)`: the reverse of
+`exists_one_add_norm_sq_rpow_le_of_mem_tsupport_inhomogeneousLittlewoodPaley`. -/
+theorem exists_rpow_le_mul_one_add_norm_sq_rpow_of_mem_tsupport_inhomogeneousLittlewoodPaley
+    (t : ℝ) :
+    ∃ c, 0 ≤ c ∧ ∀ (j : ℕ) (ξ : E), ξ ∈ tsupport (φ.inhomogeneousLittlewoodPaley j) →
+      ((2 : ℝ) ^ j) ^ t ≤ c * (1 + ‖ξ‖ ^ 2) ^ (t / 2) := by
+  obtain ⟨c, hc, h⟩ :=
+    φ.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_inhomogeneousLittlewoodPaley (-t)
+  refine ⟨c, hc, fun j ξ hξ ↦ ?_⟩
+  -- Invert `(1 + ‖ξ‖²)^{-t/2} ≤ c (2^j)^{-t}`.
+  have hle := h j ξ hξ
+  rw [neg_div, Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)] at hle
+  calc ((2 : ℝ) ^ j) ^ t = ((2 : ℝ) ^ j) ^ t * (1 + ‖ξ‖ ^ 2) ^ (t / 2) *
+        ((1 + ‖ξ‖ ^ 2) ^ (t / 2))⁻¹ := by field_simp
+    _ ≤ ((2 : ℝ) ^ j) ^ t * (1 + ‖ξ‖ ^ 2) ^ (t / 2) * (c * (((2 : ℝ) ^ j) ^ t)⁻¹) := by
+        gcongr
+    _ = c * (1 + ‖ξ‖ ^ 2) ^ (t / 2) := by field_simp
+
+/-- **Upper bound for the power-weighted sum of squares.** There is `C`, depending only on `φ` and
+`s`, such that `∑ⱼ ((2^j)^s ψⱼ ξ)² ≤ C ((1 + ‖ξ‖²)^{s/2})²` for every `ξ`. -/
+theorem exists_tsum_rpow_mul_inhomogeneousLittlewoodPaley_sq_le (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ ξ : E,
+      ∑' j : ℕ, (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2 ≤
+        C * ((1 + ‖ξ‖ ^ 2) ^ (s / 2)) ^ 2 := by
+  obtain ⟨A, -, hAj⟩ :=
+    φ.exists_rpow_le_mul_one_add_norm_sq_rpow_of_mem_tsupport_inhomogeneousLittlewoodPaley s
+  obtain ⟨L, hL⟩ := φ.exists_tsum_inhomogeneousLittlewoodPaley_sq_le
+  refine ⟨A ^ 2 * L, by positivity, fun ξ ↦ ?_⟩
+  set w := (1 + ‖ξ‖ ^ 2) ^ (s / 2)
+  -- Each term is at most `(A w)² ψⱼ ξ ²`, and the squares `ψⱼ ξ ²` sum to at most `L`.
+  calc ∑' j : ℕ, (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2
+      ≤ ∑' j : ℕ, (A * w) ^ 2 * φ.inhomogeneousLittlewoodPaley j ξ ^ 2 := by
+        refine (φ.summable_rpow_mul_inhomogeneousLittlewoodPaley_sq s ξ).tsum_le_tsum (fun j ↦ ?_)
+          ((φ.summable_inhomogeneousLittlewoodPaley_sq ξ).mul_left _)
+        rcases eq_or_ne (φ.inhomogeneousLittlewoodPaley j ξ) 0 with h | h
+        · simp [h]
+        rw [mul_pow]
+        gcongr
+        exact hAj j ξ (subset_tsupport _ h)
+    _ = (A * w) ^ 2 * ∑' j : ℕ, φ.inhomogeneousLittlewoodPaley j ξ ^ 2 := tsum_mul_left
+    _ ≤ (A * w) ^ 2 * L := by gcongr; exact hL ξ
+    _ = A ^ 2 * L * w ^ 2 := by ring
+
+/-- **Lower bound for the power-weighted sum of squares.** There is `C`, depending only on `φ` and
+`s`, such that `((1 + ‖ξ‖²)^{s/2})² ≤ C ∑ⱼ ((2^j)^s ψⱼ ξ)²` for every `ξ`: the squares `ψⱼ ξ ²` sum
+to at least a positive constant. -/
+theorem exists_one_add_norm_sq_rpow_sq_le_mul_tsum_rpow_mul_inhomogeneousLittlewoodPaley_sq
+    (s : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ ξ : E,
+      ((1 + ‖ξ‖ ^ 2) ^ (s / 2)) ^ 2 ≤
+        C * ∑' j : ℕ, (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2 := by
+  obtain ⟨B, -, hBj⟩ :=
+    φ.exists_one_add_norm_sq_rpow_le_of_mem_tsupport_inhomogeneousLittlewoodPaley s
+  obtain ⟨L, -, hL⟩ := φ.exists_one_le_mul_sum_sq_inhomogeneousLittlewoodPaley
+  refine ⟨L * B ^ 2, by positivity, fun ξ ↦ ?_⟩
+  set w := (1 + ‖ξ‖ ^ 2) ^ (s / 2)
+  -- The squares `ψⱼ ξ ²` sum to at least `1 / L`.
+  have hone : 1 ≤ L * ∑' j : ℕ, φ.inhomogeneousLittlewoodPaley j ξ ^ 2 := by
+    obtain ⟨N, hN⟩ := φ.exists_le_two_pow_mul_rIn ‖ξ‖
+    refine (hL N ξ hN).trans ?_
+    gcongr
+    exact (φ.summable_inhomogeneousLittlewoodPaley_sq ξ).sum_le_tsum _ fun _ _ ↦ sq_nonneg _
+  -- Each term `w² ψⱼ ξ ²` is at most `B² ((2^j)^s ψⱼ ξ)²`.
+  have hterm : ∀ j : ℕ, w ^ 2 * φ.inhomogeneousLittlewoodPaley j ξ ^ 2 ≤
+      B ^ 2 * (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2 := fun j ↦ by
+    rcases eq_or_ne (φ.inhomogeneousLittlewoodPaley j ξ) 0 with h | h
+    · simp [h]
+    calc w ^ 2 * φ.inhomogeneousLittlewoodPaley j ξ ^ 2
+        ≤ (B * ((2 : ℝ) ^ j) ^ s) ^ 2 * φ.inhomogeneousLittlewoodPaley j ξ ^ 2 := by
+          gcongr
+          exact hBj j ξ (subset_tsupport _ h)
+      _ = B ^ 2 * (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2 := by ring
+  calc w ^ 2 ≤ w ^ 2 * (L * ∑' j : ℕ, φ.inhomogeneousLittlewoodPaley j ξ ^ 2) :=
+        le_mul_of_one_le_right (sq_nonneg _) hone
+    _ = L * ∑' j : ℕ, w ^ 2 * φ.inhomogeneousLittlewoodPaley j ξ ^ 2 := by
+        rw [tsum_mul_left]; ring
+    _ ≤ L * ∑' j : ℕ, B ^ 2 * (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2 :=
+        mul_le_mul_of_nonneg_left (((φ.summable_inhomogeneousLittlewoodPaley_sq ξ).mul_left _
+          ).tsum_le_tsum hterm
+            ((φ.summable_rpow_mul_inhomogeneousLittlewoodPaley_sq s ξ).mul_left _))
+          (Nat.cast_nonneg L)
+    _ = L * B ^ 2 * ∑' j : ℕ, (((2 : ℝ) ^ j) ^ s * φ.inhomogeneousLittlewoodPaley j ξ) ^ 2 := by
+        rw [tsum_mul_left]; ring
 
 end HasContDiffBump
 

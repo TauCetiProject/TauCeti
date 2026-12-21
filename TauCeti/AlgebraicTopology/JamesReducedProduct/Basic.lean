@@ -326,6 +326,15 @@ theorem length_mk [DecidableEq X] {n : ℕ} (v : Fin n → X) :
     -- The two filtered sets differ only in their decidability instances.
     by_cases h : v 0 = x₀ <;> simp [h, length_letter_of_ne, Fin.tail] <;> congr 1
 
+/-- The reduced word of a word `v` of length `n` has length `n` exactly when no letter of `v` is
+the basepoint. -/
+@[simp]
+theorem length_mk_eq_iff {n : ℕ} {v : Fin n → X} :
+    length (mk v : JamesReducedProduct X x₀) = n ↔ ∀ i, v i ≠ x₀ := by
+  classical
+  rw [length_mk]
+  simpa using (Finset.card_filter_eq_iff (s := Finset.univ) (p := fun i ↦ v i ≠ x₀))
+
 @[simp]
 theorem length_mk_le {n : ℕ} (v : Fin n → X) : length (mk v : JamesReducedProduct X x₀) ≤ n := by
   classical
@@ -870,7 +879,8 @@ theorem map_mk (f : C(X, Y)) (hf : f x₀ = y₀) {n : ℕ} (v : Fin n → X) :
 
 @[simp]
 theorem map_id :
-    map (ContinuousMap.id X) rfl = ContinuousMonoidHom.id (JamesReducedProduct X x₀) :=
+    map (ContinuousMap.id X) (ContinuousMap.id_apply x₀) =
+      ContinuousMonoidHom.id (JamesReducedProduct X x₀) :=
   hom_ext fun _ _ => map_letter _ _ _
 
 theorem map_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ = y₀) :
@@ -922,6 +932,31 @@ the word-length filtration. -/
 theorem mapsTo_map_filtration (f : C(X, Y)) (hf : f x₀ = y₀) (r : ℕ) :
     MapsTo (map f hf) (filtration X x₀ r) (filtration Y y₀ r) :=
   fun w hw => (length_map_le f hf w).trans hw
+
+/-- The restriction of the induced James map to the `r`-th stage of the word filtration. -/
+def filtrationMap (f : C(X, Y)) (hf : f x₀ = y₀) (r : ℕ) :
+    C(filtration X x₀ r, filtration Y y₀ r) :=
+  ⟨(mapsTo_map_filtration f hf r).restrict _ _ _,
+    (map f hf).continuous.restrict (mapsTo_map_filtration f hf r)⟩
+
+@[simp]
+theorem coe_filtrationMap (f : C(X, Y)) (hf : f x₀ = y₀) (r : ℕ) (w : filtration X x₀ r) :
+    (filtrationMap f hf r w : JamesReducedProduct Y y₀) = map f hf w :=
+  (rfl)
+
+@[simp]
+theorem filtrationMap_id (r : ℕ) :
+    filtrationMap (ContinuousMap.id X) (ContinuousMap.id_apply x₀) r =
+      ContinuousMap.id (filtration X x₀ r) := by
+  ext w
+  simp
+
+theorem filtrationMap_comp (g : C(Y, Z)) (hg : g y₀ = z₀) (f : C(X, Y)) (hf : f x₀ = y₀)
+    (r : ℕ) :
+    filtrationMap (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) r =
+      (filtrationMap g hg r).comp (filtrationMap f hf r) := by
+  ext w
+  simp [map_comp g hg f hf]
 
 end Map
 

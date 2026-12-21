@@ -438,12 +438,12 @@ theorem repr_mul_apply_of_uniqueMul {f g : twistedMonoidAlgebra k G α} {a b : G
       (basis k G α).repr f a * (basis k G α).repr g b * (α a b : k) := by
   classical
   rw [repr_mul]
-  simp only [Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp only [Finsupp.sum, sum_apply, Finsupp.single_apply]
   rw [← Finset.sum_product']
   refine (Finset.sum_eq_single (a, b) ?_ ?_).trans (ite_eq_left rfl)
   · intro p hp hpne
     rw [Finset.mem_product] at hp
-    exact ite_eq_right fun he ↦ hpne (Prod.ext (h hp.1 hp.2 he).1 (h hp.1 hp.2 he).2)
+    exact ite_eq_right fun he ↦ hpne (Prod.ext (h hp.1 hp.2 he.symm).1 (h hp.1 hp.2 he.symm).2)
   · intro hab
     simp only [Finset.mem_product, not_and_or] at hab
     rcases hab with ha | hb
@@ -664,7 +664,7 @@ theorem repr_mul_apply_one_comm (f g : twistedMonoidAlgebra k G α) :
     by_cases hab : a * b = 1
     · obtain rfl : b = a⁻¹ := eq_inv_of_mul_eq_one_right hab
       simp [IsFactorSet.apply_inv_eq_inv_apply α a]
-    · simp [hab, mt mul_eq_one_comm.mp hab]
+    · simp [eq_comm (a := (1 : G)), hab, mt mul_eq_one_comm.mp hab]
   exact LinearMap.congr_fun₂ key f g
 
 end Group

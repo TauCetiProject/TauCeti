@@ -138,10 +138,7 @@ theorem isSaturated_aleph_one_product [Countable L.Symbols] {ι : Type w'} (U : 
       refine ⟨x, fun φ hφ => ?_⟩
       obtain ⟨σ, hσ, rfl⟩ := Finset.mem_image.1 hφ
       exact (hf σ x).2 (hx σ hσ)
-  refine ⟨x, SetLike.ext fun σ => ⟨fun h => ?_, fun h => (hf σ x).1 (hx _ ⟨σ, h, rfl⟩)⟩⟩
-  by_contra hσ
-  exact ((T.typeOf x).not_mem_iff σ).1
-    ((hf _ x).1 (hx _ ⟨σ.not, (p.not_mem_iff σ).2 hσ, rfl⟩)) h
+  exact ⟨x, (Theory.CompleteType.eq_of_subset fun σ h => (hf σ x).1 (hx _ ⟨σ, h, rfl⟩)).symm⟩
 
 /-- A nonprincipal ultrafilter on a countable type gives an `ℵ₁`-saturated ultraproduct over a
 countable language. -/

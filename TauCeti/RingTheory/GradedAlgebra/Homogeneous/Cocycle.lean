@@ -259,7 +259,7 @@ theorem isGradingCocycle_T (d : ℤ) : IsGradingCocycle 𝒜 (T d) where
     by_cases h : d = e
     · subst h
       simp
-    · simp [h]
+    · simp [Ne.symm h]
   eval₂_one := by simp
 
 /-- The grading defined by the cocycle `T d` is the shift `A(-d)`, whose degree-`n` piece is

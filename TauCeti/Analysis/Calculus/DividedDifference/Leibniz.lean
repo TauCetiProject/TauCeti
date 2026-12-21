@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.DividedDifference.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Leibniz's rule for divided differences
@@ -18,7 +19,7 @@ product is given by Leibniz's rule
 `[x₀, …, xₙ] (f g) = ∑ₖ [x₀, …, xₖ] f · [xₖ, …, xₙ] g`,
 for `f` and `g` that are `n` times continuously differentiable at the nodes. As a consequence, the
 `n`-th divided difference of a polynomial of degree at most `n` is its coefficient of `Xⁿ`; in
-particular it vanishes on polynomials of degree less than `n`.
+particular it vanishes on polynomials of degree less than `n` and equals one on `(· - a) ^ n`.
 
 The proof of Leibniz's rule runs by induction on the number of nodes, through the identity
 `(xₙ - x₀) [x₀, …, xₙ] f = [x₁, …, xₙ] f - [x₀, …, xₙ₋₁] f`. By definition it holds when
@@ -33,9 +34,12 @@ to `p = X * p.divX + C (p.coeff 0)`, by induction on the degree.
 
 * `TauCeti.sub_mul_dividedDifference_succ`: on nondecreasing nodes,
   `(xₙ₊₁ - x₀) [x₀, …, xₙ₊₁] f = [x₁, …, xₙ₊₁] f - [x₀, …, xₙ] f`.
+* `TauCeti.sub_mul_dividedDifference_succ_comp_add`: the same on consecutive nodes
+  `x i, …, x (i + m + 1)` of a nondecreasing sequence `x : ℕ → ℝ`.
 * `TauCeti.dividedDifference_mul`: Leibniz's rule.
 * `TauCeti.dividedDifference_polynomial`: on nondecreasing nodes, the `n`-th divided difference of
   a polynomial of degree at most `n` is its coefficient of `Xⁿ`.
+* `Monotone.dividedDifference_sub_pow_eq_one`: the shifted monomial case.
 
 ## References
 
@@ -63,11 +67,21 @@ theorem sub_mul_dividedDifference_succ {n : ℕ} {x : Fin (n + 2) → ℝ} (hx :
     (x (Fin.last (n + 1)) - x 0) * dividedDifference f (n + 1) x =
       dividedDifference f n (Fin.tail x) - dividedDifference f n (Fin.init x) := by
   by_cases h : x 0 = x (Fin.last (n + 1))
-  · have hc : ∀ i, x i = x 0 := fun i ↦ hx.eq_of_ge_of_le h (Fin.zero_le i) (Fin.le_last i)
+  · have hc := hx.eq_apply_zero_of_zero_eq_last h
     rw [sub_eq_zero.2 h.symm, zero_mul,
       dividedDifference_eq_iteratedDeriv_of_forall_eq f (x := Fin.tail x) fun i ↦ hc _,
       dividedDifference_eq_iteratedDeriv_of_forall_eq f (x := Fin.init x) fun i ↦ hc _, sub_self]
   · rw [dividedDifference_succ_of_ne f h, mul_div_cancel₀ _ (sub_ne_zero.2 (Ne.symm h))]
+
+/-- The recurrence `TauCeti.sub_mul_dividedDifference_succ` on the consecutive nodes
+`x i, …, x (i + m + 1)` of a nondecreasing sequence `x : ℕ → ℝ`. -/
+theorem sub_mul_dividedDifference_succ_comp_add {x : ℕ → ℝ} (hx : Monotone x) (i m : ℕ) :
+    (x (i + m + 1) - x i) * dividedDifference f (m + 1) (fun j : Fin (m + 2) ↦ x (i + j)) =
+      dividedDifference f m (fun j : Fin (m + 1) ↦ x (i + 1 + j)) -
+        dividedDifference f m (fun j : Fin (m + 1) ↦ x (i + j)) := by
+  have h := sub_mul_dividedDifference_succ f (hx.comp_add_val i (m + 2))
+  simpa only [Fin.tail_def, Fin.init_def, Fin.val_succ, Fin.val_castSucc, Fin.val_last,
+    Fin.val_zero, add_zero, add_assoc, add_comm 1] using h
 
 /-! ### Divided differences on consecutive nodes of a sequence
 
@@ -80,10 +94,6 @@ private noncomputable def dd (x : ℕ → ℝ) (i m : ℕ) : ℝ :=
 
 private theorem dd_zero (x : ℕ → ℝ) (i : ℕ) : dd f x i 0 = f (x i) := by
   simp [dd]
-
-private theorem monotone_add_val {x : ℕ → ℝ} (hx : Monotone x) (i m : ℕ) :
-    Monotone fun j : Fin (m + 1) ↦ x (i + j) :=
-  fun _ _ hab ↦ hx (by simpa using hab)
 
 /-- On a nondecreasing sequence with `x a = x l`, the nodes `x i, …, x (i + m)` lying between
 `a` and `l` all equal `x a`, so their divided difference is a derivative at `x a`. -/
@@ -102,20 +112,8 @@ private theorem dd_const (c : ℝ) (x : ℕ → ℝ) (i m : ℕ) :
   dividedDifference_const c m _
 
 private theorem sub_mul_dd_succ {x : ℕ → ℝ} (hx : Monotone x) (i m : ℕ) :
-    (x (i + m + 1) - x i) * dd f x i (m + 1) = dd f x (i + 1) m - dd f x i m := by
-  have h := sub_mul_dividedDifference_succ f (monotone_add_val hx i (m + 1))
-  have htail : Fin.tail (fun j : Fin (m + 2) ↦ x (i + j)) =
-      fun j : Fin (m + 1) ↦ x (i + 1 + j) := by
-    funext j
-    simp only [Fin.tail, Fin.val_succ]
-    congr 1
-    omega
-  have hinit : Fin.init (fun j : Fin (m + 2) ↦ x (i + j)) = fun j : Fin (m + 1) ↦ x (i + j) := by
-    funext j
-    simp [Fin.init]
-  rw [htail, hinit] at h
-  simp only [Fin.val_last, Fin.val_zero, add_zero] at h
-  exact h
+    (x (i + m + 1) - x i) * dd f x i (m + 1) = dd f x (i + 1) m - dd f x i m :=
+  sub_mul_dividedDifference_succ_comp_add f hx i m
 
 private theorem dd_succ_of_ne {x : ℕ → ℝ} (hx : Monotone x) {i m : ℕ}
     (h : x i ≠ x (i + m + 1)) :
@@ -269,5 +267,13 @@ theorem dividedDifference_polynomial (p : ℝ[X]) (n : ℕ) (hp : p.natDegree �
     dividedDifference (fun y ↦ p.eval y) n x = p.coeff n := by
   rw [← dd_extend _ x (i := 0) (zero_add n).le fun j ↦ by simp]
   exact dd_eval (monotone_extend hx) n p hp n le_rfl 0
+
+/-- On nondecreasing real nodes, the divided difference of order `n` of the shifted
+monomial `(· - a) ^ n` is one, including when nodes repeat. -/
+@[simp↓] theorem _root_.Monotone.dividedDifference_sub_pow_eq_one {n : ℕ} {x : Fin (n + 1) → ℝ}
+    (hx : Monotone x) (a : ℝ) :
+    dividedDifference (fun y ↦ (y - a) ^ n) n x = 1 := by
+  have hp := dividedDifference_polynomial ((X - C a) ^ n) n (by simp) hx
+  simpa [sub_eq_add_neg, ← map_neg, coeff_X_add_C_pow] using hp
 
 end TauCeti

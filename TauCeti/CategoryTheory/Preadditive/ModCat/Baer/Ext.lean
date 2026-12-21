@@ -76,7 +76,6 @@ theorem hasInjectiveDimensionLE_iff_subsingleton_ext_cyclic [EnoughInjectives (M
     apply (hP.hasInjectiveDimensionLT_X₃_iff n P.injective).mp
     refine ih _ fun X I ↦ ?_
     have := h X I
-    exact (hP.extClass_postcomp_bijective (cokernel I.arrow) rfl
-      (Ext.subsingleton_of_injective _ _ _) (Ext.subsingleton_of_injective _ _ _)).1.subsingleton
+    exact (hP.extClass_postcomp_bijective_of_injective (cokernel I.arrow) rfl).1.subsingleton
 
 end TauCeti.ModCat

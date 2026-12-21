@@ -69,6 +69,8 @@ projection `diag(1, 0)` in a basis adapted to the two.
   one if and only if it is the projection `diag(1, 0)` in some basis.
 * `Matrix.IsIdempotentElem.trace_eq_rank`: over a local ring, the trace of an idempotent matrix
   is its rank.
+* `Matrix.IsIdempotentElem.rank_eq_of_trace_eq`: over a local ring of characteristic zero, an
+  idempotent matrix of trace `k` has rank `k`.
 * `Matrix.IsIdempotentElem.trace_eq_zero_iff`: over a domain of characteristic zero, an
   idempotent matrix has trace zero if and only if it is zero.
 * `TauCeti.LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one`: for an involution `σ` of a finite
@@ -379,6 +381,13 @@ theorem IsIdempotentElem.trace_eq_rank {ι A : Type*} [Fintype ι] [CommRing A] 
     rw [IsIdempotentElem, Module.End.mul_eq_comp, ← mulVecLin_mul, he.eq]
   rw [← trace_mulVecLin_eq, ← finrank_range_mulVecLin]
   exact LinearMap.trace_eq_finrank_range_of_isIdempotentElem h
+
+/-- Over a local ring of characteristic zero, an idempotent matrix of trace `k` has rank `k`: its
+trace is its rank, by `Matrix.IsIdempotentElem.trace_eq_rank`. -/
+theorem IsIdempotentElem.rank_eq_of_trace_eq {ι A : Type*} [Fintype ι] [CommRing A]
+    [IsLocalRing A] [CharZero A] {e : Matrix ι ι A} (he : IsIdempotentElem e) {k : ℕ}
+    (h : e.trace = k) : e.rank = k := by
+  exact_mod_cast (IsIdempotentElem.trace_eq_rank he).symm.trans h
 
 /-- Over a domain of characteristic zero, an idempotent matrix has trace zero if and only if it
 is zero: its trace is the rank of its range, by `TauCeti.LinearMap.trace_eq_mul_finrank_range`.

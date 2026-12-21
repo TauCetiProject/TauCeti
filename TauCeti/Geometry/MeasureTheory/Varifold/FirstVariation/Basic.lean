@@ -58,6 +58,10 @@ supported continuous function on `W × G(E, k)`). In the degenerate dimensions, 
   `div_P X (x) = ⟪w, DX(x) w⟫`.
 * `Euclidean.tangentialDivergence_comp_sub`, `Euclidean.tangentialDivergence_comp_smul`: the
   tangential divergence of a translated or rescaled vector field.
+* `Euclidean.tangentialDivergence_smul`: the product rule
+  `div_P (g X) (x) = g(x) div_P X (x) + Dg(x) (P X(x))`.
+* `Euclidean.tangentialDivergence_sub_const`: the position field `y ↦ y - a` has tangential
+  divergence `k` along every plane of `G(E, k)`.
 * `Euclidean.firstVariation_apply`: `δV(X) = ∫ div_P X (x) dV(x, P)`.
 * `Euclidean.firstVariation_map_apply`: the first variation of the image `ν.map f` of a measure
   under a proper map `f`, as an integral against `ν`.
@@ -192,6 +196,26 @@ theorem tangentialDivergence_spanLine (X : E → E) (x : E) {w : E} (hw : w ≠ 
     ContinuousLinearMap.toLinearMap_comp, LinearMap.trace_comp_comm',
     ← ContinuousLinearMap.toLinearMap_comp, InnerProductSpace.comp_rankOne,
     InnerProductSpace.trace_rankOne]
+
+/-- **The product rule for the tangential divergence**: for a scalar function `g` and a vector
+field `X`, both differentiable at `x`, `div_P (g X) (x) = g(x) div_P X (x) + Dg(x) (P X(x))`. -/
+theorem tangentialDivergence_smul {g : E → ℝ} {X : E → E} {x : E} (hg : DifferentiableAt ℝ g x)
+    (hX : DifferentiableAt ℝ X x) (P : E →L[ℝ] E) :
+    tangentialDivergence (fun y ↦ g y • X y) x P =
+      g x * tangentialDivergence X x P + fderiv ℝ g x (P (X x)) := by
+  rw [tangentialDivergence_def, tangentialDivergence_def, fderiv_fun_smul hg hX]
+  have h : P ∘L (g x • fderiv ℝ X x + (fderiv ℝ g x).smulRight (X x)) =
+      g x • (P ∘L fderiv ℝ X x) + (fderiv ℝ g x).smulRight (P (X x)) := by
+    ext v
+    simp
+  rw [h]
+  simp
+
+/-- Along a plane of `G(E, k)`, the position field `y ↦ y - a` has tangential divergence `k`. -/
+theorem tangentialDivergence_sub_const {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k) (a x : E) :
+    tangentialDivergence (fun y ↦ y - a) x P = k := by
+  rw [tangentialDivergence_def, fderiv_sub_const, fderiv_fun_id, ContinuousLinearMap.comp_id,
+    grassmannian.trace_eq hP]
 
 /-! ### The first variation -/
 

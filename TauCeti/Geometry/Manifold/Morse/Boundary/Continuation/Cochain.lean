@@ -119,7 +119,7 @@ theorem morseCochainExtension_morseContinuationCochainHom (n : ℕ)
   have h0 : (morseContinuationMap f₀ hf₁ V (Finsupp.single p 1)).subtypeDomain
       (fun q : criticalPoints 𝓘(ℝ, E) f₁ ↦ manifoldMorseIndex 𝓘(ℝ, E) f₁ q = n) = 0 := by
     ext q
-    rw [Finsupp.subtypeDomain_apply, morseContinuationMap_single_apply, Finsupp.coe_zero,
+    rw [Finsupp.subtypeDomain_apply, morseContinuationMap_single_apply, FunLike.coe_zero,
       Pi.zero_apply, mul_eq_zero_of_right _
         (morseContinuationCoeff_eq_zero_of_manifoldMorseIndex_ne (hp.trans_eq q.property.symm))]
   rw [LinearMap.comp_apply, h₁.morseCochainExtension_apply, h0]

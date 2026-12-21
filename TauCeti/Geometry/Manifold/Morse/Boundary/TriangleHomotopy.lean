@@ -254,7 +254,7 @@ theorem morseBoundary_comp_morseDegreeOneMap_morseTriangleSlice_add_eq_iff
     (morseCornerBrokenTriangleSet f₀ f₁ f₂ V₀₁ V₁₂ p r).ncard +
       (morseContinuationSlice V₀₂ p r).ncard) fun p r ↦ ?_]
   · simp only [add_assoc]
-  rw [LinearMap.add_apply, LinearMap.comp_apply, Finsupp.add_apply,
+  rw [LinearMap.add_apply, LinearMap.comp_apply, add_apply,
     morseContinuationMap_morseContinuationMap_single_apply hf₁ hf₂ p r
       (finite_morseCornerBrokenTriangleSet hf₁ p r (hV₀₁ p) (hV₁₂ · r)),
     morseContinuationMap_single_apply, one_mul]

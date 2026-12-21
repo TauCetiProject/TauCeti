@@ -29,8 +29,8 @@ subequivalence: `p ≼ q` iff some `v` has `v⋆v = p` and `vv⋆ ≤ q`
 So for projections the closure in the definition of `≼` is not needed: `p ≼ q` iff `p = x⋆ q x`
 for some `x` (`TauCeti.cuntzLE_iff_exists_star_mul_mul_eq`), iff `‖x⋆ q x - p‖ < 1` for some `x`
 (`TauCeti.cuntzLE_iff_exists_norm_star_mul_mul_sub_lt_one`). Murray–von Neumann equivalent
-projections are mutually Cuntz subequivalent
-(`TauCeti.antisymmRel_cuntzLE_of_star_mul_self_eq_of_mul_star_self_eq`).
+projections `v⋆v` and `vv⋆` are mutually Cuntz subequivalent, as are `x⋆ x` and `x x⋆` for any
+`x` (`TauCeti.antisymmRel_cuntzLE_star_mul_self_mul_star_self`).
 
 ## References
 
@@ -51,15 +51,6 @@ theorem cuntzLE_of_star_mul_self_eq_of_mul_star_self_le {p q v : A} (hp : IsStar
     CuntzLE ⟨p, hp.nonneg⟩ ⟨q, hq.nonneg⟩ := by
   convert cuntzLE_star_mul_mul v ⟨q, hq.nonneg⟩ using 2
   rw [(IsStarPartialIsometry.of_star_mul_self_eq hp hv).star_mul_mul_eq hq hvq, hv]
-
-/-- **Murray–von Neumann equivalent projections are mutually Cuntz subequivalent.** -/
-theorem antisymmRel_cuntzLE_of_star_mul_self_eq_of_mul_star_self_eq {p q v : A}
-    (hp : IsStarProjection p) (hq : IsStarProjection q) (hv : star v * v = p)
-    (hv' : v * star v = q) : AntisymmRel CuntzLE (⟨p, hp.nonneg⟩ : {a : A // 0 ≤ a})
-      ⟨q, hq.nonneg⟩ :=
-  ⟨cuntzLE_of_star_mul_self_eq_of_mul_star_self_le hp hq hv hv'.le,
-    cuntzLE_of_star_mul_self_eq_of_mul_star_self_le hq hp (by rwa [star_star]) (by
-      rw [star_star, hv])⟩
 
 /-- **A compression close to a projection gives a subequivalence.** For projections `p` and `q`,
 if `‖x⋆ q x - p‖ < 1` for some `x`, then some `v` has `v⋆v = p` and `vv⋆ ≤ q`. -/

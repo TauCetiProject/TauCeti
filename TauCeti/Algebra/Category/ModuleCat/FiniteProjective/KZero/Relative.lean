@@ -58,6 +58,8 @@ additive form `Additive (AlgebraicK1 S)`, so that `δ([uv]) = δ([u]) + δ([v])`
 
 * `TauCeti.KZero.exact_toSplitK0_map`: the sequence is exact at `K₀(R)`.
 * `TauCeti.KZero.Relative.exact_boundary_toSplitK0`: the sequence is exact at `K₀(f)`.
+* `TauCeti.KZero.Relative.surjective_boundary_of_injective_map`: the boundary is surjective
+  when the induced map on `K₀` is injective.
 * `TauCeti.KZero.Relative.exact_algebraicK1Map_boundary`: the sequence is exact at `K₁(S)`.
 * `TauCeti.KZero.Relative.boundary_mkOfFintype`, `TauCeti.KZero.Relative.boundary_mk`: the
   boundary of the class of `u ∈ GLₙ(S)` is the class of `(Rⁿ, u, Rⁿ)`.
@@ -293,6 +295,13 @@ theorem exact_boundary_toSplitK0 :
     simp [boundary_apply]
   · ext x
     simp
+
+/-- If `K₀(R) → K₀(S)` is injective, every relative class is a boundary. -/
+theorem surjective_boundary_of_injective_map (hinj : Function.Injective (KZero.map f)) :
+    Function.Surjective (boundary f) := by
+  intro z
+  exact (exact_boundary_toSplitK0 f z).mp
+    (hinj (((KZero.exact_toSplitK0_map f).apply_apply_eq_zero z).trans (map_zero _).symm))
 
 end Boundary
 

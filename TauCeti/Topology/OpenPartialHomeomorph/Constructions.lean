@@ -70,14 +70,14 @@ theorem isOpenEmbedding_comp (e : OpenPartialHomeomorph X Y) {g : Z → X}
 
 /-- An open embedding of a nonempty open subset `U` of `X` into `Y` is the restriction of an open
 partial homeomorphism of `X` into `Y` with source `U`, obtained from
-`OpenPartialHomeomorph.lift_openEmbedding`. -/
+`OpenPartialHomeomorph.liftOpenEmbedding`. -/
 theorem exists_source_eq_of_isOpenEmbedding {U : Set X} (hU : IsOpen U) {g : U → Y}
     (hg : IsOpenEmbedding g) (x : U) :
     ∃ c : OpenPartialHomeomorph X Y, c.source = U ∧ ∀ y : U, c y = g y := by
   have : Nonempty U := ⟨x⟩
   have : Nonempty Y := ⟨g x⟩
   have hi := hU.isOpenEmbedding_subtypeVal
-  exact ⟨(hg.toOpenPartialHomeomorph g).lift_openEmbedding hi, by simp, fun y ↦ by simp⟩
+  exact ⟨(hg.toOpenPartialHomeomorph g).liftOpenEmbedding hi, by simp, fun y ↦ by simp⟩
 
 /-- A homeomorphism between nonempty open subsets `U` of `X` and `V` of `Y` is the restriction of an
 open partial homeomorphism with source `U` and target `V`. -/

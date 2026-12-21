@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basis
 
 /-!
 # The multiplicative bases and the forgotten basis of the symmetric functions
@@ -57,7 +58,8 @@ there this is `TauCeti.hallInner_hsymmPart_msymm`. Applying the isometry `ω` gi
 
 More generally, pairing with `h_μ` reads off the coordinate at `m_μ`, and for any exponent vector
 `a` on an alphabet `Fin d`, pairing with `∏ᵢ h_(aᵢ)` reads off the coefficient of `x^a` in the
-specialization to `Fin d`.
+specialization to `Fin d`. In particular `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` is the number, cast to the
+coefficient ring `R`, of matrices of natural numbers with row sums `a` and column sums `b`.
 
 The `ℚ`-algebra hypothesis for the `p_μ` is needed: over `ℤ`, `p₁² - p₂ = 2 e₂`, while `e₂` is not
 an integral combination of the `p_μ`.
@@ -69,7 +71,8 @@ an integral combination of the `p_μ`.
 * `TauCeti.stableForgotten R μ`: the forgotten symmetric function `f_μ = ω(m_μ)`.
 * `TauCeti.SymmetricFunction.esymmPartBasis R`, `TauCeti.SymmetricFunction.hsymmPartBasis R`: the
   bases `(e_μ)` and `(h_μ)` of `Λ_R`, indexed by `Σ n : ℕ, n.Partition`.
-* `TauCeti.SymmetricFunction.psumPartBasis R`: over a `ℚ`-algebra, the basis `(p_μ)` of `Λ_R`.
+* `TauCeti.stablePsumPartBasis R n`, `TauCeti.SymmetricFunction.psumPartBasis R`: over a
+  `ℚ`-algebra, the bases `(p_μ)` of the symmetric functions of degree `n` and of `Λ_R`.
 * `TauCeti.stableForgottenBasis R n`, `TauCeti.SymmetricFunction.forgottenBasis R`: the forgotten
   bases of the symmetric functions of degree `n` and of `Λ_R`.
 
@@ -92,7 +95,8 @@ an integral combination of the `p_μ`.
   send the monomial of the multiplicity vector of `μ` to `e_μ`, `h_μ` and `p_μ`.
 * `TauCeti.SymmetricFunction.esymmPartBasis_apply`,
   `TauCeti.SymmetricFunction.hsymmPartBasis_apply`, `TauCeti.SymmetricFunction.psumPartBasis_apply`:
-  the vectors of the multiplicative bases.
+  the vectors of the multiplicative bases; `TauCeti.SymmetricFunction.hsymmPartBasis_eq_prod`:
+  `h_μ = ∏ᵢ h_(aᵢ)` for the exponent vector `a` of the row lengths of `μ`.
 * `TauCeti.SymmetricFunction.omega_of_stableEsymmPart`,
   `TauCeti.SymmetricFunction.omega_of_stableHsymmPart`, `TauCeti.stableOmega_stableEsymmPart`,
   `TauCeti.stableOmega_stableHsymmPart`: `ω(e_μ) = h_μ` and `ω(h_μ) = e_μ`, in `Λ_R` and in degree
@@ -100,6 +104,9 @@ an integral combination of the `p_μ`.
   basis `(h_μ)`.
 * `TauCeti.SymmetricFunction.hallInner_omega_omega`, `TauCeti.stableHallInner_stableOmega`: `ω` is
   an isometry of the Hall inner product.
+* `TauCeti.SymmetricFunction.hallInner_omega_left`: `⟨ω f, g⟩ = ⟨f, ω g⟩`.
+* `TauCeti.SymmetricFunction.hallInner_map`: changing the coefficients commutes with the Hall inner
+  product.
 * `TauCeti.stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur`,
   `TauCeti.stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur`: `h_μ = ∑_λ K_{λμ} s_λ`
   and `e_μ = ∑_λ K_{λᵗμ} s_λ`; `TauCeti.stableSchurBasis_repr_stableHsymmPart`,
@@ -124,6 +131,9 @@ an integral combination of the `p_μ`.
   `∏ᵢ h_(aᵢ) = h_μ` with `μ` the partition of the exponents of `a`.
 * `TauCeti.SymmetricFunction.hallInner_prod_of_stableHsymm`: `⟨∏ᵢ h_(aᵢ), x⟩` is the coefficient
   of `x^a` in the specialization of `x` to `Fin d`.
+* `TauCeti.SymmetricFunction.hallInner_prod_of_stableHsymm_prod_of_stableHsymm`:
+  `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` is the number, cast to `R`, of matrices of natural numbers with row sums
+  `a` and column sums `b`, for any finite types of rows and columns.
 
 ## References
 
@@ -262,7 +272,8 @@ theorem prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (ha : a.degree = n)
     ∏ i, of _ (a i) (stableHsymm R (a i)) =
       (of _ n (stableHsymmPart R (weightPartition a ha)) : SymmetricFunction R) := by
   rw [of_stableHsymmPart, prod_map_weightPartition_parts
-    (φ := fun k => of _ k (stableHsymm R k)) (by rw [stableHsymm_zero, of_stableSymmetricOne])]
+    (φ := fun k => of _ k (stableHsymm R k)) (by rw [stableHsymm_zero, of_stableSymmetricOne]) _ _
+    (Finset.subset_univ _)]
 
 /-- **The monomials in the elementary symmetric functions are the elementary products**: the
 monomial `∏ X_r ^ (s r)` is sent to `e_μ` for the partition `μ` with `s r` parts equal to
@@ -361,6 +372,15 @@ theorem hsymmPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
     hsymmPartBasis R μ = of _ μ.1 (stableHsymmPart R μ.2) := by
   simp [hsymmPartBasis, hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp]
 
+/-- **The complete homogeneous basis vector `h_μ` is a product of complete homogeneous symmetric
+functions**: `h_μ = ∏ᵢ h_(aᵢ)` for the exponent vector `a` of the row lengths of `μ`. -/
+theorem hsymmPartBasis_eq_prod (μ : Σ n : ℕ, n.Partition) :
+    hsymmPartBasis R μ = ∏ i, of _ (rowLenWeight μ.1 (YoungDiagram.ofPartition μ.2) i)
+      (stableHsymm R (rowLenWeight μ.1 (YoungDiagram.ofPartition μ.2) i)) := by
+  rw [hsymmPartBasis_apply,
+    prod_of_stableHsymm R _ (degree_rowLenWeight_ofPartition μ.2 μ.2.card_parts_le),
+    weightPartition_rowLenWeight μ.2 μ.2.card_parts_le]
+
 variable {R}
 
 /-- **Pairing with `∏ᵢ h_(aᵢ)` reads off a coefficient**: for an exponent vector `a` on the
@@ -371,6 +391,28 @@ theorem hallInner_prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (x : Symm
       (specialization R d x).coeff a := by
   rw [prod_of_stableHsymm R a rfl, hallInner_of_left, stableHallInner_stableHsymmPart_left,
     coeff_specialization, monomialBasis_repr_apply]
+
+/-- **The Hall inner product of two products of complete homogeneous symmetric functions counts
+matrices**: `⟨∏ᵢ h_(aᵢ), ∏ⱼ h_(bⱼ)⟩` is the number, cast to the coefficient ring `R`, of matrices of
+natural numbers whose `i`-th row sums to `aᵢ` and whose `j`-th column sums to `bⱼ`. It is `0` when
+the totals of `a` and `b` differ. -/
+theorem hallInner_prod_of_stableHsymm_prod_of_stableHsymm {ι κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (a : ι → ℕ) (b : κ → ℕ) :
+    hallInner R (∏ i, (of _ (a i) (stableHsymm R (a i)) : SymmetricFunction R))
+        (∏ j, (of _ (b j) (stableHsymm R (b j)) : SymmetricFunction R)) =
+      ((marginMatrices a b).card : R) := by
+  -- Label the columns by `Fin e`, and read `b` as an exponent vector `t` on that alphabet.
+  let e := (Fintype.equivFin κ).symm
+  obtain ⟨t, ht⟩ : ∃ t : Fin (Fintype.card κ) →₀ ℕ, ⇑t = b ∘ e :=
+    ⟨Finsupp.equivFunOnFinite.symm _, Finsupp.coe_equivFunOnFinite_symm _⟩
+  have hb : ∏ j, (of _ (b j) (stableHsymm R (b j)) : SymmetricFunction R) =
+      ∏ k, of _ (t k) (stableHsymm R (t k)) := by
+    rw [← Equiv.prod_comp e, ht]
+    simp only [Function.comp_apply]
+  rw [hb, hallInner_comm, hallInner_prod_of_stableHsymm, map_prod]
+  simp only [specialization_of, coe_stableSymmetricProj_stableHsymm]
+  rw [coeff_prod_hsymm, ht, ← card_marginMatrices_comp_equiv (Equiv.refl ι) e, Equiv.coe_refl,
+    Function.comp_id]
 
 /-- **`ω(e_μ) = h_μ`.** -/
 @[simp]
@@ -407,6 +449,22 @@ theorem hallInner_omega_omega (x y : SymmetricFunction R) :
     simp only [LinearMap.compl₁₂_apply, AlgEquiv.toLinearMap_apply, hω, hallInner_schurBasis,
       hinj.eq_iff]
   exact LinearMap.congr_fun₂ h x y
+
+/-- **`ω` is self-adjoint for the Hall inner product**: `⟨ω x, y⟩ = ⟨x, ω y⟩`, since `ω` is an
+isometric involution. -/
+theorem hallInner_omega_left (x y : SymmetricFunction R) :
+    hallInner R (omega R x) y = hallInner R x (omega R y) := by
+  rw [← hallInner_omega_omega, omega_omega]
+
+/-- **Changing the coefficients commutes with the Hall inner product**:
+`⟨f_* x, f_* y⟩ = f ⟨x, y⟩` for a ring homomorphism `f : R →+* S`. -/
+@[simp]
+theorem hallInner_map {S : Type*} [CommRing S] (f : R →+* S) (x y : SymmetricFunction R) :
+    hallInner S (map f x) (map f y) = f (hallInner R x y) := by
+  induction x using DirectSum.induction_on with
+  | zero => simp
+  | of n g => simp [hallInner_of_left, stableHallInner_apply, map_sum]
+  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
 
 end SymmetricFunction
 
@@ -635,6 +693,30 @@ end KostkaCommRing
 section Rat
 
 variable (R : Type*) [CommRing R] [Algebra ℚ R]
+
+variable (n) in
+/-- **The power-sum basis of the symmetric functions of degree `n` over a `ℚ`-algebra**: the
+power-sum products `p_μ`, for all partitions `μ` of `n`, are an `R`-basis. The basis vectors are
+read off by `TauCeti.stablePsumPartBasis_apply`. -/
+noncomputable def stablePsumPartBasis :
+    Module.Basis n.Partition R (stableSymmetricSubmodule R n) :=
+  (psumPartBasis (Fin n) R (by simp)).map (stableSymmetricProjEquiv R le_rfl).symm
+
+variable {R} in
+/-- **The vectors of the power-sum basis in degree `n` are the power-sum products.** -/
+@[simp]
+theorem stablePsumPartBasis_apply (μ : n.Partition) :
+    stablePsumPartBasis R n μ = stablePsumPart R μ := by
+  refine (stableSymmetricProjEquiv R le_rfl).injective (Subtype.ext ?_)
+  simp [stablePsumPartBasis]
+
+variable {R} in
+/-- **The power-sum coordinates of a power-sum product**: `p_μ` is the basis vector of index
+`μ`. -/
+@[simp]
+theorem stablePsumPartBasis_repr_stablePsumPart (μ : n.Partition) :
+    (stablePsumPartBasis R n).repr (stablePsumPart R μ) = Finsupp.single μ 1 := by
+  rw [← stablePsumPartBasis_apply, Module.Basis.repr_self]
 
 namespace SymmetricFunction
 

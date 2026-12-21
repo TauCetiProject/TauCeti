@@ -161,6 +161,14 @@ namespace Matrix
 
 variable {m n : Type*} [Fintype n]
 
+/-- A column of ones on a nonempty row type acts injectively on vectors. -/
+theorem mulVec_injective_const_one {R : Type*} [NonAssocSemiring R] [Nonempty m]
+    [Subsingleton n] : Function.Injective (Matrix.of fun (_ : m) (_ : n) ↦ (1 : R)).mulVec := by
+  intro v w h
+  ext j
+  let : Unique n := ⟨⟨j⟩, fun _ ↦ Subsingleton.elim _ _⟩
+  simpa [mulVec, dotProduct, Subsingleton.elim j default] using congrFun h (Classical.arbitrary m)
+
 /-- The rank-one matrix `(eᵢ - eⱼ)(eᵢ - eⱼ)ᵀ` sends `z` to `(zᵢ - zⱼ)(eᵢ - eⱼ)`. -/
 theorem vecMulVec_single_sub_single_mulVec {R : Type*} [CommRing R] [DecidableEq n]
     (i j : n) (z : n → R) :

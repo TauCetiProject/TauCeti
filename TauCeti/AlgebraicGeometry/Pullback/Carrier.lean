@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 
 import Mathlib.RingTheory.Ideal.GoingUp
@@ -166,6 +167,24 @@ theorem surjective_liftEquiv_residueFieldMap (t : ↑(pullback f g))
     (Set.union_subset (Set.range_subset_iff.mpr h₁) (Set.range_subset_iff.mpr h₂))
   rw [closure_range_residueFieldMap_eq_top t h] at hle
   exact fun z ↦ (AlgHom.mem_range _).mp (hle (Subring.mem_top z))
+
+/-- For two `T`-points `a` and `b` over the same map to `X'`, the pair lies at `t` in the
+range of the diagonal of `pullback.snd f g` iff its projection lies in the range of the
+diagonal of `f`. -/
+theorem mem_range_diagonal_baseChange_iff {Y X X' T : Scheme.{u}} (f : Y ⟶ X) (g : X' ⟶ X)
+    {g₀ : T ⟶ X'}
+    (a b : T ⟶ pullback f g) (ha : a ≫ pullback.snd f g = g₀) (hb : b ≫ pullback.snd f g = g₀)
+    (t : T) :
+    pullback.lift a b (by rw [ha, hb]) t ∈ Set.range (pullback.diagonal (pullback.snd f g)) ↔
+      pullback.lift (a ≫ pullback.fst f g) (b ≫ pullback.fst f g)
+        (by simp only [Category.assoc, pullback.condition]
+            rw [← Category.assoc, ← Category.assoc, ha, hb]) t ∈
+          Set.range (pullback.diagonal f) := by
+  rw [Scheme.Pullback.range_fst_of_isPullback (isPullback_diagonal_baseChange f g),
+    Set.mem_preimage, ← Scheme.Hom.comp_apply]
+  apply iff_of_eq
+  apply congrArg (fun p : T ⟶ pullback f f ↦ p t ∈ Set.range (pullback.diagonal f))
+  apply pullback.hom_ext <;> simp
 
 end AlgebraicGeometry.Scheme.Pullback
 

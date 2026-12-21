@@ -20,8 +20,9 @@ height-one multiplicities are nonnegative.
 Thus the affine Weil--Cartier dictionary restricts to an additive equivalence between integral
 invertible fractional ideals and effective Weil divisors.
 
-The reverse implication uses Mathlib's factorization of a nonzero fractional ideal as the
-finite product of its height-one prime powers. No external formalization is copied.
+The reverse implication is `FractionalIdeal.le_one_of_forall_count_nonneg`, which uses Mathlib's
+factorization of a nonzero fractional ideal as the finite product of its height-one prime powers.
+No external formalization is copied.
 -/
 
 public section
@@ -80,18 +81,9 @@ lemma fractionalIdealDivisor_nonneg_of_le_one (I : Additive (FractionalIdeal R�
 integral. This is the converse of `fractionalIdealDivisor_nonneg_of_le_one`. -/
 lemma le_one_of_fractionalIdealDivisor_nonneg (I : Additive (FractionalIdeal R⁰ K)ˣ)
     (hI : 0 ≤ fractionalIdealDivisor R K I) :
-    Units.val (Additive.toMul I) ≤ 1 := by
-  have hcount :
-      ∀ v : HeightOneSpectrum R,
-        0 ≤ FractionalIdeal.count K v (Units.val (Additive.toMul I)) := by
-    intro v
+    Units.val (Additive.toMul I) ≤ 1 :=
+  FractionalIdeal.le_one_of_forall_count_nonneg fun v ↦ by
     simpa only [coeff_fractionalIdealDivisor] using coeff_nonneg hI v
-  rw [← FractionalIdeal.finprod_heightOneSpectrum_factorization' K
-    (Units.ne_zero (Additive.toMul I))]
-  exact finprod_induction (· ≤ 1) le_rfl (fun _ _ ↦ mul_le_one) fun v ↦
-    zpow_le_one₀
-      (bot_lt_iff_ne_bot.mpr (FractionalIdeal.coeIdeal_ne_zero.mpr v.ne_bot))
-      FractionalIdeal.coeIdeal_le_one (hcount v)
 
 /-- An invertible fractional ideal is integral exactly when its associated Weil divisor is
 effective. -/

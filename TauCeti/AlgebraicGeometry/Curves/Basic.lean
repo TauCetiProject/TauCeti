@@ -13,6 +13,9 @@ public import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
+import TauCeti.AlgebraicGeometry.Normalization.Finite
+import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
+import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
 
 /-!
 # Proper integral curves over a field
@@ -30,6 +33,32 @@ public section
 open CategoryTheory AlgebraicGeometry
 
 universe u
+
+namespace TauCeti.AlgebraicGeometry.Scheme
+
+/-- An integral scheme of dimension one, locally of finite type over a field `k`, has a point other
+than the generic point whose local ring is a discrete valuation ring: the ring of sections of a
+nonempty affine open is N-1, so it becomes integrally closed after inverting a nonzero element. -/
+theorem exists_ne_genericPoint_isDiscreteValuationRing (k : Type u) [Field k]
+    {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X] [LocallyOfFiniteType (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X = 1) :
+    ∃ p : X, p ≠ genericPoint X ∧ IsDiscreteValuationRing (X.presheaf.stalk p) := by
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : JacobsonSpace X := LocallyOfFiniteType.jacobsonSpace (X ↘ Spec (.of k))
+  have : Nontrivial X := nontrivial_of_topologicalKrullDim_pos (by rw [hX]; decide)
+  obtain ⟨A, hA, hηA, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (genericPoint X))
+  have : Nonempty A := ⟨⟨_, hηA⟩⟩
+  have := isJapanese_sections_of_locallyOfFiniteType (X ↘ Spec (.of k)) hA
+  obtain ⟨s, hs, _⟩ := hA.exists_basicOpen_nonempty_isIntegrallyClosed
+  obtain ⟨p, hp, hpη⟩ := exists_mem_ne_genericPoint hs
+  have : Nonempty (X.basicOpen s) := ⟨⟨p, hp⟩⟩
+  have := (hA.basicOpen s).isIntegrallyClosed_iff_forall_stalk.mp ‹_› p hp
+  refine ⟨p, hpη, IsDiscreteValuationRing.of_ringKrullDim_eq_one ?_⟩
+  rw [ringKrullDim_stalk_eq_coheight, (coheight_eq_one_iff_ne_genericPoint hX.le).mpr hpη,
+    WithBot.coe_one]
+
+end TauCeti.AlgebraicGeometry.Scheme
 
 namespace AlgebraicGeometry.Scheme
 

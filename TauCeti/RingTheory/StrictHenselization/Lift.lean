@@ -40,7 +40,7 @@ out of the strict henselization.
 
 ## Implementation notes
 
-The colimit lives in the universe of `R` and `Ω`, while `S` may live in any universe. The stage
+The colimit lives in `Type (max u v)`, while `S` may live in any universe. The stage
 lifts are assembled by `StrictHenselization.descOfCompatible`, which goes through the shared
 construction `SmallFilteredAlgebraColimit.descOfCompatible`.
 
@@ -57,13 +57,13 @@ public section
 
 open CategoryTheory IsLocalRing
 
-universe u v
+universe u v w
 
 namespace TauCeti.StrictHenselization
 
 section HenselianTarget
 
-variable (R Ω : Type u) {S : Type v} [CommRing R] [CommRing Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) {S : Type w} [CommRing R] [CommRing Ω] [Algebra R Ω]
   [CommRing S] [Algebra R S] [HenselianLocalRing S]
 
 /-- The point of a neighbourhood induced by a map from the target algebra to the residue field. -/
@@ -181,7 +181,7 @@ end HenselianTarget
 
 section FieldTarget
 
-variable (R : Type u) {Ω : Type u} {S : Type v} [CommRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) {Ω : Type v} {S : Type w} [CommRing R] [Field Ω] [Algebra R Ω]
   [CommRing S] [Algebra R S] [HenselianLocalRing S]
 
 /-- When the target `Ω` is a field, `lift` is a local homomorphism. -/

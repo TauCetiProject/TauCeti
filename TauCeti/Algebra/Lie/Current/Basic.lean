@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 public import TauCeti.RingTheory.HahnSeries.TensorProduct
 -- Non-public: used only inside proofs.
+import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.RingTheory.HahnSeries.Addition
 
@@ -278,7 +279,7 @@ theorem mem_orderSubmodule_iff (N : ℤ) (u : currentAlgebra R L) :
   have ht : trunc R L N u = 0 :=
     (TensorProduct.equivFinsuppOfBasisLeft (AddMonoidAlgebra.basis ℤ R)).injective <| by
       ext n
-      rw [equivFinsuppOfBasisLeft_trunc, map_zero, Finsupp.zero_apply, ite_eq_right_iff]
+      rw [equivFinsuppOfBasisLeft_trunc, map_zero, zero_apply, ite_eq_right_iff]
       exact hu n
   simpa [ht] using (orderSubmodule R L N).neg_mem
     (rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule R L N u)
@@ -424,7 +425,7 @@ theorem coeff_ofLoop (n : ℤ) (u : LieAlgebra.loopAlgebra R ℤ L) :
   obtain ⟨v, rfl⟩ := (LieAlgebra.LoopAlgebra.toFinsupp R ℤ L).symm.surjective u
   induction v using Finsupp.induction_linear with
   | zero => simp
-  | add v w hv hw => simpa only [map_add, Finsupp.add_apply] using congrArg₂ (· + ·) hv hw
+  | add v w hv hw => simpa only [map_add, add_apply] using congrArg₂ (· + ·) hv hw
   | single k x =>
     rw [LieAlgebra.LoopAlgebra.toFinsupp_symm_single]
     simp only [ofLoop_tmul, coeff_tmul, LaurentPolynomial.coeff_toLaurentSeries,
@@ -490,7 +491,7 @@ theorem trunc_eq_zero_of_mem_orderSubmodule {N : ℤ} {u : currentAlgebra R L}
     (hu : u ∈ orderSubmodule R L N) : trunc R L N u = 0 :=
   (LieAlgebra.LoopAlgebra.toFinsupp R ℤ L).injective <| by
     ext n
-    rw [toFinsupp_trunc, map_zero, Finsupp.zero_apply, ite_eq_right_iff]
+    rw [toFinsupp_trunc, map_zero, zero_apply, ite_eq_right_iff]
     exact coeff_eq_zero_of_mem_orderSubmodule R L hu
 
 /-- Truncation below `N` lands in the polynomial currents of order below `N`. -/
@@ -597,6 +598,16 @@ lemma lie_single_neg_one_eq_lie_single_zero (x y : L) :
       ⁅(HahnSeries.single 0 1 ⊗ₜ x : currentAlgebra R L),
         (HahnSeries.single 0 1 ⊗ₜ y : currentAlgebra R L)⁆ := by
   simp [_root_.LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single]
+
+variable {R L} in
+/-- For a central element `z` of `L`, every current `f ⊗ z` is central. -/
+theorem tmul_mem_center (f : R⸨X⸩) {z : L} (hz : z ∈ _root_.LieAlgebra.center R L) :
+    (f ⊗ₜ z : currentAlgebra R L) ∈ _root_.LieAlgebra.center R (currentAlgebra R L) := by
+  -- Being central over `R⸨X⸩` and over `R` both say that every bracket with `f ⊗ z` vanishes.
+  have h := _root_.LieModule.baseChange_maxTrivSubmodule_le R R⸨X⸩ L L
+    (Submodule.tmul_mem_baseChange_of_mem f hz)
+  rw [_root_.LieModule.mem_maxTrivSubmodule] at h ⊢
+  exact h
 
 end Lie
 

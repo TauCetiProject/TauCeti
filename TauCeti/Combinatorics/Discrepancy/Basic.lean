@@ -38,6 +38,8 @@ row sum is `0`, so the discrepancy of a matrix without rows (or without columns)
   colourings and row sums.
 * `Matrix.discrepancy_submatrix_le`: keeping only some of the rows (possibly with repetitions)
   does not increase the discrepancy.
+* `Matrix.discrepancy_submatrix_equiv`: reindexing the rows and the columns along equivalences
+  does not change the discrepancy.
 * `Matrix.discrepancy_of_isEmpty_left`, `Matrix.discrepancy_of_isEmpty_right`: a matrix with no
   rows or no columns has discrepancy `0`.
 * `Matrix.discrepancy_of_unique`: a `1 × 1` matrix `[a]` has discrepancy `|a|`.
@@ -117,6 +119,25 @@ theorem discrepancy_submatrix_le [Finite ι] (A : Matrix ι V ℝ) (f : κ → �
   rw [← hx]
   exact Real.iSup_le (fun k ↦ Finite.le_ciSup (fun i ↦ |∑ j, A i j * ((x j : ℤ) : ℝ)|) (f k))
     (iSup_abs_sum_nonneg A x)
+
+/-- Reindexing the rows and the columns along equivalences does not increase the discrepancy. -/
+private theorem discrepancy_submatrix_equiv_le {W : Type*} [Fintype W] (A : Matrix ι V ℝ)
+    (r : κ ≃ ι) (e : W ≃ V) : (A.submatrix r e).discrepancy ≤ A.discrepancy := by
+  obtain ⟨x, hx⟩ := A.exists_eq_discrepancy
+  refine ((A.submatrix r e).discrepancy_le (x ∘ e)).trans_eq ?_
+  rw [← hx, ← r.iSup_comp]
+  refine iSup_congr fun k ↦ congrArg abs ?_
+  simpa only [submatrix_apply, Function.comp_apply] using
+    e.sum_comp fun v ↦ A (r k) v * ((x v : ℤ) : ℝ)
+
+/-- Reindexing the rows and the columns of a matrix along equivalences does not change its
+discrepancy. -/
+@[simp]
+theorem discrepancy_submatrix_equiv {W : Type*} [Fintype W] (A : Matrix ι V ℝ) (r : κ ≃ ι)
+    (e : W ≃ V) : (A.submatrix r e).discrepancy = A.discrepancy := by
+  refine le_antisymm (A.discrepancy_submatrix_equiv_le r e) ?_
+  simpa only [submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
+    using (A.submatrix r e).discrepancy_submatrix_equiv_le r.symm e.symm
 
 /-- A matrix with no rows has discrepancy `0`. -/
 @[simp]

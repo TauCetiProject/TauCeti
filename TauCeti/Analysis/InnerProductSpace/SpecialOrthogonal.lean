@@ -22,6 +22,9 @@ its subgroup of transformations of determinant `1`, the special orthogonal group
 the structure group of the oriented orthonormal frame bundle of an oriented Riemannian vector
 bundle.
 
+A linear isometry of a real inner product space also has determinant `1` or `-1`
+(`LinearIsometryEquiv.det_eq_one_or_neg_one`); in infinite dimension every determinant is `1`.
+
 An orthogonal transformation of a real inner product space has determinant `1` or `-1`
 (`Unitary.det_eq_one_or_eq_neg_one`; in infinite dimension every determinant is `1`), the same as
 the determinant of its inverse (`Unitary.det_inv_eq_det`), so it is
@@ -119,6 +122,24 @@ theorem exists_det_eq_neg_one_apply_eq_self (hV : 2 ≤ Module.finrank ℝ V) (v
     by simpa using hrv⟩
 
 end Unitary
+
+namespace LinearIsometryEquiv
+
+/-- A linear isometry of a real inner product space has determinant `1` or `-1`. -/
+theorem det_eq_one_or_neg_one {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    (H : F ≃ₗᵢ[ℝ] F) :
+    H.toLinearMap.det = 1 ∨ H.toLinearMap.det = -1 := by
+  by_cases hF : FiniteDimensional ℝ F
+  · have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
+    have h := Unitary.det_eq_one_or_eq_neg_one (Unitary.linearIsometryEquiv.symm H)
+    rw [Unitary.det_coe_symm_linearIsometryEquiv] at h
+    rw [LinearEquiv.coe_det] at h
+    exact h
+  · left
+    exact LinearMap.det_eq_one_of_not_module_finite (by simpa [FiniteDimensional] using hF)
+      H.toLinearMap
+
+end LinearIsometryEquiv
 
 namespace TauCeti
 

@@ -222,7 +222,7 @@ variable {g : E → ℝ}
 
 /-- The wave front set of a smooth multiple `g T` lies in that of `T` over `tsupport g`. -/
 theorem vectorWaveFrontSet_smulLeftCLM_subset (T : 𝓓'(Ω, F)) (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).vectorWaveFrontSet ⊆ T.vectorWaveFrontSet ∩ tsupport g ×ˢ univ :=
+    (smulLeftCLM Ω F ⊤ g T).vectorWaveFrontSet ⊆ T.vectorWaveFrontSet ∩ tsupport g ×ˢ univ :=
   iUnion_subset fun ℓ ↦ by
     rw [mapCLM_smulLeftCLM]
     exact (waveFrontSet_smulLeftCLM_subset _ hg).trans <|
@@ -231,13 +231,14 @@ theorem vectorWaveFrontSet_smulLeftCLM_subset (T : 𝓓'(Ω, F)) (hg : ContDiff 
 /-- At a point where `g ≠ 0`, the smooth multiple `g T` has the same wave front set as `T`. -/
 theorem mem_vectorWaveFrontSet_smulLeftCLM_iff {T : 𝓓'(Ω, F)} {x ξ : E} (hg : ContDiff ℝ ∞ g)
     (hx : g x ≠ 0) :
-    (x, ξ) ∈ (smulLeftCLM hg T).vectorWaveFrontSet ↔ (x, ξ) ∈ T.vectorWaveFrontSet := by
+    (x, ξ) ∈ (smulLeftCLM Ω F ⊤ g T).vectorWaveFrontSet ↔ (x, ξ) ∈ T.vectorWaveFrontSet := by
   simp only [mem_vectorWaveFrontSet_iff, mapCLM_smulLeftCLM, mem_waveFrontSet_smulLeftCLM_iff hg hx]
 
 /-- Multiplying by a smooth function that vanishes nowhere on `Ω` does not change the wave front
 set. -/
 theorem vectorWaveFrontSet_smulLeftCLM_of_ne_zero (T : 𝓓'(Ω, F)) (hg : ContDiff ℝ ∞ g)
-    (hg0 : ∀ x ∈ Ω, g x ≠ 0) : (smulLeftCLM hg T).vectorWaveFrontSet = T.vectorWaveFrontSet := by
+    (hg0 : ∀ x ∈ Ω, g x ≠ 0) :
+    (smulLeftCLM Ω F ⊤ g T).vectorWaveFrontSet = T.vectorWaveFrontSet := by
   simp only [vectorWaveFrontSet, mapCLM_smulLeftCLM, waveFrontSet_smulLeftCLM_of_ne_zero _ hg hg0]
 
 /-- **Smooth changes of frame.** For smooth real functions `gᵢ` and complex-linear maps
@@ -245,7 +246,8 @@ theorem vectorWaveFrontSet_smulLeftCLM_of_ne_zero (T : 𝓓'(Ω, F)) (hg : ContD
 This sum is the product of `T` with the smooth function `G = ∑ᵢ gᵢ Aᵢ : E → (F →L[ℂ] F')`. -/
 theorem vectorWaveFrontSet_sum_mapCLM_smulLeftCLM_subset {ι : Type*} (s : Finset ι)
     (A : ι → F →L[ℂ] F') {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i)) (T : 𝓓'(Ω, F)) :
-    (∑ i ∈ s, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM (hg i) T)).vectorWaveFrontSet ⊆
+    (∑ i ∈ s,
+      mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM Ω F ⊤ (g i) T)).vectorWaveFrontSet ⊆
       T.vectorWaveFrontSet :=
   (vectorWaveFrontSet_sum_subset _ _).trans <| iUnion₂_subset fun i _ ↦
     (vectorWaveFrontSet_mapCLM_subset _ _).trans <|

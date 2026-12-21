@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.InnerProductSpace.Reflection
 public import TauCeti.Analysis.Normed.Module.Ball.Action
-import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 
 /-!
 # Linear isometries of the unit sphere
@@ -121,15 +121,10 @@ let `F` have dimension `n`, and let the linear isometry `j : F → E` take value
 theorem exists_unitSphereMap_eq_of_inner_eq_zero (j : F →ₗᵢ[ℝ] E) (hF : finrank ℝ F = n)
     {u : E} (hu : u ≠ 0) (hju : ∀ z, ⟪j z, u⟫ = 0) {p : sphere (0 : E) 1}
     (hp : ⟪(p : E), u⟫ = 0) : ∃ z, j.unitSphereMap z = p := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  -- The range of `j` is a subspace of `u^⊥` of the same dimension `n`.
-  have hle : LinearMap.range j.toLinearMap ≤ (ℝ ∙ u)ᗮ := by
-    rintro _ ⟨z, rfl⟩
-    exact Submodule.mem_orthogonal_singleton_iff_inner_left.2 (hju z)
-  have heq : LinearMap.range j.toLinearMap = (ℝ ∙ u)ᗮ :=
-    Submodule.eq_of_le_of_finrank_eq hle (by
-      rw [LinearMap.finrank_range_of_inj j.injective, hF,
-        Submodule.finrank_orthogonal_span_singleton (n := n) hu])
+  have hdim : finrank ℝ F + 1 = finrank ℝ E := by
+    rw [hF, (Fact.out : finrank ℝ E = n + 1)]
+  have heq := j.toLinearMap.range_eq_orthogonal_span_singleton_of_finrank_add_one
+    j.injective hdim hu hju
   obtain ⟨z, hz⟩ := heq ▸ Submodule.mem_orthogonal_singleton_iff_inner_left.2 hp
   have hz1 : z ∈ sphere (0 : F) 1 := by
     rw [mem_sphere_zero_iff_norm, ← j.norm_map z]

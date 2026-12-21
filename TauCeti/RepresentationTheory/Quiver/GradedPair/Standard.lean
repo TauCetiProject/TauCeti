@@ -152,6 +152,7 @@ theorem standardVector_standardIndexEquiv (i : Fin m.card) (a : ℤ) (z : Standa
   by_cases ha : a ∈ occurrenceInterval m i
   · rw [standardVector_of_mem ha, Basis.repr_self, Finsupp.single_apply]
     simp only [Sigma.subtype_ext_iff, StandardIndex.fst_mk, StandardIndex.coe_snd_mk]
+    exact if_congr (and_congr eq_comm eq_comm) rfl rfl
   · rw [standardVector_of_notMem ha]
     have hn : ¬(i = z.1 ∧ a = (z.2 : ℤ)) := by
       rintro ⟨rfl, rfl⟩
