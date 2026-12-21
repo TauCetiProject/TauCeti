@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Defs
-public import Mathlib.Algebra.Module.Defs
+public import Mathlib.Algebra.GroupWithZero.Action.Defs
 import TauCeti.Algebra.Group.Action.Pow
 
 /-!
@@ -49,8 +49,8 @@ theorem exists_pow_smul_smul_eq_zero_of_commute {z w : A} (h : Commute z w) {x :
   exact ⟨n, by rw [← mul_smul, (h.pow_left n).eq, mul_smul, hn, smul_zero]⟩
 
 /-- The vectors killed by a power of `z` are closed under the scalars `algebraMap R A c`. -/
-theorem exists_pow_smul_algebraMap_smul_eq_zero {A M : Type*} [Semiring A] [AddCommMonoid M]
-    [Module A M] {R : Type*} [CommSemiring R] [Algebra R A]
+theorem exists_pow_smul_algebraMap_smul_eq_zero {A M : Type*} [Semiring A] [AddMonoid M]
+    [DistribMulAction A M] {R : Type*} [CommSemiring R] [Algebra R A]
     {z : A} (c : R) {x : M} (hx : ∃ n : ℕ, z ^ n • x = 0) :
     ∃ n : ℕ, z ^ n • algebraMap R A c • x = 0 :=
   exists_pow_smul_smul_eq_zero_of_commute (Algebra.commutes c z).symm hx
