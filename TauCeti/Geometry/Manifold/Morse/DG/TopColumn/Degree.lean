@@ -32,13 +32,16 @@ This file identifies the augmentation of `c` with the degree of `φ`, modulo two
   commutative ring `K` whose only unit is `1`, such as `ZMod 2`, a continuation chain system
   representing fundamental classes of the continuation spaces gives every configuration the
   coefficient `1` (`IsMorseSmaleMap.zeroEquiv_chain_apply_eq_one_of_isRepresenting`), so the
-  augmentation of `c` is the number of points of `φ⁻¹ {x₁}`
-  (`IsMorseSmaleMap.augmentation_sum_eq_ncard_preimage_singleton`), and the number of preimages
+  augmentation of the `0`-chain `T(x₀, x₁)`, and with it that of `c`, is the number of points of
+  `φ⁻¹ {x₁}` (`IsMorseSmaleMap.augment_chain_eq_ncard_preimage_singleton`,
+  `IsMorseSmaleMap.augmentation_sum_eq_ncard_preimage_singleton`), and the number of preimages
   of a regular value is the mod `2` degree
   (`TauCeti.IsRegularValue.singularHomologyMap_eq_ncard_smul`). So, for fundamental classes `μ`
   of `M` and `ν` of the connected `M'` with coefficients in `K`,
   `φ_* μ = ε(c) • ν`
-  (`IsMorseSmaleMap.singularHomologyMap_eq_augmentation_smul`), where `ε` is the augmentation.
+  (`IsMorseSmaleMap.singularHomologyMap_eq_augmentation_smul`), where `ε` is the augmentation,
+  and `φ_* μ = d • ν` forces `ε(T(x₀, x₁)) = d`
+  (`IsMorseSmaleMap.augment_chain_eq_of_singularHomologyMap_eq_smul`).
 * When the fundamental group acts trivially on the homology of the DG local system `𝓕`, as it does
   over a simply connected `Y`, the group ring acts on it through the augmentation. Then the
   continuation map along `φ` multiplies the component at the maximum by the mod `2` degree: if
@@ -55,6 +58,11 @@ the naturality of shriek maps under maps of the base (their Proposition 2.12).
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `IsMorseSmaleMap.augment_chain_eq_ncard_preimage_singleton`: for a representing continuation
+  chain system with coefficients in a ring whose only unit is `1`, the `0`-chain `T(x₀, x₁)` has
+  augmentation `#φ⁻¹ {x₁}`.
+* `IsMorseSmaleMap.augment_chain_eq_of_singularHomologyMap_eq_smul`: under the same hypotheses,
+  if `φ_* μ = d • ν` then the `0`-chain `T(x₀, x₁)` has augmentation `d`.
 * `IsMorseSmaleMap.augmentation_sum_eq_ncard_preimage_singleton`: for a representing continuation
   chain system with coefficients in a ring whose only unit is `1`, `ε(c) = #φ⁻¹ {x₁}`.
 * `IsMorseSmaleMap.singularHomologyMap_eq_augmentation_smul`: for a representing continuation chain
@@ -144,6 +152,33 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   {ν : ((TopCat.toSSet.obj (TopCat.of M')).homology (ModuleCat.of K K) (finrank ℝ E) :
     ModuleCat K)} (hν : IsFundamentalClass ν)
 
+omit [ConnectedSpace M'] [Countable ι] in
+include h hφ h₀ h₁ hf₀ hT hmax₁ hdim hx₀ hmax₀ hνT in
+/-- **The chain between the maxima counts the fibre over the maximum.** Let `φ : M → M'` be a
+Morse–Smale map of class `C¹` between closed manifolds of the same dimension `n`, let `x₀` be the
+only critical point of `f₀` of index `n` and `x₁` a critical point of `f₁` of index `n`, and let `T`
+be a continuation chain system along `φ` representing fundamental classes of the continuation
+spaces, with coefficients in a commutative ring `K` whose only unit is `1`, such as `ZMod 2`. Then
+the `0`-dimensional part of the chain `T(x₀, x₁)` has as augmentation the number of points of the
+fibre `φ⁻¹ {x₁}`. -/
+theorem augment_chain_eq_ncard_preimage_singleton :
+    NormalizedCubicalChain.augment _ K (T.chain x₀ x₁ 0) = ((φ ⁻¹' {(x₁ : M')}).ncard : K) := by
+  rw [NormalizedCubicalChain.augment_eq_sum_zeroEquiv]
+  -- The configurations from `x₀` to `x₁` are the points of `φ⁻¹ {x₁}`.
+  rw [← Nat.card_coe_set_eq, ← h.natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀
+    h₁ hf₀ hdim (fun a ha hind ↦ congrArg Subtype.val (hx₀ ⟨a, ha⟩ hind)) hmax₁ (hf₁ := hf₁)
+    (c₀ := c₀) (c₁ := c₁)]
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · exact Subsingleton.elim _ _
+  -- Every configuration has the nonzero coefficient `1`, so the support is everything.
+  have ha := h.zeroEquiv_chain_apply_eq_one_of_isRepresenting h₀ h₁ hf₀ hφ K hT
+    (by rw [hmax₀, hmax₁, hdim]) hνT
+  have hsupp : ((NormalizedCubicalChain.zeroEquiv _ K (T.chain x₀ x₁ 0)).support :
+      Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x₀ x₁)) = univ :=
+    eq_univ_of_forall fun u ↦ by simp [ha u]
+  rw [← ncard_univ, ← hsupp]
+  simp [Finsupp.sum, ha]
+
 omit [ConnectedSpace M'] in
 include h hφ h₀ h₁ hf₀ hT hmax₁ hdim hx₀ hmax₀ hνT in
 /-- **The augmentation counts the fibre over the maximum.** Let `φ : M → M'` be a Morse–Smale map
@@ -162,20 +197,27 @@ theorem augmentation_sum_eq_ncard_preimage_singleton :
       ((φ ⁻¹' {(x₁ : M')}).ncard : K) := by
   rw [map_finsuppSum]
   simp only [MonoidAlgebra.augmentation_single]
-  -- The configurations from `x₀` to `x₁` are the points of `φ⁻¹ {x₁}`.
-  rw [← Nat.card_coe_set_eq, ← h.natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀
-    h₁ hf₀ hdim (fun a ha hind ↦ congrArg Subtype.val (hx₀ ⟨a, ha⟩ hind)) hmax₁ (hf₁ := hf₁)
-    (c₀ := c₀) (c₁ := c₁)]
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · exact Subsingleton.elim _ _
-  -- Every configuration has the nonzero coefficient `1`, so the support is everything.
-  have ha := h.zeroEquiv_chain_apply_eq_one_of_isRepresenting h₀ h₁ hf₀ hφ K hT
-    (by rw [hmax₀, hmax₁, hdim]) hνT
-  have hsupp : ((NormalizedCubicalChain.zeroEquiv _ K (T.chain x₀ x₁ 0)).support :
-      Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x₀ x₁)) = univ :=
-    eq_univ_of_forall fun u ↦ by simp [ha u]
-  rw [← ncard_univ, ← hsupp]
-  simp [Finsupp.sum, ha]
+  rw [← NormalizedCubicalChain.augment_eq_sum_zeroEquiv]
+  exact h.augment_chain_eq_ncard_preimage_singleton hφ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hT hmax₁ hdim hx₀ hmax₀
+    hνT
+
+omit [Countable ι] in
+include h hφ h₀ h₁ hf₀ hT hmax₁ hdim hx₀ hmax₀ hνT hμ hν in
+/-- **The chain between the maxima counts the mod 2 degree.** Under the hypotheses of
+`IsMorseSmaleMap.augment_chain_eq_ncard_preimage_singleton`, with `M'` connected, let `d` be the
+degree of `φ` with coefficients in `K`, `φ_* μ = d • ν` for the fundamental classes `μ` of `M` and
+`ν` of `M'`. Then the `0`-dimensional part of the chain `T(x₀, x₁)` has augmentation `d`. -/
+theorem augment_chain_eq_of_singularHomologyMap_eq_smul {d : K}
+    (hd : (((AlgebraicTopology.singularHomologyFunctor (ModuleCat K) (finrank ℝ E)).obj
+        (ModuleCat.of K K)).map (TopCat.ofHom φ)).hom μ = d • ν) :
+    NormalizedCubicalChain.augment _ K (T.chain x₀ x₁ 0) = d := by
+  rw [h.augment_chain_eq_ncard_preimage_singleton hφ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hT hmax₁ hdim hx₀ hmax₀
+    hνT]
+  -- The maximum `x₁` is a regular value of `φ`, so the number of its preimages is the degree,
+  -- which is unique since `ν` is a fundamental class.
+  exact (IsFundamentalClass.existsUnique_eq_smul hdim.symm hν _).unique
+    (IsRegularValue.singularHomologyMap_eq_ncard_smul rfl hdim.symm K hφ
+      (h.isRegularValue_of_manifoldMorseIndex_eq_finrank x₁.property hmax₁) hμ hν) hd
 
 include h hφ h₀ h₁ hf₀ hT hmax₁ hdim hx₀ hmax₀ hνT hμ hν in
 /-- **The configurations between the maxima count the mod 2 degree.** Let `φ : M → M'` be a
