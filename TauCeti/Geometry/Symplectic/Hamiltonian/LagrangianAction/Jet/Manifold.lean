@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.Jet.Covar
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.LocalLagrangian
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.FirstVariation
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
@@ -87,11 +88,10 @@ theorem eulerCovector_localLagrangian_comp_mfderiv
       (hγ.mdifferentiableAt (by simp))]
     rw [curveVelocityLift_apply] at hL
     exact φ.contDiffAt_localLagrangian hn hL hφ
-  have hc : ContinuousAt (fun s ↦ (s, y s, deriv y s)) t :=
-    continuousAt_id.prodMk (hy.continuousAt.prodMk hv.continuousAt)
-  have hslice : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ (B s) (y s, deriv y s) := by
-    filter_upwards [hc.eventually (hB.eventually_differentiableAt one_le_two)] with s hs
-    exact hs.comp (f := fun w : F × F ↦ (s, w)) _ (by fun_prop)
+  have hslice : ∀ᶠ s in 𝓝 t, DifferentiableAt ℝ (B s) (y s, deriv y s) :=
+    (hB.eventually_contDiffAt_graph (n := 2) (ψ := fun s ↦ (y s, deriv y s))
+      (hy.continuousAt.prodMk hv.continuousAt)).mono fun _ hs ↦
+        hs.uncurry_left.differentiableAt two_ne_zero
   have hmf : mfderiv I 𝓘(ℝ, F) φ (γ t) = fderiv ℝ f (x t) := by
     rw [TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt (mem_extChartAt_source (γ t))
       (hf.differentiableAt two_ne_zero), TauCeti.mfderiv_extChartAt_eq_id]

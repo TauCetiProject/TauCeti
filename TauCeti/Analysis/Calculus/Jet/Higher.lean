@@ -52,7 +52,8 @@ quotient is `TauCeti.FirstJetAt`, with its explicit first-order transformation l
 * `TauCeti.JetAt.coordinatesEquiv`: over `ℝ` or `ℂ`, jets correspond to symmetric derivative
   tuples.
 * `TauCeti.JetAt.mkOfContDiffAt`: the jet of a map that is `C^r` at the base point, with
-  `TauCeti.JetAt.mkOfContDiffAt_eq_mk` for smooth germs.
+  `TauCeti.JetAt.mkOfContDiffAt_eq_mk` for smooth germs. Equality, truncation and smooth
+  coordinate changes obey the same rules as for `JetAt.mk`.
 * `TauCeti.JetAt.zeroEquiv` and `TauCeti.JetAt.firstJetAtEquiv`: jets of order zero are values,
   and jets of order one are first jets, with the same transformation law
   (`JetAt.firstJetAtEquiv_map`).
@@ -531,8 +532,45 @@ theorem value_mkOfContDiffAt [IsRCLikeNormedField 𝕜] {x : E} (s : E → F)
 /-- On smooth germs, Taylor realization agrees with the quotient constructor. -/
 theorem mkOfContDiffAt_eq_mk [IsRCLikeNormedField 𝕜] {x : E} (s : E → F)
     (hs : ContDiffAt 𝕜 ∞ s x) : mkOfContDiffAt (r := r) s (hs.of_le (by simp)) = mk s hs :=
-  coordinates_injective (funext fun i ↦
-    (coordinates_mkOfContDiffAt s _ i).trans (coordinates_mk s hs i).symm)
+  mk_finiteJetPolynomial_coordinates (mk (r := r) s hs)
+
+/-- Two `C^r` sections define the same jet exactly when their derivatives through order `r`
+agree at the base point. -/
+@[simp]
+theorem mkOfContDiffAt_eq_mkOfContDiffAt_iff [IsRCLikeNormedField 𝕜] {x : E} {s t : E → F}
+    (hs : ContDiffAt 𝕜 r s x) (ht : ContDiffAt 𝕜 r t x) :
+    mkOfContDiffAt s hs = mkOfContDiffAt t ht ↔ SameJetAt 𝕜 r x s t := by
+  constructor
+  · intro h
+    refine sameJetAt_iff.2 fun i hi ↦ ?_
+    simpa only [coordinates_mkOfContDiffAt] using
+      congrArg (fun j : JetAt 𝕜 F r x ↦ j.coordinates ⟨i, Nat.lt_succ_of_le hi⟩) h
+  · intro h
+    apply ext
+    intro i
+    rw [coordinates_mkOfContDiffAt, coordinates_mkOfContDiffAt]
+    exact h.iteratedFDeriv_eq (Nat.le_of_lt_succ i.isLt)
+
+/-- Truncating the jet of a `C^r` section gives the lower-order jet of that section. -/
+@[simp]
+theorem truncate_mkOfContDiffAt [IsRCLikeNormedField 𝕜] {x : E} (hmr : m ≤ r)
+    (s : E → F) (hs : ContDiffAt 𝕜 r s x) :
+    truncate hmr (mkOfContDiffAt s hs) =
+      mkOfContDiffAt (r := m) s (hs.of_le (Nat.cast_le.mpr hmr)) :=
+  ext fun i ↦ by simp
+
+/-- Under smooth changes of base and fibre coordinates, the jet of a `C^r` section
+transforms into the jet of the transformed section. -/
+@[simp]
+theorem map_mkOfContDiffAt [IsRCLikeNormedField 𝕜] {x : E'} (h : E' → E)
+    (g : E' × F → G) (s : E → F) (hs : ContDiffAt 𝕜 r s (h x))
+    (hh : ContDiffAt 𝕜 ∞ h x) (hg : ContDiffAt 𝕜 ∞ g (x, s (h x))) :
+    map h g (mkOfContDiffAt s hs) = mkOfContDiffAt (fun y ↦ g (y, s (h y)))
+      ((hg.of_le (by simp)).comp x (contDiffAt_id.prodMk (hs.comp x (hh.of_le (by simp))))) := by
+  apply coordinates_injective
+  rw [coordinates_map _ _ _ hh (by simpa using hg), funext (coordinates_mkOfContDiffAt s hs),
+    funext (coordinates_mkOfContDiffAt _ _)]
+  exact jetCoordChange_iteratedFDeriv (hh.of_le (by simp)) hs (hg.of_le (by simp))
 
 /-- Over `ℝ` or `ℂ`, every jet is the jet of a globally smooth section whose graph stays near `x`
 in any prescribed neighborhood of `(x, value j)`. -/

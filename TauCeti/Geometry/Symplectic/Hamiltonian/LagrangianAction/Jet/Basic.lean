@@ -26,8 +26,6 @@ when the curve and its velocity are differentiable at the time in question and t
 momentum is jointly differentiable at the lifted point. Under this momentum hypothesis,
 `TauCeti.JetAt.eulerCovector_mkOfContDiffAt` evaluates the jet of a `C²` curve, and
 `TauCeti.JetAt.eulerCovector_mk` gives the same formula for the smooth constructor.
-`TauCeti.contDiffAt_jointMomentum` gives joint regularity of momentum from one
-additional derivative of the Lagrangian.
 -/
 
 public section
@@ -85,19 +83,6 @@ theorem JetAt.hasDerivAt_momentum_of_coordinates (j : JetAt ℝ E 2 t)
   simp only [h₀, hj, Fin.val_one, Fin.val_two, iteratedFDeriv_one_apply,
     fderiv_apply_one_eq_deriv, h₂, sub_sub_cancel]
   exact hp.hasFDerivAt.comp_hasDerivAt t hz
-
-/-- If `L` is jointly `Cⁿ` at a point and `m + 1 ≤ n`, its momentum is `Cᵐ` there
-in time, position and velocity together. -/
-theorem contDiffAt_jointMomentum {x v : E} {m n : WithTop ℕ∞}
-    (hL : ContDiffAt ℝ n (Function.uncurry L) (t, x, v)) (hmn : m + 1 ≤ n) :
-    ContDiffAt ℝ m (fun z : ℝ × E × E ↦ fderiv ℝ (fun u ↦ L z.1 (z.2.1, u)) z.2.2)
-      (t, x, v) := by
-  let F := fun (z : ℝ × E × E) (u : E) ↦ L z.1 (z.2.1, u)
-  have hF : ContDiffAt ℝ n (Function.uncurry F) ((t, x, v), v) := by
-    let g := fun z : (ℝ × E × E) × E ↦ (z.1.1, z.1.2.1, z.2)
-    have hg : ContDiffAt ℝ n g ((t, x, v), v) := by unfold g; fun_prop
-    exact hL.comp (f := g) _ hg
-  exact hF.fderiv (f := F) (g := fun z ↦ z.2.2) (by fun_prop) hmn
 
 /-- The Euler covector of the second jet of a `C²` curve when momentum is jointly
 differentiable at the lifted point. -/
