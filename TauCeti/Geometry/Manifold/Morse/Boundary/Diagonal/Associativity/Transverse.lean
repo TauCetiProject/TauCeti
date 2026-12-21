@@ -47,6 +47,13 @@ of the four sets at `v` are in general position. This is preserved by rotating t
 `Φ x = v`, whose derivative at `x` is the identity on `0 × T_v M`, transverse with a moving length
 (`TauCeti.IsTreeTransverseAt.of_snd_bot`).
 
+Transversality of a tree map is unchanged by exchanging the two sets at the root vertex or at the
+inner vertex (`TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`).
+If `Ψ (t, Φ (t, v)) = v`, the tree `(t, v)` of `Φ`, with root vertex `v` and inner vertex
+`Φ (t, v)`, is the tree `(t, Φ (t, v))` of `Ψ`, with the two vertices exchanged, and transversality
+of the tree map of `Φ` to `A × B × C × C'` gives that of `Ψ` to `C × C' × A × B`
+(`TauCeti.IsTreeTransverseAt.of_leftInverse`).
+
 **The Morse–Smale condition for trees.** The data are **Morse–Smale for trees**
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTree`) when at every point `(t, v)` of every tree
 slice the tree map is transverse: for `t < 0` the map `(t, v) ↦ Φ_Y^{-t}(v)` with the sets
@@ -99,8 +106,14 @@ family of maps.
   `TauCeti.IsTreeTransverseAt.finrank_quotient_add_le`,
   `TauCeti.IsTreeTransverseAt.eq_zero_of_mem_mtangentConeAt` and
   `TauCeti.IsTreeTransverseAt.not_accPt`.
+* `TauCeti.snd_prod_snd_prod_mfderiv_prod_mfderiv_apply`: the derivative of a tree map, stated in
+  `E × E × E × E`.
 * `TauCeti.IsTreeTransverseAt.of_snd_bot` and `TauCeti.IsTreeTransverseAt.snd_bot_rotate`:
   transversality at a four-valent vertex.
+* `TauCeti.IsTreeTransverseAt.swap_root`, `TauCeti.IsTreeTransverseAt.swap_inner`: exchanging
+  the two sets at the root vertex or at the inner vertex.
+* `TauCeti.IsTreeTransverseAt.of_leftInverse`: reading a tree from its inner vertex, with the inverse
+  tree map.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
@@ -176,6 +189,17 @@ theorem isTreeTransverseAt_iff :
               (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) C' (Φ x))))) = ⊤ :=
   Iff.rfl
 
+/-- **The derivative of a tree map.** The derivative of the tree map of `Ψ` at `x` sends `v` to
+`(v.2, v.2, dΨ v, dΨ v)`. The last two components lie in the tangent space at `Ψ x`, which is `E`
+only by definition; the right side states the tuple in `E × E × E × E`. -/
+theorem snd_prod_snd_prod_mfderiv_prod_mfderiv_apply {Ψ : ℝ × M → M} (v : ℝ × E) :
+    ((LinearMap.snd ℝ ℝ E).prod ((LinearMap.snd ℝ ℝ E).prod
+      ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap)) : ℝ × E →ₗ[ℝ] E × E × E × E) v =
+      ((v.2, v.2, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x v,
+        mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x v) : E × E × E × E) :=
+  rfl
+
 /-- **The derivative of a tree map on `(0, w)`.** If the derivative of `Ψ` at `x` is the identity
 on `0 × E`, then the derivative `(τ, w) ↦ (w, w, dΨ (τ, w), dΨ (τ, w))` of the tree map of `Ψ` at
 `x` sends `(0, w)` to `(w, w, w, w)`. -/
@@ -183,13 +207,8 @@ theorem snd_prod_snd_prod_mfderiv_prod_mfderiv_apply_zero_mk {Ψ : ℝ × M → 
     (hΨ : ∀ w : E, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w) = w) (w : E) :
     ((LinearMap.snd ℝ ℝ E).prod ((LinearMap.snd ℝ ℝ E).prod
       ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap.prod
-        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap))) ((0 : ℝ), w) = (w, w, w, w) := by
-  -- By definition of `LinearMap.prod`, the left side is `(w, w, dΨ (0, w), dΨ (0, w))`. Its last
-  -- two components lie in the tangent space at `Ψ x`, which is `E` only by definition, so `hΨ`
-  -- can be rewritten only once the tuple is restated in `E × E × E × E`.
-  change ((w, w, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w),
-    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x ((0 : ℝ), w)) : E × E × E × E) = (w, w, w, w)
-  rw [hΨ]
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) Ψ x).toLinearMap))) ((0 : ℝ), w) = (w, w, w, w) :=
+  (snd_prod_snd_prod_mfderiv_prod_mfderiv_apply ((0 : ℝ), w)).trans (by rw [hΨ])
 
 /-- **Transversality at a four-valent vertex for a tree map extending it.** If the tree map of
 `Prod.snd` is transverse at `x` to `A × B × C × C'` with a fixed length, so that the tangent spaces
@@ -307,13 +326,9 @@ theorem IsTreeTransverseAt.of_leftInverse {G G' : ℝ × M → M}
     have hd : mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u) = w :=
       DFunLike.congr_fun ((hG'.hasMFDerivAt.comp x hκ).mfderiv.symm.trans hsnd.mfderiv) (τ, w)
     -- The image of `(τ, u)` under the tree map of `G'` is `(u, u, w, w)`, a rearrangement of the
-    -- image `(w, w, u, u)` of `(τ, w)` under the tree map of `G`. Its last two components lie in
-    -- the tangent space at `G' (x.1, G x)`, which is `E` only by definition, hence the type
-    -- ascription.
+    -- image `(w, w, u, u)` of `(τ, w)` under the tree map of `G`.
     refine ⟨(τ, u), ⟨hv.1, trivial⟩, ?_⟩
-    change ((u, u, mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u),
-      mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) G' (x.1, G x) (τ, u)) : E × E × E × E) = (u, u, w, w)
-    rw [hd]
+    rw [snd_prod_snd_prod_mfderiv_prod_mfderiv_apply, hd]
     rfl
   · intro _ hz
     rw [hinv x]
@@ -603,8 +618,7 @@ theorem not_accPt_morseTreeSlice (h : IsMorseSmaleTree hX₀ hX₁ hX₂ hX₃ h
     obtain ⟨ha, hd, hb, hc⟩ :=
       (hX₀.mk_mem_morseTreeSlice_iff_of_nonpos hX₁ hX₂ hX₃ hY hY' ht.le).1 hx
     refine (h.isTreeTransverseAt_of_fst_neg hx ht).not_accPt ?_
-      ((hY.contMDiff_flow_uncurry.comp ((contMDiff_fst.neg).prodMk contMDiff_snd)).mdifferentiable
-        (by simp) _)
+      (hY.contMDiff_flow_neg_fst.mdifferentiable (by simp) _)
       ((isOpen_lt continuous_fst continuous_const).mem_nhds ht) ?_
     · have := finrank_quotient_add_finrank_quotient_add_finrank_quotient_add hX₀ hX₃ hX₁ hX₂ hf₀ ha
         hd hb hc
@@ -665,8 +679,7 @@ private theorem mem_closure_of_mem_closure_left
     x.1 ≤ 0 ∧ x.2 ∈ closure (hX₀.flow.unstableSet p) ∧ x.2 ∈ closure (hX₃.flow.stableSet s) ∧
       hY.flow (-x.1) x.2 ∈ closure (hX₁.flow.stableSet q) ∧
       hY.flow (-x.1) x.2 ∈ closure (hX₂.flow.stableSet r) := by
-  have hΦ : Continuous fun y : ℝ × M ↦ hY.flow (-y.1) y.2 :=
-    hY.contMDiff_flow_uncurry.continuous.comp (continuous_fst.neg.prodMk continuous_snd)
+  have hΦ : Continuous fun y : ℝ × M ↦ hY.flow (-y.1) y.2 := hY.contMDiff_flow_neg_fst.continuous
   have ht := closure_minimal (fun y hy ↦ (hS y hy).1)
     (isClosed_le continuous_fst continuous_const) hx
   have hp := map_mem_closure continuous_snd hx fun y hy ↦ (hS y hy).2.1
