@@ -30,21 +30,24 @@ These examples exercise the nonuniform Frankl–Wilson inequality
   `L = {0, …, s - 1}` (`TauCeti.Examples.FranklWilson.card_le_sum_choose_of_card_mem_sharp`; a
   larger `r` gives the same family as `r = s + 1`). For `r = s + 1` these
   are the subsets with at most `s` elements, which attain the nonuniform Frankl–Wilson bound
-  `C(n, 0) + ⋯ + C(n, s)` (`TauCeti.Examples.FranklWilson.card_le_sum_choose_sharp`).
+  `C(n, 0) + ⋯ + C(n, s)`
+  (`TauCeti.Examples.FranklWilson.card_le_sum_choose_of_isIntersectingOf_sharp`).
 * With `L = ∅` the nonuniform bound says that a family has at most one member, and for `s ≥ n` it
   is the number `2 ^ n` of all subsets. When the sizes may be anything from `0` to `n` and `s ≤ n`,
-  the bound of Alon, Babai and Suzuki is the nonuniform one.
+  the hypothesis of Alon, Babai and Suzuki holds and their bound is the nonuniform one.
 * The hypothesis `#L < k + #K` cannot be dropped: on a four-element set, the six two-element
   subsets meet pairwise in `0` or `1` elements, so they are `{0, 1, 5, 6}`-intersecting, while
   the bound would be `C(4, 4) = 1`.
 * For `p = 2` and `L = {0}` the modular inequality bounds a family with odd sizes and even
-  pairwise intersections by `n + 1`. The uniform bound `C(n, s)` needs more than its hypotheses:
-  for `p = 5` and `L = {0, 2, 3}` the three one-element subsets of a three-element set satisfy
-  them, and `3 > C(3, 3) = 1`.
+  pairwise intersections by `n + 1`. The uniform form of the modular inequality, with bound
+  `C(n, #L)` for a family of `k`-element sets (Alon–Babai–Suzuki Theorem 1.2 as printed), fails
+  under the hypotheses of `Finset.card_le_sum_choose_of_natCast_card_notMem` alone: for `p = 5`
+  and `L = {0, 2, 3}`, the three one-element subsets of a three-element set satisfy them, are
+  uniform of size `k = 1` with `n = 3 < #L + k = 4`, and `3 > C(3, 3) = 1`.
 * For the forbidden-intersection bound with `p = 2`, the four three-element subsets of a
-  four-element set meet pairwise in two elements, and `4 ≤ 1 + 4`; with `p = 3`, the twenty-one
-  five-element subsets of a seven-element set meet pairwise in at least three elements, and
-  `21 ≤ 1 + 7 + 21`.
+  four-element set satisfy its hypotheses, as they meet pairwise in two elements, and
+  `4 ≤ 1 + 4`; with `p = 3`, the twenty-one five-element subsets of a seven-element set satisfy
+  them, as they meet pairwise in at least three elements, and `21 ≤ 1 + 7 + 21`.
 
 ## References
 
@@ -73,6 +76,7 @@ theorem mem_subsetsCardMem {K : Finset ℕ} {A : Finset α} : A ∈ subsetsCardM
   simp [subsetsCardMem]
 
 /-- There are `∑ k ∈ K, C(n, k)` subsets of an `n`-element set whose size lies in `K`. -/
+@[simp]
 theorem card_subsetsCardMem (K : Finset ℕ) :
     #(subsetsCardMem α K) = ∑ k ∈ K, (Fintype.card α).choose k := by
   rw [card_eq_sum_card_fiberwise (f := card) fun A hA ↦ mem_subsetsCardMem.mp hA]
@@ -124,7 +128,7 @@ theorem card_le_sum_choose_of_card_mem_sharp (r s : ℕ) :
 /-- **The nonuniform Frankl–Wilson inequality is sharp.** The subsets of an `n`-element set with at
 most `s` elements meet pairwise in a number of elements in `L = {0, …, s - 1}`, and there are
 `C(n, 0) + ⋯ + C(n, s)` of them, the bound of `Finset.card_le_sum_choose_of_isIntersectingOf`. -/
-theorem card_le_sum_choose_sharp (s : ℕ) :
+theorem card_le_sum_choose_of_isIntersectingOf_sharp (s : ℕ) :
     Set.IsIntersectingOf (range s : Set ℕ) (subsetsCardMem α (range (s + 1)) : Set (Finset α)) ∧
       #(subsetsCardMem α (range (s + 1))) =
         ∑ i ∈ range (#(range s) + 1), (Fintype.card α).choose i := by
@@ -145,15 +149,17 @@ example {s : ℕ} (hs : Fintype.card α ≤ s) :
   rw [← sum_range_add_sum_Ico _ (Nat.succ_le_succ hs), Nat.sum_range_choose, add_eq_left]
   exact sum_eq_zero fun i hi ↦ Nat.choose_eq_zero_of_lt (Nat.lt_of_succ_le (mem_Ico.mp hi).1)
 
--- When the sizes may be anything from `0` to `n` and `s ≤ n`, the hypothesis of Alon, Babai and
--- Suzuki holds and their bound is the nonuniform Frankl–Wilson bound.
-example (F : Finset (Finset α)) (L : Finset ℕ) (hL : #L ≤ Fintype.card α)
-    (h : Set.IsIntersectingOf (L : Set ℕ) (F : Set (Finset α))) :
-    #F ≤ ∑ i ∈ range (#L + 1), (Fintype.card α).choose i := by
-  have hF := F.card_le_sum_choose_of_card_mem (range (Fintype.card α + 1)) L
-    (fun A _ ↦ mem_range.mpr (Nat.lt_succ_of_le (card_le_univ A)))
-    (fun k _ ↦ by rw [card_range]; omega) h
-  rwa [card_range, Nat.sub_eq_zero_of_le (by omega), Nat.Ico_zero_eq_range] at hF
+-- When the sizes may be anything from `0` to `n` and `s ≤ n`, every subset has a size in
+-- `K = {0, …, n}`, the hypothesis `#L < k + #K` of Alon, Babai and Suzuki holds, and their bound
+-- is the nonuniform Frankl–Wilson bound.
+example (L : Finset ℕ) (hL : #L ≤ Fintype.card α) :
+    (∀ A : Finset α, #A ∈ range (Fintype.card α + 1)) ∧
+      (∀ k ∈ range (Fintype.card α + 1), #L < k + #(range (Fintype.card α + 1))) ∧
+      ∑ j ∈ Ico (#L + 1 - #(range (Fintype.card α + 1))) (#L + 1), (Fintype.card α).choose j =
+        ∑ i ∈ range (#L + 1), (Fintype.card α).choose i := by
+  refine ⟨fun A ↦ mem_range.mpr (Nat.lt_succ_of_le (card_le_univ A)),
+    fun k _ ↦ by rw [card_range]; omega, ?_⟩
+  rw [card_range, Nat.sub_eq_zero_of_le (by omega), Nat.Ico_zero_eq_range]
 
 /-! ### The hypothesis of Alon, Babai and Suzuki cannot be dropped -/
 
@@ -167,8 +173,8 @@ example : Set.IsIntersectingOf ({0, 1, 5, 6} : Set ℕ)
     simp only [coe_range, Set.mem_Iio] at hx
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
     omega
-  · rw [card_subsetsCardMem]
-    simp [Nat.choose]
+  · simp only [card_subsetsCardMem, sum_singleton, Fintype.card_fin]
+    decide
 
 -- Here `s = 4` and `r = 1`, the size `k = 2` is not larger than `s - r = 3`, and the bound of
 -- Alon, Babai and Suzuki would be `C(4, 4) = 1 < 6`.
@@ -192,7 +198,8 @@ example (F : Finset (Finset α)) (hsize : ∀ A ∈ F, Odd #A)
 
 -- For `p = 5` and `L = {0, 2, 3}`, the three one-element subsets of a three-element set have size
 -- `1 ∉ L` and pairwise intersections of size `0 ∈ L`. So the modular inequality applies, with the
--- bound `1 + 3 + 3 + 1 = 8`, while the uniform bound `C(3, 3) = 1` fails.
+-- bound `1 + 3 + 3 + 1 = 8`. The uniform modular bound `C(n, #L)` for a `k`-uniform family, here
+-- `C(3, 3) = 1`, fails, because `n = 3 < #L + k = 4`.
 example :
     (∀ A ∈ subsetsCardMem (Fin 3) {1}, ((#A : ℕ) : ZMod 5) ∉ ({0, 2, 3} : Finset (ZMod 5))) ∧
       (∀ A ∈ subsetsCardMem (Fin 3) {1}, ∀ B ∈ subsetsCardMem (Fin 3) {1}, A ≠ B →
@@ -212,24 +219,30 @@ private theorem card_inter_ne_of_card_eq {p : ℕ} (hp : 1 ≤ p) (hn : Fintype.
   have hU := card_le_univ (A ∪ B)
   omega
 
--- For `p = 2`, the four three-element subsets of a four-element set meet pairwise in two
--- elements, and the bound is `1 + 4 = 5`.
-example : #(subsetsCardMem (Fin 4) {3}) = 4 ∧ #(subsetsCardMem (Fin 4) {3}) ≤ 5 := by
-  have h := (subsetsCardMem (Fin 4) {3}).card_le_sum_choose_of_inter_ne Nat.prime_two
-    (fun A hA ↦ by simpa using hA)
-    (fun A hA B hB _ ↦ card_inter_ne_of_card_eq (p := 2) (A := A) (B := B) (by norm_num) (by simp)
-      (by simpa using hA) (by simpa using hB))
-  refine ⟨by rw [card_subsetsCardMem]; simp, ?_⟩
-  simpa [sum_range_succ] using h
+-- For `p = 2`, the four three-element subsets of a four-element set have size `2p - 1 = 3` and
+-- meet pairwise in two elements, never in `p - 1 = 1`, so the forbidden-intersection bound
+-- `1 + 4 = 5` applies to them.
+example :
+    (∀ A ∈ subsetsCardMem (Fin 4) {3}, #A = 2 * 2 - 1) ∧
+      (∀ A ∈ subsetsCardMem (Fin 4) {3}, ∀ B ∈ subsetsCardMem (Fin 4) {3}, A ≠ B →
+        #(A ∩ B) ≠ 2 - 1) ∧
+      #(subsetsCardMem (Fin 4) {3}) = 4 ∧
+      ∑ i ∈ range 2, (Fintype.card (Fin 4)).choose i = 5 := by
+  refine ⟨fun A hA ↦ by simpa using hA, fun A hA B hB _ ↦ card_inter_ne_of_card_eq (p := 2)
+    (by norm_num) (by simp) (by simpa using hA) (by simpa using hB), ?_, ?_⟩ <;>
+  simp only [card_subsetsCardMem, sum_singleton, Fintype.card_fin] <;> decide
 
--- For `p = 3`, the twenty-one five-element subsets of a seven-element set meet pairwise in at
--- least three elements, and the bound is `1 + 7 + 21 = 29`.
-example : #(subsetsCardMem (Fin 7) {5}) = 21 ∧ #(subsetsCardMem (Fin 7) {5}) ≤ 29 := by
-  have h := (subsetsCardMem (Fin 7) {5}).card_le_sum_choose_of_inter_ne Nat.prime_three
-    (fun A hA ↦ by simpa using hA)
-    (fun A hA B hB _ ↦ card_inter_ne_of_card_eq (p := 3) (A := A) (B := B) (by norm_num) (by simp)
-      (by simpa using hA) (by simpa using hB))
-  refine ⟨by rw [card_subsetsCardMem]; simp [Nat.choose], ?_⟩
-  simpa [sum_range_succ, Nat.choose] using h
+-- For `p = 3`, the twenty-one five-element subsets of a seven-element set have size
+-- `2p - 1 = 5` and meet pairwise in at least three elements, never in `p - 1 = 2`, so the
+-- forbidden-intersection bound `1 + 7 + 21 = 29` applies to them.
+example :
+    (∀ A ∈ subsetsCardMem (Fin 7) {5}, #A = 2 * 3 - 1) ∧
+      (∀ A ∈ subsetsCardMem (Fin 7) {5}, ∀ B ∈ subsetsCardMem (Fin 7) {5}, A ≠ B →
+        #(A ∩ B) ≠ 3 - 1) ∧
+      #(subsetsCardMem (Fin 7) {5}) = 21 ∧
+      ∑ i ∈ range 3, (Fintype.card (Fin 7)).choose i = 29 := by
+  refine ⟨fun A hA ↦ by simpa using hA, fun A hA B hB _ ↦ card_inter_ne_of_card_eq (p := 3)
+    (by norm_num) (by simp) (by simpa using hA) (by simpa using hB), ?_, ?_⟩ <;>
+  simp only [card_subsetsCardMem, sum_singleton, Fintype.card_fin] <;> decide
 
 end TauCeti.Examples.FranklWilson
