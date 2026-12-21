@@ -182,7 +182,7 @@ theorem comap_affineBlowupι_toSpecCoeff {a : R} (S : Type u) [CommRing S] [Alge
 
 /-- On a restricted affine blowup chart, `b/a` pulls back the ratio of the two degree-one
 sections on Proj. -/
-theorem appLE_awayToSection_divBy
+private theorem appLE_awayToSection_divBy
     {A : Type u} [CommRing A] {I : Ideal A} {a b : A}
     (Sa : Type u) [CommRing Sa] [Algebra A Sa] [IsLocalization.Away a Sa]
     (ha : a ∈ I) (hb : b ∈ I) {P : Scheme.{u}}
