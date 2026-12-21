@@ -424,19 +424,11 @@ variable {A R T : Type*} [CommRing A] [CommRing R] [CommRing T] [Algebra A T] [A
   {ι : Type*} [LinearOrder ι] (x : ι → R) (s : Finset ι)
   [IsLocalization.Away (∏ i ∈ s, x i) T] {n : ℕ}
 
-/-- The wedge of a family scaled by logarithmic basis factors equals the original wedge scaled
-by their product over the selected coordinates. -/
-theorem ιMulti_family_logBasisFactor_smul (v : ι → Ω[T⁄A]) (J : Set.powersetCard ι n) :
-    exteriorPower.ιMulti_family T n (fun i ↦ logBasisFactor T x s i • v i) J =
-      (∏ i ∈ J.val, logBasisFactor T x s i) • exteriorPower.ιMulti_family T n v J := by
-  simp only [exteriorPower.ιMulti_family, Function.comp_def, AlternatingMap.map_smul_univ,
-    Set.powersetCard.prod_comp_ofFinEmbEquiv_symm]
-
 /-- A wedge of coordinate differentials scaled by their logarithmic basis factors is closed. -/
 theorem d_logBasisFactor_smul_ιMulti_D (J : Set.powersetCard ι n) :
     d A T n ((∏ i ∈ J.val, logBasisFactor T x s i) • exteriorPower.ιMulti T n
       (fun m ↦ D A T (algebraMap R T (x (Set.powersetCard.ofFinEmbEquiv.symm J m))))) = 0 := by
-  have hw := ιMulti_family_logBasisFactor_smul (T := T) x s
+  have hw := exteriorPower.ιMulti_family_smul (logBasisFactor T x s)
     (fun i ↦ D A T (algebraMap R T (x i))) J
   simp only [exteriorPower.ιMulti_family, Function.comp_def] at hw
   rw [← hw]
@@ -706,19 +698,12 @@ noncomputable abbrev coordinateOrder (ι : Type*) : LinearOrder ι :=
 
 /-- The basis of logarithmic forms indexed by coordinate subsets, using `coordinateOrder`
 when no order is supplied. -/
-noncomputable def logFormsBasisUnordered (hs : ∀ i, D A R (x i) = b i)
+private noncomputable def logFormsBasisUnordered (hs : ∀ i, D A R (x i) = b i)
     (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
     (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
     Module.Basis (Set.powersetCard ι n) R (logForms A R T (∏ i ∈ s, x i) n) :=
   letI : LinearOrder ι := coordinateOrder ι
   logFormsBasis T b x s hs hreg hx n
-
-theorem logFormsBasisUnordered_eq (hs : ∀ i, D A R (x i) = b i)
-    (hreg : ∀ i ∈ s, x i ∈ nonZeroDivisors R)
-    (hx : ∀ i ∈ s, ∀ t ⊆ s, i ∉ t → ∀ y, x i ∣ (∏ j ∈ t, x j) * y → x i ∣ y) (n : ℕ) :
-    letI : LinearOrder ι := coordinateOrder ι
-    logFormsBasisUnordered b x s hs hreg hx n = logFormsBasis T b x s hs hreg hx n :=
-  (rfl)
 
 variable (T) in
 /-- **Basis of logarithmic `1`-forms** in normal crossings coordinates, indexed by `ι`, given by
@@ -787,7 +772,7 @@ private theorem coe_logFormsBasis_eq_prod (hs : ∀ i, D A R (x i) = b i)
           Forms A T 1) : ExteriorAlgebra T Ω[T⁄A])).prod := by
   simp only [logFormsBasis, Module.Basis.coe_mk, coe_logFormsBasisOne_eq]
   rw [logBasisCoeff_eq_prod, exteriorPower.basis_apply,
-    ← ιMulti_family_logBasisFactor_smul x s, exteriorPower.ιMulti_family,
+    ← exteriorPower.ιMulti_family_smul, exteriorPower.ιMulti_family,
     exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_apply]
   simp only [Function.comp_apply, map_smul]
 
@@ -919,7 +904,7 @@ theorem coe_exteriorPowerLogFormsEquiv_symm_basisOne (i : ι) :
 
 /-- Pullback of a regular exterior basis vector is the logarithmic basis vector scaled
 by the product of the divisor coordinates in its index. -/
-theorem pullback_exteriorPower_basis_eq_smul_logFormsBasis [LinearOrder ι] [DecidableEq ι]
+theorem pullback_exteriorPower_basis_eq_smul_logFormsBasis [LinearOrder ι]
     {n : ℕ} (I : Set.powersetCard ι n) :
     pullbackLogForms (T := T) (∏ i ∈ s, x i) n (b.exteriorPower n I) =
       (∏ i ∈ I.val ∩ s, x i) • logFormsBasis T b x s hs hreg hx n I := by
@@ -934,9 +919,6 @@ theorem pullback_exteriorPower_basis_eq_smul_logFormsBasis [LinearOrder ι] [Dec
     exact (Finset.prod_inter_mul_prod_sdiff s I.val x).symm
   simp only [IsScalarTower.algebraMap_smul (R := R) (A := T)]
   rw [smul_smul, ← hsplit, prod_smul_coe_logFormsBasis, pullback_toAlgHom_smul]
-  congr 2
-  ext i
-  simp only [Finset.mem_sdiff]
 
 end BasisComputations
 
