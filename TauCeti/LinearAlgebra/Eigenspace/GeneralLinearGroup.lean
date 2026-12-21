@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import Mathlib.Algebra.CharP.Reduced
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 
@@ -27,6 +29,9 @@ transport along a linear equivalence preserves eigenvalues.
   eigenspaces of `g⁻¹` equals that of `g`.
 * `LinearMap.GeneralLinearGroup.hasEigenvalue_congrLinearEquiv_iff`: transport along a linear
   equivalence preserves eigenvalues.
+* `LinearMap.GeneralLinearGroup.exists_ne_zero_fixed_of_stable_line`: an automorphism
+  whose `p`th power is the identity fixes a nonzero vector on each stable line in
+  characteristic `p`.
 -/
 
 public section
@@ -107,5 +112,24 @@ theorem iSup_maxGenEigenspace_inv (g : GeneralLinearGroup K V) :
       ⨆ μ, Module.End.maxGenEigenspace (g : End K V) μ := by
   rw [← (Equiv.inv K).iSup_comp]
   simp [Module.End.maxGenEigenspace, genEigenspace_inv]
+
+/-- On a stable line over a field of prime characteristic `p`, an automorphism
+whose `p`th power is the identity fixes a nonzero vector. -/
+theorem exists_ne_zero_fixed_of_stable_line {p : ℕ} [Fact p.Prime] [CharP K p]
+    (g : GeneralLinearGroup K V) (hg : g ^ p = 1) (L : Submodule K V)
+    (hL : Module.finrank K L = 1) (hs : L.map g.val ≤ L) :
+    ∃ v ∈ L, v ≠ 0 ∧ g.val v = v := by
+  obtain ⟨v, hv, hspan⟩ := finrank_eq_one_iff'.mp hL
+  obtain ⟨c, hc⟩ := hspan ⟨g.val v, hs ⟨v, v.prop, rfl⟩⟩
+  have hv' : (v : V) ≠ 0 := Subtype.coe_ne_coe.mpr hv
+  have he : Module.End.HasEigenvector g.val c (v : V) :=
+    ⟨Module.End.mem_eigenspace_iff.mpr (congrArg Subtype.val hc.symm), hv'⟩
+  have hp := he.pow_apply p
+  rw [← Units.val_pow_eq_pow_val, hg, Units.val_one, one_apply_eq_self] at hp
+  have hc1 : c = 1 := by
+    apply frobenius_inj K p
+    rw [map_one, _root_.frobenius_def]
+    exact smul_left_injective K hv' (hp.symm.trans (one_smul K _).symm)
+  exact ⟨v, v.prop, hv', by simpa only [hc1, one_smul] using he.apply_eq_smul⟩
 
 end LinearMap.GeneralLinearGroup
