@@ -108,14 +108,14 @@ theorem localZetaIntegral_const_mul (c : ℂ) (f : F → ℂ) (s : ℂ) :
   simp only [mul_assoc]
 
 /-- **Holomorphy of the local zeta integral under weighted integrability.** If `a` is positive
-and a.e. measurable on `Fˣ` and `‖f(x) χ(x)‖ a(x) ^ σ` is integrable for every `σ > α`, then
+on `Fˣ` and `‖f(x) χ(x)‖ a(x) ^ σ` is integrable for every `σ > α`, then
 `s ↦ z(s, χ; f)` is holomorphic on the half-plane `α < re s`. If `f χ` is not a.e. strongly
 measurable, the integrals are all `0` by Mathlib's convention. -/
 theorem differentiableOn_localZetaIntegral_of_integrable {f : F → ℂ} (ha : ∀ x : Fˣ, 0 < a x)
-    (ham : AEMeasurable (fun x : Fˣ ↦ a x) ν) {α : ℝ}
+    {α : ℝ}
     (hint : ∀ σ : ℝ, α < σ → Integrable (fun x : Fˣ ↦ ‖f x * (χ x : ℂ)‖ * a x ^ σ) ν) :
     DifferentiableOn ℂ (localZetaIntegral ν a χ f) {s | α < s.re} :=
-  differentiableOn_integral_mul_cpow ν ha ham hint
+  differentiableOn_integral_mul_cpow ν ha hint
 
 /-- Rescaling the multiplicative measure by `c` rescales the local zeta integral by `c`. -/
 theorem localZetaIntegral_smul_measure (c : ENNReal) (f : F → ℂ) (s : ℂ) :
