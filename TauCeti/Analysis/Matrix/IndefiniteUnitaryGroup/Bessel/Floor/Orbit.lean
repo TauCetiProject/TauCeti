@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Pair
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Heisenberg
 import TauCeti.MeasureTheory.Measure.HermitianPlace.Units
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel

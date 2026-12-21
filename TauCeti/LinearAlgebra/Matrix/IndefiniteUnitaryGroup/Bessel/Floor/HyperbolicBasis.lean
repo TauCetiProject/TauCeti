@@ -441,11 +441,6 @@ theorem extend_floorPairIncl {A : Type*} [Semiring A] [DecidableEq μ] (a : Fin 
       Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 +
         x (.inl 0) • Pi.single (.inl a) 1 := by
   ext i
-  have h_val {j : SplitIndex ϱ μ} (hj : ¬ (a : ℕ) + 1 ≤ splitFloor j) :
-      Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 j = 0 := by
-    refine Function.extend_apply' _ _ _ ?_
-    rintro ⟨⟨k, hk⟩, rfl⟩
-    exact hj hk
   by_cases hi : i ∈ Set.range a.floorPairIncl
   · obtain ⟨k, rfl⟩ := hi
     rw [a.floorPairIncl_injective.extend_apply]
@@ -463,7 +458,8 @@ theorem extend_floorPairIncl {A : Type*} [Semiring A] [DecidableEq μ] (a : Fin 
       simp
   · rw [Function.extend_apply' _ _ _ hi]
     rw [mem_range_floorPairIncl] at hi
-    rw [Pi.add_apply, Pi.add_apply, h_val (by omega)]
+    rw [Pi.add_apply, Pi.add_apply,
+      Function.extend_val_apply' (p := fun j ↦ (a : ℕ) + 1 ≤ splitFloor j) (by omega)]
     rcases i with c | j | c <;> simp_all [Pi.single_apply, Fin.ext_iff] <;> omega
 
 end Fin
