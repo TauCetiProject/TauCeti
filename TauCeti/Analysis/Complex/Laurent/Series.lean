@@ -127,19 +127,16 @@ lemma hasLaurentSeriesOnAnnulus_fin_sum_pow_smul {d : ℕ} (y : Fin d → E) :
       (fun n : ℤ ↦ if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0) 0 0 ⊤ := by
   refine hasLaurentSeriesOnAnnulus_of_hasSum fun z _ ↦ ?_
   let f n := (z - 0) ^ n • (if h : 0 ≤ n ∧ n < (d : ℤ) then y ⟨n.toNat, by omega⟩ else 0)
-  have hsum : HasSum f (∑ n ∈ Finset.univ.image (fun k : Fin d ↦ (k : ℤ)), f n) :=
-    hasSum_sum_of_ne_finset_zero fun n hn ↦ by
-      by_cases h : 0 ≤ n ∧ n < (d : ℤ)
-      · exact absurd (Finset.mem_image.mpr ⟨⟨n.toNat, by omega⟩, Finset.mem_univ _,
-          Int.toNat_of_nonneg h.1⟩) hn
-      · simp [f, h]
-  have heq : ∑ n ∈ Finset.univ.image (fun k : Fin d ↦ (k : ℤ)), f n =
-      ∑ k : Fin d, z ^ (k : ℕ) • y k := by
-    rw [Finset.sum_image (fun _ _ _ _ hij ↦ Fin.ext (by exact_mod_cast hij))]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    have hk : 0 ≤ (k : ℤ) ∧ (k : ℤ) < (d : ℤ) := ⟨Int.natCast_nonneg _, by exact_mod_cast k.isLt⟩
-    simp [f, hk, zpow_natCast]
-  rwa [heq] at hsum
+  let e (k : Fin d) : ℤ := k
+  have he : Function.Injective e := (Nat.cast_injective (R := ℤ)).comp Fin.val_injective
+  refine (he.hasSum_iff (f := f) fun n hn ↦ ?_).mp ?_
+  · by_cases h : 0 ≤ n ∧ n < (d : ℤ)
+    · exact (hn ⟨⟨n.toNat, by omega⟩, Int.toNat_of_nonneg h.1⟩).elim
+    · simp [f, h]
+  · refine (hasSum_fintype fun k : Fin d ↦ z ^ (k : ℕ) • y k).congr_fun fun k ↦ ?_
+    have hk : 0 ≤ (k : ℤ) ∧ (k : ℤ) < (d : ℤ) :=
+      ⟨Int.natCast_nonneg _, by exact_mod_cast k.isLt⟩
+    simp [f, e, hk, zpow_natCast]
 
 /-- A formal power series expansion on `Metric.eball c R` restricts to a Laurent series expansion on
 the punctured disk `Metric.eball c R \ Metric.closedBall c 0` whose negative-degree coefficients

@@ -20,9 +20,10 @@ import TauCeti.Topology.Sets.OpenCover
 For a unit `q : ℂˣ`, an ordered slope labelling `μ : m → α`, and matrix systems `A, B` on `ℂˣ`,
 `StokesGaugeSection μ A B U` consists of holomorphic block upper-unitriangular matrices `G` on
 `stokesDomain U` satisfying `G (q * z) * A z = B z * G z`, extended by `1` outside. They form a
-sheaf `stokesGaugeSheaf q μ A B` with a simply transitive left action of `stokesSheaf q μ B` on
-every open; when locally nonempty, they define a torsor `stokesTorsorOfLocallyNonempty` whose
-morphisms correspond bijectively to global gauges on `ℂˣ`.
+sheaf `stokesGaugeSheaf q μ A B` with a left action of `stokesSheaf q μ B` such that
+`(S, G) ↦ (S • G, G)` is bijective on every open. When the sheaf is locally nonempty, it defines a
+torsor `stokesTorsorOfLocallyNonempty` whose morphisms correspond bijectively to global gauges on
+`ℂˣ`.
 
 For contracting `q` (`‖(q : ℂ)‖ < 1`), integral slopes `μ : m → ℤ`, and `C ∈ leviSubgroup μ ℂ`,
 meromorphic summation along admissible directions supplies local sections for every holomorphic
@@ -108,13 +109,12 @@ def sdiv (G₁ G₂ : StokesGaugeSection μ A B U) : StokesSection μ B U :=
 
 @[simp] theorem inv_sdiv (G₁ G₂ : StokesGaugeSection μ A B U) :
     (G₁.sdiv G₂)⁻¹ = G₂.sdiv G₁ := by
-  change (G₁.comp G₂.inv).inv = G₂.comp G₁.inv
-  rw [comp_inv_rev, inv_inv]
+  rw [StokesSection.inv_def, sdiv, sdiv, comp_inv_rev, inv_inv]
 
 /-- Consecutive differences of gauges compose to the difference of the endpoints. -/
 @[simp] theorem sdiv_mul_sdiv_cancel (G₁ G₂ G₃ : StokesGaugeSection μ A B U) :
     G₁.sdiv G₂ * G₂.sdiv G₃ = G₁.sdiv G₃ := by
-  change (G₁.comp G₂.inv).comp (G₂.comp G₃.inv) = G₁.comp G₃.inv
+  simp only [StokesSection.mul_def, sdiv]
   rw [comp_assoc, ← comp_assoc G₂.inv, inv_comp_self, id_comp]
 
 @[simp] theorem sdiv_smul (G₁ G₂ : StokesGaugeSection μ A B U) : G₁.sdiv G₂ • G₂ = G₁ := by
@@ -172,13 +172,13 @@ def stokesGaugeSheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ) 
     (stokesGaugeSheaf q μ A B).obj = stokesGaugePresheaf q μ A B := (rfl)
 
 /-- Predicate asserting local existence of holomorphic block upper-unitriangular gauges. -/
-abbrev LocallyHasStokesGauge (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ) : Prop :=
+abbrev LocallyHasStokesGaugeSection (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ) : Prop :=
   ∀ x : ℂˣ ⧸ Subgroup.zpowers q,
     ∃ U : Opens (ℂˣ ⧸ Subgroup.zpowers q), x ∈ U ∧ Nonempty (StokesGaugeSection μ A B U)
 /-- A locally nonempty sheaf of holomorphic block upper-unitriangular gauges is a torsor under
 `stokesSheaf q μ B`. -/
 def stokesTorsorOfLocallyNonempty (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ)
-    (hcov : LocallyHasStokesGauge q μ A B) :
+    (hcov : LocallyHasStokesGaugeSection q μ A B) :
     CategoryTheory.Sheaf.Torsor (stokesSheaf q μ B) where
   sheaf := stokesGaugeSheaf q μ A B
   mulAction U := MulAction.compHom (StokesGaugeSection μ A B U.unop)
@@ -202,20 +202,20 @@ def stokesTorsorOfLocallyNonempty (q : ℂˣ) (μ : m → α) (A B : ℂ → Mat
 
 /-- The underlying sheaf of the Stokes torsor is the sheaf of local gauges. -/
 @[simp] theorem stokesTorsorOfLocallyNonempty_sheaf (q : ℂˣ) (μ : m → α) (A B : ℂ → Matrix m m ℂ)
-    (hcov : LocallyHasStokesGauge q μ A B) :
+    (hcov : LocallyHasStokesGaugeSection q μ A B) :
     (stokesTorsorOfLocallyNonempty q μ A B hcov).sheaf = stokesGaugeSheaf q μ A B := (rfl)
 
 variable {μ : m → α} {A A₁ A₂ B : ℂ → Matrix m m ℂ} {U : Opens (ℂˣ ⧸ Subgroup.zpowers q)}
 
 /-- Identify sections of the Stokes torsor with local holomorphic gauges. -/
-def stokesGaugeSectionEquiv (hcov : LocallyHasStokesGauge q μ A B)
+def stokesGaugeSectionEquiv (hcov : LocallyHasStokesGaugeSection q μ A B)
     (U : (Opens (ℂˣ ⧸ Subgroup.zpowers q))ᵒᵖ) :
     (stokesTorsorOfLocallyNonempty q μ A B hcov).sheaf.obj.obj U ≃
       StokesGaugeSection μ A B U.unop :=
   Equiv.cast (rfl)
 
 /-- The identification of torsor sections with local gauges commutes with restriction. -/
-@[simp] theorem stokesGaugeSectionEquiv_symm_map (hcov : LocallyHasStokesGauge q μ A B)
+@[simp] theorem stokesGaugeSectionEquiv_symm_map (hcov : LocallyHasStokesGaugeSection q μ A B)
     {U V : (Opens (ℂˣ ⧸ Subgroup.zpowers q))ᵒᵖ} (f : U ⟶ V)
     (G : StokesGaugeSection μ A B U.unop) :
     (stokesTorsorOfLocallyNonempty q μ A B hcov).sheaf.obj.map f
@@ -223,7 +223,7 @@ def stokesGaugeSectionEquiv (hcov : LocallyHasStokesGauge q μ A B)
         (stokesGaugeSectionEquiv hcov V).symm (G.restrict f.unop.le) := (rfl)
 
 /-- Viewing a torsor section as a gauge commutes with restriction. -/
-@[simp] theorem stokesGaugeSectionEquiv_map (hcov : LocallyHasStokesGauge q μ A B)
+@[simp] theorem stokesGaugeSectionEquiv_map (hcov : LocallyHasStokesGaugeSection q μ A B)
     {U V : (Opens (ℂˣ ⧸ Subgroup.zpowers q))ᵒᵖ} (f : U ⟶ V)
     (G : (stokesTorsorOfLocallyNonempty q μ A B hcov).sheaf.obj.obj U) :
     stokesGaugeSectionEquiv hcov V
@@ -233,14 +233,14 @@ def stokesGaugeSectionEquiv (hcov : LocallyHasStokesGauge q μ A B)
   rw [stokesGaugeSectionEquiv_symm_map, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 /-- The torsor action is multiplication by the corresponding Stokes gauge section. -/
-@[simp] theorem stokesGaugeSectionEquiv_smul_symm (hcov : LocallyHasStokesGauge q μ A B)
+@[simp] theorem stokesGaugeSectionEquiv_smul_symm (hcov : LocallyHasStokesGaugeSection q μ A B)
     (U : (Opens (ℂˣ ⧸ Subgroup.zpowers q))ᵒᵖ)
     (S : (stokesSheaf q μ B).obj.obj U) (G : StokesGaugeSection μ A B U.unop) :
     stokesGaugeSectionEquiv hcov U (S • (stokesGaugeSectionEquiv hcov U).symm G) =
       stokesSheafObjMulEquiv q μ B U S • G := (rfl)
 
 /-- The torsor difference in `stokesTorsorOfLocallyNonempty` matches `StokesGaugeSection.sdiv`. -/
-@[simp] theorem stokesSheafObjMulEquiv_sdiv (hcov : LocallyHasStokesGauge q μ A B)
+@[simp] theorem stokesSheafObjMulEquiv_sdiv (hcov : LocallyHasStokesGaugeSection q μ A B)
     (G₁ G₂ : StokesGaugeSection μ A B U) : stokesSheafObjMulEquiv q μ B (op U)
       ((stokesTorsorOfLocallyNonempty q μ A B hcov).sdiv
         ((stokesGaugeSectionEquiv hcov (op U)).symm G₁)
@@ -251,22 +251,25 @@ def stokesGaugeSectionEquiv (hcov : LocallyHasStokesGauge q μ A B)
       ((stokesGaugeSectionEquiv hcov (op U)).symm G₂))
   rw [stokesGaugeSectionEquiv_smul_symm, Equiv.apply_symm_apply] at he
   exact (StokesGaugeSection.smul_sdiv _ G₂).symm.trans (congrArg (·.sdiv G₂) he)
-/-- The torsor difference of two inverse pole-bounded gauges equals their transition section. -/
-theorem stokesSheafObjMulEquiv_sdiv_ofStokesGaugeInv (hq : ‖(q : ℂ)‖ < 1)
-    {ν : m → ℤ} {A B : ℂ → Matrix m m ℂ} {c d : ℂˣ} (hcov : LocallyHasStokesGauge q ν A B)
-    (F : StokesGauge q ν A B c) (G : StokesGauge q ν A B d)
-    (hc : U ≤ stokesOpen hq c) (hd : U ≤ stokesOpen hq d) : stokesSheafObjMulEquiv q ν B (op U)
-      ((stokesTorsorOfLocallyNonempty q ν A B hcov).sdiv (U := op U)
-        ((stokesGaugeSectionEquiv hcov (op U)).symm
-          ((StokesGaugeSection.ofStokesGaugeInv hq F).restrict hc))
-        ((stokesGaugeSectionEquiv hcov (op U)).symm
-          ((StokesGaugeSection.ofStokesGaugeInv hq G).restrict hd))) =
-      StokesSection.transition F G hc hd := by
-  rw [stokesSheafObjMulEquiv_sdiv, StokesGaugeSection.sdiv_restrict_ofStokesGaugeInv]
+/-- The global identity gauge gives local gauge sections from a system to itself. -/
+theorem LocallyHasStokesGaugeSection.refl (q : ℂˣ) (μ : m → α) (B : ℂ → Matrix m m ℂ) :
+    LocallyHasStokesGaugeSection q μ B B :=
+  fun _ ↦ ⟨⊤, trivial, ⟨StokesGaugeSection.id B ⊤⟩⟩
+
+/-- Inverse pole-bounded gauges on a cover by direction opens give local gauge sections. -/
+theorem LocallyHasStokesGaugeSection.of_stokesOpen_cover
+    {I : Type*} (hq : ‖(q : ℂ)‖ < 1) {ν : m → ℤ} {A B : ℂ → Matrix m m ℂ}
+    (c : I → ℂˣ) (hU : ⨆ i, stokesOpen hq (c i) = ⊤) (F : ∀ i, StokesGauge q ν A B (c i)) :
+    LocallyHasStokesGaugeSection q ν A B := fun x ↦ by
+  obtain ⟨i, hi⟩ := (IsOpenCover.mk hU).exists_mem x
+  exact ⟨stokesOpen hq (c i), hi, ⟨StokesGaugeSection.ofStokesGaugeInv hq (F i)⟩⟩
+
 /-- The cohomology class of the self-gauge torsor is trivial. -/
 @[simp] theorem nonabelianH1_mk_stokesTorsorOfLocallyNonempty_self (q : ℂˣ) (μ : m → α)
-    (B : ℂ → Matrix m m ℂ) (hcov : LocallyHasStokesGauge q μ B B) :
-    CategoryTheory.Sheaf.NonabelianH1.mk (stokesTorsorOfLocallyNonempty q μ B B hcov) = 1 :=
+    (B : ℂ → Matrix m m ℂ) :
+    CategoryTheory.Sheaf.NonabelianH1.mk
+      (stokesTorsorOfLocallyNonempty q μ B B (LocallyHasStokesGaugeSection.refl q μ B)) = 1 :=
+  let hcov := LocallyHasStokesGaugeSection.refl q μ B
   CategoryTheory.Sheaf.NonabelianH1.mk_eq_mk_iff.mpr <|
     ((stokesTorsorOfLocallyNonempty q μ B B hcov).nonempty_trivial_iso_of_isTerminal_of_section
       Limits.isTerminalTop ((stokesGaugeSectionEquiv hcov (op ⊤)).symm
@@ -276,14 +279,16 @@ theorem stokesSheafObjMulEquiv_sdiv_ofStokesGaugeInv (hq : ‖(q : ℂ)‖ < 1)
 theorem nonempty_iso_stokesTorsorOfLocallyNonempty_of_sdiv_eq_transition
     {I : Type*} (hq : ‖(q : ℂ)‖ < 1) {ν : m → ℤ} {A B : ℂ → Matrix m m ℂ}
     (c : I → ℂˣ) (hU : ⨆ i, stokesOpen hq (c i) = ⊤) (F : ∀ i, StokesGauge q ν A B (c i))
-    (hcov : LocallyHasStokesGauge q ν A B) (Q : CategoryTheory.Sheaf.Torsor (stokesSheaf q ν B))
+    (Q : CategoryTheory.Sheaf.Torsor (stokesSheaf q ν B))
     (s : ∀ i, Q.sheaf.obj.obj (op (stokesOpen hq (c i))))
     (hs : ∀ ⦃V : Opens (ℂˣ ⧸ Subgroup.zpowers q)⦄ ⦃i j : I⦄
       (a : V ≤ stokesOpen hq (c i)) (b : V ≤ stokesOpen hq (c j)),
       stokesSheafObjMulEquiv q ν B (op V)
         (Q.sdiv (Q.sheaf.obj.map (homOfLE a).op (s i)) (Q.sheaf.obj.map (homOfLE b).op (s j))) =
         StokesSection.transition (F i) (F j) a b) :
-    Nonempty (Q ≅ stokesTorsorOfLocallyNonempty q ν A B hcov) := by
+    Nonempty (Q ≅ stokesTorsorOfLocallyNonempty q ν A B
+      (LocallyHasStokesGaugeSection.of_stokesOpen_cover hq c hU F)) := by
+  let hcov := LocallyHasStokesGaugeSection.of_stokesOpen_cover hq c hU F
   have hY : (Opens.grothendieckTopology (ℂˣ ⧸ Subgroup.zpowers q)).CoversTop
       (fun i ↦ stokesOpen hq (c i)) := (Opens.coversTop_iff _ _).mpr (IsOpenCover.mk hU)
   obtain ⟨f, -⟩ := Q.exists_hom_app_eq_of_sdiv_eq
@@ -292,14 +297,13 @@ theorem nonempty_iso_stokesTorsorOfLocallyNonempty_of_sdiv_eq_transition
       (StokesGaugeSection.ofStokesGaugeInv hq (F i)))
     (fun Z i j a b ↦ by
       rw [stokesGaugeSectionEquiv_symm_map, stokesGaugeSectionEquiv_symm_map]
-      exact (stokesSheafObjMulEquiv q ν B (op Z)).injective <|
-        (hs (leOfHom a) (leOfHom b)).trans
-          (stokesSheafObjMulEquiv_sdiv_ofStokesGaugeInv hq hcov (F i) (F j)
-            (leOfHom a) (leOfHom b)).symm)
+      apply (stokesSheafObjMulEquiv q ν B (op Z)).injective
+      rw [stokesSheafObjMulEquiv_sdiv hcov, StokesGaugeSection.sdiv_restrict_ofStokesGaugeInv]
+      exact hs (leOfHom a) (leOfHom b))
   exact ⟨asIso f⟩
 
-private def homOfGlobalGauge (h₁ : LocallyHasStokesGauge q μ A₁ B)
-    (h₂ : LocallyHasStokesGauge q μ A₂ B) (H : StokesGaugeSection (q := q) μ A₁ A₂ ⊤) :
+private def homOfGlobalGauge (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
+    (h₂ : LocallyHasStokesGaugeSection q μ A₂ B) (H : StokesGaugeSection (q := q) μ A₁ A₂ ⊤) :
     stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂ where
   hom := ObjectProperty.homMk
     { app U := ↾fun G ↦ (stokesGaugeSectionEquiv h₂ U).symm
@@ -312,41 +316,46 @@ private def homOfGlobalGauge (h₁ : LocallyHasStokesGauge q μ A₁ B)
           StokesGaugeSection.restrict_restrict] }
   map_smul _ _ G := StokesGaugeSection.smul_comp _ G (H.restrict le_top).inv
 
-private lemma homOfGlobalGauge_app (h₁ : LocallyHasStokesGauge q μ A₁ B)
-    (h₂ : LocallyHasStokesGauge q μ A₂ B) (H : StokesGaugeSection (q := q) μ A₁ A₂ ⊤)
+private lemma homOfGlobalGauge_app (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
+    (h₂ : LocallyHasStokesGaugeSection q μ A₂ B) (H : StokesGaugeSection (q := q) μ A₁ A₂ ⊤)
     (U : (Opens (ℂˣ ⧸ Subgroup.zpowers q))ᵒᵖ) (G : StokesGaugeSection μ A₁ B U.unop) :
-    (homOfGlobalGauge h₁ h₂ H).hom.hom.app U G = G.comp (H.restrict le_top).inv := (rfl)
+    stokesGaugeSectionEquiv h₂ U
+      ((homOfGlobalGauge h₁ h₂ H).hom.hom.app U ((stokesGaugeSectionEquiv h₁ U).symm G)) =
+      G.comp (H.restrict le_top).inv := (rfl)
 
-private def invariantGaugeMap (h₁ : LocallyHasStokesGauge q μ A₁ B)
-    (h₂ : LocallyHasStokesGauge q μ A₂ B)
+private def invariantGaugeMap (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
+    (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
     (φ : stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶
       stokesTorsorOfLocallyNonempty q μ A₂ B h₂) :
     (stokesTorsorOfLocallyNonempty q μ A₁ B h₁).sheaf ⟶ stokesGaugeSheaf q μ A₁ A₂ :=
-  ObjectProperty.homMk
-    { app U := ↾fun G ↦
-        (stokesGaugeSectionEquiv h₂ U (φ.hom.hom.app U G)).inv.comp (stokesGaugeSectionEquiv h₁ U G)
+  let gauge (U) (G : (stokesTorsorOfLocallyNonempty q μ A₁ B h₁).sheaf.obj.obj U) :
+      (stokesGaugePresheaf q μ A₁ A₂).obj U :=
+    (stokesGaugeSectionEquiv h₂ U (φ.hom.hom.app U G)).inv.comp (stokesGaugeSectionEquiv h₁ U G)
+  have hgauge (U) (G : (stokesTorsorOfLocallyNonempty q μ A₁ B h₁).sheaf.obj.obj U) :
+      (↾gauge U) G = gauge U G :=
+    TypeCat.ofHom_apply _ _
+  let map : (stokesTorsorOfLocallyNonempty q μ A₁ B h₁).sheaf.obj ⟶
+      stokesGaugePresheaf q μ A₁ A₂ :=
+    { app U := ↾gauge U
       naturality U V a := ConcreteCategory.ext_apply fun G ↦ by
-        change (stokesGaugeSectionEquiv h₂ V (φ.hom.hom.app V
-          ((stokesTorsorOfLocallyNonempty q μ A₁ B h₁).sheaf.obj.map a G))).inv.comp
-            (stokesGaugeSectionEquiv h₁ V
-              ((stokesTorsorOfLocallyNonempty q μ A₁ B h₁).sheaf.obj.map a G)) =
-          (stokesGaugePresheaf q μ A₁ A₂).map a
-            ((stokesGaugeSectionEquiv h₂ U (φ.hom.hom.app U G)).inv.comp
-              (stokesGaugeSectionEquiv h₁ U G))
-        rw [NatTrans.naturality_apply φ.hom.hom, stokesGaugeSectionEquiv_map,
-          stokesGaugeSectionEquiv_map, stokesGaugePresheaf_map_apply,
-          StokesGaugeSection.restrict_comp, StokesGaugeSection.restrict_inv] }
+        simp only [ConcreteCategory.comp_apply, hgauge, gauge]
+        rw [NatTrans.naturality_apply φ.hom.hom, stokesGaugeSectionEquiv_map h₁ a G,
+          stokesGaugeSectionEquiv_map h₂ a (φ.hom.hom.app U G),
+          stokesGaugePresheaf_map_apply, StokesGaugeSection.restrict_comp,
+          StokesGaugeSection.restrict_inv] }
+  ObjectProperty.homMk map
 
-private lemma invariantGaugeMap_app (h₁ : LocallyHasStokesGauge q μ A₁ B)
-    (h₂ : LocallyHasStokesGauge q μ A₂ B)
+private lemma invariantGaugeMap_app (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
+    (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
     (φ : stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂)
-    (U : (Opens (ℂˣ ⧸ Subgroup.zpowers q))ᵒᵖ) (G : StokesGaugeSection μ A₁ B U.unop) :
+    (U : (Opens (ℂˣ ⧸ Subgroup.zpowers q))ᵒᵖ)
+    (G : (stokesTorsorOfLocallyNonempty q μ A₁ B h₁).sheaf.obj.obj U) :
     (invariantGaugeMap h₁ h₂ φ).hom.app U G =
-      (stokesGaugeSectionEquiv h₂ U
-        (φ.hom.hom.app U ((stokesGaugeSectionEquiv h₁ U).symm G))).inv.comp G := (rfl)
+      (stokesGaugeSectionEquiv h₂ U (φ.hom.hom.app U G)).inv.comp
+        (stokesGaugeSectionEquiv h₁ U G) := (rfl)
 
-private lemma invariantGaugeMap_smul (h₁ : LocallyHasStokesGauge q μ A₁ B)
-    (h₂ : LocallyHasStokesGauge q μ A₂ B)
+private lemma invariantGaugeMap_smul (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
+    (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
     (φ : stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂)
     (U) (S : (stokesSheaf q μ B).obj.obj U)
     (G : (stokesTorsorOfLocallyNonempty q μ A₁ B h₁).sheaf.obj.obj U) :
@@ -355,39 +364,38 @@ private lemma invariantGaugeMap_smul (h₁ : LocallyHasStokesGauge q μ A₁ B)
   let S' := stokesSheafObjMulEquiv q μ B U S
   let g₁ := stokesGaugeSectionEquiv h₁ U G
   let g₂ := stokesGaugeSectionEquiv h₂ U (φ.hom.hom.app U G)
-  have hsm : stokesGaugeSectionEquiv h₂ U
-      (φ.hom.hom.app U ((stokesGaugeSectionEquiv h₁ U).symm (S' • g₁))) = S' • g₂ :=
-    congrArg (stokesGaugeSectionEquiv h₂ U) (φ.map_smul U S G)
+  have hg₁ := stokesGaugeSectionEquiv_smul_symm h₁ U S g₁
+  have hg₂ := stokesGaugeSectionEquiv_smul_symm h₂ U S g₂
+  rw [show (stokesGaugeSectionEquiv h₁ U).symm g₁ = G from
+    (stokesGaugeSectionEquiv h₁ U).symm_apply_apply G] at hg₁
+  rw [show (stokesGaugeSectionEquiv h₂ U).symm g₂ = φ.hom.hom.app U G from
+    (stokesGaugeSectionEquiv h₂ U).symm_apply_apply _] at hg₂
   have hcancel : (S' • g₂).inv.comp (S' • g₁) = g₂.inv.comp g₁ :=
     by rw [StokesGaugeSection.smul_def, StokesGaugeSection.smul_def,
       StokesGaugeSection.comp_inv_rev, StokesGaugeSection.comp_assoc,
       ← StokesGaugeSection.comp_assoc S'.inv, StokesGaugeSection.inv_comp_self,
       StokesGaugeSection.id_comp]
-  exact (invariantGaugeMap_app h₁ h₂ φ U (S' • g₁)).trans <|
-    (congrArg (fun T : StokesGaugeSection μ A₂ B U.unop ↦ T.inv.comp (S' • g₁)) hsm).trans <|
-      hcancel.trans (invariantGaugeMap_app h₁ h₂ φ U g₁).symm
+  rw [invariantGaugeMap_app, invariantGaugeMap_app, φ.map_smul, hg₁, hg₂]
+  exact hcancel
 
-private theorem globalGauge_eq_of_restrict_eq (h : LocallyHasStokesGauge q μ A B)
+private theorem globalGauge_eq_of_restrict_eq (h : LocallyHasStokesGaugeSection q μ A B)
     {H K : StokesGaugeSection (q := q) μ A₁ A₂ ⊤}
     (heq : ∀ (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)), StokesGaugeSection μ A B U →
       H.restrict (le_top : U ≤ ⊤) = K.restrict le_top) : H = K := by
-  apply StokesGaugeSection.ext
-  intro z hz
-  obtain ⟨hz0, _⟩ := mem_stokesDomain_iff.mp hz
-  obtain ⟨U, hxU, ⟨G⟩⟩ := h (QuotientGroup.mk (Units.mk0 z hz0))
-  have hzU : z ∈ stokesDomain U := mem_stokesDomain_iff.mpr ⟨hz0, hxU⟩
-  have hval := congrArg (fun T : StokesGaugeSection μ A₁ A₂ U ↦ T.val z) (heq U G)
-  simpa only [StokesGaugeSection.val_restrict le_top _ hzU] using hval
+  refine (stokesTorsorOfLocallyNonempty q μ A B h).coversTop.ext_of_sheaf
+    (stokesGaugeSheaf q μ A₁ A₂) (U := ⊤) fun V _ i b ↦ ?_
+  obtain ⟨G⟩ := i.property
+  exact heq V ((stokesGaugeSectionEquiv h (op i.val) G).restrict b.le)
 
-private def descendedGauge (h₁ : LocallyHasStokesGauge q μ A₁ B)
-    (h₂ : LocallyHasStokesGauge q μ A₂ B)
+private def descendedGauge (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
+    (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
     (φ : stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂) :
     StokesGaugeSection (q := q) μ A₁ A₂ ⊤ :=
   ((stokesTorsorOfLocallyNonempty q μ A₁ B h₁).exists_sections_eq_of_smul_invariant
     (invariantGaugeMap h₁ h₂ φ) (invariantGaugeMap_smul h₁ h₂ φ)).choose.val (op ⊤)
 
 private lemma descendedGauge_restrict
-    (h₁ : LocallyHasStokesGauge q μ A₁ B) (h₂ : LocallyHasStokesGauge q μ A₂ B)
+    (h₁ : LocallyHasStokesGaugeSection q μ A₁ B) (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
     (φ : stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂)
     (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) (G : StokesGaugeSection μ A₁ B U) :
     (descendedGauge h₁ h₂ φ).restrict le_top =
@@ -396,10 +404,11 @@ private lemma descendedGauge_restrict
   let hex := (stokesTorsorOfLocallyNonempty q μ A₁ B h₁).exists_sections_eq_of_smul_invariant
     (invariantGaugeMap h₁ h₂ φ) (invariantGaugeMap_smul h₁ h₂ φ)
   exact (hex.choose.property (homOfLE le_top).op).trans <|
-    (hex.choose_spec (op U) G).symm.trans (invariantGaugeMap_app h₁ h₂ φ (op U) G)
+    (hex.choose_spec (op U) ((stokesGaugeSectionEquiv h₁ (op U)).symm G)).symm.trans
+      (by rw [invariantGaugeMap_app, Equiv.apply_symm_apply])
 
-private lemma homOfGlobalGauge_invariant (h₁ : LocallyHasStokesGauge q μ A₁ B)
-    (h₂ : LocallyHasStokesGauge q μ A₂ B)
+private lemma homOfGlobalGauge_invariant (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
+    (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
     (φ : stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂) :
     homOfGlobalGauge h₁ h₂ (descendedGauge h₁ h₂ φ) = φ := by
   apply CategoryTheory.Sheaf.Torsor.Hom.ext
@@ -414,23 +423,25 @@ private lemma homOfGlobalGauge_invariant (h₁ : LocallyHasStokesGauge q μ A₁
   have heq : g₁.comp (g₂.inv.comp g₁).inv = g₂ := by
     rw [StokesGaugeSection.comp_inv_rev, StokesGaugeSection.inv_inv,
       ← StokesGaugeSection.comp_assoc, StokesGaugeSection.comp_inv_self, StokesGaugeSection.id_comp]
-  exact (homOfGlobalGauge_app h₁ h₂ (descendedGauge h₁ h₂ φ) U g₁).trans <|
-    (congrArg (fun T : StokesGaugeSection μ A₁ A₂ U.unop ↦ g₁.comp T.inv) hres).trans heq
+  apply (stokesGaugeSectionEquiv h₂ U).injective
+  have hG : (stokesGaugeSectionEquiv h₁ U).symm g₁ = G :=
+    (stokesGaugeSectionEquiv h₁ U).symm_apply_apply G
+  rw [← hG, homOfGlobalGauge_app, hres, hG]
+  exact heq
 
-private lemma invariant_homOfGlobalGauge (h₁ : LocallyHasStokesGauge q μ A₁ B)
-    (h₂ : LocallyHasStokesGauge q μ A₂ B) (H : StokesGaugeSection (q := q) μ A₁ A₂ ⊤) :
+private lemma invariant_homOfGlobalGauge (h₁ : LocallyHasStokesGaugeSection q μ A₁ B)
+    (h₂ : LocallyHasStokesGaugeSection q μ A₂ B) (H : StokesGaugeSection (q := q) μ A₁ A₂ ⊤) :
     descendedGauge h₁ h₂ (homOfGlobalGauge h₁ h₂ H) = H := by
   apply globalGauge_eq_of_restrict_eq h₁
   intro U G
-  rw [descendedGauge_restrict h₁ h₂ _ U G]
-  change (G.comp (H.restrict le_top).inv).inv.comp G = _
-  rw [StokesGaugeSection.comp_inv_rev, StokesGaugeSection.inv_inv,
+  rw [descendedGauge_restrict h₁ h₂ _ U G, homOfGlobalGauge_app,
+    StokesGaugeSection.comp_inv_rev, StokesGaugeSection.inv_inv,
     StokesGaugeSection.comp_assoc, StokesGaugeSection.inv_comp_self, StokesGaugeSection.comp_id]
 
 /-- Morphisms between two locally nonempty Stokes gauge torsors correspond bijectively to global
 holomorphic block upper-unitriangular gauges `StokesGaugeSection μ A₁ A₂ ⊤`. -/
 def stokesTorsorOfLocallyNonemptyHomEquiv
-    (h₁ : LocallyHasStokesGauge q μ A₁ B) (h₂ : LocallyHasStokesGauge q μ A₂ B) :
+    (h₁ : LocallyHasStokesGaugeSection q μ A₁ B) (h₂ : LocallyHasStokesGaugeSection q μ A₂ B) :
     (stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂) ≃
       StokesGaugeSection (q := q) μ A₁ A₂ ⊤ where
   toFun := descendedGauge h₁ h₂
@@ -441,7 +452,7 @@ def stokesTorsorOfLocallyNonemptyHomEquiv
 /-- The global gauge attached to a morphism restricts to the difference between a local gauge
 and its image under the morphism. -/
 theorem stokesTorsorOfLocallyNonemptyHomEquiv_apply_restrict
-    (h₁ : LocallyHasStokesGauge q μ A₁ B) (h₂ : LocallyHasStokesGauge q μ A₂ B)
+    (h₁ : LocallyHasStokesGaugeSection q μ A₁ B) (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
     (φ : stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂)
     (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) (G : StokesGaugeSection μ A₁ B U) :
     ((stokesTorsorOfLocallyNonemptyHomEquiv h₁ h₂) φ).restrict le_top =
@@ -451,7 +462,7 @@ theorem stokesTorsorOfLocallyNonemptyHomEquiv_apply_restrict
 
 /-- The identity morphism of a Stokes gauge torsor corresponds to the identity gauge. -/
 @[simp] theorem stokesTorsorOfLocallyNonemptyHomEquiv_id
-    (h : LocallyHasStokesGauge q μ A B) :
+    (h : LocallyHasStokesGaugeSection q μ A B) :
     stokesTorsorOfLocallyNonemptyHomEquiv h h (𝟙 _) = StokesGaugeSection.id A ⊤ := by
   apply globalGauge_eq_of_restrict_eq h
   intro U G
@@ -460,8 +471,8 @@ theorem stokesTorsorOfLocallyNonemptyHomEquiv_apply_restrict
 
 /-- Composing Stokes torsor morphisms corresponds to composing their global gauges. -/
 @[simp] theorem stokesTorsorOfLocallyNonemptyHomEquiv_comp {A₃ : ℂ → Matrix m m ℂ}
-    (h₁ : LocallyHasStokesGauge q μ A₁ B) (h₂ : LocallyHasStokesGauge q μ A₂ B)
-    (h₃ : LocallyHasStokesGauge q μ A₃ B)
+    (h₁ : LocallyHasStokesGaugeSection q μ A₁ B) (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
+    (h₃ : LocallyHasStokesGaugeSection q μ A₃ B)
     (φ : stokesTorsorOfLocallyNonempty q μ A₁ B h₁ ⟶ stokesTorsorOfLocallyNonempty q μ A₂ B h₂)
     (ψ : stokesTorsorOfLocallyNonempty q μ A₂ B h₂ ⟶ stokesTorsorOfLocallyNonempty q μ A₃ B h₃) :
     stokesTorsorOfLocallyNonemptyHomEquiv h₁ h₃ (φ ≫ ψ) =
@@ -481,7 +492,7 @@ theorem stokesTorsorOfLocallyNonemptyHomEquiv_apply_restrict
     StokesGaugeSection.comp_inv_self, StokesGaugeSection.id_comp]
 
 @[simp] theorem stokesTorsorOfLocallyNonemptyHomEquiv_symm_app
-    (h₁ : LocallyHasStokesGauge q μ A₁ B) (h₂ : LocallyHasStokesGauge q μ A₂ B)
+    (h₁ : LocallyHasStokesGaugeSection q μ A₁ B) (h₂ : LocallyHasStokesGaugeSection q μ A₂ B)
     (H : StokesGaugeSection (q := q) μ A₁ A₂ ⊤)
     (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) (G : StokesGaugeSection μ A₁ B U) :
     stokesGaugeSectionEquiv h₂ (op U)
@@ -492,7 +503,7 @@ theorem stokesTorsorOfLocallyNonemptyHomEquiv_apply_restrict
 /-- Two locally nonempty Stokes gauge torsors have the same class in `NonabelianH1` if and only if
 there is a global holomorphic block upper-unitriangular gauge on `ℂˣ` between their systems. -/
 theorem nonabelianH1_mk_stokesTorsorOfLocallyNonempty_eq_iff
-    (h₁ : LocallyHasStokesGauge q μ A₁ B) (h₂ : LocallyHasStokesGauge q μ A₂ B) :
+    (h₁ : LocallyHasStokesGaugeSection q μ A₁ B) (h₂ : LocallyHasStokesGaugeSection q μ A₂ B) :
     CategoryTheory.Sheaf.NonabelianH1.mk (stokesTorsorOfLocallyNonempty q μ A₁ B h₁) =
         CategoryTheory.Sheaf.NonabelianH1.mk (stokesTorsorOfLocallyNonempty q μ A₂ B h₂) ↔
       Nonempty (StokesGaugeSection (q := q) μ A₁ A₂ ⊤) := by
@@ -503,12 +514,12 @@ theorem nonabelianH1_mk_stokesTorsorOfLocallyNonempty_eq_iff
 /-- A locally nonempty Stokes gauge torsor is trivial if and only if there is a global holomorphic
 block upper-unitriangular gauge on `ℂˣ` from `A` to `B`. -/
 theorem nonabelianH1_mk_stokesTorsorOfLocallyNonempty_eq_one_iff
-    (hcov : LocallyHasStokesGauge q μ A B) :
+    (hcov : LocallyHasStokesGaugeSection q μ A B) :
     CategoryTheory.Sheaf.NonabelianH1.mk (stokesTorsorOfLocallyNonempty q μ A B hcov) = 1 ↔
       Nonempty (StokesGaugeSection (q := q) μ A B ⊤) := by
-  have hB : LocallyHasStokesGauge q μ B B := fun _ ↦ ⟨⊤, trivial, ⟨StokesGaugeSection.id B ⊤⟩⟩
-  rw [← nonabelianH1_mk_stokesTorsorOfLocallyNonempty_self q μ B hB]
-  exact nonabelianH1_mk_stokesTorsorOfLocallyNonempty_eq_iff hcov hB
+  rw [← nonabelianH1_mk_stokesTorsorOfLocallyNonempty_self q μ B]
+  exact nonabelianH1_mk_stokesTorsorOfLocallyNonempty_eq_iff hcov
+    (LocallyHasStokesGaugeSection.refl q μ B)
 
 end Torsor
 
@@ -542,11 +553,11 @@ def summationStokesGauge (c : ℂˣ)
 
 include hq hC in
 /-- Every point of `E_q` has an open neighbourhood carrying a local gauge from `A` to its model. -/
-theorem locallyHasStokesGauge_of_differentiableOn {A : ℂ → Matrix m m ℂ}
+theorem locallyHasStokesGaugeSection_of_differentiableOn {A : ℂ → Matrix m m ℂ}
     (hAd : ∀ i j, DifferentiableOn ℂ (fun z ↦ A z i j) {0}ᶜ)
     (hAt : ∀ z ≠ 0, (A z).BlockTriangular μ)
     (hAg : ∀ z ≠ 0, ∀ i j, μ i = μ j → A z i j = scaleRowsBySlopeEval μ C.val z i j) :
-    LocallyHasStokesGauge q μ A (scaleRowsBySlopeEval μ C.val) := fun x ↦ by
+    LocallyHasStokesGaugeSection q μ A (scaleRowsBySlopeEval μ C.val) := fun x ↦ by
   obtain ⟨c, hnot, hadm⟩ := Units.exists_forall_isAdmissibleDirection_toSquareBlock
     q (fun _ : PUnit.{1} ↦ μ) (C := fun _ : PUnit.{1} ↦ C)
     (fun _ ↦ leviSubgroup_le_blockTriangularGroup hC)
@@ -566,7 +577,7 @@ def stokesTorsor {A : ℂ → Matrix m m ℂ} (hAd : ∀ i j, DifferentiableOn �
     (hAg : ∀ z ≠ 0, ∀ i j, μ i = μ j → A z i j = scaleRowsBySlopeEval μ C.val z i j) :
     CategoryTheory.Sheaf.Torsor (stokesSheaf q μ (scaleRowsBySlopeEval μ C.val)) :=
   stokesTorsorOfLocallyNonempty q μ A _
-    (locallyHasStokesGauge_of_differentiableOn hq hC hAd hAt hAg)
+    (locallyHasStokesGaugeSection_of_differentiableOn hq hC hAd hAt hAg)
 
 /-- The Stokes torsor of a system is the torsor of its local holomorphic gauges to its model. -/
 theorem stokesTorsor_def {A : ℂ → Matrix m m ℂ}
@@ -574,7 +585,7 @@ theorem stokesTorsor_def {A : ℂ → Matrix m m ℂ}
     (hAt : ∀ z ≠ 0, (A z).BlockTriangular μ)
     (hAg : ∀ z ≠ 0, ∀ i j, μ i = μ j → A z i j = scaleRowsBySlopeEval μ C.val z i j) :
     stokesTorsor hq hC hAd hAt hAg = stokesTorsorOfLocallyNonempty q μ A _
-      (locallyHasStokesGauge_of_differentiableOn hq hC hAd hAt hAg) := (rfl)
+      (locallyHasStokesGaugeSection_of_differentiableOn hq hC hAd hAt hAg) := (rfl)
 
 /-- The pointed Stokes class in `H¹(E_q, Λ_I(A₀))` of a holomorphic integral-slope system `A`. -/
 def stokesClass {A : ℂ → Matrix m m ℂ} (hAd : ∀ i j, DifferentiableOn ℂ (fun z ↦ A z i j) {0}ᶜ)
@@ -596,7 +607,7 @@ theorem stokesClass_def {A : ℂ → Matrix m m ℂ}
       (differentiableOn_scaleRowsBySlopeEval μ C.val)
       (fun z _ ↦ blockTriangular_scaleRowsBySlopeEval μ
         (blockTriangular_val_of_mem_leviSubgroup hC) z) (fun _ _ _ _ _ ↦ rfl) = 1 :=
-  nonabelianH1_mk_stokesTorsorOfLocallyNonempty_self q μ (scaleRowsBySlopeEval μ C.val) _
+  nonabelianH1_mk_stokesTorsorOfLocallyNonempty_self q μ (scaleRowsBySlopeEval μ C.val)
 
 /-- Two systems with the same graded model have equal Stokes classes iff there is a holomorphic
 block upper-unitriangular gauge on `ℂˣ` from `A₁` to `A₂`. -/
@@ -654,25 +665,27 @@ private lemma birkhoffGuenther_entry_mul {u v : meromorphicGerms.BirkhoffGuenthe
     rw [sub_mul, one_mul, mul_sub, mul_one, add_sub_cancel, sub_add_cancel, hmul]
   have hb := congrArg (fun M : Matrix m m ℂ ↦
     M.toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b)) he
-  have hadd (A B : Matrix m m ℂ) :
-      (A + B).toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b) =
-        A.toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b) +
-          B.toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b) := rfl
-  rw [hadd, hadd,
+  simp only [Matrix.toBlock_def, Matrix.submatrix_add, Pi.add_apply] at hb
+  rw [← Matrix.toBlock_def, ← Matrix.toBlock_def,
+    ← Matrix.toBlock_def, ← Matrix.toBlock_def,
     Matrix.BlockTriangular.toBlock_mul_of_left_support
       (blockTriangular_birkhoffGuentherEval μ C.val u z) a b
       (hs _ (mul_ne_zero q.ne_zero hz)),
     Matrix.BlockTriangular.toBlock_mul_of_right_support
       (blockTriangular_birkhoffGuentherEval μ C.val v z) a b
       (hs z hz)] at hb
-  have hsub (w : ℂ) (k : {k // μ k = a}) (l : {l // μ l = b}) :
-      (H.val w - 1) k.val l.val = H.val w k.val l.val := by
-    have hne : k.val ≠ l.val := fun h ↦ by
-      have := k.property.symm.trans ((congrArg μ h).trans l.property)
-      omega
-    rw [Matrix.sub_apply, Matrix.one_apply_ne hne, sub_zero]
+  have hdj : Disjoint (fun k ↦ μ k = a) (fun l ↦ μ l = b) :=
+    disjoint_iff_inf_le.mpr fun _ h ↦ Set.disjoint_left.mp
+      (pairwise_disjoint_fiber μ (show a ≠ b by omega)) h.1 h.2
+  have hsub (w : ℂ) :
+      (H.val w - 1).toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b) =
+        (H.val w).toBlock (fun k ↦ μ k = a) (fun l ↦ μ l = b) := by
+    rw [Matrix.toBlock_def, Matrix.submatrix_sub, Pi.sub_apply, Pi.sub_apply,
+      ← Matrix.toBlock_def,
+      ← Matrix.toBlock_def, Matrix.toBlock_one_disjoint hdj, sub_zero]
+  rw [hsub, hsub] at hb
   have hentry := congrArg (fun M ↦ M i j) hb
-  simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.toBlock_apply, hsub] at hentry
+  simp only [Matrix.add_apply, Matrix.mul_apply, Matrix.toBlock_apply] at hentry
   have hL2 : ∑ k : {k // μ k = b}, H.val ((q : ℂ) * z) i.val k.val *
       birkhoffGuentherEval μ C.val u z k.val j.val =
       z ^ (-b) * ∑ k : {k // μ k = b}, H.val ((q : ℂ) * z) i.val k.val * C.val k.val j.val := by
@@ -757,35 +770,48 @@ theorem eq_and_val_eq_one_of_stokesGaugeSection_birkhoffGuentherEval
   exact ⟨funext fun i ↦ funext fun j ↦ funext (hp i j).2,
     fun z hz ↦ Matrix.ext fun i j ↦ (hp i j).1 z hz⟩
 
-private lemma birkhoffGuentherEval_apply_eq_model
-    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) (z : ℂ) (i j : m) (h : μ i = μ j) :
-    birkhoffGuentherEval μ C.val u z i j = scaleRowsBySlopeEval μ C.val z i j :=
-  (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
-    (scaleRowsBySlopeEval_apply μ C.val z i j).symm
+include hq hC in
+private theorem locallyHasStokesGaugeSection_birkhoffGuentherEval
+    (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
+    LocallyHasStokesGaugeSection q μ (birkhoffGuentherEval μ C.val u)
+      (scaleRowsBySlopeEval μ C.val) :=
+  locallyHasStokesGaugeSection_of_differentiableOn hq hC
+    (differentiableOn_birkhoffGuentherEval μ C.val u)
+    (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
+    (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_eq_model μ C.val u z h)
 
 include hq hC in
 /-- The Stokes torsor of a Birkhoff–Guenther normal form with parameters `u` is the Stokes torsor
 of its evaluated system. -/
 def birkhoffGuentherStokesTorsor (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
     CategoryTheory.Sheaf.Torsor (stokesSheaf q μ (scaleRowsBySlopeEval μ C.val)) :=
-  stokesTorsor hq hC (differentiableOn_birkhoffGuentherEval μ C.val u)
-    (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-    (fun z _ i j h ↦ birkhoffGuentherEval_apply_eq_model u z i j h)
+  stokesTorsorOfLocallyNonempty q μ _ _ (locallyHasStokesGaugeSection_birkhoffGuentherEval hq hC u)
+
+include hq hC in
+theorem birkhoffGuentherStokesTorsor_def (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
+    birkhoffGuentherStokesTorsor hq hC u =
+      stokesTorsor hq hC (differentiableOn_birkhoffGuentherEval μ C.val u)
+        (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
+        (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_eq_model μ C.val u z h) := (rfl)
 
 include hq hC in
 /-- The Stokes class of a Birkhoff–Guenther normal form with parameters `u` is the Stokes class
 of its evaluated system. -/
 def birkhoffGuentherStokesClass (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
     CategoryTheory.Sheaf.NonabelianH1 (stokesSheaf q μ (scaleRowsBySlopeEval μ C.val)) :=
-  stokesClass hq hC (differentiableOn_birkhoffGuentherEval μ C.val u)
-    (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-    (fun z _ i j h ↦ birkhoffGuentherEval_apply_eq_model u z i j h)
+  CategoryTheory.Sheaf.NonabelianH1.mk (birkhoffGuentherStokesTorsor hq hC u)
+
+include hq hC in
+theorem birkhoffGuentherStokesClass_def (u : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
+    birkhoffGuentherStokesClass hq hC u =
+      CategoryTheory.Sheaf.NonabelianH1.mk (birkhoffGuentherStokesTorsor hq hC u) := (rfl)
 
 include hq hC in
 /-- The split system (zero Birkhoff–Guenther parameters) maps to the trivial Stokes class. -/
 @[simp] theorem birkhoffGuentherStokesClass_zero : birkhoffGuentherStokesClass hq hC 0 = 1 := by
   have hdiag := blockDiagonalPart_eq_of_mem_leviSubgroup μ hC
-  rw [birkhoffGuentherStokesClass, stokesClass_eq_one_iff]
+  rw [birkhoffGuentherStokesClass_def, birkhoffGuentherStokesTorsor,
+    nonabelianH1_mk_stokesTorsorOfLocallyNonempty_eq_one_iff]
   exact ⟨StokesGaugeSection.ofLocal (fun _ ↦ 1) (fun _ _ ↦ Matrix.blockUnitriangular_one)
     (fun _ _ _ _ ↦ analyticAt_const) fun _ _ ↦ by simp [hdiag]⟩
 include hq hC in
@@ -794,14 +820,8 @@ theorem subsingleton_hom_birkhoffGuentherStokesTorsor
     (u v : meromorphicGerms.BirkhoffGuentherParam μ ℂ) :
     Subsingleton (birkhoffGuentherStokesTorsor hq hC u ⟶ birkhoffGuentherStokesTorsor hq hC v) :=
   ⟨fun _ _ ↦ (stokesTorsorOfLocallyNonemptyHomEquiv
-      (locallyHasStokesGauge_of_differentiableOn hq hC
-        (differentiableOn_birkhoffGuentherEval μ C.val u)
-        (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-        (fun z _ i j h ↦ birkhoffGuentherEval_apply_eq_model u z i j h))
-      (locallyHasStokesGauge_of_differentiableOn hq hC
-        (differentiableOn_birkhoffGuentherEval μ C.val v)
-        (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val v z)
-        (fun z _ i j h ↦ birkhoffGuentherEval_apply_eq_model v z i j h))).injective <|
+      (locallyHasStokesGaugeSection_birkhoffGuentherEval hq hC u)
+      (locallyHasStokesGaugeSection_birkhoffGuentherEval hq hC v)).injective <|
     StokesGaugeSection.ext fun z hz ↦
       ((eq_and_val_eq_one_of_stokesGaugeSection_birkhoffGuentherEval hq hC _).2 z
         (ne_zero_of_mem_stokesDomain hz)).trans
@@ -811,8 +831,11 @@ include hq hC in
 /-- The Stokes cohomology class map is injective on Birkhoff–Guenther coordinates. -/
 theorem birkhoffGuentherStokesClass_injective :
     Function.Injective (birkhoffGuentherStokesClass hq hC) := fun _ _ huv ↦ by
-  have hg := (stokesClass_eq_iff hq hC _ _ _ _ _ _).mp huv
-  exact (eq_and_val_eq_one_of_stokesGaugeSection_birkhoffGuentherEval hq hC hg.some).1
+  rw [birkhoffGuentherStokesClass_def, birkhoffGuentherStokesClass_def,
+    birkhoffGuentherStokesTorsor, birkhoffGuentherStokesTorsor,
+    nonabelianH1_mk_stokesTorsorOfLocallyNonempty_eq_iff] at huv
+  obtain ⟨H⟩ := huv
+  exact (eq_and_val_eq_one_of_stokesGaugeSection_birkhoffGuentherEval hq hC H).1
 include hq hC in
 /-- Two Birkhoff–Guenther normal forms have the same Stokes class iff their coordinates agree. -/
 @[simp] theorem birkhoffGuentherStokesClass_inj

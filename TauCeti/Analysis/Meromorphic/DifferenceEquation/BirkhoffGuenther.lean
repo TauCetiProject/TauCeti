@@ -1083,6 +1083,12 @@ def birkhoffGuentherEval (μ : m → ℤ) (C : Matrix m m K)
     birkhoffGuentherEval μ C u z i j = C i j * z ^ (-μ i) := by
   simp [birkhoffGuentherEval, h]
 
+/-- The Birkhoff–Guenther evaluation agrees with its graded model on equal-slope entries. -/
+theorem birkhoffGuentherEval_apply_eq_model (μ : m → ℤ) (C : Matrix m m K)
+    (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) {i j : m} (h : μ i = μ j) :
+    birkhoffGuentherEval μ C u z i j = scaleRowsBySlopeEval μ C z i j :=
+  (birkhoffGuentherEval_apply_of_eq μ C u z h).trans (scaleRowsBySlopeEval_apply μ C z i j).symm
+
 /-- Entry of `birkhoffGuentherEval` strictly below the slope diagonal. -/
 @[simp] theorem birkhoffGuentherEval_apply_of_gt (μ : m → ℤ) (C : Matrix m m K)
     (u : meromorphicGerms.BirkhoffGuentherParam μ K) (z : K) {i j : m} (h : μ j < μ i) :

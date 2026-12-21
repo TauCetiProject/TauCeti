@@ -630,8 +630,7 @@ def birkhoffGuentherSummationGauge (u : meromorphicGerms.BirkhoffGuentherParam �
     ℂ → Matrix m m ℂ :=
   summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
     (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-    (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
-      (scaleRowsBySlopeEval_apply μ C.val z i j).symm)
+    (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_eq_model μ C.val u z h)
 
 /-- The Birkhoff–Guenther gauge is the canonical gauge for the evaluated normal form. -/
 theorem birkhoffGuentherSummationGauge_eq_summationGauge
@@ -639,8 +638,7 @@ theorem birkhoffGuentherSummationGauge_eq_summationGauge
     birkhoffGuentherSummationGauge hq c hC hc u =
       summationGauge hq c hC hc (differentiableOn_birkhoffGuentherEval μ C.val u)
         (fun z _ ↦ blockTriangular_birkhoffGuentherEval μ C.val u z)
-        (fun z _ i j h ↦ (birkhoffGuentherEval_apply_of_eq μ C.val u z h).trans
-          (scaleRowsBySlopeEval_apply μ C.val z i j).symm) := (rfl)
+        (fun z _ _ _ h ↦ birkhoffGuentherEval_apply_eq_model μ C.val u z h) := (rfl)
 
 /-- The normal form with zero parameters has identity gauge. -/
 @[simp] theorem birkhoffGuentherSummationGauge_zero :

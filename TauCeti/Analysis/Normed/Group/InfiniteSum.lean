@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -15,10 +16,10 @@ Every unconditionally summable family has uniformly bounded finite subsums
 (`CauchySeq.exists_norm_sum_le`), without a completeness assumption. This supplies pointwise
 boundedness when applying the uniform boundedness principle to finite projection sums.
 
-An absolutely summable integer-indexed sequence vanishes along an arithmetic progression with
-nonzero step if its norms there are nondecreasing (`Summable.eq_zero_of_norm_le_step`), or if
-each norm is bounded by a geometrically decaying multiple of the following norm
-(`Summable.eq_zero_of_contracting_step`).
+An absolutely summable integer-indexed sequence vanishes at the start of an arithmetic progression
+with nonzero step along which its norms are nondecreasing (`Summable.eq_zero_of_norm_le_step`).
+It vanishes along an arithmetic-step subsequence if each norm is bounded by a geometrically
+decaying multiple of a later norm (`Summable.eq_zero_of_contracting_step`).
 
 If a family `u` in a seminormed group has at most one nonzero term, then every finite partial sum
 is either the whole sum or zero, so it differs from `∑' i, u i` by at most `‖∑' i, u i‖ₑ`
@@ -152,16 +153,12 @@ with nonzero step along which the norms are nondecreasing. -/
 lemma _root_.Summable.eq_zero_of_norm_le_step {E : Type*} [NormedAddCommGroup E] {a : ℤ → E}
     (hsum : Summable fun k : ℤ ↦ ‖a k‖) {n s : ℤ} (hs : s ≠ 0)
     (hle : ∀ k : ℕ, ‖a (n + (k : ℤ) * s)‖ ≤ ‖a (n + ((k : ℤ) + 1) * s)‖) : a n = 0 := by
-  have hchain (k : ℕ) : ‖a n‖ ≤ ‖a (n + (k : ℤ) * s)‖ := by
-    induction k with
-    | zero => simp
-    | succ k ih => exact ih.trans (by simpa only [Nat.cast_succ] using hle k)
+  have hmono : Monotone (fun k : ℕ ↦ ‖a (n + (k : ℤ) * s)‖) :=
+    monotone_nat_of_le_succ fun k ↦ by simpa only [Nat.cast_succ] using hle k
   have hinj : Function.Injective (fun k : ℕ ↦ n + (k : ℤ) * s) := fun _ _ hij ↦ by
     exact_mod_cast mul_right_cancel₀ hs (add_left_cancel hij)
-  exact norm_eq_zero.mp <| le_antisymm
-    (ge_of_tendsto (hsum.comp_injective hinj).tendsto_atTop_zero
-      (Filter.Eventually.of_forall hchain))
-    (norm_nonneg _)
+  have hnorm := hmono.ge_of_tendsto (hsum.comp_injective hinj).tendsto_atTop_zero 0
+  exact norm_eq_zero.mp (le_antisymm (by simpa using hnorm) (norm_nonneg _))
 
 open Filter Topology in
 /-- An absolutely summable sequence vanishes along an arithmetic-step subsequence if each
@@ -179,9 +176,9 @@ lemma _root_.Summable.eq_zero_of_contracting_step {E : Type*} [NormedAddCommGrou
     simpa only [zero_mul] using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).mul_const C
   obtain ⟨N, hN⟩ := eventually_atTop.mp (hpow.eventually (ge_mem_nhds zero_lt_one))
   have hf_iter (k j : ℕ) : f (k + j * d) = f k + (j : ℤ) * s := by
-    induction j with
-    | zero => simp
-    | succ j ih => rw [show k + (j + 1) * d = k + j * d + d by ring, hf_step, ih]; push_cast; ring
+    simpa only [AddConstMap.coe_mk, Nat.nsmul_eq_mul, Int.nsmul_eq_mul] using
+      AddConstMapClass.map_add_nsmul (⟨f, hf_step⟩ :
+      AddConstMap ℕ ℤ d s) k j
   have htail k (hk : N ≤ k) : a (f k) = 0 := hsum.eq_zero_of_norm_le_step hs fun j ↦ by
     have h1 := hbound (k + j * d)
     rw [hf_iter k j, show k + j * d + d = k + (j + 1) * d by ring, hf_iter k (j + 1)] at h1
