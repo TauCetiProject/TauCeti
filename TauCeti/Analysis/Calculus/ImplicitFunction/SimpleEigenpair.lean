@@ -15,6 +15,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.ImplicitContDiff
 import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import TauCeti.LinearAlgebra.Basis.Diagonal
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Analytic dependence of a simple real eigenpair on the operator
@@ -52,8 +54,7 @@ on the diagonal, so it has an explicit inverse, and Mathlib's implicit function 
 Adapted from `bordered`, `borderedInverse`, `isInvertible_bordered`, `normalizedEquation` and
 `exists_normalized_eigenpair` of PDEAtlas (https://github.com/lean-dojo/PDEAtlas), commit
 `3109340`, `PDE/Analysis/Calculus/SimpleEigenpair.lean`, and
-`exists_local_spectral_frame` of `PDE/Analysis/Calculus/LocalSpectralFrame.lean`, and
-`equivFun_apply_of_apply_basis_eq_smul` of `PDE/LinearAlgebra/Eigenbasis.lean`, Apache-2.0.
+`exists_local_spectral_frame` of `PDE/Analysis/Calculus/LocalSpectralFrame.lean`, Apache-2.0.
 The auxiliary maps are private here, and the first variation of the eigenvalue is new.
 
 ## References
@@ -73,18 +74,6 @@ open scoped ContDiff Topology
 namespace Module.Basis
 
 variable {ι E : Type*} [Finite ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- A map that scales each basis vector scales the corresponding coordinate of every vector. -/
-private theorem equivFun_apply_of_apply_eq_smul (b : Basis ι ℝ E) {A : E →L[ℝ] E}
-    {eig : ι → ℝ} (hA : ∀ j, A (b j) = eig j • b j) (v : E) (j : ι) :
-    b.equivFun (A v) j = eig j * b.equivFun v j := by
-  have h := b.ext (f₁ := LinearMap.proj j ∘ₗ b.equivFun.toLinearMap ∘ₗ A.toLinearMap)
-    (f₂ := eig j • (LinearMap.proj j ∘ₗ b.equivFun.toLinearMap)) fun i ↦ by
-      by_cases hij : i = j
-      · subst hij
-        simp [hA]
-      · simp [hA, hij]
-  exact LinearMap.congr_fun h v
 
 /-- The `k`-th coordinate functional of `b`, as a continuous linear map. -/
 private def coordL (b : Basis ι ℝ E) (k : ι) : E →L[ℝ] ℝ :=
@@ -125,8 +114,10 @@ private theorem equivFun_bordered_fst [DecidableEq ι] (b : Basis ι ℝ E) {A :
     b.equivFun (bordered b A eig k q).1 j =
       (eig j - eig k) * b.equivFun q.1 j - if k = j then q.2 else 0 := by
   change b.equivFun (A q.1 - eig k • q.1 - q.2 • b k) j = _
+  have hAq : b.equivFun (A q.1) j = eig j * b.equivFun q.1 j :=
+    b.repr_apply_eq_mul_of_apply_eq_smul b (g := A.toLinearMap) (w := eig) hA q.1 j
   simp only [map_sub, map_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-    Basis.equivFun_self, b.equivFun_apply_of_apply_eq_smul hA, sub_mul]
+    Basis.equivFun_self, hAq, sub_mul]
   split_ifs <;> simp
 
 private theorem bordered_comp_borderedInverse (b : Basis ι ℝ E) {A : E →L[ℝ] E} {eig : ι → ℝ}
@@ -143,22 +134,6 @@ private theorem bordered_comp_borderedInverse (b : Basis ι ℝ E) {A : E →L[�
         mul_div_cancel₀ _ (sub_ne_zero.2 (hk j hj))]
   · change b.equivFun (borderedInverse b eig k q).1 k = q.2
     rw [equivFun_borderedInverse_fst, ite_eq_left rfl]
-
-private theorem borderedInverse_comp_bordered (b : Basis ι ℝ E) {A : E →L[ℝ] E} {eig : ι → ℝ}
-    {k : ι} (hA : ∀ j, A (b j) = eig j • b j) (hk : ∀ j, j ≠ k → eig j ≠ eig k) :
-    (borderedInverse b eig k).comp (bordered b A eig k) = .id ℝ (E × ℝ) := by
-  classical
-  refine ContinuousLinearMap.ext fun q ↦ Prod.ext (b.equivFun.injective (funext fun j ↦ ?_)) ?_
-  · change b.equivFun (borderedInverse b eig k (bordered b A eig k q)).1 j = b.equivFun q.1 j
-    rw [equivFun_borderedInverse_fst]
-    by_cases hj : j = k
-    · subst hj
-      simp [bordered, coordL_apply]
-    · rw [ite_eq_right hj, equivFun_bordered_fst b k hA, ite_eq_right (Ne.symm hj), sub_zero,
-        mul_div_cancel_left₀ _ (sub_ne_zero.2 (hk j hj))]
-  · change -b.equivFun (bordered b A eig k q).1 k = q.2
-    rw [equivFun_bordered_fst b k hA, ite_eq_left rfl]
-    simp
 
 /-- The normalized eigenvalue equation `(B, (v, μ)) ↦ (B v - μ • v, b.equivFun v k)`. -/
 private def eigenEquation (b : Basis ι ℝ E) (k : ι) : (E →L[ℝ] E) × (E × ℝ) → E × ℝ :=
@@ -216,18 +191,19 @@ theorem exists_analyticEigenpair (b : Basis ι ℝ E) {A : E →L[ℝ] E} {eig :
       ContinuousLinearMap.inr ℝ (E →L[ℝ] E) (E × ℝ) = bordered b A eig k := by
     rw [hD]
     ext <;> simp
+  have hright := bordered_comp_borderedInverse b hA hk
+  have hleft : (borderedInverse b eig k).comp (bordered b A eig k) = .id ℝ (E × ℝ) :=
+    ContinuousLinearMap.comp_eq_one_comm.mp hright
   have hinv : (fderiv ℝ (eigenEquation b k) (A, (b k, eig k)) ∘L
       ContinuousLinearMap.inr ℝ (E →L[ℝ] E) (E × ℝ)).IsInvertible := by
     rw [hinr]
-    exact .of_inverse (bordered_comp_borderedInverse b hA hk)
-      (borderedInverse_comp_bordered b hA hk)
+    exact .of_inverse hright hleft
   set ψ := hcd.implicitFunction hn hinv
   have hψ : ContDiffAt ℝ ω ψ A := hcd.contDiffAt_implicitFunction hn hinv
   refine ⟨ψ, hcd.implicitFunction_apply_self hn hinv, ?_, ?_, ?_⟩
   · have hderiv := (hcd.hasStrictFDerivAt_implicitFunction hn hinv).hasFDerivAt.snd
     convert hderiv using 1
-    rw [hinr, ContinuousLinearMap.inverse_eq (bordered_comp_borderedInverse b hA hk)
-      (borderedInverse_comp_bordered b hA hk), hD]
+    rw [hinr, ContinuousLinearMap.inverse_eq hright hleft, hD]
     ext H
     simp [borderedInverse, coordL_apply]
   · filter_upwards [hcd.eventually_apply_implicitFunction hn hinv,
