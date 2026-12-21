@@ -30,6 +30,9 @@ When `A` moreover has compact resolvent, as for `1 + ∇*∇` with a
 (`TauCeti.IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization`), and the
 action preserves the domain of every positive power `A^s` and commutes with `A^s` there
 (`TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`).
+The same holds for the complex powers `A^{-s}`, `s ∈ ℂ` (`LinearPMap.negCpow`), which are
+Seeley's contour integrals of the resolvent
+(`TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`).
 In the strictly positive case these powers change the order of an equivariant elliptic operator
 while preserving equivariance. In general the negative powers are powers of the Green operator,
 zero outside the nonnegative cone. Their graph inverses act as zero on the range whenever the
@@ -44,6 +47,8 @@ corresponding Green power is noninjective.
   resolvent, its negative powers commute with the representation.
 * `TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`: for
   compact resolvent, its positive powers are equivariant.
+* `TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`: for compact
+  resolvent, its complex negative powers commute with the representation.
 
 ## References
 
@@ -117,6 +122,19 @@ theorem IsSectionClassicalElliptic.commute_negPow_sectionChartSobolevRealization
       hm).negPow hA h s) (Φ.lpSectionRepresentation hμG 2 g) :=
   (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
     hm Φ Φ hμG hP hΦ hPG).commute_negPow s g
+
+/-- **The complex powers of an invariant elliptic operator are invariant.** Let a group `G` act
+on a compact manifold, preserving `μ`, and on a Hermitian bundle `E` by fibrewise linear isometries
+`Φ`, mapping smooth sections to smooth sections. If an elliptic classical pseudodifferential
+operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` commutes with the action and its realization `A` in
+`L²(E, μ)` is self-adjoint with compact resolvent, then every complex negative power `A^{-s}`,
+`s ∈ ℂ`, commutes with the representation of `G` on `L²(E, μ)`. -/
+theorem IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization
+    (s : ℂ) (g : G) :
+    Commute ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).negCpow hA h s) (Φ.lpSectionRepresentation hμG 2 g) :=
+  (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    hm Φ Φ hμG hP hΦ hPG).commute_negCpow s g
 
 /-- **The positive powers of an invariant elliptic operator are invariant.** Let a group `G` act
 on a compact manifold, preserving `μ`, and on a Hermitian bundle `E` by fibrewise linear isometries

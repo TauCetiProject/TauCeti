@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Power
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.Normed.Operator.Compact.FunctionalCalculus
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Cpow.Basic
 
@@ -32,7 +34,11 @@ spectral powers `LinearPMap.negPow`:
   `0 < re s ≤ 1` composed with an integer power of the Green operator,
   `A^{-(s + n)} = A^{-s} G ^ n` (`LinearPMap.negCpow_add_natCast`);
 * for `0 < re s` they act on an eigenvector of `A` for the eigenvalue `λ > 0` as multiplication
-  by `λ ^ (-s)` (`LinearPMap.negCpow_apply_of_apply_eq_smul`).
+  by `λ ^ (-s)` (`LinearPMap.negCpow_apply_of_apply_eq_smul`);
+* a bounded operator commuting with `A` commutes with every `A^{-s}`
+  (`LinearPMap.commute_negCpow`), and one intertwining `A` with another such operator `B`
+  intertwines their powers for `0 < re s` (`LinearPMap.Intertwines.comp_negCpow`). In particular
+  the powers of an operator invariant under a unitary group action are invariant.
 
 In the strip `0 < re s < 1` they are Seeley's contour integrals of the resolvent,
 `LinearPMap.negCpow_eq_integral_Ioi_add_circleIntegral_resolvent` in
@@ -89,6 +95,39 @@ theorem negCpow_natCast (n : ℕ) : A.negCpow hA h n = A.greenOperator hA h ^ n 
 theorem negCpow_one : A.negCpow hA h 1 = A.greenOperator hA h := by
   simpa using negCpow_natCast (hA := hA) (h := h) 1
 
+/-! ### Intertwining and commuting operators -/
+
+section Intertwines
+
+variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
+  {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B} {h' : B.HasCompactResolvent} {X : H →L[ℂ] K}
+
+/-- **Intertwiners of complex powers.** A bounded operator `X` with `X A ⊆ B X`, for self-adjoint
+operators `A` and `B` with compact resolvent, intertwines their complex negative powers,
+`X A^{-s} = B^{-s} X`, for `0 < re s`. Neither operator needs to be nonnegative or injective.
+For `re s ≤ 0` and `s ≠ 0` the identity can fail: the functional calculus gives the junk value
+`0` on one side when `0` is an accumulation point of the spectrum of one Green operator but not
+of the other. -/
+theorem Intertwines.comp_negCpow (hX : A.Intertwines B X) {s : ℂ} (hs : 0 < s.re) :
+    X ∘L A.negCpow hA h s = B.negCpow hB h' s ∘L X := by
+  have hGA := isSelfAdjoint_greenOperator hA h
+  have hGB := isSelfAdjoint_greenOperator hB h'
+  have hXG : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X := hX.comp_greenOperator
+  exact X.comp_cfc_eq_cfc_comp hXG (by rwa [hGA.star_eq, hGB.star_eq]) _
+    (CFC.continuousOn_cpow_spectrum hGA hs) (CFC.continuousOn_cpow_spectrum hGB hs)
+    hGA.isStarNormal hGB.isStarNormal
+
+/-- **Equivariance of the complex powers.** A bounded operator preserving the domain of a
+self-adjoint operator `A` with compact resolvent and commuting with `A` there commutes with every
+complex negative power `A^{-s}`, for every `s ∈ ℂ`. -/
+theorem commute_negCpow {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
+    (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u)) (s : ℂ) :
+    Commute (A.negCpow hA h s) U :=
+  IsSelfAdjoint.commute_cfc (isSelfAdjoint_greenOperator hA h)
+    (commute_greenOperator hA h hUdom hUA) _
+
+end Intertwines
+
 variable (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : H)⟫_ℂ)
 include hpos
 
@@ -124,7 +163,7 @@ theorem negCpow_apply_of_apply_eq_smul {s : ℂ} (hs : 0 < s.re) (u : A.domain) 
   have hlam' : (lam : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hlam.ne'
   rw [negCpow_def, (A.isCompactOperator_greenOperator hA h).cfc_complex_apply_of_apply_eq_smul _
     (inv_ne_zero hlam') (A.greenOperator_apply_of_apply_eq_smul hA h u hlam' hu)
-    (CFC.continuousOn_cpow_spectrum hG hs) hG.isSelfAdjoint.isStarNormal,
+    (CFC.continuousOn_cpow_spectrum hG.isSelfAdjoint hs) hG.isSelfAdjoint.isStarNormal,
     Complex.inv_cpow _ _ ?_, Complex.cpow_neg]
   rw [Complex.arg_ofReal_of_nonneg hlam.le]
   exact Real.pi_ne_zero.symm
