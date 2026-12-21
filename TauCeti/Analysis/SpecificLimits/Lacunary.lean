@@ -50,30 +50,37 @@ theorem pow_mul_le_of_lacunary_modEq (hA : 1 ≤ A)
   exact (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hA hr) hi).trans hgeom
 
 /-- A strict lacunary spectral window contains no frequency other than its center.
-The sequence is allowed to have zero terms; only the implication from membership
-is asserted, so strict positivity is not required. -/
-theorem eq_of_mem_lacunary_window (hA : 1 ≤ A) (hk : ∀ i, 0 ≤ k i)
+No sign assumption on the sequence is needed: membership in the strict window
+forces the center and the member to be positive. -/
+theorem eq_of_mem_lacunary_window (hA : 1 ≤ A)
     (hstep : ∀ i, A * k i ≤ k (i + 1)) {i j : ℕ}
     (hlo : k i / A < k j) (hhi : k j < A * k i) : j = i := by
-  have hmono : Monotone k := monotone_nat_of_le_succ fun n ↦
-    (le_mul_of_one_le_left (hk n) hA).trans (hstep n)
+  have hlo' : k i < A * k j := by
+    simpa only [mul_comm] using (div_lt_iff₀ (zero_lt_one.trans_le hA)).1 hlo
+  have hi : 0 ≤ k i := by
+    by_contra! hneg
+    have hki := mul_le_of_one_le_left hneg.le hA
+    have hj := hhi.trans_le hki
+    have hkj := mul_le_of_one_le_left (hj.trans hneg).le hA
+    linarith
+  have hj : 0 ≤ k j := (div_nonneg hi (zero_le_one.trans hA)).trans hlo.le
   rcases lt_trichotomy j i with hji | rfl | hij
-  · have hle : A * k j ≤ k i := (hstep j).trans (hmono (by omega))
-    have hlt : k i < A * k j := by
-      simpa only [mul_comm] using (div_lt_iff₀ (zero_lt_one.trans_le hA)).1 hlo
-    exact (not_lt_of_ge hle hlt).elim
+  · have hle : A * k j ≤ k i := by
+      simpa using pow_mul_le_of_lacunary_modEq hA hstep hj hji Nat.modEq_one
+    exact (not_lt_of_ge hle hlo').elim
   · rfl
-  · exact (not_lt_of_ge ((hstep i).trans (hmono (by omega))) hhi).elim
+  · have hle : A * k i ≤ k j := by
+      simpa using pow_mul_le_of_lacunary_modEq hA hstep hi hij Nat.modEq_one
+    exact (not_lt_of_ge hle hhi).elim
 
-/-- Every finite weighted portion of a nonnegative `A`-lacunary sequence has a
+/-- Every finite weighted portion of an `A`-lacunary sequence, nonnegative on the given set, has a
 subset retaining at least `1 / r` of the total weight, with frequency ratio at
 least `A ^ r` between any two increasing selected indices.
 
-The selected subset is an entire residue class within the given finite set,
-so this applies without any assumption that the set is an initial segment. -/
-theorem exists_lacunary_subset (hA : 1 ≤ A) (hk : ∀ i, 0 ≤ k i)
+The input may be any finite index set, not necessarily an initial segment. -/
+theorem exists_lacunary_subset (hA : 1 ≤ A) (s : Finset ℕ) (hk : ∀ i ∈ s, 0 ≤ k i)
     (hstep : ∀ i, A * k i ≤ k (i + 1)) {r : ℕ} (hr : 0 < r)
-    (s : Finset ℕ) (w : ℕ → ℝ) :
+    (w : ℕ → ℝ) :
     ∃ t ⊆ s, (∑ i ∈ s, w i) ≤ r * ∑ i ∈ t, w i ∧
       ∀ i ∈ t, ∀ j ∈ t, i < j → A ^ r * k i ≤ k j := by
   classical
@@ -87,7 +94,7 @@ theorem exists_lacunary_subset (hA : 1 ≤ A) (hk : ∀ i, 0 ≤ k i)
   refine ⟨s.filter (fun i ↦ i % r = c), Finset.filter_subset _ _, ?_, ?_⟩
   · exact (div_le_iff₀ (by positivity : (0 : ℝ) < r)).1 hweight |>.trans_eq (mul_comm _ _)
   · intro i hi j hj hij
-    exact pow_mul_le_of_lacunary_modEq hA hstep (hk i) hij
+    exact pow_mul_le_of_lacunary_modEq hA hstep (hk i (Finset.mem_filter.1 hi).1) hij
       ((Finset.mem_filter.1 hi).2.trans (Finset.mem_filter.1 hj).2.symm)
 
 end TauCeti
