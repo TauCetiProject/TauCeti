@@ -65,6 +65,8 @@ with `u = 1`, and this is the canonical representative of the pair.
 * `WeierstrassCurve.isElliptic_iff_of_isShortNF`: a short equation over a field in which `2 ≠ 0`
   is elliptic exactly when `4A³ + 27B² ≠ 0`, the classical condition that the discriminant
   `-16(4A³ + 27B²)` is nonzero.
+* `WeierstrassCurve.isElliptic_shortCurve_zero`: `y² = x³ + D` is elliptic when `D`, `2`
+  and `3` are nonzero in the field.
 * `WeierstrassCurve.isElliptic_baseChange_iff_of_isShortNF`: the same condition for an integral
   short equation over a field of characteristic zero.
 * `WeierstrassCurve.ofCInvariants_c₄`, `WeierstrassCurve.ofCInvariants_c₆` and
@@ -191,6 +193,17 @@ theorem isElliptic_iff_of_isShortNF {K : Type*} [Field K] [NeZero (2 : K)]
   -- Write `16` as `2 ^ 4`, so that `simp` reduces its nonvanishing to `2 ≠ 0`.
   rw [isElliptic_iff, Δ_of_isShortNF, isUnit_iff_ne_zero, show (-16 : K) = -2 ^ 4 by norm_num]
   simp [two_ne_zero]
+
+/-- The equation `y² = x³ + D` is elliptic if `D`, `2`, and `3` are nonzero in the field. -/
+theorem isElliptic_shortCurve_zero {K : Type*} [Field K] [NeZero (2 : K)] [NeZero (3 : K)]
+    {D : K} (hD : D ≠ 0) : (shortCurve 0 D).IsElliptic := by
+  apply (isElliptic_iff_of_isShortNF (shortCurve 0 D)).mpr
+  have h27 : (27 : K) ≠ 0 := by
+    calc
+      (27 : K) = (3 : K) ^ 3 := by norm_num
+      _ ≠ 0 := pow_ne_zero 3 (NeZero.ne (3 : K))
+  simpa only [shortCurve_a₄, shortCurve_a₆, zero_pow (by decide : (3 : ℕ) ≠ 0),
+    mul_zero, zero_add] using mul_ne_zero h27 (pow_ne_zero 2 hD)
 
 /-- An integral short equation `y² = x³ + Ax + B` is elliptic over a field of characteristic zero
 exactly when `4A³ + 27B² ≠ 0`. -/

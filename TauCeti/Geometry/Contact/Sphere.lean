@@ -10,11 +10,11 @@ public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Action
 public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
-public import TauCeti.Geometry.Manifold.Instances.Sphere
+public import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Rotation
 public import TauCeti.Geometry.Symplectic.Liouville.ContactType
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
-import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Geometry.Contact.Pullback
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic

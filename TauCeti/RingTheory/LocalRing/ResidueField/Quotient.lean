@@ -27,9 +27,13 @@ identifies `ResidueField R` with `L` as an `R₀`-algebra.
 * `TauCeti.quotientEquivResidueField`: `R ⧸ 𝔪 ≃ₗ[R] κ` for a maximal ideal `𝔪`,
   sending the class of `r` to `residue R r`.
 * `TauCeti.quotientToResidueField`: `R ⧸ I →+* κ` for an ideal `I ≤ 𝔪`, sending the class of `r`
-  to `residue R r`; it is surjective.
+  to `residue R r`; it is surjective, and injective when `I = 𝔪`.
+* `TauCeti.infinite_quotient_of_le_maximalIdeal`: if the residue field is infinite, so is `R ⧸ I`
+  for every ideal `I ≤ 𝔪`.
 * `TauCeti.residueFieldAlgEquivOfSurjective`: `ResidueField R ≃ₐ[R₀] L` induced by a surjective
   `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field `L`.
+* `TauCeti.residueFieldEquivOfSurjective`: `ResidueField A ≃+* ResidueField B` induced by a
+  surjective ring homomorphism `A →+* B` of local rings.
 * `TauCeti.card_residueField_of_surjective`: along a surjective ring homomorphism of
   local rings, the residue fields have the same number of elements.
 * `TauCeti.natCard_residueField_mem_maximalIdeal`: the cast cardinality of the residue field
@@ -113,6 +117,17 @@ theorem quotientToResidueField_surjective {I : Ideal R} (hI : I ≤ maximalIdeal
     Function.Surjective (quotientToResidueField hI) :=
   Ideal.Quotient.lift_surjective_of_surjective _ _ residue_surjective
 
+/-- The map from `R ⧸ I` to the residue field is injective when `I` is the maximal ideal. -/
+theorem quotientToResidueField_injective {I : Ideal R} (hI : I = maximalIdeal R) :
+    Function.Injective (quotientToResidueField hI.le) :=
+  RingHom.lift_injective_of_ker_le_ideal I _ (ker_residue.trans_le hI.ge)
+
+/-- If the residue field of a local ring is infinite, then so is its quotient by any ideal
+contained in the maximal ideal. -/
+theorem infinite_quotient_of_le_maximalIdeal [Infinite (ResidueField R)] {I : Ideal R}
+    (hI : I ≤ maximalIdeal R) : Infinite (R ⧸ I) :=
+  Infinite.of_surjective _ (quotientToResidueField_surjective hI)
+
 /-- A surjective `R₀`-algebra map `ψ : R →ₐ[R₀] L` from a local ring `R` onto a field `L` has
 kernel `maximalIdeal R`, inducing an `R₀`-algebra isomorphism `ResidueField R ≃ₐ[R₀] L`. -/
 def residueFieldAlgEquivOfSurjective {R₀ L : Type*} [CommRing R₀] [Algebra R₀ R] [Field L]
@@ -142,13 +157,43 @@ theorem residueFieldAlgEquivOfSurjective_symm_apply {R₀ L : Type*} [CommRing R
   (residueFieldAlgEquivOfSurjective hψ).symm_apply_eq.mpr
     (residueFieldAlgEquivOfSurjective_residue hψ r).symm
 
+section Surjective
+
+variable {A B : Type*} [CommRing A] [IsLocalRing A] [CommRing B] [IsLocalRing B]
+  {f : A →+* B}
+
+/-- A surjective ring homomorphism `f : A →+* B` of local rings induces an isomorphism of residue
+fields `ResidueField A ≃+* ResidueField B`, sending `residue A a` to `residue B (f a)`; for
+instance, the residue field of a local quotient `A ⧸ I` is that of `A`. -/
+def residueFieldEquivOfSurjective (hf : Function.Surjective f) :
+    ResidueField A ≃+* ResidueField B :=
+  haveI := IsLocalHom.of_surjective f hf
+  -- A ring homomorphism out of a field is injective; it is onto as `residue B ∘ f` is.
+  .ofBijective (ResidueField.map f) ⟨(ResidueField.map f).injective, fun y ↦ by
+    obtain ⟨a, rfl⟩ := (residue_surjective.comp hf) y
+    exact ⟨residue A a, ResidueField.map_residue f a⟩⟩
+
+/-- `residueFieldEquivOfSurjective` sends `residue A a` to `residue B (f a)`. -/
+@[simp]
+theorem residueFieldEquivOfSurjective_residue (hf : Function.Surjective f) (a : A) :
+    residueFieldEquivOfSurjective hf (residue A a) = residue B (f a) :=
+  haveI := IsLocalHom.of_surjective f hf
+  ResidueField.map_residue f a
+
+/-- The inverse of `residueFieldEquivOfSurjective` sends `residue B (f a)` to `residue A a`. -/
+@[simp]
+theorem residueFieldEquivOfSurjective_symm_residue (hf : Function.Surjective f) (a : A) :
+    (residueFieldEquivOfSurjective hf).symm (residue B (f a)) = residue A a :=
+  (residueFieldEquivOfSurjective hf).symm_apply_eq.mpr
+    (residueFieldEquivOfSurjective_residue hf a).symm
+
 /-- Along a surjective ring homomorphism of local rings, the residue fields have the same number
 of elements, so the residue field of a quotient `A ⧸ I` by a proper ideal has as many elements as
 that of `A`. -/
-theorem card_residueField_of_surjective {A B : Type*} [CommRing A] [IsLocalRing A]
-    [CommRing B] [IsLocalRing B] {f : A →+* B} (hf : Function.Surjective f) :
+theorem card_residueField_of_surjective (hf : Function.Surjective f) :
     Nat.card (ResidueField B) = Nat.card (ResidueField A) :=
-  (Nat.card_congr (residueFieldAlgEquivOfSurjective (ψ := ((residue B).comp f).toIntAlgHom)
-    (residue_surjective.comp hf)).toEquiv).symm
+  (Nat.card_congr (residueFieldEquivOfSurjective hf).toEquiv).symm
+
+end Surjective
 
 end TauCeti

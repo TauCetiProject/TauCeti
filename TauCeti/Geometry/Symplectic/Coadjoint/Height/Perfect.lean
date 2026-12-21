@@ -63,8 +63,6 @@ is shown to be free and concentrated in even degrees in
 
 ## Main results
 
-* `TauCeti.IsRootPlaneDecomposition.isMorse_orbitMap_coadjointRepresentation_apply`: the height of
-  a regular element of `t` is a Morse function on every coadjoint orbit.
 * `Module.Dual.exists_isMorse_orbitMap_coadjointRepresentation_apply`: a coadjoint orbit of a
   compact Lie group carries a Morse height.
 * `Module.Dual.isPerfectMorse_orbitMap_coadjointRepresentation_apply`: Morse heights are perfect.
@@ -103,26 +101,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### Morse heights -/
 
-namespace TauCeti.IsRootPlaneDecomposition
-
-variable {ν : Module.Dual ℝ (GroupLieAlgebra I G)} {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
-  {ι : Type*} {t : Submodule ℝ (GroupLieAlgebra I G)} {α : ι → Dual ℝ t}
-  {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (F i)} {X : t}
-
-/-- **The height of a regular element of `t` is a Morse function.** In a root-plane decomposition of
-`𝔤` for a separating invariant form `B`, if no root vanishes at `X ∈ t`, the height `f_X` is a
-Morse function on every coadjoint orbit. -/
-theorem isMorse_orbitMap_coadjointRepresentation_apply [Finite ι]
-    (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
-    (hsep : B.SeparatingLeft) (hX : ∀ i, α i X ≠ 0) :
-    IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
-      fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X :=
-  isMorseOn_univ.1 <| isMorseOn_iff_criticalPoints.2
-    ⟨(ν.isEquivariantMomentMap_coadjointOrbitForm.contMDiff X).contMDiffOn, fun _ _ hx ↦
-      hD.isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply hB hsep hX hx⟩
-
-end TauCeti.IsRootPlaneDecomposition
-
 namespace Module.Dual
 
 variable (ν : Module.Dual ℝ (GroupLieAlgebra I G))
@@ -135,9 +113,9 @@ theorem exists_isMorse_orbitMap_coadjointRepresentation_apply [CompactSpace G] :
     ∃ X : GroupLieAlgebra I G,
       IsMorse 𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
         fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X := by
-  obtain ⟨B, t, r, α, F, J, hD, -, hB, hsep, X, hX⟩ :=
+  obtain ⟨B, t, r, α, F, J, hD, -, -, -, X, hX⟩ :=
     TauCeti.exists_isRootPlaneDecomposition_groupLieAlgebra (I := I) (G := G)
-  exact ⟨X, hD.isMorse_orbitMap_coadjointRepresentation_apply hB hsep hX⟩
+  exact ⟨X, hD.isMorse_orbitMap_coadjointRepresentation_apply (fun i _ ↦ hX i)⟩
 
 /-! ### Perfection and Betti numbers -/
 

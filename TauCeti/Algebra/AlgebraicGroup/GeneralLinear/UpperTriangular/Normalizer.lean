@@ -26,9 +26,9 @@ reducedness assumption on the closed subgroup is required, even in positive
 characteristic. These are pointwise statements, not assertions about normalizer
 subgroup schemes.
 
-The unit group of the field is assumed nontrivial, as required by the existing Tits
-system built from the diagonal-torus normalizer. In particular this applies over
-algebraically closed fields.
+The statements hold over every field, including the field with two elements: the Tits
+system is built from the monomial subgroup, the group of rational points of the scheme
+normalizer of the diagonal torus.
 
 ## References
 
@@ -42,7 +42,7 @@ namespace TauCeti.GeneralLinear.UpperTriangular
 
 universe u
 
-variable {k : Type u} [Field k] [Nontrivial kˣ] {n : ℕ}
+variable {k : Type u} [Field k] {n : ℕ}
 variable (I : HopfIdeal k (GeneralLinear.coordinateHopfAlgebra k (n + 1)))
 
 /-- The rational-point subgroup of any closed overgroup of the upper-triangular subgroup

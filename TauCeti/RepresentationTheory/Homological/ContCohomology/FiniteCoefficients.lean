@@ -45,7 +45,8 @@ shifting.
   of the resolution of `X` whose values lie in the range of an injective morphism `Y ⟶ X` comes
   from the resolution of `Y`.
 * `TauCeti.ContinuousCohomology.exists_finite_forall_mem_range_coeffMap`: each class of
-  `Hⁿ(G, X)` has a finite set of values `S ⊆ X` such that it lies in the range of `coeffMap ι n`
+  `Hⁿ(G, X)` has a finite set of values `S ⊆ X` such that it lies in the range of
+  `(continuousCohomologyFunctor _ _ n).map ι`
   for every injective `ι : Y ⟶ X` whose range contains `S`.
 * `TauCeti.ContinuousCohomology.exists_finite_addSubgroup_coeffMap_eq`: each class of `Hⁿ(G, M)`,
   for a discrete torsion `G`-module `M`, comes from a finite `G`-stable subgroup of `M`.
@@ -132,12 +133,12 @@ variable {Y X : TopRep.{max v w} k G} (ι : Y ⟶ X)
 inducing in every degree: each term of the resolution of `Y` carries the topology induced from the
 corresponding term of the resolution of `X`. -/
 theorem resolutionMap_isInducing (hι : IsInducing ι.hom) :
-    ∀ n : ℕ, IsInducing (resolutionMap (ContinuousMonoidHom.id G) ι n).hom
+    ∀ n : ℕ, IsInducing (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom
   | 0 => hι
   | n + 1 =>
-    -- in degree `n + 1` the map is `F ↦ (resolutionMap _ ι n) ∘ F`, by definition
+    -- in degree `n + 1` the map is `F ↦ (resolutionResMap _ ι n) ∘ F`, by definition
     ContinuousMap.isInducing_postcomp
-      ⟨_, map_continuous (resolutionMap (ContinuousMonoidHom.id G) ι n).hom⟩
+      ⟨_, map_continuous (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom⟩
       (resolutionMap_isInducing hι n)
 
 variable [DiscreteTopology X.V]
@@ -146,14 +147,14 @@ variable [DiscreteTopology X.V]
 injective morphism `ι : Y ⟶ X` comes from the coinduced resolution of `Y`. -/
 theorem exists_resolutionMap_eq_of_resolutionValues_subset (hι : Function.Injective ι.hom) :
     ∀ (n : ℕ) (x : (resolutionX X n).V), resolutionValues X n x ⊆ Set.range ι.hom →
-      ∃ y : (resolutionX Y n).V, (resolutionMap (ContinuousMonoidHom.id G) ι n).hom y = x
+      ∃ y : (resolutionX Y n).V, (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom y = x
   | 0, x, hx => hx rfl
   | n + 1, F, hF => by
     -- an injective continuous map into a discrete space has discrete domain
     have : DiscreteTopology Y.V := .of_continuous_injective (map_continuous ι.hom) hι
     -- lift each value `F g` separately, then check that the lifts vary continuously
     have h : ∀ g : G, ∃ y : (resolutionX Y n).V,
-        (resolutionMap (ContinuousMonoidHom.id G) ι n).hom y =
+        (resolutionResMap (ContinuousMonoidHom.id G) ι n).hom y =
           (F : C(G, (resolutionX X n).V)) g := fun g ↦
       exists_resolutionMap_eq_of_resolutionValues_subset hι n _
         ((resolutionValues_apply_subset X n F g).trans hF)
@@ -167,7 +168,7 @@ theorem exists_resolutionMap_eq_of_resolutionValues_subset (hι : Function.Injec
         (map_continuous (F : C(G, (resolutionX X n).V))).congr fun g ↦ (hy g).symm
     refine ⟨⟨y, hcont⟩, ?_⟩
     ext g
-    -- in degree `n + 1` the map is `F ↦ (resolutionMap _ ι n) ∘ F`, by definition
+    -- in degree `n + 1` the map is `F ↦ (resolutionResMap _ ι n) ∘ F`, by definition
     exact hy g
 
 /-- An invariant element of the coinduced resolution of `X`, that is a homogeneous cochain, all
@@ -176,13 +177,14 @@ homogeneous cochain of `Y` under the induced cochain map. -/
 theorem exists_cochainsMap_f_eq_of_resolutionValues_subset (hι : Function.Injective ι.hom) (n : ℕ)
     (c : (homogeneousCochains X).X n)
     (hc : resolutionValues X (n + 1) c.val ⊆ Set.range ι.hom) :
-    ∃ c' : (homogeneousCochains Y).X n, (cochainsMap (ContinuousMonoidHom.id G) ι).f n c' = c := by
+    ∃ c' : (homogeneousCochains Y).X n,
+      (cochainsResMap (ContinuousMonoidHom.id G) ι).f n c' = c := by
   have : DiscreteTopology Y.V := .of_continuous_injective (map_continuous ι.hom) hι
   obtain ⟨y, hy⟩ := exists_resolutionMap_eq_of_resolutionValues_subset ι hι (n + 1) c.val hc
   -- `y` is invariant because its image `c.1` is and the map is injective and equivariant
   have hyinv : y ∈ (resolutionX Y (n + 1)).ρ.invariants := fun g ↦
     resolutionMap_injective (ContinuousMonoidHom.id G) ι Function.surjective_id hι (n + 1) <|
-      (TopRep.hom_comm_apply (resolutionMap (X := Y) (ContinuousMonoidHom.id G) ι (n + 1))
+      (TopRep.hom_comm_apply (resolutionResMap (X := Y) (ContinuousMonoidHom.id G) ι (n + 1))
         g y).trans (by rw [hy]; exact c.property g)
   exact ⟨⟨y, hyinv⟩, Subtype.ext hy⟩
 
@@ -196,11 +198,13 @@ variable [CompactSpace G] {X : TopRep.{max v w} k G} [DiscreteTopology X.V]
 
 /-- **Every continuous cohomology class of a discrete representation of a compact group comes
 from finitely many values.** For each class `x ∈ Hⁿ(G, X)` there is a finite set `S ⊆ X` such that
-`x` lies in the image of `Hⁿ(G, Y)` under `coeffMap ι n` for every injective morphism `ι : Y ⟶ X`
+`x` lies in the image of `Hⁿ(G, Y)` under `(continuousCohomologyFunctor _ _ n).map ι` for every
+injective morphism `ι : Y ⟶ X`
 from a discrete representation whose range contains `S`. -/
 theorem exists_finite_forall_mem_range_coeffMap (n : ℕ) (x : continuousCohomology n X) :
     ∃ S : Set X.V, S.Finite ∧ ∀ (Y : TopRep.{max v w} k G) [DiscreteTopology Y.V] (ι : Y ⟶ X),
-      Function.Injective ι.hom → S ⊆ Set.range ι.hom → x ∈ Set.range (coeffMap ι n).hom := by
+      Function.Injective ι.hom → S ⊆ Set.range ι.hom →
+        x ∈ Set.range ((continuousCohomologyFunctor _ _ n).map ι).hom := by
   set K := homogeneousCochains X
   obtain ⟨c, rfl⟩ := K.homologyπ_surjective n x
   refine ⟨resolutionValues X (n + 1) (K.iCycles n c).val, finite_resolutionValues X _ _,
@@ -210,7 +214,7 @@ theorem exists_finite_forall_mem_range_coeffMap (n : ℕ) (x : continuousCohomol
   -- `c'` is a cocycle, because its image `c` is and the cochain map is injective
   have hd : (L.sc n).g c' = 0 := by
     have h₁ := ConcreteCategory.congr_hom
-      ((cochainsMap (ContinuousMonoidHom.id G) ι).comm n ((ComplexShape.up ℕ).next n)) c'
+      ((cochainsResMap (ContinuousMonoidHom.id G) ι).comm n ((ComplexShape.up ℕ).next n)) c'
     have h₂ := ConcreteCategory.congr_hom (K.sc n).iCycles_g c
     simp only [ConcreteCategory.comp_apply] at h₁ h₂
     refine cochainsMap_f_injective (ContinuousMonoidHom.id G) ι Function.surjective_id hι
@@ -226,16 +230,17 @@ theorem exists_finite_forall_mem_range_coeffMap (n : ℕ) (x : continuousCohomol
     simp only [ConcreteCategory.comp_apply, Limits.KernelFork.ι_ofι] at this
     -- `L.iCycles n` is `(L.sc n).iCycles` and `kerι` is the subtype inclusion, by definition
     exact this
-  have hzc : HomologicalComplex.cyclesMap (cochainsMap (ContinuousMonoidHom.id G) ι) n z = c := by
+  have hzc :
+      HomologicalComplex.cyclesMap (cochainsResMap (ContinuousMonoidHom.id G) ι) n z = c := by
     refine K.iCycles_injective n ?_
     have h := ConcreteCategory.congr_hom
-      (HomologicalComplex.cyclesMap_i (cochainsMap (ContinuousMonoidHom.id G) ι) n) z
+      (HomologicalComplex.cyclesMap_i (cochainsResMap (ContinuousMonoidHom.id G) ι) n) z
     simp only [ConcreteCategory.comp_apply] at h
     rw [h, hz, hc']
   refine ⟨L.homologyπ n z, ?_⟩
-  have h := ConcreteCategory.congr_hom (π_map (ContinuousMonoidHom.id G) ι n) z
+  have h := ConcreteCategory.congr_hom (π_resMap (ContinuousMonoidHom.id G) ι n) z
   simp only [ConcreteCategory.comp_apply] at h
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   exact h.trans (congrArg _ hzc)
 
 end Cohomology
@@ -258,8 +263,8 @@ theorem exists_finite_addSubgroup_coeffMap_eq (hM : IsAddTorsion M) (n : ℕ)
     ∃ (N : AddSubgroup M) (hN : ∀ g : G, ∀ m ∈ N, g • m ∈ N), Finite N ∧
       letI := N.restrictDistribMulAction hN
       ∃ y : continuousCohomology n (ofDiscreteModule ℤ G N),
-        coeffMap (ofDiscreteModuleMap N.subtype.toIntLinearMap
-          (N.restrictDistribMulAction_coe_smul hN)) n y = x := by
+        (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap N.subtype.toIntLinearMap
+          (N.restrictDistribMulAction_coe_smul hN)) y = x := by
   obtain ⟨S, hS, h⟩ := exists_finite_forall_mem_range_coeffMap n x
   -- the values, read in `M` itself rather than in the underlying type of the representation
   let S' : Set M := S

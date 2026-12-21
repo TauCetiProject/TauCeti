@@ -20,6 +20,8 @@ Minimizing sequences for functions bounded below on a nonempty set are provided 
 `TauCeti.Topology.Order.IsLUB` (`TauCeti.exists_seq_forall_mem_and_tendsto_sInf` for antitone
 minimizing sequences in a first-countable conditionally complete linear order, and
 `TauCeti.exists_seq_forall_mem_and_lt_sInf_add_one_div` for real-valued quantitative bounds).
+For an energy with bounded sublevels, `HasBoundedSublevelsOn.isBounded_range_of_tendsto`
+gives boundedness of any minimizing sequence.
 
 In a reflexive real or complex normed space (where `NormedSpace.inclusionInDoubleDual 𝕜 V` is
 surjective, without assuming completeness), every norm-bounded minimizing sequence in a subset `T`

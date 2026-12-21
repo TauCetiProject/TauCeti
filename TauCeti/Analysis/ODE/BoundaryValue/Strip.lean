@@ -11,6 +11,7 @@ import TauCeti.Analysis.ODE.BoundaryValue.Rellich
 import TauCeti.Analysis.ODE.BoundaryValue.Symmetric
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.IndexLocalization
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The linearized Floer operator on a strip with Lagrangian boundary conditions
@@ -51,6 +52,8 @@ theory of `TauCeti.WeakDerivStep.isFredholm_familyDomainTrajectoryOperator` hold
 
 ## Main results
 
+* `TauCeti.PathSobolev.exists_ae_eq_compLpL_comp_boundaryValueOperator`: a continuous path of
+  coefficients with limits at `±∞` has an `L∞` class `AL` of operators `J (∂ₜ - S(s))`.
 * `TauCeti.PathSobolev.isInvertible_domainTrajectoryOperator_valueL`: the stationary strip
   operator over a nondegenerate chord is an isomorphism.
 * `TauCeti.PathSobolev.isFredholm_familyDomainTrajectoryOperator_valueL`: the strip operator
@@ -147,6 +150,22 @@ private theorem tendsto_compLpL_comp_boundaryValueOperator {S : ℝ → Lp (X �
       (𝓝 ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ S₀))) :=
   ((lipschitzWith_compLpL_comp_boundaryValueOperator (F₀ := F₀) (F₁ := F₁) J).continuous.tendsto
     S₀).comp h
+
+variable (J) in
+/-- **The `L∞` class of a strip family.** For a continuous path `S` of coefficients with limits at
+`-∞` and `∞`, the family `s ↦ J (d/dt - S(s))` is continuous and bounded, so it has a class in
+`L∞(ℝ, H1 F₀ F₁ →L[ℝ] L²((0, 1], X))`: the coefficient of the strip operator as a trajectory
+operator. -/
+theorem exists_ae_eq_compLpL_comp_boundaryValueOperator {S : ℝ → Lp (X →L[ℝ] X) ∞ μ₁}
+    (hS : Continuous S) {Sbot Stop : Lp (X →L[ℝ] X) ∞ μ₁} (hbot : Tendsto S atBot (𝓝 Sbot))
+    (htop : Tendsto S atTop (𝓝 Stop)) :
+    ∃ AL : Lp (H1 F₀ F₁ →L[ℝ] Lp X 2 μ₁) ∞ μ₀,
+      AL =ᵐ[μ₀] fun s ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (S s)) := by
+  have hc := (lipschitzWith_compLpL_comp_boundaryValueOperator (F₀ := F₀) (F₁ := F₁)
+    J).continuous
+  have hm := (hc.comp hS).memLp_top_of_tendsto ((hc.tendsto _).comp hbot)
+    ((hc.tendsto _).comp htop) μ₀
+  exact ⟨hm.toLp _, hm.coeFn_toLp⟩
 
 end Coefficient
 

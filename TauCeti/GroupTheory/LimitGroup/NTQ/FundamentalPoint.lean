@@ -91,18 +91,6 @@ theorem mem_fundPoints_cons {Y X : Type v} [Finite X] {S : System G Y} {L : Leve
         V (QuotientGroup.mk' (Rad (MonoidHom.id G) S.equations)) L.equations ∧
         v ∘ Sum.inl = fun x ↦ eval (MonoidHom.id G) (v ∘ Sum.inr) (s x) := Iff.rfl
 
-private theorem eval_mem_V_of_mk_mem_V {Y X : Type v} {S : System G Y} {L : Level (GX G Y) X}
-    {w : Y → G} (hw : w ∈ V (MonoidHom.id G) S.equations) {s : X → GX G Y}
-    (hs : (fun x ↦ (s x : S.CoordGroup)) ∈
-      V (QuotientGroup.mk' (Rad (MonoidHom.id G) S.equations)) L.equations) :
-    (fun x ↦ eval (MonoidHom.id G) w (s x)) ∈ V (eval (MonoidHom.id G) w) L.equations := by
-  -- Evaluation at `w`, as a homomorphism `S.CoordGroup → G` over `G[Y]`.
-  let φ : GHom (QuotientGroup.mk' (Rad (MonoidHom.id G) S.equations)) (eval (MonoidHom.id G) w) :=
-    ⟨CoordGroup.evalGHom w hw, CoordGroup.evalGHom_mk hw⟩
-  have h := φ.comp_mem_V hs
-  rwa [show (φ ∘ fun x ↦ (s x : S.CoordGroup)) = fun x ↦ eval (MonoidHom.id G) w (s x) from
-    funext fun x ↦ CoordGroup.evalGHom_mk hw (s x)] at h
-
 /-- Fundamental points are solutions. -/
 theorem fundPoints_subset_V {Y : Type v} (S : System G Y) :
     S.fundPoints ⊆ V (MonoidHom.id G) S.equations := by
@@ -110,7 +98,7 @@ theorem fundPoints_subset_V {Y : Type v} (S : System G Y) :
   | nil => simp
   | cons S X L ih =>
     rintro v ⟨hw, s, hs, hv⟩
-    exact mem_V_cons.2 ⟨ih hw, hv ▸ eval_mem_V_of_mk_mem_V (ih hw) hs⟩
+    exact mem_V_cons.2 ⟨ih hw, hv ▸ CoordGroup.eval_mem_V_of_mk_mem_V (ih hw) hs⟩
 
 /-- For a system of one level, over `nil`, every solution is a fundamental point: the raw lower
 group of the level is `G` itself. -/
@@ -146,7 +134,7 @@ theorem notMem_fundPoints_conjOverCommute {α : Type u} {a b : α} (hab : a ≠ 
   have h : Sum.elim (fun x ↦ eval (MonoidHom.id _) p (s x)) p ∈
       V (MonoidHom.id _) (conjOverCommute (FreeGroup α)).equations := by
     rw [conjOverCommute_def, mem_V_cons]
-    exact ⟨hp, eval_mem_V_of_mk_mem_V hp hs⟩
+    exact ⟨hp, CoordGroup.eval_mem_V_of_mk_mem_V hp hs⟩
   obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1
     (FreeGroup.commute_of_iff.mp (mem_V_conjOverCommute.1 h).2.symm)
   rw [Sum.elim_inl] at hj

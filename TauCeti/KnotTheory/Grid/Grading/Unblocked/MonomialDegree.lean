@@ -84,7 +84,7 @@ taking its complement is used to prove independence of the pieces, and taking de
 finitely many basis monomials gives finitely generated submodules. -/
 noncomputable def monomialDegreeSupported (deg : GridState n → (Fin n →₀ ℕ) → ι)
     (S : Set ι) : Submodule R (GridChainMinus R n) :=
-  ⨅ x, (restrictSupport R {e | deg x e ∈ S}).comap (Finsupp.lapply x)
+  ⨅ x, (restrictSupport R {e | deg x e ∈ S}).comap (FunLike.evalLinearMap _ _ x)
 
 variable {R} {deg : GridState n → (Fin n →₀ ℕ) → ι}
 
@@ -94,7 +94,7 @@ degree in that set. -/
 theorem mem_monomialDegreeSupported {S : Set ι} {c : GridChainMinus R n} :
     c ∈ monomialDegreeSupported R deg S ↔ ∀ x : GridState n, ∀ e ∈ (c x).support, deg x e ∈ S := by
   simp only [monomialDegreeSupported, Submodule.mem_iInf, Submodule.mem_comap,
-    Finsupp.lapply_apply, mem_restrictSupport_iff, Set.subset_def, Finset.mem_coe,
+    FunLike.evalLinearMap_apply, mem_restrictSupport_iff, Set.subset_def, Finset.mem_coe,
     Set.mem_ofPred_eq]
 
 /-- Enlarging the set of degrees enlarges the supported submodule. -/
@@ -160,15 +160,15 @@ theorem monomialDegreeSupportedBasis_repr {R : Type*} [CommSemiring R]
       ((c : GridChainMinus R n) i.val.fst).coeff i.val.snd := by
   classical
   have hfun :
-      (Finsupp.lapply i).comp (monomialDegreeSupportedBasis R deg S).repr.toLinearMap =
-        (Finsupp.lapply i.val).comp
+      (FunLike.evalLinearMap _ _ i).comp (monomialDegreeSupportedBasis R deg S).repr.toLinearMap =
+        (FunLike.evalLinearMap _ _ i.val).comp
           ((monomialChainBasis (n := n) R).repr.toLinearMap.comp
             (monomialDegreeSupported R deg S).subtype) := by
     refine (monomialDegreeSupportedBasis R deg S).ext fun j ↦ ?_
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
       Submodule.coe_subtype, coe_monomialDegreeSupportedBasis_apply,
       Module.Basis.repr_self_apply, Subtype.val_injective.eq_iff]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
     Submodule.coe_subtype, monomialChainBasis_repr] using LinearMap.congr_fun hfun c
 
 /-- When only finitely many monomial generators have degree in `S`, the supported submodule is
@@ -245,7 +245,7 @@ theorem monomial_smul_mem_monomialDegreePiece (d : Fin n →₀ ℕ) (b : R) {φ
   classical
   rw [mem_monomialDegreePiece] at hc ⊢
   intro z f hf
-  rw [Finsupp.smul_apply, smul_eq_mul] at hf
+  rw [smul_apply, smul_eq_mul] at hf
   obtain ⟨b, hb, e, he, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hf)
   rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hb), hφ, hc z e he]
 
@@ -278,7 +278,7 @@ theorem X_smul_mem_monomialDegreePiece_iff (i : Fin n) {φ : ι → ι} (hφinj 
   · rw [mem_monomialDegreePiece] at hc ⊢
     intro x e he
     have hmem : Finsupp.single i 1 + e ∈ (((X i : MvPolynomial (Fin n) R) • c) x).support := by
-      simpa only [Finsupp.smul_apply, smul_eq_mul, MvPolynomial.mem_support_iff,
+      simpa only [smul_apply, smul_eq_mul, MvPolynomial.mem_support_iff,
         coeff_X_mul] using MvPolynomial.mem_support_iff.mp he
     exact hφinj ((hφ x e).symm.trans (hc x _ hmem))
   · have h := monomial_smul_mem_monomialDegreePiece (Finsupp.single i 1) (1 : R) hφ hc
@@ -315,7 +315,7 @@ theorem iSupIndep_monomialDegreePiece : iSupIndep (monomialDegreePiece R deg) :=
   have hcompl : c ∈ monomialDegreeSupported R deg {a}ᶜ :=
     iSup₂_le (fun _ hb => monomialDegreeSupported_mono (Set.singleton_subset_iff.mpr hb)) hc'
   refine Finsupp.ext fun z => ?_
-  rw [Finsupp.zero_apply, ← MvPolynomial.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
+  rw [zero_apply, ← MvPolynomial.support_eq_empty, Finset.eq_empty_iff_forall_notMem]
   exact fun e he =>
     Set.mem_compl_singleton_iff.mp (mem_monomialDegreeSupported.mp hcompl z e he) (hc z e he)
 
@@ -363,7 +363,7 @@ theorem support_decompose_monomialDegreeGrading_subset (c : GridChainMinus R n) 
     exact hq x f hf
   rw [MvPolynomial.mem_support_iff] at he ⊢
   rw [← DirectSum.sum_support_decompose (monomialDegreeGrading R deg).piece c,
-    Finsupp.finsetSum_apply, MvPolynomial.coeff_sum,
+    sum_apply, MvPolynomial.coeff_sum,
     Finset.sum_eq_single_of_mem a (DFinsupp.mem_support_iff.mpr fun h0 => he (by simp [h0]))]
   · exact he
   · intro q _ hqa

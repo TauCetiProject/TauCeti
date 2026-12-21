@@ -104,8 +104,8 @@ private theorem eq_sum_single_add_single_reverse :
       Finsupp.single (σ Q).reverse (f (σ Q).reverse)) := by
   classical
   ext τ
-  rw [Finsupp.finsetSum_apply]
-  simp only [Finsupp.add_apply]
+  rw [sum_apply]
+  simp only [add_apply]
   by_cases hτ : τ.carrier ∈ C.cells
   · let Q : C.cellsOfCodimension k :=
       ⟨τ.carrier, mem_cellsOfCodimension.mpr ⟨hτ, τ.finrank_direction_add⟩⟩

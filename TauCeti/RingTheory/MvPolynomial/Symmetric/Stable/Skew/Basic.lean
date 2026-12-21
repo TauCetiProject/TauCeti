@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.SelfDual
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 
 /-!
 # The adjoint of multiplication on the symmetric functions
@@ -24,7 +26,10 @@ Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)` for `Δ f = ∑ f₁ �
 multiplicative. For a primitive `f`, such as a power sum `p_n` with `n ≥ 1`, this makes `f^⊥` a
 derivation. For primitive `f` and `p`, moreover, `f^⊥ p = ⟨f, p⟩`, so the commutator of `f^⊥`
 with multiplication by `p` is multiplication by the scalar `⟨f, p⟩`. Since the involution `ω` is
-a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`.
+a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`. Since `f^⊥` is the matrix
+coefficient map of `⟨f, ·⟩` for `Λ_R` as a comodule over itself, coassociativity gives
+`Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)`, and by cocommutativity also `(id ⊗ f^⊥)(Δ x)`, while
+`ε(f^⊥ x) = ⟨f, x⟩`.
 
 Since `Δ(h_n) = ∑_(a + b = n) h_a ⊗ h_b`, skewing `h_n` gives `f^⊥ h_n = ∑ ⟨f, h_a⟩ h_b`, and
 likewise for `e_n`. The `h_a` are orthonormal, as are the `e_a`, while `⟨e_a, h_b⟩ = δ_(ab)` for
@@ -60,6 +65,20 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
   `m`, `f^⊥ g` has no component in degrees other than `m - n`.
 * `TauCeti.SymmetricFunction.skew_of_apply_of_eq_sum`: for `f` of degree `r` and `g` of degree
   `n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν` over the partitions `ν` of `n`.
+* `TauCeti.SymmetricFunction.skew_of_of_eq_zero_of_lt`,
+  `TauCeti.SymmetricFunction.of_skew_of_of_apply`: for `f` of degree `n` and `g` of degree `m`,
+  `f^⊥ g = 0` when `m < n`, and `f^⊥ g` is its component in degree `m - n`.
+* `TauCeti.SymmetricFunction.exists_forall_skew_of_eq_zero`: `f^⊥ g = 0` for every `f` of large
+  enough degree.
+* `TauCeti.SymmetricFunction.equivFinsuppOfBasisLeft_comul`,
+  `TauCeti.SymmetricFunction.comul_eq_sum_tmul_skew`: for a basis `(bᵢ)` of `Λ_R` and a family
+  `(b'ᵢ)` with `⟨bᵢ, b'ⱼ⟩ = δ_(ij)`, the coefficient of `bᵢ ⊗ ·` in `Δ x` is `b'ᵢ^⊥ x`, so
+  `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥ x`. For the Schur basis, which is its own dual, this is
+  `Δ x = ∑_μ s_μ ⊗ s_μ^⊥ x`.
+* `TauCeti.SymmetricFunction.comul_skew_apply_eq_rTensor`,
+  `TauCeti.SymmetricFunction.comul_skew_apply_eq_lTensor`: `Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)` and
+  `Δ(f^⊥ x) = (id ⊗ f^⊥)(Δ x)`.
+* `TauCeti.SymmetricFunction.counit_skew_apply`: `ε(f^⊥ x) = ⟨f, x⟩`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
@@ -89,6 +108,8 @@ together with one part `k`, and `h_k^⊥ m_μ = 0` when `μ` has no part `k`.
 * `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableMsymm`,
   `TauCeti.SymmetricFunction.skew_of_stableHsymm_apply_of_stableMsymm_eq_zero`: `h_k^⊥ m_μ` is
   `m_ν` for `ν` the partition `μ` with one part `k` removed, and `0` when `μ` has no part `k`.
+* `TauCeti.SymmetricFunction.coeff_specialization_succ`: reading the last variable of a
+  specialization through `h_k^⊥`, `x(y₀, …, y_(d-1), t) = ∑_k (h_k^⊥ x)(y₀, …, y_(d-1)) tᵏ`.
 
 ## References
 
@@ -168,8 +189,42 @@ theorem skew_of_of_apply_eq_zero {n m k : ℕ} (f : stableSymmetricSubmodule R n
     (g : stableSymmetricSubmodule R m) (h : k + n ≠ m) :
     skew R (of _ n f) (of _ m g) k = 0 := by
   refine (stableSchurBasis R k).ext_elem fun μ => ?_
-  rw [map_zero, Finsupp.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
+  rw [map_zero, _root_.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
     hallInner_of_of_of_ne (by omega)]
+
+/-- **Skewing by a function of larger degree gives zero**: for `f` of degree `n` and `g` of degree
+`m < n`, `f^⊥ g = 0`. -/
+theorem skew_of_of_eq_zero_of_lt {n m : ℕ} (f : stableSymmetricSubmodule R n)
+    (g : stableSymmetricSubmodule R m) (h : m < n) : skew R (of _ n f) (of _ m g) = 0 :=
+  DirectSum.ext fun _ => skew_of_of_apply_eq_zero f g (by omega)
+
+/-- **Skewing a homogeneous function gives its component of degree `m - n`**: for `f` of degree
+`n` and `g` of degree `m`, the component of `f^⊥ g` in degree `m - n`, placed back in `Λ_R`, is
+`f^⊥ g`. -/
+@[simp]
+theorem of_skew_of_of_apply {n m : ℕ} (f : stableSymmetricSubmodule R n)
+    (g : stableSymmetricSubmodule R m) :
+    of _ (m - n) (skew R (of _ n f) (of _ m g) (m - n)) = skew R (of _ n f) (of _ m g) := by
+  by_cases hnm : n ≤ m
+  · refine DirectSum.ext fun k => ?_
+    by_cases hk : m - n = k
+    · subst hk
+      rw [of_eq_same]
+    · rw [of_eq_of_ne _ _ _ (Ne.symm hk), skew_of_of_apply_eq_zero f g (by omega)]
+  · rw [skew_of_of_eq_zero_of_lt f g (by omega), DirectSum.zero_apply, map_zero]
+
+/-- **Skewing by functions of large degree vanishes**: every symmetric function `g` has an `N`,
+one past its largest degree, such that `f^⊥ g = 0` for every `f` of degree `n ≥ N`. -/
+theorem exists_forall_skew_of_eq_zero (g : SymmetricFunction R) :
+    ∃ N, ∀ n, N ≤ n → ∀ f : stableSymmetricSubmodule R n, skew R (of _ n f) g = 0 := by
+  induction g using DirectSum.induction_on with
+  | zero => exact ⟨0, fun n _ f => map_zero _⟩
+  | of m g => exact ⟨m + 1, fun n hn f => skew_of_of_eq_zero_of_lt f g (by omega)⟩
+  | add g g' hg hg' =>
+    obtain ⟨N, hN⟩ := hg
+    obtain ⟨N', hN'⟩ := hg'
+    exact ⟨max N N', fun n hn f => by
+      rw [map_add, hN n (le_of_max_le_left hn), hN' n (le_of_max_le_right hn), add_zero]⟩
 
 /-- **Skewing a homogeneous symmetric function, in Schur coordinates**: for `f` of degree `r` and
 `g` of degree `m = n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν`, the sum running over the partitions `ν`
@@ -186,6 +241,73 @@ theorem skew_of_apply_of_eq_sum {n r m : ℕ} (f : stableSymmetricSubmodule R r)
   · subst hk
     simp [Finsupp.single_apply]
   · simp [of_mul_of, hallInner_of_of_of_ne hk, hallInner_of_of_of_ne (by omega : m ≠ r + k)]
+
+section DualBasis
+
+variable {ι : Type*} [DecidableEq ι] {b : Module.Basis ι R (SymmetricFunction R)}
+  {b' : ι → SymmetricFunction R}
+
+/-- **The coordinates of the coproduct in a basis of the first factor**: if `(b'ᵢ)` is dual to the
+basis `(bᵢ)`, that is `⟨bᵢ, b'ⱼ⟩ = δ_(ij)`, then the coefficient of `bᵢ ⊗ ·` in `Δ x` is
+`b'ᵢ^⊥ x`. -/
+theorem equivFinsuppOfBasisLeft_comul
+    (hb : ∀ i j, hallInner R (b i) (b' j) = if i = j then 1 else 0) (x : SymmetricFunction R)
+    (i : ι) :
+    equivFinsuppOfBasisLeft b (Coalgebra.comul x) i = skew R (b' i) x := by
+  have hcoord : b.coord i = hallInner R (b' i) := LinearMap.ext fun y => by
+    rw [Module.Basis.coord_apply, b.repr_apply_eq_apply_of_dual hb, hallInner_comm]
+  rw [equivFinsuppOfBasisLeft_apply, hcoord, ← skew_apply]
+
+/-- **The coproduct in a pair of dual families**: if `(b'ᵢ)` is dual to the basis `(bᵢ)`, that is
+`⟨bᵢ, b'ⱼ⟩ = δ_(ij)`, then `Δ x = ∑ᵢ bᵢ ⊗ b'ᵢ^⊥ x`, the sum running over any finite set `S` of
+indices outside of which `b'ᵢ^⊥ x` vanishes. For the Schur basis, dual to itself
+(`TauCeti.SymmetricFunction.hallInner_schurBasis`), and `x = s_λ` this is the coproduct formula
+`Δ s_λ = ∑_μ s_μ ⊗ s_(λ/μ)` of Macdonald, Chapter I, Section 5. -/
+theorem comul_eq_sum_tmul_skew
+    (hb : ∀ i j, hallInner R (b i) (b' j) = if i = j then 1 else 0) (x : SymmetricFunction R)
+    {S : Finset ι} (hS : ∀ i ∉ S, skew R (b' i) x = 0) :
+    Coalgebra.comul x = ∑ i ∈ S, b i ⊗ₜ[R] skew R (b' i) x := by
+  have hsupp : (equivFinsuppOfBasisLeft b (Coalgebra.comul x)).support ⊆ S :=
+    fun i hi => by_contra fun h => Finsupp.mem_support_iff.1 hi <| by
+      rw [equivFinsuppOfBasisLeft_comul hb, hS i h]
+  rw [← (equivFinsuppOfBasisLeft b).symm_apply_apply (Coalgebra.comul x),
+    equivFinsuppOfBasisLeft_symm_apply, Finsupp.sum_of_support_subset _ hsupp _
+      fun _ _ => tmul_zero _ _]
+  simp only [equivFinsuppOfBasisLeft_comul hb]
+
+end DualBasis
+
+/-- The skewing operator `f^⊥` is the matrix coefficient map of `⟨f, ·⟩` for the regular comodule
+`Λ_R` over itself, whose coaction is `Δ`. -/
+private theorem skew_eq_matrixCoefficientLinear (f : SymmetricFunction R) :
+    skew R f = Comodule.matrixCoefficientLinear (C := SymmetricFunction R) (hallInner R f) :=
+  LinearMap.ext fun g => by
+    rw [skew_apply, Comodule.matrixCoefficientLinear_apply, Comodule.matrixCoefficient_def,
+      Comodule.instSelf_coact, LinearMap.rTensor_def]
+
+/-- **Skewing commutes with the coproduct, in the first factor**: `Δ(f^⊥ x) = (f^⊥ ⊗ id)(Δ x)`.
+This is coassociativity, in the form of the comultiplication formula
+`TauCeti.Comodule.comul_matrixCoefficient` for matrix coefficients of the regular comodule. -/
+theorem comul_skew_apply_eq_rTensor (f x : SymmetricFunction R) :
+    Coalgebra.comul (R := R) (skew R f x) = (skew R f).rTensor _ (Coalgebra.comul x) := by
+  rw [skew_eq_matrixCoefficientLinear, Comodule.matrixCoefficientLinear_apply,
+    Comodule.comul_matrixCoefficient, Comodule.instSelf_coact, LinearMap.rTensor_def]
+
+/-- **Skewing commutes with the coproduct, in the second factor**: `Δ(f^⊥ x) = (id ⊗ f^⊥)(Δ x)`,
+which follows from `TauCeti.SymmetricFunction.comul_skew_apply_eq_rTensor` since `Δ` is
+cocommutative. -/
+theorem comul_skew_apply_eq_lTensor (f x : SymmetricFunction R) :
+    Coalgebra.comul (R := R) (skew R f x) = (skew R f).lTensor _ (Coalgebra.comul x) := by
+  rw [← Coalgebra.comm_comul R (skew R f x), comul_skew_apply_eq_rTensor, ← LinearMap.lTensor_comm,
+    Coalgebra.comm_comul]
+
+/-- **The counit of a skewed symmetric function**: `ε(f^⊥ x) = ⟨f, x⟩`, the counit formula
+`TauCeti.Comodule.counit_matrixCoefficient` for matrix coefficients of the regular comodule. -/
+@[simp]
+theorem counit_skew_apply (f x : SymmetricFunction R) :
+    Coalgebra.counit (R := R) (skew R f x) = hallInner R f x := by
+  rw [skew_eq_matrixCoefficientLinear, Comodule.matrixCoefficientLinear_apply,
+    Comodule.counit_matrixCoefficient]
 
 /-- Pairing with `g ⊗ h` turns multiplication by `a ⊗ b` into skewing by `a` and `b`:
 `⟨g ⊗ h, (a ⊗ b) t⟩ = ⟨a^⊥ g ⊗ b^⊥ h, t⟩`. -/
@@ -313,6 +435,17 @@ theorem skew_of_stableEsymm_apply_of_stableHsymm (i n : ℕ) :
     simp [skew_apply_of_stableHsymm, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
       hsymmInt_natCast_sub, ite_smul, hi]
 
+/-- **`e_i^⊥ h_k` is `h_(k - i)` for `i ≤ 1`, and `0` for `i ≥ 2`**, for an integer `k`, with
+`h_k = 0` for `k < 0`. -/
+@[simp]
+theorem skew_of_stableEsymm_apply_hsymmInt (i : ℕ) (k : ℤ) :
+    skew R (of _ i (stableEsymm R i)) (hsymmInt R k) =
+      if i ≤ 1 then hsymmInt R (k - i) else 0 := by
+  rcases lt_or_ge k 0 with hk | hk
+  · simp [hsymmInt_of_neg hk, hsymmInt_of_neg (show k - i < 0 by omega)]
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hk
+  rw [hsymmInt_natCast, skew_of_stableEsymm_apply_of_stableHsymm]
+
 /-- **`h_i^⊥ e_n` is `e_(n - i)` for `i ≤ 1`, and `0` for `i ≥ 2`**, with `e_k = 0` for `k < 0`. -/
 @[simp]
 theorem skew_of_stableHsymm_apply_of_stableEsymm (i n : ℕ) :
@@ -419,5 +552,21 @@ theorem skew_of_stableHsymm_apply_of_stableMsymm_eq_zero {n k : ℕ} (hk : k ≠
   rw [hallInner_skew_of_stableHsymm_of_stableMsymm_hsymmPartBasis hk, map_zero,
     LinearMap.zero_apply]
   exact ite_eq_right fun he => h (by rw [he]; exact Multiset.mem_cons_self k _)
+
+/-! ### Coefficients through skewing operators -/
+
+/-- **Reading off the last variable through `h_k^⊥`**: the coefficient of `x^a` in the
+specialization of `x` to `d + 1` variables is the coefficient of `x^a` with the last exponent `k`
+dropped in the specialization of `h_k^⊥ x` to `d` variables. Equivalently,
+`x(y₀, …, y_(d-1), t) = ∑_k (h_k^⊥ x)(y₀, …, y_(d-1)) tᵏ`. -/
+theorem coeff_specialization_succ {d : ℕ} (x : SymmetricFunction R) (a : Fin (d + 1) →₀ ℕ) :
+    (specialization R (d + 1) x).coeff a =
+      (specialization R d
+        (skew R (of _ (a (Fin.last d)) (stableHsymm R (a (Fin.last d)))) x)).coeff
+          (Finsupp.equivFunOnFinite.symm fun i => a i.castSucc) := by
+  rw [← hallInner_prod_of_stableHsymm, ← hallInner_prod_of_stableHsymm, Fin.prod_univ_castSucc,
+    hallInner_comm, hallInner_comm _ (skew R _ x), hallInner_skew, mul_comm]
+  refine congrArg (fun p => hallInner R x (_ * p)) (Finset.prod_congr rfl fun i _ => ?_)
+  rw [Finsupp.coe_equivFunOnFinite_symm]
 
 end TauCeti.SymmetricFunction

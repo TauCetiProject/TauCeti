@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # The structure sheaf as an `𝒪_X`-module
@@ -19,6 +20,7 @@ that morphisms of `X.Modules` out of or into `𝒪_X` compose, and are rewritten
 
 * `AlgebraicGeometry.Scheme.Modules.unit X`: the structure sheaf `𝒪_X` as an object of
   `X.Modules`.
+* `AlgebraicGeometry.Scheme.Modules.not_isZero_unit`: on a nonempty scheme, `unit X` is not zero.
 -/
 
 public section
@@ -33,6 +35,14 @@ namespace AlgebraicGeometry.Scheme.Modules
 reducible transparency, where `rw` and `simp` work. -/
 noncomputable abbrev unit (X : Scheme.{u}) : X.Modules :=
   SheafOfModules.unit X.ringCatSheaf
+
+open CategoryTheory Limits in
+/-- On a nonempty scheme, the structure sheaf `𝒪_X` (the monoidal unit of `X.Modules`) is not a
+zero object. -/
+theorem not_isZero_unit (X : Scheme.{u}) [Nonempty X] : ¬ IsZero (unit X) := fun h0 ↦
+  have : Nonempty (⊤ : X.Opens) := ⟨⟨Classical.arbitrary X, trivial⟩⟩
+  have : Nontrivial Γ(X, ⊤) := Scheme.component_nontrivial X ⊤
+  not_subsingleton Γ(X, ⊤) ((isZero_iff_subsingleton_sections (unit X)).mp h0 ⊤)
 
 /-- The restriction maps of `𝒪_X`, viewed as a module over itself, are those of the structure
 sheaf. -/

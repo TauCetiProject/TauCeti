@@ -348,11 +348,15 @@ theorem repRingCharacter_sectionChartSobolevEquivariantIndex_one
 
 section Invariance
 
-/-- The equivariant index of `P` is that of the operator `ι x ↦ A x` with domain the image `ι` of
-`H^m(M; E)` in `L²(E, μ)`, for `A` the extension `H^m(M; E) → H⁰(M; F) = L²(F, μ)` of `P`: the
-form in which the results of `TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace`
-apply. -/
-private theorem sectionChartSobolevEquivariantIndex_eq_domainOperator
+/-- **The equivariant index of `P` on the common domain `H^m(M; E)`.** Let `A` be the extension
+`H^m(M; E) → H⁰(M; F) = L²(F, μ)` of an elliptic equivariant classical operator `P` of order `m`,
+and consider the partial operator `[x] ↦ A x` in `L²`, whose domain is the image of `H^m(M; E)`
+under the embedding `sectionChartSobolevToLpSection` into `L²(E, μ)`. This partial operator is
+closed, commutes with the actions of `G` on `L²(E, μ)` and `L²(F, μ)`, and is Fredholm on its
+graph space, and its equivariant index there is the equivariant index of `P`
+(`TauCeti.sectionChartSobolevEquivariantIndex`). This is the form in which the results of
+`TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace` apply. -/
+theorem isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hPe : IsSectionClassicalElliptic m P)
     (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
@@ -421,10 +425,12 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_sub_mem
       hμG hP' hP'e hΦ hP'G hcE hcF =
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
         hμG hP hPe hΦ hPG hcE hcF := by
-  obtain ⟨hcl, hf, hF, h⟩ := sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t ρ
-    hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP hPe hΦ hPG hcE hcF
-  obtain ⟨hcl', hf', hF', h'⟩ := sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t ρ
-    hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP' hP'e hΦ hP'G hcE hcF
+  obtain ⟨hcl, hf, hF, h⟩ :=
+    isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t ρ
+      hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP hPe hΦ hPG hcE hcF
+  obtain ⟨hcl', hf', hF', h'⟩ :=
+    isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t ρ
+      hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hP' hP'e hΦ hP'G hcE hcF
   rw [h, h']
   refine ContinuousLinearMap.equivariantIndex_graphSndIntertwiningMap_eq_of_isCompactOperator_sub
     hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)
@@ -484,8 +490,9 @@ theorem isLocallyConstant_sectionChartSobolevEquivariantIndex {X : Type*} [Topol
     IsLocallyConstant fun x ↦
       sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
         hμG (hA x) (hAe x) hΦ (hAG x) hcE hcF := by
-  choose hcl hf hF h using fun x ↦ sectionChartSobolevEquivariantIndex_eq_domainOperator hμ he ψ t
-    ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG (P := A x) (hA x) (hAe x) hΦ (hAG x) hcE hcF
+  choose hcl hf hF h using fun x ↦
+    isClosed_and_exists_sectionChartSobolevEquivariantIndex_eq_equivariantIndex hμ he ψ t
+      ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG (P := A x) (hA x) (hAe x) hΦ (hAG x) hcE hcF
   simp only [h]
   exact ContinuousLinearMap.isLocallyConstant_equivariantIndex_graphSndIntertwiningMap
     hcE hcF (Φ.isUnitary_lpSectionRepresentation hμG) (Ψ.isUnitary_lpSectionRepresentation hμG)

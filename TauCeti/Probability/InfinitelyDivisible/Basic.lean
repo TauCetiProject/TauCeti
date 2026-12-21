@@ -14,6 +14,7 @@ public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ZeroFree
 import TauCeti.MeasureTheory.Measure.LevyConvergence
@@ -62,6 +63,8 @@ from convolution-power algebra.
   divisible law on a finite-dimensional real inner product space has no zeros.
 * `TauCeti.iidSumLaw_map_smul_add`: for a finite measure, `iidSumLaw` of the image under
   `x ↦ a • x + b` is the image of `iidSumLaw μ n` under `x ↦ a • x + n • b`.
+* `TauCeti.measure_pow_le_iidSumLaw`: if every sum of `n` points of `s` lies in `t`, then
+  `iidSumLaw μ n t ≥ μ s ^ n` for a σ-finite measure `μ`.
 * `TauCeti.IsInfinitelyDivisible.conv`, `TauCeti.IsInfinitelyDivisible.map_smul_add`: convolutions
   and affine images of infinitely divisible laws are infinitely divisible.
 * `TauCeti.IsInfinitelyDivisible.charFun_root`: an `n`-th root of an infinitely divisible law
@@ -192,6 +195,19 @@ theorem iidSumLaw_map_smul_add [MeasurableAdd₂ α]
   rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
     Measure.convolutionPower_map_smul_add]
 
+/-- If every sum of `n` points of `s` lies in `t`, the law of the sum of `n` independent draws
+from a σ-finite measure `μ` gives `t` at least the mass `μ s ^ n`. -/
+theorem measure_pow_le_iidSumLaw [MeasurableAdd₂ α] (μ : Measure α) [SigmaFinite μ] {n : ℕ}
+    {s t : Set α} (h : ∀ x : Fin n → α, (∀ i, x i ∈ s) → ∑ i, x i ∈ t) :
+    μ s ^ n ≤ iidSumLaw μ n t := by
+  rw [iidSumLaw_def]
+  calc μ s ^ n = Measure.pi (fun _ : Fin n ↦ μ) (Set.univ.pi fun _ ↦ s) := by
+        rw [Measure.pi_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    _ ≤ Measure.pi (fun _ : Fin n ↦ μ) ((fun x ↦ ∑ i, x i) ⁻¹' t) :=
+        measure_mono fun x hx ↦ h x fun i ↦ hx i (Set.mem_univ i)
+    _ ≤ _ := Measure.le_map_apply
+        (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable t
+
 end Defs
 
 section NormedSpace
@@ -224,18 +240,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
 @[simp]
 theorem charFun_iidSumLaw [SecondCountableTopology E] (μ : Measure E) [SigmaFinite μ]
     (n : ℕ) (t : E) : charFun (iidSumLaw μ n) t = charFun μ t ^ n := by
-  by_cases hμ : IsFiniteMeasure μ
-  · rw [iidSumLaw_eq_convolutionPower, Measure.charFun_convolutionPower]
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  -- `iidSumLaw μ n` has total mass `(μ univ) ^ n = ∞`, so both characteristic functions are `0`.
-  have hlaw : ¬ IsFiniteMeasure (iidSumLaw μ n) := by
-    rw [not_isFiniteMeasure_iff, iidSumLaw_def,
-      Measure.map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i)
-        MeasurableSet.univ]
-    simp [Measure.pi_univ, not_isFiniteMeasure_iff.1 hμ, hn.ne']
-  rw [charFun_of_not_isFiniteMeasure hlaw, charFun_of_not_isFiniteMeasure hμ, Pi.zero_apply,
-    zero_pow hn.ne']
+  rw [iidSumLaw_def, charFun_map_sum_pi_eq_pow, Fintype.card_fin]
 
 /-- For an infinitely divisible law `μ` and every `n`, the function `‖charFun μ‖ ^ (2 / (n + 1))`
 is a characteristic function: that of the law of `x - y` under `ν ⊗ ν`, for an `(n + 1)`-st root

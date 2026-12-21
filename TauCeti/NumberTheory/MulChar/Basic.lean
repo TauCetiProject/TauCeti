@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.GroupTheory.Exponent
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
@@ -227,17 +228,8 @@ theorem orderOf_eq_exponent_of_injective_toUnitHom {M R : Type*} [CommMonoid M]
 /-- The order of a character is the exponent of its image on units. -/
 theorem orderOf_eq_exponent_range_toUnitHom {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
     (χ : MulChar M R) : orderOf χ = Monoid.exponent χ.toUnitHom.range := by
-  refine Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one <| MulChar.ext fun u ↦ ?_)
-    (Monoid.exponent_dvd_of_forall_pow_eq_one ?_)
-  · have h := congrArg (fun w : χ.toUnitHom.range ↦ ((w : Rˣ) : R))
-      (Monoid.pow_exponent_eq_one (⟨χ.toUnitHom u, u, rfl⟩ : χ.toUnitHom.range))
-    simp only [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom,
-      OneMemClass.coe_one, Units.val_one] at h
-    rw [pow_apply_coe, h, one_apply_coe]
-  · rintro ⟨_, u, rfl⟩
-    refine Subtype.ext (Units.ext ?_)
-    rw [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
-      pow_orderOf_eq_one, one_apply_coe, OneMemClass.coe_one, Units.val_one]
+  rw [χ.toUnitHom.exponent_range_eq_orderOf, ← mulEquivToUnitHom.orderOf_eq χ,
+    mulEquivToUnitHom_apply, ← toUnitHom_eq]
 
 /-- On a commutative group with zero, a multiplicative character into a nontrivial commutative
 monoid with zero is injective if and only if its restriction `toUnitHom` to units is injective. -/
@@ -303,7 +295,7 @@ theorem pow_eq_one_iff_forall_mem_range_apply_eq_one {M R : Type*} [CommMonoid M
 theorem inv_apply_coe {M R : Type*} [CommMonoid M] [CommMonoidWithZero R] (χ : MulChar M R)
     (v : Mˣ) : χ⁻¹ v = χ ↑v⁻¹ := by
   have h : mulEquivToUnitHom χ⁻¹ v = mulEquivToUnitHom χ v⁻¹ := by
-    simp only [map_inv, MonoidHom.inv_apply]
+    simp only [map_inv, _root_.inv_apply]
   simpa only [mulEquivToUnitHom_apply, coe_equivToUnitHom] using congrArg Units.val h
 
 /-- At a unit `v`, a finite product of characters takes the product of their values. At a

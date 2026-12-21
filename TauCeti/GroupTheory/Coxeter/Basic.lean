@@ -27,6 +27,8 @@ agree.
 ## Main results
 
 * `TauCeti.map_alternatingWord`: mapping an alternating word replaces its two letters.
+* `TauCeti.eq_or_eq_of_mem_alternatingWord`: every letter of an alternating word in `i` and `j`
+  is `i` or `j`.
 * `TauCeti.prod_map_alternatingWord`: an alternating word of length `m`, evaluated through any
   family `f`. This is the shape in which a braid relation is checked against a family that is not
   yet known to satisfy it, so it cannot be routed through
@@ -79,6 +81,14 @@ theorem map_alternatingWord {A B : Type*} (f : A → B) (a b : A) (n : ℕ) :
   induction n generalizing a b with
   | zero => simp [CoxeterSystem.alternatingWord]
   | succ n ih => simp [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, ih]
+
+/-- Every letter of an alternating word in `i` and `j` is `i` or `j`. -/
+theorem eq_or_eq_of_mem_alternatingWord {B : Type*} {i j x : B} {n : ℕ}
+    (hx : x ∈ CoxeterSystem.alternatingWord i j n) : x = i ∨ x = j := by
+  obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp hx
+  rw [CoxeterSystem.getElem_alternatingWord i j n k
+    (by simpa only [CoxeterSystem.length_alternatingWord] using hk)]
+  split_ifs <;> simp
 
 variable {B N : Type*} [Monoid N]
 

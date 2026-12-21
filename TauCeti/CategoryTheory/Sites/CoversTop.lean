@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.ReflectsIso.Jointly
+public import Mathlib.CategoryTheory.Sites.CoverPreserving
 public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.CategoryTheory.Sites.SheafHom
@@ -36,6 +37,8 @@ glue as sections of `sheafHom`.
   of sheaves is local over a covering family.
 * `CategoryTheory.GrothendieckTopology.CoversTop.of_isCocontinuous`: local nonemptiness of a
   presheaf of types is preserved by precomposition with a cocontinuous functor.
+* `CategoryTheory.GrothendieckTopology.CoversTop.of_coverPreserving`: a cover-preserving functor
+  whose image contains a terminal object preserves covering families.
 * `CategoryTheory.GrothendieckTopology.CoversTop.ext_of_sheaf`: two sections of a sheaf of types
   over any object are equal once they agree on all objects mapping to a member of the family.
 -/
@@ -161,6 +164,14 @@ theorem of_isCocontinuous {D : Type*} [Category* D] {J : GrothendieckTopology C}
   refine K.superset_covering ?_ (u.cover_lift K J (h (u.obj Z)))
   rintro Z' - ⟨⟨_, ⟨x⟩⟩, ⟨b⟩⟩
   exact ⟨⟨Z', ⟨F.map b.op x⟩⟩, ⟨𝟙 Z'⟩⟩
+
+/-- A cover-preserving functor with a terminal object in its image preserves covering families. -/
+theorem of_coverPreserving {D : Type*} [Category* D]
+    {J : GrothendieckTopology C} {K : GrothendieckTopology D} {ι : Type*} {U : ι → C}
+    (hU : J.CoversTop U) {p : C ⥤ D} (hp : CoverPreserving J K p)
+    {T : C} (hpT : IsTerminal (p.obj T)) : K.CoversTop (p.obj ∘ U) :=
+  (K.coversTop_iff_of_isTerminal _ hpT _).2 <|
+    K.superset_covering (Sieve.functorPushforward_ofObjects_le p U T) (hp.cover_preserve (hU T))
 
 /-- If `Y : I → C` covers the terminal object for `J`, two sections of a sheaf of types `F` over
 any object `U` are equal as soon as their restrictions along every `g : V ⟶ U` with `V` mapping to

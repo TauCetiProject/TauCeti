@@ -180,6 +180,17 @@ theorem finrank_span_image (b : HilbertBasis ι 𝕜 E) (s : Set ι) :
     Module.finrank 𝕜 (Submodule.span 𝕜 (b '' s)) = s.ncard :=
   b.orthonormal.linearIndependent.finrank_span_image s
 
+/-- A subspace containing the basis vectors `b i` for all `i` in an infinite set `s` is
+infinite-dimensional, so its `Module.finrank` is `0`. -/
+theorem finrank_eq_zero_of_image_subset (b : HilbertBasis ι 𝕜 E) {s : Set ι} (hs : s.Infinite)
+    {V : Submodule 𝕜 E} (h : b '' s ⊆ V) : Module.finrank 𝕜 V = 0 := by
+  have : Infinite s := hs.to_subtype
+  -- The `b i` with `i ∈ s` form an infinite linearly independent family in `V`.
+  have hli : LinearIndependent 𝕜 fun i : s ↦ (⟨b i, h ⟨i, i.property, rfl⟩⟩ : V) :=
+    LinearIndependent.of_comp V.subtype
+      (b.orthonormal.linearIndependent.comp _ Subtype.val_injective)
+  exact hli.finrank_eq_zero_of_infinite
+
 /-- **Separability in terms of a Hilbert basis.** An inner product space carrying a Hilbert basis
 `b : HilbertBasis ι 𝕜 E` is separable if and only if the index type `ι` is countable. -/
 theorem separableSpace_iff_countable (b : HilbertBasis ι 𝕜 E) :

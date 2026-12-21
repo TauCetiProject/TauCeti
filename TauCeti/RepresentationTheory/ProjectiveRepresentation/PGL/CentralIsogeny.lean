@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Un
 # Lifting projective representations through a finite central isogeny
 
 Let `R` be a commutative ring in which every unit has an `n`-th root for each `n ≠ 0`
-(`RootableBy Rˣ ℕ`; for instance an algebraically closed field such as `ℂ`, by
-`TauCeti.IsAlgClosed.unitsRootableByNat`), `ι` a nonempty finite index type and `D ⊆ Rˣ` a
+(`IsRootableBy Rˣ ℕ`; for instance an algebraically closed field such as `ℂ`, by
+`TauCeti.IsAlgClosed.unitsIsRootableByNat`), `ι` a nonempty finite index type and `D ⊆ Rˣ` a
 subgroup. The group `G_D = {A ∈ GL_ι(R) | det A ∈ D}` (`TauCeti.detSubgroup ι D`) is a central
 extension `1 → μ_D → G_D → PGL_ι(R) → 1` (`TauCeti.detSubgroupExtension ι D`), where `μ_D` is the
 group of scalars `ζ` with `ζ ^ |ι| ∈ D` (`TauCeti.detSubgroupKernel ι D`). When `R` is a domain
@@ -61,19 +61,23 @@ attribute [local instance] trivialMulDistribMulAction
 section Obstruction
 
 variable (ι : Type*) [Fintype ι] [DecidableEq ι] [Nonempty ι] {R : Type} [CommRing R]
-  [RootableBy Rˣ ℕ] (D : Subgroup Rˣ) {G : Type} [Group G] (q : G →* PGL(ι, R))
+  [IsRootableBy Rˣ ℕ] (D : Subgroup Rˣ) {G : Type} [Group G] (q : G →* PGL(ι, R))
 
 /-- **The obstruction `o_D(q) ∈ H²(G, μ_D)`** to lifting `q : G →* PGL_ι(R)` to `G →* G_D`: the
 class, for the trivial action of `G` on `μ_D`, of the pullback of the central extension
 `TauCeti.detSubgroupExtension ι D` along `q`. -/
 noncomputable def detLiftObstruction : H2 (Rep.ofMulDistribMulAction G (detSubgroupKernel ι D)) :=
-  (detSubgroupExtension ι D).liftObstruction (range_detSubgroupExtension_inl_le_center ι D) q
+  (detSubgroupExtension ι D).liftObstruction q
+    ((detSubgroupExtension ι D).inducesAction_pullback_of_le_center
+      (range_detSubgroupExtension_inl_le_center ι D) q)
 
 /-- `TauCeti.detLiftObstruction` is the lifting obstruction of the extension
 `TauCeti.detSubgroupExtension ι D`. -/
 theorem detLiftObstruction_def :
     detLiftObstruction ι D q =
-      (detSubgroupExtension ι D).liftObstruction (range_detSubgroupExtension_inl_le_center ι D) q :=
+      (detSubgroupExtension ι D).liftObstruction q
+        ((detSubgroupExtension ι D).inducesAction_pullback_of_le_center
+          (range_detSubgroupExtension_inl_le_center ι D) q) :=
   (rfl)
 
 /-- **`o_D(q)` vanishes exactly when `q` lifts to a homomorphism `G →* G_D`.** -/
@@ -90,7 +94,7 @@ theorem detLiftObstruction_comp {G' : Type} [Group G'] (f : G' →* G) :
     detLiftObstruction ι D (q.comp f) =
       groupCohomology.map f (Rep.resOfMulDistribMulActionHom f fun _ _ => rfl) 2
         (detLiftObstruction ι D q) :=
-  (detSubgroupExtension ι D).liftObstruction_comp q f (range_detSubgroupExtension_inl_le_center ι D)
+  (detSubgroupExtension ι D).liftObstruction_comp q f _ _
 
 /-- **In rank one the obstruction vanishes.** -/
 theorem detLiftObstruction_eq_zero_of_card_eq_one (h : Fintype.card ι = 1) :

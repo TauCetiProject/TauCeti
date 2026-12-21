@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.BigOperators
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.SetTheory.Cardinal.Finite
 
 import Mathlib.Data.Matrix.Basis
@@ -27,9 +28,10 @@ entries of the original matrices.
 
 Nothing here needs invertibility or a square shape outside the statements about powers and
 about `I • M_n(R)` — only that the products are conformable — so the other statements are
-rectangular. Everything except the quotient comparison `Matrix.map_mk_eq_map_mk_iff`, which needs
-a `CommRing`, and the description of `I • M_n(R)` and the principal-kernel criterion
-`Matrix.map_eq_zero_iff_exists_eq_smul`, which need a `CommSemiring`, holds over any `Semiring`;
+rectangular. Everything except the quotient statements `Matrix.map_mk_eq_map_mk_iff` and
+`Ideal.Quotient.ker_mapMatrix_mkₐ`, which need a `CommRing`, and the description of `I • M_n(R)`
+and the principal-kernel criterion `Matrix.map_eq_zero_iff_exists_eq_smul`, which need a
+`CommSemiring`, holds over any `Semiring`;
 the two-sided product statement asks the ideal to be two-sided (`Ideal.IsTwoSided`), which is
 automatic over a commutative semiring. These are the membership computations a defining-ideal
 closure proof performs when it propagates a relation through a matrix identity.
@@ -56,6 +58,7 @@ closure proof performs when it propagates a relation through a matrix identity.
   at the same prescribed entries.
 * `RingHom.natCard_ker_mapMatrix`: so the kernel of `f` applied entrywise to `n × n` matrices
   has `|ker f| ^ (n * n)` elements.
+* `Ideal.Quotient.ker_mapMatrix_mkₐ`: entrywise reduction modulo `I` has kernel `I • M_n(R)`.
 * `Matrix.map_mk_eq_map_mk_iff`: two matrices agree modulo `r` exactly when they differ by `r`
   times a matrix.
 * `Matrix.map_eq_zero_iff_exists_eq_smul`: a matrix vanishes under a ring homomorphism with
@@ -189,6 +192,15 @@ theorem _root_.RingHom.natCard_ker_mapMatrix {R : Type*} [Semiring R] [Semiring 
       left_inv _ := rfl
       right_inv _ := rfl }
   rw [Nat.card_congr e, card_matrix, Nat.card_eq_fintype_card (α := n)]
+
+/-- Entrywise reduction modulo an ideal `I` has kernel `I • M_n(R)`. -/
+theorem _root_.Ideal.Quotient.ker_mapMatrix_mkₐ {R : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] (I : Ideal R) :
+    LinearMap.ker (Ideal.Quotient.mkₐ R I).mapMatrix.toLinearMap =
+      (I • ⊤ : Submodule R (Matrix n n R)) := by
+  ext c
+  rw [LinearMap.mem_ker, mem_ideal_smul_top_iff, ← Matrix.ext_iff]
+  simp [Ideal.Quotient.eq_zero_iff_mem]
 
 /-- Two matrices have the same image modulo `r` exactly when they differ by `r` times a
 matrix. -/

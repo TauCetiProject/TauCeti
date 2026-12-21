@@ -73,7 +73,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
 * `ZMod.unitsMap_unitOfCoprime` — `ZMod.unitsMap` sends the class of `a` modulo `n` to the
   class of `a` modulo a divisor of `n`.
 * `ZMod.unitsMap_neg` — `ZMod.unitsMap` commutes with negation. Its consumer is the signed
-  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean`.
+  Frobenius criterion in `TauCeti/NumberTheory/NumberField/Cyclotomic/Real/Subfield.lean`.
 * `ZMod.unitOfCoprime_mem_ker_unitsMap_iff` — the class of `a` prime to `n` lies in the kernel
   of `ZMod.unitsMap` to a divisor `m` of `n` exactly when `a ≡ 1 (mod m)`. Its consumer is the
   group form of the Jacobi symbol on the class of `1` in
@@ -98,6 +98,10 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   residues modulo `a * b`, with `a` and `b` coprime, that agree modulo `a` and modulo `b` are
   equal. Its consumer is the cyclotomic normalization of the local Artin map in
   `TauCeti/NumberTheory/ClassFieldTheory/Local/ExplicitCyclotomicSymbol/ArtinMap.lean`.
+  `ZMod.eq_one_of_unitsMap_eq_one_of_coprime` is its form for units: a unit modulo `a * b` that
+  reduces to `1` modulo `a` and modulo `b` is `1`. Its consumer is the inertia argument for
+  `l`-adic characters of `G_ℚ` in
+  `TauCeti/NumberTheory/ClassFieldTheory/ClassFields/PadicCharacter.lean`.
 * `ZMod.orderOf_unitOfCoprime_pow_sub_one` — for `q > 1` and `N > 0`, the class of `q`
   in `(ZMod (q ^ N - 1))ˣ` has exact order `N`, by `TauCeti.ZMod.orderOf_natCast_pow_sub_one`;
   the coprimality it needs is
@@ -117,7 +121,7 @@ Results connecting unit and coprimality data over `ZMod d`, independent of one a
   `TauCeti/NumberTheory/Burgess/MultiplicativeEnergy.lean`.
 * `ZMod.mem_of_pow_mem_of_odd`: a unit modulo `2 ^ (n + 1)` lies in a subgroup as soon as an
   odd power of it does, since the unit group has order `2 ^ n`. Its consumers are the dyadic
-  sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/RealSubfield.lean` and
+  sign arguments in `TauCeti/NumberTheory/NumberField/Cyclotomic/Real/Subfield.lean` and
   `TauCeti/NumberTheory/NumberField/Cyclotomic/CMDyadicSplitting.lean`.
 * `ZMod.natCast_val_intCast_mul_eq` and `ZMod.castHom_unitsMap`: reducing `((ε * u).val : ℕ)` and
   `ZMod.castHom hmk (ZMod m) (ZMod.unitsMap hkn u)` to `ZMod m` along a divisibility `m ∣ n`.
@@ -404,6 +408,14 @@ theorem ZMod.eq_of_cast_eq_of_coprime {a b : ℕ} (h : a.Coprime b) {x y : ZMod 
   refine (ZMod.chineseRemainder h).injective (Prod.ext ?_ ?_)
   · simpa [ZMod.chineseRemainder] using ha
   · simpa [ZMod.chineseRemainder] using hb
+
+/-- **Chinese remainder uniqueness for units.** If `a` and `b` are coprime, a unit of
+`ZMod (a * b)` whose reductions modulo `a` and modulo `b` are `1` is `1`. -/
+theorem ZMod.eq_one_of_unitsMap_eq_one_of_coprime {a b : ℕ} (h : a.Coprime b)
+    {u : (ZMod (a * b))ˣ} (ha : ZMod.unitsMap (dvd_mul_right a b) u = 1)
+    (hb : ZMod.unitsMap (dvd_mul_left b a) u = 1) : u = 1 := by
+  refine Units.ext (ZMod.eq_of_cast_eq_of_coprime h ?_ ?_) <;>
+    simp [← ZMod.unitsMap_val, ha, hb]
 
 namespace ZMod
 

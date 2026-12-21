@@ -195,9 +195,9 @@ theorem basisCoords_smul (a : NovikovSeries R H N) (v : NovikovSeries V H N) :
   rw [coeff_basisCoords, coeff_smul_eq_sum (s := s) (fun p hp => ((hs p).1 hp).1)
     fun u w huw hu hw => (hs _).2 ⟨huw, hu, hw⟩, Pi.smul_apply, smul_eq_mul,
     coeff_mul_eq_sum (s := s) (fun p hp => ((hs p).1 hp).1) fun u w huw hu hw => (hs _).2
-      ⟨huw, hu, fun hv => hw (by rw [coeff_basisCoords, hv, map_zero, Finsupp.zero_apply])⟩,
-    map_sum, Finsupp.coe_finsetSum, Finset.sum_apply]
-  simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, coeff_basisCoords]
+      ⟨huw, hu, fun hv => hw (by rw [coeff_basisCoords, hv, map_zero, zero_apply])⟩,
+    map_sum, FunLike.coe_sum, Finset.sum_apply]
+  simp only [map_smul, smul_apply, smul_eq_mul, coeff_basisCoords]
 
 /-- The basis coordinates of a vector-valued Novikov series, as a linear equivalence over the
 Novikov ring with families of scalar Novikov series. -/

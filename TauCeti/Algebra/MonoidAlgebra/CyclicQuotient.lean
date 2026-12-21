@@ -54,12 +54,12 @@ theorem commutatorSubmodule_mkQ_coeff_one_mul_comm (x y : Λ[G]) :
       (TauCeti.commutatorSubmodule ℤ Λ).mkQ ((y * x).coeff 1) := by
   induction x using induction_linear with
   | zero => simp
-  | add _ _ hx₁ hx₂ => simp only [add_mul, mul_add, coeff_add, Finsupp.add_apply, map_add, hx₁, hx₂]
+  | add _ _ hx₁ hx₂ => simp only [add_mul, mul_add, coeff_add, add_apply, map_add, hx₁, hx₂]
   | single g a =>
     induction y using induction_linear with
     | zero => simp
     | add _ _ hy₁ hy₂ =>
-      simp only [mul_add, add_mul, coeff_add, Finsupp.add_apply, map_add, hy₁, hy₂]
+      simp only [mul_add, add_mul, coeff_add, add_apply, map_add, hy₁, hy₂]
     | single h b =>
       simp only [single_mul_single, coeff_single]
       by_cases hgh : g * h = 1
@@ -75,7 +75,7 @@ theorem coeff_one_mem_commutatorSubmodule {x : Λ[G]}
     x.coeff 1 ∈ TauCeti.commutatorSubmodule ℤ Λ := by
   have hle : TauCeti.commutatorSubmodule ℤ Λ[G] ≤
       LinearMap.ker ((TauCeti.commutatorSubmodule ℤ Λ).mkQ.comp
-        ((Finsupp.lapply (1 : G)).comp (coeffLinearEquiv ℤ).toLinearMap)) :=
+        ((FunLike.evalLinearMap ℤ (G →₀ Λ) (1 : G)).comp (coeffLinearEquiv ℤ).toLinearMap)) :=
     (TauCeti.commutatorSubmodule_le_ker_iff _).2 fun _ _ ↦
       commutatorSubmodule_mkQ_coeff_one_mul_comm _ _
   simpa [Submodule.Quotient.mk_eq_zero] using LinearMap.mem_ker.1 (hle hx)
@@ -96,7 +96,7 @@ variable (Λ G : Type*) [Ring Λ] [Group G]
 `ε : Λ[G] / [Λ[G], Λ[G]] →ₗ[ℤ] Λ / [Λ, Λ]` (Stacks Project, Section 64.15, Lemma 64.15.1). -/
 def cyclicCoeffOne : TauCeti.cyclicQuotient ℤ Λ[G] →ₗ[ℤ] TauCeti.cyclicQuotient ℤ Λ :=
   Submodule.mapQ (TauCeti.commutatorSubmodule ℤ Λ[G]) (TauCeti.commutatorSubmodule ℤ Λ)
-    ((Finsupp.lapply (1 : G)).comp (coeffLinearEquiv ℤ).toLinearMap)
+    ((FunLike.evalLinearMap ℤ (G →₀ Λ) (1 : G)).comp (coeffLinearEquiv ℤ).toLinearMap)
     fun _ hx ↦ coeff_one_mem_commutatorSubmodule hx
 
 @[simp] theorem cyclicCoeffOne_mk (x : Λ[G]) :

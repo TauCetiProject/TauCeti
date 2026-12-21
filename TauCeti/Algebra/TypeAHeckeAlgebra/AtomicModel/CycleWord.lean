@@ -90,7 +90,7 @@ private theorem signedChecked_T_last_mul_strandIncl_single_snoc_apply
     simp [← Fin.snoc_update, Fin.update_snoc_last]
   -- The last letter of the exchanged word is `w (Fin.last n)`, which `x` does not change.
   rw [map_mul, mul_apply_eq_comp, signedChecked_T, hj, hk, LinearMap.smul_apply,
-    Finsupp.smul_apply, signedCheckedR_apply, hswap]
+    smul_apply, signedCheckedR_apply, hswap]
   simp only [Fin.snoc_castSucc, Fin.snoc_last, smul_eq_mul, crossingDiag,
     signedChecked_strandIncl_single_snoc_apply_snoc]
   rcases lt_trichotomy (w (Fin.last n)) c with h | h | h
@@ -147,7 +147,7 @@ private theorem lastLetterSum_succ (m : ℕ) (c : ι) :
   have hq : (q : R) * ((q⁻¹ : Rˣ) : R) = 1 := Units.mul_inv q
   rw [lastLetterSum, ← (Fin.snocEquiv (fun _ : Fin (m + 1) ↦ ι)).sum_comp]
   simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fintype.sum_prod_type, cycleWord_add_two,
-    smul_mul_assoc, map_smul, LinearMap.smul_apply, Finsupp.smul_apply, smul_eq_mul,
+    smul_mul_assoc, map_smul, LinearMap.smul_apply, smul_apply, smul_eq_mul,
     signedChecked_T_last_mul_strandIncl_single_snoc_apply, Fin.prod_univ_castSucc,
     Fin.snoc_castSucc, Fin.snoc_last, lastLetterSum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun w _ ↦ ?_

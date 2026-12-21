@@ -11,7 +11,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
-import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow
+import TauCeti.Analysis.PositiveDefinite.Kernel.NormRpow.Basic
 
 /-!
 # The covariance of fractional Gaussian noise

@@ -68,6 +68,8 @@ depend only on the parity of the exponent.
   `2`-torsion values (`quaternionClassOnSquareClasses_sq`).
 * `TauCeti.BrauerGroup.quaternionClass_congr`: isometric binary forms `⟨a,b⟩ ≅ ⟨c,d⟩`
   have equal symbols `[(a,b)] = [(c,d)]`.
+* `TauCeti.BrauerGroup.mk_eq_quaternionClass_neg_one_neg_one_of_algEquiv`: over any field with `2`
+  invertible, Hamilton's symbol `[(-1, -1)]` is the class of every algebra isomorphic to `ℍ[K]`.
 * `TauCeti.BrauerGroup.quaternionClass_neg_one_neg_one_ne_one`,
   `TauCeti.BrauerGroup.orderOf_quaternionClass_neg_one_neg_one`,
   `TauCeti.BrauerGroup.quaternionClass_neg_one_neg_one_pow_eq_one_iff`,
@@ -120,6 +122,19 @@ theorem quaternionClass_eq_of_algEquiv {a b c d : Kˣ}
     (e : ℍ[K,(a : K),(b : K)] ≃ₐ[K] ℍ[K,(c : K),(d : K)]) :
     quaternionClass a b = quaternionClass c d :=
   mk_eq_mk_of_algEquiv (A := quaternionCSA a b) (B := quaternionCSA c d) e
+
+/-- **Hamilton's quaternion symbol `[(-1, -1)]` is the Brauer class of `ℍ[K]`**, over any field
+with `2` invertible: every central simple algebra isomorphic to `ℍ[K]` represents it. The symbol
+algebra `ℍ[K,↑(-1),↑(-1)]` is `ℍ[K] = ℍ[K,-1,-1]` once the unit coercions are pushed in.
+
+The representative is an arbitrary central simple algebra isomorphic to `ℍ[K]`, rather than `ℍ[K]`
+itself, because over a general field `ℍ[K]` carries no instances making it a central simple
+algebra. Over `ℝ` it does, and taking the identity isomorphism gives `[(-1, -1)] = [ℍ[ℝ]]`. -/
+theorem mk_eq_quaternionClass_neg_one_neg_one_of_algEquiv {A : CSA K} (e : A ≃ₐ[K] ℍ[K]) :
+    BrauerGroup.mk A = quaternionClass (-1 : Kˣ) (-1) := by
+  rw [quaternionClass_def]
+  simp only [Units.val_neg, Units.val_one]
+  exact mk_eq_mk_of_algEquiv e
 
 /-- A split quaternion symbol has trivial class. -/
 theorem quaternionClass_eq_one_of_algEquiv_matrix {a b : Kˣ}

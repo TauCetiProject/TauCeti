@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.RingTheory.Derivation.TaylorExp
 import Mathlib.Algebra.Module.Rat
@@ -36,10 +37,16 @@ Consequently the product of two exponential points in the monoid of points is
   left-invariant derivation is locally nilpotent.
 * `TauCeti.Bialgebra.expPoint_zero`: the exponential of the zero tangent vector is the identity
   point.
+* `TauCeti.Bialgebra.expPoint_smul_apply_of_mul_self_eq_zero`: to first order the exponential is
+  the identity, `exp (s • d) = ε + s d` when `s * s = 0`.
 * `TauCeti.Bialgebra.taylorExp_leftInvariantDerivation_apply`: the Taylor exponential of the
   invariant vector field is right translation by the exponential point.
 * `TauCeti.Bialgebra.toConv_expPoint_mul_toConv_expPoint`: the product of two exponential points
   is `ε ∘ exp D ∘ exp E`.
+* `TauCeti.HopfAlgebra.rightTranslationAlgHom_toConv_expPoint`: for an affine group, right
+  translation by an exponential point is the Taylor exponential of the invariant vector field.
+* `TauCeti.HopfAlgebra.exists_pow_rightTranslationAlgHom_expPoint_sub_one_apply_eq_zero`:
+  exponential points are locally unipotent.
 
 ## References
 
@@ -98,6 +105,21 @@ theorem expPoint_zero (hd : ∀ h, ∃ n, (leftInvariantDerivation (0 : Derivati
   ext h
   rw [expPoint_apply, Derivation.taylorExp_apply_eq_sum _ hd (n := 1) (by simp)]
   simp
+
+/-- **The exponential to first order.** For a scalar `s` with `s * s = 0`, the exponential of
+`s • d` is the point `ε + s d`: the left-invariant derivation of `s • d` has square zero, so it
+is locally nilpotent and only the first two terms of the Taylor exponential remain. -/
+theorem expPoint_smul_apply_of_mul_self_eq_zero {s : R} (hs : s * s = 0)
+    (d : Derivation R H (CounitAlgebra R H R)) (h : H) :
+    expPoint (s • d) (fun h ↦ ⟨2, iterate_two_leftInvariantDerivation_smul_eq_zero hs d h⟩) h =
+      Coalgebra.counit (R := R) h + s * CounitAlgebra.algEquivSelf R H R (d h) := by
+  rw [expPoint_apply, Derivation.taylorExp_apply_eq_sum _ _
+    (iterate_two_leftInvariantDerivation_smul_eq_zero hs d h)]
+  -- The simp set is explicit: the general simp set would erase the coefficient synonyms.
+  simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
+    Nat.factorial_zero, Nat.factorial_one, Nat.cast_one, inv_one, one_smul,
+    Function.iterate_zero, id_eq, Function.iterate_one, map_add, counit_leftInvariantDerivation,
+    smul_apply, map_smul, smul_eq_mul]
 
 /-- **The Taylor exponential of an invariant vector field is right translation by the
 exponential point**: `exp D h = ∑ h₍₁₎ (exp d)(h₍₂₎)`. -/
@@ -163,3 +185,29 @@ theorem toConv_expPoint_mul_toConv_expPoint {d e : Derivation R H (CounitAlgebra
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end TauCeti.Bialgebra
+
+namespace TauCeti.HopfAlgebra
+
+open WithConv
+
+variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H] [Algebra ℚ H]
+  (d : Derivation R H (Bialgebra.CounitAlgebra R H R))
+  (hd : ∀ h, ∃ n, (Bialgebra.leftInvariantDerivation d)^[n] h = 0)
+
+/-- **Right translation by an exponential point** is the Taylor exponential of the invariant
+vector field. -/
+theorem rightTranslationAlgHom_toConv_expPoint :
+    rightTranslationAlgHom (toConv (Bialgebra.expPoint d hd)) =
+      (Bialgebra.leftInvariantDerivation d).taylorExp hd :=
+  AlgHom.ext fun x ↦ by
+    rw [rightTranslationAlgHom_apply_eq_tensorComponent, ofConv_toConv,
+      Bialgebra.taylorExp_leftInvariantDerivation_apply]
+
+/-- **Exponential points are locally unipotent.** -/
+theorem exists_pow_rightTranslationAlgHom_expPoint_sub_one_apply_eq_zero (x : H) :
+    ∃ n : ℕ, (((rightTranslationAlgHom (toConv (Bialgebra.expPoint d hd))).toLinearMap - 1) ^ n)
+      x = 0 := by
+  rw [rightTranslationAlgHom_toConv_expPoint]
+  exact Derivation.exists_pow_taylorExp_sub_one_apply_eq_zero _ hd x
+
+end TauCeti.HopfAlgebra

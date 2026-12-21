@@ -339,11 +339,11 @@ namespace SmoothTwoForm.IsNondegenerate
 open Floer Floer.PSSPlane
 
 variable [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [FiniteDimensional ℝ E]
-  [IsManifold I ⊤ M] {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V}
+  [IsManifold I (⊤ : ℕ∞) M] {ω : SmoothTwoForm I M} {ω₀ : SymplecticForm V}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {J' : ℝ × ℝ → V → AlmostComplexStructure V}
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] in
 /-- A translated end `v(z) = u(φ(z + (R, 0)))` of the positive plane in a manifold is `Cⁿ` when `u`
 is. -/
 private theorem contMDiff_comp_realChart_positive_add {n : WithTop ℕ∞} {u : ℝ × ℝ → M} (R : ℝ)
@@ -426,7 +426,7 @@ theorem contMDiff_and_isComplexLinearMap_and_integral_le_comp_realChart_positive
     subset_rfl (hvC.of_le (by norm_num)).contMDiffOn (hX contMDiff_const) (hX hH₂)
     (fun z hz ↦ floerEnergyDensity_nonneg (u := v) hω (hJt z hz _ (huC hz)) (hvfl z hz)) hE0 hlin⟩
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] in
 /-- **The end datum of a PSS plane read in a chart.** The Hamiltonian `ε H(ε t)` of the end of
 `p`, for which `p` is the positive plane, is `C³`; read in a chart `φ`, its cylindrical datum
 `ε H(ε t) dt` is `C³` on an open set containing `D × φ(C)` on which the structures `J'` are `C²`. -/

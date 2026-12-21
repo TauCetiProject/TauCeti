@@ -20,6 +20,13 @@ definition of rational equivalence on a scheme that is not quasi-compact
 ([Stacks, Tag 02RV](https://stacks.math.columbia.edu/tag/02RV)). The file records the evaluation
 formula and compatibility with negation, with sums over a disjoint union of index types and with
 empty families.
+
+A family `c : X → Function.locallyFinsupp X Y` indexed by the points of `X`, with the support of
+each `c x` in the closure of `x`, extends linearly to functions with locally finite support:
+`Function.locallyFinsupp.linearCombination c hc D = Σ_x D x • c x`. The supports of the summands
+are locally finite because a point of `closure {x}` in an open set forces `x` into it. For
+algebraic cycles this extends an operation defined on the cycles `[closure {x}]` of integral
+closed subschemes to all cycles.
 -/
 
 public section
@@ -100,5 +107,70 @@ lemma locallyFiniteSum_neg [AddCommGroup Y] (c : ι → locallyFinsupp X Y)
     locallyFiniteSum (fun j ↦ -c j) hc' = -locallyFiniteSum c hc := by
   ext x
   simp [finsum_neg_distrib]
+
+section LinearCombination
+
+variable [AddCommGroup Y]
+
+/-- If the support of each `c x` lies in the closure of `x`, the summands `D x • c x` have
+locally finite supports: an open neighbourhood of a point meeting finitely many points of the
+support of `D` meets `closure {x}` only for those `x`. -/
+lemma locallyFinite_support_zsmul (c : X → locallyFinsupp X Y)
+    (hc : ∀ x, (c x).support ⊆ closure {x}) (D : locallyFinsupp X ℤ) :
+    LocallyFinite fun x ↦ (D x • c x).support := by
+  intro z
+  obtain ⟨t, ht, hfin⟩ := D.supportLocallyFiniteWithinDomain' z (mem_univ z)
+  refine ⟨interior t, interior_mem_nhds.mpr ht, hfin.subset ?_⟩
+  rintro x ⟨w, hw, hwt⟩
+  have hDx : D x ≠ 0 := fun h ↦ hw (by simp [h])
+  have hxw : x ⤳ w := specializes_iff_mem_closure.mpr
+    (hc x (Function.mem_support.mpr fun h ↦ hw (by simp [h])))
+  exact ⟨interior_subset (hxw.mem_open isOpen_interior hwt), hDx⟩
+
+/-- The linear extension `D ↦ Σ_x D x • c x` of a family `c` of functions with locally finite
+support indexed by the points of `X`, with the support of each `c x` in the closure of `x`. -/
+noncomputable def linearCombination (c : X → locallyFinsupp X Y)
+    (hc : ∀ x, (c x).support ⊆ closure {x}) : locallyFinsupp X ℤ →+ locallyFinsupp X Y where
+  toFun D := locallyFiniteSum (fun x ↦ D x • c x) (locallyFinite_support_zsmul c hc D)
+  map_zero' := by
+    ext y
+    simp
+  map_add' D D' := by
+    ext y
+    have hD := finite_support_apply _ (locallyFinite_support_zsmul c hc D) y
+    have hD' := finite_support_apply _ (locallyFinite_support_zsmul c hc D') y
+    simp only [locallyFiniteSum_apply, Function.locallyFinsuppWithin.coe_add, Pi.add_apply,
+      Function.locallyFinsuppWithin.coe_zsmul, Pi.smul_apply, add_smul]
+    exact finsum_add_distrib hD hD'
+
+/-- The linear extension is evaluated pointwise as a `finsum`. -/
+lemma linearCombination_apply (c : X → locallyFinsupp X Y)
+    (hc : ∀ x, (c x).support ⊆ closure {x}) (D : locallyFinsupp X ℤ) (y : X) :
+    linearCombination c hc D y = ∑ᶠ x, D x • c x y :=
+  (rfl)
+
+/-- The linear extension sends `n [x]` to `n • c x`. -/
+@[simp]
+lemma linearCombination_single [DecidableEq X] (c : X → locallyFinsupp X Y)
+    (hc : ∀ x, (c x).support ⊆ closure {x}) (x : X) (n : ℤ) :
+    linearCombination c hc (Function.locallyFinsuppWithin.single x n) = n • c x := by
+  ext y
+  rw [linearCombination_apply, finsum_eq_single _ x fun x' hx' ↦ by simp [hx']]
+  simp
+
+/-- The support of the linear extension lies in the union of the supports of the `c x` over the
+support of `D`. -/
+lemma support_linearCombination_subset (c : X → locallyFinsupp X Y)
+    (hc : ∀ x, (c x).support ⊆ closure {x}) (D : locallyFinsupp X ℤ) :
+    (linearCombination c hc D).support ⊆ ⋃ x ∈ D.support, (c x).support := by
+  intro y hy
+  rw [Function.mem_support, linearCombination_apply] at hy
+  obtain ⟨x, hx⟩ : ∃ x, D x • c x y ≠ 0 := by
+    by_contra! h
+    exact hy (finsum_eq_zero_of_forall_eq_zero h)
+  exact mem_biUnion (x := x) (Function.mem_support.mpr fun h ↦ hx (by simp [h]))
+    (Function.mem_support.mpr fun h ↦ hx (by simp [h]))
+
+end LinearCombination
 
 end Function.locallyFinsupp

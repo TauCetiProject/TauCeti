@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Regular.IsSMulRegular
@@ -29,6 +30,11 @@ form a basis of the quotient by any submodule.
 
 ## Main results
 
+* `Submodule.quotientAddSubgroupEquiv`: the quotient by the underlying additive subgroup is
+  additively equivalent to the submodule quotient.
+* `Submodule.multiplicativeQuotientEquiv`: the multiplicative tag of a quotient module
+  agrees with the quotient group by the tagged submodule.
+* `Submodule.Quotient.mk_span_singleton_self`: the class of a vector modulo its own span is zero.
 * `Submodule.mapQ_surjective`: induced maps on quotients preserve surjectivity.
 * `Submodule.mapQ_injective_iff`: the map `M ⧸ p → M₂ ⧸ q` induced by `f` is injective exactly
   when `f⁻¹(q) ≤ p`.
@@ -40,6 +46,10 @@ form a basis of the quotient by any submodule.
   it is saturated.
 * `Submodule.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
   along a linear map preserves torsion-freeness of the quotient.
+* `Submodule.isTorsionFree_quotient_comap_restrictScalars`: the preimage of a subspace
+  under a linear map over a subring has torsion-free quotient.
+* `LinearMap.isTorsionFree_quotient_ker`: the quotient by the kernel of a linear map into a
+  torsion-free module is torsion-free.
 * `Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top`: a linear map restricted to `W`,
   followed by the quotient by `S`, is onto when the image of `W` and `S` span the target.
 * `Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq`: if moreover `W` has the dimension of the
@@ -66,8 +76,37 @@ universe u
 
 namespace Submodule
 
+/-- A submodule quotient and the quotient by its underlying additive subgroup use the same
+coset relation. -/
+def quotientAddSubgroupEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) : (M ⧸ P.toAddSubgroup) ≃+ (M ⧸ P) :=
+  AddEquiv.refl _
+
+/-- The additive subgroup quotient comparison preserves the coset representative. -/
+@[simp] theorem quotientAddSubgroupEquiv_mk {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (P : Submodule R M) (x : M) :
+    P.quotientAddSubgroupEquiv (QuotientAddGroup.mk x) = Quotient.mk x :=
+  AddEquiv.refl_apply _
+
+/-- The additive and multiplicative quotients use the same coset relation. -/
+def multiplicativeQuotientEquiv {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    (S : Submodule R M) :
+    Multiplicative (M ⧸ S) ≃* Multiplicative M ⧸ S.toAddSubgroup.toSubgroup :=
+  MulEquiv.refl _
+
+/-- The multiplicative quotient equivalence preserves the coset representative. -/
+@[simp] theorem multiplicativeQuotientEquiv_mk {R M : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] (S : Submodule R M) (x : M) :
+    S.multiplicativeQuotientEquiv (Multiplicative.ofAdd (Submodule.Quotient.mk x)) =
+      QuotientGroup.mk (Multiplicative.ofAdd x) :=
+  MulEquiv.refl_apply _
+
 variable {R M R₂ M₂ : Type*} [Ring R] [AddCommGroup M] [Module R M] [Ring R₂] [AddCommGroup M₂]
   [Module R₂ M₂] {τ₁₂ : R →+* R₂} (p : Submodule R M) (q : Submodule R₂ M₂)
+
+/-- The generating vector has zero class modulo its span. -/
+@[simp] theorem Quotient.mk_span_singleton_self {b : M} : (Quotient.mk b : M ⧸ R ∙ b) = 0 :=
+  (Quotient.mk_eq_zero _).mpr (mem_span_singleton_self b)
 
 /-- Surjectivity of a linear map implies surjectivity of the map it induces on quotients. -/
 theorem mapQ_surjective (f : M →ₛₗ[τ₁₂] M₂) (h : p ≤ comap f q) (hf : Function.Surjective f) :
@@ -123,6 +162,19 @@ theorem isTorsionFree_quotient_comap {N : Type*} [AddCommGroup N] [Module R N]
     Module.IsTorsionFree R (M ⧸ D.comap f) :=
   isTorsionFree_quotient_iff.mpr fun c z hc h ↦
     isTorsionFree_quotient_iff.mp ‹_› c (f z) hc (by simpa using h)
+
+/-- Over a subring of a field, the preimage of a subspace under a linear map is saturated.
+In particular, a submodule modulo its intersection with a subspace is torsion-free. -/
+instance isTorsionFree_quotient_comap_restrictScalars {O E V N : Type*}
+    [CommRing O] [Field E] [Algebra O E] [FaithfulSMul O E]
+    [AddCommGroup V] [Module E V] [Module O V] [IsScalarTower O E V]
+    [AddCommGroup N] [Module O N] (W : Submodule E V) (f : N →ₗ[O] V) :
+    Module.IsTorsionFree O (N ⧸ (W.restrictScalars O).comap f) := by
+  have := IsDomain.of_faithfulSMul O E
+  have := Module.IsTorsionFree.trans_faithfulSMul O E (V ⧸ W)
+  have : Module.IsTorsionFree O (V ⧸ W.restrictScalars O) :=
+    (Submodule.Quotient.restrictScalarsEquiv O W).injective.moduleIsTorsionFree _ (map_smul _)
+  exact Submodule.isTorsionFree_quotient_comap _ _
 
 /-- A linear map `d` restricted to `W`, followed by the quotient by `S`, is onto when the image of
 `W` under `d` and `S` span the target. -/
@@ -181,6 +233,12 @@ theorem exists_linearIndependent_mkQ {K V : Type*} {ι : Type u} [DivisionRing K
 end Submodule
 
 namespace LinearMap
+
+/-- The quotient by the kernel of a linear map into a torsion-free module is torsion-free. -/
+instance isTorsionFree_quotient_ker {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    [AddCommGroup N] [Module R N] [Module.IsTorsionFree R N] (f : M →ₗ[R] N) :
+    Module.IsTorsionFree R (M ⧸ LinearMap.ker f) :=
+  f.quotKerEquivRange.injective.moduleIsTorsionFree _ (map_smul _)
 
 open Submodule
 

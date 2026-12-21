@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Spectrum.Basic
+public import Mathlib.Algebra.Algebra.Spectrum.Quasispectrum
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
@@ -29,7 +31,11 @@ extending characters from dense homomorphic images of Banach algebras.
 
 Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum of
 `a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
-that of `a` under `x ↦ 1 + k x`.
+that of `a` under `x ↦ 1 + k x`. In particular `1 + t b` is invertible for a nonnegative `b` and
+`t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`).
+
+A scalar `z` lies outside the spectrum of `a` exactly when `z • 1 - a` is a unit
+(`spectrum.notMem_iff_isUnit_smul_one_sub`).
 
 An integral element over a field has finite spectrum (`IsIntegral.finite_spectrum`): its spectrum
 consists of roots of a monic annihilating polynomial. In particular every element of a
@@ -116,6 +122,12 @@ theorem zero_subset {R A : Type*} [Semifield R] [Ring A] [Algebra R A] :
   rw [mem_iff, sub_zero] at hx
   exact hx ((isUnit_iff_ne_zero.mpr hx0).map (algebraMap R A))
 
+/-- A scalar is outside the spectrum of an element exactly when `z • 1 - a` is a unit. This is
+`spectrum.notMem_iff` with the scalar acting by `z • 1`, the form that operators come in. -/
+theorem notMem_iff_isUnit_smul_one_sub {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    {a : A} {z : R} : z ∉ spectrum R a ↔ IsUnit (z • (1 : A) - a) := by
+  rw [spectrum.notMem_iff, Algebra.algebraMap_eq_smul_one]
+
 /-- Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum
 of `a`. -/
 theorem isUnit_one_add_smul_iff {R A : Type*} [Field R] [Ring A] [Algebra R A] {a : A} {k : R} :
@@ -131,6 +143,13 @@ theorem isUnit_one_add_smul_iff {R A : Type*} [Field R] [Ring A] [Algebra R A] {
     simp only [smul_eq_mul]
   rw [← zero_notMem_iff R, hσ]
   simp
+
+/-- For a nonnegative `b` and `t ≥ 0`, the element `1 + t b` is invertible: `1 + t x` does not
+vanish on the spectrum of `b`. -/
+theorem isUnit_one_add_smul_of_nonneg {A : Type*} [Ring A] [PartialOrder A] [Algebra ℝ A]
+    [NonnegSpectrumClass ℝ A] {b : A} (hb : 0 ≤ b) {t : ℝ} (ht : 0 ≤ t) : IsUnit (1 + t • b) :=
+  isUnit_one_add_smul_iff.2 fun x hx ↦
+    (by have := spectrum_nonneg_of_nonneg hb hx; positivity : (0 : ℝ) < 1 + t * x).ne'
 
 /-- An element of a finite-dimensional algebra over a field has finite spectrum. -/
 theorem finite_of_finiteDimensional {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algebra 𝕜 A]

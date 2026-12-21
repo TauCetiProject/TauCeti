@@ -23,10 +23,11 @@ import TauCeti.Analysis.Complex.Basic
 # The resolvent transform on the real line
 
 For a finite measure on the real line, the imaginary part of its resolvent transform
-is the integral of the kernel `im z / ((x - re z)² + (im z)²)`.
+is the integral of the kernel `im z / ((x - re z)² + (im z)²) = im z ‖(x - z)⁻¹‖²`.
 This kernel is positive in the upper half-plane, so the imaginary part of the transform
 is strictly positive there for every nonzero finite measure. We also give uniform bounds
-away from the real axis, the continuity of the kernel there, the Lipschitz bound
+away from the real axis, the continuity of the kernel there and its membership in every `Lᵖ`
+space of a finite measure (`MeasureTheory.memLp_resolvent_real`), the Lipschitz bound
 `‖m_μ(z) - m_μ(w)‖ ≤ ‖z - w‖ / (|Im z| |Im w|) · μ(ℝ)` from the resolvent identity, the
 continuity of the transform off the real axis
 (`MeasureTheory.continuousAt_resolventTransform_of_im_ne_zero`), and prove
@@ -82,6 +83,13 @@ theorem im_resolvent_real (z : ℂ) (x : ℝ) :
     (resolvent z x).im = z.im / ((x - z.re) ^ 2 + z.im ^ 2) := by
   simp [resolvent, Ring.inverse_eq_inv', Complex.inv_im, Complex.normSq_apply, sq]
 
+/-- The imaginary part of the real resolvent kernel is `Im z |x - z|⁻²`. -/
+theorem im_resolvent_real_eq_mul_sq_norm (z : ℂ) (x : ℝ) :
+    (resolvent z x).im = z.im * ‖resolvent z x‖ ^ 2 := by
+  rw [im_resolvent_real, resolvent_real_eq_inv]
+  simp [Complex.sq_norm, normSq_apply]
+  ring
+
 /-- The real resolvent kernel is bounded by the reciprocal distance to the real axis. -/
 theorem norm_resolvent_real_le (z : ℂ) (x : ℝ) (hz : z.im ≠ 0) :
     ‖resolvent z x‖ ≤ |z.im|⁻¹ := by
@@ -97,7 +105,7 @@ theorem mem_resolventSet_real {z : ℂ} (hz : z.im ≠ 0) (x : ℝ) : x ∈ reso
 /-- Off the real axis the real resolvent kernel is continuous. -/
 theorem continuous_resolvent_real {z : ℂ} (hz : z.im ≠ 0) : Continuous (resolvent (R := ℝ) z) :=
   continuous_iff_continuousAt.2 fun x ↦
-    (spectrum.hasDerivAt_resolvent_const_left (mem_resolventSet_real hz x)).continuousAt
+    (hasDerivAt_resolvent_const_left (mem_resolventSet_real hz x)).continuousAt
 
 /-- The reciprocal kernel is bounded in a ball around a point off the real axis. -/
 theorem norm_sub_inv_le_of_mem_ball {z w : ℂ}
@@ -218,6 +226,15 @@ theorem integrable_resolvent_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) :
   apply integrable_resolvent
   rintro ⟨x, _, hx⟩
   exact hz (by simpa using (congrArg Complex.im hx).symm)
+
+open scoped ENNReal in
+variable (μ) in
+/-- Off the real axis, the real resolvent kernel is in every `Lᵖ` space of a finite measure, since
+it is bounded by `|Im z|⁻¹`. -/
+theorem memLp_resolvent_real {z : ℂ} (hz : z.im ≠ 0) (p : ℝ≥0∞) :
+    MemLp (resolvent (R := ℝ) z) p μ :=
+  MemLp.of_bound (Complex.continuous_resolvent_real hz).aestronglyMeasurable |z.im|⁻¹
+    (ae_of_all _ fun x ↦ Complex.norm_resolvent_real_le z x hz)
 
 open scoped ComplexOrder ENNReal in
 /-- At a nonreal parameter `z`, the resolvent transform of a finite measure averaged with its
