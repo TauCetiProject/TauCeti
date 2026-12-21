@@ -34,7 +34,7 @@ open SchwartzMap
 
 /-- The symplectic Fourier transform of a cross-Wigner distribution is the
 cross-ambiguity function, pointwise on Schwartz space. -/
-theorem symplecticFourierSchwartz_wignerSchwartz (f g : 𝓢(E, ℂ)) :
+@[simp] theorem symplecticFourierSchwartz_wignerSchwartz (f g : 𝓢(E, ℂ)) :
     symplecticFourierSchwartz (wignerSchwartz f g) = ambiguitySchwartz f g := by
   ext1 z
   obtain ⟨⟨x, ω⟩⟩ := z
@@ -42,7 +42,7 @@ theorem symplecticFourierSchwartz_wignerSchwartz (f g : 𝓢(E, ℂ)) :
   exact fourier_wignerSchwartz f g x ω
 
 /-- The inverse identity, also pointwise on Schwartz space. -/
-theorem symplecticFourierSchwartz_ambiguitySchwartz (f g : 𝓢(E, ℂ)) :
+@[simp] theorem symplecticFourierSchwartz_ambiguitySchwartz (f g : 𝓢(E, ℂ)) :
     symplecticFourierSchwartz (ambiguitySchwartz f g) = wignerSchwartz f g := by
   rw [← symplecticFourierSchwartz_wignerSchwartz,
     symplecticFourierSchwartz_symplecticFourierSchwartz]
@@ -66,7 +66,7 @@ theorem toLp_wignerSchwartz (f g : 𝓢(E, ℂ)) :
   exact Filter.Eventually.of_forall fun z ↦ wignerSchwartz_apply f g z.1 z.2
 
 /-- Symplectic Fourier duality for arbitrary L² signals and windows. -/
-theorem symplecticFourier_wignerL2 (f g : H) :
+@[simp] theorem symplecticFourier_wignerL2 (f g : H) :
     symplecticFourier (wignerL2 f g) = ambiguityL2 f g := by
   have hd : DenseRange (toLpCLM ℝ ℂ 2 (volume : Measure E)) :=
     denseRange_toLpCLM (by simp)
@@ -80,7 +80,7 @@ theorem symplecticFourier_wignerL2 (f g : H) :
     symplecticFourierSchwartz_wignerSchwartz, toLp_ambiguitySchwartz]
 
 /-- Inverse symplectic Fourier duality on L². -/
-theorem symplecticFourier_ambiguityL2 (f g : H) :
+@[simp] theorem symplecticFourier_ambiguityL2 (f g : H) :
     symplecticFourier (ambiguityL2 f g) = wignerL2 f g := by
   rw [← symplecticFourier_wignerL2, symplecticFourier_symplecticFourier]
 
