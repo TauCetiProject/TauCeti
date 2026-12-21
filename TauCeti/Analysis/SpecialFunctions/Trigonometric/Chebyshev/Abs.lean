@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ValleePoussin
-import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Convergence
 
 /-!
@@ -51,52 +51,6 @@ open Finset Polynomial Real
 
 namespace TauCeti
 
-/-- The integral `∫₀^{π/2} cos(kθ) cos θ dθ = -cos(kπ/2)/(k² - 1)`, for `k² ≠ 1`. -/
-private theorem integral_cos_mul_cos_zero_pi_div_two {k : ℝ} (hk : k ^ 2 ≠ 1) :
-    ∫ θ in (0 : ℝ)..π / 2, cos (k * θ) * cos θ = -cos (k * (π / 2)) / (k ^ 2 - 1) := by
-  rw [integral_cos_mul_mul_cos hk]
-  simp [neg_div]
-
-/-- Reflection `θ ↦ π - θ`: the integral of `cos(kθ) |cos θ|` over `[π/2, π]` is `(-1)^k` times
-the integral of `cos(kθ) cos θ` over `[0, π/2]`. -/
-private theorem integral_cos_mul_abs_cos_pi_div_two_pi (k : ℕ) :
-    ∫ θ in π / 2..π, cos (k * θ) * |cos θ| =
-      (-1) ^ k * ∫ θ in (0 : ℝ)..π / 2, cos (k * θ) * cos θ := by
-  have h := intervalIntegral.integral_comp_sub_left
-    (fun θ ↦ cos (k * θ) * |cos θ|) (a := 0) (b := π / 2) π
-  simp only [sub_zero, show π - π / 2 = π / 2 by ring] at h
-  rw [← h, ← intervalIntegral.integral_const_mul]
-  refine intervalIntegral.integral_congr fun θ hθ ↦ ?_
-  rw [Set.uIcc_of_le (by positivity)] at hθ
-  have hcos : 0 ≤ cos θ := cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2⟩
-  rw [mul_sub, cos_nat_mul_pi_sub, cos_pi_sub, abs_neg, abs_of_nonneg hcos, mul_assoc]
-
-/-- The integral `∫₀^π cos(kθ) |cos θ| dθ` is `(1 + (-1)^k) ∫₀^{π/2} cos(kθ) cos θ dθ`. -/
-private theorem integral_cos_mul_abs_cos (k : ℕ) :
-    ∫ θ in (0 : ℝ)..π, cos (k * θ) * |cos θ| =
-      (1 + (-1) ^ k) * ∫ θ in (0 : ℝ)..π / 2, cos (k * θ) * cos θ := by
-  have hint : ∀ a b : ℝ, IntervalIntegrable (fun θ ↦ cos (k * θ) * |cos θ|) MeasureTheory.volume
-      a b := fun a b ↦ by apply Continuous.intervalIntegrable; fun_prop
-  rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 (π / 2)) (hint (π / 2) π),
-    integral_cos_mul_abs_cos_pi_div_two_pi, add_mul, one_mul]
-  congr 1
-  refine intervalIntegral.integral_congr fun θ hθ ↦ ?_
-  rw [Set.uIcc_of_le (by positivity)] at hθ
-  rw [abs_of_nonneg (cos_nonneg_of_mem_Icc ⟨by linarith [hθ.1, pi_pos], hθ.2⟩)]
-
-/-- The integral `∫₀^π cos(2jθ) |cos θ| dθ = (-1)^(j+1) 2/(4j² - 1)`. -/
-private theorem integral_cos_two_mul_mul_abs_cos (j : ℕ) :
-    ∫ θ in (0 : ℝ)..π, cos ((2 * j : ℕ) * θ) * |cos θ| =
-      (-1) ^ (j + 1) * 2 / (4 * j ^ 2 - 1) := by
-  have hj : ((2 * j : ℕ) : ℝ) ^ 2 ≠ 1 := by
-    have h : (2 * j) ^ 2 ≠ 1 := fun h ↦ by rw [Nat.pow_eq_one] at h; omega
-    exact_mod_cast h
-  rw [integral_cos_mul_abs_cos, (even_two_mul j).neg_one_pow,
-    integral_cos_mul_cos_zero_pi_div_two hj,
-    show ((2 * j : ℕ) : ℝ) * (π / 2) = j * π by push_cast; ring, cos_nat_mul_pi]
-  push_cast
-  ring
-
 /-- The Chebyshev coefficients of `|x|` as integrals of `cos(kθ) |cos θ|`. -/
 private theorem chebyshevCoeff_abs_eq (k : ℕ) :
     chebyshevCoeff (fun x : ℝ ↦ |x|) k =
@@ -106,8 +60,7 @@ private theorem chebyshevCoeff_abs_eq (k : ℕ) :
 /-- The odd Chebyshev coefficients of `|x|` vanish. -/
 theorem chebyshevCoeff_abs_of_odd {k : ℕ} (hk : Odd k) :
     chebyshevCoeff (fun x : ℝ ↦ |x|) k = 0 := by
-  rw [chebyshevCoeff_abs_eq, integral_cos_mul_abs_cos, hk.neg_one_pow, add_neg_cancel, zero_mul,
-    mul_zero]
+  rw [chebyshevCoeff_abs_eq, integral_cos_mul_abs_cos_of_odd hk, mul_zero]
 
 /-- The Chebyshev coefficient `a₀ = 2/π` of `|x|`. -/
 @[simp]
