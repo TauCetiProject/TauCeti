@@ -42,6 +42,8 @@ that a path algebra module finite-dimensional over the base field gives such a r
   sequences have their ambient pointwise meaning.
 * `TauCeti.isFinDim_biproduct`: finite biproducts of finite-dimensional representations are
   finite-dimensional.
+* `TauCeti.IsFinDim.isZero_iff_dimVector_eq_zero`: a pointwise finite-dimensional representation
+  is a zero object of the full subcategory exactly when its dimension vector vanishes.
 * The full subcategory of `IsFinDim` representations is essentially small for finite `Q`.
 * `TauCeti.module_finite_asModule_of_isFinDim`: a pointwise finite-dimensional representation
   gives a finite module over the path algebra when the vertex set is finite.
@@ -199,6 +201,16 @@ theorem IsFinDim.exactStructure_conflation_iff
   (ExactStructure.fullSubcategory_conflation_iff
     (IsFinDim.isExtensionClosed k Q) S).trans
     (ExactStructure.abelian_conflation _)
+
+variable {k Q} in
+/-- A pointwise finite-dimensional representation is a zero object of the full subcategory exactly
+when its dimension vector vanishes. -/
+theorem IsFinDim.isZero_iff_dimVector_eq_zero
+    {M : ObjectProperty.FullSubcategory (IsFinDim.{u, v, w, t} k Q)} :
+    IsZero M ↔ dimVector M.obj = 0 :=
+  ⟨fun h ↦ dimVector_eq_zero_of_isZero ((ObjectProperty.ι _).map_isZero h), fun h ↦
+    IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) M
+      (isZero_of_dimVector_eq_zero (fun _ ↦ isFinDim_iff.mp M.property _) h)⟩
 
 end ExactStructure
 

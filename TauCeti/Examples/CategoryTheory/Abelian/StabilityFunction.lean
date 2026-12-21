@@ -165,7 +165,7 @@ def a2Charge (z₁ z₂ : ℂ) (h₁ : 0 < z₁.arg) (h₂ : 0 < z₂.arg) :
     simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, AbelianK0.toExactK0_of,
       ExactK0.ofLE_of, quiverRepDimensionVectorK0_of, add_apply,
       Pi.evalAddMonoidHom_apply, zmultiplesHom_apply, natCast_zsmul, nsmul_eq_mul]
-    have hd : dimVector M.obj ≠ 0 := mt isZero_iff_dimVector_eq_zero.2 hM
+    have hd : dimVector M.obj ≠ 0 := mt IsFinDim.isZero_iff_dimVector_eq_zero.2 hM
     have ha := not_and_or.mp (mt Quiver.Kronecker.eq_zero_iff.mpr hd)
     have hpos {d : ℕ} {z : ℂ} (hd : d ≠ 0) (hz : 0 < z.arg) : 0 < ((d : ℂ) * z).arg := by
       rwa [Complex.arg_natCast_mul hd]
