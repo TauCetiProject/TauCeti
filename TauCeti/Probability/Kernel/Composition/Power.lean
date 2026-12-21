@@ -18,8 +18,9 @@ uniformly finite. The latter permits taking finite transition masses, and thus n
 transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
 A setwise limit of the powers from one state is invariant if the one-step probabilities also
-converge in integral. A common limit from all states agrees with every invariant probability
-when the powers have mass at most one. These two results isolate the limit arguments of
+converge in integral. An invariant probability agrees with a common limit if the powers have
+mass at most one and converge on each measurable set almost everywhere under that probability.
+These two results isolate the limit arguments of
 `invariant_map_backwardMap_backwardCoalescenceTime` and `hasLaw_backwardMap_backwardCoalescenceTime`
 in `TauCeti.Probability.MarkovChain.CouplingFromThePast.Coalescence`.
 
@@ -133,19 +134,22 @@ theorem invariant_of_tendsto_pow_apply (κ : Kernel α α) {x : α} {μ : Measur
     ((hstep s hs).congr fun n ↦ (κ.pow_succ_apply_eq_lintegral n x hs).symm)
     ((tendsto_add_atTop_iff_nat (f := fun n ↦ (κ ^ n) x s) 1).2 (hlim s hs))
 
-/-- If the powers have mass at most one and converge setwise to the same measure from
-every state, then every invariant probability equals that measure. -/
+/-- An invariant probability `π` equals `μ` if each power has mass at most one `π`-almost
+everywhere and, for each measurable set, the transition probabilities converge to its
+`μ`-mass from `π`-almost every state. -/
 theorem Invariant.eq_of_tendsto_pow_apply {κ : Kernel α α} {π μ : Measure α}
     [IsProbabilityMeasure π] (hπ : κ.Invariant π)
-    (hle : ∀ (n : ℕ) x s, (κ ^ n) x s ≤ 1)
-    (hlim : ∀ x s, MeasurableSet s → Tendsto (fun n : ℕ ↦ (κ ^ n) x s) atTop (𝓝 (μ s))) :
+    (hle : ∀ n : ℕ, ∀ᵐ x ∂π, (κ ^ n) x Set.univ ≤ 1)
+    (hlim : ∀ s, MeasurableSet s → ∀ᵐ x ∂π,
+      Tendsto (fun n : ℕ ↦ (κ ^ n) x s) atTop (𝓝 (μ s))) :
     π = μ := by
   ext s hs
   have hstat (n : ℕ) : ∫⁻ x, (κ ^ n) x s ∂π = π s := by
     rw [← Measure.bind_apply hs (κ ^ n).aemeasurable, hπ.pow_comp n]
   have hconv := tendsto_lintegral_of_dominated_convergence (μ := π) (fun _ ↦ 1)
-    (fun n ↦ (κ ^ n).measurable_coe hs) (fun n ↦ ae_of_all _ fun x ↦ hle n x s)
-    (by simp) (ae_of_all _ fun x ↦ hlim x s hs)
+    (fun n ↦ (κ ^ n).measurable_coe hs)
+    (fun n ↦ (hle n).mono fun _ hx ↦ (measure_mono (Set.subset_univ s)).trans hx)
+    (by simp) (hlim s hs)
   simp only [hstat, MeasureTheory.lintegral_const, measure_univ, mul_one] at hconv
   exact tendsto_nhds_unique tendsto_const_nhds hconv
 

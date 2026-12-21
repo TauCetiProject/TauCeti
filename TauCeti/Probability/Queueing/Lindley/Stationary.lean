@@ -152,8 +152,8 @@ theorem invariant_lindleyKernel_of_tendsto_atBot (hind : iIndepFun ξ P)
     filter_upwards [hlim] with ω hω
     exact lt_ciSup_iff (bddAbove_range_of_tendsto_atTop_atBot hω)
   · intro ν hν hinv
-    exact hinv.eq_of_tendsto_pow_apply (fun _ _ _ ↦ prob_le_one)
-      (fun x _ hs ↦ hind.tendsto_pow_lindleyKernel_apply hid hlim x hs)
+    exact hinv.eq_of_tendsto_pow_apply (fun _ ↦ ae_of_all _ fun _ ↦ prob_le_one)
+      (fun _ hs ↦ ae_of_all _ fun x ↦ hind.tendsto_pow_lindleyKernel_apply hid hlim x hs)
 
 /-- **The stationary law for negative drift.** For i.i.d. increments with negative mean the
 Lindley kernel has a unique invariant probability. Its strict tail equals the ruin probability

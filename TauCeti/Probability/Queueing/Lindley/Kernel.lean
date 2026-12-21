@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.MeasureTheory.Order.Lattice
 public import Mathlib.MeasureTheory.Group.Arithmetic
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Kernel.Randomization
 
@@ -97,14 +96,14 @@ theorem bind_lindleyKernel (ν m : Measure α) :
 
 end Max
 
-variable [SemilatticeSup α] [TopologicalSpace α] [OpensMeasurableSpace α] [ClosedIciTopology α]
+variable [SemilatticeSup α]
 
 /-- Every transition lands in the nonnegative cone, even from a negative state. -/
-theorem ae_nonneg_lindleyKernel (m : Measure α) (x : α) :
+theorem ae_nonneg_lindleyKernel (m : Measure α) (x : α) (hzero : MeasurableSet (Set.Ici (0 : α))) :
     ∀ᵐ y ∂m.lindleyKernel x, 0 ≤ y := by
   rw [lindleyKernel_def]
   by_cases h : Measurable fun p : α × α ↦ max (p.1 + p.2) 0
-  · rw [Kernel.map_apply _ h, ae_map_iff h.aemeasurable measurableSet_Ici]
+  · rw [Kernel.map_apply _ h, ae_map_iff h.aemeasurable hzero]
     exact ae_of_all _ fun _ ↦ le_sup_right
   · simp [Kernel.map_of_not_measurable _ h]
 
@@ -113,7 +112,7 @@ end MeasureTheory.Measure
 /-- An invariant measure for the Lindley transition is carried by the nonnegative cone. -/
 theorem ProbabilityTheory.Kernel.Invariant.ae_nonneg_lindleyKernel
     {α : Type*} [MeasurableSpace α] [Add α] [Zero α] [SemilatticeSup α]
-    [TopologicalSpace α] [OpensMeasurableSpace α] [ClosedIciTopology α]
-    {m ν : Measure α} (hν : m.lindleyKernel.Invariant ν) : ∀ᵐ x ∂ν, 0 ≤ x := by
+    {m ν : Measure α} (hν : m.lindleyKernel.Invariant ν) (hzero : MeasurableSet (Set.Ici (0 : α))) :
+    ∀ᵐ x ∂ν, 0 ≤ x := by
   rw [← hν.def]
-  exact Measure.ae_comp_of_ae_ae measurableSet_Ici (ae_of_all _ m.ae_nonneg_lindleyKernel)
+  exact Measure.ae_comp_of_ae_ae hzero (ae_of_all _ fun x ↦ m.ae_nonneg_lindleyKernel x hzero)
