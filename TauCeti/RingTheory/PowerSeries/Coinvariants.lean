@@ -7,10 +7,12 @@ module
 
 public import Mathlib.RingTheory.Regular.Free
 public import TauCeti.RingTheory.PowerSeries.Ideal
+import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Flat.TorsionFree
-import Mathlib.RingTheory.PowerSeries.Ideal
+import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import TauCeti.Algebra.Module.Torsion.Finite
-import TauCeti.RingTheory.PowerSeries.Jacobson
+import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.RingTheory.AdicCompletion.Regular.Basis
 
 /-!
 # Invariants and coinvariants of a power series module
@@ -20,9 +22,9 @@ the coinvariants are `M / XM`. Both are finite over the coefficient ring when it
 noetherian and the module is finite over the power series ring.
 
 The freeness criterion of Neukirch, Schmidt and Wingberg, *Cohomology of Number Fields*,
-§5.3, (5.3.19)–(5.3.20), works over any commutative coefficient ring for finitely presented
-modules. We use `Module.free_quotSMulTop_iff_free` and identify the quotient scalar action
-via `PowerSeries.quotientSpanXAlgEquiv`.
+§5.3, (5.3.19)–(5.3.20), works over any commutative coefficient ring for finitely generated
+modules. We lift a basis modulo `X`, using `X`-adic separatedness for linear independence
+and Nakayama's lemma for spanning.
 -/
 
 public section
@@ -32,41 +34,37 @@ namespace PowerSeries
 variable (R M : Type*) [CommRing R] [AddCommGroup M] [Module R⟦X⟧ M] [Module R M]
   [IsScalarTower R R⟦X⟧ M]
 
-/-- Reduction modulo `X` makes the power series ring finite over its coefficients. -/
-instance finite_quotient_span_X : Module.Finite R (R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}) :=
-  Module.Finite.equiv (quotientSpanXAlgEquiv R R).symm.toLinearEquiv
-
 /-- The coinvariants of a finite power series module are finite over the coefficients. -/
 instance finite_quotSMulTop_X [Module.Finite R⟦X⟧ M] :
     Module.Finite R (QuotSMulTop (X : R⟦X⟧) M) :=
   (Module.isTorsionBy_quotient_element_smul M (X : R⟦X⟧)).finite_of_finite_quotient
 
-/-- Over a noetherian coefficient ring the invariants are also finitely generated. -/
-instance finite_torsionBy_X [IsNoetherianRing R] [Module.Finite R⟦X⟧ M] :
+/-- The invariants of a noetherian power series module are finite over the coefficients. -/
+instance finite_torsionBy_X [IsNoetherian R⟦X⟧ M] :
     Module.Finite R (Submodule.torsionBy R⟦X⟧ M X) :=
   (Submodule.torsionBy_isTorsionBy (M := M) (X : R⟦X⟧)).finite_of_finite_quotient
 
-/-- A finitely presented power series module is free exactly when its invariants vanish
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- A finitely generated power series module is free exactly when its invariants vanish
 and its coinvariants are free over the coefficient ring. -/
-theorem free_iff_torsionBy_X_eq_bot_and_free_quotSMulTop [Module.FinitePresentation R⟦X⟧ M] :
+theorem free_iff_torsionBy_X_eq_bot_and_free_quotSMulTop [Module.Finite R⟦X⟧ M] :
     Module.Free R⟦X⟧ M ↔
       Submodule.torsionBy R⟦X⟧ M X = ⊥ ∧ Module.Free R (QuotSMulTop (X : R⟦X⟧) M) := by
-  let Q := R⟦X⟧ ⧸ Ideal.span {(X : R⟦X⟧)}
-  let e := (quotientSpanXAlgEquiv R R).symm.toRingEquiv
-  have := RingHomInvPair.of_ringEquiv e
-  have := RingHomInvPair.of_ringEquiv_symm e
-  let E : QuotSMulTop (X : R⟦X⟧) M ≃ₛₗ[(e : R →+* Q)] QuotSMulTop (X : R⟦X⟧) M :=
-    { AddEquiv.refl _ with
-      map_smul' := fun a m ↦ by
-        have he : (e : R →+* Q) a = Ideal.Quotient.mk _ (C a) :=
-          quotientSpanXAlgEquiv_symm_apply a
-        rw [he, Module.IsTorsionBy.mk_smul (Module.isTorsionBy_quotient_element_smul M (X : R⟦X⟧)),
-          ← algebraMap_eq, algebraMap_smul]
-        rfl }
-  rw [← isSMulRegular_iff_torsionBy_eq_bot, Module.Free.iff_of_equiv E]
-  have hX : (X : R⟦X⟧) ∈ Ring.jacobson R⟦X⟧ := mem_jacobson_iff.mpr (by simp)
-  refine ⟨fun _ ↦ ⟨Module.Flat.isSMulRegular_of_nonZeroDivisors ?_, inferInstance⟩,
-    fun ⟨h, hf⟩ ↦ (Module.free_quotSMulTop_iff_free _ _ hX h).mp hf⟩
-  exact mem_nonZeroDivisors_iff_left.mpr fun _ h ↦ X_mul_cancel (h.trans (mul_zero X).symm)
+  let I := Ideal.span {(X : R⟦X⟧)}
+  rw [← isSMulRegular_iff_torsionBy_eq_bot,
+    Module.Free.iff_of_equiv (quotSMulTopXSemilinearEquiv R M)]
+  constructor
+  · intro
+    exact ⟨Module.Flat.isSMulRegular_of_nonZeroDivisors
+      (MvPowerSeries.X_mem_nonZeroDivisors (i := ())), inferInstance⟩
+  rintro ⟨h, hf⟩
+  let b := (Module.Free.chooseBasis (R⟦X⟧ ⧸ I) (QuotSMulTop (X : R⟦X⟧) M)).map
+    (QuotSMulTop.quotSpanSingletonSMulTopEquiv (X : R⟦X⟧) M).symm
+  choose v hv using fun i ↦ Submodule.Quotient.mk_surjective _ (b i)
+  refine Module.Free.of_basis (Module.Basis.mk (b.linearIndependent_lift v hv rfl h) ?_)
+  apply Submodule.le_of_map_mkQ_le_map_mkQ_of_le_jacobson Module.Finite.fg_top
+    (IsAdicComplete.le_jacobson I)
+  rw [Submodule.map_mkQ_span_eq_restrictScalars_span (J := I) hv, b.span_eq]
+  exact le_top
 
 end PowerSeries
