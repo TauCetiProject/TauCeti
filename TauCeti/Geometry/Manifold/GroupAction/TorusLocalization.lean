@@ -147,27 +147,32 @@ exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul
   -- The data of the localization theorem for the continuous action.
   let V : SubMulAction (ι → sphere (0 : ℂ) 1) N := ⟨W, fun t y hy ↦ (hWK t y).2 hy⟩
   let F := SubMulAction.fixedPoints (ι → sphere (0 : ℂ) 1) N
-  let i : F →[ι → sphere (0 : ℂ) 1] V :=
-    { toFun := fun x ↦ ⟨x, hFW (SubMulAction.mem_fixedPoints.1 x.property)⟩
-      map_smul' := fun _ _ ↦ rfl }
+  let i : F →[ι → sphere (0 : ℂ) 1] V := SubMulAction.inclusionOfLE fun _ hx ↦
+    hFW (SubMulAction.mem_fixedPoints.1 hx)
   let r' : V →[ι → sphere (0 : ℂ) 1] F :=
     { toFun := fun w ↦ ⟨r w, SubMulAction.mem_fixedPoints.2 (r w).property⟩
       map_smul' := fun t w ↦ by
         rw [SubMulAction.fixedPoints.smul_eq_self]
         exact Subtype.ext (hrsmul t w _) }
-  have hi : Continuous i := continuous_subtypeVal.subtype_mk _
+  have hi' : ⇑i = Set.inclusion _ := SubMulAction.coe_inclusionOfLE _
+  have hi : Continuous i := hi' ▸ continuous_inclusion _
   have hr' : Continuous r' := (continuous_subtypeVal.comp r.continuous).subtype_mk _
   -- `↥V` and `↥W` are both the subtype of `W`, `↥F` is the subtype of `MulAction.fixedPoints`
-  -- (`SubMulAction.coe_fixedPoints`), and `i` and `r'` are `inclusion hFW` and `r` with their
-  -- values repackaged in these subtypes, all definitionally. So `r' (i v)` is
-  -- `r (inclusion hFW ⟨v, _⟩)` and `hr` gives `hri`, and `i ∘ r'` is `(inclusion hFW).comp r`,
-  -- along which `Hr` is cast.
+  -- (`SubMulAction.coe_fixedPoints`), and `r'` is `r` with its values repackaged, all
+  -- definitionally; `i` is `inclusion hFW` by `hi'`. So `r' (i v)` is `r (inclusion hFW ⟨v, _⟩)`
+  -- and `hr` gives `hri`, `i ∘ r'` is `(inclusion hFW).comp r`, along which `Hr` is cast, and
+  -- the inclusion of `F` through `V` is that of `F`, which identifies the conclusions.
   have hri (v : F) : r' (i v) = v := by
+    rw [hi']
     have := congrArg Subtype.val (hr ⟨v, SubMulAction.mem_fixedPoints.1 v.property⟩)
     exact Subtype.ext this
-  have hir : (⟨i ∘ r', hi.comp hr'⟩ : C(V, V)) = (ContinuousMap.inclusion hFW).comp r := rfl
-  exact exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hWo
-    (fun v hv ↦ hFW hv) SubMulAction.fixedPoints.smul_eq_self i r' hi hr' hri
-    (Hr.toHomotopy.cast hir.symm rfl) fun s t v ↦ Subtype.ext (hH s t v _)
+  have hir : (⟨i ∘ r', hi.comp hr'⟩ : C(V, V)) = (ContinuousMap.inclusion hFW).comp r :=
+    ContinuousMap.ext fun _ ↦ by rw [ContinuousMap.coe_mk, Function.comp_apply, hi']; rfl
+  have hVi : V.subtype.comp i = F.subtype := by ext; simp [hi']
+  obtain ⟨l, hl, hloc⟩ :=
+    exists_forall_ne_zero_mul_eq_zero_and_exists_singularCohomologyAlgHom_eq_fst_mul V hWo
+      (fun v hv ↦ hFW hv) SubMulAction.fixedPoints.smul_eq_self i r' hi hr' hri
+      (Hr.toHomotopy.cast hir.symm rfl) fun s t v ↦ Subtype.ext (hH s t v _)
+  exact ⟨l, hl, fun n ↦ by simpa only [hVi] using hloc n⟩
 
 end TauCeti.ComplexProjectiveSpace
