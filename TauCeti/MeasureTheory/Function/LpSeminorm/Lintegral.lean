@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Order.Filter.AtTopBot.CompleteLattice
 
 /-!
 # The `Lᵖ` integral is bounded by the `p`-th power of the `Lᵖ` seminorm
@@ -52,8 +53,9 @@ extended norm has lower integral `∞` (`MeasureTheory.lintegral_enorm_add_sq_eq
 The same identification gives monotone convergence for the seminorm: the `Lᵖ` seminorm of the
 supremum of an increasing sequence of functions with values in `[0, ∞]` is the supremum of their
 seminorms (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm`), also for `p = ∞`. The same holds for a
-family indexed by a directed order, possibly uncountable, through its running suprema
-`⨆ t ≤ T, f t` (`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le`). Fatou's lemma bounds
+family indexed by a directed order, possibly uncountable, whose filter `atTop` is countably
+generated, through its running suprema `⨆ t ≤ T, f t` when these are almost everywhere measurable
+(`MeasureTheory.eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le`). Fatou's lemma bounds
 the seminorm of an almost everywhere limit of such functions by the `liminf` of their seminorms
 (`MeasureTheory.eLpNorm_le_liminf_eLpNorm_of_ae_tendsto`), also for `p = ∞`. More generally, a
 function dominated almost everywhere by the pointwise `liminf` of such functions has seminorm at
@@ -191,33 +193,10 @@ theorem eLpNorm_iSup_eq_iSup_eLpNorm {f : ℕ → α → ℝ≥0∞} (hf : ∀ n
     (hmono.mono fun x hx m n hmn ↦ ENNReal.rpow_le_rpow (hx hmn) hr.le),
     ENNReal.iSup_rpow_of_pos (by positivity)]
 
-omit [MeasurableSpace α] in
-/-- In a directed order whose filter `atTop` is countably generated, the supremum over all indices
-of a family of functions is the supremum of its running suprema along one increasing sequence. -/
-private theorem exists_seq_iSup_eq_iSup_biSup_le {ι : Type*} [Preorder ι] [Nonempty ι]
-    [IsDirectedOrder ι] [(atTop : Filter ι).IsCountablyGenerated] (f : ι → α → ℝ≥0∞) :
-    ∃ u : ℕ → ι, Monotone u ∧ Tendsto u atTop atTop ∧
-      (fun x ↦ ⨆ t, f t x) = fun x ↦ ⨆ n, ⨆ t ≤ u n, f t x := by
-  obtain ⟨u, hu_mono, hu⟩ := exists_seq_monotone_tendsto_atTop_atTop ι
-  refine ⟨u, hu_mono, hu, funext fun x ↦ ?_⟩
-  have hmono : Monotone fun T ↦ ⨆ t ≤ T, f t x := fun _ _ h ↦ biSup_mono fun _ ht ↦ ht.trans h
-  rw [hmono.iSup_comp_tendsto_atTop hu, biSup_le_eq_iSup]
-
-/-- The supremum of a family of functions indexed by a directed order is almost everywhere
-measurable as soon as its running suprema `⨆ t ≤ T, f t` are. The index need not be countable. -/
-theorem aemeasurable_iSup_of_forall_biSup_le {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
-    [(atTop : Filter ι).IsCountablyGenerated] {f : ι → α → ℝ≥0∞}
-    (hf : ∀ T, AEMeasurable (fun x ↦ ⨆ t ≤ T, f t x) μ) :
-    AEMeasurable (fun x ↦ ⨆ t, f t x) μ := by
-  cases isEmpty_or_nonempty ι
-  · simp
-  obtain ⟨u, -, -, h⟩ := exists_seq_iSup_eq_iSup_biSup_le f
-  rw [h]
-  exact AEMeasurable.iSup fun n ↦ hf (u n)
-
 /-- **Monotone convergence for the `Lᵖ` seminorm of a running supremum.** For a family of functions
-with values in `[0, ∞]` indexed by a directed order, the `Lᵖ` seminorm of the supremum over all
-indices is the supremum over `T` of the `Lᵖ` seminorms of the running suprema `⨆ t ≤ T, f t`.
+with values in `[0, ∞]` indexed by a directed order whose filter `atTop` is countably generated, and
+whose running suprema `⨆ t ≤ T, f t` are almost everywhere measurable, the `Lᵖ` seminorm of the
+supremum over all indices is the supremum over `T` of the `Lᵖ` seminorms of the running suprema.
 The index need not be countable. -/
 theorem eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
     [(atTop : Filter ι).IsCountablyGenerated] {f : ι → α → ℝ≥0∞}
@@ -225,7 +204,9 @@ theorem eLpNorm_iSup_eq_iSup_eLpNorm_biSup_le {ι : Type*} [Preorder ι] [IsDire
     eLpNorm (fun x ↦ ⨆ t, f t x) p μ = ⨆ T, eLpNorm (fun x ↦ ⨆ t ≤ T, f t x) p μ := by
   cases isEmpty_or_nonempty ι
   · simp
-  obtain ⟨u, hu_mono, hu, h⟩ := exists_seq_iSup_eq_iSup_biSup_le f
+  obtain ⟨u, hu_mono, hu, h⟩ := TauCeti.exists_seq_iSup_eq_iSup_biSup_le f
+  replace h : (fun x ↦ ⨆ t, f t x) = fun x ↦ ⨆ n, ⨆ t ≤ u n, f t x := by
+    simpa only [funext_iff, iSup_apply] using h
   have hmono (x : α) {S T : ι} (hST : S ≤ T) : ⨆ t ≤ S, f t x ≤ ⨆ t ≤ T, f t x :=
     biSup_mono fun _ ht ↦ ht.trans hST
   have hmono' : Monotone fun T ↦ eLpNorm (fun x ↦ ⨆ t ≤ T, f t x) p μ := fun S T hST ↦

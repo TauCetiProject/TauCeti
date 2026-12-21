@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
-public import Mathlib.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.UniformIntegrable
-import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
 import TauCeti.Topology.Order.Cadlag
 
@@ -29,16 +27,18 @@ surely.
 * `TauCeti.IsSquareIntegrable X ℱ μ`: `X` is a martingale for `ℱ` and `μ`, with càdlàg paths and
   bounded in `L²`.
 * Algebra: `IsSquareIntegrable.add`, `.sub`, `.neg`, `.const_smul`, the zero process
-  `isSquareIntegrable_zero`, constants `isSquareIntegrable_const` and
-  `isSquareIntegrable_const_fun`, and images by continuous linear maps
-  `IsSquareIntegrable.continuousLinearMap_comp`.
+  `MeasureTheory.Filtration.isSquareIntegrable_zero`, constants
+  `MeasureTheory.Filtration.isSquareIntegrable_const` and
+  `MeasureTheory.StronglyMeasurable.isSquareIntegrable_const_fun`, and images by continuous linear
+  maps `IsSquareIntegrable.continuousLinearMap_comp`.
 * Values: `IsSquareIntegrable.memLp_two`, `IsSquareIntegrable.uniformIntegrable`, and the
   submartingale `‖X‖²` (`IsSquareIntegrable.submartingale_sq_norm`).
-* Doob's `L²` inequality `E[sup_t ‖X_t‖²] ≤ 4 sup_t E[‖X_t‖²]`
+* For a finite measure and a second-countable linearly ordered time set with its order topology,
+  Doob's `L²` inequality `E[sup_t ‖X_t‖²] ≤ 4 sup_t E[‖X_t‖²]`
   (`IsSquareIntegrable.lintegral_iSup_eNorm_sq_le`), whose left side is finite
   (`IsSquareIntegrable.lintegral_iSup_eNorm_sq_lt_top`), so that almost every path is bounded
   (`IsSquareIntegrable.ae_iSup_eNorm_lt_top`).
-* Constructions: a càdlàg version of `t ↦ E[ξ | ℱ_t]` with `ξ ∈ L²`
+* Constructions: a strongly adapted càdlàg version of `t ↦ E[ξ | ℱ_t]` with `ξ ∈ L²`
   (`MeasureTheory.StronglyAdapted.isSquareIntegrable_of_ae_eq_condExp`), and a càdlàg martingale
   stopped at a fixed time at which its value is in `L²`
   (`MeasureTheory.Martingale.isSquareIntegrable_const_min`). When the index has a last time, a
@@ -92,27 +92,29 @@ theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_of_eLpNorm_le (hX : M
   ⟨hX, hc, (iSup_le hle).trans_lt hC.lt_top⟩
 
 /-- The zero process is a square-integrable martingale. -/
-theorem isSquareIntegrable_zero (ℱ : Filtration ι mΩ) (μ : Measure Ω) :
-    IsSquareIntegrable (0 : ι → Ω → E) ℱ μ :=
+@[simp]
+theorem _root_.MeasureTheory.Filtration.isSquareIntegrable_zero (ℱ : Filtration ι mΩ)
+    (μ : Measure Ω) : IsSquareIntegrable (0 : ι → Ω → E) ℱ μ :=
   (martingale_zero E ℱ μ).isSquareIntegrable_of_eLpNorm_le (fun _ ↦ .const) ENNReal.zero_ne_top
     fun _ ↦ by simp
 
 /-- A process constant in time and in `ω` is a square-integrable martingale for a finite measure. -/
-theorem isSquareIntegrable_const (ℱ : Filtration ι mΩ) (μ : Measure Ω) [IsFiniteMeasure μ]
-    (c : E) : IsSquareIntegrable (fun _ _ ↦ c) ℱ μ :=
+@[simp]
+theorem _root_.MeasureTheory.Filtration.isSquareIntegrable_const (ℱ : Filtration ι mΩ)
+    (μ : Measure Ω) [IsFiniteMeasure μ] (c : E) : IsSquareIntegrable (fun _ _ ↦ c) ℱ μ :=
   (martingale_const ℱ μ c).isSquareIntegrable_of_eLpNorm_le (fun _ ↦ .const)
     (memLp_const c).eLpNorm_ne_top fun _ ↦ le_rfl
 
-/-- A process constant in time, equal to an initially measurable random variable in `L²`, is a
-square-integrable martingale. -/
-theorem isSquareIntegrable_const_fun {ι : Type*} [PartialOrder ι] [OrderBot ι]
-    [TopologicalSpace ι] {ℱ : Filtration ι mΩ} [IsFiniteMeasure μ] {ξ : Ω → E}
-    (hξ : StronglyMeasurable[ℱ ⊥] ξ) (hξ2 : MemLp ξ 2 μ) :
+/-- For a finite measure, a process constant in time, equal to a random variable in `L²` which is
+strongly measurable for the initial σ-algebra `ℱ ⊥`, is a square-integrable martingale. -/
+theorem _root_.MeasureTheory.StronglyMeasurable.isSquareIntegrable_const_fun [OrderBot ι]
+    [IsFiniteMeasure μ] {ξ : Ω → E} (hξ : StronglyMeasurable[ℱ ⊥] ξ) (hξ2 : MemLp ξ 2 μ) :
     IsSquareIntegrable (fun _ : ι ↦ ξ) ℱ μ :=
   (martingale_const_fun ℱ μ hξ (hξ2.integrable one_le_two)).isSquareIntegrable_of_eLpNorm_le
     (fun _ ↦ .const) hξ2.eLpNorm_ne_top fun _ ↦ le_rfl
 
-/-- A càdlàg version of the martingale `t ↦ E[ξ | ℱ_t]` closed by `ξ ∈ L²` is square integrable. -/
+/-- A strongly adapted càdlàg version of the martingale `t ↦ E[ξ | ℱ_t]` closed by `ξ ∈ L²` is
+square integrable. -/
 theorem _root_.MeasureTheory.StronglyAdapted.isSquareIntegrable_of_ae_eq_condExp
     [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] (hX : StronglyAdapted ℱ X)
     (hc : ∀ ω, IsCadlag (X · ω)) {ξ : Ω → E} (hξ : MemLp ξ 2 μ)
@@ -135,8 +137,8 @@ theorem uniformIntegrable [IsFiniteMeasure μ] (hX : IsSquareIntegrable X ℱ μ
   uniformIntegrable_of_eLpNorm_le ENNReal.one_lt_two hX.iSup_eLpNorm_lt_top.ne
     (le_iSup fun t ↦ eLpNorm (X t) 2 μ)
 
-/-- An adapted process with càdlàg paths which is a modification of a square-integrable martingale
-is a square-integrable martingale. -/
+/-- A strongly adapted process with càdlàg paths which is a modification of a square-integrable
+martingale is a square-integrable martingale. -/
 theorem congr [CompleteSpace E] (hX : IsSquareIntegrable X ℱ μ) (hY : StronglyAdapted ℱ Y)
     (hc : ∀ ω, IsCadlag (Y · ω)) (h : ∀ t, X t =ᵐ[μ] Y t) : IsSquareIntegrable Y ℱ μ :=
   (hX.martingale.congr hY h).isSquareIntegrable_of_eLpNorm_le hc hX.iSup_eLpNorm_lt_top.ne
@@ -177,10 +179,8 @@ theorem continuousLinearMap_comp [CompleteSpace E] [CompleteSpace F]
   (L.martingale_comp hX.martingale).isSquareIntegrable_of_eLpNorm_le
     (fun ω ↦ (hX.isCadlag ω).continuous_comp L.continuous)
     (ENNReal.mul_ne_top eNorm_ne_top hX.iSup_eLpNorm_lt_top.ne) fun t ↦
-      (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'
-        (L.continuous.comp_aestronglyMeasurable (hX.memLp_two t).aestronglyMeasurable)
-        (ae_of_all _ fun ω ↦ L.le_opENorm (X t ω)) 2).trans <|
-          mul_le_mul_right (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t) _
+      L.eLpNorm_comp_le.trans <|
+        mul_le_mul_right (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t) _
 
 /-- The squared norm of a square-integrable martingale is a submartingale. -/
 theorem submartingale_sq_norm [CompleteSpace E] (hX : IsSquareIntegrable X ℱ μ) :
@@ -192,8 +192,7 @@ end IsSquareIntegrable
 
 /-- When the index has a last time, a martingale with càdlàg paths is square integrable if and only
 if its last value is in `L²`. -/
-theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_top {ι : Type*}
-    [PartialOrder ι] [OrderTop ι] [TopologicalSpace ι] {ℱ : Filtration ι mΩ} {X : ι → Ω → E}
+theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_top [OrderTop ι]
     [CompleteSpace E] (hX : Martingale X ℱ μ) (hc : ∀ ω, IsCadlag (X · ω)) :
     IsSquareIntegrable X ℱ μ ↔ MemLp (X ⊤) 2 μ :=
   ⟨fun h ↦ h.memLp_two ⊤, fun h ↦ hX.isSquareIntegrable_of_eLpNorm_le hc h.eLpNorm_ne_top
@@ -220,7 +219,8 @@ namespace IsSquareIntegrable
 variable [OrderTopology ι] [SecondCountableTopology ι] [IsFiniteMeasure μ] [CompleteSpace E]
 
 /-- **Doob's `L²` inequality** for a square-integrable martingale:
-`E[sup_t ‖X_t‖²] ≤ 4 sup_t E[‖X_t‖²]`, the suprema being over all times. -/
+`E[sup_t ‖X_t‖²] ≤ 4 sup_t E[‖X_t‖²]`, the suprema being over all times. The times form a
+second-countable linear order with its order topology, and the measure is finite. -/
 theorem lintegral_iSup_eNorm_sq_le (hX : IsSquareIntegrable X ℱ μ) :
     ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ 2 ∂μ ≤ 4 * ⨆ t, ∫⁻ ω, ‖X t ω‖ₑ ^ 2 ∂μ := by
   have hconst : ENNReal.ofReal (2 / (2 - 1)) ^ (2 : ℝ) = 4 := by norm_num
@@ -228,7 +228,8 @@ theorem lintegral_iSup_eNorm_sq_le (hX : IsSquareIntegrable X ℱ μ) :
     (ae_of_all _ fun ω ↦ (hX.isCadlag ω).isRightContinuous) one_lt_two
 
 /-- The squared supremum over all times of the norm of a square-integrable martingale has finite
-integral. -/
+integral, for a finite measure and times in a second-countable linear order with its order
+topology. -/
 theorem lintegral_iSup_eNorm_sq_lt_top (hX : IsSquareIntegrable X ℱ μ) :
     ∫⁻ ω, (⨆ t, ‖X t ω‖ₑ) ^ 2 ∂μ < ∞ := by
   refine hX.lintegral_iSup_eNorm_sq_le.trans_lt (ENNReal.mul_lt_top (by simp) ?_)
@@ -236,7 +237,8 @@ theorem lintegral_iSup_eNorm_sq_lt_top (hX : IsSquareIntegrable X ℱ μ) :
   rw [lintegral_enorm_pow_eq_eLpNorm_pow two_ne_zero (hX.memLp_two t).aestronglyMeasurable]
   exact pow_le_pow_left (le_iSup (fun t ↦ eLpNorm (X t) 2 μ) t) 2
 
-/-- Almost every path of a square-integrable martingale is bounded. -/
+/-- Almost every path of a square-integrable martingale is bounded, for a finite measure and times
+in a second-countable linear order with its order topology. -/
 theorem ae_iSup_eNorm_lt_top (hX : IsSquareIntegrable X ℱ μ) :
     ∀ᵐ ω ∂μ, ⨆ t, ‖X t ω‖ₑ < ∞ := by
   have hmeas := hX.martingale.aemeasurable_iSup_eNorm_of_isRightContinuous
