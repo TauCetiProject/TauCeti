@@ -268,6 +268,15 @@ lemma exists_smul_mem_fd_left (z : ℍ) :
 /-- The point `2 i` of the upper half-plane. -/
 def twoI : ℍ := ⟨2 * Complex.I, by simp⟩
 
+@[simp]
+theorem coe_twoI : (twoI : ℂ) = 2 * Complex.I := by simp [twoI]
+
+@[simp]
+theorem twoI_re : twoI.re = 0 := by simp [twoI, UpperHalfPlane.re]
+
+@[simp]
+theorem twoI_im : twoI.im = 2 := by simp [twoI, UpperHalfPlane.im]
+
 /-- `2 i` lies in the open fundamental domain, so only `±1` in `SL(2, ℤ)` fix it. -/
 theorem twoI_mem_fdo : twoI ∈ 𝒟ᵒ := by
   refine ⟨?_, ?_⟩ <;> norm_num [twoI, Complex.normSq_apply, UpperHalfPlane.re]

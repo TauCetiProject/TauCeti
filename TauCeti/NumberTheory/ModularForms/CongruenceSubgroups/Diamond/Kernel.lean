@@ -12,14 +12,14 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Basi
 # The kernel of the analytic diamond action
 
 On the upper half-plane quotient by Γ₁(N), precisely the units ±1 act trivially.
-The class of `2 i` already detects this (`TauCeti.units_smul_twoI_eq_self_iff`).
+The class of any point of the open fundamental domain already detects this
+(`TauCeti.units_smul_mk_eq_self_iff_of_mem_fdo`).
 Consequently two diamonds agree on the curve exactly when their indices agree up to sign.
 -/
 
 public section
 
 open UpperHalfPlane CongruenceSubgroup
-open TauCeti.ModularGroup (twoI twoI_mem_fdo)
 open scoped MatrixGroups Modular
 
 namespace TauCeti
@@ -27,6 +27,7 @@ namespace TauCeti
 variable (N : ℕ)
 
 /-- The diamond of `-1` acts trivially on Γ₁(N) ∖ ℍ, since `-1 ∈ SL(2, ℤ)` acts trivially on ℍ. -/
+@[simp]
 theorem gamma1QuotientDiamond_neg_one :
     gamma1QuotientDiamond N (X := ℍ) (-1) = 1 := by
   rw [← Gamma0Map_toHomUnits_negOne]
@@ -36,15 +37,21 @@ theorem gamma1QuotientDiamond_neg_one :
     rw [gamma1QuotientDiamond_apply_mk, Gamma0.coe_negOne, ModularGroup.SL_neg_smul,
       one_smul, Equiv.Perm.one_apply]
 
-/-- A diamond fixes the class of `2 i` in Γ₁(N) ∖ ℍ exactly when its index is a sign. -/
-theorem units_smul_twoI_eq_self_iff (d : (ZMod N)ˣ) :
-    d • (⟦twoI⟧ : MulAction.orbitRel.Quotient (Gamma1 N) ℍ) = ⟦twoI⟧ ↔ d = 1 ∨ d = -1 := by
+/-- The unit `-1` acts trivially on Γ₁(N) ∖ ℍ. -/
+@[simp]
+theorem neg_one_smul_gamma1Quotient (q : MulAction.orbitRel.Quotient (Gamma1 N) ℍ) :
+    (-1 : (ZMod N)ˣ) • q = q := by
+  rw [← gamma1QuotientDiamond_apply, gamma1QuotientDiamond_neg_one, Equiv.Perm.one_apply]
+
+/-- A diamond fixes the class in Γ₁(N) ∖ ℍ of a point of the open fundamental domain exactly
+when its index is a sign. -/
+theorem units_smul_mk_eq_self_iff_of_mem_fdo {z : ℍ} (hz : z ∈ 𝒟ᵒ) (d : (ZMod N)ˣ) :
+    d • (⟦z⟧ : MulAction.orbitRel.Quotient (Gamma1 N) ℍ) = ⟦z⟧ ↔ d = 1 ∨ d = -1 := by
   constructor
   · intro h
-    obtain ⟨γ, hγ, hfix⟩ := (units_smul_gamma1Quotient_mk_eq_self_iff N d twoI).mp h
+    obtain ⟨γ, hγ, hfix⟩ := (units_smul_gamma1Quotient_mk_eq_self_iff N d z).mp h
     rw [← hγ]
-    rcases ModularGroup.eq_one_or_neg_one_of_mem_fdo_mem_fdo twoI_mem_fdo
-      (hfix.symm ▸ twoI_mem_fdo) with hp | hm
+    rcases ModularGroup.eq_one_or_neg_one_of_mem_fdo_mem_fdo hz (hfix.symm ▸ hz) with hp | hm
     · left
       rw [show γ = 1 from Subtype.ext hp, map_one]
     · right
@@ -52,12 +59,12 @@ theorem units_smul_twoI_eq_self_iff (d : (ZMod N)ˣ) :
         Subtype.ext (hm.trans (Gamma0.coe_negOne N).symm), Gamma0Map_toHomUnits_negOne]
   · rintro (rfl | rfl)
     · exact one_smul _ _
-    · rw [← gamma1QuotientDiamond_apply, gamma1QuotientDiamond_neg_one, Equiv.Perm.one_apply]
+    · exact neg_one_smul_gamma1Quotient N _
 
 /-- The kernel of the diamond action on Γ₁(N) ∖ ℍ consists of the two signs, which may coincide. -/
 theorem gamma1QuotientDiamond_eq_one_iff (d : (ZMod N)ˣ) :
     gamma1QuotientDiamond N (X := ℍ) d = 1 ↔ d = 1 ∨ d = -1 := by
-  refine ⟨fun h ↦ (units_smul_twoI_eq_self_iff N d).mp ?_, ?_⟩
+  refine ⟨fun h ↦ (units_smul_mk_eq_self_iff_of_mem_fdo N ModularGroup.twoI_mem_fdo d).mp ?_, ?_⟩
   · rw [← gamma1QuotientDiamond_apply, h, Equiv.Perm.one_apply]
   · rintro (rfl | rfl)
     · exact map_one _
