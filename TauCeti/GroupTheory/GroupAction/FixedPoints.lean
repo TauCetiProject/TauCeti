@@ -150,6 +150,14 @@ theorem mem_fixedPoints_quotient_iff {y : fixedPoints H α} :
     exact Subtype.ext <| by
       simpa only [coe_quotient_smul_fixedPoints, coe_smul_fixedPoints_of_normal] using hy g
 
+variable {G α} {H : Subgroup G} [H.Normal] in
+/-- Translation by an ambient group element preserves membership in the fixed points of a
+normal subgroup. -/
+@[simp high]
+theorem smul_mem_fixedPoints_iff_of_normal (g : G) (x : α) :
+    g • x ∈ fixedPoints H α ↔ x ∈ fixedPoints H α :=
+  (fixedPointsSubMulOfNormal (H := H) (α := α)).smul_mem_iff' g
+
 variable {G α} {K : Subgroup G} {ι : Type*} {f : ι → G} {S : Set ι} in
 /-- A point is fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
 exponentials of the elements of a subspace of a Lie algebra, exactly when it is fixed by `f a` for
@@ -393,6 +401,12 @@ section Group
 
 variable {G : Type*} [Group G] {α : Type*} [Group α] [MulDistribMulAction G α]
 variable {H : Subgroup G} [H.Normal]
+
+/-- Translation by an ambient group element preserves membership in the fixed subgroup of a
+normal subgroup. The high priority precedes unfolding with `FixedPoints.mem_subgroup`. -/
+@[simp high] theorem _root_.FixedPoints.smul_mem_subgroup_iff_of_normal (g : G) (a : α) :
+    g • a ∈ FixedPoints.subgroup H α ↔ a ∈ FixedPoints.subgroup H α :=
+  smul_mem_fixedPoints_iff_of_normal g a
 
 /-- The ambient group acts by automorphisms on the fixed subgroup of a normal subgroup. -/
 instance mulDistribMulActionFixedPointsSubgroup :

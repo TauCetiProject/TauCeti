@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.Data.ZMod.Defs
-import Mathlib.Algebra.Group.Subgroup.Actions
+public import Mathlib.Algebra.Group.Subgroup.Actions
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import Mathlib.Tactic.Group
 
@@ -521,6 +521,18 @@ end MulAut
 
 namespace Subgroup
 
+/-- Ambient conjugation on a normal subgroup `W` preserves the restriction to `W` of any
+normal subgroup `U`. -/
+@[simp]
+theorem map_conjNormal_subgroupOf {G : Type*} [Group G] {U W : Subgroup G}
+    [U.Normal] [W.Normal] (g : G) :
+    (U.subgroupOf W).map (MulAut.conjNormal (H := W) g : W →* W) = U.subgroupOf W := by
+  rw [← MulEquiv.toMonoidHom_eq_coe]
+  ext x
+  simp only [mem_map_equiv, mem_subgroupOf, MulAut.conjNormal_symm_apply]
+  exact ⟨fun hx ↦ by simpa [mul_assoc] using ‹U.Normal›.conj_mem _ hx g,
+    fun hx ↦ ‹U.Normal›.conj_mem' _ hx g⟩
+
 open scoped Pointwise
 
 section ConjugationAction
@@ -630,6 +642,16 @@ theorem subgroupOf_conjAct_smul_mul_left_of_mem_normalizer {G : Type*} [Group G]
   exact iff_of_eq (congrArg (· ∈ Γ₂) (by simp only [mul_inv_rev, mul_assoc]))
 
 end Subgroup
+
+/-- The automorphism induced by an ambient element intertwines the restricted action of a
+normal subgroup with the action transported by conjugation on that subgroup. -/
+theorem TauCeti.toMulAut_trans_conjNormal {B Γ : Type*} [Group B] [Group Γ]
+    [MulDistribMulAction B Γ] {A : Subgroup B} [A.Normal] (b : B) (a : A) :
+    (MulDistribMulAction.toMulAut A Γ a).trans (MulDistribMulAction.toMulAut B Γ b) =
+      (MulDistribMulAction.toMulAut B Γ b).trans
+        (MulDistribMulAction.toMulAut A Γ (MulAut.conjNormal b a)) := by
+  ext g
+  simp [MulAut.conjNormal_apply, Subgroup.smul_def, mul_smul]
 
 namespace TauCeti.MulAction
 
