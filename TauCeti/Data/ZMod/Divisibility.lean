@@ -52,6 +52,8 @@ form a coset representative indexed by `Fin n` needs.
   modulo both `a` and `b`.
 * `ZMod.eq_of_castHom_eq_of_castHom_eq`: a residue modulo `lcm a b` is determined by its
   reductions modulo `a` and `b`.
+* `ZMod.isUnit_iff_isUnit_castHom_and_isUnit_castHom`: a residue modulo `N` with `a ∣ N`, `b ∣ N`
+  and `N ∣ a b` is a unit exactly when its reductions modulo `a` and `b` are.
 * `ZMod.eq_of_forall_cast_eq_of_prime_pow_dvd`: a residue modulo `n` is determined by its
   reductions modulo the prime powers dividing `n`.
 * `ZMod.units_eq_of_forall_unitsMap_eq_of_prime_pow_dvd`: the same for units, through
@@ -164,6 +166,19 @@ theorem eq_of_castHom_eq_of_castHom_eq {N a b : ℕ} (ha : a ∣ N) (hb : b ∣ 
   rw [map_intCast, map_intCast] at hxa hxb
   have h := congrArg (castHom hN (ZMod N)) (intCast_eq_intCast_lcm_iff.mpr ⟨hxa, hxb⟩)
   rwa [map_intCast, map_intCast] at h
+
+/-- **Units are detected by the reductions to two factors.** If `a ∣ N`, `b ∣ N` and `N ∣ a b`,
+a residue modulo `N` is a unit exactly when its reductions modulo `a` and modulo `b` are, since
+every prime factor of `N` divides `a` or `b`. Unlike the uniqueness statement
+`ZMod.eq_of_castHom_eq_of_castHom_eq`, the factors need not be coprime: `N = a b` is allowed. -/
+theorem isUnit_iff_isUnit_castHom_and_isUnit_castHom {N a b : ℕ} (ha : a ∣ N) (hb : b ∣ N)
+    (hN : N ∣ a * b) {x : ZMod N} :
+    IsUnit x ↔ IsUnit (castHom ha (ZMod a) x) ∧ IsUnit (castHom hb (ZMod b) x) := by
+  refine ⟨fun h ↦ ⟨h.map _, h.map _⟩, fun ⟨hxa, hxb⟩ ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := intCast_surjective x
+  rw [map_intCast, isUnit_intCast_iff_isCoprime] at hxa hxb
+  rw [isUnit_intCast_iff_isCoprime]
+  exact (hxa.mul_left hxb).of_isCoprime_of_dvd_left (by exact_mod_cast hN)
 
 /-- **A residue is determined by its reductions modulo prime powers.** Two residues modulo `n`
 whose reductions modulo every prime power `p ^ k` dividing `n` agree are equal: the Chinese
