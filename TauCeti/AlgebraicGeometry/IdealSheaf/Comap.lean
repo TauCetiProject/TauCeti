@@ -214,6 +214,6 @@ theorem comap_subschemeι_comp_comp {X' S S' : Scheme.{u}} (I : X.IdealSheafData
 of the complement for `K`. -/
 theorem compl_support_mul_comap_le_preimage {σ : X ⟶ X} (K : X.IdealSheafData) :
     (K * K.comap σ).support.compl ≤ σ ⁻¹ᵁ K.support.compl :=
-  (compl_support_mul_le_right K (K.comap σ)).trans (K.compl_support_comap σ).le
+  ((compl_support_mul K (K.comap σ)).le.trans inf_le_right).trans (K.compl_support_comap σ).le
 
 end AlgebraicGeometry.Scheme.IdealSheafData

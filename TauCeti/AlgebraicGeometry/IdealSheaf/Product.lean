@@ -53,16 +53,6 @@ theorem compl_support_mul {X : Scheme} (I J : X.IdealSheafData) :
   ext1
   simp
 
-/-- The nonvanishing locus of a product lies in that of its first factor. -/
-theorem compl_support_mul_le_left {X : Scheme} (I J : X.IdealSheafData) :
-    (I * J).support.compl ≤ I.support.compl :=
-  (compl_support_mul I J).le.trans inf_le_left
-
-/-- The nonvanishing locus of a product lies in that of its second factor. -/
-theorem compl_support_mul_le_right {X : Scheme} (I J : X.IdealSheafData) :
-    (I * J).support.compl ≤ J.support.compl :=
-  (compl_support_mul I J).le.trans inf_le_right
-
 /-- Two ideal sheaves generate the unit ideal sheaf together if and only if their supports are
 disjoint. -/
 theorem sup_eq_top_iff_disjoint_support {X : Scheme} {I J : X.IdealSheafData} :

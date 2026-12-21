@@ -25,7 +25,6 @@ namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
 open Scheme.Opens (ι)
-open Scheme.Modules (pullbackCompIsoOfCommSq_conjugate_cube)
 
 universe u
 
@@ -63,6 +62,17 @@ theorem hom_ext_of_toModuleHom_eq {f g : (pullback j).obj E ⟶ (pullback j).obj
     (f : (pullback j).obj E ⟶ (pullback j).obj F)
     (g : (pullback j).obj F ⟶ (pullback j).obj G) :
     toModuleHom (f ≫ g) = toModuleHom f ≫ toModuleHom g := by simp [toModuleHom]
+
+instance (f : (pullback j).obj E ⟶ (pullback j).obj F) [IsIso f] :
+    IsIso (toModuleHom f) := by
+  unfold toModuleHom
+  infer_instance
+
+/-- Passing to the underlying module morphism commutes with categorical inversion. -/
+@[simp] theorem toModuleHom_inv (f : (pullback j).obj E ⟶ (pullback j).obj F) [IsIso f] :
+    toModuleHom (inv f) = inv (toModuleHom f) := by
+  apply IsIso.eq_inv_of_hom_inv_id
+  rw [← toModuleHom_comp, IsIso.hom_inv_id, toModuleHom_id]
 
 @[simp] theorem toModuleHom_map (f : E ⟶ F) :
     toModuleHom ((pullback j).map f) = (Scheme.Modules.pullback j).map f.hom := by
@@ -128,9 +138,9 @@ theorem toModuleHom_restrictOpenHom (h : V ≤ U)
 
 instance (h : V ≤ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
-    IsIso (restrictOpenHom h f) :=
-  ⟨restrictOpenHom h (inv f), by rw [← restrictOpenHom_comp, IsIso.hom_inv_id, restrictOpenHom_id],
-    by rw [← restrictOpenHom_comp, IsIso.inv_hom_id, restrictOpenHom_id]⟩
+    IsIso (restrictOpenHom h f) := by
+  unfold restrictOpenHom
+  infer_instance
 
 @[simp] lemma restrictOpenHom_inv (h : V ≤ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
@@ -202,10 +212,9 @@ theorem toModuleHom_pullbackOpenHom (hle : V ≤ g ⁻¹ᵁ U)
 
 instance (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
-    IsIso (pullbackOpenHom g hle f) :=
-  ⟨pullbackOpenHom g hle (inv f),
-    by rw [← pullbackOpenHom_comp, IsIso.hom_inv_id, pullbackOpenHom_id],
-    by rw [← pullbackOpenHom_comp, IsIso.inv_hom_id, pullbackOpenHom_id]⟩
+    IsIso (pullbackOpenHom g hle f) := by
+  unfold pullbackOpenHom
+  infer_instance
 
 @[simp] lemma pullbackOpenHom_inv (hle : V ≤ g ⁻¹ᵁ U)
     (f : (pullback (ι U)).obj E ⟶ (pullback (ι U)).obj F) [IsIso f] :
@@ -343,7 +352,7 @@ lemma pullbackOpenHom_pullbackOpenHom_of_commSq {Y Z W : Scheme.{u}}
   simp only [pullbackCompIsoOfCommSq_hom_app_hom, pullbackCompIsoOfCommSq_inv_app_hom,
     Functor.map_comp, Category.assoc]
   rw [← reassoc_of% hL, reassoc_of% hR, ← reassoc_of% hL', reassoc_of% hR']
-  have hcube := pullbackCompIsoOfCommSq_conjugate_cube sq hr hp hq hs (toModuleHom f)
+  have hcube := sq.pullbackCompIsoOfCommSq_conjugate_cube hr hp hq hs (toModuleHom f)
   simp only [Functor.map_comp, Category.assoc] at hcube
   rw [reassoc_of% hcube]
   simp only [eqToHom_map, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.id_comp]

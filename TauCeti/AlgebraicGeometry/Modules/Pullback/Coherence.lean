@@ -119,7 +119,7 @@ open Scheme.Hom (resLE_comp_ι)
 
 /-- Conjugation along either pair of sides of a square of open restrictions agrees
 after transporting by the pullback comparison for the underlying square. -/
-theorem pullbackCompIsoOfCommSq_conjugate_cube {X Y Z W : Scheme.{u}}
+theorem _root_.CategoryTheory.CommSq.pullbackCompIsoOfCommSq_conjugate_cube {X Y Z W : Scheme.{u}}
     {p : Y ⟶ X} {q : W ⟶ Y} {r : Z ⟶ X} {s : W ⟶ Z} (sq : CommSq s q r p)
     {U : X.Opens} {U' : Z.Opens} {V : Y.Opens} {V' : W.Opens}
     (hr : U' ≤ r ⁻¹ᵁ U) (hp : V ≤ p ⁻¹ᵁ U) (hq : V' ≤ q ⁻¹ᵁ V) (hs : V' ≤ s ⁻¹ᵁ U')

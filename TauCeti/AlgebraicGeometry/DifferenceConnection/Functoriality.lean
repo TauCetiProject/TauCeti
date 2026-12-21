@@ -333,10 +333,11 @@ private lemma pullbackId_hom_eq {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealShea
     pullbackIso_hom_eq_pullbackOpenHom]
   erw [FiniteLocallyFreeSheaf.restrictOpenHom_comp,
     FiniteLocallyFreeSheaf.restrictOpenHom_pullbackOpenHom,
-    FiniteLocallyFreeSheaf.pullbackOpenHom_id_base, FiniteLocallyFreeSheaf.restrictOpenHom_map,
-    FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_id_inv_app σ hcomm]
-  erw [Functor.map_comp, Category.assoc, Category.assoc, ← Functor.map_comp_assoc,
-    Iso.inv_hom_id_app, CategoryTheory.Functor.map_id, Category.id_comp]
+    FiniteLocallyFreeSheaf.pullbackOpenHom_id_base, FiniteLocallyFreeSheaf.restrictOpenHom_map]
+  erw [FiniteLocallyFreeSheaf.pullbackCompIsoOfCommSq_id_inv_app σ hcomm]
+  erw [Functor.map_comp, Category.assoc, Category.assoc]
+  erw [← Functor.map_comp_assoc, Iso.inv_hom_id_app, CategoryTheory.Functor.map_id,
+    Category.id_comp]
   rfl
 
 /-- Pulling back along the identity endomorphism of `X` is naturally isomorphic to the identity

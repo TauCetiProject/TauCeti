@@ -45,8 +45,7 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry
 open Scheme.Opens (ι)
 open Scheme.IdealSheafData
-  (compl_support_mul compl_support_comap comap_mul compl_support_mul_le_left
-    compl_support_mul_le_right)
+  (compl_support_mul compl_support_comap comap_mul)
 
 universe u
 
@@ -185,11 +184,12 @@ structure HomRep (E F : Meromorphic 𝒟) where
     (FiniteLocallyFreeSheaf.pullback (ι bound.support.compl)).obj F.conn.sheaf
   /-- Horizontality after restricting to `X ∖ V(bound * bound.comap σ)`. -/
   horizontal :
-    restrictOpenHom ((compl_support_mul_le_left bound (bound.comap σ)).trans le_src)
+    restrictOpenHom (((compl_support_mul bound (bound.comap σ)).le.trans inf_le_left).trans le_src)
         E.conn.iso.hom ≫
         pullbackOpenHom σ bound.compl_support_mul_comap_le_preimage hom =
-      restrictOpenHom (compl_support_mul_le_left bound (bound.comap σ)) hom ≫
-        restrictOpenHom ((compl_support_mul_le_left bound (bound.comap σ)).trans le_tgt)
+      restrictOpenHom ((compl_support_mul bound (bound.comap σ)).le.trans inf_le_left) hom ≫
+        restrictOpenHom
+          (((compl_support_mul bound (bound.comap σ)).le.trans inf_le_left).trans le_tgt)
           F.conn.iso.hom
 
 /-- Restrict a representative to a larger allowed pole divisor. -/
@@ -218,8 +218,15 @@ def HomRep.restrict {E F : Meromorphic 𝒟} (r : HomRep E F) {K : X.IdealSheafD
 /-- Two representatives define the same meromorphic morphism when they agree on the complement of
 `r₁.bound * r₂.bound`. -/
 def HomRep.Rel {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) : Prop :=
-  restrictOpenHom (compl_support_mul_le_left r₁.bound r₂.bound) r₁.hom =
-    restrictOpenHom (compl_support_mul_le_right r₁.bound r₂.bound) r₂.hom
+  restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_left) r₁.hom =
+    restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_right) r₂.hom
+
+/-- The relation compares the representatives on the complement of the product of their bounds. -/
+theorem HomRep.rel_def {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) :
+    r₁.Rel r₂ ↔
+      restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_left) r₁.hom =
+        restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_right) r₂.hom :=
+  (Iff.rfl)
 
 lemma HomRep.rel_iff_exists {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) :
     r₁.Rel r₂ ↔ ∃ (K : X.IdealSheafData) (_ : K ∈ 𝒟)
@@ -227,13 +234,13 @@ lemma HomRep.rel_iff_exists {E F : Meromorphic 𝒟} (r₁ r₂ : HomRep E F) :
       (h₂ : K.support.compl ≤ r₂.bound.support.compl),
       restrictOpenHom h₁ r₁.hom = restrictOpenHom h₂ r₂.hom := by
   refine ⟨fun h ↦ ⟨r₁.bound * r₂.bound, 𝒟.mul_mem r₁.bound_mem r₂.bound_mem,
-    compl_support_mul_le_left _ _,
-    compl_support_mul_le_right _ _, h⟩, ?_⟩
+    (compl_support_mul _ _).le.trans inf_le_left,
+    (compl_support_mul _ _).le.trans inf_le_right, h⟩, ?_⟩
   rintro ⟨K, hK, h₁, h₂, hEq⟩
   let L := K * (r₁.bound * r₂.bound)
-  have hLK : L.support.compl ≤ K.support.compl := compl_support_mul_le_left _ _
+  have hLK : L.support.compl ≤ K.support.compl := (compl_support_mul _ _).le.trans inf_le_left
   have hL12 : L.support.compl ≤ (r₁.bound * r₂.bound).support.compl :=
-    compl_support_mul_le_right _ _
+    (compl_support_mul _ _).le.trans inf_le_right
   refine restrictOpenHom_injective_of_isEffectiveCartier hL12
     (𝒟.isEffectiveCartier (𝒟.mul_mem hK (𝒟.mul_mem r₁.bound_mem r₂.bound_mem))) ?_
   rw [restrictOpenHom_trans, restrictOpenHom_trans,
@@ -250,9 +257,9 @@ instance HomRep.setoid (E F : Meromorphic 𝒟) : Setoid (HomRep E F) where
         obtain ⟨K₁, hK₁, a₁, a₂, e₁⟩ := (HomRep.rel_iff_exists r₁ r₂).mp h₁₂
         obtain ⟨K₂, hK₂, b₂, b₃, e₂⟩ := (HomRep.rel_iff_exists r₂ r₃).mp h₂₃
         have hL1 : (K₁ * K₂).support.compl ≤ K₁.support.compl :=
-          compl_support_mul_le_left K₁ K₂
+          (compl_support_mul K₁ K₂).le.trans inf_le_left
         have hL2 : (K₁ * K₂).support.compl ≤ K₂.support.compl :=
-          compl_support_mul_le_right K₁ K₂
+          (compl_support_mul K₁ K₂).le.trans inf_le_right
         refine (HomRep.rel_iff_exists r₁ r₃).mpr
           ⟨K₁ * K₂, 𝒟.mul_mem hK₁ hK₂, hL1.trans a₁, hL2.trans b₃, ?_⟩
         rw [← restrictOpenHom_trans a₁ hL1, e₁, restrictOpenHom_trans,
@@ -273,14 +280,14 @@ instance HomRep.setoid (E F : Meromorphic 𝒟) : Setoid (HomRep E F) where
 @[expose]
 def HomRep.comp {E F G : Meromorphic 𝒟} (r₁ : HomRep E F) (r₂ : HomRep F G) : HomRep E G where
   bound := r₁.bound * r₂.bound; bound_mem := 𝒟.mul_mem r₁.bound_mem r₂.bound_mem
-  le_src := (compl_support_mul_le_left _ _).trans r₁.le_src
-  le_tgt := (compl_support_mul_le_right _ _).trans r₂.le_tgt
-  hom := restrictOpenHom (compl_support_mul_le_left _ _) r₁.hom ≫
-    restrictOpenHom (compl_support_mul_le_right _ _) r₂.hom
+  le_src := ((compl_support_mul _ _).le.trans inf_le_left).trans r₁.le_src
+  le_tgt := ((compl_support_mul _ _).le.trans inf_le_right).trans r₂.le_tgt
+  hom := restrictOpenHom ((compl_support_mul _ _).le.trans inf_le_left) r₁.hom ≫
+    restrictOpenHom ((compl_support_mul _ _).le.trans inf_le_right) r₂.hom
   horizontal := by
     have hK := 𝒟.mul_mem r₁.bound_mem r₂.bound_mem
-    have e₁ := (r₁.restrict hK (compl_support_mul_le_left _ _)).horizontal
-    have e₂ := (r₂.restrict hK (compl_support_mul_le_right _ _)).horizontal
+    have e₁ := (r₁.restrict hK ((compl_support_mul _ _).le.trans inf_le_left)).horizontal
+    have e₂ := (r₂.restrict hK ((compl_support_mul _ _).le.trans inf_le_right)).horizontal
     dsimp only [HomRep.restrict] at e₁ e₂
     simp only [pullbackOpenHom_comp, restrictOpenHom_comp]
     -- The two restrictions have definitionally equal bounds and inclusion proofs.
@@ -293,9 +300,28 @@ def HomRep.comp {E F G : Meromorphic 𝒟} (r₁ : HomRep E F) (r₂ : HomRep F 
 
 @[simp] theorem HomRep.comp_hom {E F G : Meromorphic 𝒟} (r₁ : HomRep E F) (r₂ : HomRep F G) :
     (r₁.comp r₂).hom =
-      restrictOpenHom (compl_support_mul_le_left r₁.bound r₂.bound) r₁.hom ≫
-        restrictOpenHom (compl_support_mul_le_right r₁.bound r₂.bound) r₂.hom :=
+      restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_left) r₁.hom ≫
+        restrictOpenHom ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_right) r₂.hom :=
   (rfl)
+
+private theorem HomRep.le_compl_support_comp {E F G : Meromorphic 𝒟}
+    (r₁ : HomRep E F) (r₂ : HomRep F G) {U : X.Opens}
+    (h₁ : U ≤ r₁.bound.support.compl) (h₂ : U ≤ r₂.bound.support.compl) :
+    U ≤ (r₁.comp r₂).bound.support.compl := by
+  rw [HomRep.comp_bound, compl_support_mul]
+  exact le_inf h₁ h₂
+
+private theorem HomRep.restrictOpenHom_comp_hom {E F G : Meromorphic 𝒟}
+    (r₁ : HomRep E F) (r₂ : HomRep F G) {U : X.Opens}
+    (h : U ≤ (r₁.comp r₂).bound.support.compl) :
+    restrictOpenHom h (r₁.comp r₂).hom =
+      restrictOpenHom (h.trans ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_left))
+        r₁.hom ≫
+        restrictOpenHom (h.trans ((compl_support_mul r₁.bound r₂.bound).le.trans inf_le_right))
+          r₂.hom := by
+  rw [HomRep.comp_hom]
+  exact (restrictOpenHom_comp h _ _).trans
+    (congrArg₂ (· ≫ ·) (restrictOpenHom_trans _ h _) (restrictOpenHom_trans _ h _))
 
 /-- Composition of representatives respects `HomRep.Rel`. -/
 lemma HomRep.Rel.comp {E F G : Meromorphic 𝒟}
@@ -304,9 +330,9 @@ lemma HomRep.Rel.comp {E F G : Meromorphic 𝒟}
   obtain ⟨K₁, hK₁, a₁, b₁, e₁⟩ := (HomRep.rel_iff_exists r₁ s₁).mp h₁
   obtain ⟨K₂, hK₂, a₂, b₂, e₂⟩ := (HomRep.rel_iff_exists r₂ s₂).mp h₂
   have hL1 : (K₁ * K₂).support.compl ≤ K₁.support.compl :=
-    compl_support_mul_le_left K₁ K₂
+    (compl_support_mul K₁ K₂).le.trans inf_le_left
   have hL2 : (K₁ * K₂).support.compl ≤ K₂.support.compl :=
-    compl_support_mul_le_right K₁ K₂
+    (compl_support_mul K₁ K₂).le.trans inf_le_right
   have ha : (K₁ * K₂).support.compl ≤ (r₁.bound * r₂.bound).support.compl := by
     simpa only [compl_support_mul] using inf_le_inf a₁ a₂
   have hb : (K₁ * K₂).support.compl ≤ (s₁.bound * s₂.bound).support.compl := by
@@ -323,11 +349,11 @@ instance : Category (Meromorphic 𝒟) where
     Quotient.sound (h₁.comp h₂)
   id_comp {E F} f := Quotient.inductionOn f fun r ↦ Quotient.sound <| by
     refine (HomRep.rel_iff_exists _ _).mpr ⟨E.pole * r.bound, 𝒟.mul_mem E.pole_mem r.bound_mem,
-      le_rfl, compl_support_mul_le_right E.pole r.bound, ?_⟩
+      le_rfl, (compl_support_mul E.pole r.bound).le.trans inf_le_right, ?_⟩
     simp only [HomRep.comp, HomRep.id, restrictOpenHom_id, Category.id_comp, restrictOpenHom_trans]
   comp_id {E F} f := Quotient.inductionOn f fun r ↦ Quotient.sound <| by
     refine (HomRep.rel_iff_exists _ _).mpr ⟨r.bound * F.pole, 𝒟.mul_mem r.bound_mem F.pole_mem,
-      le_rfl, compl_support_mul_le_left r.bound F.pole, ?_⟩
+      le_rfl, (compl_support_mul r.bound F.pole).le.trans inf_le_left, ?_⟩
     simp only [HomRep.comp, HomRep.id, restrictOpenHom_id, Category.comp_id, restrictOpenHom_trans]
   assoc f g h := Quotient.inductionOn₃ f g h fun r₁ r₂ r₃ ↦ Quotient.sound <| by
     have hle : (r₁.bound * r₂.bound * r₃.bound).support.compl ≤
@@ -374,7 +400,8 @@ divisor. -/
   bound := I; bound_mem := hI; le_src := le_rfl; le_tgt := le_rfl
   hom := (FiniteLocallyFreeSheaf.pullback (ι I.support.compl)).map f.hom.hom
   horizontal := by
-    have h := congrArg (restrictOpenHom (compl_support_mul_le_left I (I.comap σ))) (comm f)
+    have h := congrArg (restrictOpenHom ((compl_support_mul I (I.comap σ)).le.trans inf_le_left))
+      (comm f)
     simpa only [restrictOpenHom_comp, pullbackOpenHom_map, restrictOpenHom_map] using h
 
 @[simp] theorem HomRep.ofRegular_bound {I : X.IdealSheafData} (hI : I ∈ 𝒟)
@@ -396,9 +423,11 @@ def toMeromorphic (𝒟 : PoleClass σ) (I : X.IdealSheafData) (hI : I ∈ 𝒟)
   map_id E := by simp [id_eq_mkHom, HomRep.id, HomRep.ofRegular]
   map_comp f g := by
     rw [comp_mkHom, mkHom_eq_iff, HomRep.rel_iff_exists]
-    refine ⟨I * I, 𝒟.mul_mem hI hI, compl_support_mul_le_left I I, le_rfl, ?_⟩
+    refine ⟨I * I, 𝒟.mul_mem hI hI, (compl_support_mul I I).le.trans inf_le_left, le_rfl, ?_⟩
     dsimp only [HomRep.comp, HomRep.ofRegular]
-    simp only [restrictOpenHom_map, ← Functor.map_comp, comp_hom_hom]
+    simp only [restrictOpenHom_map, ← Functor.map_comp,
+      ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom]
+    exact restrictOpenHom_map ((compl_support_mul I I).le.trans inf_le_left) _
 
 @[simp] theorem toMeromorphic_map {I : X.IdealSheafData} (hI : I ∈ 𝒟)
     {E F : RelativeDifferenceConnection σ I} (f : E ⟶ F) :
@@ -433,7 +462,8 @@ def HomRep.inv {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] : HomRep 
   horizontal := by
     rw [restrictOpenHom_inv, pullbackOpenHom_inv]
     exact (CommSq.vert_inv
-      (g := asIso (restrictOpenHom (compl_support_mul_le_left r.bound (r.bound.comap σ)) r.hom))
+      (g := asIso (restrictOpenHom
+        ((compl_support_mul r.bound (r.bound.comap σ)).le.trans inf_le_left) r.hom))
       (h := asIso (pullbackOpenHom σ r.bound.compl_support_mul_comap_le_preimage r.hom))
       (CommSq.mk r.horizontal)).w
 
@@ -475,6 +505,16 @@ def isoOfRep {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] : E ≅ F w
 @[simp] lemma isoOfRep_inv {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] :
     (isoOfRep r).inv = mkHom r.inv := (rfl)
 
+instance {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] : IsIso (mkHom r) := by
+  rw [← isoOfRep_hom]
+  infer_instance
+
+/-- Inverting the meromorphic morphism represented by an isomorphism inverts its representative. -/
+@[simp] theorem inv_mkHom {E F : Meromorphic 𝒟} (r : HomRep E F) [IsIso r.hom] :
+    CategoryTheory.inv (mkHom r) = mkHom r.inv := by
+  apply IsIso.inv_eq_of_hom_inv_id
+  exact (isoOfRep r).hom_inv_id
+
 /-- A meromorphic morphism is an isomorphism exactly when it becomes an isomorphism away from some
 allowed divisor (bounding the poles of both the map and its inverse). -/
 theorem isIso_mkHom_iff {E F : Meromorphic 𝒟} (r : HomRep E F) :
@@ -490,11 +530,11 @@ theorem isIso_mkHom_iff {E F : Meromorphic 𝒟} (r : HomRep E F) :
   obtain ⟨K₂, hK₂, a₂, w₂, e₂⟩ := (HomRep.rel_iff_exists _ _).mp
     ((mkHom_eq_iff _ _).mp (show mkHom (s.comp r) = 𝟙 F by rw [← comp_mkHom, hs, IsIso.inv_hom_id]))
   dsimp only [HomRep.comp, HomRep.id] at a₁ w₁ e₁ a₂ w₂ e₂
-  have hL1 := compl_support_mul_le_left K₁ K₂
-  have hL2 := compl_support_mul_le_right K₁ K₂
+  have hL1 := (compl_support_mul K₁ K₂).le.trans inf_le_left
+  have hL2 := (compl_support_mul K₁ K₂).le.trans inf_le_right
   refine ⟨K₁ * K₂, 𝒟.mul_mem hK₁ hK₂,
-    hL1.trans (a₁.trans (compl_support_mul_le_left _ _)),
-    ⟨restrictOpenHom (hL1.trans (a₁.trans (compl_support_mul_le_right _ _))) s.hom,
+    hL1.trans (a₁.trans ((compl_support_mul _ _).le.trans inf_le_left)),
+    ⟨restrictOpenHom (hL1.trans (a₁.trans ((compl_support_mul _ _).le.trans inf_le_right))) s.hom,
       ?_, ?_⟩⟩
   · simpa only [restrictOpenHom_trans, restrictOpenHom_comp, restrictOpenHom_id] using
       congrArg (restrictOpenHom hL1) e₁
@@ -590,7 +630,7 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
       F.sheaf.obj := uE ≫ (Scheme.Modules.pushforward j).map (toModuleHom r.hom)
   trans (∃ f₀ : E.sheaf.obj ⟶ F.sheaf.obj, f₀ ≫ uF = g)
   swap
-  · exact (Scheme.Modules.exists_comp_eq_iff_range_subset uF g).trans <| forall_congr' fun W ↦ by
+  · exact (uF.exists_comp_eq_iff_range_subset g).trans <| forall_congr' fun W ↦ by
       -- Pushforward acts on sections by the same component on the inverse image.
       dsimp only [g, toMeromorphic]; rw [← Set.range_comp]; rfl
   let adj := Scheme.Modules.pullbackPushforwardAdjunction j
@@ -613,7 +653,7 @@ theorem exists_regularHom_iff_image_range_subset {I : X.IdealSheafData} (hI : I 
     have hmap : (FiniteLocallyFreeSheaf.pullback j).map f₁ = r.hom :=
       hom_ext_of_toModuleHom_eq <| (toModuleHom_map f₁).trans ((htransport f₀).mpr hf₀)
     have hle : (r.bound * r.bound.comap σ).support.compl ≤ I.support.compl :=
-      (compl_support_mul_le_left r.bound (r.bound.comap σ)).trans r.le_src
+      ((compl_support_mul r.bound (r.bound.comap σ)).le.trans inf_le_left).trans r.le_src
     have := pullback_homOfLE_faithful_of_isEffectiveCartier hle
       (𝒟.isEffectiveCartier (𝒟.mul_mem r.bound_mem (𝒟.comap_mem r.bound_mem)))
     have hhor := (FiniteLocallyFreeSheaf.pullback (X.homOfLE hle)).map_injective <|
@@ -642,36 +682,31 @@ theorem exists_regularIso_iff_image_range_eq {I : X.IdealSheafData} (hI : I ∈ 
         Set.range (uF.app W) := by
   intro j uE uF
   dsimp only [toMeromorphic, Functor.comp_obj, Functor.id_obj]
-  have hcancel {M N : X.Modules}
-      (φ : (Scheme.Modules.pullback j).obj M ⟶ (Scheme.Modules.pullback j).obj N)
-      (ψ : (Scheme.Modules.pullback j).obj N ⟶ (Scheme.Modules.pullback j).obj M)
-      (h : φ ≫ ψ = 𝟙 _) (W : X.Opens) (x) :
-      ((Scheme.Modules.pushforward j).map ψ).app W
-        (((Scheme.Modules.pushforward j).map φ).app W x) = x := by
-    have := congrArg (fun k ↦ ((Scheme.Modules.pushforward j).map k).app W x) h
-    rwa [Functor.map_comp, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-      (Scheme.Modules.pushforward j).map_id, Scheme.Modules.Hom.id_app,
-      ConcreteCategory.id_apply] at this
-  have hinv_hom : toModuleHom (CategoryTheory.inv r.hom) ≫ toModuleHom r.hom = 𝟙 _ :=
-    (toModuleHom_comp (CategoryTheory.inv r.hom) r.hom).symm.trans
-      (by rw [IsIso.inv_hom_id, toModuleHom_id])
-  have hhom_inv : toModuleHom r.hom ≫ toModuleHom (CategoryTheory.inv r.hom) = 𝟙 _ :=
-    (toModuleHom_comp r.hom (CategoryTheory.inv r.hom)).symm.trans
-      (by rw [IsIso.hom_inv_id, toModuleHom_id])
+  let e := (Scheme.Modules.pushforward j).mapIso (asIso (toModuleHom r.hom))
+  have hinclusion (W : X.Opens) :
+      ((Scheme.Modules.pushforward j).map
+        (toModuleHom (CategoryTheory.inv r.hom))).app W '' Set.range (uF.app W) ⊆
+          Set.range (uE.app W) ↔
+        Set.range (uF.app W) ⊆
+          ((Scheme.Modules.pushforward j).map (toModuleHom r.hom)).app W ''
+            Set.range (uE.app W) := by
+    have hhom : ⇑(Scheme.Modules.sectionsLinearEquiv e W) = ⇑(e.hom.app W) :=
+      funext (Scheme.Modules.sectionsLinearEquiv_apply e W)
+    have hinv : ⇑(Scheme.Modules.sectionsLinearEquiv e W).symm = ⇑(e.inv.app W) :=
+      funext (Scheme.Modules.sectionsLinearEquiv_symm_apply e W)
+    simpa only [LinearEquiv.coe_symm_toEquiv, LinearEquiv.coe_toEquiv, hhom, hinv,
+      e, Functor.mapIso_hom, Functor.mapIso_inv, asIso_hom, asIso_inv, toModuleHom_inv] using!
+      (Scheme.Modules.sectionsLinearEquiv e W).toEquiv.symm_image_subset
+        (Set.range (uE.app W)) (Set.range (uF.app W))
   have hinv_iff : (∃ g : F ⟶ E, (toMeromorphic 𝒟 I hI).map g = mkHom r.inv) ↔
       ∀ W : X.Opens, ((Scheme.Modules.pushforward j).map
         (toModuleHom (CategoryTheory.inv r.hom))).app W '' Set.range (uF.app W) ⊆
           Set.range (uE.app W) := exists_regularHom_iff_image_range_subset hI r.inv
   refine ⟨fun ⟨e, he⟩ W ↦ Set.Subset.antisymm
     ((exists_regularHom_iff_image_range_subset hI r).mp ⟨e.hom, congrArg Iso.hom he⟩ W)
-    (fun y hy ↦ by
-      obtain ⟨z, hz⟩ := hinv_iff.mp ⟨e.inv, congrArg Iso.inv he⟩ W (Set.mem_image_of_mem _ hy)
-      exact ⟨uE.app W z, ⟨z, rfl⟩, hz.symm ▸ hcancel _ _ hinv_hom W y⟩), fun heq ↦ ?_⟩
+    ((hinclusion W).mp (hinv_iff.mp ⟨e.inv, congrArg Iso.inv he⟩ W)), fun heq ↦ ?_⟩
   obtain ⟨f, hf⟩ := (exists_regularHom_iff_image_range_subset hI r).mpr fun W ↦ (heq W).subset
-  obtain ⟨g, hg⟩ := hinv_iff.mpr <| by
-    rintro W _ ⟨y, hy, rfl⟩
-    obtain ⟨_, ⟨x, rfl⟩, rfl⟩ := (heq W).symm.subset hy
-    exact ⟨x, (hcancel _ _ hhom_inv W (uE.app W x)).symm⟩
+  obtain ⟨g, hg⟩ := hinv_iff.mpr fun W ↦ (hinclusion W).mpr (heq W).symm.subset
   refine ⟨⟨f, g, ?_, ?_⟩, Iso.ext hf⟩
   · apply (toMeromorphic 𝒟 I hI).map_injective
     rw [Functor.map_comp, (toMeromorphic 𝒟 I hI).map_id, hf, hg,
@@ -889,16 +924,17 @@ def pullbackId : pullback (𝟙 X) (by simp) (PoleClass.comap_id_mem 𝒟) ≅ �
       (HomRep.pullbackId 𝒟 F)) = mkHom ((HomRep.pullbackId 𝒟 E).comp r)
     refine (mkHom_eq_iff _ _).mpr ((HomRep.rel_iff_exists _ _).mpr ?_)
     refine ⟨r.bound, r.bound_mem, ?_, ?_, ?_⟩
-    · change r.bound.support.compl ≤ (r.bound.comap (𝟙 X) * F.pole).support.compl
-      rw [compl_support_mul, Scheme.IdealSheafData.comap_id]
+    · -- The functor object and the pullback representative have definitionally equal poles.
+      erw [HomRep.comp_bound, HomRep.pullback_bound, HomRep.pullbackId_bound, compl_support_mul,
+        Scheme.IdealSheafData.comap_id]
       exact le_inf le_rfl r.le_tgt
-    · rw [HomRep.comp_bound, compl_support_mul]
+    · rw [HomRep.comp_bound, HomRep.pullbackId_bound, compl_support_mul]
       exact le_inf r.le_src le_rfl
-    -- The objects in this square reduce to the component sheaves only after unfolding pullback.
-    erw [HomRep.comp_hom, HomRep.comp_hom, restrictOpenHom_comp, restrictOpenHom_comp]
+    -- The objects in this square reduce to the component sheaves.
+    erw [HomRep.restrictOpenHom_comp_hom, HomRep.restrictOpenHom_comp_hom]
     dsimp only [HomRep.pullback]
-    erw [restrictOpenHom_trans, restrictOpenHom_trans, restrictOpenHom_trans, restrictOpenHom_trans,
-      HomRep.pullbackId_hom, HomRep.pullbackId_hom, restrictOpenHom_map, restrictOpenHom_map,
+    -- The pullback component sheaves agree after reducing the functor objects.
+    erw [HomRep.pullbackId_hom, HomRep.pullbackId_hom, restrictOpenHom_map, restrictOpenHom_map,
       restrictOpenHom_pullbackOpenHom, restrictOpenHom_rfl, pullbackOpenHom_id_base,
       Category.assoc, Category.assoc, ← Functor.map_comp, Iso.inv_hom_id_app,
       CategoryTheory.Functor.map_id]
@@ -930,18 +966,19 @@ variable {X'' : Scheme.{u}} {σ'' : X'' ⟶ X''} {𝒟'' : PoleClass σ''}
       -- Expose the three open morphisms and paste their comparison squares vertically.
       dsimp only [Meromorphic.pullback, RelativeDifferenceConnection.enlarge,
         RelativeDifferenceConnection.pullback, mk_sheaf]
-      erw [mk_iso, enlargeIso_hom_eq_restrictOpenHom, mk_iso, mk_iso,
-        pullbackIso_hom_eq_pullbackOpenHom, pullbackIso_hom_eq_pullbackOpenHom,
-        mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
-      erw [pullbackOpenHom_comp, pullbackOpenHom_map, restrictOpenHom_comp,
-        restrictOpenHom_comp, restrictOpenHom_map, restrictOpenHom_map,
-        restrictOpenHom_pullbackOpenHom]
+      simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
+      erw [enlargeIso_hom_eq_restrictOpenHom]
+      simp only [mk_iso, pullbackIso_hom_eq_pullbackOpenHom]
+      erw [pullbackOpenHom_comp, pullbackOpenHom_map]
+      erw [restrictOpenHom_comp, restrictOpenHom_comp, restrictOpenHom_map,
+        restrictOpenHom_map, restrictOpenHom_pullbackOpenHom]
       erw [Category.assoc (pullbackOpenHom _ _ _ ≫ _) _ _,
         Category.assoc (pullbackOpenHom _ _ _) _ _,
-        ← Functor.map_comp, ← Functor.map_comp,
-        pullbackCompIsoOfCommSq_vert_comp_inv_app (CommSq.mk hq.symm) (CommSq.mk hp.symm),
-        Functor.map_comp, ← Category.assoc (pullbackOpenHom _ _ _) _ _,
-        pullbackOpenHom_comp_base, Category.assoc ((FiniteLocallyFreeSheaf.pullback _).map _) _ _]))
+        ← Functor.map_comp, ← Functor.map_comp]
+      erw [pullbackCompIsoOfCommSq_vert_comp_inv_app (CommSq.mk hq.symm) (CommSq.mk hp.symm),
+        Functor.map_comp, ← Category.assoc (pullbackOpenHom _ _ _) _ _]
+      erw [pullbackOpenHom_comp_base,
+        Category.assoc ((FiniteLocallyFreeSheaf.pullback _).map _) _ _]))
 
 @[simp] lemma HomRep.pullbackComp_bound (E : Meromorphic 𝒟) :
     (pullbackComp p q hp hq dp dq E).bound = E.pole.comap (q ≫ p) := (rfl)
@@ -972,19 +1009,18 @@ def pullbackComp : pullback p hp dp ⋙ pullback q hq dq ≅
             (PoleClass.comap_comp_mem p q dp dq)))
       refine (mkHom_eq_iff _ _).mpr ((HomRep.rel_iff_exists _ _).mpr ?_)
       refine ⟨r.bound.comap (q ≫ p), PoleClass.comap_comp_mem p q dp dq r.bound_mem, ?_, ?_, ?_⟩
-      · change (r.bound.comap (q ≫ p)).support.compl ≤
-          ((r.bound.comap p).comap q * F.pole.comap (q ≫ p)).support.compl
-        rw [compl_support_mul, ← Scheme.IdealSheafData.comap_comp]
-        exact le_inf le_rfl (Scheme.IdealSheafData.compl_support_comap_mono r.le_tgt _)
-      · change (r.bound.comap (q ≫ p)).support.compl ≤
-          (E.pole.comap (q ≫ p) * r.bound.comap (q ≫ p)).support.compl
-        rw [compl_support_mul]
-        exact le_inf (Scheme.IdealSheafData.compl_support_comap_mono r.le_src _) le_rfl
+      · refine HomRep.le_compl_support_comp _ _ ?_ ?_
+        · rw [HomRep.pullback_bound, HomRep.pullback_bound, ← Scheme.IdealSheafData.comap_comp]
+        · rw [HomRep.pullbackComp_bound]
+          exact Scheme.IdealSheafData.compl_support_comap_mono r.le_tgt _
+      · refine HomRep.le_compl_support_comp _ _ ?_ ?_
+        · rw [HomRep.pullbackComp_bound]
+          exact Scheme.IdealSheafData.compl_support_comap_mono r.le_src _
+        · rw [HomRep.pullback_bound]
       -- The functor objects and the corresponding representatives agree by reduction.
-      erw [HomRep.comp_hom, HomRep.comp_hom, restrictOpenHom_comp, restrictOpenHom_comp]
+      erw [HomRep.restrictOpenHom_comp_hom, HomRep.restrictOpenHom_comp_hom]
       dsimp only [HomRep.pullback]
-      erw [restrictOpenHom_trans, restrictOpenHom_trans, restrictOpenHom_trans,
-        restrictOpenHom_trans, HomRep.pullbackComp_hom, HomRep.pullbackComp_hom,
+      erw [HomRep.pullbackComp_hom, HomRep.pullbackComp_hom,
         restrictOpenHom_map, restrictOpenHom_map, restrictOpenHom_pullbackOpenHom,
         restrictOpenHom_rfl, pullbackOpenHom_comp_base]
       -- Only the witnesses of the inclusion of pole complements differ.
