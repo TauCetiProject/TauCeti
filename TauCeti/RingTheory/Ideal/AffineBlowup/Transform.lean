@@ -72,7 +72,7 @@ measuring length over the local ring rather than over `A` can only lower the len
 
 public section
 
-open Ideal Polynomial TauCeti.Localization RingTheory.Sequence
+open Ideal Polynomial TauCeti TauCeti.Localization RingTheory.Sequence
 
 namespace RingTheory.Sequence.IsWeaklyRegular
 
@@ -99,7 +99,8 @@ private theorem algebraMap_pow_mul_divPow {J : Ideal A} (hx : x ∈ J) (r : ℕ)
 
 /-- A polynomial of degree at most `k` in `t = y/x`, multiplied by `xᵏ`, is the image of the
 element `∑ qᵢ x^(k - i) yⁱ` of `𝔪ᵏ`. -/
-private theorem algebraMap_pow_mul_aeval_chartCoord {k : ℕ} {q : A[X]} (hq : q.natDegree ≤ k) :
+private theorem algebraMap_pow_mul_aeval_affineBlowupChartRatio
+    {k : ℕ} {q : A[X]} (hq : q.natDegree ≤ k) :
     algebraMap A ((Ideal.span {x, y}).affineBlowup x S) x ^ k *
       aeval (affineBlowupChartRatio S x y) q =
       algebraMap A ((Ideal.span {x, y}).affineBlowup x S)
@@ -155,13 +156,14 @@ private theorem exists_natDegree_le_algebraMap_pow_mul_aeval_eq {k : ℕ} {a : A
         rw [map_add, mul_add, hq, hq', map_add]⟩
 
 /-- A polynomial `q` of degree at most `r` in `t = y/x` is `a/xʳ` for some `a ∈ 𝔪ʳ`. -/
-private theorem exists_divPow_eq_aeval_chartCoord (hx : x ∈ Ideal.span {x, y}) {r : ℕ} {q : A[X]}
+private theorem exists_divPow_eq_aeval_affineBlowupChartRatio
+    (hx : x ∈ Ideal.span {x, y}) {r : ℕ} {q : A[X]}
     (hq : q.natDegree ≤ r) : ∃ a, divPow S hx r a = aeval (affineBlowupChartRatio S x y) q := by
   have hmem := sum_mem_span_pair_pow (J := ⊤) (x := x) (y := y) r q (fun _ ↦ Submodule.mem_top)
   rw [Ideal.top_mul] at hmem
   refine ⟨⟨_, hmem⟩, (Ideal.isRegular_algebraMap_affineBlowup.pow r).left ?_⟩
   beta_reduce
-  rw [algebraMap_pow_mul_divPow, algebraMap_pow_mul_aeval_chartCoord S hq]
+  rw [algebraMap_pow_mul_divPow, algebraMap_pow_mul_aeval_affineBlowupChartRatio S hq]
 
 /-- If `xʳ q(y/x) = f` with `q` of degree at most `r` and `f ∉ 𝔪ʳ⁺¹`, then `q` does not vanish
 modulo `𝔪`. -/
@@ -174,7 +176,7 @@ private theorem map_ne_zero_of_notMem_pow_succ (hxy : IsWeaklyRegular A [x, y]) 
     q.map (Ideal.Quotient.mk (Ideal.span {x, y})) ≠ 0 := fun hp ↦ hf <| by
   have hc i : q.coeff i ∈ Ideal.span {x, y} := by
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← coeff_map, hp, coeff_zero]
-  rw [algebraMap_pow_mul_aeval_chartCoord S hq] at hqf
+  rw [algebraMap_pow_mul_aeval_affineBlowupChartRatio S hq] at hqf
   rw [pow_succ', ← Ideal.algebraMap_affineBlowup_injective
     (isLeftRegular_iff.mpr ((isWeaklyRegular_cons_iff A x [y]).1 hxy).1) hqf]
   exact sum_mem_span_pair_pow r q hc
@@ -221,7 +223,7 @@ private theorem exists_sub_divPow_sub_mem_colon (hxy : IsWeaklyRegular A [x, y])
   -- Divide `ρ b` by `p₀`, and lift the remainder and the quotient.
   obtain ⟨q₁, hq₁, hq₁d⟩ := exists_natDegree_eq_of_mem_lifts
     (mem_lifts_of_surjective Ideal.Quotient.mk_surjective (ρ b %ₘ p₀))
-  obtain ⟨a, ha⟩ := exists_divPow_eq_aeval_chartCoord S hx
+  obtain ⟨a, ha⟩ := exists_divPow_eq_aeval_affineBlowupChartRatio S hx
     (hq₁d.trans_le ((natDegree_modByMonic_le _ hp₀).trans hp₀r))
   obtain ⟨q₂, hq₂⟩ := map_surjective _ Ideal.Quotient.mk_surjective
     (C p.leadingCoeff⁻¹ * (ρ b /ₘ p₀))

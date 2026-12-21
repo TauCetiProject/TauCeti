@@ -91,17 +91,25 @@ private theorem exists_comp_blowupToBase_eq_and_apply_eq_of_affineBlowup
   refine ⟨c, hc_base, hη_uniq _ ?_ ?_⟩
   · have h1 := (Scheme.Hom.comp_apply c P.blowupToBase ⟨𝔭, inferInstance⟩).symm.trans
       ((congrArg (fun k ↦ k ⟨𝔭, inferInstance⟩) hc_base).trans (Scheme.Hom.comp_apply _ ψ _))
-    rw [h1, show Spec.map (CommRingCat.ofHom (algebraMap R B)) ⟨𝔭, inferInstance⟩ = closedPoint R
-      from PrimeSpectrum.ext hunder.symm, Y.fromSpecStalk_closedPoint]
+    have hpt : Spec.map (CommRingCat.ofHom (algebraMap R B)) ⟨𝔭, inferInstance⟩ =
+        closedPoint R := by
+      refine (Spec.map_apply (CommRingCat.ofHom (algebraMap R B))
+        (⟨𝔭, inferInstance⟩ : Spec (.of B))).trans ?_
+      apply PrimeSpectrum.ext
+      rw [PrimeSpectrum.comap_asIdeal]
+      exact hunder.symm
+    rw [h1, hpt, Y.fromSpecStalk_closedPoint]
   · obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal 𝔭 Ideal.IsPrime.ne_top'
     have hspec : (⟨𝔭, inferInstance⟩ : Spec (.of B)) ⤳ ⟨𝔪, h𝔪.isPrime⟩ :=
       (PrimeSpectrum.le_iff_specializes _ _).mp hle
     intro hcl
     have heq : c ⟨𝔭, inferInstance⟩ = c ⟨𝔪, h𝔪.isPrime⟩ :=
       (Set.mem_singleton_iff.mp (hcl.closure_eq ▸ (hspec.map c.continuous).mem_closure)).symm
+    have hcomp (x : Spec (.of B)) : c x = P.blowupMap ψ (chart x) :=
+      Scheme.Hom.comp_apply chart (P.blowupMap ψ) x
     have hpm : (⟨𝔭, inferInstance⟩ : Spec (.of B)) = ⟨𝔪, h𝔪.isPrime⟩ :=
       chart.isOpenEmbedding.injective
-        ((P.blowupMap ψ).isEmbedding.injective heq)
+        ((P.blowupMap ψ).isEmbedding.injective ((hcomp _).symm.trans (heq.trans (hcomp _))))
     have hp_eq : 𝔭 = 𝔪 :=
       congrArg PrimeSpectrum.asIdeal hpm
     exact h𝔭_nmax (show 𝔭.IsMaximal from hp_eq.symm ▸ h𝔪)
@@ -123,6 +131,7 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
     ∃ (a g : Y.presheaf.stalk y)
       (t : P.blowup.presheaf.stalk η),
       Ideal.span {a, g} = maximalIdeal (Y.presheaf.stalk y) ∧
+      RingTheory.Sequence.IsWeaklyRegular (Y.presheaf.stalk y) [a, g] ∧
       Ideal.span {bη a} =
         maximalIdeal (P.blowup.presheaf.stalk η) ∧
       bη g = t * bη a ∧
@@ -169,7 +178,7 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
       (Localization.Away a) hreg hgen (by infer_instance) bη α
       (fun x ↦ Scheme.Hom.algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap
         P.blowupToBase c hc_base hc_η hη_p hunder x)
-  exact ⟨a, g, t, hgen, hspan_a, ht, htr⟩
+  exact ⟨a, g, t, hgen, hreg, hspan_a, ht, htr⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

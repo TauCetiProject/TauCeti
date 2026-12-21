@@ -203,13 +203,19 @@ theorem algebraMap_stalkAlgebraOfApplyEq_comp_apply_eq_toStalk_algebraMap {B : T
       (StructureSheaf.toStalk (CommRingCat.of B) ⟨𝔭, inferInstance⟩).hom
         (algebraMap (Y.presheaf.stalk y) B x) := by
   let R := Y.presheaf.stalk y; let fB : R ⟶ CommRingCat.of B := CommRingCat.ofHom (algebraMap R B)
-  have hpt : Spec.map fB ⟨𝔭, inferInstance⟩ = closedPoint R := PrimeSpectrum.ext hunder.symm
+  have hpt : Spec.map fB ⟨𝔭, inferInstance⟩ = closedPoint R := by
+    refine (Spec.map_apply fB (⟨𝔭, inferInstance⟩ : Spec (.of B))).trans ?_
+    apply PrimeSpectrum.ext
+    rw [PrimeSpectrum.comap_asIdeal]
+    exact hunder.symm
   have hres : (Y.presheaf.stalkCongr (.of_eq Y.fromSpecStalk_closedPoint.symm)).hom ≫
       (Y.fromSpecStalk y).stalkMap (closedPoint R) = (stalkClosedPointIso R).inv :=
     (cancel_mono (stalkClosedPointIso R).hom).mp <| by
       rw [Category.assoc, Iso.inv_hom_id, ← Scheme.stalkClosedPointTo,
         Scheme.stalkClosedPointTo_fromSpecStalk y]
-      exact (Y.presheaf.stalkCongr (.of_eq Y.fromSpecStalk_closedPoint)).inv_hom_id
+      rw [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.stalkCongr_hom]
+      exact (TopCat.Presheaf.stalkSpecializes_comp Y.presheaf _ _).trans
+        (TopCat.Presheaf.stalkSpecializes_refl Y.presheaf y)
   have hst := Scheme.Hom.stalkMap_comp_congr c b (Spec.map fB) (Y.fromSpecStalk y) hc hcη hpt hby
     Y.fromSpecStalk_closedPoint
   have hlin : ((Y.presheaf.stalkCongr (.of_eq hby.symm)).hom ≫ b.stalkMap η) ≫

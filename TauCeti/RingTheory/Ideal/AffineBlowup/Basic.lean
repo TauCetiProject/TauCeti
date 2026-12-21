@@ -35,7 +35,7 @@ of a scheme along a closed subscheme is glued from these affine charts.
   localization `S` of `A` away from `a`.
 * `Ideal.affineBlowupLift`: the `A`-algebra map `A[I/a] → B` of the universal property.
 
-* `Ideal.affineBlowupChartRatio`: the second generator divided by the first.
+* `TauCeti.affineBlowupChartRatio`: the second generator divided by the first.
 
 ## Main results
 
@@ -406,26 +406,30 @@ end Lift
 
 section ChartRatio
 
+open TauCeti
+
 variable {R : Type*} [CommSemiring R] (T : Type*) [CommSemiring T] [Algebra R T]
 
 /-- The chart coordinate `g/a` in any localization away from `a`. -/
-noncomputable def affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
+noncomputable def _root_.TauCeti.affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
     (span {a, g}).affineBlowup a T :=
   ⟨divBy g a, divBy_mem_affineBlowup (subset_span (Set.mem_insert_of_mem a rfl))⟩
 
-@[simp] theorem coe_affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
+@[simp] theorem _root_.TauCeti.coe_affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
     (affineBlowupChartRatio T a g : T) = divBy g a := (rfl)
 
 /-- Multiplying the chart coordinate by the first generator recovers the second. -/
 @[simp]
-theorem affineBlowupChartRatio_mul_algebraMap (a g : R) [IsLocalization.Away a T] :
+theorem _root_.TauCeti.affineBlowupChartRatio_mul_algebraMap
+    (a g : R) [IsLocalization.Away a T] :
     affineBlowupChartRatio T a g * algebraMap R ((span {a, g}).affineBlowup a T) a =
       algebraMap R ((span {a, g}).affineBlowup a T) g :=
   Subtype.ext (TauCeti.Localization.divBy_mul_algebraMap (S := T) g a)
 
 /-- Left multiplication by the first generator recovers the numerator of the chart ratio. -/
 @[simp]
-theorem algebraMap_mul_affineBlowupChartRatio (a g : R) [IsLocalization.Away a T] :
+theorem _root_.TauCeti.algebraMap_mul_affineBlowupChartRatio
+    (a g : R) [IsLocalization.Away a T] :
     algebraMap R ((span {a, g}).affineBlowup a T) a * affineBlowupChartRatio T a g =
       algebraMap R ((span {a, g}).affineBlowup a T) g := by
   rw [mul_comm, affineBlowupChartRatio_mul_algebraMap]

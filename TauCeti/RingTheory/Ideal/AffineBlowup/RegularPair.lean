@@ -67,7 +67,7 @@ public section
 
 open Polynomial TauCeti.Localization RingTheory.Sequence
 
-open Ideal
+open Ideal TauCeti
 
 namespace Ideal
 
@@ -152,7 +152,7 @@ theorem adjoinRootEquivAffineBlowup_symm_affineBlowupChartRatio (hag : IsWeaklyR
         (affineBlowupChartRatio S a g) =
       AdjoinRoot.root _ :=
   (AlgEquiv.symm_apply_eq _).mpr <| Subtype.ext <|
-    (Ideal.coe_affineBlowupChartRatio S a g).trans
+    (TauCeti.coe_affineBlowupChartRatio S a g).trans
       (coe_adjoinRootEquivAffineBlowup_root S hag).symm
 
 /-- **The exceptional fibre of the chart of a regular pair.** For a weakly regular sequence `a, g`
