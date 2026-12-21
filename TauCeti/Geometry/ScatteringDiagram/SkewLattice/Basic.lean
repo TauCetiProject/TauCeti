@@ -185,18 +185,18 @@ def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
   let f := d.dualSublattice.subtype.toAddMonoidHom
   have hf : Function.Injective f := Subtype.val_injective
   LinearMap.mk₂ ℤ (fun n φ ↦
-    f.rationalDualEquiv ℚ hf
+    f.rationalDualExtendEquiv ℚ hf
       ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n)
     -- The subtype map here is the underlying additive homomorphism of the inclusion.
     (fun _ _ _ ↦ map_add _ _ _) (fun _ _ _ ↦ map_zsmul _ _ _)
-    (fun n φ ψ ↦ by simp [AddMonoidHom.rationalDualEquiv_apply_apply, mul_add])
+    (fun n φ ψ ↦ by simp [AddMonoidHom.rationalDualExtendEquiv_apply_apply, mul_add])
     (fun c n φ ↦ by
-      simp [AddMonoidHom.rationalDualEquiv_apply_apply, zsmul_eq_mul, mul_left_comm])
+      simp [AddMonoidHom.rationalDualExtendEquiv_apply_apply, zsmul_eq_mul, mul_left_comm])
 
 /-- Evaluate the rational pairing by extension along the dual sublattice inclusion. -/
 theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ =
-      d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv ℚ Subtype.val_injective
+      d.dualSublattice.subtype.toAddMonoidHom.rationalDualExtendEquiv ℚ Subtype.val_injective
         ((Int.castAddHom ℚ).comp φ.toAddMonoidHom) n :=
   -- The underlying function of the bilinear map is character extension.
   (rfl)
@@ -207,7 +207,7 @@ theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n
     d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
   simpa only [pair_apply, AddMonoidHom.comp_apply, Int.coe_castAddHom,
     LinearMap.toAddMonoidHom_coe, smul_eq_mul, div_eq_inv_mul] using
-    d.dualSublattice.subtype.toAddMonoidHom.rationalDualEquiv_apply_apply_of_map_eq_nsmul
+    d.dualSublattice.subtype.toAddMonoidHom.rationalDualExtendEquiv_apply_apply_of_map_eq_nsmul
       (S := ℚ) Subtype.val_injective ((Int.castAddHom ℚ).comp φ.toAddMonoidHom)
       (x := ⟨k • n, hkn⟩) (y := n) hk rfl
 

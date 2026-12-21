@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Dual.FiniteIndex
 # Tropical pairings from finite-index lattice embeddings
 
 An injective finite-index map of tangent groups transports rational-module-valued characters by
-its inverse dual (`AddMonoidHom.rationalDualEquiv`). Together with a compatible positive degree
+extension (`AddMonoidHom.rationalDualExtendEquiv`). Together with a compatible positive degree
 map, this gives a tropical pairing on any chosen character submodule, retaining the given cutoff
 modulus.
 
@@ -54,7 +54,7 @@ def ofFiniteIndex (T : PositiveDegreeMap d e) (t : Λ →+ Λ')
     (hρ : ∀ n ∈ d.monoid, ρ' (T n) = t (ρ n)) (U : Submodule R (Λ →+ R)) :
     TropicalPairing d e ρ ρ' U where
   degreeMap := T
-  characterMap := (t.rationalDualEquiv R ht).toLinearMap.comp U.subtype
+  characterMap := (t.rationalDualExtendEquiv R ht).toLinearMap.comp U.subtype
   eval_eq m n hn := by simp [hρ n hn]
 
 /-- The finite-index pairing retains the chosen positive degree map and cutoff modulus. -/
@@ -64,19 +64,19 @@ theorem ofFiniteIndex_degreeMap (T : PositiveDegreeMap d e) (t : Λ →+ Λ')
     (hρ : ∀ n ∈ d.monoid, ρ' (T n) = t (ρ n)) (U : Submodule R (Λ →+ R)) :
     (ofFiniteIndex T t ht hρ U).degreeMap = T := (rfl)
 
-/-- The character map of `ofFiniteIndex` extends characters via `AddMonoidHom.rationalDualEquiv`. -/
+/-- The character map of `ofFiniteIndex` is the finite-index extension of characters. -/
 @[simp]
 theorem ofFiniteIndex_characterMap (T : PositiveDegreeMap d e) (t : Λ →+ Λ')
     (ht : Function.Injective t) [t.range.FiniteIndex]
     (hρ : ∀ n ∈ d.monoid, ρ' (T n) = t (ρ n)) (U : Submodule R (Λ →+ R)) (m : U) :
-    (ofFiniteIndex T t ht hρ U).characterMap m = t.rationalDualEquiv R ht m.val := (rfl)
+    (ofFiniteIndex T t ht hρ U).characterMap m = t.rationalDualExtendEquiv R ht m.val := (rfl)
 
 /-- The inverse dual is injective on the selected character submodule. -/
 theorem ofFiniteIndex_characterMap_injective (T : PositiveDegreeMap d e) (t : Λ →+ Λ')
     (ht : Function.Injective t) [t.range.FiniteIndex]
     (hρ : ∀ n ∈ d.monoid, ρ' (T n) = t (ρ n)) (U : Submodule R (Λ →+ R)) :
     Function.Injective (ofFiniteIndex T t ht hρ U).characterMap :=
-  (t.rationalDualEquiv (R := R) R ht).injective.comp U.subtype_injective
+  (t.rationalDualExtendEquiv (R := R) R ht).injective.comp U.subtype_injective
 
 end Pairing
 

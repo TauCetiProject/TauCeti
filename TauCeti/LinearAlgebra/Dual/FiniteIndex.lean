@@ -70,7 +70,7 @@ variable {M N R : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommMonoid R] [Mo
 
 /-- Extend rational-module-valued characters through an injective additive map with finite-index
 image. Its inverse is precomposition with the embedding. -/
-def rationalDualEquiv (S : Type*) [Semiring S] [Module S R]
+def rationalDualExtendEquiv (S : Type*) [Semiring S] [Module S R]
     (f : M →+ N) (hf : Function.Injective f) [f.range.FiniteIndex] :
     (M →+ R) ≃ₗ[S] (N →+ R) := by
   have hc : (f.range.index : ℚ) ≠ 0 := by exact_mod_cast f.range.index_ne_zero
@@ -91,47 +91,47 @@ def rationalDualEquiv (S : Type*) [Semiring S] [Module S R]
 variable {S : Type*} [Semiring S] [Module S R]
 
 /-- The extension is evaluation on the index inverse divided by the index. -/
-theorem rationalDualEquiv_apply (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualExtendEquiv_apply (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) :
-    f.rationalDualEquiv S hf m = (f.range.index : ℚ)⁻¹ • m.comp (f.indexInverse hf) := (rfl)
+    f.rationalDualExtendEquiv S hf m = (f.range.index : ℚ)⁻¹ • m.comp (f.indexInverse hf) := (rfl)
 
 /-- Evaluate an extended character on a vector via the index inverse. -/
-theorem rationalDualEquiv_apply_apply (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualExtendEquiv_apply_apply (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (y : N) :
-    f.rationalDualEquiv S hf m y = (f.range.index : ℚ)⁻¹ • m (f.indexInverse hf y) :=
+    f.rationalDualExtendEquiv S hf m y = (f.range.index : ℚ)⁻¹ • m (f.indexInverse hf y) :=
   (rfl)
 
 /-- The inverse of rational character extension is restriction. -/
 @[simp]
-theorem rationalDualEquiv_symm_apply (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualExtendEquiv_symm_apply (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : N →+ R) :
-    (f.rationalDualEquiv S hf).symm m = m.comp f := (rfl)
+    (f.rationalDualExtendEquiv S hf).symm m = m.comp f := (rfl)
 
 /-- Restricting the extended character recovers the original character. -/
 @[simp]
-theorem rationalDualEquiv_apply_apply_self (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualExtendEquiv_apply_apply_self (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (x : M) :
-    f.rationalDualEquiv S hf m (f x) = m x := by
-  have h := (f.rationalDualEquiv S hf).symm_apply_apply m
-  rw [rationalDualEquiv_symm_apply] at h
+    f.rationalDualExtendEquiv S hf m (f x) = m x := by
+  have h := (f.rationalDualExtendEquiv S hf).symm_apply_apply m
+  rw [rationalDualExtendEquiv_symm_apply] at h
   exact congrArg (fun a : M →+ R ↦ a x) h
 
 /-- An extension is characterized by its restriction to the source. -/
-theorem rationalDualEquiv_eq_iff (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualExtendEquiv_eq_iff (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) (a : N →+ R) :
-    f.rationalDualEquiv S hf m = a ↔ a.comp f = m := by
-  rw [← rationalDualEquiv_symm_apply (R := R) (S := S) f hf]
+    f.rationalDualExtendEquiv S hf m = a ↔ a.comp f = m := by
+  rw [← rationalDualExtendEquiv_symm_apply (R := R) (S := S) f hf]
   exact (LinearEquiv.eq_symm_apply _).symm.trans eq_comm
 
 /-- Evaluate an extended character by dividing any nonzero integral multiple that lies in the
 image of the embedding. -/
-theorem rationalDualEquiv_apply_apply_of_map_eq_nsmul (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualExtendEquiv_apply_apply_of_map_eq_nsmul (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] (m : M →+ R) {x : M} {y : N} {k : ℕ}
     (hk : k ≠ 0) (h : f x = k • y) :
-    f.rationalDualEquiv S hf m y = (k : ℚ)⁻¹ • m x := by
+    f.rationalDualExtendEquiv S hf m y = (k : ℚ)⁻¹ • m x := by
   have hk' : (k : ℚ) ≠ 0 := by exact_mod_cast hk
-  have he : (k : ℚ) • f.rationalDualEquiv S hf m y = m x := by
-    rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, ← h, rationalDualEquiv_apply_apply_self]
+  have he : (k : ℚ) • f.rationalDualExtendEquiv S hf m y = m x := by
+    rw [Nat.cast_smul_eq_nsmul, ← map_nsmul, ← h, rationalDualExtendEquiv_apply_apply_self]
   simpa only [inv_smul_smul₀ hk'] using congrArg (fun r : R ↦ (k : ℚ)⁻¹ • r) he
 
 end RationalDual
@@ -143,12 +143,12 @@ variable {M N R : Type*} [AddCommGroup M] [AddCommGroup N] [Ring R] [Module ℚ 
 
 /-- The extension of an integral character `m` is `q⁻¹` times any integral character `m'` of the
 target with `m' ∘ f = q • m`. -/
-theorem rationalDualEquiv_intCast_comp (f : M →+ N) (hf : Function.Injective f)
+theorem rationalDualExtendEquiv_intCast_comp (f : M →+ N) (hf : Function.Injective f)
     [f.range.FiniteIndex] {m : M →+ ℤ} {m' : N →+ ℤ} {q : ℚ} (hq : q ≠ 0)
     (h : ∀ x, (m' (f x) : ℚ) = q * m x) :
-    f.rationalDualEquiv S hf ((Int.castAddHom R).comp m) =
+    f.rationalDualExtendEquiv S hf ((Int.castAddHom R).comp m) =
       q⁻¹ • (Int.castAddHom R).comp m' := by
-  rw [rationalDualEquiv_eq_iff]
+  rw [rationalDualExtendEquiv_eq_iff]
   ext x
   simp only [comp_apply, smul_apply, Int.coe_castAddHom]
   have hcast (z : ℤ) : (z : R) = (z : ℚ) • (1 : R) := by
