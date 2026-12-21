@@ -384,17 +384,23 @@ private theorem bidegreeTotalDegreeHom_apply {ι : Type*} [Fintype ι]
     bidegreeTotalDegreeHom ι d = ∑ i, d.1 i := by
   simp [bidegreeTotalDegreeHom]
 
+private theorem coarsenGrading_bidegreeSubmodule_eq {κ : Type*}
+    (g : (ι → ℕ) × (ι → ℕ) → κ) (k : κ) (r : ℕ)
+    (hg : ∀ M : Matrix ι ι ℕ, g M.bidegree = k ↔ M.degree = r) :
+    TauCeti.coarsenGrading (bidegreeSubmodule q (ι := ι)) g k =
+      homogeneousSubmodule q ι r := by
+  have h := congrFun (TauCeti.coarsenGrading_span_image_fiber (R := R) g
+    (normalMonomial q (ι := ι)) Matrix.bidegree) k
+  have hset : {M : Matrix ι ι ℕ | g M.bidegree = k} = {M : Matrix ι ι ℕ | M.degree = r} :=
+    Set.ext hg
+  rw [hset] at h
+  exact h
+
 private theorem homogeneousSubmodule_eq_coarsenGrading :
     homogeneousSubmodule q ι =
-      TauCeti.coarsenGrading (bidegreeSubmodule q (ι := ι)) (bidegreeTotalDegreeHom ι) := by
-  have h := TauCeti.coarsenGrading_span_image_fiber (R := R) (bidegreeTotalDegreeHom ι)
-    (normalMonomial q (ι := ι)) Matrix.bidegree
-  have h' : homogeneousSubmodule q ι =
-      fun k => Submodule.span R
-        (normalMonomial q '' {M : Matrix ι ι ℕ | bidegreeTotalDegreeHom ι M.bidegree = k}) := by
-    funext k
-    simp only [homogeneousSubmodule, bidegreeTotalDegreeHom_apply, Matrix.sum_bidegree_fst]
-  exact h'.trans h.symm
+      TauCeti.coarsenGrading (bidegreeSubmodule q (ι := ι)) (bidegreeTotalDegreeHom ι) :=
+  funext fun k => (coarsenGrading_bidegreeSubmodule_eq q ι (bidegreeTotalDegreeHom ι) k k
+    fun M => by simp only [bidegreeTotalDegreeHom_apply, Matrix.sum_bidegree_fst]).symm
 
 /-- Every bidegree component `O_q[λ, μ]` lies in the total-degree component of `∑ i, λ i`. -/
 theorem bidegreeSubmodule_le_homogeneousSubmodule_fst {ι : Type*} [LinearOrder ι] [Fintype ι]
@@ -406,20 +412,10 @@ theorem bidegreeSubmodule_le_homogeneousSubmodule_fst {ι : Type*} [LinearOrder 
 /-- Every bidegree component `O_q[λ, μ]` lies in the total-degree component of `∑ j, μ j`. -/
 theorem bidegreeSubmodule_le_homogeneousSubmodule_snd {ι : Type*} [LinearOrder ι] [Fintype ι]
     (d : (ι → ℕ) × (ι → ℕ)) :
-    bidegreeSubmodule q d ≤ homogeneousSubmodule q ι (∑ j, d.2 j) := by
-  have h := TauCeti.coarsenGrading_span_image_fiber (R := R)
-    (fun d : (ι → ℕ) × (ι → ℕ) => ∑ j, d.2 j)
-    (normalMonomial q (ι := ι)) Matrix.bidegree
-  have heq : homogeneousSubmodule q ι =
-      TauCeti.coarsenGrading (bidegreeSubmodule q (ι := ι)) (fun d => ∑ j, d.2 j) := by
-    have h' : homogeneousSubmodule q ι =
-        fun k => Submodule.span R
-          (normalMonomial q '' {M : Matrix ι ι ℕ | ∑ j, M.bidegree.2 j = k}) := by
-      funext k
-      simp only [homogeneousSubmodule, Matrix.sum_bidegree_snd]
-    exact h'.trans h.symm
-  rw [heq]
-  exact TauCeti.le_coarsenGrading _ (fun d : (ι → ℕ) × (ι → ℕ) => ∑ j, d.2 j) d
+    bidegreeSubmodule q d ≤ homogeneousSubmodule q ι (∑ j, d.2 j) :=
+  (TauCeti.le_coarsenGrading (bidegreeSubmodule q) (fun d => ∑ j, d.2 j) d).trans_eq
+    (coarsenGrading_bidegreeSubmodule_eq q ι (fun d => ∑ j, d.2 j) (∑ j, d.2 j) (∑ j, d.2 j)
+      fun M => by simp only [Matrix.sum_bidegree_snd])
 
 /-- `O_q(ι)` decomposes as the internal direct sum of its total-degree homogeneous components. -/
 theorem isInternal_homogeneousSubmodule :
@@ -481,15 +477,9 @@ theorem isInternal_bidegree_homogeneousSubmodule (r : ℕ) :
         (bidegreeSubmodule q d.val).comap (homogeneousSubmodule q ι r).subtype) := by
   let g : (ι → ℕ) × (ι → ℕ) → ℕ × ℕ := fun d => (∑ i, d.1 i, ∑ j, d.2 j)
   have hrr : TauCeti.coarsenGrading (bidegreeSubmodule q (ι := ι)) g (r, r) =
-      homogeneousSubmodule q ι r := by
-    have h := congrFun (TauCeti.coarsenGrading_span_image_fiber (R := R) g
-      (normalMonomial q (ι := ι)) Matrix.bidegree) (r, r)
-    have hset : {M : Matrix ι ι ℕ | g M.bidegree = (r, r)} = {M : Matrix ι ι ℕ | M.degree = r} := by
-      ext M
-      simp only [Set.mem_ofPred_eq, g, Prod.mk.injEq, Matrix.sum_bidegree_fst,
-        Matrix.sum_bidegree_snd, and_self]
-    rw [hset] at h
-    exact h
+      homogeneousSubmodule q ι r :=
+    coarsenGrading_bidegreeSubmodule_eq q ι g (r, r) r fun M => by
+      simp only [g, Prod.mk.injEq, Matrix.sum_bidegree_fst, Matrix.sum_bidegree_snd, and_self]
   have hpair : DirectSum.IsInternal
       (fun d : {d : (ι → ℕ) × (ι → ℕ) // g d = (r, r)} =>
         (bidegreeSubmodule q d.val).comap (homogeneousSubmodule q ι r).subtype) :=

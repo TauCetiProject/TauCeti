@@ -26,6 +26,8 @@ of `R`.
 
 * `TauCeti.mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
   `x * u ^ n = c ^ n • (u ^ n * x)`.
+* `TauCeti.pow_mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
+  `x ^ m * u ^ n = c ^ (m * n) • (u ^ n * x ^ m)`.
 * `TauCeti.mul_pow_of_mul_eq_sq_smul_mul`: `x * u = r ^ 2 • (u * x)` implies
   `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n)`.
 * `TauCeti.exists_pow_eq_algebraMap_mul_pow_of_modEq`: if `x ^ m` is the image of a scalar
@@ -49,6 +51,15 @@ theorem mul_pow_of_mul_eq_smul_mul {c : R} {u x : A} (h : x * u = c • (u * x))
     x * u ^ n = c ^ n • (u ^ n * x) := by
   have hxu : SemiconjBy x u (c • u) := by rw [SemiconjBy, smul_mul_assoc, h]
   simpa only [smul_pow, smul_mul_assoc] using (hxu.pow_right n).eq
+
+/-- If `x * u = c • (u * x)` in an `R`-algebra, then
+`x ^ m * u ^ n = c ^ (m * n) • (u ^ n * x ^ m)`. -/
+theorem pow_mul_pow_of_mul_eq_smul_mul {c : R} {u x : A} (h : x * u = c • (u * x)) (m n : ℕ) :
+    x ^ m * u ^ n = c ^ (m * n) • (u ^ n * x ^ m) := by
+  have h1 : SemiconjBy (u ^ n) (c ^ n • x) x := by
+    rw [SemiconjBy, mul_smul_comm, mul_pow_of_mul_eq_smul_mul h n]
+  simpa only [smul_pow, mul_smul_comm, ← pow_mul, mul_comm n m] using
+    (h1.pow_right m).eq.symm
 
 /-- If `x * u = r ^ 2 • (u * x)` in an `R`-algebra, then
 `(u * x) ^ n = r ^ (n * (n - 1)) • (u ^ n * x ^ n)`. -/

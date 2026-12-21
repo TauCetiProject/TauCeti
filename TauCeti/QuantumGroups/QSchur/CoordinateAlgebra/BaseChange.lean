@@ -177,9 +177,8 @@ theorem map_baseChange_normalMonomialBasis :
       normalMonomialBasis (Units.map (algebraMap R S : R →* S) q) := by
   ext M
   simp only [Module.Basis.map_apply, Module.Basis.baseChange_apply,
-    normalMonomialBasis_apply]
-  change baseChangeEquiv q S (1 ⊗ₜ[R] normalMonomial q M) = _
-  rw [baseChangeEquiv_tmul_normalMonomial, one_smul]
+    normalMonomialBasis_apply, CoalgEquiv.coe_toLinearEquiv, BialgEquiv.coe_toCoalgEquiv,
+    baseChangeEquiv_tmul_normalMonomial, one_smul]
 
 private noncomputable def homogeneousBaseChangeLinearEquiv (ι : Type*) [LinearOrder ι]
     [Fintype ι] (r : ℕ) :

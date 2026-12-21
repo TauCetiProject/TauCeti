@@ -260,27 +260,21 @@ theorem map {t : Matrix ι ι B} {q : Rˣ} (ht : t.IsQuantum q) (f : B →ₐ[R]
   mul_eq_smul_mul_of_lt _ _ _ hik := by
     simpa only [map_apply, map_mul, map_smul] using congrArg f (ht.mul_eq_smul_mul_of_lt hik)
 
-private theorem pow_mul_pow_of_mul_eq_smul_mul {u v : B} {c : Rˣ}
-    (h : u * v = (c : R) • (v * u)) (a b : ℕ) :
-    u ^ a * v ^ b = ((c ^ (a * b) : Rˣ) : R) • (v ^ b * u ^ a) := by
-  have h1 : SemiconjBy (v ^ b) ((c : R) ^ b • u) u := by
-    rw [SemiconjBy, mul_smul_comm, TauCeti.mul_pow_of_mul_eq_smul_mul h b]
-  simpa only [smul_pow, mul_smul_comm, ← pow_mul, mul_comm b a, Units.val_pow_eq_pow_val] using
-    (h1.pow_right a).eq.symm
-
 /-- In a quantum matrix, powers of two entries in the same column `q`-commute:
 `t i j ^ a * t k j ^ b = (q ^ (a * b) : Rˣ) • (t k j ^ b * t i j ^ a)` when `i < k`. -/
 theorem pow_mul_pow_eq_smul_mul_of_lt {t : Matrix ι ι B} {q : Rˣ} (ht : t.IsQuantum q)
     {i k j : ι} (hik : i < k) (a b : ℕ) :
-    t i j ^ a * t k j ^ b = ((q ^ (a * b) : Rˣ) : R) • (t k j ^ b * t i j ^ a) :=
-  pow_mul_pow_of_mul_eq_smul_mul (ht.mul_eq_smul_mul_of_lt hik) a b
+    t i j ^ a * t k j ^ b = ((q ^ (a * b) : Rˣ) : R) • (t k j ^ b * t i j ^ a) := by
+  simpa only [Units.val_pow_eq_pow_val] using
+    TauCeti.pow_mul_pow_of_mul_eq_smul_mul (ht.mul_eq_smul_mul_of_lt hik) a b
 
 /-- In a quantum matrix, powers of two entries in the same row `q⁻¹`-commute:
 `t i j ^ a * t i l ^ b = ((q⁻¹) ^ (a * b) : Rˣ) • (t i l ^ b * t i j ^ a)` when `l < j`. -/
 theorem pow_mul_pow_eq_inv_smul_mul_of_lt {t : Matrix ι ι B} {q : Rˣ} (ht : t.IsQuantum q)
     {i j l : ι} (hlj : l < j) (a b : ℕ) :
-    t i j ^ a * t i l ^ b = (((q⁻¹ : Rˣ) ^ (a * b) : Rˣ) : R) • (t i l ^ b * t i j ^ a) :=
-  pow_mul_pow_of_mul_eq_smul_mul (ht.mul_eq_inv_smul_mul_of_lt hlj) a b
+    t i j ^ a * t i l ^ b = (((q⁻¹ : Rˣ) ^ (a * b) : Rˣ) : R) • (t i l ^ b * t i j ^ a) := by
+  simpa only [Units.val_pow_eq_pow_val] using
+    TauCeti.pow_mul_pow_of_mul_eq_smul_mul (ht.mul_eq_inv_smul_mul_of_lt hlj) a b
 
 end Matrix.IsQuantum
 
