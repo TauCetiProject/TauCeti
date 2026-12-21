@@ -46,6 +46,8 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
 
 ## Main results
 
+* `TauCeti.WeilData.localDatum_of_isEmpty`: on the zero space the local datum of `v` and `Ψ` is
+  `v(0) Ψ(0) · vac`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_eq_prod_setIntegral_smul`: the slice of the function
   `x ↦ Ψ (π ∘ x)` is `Π_i ∫_O ψ_F(π(star z_i) w) f_i(w) dμ(w)` times `x ↦ Ψ₀ (π ∘ x)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_localDatum`: the slice of a local datum.
@@ -158,6 +160,15 @@ theorem localDatum_smul_left (Ψ : LocallyConstant.compactlySupported ℂ (n →
       ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
         (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
           (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩))
+
+/-- On the zero space the local datum of the Fock vector `v` and the function `Ψ` is `v 0 Ψ 0`
+times the vacuum. -/
+@[simp]
+theorem localDatum_of_isEmpty [IsEmpty n] (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ v = (v 0 * Ψ.val 0) • W.dataVacuum s := by
+  simp only [localDatum_def, schrodingerOp_of_isEmpty, realIntegrated_of_isEmpty, smul_smul,
+    Subsingleton.elim (π ∘ (0 : n → 𝔸ᶠ[E])) 0]
 
 end WeilData
 

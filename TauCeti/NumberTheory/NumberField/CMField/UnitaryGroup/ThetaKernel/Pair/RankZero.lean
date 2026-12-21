@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RankZero
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.FiniteData
 
 /-!
@@ -14,7 +14,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 Let `S`, `T` be framed hermitian spaces on `n`, `m` over a CM field `E` with Weil data `W`, one of
 which is zero, so that `Hom(S, T) = 0`. The pair of unitary groups then acts on the space of data of
 `Hom(S, T)`, the line of the vacuum `vac`, through its character: `ω_{a,b}(g, h) f` is
-`a(det h) b(det g)⁻¹ f`. The theta integral of a datum `f` for a measure `μ` on `G(t)` is therefore
+`a(det h) b(det g)⁻¹ f` (`TauCeti.WeilData.pairWeilRep_of_isEmpty`). The theta integral of a datum
+`f` for a measure `μ` on `G(t)` is therefore
 
 `I(f)(g) = b(det g)⁻¹ (∫ a(det h) dμ(h)) θ(f)`,
 
@@ -27,11 +28,10 @@ at such a pair.
 
 ## Main results
 
-* `TauCeti.WeilData.pairWeilRep_of_isEmpty`: `ω_{a,b}(p) f` is the character of the pair times `f`.
 * `TauCeti.WeilData.thetaIntegral_pairThetaKernel_of_isEmpty`: the theta integral of a datum when
   `Hom(S, T) = 0`, and `TauCeti.WeilData.thetaIntegral_pairThetaKernel_of_isEmpty_right` when
   `T = 0`.
-* `TauCeti.WeilData.thetaLarge_of_isEmpty`: the large theta integral of a pair `(S, 0)`.
+* `TauCeti.WeilData.thetaLarge_of_isEmpty_right`: the large theta integral of a pair `(S, 0)`.
 
 ## References
 
@@ -61,14 +61,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
   {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {s : n → ℤˣ} {t : m → ℤˣ}
   (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7)
-
-/-- When one of the two spaces is zero, the Weil representation of the pair acts through the
-character of the pair: `ω_{a,b}(g, h) f = a(det h) b(det g)⁻¹ f`. -/
-theorem pairWeilRep_of_isEmpty [IsEmpty (m × n)]
-    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E t) (f : W.spaceOfData (pairSigns t s)) :
-    W.pairWeilRep s t a b h₄ h₇ p f = (pairCharacter s t a b p : ℂ) • f := by
-  rw [pairWeilRep_apply, Subsingleton.elim (adelicUnitaryGroup.onHom E s t p) 1, map_one,
-    one_apply_eq_self]
 
 variable {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E t}
   {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
@@ -102,7 +94,7 @@ variable [DecidableEq (InfinitePlace E)] (ν : normOneAutomorphicCharacters E)
 
 /-- The large theta integral of a pair `(S, 0)` at `g` is the volume of `[U(0)]` times
 `(ν⁻¹ υ₁^{⌊n/2⌋})(det g)⁻¹ v(0) f(0) θ(vac)`. -/
-theorem thetaLarge_of_isEmpty [IsEmpty m]
+theorem thetaLarge_of_isEmpty_right [IsEmpty m]
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
     (f : LocallyConstant.compactlySupported ℂ (m × n → ∀ w : A, w.val.adicCompletion E) ℂ)
     (g : adelicUnitaryGroup E s) :
