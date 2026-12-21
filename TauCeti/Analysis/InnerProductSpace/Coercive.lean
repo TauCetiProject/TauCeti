@@ -13,7 +13,6 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
-import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -41,6 +40,18 @@ quadratic form at a vector is at least the fourth power of its norm
 
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
+
+For an operator `A` with nonpositive numerical range, `RCLike.re ⟪A x, x⟫ ≤ 0`, the same argument
+gives `RCLike.re z * ‖x‖² ≤ RCLike.re ⟪(z • 1 - A) x, x⟫` at each such `x`
+(`ContinuousLinearMap.re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos`), so `z • 1 - A`
+is invertible for `0 < RCLike.re z`
+(`ContinuousLinearMap.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos`, and
+`ContinuousLinearMap.isUnit_one_sub_of_re_inner_nonpos` for `1 - A`) with resolvent norm at most
+`(RCLike.re z)⁻¹` (`ContinuousLinearMap.norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos`,
+from the general bound `ContinuousLinearMap.norm_ringInverse_le_of_coercive`). The adjoint has the
+same real quadratic form (`ContinuousLinearMap.re_inner_adjoint_apply_self`), and the spectrum lies
+in the closed left half-plane (`ContinuousLinearMap.spectrum_subset_re_nonpos_of_re_inner_nonpos`).
+These are the invertibility inputs to the Cayley transform of such operators.
 
 For an operator `T` on a real Hilbert space, quadratic-form bounds confine the real spectrum:
 `a ‖v‖² ≤ ⟪T v, v⟫` gives `spectrum ℝ T ⊆ [a, ∞)`
@@ -132,6 +143,77 @@ theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜
   have h := N.mul_norm_le_norm_apply_of_coercive hcoer (Ring.inverse N f)
   rw [hNf] at h
   rwa [le_div_iff₀ hc, mul_comm]
+
+/-- An operator `N` with a uniformly coercive real quadratic form, with constant `c > 0`, satisfies
+`‖Ring.inverse N‖ ≤ c⁻¹`. No completeness is needed: if `N` is not a unit, `Ring.inverse N = 0`. -/
+theorem norm_ringInverse_le_of_coercive (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) :
+    ‖Ring.inverse N‖ ≤ c⁻¹ := by
+  by_cases hu : IsUnit N
+  · refine opNorm_le_bound _ (inv_nonneg.mpr hc.le) fun x ↦ ?_
+    have h := N.mul_norm_le_norm_apply_of_coercive hcoer (Ring.inverse N x)
+    rw [apply_ringInverse_apply hu x] at h
+    exact (le_inv_mul_iff₀ hc).mpr h
+  · rw [Ring.inverse_non_unit _ hu, norm_zero]
+    exact inv_nonneg.mpr hc.le
+
+/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ 0` at the vector `x`, then for every `z : 𝕜`,
+`RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • 1 - A) x, x⟫_𝕜`. -/
+theorem re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos (A : E →L[𝕜] E) {x : E}
+    (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) :
+    RCLike.re z * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • (1 : E →L[𝕜] E) - A) x, x⟫_𝕜 := by
+  simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, inner_smul_left, map_sub,
+    inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.re_mul_ofReal, RCLike.conj_re]
+  linarith
+
+/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ 0` at the vector `x`, then for every `z : 𝕜`,
+`RCLike.re z * ‖x‖ ≤ ‖(z • 1 - A) x‖`. -/
+theorem re_mul_norm_le_norm_smul_sub_apply_of_re_inner_nonpos (A : E →L[𝕜] E) {x : E}
+    (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) (z : 𝕜) :
+    RCLike.re z * ‖x‖ ≤ ‖(z • (1 : E →L[𝕜] E) - A) x‖ := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · have h := (A.re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos hA z).trans
+      ((RCLike.re_le_norm _).trans (norm_inner_le_norm _ _))
+    exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hx)).mp (by nlinarith [h])
+
+/-- The adjoint has the same real quadratic form:
+`RCLike.re ⟪adjoint A x, x⟫_𝕜 = RCLike.re ⟪A x, x⟫_𝕜`. -/
+theorem re_inner_adjoint_apply_self [CompleteSpace E] (A : E →L[𝕜] E) (x : E) :
+    RCLike.re ⟪adjoint A x, x⟫_𝕜 = RCLike.re ⟪A x, x⟫_𝕜 := by
+  rw [adjoint_inner_left, ← inner_conj_symm, RCLike.conj_re]
+
+/-- If `A` has nonpositive numerical range on a Hilbert space, then `z • 1 - A` is invertible
+for every `z : 𝕜` with `0 < RCLike.re z`. -/
+theorem isUnit_smul_sub_of_re_inner_nonpos_of_re_pos [CompleteSpace E] (A : E →L[𝕜] E)
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
+    IsUnit (z • (1 : E →L[𝕜] E) - A) :=
+  isUnit_of_coercive _ hz fun x ↦
+    A.re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos (hA x) z
+
+/-- Resolvent bound `‖Ring.inverse (z • 1 - A)‖ ≤ (RCLike.re z)⁻¹` for an operator `A` with
+nonpositive numerical range and `0 < RCLike.re z`. -/
+theorem norm_ringInverse_smul_sub_le_of_re_inner_nonpos_of_re_pos (A : E →L[𝕜] E)
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) {z : 𝕜} (hz : 0 < RCLike.re z) :
+    ‖Ring.inverse (z • (1 : E →L[𝕜] E) - A)‖ ≤ (RCLike.re z)⁻¹ :=
+  norm_ringInverse_le_of_coercive _ hz fun x ↦
+    A.re_mul_norm_sq_le_re_inner_smul_sub_apply_of_re_inner_nonpos (hA x) z
+
+/-- If `A` has nonpositive numerical range on a Hilbert space, then `1 - A` is invertible. -/
+theorem isUnit_one_sub_of_re_inner_nonpos [CompleteSpace E] (A : E →L[𝕜] E)
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
+    IsUnit ((1 : E →L[𝕜] E) - A) := by
+  simpa only [one_smul] using A.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (z := 1) (by simp)
+
+/-- If `A` has nonpositive numerical range on a Hilbert space, its spectrum lies in the closed
+left half-plane `{z : 𝕜 | RCLike.re z ≤ 0}`. -/
+theorem spectrum_subset_re_nonpos_of_re_inner_nonpos [CompleteSpace E] (A : E →L[𝕜] E)
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ 0) :
+    spectrum 𝕜 A ⊆ {z : 𝕜 | RCLike.re z ≤ 0} := by
+  intro z hz
+  by_contra hlt
+  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
+  exact hz (A.isUnit_smul_sub_of_re_inner_nonpos_of_re_pos hA (not_le.mp hlt))
 
 /-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
 complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
