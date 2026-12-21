@@ -129,14 +129,17 @@ private theorem mulHomCokernelMap_surjective (snf : Basis.SmithNormalForm S ι r
   classical
   intro q
   choose g hg using fun i ↦ QuotientGroup.mk_surjective (q i)
-  let φ : S →ₗ[ℤ] Additive G :=
-    snf.bN.constr ℤ fun i ↦ if hi : 1 < (snf.a i).natAbs then Additive.ofMul (g ⟨i, hi⟩) else 0
+  let j : {i : Fin r // ¬ IsUnit (snf.a i)} → {i : Fin r // 1 < (snf.a i).natAbs} :=
+    fun i ↦ ⟨i.val, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero i.val)).mp i.property⟩
+  obtain ⟨φ, hφ⟩ := snf.homCokernelMap_surjective (M := Additive G)
+    (fun i ↦ Submodule.Quotient.mk (Additive.ofMul (g (j i))))
   refine ⟨φ.toAddMonoidHom.toMultiplicative, funext fun ⟨i, hi⟩ ↦ ?_⟩
-  erw [mulHomCokernelMap_apply]
-  -- The additive character is the linear map built by the basis constructor.
-  change QuotientGroup.mk (Additive.toMul (φ (snf.bN i))) = _
-  rw [Basis.constr_basis, dite_eq_left hi]
-  exact hg ⟨i, hi⟩
+  have h := congrFun hφ ⟨i, (Int.not_isUnit_iff_one_lt_natAbs (snf.a_ne_zero i)).mpr hi⟩
+  rw [homCokernelMap_apply] at h
+  refine (snf.mulHomCokernelMap_apply (G := G) φ.toAddMonoidHom.toMultiplicative
+    ⟨i, hi⟩).trans (Eq.trans ?_ (hg ⟨i, hi⟩))
+  apply QuotientGroup.eq_iff_div_mem.mpr
+  exact Submodule.mem_zsmul_top_additive_iff.mp ((Submodule.Quotient.eq _).mp h)
 
 private theorem ker_mulHomCokernelMap (snf : Basis.SmithNormalForm S ι r) :
     (snf.mulHomCokernelMap G).ker =

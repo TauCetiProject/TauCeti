@@ -14,7 +14,7 @@ import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Data.ZMod.Torsor
 import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Alternating.TopDegree
-import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
 # Ray cycles and divisor intersection theory on smooth complete toric surfaces
@@ -70,6 +70,9 @@ are the same type. This file develops the intersection theory of a ray cycle:
   Compositio Math. 151 (2015), §1–2.
 * Y. Mizuno, *q-Painlevé equations on cluster Poisson varieties via toric geometry*,
   Selecta Math. (N.S.) 30 (2024), Proposition 3.8.
+
+* `detDualEquiv` identifies an oriented lattice with its dual.
+* `positiveCharacter` evaluates the orientation against a chosen ray.
 -/
 
 public section
@@ -209,6 +212,12 @@ noncomputable def detDualEquiv (u : RayCycle ω n ι) (hN : Module.finrank ℤ N
     N ≃ₗ[ℤ] Module.Dual ℤ N :=
   let i₀ : ι := Classical.choice inferInstance
   ω.dualEquivOfIsUnit hN (x := u i₀) (y := u ((1 : ZMod n) +ᵥ i₀)) (by simp [u.det_succ])
+/-- The determinant duality is induced by the orientation bilinear form. -/
+theorem detDualEquiv_toLinearMap (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2) :
+    (u.detDualEquiv hN).toLinearMap = ω.toMultilinearMap.toBilinMap := by
+  unfold detDualEquiv
+  apply AlternatingMap.dualEquivOfIsUnit_toLinearMap
+
 /-- Evaluation of `detDualEquiv`. -/
 @[simp] theorem detDualEquiv_apply_apply (u : RayCycle ω n ι) (hN : Module.finrank ℤ N = 2)
     (v w : N) : u.detDualEquiv hN v w = ω ![v, w] :=

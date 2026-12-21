@@ -13,7 +13,7 @@ import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.FinCases
-import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+public import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.Alternating.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
 
@@ -52,6 +52,8 @@ unit then `f` is nondegenerate (`AlternatingMap.eq_zero_of_forall_map_vecCons_eq
 These are the steps from a top wedge power to nondegeneracy: a two-form with a nonzero vector in
 its kernel has vanishing top power, and the top-degree form `α ∧ (dα)ⁿ` on a space of dimension
 `2 n + 1` is determined by `(dα)ⁿ` on the hyperplane `ker α`.
+
+* `AlternatingMap.dualEquivOfIsUnit` gives rank-two duality from a unit determinant.
 -/
 
 public section
@@ -154,6 +156,13 @@ theorem dualEquivOfIsUnit_apply_apply {S M : Type*} [CommRing S]
     (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) (v w : M) :
     dualEquivOfIsUnit f hM hxy v w = f ![v, w] :=
   f.toMultilinearMap.toBilinMap_apply v w
+
+/-- The linear map underlying orientation duality is the associated bilinear form. -/
+theorem dualEquivOfIsUnit_toLinearMap {S M : Type*} [CommRing S]
+    [AddCommGroup M] [Module S M] [Module.Free S M] (f : M [⋀^Fin 2]→ₗ[S] S)
+    (hM : Module.finrank S M = 2) {x y : M} (hxy : IsUnit (f ![x, y])) :
+    (dualEquivOfIsUnit f hM hxy).toLinearMap = f.toMultilinearMap.toBilinMap := by
+  rfl
 
 end Module
 

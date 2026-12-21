@@ -23,6 +23,8 @@ vectors of a sublattice of `ℤ^m` supported on one coordinate are the multiples
 ## Main results
 
 * `Submodule.exists_smul_mem_iff_dvd`: `a • x ∈ L` exactly when `d ∣ a`, for some `d : ℕ`.
+
+* `Submodule.mem_zsmul_top_additive_iff` identifies integer multiples with group powers.
 -/
 
 public section
