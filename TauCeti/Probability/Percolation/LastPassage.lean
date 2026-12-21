@@ -105,7 +105,7 @@ theorem value_def (f : Fin (n + 1) → ℝ → ℝ) (x y : ℝ) :
   rfl
 
 /-- Reversed endpoints give the zero last passage value under the real supremum convention. -/
-theorem value_of_lt (f : Fin (n + 1) → ℝ → ℝ) (h : y < x) : value f x y = 0 := by
+@[simp] theorem value_of_lt (f : Fin (n + 1) → ℝ → ℝ) (h : y < x) : value f x y = 0 := by
   rw [value_def, jumpTimes_eq_empty_iff.mpr h, Set.image_empty, Real.sSup_empty]
 
 /-- The path weight is continuous in the switching times when the lines are continuous on
@@ -173,7 +173,8 @@ theorem exists_isMaxOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤
   simp only [value, show pathWeight (fun i t ↦ f i t + c i) = pathWeight f from
     funext (pathWeight_add_const f c)]
 
-/-- If every admissible path has the same weight, that weight is the last passage value. -/
+/-- If `x ≤ y` and every admissible path has the same weight, that weight is the last
+passage value. -/
 theorem value_eq_of_forall_pathWeight_eq {f : Fin (n + 1) → ℝ → ℝ} {a : ℝ}
     (hxy : x ≤ y) (hw : ∀ τ ∈ jumpTimes n x y, pathWeight f τ = a) : value f x y = a := by
   obtain ⟨τ, hτ⟩ := (jumpTimes_nonempty_iff (n := n)).mpr hxy
@@ -189,8 +190,8 @@ theorem value_eq_of_forall_pathWeight_eq {f : Fin (n + 1) → ℝ → ℝ} {a : 
     exact le_antisymm h.2 h.1
   simp [pathWeight_def, ht]
 
-/-- For one line the last passage value is its endpoint increment. -/
-theorem value_single (f : Fin 1 → ℝ → ℝ) (hxy : x ≤ y) :
+/-- For one line and `x ≤ y`, the last passage value is its endpoint increment. -/
+@[simp] theorem value_single (f : Fin 1 → ℝ → ℝ) (hxy : x ≤ y) :
     value f x y = f 0 y - f 0 x := by
   apply value_eq_of_forall_pathWeight_eq hxy
   intro τ hτ
@@ -210,8 +211,8 @@ theorem pathWeight_le_add_of_abs_sub_le {f g : Fin (n + 1) → ℝ → ℝ}
   have h₂ := (abs_le.mp (h i (τ i.castSucc) (mem_Icc_of_mem_jumpTimes hτ i.castSucc))).1
   linarith
 
-/-- A uniform bound on the difference of the lines gives a one-sided comparison of their
-last passage values. -/
+/-- A uniform bound on the difference of the lines on `[x, y]`, with `x ≤ y`, gives a
+one-sided comparison of their last passage values. -/
 theorem value_le_add_of_abs_sub_le {f g : Fin (n + 1) → ℝ → ℝ} {c : Fin (n + 1) → ℝ}
     (hxy : x ≤ y) (h : ∀ i t, t ∈ Icc x y → |f i t - g i t| ≤ c i) :
     value f x y ≤ value g x y + 2 * ∑ i, c i := by
@@ -233,8 +234,8 @@ theorem value_le_add_of_abs_sub_le {f g : Fin (n + 1) → ℝ → ℝ} {c : Fin 
     exact mul_nonneg (by norm_num) (Finset.sum_nonneg fun i _ ↦
       (abs_nonneg _).trans (h i x ⟨le_rfl, hxy⟩))
 
-/-- The last passage value is stable under uniform perturbations of the lines. The error is
-at most twice the sum of the individual uniform error bounds. -/
+/-- For `x ≤ y`, the difference of the last passage values is at most twice the sum of
+the individual uniform error bounds on `[x, y]`. -/
 theorem abs_value_sub_value_le {f g : Fin (n + 1) → ℝ → ℝ} {c : Fin (n + 1) → ℝ}
     (hxy : x ≤ y) (h : ∀ i t, t ∈ Icc x y → |f i t - g i t| ≤ c i) :
     |value f x y - value g x y| ≤ 2 * ∑ i, c i := by
