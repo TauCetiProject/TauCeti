@@ -181,6 +181,17 @@ theorem isIso_iff_forall_isIso_app (f : A ⟶ B) : IsIso f ↔ ∀ n, IsIso (f.a
 def relativeDimension (A : FormalAbelianScheme 𝔖) : 𝔖.X 0 → ℕ :=
   (A.obj 0).relativeDimension
 
+/-- The dimension function is the one on the level-zero abelian scheme. -/
+theorem relativeDimension_def (A : FormalAbelianScheme 𝔖) :
+    A.relativeDimension = (A.obj 0).relativeDimension := by
+  rfl
+
+/-- Compute the fibre dimension at a point of level zero. -/
+@[simp]
+theorem relativeDimension_apply (A : FormalAbelianScheme 𝔖) (x : 𝔖.X 0) :
+    A.relativeDimension x = (A.obj 0).relativeDimension x :=
+  congrFun A.relativeDimension_def x
+
 /-- The relative dimension is locally constant even for a non-Noetherian formal base. -/
 theorem isLocallyConstant_relativeDimension (A : FormalAbelianScheme 𝔖) :
     IsLocallyConstant A.relativeDimension :=
@@ -200,7 +211,7 @@ theorem relativeDimension_ι (A : FormalAbelianScheme 𝔖) (n : ℕ) (x : 𝔖.
 theorem relativeDimension_levelMap (A : FormalAbelianScheme 𝔖) (n : ℕ) (x : 𝔖.X 0) :
     (A.obj n).relativeDimension (𝔖.levelMap n x) = A.relativeDimension x := by
   induction n with
-  | zero => simp [relativeDimension]
+  | zero => simp
   | succ n ih => rw [AdicThickeningSystem.levelMap_succ, Scheme.Hom.comp_apply,
       relativeDimension_ι, ih]
 
