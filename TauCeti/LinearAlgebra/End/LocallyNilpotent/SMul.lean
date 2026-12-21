@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Module.Defs
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # Vectors killed by a power of an element
@@ -37,12 +38,11 @@ theorem exists_pow_smul_add_eq_zero {z : A} {x y : M} (hx : ∃ n : ℕ, z ^ n �
     (hy : ∃ n : ℕ, z ^ n • y = 0) : ∃ n : ℕ, z ^ n • (x + y) = 0 := by
   obtain ⟨m, hm⟩ := hx
   obtain ⟨n, hn⟩ := hy
-  have hx' : z ^ (m + n) • x = 0 := by rw [add_comm, pow_add, mul_smul, hm, smul_zero]
-  have hy' : z ^ (m + n) • y = 0 := by rw [pow_add, mul_smul, hn, smul_zero]
-  exact ⟨m + n, by rw [smul_add, hx', hy', add_zero]⟩
+  exact ⟨m + n, by rw [smul_add, pow_smul_eq_zero_of_le (by omega) hm,
+    pow_smul_eq_zero_of_le (by omega) hn, add_zero]⟩
 
-/-- An element commuting with `z` maps a vector killed by a power of `z` to a vector killed by the
-same power of `z`. -/
+/-- An element commuting with `z` maps a vector killed by a power of `z` to a vector killed by a
+power of `z`. -/
 theorem exists_pow_smul_smul_eq_zero_of_commute {z w : A} (h : Commute z w) {x : M}
     (hx : ∃ n : ℕ, z ^ n • x = 0) : ∃ n : ℕ, z ^ n • w • x = 0 := by
   obtain ⟨n, hn⟩ := hx
