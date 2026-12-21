@@ -457,7 +457,8 @@ theorem real_inner_single_right (z : EuclideanSpace ℂ ι) (i : ι) (c : ℂ) :
 
 open ComplexConjugate in
 /-- `⟪z, eᵢ⟫ - i ⟪z, i eᵢ⟫ = conj(zᵢ)` for the real inner product of `EuclideanSpace ℂ ι`: the
-directional derivatives along `eᵢ` and `i eᵢ` combine to the holomorphic Wirtinger derivative. -/
+directional derivatives along `eᵢ` and `i eᵢ` combine to twice the holomorphic Wirtinger
+derivative. -/
 theorem real_inner_single_one_sub_I_mul (z : EuclideanSpace ℂ ι) (i : ι) :
     (inner ℝ z (single i (1 : ℂ)) : ℂ) - Complex.I * inner ℝ z (Complex.I • single i (1 : ℂ)) =
       conj (z i) := by
