@@ -373,20 +373,19 @@ theorem map_algEquiv_algebraMap {R S n : Type*} [CommRing R] [CommRing S] [Algeb
   map_map_of_comp_eq _ _ _ (AlgHom.comp_algebraMap σ.toAlgHom) C
 
 /-- An inverse eigenvector scalar cancels the eigenvalue in a gauge equation. -/
-theorem map_scalar_inv_mul_of_map_eq_mul {K R n : Type*} [Field K] [Field R] [Algebra K R]
-    [Fintype n] [DecidableEq n]
-    {σ : R →+* R} {q : Kˣ} {c : R} (hc : c ≠ 0) (hq : σ c = algebraMap K R (q : K) * c)
+theorem map_scalar_inv_mul_of_map_eq_mul {K R n : Type*} [CommRing K] [CommRing R]
+    [Algebra K R] [Fintype n] [DecidableEq n]
+    {σ : R →+* R} {q : Kˣ} {c : Rˣ} (hq : σ c = algebraMap K R (q : K) * (c : R))
     (C : GL n R) :
-    GeneralLinearGroup.scalar n (Units.map (σ : R →* R) (Units.mk0 c hc)⁻¹) *
+    GeneralLinearGroup.scalar n (Units.map (σ : R →* R) c⁻¹) *
         (GeneralLinearGroup.scalar n (Units.map (algebraMap K R : K →* R) q) * C) =
-      C * GeneralLinearGroup.scalar n (Units.mk0 c hc)⁻¹ := by
-  have hs : Units.map (σ : R →* R) (Units.mk0 c hc)⁻¹ *
-      Units.map (algebraMap K R : K →* R) q = (Units.mk0 c hc)⁻¹ := by
+      C * GeneralLinearGroup.scalar n c⁻¹ := by
+  have hc : Units.map (σ : R →* R) c = Units.map (algebraMap K R : K →* R) q * c := by
     apply Units.ext
-    simp only [Units.val_mul, Units.coe_map, Units.val_inv_eq_inv_val, Units.val_mk0,
-      ← RingHom.toMonoidHom_eq_coe, RingHom.coe_toMonoidHom]
-    rw [map_inv₀, hq]
-    field_simp [hc, (map_ne_zero (algebraMap K R)).mpr q.ne_zero]
+    simpa only [Units.val_mul, Units.coe_map, ← RingHom.toMonoidHom_eq_coe,
+      RingHom.coe_toMonoidHom] using hq
+  have hs : Units.map (σ : R →* R) c⁻¹ * Units.map (algebraMap K R : K →* R) q = c⁻¹ := by
+    rw [map_inv, inv_mul_eq_iff_eq_mul, hc, mul_assoc, mul_inv_cancel, mul_one]
   rw [← mul_assoc, ← map_mul, hs]
   exact GeneralLinearGroup.scalar_commute _ _
 

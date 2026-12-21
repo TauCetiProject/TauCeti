@@ -527,7 +527,9 @@ private theorem shear_gauge {R : Type*} [Field R] [Algebra ℂ R]
     rw [hσ, RatFunc.rescale_X, map_mul, ← _root_.RatFunc.algebraMap_eq_C, AlgHom.commutes]
   dsimp only
   rw [map_mul, map_mul, GeneralLinearGroup.map_scalar, GeneralLinearGroup.map_scalar, mul_assoc,
-    map_scalar_inv_mul_of_map_eq_mul _ hx, ← mul_assoc, hF, mul_assoc]
+    map_scalar_inv_mul_of_map_eq_mul
+      (c := Units.mk0 (ι RatFunc.X) ((map_ne_zero ι).mpr RatFunc.X_ne_zero)) hx,
+    ← mul_assoc, hF, mul_assoc]
 
 /-- Shear the endpoint model at `0` by multiplying `C₀` by `q` and `F₀` by `z⁻¹`. -/
 def shearZero : BirkhoffEndpointData q A where
