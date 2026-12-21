@@ -86,30 +86,13 @@ theorem topology_eq_generateFrom_dist_lt :
   · rintro _ ⟨a, φ₀, ε, -, rfl⟩
     exact isOpen_setOf_dist_lt a (φ₀ a) ε
   · intro U hU
-    choose I ε hε hsub using fun (φ₀ : A →ₐ[k] R) (hφ₀ : φ₀ ∈ U) ↦
-      by simpa only [Prod.exists] using (hasBasis_nhds_dist_lt φ₀).mem_iff.1 (hU.mem_nhds hφ₀)
-    have hfin (φ₀ : A →ₐ[k] R) (hφ₀ : φ₀ ∈ U) : ∀ J : Finset A,
-        TopologicalSpace.GenerateOpen S
-          (⋂ a ∈ J, {φ : A →ₐ[k] R | dist (φ a) (φ₀ a) < ε φ₀ hφ₀}) := by
-      classical
-      intro J
-      induction J using Finset.induction_on with
-      | empty => simpa using TopologicalSpace.GenerateOpen.univ
-      | insert b J _ ih =>
-        have hb : {φ : A →ₐ[k] R | dist (φ b) (φ₀ b) < ε φ₀ hφ₀} ∈ S :=
-          ⟨b, φ₀, ε φ₀ hφ₀, hε φ₀ hφ₀, rfl⟩
-        simpa only [Finset.mem_insert, iInter_iInter_eq_or_left] using
-          TopologicalSpace.GenerateOpen.inter _ _ (.basic _ hb) ih
-    have hcover : U = ⋃₀ {W | ∃ (φ₀ : A →ₐ[k] R) (hφ₀ : φ₀ ∈ U),
-        W = ⋂ a ∈ I φ₀ hφ₀, {φ : A →ₐ[k] R | dist (φ a) (φ₀ a) < ε φ₀ hφ₀}} := by
-      ext φ
-      refine ⟨fun hφ ↦ mem_sUnion.2 ⟨_, ⟨φ, hφ, rfl⟩, mem_iInter₂.2 fun a _ ↦ ?_⟩, fun hφ ↦ ?_⟩
-      · simpa only [mem_ofPred_eq, dist_self] using hε φ hφ
-      · obtain ⟨_, ⟨φ₀, hφ₀, rfl⟩, hmem⟩ := mem_sUnion.1 hφ
-        exact hsub φ₀ hφ₀ fun a ha ↦ mem_iInter₂.1 hmem a ha
-    rw [hcover]
-    refine TopologicalSpace.GenerateOpen.sUnion _ ?_
-    rintro _ ⟨φ₀, hφ₀, rfl⟩
-    exact hfin φ₀ hφ₀ (I φ₀ hφ₀)
+    refine (@isOpen_iff_forall_mem_open _ (TopologicalSpace.generateFrom S) U).2 fun φ₀ hφ₀ ↦ ?_
+    obtain ⟨⟨I, ε⟩, hε, hsub⟩ := (hasBasis_nhds_dist_lt φ₀).mem_iff.1 (hU.mem_nhds hφ₀)
+    let : TopologicalSpace (A →ₐ[k] R) := TopologicalSpace.generateFrom S
+    refine ⟨⋂ a ∈ I, {φ | dist (φ a) (φ₀ a) < ε}, ?_, ?_, ?_⟩
+    · exact fun φ hφ ↦ hsub fun a ha ↦ mem_iInter₂.1 hφ a ha
+    · exact isOpen_biInter_finset fun a _ ↦
+        TopologicalSpace.isOpen_generateFrom_of_mem ⟨a, φ₀, ε, hε, rfl⟩
+    · exact mem_iInter₂.2 fun a _ ↦ by simpa only [mem_ofPred_eq, dist_self] using hε
 
 end TauCeti.PointTopology

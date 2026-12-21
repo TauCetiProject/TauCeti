@@ -11,8 +11,10 @@ public import TauCeti.Topology.Algebra.PointTopology.Metric
 public import TauCeti.Topology.Algebra.PointTopology.Separation
 public import TauCeti.Topology.Algebra.PointTopology.Zariski
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 import TauCeti.Topology.Algebra.PointTopology.Functoriality
+import TauCeti.Topology.Perfect
 
 /-!
 # The Gelfand and Zariski topologies on characters of global holomorphic functions
@@ -276,21 +278,9 @@ theorem topology_lt_zariskiTopology_of_isSteinManifold
   refine lt_of_le_not_ge
     (PointTopology.topology_le_zariskiTopology isClosed_singleton) fun hle ↦ ?_
   obtain ⟨x₀⟩ := ‹Nonempty X›
-  let e := extChartAt I x₀
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 (isOpen_extChartAt_target x₀) (e x₀)
-    (mem_extChartAt_target x₀)
-  obtain ⟨w, hw_ne, hw_ball⟩ := Filter.nonempty_of_mem
-    (inter_mem_nhdsWithin {e x₀}ᶜ (Metric.ball_mem_nhds (e x₀) hδ))
-  let x₁ : X := e.symm w
-  have hx₁_conn : x₁ ∈ connectedComponent x₀ := by
-    have hpre : IsPreconnected (e.symm '' Metric.ball (e x₀) δ) :=
-      (convex_ball (e x₀) δ).isPreconnected.image _
-        ((continuousOn_extChartAt_symm x₀).mono hball)
-    have hx₀_mem : x₀ ∈ e.symm '' Metric.ball (e x₀) δ :=
-      ⟨e x₀, Metric.mem_ball_self hδ, extChartAt_to_inv x₀⟩
-    exact hpre.subset_connectedComponent hx₀_mem ⟨w, hw_ball, rfl⟩
-  have hx₁_ne : x₁ ≠ x₀ := fun h ↦
-    hw_ne ((e.right_inv (hball hw_ball)).symm.trans (congrArg e h))
+  have : LocallyConnectedSpace H := I.toHomeomorph.locallyConnectedSpace
+  have : PerfectSpace H := I.toHomeomorph.symm.perfectSpace
+  obtain ⟨x₁, hx₁_ne, hx₁_conn⟩ := ChartedSpace.exists_ne_mem_connectedComponent H x₀
   obtain ⟨f, hf, hfx⟩ := IsSteinManifold.exists_mdifferentiable_apply_ne (I := I) hx₁_ne
   let s : (holomorphicStructureSheaf I X).obj.obj (op ⊤) :=
     ofContMDiff (fun x : (⊤ : Opens X) ↦ f x.val) (hf.contMDiff.comp contMDiff_subtypeVal)
