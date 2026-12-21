@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.HalfSpace
-public import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.Dimension.Finite
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.MeasureTheory.Measure.Real
 import TauCeti.Topology.BorsukUlam
 
 /-!
 # The ham sandwich theorem
 
-`TauCeti.ham_sandwich` gives one affine hyperplane bisecting each of at most `d` finite measures
-on a real inner product space of positive dimension `d`, provided they vanish on hyperplanes.
+`TauCeti.ham_sandwich` gives one affine hyperplane bisecting a finite family of finite measures
+on a nontrivial real inner product space, provided they vanish on hyperplanes and the size of
+the family does not exceed the dimension of the space.
 
 The unit sphere in `E × ℝ` parametrizes oriented cuts. Antipodal points exchange the two open
 sides, so `TauCeti.borsuk_ulam` applied to their masses gives simultaneous bisection. At a pole
@@ -34,18 +35,20 @@ namespace TauCeti
 
 open MeasureTheory Module
 
-/-- **The ham sandwich theorem.** In a real inner product space of positive finite dimension,
-any family of at most that many finite measures vanishing on affine hyperplanes admits a
-common bisecting hyperplane. Its two open sides have equal mass for every measure. -/
+/-- **The ham sandwich theorem.** In a nontrivial real inner product space, a finite
+family of finite measures vanishing on affine hyperplanes admits a common bisecting hyperplane
+if the space is infinite-dimensional or its dimension is at least the size of the family.
+The two open sides have equal mass for every measure. -/
 theorem ham_sandwich {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [MeasurableSpace E] [OpensMeasurableSpace E] [Fintype ι] (hE : 0 < finrank ℝ E)
+    [MeasurableSpace E] [OpensMeasurableSpace E] [Nontrivial E] [Fintype ι]
     (μ : ι → Measure E) [∀ i, IsFiniteMeasure (μ i)]
     (hμ : ∀ i (a : E), a ≠ 0 → ∀ b : ℝ, μ i {x | inner ℝ a x = b} = 0)
-    (hcard : Fintype.card ι ≤ finrank ℝ E) :
+    (hcard : FiniteDimensional ℝ E → Fintype.card ι ≤ finrank ℝ E) :
     ∃ a : E, a ≠ 0 ∧ ∃ b : ℝ, ∀ i, μ i {x | inner ℝ a x < b} = μ i {x | b < inner ℝ a x} := by
-  have := Module.finite_of_finrank_pos hE
-  have hdim : finrank ℝ (ι → ℝ) < finrank ℝ (E × ℝ) := by
-    simpa [finrank_prod, finrank_pi] using Nat.lt_succ_of_le hcard
+  have hdim : FiniteDimensional ℝ (E × ℝ) → finrank ℝ (ι → ℝ) < finrank ℝ (E × ℝ) := by
+    intro h
+    have hE := FiniteDimensional.of_surjective (LinearMap.fst ℝ E ℝ) Prod.fst_surjective
+    simpa [finrank_prod, finrank_pi] using Nat.lt_succ_of_le (hcard hE)
   have offset_ne_zero (p : Metric.sphere (0 : E × ℝ) 1) (ha : p.val.1 = 0) : p.val.2 ≠ 0 :=
     fun hb ↦ ne_zero_of_mem_sphere one_ne_zero p (Prod.ext ha hb)
   let f (p : Metric.sphere (0 : E × ℝ) 1) (i : ι) :=
@@ -61,14 +64,13 @@ theorem ham_sandwich {E ι : Type*} [NormedAddCommGroup E] [InnerProductSpace �
     refine ContinuousAt.comp' (ENNReal.continuousAt_toReal ?_) ?_
     · exact measure_ne_top _ _
     exact hc.comp continuous_subtypeVal.continuousAt
-  obtain ⟨p, hp⟩ := borsuk_ulam (fun _ ↦ hdim) zero_le_one hf
+  obtain ⟨p, hp⟩ := borsuk_ulam hdim zero_le_one hf
   have heq (i : ι) :
       μ i {x | inner ℝ p.val.1 x < p.val.2} = μ i {x | p.val.2 < inner ℝ p.val.1 x} := by
     rw [← measureReal_eq_measureReal_iff]
     simpa [f, coe_neg_sphere, inner_neg_left] using congrFun hp i
   by_cases ha : p.val.1 = 0
   · -- A pole can balance the two sides only for the zero measures.
-    have := Module.nontrivial_of_finrank_pos hE
     obtain ⟨a, ha'⟩ := exists_ne (0 : E)
     refine ⟨a, ha', 0, fun i ↦ ?_⟩
     have hz : μ i = 0 := by
