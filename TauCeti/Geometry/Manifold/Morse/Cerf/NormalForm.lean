@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.Cerf.Basic
 public import TauCeti.Geometry.Manifold.Morse.Index
 public import Mathlib.Analysis.Normed.Lp.ProdLp
 -- Private: used only inside proofs.
-import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
