@@ -196,24 +196,84 @@ elimination of the pairs of new generators contracts the hat complex of the new 
 reduced differential on the free module on the generators using neither new point, that is, on the
 old generators (`TauCeti.HeegaardRegionSystem.fingerMoveGeneratorComplEquiv`). Its coefficients
 are the Schur complements of the pivot block (`LinearMap.blockElimination_single_apply`). This is
-`LinearMap.blockEliminationContraction`, whose `simp` lemmas compute its inclusion, projection and
-homotopy. -/
-noncomputable abbrev WeaklyAdmissible.fingerMoveTipContraction :
+`LinearMap.blockEliminationContraction`. -/
+noncomputable def WeaklyAdmissible.fingerMoveTipContraction :
     LinearSpecialContraction ((H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e))
       (LinearMap.blockElimination (hW.bijective_blockEliminationPivot_fingerMove hP χ e)) :=
   LinearMap.blockEliminationContraction _ _ _ _ hd (disjoint_fingerMoveTipGenerators (by decide))
+
+/-- The homotopy of the cancellation is `z ↦ Z⁻¹ (z|_L)`, for the pivot block `Z`. -/
+@[simp]
+theorem WeaklyAdmissible.fingerMoveTipContraction_homotopy :
+    (hW.fingerMoveTipContraction hP χ e hd).homotopy =
+      LinearMap.blockEliminationHomotopy
+        (hW.bijective_blockEliminationPivot_fingerMove hP χ e) := by
+  rw [fingerMoveTipContraction, LinearMap.blockEliminationContraction_homotopy]
+
+/-- The inclusion of the cancellation corrects a chain `w` on the old generators by a chain on the
+generators using the second new point, so that the coefficients of its boundary on those using
+the first new point vanish. -/
+@[simp]
+theorem WeaklyAdmissible.fingerMoveTipContraction_incl_apply
+    (w : ((H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ :
+      Set (H.fingerMove hP).Generator) →₀ ZMod 2) :
+    (hW.fingerMoveTipContraction hP χ e hd).incl w =
+      w.mapDomain (↑) - ((LinearEquiv.ofBijective _
+        (hW.bijective_blockEliminationPivot_fingerMove hP χ e)).symm
+          (((H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e)
+            (w.mapDomain (↑))).subtypeDomain (· ∈ H.fingerMoveTipGenerators hP 0))).mapDomain
+              (↑) := by
+  rw [fingerMoveTipContraction, LinearMap.blockEliminationContraction_incl_apply]
+
+/-- The projection of the cancellation removes from a chain `z` the boundary of the chain on the
+generators using the second new point that cancels its coefficients on those using the first, and
+restricts to the old generators. -/
+@[simp]
+theorem WeaklyAdmissible.fingerMoveTipContraction_proj_apply
+    (z : (H.fingerMove hP).Generator →₀ ZMod 2) :
+    (hW.fingerMoveTipContraction hP χ e hd).proj z =
+      z.subtypeDomain (· ∈ ((H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ :
+        Set (H.fingerMove hP).Generator)) -
+        ((H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e)
+          (((LinearEquiv.ofBijective _ (hW.bijective_blockEliminationPivot_fingerMove hP χ e)).symm
+            (z.subtypeDomain (· ∈ H.fingerMoveTipGenerators hP 0))).mapDomain (↑))).subtypeDomain
+              (· ∈ ((H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ :
+                Set (H.fingerMove hP).Generator)) := by
+  rw [fingerMoveTipContraction, LinearMap.blockEliminationContraction_proj_apply]
 
 /-- **The hat homology after cancelling the new generators.** When the original diagram is weakly
 admissible and the hat differential of the diagram after a finger move squares to zero, the
 inclusion of the cancellation of the pairs of new generators identifies the homology of the reduced
 differential on the old generators with the hat homology of the new diagram. This is
-`TauCeti.LinearContraction.homologyEquiv`, which sends the class of a cycle to the class of its
-inclusion. -/
-noncomputable abbrev WeaklyAdmissible.fingerMoveTipHomologyEquiv :
+`TauCeti.LinearContraction.homologyEquiv`. -/
+noncomputable def WeaklyAdmissible.fingerMoveTipHomologyEquiv :
     (LinearMap.blockElimination (hW.bijective_blockEliminationPivot_fingerMove hP χ e)).homology
         ((hW.fingerMoveTipContraction hP χ e hd).dN_comp_dN_eq_zero hd) ≃ₗ[ZMod 2]
       (H.fingerMove hP).hatHomology (H.fingerMoveEuler P χ e) hd :=
   (hW.fingerMoveTipContraction hP χ e hd).toLinearContraction.homologyEquiv hd
+
+/-- The isomorphism of homologies sends the class of a cycle `z` of the reduced differential to
+the class of its inclusion. -/
+@[simp]
+theorem WeaklyAdmissible.fingerMoveTipHomologyEquiv_mk
+    (z : LinearMap.ker
+      (LinearMap.blockElimination (hW.bijective_blockEliminationPivot_fingerMove hP χ e))) :
+    hW.fingerMoveTipHomologyEquiv hP χ e hd (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨(hW.fingerMoveTipContraction hP χ e hd).incl z,
+        LinearMap.map_mem_ker_of_comp_eq _
+          (hW.fingerMoveTipContraction hP χ e hd).dM_comp_incl.symm z.property⟩ := by
+  rw [fingerMoveTipHomologyEquiv, LinearContraction.homologyEquiv_mk]
+
+/-- The inverse isomorphism of homologies sends the class of a cycle `z` of the hat differential of
+the new diagram to the class of its projection. -/
+@[simp]
+theorem WeaklyAdmissible.fingerMoveTipHomologyEquiv_symm_mk
+    (z : LinearMap.ker ((H.fingerMove hP).hatDifferential (H.fingerMoveEuler P χ e))) :
+    (hW.fingerMoveTipHomologyEquiv hP χ e hd).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨(hW.fingerMoveTipContraction hP χ e hd).proj z,
+        LinearMap.map_mem_ker_of_comp_eq _
+          (hW.fingerMoveTipContraction hP χ e hd).proj_comp_dM z.property⟩ := by
+  rw [fingerMoveTipHomologyEquiv, LinearContraction.homologyEquiv_symm_mk]
 
 end Cancellation
 

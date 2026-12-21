@@ -380,6 +380,15 @@ theorem coe_fingerMoveGeneratorComplEquiv_apply (x : H.Generator) :
       H.fingerMoveGenerator hP x := by
   simp [fingerMoveGeneratorComplEquiv]
 
+/-- The inverse of `TauCeti.HeegaardRegionSystem.fingerMoveGeneratorComplEquiv` recovers the old
+generator. -/
+@[simp]
+theorem fingerMoveGenerator_fingerMoveGeneratorComplEquiv_symm_apply
+    (g : ((H.fingerMoveTipGenerators hP 1 ∪ H.fingerMoveTipGenerators hP 0)ᶜ :
+      Set (H.fingerMove hP).Generator)) :
+    H.fingerMoveGenerator hP ((H.fingerMoveGeneratorComplEquiv hP).symm g) = g := by
+  rw [← coe_fingerMoveGeneratorComplEquiv_apply, Equiv.apply_symm_apply]
+
 end TipGenerators
 
 section Tip
