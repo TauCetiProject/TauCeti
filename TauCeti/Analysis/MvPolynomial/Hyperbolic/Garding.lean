@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Convex.PathConnected
 public import Mathlib.Geometry.Convex.Cone.Basic
 public import TauCeti.Analysis.MvPolynomial.Hyperbolic.Complex
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Analysis.Convex.Cone.Orthant
 import TauCeti.Analysis.MvPolynomial.Homogeneous.Dilation
 import TauCeti.Analysis.Polynomial.RootLocation
@@ -177,18 +178,26 @@ private theorem ofReal_comp_add_ofReal_smul (y v : σ → ℝ) (r : ℝ) :
   ext i
   simp
 
+/-- For a nonzero homogeneous `p`, the top homogeneous component of its complexification takes
+the real value `p(b)` at a real point `b`. -/
+private theorem eval_homogeneousComponent_totalDegree_map_ofReal (hp : p.IsHomogeneous m)
+    (hp0 : p ≠ 0) (b : σ → ℝ) :
+    eval (ofReal ∘ b) (homogeneousComponent (p.map ofRealHom).totalDegree (p.map ofRealHom)) =
+      (eval b p : ℂ) := by
+  rw [totalDegree_map_of_injective _ ofRealHom.injective, hp.totalDegree hp0,
+    homogeneousComponent_eq_self (hp.map ofRealHom), Function.comp_def, eval_map_ofReal]
+
 /-- If the complexification of a homogeneous `p` with `p(b) ≠ 0` has no zero on the closed upper
 half-line `{w + τ • b | Im τ ≥ 0}`, then `|p(w + τ • b)| ≥ |p(b)| (Im τ)^m` there. -/
 private theorem norm_mul_im_pow_le_norm_eval (hp : p.IsHomogeneous m) (hb : eval b p ≠ 0)
     (w : σ → ℂ) (h : ∀ τ : ℂ, 0 ≤ τ.im → eval (w + τ • ofReal ∘ b) (map ofRealHom p) ≠ 0)
     {τ : ℂ} (hτ : 0 ≤ τ.im) :
     ‖(eval b p : ℂ)‖ * τ.im ^ m ≤ ‖eval (w + τ • ofReal ∘ b) (map ofRealHom p)‖ := by
-  have hdeg : (p.map ofRealHom).totalDegree = m := by
-    rw [totalDegree_map_ofReal, hp.totalDegree fun h0 ↦ hb (by rw [h0, map_zero])]
+  have hp0 : p ≠ 0 := fun h0 ↦ hb (by rw [h0, map_zero])
   have := norm_eval_homogeneousComponent_mul_im_sub_pow_le w (ofReal ∘ b) (a := 0)
     (fun τ hτ ↦ h τ hτ.le) hτ
-  rwa [hdeg, homogeneousComponent_eq_self (hp.map ofRealHom), sub_zero, Function.comp_def,
-    eval_map_ofReal] at this
+  rwa [eval_homogeneousComponent_totalDegree_map_ofReal hp hp0,
+    totalDegree_map_of_injective _ ofRealHom.injective, hp.totalDegree hp0, sub_zero] at this
 
 /-- For `p` hyperbolic in the direction `a`, `b ∈ Γ(p, a)` and `α > 0`, the complexified `p` does
 not vanish at `α i • a + τ • b` when `Im τ ≥ 0`, since the roots of `t ↦ p(b + t • a)` are real
@@ -229,9 +238,7 @@ private theorem IsHyperbolic.eval_add_smul_ne_zero_of_mem_gardingCone (hp : IsHy
   obtain ⟨R, hR⟩ := exists_forall_eval_add_smul_ne_zero_of_isCompact isCompact_Icc
     (w := fun s : ℝ ↦ s • ofReal ∘ x + (α * I) • ofReal ∘ a) (u := fun _ ↦ ofReal ∘ b)
     (by fun_prop) continuous_const fun _ _ ↦ by
-      rw [totalDegree_map_ofReal, hp.isHomogeneous.totalDegree hp.ne_zero,
-        homogeneousComponent_eq_self (hp.isHomogeneous.map ofRealHom), Function.comp_def,
-        eval_map_ofReal]
+      rw [eval_homogeneousComponent_totalDegree_map_ofReal hp.isHomogeneous hp.ne_zero]
       exact_mod_cast hpb.ne'
   -- A real zero `τ` would make `α i` a nonreal root of `t ↦ p(s • x + τ • b + t • a)`.
   have hreal (s : ℝ) (τ : ℂ) (hτ : τ.im = 0) :

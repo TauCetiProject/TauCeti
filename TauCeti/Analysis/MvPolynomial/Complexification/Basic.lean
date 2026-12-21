@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharZero.Infinite
-public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.AlgebraMap
@@ -24,8 +23,7 @@ also on a real line at a complex parameter with zero imaginary part
 conjugation (`MvPolynomial.eval_map_ofReal_conj`). Conversely, a complex polynomial is a
 complexification exactly when it takes real values at real points
 (`MvPolynomial.exists_map_ofReal_eq_iff`): a complex polynomial is determined by its values on the
-real points, which form a box with infinite sides. Complexification preserves the total degree
-(`MvPolynomial.totalDegree_map_ofReal`).
+real points, which form a box with infinite sides.
 
 For a complex polynomial `P`, the restriction to the complex line through a real point `ξ` in a
 real direction `θ` evaluates at `z` to `P(ξ + zθ)` (`MvPolynomial.eval_aeval_ofReal_add_mul_X`).
@@ -41,12 +39,6 @@ variable {σ : Type*}
 theorem eval_map_ofReal (p : MvPolynomial σ ℝ) (x : σ → ℝ) :
     eval (fun j ↦ (x j : ℂ)) (p.map Complex.ofRealHom) = (eval x p : ℂ) :=
   (map_eval Complex.ofRealHom x p).symm
-
-/-- Complexification preserves the total degree. -/
-@[simp]
-theorem totalDegree_map_ofReal (p : MvPolynomial σ ℝ) :
-    (p.map Complex.ofRealHom).totalDegree = p.totalDegree := by
-  rw [totalDegree, support_map_of_injective p Complex.ofRealHom.injective, totalDegree]
 
 /-- On the real line through `y` in the direction `v`, at a complex parameter `t` with zero
 imaginary part, the complexification of a real polynomial takes the real value at `y + t.re • v`. -/
