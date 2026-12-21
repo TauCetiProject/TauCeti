@@ -10,7 +10,6 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import Mathlib.Topology.ContinuousMap.Polynomial
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.Polynomial.Eval.OnSet
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
@@ -110,10 +109,7 @@ theorem closureOnCompacts_eval_degreeLT {𝕜 : Type*} [RCLike 𝕜] (k : ℕ) :
   refine Set.Subset.antisymm (fun f hf => ?_) (subset_closureOnCompacts _)
   let K₁ : Set 𝕜 := Metric.closedBall 0 1
   obtain ⟨p₁, hp₁, hf₁⟩ := exists_mem_degreeLT_eqOn_closedBall hf 1
-  have hK₁ : K₁.Infinite := by
-    refine ((Set.Icc_infinite zero_lt_one).image RCLike.ofReal_injective.injOn).mono ?_
-    rintro _ ⟨t, ht, rfl⟩
-    simp [K₁, Metric.mem_closedBall, abs_of_nonneg ht.1, ht.2]
+  have hK₁ : K₁.Infinite := infinite_of_mem_nhds 0 (Metric.closedBall_mem_nhds 0 one_pos)
   refine ⟨p₁, hp₁, funext fun x => ?_⟩
   obtain ⟨p, _, hfp⟩ := exists_mem_degreeLT_eqOn_closedBall hf (max 1 ‖x‖)
   have hsub : K₁ ⊆ Metric.closedBall (0 : 𝕜) (max 1 ‖x‖) :=
