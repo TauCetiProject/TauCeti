@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.Group.Submonoid.MulAction
 public import Mathlib.Algebra.Module.LinearMap.End
 public import Mathlib.Algebra.Module.Submodule.Ker
 public import Mathlib.Algebra.Module.Submodule.Invariant
@@ -71,6 +72,9 @@ does each power of `f` (`Submodule.le_comap_pow_of_le_comap_sup`), and a submodu
 under `T` is invariant under `T - c` for every scalar `c` (`Submodule.le_comap_sub_algebraMap`).
 A submodule invariant under two endomorphisms is invariant under their difference
 (`Module.End.invtSubmodule_inf_invtSubmodule_le_invtSubmodule_sub`).
+
+A unit of any submonoid-like substructure of `Module.End R M` acts on vectors by its underlying
+endomorphism (`Module.End.submonoid_unit_smul_apply`).
 -/
 
 public section
@@ -286,6 +290,15 @@ theorem LinearMap.comp_smulLeft {R M N : Type*} [Semiring R] [AddCommMonoid M] [
       (Module.End.smulLeft c hc : Module.End R N) ∘ₗ f := by
   ext x
   simp [Module.End.smulLeft_apply, map_smul]
+
+/-- A unit of a submonoid-like substructure of `Module.End R M` acts on vectors by its underlying
+endomorphism. -/
+@[simp]
+theorem Module.End.submonoid_unit_smul_apply {R M S : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [SetLike S (Module.End R M)] [SubmonoidClass S (Module.End R M)] {s : S}
+    (u : sˣ) (x : M) : u • x = u.val.val x := by
+  rw [Units.smul_def]
+  exact Module.End.smul_def u.val.val x
 
 namespace Submodule
 
