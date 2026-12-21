@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.CDF
+import TauCeti.Algebra.Order.Group.MinMax
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.StopLoss
 import TauCeti.Probability.StochasticOrder.Integral

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Convex.Deriv
 import TauCeti.MeasureTheory.Integral.LayerCake
 
@@ -29,8 +30,6 @@ approximants, and dominated convergence passes to the limit.
 
 ## Main results
 
-* `TauCeti.monotone_max_sub_zero`, `TauCeti.convexOn_max_sub_zero`: the stop-loss function
-  `x ↦ (x - t)⁺` is nondecreasing and convex.
 * `TauCeti.tendsto_integral_max_sub_zero_atBot`: the put transform `t ↦ ∫ (t - x)⁺ dν` of a finite
   measure with finite first moment vanishes at `-∞`.
 * `TauCeti.integral_id_le_of_integral_max_sub_zero_le`: ordered stop-loss transforms of
@@ -50,19 +49,6 @@ open MeasureTheory Set Filter Topology
 namespace TauCeti
 
 variable {μ ν : Measure ℝ}
-
-/-- The stop-loss function `x ↦ (x - t)⁺` is nondecreasing. -/
-theorem monotone_max_sub_zero (t : ℝ) : Monotone fun x : ℝ ↦ max (x - t) 0 :=
-  fun _ _ hxy ↦ max_le_max (sub_le_sub_right hxy t) le_rfl
-
-/-- The stop-loss function `x ↦ (x - t)⁺` is convex. -/
-theorem convexOn_max_sub_zero (t : ℝ) : ConvexOn ℝ univ fun x : ℝ ↦ max (x - t) 0 :=
-  ((convexOn_id convex_univ).sub (concaveOn_const t convex_univ)).sup
-    (convexOn_const 0 convex_univ)
-
-/-- A number plus the positive part of the excess of another over it is their maximum. -/
-theorem add_max_sub_zero_eq_max (a b : ℝ) : a + max (b - a) 0 = max a b := by
-  rw [← max_add_add_left, add_sub_cancel, add_zero, max_comm]
 
 /-- The put transform `t ↦ ∫ (t - x)⁺ dν` of a finite measure with finite first moment vanishes as
 `t → -∞`, by dominated convergence. -/
@@ -285,7 +271,10 @@ private theorem grid_floor_spec {y : ℝ} {N : ℕ} (hyN : |y| ≤ N) :
 `1 / (N + 1)` on `[-N, N]` converge pointwise to the function. -/
 private theorem tendsto_approx_grid (hφ : ConvexOn ℝ univ φ) (y : ℝ) :
     Tendsto (fun N : ℕ ↦ approx φ (grid N) (2 * N * (N + 1)) y) atTop (𝓝 (φ y)) := by
-  set D : ℝ → ℝ := fun t ↦ derivWithin φ (Ioi t) t
+  obtain ⟨D, hD⟩ : ∃ D : ℝ → ℝ, D = fun s ↦ derivWithin φ (Ioi s) s := ⟨_, rfl⟩
+  have hDmono : Monotone D := by
+    rw [hD]
+    exact hφ.rightDeriv_mono
   -- The grid point `t N = grid N (k N)` satisfies `y - 1 / (N + 1) < t N ≤ y` once `|y| ≤ N`.
   set k : ℕ → ℕ := fun N ↦ ⌊(y + N) * (N + 1)⌋₊
   set t : ℕ → ℝ := fun N ↦ grid N (k N)
@@ -310,14 +299,14 @@ private theorem tendsto_approx_grid (hφ : ConvexOn ℝ univ φ) (y : ℝ) :
     have hinv₁ : 1 / ((N : ℝ) + 1) ≤ 1 := by
       rw [div_le_one (by positivity)]
       linarith [N.cast_nonneg (α := ℝ)]
-    have hlo := hφ.rightDeriv_mono (show y - 1 ≤ t N by linarith [hN.2.2])
-    have hhi := hφ.rightDeriv_mono hN.2.1
+    have hlo := hDmono (show y - 1 ≤ t N by linarith [hN.2.2])
+    have hhi := hDmono hN.2.1
     rw [norm_mul, Real.norm_of_nonneg (sub_nonneg.2 hN.2.1)]
     refine mul_le_mul_of_nonneg_right (abs_le.2 ⟨?_, ?_⟩) (sub_nonneg.2 hN.2.1)
     · linarith [neg_abs_le (D (y - 1)), abs_nonneg (D y)]
     · linarith [le_abs_self (D y), abs_nonneg (D (y - 1))]
   have htan : Tendsto (fun N ↦ tangent φ (t N) y) atTop (𝓝 (φ y)) := by
-    simpa [tangent] using (hcont.continuousAt.tendsto.comp ht).add hslope
+    simpa [tangent, hD] using (hcont.continuousAt.tendsto.comp ht).add hslope
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' htan tendsto_const_nhds ?_ ?_
   · filter_upwards [hk] with N hN
     exact (approx_spec hφ (monotone_grid N) y _).1 _ hN.1
@@ -336,9 +325,9 @@ theorem integral_le_integral_of_integral_max_sub_zero_le [IsProbabilityMeasure �
     (hν : Integrable id ν) (hstop : ∀ t, ∫ x, max (x - t) 0 ∂μ ≤ ∫ x, max (x - t) 0 ∂ν)
     (hmean : ∀ t, derivWithin φ (Ioi t) t * ∫ x, x ∂μ ≤ derivWithin φ (Ioi t) t * ∫ x, x ∂ν)
     (hφμ : Integrable φ μ) (hφν : Integrable φ ν) : ∫ x, φ x ∂μ ≤ ∫ x, φ x ∂ν := by
-  set F : ℕ → ℝ → ℝ := fun N ↦ approx φ (grid N) (2 * N * (N + 1))
   -- The approximants lie between `φ` and its tangent line at `0`, a point of every grid.
-  have hbound (N : ℕ) (y : ℝ) : ‖F N y‖ ≤ |φ y| + |tangent φ 0 y| := by
+  have hbound (N : ℕ) (y : ℝ) :
+      ‖approx φ (grid N) (2 * N * (N + 1)) y‖ ≤ |φ y| + |tangent φ 0 y| := by
     obtain ⟨h₁, h₂, -⟩ := approx_spec hφ (monotone_grid N) y (2 * N * (N + 1))
     have h₀ := h₁ (N * (N + 1)) (Nat.mul_le_mul_right (N + 1) (by omega))
     rw [grid_mul_add_one] at h₀
@@ -346,7 +335,9 @@ theorem integral_le_integral_of_integral_max_sub_zero_le [IsProbabilityMeasure �
     constructor <;> linarith [neg_abs_le (tangent φ 0 y), le_abs_self (φ y),
       abs_nonneg (φ y), abs_nonneg (tangent φ 0 y)]
   have hlim {m : Measure ℝ} [IsProbabilityMeasure m] (hm : Integrable id m)
-      (hφm : Integrable φ m) : Tendsto (fun N ↦ ∫ y, F N y ∂m) atTop (𝓝 (∫ y, φ y ∂m)) :=
+      (hφm : Integrable φ m) :
+      Tendsto (fun N : ℕ ↦ ∫ y, approx φ (grid N) (2 * N * (N + 1)) y ∂m) atTop
+        (𝓝 (∫ y, φ y ∂m)) :=
     tendsto_integral_of_dominated_convergence _
       (fun N ↦ (integrable_approx hm _ _).aestronglyMeasurable)
       (hφm.abs.add (integrable_tangent hm φ 0).abs) (fun N ↦ ae_of_all _ (hbound N))
