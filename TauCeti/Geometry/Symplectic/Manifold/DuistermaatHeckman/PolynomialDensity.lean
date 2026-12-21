@@ -51,10 +51,9 @@ the equivariant transport of levels along the segment `[c₀, c]` gives a `G`-eq
 embedding of `L₀` onto each level `μ⁻¹(c)` over `C`, whose reduced form is a symplectic form `τ_c`
 on the one orbit space `L₀ ⧸ G`
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_equivariant_isSmoothEmbedding_range_eq_and_isSymplectic`).
-The principal bundle `L₀ → L₀ ⧸ G` has a connection form `A`
-(`TauCeti.PrincipalBundle.exists_isConnectionForm`), and the components `⟨Bⱼ, F_A⟩` of its
-curvature descend to closed two-forms on `L₀ ⧸ G`
-(`TauCeti.ProperSMul.existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`).
+The principal bundle `L₀ → L₀ ⧸ G` has a connection form `A` whose curvature components
+`⟨Bⱼ, F_A⟩` descend to closed two-forms on `L₀ ⧸ G`
+(`TauCeti.ProperSMul.exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`).
 
 The connectedness of the level over `c₀` is a hypothesis; that the critical values of `μ` form a
 null set is not part of this file.
@@ -237,44 +236,6 @@ private theorem exists_totalDegree_le_restrict_eq_withDensity_of_presentation
     exact congrArg (fun v ↦ ENNReal.ofReal (MvPolynomial.eval v Q)) hda
   · rw [indicator_of_notMem ha, indicator_of_notMem (show a ∉ {a | ∑ j, a j • B j ∈ C} from ha)]
 
-omit [I.Boundaryless] [T2Space G] in
-/-- **A connection on a compact orbit bundle, and its curvature components.** Let `G` act smoothly,
-freely and properly on a compact manifold `Z`. The principal bundle `Z → Z ⧸ G` has a connection
-form `A`, and for every `ν ∈ 𝔤*` the component `⟨ν, F_A⟩` of its curvature is the pullback of a
-closed two-form on `Z ⧸ G`. -/
-private theorem exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff
-    {β : E →L[ℝ] E →L[ℝ] E} (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
-    {EZ HZ Z : Type*} [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [FiniteDimensional ℝ EZ]
-    [TopologicalSpace HZ] {IZ : ModelWithCorners ℝ EZ HZ} [IZ.Boundaryless] [TopologicalSpace Z]
-    [ChartedSpace HZ Z] [IsManifold IZ ∞ Z] [MulAction G Z] [ContMDiffSMul I IZ ∞ G Z]
-    [ProperSMul G Z] [IsCancelSMul G Z] [CompactSpace Z] :
-    letI := orbitRelQuotientChartedSpace I G IZ Z
-    letI := orbitRelFiberBundle I G IZ Z
-    haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := IZ) (M := Z)
-    ∃ A : SmoothForm (𝓘(ℝ, QuotientModelSpace E EZ).prod I)
-        (ManifoldTotalSpace G (orbitRelFiber G Z)) E 1,
-      PrincipalBundle.IsConnectionForm A ∧ ∀ ν : Module.Dual ℝ (GroupLieAlgebra I G),
-        ∃ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E EZ) (MulAction.orbitRel.Quotient G Z) ℝ 2,
-          F ∈ closedForms 𝓘(ℝ, QuotientModelSpace E EZ) _ 2 ∧
-            SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G Z))
-                (contMDiff_quotientMk (I := I) (G := G) (I' := IZ) (M := Z)) F =
-              SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap ν)
-                (gaugeCurvature β (orbitConnectionForm A)) := by
-  let _ := orbitRelQuotientChartedSpace I G IZ Z
-  let _ := orbitRelFiberBundle I G IZ Z
-  have := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := IZ) (M := Z)
-  have := principalBundle_orbitRelFiber (I := I) (G := G) (I' := IZ) (M := Z)
-  obtain ⟨A, hA⟩ := PrincipalBundle.exists_isConnectionForm (G := G) (IG := I)
-    (IB := 𝓘(ℝ, QuotientModelSpace E EZ)) (P := orbitRelFiber G Z)
-  -- `G` is commutative, so its coadjoint action is trivial.
-  have hν (ν : Module.Dual ℝ (GroupLieAlgebra I G)) (g : G) :
-      Lie.coadjointRepresentation ℝ I G g ν = ν := by
-    rw [Lie.coadjointRepresentation_eq_one, one_apply_eq_self]
-  refine ⟨A, hA, fun ν ↦ ?_⟩
-  obtain ⟨F, hF, -⟩ := existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature hA hβ (hν ν)
-  exact ⟨F, SmoothForm.mem_closedForms_iff_isClosed.2
-    (isClosed_of_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature hβ (hν ν) hF), hF⟩
-
 /-- **The Duistermaat–Heckman density is polynomial over a star-shaped set of free values.** Let
 `μ` be the momentum map of Hamiltonian torus data for a symplectic form `σ` on a Lindelöf manifold
 `M` of dimension `2N`, proper when read in the continuous dual `𝔤*`, `B` a basis of `𝔤*` dual to
@@ -349,16 +310,17 @@ theorem exists_totalDegree_le_duistermaatHeckmanMeasure_restrict_eq_withDensity
       (0 : GroupLieAlgebra I G →L[ℝ] GroupLieAlgebra I G →L[ℝ] GroupLieAlgebra I G) a b =
         ⁅a, b⁆ := by
     simp only [trivial_lie_zero, zero_apply]
-  obtain ⟨A, hA, hF⟩ := exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff hβ (Z := L₀)
-    (IZ := 𝓘(ℝ, Fin (2 * r + n) → ℝ))
-  choose F hFc hFA using fun j ↦ hF (T.symm (B j))
+  obtain ⟨A, hA, hF⟩ := exists_isConnectionForm_and_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature
+    hβ (M := L₀) (I' := 𝓘(ℝ, Fin (2 * r + n) → ℝ))
+  choose F hFc hFA using fun j ↦ hF (T.symm (B j)) fun g ↦ by
+    rw [Lie.coadjointRepresentation_eq_one, one_apply_eq_self]
   let _ : MeasurableSpace (MulAction.orbitRel.Quotient G L₀) := borel _
   have : BorelSpace (MulAction.orbitRel.Quotient G L₀) := ⟨rfl⟩
   have : Fact (finrank ℝ (QuotientModelSpace E (Fin (2 * r + n) → ℝ)) = 2 * r) :=
     ⟨by rw [finrank_quotientModelSpace, finrank_fin_fun, hE]; omega⟩
   exact exists_totalDegree_le_restrict_eq_withDensity_of_presentation h hσ B hexp hRB hper hlat hN
     hμp hC hCc₀ hc₀ hfree hlevel (P := fun _ ↦ L₀) hi hiG (fun c hc ↦ (hiμ c hc).trans (hlev c))
-    hA hβ hFc
+    hA hβ (fun j ↦ SmoothForm.mem_closedForms_iff_isClosed.2 (hFc j))
     -- `T` reads functionals on `𝔤` as functionals on its model space `E`, the same type.
     (fun j ↦ (hFA j).trans (congrArg (SmoothForm.mapCoeff (F := E) · _) (T.apply_symm_apply (B j))))
     hτ hτσ
