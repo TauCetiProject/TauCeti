@@ -63,6 +63,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   of an orbit along which the map is differentiable.
 * `TauCeti.fderiv_comp_eq_zero_iff_of_isInvertible`: `b` is a critical point of `f ∘ φ` exactly
   when `φ b` is a critical point of `f`, if the differential of `φ` at `b` is invertible.
+* `TauCeti.fderiv_comp_ne_zero_of_eventuallyEq_id`: a nonzero differential stays nonzero after
+  precomposition with a map that has a differentiable local right inverse.
 * `TauCeti.ker_fderiv_comp_of_injective`: postcomposing `f` with a map whose differential at
   `f x` is injective does not change the kernel of the differential of `f` at `x`.
 * `TauCeti.exists_norm_fderiv_comp_le_mul_norm_fderiv`: near a point where `φ` is `C¹`, the
@@ -176,6 +178,25 @@ theorem fderiv_comp_eq_zero_iff_of_isInvertible {f : E → G} {φ : F → E} {b 
   -- `e`, so one vanishes exactly when the other does.
   rw [fderiv_comp (x := b) hf hφ, ← he]
   exact ContinuousLinearMap.comp_continuousLinearEquiv_eq_zero_iff _ e
+
+/-- **A nonzero differential stays nonzero after a change of coordinates.** If `g` has nonzero
+differential at `z`, and `T` maps `y` to `z` and has a differentiable right inverse `S` near `z`
+with `S z = y`, then `g ∘ T` has nonzero differential at `y`: the differential of `T` at `y` is
+surjective. -/
+theorem fderiv_comp_ne_zero_of_eventuallyEq_id {T : E → F} {S : F → E} {y : E} {z : F}
+    (hTy : T y = z) (hSz : S z = y) (hT : DifferentiableAt 𝕜 T y) (hS : DifferentiableAt 𝕜 S z)
+    (hTS : (fun d => T (S d)) =ᶠ[nhds z] id) {g : F → G} (hg : DifferentiableAt 𝕜 g z)
+    (hg' : fderiv 𝕜 g z ≠ 0) : fderiv 𝕜 (fun c => g (T c)) y ≠ 0 := by
+  -- the differential of `S` at `z` is a right inverse of that of `T` at `y`
+  have hid : (fderiv 𝕜 T y).comp (fderiv 𝕜 S z) = ContinuousLinearMap.id 𝕜 _ := by
+    have h := fderiv_fun_comp z (by rwa [hSz]) hS
+    rw [hSz, hTS.fderiv_eq, fderiv_id] at h
+    exact h.symm
+  intro h0
+  apply hg'
+  rw [fderiv_fun_comp y (by rwa [hTy]) hT, hTy] at h0
+  rw [← ContinuousLinearMap.comp_id (fderiv 𝕜 g z), ← hid, ← ContinuousLinearMap.comp_assoc,
+    h0, ContinuousLinearMap.zero_comp]
 
 /-- **Reparametrizing the values keeps the kernel.** If `g` is differentiable at `f x` with
 injective differential there, the differential of `g ∘ f` at `x` has the same kernel as that of

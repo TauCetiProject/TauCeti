@@ -30,7 +30,9 @@ constant `1` or `0`, or such a coordinate times a constant. So the value of `mon
 point is smooth jointly in `c` and the point (`TauCeti.Polynomial.contDiff_eval_monicOfCoeff`).
 That value is affine in `c`: its derivative in the direction `v` is the value of the polynomial of
 degree less than `d` with coefficients `v` (`TauCeti.Polynomial.fderiv_eval_monicOfCoeff_apply`),
-the tangent vector of the coefficient chart of `Sym^d`.
+the tangent vector of the coefficient chart of `Sym^d`. For `d ≠ 0` this derivative is not zero,
+since along the constant coefficient it is `1`
+(`TauCeti.Polynomial.fderiv_eval_monicOfCoeff_ne_zero`).
 -/
 
 public section
@@ -129,6 +131,16 @@ theorem fderiv_eval_monicOfCoeff_apply (c v : Fin d → 𝕜) (z : 𝕜) :
   rw [(hasFDerivAt_eval_monicOfCoeff c z).fderiv, eval_eq_sum_degreeLTEquiv (Subtype.prop _),
     Subtype.coe_eta, LinearEquiv.apply_symm_apply]
   simp
+
+/-- For `d ≠ 0`, the value at `z` of the monic polynomial with lower coefficients `c` has nonzero
+derivative in `c`: its derivative along the constant coefficient is `1`. -/
+theorem fderiv_eval_monicOfCoeff_ne_zero (hd : d ≠ 0) (c : Fin d → 𝕜) (z : 𝕜) :
+    fderiv 𝕜 (fun c' : Fin d → 𝕜 ↦ (monicOfCoeff c').eval z) c ≠ 0 := by
+  intro h0
+  have h := fderiv_eval_monicOfCoeff_apply c (Pi.single ⟨0, Nat.pos_of_ne_zero hd⟩ 1) z
+  rw [h0, eval_eq_sum_degreeLTEquiv (Subtype.prop _), Subtype.coe_eta,
+    LinearEquiv.apply_symm_apply] at h
+  simp [Pi.single_apply] at h
 
 end FDeriv
 

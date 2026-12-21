@@ -54,6 +54,8 @@ Identifying this count with the topological intersection number of the homotopy 
   there (`TauCeti.finite_basepointDivisor_intersections_of_frontier`).
 * `TauCeti.encard_le_basepointIntersectionNumber` and
   `TauCeti.basepointIntersectionNumber_eq_zero_iff`: positivity.
+* `TauCeti.existsUnique_of_basepointIntersectionNumber_eq_one`: a curve of intersection number one
+  meets the divisor at exactly one parameter, with order one.
 * `TauCeti.basepointIntersectionNumber_comp`: invariance under holomorphic reparametrization.
 * `TauCeti.basepointIntersectionNumber_union`, `TauCeti.basepointIntersectionNumber_biUnion` and
   `TauCeti.basepointIntersectionNumber_eq_of_subset`: additivity.
@@ -203,6 +205,47 @@ theorem basepointIntersectionNumber_eq_of_subset (hWU : W ⊆ U)
     basepointIntersectionNumber z f U = basepointIntersectionNumber z f W :=
   finsum_mem_inter_support_eq' _ _ _ fun w hw =>
     ⟨fun hwU => h w hwU (support_basepointIntersectionOrder_subset hw), fun hwW => hWU hwW⟩
+
+/-- **A curve of intersection number one meets the divisor once.** If a curve has analytic chart
+coordinates at each of its intersections with the basepoint divisor `V_z` in `U`, and basepoint
+intersection number `1` on `U`, then it meets `V_z` at exactly one parameter `w` of `U`, where its
+intersection order is `1`. -/
+theorem existsUnique_of_basepointIntersectionNumber_eq_one
+    (ha : ∀ w ∈ U, f w ∈ Sym.basepointDivisor z →
+      AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (h : basepointIntersectionNumber z f U = 1) :
+    ∃ w ∈ U, f w ∈ Sym.basepointDivisor z ∧ basepointIntersectionOrder z f w = 1 ∧
+      ∀ w' ∈ U, f w' ∈ Sym.basepointDivisor z → w' = w := by
+  -- the intersections form the support of the order, which is finite as the number is not zero
+  have hsupp : U ∩ f ⁻¹' Sym.basepointDivisor z =
+      U ∩ Function.support (basepointIntersectionOrder z f) := by
+    ext w
+    refine ⟨fun hw => ⟨hw.1, fun h0 => ?_⟩,
+      fun hw => ⟨hw.1, support_basepointIntersectionOrder_subset hw.2⟩⟩
+    exact (basepointIntersectionOrder_eq_zero_iff (ha w hw.1 hw.2)).1 h0 hw.2
+  have hfin : (U ∩ f ⁻¹' Sym.basepointDivisor z).Finite := by
+    by_contra hinf
+    rw [hsupp] at hinf
+    have h0 := finsum_mem_eq_zero_of_infinite hinf
+    rw [← basepointIntersectionNumber_def, h] at h0
+    exact one_ne_zero h0
+  -- there is exactly one intersection, and its order is the number
+  have hle := encard_le_basepointIntersectionNumber hfin ha
+  rw [h] at hle
+  rcases encard_le_one_iff_eq.1 hle with h' | ⟨w, hw⟩
+  · rw [basepointIntersectionNumber_eq_zero_of_forall_notMem fun w hw hwD =>
+      eq_empty_iff_forall_notMem.1 h' w ⟨hw, hwD⟩] at h
+    exact absurd h zero_ne_one
+  have hmem (w' : ℂ) (hw' : w' ∈ U) (hwD : f w' ∈ Sym.basepointDivisor z) :
+      w' ∈ ({w} : Set ℂ) := by
+    rw [← hw]
+    exact ⟨hw', hwD⟩
+  have hwU : w ∈ U ∩ f ⁻¹' Sym.basepointDivisor z := by
+    rw [hw]
+    exact mem_singleton w
+  refine ⟨w, hwU.1, hwU.2, ?_, fun w' hw' hwD => mem_singleton_iff.1 (hmem w' hw' hwD)⟩
+  rw [← basepointIntersectionNumber_singleton, ← h]
+  exact (basepointIntersectionNumber_eq_of_subset (singleton_subset_iff.2 hwU.1) hmem).symm
 
 /-- **Locality.** Two curves that agree on an open set `W` of parameters have the same basepoint
 intersection number on every `U ⊆ W`. -/

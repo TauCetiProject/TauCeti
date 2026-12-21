@@ -7,6 +7,10 @@ module
 
 public import TauCeti.Analysis.Analytic.AffineHyperplane
 public import TauCeti.Geometry.Manifold.SymmetricPower.Manifold
+import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Polynomial.Monic.OfCoeff
+import TauCeti.Analysis.Polynomial.SymmetricPower
+import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
 
 /-!
 # The intersection order of a curve with the basepoint divisor
@@ -37,6 +41,12 @@ of `u` with `V_z` (`TauCeti.finite_basepointDivisor_intersections_of_isPreconnec
 which is positive. That sum is `TauCeti.basepointIntersectionNumber`; identifying it with the
 topological intersection number of the homotopy class of `u` with `V_z` is not formalized.
 
+For a curve in `Sym^n ℂ` there is a global equation of `V_p`: a tuple contains `p` exactly when its
+monic polynomial vanishes at `p`. So the intersection order at `w` is the order of vanishing of
+`t ↦ ∏_{a ∈ f t} (p - a)` at `w`
+(`TauCeti.basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic`), since the elementary
+symmetric coordinates of `Sym ℂ n` are analytic in every chosen chart, with analytic inverse.
+
 ## Main declarations
 
 * `TauCeti.basepointIntersectionOrder`: the intersection order of a curve with `V_z` at `w`.
@@ -53,6 +63,10 @@ topological intersection number of the homotopy class of `u` with `V_z` is not f
   exactly when the curve lies in `V_z` near `w`.
 * `TauCeti.basepointIntersectionOrder_comp`: the order is unchanged by a holomorphic
   reparametrization with nonzero derivative.
+* `TauCeti.basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic`: in `Sym^n ℂ`, the order is
+  that of `t ↦ ∏_{a ∈ f t} (p - a)`.
+* `TauCeti.deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one`: so an intersection of
+  order one is a simple zero of `t ↦ ∏_{a ∈ f t} (p - a)`.
 -/
 
 public section
@@ -168,24 +182,15 @@ private theorem fderiv_comp_symChartAt_symm_trans_ne_zero {s s' x : Sym α n}
       (symChartAt (K := ℂ) s x) ≠ 0 := by
   set C := symChartAt (K := ℂ) s
   set C' := symChartAt (K := ℂ) s'
-  have hT := (analyticAt_symChartAt_symm_trans hs hs').differentiableAt
-  have hS := (analyticAt_symChartAt_symm_trans hs' hs).differentiableAt
-  have hSx : C (C'.symm (C' x)) = C x := by rw [C'.left_inv hs']
-  have hTx : C' (C.symm (C x)) = C' x := by rw [C.left_inv hs]
-  -- the transition `T = C' ∘ C.symm` has the right inverse `S = C ∘ C'.symm` near `C' x`, so its
-  -- differential at `C x` is surjective
+  -- the transition `T = C' ∘ C.symm` has the right inverse `S = C ∘ C'.symm` near `C' x`
   have hTS : (fun c => C' (C.symm (C (C'.symm c)))) =ᶠ[𝓝 (C' x)] id := by
     filter_upwards [C'.open_target.mem_nhds (C'.map_source hs'),
       (C'.tendsto_symm hs').eventually (C.open_source.mem_nhds hs)] with c hc hc'
     rw [id, C.left_inv hc', C'.right_inv hc]
-  have hid : (fderiv ℂ (fun c => C' (C.symm c)) (C x)).comp
-      (fderiv ℂ (fun c => C (C'.symm c)) (C' x)) = ContinuousLinearMap.id ℂ _ := by
-    rw [← hSx, ← fderiv_fun_comp (C' x) (by rwa [hSx]) hS, hTS.fderiv_eq, fderiv_id]
-  intro h0
-  apply hH'
-  rw [fderiv_fun_comp (C x) (by rwa [hTx]) hT, hTx] at h0
-  rw [← ContinuousLinearMap.comp_id (fderiv ℂ H (C' x)), ← hid, ← ContinuousLinearMap.comp_assoc,
-    h0, ContinuousLinearMap.zero_comp]
+  exact fderiv_comp_ne_zero_of_eventuallyEq_id (T := fun c => C' (C.symm c))
+    (S := fun c => C (C'.symm c)) (by rw [C.left_inv hs]) (by rw [C'.left_inv hs'])
+    (analyticAt_symChartAt_symm_trans hs hs').differentiableAt
+    (analyticAt_symChartAt_symm_trans hs' hs).differentiableAt hTS hH hH'
 
 /-- **The intersection order is independent of the chart and of the local equation.** Let `f` be
 continuous at `w` with `f w` in the basepoint divisor, and let `s` be a tuple whose chosen
@@ -318,6 +323,88 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
   filter_upwards [hf.preimage_mem_nhds (C.open_source.mem_nhds (mem_symChartAt_source _))]
     with t ht
   rw [sub_neg_eq_add, hval _ ht]
+
+/-! ### Curves in a symmetric power of the plane -/
+
+/-- A function `G` of the elementary symmetric coordinates with nonzero differential at the
+coordinates of `x` still has nonzero differential when read in the chosen chart at `s`, since the
+change of coordinates has an analytic inverse near `x`. -/
+private theorem fderiv_comp_coeffEquiv_comp_symChartAt_symm_ne_zero {s x : Sym ℂ n}
+    (hx : x ∈ (symChartAt (K := ℂ) s).source) {G : (Fin n → ℂ) → ℂ}
+    (hG : DifferentiableAt ℂ G (Sym.coeffEquiv ℂ n x))
+    (hG' : fderiv ℂ G (Sym.coeffEquiv ℂ n x) ≠ 0) :
+    fderiv ℂ (fun c => G (Sym.coeffEquiv ℂ n ((symChartAt (K := ℂ) s).symm c)))
+      (symChartAt (K := ℂ) s x) ≠ 0 := by
+  set C := symChartAt (K := ℂ) s
+  -- `T = coeffEquiv ∘ C.symm` has the right inverse `S = C ∘ coeffEquiv.symm` near `coeffEquiv x`
+  have hTS : (fun d => Sym.coeffEquiv ℂ n (C.symm (C ((Sym.coeffEquiv ℂ n).symm d)))) =ᶠ[𝓝
+      (Sym.coeffEquiv ℂ n x)] id := by
+    filter_upwards [Sym.continuous_coeffEquiv_symm.continuousAt.preimage_mem_nhds
+      (C.open_source.mem_nhds (by simpa using hx))] with d hd
+    simp [C.left_inv hd]
+  exact fderiv_comp_ne_zero_of_eventuallyEq_id (T := fun c => Sym.coeffEquiv ℂ n (C.symm c))
+    (S := fun d => C ((Sym.coeffEquiv ℂ n).symm d)) (by rw [C.left_inv hx]) (by simp [C])
+    (Sym.analyticAt_coeffEquiv_comp_symChartAt_symm hx).differentiableAt
+    (Sym.analyticAt_symChartAt_comp_coeffEquiv_symm hx).differentiableAt hTS hG hG'
+
+/-- **The intersection order in the plane is the order of `∏ (p - a)`.** Let `f` be a curve in
+`Sym^n ℂ`, continuous at `w` and holomorphic there in the chosen elementary-symmetric chart. Its
+intersection order with the basepoint divisor `V_p` at `w` is the order of vanishing at `w` of
+`t ↦ ∏_{a ∈ f t} (p - a)`, the monic polynomial of the tuple `f t` evaluated at `p`. -/
+theorem basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic {f : ℂ → Sym ℂ n} {w : ℂ}
+    (hf : ContinuousAt f w) (ha : AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (p : ℂ) :
+    basepointIntersectionOrder p f w =
+      analyticOrderAt (fun t => (Sym.toMonic (f t) : Polynomial ℂ).eval p) w := by
+  by_cases hz : f w ∈ Sym.basepointDivisor p
+  swap
+  · rw [basepointIntersectionOrder_eq_zero_of_notMem hz, eq_comm, analyticOrderAt_eq_zero]
+    exact Or.inr fun h0 =>
+      hz (Sym.mem_basepointDivisor.2 (Sym.eval_toMonic_eq_zero_iff.1 h0))
+  set C := symChartAt (K := ℂ) (f w)
+  have h₀ : f w ∈ C.source := mem_symChartAt_source _
+  have hn : n ≠ 0 := by
+    rintro rfl
+    have h := Sym.mem_basepointDivisor.1 hz
+    rw [Sym.eq_nil_of_card_zero (f w)] at h
+    exact Sym.notMem_nil p h
+  -- In `C`, the divisor `V_p` is cut out by `G ∘ T`, with `T` the change of coordinates to the
+  -- elementary symmetric ones and `G d = p ^ n + ∑ i, d i * p ^ i`.
+  set G : (Fin n → ℂ) → ℂ := fun d => (Polynomial.monicOfCoeff d).eval p
+  have hGa (d : Fin n → ℂ) : AnalyticAt ℂ G d :=
+    TauCeti.Polynomial.analyticAt_linearMap_monicOfCoeff (Polynomial.leval p) d
+  have hH (c : Fin n → ℂ) :
+      (Sym.toMonic (C.symm c) : Polynomial ℂ).eval p = G (Sym.coeffEquiv ℂ n (C.symm c)) := by
+    simp only [G, Sym.toMonic_eq_monicOfCoeff_coeffEquiv]
+  have hHz : ∀ᶠ x in 𝓝 (f w), x ∈ Sym.basepointDivisor p →
+      G (Sym.coeffEquiv ℂ n (C.symm (C x))) = 0 := by
+    filter_upwards [C.open_source.mem_nhds h₀] with x hx hxz
+    rw [← hH, C.left_inv hx, Sym.eval_toMonic_eq_zero_iff]
+    exact Sym.mem_basepointDivisor.1 hxz
+  rw [basepointIntersectionOrder_eq_analyticOrderAt hf h₀ ha hz
+    ((hGa _).comp (Sym.analyticAt_coeffEquiv_comp_symChartAt_symm h₀))
+    (fderiv_comp_coeffEquiv_comp_symChartAt_symm_ne_zero h₀ (hGa _).differentiableAt
+      (TauCeti.Polynomial.fderiv_eval_monicOfCoeff_ne_zero hn _ p)) hHz]
+  refine analyticOrderAt_congr ?_
+  filter_upwards [hf.preimage_mem_nhds (C.open_source.mem_nhds h₀)] with t ht
+  rw [Function.comp_apply, ← hH, C.left_inv ht]
+
+/-- **A transverse intersection is a simple zero of `∏ (p - a)`.** Let `f` be a curve in
+`Sym^n ℂ`, continuous at `w` and holomorphic there in the chosen elementary-symmetric chart. Where
+`f` meets the basepoint divisor `V_p` at `w` with intersection order one, the function
+`t ↦ ∏_{a ∈ f t} (p - a)` has nonzero derivative at `w`. -/
+theorem deriv_eval_toMonic_ne_zero_of_basepointIntersectionOrder_eq_one {f : ℂ → Sym ℂ n}
+    {w p : ℂ} (hf : ContinuousAt f w)
+    (ha : AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (hord : basepointIntersectionOrder p f w = 1) :
+    deriv (fun t => (Sym.toMonic (f t) : Polynomial ℂ).eval p) w ≠ 0 := by
+  have hp : p ∈ f w := by_contra fun h => by
+    simp [basepointIntersectionOrder_eq_zero_of_notMem (mt Sym.mem_basepointDivisor.1 h)] at hord
+  rw [basepointIntersectionOrder_eq_analyticOrderAt_eval_toMonic hf ha p] at hord
+  have hfa : AnalyticAt ℂ (fun t => (Sym.toMonic (f t) : Polynomial ℂ).eval p) w :=
+    by_contra fun h => by rw [analyticOrderAt_of_not_analyticAt h] at hord; exact zero_ne_one hord
+  have hf0 : (Sym.toMonic (f w) : Polynomial ℂ).eval p = 0 := Sym.eval_toMonic_eq_zero_iff.2 hp
+  exact hfa.analyticOrderAt_sub_eq_one_iff_deriv_ne_zero.1 (by simpa [hf0] using hord)
 
 end TauCeti
 

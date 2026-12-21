@@ -35,8 +35,9 @@ boundary lines and its two ends.
   is a bijection of the open and of the closed strip.
 * `TauCeti.image_I_sub_setOf_im_eq`: the reflection `z ↦ i - z` maps the line `z.im = a` onto
   the line `z.im = 1 - a`.
-* `TauCeti.exists_mem_strip_of_eventually`: a property holding near the negative end of the closed
-  strip holds at some point of the open strip.
+* `TauCeti.exists_mem_strip_of_eventually`, `TauCeti.exists_mem_strip_of_eventually_atTop`: a
+  property holding near the negative or the positive end of the closed strip holds at some point of
+  the open strip.
 * `TauCeti.finite_strip_inter_preimage_singleton`: a nonconstant holomorphic map on the open strip,
   continuous on the closed strip with limits at both ends, takes each value other than its limits
   and its values on the boundary lines only finitely often.
@@ -116,6 +117,15 @@ theorem exists_mem_strip_of_eventually {p : ℂ → Prop}
     (hp : ∀ᶠ z in comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}, p z) :
     ∃ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, p z := by
   obtain ⟨r, hr⟩ := eventually_atBot.1 (eventually_comap.1 (eventually_inf_principal.1 hp))
+  exact ⟨⟨r, 1 / 2⟩, ⟨by norm_num, by norm_num⟩,
+    hr r le_rfl _ rfl ⟨by norm_num, by norm_num⟩⟩
+
+/-- A property holding near the positive end `comap re atTop ⊓ 𝓟 {z | 0 ≤ z.im ≤ 1}` of the closed
+strip holds at some point of the open strip `0 < z.im < 1`. -/
+theorem exists_mem_strip_of_eventually_atTop {p : ℂ → Prop}
+    (hp : ∀ᶠ z in comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}, p z) :
+    ∃ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, p z := by
+  obtain ⟨r, hr⟩ := eventually_atTop.1 (eventually_comap.1 (eventually_inf_principal.1 hp))
   exact ⟨⟨r, 1 / 2⟩, ⟨by norm_num, by norm_num⟩,
     hr r le_rfl _ rfl ⟨by norm_num, by norm_num⟩⟩
 
