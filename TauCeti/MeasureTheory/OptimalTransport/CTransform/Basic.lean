@@ -94,8 +94,8 @@ marginal integrals of a dual pair meaningful.
   comparison off a section (`TauCeti.exists_add_lt_add_of_notMem_cSuperdifferential`).
 * `TauCeti.IsCConcave.of_comp_right` and `TauCeti.IsCConcaveSymm.of_comp_left` — `c`-concavity
   is preserved when enlarging the opposite parameter space along any map, and
-  `TauCeti.IsCConcave.exists_forall_sub_le` — a real `c`-concave potential has approximate contact
-  points in the target space.
+  `TauCeti.IsCConcave.exists_forall_sub_le_sub_add` — a real `c`-concave potential has approximate
+  contact points in the target space.
 * `TauCeti.IsCConcave.exists_real_conjugate` — for a bounded cost, a `c`-concave potential with a
   finite value and its transform are bounded real potentials, each the real
   infimal transform of the other.
@@ -777,7 +777,7 @@ theorem IsCConcaveSymm.of_comp_left {X' : Type*} (f : X' → X) {ψ : Y → ERea
 /-- **Approximate contact points of a `c`-concave potential.** If a real potential `φ` is
 `c`-concave, then at every `x` and for every `ε > 0`, some `y` makes `φ - c (·, y)` maximal at `x`
 up to `ε`. -/
-theorem IsCConcave.exists_forall_sub_le {φ : X → ℝ}
+theorem IsCConcave.exists_forall_sub_le_sub_add {φ : X → ℝ}
     (hφ : IsCConcave c fun x ↦ (φ x : EReal)) (x : X) {ε : ℝ} (hε : 0 < ε) :
     ∃ y : Y, ∀ z : X, φ z - c (z, y) ≤ φ x - c (x, y) + ε := by
   obtain ⟨a, ha⟩ := hφ

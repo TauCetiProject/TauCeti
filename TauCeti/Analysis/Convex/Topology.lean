@@ -298,31 +298,28 @@ theorem IsPreconnected.segment_subset {𝕜 E : Type*} [DivisionRing 𝕜] [Line
     (hsub : s ⊆ segment 𝕜 x y) : segment 𝕜 x y ⊆ s := by
   rcases eq_or_ne x y with rfl | hne
   · simpa only [segment_same, singleton_subset_iff] using hx
-  let f : Icc (0 : 𝕜) 1 → E := fun t ↦ x + (t : 𝕜) • (y - x)
-  have hf_inj : Function.Injective f := fun t₁ t₂ h ↦ Subtype.ext <| by
-    have h0 : ((t₁ : 𝕜) - t₂) • (y - x) = 0 := by
-      rw [sub_smul, sub_eq_zero]
-      exact add_left_cancel h
-    exact sub_eq_zero.1 ((smul_eq_zero.1 h0).resolve_right (sub_ne_zero.2 hne.symm))
+  let f : Icc (0 : 𝕜) 1 → E := fun t ↦ AffineMap.lineMap x y (t : 𝕜)
+  have hf_inj : Function.Injective f :=
+    (AffineMap.lineMap_injective 𝕜 hne).comp Subtype.val_injective
   have : CompactSpace (Icc (0 : 𝕜) 1) := isCompact_iff_compactSpace.1 isCompact_Icc
-  have hf_emb : Topology.IsClosedEmbedding f :=
-    (by fun_prop : Continuous f).isClosedEmbedding hf_inj
-  have hrange : range f = segment 𝕜 x y := by
-    rw [segment_eq_image']
-    ext z
-    simp [f]
-  have hpre : IsPreconnected ((Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s)) := by
-    refine Topology.IsInducing.subtypeVal.isPreconnected_image.2
-      (hf_emb.isInducing.isPreconnected_image.1 ?_)
-    rwa [image_preimage_eq_of_subset (hrange.symm ▸ hsub)]
+  have hf : Continuous f := by
+    have : f = fun t : Icc (0 : 𝕜) 1 ↦ (t : 𝕜) • (y - x) + x :=
+      funext fun t ↦ AffineMap.lineMap_apply_module' x y (t : 𝕜)
+    rw [this]
+    fun_prop
+  have hrange : range f = segment 𝕜 x y :=
+    ((segment_eq_image_lineMap 𝕜 x y).trans (image_eq_range _ _)).symm
+  have hpre : IsPreconnected ((Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s)) :=
+    (hs.preimage_of_isClosedMap hf_inj hf.isClosedMap (hrange.symm ▸ hsub)).image _
+      continuous_subtypeVal.continuousOn
   have h0 : (0 : 𝕜) ∈ (Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s) :=
-    ⟨⟨0, left_mem_Icc.2 zero_le_one⟩, by simpa only [mem_preimage, f, zero_smul, add_zero] using hx,
-      rfl⟩
+    ⟨⟨0, left_mem_Icc.2 zero_le_one⟩,
+      by simpa only [mem_preimage, f, AffineMap.lineMap_apply_zero] using hx, rfl⟩
   have h1 : (1 : 𝕜) ∈ (Subtype.val : Icc (0 : 𝕜) 1 → 𝕜) '' (f ⁻¹' s) :=
     ⟨⟨1, right_mem_Icc.2 zero_le_one⟩,
-      by simpa only [mem_preimage, f, one_smul, add_sub_cancel] using hy, rfl⟩
+      by simpa only [mem_preimage, f, AffineMap.lineMap_apply_one] using hy, rfl⟩
   intro z hz
-  rw [segment_eq_image'] at hz
+  rw [segment_eq_image_lineMap] at hz
   obtain ⟨t, ht, rfl⟩ := hz
   obtain ⟨t', ht', rfl⟩ := hpre.Icc_subset h0 h1 ht
   exact ht'

@@ -265,7 +265,8 @@ theorem satisfiesLoeperMaximumPrinciple_of_isPreconnected_cSuperdifferential [To
     have hmem := frechetSuperdifferential_subset_convexHull_of_finite (hU.mem_nhds hx₀)
       (toFinite {y₀, y₁}) (fun y' hy' ↦ hc x₀ hx₀ y' (pair_subset hy₀ hy₁ hy'))
       (fun x' hx' _ hε ↦ by
-        obtain ⟨⟨y', hy'⟩, h'⟩ := (isCConcave_min U x₀ y₀ y₁).exists_forall_sub_le ⟨x', hx'⟩ hε
+        obtain ⟨⟨y', hy'⟩, h'⟩ :=
+          (isCConcave_min U x₀ y₀ y₁).exists_forall_sub_le_sub_add ⟨x', hx'⟩ hε
         exact ⟨y', hy', fun z hz ↦ h' ⟨z, hz⟩⟩) hP
     dsimp only [g]
     rw [← convexHull_pair, ← image_pair (f := fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x₀)]
@@ -329,7 +330,7 @@ theorem SatisfiesLoeperMaximumPrinciple.image_cSuperdifferential_eq_frechetSubdi
     exact ⟨⟨y, hKV hyK⟩, (hS _).2 hyc, rfl⟩
   obtain ⟨y, hy, hyp⟩ := convexHull_min hsub hconv (frechetSuperdifferential_subset_convexHull hU
     hK hc_cont hc_diff_K hc_deriv (fun x' hx' _ hε ↦ by
-      obtain ⟨⟨y', hy'⟩, h'⟩ := hφ.exists_forall_sub_le ⟨x', hx'⟩ hε
+      obtain ⟨⟨y', hy'⟩, h'⟩ := hφ.exists_forall_sub_le_sub_add ⟨x', hx'⟩ hε
       exact ⟨y', hy', fun z hz ↦ h' ⟨z, hz⟩⟩) hp)
   exact ⟨y, hy, by dsimp only at hyp ⊢; rw [hyp, neg_neg]⟩
 
@@ -357,10 +358,11 @@ following are equivalent:
 3. (iii) Loeper's maximum principle (4.12);
 4. (iv) the weak Ma–Trudinger–Wang condition (A3w), (4.13).
 
-For counterexamples showing the necessity of preconnectedness, compact `K`, `V` `c`-convex and
-`U` `c*`-convex, see `SatisfiesLoeperMaximumPrinciple.convex_image_cSuperdifferential`,
-`SatisfiesLoeperMaximumPrinciple.image_cSuperdifferential_eq_frechetSubdifferential`, and
-`SatisfiesWeakMTW.satisfiesLoeperMaximumPrinciple`. -/
+For counterexamples showing the necessity of these hypotheses, see
+`SatisfiesLoeperMaximumPrinciple.convex_image_cSuperdifferential` (for `V` `c`-convex),
+`SatisfiesLoeperMaximumPrinciple.image_cSuperdifferential_eq_frechetSubdifferential` (for compact
+`K`, and for the empty subdifferential behind preconnectedness), and the module docstring of
+`TauCeti.MeasureTheory.OptimalTransport.Twist.Loeper.Sufficiency` (for `U` `c*`-convex). -/
 theorem satisfiesLoeperMaximumPrinciple_tfae [FiniteDimensional ℝ E] [CompleteSpace F]
     (hU : IsOpen U) (hV : IsOpen V) (hc : ContDiffOn ℝ 4 c (U ×ˢ V))
     (htw : ∀ x ∈ U, InjOn (fun y ↦ fderiv ℝ (fun x' ↦ c (x', y)) x) V)

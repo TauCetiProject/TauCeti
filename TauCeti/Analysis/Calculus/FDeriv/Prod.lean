@@ -105,7 +105,7 @@ submanifold is compared with the normal coordinate of a chart flattening it.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
   of a function on a product are the restrictions of its derivative;
   `ContDiffOn.continuousOn_fderiv_slice_left` gives joint continuity of the first-variable slice
-  derivative on a `C¹` open domain, and `TauCeti.isLittleO_sub_fderiv_slice_left` gives the
+  derivative on a `C¹` open domain, and `TauCeti.isLittleO_sub_sub_fderiv_slice_left` gives the
   uniform first-order expansion of a family of partial Fréchet derivatives.
 * `TauCeti.hasFDerivAt_fderiv_slice_right`: the second-variable slice derivatives of a `C²`
   function have as derivative its second derivative with the second argument restricted to the
@@ -854,15 +854,15 @@ theorem _root_.ContDiffOn.continuousOn_fderiv_slice_left {f : E × F → G} {U :
 open scoped Asymptotics Topology in
 /-- **Uniform first-order expansion of partial Fréchet derivatives.** Let `f : E × Y → G` be a map
 on the product of a normed space `E` over `𝕜` (`ℝ` or `ℂ`) and a topological space `Y`,
-differentiable in the first variable near `x` for all `y' ∈ K`, with
+differentiable in the first variable near `(x, y)` within `univ ×ˢ K`, with
 `(x', y') ↦ fderiv 𝕜 (fun w ↦ f (w, y')) x'` continuous within `univ ×ˢ K` at `(x, y)`. Along any
 filter `l` where `xs → x` and `ys → y` within `K`, the increment `f (xs i, ys i) - f (x, ys i)`
 equals `fderiv 𝕜 (fun w ↦ f (w, y)) x (xs i - x)` up to `o(xs i - x)`. -/
-theorem isLittleO_sub_fderiv_slice_left {α Y : Type*} [TopologicalSpace Y]
+theorem isLittleO_sub_sub_fderiv_slice_left {α Y : Type*} [TopologicalSpace Y]
     [IsRCLikeNormedField 𝕜] {f : E × Y → G} {K : Set Y} {x : E} {y : Y}
     {l : Filter α} {xs : α → E} {ys : α → Y}
     (hxs : Filter.Tendsto xs l (𝓝 x)) (hys : Filter.Tendsto ys l (𝓝[K] y))
-    (hdiff : ∀ᶠ x' in 𝓝 x, ∀ y' ∈ K, DifferentiableAt 𝕜 (fun w ↦ f (w, y')) x')
+    (hdiff : ∀ᶠ p : E × Y in 𝓝 x ×ˢ 𝓝[K] y, DifferentiableAt 𝕜 (fun w ↦ f (w, p.2)) p.1)
     (hcont : ContinuousWithinAt (fun p : E × Y ↦ fderiv 𝕜 (fun w ↦ f (w, p.2)) p.1)
       (Set.univ ×ˢ K) (x, y)) :
     (fun i ↦ f (xs i, ys i) - f (x, ys i) - fderiv 𝕜 (fun w ↦ f (w, y)) x (xs i - x)) =o[l]
@@ -872,19 +872,18 @@ theorem isLittleO_sub_fderiv_slice_left {α Y : Type*} [TopologicalSpace Y]
   rw [Asymptotics.isLittleO_iff]
   intro ε hε
   have hnear : ∀ᶠ p : E × Y in 𝓝 x ×ˢ 𝓝[K] y,
-      (∀ y' ∈ K, DifferentiableAt 𝕜 (fun w ↦ f (w, y')) p.1) ∧
+      DifferentiableAt 𝕜 (fun w ↦ f (w, p.2)) p.1 ∧
       ‖fderiv 𝕜 (fun w ↦ f (w, p.2)) p.1 - fderiv 𝕜 (fun w ↦ f (w, y)) x‖ ≤ ε := by
-    refine (Filter.tendsto_fst.eventually hdiff).and ?_
+    refine hdiff.and ?_
     have hcd := Metric.tendsto_nhds.1 hcont.tendsto ε hε
     rw [nhdsWithin_prod_eq, nhdsWithin_univ] at hcd
     exact hcd.mono fun p hp ↦ by rw [dist_eq_norm] at hp; exact hp.le
   obtain ⟨S, hS, W, hW, hSW⟩ := Filter.mem_prod_iff.1 hnear
   obtain ⟨r, hr, hrS⟩ := Metric.mem_nhds_iff.1 hS
-  filter_upwards [hxs.eventually (Metric.ball_mem_nhds x hr), hys.eventually hW,
-    hys.eventually self_mem_nhdsWithin] with i hix hiy hiyK
+  filter_upwards [hxs.eventually (Metric.ball_mem_nhds x hr), hys.eventually hW] with i hix hiy
   exact (convex_ball x r).norm_image_sub_le_of_norm_fderiv_le' (𝕜 := 𝕜)
     (f := fun w ↦ f (w, ys i)) (φ := fderiv 𝕜 (fun w ↦ f (w, y)) x) (C := ε)
-    (fun w hw ↦ (hSW (Set.mk_mem_prod (hrS hw) hiy)).1 (ys i) hiyK)
+    (fun w hw ↦ (hSW (Set.mk_mem_prod (hrS hw) hiy)).1)
     (fun w hw ↦ (hSW (Set.mk_mem_prod (hrS hw) hiy)).2) (Metric.mem_ball_self hr) hix
 
 /-- The partial derivative in the second variable of a map `u`, evaluated along a continuous graph
