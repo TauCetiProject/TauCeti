@@ -25,6 +25,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.apply_comm`: the maps of a flow by a commutative time monoid commute.
 * `Flow.map_neg_apply_map`, `Flow.map_apply_map_neg`: the time-`(-t)` map undoes the time-`t` map
   and conversely.
+* `Flow.apply_mem_of_le_of_apply_mem`: a trajectory in a backward-invariant set at a given time
+  lies in that set at every earlier time.
 * `Flow.apply_eq_self_of_forall_pos`: a point fixed at every positive time is fixed at every time.
 * `Flow.orbit_apply`: flowing a point does not change its orbit.
 * `Flow.orbit_eq_iff`: two points have the same orbit exactly when one lies on the orbit of the
@@ -88,6 +90,15 @@ theorem map_neg_apply_map [AddGroup τ] (ϕ : Flow τ α) (t : τ) (x : α) : ϕ
 @[simp]
 theorem map_apply_map_neg [AddGroup τ] (ϕ : Flow τ α) (t : τ) (x : α) : ϕ t (ϕ (-t) x) = x := by
   rw [← ϕ.map_add, add_neg_cancel, ϕ.map_zero_apply]
+
+/-- If `W` is invariant under the backward flow, a trajectory in `W` at time `t` is in `W` at
+any earlier time `s`. -/
+theorem apply_mem_of_le_of_apply_mem [AddGroup τ] [Preorder τ] [AddRightMono τ]
+    (ϕ : Flow τ α) {W : Set α} (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
+    {s t : τ} (hst : s ≤ t) {x : α} (hx : ϕ t x ∈ W) : ϕ s x ∈ W := by
+  have h := hW (sub_nonneg.mpr hst) hx
+  dsimp only at h
+  rwa [← ϕ.map_add, neg_sub, sub_add_cancel] at h
 
 /-- A point fixed by the flow at every positive time is fixed at every time. -/
 theorem apply_eq_self_of_forall_pos [AddCommGroup τ] [LinearOrder τ] [IsOrderedAddMonoid τ]

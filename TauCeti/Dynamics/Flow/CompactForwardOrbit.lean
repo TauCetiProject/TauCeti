@@ -91,37 +91,16 @@ theorem isInvariant_inCompactForwardOrbitSet [AddCommMonoid τ] [Preorder τ]
   rw [ϕ.apply_comm s t]
   exact mem_image_of_mem _ (hx s hs)
 
-/-- If `W` is invariant under the backward flow, a trajectory in `W` at time `t` is in `W` at
-any earlier time `s`. -/
-theorem apply_mem_of_le_of_apply_mem [AddGroup τ] [Preorder τ] [AddRightMono τ]
-    (ϕ : Flow τ X) {W : Set X} (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
-    {s t : τ} (hst : s ≤ t) {x : X} (hx : ϕ t x ∈ W) : ϕ s x ∈ W := by
-  have h := hW (sub_nonneg.mpr hst) hx
-  dsimp only at h
-  rwa [← ϕ.map_add, neg_sub, sub_add_cancel] at h
-
 section Group
 
 variable [AddGroup τ] [Preorder τ] [AddLeftMono τ] [AddRightMono τ] [IsDirectedOrder τ]
   (ϕ : Flow τ X) {W : Set X}
 
-omit [AddLeftMono τ] in
-/-- The maximal invariant subset of a backward-invariant set is the intersection of its
-backward images over all nonnegative times. -/
-theorem setOf_forall_apply_mem_eq_biInter_image_neg
-    (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W) :
-    {x | ∀ t : τ, ϕ t x ∈ W} = ⋂ (t : τ) (_ : 0 ≤ t), ϕ (-t) '' W := by
-  ext x
-  simp only [mem_ofPred_eq, Flow.image_eq_preimage_symm, neg_neg, mem_iInter, mem_preimage]
-  refine ⟨fun hx t _ ↦ hx t, fun hx s ↦ ?_⟩
-  obtain ⟨t, ht, hst⟩ := exists_ge_ge (0 : τ) s
-  exact ϕ.apply_mem_of_le_of_apply_mem hW hst (hx t ht)
-
-/-- For a backward-invariant set `W` whose interior meets every orbit, each compact set is
-carried into `interior W` by a single nonpositive time map. -/
+/-- If `W` is backward-invariant and its interior meets every orbit through a compact set `K`,
+then `K` is carried into `interior W` by a single nonpositive time map. -/
 theorem exists_mapsTo_neg_interior_of_isCompact
     (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
-    (hcover : ∀ x : X, ∃ t : τ, ϕ (-t) x ∈ interior W) {K : Set X} (hK : IsCompact K) :
+    {K : Set X} (hcover : ∀ x ∈ K, ∃ t : τ, ϕ (-t) x ∈ interior W) (hK : IsCompact K) :
     ∃ t : τ, 0 ≤ t ∧ MapsTo (ϕ (-t)) K (interior W) := by
   let U : τ → Set X := fun t ↦ ϕ (-t) ⁻¹' interior W
   have hmono : Monotone U := by
@@ -132,15 +111,15 @@ theorem exists_mapsTo_neg_interior_of_isCompact
     exact ϕ.apply_mem_of_le_of_apply_mem hback (neg_le_neg_iff.mpr hab) hx
   obtain ⟨t, ht⟩ := hK.elim_directed_cover U
     (fun t ↦ isOpen_interior.preimage (ϕ.continuous_toFun (-t)))
-    (fun x _ ↦ mem_iUnion.mpr (hcover x)) hmono.directed_le
+    (fun x hx ↦ mem_iUnion.mpr (hcover x hx)) hmono.directed_le
   obtain ⟨u, hu, htu⟩ := exists_ge_ge (0 : τ) t
   exact ⟨u, hu, ht.trans (hmono htu)⟩
 
-/-- If `W` is backward-invariant and its interior meets every orbit, then a trajectory in a
-compact set `K` sufficiently far after time `s` must already be in `W` at time `s`. -/
+/-- If `W` is backward-invariant and its interior meets every orbit through a compact set `K`,
+then a trajectory in `K` sufficiently far after time `s` must already be in `W` at time `s`. -/
 theorem exists_apply_mem_of_add_le_of_isCompact
     (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
-    (hcover : ∀ x : X, ∃ t : τ, ϕ (-t) x ∈ interior W) {K : Set X} (hK : IsCompact K) :
+    {K : Set X} (hcover : ∀ x ∈ K, ∃ t : τ, ϕ (-t) x ∈ interior W) (hK : IsCompact K) :
     ∃ T : τ, 0 ≤ T ∧ ∀ (s t : τ) (x : X), T + s ≤ t → ϕ t x ∈ K → ϕ s x ∈ W := by
   obtain ⟨T, hT₀, hT⟩ := ϕ.exists_mapsTo_neg_interior_of_isCompact hW hcover hK
   refine ⟨T, hT₀, fun s t x hst hx ↦ ?_⟩
@@ -159,7 +138,7 @@ theorem inCompactForwardOrbitSet_eq_setOf_forall_apply_mem
   rw [mem_inCompactForwardOrbitSet_iff, mem_ofPred_eq]
   constructor
   · rintro ⟨K, hK, hx⟩ s
-    obtain ⟨T, -, hT⟩ := ϕ.exists_apply_mem_of_add_le_of_isCompact hW hcover hK
+    obtain ⟨T, -, hT⟩ := ϕ.exists_apply_mem_of_add_le_of_isCompact hW (fun x _ ↦ hcover x) hK
     obtain ⟨t, ht, hst⟩ := exists_ge_ge (0 : τ) (T + s)
     exact hT s t x hst (hx t ht)
   · exact fun hx ↦ ⟨W, hK, fun t _ ↦ hx t⟩
@@ -196,7 +175,7 @@ theorem notMem_inCompactForwardOrbitSet_iff_eventually_notMem
     rw [ϕ.inCompactForwardOrbitSet_eq_setOf_forall_apply_mem hW hcover hK,
       mem_ofPred_eq, not_forall] at hx
     obtain ⟨s, hs⟩ := hx
-    obtain ⟨T, -, hT⟩ := ϕ.exists_apply_mem_of_add_le_of_isCompact hW hcover hC
+    obtain ⟨T, -, hT⟩ := ϕ.exists_apply_mem_of_add_le_of_isCompact hW (fun x _ ↦ hcover x) hC
     filter_upwards [eventually_ge_atTop (T + s)] with t ht hmem
     exact hs (hT s t x ht hmem)
   · intro h hx
