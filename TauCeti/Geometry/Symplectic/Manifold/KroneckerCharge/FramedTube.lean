@@ -229,16 +229,10 @@ theorem relativeCharge_normalDisc_eq_of_joined (h : IsFramedTube f τ) {x y : S}
           (Complex.UnitDisc.continuous_coe.comp continuous_snd))
       map_zero_left := fun z ↦ by simp
       map_one_left := fun z ↦ by simp }
-  refine relativeCharge_eq_of_homotopy a F ?_ _ _
-  -- The homotopy meets the core exactly along the centres of the discs.
-  have hF : (F : unitInterval × 𝔻 → Y) ⁻¹' range f = univ ×ˢ {0} := by
-    ext p
-    -- The homotopy at time `t` is the normal disc at `γ t`.
-    have hp : F p = h.normalDisc (γ p.1) p.2 := (h.normalDisc_apply _ _).symm
-    rw [mem_preimage, hp, ← mem_preimage, h.preimage_normalDisc_range]
-    simp
-  rw [hF]
-  exact isCompact_univ.prod isCompact_singleton
+  -- The homotopy at time `t` is the normal disc at `γ t`, which meets the core at its centre.
+  refine relativeCharge_eq_of_homotopy_of_mem_iff a F (fun t z ↦ ?_) _ _
+  rw [show F (t, z) = h.normalDisc (γ t) z from (h.normalDisc_apply _ _).symm, ← mem_preimage,
+    h.preimage_normalDisc_range, mem_singleton_iff]
 
 /-- **Charges are constant along a path-connected core.** When `S` is path-connected, all normal
 discs of a framed tube around `f` have the same charge for every class. -/
@@ -349,13 +343,9 @@ theorem relativeCharge_singularCohomologyComplRestrict_normalDisc_of_ne
         (subset_iUnion (fun i ↦ range (f i)) j) 2 a)
       ((h i).normalDisc x) (isCompact_preimage_normalDisc_iUnion_range h hd i x) = 0 := by
   -- The normal disc of `τ i` lies in the image of `τ i`, which misses the core of `τ j`.
-  have hmiss : ∀ z, (h i).normalDisc x z ∉ range (f j) := fun z hz ↦
-    (hd hij).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply x z).symm
-  have hcpt : IsCompact ((h i).normalDisc x ⁻¹' range (f j)) := by
-    rw [eq_empty_of_forall_notMem (s := (h i).normalDisc x ⁻¹' range (f j)) hmiss]
-    exact isCompact_empty
-  exact (relativeCharge_singularCohomologyMap_ofSubsetMap _
-    (subset_iUnion (fun k ↦ range (f k)) j) hcpt _).trans (relativeCharge_eq_zero _ hcpt hmiss)
+  exact relativeCharge_singularCohomologyMap_ofSubsetMap_eq_zero a
+    (subset_iUnion (fun k ↦ range (f k)) j)
+    (fun z hz ↦ (hd hij).ne_of_mem ⟨(x, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply x z).symm) _
 
 variable [T2Space Y] [Fintype ι] [∀ i, CompactSpace (S i)] [∀ i, PathConnectedSpace (S i)]
 
@@ -386,24 +376,12 @@ theorem eq_sum_relativeCharge_normalDisc_smul (h : ∀ i, IsFramedTube (f i) (τ
   obtain ⟨a, rfl⟩ := TopCat.exists_eq_sum_singularCohomologyComplRestrict_of_pairwise_disjoint
     (fun i ↦ (h i).isClosed_range) hdf c
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- On the normal disc of the tube `i`, the sum only sees `a i`.
-  have hsub (j : ι) : (h i).normalDisc (x i) ⁻¹' range (f j) ⊆ {0} := by
-    rw [← preimage_normalDisc_iUnion_range h hd i (x i)]
-    exact preimage_mono (subset_iUnion (fun j ↦ range (f j)) j)
-  have hcpt (j : ι) : IsCompact ((h i).normalDisc (x i) ⁻¹' range (f j)) :=
-    ((finite_singleton 0).subset (hsub j)).isCompact
-  have hcharge : relativeCharge (∑ j, TopCat.singularCohomologyComplRestrict _ ℤ _
-      (subset_iUnion (fun i ↦ range (f i)) j) 2 (a j)) ((h i).normalDisc (x i))
-      (isCompact_preimage_normalDisc_iUnion_range h hd i (x i)) =
-      relativeCharge (a i) ((h i).normalDisc (x i))
-        ((h i).isCompact_preimage_normalDisc_range _) := by
-    rw [relativeCharge_sum, Finset.sum_eq_single i]
-    · exact relativeCharge_singularCohomologyMap_ofSubsetMap (a i)
-        (subset_iUnion (fun j ↦ range (f j)) i) (hcpt i) _
-    · exact fun j _ hji ↦
-        relativeCharge_singularCohomologyComplRestrict_normalDisc_of_ne h hd hji.symm (a j) (x i)
-    · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
-  rw [hcharge, ← map_zsmul, ← (h i).eq_relativeCharge_normalDisc_smul (a i) hθ (x i)]
+  -- On the normal disc of the tube `i`, which lies in the image of `τ i` and so misses the other
+  -- cores, the sum only sees `a i`.
+  rw [relativeCharge_sum_singularCohomologyComplRestrict a (fun j hji z hz ↦
+      (hd hji.symm).ne_of_mem ⟨(x i, (z : ℂ)), rfl⟩ hz ((h i).normalDisc_apply (x i) z).symm)
+      ((h i).isCompact_preimage_normalDisc_range _), ← map_zsmul,
+    ← (h i).eq_relativeCharge_normalDisc_smul (a i) hθ (x i)]
 
 omit [Fintype ι] [∀ i, PathConnectedSpace (S i)] in
 /-- **The Thom class of a tube has charge one on its own normal discs.** Under the hypotheses of

@@ -397,7 +397,50 @@ theorem relativeCharge_singularCohomologyMap_ofSubsetMap {Z' : Set Y} (hZ : Z �
     LinearMap.comp_apply, ← localHomologyRestriction_def _ hZ,
     ContinuousMap.localHomologyRestriction_relativeDiscClass hZ h h']
 
+/-- **Enlarging the set, off the original set.** For `Z ⊆ Z'`, the image in `H²(Y, Y ∖ Z'; ℤ)` of a
+class `c ∈ H²(Y, Y ∖ Z; ℤ)` has charge zero on every disc missing `Z`. -/
+theorem relativeCharge_singularCohomologyMap_ofSubsetMap_eq_zero {Z' : Set Y} (hZ : Z ⊆ Z')
+    {σ : C(𝔻, Y)} (hσ : ∀ z, σ z ∉ Z) (h' : IsCompact (σ ⁻¹' Z')) :
+    relativeCharge (TopPair.singularCohomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of Y)) (compl_subset_compl.2 hZ)) 2 c) σ h' = 0 := by
+  have h : IsCompact (σ ⁻¹' Z) := by
+    rw [eq_empty_of_forall_notMem (s := σ ⁻¹' Z) hσ]
+    exact isCompact_empty
+  exact (relativeCharge_singularCohomologyMap_ofSubsetMap c hZ h h').trans
+    (relativeCharge_eq_zero c h hσ)
+
+/-- **The homotopy law for discs meeting `Z` at their centres.** Discs joined by a homotopy whose
+discs all meet `Z` exactly at their centre have the same charge. -/
+theorem relativeCharge_eq_of_homotopy_of_mem_iff {σ₀ σ₁ : C(𝔻, Y)} (F : σ₀.Homotopy σ₁)
+    (hF : ∀ t z, F (t, z) ∈ Z ↔ z = 0) (h₀ : IsCompact (σ₀ ⁻¹' Z))
+    (h₁ : IsCompact (σ₁ ⁻¹' Z)) : relativeCharge c σ₀ h₀ = relativeCharge c σ₁ h₁ := by
+  refine relativeCharge_eq_of_homotopy c F ?_ h₀ h₁
+  have hF' : (F : unitInterval × 𝔻 → Y) ⁻¹' Z = univ ×ˢ {0} := by
+    ext q
+    simp [hF q.1 q.2]
+  rw [hF']
+  exact isCompact_univ.prod isCompact_singleton
+
 end Laws
+
+/-- **Classes supported on separate sets.** Let `c j ∈ H²(Y, Y ∖ Z j; ℤ)` be finitely many classes
+and `σ` a disc missing every `Z j` with `j ≠ i`. On `σ`, the sum of the images of the `c j` in
+`H²(Y, Y ∖ ⋃ j, Z j; ℤ)` has the charge of `c i`. -/
+theorem relativeCharge_sum_singularCohomologyComplRestrict {ι : Type*} [Fintype ι]
+    {Z : ι → Set Y}
+    (c : ∀ j, (TopPair.ofSubset ((Z j)ᶜ : Set (TopCat.of Y))).singularCohomology
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) 2)
+    {σ : C(𝔻, Y)} {i : ι} (hσ : ∀ j ≠ i, ∀ z, σ z ∉ Z j) (h : IsCompact (σ ⁻¹' Z i))
+    (h' : IsCompact (σ ⁻¹' ⋃ j, Z j)) :
+    relativeCharge (∑ j, TopCat.singularCohomologyComplRestrict _ ℤ _
+      (subset_iUnion (fun j ↦ (Z j : Set (TopCat.of Y))) j) 2 (c j)) σ h' =
+      relativeCharge (c i) σ h := by
+  rw [relativeCharge_sum, Finset.sum_eq_single i]
+  · exact relativeCharge_singularCohomologyMap_ofSubsetMap (c i) (subset_iUnion Z i) h h'
+  · exact fun j _ hji ↦
+      relativeCharge_singularCohomologyMap_ofSubsetMap_eq_zero (c j) (subset_iUnion Z j)
+        (hσ j hji) h'
+  · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
 
 /-- **The charge of the unit disc in `ℂ`.** The charge of the inclusion `𝔻 ↪ ℂ` along the origin,
 for a class `β ∈ H²(ℂ, ℂ ∖ {0}; ℤ)`, is the pairing of `β` with the local orientation of `ℂ` at

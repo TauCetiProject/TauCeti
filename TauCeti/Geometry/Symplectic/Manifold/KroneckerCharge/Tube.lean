@@ -7,14 +7,13 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge
 public import TauCeti.Topology.VectorBundle.Contractible
-public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.Tube.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Local.Orientation
 import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
-import TauCeti.Analysis.Complex.Determinant
 import TauCeti.Topology.UnitInterval.Contractible
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
+import TauCeti.Topology.VectorBundle.Orientation.ComplexFiber
 
 /-!
 # Relative classes on the core of a tube are determined by their charges
@@ -49,7 +48,7 @@ charges determine `a`, and computes `a` from them, as
   frame starting positively oriented therefore ends positively oriented, and the charges of a class
   on positively oriented normal discs are constant along paths in `S`
   (`TauCeti.relativeCharge_tubeNormalDisc_eq_of_joined`). Every fibre has positively oriented
-  frames (`TauCeti.exists_map_complexOrientation_eq`).
+  frames (`TauCeti.VectorBundleOrientation.exists_isOpen_map_orientation`).
 
 Consequently, for a path-connected `S`, every class `a ∈ H²(Y, Y ∖ f(S); ℤ)` is its charge on any
 positively oriented normal disc times the Thom class of `N` read through the tube
@@ -60,17 +59,10 @@ bundles `N i`, the image of each tube missing the cores of the others. A class `
 union of the cores splits into classes supported on the separate cores, so its image in `H²(Y; ℤ)`
 is `∑ i, mᵢ • i_!(U_(N i))`, where `mᵢ` is the charge of `c` on a positively oriented normal disc of
 `Φ i` and `i_!(U_(N i))` the tubular extension of the Thom class of `N i` (`TauCeti.tubeExtension`)
-(`TauCeti.singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul`). For a section `s` of a
-complex line bundle `L → Y` vanishing nowhere off the cores, the relative Euler class of `s` has the
-zero charges of `s` as its charges, so
-
-`c₁(L) = ∑ i, wᵢ • i_!(U_(N i))`,   `wᵢ` the winding number of `s` around the core of `Φ i`
-
-(`TauCeti.lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension`), every torsion class
-included. By `TauCeti.Topology.VectorBundle.Thom.PoincareDual`, the tubular extension of a Thom
-class caps a fundamental class of `Y` to the image of a fundamental class of the core, so this
-formula is the cohomological form of the comparison of `c₁(L)` with the cycle `∑ i, wᵢ [Cᵢ]` of the
-cores, for cores whose normal bundles need not be trivial; the capped statement is not made here.
+(`TauCeti.singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul`). Applied to the
+relative Euler class of a section of a complex line, this computes the first Chern class of the line
+from the winding numbers of the section around the cores
+(`TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.FirstChernClass`).
 
 ## References
 
@@ -261,14 +253,10 @@ theorem singularCohomology_ext_relativeCharge_tubeNormalDisc (hΦ : IsOpenEmbedd
   refine hext Complex.finrank_real_complex fun x ↦ ?_
   -- On the fibre over `x`, read the classes in `(ℂ, ℂ ∖ {0})` through the frame `φ x`, where they
   -- are determined by their pairing with the local orientation, that is by their charges.
-  have hinj : Injective (TopPair.singularCohomologyMap (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ)
-      (M := ModuleCat.of ℤ (ULift.{0} ℤ)) (φ x).complZeroPairIso.hom 2) := by
-    refine LeftInverse.injective (g := TopPair.singularCohomologyMap (φ x).complZeroPairIso.inv 2)
-      fun u ↦ ?_
-    rw [← TopPair.singularCohomologyMap_comp_apply, Iso.inv_hom_id,
-      TopPair.singularCohomologyMap_id, ConcreteCategory.id_apply]
-  refine hinj (Complex.orientation.localCohomology_ext Complex.finrank_real_complex
-    (ULift.ext ?_))
+  refine (ConcreteCategory.bijective_of_isIso (TopPair.singularCohomologyMapIso
+    (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) (φ x).complZeroPairIso 2).hom).1
+    (Complex.orientation.localCohomology_ext Complex.finrank_real_complex (ULift.ext ?_))
+  rw [TopPair.singularCohomologyMapIso_hom]
   have hx := ha x
   rwa [relativeCharge_tubeNormalDisc_eq_singularKronecker _ hΦ.injective hΦf,
     relativeCharge_tubeNormalDisc_eq_singularKronecker _ hΦ.injective hΦf,
@@ -322,15 +310,10 @@ theorem relativeCharge_tubeNormalDisc_eq_of_continuous (hΦ : Injective Φ)
         (hψ.comp (continuous_fst.prodMk (Complex.UnitDisc.continuous_coe.comp continuous_snd)))
       map_zero_left := fun _ ↦ rfl
       map_one_left := fun _ ↦ rfl }
-  refine relativeCharge_eq_of_homotopy a F ?_ _ _
-  -- The homotopy meets the core exactly along the centres of the discs.
-  have hF : (F : unitInterval × 𝔻 → Y) ⁻¹' range f = univ ×ˢ {0} := by
-    ext q
-    have hq : F q = Φ.tubeNormalDisc (p q.1) (ψ q.1) q.2 := rfl
-    rw [mem_preimage, hq, ← mem_preimage, preimage_tubeNormalDisc_range hΦ hΦf]
-    simp
-  rw [hF]
-  exact isCompact_univ.prod isCompact_singleton
+  -- The homotopy at time `t` is a normal disc at `p t`, which meets the core at its centre.
+  refine relativeCharge_eq_of_homotopy_of_mem_iff a F (fun t z ↦ ?_) _ _
+  rw [show F (t, z) = Φ.tubeNormalDisc (p t) (ψ t) z from rfl, ← mem_preimage,
+    preimage_tubeNormalDisc_range hΦ hΦf, mem_singleton_iff]
 
 /-- **The Thom class detects the orientation of a frame.** A frame of the fibre over `x` carries the
 complex orientation of `ℂ` to the orientation of `N_x` exactly when the Thom class of the tube has
@@ -352,28 +335,9 @@ theorem relativeCharge_tubeNormalDisc_thomClass_eq_one_iff (hΦ : IsOpenEmbeddin
   rw [relativeCharge_tubeNormalDisc_thomClass_eq_neg_one oN hΦ hΦf hf x φ hφ] at h
   exact absurd h (by decide)
 
-/-- **Every fibre has a positively oriented frame.** For an oriented plane bundle `N`, every fibre
-`N_x` has a frame `φ : ℂ ≃ N_x` carrying the complex orientation of `ℂ` to the orientation of `N_x`:
-a frame from a trivialization, composed with complex conjugation if it reverses orientations. -/
-theorem exists_map_complexOrientation_eq (x : S) :
-    ∃ φ : ℂ ≃L[ℝ] N x, Complex.orientation.map (Fin 2) φ.toLinearEquiv = oN x := by
-  have hb := FiberBundle.mem_baseSet_trivializationAt' (F := ℂ) (E := N) x
-  set ψ := ((trivializationAt ℂ N x).continuousLinearEquivAt ℝ x hb).symm
-  have := Module.Finite.equiv ψ.toLinearEquiv
-  have := Module.Free.of_equiv ψ.toLinearEquiv
-  rcases Orientation.eq_or_eq_neg _ (oN x) (by rw [Nat.card_fin, ← ψ.toLinearEquiv.finrank_eq,
-    Complex.finrank_real_complex]) with h | h
-  · exact ⟨ψ, h⟩
-  · refine ⟨Complex.conjCLE.trans ψ, ?_⟩
-    rw [ContinuousLinearEquiv.trans_toLinearEquiv, Orientation.map_trans,
-      Orientation.map_conjCLE_eq_neg _ (Fintype.card_fin 2), Orientation.map_neg, h]
-    exact neg_neg (oN x)
-
 /-- **Charges are constant along paths in the core.** Normal discs at points `x` and `y` of `S`
 joined by a path, in frames carrying the complex orientation of `ℂ` to the orientations of `N_x` and
-`N_y`, have the same charge for every class. Along the path the bundle has a continuous frame, which
-can be taken to start at the given frame; its end is again positively oriented, since the charge of
-the Thom class of the tube is constant along it and detects the orientation. -/
+`N_y`, have the same charge for every class. -/
 theorem relativeCharge_tubeNormalDisc_eq_of_joined [∀ x, IsTopologicalAddGroup (N x)]
     [∀ x, ContinuousSMul ℝ (N x)] (hΦ : IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection ℂ N b) = f b) (hf : IsClosed (range f)) {x y : S}
@@ -386,7 +350,9 @@ theorem relativeCharge_tubeNormalDisc_eq_of_joined [∀ x, IsTopologicalAddGroup
         (isCompact_preimage_tubeNormalDisc_range hΦ.injective hΦf y φ') := by
   obtain ⟨p, rfl, rfl⟩ : ∃ p : C(unitInterval, S), p 0 = x ∧ p 1 = y :=
     ⟨hxy.somePath.toContinuousMap, hxy.somePath.source, hxy.somePath.target⟩
-  -- A continuous frame along the path, starting at `φ`.
+  -- A continuous frame along the path, starting at `φ`. Its end is again positively oriented,
+  -- since the charge of the Thom class of the tube is constant along it and detects the
+  -- orientation.
   obtain ⟨ψ, hψ⟩ := exists_continuous_frame (𝕜 := ℝ) (F := ℂ) (E := N) (f := p) p.continuous
   let ψ' : ∀ t, ℂ ≃L[ℝ] N (p t) := fun t ↦ (φ.trans (ψ 0).symm).trans (ψ t)
   have hψ' : Continuous fun q : unitInterval × ℂ ↦ TotalSpace.mk' ℂ (p q.1) (ψ' q.1 q.2) :=
@@ -422,7 +388,11 @@ theorem eq_relativeCharge_tubeNormalDisc_smul [∀ x, IsTopologicalAddGroup (N x
         (isCompact_preimage_tubeNormalDisc_range hΦ.injective hΦf x φ) •
       (tubeCohomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ N hΦ
         hΦf hf 2).inv (oN.thomClass Complex.finrank_real_complex) := by
-  choose φ' hφ' using exists_map_complexOrientation_eq oN
+  -- Every fibre has a positively oriented frame, read from a trivialization.
+  choose φ' hφ' using fun y ↦ (by
+    obtain ⟨t, -, hy, σ, h⟩ := oN.exists_isOpen_map_orientation y
+    exact ⟨_, h y (FiberBundle.mem_baseSet_trivializationAt' y) hy⟩ :
+      ∃ φ : ℂ ≃L[ℝ] N y, Complex.orientation.map (Fin 2) φ.toLinearEquiv = oN y)
   refine singularCohomology_ext_relativeCharge_tubeNormalDisc hΦ hΦf hf φ' fun y ↦ ?_
   rw [relativeCharge_zsmul, relativeCharge_tubeNormalDisc_thomClass_eq_one oN hΦ hΦf hf y _ (hφ' y),
     mul_one, relativeCharge_tubeNormalDisc_eq_of_joined a oN hΦ hΦf hf
@@ -494,75 +464,16 @@ theorem singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul
     hdf c
   rw [map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  -- On the normal disc of the tube `i`, the sum only sees `a i`.
-  have hcharge : relativeCharge (∑ j, TopCat.singularCohomologyComplRestrict _ ℤ _
-      (subset_iUnion (fun i ↦ range (f i)) j) 2 (a j)) ((Φ i).tubeNormalDisc (x i) (φ i))
-      (isCompact_preimage_tubeNormalDisc_iUnion_range (fun i ↦ (hΦ i).injective) hΦf hd i (x i)
-        (φ i)) =
-      relativeCharge (a i) ((Φ i).tubeNormalDisc (x i) (φ i))
-        (isCompact_preimage_tubeNormalDisc_range (hΦ i).injective (hΦf i) (x i) (φ i)) := by
-    rw [relativeCharge_sum, Finset.sum_eq_single i]
-    · exact relativeCharge_singularCohomologyMap_ofSubsetMap (a i)
-        (subset_iUnion (fun j ↦ range (f j)) i) _ _
-    · intro j _ hji
-      -- The normal disc of `Φ i` lies in the image of `Φ i`, which misses the core of `Φ j`.
-      have hmiss : ∀ z, (Φ i).tubeNormalDisc (x i) (φ i) z ∉ range (f j) := fun z hz ↦
-        (hd hji.symm).ne_of_mem (mem_range_self _) hz rfl
-      have hcpt : IsCompact ((Φ i).tubeNormalDisc (x i) (φ i) ⁻¹' range (f j)) := by
-        rw [eq_empty_of_forall_notMem (s := (Φ i).tubeNormalDisc (x i) (φ i) ⁻¹' range (f j))
-          hmiss]
-        exact isCompact_empty
-      exact (relativeCharge_singularCohomologyMap_ofSubsetMap _
-        (subset_iUnion (fun k ↦ range (f k)) j) hcpt _).trans
-        (relativeCharge_eq_zero _ hcpt hmiss)
-    · exact fun hi ↦ (hi (Finset.mem_univ i)).elim
-  rw [hcharge, TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply,
+  -- On the normal disc of the tube `i`, which lies in the image of `Φ i` and so misses the other
+  -- cores, the sum only sees `a i`.
+  rw [relativeCharge_sum_singularCohomologyComplRestrict a
+      (fun j hji z hz ↦ (hd hji.symm).ne_of_mem (mem_range_self _) hz rfl)
+      (isCompact_preimage_tubeNormalDisc_range (hΦ i).injective (hΦf i) (x i) (φ i)),
+    TopCat.singularCohomologyπ_singularCohomologyComplRestrict_apply,
     tubeExtension_apply]
   conv_lhs => rw [eq_relativeCharge_tubeNormalDisc_smul (a i) (oN i) (hΦ i) (hΦf i) (hf i) (x i)
     (φ i) (hφ i)]
   rw [map_zsmul]
-
-/-! ### The first Chern class of a line from the winding numbers of a section -/
-
-section Section
-
-variable {L : Y → Type} [∀ y, AddCommGroup (L y)] [∀ y, Module ℂ (L y)]
-  [∀ y, TopologicalSpace (L y)] [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L]
-  [VectorBundle ℂ ℂ L] [∀ y, IsTopologicalAddGroup (L y)] [∀ y, ContinuousSMul ℂ (L y)]
-  [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)]
-  {s : ∀ y, L y} (hs : Continuous fun y ↦ TotalSpace.mk' ℂ y (s y))
-
-local instance instVectorBundleRealComplexTube : VectorBundle ℝ ℂ L :=
-  VectorBundle.restrictScalars ℝ ℂ ℂ L
-
-/-- **The first Chern class of a line is the sum of the Thom classes of tubes weighted by the
-winding numbers of a section.** Let `Φ i` be finitely many tubes with closed path-connected cores
-`f i (S i)` on oriented plane bundles `N i`, the image of each tube missing the cores of the
-others, and let `s` be a section of a complex line bundle `L → Y` vanishing nowhere off the union of
-the cores. Then
-
-`c₁(L) = ∑ i, wᵢ • i_!(U_(N i))`,
-
-where `wᵢ` is the zero charge of `s` on a positively oriented normal disc of `Φ i`, the winding
-number of `s` around the core, and `i_!(U_(N i))` is the tubular extension of the Thom class of
-`N i`. -/
-theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension
-    (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
-    (hf : ∀ i, IsClosed (range (f i)))
-    (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (range (f j)))
-    (hs₀ : ∀ y ∉ ⋃ i, range (f i), s y ≠ 0) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
-    (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i)) :
-    lineFirstChernClass ℂ L (finrank_self ℂ) =
-      ∑ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ L)).sectionZeroCharge ((Φ i).tubeNormalDisc (x i) (φ i)) •
-        tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
-          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
-  rw [lineFirstChernClass_def, complexEulerClass_def]
-  refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
-    hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul oN hΦ hΦf hf hd _ x
-      φ hφ).trans (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
-  exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
-
-end Section
 
 end Family
 
