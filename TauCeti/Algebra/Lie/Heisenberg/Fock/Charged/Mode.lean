@@ -64,9 +64,7 @@ private def chargedZero (q : L →+ (H →ₗ[R] R)) :
 def chargedMode (B : LinearMap.BilinForm R H) (q : L →+ (H →ₗ[R] R)) (n : ℤ) :
     H →ₗ[R] Module.End R (ChargeCarrier R H L) :=
   if n = 0 then chargedZero q else
-    { toFun h := (modeOperator B n h).rTensor (L →₀ R)
-      map_add' h k := by simp
-      map_smul' r h := by simp }
+    (LinearMap.rTensorHom (L →₀ R)).comp (modeOperator B n)
 
 /-- The integer mode at zero is the charge-dependent zero mode. -/
 @[simp]

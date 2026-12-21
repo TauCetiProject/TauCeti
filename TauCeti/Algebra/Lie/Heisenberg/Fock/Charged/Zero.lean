@@ -106,12 +106,6 @@ theorem commute_chargeZeroMode_rTensor (q : L →+ R)
   simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, chargeZeroMode_tmul,
     LinearMap.rTensor_tmul]
 
-/-- The vacuum at charge `mu` has zero-mode eigenvalue `q mu`. -/
-theorem chargeZeroMode_vacuum (q : L →+ R) (mu : L) :
-    chargeZeroMode (H := H) q (1 ⊗ₜ[R] Finsupp.single mu 1) =
-      q mu • (1 ⊗ₜ[R] Finsupp.single mu 1) :=
-  chargeZeroMode_tmul_single q mu 1 1
-
 end
 
 section
