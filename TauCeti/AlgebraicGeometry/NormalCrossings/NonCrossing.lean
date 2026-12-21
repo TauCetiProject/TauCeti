@@ -33,6 +33,24 @@ universe u
 
 variable {X : Scheme.{u}} (C : X.SNCData)
 
+/-- The open locus of `C.divisor.subscheme` where at most one component of `C` passes through a
+point (the complement of all pairwise intersections of distinct components). -/
+noncomputable def nonCrossingOpen : C.divisor.subscheme.Opens :=
+  ⟨(⋃ (i : C.ι) (j : C.ι) (_ : i ≠ j),
+      C.divisor.subschemeι ⁻¹' ((C.comp i).support ∩ (C.comp j).support : Set X))ᶜ,
+    isOpen_compl_iff.mpr <| isClosed_iUnion_of_finite fun i ↦
+      isClosed_iUnion_of_finite fun j ↦ isClosed_iUnion_of_finite fun _ ↦
+        ((C.comp i).support.isClosed.inter (C.comp j).support.isClosed).preimage
+          C.divisor.subschemeι.continuous⟩
+
+/-- Membership characterization for `C.nonCrossingOpen`. -/
+@[simp] theorem mem_nonCrossingOpen_iff (y : C.divisor.subscheme) :
+    y ∈ C.nonCrossingOpen ↔
+      ∀ i j : C.ι, i ≠ j → C.divisor.subschemeι y ∈ (C.comp i).support →
+        C.divisor.subschemeι y ∉ (C.comp j).support := by
+  simp only [nonCrossingOpen, TopologicalSpace.Opens.mem_mk, Set.mem_compl_iff,
+    Set.mem_iUnion, Set.mem_preimage, Set.mem_inter_iff, not_exists, SetLike.mem_coe, Ne, not_and]
+
 private noncomputable def nonCrossingAmbientOpen (i : C.ι) : X.Opens :=
   ⟨(⋃ (j : C.ι) (_ : j ≠ i), ((C.comp j).support : Set X))ᶜ,
     isOpen_compl_iff.mpr <| isClosed_iUnion_of_finite fun j ↦ isClosed_iUnion_of_finite fun _ ↦

@@ -38,10 +38,9 @@ normalization is an isomorphism over each affine open with integrally closed rin
 A dominant generic section of a morphism with reduced source identifies its normalization
 with the normal integral target (`Hom.isIso_fromNormalization_of_isDominant_section`).
 A normal scheme is its own normalization along a dominant quasi-compact open immersion
-(`Hom.isIso_fromNormalization_of_isOpenImmersion`). The same conclusion holds after flat base
-change to a normal scheme (`Hom.isIso_pullbackSnd_fromNormalization`). More generally, if `W`
-maps to a normal scheme `T` by a dominant quasi-compact open immersion and `T` is integral over `Y`,
-then `T` is the relative normalization of `Y` in `W`
+(`Hom.isIso_fromNormalization_of_isOpenImmersion`). More generally, if `W` maps to a normal scheme
+`T` by a dominant quasi-compact open immersion and `T` is integral over `Y`, then `T` is the
+relative normalization of `Y` in `W`
 (`Hom.isIso_normalizationDesc_of_isOpenImmersion`).
 
 ## References
@@ -166,16 +165,6 @@ theorem Hom.isIso_fromNormalization_of_isOpenImmersion {X Y : Scheme.{u}} [IsNor
   let g := Y.fromSpecStalk y
   have hn : Nonempty (Limits.pullback f g : Scheme.{u}) := (pullback.snd f g).denseRange.nonempty
   have := (pullback.snd f g).isIso_fromNormalization_of_nonempty hn
-  exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
-
-/-- Relative normalization becomes trivial after flat base change to a normal scheme
-when the base-changed morphism is a dominant open immersion. -/
-theorem Hom.isIso_pullbackSnd_fromNormalization {X Y S : Scheme.{u}}
-    [IsNormalScheme S]
-    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f] (g : S ⟶ Y) [Flat g]
-    [IsOpenImmersion (pullback.snd f g)] [IsDominant (pullback.snd f g)] :
-    IsIso (pullback.snd f.fromNormalization g) := by
-  have := (pullback.snd f g).isIso_fromNormalization_of_isOpenImmersion
   exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
 
 /-- If `a : W ⟶ T` is a dominant quasi-compact open immersion, `T` is normal and `h : T ⟶ Y`
