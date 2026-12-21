@@ -85,8 +85,8 @@ theorem Submodule.discreteTopology_sup_span_singleton {E : Type*} [AddCommGroup 
   intro x hx
   obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1 hx
   obtain ⟨k, rfl⟩ := Submodule.mem_span_singleton.1 hz
-  refine ⟨k, ?_⟩
-  simpa using hy
+  rw [SetLike.mem_coe, AddSubgroup.mem_comap, AddSubgroup.mem_zmultiples_iff]
+  exact ⟨k, by simpa using hy⟩
 
 /-- Adjoining `(1 / m) • f l` to the range of `f`, a discrete subgroup of a Hausdorff topological
 vector space over a division ring, gives a discrete subgroup: `m` times the new generator is
