@@ -8,7 +8,7 @@ module
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import TauCeti.Combinatorics.AssociationScheme.PerfectSet
-public import TauCeti.InformationTheory.Coding.Bounds.SpherePacking
+public import TauCeti.InformationTheory.Hamming.Perfect
 import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Hamming
 import TauCeti.InformationTheory.Hamming.Ball
 

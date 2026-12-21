@@ -31,6 +31,10 @@ is chosen by the set of `i` coordinates where it differs, and at each of them by
 * `TauCeti.card_hammingBall`: exactly `V_q(n, t)` words are at distance at most `t` from `x`.
 * `TauCeti.pairwiseDisjoint_hammingBall_of_two_mul_lt`: balls of radius `t` about the points
   of a set with separation more than `2 * t` are pairwise disjoint.
+* `TauCeti.eq_of_hammingDist_le_of_two_mul_lt`: under the same separation, two points within
+  distance `t` of a common word are equal.
+* `TauCeti.card_biUnion_hammingBall_of_two_mul_lt`: the union of the balls of such a code has
+  as many points as the sum of its ball volumes.
 
 ## References
 
@@ -164,6 +168,34 @@ theorem pairwiseDisjoint_hammingBall_of_two_mul_lt {C : Set (ι → α)} {t : �
       _ ≤ t + t := add_le_add hzx ((hammingDist_comm z y).le.trans hzy)
       _ = 2 * t := by omega
   exact (not_lt_of_ge hle) (hC x hx y hy hxy)
+
+omit [DecidableEq ι] [Fintype α] in
+/-- With separation more than `2 * t`, two points of a set within distance `t` of a common
+word are equal. -/
+theorem eq_of_hammingDist_le_of_two_mul_lt {C : Set (ι → α)} {t : ℕ}
+    (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y)
+    {x y z : ι → α} (hx : x ∈ C) (hy : y ∈ C)
+    (hzx : hammingDist z x ≤ t) (hzy : hammingDist z y ≤ t) : x = y := by
+  by_contra hxy
+  exact Set.disjoint_left.mp (pairwiseDisjoint_hammingBall_of_two_mul_lt hC hx hy hxy)
+    (by simpa [hammingDist_comm] using hzx) (by simpa [hammingDist_comm] using hzy)
+
+/-- A code with separation more than `2 * t` has as many union points as the sum of its ball
+volumes. -/
+theorem card_biUnion_hammingBall_of_two_mul_lt (C : Finset (ι → α)) (t : ℕ)
+    (hC : ∀ x ∈ C, ∀ y ∈ C, x ≠ y → 2 * t < hammingDist x y) :
+    #(C.biUnion fun x => {y : ι → α | hammingDist x y ≤ t}) =
+      #C * (Fintype.card α).hammingBallVolume (Fintype.card ι) t := by
+  classical
+  have hdisj : (C : Set (ι → α)).PairwiseDisjoint
+      fun x => ({y : ι → α | hammingDist x y ≤ t} : Finset (ι → α)) := by
+    intro x hx y hy hxy
+    have hset := pairwiseDisjoint_hammingBall_of_two_mul_lt (C := (C : Set (ι → α)))
+      (t := t) hC hx hy hxy
+    refine Finset.disjoint_left.mpr fun z hzx hzy => ?_
+    exact Set.disjoint_left.mp hset (by simpa using hzx) (by simpa using hzy)
+  rw [card_biUnion hdisj]
+  simp [TauCeti.card_hammingBall, Nat.mul_comm]
 
 /-! ### Checks -/
 
