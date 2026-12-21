@@ -195,8 +195,14 @@ of its blocks. -/
 theorem frobenius_norm_sq_connectionMatrix [SeminormedAddCommGroup α] (D : V → Matrix n n α)
     (A : Matrix V V (Matrix n n α)) :
     ‖connectionMatrix D A‖ ^ 2 = ∑ i, ∑ j, ‖(diagonal D + A) i j‖ ^ 2 := by
-  rw [connectionMatrix_eq_reindex_comp, reindex_apply, frobenius_norm_submatrix_equiv]
-  exact frobenius_norm_sq_eq_sum_submatrix_prod _
+  have hblock (i j : V) :
+      (comp V V n n α (diagonal D + A)).submatrix (Prod.mk i) (Prod.mk j) =
+        (diagonal D + A) i j := by
+    ext k l
+    rw [submatrix_apply, comp_apply]
+  rw [connectionMatrix_eq_reindex_comp, reindex_apply, frobenius_norm_submatrix_equiv,
+    frobenius_norm_sq_eq_sum_submatrix_prod]
+  simp only [hblock]
 
 end Assembly
 
