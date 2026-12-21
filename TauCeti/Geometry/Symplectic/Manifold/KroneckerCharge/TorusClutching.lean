@@ -92,7 +92,9 @@ namespace TauCeti
 The disc about the centre is read through `univBall 0 (1 / 4)`, the homeomorphism
 `z ↦ z / (4 √(1 + |z|²))` of `ℂ` onto the open disc of radius `1 / 4`. -/
 
-variable {X : Type} [TopologicalSpace X] {u : C(Fin 2 → I, X)}
+section Tube
+
+variable {X : Type*} [TopologicalSpace X] {u : C(Fin 2 → I, X)}
 
 /-- An offset of norm less than `1 / 4` is the offset of the point of the square it names. -/
 private theorem squareCenterOffset_squareOfOffset_of_norm_lt {w : ℂ} (hw : ‖w‖ < 4⁻¹) :
@@ -239,9 +241,17 @@ private theorem zeroCharge_signedPow_univBall_zero_quarter (n : ℤ) :
     rw [hw]
     simp [Real.norm_of_nonneg ha.le, ha.ne', U]
 
-/-! ### A section with a single zero -/
+end Tube
 
-variable {E : X → Type} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
+/-! ### A section with a single zero
+
+The normal discs of a framed tube (`TauCeti.IsFramedTube.normalDisc`) are defined for a base in
+`Type`, so from here on the torus `X` lies in `Type`. -/
+
+section SectionCharge
+
+variable {X : Type} [TopologicalSpace X] {u : C(Fin 2 → I, X)}
+  {E : X → Type*} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
   [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace ℂ E)] [FiberBundle ℂ E]
   [VectorBundle ℂ ℂ E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
 
@@ -357,9 +367,18 @@ theorem exists_sectionZeroCharge_normalDisc_squareCenterTube_eq_torusClutchingNu
         simp only [G, P, squareCenterOffset_squareOfOffset_of_norm_lt hz],
     zeroCharge_signedPow_univBall_zero_quarter]
 
-/-! ### The first Chern class -/
+end SectionCharge
 
-variable [T2Space X] [∀ x, Module ℝ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+/-! ### The first Chern class
+
+The first Chern class (`TauCeti.lineFirstChernClass`) is defined for a bundle whose fibres lie in
+`Type`. -/
+
+variable {X : Type} [TopologicalSpace X] [T2Space X] {u : C(Fin 2 → I, X)}
+  {E : X → Type} [∀ x, AddCommGroup (E x)] [∀ x, Module ℂ (E x)]
+  [∀ x, TopologicalSpace (E x)] [TopologicalSpace (TotalSpace ℂ E)] [FiberBundle ℂ E]
+  [VectorBundle ℂ ℂ E] [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
 
 local instance instVectorBundleRealComplexTorusClutching : VectorBundle ℝ ℂ E :=
   VectorBundle.restrictScalars ℝ ℂ ℂ E
