@@ -69,7 +69,10 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   dimension zero.
 * `TauCeti.criticalPoints_pow`: the only critical point of `y ↦ yᵐ` on the real line, `m ≥ 2`,
   is `0`.
-* `TauCeti.isMorseOn_iff_criticalPoints`: Morse functions in terms of the critical set.
+* `TauCeti.isMorseOn_iff_criticalPoints`: Morse functions in terms of the critical set. At
+  interior points this needs no boundaryless hypothesis
+  (`TauCeti.mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_isInteriorPoint`,
+  `TauCeti.isMorseOn_iff_criticalPoints_of_subset_interior`).
 * `TauCeti.criticalPoints_comp_subtypeVal`: the critical points of the restriction of `f` to an
   open submanifold `U` are those of `f` in `U`.
 * `TauCeti.criticalPoints_sumElim`: on a disjoint union `M ⊕ M'` the critical points are those of
@@ -102,6 +105,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
 * `TauCeti.IsMorse.finite_criticalPoints_inter` and
   `TauCeti.IsMorse.finite_criticalPoints_inter_preimage_Iic`: finiteness on compact sets and on
   sublevel sets of proper functions bounded below.
+* `TauCeti.IsMorseOn.finite_criticalPoints_of_subset`: on a compact manifold, a `C¹` function
+  which is Morse on a set containing all its critical points has finitely many of them.
 * `TauCeti.IsMorse.finite_setOf_mfderiv_eq_zero`: on a compact manifold, the zeros of the
   manifold derivative of a Morse function are finite.
 * `TauCeti.IsMorse.exists_countable_dense_forall_apply_notMem`: on a compact manifold, a Morse
@@ -365,6 +370,23 @@ theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_differenti
   -- The two sides differ only in reading the zero map on the tangent space or on `E`.
   exact Iff.rfl
 
+/-- At an interior point `x`, `x` is a critical point of `f` exactly when the coordinate expression
+of `f` in the preferred extended chart at `x` has zero Fréchet derivative there. No regularity of
+`f` is needed: `range I` is a neighbourhood of the chart image of `x`, so where that expression is
+not differentiable, `f` is not differentiable at `x` either. -/
+theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_isInteriorPoint
+    (hx : I.IsInteriorPoint x) :
+    x ∈ criticalPoints I f ↔ fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) = 0 := by
+  by_cases hg : DifferentiableAt ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x)
+  · exact mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_differentiableAt hg
+  refine iff_of_true (mem_criticalPoints_iff_mfderiv_eq_zero.2
+    (mfderiv_zero_of_not_mdifferentiableAt fun hf ↦ hg ?_)) (fderiv_zero_of_not_differentiableAt hg)
+  -- At an interior point the derivative within the model range is the Fréchet derivative.
+  have hd := ((mdifferentiableAt_iff f x).mp hf).2
+  simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
+    Function.id_comp] at hd
+  exact hd.differentiableAt (range_mem_nhds_isInteriorPoint hx)
+
 /-- At a critical point, the coordinate expression of `f` in the preferred extended chart has zero
 Fréchet derivative. No boundary hypothesis is needed: where the expression is not differentiable
 the Fréchet derivative is zero by convention. -/
@@ -377,16 +399,9 @@ theorem fderiv_comp_extChartAt_symm_eq_zero_of_mem_criticalPoints (hx : x ∈ cr
 /-- **Fermat's theorem on a manifold.** An interior local extremum is a critical point.
 No differentiability or atlas regularity assumption is required. -/
 theorem _root_.IsLocalExtr.mem_criticalPoints (h : IsLocalExtr f x) (hx : I.IsInteriorPoint x) :
-    x ∈ criticalPoints I f := by
-  by_cases hf : MDifferentiableAt I 𝓘(ℝ) f x
-  · have hg : DifferentiableAt ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) := by
-      have hd := ((mdifferentiableAt_iff f x).mp hf).2
-      simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-        Function.id_comp] at hd
-      exact hd.differentiableAt (range_mem_nhds_isInteriorPoint hx)
-    exact (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_differentiableAt hg).2
-      (h.comp_extChartAt_symm (I := I)).fderiv_eq_zero
-  · exact mem_criticalPoints_iff_mfderiv_eq_zero.2 (mfderiv_zero_of_not_mdifferentiableAt hf)
+    x ∈ criticalPoints I f :=
+  (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_isInteriorPoint hx).2
+    (h.comp_extChartAt_symm (I := I)).fderiv_eq_zero
 
 /-- An interior local minimum is a critical point. -/
 theorem _root_.IsLocalMin.mem_criticalPoints (h : IsLocalMin f x) (hx : I.IsInteriorPoint x) :
@@ -415,6 +430,16 @@ theorem IsMorseOn.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
     (h : IsMorseOn I f s) (hs : x ∈ s) (hx : x ∈ criticalPoints I f) :
     IsManifoldNondegenerateCriticalPoint I f x :=
   (isMorseOn_iff.1 h).2 x hs (fderiv_comp_extChartAt_symm_eq_zero_of_mem_criticalPoints hx)
+
+/-- On a set `s` of interior points, a function is Morse exactly when it is smooth on `s` and each
+of its critical points in `s` is nondegenerate. -/
+theorem isMorseOn_iff_criticalPoints_of_subset_interior (hs : s ⊆ I.interior M) :
+    IsMorseOn I f s ↔
+      ContMDiffOn I 𝓘(ℝ) ∞ f s ∧
+        ∀ x ∈ s, x ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f x := by
+  rw [isMorseOn_iff]
+  refine and_congr_right fun _ ↦ forall₂_congr fun x hx ↦ ?_
+  rw [mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_isInteriorPoint (hs hx)]
 
 /-- Every critical point of a Morse function is nondegenerate. -/
 theorem IsMorse.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (h : IsMorse I f)
@@ -506,15 +531,9 @@ variable [I.Boundaryless]
 expression of `f` in the preferred extended chart at `x` has zero Fréchet derivative there. No
 regularity of `f` is needed: where `f` is not differentiable, neither derivative is. -/
 theorem mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero :
-    x ∈ criticalPoints I f ↔ fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) = 0 := by
-  by_cases hf : MDifferentiableAt I 𝓘(ℝ) f x
-  · rw [mem_criticalPoints, TauCeti.mvfderiv_eq_fderiv_comp_extChartAt_symm]
-    -- The two sides differ only in reading the zero map on the tangent space or on `E`.
-    exact Iff.rfl
-  · rw [mem_criticalPoints_iff_mfderiv_eq_zero, mfderiv_zero_of_not_mdifferentiableAt hf,
-      fderiv_zero_of_not_differentiableAt
-        (mt mdifferentiableAt_iff_differentiableAt_comp_extChartAt_symm.2 hf)]
-    simp only
+    x ∈ criticalPoints I f ↔ fderiv ℝ (f ∘ (extChartAt I x).symm) (extChartAt I x x) = 0 :=
+  mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_isInteriorPoint
+    BoundarylessManifold.isInteriorPoint
 
 /-- On a boundaryless `C¹` manifold, a point `y` of the source of the extended chart at `x` is a
 critical point of `f` exactly when the coordinate expression of `f` in that chart has zero Fréchet
@@ -548,8 +567,8 @@ theorem criticalPoints_inter_extChartAt_source_inter_preimage [IsManifold I 1 M]
 theorem isMorseOn_iff_criticalPoints :
     IsMorseOn I f s ↔
       ContMDiffOn I 𝓘(ℝ) ∞ f s ∧
-        ∀ x ∈ s, x ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f x := by
-  simp only [isMorseOn_iff, mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero]
+        ∀ x ∈ s, x ∈ criticalPoints I f → IsManifoldNondegenerateCriticalPoint I f x :=
+  isMorseOn_iff_criticalPoints_of_subset_interior fun _ _ ↦ BoundarylessManifold.isInteriorPoint
 
 /-- If the only critical points of `f` are a global minimum `x₀` and a point `x₁` with a larger
 value, then `x₀` is the only point at which `f` attains its minimum: any other such point would be
@@ -765,6 +784,14 @@ theorem IsMorse.eventually_eq_of_mem_criticalPoints (hf : IsMorse I f) (x : M) :
 /-- A Morse function on a compact manifold has finitely many critical points. -/
 theorem IsMorse.finite_criticalPoints [CompactSpace M] (hf : IsMorse I f) :
     (criticalPoints I f).Finite := by simpa using hf.finite_criticalPoints_inter isCompact_univ
+
+/-- On a compact manifold, a `C¹` function which is Morse on a set `s` containing all its critical
+points has finitely many critical points. -/
+theorem IsMorseOn.finite_criticalPoints_of_subset [CompactSpace M] (hm : IsMorseOn I f s)
+    (hf : ContMDiff I 𝓘(ℝ) 1 f) (hs : criticalPoints I f ⊆ s) : (criticalPoints I f).Finite := by
+  simpa using finite_criticalPoints_inter_of_forall_isManifoldNondegenerateCriticalPoint hf
+    isCompact_univ fun x hx ↦
+      hm.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (hs hx.1) hx.1
 
 /-- A Morse function on a compact manifold has finitely many zeros of its manifold derivative. -/
 theorem IsMorse.finite_setOf_mfderiv_eq_zero [CompactSpace M] (hf : IsMorse I f) :
