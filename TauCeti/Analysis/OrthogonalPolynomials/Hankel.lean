@@ -26,8 +26,9 @@ Replacing the last column of the bordered moment matrix, whose rows are `(μ_i, 
 `monic μ n`, gives the determinant formula `Δₙ · p_n(x) = det (…)` (DLMF 18.2.29).
 
 With the determinant `Δ'ₙ`, obtained from `Δₙ` by shifting the last column by one, the second
-coefficient of `monic μ n` is `-Δ'ₙ / Δₙ`, and the coefficients of the monic recurrence are
-`α_n = Δ'_{n+1} / Δ_{n+1} - Δ'ₙ / Δₙ` and `β_{n+1} = Δ_{n+2} Δₙ / Δ_{n+1}²` (DLMF 18.2.30).
+coefficient of `monic μ n` is `-Δ'ₙ / Δₙ` and `β_{n+1} = Δ_{n+2} Δₙ / Δ_{n+1}²` for measures
+with finite moments. For an orthogonality measure we also have
+`α_n = Δ'_{n+1} / Δ_{n+1} - Δ'ₙ / Δₙ` (DLMF 18.2.30).
 
 ## Main results
 
@@ -51,7 +52,8 @@ coefficient of `monic μ n` is `-Δ'ₙ / Δₙ`, and the coefficients of the mo
 * `TauCeti.OrthogonalPolynomials.alpha_eq_hankelDet`,
   `TauCeti.OrthogonalPolynomials.beta_succ_eq_hankelDet`,
   `TauCeti.OrthogonalPolynomials.alpha_beta_eq_hankel`: the recurrence coefficients `α_n` and
-  `β_{n+1}` in terms of `Δ` and `Δ'`.
+  `β_{n+1}` in terms of `Δ` and `Δ'`. The formula for `α_n` requires `IsOrthogonalityMeasure μ`.
+  Finite moments suffice for the formula for `β_{n+1}`.
 
 The determinant formula is adapted from B. Braams, `lean-DLMF`,
 <https://github.com/bjbraams/lean-DLMF>, file `DLMF/OrthogonalPolynomials/GeneralIdentities.lean`
@@ -212,15 +214,14 @@ theorem nextCoeff_monic_eq (n : ℕ) :
     | succ n =>
       -- the squared norm of `monic μ n` vanishes, and the other terms of the Gram–Schmidt sum have
       -- degree less than `n`
-      rw [hankelDet_moment_eq_prod hint] at h0
-      obtain ⟨k, hk, hk0⟩ := Finset.prod_eq_zero_iff.1 h0
-      have hn := normSq_monic_eq_zero_of_le hint hk0 (Finset.mem_range_succ_iff.1 hk)
+      have hn : normSq μ (monic μ) n = 0 := by
+        rw [normSq_monic_eq hint, h0, zero_div]
       rw [normSq_def] at hn
-      rw [(isOrthogonal_monic hint).nextCoeff_succ, monic_def, coeff_sub, coeff_X_pow,
-        ite_eq_right n.succ_ne_self.symm, finsetSum_coeff, Fin.sum_univ_castSucc, Fin.val_last, hn,
-        div_zero, zero_smul, coeff_zero, add_zero, zero_sub, neg_eq_zero]
-      refine Finset.sum_eq_zero fun i _ => ?_
-      rw [smul_eq_C_mul, coeff_C_mul, coeff_eq_zero_of_natDegree_lt (by simp), mul_zero]
+      rw [(isOrthogonal_monic hint).nextCoeff_succ, monic_def, coeff_sub, coeff_X_pow]
+      rw [finsetSum_coeff, Fin.sum_univ_castSucc]
+      rw [Finset.sum_eq_zero fun i _ => ?_]
+      · simp [hn]
+      · rw [smul_eq_C_mul, coeff_C_mul, coeff_eq_zero_of_natDegree_lt (by simp), mul_zero]
   · rw [← neg_div, ← hankelDet_mul_nextCoeff_monic hint, mul_div_cancel_left₀ _ h0]
 
 end FiniteMoments

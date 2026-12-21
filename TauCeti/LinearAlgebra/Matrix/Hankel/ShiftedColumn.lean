@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Hankel
-import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Hankel determinants with the last column shifted
@@ -113,9 +113,7 @@ theorem hankelDet_succ_mul_coeff {m : ℕ → R} {n : ℕ} {p : R[X]} (hp : p.na
     refine Finset.sum_congr rfl fun j _ => ?_
     rw [hankelMatrix_apply, mul_comm, add_comm (i : ℕ)]
   -- Cramer's rule
-  have hcr := congrFun (congrArg (cramer (hankelMatrix m (n + 1))) hsys) (Fin.last n)
-  rw [cramer_eq_adjugate_mulVec, mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec, map_smul,
-    Pi.smul_apply, Pi.smul_apply, cramer_apply, ← hankelDet'_succ, det_hankelMatrix] at hcr
-  simpa using hcr
+  simpa [← hankelDet'_succ] using
+    Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (i := Fin.last n) hsys
 
 end TauCeti
