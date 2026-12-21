@@ -13,6 +13,7 @@ import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Probability.Independence.InfinitePi

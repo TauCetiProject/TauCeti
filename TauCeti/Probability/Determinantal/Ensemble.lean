@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Integral.Determinant.Andreief
 public import TauCeti.MeasureTheory.Integral.Kernel.FiniteRank
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.Probability.Distributions.OrderStatistic.Joint
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import Mathlib.Analysis.Matrix.MeasurableSpace
 
 /-!
@@ -188,7 +188,7 @@ theorem measurePreserving_comp_perm_determinantalEnsemble (μ : Measure E) [Sigm
     MeasurePreserving (fun x : ι → E ↦ x ∘ σ) (determinantalEnsemble μ φ)
       (determinantalEnsemble μ φ) := by
   rw [determinantalEnsemble_def]
-  exact Probability.measurePreserving_comp_perm_withDensity_pi fun x ↦ by
+  exact measurePreserving_comp_perm_withDensity_pi fun x ↦ by
     rw [determinantalDensity_comp_perm]
 
 /-- The labelled determinantal density integrates to one, including an empty family. -/
