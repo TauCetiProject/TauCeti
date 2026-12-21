@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.OptimalTransport.Entropic.Basic
 import Mathlib.Probability.Moments.Basic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Log.BirkhoffCrossRatio
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -23,15 +24,22 @@ such that `exp (φ(x) + ψ(y) + g(x, y))` is the density, against `μ.prod ν`, 
 for `μ`-almost every `x` and `ν`-almost every `y`.
 
 This file proves that the system has a solution by bounded measurable potentials
-(`TauCeti.exists_isCoupling_withDensity_exp_add`). The two equations are the two half-steps of the
-Sinkhorn iteration, and the solution is found as a fixed point of a full Sinkhorn sweep. If
-`|g| ≤ M`, a half-step contracts the oscillation `sup (u - v) - inf (u - v)` of the difference of
-two potentials by the factor `1 - exp (-4M)`. Indeed, the kernels at two points of `X` differ by at
-most the factor `exp (2M)`, so after normalisation each of the two probability measures
-`exp (g (x, y) + v y) dν(y) / ∫ exp (g (x, ·) + v) dν` dominates `exp (-4M)` times the other, and
-the contraction then follows from the convexity of `exp`. Normalised to vanish at a base point, the
-iterates of the sweep therefore converge uniformly, at a geometric rate, to a fixed point up to an
-additive constant, and equality of the masses of `μ` and `ν` forces that constant to vanish.
+(`TauCeti.exists_isCoupling_withDensity_exp_add`), and that the Sinkhorn iteration converges to
+one at a geometric rate (`TauCeti.exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le`). The two
+equations are the two half-steps of the iteration, so a fixed point of a full sweep is a solution.
+
+A half-step contracts the oscillation `sup (u - v) - inf (u - v)` of the difference of two
+potentials by the factor `tanh (Δ / 4)`, where `Δ` bounds the cross differences
+`g (x, y) + g (x', y') - g (x, y') - g (x', y)` of the kernel. This is Birkhoff's contraction
+theorem for the positive kernel `exp g`, in the logarithmic coordinates of Hilbert's projective
+metric; it reduces to the same scalar estimate `TauCeti.log_cross_ratio_le_tanh_mul_log` as its
+version for matrices in `TauCeti/Data/Matrix/BirkhoffContraction.lean`. If `g` takes values in
+`[a, b]`, then `Δ ≤ 2 * (b - a)` and the factor is `tanh ((b - a) / 2)`.
+
+Oscillations do not see additive constants. When `μ` and `ν` have the same mass, the density
+produced by a sweep has that mass, so the change of the potential under a sweep takes values of
+both signs and is bounded by its oscillation. The iterates themselves, with no normalisation, are
+therefore a Cauchy sequence for the uniform distance.
 
 The solution identifies the minimizers of the two entropic transport problems of
 `TauCeti/MeasureTheory/OptimalTransport/Entropic/Basic.lean` when the log-density of the reference
@@ -53,7 +61,15 @@ a different argument and is not proved here.
 * `TauCeti.logIntegralExp`: the log-partition transform `log ∫ exp (h (a, b) + ψ b) dν(b)` of a
   Sinkhorn half-step, together with `TauCeti.measurable_logIntegralExp`,
   `TauCeti.integrable_exp_add_of_le`, `TauCeti.abs_logIntegralExp_le`, and
-  `TauCeti.abs_logIntegralExp_sub_le`.
+  `TauCeti.abs_logIntegralExp_sub_sub_le`.
+* `TauCeti.logIntegralExp_sub_sub_le`: Birkhoff's contraction theorem for the half-step, with the
+  factor `tanh (Δ / 4)`.
+* `TauCeti.sinkhornSweep`: one sweep of the iteration, acting on the potential on `Y`.
+* `TauCeti.exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le`: for marginals of equal mass and a
+  kernel with values in `[a, b]`, the iterates started at `0` converge uniformly to a fixed point,
+  with explicit bounds of order `tanh ((b - a) / 2) ^ (2 * n)`.
+* `TauCeti.isCoupling_withDensity_exp_of_sinkhornSweep_eq_self`: a fixed point of the sweep solves
+  the Schrödinger system.
 * `TauCeti.exists_isCoupling_withDensity_exp_add`: the Schrödinger system for a bounded measurable
   kernel has a solution by bounded measurable potentials.
 * `TauCeti.exists_isCoupling_withDensity_exp_add_of_eq_withDensity`: the same system written
@@ -68,6 +84,8 @@ a different argument and is not proved here.
 
 * R. Fortet, *Résolution d'un système d'équations de M. Schrödinger*, J. Math. Pures Appl. 19
   (1940), 83–105, for the existence of solutions of the Schrödinger system for bounded kernels.
+* G. Birkhoff, *Extensions of Jentzsch's theorem*, Trans. Amer. Math. Soc. 85 (1957), 219–227, for
+  the contraction factor `tanh (Δ / 4)`.
 * J. M. Borwein, A. S. Lewis and R. D. Nussbaum, *Entropy minimization, DAD problems, and doubly
   stochastic kernels*, J. Funct. Anal. 123 (1994), 264–307, and Y. Chen, T. T. Georgiou and M.
   Pavon, *Entropic and displacement interpolation: a computational approach using the Hilbert
@@ -119,19 +137,18 @@ theorem integrable_exp_add_of_le [IsFiniteMeasure ν] {a : A}
   simpa only [one_mul, Pi.add_apply] using ProbabilityTheory.integrable_exp_mul_of_le (μ := ν) 1
     (M + C) zero_le_one (hh.add hψ).aemeasurable (ae_of_all _ fun b ↦ add_le_add (hM b) (hC b))
 
+omit [MeasurableSpace A] in
 /-- Integrating `exp (h (a, b) + ψ b + t)` against `ν` gives `exp (t + logIntegralExp h ν ψ a)`. -/
-private theorem lintegral_ofReal_exp_add [IsFiniteMeasure ν] (hν : ν ≠ 0) (hh : Measurable h)
-    (hM : ∀ z, |h z| ≤ M) (hψ : Measurable ψ) {C : ℝ} (hC : ∀ b, |ψ b| ≤ C) (a : A) (t : ℝ) :
+theorem lintegral_ofReal_exp_add_eq (hν : ν ≠ 0) {a : A}
+    (ha : Integrable (fun b ↦ Real.exp (h (a, b) + ψ b)) ν) (t : ℝ) :
     ∫⁻ b, ENNReal.ofReal (Real.exp (h (a, b) + ψ b + t)) ∂ν =
       ENNReal.ofReal (Real.exp (t + logIntegralExp h ν ψ a)) := by
   have := NeZero.mk hν
-  have hint := integrable_exp_add_of_le (ν := ν) (a := a) (by fun_prop)
-    (fun b ↦ le_of_abs_le (hM (a, b))) hψ (fun b ↦ le_of_abs_le (hC b))
   have hsplit : (fun b ↦ Real.exp (h (a, b) + ψ b + t)) =
       fun b ↦ Real.exp (h (a, b) + ψ b) * Real.exp t := funext fun b ↦ Real.exp_add _ _
-  rw [← ofReal_integral_eq_lintegral_ofReal (hsplit ▸ hint.mul_const _)
+  rw [← ofReal_integral_eq_lintegral_ofReal (hsplit ▸ ha.mul_const _)
     (ae_of_all _ fun _ ↦ (Real.exp_pos _).le), hsplit, integral_mul_const, logIntegralExp,
-    Real.exp_add, Real.exp_log (integral_exp_pos hint), mul_comm]
+    Real.exp_add, Real.exp_log (integral_exp_pos ha), mul_comm]
 
 omit [MeasurableSpace A] in
 /-- Pointwise bound on `logIntegralExp h ν ψ a` when `|h (a, ·)| ≤ M` and `|ψ| ≤ C`. -/
@@ -163,108 +180,144 @@ theorem abs_logIntegralExp_le [IsFiniteMeasure ν] (hν : ν ≠ 0) {a : A}
     linarith [neg_abs_le (Real.log (ν.real univ)), le_abs_self (Real.log (ν.real univ))]
 
 omit [MeasurableSpace A] in
-/-- `logIntegralExp h ν ψ` inherits every uniform `B`-slice oscillation bound of `h` between two
-points `a₁, a₂ : A` whose exponential slices are `ν`-integrable, independently of the nonzero
-measure `ν` and the potential `ψ`. -/
-theorem abs_logIntegralExp_sub_le (hν : ν ≠ 0) {a₁ a₂ : A}
-    (ha₁ : Integrable (fun b ↦ Real.exp (h (a₁, b) + ψ b)) ν)
-    (ha₂ : Integrable (fun b ↦ Real.exp (h (a₂, b) + ψ b)) ν) {δ : ℝ}
-    (hosc : ∀ b, |h (a₁, b) - h (a₂, b)| ≤ δ) :
-    |logIntegralExp h ν ψ a₁ - logIntegralExp h ν ψ a₂| ≤ δ := by
+/-- If the exponents `h (a₁, ·) + ψ₁` and `h (a₂, ·) + ψ₂` differ by a constant `c` up to an error
+`δ`, then so do the values `logIntegralExp h ν ψ₁ a₁` and `logIntegralExp h ν ψ₂ a₂`, whatever the
+nonzero measure `ν`. For `ψ₁ = ψ₂` and `c = 0` the transform inherits the oscillation of `h` in its
+first variable; for `a₁ = a₂` it is `1`-Lipschitz in the potential. -/
+theorem abs_logIntegralExp_sub_sub_le (hν : ν ≠ 0) {a₁ a₂ : A}
+    (ha₁ : Integrable (fun b ↦ Real.exp (h (a₁, b) + ψ₁ b)) ν)
+    (ha₂ : Integrable (fun b ↦ Real.exp (h (a₂, b) + ψ₂ b)) ν) {c δ : ℝ}
+    (hosc : ∀ b, |h (a₁, b) + ψ₁ b - (h (a₂, b) + ψ₂ b) - c| ≤ δ) :
+    |logIntegralExp h ν ψ₁ a₁ - logIntegralExp h ν ψ₂ a₂ - c| ≤ δ := by
   have := NeZero.mk hν
-  have one_side {u v : A} (hu : Integrable (fun b ↦ Real.exp (h (u, b) + ψ b)) ν)
-      (hv : Integrable (fun b ↦ Real.exp (h (v, b) + ψ b)) ν)
-      (huv : ∀ b, h (u, b) - h (v, b) ≤ δ) :
-      logIntegralExp h ν ψ u - logIntegralExp h ν ψ v ≤ δ := by
-    have hle : ∫ b, Real.exp (h (u, b) + ψ b) ∂ν ≤
-        Real.exp δ * ∫ b, Real.exp (h (v, b) + ψ b) ∂ν := by
+  have one_side {u v : B → ℝ} {t : ℝ} (hu : Integrable (fun b ↦ Real.exp (u b)) ν)
+      (hv : Integrable (fun b ↦ Real.exp (v b)) ν) (huv : ∀ b, u b - v b ≤ t) :
+      Real.log (∫ b, Real.exp (u b) ∂ν) - Real.log (∫ b, Real.exp (v b) ∂ν) ≤ t := by
+    have hle : ∫ b, Real.exp (u b) ∂ν ≤ Real.exp t * ∫ b, Real.exp (v b) ∂ν := by
       rw [← integral_const_mul]
       exact integral_mono hu (hv.const_mul _) fun b ↦ by
         rw [← Real.exp_add, Real.exp_le_exp]; linarith [huv b]
     have hlog := (Real.log_le_log (integral_exp_pos hu) hle).trans_eq <| by
       rw [Real.log_mul (Real.exp_pos _).ne' (integral_exp_pos hv).ne', Real.log_exp]
-    unfold logIntegralExp; linarith
-  exact abs_sub_le_iff.2 ⟨one_side ha₁ ha₂ fun b ↦ (abs_le.1 (hosc b)).2,
-    one_side ha₂ ha₁ fun b ↦ by linarith [(abs_le.1 (hosc b)).1]⟩
-
-/-- **The half-step contracts oscillations**, in bracket form: if `m ≤ ψ₁ - ψ₂ ≤ m + ω`, then the
-difference of the log-partition functions of `ψ₁` and `ψ₂` has oscillation at most
-`(1 - exp (-4M)) * ω`, where `|h| ≤ M`. -/
-private theorem logIntegralExp_sub_sub_le_of_le [IsFiniteMeasure ν] (hν : ν ≠ 0)
-    (hh : Measurable h) (hM : ∀ z, |h z| ≤ M) (hψ₁ : Measurable ψ₁) (hψ₂ : Measurable ψ₂)
-    {C₁ C₂ : ℝ} (hC₁ : ∀ b, |ψ₁ b| ≤ C₁) (hC₂ : ∀ b, |ψ₂ b| ≤ C₂) {m ω : ℝ}
-    (hm : ∀ b, m ≤ ψ₁ b - ψ₂ b) (hmω : ∀ b, ψ₁ b - ψ₂ b ≤ m + ω) (a a' : A) :
-    (logIntegralExp h ν ψ₁ a - logIntegralExp h ν ψ₂ a) -
-      (logIntegralExp h ν ψ₁ a' - logIntegralExp h ν ψ₂ a') ≤
-        (1 - Real.exp (-(4 * M))) * ω := by
-  have := NeZero.mk hν
-  have hM0 : 0 ≤ M := by
-    obtain ⟨b₀, -⟩ := nonempty_of_measure_ne_zero (Measure.measure_univ_ne_zero.2 hν)
-    exact (abs_nonneg _).trans (hM (a, b₀))
-  -- The four partition functions `A₁, A₂` at `a` and `B₁, B₂` at `a'`.
-  have hi (a : A) {ψ : B → ℝ} (hψ : Measurable ψ) {C : ℝ} (hC : ∀ b, |ψ b| ≤ C) :
-      Integrable (fun b ↦ Real.exp (h (a, b) + ψ b)) ν :=
-    integrable_exp_add_of_le (ν := ν) (a := a) (by fun_prop) (fun b ↦ le_of_abs_le (hM (a, b)))
-      hψ (fun b ↦ le_of_abs_le (hC b))
-  set A₁ := ∫ b, Real.exp (h (a, b) + ψ₁ b) ∂ν
-  set A₂ := ∫ b, Real.exp (h (a, b) + ψ₂ b) ∂ν
-  set B₁ := ∫ b, Real.exp (h (a', b) + ψ₁ b) ∂ν
-  set B₂ := ∫ b, Real.exp (h (a', b) + ψ₂ b) ∂ν
-  have hB₂ : 0 < B₂ := integral_exp_pos (hi a' hψ₂ hC₂)
-  -- `exp m * A₂ ≤ A₁ ≤ exp (m + ω) * A₂`.
-  have hA₁lo : Real.exp m * A₂ ≤ A₁ := by
-    rw [← integral_const_mul]
-    refine integral_mono ((hi a hψ₂ hC₂).const_mul _) (hi a hψ₁ hC₁) fun b ↦ ?_
-    rw [← Real.exp_add, Real.exp_le_exp]
-    linarith [hm b]
-  have hA₁hi : A₁ ≤ Real.exp (m + ω) * A₂ := by
-    rw [← integral_const_mul]
-    refine integral_mono (hi a hψ₁ hC₁) ((hi a hψ₂ hC₂).const_mul _) fun b ↦ ?_
-    rw [← Real.exp_add, Real.exp_le_exp]
-    linarith [hmω b]
-  -- The kernels at `a` and `a'` differ at most by the factor `exp (2M)`.
-  have hB₂A₂ : Real.exp (-(2 * M)) * B₂ ≤ A₂ := by
-    rw [← integral_const_mul]
-    refine integral_mono ((hi a' hψ₂ hC₂).const_mul _) (hi a hψ₂ hC₂) fun b ↦ ?_
-    rw [← Real.exp_add, Real.exp_le_exp]
-    linarith [(abs_le.1 (hM (a, b))).1, (abs_le.1 (hM (a', b))).2]
-  have hBA : Real.exp (-(2 * M)) * (A₁ - Real.exp m * A₂) ≤ B₁ - Real.exp m * B₂ := by
-    have hfa := (hi a hψ₁ hC₁).sub ((hi a hψ₂ hC₂).const_mul (Real.exp m))
-    have hfa' := (hi a' hψ₁ hC₁).sub ((hi a' hψ₂ hC₂).const_mul (Real.exp m))
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_sub (hi a hψ₁ hC₁)
-      ((hi a hψ₂ hC₂).const_mul _), ← integral_const_mul, ← integral_sub (hi a' hψ₁ hC₁)
-      ((hi a' hψ₂ hC₂).const_mul _)]
-    refine integral_mono (hfa.const_mul _) hfa' fun b ↦ ?_
-    have hsplit (a'' : A) : Real.exp (h (a'', b) + ψ₁ b) - Real.exp m *
-        Real.exp (h (a'', b) + ψ₂ b) =
-          Real.exp (h (a'', b) + ψ₂ b) * (Real.exp (ψ₁ b - ψ₂ b) - Real.exp m) := by
-      simp only [mul_sub, ← Real.exp_add]
-      ring_nf
-    simp only [hsplit]
-    rw [← mul_assoc, ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 ?_)
-      (sub_nonneg.2 (Real.exp_le_exp.2 (hm b)))
-    linarith [(abs_le.1 (hM (a, b))).2, (abs_le.1 (hM (a', b))).1]
+    linarith
+  have h₁ := one_side (t := c + δ) ha₁ ha₂ fun b ↦ by linarith [(abs_le.1 (hosc b)).2]
+  have h₂ := one_side (t := δ - c) ha₂ ha₁ fun b ↦ by linarith [(abs_le.1 (hosc b)).1]
   unfold logIntegralExp
-  exact log_sub_sub_le_of_bounds hM0 hB₂ hA₁lo hA₁hi hB₂A₂ hBA
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
-/-- **The half-step contracts oscillations.** If the difference of two potentials on `B` has
-oscillation at most `ω`, then the difference of their log-partition functions on `A` has
-oscillation at most `(1 - exp (-4M)) * ω`, where `|h| ≤ M`. -/
-private theorem logIntegralExp_sub_sub_le [IsFiniteMeasure ν] (hν : ν ≠ 0) (hh : Measurable h)
-    (hM : ∀ z, |h z| ≤ M) (hψ₁ : Measurable ψ₁) (hψ₂ : Measurable ψ₂) {C₁ C₂ : ℝ}
-    (hC₁ : ∀ b, |ψ₁ b| ≤ C₁) (hC₂ : ∀ b, |ψ₂ b| ≤ C₂) {ω : ℝ}
-    (hω : ∀ b b', (ψ₁ b - ψ₂ b) - (ψ₁ b' - ψ₂ b') ≤ ω) (a a' : A) :
+/-- The integral form of the cross-ratio bound: if the cross differences of the exponents `k` and
+`k'` are at most `Δ`, then the integrals of nonnegative weights `p` and `q` against `exp k` and
+`exp k'` have cross ratio at most `exp Δ`. -/
+private theorem integral_exp_mul_mul_integral_exp_mul_le {k k' p q : B → ℝ} {Δ : ℝ}
+    (hp : ∀ b, 0 ≤ p b) (hq : ∀ b, 0 ≤ q b)
+    (hkp : Integrable (fun b ↦ Real.exp (k b) * p b) ν)
+    (hkq : Integrable (fun b ↦ Real.exp (k b) * q b) ν)
+    (hkp' : Integrable (fun b ↦ Real.exp (k' b) * p b) ν)
+    (hkq' : Integrable (fun b ↦ Real.exp (k' b) * q b) ν)
+    (hΔ : ∀ b b', k b + k' b' - k b' - k' b ≤ Δ) :
+    (∫ b, Real.exp (k b) * p b ∂ν) * ∫ b, Real.exp (k' b) * q b ∂ν ≤
+      Real.exp Δ * ((∫ b, Real.exp (k b) * q b ∂ν) * ∫ b, Real.exp (k' b) * p b ∂ν) := by
+  rw [← integral_const_mul, ← integral_mul_const, ← integral_const_mul]
+  refine integral_mono (hkq'.const_mul _) ((hkq.mul_const _).const_mul _) fun b' ↦ ?_
+  have hb' : Real.exp (k' b') * ∫ b, Real.exp (k b) * p b ∂ν ≤
+      Real.exp (Δ + k b') * ∫ b, Real.exp (k' b) * p b ∂ν := by
+    rw [← integral_const_mul, ← integral_const_mul]
+    refine integral_mono (hkp.const_mul _) (hkp'.const_mul _) fun b ↦ ?_
+    simp only [← mul_assoc, ← Real.exp_add]
+    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (by linarith [hΔ b b'])) (hp b)
+  have := mul_le_mul_of_nonneg_right hb' (hq b')
+  rw [Real.exp_add] at this
+  linarith
+
+omit [MeasurableSpace A] in
+/-- Integrating a combination of `exp ψ₁` and `exp ψ₂` against the kernel `exp h` gives the same
+combination of the partition functions. -/
+private theorem integrable_exp_mul_add_and_integral_eq {a : A}
+    (h₁ : Integrable (fun b ↦ Real.exp (h (a, b) + ψ₁ b)) ν)
+    (h₂ : Integrable (fun b ↦ Real.exp (h (a, b) + ψ₂ b)) ν) (s t : ℝ) :
+    Integrable (fun b ↦ Real.exp (h (a, b)) * (s * Real.exp (ψ₁ b) + t * Real.exp (ψ₂ b))) ν ∧
+      ∫ b, Real.exp (h (a, b)) * (s * Real.exp (ψ₁ b) + t * Real.exp (ψ₂ b)) ∂ν =
+        s * ∫ b, Real.exp (h (a, b) + ψ₁ b) ∂ν + t * ∫ b, Real.exp (h (a, b) + ψ₂ b) ∂ν := by
+  have hsplit : (fun b ↦ Real.exp (h (a, b)) * (s * Real.exp (ψ₁ b) + t * Real.exp (ψ₂ b))) =
+      fun b ↦ s * Real.exp (h (a, b) + ψ₁ b) + t * Real.exp (h (a, b) + ψ₂ b) := by
+    funext b
+    rw [Real.exp_add, Real.exp_add]
+    ring
+  rw [hsplit, integral_add (h₁.const_mul s) (h₂.const_mul t), integral_const_mul,
+    integral_const_mul]
+  exact ⟨(h₁.const_mul s).add (h₂.const_mul t), rfl⟩
+
+omit [MeasurableSpace A] in
+/-- The bracket form of `TauCeti.logIntegralExp_sub_sub_le`, where `m ≤ ψ₁ - ψ₂ ≤ m + ω`. -/
+private theorem logIntegralExp_sub_sub_le_of_le (hν : ν ≠ 0) {a a' : A} {Δ m ω : ℝ}
+    (h₁ : Integrable (fun b ↦ Real.exp (h (a, b) + ψ₁ b)) ν)
+    (h₂ : Integrable (fun b ↦ Real.exp (h (a, b) + ψ₂ b)) ν)
+    (h₁' : Integrable (fun b ↦ Real.exp (h (a', b) + ψ₁ b)) ν)
+    (h₂' : Integrable (fun b ↦ Real.exp (h (a', b) + ψ₂ b)) ν) (hΔ0 : 0 ≤ Δ) (hω0 : 0 ≤ ω)
+    (hΔ : ∀ b b', h (a, b) + h (a', b') - h (a, b') - h (a', b) ≤ Δ)
+    (hm : ∀ b, m ≤ ψ₁ b - ψ₂ b) (hmω : ∀ b, ψ₁ b - ψ₂ b ≤ m + ω) :
     (logIntegralExp h ν ψ₁ a - logIntegralExp h ν ψ₂ a) -
-      (logIntegralExp h ν ψ₁ a' - logIntegralExp h ν ψ₂ a') ≤
-        (1 - Real.exp (-(4 * M))) * ω := by
+      (logIntegralExp h ν ψ₁ a' - logIntegralExp h ν ψ₂ a') ≤ Real.tanh (Δ / 4) * ω := by
+  have := NeZero.mk hν
+  -- The weights `exp ψ₁ - exp m * exp ψ₂` and `exp (m + ω) * exp ψ₂ - exp ψ₁` are nonnegative.
+  have hp (b : B) : 0 ≤ 1 * Real.exp (ψ₁ b) + -Real.exp m * Real.exp (ψ₂ b) := by
+    rw [one_mul, neg_mul, ← sub_eq_add_neg, sub_nonneg, ← Real.exp_add, Real.exp_le_exp]
+    linarith [hm b]
+  have hq (b : B) : 0 ≤ -1 * Real.exp (ψ₁ b) + Real.exp (m + ω) * Real.exp (ψ₂ b) := by
+    rw [neg_one_mul, neg_add_eq_sub, sub_nonneg, ← Real.exp_add, Real.exp_le_exp]
+    linarith [hmω b]
+  have hZ := integrable_exp_mul_add_and_integral_eq h₁ h₂
+  have hZ' := integrable_exp_mul_add_and_integral_eq h₁' h₂'
+  -- Their integrals against the kernel at `a` and `a'` have cross ratio at most `exp Δ`.
+  have hcross := integral_exp_mul_mul_integral_exp_mul_le hp hq (hZ _ _).1 (hZ _ _).1 (hZ' _ _).1
+    (hZ' _ _).1 hΔ
+  have hnonneg (c : A) {w : B → ℝ} (hw : ∀ b, 0 ≤ w b) :
+      0 ≤ ∫ b, Real.exp (h (c, b)) * w b ∂ν :=
+    integral_nonneg fun b ↦ mul_nonneg (Real.exp_pos _).le (hw b)
+  have hpa := (hZ _ _).2 ▸ hnonneg a hp
+  have hqa := (hZ _ _).2 ▸ hnonneg a hq
+  have hpa' := (hZ' _ _).2 ▸ hnonneg a' hp
+  have hqa' := (hZ' _ _).2 ▸ hnonneg a' hq
+  rw [(hZ _ _).2, (hZ _ _).2, (hZ' _ _).2, (hZ' _ _).2] at hcross
+  have hx := integral_exp_pos h₁
+  have hy := integral_exp_pos h₂
+  have hx' := integral_exp_pos h₁'
+  have hy' := integral_exp_pos h₂'
+  unfold logIntegralExp
+  set x := ∫ b, Real.exp (h (a, b) + ψ₁ b) ∂ν
+  set y := ∫ b, Real.exp (h (a, b) + ψ₂ b) ∂ν
+  set x' := ∫ b, Real.exp (h (a', b) + ψ₁ b) ∂ν
+  set y' := ∫ b, Real.exp (h (a', b) + ψ₂ b) ∂ν
+  have key := log_cross_ratio_le_tanh_mul_log (x := x) (y := y) (x' := x') (y' := y')
+    (Real.exp_pos m) (Real.exp_le_exp.2 (by linarith : m ≤ m + ω)) hΔ0 (by linarith)
+    (by linarith) (by linarith) (by linarith) (by convert hcross using 2 <;> ring)
+  rw [← Real.exp_sub, Real.log_exp, add_sub_cancel_left, Real.log_div (by positivity)
+    (by positivity), Real.log_mul hx.ne' hy'.ne', Real.log_mul hy.ne' hx'.ne'] at key
+  linarith
+
+omit [MeasurableSpace A] in
+/-- **The half-step contracts oscillations**: Birkhoff's contraction theorem for a positive kernel
+`exp h` between arbitrary measurable spaces. If the cross differences
+`h (a, b) + h (a', b') - h (a, b') - h (a', b)` of the kernel at two points `a` and `a'` are at most
+`Δ`, and the difference of the potentials `ψ₁` and `ψ₂` has oscillation at most `ω`, then the
+difference of their log-partition functions changes by at most `tanh (Δ / 4) * ω` between `a` and
+`a'`. For a kernel `h` with values in `[α, β]` one may take `Δ = 2 * (β - α)`. -/
+theorem logIntegralExp_sub_sub_le (hν : ν ≠ 0) {a a' : A} {Δ ω : ℝ}
+    (h₁ : Integrable (fun b ↦ Real.exp (h (a, b) + ψ₁ b)) ν)
+    (h₂ : Integrable (fun b ↦ Real.exp (h (a, b) + ψ₂ b)) ν)
+    (h₁' : Integrable (fun b ↦ Real.exp (h (a', b) + ψ₁ b)) ν)
+    (h₂' : Integrable (fun b ↦ Real.exp (h (a', b) + ψ₂ b)) ν)
+    (hΔ : ∀ b b', h (a, b) + h (a', b') - h (a, b') - h (a', b) ≤ Δ)
+    (hω : ∀ b b', (ψ₁ b - ψ₂ b) - (ψ₁ b' - ψ₂ b') ≤ ω) :
+    (logIntegralExp h ν ψ₁ a - logIntegralExp h ν ψ₂ a) -
+      (logIntegralExp h ν ψ₁ a' - logIntegralExp h ν ψ₂ a') ≤ Real.tanh (Δ / 4) * ω := by
   obtain ⟨b₀, -⟩ := nonempty_of_measure_ne_zero (Measure.measure_univ_ne_zero.2 hν)
   have : Nonempty B := ⟨b₀⟩
   -- Bracket `ψ₁ - ψ₂` between its infimum `m` and `m + ω`.
   have hbdd : BddBelow (range fun b ↦ ψ₁ b - ψ₂ b) :=
     ⟨ψ₁ b₀ - ψ₂ b₀ - ω, by rintro _ ⟨b, rfl⟩; linarith [hω b₀ b]⟩
-  refine logIntegralExp_sub_sub_le_of_le hν hh hM hψ₁ hψ₂ hC₁ hC₂ (m := ⨅ b, (ψ₁ b - ψ₂ b))
-    (fun b ↦ ciInf_le hbdd b) (fun b ↦ ?_) a a'
+  refine logIntegralExp_sub_sub_le_of_le hν h₁ h₂ h₁' h₂' (by simpa using hΔ b₀ b₀)
+    (by simpa using hω b₀ b₀) hΔ (m := ⨅ b, (ψ₁ b - ψ₂ b)) (fun b ↦ ciInf_le hbdd b) fun b ↦ ?_
   have : ψ₁ b - ψ₂ b - ω ≤ ⨅ b, (ψ₁ b - ψ₂ b) := le_ciInf fun b' ↦ by linarith [hω b b']
   linarith
 
@@ -273,204 +326,319 @@ end HalfStep
 section Sweep
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
-  {g : X × Y → ℝ} {M : ℝ}
+  {g : X × Y → ℝ} {a b : ℝ} {ψ ψ₁ ψ₂ : Y → ℝ}
 
 /-- One sweep of the Sinkhorn iteration on the potential `ψ` on `Y`: first the row potential
 `φ x = -log ∫ exp (g (x, y) + ψ y) dν(y)`, then the column potential
 `y ↦ -log ∫ exp (g (x, y) + φ x) dμ(x)`. -/
-private def sinkhornSweep (g : X × Y → ℝ) (μ : Measure X) (ν : Measure Y) (ψ : Y → ℝ) :
-    Y → ℝ :=
-  fun y ↦ -logIntegralExp (g ∘ Prod.swap) μ (fun x ↦ -logIntegralExp g ν ψ x) y
+def sinkhornSweep (g : X × Y → ℝ) (μ : Measure X) (ν : Measure Y) (ψ : Y → ℝ) : Y → ℝ :=
+  -logIntegralExp (g ∘ Prod.swap) μ (-logIntegralExp g ν ψ)
 
-private theorem measurable_sinkhornSweep [SFinite μ] [SFinite ν] (hg : Measurable g) {ψ : Y → ℝ}
-    (hψ : Measurable ψ) : Measurable (sinkhornSweep g μ ν ψ) :=
-  (measurable_logIntegralExp (hg.comp measurable_swap)
-    (measurable_logIntegralExp hg hψ).neg).neg
+theorem sinkhornSweep_def (g : X × Y → ℝ) (μ : Measure X) (ν : Measure Y) (ψ : Y → ℝ) :
+    sinkhornSweep g μ ν ψ = -logIntegralExp (g ∘ Prod.swap) μ (-logIntegralExp g ν ψ) :=
+  (rfl)
 
-private theorem abs_sinkhornSweep_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : μ ≠ 0)
-    (hν : ν ≠ 0) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) {ψ : Y → ℝ} (hψ : Measurable ψ)
-    {C : ℝ} (hC : ∀ y, |ψ y| ≤ C) (y : Y) :
-    |sinkhornSweep g μ ν ψ y| ≤
-      M + (M + C + |Real.log (ν.real univ)|) + |Real.log (μ.real univ)| := by
-  rw [sinkhornSweep, abs_neg]
-  exact abs_logIntegralExp_le hμ (a := y) (by fun_prop) (fun x ↦ hgM (x, y))
-    (measurable_logIntegralExp hg hψ).neg
-    (fun x ↦ (abs_neg _).trans_le
-      (abs_logIntegralExp_le hν (a := x) (by fun_prop) (fun y' ↦ hgM (x, y')) hψ hC))
+omit [MeasurableSpace X] [MeasurableSpace Y] in
+private theorem mem_Icc_swap (hgab : ∀ z, g z ∈ Icc a b) (z : Y × X) :
+    (g ∘ Prod.swap) z ∈ Icc a b :=
+  hgab z.swap
 
-/-- **A Sinkhorn sweep contracts oscillations** by the factor `(1 - exp (-4M)) ^ 2`. -/
-private theorem sinkhornSweep_sub_sub_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : μ ≠ 0)
-    (hν : ν ≠ 0) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) {ψ₁ ψ₂ : Y → ℝ}
-    (hψ₁ : Measurable ψ₁) (hψ₂ : Measurable ψ₂) {C₁ C₂ : ℝ} (hC₁ : ∀ y, |ψ₁ y| ≤ C₁)
-    (hC₂ : ∀ y, |ψ₂ y| ≤ C₂) {ω : ℝ} (hω : ∀ y y', (ψ₁ y - ψ₂ y) - (ψ₁ y' - ψ₂ y') ≤ ω)
-    (y y' : Y) :
-    (sinkhornSweep g μ ν ψ₁ y - sinkhornSweep g μ ν ψ₂ y) -
-      (sinkhornSweep g μ ν ψ₁ y' - sinkhornSweep g μ ν ψ₂ y') ≤
-        (1 - Real.exp (-(4 * M))) ^ 2 * ω := by
-  have hrow := logIntegralExp_sub_sub_le hν hg hgM hψ₁ hψ₂ hC₁ hC₂ hω
-  have hcol := logIntegralExp_sub_sub_le (ν := μ) (ψ₁ := fun x ↦ -logIntegralExp g ν ψ₁ x)
-    (ψ₂ := fun x ↦ -logIntegralExp g ν ψ₂ x) (ω := (1 - Real.exp (-(4 * M))) * ω) hμ
-    (hg.comp measurable_swap)
-    (fun z ↦ hgM z.swap) (measurable_logIntegralExp hg hψ₁).neg
-    (measurable_logIntegralExp hg hψ₂).neg
-    (fun x ↦ (abs_neg _).trans_le
-      (abs_logIntegralExp_le hν (a := x) (by fun_prop) (fun y ↦ hgM (x, y)) hψ₁ hC₁))
-    (fun x ↦ (abs_neg _).trans_le
-      (abs_logIntegralExp_le hν (a := x) (by fun_prop) (fun y ↦ hgM (x, y)) hψ₂ hC₂))
-    (fun x x' ↦ by linarith [hrow x' x]) y' y
-  simp only [sinkhornSweep]
-  rw [sq, mul_assoc]
-  linarith [hcol]
+section Bounded
 
-/-- The Sinkhorn sweep normalised to vanish at the base point `y₀`. -/
-private def normalizedSweep (g : X × Y → ℝ) (μ : Measure X) (ν : Measure Y) (y₀ : Y)
-    (ψ : Y → ℝ) : Y → ℝ :=
-  fun y ↦ sinkhornSweep g μ ν ψ y - sinkhornSweep g μ ν ψ y₀
+/- In this section a potential is bounded and measurable; the two properties are carried together
+in the hypotheses `hψ`, and `g` takes values in `[a, b]`. -/
 
-private theorem normalizedSweep_base (g : X × Y → ℝ) (μ : Measure X) (ν : Measure Y) (y₀ : Y)
-    (ψ : Y → ℝ) : normalizedSweep g μ ν y₀ ψ y₀ = 0 :=
-  sub_self _
+private theorem integrable_exp_add [IsFiniteMeasure ν] (hg : Measurable g)
+    (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) (x : X) :
+    Integrable (fun y ↦ Real.exp (g (x, y) + ψ y)) ν := by
+  obtain ⟨hψ, C, hC⟩ := hψ
+  exact integrable_exp_add_of_le (hg.comp measurable_prodMk_left) (fun y ↦ (hgab (x, y)).2) hψ fun y ↦ le_of_abs_le (hC y)
 
-private theorem measurable_normalizedSweep [SFinite μ] [SFinite ν] (hg : Measurable g)
-    {y₀ : Y} {ψ : Y → ℝ} (hψ : Measurable ψ) : Measurable (normalizedSweep g μ ν y₀ ψ) :=
-  (measurable_sinkhornSweep hg hψ).sub_const _
+/-- The negative of the log-partition transform of a bounded measurable potential, against a bounded
+kernel, is again bounded and measurable. -/
+theorem bounded_neg_logIntegralExp [IsFiniteMeasure ν] (hg : Measurable g)
+    (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) :
+    Measurable (-logIntegralExp g ν ψ) ∧ ∃ C, ∀ x, |(-logIntegralExp g ν ψ) x| ≤ C := by
+  obtain ⟨hψ, C, hC⟩ := hψ
+  rcases eq_or_ne ν 0 with rfl | hν
+  · exact ⟨(measurable_logIntegralExp hg hψ).neg, 0, fun x ↦ by simp [logIntegralExp]⟩
+  exact ⟨(measurable_logIntegralExp hg hψ).neg, _, fun x ↦ (abs_neg _).trans_le
+    (abs_logIntegralExp_le hν (by fun_prop) (fun y ↦ abs_le_max_abs_abs (hgab (x, y)).1
+      (hgab (x, y)).2) hψ hC)⟩
 
-private theorem exists_abs_normalizedSweep_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hμ : μ ≠ 0) (hν : ν ≠ 0) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) {y₀ : Y}
-    {ψ : Y → ℝ} (hψ : Measurable ψ) {C : ℝ} (hC : ∀ y, |ψ y| ≤ C) :
-    ∃ C', ∀ y, |normalizedSweep g μ ν y₀ ψ y| ≤ C' := by
-  refine ⟨2 * (M + (M + C + |Real.log (ν.real univ)|) + |Real.log (μ.real univ)|), fun y ↦ ?_⟩
-  have h₁ := abs_sinkhornSweep_le hμ hν hg hgM hψ hC y
-  have h₂ := abs_sinkhornSweep_le hμ hν hg hgM hψ hC y₀
-  have := abs_sub (sinkhornSweep g μ ν ψ y) (sinkhornSweep g μ ν ψ y₀)
-  rw [normalizedSweep]
+private theorem bounded_sinkhornSweep [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) :
+    Measurable (sinkhornSweep g μ ν ψ) ∧ ∃ C, ∀ y, |sinkhornSweep g μ ν ψ y| ≤ C :=
+  bounded_neg_logIntegralExp (hg.comp measurable_swap) (mem_Icc_swap hgab)
+    (bounded_neg_logIntegralExp hg hgab hψ)
+
+/-- The half-step on a kernel with values in `[a, b]` contracts oscillations by the factor
+`tanh ((b - a) / 2)`. -/
+private theorem neg_logIntegralExp_sub_sub_le [IsFiniteMeasure ν] (hν : ν ≠ 0)
+    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hψ₁ : Measurable ψ₁ ∧ ∃ C, ∀ y, |ψ₁ y| ≤ C)
+    (hψ₂ : Measurable ψ₂ ∧ ∃ C, ∀ y, |ψ₂ y| ≤ C) {ω : ℝ}
+    (hω : ∀ y y', (ψ₁ y - ψ₂ y) - (ψ₁ y' - ψ₂ y') ≤ ω) (x x' : X) :
+    ((-logIntegralExp g ν ψ₁) x - (-logIntegralExp g ν ψ₂) x) -
+      ((-logIntegralExp g ν ψ₁) x' - (-logIntegralExp g ν ψ₂) x') ≤
+        Real.tanh ((b - a) / 2) * ω := by
+  have hi {ψ : Y → ℝ} (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) (x : X) :=
+    integrable_exp_add (ν := ν) hg hgab hψ x
+  have := logIntegralExp_sub_sub_le hν (hi hψ₁ x') (hi hψ₂ x') (hi hψ₁ x) (hi hψ₂ x)
+    (Δ := 2 * (b - a)) (fun y y' ↦ by linarith [(hgab (x', y)).2, (hgab (x, y')).2,
+      (hgab (x', y')).1, (hgab (x, y)).1]) hω
+  rw [show 2 * (b - a) / 4 = (b - a) / 2 by ring] at this
+  simp only [Pi.neg_apply]
   linarith
 
-private theorem normalizedSweep_sub_sub_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : μ ≠ 0)
-    (hν : ν ≠ 0) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) {y₀ : Y} {ψ₁ ψ₂ : Y → ℝ}
-    (hψ₁ : Measurable ψ₁) (hψ₂ : Measurable ψ₂) (hb₁ : ∃ C, ∀ y, |ψ₁ y| ≤ C)
-    (hb₂ : ∃ C, ∀ y, |ψ₂ y| ≤ C) {ω : ℝ} (hω : ∀ y y', (ψ₁ y - ψ₂ y) - (ψ₁ y' - ψ₂ y') ≤ ω)
-    (y y' : Y) :
-    (normalizedSweep g μ ν y₀ ψ₁ y - normalizedSweep g μ ν y₀ ψ₂ y) -
-      (normalizedSweep g μ ν y₀ ψ₁ y' - normalizedSweep g μ ν y₀ ψ₂ y') ≤
-        (1 - Real.exp (-(4 * M))) ^ 2 * ω := by
-  obtain ⟨C₁, hC₁⟩ := hb₁
-  obtain ⟨C₂, hC₂⟩ := hb₂
-  have := sinkhornSweep_sub_sub_le hμ hν hg hgM hψ₁ hψ₂ hC₁ hC₂ hω y y'
-  simp only [normalizedSweep]
-  linarith
+/-- The half-step is `1`-Lipschitz, also modulo constants. -/
+private theorem abs_neg_logIntegralExp_sub_add_le [IsFiniteMeasure ν] (hν : ν ≠ 0)
+    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hψ₁ : Measurable ψ₁ ∧ ∃ C, ∀ y, |ψ₁ y| ≤ C)
+    (hψ₂ : Measurable ψ₂ ∧ ∃ C, ∀ y, |ψ₂ y| ≤ C) {c ω : ℝ}
+    (hω : ∀ y, |ψ₁ y - ψ₂ y - c| ≤ ω) (x : X) :
+    |(-logIntegralExp g ν ψ₁) x - (-logIntegralExp g ν ψ₂) x - -c| ≤ ω := by
+  have := abs_logIntegralExp_sub_sub_le hν (c := c) (δ := ω)
+    (integrable_exp_add hg hgab hψ₁ x) (integrable_exp_add hg hgab hψ₂ x) fun y ↦ by
+      rw [add_sub_add_left_eq_sub]
+      exact hω y
+  rw [← abs_neg]
+  convert this using 2
+  simp only [Pi.neg_apply]
+  ring
 
-private theorem measurable_normalizedSweep_iterate [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hμ : μ ≠ 0) (hν : ν ≠ 0) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) (y₀ : Y) (n : ℕ) :
-    Measurable ((normalizedSweep g μ ν y₀)^[n] 0) ∧
-      ∃ C, ∀ y, |(normalizedSweep g μ ν y₀)^[n] 0 y| ≤ C := by
-  induction n with
-  | zero => exact ⟨measurable_const, 0, fun y ↦ by simp⟩
+end Bounded
+
+/-- The mass identity behind the normalisation of the Sinkhorn sweep: the density
+`exp (φ(x) + ψ(y) + g(x, y))` with the row potential `φ` of `ψ` has rows of integral `1`, and its
+column over `y` has integral `exp (ψ y - ψ' y)`, where `ψ'` is the sweep of `ψ`. -/
+private theorem lintegral_rows_and_columns [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : μ ≠ 0)
+    (hν : ν ≠ 0) (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) :
+    (∀ x, ∫⁻ y, ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))) ∂ν = 1) ∧
+      ∀ y, ∫⁻ x, ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) x + ψ y + g (x, y))) ∂μ =
+        ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)) := by
+  refine ⟨fun x ↦ ?_, fun y ↦ ?_⟩
+  · have := lintegral_ofReal_exp_add_eq hν (integrable_exp_add hg hgab hψ x)
+      ((-logIntegralExp g ν ψ) x)
+    rw [Pi.neg_apply, neg_add_cancel, Real.exp_zero, ENNReal.ofReal_one] at this
+    rw [← this]
+    exact lintegral_congr fun y ↦ by rw [Pi.neg_apply]; ring_nf
+  · have := lintegral_ofReal_exp_add_eq hμ (integrable_exp_add (hg.comp measurable_swap)
+      (mem_Icc_swap hgab) (bounded_neg_logIntegralExp (ν := ν) hg hgab hψ) y) (ψ y)
+    rw [sinkhornSweep, Pi.neg_apply, sub_neg_eq_add, ← this]
+    exact lintegral_congr fun x ↦ by simp only [Function.comp_apply, Prod.swap_prod_mk]; ring_nf
+
+/-- When `μ` and `ν` have the same mass, the change `u` of a potential under a sweep is bounded by
+its oscillation: by the mass identity `exp (-u)` has mean `1`, so `u` takes values of both signs. -/
+private theorem abs_sinkhornSweep_sub_le [IsFiniteMeasure μ] (hμν : μ univ = ν univ) (hν : ν ≠ 0)
+    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C)
+    {ω : ℝ} (hω : ∀ y y', (sinkhornSweep g μ ν ψ y - ψ y) - (sinkhornSweep g μ ν ψ y' - ψ y') ≤ ω)
+    (y : Y) : |sinkhornSweep g μ ν ψ y - ψ y| ≤ ω := by
+  have : IsFiniteMeasure ν := ⟨hμν ▸ measure_lt_top μ univ⟩
+  have hν' := Measure.measure_univ_ne_zero.2 hν
+  have hμ : μ ≠ 0 := Measure.measure_univ_ne_zero.1 (hμν ▸ hν')
+  have hφ := (bounded_neg_logIntegralExp (ν := ν) hg hgab hψ).1
+  have hS := (bounded_sinkhornSweep (μ := μ) (ν := ν) hg hgab hψ).1
+  obtain ⟨hrow, hcol⟩ := lintegral_rows_and_columns hμ hν hg hgab hψ
+  have hmass : ∫⁻ y, ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)) ∂ν = ν univ := by
+    have := hψ.1
+    simp_rw [← hcol]
+    rw [lintegral_lintegral_swap (by fun_prop)]
+    simp_rw [hrow, lintegral_one, hμν]
+  have havg : ⨍⁻ y, ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)) ∂ν = 1 := by
+    rw [laverage_eq, hmass, ENNReal.div_self hν' (measure_ne_top ν univ)]
+  obtain ⟨y₁, hy₁⟩ := exists_le_laverage hν (f := fun y ↦
+    ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y)))
+    (by have := hψ.1; fun_prop)
+  obtain ⟨y₂, hy₂⟩ := exists_laverage_le hν (f := fun y ↦
+    ENNReal.ofReal (Real.exp (ψ y - sinkhornSweep g μ ν ψ y))) (hmass ▸ measure_ne_top ν univ)
+  rw [havg, ENNReal.ofReal_le_one, Real.exp_le_one_iff] at hy₁
+  rw [havg, ENNReal.one_le_ofReal, Real.one_le_exp_iff] at hy₂
+  exact abs_le.2 ⟨by linarith [hω y₁ y], by linarith [hω y y₂]⟩
+
+/-- A sweep has oscillation at most `b - a`, whatever the potential it is applied to. -/
+private theorem sinkhornSweep_sub_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : μ ≠ 0)
+    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C)
+    (y y' : Y) :
+    sinkhornSweep g μ ν ψ y - sinkhornSweep g μ ν ψ y' ≤ b - a := by
+  have hi := integrable_exp_add (ν := μ) (hg.comp measurable_swap) (mem_Icc_swap hgab)
+    (bounded_neg_logIntegralExp (ν := ν) hg hgab hψ)
+  have := abs_logIntegralExp_sub_sub_le hμ (hi y') (hi y) (c := 0) (δ := b - a) fun x ↦ by
+    rw [sub_zero, add_sub_add_right_eq_sub]
+    exact Real.dist_le_of_mem_Icc (hgab (x, y')) (hgab (x, y))
+  simp only [sinkhornSweep, Pi.neg_apply]
+  linarith [le_abs_self (logIntegralExp (g ∘ Prod.swap) μ (-logIntegralExp g ν ψ) y' -
+    logIntegralExp (g ∘ Prod.swap) μ (-logIntegralExp g ν ψ) y - 0)]
+
+/-- The iterates of the sweep contract oscillations by the factor `tanh ((b - a) / 2) ^ (2 * n)`. -/
+private theorem sinkhornSweep_iterate_sub_sub_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hμ : μ ≠ 0) (hν : ν ≠ 0) (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (hψ₁ : Measurable ψ₁ ∧ ∃ C, ∀ y, |ψ₁ y| ≤ C) (hψ₂ : Measurable ψ₂ ∧ ∃ C, ∀ y, |ψ₂ y| ≤ C)
+    {ω : ℝ} (hω : ∀ y y', (ψ₁ y - ψ₂ y) - (ψ₁ y' - ψ₂ y') ≤ ω) (n : ℕ) (y y' : Y) :
+    ((sinkhornSweep g μ ν)^[n] ψ₁ y - (sinkhornSweep g μ ν)^[n] ψ₂ y) -
+      ((sinkhornSweep g μ ν)^[n] ψ₁ y' - (sinkhornSweep g μ ν)^[n] ψ₂ y') ≤
+        ω * Real.tanh ((b - a) / 2) ^ (2 * n) := by
+  induction n generalizing ψ₁ ψ₂ ω with
+  | zero => simpa using hω y y'
   | succ n ih =>
-    obtain ⟨hm, C, hC⟩ := ih
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+    refine (ih (bounded_sinkhornSweep hg hgab hψ₁) (bounded_sinkhornSweep hg hgab hψ₂)
+      (neg_logIntegralExp_sub_sub_le hμ (hg.comp measurable_swap) (mem_Icc_swap hgab)
+        (bounded_neg_logIntegralExp hg hgab hψ₁) (bounded_neg_logIntegralExp hg hgab hψ₂)
+        (neg_logIntegralExp_sub_sub_le hν hg hgab hψ₁ hψ₂ hω))).trans_eq ?_
+    ring
+
+/-- The sweep is `1`-Lipschitz, also modulo constants. -/
+private theorem abs_sinkhornSweep_sub_sub_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : μ ≠ 0)
+    (hν : ν ≠ 0) (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (hψ₁ : Measurable ψ₁ ∧ ∃ C, ∀ y, |ψ₁ y| ≤ C) (hψ₂ : Measurable ψ₂ ∧ ∃ C, ∀ y, |ψ₂ y| ≤ C)
+    {c ω : ℝ} (hω : ∀ y, |ψ₁ y - ψ₂ y - c| ≤ ω) (y : Y) :
+    |sinkhornSweep g μ ν ψ₁ y - sinkhornSweep g μ ν ψ₂ y - c| ≤ ω := by
+  have := abs_neg_logIntegralExp_sub_add_le hμ (hg.comp measurable_swap) (mem_Icc_swap hgab)
+    (bounded_neg_logIntegralExp hg hgab hψ₁) (bounded_neg_logIntegralExp hg hgab hψ₂)
+    (abs_neg_logIntegralExp_sub_add_le hν hg hgab hψ₁ hψ₂ hω) y
+  rwa [neg_neg] at this
+
+/-- The iterates of the Sinkhorn sweep for a bounded kernel, started at a bounded measurable
+potential, are bounded and measurable. -/
+theorem bounded_sinkhornSweep_iterate [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) (n : ℕ) :
+    Measurable ((sinkhornSweep g μ ν)^[n] ψ) ∧
+      ∃ C, ∀ y, |(sinkhornSweep g μ ν)^[n] ψ y| ≤ C := by
+  induction n with
+  | zero => exact hψ
+  | succ n ih =>
     rw [Function.iterate_succ_apply']
-    exact ⟨measurable_normalizedSweep hg hm, exists_abs_normalizedSweep_le hμ hν hg hgM hm hC⟩
+    exact bounded_sinkhornSweep hg hgab ih
 
-/-- **The normalised Sinkhorn iteration converges uniformly.** Started from `0`, the iterates of
-the normalised sweep converge, geometrically in the uniform distance, to a bounded measurable
-potential. -/
-private theorem exists_dist_normalizedSweep_iterate_le [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (hμ : μ ≠ 0) (hν : ν ≠ 0) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) (y₀ : Y) :
-    ∃ (ψ : Y → ℝ) (K : ℝ), Measurable ψ ∧ (∃ C, ∀ y, |ψ y| ≤ C) ∧ 0 ≤ K ∧
-      ∀ n y, dist ((normalizedSweep g μ ν y₀)^[n] 0 y) (ψ y) ≤
-        K * ((1 - Real.exp (-(4 * M))) ^ 2) ^ n := by
-  obtain ⟨x₀, -⟩ := nonempty_of_measure_ne_zero (Measure.measure_univ_ne_zero.2 hμ)
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hgM (x₀, y₀))
-  -- The contraction factor `r` of one sweep, and the iterates `χ n` started at `0`.
-  set r := (1 - Real.exp (-(4 * M))) ^ 2
-  have hr1 : r < 1 := pow_lt_one₀ (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
-    (sub_lt_self _ (Real.exp_pos _)) two_ne_zero
-  set χ : ℕ → Y → ℝ := fun n ↦ (normalizedSweep g μ ν y₀)^[n] 0
-  have hχ_succ (n : ℕ) : χ (n + 1) = normalizedSweep g μ ν y₀ (χ n) :=
-    Function.iterate_succ_apply' _ n 0
-  have hχ_base (n : ℕ) : χ n y₀ = 0 := by
-    cases n with
-    | zero => rfl
-    | succ n => rw [hχ_succ]; exact normalizedSweep_base g μ ν y₀ _
-  have hχmb := measurable_normalizedSweep_iterate hμ hν hg hgM y₀
-  -- Consecutive iterates differ by an oscillation at most `ω₀ * r ^ n`, hence, since they
-  -- vanish at `y₀`, by at most `ω₀ * r ^ n` uniformly.
-  obtain ⟨C₁, hC₁⟩ := (hχmb 1).2
-  set ω₀ := 2 * C₁
-  have hω₀ : 0 ≤ ω₀ := by linarith [abs_nonneg (χ 1 y₀), hC₁ y₀]
-  have hosc (n : ℕ) (y y' : Y) :
-      (χ (n + 1) y - χ n y) - (χ (n + 1) y' - χ n y') ≤ ω₀ * r ^ n := by
-    induction n generalizing y y' with
-    | zero =>
-      have hχ₀ : χ 0 = 0 := rfl
-      simp only [hχ₀, Pi.zero_apply, sub_zero, pow_zero, mul_one]
-      linarith [(abs_le.1 (hC₁ y)).2, (abs_le.1 (hC₁ y')).1]
-    | succ n ih =>
-      have := normalizedSweep_sub_sub_le (y₀ := y₀) hμ hν hg hgM (hχmb (n + 1)).1 (hχmb n).1
-        (hχmb (n + 1)).2 (hχmb n).2 ih y y'
-      rw [← hχ_succ, ← hχ_succ] at this
-      rw [pow_succ]
-      linarith
-  have hdist (y : Y) (n : ℕ) : dist (χ n y) (χ (n + 1) y) ≤ ω₀ * r ^ n := by
-    rw [Real.dist_eq, abs_le]
-    constructor <;> linarith [hosc n y y₀, hosc n y₀ y, hχ_base n, hχ_base (n + 1)]
-  have hlim (y : Y) : ∃ l, Tendsto (fun n ↦ χ n y) atTop (𝓝 l) :=
-    cauchySeq_tendsto_of_complete (cauchySeq_of_le_geometric r ω₀ hr1 (hdist y))
-  choose ψ hψ using hlim
-  have hest (n : ℕ) (y : Y) : dist (χ n y) (ψ y) ≤ ω₀ / (1 - r) * r ^ n := by
-    rw [div_mul_eq_mul_div]
-    exact dist_le_of_le_geometric_of_tendsto r ω₀ hr1 (hdist y) (hψ y) n
-  refine ⟨ψ, ω₀ / (1 - r), measurable_of_tendsto_metrizable (fun n ↦ (hχmb n).1)
-    (tendsto_pi_nhds.2 hψ), ⟨ω₀ / (1 - r), fun y ↦ ?_⟩, div_nonneg hω₀ (sub_pos.2 hr1).le, hest⟩
-  have := hest 0 y
-  have hχ₀ : χ 0 = 0 := rfl
-  rwa [hχ₀, Pi.zero_apply, Real.dist_eq, zero_sub, abs_neg, pow_zero, mul_one] at this
-
-/-- **The Sinkhorn sweep has a fixed point up to an additive constant.** The limit `ψ` of the
-normalised iteration satisfies `sinkhornSweep g μ ν ψ = ψ + c`. -/
-private theorem exists_sinkhornSweep_eq_add [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : μ ≠ 0)
-    (hν : ν ≠ 0) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) :
-    ∃ (ψ : Y → ℝ) (C c : ℝ), Measurable ψ ∧ (∀ y, |ψ y| ≤ C) ∧
-      ∀ y, sinkhornSweep g μ ν ψ y = ψ y + c := by
-  obtain ⟨y₀, -⟩ := nonempty_of_measure_ne_zero (Measure.measure_univ_ne_zero.2 hν)
-  obtain ⟨ψ, K, hψm, ⟨C, hψb⟩, hK, hest⟩ :=
-    exists_dist_normalizedSweep_iterate_le hμ hν hg hgM y₀
-  obtain ⟨x₀, -⟩ := nonempty_of_measure_ne_zero (Measure.measure_univ_ne_zero.2 hμ)
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hgM (x₀, y₀))
-  refine ⟨ψ, C, sinkhornSweep g μ ν ψ y₀, hψm, hψb, fun y ↦ ?_⟩
-  set r := (1 - Real.exp (-(4 * M))) ^ 2
+/-- **The Sinkhorn iteration started at `0` converges** to a bounded fixed point of the sweep, when
+`μ` and `ν` have the same nonzero mass. -/
+private theorem exists_tendsto_sinkhornSweep_iterate [IsFiniteMeasure μ] (hμν : μ univ = ν univ)
+    (hν : ν ≠ 0) (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) :
+    ∃ ψ : Y → ℝ, (Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C) ∧ sinkhornSweep g μ ν ψ = ψ ∧
+      ∀ y, Tendsto (fun n ↦ (sinkhornSweep g μ ν)^[n] 0 y) atTop (𝓝 (ψ y)) := by
+  have : IsFiniteMeasure ν := ⟨hμν ▸ measure_lt_top μ univ⟩
+  have hμ : μ ≠ 0 := Measure.measure_univ_ne_zero.1 (hμν ▸ Measure.measure_univ_ne_zero.2 hν)
+  have h0 : Measurable (0 : Y → ℝ) ∧ ∃ C, ∀ y, |(0 : Y → ℝ) y| ≤ C :=
+    ⟨measurable_const, 0, fun y ↦ by simp⟩
+  have hbd := bounded_sinkhornSweep_iterate (μ := μ) (ν := ν) hg hgab h0
+  -- Consecutive iterates are at uniform distance at most `(b - a) * r ^ n`.
+  set r := Real.tanh ((b - a) / 2) ^ 2
   have hr0 : 0 ≤ r := sq_nonneg _
-  have hr1 : r < 1 := pow_lt_one₀ (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith)))
-    (sub_lt_self _ (Real.exp_pos _)) two_ne_zero
-  set χ : ℕ → Y → ℝ := fun n ↦ (normalizedSweep g μ ν y₀)^[n] 0
-  have hmb := measurable_normalizedSweep_iterate hμ hν hg hgM y₀
-  -- `χ (n + 1)` is the normalised sweep of `χ n`. It tends to `ψ`, and by the contraction it is
-  -- within `2 * r * K * r ^ n` of the normalised sweep of `ψ`; so `ψ` is a fixed point.
-  have hbound (n : ℕ) : |ψ y - normalizedSweep g μ ν y₀ ψ y| ≤ 3 * K * r ^ n := by
-    have hdiff (y y' : Y) : (χ n y - ψ y) - (χ n y' - ψ y') ≤ 2 * (K * r ^ n) := by
-      have h₁ := hest n y
-      have h₂ := hest n y'
-      rw [Real.dist_eq, abs_le] at h₁ h₂
-      linarith [h₁.1, h₁.2, h₂.1, h₂.2]
-    have h₁ := normalizedSweep_sub_sub_le (y₀ := y₀) hμ hν hg hgM (hmb n).1 hψm (hmb n).2
-      ⟨_, hψb⟩ hdiff y y₀
-    have h₂ := normalizedSweep_sub_sub_le (y₀ := y₀) hμ hν hg hgM (hmb n).1 hψm (hmb n).2
-      ⟨_, hψb⟩ hdiff y₀ y
-    have h₃ := hest (n + 1) y
-    rw [Function.iterate_succ_apply', Real.dist_eq, abs_le] at h₃
-    rw [normalizedSweep_base, normalizedSweep_base] at h₁ h₂
-    have hKr : 0 ≤ K * r ^ n := by positivity
-    have hr₁ : K * r ^ (n + 1) ≤ K * r ^ n := by
-      rw [pow_succ, ← mul_assoc]
-      exact mul_le_of_le_one_right hKr hr1.le
-    have hr₂ : r * (2 * (K * r ^ n)) ≤ 2 * (K * r ^ n) := by nlinarith
-    rw [abs_le]
-    constructor <;> linarith [h₃.1, h₃.2]
-  have hlim0 : Tendsto (fun n : ℕ ↦ 3 * K * r ^ n) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul (3 * K)
-  have h0 := abs_nonpos_iff.1 (ge_of_tendsto' hlim0 hbound)
-  simp only [normalizedSweep] at h0
-  linarith
+  have hr1 : r < 1 := Real.tanh_sq_lt_one _
+  have hdist (y : Y) (n : ℕ) : dist ((sinkhornSweep g μ ν)^[n] 0 y)
+      ((sinkhornSweep g μ ν)^[n + 1] 0 y) ≤ (b - a) * r ^ n := by
+    rw [dist_comm, Real.dist_eq, Function.iterate_succ_apply', ← pow_mul]
+    refine abs_sinkhornSweep_sub_le hμν hν hg hgab (hbd n) (fun y y' ↦ ?_) y
+    rw [← Function.iterate_succ_apply' (sinkhornSweep g μ ν) n 0, Function.iterate_succ_apply]
+    exact sinkhornSweep_iterate_sub_sub_le hμ hν hg hgab (bounded_sinkhornSweep hg hgab h0)
+      h0 (fun y y' ↦ by simpa using sinkhornSweep_sub_le hμ hg hgab h0 y y') n y y'
+  choose ψ hψ using fun y ↦
+    cauchySeq_tendsto_of_complete (cauchySeq_of_le_geometric r (b - a) hr1 (hdist y))
+  have hest (n : ℕ) (y : Y) : |(sinkhornSweep g μ ν)^[n] 0 y - ψ y - 0| ≤
+      (b - a) * r ^ n / (1 - r) := by
+    rw [sub_zero]
+    exact dist_le_of_le_geometric_of_tendsto r (b - a) hr1 (hdist y) (hψ y) n
+  have hψb : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C :=
+    ⟨measurable_of_tendsto_metrizable (fun n ↦ (hbd n).1) (tendsto_pi_nhds.2 hψ), _,
+      fun y ↦ by simpa using hest 0 y⟩
+  refine ⟨ψ, hψb, funext fun y ↦ ?_, hψ⟩
+  -- The sweep is `1`-Lipschitz, so it maps the uniform limit `ψ` to the same limit.
+  have hlim : Tendsto (fun n : ℕ ↦ (b - a) * r ^ n / (1 - r)) atTop (𝓝 0) := by
+    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul (b - a)).div_const _
+  refine tendsto_nhds_unique (tendsto_iff_dist_tendsto_zero.2 <| squeeze_zero
+    (fun _ ↦ dist_nonneg) (fun n ↦ ?_) hlim) ((tendsto_add_atTop_iff_nat 1).2 (hψ y))
+  rw [Function.iterate_succ_apply', Real.dist_eq, ← sub_zero (_ - _)]
+  exact abs_sinkhornSweep_sub_sub_le hμ hν hg hgab (hbd n) hψb (hest n) y
+
+/-- If the iteration started at `ψ₁` converges to the fixed point `ψ`, then the oscillation of
+`ψ₁ - ψ` bounds its size: no additive constant is lost. -/
+private theorem abs_sub_le_of_tendsto_sinkhornSweep_iterate [IsFiniteMeasure μ]
+    [IsFiniteMeasure ν] (hμ : μ ≠ 0) (hν : ν ≠ 0) (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b)
+    (hψ₁ : Measurable ψ₁ ∧ ∃ C, ∀ y, |ψ₁ y| ≤ C) (hψ : Measurable ψ ∧ ∃ C, ∀ y, |ψ y| ≤ C)
+    (hfix : sinkhornSweep g μ ν ψ = ψ) {ω : ℝ} (hω : ∀ y y', (ψ₁ y - ψ y) - (ψ₁ y' - ψ y') ≤ ω)
+    {y : Y} (hlim : Tendsto (fun n ↦ (sinkhornSweep g μ ν)^[n] ψ₁ y) atTop (𝓝 (ψ y))) :
+    |ψ₁ y - ψ y| ≤ ω := by
+  -- Every iterate is as close to `ψ + c` as `ψ₁`, where `c = ψ₁(y) - ψ(y)`; let them converge.
+  have hk (k : ℕ) (y' : Y) :
+      |(sinkhornSweep g μ ν)^[k] ψ₁ y' - ψ y' - (ψ₁ y - ψ y)| ≤ ω := by
+    induction k generalizing y' with
+    | zero => exact abs_sub_le_iff.2 ⟨hω y' y, hω y y'⟩
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ← congrFun hfix y']
+      exact abs_sinkhornSweep_sub_sub_le hμ hν hg hgab
+        (bounded_sinkhornSweep_iterate hg hgab hψ₁ k) hψ ih y'
+  have := le_of_tendsto (((hlim.sub_const (ψ y)).sub_const (ψ₁ y - ψ y)).abs)
+    (Eventually.of_forall fun k ↦ hk k y)
+  rwa [sub_self, zero_sub, abs_neg] at this
+
+/-- For a zero measure on either side, every potential is swept to `0`. -/
+private theorem sinkhornSweep_zero_zero (ψ : Y → ℝ) :
+    sinkhornSweep g (0 : Measure X) (0 : Measure Y) ψ = 0 := by
+  funext y
+  simp [sinkhornSweep, logIntegralExp]
+
+/-- **Geometric convergence of the Schrödinger potentials.** Let `μ` be a finite measure, `ν` a
+measure of the same mass, and `g` a measurable function on `X × Y` with values in `[a, b]`. Let
+`ψₙ` be the `n`-th iterate of the Sinkhorn sweep started at `0`, and `φₙ = -logIntegralExp g ν ψₙ`
+its row potential. Then the sweep has a measurable fixed point `ψ`, and with
+`t = tanh ((b - a) / 2) < 1` and `φ = -logIntegralExp g ν ψ`:
+
+* `ψₙ` is within `(b - a) * t ^ (2 * n)` of `ψ`, and `φₙ` within the same distance of `φ`;
+* `φₙ(x) + ψₙ₊₁(y)`, the log-density of an iterate of proportional fitting, is within
+  `(b - a) * t ^ (2 * n + 1)` of `φ(x) + ψ(y)`.
+
+All bounds are uniform, and no additive constant has to be subtracted. For `n = 0` the first bound
+reads `|ψ| ≤ b - a`. -/
+theorem exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le [IsFiniteMeasure μ]
+    (hμν : μ univ = ν univ) (hg : Measurable g) (hab : a ≤ b) (hgab : ∀ z, g z ∈ Icc a b) :
+    ∃ ψ : Y → ℝ, Measurable ψ ∧ sinkhornSweep g μ ν ψ = ψ ∧
+      (∀ n y, |(sinkhornSweep g μ ν)^[n] 0 y - ψ y| ≤
+        (b - a) * Real.tanh ((b - a) / 2) ^ (2 * n)) ∧
+      (∀ n x, |(-logIntegralExp g ν ((sinkhornSweep g μ ν)^[n] 0)) x -
+        (-logIntegralExp g ν ψ) x| ≤ (b - a) * Real.tanh ((b - a) / 2) ^ (2 * n)) ∧
+      ∀ n x y, |((-logIntegralExp g ν ((sinkhornSweep g μ ν)^[n] 0)) x +
+        (sinkhornSweep g μ ν)^[n + 1] 0 y) - ((-logIntegralExp g ν ψ) x + ψ y)| ≤
+          (b - a) * Real.tanh ((b - a) / 2) ^ (2 * n + 1) := by
+  have : IsFiniteMeasure ν := ⟨hμν ▸ measure_lt_top μ univ⟩
+  have ht : 0 ≤ Real.tanh ((b - a) / 2) := Real.tanh_nonneg_iff.2 (by linarith)
+  rcases eq_or_ne ν 0 with rfl | hν
+  · obtain rfl : μ = 0 := Measure.measure_univ_eq_zero.1 (by simp [hμν])
+    have h (n : ℕ) : (sinkhornSweep g (0 : Measure X) (0 : Measure Y))^[n] 0 = 0 :=
+      Function.iterate_fixed (sinkhornSweep_zero_zero 0) n
+    have := sub_nonneg.2 hab
+    refine ⟨0, measurable_const, sinkhornSweep_zero_zero 0, fun n y ↦ ?_, fun n x ↦ ?_,
+      fun n x y ↦ ?_⟩ <;> simp only [h, sub_self, abs_zero] <;> positivity
+  have hμ : μ ≠ 0 := Measure.measure_univ_ne_zero.1 (hμν ▸ Measure.measure_univ_ne_zero.2 hν)
+  obtain ⟨ψ, hψ, hfix, hlim⟩ := exists_tendsto_sinkhornSweep_iterate hμν hν hg hgab
+  have hbd := bounded_sinkhornSweep_iterate (μ := μ) (ν := ν) hg hgab
+    (ψ := 0) ⟨measurable_const, 0, fun y ↦ by simp⟩
+  -- The oscillation of `ψₙ - ψ`.
+  have hosc (n : ℕ) (y y' : Y) : ((sinkhornSweep g μ ν)^[n] 0 y - ψ y) -
+      ((sinkhornSweep g μ ν)^[n] 0 y' - ψ y') ≤
+        (b - a) * Real.tanh ((b - a) / 2) ^ (2 * n) := by
+    have := sinkhornSweep_iterate_sub_sub_le hμ hν hg hgab (hbd 0) hψ (ω := b - a) (fun y y' ↦ by
+      have := sinkhornSweep_sub_le (ν := ν) hμ hg hgab hψ y' y
+      rw [hfix] at this
+      simpa [neg_add_eq_sub] using this) n y y'
+    rwa [Function.iterate_fixed hfix] at this
+  have hψn (n : ℕ) (y : Y) : |(sinkhornSweep g μ ν)^[n] 0 y - ψ y| ≤
+      (b - a) * Real.tanh ((b - a) / 2) ^ (2 * n) := by
+    refine abs_sub_le_of_tendsto_sinkhornSweep_iterate hμ hν hg hgab (hbd n) hψ hfix (hosc n) ?_
+    simpa only [Function.iterate_add_apply] using (tendsto_add_atTop_iff_nat n).2 (hlim y)
+  refine ⟨ψ, hψ.1, hfix, hψn, fun n x ↦ ?_, fun n x y ↦ ?_⟩
+  · simpa using abs_neg_logIntegralExp_sub_add_le hν hg hgab (hbd n) hψ (c := 0)
+      (by simpa using hψn n) x
+  · -- The column step cancels the value at `x` of the change of the row potential.
+    have hφ := neg_logIntegralExp_sub_sub_le hν hg hgab (hbd n) hψ (hosc n)
+    have := abs_neg_logIntegralExp_sub_add_le hμ (hg.comp measurable_swap) (mem_Icc_swap hgab)
+      (bounded_neg_logIntegralExp hg hgab (hbd n)) (bounded_neg_logIntegralExp hg hgab hψ)
+      (fun x' ↦ abs_sub_le_iff.2 ⟨hφ x' x, hφ x x'⟩) y
+    rw [← sinkhornSweep, ← sinkhornSweep, hfix,
+      ← Function.iterate_succ_apply' (sinkhornSweep g μ ν) n 0] at this
+    convert this using 1
+    · congr 1; ring
+    · ring
 
 end Sweep
 
@@ -478,6 +646,27 @@ section Existence
 
 variable {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
   {g : X × Y → ℝ} {M : ℝ}
+
+/-- **A fixed point of the Sinkhorn sweep solves the Schrödinger system.** Let `μ` be a finite
+measure, `ν` a measure of the same mass, and `g` a bounded measurable function on `X × Y`. If a
+bounded measurable `ψ` is a fixed point of the sweep and `φ = -logIntegralExp g ν ψ` is its row
+potential, then `exp (φ(x) + ψ(y) + g(x, y))` is the density, against `μ.prod ν`, of a coupling of
+`μ` and `ν`. -/
+theorem isCoupling_withDensity_exp_of_sinkhornSweep_eq_self [IsFiniteMeasure μ]
+    (hμν : μ univ = ν univ) (hg : Measurable g) (hgM : ∀ z, |g z| ≤ M) {ψ : Y → ℝ}
+    (hψ : Measurable ψ) {C : ℝ} (hC : ∀ y, |ψ y| ≤ C) (hfix : sinkhornSweep g μ ν ψ = ψ) :
+    IsCoupling ((μ.prod ν).withDensity fun z ↦
+      ENNReal.ofReal (Real.exp ((-logIntegralExp g ν ψ) z.1 + ψ z.2 + g z))) μ ν := by
+  have : IsFiniteMeasure ν := ⟨hμν ▸ measure_lt_top μ univ⟩
+  rcases eq_or_ne ν 0 with rfl | hν
+  · obtain rfl : μ = 0 := Measure.measure_univ_eq_zero.1 (by simp [hμν])
+    simp
+  have hμ : μ ≠ 0 := Measure.measure_univ_ne_zero.1 (hμν ▸ Measure.measure_univ_ne_zero.2 hν)
+  obtain ⟨hrow, hcol⟩ := lintegral_rows_and_columns hμ hν hg (fun z ↦ abs_le.1 (hgM z))
+    ⟨hψ, C, hC⟩
+  have hφ := (measurable_logIntegralExp (ν := ν) hg hψ).neg
+  exact isCoupling_withDensity_of_lintegral_eq hμν (by fun_prop) (ae_of_all _ hrow) (κ := 1)
+    (ae_of_all _ fun y ↦ (hcol y).trans (by simp [hfix]))
 
 /-- **The Schrödinger system for a bounded kernel.** Let `μ` be a finite measure, `ν` a measure of
 the same mass, and `g` a bounded measurable function on `X × Y`. Then there are bounded measurable
@@ -488,49 +677,16 @@ theorem exists_isCoupling_withDensity_exp_add [IsFiniteMeasure μ]
     ∃ (φ : X → ℝ) (ψ : Y → ℝ) (C : ℝ), Measurable φ ∧ Measurable ψ ∧ (∀ x, |φ x| ≤ C) ∧
       (∀ y, |ψ y| ≤ C) ∧ IsCoupling ((μ.prod ν).withDensity fun z ↦
         ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2 + g z))) μ ν := by
+  have hgM' (z : X × Y) : |g z| ≤ |M| := (hgM z).trans (le_abs_self M)
+  obtain ⟨ψ, hψ, hfix, hψn, -⟩ := exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le
+    (a := -|M|) (b := |M|) hμν hg (by linarith [abs_nonneg M]) fun z ↦ abs_le.1 (hgM' z)
+  have hψC (y : Y) : |ψ y| ≤ |M| - -|M| := by simpa using hψn 0 y
   have : IsFiniteMeasure ν := ⟨hμν ▸ measure_lt_top μ univ⟩
-  by_cases hμ : μ = 0
-  · have hν : ν = 0 := by rw [← Measure.measure_univ_eq_zero, ← hμν, hμ, FunLike.coe_zero,
-      Pi.zero_apply]
-    subst hμ hν
-    exact ⟨0, 0, 0, measurable_const, measurable_const, fun _ ↦ by simp, fun _ ↦ by simp,
-      by simp⟩
-  have hν : ν ≠ 0 := by
-    rwa [Ne, ← Measure.measure_univ_eq_zero, ← hμν, Measure.measure_univ_eq_zero]
-  obtain ⟨ψ, C, c, hψ, hC, hfix⟩ := exists_sinkhornSweep_eq_add hμ hν hg hgM
-  -- The row potential of `ψ`; together with `ψ` it solves the Schrödinger system up to `c`.
-  set φ : X → ℝ := fun x ↦ -logIntegralExp g ν ψ x with hφ_def
-  have hφ : Measurable φ := (measurable_logIntegralExp hg hψ).neg
-  have hφC (x : X) : |φ x| ≤ M + C + |Real.log (ν.real univ)| :=
-    (abs_neg _).trans_le
-      (abs_logIntegralExp_le hν (a := x) (by fun_prop) (fun y ↦ hgM (x, y)) hψ hC)
-  set f : X × Y → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2 + g z)) with hf_def
-  have hf : Measurable f := by fun_prop
-  have hrow (x : X) : ∫⁻ y, f (x, y) ∂ν = 1 := by
-    have := lintegral_ofReal_exp_add hν hg hgM hψ hC x (φ x)
-    have h0 : φ x + logIntegralExp g ν ψ x = 0 := by simp only [hφ_def, neg_add_cancel]
-    rw [h0, Real.exp_zero, ENNReal.ofReal_one] at this
-    rw [← this]
-    refine lintegral_congr fun y ↦ ?_
-    simp only [hf_def, hφ_def]
-    ring_nf
-  have hcol (y : Y) : ∫⁻ x, f (x, y) ∂μ = ENNReal.ofReal (Real.exp (-c)) := by
-    have := lintegral_ofReal_exp_add (ν := μ) hμ (hg.comp measurable_swap) (fun z ↦ hgM z.swap)
-      hφ hφC y (ψ y)
-    have hl : logIntegralExp (g ∘ Prod.swap) μ φ y = -(ψ y + c) := by
-      rw [← hfix y, sinkhornSweep, neg_neg]
-    have hc : ψ y + -(ψ y + c) = -c := by ring
-    rw [hl, hc] at this
-    rw [← this]
-    refine lintegral_congr fun x ↦ ?_
-    rw [hf_def]
-    simp only [Function.comp_apply, Prod.swap_prod_mk]
-    ring_nf
-  have hcoupling := isCoupling_withDensity_of_lintegral_eq hμν hf.aemeasurable (ae_of_all _ hrow)
-    (ae_of_all _ hcol)
-  refine ⟨φ, ψ, max (M + C + |Real.log (ν.real univ)|) C, hφ, hψ,
-    fun x ↦ (hφC x).trans (le_max_left _ _), fun y ↦ (hC y).trans (le_max_right _ _), ?_⟩
-  exact hcoupling
+  obtain ⟨hφ, C, hC⟩ := bounded_neg_logIntegralExp (ν := ν) hg (fun z ↦ abs_le.1 (hgM z))
+    ⟨hψ, _, hψC⟩
+  exact ⟨-logIntegralExp g ν ψ, ψ, max C (|M| - -|M|), hφ, hψ,
+    fun x ↦ (hC x).trans (le_max_left _ _), fun y ↦ (hψC y).trans (le_max_right _ _),
+    isCoupling_withDensity_exp_of_sinkhornSweep_eq_self hμν hg hgM hψ hψC hfix⟩
 
 /-- **The Schrödinger system against a reference measure with bounded log-density.** Let `μ` be a
 finite measure, `ν` a measure of the same mass, and let the reference measure `R` have density
