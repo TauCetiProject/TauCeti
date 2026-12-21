@@ -18,7 +18,7 @@ range of `A`. When `A` is surjective, `D` is a right inverse of `A`; when `A` is
 left inverse.
 
 Inner inverses with explicit entries are the way effective linear algebra writes down projections
-onto kernels and sections of surjections; see `TauCeti.LinearAlgebra.Matrix.Adjugate.CramerInverse`
+onto kernels and sections of surjections; see `TauCeti.LinearAlgebra.Matrix.Adjugate.Cramer.Inverse`
 for the inner inverse built from a nonzero maximal minor.
 
 ## Main results
@@ -50,6 +50,19 @@ theorem isIdempotentElem_mul_of_mul_mul_eq_self' (h : A * D * A = A) :
     IsIdempotentElem (A * D) := by
   rw [IsIdempotentElem, ← Matrix.mul_assoc, h]
 
+/-- An inner inverse `D` of a surjective matrix `A` (`A * D * A = A`) is a right inverse. -/
+theorem mul_eq_one_of_mul_mul_eq_self_of_surjective [DecidableEq m] (h : A * D * A = A)
+    (hA : Function.Surjective A.mulVec) : A * D = 1 := by
+  refine ext_iff_mulVec.2 fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := hA y
+  rw [mulVec_mulVec, h, one_mulVec]
+
+/-- An inner inverse `D` of an injective matrix `A` (`A * D * A = A`) is a left inverse. -/
+theorem mul_eq_one_of_mul_mul_eq_self_of_injective [DecidableEq n] (h : A * D * A = A)
+    (hA : Function.Injective A.mulVec) : D * A = 1 := by
+  refine ext_iff_mulVec.2 fun x ↦ hA ?_
+  rw [mulVec_mulVec, ← Matrix.mul_assoc, h, one_mulVec]
+
 end Semiring
 
 section CommRing
@@ -79,19 +92,6 @@ theorem ker_mulVecLin_one_sub_mul_of_mul_mul_eq_self [DecidableEq m] (h : A * D 
   · rintro _ ⟨x, rfl⟩
     rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, Matrix.sub_mul,
       Matrix.one_mul, h, sub_self, zero_mulVec]
-
-/-- An inner inverse `D` of a surjective matrix `A` (`A * D * A = A`) is a right inverse. -/
-theorem mul_eq_one_of_mul_mul_eq_self_of_surjective [DecidableEq m] (h : A * D * A = A)
-    (hA : Function.Surjective A.mulVec) : A * D = 1 := by
-  refine toLin'.injective (LinearMap.ext fun y ↦ ?_)
-  obtain ⟨x, rfl⟩ := hA y
-  simp [mulVec_mulVec, ← Matrix.mul_assoc, h]
-
-/-- An inner inverse `D` of an injective matrix `A` (`A * D * A = A`) is a left inverse. -/
-theorem mul_eq_one_of_mul_mul_eq_self_of_injective [DecidableEq n] (h : A * D * A = A)
-    (hA : Function.Injective A.mulVec) : D * A = 1 := by
-  refine toLin'.injective (LinearMap.ext fun x ↦ hA ?_)
-  simp [mulVec_mulVec, ← Matrix.mul_assoc, h]
 
 end CommRing
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projection
-public import TauCeti.LinearAlgebra.Matrix.Adjugate.CramerKernel
+public import TauCeti.LinearAlgebra.Matrix.Adjugate.Cramer.Kernel
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.InnerInverse
 import TauCeti.LinearAlgebra.Matrix.Rank
@@ -99,11 +99,13 @@ theorem minorAdjugate_apply_embedding (a b : κ) :
   simp [minorAdjugate, Q.injective.extend_apply, P.injective.extend_apply]
 
 /-- The rows of the minor adjugate off `Q` vanish. -/
+@[simp]
 theorem minorAdjugate_apply_of_notMem_range_left {k : n} (hk : k ∉ Set.range Q) (i : m) :
     A.minorAdjugate P Q k i = 0 := by
   simp [minorAdjugate, extend_apply' _ _ _ hk]
 
 /-- The columns of the minor adjugate off `P` vanish. -/
+@[simp]
 theorem minorAdjugate_apply_of_notMem_range_right (k : n) {i : m} (hi : i ∉ Set.range P) :
     A.minorAdjugate P Q k i = 0 := by
   by_cases hk : k ∈ Set.range Q
@@ -118,11 +120,13 @@ theorem minorInv_apply_embedding (a b : κ) :
   simp [minorInv, inv_def]
 
 /-- The rows of the minor inverse off `Q` vanish. -/
+@[simp]
 theorem minorInv_apply_of_notMem_range_left {k : n} (hk : k ∉ Set.range Q) (i : m) :
     A.minorInv P Q k i = 0 := by
   simp [minorInv, A.minorAdjugate_apply_of_notMem_range_left P Q hk]
 
 /-- The columns of the minor inverse off `P` vanish. -/
+@[simp]
 theorem minorInv_apply_of_notMem_range_right (k : n) {i : m} (hi : i ∉ Set.range P) :
     A.minorInv P Q k i = 0 := by
   simp [minorInv, A.minorAdjugate_apply_of_notMem_range_right P Q k hi]
@@ -226,84 +230,24 @@ theorem _root_.RingHom.map_minorAdjugate [CommRing S] (f : R →+* S) :
   · simp [A.minorAdjugate_apply_of_notMem_range_left P Q hk,
       (A.map f).minorAdjugate_apply_of_notMem_range_left P Q hk]
 
-section AbsoluteValue
-
-variable [CommRing S] [LinearOrder S] [IsStrictOrderedRing S]
-
-/-- If every entry of `A` has `abv` at most `M`, then every entry of the minor adjugate has `abv`
-at most `r! M^(r - 1)`, where `r` is the size of the submatrix `A_{P,Q}`: each nonzero entry is an
-entry of `adjugate A_{P,Q}`, the determinant of `A_{P,Q}` with one row replaced by a standard basis
-vector. -/
-theorem abv_minorAdjugate_apply_le {A : Matrix m n R} {abv : AbsoluteValue R S} {M : S}
-    (hA : ∀ i j, abv (A i j) ≤ M) (P : κ ↪ m) (Q : κ ↪ n) (k : n) (i : m) :
-    abv (A.minorAdjugate P Q k i) ≤
-      (Fintype.card κ).factorial * M ^ (Fintype.card κ - 1) := by
-  by_cases hk : k ∈ Set.range Q
-  · obtain ⟨a, rfl⟩ := hk
-    by_cases hi : i ∈ Set.range P
-    · obtain ⟨b, rfl⟩ := hi
-      rw [minorAdjugate_apply_embedding, adjugate_apply]
-      -- Row `b` of `A_{P,Q}.updateRow b (Pi.single a 1)` is a standard basis vector.
-      refine (abv_det_le_factorial_prod _ abv (b := fun c ↦ if c = b then 1 else M)
-        fun c d ↦ ?_).trans_eq ?_
-      · by_cases hc : c = b
-        · subst hc
-          have h1 : abv 1 ≤ 1 := by
-            rcases subsingleton_or_nontrivial R with _ | _
-            · simp [Subsingleton.elim (1 : R) 0]
-            · simp
-          simp only [updateRow_self, Pi.single_apply, ↓reduceIte]
-          split_ifs <;> simp [h1]
-        · simpa [updateRow_ne hc, hc] using hA (P c) (Q d)
-      · rw [Fintype.prod_eq_mul_prod_compl b, Finset.prod_congr rfl fun c hc ↦
-          (ite_eq_right_iff.mpr fun h ↦ absurd h (by simpa using hc) : _ = M)]
-        simp [Finset.card_compl]
-    · rw [A.minorAdjugate_apply_of_notMem_range_right P Q _ hi, abv.map_zero]
-      exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg ((abv.nonneg _).trans (hA (P a) (Q a))) _)
-  · rw [A.minorAdjugate_apply_of_notMem_range_left P Q hk, abv.map_zero]
-    rcases isEmpty_or_nonempty κ with hκ | ⟨⟨a⟩⟩
-    · simp
-    · exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg ((abv.nonneg _).trans (hA (P a) (Q a))) _)
-
-end AbsoluteValue
-
-end CommRing
-
-section Field
-
-variable {K : Type*} [Field K] [Fintype m] [Fintype n] {A : Matrix m n K} {P : κ ↪ m}
-  {Q : κ ↪ n}
-
-omit [Fintype n] in
-/-- Over a field, if `δ = det A_{P,Q}` is nonzero, the minor inverse `G` satisfies
+variable {A P Q} in
+/-- If `δ = det A_{P,Q}` is a unit, the minor inverse `G` satisfies
 `δ • (1 - G * A) = δ • 1 - S * A` for the minor adjugate `S`; its columns are the Cramer kernel
 vectors. -/
-theorem det_smul_one_sub_minorInv_mul [DecidableEq n] (hdet : (A.submatrix P Q).det ≠ 0) :
+theorem det_smul_one_sub_minorInv_mul [Fintype m] [DecidableEq n]
+    (hdet : IsUnit (A.submatrix P Q).det) :
     (A.submatrix P Q).det • (1 - A.minorInv P Q * A) =
       of fun k l ↦ A.cramerKerVec P Q l k := by
   rw [← det_smul_one_sub_minorAdjugate_mul, minorInv, smul_sub, smul_mul, smul_smul,
-    Ring.inverse_eq_inv', mul_inv_cancel₀ hdet, one_smul]
+    Ring.mul_inverse_cancel _ hdet, one_smul]
 
-/-- **Generalized inverses from a maximal minor.** Over a field, if the square submatrix `A_{P,Q}`
-has size the rank of `A` and nonzero determinant, the minor inverse `G` is an inner inverse of
-`A`: `A * G * A = A`. -/
-theorem mul_minorInv_mul (hdet : (A.submatrix P Q).det ≠ 0) (hκ : Fintype.card κ = A.rank) :
-    A * A.minorInv P Q * A = A := by
-  classical
-  -- `A` kills the columns of `δ • (1 - G * A)`, which are Cramer kernel vectors.
-  have h : A * ((A.submatrix P Q).det • (1 - A.minorInv P Q * A)) = 0 := by
-    rw [det_smul_one_sub_minorInv_mul hdet]
-    ext i l
-    simpa [Matrix.mul_apply, mulVec, dotProduct] using
-      congr_fun (mulVec_cramerKerVec_eq_zero hdet hκ l) i
-  rwa [Matrix.mul_smul, smul_eq_zero_iff_right hdet, Matrix.mul_sub, Matrix.mul_one, sub_eq_zero,
-    eq_comm, ← Matrix.mul_assoc] at h
-
-/-- Over a field, if `det A_{P,Q} ≠ 0`, the kernel of `1 - G * A`, for the minor inverse `G`, is
-the subspace of vectors vanishing at the columns outside `Q`. -/
-theorem ker_mulVecLin_one_sub_minorInv_mul [DecidableEq n] (hdet : (A.submatrix P Q).det ≠ 0) :
+variable {A P Q} in
+/-- If `det A_{P,Q}` is a unit, the kernel of `1 - G * A`, for the minor inverse `G`, is the
+subspace of vectors vanishing at the columns outside `Q`. -/
+theorem ker_mulVecLin_one_sub_minorInv_mul [Fintype m] [Fintype n] [DecidableEq n]
+    (hdet : IsUnit (A.submatrix P Q).det) :
     LinearMap.ker (1 - A.minorInv P Q * A).mulVecLin =
-      LinearMap.ker (LinearMap.funLeft K K (Subtype.val : ↥(Set.range Q)ᶜ → n)) := by
+      LinearMap.ker (LinearMap.funLeft R R (Subtype.val : ↥(Set.range Q)ᶜ → n)) := by
   ext x
   simp only [LinearMap.mem_ker, funext_iff, LinearMap.funLeft_apply, Pi.zero_apply,
     Subtype.forall, Set.mem_compl_iff, mulVecLin_apply, sub_mulVec, one_mulVec, sub_eq_zero]
@@ -321,8 +265,62 @@ theorem ker_mulVecLin_one_sub_minorInv_mul [DecidableEq n] (hdet : (A.submatrix 
       convert zero_mulVec (x ∘ Q)
       ext k a
       simp
-    rw [smul_mulVec, smul_eq_zero_iff_right hdet, sub_mulVec, one_mulVec, sub_eq_zero] at h
+    rw [smul_mulVec, hdet.smul_eq_zero, sub_mulVec, one_mulVec, sub_eq_zero] at h
     exact fun k ↦ congr_fun h k
+
+section AbsoluteValue
+
+variable [CommRing S] [LinearOrder S] [IsStrictOrderedRing S]
+
+/-- If every entry of `A` has `abv` at most `M`, then every entry of the minor adjugate has `abv`
+at most `r! M^(r - 1)`, where `r` is the size of the submatrix `A_{P,Q}`. -/
+theorem abv_minorAdjugate_apply_le {A : Matrix m n R} {abv : AbsoluteValue R S} {M : S}
+    (hA : ∀ i j, abv (A i j) ≤ M) (P : κ ↪ m) (Q : κ ↪ n) (k : n) (i : m) :
+    abv (A.minorAdjugate P Q k i) ≤
+      (Fintype.card κ).factorial * M ^ (Fintype.card κ - 1) := by
+  by_cases hk : k ∈ Set.range Q
+  · obtain ⟨a, rfl⟩ := hk
+    by_cases hi : i ∈ Set.range P
+    · obtain ⟨b, rfl⟩ := hi
+      -- An entry of `adjugate A_{P,Q}` is a Cramer solution for `A_{P,Q}ᵀ` and a standard basis
+      -- vector.
+      have h1 : abv 1 ≤ 1 := by
+        rcases subsingleton_or_nontrivial R with _ | _
+        · simp [Subsingleton.elim (1 : R) 0]
+        · simp
+      rw [minorAdjugate_apply_embedding, adjugate_def, of_apply, ← mul_one (M ^ _)]
+      exact abv_cramer_apply_le (A := (A.submatrix P Q)ᵀ) (fun _ _ ↦ hA _ _)
+        (fun c ↦ by rw [Pi.single_apply]; split_ifs <;> simp [h1]) b
+    · rw [A.minorAdjugate_apply_of_notMem_range_right P Q _ hi, abv.map_zero]
+      exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg ((abv.nonneg _).trans (hA (P a) (Q a))) _)
+  · rw [A.minorAdjugate_apply_of_notMem_range_left P Q hk, abv.map_zero]
+    rcases isEmpty_or_nonempty κ with hκ | ⟨⟨a⟩⟩
+    · simp
+    · exact mul_nonneg (Nat.cast_nonneg _) (pow_nonneg ((abv.nonneg _).trans (hA (P a) (Q a))) _)
+
+end AbsoluteValue
+
+end CommRing
+
+section Field
+
+variable {K : Type*} [Field K] [Fintype m] [Fintype n] {A : Matrix m n K} {P : κ ↪ m}
+  {Q : κ ↪ n}
+
+/-- **Generalized inverses from a maximal minor.** Over a field, if the square submatrix `A_{P,Q}`
+has size the rank of `A` and nonzero determinant, the minor inverse `G` is an inner inverse of
+`A`: `A * G * A = A`. -/
+theorem mul_minorInv_mul (hdet : (A.submatrix P Q).det ≠ 0) (hκ : Fintype.card κ = A.rank) :
+    A * A.minorInv P Q * A = A := by
+  classical
+  -- `A` kills the columns of `δ • (1 - G * A)`, which are Cramer kernel vectors.
+  have h : A * ((A.submatrix P Q).det • (1 - A.minorInv P Q * A)) = 0 := by
+    rw [det_smul_one_sub_minorInv_mul hdet.isUnit]
+    ext i l
+    simpa [Matrix.mul_apply, mulVec, dotProduct] using
+      congr_fun (mulVec_cramerKerVec_eq_zero hdet hκ l) i
+  rwa [Matrix.mul_smul, smul_eq_zero_iff_right hdet, Matrix.mul_sub, Matrix.mul_one, sub_eq_zero,
+    eq_comm, ← Matrix.mul_assoc] at h
 
 omit [Fintype m] in
 /-- Over a field, if the square submatrix `A_{P,Q}` has size the rank of `A` and nonzero
@@ -338,7 +336,7 @@ theorem isCompl_ker_mulVecLin_ker_funLeft_of_card_eq_rank [Finite m]
   have h := (isIdempotentElem_mul_of_mul_mul_eq_self (mul_minorInv_mul hdet hκ)).one_sub
   have h' : IsIdempotentElem (1 - A.minorInv P Q * A).mulVecLin := h.map mulVecModuleEnd
   rw [← range_mulVecLin_one_sub_mul_of_mul_mul_eq_self (mul_minorInv_mul hdet hκ),
-    ← ker_mulVecLin_one_sub_minorInv_mul hdet]
+    ← ker_mulVecLin_one_sub_minorInv_mul hdet.isUnit]
   exact LinearMap.IsIdempotentElem.isCompl h'
 
 /-- **The projection onto the kernel.** Over a field, if the square submatrix `A_{P,Q}` has size
@@ -358,13 +356,12 @@ theorem mulVecLin_one_sub_minorInv_mul [DecidableEq n] (hdet : (A.submatrix P Q)
     rintro p q rfl rfl _
     exact LinearMap.IsIdempotentElem.eq_projection hT
   exact key _ _ (range_mulVecLin_one_sub_mul_of_mul_mul_eq_self (mul_minorInv_mul hdet hκ))
-    (ker_mulVecLin_one_sub_minorInv_mul hdet) _
+    (ker_mulVecLin_one_sub_minorInv_mul hdet.isUnit) _
 
 end Field
 
 /-- For an integer matrix with entries of absolute value at most `M` and a nonzero minor
-`det A_{P,Q}` of size `r`, the entries of the minor adjugate have absolute value at most `r! Mʳ`:
-if `r ≥ 1`, the minor has a nonzero entry, so `M ≥ 1`. -/
+`det A_{P,Q}` of size `r`, the entries of the minor adjugate have absolute value at most `r! Mʳ`. -/
 theorem abs_minorAdjugate_apply_le_of_det_ne_zero {A : Matrix m n ℤ} {M : ℤ}
     (hA : ∀ i j, |A i j| ≤ M) {P : κ ↪ m} {Q : κ ↪ n} (hδ : (A.submatrix P Q).det ≠ 0) (k : n)
     (i : m) :
@@ -372,6 +369,7 @@ theorem abs_minorAdjugate_apply_le_of_det_ne_zero {A : Matrix m n ℤ} {M : ℤ}
   refine (abv_minorAdjugate_apply_le (abv := AbsoluteValue.abs) hA P Q k i).trans ?_
   rcases isEmpty_or_nonempty κ with hκ | hκ
   · simp
+  -- If `r ≥ 1`, the nonzero minor has a nonzero entry, so `M ≥ 1`.
   have hM1 : 1 ≤ M := by
     by_contra! hM1
     have h0 : A.submatrix P Q = 0 := by
@@ -386,9 +384,7 @@ theorem abs_minorAdjugate_apply_le_of_det_ne_zero {A : Matrix m n ℤ} {M : ℤ}
 `ℚ` whose entries have absolute value at most `M`. There are a nonzero integer `δ` and integer
 matrices `S` and `Π`, all with entries of absolute value at most `r! Mʳ`, such that over `ℚ` the
 matrix `δ⁻¹ S` is a generalized inverse of `A` (`A (δ⁻¹ S) A = A`) and `δ⁻¹ Π = 1 - δ⁻¹ S A` is an
-idempotent with range the kernel of `A`. Here `δ` is a nonzero `r × r` minor of `A`, `S` its
-minor adjugate (`Matrix.minorAdjugate`), and the columns of `Π` are Cramer kernel vectors
-(`Matrix.cramerKerVec`). -/
+idempotent with range the kernel of `A`. -/
 theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
     (A : Matrix m n ℤ) {M : ℤ} (hA : ∀ i j, |A i j| ≤ M) :
     ∃ (δ : ℤ) (S : Matrix n m ℤ) (T : Matrix n n ℤ), δ ≠ 0 ∧
@@ -405,6 +401,8 @@ theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
       LinearMap.range ((δ : ℚ)⁻¹ • T.map (Int.cast : ℤ → ℚ)).mulVecLin =
         LinearMap.ker (A.map (Int.cast : ℤ → ℚ)).mulVecLin := by
   classical
+  -- `δ` is a nonzero `r × r` minor of `A`, `S` its minor adjugate, and the columns of `Π` are
+  -- Cramer kernel vectors.
   set B := A.map (Int.cast : ℤ → ℚ) with hB
   set r := B.rank
   -- A nonzero `r × r` minor of `A` over `ℚ`, on rows `P` and columns `Q`.
@@ -423,7 +421,7 @@ theorem exists_int_generalizedInverse [Fintype m] [Fintype n] [DecidableEq n]
   -- The cast of `Π` is `δ • (1 - G * B)`.
   have hT : (of fun k l ↦ A.cramerKerVec P Q l k).map (Int.cast : ℤ → ℚ) =
       ((A.submatrix P Q).det : ℚ) • (1 - B.minorInv P Q * B) := by
-    rw [← hdetB, det_smul_one_sub_minorInv_mul hPQ]
+    rw [← hdetB, det_smul_one_sub_minorInv_mul hPQ.isUnit]
     ext k l
     exact (Int.castRingHom ℚ).map_cramerKerVec_apply A P Q l k
   have hδ' : ((A.submatrix P Q).det : ℚ) ≠ 0 := by exact_mod_cast hδ
