@@ -488,7 +488,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_capping_longNeck
 trees.** Under the hypotheses of
 `exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_capping_pairOfPants`, with every
 frozen structure `J(z, ·)` moreover a smooth almost complex structure, a subsequence of every
-sequence of solutions as there has the conclusions of that theorem, the end orbits `y r` of its
+sequence of solutions as there has the conclusions of that theorem except the local bound on the
+energy densities and the convergence of the derivatives in charts, the end orbits `y r` of its
 limit `v`, and at every bubbling point `z ∈ Z` a mass `mv z ≥ δ` of the pair-of-pants datum and a
 bubble tree of mass `mv z`. -/
 private theorem exists_pos_forall_exists_mass_and_isBubbleTree_capping_pairOfPants
