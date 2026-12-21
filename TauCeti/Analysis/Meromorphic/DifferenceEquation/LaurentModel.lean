@@ -132,6 +132,7 @@ theorem orbitOp_frobeniusEquiv_symm (M : FrobeniusModuleCat ((rescale q).toRingE
   apply M.frobenius_bijective.injective
   have h := orbitOp_frobenius M r a (M.frobeniusEquiv.symm v)
   rw [FrobeniusModuleCat.frobenius_frobeniusEquiv_symm] at h
+  -- Restricting scalars leaves the underlying carrier of `M` unchanged.
   have hinv := M.frobenius_frobeniusEquiv_symm (show M.carrier from orbitOp M r a v)
   rw [M.frobenius.map_smulₛₗ, hinv, h,
     RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, smul_smul, mul_comm,

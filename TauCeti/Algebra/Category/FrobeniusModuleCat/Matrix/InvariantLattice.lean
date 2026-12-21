@@ -53,6 +53,7 @@ theorem exists_systemMatrix_eq_map_of_invariant (L : Submodule R M.carrier) [L.I
     ∃ B : GL ι R, M.systemMatrix (b.extendOfIsFullLattice K) =
       GeneralLinearGroup.map (algebraMap R K) B := by
   let P := M.restrictToSubmodule (algebraMap R K) (RingHom.ext hρ) L hF hFinv
+  -- By `restrictToSubmodule_carrier`, the basis `b` is a basis of `P.carrier = ModuleCat.of R L`.
   let B := P.systemMatrix b
   refine ⟨B, (M.systemMatrix_eq_iff _ _).mpr fun j ↦ ?_⟩
   have hb : P.frobenius (b j) = ∑ i, (B⁻¹).val i j • b i := P.frobenius_basis b j
