@@ -153,43 +153,25 @@ theorem familyBound_comp_le [ν.IsNegInvariant] (hνr : MemLp id r ν)
     _ ≤ _ := mul_le_mul' le_rfl (div_le_familyBound hB x)
 
 /-- Multiplying each member of a family independently by a scalar of norm at most `M`
-multiplies the bound by at most `M`, for field-symmetric coefficients and `1 ≤ p`, with no
-restriction on the input exponent or scalar moments. -/
-theorem familyBound_set_smul_le (hs : SymmetricLaw 𝕜 id ν) (hp : 1 ≤ p)
-    {A : Set 𝕜} {M : ℝ≥0} (hA : ∀ c ∈ A, ‖c‖ ≤ M) :
-    familyBound ν p q (A • S) ≤ M * familyBound ν p q S := by
+multiplies the bound by at most `M`, for coefficients symmetric over a scalar field `𝕂`
+acting on `𝕜` and `1 ≤ p`, with no restriction on the input exponent or scalar moments.
+This includes field scalars for field symmetry and real scalars for sign symmetry. -/
+theorem familyBound_set_smul_le {𝕂 : Type*} [RCLike 𝕂] [NormedAlgebra 𝕂 𝕜]
+    (hs : SymmetricLaw 𝕂 id ν) (hp : 1 ≤ p)
+    {A : Set 𝕂} {M : ℝ≥0} (hA : ∀ c ∈ A, ‖c‖ ≤ M) :
+    familyBound ν p q ((algebraMap 𝕂 𝕜 '' A) • S) ≤ M * familyBound ν p q S := by
   classical
   rw [familyBound_def]
   refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
   choose a ha B hB hEq using fun i ↦ Set.mem_smul.1 (hT i)
-  have heq : (fun i ↦ T i (x i)) = fun i ↦ a i • B i (x i) := by
+  choose c hc hca using fun i ↦ Set.mem_image _ _ _ |>.1 (ha i)
+  have heq : (fun i ↦ T i (x i)) = fun i ↦ algebraMap 𝕂 𝕜 (c i) • B i (x i) := by
     ext i
-    simp [← hEq i]
+    simp [← hEq i, ← hca i]
   rw [heq]
   calc
     _ ≤ (M * lawNorm ν p (fun i ↦ B i (x i))) / lawNorm ν q x :=
-      ENNReal.div_le_div_right (lawNorm_fun_smul_le hs hp (fun i ↦ hA _ (ha i)) _) _
-    _ = _ := mul_div_assoc _ _ _
-    _ ≤ _ := mul_le_mul' le_rfl (div_le_familyBound hB x)
-
-/-- Multiplying each member of a family independently by a real scalar of absolute value at
-most `M` multiplies the bound by at most `M`, for sign-symmetric coefficients and `1 ≤ p`,
-with no restriction on the input exponent or scalar moments. -/
-theorem familyBound_ofReal_set_smul_le [ν.IsNegInvariant] (hp : 1 ≤ p)
-    {A : Set ℝ} {M : ℝ≥0} (hA : ∀ c ∈ A, ‖c‖ ≤ M) :
-    familyBound ν p q ((((↑) : ℝ → 𝕜) '' A) • S) ≤ M * familyBound ν p q S := by
-  classical
-  rw [familyBound_def]
-  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  choose a ha B hB hEq using fun i ↦ Set.mem_smul.1 (hT i)
-  choose r hr hra using fun i ↦ Set.mem_image _ _ _ |>.1 (ha i)
-  have heq : (fun i ↦ T i (x i)) = fun i ↦ (r i : 𝕜) • B i (x i) := by
-    ext i
-    simp [← hEq i, ← hra i]
-  rw [heq]
-  calc
-    _ ≤ (M * lawNorm ν p (fun i ↦ B i (x i))) / lawNorm ν q x :=
-      ENNReal.div_le_div_right (lawNorm_fun_ofReal_smul_le hp (fun i ↦ hA _ (hr i)) _) _
+      ENNReal.div_le_div_right (lawNorm_fun_smul_le hs hp (fun i ↦ hA _ (hc i)) _) _
     _ = _ := mul_div_assoc _ _ _
     _ ≤ _ := mul_le_mul' le_rfl (div_le_familyBound hB x)
 
@@ -204,15 +186,19 @@ theorem familyBound_union_le [ν.IsNegInvariant] (hp : 1 ≤ p) :
   · simp
   have h01 : ∀ c ∈ ({0, 1} : Set ℝ), ‖c‖ ≤ (1 : ℝ≥0) := by
     rintro c (rfl | rfl) <;> simp
-  have hsub : S ∪ S' ⊆ (((↑) : ℝ → 𝕜) '' {0, 1}) • S + (((↑) : ℝ → 𝕜) '' {0, 1}) • S' := by
+  have hsub : S ∪ S' ⊆
+      (algebraMap ℝ 𝕜 '' {0, 1}) • S + (algebraMap ℝ 𝕜 '' {0, 1}) • S' := by
     rintro T (hT | hT)
     · exact Set.mem_add.2 ⟨(1 : 𝕜) • T, Set.smul_mem_smul (by simp) hT,
         (0 : 𝕜) • B, Set.smul_mem_smul (by simp) hB, by simp⟩
     · exact Set.mem_add.2 ⟨(0 : 𝕜) • A, Set.smul_mem_smul (by simp) hA,
         (1 : 𝕜) • T, Set.smul_mem_smul (by simp) hT, by simp⟩
-  simpa using (familyBound_mono hsub).trans ((familyBound_add_le hp).trans
-    (add_le_add (familyBound_ofReal_set_smul_le hp h01)
-      (familyBound_ofReal_set_smul_le hp h01)))
+  have hs : SymmetricLaw ℝ (id : 𝕜 → 𝕜) ν :=
+    symmetricLaw_real_iff.2 ⟨aemeasurable_id, by rwa [Measure.map_id]⟩
+  simpa only [ENNReal.coe_one, one_mul] using
+    (familyBound_mono (ν := ν) (p := p) (q := q) hsub).trans ((familyBound_add_le hp).trans
+      (add_le_add (familyBound_set_smul_le hs hp h01)
+        (familyBound_set_smul_le hs hp h01)))
 
 /-- A finite family has equal-moment bound at most the sum of its operator norms,
 for sign-symmetric probability coefficients and `1 ≤ p`, without a scalar moment assumption. -/
