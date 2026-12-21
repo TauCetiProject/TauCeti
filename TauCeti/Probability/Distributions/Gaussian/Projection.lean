@@ -8,6 +8,9 @@ module
 public import TauCeti.Probability.Distributions.Chi.Gaussian
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 
+import TauCeti.Analysis.InnerProductSpace.Projection.Perturbed
+import TauCeti.Statistics.LinearModel.ResidualVariance
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 
 /-!
@@ -42,6 +45,9 @@ private helper `multivariateGaussian_map_norm_sq_of_quadratic_eq`), here general
   chi-squared law of its squared norm;
 * `Submodule.lintegral_exp_mul_norm_starProjection_sq_stdGaussian`: the exponential moment
   `E exp (t ‖P_K ξ‖²) = (1 - 2 t) ^ (-dim K / 2)` for `t < 1 / 2`;
+* `Submodule.integral_norm_sub_starProjection_sq_stdGaussian_prod`: for the observation
+  `Y = f + σ ξ` and an independent copy `Y' = f + σ ξ'`, the expected prediction error
+  `E ‖Y' - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E + dim K)`;
 * `TauCeti.Probability.iIndepFun_orthogonalProjectionOnto_stdGaussian`: independence of the
   projections onto mutually orthogonal subspaces;
 * `TauCeti.Probability.multivariateGaussian_zero_eq_map_starProjection_stdGaussian`,
@@ -119,6 +125,64 @@ theorem lintegral_exp_mul_norm_starProjection_sq_stdGaussian (K : Submodule ℝ 
       (TauCeti.Probability.mgf_id_chiSquaredMeasure (Nat.cast_nonneg k) ht)
   rw [← hlin, ← K.map_norm_sq_starProjection_stdGaussian, lintegral_map (by fun_prop) (by fun_prop)]
   simp only [id]
+
+/-- The squared length of a projected standard Gaussian vector is integrable. -/
+theorem integrable_norm_starProjection_sq_stdGaussian (K : Submodule ℝ E) :
+    Integrable (fun ξ ↦ ‖K.starProjection ξ‖ ^ 2) (stdGaussian E) :=
+  (K.starProjection.comp_memLp' IsGaussian.memLp_two_id).integrable_norm_pow two_ne_zero
+
+/-- The squared residual `‖Y - P_K Y‖²` of a projection estimator is integrable, for `Y = f + σ ξ`
+with `ξ` standard Gaussian. -/
+theorem integrable_norm_sub_starProjection_sq_stdGaussian (K : Submodule ℝ E) (f : E) (σ : ℝ) :
+    Integrable (fun ξ ↦ ‖f + σ • ξ - K.starProjection (f + σ • ξ)‖ ^ 2) (stdGaussian E) := by
+  have hY : MemLp (fun ξ ↦ f + σ • ξ) 2 (stdGaussian E) :=
+    (memLp_const f).add (IsGaussian.memLp_two_id.const_smul σ)
+  exact (hY.sub (K.starProjection.comp_memLp' hY)).integrable_norm_pow two_ne_zero
+
+/-- The squared prediction error `‖Y' - P_K Y‖²` of a projection estimator is integrable, for
+`Y = f + σ ξ` and `Y' = f + σ ξ'` with independent standard Gaussian vectors `ξ` and `ξ'`. -/
+theorem integrable_norm_sub_starProjection_sq_stdGaussian_prod (K : Submodule ℝ E) (f : E)
+    (σ : ℝ) :
+    Integrable (fun q : E × E ↦ ‖f + σ • q.2 - K.starProjection (f + σ • q.1)‖ ^ 2)
+      ((stdGaussian E).prod (stdGaussian E)) := by
+  have h : MemLp id 2 (stdGaussian E) := IsGaussian.memLp_two_id
+  have h1 : MemLp (fun q : E × E ↦ q.1) 2 ((stdGaussian E).prod (stdGaussian E)) :=
+    h.comp_fst _
+  have h2 : MemLp (fun q : E × E ↦ q.2) 2 ((stdGaussian E).prod (stdGaussian E)) :=
+    h.comp_snd _
+  exact (((memLp_const f).add (h2.const_smul σ)).sub
+    (K.starProjection.comp_memLp' ((memLp_const f).add (h1.const_smul σ)))).integrable_norm_pow
+      two_ne_zero
+
+/-- **Expected prediction error of a projection estimator**: for the observation `Y = f + σ ξ` and
+an independent copy `Y' = f + σ ξ'`, with `ξ` and `ξ'` independent standard Gaussian vectors,
+`E ‖Y' - P_K Y‖² = ‖f - P_K f‖² + σ² (dim E + dim K)`. -/
+theorem integral_norm_sub_starProjection_sq_stdGaussian_prod (K : Submodule ℝ E) (f : E) (σ : ℝ) :
+    ∫ q, ‖f + σ • q.2 - K.starProjection (f + σ • q.1)‖ ^ 2
+        ∂(stdGaussian E).prod (stdGaussian E) =
+      ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * (Module.finrank ℝ E + Module.finrank ℝ K) := by
+  -- For fixed `ξ` the integral over `ξ'` is the case `L = ⊥` of the expected residual of the
+  -- white noise `σ ξ'`.
+  have hin (ξ : E) : ∫ ξ', ‖f + σ • ξ' - K.starProjection (f + σ • ξ)‖ ^ 2 ∂stdGaussian E =
+      ‖f - K.starProjection f‖ ^ 2 + σ ^ 2 * ‖K.starProjection ξ‖ ^ 2 +
+        σ ^ 2 * Module.finrank ℝ E := by
+    have h := ((HasLaw.id (μ := stdGaussian E)).isCenteredWithCovariance_smul_stdGaussian
+      σ).integral_norm_sub_starProjection_sq ⊥ (f - K.starProjection (f + σ • ξ))
+    simp only [Pi.smul_apply, id_eq, starProjection_bot, zero_apply, sub_zero, finrank_bot,
+      Nat.cast_zero] at h
+    simp only [add_sub_right_comm, h]
+    rw [norm_sub_rev f (K.starProjection (f + σ • ξ)), norm_starProjection_add_sub_sq, map_smul,
+      norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+  have hK := K.integrable_norm_starProjection_sq_stdGaussian
+  -- `E ‖P_K ξ‖² = dim K` is the case `μ = 0`, `σ = 1` of the white-noise projection lemma.
+  have hP : ∫ ξ, ‖K.starProjection ξ‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ K := by
+    simpa using ((HasLaw.id (μ := stdGaussian E)).isCenteredWithCovariance_smul_stdGaussian
+      1).integral_norm_starProjection_add_sq K 0
+  rw [integral_prod _ (K.integrable_norm_sub_starProjection_sq_stdGaussian_prod f σ)]
+  simp only [hin]
+  rw [integral_add (by fun_prop) (by fun_prop), integral_add (by fun_prop) (by fun_prop)]
+  simp only [integral_const, integral_const_mul, hP, probReal_univ, one_smul]
+  ring
 
 end Submodule
 

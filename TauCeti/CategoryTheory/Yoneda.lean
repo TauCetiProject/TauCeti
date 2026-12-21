@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.Representable
 public import Mathlib.CategoryTheory.Yoneda
+public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 
 /-!
@@ -50,6 +51,11 @@ sends `𝟙 A` to `𝟙 Y` and reverses composition
 The comparison isomorphism between two corepresenting objects classifies, under the first
 corepresentation, the universal element of the second.
 
+A corepresentation of `Y` by `A` is also a representation by `op A` of the presheaf
+`unopUnop C ⋙ Y` on `Cᵒᵖ` (`CategoryTheory.Functor.CorepresentableBy.unopUnop`), which brings the
+presheaf API, such as group objects built from representing presheaves, to corepresentable
+functors.
+
 A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
 `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`
 (`CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`). This is how the functor of points
@@ -72,6 +78,9 @@ corepresented by its algebra.
   with the maps of the presheaves.
 * `CategoryTheory.Functor.RepresentableBy.homOfNatTrans`: the morphism of representing objects
   classified by a natural transformation, with its action on points and its functoriality.
+* `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
+  shrunken values back to the original presheaf, with computation rule
+  `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
 * `CategoryTheory.Functor.RepresentableBy.uliftYoneda`: the representation of the universe-lifted
   Yoneda presheaf.
 * `CategoryTheory.Functor.CorepresentableBy.natTransEquiv`: the Yoneda lemma for an arbitrary
@@ -80,6 +89,8 @@ corepresented by its algebra.
   `g : A ⟶ A` precomposes with `g`.
 * `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between
   two corepresenting objects classifies the universal element of the second.
+* `CategoryTheory.Functor.CorepresentableBy.unopUnop`: a corepresentation as a representation on
+  the opposite category.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
   `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
 * `CategoryTheory.Functor.CorepresentableBy.whiskerLeft`: restricting a functor corepresented by
@@ -173,6 +184,22 @@ def uliftYoneda (X : C) : (yoneda.obj X ⋙ uliftFunctor.{w}).RepresentableBy X 
 @[simp↓]
 theorem uliftYoneda_homEquiv_apply {X T : C} (f : T ⟶ X) :
     (uliftYoneda X).homEquiv f = ULift.up.{w} f :=
+  (rfl)
+
+/-- A representation of the shrunken presheaf represents the original presheaf. -/
+noncomputable def ofShrink {P : Cᵒᵖ ⥤ Type w'} [FunctorToTypes.Small.{w} P]
+    (r : (FunctorToTypes.shrink.{w} P).RepresentableBy Y) : P.RepresentableBy Y where
+  homEquiv := r.homEquiv.trans (equivShrink _).symm
+  homEquiv_comp f a := by
+    apply (equivShrink.{w} _).injective
+    simp [r.homEquiv_comp, FunctorToTypes.shrink_map]
+
+/-- The transported representation applies the inverse shrink equivalence to its classifying
+element. -/
+@[simp]
+theorem ofShrink_homEquiv_apply {P : Cᵒᵖ ⥤ Type w'} [FunctorToTypes.Small.{w} P]
+    (r : (FunctorToTypes.shrink.{w} P).RepresentableBy Y) {X : C} (f : X ⟶ Y) :
+    r.ofShrink.homEquiv f = (equivShrink _).symm (r.homEquiv f) :=
   (rfl)
 
 /-- Transporting a representation along a presheaf isomorphism applies that isomorphism to
@@ -282,6 +309,15 @@ lemma natTransEquiv_symm_apply_app (G : C ⥤ Type w) (g : G.obj A) {c : C} (y :
     ((e.natTransEquiv G).symm g).app c y = G.map (e.homEquiv.symm y) g :=
   (rfl)
 
+/-- Let `e'` corepresent `G` by `B`. A morphism `p : B ⟶ A` that classifies `φ : Y ⟶ G` at the
+universal element of `Y` sends a morphism `g : A ⟶ c` to the element that `φ` assigns to the element
+classified by `g`. -/
+theorem homEquiv_comp_eq_app {G : C ⥤ Type w} {B : C} (e' : G.CorepresentableBy B) {φ : Y ⟶ G}
+    {p : B ⟶ A} (hp : e'.homEquiv p = φ.app A (e.homEquiv (𝟙 A))) {c : C} (g : A ⟶ c) :
+    e'.homEquiv (p ≫ g) = φ.app c (e.homEquiv g) := by
+  rw [e'.homEquiv_comp, hp, e.homEquiv_eq g]
+  exact (NatTrans.naturality_apply φ g _).symm
+
 /-- The endomorphism of a functor `Y` corepresented by `A` induced by `g : A ⟶ A`: the natural
 transformation that the Yoneda bijection `e.natTransEquiv Y` attaches to the element of `Y(A)`
 given by `g`. The element of `Y(c)` given by a morphism `k : A ⟶ c` goes to the one given by
@@ -347,6 +383,24 @@ theorem uliftCoyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C}
       (Functor.corepresentableByUliftFunctorEquiv.{w}.symm
         (Functor.CorepresentableBy.coyoneda (Opposite.op B))).homEquiv (φ ≫ g) := by
   simp [Functor.CorepresentableBy.coyoneda_homEquiv]
+
+/-- A corepresentation of a functor `Y : C ⥤ Type w` by `A` is a representation by `op A` of the
+presheaf `unopUnop C ⋙ Y` on the opposite category `Cᵒᵖ`. -/
+def unopUnop : (unopUnop C ⋙ Y).RepresentableBy (Opposite.op A) where
+  homEquiv {X} := (opEquiv X (Opposite.op A)).trans e.homEquiv
+  homEquiv_comp {X X'} f g := by
+    -- This conversion unfolds only `Equiv.trans` and the forward application of `opEquiv`. The
+    -- composite-functor map stays visible for the explicit variance rewrite rather than being
+    -- discharged by definitional equality.
+    change e.homEquiv ((f ≫ g).unop) = (CategoryTheory.unopUnop C ⋙ Y).map f.op (e.homEquiv g.unop)
+    rw [unop_comp, e.homEquiv_comp, Functor.comp_map, unopUnop_map, Quiver.Hom.unop_op]
+
+/-- The representation of `unopUnop C ⋙ Y` on the opposite category classifies a morphism by the
+classifying element of its underlying morphism of `C`. Not `@[simp]`: `simp` rewrites the type
+of the left-hand side, so the lemma would not be in simp normal form. -/
+theorem unopUnop_homEquiv_apply {X : Cᵒᵖ} (f : X ⟶ Opposite.op A) :
+    e.unopUnop.homEquiv f = e.homEquiv f.unop :=
+  (rfl)
 
 /-- The functor `opOp C ⋙ yoneda.obj (op X)`, which sends `Y` to the morphisms `op Y ⟶ op X`, is
 corepresented by `X`: a morphism `f : X ⟶ Y` corresponds to `f.op`. On the opposite of the

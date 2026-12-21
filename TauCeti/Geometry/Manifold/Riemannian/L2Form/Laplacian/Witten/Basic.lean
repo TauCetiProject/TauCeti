@@ -60,9 +60,14 @@ each on its maximal domain. On an oriented boundaryless manifold:
   `TauCeti.L2Form.ker_wittenLaplacian_zero_add_one` and
   `TauCeti.L2Form.ker_wittenLaplacian_add_one_zero` in degree `0` and the top degree);
 * it extends the Witten Laplacian of compactly supported smooth forms
-  (`TauCeti.L2Form.toL2Form_mem_graph_wittenLaplacian`, `TauCeti.L2Form.wittenLaplacian_toL2Form`);
+  (`TauCeti.L2Form.toL2Form_mem_graph_wittenLaplacian`, `TauCeti.L2Form.wittenLaplacian_toL2Form`),
+  and its quadratic form there is `∫_M ⟨Δ_t α, α⟩ vol`
+  (`TauCeti.L2Form.integralTopForm_inner_wittenLaplacian_eq_inner_toL2Form`);
 * at `t = 0`, strictly between degree `0` and the top degree, it is the Hodge Laplacian on `L²`
-  forms (`TauCeti.L2Form.wittenLaplacian_zero`).
+  forms (`TauCeti.L2Form.wittenLaplacian_zero`), and in degree `0` and the top degree it is
+  `(d_w)† d_w` and `(d*_w)† d*_w`
+  (`TauCeti.L2Form.wittenLaplacian_zero_eq_adjointComp_weakExtDeriv`,
+  `TauCeti.L2Form.wittenLaplacian_zero_eq_adjointComp_weakCodifferential`).
 
 On a compact manifold every smooth form is compactly supported, so `Δ_t` extends the Witten
 Laplacian of all smooth forms. Elliptic regularity for `Δ_t` is proved in
@@ -531,6 +536,22 @@ theorem wittenLaplacian_zero (o : Manifold.Orientation I M (Fin m)) (f : C^∞�
   rw [wittenLaplacian_add_one_add_one o f 0 hkl, hodgeLaplacian_def,
     weakWittenCodifferential_zero, weakWittenExtDeriv_zero]
 
+/-- **At `t = 0` the Witten Laplacian on `L²` functions is the Hodge Laplacian `(d_w)† d_w`**, in
+positive dimension. -/
+@[simp]
+theorem wittenLaplacian_zero_eq_adjointComp_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
+    (f : C^∞⟮I, M; ℝ⟯) (hl : 0 + (l + 1) = m) :
+    wittenLaplacian o f 0 hl = (weakExtDeriv o (by omega : 0 + 1 + l = m)).adjointComp := by
+  rw [wittenLaplacian_zero_add_one, weakWittenExtDeriv_zero]
+
+/-- **At `t = 0` the Witten Laplacian on `L²` top forms is the Hodge Laplacian
+`(d*_w)† d*_w`.** -/
+@[simp]
+theorem wittenLaplacian_zero_eq_adjointComp_weakCodifferential
+    (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (hk : k + 1 + 0 = m) :
+    wittenLaplacian o f 0 hk = (weakCodifferential I M k).adjointComp := by
+  rw [wittenLaplacian_add_one_zero, weakWittenCodifferential_zero]
+
 variable [BoundarylessManifold I M] [T2Space M]
 
 /-- **The Witten Laplacian on `L²` forms is self-adjoint** on an oriented boundaryless Riemannian
@@ -667,6 +688,22 @@ theorem wittenLaplacian_toL2Form (o : Manifold.Orientation I M (Fin m)) (f : C^�
     wittenLaplacian o f t hkl ⟨toL2Form I M k α, h⟩ =
       toL2Form I M k (compactlySupportedForms.wittenLaplacian o f t hkl α) :=
   ((LinearPMap.image_iff h).2 (toL2Form_mem_graph_wittenLaplacian o f t hkl α)).symm
+
+/-- On an oriented boundaryless Riemannian manifold, the quadratic form `∫_M ⟨Δ_t α, α⟩ vol` of
+the Witten Laplacian at a compactly supported smooth form `α` is the quadratic form
+`⟪Δ_t [α], [α]⟫` of the Witten Laplacian on `L²` forms at the class of `α`. -/
+theorem integralTopForm_inner_wittenLaplacian_eq_inner_toL2Form
+    (o : Manifold.Orientation I M (Fin m)) (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (hkl : k + l = m)
+    (α : compactlySupportedForms I M k) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+        ((TauCeti.wittenLaplacian o f t hkl α).val x) ((α : SmoothForm I M ℝ k).val x) •
+          riemannianVolumeForm o x) =
+      ⟪wittenLaplacian o f t hkl
+          ⟨toL2Form I M k α, toL2Form_mem_domain_wittenLaplacian o f t hkl α⟩,
+        toL2Form I M k α⟫_ℝ := by
+  rw [wittenLaplacian_toL2Form,
+    ← integralTopForm_inner_smul_riemannianVolumeForm_eq_inner_toL2Form o,
+    ← compactlySupportedForms.coe_wittenLaplacian]
 
 end L2Form
 

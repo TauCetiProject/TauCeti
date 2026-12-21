@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
@@ -29,7 +30,9 @@ A function `f` in `Lᵖ(t ∩ s)` extends by zero off a measurable set `s` to a 
 (`TauCeti.memLp_indicator_of_memLp_restrict_inter`), and its `Lᵖ(t)` seminorm is the `Lᵖ(s ∩ t)`
 seminorm of `f` (`TauCeti.eLpNorm_indicator_restrict_eq_eLpNorm_restrict_inter`). A function
 vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
-(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). If `w` vanishes off a measurable set
+(`TauCeti.eLpNorm_eq_eLpNorm_indicator_of_forall_notMem`). For `1 ≤ p` and a measure concentrated
+on `U`, `‖f‖_p ≤ ‖1_s f‖_p + ‖1_{sᶜ ∩ U} f‖_p`
+(`TauCeti.eLpNorm_le_indicator_add_indicator_compl_inter`). If `w` vanishes off a measurable set
 `C` and is `ε`-close to `g` on `C`, then `‖w - g‖_p ≤ ε μ(C)^{1/p} + ‖1_{Cᶜ} g‖_p`
 (`TauCeti.eLpNorm_sub_le_of_forall_mem`): the error splits into a uniform error on `C` and the
 part of `g` that `w` does not see. In the other direction, a function with `K ≤ ‖f‖` almost
@@ -38,6 +41,12 @@ everywhere on a measurable set `s` of positive measure has `K μ(s)^{1/p} ≤ �
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
+
+For `1 ≤ p`, if almost every point lies in one of finitely many null-measurable sets `t i`, then
+`‖f‖_p ≤ ∑ᵢ ‖1_{t i} f‖_p` (`MeasureTheory.eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion`). This
+is the indicator form of `MeasureTheory.eLpNorm_restrict_le_sum_of_subset_iUnion`: estimates proved
+separately on the pieces of a cover of the whole space, such as the compact core and the ends of a
+punctured surface, add up to an estimate of `f`.
 
 If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
 `Lᵖ` seminorm off some `m`-measurable set of finite measure
@@ -131,6 +140,22 @@ theorem eLpNorm_eq_eLpNorm_indicator_of_forall_notMem {α ε : Type*} [Measurabl
     (h : ∀ x ∉ s, f x = 0) (p : ℝ≥0∞) : eLpNorm f p μ = eLpNorm (s.indicator f) p μ := by
   rw [Set.indicator_eq_self.2 (Function.support_subset_iff'.2 h)]
 
+/-- For `1 ≤ p` and a measure concentrated on `U`, the `Lᵖ` seminorm of `f` is at most the sum of
+those of its parts on `s` and on the rest `sᶜ ∩ U` of `U`. -/
+theorem eLpNorm_le_indicator_add_indicator_compl_inter {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] {μ : Measure α} {p : ℝ≥0∞} (hp : 1 ≤ p) (f : α → E) (s : Set α)
+    {U : Set α} (hU : ∀ᵐ x ∂μ, x ∈ U) :
+    eLpNorm f p μ ≤ eLpNorm (s.indicator f) p μ + eLpNorm ((sᶜ ∩ U).indicator f) p μ := by
+  have hae : f =ᵐ[μ] s.indicator f + (sᶜ ∩ U).indicator f := by
+    filter_upwards [hU] with x hx
+    by_cases hxs : x ∈ s
+    · rw [Pi.add_apply, Set.indicator_of_mem hxs,
+        Set.indicator_of_notMem fun h : x ∈ sᶜ ∩ U ↦ h.1 hxs, add_zero]
+    · rw [Pi.add_apply, Set.indicator_of_notMem hxs,
+        Set.indicator_of_mem (⟨hxs, hx⟩ : x ∈ sᶜ ∩ U), zero_add]
+  rw [eLpNorm_congr_ae hae]
+  exact eLpNorm_add_le hp
+
 /-- **A lower bound on a set bounds the `Lᵖ` seminorm from below.** If `K ≤ ‖f x‖ₑ` for almost
 every `x` in a measurable set `s` with `μ s ≠ 0`, then `K μ(s)^{1/p} ≤ ‖f‖_p` for every `p ≠ 0`,
 including `p = ∞`, where the factor `μ(s)^{1/p}` is `1`. -/
@@ -189,6 +214,22 @@ theorem eLpNorm_le_of_forall_eLpNorm_indicator_le {α E : Type*} [MeasurableSpac
     rw [Set.indicator_of_mem hk]
 
 end TauCeti
+
+/-- **Subadditivity of `eLpNorm` over the indicators of a finite cover.** For `1 ≤ p`, if almost
+every point lies in one of finitely many null-measurable sets `t i`, the `Lᵖ` seminorm of `f` is at
+most the sum of the `Lᵖ` seminorms of the indicators `(t i).indicator f`. -/
+theorem MeasureTheory.eLpNorm_le_sum_eLpNorm_indicator_of_ae_mem_iUnion {α ε ι : Type*}
+    {m : MeasurableSpace α} [TopologicalSpace ε] [ESeminormedAddMonoid ε]
+    [TopologicalSpace.PseudoMetrizableSpace ε] {p : ℝ≥0∞} {μ : Measure α} [Fintype ι] (f : α → ε)
+    (hp : 1 ≤ p) {t : ι → Set α} (ht : ∀ i, NullMeasurableSet (t i) μ)
+    (h : ∀ᵐ x ∂μ, x ∈ ⋃ i, t i) :
+    eLpNorm f p μ ≤ ∑ i, eLpNorm ((t i).indicator f) p μ := by
+  calc eLpNorm f p μ = eLpNorm f p (μ.restrict (⋃ i, t i)) := by
+        rw [Measure.restrict_eq_self_of_ae_mem h]
+    _ ≤ ∑ i, eLpNorm f p (μ.restrict (t i)) :=
+        eLpNorm_restrict_le_sum_of_subset_iUnion f hp subset_rfl
+    _ = ∑ i, eLpNorm ((t i).indicator f) p μ := by
+        simp only [eLpNorm_indicator_eq_eLpNorm_restrict (ht _)]
 
 /-- If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
 `Lᵖ` seminorm off some `m`-measurable set of finite measure.

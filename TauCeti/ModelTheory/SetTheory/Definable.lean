@@ -47,7 +47,10 @@ its result.
   `ZFSet.IsTransitive.definable_eq_pair`, `ZFSet.IsTransitive.definable_pair_mem`,
   `ZFSet.IsTransitive.definable_eq_pair_pair`, `ZFSet.IsTransitive.definable_pair_pair_mem`: the
   atomic definable sets.
+* `ZFSet.definable_mem_const`: membership in a fixed element of `M` is definable.
 * `ZFSet.IsTransitive.definable_eq_pair_const`: the graph of `x ↦ ⟨x, o⟩` is definable.
+* `ZFSet.IsTransitive.definable_pair_mem_const`: the condition `⟨x, y⟩ ∈ S` for a fixed `S ∈ M`
+  is definable.
 * `ZFSet.IsTransitive.definable_exists_mem`: quantifiers bounded by an element of `M` preserve
   definability over `M`.
 * `ZFSet.IsTransitive.definable_exists_pair_mem_and_pair_mem`: the condition that `⟨s, b⟩ ∈ R` for
@@ -95,6 +98,13 @@ theorem definable_mem (A : Set M) (i j : α) :
   ext v
   simp
 
+/-- Membership of an entry of a tuple of elements of a set `M` in a fixed element `S` of `M` is
+definable over `M`, with `S` as a parameter. -/
+theorem definable_mem_const {S : ZFSet.{u}} (hS : S ∈ M) (i : α) :
+    (Set.univ : Set M).Definable Language.set {v : α → M | (v i : ZFSet.{u}) ∈ S} :=
+  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (R : M) ↦
+    (v i : ZFSet.{u}) ∈ (R : ZFSet.{u})) (definable_mem _ _ _) (Set.mem_univ ⟨S, hS⟩)
+
 /-- In a transitive set `M`, the equation `z = ⟨x, y⟩` between entries of a tuple of elements of
 `M` is definable over `M`. -/
 theorem IsTransitive.definable_eq_pair (hM : M.IsTransitive) (A : Set M) (i j k : α) :
@@ -114,6 +124,15 @@ theorem IsTransitive.definable_pair_mem (hM : M.IsTransitive) (A : Set M) (i j k
     (Set.empty_subset A)
   ext v
   simp [Formula.realize_relabel, hM.realize_pairMemFormula]
+
+/-- In a transitive set `M`, the condition `⟨x, y⟩ ∈ S` between entries of a tuple of elements of
+`M`, for a fixed element `S` of `M`, is definable over `M`, with `S` as a parameter. -/
+theorem IsTransitive.definable_pair_mem_const (hM : M.IsTransitive) {S : ZFSet.{u}} (hS : S ∈ M)
+    (i j : α) : (Set.univ : Set M).Definable Language.set
+      {v : α → M | pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ S} :=
+  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (R : M) ↦
+    pair (v i : ZFSet.{u}) (v j : ZFSet.{u}) ∈ (R : ZFSet.{u}))
+    (hM.definable_pair_mem _ _ _ _) (Set.mem_univ ⟨S, hS⟩)
 
 /-- In a transitive set `M`, inclusion `x ⊆ y` between entries of a tuple of elements of `M` is
 definable over `M`: the elements of `x` all belong to `M`. -/
@@ -172,11 +191,8 @@ theorem IsTransitive.definable_exists_mem (hM : M.IsTransitive) {X : ZFSet.{u}} 
     {p : (α → M) → ZFSet.{u} → Prop} (h : (Set.univ : Set M).Definable Language.set
       {w : α ⊕ Unit → M | p (w ∘ Sum.inl) (w (Sum.inr ()))}) :
     (Set.univ : Set M).Definable Language.set {v : α → M | ∃ z ∈ X, p v z} := by
-  have hmem : (Set.univ : Set M).Definable Language.set
-      {w : α ⊕ Unit → M | (w (Sum.inr ()) : ZFSet.{u}) ∈ X} :=
-    Set.Definable.ofPred_const (L := Language.set) (p := fun (w : α ⊕ Unit → M) (Y : M) ↦
-      (w (Sum.inr ()) : ZFSet.{u}) ∈ (Y : ZFSet.{u})) (definable_mem _ _ _) (Set.mem_univ ⟨X, hX⟩)
-  convert (hmem.inter h).ofPred_exists (p := fun v (z : M) ↦ (z : ZFSet.{u}) ∈ X ∧ p v z) using 1
+  convert ((definable_mem_const hX (Sum.inr ())).inter h).ofPred_exists
+    (p := fun v (z : M) ↦ (z : ZFSet.{u}) ∈ X ∧ p v z) using 1
   ext v
   simp only [Set.mem_ofPred_eq]
   exact ⟨fun ⟨z, hz, h⟩ ↦ ⟨⟨z, hM.mem_trans hz hX⟩, hz, h⟩, fun ⟨z, hz, h⟩ ↦ ⟨z, hz, h⟩⟩
@@ -354,9 +370,7 @@ theorem IsTransitive.union_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) :
 
 /-- In a transitive model of ZF, the intersection of two elements of `M` is an element of `M`. -/
 theorem IsTransitive.inter_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy : y ∈ M) : x ∩ y ∈ M :=
-  sep_mem x y ▸ hM.sep_mem_of_definable (Set.Definable.ofPred_const (L := Language.set)
-    (p := fun (v : Fin 1 → M) (Y : M) ↦ (v 0 : ZFSet.{u}) ∈ (Y : ZFSet.{u}))
-    (definable_mem _ _ _) (Set.mem_univ ⟨y, hy⟩)) hx
+  sep_mem x y ▸ hM.sep_mem_of_definable (definable_mem_const hy 0) hx
 
 /-- In a transitive model of ZF, inserting an element of `M` into an element of `M` gives an
 element of `M`. -/

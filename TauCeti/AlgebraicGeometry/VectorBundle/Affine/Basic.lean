@@ -163,9 +163,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_iff_forall_i
     Scheme.Modules.isFiniteLocallyFree X M ↔
       ∀ (U : X.Opens), IsAffineOpen U →
         Module.Finite Γ(X, U) Γ(M, U) ∧ Module.Projective Γ(X, U) Γ(M, U) := by
-  refine ⟨fun ⟨_, _⟩ U hU ↦ (Scheme.Modules.isFiniteLocallyFree_pullback_fromSpec_iff M hU).mp
-    ⟨Scheme.Modules.isLocallyFree_pullback hU.fromSpec M,
-      Scheme.Modules.isFinitePresentation_pullback hU.fromSpec M⟩, fun h ↦ ?_⟩
+  refine ⟨fun hM U hU ↦ (Scheme.Modules.isFiniteLocallyFree_pullback_fromSpec_iff M hU).mp
+    (Scheme.Modules.isFiniteLocallyFree_pullback hU.fromSpec hM), fun h ↦ ?_⟩
   exact M.isFiniteLocallyFree_of_finite_projective_sections (fun U : X.affineOpens ↦ U.val)
     (fun U ↦ U.property) (iSup_affineOpens_eq_top X) fun U ↦ h U.val U.property
 
@@ -219,12 +218,49 @@ def finiteProjectiveEquiv :
   functor_unitIso_comp M :=
     ObjectProperty.hom_ext _ (tilde.adjunction.left_triangle_components M.obj)
 
+/-- The inverse unit of `finiteProjectiveEquiv` evaluates global sections of the associated
+sheaf in the original finite projective module. -/
+@[simp]
+theorem finiteProjectiveEquiv_unitIso_inv_app_hom
+    (M : (finiteProjectiveModules R).FullSubcategory) :
+    ((finiteProjectiveEquiv R).unitIso.inv.app M).hom =
+      (tilde.toTildeΓNatIso (R := R)).inv.app M.obj :=
+  rfl
+
+section
+
+variable (R)
+
+/-- Forgetting projectivity after applying the inverse affine equivalence gives the
+global sections functor on finite locally free sheaves. -/
+def finiteProjectiveEquivInverseCompιIso :
+    (finiteProjectiveEquiv R).inverse ⋙ (finiteProjectiveModules R).ι ≅
+      (Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor :=
+  ObjectProperty.liftCompιIso (finiteProjectiveModules R)
+    ((Scheme.Modules.isFiniteLocallyFree (Spec R)).ι ⋙ moduleSpecΓFunctor)
+    (fun E ↦ finiteProjectiveModules_iff.mpr (finite_projective_moduleSpecΓ E))
+
+@[simp] lemma finiteProjectiveEquivInverseCompιIso_hom_app (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (finiteProjectiveEquivInverseCompιIso R).hom.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
+
+@[simp] lemma finiteProjectiveEquivInverseCompιIso_inv_app (E : FiniteLocallyFreeSheaf (Spec R)) :
+    (finiteProjectiveEquivInverseCompιIso R).inv.app E = 𝟙 (moduleSpecΓFunctor.obj E.obj) := (rfl)
+
+end
+
 /-- The counit of `finiteProjectiveEquiv` is the canonical isomorphism from the sheaf associated
 with the global sections of a finite locally free sheaf to the sheaf itself. -/
 @[simp]
 theorem finiteProjectiveEquiv_counitIso_hom_app_hom (E : FiniteLocallyFreeSheaf (Spec R)) :
     ((finiteProjectiveEquiv R).counitIso.hom.app E).hom = Scheme.Modules.fromTildeΓ E.obj :=
   rfl
+
+/-- The inverse counit of `finiteProjectiveEquiv` is the inverse of `Scheme.Modules.fromTildeΓ`. -/
+@[simp]
+theorem finiteProjectiveEquiv_counitIso_inv_app_hom (E : FiniteLocallyFreeSheaf (Spec R)) :
+    ((finiteProjectiveEquiv R).counitIso.inv.app E).hom =
+      @inv _ _ _ _ E.obj.fromTildeΓ (Scheme.Modules.isIso_fromTildeΓ_of_isQuasicoherent E.obj) :=
+  (rfl)
 
 /-- The rank of the sheaf `M~` associated with a finitely generated projective `R`-module `M` at
 a prime `p` is the rank of the free `R_p`-module `M_p`. -/

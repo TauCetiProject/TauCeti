@@ -31,8 +31,8 @@ A dependent function on the range of an injection `f` extends to the whole index
 fallback function off the range (`Function.Injective.piExtend`), so restriction
 `g ↦ fun i ↦ g (f i)` of dependent functions along `f` is surjective.
 
-Extensions by zero along postcomposition vanish on functions having a value outside the
-range of the postcomposed map.
+A zero-preserving map commutes with extension by zero. Extensions by zero along postcomposition
+vanish on functions having a value outside the range of the postcomposed map.
 
 ## Main results
 
@@ -46,6 +46,7 @@ range of the postcomposed map.
   `Function.extend_prodMap_subtypeVal_eq`: `Function.extend` evaluates to the fallback at a point
   whenever the extended function agrees with the fallback on every preimage of that point (including
   vacuously off the range).
+* `Function.comp_extend_zero`: a zero-preserving map commutes with extension by zero.
 * `Function.extend_subtypeVal_comp_inclusion`: extending a function on `t` and extending its
   restriction to `s ⊆ t` agree at every point of `s` and every point outside `t`.
 * `Function.extend_comp_eq_of_forall_notMem_range`: a function agreeing with the fallback off
@@ -61,6 +62,14 @@ public section
 
 namespace Function
 
+/-- A zero-preserving map commutes with extension by zero. -/
+theorem comp_extend_zero {α : Sort*} {β γ δ : Type*} [Zero γ] [Zero δ] (ψ : γ → δ) (hψ : ψ 0 = 0)
+    (f : α → β) (w : α → γ) :
+    ψ ∘ extend f w 0 = extend f (ψ ∘ w) 0 := by
+  have h : ψ ∘ (0 : β → γ) = 0 := funext fun _ ↦ hψ
+  funext b
+  rw [comp_apply, apply_extend ψ, h]
+
 /-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
 preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence
 statement `∃ a, e a = j`. -/
@@ -70,6 +79,18 @@ theorem extend_apply_of_mem_range {α : Sort*} {β : Type*} {γ : Sort*} [Nonemp
   classical
   have h' : ∃ a, e a = j := Set.mem_range.1 h
   simp [Function.extend_def, Function.invFun, h']
+
+/-- An extension takes values in the prescribed sets if both the original function and
+the fallback do so at their respective indices. -/
+theorem extend_mem {α β : Sort*} {γ : Type*} (f : α → β) {u : α → γ} {v : β → γ}
+    {S : β → Set γ} (hu : ∀ a, u a ∈ S (f a)) (hv : ∀ b, v b ∈ S b) (b : β) :
+    extend f u v b ∈ S b := by
+  classical
+  rw [extend_def]
+  split
+  · rename_i h
+    simpa only [h.choose_spec] using hu h.choose
+  · exact hv b
 
 /-- The extension of a function on `ℕ` along the cast to `ℤ` agrees with the fallback at
 negative integers. -/

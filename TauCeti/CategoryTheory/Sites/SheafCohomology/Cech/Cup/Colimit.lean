@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Filtered.Connected
-public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+public import Mathlib.CategoryTheory.Filtered.Final
+public import TauCeti.Algebra.Category.ModuleCat.SiftedColimits
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cofinal
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Cup.Commutativity
 
@@ -81,6 +81,9 @@ open CategoryTheory Limits Opposite HomologicalComplex
 universe w t v u u'
 
 namespace TauCeti.CategoryTheory
+
+-- A directed order is filtered, so it is sifted or empty. Mathlib has no global instance for this.
+attribute [local instance] IsFilteredOrEmpty.isSiftedOrEmpty
 
 variable {C : Type u} [Category.{v} C] [HasFiniteProducts C] {R : Type u'} [CommRing R]
   {J : Type t} [Preorder J] [IsDirectedOrder J] (E : J → FormalCoproduct.{w} C)

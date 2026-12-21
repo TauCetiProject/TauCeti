@@ -33,11 +33,16 @@ counts; they are the summand bounds behind the weight counts of matchings in `Di
 ## Main results
 
 * `Int.units_eq_iff_mul_eq_one`: `u = v ↔ u * v = 1` for signs `u v : ℤˣ`.
+* `Int.units_ne_iff_mul_eq_neg_one`: `u ≠ v ↔ u * v = -1` for signs `u v : ℤˣ`.
+* `Int.units_eq_one_iff_eq_one_iff_eq`: `(u = 1 ↔ v = 1) ↔ u = v` for signs `u v : ℤˣ`.
 * `Int.units_eq_one_neg_or_neg_one`: two distinct signs in `ℤˣ` are `(1, -1)` or `(-1, 1)`.
 * `Int.units_eq_iff_eq_of_mul_eq_mul`: if `u * v = u' * v'` then `u = v ↔ u' = v'`.
 * `Int.cast_units_sq`, `Int.cast_units_mul_self`, `Int.cast_units_mul_mul_cast`: the square of a
   sign, cast to any ring, is `1`, and two factors of the same cast sign cancel in a product.
+* `Int.abs_units_mul`: multiplication by a sign preserves the absolute value.
 * `Int.units_smul_eq_cast_mul`: a sign acts on a ring by multiplication by its image.
+* `Int.units_smul_eq_zero_iff`: a sign kills an element of an additive group only when the
+  element is zero.
 * `Int.unitsMap_castRingHom_eq_one_iff`: the image of a sign `u` in a ring `R` is `1` exactly when
   `u = 1` or `2 = 0` in `R`.
 * `Int.range_unitsMap_castRingHom`: the images of the signs in the units of a ring `R` form the
@@ -86,6 +91,16 @@ namespace Int
 theorem units_eq_iff_mul_eq_one (u v : ℤˣ) : u = v ↔ u * v = 1 := by
   rw [mul_eq_one_iff_eq_inv, Int.units_inv_eq_self]
 
+/-- Two signs are distinct exactly when their product is `-1`. -/
+theorem units_ne_iff_mul_eq_neg_one (u v : ℤˣ) : u ≠ v ↔ u * v = -1 := by
+  rw [ne_eq, units_eq_iff_mul_eq_one, ← ne_eq, Int.units_ne_iff_eq_neg]
+
+/-- Two signs are equal exactly when they agree on whether they are `1`. -/
+@[simp]
+theorem units_eq_one_iff_eq_one_iff_eq {u v : ℤˣ} : (u = 1 ↔ v = 1) ↔ u = v := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> rcases Int.units_eq_one_or v with rfl | rfl <;>
+    decide
+
 /-- Two distinct signs in `ℤˣ` are either `(1, -1)` or `(-1, 1)`. -/
 theorem units_eq_one_neg_or_neg_one {u v : ℤˣ} (h : u ≠ v) :
     (u = 1 ∧ v = -1) ∨ (u = -1 ∧ v = 1) := by
@@ -117,10 +132,22 @@ theorem cast_units_mul_mul_cast {R : Type*} [Ring R] (u : ℤˣ) (x y : R) :
 theorem cast_units_ne_zero {R : Type*} [Ring R] [Nontrivial R] (u : ℤˣ) : ((u : ℤ) : R) ≠ 0 :=
   fun h ↦ by simpa [h] using cast_units_sq (R := R) u
 
+/-- Multiplication by a sign `u : ℤˣ` preserves the absolute value. -/
+theorem abs_units_mul (u : ℤˣ) (y : ℤ) : |(u : ℤ) * y| = |y| := by
+  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
+
 /-- A sign `u : ℤˣ` acts on a ring by multiplication by its image: `u • c = u * c`. -/
 theorem units_smul_eq_cast_mul {R : Type*} [Ring R] (u : ℤˣ) (c : R) :
     u • c = ((u : ℤ) : R) * c := by
   rw [Units.smul_def, zsmul_eq_mul]
+
+/-- `smul_eq_zero_iff_eq` for a sign `s : ℤˣ` acting on an additive group, so that the action is
+found through `AddCommGroup` alone. On a module with several scalar actions, such as the
+cohomology of a DG module, the direct search for the `DistribMulAction ℤˣ` instance that
+`smul_eq_zero_iff_eq` needs can exceed the instance budget. -/
+theorem units_smul_eq_zero_iff {G : Type*} [AddCommGroup G] (s : ℤˣ) (y : G) :
+    s • y = 0 ↔ y = 0 :=
+  smul_eq_zero_iff_eq s
 
 /-- The image of a sign `u : ℤˣ` in the units of a ring `R` is `1` exactly when `u = 1` or
 `2 = 0` in `R`. -/

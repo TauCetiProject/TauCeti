@@ -19,6 +19,8 @@ intersections of two set families indexed by pairs when one family covers the wh
 ## Main results
 
 * `Set.mem_image_prodMk_self_snd_iff`: membership in the swapped graph over a set.
+* `Set.mk_mem_kernImage_prodMap_id`: membership in a kernel image when only the first
+  coordinate is mapped.
 * `Set.graphOn_const`: the graph of a constant function over `s` is a horizontal slice `s ×ˢ {b}`.
 * `Set.range_prodMk_const`, `Set.range_const_prodMk`: the ranges of `x ↦ (f x, b)` and
   `x ↦ (b, f x)` are the slices `range f ×ˢ {b}` and `{b} ×ˢ range f`.
@@ -40,6 +42,14 @@ public section
 open Function
 
 namespace Set
+
+/-- A pair belongs to the kernel image under `Prod.map f id` exactly when every point
+in the fiber of its first coordinate pairs with its second coordinate in the original set. -/
+@[simp]
+theorem mk_mem_kernImage_prodMap_id {α β γ : Type*} {f : α → β} {s : Set (α × γ)}
+    {y : β} {z : γ} :
+    (y, z) ∈ kernImage (Prod.map f id) s ↔ ∀ x, f x = y → (x, z) ∈ s := by
+  simp [kernImage, Prod.forall, Prod.ext_iff, and_imp]
 
 /-- Over a cover `Q`, the pieces `D i ∩ Q j` with `i ∈ I` make up `⋃ i ∈ I, D i`. -/
 theorem biUnion_preimage_fst_inter {Ω ι κ : Type*} (D : ι → Set Ω) {Q : κ → Set Ω}

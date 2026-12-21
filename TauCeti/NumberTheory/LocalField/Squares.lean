@@ -55,8 +55,6 @@ characteristic: when it is odd, `v_K(2) = 0` and the statement is that some unit
 * `TauCeti.valuation_sq_sub_one_ne_pow_odd` and `TauCeti.not_isSquare_one_add_pow_odd`: below depth
   `2 v_K(2)`, a square cannot differ from one to exact odd order, so `1 + π^(2k+1)` is not a
   square when `k < v_K(2)`.
-* `TauCeti.exists_integerUnit_residue_not_isSquare`: away from residue characteristic two there
-  is a unit of `𝒪[K]` whose residue is a nonsquare.
 * `TauCeti.isSquare_zpow_mul_iff`: for `w` of even valuation, `π ^ m * w` is a square exactly
   when `m` is even and `w` is a square.
 * `TauCeti.not_isSquare_mul_of_isUniformizer_of_even_toAdd_normalizedValuation`: a uniformizer
@@ -389,20 +387,5 @@ theorem not_isSquare_mul_of_isUniformizer_of_even_toAdd_normalizedValuation {π 
 theorem not_isSquare_of_isUniformizer {π : Kˣ} (hπ : IsUniformizer K π) : ¬IsSquare π := by
   simpa using not_isSquare_mul_of_isUniformizer_of_even_toAdd_normalizedValuation
     hπ (w := 1) (by simp)
-
-/-- Away from residue characteristic two, there is a unit of `𝒪[K]` whose residue is a
-nonsquare. -/
-theorem exists_integerUnit_residue_not_isSquare (h2 : IsUnit (2 : 𝒪[K])) :
-    ∃ u : 𝒪[K]ˣ, ¬IsSquare (Units.map (IsLocalRing.residue 𝒪[K] : 𝒪[K] →* 𝓀[K]) u) := by
-  have h2K : (2 : K) ≠ 0 := two_ne_zero_of_isUnit_two h2
-  obtain ⟨x, hx, hxsq⟩ := exists_mem_unitFiltration_not_isSquare h2K
-  have hx0 : x ∈ unitFiltration K 0 := unitFiltration_antitone (Nat.zero_le _) hx
-  let x0 : unitFiltration K 0 := ⟨x, hx0⟩
-  let u : 𝒪[K]ˣ := unitFiltrationToIntegerUnits 0 x0
-  have hu_map : Units.map (Subring.subtype 𝒪[K] : 𝒪[K] →* K) u = x := by
-    simp [u, x0]
-  refine ⟨u, ?_⟩
-  rw [← not_congr (isSquare_unitsMap_subtype_iff h2 u), hu_map]
-  exact hxsq
 
 end TauCeti

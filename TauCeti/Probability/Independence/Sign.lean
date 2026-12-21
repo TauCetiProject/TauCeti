@@ -21,11 +21,15 @@ changes leave unchanged. When the joint law of random scalars `rᵢ` has this in
 
 ## Main results
 
+* `ProbabilityTheory.iIndepFun.identDistrib_pi_neg_ite`: a fixed selection of sign flips
+  preserves the joint law of a countable independent sign-symmetric family.
+* `ProbabilityTheory.iIndepFun.identDistrib_neg_finsetSum`: finite subsums of an independent
+  sign-symmetric family remain sign-symmetric.
 * `ProbabilityTheory.iIndepFun.map_units_smul_eq`: the joint law of independent random
   variables is invariant under sign changes at coordinates with symmetric laws.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne`:
-  sign changes preserve the norm of an independent vector sum when all but one law is
-  invariant under negation.
+  sign changes preserve the norm of an independent vector sum when every coordinate
+  whose sign differs from a reference coordinate has a law invariant under negation.
 * `TauCeti.eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq`: if the joint law of random
   scalars is invariant under a sign change, so is the `Lᵖ` norm of a sum of vectors weighted by
   them.
@@ -35,6 +39,38 @@ public section
 
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
+
+namespace ProbabilityTheory.iIndepFun
+
+variable {Ω ι E : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
+  {P : Measure Ω} {X : ι → Ω → E}
+
+/-- Negating any fixed selection of coordinates preserves the joint law of a countable
+independent family of sign-symmetric random vectors. -/
+theorem identDistrib_pi_neg_ite [Neg E] [MeasurableNeg E] [Countable ι] (hind : iIndepFun X P)
+    (hs : ∀ i, IdentDistrib (fun ω ↦ -X i ω) (X i) P P)
+    (p : ι → Prop) [DecidablePred p] :
+    IdentDistrib (fun ω i ↦ if p i then -X i ω else X i ω) (fun ω i ↦ X i ω) P P := by
+  refine IdentDistrib.pi (fun i ↦ ?_)
+    (hind.comp (fun i x ↦ if p i then -x else x) fun i ↦ ?_) hind
+  · split_ifs
+    · exact hs i
+    · exact .refl (hs i).aemeasurable_snd
+  · split_ifs <;> fun_prop
+
+/-- A finite subsum of independent random vectors is sign-symmetric if each summand in the
+subsum is sign-symmetric. No countability of the full index type is needed. -/
+theorem identDistrib_neg_finsetSum [AddCommGroup E] [MeasurableAdd₂ E] [MeasurableNeg E]
+    (hind : iIndepFun X P) (s : Finset ι)
+    (hs : ∀ i ∈ s, IdentDistrib (fun ω ↦ -X i ω) (X i) P P) :
+    IdentDistrib (fun ω ↦ -∑ i ∈ s, X i ω) (fun ω ↦ ∑ i ∈ s, X i ω) P P := by
+  classical
+  have hid := (hind.precomp (ι' := s) Subtype.val_injective).identDistrib_pi_neg_ite
+    (fun i ↦ hs i i.property) (fun _ ↦ True)
+  simpa only [Function.comp_def, ite_true, Finset.sum_neg_distrib, ← Finset.sum_coe_sort s] using
+    hid.comp (by fun_prop : Measurable fun z : s → E ↦ ∑ i, z i)
+
+end ProbabilityTheory.iIndepFun
 
 namespace TauCeti
 
@@ -71,12 +107,13 @@ variable {E : Type*} [Fintype ι] [NormedAddCommGroup E] [MeasurableSpace E]
   [BorelSpace E] {μ : Measure Ω} {Z : ι → Ω → E}
 
 /-- Sign changes preserve the extended `Lᵖ` norm of a sum of independent random vectors
-when all but one of their laws are invariant under negation. This holds for every exponent,
-including those below one and infinity, and does not require finite moments. -/
+when every coordinate whose sign differs from the sign at `j` has a law invariant
+under negation. This holds for every exponent, including those below one and infinity,
+and does not require finite moments. -/
 theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne
     (hind : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
-    (j : ι) (hsymm : ∀ i, i ≠ j → (μ.map (Z i)).IsNegInvariant)
-    (ε : ι → ℤˣ) (p : ℝ≥0∞) :
+    (j : ι) (ε : ι → ℤˣ)
+    (hsymm : ∀ i, ε i ≠ ε j → (μ.map (Z i)).IsNegInvariant) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i, ε i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
   have := hind.isProbabilityMeasure
   let δ : ι → ℤˣ := fun i ↦ (ε j)⁻¹ * ε i
@@ -84,7 +121,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInv
     ⟨AEMeasurable.of_eval (fun i ↦ (hZ i).aemeasurable),
       AEMeasurable.of_eval (fun i ↦ (hZ i).aemeasurable.const_smul (δ i)),
       (hind.map_units_smul_eq (fun i ↦ (hZ i).aemeasurable)
-        (ε := δ) (fun i hi ↦ hsymm i (by rintro rfl; simp [δ] at hi))).symm⟩
+        (ε := δ) (fun i hi ↦ hsymm i (by intro h; simp [δ, h] at hi))).symm⟩
   -- Marginal strong measurability makes summation measurable for this law, even when the
   -- ambient space is not second countable.
   have hsum : AEStronglyMeasurable (fun z : ι → E ↦ ∑ i, z i)

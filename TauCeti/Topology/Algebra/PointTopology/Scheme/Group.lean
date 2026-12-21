@@ -159,6 +159,15 @@ theorem map_mul_left {X : Over (Spec (.of k))} (x y : X ⟶ A) (q : Points (R :=
   rw [← (overHomEquiv R X).apply_symm_apply q, ← overHomEquiv_comp, MonObj.comp_mul,
     overHomEquiv_mul, overHomEquiv_comp, overHomEquiv_comp]
 
+/-- The `n`-th power of a morphism from a scheme over `Spec k` to a monoid scheme sends a point to
+the `n`-th power of its image. -/
+@[simp]
+theorem map_pow_left {X : Over (Spec (.of k))} (x : X ⟶ A) (n : ℕ) (q : Points (R := R) X.hom) :
+    map (x ^ n).left (Over.w _) q = map x.left (Over.w _) q ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp [pow_succ, ih]
+
 /-- The product of two points `x` and `y` of a monoid scheme is the point `(x, y)` of the fibre
 product followed by the multiplication. -/
 theorem mul_val (x y : Points (R := R) A.hom) :
@@ -299,6 +308,13 @@ the quotient of its two images. -/
 theorem map_div_left {X : Over (Spec (.of k))} (x y : X ⟶ A) (q : Points (R := R) X.hom) :
     map (x / y).left (Over.w _) q = map x.left (Over.w _) q / map y.left (Over.w _) q := by
   rw [div_eq_mul_inv, map_mul_left, map_inv_left, div_eq_mul_inv]
+
+/-- The `n`-th power, for an integer `n`, of a morphism from a scheme over `Spec k` to a group
+scheme sends a point to the `n`-th power of its image. -/
+@[simp]
+theorem map_zpow_left {X : Over (Spec (.of k))} (x : X ⟶ A) (n : ℤ) (q : Points (R := R) X.hom) :
+    map (x ^ n).left (Over.w _) q = map x.left (Over.w _) q ^ n := by
+  cases n <;> simp [zpow_negSucc]
 
 /-- The inverse of a point of a group scheme is its image under the inversion. -/
 theorem inv_eq_map_inv (x : Points (R := R) A.hom) :

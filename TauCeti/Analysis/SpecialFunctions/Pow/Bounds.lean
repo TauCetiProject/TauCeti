@@ -9,11 +9,15 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Algebra.Order.Floor.Semifield
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
@@ -48,6 +52,11 @@ under a logarithmic lower bound by a real power of `1 + |x|`.
 
 For any `θ < 1` and any exponent `β`, some base `τ ∈ (0, 1)` has `θ < τ ^ β`. This is how a
 geometric ratio is chosen in iteration arguments, such as the absorption lemma.
+
+A real number `A < √x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`, since `x ^ a` is
+continuous in `a` at `1 / 2` for `x ≠ 0`. This turns a strict gain over a square-root bound into a
+power bound with exponent strictly below `1 / 2`, as in the finite tests for Rademacher type and
+cotype.
 
 For `0 < α` and `0 < b`, every multiple `c r ^ α` is at most `b` for some `r ∈ (0, 1]`. This is
 how a small scale is chosen to absorb a term `c r ^ α X` into `X` in a priori estimates. Likewise,
@@ -95,6 +104,12 @@ of the antiderivative `t ↦ t ^ (α + 1) / (α + 1)` bracket `x ^ α`:
 endpoint `x = 1` where `(x - 1) ^ (α + 1) = 0`). Telescoping these bounds controls discrete power
 sums `∑ j ^ α` in the sublinear regime `-1 < α ≤ 0`.
 
+For `p ≤ 1` and `0 < a`, `t ↦ t ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`
+(`Real.lipschitzOnWith_rpow_const_Ici`), the supremum of the absolute value of its derivative
+there. Consequently the truncated power `r ↦ max s r ^ p` is Lipschitz on `[a, ∞)` with the same
+constant (`Real.lipschitzOnWith_max_rpow_const_Ici`), which controls how it depends on the
+truncation level `r`.
+
 For every real exponent `β` and `0 ≤ t ≤ x`, `(x + t) ^ β ≤ max 1 (2 ^ β) * x ^ β`, bounding a
 power of either sign uniformly across `[x, 2 * x]` as needed for derivative remainder bounds on
 dyadic intervals.
@@ -115,6 +130,11 @@ For `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`, `1 - ε ≤ (1 + δ)⁻�
 `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε`. This turns a two-sided relative bound `(1 - δ) A ≤ B ≤ (1 + δ) A`
 between positive quantities into a relative bound of size `ε` between their powers of exponent
 `θ ≤ 1`, such as the negative powers of comparable operators.
+
+For `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`,
+`(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α`: the concavity of `x ↦ x ^ α` compares
+the pairs `(l a, b)` and `(l b, l a + b - l b)`, which have the same sum. This is Enger's
+two-number inequality, the induction step of the power inequality for a reliability function.
 
 For `0 ≤ x` and `0 < ε ≤ 1`, `log (x + 1) ≤ x ^ ε / ε`. Unlike Mathlib's `Real.log_le_rpow_div`
 for `log x`, the shifted logarithm is dominated by the power of `x` itself, so a coefficient bound
@@ -151,6 +171,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.finsetProd_rpow_add_le`: a positive lower bound for a product of nonnegative factors
   bounds the nonpositive part of a split exponent.
 * `Real.exists_pos_lt_one_lt_rpow`: for `θ < 1` and any `β`, some `τ ∈ (0, 1)` has `θ < τ ^ β`.
+* `Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt`: for `A < √x`, some `a ∈ (0, 1 / 2)` has
+  `A ≤ x ^ a`.
 * `Real.exists_mul_rpow_le_rpow_mul`: for `0 < c` and `1 < X₀`, some `D` has `K X ^ B ≤ X ^ D y`
   whenever `X₀ ≤ X` and `c ≤ y`.
 * `Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow`,
@@ -176,6 +198,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.log_add_one_le_rpow_div`: `log (x + 1) ≤ x ^ ε / ε` for `0 ≤ x` and `0 < ε ≤ 1`.
 * `Real.one_sub_le_inv_rpow_and_inv_rpow_le`: `1 - ε ≤ (1 + δ)⁻¹ ^ θ` and
   `((1 - δ) ^ θ)⁻¹ ≤ 1 + ε` for `0 < δ ≤ 1 / 2`, `δ ≤ ε / 2` and `θ ≤ 1`.
+* `Real.rpow_mul_add_mul_le`: `(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α` for
+  `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`.
 * `Real.antitoneOn_rpow_inv_log_div_log`: `t ^ (1 / log z) / log t` is antitone on `(1, z]`.
 * `TauCeti.log_rpow_le_div_rpow_mul_rpow` and `TauCeti.log_pow_le_div_pow_mul_rpow`:
   `(log x) ^ p ≤ (p / ε) ^ p * x ^ ε` for `1 ≤ x`, `0 < ε` and a real `p ≥ 0` or a natural `p`.
@@ -202,7 +226,8 @@ a bound on a product of ordered successive minima bounds each minimum.
   product-seminorm corollary `‖p.1‖ ^ (1 - x) * ‖p.2‖ ^ x ≤ ‖p‖`, and right-continuity at `ε = 0`
   of `(M₀ + ε) ^ (1 - θ) * (M₁ + ε) ^ θ * C` for `θ ∈ [0, 1]`.
 * `TauCeti.rpow_neg_one_add_div_le`: `(1 + u / q) ^ (-q) ≤ (1 + u / p) ^ (-p)` for `0 ≤ u` and
-  `0 < p ≤ q`.
+  `0 < p ≤ q`, and its consequence `TauCeti.one_add_div_pow_le_one_add_div_pow`:
+  `(1 + u / p) ^ p ≤ (1 + u / q) ^ q` for natural numbers `p ≤ q`.
 * `Fin.le_rpow_inv_of_prod_le_of_monotone`: `aᵢ ≤ V ^ (1 / (n - i))` for a monotone sequence
   `a : Fin n → ℝ` of terms at least `1` with `∏ⱼ aⱼ ≤ V`.
 -/
@@ -307,6 +332,20 @@ theorem exists_pos_lt_one_lt_rpow {θ : ℝ} (hθ : θ < 1) (β : ℝ) :
     rw [← rpow_mul hc0.le, inv_mul_cancel₀ hβ.ne', rpow_one]
     exact lt_max_of_lt_left (by linarith)
 
+/-- A real number below `√x` is at most `x ^ a` for some exponent `0 < a < 1 / 2`. -/
+theorem exists_pos_lt_one_half_le_rpow_of_lt_sqrt {x A : ℝ} (h : A < √x) :
+    ∃ a : ℝ, 0 < a ∧ a < 1 / 2 ∧ A ≤ x ^ a := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · refine ⟨1 / 4, by norm_num, by norm_num, ?_⟩
+    rw [zero_rpow (by norm_num)]
+    simpa using h.le
+  have hev : ∀ᶠ a : ℝ in nhds (1 / 2), A < x ^ a :=
+    (continuousAt_const_rpow hx).eventually (lt_mem_nhds (by simpa only [sqrt_eq_rpow] using h))
+  obtain ⟨l, u, hlu, hsub⟩ := hev.exists_Ioo_subset
+  obtain ⟨a, ha, ha'⟩ := exists_between (max_lt hlu.1 (by norm_num : (0 : ℝ) < 1 / 2))
+  exact ⟨a, (le_max_right l 0).trans_lt ha, ha',
+    (hsub ⟨(le_max_left l 0).trans_lt ha, ha'.trans hlu.2⟩).le⟩
+
 /-- For `0 < α` and `0 < b`, every multiple `c r ^ α` is at most `b` for some `r ∈ (0, 1]`, since
 `r ^ α → 0` as `r → 0`. -/
 theorem exists_pos_le_one_mul_rpow_le (c : ℝ) {α b : ℝ} (hα : 0 < α) (hb : 0 < b) :
@@ -408,6 +447,28 @@ theorem rpow_le_rpow_add_mul_rpow_sub_one_mul_sub {p u v : ℝ} (hp₀ : 0 ≤ p
   rw [rpow_sub_one hv.ne']
   calc u ^ p ≤ (1 + p * ((u - v) / v)) * v ^ p := h
     _ = v ^ p + p * (v ^ p / v) * (u - v) := by field_simp
+
+/-- **A Lipschitz bound for real powers away from zero.** For `p ≤ 1` and `0 < a`, the power
+`t ↦ t ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`, the largest absolute value
+of its derivative there. -/
+theorem lipschitzOnWith_rpow_const_Ici {p a : ℝ} (hp : p ≤ 1) (ha : 0 < a) :
+    LipschitzOnWith (|p| * a ^ (p - 1)).toNNReal (fun t : ℝ ↦ t ^ p) (Set.Ici a) := by
+  refine (convex_Ici a).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
+    (fun t ht ↦ (hasDerivAt_rpow_const (Or.inl (ha.trans_le ht).ne')).hasDerivWithinAt)
+    fun t (ht : a ≤ t) ↦ ?_
+  -- `|p t^(p - 1)| = |p| t^(p - 1) ≤ |p| a^(p - 1)`, as `t ↦ t^(p - 1)` is antitone for `p ≤ 1`.
+  have h : t ^ (p - 1) ≤ a ^ (p - 1) := rpow_le_rpow_of_nonpos ha ht (by linarith)
+  rw [le_toNNReal_iff_coe_le (by positivity)]
+  simpa [abs_mul, abs_of_pos (rpow_pos_of_pos (ha.trans_le ht) _)] using
+    mul_le_mul_of_nonneg_left h (abs_nonneg p)
+
+/-- **A Lipschitz bound for truncated powers.** For `p ≤ 1`, `0 < a` and any `s`, the truncated
+power `r ↦ max s r ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`. -/
+theorem lipschitzOnWith_max_rpow_const_Ici {p a : ℝ} (hp : p ≤ 1) (ha : 0 < a) (s : ℝ) :
+    LipschitzOnWith (|p| * a ^ (p - 1)).toNNReal (fun r : ℝ ↦ max s r ^ p) (Set.Ici a) := by
+  simpa only [mul_one, Function.comp_def, id_eq] using (lipschitzOnWith_rpow_const_Ici hp ha).comp
+    ((LipschitzWith.id.const_max s).lipschitzOnWith (s := Set.Ici a))
+    fun r (hr : a ≤ r) ↦ hr.trans (le_max_right s r)
 
 /-- For `0 ≤ β ≤ 1`, `(n + 1) ^ β - 1 ≤ β ∑_{k < n} (k + 1) ^ (β - 1)`,
 obtained by summing the concave tangent-line inequality over unit intervals. -/
@@ -669,6 +730,26 @@ theorem one_sub_le_inv_rpow_and_inv_rpow_le {δ ε θ : ℝ} (hδ : 0 < δ) (hδ
           rw [inv_eq_one_div, div_le_iff₀ hδ1]
           nlinarith
 
+/-- **Enger's two-number inequality.** For `0 ≤ b ≤ a`, `l ∈ [0, 1]` and `0 ≤ α ≤ 1`,
+`(l a + (1 - l) b) ^ α ≤ l ^ α a ^ α + (1 - l ^ α) b ^ α`. This is the form
+`z ^ α + u ^ α - v ^ α ≥ (z + u - v) ^ α` of J. Enger, *Om IFRA-fördelningar* (KTH course note,
+SF2937), with `z = l a`, `u = b` and `v = l b`. -/
+theorem rpow_mul_add_mul_le {a b l α : ℝ} (hb : 0 ≤ b) (hba : b ≤ a)
+    (hl : l ∈ Set.Icc 0 1) (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) :
+    (l * a + (1 - l) * b) ^ α ≤ l ^ α * a ^ α + (1 - l ^ α) * b ^ α := by
+  have hv : 0 ≤ l * b := mul_nonneg hl.1 hb
+  have hz : l * b ≤ l * a := mul_le_mul_of_nonneg_left hba hl.1
+  have hu : l * b ≤ b := mul_le_of_le_one_left hb hl.2
+  -- The pair `(l * a, b)` lies between `l * b` and `l * a + b - l * b`, with the same sum.
+  have hconv : ConvexOn ℝ (Set.Icc (l * b) (l * a + b - l * b)) (-fun x : ℝ ↦ x ^ α) :=
+    ((Real.concaveOn_rpow hα₀ hα₁).subset
+      (Set.Icc_subset_Ici_self.trans (Set.Ici_subset_Ici.2 hv)) (convex_Icc _ _)).neg
+  have h := hconv.map_add_map_add_sub_le (x := l * a) ⟨hz, by linarith⟩
+  rw [show l * b + (l * a + b - l * b) - l * a = b by ring] at h
+  simp only [Pi.neg_apply, Real.mul_rpow hl.1 (hb.trans hba), Real.mul_rpow hl.1 hb] at h
+  rw [show l * a + (1 - l) * b = l * a + b - l * b by ring]
+  linarith
+
 end Real
 
 namespace TauCeti
@@ -914,6 +995,16 @@ theorem rpow_neg_one_add_div_le {u p q : ℝ} (hu : 0 ≤ u) (hp : 0 < p) (hpq :
           rw [← Real.rpow_mul (by positivity), div_mul_cancel₀ q hp.ne']
   rw [Real.rpow_neg (by positivity), Real.rpow_neg (by positivity)]
   exact inv_anti₀ (Real.rpow_pos_of_pos (by positivity) p) hpow
+
+/-- For `u ≥ 0`, the sequence `(1 + u / p) ^ p` is monotone in the natural number `p`. -/
+theorem one_add_div_pow_le_one_add_div_pow {u : ℝ} (hu : 0 ≤ u) {p q : ℕ} (hpq : p ≤ q) :
+    (1 + u / p) ^ p ≤ (1 + u / q) ^ q := by
+  rcases Nat.eq_zero_or_pos p with rfl | hp
+  · simpa using one_le_pow₀ (le_add_of_nonneg_right (by positivity : 0 ≤ u / q))
+  have hp' : (0 : ℝ) < p := Nat.cast_pos.2 hp
+  have h := rpow_neg_one_add_div_le hu hp' (Nat.cast_le.2 hpq)
+  simp only [Real.rpow_neg_natCast, zpow_neg, zpow_natCast] at h
+  exact (inv_le_inv₀ (by positivity) (by positivity)).1 h
 
 end TauCeti
 

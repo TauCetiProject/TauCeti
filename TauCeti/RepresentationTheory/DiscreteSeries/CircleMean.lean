@@ -616,7 +616,7 @@ private theorem circle_shift_cancel {ε : n → ℤˣ} {o : n → ℤ} (u v : Φ
       (∏ τ : Φ, Matrix.diagChar (u τ) d) * (∏ τ : Φ, Matrix.diagChar (v τ) d) := by
     rw [← Finset.prod_mul_distrib]
     exact Finset.prod_congr rfl fun τ _ ↦ Matrix.diagChar_add fun i ↦ by
-      simp [d, zpow_ne_zero, Circle.coe_ne_zero]
+      simp [d, Circle.coe_ne_zero]
   have hne : (∏ τ : Φ, Matrix.diagChar (v τ) d) ≠ 0 := by
     rw [hd_char]
     exact torusChar_ne_zero θ.toCircle o v

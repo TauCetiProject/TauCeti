@@ -56,8 +56,6 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   and `IsLocalRing.isUnit_three_of_card_residueField_eq_two`: `3` is a unit.
 * `AlgHom.ker_isMaximal_residueField`: the kernel of an algebra map from a possibly
   noncommutative algebra to the residue field of a commutative local ring is a maximal ideal.
-* `TauCeti.IsLocalRing.algHom_residueField_eq_of_ker_eq`: two algebra maps to the residue field of
-  a commutative local ring with the same kernel coincide.
 * `IsLocalRing.residue_eq_of_map_eq`: elements with equal images under a ring homomorphism to a
   nontrivial ring have equal residues.
 * `IsLocalRing.isUnit_iff_map_ne_zero`: a ring homomorphism from a commutative local semiring to a
@@ -330,30 +328,3 @@ theorem comap_ker_residueField (ψ : S →ₐ[R] ResidueField R) :
 end ResidueField
 
 end AlgHom
-
-namespace TauCeti.IsLocalRing
-
-section ResidueField
-
-open _root_.IsLocalRing
-
-variable {R S : Type*} [CommRing R] [IsLocalRing R] [Ring S] [Algebra R S]
-
-/-- Two `R`-algebra maps from a possibly noncommutative `R`-algebra `S` to `ResidueField R` with
-the same kernel coincide, because `R → ResidueField R` is surjective. -/
-theorem algHom_residueField_eq_of_ker_eq {ψ₁ ψ₂ : S →ₐ[R] ResidueField R}
-    (hker : RingHom.ker (ψ₁ : S →+* ResidueField R) = RingHom.ker (ψ₂ : S →+* ResidueField R)) :
-    ψ₁ = ψ₂ := by
-  ext s
-  obtain ⟨r, hr⟩ := residue_surjective (ψ₁ s)
-  have hmem : s - algebraMap R S r ∈ RingHom.ker (ψ₁ : S →+* ResidueField R) := by
-    rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, ResidueField.algebraMap_eq, hr,
-      sub_self]
-  have hmem₂ : s - algebraMap R S r ∈ RingHom.ker (ψ₂ : S →+* ResidueField R) := hker ▸ hmem
-  rw [RingHom.mem_ker, RingHom.coe_coe, map_sub, AlgHom.commutes, sub_eq_zero,
-    ResidueField.algebraMap_eq, hr] at hmem₂
-  exact hmem₂.symm
-
-end ResidueField
-
-end TauCeti.IsLocalRing

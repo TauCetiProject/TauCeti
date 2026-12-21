@@ -47,7 +47,11 @@ its inverse are mutually inverse submodules.
 
 When `algebraMap R A` is injective, the submodule `1 = R · 1` of `A` is a copy of `R`
 (`Submodule.oneEquivOfInjective`), with basis the single vector `1`
-(`Submodule.basisOneOfInjective`); for instance `ℤ` inside `ℚ`, or `ℤ_p` inside `ℚ_p`.
+(`Submodule.basisOneOfInjective`); for instance `ℤ` inside `ℚ`, or `ℤ_p` inside `ℚ_p`. For a
+subring `R` of `K`, the submodule `1` of `K` is `R` itself (`Subring.mem_one_submodule_iff`).
+
+The span `R ∙ algebraMap R A t` consists of the images of the multiples of `t`; along an
+injective `algebraMap`, membership of `algebraMap R A x` in it is divisibility `t ∣ x`.
 
 ## Main results
 
@@ -65,6 +69,10 @@ When `algebraMap R A` is injective, the submodule `1 = R · 1` of `A` is a copy 
 * `Submodule.span_singleton_mul_span_singleton_inv` and
   `Submodule.span_singleton_inv_mul_span_singleton`: the spans of a unit `u` and of `u⁻¹` multiply
   to `1` in either order.
+* `Submodule.algebraMap_mem_span_singleton_algebraMap_iff`: along an injective `algebraMap`,
+  `algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x`.
+* `Subring.mem_one_submodule_iff`: for a subring `R` of `K`, the submodule `(1 : Submodule R K)`
+  consists of the elements of `R`.
 -/
 
 public section
@@ -169,7 +177,49 @@ theorem span_singleton_inv_mul_span_singleton (u : Aˣ) :
     span R {((u⁻¹ : Aˣ) : A)} * span R {(u : A)} = 1 := by
   rw [span_mul_span, Set.singleton_mul_singleton, Units.inv_mul, one_eq_span]
 
+/-- Along an injective `algebraMap`, `algebraMap R A x ∈ R ∙ algebraMap R A t` is divisibility
+`t ∣ x`. -/
+theorem algebraMap_mem_span_singleton_algebraMap_iff
+    (hinj : Function.Injective (algebraMap R A)) {t x : R} :
+    algebraMap R A x ∈ R ∙ algebraMap R A t ↔ t ∣ x := by
+  rw [mem_span_singleton]
+  refine ⟨fun ⟨r, hr⟩ ↦ ⟨r, hinj ?_⟩, fun ⟨r, hr⟩ ↦ ⟨r, ?_⟩⟩
+  · rw [← hr, Algebra.smul_def, ← map_mul, mul_comm]
+  · rw [hr, Algebra.smul_def, ← map_mul, mul_comm]
+
 end Algebra
+
+section Ring
+
+variable {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+
+/-- The multiples `r • algebraMap R A t` lie in the image of `algebraMap R A`. -/
+theorem mem_range_of_mem_span_singleton_algebraMap {t : R} {x : A}
+    (hx : x ∈ R ∙ algebraMap R A t) : x ∈ (algebraMap R A).range := by
+  obtain ⟨r, rfl⟩ := mem_span_singleton.1 hx
+  exact ⟨r * t, by simp [Algebra.smul_def]⟩
+
+/-- `algebraMap R A t` times an element of the image of `algebraMap R A` is a multiple of
+`algebraMap R A t`. -/
+theorem algebraMap_mul_mem_span_singleton_algebraMap {t : R} {x : A}
+    (hx : x ∈ (algebraMap R A).range) : algebraMap R A t * x ∈ R ∙ algebraMap R A t := by
+  obtain ⟨r, rfl⟩ := hx
+  exact mem_span_singleton.2 ⟨r, by rw [Algebra.smul_def, Algebra.commutes]⟩
+
+end Ring
+
+end Submodule
+
+/-- An element of `K` lies in the submodule `1` of `K` over a subring `R` exactly when it lies
+in `R`. -/
+@[simp high]
+theorem Subring.mem_one_submodule_iff {K : Type*} [CommRing K] {R : Subring K} {a : K} :
+    a ∈ (1 : Submodule R K) ↔ a ∈ R :=
+  Submodule.mem_one.trans
+    ⟨fun ⟨y, hy⟩ ↦ by rw [← hy, Algebra.algebraMap_ofSubsemiring_apply]; exact y.property,
+      fun h ↦ ⟨⟨a, h⟩, Algebra.algebraMap_ofSubsemiring_apply _ _⟩⟩
+
+namespace Submodule
 
 section CommSemiring
 

@@ -78,19 +78,18 @@ theorem forall_nondegenerate_extendScalars_residueField_iff
         (Set.range fun j ↦ pderiv j (dehomogenize i Q.toMvPolynomial))) = ⊤ := by
   have hmap (i : Fin (n + 1)) (p : PrimeSpectrum R) :
       (Ideal.span (insert (dehomogenize i Q.toMvPolynomial)
-        (Set.range fun j ↦ pderiv j (dehomogenize i Q.toMvPolynomial)))).map
-          (MvPolynomial.map (algebraMap R p.asIdeal.ResidueField)) =
+        (Set.range fun j ↦ pderiv j (dehomogenize i Q.toMvPolynomial)))).fiberIdeal p =
       Ideal.span (insert (dehomogenize i (Q.extendScalars p.asIdeal.ResidueField).toMvPolynomial)
         (Set.range fun j ↦
           pderiv j (dehomogenize i (Q.extendScalars p.asIdeal.ResidueField).toMvPolynomial))) := by
-    simp only [Ideal.map_span, Set.image_insert_eq, ← Set.range_comp, Function.comp_def,
+    simp only [Ideal.fiberIdeal_span, Set.image_insert_eq, ← Set.range_comp, Function.comp_def,
       ← pderiv_map, TauCeti.map_dehomogenize, toMvPolynomial_extendScalars]
   have hf (p : PrimeSpectrum R) :=
     (Q.extendScalars p.asIdeal.ResidueField).nondegenerate_iff_forall_exists_aeval_pderiv_ne_zero
       (AlgebraicClosure p.asIdeal.ResidueField)
   simp_rw [hf, MvPolynomial.IsHomogeneous.forall_exists_aeval_pderiv_ne_zero_iff
     (QuadraticMap.toMvPolynomial_isHomogeneous _)]
-  conv_rhs => intro i; rw [Ideal.eq_top_iff_forall_map_residueField_eq_top]
+  conv_rhs => intro i; rw [Ideal.eq_top_iff_forall_fiberIdeal_eq_top]
   simp_rw [hmap]
   exact forall_comm
 

@@ -50,6 +50,8 @@ Galois group.
 
 * `TauCeti.commute_ofMulAction`: commuting actions on `X` give commuting permutation
   representations on `k[X]`.
+* `Representation.linHom_ofMulAction_apply_single`: the action on the linear maps out of `k[X]`,
+  evaluated at a basis vector.
 * `Representation.ofMulAction_comp_subtype`: restricting a permutation representation to a
   subgroup gives the permutation representation of the subgroup.
 * `Representation.IntertwiningMap.coeff_ofMulAction_single_smul`: the matrix entries of an
@@ -107,6 +109,15 @@ Galois group.
 -/
 
 public section
+
+/-- The action of `g` on a linear map `F : k[X] → V`, evaluated at a basis vector: the value at
+`[x]` is `g • F [g⁻¹ • x]`. -/
+theorem Representation.linHom_ofMulAction_apply_single {k G X V : Type*} [CommSemiring k] [Group G]
+    [MulAction G X] [AddCommMonoid V] [Module k V] (ρ : Representation k G V) (g : G)
+    (F : MonoidAlgebra k X →ₗ[k] V) (x : X) :
+    (Representation.ofMulAction k G X).linHom ρ g F (MonoidAlgebra.single x 1) =
+      ρ g (F (MonoidAlgebra.single (g⁻¹ • x) 1)) := by
+  simp [Representation.linHom_apply, Representation.ofMulAction_single]
 
 namespace TauCeti
 

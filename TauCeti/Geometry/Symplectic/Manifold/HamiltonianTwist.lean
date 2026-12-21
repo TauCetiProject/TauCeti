@@ -14,6 +14,10 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Dynamics.PeriodicPts.LocalPerturbation
 import TauCeti.Geometry.Symplectic.Flux.CompactSupport.Chart
 import TauCeti.Geometry.Symplectic.Hamiltonian.RadialTwist
+import TauCeti.Geometry.Symplectic.Hamiltonian.ReturnMapPerturbation
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Analysis.Calculus.FDeriv.Perturbation
+import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Geometry.Symplectic.Manifold.ReturnMapPerturbation
 
 /-!
@@ -55,6 +59,16 @@ through `dκ_p` (`PartialDiffeomorph.exists_pos_continuousLinearEquiv_forall_has
 Only countably many angles make some nonzero power of the perturbed return map have the eigenvalue
 `1` (`TauCeti.exists_forall_isNondegenerateFixedPt_iterate_comp`).
 
+**Small twists.** When a twist has to keep properties reached before, as in an induction over the
+periods that makes all periodic points up to a cutoff nondegenerate, it has to be small. The twist
+by a small angle is close to the identity in `C¹`, read in a chart fixed before the angle is chosen
+(`TauCeti.exists_hamiltonianFlow_eventuallyEq_rotation`), and the countably many degenerate angles
+leave arbitrarily small admissible ones
+(`IsSymplectic.exists_partialDiffeomorph_forall_exists_mem_compactHamiltonianGroup`). The chart
+is the Darboux chart into `ℂ` read in the model space `E` through a linear isomorphism, as the
+properties stable under perturbations in charts (`TauCeti.IsStableUnderChartPerturbation`) are
+measured in charts with values in `E`.
+
 ## Main results
 
 * `IsSymplectic.exists_continuousLinearEquiv_forall_exists_mem_compactHamiltonianGroup`:
@@ -65,6 +79,10 @@ Only countably many angles make some nonzero power of the perturbed return map h
 * `IsSymplectic.exists_mem_compactHamiltonianGroup_forall_isNondegenerateFixedPt_iterate`: one
   compactly supported Hamiltonian diffeomorphism makes finitely many periodic orbits nondegenerate
   in all iterates at once.
+* `IsSymplectic.exists_partialDiffeomorph_forall_exists_mem_compactHamiltonianGroup`: such a twist
+  can be taken arbitrarily close to the identity in `C¹` in a chart fixed beforehand, so that it
+  keeps any property stable under perturbations in charts
+  (`TauCeti.IsStableUnderChartPerturbation`).
 
 ## References
 
@@ -188,6 +206,145 @@ theorem IsSymplectic.exists_mem_compactHamiltonianGroup_isNondegenerateFixedPt_i
     hσ.exists_continuousLinearEquiv_forall_exists_mem_compactHamiltonianGroup hE hU hpU
   exact exists_forall_isNondegenerateFixedPt_iterate_comp (· ∈ SmoothForm.compactHamiltonianGroup σ)
     hk hp hA hdet hφ horb L hL
+
+/-- A smooth Hamiltonian on `ℂ` vanishing at distance at least `r` from `0`, with the closed disc of
+radius `r` inside the target of a Darboux chart `κ` to `ℂ`, has a time-one map that is, read
+through `κ`, an element of `Ham_c(M, σ)` equal to the identity outside the preimage of that disc. -/
+private theorem exists_mem_compactHamiltonianGroup_of_forall_le_norm [FiniteDimensional ℝ E]
+    {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic) {κ : PartialDiffeomorph I 𝓘(ℝ, ℂ) M ℂ ∞}
+    (hκσ : ∀ x ∈ κ.source, ∀ v w : TangentSpace I x,
+      σ.eval₂ x v w = stdComplexSymplecticForm (mvfderiv I κ x v) (mvfderiv I κ x w))
+    {r : ℝ} (hr : Metric.closedBall (0 : ℂ) r ⊆ κ.target) {H : ℂ → ℝ} (hHc : ContDiff ℝ ∞ H)
+    (hHs : HasCompactSupport H) (hH0 : ∀ w, r ≤ ‖w‖ → H w = 0) {K : NNReal}
+    (hX : LipschitzWith K (stdComplexSymplecticForm.hamiltonianVectorField H)) :
+    ∃ Φ ∈ SmoothForm.compactHamiltonianGroup σ,
+      (∀ x ∉ κ.symm '' Metric.closedBall 0 r, Φ x = x) ∧
+        ∀ x ∈ κ.source, Φ x = κ.symm (stdComplexSymplecticForm.hamiltonianFlow H hX 1 (κ x)) := by
+  have hHB : tsupport H ⊆ Metric.closedBall 0 r := closure_minimal (fun w hw ↦ by
+    by_contra hwB
+    exact hw (hH0 w (not_le.1 (mt mem_closedBall_zero_iff.2 hwB)).le))
+    Metric.isClosed_closedBall
+  obtain ⟨Φ, hΦ, hΦS, hΦκ⟩ :=
+    hσ.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow hκσ hHc hHs (hHB.trans hr) hX 1
+  exact ⟨Φ, hΦ, fun x hx ↦ hΦS x fun h ↦ hx (image_mono hHB h), hΦκ⟩
+
+/-- **Small Hamiltonian twists in a chart.** On a boundaryless symplectic surface, for a point `p`
+and an open neighbourhood `U` of `p`, there are an identification `L'` of `T_p M` with `ℂ`, a smooth
+chart `κ` with values in the model space `E` and a compact set `L ⊆ U` inside its source such
+that, for every `ε > 0` and every small enough angle `θ > 0`, some element `Φ` of `Ham_c(M, σ)`, the
+identity outside `L` and read through `κ` as a map `ψ` within `ε` of the identity in value and
+derivative, fixes `p` and has derivative at `p` the rotation by `θ` read through `L'`. It is the
+time-one map of a radial Hamiltonian in Darboux coordinates at `p`
+(`TauCeti.exists_hamiltonianFlow_eventuallyEq_rotation`), read in `E` through a linear isomorphism
+with `ℂ`. -/
+private theorem exists_forall_exists_mem_compactHamiltonianGroup_hasMFDerivAt
+    [FiniteDimensional ℝ E] {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic) (hE : finrank ℝ E = 2)
+    {p : M} {U : Set M}
+    (hU : IsOpen U) (hpU : p ∈ U) :
+    ∃ (L' : TangentSpace I p ≃L[ℝ] ℂ) (κ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) (L : Set M),
+      IsCompact L ∧ L ⊆ U ∧ L ⊆ κ.source ∧ ∀ ε > 0, ∃ δ > 0, ∀ θ : ℝ, 0 < θ → θ < δ →
+        ∃ Φ ∈ SmoothForm.compactHamiltonianGroup σ, ∃ ψ : E → E,
+          (∀ x ∉ L, Φ x = x) ∧ (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) ∧
+          (∀ z, ‖ψ z - z‖ ≤ ε) ∧ (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ E‖ ≤ ε) ∧
+          Φ p = p ∧ HasMFDerivAt I I Φ p ((L'.symm : ℂ →L[ℝ] TangentSpace I p).comp
+            ((exp (θ * Complex.I) • ContinuousLinearMap.id ℝ ℂ).comp
+              (L' : TangentSpace I p →L[ℝ] ℂ))) := by
+  have hfr : finrank ℝ ℂ = finrank ℝ E := by rw [Complex.finrank_real_complex, hE]
+  -- Darboux coordinates `κ'` at `p`, with values in `ℂ` and its standard area form.
+  obtain ⟨κ', hpκ, hκp, hκσ⟩ :=
+    hσ.exists_darbouxChart_of_symplecticForm_of_finrank_eq hfr stdComplexSymplecticForm p
+  obtain ⟨ρ, hρ, hρV, L', hL'⟩ := κ'.exists_pos_continuousLinearEquiv_forall_hasMFDerivAt_rotation
+    (ContinuousLinearEquiv.refl ℝ ℂ) hpκ hκp hU hpU
+  simp only [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl', id_eq] at hρV hL'
+  obtain ⟨C, hC⟩ := exists_hamiltonianFlow_eventuallyEq_rotation (ι := Unit) (p := fun _ ↦ 0)
+    (half_pos hρ) (Subsingleton.pairwise)
+  -- The chart `κ = e ∘ κ'` with values in `E`, and the compact set `L` over the disc `B` of radius
+  -- `ρ / 2`.
+  set e : ℂ ≃L[ℝ] E := ContinuousLinearEquiv.ofFinrankEq hfr
+  set κ := κ'.trans (e.toPartialDiffeomorph (n := ∞))
+  have hκs : κ.source = κ'.source := κ'.trans_toPartialDiffeomorph_source e
+  set B : Set ℂ := Metric.closedBall 0 (ρ / 2)
+  have hBρ (z : ℂ) (hz : z ∈ B) : ‖z‖ < ρ := (mem_closedBall_zero_iff.1 hz).trans_lt (by linarith)
+  have hBt : B ⊆ κ'.target := fun z hz ↦ (hρV z (hBρ z hz)).1
+  set L := κ'.symm '' B
+  have hLc : IsCompact L :=
+    (isCompact_closedBall _ _).image_of_continuousOn (κ'.symm.contMDiffOn.continuousOn.mono hBt)
+  refine ⟨L', κ, L, hLc, image_subset_iff.2 fun z hz ↦ (hρV z (hBρ z hz)).2,
+    hκs ▸ image_subset_iff.2 fun z hz ↦ κ'.map_target (hBt hz), fun ε hε ↦ ?_⟩
+  -- Angles below `δ` make the twist, read through `e`, `ε`-close to the identity.
+  have hsmall : ∀ᶠ D in 𝓝 (0 : ℝ), ‖(e : ℂ →L[ℝ] E)‖ * (C * D * (ρ / 2)) < ε ∧
+      ‖(e : ℂ →L[ℝ] E)‖ * ‖(e.symm : E →L[ℝ] ℂ)‖ * (Real.exp (C * D) - 1) < ε := by
+    have h₁ : Continuous fun D : ℝ ↦ ‖(e : ℂ →L[ℝ] E)‖ * (C * D * (ρ / 2)) := by fun_prop
+    have h₂ : Continuous fun D : ℝ ↦
+        ‖(e : ℂ →L[ℝ] E)‖ * ‖(e.symm : E →L[ℝ] ℂ)‖ * (Real.exp (C * D) - 1) := by fun_prop
+    exact (h₁.continuousAt.eventually_lt continuousAt_const (by simpa using hε)).and
+      (h₂.continuousAt.eventually_lt continuousAt_const (by simpa using hε))
+  obtain ⟨δ, hδ, hδP⟩ := Metric.eventually_nhds_iff.1 hsmall
+  refine ⟨δ, hδ, fun θ hθ0 hθδ ↦ ?_⟩
+  obtain ⟨hθ₁, hθ₂⟩ := hδP (show dist θ 0 < δ by
+    rwa [dist_zero_right, Real.norm_of_nonneg hθ0.le])
+  obtain ⟨H, hHc, hHs, hH0, ⟨K, hX⟩, hψ⟩ := hC fun _ ↦ θ
+  obtain ⟨hrot, -, hbd⟩ := hψ hX
+  obtain ⟨hdisp, hderiv⟩ := hbd θ hθ0.le fun _ ↦ (abs_of_pos hθ0).le
+  -- The Hamiltonian vanishes off `B`, so its flow is an element `Φ` of `Ham_c(M, σ)`.
+  obtain ⟨Φ, hΦ, hΦL, hΦκ⟩ := exists_mem_compactHamiltonianGroup_of_forall_le_norm hσ hκσ hBt hHc
+    hHs (fun w hw ↦ hH0 w fun _ ↦ by simpa using hw) hX
+  set ψ₀ := stdComplexSymplecticForm.hamiltonianFlow H hX 1
+  -- Near `p` the twist is the rotation by `θ` in the coordinates `κ'`.
+  have hΦrot : ⇑Φ =ᶠ[𝓝 p] fun x ↦ κ'.symm (exp (θ * Complex.I) * κ' x) := by
+    filter_upwards [κ'.open_source.mem_nhds hpκ,
+      (hκp ▸ (κ'.continuousAt hpκ).tendsto : Tendsto κ' (𝓝 p) (𝓝 0)).eventually (hrot ())]
+      with x hx hxr
+    simp [hΦκ x hx, ψ₀, hxr, mul_comm]
+  refine ⟨Φ, hΦ, ⇑e ∘ ψ₀ ∘ ⇑e.symm, hΦL,
+    fun x hx ↦ ?_, fun z ↦ ?_, fun z ↦ ?_, hL' θ Φ hΦrot⟩
+  · rw [hκs] at hx
+    rw [hΦκ x hx]
+    simp [κ]
+  · exact (e.norm_apply_apply_symm_sub_le (fun w ↦ by simpa using hdisp w) z).trans hθ₁.le
+  · exact (e.norm_fderiv_comp_comp_symm_sub_id_le hderiv z).trans ((Eq.le (by ring)).trans hθ₂.le)
+
+/-- **A small Hamiltonian twist in a chart makes a periodic orbit nondegenerate in all
+iterates.** Let `(M, σ)` be a boundaryless symplectic surface, `p` a periodic point of period
+`k > 0` of a map `φ`, continuous along the orbit, whose linearized return map `A` has determinant
+one, and `U` an open neighbourhood of `p` containing no other point of the orbit. There are a
+smooth chart `κ` of `M` with values in the model space `E` and a compact set `L ⊆ U` inside its
+source such that, for every `ε > 0`, some element `Φ` of the compactly supported Hamiltonian
+group `Ham_c(M, σ)` (`TauCeti.SmoothForm.compactHamiltonianGroup`), the identity outside `L` and
+read through `κ` as a map `ψ` of `E` within `ε` of the identity in value and derivative, fixes `p`
+and makes `p` a nondegenerate fixed point of `(φ ∘ Φ)^[k * n]` for every `n > 0`.
+
+The chart and the compact set are chosen before `ε`, so the smallness of the twist can be measured
+against any finitely many conditions that hold for perturbations small enough in this chart, such
+as properties stable under perturbations in charts (`TauCeti.IsStableUnderChartPerturbation`).
+The twist rotates a small disc about `p` in Darboux coordinates by an angle `θ` outside the
+countable set of angles that leave the orbit degenerate
+(`TauCeti.exists_countable_forall_isNondegenerateFixedPt_iterate_comp`), with `θ` so small that the
+twist is `ε`-close to the identity. -/
+theorem IsSymplectic.exists_partialDiffeomorph_forall_exists_mem_compactHamiltonianGroup
+    [FiniteDimensional ℝ E] {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic)
+    (hE : finrank ℝ E = 2) {φ : M → M} {p : M} {k : ℕ} (hk : 0 < k) (hp : φ^[k] p = p)
+    {A : TangentSpace I p →L[ℝ] TangentSpace I p} (hA : HasMFDerivAt I I φ^[k] p A)
+    (hdet : LinearMap.det (A : TangentSpace I p →ₗ[ℝ] TangentSpace I p) = 1)
+    (hφ : ∀ j < k, ContinuousAt φ (φ^[j] p)) {U : Set M} (hU : IsOpen U) (hpU : p ∈ U)
+    (horb : ∀ j, 0 < j → j < k → φ^[j] p ∉ U) :
+    ∃ (κ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) (L : Set M), IsCompact L ∧ L ⊆ U ∧
+      L ⊆ κ.source ∧ ∀ ε > 0, ∃ Φ ∈ SmoothForm.compactHamiltonianGroup σ, ∃ ψ : E → E,
+        (∀ x ∉ L, Φ x = x) ∧ (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) ∧
+        (∀ z, ‖ψ z - z‖ ≤ ε) ∧ (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ E‖ ≤ ε) ∧
+        Φ p = p ∧ ∀ n, 0 < n → IsNondegenerateFixedPt I (φ ∘ Φ)^[k * n] p := by
+  obtain ⟨L', κ, L, hLc, hLU, hLκ, htw⟩ :=
+    exists_forall_exists_mem_compactHamiltonianGroup_hasMFDerivAt hσ hE hU hpU
+  -- The angles leaving the orbit degenerate are countably many.
+  obtain ⟨S, hS, hSn⟩ := exists_countable_forall_isNondegenerateFixedPt_iterate_comp hk hp hA hdet
+    hφ L'
+  refine ⟨κ, L, hLc, hLU, hLκ, fun ε hε ↦ ?_⟩
+  obtain ⟨δ, hδ, hδtw⟩ := htw ε hε
+  obtain ⟨θ, hθS, hθ0, hθδ⟩ := (hS.dense_compl ℝ).exists_between hδ
+  obtain ⟨Φ, hΦ, ψ, hΦL, hΦκ, h₀, h₁, hΦp, hΦd⟩ := hδtw θ hθ0 hθδ
+  -- The twist is the identity near the other points of the orbit, which lie outside `L`.
+  refine ⟨Φ, hΦ, ψ, hΦL, hΦκ, h₀, h₁, hΦp, hSn θ hθS Φ hΦp (fun j hj hjk ↦ ?_) hΦd⟩
+  exact eventually_of_mem (hLc.isClosed.isOpen_compl.mem_nhds fun h ↦ horb j hj hjk (hLU h)) hΦL
 
 /-- The inductive step of
 `IsSymplectic.exists_mem_compactHamiltonianGroup_forall_isNondegenerateFixedPt_iterate`. Let `O`
