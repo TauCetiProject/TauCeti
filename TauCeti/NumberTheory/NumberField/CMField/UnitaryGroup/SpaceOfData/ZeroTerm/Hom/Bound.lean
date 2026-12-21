@@ -21,6 +21,8 @@ of both points and of the choice of characters and family.
 
 The estimate in `TauCeti.IsotropicSplitting.exists_tsum_enorm_apply_homSlice_pairWeilRep_le`
 allows the reindexing `x ↦ δ x` when moving the target point by a rational isometry `δ`.
+`TauCeti.IsotropicSplitting.summable_norm_homSlice_inv_frame_mul_map` records the summability of
+the norms of the slices themselves.
 
 ## Attribution
 
@@ -28,7 +30,9 @@ Adapted from the estimate for the moved datum in
 `New.Space.Splitting.exists_tsum_thetaTerm_le` in `src/Lib/Weil/DualPair/ThetaIntegrals.lean`
 (lines 142–162) of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
-descended from https://github.com/lsernau/grh-lean).
+descended from https://github.com/lsernau/grh-lean). The summability of the slices is the
+domination step of `New.Exchange.hasSum_constTermAt` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean`
+of the same repository and commit.
 -/
 
 public section
@@ -89,5 +93,20 @@ theorem exists_tsum_enorm_apply_homSlice_pairWeilRep_le
       gcongr
       exact ρ.le_opENorm f
     _ = _ := by simp only [ρ, ENNReal.coe_mul, eNorm_eq_nnNorm, mul_assoc]
+
+include h₄ h₇ in
+/-- **Summability of the matrix slices.** If the slices of the induced splitting obey the mixed
+law, the norms `‖f[x_T⁻¹ ξ]‖` of the matrix slices of `f` along the rational `n′ × p` matrices `ξ`
+are summable. -/
+theorem summable_norm_homSlice_inv_frame_mul_map
+    (hD : (D.homSource T).IsMixedLaw W ((D.homSource T).slice W μ θ θ₀))
+    (f : W.spaceOfData (pairSigns s' s)) :
+    Summable fun ξ : Matrix n' p E ↦ ‖D.homSlice T W μ θ θ₀
+      (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
+        ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f‖ := by
+  have hv : Function.Injective fun ξ : Matrix n' p E ↦ vec ξᵀ :=
+    vec_bijective.injective.comp (transposeAddEquiv n' p E).injective
+  refine (hD.summable_norm_rationalVectors W h₄ h₇ f).comp_injective hv |>.congr fun ξ ↦ ?_
+  simp only [Function.comp_apply, homSlice_inv_frame_mul_map]
 
 end TauCeti.IsotropicSplitting
