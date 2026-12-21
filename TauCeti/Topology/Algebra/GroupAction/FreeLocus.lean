@@ -72,11 +72,6 @@ instance freeLocus.instContinuousConstSMul [TopologicalSpace X] [ContinuousConst
     ContinuousConstSMul G (freeLocus G X) :=
   Topology.IsInducing.subtypeVal.continuousConstSMul id rfl
 
-/-- A properly discontinuous action remains properly discontinuous on its free locus. -/
-instance freeLocus.instProperlyDiscontinuousSMul [TopologicalSpace X]
-    [ProperlyDiscontinuousSMul G X] : ProperlyDiscontinuousSMul G (freeLocus G X) :=
-  SubMulAction.properlyDiscontinuousSMul (freeLocus G X)
-
 /-- The orbit space of the free locus of a continuous action on a second countable space is
 second countable. -/
 instance freeLocus.instSecondCountableTopologyQuotient [TopologicalSpace X]

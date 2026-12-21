@@ -160,6 +160,7 @@ theorem coe_orbitRelQuotient_symm :
     ⇑(e.orbitRelQuotient hinj hfree).toOpenPartialHomeomorph.symm =
       Quotient.mk (MulAction.orbitRel G M) ∘ e.toOpenPartialHomeomorph.symm ∘
         Prod.map (invFunOn (Quotient.mk (MulAction.orbitRel G N)) e.baseSet) id := by
+  have : Nonempty N := ⟨φ (Classical.arbitrary M)⟩
   funext ⟨y, f⟩
   simp [orbitRelQuotient, OpenPartialHomeomorph.trans'_symm_apply]
 
