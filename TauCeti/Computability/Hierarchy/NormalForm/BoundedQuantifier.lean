@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Computability.Hierarchy.NormalForm.Boolean
 public import TauCeti.Computability.Hierarchy.NormalForm.Prefix.BoundedQuantifier
 public import TauCeti.Computability.Hierarchy.NormalForm.Substitution
 import Mathlib.Computability.Primrec.List
@@ -114,86 +115,66 @@ private theorem eval_adaptListBase (O : ℕ →. ℕ) (p : QuantifierPrefix) (l 
   simpa [adaptListBase, encode_prod_val] using
     (Code.exists_code_of_computable₂ primrec_adaptList.to_comp).choose_spec O p (l, y)
 
-private noncomputable def boundedLoopCode (init : Code) (combine : Code → Code → Code)
-    (p : QuantifierPrefix) (c : Code) : Code :=
-  let step := combine (Code.comp .right .right)
+private noncomputable def boundedLoopCode (p : QuantifierPrefix) (c : Code) : Code :=
+  let step := Code.boolAnd (Code.comp .right .right)
     (Code.comp c (Code.comp (Code.curry adaptListBase (encode p))
       (Code.pair .left (Code.comp .left .right))))
-  Code.comp (Code.prec init step)
+  Code.comp (Code.prec (Code.comp .succ .zero) step)
     (Code.pair (Code.pair .left .right) (Code.curry headDropBase p.depth))
 
-private theorem primrec₂_boundedLoopCode {init : Code} {combine : Code → Code → Code}
-    (hcomb : Primrec₂ combine) : Primrec₂ (boundedLoopCode init combine) := by
+private theorem primrec₂_boundedLoopCode : Primrec₂ boundedLoopCode := by
   have hstep : Primrec₂ fun (p : QuantifierPrefix) (c : Code) =>
-      combine (Code.comp .right .right)
+      Code.boolAnd (Code.comp .right .right)
         (Code.comp c (Code.comp (Code.curry adaptListBase (encode p))
           (Code.pair .left (Code.comp .left .right)))) :=
-    (hcomb.comp (Primrec.const (Code.comp .right .right))
+    (Code.primrec₂_boolAnd.comp (Primrec.const (Code.comp .right .right))
       (Code.primrec₂_comp.comp Primrec.snd
         (Code.primrec₂_comp.comp
           ((Code.primrec₂_curry.comp (Primrec.const adaptListBase) Primrec.encode).comp Primrec.fst)
           (Primrec.const (Code.pair .left (Code.comp .left .right)))))).to₂
   exact (Code.primrec₂_comp.comp
-    (Code.primrec₂_prec.comp (Primrec.const init) hstep)
+    (Code.primrec₂_prec.comp (Primrec.const (Code.comp .succ .zero)) hstep)
     (Code.primrec₂_pair.comp (Primrec.const (Code.pair .left .right))
       ((Code.primrec₂_curry.comp (Primrec.const headDropBase) Primrec.id).comp
         (QuantifierPrefix.primrec_depth.comp Primrec.fst)))).to₂
 
-private theorem eval_comp_pair {O : ℕ →. ℕ} {f c₁ c₂ : Code} {n a b : ℕ}
-    (h₁ : a ∈ Code.eval O c₁ n) (h₂ : b ∈ Code.eval O c₂ n) :
-    Code.eval O (Code.comp f (Code.pair c₁ c₂)) n = Code.eval O f (Nat.pair a b) := by
-  rw [Code.eval_comp, Code.eval_pair_of_left_eq_some (Part.eq_some_iff.2 h₁),
-    Part.eq_some_iff.2 h₂, Part.map_some, PFun.some_bind]
-
-private theorem eval_prec_boundedLoop {O : ℕ →. ℕ} {init : Code} {combine : Code → Code → Code}
-    {initB : Bool} {fb : Bool → Bool → Bool}
-    (hinit : ∀ O a, Code.eval O init a = Part.some (encode initB))
-    (hcomb : ∀ (O : ℕ →. ℕ) (c₁ c₂ : Code) (n : ℕ) (b₁ b₂ : Bool),
-      encode b₁ ∈ Code.eval O c₁ n → encode b₂ ∈ Code.eval O c₂ n →
-      Code.eval O (combine c₁ c₂) n = Part.some (encode (fb b₁ b₂)))
-    (p : QuantifierPrefix) (c : Code) (l : List ℕ) (v : ℕ → Bool) (acc : ℕ → Bool)
-    (hacc0 : acc 0 = initB) (haccS : ∀ k, acc (k + 1) = fb (acc k) (v k)) (m : ℕ)
+private theorem eval_prec_boundedLoop {O : ℕ →. ℕ} (p : QuantifierPrefix) (c : Code)
+    (l : List ℕ) (v : ℕ → Bool) (m : ℕ)
     (hv : ∀ y < m, encode (v y) ∈ Code.eval O c (encode (adaptList p l y))) :
     ∀ k ≤ m,
-      Code.eval O (Code.prec init (combine (Code.comp .right .right)
+      Code.eval O (Code.prec (Code.comp .succ .zero) (Code.boolAnd (Code.comp .right .right)
         (Code.comp c (Code.comp (Code.curry adaptListBase (encode p))
           (Code.pair .left (Code.comp .left .right)))))) (Nat.pair (encode l) k) =
-        Part.some (encode (acc k)) := by
+        Part.some (encode ((List.range k).all v)) := by
   intro k hk
   induction k with
-  | zero => simp [Code.eval_prec_zero, hinit, hacc0]
+  | zero => simp [Code.eval_prec_zero, Code.eval_comp, Code.eval_zero, Code.eval_succ]
   | succ k ih =>
     have hprev := ih (Nat.le_of_succ_le hk)
-    let arg := Nat.pair (encode l) (Nat.pair k (encode (acc k)))
-    have hacc : encode (acc k) ∈ Code.eval O (Code.comp .right .right) arg := by
+    let arg := Nat.pair (encode l) (Nat.pair k (encode ((List.range k).all v)))
+    have hacc : encode ((List.range k).all v) ∈ Code.eval O (Code.comp .right .right) arg := by
       simp [arg, Code.eval_comp, Code.eval_right]
     have hcur : encode (v k) ∈ Code.eval O (Code.comp c (Code.comp
         (Code.curry adaptListBase (encode p)) (Code.pair .left (Code.comp .left .right)))) arg := by
       have hleft : encode l ∈ Code.eval O .left arg := by simp [arg, Code.eval_left]
       have hidx : k ∈ Code.eval O (Code.comp .left .right) arg := by
         simp [arg, Code.eval_comp, Code.eval_right, Code.eval_left]
-      rw [Code.eval_comp, eval_comp_pair hleft hidx, Code.eval_curry, eval_adaptListBase,
+      rw [Code.eval_comp, Code.eval_comp_pair hleft hidx, Code.eval_curry, eval_adaptListBase,
         PFun.some_bind]
       exact hv k hk
     rw [Code.eval_prec_succ, hprev]
-    simp [arg, hcomb O _ _ _ _ _ hacc hcur, haccS]
+    simp [arg, Code.eval_boolAnd O _ _ _ _ _ hacc hcur, List.range_succ]
 
-private theorem eval_boundedLoopCode {O : ℕ →. ℕ} {init : Code} {combine : Code → Code → Code}
-    {initB : Bool} {fb : Bool → Bool → Bool}
-    (hinit : ∀ O a, Code.eval O init a = Part.some (encode initB))
-    (hcomb : ∀ (O : ℕ →. ℕ) (c₁ c₂ : Code) (n : ℕ) (b₁ b₂ : Bool),
-      encode b₁ ∈ Code.eval O c₁ n → encode b₂ ∈ Code.eval O c₂ n →
-      Code.eval O (combine c₁ c₂) n = Part.some (encode (fb b₁ b₂)))
-    (p : QuantifierPrefix) (c : Code) (l : List ℕ) (v : ℕ → Bool) (acc : ℕ → Bool)
-    (hacc0 : acc 0 = initB) (haccS : ∀ k, acc (k + 1) = fb (acc k) (v k))
+private theorem eval_boundedLoopCode {O : ℕ →. ℕ} (p : QuantifierPrefix) (c : Code)
+    (l : List ℕ) (v : ℕ → Bool)
     (hv : ∀ y < (l.drop p.depth).headI, encode (v y) ∈ Code.eval O c (encode (adaptList p l y))) :
-    Code.eval O (boundedLoopCode init combine p c) (encode l) =
-      Part.some (encode (acc (l.drop p.depth).headI)) := by
+    Code.eval O (boundedLoopCode p c) (encode l) =
+      Part.some (encode ((List.range (l.drop p.depth).headI).all v)) := by
   have hhead :
       (l.drop p.depth).headI ∈ Code.eval O (Code.curry headDropBase p.depth) (encode l) := by
     rw [Code.eval_curry, eval_headDropBase]; exact Part.mem_some _
-  rw [boundedLoopCode, eval_comp_pair (Code.eval_pair_left_right _ ▸ Part.mem_some _) hhead]
-  exact eval_prec_boundedLoop hinit hcomb p c l v acc hacc0 haccS _ hv _ le_rfl
+  rw [boundedLoopCode, Code.eval_comp_pair (Code.eval_pair_left_right _ ▸ Part.mem_some _) hhead]
+  exact eval_prec_boundedLoop p c l v _ hv _ le_rfl
 
 private theorem holds_of_evalList_bound {Z : Set ℕ} {nf nf' : NormalFormCode}
     (har : nf'.arity = nf.arity) (ha : nf.arity ≠ 0) (x : Fin nf'.arity → ℕ)
@@ -210,10 +191,11 @@ private theorem holds_of_evalList_bound {Z : Set ℕ} {nf nf' : NormalFormCode}
     simpa [List.drop_one] using List.ofFn_update x' ⟨0, hk⟩ y
   have hcons : List.ofFn x' = x' ⟨0, hk⟩ :: (List.ofFn x').tail := by
     simpa [Function.update_eq_self] using hupd (x' ⟨0, hk⟩)
+  have hx0 : x' ⟨0, hk⟩ = x ⟨0, by rw [har]; exact hk⟩ := by
+    simp only [x', Function.comp_apply, Fin.cast_mk]
   have hx' : x ∘ Fin.cast har.symm = x' := rfl
-  rw [holds_iff, hcast, hcons, heval _ _ (by simp [← hcons])]
+  rw [holds_iff, hcast, hcons, heval _ _ (by simp [← hcons]), hx0]
   simp only [holds_iff, hx', hupd]
-  rfl
 
 private theorem holds_of_evalList_codeBound {Z : Set ℕ} {nf nf' : NormalFormCode}
     (har : nf'.arity + 1 = nf.arity) (x : Fin nf'.arity → ℕ)
@@ -228,14 +210,12 @@ private theorem holds_of_evalList_codeBound {Z : Set ℕ} {nf nf' : NormalFormCo
 /-- Effective strict bounded universal quantification `∀ y < b`: keeps the quantifier prefix and
 arity of `nf`, replacing the first free variable `b` by the bound on `y`. -/
 noncomputable def forallLt (nf : NormalFormCode) : NormalFormCode :=
-  ⟨nf.quantifiers, nf.arity,
-    boundedLoopCode (Code.comp .succ .zero) Code.boolAnd nf.quantifiers nf.matrix⟩
+  ⟨nf.quantifiers, nf.arity, boundedLoopCode nf.quantifiers nf.matrix⟩
 
 /-- Effective strict bounded existential quantification `∃ y < b`: keeps the quantifier prefix
 and arity of `nf`, replacing the first free variable `b` by the bound on `y`. -/
 noncomputable def existsLt (nf : NormalFormCode) : NormalFormCode :=
-  ⟨nf.quantifiers, nf.arity,
-    boundedLoopCode .zero Code.boolOr nf.quantifiers.dual nf.matrix⟩
+  nf.neg.forallLt.neg
 
 /-- `forallLt` preserves the quantifier prefix. -/
 @[simp] theorem quantifiers_forallLt (nf : NormalFormCode) :
@@ -246,43 +226,20 @@ noncomputable def existsLt (nf : NormalFormCode) : NormalFormCode :=
 
 /-- `existsLt` preserves the quantifier prefix. -/
 @[simp] theorem quantifiers_existsLt (nf : NormalFormCode) :
-    nf.existsLt.quantifiers = nf.quantifiers := (rfl)
+    nf.existsLt.quantifiers = nf.quantifiers := by simp [existsLt]
 
 /-- `existsLt` preserves the free-variable arity. -/
-@[simp] theorem arity_existsLt (nf : NormalFormCode) : nf.existsLt.arity = nf.arity := (rfl)
+@[simp] theorem arity_existsLt (nf : NormalFormCode) : nf.existsLt.arity = nf.arity := by
+  simp [existsLt]
 
 /-- Strict bounded universal quantification is primitive recursive on normal-form codes. -/
 theorem primrec_forallLt : Primrec forallLt :=
   primrec_mk.comp (primrec_quantifiers.pair (primrec_arity.pair
-    ((primrec₂_boundedLoopCode Code.primrec₂_boolAnd).comp primrec_quantifiers primrec_matrix)))
+    (primrec₂_boundedLoopCode.comp primrec_quantifiers primrec_matrix)))
 
 /-- Strict bounded existential quantification is primitive recursive on normal-form codes. -/
 theorem primrec_existsLt : Primrec existsLt :=
-  primrec_mk.comp (primrec_quantifiers.pair (primrec_arity.pair
-    ((primrec₂_boundedLoopCode Code.primrec₂_boolOr).comp
-      (QuantifierPrefix.primrec_dual.comp primrec_quantifiers) primrec_matrix)))
-
--- Shared matrix evaluation for `forallLt` and `existsLt` via `eval_boundedLoopCode`.
-private theorem IsValid.eval_loop_matrix {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
-    (init : Code) {combine : Code → Code → Code} (initB : Bool) {fb : Bool → Bool → Bool}
-    (hinit : ∀ O a, Code.eval O init a = Part.some (encode initB))
-    (hcomb : ∀ (O : ℕ →. ℕ) (c₁ c₂ : Code) (n : ℕ) (b₁ b₂ : Bool),
-      encode b₁ ∈ Code.eval O c₁ n → encode b₂ ∈ Code.eval O c₂ n →
-      Code.eval O (combine c₁ c₂) n = Part.some (encode (fb b₁ b₂)))
-    (acc : (ℕ → Bool) → ℕ → Bool)
-    (hacc0 : ∀ v, acc v 0 = initB) (haccS : ∀ v k, acc v (k + 1) = fb (acc v k) (v k))
-    (p : QuantifierPrefix) (hp : p.depth = nf.quantifiers.depth)
-    {l : List ℕ} (hl : l.length = nf.quantifiers.depth + nf.arity) :
-    ∃ v : ℕ → Bool,
-      (∀ y < (l.drop p.depth).headI,
-        encode (v y) ∈ Code.eval Z.oracle nf.matrix (encode (adaptList p l y))) ∧
-      Code.eval Z.oracle (boundedLoopCode init combine p nf.matrix) (encode l) =
-        Part.some (encode (acc v (l.drop p.depth).headI)) := by
-  have hmat : ∀ y < (l.drop p.depth).headI,
-      ∃ b : Bool, encode b ∈ Code.eval Z.oracle nf.matrix (encode (adaptList p l y)) :=
-    fun y hy => isValid_iff.1 h (adaptList p l y) (by rw [length_adaptList (hp.symm ▸ hl) hy, hp])
-  choose! v hv using hmat
-  exact ⟨v, hv, eval_boundedLoopCode hinit hcomb p nf.matrix l v (acc v) (hacc0 v) (haccS v) hv⟩
+  primrec_neg.comp (primrec_forallLt.comp primrec_neg)
 
 private theorem IsValid.eval_forallLt_matrix {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
     {l : List ℕ} (hl : l.length = nf.quantifiers.depth + nf.arity) :
@@ -290,23 +247,12 @@ private theorem IsValid.eval_forallLt_matrix {Z : Set ℕ} {nf : NormalFormCode}
       (∀ y < (l.drop nf.quantifiers.depth).headI,
         encode (v y) ∈ Code.eval Z.oracle nf.matrix (encode (adaptList nf.quantifiers l y))) ∧
       Code.eval Z.oracle nf.forallLt.matrix (encode l) =
-        Part.some (encode ((List.range (l.drop nf.quantifiers.depth).headI).all v)) :=
-  h.eval_loop_matrix (Code.comp .succ .zero) true
-    (fun O a => by simp [Code.eval_comp, Code.eval_zero, Code.eval_succ]) Code.eval_boolAnd
-    (fun v k => (List.range k).all v) (fun _ => by simp) (fun _ _ => by simp [List.range_succ])
-    nf.quantifiers rfl hl
-
-private theorem IsValid.eval_existsLt_matrix {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
-    {l : List ℕ} (hl : l.length = nf.quantifiers.depth + nf.arity) :
-    ∃ v : ℕ → Bool,
-      (∀ y < (l.drop nf.quantifiers.dual.depth).headI,
-        encode (v y) ∈ Code.eval Z.oracle nf.matrix
-          (encode (adaptList nf.quantifiers.dual l y))) ∧
-      Code.eval Z.oracle nf.existsLt.matrix (encode l) =
-        Part.some (encode ((List.range (l.drop nf.quantifiers.dual.depth).headI).any v)) :=
-  h.eval_loop_matrix .zero false (fun O a => by simp [Code.eval_zero]) Code.eval_boolOr
-    (fun v k => (List.range k).any v) (fun _ => by simp) (fun _ _ => by simp [List.range_succ])
-    nf.quantifiers.dual (by simp) hl
+        Part.some (encode ((List.range (l.drop nf.quantifiers.depth).headI).all v)) := by
+  have hmat : ∀ y < (l.drop nf.quantifiers.depth).headI,
+      ∃ b : Bool, encode b ∈ Code.eval Z.oracle nf.matrix (encode (adaptList nf.quantifiers l y)) :=
+    fun y hy => isValid_iff.1 h (adaptList nf.quantifiers l y) (length_adaptList hl hy)
+  choose! v hv using hmat
+  exact ⟨v, hv, eval_boundedLoopCode nf.quantifiers nf.matrix l v hv⟩
 
 /-- Strict bounded universal quantification preserves validity relative to every oracle. -/
 theorem IsValid.forallLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z) :
@@ -316,15 +262,7 @@ theorem IsValid.forallLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z) 
 
 /-- Strict bounded existential quantification preserves validity relative to every oracle. -/
 theorem IsValid.existsLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z) :
-    nf.existsLt.IsValid Z := isValid_iff.2 fun _ hl =>
-  let ⟨_, _, heval⟩ := h.eval_existsLt_matrix (by simpa using hl)
-  ⟨_, heval ▸ Part.mem_some _⟩
-
-private theorem matrixHolds_iff_eq_true {Z : Set ℕ} {nf : NormalFormCode} {l : List ℕ} {b : Bool}
-    (hb : encode b ∈ Code.eval Z.oracle nf.matrix (encode l)) :
-    nf.MatrixHolds Z l ↔ b = true := by
-  rw [matrixHolds_iff, Part.eq_some_iff.2 hb, Part.mem_some_iff, ← encode_true, encode_inj,
-    eq_comm]
+    nf.existsLt.IsValid Z := h.neg.forallLt.neg
 
 /-- Matrix semantics for `forallLt` on variable lists of the expected length. -/
 theorem IsValid.matrixHolds_forallLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -347,13 +285,15 @@ theorem IsValid.matrixHolds_existsLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf
         nf.MatrixHolds Z
           (nf.quantifiers.adaptExists y (l.take nf.quantifiers.depth) ++
             y :: (l.drop nf.quantifiers.depth).tail) := by
-  obtain ⟨v, hv, heval⟩ := h.eval_existsLt_matrix hl
-  rw [matrixHolds_iff_eq_true (heval ▸ Part.mem_some _), List.any_eq_true]
-  simp only [QuantifierPrefix.depth_dual, List.mem_range] at hv ⊢
+  rw [NormalFormCode.existsLt, h.neg.forallLt.matrixHolds_neg (by simpa using hl),
+    h.neg.matrixHolds_forallLt (by simpa using hl)]
+  simp only [quantifiers_neg, QuantifierPrefix.depth_dual, QuantifierPrefix.adaptForall_dual,
+    not_forall, exists_prop]
   refine exists_congr fun y => and_congr_right fun hy => ?_
-  have hmem := hv y hy
-  simp only [adaptList, QuantifierPrefix.depth_dual, QuantifierPrefix.adaptForall_dual] at hmem
-  exact (matrixHolds_iff_eq_true hmem).symm
+  rw [h.matrixHolds_neg (by
+    simpa [adaptList] using
+      length_adaptList (p := nf.quantifiers.dual) (by simpa using hl) (by simpa using hy)),
+    Classical.not_not]
 
 /-- Semantic equation for `forallLt` on variable lists with leading bound `b`. -/
 theorem evalList_forallLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -370,12 +310,11 @@ theorem evalList_forallLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
 theorem evalList_existsLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
     {b : ℕ} {xs : List ℕ} (hxs : (b :: xs).length = nf.arity) :
     nf.existsLt.EvalList Z (b :: xs) ↔ ∃ y < b, nf.EvalList Z (y :: xs) := by
-  simp only [evalList_iff, quantifiers_existsLt]
-  refine (QuantifierPrefix.eval_congr_append fun bs hbs => ?_).trans
-    (QuantifierPrefix.eval_exists_lt_iff nf.quantifiers b (fun _ l => nf.MatrixHolds Z l)
-      (fun y => y :: xs) (b :: xs))
-  rw [h.matrixHolds_existsLt (by simp [hbs, hxs]), List.take_left' hbs, List.drop_left' hbs]
-  rfl
+  rw [existsLt, evalList_neg h.neg.forallLt (by simpa using hxs),
+    evalList_forallLt h.neg (by simpa using hxs)]
+  have hy (y : ℕ) : nf.neg.EvalList Z (y :: xs) ↔ ¬nf.EvalList Z (y :: xs) :=
+    evalList_neg h (by simpa using hxs)
+  simp only [hy, not_forall, exists_prop, Classical.not_not]
 
 /-- Semantic equation for `forallLt` on tuples: the first coordinate bounds `y`. -/
 theorem holds_forallLt {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -420,7 +359,7 @@ noncomputable def forallLe (nf : NormalFormCode) : NormalFormCode :=
 /-- Effective non-strict bounded existential quantification `∃ y ≤ b`: keeps the quantifier prefix
 and arity of `nf`, replacing the first free variable `b` by the bound on `y`. -/
 noncomputable def existsLe (nf : NormalFormCode) : NormalFormCode :=
-  nf.existsLt.preimage nf.arity succHeadCode
+  nf.neg.forallLe.neg
 
 /-- `forallLe` preserves the quantifier prefix. -/
 @[simp] theorem quantifiers_forallLe (nf : NormalFormCode) :
@@ -432,11 +371,11 @@ noncomputable def existsLe (nf : NormalFormCode) : NormalFormCode :=
 
 /-- `existsLe` preserves the quantifier prefix. -/
 @[simp] theorem quantifiers_existsLe (nf : NormalFormCode) :
-    nf.existsLe.quantifiers = nf.quantifiers := quantifiers_preimage _ _ _
+    nf.existsLe.quantifiers = nf.quantifiers := by simp [existsLe]
 
 /-- `existsLe` preserves the free-variable arity. -/
 @[simp] theorem arity_existsLe (nf : NormalFormCode) :
-    nf.existsLe.arity = nf.arity := arity_preimage _ _ _
+    nf.existsLe.arity = nf.arity := by simp [existsLe]
 
 /-- Non-strict bounded universal quantification is primitive recursive on normal-form codes. -/
 theorem primrec_forallLe : Primrec forallLe :=
@@ -444,7 +383,7 @@ theorem primrec_forallLe : Primrec forallLe :=
 
 /-- Non-strict bounded existential quantification is primitive recursive on normal-form codes. -/
 theorem primrec_existsLe : Primrec existsLe :=
-  primrec_preimage.comp (primrec_existsLt.pair (primrec_arity.pair (Primrec.const succHeadCode)))
+  primrec_neg.comp (primrec_forallLe.comp primrec_neg)
 
 private theorem succHead_preimage_spec (Z : Set ℕ) (k : ℕ) (xs : List ℕ) (hxs : xs.length = k) :
     ∃ ys : List ℕ, ys.length = k ∧ encode ys ∈ Code.eval Z.oracle succHeadCode (encode xs) :=
@@ -461,7 +400,7 @@ theorem IsValid.forallLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z) 
 
 /-- Non-strict bounded existential quantification preserves validity relative to every oracle. -/
 theorem IsValid.existsLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z) :
-    nf.existsLe.IsValid Z := h.existsLt.preimage (succHead_preimage_spec Z nf.arity)
+    nf.existsLe.IsValid Z := h.neg.forallLe.neg
 
 /-- Matrix semantics for `forallLe` on variable lists of the expected positive-arity length. -/
 theorem IsValid.matrixHolds_forallLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -471,17 +410,12 @@ theorem IsValid.matrixHolds_forallLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf
         nf.MatrixHolds Z
           (nf.quantifiers.adaptForall y (l.take nf.quantifiers.depth) ++
             y :: (l.drop nf.quantifiers.depth).tail) := by
+  have hdrop_len : (l.drop nf.quantifiers.depth).length = nf.arity := by simp [hl]
   cases hdrop : l.drop nf.quantifiers.depth with
-  | nil =>
-    have := congrArg List.length hdrop
-    simp [hl] at this
-    omega
+  | nil => exact (ha (by simpa [hdrop] using hdrop_len.symm)).elim
   | cons b tl =>
     have htake_len : (l.take nf.quantifiers.depth).length = nf.quantifiers.depth := by simp [hl]
-    have htl_len : tl.length + 1 = nf.arity := by
-      have := congrArg List.length hdrop
-      simp [hl] at this
-      omega
+    have htl_len : tl.length + 1 = nf.arity := by simpa [hdrop] using hdrop_len
     have hsucc : encode ((b + 1) :: tl) ∈
         Code.eval Z.oracle succHeadCode (encode (l.drop nf.quantifiers.depth)) := by
       rw [hdrop]; exact eval_succHeadCode_cons Z.oracle b tl
@@ -497,23 +431,12 @@ theorem IsValid.matrixHolds_existsLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf
         nf.MatrixHolds Z
           (nf.quantifiers.adaptExists y (l.take nf.quantifiers.depth) ++
             y :: (l.drop nf.quantifiers.depth).tail) := by
-  cases hdrop : l.drop nf.quantifiers.depth with
-  | nil =>
-    have := congrArg List.length hdrop
-    simp [hl] at this
-    omega
-  | cons b tl =>
-    have htake_len : (l.take nf.quantifiers.depth).length = nf.quantifiers.depth := by simp [hl]
-    have htl_len : tl.length + 1 = nf.arity := by
-      have := congrArg List.length hdrop
-      simp [hl] at this
-      omega
-    have hsucc : encode ((b + 1) :: tl) ∈
-        Code.eval Z.oracle succHeadCode (encode (l.drop nf.quantifiers.depth)) := by
-      rw [hdrop]; exact eval_succHeadCode_cons Z.oracle b tl
-    rw [NormalFormCode.existsLe, matrixHolds_preimage (nf := nf.existsLt) hsucc,
-      h.matrixHolds_existsLt (by simp [htake_len, htl_len])]
-    simp [htake_len]
+  rw [NormalFormCode.existsLe, h.neg.forallLe.matrixHolds_neg (by simpa using hl),
+    h.neg.matrixHolds_forallLe (by simpa using ha) (by simpa using hl)]
+  simp only [quantifiers_neg, QuantifierPrefix.depth_dual, QuantifierPrefix.adaptForall_dual,
+    not_forall, exists_prop]
+  refine exists_congr fun y => and_congr_right fun _ => ?_
+  rw [h.matrixHolds_neg (by simp [hl]; omega), Classical.not_not]
 
 /-- Semantic equation for `forallLe` on variable lists with leading bound `b`. -/
 theorem evalList_forallLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -526,8 +449,11 @@ theorem evalList_forallLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
 theorem evalList_existsLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
     {b : ℕ} {xs : List ℕ} (hxs : (b :: xs).length = nf.arity) :
     nf.existsLe.EvalList Z (b :: xs) ↔ ∃ y ≤ b, nf.EvalList Z (y :: xs) := by
-  rw [existsLe, evalList_preimage (eval_succHeadCode_cons Z.oracle b xs),
-    evalList_existsLt h (by simpa using hxs)]; simp
+  rw [existsLe, evalList_neg h.neg.forallLe (by simpa using hxs),
+    evalList_forallLe h.neg (by simpa using hxs)]
+  have hy (y : ℕ) : nf.neg.EvalList Z (y :: xs) ↔ ¬nf.EvalList Z (y :: xs) :=
+    evalList_neg h (by simpa using hxs)
+  simp only [hy, not_forall, exists_prop, Classical.not_not]
 
 /-- Semantic equation for `forallLe` on tuples: the first coordinate bounds `y`. -/
 theorem holds_forallLe {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -561,13 +487,9 @@ private theorem primrec_consBoundCode : Primrec consBoundCode :=
 private theorem eval_consBoundCode {O : ℕ →. ℕ} {b : Code} {xs : List ℕ} {v : ℕ}
     (hv : v ∈ Code.eval O b (encode xs)) :
     encode (v :: xs) ∈ Code.eval O (consBoundCode b) (encode xs) := by
-  rw [consBoundCode, eval_comp_pair hv (Code.eval_pair_left_right _ ▸ Part.mem_some _),
+  rw [consBoundCode, Code.eval_comp_pair hv (Code.eval_pair_left_right _ ▸ Part.mem_some _),
     Code.eval_succ, Encodable.encode_list_cons]
   exact Part.mem_some _
-
-private theorem eval_succ_comp {O : ℕ →. ℕ} {b : Code} {n v : ℕ}
-    (hv : v ∈ Code.eval O b n) : v + 1 ∈ Code.eval O (Code.comp .succ b) n := by
-  simp [Code.eval_comp, Code.eval_succ, Part.eq_some_iff.2 hv]
 
 /-- Effective strict bounded universal quantification `∀ y < b xs` of the first free variable,
 where `b` is a single-oracle program computing the bound from the remaining `nf.arity - 1` free
@@ -603,7 +525,7 @@ noncomputable def existsLeBound (nf : NormalFormCode) (b : Code) : NormalFormCod
 
 /-- `existsLtBound` preserves the quantifier prefix. -/
 @[simp] theorem quantifiers_existsLtBound (nf : NormalFormCode) (b : Code) :
-    (nf.existsLtBound b).quantifiers = nf.quantifiers := quantifiers_preimage _ _ _
+    (nf.existsLtBound b).quantifiers = nf.quantifiers := by simp [existsLtBound]
 
 /-- `existsLtBound` lowers the free-variable arity to `nf.arity - 1`. -/
 @[simp] theorem arity_existsLtBound (nf : NormalFormCode) (b : Code) :
@@ -619,7 +541,7 @@ noncomputable def existsLeBound (nf : NormalFormCode) (b : Code) : NormalFormCod
 
 /-- `existsLeBound` preserves the quantifier prefix. -/
 @[simp] theorem quantifiers_existsLeBound (nf : NormalFormCode) (b : Code) :
-    (nf.existsLeBound b).quantifiers = nf.quantifiers := quantifiers_preimage _ _ _
+    (nf.existsLeBound b).quantifiers = nf.quantifiers := by simp [existsLeBound]
 
 /-- `existsLeBound` lowers the free-variable arity to `nf.arity - 1`. -/
 @[simp] theorem arity_existsLeBound (nf : NormalFormCode) (b : Code) :
@@ -671,13 +593,6 @@ private theorem consBound_preimage_spec {Z : Set ℕ} {k : ℕ} (hk : k ≠ 0) {
   obtain ⟨v, hv⟩ := Part.dom_iff_mem.1 (hb xs hxs)
   exact ⟨v :: xs, by simp [hxs]; omega, eval_consBoundCode hv⟩
 
-private theorem consBound_succ_preimage_spec {Z : Set ℕ} {k : ℕ} {b : Code}
-    (hb : ∀ xs : List ℕ, xs.length = k - 1 → (Code.eval Z.oracle b (encode xs)).Dom) :
-    ∀ xs : List ℕ, xs.length = k - 1 →
-      (Code.eval Z.oracle (Code.comp .succ b) (encode xs)).Dom := fun xs hxs =>
-  let ⟨_, hv⟩ := Part.dom_iff_mem.1 (hb xs hxs)
-  Part.dom_iff_mem.2 ⟨_, eval_succ_comp hv⟩
-
 /-- `forallLtBound` preserves validity when `nf` has a free variable and `b` halts on lists of
 length `nf.arity - 1`. -/
 theorem IsValid.forallLtBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -690,21 +605,24 @@ length `nf.arity - 1`. -/
 theorem IsValid.existsLtBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
     (ha : nf.arity ≠ 0) {b : Code}
     (hb : ∀ xs : List ℕ, xs.length = nf.arity - 1 → (Code.eval Z.oracle b (encode xs)).Dom) :
-    (nf.existsLtBound b).IsValid Z := h.existsLt.preimage (consBound_preimage_spec ha hb)
+    (nf.existsLtBound b).IsValid Z :=
+  h.existsLt.preimage (by simpa only [arity_existsLt] using consBound_preimage_spec ha hb)
 
 /-- `forallLeBound` preserves validity when `nf` has a free variable and `b` halts on lists of
 length `nf.arity - 1`. -/
 theorem IsValid.forallLeBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
     (ha : nf.arity ≠ 0) {b : Code}
     (hb : ∀ xs : List ℕ, xs.length = nf.arity - 1 → (Code.eval Z.oracle b (encode xs)).Dom) :
-    (nf.forallLeBound b).IsValid Z := h.forallLtBound ha (consBound_succ_preimage_spec hb)
+    (nf.forallLeBound b).IsValid Z :=
+  h.forallLtBound ha fun xs hxs => by rw [Code.eval_comp_succ]; exact hb xs hxs
 
 /-- `existsLeBound` preserves validity when `nf` has a free variable and `b` halts on lists of
 length `nf.arity - 1`. -/
 theorem IsValid.existsLeBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
     (ha : nf.arity ≠ 0) {b : Code}
     (hb : ∀ xs : List ℕ, xs.length = nf.arity - 1 → (Code.eval Z.oracle b (encode xs)).Dom) :
-    (nf.existsLeBound b).IsValid Z := h.existsLtBound ha (consBound_succ_preimage_spec hb)
+    (nf.existsLeBound b).IsValid Z :=
+  h.existsLtBound ha fun xs hxs => by rw [Code.eval_comp_succ]; exact hb xs hxs
 
 /-- Matrix semantics for `forallLtBound` on variable lists whose free part `b` evaluates to `v`. -/
 theorem IsValid.matrixHolds_forallLtBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -732,7 +650,7 @@ theorem IsValid.matrixHolds_existsLtBound {Z : Set ℕ} {nf : NormalFormCode} (h
           y :: l.drop nf.quantifiers.depth) := by
   have htake_len : (l.take nf.quantifiers.depth).length = nf.quantifiers.depth := by simp [hl]
   rw [NormalFormCode.existsLtBound,
-    matrixHolds_preimage (nf := nf.existsLt) (eval_consBoundCode hv),
+    matrixHolds_preimage (nf := nf.existsLt) (eval_consBoundCode (by simpa using hv)),
     h.matrixHolds_existsLt (by simp [hl]; omega)]
   simp [htake_len]
 
@@ -745,7 +663,8 @@ theorem IsValid.matrixHolds_forallLeBound {Z : Set ℕ} {nf : NormalFormCode} (h
       ∀ y ≤ v, nf.MatrixHolds Z
         (nf.quantifiers.adaptForall y (l.take nf.quantifiers.depth) ++
           y :: l.drop nf.quantifiers.depth) := by
-  rw [NormalFormCode.forallLeBound, h.matrixHolds_forallLtBound ha hl (eval_succ_comp hv)]; simp
+  rw [NormalFormCode.forallLeBound,
+    h.matrixHolds_forallLtBound ha hl (Code.eval_comp_succ b _ ▸ Part.mem_map Nat.succ hv)]; simp
 
 /-- Matrix semantics for `existsLeBound` on variable lists whose free part `b` evaluates to `v`. -/
 theorem IsValid.matrixHolds_existsLeBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -756,7 +675,8 @@ theorem IsValid.matrixHolds_existsLeBound {Z : Set ℕ} {nf : NormalFormCode} (h
       ∃ y ≤ v, nf.MatrixHolds Z
         (nf.quantifiers.adaptExists y (l.take nf.quantifiers.depth) ++
           y :: l.drop nf.quantifiers.depth) := by
-  rw [NormalFormCode.existsLeBound, h.matrixHolds_existsLtBound ha hl (eval_succ_comp hv)]; simp
+  rw [NormalFormCode.existsLeBound,
+    h.matrixHolds_existsLtBound ha hl (Code.eval_comp_succ b _ ▸ Part.mem_map Nat.succ hv)]; simp
 
 /-- Semantic equation for `forallLtBound` on variable lists. -/
 theorem evalList_forallLtBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
@@ -779,14 +699,16 @@ theorem evalList_forallLeBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsVal
     {b : Code} {xs : List ℕ} (hxs : xs.length + 1 = nf.arity) {v : ℕ}
     (hv : v ∈ Code.eval Z.oracle b (encode xs)) :
     (nf.forallLeBound b).EvalList Z xs ↔ ∀ y ≤ v, nf.EvalList Z (y :: xs) := by
-  rw [forallLeBound, evalList_forallLtBound h hxs (eval_succ_comp hv)]; simp
+  rw [forallLeBound,
+    evalList_forallLtBound h hxs (Code.eval_comp_succ b _ ▸ Part.mem_map Nat.succ hv)]; simp
 
 /-- Semantic equation for `existsLeBound` on variable lists. -/
 theorem evalList_existsLeBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
     {b : Code} {xs : List ℕ} (hxs : xs.length + 1 = nf.arity) {v : ℕ}
     (hv : v ∈ Code.eval Z.oracle b (encode xs)) :
     (nf.existsLeBound b).EvalList Z xs ↔ ∃ y ≤ v, nf.EvalList Z (y :: xs) := by
-  rw [existsLeBound, evalList_existsLtBound h hxs (eval_succ_comp hv)]; simp
+  rw [existsLeBound,
+    evalList_existsLtBound h hxs (Code.eval_comp_succ b _ ▸ Part.mem_map Nat.succ hv)]; simp
 
 /-- Semantic equation for `forallLtBound` on tuples. -/
 theorem holds_forallLtBound {Z : Set ℕ} {nf : NormalFormCode} (h : nf.IsValid Z)
