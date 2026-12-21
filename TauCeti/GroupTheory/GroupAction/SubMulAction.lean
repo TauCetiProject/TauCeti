@@ -44,14 +44,6 @@ Mathlib has no membership or coercion lemma for `Units.nonZeroSubMul R M`: they 
 `Units.mem_nonZeroSubMul` and `Units.coe_nonZeroSubMul` here, and its cardinality is
 `Nat.card M - 1` (`Units.natCard_nonZeroSubMul`).
 
-The fixed points `α^M` of an action of a monoid `M` on `α` are stable under `M`, which acts
-trivially on them (`TauCeti.smul_fixedPointsSubMul`). They form a `SubMulAction M α`,
-`TauCeti.fixedPointsSubMul`, so that `α^M` is a type with an `M`-action and an equivariant
-inclusion into `α` (`SubMulAction.subtype`), as used to compare a space with its fixed locus in
-equivariant topology. Mathlib's `fixedPointsSubMulOfNormal` does the same for the fixed points of a
-normal subgroup `H` of a group `G`, as a sub-`G`-action; for `H = ⊤` its carrier is
-`fixedPoints (⊤ : Subgroup G) α` rather than `fixedPoints G α`, and it needs a group.
-
 Restricting a faithful left-cancellative action to the complement of a fixed point preserves
 faithfulness (`SubMulAction.complFixedPoint.faithfulSMul`): its elements are determined by their
 values away from the fixed point, since they all fix it. In particular, the stabilizer of a point
@@ -63,6 +55,15 @@ For a subgroup `H` of `G` and an `H`-invariant subset `S` of `X`, the stabilizer
 of `S` is the pullback of its stabilizer in `G` (`SubMulAction.stabilizer_eq_subgroupOf`). When
 the stabilizer in `G` lies in `H`, it is trivial in `H` exactly when it is trivial in `G`
 (`SubMulAction.stabilizer_eq_bot_iff`).
+
+The points fixed by the whole acting monoid form an invariant subset,
+`SubMulAction.fixedPoints M α`, with underlying set Mathlib's `MulAction.fixedPoints M α`
+(`SubMulAction.coe_fixedPoints`), on which `M` acts trivially
+(`SubMulAction.fixedPoints.smul_eq_self`). Its inclusion is then an equivariant map from a space
+with trivial action, as for the fixed locus of a torus action in equivariant cohomology.
+Mathlib's `fixedPointsSubMulOfNormal` does the same for the fixed points of a normal subgroup `H` of
+a group `G`, as a sub-`G`-action; for `H = ⊤` its carrier is `fixedPoints (⊤ : Subgroup G) α`
+rather than `fixedPoints G α`, and it needs a group.
 -/
 
 public section
@@ -299,6 +300,36 @@ theorem stabilizer_eq_bot_iff {s : S} (hle : stabilizer G (s : X) ≤ H) :
 
 end Stabilizer
 
+section FixedPoints
+
+variable (M α : Type*) [Monoid M] [MulAction M α]
+
+/-- The points of `α` fixed by every element of `M`, Mathlib's `MulAction.fixedPoints M α`, as an
+invariant subset. The induced action on it is trivial (`SubMulAction.fixedPoints.smul_eq_self`). -/
+@[to_additive /-- The points of `α` fixed by every element of `M`, Mathlib's
+`AddAction.fixedPoints M α`, as an invariant subset. The induced action on it is trivial
+(`SubAddAction.fixedPoints.vadd_eq_self`). -/]
+def fixedPoints : SubMulAction M α where
+  carrier := MulAction.fixedPoints M α
+  smul_mem' g a ha h := by rw [ha g]; exact ha h
+
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_fixedPoints : (fixedPoints M α : Set α) = MulAction.fixedPoints M α :=
+  (rfl)
+
+variable {M α} in
+@[to_additive (attr := simp)]
+theorem mem_fixedPoints {a : α} : a ∈ fixedPoints M α ↔ ∀ m : M, m • a = a :=
+  Iff.rfl
+
+variable {M α} in
+/-- `M` acts trivially on its fixed points. -/
+@[to_additive (attr := simp) /-- `M` acts trivially on its fixed points. -/]
+theorem fixedPoints.smul_eq_self (m : M) (a : fixedPoints M α) : m • a = a :=
+  Subtype.ext (a.property m)
+
+end FixedPoints
+
 end SubMulAction
 
 namespace Units
@@ -330,32 +361,3 @@ theorem natCard_nonZeroSubMul : Nat.card (nonZeroSubMul R M) = Nat.card M - 1 :=
     coe_nonZeroSubMul, Nat.card_coe_set_eq]
 
 end Units
-
-namespace TauCeti
-
-open MulAction
-
-variable (M : Type*) [Monoid M] (α : Type*) [MulAction M α]
-
-/-- The fixed points of an action of `M` on `α`, as a sub-action of `α` on which `M` acts
-trivially (`TauCeti.smul_fixedPointsSubMul`). -/
-def fixedPointsSubMul : SubMulAction M α where
-  carrier := fixedPoints M α
-  smul_mem' m a ha := by rwa [ha m]
-
-variable {M α}
-
-@[simp]
-theorem mem_fixedPointsSubMul {a : α} : a ∈ fixedPointsSubMul M α ↔ a ∈ fixedPoints M α :=
-  Iff.rfl
-
-@[simp]
-theorem coe_fixedPointsSubMul : (fixedPointsSubMul M α : Set α) = fixedPoints M α :=
-  Set.ext fun _ ↦ Iff.rfl
-
-/-- `M` acts trivially on its fixed points. -/
-@[simp]
-theorem smul_fixedPointsSubMul (m : M) (a : fixedPointsSubMul M α) : m • a = a :=
-  Subtype.ext (a.property m)
-
-end TauCeti
