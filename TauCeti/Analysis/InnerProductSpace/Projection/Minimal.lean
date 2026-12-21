@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Convex.Hull
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import Mathlib.Topology.MetricSpace.Bounded
 
 import Mathlib.Algebra.Order.Monoid.Canonical.Basic
@@ -45,9 +44,10 @@ finite tail convex combinations `w n ∈ convexHull ℝ (f '' Set.Ici n)` that c
 A point `p ∈ K` of a convex set is a nearest point of `K` to `x` exactly when it satisfies the
 variational inequality `⟪x - p, w - p⟫ ≤ 0` for every `w ∈ K` (Mathlib's
 `norm_eq_iInf_iff_real_inner_le_zero`). Two solutions of such variational inequalities are no
-farther apart than the points they solve for, so the nearest point is unique and a nonempty
-complete convex set has a `1`-Lipschitz nearest-point map. Lipschitz maps do not increase
-Hausdorff measures, so this map compares the boundary areas of nested convex sets.
+farther apart than the points they solve for, so the nearest point is unique and the metric
+projection onto a nonempty complete convex set is `1`-Lipschitz
+(`IsComplete.lipschitzWith_one_metricProj` in
+`TauCeti.Analysis.InnerProductSpace.Projection.MetricProj`).
 
 ## Main results
 
@@ -58,8 +58,6 @@ Hausdorff measures, so this map compares the boundary areas of nested convex set
   variational inequality at `x` satisfies `‖p - u‖ ^ 2 + ‖x - p‖ ^ 2 ≤ ‖x - u‖ ^ 2`.
 * `Convex.isMinOn_norm_sub_iff_real_inner_le_zero`: for convex `K` and `v ∈ K`, `v` is a nearest
   point of `K` to `x` if and only if it satisfies the variational inequality.
-* `Convex.exists_lipschitzWith_one_forall_inner_le_zero`: a nonempty complete convex set has a
-  `1`-Lipschitz nearest-point map.
 * `TauCeti.cauchySeq_of_antitone_convex_norm_sub_le`: metric projections onto a decreasing sequence
   of convex sets with bounded distances form a Cauchy sequence.
 * `TauCeti.exists_tendsto_of_antitone_isClosed_convex_norm_sub_le`: in a complete real inner product
@@ -128,20 +126,6 @@ theorem _root_.Convex.isMinOn_norm_sub_iff_real_inner_le_zero {K : Set E} (hK : 
   rw [← norm_eq_iInf_iff_real_inner_le_zero hK hv, isMinOn_iff]
   exact ⟨fun h ↦ le_antisymm (le_ciInf fun w ↦ h w w.property) (ciInf_le hbdd ⟨v, hv⟩),
     fun h w hw ↦ h ▸ ciInf_le hbdd ⟨w, hw⟩⟩
-
-/-- **The nearest-point map of a convex set is `1`-Lipschitz.** A nonempty complete convex set
-`K` in a real inner product space admits a `1`-Lipschitz map `P` sending each point `x` to a point
-`P x ∈ K` satisfying the variational inequality `⟪x - P x, w - P x⟫ ≤ 0` for every `w ∈ K`, so
-that `P x` is the nearest point of `K` to `x`. -/
-theorem _root_.Convex.exists_lipschitzWith_one_forall_inner_le_zero {K : Set E}
-    (hK : Convex ℝ K) (hKc : IsComplete K) (hne : K.Nonempty) :
-    ∃ P : E → E, LipschitzWith 1 P ∧ ∀ x, P x ∈ K ∧ ∀ w ∈ K, ⟪x - P x, w - P x⟫ ≤ 0 := by
-  choose P hPK hP using exists_norm_eq_iInf_of_complete_convex hne hKc hK
-  have hvar (x : E) : ∀ w ∈ K, ⟪x - P x, w - P x⟫ ≤ 0 :=
-    (norm_eq_iInf_iff_real_inner_le_zero hK (hPK x)).1 (hP x)
-  refine ⟨P, LipschitzWith.of_dist_le_mul fun x y => ?_, fun x => ⟨hPK x, hvar x⟩⟩
-  simpa [dist_eq_norm] using
-    norm_sub_le_norm_sub_of_inner_sub_le_zero (hvar x _ (hPK y)) (hvar y _ (hPK x))
 
 /-- Let `K : ℕ → Set E` be a decreasing sequence of convex sets in a real inner product space, and
 suppose `p n ∈ K n` minimizes `‖u - w‖` over `w ∈ K n`. If the minimal distances `‖u - p n‖` are
