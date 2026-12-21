@@ -70,7 +70,7 @@ theorem ofReal_cos_mul_rpow_le_typeAt_pi_phaseLaw {κ : Type*} [Fintype κ]
   rw [ENNReal.ofReal_mul hc.le,
     ENNReal.mul_le_iff_le_inv (ENNReal.ofReal_pos.mpr hc).ne' ENNReal.ofReal_ne_top,
     ← ENNReal.ofReal_inv_of_pos hc]
-  simpa only [ENNReal.coe_one, mul_one] using! hlower'.trans htransport
+  simpa only [ENNReal.coe_one, mul_one, ENNReal.ofNNReal_toNNReal] using hlower'.trans htransport
 
 /-- The uniform phase type constant of a nonzero finite complex supremum space has the
 base-three logarithmic lower bound, at every positive finite random moment. -/
