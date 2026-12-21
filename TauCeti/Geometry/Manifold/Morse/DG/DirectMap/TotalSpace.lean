@@ -512,19 +512,23 @@ namespace IsAdaptedPseudoGradient
 
 section BrownModel
 
-variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+universe u
+
+-- The rigidity of continuation cocycles out of Brown models takes the base `Y`, the coefficients
+-- `R` and the generators, the critical points of `f` in `M`, in one universe.
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
-  {ι : Type} [Countable ι]
+  {ι : Type*} [Countable ι]
   {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
   (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-  {Y : Type} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
   (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
-  {R : Type} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
   {S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R}
-  (K : Type) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
+  (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
   (hε : ∀ u w, rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra Y y₀ R)
         (𝒜 := cubicalChainGrading (MooreLoopSpace Y y₀) R)
         (d := cubicalChainDifferential (MooreLoopSpace Y y₀) R)
@@ -545,7 +549,7 @@ augmentations of the generators of index zero by `r` is joined by a parametrized
 times the identity continuation cocycle. The cocycle of the Brown model is given up to an equation
 `𝓜.cocycle = m`, since the cocycle of the Morse Brown model is the row-finite Barraud–Cornea
 cocycle only through `morseBrownModel_cocycle`. -/
-private theorem exists_rowFiniteParametrizedCocycle_smul_refl_of_cocycle_eq {P : Type}
+private theorem exists_rowFiniteParametrizedCocycle_smul_refl_of_cocycle_eq {P : Type u}
     {ind : P → ℤ} (𝓜 : BrownModel Y y₀ K R P ind)
     {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra Y y₀ R)
       (cubicalChainGrading (MooreLoopSpace Y y₀) R)
