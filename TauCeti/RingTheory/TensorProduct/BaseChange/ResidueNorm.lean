@@ -45,7 +45,7 @@ theorem algebraMap_norm_eq_finprod_norm_residueField [IsReduced A] [Module.Finit
     have : IsArtinianRing A := IsArtinianRing.of_finite L A
     let := Fintype.ofFinite (PrimeSpectrum A)
     let := Fintype.ofFinite (MaximalSpectrum A)
-    rw [Algebra.norm_algebraMap_of_isPushout (S' := A) a,
+    rw [Algebra.algebraMap_norm_eq_norm_of_isPushout (S' := A) a,
       IsArtinianRing.norm_eq_prod_norm_quotient L,
       finprod_eq_prod_of_fintype]
     refine (Fintype.prod_equiv (IsArtinianRing.primeSpectrumEquivMaximalSpectrum (R := A)) _ _

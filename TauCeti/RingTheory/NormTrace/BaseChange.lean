@@ -30,7 +30,7 @@ noncommutative algebras.
 * `TauCeti.Algebra.norm_baseChange_tmul`, `TauCeti.Algebra.trace_baseChange_tmul`, and
   `TauCeti.Algebra.trace_tmul`: the norm and trace of pure tensors in `A ⊗[K] B` over `A` are
   computed from those in `B` over `K`.
-* `TauCeti.Algebra.norm_algebraMap_of_isPushout`: the norm formula for an arbitrary algebra
+* `TauCeti.Algebra.algebraMap_norm_eq_norm_of_isPushout`: the norm formula for an arbitrary algebra
   pushout.
 * `TauCeti.Algebra.trace_tmul_mul_smul` and `TauCeti.Algebra.sum_trace_mul_smul_tmul_eq`:
   trace-pairing scalar multiplication and trace-dual expansions pass from `B / K` to the scalar
@@ -159,7 +159,7 @@ variable {R S R' S' : Type*} [CommRing R] [CommRing S] [CommRing R'] [CommRing S
 using an abstract algebra pushout rather than the concrete tensor product. Generalizes
 `algebraMap_norm_eq_norm_tensor` from GromovWitten, `Algebra/TensorFieldDecomposition.lean`
 (Apache 2.0). -/
-theorem Algebra.norm_algebraMap_of_isPushout [Module.Free R S] (s : S) :
+theorem Algebra.algebraMap_norm_eq_norm_of_isPushout [Module.Free R S] (s : S) :
     algebraMap R R' (Algebra.norm R s) = Algebra.norm R' (algebraMap S S' s) := by
   have he : Algebra.IsPushout.equiv R R' S S' (1 ⊗ₜ s) = algebraMap S S' s := by
     rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul]
