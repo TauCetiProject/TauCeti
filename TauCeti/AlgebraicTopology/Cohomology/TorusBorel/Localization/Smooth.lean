@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.DeformationRetract
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
-public import TauCeti.Topology.Algebra.MulAction.Basic
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus.Localization.FixedLocus
 
 /-!

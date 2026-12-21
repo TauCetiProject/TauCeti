@@ -8,10 +8,9 @@ module
 public import Mathlib.Topology.Algebra.MulAction
 
 /-!
-# Continuous actions on orbits and invariant subsets
+# Continuous actions on individual orbits
 
-A continuous action restricts to a continuous action on each orbit, and on every invariant subset
-given as a `SubMulAction`.
+A continuous action restricts to a continuous action on each orbit.
 -/
 
 public section
@@ -25,9 +24,3 @@ instance continuousSMul_orbit {M X : Type*} [Monoid M] [TopologicalSpace M]
     fun {_ _} ↦ orbit.coe_smul
 
 end MulAction
-
-/-- A `SubMulAction` inherits the continuity of the action. -/
-instance SubMulAction.continuousSMul {M X : Type*} [Monoid M] [TopologicalSpace M]
-    [TopologicalSpace X] [MulAction M X] [ContinuousSMul M X] (p : SubMulAction M X) :
-    ContinuousSMul M p :=
-  Topology.IsInducing.subtypeVal.continuousSMul (M := M) continuous_id fun {_ _} ↦ rfl
