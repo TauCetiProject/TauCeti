@@ -19,8 +19,8 @@ import TauCeti.MeasureTheory.Function.Lp.PiLp
 Let `1 ≤ r < ∞`. Minkowski's inequality moves the optimal constants of a normed space `E` to
 the Bochner space `Lʳ(μ; E)` over an arbitrary measure, with the same constant:
 `τ(min(p, r), Lʳ(E); s) ≤ τ(p, E; s)` for random moments `r ≤ s`
-(`TauCeti.TypeCotype.tau_lp_le`), and `c(max(q, r), Lʳ(E); s) ≤ c(q, E; s)` for moments
-`s ≤ r` and a coefficient law of finite `s`-th moment (`MeasureTheory.MemLp.cot_lp_le`). Iterating
+(`TauCeti.TypeCotype.tau_Lp_le`), and `c(max(q, r), Lʳ(E); s) ≤ c(q, E; s)` for moments
+`s ≤ r` and a coefficient law of finite `s`-th moment (`MeasureTheory.MemLp.cot_Lp_le`). Iterating
 gives the constants of mixed spaces `Lʳ¹(Lʳ²(E))`, taking the minimum with every `rᵢ` for type
 and the maximum for cotype. The underlying finite-tuple estimates are
 `TauCeti.eLpNorm_sum_smul_lp_le_of_type_bound` and `TauCeti.eLpNorm_lp_le_of_cotype_bound`.
@@ -30,9 +30,9 @@ Conversely, if `μ` has a measurable set `A` of finite positive measure, the ind
 (`TauCeti.norm_indicatorConstLpₗ`), which leaves the constants unchanged, so the Bochner
 constants are at least those of `E` for every sequence exponent `≥ 1` and every moment; these
 lower bounds also hold for `r = ∞`, where the indicator map is an isometry
-(`TauCeti.TypeCotype.tau_le_tau_lp`, `TauCeti.TypeCotype.cot_le_cot_lp`). Hence for
+(`TauCeti.TypeCotype.tau_le_tau_Lp`, `TauCeti.TypeCotype.cot_le_cot_Lp`). Hence for
 `p ≤ r ≤ s` and `s ≤ r ≤ q` the Bochner constants are exactly those of `E`
-(`TauCeti.TypeCotype.tau_lp_eq`, `MeasureTheory.MemLp.cot_lp_eq`).
+(`TauCeti.TypeCotype.tau_Lp_eq`, `MeasureTheory.MemLp.cot_Lp_eq`).
 
 On the other side of `r` the constants are infinite as soon as the scalar space `Lʳ(μ)` is
 infinite-dimensional. Then `μ` carries arbitrarily many disjoint sets of finite positive measure,
@@ -44,8 +44,8 @@ at moment `r`, and `ℓᵖ` norm `n ^ (1 / p)`. So the type constant at length `
 (`TauCeti.TypeCotype.eLpNorm_mul_rpow_le_typeAt_of_norm_sum_smul_eq`,
 `TauCeti.TypeCotype.rpow_mul_inv_eLpNorm_le_cotypeAt_of_norm_sum_smul_eq`). For `r < p`, moments
 `s ≥ r` and `‖ξ‖ᵣ ≠ 0` the optimal type constant of `Lʳ(μ; E)` is infinite
-(`TauCeti.TypeCotype.tau_lp_eq_top`), and for `1 ≤ q < r`, moments `s ≤ r` and `‖ξ‖ᵣ < ∞` so is
-the optimal cotype constant (`MeasureTheory.MemLp.cot_lp_eq_top`).
+(`TauCeti.TypeCotype.tau_Lp_eq_top`), and for `1 ≤ q < r`, moments `s ≤ r` and `‖ξ‖ᵣ < ∞` so is
+the optimal cotype constant (`MeasureTheory.MemLp.cot_Lp_eq_top`).
 
 For the scalar field itself (`E = 𝕜`), the moment `s = r` and a coefficient law with finite
 nonzero `r`-th moment, this says that an infinite-dimensional `Lʳ(μ)` has exactly the type and
@@ -75,7 +75,7 @@ variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
 /-- **Type of Bochner spaces at a fixed length.** For `1 ≤ r < ∞` and random moments `s ≥ r`,
 the type constant of `Lʳ(μ; E)` at sequence exponent `min p r` is at most that of `E` at `p`.
 The measure `μ` is arbitrary and `E` need not be complete. -/
-theorem typeAt_lp_le [SigmaFinite ν] [Fact (1 ≤ p)] (hr : r ≠ ∞) (hrs : r ≤ s) :
+theorem typeAt_Lp_le [SigmaFinite ν] [Fact (1 ≤ p)] (hr : r ≠ ∞) (hrs : r ≤ s) :
     typeAt (Lp E r μ) ν (min p r) s n ≤ typeAt E ν p s n := by
   have : Fact (1 ≤ min p r) := ⟨le_min Fact.out Fact.out⟩
   refine typeAt_le_iff.mpr fun f ↦ ?_
@@ -87,16 +87,16 @@ theorem typeAt_lp_le [SigmaFinite ν] [Fact (1 ≤ p)] (hr : r ≠ ∞) (hrs : r
 
 /-- **Type of Bochner spaces.** For `1 ≤ r < ∞` and random moments `s ≥ r`, the uniform type
 constant of `Lʳ(μ; E)` at sequence exponent `min p r` is at most that of `E` at `p`. -/
-theorem tau_lp_le [SigmaFinite ν] [Fact (1 ≤ p)] (hr : r ≠ ∞) (hrs : r ≤ s) :
+theorem tau_Lp_le [SigmaFinite ν] [Fact (1 ≤ p)] (hr : r ≠ ∞) (hrs : r ≤ s) :
     tau (Lp E r μ) ν (min p r) s ≤ tau E ν p s := by
   simp only [tau_def]
-  exact iSup_mono fun _ ↦ typeAt_lp_le hr hrs
+  exact iSup_mono fun _ ↦ typeAt_Lp_le hr hrs
 
 /-- **Cotype of Bochner spaces at a fixed length.** For `1 ≤ r < ∞`, random moments `s ≤ r` and
 a coefficient law with finite `s`-th moment, the cotype constant of `Lʳ(μ; E)` at sequence
 exponent `max q r` is at most that of `E` at `q`, including `q = ∞`. The measure `μ` is
 arbitrary and `E` need not be complete. -/
-theorem _root_.MeasureTheory.MemLp.cotypeAt_lp_le [IsProbabilityMeasure ν] (hν : MemLp id s ν)
+theorem _root_.MeasureTheory.MemLp.cotypeAt_Lp_le [IsProbabilityMeasure ν] (hν : MemLp id s ν)
     [Fact (1 ≤ q)] (hr : r ≠ ∞) (hsr : s ≤ r) :
     cotypeAt (Lp E r μ) ν (max q r) s n ≤ cotypeAt E ν q s n := by
   have : Fact (1 ≤ max q r) := ⟨(Fact.out : 1 ≤ q).trans (le_max_left q r)⟩
@@ -112,11 +112,11 @@ theorem _root_.MeasureTheory.MemLp.cotypeAt_lp_le [IsProbabilityMeasure ν] (hν
 /-- **Cotype of Bochner spaces.** For `1 ≤ r < ∞`, random moments `s ≤ r` and a coefficient law
 with finite `s`-th moment, the uniform cotype constant of `Lʳ(μ; E)` at sequence exponent
 `max q r` is at most that of `E` at `q`. -/
-theorem _root_.MeasureTheory.MemLp.cot_lp_le [IsProbabilityMeasure ν] (hν : MemLp id s ν)
+theorem _root_.MeasureTheory.MemLp.cot_Lp_le [IsProbabilityMeasure ν] (hν : MemLp id s ν)
     [Fact (1 ≤ q)] (hr : r ≠ ∞) (hsr : s ≤ r) :
     cot (Lp E r μ) ν (max q r) s ≤ cot E ν q s := by
   simp only [cot_def]
-  exact iSup_mono fun _ ↦ hν.cotypeAt_lp_le hr hsr
+  exact iSup_mono fun _ ↦ hν.cotypeAt_Lp_le hr hsr
 
 end Transfer
 
@@ -131,7 +131,7 @@ variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
 /-- **Bochner spaces contain the fibre.** If `μ` has a measurable set of finite positive measure,
 the uniform type constant of `E` is at most that of `Lʳ(μ; E)`, for `1 ≤ p`, every moment and
 every coefficient law. -/
-theorem tau_le_tau_lp [Fact (1 ≤ p)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
+theorem tau_le_tau_Lp [Fact (1 ≤ p)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
     tau E ν p s ≤ tau (Lp E r μ) ν p s := by
   have hr₀ : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
   have hb : 0 < μ.real A ^ (1 / r.toReal) := Real.rpow_pos_of_pos (ENNReal.toReal_pos hA₀ hA₁) _
@@ -143,7 +143,7 @@ theorem tau_le_tau_lp [Fact (1 ≤ p)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 
 /-- **Bochner spaces contain the fibre.** If `μ` has a measurable set of finite positive measure,
 the uniform cotype constant of `E` is at most that of `Lʳ(μ; E)`, for `1 ≤ q`, every moment and
 every coefficient law. -/
-theorem cot_le_cot_lp [Fact (1 ≤ q)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
+theorem cot_le_cot_Lp [Fact (1 ≤ q)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) :
     cot E ν q s ≤ cot (Lp E r μ) ν q s := by
   have hr₀ : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
   have hb : 0 < μ.real A ^ (1 / r.toReal) := Real.rpow_pos_of_pos (ENNReal.toReal_pos hA₀ hA₁) _
@@ -155,20 +155,20 @@ theorem cot_le_cot_lp [Fact (1 ≤ q)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 
 /-- **Bochner spaces on the admissible side of type.** If `μ` has a measurable set of finite
 positive measure, then for `1 ≤ p ≤ r < ∞` and random moments `s ≥ r` the uniform type constant
 of `Lʳ(μ; E)` equals that of `E`. -/
-theorem tau_lp_eq [SigmaFinite ν] [Fact (1 ≤ p)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0)
+theorem tau_Lp_eq [SigmaFinite ν] [Fact (1 ≤ p)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0)
     (hA₁ : μ A ≠ ∞) (hr : r ≠ ∞) (hpr : p ≤ r) (hrs : r ≤ s) :
     tau (Lp E r μ) ν p s = tau E ν p s :=
-  le_antisymm (by simpa only [min_eq_left hpr] using tau_lp_le (E := E) (μ := μ) (p := p) hr hrs)
-    (tau_le_tau_lp hA hA₀ hA₁)
+  le_antisymm (by simpa only [min_eq_left hpr] using tau_Lp_le (E := E) (μ := μ) (p := p) hr hrs)
+    (tau_le_tau_Lp hA hA₀ hA₁)
 
 /-- **Bochner spaces on the admissible side of cotype.** If `μ` has a measurable set of finite
 positive measure, then for `1 ≤ r ≤ q`, `r < ∞`, random moments `s ≤ r` and a coefficient law
 with finite `s`-th moment, the uniform cotype constant of `Lʳ(μ; E)` equals that of `E`. -/
-theorem _root_.MeasureTheory.MemLp.cot_lp_eq [IsProbabilityMeasure ν] (hν : MemLp id s ν)
+theorem _root_.MeasureTheory.MemLp.cot_Lp_eq [IsProbabilityMeasure ν] (hν : MemLp id s ν)
     [Fact (1 ≤ q)] (hA : MeasurableSet A) (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hr : r ≠ ∞)
     (hrq : r ≤ q) (hsr : s ≤ r) : cot (Lp E r μ) ν q s = cot E ν q s :=
-  le_antisymm (by simpa only [max_eq_left hrq] using hν.cot_lp_le (E := E) (μ := μ) (q := q) hr hsr)
-    (cot_le_cot_lp hA hA₀ hA₁)
+  le_antisymm (by simpa only [max_eq_left hrq] using hν.cot_Lp_le (E := E) (μ := μ) (q := q) hr hsr)
+    (cot_le_cot_Lp hA hA₀ hA₁)
 
 end Indicator
 
@@ -183,7 +183,7 @@ variable {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [MeasurableS
 `1 ≤ r < ∞`, is infinite-dimensional and `E` is nonzero, then for every sequence exponent
 `p > r`, every moment `s ≥ r` and every coefficient law with nonzero `r`-th moment, the uniform
 type constant of `Lʳ(μ; E)` is infinite. The case `p = ∞` is included. -/
-theorem tau_lp_eq_top [Fact (1 ≤ p)] (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 r μ))
+theorem tau_Lp_eq_top [Fact (1 ≤ p)] (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 r μ))
     (hr : r ≠ ∞) (hrp : r < p) (hrs : r ≤ s) (hν₀ : eLpNorm id r ν ≠ 0) :
     tau (Lp E r μ) ν p s = ∞ := by
   have hr₀ : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
@@ -196,7 +196,7 @@ theorem tau_lp_eq_top [Fact (1 ≤ p)] (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 r
 `1 ≤ r < ∞`, is infinite-dimensional and `E` is nonzero, then for every sequence exponent
 `1 ≤ q < r`, every moment `s ≤ r` and every coefficient law with finite `r`-th moment, the
 uniform cotype constant of `Lʳ(μ; E)` is infinite. -/
-theorem _root_.MeasureTheory.MemLp.cot_lp_eq_top (hν : MemLp id r ν) [Fact (1 ≤ q)]
+theorem _root_.MeasureTheory.MemLp.cot_Lp_eq_top (hν : MemLp id r ν) [Fact (1 ≤ q)]
     (h : ¬ FiniteDimensional 𝕜 (Lp 𝕜 r μ)) (hr : r ≠ ∞) (hqr : q < r)
     (hsr : s ≤ r) : cot (Lp E r μ) ν q s = ∞ := by
   have hq₀ : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
