@@ -292,6 +292,16 @@ theorem sub {f g : ℂ → E} {a b : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0
   hasSum hw := by
     simpa only [smul_sub] using (hf.hasSum hw).sub (hg.hasSum hw)
 
+/-- A continuous complex linear map acts termwise on a Laurent series. -/
+theorem map {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (L : E →L[ℂ] F) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ L (f z)) (fun k ↦ L (a k)) c r R where
+  r_nonneg := h.r_nonneg
+  r_lt := h.r_lt
+  hasSum hz := by
+    simpa only [Function.comp_def, map_smul] using (h.hasSum hz).map L L.continuous
+
 /-- Scalar multiplication of a Laurent series by a complex constant. -/
 theorem const_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (hf : HasLaurentSeriesOnAnnulus f a c r R) (b : ℂ) :
@@ -334,6 +344,34 @@ theorem sub_pow_smul {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : �
     (h : HasLaurentSeriesOnAnnulus f a c r R) (d : ℕ) :
     HasLaurentSeriesOnAnnulus (fun z ↦ (z - c) ^ d • f z) (fun k ↦ a (k - d)) c r R := by
   simpa only [zpow_natCast] using h.zpow_smul (d : ℤ)
+
+/-- Precomposing with dilation about the center divides both radii by the dilation norm. -/
+theorem rescale {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
+    (h : HasLaurentSeriesOnAnnulus f a c r R) (q : ℂ) (hq : q ≠ 0) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ f (c + q * (z - c))) (fun k ↦ q ^ k • a k)
+      c (r / ‖q‖) (R / ENNReal.ofReal ‖q‖) := by
+  have hp := norm_pos_iff.mpr hq
+  have hn := (ENNReal.ofReal_pos.mpr hp).ne'
+  refine ⟨div_nonneg h.r_nonneg hp.le, ?_, fun {z} hz ↦ ?_⟩
+  · rw [ENNReal.ofReal_div_of_pos hp]
+    exact ENNReal.div_lt_div_right hn ENNReal.ofReal_ne_top h.r_lt
+  have hz' : c + q * (z - c) ∈ eball c R \ closedBall c r := by
+    refine ⟨?_, ?_⟩
+    · rw [mem_eball, edist_dist, dist_eq_norm, add_sub_cancel_left, norm_mul,
+        mul_comm, ENNReal.ofReal_mul (norm_nonneg _)]
+      exact (ENNReal.lt_div_iff_mul_lt (Or.inl hn) (Or.inl ENNReal.ofReal_ne_top)).mp
+        (by simpa only [mem_eball, edist_dist, dist_eq_norm] using hz.1)
+    · rw [mem_closedBall, not_le, dist_eq_norm, add_sub_cancel_left, norm_mul, mul_comm]
+      exact (div_lt_iff₀ hp).mp (by simpa only [mem_closedBall, not_le, dist_eq_norm] using hz.2)
+  exact (h.hasSum hz').congr_fun fun k ↦ by
+    simp only [add_sub_cancel_left, mul_zpow, smul_smul, mul_comm (q ^ k)]
+
+/-- Nonzero dilation preserves the punctured plane. -/
+theorem rescale_mul_zero_top {f : ℂ → E} {a : ℤ → E}
+    (h : HasLaurentSeriesOnAnnulus f a 0 0 ⊤) (q : ℂ) (hq : q ≠ 0) :
+    HasLaurentSeriesOnAnnulus (fun z ↦ f (q * z)) (fun k ↦ q ^ k • a k) 0 0 ⊤ := by
+  simpa only [sub_zero, zero_add, zero_div, ENNReal.top_div_of_ne_top ENNReal.ofReal_ne_top]
+    using h.rescale q hq
 
 /-- The radius of convergence of the nonnegative formal power series `laurentPosPowerSeries a` is
 at least the outer radius `R`. -/

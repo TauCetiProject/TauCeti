@@ -19,6 +19,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ExactSequence
 public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
+import Mathlib.CategoryTheory.Sites.LocallyInjective
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Gram
 
 /-!
@@ -35,10 +36,12 @@ For an integral slope labelling `μ : ι → ℤ` and a model `B : ℂ → Matri
   (`isGroupExtension_stokesFiltration_toGap`). Over an open on which `B` is block diagonal,
   `StokesGapSection.blockEquiv` identifies the section group with a product of Hom-block groups.
   The isomorphism `stokesGapSheafIsoBlocks` assembles these splittings over all opens.
+  Global sections of each positive gap lift by adding the identity, so passage from the next
+  step detects trivial torsors (`stokesFiltrationIncl_nonabelianH1_map_eq_one_iff`).
 * For `B(z) = scaleRowsBySlopeEval μ C.val z` with `C ∈ leviSubgroup μ ℂ` and `‖q‖ ≤ 1`,
   positive-gap global sections vanish (`subsingleton_stokesGapSection_top`), hence so do global
   sections of every filtration step (`subsingleton_gapSubgroup_top`) and of the full Stokes
-  sheaf (`subsingleton_stokesSection_top`), giving `NonabelianH1` exactness consequences.
+  sheaf (`subsingleton_stokesSection_top`).
 
 Here `Λ` denotes `stokesSheaf q μ B`, `Λ_d` denotes `stokesFiltrationSheaf q μ B d`, and
 `𝒢_d` denotes `stokesGapSheaf q μ B d`. The first filtration step `Λ_1` identifies with `Λ`.
@@ -155,6 +158,7 @@ def restrictGap (h : V ≤ U) (d : ℕ) : gapSubgroup μ B U d →* gapSubgroup 
 @[simp] theorem restrictGap_rfl (d : ℕ) (S : gapSubgroup μ B U d) :
     restrictGap le_rfl d S = S := Subtype.ext (StokesSection.restrict_rfl S.val)
 
+@[simp]
 theorem restrictGap_restrictGap {W : Opens (ℂˣ ⧸ Subgroup.zpowers q)}
     (h : V ≤ U) (h' : W ≤ V) (d : ℕ) (S : gapSubgroup μ B U d) :
     restrictGap h' d (restrictGap h d S) = restrictGap (h'.trans h) d S :=
@@ -245,6 +249,14 @@ def stokesFiltrationIncl (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι
       Subgroup.inclusion (StokesSection.gapSubgroup_anti h)
         (stokesFiltrationSheafObjEquiv q μ B d₂ U S) := (rfl)
 
+instance (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) {d₁ d₂ : ℕ} (h : d₁ ≤ d₂) :
+    Mono (stokesFiltrationIncl q μ B h) :=
+  Sheaf.mono_of_injective _ fun U _ _ hST ↦
+    (stokesFiltrationSheafObjEquiv q μ B d₂ U).injective <|
+      Subgroup.inclusion_injective (StokesSection.gapSubgroup_anti h) <| by
+        simpa only [stokesFiltrationIncl_hom_app_apply] using
+          congrArg (stokesFiltrationSheafObjEquiv q μ B d₁ U) hST
+
 /-- The filtration inclusion at equal gaps is the identity. -/
 @[simp, reassoc] theorem stokesFiltrationIncl_refl (q : ℂˣ) (μ : ι → ℤ)
     (B : ℂ → Matrix ι ι ℂ) (d : ℕ) :
@@ -263,6 +275,14 @@ def stokesFiltrationToPresheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix
     stokesFiltrationPresheaf q μ B d ⟶ stokesPresheaf q μ B where
   app U := GrpCat.ofHom (StokesSection.gapSubgroup μ B U.unop d).subtype
   naturality _ _ _ := GrpCat.ext fun _ ↦ rfl
+
+/-- The forgetful inclusion acts by forgetting the gap condition. -/
+@[simp] theorem stokesFiltrationToPresheaf_app_apply (q : ℂˣ) (μ : ι → ℤ)
+    (B : ℂ → Matrix ι ι ℂ) (d : ℕ) (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ)
+    (S : StokesSection.gapSubgroup μ B U.unop d) :
+    (show GrpCat.of (StokesSection.gapSubgroup μ B U.unop d) ⟶
+        (stokesPresheaf q μ B).obj U from (stokesFiltrationToPresheaf q μ B d).app U) S =
+      S.val := (rfl)
 
 /-- The inclusion of the gap filtration into the Stokes sheaf. -/
 def stokesFiltrationToStokes (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (d : ℕ) :
@@ -311,6 +331,15 @@ theorem stokesFiltrationToStokes_hom (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → 
         rw [eqToHom_trans, eqToHom_refl, Category.comp_id]
   rw [← eqToHom_app]
   exact DFunLike.congr_fun (congrArg (fun f ↦ (f.app U).hom) h) S
+
+instance (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (d : ℕ) :
+    Mono (stokesFiltrationToStokes q μ B d) :=
+  Sheaf.mono_of_injective _ fun U _ _ hST ↦
+    (stokesFiltrationSheafObjEquiv q μ B d U).injective <| Subtype.val_injective <| by
+      have he := congrArg
+        (fun T ↦ eqToHom (congrArg (fun P ↦ P.obj U) (stokesSheaf_obj q μ B)) T) hST
+      rw [stokesFiltrationToStokes_hom_app_apply, stokesFiltrationToStokes_hom_app_apply] at he
+      exact he
 
 private def stokesFiltrationOneIsoPresheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) :
     stokesFiltrationPresheaf q μ B 1 ≅ stokesPresheaf q μ B :=
@@ -432,6 +461,7 @@ def restrict (h : V ≤ U) :
 @[simp] theorem restrict_rfl (X : StokesHorizontalSection B₁ B₂ P U) : restrict le_rfl X = X :=
   StokesHorizontalSection.ext fun _ hz ↦ val_restrict le_rfl X hz
 
+@[simp]
 theorem restrict_restrict
     {W : Opens (ℂˣ ⧸ Subgroup.zpowers q)} (h : V ≤ U) (h' : W ≤ V)
     (X : StokesHorizontalSection B₁ B₂ P U) :
@@ -561,6 +591,14 @@ def oneAdd [DecidableEq ι] {n : ℕ} (hn : 0 < n) (X : StokesGapSection μ B U 
     (hz : z ∈ stokesDomain U) : (oneAdd hn X).val.val z = 1 + X.val z :=
   StokesSection.val_ofLocal _ _ _ _ hz
 
+/-- The section lift by adding the identity commutes with restriction. -/
+@[simp] theorem restrictGap_oneAdd [DecidableEq ι] {n : ℕ} (hn : 0 < n) (h : V ≤ U)
+    (X : StokesGapSection μ B U n) :
+    StokesSection.restrictGap h n (oneAdd hn X) = oneAdd hn (restrict h X) :=
+  Subtype.ext <| StokesSection.ext fun z hz ↦ by
+    rw [StokesSection.coe_restrictGap, StokesSection.val_restrict h _ hz,
+      val_oneAdd hn _ (stokesDomain_mono h hz), val_oneAdd hn _ hz, val_restrict h _ hz]
+
 end StokesGapSection
 
 /-- The gap presheaf imposes vanishing away from the single slope difference `d`. -/
@@ -612,24 +650,65 @@ private lemma ofGradeBlocks_horizontal {μ : ι → ℤ} {B : ℂ → Matrix ι 
         rw [ofGradeBlocks_apply_of_ne μ μ d _ (by omega), mul_zero] else by
         rw [hB z hz i k hik, zero_mul]]
 
-private def toBlocks {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d : ℤ}
-    (hB : ∀ z ∈ stokesDomain U, ∀ i j, μ i ≠ μ j → B z i j = 0)
-    (X : StokesGapSection μ B U d) (a : ℤ) : StokesBlockSection μ B U a (a + d) :=
+namespace StokesGapSection
+
+variable {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d : ℤ}
+
+private def toBlock (X : StokesGapSection μ B U d) (a : ℤ) :
+    StokesBlockSection μ B U a (a + d) :=
   StokesHorizontalSection.ofLocal
     (fun z ↦ (X.val z).toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = a + d))
     (fun _ _ _ _ h ↦ h.elim) (fun i j ↦ X.analytic i.val j.val) fun z hz ↦ by
-      have hbt : (B z).BlockTriangular μ :=
-        fun _ _ h ↦ hB z hz _ _ (ne_of_gt h)
-      rw [← hbt.toBlock_mul_of_left_support a (a + d)
-          (fun p t h ↦ X.support _ (mul_mem_stokesDomain hz) p t (by omega)),
-        ← hbt.toBlock_mul_of_right_support a (a + d)
-          (fun p t h ↦ X.support z hz p t (by omega)), X.horizontal z hz]
+      have hleft := toBlock_mul_of_mul_eq_zero (X.val ((q : ℂ) * z)) (B z)
+        (fun i ↦ μ i = a) (fun j ↦ μ j = a + d) (fun j ↦ μ j = a + d)
+        (fun i k _ hi hk _ ↦ by rw [X.support _ (mul_mem_stokesDomain hz) i k (by omega), zero_mul])
+      have hright := toBlock_mul_of_mul_eq_zero (B z) (X.val z)
+        (fun i ↦ μ i = a) (fun i ↦ μ i = a) (fun j ↦ μ j = a + d)
+        (fun _ k j _ hk hj ↦ by rw [X.support z hz k j (by omega), mul_zero])
+      rw [← hleft, ← hright, X.horizontal z hz]
 
-private lemma toBlocks_val {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d : ℤ}
-    (hB : ∀ z ∈ stokesDomain U, ∀ i j, μ i ≠ μ j → B z i j = 0)
-    (X : StokesGapSection μ B U d) (a : ℤ) (hz : z ∈ stokesDomain U) :
-    (toBlocks hB X a).val z = (X.val z).toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = a + d) :=
+private theorem toBlock_val (X : StokesGapSection μ B U d) (a : ℤ) (hz : z ∈ stokesDomain U) :
+    (toBlock X a).val z = (X.val z).toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = a + d) :=
   StokesHorizontalSection.val_ofLocal _ _ _ _ hz
+
+/-- A gap section determines a horizontal block for each source and target slope pair. -/
+def toBlocks :
+    StokesGapSection μ B U d →+ ∀ a : ℤ, StokesBlockSection μ B U a (a + d) where
+  toFun := toBlock
+  map_zero' := funext fun a ↦ StokesHorizontalSection.ext fun z hz ↦ by
+    rw [toBlock_val _ a hz, Pi.zero_apply, StokesHorizontalSection.val_zero,
+      StokesHorizontalSection.val_zero]
+    rfl
+  map_add' X Y := funext fun a ↦ StokesHorizontalSection.ext fun z hz ↦ by
+    rw [Pi.add_apply, StokesHorizontalSection.val_add, toBlock_val _ a hz, toBlock_val X a hz,
+      toBlock_val Y a hz, StokesHorizontalSection.val_add]
+    rfl
+
+@[simp] theorem toBlocks_val (X : StokesGapSection μ B U d) (a : ℤ) (hz : z ∈ stokesDomain U) :
+    (toBlocks X a).val z = (X.val z).toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = a + d) :=
+  toBlock_val X a hz
+
+/-- A gap section is determined by its slope blocks. -/
+theorem toBlocks_injective :
+    Function.Injective (toBlocks (μ := μ) (B := B) (U := U) (d := d)) := by
+  intro X Y hXY
+  refine StokesHorizontalSection.ext fun z hz ↦ Matrix.ext fun i j ↦ ?_
+  by_cases h : μ j - μ i = d
+  · have hb := congrArg (fun Z : StokesBlockSection μ B U (μ i) (μ i + d) ↦ Z.val z)
+      (congrFun hXY (μ i))
+    rw [toBlocks_val X _ hz, toBlocks_val Y _ hz] at hb
+    exact congrArg (fun M ↦ M ⟨i, rfl⟩ ⟨j, by omega⟩) hb
+  · rw [X.support z hz i j h, Y.support z hz i j h]
+
+open StokesHorizontalSection in
+/-- Passing to a single slope block commutes with restriction. -/
+@[simp] theorem toBlocks_restrict (h : V ≤ U) (X : StokesGapSection μ B U d) (a : ℤ) :
+    toBlocks (restrict h X) a = restrict h (toBlocks X a) :=
+  StokesHorizontalSection.ext fun z hz ↦ by
+    rw [toBlocks_val _ a hz, val_restrict h _ hz, val_restrict h _ hz,
+      toBlocks_val X a (stokesDomain_mono h hz)]
+
+end StokesGapSection
 
 private def ofBlocks {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d : ℤ}
     (hB : ∀ z ∈ stokesDomain U, ∀ i j, μ i ≠ μ j → B z i j = 0)
@@ -655,26 +734,23 @@ private lemma ofBlocks_val {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d :
 def StokesGapSection.blockEquiv {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d : ℤ}
     (hB : ∀ z ∈ stokesDomain U, ∀ i j, μ i ≠ μ j → B z i j = 0) :
     StokesGapSection μ B U d ≃+ ∀ a : ℤ, StokesBlockSection μ B U a (a + d) where
-  toFun := toBlocks hB
+  toFun X := StokesGapSection.toBlocks X
   invFun := ofBlocks hB
+  map_add' := StokesGapSection.toBlocks.map_add
   left_inv X := StokesHorizontalSection.ext fun z hz ↦ by
     rw [ofBlocks_val hB _ hz]; ext i j
     by_cases h : μ j - μ i = d
-    · rw [Matrix.ofGradeBlocks_apply_of_eq μ μ d _ h, toBlocks_val hB X (μ i) hz]; rfl
+    · rw [Matrix.ofGradeBlocks_apply_of_eq μ μ d _ h, StokesGapSection.toBlocks_val X (μ i) hz]
+      rfl
     · rw [Matrix.ofGradeBlocks_apply_of_ne μ μ d _ h, X.support z hz i j h]
   right_inv Y := funext fun a ↦ StokesHorizontalSection.ext fun z hz ↦ by
-    rw [toBlocks_val hB _ a hz, ofBlocks_val hB Y hz, Matrix.ofGradeBlocks_toBlock]
-  map_add' X Y := funext fun a ↦ StokesHorizontalSection.ext fun z hz ↦ by
-    rw [Pi.add_apply, StokesHorizontalSection.val_add, toBlocks_val hB _ a hz,
-      toBlocks_val hB X a hz,
-      toBlocks_val hB Y a hz]; ext i j
-    simp only [Matrix.add_apply, Matrix.toBlock_apply, StokesHorizontalSection.val_add]
+    rw [StokesGapSection.toBlocks_val _ a hz, ofBlocks_val hB Y hz, Matrix.ofGradeBlocks_toBlock]
 
 @[simp] theorem StokesGapSection.blockEquiv_apply_val {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d : ℤ}
     (hB : ∀ z ∈ stokesDomain U, ∀ i j, μ i ≠ μ j → B z i j = 0)
     (X : StokesGapSection μ B U d) (a : ℤ) (hz : z ∈ stokesDomain U) :
     (blockEquiv hB X a).val z = (X.val z).toBlock (fun i ↦ μ i = a) (fun j ↦ μ j = a + d) :=
-  toBlocks_val hB X a hz
+  StokesGapSection.toBlocks_val X a hz
 
 @[simp] theorem StokesGapSection.blockEquiv_symm_apply_val
     {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d : ℤ}
@@ -689,26 +765,23 @@ open CategoryTheory.Limits StokesHorizontalSection
 
 variable {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ} {d : ℤ}
 
-/-- Passing to a single slope block commutes with restriction. -/
+/-- Passing to a single slope block of the product decomposition commutes with restriction. -/
 theorem StokesGapSection.blockEquiv_restrict (h : V ≤ U)
     (hU : ∀ z ∈ stokesDomain U, ∀ i j, μ i ≠ μ j → B z i j = 0)
-    (hV : ∀ z ∈ stokesDomain V, ∀ i j, μ i ≠ μ j → B z i j = 0)
     (X : StokesGapSection μ B U d) (a : ℤ) :
-    blockEquiv hV (restrict h X) a = restrict h (blockEquiv hU X a) := by
-  apply StokesHorizontalSection.ext
-  intro z hz
-  rw [blockEquiv_apply_val hV _ a hz, val_restrict h _ hz, val_restrict h _ hz,
-    blockEquiv_apply_val hU X a (stokesDomain_mono h hz)]
+    blockEquiv (fun z hz ↦ hU z (stokesDomain_mono h hz)) (restrict h X) a =
+      restrict h (blockEquiv hU X a) :=
+  toBlocks_restrict h X a
 
 /-- Reassembling the slope blocks commutes with restriction. -/
 theorem StokesGapSection.blockEquiv_symm_restrict (h : V ≤ U)
     (hU : ∀ z ∈ stokesDomain U, ∀ i j, μ i ≠ μ j → B z i j = 0)
-    (hV : ∀ z ∈ stokesDomain V, ∀ i j, μ i ≠ μ j → B z i j = 0)
     (Y : ∀ a : ℤ, StokesBlockSection μ B U a (a + d)) :
-    (blockEquiv hV).symm (fun a ↦ restrict h (Y a)) = restrict h ((blockEquiv hU).symm Y) := by
-  apply (blockEquiv hV).injective
+    (blockEquiv (fun z hz ↦ hU z (stokesDomain_mono h hz))).symm (fun a ↦ restrict h (Y a)) =
+      restrict h ((blockEquiv hU).symm Y) := by
+  apply (blockEquiv (fun z hz ↦ hU z (stokesDomain_mono h hz))).injective
   funext a
-  rw [AddEquiv.apply_symm_apply, blockEquiv_restrict h hU hV, AddEquiv.apply_symm_apply]
+  rw [AddEquiv.apply_symm_apply, blockEquiv_restrict h hU, AddEquiv.apply_symm_apply]
 
 /-- The horizontal sheaf of maps from the slope-`b` block to the slope-`a` block. -/
 abbrev stokesBlockSheaf (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ) (a b : ℤ) :=
@@ -725,12 +798,10 @@ private def gapBlocks (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) :
 def stokesGapProjection (a : ℤ) :
     stokesGapSheaf q μ B d ⟶ stokesBlockSheaf q μ B a (a + d) :=
   ObjectProperty.homMk
-    { app U := AddCommGrpCat.ofHom <|
-        (Pi.evalAddMonoidHom _ a).comp (gapBlocks q μ B d hB U.unop).toAddMonoidHom
+    { app _ := AddCommGrpCat.ofHom <|
+        (Pi.evalAddMonoidHom _ a).comp StokesGapSection.toBlocks
       naturality _ _ f := AddCommGrpCat.ext fun X ↦
-        StokesGapSection.blockEquiv_restrict f.unop.le
-          (fun z hz ↦ hB z (ne_zero_of_mem_stokesDomain hz))
-          (fun z hz ↦ hB z (ne_zero_of_mem_stokesDomain hz)) X a }
+        StokesGapSection.toBlocks_restrict f.unop.le X a }
 
 /-- On sections, a gap projection takes the indicated block of the block decomposition. -/
 @[simp] theorem stokesGapProjection_hom_app_apply (a : ℤ)
@@ -738,13 +809,12 @@ def stokesGapProjection (a : ℤ) :
     (X : (stokesGapSheaf q μ B d).obj.obj U) :
     stokesHorizontalSheafObjEquiv q (fun z ↦ (B z).toSquareBlock μ a)
       (fun z ↦ (B z).toSquareBlock μ (a + d)) (fun _ _ ↦ False) U
-      ((stokesGapProjection q μ B d hB a).hom.app U X) =
-      StokesGapSection.blockEquiv (fun z hz ↦ hB z (ne_zero_of_mem_stokesDomain hz))
-        (stokesGapSheafObjEquiv q μ B d U X) a := (rfl)
+      ((stokesGapProjection q μ B d a).hom.app U X) =
+      StokesGapSection.toBlocks (stokesGapSheafObjEquiv q μ B d U X) a := (rfl)
 
 /-- The gap sheaf is the product of its Hom blocks, with the displayed projections. -/
 def stokesGapIsLimit :
-    IsLimit (Fan.mk (stokesGapSheaf q μ B d) (stokesGapProjection q μ B d hB)) := by
+    IsLimit (Fan.mk (stokesGapSheaf q μ B d) (stokesGapProjection q μ B d)) := by
   refine Fan.IsLimit.mk _ (fun s ↦ ObjectProperty.homMk
     { app := fun U ↦ AddCommGrpCat.ofHom <|
         (gapBlocks q μ B d hB U.unop).symm.toAddMonoidHom.comp
@@ -754,9 +824,7 @@ def stokesGapIsLimit :
     apply AddCommGrpCat.ext
     intro X
     refine Eq.trans ?_ (StokesGapSection.blockEquiv_symm_restrict f.unop.le
-      (fun z hz ↦ hB z (ne_zero_of_mem_stokesDomain hz))
-      (fun z hz ↦ hB z (ne_zero_of_mem_stokesDomain hz))
-      (d := d) (fun a ↦ (s.proj a).hom.app U X))
+      (fun z hz ↦ hB z (ne_zero_of_mem_stokesDomain hz)) (d := d) (fun a ↦ (s.proj a).hom.app U X))
     exact congrArg (gapBlocks q μ B d hB V.unop).symm (funext fun a ↦
       ConcreteCategory.congr_hom ((s.proj a).hom.naturality f) X)
   · intro s a
@@ -778,7 +846,7 @@ def stokesGapSheafIsoBlocks :
 
 /-- The canonical decomposition followed by a product projection is the gap projection. -/
 @[simp, reassoc] theorem stokesGapSheafIsoBlocks_hom_comp_π (a : ℤ) :
-    (stokesGapSheafIsoBlocks q μ B d hB).hom ≫ Pi.π _ a = stokesGapProjection q μ B d hB a :=
+    (stokesGapSheafIsoBlocks q μ B d hB).hom ≫ Pi.π _ a = stokesGapProjection q μ B d a :=
   IsLimit.conePointUniqueUpToIso_hom_comp (stokesGapIsLimit q μ B d hB) (limit.isLimit _)
     (Discrete.mk a)
 
@@ -828,13 +896,14 @@ def stokesFiltrationToGapHom {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ}
     StokesSection.gapSubgroup μ B U d →* Multiplicative (StokesGapSection μ B U d) where
   toFun S := Multiplicative.ofAdd (degCompSection hB S)
   map_one' := Multiplicative.toAdd.injective <| StokesHorizontalSection.ext fun z hz ↦ by
-    rw [toAdd_ofAdd, toAdd_one, degCompSection_val hB _ hz, StokesHorizontalSection.val_zero,
+    simp only [toAdd_ofAdd, toAdd_one, degCompSection_val hB _ hz,
+      StokesHorizontalSection.val_zero,
       Subgroup.coe_one, StokesSection.val_one, sub_self, Matrix.degreeComponent_zero]
   map_mul' S T := Multiplicative.toAdd.injective <| StokesHorizontalSection.ext fun z hz ↦ by
     have hb (R : StokesSection.gapSubgroup μ B U d) :=
       StokesSection.raisesDegree_max_one_of_mem_gapSubgroup R.property hz
-    rw [toAdd_mul, toAdd_ofAdd, toAdd_ofAdd, toAdd_ofAdd, StokesHorizontalSection.val_add,
-      degCompSection_val hB _ hz, degCompSection_val hB S hz, degCompSection_val hB T hz,
+    simp only [toAdd_mul, toAdd_ofAdd, StokesHorizontalSection.val_add,
+      degCompSection_val hB _ hz,
       Subgroup.coe_mul, StokesSection.val_mul]
     ext i j; simp only [Matrix.degreeComponent_apply, Matrix.add_apply]
     split_ifs with h <;> [exact sub_eq_zero.mp (by
@@ -881,15 +950,17 @@ theorem StokesSection.mem_gapSubgroup_succ_iff {μ : ι → ℤ} {B : ℂ → Ma
     ext i j; simp only [Matrix.degreeComponent_apply]
     split_ifs <;> [rfl; exact (X.support z hz i j (by omega)).symm]
 
-private theorem stokesFiltrationToGapHom_restrictGap {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ}
+/-- Extracting the leading gap commutes with restriction. -/
+theorem stokesFiltrationToGapHom_restrictGap {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ}
     {V : Opens (ℂˣ ⧸ Subgroup.zpowers q)} (h : V ≤ U)
     (hU : ∀ z ∈ stokesDomain U, ∀ i j, μ i ≠ μ j → B z i j = 0)
-    (hV : ∀ z ∈ stokesDomain V, ∀ i j, μ i ≠ μ j → B z i j = 0) {d : ℕ}
+    {d : ℕ}
     (S : StokesSection.gapSubgroup μ B U d) :
-    (stokesFiltrationToGapHom hV (StokesSection.restrictGap h d S)).toAdd =
+    (stokesFiltrationToGapHom (fun z hz ↦ hU z (stokesDomain_mono h hz))
+      (StokesSection.restrictGap h d S)).toAdd =
       StokesHorizontalSection.restrict h (stokesFiltrationToGapHom hU S).toAdd := by
   refine StokesHorizontalSection.ext fun z hz ↦ ?_
-  rw [stokesFiltrationToGapHom_apply_val hV _ hz,
+  rw [stokesFiltrationToGapHom_apply_val _ _ hz,
     StokesHorizontalSection.val_restrict h _ hz,
     stokesFiltrationToGapHom_apply_val hU _ (stokesDomain_mono h hz),
     StokesSection.coe_restrictGap, StokesSection.val_restrict h _ hz]
@@ -905,8 +976,7 @@ def stokesFiltrationToGap (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι �
       naturality U V f := GrpCat.ext fun S ↦ by
         let eV := abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B d) V
         let hU (z : ℂ) (hz : z ∈ stokesDomain U.unop) := hB z (ne_zero_of_mem_stokesDomain hz)
-        let hV (z : ℂ) (hz : z ∈ stokesDomain V.unop) := hB z (ne_zero_of_mem_stokesDomain hz)
-        have h := stokesFiltrationToGapHom_restrictGap f.unop.le hU hV S
+        have h := stokesFiltrationToGapHom_restrictGap f.unop.le hU S
         exact (congrArg eV (Multiplicative.toAdd.injective h)).trans
           (abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B d) f
             (stokesFiltrationToGapHom hU S)).symm }
@@ -952,6 +1022,21 @@ private theorem stokesFiltrationToGap_hom_app_eq_groupObjEquiv (q : ℂˣ) (μ :
   rw [stokesFiltrationToGap_hom_app_apply, stokesGapSheafGroupObjEquiv, MulEquiv.trans_apply,
     AddEquiv.toMultiplicative_apply_apply]
 
+/-- On each open, every section of the positive gap quotient lifts to the Stokes filtration. -/
+theorem stokesFiltrationToGap_surjective (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
+    (hB : ∀ z ≠ 0, ∀ i j, μ i ≠ μ j → B z i j = 0) (d : ℕ) (hd : 0 < d)
+    (U : (Opens (TopCat.of (ℂˣ ⧸ Subgroup.zpowers q)))ᵒᵖ) :
+    Function.Surjective ((stokesFiltrationToGap q μ B hB d).hom.app U) := by
+  intro X
+  let e := stokesGapSheafGroupObjEquiv q μ B d U
+  let eD := stokesFiltrationSheafObjEquiv q μ B d U
+  let S := StokesGapSection.oneAdd hd (e.symm X).toAdd
+  refine ⟨eD.symm S, ?_⟩
+  rw [stokesFiltrationToGap_hom_app_eq_groupObjEquiv, eD.apply_symm_apply]
+  dsimp only [S]
+  rw [stokesFiltrationToGapHom_oneAdd, ofAdd_toAdd]
+  exact e.apply_symm_apply X
+
 /-- For `d > 0` and a model `B` block diagonal for `μ` on `ℂˣ`, the sheaves of groups
 form an exact sequence `1 → Λ_{d+1} → Λ_d → 𝒢_d → 1`. -/
 theorem isGroupExtension_stokesFiltration_toGap (q : ℂˣ) (μ : ι → ℤ) (B : ℂ → Matrix ι ι ℂ)
@@ -986,72 +1071,61 @@ theorem isGroupExtension_stokesFiltration_toGap (q : ℂˣ) (μ : ι → ℤ) (B
           (congrArg (Subgroup.inclusion (StokesSection.gapSubgroup_anti (Nat.le_succ d)))
             (eNext.apply_symm_apply T))
       exact ⟨eNext.symm T, eD.injective hinc⟩
-  isLocallySurjective := Presheaf.isLocallySurjective_of_surjective _ _ fun U X ↦ by
-    let e := stokesGapSheafGroupObjEquiv q μ B d U
-    let eD := stokesFiltrationSheafObjEquiv q μ B d U
-    let hBU (z : ℂ) (hz : z ∈ stokesDomain U.unop) := hB z (ne_zero_of_mem_stokesDomain hz)
-    let S := StokesGapSection.oneAdd hd (e.symm X).toAdd
-    refine ⟨eD.symm S, ?_⟩
-    refine (stokesFiltrationToGap_hom_app_eq_groupObjEquiv q μ B hB d U (eD.symm S)).trans ?_
-    change e (stokesFiltrationToGapHom hBU (eD (eD.symm S))) = X
-    rw [eD.apply_symm_apply, stokesFiltrationToGapHom_oneAdd, ofAdd_toAdd, e.apply_symm_apply]
+  isLocallySurjective := Presheaf.isLocallySurjective_of_surjective _ _
+    (stokesFiltrationToGap_surjective q μ B hB d hd)
 
 /-! ### Section 4: Global-section vanishing for the integral-slope model -/
 
 /-- For `‖q‖ ≤ 1`, a strictly upper Hom block of the integral-slope model has no nonzero global
 sections. -/
 theorem subsingleton_stokesBlockSection_top_of_lt (q : ℂˣ) (hq : ‖(q : ℂ)‖ ≤ 1) {μ : ι → ℤ}
-    {C : GL ι ℂ} (hC : C ∈ leviSubgroup μ ℂ) {a b : ℤ} (hab : a < b) :
-    Subsingleton (StokesBlockSection μ (scaleRowsBySlopeEval μ C.val)
+    {C : Matrix ι ι ℂ} {a b : ℤ} (hC : IsUnit (C.toSquareBlock μ a)) (hab : a < b) :
+    Subsingleton (StokesBlockSection μ (scaleRowsBySlopeEval μ C)
       (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) a b) := by
   refine ⟨fun X Y ↦ StokesHorizontalSection.ext fun z hz ↦ ?_⟩
   let Z := X - Y
   have hZ_diff : ∀ i j, DifferentiableOn ℂ (fun w ↦ Z.val w i j) {0}ᶜ := fun i j w hw ↦
     (Z.analytic i j w ((stokesDomain_top q).symm ▸ hw)).differentiableAt.differentiableWithinAt
   have hZ_eq : ∀ w ≠ 0,
-      Z.val ((q : ℂ) * w) * (BlockTriangularGroup.leviDiagBlock hC b).val =
-        w ^ (b - a).toNat • ((BlockTriangularGroup.leviDiagBlock hC a).val * Z.val w) := by
+      Z.val ((q : ℂ) * w) * C.toSquareBlock μ b =
+        w ^ (b - a).toNat • (C.toSquareBlock μ a * Z.val w) := by
     intro w hw; have hh := Z.horizontal w ((stokesDomain_top q).symm ▸ hw)
-    have hsq (c : ℤ) : (scaleRowsBySlopeEval μ C.val w).toSquareBlock μ c =
-        w ^ (-c) • (BlockTriangularGroup.leviDiagBlock hC c).val := by
+    have hsq (c : ℤ) : (scaleRowsBySlopeEval μ C w).toSquareBlock μ c =
+        w ^ (-c) • C.toSquareBlock μ c := by
       ext i j; simp [i.property, mul_comm]
     rw [hsq a, hsq b, Matrix.mul_smul, Matrix.smul_mul] at hh
     have hc := congrArg (fun M ↦ w ^ b • M) hh
     simp only [smul_smul, ← zpow_add₀ hw, add_neg_cancel, zpow_zero, one_smul] at hc
     rwa [show b + -a = ((b - a).toNat : ℤ) by omega, zpow_natCast] at hc
   have h0 := eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul hq
-    (BlockTriangularGroup.leviDiagBlock hC a).isUnit (BlockTriangularGroup.leviDiagBlock hC b).val
+    hC (C.toSquareBlock μ b)
     (by omega : 0 < (b - a).toNat) hZ_diff hZ_eq
   exact eq_of_sub_eq_zero <| by
     simpa only [Z, StokesHorizontalSection.val_sub, Pi.zero_apply]
       using h0 ((stokesDomain_top q) ▸ hz)
 
-/-- For `‖q‖ ≤ 1`, every positive-gap additive sheaf of the integral-slope Levi model has no
-nonzero global sections. -/
+/-- For `‖q‖ ≤ 1`, the positive gaps of a model with invertible slope blocks have no nonzero
+global sections. -/
 theorem subsingleton_stokesGapSection_top (q : ℂˣ) (hq : ‖(q : ℂ)‖ ≤ 1) {μ : ι → ℤ}
-    {C : GL ι ℂ} (hC : C ∈ leviSubgroup μ ℂ) {d : ℕ} (hd : 0 < d) :
-    Subsingleton (StokesGapSection μ (scaleRowsBySlopeEval μ C.val)
+    {C : Matrix ι ι ℂ} (hC : ∀ a : ℤ, IsUnit (C.toSquareBlock μ a)) {d : ℕ} (hd : 0 < d) :
+    Subsingleton (StokesGapSection μ (scaleRowsBySlopeEval μ C)
       (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) d) :=
-  letI (a : ℤ) : Subsingleton (StokesBlockSection μ (scaleRowsBySlopeEval μ C.val)
+  letI (a : ℤ) : Subsingleton (StokesBlockSection μ (scaleRowsBySlopeEval μ C)
       (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) a (a + d)) :=
-    subsingleton_stokesBlockSection_top_of_lt q hq hC (by omega)
-  (StokesGapSection.blockEquiv (μ := μ) (B := scaleRowsBySlopeEval μ C.val) (U := ⊤) (d := d)
-    (fun z _ _ _ hij ↦
-      scaleRowsBySlopeEval_apply_eq_zero_of_ne
-        ((mem_leviSubgroup μ).mp hC) z hij)).toEquiv.subsingleton
+    subsingleton_stokesBlockSection_top_of_lt q hq (hC a) (by omega)
+  StokesGapSection.toBlocks_injective.subsingleton
 
-/-- Vanishing of global sections of the positive graded pieces from step `d` onward
-implies vanishing at step `d` of the finite filtration. -/
-theorem subsingleton_gapSubgroup_top_of_subsingleton_stokesGapSection (q : ℂˣ)
+/-- Vanishing of sections of the positive graded pieces from step `d` onward over an open `U`
+implies vanishing at step `d` of the finite filtration over `U`. -/
+theorem subsingleton_gapSubgroup_of_subsingleton_stokesGapSection (q : ℂˣ)
     {μ : ι → ℤ} {B : ℂ → Matrix ι ι ℂ}
     (hB : ∀ z ≠ 0, ∀ i j, μ i ≠ μ j → B z i j = 0)
-    (d : ℕ) (hgap : ∀ m : ℕ, max d 1 ≤ m → Subsingleton (StokesGapSection μ B
-      (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) m)) :
-    Subsingleton (StokesSection.gapSubgroup μ B (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) d) := by
+    (U : Opens (ℂˣ ⧸ Subgroup.zpowers q)) (d : ℕ)
+    (hgap : ∀ m : ℕ, max d 1 ≤ m → Subsingleton (StokesGapSection μ B U m)) :
+    Subsingleton (StokesSection.gapSubgroup μ B U d) := by
   let N : ℕ := (2 * ∑ i, |μ i|).toNat + 1
   have hpos (k m : ℕ) (hm : N ≤ m + k) (hdm : max d 1 ≤ m) :
-      Subsingleton (StokesSection.gapSubgroup μ B
-        (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) m) := by
+      Subsingleton (StokesSection.gapSubgroup μ B U m) := by
     induction k generalizing m with
     | zero =>
       rw [StokesSection.gapSubgroup_eq_bot_of_lt (by dsimp [N] at hm; omega)]
@@ -1059,10 +1133,9 @@ theorem subsingleton_gapSubgroup_top_of_subsingleton_stokesGapSection (q : ℂˣ
     | succ k ih =>
       have hE := isGroupExtension_stokesFiltration_toGap q μ B hB m (by omega)
       have hsub := ih (m + 1) (by omega) (by omega)
-      let e := abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B m) (op ⊤)
-      let : Subsingleton (StokesGapSection μ B (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) m) :=
-        hgap m hdm
-      exact hE.subsingleton_obj hsub ((stokesGapSheafObjEquiv q μ B m (op ⊤)).injective.comp
+      let e := abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B m) (op U)
+      let : Subsingleton (StokesGapSection μ B U m) := hgap m hdm
+      exact hE.subsingleton_obj hsub ((stokesGapSheafObjEquiv q μ B m (op U)).injective.comp
         (Multiplicative.toAdd.injective.comp e.symm.injective)).subsingleton
   by_cases hd : d = 0
   · subst hd; have h1 := hpos N 1 (by omega) (by decide)
@@ -1078,8 +1151,10 @@ theorem subsingleton_gapSubgroup_top (q : ℂˣ) (hq : ‖(q : ℂ)‖ ≤ 1) {�
       (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) d) := by
   let hB : ∀ z ≠ 0, ∀ i j, μ i ≠ μ j → scaleRowsBySlopeEval μ C.val z i j = 0 :=
     fun z _ _ _ hij ↦ scaleRowsBySlopeEval_apply_eq_zero_of_ne ((mem_leviSubgroup μ).mp hC) z hij
-  exact subsingleton_gapSubgroup_top_of_subsingleton_stokesGapSection q hB d
-    (fun _ hm ↦ subsingleton_stokesGapSection_top q hq hC (by omega))
+  refine subsingleton_gapSubgroup_of_subsingleton_stokesGapSection q hB ⊤ d fun _ hm ↦
+    subsingleton_stokesGapSection_top q hq (fun a ↦ ?_) (by omega)
+  rw [← BlockTriangularGroup.coe_leviDiagBlock hC a]
+  exact (BlockTriangularGroup.leviDiagBlock hC a).isUnit
 
 /-- For `‖q‖ ≤ 1`, the integral-slope Stokes sheaf has no nontrivial global sections. -/
 theorem subsingleton_stokesSection_top (q : ℂˣ) (hq : ‖(q : ℂ)‖ ≤ 1) {μ : ι → ℤ}
@@ -1096,37 +1171,25 @@ section NonabelianH1
 
 variable {ι₀ : Type} [Fintype ι₀] [DecidableEq ι₀]
 
-/-- When global sections of a gap vanish, passage from the next step to this step
-detects the trivial torsor. -/
-theorem stokesFiltrationIncl_nonabelianH1_map_eq_one_iff_of_subsingleton_stokesGapSection
+/-- For any block-diagonal system and positive gap, passage to the preceding filtration
+step detects the trivial torsor. A global gap section lifts by adding the identity. -/
+theorem stokesFiltrationIncl_nonabelianH1_map_eq_one_iff
     (q : ℂˣ) {μ : ι₀ → ℤ} {B : ℂ → Matrix ι₀ ι₀ ℂ}
     (hB : ∀ z ≠ 0, ∀ i j, μ i ≠ μ j → B z i j = 0) {d : ℕ} (hd : 0 < d)
-    (hg : Subsingleton (StokesGapSection μ B (⊤ : Opens (ℂˣ ⧸ Subgroup.zpowers q)) d))
     (x : CategoryTheory.Sheaf.NonabelianH1 (stokesFiltrationSheaf q μ B (d + 1))) :
     CategoryTheory.Sheaf.NonabelianH1.map (stokesFiltrationIncl q μ B (Nat.le_succ d)) x = 1 ↔
       x = 1 := by
-  apply CategoryTheory.Sheaf.NonabelianH1.map_eq_one_iff_of_subsingleton_sections
+  apply CategoryTheory.Sheaf.NonabelianH1.map_eq_one_iff_of_surjective_sections
     (isGroupExtension_stokesFiltration_toGap q μ B hB d hd)
-  refine ⟨fun s t ↦ ?_⟩
-  apply (GrpCat.sectionsMulEquivOfIsInitial
-    (Limits.initialOpOfTerminal Limits.isTerminalTop)).injective
-  apply (abelianSheafToGrpSheafObjEquiv (stokesGapSheaf q μ B d) (op ⊤)).symm.injective
-  apply Multiplicative.toAdd.injective
-  apply (stokesGapSheafObjEquiv q μ B d (op ⊤)).injective
-  exact hg.elim _ _
-
-/-- For `‖q‖ ≤ 1`, the integral-slope model and `d > 0`,
-`H¹(Λ_{d+1}) → H¹(Λ_d)` has trivial kernel. -/
-theorem stokesFiltrationIncl_nonabelianH1_map_eq_one_iff (q : ℂˣ) (hq : ‖(q : ℂ)‖ ≤ 1)
-    {μ : ι₀ → ℤ} {C : GL ι₀ ℂ} (hC : C ∈ leviSubgroup μ ℂ) {d : ℕ} (hd : 0 < d)
-    (x : CategoryTheory.Sheaf.NonabelianH1
-      (stokesFiltrationSheaf q μ (scaleRowsBySlopeEval μ C.val) (d + 1))) :
-    CategoryTheory.Sheaf.NonabelianH1.map
-      (stokesFiltrationIncl q μ (scaleRowsBySlopeEval μ C.val) (Nat.le_succ d)) x = 1 ↔ x = 1 := by
-  let hB : ∀ z ≠ 0, ∀ i j, μ i ≠ μ j → scaleRowsBySlopeEval μ C.val z i j = 0 :=
-    fun z _ _ _ hij ↦ scaleRowsBySlopeEval_apply_eq_zero_of_ne ((mem_leviSubgroup μ).mp hC) z hij
-  exact stokesFiltrationIncl_nonabelianH1_map_eq_one_iff_of_subsingleton_stokesGapSection q hB hd
-    (subsingleton_stokesGapSection_top q hq hC hd) x
+  intro s
+  have hi := Limits.initialOpOfTerminal
+    (Limits.isTerminalTop (α := Opens (ℂˣ ⧸ Subgroup.zpowers q)))
+  obtain ⟨b, hb⟩ := stokesFiltrationToGap_surjective q μ B hB d hd (op ⊤) (s.val (op ⊤))
+  refine ⟨(GrpCat.sectionsMulEquivOfIsInitial hi).symm b, ?_⟩
+  apply (GrpCat.sectionsMulEquivOfIsInitial hi).injective
+  rw [GrpCat.sectionsMulEquivOfIsInitial_apply, GrpCat.sectionsMap_apply,
+    ← GrpCat.sectionsMulEquivOfIsInitial_apply hi, MulEquiv.apply_symm_apply]
+  exact hb.trans (GrpCat.sectionsMulEquivOfIsInitial_apply hi s).symm
 
 end NonabelianH1
 
