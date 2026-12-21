@@ -14,8 +14,13 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 /-!
 # Linear actions on the projective spectrum of a symmetric algebra
 
-A linear equivalence induces a contravariant isomorphism of projective spectra.
-Applying this construction to inverse equivalences gives a homomorphism into scheme
+A semilinear equivalence `V ≃ₛₗ[σ] W` induces a contravariant isomorphism of projective spectra
+`symmetricAlgebraMapIsoₛₗ` over `Spec σ` (`symmetricAlgebraMapIsoₛₗ_hom_toSpecCoeff`).
+It uses `Proj.mapIso` with the maps `LinearMap.symmetricAlgebraGradedMap` of the equivalence and
+its inverse. The linear isomorphism `symmetricAlgebraMapIso` is the case where `σ` is the
+identity.
+
+Applying the linear construction to inverse equivalences gives a homomorphism into scheme
 automorphisms and hence, for any linear group action, an action by continuous translations.
 These are the translations used in studying projective orbits and homogeneous spaces.
 
@@ -25,8 +30,6 @@ and the contragredient representation. No finite generation or freeness is neede
 The point action is selected explicitly, since a scheme can admit many linear actions.
 This file constructs individual scheme automorphisms; it does not construct a morphism
 from a product of schemes representing a family of translations.
-
-The construction combines `SymmetricAlgebra.gradedMap` with `Proj.mapIso`.
 
 ## References
 

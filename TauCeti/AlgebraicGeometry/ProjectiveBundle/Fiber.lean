@@ -186,7 +186,7 @@ private def fiberCoordMapTwistingSheafIso (m : ℤ) :
   Proj.pullbackTwistingSheafIso φ hφ s (fun t ↦ t.property) hcov m
 
 /-- The pullback along the fibre isomorphism factors through the top affine chart. -/
-def fiberIsoPullbackComp (m : ℤ) :
+private def fiberIsoPullbackComp (m : ℤ) :
     (Scheme.Modules.pullback (fiberIso k E p hr).hom).obj
       (twistingSheaf (Spec (.of k)) ((QuasicoherentSheaf.pullback p).obj
         ((toQuasicoherent X).obj E)).obj m).obj ≅
@@ -251,7 +251,7 @@ private theorem fiberToTotalSpaceTwistingSheafIso_hom_aux (m : ℤ) :
 
 /-- The restriction map is the composite of the base-change, affine-chart, and graded
 pullback comparisons. -/
-theorem fiberToTotalSpaceTwistingSheafIso_hom (m : ℤ) :
+private theorem fiberToTotalSpaceTwistingSheafIso_hom (m : ℤ) :
     let U : (Spec (.of k)).AffineZariskiSite := ⟨⊤, isAffineOpen_top (Spec (.of k))⟩
     let ψ := Proj.map (fiberCoordMap k E p hr) (irrelevant_le_map_fiberCoordMap k E p hr)
     (fiberToTotalSpaceTwistingSheafIso k E p hr m).hom =
