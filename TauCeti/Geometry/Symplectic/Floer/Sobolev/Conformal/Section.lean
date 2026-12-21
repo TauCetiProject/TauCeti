@@ -204,11 +204,14 @@ theorem continuousOn_fderiv_structure_and_floerConformalZerothOrder (ω : Symple
     ContinuousOn (uncurry J') (U ×ˢ Set.univ) ∧ ContinuousOn (uncurry G') (U ×ˢ Set.univ) := by
   have hW : IsOpen (U ×ˢ (Set.univ : Set V)) := hU.prod isOpen_univ
   have hG1 := ω.contDiffOn_uncurry_floerZerothOrder hU hJ1 hKs hKt
-  refine ⟨(((hJ1 : ContDiffOn ℝ (0 + 1) _ _).fderiv_right (n := 0) isOpen_univ).continuousOn).congr
+  -- `ContDiffOn.fderiv_right` asks for smoothness of order `n + 1`; restate `C¹` with `n = 0`.
+  have hJ1' : ContDiffOn ℝ (0 + 1) (uncurry J) (U ×ˢ Set.univ) := by rwa [zero_add]
+  have hG1' : ContDiffOn ℝ (0 + 1) (uncurry (ω.floerZerothOrder J Ks Kt)) (U ×ˢ Set.univ) := by
+    rwa [zero_add]
+  refine ⟨((hJ1'.fderiv_right isOpen_univ).continuousOn).congr
     fun q hq ↦ (hJ q.1 hq.1 q.2).fderiv.symm, ?_⟩
   refine ((continuousOn_inv_sqrt_fst hρc hρ).smul
-    ((hG1 : ContDiffOn ℝ (0 + 1) _ _).fderiv_right (n := 0) isOpen_univ).continuousOn).congr
-    fun q hq ↦ ?_
+    (hG1'.fderiv_right isOpen_univ).continuousOn).congr fun q hq ↦ ?_
   -- The `y`-slice of the `C¹` unweighted term `G` through `q` is differentiable.
   have h := ((hG1.differentiableOn one_ne_zero q hq).differentiableAt
     (hW.mem_nhds hq)).comp q.2 (differentiableAt_const q.1 |>.prodMk differentiableAt_id)
