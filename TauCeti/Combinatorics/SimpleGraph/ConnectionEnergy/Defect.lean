@@ -145,24 +145,28 @@ pairs of adjacent vertices. -/
 theorem two_mul_connectionEnergy (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) :
     2 * G.connectionEnergy A D =
       ∑ i, ∑ j, if G.Adj i j then ‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2 else 0 := by
-  rw [connectionEnergy, mul_div_cancel₀ _ two_ne_zero]
+  rw [connectionEnergy_def, mul_div_cancel₀ _ two_ne_zero]
 
 /-- Twice the opposite energy is the sum of `‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2` over the ordered
 pairs of adjacent vertices. -/
 theorem two_mul_oppositeEnergy (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) :
     2 * G.oppositeEnergy A D =
       ∑ i, ∑ j, if G.Adj i j then ‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2 else 0 := by
-  rw [oppositeEnergy, mul_div_cancel₀ _ two_ne_zero]
+  rw [oppositeEnergy_def, mul_div_cancel₀ _ two_ne_zero]
 
 /-- The connection energy is nonnegative. -/
 theorem connectionEnergy_nonneg (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) :
-    0 ≤ G.connectionEnergy A D :=
-  div_nonneg (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by split_ifs <;> positivity) zero_le_two
+    0 ≤ G.connectionEnergy A D := by
+  rw [connectionEnergy_def]
+  exact div_nonneg (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by split_ifs <;> positivity)
+    zero_le_two
 
 /-- The opposite energy is nonnegative. -/
 theorem oppositeEnergy_nonneg (A : Matrix V V (Matrix n n 𝕜)) (D : V → Matrix n n 𝕜) :
-    0 ≤ G.oppositeEnergy A D :=
-  div_nonneg (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by split_ifs <;> positivity) zero_le_two
+    0 ≤ G.oppositeEnergy A D := by
+  rw [oppositeEnergy_def]
+  exact div_nonneg (sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ by split_ifs <;> positivity)
+    zero_le_two
 
 end Energy
 
@@ -181,8 +185,9 @@ theorem connectionEnergy_eq_sum_edgeFinset (hA : G.IsLinkFamily A) (D : V → Ma
     {f : Sym2 V → ℝ}
     (hf : ∀ ⦃i j⦄, G.Adj i j → f s(i, j) = ‖D i - A i j * D j * (A i j)ᴴ‖ ^ 2 ∨
       f s(i, j) = ‖D j - A j i * D i * (A j i)ᴴ‖ ^ 2) :
-    G.connectionEnergy A D = ∑ e ∈ G.edgeFinset, f e :=
-  sum_sum_ite_adj_div_two_eq_sum_edgeFinset
+    G.connectionEnergy A D = ∑ e ∈ G.edgeFinset, f e := by
+  rw [connectionEnergy_def]
+  exact sum_sum_ite_adj_div_two_eq_sum_edgeFinset
     (fun _ _ h ↦ by rw [hA.frobenius_norm_sub_conj_swap h]) hf
 
 /-- **The opposite energy as a sum over edges.** The opposite energy is the sum over the edges
@@ -193,8 +198,9 @@ theorem oppositeEnergy_eq_sum_edgeFinset (hA : G.IsLinkFamily A) (D : V → Matr
     {f : Sym2 V → ℝ}
     (hf : ∀ ⦃i j⦄, G.Adj i j → f s(i, j) = ‖D i + A i j * D j * (A i j)ᴴ‖ ^ 2 ∨
       f s(i, j) = ‖D j + A j i * D i * (A j i)ᴴ‖ ^ 2) :
-    G.oppositeEnergy A D = ∑ e ∈ G.edgeFinset, f e :=
-  sum_sum_ite_adj_div_two_eq_sum_edgeFinset
+    G.oppositeEnergy A D = ∑ e ∈ G.edgeFinset, f e := by
+  rw [oppositeEnergy_def]
+  exact sum_sum_ite_adj_div_two_eq_sum_edgeFinset
     (fun _ _ h ↦ by rw [hA.frobenius_norm_add_conj_swap h]) hf
 
 /-- The squared Frobenius norm of the flattening of `2 • B` is eight times half the sum of
@@ -226,7 +232,8 @@ theorem frobenius_norm_sq_connectionMatrix_mul_conjTranspose_sub_conjTranspose_m
     (hA : G.IsLinkFamily A) (hD : ∀ i, (D i).IsHermitian) :
     ‖connectionMatrix D A * (connectionMatrix D A)ᴴ -
         (connectionMatrix D A)ᴴ * connectionMatrix D A‖ ^ 2 = 8 * G.connectionEnergy A D := by
-  rw [connectionMatrix_mul_conjTranspose_sub_conjTranspose_mul hD hA.conjTranspose_eq_neg]
+  rw [connectionMatrix_mul_conjTranspose_sub_conjTranspose_mul hD hA.conjTranspose_eq_neg,
+    connectionEnergy_def]
   refine frobenius_norm_sq_connectionMatrix_two_smul (fun i j h ↦ ?_) fun i j h ↦ ?_
   · rw [Matrix.sub_apply, mul_diagonal, diagonal_mul, hA.apply_eq_zero h, Matrix.zero_mul,
       Matrix.mul_zero, sub_zero]
@@ -238,7 +245,7 @@ theorem frobenius_norm_sq_connectionMatrix_mul_conjTranspose_sub_conjTranspose_m
 theorem frobenius_norm_sq_connectionMatrix_sq_sub_conjTranspose_sq (hA : G.IsLinkFamily A)
     (hD : ∀ i, (D i).IsHermitian) :
     ‖connectionMatrix D A ^ 2 - (connectionMatrix D A)ᴴ ^ 2‖ ^ 2 = 8 * G.oppositeEnergy A D := by
-  rw [connectionMatrix_sq_sub_conjTranspose_sq hD hA.conjTranspose_eq_neg]
+  rw [connectionMatrix_sq_sub_conjTranspose_sq hD hA.conjTranspose_eq_neg, oppositeEnergy_def]
   refine frobenius_norm_sq_connectionMatrix_two_smul (fun i j h ↦ ?_) fun i j h ↦ ?_
   · rw [Matrix.add_apply, mul_diagonal, diagonal_mul, hA.apply_eq_zero h, Matrix.zero_mul,
       Matrix.mul_zero, add_zero]
