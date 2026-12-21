@@ -76,6 +76,8 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   when `A` vanishes in negative degrees.
 * `TauCeti.exists_sub_algebraMap_mem_positivePart`: when `A` vanishes in negative degrees and
   `A⁰ = R · 1`, every element is a scalar modulo `A⁺`.
+* `TauCeti.splitting_iff_ker_eq_positivePart`: an augmentation `ε` satisfies
+  `a - algebraMap R A (ε a) ∈ A⁺` for every `a` exactly when its kernel is `A⁺`.
 * `TauCeti.Indecomposables.map_id`, `TauCeti.Indecomposables.map_comp`: functoriality of the
   induced maps.
 * `TauCeti.Indecomposables.map_eq_zero_iff`: the induced map vanishes exactly when it carries
@@ -284,6 +286,47 @@ theorem exists_sub_algebraMap_mem_positivePart (hneg : ∀ p < 0, 𝒜 p = ⊥)
   · rw [DirectSum.decompose_of_mem_ne 𝒜 hc1 hp.ne', sub_zero]
     simpa [hneg p hp] using (DirectSum.decompose 𝒜 a p).property
   · rw [DirectSum.decompose_of_mem_same 𝒜 hc1, Algebra.algebraMap_eq_smul_one, hc, sub_self]
+
+/-- An augmentation that splits off the scalar term vanishes on the positive part. -/
+theorem augmentation_eq_zero_of_mem_positivePart (ε : A →ₐ[R] R)
+    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) {a : A}
+    (ha : a ∈ positivePart 𝒜) : ε a = 0 := by
+  have hc : algebraMap R A (ε a) ∈ positivePart 𝒜 :=
+    (Submodule.sub_mem_iff_right _ ha).mp (hsplit a)
+  have hc0 : algebraMap R A (ε a) = 0 := by
+    have hgrade : algebraMap R A (ε a) ∈ 𝒜 0 :=
+      SetLike.algebraMap_mem_graded 𝒜 (ε a)
+    rw [← DirectSum.decompose_of_mem_same 𝒜 hgrade]
+    exact mem_positivePart_iff.1 hc 0 le_rfl
+  simpa using congrArg ε hc0
+
+/-- Splitting off the scalar term is equivalent to identifying the augmentation kernel with the
+positive part. -/
+theorem splitting_iff_ker_eq_positivePart (ε : A →ₐ[R] R) :
+    (∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) ↔
+      LinearMap.ker ε.toLinearMap = positivePart 𝒜 := by
+  constructor
+  · intro hsplit
+    apply le_antisymm
+    · intro a ha
+      have ha0 : ε a = 0 := LinearMap.mem_ker.mp ha
+      simpa [ha0] using hsplit a
+    · intro a ha
+      exact LinearMap.mem_ker.mpr (augmentation_eq_zero_of_mem_positivePart ε hsplit ha)
+  · intro hker a
+    rw [← hker, LinearMap.mem_ker]
+    simp
+
+/-- Under the stated augmentation splitting hypothesis, an augmentation derivation vanishes on
+products of positive-part elements. -/
+theorem map_mul_eq_zero_of_augmentationLeibniz {M : Type*} [AddCommMonoid M] [Module R M]
+    (ε : A →ₐ[R] R)
+    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (D : A →ₗ[R] M)
+    (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) :
+    ∀ a ∈ positivePart 𝒜, ∀ b ∈ positivePart 𝒜, D (a * b) = 0 := by
+  intro a ha b hb
+  rw [hD, augmentation_eq_zero_of_mem_positivePart ε hsplit ha,
+    augmentation_eq_zero_of_mem_positivePart ε hsplit hb, zero_smul, zero_smul, zero_add]
 
 end Connected
 
@@ -652,36 +695,6 @@ theorem proj_coe (a : positivePart 𝒜) : proj 𝒜 a = mk 𝒜 a :=
 theorem proj_eq_zero {a : A} (ha : a ∈ positivePart 𝒜 * positivePart 𝒜) : proj 𝒜 a = 0 :=
   (proj_coe ⟨a, positivePart_mul_positivePart_le ha⟩).trans (mk_eq_zero_iff.2 ha)
 
-/-- An augmentation that splits off the scalar term vanishes on the positive part. -/
-theorem augmentation_eq_zero_of_mem_positivePart (ε : A →ₐ[R] R)
-    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) {a : A}
-    (ha : a ∈ positivePart 𝒜) : ε a = 0 := by
-  have hc : algebraMap R A (ε a) ∈ positivePart 𝒜 :=
-    (Submodule.sub_mem_iff_right _ ha).mp (hsplit a)
-  have hc0 : algebraMap R A (ε a) = 0 := by
-    have hgrade : algebraMap R A (ε a) ∈ 𝒜 0 :=
-      SetLike.algebraMap_mem_graded 𝒜 (ε a)
-    rw [← DirectSum.decompose_of_mem_same 𝒜 hgrade]
-    exact mem_positivePart_iff.1 hc 0 le_rfl
-  simpa using congrArg ε hc0
-
-/-- Splitting off the scalar term is equivalent to identifying the augmentation kernel with the
-positive part. -/
-theorem splitting_iff_ker_eq_positivePart (ε : A →ₐ[R] R) :
-    (∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) ↔
-      LinearMap.ker ε.toLinearMap = positivePart 𝒜 := by
-  constructor
-  · intro hsplit
-    apply le_antisymm
-    · intro a ha
-      have ha0 : ε a = 0 := LinearMap.mem_ker.mp ha
-      simpa [ha0] using hsplit a
-    · intro a ha
-      exact LinearMap.mem_ker.mpr (augmentation_eq_zero_of_mem_positivePart ε hsplit ha)
-  · intro hker a
-    rw [← hker, LinearMap.mem_ker]
-    simp
-
 /-- For an augmentation splitting off the constant term, the projection to indecomposables
 satisfies the augmentation Leibniz rule. -/
 theorem proj_mul (ε : A →ₐ[R] R)
@@ -695,17 +708,6 @@ theorem proj_mul (ε : A →ₐ[R] R)
   simpa only [AlgHom.coe_augmentationProjection, Submodule.coe_add,
     Submodule.coe_smul_of_tower, map_sub, map_add, map_smul, proj_algebraMap, sub_zero,
     smul_eq_mul, hcross, add_zero] using h
-
-/-- Under the stated augmentation splitting hypothesis, an augmentation derivation vanishes on
-products of positive-part elements. -/
-theorem map_mul_eq_zero_of_augmentationLeibniz {M : Type*} [AddCommMonoid M] [Module R M]
-    (ε : A →ₐ[R] R)
-    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (D : A →ₗ[R] M)
-    (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) :
-    ∀ a ∈ positivePart 𝒜, ∀ b ∈ positivePart 𝒜, D (a * b) = 0 := by
-  intro a ha b hb
-  rw [hD, augmentation_eq_zero_of_mem_positivePart ε hsplit ha,
-    augmentation_eq_zero_of_mem_positivePart ε hsplit hb, zero_smul, zero_smul, zero_add]
 
 /-- The quotient lift of an augmentation derivation composes with the projection to give the
 original derivation, provided the augmentation splits off the scalar term. -/
