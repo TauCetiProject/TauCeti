@@ -113,7 +113,9 @@ theorem hasSum_choose_mul_pow_exp_mul_log [CharZero K] [CompleteSpace K] {s y : 
     HasSum (fun n ↦ Ring.choose s n * y ^ n) (exp (s * log (1 + y))) := by
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := K)
   have hr := amiceRadius_pos (p := p) 0
-  have hlog : (PowerSeries.log K).IsRestricted ‖y‖ := isRestricted_log (norm_nonneg y) hy
+  have hlog : (PowerSeries.log K).IsRestricted ‖y‖ :=
+    (PowerSeries.isRestricted_log_iff (p := p) (norm_nonneg y)).mpr
+      (hy.trans (amiceRadius_lt_one 0))
   -- The inner series `s log (1 + X)` is restricted at `‖y‖`, with Gauss norm at most `‖s‖ ‖y‖`.
   have hg : (s • PowerSeries.log K).IsRestricted ‖y‖ := hlog.smul s
   have hgρ : (s • PowerSeries.log K).gaussNorm norm ‖y‖ ≤ ‖s‖ * ‖y‖ := by

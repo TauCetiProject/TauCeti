@@ -82,8 +82,8 @@ disc `‖x‖ ≤ p ^ (-i)` of the least depth `i` with `1 < (p - 1) i`
 * `TauCeti.norm_exp_of_norm_lt`: `‖exp x‖ = 1`.
 * `TauCeti.norm_neg_one_pow_div_natCast_smul_pow_le`: the corresponding bound for the logarithm
   series, with the coefficient form `TauCeti.norm_coeff_log_mul_pow_le` over a field, and
-  `TauCeti.isRestricted_log`: the logarithm series `log (1 + X)` is restricted at every radius
-  `ρ < r₀`.
+  `PowerSeries.isRestricted_log_iff`: the logarithm series `log (1 + X)` is restricted at a
+  radius `ρ ≥ 0` exactly when `ρ < 1`.
 * `TauCeti.norm_log_of_norm_sub_one_lt`: `‖log y‖ = ‖y - 1‖`.
 * `TauCeti.log_exp_of_norm_lt`, `TauCeti.exp_log_of_norm_sub_one_lt`: the exponential and the
   logarithm are inverse.
@@ -178,16 +178,30 @@ theorem norm_coeff_log_mul_pow_le {ρ : ℝ} (hρ : 0 ≤ ρ) (n : ℕ) :
   gcongr
   exact pow_pos (amiceRadius_pos 0) n
 
-/-- The logarithm series `log (1 + X)` over a normed field over `ℚ_[p]` is restricted at every
-radius `0 ≤ ρ < r₀`. -/
-theorem isRestricted_log {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ < amiceRadius p 0) :
-    (PowerSeries.log K).IsRestricted ρ := by
-  have hr := amiceRadius_pos (p := p) 0
-  rw [PowerSeries.isRestricted_iff']
-  refine squeeze_zero (fun n ↦ by positivity) (norm_coeff_log_mul_pow_le (p := p) hρ0) ?_
-  have h := (tendsto_pow_atTop_nhds_zero_of_lt_one (div_nonneg hρ0 hr.le)
-    ((div_lt_one hr).mpr hρ)).comp (tendsto_sub_atTop_nat 1)
-  simpa using h.const_mul ρ
+include p in
+/-- **The logarithm series is restricted exactly on the open unit disc.** Over a normed field
+over `ℚ_[p]`, `log (1 + X)` is restricted at a radius `ρ ≥ 0` if and only if `ρ < 1`: its
+coefficients `(-1) ^ (n + 1) / n` have norm `‖1 / n‖`, which is at least `1` for `n ≥ 1` and at
+most `n`. -/
+theorem _root_.PowerSeries.isRestricted_log_iff {ρ : ℝ} (hρ : 0 ≤ ρ) :
+    (PowerSeries.log K).IsRestricted ρ ↔ ρ < 1 := by
+  have hc (n : ℕ) : ‖PowerSeries.coeff n (PowerSeries.log K)‖ = ‖(n : K)⁻¹‖ := by
+    rw [PowerSeries.coeff_log_eq_neg_one_pow_div]
+    simp [norm_div]
+  simp_rw [PowerSeries.isRestricted_iff', hc]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- For `ρ ≥ 1` every weighted coefficient of positive degree has norm at least `1`.
+    by_contra! h1
+    obtain ⟨n, hn, hn1⟩ :=
+      ((h.eventually (gt_mem_nhds one_pos)).and (eventually_ge_atTop 1)).exists
+    have hpos : 0 < ‖(n : ℚ_[p])‖ := norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (by omega))
+    have hle : 1 ≤ ‖(n : K)⁻¹‖ := by
+      rw [norm_inv, norm_natCast_eq_norm_padic (p := p)]
+      exact one_le_inv₀ hpos |>.mpr (by simpa using Padic.norm_int_le_one (p := p) n)
+    exact hn.not_ge (one_le_mul_of_one_le_of_one_le hle (one_le_pow₀ h1))
+  · exact squeeze_zero (fun n ↦ by positivity)
+      (fun n ↦ mul_le_mul_of_nonneg_right (norm_inv_natCast_le p n) (pow_nonneg hρ n))
+      (tendsto_self_mul_const_pow_of_lt_one hρ h)
 
 end NormedField
 

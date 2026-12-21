@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
-public import TauCeti.NumberTheory.Padics.WeightSpace.AnalyticExtension
-public import TauCeti.NumberTheory.Padics.WeightSpace.AnalyticLevel
+public import TauCeti.NumberTheory.Padics.WeightSpace.Analytic.Extension
+public import TauCeti.NumberTheory.Padics.WeightSpace.Analytic.Level
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.Analysis.Normed.Ring.Ultra
