@@ -247,9 +247,9 @@ variable {S : PreAbstractSimplicialComplex α} {T : PreAbstractSimplicialComplex
   [DecidableEq α] [DecidableEq β]
 
 /-- **Simplicial isomorphisms are PL.** Mutually inverse simplicial maps identify the weak
-polyhedra of their complexes by a PL homeomorphism. The vertex maps are inverse bijections, so in
-barycentric coordinates the homeomorphism and its inverse are the continuous linear maps of
-precomposition with `g` and with `f`. No finiteness is assumed. -/
+polyhedra of their complexes by a PL homeomorphism: the first complex relabeled along the vertex
+map is the second. No finiteness is assumed. For the coordinate formula of the realization
+homeomorphism itself, see `realizationHomeomorph_val`. -/
 theorem plHomeomorphic_of_comp_eq_id (f : SimplicialMap S T) (g : SimplicialMap T S)
     (hgf : g.comp f = id S) (hfg : f.comp g = id T) : PLHomeomorphic S T := by
   let e : α ↪ β := ⟨f, TauCeti.PreAbstractSimplicialComplex.SimplicialMap.injective_of_comp_eq_id
@@ -270,10 +270,9 @@ variable [DecidableEq α] [DecidableEq β] (f : SimplicialMap K.toPreAbstractSim
   (hfg : f.comp g = id L.toPreAbstractSimplicialComplex)
 
 /-- **Simplicial isomorphisms are PL.** Read in the coordinates of the vertex types, the
-realization of a simplicial isomorphism and its inverse are piecewise affine on the realized
-polyhedra: they are the restrictions of the continuous linear maps of precomposition with the
-inverse vertex maps (`realizationHomeomorph_val`), so they are affine on each simplex, and in
-fact globally. The complexes need not be finite. -/
+realization of a simplicial isomorphism and its inverse have coordinate formulas that are
+piecewise affine on the realized polyhedra. The complexes need not be finite. The formulas used
+are precomposition with the inverse vertex maps (`realizationHomeomorph_val`). -/
 theorem exists_isPiecewiseAffineOn_realizationHomeomorph :
     ∃ F : (α → ℝ) → (β → ℝ), ∃ G : (β → ℝ) → (α → ℝ),
       IsPiecewiseAffineOn F (range fun x : Realization K => (x.val : α → ℝ)) ∧
