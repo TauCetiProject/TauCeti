@@ -65,6 +65,20 @@ def balancedTorExtDualityLinearEquiv (E : ModuleCat.{v} R) [Injective E]
       extLinearEquivOfIso R (Iso.refl _) (BalancedTensorProduct.homRightSingleObjIso N E) n ≪≫ₗ
         (extLinearEquivOfEquivalence R (moduleCatMulOppositeEquivModCatOp.{v} A) M _ n).symm
 
+/-- `balancedTorExtDualityLinearEquiv` precomposes with the comparison of `Tor` with
+`ModCat.linearTor`, applies `ModCat.torExtDualityLinearEquiv`, changes the coefficients along
+`homRightSingleObjIso`, and transports the result along `moduleCatMulOppositeEquivModCatOp A`. -/
+theorem balancedTorExtDualityLinearEquiv_apply (E : ModuleCat.{v} R) [Injective E]
+    (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) (n : ℕ)
+    (h : ((BalancedTor R A n).obj M).obj N ⟶ E) :
+    balancedTorExtDualityLinearEquiv E M N n h =
+      (extLinearEquivOfEquivalence R (moduleCatMulOppositeEquivModCatOp.{v} A) M _ n).symm
+        (extLinearEquivOfIso R (Iso.refl _) (BalancedTensorProduct.homRightSingleObjIso N E) n
+          (ModCat.torExtDualityLinearEquiv R E n _ _
+            ((((balancedTorLinearIso R A n).app M).app N).inv ≫ h))) := by
+  simp only [balancedTorExtDualityLinearEquiv, LinearEquiv.trans_apply, Linear.homCongr_apply,
+    Iso.refl_hom, Category.comp_id]
+
 /-- **`Tor`–`Ext` duality over a ring.** For an injective `R`-module `E`, a right `A`-module `M`
 and a left `A`-module `N`, `Hom_R(Tor_n^A(M, N), E) ≃ₗ[R] Ext^n_{Aᵐᵒᵖ}(M, Hom_R(N, E))`. -/
 theorem nonempty_balancedTorExtDualityEquiv (E : ModuleCat.{v} R) [Injective E]

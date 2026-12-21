@@ -206,8 +206,8 @@ def isoOfModuleCoeffIsoOfLinear {C : Type u} [Category.{v} C] [Preadditive C] {S
   isoOfModuleCoeffIso e fun X s x ↦ by
     have h (Ψ : C ⥤ ModuleCat.{w} S) [Ψ.Additive] [Ψ.Linear S] (y : Ψ.obj X) :
         Ψ.map (s • 𝟙 X) y = s • y := by
-      rw [Ψ.map_smul, Ψ.map_id]
-      rfl
+      simp only [Ψ.map_smul, Ψ.map_id, ModuleCat.hom_smul, ModuleCat.hom_id, LinearMap.smul_apply,
+        LinearMap.id_coe, id_eq]
     rw [← h Φ x, ← h Φ']
     exact ConcreteCategory.congr_hom (e.hom.naturality (s • 𝟙 X)) x
 

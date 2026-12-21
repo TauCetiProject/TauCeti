@@ -25,7 +25,8 @@ It is the coefficient module in the duality between `Tor` and `Ext` over `A`
 Over the one-object category `SingleObj Aᵐᵒᵖ`, the right module `Hom_R(N, E)` corresponds to the
 dual `ModCat.dual R E` of the module corresponding to `N`, whose value is `Hom_R(N, E)` with
 precomposition on morphisms (`TauCeti.BalancedTensorProduct.homRightSingleObjIso`). For `R = ℤ`
-and `E = ℚ ⧸ ℤ` this is the comparison of `ModuleCat.dualSingleObjIso` with character modules.
+and `E = ℚ ⧸ ℤ`, composed with the identification of `Hom_ℤ(N, ℚ ⧸ ℤ)` with the character module
+`N⁺`, this recovers `ModuleCat.dualSingleObjIso`.
 
 ## References
 
@@ -182,6 +183,24 @@ def homRightSingleObjIso :
       rw [moduleCatMulOppositeEquivModCatOp_functor_obj_obj_map]
       exact (dualSingleObjAddEquiv_map N E f g n).trans
         (homRight_obj_smul_apply R N E _ (dualSingleObjAddEquiv N E X g) n).symm)
+
+/-- The component of `homRightSingleObjIso N E` at `X` sends `g` to the linear map
+`(ModCat.dualValueIso R E _ X).hom g`, read as a map out of `N`. -/
+@[simp]
+theorem homRightSingleObjIso_hom_hom_app_apply (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (g : ((ModCat.dual R E).obj (op ((moduleCatEquivModCat A).functor.obj N))).obj.obj X)
+    (n : N) :
+    DFunLike.coe (F := N →ₗ[R] E) ((homRightSingleObjIso N E).hom.hom.app X g) n =
+      (ModCat.dualValueIso R E _ X).hom g n :=
+  (rfl)
+
+/-- The component of the inverse of `homRightSingleObjIso N E` at `X` sends `f : Hom_R(N, E)` to
+the element of the dual whose linear map `(ModCat.dualValueIso R E _ X).hom` is `f`. -/
+@[simp]
+theorem dualValueIso_hom_homRightSingleObjIso_inv_hom_app_apply (X : (SingleObj Aᵐᵒᵖ)ᵒᵖᵒᵖ)
+    (f : (homRight R A N).obj E) (n : N) :
+    (ModCat.dualValueIso R E _ X).hom ((homRightSingleObjIso N E).inv.hom.app X f) n = f n :=
+  congrArg (DFunLike.coe (F := N →ₗ[R] E) · n) ((dualSingleObjAddEquiv N E X).apply_symm_apply f)
 
 end SingleObj
 
