@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Ext.Stalk
 public import TauCeti.Algebra.Category.FGModuleCat.Tilting.Basic
+public import TauCeti.CategoryTheory.Triangulated.Resolution
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
+import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Projective
+import TauCeti.Algebra.Category.FGModuleCat.Generator.Basic
 
 /-!
 # Generation by a classical tilting stalk
@@ -48,9 +51,22 @@ variable [HasDerivedCategory.{v} (ModuleCat.{u} A)] {T : FGModuleCat.{u} A} {n :
 
 local notation "stalk" => singleFunctor (ModuleCat A) 0
 
+/-- A projective dimension bound gives a level bound relative to the regular stalk. -/
+theorem prop_triangEnvelopeIter_regular_of_hasProjectiveDimensionLE {M : FGModuleCat.{u} A}
+    (h : HasProjectiveDimensionLE M n) :
+    (singleton ((stalk).obj (ModuleCat.of A A))).triangEnvelopeIter n ((stalk).obj M.obj) := by
+  let ι := forget₂ (FGModuleCat.{u} A) (ModuleCat.{u} A)
+  let F := ι ⋙ stalk
+  have hP : isProjective (FGModuleCat.{u} A) ≤ additiveClosure (of A A) :=
+    fun X hX ↦ additiveClosure_of_isGenerator_of_projective _ X
+  exact F.triangEnvelopeIter_of_hasFiniteResolutionOfLength
+    (fun _ hS ↦ ⟨_, (hS.map_of_exact ι).singleTriangle_distinguished⟩)
+    (hP.trans (F.additiveClosure_le_inverseImage_triangEnvelopeIter_zero (of A A)))
+    (hasFiniteResolutionOfLength.iff_hasProjectiveDimensionLE.mpr h)
+
 /-- The regular stalk lies in the same level of the tilting stalk's envelope,
 using a coresolution of length at most the projective dimension bound. -/
-theorem IsClassicalTilting.regular_mem_triangEnvelopeIter (hT : T.IsClassicalTilting)
+theorem IsClassicalTilting.prop_triangEnvelopeIter_regular (hT : T.IsClassicalTilting)
     (h : HasProjectiveDimensionLE T n) :
     (singleton ((stalk).obj T.obj)).triangEnvelopeIter n ((stalk).obj (ModuleCat.of A A)) := by
   let ι := forget₂ (FGModuleCat.{u} A) (ModuleCat.{u} A)
@@ -67,7 +83,7 @@ theorem IsClassicalTilting.triangEnvelope_eq_regular (hT : T.IsClassicalTilting)
   obtain ⟨n, hn⟩ := hT.exists_hasProjectiveDimensionLE
   apply le_antisymm <;> rw [triangEnvelope_le_iff, singleton_le_iff]
   · exact triangEnvelopeIter_le_triangEnvelope _ n _
-      (mem_triangEnvelopeIter_regular_of_hasProjectiveDimensionLE hn)
-  · exact triangEnvelopeIter_le_triangEnvelope _ n _ (hT.regular_mem_triangEnvelopeIter hn)
+      (prop_triangEnvelopeIter_regular_of_hasProjectiveDimensionLE hn)
+  · exact triangEnvelopeIter_le_triangEnvelope _ n _ (hT.prop_triangEnvelopeIter_regular hn)
 
 end FGModuleCat
