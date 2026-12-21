@@ -10,6 +10,8 @@ public import Mathlib.Topology.Homotopy.Affine
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Linear
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Normal.Transition
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Differentiable maps act on local homology by the sign of their Jacobian
@@ -56,6 +58,10 @@ The comparison has two halves.
 The chart-composition law
 `OpenPartialHomeomorph.localHomologyMap_chart_comp_eq_sign_det_smul` expresses the same
 comparison in arbitrary source and target charts, for every coefficient object and degree.
+The complex normal-coordinate case is
+`OpenPartialHomeomorph.localHomologyMap_normalSlice_eq_inclusion`: a plane-preserving coordinate
+change acts as inclusion on its normal slice, since its normal derivative has positive real
+determinant.
 
 ## References
 
@@ -240,3 +246,67 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_chart_comp_eq_sign_det_smu
 end Charts
 
 end TauCeti
+
+/-!
+## Complex normal coordinate changes
+
+Adapted from [HodgeConjecture, HolomorphicNormalTransition](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/HolomorphicNormalTransition.lean).
+-/
+
+namespace OpenPartialHomeomorph
+
+variable {A : Type u} [Category.{v} A] [HasCoproducts.{0} A] [Abelian A]
+  {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+  [NormedAddCommGroup E'] [NormedSpace ℂ E']
+  {c : ℕ}
+
+/-- A complex differentiable change of coordinates preserving the zero-normal plane acts on
+normal local homology by the inclusion of the slice neighborhood. Both the change of coordinates
+and its inverse need only be complex differentiable at the centre. -/
+theorem localHomologyMap_normalSlice_eq_inclusion
+    (e : OpenPartialHomeomorph (E × (Fin c → ℂ)) (E' × (Fin c → ℂ))) (a : E) (R : A)
+    (ha : (a, (0 : Fin c → ℂ)) ∈ e.source)
+    (hplane : ∀ p ∈ e.source, (e p).2 = 0 ↔ p.2 = 0)
+    (he : DifferentiableAt ℂ e (a, 0))
+    (hei : DifferentiableAt ℂ e.symm (e (a, 0))) (k : ℕ) :
+    TauCeti.localHomologyMap R
+        (⟨fun y : {y : Fin c → ℂ | (a, y) ∈ e.source} ↦ (e (a, y)).2,
+          continuous_iff_continuousAt.2 fun y ↦
+            (((e.continuousAt y.property).comp
+              (continuous_const.prodMk continuous_id).continuousAt).comp
+                continuous_subtypeVal.continuousAt).snd⟩ :
+          C({y : Fin c → ℂ | (a, y) ∈ e.source}, Fin c → ℂ))
+        (S := {⟨0, ha⟩}) (T := {0}) (by
+          intro y hy
+          exact Subtype.ext ((hplane (a, y) y.property).mp hy)) k =
+      TauCeti.localHomologyMap R
+        (⟨Subtype.val, continuous_subtypeVal⟩ :
+          C({y : Fin c → ℂ | (a, y) ∈ e.source}, Fin c → ℂ))
+        (S := {⟨0, ha⟩}) (T := {0}) (by
+          intro y hy
+          exact Subtype.ext hy) k := by
+  let U : Set (Fin c → ℂ) := {y | (a, y) ∈ e.source}
+  have hU : U ∈ 𝓝 (0 : Fin c → ℂ) :=
+    (e.open_source.preimage (continuous_const.prodMk continuous_id)).mem_nhds ha
+  have hUs : ∀ y ∈ U, (a, y) ∈ e.source := fun _ hy ↦ hy
+  have hp : ∀ᶠ p in 𝓝 (a, (0 : Fin c → ℂ)), (e p).2 = 0 ↔ p.2 = 0 := by
+    filter_upwards [e.open_source.mem_nhds ha] with p hp
+    exact hplane p hp
+  have hzero : (e (a, (0 : Fin c → ℂ))).2 = 0 := (hplane _ ha).2 rfl
+  have hf := e.hasFDerivAt_snd_apply_prodMk_right ha hp he hei
+  have hdet :
+      0 < ((e.normalFDerivEquiv ha hp he hei).toContinuousLinearMap.restrictScalars ℝ).det :=
+    (e.normalFDerivEquiv ha hp he hei).toLinearEquiv.det_restrictScalars_pos
+  have hpair : Continuous (fun y : Fin c → ℂ ↦ (a, y)) :=
+    continuous_const.prodMk continuous_id
+  have hfU : ContinuousOn (fun y : Fin c → ℂ ↦ (e (a, y)).2) U :=
+    (e.continuousOn.comp hpair.continuousOn hUs).snd
+  have h := TauCeti.localHomologyMap_domRestrict_eq_sign_det_smul_of_hasFDerivAt R
+    hU hfU (hf.restrictScalars ℝ) (ne_of_gt hdet)
+    (fun y hy h ↦ (hplane (a, y) (hUs y hy)).1 (h.trans hzero)) k
+  simp only [sign_pos hdet, SignType.coe_one, one_zsmul] at h
+  -- Identify the target support with the origin and the affine comparison with inclusion.
+  convert! h using 1 <;>
+    congr! 4 <;> simp only [hzero, sub_zero, zero_add]
+
+end OpenPartialHomeomorph
