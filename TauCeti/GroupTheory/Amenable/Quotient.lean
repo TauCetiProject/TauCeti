@@ -146,7 +146,7 @@ variable {A B : Type*} [AddGroup A] [TopologicalSpace A] [IsTopologicalAddGroup 
 quotient topology, is amenable. -/
 instance AddAmenable.quotient [AddAmenable A] (N : AddSubgroup A) [N.Normal] :
     AddAmenable (A ⧸ N) :=
-  .of_denseRange ⟨QuotientAddGroup.mk' N, continuous_quot_mk⟩
+  .of_denseRange (QuotientTopAddGroup.mk N)
     (QuotientAddGroup.mk'_surjective N).denseRange
 
 attribute [to_additive existing] Amenable.quotient

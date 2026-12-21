@@ -375,9 +375,8 @@ private theorem proj_toCompletedGroupAlgebra_ofCompletedGroupAlgebra
       (R := ℤ_[p]) a =
       (ContinuousMap.equivFnOfDiscrete.symm fun b ↦ if b = a then 1 else 0).comp
         (QuotientTopGroup.mk U.toSubgroup).toContinuousMap := by
-    ext
-    simp [fiberIndicator_apply]
-    congr
+    ext x : 1
+    exact fiberIndicator_apply _ a x
   rw [hfib, ofCompletedGroupAlgebra_apply_comp]
   rw [completedCylinderSum]
   calc
