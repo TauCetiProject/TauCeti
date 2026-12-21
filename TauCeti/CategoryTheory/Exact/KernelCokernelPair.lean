@@ -437,7 +437,7 @@ end Preadditive
 
 /-- A zero-preserving functor to a balanced preadditive category reflects short exactness
 when it reflects the kernel and cokernel diagrams of the complex. -/
-theorem IsKernelCokernelPair.shortExact_of_map [HasZeroMorphisms C] [HasZeroObject C]
+theorem _root_.CategoryTheory.ShortComplex.ShortExact.of_map [HasZeroMorphisms C] [HasZeroObject C]
     {S : ShortComplex C}
     {D : Type u'} [Category.{v'} D] [Preadditive D] [Balanced D] (F : C ⥤ D)
     [F.PreservesZeroMorphisms] [ReflectsLimit (parallelPair S.g 0) F]

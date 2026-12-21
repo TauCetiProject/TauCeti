@@ -550,6 +550,28 @@ def stepCarrierRetraction (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] : (M.step i.succ).carrier ⟶ (M.step i.castSucc).carrier :=
   ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).r
 
+/-- The projective splitting is a section of the carrier projection. -/
+@[reassoc (attr := simp)]
+theorem stepCarrierSection_comp_proj (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] :
+    M.stepCarrierSection i ≫ (M.proj i).hom.f = 𝟙 (P i).carrier :=
+  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).s_g
+
+/-- The projective splitting retracts the carrier inclusion. -/
+@[reassoc (attr := simp)]
+theorem incl_comp_stepCarrierRetraction (M : MarkedFilteredModule P) (i : Fin n)
+    [Module.Projective R (P i).carrier] :
+    (M.incl i).hom.f ≫ M.stepCarrierRetraction i = 𝟙 (M.step i.castSucc).carrier :=
+  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).f_r
+
+/-- The two complementary projections sum to the identity on the successor step. -/
+@[simp]
+theorem stepCarrierRetraction_comp_incl_add_proj_comp_stepCarrierSection
+    (M : MarkedFilteredModule P) (i : Fin n) [Module.Projective R (P i).carrier] :
+    M.stepCarrierRetraction i ≫ (M.incl i).hom.f + (M.proj i).hom.f ≫ M.stepCarrierSection i =
+      𝟙 (M.step i.succ).carrier :=
+  ((M.shortExact i).splittingMapFrobeniusModuleCatForgetOfProjective (hp := inferInstance)).id
+
 /-- The inverse product comparison adds the filtration inclusion and the splitting section. -/
 theorem stepCarrierIsoProd_inv_apply (M : MarkedFilteredModule P) (i : Fin n)
     [Module.Projective R (P i).carrier] (x : (M.step i.castSucc).carrier) (y : (P i).carrier) :

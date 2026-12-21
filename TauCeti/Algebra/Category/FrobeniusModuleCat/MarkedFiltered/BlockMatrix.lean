@@ -146,7 +146,7 @@ private theorem leadingStep_shortExact (G : blockTriangularGroup S (@Sigma.fst (
     (hf : f.hom.f = ModuleCat.ofHom (Function.ExtendByZero.linearMap S S (LeadingIdx.old i)))
     (hg : g.hom.f = ModuleCat.ofHom (lastBlockLinearMap P b i)) :
     (ShortComplex.mk f g hfg).ShortExact := by
-  apply IsKernelCokernelPair.shortExact_of_map (forget τ)
+  apply CategoryTheory.ShortComplex.ShortExact.of_map (forget τ)
   let L := ShortComplex.mk
     (ModuleCat.ofHom (Function.ExtendByZero.linearMap S S (LeadingIdx.old i)))
     (ModuleCat.ofHom (lastBlockLinearMap P b i)) (incl_comp_lastBlockLinearMap P b i)
@@ -167,8 +167,9 @@ whose diagonal blocks are the system matrices of `P i` in the bases `b i`. -/
     (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S) (hA : A.BlockTriangular Sigma.fst)
     (hdiag : ∀ i a₁ a₂, A ⟨i, a₁⟩ ⟨i, a₂⟩ = ((P i).systemMatrix (b i)).val a₁ a₂) :
     MarkedFilteredModule P :=
-  let hu := hA.isUnit_of_blockDiag'_eq (fun i ↦ (P i).systemMatrix (b i))
-    (fun i ↦ Matrix.ext (hdiag i))
+  let hu := hA.isUnit_iff_blockDiag'.mpr fun i ↦ by
+    rw [show A.blockDiag' i = ((P i).systemMatrix (b i)).val from Matrix.ext (hdiag i)]
+    exact ((P i).systemMatrix (b i)).isUnit
   let G : blockTriangularGroup S (@Sigma.fst (Fin n) α) :=
     ⟨hu.unit, mem_blockTriangularGroup_iff.mpr hA⟩
   let inclHom (i : Fin n) := homMk

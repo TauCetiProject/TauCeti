@@ -436,24 +436,21 @@ public theorem BlockTriangular.isUnit_det_iff [Fintype m] [DecidableEq m] [CommR
   rw [hA.det]
   exact IsUnit.prod_iff.mpr (fun a _ ↦ h a)
 
-/-- A block triangular matrix with invertible diagonal blocks is invertible. -/
-public theorem BlockTriangular.isUnit_of_blockDiag'_eq {ι : Type*} [Fintype ι]
+/-- A block triangular matrix is invertible exactly when every diagonal block is invertible. -/
+public theorem BlockTriangular.isUnit_iff_blockDiag' {ι : Type*} [Fintype ι]
     [LinearOrder ι]
     {β : ι → Type*}
     [∀ i, Fintype (β i)] [∀ i, DecidableEq (β i)] [CommRing R]
-    {A : Matrix (Σ i, β i) (Σ i, β i) R} (hA : A.BlockTriangular Sigma.fst)
-    (D : ∀ i, GL (β i) R) (hdiag : ∀ i, A.blockDiag' i = (D i).val) : IsUnit A := by
-  apply (Matrix.isUnit_iff_isUnit_det A).mpr
-  refine hA.isUnit_det_iff.mpr fun i ↦ ?_
+    {A : Matrix (Σ i, β i) (Σ i, β i) R} (hA : A.BlockTriangular Sigma.fst) :
+    IsUnit A ↔ ∀ i, IsUnit (A.blockDiag' i) := by
+  rw [Matrix.isUnit_iff_isUnit_det, hA.isUnit_det_iff]
+  refine forall_congr' fun i ↦ ?_
   let e : {p : Σ j, β j // p.fst = i} ≃ β i := Equiv.sigmaSubtype i
-  have hsub : (A.toSquareBlock Sigma.fst i).submatrix e.symm e.symm = (D i).val := by
+  have hsub : (A.toSquareBlock Sigma.fst i).submatrix e.symm e.symm = A.blockDiag' i := by
     ext a₁ a₂
-    rw [Matrix.submatrix_apply, Matrix.toSquareBlock_def, Matrix.toBlock_def,
-      Matrix.submatrix_apply]
     -- The inverse sigma-fibre equivalence sends each index `a` to `⟨i, a⟩`.
-    exact congr_fun₂ (hdiag i) a₁ a₂
-  rw [← Matrix.det_submatrix_equiv_self e.symm, hsub]
-  exact (Matrix.isUnit_iff_isUnit_det _).mp (D i).isUnit
+    rfl
+  rw [← Matrix.det_submatrix_equiv_self e.symm, hsub, Matrix.isUnit_iff_isUnit_det]
 
 /-- The diagonal blocks of the identity matrix are identity matrices. -/
 public theorem toSquareBlock_one [DecidableEq m] [Zero R] [One R] (b : m → α) (a : α) :
