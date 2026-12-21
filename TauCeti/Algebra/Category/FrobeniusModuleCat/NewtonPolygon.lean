@@ -246,7 +246,7 @@ theorem finsum_slopeMultiplicity_eq_finrank
 
 /-- For a cyclic vector, the Newton degree equals the valuation of the constant
 coefficient of its cyclic operator. -/
-theorem newtonDegree_eq_untop₀_val_coeff_zero
+theorem newtonDegree_eq_untop₀_valuation_cyclicOperator_coeff_zero
     (v : ShiftInvariantValuation K)
     {M : Diff} {n : ℕ} {e : M.carrier}
     (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) :
@@ -287,7 +287,7 @@ theorem newtonDegree_eq_neg_untop₀_valuation_det_systemMatrix_of_isCyclicVecto
     rw [hdet, v.val.map_one]
     simp
   | succ m =>
-    have hdeg := newtonDegree_eq_untop₀_val_coeff_zero v h
+    have hdeg := newtonDegree_eq_untop₀_valuation_cyclicOperator_coeff_zero v h
     have hcomp : ((M.systemMatrix h.basis)⁻¹).val = (cyclicOperator h).companion (m + 1) :=
       (systemMatrix_inv_val_eq_companion_iff (cyclicOperator h) h).mpr fun i ↦ by
         simp [coeff_cyclicOperator, i.isLt]
@@ -425,16 +425,17 @@ theorem slopeMultiplicity_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity vL
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) (r * μ) =
       M.slopeMultiplicity ⟨vK,
-        shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩
+        f.addValuation_smul_eq_of_comp hf vL hr.ne' hval⟩
         (hasCyclicPresentation_of_isCyclicVector he) μ := by
   have h' := isCyclicVector_extendScalars f hf he
   have hmap := toLaurent_cyclicOperator_extendScalars f hf he
   rw [slopeMultiplicity_eq_of_isCyclicVector vL h' (r * μ),
     slopeMultiplicity_eq_of_isCyclicVector
-      ⟨vK, shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩ he μ,
+      ⟨vK, f.addValuation_smul_eq_of_comp hf vL hr.ne' hval⟩ he μ,
     hmap,
     show -(r * μ) = r * (-μ) by ring]
-  exact newtonSlopeMultiplicity_mapRingHom (f.toMulSemiringActionHomOfComp hf) hr hval _ (-μ)
+  exact newtonSlopeMultiplicity_mapRingHom (f.toMulSemiringActionHomOfComp hf) hr
+    (fun x ↦ by rw [RingHom.toMulSemiringActionHomOfComp_apply]; exact hval x) _ (-μ)
 
 /-- For finite-dimensional modules with infinite-order shift and invariant target valuation,
 equivariant scalar extension scaling valuations by `r > 0`
@@ -448,7 +449,7 @@ theorem slopeMultiplicity_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).slopeMultiplicity vL
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) (r * μ) =
       M.slopeMultiplicity ⟨vK,
-        shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩
+        f.addValuation_smul_eq_of_comp hf vL hr.ne' hval⟩
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) μ := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact slopeMultiplicity_extendScalars_of_isCyclicVector f hf vL hr hval he μ
@@ -464,11 +465,11 @@ theorem newtonDegree_extendScalars_of_isCyclicVector (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree vL
         (hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)) =
       r * M.newtonDegree ⟨vK,
-        shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩
+        f.addValuation_smul_eq_of_comp hf vL hr.ne' hval⟩
         (hasCyclicPresentation_of_isCyclicVector he) := by
   let hL := hasCyclicPresentation_of_isCyclicVector (isCyclicVector_extendScalars f hf he)
   let hK := hasCyclicPresentation_of_isCyclicVector he
-  let hvK := shiftInvariant_of_equivariant_map f hf vL hr.ne' hval
+  let hvK := f.addValuation_smul_eq_of_comp hf vL hr.ne' hval
   rw [newtonDegree_def, newtonDegree_def, ← finsum_comp_equiv (Equiv.mulLeft₀ r hr.ne')]
   have hterm (μ : ℝ) :
       (Equiv.mulLeft₀ r hr.ne' μ) *
@@ -493,7 +494,7 @@ theorem newtonDegree_extendScalars (f : K →+* L)
     ((extendScalars f hf).obj M).newtonDegree vL
         (hasCyclicPresentation_extendScalars_of_not_isOfFinOrder f hf M hσK) =
       r * M.newtonDegree ⟨vK,
-        shiftInvariant_of_equivariant_map f hf vL hr.ne' hval⟩
+        f.addValuation_smul_eq_of_comp hf vL hr.ne' hval⟩
         (hasCyclicPresentation_of_not_isOfFinOrder M hσK) := by
   obtain ⟨e, he⟩ := exists_cyclicVector M hσK
   exact newtonDegree_extendScalars_of_isCyclicVector f hf vL hr hval he

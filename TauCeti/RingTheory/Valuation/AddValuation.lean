@@ -59,8 +59,9 @@ ring.
 
 * `TauCeti.ShiftInvariantValuation`: a bundled real-valued additive valuation invariant
   under the integer action on the ring.
-* `TauCeti.shiftInvariant_of_equivariant_map`: a nonzero scaling of valuation values along
-  an equivariant ring map transfers shift invariance to the source.
+* `MulSemiringActionHom.addValuation_smul_eq` and `RingHom.addValuation_smul_eq_of_comp`:
+  a nonzero scaling of valuation values along an equivariant ring map transfers invariance
+  under the action to the source.
 
 ## Provenance
 
@@ -244,10 +245,10 @@ theorem isEquiv_iff_val_le_val {R Γ'₀ : Type*} [Ring R] [LinearOrderedAddComm
 
 end AddValuation
 
-namespace TauCeti
+namespace MulSemiringActionHom
 
 /-- Invariance descends along an equivariant ring map scaling valuations by a nonzero factor. -/
-theorem smul_eq_of_equivariant_map {G K L : Type*} [Monoid G] [Ring K] [Ring L]
+theorem addValuation_smul_eq {G K L : Type*} [Monoid G] [Ring K] [Ring L]
     [MulSemiringAction G K] [MulSemiringAction G L] (f : K →+*[G] L)
     {vK : AddValuation K (WithTop ℝ)} {vL : AddValuation L (WithTop ℝ)}
     (hvL : ∀ (a : G) (x : L), vL (a • x) = vL x)
@@ -256,22 +257,32 @@ theorem smul_eq_of_equivariant_map {G K L : Type*} [Monoid G] [Ring K] [Ring L]
   apply WithTop.map_injective (mul_right_injective₀ hr)
   rw [← hval, ← hval, map_smul, hvL]
 
+end MulSemiringActionHom
+
+namespace TauCeti
+
 /-- An additive valuation preserved by every integer power of the coefficient shift. -/
 abbrev ShiftInvariantValuation (K : Type*) [Ring K] [MulSemiringAction (Multiplicative ℤ) K] :=
   {v : AddValuation K (WithTop ℝ) // ∀ (a : Multiplicative ℤ) (x : K), v (a • x) = v x}
 
+end TauCeti
+
+namespace RingHom
+
 /-- Shift invariance descends along an equivariant ring homomorphism that scales valuation
 values by a nonzero factor. -/
-theorem shiftInvariant_of_equivariant_map {K L : Type*} [Ring K] [Ring L]
+theorem addValuation_smul_eq_of_comp {K L : Type*} [Ring K] [Ring L]
     [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
     (f : K →+* L)
     (hf : f.comp (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K
       (Multiplicative.ofAdd (1 : ℤ)) : K →+* K) =
         (MulSemiringAction.toRingEquiv (Multiplicative ℤ) L
           (Multiplicative.ofAdd (1 : ℤ)) : L →+* L).comp f)
-    {vK : AddValuation K (WithTop ℝ)} (vL : ShiftInvariantValuation L)
+    {vK : AddValuation K (WithTop ℝ)} (vL : TauCeti.ShiftInvariantValuation L)
     {r : ℝ} (hr : r ≠ 0) (hval : ∀ x : K, vL.val (f x) = (vK x).map (r * ·)) :
     ∀ (a : Multiplicative ℤ) (x : K), vK (a • x) = vK x :=
-  smul_eq_of_equivariant_map (f.toMulSemiringActionHomOfComp hf) vL.prop hr hval
+  (f.toMulSemiringActionHomOfComp hf).addValuation_smul_eq vL.prop hr fun x ↦ by
+    rw [RingHom.toMulSemiringActionHomOfComp_apply]
+    exact hval x
 
-end TauCeti
+end RingHom

@@ -22,9 +22,8 @@ public section
 namespace RingHom
 
 /-- A ring homomorphism intertwining the shift generators is equivariant for the action of
-the multiplicative integers. Its underlying ring homomorphism is definitionally the original
-map. -/
-@[expose] def toMulSemiringActionHomOfComp {K L : Type*} [Semiring K] [Semiring L]
+the multiplicative integers. -/
+def toMulSemiringActionHomOfComp {K L : Type*} [Semiring K] [Semiring L]
     [MulSemiringAction (Multiplicative ℤ) K] [MulSemiringAction (Multiplicative ℤ) L]
     (f : K →+* L)
     (hf : f.comp (MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (.ofAdd 1)) =
