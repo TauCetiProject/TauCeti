@@ -50,6 +50,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   quotient action of `G ⧸ H` exactly when it is fixed by `G`.
 * `TauCeti.mem_fixedPoints_iff_of_coe_eq_image`: for a subgroup `K` given as an image `f '' S`,
   fixed points only need to be tested against the elements `f a` with `a ∈ S`.
+* `TauCeti.smul_mem_fixedPoints_map_conj_iff`: `a • x` is fixed by the conjugate subgroup
+  `a K a⁻¹` exactly when `x` is fixed by `K`.
 * `TauCeti.fixedPoints_subset_fixedPoints_of_smul_eq` and `TauCeti.fixedPoints_prod_of_smul_eq`:
   points fixed by a monoid are fixed by any monoid acting through it, and the fixed points of a
   componentwise action on a product are the pairs of fixed points.
@@ -176,6 +178,16 @@ theorem smul_mem_fixedPoints_of_mem_normalizer {a : G} (ha : a ∈ Subgroup.norm
   have hfix : (a⁻¹ * k * a) • x = x := by simpa only [Subgroup.smul_def] using hx ⟨_, hk⟩
   rw [Subgroup.smul_def, smul_smul, show (k : G) * a = a * (a⁻¹ * k * a) by
     rw [mul_assoc, mul_inv_cancel_left], mul_smul, hfix]
+
+variable {G α} {K : Subgroup G} in
+/-- **Fixed points of a conjugate subgroup.** The point `a • x` is fixed by the conjugate subgroup
+`a K a⁻¹` exactly when `x` is fixed by `K`, since the stabilizer of `a • x` is the conjugate of that
+of `x`. -/
+theorem smul_mem_fixedPoints_map_conj_iff (a : G) {x : α} :
+    a • x ∈ fixedPoints (K.map (MulAut.conj a).toMonoidHom) α ↔ x ∈ fixedPoints K α := by
+  rw [mem_fixedPoints_iff_le_stabilizer, mem_fixedPoints_iff_le_stabilizer,
+    stabilizer_smul_eq_stabilizer_map_conj,
+    Subgroup.map_le_map_iff_of_injective (MulAut.conj a).injective]
 
 end FixedPoints
 

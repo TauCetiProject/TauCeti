@@ -52,8 +52,10 @@ quotient manifold is read off from a compact fundamental domain upstairs.
   `TauCeti.isOpenEmbedding_quotientMk_domRestrict_of_disjoint_smul`.
 * `SubMulAction.eventually_exists_smul_mem_and_smul_mem_of_isEmbedding`: if the map
   `S / H → X / G` of orbit spaces is a topological embedding, then near each point of `S`, every
-  point whose orbit meets `S` has translates in `S` arbitrarily close to it. This is the converse
-  of the embedding criterion `SubMulAction.isEmbedding_orbitRelQuotientMap`.
+  point whose orbit meets `S` has translates in `S` arbitrarily close to it. This is a partial
+  converse of the embedding criterion `SubMulAction.isEmbedding_orbitRelQuotientMap`: it recovers
+  the local-return hypothesis `hloc`, but not the hypothesis `hS` that only elements of `H` carry a
+  point of `S` into `S`.
 * `MulActionHom.isOpenEmbedding_orbitRelQuotientMap`: an equivariant open embedding descends to an
   open embedding of orbit spaces when the acting-group map is surjective. For instance, an
   inclusion `p ≤ q` of invariant subsets with `p` open induces an open embedding `p / G → q / G`
@@ -214,7 +216,9 @@ theorem _root_.SubMulAction.isEmbedding_orbitRelQuotientMap {H : Subgroup G}
 /-- **Embedded slices return near themselves.** Let `S` be an `H`-invariant subset of `X` whose
 orbit map `S / H → X / G` is a topological embedding. Then near every point `s` of `S`, every point
 whose `G`-orbit meets `S` has a translate in `S` lying in any prescribed neighbourhood of `s`. This
-is the converse of the criterion `SubMulAction.isEmbedding_orbitRelQuotientMap`. -/
+is a partial converse of the criterion `SubMulAction.isEmbedding_orbitRelQuotientMap`: it recovers
+the local-return hypothesis `hloc`, but not the hypothesis `hS` that only elements of `H` carry a
+point of `S` into `S`. -/
 theorem _root_.SubMulAction.eventually_exists_smul_mem_and_smul_mem_of_isEmbedding {H : Subgroup G}
     (S : SubMulAction H X) (hS : IsEmbedding S.orbitRelQuotientMap) {s : X} (hs : s ∈ S)
     {O : Set X} (hO : O ∈ 𝓝 s) :

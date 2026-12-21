@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Normalizer
-public import TauCeti.GroupTheory.GroupAction.Effective
+public import TauCeti.Topology.Algebra.GroupAction.Effective
 
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.Conjugate
@@ -43,7 +43,8 @@ below are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
   is homeomorphic to its image, with the subspace topology of the reduced space. This holds when
   `O` is locally closed in `𝔤*` and `G` is σ-compact
   (`isEmbedding_orbitTypeStratumMap_of_isLocallyClosed`), and, with no hypothesis on `G`, when `c`
-  is fixed by the coadjoint action, for instance `c = 0` (`isEmbedding_orbitTypeStratumMap`).
+  is fixed by the coadjoint action, for instance `c = 0`
+  (`isEmbedding_orbitTypeStratumMap_of_forall`).
 * **The strata partition the reduced space.** The `G`-orbit of a point `x` of `μ⁻¹(O)` lies in
   the stratum of `(K, d)` exactly when some translate of `x` lies in `P`
   (`mk_mem_range_orbitTypeStratumMap_iff`). Every orbit lies in some stratum
@@ -77,8 +78,9 @@ All in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
 
 * `orbitTypeStratumMap_injective`, `continuous_orbitTypeStratumMap`: the stratum map is a
   continuous injection.
-* `isEmbedding_orbitTypeStratumMap_of_isLocallyClosed`, `isEmbedding_orbitTypeStratumMap`: it is a
-  topological embedding at a locally closed coadjoint orbit and at a coadjoint-fixed value.
+* `isEmbedding_orbitTypeStratumMap_of_isLocallyClosed`,
+  `isEmbedding_orbitTypeStratumMap_of_forall`: it is a topological embedding at a locally closed
+  coadjoint orbit and at a coadjoint-fixed value.
 * `exists_mem_range_orbitTypeStratumMap`, `range_orbitTypeStratumMap_eq_of_mem`: the strata cover
   the reduced space, and two strata which meet are equal.
 
@@ -132,7 +134,9 @@ variable (K d c) in
 /-- **The stratum in the reduced space.** The map from the stratum `P / W` of orbit type `(K)`, the
 orbit space of the orbit-type piece `P` of the level `μ⁻¹(c)` under the Weyl group
 `W = N_{G_c}(K) ⧸ ker`, to the reduced space `μ⁻¹(O) / G` at the coadjoint orbit `O` of `c`,
-sending the `W`-orbit of a point to its `G`-orbit. -/
+sending the `W`-orbit of a point to its `G`-orbit. It is the map of orbit spaces induced by the
+inclusion `P ⊆ μ⁻¹(O)`, read through the identification of `P / W` with `P / N_{G_c}(K)`
+(`TauCeti.effectiveOrbitHomeomorph`). -/
 def orbitTypeStratumMap :
     orbitRel.Quotient
         (↥(Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer c) ⧸
@@ -141,43 +145,38 @@ def orbitTypeStratumMap :
             (h.orbitTypeLevelSubMulAction K d c)).ker)
         (h.orbitTypeLevelSubMulAction K d c) →
       orbitRel.Quotient G (h.orbitPreimageSubMulAction c) :=
-  Quotient.lift
-    (fun y ↦ Quotient.mk _
-      ⟨y, h.mem_orbitPreimageSubMulAction_of_mem_orbitTypeLevelSubMulAction y.property⟩)
-    fun y y' hyy' ↦ by
-      obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1
-        ((orbitRel_quotientKerToPermHom_iff _ _ y y').1 hyy'))
-      have hg' : (g : G) • (y' : M) = y := (SubMulAction.val_smul g y').symm.trans
-        (congrArg Subtype.val hg)
-      exact Quotient.sound (orbitRel_apply.2 ⟨(g : G), Subtype.ext hg'⟩)
+  -- The inclusion is stated with `⊆`, the form in which the lemmas on `inclusionOfSubset` rewrite.
+  MulActionHom.orbitRelQuotientMap
+      ((h.orbitTypeLevelSubMulAction K d c).inclusionOfSubset
+        (show (h.orbitTypeLevelSubMulAction K d c : Set M) ⊆ h.orbitPreimageSubMulAction c from
+          fun _ ↦ h.mem_orbitPreimageSubMulAction_of_mem_orbitTypeLevelSubMulAction)) ∘
+    (effectiveOrbitHomeomorph _ _).symm
 
 /-- The stratum map sends the `W`-orbit of a point of the orbit-type piece to its `G`-orbit. -/
 @[simp]
 theorem orbitTypeStratumMap_mk (y : h.orbitTypeLevelSubMulAction K d c) :
     h.orbitTypeStratumMap K d c (Quotient.mk _ y) =
       Quotient.mk _
-        ⟨y, h.mem_orbitPreimageSubMulAction_of_mem_orbitTypeLevelSubMulAction y.property⟩ :=
-  (rfl)
+        ⟨y, h.mem_orbitPreimageSubMulAction_of_mem_orbitTypeLevelSubMulAction y.property⟩ := by
+  rw [orbitTypeStratumMap, Function.comp_apply, effectiveOrbitHomeomorph_symm_mk,
+    MulActionHom.orbitRelQuotientMap_mk, SubMulAction.inclusionOfSubset_apply]
 
 /-- **The stratum map is injective.** Two points of the orbit-type piece in the same `G`-orbit lie
 in the same orbit of the Weyl group, since an element of `G` carrying one to the other normalizes
 `K` and fixes `c`. -/
 theorem orbitTypeStratumMap_injective : Function.Injective (h.orbitTypeStratumMap K d c) := by
-  intro q q' hqq'
-  induction q using Quotient.inductionOn with | h y =>
-  induction q' using Quotient.inductionOn with | h y' =>
-  rw [orbitTypeStratumMap_mk, orbitTypeStratumMap_mk] at hqq'
-  obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hqq'))
-  have hg' : g • (y' : M) = y :=
-    (SubMulAction.val_smul g _).symm.trans (congrArg Subtype.val hg)
-  refine Quotient.sound ((orbitRel_quotientKerToPermHom_iff _ _ y y').2
-    (orbitRel_apply.2 ⟨⟨g, ?_⟩, Subtype.ext hg'⟩))
-  exact h.mem_normalizer_inf_stabilizer_of_smul_mem_orbitTypeLevelSubMulAction y'.property
-    (hg' ▸ y.property)
+  refine .comp (.of_comp (f := (h.orbitPreimageSubMulAction c).subtype.orbitRelQuotientMap) ?_)
+    (effectiveOrbitHomeomorph _ _).symm.injective
+  rw [SubMulAction.orbitRelQuotientMap_subtype_comp_orbitRelQuotientMap_inclusionOfSubset]
+  exact (h.orbitTypeLevelSubMulAction K d c).orbitRelQuotientMap_injective fun _ _ hy hgy ↦
+    h.mem_normalizer_inf_stabilizer_of_smul_mem_orbitTypeLevelSubMulAction hy hgy
 
 /-- The stratum map is continuous for the quotient topologies. -/
-theorem continuous_orbitTypeStratumMap : Continuous (h.orbitTypeStratumMap K d c) :=
-  continuous_quot_mk.comp (continuous_subtypeVal.subtype_mk _) |>.quotient_lift _
+theorem continuous_orbitTypeStratumMap : Continuous (h.orbitTypeStratumMap K d c) := by
+  refine (MulActionHom.continuous_orbitRelQuotientMap _ ?_).comp
+    (effectiveOrbitHomeomorph _ _).symm.continuous
+  refine IsInducing.subtypeVal.continuous_iff.2 (continuous_subtypeVal.congr fun y ↦ ?_)
+  exact (SubMulAction.coe_inclusionOfSubset_apply _ y).symm
 
 /-- **The orbits in a stratum.** The `G`-orbit of a point `x` of `μ⁻¹(O)` lies in the stratum of
 orbit type `(K)` and dimension `d` exactly when some translate of `x` lies in the orbit-type piece
@@ -185,16 +184,16 @@ of the level `μ⁻¹(c)`. -/
 theorem mk_mem_range_orbitTypeStratumMap_iff (x : h.orbitPreimageSubMulAction c) :
     Quotient.mk _ x ∈ range (h.orbitTypeStratumMap K d c) ↔
       ∃ g : G, g • (x : M) ∈ h.orbitTypeLevelSubMulAction K d c := by
+  rw [orbitTypeStratumMap, EquivLike.range_comp, MulActionHom.range_orbitRelQuotientMap]
   constructor
-  · rintro ⟨q, hq⟩
-    induction q using Quotient.inductionOn with | h y =>
-    rw [orbitTypeStratumMap_mk] at hq
-    obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hq))
+  · rintro ⟨_, ⟨y, rfl⟩, hy⟩
+    rw [SubMulAction.inclusionOfSubset_apply] at hy
+    obtain ⟨g, hg⟩ := mem_orbit_iff.1 (orbitRel_apply.1 (Quotient.exact hy))
     exact ⟨g, ((SubMulAction.val_smul g x).symm.trans (congrArg Subtype.val hg)) ▸ y.property⟩
   · rintro ⟨g, hg⟩
-    refine ⟨Quotient.mk _ ⟨g • (x : M), hg⟩, ?_⟩
-    rw [orbitTypeStratumMap_mk]
-    exact Quotient.sound (orbitRel_apply.2 ⟨g, rfl⟩)
+    refine ⟨_, ⟨⟨g • (x : M), hg⟩, rfl⟩, ?_⟩
+    rw [SubMulAction.inclusionOfSubset_apply]
+    exact Quotient.sound (orbitRel_apply.2 ⟨g, Subtype.ext (SubMulAction.val_smul g x)⟩)
 
 /-! ### The strata partition the reduced space -/
 
@@ -341,42 +340,20 @@ private theorem isEmbedding_orbitRelQuotientMap_orbitTypeLevelSubMulAction
 
 /-- The stratum map is a topological embedding, provided points near the level `μ⁻¹(c)` whose
 orbit meets it have translates on the level arbitrarily close by. -/
-private theorem isEmbedding_orbitTypeStratumMap_of_forall
+private theorem isEmbedding_orbitTypeStratumMap_of_eventually_exists_smul_mem
     (hlev : ∀ s ∈ h.levelSubMulAction c, ∀ O ∈ 𝓝 s, ∀ᶠ y in 𝓝 s,
       (∃ g : G, g • y ∈ h.levelSubMulAction c) →
         ∃ g : G, g • y ∈ h.levelSubMulAction c ∧ g • y ∈ O) :
     IsEmbedding (h.orbitTypeStratumMap K d c) := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  -- The stratum is the orbit space of the piece under `N_{G_c}(K)`, which has the same orbits as
-  -- the Weyl group.
-  let e : orbitRel.Quotient
-        (↥(Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer c) ⧸
-          (toPermHom ↥(Subgroup.normalizer (K : Set G) ⊓
-            (Lie.coadjointRepresentation ℝ I G).stabilizer c)
-            (h.orbitTypeLevelSubMulAction K d c)).ker)
-        (h.orbitTypeLevelSubMulAction K d c) ≃ₜ
-      orbitRel.Quotient
-        ↥(Subgroup.normalizer (K : Set G) ⊓ (Lie.coadjointRepresentation ℝ I G).stabilizer c)
-        (h.orbitTypeLevelSubMulAction K d c) :=
-    { toFun := Quotient.map' id fun a b ↦ (orbitRel_quotientKerToPermHom_iff _ _ a b).1
-      invFun := Quotient.map' id fun a b ↦ (orbitRel_quotientKerToPermHom_iff _ _ a b).2
-      left_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
-      right_inv := fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
-      continuous_toFun := continuous_id.quotient_map' _
-      continuous_invFun := continuous_id.quotient_map' _ }
-  -- Both maps into `M / G` factor through the embedding `μ⁻¹(O) / G → M / G`.
+  -- Followed by the embedding `μ⁻¹(O) / G → M / G`, the stratum map is the orbit map of the piece
+  -- under `N_{G_c}(K)`, read through the homeomorphism of `P / W` with `P / N_{G_c}(K)`.
   have hT := (h.orbitPreimageSubMulAction c).subtype.isEmbedding_orbitRelQuotientMap
     IsEmbedding.subtypeVal Function.surjective_id
-  have hcomp : (h.orbitPreimageSubMulAction c).subtype.orbitRelQuotientMap ∘
-      h.orbitTypeStratumMap K d c =
-        (h.orbitTypeLevelSubMulAction K d c).orbitRelQuotientMap ∘ e :=
-    funext fun q ↦ Quotient.inductionOn q fun y ↦ by
-      rw [Function.comp_apply, Function.comp_apply, orbitTypeStratumMap_mk,
-        MulActionHom.orbitRelQuotientMap_mk, show e (Quotient.mk _ y) = Quotient.mk _ y from rfl,
-        SubMulAction.orbitRelQuotientMap_mk]
-      rfl
-  rw [← hT.of_comp_iff, hcomp]
-  exact (h.isEmbedding_orbitRelQuotientMap_orbitTypeLevelSubMulAction hlev).comp e.isEmbedding
+  rw [← hT.of_comp_iff, orbitTypeStratumMap, ← Function.comp_assoc,
+    SubMulAction.orbitRelQuotientMap_subtype_comp_orbitRelQuotientMap_inclusionOfSubset]
+  exact (h.isEmbedding_orbitRelQuotientMap_orbitTypeLevelSubMulAction hlev).comp
+    (effectiveOrbitHomeomorph _ _).symm.isEmbedding
 
 /-- **The strata of the reduced space at a locally closed coadjoint orbit are embedded.** Let a
 σ-compact Lie group `G` act smoothly and properly on `M` with an equivariant moment map `μ`, and let
@@ -389,7 +366,7 @@ theorem isEmbedding_orbitTypeStratumMap_of_isLocallyClosed
     (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap c))) :
     IsEmbedding (h.orbitTypeStratumMap K d c) := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  exact h.isEmbedding_orbitTypeStratumMap_of_forall fun _ hs _ hO' ↦
+  exact h.isEmbedding_orbitTypeStratumMap_of_eventually_exists_smul_mem fun _ hs _ hO' ↦
     (h.levelSubMulAction c).eventually_exists_smul_mem_and_smul_mem_of_isEmbedding
       (h.isEmbedding_orbitRelQuotientMap_levelSubMulAction hO) hs hO'
 
@@ -397,10 +374,10 @@ theorem isEmbedding_orbitTypeStratumMap_of_isLocallyClosed
 act smoothly and properly on `M` with an equivariant moment map `μ`, and let `c` be fixed by the
 coadjoint action, for instance `c = 0`. Then the stratum map `P / W → μ⁻¹(c) / G` of every
 orbit-type piece `P` of the level `μ⁻¹(c)` is a topological embedding. -/
-theorem isEmbedding_orbitTypeStratumMap
+theorem isEmbedding_orbitTypeStratumMap_of_forall
     (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c) :
     IsEmbedding (h.orbitTypeStratumMap K d c) :=
-  h.isEmbedding_orbitTypeStratumMap_of_forall fun _ _ _ hO ↦ by
+  h.isEmbedding_orbitTypeStratumMap_of_eventually_exists_smul_mem fun _ _ _ hO ↦ by
     -- The level is `G`-invariant, so a point whose orbit meets it lies on it.
     filter_upwards [hO] with y hyO ⟨g, hg⟩
     refine ⟨1, ?_, by rwa [one_smul]⟩
