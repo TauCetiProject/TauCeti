@@ -100,6 +100,7 @@ punctured spectrum with the restriction of an algebra built by formal glueing.
 * `AlgebraicGeometry.Scheme.ΓSpecIso_appIso_hom_appLE`: for an open immersion `ι : Spec A ⟶ X`
   over `Spec R` given by `φ : R ⟶ A`, a function pulled back from `Spec R` reads as its image
   under `φ` in `A`.
+* `AlgebraicGeometry.Scheme.isBasis_range_affineOpens`: affine opens form a basis.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage`: for `g : S' ⟶ S`, the
   affine opens of `S'` lying over affine opens of `S` form a basis.
 * `CategoryTheory.IsPullback.isPullback_resLE_preimage`: in a cartesian square of schemes, the
@@ -592,6 +593,12 @@ theorem Scheme.ΓSpecIso_appIso_hom_appLE {X : Scheme.{u}} {R A : CommRingCat.{u
   -- states the instance.
   rw [show Scheme.Hom.appLE _ ⊤ ⊤ e = Scheme.Hom.appTop _ from Scheme.Hom.appLE_eq_app _,
     Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
+
+/-- The opens underlying affine opens form a basis for the topology of a scheme. -/
+theorem Scheme.isBasis_range_affineOpens (X : Scheme.{u}) :
+    TopologicalSpace.Opens.IsBasis (Set.range (fun U : X.affineOpens ↦ U.val)) := by
+  rw [Subtype.range_val]
+  exact X.isBasis_affineOpens
 
 /-- For a morphism `g : S' ⟶ S`, the affine opens of `S'` contained in the preimage of an affine
 open of `S` form a basis of the topology of `S'`. -/
