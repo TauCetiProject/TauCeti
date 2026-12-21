@@ -43,8 +43,9 @@ matrix `β`, and when `β` is invertible these form one orbit of the rational un
   `∑_{L_i = β} c_i`.
 * `TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`: the coefficient at `j β` of the
   theta kernel `k ↦ θ(ω_{a,b}(k, h) f)` is `∑_{ξ* J_T ξ = β} θ_ξ(f; g, h)`.
-* `TauCeti.IsotropicSplitting.centerCoeff_integral_eq_tsum`: for such data and weight, the
-  coefficient of `F` at `j β` is `∑_{ξ* J_T ξ = β} ∫ θ_ξ(f; g, h) y(h) dν(h)`.
+* `TauCeti.IsotropicSplitting.centerCoeff_integral_eq_tsum`: for data with integrable terms
+  against an a.e. strongly measurable weight `y`, the coefficient of `F` at `j β` is
+  `∑_{ξ* J_T ξ = β} ∫ θ_ξ(f; g, h) y(h) dν(h)`.
 * `TauCeti.IsotropicSplitting.centerCoeff_eq_integral_rationalFrameStabilizer`: for `y` measurable
   and left invariant under `Γ_T`, `ν` the measure of `[T]` and `ξ* J_T ξ` invertible, the term of
   `ξ` times `y` is integrable over `Stab(ξ)(E) \ G(s′)`, and the coefficient at `j ξ* J_T ξ` is its

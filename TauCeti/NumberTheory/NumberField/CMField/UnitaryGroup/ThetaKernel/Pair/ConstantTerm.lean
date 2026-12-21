@@ -238,8 +238,6 @@ theorem thetaTerm_adelicUnipotent_add_of_isotropic {ξ : Matrix n' p E}
           (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.1,
             ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2) 0) ξ 1 := by
   obtain ⟨q, rfl⟩ := (mem_principalMatrixProdSubgroup E).1 hγ
-  -- The translate by `q` is the rational vector `ξ q* J₀` of `Hom(V₀, T)`.
-  have hrat := V₀.rationalVectors_hom_vec_mul_conjTranspose_mul_gram T ξ q
   set X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E] :=
     (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
       ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) with hX
@@ -254,6 +252,12 @@ theorem thetaTerm_adelicUnipotent_add_of_isotropic {ξ : Matrix n' p E}
   set d : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] :=
     (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * q.map (algebraMap E _),
       ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * q.map (algebraMap E _)) with hd
+  -- The translate by `q` is the rational vector `ξ q* J₀` of `Hom(V₀, T)`; this is the one place
+  -- where `X` and `d` are unfolded, by definitional unfolding in the type ascription.
+  have hrat : (V₀.hom T).rationalVectors (vec (ξ * qᴴ * V₀.gram)ᵀ) =
+      adelicUncurry E n' n₀ (X.1 * (d.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E))),
+        X.2 * d.2ᴴ) :=
+    V₀.rationalVectors_hom_vec_mul_conjTranspose_mul_gram T ξ q
   -- So the translate of `c` adds the rational vector, which the lattice invariance of `θ₀` absorbs
   -- with the trivial phase of `adelicHeisenbergDatum_adelicUncurry_mul_eq_one`.
   have hsplit : ((((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) *
@@ -271,12 +275,12 @@ theorem thetaTerm_adelicUnipotent_add_of_isotropic {ξ : Matrix n' p E}
       (((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * c.2)ᴴ)
     (d.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)), d.2ᴴ)
   dsimp only at hβ
+  -- Translation by the rational vector multiplies the lattice-invariant `θ₀` by the phase.
+  have hadd := hθ₀.isLatticeInvariant.apply_heisenbergRep_add (vec (ξ * qᴴ * V₀.gram)ᵀ)
+  rw [hrat] at hadd
   rw [D.thetaTerm_adelicUnipotent_zero T W μ a b h₄ h₇ hθ hθ₀,
     D.thetaTerm_adelicUnipotent_zero T W μ a b h₄ h₇ hθ hθ₀, ← hX, hsplit,
-    adelicUncurry_mul_conjTranspose_add X, ← hrat, dataHeisenbergRep_eq,
-    hθ₀.isLatticeInvariant.apply_heisenbergRep_add, hrat]
-  dsimp only
-  rw [hβ, one_mul]
+    adelicUncurry_mul_conjTranspose_add X, dataHeisenbergRep_eq, hadd, hβ, one_mul]
 
 include hθ hθ₀ in
 /-- **Bound on the term of the kernel along the radical.** The term `θ_ξ(f; n(c, 0), 1)` of the
