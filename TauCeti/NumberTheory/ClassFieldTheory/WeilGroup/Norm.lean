@@ -18,7 +18,7 @@ is `w ↦ q ^ deg(w)`, with the arithmetic normalization of `weilDegree`. It is 
 homomorphism into the positive real units and its kernel is inertia. On the abelianized
 Weil group it is given by the same formula in terms of the abelianized degree.
 
-This uses the arithmetic normalization specified in the Langlands parameters roadmap §0.1.
+Arithmetic Frobenius has degree one and norm `q`.
 See Gross and Reeder, *Arithmetic invariants of discrete Langlands parameters*, §2, and
 Haines, *The stable Bernstein center and test functions for Shimura varieties*, §4.
 -/
@@ -50,7 +50,8 @@ theorem coe_weilAbsNorm (w : WeilGroup K) :
 theorem weilAbsNorm_eq_iff (w v : WeilGroup K) :
     weilAbsNorm K w = weilAbsNorm K v ↔ weilDegree K w = weilDegree K v := by
   rw [← Subtype.coe_inj, ← Units.val_inj, coe_weilAbsNorm, coe_weilAbsNorm]
-  exact (zpow_right_strictMono₀ (one_lt_natCard_residueField (K := K))).injective.eq_iff
+  exact (zpow_right_strictMono₀ (one_lt_natCard_residueField (K := K))).injective.eq_iff.trans
+    Multiplicative.toAdd.injective.eq_iff
 
 /-- The kernel of the Weil norm is precisely inertia. -/
 theorem ker_weilAbsNorm :
@@ -58,8 +59,14 @@ theorem ker_weilAbsNorm :
   rw [← ker_weilDegree]
   ext w
   rw [MonoidHom.mem_ker, MonoidHom.mem_ker]
-  change weilAbsNorm K w = 1 ↔ weilDegree K w = 1
-  rw [← map_one (weilAbsNorm K), weilAbsNorm_eq_iff, map_one]
+  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    ← map_one (weilAbsNorm K), weilAbsNorm_eq_iff, map_one]
+
+/-- The positive Weil norm is trivial on the image of inertia. -/
+@[simp]
+theorem weilAbsNorm_inertiaToWeil (σ : inertiaSubgroup K) :
+    weilAbsNorm K (inertiaToWeil K σ) = 1 :=
+  MonoidHom.mem_ker.1 ((ker_weilAbsNorm K).ge (by simp))
 
 /-- An arithmetic Frobenius lift has norm `q`. -/
 theorem coe_weilAbsNorm_of_isArithFrobeniusLift {w : WeilGroup K}
@@ -79,16 +86,9 @@ theorem coe_weilAbsNorm_inv_of_isArithFrobeniusLift {w : WeilGroup K}
 theorem range_coe_weilAbsNorm :
     Set.range (fun w : WeilGroup K ↦ ((weilAbsNorm K w : ℝˣ) : ℝ)) =
       Set.range (fun n : ℤ ↦ (Nat.card 𝓀[K] : ℝ) ^ n) := by
-  ext r
-  constructor
-  · rintro ⟨w, rfl⟩
-    exact ⟨(weilDegree K w).toAdd, (coe_weilAbsNorm K w).symm⟩
-  · rintro ⟨n, rfl⟩
-    obtain ⟨w, hw⟩ := surjective_weilDegree K (Multiplicative.ofAdd n)
-    refine ⟨w, ?_⟩
-    change ((weilAbsNorm K w : ℝˣ) : ℝ) = (Nat.card 𝓀[K] : ℝ) ^ n
-    rw [coe_weilAbsNorm, hw]
-    rfl
+  simp only [coe_weilAbsNorm]
+  exact (Multiplicative.toAdd.surjective.comp (surjective_weilDegree K)).range_comp
+    (fun n : ℤ ↦ (Nat.card 𝓀[K] : ℝ) ^ n)
 
 /-- The Weil norm descends to the topological abelianization. -/
 def weilAbsNormAbelianization :
