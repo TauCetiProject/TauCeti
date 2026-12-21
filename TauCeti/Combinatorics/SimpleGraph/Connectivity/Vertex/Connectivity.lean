@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.EdgeConnectivity
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.CutVertex
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Menger
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Vertex.Boundary
 public import TauCeti.Data.ENat.Lattice
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Sum
@@ -92,6 +93,11 @@ ed., Graduate Texts in Mathematics 173, Springer, 2017, Section 1.4.
   theorem**: on a vertex type `V` with `k < Nat.card V` (which forces `V` to be finite),
   `k`-vertex-connectivity is the existence of `k` distinct internally disjoint paths between every
   two distinct vertices.
+* `SimpleGraph.IsVertexConnected.exists_disjoint_paths`: the **set-to-set Menger corollary** for
+  `k`-vertex-connected finite graphs.
+* `SimpleGraph.IsVertexConnected.le_card_vertexBoundary`: in a `k`-vertex-connected graph, any
+  nonempty finite vertex set not covering the whole graph together with its boundary has boundary
+  of size at least `k`.
 * `SimpleGraph.Walk.reachable_induce_coe_of_mem_support`,
   `SimpleGraph.Walk.reachable_start_induce_coe`: lifting walks in `G` with `toSubgraph ≤ K` to
   reachability in induced subgraphs of `K.coe`.
@@ -715,6 +721,46 @@ theorem isVertexConnected_iff_forall_exists_paths {k : ℕ} (hk : k < Nat.card V
     · exact .rfl
     · obtain ⟨P, -, -, hP⟩ := h s t hst
       exact isVertexReachable_of_pairwise_internallyDisjoint hP
+
+/-- **Set-to-set Menger corollary.** In a `k`-vertex-connected finite graph, any two vertex sets
+of size at least `k` are joined by `k` pairwise vertex-disjoint paths whose internal vertices
+avoid both sets. -/
+theorem IsVertexConnected.exists_disjoint_paths [Finite V] {k : ℕ}
+    (hG : G.IsVertexConnected k) {A B : Finset V} (hA : k ≤ #A) (hB : k ≤ #B) :
+    ∃ (a b : Fin k → V) (P : ∀ i, G.Walk (a i) (b i)),
+      (∀ i, a i ∈ A) ∧ (∀ i, b i ∈ B) ∧
+      (∀ i, (P i).IsPath) ∧
+      (∀ i, ∀ x ∈ (P i).support, x ≠ a i → x ≠ b i → x ∉ A ∧ x ∉ B) ∧
+      Pairwise fun i j ↦ (P i).support.Disjoint (P j).support := by
+  classical
+  refine (forall_exists_walk_iff_exists_paths A B k).1 fun X hX ↦ ?_
+  obtain ⟨a, ha, haX⟩ := Finset.exists_mem_notMem_of_card_lt_card (hX.trans_le hA)
+  obtain ⟨b, hb, hbX⟩ := Finset.exists_mem_notMem_of_card_lt_card (hX.trans_le hB)
+  obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1
+    (hG.isVertexReachable a b) (s := (X : Set V)) (by
+      rw [Set.encard_coe_eq_coe_finsetCard]
+      exact_mod_cast hX) (by simpa using haX) (by simpa using hbX)
+  exact ⟨a, ha, b, hb, p, fun x hx hxX ↦ hp x hx (by simpa using hxX)⟩
+
+/-- In a `k`-vertex-connected graph, the exterior vertex boundary of any nonempty finite set `S`
+that does not cover the whole graph together with its boundary has at least `k` vertices. -/
+theorem IsVertexConnected.le_card_vertexBoundary [DecidableEq V] [G.LocallyFinite] {k : ℕ}
+    (hG : G.IsVertexConnected k) {S : Finset V} (hS : S.Nonempty)
+    {b : V} (hb : b ∉ S ∪ G.vertexBoundary S) :
+    k ≤ #(G.vertexBoundary S) := by
+  by_contra hlt
+  push Not at hlt
+  obtain ⟨a, ha⟩ := hS
+  have haB : a ∉ (G.vertexBoundary S : Set V) :=
+    fun h ↦ (mem_vertexBoundary.1 h).1 ha
+  have hbS : b ∉ S := fun h ↦ hb (Finset.mem_union_left _ h)
+  have hbB : b ∉ (G.vertexBoundary S : Set V) := fun h ↦ hb (Finset.mem_union_right _ h)
+  have hcard : (G.vertexBoundary S : Set V).encard < k := by
+    rw [Set.encard_coe_eq_coe_finsetCard]
+    exact_mod_cast hlt
+  obtain ⟨p, hp⟩ := isVertexReachable_iff_exists_walk.1 (hG.isVertexReachable a b) hcard haB hbB
+  obtain ⟨w, hw, hwb⟩ := p.exists_mem_vertexBoundary ha hbS
+  exact hp w hw hwb
 
 /-! ### Whitney's inequality -/
 
