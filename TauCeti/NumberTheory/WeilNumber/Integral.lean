@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Height.House
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 
-import TauCeti.NumberTheory.Height.House
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 
 /-!
@@ -36,6 +36,7 @@ of unity: integrality cannot be dropped from Kronecker's theorem.
 
 * `TauCeti.IsWeilNumber.abs_coeff_zero_minpoly`: the constant coefficient of the minimal
   polynomial of a Weil `q`-number of weight `n` and degree `d` has absolute value `q ^ (n d / 2)`.
+* `TauCeti.IsWeilNumber.house_eq`: the house of a Weil `q`-number of weight `n` is `q ^ (n / 2)`.
 * `TauCeti.IsWeilNumber.nonneg_of_isIntegral`: an algebraic integer that is a Weil number has
   nonnegative weight.
 * `TauCeti.weilWeight_nonneg_of_isIntegral`: the weight of an algebraic integer is nonnegative.
@@ -92,7 +93,7 @@ theorem abs_coeff_zero_minpoly (h : IsWeilNumber q n α) :
 
 /-- The house of a Weil `q`-number of weight `n` is `q ^ (n / 2)`. The house is taken for the
 unique `ℚ`-algebra structure on the characteristic-zero field `K`, which is the given one. -/
-private theorem house_eq [CharZero K] (h : IsWeilNumber q n α) : house α = q ^ ((n : ℝ) / 2) := by
+theorem house_eq [CharZero K] (h : IsWeilNumber q n α) : house α = q ^ ((n : ℝ) / 2) := by
   -- The given `ℚ`-algebra structure on `K` is the one built from `CharZero K`.
   obtain rfl : ‹Algebra ℚ K› = DivisionRing.toRatAlgebra := Subsingleton.elim _ _
   obtain ⟨z, hz, hzh⟩ := exists_mem_rootSet_norm_eq_house h.isIntegral.isAlgebraic
