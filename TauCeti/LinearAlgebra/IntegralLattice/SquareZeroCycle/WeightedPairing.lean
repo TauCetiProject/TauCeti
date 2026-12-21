@@ -245,7 +245,12 @@ noncomputable def dualWeightedPairingEquiv :
     C.dualWeightedPairing_surjective
 
 @[simp] theorem dualWeightedPairingEquiv_mk (f : Module.Dual ℤ C.isotropicQuotientCycle) :
-    C.dualWeightedPairingEquiv (Submodule.Quotient.mk f) = C.dualWeightedPairing f := (rfl)
+    C.dualWeightedPairingEquiv (Submodule.Quotient.mk f) = C.dualWeightedPairing f := by
+  rw [dualWeightedPairingEquiv]
+  exact ((LinearEquiv.symm_apply_eq _).mp
+    (Function.Exact.linearEquivOfSurjective_symm_apply
+      (LinearMap.exact_iff.mpr C.ker_dualWeightedPairing_eq_range)
+      C.dualWeightedPairing_surjective f)).symm
 
 /-- A vector `w ∈ E` with `c(w) = 0` differs from a vector of `Mbar` by an element of `R`. -/
 theorem exists_mem_isotropicQuotientCycle_sub_mem_isotropicQuotientOrthogonal {w : E}

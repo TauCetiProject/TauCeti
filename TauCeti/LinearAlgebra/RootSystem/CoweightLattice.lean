@@ -151,7 +151,7 @@ theorem corootSpan_map_toDualRootSpan :
 torsion. -/
 theorem toDualRootSpan_injective (hM : IsTorsion R (M ⧸ P.rootSpan R)) :
     Function.Injective P.toDualRootSpan := by
-  change Function.Injective ((P.rootSpan R).dualRestrict ∘ P.toLinearMap.flip)
+  rw [toDualRootSpan, ← Submodule.dualRestrict_def, LinearMap.coe_comp]
   refine Function.Injective.comp
     ((P.rootSpan R).dualRestrict_injective_of_forall_exists_smul_mem ?_)
     (LinearMap.IsPerfPair.bijective_right P.toLinearMap).1
