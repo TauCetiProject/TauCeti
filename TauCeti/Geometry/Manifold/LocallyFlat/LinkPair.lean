@@ -62,11 +62,13 @@ theorem exists_isSliceChart_openStarRealization (hK : IsCompact (closedStarReali
     {W : Submodule ℝ E} {e : geometricLink K v ≃ₜ sphere (0 : E) 1}
     (he : ∀ y, (e y : E) ∈ W ↔ y.val.val.support ∈ P) :
     ∃ c : OpenPartialHomeomorph (Realization K) E, c.source = openStarRealization K v ∧
-      c.target = ball (0 : E) 1 ∧ IsSliceChart c (W : Set E) {x | x.val.support ∈ P} := by
+      c.target = ball (0 : E) 1 ∧ (∀ x : openStarRealization K v,
+        c x = openStarHomeomorphBall hK e x) ∧
+      IsSliceChart c (W : Set E) {x | x.val.support ∈ P} := by
   obtain ⟨c, hs, ht, hc⟩ := OpenPartialHomeomorph.exists_source_eq_target_eq_of_homeomorph
     (K.isOpen_openStarRealization v) isOpen_ball (openStarHomeomorphBall hK e)
     ⟨vertex K v, by simp [mem_openStarRealization]⟩
-  refine ⟨c, hs, ht, isSliceChart_iff.mpr fun y hy => ?_⟩
+  refine ⟨c, hs, ht, hc, isSliceChart_iff.mpr fun y hy => ?_⟩
   rw [hs] at hy
   rw [mem_ofPred_eq, SetLike.mem_coe, show c y = _ from hc ⟨y, hy⟩]
   exact (openStarHomeomorphBall_mem_iff hK hfull hv he ⟨y, hy⟩).symm
@@ -87,7 +89,7 @@ theorem isLocallyFlat_subtypeVal_of_linkPair
   obtain ⟨v, hvx⟩ := (P.isRelLowerSet_faces x.property).1
   have hv : ({v} : Finset ι) ∈ P := singleton_mem_of_mem x.property hvx
   obtain ⟨hfull, hK, e, he⟩ := h v hv
-  obtain ⟨c, hs, -, hc⟩ := exists_isSliceChart_openStarRealization hK hfull hv
+  obtain ⟨c, hs, -, -, hc⟩ := exists_isSliceChart_openStarRealization hK hfull hv
     (W := LinearMap.ker (LinearMap.snd ℝ F F')) (by simpa using he)
   refine ⟨c, hs ▸ K.mem_openStarRealization_iff_mem_support.mpr hvx, ?_⟩
   rw [Subtype.range_coe_subtype]

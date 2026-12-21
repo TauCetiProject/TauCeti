@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.LocallyFlat.LinkPair
-import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
+import TauCeti.Analysis.Normed.Group.Prod
 import TauCeti.Analysis.Normed.Module.Normalize
 
 /-!
@@ -114,11 +114,8 @@ private def planar (a : Fin 5 →₀ ℝ) : ℝ × ℝ := (a 1 - a 3, a 2 - a 4)
 
 private theorem coord_mul_eq_zero (x : Realization disk) :
     x.val 1 * x.val 3 = 0 ∧ x.val 2 * x.val 4 = 0 := by
-  have h := not_opposite (support_mem disk x)
-  simp only [Finsupp.mem_support_iff, not_and_or, not_not] at h
-  constructor
-  · rcases h.1 with h | h <;> simp [h]
-  · rcases h.2 with h | h <;> simp [h]
+  simpa only [Finsupp.mem_support_iff, not_and_or, not_not, mul_eq_zero] using
+    not_opposite (support_mem disk x)
 
 private theorem link_sum (y : geometricLink disk 0) :
     y.val.val 1 + y.val.val 2 + y.val.val 3 + y.val.val 4 = 1 := by
@@ -154,13 +151,11 @@ private def toSphere : C(geometricLink disk 0, sphere (0 : ℝ × ℝ) 1) :=
 private def linkCoords (z : ℝ × ℝ) : Fin 5 → ℝ :=
   (|z.1| + |z.2|)⁻¹ • ![0, max z.1 0, max z.2 0, max (-z.1) 0, max (-z.2) 0]
 
-/-- On the unit sphere of `ℝ × ℝ` (sup norm) the sum of the absolute coordinates is at least
-`1`, so the barycentric normalization below is defined. -/
+/-- On the unit sphere of `ℝ × ℝ` the sum of the absolute coordinates is at least `1`, so the
+barycentric normalization below is defined. -/
 private theorem abs_add_abs_pos (z : sphere (0 : ℝ × ℝ) 1) : 0 < |z.val.1| + |z.val.2| := by
-  have h := mem_sphere_zero_iff_norm.mp z.property
-  rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs] at h
-  have := max_le (le_add_of_nonneg_right (abs_nonneg z.val.2))
-    (le_add_of_nonneg_left (abs_nonneg z.val.1))
+  have h := Prod.norm_le_norm_fst_add_norm_snd z.val
+  rw [mem_sphere_zero_iff_norm.mp z.property, Real.norm_eq_abs, Real.norm_eq_abs] at h
   linarith
 
 private theorem support_linkCoords (z : ℝ × ℝ) :
@@ -176,7 +171,7 @@ private theorem support_linkCoords (z : ℝ × ℝ) :
 /-- The link point over a sphere point. -/
 private def ofSphere (z : sphere (0 : ℝ × ℝ) 1) : geometricLink disk 0 := by
   let a := Finsupp.equivFunOnFinite.symm (linkCoords z.val)
-  obtain ⟨h13, h24, -⟩ := support_linkCoords z.val
+  obtain ⟨h13, h24, h0⟩ := support_linkCoords z.val
   have hpos := abs_add_abs_pos z
   have hface := union_zero_mem h13 h24
   have hsum : a.sum (fun _ r => r) = 1 := by
@@ -197,7 +192,7 @@ private def ofSphere (z : sphere (0 : ℝ × ℝ) 1) : geometricLink disk 0 := b
       intro h
       simp [h] at hsum
   refine ⟨⟨a, hmem⟩, (mem_geometricLink disk 0 _).mpr ⟨?_, ?_⟩⟩
-  · simp [a, linkCoords]
+  · exact Finsupp.notMem_support_iff.mp h0
   · exact (mem_closedStarRealization_iff disk).mpr hface
 
 private theorem ofSphere_apply (z : sphere (0 : ℝ × ℝ) 1) (i : Fin 5) :
@@ -292,7 +287,7 @@ theorem isLocallyFlat_edge_openStar :
       x.val.support ∈ edge ∧ x ∈ disk.openStarRealization 0} → Realization disk) := by
   have hK : IsCompact (closedStarRealization disk {0}) :=
     disk.isCompact_closedStarRealization (Set.toFinite _)
-  obtain ⟨c, hs, -, hc⟩ := exists_isSliceChart_openStarRealization hK isFullAt_edge
+  obtain ⟨c, hs, -, -, hc⟩ := exists_isSliceChart_openStarRealization hK isFullAt_edge
     singleton_zero_mem_edge (W := LinearMap.ker (LinearMap.snd ℝ ℝ ℝ))
     (by simpa using linkHomeomorph_snd_eq_zero_iff)
   rw [isLocallyFlat_iff]
