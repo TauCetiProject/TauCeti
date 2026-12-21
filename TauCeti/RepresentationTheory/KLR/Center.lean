@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Basis
-public import TauCeti.RepresentationTheory.KLR.Polynomial.Center
 public import TauCeti.RepresentationTheory.KLR.Polynomial.Centralizer.Basic
 public import TauCeti.RepresentationTheory.KLR.Polynomial.InvariantFree
 public import Mathlib.Algebra.Central.Defs
@@ -17,15 +16,17 @@ public import Mathlib.Algebra.Central.Defs
 The families of polynomials indexed by colour sequences that are invariant under simultaneous
 permutation of variables and sequence labels act centrally on the finite-colour quiver Hecke
 algebra `Rₙ` through `∑ᵢ fᵢ(y) e(i)`. This file proves that they form the whole centre, and that
-`Rₙ` is a free module over them of rank `(n!)²`. Both hold over every commutative
-coefficient ring and for all parameters.
+`Rₙ` is a free module over them. Both hold over every commutative coefficient ring and for all
+parameters; over a nonzero ring, and when there is a colour sequence of length `n`, the rank is
+`(n!)²`.
 
 The centre is computed in the faithful polynomial representation: the image of a central element
 commutes with the sequence projections, the dots and the crossing components, so it is
 multiplication by an invariant family, and faithfulness identifies the element with that family.
 Freeness combines the basis theorem, by which every element of `Rₙ` is uniquely
 `∑_w ψ_(ω w) f_w(y)` for polynomial families `f_w` and any chosen reduced words `ω w`, with the
-freeness of the polynomial families over the invariant families of rank `n!`.
+freeness of the polynomial families over the invariant families (of rank `n!` over a nonzero
+ring when there is a colour sequence of length `n`).
 
 ## Main results
 
