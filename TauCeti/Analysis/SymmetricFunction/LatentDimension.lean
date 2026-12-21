@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
-import TauCeti.Order.ConditionallyCompleteLattice.Indexed
+import TauCeti.Order.ConditionallyCompletePartialOrder.Indexed
 import TauCeti.Topology.Order.FiniteFamily
 
 /-!
@@ -22,13 +22,14 @@ normed space, then `M ≤ finrank ℝ F`, whatever the map `ρ` is.
 
 The latent sum `x ↦ ∑ i, φ (x i)` must then be injective on nondecreasing tuples
 (`TauCeti.injOn_sum_of_iSup_eq`), for any `φ`. This holds more generally for tuples indexed by a
-finite linear order with entries in a conditionally complete lattice, whenever their supremum
-factors through the latent sum in a right-cancellative additive commutative monoid. If two
-nondecreasing tuples have the same latent sum and agree after position `j`, replacing all their
-entries after `j` by one common value at most `x j` and `y j` keeps the latent sums equal, and
-turns `x j` and `y j` into the two maxima.
+finite linear order with entries in a codirected conditionally complete partial order, whenever
+their supremum factors through the latent sum in a right-cancellative additive commutative
+monoid. If two nondecreasing tuples have the same latent sum and agree after position `j`,
+replacing all their entries after `j` by one common lower bound of `x j` and `y j` keeps the
+latent sums equal, and turns `x j` and `y j` into the two maxima.
 The strictly increasing tuples form a nonempty open subset of `ℝ^M`, so invariance of dimension
-(`IsOpen.finrank_le_of_continuousOn_of_injOn`) bounds `M` once `φ` is continuous.
+(`IsOpen.finrank_le_of_continuousOn_of_injOn`) bounds `M` once `φ` is continuous. The bound holds
+for families of reals indexed by any finite type, ordered along an enumeration.
 
 The continuity of `φ` cannot be dropped: an injection of `ℝ` into a Hamel basis of `ℝ` over `ℚ`
 is a map `φ : ℝ → ℝ` whose sums over `M` points determine the multiset of points, so the maximum
@@ -37,10 +38,11 @@ factors through them.
 ## Main results
 
 * `TauCeti.injOn_sum_of_iSup_eq`: if the supremum of tuples indexed by a finite linear order, with
-  entries in a conditionally complete lattice, factors through the latent sum in a
+  entries in a codirected conditionally complete partial order, factors through the latent sum in a
   right-cancellative additive commutative monoid, the latent sum is injective on monotone tuples.
-* `Continuous.le_finrank_of_iSup_eq`: if the maximum of `M` reals factors through the latent sum of
-  a continuous `φ : ℝ → F`, then `M ≤ finrank ℝ F`.
+* `Continuous.le_finrank_of_iSup_eq`: if the maximum of a family of reals indexed by a finite type
+  `ι` factors through the latent sum of a continuous `φ : ℝ → F`, then
+  `Fintype.card ι ≤ finrank ℝ F`.
 * `TauCeti.not_exists_sum_decomposition_iSup`: if `N < M`, the maximum of `M` reals is not
   `ρ (∑ i, φ (x i))` for any continuous `φ : ℝ → ℝ^N` and any `ρ`.
 
@@ -64,13 +66,13 @@ namespace TauCeti
 
 section Injective
 
-/-- Let `ι` be a finite linear order, `α` a conditionally complete lattice and `E` a
-right-cancellative additive commutative monoid. If the supremum of every tuple `x : ι → α`
+/-- Let `ι` be a finite linear order, `α` a codirected conditionally complete partial order and
+`E` a right-cancellative additive commutative monoid. If the supremum of every tuple `x : ι → α`
 factors through its latent sum, as `⨆ i, x i = ρ (∑ i, φ (x i))`, then the latent sum
 `x ↦ ∑ i, φ (x i)` is injective on the monotone tuples. Neither `φ` nor `ρ` need be continuous. -/
 theorem injOn_sum_of_iSup_eq {ι α E : Type*} [Fintype ι] [LinearOrder ι]
-    [ConditionallyCompleteLattice α] [AddCommMonoid E] [IsRightCancelAdd E] {φ : α → E}
-    {ρ : E → α} (h : ∀ x : ι → α, ⨆ i, x i = ρ (∑ i, φ (x i))) :
+    [ConditionallyCompletePartialOrderSup α] [IsCodirectedOrder α] [AddCommMonoid E]
+    [IsRightCancelAdd E] {φ : α → E} {ρ : E → α} (h : ∀ x : ι → α, ⨆ i, x i = ρ (∑ i, φ (x i))) :
     {x : ι → α | Monotone x}.InjOn fun x ↦ ∑ i, φ (x i) := by
   intro x hx y hy hxy
   replace hxy : ∑ i, φ (x i) = ∑ i, φ (y i) := hxy
@@ -83,12 +85,13 @@ theorem injOn_sum_of_iSup_eq {ι α E : Type*} [Fintype ι] [LinearOrder ι]
   have hhead : ∑ i with i ≤ j, φ (x i) = ∑ i with i ≤ j, φ (y i) := by
     refine add_right_cancel (b := ∑ i with ¬i ≤ j, φ (x i)) ?_
     rwa [Finset.sum_filter_add_sum_filter_not, htail, Finset.sum_filter_add_sum_filter_not]
-  -- Replacing the entries after `j` by `x j ⊓ y j` keeps the latent sums equal, and turns `x j`
-  -- and `y j` into the maxima.
-  calc x j = ⨆ i, (if i ≤ j then x i else x j ⊓ y j) := (hx.ciSup_ite_le_eq inf_le_left).symm
-    _ = ⨆ i, (if i ≤ j then y i else x j ⊓ y j) := by
+  -- Replacing the entries after `j` by a common lower bound `t` of `x j` and `y j` keeps the
+  -- latent sums equal, and turns `x j` and `y j` into the maxima.
+  obtain ⟨t, htx, hty⟩ := exists_le_le (x j) (y j)
+  calc x j = ⨆ i, (if i ≤ j then x i else t) := (hx.ciSup_ite_le_eq htx).symm
+    _ = ⨆ i, (if i ≤ j then y i else t) := by
       rw [h, h, Finset.sum_apply_ite, Finset.sum_apply_ite, hhead]
-    _ = y j := hy.ciSup_ite_le_eq inf_le_right
+    _ = y j := hy.ciSup_ite_le_eq hty
 
 end Injective
 
@@ -96,16 +99,21 @@ section Dimension
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] {M : ℕ}
 
-/-- **The latent dimension is at least the number of points.** If the maximum of `M` reals is
-`ρ (∑ i, φ (x i))` for every tuple `x`, with `φ : ℝ → F` continuous into a finite-dimensional real
-normed space and `ρ : F → ℝ` arbitrary, then `M ≤ finrank ℝ F`. -/
-theorem _root_.Continuous.le_finrank_of_iSup_eq {φ : ℝ → F} (hφ : Continuous φ) {ρ : F → ℝ}
-    (h : ∀ x : Fin M → ℝ, ⨆ i, x i = ρ (∑ i, φ (x i))) : M ≤ finrank ℝ F := by
-  -- The strictly increasing real tuples are the strictly decreasing tuples in `ℝᵒᵈ`.
-  have hU : IsOpen {x : Fin M → ℝ | StrictMono x} := isOpen_setOf_strictAnti (Y := ℝᵒᵈ)
+/-- **The latent dimension is at least the number of points.** If the maximum of a finite family
+of reals indexed by `ι` is `ρ (∑ i, φ (x i))` for every family `x`, with `φ : ℝ → F` continuous
+into a finite-dimensional real normed space and `ρ : F → ℝ` arbitrary, then
+`Fintype.card ι ≤ finrank ℝ F`. -/
+theorem _root_.Continuous.le_finrank_of_iSup_eq {ι : Type*} [Fintype ι] {φ : ℝ → F}
+    (hφ : Continuous φ) {ρ : F → ℝ} (h : ∀ x : ι → ℝ, ⨆ i, x i = ρ (∑ i, φ (x i))) :
+    Fintype.card ι ≤ finrank ℝ F := by
+  -- Order `ι` along an enumeration, making it a finite linear order.
+  let e := Fintype.equivFin ι
+  let : LinearOrder ι := LinearOrder.lift' e e.injective
+  -- The strictly increasing real families are the strictly decreasing families in `ℝᵒᵈ`.
+  have hU : IsOpen {x : ι → ℝ | StrictMono x} := isOpen_setOf_strictAnti (Y := ℝᵒᵈ)
   simpa using hU.finrank_le_of_continuousOn_of_injOn
-    ⟨fun i ↦ (i : ℝ), Nat.strictMono_cast.comp Fin.val_strictMono⟩
-    (by fun_prop : Continuous fun x : Fin M → ℝ ↦ ∑ i, φ (x i)).continuousOn
+    ⟨fun i ↦ ((e i : ℕ) : ℝ), fun _ _ hij ↦ Nat.cast_lt.2 hij⟩
+    (by fun_prop : Continuous fun x : ι → ℝ ↦ ∑ i, φ (x i)).continuousOn
     ((injOn_sum_of_iSup_eq h).mono fun _ hx ↦ hx.monotone)
 
 /-- **A strengthening of Wagstaff–Fuchs–Engelcke–Posner–Osborne, Theorem 4.1**, which assumes
@@ -116,7 +124,7 @@ theorem not_exists_sum_decomposition_iSup {N : ℕ} (hNM : N < M) :
       ∀ x : Fin M → ℝ, ⨆ i, x i = ρ (∑ i, φ (x i)) := by
   rintro ⟨φ, ρ, hφ, h⟩
   have := hφ.le_finrank_of_iSup_eq h
-  rw [finrank_fin_fun] at this
+  rw [finrank_fin_fun, Fintype.card_fin] at this
   omega
 
 end Dimension

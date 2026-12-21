@@ -19,9 +19,6 @@ A family `f : ι → κ → α` with a saddle value `v`, that is, with `f i j₀
 `v ≤ f i₀ j` for all `j`, has `⨆ i, ⨅ j, f i j = v` when every row is bounded below
 (`TauCeti.ciSup_ciInf_eq_of_forall_le_of_forall_le`), and `⨅ j, ⨆ i, f i j = v` when every
 column is bounded above (`TauCeti.ciInf_ciSup_eq_of_forall_le_of_forall_le`).
-
-Replacing the values of a monotone family above an index `j`, and at indices incomparable to `j`,
-by a value at most its value at `j` leaves that value as the supremum (`Monotone.ciSup_ite_le_eq`).
 -/
 
 public section
@@ -65,14 +62,3 @@ theorem ciInf_ciSup_eq_of_forall_le_of_forall_le (hf : ∀ j, BddAbove (range fu
   exact le_antisymm (ciInf_le_of_le ⟨v, forall_mem_range.2 h⟩ j₀ (ciSup_le hle)) (le_ciInf h)
 
 end TauCeti
-
-/-- Replacing the values of a monotone family `z` at every index `i` with `¬i ≤ j` by a value
-`t ≤ z j` leaves `z j` as the supremum. -/
-theorem Monotone.ciSup_ite_le_eq {ι : Type*} [Preorder ι] [DecidableLE ι] {z : ι → α}
-    (hz : Monotone z) {j : ι} {t : α} (ht : t ≤ z j) :
-    ⨆ i, (if i ≤ j then z i else t) = z j := by
-  have : Nonempty ι := ⟨j⟩
-  have h (i : ι) : (if i ≤ j then z i else t) ≤ z j := by
-    split_ifs with hi
-    exacts [hz hi, ht]
-  exact le_antisymm (ciSup_le h) (le_ciSup_of_le ⟨z j, forall_mem_range.2 h⟩ j (by simp))
