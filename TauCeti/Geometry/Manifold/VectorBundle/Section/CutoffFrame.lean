@@ -111,6 +111,9 @@ norms of sections on a compact manifold. A smooth section all of whose readings
 `(b_k)` of the model fibre, is zero
 (`TauCeti.eq_zero_of_forall_cutoffPushforwardSchwartz_cutoffFrameCoeff_eq_zero`), as for the
 readings of functions (`OpenPartialHomeomorph.eq_zero_of_forall_cutoffPushforwardSchwartz_eq_zero`).
+When moreover `ρᵢ = 1` on `e'ᵢ⁻¹(supp ψᵢ)`, every smooth section `u` is the sum over `i` and `k`
+of the cut-off frame sections `ρᵢ tᵢ⁻¹ b_k` with the coefficients `(ψᵢ ∘ e'ᵢ) · ρᵢ b_k*(tᵢ u)`
+(`TauCeti.eq_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection`).
 
 When the fibres carry norms varying continuously (`TauCeti.ContinuousFiberNorm`), cut-off frame
 coefficients and fibre norms are comparable. Over the compact support of `ρ`, the coefficient
@@ -980,6 +983,39 @@ theorem eq_zero_of_forall_cutoffPushforwardSchwartz_cutoffFrameCoeff_eq_zero
     simpa [(e' i).left_inv hx, Trivialization.cutoffFrameCoeff_apply, hρx, hi] using h
   rw [ContMDiffSection.coe_zero, Pi.zero_apply,
     ← (t i).symmL_continuousLinearMapAt (R := ℂ) hxt (u x), hcoord, map_zero]
+
+/-- **A section in chart and frame data.** Let `ψᵢ` be finitely many cutoffs in charts `eᵢ` whose
+readings `Ψᵢ = ψᵢ ∘ eᵢ` on `M` add up to `1`, with trivializations `tᵢ` of `E` and smooth functions
+`ρᵢ` supported in their base sets and equal to `1` on `eᵢ⁻¹(supp ψᵢ)`, and let `(b_k)` be a basis
+of `V`. A smooth section `u` of `E` is the sum over `i` and `k` of the cut-off frame sections
+`ρᵢ tᵢ⁻¹ b_k` multiplied by the coefficients `Ψᵢ · ρᵢ b_k*(tᵢ u)`. -/
+theorem eq_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection
+    {e : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (t : κ → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+    (ρ : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) [Fintype ι]
+    (b : Module.Basis ι ℂ V) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    u = ∑ i, ∑ k, (ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) *
+      (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap u) •
+        (t i).cutoffFrameSection (ρ i) (hρ i) (b k) := by
+  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
+  have hΨρ (i : κ) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
+    obtain ⟨y, hy, rfl⟩ :=
+      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
+    exact hρψ i y hy
+  -- `u = ∑ᵢ Ψᵢ u`, and each `Ψᵢ u` is expanded in the cut-off frames of `tᵢ`.
+  have h1 : ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) = 1 := by
+    ext x
+    simp [← Complex.ofReal_sum, hψ x]
+  have hu : u = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
+    rw [← Finset.sum_smul, h1, one_smul]
+  conv_lhs => rw [hu]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u]
+  simp only [LinearMap.mulLeft_apply]
 
 end Readings
 

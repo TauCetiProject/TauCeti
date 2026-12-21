@@ -154,27 +154,14 @@ private theorem complexInnerSection_apply_eq_sum
         ((e ik.1).cutoffPullback (he ik.1) (ψ ik.1) 1 x : ℂ) *
           (t ik.1).cutoffFrameCoeff (ρ ik.1) (hρ ik.1) (b.coord ik.2).toContinuousLinearMap u x⟫_ℂ
     := by
-  -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
-  have hΨρ (i : ι) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
-    obtain ⟨y, hy, rfl⟩ :=
-      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
-    exact hρψ i y hy
-  -- `u = ∑ᵢ Ψᵢ u`, and `Ψᵢ u` expands in the cut-off frame of `tᵢ`.
-  have hu : u = ∑ i, ContMDiffMap.ofReal ((e i).cutoffPullback (he i) (ψ i) 1) • u := by
-    rw [← Finset.sum_smul]
-    ext y
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra]
-    simp [← Complex.ofReal_sum, hψ y]
-  conv_lhs => rw [hu]
+  -- Expand `u` in the cut-off frames of the `tᵢ`.
+  conv_lhs => rw [eq_sum_sum_cutoffFrameCoeff_smul_cutoffFrameSection he ψ hψ t ρ hρ hρψ b u]
   simp only [map_sum, ContMDiffMap.coe_sum, Finset.sum_apply, Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u,
-    map_sum, ContMDiffMap.coe_sum, Finset.sum_apply]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
   rw [ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra, ContMDiffMap.coe_mul,
     Pi.mul_apply, RCLike.inner_apply, ContMDiffMap.conj_apply]
-  simp only [LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-    ContMDiffMap.ofReal_apply, RCLike.star_def, Complex.conj_conj]
+  simp only [ContMDiffMap.coe_mul, Pi.mul_apply, ContMDiffMap.ofReal_apply, RCLike.star_def,
+    Complex.conj_conj]
 
 /-- **The `L²` pairing is bounded in every Sobolev norm.** On a compact manifold read through
 cutoffs `ψᵢ` in charts `eᵢ` whose readings on `M` add up to `1`, with trivializations `tᵢ` of `E`
