@@ -249,10 +249,15 @@ nonnegative weights `coeff : ℕ → ℝ≥0` and functions `atom : ℕ → X �
 term (`coeff n ≠ 0`) is a `(1, q)`-atom and `∑' n, (coeff n : ℝ) • atom n x = f x` for almost
 every `x`. -/
 structure AtomicDecomp (f : X → E) (q : ℝ≥0∞) (μ : Measure X) where
+  /-- The nonnegative coefficient of the `n`-th atom. -/
   coeff : ℕ → ℝ≥0
+  /-- The `n`-th atom of the decomposition. -/
   atom : ℕ → X → E
+  /-- Every atom with a nonzero coefficient is a `(1, q)`-atom. -/
   isAtom : ∀ n, coeff n ≠ 0 → IsHardyAtom (atom n) q μ
+  /-- The coefficients are summable. -/
   summable_coeff : Summable coeff
+  /-- The weighted series of atoms sums to `f x` for almost every `x`. -/
   ae_hasSum : ∀ᵐ x ∂μ, HasSum (fun n ↦ (coeff n : ℝ) • atom n x) (f x)
 
 namespace AtomicDecomp
@@ -280,7 +285,7 @@ def single {a : X → E} (ha : IsHardyAtom a q μ) (c : ℝ≥0) :
     split_ifs <;> simp
 
 /-- Transport an atomic decomposition along almost everywhere equality. -/
-def congr_ae (d : AtomicDecomp f q μ) (hfg : f =ᵐ[μ] g) : AtomicDecomp g q μ where
+def congrAE (d : AtomicDecomp f q μ) (hfg : f =ᵐ[μ] g) : AtomicDecomp g q μ where
   coeff := d.coeff
   atom := d.atom
   isAtom := d.isAtom
@@ -303,7 +308,7 @@ def smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass
     [SMulCommClass ℝ 𝕜 E] (c : 𝕜) (d : AtomicDecomp f q μ) : AtomicDecomp (c • f) q μ := by
   classical
   exact if hc : c = 0 then
-    (zero q μ).congr_ae (by simp [hc])
+    (zero q μ).congrAE (by simp [hc])
   else
     { coeff n := ‖c‖₊ * d.coeff n
       atom n := (‖c‖⁻¹ : ℝ) • (c • d.atom n)
@@ -371,7 +376,7 @@ def add (d₁ : AtomicDecomp f q μ) (d₂ : AtomicDecomp g q μ) :
     exact heven.even_add_odd hodd
 
 /-- Exponent monotonicity for atomic decompositions. -/
-def mono_exponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
+def monoExponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
     (d : AtomicDecomp f q₁ μ) : AtomicDecomp f q₂ μ where
   coeff := d.coeff
   atom := d.atom
@@ -532,8 +537,8 @@ theorem exists_atomicDecomp_lt {t : ℝ≥0∞} (h : eAtomicNorm f q μ < t) :
 theorem eAtomicNorm_congr_ae (hfg : f =ᵐ[μ] g) :
     eAtomicNorm f q μ = eAtomicNorm g q μ := by
   apply le_antisymm
-  · exact le_eAtomicNorm fun d ↦ eAtomicNorm_le (d.congr_ae hfg.symm)
-  · exact le_eAtomicNorm fun d ↦ eAtomicNorm_le (d.congr_ae hfg)
+  · exact le_eAtomicNorm fun d ↦ eAtomicNorm_le (d.congrAE hfg.symm)
+  · exact le_eAtomicNorm fun d ↦ eAtomicNorm_le (d.congrAE hfg)
 
 @[simp]
 theorem eAtomicNorm_zero : eAtomicNorm (0 : X → E) q μ = 0 :=
@@ -545,8 +550,8 @@ theorem eAtomicNorm_neg : eAtomicNorm (-f) q μ = eAtomicNorm f q μ := by
   apply le_antisymm
   · exact le_eAtomicNorm fun d ↦ eAtomicNorm_le d.neg
   · refine le_eAtomicNorm fun d ↦ ?_
-    have h := eAtomicNorm_le (d.neg.congr_ae (ae_of_all _ fun _ ↦ neg_neg _))
-    simpa [AtomicDecomp.neg, AtomicDecomp.congr_ae] using h
+    have h := eAtomicNorm_le (d.neg.congrAE (ae_of_all _ fun _ ↦ neg_neg _))
+    simpa [AtomicDecomp.neg, AtomicDecomp.congrAE] using h
 
 @[simp]
 theorem eAtomicNorm_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
@@ -605,10 +610,10 @@ theorem eAtomicNorm_add_le (f g : X → E) :
 theorem eAtomicNorm_le_one_of_isHardyAtom {a : X → E} (ha : IsHardyAtom a q μ) :
     eAtomicNorm a q μ ≤ 1 := by
   let hd : AtomicDecomp a q μ :=
-    (AtomicDecomp.single ha 1).congr_ae (ae_of_all _ fun x ↦ by simp)
+    (AtomicDecomp.single ha 1).congrAE (ae_of_all _ fun x ↦ by simp)
   refine (eAtomicNorm_le hd).trans ?_
   have htsum : ∑' n : ℕ, (hd.coeff n : ℝ≥0∞) = 1 := by
-    simp [hd, AtomicDecomp.congr_ae, AtomicDecomp.single, apply_ite]
+    simp [hd, AtomicDecomp.congrAE, AtomicDecomp.single, apply_ite]
   exact htsum.le
 
 /-- Every function satisfies `‖f‖₁ ≤ ‖f‖_{H¹_q}` for `1 ≤ q`. -/
@@ -630,11 +635,11 @@ theorem eAtomicNorm_eq_zero_iff [OpensMeasurableSpace X] (hq : 1 ≤ q) :
 `q₂ ≤ q₁`. -/
 theorem eAtomicNorm_mono_exponent [OpensMeasurableSpace X] {q₁ q₂ : ℝ≥0∞} (hq : q₂ ≤ q₁)
     (f : X → E) : eAtomicNorm f q₂ μ ≤ eAtomicNorm f q₁ μ :=
-  le_eAtomicNorm fun d ↦ eAtomicNorm_le (d.mono_exponent hq)
+  le_eAtomicNorm fun d ↦ eAtomicNorm_le (d.monoExponent hq)
 
 /-- Every `f ∈ L^q(μ)` supported a.e. on a finite-measure ball `B` with `∫ f ∂μ = 0` satisfies
 `‖f‖_{H¹_q} ≤ μ(B)^(1 - 1/q) * ‖f‖_q`. -/
-theorem eAtomicNorm_le_of_support_ball [OpensMeasurableSpace X] (hq : 1 ≤ q)
+theorem eAtomicNorm_le_of_support_ball (hq : 1 ≤ q)
     {x : X} {r : ℝ} (hr : 0 < r) (hμ : μ (ball x r) < ∞)
     (hf : MemLp f q μ) (hsupp : ∀ᵐ y ∂μ, y ∉ ball x r → f y = 0)
     (hmean : ∫ y, f y ∂μ = 0) :
