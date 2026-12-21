@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.Matrix.LDU
 import Mathlib.Logic.Embedding.Set
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.Order.Fin.Basic
 
 /-!
@@ -232,20 +231,5 @@ theorem _root_.Matrix.BlockUnitriangular.submatrix_mulVec_last
   exact congrFun (Matrix.one_mulVec v) (LeadingIdx.last i a)
 
 end SuccessiveBlocks
-
-/-- The scalar map of the earlier-block inclusion matrix intertwines consecutive leading blocks. -/
-theorem _root_.Matrix.BlockTriangular.toMatrix_extendByZero_castSucc_map_mul
-    {n : ℕ} {α : Fin n → Type*} {S : Type*} [CommSemiring S]
-    [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] (τ : S →+* S)
-    {A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S}
-    (hA : A.BlockTriangular Sigma.fst) (i : Fin n) :
-    (LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
-        (Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i))).map τ *
-        A.submatrix Subtype.val Subtype.val =
-      A.submatrix Subtype.val Subtype.val *
-        LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
-          (Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i)) := by
-  simp only [Function.ExtendByZero.toMatrix_linearMap, Matrix.map_submatrix_one]
-  exact (hA.submatrix_mul_inclusion_castSucc i).symm
 
 end TauCeti

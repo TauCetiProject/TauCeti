@@ -11,6 +11,7 @@ public import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.LeadingBlocks
 public import TauCeti.LinearAlgebra.Matrix.Block.Leading
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 public import TauCeti.Order.Fin.Basic
 
@@ -121,7 +122,15 @@ private theorem leadingStep_incl_comm (A : Matrix (Σ i : Fin n, α i) (Σ i : F
     (N := leadingStep G i.succ) (Pi.basisFun S _) (Pi.basisFun S _) f).mpr
   rw [systemMatrix_ofSystemMatrix, systemMatrix_ofSystemMatrix, coe_leadingBlock,
     coe_leadingBlock, hG]
-  exact hA.toMatrix_extendByZero_castSucc_map_mul τ i
+  -- Both leading steps have function spaces as carriers in these bases.
+  change (LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
+      (Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i))).map τ *
+      A.submatrix Subtype.val Subtype.val =
+    A.submatrix Subtype.val Subtype.val *
+      LinearMap.toMatrix (Pi.basisFun S _) (Pi.basisFun S _)
+        (Function.ExtendByZero.linearMap S S (LeadingIdx.castSucc i))
+  simp only [Function.ExtendByZero.toMatrix_linearMap, Matrix.map_submatrix_one]
+  exact (hA.submatrix_mul_inclusion_castSucc i).symm
 
 private theorem leadingStep_proj_comm (A : Matrix (Σ i : Fin n, α i) (Σ i : Fin n, α i) S)
     (hA : A.BlockTriangular Sigma.fst) (G : blockTriangularGroup S (@Sigma.fst (Fin n) α))
@@ -406,8 +415,11 @@ private def homOfBlockUnitriangular
           MarkedFilteredModule.ofBlockTriangular_step_systemMatrix]
         have hdn : ∀ ⦃i j : Σ r : Fin n, α r⦄, j.fst ≤ i.fst → i.fst.val < k.val →
             j.fst.val < k.val := fun _ _ hji hi ↦ lt_of_le_of_lt hji hi
-        simpa only [Matrix.toBlock_def, Matrix.submatrix_map] using
-          hA₁.toBlock_mul_eq_of_mul_eq hG.blockTriangular hdn hgauge⟩
+        let p := fun i : Σ r : Fin n, α r ↦ i.fst.val < k.val
+        have h : (G.map τ).toBlock p p * A₁.toBlock p p = A₂.toBlock p p * G.toBlock p p := by
+          rw [← hA₁.toSquareBlockProp_mul hdn, ← hG.blockTriangular.toSquareBlockProp_mul hdn,
+            hgauge]
+        simpa only [Matrix.toBlock_def, Matrix.submatrix_map, p] using h⟩
   let hstep (k : Fin (n + 1)) (v : LeadingIdx α k → S) :
       (stepMap k).hom.f v = (G.submatrix Subtype.val Subtype.val) *ᵥ v := by
     -- Expose the linear map underlying the ModuleCat coercion before evaluating the inverse.
