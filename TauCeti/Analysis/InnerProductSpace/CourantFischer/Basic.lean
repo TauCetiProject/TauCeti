@@ -27,6 +27,9 @@ form domination and Weyl's perturbation bound.
 * `LinearMap.IsSymmetric.re_inner_apply_self_le_eigenvalues_zero_mul_norm_sq` and
   `LinearMap.IsSymmetric.eigenvalues_last_mul_norm_sq_le_re_inner_apply_self`:
   the upper and lower Rayleigh bounds for arbitrary vectors.
+* `LinearMap.inner_apply_self_eq_sum_of_eigenbasis` and
+  `LinearEquiv.inner_symm_apply_self_eq_sum_of_eigenbasis`: over `ℝ`, the quadratic form
+  `⟪S x, x⟫` and its dual `⟪S⁻¹ ξ, ξ⟫` in an eigenbasis.
 * `LinearMap.sq_norm_apply_eq_sum_of_eigenbasis`:
   diagonal expansion of `‖T x‖²` in an eigenbasis.
 * `LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis` and
@@ -114,6 +117,31 @@ theorem LinearMap.re_inner_apply_self_eq_sum_of_eigenbasis
     rw [RCLike.inner_apply, w.repr_apply_of_eigenbasis S (μ := fun i => (μ i : 𝕜)) hw x i,
       map_mul, RCLike.conj_ofReal, mul_left_comm, RCLike.mul_conj]
   rw [key, RCLike.ofReal_re]
+
+/-- Diagonalization of a real quadratic form in any orthonormal eigenbasis: if
+`S (w i) = μ i • w i` for all `i`, then `⟪S x, x⟫ = ∑ i, μ i * ⟪w i, x⟫ ^ 2`. -/
+theorem LinearMap.inner_apply_self_eq_sum_of_eigenbasis {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (S : F →ₗ[ℝ] F) (w : OrthonormalBasis (Fin n) ℝ F) {μ : Fin n → ℝ}
+    (hw : ∀ i, S (w i) = μ i • w i) (x : F) :
+    ⟪S x, x⟫_ℝ = ∑ i : Fin n, μ i * ⟪w i, x⟫_ℝ ^ 2 := by
+  simpa [w.repr_apply_apply, sq_abs] using S.re_inner_apply_self_eq_sum_of_eigenbasis w hw x
+
+/-- Diagonalization of the dual quadratic form in an orthonormal eigenbasis: if
+`S (w i) = μ i • w i` for an invertible `S`, then `⟪S⁻¹ ξ, ξ⟫ = ∑ i, (μ i)⁻¹ * ⟪w i, ξ⟫ ^ 2`.
+The eigenvalues `μ i` are then automatically nonzero. -/
+theorem LinearEquiv.inner_symm_apply_self_eq_sum_of_eigenbasis {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] (S : F ≃ₗ[ℝ] F)
+    (w : OrthonormalBasis (Fin n) ℝ F) {μ : Fin n → ℝ} (hw : ∀ i, S (w i) = μ i • w i)
+    (ξ : F) :
+    ⟪S.symm ξ, ξ⟫_ℝ = ∑ i : Fin n, (μ i)⁻¹ * ⟪w i, ξ⟫_ℝ ^ 2 := by
+  -- An eigenvalue `μ i = 0` would make the unit vector `w i` lie in the kernel of `S`.
+  have hμ (i : Fin n) : μ i ≠ 0 := by
+    intro h
+    refine w.orthonormal.ne_zero i (S.injective ?_)
+    rw [hw, h, zero_smul, map_zero]
+  refine (S.symm : F →ₗ[ℝ] F).inner_apply_self_eq_sum_of_eigenbasis w (fun i ↦ ?_) ξ
+  apply S.injective
+  simp [hw, smul_smul, inv_mul_cancel₀ (hμ i)]
 
 /-- On the span of the eigenvectors selected by `s`, the quadratic form is
 bounded below by any lower bound on the selected values (general-eigenbasis

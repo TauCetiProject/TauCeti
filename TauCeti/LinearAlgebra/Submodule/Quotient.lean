@@ -63,6 +63,9 @@ of an `S`-submodule `Q`, composing `Submodule.quotEquivOfEq` with
 For an ideal `J` of a commutative ring `R`, the image in `M ⧸ J M` of the `R`-span of a family is
 the `R ⧸ J`-span of its classes, viewed as an `R`-submodule
 (`Submodule.map_mkQ_span_eq_restrictScalars_span`).
+
+`LinearMap.ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict` compares the kernels of
+`f` modulo `f(P)` and `g` modulo `g(ker f)` when `P ≤ ker g ≤ ker f ⊔ P`.
 -/
 
 public section
@@ -298,6 +301,19 @@ theorem exists_surjective_coprod_fintypeLinearCombination {P : Type*} [AddCommMo
   obtain ⟨n, v, hvS, htop⟩ := Submodule.exists_fin_sup_span_range_eq_top hS
   refine ⟨n, v, hvS, ?_⟩
   rw [← range_eq_top, range_coprod, Fintype.range_linearCombination, htop]
+
+/-- If `ker f = Q` and `P ≤ ker g ≤ Q ⊔ P`, then the kernel of `f` modulo `f(P)`
+equals the kernel of the range restriction of `g` modulo `g(Q)`. -/
+theorem ker_mkQ_comp_eq_ker_mkQ_comp_rangeRestrict
+    (f : M →ₗ[R] N) (P Q : Submodule R M) (g : M →ₗ[R] N')
+    (hf : ker f = Q) (hP : P ≤ ker g) (hg : ker g ≤ Q ⊔ P) :
+    ker ((range (f.comp P.subtype)).mkQ.comp f) =
+      ker (((Q.map g).submoduleOf (range g)).mkQ.comp g.rangeRestrict) := by
+  rw [ker_comp, ker_comp, Submodule.ker_mkQ, Submodule.ker_mkQ,
+    range_comp, Submodule.range_subtype, Submodule.submoduleOf,
+    ← Submodule.comap_comp, subtype_comp_rangeRestrict, Submodule.comap_map_eq,
+    Submodule.comap_map_eq, hf, sup_comm P Q]
+  exact le_antisymm (sup_le le_sup_left (hP.trans le_sup_right)) (sup_le le_sup_left hg)
 
 end LinearMap
 

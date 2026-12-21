@@ -37,8 +37,8 @@ so singular classes read off from Čech classes do not depend on the good cover.
 map `f : X ⟶ Y` and a good cover of `X` refining the inverse image of a good cover of `Y`, the
 comparisons carry the pullback map of Čech cohomology to the pullback `f^*` on singular cohomology
 (`TauCeti.TopCat.`
-`homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`). Both
-follow from the naturality of the identification of Čech cochains with nerve cochains
+`homologyMap_cechComplexPullbackAlong_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`).
+Both follow from the naturality of the identification of Čech cochains with nerve cochains
 (`TauCeti.TopCat.cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom`) and of the
 nerve theorem (`TauCeti.TopCat.singularCohomologyIsoOpenCoverNerveCohomology_hom_naturality`).
 
@@ -51,8 +51,8 @@ nerve theorem (`TauCeti.TopCat.singularCohomologyIsoOpenCoverNerveCohomology_hom
   `homologyMap_cechComplexMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`: the
   comparison is compatible with refinement.
 * `TauCeti.TopCat.`
-  `homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`: the
-  comparison is natural under pullback along continuous maps.
+  `homologyMap_cechComplexPullbackAlong_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom`
+  gives naturality under pullback along continuous maps.
 
 ## References
 
@@ -264,7 +264,8 @@ comparisons of Čech cohomology with locally constant coefficients and singular 
 the pullback along `f` followed by the refinement along `φ` to the pullback `f^*` on singular
 cohomology. -/
 @[reassoc]
-theorem homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
+theorem
+    homologyMap_cechComplexPullbackAlong_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom
     {Y : _root_.TopCat.{0}} (f : X ⟶ Y) {U : ι → Opens Y} {W : κ → Opens X}
     (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i))
     (hY : ⋃ i, (U i : Set Y) = Set.univ)
@@ -274,7 +275,8 @@ theorem homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingu
     (hW : ∀ (p : ℕ) (a : Fin (p + 1) → κ), (openCoverTupleIntersection W a).Nonempty →
       ContractibleSpace (openCoverTupleIntersection W a)) (n : ℕ) :
     HomologicalComplex.homologyMap
-        (TopCat.Hom.cechComplexPullback f U (f.locallyConstantAddCommGrpComap R) ≫
+        (Functor.cechComplexPullbackAlong (Opens.map f) U (X.locallyConstantAddCommGrpSheaf R).obj
+            (fun _ _ ↦ inferInstance) (f.locallyConstantAddCommGrpComap R) ≫
           cechComplexMap (X.locallyConstantAddCommGrpSheaf R).obj φ) n ≫
         (cechHomologyLocallyConstantIsoSingularCohomology R hX hW n).hom =
       (cechHomologyLocallyConstantIsoSingularCohomology R hY hU n).hom ≫
@@ -283,8 +285,8 @@ theorem homologyMap_cechComplexPullback_comp_cechHomologyLocallyConstantIsoSingu
             (M := ModuleCat.of ℤ R) f n) :=
   homologyMap_comp_cechHomologyLocallyConstantIsoSingularCohomology_hom R f φ.f
     (fun k _ hx ↦ leOfHom (φ.φ k) hx) hY hU hX hW _
-    ((Category.assoc _ _ _).trans
-      (cechComplexPullback_comp_cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom
-        R f φ _ _)) n
+    ((Category.assoc _ _ _).trans <|
+    cechComplexPullbackAlong_comp_cechComplexMap_comp_cechComplexLocallyConstantIsoNerveCochains_hom
+      R f φ _ _) n
 
 end TauCeti.TopCat

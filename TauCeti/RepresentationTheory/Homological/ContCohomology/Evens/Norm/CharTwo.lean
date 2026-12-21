@@ -91,9 +91,8 @@ private noncomputable def normCocycleClass (t : U.toSubgroup.LeftTransversal) {n
     (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z =
       0) :
     continuousCohomology (Fintype.card (G ⧸ U.toSubgroup) * n) (ofDiscreteModule ℤ G A) :=
-  ContinuousCohomology.coeffMap
+  (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map
     (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom
-    (Fintype.card (G ⧸ U.toSubgroup) * n)
     (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen' t
       ⟨ofDiscreteModule ℤ U.toSubgroup A, ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup A⟩
       (add_self_eq_zero U A hA)
@@ -112,7 +111,7 @@ private theorem normCocycleClass_changeTransversal (s t : U.toSubgroup.LeftTrans
     ← coeffMap_smoothTensorInducedDiagonalClass_changeTransversal.{0, u, u} U.toSubgroup U.isOpen'
       s t ⟨ofDiscreteModule ℤ U.toSubgroup A, ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup A⟩
       (add_self_eq_zero U A hA),
-    ← ConcreteCategory.comp_apply, ← ContinuousCohomology.coeffMap_comp]
+    ← ConcreteCategory.comp_apply, ← CategoryTheory.Functor.map_comp]
   rw [← ObjectProperty.FullSubcategory.comp_hom,
     smoothTensorInducedChangeTransversalIso_hom_smoothTensorInducedMulHom]
 
@@ -126,8 +125,8 @@ private theorem normCocycleClass_eq_of_cochainClass_eq (t : U.toSubgroup.LeftTra
     (h : (ofDiscreteModule ℤ U.toSubgroup A).cochainClass n z hz =
       (ofDiscreteModule ℤ U.toSubgroup A).cochainClass n z' hz') :
     normCocycleClass U A hA t z hz = normCocycleClass U A hA t z' hz' :=
-  congrArg (ContinuousCohomology.coeffMap
-      (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom _)
+  congrArg ((continuousCohomologyFunctor _ _ _).map
+      (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom)
     (smoothTensorInducedDiagonalClass_eq_of_cochainClass_eq U.toSubgroup U.isOpen' t
       ⟨ofDiscreteModule ℤ U.toSubgroup A, ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup A⟩
       (add_self_eq_zero U A hA) z z' hz hz' h)
@@ -154,9 +153,8 @@ theorem evensNormCharTwo_cochainClass (t : U.toSubgroup.LeftTransversal) {n : �
     (hz : ((TopRep.homogeneousCochains (ofDiscreteModule ℤ U.toSubgroup A)).d n (n + 1)).hom z =
       0) :
     U.evensNormCharTwo A hA ((ofDiscreteModule ℤ U.toSubgroup A).cochainClass n z hz) =
-      ContinuousCohomology.coeffMap
+      (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map
         (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom
-        (Fintype.card (G ⧸ U.toSubgroup) * n)
         (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen' t
           ⟨ofDiscreteModule ℤ U.toSubgroup A, ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup A⟩
           (show ∀ a : (ofDiscreteModule ℤ U.toSubgroup A).V, a + a = 0 from hA)
@@ -175,8 +173,8 @@ theorem evensNormCharTwo_zero (n : ℕ) :
       0 := by
   rw [← TopRep.cochainClass_zero (X := ofDiscreteModule ℤ U.toSubgroup A) (n := n),
     evensNormCharTwo_cochainClass U A hA default]
-  exact (congrArg (ContinuousCohomology.coeffMap
-      (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A default).hom _)
+  exact (congrArg ((continuousCohomologyFunctor _ _ _).map
+      (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A default).hom)
     (smoothTensorInducedDiagonalClass_cochainToGradedResolution_zero U.toSubgroup U.isOpen' default
       ⟨ofDiscreteModule ℤ U.toSubgroup A, ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup A⟩
       (add_self_eq_zero U A hA) n)).trans (map_zero _)
@@ -195,9 +193,8 @@ theorem evensNormCharTwo_gradedCohomologyClass (t : U.toSubgroup.LeftTransversal
     U.evensNormCharTwo A hA ((TopRep.gradedResolutionContraction
         (ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup A)).gradedCohomologyClass w hw hinv
         ((TopRep.gradedResolutionTopRepDifferential_apply _ w).trans hdw)) =
-      ContinuousCohomology.coeffMap
+      (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map
         (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom
-        (Fintype.card (G ⧸ U.toSubgroup) * n)
         (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen' t
           ⟨ofDiscreteModule ℤ U.toSubgroup A, ofDiscreteModule_isSmoothDiscrete ℤ U.toSubgroup A⟩
           (show ∀ a : (ofDiscreteModule ℤ U.toSubgroup A).V, a + a = 0 from hA)
@@ -238,7 +235,7 @@ theorem evensNormCharTwo_degreeZeroClass (t : U.toSubgroup.LeftTransversal) (a :
   -- heterogeneously, so that no unfolding of `l · 0` to `0` is needed.
   refine eq_of_heq ((heq_of_eq ?_).trans (ContinuousCohomology.degreeCast_hom_apply_heq _ _).symm)
   rw [Subgroup.smoothTensorInducedDiagonalClass_eq_degreeZeroClass,
-    ContinuousCohomology.coeffMap_def]
+    continuousCohomologyFunctor_map]
   refine (ContinuousCohomology.map_degreeZeroClass (ContinuousMonoidHom.id G) _ _ _).trans ?_
   congr 1
   refine (smoothTensorInducedMulHom_hom_hom_apply_tprod (R := ℤ) U.toSubgroup U.isOpen' A t
@@ -293,13 +290,15 @@ private theorem normCocycleClass_cupCochain (t : U.toSubgroup.LeftTransversal) {
   -- Apply the resolution identity as a term: its cocycle witnesses depend on the product,
   -- so rewriting that product inside the identity would leave an ill-typed motive.
   rw [normCocycleClass]
-  refine (congrArg (ContinuousCohomology.coeffMap
-    (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom _)
+  refine (congrArg ((continuousCohomologyFunctor _ _ _).map
+    (smoothTensorInducedMulHom.{0, u, 0} U.toSubgroup U.isOpen' A t).hom)
     (Eq.trans ?_ h)).trans ?_
   · congr 1
     exact (P.gradedResolutionCupPairing_cochainToGradedResolution m n a b).symm
   -- Move the twisted multiplication past the degree transport, then use its cup compatibility.
-  rw [ContinuousCohomology.degreeCast_naturality_apply (ContinuousCohomology.coeffMap _),
+  rw
+    [ContinuousCohomology.degreeCast_naturality_apply
+      (fun n ↦ (continuousCohomologyFunctor _ _ n).map _),
     cup_coeffMap_smoothTensorInducedMulHom, normCocycleClass, normCocycleClass]
 
 /-- **The Evens norm in characteristic two is multiplicative** in every bidegree, for the cup

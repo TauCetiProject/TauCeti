@@ -75,6 +75,8 @@ steps form a path of length `n`.
   more than the extended distance between their centres are disjoint.
 * `SimpleGraph.not_adj_of_add_le_edist_of_mem_ball`: no edge joins open balls whose radii sum
   to at most the extended distance between their centres.
+* `SimpleGraph.edist_le_half_length_of_mem_support`: every vertex visited by a closed walk `p` at
+  `v` lies at extended distance at most `p.length / 2` from `v`.
 
 The leaf-distance lemmas are adapted from the file
 `ASGT/SpanningTreesAndResistance/TreeDistance.lean`, and the distance-`0` and distance-`1`
@@ -231,6 +233,20 @@ theorem not_adj_of_add_le_edist_of_mem_ball {a b x y : V} {r s : ℕ∞}
     (by rw [← add_assoc]; gcongr)
   exact Set.disjoint_left.mp hdisj hx hy'
 
+/-- Every vertex visited by a closed walk `p` at `v` lies at extended distance at most
+`p.length / 2` from `v`. -/
+theorem edist_le_half_length_of_mem_support {v w : V} {p : G.Walk v v} (hw : w ∈ p.support) :
+    G.edist v w ≤ ((p.length / 2 : ℕ) : ℕ∞) := by
+  classical
+  have hsum : (p.takeUntil w hw).length + (p.dropUntil w hw).length = p.length := by
+    simpa only [← Walk.length_append] using congrArg Walk.length (p.take_spec hw)
+  by_cases hle : (p.takeUntil w hw).length ≤ p.length / 2
+  · exact (G.edist_le (p.takeUntil w hw)).trans (Nat.cast_le.2 hle)
+  · have hle' : (p.dropUntil w hw).reverse.length ≤ p.length / 2 := by
+      rw [Walk.length_reverse]
+      omega
+    exact (G.edist_le (p.dropUntil w hw).reverse).trans (Nat.cast_le.2 hle')
+
 section Count
 
 open Finset
@@ -362,5 +378,16 @@ theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
       (by simpa using hw)).symm
 
 end Count
+
+/-- Two vertices at distance `2` have a common neighbour. -/
+theorem exists_adj_of_dist_eq_two {p q : V} (h : G.dist p q = 2) : ∃ L, G.Adj p L ∧ G.Adj q L := by
+  obtain ⟨L, hpL, hLq⟩ := exists_adj_dist_eq (i := 1) h
+  exact ⟨L, hpL, (dist_eq_one_iff_adj.1 hLq).symm⟩
+
+/-- Two distinct non-adjacent vertices with a common neighbour are at distance `2`. -/
+theorem dist_eq_two_of_adj_of_not_adj {p q L : V} (hpq : p ≠ q) (h : ¬G.Adj p q)
+    (hpL : G.Adj p L) (hqL : G.Adj q L) : G.dist p q = 2 := by
+  have he : G.edist p q = 2 := edist_eq_two_iff.2 ⟨hpq, h, ⟨L, hpL, hqL⟩⟩
+  simp [dist, he]
 
 end SimpleGraph

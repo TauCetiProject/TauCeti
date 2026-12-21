@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
@@ -63,6 +64,10 @@ at `f x`.
 * `PartialDiffeomorph.mfderivWithin_source`: the differential within the source is the differential.
 * `PartialDiffeomorph.mfderiv_symm_apply_mfderiv_apply`: the differential of the inverse undoes the
   differential.
+* `PartialDiffeomorph.isInteriorPoint_of_mem_source`: the source of a partial diffeomorphism
+  of positive order into a boundaryless manifold consists of interior points.
+* `PartialDiffeomorph.tangentMap_symm_apply` and `PartialDiffeomorph.tangentMap_apply_symm`:
+  the tangent maps of a partial diffeomorphism and its inverse cancel over the source and target.
 * `PartialDiffeomorph.mfderiv_apply_mfderiv_symm_apply`: the differential undoes the differential of
   the inverse.
 * `PartialDiffeomorph.isInvertible_mfderiv`: the differential at a point of the source is a
@@ -88,6 +93,8 @@ at `f x`.
   `ψ₂ ∘ ψ₁⁻¹` and its inverse are `C^n` when `ψ₁`, `ψ₂` and their inverses are.
 * `PartialDiffeomorph.differentiableAt_comp_symm`: for partial diffeomorphisms into normed spaces,
   the transition `ψ ∘ φ⁻¹` is differentiable.
+* `PartialDiffeomorph.contDiffAt_comp`: a map from a normed space that is `C^m` at a point sent
+  into the source of a partial diffeomorphism into a normed space reads in it as a `C^m` map.
 * `PartialDiffeomorph.fderiv_comp_symm_eq_comp`: the derivatives of transitions compose, the
   chain rule `D(ψ ∘ φ⁻¹) = D(ψ ∘ χ⁻¹) ∘ D(χ ∘ φ⁻¹)`.
 * `PartialDiffeomorph.mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero`: a map into a normed space
@@ -338,6 +345,33 @@ theorem mfderiv_symm_apply_mfderiv_apply (Φ : PartialDiffeomorph I J M N n) (hn
   Φ.toOpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply hx (Φ.mdifferentiableAt hn hx)
     (Φ.symm.mdifferentiableAt hn (Φ.map_source hx)) v
 
+/-- A partial diffeomorphism of positive order into a boundaryless manifold has only
+interior points in its source. -/
+theorem isInteriorPoint_of_mem_source [BoundarylessManifold J N]
+    (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {x : M} (hx : x ∈ Φ.source) :
+    I.IsInteriorPoint x :=
+  ((Φ.isLocalDiffeomorphAt I J n hx).isInteriorPoint_iff hn).mpr
+    BoundarylessManifold.isInteriorPoint
+
+-- Apply both cancellations before `symm_toPartialEquiv` rewrites the inverse.
+/-- The tangent map of the inverse recovers every tangent vector over the source. -/
+@[simp↓]
+theorem tangentMap_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    (z : TangentBundle I M) (hΦ : z.proj ∈ Φ.source) :
+    tangentMap J I Φ.symm (tangentMap I J Φ z) = z := by
+  rcases z with ⟨x, v⟩
+  unfold tangentMap
+  congr 1
+  · exact Φ.left_inv hΦ
+  · exact Φ.mfderiv_symm_apply_mfderiv_apply hn hΦ v
+
+/-- Applying the tangent map after that of the inverse recovers a vector over the target. -/
+@[simp↓]
+theorem tangentMap_apply_symm (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0)
+    (z : TangentBundle J N) (hΦ : z.proj ∈ Φ.target) :
+    tangentMap I J Φ (tangentMap J I Φ.symm z) = z :=
+  Φ.symm.tangentMap_symm_apply hn z hΦ
+
 /-- The differential of a partial diffeomorphism undoes the differential of its inverse. -/
 theorem mfderiv_apply_mfderiv_symm_apply (Φ : PartialDiffeomorph I J M N n) (hn : n ≠ 0) {y : N}
     (hy : y ∈ Φ.target) (v : TangentSpace J y) :
@@ -443,6 +477,15 @@ theorem contDiffAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) {
   contMDiffAt_iff_contDiffAt.1 <| hf.comp_of_eq
     ((ψ.symm.contMDiffOn.contMDiffAt (ψ.open_target.mem_nhds (ψ.map_source hx))).of_le hmn)
     (ψ.left_inv hx)
+
+/-- A map `f` from a normed space which is `C^m` at a point `x` with `f x` in the source of a
+`C^n` partial diffeomorphism `ψ` into a normed space, with `m ≤ n`, has a reading `ψ ∘ f` which
+is `C^m` at `x`. -/
+theorem contDiffAt_comp (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) {m : WithTop ℕ∞}
+    (hmn : m ≤ n) {f : G → M} {x : G} (hx : f x ∈ ψ.source) (hf : ContMDiffAt 𝓘(𝕜, G) I m f x) :
+    ContDiffAt 𝕜 m (ψ ∘ f) x :=
+  contMDiffAt_iff_contDiffAt.1 <|
+    ((ψ.contMDiffOn.contMDiffAt (ψ.open_source.mem_nhds hx)).of_le hmn).comp x hf
 
 /-- A map `f` which is critical at a point `x` of the source of a partial diffeomorphism `ψ` of
 nonzero regularity into a normed space has a coordinate expression `f ∘ ψ⁻¹` which is critical at

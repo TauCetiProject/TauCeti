@@ -21,6 +21,9 @@ the same construction for generators covering all vertices.
 Faces are bundled by `TauCeti.SetLike.Face`, stated for an arbitrary set-like collection of
 finite sets so that the same type describes the faces of an `AbstractSimplicialComplex` and of a
 `PreAbstractSimplicialComplex`; hence its neutral namespace.
+
+`PreAbstractSimplicialComplex.IsFullAt P K v` says that `P` is full in `K` at the vertex `v`:
+faces of `K` through `v` spanned by vertices of `P` are faces of `P`.
 -/
 
 public section
@@ -274,6 +277,28 @@ theorem faceUnion_map {κ : Type*} [DecidableEq ι] [DecidableEq κ] (f : ι →
     faceUnion hKf = (faceUnion hK).image f := by
   ext y
   simp only [mem_faceUnion, singleton_mem_map_iff, Finset.mem_image]
+
+/-- A precomplex `P` is **full in `K` at the vertex `v`** if every face of `K` containing `v`
+whose vertices are all vertices of `P` is a face of `P`. This is the vertex-local form of
+fullness: `P` is a full subcomplex of `K` when it is full at each of its vertices. -/
+def IsFullAt (P K : PreAbstractSimplicialComplex ι) (v : ι) : Prop :=
+  ∀ ⦃τ : Finset ι⦄, τ ∈ K → v ∈ τ → (∀ w ∈ τ, ({w} : Finset ι) ∈ P) → τ ∈ P
+
+/-- Fullness at a vertex unfolds to its defining property. -/
+theorem isFullAt_iff {P : PreAbstractSimplicialComplex ι} :
+    IsFullAt P K v ↔
+      ∀ ⦃τ : Finset ι⦄, τ ∈ K → v ∈ τ → (∀ w ∈ τ, ({w} : Finset ι) ∈ P) → τ ∈ P :=
+  Iff.rfl
+
+/-- If `P` is full in `K` at `v`, the union of a face of `P` with a face of `P` through `v`
+stays in `P` as soon as it stays in `K`. -/
+theorem IsFullAt.union_mem [DecidableEq ι] {P : PreAbstractSimplicialComplex ι}
+    (hfull : IsFullAt P K v) {ρ : Finset ι} (hσ : σ ∈ P) (hvσ : v ∈ σ) (hρ : ρ ∈ P)
+    (h : ρ ∪ σ ∈ K) : ρ ∪ σ ∈ P := by
+  refine hfull h (Finset.mem_union_right _ hvσ) fun w hw => ?_
+  rcases Finset.mem_union.mp hw with hw | hw
+  · exact singleton_mem_of_mem hρ hw
+  · exact singleton_mem_of_mem hσ hw
 
 end PreAbstractSimplicialComplex
 

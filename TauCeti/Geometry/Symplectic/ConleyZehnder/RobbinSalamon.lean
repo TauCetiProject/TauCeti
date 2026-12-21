@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.ConleyZehnder
-public import TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex
+public import TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Neg
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
@@ -29,9 +29,11 @@ Maslov index of this path relative to the diagonal; with the sign convention of
 (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex`), here relative to the constant path `Δ`.
 
 The twisted product `ω ⊖ ω` is the form `ω ⊕ (-ω)`, the negative of the form `(-ω) ⊕ ω` used by
-Robbin and Salamon. By their sign rule, which is not formalized here, negating the form negates the
-index, so in `(-ω) ⊕ ω` the identity would read `CZ(Ψ) = μ(Gr Ψ, Δ)`, with a plus sign; the
-theorem itself is only stated in `ω ⊖ ω`. This sign comes from the convention of
+Robbin and Salamon. Negating the form negates the index
+(`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_ofNeg`), so in `(-ω) ⊕ ω` the identity
+reads `CZ(Ψ) = μ(Gr Ψ, Δ)`, with a plus sign
+(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_pairMaslovIndex_ofNeg_graphLagrangianPath`). This
+sign comes from the convention of
 `TauCeti.SymplecticForm.conleyZehnderIndex`, which reads `ω` in bases in which it has the matrix
 `Matrix.J`. In such a basis the constant orbit at a nondegenerate critical point `p` of a small
 Hamiltonian `εF` with `ι_{X_F} ω = dF` has index `ind_p(F) - n`
@@ -39,10 +41,11 @@ Hamiltonian `εF` with `ι_{X_F} ω = dF` has index `ind_p(F) - n`
 index `n - ind_p(F)` in bases in which `ω` has the matrix `-J`, the coordinates of `ℂⁿ`
 (`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`). The index of
 `(V, ω)` normalized by `n - ind_p(F)` is therefore `TauCeti.SymplecticForm.conleyZehnderIndex` of
-`(V, -ω)`. Applied to `-ω`, the theorem says that this index is `-μ(Gr Ψ, Δ)` in
-`(-ω) ⊖ (-ω)`; this twisted product is the form `(-ω) ⊕ ω`, which is how Robbin and Salamon's
-identity with the opposite sign of the Conley–Zehnder index reads (identifying the two forms is
-not formalized here).
+`(V, -ω)`, which is minus the index of `(V, ω)`
+(`TauCeti.SymplecticForm.conleyZehnderIndex_rescale_neg_one`). It is `-μ(Gr Ψ, Δ)` in `(-ω) ⊕ ω`
+(`conleyZehnderIndex_rescale_neg_one_eq_neg_pairMaslovIndex_ofNeg_graphLagrangianPath`),
+which is how Robbin and Salamon's identity with the opposite sign of the Conley–Zehnder index
+reads.
 
 The Conley–Zehnder index of `Ψ` is defined through its matrices `[Ψ t]` in a symplectic basis `b`,
 as minus the Maslov index of the straightened graphs `T Γ([Ψ t])` relative to `ℝ^{n ⊕ n}`
@@ -59,7 +62,11 @@ Robbin–Salamon index of the pair (`TauCeti.SymplecticForm.LagrangianPath.pairM
 * `TauCeti.SymplecticForm.graphLagrangianPath`: the path of graphs of a path of linear maps
   preserving `ω`.
 * `TauCeti.SymplecticForm.conleyZehnderIndex_eq_neg_pairMaslovIndex_graphLagrangianPath`:
-  `CZ(Ψ) = -μ(Gr Ψ, Δ)`.
+  `CZ(Ψ) = -μ(Gr Ψ, Δ)` in `ω ⊖ ω`.
+* `TauCeti.SymplecticForm.conleyZehnderIndex_eq_pairMaslovIndex_ofNeg_graphLagrangianPath`:
+  `CZ(Ψ) = μ(Gr Ψ, Δ)` in `(-ω) ⊕ ω`.
+* `TauCeti.SymplecticForm.conleyZehnderIndex_rescale_neg_one`: negating the form negates the
+  Conley–Zehnder index.
 
 ## References
 
@@ -237,8 +244,8 @@ variable [FiniteDimensional ℝ V]
 diagonal.** For a path `Ψ` of linear maps of a finite-dimensional symplectic vector space `(V, ω)`
 preserving `ω`, the Conley–Zehnder index is `CZ(Ψ) = -μ(Gr Ψ, Δ)`, where `μ` is the Robbin–Salamon
 index of the path of graphs of `Ψ` relative to the constant diagonal in `(V × V, ω ⊖ ω)`. The
-form `ω ⊖ ω` is `ω ⊕ (-ω)`; by Robbin and Salamon's rule that negating the form negates the index,
-which is not formalized here, in `(-ω) ⊕ ω` this would read `CZ(Ψ) = μ(Gr Ψ, Δ)`. -/
+form `ω ⊖ ω` is `ω ⊕ (-ω)`; in `(-ω) ⊕ ω` the identity reads `CZ(Ψ) = μ(Gr Ψ, Δ)`
+(`TauCeti.SymplecticForm.conleyZehnderIndex_eq_pairMaslovIndex_ofNeg_graphLagrangianPath`). -/
 theorem conleyZehnderIndex_eq_neg_pairMaslovIndex_graphLagrangianPath {A B : V →L[ℝ] V}
     (Ψ : Path A B) (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) :
     ω.conleyZehnderIndex Ψ hΨ =
@@ -274,5 +281,61 @@ theorem conleyZehnderIndex_eq_neg_pairMaslovIndex_graphLagrangianPath {A B : V �
     LagrangianPath.pairMaslovIndex_eq _ _ (graphCoordEquiv ω hb)
       (isSymplectomorphism_graphCoordEquiv ω hb) _ _ hgraph hdiag,
     toGLSymplectic_id, pairMaslovIndex_refl _ _ hsouriau]
+
+/-! ### The form `(-ω) ⊕ ω` of Robbin and Salamon -/
+
+/-- **The Conley–Zehnder index is the Robbin–Salamon index of the graph in `(-ω) ⊕ ω`.** For a path
+`Ψ` of linear maps of a finite-dimensional symplectic vector space `(V, ω)` preserving `ω`,
+`CZ(Ψ) = μ(Gr Ψ, Δ)`, where `μ` is the Robbin–Salamon index of the path of graphs of `Ψ` relative
+to the constant diagonal in `(V × V, (-ω) ⊕ ω)`. The form `(-ω) ⊕ ω` is the negative of `ω ⊖ ω`,
+in which `CZ(Ψ) = -μ(Gr Ψ, Δ)`. -/
+theorem conleyZehnderIndex_eq_pairMaslovIndex_ofNeg_graphLagrangianPath {A B : V →L[ℝ] V}
+    (Ψ : Path A B) (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v) :
+    ω.conleyZehnderIndex Ψ hΨ =
+      ((ω.graphLagrangianPath Ψ hΨ).ofNeg
+          (rescale_prod_apply_eq_neg_twistedProd ω ω (by norm_num))).pairMaslovIndex
+        ((LagrangianPath.const (twistedProd ω ω) (isLagrangian_diagonal ω)).ofNeg
+          (rescale_prod_apply_eq_neg_twistedProd ω ω (by norm_num))) := by
+  rw [LagrangianPath.pairMaslovIndex_ofNeg,
+    conleyZehnderIndex_eq_neg_pairMaslovIndex_graphLagrangianPath]
+
+/-- **Negating the form negates the Conley–Zehnder index.** A path `Ψ` of linear maps preserving
+`ω` also preserves `-ω`, and its Conley–Zehnder index for `-ω` is minus its index for `ω`. Both are
+Robbin–Salamon indices of the same graphs relative to the diagonal, for the twisted products
+`(-ω) ⊖ (-ω)` and `ω ⊖ ω`, which are negatives of each other. -/
+theorem conleyZehnderIndex_rescale_neg_one {A B : V →L[ℝ] V} (Ψ : Path A B)
+    (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v)
+    (hΨ' : ∀ t u v, ω.rescale (-1) (by norm_num) (Ψ t u) (Ψ t v) =
+      ω.rescale (-1) (by norm_num) u v) :
+    (ω.rescale (-1) (by norm_num)).conleyZehnderIndex Ψ hΨ' = -ω.conleyZehnderIndex Ψ hΨ := by
+  have h (p q : V × V) : twistedProd (ω.rescale (-1) (by norm_num)) (ω.rescale (-1) (by norm_num))
+      p q = -twistedProd ω ω p q := by
+    simp only [twistedProd_apply, rescale_apply]
+    ring
+  have hgraph : (ω.rescale (-1) (by norm_num)).graphLagrangianPath Ψ hΨ' =
+      (ω.graphLagrangianPath Ψ hΨ).ofNeg h :=
+    LagrangianPath.ext fun _ ↦ by simp
+  have hdiag : LagrangianPath.const _ (isLagrangian_diagonal (ω.rescale (-1) (by norm_num))) =
+      (LagrangianPath.const (twistedProd ω ω) (isLagrangian_diagonal ω)).ofNeg h :=
+    LagrangianPath.ext fun _ ↦ by simp
+  rw [conleyZehnderIndex_eq_neg_pairMaslovIndex_graphLagrangianPath, hgraph, hdiag,
+    LagrangianPath.pairMaslovIndex_ofNeg,
+    conleyZehnderIndex_eq_neg_pairMaslovIndex_graphLagrangianPath]
+
+/-- **The Conley–Zehnder index of `-ω` in `(-ω) ⊕ ω`.** For a path `Ψ` of linear maps preserving
+`ω`, the Conley–Zehnder index of `(V, -ω)`, the index normalized by `n - ind_p(F)` described in the
+module docstring, is `CZ(Ψ) = -μ(Gr Ψ, Δ)`, where `μ` is the Robbin–Salamon index of the path of
+graphs of `Ψ` relative to the constant diagonal in `(V × V, (-ω) ⊕ ω)`. -/
+theorem conleyZehnderIndex_rescale_neg_one_eq_neg_pairMaslovIndex_ofNeg_graphLagrangianPath
+    {A B : V →L[ℝ] V} (Ψ : Path A B) (hΨ : ∀ t u v, ω (Ψ t u) (Ψ t v) = ω u v)
+    (hΨ' : ∀ t u v, ω.rescale (-1) (by norm_num) (Ψ t u) (Ψ t v) =
+      ω.rescale (-1) (by norm_num) u v) :
+    (ω.rescale (-1) (by norm_num)).conleyZehnderIndex Ψ hΨ' =
+      -((ω.graphLagrangianPath Ψ hΨ).ofNeg
+          (rescale_prod_apply_eq_neg_twistedProd ω ω (by norm_num))).pairMaslovIndex
+        ((LagrangianPath.const (twistedProd ω ω) (isLagrangian_diagonal ω)).ofNeg
+          (rescale_prod_apply_eq_neg_twistedProd ω ω (by norm_num))) := by
+  rw [conleyZehnderIndex_rescale_neg_one ω Ψ hΨ hΨ',
+    conleyZehnderIndex_eq_pairMaslovIndex_ofNeg_graphLagrangianPath]
 
 end TauCeti.SymplecticForm

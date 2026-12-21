@@ -223,6 +223,13 @@ theorem hatStableClass_of_hatDifferential_eq_zero [Fintype Basepoint] {χ : Regi
   rw [hatStableClass_def, ((H.hatDifferential χ).homologyEquivOfEqZero hd h).stableClass_eq,
     stableClass_def, finrank_finsupp_self]
 
+/-- When the hat differential vanishes, the hat homology is the whole hat chain group, so its rank
+is the number of generators. -/
+theorem finrank_hatHomology_of_hatDifferential_eq_zero {χ : Region → ℤ}
+    (h : H.hatDifferential χ = 0) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0) :
+    finrank (ZMod 2) (H.hatHomology χ hd) = Fintype.card H.Generator := by
+  rw [((H.hatDifferential χ).homologyEquivOfEqZero hd h).finrank_eq, finrank_finsupp_self]
+
 end Homology
 
 section Stabilize
@@ -453,8 +460,7 @@ theorem finrank_hatHomology_lensSpace (p : ℕ) [NeZero p] (q : (ZMod p)ˣ) (r :
     finrank (ZMod 2)
         ((lensSpace p q r).hatHomology 1 (hatDifferential_lensSpace_comp_self_eq_zero p q r)) =
       p := by
-  rw [((lensSpace p q r).hatDifferential 1).homologyEquivOfEqZero _ hatDifferential_lensSpace
-      |>.finrank_eq, finrank_finsupp_self,
+  rw [finrank_hatHomology_of_hatDifferential_eq_zero hatDifferential_lensSpace,
     ← Fintype.card_of_bijective (lensSpaceGenerator_bijective (p := p) (q := q) (r := r)),
     ZMod.card]
 

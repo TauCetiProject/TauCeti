@@ -171,28 +171,29 @@ variable {R : Type u} [CommRing R] [TopologicalSpace R]
   {X Y Z : TopRep.{max v w} R G} (P : TopPairing X Y Z)
 
 /-- **Naturality of the cup product in the coefficients** (NSW (1.4.2)): coefficient morphisms
-`f`, `g`, `h` intertwining the pairings `P` and `P'` satisfy
-`coeffMap h (a ⌣ b) = coeffMap f a ⌣ coeffMap g b`. -/
+`f`, `g`, `h` intertwining the pairings `P` and `P'` satisfy `Hᵐ⁺ⁿ(h) (a ⌣ b) = Hᵐ(f) a ⌣ Hⁿ(g) b`,
+writing `Hⁿ(f)` for `(continuousCohomologyFunctor R G n).map f`. -/
 theorem cup_coeffMap {X' Y' Z' : TopRep.{max v w} R G} (P' : TopPairing X' Y' Z')
     (f : X ⟶ X') (g : Y ⟶ Y') (h : Z ⟶ Z')
     (hcompat : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = P'.bil (f x) (g y)) (m n : ℕ)
     (a : continuousCohomology m X) (b : continuousCohomology n Y) :
-    ContinuousCohomology.coeffMap h (m + n) (P.cup m n a b) =
-      P'.cup m n (ContinuousCohomology.coeffMap f m a) (ContinuousCohomology.coeffMap g n b) := by
-  simp only [ContinuousCohomology.coeffMap_def]
+    (continuousCohomologyFunctor _ _ (m + n)).map h (P.cup m n a b) =
+      P'.cup m n ((continuousCohomologyFunctor _ _ m).map f a)
+        ((continuousCohomologyFunctor _ _ n).map g b) := by
+  simp only [continuousCohomologyFunctor_map]
   exact P.cup_map P' (ContinuousMonoidHom.id G) f g h hcompat m n a b
 
 /-- Naturality of the cup product in the coefficients of the right factor only: coefficient
 morphisms `g`, `h` with `h (P.bil x y) = P'.bil x (g y)` satisfy
-`coeffMap h (a ⌣ b) = a ⌣' coeffMap g b`. This is `cup_coeffMap` with `f = 𝟙 X`. -/
+`Hᵐ⁺ⁿ(h) (a ⌣ b) = a ⌣' Hⁿ(g) b`. This is `cup_coeffMap` with `f = 𝟙 X`. -/
 theorem cup_coeffMap_left_id {Y' Z' : TopRep.{max v w} R G} (P' : TopPairing X Y' Z')
     (g : Y ⟶ Y') (h : Z ⟶ Z')
     (hcompat : ∀ (x : X.V) (y : Y.V), h (P.bil x y) = P'.bil x (g y)) (m n : ℕ)
     (a : continuousCohomology m X) (b : continuousCohomology n Y) :
-    ContinuousCohomology.coeffMap h (m + n) (P.cup m n a b) =
-      P'.cup m n a (ContinuousCohomology.coeffMap g n b) := by
+    (continuousCohomologyFunctor _ _ (m + n)).map h (P.cup m n a b) =
+      P'.cup m n a ((continuousCohomologyFunctor _ _ n).map g b) := by
   have := P.cup_coeffMap P' (𝟙 X) g h (fun x y ↦ by rw [hcompat, CategoryTheory.id_apply]) m n a b
-  rwa [ContinuousCohomology.coeffMap_id] at this
+  rwa [CategoryTheory.Functor.map_id] at this
 
 /-- Naturality of the cup product of homogeneous cochains in the coefficients of the left factor
 only: coefficient morphisms `f`, `h` with `h (P.bil x y) = P'.bil (f x) y` satisfy
@@ -254,15 +255,15 @@ theorem cup_infl (N : Subgroup G) [N.Normal]
     (ContinuousCohomology.infl N Z (m + n) (Pinv.cup m n a b) :) =
       (P.cup m n (ContinuousCohomology.infl N X m a) (ContinuousCohomology.infl N Y n b) :) := by
   simp only [ContinuousCohomology.infl_def]
-  refine Pinv.cup_map P (Subgroup.quotientMkContinuousMonoidHom N)
+  refine Pinv.cup_map P (QuotientTopGroup.mk N)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι X N)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι Y N)
     (eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Z N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)) ≫
+        (QuotientTopGroup.coe_mk N)) ≫
       TopRep.quotientToInvariantsι Z N) ?_ m n a b
   intro x y
   -- The public coercion equation for the opaque quotient projection changes the restriction
@@ -271,19 +272,19 @@ theorem cup_infl (N : Subgroup G) [N.Normal]
   -- those transports. It cannot rewrite the outer function-coercion syntax directly.
   change (TopRep.quotientToInvariantsι Z N).hom
       ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Z N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom (Pinv.bil x y)) =
+        (QuotientTopGroup.coe_mk N))).hom (Pinv.bil x y)) =
     P.bil ((TopRep.quotientToInvariantsι X N).hom
       ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom x))
+        (QuotientTopGroup.coe_mk N))).hom x))
       ((TopRep.quotientToInvariantsι Y N).hom
       ((eqToHom (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))).hom y))
+        (QuotientTopGroup.coe_mk N))).hom y))
   rw [TopRep.eqToHom_hom_apply (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants X N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)),
+        (QuotientTopGroup.coe_mk N)),
     TopRep.eqToHom_hom_apply (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Y N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N)),
+        (QuotientTopGroup.coe_mk N)),
     TopRep.eqToHom_hom_apply (congrArg (fun ψ => TopRep.res ψ (TopRep.quotientToInvariants Z N))
-        (Subgroup.coe_quotientMkContinuousMonoidHom N))]
+        (QuotientTopGroup.coe_mk N))]
   exact hPinv x y
 
 end Instances

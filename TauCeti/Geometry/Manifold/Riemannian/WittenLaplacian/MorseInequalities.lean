@@ -105,9 +105,10 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 finitely many critical points on a compact, oriented, Hausdorff Riemannian manifold `M` without
 boundary, of positive dimension `n`, modelled on `ℝⁿ`. Suppose that the metric is Euclidean near
 the critical points: each critical point `x` has a Morse chart `φₓ` (`TauCeti.MorseChart`) whose
-Euclidean chart (`TauCeti.MorseBottChart.euclideanChart`) is a local Riemannian isometry, and the
-images of these charts are pairwise disjoint. Then for `k + l = n` the `k`-th de Rham cohomology
-of `M` has dimension at most the number of critical points of `f` of Morse index `k`
+Euclidean chart (`TauCeti.MorseBottChart.euclideanChart`) in the coordinates
+`TauCeti.MorseBottChart.euclideanCoord` is a local Riemannian isometry, and the images of these
+charts are pairwise disjoint. Then for `k + l = n` the `k`-th de Rham cohomology of `M` has
+dimension at most the number of critical points of `f` of Morse index `k`
 (`TauCeti.manifoldMorseIndex`).
 
 The orientation `o` and the complementary degree `l` do not appear in the conclusion. The theorem
@@ -122,9 +123,9 @@ theorem finrank_deRhamCohomology_le_ncard_criticalPoints [NeZero n]
     (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
     (hφ : ∀ x, IsLocalRiemannianIsometry
       𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
-      (φ x).euclideanChart)
-    (hdisj : Pairwise fun x y ↦
-      Disjoint (Set.range (φ x).euclideanChart) (Set.range (φ y).euclideanChart)) :
+      ((φ x).euclideanChart (φ x).euclideanCoord))
+    (hdisj : Pairwise fun x y ↦ Disjoint (Set.range ((φ x).euclideanChart (φ x).euclideanCoord))
+      (Set.range ((φ y).euclideanChart (φ y).euclideanCoord))) :
     finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M k) ≤
       {x ∈ criticalPoints 𝓘(ℝ, CoordinateSpace n) f |
         manifoldMorseIndex 𝓘(ℝ, CoordinateSpace n) f x = k}.ncard := by
@@ -220,9 +221,9 @@ theorem sum_range_neg_one_pow_mul_finrank_deRhamCohomology_le [NeZero n]
     (φ : ∀ x : criticalPoints 𝓘(ℝ, CoordinateSpace n) f, MorseChart (CoordinateSpace n) f x)
     (hφ : ∀ x, IsLocalRiemannianIsometry
       𝓘(ℝ, EuclideanSpace ℝ (Fin (finrank ℝ (CoordinateSpace n)))) 𝓘(ℝ, CoordinateSpace n)
-      (φ x).euclideanChart)
-    (hdisj : Pairwise fun x y ↦
-      Disjoint (Set.range (φ x).euclideanChart) (Set.range (φ y).euclideanChart)) (N : ℕ) :
+      ((φ x).euclideanChart (φ x).euclideanCoord))
+    (hdisj : Pairwise fun x y ↦ Disjoint (Set.range ((φ x).euclideanChart (φ x).euclideanCoord))
+      (Set.range ((φ y).euclideanChart (φ y).euclideanCoord))) (N : ℕ) :
     ∑ i ∈ Finset.range (N + 1), (-1 : ℤ) ^ (N - i) *
         finrank ℝ (deRhamCohomology 𝓘(ℝ, CoordinateSpace n) M i) ≤
       ∑ i ∈ Finset.range (N + 1), (-1 : ℤ) ^ (N - i) *

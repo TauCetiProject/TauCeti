@@ -8,7 +8,6 @@ module
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
 public import TauCeti.Probability.RestrictedBoltzmannMachine.Laws
 
-import Mathlib.Probability.Kernel.Composition.MeasureComp
 import Mathlib.Topology.Sequences
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Combinatorics.Optimization.QuadraticBinary.Exp
@@ -68,9 +67,6 @@ masses converge to those of `q` (`TauCeti.tendsto_klDiv_zero_of_tendsto_measureR
   machines with `2 ^ (m - 1) - 1` hidden units.
 * `TauCeti.RestrictedBoltzmannMachine.exists_klDiv_lt_of_ae_mem`: a law with `s` support points is
   approximated by machines with `s - 1` hidden units.
-* `TauCeti.RestrictedBoltzmannMachine.ofReal_log_two_le_klDiv_visibleLaw_of_isEmpty`: on two
-  visible units, machines without hidden units stay at relative entropy at least `log 2` from
-  the law giving mass `1 / 2` to each of `00` and `11`.
 
 ## References
 
@@ -99,12 +95,9 @@ theorem visibleLaw_eq_pi_of_forall_weight_eq_zero {θ : Params ι κ}
     (hθ : ∀ i j, θ (Sum.inl (i, j)) = 0) :
     visibleLaw θ = Measure.pi fun j ↦
       bernoulliMeasure true false (unitInterval.sigmoid (θ (Sum.inr (Sum.inl j)))) := by
-  have hker : visibleKernel θ = Kernel.const _ (Measure.pi fun j ↦
-      bernoulliMeasure true false (unitInterval.sigmoid (θ (Sum.inr (Sum.inl j))))) := by
-    ext1 h
-    simp [visibleKernel_apply, visibleField_def, hθ]
-  rw [visibleLaw_def, ← Measure.fst, ← Measure.snd_map_swap, map_swap_jointLaw_eq_compProd,
-    Measure.snd_compProd, hker, Measure.const_comp, measure_univ, one_smul]
+  rw [← Kernel.const_apply (visibleLaw θ) (fun _ ↦ false : κ → Bool),
+    ← visibleKernel_eq_const_of_forall_weight_eq_zero hθ]
+  simp [visibleKernel_apply, visibleField_def, hθ]
 
 /-- **Products of Bernoulli laws are limits of visible laws.** For all success probabilities
 `t j ∈ [0, 1]`, including the degenerate values `0` and `1`, some sequence of machines has
@@ -414,60 +407,5 @@ theorem exists_klDiv_lt_of_ae_mem (q : Measure (ι → Bool)) [IsProbabilityMeas
   · -- Every configuration `v` lies on the edge through `v` in the direction of the unit `l`.
     exact exists_klDiv_lt_of_ae_exists_forall_ne_eq (q := q) (ρ := S) (y := (↑)) (l := fun _ ↦ l)
       (hq.mono fun v hv ↦ ⟨⟨v, hv⟩, fun _ _ ↦ rfl⟩) (by simpa using hκ) hε
-
-/-! ### A hidden unit is needed for the parity law -/
-
-/-- **A hidden unit is needed for the parity law.** On two visible units, the law giving mass
-`1 / 2` to each of the configurations `00` and `11` is at relative entropy at least `log 2` from
-the visible law of every machine without hidden units. This law is concentrated on two edges of
-the cube, so it is approximated arbitrarily well by machines with one hidden unit
-(`exists_klDiv_lt_of_ae_exists_forall_ne_eq`). -/
-theorem ofReal_log_two_le_klDiv_visibleLaw_of_isEmpty [IsEmpty κ] (θ : Params (Fin 2) κ) :
-    ENNReal.ofReal (Real.log 2) ≤ klDiv ((2⁻¹ : ℝ≥0∞) •
-      (Measure.dirac ![false, false] + Measure.dirac ![true, true])) (visibleLaw θ) := by
-  set a : Fin 2 → Bool := ![false, false]
-  set b : Fin 2 → Bool := ![true, true]
-  have hab : a ≠ b := fun h ↦ by simpa [a, b] using congrFun h 0
-  set q : Measure (Fin 2 → Bool) := (2⁻¹ : ℝ≥0∞) • (Measure.dirac a + Measure.dirac b)
-  have : IsProbabilityMeasure q := ⟨by
-    simp only [q, smul_apply, add_apply, measure_univ, smul_eq_mul, one_add_one_eq_two]
-    exact ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top⟩
-  have hq (v : Fin 2 → Bool) :
-      q.real {v} = (if v = a then 2⁻¹ else 0) + if v = b then 2⁻¹ else 0 := by
-    by_cases hva : v = a <;> by_cases hvb : v = b <;>
-      simp [q, measureReal_def, hva, hvb, hab, hab.symm, ENNReal.toReal_inv]
-  -- Without hidden units the visible law is a product of Bernoulli laws.
-  set x : Fin 2 → ℝ := fun j ↦ Real.sigmoid (θ (Sum.inr (Sum.inl j)))
-  have hp (v : Fin 2 → Bool) : (visibleLaw θ).real {v} = ∏ j, if v j then x j else 1 - x j := by
-    rw [visibleLaw_eq_pi_of_forall_weight_eq_zero fun i ↦ isEmptyElim i,
-      Probability.measureReal_pi_bernoulliMeasure_singleton]
-    simp [x, unitInterval.coe_sigmoid]
-  rw [klDiv_eq_ofReal_sum_log_singleton (absolutelyContinuous_of_forall_singleton_ne_zero
-    fun v ↦ (visibleLaw_singleton_pos θ v).ne'),
-    Finset.sum_eq_add_of_mem a b (Finset.mem_univ a) (Finset.mem_univ b) hab
-      fun v _ hv ↦ by simp [hq, hv.1, hv.2]]
-  refine ENNReal.ofReal_le_ofReal ?_
-  -- With `A = p(00)` and `B = p(11)`, the sum is `-log 2 - log (A * B) / 2`, and
-  -- `A * B = x 0 (1 - x 0) x 1 (1 - x 1) ≤ 1 / 16`.
-  have hx (j : Fin 2) : 0 < x j ∧ x j < 1 := ⟨Real.sigmoid_pos _, Real.sigmoid_lt_one _⟩
-  have hA : (visibleLaw θ).real {a} = (1 - x 0) * (1 - x 1) := by simp [hp, a]
-  have hB : (visibleLaw θ).real {b} = x 0 * x 1 := by simp [hp, b]
-  have hA0 : 0 < (1 - x 0) * (1 - x 1) := hA ▸ visibleLaw_real_singleton_pos θ a
-  have hB0 : 0 < x 0 * x 1 := hB ▸ visibleLaw_real_singleton_pos θ b
-  have hAB : (1 - x 0) * (1 - x 1) * (x 0 * x 1) ≤ 1 / 16 := by
-    have h0 : x 0 * (1 - x 0) ≤ 1 / 4 := by nlinarith [sq_nonneg (x 0 - 1 / 2)]
-    have h1 : x 1 * (1 - x 1) ≤ 1 / 4 := by nlinarith [sq_nonneg (x 1 - 1 / 2)]
-    have := mul_le_mul h0 h1 (mul_nonneg (hx 1).1.le (sub_pos.2 (hx 1).2).le) (by norm_num)
-    nlinarith
-  have hlog : Real.log 4 ≤ Real.log (2⁻¹ / ((1 - x 0) * (1 - x 1))) +
-      Real.log (2⁻¹ / (x 0 * x 1)) := by
-    rw [← Real.log_mul (by positivity) (by positivity)]
-    refine Real.log_le_log (by norm_num) ?_
-    rw [div_mul_div_comm, le_div_iff₀ (by positivity)]
-    nlinarith
-  have h4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow, Nat.cast_ofNat]
-  simp only [hq, hA, hB, ↓reduceIte, hab, hab.symm, add_zero, zero_add, probReal_univ]
-  linarith
 
 end TauCeti.RestrictedBoltzmannMachine

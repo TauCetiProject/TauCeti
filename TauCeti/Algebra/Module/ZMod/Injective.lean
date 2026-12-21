@@ -30,6 +30,7 @@ is not injective over itself, since the map `2ℤ → ℤ`, `2 ↦ 1`, does not 
 ## Main results
 
 * `Module.Baer.zmod_self`: `ℤ/nℤ` satisfies Baer's criterion over itself, for `n ≠ 0`.
+* `Module.Injective.zmod_self`: `ℤ/nℤ` is an injective module over itself, for `n ≠ 0`.
 * `Module.Baer.of_addEquiv_zmod`: a `ℤ/nℤ`-module isomorphic to `ℤ/nℤ` as an additive group
   satisfies Baer's criterion, for `n ≠ 0`.
 * `Module.Baer.exists_module_of_addEquiv_zmod`: an additive group isomorphic to `ℤ/nℤ` carries a
@@ -48,6 +49,11 @@ theorem Module.Baer.zmod_self (n : ℕ) [NeZero n] : Module.Baer (ZMod n) (ZMod 
     simpa only [ne_eq, Ideal.span_singleton_eq_bot, Nat.cast_eq_zero] using NeZero.ne n
   .of_injective <| .of_ringEquiv (Int.quotientSpanNatEquivZMod n)
     (Int.quotientSpanNatEquivZMod n).toSemilinearEquiv
+
+/-- **`ℤ/nℤ` is an injective module over itself**, for `n ≠ 0`: typeclass form of
+`Module.Baer.zmod_self`. -/
+instance Module.Injective.zmod_self (n : ℕ) [NeZero n] : Module.Injective (ZMod n) (ZMod n) :=
+  (Module.Baer.zmod_self n).injective
 
 /-- **A `ℤ/nℤ`-module additively isomorphic to `ℤ/nℤ` is self-injective**: for `n ≠ 0`, a
 `ZMod n`-module `W` with an additive isomorphism `W ≃+ ZMod n` satisfies Baer's criterion over

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Calculus.FDeriv.Equiv
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds.Flow
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
@@ -35,7 +36,9 @@ time `0` to time `τ`, `Φ_τ = TauCeti.Floer.associativityFlow L τ`, is a home
 * carries the plumbed sphere `ℂ ∖ {0, ψ(1), 1}` of `(x₁ x₂) x₃`, the sphere of the member `0`, onto
   the sphere `ℂ ∖ {c_0(τ), c_1(τ), c_2(τ)}` of the member `τ`
   (`TauCeti.Floer.associativityFlow_ne_iff`);
-* depends continuously on `τ` and the point (`TauCeti.Floer.continuous_associativityFlow`).
+* depends continuously on `τ` and the point (`TauCeti.Floer.continuous_associativityFlow`);
+* is `C¹` with positive Jacobian determinant (`TauCeti.Floer.contDiff_associativityFlow`,
+  `TauCeti.Floer.det_fderiv_associativityFlow_pos`).
 
 So a map `u` of the sphere of the member `τ` with convergent loops along its ends is read as the map
 `u ∘ Φ_τ` of the plumbed sphere of `(x₁ x₂) x₃` with the same loops along its ends
@@ -61,6 +64,13 @@ such maps over moving members, locally uniformly in the parameter (the `_family`
   `TauCeti.Floer.tendsto_comp_realChart_associativityFlow_of_eq`,
   `TauCeti.Floer.tendsto_comp_realChart_associativityFlow_endChart_inf`: maps of the sphere of a
   member, read through the flow, are maps of the plumbed sphere with the same loops.
+* `TauCeti.Floer.contDiff_realChart_associativityFlow`,
+  `TauCeti.Floer.det_fderiv_realChart_associativityFlow_pos`,
+  `TauCeti.Floer.realChart_associativityFlow_injective`,
+  `TauCeti.Floer.image_realChart_associativityFlow`: in real coordinates the flow is an injective
+  `C¹` map with positive Jacobian determinant carrying the sphere of the member `0` onto that of
+  the member `τ`, so integrals over the two spheres are compared by the change of variables
+  formula.
 
 ## References
 
@@ -206,6 +216,22 @@ theorem associativityFlow_of_one_le (hτ : 1 ≤ τ) (w : ℂ) :
     rw [associativityCenter_of_one_le hσ.1, associativityCenter_of_one_le le_rfl]
   · rw [uIcc_of_le hτ] at hσ
     rw [associativityScale_of_one_le hσ.1, associativityScale_of_one_le le_rfl]
+
+/-- **The flow along the associativity path is `C¹`** in the point. -/
+theorem contDiff_associativityFlow (τ : ℝ) : ContDiff ℝ 1 (associativityFlow L τ) := by
+  rw [funext (associativityFlow_def L τ)]
+  exact contDiff_configurationFlow (contDiff_associativityCenter _)
+    (contDiff_associativityScale _) (associativityScale_ne_zero_of_nonneg hL)
+    (norm_associativityCenter_add_le_of_nonneg hL) 0 τ
+
+/-- **The flow along the associativity path preserves orientation**: its Jacobian determinant is
+positive at every point. -/
+theorem det_fderiv_associativityFlow_pos (τ : ℝ) (w : ℂ) :
+    0 < (fderiv ℝ (associativityFlow L τ) w).det := by
+  rw [funext (associativityFlow_def L τ)]
+  exact det_fderiv_configurationFlow_pos (contDiff_associativityCenter _)
+    (contDiff_associativityScale _) (associativityScale_ne_zero_of_nonneg hL)
+    (norm_associativityCenter_add_le_of_nonneg hL) 0 τ w
 
 end Flow
 
@@ -416,5 +442,55 @@ theorem tendsto_comp_realChart_associativityFlow_endChart_inf_family {Λ : Type*
     simp only [realChart_associativityFlow_endChart_inf hL hz]
 
 end Transfer
+
+/-! ### The flow in real coordinates -/
+
+section RealChart
+
+variable {L : ℝ} (hL : 0 ≤ L)
+include hL
+
+/-- **The flow along the associativity path is `C¹` in real coordinates.** -/
+theorem contDiff_realChart_associativityFlow (τ : ℝ) :
+    ContDiff ℝ 1 (realChart (associativityFlow L τ)) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦
+    TauCeti.Complex.contDiffAt_realChart_of_real (contDiff_associativityFlow hL τ).contDiffAt
+
+/-- **The flow along the associativity path preserves orientation in real coordinates**: its
+Jacobian determinant is positive at every point. -/
+theorem det_fderiv_realChart_associativityFlow_pos (τ : ℝ) (z : ℝ × ℝ) :
+    0 < (fderiv ℝ (realChart (associativityFlow L τ)) z).det := by
+  rw [show realChart (associativityFlow L τ) = Complex.equivRealProdCLM.symm.symm ∘
+      associativityFlow L τ ∘ Complex.equivRealProdCLM.symm from
+    funext (realChart_apply _), ContinuousLinearEquiv.det_fderiv_symm_comp_comp]
+  exact det_fderiv_associativityFlow_pos hL τ _
+
+/-- The flow along the associativity path is injective in real coordinates. -/
+theorem realChart_associativityFlow_injective (τ : ℝ) :
+    Function.Injective (realChart (associativityFlow L τ)) :=
+  TauCeti.Complex.realChart_injective
+    (Function.LeftInverse.injective (configurationFlow_associativityFlow hL τ))
+
+/-- **The flow along the associativity path carries the sphere of the member `0` onto the sphere
+of the member `τ`**, in real coordinates. -/
+theorem image_realChart_associativityFlow (τ : ℝ) :
+    realChart (associativityFlow L τ) '' {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) 0 i} =
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} := by
+  ext z
+  refine ⟨?_, fun hz ↦ ⟨realChart (configurationFlow
+    (associativityCenter (Real.exp (-(2 * π * L)) / 4))
+      (associativityScale (Real.exp (-(2 * π * L)) / 4)) τ 0) z, ?_, ?_⟩⟩
+  · rintro ⟨w, hw, rfl⟩
+    rw [mem_ofPred_eq, equivRealProdCLM_symm_realChart]
+    exact (associativityFlow_ne_iff hL τ _).2 hw
+  · rw [mem_ofPred_eq, equivRealProdCLM_symm_realChart, ← associativityFlow_ne_iff hL τ,
+      associativityFlow_configurationFlow hL]
+    exact hz
+  · rw [realChart_apply, equivRealProdCLM_symm_realChart, associativityFlow_configurationFlow hL,
+      ContinuousLinearEquiv.apply_symm_apply]
+
+end RealChart
 
 end TauCeti.Floer
