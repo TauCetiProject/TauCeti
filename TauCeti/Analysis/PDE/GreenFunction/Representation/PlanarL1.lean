@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.GreenFunction.Disk
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.PDE.GreenFunction.PoleContinuity
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.L1
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
 
@@ -301,12 +302,8 @@ private theorem coeFn_integral_planarGreenKernelDiskL1_subtype (hΩ : closedBall
   have hmap : ∫ t, planarGreenKernelDiskL1 c R t ∂ν =
       ∫ y, planarGreenKernelDiskL1 c R y ∂(ν.map (↑)) :=
     (integral_map hval (continuous_planarGreenKernelDiskL1 c R).aestronglyMeasurable).symm
-  have hK : IsCompact (((↑) : Ω → ℂ) ⁻¹' closedBall c R) := by
-    rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun x hx ↦ ⟨⟨x, hΩ hx⟩, rfl⟩]
-    exact isCompact_closedBall c R
-  have hfin : ν.map (↑) (ball c R) ≠ ⊤ := by
-    rw [Measure.map_apply measurable_subtypeVal measurableSet_ball]
-    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt hK.measure_lt_top).ne
+  have hfin : ν.map (↑) (ball c R) ≠ ⊤ := ((measure_mono ball_subset_closedBall).trans_lt
+    ((isCompact_closedBall c R).measure_map_subtypeVal_lt_top hΩ ν)).ne
   rw [hmap]
   filter_upwards [coeFn_integral_planarGreenKernelDiskL1 hfin] with x hx
   rw [hx, setIntegral_map measurableSet_ball
