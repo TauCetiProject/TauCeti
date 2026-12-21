@@ -67,7 +67,8 @@ theorem map_mk_natCast_mul_prod (T : Type*) [CommRing T] (f : ℕ → ℕ) (d : 
   ext
   simp
 
-/-- An inverse of `∏ i, (1 - X ^ d i)` with natural coefficients, over any commutative ring. -/
+/-- If the series with natural coefficients `f` inverts `∏ i, (1 - X ^ d i)` over a commutative
+ring of characteristic zero, it inverts the product over every commutative ring `T`. -/
 theorem mk_natCast_mul_prod_eq_one (T : Type*) [CommRing T]
     {S : Type*} [CommRing S] [CharZero S] {f : ℕ → ℕ}
     {d : ι → ℕ} (h : mk (fun n ↦ (f n : S)) * ∏ i, (1 - X ^ d i) = 1) :

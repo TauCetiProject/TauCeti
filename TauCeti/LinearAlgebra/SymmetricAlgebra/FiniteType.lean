@@ -177,14 +177,15 @@ instance instFinitePresentation [Module.FinitePresentation R M] :
 
 variable {R M} in
 /-- **A free module whose symmetric algebra is algebraic over a subalgebra of finite type is
-finite.** Finitely many generators of the subalgebra involve only finitely many basis vectors of
-the module, and any other basis vector is transcendental over the subalgebra. -/
+finite.** -/
 theorem module_finite_of_isAlgebraic [Module.Free R M] (A : Subalgebra R (SymmetricAlgebra R M))
     [hA : Algebra.FiniteType R A] [Algebra.IsAlgebraic A (SymmetricAlgebra R M)] :
     Module.Finite R M := by
   classical
   nontriviality M
   have : Nontrivial R := Module.nontrivial R M
+  -- The finitely many generators of A involve only finitely many basis vectors.
+  -- Any other basis vector would be transcendental over A.
   let b := Module.Free.chooseBasis R M
   let e := SymmetricAlgebra.equivMvPolynomial b
   have he : AlgebraicIndependent R fun i ↦ e.symm (MvPolynomial.X i) :=

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.Localization
-import TauCeti.Algebra.Module.Torsion.Basic
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # A generating family contains a basis up to torsion
@@ -31,17 +31,8 @@ theorem exists_linearIndepOn_ncard_eq_finrank_and_smul_mem_span {ι R M : Type*}
     ∃ s : Set ι, LinearIndepOn R v s ∧ s.ncard = Module.finrank R M ∧
       ∃ a : R, a ≠ 0 ∧ ∀ x, a • x ∈ Submodule.span R (v '' s) := by
   have := Fintype.ofFinite ι
-  obtain ⟨s, hs, h⟩ := exists_maximal_linearIndepOn R v
+  obtain ⟨s, hs, a, ha, haN⟩ := exists_linearIndepOn_smul_mem_span hv
   set N := Submodule.span R (v '' s) with hN
-  obtain ⟨a, ha, hav⟩ := N.exists_smul_mem_of_forall_exists_smul_mem Finset.univ fun i _ ↦ by
-    by_cases hi : i ∈ s
-    · exact ⟨1, one_ne_zero, by
-        rw [one_smul]; exact Submodule.subset_span (Set.mem_image_of_mem v hi)⟩
-    · exact h i hi
-  have haN (x : M) : a • x ∈ N := by
-    have h : Submodule.span R (Set.range v) ≤ N.comap (LinearMap.lsmul R M a) :=
-      Submodule.span_le.2 (Set.range_subset_iff.2 fun i ↦ hav i (Finset.mem_univ i))
-    exact h (hv ▸ Submodule.mem_top)
   refine ⟨s, hs, ?_, a, ha, haN⟩
   -- The quotient by the span is torsion, so the span has the rank of `M`.
   have hquot : Module.rank R (M ⧸ N) = 0 := rank_eq_zero_iff.2 fun x ↦ by

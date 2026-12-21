@@ -45,7 +45,8 @@ theorem HasSum.mul_pow_shift {a : ℕ → ℝ} {t α : ℝ} (h : HasSum (fun n �
     simp only [Function.comp_apply, Nat.le_add_left, ↓reduceIte, Nat.add_sub_cancel, pow_add]
     ring
 
-/-- The sum over finitely many shifts of a convergent power series with natural coefficients. -/
+/-- If the power series with natural coefficients `a` sums to `α` at `t`, the series obtained
+by summing the shifts of `a` by `δ j` sums to `(∑ j, t ^ δ j) * α` at `t`. -/
 theorem HasSum.sum_mul_pow_shift {J : Type*} [Fintype J] {a : ℕ → ℕ} {t α : ℝ}
     (h : HasSum (fun n ↦ (a n : ℝ) * t ^ n) α) (δ : J → ℕ) :
     HasSum (fun n ↦ ((∑ j, if δ j ≤ n then a (n - δ j) else 0 : ℕ) : ℝ) * t ^ n)
