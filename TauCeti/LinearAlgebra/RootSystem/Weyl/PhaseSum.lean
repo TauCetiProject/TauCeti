@@ -28,36 +28,37 @@ a primitive `l L`-th root of unity and `L (-, -)` is integral on the weights. Ov
 these sums are the phase sums `B(λ + ρ, μ + ρ)` for that `e`. This file develops the identities
 among the finite sums `B` that hold for every additive character `e`.
 
-* `B` is symmetric, `B(x, y) = B(y, x)` (`TauCeti.weylPhaseSum_comm`): the form is invariant and
-  `ε(w⁻¹) = ε(w)`.
+* `B` is symmetric, `B(x, y) = B(y, x)` (`RootPairing.weylPhaseSum_comm`): the form is
+  invariant and `ε(w⁻¹) = ε(w)`.
 * `B` is alternating in each argument, `B(v x, y) = B(x, v y) = ε(v) B(x, y)`
-  (`TauCeti.weylPhaseSum_smul_left`, `TauCeti.weylPhaseSum_smul_right`), so it vanishes when its
-  first argument is fixed by an odd element of `W`, for instance when it lies on a reflecting
-  hyperplane (`TauCeti.weylPhaseSum_eq_zero_of_smul_eq_self`,
-  `TauCeti.weylPhaseSum_eq_zero_of_coroot'_eq_zero`).
+  (`RootPairing.weylPhaseSum_smul_left`, `RootPairing.weylPhaseSum_smul_right`), so it vanishes
+  when its first argument is fixed by an odd element of `W`, for instance when it lies on a
+  reflecting hyperplane (`RootPairing.weylPhaseSum_eq_zero_of_smul_eq_self`,
+  `RootPairing.weylPhaseSum_eq_zero_of_coroot'_eq_zero`).
 * A translation `t` for which `e((t, w y))` is the same number `c` for every `w` multiplies the sum
-  by `c`, `B(x + t, y) = c B(x, y)` (`TauCeti.weylPhaseSum_add_left_of_forall_eq`): translations
-  of this kind give proportional rows.
+  by `c`, `B(x + t, y) = c B(x, y)` (`RootPairing.weylPhaseSum_add_left_of_forall_eq`). The scalar
+  `c` may depend on the column `y`; the rows of `x + t` and `x` are proportional when a single `c`
+  serves for every column `y`.
 * Duality: `λ ↦ -w₀ λ` replaces the phase by its inverse,
   `B_e(-w₀ λ + ρ, y) = ε(w₀) B_{e⁻¹}(λ + ρ, y)`
-  (`TauCeti.weylPhaseSum_neg_longestElement_smul_add_weylVector`), so the normalized ratios of the
-  dual label are those of the inverse phase
-  (`TauCeti.weylPhaseSum_neg_longestElement_smul_add_weylVector_div`).
+  (`RootPairing.weylPhaseSum_neg_longestElement_smul_add_weylVector`), so the normalized ratios of
+  the dual label are those of the inverse phase
+  (`RootPairing.weylPhaseSum_neg_longestElement_smul_add_weylVector_div`).
 * The unit row is a product over the positive roots, by the Weyl denominator identity:
   `B(x, ρ) = ∏_{α > 0} (e((x, α)/2) - e(-(x, α)/2))`
-  (`TauCeti.weylPhaseSum_weylVector_right`, and `TauCeti.weylPhaseSum_weylVector_left` for the
-  row `B(ρ, y)`). When `n = ⟨x, α^∨⟩` is an integer the factor of `α` is `q_α^{n} - q_α^{-n}`
-  with `q_α = e((α, α)/4)` (`TauCeti.weylPhaseSum_weylVector_right_eq_prod_zpow`); for the phase
-  above `q_α = q^{(α, α)/2}` with `q = s^L`. Hence, when `B(ρ, ρ) ≠ 0`, the ratio
+  (`RootPairing.weylPhaseSum_weylVector_right`, and `RootPairing.weylPhaseSum_weylVector_left` for
+  the row `B(ρ, y)`). When `n = ⟨x, α^∨⟩` is an integer the factor of `α` is `q_α^{n} - q_α^{-n}`
+  with `q_α = e((α, α)/4)` (`RootPairing.weylPhaseSum_weylVector_right_eq_prod_zpow`); for the
+  phase above `q_α = q^{(α, α)/2}` with `q = s^L`. Hence, when `B(ρ, ρ) ≠ 0`, the ratio
   `B(λ + ρ, ρ) / B(ρ, ρ)` is the quantum Weyl dimension
   `∏_{α > 0} [⟨λ + ρ, α^∨⟩]_{q_α} / [⟨ρ, α^∨⟩]_{q_α}`.
 * In a domain, `B(x, ρ) ≠ 0` if and only if `e((x, α)) ≠ 1` for every positive root `α`
-  (`TauCeti.weylPhaseSum_weylVector_right_ne_zero_iff`); for `x = ρ` this is the nonvanishing of
-  the normalizing denominator `B(ρ, ρ)`.
+  (`RootPairing.weylPhaseSum_weylVector_right_ne_zero_iff`); for `x = ρ` this is the nonvanishing
+  of the normalizing denominator `B(ρ, ρ)`.
 
 ## Main definitions
 
-* `TauCeti.weylPhaseSum`: `B(x, y) = ∑_{w ∈ W} ε(w) e((x, w y))`.
+* `RootPairing.weylPhaseSum`: `B(x, y) = ∑_{w ∈ W} ε(w) e((x, w y))`.
 
 ## References
 
@@ -69,9 +70,9 @@ among the finite sums `B` that hold for every additive character `e`.
 
 public section
 
-namespace TauCeti
+namespace RootPairing
 
-open RootPairing
+open TauCeti
 
 variable {ι R M N A : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] (P : RootPairing ι R M N) [Finite ι] (b : P.Base) [CommRing A]
@@ -120,16 +121,28 @@ theorem weylPhaseSum_smul_left (v : P.weylGroup) (x y : M) :
 
 /-- The Weyl phase sum vanishes when its first argument is fixed by an odd element of the Weyl
 group. -/
-theorem weylPhaseSum_eq_zero_of_smul_eq_self [IsAddTorsionFree A] {v : P.weylGroup}
+theorem weylPhaseSum_eq_zero_of_smul_eq_self {v : P.weylGroup}
     (hv : weylSign P b v = -1) {x : M} (hx : v • x = x) (y : M) :
     weylPhaseSum P b B e x y = 0 := by
-  have h := weylPhaseSum_smul_left P b B e v x y
-  rw [hx, hv, Units.val_neg, Units.val_one, neg_smul, one_smul] at h
-  exact self_eq_neg.mp h
+  -- The summand at `v * w` has the phase of the summand at `w` and the opposite sign, so the
+  -- sum telescopes against its reindexing by `w ↦ v * w`.
+  have hf (w : P.weylGroup) : e (B.form x ((v * w) • y)) = e (B.form x (w • y)) := by
+    have h := InvariantForm.apply_weylGroup_smul P (B := B) v x (w • y)
+    rw [hx] at h
+    rw [mul_smul, h]
+  let g : P.weylGroup → A := fun w ↦ if weylSign P b w = 1 then e (B.form x (w • y)) else 0
+  calc weylPhaseSum P b B e x y = ∑ w : P.weylGroup, (g w - g (v * w)) := by
+        rw [weylPhaseSum_def]
+        refine Finset.sum_congr rfl fun w _ ↦ ?_
+        simp only [g, map_mul, hv, hf]
+        rcases Int.units_eq_one_or (weylSign P b w) with h | h <;> simp [h]
+    _ = 0 := by
+        rw [Finset.sum_sub_distrib, sub_eq_zero]
+        exact (Fintype.sum_bijective (v * ·) (Group.mulLeft_bijective v) _ _ fun _ ↦ rfl).symm
 
 /-- The Weyl phase sum vanishes when its first argument lies on a reflecting hyperplane,
 `⟨x, α^∨⟩ = 0`. -/
-theorem weylPhaseSum_eq_zero_of_coroot'_eq_zero [IsAddTorsionFree A] {i : ι} {x : M}
+theorem weylPhaseSum_eq_zero_of_coroot'_eq_zero {i : ι} {x : M}
     (hx : P.coroot' i x = 0) (y : M) : weylPhaseSum P b B e x y = 0 :=
   weylPhaseSum_eq_zero_of_smul_eq_self P b B e (weylSign_ofIdx P b i)
     (by rw [weylGroup.ofIdx_smul, Equiv.reflection_smul, reflection_apply, hx, zero_smul,
@@ -146,6 +159,7 @@ theorem weylPhaseSum_add_left_of_forall_eq {t y : M} {c : A}
 
 /-- Negating the first argument of the Weyl phase sum inverts the phase:
 `B_e(-x, y) = B_{e⁻¹}(x, y)`. -/
+@[simp]
 theorem weylPhaseSum_neg_left (x y : M) :
     weylPhaseSum P b B e (-x) y = weylPhaseSum P b B e⁻¹ x y := by
   simp only [weylPhaseSum_def, map_neg, LinearMap.neg_apply, AddChar.inv_apply]
@@ -272,4 +286,4 @@ theorem weylPhaseSum_weylVector_right_eq_prod_zpow {F : Type*} [Field F] (e : Ad
 
 end Product
 
-end TauCeti
+end RootPairing
