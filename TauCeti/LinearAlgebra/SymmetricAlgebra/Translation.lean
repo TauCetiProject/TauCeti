@@ -19,7 +19,9 @@ being `SymmetricAlgebra.lift g p`. Translating the argument by a fixed linear fo
 symmetric algebra: the one sending each generator `m` to `m + f m`. This file constructs it,
 `SymmetricAlgebra.translation f`, and proves its evaluation formula
 `p ↦ (g ↦ p (g + f))` (`SymmetricAlgebra.lift_translation`), its group laws in `f`, and its
-interaction with the degree filtration.
+interaction with the degree filtration. Each directional derivative `pderiv φ` is locally
+nilpotent; over a ℚ-algebra its Taylor flow exp(r·pderiv φ) is
+`translation (r • φ)`, giving a finite Taylor formula with coefficients in `R`.
 
 The degree filtration is the word filtration `TauCeti.Algebra.wordFiltration` of the generator map,
 whose step `n` is spanned by the products of at most `n` generators. A translation sends a

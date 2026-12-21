@@ -20,7 +20,13 @@ rank, symmetry or nondegeneracy is assumed.
 This is the finite-current algebraic action underlying the positive exponential in the
 lattice charge field of E. Frenkel, arXiv:math/0007054v4, §3.3, printed page 875-13.
 The action is exp(+rD), where D is the sum of c(j) acting by positive mode j+1.
-The source coefficient is −λ/n for mode n>0; setting n=j+1 matches that normalization.
+The factor j+1 comes from the positive mode acting on a creation generator. For a
+finite set S of positive modes and an invertible parameter z, Frenkel's positive
+factor has coefficients −λ z⁻ⁿ/n. If each n in S is invertible in R, choose
+c(n−1) = −(λ z⁻ⁿ/n) • h for n in S and zero otherwise. Then
+`positiveCurrentFlow B c 1` translates the mode-n generator by −λ z⁻ⁿ B(h, ·);
+at z=1 the shift is −λ B(h, ·). This describes each finite truncation of the
+rank-one source factor; its coefficients are supplied by the caller.
 -/
 
 public section
@@ -59,6 +65,12 @@ Over a rational algebra this is `exp(r D)`, where `D` is the sum of the positive
 def positiveCurrentFlow (B : LinearMap.BilinForm R H) (c : ℕ →₀ H) (r : R) :
     HeisenbergFockSpace R H ≃ₐ[R] HeisenbergFockSpace R H :=
   SymmetricAlgebra.translation (r • positiveCurrentContraction B c)
+
+/-- The positive-current action is translation by its scaled contraction form. -/
+theorem positiveCurrentFlow_eq_translation (B : LinearMap.BilinForm R H)
+    (c : ℕ →₀ H) (r : R) :
+    positiveCurrentFlow B c r = SymmetricAlgebra.translation (r • positiveCurrentContraction B c) :=
+  (rfl)
 
 /-- A finite positive-current action translates a creation generator by its contraction. -/
 @[simp]
