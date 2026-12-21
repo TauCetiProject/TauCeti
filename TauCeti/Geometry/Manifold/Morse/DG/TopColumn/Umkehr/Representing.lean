@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Continuation.Augmentation
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Umkehr
 import TauCeti.Algebra.HopfAlgebra.Antipode
+import TauCeti.Geometry.Manifold.Morse.DG.Cochain.Augmentation
 
 /-!
 # The Umkehr map of a Morse–Smale map on the component at the maximum
@@ -60,11 +61,9 @@ constant map at almost every point is Morse–Smale (`isNullSet_setOf_not_isMors
 
 When the loops act on `𝓕` through their augmentation, as on the chains on the fibre of a trivial
 fibration, the class of the entry `νᵀ z_max x_max` acts on the cohomology of `𝓕` through its
-augmentation. Reversal of loops keeps the augmentation, and the direct map counts in degree zero
-what the continuation map along `φ` counts, so the augmentation of an entry `νᵀ z x` is, up to the
-sign `(-1) ^ ((ind x - ind z) choose 2)`, that of the `0`-chain of `T` from `x` to `z`
-(`loopChainAugmentation_morseDirectCochainCocycle_ν`). Between the minima there is no sign, and the
-class of the entry multiplies the cohomology of `𝓕` by the augmentation `c` of the chain of `T`
+augmentation. The augmentation of an entry `νᵀ z x` is that of the `0`-chain of `T` from `x` to
+`z` (`loopChainAugmentation_morseDirectCochainCocycle_ν`), so the class of the entry between the
+minima multiplies the cohomology of `𝓕` by the augmentation `c` of the chain of `T`
 (`cohomologyAction_indexClassicalClass_morseDirectCochainCocycle_ν_quotientMk_of_op_smul_eq`).
 
 ## Main results
@@ -74,8 +73,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `isUnit_indexClassicalClass_morseDirectCochainCocycle_ν_of_eq_single`: the class of the entry
   of the cochain continuation cocycle between the minima is a unit when the chain of `T` is a unit
   multiple of a single configuration.
-* `loopChainAugmentation_morseDirectCochainCocycle_ν`: the augmentation of an entry of the cochain
-  continuation cocycle is that of the `0`-chain of `T`, up to sign.
 * `cohomologyAction_indexClassicalClass_morseDirectCochainCocycle_ν_quotientMk_of_op_smul_eq`: on
   coefficients acted on through the augmentation, the class of the entry between the minima acts
   as multiplication by the augmentation of the chain of `T`.
@@ -305,32 +302,13 @@ variable {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
 /-! ### Coefficients acted on through the augmentation -/
 
 omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] in
-/-- **The augmentations of the entries of the cochain continuation cocycle.** The entry
-`νᵀ z x` of the cochain continuation cocycle (`morseDirectCochainCocycle`) has augmentation
-`(-1) ^ ((ind x - ind z) choose 2)` times that of the `0`-chain of `T` on the continuation space
-from `x` to `z`: reversing loops keeps the augmentation, and the direct map counts in degree zero
-what the continuation map along `φ` counts. -/
-theorem loopChainAugmentation_morseDirectCochainCocycle_ν (z : criticalPoints 𝓘(ℝ, E') f₁)
-    (x : criticalPoints 𝓘(ℝ, E) f₀) :
-    loopChainAugmentation Y y₀ R
-        ((hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg
-          H Tm T).ν z x) =
-      (InternalGrading.quadraticExponent ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
-          manifoldMorseIndex 𝓘(ℝ, E') f₁ z)).negOnePow •
-        NormalizedCubicalChain.augment _ R (T.chain x z 0) := by
-  rw [morseDirectCochainCocycle_ν, map_zsmul_unit, loopChainAugmentation_unop_loopChainReversal,
-    loopChainAugmentation_morseDirectCocycle_ν]
-  exact congrArg _ (loopChainAugmentation_morseContinuationCocycle_ν (T := T) ..)
-
-omit [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] in
 include hxmax hzmax in
 /-- **The entry between the minima acts through the augmentation of `T`.** Let `x_max` be a
 critical point of `-f₀` of top index, a minimum of `f₀`, and `z_max` one of `-f₁`, a minimum of
 `f₁`. If the loops act on `𝓕` through their augmentation, the class in `H₀(Ω_{y₀} Y; R)` of the
 entry `νᵀ z_max x_max` of the cochain continuation cocycle acts on the cohomology of `𝓕` as
 multiplication by the augmentation `c` of the `0`-chain of `T` on the continuation space from
-`x_max` to `z_max`: it sends the class of a cycle `w` to the class of `c w`. Both minima have index
-`0`, so no sign enters. -/
+`x_max` to `z_max`: it sends the class of a cycle `w` to the class of `c w`. -/
 theorem cohomologyAction_indexClassicalClass_morseDirectCochainCocycle_ν_quotientMk_of_op_smul_eq
     (h𝓕 : ∀ (a : loopChainAlgebra Y y₀ R) (β : 𝓕),
       MulOpposite.op a • β = loopChainAugmentation Y y₀ R a • β)
@@ -355,10 +333,7 @@ theorem cohomologyAction_indexClassicalClass_morseDirectCochainCocycle_ν_quotie
   -- The loops act through the augmentation of the entry, which is that of the chain of `T`.
   refine ((IsDGAlgebra.cycles_op_smul_def _ _).trans (h𝓕 _ _)).trans
     (congrArg (· • (w : 𝓕)) ?_)
-  rw [loopChainAugmentation_morseDirectCochainCocycle_ν,
-    hf₀.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hxmax,
-    hf₁.manifoldMorseIndex_equivOfEq_eq_zero_of_neg_eq_finrank hzmax]
-  simp [InternalGrading.quadraticExponent_zero]
+  exact loopChainAugmentation_morseDirectCochainCocycle_ν ..
 
 namespace IsMorseSmaleMap
 
