@@ -149,11 +149,8 @@ theorem natCast_dvd_val_sub_of_unitsMap_eq {N d : ℕ} {hd : d ∣ N}
 /-- **Divisibility in `ℤ/nℤ` from annihilators.** For `n ≠ 0`, `d ∣ x` in `ZMod n` if and only if
 every annihilator of `d` also annihilates `x`. -/
 theorem dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero {n : ℕ} [NeZero n] {d x : ZMod n} :
-    d ∣ x ↔ ∀ r : ZMod n, r * d = 0 → r * x = 0 := by
-  refine ⟨by rintro ⟨c, rfl⟩ r hr; rw [← mul_assoc, hr, zero_mul], fun h ↦ ?_⟩
+    d ∣ x ↔ ∀ r : ZMod n, r * d = 0 → r * x = 0 :=
   have : Module.Injective (ZMod n) (ZMod n) := (Module.Baer.zmod_self n).injective
-  obtain ⟨c, hc⟩ := TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero (a := fun _ : Unit ↦ d)
-    fun r hr ↦ h r (hr ())
-  exact ⟨c (), by simpa only [Fintype.sum_unique] using hc⟩
+  TauCeti.dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero
 
 end ZMod

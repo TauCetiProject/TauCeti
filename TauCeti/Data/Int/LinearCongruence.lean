@@ -13,14 +13,14 @@ import TauCeti.Data.ZMod.Divisibility
 /-!
 # Reduced integer solutions to linear congruences
 
-A linear congruence with coefficient coprime to its positive modulus has a solution in the
-canonical interval of representatives. For odd `n`, the congruence `2 * h ≡ 1 (mod n)` has the
-explicit solution `h = (n + 1) / 2`.
+A solvable linear congruence modulo a positive integer `m` (one with `Int.gcd a m ∣ b`) has a
+solution in the canonical interval of representatives `[0, m)`. For odd `n`, the congruence
+`2 * h ≡ 1 (mod n)` has the explicit solution `h = (n + 1) / 2`.
 
 ## Main results
 
 * `Int.exists_nonneg_lt_and_dvd_mul_sub`: for `0 < m`, an integer in `[0, m)` solving
-  `a * r ≡ b (mod m)` when `a` is coprime to `m`.
+  `a * r ≡ b (mod m)` whenever `Int.gcd a m ∣ b`.
 * `Int.exists_lt_add_mul_modEq`: with `a` coprime to `0 < n`, every residue class modulo `n`
   contains `c + i * a` for some natural number `i < n`.
 * `Int.eq_of_add_mul_modEq`: with `a` coprime to `n`, the `c + i * a` with `i < n` lie in
@@ -32,17 +32,16 @@ public section
 
 namespace Int
 
-/-- **A reduced integer solution to a linear congruence.** With `a` coprime to `0 < m` there is an
-`r` in `[0, m)` solving `a * r ≡ b (mod m)`.
+/-- **A reduced integer solution to a linear congruence.** For `0 < m`, whenever
+`Int.gcd a m ∣ b` there is an `r` in `[0, m)` solving `a * r ≡ b (mod m)`.
 
 This is `ZMod.exists_dvd_sub_val_mul_iff_gcd_dvd` repackaged from a residue class into its canonical
 integer representative. -/
 lemma exists_nonneg_lt_and_dvd_mul_sub (a b : ℤ) (m : ℕ) (hm_pos : 0 < m)
-    (ham : Int.gcd a m = 1) :
+    (hab : (Int.gcd a m : ℤ) ∣ b) :
     ∃ r : ℤ, 0 ≤ r ∧ r < m ∧ (m : ℤ) ∣ a * r - b := by
   have : NeZero m := ⟨hm_pos.ne'⟩
-  obtain ⟨r, hr⟩ :=
-    (ZMod.exists_dvd_sub_val_mul_iff_gcd_dvd m b a).mpr (by rw [ham]; exact one_dvd b)
+  obtain ⟨r, hr⟩ := (ZMod.exists_dvd_sub_val_mul_iff_gcd_dvd m b a).mpr hab
   refine ⟨(r.val : ℤ), Int.natCast_nonneg _, by exact_mod_cast r.val_lt, ?_⟩
   rw [← neg_sub, mul_comm]
   exact dvd_neg.mpr hr
@@ -52,7 +51,8 @@ natural number `i < n`: the steps `c, c + a, c + 2 a, …` meet every class modu
 steps. -/
 theorem exists_lt_add_mul_modEq (a : ℤ) {n : ℕ} (hn : 0 < n) (ha : Int.gcd a n = 1) (c d : ℤ) :
     ∃ i : ℕ, i < n ∧ c + i * a ≡ d [ZMOD n] := by
-  obtain ⟨r, hr0, hrn, hdvd⟩ := exists_nonneg_lt_and_dvd_mul_sub a (d - c) n hn ha
+  obtain ⟨r, hr0, hrn, hdvd⟩ :=
+    exists_nonneg_lt_and_dvd_mul_sub a (d - c) n hn (by rw [ha]; exact one_dvd _)
   refine ⟨r.toNat, by omega, Int.modEq_iff_dvd.mpr ?_⟩
   rw [Int.toNat_of_nonneg hr0]
   convert hdvd.neg_right using 1
