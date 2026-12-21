@@ -7,10 +7,8 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.Frobenius.Norm
 
-import Mathlib.Algebra.CharP.Quotient
 import Mathlib.RingTheory.NormTrace
 import TauCeti.RingTheory.Norm.Congruence
-import TauCeti.RingTheory.PowerSeries.Dvd
 import TauCeti.RingTheory.PowerSeries.Frobenius.Trace
 
 /-!
@@ -25,13 +23,14 @@ This file proves the `p`-adic congruences behind Coleman's norm-limit constructi
 `N^[k] u` of a unit `u` converge coefficientwise, since consecutive iterates become congruent
 modulo ever higher powers of `p`.
 
-* Divisibility by powers of `p` is reflected by `φ`: `p ^ k ∣ φ f` if and only if `p ^ k ∣ f`.
 * `N` preserves congruences modulo `p ^ k`, although it is not additive.
 * If the Frobenius of `R ⧸ p` is the identity, that is `p ∣ r ^ p - r` for all `r : R`, then
-  `p ∣ g ^ p - φ g` for every series `g`, and `N f ≡ f` modulo `p`. This hypothesis holds for
-  `ℤ_[p]` by Fermat's little theorem (`PadicInt.dvd_pow_sub_self`). It fails for the integers of
-  a nontrivial finite unramified extension of `ℚ_[p]`, and so does the conclusion: a Teichmüller
-  constant `c` with `c ^ p ≠ c` has `N (C c) = C (c ^ p)`, which is not congruent to `C c`.
+  `N f ≡ f` modulo `p`. The proof combines `p ∣ g ^ p - φ g` with the reflection
+  `p ^ k ∣ φ f ↔ p ^ k ∣ f` of divisibility through `φ`, both from `Frobenius/Basis.lean`.
+  This hypothesis holds for `ℤ_[p]` by Fermat's little theorem (`PadicInt.dvd_pow_sub_self`). It
+  fails for the integers of a nontrivial finite unramified extension of `ℚ_[p]`, and so does the
+  conclusion: a Teichmüller constant `c` with `c ^ p ≠ c` has `N (C c) = C (c ^ p)`, which is not
+  congruent to `C c`.
 * If `p ^ k ∣ f - 1` with `k ≥ 1`, then `p ^ (k + 1) ∣ N f - 1`, and so
   `p ^ (k + r) ∣ N^[r] f - 1`. The proof expands the determinant to first order,
   `N (1 + p ^ k g) ≡ 1 + p ^ k τ g` modulo `p ^ (2 k)`, and uses that the trace `τ g` is divisible
@@ -40,13 +39,10 @@ modulo ever higher powers of `p`.
 
 ## Main results
 
-* `PowerSeries.natCast_pow_dvd_frobeniusSubst_iff`: `p ^ k ∣ φ f ↔ p ^ k ∣ f`.
 * `PowerSeries.natCast_pow_dvd_norm_frobeniusAlgebra_sub`: `p ^ k ∣ f - g` implies
   `p ^ k ∣ N f - N g`.
-* `PowerSeries.natCast_dvd_pow_sub_frobeniusSubst`: `p ∣ g ^ p - φ g` when the Frobenius of
-  `R ⧸ p` is the identity.
-* `PowerSeries.natCast_dvd_norm_frobeniusAlgebra_sub_self`: `p ∣ N f - f`, under the same
-  hypothesis.
+* `PowerSeries.natCast_dvd_norm_frobeniusAlgebra_sub_self`: `p ∣ N f - f` when the Frobenius
+  of `R ⧸ p` is the identity.
 * `PowerSeries.natCast_pow_succ_dvd_norm_frobeniusAlgebra_sub_one`: `p ^ k ∣ f - 1` with `k ≠ 0`
   implies `p ^ (k + 1) ∣ N f - 1`.
 * `PowerSeries.natCast_pow_add_dvd_iterate_norm_frobeniusAlgebra_sub_one`: `p ^ k ∣ f - 1` with
@@ -71,25 +67,6 @@ variable {R : Type*} [CommRing R] (p : ℕ)
 
 -- Keep the Frobenius algebra explicit throughout, since the ordinary self-algebra has rank one.
 local notation "N" => @Algebra.norm R⟦X⟧ R⟦X⟧ _ _ (frobeniusAlgebra R p)
-
-/-! ### Reflection of divisibility through the Frobenius substitution -/
-
-/-- **Reflection of divisibility through `φ`.** If `p` is a nonzerodivisor of `R`, then `p ^ k`
-divides `φ f` if and only if it divides `f`. -/
-theorem natCast_pow_dvd_frobeniusSubst_iff [Fact p.Prime] (hp : IsSMulRegular R (p : R))
-    {k : ℕ} {f : R⟦X⟧} :
-    (p : R⟦X⟧) ^ k ∣ frobeniusSubst R p f ↔ (p : R⟦X⟧) ^ k ∣ f := by
-  classical
-  -- `φ f` is the Frobenius assembly of the coordinates `(f, 0, …, 0)`.
-  let i₀ : Fin p := ⟨0, (Fact.out : p.Prime).pos⟩
-  have h : frobeniusSubst R p f = frobeniusAssembly R p (Pi.single i₀ f) := by
-    rw [frobeniusAssembly_single]
-    simp [i₀]
-  rw [h, natCast_pow_dvd_frobeniusAssembly_iff p hp]
-  refine ⟨fun h ↦ by simpa using h i₀, fun h i ↦ ?_⟩
-  rcases eq_or_ne i i₀ with rfl | hi
-  · simpa using h
-  · simp [hi]
 
 /-! ### Congruences preserved by the norm -/
 
@@ -139,26 +116,6 @@ theorem natCast_pow_add_dvd_iterate_norm_frobeniusAlgebra_sub_one {k : ℕ} (hk 
     exact natCast_pow_succ_dvd_norm_frobeniusAlgebra_sub_one p hp (by lia) ih
 
 /-! ### Congruences when the Frobenius of `R ⧸ p` is trivial -/
-
-omit [IsAdicComplete (Ideal.span {(p : R)}) R] hp in
-/-- **The Frobenius substitution modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, that is the
-Frobenius of `R ⧸ p` is the identity, then `φ g` is congruent to `g ^ p` modulo `p`. -/
-theorem natCast_dvd_pow_sub_frobeniusSubst (hF : ∀ r : R, (p : R) ∣ r ^ p - r) (g : R⟦X⟧) :
-    (p : R⟦X⟧) ∣ g ^ p - frobeniusSubst R p g := by
-  by_cases hu : IsUnit (p : R)
-  · exact (map_natCast (C (R := R)) p ▸ hu.map C).dvd
-  -- Modulo `p`, `φ` is the expansion by `p`, which is the `p`-th power map on series with
-  -- coefficients fixed by Frobenius.
-  have := CharP.quotient R p (mem_nonunits_iff.mpr hu)
-  have hfrob : frobenius (R ⧸ Ideal.span {(p : R)}) p = RingHom.id _ := by
-    ext r
-    rw [RingHom.comp_apply, RingHom.comp_apply, frobenius_def, RingHom.id_apply, ← map_pow,
-      Ideal.Quotient.eq, Ideal.mem_span_singleton]
-    exact hF r
-  rw [← map_natCast C, C_dvd_iff_map_mk_eq_zero, map_sub, map_pow, map_frobeniusSubst,
-    frobeniusSubst_eq_expand p (CharP.cast_eq_zero _ p), ← map_frobenius_expand, hfrob, map_id,
-    id_eq, sub_self]
-  exact (Fact.out : p.Prime).ne_zero
 
 /-- **Coleman's norm modulo `p`.** If `p ∣ r ^ p - r` for every `r : R`, as for `R = ℤ_[p]`,
 then `p` divides `N f - f` for every series `f`. -/
