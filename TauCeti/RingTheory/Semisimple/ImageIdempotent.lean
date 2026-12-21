@@ -148,6 +148,7 @@ section Semiring
 
 variable [Semiring R] [Module R M] [SMulCommClass S R M]
 
+variable (R M) in
 /-- **The sum of the images of a family is the image of an idempotent.** For a family `u` of
 elements of the semisimple ring `S` acting on `M`, there is an idempotent `e ∈ S` whose image is
 the sum of the images of the `u i`. -/
@@ -163,12 +164,13 @@ theorem exists_isIdempotentElem_range_toModuleEnd_eq_iSup {ι : Type*} (u : ι �
     exact toModuleEnd_apply_mem_range_of_mem_span_singleton
       (hJ ▸ Submodule.subset_span ⟨i, rfl⟩) x
 
+variable (R M) in
 /-- **The image of an element is the image of an idempotent.** For every element `u` of the
 semisimple ring `S` acting on `M`, some idempotent `e ∈ S` has the same image as `u`. -/
 theorem exists_isIdempotentElem_range_toModuleEnd_eq (u : S) :
     ∃ e : S, IsIdempotentElem e ∧
       range (Module.toModuleEnd R M e) = range (Module.toModuleEnd R M u) := by
-  obtain ⟨e, he, hrange⟩ := exists_isIdempotentElem_range_toModuleEnd_eq_iSup (R := R) (M := M)
+  obtain ⟨e, he, hrange⟩ := exists_isIdempotentElem_range_toModuleEnd_eq_iSup R M
     fun _ : Unit ↦ u
   exact ⟨e, he, hrange.trans iSup_const⟩
 
@@ -252,13 +254,14 @@ section Ring
 
 variable [Ring R] [Module R M] [SMulCommClass S R M]
 
+variable (R M) in
 /-- **The image of an element has a complement.** For every element `u` of the semisimple ring
 `S` acting on `M`, the image of `u` has a complementary `R`-submodule, the kernel of an idempotent
 of `S`. -/
 theorem exists_isCompl_range_toModuleEnd (u : S) :
     ∃ e : S, IsIdempotentElem e ∧
       IsCompl (range (Module.toModuleEnd R M u)) (ker (Module.toModuleEnd R M e)) := by
-  obtain ⟨e, he, hrange⟩ := exists_isIdempotentElem_range_toModuleEnd_eq (R := R) (M := M) u
+  obtain ⟨e, he, hrange⟩ := exists_isIdempotentElem_range_toModuleEnd_eq R M u
   exact ⟨e, he, hrange ▸ (he.map (Module.toModuleEnd R M)).isCompl⟩
 
 /-- **Semisimplicity from images.** If every `R`-submodule of `M` is the image of an element of
@@ -268,7 +271,7 @@ theorem isSemisimpleModule_of_forall_exists_range_toModuleEnd_eq
     IsSemisimpleModule R M where
   exists_isCompl W := by
     obtain ⟨u, rfl⟩ := h W
-    obtain ⟨e, -, he⟩ := exists_isCompl_range_toModuleEnd (R := R) (M := M) u
+    obtain ⟨e, -, he⟩ := exists_isCompl_range_toModuleEnd R M u
     exact ⟨_, he⟩
 
 end Ring
