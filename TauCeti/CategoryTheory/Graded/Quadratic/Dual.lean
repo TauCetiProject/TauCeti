@@ -46,6 +46,8 @@ instance instAddCommGroupSquareReverseDual {R : Type*} [CommRing R]
   @DirectSum.instAddCommGroup ι (fun x => Dual R (V i x) ⊗[R] Dual R (V x j))
     fun _ => inferInstance
 
+namespace Square
+
 /-- Pair the reversed square with the original square by matching middle vertices. -/
 def pairing (i j : ι) : Square R (reverseDual R V) j i →ₗ[R] Dual R (Square R V i j) :=
   TauCeti.DirectSum.pairing (M := fun x => V x j ⊗[R] V i x)
@@ -110,6 +112,8 @@ def pairingEquiv (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite) :
 @[simp]
 theorem pairingEquiv_apply (h : {x | Nontrivial (V x j ⊗[R] V i x)}.Finite)
     (z : Square R (reverseDual R V) j i) : pairingEquiv h z = pairing R V i j z := (rfl)
+
+end Square
 
 end
 

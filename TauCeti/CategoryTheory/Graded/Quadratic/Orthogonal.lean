@@ -37,7 +37,7 @@ public section
 
 open TensorProduct Module
 
-open TauCeti.Quadratic
+open TauCeti.Quadratic TauCeti.Quadratic.Square
 
 namespace Submodule
 
@@ -87,8 +87,8 @@ theorem quadraticOrthogonal_antitone :
 theorem map_dualMap_quadraticOrthogonal_le {W : ι → ι → Type*}
     [∀ x y, AddCommMonoid (W x y)] [∀ x y, Module R (W x y)]
     (f : ∀ x y, V x y →ₗ[R] W x y) (N : Submodule R (Square R W i j))
-    (h : L.map (TauCeti.Quadratic.map f i j) ≤ N) :
-    (quadraticOrthogonal N).map (TauCeti.Quadratic.map (V := reverseDual R W) (W := reverseDual R V)
+    (h : L.map (Square.map f i j) ≤ N) :
+    (quadraticOrthogonal N).map (Square.map (V := reverseDual R W) (W := reverseDual R V)
       (fun x y => (f y x).dualMap) j i) ≤ quadraticOrthogonal L := by
   rintro _ ⟨z, hz, rfl⟩
   apply (mem_quadraticOrthogonal_iff L _).2
@@ -190,7 +190,7 @@ end
 
 end Submodule
 
-namespace TauCeti.Quadratic
+namespace TauCeti.Quadratic.Square
 
 /-- With projective multiplication cokernel, the dual relations are precisely
 the pullbacks of the transposed multiplication. No generation assumption on
@@ -206,4 +206,4 @@ theorem quadraticOrthogonal_relations {R : Type*} [CommRing R] {ι : Type*}
   rw [← Submodule.dualRestrict_def]
   exact Submodule.dualRestrict_surjective_of_projective_quotient
 
-end TauCeti.Quadratic
+end TauCeti.Quadratic.Square

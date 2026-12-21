@@ -36,6 +36,8 @@ variable (R : Type*) [CommSemiring R] {ι : Type*}
 /-- Length-two tensors of arrows from `i` to `j`, through an arbitrary intermediate vertex. -/
 abbrev Square (i j : ι) := ⨁ x, V x j ⊗[R] V i x
 
+namespace Square
+
 variable {V} {i j : ι}
 
 /-- Include a composable pair, with the later arrow on the left. -/
@@ -103,33 +105,16 @@ theorem lift_path (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P)
 /-- Linear maps out of the square are families of bilinear maps, without a
 support condition on the family. -/
 def liftEquiv :
-    (∀ x, V x j →ₗ[R] V i x →ₗ[R] P) ≃ₗ[R] (Square R V i j →ₗ[R] P) where
-  toFun := lift
-  invFun f x :=
-    letI := Classical.typeDecidableEq ι
-    TensorProduct.curry (f ∘ₗ lof R ι (fun x => V x j ⊗[R] V i x) x)
-  left_inv m := by
-    funext x
-    ext a b
-    classical
-    rw [TensorProduct.curry_apply, LinearMap.comp_apply, ← path_eq_lof, lift_path]
-  right_inv f := by
-    apply path_ext
-    intro x a b
-    classical
-    rw [lift_path, TensorProduct.curry_apply, LinearMap.comp_apply, ← path_eq_lof]
-  map_add' m n := by
-    apply path_ext
-    intro x a b
-    simp only [lift_path, LinearMap.add_apply, Pi.add_apply]
-  map_smul' r m := by
-    apply path_ext
-    intro x a b
-    simp only [lift_path, LinearMap.smul_apply, Pi.smul_apply, RingHom.id_apply]
+    (∀ x, V x j →ₗ[R] V i x →ₗ[R] P) ≃ₗ[R] (Square R V i j →ₗ[R] P) :=
+  letI := Classical.typeDecidableEq ι
+  LinearEquiv.piCongrRight (fun x => TensorProduct.lift.equiv (.id R) (V x j) (V i x) P) ≪≫ₗ
+    DFinsupp.lsum R
 
 @[simp]
 theorem liftEquiv_apply (m : ∀ x, V x j →ₗ[R] V i x →ₗ[R] P) :
-    liftEquiv m = lift m := (rfl)
+    liftEquiv m = lift m := by
+  -- DirectSum.toModule is the forward map of DFinsupp.lsum.
+  rfl
 
 @[simp]
 theorem liftEquiv_symm_apply (f : Square R V i j →ₗ[R] P)
@@ -165,6 +150,8 @@ theorem finite_square [∀ x, Module.Finite R (V x j)] [∀ x, Module.Finite R (
   apply DirectSum.finite_of_subsingleton_notMem (fun x => V x j ⊗[R] V i x) h.toFinset
   intro x hx
   exact not_nontrivial_iff_subsingleton.mp (by simpa using hx)
+
+end Square
 
 end
 

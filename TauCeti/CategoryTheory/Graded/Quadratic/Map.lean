@@ -20,7 +20,7 @@ public section
 
 open DirectSum TensorProduct Module
 
-namespace TauCeti.Quadratic
+namespace TauCeti.Quadratic.Square
 
 noncomputable section
 
@@ -63,6 +63,15 @@ theorem map_comp (g : ∀ i j, W i j →ₗ[R] U i j) (i j : ι) :
     map (fun u v => g u v ∘ₗ f u v) i j = map g i j ∘ₗ map f i j := by
   simp only [map, TensorProduct.map_comp, DirectSum.lmap_comp]
 
+/-- Mapping both arrows before multiplication amounts to precomposing each
+bilinear operation with the corresponding two arrow maps. -/
+theorem lift_comp_map {P : Type*} [AddCommMonoid P] [Module R P]
+    (m : ∀ x, W x j →ₗ[R] W i x →ₗ[R] P) :
+    lift m ∘ₗ map f i j = lift (fun x => (m x).compl₁₂ (f x j) (f i x)) := by
+  apply path_ext
+  intro x a b
+  rw [LinearMap.comp_apply, map_path, lift_path, lift_path, LinearMap.compl₁₂_apply]
+
 /-- A map intertwining two multiplications takes relations to relations. -/
 theorem map_relations_le {P Q : Type*} [AddCommMonoid P] [Module R P]
     [AddCommMonoid Q] [Module R Q] (g : P →ₗ[R] Q)
@@ -70,9 +79,10 @@ theorem map_relations_le {P Q : Type*} [AddCommMonoid P] [Module R P]
     (h : ∀ x a b, g (m x a b) = n x (f x j a) (f i x b)) :
     (relations m).map (map f i j) ≤ relations n := by
   have e : lift n ∘ₗ map f i j = g ∘ₗ lift m := by
+    rw [lift_comp_map]
     apply path_ext
     intro x a b
-    simp [h]
+    rw [lift_path, LinearMap.compl₁₂_apply, LinearMap.comp_apply, lift_path, h]
   rw [relations_eq_ker, relations_eq_ker, Submodule.map_le_iff_le_comap, ← LinearMap.ker_comp, e]
   exact LinearMap.ker_le_ker_comp _ _
 
@@ -130,4 +140,4 @@ theorem pairing_evalMap (t : Square R V i j) (z : Square R (reverseDual R V) j i
 
 end
 
-end TauCeti.Quadratic
+end TauCeti.Quadratic.Square

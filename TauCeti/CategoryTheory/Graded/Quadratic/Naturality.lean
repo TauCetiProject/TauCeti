@@ -19,7 +19,7 @@ public section
 
 open Module
 
-namespace TauCeti.Quadratic
+namespace TauCeti.Quadratic.Square
 
 noncomputable section
 
@@ -77,4 +77,4 @@ theorem dualQuotientMap_comp {U : ι → ι → Type*}
 
 end
 
-end TauCeti.Quadratic
+end TauCeti.Quadratic.Square

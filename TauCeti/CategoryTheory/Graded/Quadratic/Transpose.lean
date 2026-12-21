@@ -22,7 +22,7 @@ public section
 
 open TensorProduct Module
 
-namespace TauCeti.Quadratic
+namespace TauCeti.Quadratic.Square
 
 noncomputable section
 
@@ -115,4 +115,4 @@ end Ring
 
 end
 
-end TauCeti.Quadratic
+end TauCeti.Quadratic.Square
