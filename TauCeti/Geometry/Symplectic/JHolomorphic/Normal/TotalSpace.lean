@@ -59,8 +59,8 @@ the `J_N`-holomorphic graphs with the solutions of `D`.
 Applied to the normal line of an embedded curve, presented with model fibre `ℂ`, and its normal
 operator `TauCeti.SmoothEmbedding.normalCauchyRiemannOperator`, this identifies a component of a
 limiting `J_N`-cycle that is the graph of a section with a solution of the normal operator, as in
-Taubes's analysis of curves of multiplicity one. That presentation of the normal line is not
-constructed here.
+Taubes's analysis of curves of multiplicity one; this is done in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.NormalLine`.
 
 ## Main results
 

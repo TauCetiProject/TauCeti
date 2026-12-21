@@ -47,16 +47,19 @@ The Umkehr map inherits the properties of the cochain pullback:
 * along the identity of `M`, for a continuation chain system whose diagonal chains have unit
   augmentation, it is a quasi-isomorphism (`IsMorseSmale.quasiIso_dgMorseComplexUmkehrHom_id`): in
   DG Morse homology `id_!` is an isomorphism. That it is the identity map is a stronger statement,
-  proved in `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id`
+  proved over any coefficient ring in
+  `IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id_of_augment_eq`
   under the hypotheses of the identity law of direct maps,
-  `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id`: the
-  coefficient ring has `1` as its only unit, as `ZMod 2` does; the continuation chain system
-  represents fundamental classes of the continuation spaces; and the DG Morse complex with
-  coefficients in the loop chains is a Brown model, through a cell chain system on the Latour cells
-  representing classes fundamental at the minima;
-* under the same hypotheses, along a composite `ψ ∘ φ` it is `φ_! ∘ ψ_!` in DG Morse homology,
-  read through `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕`
-  (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp`).
+  `IsMorseSmale.homologyMap_dgMorseComplexDirectMap_id_of_augment_eq`: the DG Morse complex with
+  coefficients in the loop chains is a Brown model, through a cell chain system on the Latour cells,
+  and the chains at the minima satisfy a condition on augmentations. That condition holds over a
+  ring whose only unit is `1`, as `ZMod 2`, for chains of fundamental classes
+  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id`), and over any ring, `ℤ` included, for
+  continuation chain systems signed by an orientation of the unstable manifolds
+  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id_of_pairSign`);
+* under the same condition on augmentations, along a composite `ψ ∘ φ` it is `φ_! ∘ ψ_!` in DG
+  Morse homology, read through `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕`
+  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`).
 
 The Morse function on each side is the negative of the one whose cochains are pulled back, and its
 chain system is the backward reading of a chain system of that function, because this is the form
@@ -79,6 +82,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply`: the Umkehr map on the underlying
   families.
 * `dgMorseComplexUmkehrHom_naturality`: the Umkehr map is natural in the coefficients.
+* `shiftMap_dgMorseComplexUmkehrHom_naturality`: so is the Umkehr map on DG Morse homology.
 * `homologyMap_dgMorseComplexUmkehrHom_eq`: the Umkehr map on DG Morse homology does not depend on
   the continuation chain system.
 * `IsMorseSmale.quasiIso_dgMorseComplexUmkehrHom_id`: the Umkehr map along the identity is a
@@ -88,6 +92,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
   coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Chapters 9 and 10.
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
+  Applications to cotangent bundles*, arXiv:2404.07953, §2.4 (Proposition 2.12).
 -/
 
 public section
@@ -285,6 +291,45 @@ theorem dgMorseComplexUmkehrHom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} 
       ((shiftFunctor _ ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)).map_commSq
         (CommSq.mk (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
           ((DGLocalSystem.pullback R g hg).map ψ)).symm))))).w.symm
+
+/-- **The Umkehr map on DG Morse homology is natural in the coefficients**: for a morphism
+`ψ : 𝓕 ⟶ 𝓖` of DG local systems on `(Y, y₀)`, the Umkehr map `φ_!` read on DG Morse homology, from
+degree `k` to degree `k' = k + n' - n`, commutes with the map induced by `ψ` on the DG Morse
+homology of `-f₁` and with the map induced by its pullback `g^* ψ` on that of `-f₀`:
+`φ_! ∘ ψ_* = (g^* ψ)_* ∘ φ_!`. For the inclusion of a point and the morphism of DG local systems of
+chains on the fibres induced by a map of fibrations, this is the Morse form of (the DG Morse input
+to) the naturality of the shriek map under maps of fibrations (Barraud–Damian–Humilière–Oancea,
+Proposition 2.12). -/
+@[reassoc]
+theorem shiftMap_dgMorseComplexUmkehrHom_naturality {𝓕 𝓖 : DGLocalSystem Y y₀ R} (ψ : 𝓕 ⟶ 𝓖)
+    (k k' : ℤ) (hk : (Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E + k = k') :
+    (HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) k).map
+        (((hX₁.neg hf₁).dgMorseComplexFunctor hf₁.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₁
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₁) y) ((-f₁) x) ⊆ closure (range (-c₁))))
+          (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
+          (hX₁.negMorseTwistingChainSystem hf₁ hc₁ S₁)).map ψ) ≫
+      (HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+          Tm T 𝓖) k k' hk =
+    (HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) 0).shiftMap
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+          Tm T 𝓕) k k' hk ≫
+      (HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ) k').map
+        (((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
+            ((DGLocalSystem.pullback R g hg).map ψ)) :=
+  (Functor.shiftMap_comp' _ _ _ _ _ _).symm.trans
+    ((congrArg (fun u ↦ (HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ)
+      0).shiftMap u k k' hk) (hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+        hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T ψ)).trans (Functor.shiftMap_comp _ _ _ _ _ _))
 
 /-! ### Independence of the continuation chain system -/
 
