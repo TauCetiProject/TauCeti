@@ -85,6 +85,9 @@ four-punctured spheres. The assembly of the three ends with the limit on `S` is 
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on the compactness of the moduli spaces of pairs of pants up to breaking at
   the ends.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications **52**, 2012, Section 4.6 (bubbling off at the points where energy
+  concentrates) and the proof of Theorem 5.3.1 (the bubble tree).
 -/
 
 public section
