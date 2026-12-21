@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.Torus.Complex
 public import TauCeti.AlgebraicTopology.Singular.Torus.PeriodLoop
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+import TauCeti.Geometry.Manifold.Algebra.Quotient.Dilation
 
 /-!
 # Complex tori with ordered periods
@@ -17,11 +18,18 @@ given by the projected segments from zero to `1` and to `τ`. A biholomorphism b
 tori lifts to an affine map of the plane. Its induced action on periods is multiplication by
 the affine multiplier, so preservation of the first class forces this multiplier to be one.
 
+For `γ = !![a, b; c, d]` in `SL(2, ℤ)`, multiplication by `1 / (c τ + d)` descends to a
+biholomorphism of the tori for `τ` and `γ • τ`. The images of the two marked classes have
+coordinates `(a, -c)` and `(-b, d)` in the target marking. Replacing `γ` by `-γ` fixes the target
+parameter and negates both images.
+
 ## Main declarations
 
 * `UpperHalfPlane.ComplexTorus`: the quotient by `ℤ + τ ℤ`.
 * `UpperHalfPlane.torusPeriod`, `UpperHalfPlane.torusPeriodClass`: the ordered period basis and
   the first homology classes of its loops.
+* `UpperHalfPlane.smul_eq_iff_exists_biholomorph_map_torusPeriodClass` characterizes a fixed
+  modular relation by the prescribed action on the two period classes.
 * `UpperHalfPlane.exists_biholomorph_preserving_torusPeriodClass_iff`: ordered marking rigidity.
 * `UpperHalfPlane.not_exists_biholomorph_shear_torusPeriodClass`: nonzero shears of the marking
   cannot be realized by biholomorphic automorphisms.
@@ -30,8 +38,13 @@ the affine multiplier, so preservation of the first class forces this multiplier
 
 * Y. Imayoshi and M. Taniguchi, *An Introduction to Teichmüller Spaces*, §1.2.
 * [Ordered marked tori in Lean Low-Dimensional Topology][normalized-ordered-marked-torus].
+* The inverse dilation appears in shuxuezhuyi's Lean Low-Dimensional Topology.
+  [Modular change of marking][genus-one-modular-marking].
+  [Apache License 2.0][lean-low-dimensional-topology-license].
 
 [normalized-ordered-marked-torus]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Euclidean/NormalizedOrderedMarkedTorus.lean
+[genus-one-modular-marking]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/GenusOneModularMarking.lean#L101-L129
+[lean-low-dimensional-topology-license]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE
 -/
 
 public section
@@ -39,7 +52,7 @@ public section
 noncomputable section
 
 open TauCeti TauCeti.HurewiczOne
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff MatrixGroups Pointwise
 
 namespace UpperHalfPlane
 
@@ -77,24 +90,68 @@ theorem orbitRelQuotientFirstHomologyEquiv_torusPeriodClass (τ : ℍ) (i : Fin 
         (τ.torusPeriodClass i) : ℂ) = ![1, (τ : ℂ)] i := by
   simp [torusPeriodClass]
 
-/-- A biholomorphism preserving the first marked class preserves the displacement of every
-homology class, viewed in `ℂ` via the two lattice equivalences. -/
-private theorem firstHomology_displacement_eq {τ σ : ℍ}
-    (φ : τ.ComplexTorus ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ σ.ComplexTorus)
-    (hfirst : ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap
-      (τ.torusPeriodClass 0) = σ.torusPeriodClass 0)
-    (c : ((singularChains ℤ).obj (TopCat.of τ.ComplexTorus)).homology 1) :
-    (σ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
-        (ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap c) : ℂ) =
-      (τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv c : ℂ) := by
-  have hhol : ContMDiff 𝓘(ℂ) 𝓘(ℂ) 1 φ.toHomeomorph.toContinuousMap := by
-    simpa only [Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph] using φ.contMDiff
-  obtain ⟨a, hmap⟩ := hhol.exists_singularHomologyMap_eq_mul one_ne_zero
-  have ha : a = 1 := by
-    have h := hmap (τ.torusPeriodClass 0)
-    rw [hfirst] at h
-    simpa using h.symm
-  simpa [ha] using hmap c
+/-- The modular relation for `γ = !![a, b; c, d]` holds exactly when there is a biholomorphism
+whose images of the ordered period classes have columns `(a, -c)` and `(-b, d)` in the target
+marking. Multiplication by `1 / (c τ + d)` induces such a biholomorphism. -/
+theorem smul_eq_iff_exists_biholomorph_map_torusPeriodClass (γ : SL(2, ℤ)) (τ σ : ℍ) :
+    γ • τ = σ ↔
+      ∃ φ : τ.ComplexTorus ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ σ.ComplexTorus,
+        ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap
+            (τ.torusPeriodClass 0) =
+          γ 0 0 • σ.torusPeriodClass 0 - γ 1 0 • σ.torusPeriodClass 1 ∧
+        ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap
+            (τ.torusPeriodClass 1) =
+          -(γ 0 1 • σ.torusPeriodClass 0) + γ 1 1 • σ.torusPeriodClass 1 := by
+  constructor
+  · rintro rfl
+    let u := (Units.mk0 (denom γ τ) (denom_ne_zero γ τ))⁻¹
+    have hu : u • τ.periodPair.lattice = (γ • τ).periodPair.lattice := by
+      rw [Units.smul_def, Submodule.pointwise_smul_def, lattice_periodPair_smul γ τ,
+        PeriodPair.lattice_smul]
+      exact congrArg τ.periodPair.lattice.map (LinearMap.ext fun _ ↦ rfl)
+    let φ := τ.periodPair.lattice.orbitRelQuotientDilation (γ • τ).periodPair.lattice (n := 1) u hu
+    have hmap (i : Fin 2) :=
+      τ.periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap
+        (γ • τ).periodPair.lattice.toAddSubgroup (AddMonoidHom.mulLeft (u : ℂ))
+        (continuous_const.mul continuous_id) φ.toHomeomorph.toContinuousMap
+        (fun z ↦ τ.periodPair.lattice.orbitRelQuotientDilation_mk _ u hu z) (τ.torusPeriodClass i)
+    -- The rows of the inverse matrix express the scaled source periods in the target lattice.
+    have hperiod (i : Fin 2) :
+        ((γ⁻¹ : SL(2, ℤ)) i 0 : ℂ) * ↑(γ • τ) + ((γ⁻¹ : SL(2, ℤ)) i 1 : ℂ) =
+          ![(τ : ℂ), 1] i / denom γ τ := by
+      have h := intCast_mul_smul_add_intCast γ τ
+        (Matrix.row (↑(γ⁻¹) : Matrix (Fin 2) (Fin 2) ℤ) i)
+      rw [← Matrix.row_mul_eq_vecMul_row, ← Matrix.SpecialLinearGroup.coe_mul, inv_mul_cancel,
+        Matrix.SpecialLinearGroup.coe_one] at h
+      fin_cases i <;> simpa [Matrix.row, Matrix.one_apply] using h
+    have h₀ : (u : ℂ) = (γ 0 0 : ℂ) - (γ 1 0 : ℂ) * ↑(γ • τ) := by
+      simpa [u, one_div, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
+        sub_eq_add_neg, neg_mul, add_comm] using (hperiod 1).symm
+    have h₁ : (u : ℂ) * τ = -(γ 0 1 : ℂ) + (γ 1 1 : ℂ) * ↑(γ • τ) := by
+      simpa [u, div_eq_inv_mul, Matrix.SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two,
+        add_comm] using (hperiod 0).symm
+    let e := (γ • τ).periodPair.lattice.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv
+    refine ⟨φ, e.injective (Subtype.ext ?_), e.injective (Subtype.ext ?_)⟩
+    · simpa only [e, map_sub, map_zsmul, AddSubgroupClass.coe_sub, AddSubgroupClass.coe_zsmul,
+        orbitRelQuotientFirstHomologyEquiv_torusPeriodClass, Matrix.cons_val_zero,
+        Matrix.cons_val_one, zsmul_eq_mul, mul_one, AddMonoidHom.coe_mulLeft, h₀] using hmap 0
+    · simpa only [e, map_add, map_neg, map_zsmul, AddSubgroup.coe_add, NegMemClass.coe_neg,
+        AddSubgroupClass.coe_zsmul, orbitRelQuotientFirstHomologyEquiv_torusPeriodClass,
+        Matrix.cons_val_zero, Matrix.cons_val_one, zsmul_eq_mul, mul_one,
+        AddMonoidHom.coe_mulLeft, h₁] using hmap 1
+  · rintro ⟨φ, hα, hβ⟩
+    obtain ⟨a, hmap⟩ := ContMDiff.exists_singularHomologyMap_eq_mul
+      (f := φ.toHomeomorph.toContinuousMap) φ.contMDiff one_ne_zero
+    have h₀ := hmap (τ.torusPeriodClass 0)
+    have h₁ := hmap (τ.torusPeriodClass 1)
+    simp only [hα, hβ, map_sub, map_add, map_neg, map_zsmul, AddSubgroupClass.coe_sub,
+      AddSubgroup.coe_add, NegMemClass.coe_neg, AddSubgroupClass.coe_zsmul,
+      orbitRelQuotientFirstHomologyEquiv_torusPeriodClass, Matrix.cons_val_zero,
+      Matrix.cons_val_one, zsmul_eq_mul, mul_one] at h₀ h₁
+    rw [UpperHalfPlane.ext_iff, coe_specialLinearGroup_apply]
+    simp only [algebraMap_int_eq, eq_intCast, Complex.ofReal_intCast]
+    rw [← ModularGroup.denom_apply γ τ, div_eq_iff (denom_ne_zero γ τ), ModularGroup.denom_apply]
+    linear_combination (τ : ℂ) * h₀ - h₁
 
 /-- The complex tori with their ordered standard period classes admit a marking-preserving
 biholomorphism exactly when their parameters agree. -/
@@ -102,17 +159,8 @@ theorem exists_biholomorph_preserving_torusPeriodClass_iff (τ σ : ℍ) :
     (∃ φ : τ.ComplexTorus ≃ₘ^1⟮𝓘(ℂ), 𝓘(ℂ)⟯ σ.ComplexTorus,
       ∀ i, ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap
         (τ.torusPeriodClass i) = σ.torusPeriodClass i) ↔ τ = σ := by
-  constructor
-  · rintro ⟨φ, hφ⟩
-    have h := firstHomology_displacement_eq φ (hφ 0) (τ.torusPeriodClass 1)
-    rw [hφ 1] at h
-    exact UpperHalfPlane.ext (by simpa using h.symm)
-  · rintro rfl
-    let φ := Diffeomorph.refl 𝓘(ℂ) τ.ComplexTorus 1
-    have hφ : φ.toHomeomorph.toContinuousMap = ContinuousMap.id _ := by
-      ext x
-      simp [φ, Diffeomorph.coe_refl]
-    exact ⟨φ, fun i ↦ by rw [hφ, ContinuousMap.singularHomologyMap_id]⟩
+  simpa [Fin.forall_fin_two, Matrix.SpecialLinearGroup.coe_one, Matrix.one_apply] using
+    (smul_eq_iff_exists_biholomorph_map_torusPeriodClass 1 τ σ).symm
 
 /-- No biholomorphic automorphism of a normalized complex torus fixes the first period class
 and adds a nonzero integer multiple of it to the second period class. -/
@@ -123,9 +171,10 @@ theorem not_exists_biholomorph_shear_torusPeriodClass (τ : ℍ) (n : ℤ) (hn :
       ContinuousMap.singularHomologyMap ℤ 1 φ.toHomeomorph.toContinuousMap (τ.torusPeriodClass 1) =
         τ.torusPeriodClass 1 + n • τ.torusPeriodClass 0 := by
   rintro ⟨φ, h₀, h₁⟩
-  have h := firstHomology_displacement_eq φ h₀ (τ.torusPeriodClass 1)
-  rw [h₁] at h
-  have hn' : (n : ℂ) = 0 := by simpa [zsmul_eq_mul] using h
-  exact hn (by exact_mod_cast hn')
+  have h := (smul_eq_iff_exists_biholomorph_map_torusPeriodClass (ModularGroup.T ^ (-n)) τ τ).mpr
+    ⟨φ, by simpa [ModularGroup.coe_T_zpow] using h₀,
+      by simpa [ModularGroup.coe_T_zpow, add_comm] using h₁⟩
+  rw [modular_T_zpow_smul] at h
+  exact hn (by simpa using congrArg UpperHalfPlane.re h)
 
 end UpperHalfPlane
