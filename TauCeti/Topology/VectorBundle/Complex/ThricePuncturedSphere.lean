@@ -403,11 +403,6 @@ private theorem frozenDir_ne_zero {ε : ℝ} (hε₀ : 0 ≤ ε) (hε : ε < 1 /
     nlinarith [unitInterval.nonneg (freezeWeight ε z), unitInterval.le_one (freezeWeight ε z)]
   · simpa [frozenDir, freezeWeight_eq_zero hε (not_lt.1 h)] using hz
 
-/-- The point `R u` of the circle `‖z‖ = R` in `ℂ`, for `0 ≤ R`, has norm `R`. -/
-private theorem norm_ofReal_mul_coe_circle {R : ℝ} (hR : 0 ≤ R) (u : Circle) :
-    ‖(R : ℂ) * u‖ = R := by
-  rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg hR]
-
 /-- The retraction `z ↦ min ‖z‖ ε · Complex.circleDirection d` of `ℂ ∖ {0}` onto the punctured
 disc `‖z‖ ≤ ε`, with `d = frozenDir ε z`. It fixes that disc and sends the disc `‖z - 1‖ ≤ ε` to
 the point `ε`. -/
@@ -416,7 +411,7 @@ private def frozenRetraction (ε : ℝ) (z : ℂ) : ℂ :=
 
 private theorem norm_frozenRetraction {ε : ℝ} (hε₀ : 0 ≤ ε) (z : ℂ) :
     ‖frozenRetraction ε z‖ = min ‖z‖ ε :=
-  norm_ofReal_mul_coe_circle (le_min (norm_nonneg z) hε₀) _
+  Circle.norm_ofReal_mul_coe (le_min (norm_nonneg z) hε₀) _
 
 private theorem frozenRetraction_of_norm_le {ε : ℝ} (hε : ε < 1 / 2) {z : ℂ}
     (hzε : ‖z‖ ≤ ε) : frozenRetraction ε z = z := by
@@ -511,7 +506,7 @@ private theorem exists_continuous_eq_of_norm_le_of_norm_sub_one_le
 /-- The point `R u` of `ℂ ∖ {0, 1}` on the circle `‖z‖ = R`, for `1 < R`. -/
 private def circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) : ThricePuncturedSphere :=
   ⟨(R : ℂ) * u, by
-    have hn := norm_ofReal_mul_coe_circle (by linarith : (0 : ℝ) ≤ R) u
+    have hn := Circle.norm_ofReal_mul_coe (by linarith : (0 : ℝ) ≤ R) u
     exact ⟨fun h ↦ by rw [h, norm_zero] at hn; linarith,
       fun h ↦ by rw [h, norm_one] at hn; linarith⟩⟩
 
@@ -521,7 +516,7 @@ private theorem coe_circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) :
 
 private theorem norm_circlePoint {R : ℝ} (hR : 1 < R) (u : Circle) :
     ‖((circlePoint hR u : ThricePuncturedSphere) : ℂ)‖ = R := by
-  rw [coe_circlePoint, norm_ofReal_mul_coe_circle (by linarith)]
+  rw [coe_circlePoint, Circle.norm_ofReal_mul_coe (by linarith)]
 
 private theorem continuous_circlePoint {R : ℝ} (hR : 1 < R) : Continuous (circlePoint hR) :=
   Continuous.subtype_mk (continuous_const.mul continuous_subtypeVal) _
