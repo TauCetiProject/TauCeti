@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.ThinNeck
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Analysis.SpecialFunctions.Exp.NeckBounds
 
 /-!
 # The a priori estimate near a sphere with moving input ends broken at an end
@@ -38,8 +38,9 @@ and at the input end `i`, for `w_R = preglueAffineEnd (c i) (a i) 0 x u v R`
 ).
 This is the hypothesis (`hwj`, `hwlim`) of the surjectivity of gluing along the associativity family
 in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.Surjectivity`, here
-derived from the convergence alone. It is the counterpart for spheres with moving input ends of the
-estimate for the pair of pants,
+derived from the convergence, the end Floer equations and the actions at the ends, without assuming
+bounds on the necks and ends of `w_k`. It is the counterpart for spheres with moving input ends of
+the estimate for the pair of pants,
 `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_tendsto`, and combines three
 steps.
 
@@ -53,7 +54,8 @@ steps.
   (`exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`
   ).
 * **Convergence of the jets.** With one constant and one rate for these bounds and for the
-  convergence of `u` and `v`, the orthonormal jets tend to zero in `Lᵖ`
+  convergence of `u` and `v` (`TauCeti.exists_pos_eventually_le_mul_exp_of_levels_of_neck_of_ends`),
+  the orthonormal jets tend to zero in `Lᵖ`
   (`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_movingEnds`
   and its input-end counterpart).
 
@@ -170,7 +172,7 @@ private theorem exists_le_mul_exp_of_tendsto_movingEnds [Finite ι] (ha : ∀ i,
       (fun k z ↦ (w k ∘ movingEndChart c a e₀) (z + (2 * R k, 0))) v l)
     (hdwv : TendstoLocallyUniformly
       (fun k z ↦ fderiv ℝ (w k ∘ movingEndChart c a e₀) (z + (2 * R k, 0))) (fderiv ℝ v) l) :
-    ∃ C, ∃ κ > 0, ∃ T₁,
+    ∃ C, ∃ κ > 0, ∃ T₁ ≥ 0,
       (∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖(u ∘ movingEndChart c a e₀) (s, t) - x t‖ +
         ‖fderiv ℝ (u ∘ movingEndChart c a e₀) (s, t) - (snd ℝ ℝ ℝ).smulRight (deriv x t)‖ ≤
           C * exp (-(κ * s))) ∧
@@ -207,39 +209,18 @@ private theorem exists_le_mul_exp_of_tendsto_movingEnds [Finite ι] (ha : ∀ i,
   obtain ⟨hvxp₀, hAvxp⟩ :=
     ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le (hH e₀).continuous
       hv hxp (tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀) hvxp
-  -- The necks and ends of the `w_k` are exponentially thin.
-  obtain ⟨C, κ, hκ, ρ, hρ, hwx, hwxp, hwy⟩ :=
-    exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
+  -- The necks and ends of the `w_k` are exponentially thin, and these bounds and those on the
+  -- levels hold with one constant and one rate.
+  obtain ⟨C, κ, hκ, ρ, hρ, hux', huy', hvx', hvxp', hwx, hwxp, hwy⟩ :=
+    exists_pos_eventually_le_mul_exp_of_levels_of_neck_of_ends (E := {e | e ≠ e₀}) hκ₀ hux huy hvx
+      hvxp
+    (exists_pos_eventually_norm_comp_movingEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
       ha hsep hout hH hHper hW hJ hJper hK hKW hJt hL hnd e₀ hx hxper hxK hxp hxpper hxpK hy hyper
       hyK hu hv hux₀ hAux (fun e he ↦ (huy₀ e he).1) (fun e he ↦ (huy₀ e he).2) hAvx hvxp₀ hAvxp
-      hR hw hwK hwF hAwxp hAwy hwu hdwu hwv hdwv
-  -- One constant `C'` and one rate `min κ κ₀` for the neck, the ends and the levels.
-  set C' := max (max C 0) (max C₀ 0)
-  have hC : C ≤ C' := (le_max_left _ _).trans (le_max_left _ _)
-  have hC₀ : C₀ ≤ C' := (le_max_left _ _).trans (le_max_right _ _)
-  have hC' : 0 ≤ C' := (le_max_right _ _).trans (le_max_left _ _)
-  refine ⟨C', min κ κ₀, lt_min hκ hκ₀, ρ, ?_, fun e he ↦ ?_, ?_, ?_, ?_, ?_, fun e he ↦ ?_⟩
-  · filter_upwards [hux, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa only [(hx t).deriv] using
-      (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0)
-  · filter_upwards [huy e he, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa only [(hy e he t).deriv] using
-      (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0)
-  · filter_upwards [hvx, eventually_le_atBot 0] with s hs hs0 t ht
-    simpa only [(hx t).deriv] using
-      (hs t ht).trans (mul_exp_mul_le_mul_exp_mul hC₀ hC' (min_le_right _ _) hs0)
-  · filter_upwards [hvxp, eventually_ge_atTop 0] with s hs hs0 t ht
-    simpa only [(hxp t).deriv] using
-      (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0)
-  · filter_upwards [hwx] with k hk s hs t ht
-    simpa only [(hx t).deriv] using (hk s hs t ht).trans
-      (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith))
-  · filter_upwards [hwxp] with k hk s hs t ht
-    simpa only [(hxp t).deriv] using (hk s hs t ht).trans
-      (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith))
-  · filter_upwards [hwy e he] with k hk s hs t ht
-    simpa only [(hy e he t).deriv] using (hk s hs t ht).trans
-      (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith))
+      hR hw hwK hwF hAwxp hAwy hwu hdwu hwv hdwv)
+  simp only [(hx _).deriv, (hxp _).deriv]
+  exact ⟨C, κ, hκ, ρ, hρ, hux', fun e he ↦ by simpa only [(hy e he _).deriv] using huy' e he, hvx',
+    hvxp', hwx, hwxp, fun e he ↦ by simpa only [(hy e he _).deriv] using hwy e he⟩
 
 /-- **The a priori estimate near a sphere with moving input ends broken at its output end.**
 Consider a sphere with moving input ends with nonzero scales `a i`, pairwise disjoint input discs
@@ -329,7 +310,7 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_mo
         (areaMeasure (movingEndsDomain c) (movingEndsWeight c))) l (𝓝 0) := by
   -- The chart of the output end is `φ'_∞`.
   rw [← movingEndChart_none c a] at hux hAwxp hwv hdwv
-  obtain ⟨C, κ, hκ, T₁, hux', huy', hvx', hvxp', hwx', hwxp', hwy'⟩ :=
+  obtain ⟨C, κ, hκ, T₁, -, hux', huy', hvx', hvxp', hwx', hwxp', hwy'⟩ :=
     exists_le_mul_exp_of_tendsto_movingEnds ha hsep hout hH hHper hW hJ hJper hK hKW hJt hL hnd
       none hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hκ₀ hux huy hvx hvxp hR hw hwK hwF hAwxp
       hAwy hwu hdwu hwv hdwv
@@ -433,7 +414,7 @@ theorem
       Tendsto (fun k ↦ eLpNorm
         (orthonormalJet (movingEndsWeight c) (w k - preglueAffineEnd (c i) (a i) zero x u v (R k)))
         p (areaMeasure (movingEndsDomain c) (movingEndsWeight c))) l (𝓝 0) := by
-  obtain ⟨C, κ, hκ, T₁, hux', huy', hvx', hvxp', hwx', hwxp', hwy'⟩ :=
+  obtain ⟨C, κ, hκ, T₁, -, hux', huy', hvx', hvxp', hwx', hwxp', hwy'⟩ :=
     exists_le_mul_exp_of_tendsto_movingEnds ha hsep hout hH hHper hW hJ hJper hK hKW hJt hL hnd
       (some i) hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv hκ₀ hux huy hvx hvxp hR hw hwK hwF
       hAwxp hAwy hwu hdwu hwv hdwv

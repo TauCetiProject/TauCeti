@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Convergenc
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Surjectivity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
-import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.Analysis.SpecialFunctions.Exp.NeckBounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.FloerOperator
 
 /-!
@@ -49,7 +49,8 @@ three steps.
   `exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto`
   ).
 * **Convergence of the jets.** With one constant and one rate for these bounds and for the
-  convergence of `u` and `v`, the orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ`
+  convergence of `u` and `v` (`TauCeti.exists_pos_eventually_le_mul_exp_of_levels_of_neck_of_ends`),
+  the orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ`
   (`TauCeti.Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd`).
 
 **Surjectivity of gluing.** For Floer data `(J, K_s, K_t)` on `S` which far out on every end are the
@@ -218,46 +219,24 @@ theorem eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_te
     ω.tendsto_and_tendsto_hamiltonianAction_of_norm_sub_add_norm_fderiv_sub_le (hH q).continuous
       hv hxp (tendsto_const_mul_exp_neg_mul_atTop C₀ hκ₀) hvxp
   -- The necks and ends of the `w_k` are exponentially thin.
-  obtain ⟨C, κ, hκ, ρ, hρ, hwx, hwxp, hwy⟩ :=
+  have hA :=
     exists_pos_eventually_norm_comp_positiveEndChart_sub_add_norm_fderiv_sub_smulRight_le_of_tendsto
       hH hHper hW hJ hJper hK hKW hJt hL hnd q hx hxper hxK hxp hxpper hxpK hy hyper hyK hu hv
       hux₀ hAux (fun r hr ↦ (huy₀ r hr).1) (fun r hr ↦ (huy₀ r hr).2) hAvx hvxp₀ hAvxp hR hw hwK
       hwF hAwxp hAwy hwu hdwu hwv hdwv
-  -- One constant `C'` and one rate `κ' = min κ κ₀` for the neck, the ends and the levels.
-  set C' := max (max C 0) (max C₀ 0)
-  have hC : C ≤ C' := (le_max_left _ _).trans (le_max_left _ _)
-  have hC₀ : C₀ ≤ C' := (le_max_left _ _).trans (le_max_right _ _)
-  have hC' : 0 ≤ C' := (le_max_right _ _).trans (le_max_left _ _)
+  -- These bounds and those on the levels hold with one constant and one rate.
+  obtain ⟨C, κ, hκ, ρ, -, hux', huy', hvx', hvxp', hwx, hwxp, hwy⟩ :=
+    exists_pos_eventually_le_mul_exp_of_levels_of_neck_of_ends (E := {r | r ≠ q}) hκ₀ hux huy hvx
+      hvxp hA
   exact Floer.eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd (xp := xp)
-    (y := y) (T₁ := ρ) hpt (lt_min hκ hκ₀) hR
+    (y := y) (T₁ := ρ) hpt hκ hR
     (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField ((hH q).of_le (by norm_num)) hx) hxper
     hu hv hvp (fun k ↦ (hw k).of_le (by norm_num)) hwu hdwu hwv hdwv
-    (by filter_upwards [hux, eventually_ge_atTop 0] with s hs hs0 t ht
-        simpa only [(hx t).deriv] using
-          (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0))
-    (fun r hr ↦ by
-      filter_upwards [huy r hr, eventually_ge_atTop 0] with s hs hs0 t ht
-      simpa only [(hy r hr t).deriv] using
-        (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0))
-    (by filter_upwards [hvx, eventually_le_atBot 0] with s hs hs0 t ht
-        simpa only [(hx t).deriv] using
-          (hs t ht).trans (mul_exp_mul_le_mul_exp_mul hC₀ hC' (min_le_right _ _) hs0))
-    (by filter_upwards [hvxp, eventually_ge_atTop 0] with s hs hs0 t ht
-        simpa only [(hxp t).deriv] using
-          (hs t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul hC₀ hC' (min_le_right _ _) hs0))
-    (by filter_upwards [hwx] with k hk s hs t ht
-        simpa only [(hx t).deriv] using
-          (hk s hs t ht).trans
-            (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith)))
-    (by filter_upwards [hwxp] with k hk s hs t ht
-        simpa only [(hxp t).deriv] using
-          (hk s hs t ht).trans
-            (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith)))
-    (fun r hr ↦ by
-      filter_upwards [hwy r hr] with k hk s hs t ht
-      simpa only [(hy r hr t).deriv] using
-        (hk s hs t ht).trans
-          (mul_exp_neg_mul_le_mul_exp_neg_mul hC hC' (min_le_left _ _) (by linarith)))
+    (by simpa only [(hx _).deriv] using hux')
+    (fun r hr ↦ by simpa only [(hy r hr _).deriv] using huy' r hr)
+    (by simpa only [(hx _).deriv] using hvx') (by simpa only [(hxp _).deriv] using hvxp')
+    (by simpa only [(hx _).deriv] using hwx) (by simpa only [(hxp _).deriv] using hwxp)
+    (fun r hr ↦ by simpa only [(hy r hr _).deriv] using hwy r hr)
 
 /-- **Floer pairs of pants converging to a broken pair of pants are glued solutions.** Let `H` be
 period-one Hamiltonians with `H_r` jointly `C³`, and let `(J, K_s, K_t)` be Floer data on `S` which

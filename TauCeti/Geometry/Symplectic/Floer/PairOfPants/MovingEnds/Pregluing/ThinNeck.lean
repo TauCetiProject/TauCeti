@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.ThinNeck
+public import TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Geometry.Symplectic.Floer.Pregluing.EndChart.APriori
 
 /-!
 # Thin necks near a sphere with moving input ends broken at an end
