@@ -69,8 +69,7 @@ theorem gradient_quad (x : EuclideanSpace ℝ (Fin 2)) : ∇ quad x = !₂[x 0, 
 
 /-- `quad` is nonnegative, so `0` is a minimizer. -/
 theorem quad_zero_le (y : EuclideanSpace ℝ (Fin 2)) : quad 0 ≤ quad y := by
-  simp only [quad_apply, PiLp.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    zero_pow, mul_zero, add_zero, zero_div]
+  rw [show quad 0 = 0 by simp [quad_apply], quad_apply]
   positivity
 
 /-- A gradient step of size `η` multiplies the coordinates by `1 - η` and `1 - 4 * η`. -/
@@ -132,10 +131,10 @@ example (x₀ : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
   refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
   rw [gradientDescent_quad, mul_pow, EuclideanSpace.real_norm_sq_eq,
     EuclideanSpace.real_norm_sq_eq]
+  have h₀ : (1 - 2 / 5 : ℝ) = 3 / 5 := by norm_num
+  have h₁ : (1 - 4 * (2 / 5) : ℝ) = -(3 / 5) := by norm_num
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_fin_one, mul_pow]
-  norm_num
-  rw [← pow_mul, ← pow_mul, Even.neg_pow ⟨k, by ring⟩]
+    Matrix.cons_val_fin_one, h₀, h₁, mul_pow, pow_right_comm _ k 2, neg_sq]
   ring
 
 /-! ### The step `1 / K = 1 / 4` -/

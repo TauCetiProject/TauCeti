@@ -117,7 +117,7 @@ theorem gradientDescent_strongConvex_norm_rate
   have hq : 1 - 2 * (2 / (μ + K)) * μ * K / (μ + K) = ((K - μ) / (K + μ)) ^ 2 := by
     field_simp
     ring
-  rw [hq, ← pow_mul, mul_comm 2 k, pow_mul, ← mul_pow] at h
+  rw [hq, pow_right_comm, ← mul_pow] at h
   exact (pow_le_pow_iff_left₀ (norm_nonneg _)
     (mul_nonneg (pow_nonneg (div_nonneg (by linarith) (by positivity)) k) (norm_nonneg _))
     two_ne_zero).1 h
