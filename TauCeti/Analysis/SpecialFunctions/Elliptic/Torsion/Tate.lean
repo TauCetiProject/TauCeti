@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.GroupWithZero.Divisibility
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.WeilPairing.Marking
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.TateUniformization
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
@@ -13,7 +12,6 @@ import TauCeti.Algebra.Group.Coprime
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.WeilPairing
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.VariableChange
-import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
 # The full torsion frame of the complex Tate curve
@@ -192,12 +190,8 @@ theorem weilPairing_complexTateTorsionFrame_pow {m k : ℕ} (hk : m * k = N) (a 
     ((weilPairing (complexTateCurve q) m (NeZero.ne _)
       (τ.complexTateTorsionFrame hq m ![a, b])
       (τ.complexTateTorsionFrame hq m ![c, d])).toMul : ℂˣ) := by
-  apply Units.ext
-  simp only [Units.val_pow_eq_pow_val, weilPairing_complexTateTorsionFrame_intCast]
-  have hd : m ∣ N := Dvd.intro k hk
-  rw [Nat.eq_div_of_mul_eq_right (NeZero.of_dvd hd).out hk]
-  simpa only [map_pow, zpowGroupHom_apply] using
-    congrArg (zpowGroupHom (a * d - b * c)) (exp_two_pi_I_div_pow_div (NeZero.ne N) hd)
+  simp only [weilPairing_complexTateTorsionFrame, PeriodPair.torsionEquivCoordinates_symm_intCast]
+  exact τ.periodPair.weilPairing_torsionEquivLatticeQuotient_symm_mk_pow hk _ _
 
 variable (a b c d : ℤ)
 
