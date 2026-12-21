@@ -376,11 +376,9 @@ theorem exists_coheight_one_closure_eq_preimage_blowupToBase [IsLocallyNoetheria
   rw [← Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p]
   let P := (Y.fromSpecResidueField p).ker; let E := P.comap P.blowupToBase
   have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
-  obtain ⟨e, -, -⟩ := exists_blowupExceptionalIsoProjectiveLine_of_closedPoint p hp hdim
-  have : IsIntegral E.subscheme := .of_isIso e.hom
-  have hEdim : topologicalKrullDim E.subscheme = 1 :=
-    (IsHomeomorph.topologicalKrullDim_eq _ e.hom.homeomorph.isHomeomorph).symm.trans
-      (projectiveLine.isCurveOver (Y.residueField p)).topologicalKrullDim_eq_one
+  have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
+  have : IsIntegral E.subscheme := hE.isIntegral_subscheme
+  have hEdim := hE.topologicalKrullDim_subscheme
   let η₀ := genericPoint E.subscheme; let η := E.subschemeι η₀
   have hrange : Set.range E.subschemeι = P.blowupToBase ⁻¹' {p} :=
     E.range_subschemeι.trans (P.blowupToBase.coe_support_comap_ker_fromSpecResidueField hp)

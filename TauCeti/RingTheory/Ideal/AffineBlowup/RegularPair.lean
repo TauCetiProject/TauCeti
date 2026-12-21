@@ -13,6 +13,8 @@ import Mathlib.RingTheory.KrullDimension.Field
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
+import TauCeti.RingTheory.LocalRing.ResidueField.Map
+import TauCeti.RingTheory.Localization.AtPrime.Basic
 
 /-!
 # The affine blowup algebra of a regular pair
@@ -237,24 +239,6 @@ namespace Ideal
 
 open _root_.IsLocalRing
 
-private lemma injective_quotientLift_residue_of_atPrime {B L : Type*}
-    [CommRing B] [CommRing L] [IsLocalRing L] [Algebra B L]
-    (𝔭 : Ideal B) [𝔭.IsPrime] [IsLocalization.AtPrime L 𝔭]
-    (h : ∀ b ∈ 𝔭, ((IsLocalRing.residue L).comp (algebraMap B L)) b = 0) :
-    Function.Injective
-      (Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) h) := by
-  rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
-  intro z hz
-  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
-  rw [RingHom.mem_ker, Ideal.Quotient.lift_mk, RingHom.comp_apply,
-    IsLocalRing.residue_eq_zero_iff, IsLocalization.AtPrime.to_map_mem_maximal_iff L 𝔭 b] at hz
-  exact Ideal.Quotient.eq_zero_iff_mem.mpr hz
-
-private lemma quotEquivOfEq_symm_residue {A : Type*} [CommRing A] [IsLocalRing A]
-    {I : Ideal A} (h : I = maximalIdeal A) (x : A) :
-    (Ideal.quotEquivOfEq h).symm (IsLocalRing.residue A x) = Ideal.Quotient.mk I x := by
-  rw [IsLocalRing.residue_def, Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
-
 /-- In the residue field of `A'[g'/a']` at `(a')`, `g'/a'` is transcendental over `κ(A')`. -/
 lemma transcendental_residue_affineBlowupChartRatio
     {A' : Type*} {L : Type*} [CommRing A'] [IsLocalRing A']
@@ -274,48 +258,44 @@ lemma transcendental_residue_affineBlowupChartRatio
       (IsLocalRing.residue L (algebraMap ((Ideal.span {a', g'}).affineBlowup a' S) L
         (affineBlowupChartRatio S a' g'))) := by
   let := (IsLocalRing.ResidueField.map f).toAlgebra
-  apply transcendental_iff.mpr
-  intro q hq
-  rw [Polynomial.aeval_def, RingHom.algebraMap_toAlgebra] at hq
   let B := (Ideal.span {a', g'}).affineBlowup a' S
   let 𝔭 := Ideal.span {algebraMap A' B a'}
   let e := Ideal.affineBlowupQuotEquivPolynomial S hag
   let eqF : (A' ⧸ Ideal.span {a', g'}) ≃+* IsLocalRing.ResidueField A' := Ideal.quotEquivOfEq hgen
-  let φ := Polynomial.eval₂RingHom (IsLocalRing.ResidueField.map f)
-    (IsLocalRing.residue L (algebraMap B L (affineBlowupChartRatio S a' g')))
   let ψ : (B ⧸ 𝔭) →+* IsLocalRing.ResidueField L :=
     Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) fun b hb ↦ by
       rw [RingHom.comp_apply, IsLocalRing.residue_eq_zero_iff,
         ← IsLocalization.AtPrime.map_eq_maximalIdeal 𝔭 L]; exact Ideal.mem_map_of_mem _ hb
-  have hψ_inj : Function.Injective ψ := injective_quotientLift_residue_of_atPrime 𝔭 _
-  have hfac : φ = ψ.comp (e.symm.toRingHom.comp (Polynomial.mapRingHom eqF.symm.toRingHom)) := by
-    refine Polynomial.ringHom_ext (fun r ↦ ?_) ?_
-    · obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective r
-      have heq : e.symm.toRingHom (Polynomial.C (eqF.symm.toRingHom (IsLocalRing.residue A' x))) =
-          Ideal.Quotient.mk 𝔭 (algebraMap A' B x) := by
-        simp only [RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
-        apply (AlgEquiv.symm_apply_eq e).mpr
-        have hcoeff : eqF.symm (IsLocalRing.residue A' x) =
-            Ideal.Quotient.mk (Ideal.span {a', g'}) x := quotEquivOfEq_symm_residue hgen x
-        rw [hcoeff]
-        have hc := (e.commutes x).symm
-        rw [Polynomial.algebraMap_apply, Ideal.Quotient.algebraMap_eq (Ideal.span {a', g'}),
-          IsScalarTower.algebraMap_apply A' B (B ⧸ 𝔭), Ideal.Quotient.algebraMap_eq 𝔭] at hc
-        exact hc
-      rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_C, heq]
-      simp only [φ, ψ, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_C,
-        IsLocalRing.ResidueField.map_residue, hf, Ideal.Quotient.lift_mk, RingHom.comp_apply, B]
-    · have heq : e.symm.toRingHom Polynomial.X =
-          Ideal.Quotient.mk 𝔭 (affineBlowupChartRatio S a' g') :=
-        Ideal.affineBlowupQuotEquivPolynomial_symm_X S hag
-      rw [RingHom.comp_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_X, heq]
-      simp only [φ, ψ, Polynomial.coe_eval₂RingHom, Polynomial.eval₂_X,
-        Ideal.Quotient.lift_mk, RingHom.comp_apply]
-  have heval := congrArg (fun k : _ →+* IsLocalRing.ResidueField L ↦ k q) hfac
-  have h0 : ψ (e.symm (Polynomial.map eqF.symm.toRingHom q)) = 0 :=
-    heval.symm.trans (by simpa only [φ, Polynomial.coe_eval₂RingHom] using hq)
-  exact Polynomial.map_injective eqF.symm.toRingHom eqF.symm.injective
-    (e.symm.injective (hψ_inj (h0.trans (by simp))))
+  have hψ : Function.Injective ψ := IsLocalization.AtPrime.injective_quotientLift_residue 𝔭 _
+  let g := ψ.comp e.symm.toRingHom
+  have hg : Function.Injective g := hψ.comp e.symm.injective
+  have hsq : (algebraMap (IsLocalRing.ResidueField A') (IsLocalRing.ResidueField L)).comp
+      eqF.toRingHom = g.comp (algebraMap (A' ⧸ Ideal.span {a', g'}) _) := by
+    refine RingHom.ext fun r ↦ ?_
+    obtain ⟨y, rfl⟩ := eqF.symm.surjective r
+    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective y
+    have hc := (e.commutes x).symm
+    rw [Polynomial.algebraMap_apply, Ideal.Quotient.algebraMap_eq (Ideal.span {a', g'}),
+      IsScalarTower.algebraMap_apply A' B (B ⧸ 𝔭), Ideal.Quotient.algebraMap_eq 𝔭] at hc
+    have heq : e.symm (Polynomial.C (eqF.symm (IsLocalRing.residue A' x))) =
+        Ideal.Quotient.mk 𝔭 (algebraMap A' B x) := by
+      have hcoeff : eqF.symm (IsLocalRing.residue A' x) =
+          Ideal.Quotient.mk (Ideal.span {a', g'}) x := IsLocalRing.quotEquivOfEq_symm_residue hgen x
+      rw [hcoeff]
+      exact (AlgEquiv.symm_apply_eq e).mpr hc
+    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, RingEquiv.apply_symm_apply,
+      RingHom.algebraMap_toAlgebra, IsLocalRing.ResidueField.map_residue, hf,
+      Polynomial.algebraMap_apply, RingHom.id_apply, g, AlgEquiv.coe_toRingEquiv, heq, ψ,
+      Ideal.Quotient.lift_mk, B]
+  have hX : g Polynomial.X =
+      IsLocalRing.residue L (algebraMap B L (affineBlowupChartRatio S a' g')) := by
+    change ψ (e.symm.toRingHom Polynomial.X) = _
+    have heq : e.symm.toRingHom Polynomial.X =
+        Ideal.Quotient.mk 𝔭 (affineBlowupChartRatio S a' g') :=
+      Ideal.affineBlowupQuotEquivPolynomial_symm_X S hag
+    simp only [heq, ψ, Ideal.Quotient.lift_mk, RingHom.comp_apply]
+  rw [← hX]
+  exact (transcendental_ringHom_iff_of_comp_eq eqF g hg hsq).mpr (Polynomial.transcendental_X _)
 
 end Ideal
 

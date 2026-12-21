@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 
 import Mathlib.RingTheory.Localization.Ideal
 
@@ -88,3 +89,21 @@ theorem map_algebraMap_atPrime_eq_map_maximalIdeal
     Ideal.map_map, hloc]
 
 end Ideal
+
+namespace IsLocalization.AtPrime
+
+/-- The quotient by a prime embeds into the residue field of a localization at that prime. -/
+theorem injective_quotientLift_residue {B L : Type*}
+    [CommRing B] [CommRing L] [IsLocalRing L] [Algebra B L]
+    (𝔭 : Ideal B) [𝔭.IsPrime] [IsLocalization.AtPrime L 𝔭]
+    (h : ∀ b ∈ 𝔭, ((IsLocalRing.residue L).comp (algebraMap B L)) b = 0) :
+    Function.Injective
+      (Ideal.Quotient.lift 𝔭 ((IsLocalRing.residue L).comp (algebraMap B L)) h) := by
+  rw [RingHom.injective_iff_ker_eq_bot, eq_bot_iff]
+  intro z hz
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective z
+  rw [RingHom.mem_ker, Ideal.Quotient.lift_mk, RingHom.comp_apply,
+    IsLocalRing.residue_eq_zero_iff, IsLocalization.AtPrime.to_map_mem_maximal_iff L 𝔭 b] at hz
+  exact Ideal.Quotient.eq_zero_iff_mem.mpr hz
+
+end IsLocalization.AtPrime

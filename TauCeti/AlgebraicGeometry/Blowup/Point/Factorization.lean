@@ -155,11 +155,11 @@ theorem exists_regular_pair_transcendental_residue_ratio_stalk_exceptional
   have : IsLocalHom bη := P.blowupToBase.isLocalHom_algebraMap_stalkAlgebraOfApplyEq hη_p
   let B := (Ideal.span {a, g}).affineBlowup a (Localization.Away a)
   let pB : PrimeSpectrum.Top B := ⟨Ideal.span {algebraMap R B a}, h𝔭⟩
-  -- The structure presheaf supplies the canonical algebra on the stalk of Spec.
-  let : Algebra B ((Spec (.of B)).presheaf.stalk pB) :=
-    by exact (inferInstance : Algebra B ((structurePresheafInCommRingCat B).stalk pB))
+  -- The presheaf of Spec is definitionally the structure presheaf used by this stalk algebra.
+  let : Algebra B ((Spec (.of B)).presheaf.stalk pB) := StructureSheaf.stalkAlgebra (R := B) pB
   have : IsLocalization.AtPrime ((Spec (.of B)).presheaf.stalk pB) pB.asIdeal :=
     StructureSheaf.IsLocalization.to_stalk (R := B) pB
+  -- Instance search cannot infer the local ring structure from this presentation of the Spec stalk.
   have : IsLocalRing ((Spec (.of B)).presheaf.stalk pB) :=
     IsLocalization.AtPrime.isLocalRing _ pB.asIdeal
   let α : P.blowup.presheaf.stalk η →+* (Spec (.of B)).presheaf.stalk pB :=

@@ -36,6 +36,14 @@ public section
 
 namespace IsLocalRing
 
+/-- The identification of the residue field with a quotient by the maximal ideal sends
+residues to quotient classes. -/
+theorem quotEquivOfEq_symm_residue {A : Type*} [CommRing A] [IsLocalRing A]
+    {I : Ideal A} (h : I = maximalIdeal A) (x : A) :
+    (Ideal.quotEquivOfEq h).symm (residue A x) = Ideal.Quotient.mk I x := by
+  rw [IsLocalRing.residue_def, Ideal.quotEquivOfEq_symm, Ideal.quotEquivOfEq_mk]
+
+
 /-- A commutative square with vertical ring isomorphisms transports finiteness of the
 induced maps on residue fields. -/
 theorem _root_.RingHom.finite_residueFieldMap_of_comm
