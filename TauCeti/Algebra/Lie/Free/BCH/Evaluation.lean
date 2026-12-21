@@ -25,6 +25,10 @@ It is defined for every pair and takes the value zero if the series is not summa
 (`TauCeti.bchSum_eq_zero_of_not_summable`). This convention makes no assertion of convergence.
 When the series is summable, it converges to `bchSum x y` (`Summable.hasSum_bchSum`).
 In a Hausdorff space any sum equals this value (`HasSum.bchSum_eq`).
+If `⁅x, y⁆` commutes with both inputs, every term of degree greater than two vanishes.
+The series then converges to `x + y + ½ ⁅x, y⁆` in any topology
+(`TauCeti.hasSum_bchSeriesTerm_of_lie_lie_eq_zero`), and this is also the value of
+`bchSum x y` (`TauCeti.bchSum_eq_of_lie_lie_eq_zero`).
 For commuting inputs only the linear term can be nonzero, so the series converges to `x + y`
 (`TauCeti.hasSum_bchSeriesTerm_of_lie_eq_zero`). In particular, `bchSum 0 y = y` and
 `bchSum x 0 = x` hold on the entire coordinate axes.
@@ -85,18 +89,23 @@ theorem bchSeriesTerm_three (x y : L) :
     bchSeriesTerm x y 3 = (1 / 12 : ℚ) • (⁅x, ⁅x, y⁆⁆ + ⁅y, ⁅y, x⁆⁆) := by
   simp [bchSeriesTerm_def]
 
+/-- If the bracket commutes with both inputs, every BCH term above degree two vanishes. -/
+theorem bchSeriesTerm_eq_zero_of_lie_lie_eq_zero {x y : L} (hx : ⁅x, ⁅x, y⁆⁆ = 0)
+    (hy : ⁅y, ⁅x, y⁆⁆ = 0) {n : ℕ} (hn : 2 < n) : bchSeriesTerm x y n = 0 := by
+  rw [bchSeriesTerm_def, ← LieHom.mem_ker]
+  apply FreeLieAlgebra.lowerCentralSeries_two_le_ker_lift hx hy
+  -- The second lower central ideal contains every homogeneous piece of degree at least three.
+  rw [← LieSubmodule.mem_toSubmodule, ← FreeLieAlgebra.degreeTail_eq_lowerCentralSeries]
+  exact DirectSum.le_degreeTail _ _ (by simpa using Nat.succ_le_of_lt hn)
+    (FreeLieAlgebra.bchTerm n).property
+
 /-- For commuting inputs every BCH term except the linear one vanishes. -/
 theorem bchSeriesTerm_eq_zero_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) {n : ℕ} (hn : n ≠ 1) :
     bchSeriesTerm x y n = 0 := by
   obtain rfl | rfl | hn' : n = 0 ∨ n = 2 ∨ 2 < n := by omega
   · exact bchSeriesTerm_zero x y
   · rw [bchSeriesTerm_two, h, smul_zero]
-  · rw [bchSeriesTerm_def, ← LieHom.mem_ker]
-    apply FreeLieAlgebra.lowerCentralSeries_two_le_ker_lift (by rw [h, lie_zero])
-      (by rw [h, lie_zero])
-    -- The second lower central ideal contains every homogeneous piece of degree at least three.
-    rw [← LieSubmodule.mem_toSubmodule, ← FreeLieAlgebra.degreeTail_eq_lowerCentralSeries]
-    exact DirectSum.le_degreeTail _ _ (by simp; omega) (FreeLieAlgebra.bchTerm n).property
+  · exact bchSeriesTerm_eq_zero_of_lie_lie_eq_zero (by rw [h, lie_zero]) (by rw [h, lie_zero]) hn'
 
 /-- With first input zero, the BCH term vanishes in every degree other than one. -/
 @[simp]
@@ -135,11 +144,29 @@ theorem bchSum_eq_zero_of_not_summable {x y : L} (h : ¬ Summable (bchSeriesTerm
     bchSum x y = 0 := by
   rw [bchSum_def, tsum_eq_zero_of_not_summable h]
 
+/-- If the bracket commutes with both inputs, the BCH value is their sum plus half the bracket. -/
+theorem bchSum_eq_of_lie_lie_eq_zero {x y : L} (hx : ⁅x, ⁅x, y⁆⁆ = 0)
+    (hy : ⁅y, ⁅x, y⁆⁆ = 0) : bchSum x y = x + y + (1 / 2 : ℚ) • ⁅x, y⁆ := by
+  rw [bchSum_def, tsum_eq_sum (s := Finset.Iic 2)]
+  · simp [← Nat.range_succ_eq_Iic, Finset.sum_range_succ]
+  · intro n hn
+    exact bchSeriesTerm_eq_zero_of_lie_lie_eq_zero hx hy (by simpa using hn)
+
+/-- If the bracket commutes with both inputs, the BCH series converges to their sum plus
+half the bracket. -/
+theorem hasSum_bchSeriesTerm_of_lie_lie_eq_zero {x y : L} (hx : ⁅x, ⁅x, y⁆⁆ = 0)
+    (hy : ⁅y, ⁅x, y⁆⁆ = 0) : HasSum (bchSeriesTerm x y) (x + y + (1 / 2 : ℚ) • ⁅x, y⁆) := by
+  rw [← bchSum_eq_of_lie_lie_eq_zero hx hy]
+  apply Summable.hasSum_bchSum
+  exact summable_of_ne_finset_zero (s := Finset.Iic 2) fun n hn =>
+    bchSeriesTerm_eq_zero_of_lie_lie_eq_zero hx hy (by simpa using hn)
+
 /-- For commuting inputs the BCH series converges to the sum of the inputs. -/
 theorem hasSum_bchSeriesTerm_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) :
     HasSum (bchSeriesTerm x y) (x + y) := by
-  simpa only [bchSeriesTerm_one] using hasSum_single (f := bchSeriesTerm x y) 1
-    (fun _ hn => bchSeriesTerm_eq_zero_of_lie_eq_zero h hn)
+  simpa only [h, smul_zero, add_zero] using
+    hasSum_bchSeriesTerm_of_lie_lie_eq_zero (x := x) (y := y) (by rw [h, lie_zero])
+      (by rw [h, lie_zero])
 
 /-- The BCH terms of two commuting elements are summable. -/
 theorem summable_bchSeriesTerm_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) :
@@ -169,8 +196,8 @@ theorem summable_bchSeriesTerm_zero_right (x : L) : Summable (bchSeriesTerm x 0)
 /-- The BCH series of two commuting elements is their sum. -/
 theorem bchSum_eq_add_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) :
     bchSum x y = x + y := by
-  rw [bchSum_def, tsum_eq_single 1 (fun _ hn => bchSeriesTerm_eq_zero_of_lie_eq_zero h hn),
-    bchSeriesTerm_one]
+  rw [bchSum_eq_of_lie_lie_eq_zero (by rw [h, lie_zero]) (by rw [h, lie_zero]), h, smul_zero,
+    add_zero]
 
 /-- Zero is a right identity for the BCH series. -/
 @[simp]
