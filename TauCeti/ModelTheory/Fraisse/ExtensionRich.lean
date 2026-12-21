@@ -26,19 +26,18 @@ extension property against itself with no countability at all. Also under cofina
 members and is covered by them. Together these give a Fraïssé limit
 (`FirstOrder.Language.isFraisseLimit_of_extensionRich`).
 
-This is the criterion through which the stage images of a direct limit of structures are shown to
-form a Fraïssé limit: there the members are the images of the stages, which need not be
-finitely generated, and a request is served at a later stage.
-
 No order on `I` is assumed, and the member receiving an extension need not contain the original
-one. The members need not be finitely generated, and the carrier may be empty. The forward
+one. The members need not be finitely generated, so the criterion applies, for instance, to the
+images of the stages of a direct limit, where an embedding of a finitely generated substructure may
+extend only into a later stage. The carrier may be empty. The forward
 direction goes through Mathlib's `isExtensionPair_iff_exists_embedding_closure_singleton_sup` and
 `isUltrahomogeneous_iff_IsExtensionPair`; the converse restricts an automorphism.
 
 ## Main definitions
 
 * `FirstOrder.Language.FGCofinal`: every finitely generated substructure lies in a member.
-* `FirstOrder.Language.ExtensionRich`: finite partial embeddings into members extend to members.
+* `FirstOrder.Language.ExtensionRich`: embeddings of finitely generated substructures into members
+  extend, along finitely generated extensions, to embeddings into members.
 
 ## Main results
 
