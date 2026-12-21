@@ -77,9 +77,10 @@ untwisted sign of `S₁` (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rota
 `sgn det (1 + P)` by the case above. The characters nontrivial on the circle carry the sign `+` on
 both sides (`TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero`).
 
-The finite covers of the orbit torus, whose return maps are the iterates of `P`, are not treated
-here, and neither is the identification of the normal operator of an actual orbit torus of a
-symplectic suspension with such a loop.
+The finite covers of the orbit torus, whose return maps are the iterates of `P`, are treated in
+`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.FiniteCoverLabel`. The identification of the
+normal operator of an actual orbit torus of a symplectic suspension with such a loop is not made
+here.
 
 ## References
 
