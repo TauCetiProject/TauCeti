@@ -57,6 +57,8 @@ away from finitely many closed points, at each of which one shows it factors thr
   quasi-finite at some point of its fibre.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_of_finite_preimage_singleton`: such a modification is
   an isomorphism near every point with finite fibre.
+* `AlgebraicGeometry.Scheme.Hom.exists_not_isClosed_of_mem_centre`: for a Noetherian source, the
+  fibre over a point of the centre contains a point which is not closed.
 * `AlgebraicGeometry.Scheme.Hom.mem_isoLocus_of_coheight_eq_one`: over a locally Noetherian
   normal integral target, it is an isomorphism near every point of codimension one.
 * `AlgebraicGeometry.Scheme.Hom.two_le_coheight_of_mem_centre`: under the same hypotheses, each
@@ -184,6 +186,20 @@ theorem mem_isoLocus_of_finite_preimage_singleton (y : Y) (hy : (f ⁻¹' {y}).F
   have : Finite (f.fiber (f x)) := (f.fiberHomeo (f x)).finite_iff.mpr hy
   exact f.mem_isoLocus_of_quasiFiniteAt
     (quasiFiniteAt_iff_isOpen_singleton_asFiber.mpr (isOpen_discrete _))
+
+/-- **The fibre over a point of the centre has a non-closed point.** For a modification with
+Noetherian reduced source and normal integral target, the fibre over a closed point of the centre
+is infinite, by Zariski's main theorem, so as a closed subset of a Noetherian scheme it contains a
+point which is not closed: the generic point of a curve contracted by `f`. Over a point which is
+not closed, no point is closed, as `f` is a closed map. -/
+theorem exists_not_isClosed_of_mem_centre [IsNoetherian X] {y : Y} (hy : y ∈ f.centre) :
+    ∃ x : X, f x = y ∧ ¬ IsClosed ({x} : Set X) := by
+  by_cases hcl : IsClosed ({y} : Set Y)
+  · by_contra! h
+    exact (f.mem_isoLocus_iff_notMem_centre.mp (f.mem_isoLocus_of_finite_preimage_singleton y
+      ((hcl.preimage f.continuous).finite_of_subset_closedPoints fun x hx ↦ h x hx))) hy
+  · obtain ⟨x, rfl⟩ := f.surjective y
+    exact ⟨x, rfl, fun hx ↦ hcl (by simpa using f.isClosedMap _ hx)⟩
 
 /-- A modification with reduced source and normal, locally Noetherian, integral target is an
 isomorphism over a neighbourhood of every point of codimension one. -/

@@ -59,6 +59,9 @@ open neighbourhood of that point.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_mem_isoLocus` and
   `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_mem_isoLocus`: over the iso locus, `f` induces
   isomorphisms of stalks and is quasi-finite.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecStalk_of_mem_isoLocus`: over the iso locus,
+  the canonical morphism from the spectrum of a local ring lifts through `f` with prescribed
+  closed point.
 * `AlgebraicGeometry.Scheme.Hom.coheight_apply_of_mem_isoLocus`: over the iso locus, `f`
   preserves the coheight of points.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_mem_isoLocus`: a morphism to an irreducible scheme
@@ -282,6 +285,23 @@ theorem isIso_stalkMap_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.iso
   ((MorphismProperty.isomorphisms CommRingCat).arrow_mk_iso_iff
     (morphismRestrictStalkMap f f.isoLocus ⟨x, hx⟩)).mp
     (((isIso_iff_isIso_stalkMap (f ∣_ f.isoLocus)).mp inferInstance).2 _)
+
+/-- **Local rings over the iso locus lift.** If `f` is an isomorphism near `f x`, the canonical
+morphism `Spec 𝒪_{Y,f x} ⟶ Y` lifts through `f` to a morphism sending the closed point to `x`. -/
+theorem exists_comp_eq_fromSpecStalk_of_mem_isoLocus (f : X ⟶ Y) {x : X}
+    (hx : f x ∈ f.isoLocus) : ∃ ℓ : Spec (Y.presheaf.stalk (f x)) ⟶ X,
+      ℓ ≫ f = Y.fromSpecStalk (f x) ∧ ℓ (IsLocalRing.closedPoint _) = x := by
+  let ℓ := f.isoLocus.fromSpecStalkOfMem (f x) hx ≫ inv (f ∣_ f.isoLocus) ≫
+    (f ⁻¹ᵁ f.isoLocus).ι
+  have hℓ : ℓ ≫ f = Y.fromSpecStalk (f x) := by
+    simp [ℓ, ← morphismRestrict_ι]
+  refine ⟨ℓ, hℓ, f.injOn_preimage_isoLocus ?_ hx ?_⟩
+  all_goals
+    have h := congr(($hℓ) (IsLocalRing.closedPoint (Y.presheaf.stalk (f x))))
+    rw [Scheme.fromSpecStalk_closedPoint] at h
+    have h' := (Scheme.Hom.comp_apply ℓ f (IsLocalRing.closedPoint _)).symm.trans h
+  · exact Set.mem_preimage.mpr (by rw [h']; exact hx)
+  · exact h'
 
 /-- A point lying over the iso locus has the same coheight as its image: the stalk map there is
 an isomorphism, and the coheight of a point is the Krull dimension of its local ring. -/
