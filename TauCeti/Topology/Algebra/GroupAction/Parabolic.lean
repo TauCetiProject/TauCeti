@@ -67,12 +67,11 @@ theorem fixedBy_eq_singleton_of_properlyDiscontinuousSMul {p : Y}
     by_contra hne
     let q' : SubMulAction.ofStabilizer G p := ⟨q, (SubMulAction.mem_ofStabilizer_iff G p).2 hne⟩
     have hmem : (⟨g, hg⟩ : stabilizer G p) ∈ stabilizer (stabilizer G p) q' := by
-      rw [SubMulAction.stabilizer_of_subMul q']
-      exact hq
+      rwa [SubMulAction.stabilizer_of_subMul q', mem_stabilizer_iff, Subgroup.mk_smul]
     have hpos := orderOf_pos (⟨⟨g, hg⟩, hmem⟩ : stabilizer (stabilizer G p) q')
     simp only [Subgroup.orderOf_mk, ho, lt_self_iff_false] at hpos
   · rintro rfl
-    exact hg
+    exact mem_stabilizer_iff.1 hg
 
 /-- The stabilizer of a parabolic point contains no loxodromic element. -/
 theorem IsParabolicPoint.not_isLoxodromic {p : Y} (hp : IsParabolicPoint G p)
