@@ -94,19 +94,16 @@ private theorem lTensor_eq_of_lTensor_mapComul {t : V ⊗[R] C} {x : V ⊗[R] W}
     (ht : (mapComul f g).lTensor V t =
       TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x)) :
     g.lTensor V t = x := by
-  let ε : D ⊗[R] W →ₗ[R] W :=
-    (TensorProduct.lid R W).toLinearMap ∘ₗ (Coalgebra.counit (R := R) (A := D)).rTensor W
-  have hg : g = ε ∘ₗ mapComul f g :=
+  have hg : g = ((TensorProduct.lid R W).toLinearMap ∘ₗ
+      (Coalgebra.counit (R := R) (A := D)).rTensor W) ∘ₗ mapComul f g :=
     LinearMap.ext fun c ↦ (lid_rTensor_counit_mapComul f g c).symm
   rw [hg, LinearMap.lTensor_comp_apply, ht]
   have hc : LinearMap.tensorComponent (Coalgebra.counit (R := R) (A := D)) ∘ₗ
-      coact (R := R) (C := D) (M := V) = LinearMap.id :=
-    by
-      ext v
-      rw [LinearMap.comp_apply, ← coactComponent_apply, coactComponent_counit]
+      coact (R := R) (C := D) (M := V) = LinearMap.id := by
+    ext v
+    rw [LinearMap.comp_apply, ← coactComponent_apply, coactComponent_counit]
   have hh := congrArg (fun e : V →ₗ[R] V ↦ e.rTensor W x) hc
   simp only [LinearMap.rTensor_id, LinearMap.id_apply] at hh
-  unfold ε
   rw [← LinearMap.rTensor_tensorComponent_assoc_symm, LinearEquiv.symm_apply_apply,
     ← LinearMap.rTensor_comp_apply]
   exact hh
