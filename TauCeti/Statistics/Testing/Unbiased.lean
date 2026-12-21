@@ -183,7 +183,7 @@ theorem integral_le_integral_of_two_tail_of_moment_eq {ν : Measure X} {T : X �
   · have h1 : k₀ * exp (η₀ * T x) + k₁ * (T x * exp (η₀ * T x)) =
         exp (η₀ * T x) * (k₀ + k₁ * T x) := by ring
     simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hfac x, h1,
-      mul_lt_mul_iff_right₀ (exp_pos (η₀ * T x))] using two_tail_lt_imp (hk (T x)) (htail x)
+      mul_lt_mul_iff_right₀ (exp_pos (η₀ * T x))] using lt_imp_of_two_tail (hk (T x)) (htail x)
   · -- The second constraint integrand `g (T e^{η₀ T})` is the moment integrand `(T g) e^{η₀ T}`.
     have e₂ (g : X → ℝ) : ∫ x, g x * (T x * exp (η₀ * T x)) ∂ν =
         ∫ x, T x * g x * exp (η₀ * T x) ∂ν :=

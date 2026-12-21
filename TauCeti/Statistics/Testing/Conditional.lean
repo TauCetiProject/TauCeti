@@ -12,6 +12,7 @@ public import TauCeti.Statistics.ExponentialFamily.Basic
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.SpecialFunctions.ExpChord
 import TauCeti.Statistics.ExponentialFamily.Completeness
 import TauCeti.Statistics.ExponentialFamily.Joint
 import TauCeti.Statistics.ExponentialFamily.LogPartition
@@ -216,7 +217,7 @@ theorem integral_le_integral_exponentialFamilyMeasure_of_two_tail_condExp_ae_eq 
       simp only [Fin.sum_univ_two, G, h, Matrix.cons_val_zero, Matrix.cons_val_one, exp_add,
         Pi.sub_apply]
       have hsub := sub_mul_sub_nonneg_of_lt_imp (hψ.nonneg x) (hψ.le_one x)
-        (two_tail_lt_imp
+        (lt_imp_of_two_tail
           (Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul δ (c₁ (S x)) (c₂ (S x)) (T x)) (htail x))
       have hfac : exp ⟪ξ, S x⟫ * k₀ (S x) * (φ x - ψ x) +
           exp ⟪ξ, S x⟫ * k₁ (S x) * (T x * φ x - T x * ψ x) =

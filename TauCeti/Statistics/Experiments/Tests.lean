@@ -503,7 +503,7 @@ theorem twoTailTest_right_of_lt {c₁ c₂ : ℝ} (h : c₁ < c₂) (γ₁ γ₂
   simp [twoTailTest_def, h.le, h.ne']
 
 @[simp]
-theorem twoTailTest_of_gt {c₁ c₂ : ℝ} (h : c₂ < c₁) (t γ₁ γ₂ : ℝ) :
+theorem twoTailTest_of_right_lt_left {c₁ c₂ : ℝ} (h : c₂ < c₁) (t γ₁ γ₂ : ℝ) :
     twoTailTest t c₁ c₂ γ₁ γ₂ = 1 := by
   simp [twoTailTest_def, h.not_ge]
 

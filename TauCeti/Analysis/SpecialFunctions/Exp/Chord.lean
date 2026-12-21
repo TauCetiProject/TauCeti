@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 
-import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Analysis.Convex.SupportingChord
 
 /-!
@@ -29,9 +27,8 @@ By convexity, the real exponential lies below its chord over an interval.
 * `Real.expChordIntercept`, `Real.expChordSlope`, `Real.expChordIntercept_def`,
   `Real.expChordSlope_def`, `Real.expChordIntercept_of_lt`, `Real.expChordIntercept_self`,
   `Real.expChordIntercept_of_gt`, `Real.expChordSlope_of_lt`, `Real.expChordSlope_self`,
-  `Real.expChordSlope_of_gt`, `Real.measurable_expChordIntercept`,
-  `Real.measurable_expChordSlope`: the intercept and slope of the piecewise affine chord of
-  `t ↦ exp (d t)` over `[c₁, c₂]`, their defining and case formulas, and their Borel measurability.
+  `Real.expChordSlope_of_gt`: the intercept and slope of the piecewise affine chord of
+  `t ↦ exp (d t)` over `[c₁, c₂]` and their defining and case formulas.
 * `Real.exp_mul_le_add_mul_and_add_mul_le_exp_mul`, `Real.exists_chord_exp_mul`: for all real `c₁`,
   `c₂`, the piecewise affine chord `t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t`
   lies above `t ↦ exp (d t)` on `[c₁, c₂]` and below it outside `(c₁, c₂)`.
@@ -185,22 +182,6 @@ theorem expChordSlope_self (d c : ℝ) :
 theorem expChordSlope_of_gt {d c₁ c₂ : ℝ} (h : c₂ < c₁) :
     expChordSlope d c₁ c₂ = 0 := by
   simp only [expChordSlope_def, h, ↓reduceIte]
-
-/-- `Real.expChordIntercept` is Borel measurable in its three arguments. -/
-@[fun_prop]
-theorem measurable_expChordIntercept {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
-    (hd : Measurable d) (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) :
-    Measurable fun x ↦ expChordIntercept (d x) (c₁ x) (c₂ x) :=
-  Measurable.ite (measurableSet_lt hc₂ hc₁) measurable_const
-    (Measurable.ite (measurableSet_lt hc₁ hc₂) (by fun_prop) (by fun_prop))
-
-/-- `Real.expChordSlope` is Borel measurable in its three arguments. -/
-@[fun_prop]
-theorem measurable_expChordSlope {α : Type*} [MeasurableSpace α] {d c₁ c₂ : α → ℝ}
-    (hd : Measurable d) (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) :
-    Measurable fun x ↦ expChordSlope (d x) (c₁ x) (c₂ x) :=
-  Measurable.ite (measurableSet_lt hc₂ hc₁) measurable_const
-    (Measurable.ite (measurableSet_lt hc₁ hc₂) (by fun_prop) (by fun_prop))
 
 /-- **Explicit chord of an exponential.** For real `d`, `c₁`, `c₂`, the piecewise affine function
 `t ↦ expChordIntercept d c₁ c₂ + expChordSlope d c₁ c₂ * t` — the secant through
