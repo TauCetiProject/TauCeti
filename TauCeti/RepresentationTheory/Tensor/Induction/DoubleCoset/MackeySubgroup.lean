@@ -490,7 +490,8 @@ theorem coeffMap_res_smoothTensorInducedDiagonalClass [Fintype I] [LinearOrder I
     (hA : ∀ a : A.obj.V, a + a = 0) (hdz : A.obj.gradedResolutionDifferential z = 0)
     (hinv : ∀ u, A.obj.gradedResolutionTopRep.ρ u z = z)
     (hz : z ∈ A.obj.gradedResolutionPiece n) :
-    ContinuousCohomology.coeffMap ((smoothTensorInducedMackeyIso U V hU r hr t s A).inv.hom ≫
+    (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U) * n)).map
+      ((smoothTensorInducedMackeyIso U V hU r hr t s A).inv.hom ≫
         ((toSmoothDiscrete R V).map (DiscreteRep.piTensorProductReindex
             (fun D ↦ DiscreteRep.tensorInduced _
           (U.isOpen_mackeySubgroup_subgroupOf V hU (r D)) (t D) ((ofSmoothDiscrete R _).obj
@@ -503,7 +504,7 @@ theorem coeffMap_res_smoothTensorInducedDiagonalClass [Fintype I] [LinearOrder I
           (U.isOpen_mackeySubgroup_subgroupOf V hU (r (e.symm i))) (t (e.symm i))
             ((ofSmoothDiscrete R _).obj ((smoothResFunctor R (mackeyToH (r (e.symm i)) U V)
               (U.continuous_mackeyToH V (r (e.symm i)))).obj A))))).hom)
-        (Fintype.card (G ⧸ U) * n) (ContinuousCohomology.res V _ (Fintype.card (G ⧸ U) * n)
+                (ContinuousCohomology.res V _ (Fintype.card (G ⧸ U) * n)
           (smoothTensorInducedDiagonalClass U hU s A hA z hz hinv hdz)) =
       (smoothTensorInducedPiResolutionContraction
         (fun i ↦ (mackeySubgroup (r (e.symm i)) U V).subgroupOf V)
