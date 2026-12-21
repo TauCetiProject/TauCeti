@@ -42,8 +42,8 @@ which are therefore smooth hypersurfaces of `T*M` when `M` has no boundary.
 * `TauCeti.CotangentBundle.continuous_norm_snd`: the norm of covectors is continuous on `T*M`.
 * `Continuous.norm_clm_trivial`: the operator norm of a continuous field of maps from `TM` to a
   finite-dimensional inner product space `F`, such as a complex-valued one-form, is continuous.
-* `TauCeti.CotangentBundle.contMDiffAt_norm_snd`: it is as smooth as the metric off the zero
-  section.
+* `TauCeti.CotangentBundle.contMDiffAt_norm_snd`: the norm of covectors is as smooth as the
+  metric off the zero section.
 * `TauCeti.CotangentBundle.mfderiv_norm_snd_vectorBundleEulerField`: the differential of the norm
   sends the Euler vector field `p ∂_p` to the norm.
 * `TauCeti.CotangentBundle.isRegularPoint_norm_snd` and
