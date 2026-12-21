@@ -103,6 +103,11 @@ as the positive (negative) index.
   restriction to a subspace of codimension `c` lowers each index of inertia by at most `c`.
 * `QuadraticForm.sigPos_eq_add_of_isCompl` and `QuadraticForm.sigNeg_eq_add_of_isCompl`: the
   indices of inertia are additive over two complementary polar-orthogonal subspaces.
+* `QuadraticForm.sigPos_eq_sigPos_restrict_add_of_orthogonal_le`,
+  `QuadraticForm.sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le` and
+  `QuadraticForm.sigPos_sub_sigNeg_restrict_of_orthogonal_le`: restriction to a subspace containing
+  its own polar-orthogonal lowers both indices of inertia by its codimension, and keeps the
+  signature (the algebraic form of Novikov additivity).
 * `LinearMap.BilinForm.sigPos_toQuadraticMap_eq_add_restrict_orthogonal` and
   `LinearMap.BilinForm.sigNeg_toQuadraticMap_eq_add_restrict_orthogonal`: for a reflexive form
   nondegenerate on `W`, the indices of inertia of `W` and `W^⊥` add up.
@@ -696,6 +701,93 @@ theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
     split_ifs <;> simp [*]
   simp only [sigNeg_weightedSumSquares, hneg, Set.ncard_ofPred, Nat.card_eq_fintype_card,
     Fintype.card_subtype, Fin.card_filter_val_lt, min_eq_right (Nat.le_add_right r q)]
+
+section Orthogonal
+
+omit [FiniteDimensional K M] in
+/-- The radical of the restriction of a quadratic form to a subspace `U` containing its own
+polar-orthogonal `U^⊥` is `U^⊥`, read in `U`. -/
+private theorem finrank_radical_restrict_of_orthogonal_le (Q : _root_.QuadraticForm K M)
+    {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
+    Module.finrank K (Q.restrict U).radical =
+      Module.finrank K (LinearMap.BilinForm.orthogonal (polarBilin Q) U) := by
+  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  have hmap :
+      (Q.restrict U).radical.map U.subtype = LinearMap.BilinForm.orthogonal (polarBilin Q) U := by
+    ext x
+    simp only [Submodule.mem_map, Submodule.subtype_apply, radical_eq_ker_polarBilin,
+      LinearMap.mem_ker, LinearMap.BilinForm.mem_orthogonal_iff, polarBilin_apply_apply,
+      LinearMap.ext_iff, LinearMap.zero_apply, Subtype.forall]
+    constructor
+    · rintro ⟨y, hy, rfl⟩ z hz
+      rw [polar_comm]
+      simpa [polar] using hy z hz
+    · intro hx
+      refine ⟨⟨x, hU ((LinearMap.BilinForm.mem_orthogonal_iff).2 fun z hz ↦ ?_)⟩, fun z hz ↦ ?_,
+        rfl⟩
+      · simpa using hx z hz
+      · have := hx z hz
+        rw [polar_comm] at this
+        simpa [polar] using this
+  rw [← hmap, Submodule.finrank_map_subtype_eq]
+
+/-- Both indices of inertia drop by the codimension of a subspace containing its own
+polar-orthogonal: the drops are at most the codimension, and their sum is twice the codimension,
+since the radical of the restriction is `U^⊥`. -/
+private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm K M)
+    {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
+    sigPos Q = sigPos (Q.restrict U) + (Module.finrank K M - Module.finrank K U) ∧
+      sigNeg Q = sigNeg (Q.restrict U) + (Module.finrank K M - Module.finrank K U) := by
+  let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
+  have hrad : Q.radical ≤ LinearMap.BilinForm.orthogonal (polarBilin Q) U := fun x hx ↦
+    (LinearMap.BilinForm.mem_orthogonal_iff).2 fun y _ ↦ by
+      rw [radical_eq_ker_polarBilin, LinearMap.mem_ker] at hx
+      rw [polarBilin_apply_apply, polar_comm, ← polarBilin_apply_apply, hx, LinearMap.zero_apply]
+  have hdim := LinearMap.BilinForm.finrank_add_finrank_orthogonal' (B := polarBilin Q) U
+  rw [← radical_eq_ker_polarBilin, inf_eq_right.2 (hrad.trans hU)] at hdim
+  have hQ := sigPos_add_sigNeg_add_radical (Q := Q)
+  have hQU := sigPos_add_sigNeg_add_radical (Q := Q.restrict U)
+  rw [finrank_radical_restrict_of_orthogonal_le Q hU] at hQU
+  have hpos := sigPos_le_sigPos_restrict_add Q U
+  have hneg := sigNeg_le_sigNeg_restrict_add Q U
+  have hUM := Submodule.finrank_le U
+  omega
+
+/-- **The algebraic lemma behind Novikov additivity.** If a subspace `U` contains its own
+polar-orthogonal `U^⊥`, then restricting a quadratic form to `U` lowers its positive index of
+inertia by exactly the codimension of `U`. The negative index drops by the same amount
+(`QuadraticForm.sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le`), so the signature is unchanged
+(`QuadraticForm.sigPos_sub_sigNeg_restrict_of_orthogonal_le`).
+
+Both drops are at most the codimension (`QuadraticForm.sigPos_le_sigPos_restrict_add`). They are
+equal to it because the radical of the restriction is `U^⊥`, whose dimension is the codimension of
+`U` plus that of the radical of the form, which lies in `U^⊥`. -/
+theorem sigPos_eq_sigPos_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm K M)
+    {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
+    sigPos Q = sigPos (Q.restrict U) + (Module.finrank K M - Module.finrank K U) :=
+  (sigPos_sigNeg_eq_restrict_add_of_orthogonal_le Q hU).1
+
+/-- If a subspace `U` contains its own polar-orthogonal `U^⊥`, then restricting a quadratic form
+to `U` lowers its negative index of inertia by exactly the codimension of `U`. -/
+theorem sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm K M)
+    {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
+    sigNeg Q = sigNeg (Q.restrict U) + (Module.finrank K M - Module.finrank K U) :=
+  (sigPos_sigNeg_eq_restrict_add_of_orthogonal_le Q hU).2
+
+/-- **Novikov additivity, algebraically.** If a subspace `U` contains its own polar-orthogonal
+`U^⊥`, the restriction of a quadratic form to `U` has the same signature as the form. For the
+intersection form of a four-manifold glued from two pieces along a closed three-manifold, `U` is
+spanned by the classes supported in either piece, and this is Novikov's additivity of the
+signature (`LinearMap.IsCobordismGluing.sigPos_sub_sigNeg_eq_add`). -/
+theorem sigPos_sub_sigNeg_restrict_of_orthogonal_le (Q : _root_.QuadraticForm K M)
+    {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
+    (sigPos (Q.restrict U) : ℤ) - sigNeg (Q.restrict U) = sigPos Q - sigNeg Q := by
+  rw [sigPos_eq_sigPos_restrict_add_of_orthogonal_le Q hU,
+    sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le Q hU]
+  push_cast
+  ring
+
+end Orthogonal
 
 end QuadraticForm
 
