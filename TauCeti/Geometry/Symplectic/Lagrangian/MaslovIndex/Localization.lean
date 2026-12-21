@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex
 import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.GraphPair
 import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Localization
 import TauCeti.Geometry.Symplectic.WittExtension
+import TauCeti.LinearAlgebra.Dual.Basis
 import TauCeti.LinearAlgebra.Matrix.Signature
 
 /-!
@@ -179,13 +180,6 @@ theorem mem_graph {hL : ω.IsLagrangian L} {hW : ω.IsIsotropic W} {hLW : IsComp
 
 variable {ι : Type*} [Fintype ι]
 
-/-- A linear form is computed from its values on a basis. -/
-private theorem sum_equivFun_mul {M : Type*} [AddCommGroup M] [Module ℝ M] (b : Basis ι ℝ M)
-    (G : M →ₗ[ℝ] ℝ) (x : M) : ∑ j, b.equivFun x j * G (b j) = G x := by
-  calc ∑ j, b.equivFun x j * G (b j) = G (∑ j, b.equivFun x j • b j) := by
-        simp only [map_sum, map_smul, smul_eq_mul]
-    _ = G x := by rw [b.sum_equivFun]
-
 /-- The coordinates of `x + w ∈ L ⊕ W` adapted to a basis `b` of `L`: the vector of `ℂ^ι` whose
 real parts are the coordinates of `x` in `b` and whose imaginary parts are the pairings
 `ω(b j, w)`. -/
@@ -211,15 +205,16 @@ private theorem im_inner_coord (hL : ω.IsLagrangian L) (hW : ω.IsIsotropic W)
     (inner ℂ (coord ω b p) (coord ω b q)).im = ω ((p.1 : V) + p.2) ((q.1 : V) + q.2) := by
   -- The left side is `∑ⱼ xⱼ ω(b j, w') - ∑ⱼ ω(b j, w) x'ⱼ = ω(x, w') - ω(x', w)`.
   have hl : (inner ℂ (coord ω b p) (coord ω b q)).im =
-      ∑ j, b.equivFun p.1 j * (ω.toBilinForm.flip q.2 ∘ₗ L.subtype) (b j) -
-        ∑ j, b.equivFun q.1 j * (ω.toBilinForm.flip p.2 ∘ₗ L.subtype) (b j) := by
+      ∑ j, b.repr p.1 j * (ω.toBilinForm.flip q.2 ∘ₗ L.subtype) (b j) -
+        ∑ j, b.repr q.1 j * (ω.toBilinForm.flip p.2 ∘ₗ L.subtype) (b j) := by
     simp only [PiLp.inner_apply, Complex.im_sum, ← Finset.sum_sub_distrib]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [coord_apply, RCLike.inner_apply, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+    simp only [coord_apply, Basis.equivFun_apply, RCLike.inner_apply, Complex.mul_im,
+      Complex.conj_re, Complex.conj_im]
     -- The linear forms `ω(·, w) ∘ ι` evaluate at `b j` to the pairings `ω(b j, w)`.
     change _ = _ * ω (b j) q.2 - _ * ω (b j) p.2
     ring
-  rw [hl, sum_equivFun_mul, sum_equivFun_mul]
+  rw [hl, b.sum_repr_mul_apply, b.sum_repr_mul_apply]
   have h₁ : ω.toBilinForm p.1 q.1 = 0 := hL.symplecticForm_apply_eq_zero p.1.property q.1.property
   have h₂ : ω.toBilinForm p.2 q.2 = 0 := isIsotropic_iff.1 hW _ p.2.property _ q.2.property
   have h₃ : ω.toBilinForm p.2 q.1 = -ω.toBilinForm q.1 p.2 := (ω.neg_eq _ _).symm
@@ -243,8 +238,8 @@ private theorem coord_injective (hL : ω.IsLagrangian L) (hLW : IsCompl L W) (b 
   have hwL : (w : V) ∈ L := by
     refine isCoisotropic_iff.1 hL.isCoisotropic _ (mem_orthogonal_iff.2 fun y hy ↦ ?_)
     calc ω y w = (ω.toBilinForm.flip (w : V) ∘ₗ L.subtype) ⟨y, hy⟩ := rfl
-      _ = ∑ j, b.equivFun ⟨y, hy⟩ j * (ω.toBilinForm.flip (w : V) ∘ₗ L.subtype) (b j) :=
-        (sum_equivFun_mul _ _ _).symm
+      _ = ∑ j, b.repr ⟨y, hy⟩ j * (ω.toBilinForm.flip (w : V) ∘ₗ L.subtype) (b j) :=
+        (b.sum_repr_mul_apply _ _).symm
       _ = 0 := Finset.sum_eq_zero fun j _ ↦ by
         simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.subtype_apply,
           LinearMap.BilinForm.flip_apply]
@@ -281,7 +276,7 @@ private theorem mulVec_toMatrix_graphForm (b : Basis ι ℝ L) (R : L →ₗ[ℝ
       = ∑ j, b.equivFun x j * ((ω.toBilinForm (b i)) ∘ₗ W.subtype ∘ₗ R) (b j) := by
         simp only [mulVec, dotProduct, LinearMap.BilinForm.toMatrix_apply, graphForm_apply]
         exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
-    _ = ω (b i) (R x) := sum_equivFun_mul _ _ _
+    _ = ω (b i) (R x) := b.sum_repr_mul_apply _ _
 
 omit [FiniteDimensional ℝ V] in
 /-- In the adapted coordinates the graph of `R : L → W` is the graph `{u + i A u}` of the Gram
@@ -315,9 +310,7 @@ omit [FiniteDimensional ℝ V] in
 /-- The Gram matrix of a symmetric form is real symmetric. -/
 private theorem isHermitian_toMatrix_graphForm (b : Basis ι ℝ L) {R : L →ₗ[ℝ] W}
     (hR : (ω.graphForm R).IsSymm) : (LinearMap.BilinForm.toMatrix b (ω.graphForm R)).IsHermitian :=
-  IsHermitian.ext fun i j ↦ by
-    simp only [LinearMap.BilinForm.toMatrix_apply, star_trivial]
-    exact hR.eq (b j) (b i)
+  isHermitian_iff_isSymm.2 ((LinearMap.BilinForm.isSymm_toMatrix_iff_isSymm b).2 hR)
 
 /-! ### The localization axiom -/
 
