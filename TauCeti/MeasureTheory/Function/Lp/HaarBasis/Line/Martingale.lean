@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line
+public import TauCeti.MeasureTheory.Function.Lp.HaarBasis.Line.Basic
 public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Measure.Trim
 
