@@ -238,7 +238,7 @@ theorem exists_path_followsPropagator (hS : Continuous S)
         exact ContinuousLinearMap.toMatrixCLM_one _))
       target' := by rw [Set.Icc.coe_one, one_mul] },
     followsPropagator_iff.2 fun t ↦ ?_⟩
-  rw [Path.coe_mk_mk, hG, ContinuousLinearMap.reindex_toMatrixCLM_basisOneI]
+  rw [Path.coe_mk_mk, hG, ContinuousLinearMap.reindex_toMatrixCLM_basisOneISum]
 
 /-- A path following the propagator of `S` is the propagator, read as real-linear maps of `ℂ`. -/
 theorem FollowsPropagator.toMatrixCLE_symm_eq {d : ℝ} {A B : GLSymplectic (Fin 1) ℝ}

@@ -55,6 +55,7 @@ theorem coe_toMatrixCLE_symm (b : Module.Basis ι 𝕜 E) (M : Matrix ι ι 𝕜
   (rfl)
 
 /-- The inverse of `ContinuousLinearMap.toMatrixCLE b` evaluates as `Matrix.toLin b b`. -/
+@[simp]
 theorem toMatrixCLE_symm_apply (b : Module.Basis ι 𝕜 E) (M : Matrix ι ι 𝕜) (x : E) :
     (toMatrixCLE b).symm M x = Matrix.toLin b b M x :=
   (rfl)

@@ -17,7 +17,7 @@ public import TauCeti.Topology.Algebra.Module.FiniteDimension.ToMatrix
 index type of symplectic `2 × 2` matrices. Read in this basis by
 `ContinuousLinearMap.toMatrixCLE TauCeti.basisOneISum`, a real-linear map `f` of `ℂ` is a matrix
 whose reindexing to `Fin 2` is the matrix of `f` in the basis `(1, i)`
-(`ContinuousLinearMap.reindex_toMatrixCLM_basisOneI`). Conversely, a matrix `M` whose
+(`ContinuousLinearMap.reindex_toMatrixCLM_basisOneISum`). Conversely, a matrix `M` whose
 reindexing to `Fin 2` is the matrix of `f` in the basis `(1, i)` is read back as `f`
 (`ContinuousLinearMap.toMatrixCLE_basisOneISum_symm_eq_of_reindex_eq`).
 -/
@@ -61,7 +61,7 @@ namespace ContinuousLinearMap
 
 /-- Reindexed to `Fin 2`, the matrix of `f` in the basis `(1, i)` indexed by `Fin 1 ⊕ Fin 1` is
 the matrix of `f` in the basis `(1, i)`. -/
-theorem reindex_toMatrixCLM_basisOneI (f : ℂ →L[ℝ] ℂ) :
+theorem reindex_toMatrixCLM_basisOneISum (f : ℂ →L[ℝ] ℂ) :
     reindex finSumFinEquiv finSumFinEquiv (toMatrixCLM TauCeti.basisOneISum f) =
       LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) := by
   ext i j
@@ -76,7 +76,7 @@ theorem toMatrixCLE_basisOneISum_symm_eq_of_reindex_eq
     (h : reindex finSumFinEquiv finSumFinEquiv M =
       LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ)) :
     (toMatrixCLE TauCeti.basisOneISum).symm M = f := by
-  rw [← f.reindex_toMatrixCLM_basisOneI, (reindex _ _).injective.eq_iff] at h
+  rw [← f.reindex_toMatrixCLM_basisOneISum, (reindex _ _).injective.eq_iff] at h
   rw [h, toMatrixCLE_symm_toMatrixCLM]
 
 /-- The matrix in the basis `(1, i)` of the map read from a matrix `M` indexed by
@@ -85,6 +85,6 @@ theorem toMatrix_toMatrixCLE_basisOneISum_symm (M : Matrix (Fin 1 ⊕ Fin 1) (Fi
     LinearMap.toMatrix basisOneI basisOneI
         (((toMatrixCLE TauCeti.basisOneISum).symm M : ℂ →L[ℝ] ℂ) : ℂ →ₗ[ℝ] ℂ) =
       reindex finSumFinEquiv finSumFinEquiv M := by
-  rw [← reindex_toMatrixCLM_basisOneI, toMatrixCLM_toMatrixCLE_symm]
+  rw [← reindex_toMatrixCLM_basisOneISum, toMatrixCLM_toMatrixCLE_symm]
 
 end ContinuousLinearMap
