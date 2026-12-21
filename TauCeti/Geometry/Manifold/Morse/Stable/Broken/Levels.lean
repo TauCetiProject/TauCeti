@@ -16,7 +16,8 @@ pseudo-gradient `X`. The compactified space of trajectories from `p` to `r` is r
 records of broken trajectories on a family of levels `c`
 (`TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectoryRecords`): the families of their points on
 these levels. This file shows that the realization does not depend on the levels, as long as they
-are dense between `f r` and `f p` and avoid the critical values.
+are dense between `f r` and `f p` and avoid the critical values. Such levels exist for every Morse
+function on a compact manifold (`TauCeti.IsMorse.exists_levels`).
 
 A record `w` on the levels `c` determines the point of its broken trajectory on every level `a`
 (`TauCeti.IsAdaptedPseudoGradient.morseLevelPoint`), continuously in `w` and `a`. Reading these
@@ -49,6 +50,9 @@ their faces, and twisting chain systems are carried along it.
 
 ## Main results
 
+* `TauCeti.IsMorse.exists_levels`: a countable family of levels avoiding the critical values and
+  dense between them.
+
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseLevelPoint_morseBrokenTrajectoryRecordsHomeomorph`,
@@ -75,6 +79,22 @@ open Set
 open scoped ContDiff Manifold
 
 namespace TauCeti
+
+/-- **Levels for the trajectory spaces.** For a Morse function on a compact manifold, some countable
+family of levels `c` avoids the critical values and is dense between any two of them, as the
+trajectory spaces `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpace` require: the
+rationals that are not critical values
+(`TauCeti.IsMorse.exists_countable_dense_forall_apply_notMem`). -/
+theorem IsMorse.exists_levels {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+    [IsManifold I 1 M] [CompactSpace M] {f : M → ℝ} (hf : IsMorse I f) :
+    ∃ (ι : Type) (_ : Countable ι) (c : ι → ℝ), (∀ i (x : criticalPoints I f), c i ≠ f x) ∧
+      ∀ x y : criticalPoints I f, Ioo (f y) (f x) ⊆ closure (range c) := by
+  obtain ⟨L, hLc, hLd, hL⟩ := hf.exists_countable_dense_forall_apply_notMem
+  refine ⟨L, hLc.to_subtype, Subtype.val, fun i x h ↦ hL x x.property (h ▸ i.property),
+    fun _ _ ↦ ?_⟩
+  rw [Subtype.range_coe, hLd.closure_eq]
+  exact subset_univ _
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]

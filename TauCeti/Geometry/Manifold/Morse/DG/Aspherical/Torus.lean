@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.DG.Aspherical.Prod
 public import TauCeti.Geometry.Manifold.Morse.DG.Circle.GroupAlgebra
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.HigherHomotopy
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Levels
 import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.IndexTwo
 
 /-!
@@ -56,7 +57,9 @@ This file puts the two together.
 Over the integers the twisting chain systems with the signs exist on the torus as well
 (`IsMorseSmale.exists_twistingChainSystem_zeroEquiv_chain_eq_trajectorySign`), but integral
 representing cell chain systems on its Latour cells are not constructed here, so over `ℤ` the
-cell chain system remains a hypothesis.
+cell chain system remains a hypothesis. The levels `c` on which the torus theorems record the
+trajectories exist for every Morse function on a compact manifold (`TauCeti.IsMorse.exists_levels`),
+and the circle factors above take theirs from there.
 
 The lemmas named without namespace above are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 
@@ -95,19 +98,6 @@ namespace TauCeti
 local instance morseDGAsphericalTorusTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 namespace IsAdaptedPseudoGradient
-
-/-- Levels for the height function of the circle: every real number other than its critical
-values `1` and `-1`. They avoid the critical values and are dense between them. -/
-private theorem exists_levels_circleCos :
-    ∃ (ι : Type) (c : ι → ℝ), (∀ i (x : criticalPoints 𝓘(ℝ) circleCos), c i ≠ circleCos x) ∧
-      ∀ x y : criticalPoints 𝓘(ℝ) circleCos, Ioo (circleCos y) (circleCos x) ⊆ closure (range c) :=
-  ⟨↥(({1}ᶜ \ {-1} : Set ℝ)), Subtype.val, fun i x ↦ by
-    rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit x with rfl | rfl
-    · simpa using i.property.1
-    · simpa using i.property.2,
-    fun _ _ ↦ by
-      rw [Subtype.range_coe, ((dense_compl_singleton 1).sdiff_singleton (-1)).closure_eq]
-      exact subset_univ _⟩
 
 attribute [local instance low] chartedSpaceProd
 
@@ -205,7 +195,7 @@ theorem exists_twistedDifferential_barraudCorneaCocycle_prod_circleCos_eq
         (trivialGrading R (MonoidAlgebra R (FundamentalGroup (Y₁ × AddCircle (2 * π)) (y₁, 0))))
         0 w = v := by
   -- A representing chain system of the circle, on levels of its own.
-  obtain ⟨ι₂, c₂, hc₂, hdense₂⟩ := exists_levels_circleCos
+  obtain ⟨ι₂, -, c₂, hc₂, hdense₂⟩ := isMorse_circleCos.exists_levels
   have hYs := hX'.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)
   obtain ⟨S₂, hS₂⟩ := hX'.exists_twistingChainSystem_circleCos hdense₂ hc₂ (R := R) 𝔬'
   obtain ⟨r, hr₁, hr₂⟩ := hX'.exists_zeroEquiv_chain_circleCos_eq hdense₂ hc₂ 𝔬' S₂ hS₂
@@ -219,9 +209,9 @@ theorem exists_twistedDifferential_barraudCorneaCocycle_prod_circleCos_eq
       rcases eq_circleCosMaxCrit_or_eq_circleCosMinCrit x with rfl | rfl
       · exact hX'.loopChainAugmentation_barraudCorneaCocycle_m_circleCos hdense₂ hθ₂ hc₂ S₂ hr₁ hr₂
       · rw [TwistingCocycle.m_self, map_zero])
-    (fun _ hv hε ↦
-      exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circleCos_of_homotopicRel
-        hX' hdense₂ hθ₂ hc₂ S₂ hθ₂' (by simp) hr₁ hr₂ (r.isUnit.map (Int.castRingHom R)) hv hε)
+    (fun _ ↦
+      exists_twistedDifferential_map_loopChainToGroupAlgebraDGAlgHom_eq_circleCos_of_trajectorySign
+        hX' hdense₂ hθ₂ hc₂ hθ₂' 𝔬' S₂ fun hxy w ↦ hS₂ _ _ hxy w)
     v hv hvq
 
 end GroupAlgebra
@@ -343,7 +333,7 @@ theorem exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_pr
           (hf.comp_fst_add_comp_snd_chartedSpaceProd isMorse_circleCos) hc hdense hθ K Γ p u' +
         cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
   -- A representing chain system of the circle, on levels of its own.
-  obtain ⟨ι₂, c₂, hc₂, hdense₂⟩ := exists_levels_circleCos
+  obtain ⟨ι₂, -, c₂, hc₂, hdense₂⟩ := isMorse_circleCos.exists_levels
   have hYs := hX'.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)
   obtain ⟨S₂, hS₂⟩ := hX'.exists_twistingChainSystem_circleCos hdense₂ hc₂ (R := R) 𝔬'
   exact hXs.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_prod hYs hf
@@ -469,7 +459,7 @@ theorem
           K Γ p u' +
         cubicalChainModuleDifferential (MooreReplacement p) K R w' = w := by
   -- A representing chain system of the first factor, on levels of its own.
-  obtain ⟨ι₁, c₁, hc₁, hdense₁⟩ := exists_levels_circleCos
+  obtain ⟨ι₁, -, c₁, hc₁, hdense₁⟩ := isMorse_circleCos.exists_levels
   obtain ⟨S₁, hS₁⟩ := hX₁.exists_twistingChainSystem_circleCos hdense₁ hc₁ (R := R) 𝔬₁
   have hXs₁ := hX₁.isMorseSmale_of_finrank_eq_one isMorse_circleCos (Module.finrank_self ℝ)
   exact hXs₁.exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_prod_circleCos
@@ -546,18 +536,8 @@ theorem exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_circ
   -- and over `k` the Latour cells, of index at most two, carry a representing cell chain system.
   obtain ⟨μ, hμ, S, hS, hsign⟩ := h.exists_isRepresenting_of_morseOrientation hf hc hdense
     (𝔬₁.prod 𝔬₂ hX₁.mdifferentiable hX₂.mdifferentiable) (fun x y ↦ by have := hind x; omega) k
-  obtain ⟨ν, hν, Γ, hΓ⟩ := h.exists_cellChainSystem_isRepresenting_of_subsingleton_units hf hc
-    hdense k hμ hS
-    (fun x _ ↦ h.nonempty_chartedSpace_morseLatourCellBoundary hf hc hdense (hind x)
-      fun _ ↦ by omega)
-    fun x hx ↦ by
-      have := hind x
-      obtain h₁ | h₂ : manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
-          (x : AddCircle (2 * π) × AddCircle (2 * π)) = 1 ∨
-        manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCos ∘ Prod.fst + circleCos ∘ Prod.snd)
-          (x : AddCircle (2 * π) × AddCircle (2 * π)) = 2 := by omega
-      · exact h.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one hf hc h₁ (hdense x)
-      · exact h.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_two hf hc hdense h₂
+  obtain ⟨ν, hν, Γ, hΓ⟩ :=
+    h.exists_cellChainSystem_isRepresenting_of_le_two hf hc hdense k hind hμ hS
   refine ⟨S, Γ, fun hW τ Z _ p u w hu hw ↦ ?_⟩
   -- The class of the Latour cell of the minimum `(π, π)`, of index `0`, has degree `0`.
   set q := (criticalPointsCompFstAddCompSndEquiv circleCos circleCos hX₁.mdifferentiable
