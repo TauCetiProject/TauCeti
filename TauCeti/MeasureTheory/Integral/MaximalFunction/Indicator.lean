@@ -14,18 +14,14 @@ public import TauCeti.MeasureTheory.Integral.MaximalFunction
 import TauCeti.MeasureTheory.Integral.Average.Indicator
 import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.OuterMeasure.Basic
--- `Mathlib.Analysis.SpecialFunctions.NonIntegrable` is imported privately: it supplies
--- `not_integrableOn_Ioi_inv`, used only inside the proof that the maximal function of the
--- indicator is not integrable.
-import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 -- `TauCeti.MeasureTheory.Integral.Lebesgue.Indicator` is imported privately: it supplies
 -- `MeasureTheory.lintegral_enorm_rpow_indicator_one`, used only inside the lower bound on the
 -- strong type constant.
 import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
--- `TauCeti.Analysis.SpecialFunctions.Pow.Integral` is imported privately: it supplies
--- `TauCeti.lintegral_ofReal_rpow_Ioi_of_lt`, used only inside the computation of the `Lᵖ` norms.
+-- The divergence of the scaled reciprocal gives the lower bound at the endpoint.
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+-- The power integral computes the Lᵖ norms for p > 1.
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # The maximal function of the indicator of an interval
@@ -192,10 +188,6 @@ theorem lintegral_maximalFunction_indicator_Icc_eq_top (hab : a < b) :
   set c := max b |a|
   set k := (b - a) / 4
   have hk : 0 < k := by positivity [sub_pos.2 hab]
-  have hc : 0 < c := by
-    rcases le_or_gt b 0 with hb | hb
-    · exact lt_max_of_lt_right (abs_pos.2 (by linarith))
-    · exact lt_max_of_lt_left hb
   have hle : ∫⁻ x in Ioi c, ENNReal.ofReal (k * x⁻¹) ≤
       ∫⁻ x, maximalFunction volume ((Icc a b).indicator (1 : ℝ → ℝ)) x := by
     refine (lintegral_mono_ae ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall
@@ -206,14 +198,8 @@ theorem lintegral_maximalFunction_indicator_Icc_eq_top (hab : a < b) :
     refine ENNReal.ofReal_le_ofReal ?_
     rw [← div_eq_mul_inv, div_div]
     exact div_le_div_of_nonneg_left (by linarith) (by linarith) (by linarith)
-  by_contra h
-  have hint : IntegrableOn (fun x : ℝ => k * x⁻¹) (Ioi c) :=
-    ⟨(measurable_const.mul measurable_inv).aestronglyMeasurable,
-      (hasFiniteIntegral_iff_ofReal ((ae_restrict_iff' measurableSet_Ioi).2
-        (.of_forall fun x hx => by have : 0 < x := hc.trans hx; positivity))).2
-        (hle.trans_lt (lt_top_iff_ne_top.2 h))⟩
-  exact not_integrableOn_Ioi_inv (a := c) (by
-    simpa [IntegrableOn, inv_mul_cancel_left₀ hk.ne'] using hint.const_mul k⁻¹)
+  rw [restrict_Ioi_eq_restrict_Ici, lintegral_Ici_ofReal_mul_inv_eq_top hk] at hle
+  exact top_unique hle
 
 /-- For `0 < t ≤ 1 / 2`, the set where the maximal function of the indicator of `[a, b]` exceeds
 `t` is the open interval of half-length `(1 - t) (b - a) / (2 t)` about the midpoint of

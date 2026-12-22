@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Completion
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Basic
 public import TauCeti.Analysis.Normed.Operator.Completion
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Topology.UniformSpace.Completion
 
 /-!
@@ -22,7 +23,9 @@ product `E ⊗[𝕜] F` the inner product with `⟪x ⊗ₜ y, x' ⊗ₜ y'⟫ =
 space, whether or not `E` and `F` are complete. This file develops the core API and bounded
 operators on it.
 
-* The pure tensors `x ⊗ₜ y` span a dense subspace (`TensorProduct.dense_span_coe_tmul`), so a
+* The pure tensors `x ⊗ₜ y` span a dense subspace (`TensorProduct.dense_span_coe_tmul`), as do
+  those with `x` and `y` in families spanning dense subspaces of the factors
+  (`TensorProduct.dense_span_coe_tmul_of_dense_span`), so a
   bounded (semi)linear operator out of `E ⊗̂ F` is determined by its values on them
   (`TensorProduct.completion_ext`, `TensorProduct.completion_ext_iff`), a vector
   orthogonal to all of them vanishes (`TensorProduct.eq_zero_of_forall_inner_coe_tmul`), vectors
@@ -125,6 +128,31 @@ theorem dense_span_coe_tmul :
     simp
   exact h ▸ Completion.denseRange_coe.topologicalClosure_map_submodule
     (top_unique (Submodule.le_topologicalClosure _))
+
+/-- The pure tensors `f a ⊗ₜ g b` of vectors of families `f` in `E` and `g` in `F` that span dense
+subspaces span a dense subspace of the completed tensor product of `E` and `F`. -/
+theorem dense_span_coe_tmul_of_dense_span {α β : Type*} {f : α → E} {g : β → F}
+    (hf : (Submodule.span 𝕜 (Set.range f)).topologicalClosure = ⊤)
+    (hg : (Submodule.span 𝕜 (Set.range g)).topologicalClosure = ⊤) :
+    (Submodule.span 𝕜 (Set.range fun p : α × β ↦
+      ((f p.1 ⊗ₜ[𝕜] g p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))).topologicalClosure = ⊤ := by
+  set S := (Submodule.span 𝕜 (Set.range fun p : α × β ↦
+    ((f p.1 ⊗ₜ[𝕜] g p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))).topologicalClosure
+  have hS : IsClosed (S : Set (Completion (E ⊗[𝕜] F))) := Submodule.isClosed_topologicalClosure _
+  -- First `x ⊗ₜ g b ∈ S` for every `x`, then `x ⊗ₜ y ∈ S` for all `x` and `y`, by continuity of
+  -- `x ↦ x ⊗ₜ g b`, resp. `y ↦ x ⊗ₜ y`, since `f`, resp. `g`, has dense span.
+  have hmem (x : E) (y : F) : ((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ∈ S :=
+    (Completion.toComplL ∘L mkL 𝕜 E F x).continuous.apply_mem_of_dense_span
+      (Submodule.dense_iff_topologicalClosure_eq_top.2 hg) hS (by
+        rintro _ ⟨b, rfl⟩
+        exact (Completion.toComplL ∘L (mkL 𝕜 E F).flip (g b)).continuous.apply_mem_of_dense_span
+          (Submodule.dense_iff_topologicalClosure_eq_top.2 hf) hS (by
+            rintro _ ⟨a, rfl⟩
+            exact Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(a, b), rfl⟩)) x) y
+  rw [eq_top_iff, ← dense_span_coe_tmul 𝕜 E F]
+  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hS
+  rintro _ ⟨⟨x, y⟩, rfl⟩
+  exact hmem x y
 
 /-- Two continuous semilinear maps from the completed tensor product of `E` and `F` to a Hausdorff
 space agree when they agree on pure tensors. -/
@@ -428,6 +456,11 @@ theorem eq_rTensorCompletion_iff {f : E →L[𝕜] E'}
 theorem norm_rTensorCompletion_le (f : E →L[𝕜] E') : ‖f.rTensorCompletion F‖ ≤ ‖f‖ :=
   (norm_completion _).trans_le (norm_rTensor_le _ _)
 
+/-- The amplification `f ⊗ 1` satisfies `‖(f ⊗ 1) w‖ ≤ ‖f‖ ‖w‖`. -/
+theorem norm_rTensorCompletion_apply_le (f : E →L[𝕜] E') (w : Completion (E ⊗[𝕜] F)) :
+    ‖f.rTensorCompletion F w‖ ≤ ‖f‖ * ‖w‖ :=
+  (f.rTensorCompletion F).le_of_opNorm_le (norm_rTensorCompletion_le f) w
+
 /-- The amplification `f ⊗ 1` to a nonzero space `F` has the same norm as `f`. -/
 @[simp]
 theorem norm_rTensorCompletion [Nontrivial F] (f : E →L[𝕜] E') :
@@ -547,6 +580,11 @@ theorem eq_lTensorCompletion_iff {g : F →L[𝕜] F'}
 /-- The amplification `1 ⊗ g` has norm at most `‖g‖`. -/
 theorem norm_lTensorCompletion_le (g : F →L[𝕜] F') : ‖g.lTensorCompletion E‖ ≤ ‖g‖ :=
   (norm_completion _).trans_le (norm_lTensor_le _ _)
+
+/-- The amplification `1 ⊗ g` satisfies `‖(1 ⊗ g) w‖ ≤ ‖g‖ ‖w‖`. -/
+theorem norm_lTensorCompletion_apply_le (g : F →L[𝕜] F') (w : Completion (E ⊗[𝕜] F)) :
+    ‖g.lTensorCompletion E w‖ ≤ ‖g‖ * ‖w‖ :=
+  (g.lTensorCompletion E).le_of_opNorm_le (norm_lTensorCompletion_le g) w
 
 /-- The amplification `1 ⊗ g` from a nonzero space `E` has the same norm as `g`. -/
 @[simp]

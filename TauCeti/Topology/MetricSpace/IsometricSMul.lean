@@ -33,6 +33,8 @@ as for `ℂ_p`.
 For a group acting by isometries, `TauCeti.dist_conj_smul` computes the displacement of a point
 `y` by a conjugate `σ g σ⁻¹`: it is the displacement of `σ⁻¹ • y` by `g`.
 The product and commutator displacement bounds control short elements of isometric actions.
+In a commutative group with isometric right translation, `TauCeti.dist_add_sub_eq` records that
+translating by `c - c₀` preserves distances to `c₀` and `c`.
 `Metric.injOn_eball_of_forall_add_le_edist_smul` gives ball injectivity for maps whose fibers
 are contained in the orbits when every nonidentity displacement bounds the doubled radius.
 
@@ -101,7 +103,7 @@ instance continuousSMul_of_isIsometricSMul {X : Type*} [TopologicalSpace M] [Pse
     [SMul M X] [IsIsometricSMul M X] [ContinuousSMul M X] : ContinuousSMul M (Completion X) := by
   -- the orbit maps of the dense set of points of `X` are continuous, and each `c • ·` is
   -- `1`-Lipschitz
-  refine ⟨continuous_prod_of_dense_continuous_lipschitzWith' _ 1 (denseRange_coe (α := X))
+  refine ⟨continuous_prod_of_dense_continuous_lipschitzWith' _ 1 (denseRange_coe (X := X))
     (fun c ↦ (isometry_smul (Completion X) c).lipschitzWith) ?_⟩
   rintro _ ⟨y, rfl⟩
   simp_rw [← coe_smul]
@@ -162,5 +164,12 @@ theorem dist_commutatorElement_smul_le {G Y : Type*} [Group G] [PseudoMetricSpac
   rw [dist_inv] at h₁ h₂
   rw [commutatorElement_def]
   linarith
+
+/-- The translation by `c - c₀`, which takes `c₀` to `c`, preserves distances: the distance from
+`x + (c - c₀)` to `c` is the distance from `x` to `c₀`. -/
+theorem dist_add_sub_eq {E : Type*} [AddCommGroup E] [PseudoMetricSpace E]
+    [IsIsometricVAdd Eᵃᵒᵖ E] (x c c₀ : E) :
+    dist (x + (c - c₀)) c = dist x c₀ := by
+  rw [← dist_add_right x c₀ (c - c₀), add_sub_cancel]
 
 end TauCeti

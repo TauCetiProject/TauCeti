@@ -47,27 +47,8 @@ private theorem hasWeight_bosonField (b : Module.Basis ι R H) (B : LinearMap.Bi
     (h : H) : HasWeight (signedWeightPiece b) 1 (bosonField B h) := by
   apply hasWeight_def.mpr
   intro q n p hp
-  rw [ncoeff_bosonField]
-  cases n with
-  | ofNat n =>
-    cases n with
-    | zero => simp [modeOperator_zero]
-    | succ j =>
-      rw [Int.ofNat_eq_natCast, Nat.cast_succ, modeOperator_natCast_add_one_apply]
-      have hw : q + 1 - ((j : ℤ) + 1) - 1 = q - j - 1 := by ring
-      rw [hw]
-      exact annihilation_mem_signedWeightPiece b B j h hp
-  | negSucc j =>
-    have hn : Int.negSucc j = -(j : ℤ) - 1 := by omega
-    rw [hn, modeOperator_neg_natCast_sub_one_apply]
-    apply (mem_signedWeightPiece b).mpr
-    rw [map_mul]
-    have hh := ι_single_mem_weightPiece b j h
-    have hhZ := (mem_signedWeightPiece b).mp
-      ((signedWeightPiece_natCast b (j + 1)).symm ▸ hh)
-    convert hhZ.mul ((mem_signedWeightPiece b).mp hp) using 1
-    push_cast
-    ring
+  rw [ncoeff_bosonField, show q + 1 - n - 1 = q - n by ring]
+  exact b.modeOperator_mem_signedWeightPiece B n h hp
 
 variable [HasUniqueDiv (HeisenbergFockSpace R H)]
 

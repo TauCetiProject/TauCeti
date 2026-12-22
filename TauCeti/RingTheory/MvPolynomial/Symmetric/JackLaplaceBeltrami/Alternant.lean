@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basic
+import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
+
+/-!
+# The alternant form of the Laplace–Beltrami operator
+
+Let `a_β` be the alternant of the exponents `β` in the variables `x₀, …, x_{N-1}`, and let
+`a_δ = ∏_{i < j} (xⱼ - xᵢ)` be the Vandermonde alternant, for `δ = (0, 1, …, N - 1)`. For a
+symmetric polynomial `f = ∑ᵢ cᵢ x^{dᵢ}` over a commutative ring, Stanley's operator `D(α)`
+(`TauCeti.Jack.laplaceBeltrami`) satisfies
+
+`a_δ · D(α) f = ∑ᵢ cᵢ (α ∑ⱼ (dᵢⱼ choose 2) + ∑ⱼ j dᵢⱼ) a_{δ + dᵢ}`.
+
+This is the counterpart for `D(α)` of the alternant form of Macdonald's difference operators
+(`TauCeti.Macdonald.algebraMap_alternant_mul_difference_sum_monomial`), and lets the two operators
+be compared coefficient by coefficient.
+
+The derivation `∑ᵢ (xᵢ² ∂ᵢ f) ∂ᵢ` multiplies `xⱼ - xᵢ` by the divided difference `Δᵢⱼ (xᵢ² ∂ᵢ f)`,
+so it multiplies `a_δ` by the first-order part `∑_{i < j} Δᵢⱼ (xᵢ² ∂ᵢ f)` of `D(α) f`. No
+denominators occur, and the coefficient ring may have zero divisors.
+
+## Main results
+
+* `TauCeti.Jack.alternant_mul_sum_sum_demazure`: for symmetric `f`, the product of `a_δ` and the
+  first-order part of `D(α) f` is `∑ᵢ (xᵢ ∂ᵢ a_δ) (xᵢ ∂ᵢ f)`.
+* `TauCeti.Jack.alternant_mul_laplaceBeltrami_sum_monomial`: the alternant form of `D(α)`.
+
+## References
+
+* I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
+  1995, Chapter VI, §3, Example 3, pp. 319–320: the Jack differential operators written as
+  antisymmetrizations divided by `a_δ`.
+* R. P. Stanley, *Some combinatorial properties of Jack symmetric functions*, Adv. Math. 77
+  (1989), 76–115, §3, for the operator `D(α)`.
+-/
+
+public section
+
+open MvPolynomial Finset
+
+namespace TauCeti.Jack
+
+variable {R : Type*} [CommRing R] {N : ℕ}
+
+/-- **The first-order part of `D(α)` in alternant form**: for a symmetric polynomial `f`, the
+product of the Vandermonde alternant `a_δ` and `∑_{i < j} Δᵢⱼ (xᵢ² ∂ᵢ f)`, the part of `D(α) f` that
+does not involve `α`, is `∑ᵢ (xᵢ ∂ᵢ a_δ) (xᵢ ∂ᵢ f)`. -/
+theorem alternant_mul_sum_sum_demazure {f : MvPolynomial (Fin N) R} (hf : f.IsSymmetric) :
+    TauCeti.alternant (Fin N) R (fun j ↦ j) *
+        ∑ i, ∑ j ∈ Ioi i, (if h : i = j then 0 else demazure R h (X i ^ 2 * pderiv i f)) =
+      ∑ i, X i * pderiv i (TauCeti.alternant (Fin N) R fun j ↦ j) * (X i * pderiv i f) := by
+  -- The derivation `D = ∑ᵢ (xᵢ² ∂ᵢ f) ∂ᵢ` multiplies `xⱼ - xᵢ` by `Δᵢⱼ (xᵢ² ∂ᵢ f)`.
+  let D : Derivation R (MvPolynomial (Fin N) R) (MvPolynomial (Fin N) R) :=
+    mkDerivation R fun i ↦ X i ^ 2 * pderiv i f
+  have hD (i j : Fin N) (h : i ≠ j) :
+      D (X j - X i) = (X j - X i) * demazure R h (X i ^ 2 * pderiv i f) := by
+    have := X_sub_X_mul_demazure h (X i ^ 2 * pderiv i f)
+    rw [hf.rename_X_pow_mul_pderiv, Equiv.swap_apply_left] at this
+    simp only [D, map_sub, mkDerivation_X]
+    linear_combination this
+  have hsum : ∑ i, X i * pderiv i (TauCeti.alternant (Fin N) R fun j ↦ j) * (X i * pderiv i f) =
+      D (TauCeti.alternant (Fin N) R fun j ↦ j) := by
+    rw [derivation_apply_eq_sum]
+    refine sum_congr rfl fun i _ ↦ ?_
+    simp only [D, mkDerivation_X, smul_eq_mul]
+    ring
+  rw [hsum, alternant_fin_val_eq_vandermonde, prod_sigma', sum_sigma', Derivation.leibniz_prod,
+    mul_sum]
+  refine sum_congr rfl fun p hp ↦ ?_
+  have h : p.1 ≠ p.2 := (mem_Ioi.1 (mem_sigma.1 hp).2).ne
+  rw [dite_eq_right h, hD _ _ h, smul_eq_mul, ← mul_assoc, prod_erase_mul _ _ hp]
+
+/-- **The alternant form of the Laplace–Beltrami operator**: for a symmetric polynomial
+`f = ∑_{i ∈ s} cᵢ x^{dᵢ}`,
+`a_δ · D(α) f = ∑_{i ∈ s} cᵢ (α ∑ⱼ (dᵢⱼ choose 2) + ∑ⱼ j dᵢⱼ) a_{δ + dᵢ}`, where `a_δ` is the
+Vandermonde alternant of the exponents `δ = (0, 1, …, N - 1)`. The monomials need not be
+distinct. -/
+theorem alternant_mul_laplaceBeltrami_sum_monomial (α : R) {ι : Type*} (s : Finset ι)
+    (d : ι → Fin N →₀ ℕ) (c : ι → R) (hf : (∑ i ∈ s, monomial (d i) (c i)).IsSymmetric) :
+    TauCeti.alternant (Fin N) R (fun j ↦ j) *
+        laplaceBeltrami α (∑ i ∈ s, monomial (d i) (c i)) =
+      ∑ i ∈ s, (c i * (α * ∑ j, ((d i j).choose 2 : R) + ∑ j : Fin N, (j * d i j : R))) •
+        TauCeti.alternant (Fin N) R fun j ↦ j + d i j := by
+  -- The second-order part of `D(α)` multiplies each monomial `x^d` by `∑ⱼ (dⱼ choose 2)`.
+  have h₂ : ∑ j, X j ^ 2 * hasseDeriv (Finsupp.single j 2) (∑ i ∈ s, monomial (d i) (c i)) =
+      ∑ i ∈ s, monomial (d i) (c i * ∑ j, ((d i j).choose 2 : R)) := by
+    simp only [map_sum, mul_sum, X_pow_mul_hasseDeriv_single_monomial]
+    rw [sum_comm]
+    simp only [smul_monomial, nsmul_eq_mul, mul_comm (c _)]
+  have hsymm := hf.sum_X_pow_mul_hasseDeriv_single 2
+  rw [h₂] at hsymm
+  -- The first-order part, before antisymmetrization, pairs `x^δ` with the monomials `x^d`.
+  set δ : Fin N →₀ ℕ := Finsupp.equivFunOnFinite.symm fun j ↦ j with hδ
+  have hδj (j : Fin N) : δ j = j := by rw [hδ, Finsupp.equivFunOnFinite_symm_apply_apply]
+  have hδd (i : ι) : ⇑(δ + d i) = fun j : Fin N ↦ (j : ℕ) + d i j := by
+    ext j
+    rw [add_apply, hδj]
+  have h₁ : ∑ j, X j * pderiv j (monomial δ (1 : R)) *
+        (X j * pderiv j (∑ i ∈ s, monomial (d i) (c i))) =
+      ∑ i ∈ s, monomial (δ + d i) (c i * ∑ j : Fin N, (j * d i j : R)) := by
+    simp only [map_sum, mul_sum, X_mul_pderiv_monomial]
+    rw [sum_comm]
+    refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+    simp only [smul_monomial, monomial_mul_monomial, nsmul_eq_mul, mul_one]
+    rw [hδj]
+    congr 1
+    ring
+  have halt : TauCeti.alternant (Fin N) R (fun j ↦ j) =
+      antisymmetrization (Fin N) R (monomial δ 1) := by
+    simp [antisymmetrization_monomial, hδ]
+  -- Both parts of `a_δ · D(α) f`, expanded in alternants.
+  have hsecond : TauCeti.alternant (Fin N) R (fun j ↦ j) *
+        (α • ∑ j, X j ^ 2 * hasseDeriv (Finsupp.single j 2) (∑ i ∈ s, monomial (d i) (c i))) =
+      ∑ i ∈ s, (c i * (α * ∑ j, ((d i j).choose 2 : R))) •
+        TauCeti.alternant (Fin N) R fun j ↦ j + d i j := by
+    rw [h₂, mul_smul_comm, mul_comm, sum_monomial_mul_alternant s d _ hsymm, smul_sum]
+    simp only [smul_smul, mul_left_comm α]
+  have hfirst : ∑ j, X j * pderiv j (TauCeti.alternant (Fin N) R fun j ↦ j) *
+        (X j * pderiv j (∑ i ∈ s, monomial (d i) (c i))) =
+      ∑ i ∈ s, (c i * ∑ j : Fin N, (j * d i j : R)) •
+        TauCeti.alternant (Fin N) R fun j ↦ j + d i j := by
+    rw [halt, ← antisymmetrization_sum_X_mul_pderiv_mul_of_isSymmetric hf, h₁, map_sum]
+    simp only [antisymmetrization_monomial, hδd, smul_eq_C_mul]
+  rw [laplaceBeltrami_apply, mul_add, alternant_mul_sum_sum_demazure hf, hsecond, hfirst]
+  simp only [← sum_add_distrib, ← add_smul, ← mul_add]
+
+end TauCeti.Jack

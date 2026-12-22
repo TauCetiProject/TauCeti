@@ -381,6 +381,17 @@ theorem volume_dyadicCube_ne_top (k : ℤ) (m : ι → ℤ) : volume (dyadicCube
   rw [volume_dyadicCube]
   exact ENNReal.ofReal_ne_top
 
+/-- The sum of the real volumes of a pairwise disjoint family of dyadic cubes equals the real
+volume of their union. -/
+theorem tsum_volume_real_dyadicCube {T : Set (ℤ × (ι → ℤ))}
+    (hdisj : T.PairwiseDisjoint (fun p => dyadicCube p.1 p.2)) :
+    (∑' p : T, volume.real (dyadicCube p.val.1 p.val.2)) =
+      volume.real (⋃ p ∈ T, dyadicCube p.1 p.2) := by
+  have h1 := measure_biUnion (μ := volume) (Set.to_countable T) hdisj
+    (fun p _ => measurableSet_dyadicCube p.1 p.2)
+  rw [Measure.real_def, h1, ENNReal.tsum_toReal_eq (fun p => volume_dyadicCube_ne_top _ _)]
+  rfl
+
 /-- Passing to the next dyadic level multiplies the volume of a cube by `2ⁿ`. -/
 theorem volume_dyadicCube_add_one (k : ℤ) (m m' : ι → ℤ) :
     volume (dyadicCube (k + 1) m') = 2 ^ Fintype.card ι * volume (dyadicCube k m) := by

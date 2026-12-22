@@ -54,7 +54,7 @@ theorem iIndepSet.measure_inter_exists_lt_card_filter_mem_le {Ω ι J : Type*} [
       simpa only [Finset.card_map, Finset.card_attach, T, filter_erase] using
         congrArg Finset.card (Finset.filter_attach (fun a ↦ ω ∈ E a) (T j))
     rw [hcard]
-    exact (Nat.le_pred_of_lt hj).trans pred_card_le_card_erase
+    exact (Nat.le_pred_of_lt hj).trans card_sub_one_le_card_erase
   have hmass (j : J) (S : Finset (T j)) (hS : S.card = k) :
       μ (E i ∩ ⋂ a ∈ S, F j a) ≤ μ (E i) * p ^ k := by
     let U := S.map (Function.Embedding.subtype (· ∈ T j))

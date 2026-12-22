@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Basic
+public import TauCeti.LinearAlgebra.PerfectPairing.Basis
 
 /-!
 # The antidiagonal symplectic form
@@ -68,6 +69,7 @@ Everything holds over an arbitrary commutative ring, including characteristic `2
   matrix preserves `Q` exactly when its reindexing lies in `Matrix.symplecticGroup`.
 * `TauCeti.GLSymplecticFin.mem_iff_JAntidiag`: membership in `GLSymplecticFin` is preservation of
   `Q` after the flag-order reindexing.
+* `TauCeti.isPerfPair_toBilin'_JAntidiag`: the antidiagonal form is a perfect pairing.
 * `TauCeti.diagonal_mul_JAntidiag_mul_transpose_eq_smul_iff`: a diagonal matrix scales `Q` by `c`
   exactly when its entries at `u_i` and `f_i` multiply to `c` for every `i`.
 * `TauCeti.neg_J_submatrix_isotropicBlockEquiv` and
@@ -209,6 +211,10 @@ theorem JAntidiag_transpose : (JAntidiag m R)ᵀ = -JAntidiag m R := by
 theorem isUnit_JAntidiag : IsUnit (JAntidiag m R) := by
   rw [JAntidiag_eq_submatrix, isUnit_submatrix_equiv]
   exact (isUnit_J (Fin m) R).neg
+
+/-- **The antidiagonal form is a perfect pairing** on `R^(m + m)`, over every commutative ring. -/
+instance isPerfPair_toBilin'_JAntidiag : (toBilin' (JAntidiag m R)).IsPerfPair :=
+  isPerfPair_toBilin'_iff.mpr (isUnit_JAntidiag R)
 
 variable {R} in
 /-- Entrywise application of a ring morphism, or of any map preserving addition and `1`, carries

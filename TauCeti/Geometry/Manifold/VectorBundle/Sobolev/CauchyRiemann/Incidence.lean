@@ -170,6 +170,8 @@ theory of operators extended by finitely many constraints
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevLIncidence_bijective_of_le_index`: on a line bundle
   of degree `d` with `2 (d + 1) ≤ ind D_p`, the incidence operator at `d + 1` distinct points is
   bijective.
+* `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_incidenceSign_ne_zero`: at points of nonzero
+  incidence sign, a `C¹` solution of `D ξ = 0` vanishing at the points is zero.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_comp_equiv`: the incidence sign does not
   depend on the labelling of the points.
 * `TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_prodMap`:
@@ -337,6 +339,25 @@ theorem sobolevLIncidence_injective_iff (hp : 1 < p)
     Injective (sobolevLIncidence A hD hDs hc x) ↔ Injective (kerSobolevLEval A hD hDs hp x) := by
   rw [sobolevLIncidence_def, ContinuousLinearMap.injective_prod_iff,
     coe_kerSobolevLEval_eq_domRestrict A hD hDs hp hc]
+
+/-- **Solutions vanishing at the points, for an injective incidence operator.** If the incidence
+operator is injective, a `C¹` section `s` with `D s = 0` vanishing at all the points is zero: its
+Sobolev section lies in the kernel of the incidence operator. -/
+theorem eq_zero_of_sobolevLIncidence_injective
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} {x : ι → M}
+    (h : Injective (sobolevLIncidence A hD hDs hc x)) {s : Π y, V y}
+    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 fun y ↦ TotalSpace.mk' F y (s y))
+    (hs0 : D s = 0) (hx : ∀ i, s (x i) = 0) : s = 0 := by
+  let σ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); F, V⟯ := ⟨s, by simpa using hs⟩
+  have hσ : SobolevSection.ofContMDiffSection A volume p 1 σ = 0 := by
+    refine (injective_iff_map_eq_zero _).1 h _ ?_
+    refine (mem_ker_sobolevLIncidence_iff A hD hDs hc x).2
+      ⟨sobolevL_ofContMDiffSection_eq_zero A hD hDs (s := σ) (congrFun hs0), fun i ↦ ?_⟩
+    rw [SobolevSection.toSection_ofContMDiffSection]
+    exact hx i
+  have h0 : σ = 0 :=
+    SobolevSection.ofContMDiffSection_injective A volume p 1 (hσ.trans (map_zero _).symm)
+  exact congrArg (⇑) h0
 
 /-- **The incidence operator is Fredholm.** For `1 < p < ∞` and finitely many points, the
 incidence operator differs from `D_p` by the finite-rank evaluation, so it is Fredholm. -/
@@ -658,6 +679,16 @@ theorem incidenceSign_eq_zero_iff (hp : 1 < p) (hp_top : p ≠ ⊤)
   have := VectorBundle.finiteDimensional_pi ℝ F V x
   rw [incidenceSign_def, Module.Ray.complexAugmentationSign_eq_zero_iff,
     prod_evalL_bijective_iff A hD hDs hc x]
+
+/-- **Solutions vanishing at the points of a nonzero incidence sign.** If the incidence sign at
+the points is nonzero, a `C¹` section `s` with `D s = 0` vanishing at all the points is zero. -/
+theorem eq_zero_of_incidenceSign_ne_zero (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hc : SobolevSection.HasContinuousRepresentatives A volume p 1) {ι : Type*} [Finite ι]
+    {x : ι → M} (h : hD.incidenceSign A hDs hp hp_top hc x ≠ 0) {s : Π y, V y}
+    (hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) 1 fun y ↦ TotalSpace.mk' F y (s y))
+    (hs0 : D s = 0) (hx : ∀ i, s (x i) = 0) : s = 0 :=
+  eq_zero_of_sobolevLIncidence_injective A hD hDs hc
+    (not_not.1 ((incidenceSign_eq_zero_iff A hD hDs hp hp_top hc).not.1 h)).injective hs hs0 hx
 
 /-- **The incidence sign does not depend on the labelling of the points.** -/
 @[simp]

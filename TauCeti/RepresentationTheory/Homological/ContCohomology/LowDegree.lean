@@ -300,7 +300,7 @@ theorem d1_comp_d0 : (d1 G M).comp (d0 G M) = 0 := by
   refine AddMonoidHom.ext fun m => funext fun q => ?_
   obtain ⟨g, h⟩ := q
   simp only [AddMonoidHom.coe_comp, Function.comp_apply, d1_apply, d0_apply,
-    AddMonoidHom.zero_apply, Pi.zero_apply, smul_sub, ← smul_assoc, smul_eq_mul]
+    zero_apply, Pi.zero_apply, smul_sub, ← smul_assoc, smul_eq_mul]
   abel
 
 variable {G M}
@@ -324,7 +324,7 @@ theorem d2_comp_d1 : (d2 G M).comp (d1 G M) = 0 := by
   refine AddMonoidHom.ext fun f => funext fun q => ?_
   obtain ⟨g, h, j⟩ := q
   simp only [AddMonoidHom.coe_comp, Function.comp_apply, d2_apply, d1_apply,
-    AddMonoidHom.zero_apply, Pi.zero_apply, smul_sub, smul_add, ← smul_assoc, smul_eq_mul,
+    zero_apply, Pi.zero_apply, smul_sub, smul_add, ← smul_assoc, smul_eq_mul,
     mul_assoc]
   abel
 
@@ -355,6 +355,17 @@ theorem ker_d0 : (d0 G M).ker = H0 G M := by
     Pi.zero_apply, sub_eq_zero]
 
 variable {G M}
+
+/-- If the difference `m ↦ g • m - m` is injective for some element `g`, the degree-zero
+invariant subgroup is trivial. -/
+theorem H0_eq_bot_of_injective_smul_sub (g : G)
+    (hg : Function.Injective fun m : M ↦ g • m - m) : H0 G M = ⊥ := by
+  rw [AddSubgroup.eq_bot_iff_forall]
+  intro m hm
+  have h := (FixedPoints.mem_addSubgroup G M m).mp hm g
+  apply hg
+  simp [h]
+
 
 /-- For a trivial action `H⁰(G, M) = M`. -/
 theorem H0_eq_top_of_smul_eq_self (htriv : ∀ (g : G) (m : M), g • m = m) : H0 G M = ⊤ :=

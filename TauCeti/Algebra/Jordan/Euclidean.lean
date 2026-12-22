@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Algebra.CharP.Invertible
 import TauCeti.Algebra.Algebra.Unitization
 import TauCeti.Algebra.Jordan.Unitization
+import TauCeti.Algebra.Order.Ring.Ordering.Semireal
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # The Euclidean condition for Jordan algebras
@@ -20,6 +22,11 @@ when its trace form is positive definite (`isFormallyReal_iff_posDef_traceForm`)
 For a unital algebra under the same hypotheses, this is also equivalent to the
 existence of a positive definite symmetric associative form
 (`formallyReal_iff_exists_associativeForm`).
+
+A finite-dimensional formally real Jordan algebra over a real closed field has a
+unique multiplicative identity (`existsUnique_forall_mul_eq_self`). Even if the algebra
+is infinite-dimensional, each finite-dimensional submodule closed under multiplication
+has its own unique identity (`Submodule.existsUnique_forall_mul_eq_self_of_mul_mem`).
 
 The trace of an element is the unnormalized trace of left multiplication. Adjoining a
 unit preserves this trace and lets us apply `spectralResolution` even in the nonunital
@@ -98,5 +105,46 @@ theorem formallyReal_iff_exists_associativeForm
     refine IsFormallyReal.of_map_mul_self_pos (B 1) fun x hx ↦ ?_
     rw [← hassoc, mul_one]
     exact hpos x hx
+
+/-- A finite-dimensional formally real Jordan algebra over a real closed field
+has a unique multiplicative identity. -/
+theorem existsUnique_forall_mul_eq_self (K : Type*) [Field K] [IsRealClosed K]
+    {J : Type*} [NonUnitalNonAssocCommSemiring J] [Module K J] [SMulCommClass K J J]
+    [IsCommJordan J] [Module.Finite K J] [IsFormallyReal J] :
+    ∃! e : J, ∀ x : J, e * x = x := by
+  let : NonUnitalNonAssocCommRing J :=
+    { ‹NonUnitalNonAssocCommSemiring J›,
+      Module.addCommMonoidToAddCommGroup K (M := J) with }
+  obtain ⟨_, _⟩ := IsSemireal.exists_linearOrder (K := K)
+  have hτ := LinearMap.BilinForm.nondegenerate_of_anisotropic _
+    (posDef_traceForm K (J := J)).anisotropic
+  -- Represent the multiplication trace by e, then compare e * x and x against every y.
+  let e := (LinearMap.BilinForm.toDual _ hτ).symm (mulTrace K)
+  refine existsUnique_of_exists_of_unique ⟨e, ?_⟩ ?_
+  · intro x
+    apply (LinearMap.BilinForm.toDual _ hτ).injective
+    ext y
+    simpa only [LinearMap.BilinForm.toDual_def, traceForm_apply, mulTrace_assoc] using
+      LinearMap.BilinForm.apply_toDual_symm_apply (hB := hτ) (mulTrace K) (x * y)
+  · intro a b ha hb
+    simpa only [ha, hb] using mul_comm b a
+
+/-- In a formally real Jordan algebra over a real closed field, every finite-dimensional
+submodule closed under multiplication has a unique multiplicative identity of its own. -/
+theorem _root_.Submodule.existsUnique_forall_mul_eq_self_of_mul_mem
+    {K J : Type*} [Field K] [IsRealClosed K]
+    [NonUnitalNonAssocCommSemiring J] [Module K J] [SMulCommClass K J J] [IsCommJordan J]
+    [IsFormallyReal J] (I : Submodule K J) [Module.Finite K I]
+    (hmul : ∀ a ∈ I, ∀ b ∈ I, a * b ∈ I) :
+    ∃! e : I, ∀ x : I, (e : J) * (x : J) = (x : J) := by
+  let S := I.toNonUnitalSubalgebra fun a b ha hb ↦ hmul a ha b hb
+  -- By definition of toNonUnitalSubalgebra, S and I have the same subtype and module.
+  have : Module.Finite K S := inferInstanceAs (Module.Finite K I)
+  have : IsFormallyReal S := IsFormallyReal.of_injective
+    (NonUnitalSubsemiringClass.subtype S) (NonUnitalSubsemiringClass.subtype_injective S)
+  have : IsCommJordan S := ⟨fun a b ↦ Subtype.ext (by
+    simp only [NonUnitalSubalgebra.coe_mul, IsCommJordan.lmul_comm_rmul_rmul])⟩
+  simpa only [Subtype.ext_iff, NonUnitalSubalgebra.coe_mul] using!
+    existsUnique_forall_mul_eq_self K (J := S)
 
 end TauCeti.Jordan

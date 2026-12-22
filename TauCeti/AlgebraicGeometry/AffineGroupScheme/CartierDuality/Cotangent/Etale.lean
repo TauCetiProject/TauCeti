@@ -18,6 +18,13 @@ The structure morphism of a finite locally free commutative group scheme over an
 is étale precisely when its conormal module at the identity is zero. Here the conormal is the
 value of the contravariant functor `cotangentSpaceFunctor` on the group scheme.
 
+## Main results
+
+* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.etale_iff_algebraEtale_coordinateHopfAlgebra`:
+  the group scheme is étale if and only if its coordinate Hopf algebra is étale over the base.
+* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.etale_iff_isZero_cotangentSpaceFunctor_obj`:
+  the group scheme is étale if and only if its conormal module is zero.
+
 ## References
 
 * L. Fargues, *La filtration de Harder–Narasimhan des schémas en groupes finis et plats*, §2.
@@ -32,17 +39,25 @@ namespace TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat
 universe u
 
 /-- A finite locally free commutative affine group scheme is étale over its base if and only
+if its coordinate Hopf algebra is étale over the base ring. -/
+theorem etale_iff_algebraEtale_coordinateHopfAlgebra {R : Type u} [CommRing R]
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    Etale G.obj.obj.X.hom ↔ Algebra.Etale R (coordinateHopfAlgebra R G) := by
+  let i : ((hopfSpec (CommRingCat.of R)).obj (op (coordinateHopfAlgebra R G).obj)).X ≅
+      G.obj.obj.X :=
+    (Grp.forget _).mapIso (hopfSpecCoordinateHopfAlgebraGrpIso R G)
+  have : MorphismProperty.RespectsIso @Etale.{u} :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  rw [← MorphismProperty.over_iso_iff (@Etale) i, ← algebraEtale_iff_etale_hopfSpec]
+
+/-- A finite locally free commutative affine group scheme is étale over its base if and only
 if its conormal module is zero. -/
 theorem etale_iff_isZero_cotangentSpaceFunctor_obj {R : Type u} [CommRing R]
     (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
     Etale G.obj.obj.X.hom ↔ Limits.IsZero ((cotangentSpaceFunctor R).obj (op G)) := by
   let H := coordinateHopfAlgebra R G
-  let i : ((hopfSpec (CommRingCat.of R)).obj (op H.obj)).X ≅ G.obj.obj.X :=
-    (Grp.forget _).mapIso (hopfSpecCoordinateHopfAlgebraGrpIso R G)
-  have : MorphismProperty.RespectsIso @Etale.{u} :=
-    MorphismProperty.IsStableUnderBaseChange.respectsIso
-  rw [← MorphismProperty.over_iso_iff (@Etale) i, ← algebraEtale_iff_etale_hopfSpec,
-    cotangentSpaceFunctor_obj, ModuleCat.isZero_iff_subsingleton,
+  rw [etale_iff_algebraEtale_coordinateHopfAlgebra, cotangentSpaceFunctor_obj,
+    ModuleCat.isZero_iff_subsingleton,
     ← HopfAlgebra.formallyUnramified_iff_subsingleton_cotangentSpace R H]
   have : Module.FinitePresentation R H := Module.finitePresentation_of_projective R H
   exact ⟨fun _ ↦ inferInstance, fun _ ↦ Algebra.Etale.of_formallyUnramified_of_flat⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
+import TauCeti.GroupTheory.Index.Inverse
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
@@ -83,6 +84,8 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `AddMonoidHom.ext_of_addEquiv_prod_int`: homomorphisms on a group isomorphic to `ℤ × ℤ` agree
   once they agree on a basis, since their values are given by
   `AddMonoidHom.apply_addEquiv_prod_int`.
+* `AddSubgroup.le_of_addEquiv_prod_int`: a subgroup isomorphic to `ℤ × ℤ` lies in another
+  subgroup once a basis of it does.
 -/
 
 public section
@@ -103,15 +106,12 @@ theorem exists_comp_eq_nsmul_id_of_injective [Module.Finite ℤ N] {f : M →ₗ
     exact Module.finite_of_fg_torsion _ (Module.finrank_eq_zero_iff_isTorsion.mp hq0)
   have : Finite (N ⧸ (range f).toAddSubgroup) := ‹Finite (N ⧸ range f)›
   set c := (range f).toAddSubgroup.index
-  let g : N →ₗ[ℤ] M := (LinearEquiv.ofInjective f hf).symm.toLinearMap ∘ₗ
-    (c • LinearMap.id).codRestrict (range f) fun y ↦ (range f).toAddSubgroup.nsmul_index_mem y
-  have hfg : f ∘ₗ g = c • LinearMap.id := by
-    ext y
-    simp [g]
-  refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, hfg, ?_⟩
-  ext x
-  apply hf
-  simpa using congr($hfg (f x))
+  let g := (f.toAddMonoidHom.indexInverse hf).toIntLinearMap
+  refine ⟨c, AddSubgroup.index_ne_zero_of_finite, g, ?_, ?_⟩
+  · ext y
+    simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.apply_indexInverse hf y
+  · ext x
+    simpa [g, c, LinearMap.range_toAddSubgroup] using f.toAddMonoidHom.indexInverse_apply_apply hf x
 
 /-- **The index of the image of a map is the absolute value of its determinant**: for bases `b` of
 `M` and `c` of `N` indexed by the same finite type, the image of a `ℤ`-linear map `f : M → N` has
@@ -286,7 +286,7 @@ def prodIntAddMonoidHomEquiv (A : Type*) [AddCommGroup A] : A × A ≃+ (ℤ × 
   map_add' q q' := by
     ext p
     simp only [AddMonoidHom.coprod_apply, zmultiplesHom_apply, Prod.fst_add, Prod.snd_add,
-      smul_add, AddMonoidHom.add_apply]
+      smul_add, add_apply]
     abel
 
 @[simp]
@@ -382,6 +382,18 @@ theorem AddMonoidHom.apply_addEquiv_prod_int {G A : Type*} [AddGroup G] [AddGrou
   have hmn : ((m, n) : ℤ × ℤ) = m • (1, 0) + n • (0, 1) := by ext <;> simp
   rw [hmn]
   simp only [map_add, map_zsmul]
+
+/-- A subgroup `H` of `G` identified with `ℤ × ℤ` by `e` lies in a subgroup `K` once its basis
+`e (1, 0)`, `e (0, 1)` does. -/
+theorem AddSubgroup.le_of_addEquiv_prod_int {G : Type*} [AddGroup G] {H K : AddSubgroup G}
+    (e : ℤ × ℤ ≃+ H) (h₁ : (e (1, 0) : G) ∈ K) (h₂ : (e (0, 1) : G) ∈ K) : H ≤ K := by
+  intro x hx
+  obtain ⟨⟨m, n⟩, he⟩ := e.surjective ⟨x, hx⟩
+  have h := H.subtype.apply_addEquiv_prod_int e m n
+  rw [he, AddSubgroup.subtype_apply, AddSubgroup.subtype_apply, AddSubgroup.subtype_apply] at h
+  change ((⟨x, hx⟩ : H) : G) ∈ K
+  rw [h]
+  exact add_mem (zsmul_mem h₁ _) (zsmul_mem h₂ _)
 
 /-- On a group `G` identified with `ℤ × ℤ` by `f`, two homomorphisms agree once they agree on the
 basis `f (1, 0)`, `f (0, 1)`. -/

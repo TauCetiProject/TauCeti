@@ -42,6 +42,8 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
   `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
   a vector fixed by `g` is fixed by `g⁻¹`.
+* `Matrix.GeneralLinearGroup.ne_zero_of_mulVec_eq_smul`: `g` acts on a nonzero eigenvector by a
+  nonzero scalar.
 * `Matrix.GeneralLinearGroup.coe_mul_coe_inv_mul_mul_coe_mul_coe_inv`: `g (g⁻¹ X h) h⁻¹ = X` for a
   rectangular matrix `X`.
 * `Matrix.GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv`: `a ᵥ* g = y` exactly when
@@ -114,6 +116,13 @@ theorem inv_mulVec_mulVec [Semiring R] (g : GL n R) (v : n → R) :
 theorem mulVec_inv_mulVec [Semiring R] (g : GL n R) (v : n → R) :
     (g : Matrix n n R) *ᵥ ((g⁻¹ : GL n R) *ᵥ v) = v := by
   rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
+
+/-- An invertible matrix acts on a nonzero eigenvector by a nonzero scalar. -/
+theorem ne_zero_of_mulVec_eq_smul [Semiring R] {g : GL n R} {v : n → R} {c : R} (hv : v ≠ 0)
+    (hc : (g : Matrix n n R) *ᵥ v = c • v) : c ≠ 0 := by
+  rintro rfl
+  rw [zero_smul, ← mulVec_zero (g : Matrix n n R)] at hc
+  exact hv (mulVec_injective_of_isUnit g.isUnit hc)
 
 omit [DecidableEq n] in
 /-- Conjugating a rectangular matrix by `g⁻¹` and `h` and then by `g` and `h⁻¹` gives it back:

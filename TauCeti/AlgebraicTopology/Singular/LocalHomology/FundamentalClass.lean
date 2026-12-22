@@ -654,7 +654,7 @@ variable [ConnectedSpace M]
 /-- The map `c ↦ c • o.fundamentalClass hn` is bijective on a compact connected manifold. -/
 private theorem bijective_toSpanSingleton_fundamentalClass :
     Function.Bijective (LinearMap.toSpanSingleton ℤ _ (o.fundamentalClass hn)) := by
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := M)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := M)
   have hx (c : ℤ) : singularHomologyToLocalHomology _ x n
       (LinearMap.toSpanSingleton ℤ _ (o.fundamentalClass hn) c) = c • (o x).val := by
     rw [← LinearMap.comp_apply, o.singularHomologyToLocalHomology_comp_toSpanSingleton hn x,

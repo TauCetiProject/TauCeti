@@ -86,21 +86,21 @@ variable (N : Subgroup G) [N.Normal]
 
 /-- The projection `G → G ⧸ N` and the inclusion `Aᴺ ↪ A` form a compatible pair. -/
 theorem subgroupSubtype_quotientMk_smul (g : G) (a : FixedPoints.subgroup N A) :
-    ContinuousMonoidHom.subgroupSubtype _ (Subgroup.quotientMkContinuousMonoidHom N g • a) =
+    ContinuousMonoidHom.subgroupSubtype _ (QuotientTopGroup.mk N g • a) =
       g • ContinuousMonoidHom.subgroupSubtype _ a := by
-  simpa only [Subgroup.quotientMkContinuousMonoidHom_apply,
+  simpa only [QuotientTopGroup.mk_apply,
     ContinuousMonoidHom.subgroupSubtype_apply] using coe_quotient_smul_fixedPoints_subgroup g a
 
 /-- **Inflation** `H¹(G ⧸ N, Aᴺ) → H¹(G, A)`: the map induced by the projection `G → G ⧸ N` and the
 inclusion of the fixed points `Aᴺ ↪ A`. -/
 def infl : NonabelianH1 (G ⧸ N) (FixedPoints.subgroup N A) → NonabelianH1 G A :=
-  map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+  map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
     (subgroupSubtype_quotientMk_smul N)
 
 /-- Inflation composes a representing cocycle with the projection `G → G ⧸ N`. -/
 theorem infl_mk (f : Cocycle (G ⧸ N) (FixedPoints.subgroup N A)) :
     infl N (mk f) =
-      mk (f.map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+      mk (f.map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
         (subgroupSubtype_quotientMk_smul N)) :=
   map_mk _ _ _ f
 
@@ -154,7 +154,7 @@ theorem coe_descend_apply (hf : ∀ n ∈ N, f n = 1) (g : G) :
 /-- Inflating the descended cocycle recovers the original cocycle. -/
 @[simp]
 theorem map_descend (hf : ∀ n ∈ N, f n = 1) :
-    (f.descend N hf).map (Subgroup.quotientMkContinuousMonoidHom N)
+    (f.descend N hf).map (QuotientTopGroup.mk N)
       (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul N) = f :=
   ext fun g ↦ by simp
 
@@ -170,16 +170,16 @@ variable {N} in
 /-- The inflation of a cocycle of `G ⧸ N` with values in `Aᴺ` is trivial on `N`. -/
 theorem map_quotientMk_apply_of_mem (d : Cocycle (G ⧸ N) (FixedPoints.subgroup N A)) {n : G}
     (hn : n ∈ N) :
-    d.map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+    d.map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
       (subgroupSubtype_quotientMk_smul N) n = 1 := by
   simp [(QuotientGroup.eq_one_iff n).mpr hn]
 
 /-- Descending the inflation of a cocycle of `G ⧸ N` recovers that cocycle. -/
 @[simp]
 theorem descend_map (d : Cocycle (G ⧸ N) (FixedPoints.subgroup N A))
-    (hd : ∀ n ∈ N, d.map (Subgroup.quotientMkContinuousMonoidHom N)
+    (hd : ∀ n ∈ N, d.map (QuotientTopGroup.mk N)
       (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul N) n = 1) :
-    (d.map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+    (d.map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
       (subgroupSubtype_quotientMk_smul N)).descend N hd = d :=
   ext_quotientMk fun g ↦ by simp
 
@@ -195,7 +195,7 @@ inverse is inflation, composition with the projection `G → G ⧸ N`. -/
 def descendEquiv :
     {f : Cocycle G A // ∀ n ∈ N, f n = 1} ≃ Cocycle (G ⧸ N) (FixedPoints.subgroup N A) where
   toFun f := f.val.descend N f.property
-  invFun d := ⟨d.map (Subgroup.quotientMkContinuousMonoidHom N)
+  invFun d := ⟨d.map (QuotientTopGroup.mk N)
     (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul N),
     fun _ hn ↦ map_quotientMk_apply_of_mem d hn⟩
   left_inv f := Subtype.ext (map_descend N f.property)
@@ -209,7 +209,7 @@ theorem descendEquiv_apply (f : {f : Cocycle G A // ∀ n ∈ N, f n = 1}) :
 @[simp]
 theorem coe_descendEquiv_symm_apply (d : Cocycle (G ⧸ N) (FixedPoints.subgroup N A)) :
     ((descendEquiv N).symm d : Cocycle G A) =
-      d.map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+      d.map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
         (subgroupSubtype_quotientMk_smul N) :=
   (rfl)
 
@@ -232,7 +232,7 @@ theorem infl_injective : Function.Injective (infl (A := A) N) := by
   -- The cocycle identity at the elements of `N` forces the witness `a` into `Aᴺ`.
   have haN : a ∈ FixedPoints.subgroup N A := fun n ↦ by
     have hn := ha n
-    simp only [Cocycle.map_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
+    simp only [Cocycle.map_apply, QuotientTopGroup.mk_apply,
       (QuotientGroup.eq_one_iff (n : G)).mpr n.property, Cocycle.apply_one,
       ContinuousMonoidHom.subgroupSubtype_apply, OneMemClass.coe_one, mul_one] at hn
     rw [eq_comm, inv_mul_eq_one] at hn
@@ -288,9 +288,9 @@ theorem coe_transition_apply (h : M ≤ N)
 /-- Inflating a refined cocycle agrees with its original inflation. -/
 theorem map_transition (h : M ≤ N)
     (c : Cocycle (G ⧸ N) (FixedPoints.subgroup N A)) :
-    (transition h c).map (Subgroup.quotientMkContinuousMonoidHom M)
+    (transition h c).map (QuotientTopGroup.mk M)
       (ContinuousMonoidHom.subgroupSubtype _) (subgroupSubtype_quotientMk_smul M) =
-    c.map (Subgroup.quotientMkContinuousMonoidHom N) (ContinuousMonoidHom.subgroupSubtype _)
+    c.map (QuotientTopGroup.mk N) (ContinuousMonoidHom.subgroupSubtype _)
       (subgroupSubtype_quotientMk_smul N) := by
   ext g
   simp

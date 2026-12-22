@@ -35,6 +35,10 @@ zero and one.
 
 * `TauCeti.norm_integral_Ioi_le_of_norm_le_mul_rpow`: if `‖f t‖ ≤ C * t ^ r` for almost every
   `t > x`, where `r < -1` and `0 < x`, then `‖∫ t in Ioi x, f t‖ ≤ C * (-x ^ (r + 1) / (r + 1))`.
+* `TauCeti.lintegral_Ici_ofReal_inv_eq_top`, `TauCeti.lintegral_Ioi_ofReal_inv_eq_top`, and
+  `TauCeti.lintegral_Ici_ofReal_mul_inv_eq_top`: divergence of
+  `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹`, `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹`, and
+  `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹)` for `0 < a` and any `b : ℝ`.
 * `TauCeti.lintegral_Ioi_inv_sq`: `∫⁻ y in Ioi A, (1 / ‖y‖₊) ^ 2 = ofReal A⁻¹` for `0 < A`, the
   integrand being the density of the hyperbolic area measure.
 * `TauCeti.integrableOn_Ioi_inv_pow_succ_iff` and `TauCeti.integral_Ioi_inv_pow_succ`:
@@ -99,6 +103,32 @@ theorem norm_integral_Ioi_le_of_norm_le_mul_rpow {E : Type*}
   have hb := norm_integral_le_of_norm_le ((integrableOn_Ioi_rpow_of_lt hr hx).const_mul C)
     h
   rwa [integral_const_mul, integral_Ioi_rpow_of_lt hr hx] at hb
+
+/-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal t⁻¹` for any real `b`. -/
+@[simp]
+theorem lintegral_Ici_ofReal_inv_eq_top (b : ℝ) :
+    ∫⁻ t in Ici b, ENNReal.ofReal t⁻¹ = ⊤ := by
+  set c : ℝ := max b 1
+  have hc : 0 < c := zero_lt_one.trans_le (le_max_right b 1)
+  have htop : ∫⁻ t in Ici c, ENNReal.ofReal t⁻¹ = ⊤ := by
+    by_contra hne
+    have hnonneg : ∀ᵐ t ∂volume.restrict (Ici c), 0 ≤ t⁻¹ :=
+      ae_restrict_of_forall_mem measurableSet_Ici fun t ht ↦ inv_nonneg.2 (hc.le.trans ht)
+    exact not_integrableOn_Ici_inv
+      ((lintegral_ofReal_ne_top_iff_integrable measurable_inv.aestronglyMeasurable hnonneg).1 hne)
+  exact top_unique (htop ▸ lintegral_mono_set (Ici_subset_Ici.2 (le_max_left b 1)))
+
+/-- Divergence of `∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹` for any real `b`. -/
+@[simp]
+theorem lintegral_Ioi_ofReal_inv_eq_top (b : ℝ) :
+    ∫⁻ t in Ioi b, ENNReal.ofReal t⁻¹ = ⊤ :=
+  (setLIntegral_congr Ioi_ae_eq_Ici).trans (lintegral_Ici_ofReal_inv_eq_top b)
+
+/-- Divergence of `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹)` for `a > 0` and any real `b`. -/
+theorem lintegral_Ici_ofReal_mul_inv_eq_top {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    ∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹) = ⊤ := by
+  simp_rw [ENNReal.ofReal_mul ha.le, lintegral_const_mul _ measurable_inv.ennreal_ofReal,
+    lintegral_Ici_ofReal_inv_eq_top, ENNReal.mul_top (ENNReal.ofReal_pos.2 ha).ne']
 
 /-- **The improper integral of `1 / y²`**: `∫_A^∞ dy / y² = 1 / A` for `0 < A`, as a Lebesgue
 integral of the nonnegative function `(1 / ‖y‖₊) ^ 2`. -/
