@@ -11,7 +11,9 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import Mathlib.Algebra.Ring.Semireal.Basic
 import TauCeti.Data.Int.SumSquares
+import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.LinearAlgebra.Matrix.Determinant.Valuation
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.FormallyReal
 
@@ -80,22 +82,20 @@ private theorem valuation_apply_self_sub_sum_lt_one [DecidableEq ι]
 /-- An almost orthonormal family is linearly independent. The residue field of `v` is arbitrary. -/
 theorem linearIndependent_of_valuation_apply_sub_lt_one [DecidableEq ι]
     (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) : LinearIndependent K b := by
-  refine linearIndependent_iff.2 fun l hl ↦ Finsupp.support_eq_empty.1 ?_
-  by_contra hne
-  -- Pair the relation with `b m`, where `l m` is a coefficient of largest value.
-  obtain ⟨m, hm, hmax⟩ :=
-    l.support.exists_max_image (fun i ↦ v (l i)) (Finset.ne_empty_iff_nonempty.1 hne)
-  have hpos : 0 < v (l m) := pos_iff_ne_zero.2 (v.ne_zero_iff.2 (Finsupp.mem_support_iff.1 hm))
-  have h : ∑ i ∈ l.support, l i * (B (b i) (b m) - if i = m then 1 else 0) = -l m := by
-    have h0 : ∑ i ∈ l.support, l i * B (b i) (b m) = 0 := by
-      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using congr(B $hl (b m))
-    simp [mul_sub, Finset.sum_sub_distrib, h0, Finsupp.mem_support_iff.1 hm]
-  refine lt_irrefl (v (l m)) ?_
-  calc v (l m) = v (∑ i ∈ l.support, l i * (B (b i) (b m) - if i = m then 1 else 0)) := by
-        rw [h, v.map_neg]
-    _ < v (l m) := v.map_sum_lt hpos.ne' fun i hi ↦ by
-        rw [map_mul]
-        exact (mul_le_mul_left (hmax i hi) _).trans_lt (mul_lt_of_lt_one_right hpos (hb i m))
+  refine linearIndependent_iff_finset_linearIndependent.2 fun s ↦ ?_
+  let : LinearOrder s := IsWellOrder.linearOrder WellOrderingRel
+  have hdiag (i : s) : v (B (b i) (b i)) = 1 :=
+    v.map_eq_one_of_sub_one_lt_one (by simpa using hb i i)
+  have hoff (i j : s) (hij : i ≠ j) : v (B (b i) (b j)) < 1 := by
+    simpa [Subtype.coe_injective.ne hij] using hb i j
+  -- The Gram matrix is congruent to the identity matrix, so its determinant is nonzero.
+  refine B.linearIndependent_of_det_ne_zero (Matrix.det_ne_zero_of_valuation_col _ v ?_ ?_ ?_)
+  · intro i
+    simp [hdiag]
+  · intro i j hij
+    simpa [hdiag] using (hoff i j hij.ne).le
+  · intro i j hij
+    simpa [hdiag] using hoff i j hij.ne'
 
 variable [IsFormallyReal (IsLocalRing.ResidueField v.valuationSubring)]
 
