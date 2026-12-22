@@ -147,8 +147,9 @@ the derived ideal is isomorphic to `L ⧸ Z(L)`, hence Killing and semisimple.
   maps sending the centre into the centre (`TauCeti.centerDerivedEquiv_map`), and its second
   component, the projection `TauCeti.derivedSeriesProj : L → [L, L]` along the centre, with
   kernel the centre (`TauCeti.ker_derivedSeriesProj`).
-* `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: for a Cartan subalgebra `H` of `[L, L]`,
-  its preimage `z(L) ⊕ H` under the projection is a Cartan subalgebra of `L`.
+* `TauCeti.isLieAbelian_comap_derivedSeriesProj` and
+  `TauCeti.isCartanSubalgebra_comap_derivedSeriesProj`: for a Cartan subalgebra `H` of `[L, L]`,
+  its preimage `z(L) ⊕ H` under the projection is an abelian Cartan subalgebra of `L`.
 
 ## References
 
@@ -628,21 +629,24 @@ theorem coe_mem_comap_derivedSeriesProj_iff {S : LieSubalgebra K (derivedSeries 
     {d : derivedSeries K L 1} : (d : L) ∈ S.comap (derivedSeriesProj K L) ↔ d ∈ S := by
   simp
 
+/-- **`z(L) ⊕ H` is abelian** for every Cartan subalgebra `H` of the derived ideal `[L, L]`. -/
+instance isLieAbelian_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))
+    [H.IsCartanSubalgebra] : IsLieAbelian (H.comap (derivedSeriesProj K L)) where
+  trivial x y := by
+    -- A bracket lies in `[L, L]`, where the projection is the identity, so a bracket in
+    -- `z(L) ⊕ H` is the bracket of the projections, which vanishes since `H` is abelian.
+    have hH : ⁅derivedSeriesProj K L x, derivedSeriesProj K L y⁆ = 0 :=
+      congrArg Subtype.val (trivial_lie_zero H H ⟨_, x.property⟩ ⟨_, y.property⟩)
+    have hxy := derivedSeriesProj_derivedSeries K L ⟨_, lie_mem_derivedSeries_one (x : L) y⟩
+    rw [LieHom.map_lie, hH] at hxy
+    ext
+    exact (congrArg Subtype.val hxy).symm
+
 /-- **`z(L) ⊕ H` is a Cartan subalgebra of `L`** for every Cartan subalgebra `H` of the derived
 ideal `[L, L]`. -/
 instance isCartanSubalgebra_comap_derivedSeriesProj (H : LieSubalgebra K (derivedSeries K L 1))
     [H.IsCartanSubalgebra] : (H.comap (derivedSeriesProj K L)).IsCartanSubalgebra where
-  nilpotent :=
-    -- A bracket lies in `[L, L]`, where the projection is the identity, so a bracket in
-    -- `z(L) ⊕ H` is the bracket of the projections, which vanishes since `H` is abelian.
-    have : IsLieAbelian (H.comap (derivedSeriesProj K L)) := ⟨fun x y ↦ by
-      have hH : ⁅derivedSeriesProj K L x, derivedSeriesProj K L y⁆ = 0 :=
-        congrArg Subtype.val (trivial_lie_zero H H ⟨_, x.property⟩ ⟨_, y.property⟩)
-      have hxy := derivedSeriesProj_derivedSeries K L ⟨_, lie_mem_derivedSeries_one (x : L) y⟩
-      rw [LieHom.map_lie, hH] at hxy
-      ext
-      exact (congrArg Subtype.val hxy).symm⟩
-    inferInstance
+  nilpotent := inferInstance
   self_normalizing := by
     refine le_antisymm (fun x hx ↦ ?_) (LieSubalgebra.le_normalizer _)
     rw [LieSubalgebra.mem_comap, ← LieSubalgebra.IsCartanSubalgebra.self_normalizing (H := H),

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.UnipotentRadical
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
+import TauCeti.Algebra.AlgebraicGroup.Borel.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Reductive.RootSpace
 import TauCeti.Algebra.AlgebraicGroup.Solvable.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.ClosedSubgroup
@@ -207,15 +208,18 @@ theorem isMaximalTorus_map_torus (P : Pinning k H r) :
       (P.torus.definingIdeal.map (CommHopfAlgCat.mkQuotient H P.borel).hom) :=
   P.torus.isMaximalTorus.map_mkQuotient P.borel_le_torus
 
+omit [IsAlgClosed k] in
 private theorem isBorelCandidate_borel (P : Pinning k H r) :
     HopfIdeal.IsBorelCandidate k (of k H) P.borel :=
-  ((HopfIdeal.isBorelOverAlgClosed_iff ..).mp P.isBorel.isBorelOverAlgClosed).2.prop
+  P.isBorel.isBorel.isBorelCandidate
 
+omit [IsAlgClosed k] in
 /-- The Borel subgroup of a pinning is connected. -/
 theorem connectedSpace_quotient_borel (P : Pinning k H r) :
     ConnectedSpace (PrimeSpectrum (quotient (of k H) P.borel)) :=
   P.isBorelCandidate_borel.geometricallyConnected.connectedSpace
 
+omit [IsAlgClosed k] in
 /-- The Borel subgroup of a pinning has a solvable group of rational points. -/
 theorem isSolvable_points_quotient_borel (P : Pinning k H r) :
     Group.IsSolvable (WithConv (quotient (of k H) P.borel →ₐ[k] k)) :=

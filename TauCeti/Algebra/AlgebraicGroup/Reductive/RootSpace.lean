@@ -114,14 +114,6 @@ theorem lie_eq_zero_of_mem_lieSubalgebra_definingIdeal {R : Type u} [CommRing R]
 variable {k : Type u} [Field k] [IsAlgClosed k] [CharZero k] {H : CommHopfAlgCat.{u} k}
   [Algebra.FiniteType k H] {r : ℕ}
 
-omit [IsAlgClosed k] [CharZero k] in
-private theorem map_mem_center {L L' : Type*} [LieRing L] [LieAlgebra k L] [LieRing L']
-    [LieAlgebra k L'] (ψ : L ≃ₗ⁅k⁆ L') {z : L} (hz : z ∈ LieAlgebra.center k L) :
-    ψ z ∈ LieAlgebra.center k L' := by
-  rw [LieModule.mem_maxTrivSubmodule] at hz ⊢
-  intro d
-  rw [← ψ.apply_symm_apply d, ← LieEquiv.map_lie, hz, map_zero]
-
 /-- The Lie algebra of a split maximal torus, in the cotangent-dual model. -/
 private noncomputable def toral (T : SplitMaximalTorus k H r) :
     LieSubalgebra k (Dual k (Bialgebra.CotangentSpace k H)) :=
@@ -150,12 +142,13 @@ private theorem mem_toral_iff (T : SplitMaximalTorus k H r)
 omit [IsAlgClosed k] [CharZero k] in
 private theorem isLieAbelian_toral (T : SplitMaximalTorus k H r) : IsLieAbelian T.toral where
   trivial x y := by
-    obtain ⟨d, hd⟩ := (T.mem_toral_iff x).mp x.property
-    obtain ⟨e, he⟩ := (T.mem_toral_iff y).mp y.property
     apply Subtype.ext
-    rw [LieSubalgebra.coe_bracket, hd, he, ← LieEquiv.map_lie, ← derivationCompLieHom_apply,
-      ← derivationCompLieHom_apply, ← LieHom.map_lie, trivial_lie_zero, map_zero, map_zero]
-    rfl
+    apply (Derivation.cotangentDualLieEquiv (R := k) (H := H)).injective
+    rw [LieEquiv.coe_toLieHom, LieSubalgebra.coe_bracket, LieEquiv.map_lie,
+      Derivation.cotangentDualLieEquiv_apply, Derivation.cotangentDualLieEquiv_apply,
+      ZeroMemClass.coe_zero, map_zero]
+    exact T.lie_eq_zero_of_mem_lieSubalgebra_definingIdeal
+      ((T.mem_toral x).mp x.property) ((T.mem_toral y).mp y.property)
 
 omit [IsAlgClosed k] in
 /-- Some tangent vector of the torus centralizes only the zero weight space. -/
@@ -201,7 +194,8 @@ private theorem exists_cartan
     (Derivation.cotangentDualLieEquiv (R := k) (H := H)).toLieHom)
     (hV.differential_injective.comp (Derivation.cotangentDualLieEquiv (R := k) (H := H)).injective)
     (fun z hz ↦ ?_) T.toral (T.isSemisimple_ad e) fun x hx hss ↦ ?_
-  · exact hH.isSemisimple_differential_of_mem_center V _ (map_mem_center _ hz)
+  · exact hH.isSemisimple_differential_of_mem_center V _
+      ((LieEquiv.apply_mem_center_iff _).mpr hz)
   · rw [LieHom.comp_apply, LieEquiv.coe_toLieHom, Derivation.cotangentDualLieEquiv_apply] at hss
     exact (T.mem_toral x).mpr
       (T.mem_lieSubalgebra_of_isSemisimple_differential V hV (he x hx) hss)

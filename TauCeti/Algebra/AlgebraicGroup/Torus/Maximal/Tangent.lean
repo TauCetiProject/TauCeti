@@ -90,20 +90,6 @@ theorem DiagonalizableGroup.exists_basis_mem_weightSpace_and_eigenspace
   choose μ hμ using fun i ↦ (hb i).2
   exact ⟨b, χ, μ, fun i ↦ ⟨hχ i, hμ i⟩⟩
 
-omit [FiniteDimensional k V] in
-private theorem map_matrixCoefficient_of_mem_weightSpace {π : A →ₗc[k] MonoidAlgebra k X} {x : X}
-    {v : V} (hv : v ∈ DiagonalizableGroup.weightSpace V π x) (φ : Dual k V) :
-    π (Comodule.matrixCoefficient (R := k) (C := A) φ v) = φ v • MonoidAlgebra.single x 1 := by
-  have h := congrArg (TensorProduct.lid k _ ∘ TensorProduct.map φ LinearMap.id)
-    (DiagonalizableGroup.mem_weightSpace.mp hv)
-  simp only [Function.comp_apply, TensorProduct.map_tmul, TensorProduct.lid_tmul,
-    LinearMap.id_apply] at h
-  rw [← h, Comodule.matrixCoefficient_def]
-  generalize Comodule.coact (R := k) (C := A) v = z
-  induction z using TensorProduct.inductionOn with
-  | add a b ha hb => simp only [map_add, ha, hb]
-  | tmul a y => simp
-
 end JointEigenbasis
 
 section IdentityComponent
@@ -132,13 +118,11 @@ private theorem groupLikeSpanned_quotient_map (G : FiniteTypeCommHopfAlgCat.{u, 
       ((GeneralLinear.diagonalTorusDefiningIdeal k n).map φ)) := by
   let L := FiniteTypeCommHopfAlgCat.of k (GeneralLinear.coordinateHopfAlgebra k n)
   let f : L ⟶ G := ObjectProperty.homMk (CommHopfAlgCat.ofHom φ)
-  exact DiagonalizableGroup.groupLikeSpannedProperty.of_surjective k _ _
-    (FiniteTypeCommHopfAlgCat.quotientMap (H := L)
-      (GeneralLinear.diagonalTorusDefiningIdeal k n) _ f le_rfl)
-    (fun y ↦ by
-      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-      obtain ⟨x, rfl⟩ := hφ y
-      exact ⟨_, FiniteTypeCommHopfAlgCat.quotientMap_mk (H := L) _ _ f le_rfl x⟩)
+  let D := GeneralLinear.diagonalTorusDefiningIdeal k n
+  let q : FiniteTypeCommHopfAlgCat.quotient L D ⟶ FiniteTypeCommHopfAlgCat.quotient G (D.map φ) :=
+    ObjectProperty.homMk (CommHopfAlgCat.quotientMap D (D.map φ) f.hom le_rfl)
+  exact DiagonalizableGroup.groupLikeSpannedProperty.of_surjective k _ _ q
+    (CommHopfAlgCat.quotientMap_surjective D (D.map φ) f.hom le_rfl hφ)
     ((GeneralLinear.splitTorusCommHopfAlgProperty_quotient_diagonalTorusDefiningIdeal
         k _).groupLikeSpanned k _)
 
@@ -195,7 +179,8 @@ theorem mem_lieSubalgebra_of_isSemisimple_differential (T : SplitMaximalTorus k 
     refine Ideal.span_le (I := T.definingIdeal.toIdeal.comap (φ : _ →+* H)).mpr ?_ hy
     intro z hz
     obtain ⟨i, j, hij, rfl⟩ := (GeneralLinear.mem_offDiagonalCoordinateSet k).mp hz
-    have h := map_matrixCoefficient_of_mem_weightSpace (hb j).1 (b.coord i)
+    have h := DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace
+      T.coordinateMap.hom.toCoalgHom (hb j).1 (b.coord i)
     rw [SetLike.mem_coe, Ideal.mem_comap, HopfIdeal.mem_toIdeal, T.mem_definingIdeal,
       RingHom.coe_coe, hX]
     refine h.trans ?_

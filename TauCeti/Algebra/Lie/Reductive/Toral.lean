@@ -59,20 +59,6 @@ private theorem ad_derivedSeriesProj_isSemisimple {t : L} (ht : (ad K L t).IsSem
   rw [LieHom.map_lie, derivedSeriesProj_derivedSeries] at h
   exact congrArg Subtype.val h
 
-omit [IsAlgClosed K] in
-/-- Elements of `z(L) ⊕ H` commute. -/
-private theorem lie_eq_zero_of_mem_comap (H : LieSubalgebra K (derivedSeries K L 1))
-    [H.IsCartanSubalgebra] {x y : L} (hx : x ∈ H.comap (derivedSeriesProj K L))
-    (hy : y ∈ H.comap (derivedSeriesProj K L)) : ⁅x, y⁆ = 0 := by
-  have h : ⁅(⟨_, hx⟩ : H), (⟨_, hy⟩ : H)⁆ = 0 := trivial_lie_zero _ _ _ _
-  have h' : derivedSeriesProj K L ⁅x, y⁆ = 0 := by
-    rw [LieHom.map_lie]
-    exact congrArg Subtype.val h
-  have hD : ⁅x, y⁆ ∈ derivedSeries K L 1 := lie_mem_derivedSeries_one x y
-  have h2 := derivedSeriesProj_derivedSeries K L ⟨_, hD⟩
-  rw [h'] at h2
-  exact (congrArg Subtype.val h2).symm
-
 /-- **An abelian subalgebra containing the semisimple centralizer of a semisimple element is
 `z(L) ⊕ H` for a Cartan subalgebra `H` of `[L, L]`.** Here `ρ` is a faithful representation of the
 reductive Lie algebra `L` in which the centre acts semisimply, `t` is `ad`-semisimple, and `S`
@@ -89,7 +75,8 @@ theorem exists_isCartanSubalgebra_eq_comap {V : Type*} [AddCommGroup V] [Module 
   refine ⟨H, hH, ?_⟩
   have hle : H.comap (derivedSeriesProj K L) ≤ S := by
     intro x hx
-    refine hS x (lie_eq_zero_of_mem_comap H htH hx) ?_
+    refine hS x (congrArg Subtype.val (trivial_lie_zero (H.comap (derivedSeriesProj K L))
+      (H.comap (derivedSeriesProj K L)) ⟨t, htH⟩ ⟨x, hx⟩)) ?_
     rw [← centerDerivedEquiv_fst_add_derivedSeriesProj K L x, map_add]
     have hs : (ρ (derivedSeriesProj K L x)).IsSemisimple :=
       ((ρ.comp (derivedSeries K L 1).incl).isSemisimple_apply_iff_isSemisimple_ad

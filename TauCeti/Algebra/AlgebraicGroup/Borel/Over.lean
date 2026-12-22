@@ -35,8 +35,6 @@ to every commutative ring.
   commutative ring.
 * `TauCeti.HopfIdeal.IsBorelOver.isBorel`: over a field, a Borel subgroup over the base is a
   Borel subgroup.
-* `TauCeti.HopfIdeal.IsBorelOver.isBorelOverAlgClosed`: over an algebraically closed field, a
-  Borel subgroup over the base is a Borel subgroup.
 * `TauCeti.HopfIdeal.IsBorelOver.comapOfIso` and `TauCeti.HopfIdeal.IsBorelOver.comapOfIso_iff`:
   invariance under isomorphisms of the ambient coordinate Hopf algebra.
 * `TauCeti.HopfIdeal.IsBorelOver.baseChange`: stability under base change along `R → S`.
@@ -120,18 +118,6 @@ algebraic closure is a Borel subgroup there. -/
 theorem isBorel {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H]
     {I : HopfIdeal k H} (hI : IsBorelOver k H I) : IsBorel k H I :=
   (isBorel_iff_isBorelOverAlgClosed_baseChange k H I).2 (hI.geometricFiber (AlgebraicClosure k))
-
-/-- Over an algebraically closed field, a Borel subgroup over the base is a Borel subgroup: the
-field itself is one of the geometric points of the base. -/
-theorem isBorelOverAlgClosed {k : Type u} [Field k] [IsAlgClosed k]
-    {H : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k H] {I : HopfIdeal k H}
-    (hI : IsBorelOver k H I) :
-    IsBorelOverAlgClosed k (FiniteTypeCommHopfAlgCat.of k H) I := by
-  let e : FiniteTypeCommHopfAlgCat.of k H ≅
-      FiniteTypeCommHopfAlgCat.of k (CommHopfAlgCat.baseChange (K := k) H) :=
-    ObjectProperty.isoMk _ (CommHopfAlgCat.baseChangeSelfIso H).symm
-  rw [← CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective_baseChangeSelfIso_inv I]
-  exact (hI.geometricFiber k).comapOfIso e
 
 section ComapOfIso
 

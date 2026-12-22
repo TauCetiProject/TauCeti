@@ -64,10 +64,8 @@ theorem HopfIdeal.lieSubalgebra_kerOfSurjective {R H K B : Type*} [CommRing R] [
     (kerOfSurjective f hf).lieSubalgebra (B := B) = (derivationCompLieHom (B := B) f).range := by
   let e := kerLiftBialgEquiv f hf
   have hfe : f = e.toBialgHom.comp
-      (Bialgebra.Quotient.mkBialgHom (R := R) (kerOfSurjective f hf).toIdeal) :=
-    BialgHom.ext fun x ↦ (by
-      rw [← e.apply_symm_apply (f x), kerLiftBialgEquiv_symm_apply]
-      rfl)
+      (Bialgebra.Quotient.mkBialgHom (R := R) (kerOfSurjective f hf).toIdeal) := by
+    rw [kerLiftBialgEquiv_toBialgHom, kerLiftBialgHom_comp_mkBialgHom]
   have hsurj : Function.Surjective (derivationComp (B := B) e.toBialgHom) := fun d ↦
     ⟨derivationComp (B := B) e.symm.toBialgHom d,
       derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ e.symm_comp d⟩
@@ -92,9 +90,9 @@ theorem HopfIdeal.lieSubalgebra_comapOfSurjective {R H K B : Type*} [CommRing R]
   rw [LieSubalgebra.mem_map]
   constructor
   · intro hd
-    have hker : kerOfSurjective f hf ≤ J.comapOfSurjective f hf := fun x hx ↦ by
-      rw [mem_comapOfSurjective, (mem_kerOfSurjective f hf).mp hx]
-      exact zero_mem _
+    have hker : kerOfSurjective f hf ≤ J.comapOfSurjective f hf := by
+      rw [← comapOfSurjective_bot f hf]
+      exact comapOfSurjective_mono f hf bot_le
     have hd' : d ∈ (kerOfSurjective f hf).lieSubalgebra (B := B) := lieSubalgebra_antitone hker hd
     rw [lieSubalgebra_kerOfSurjective, LieHom.mem_range] at hd'
     obtain ⟨e, rfl⟩ := hd'
