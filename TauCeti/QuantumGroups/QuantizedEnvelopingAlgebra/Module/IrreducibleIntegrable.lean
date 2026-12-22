@@ -19,7 +19,8 @@ Let `U = QuantizedEnvelopingAlgebra D q` over a field `K`. For a weight `λ ∈ 
 (`y ∈ Y`), `Eᵢ` and `Fᵢ^(max(⟨λ, hᵢ⟩, 0) + 1)` (Kashiwara, *On crystal bases*); its highest
 vector `u_λ` (`highestVector`) is the class of `1`. For `λ` dominant and generic `q` this is the
 irreducible integrable module of highest weight `λ` (Kashiwara; Lusztig, *Introduction to Quantum
-Groups*); irreducibility and integrability are not formalized here.
+Groups*). Integrability is proved in `IrreducibleIntegrable/Integrable.lean`; irreducibility is not
+formalized here.
 
 For `q ≠ 0`, the triangular decomposition `U = U⁻ U⁰ U⁺` shows that `V(λ)` is spanned by the
 `F`-words on `u_λ`, each a weight vector of weight `λ - (αᵢ₁ + ⋯ + αᵢₙ)`. So `V(λ)` is a type-1
