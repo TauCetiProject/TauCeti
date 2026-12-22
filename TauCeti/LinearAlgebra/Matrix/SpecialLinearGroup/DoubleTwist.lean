@@ -27,7 +27,7 @@ over every commutative ring:
 * `W_k ^ n u - v W_k ^ n = (S_{n - 1}(tr W_k) q_k - S_{n - 2}(tr W_k)) • (u - v)` for `n : ℤ`.
 
 The last identity is the coordinate-free form of the Chebyshev recursion behind Riley's polynomial
-of `J(k, 2n)`: it says that `v W_k ^ n = W_k ^ n u` exactly when the scalar multiple of `u - v` on
+of `J(k, 2n)`: it shows that `v W_k ^ n = W_k ^ n u` whenever the scalar multiplying `u - v` on
 the right vanishes. At `k = 4` the first two identities read
 `tr W_4 = 2 + t ^ 2 (t - 2) (t + 2 - c ^ 2)` and `q_4 = 1 - t (t - 1) (t + 2 - c ^ 2)`.
 
@@ -38,11 +38,6 @@ the right vanishes. At `k = 4` the first two identities read
 
 ## Main results
 
-* `Matrix.mul_sub_mul_eq_smul_sub_of_trace_eq_of_det_eq_fin_two`: for `2 × 2` matrices `A`, `B`
-  of equal trace and determinant, `M A - B M = (α + β tr A + δ det A) • (A - B)` for
-  `M = α • 1 + β • (A + B) + δ • (B A)`.
-* `Matrix.SpecialLinearGroup.coe_zpow_mul_sub_mul_eq_smul_fin_two`: if `w A - B w = q • (A - B)`
-  for `w ∈ SL(2, R)`, then `w ^ n A - B w ^ n = (S_{n - 1}(tr w) q - S_{n - 2}(tr w)) • (A - B)`.
 * `Matrix.SpecialLinearGroup.trace_doubleTwistElem`,
   `Matrix.SpecialLinearGroup.doubleTwistElem_mul_sub_mul` and
   `Matrix.SpecialLinearGroup.doubleTwistElem_zpow_mul_sub_mul`: the three identities above.
@@ -56,7 +51,8 @@ The matrices `1`, `u + v` and `v u` span a module on which `M ↦ M u - v M` tak
 of `v u⁻¹` and `v⁻¹ u` through Chebyshev polynomials
 (`Matrix.SpecialLinearGroup.coe_zpow_eq_chebyshevS_fin_two`) puts `W_k` in that module, and its
 coordinates give both the trace and the scalar `q_k`. This replaces the induction on `k` of the
-reference.
+reference. The identity for powers then follows from
+`Matrix.SpecialLinearGroup.coe_zpow_mul_sub_mul_eq_smul_fin_two`.
 
 ## References
 
@@ -97,32 +93,6 @@ theorem doubleTwistPhi_two_mul_add_one (j : ℤ) :
 
 end TauCeti
 
-namespace Matrix
-
-variable {R : Type*} [CommRing R]
-
-/-- Let `A`, `B` be `2 × 2` matrices of equal trace and determinant. On the matrices
-`M = α • 1 + β • (A + B) + δ • (B A)`, the map `M ↦ M A - B M` takes the value
-`(α + β tr A + δ det A) • (A - B)`. -/
-theorem mul_sub_mul_eq_smul_sub_of_trace_eq_of_det_eq_fin_two {A B : Matrix (Fin 2) (Fin 2) R}
-    (htr : B.trace = A.trace) (hdet : B.det = A.det) (α β δ : R) :
-    (α • 1 + β • (A + B) + δ • (B * A)) * A - B * (α • 1 + β • (A + B) + δ • (B * A)) =
-      (α + β * A.trace + δ * A.det) • (A - B) := by
-  -- Cayley–Hamilton: `A * A = tr A • A - det A • 1`, and the same for `B`.
-  have hA := sq_eq_trace_smul_sub_det_smul_one_fin_two A
-  have hB := sq_eq_trace_smul_sub_det_smul_one_fin_two B
-  rw [sq] at hA hB
-  rw [htr, hdet] at hB
-  have hBAA : B * (A * A) = A.trace • (B * A) - A.det • B := by
-    rw [hA, Matrix.mul_sub, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_one]
-  have hBBA : B * (B * A) = A.trace • (B * A) - A.det • A := by
-    rw [← Matrix.mul_assoc, hB, Matrix.sub_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul]
-  simp only [Matrix.add_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one, Matrix.mul_assoc]
-  linear_combination (norm := module) β • hA - β • hB + δ • hBAA - δ • hBBA
-
-end Matrix
-
 namespace Matrix.SpecialLinearGroup
 
 open TauCeti
@@ -148,21 +118,6 @@ theorem doubleTwistElem_two_mul_add_one (u v : SL(2, R)) (m : ℤ) :
     doubleTwistElem u v (2 * m + 1) = (v * u⁻¹) ^ m * (v * u) * (v⁻¹ * u) ^ m := by
   have h : (2 * m + 1) / 2 = m := by omega
   simp [doubleTwistElem, h]
-
-/-- If `w ∈ SL(2, R)` satisfies `w A - B w = q • (A - B)`, then for every `n : ℤ`,
-`w ^ n A - B w ^ n = (S_{n - 1}(tr w) q - S_{n - 2}(tr w)) • (A - B)`, with Mathlib's rescaled
-Chebyshev polynomials of the second kind `Polynomial.Chebyshev.S`. -/
-theorem coe_zpow_mul_sub_mul_eq_smul_fin_two (w : SL(2, R)) {A B : Matrix (Fin 2) (Fin 2) R}
-    {q : R} (h : (w : Matrix (Fin 2) (Fin 2) R) * A - B * w = q • (A - B)) (n : ℤ) :
-    ((w ^ n : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) * A -
-        B * ((w ^ n : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) =
-      ((Chebyshev.S R (n - 1)).eval (w : Matrix (Fin 2) (Fin 2) R).trace * q -
-          (Chebyshev.S R (n - 2)).eval (w : Matrix (Fin 2) (Fin 2) R).trace) • (A - B) := by
-  rw [coe_zpow_eq_chebyshevS_fin_two]
-  simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-    Matrix.mul_one]
-  linear_combination (norm := module)
-    (Chebyshev.S R (n - 1)).eval (w : Matrix (Fin 2) (Fin 2) R).trace • h
 
 /-! ### Products of `v u⁻¹`, `v u` and `v⁻¹ u` -/
 
@@ -425,8 +380,8 @@ theorem doubleTwistElem_four_mul_sub_mul (u v : SL(2, R)) {c t : R}
   rw [doubleTwistElem_mul_sub_mul u v hu hv ht, show (-4 : ℤ) = 2 * (-2) by norm_num,
     show (4 : ℤ) - 1 = 2 * 1 + 1 by norm_num, doubleTwistPhi_two_mul,
     doubleTwistPhi_two_mul_add_one, Chebyshev.S_neg_sub_one]
-  norm_num
   congr 1
+  norm_num
   ring
 
 end Matrix.SpecialLinearGroup
