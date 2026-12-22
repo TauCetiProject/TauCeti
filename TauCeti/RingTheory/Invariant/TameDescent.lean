@@ -13,7 +13,9 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Lift
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Invariants of a semilinear action generate a module if the inertia groups act trivially
@@ -97,17 +99,15 @@ theorem span_tmul_fixedPoints_eq_top [Finite G]
   have := Fintype.ofFinite G
   by_contra hne
   obtain ⟨f, hf, hker⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
-  refine hf (TensorProduct.AlgebraTensorModule.curry_injective (LinearMap.ext_ring
-    (LinearMap.ext fun n ↦ ?_)))
+  refine hf (LinearMap.ext_one_tmul fun n ↦ ?_)
   let χ (g : G) : B →* K := (algebraMap B K).toMonoidHom.comp (MulDistribMulAction.toMonoidHom B g)
   have hχ (g : G) : χ g = χ 1 ↔ g ∈ (RingHom.ker (algebraMap B K)).inertia G := by
     simp [χ, MonoidHom.ext_iff, AddSubgroup.mem_inertia, RingHom.mem_ker, sub_eq_zero]
   have hrel : ∑ ψ ∈ Finset.univ.image χ,
       (∑ g with χ g = ψ, f (1 ⊗ₜ (g • n))) • (ψ : B → K) = 0 := by
     ext a
-    have hinv : ∑ g : G, g • (a • n) ∈ MulAction.fixedPoints G N := fun h ↦ by
-      rw [Finset.smul_sum]
-      exact Fintype.sum_equiv (Equiv.mulLeft h) _ _ fun g ↦ by simp [mul_smul]
+    have hinv : ∑ g : G, g • (a • n) ∈ MulAction.fixedPoints G N :=
+      fun h ↦ smul_sum_smul h (a • n)
     have h0 := hker (Submodule.subset_span ⟨_, hinv, rfl⟩)
     rw [LinearMap.mem_ker, TensorProduct.mk_apply, TensorProduct.tmul_sum, map_sum] at h0
     rw [Finset.sum_apply, Pi.zero_apply, ← h0,
