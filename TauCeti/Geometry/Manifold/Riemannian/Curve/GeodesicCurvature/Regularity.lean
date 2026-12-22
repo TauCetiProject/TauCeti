@@ -29,12 +29,13 @@ with a `C²` regular boundary requires.
 
 ## Main results
 
-* `TauCeti.Manifold.geodesicCurvature_orientedUnitNormal_eq_riemannianVolumeForm`: the formula above.
-* `TauCeti.Manifold.continuousAt_geodesicCurvature_orientedUnitNormal`: the signed geodesic curvature is
-  continuous at every parameter where the curve is `C²` with nonzero velocity;
-  `TauCeti.Manifold.continuousOn_geodesicCurvature_orientedUnitNormal` and
-  `TauCeti.Manifold.continuous_geodesicCurvature_orientedUnitNormal` are the versions on an open set and on
-  all of `ℝ`.
+* `TauCeti.Manifold.geodesicCurvature_orientedUnitNormal_eq_riemannianVolumeForm`:
+  the volume-form identity for signed geodesic curvature.
+* `TauCeti.Manifold.continuousAt_geodesicCurvature_orientedUnitNormal`:
+  continuity at every parameter where the curve is `C²` with nonzero velocity.
+* `TauCeti.Manifold.continuousOn_geodesicCurvature_orientedUnitNormal` and
+  `TauCeti.Manifold.continuous_geodesicCurvature_orientedUnitNormal`:
+  continuity on an open set and on all of `ℝ`.
 
 ## References
 
