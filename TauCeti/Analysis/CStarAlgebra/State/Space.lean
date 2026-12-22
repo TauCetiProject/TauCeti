@@ -51,7 +51,8 @@ For unital `A`:
   `‖φ‖ = φ 1 = 1`, with positivity then automatic.
 * `TauCeti.isCompact_stateSpace`: the state space is weak-* compact, by Banach–Alaoglu.
 * `TauCeti.stateSpace_nonempty`: if `A` is nonzero it has a state, by Hahn–Banach;
-  `TauCeti.exists_positiveLinearMap_map_one` gives it as a positive linear map. The state space of `ℂ` is the single functional `z ↦ z`, `TauCeti.stateSpace_complex`.
+  `TauCeti.exists_positiveLinearMap_map_one` gives it as a positive linear map. The state
+  space of `ℂ` is the single functional `z ↦ z`, `TauCeti.stateSpace_complex`.
 * `TauCeti.closure_convexHull_extremePoints_stateSpace`: the state space is the weak-* closed
   convex hull of its extreme points, the pure states, by the Krein–Milman theorem; in particular
   a nonzero unital C⋆-algebra has a pure state, `TauCeti.extremePoints_stateSpace_nonempty`.

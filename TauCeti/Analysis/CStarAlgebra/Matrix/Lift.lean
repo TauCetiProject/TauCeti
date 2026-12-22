@@ -13,12 +13,12 @@ import TauCeti.Analysis.CStarAlgebra.Lift
 /-!
 # Lifting positive matrices over C⋆-algebras
 
-Let `q : B → C` be a surjective `⋆`-homomorphism of C⋆-algebras. A positive matrix `x` over `C` lifts
-to a positive matrix over `B`, and the norm of the sum of the diagonal entries need not grow beyond
-any `r > 0` that bounds it for `x`.
+Let `q : B → C` be a surjective `⋆`-homomorphism of C⋆-algebras. A positive matrix `x` over `C`
+lifts to a positive matrix over `B`, and the norm of the sum of the diagonal entries need not grow
+beyond any `r > 0` that bounds it for `x`.
 
-If `x = w⋆w` and `z` lifts `w` entrywise, then `z⋆z` is a positive lift of `x`. Let `s` be the sum of
-its diagonal entries. There is a self-adjoint `u` with `q u = 0` and `‖(1 - u) s (1 - u)‖ ≤ r`.
+If `x = w⋆w` and `z` lifts `w` entrywise, then `z⋆z` is a positive lift of `x`. Let `s` be the sum
+of its diagonal entries. There is a self-adjoint `u` with `q u = 0` and `‖(1 - u) s (1 - u)‖ ≤ r`.
 Replacing `z` by `z (1 - u)` keeps it a lift of `w` and replaces `s` by `(1 - u) s (1 - u)`.
 
 ## Main statement
