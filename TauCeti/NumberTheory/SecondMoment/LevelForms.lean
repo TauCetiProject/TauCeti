@@ -7,28 +7,25 @@ module
 
 public import TauCeti.NumberTheory.SecondMoment.Filling
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.FreeLevel
-import TauCeti.GroupTheory.DoubleCoset.Finite
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.StandardClassCount
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
 /-!
 # The forms of the level of filling data
 
 Let `S` be filling data over the CM field `E`, with level `K_X` on the standard definite space
-`X₀` of rank `k = #κ`. The rational classes `G(E) \ G_f / K_X` of the level are finite in number,
-since every level of `G_f` has finite index in the stabiliser `K₀` of the standard lattice and the
-classes of `K₀` are finite. The level is free, so for any coefficient representation `W` of the
-infinite part, evaluation at representatives of the classes identifies the forms on `X₀` of level
-`K_X` with coefficients in `W` with the families of vectors of `W` indexed by the classes. Their
-dimension is the number of classes times `dim W`, which is positive when `W ≠ 0`.
+`X₀` of rank `k = #κ`. The rational classes `G(E) \ G_f / K_X` of the level are finite in number
+(`TauCeti.IsUnitaryLevel.hasFiniteType_finiteRationalPoints`). The level is free, so for any
+coefficient representation `W` of the infinite part, evaluation at representatives of the classes
+identifies the forms on `X₀` of level `K_X` with coefficients in `W` with the families of vectors
+of `W` indexed by the classes. Their dimension is the number of classes times `dim W`, which is
+positive when `W` is nonzero and finite-dimensional.
 
 ## Main results
 
-* `TauCeti.IsUnitaryLevel.finite_doubleCosetQuotient_standard`: a level of `G_f` has finitely many
-  rational classes on the standard space.
 * `TauCeti.SecondMoment.Filling.levelForms`: the forms on `X₀` of level `K_X`.
 * `TauCeti.SecondMoment.Filling.levelFormsEvalEquiv`: evaluation at class representatives.
 * `TauCeti.SecondMoment.Filling.finrank_levelForms`, `finrank_levelForms_pos`: the dimension is
-  `#Classes · dim W`, and it is positive for `W ≠ 0`.
+  `#Classes · dim W`, and it is positive when `W` is nonzero and finite-dimensional.
 
 ## Provenance
 
@@ -45,29 +42,6 @@ public section
 open Matrix Module NumberField
 
 namespace TauCeti
-
-namespace IsUnitaryLevel
-
-variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-  {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
-
-open FramedHermitianSpace in
-/-- **A level has finitely many rational classes** on the standard definite space: it has finite
-index in the stabiliser `K₀` of the standard lattice, whose classes are finite in number because
-the norm of the different lies in the different. -/
-theorem finite_doubleCosetQuotient_standard (hK : IsUnitaryLevel K) :
-    Finite (DoubleCoset.Quotient
-      ((FramedHermitianSpace.standard E ι).finiteRationalPoints :
-        Set (finiteAdelicUnitaryGroup E ι)) K) := by
-  have hN : Ideal.absNorm (differentIdeal ℤ (𝓞 E)) ≠ 0 := by
-    rw [Ne, Ideal.absNorm_eq_zero_iff]
-    exact differentIdeal_ne_bot
-  have := (finite_and_natCard_doubleCosetQuotient_standard_le_of_mem_differentIdeal (ι := ι) hN
-    (Ideal.absNorm_mem _)).1
-  have : K.IsFiniteRelIndex (integralAdelicUnitaryGroup E ι) := ⟨hK.relIndex_ne_zero⟩
-  exact finite_doubleCoset_of_le hK.le_integralAdelicUnitaryGroup
-
-end IsUnitaryLevel
 
 namespace SecondMoment.Filling
 
@@ -86,7 +60,7 @@ abbrev Classes : Type _ :=
       Set (finiteAdelicUnitaryGroup E κ)) S.level
 
 instance finite_classes : Finite S.Classes :=
-  S.isUnitaryLevel.finite_doubleCosetQuotient_standard
+  (S.isUnitaryLevel.hasFiniteType_finiteRationalPoints _).finite_doubleCoset
 
 /-- The **forms of the level** `K_X`: the algebraic modular forms on the standard definite space
 `X₀` with coefficients in `W` that are invariant under `K_X`. -/
@@ -115,8 +89,7 @@ theorem finrank_levelForms :
   (FramedHermitianSpace.standard E κ).finrank_algebraicModularFormsOfLevel_eq_natCard_mul ρ
     S.isUnitaryLevel.isOpen S.free
 
-/-- **The forms of the level are nonzero** when `W` is a nonzero finite-dimensional space: there is
-at least one class, and finitely many. -/
+/-- **The forms of the level are nonzero** when `W` is a nonzero finite-dimensional space. -/
 theorem finrank_levelForms_pos [FiniteDimensional ℂ W] [Nontrivial W] :
     0 < finrank ℂ (S.levelForms ρ) := by
   have : Nonempty S.Classes := ⟨DoubleCoset.mk _ _ 1⟩
