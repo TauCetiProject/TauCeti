@@ -29,9 +29,10 @@ integrated over unitary groups through the unitary factor of `G B`
   `isFlagDensity_def` and `isFlagDensity_zero_iff`.
 * Closure under sums, scalar multiples, left translation (`IsFlagDensity.comp_mul_left`) and
   real linear maps (`IsFlagDensity.linearMap_comp`).
-* `TauCeti.DiscreteSeries.isFlagDensity_principalMinorProd_div`: quotients
-  `y ↦ m_w(yᴴ M y) / m_w'(yᴴ A y)` of products of principal minors with `w - w' = 2ρ` are densities
-  on flags. This follows from the equivariance of `y ↦ m_w(yᴴ M y)` under `B`,
+* `TauCeti.DiscreteSeries.isFlagDensity_principalMinorProd_div`: for an injective order `o` and
+  weights `w`, `w'` antitone along `o` with `w - w' = 2ρ`, the quotients
+  `y ↦ m_w(yᴴ M y) / m_w'(yᴴ A y)` of products of principal minors are densities on flags. This
+  follows from the equivariance of `y ↦ m_w(yᴴ M y)` under `B` for `w` antitone along `o`,
   `TauCeti.DiscreteSeries.principalMinorProd_conjTranspose_mul_mul_of_mem_blockTriangularGroup`.
 
 ## Attribution
