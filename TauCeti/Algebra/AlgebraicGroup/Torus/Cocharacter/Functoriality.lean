@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Functoriality
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.RepresentationTheory.GaloisLattice.Dual
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 
 /-!
 # The cocharacter-lattice functor of tori

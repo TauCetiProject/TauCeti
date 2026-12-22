@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Cocharacter
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 
 /-!
 # Continuous Galois modules attached to a group of multiplicative type
