@@ -25,9 +25,9 @@ passes to the composite because `ρ(g) dρ(X) ρ(g)⁻¹ = dρ(g X g⁻¹)`, and
 the invariant vector field of a nilpotent matrix is locally nilpotent. Over a field of
 characteristic zero the monodromy is determined by `ρ(exp(tN)) = exp(t dρ(N))`.
 
-The composite is functorial in `ρ` and in the parameter, and an isomorphism of parameters given by
-an invertible matrix `g` induces the isomorphism `ρ(g)`. In particular, the choice of the basis
-matters only up to isomorphism.
+The composite is functorial in `ρ`, and functorial for isomorphisms of parameters: an isomorphism
+given by an invertible matrix `g` induces the isomorphism `ρ(g)`. In particular, the choice of the
+basis matters only up to isomorphism.
 
 ## Main definitions
 
@@ -183,6 +183,8 @@ theorem algebraicCompMap_apply (f : Comodule.Hom E (coordinateHopfAlgebra E n) M
   (rfl)
 
 /-- The identity of a representation gives the identity of the composite. -/
+-- Simplify before `ComoduleCat.ofHom_id` rewrites the identity in categorical form.
+@[simp↓]
 theorem algebraicCompMap_id :
     D.algebraicCompMap b (Comodule.Hom.id (R := E) (C := coordinateHopfAlgebra E n) (M := M)) =
       Hom.id _ :=
