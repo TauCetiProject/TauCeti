@@ -45,8 +45,7 @@ subgroups. Two elements
 `g, h ∈ H` with `ρ(h g h⁻¹) = ρ(g)⁻¹` and `ρ(g)² - 1` invertible exclude it: a common eigenvector
 would be an eigenvector of `ρ(g)` with eigenvalue `±1`. This covers the standard two-dimensional
 representation of `S₃` in characteristic other than `3`, where a `3`-cycle has two eigenlines
-and a transposition exchanges them. Away from characteristic `2`, two anticommuting values on `H`
-exclude it as well.
+and a transposition exchanges them.
 
 In every dimension, an invariant line over `k^alg` on `H` gives one over every algebraically closed
 extension of `k`, so the predicate survives every extension of the coefficient field.
@@ -80,8 +79,6 @@ failure of absolute irreducibility of `ρ`. In every dimension at least two, an 
   `MonoidHom.hasAbsoluteInvariantLineOn_zpowers`: commuting matrices have a common eigenvector.
 * `MonoidHom.hasAbsoluteInvariantLineOn_of_le_ker`: a trivially acting subgroup.
 * `MonoidHom.not_hasAbsoluteInvariantLineOn_of_mul_eq_inv_mul`: the dihedral obstruction.
-* `MonoidHom.not_hasAbsoluteInvariantLineOn_of_mul_eq_neg_mul`: anticommuting values exclude an
-  absolute invariant line away from characteristic `2`.
 * `MonoidHom.HasAbsoluteInvariantLineOn.hasInvariantLine_map`,
   `MonoidHom.HasAbsoluteInvariantLineOn.map`: in every dimension, an absolute invariant line gives
   an invariant line over every algebraically closed extension of `k`, and survives extension of
@@ -262,19 +259,6 @@ theorem not_hasAbsoluteInvariantLineOn_of_mul_eq_inv_mul {g h : G} (hg : g ∈ H
     rw [← map_mul, hgh, map_mul, map_inv]
   · have hmap := (FaithfulSMul.algebraMap_eq_zero_iff k (AlgebraicClosure k)).not.2 hdet
     rwa [RingHom.map_det, map_sub, map_pow, map_one] at hmap
-
-/-- **The anticommuting obstruction.** If `H` contains elements `g` and `h` whose values
-anticommute, `ρ g * ρ h = -(ρ h * ρ g)`, and `2 ≠ 0` in `k`, then `ρ` has no absolute invariant
-line on `H`: this is `MonoidHom.not_hasInvariantLine_of_mul_eq_neg_mul` over the algebraic
-closure. -/
-theorem not_hasAbsoluteInvariantLineOn_of_mul_eq_neg_mul (h2 : (2 : k) ≠ 0) {g h : G}
-    (hg : g ∈ H) (hh : h ∈ H) (hgh : (ρ g : Matrix n n k) * ρ h = -((ρ h : Matrix n n k) * ρ g)) :
-    ¬ ρ.HasAbsoluteInvariantLineOn H := by
-  refine not_hasInvariantLine_of_mul_eq_neg_mul (g := ⟨g, hg⟩) (h := ⟨h, hh⟩) ?_ ?_
-  · rwa [← map_ofNat (algebraMap k (AlgebraicClosure k)), ne_eq,
-      FaithfulSMul.algebraMap_eq_zero_iff]
-  · simp only [comp_apply, Subgroup.subtype_apply, GeneralLinearGroup.val_map_apply,
-      ← RingHom.mapMatrix_apply, ← map_mul, hgh, map_neg]
 
 /-- **Any algebraically closed extension.** If `ρ` has an absolute invariant line on `H`, then for
 every algebraically closed field `K` with `[Algebra k K]` the extension of scalars of `ρ` to `K`,
