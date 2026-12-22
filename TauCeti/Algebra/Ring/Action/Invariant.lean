@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
 public import Mathlib.Algebra.Ring.Action.Subobjects
 public import Mathlib.Algebra.Ring.Action.Invariant
+public import Mathlib.GroupTheory.GroupAction.OfQuotient
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
 # Invariant subrings and fixed-point unit reflection
@@ -19,8 +21,11 @@ constructions such as ramification groups be applied directly to a subgroup of t
 
 `FixedPoints.mem_subring` and `FixedPoints.coe_subring` describe the fixed subring
 `FixedPoints.subring B G`, and `TauCeti.fixedPoints_subring_bot` shows that the trivial subgroup
-fixes all of `B`. We also record the canonical equivalences between fixed-point subobjects
-(`TauCeti.fixedPointsSubmonoidEquivSubsemiring`, `TauCeti.fixedPointsSubsemiringEquivSubring`,
+fixes all of `B`. A normal subgroup's fixed subring carries the quotient action, with the
+noncommutative construction `Subgroup.fixedPointsSubringQuotientAction`. We also record the
+canonical equivalences between fixed-point subobjects
+(`TauCeti.fixedPointsAddSubgroupEquivSubring`, `TauCeti.fixedPointsSubmonoidEquivSubsemiring`,
+`TauCeti.fixedPointsSubsemiringEquivSubring`,
 `TauCeti.fixedPointsSubsemiringEquivSubalgebra`, `TauCeti.fixedPointsSubringEquivSubalgebra`),
 that inclusions from `FixedPoints.subring B G` and `FixedPoints.subalgebra A B G` into `B` reflect
 and preserve units (`TauCeti.isUnit_coe_fixedPoints_subring_iff`,
@@ -66,6 +71,29 @@ end FixedPoints
 namespace TauCeti
 
 section FixedPointsEquiv
+
+/-- The canonical additive equivalence between the fixed-point additive subgroup and subring. -/
+def fixedPointsAddSubgroupEquivSubring (B G : Type*) [Ring B] [Monoid G]
+    [MulSemiringAction G B] : FixedPoints.addSubgroup G B ≃+ FixedPoints.subring B G where
+  toFun x := ⟨x, FixedPoints.mem_subring.mpr ((FixedPoints.mem_addSubgroup G B x).mp x.property)⟩
+  invFun x := ⟨x, (FixedPoints.mem_addSubgroup G B x).mpr (FixedPoints.mem_subring.mp x.property)⟩
+  left_inv _ := Subtype.ext rfl
+  right_inv _ := Subtype.ext rfl
+  map_add' _ _ := Subtype.ext rfl
+
+/-- The fixed-point additive equivalence preserves the underlying ring element. -/
+@[simp]
+theorem coe_fixedPointsAddSubgroupEquivSubring_apply {B G : Type*} [Ring B] [Monoid G]
+    [MulSemiringAction G B] (x : FixedPoints.addSubgroup G B) :
+    ((fixedPointsAddSubgroupEquivSubring B G x : FixedPoints.subring B G) : B) = x :=
+  (rfl)
+
+/-- The inverse fixed-point additive equivalence preserves the underlying ring element. -/
+@[simp]
+theorem coe_fixedPointsAddSubgroupEquivSubring_symm_apply {B G : Type*} [Ring B] [Monoid G]
+    [MulSemiringAction G B] (x : FixedPoints.subring B G) :
+    (((fixedPointsAddSubgroupEquivSubring B G).symm x : FixedPoints.addSubgroup G B) : B) = x :=
+  (rfl)
 
 /-- The canonical multiplicative equivalence
 `FixedPoints.submonoid G B ≃* FixedPoints.subsemiring B G`. -/
@@ -144,6 +172,53 @@ theorem coe_fixedPointsSubringEquivSubalgebra_symm_apply
   (rfl)
 
 end FixedPointsEquiv
+
+end TauCeti
+
+namespace Subgroup
+
+/-- The quotient by a normal subgroup acts on its fixed subring, including for noncommutative
+rings. This construction is made available explicitly, since Mathlib already provides an
+instance when the ring is commutative. The definition is exposed since its underlying actions
+are the existing additive and multiplicative quotient actions on the same fixed-point carrier. -/
+@[expose, instance_reducible]
+def fixedPointsSubringQuotientAction {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
+    MulSemiringAction (G ⧸ H) (FixedPoints.subring A H) where
+  __ := (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A))
+  __ := (inferInstance : MulDistribMulAction (G ⧸ H) (FixedPoints.submonoid H A))
+
+/-- The additive action underlying the fixed-subring quotient action is the existing action
+on the fixed-point additive subgroup. -/
+theorem fixedPointsSubringQuotientAction_toDistribMulAction {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] :
+    (H.fixedPointsSubringQuotientAction (A := A)).toDistribMulAction =
+      (inferInstance : DistribMulAction (G ⧸ H) (FixedPoints.addSubgroup H A)) := (rfl)
+
+attribute [local instance] fixedPointsSubringQuotientAction in
+/-- A quotient representative acts on the fixed subring by its original action on the ring. -/
+@[simp]
+theorem coe_fixedPointsSubring_mk_smul {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] (g : G) (x : FixedPoints.subring A H) :
+    (((g : G ⧸ H) • x : FixedPoints.subring A H) : A) = g • (x : A) := (rfl)
+
+attribute [local instance] fixedPointsSubringQuotientAction in
+/-- The additive equivalence between the fixed-point additive subgroup and subring commutes
+with the quotient action. -/
+theorem fixedPointsAddSubgroupEquivSubring_smul {G A : Type*} [Group G] [Ring A]
+    [MulSemiringAction G A] (H : Subgroup G) [H.Normal] (q : G ⧸ H)
+    (x : FixedPoints.addSubgroup H A) :
+    TauCeti.fixedPointsAddSubgroupEquivSubring A H (q • x) =
+      q • TauCeti.fixedPointsAddSubgroupEquivSubring A H x := by
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  apply Subtype.ext
+  rw [TauCeti.coe_fixedPointsAddSubgroupEquivSubring_apply, coe_fixedPointsSubring_mk_smul,
+    TauCeti.coe_fixedPointsAddSubgroupEquivSubring_apply]
+  exact H.fixedPoints_subtype_mk'_smul g x
+
+end Subgroup
+
+namespace TauCeti
 
 /-- The trivial subgroup fixes every element, so its fixed subring is everything. -/
 @[simp]
