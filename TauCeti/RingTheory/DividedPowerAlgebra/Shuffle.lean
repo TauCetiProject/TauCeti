@@ -152,9 +152,9 @@ private theorem directSumAlgHom_apply (x : ⨁ d, homogeneousSubmodule (R := R) 
   suffices h : (directSumAlgHom R M).toLinearMap =
       DirectSum.lmap (fun d ↦ symmetricTensorMap R M d) from LinearMap.congr_fun h x
   refine DirectSum.linearMap_ext R fun d ↦ LinearMap.ext fun y ↦ ?_
-  change DirectSum.toModule R ℕ _ (fun d ↦ DirectSum.lof R ℕ _ d ∘ₗ symmetricTensorMap R M d)
-    (DirectSum.lof R ℕ _ d y) = _
-  rw [DirectSum.toModule_lof, LinearMap.comp_apply, LinearMap.comp_apply, DirectSum.lmap_lof]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, DirectSum.lof_eq_of,
+    DirectSum.lmap_of]
+  exact (DirectSum.toAlgebra_apply _ _ _ _ _ _).trans (DirectSum.toSemiring_of _ _ _ _ _)
 
 variable (R M) in
 /-- Roby's comparison of the divided power algebra with the shuffle algebra of symmetric tensors:
