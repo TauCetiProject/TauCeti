@@ -21,10 +21,10 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 /-!
 # The surface area of a convex set
 
-Let `E` be a finite-dimensional real inner product space of dimension `n ≥ 2`, and write
-`Hⁿ⁻¹ = μHE[n - 1]` for the normalized `(n - 1)`-dimensional Euclidean Hausdorff measure. For a
-convex set `K ⊆ E` with nonempty interior, bounded or not, the perimeter of `K` is the Hausdorff
-measure of its topological frontier:
+Let `E` be a finite-dimensional real inner product space of dimension `n`, and write
+`Hⁿ⁻¹ = μHE[n - 1]` for the normalized `(n - 1)`-dimensional Euclidean Hausdorff measure. For
+`n ≥ 2` and a convex set `K ⊆ E` with nonempty interior, bounded or not, the perimeter of `K` is
+the Hausdorff measure of its topological frontier:
 
 `P(K; Ω) = Hⁿ⁻¹(frontier K ∩ Ω)` for every open `Ω`, and `P(K) = Hⁿ⁻¹(frontier K)`
 
@@ -52,7 +52,7 @@ nor density one at a point of its frontier, so `∂ᵉK = frontier K`
 (`Convex.essentialBoundary_eq_frontier`).
 
 The same identification turns De Giorgi's Gauss–Green formula into the divergence theorem of a
-convex set with nonempty interior, `∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹` for `C¹` fields
+convex set with nonempty interior, for `n ≥ 2`, `∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹` for `C¹` fields
 `φ` with compact support in `Ω`, an integral over the topological frontier against Hausdorff
 measure (`Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`). Applied to a simplex,
 whose outer normal is constant on each facet, this is the divergence theorem behind integration by
@@ -65,7 +65,7 @@ parts on the cells of a finite element mesh.
 * `Convex.perimeter_eq_euclideanHausdorffMeasure_frontier_of_two_le_finrank`:
   `P(K) = Hⁿ⁻¹(frontier K)`, with `K` bounded or not.
 * `Convex.frontier_inter_ae_eq_reducedBoundary`: `Hⁿ⁻¹`-almost every frontier point is a
-  reduced-boundary point.
+  reduced-boundary point, in every dimension.
 * `Convex.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`: the divergence theorem
   `∫_K div φ = ∫_{frontier K ∩ Ω} ⟪φ, ν_K⟫ dHⁿ⁻¹` for compactly supported `C¹` fields.
 * `Convex.integrableOn_frontier_inter_inner_outerNormal`: the flux density `⟪φ, ν_K⟫` of a

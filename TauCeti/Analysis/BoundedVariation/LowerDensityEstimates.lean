@@ -288,28 +288,23 @@ theorem eventually_addHaarScalarFactor_le_variationMeasure_closedBall_of_finrank
     ∀ᶠ r in 𝓝[>] 0, (μ.addHaarScalarFactor volume : ℝ≥0∞) ≤
       variationMeasure μ Ω (s.indicator 1) (((↑) : Ω → E) ⁻¹' closedBall x r) := by
   have hμv : μ ≪ volume := Measure.absolutelyContinuous_isAddHaarMeasure μ volume
-  have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
   obtain ⟨ε, hε, hεΩ⟩ := Metric.mem_nhds_iff.1 (Ω.isOpen.mem_nhds (reducedBoundary_subset hx))
   filter_upwards [eventually_perimeter_ball_le_variationMeasure_closedBall_of_mem_reducedBoundary
     hx, Ioo_mem_nhdsGT hε] with r hr hrε
   refine le_trans ?_ hr
-  -- Scale `μ` to Lebesgue measure, then transport to the real line along a linear isometry
-  -- equivalence.
-  conv_rhs => rw [Measure.isAddLeftInvariant_eq_smul μ volume]
-  rw [perimeter_def, totalVariationOn_smul_measure, ← perimeter_def]
-  refine le_mul_of_one_le_right zero_le ?_
+  -- Transport the perimeter to Lebesgue measure on the real line along a linear isometry.
   let e : ℝ ≃ₗᵢ[ℝ] E := .ofFinrankEq (by rw [finrank_self, hn])
-  have he : MeasurePreserving e := e.measurePreserving
-  rw [← e.perimeter_comap he e.symm.continuous.measurable]
+  rw [e.perimeter_eq_addHaarScalarFactor_mul_perimeter_comap]
+  refine le_mul_of_one_le_right zero_le ?_
   have hV : ((Opens.comap (ContinuousMap.ofClass e) ⟨ball x r, isOpen_ball⟩ : Opens ℝ) : Set ℝ) =
       e ⁻¹' ball x r := Opens.coe_comap _ _
   have hmeas (u : Set E) : volume (e ⁻¹' u ∩ e ⁻¹' ball x r) = volume (u ∩ ball x r) := by
-    rw [← preimage_inter, he.measure_preimage_emb e.toMeasurableEquiv.measurableEmbedding]
+    rw [← preimage_inter,
+      e.measurePreserving.measure_preimage_emb e.toMeasurableEquiv.measurableEmbedding]
   refine Real.one_le_perimeter_of_ordConnected ?_ ?_ ?_ ?_
-  · rw [hV]
-    exact (((nullMeasurableSet_restrict_of_mem_reducedBoundary hx).mono
-      (Measure.restrict_mono ((ball_subset_ball hrε.2.le).trans hεΩ) le_rfl)).mono_ac
-      (hvμ.restrict _)).preimage (he.restrict_preimage measurableSet_ball).quasiMeasurePreserving
+  · exact e.nullMeasurableSet_preimage_restrict_comap
+      ((nullMeasurableSet_restrict_of_mem_reducedBoundary hx).mono
+        (Measure.restrict_mono ((ball_subset_ball hrε.2.le).trans hεΩ) le_rfl))
   · rw [hV]
     exact convex_iff_ordConnected.1 ((convex_ball x r).linear_preimage e.toLinearMap)
   · rw [hV, hmeas]

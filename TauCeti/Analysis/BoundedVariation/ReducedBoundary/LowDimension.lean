@@ -79,7 +79,9 @@ private theorem essentialBoundary_preimage_linearIsometryEquiv (e : ℝ ≃ₗ�
   have hc : μ.addHaarScalarFactor volume ≠ 0 :=
     (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
   rw [Measure.isAddLeftInvariant_eq_smul μ volume, essentialBoundary_smul_measure hc]
-  exact e.toIsometryEquiv.essentialBoundary_preimage e.measurePreserving s
+  simpa only [LinearIsometryEquiv.coe_toIsometryEquiv] using
+    e.toIsometryEquiv.essentialBoundary_preimage (μ := volume) (ν := volume)
+      (by simpa only [LinearIsometryEquiv.coe_toIsometryEquiv] using e.measurePreserving) s
 
 /-- **The perimeter in dimension one counts essential boundary points.** Let `E` have dimension one
 and let `μ = c • volume`. For `s` null-measurable on `Ω` and an open set `U ⊆ Ω`,
@@ -88,21 +90,13 @@ theorem perimeter_eq_mul_encard_essentialBoundary_inter_of_finrank_eq_one (hn : 
     (hs : NullMeasurableSet s (μ.restrict Ω)) {U : Opens E} (hU : U ≤ Ω) :
     perimeter μ U s =
       μ.addHaarScalarFactor volume * (essentialBoundary μ s ∩ U).encard := by
-  have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
-  set e : ℝ ≃ₗᵢ[ℝ] E := .ofFinrankEq (by rw [finrank_self, hn])
-  have he : MeasurePreserving e := e.measurePreserving
-  have hcoe (V : Opens E) : ((Opens.comap (ContinuousMap.ofClass e) V : Opens ℝ) : Set ℝ) =
-      e ⁻¹' V := Opens.coe_comap _ _
-  conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul μ volume]
-  rw [perimeter_def, totalVariationOn_smul_measure, ← perimeter_def,
-    ← e.perimeter_comap he e.symm.continuous.measurable,
+  let e : ℝ ≃ₗᵢ[ℝ] E := .ofFinrankEq (by rw [finrank_self, hn])
+  rw [e.perimeter_eq_addHaarScalarFactor_mul_perimeter_comap,
     Real.perimeter_eq_encard_essentialBoundary_inter_of_le
-      (Ω := Opens.comap (ContinuousMap.ofClass e) Ω) ?_ (Opens.comap_mono _ hU),
-    hcoe, essentialBoundary_preimage_linearIsometryEquiv (μ := μ), ← preimage_inter,
-    encard_preimage_of_injective_subset_range e.injective (by simp [e.surjective.range_eq])]
-  rw [hcoe]
-  exact (hs.mono_ac (hvμ.restrict _)).preimage
-    (he.restrict_preimage Ω.isOpen.measurableSet).quasiMeasurePreserving
+      (e.nullMeasurableSet_preimage_restrict_comap hs) (Opens.comap_mono _ hU),
+    Opens.coe_comap, essentialBoundary_preimage_linearIsometryEquiv (μ := μ)]
+  congr 2
+  exact encard_preimage_of_bijective e.bijective _
 
 /-- **The perimeter measure in dimension one counts essential boundary points.** Let `E` have
 dimension one and let `μ = c • volume`. For `s` null-measurable and of locally finite perimeter in
@@ -160,10 +154,11 @@ private theorem exists_hasDensityAt_of_finrank_eq_one (hn : finrank ℝ E = 1)
         (Ω.isOpen.mem_nhds (hball hyx))).1 hyb
       rw [← mem_singleton_iff.1 (hF ⟨hyb', hyx⟩), e.symm_apply_apply]
   refine ⟨d, hd, ?_⟩
-  have h := (e.toIsometryEquiv.hasDensityAt_preimage he).1 hdens
+  have h : HasDensityAt volume (s ∩ Ω) x d := by
+    simpa only [LinearIsometryEquiv.coe_toIsometryEquiv, e.apply_symm_apply] using
+      (e.toIsometryEquiv.hasDensityAt_preimage (μ := volume) (ν := volume)
+        (by simpa only [LinearIsometryEquiv.coe_toIsometryEquiv] using he)).1 hdens
   rw [← hasDensityAt_smul_measure hc, ← Measure.isAddLeftInvariant_eq_smul μ volume] at h
-  have hxe : e.toIsometryEquiv (e.symm x) = x := e.apply_symm_apply x
-  rw [hxe] at h
   refine h.congr_of_eventuallyEq (eventuallyEqSet_iff.2 ?_)
   filter_upwards [Ω.isOpen.mem_nhds hx] with y hy
   exact and_iff_left hy
@@ -343,17 +338,25 @@ theorem variationMeasure_eq_comap_restrict_reducedBoundary_of_finrank_le_one
   simp only [← perimeter_def] at hfin
   have hemb : MeasurableEmbedding ((↑) : Ω → E) :=
     MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet
-  have hR := reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one hn hs hfin
-  have hRc := countable_reducedBoundary_of_finrank_le_one (μ := volume) (Ω := Ω) (s := s) hn
+  set B : Set Ω := ((↑) : Ω → E) ⁻¹' reducedBoundary volume Ω s
+  have hB : B.Countable :=
+    (countable_reducedBoundary_of_finrank_le_one hn).preimage Subtype.val_injective
+  have hBe : ((↑) : Ω → E) ⁻¹' essentialBoundary volume s = B := by
+    rw [reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one hn hs hfin, preimage_inter,
+      Subtype.coe_preimage_self, inter_univ]
   ext A hA
-  have hpre : ((↑) : Ω → E) ⁻¹' essentialBoundary volume s =
-      ((↑) : Ω → E) ⁻¹' reducedBoundary volume Ω s := by
-    rw [hR, preimage_inter, Subtype.coe_preimage_self, inter_univ]
-  rw [hemb.comap_apply, Measure.restrict_apply (hemb.measurableSet_image' hA), hn1, Nat.sub_self,
-    euclideanHausdorffMeasure_zero_apply,
-    variationMeasure_eq_smul_count_restrict_of_finrank_eq_one hn1 hs hfin,
-    Measure.addHaarScalarFactor_self, one_smul, Measure.restrict_apply hA, hpre,
-    Measure.count_apply (hA.inter (hRc.preimage Subtype.val_injective).measurableSet),
-    ← image_inter_preimage, Subtype.val_injective.injOn.encard_image]
+  -- `|Dχ_s|` counts the reduced boundary points in `A`
+  have hcount : variationMeasure volume Ω (s.indicator 1) A = (A ∩ B).encard := by
+    rw [variationMeasure_eq_smul_count_restrict_of_finrank_eq_one hn1 hs hfin,
+      Measure.addHaarScalarFactor_self, one_smul, hBe, Measure.restrict_apply hA,
+      Measure.count_apply (hA.inter hB.measurableSet)]
+  -- `H⁰` counts the reduced boundary points in the image of `A`
+  have hH : (μHE[finrank ℝ E - 1] : Measure E).restrict (reducedBoundary volume Ω s) ((↑) '' A) =
+      ((↑) '' A ∩ reducedBoundary volume Ω s).encard := by
+    rw [Measure.restrict_apply (hemb.measurableSet_image' hA), hn1, Nat.sub_self,
+      euclideanHausdorffMeasure_zero_apply]
+  -- the reduced boundary points in the image of `A` are the image of those in `A`
+  rw [hemb.comap_apply, hcount, hH, ← image_inter_preimage,
+    Subtype.val_injective.injOn.encard_image]
 
 end TauCeti

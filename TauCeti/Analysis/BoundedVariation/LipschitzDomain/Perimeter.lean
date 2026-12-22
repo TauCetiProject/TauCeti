@@ -20,8 +20,8 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 # The perimeter of a Lipschitz domain
 
 Let `Ω` be a Lipschitz domain in a finite-dimensional real inner product space `F` of dimension
-`n ≥ 2`, and write `Hⁿ⁻¹ = μHE[n - 1]` for the normalized `(n - 1)`-dimensional Euclidean
-Hausdorff measure. The perimeter of `Ω`, the total variation of its indicator, is the Hausdorff
+`n`, and write `Hⁿ⁻¹ = μHE[n - 1]` for the normalized `(n - 1)`-dimensional Euclidean
+Hausdorff measure. For `n ≥ 2` the perimeter of `Ω`, the total variation of its indicator, is the Hausdorff
 measure of its topological frontier:
 
 `P(Ω; U) = Hⁿ⁻¹(frontier Ω ∩ U)` for every open `U`, and `P(Ω) = Hⁿ⁻¹(frontier Ω)`
@@ -30,8 +30,8 @@ measure of its topological frontier:
 `Set.IsLipschitzDomain.perimeter_eq_euclideanHausdorffMeasure_frontier`). Neither boundedness nor
 a uniform Lipschitz constant is assumed, and for unbounded `Ω` both sides may be infinite. So the
 surface area of a Lipschitz domain, defined measure-theoretically as its perimeter, is the
-Hausdorff area of its boundary, and `Hⁿ⁻¹`-almost every frontier point lies in the reduced
-boundary (`Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`). The frontier has locally
+Hausdorff area of its boundary. In every dimension `Hⁿ⁻¹`-almost every frontier point lies in the
+reduced boundary (`Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`). The frontier has locally
 finite `Hⁿ⁻¹`-measure (`Set.IsLipschitzDomain.euclideanHausdorffMeasure_frontier_inter_lt_top` in
 `TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic`), so a bounded Lipschitz domain has
 finite perimeter (`Set.IsLipschitzDomain.perimeter_lt_top`).
@@ -61,7 +61,7 @@ The proof combines three facts, as for convex sets in
 * `Set.IsLipschitzDomain.perimeter_eq_euclideanHausdorffMeasure_frontier`:
   `P(Ω) = Hⁿ⁻¹(frontier Ω)`.
 * `Set.IsLipschitzDomain.frontier_inter_ae_eq_reducedBoundary`: up to an `Hⁿ⁻¹`-null set, the
-  frontier is the reduced boundary.
+  frontier is the reduced boundary, in every dimension.
 * `Set.IsLipschitzDomain.perimeter_lt_top`: a bounded Lipschitz domain has finite perimeter.
 
 ## References
