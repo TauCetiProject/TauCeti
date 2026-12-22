@@ -25,20 +25,12 @@ its conjugate (`TauCeti.exists_unitary_mul_unit`). Place by place: at a place `w
 pairs `{w, conj w}`, and on a set `T ⊇ S` holding one place of each pair, `a = 1` on `T`,
 `a = b conj b` on `conj T` and `a = b` at the fixed places has `a conj a = b conj b`.
 
-The same pairing of places writes a conjugation-invariant invertible fractional ideal whose orders
-at the fixed places are even as the fractional ideal of `β conj β` for a finite idele `β`
-(`TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`): halve the order at a fixed
-place, and put the whole order at one place of each pair `{w, conj w}`.
-
 ## Main results
 
 * `TauCeti.exists_unitary_integralAdeles_of_integralUnits`: a norm-one integral finite idele is a
   unitary element of `Ô`.
 * `TauCeti.exists_unitary_mul_unit`: `b = u a` with `u` unitary and `a` a unit of `Ô` that is `1`
   on `S`.
-* `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`: by the same pairing of
-  places, a conjugation-invariant invertible fractional ideal with even orders at the places fixed
-  by conjugation is the fractional ideal of `β conj β` for a finite idele `β`.
 
 ## References
 
@@ -47,10 +39,6 @@ place, and put the whole order at one place of each pair `{w, conj w}`.
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), without the
 condition there that `E` contain a primitive fourth and a primitive seventh root of unity; the
 place-by-place proof here is independent of that code.
-`TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq` is adapted from the private
-`exists_idele_val_mul_star_eq_inv` in `src/Lib/ClassField/Grunwald.lean` of the community Riemann
-Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis, commit
-`bc0e48a9c6`, Apache 2.0).
 -/
 
 public section
@@ -140,49 +128,3 @@ theorem exists_unitary_mul_unit {S : Set (HeightOneSpectrum (𝓞 E))}
     linear_combination (1 - b) * h₁ + (b * star b - b) * h₂
 
 end TauCeti
-
-open scoped nonZeroDivisors
-
-namespace TauCeti.NumberField.IsCMField
-
-variable {L : Type*} [Field L] [NumberField L] [IsCMField L]
-
-/-- **Fractional ideals of the form `J (conj J)`.** In a CM field, an invertible fractional ideal
-`I` with `conj I = I` whose orders at the places fixed by conjugation are even is the fractional
-ideal of `β (conj β)` for some finite idele `β`. -/
-theorem exists_toFractionalIdeal_mul_star_eq {I : (FractionalIdeal (𝓞 L)⁰ L)ˣ}
-    (hI : conjugateFractionalIdeal L (I : FractionalIdeal (𝓞 L)⁰ L) = I)
-    (heven : ∀ w : HeightOneSpectrum (𝓞 L), w.conjPlace = w →
-      Even (FractionalIdeal.count L w (I : FractionalIdeal (𝓞 L)⁰ L))) :
-    ∃ β : 𝔸ᶠ[L]ˣ, toFractionalIdeal (β * star β) = I := by
-  classical
-  obtain ⟨a, rfl⟩ := toFractionalIdeal_surjective I
-  -- the orders of `a` are invariant under conjugation of the place
-  have hconj (w : HeightOneSpectrum (𝓞 L)) : adicOrd a w.conjPlace = adicOrd a w := by
-    rw [← adicOrd_star, ← count_coe_toFractionalIdeal, toFractionalIdeal_star, hI,
-      count_coe_toFractionalIdeal]
-  -- the orders of `β`: half the order of `a` at a fixed place, the order of `a` at the first place
-  -- of each pair `{w, conj w}` for a well-ordering, and `0` at the second
-  let n (w : HeightOneSpectrum (𝓞 L)) : ℤ :=
-    if w.conjPlace = w then adicOrd a w / 2
-    else if WellOrderingRel w w.conjPlace then adicOrd a w else 0
-  have hn : n.support.Finite := by
-    refine (Filter.eventually_cofinite.mp (eventually_adicOrd_eq_zero a)).subset fun w hw h0 ↦ hw ?_
-    simp only [n, h0, Int.zero_ediv, ite_self]
-  obtain ⟨β, hβ⟩ := exists_forall_adicOrd_eq (K := L) hn
-  refine ⟨β, FractionalIdeal.units_ext_count fun w ↦ ?_⟩
-  rw [count_coe_toFractionalIdeal, count_coe_toFractionalIdeal, adicOrd_mul, adicOrd_star, hβ,
-    hβ]
-  by_cases hw : w.conjPlace = w
-  · obtain ⟨k, hk⟩ := heven w hw
-    rw [count_coe_toFractionalIdeal] at hk
-    simp only [n, hw, ↓reduceIte]
-    omega
-  · simp only [n, hw, HeightOneSpectrum.conjPlace_conjPlace, hconj, Ne.symm hw, ↓reduceIte]
-    rcases trichotomous_of WellOrderingRel w w.conjPlace with hr | heq | hr
-    · simp only [hr, asymm hr, ↓reduceIte, add_zero]
-    · exact absurd heq.symm hw
-    · simp only [hr, asymm hr, ↓reduceIte, zero_add]
-
-
-end TauCeti.NumberField.IsCMField
