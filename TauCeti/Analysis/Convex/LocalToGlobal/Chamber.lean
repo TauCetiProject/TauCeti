@@ -41,11 +41,13 @@ and it is dense if `α i x₀ ≠ 0` for `i ∈ s` (`TauCeti.dense_preimage_open
   (`IsPreconnected.of_subset_closure_of_isPreconnected_inter`) inside the preconnected set obtained
   by adding to it the points of `P`.
 
-The application is Kirwan's convexity theorem on the closed Weyl chamber. The chamber map of a
-connected Hamiltonian space has convexity charts at the points of the principal orbit type, which
-form a dense connected set, and its generic part is the preimage of the open star of the principal
-face (Lerman–Meinrenken–Tolman–Woodward, Theorem 3.7 and Lemma 3.8). This argument replaces their
-count of the codimension of the walls other than the principal one (their Lemma 3.9).
+The application is Kirwan's convexity theorem on the closed Weyl chamber, where the generic part
+of the chamber map is the preimage of the open star of the principal face
+(Lerman–Meinrenken–Tolman–Woodward, Theorem 3.7). The points of the principal orbit type form a
+dense connected set, and Lerman–Meinrenken–Tolman–Woodward show that the chamber map of a connected
+Hamiltonian space is locally convex around them (the local content of their Lemma 3.8); this is not
+formalized here. This argument replaces their count of the codimension of the walls other than the
+principal one (their Lemma 3.9).
 
 ## Main results
 

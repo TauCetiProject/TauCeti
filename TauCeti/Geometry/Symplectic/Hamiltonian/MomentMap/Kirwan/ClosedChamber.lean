@@ -16,8 +16,9 @@ equivariant momentum map `μ : M → 𝔤*`. Fix a maximal torus `T`, an `Ad`-in
 trivial left radical, a root-plane decomposition `𝔤 = t + Σ F_i` with roots `α_i`, and a regular
 `X ∈ t`, with closed Weyl chamber `C`. Kirwan's convexity theorem says that the image of the chamber
 map `μ₊ : M → C` (`TauCeti.IsRootPlaneDecomposition.chamberMap`) is a convex polytope when `M` is
-compact and connected. This file proves its convexity, and the connectedness of its fibres over the
-principal face, for proper `μ₊`, from local convexity of `μ₊` on a dense connected set of points.
+compact and connected. This file proves its convexity, and the preconnectedness of its fibres over
+the open star of the principal face (the principal wall and the open walls whose closures contain
+it), for proper `μ₊`, assuming local convexity of `μ₊` on a dense connected set of points.
 The argument is the principal cross-section argument of Lerman–Meinrenken–Tolman–Woodward
 (Theorem 3.7 and the proof of Theorem 1.1).
 
@@ -40,15 +41,14 @@ Suppose now that every point of a dense preconnected set `P ⊆ M` lies in a con
   As `μ₊⁻¹(W)` is preconnected, it is its own component, so `μ₊(μ₊⁻¹(W))` is convex. As `μ₊⁻¹(W)`
   is dense and `μ₊` is closed, the image of `μ₊` is the closure of `μ₊(μ₊⁻¹(W))`, hence convex
   (`TauCeti.IsRootPlaneDecomposition.convex_range_chamberMap_of_isConvexChart`).
-* **Fibres over the principal face.** For the same reason the fibres of `μ₊` over the points of
-  `W` are preconnected
-  (`isPreconnected_preimage_chamberMap_singleton_of_isConvexChart`).
+* **Fibres over the open star.** For the same reason the fibres of `μ₊` over the points of `W` are
+  preconnected (`isPreconnected_preimage_chamberMap_singleton_of_isConvexChart`).
 
 The points of the principal orbit type form a dense set (`ProperSMul.dense_principalPoints`), which
-is preconnected when `M` is (`ProperSMul.isPreconnected_principalPoints`). In the local normal form
-near a principal orbit, `μ₊` is the chamber map of a coadjoint representation restricted to an
-invariant subspace, so it has a convexity chart around every principal point; this is the local
-content of Lemma 3.8 of Lerman–Meinrenken–Tolman–Woodward, and it is not proved here. At the points
+is preconnected when `M` is (`ProperSMul.isPreconnected_principalPoints`). Lerman–Meinrenken–
+Tolman–Woodward show, from the local normal form near a principal orbit, that `μ₊` is locally
+convex around every principal point (the local content of their Lemma 3.8). This is not formalized
+here, so the theorems below take the convexity charts on `P` as a hypothesis. At the points
 near which `μ₊` stays on one face, for instance over the open chamber, the charts are known
 (`exists_isConvexChart_coe_chamberMap_of_eventually_apply_eq_zero`).
 
@@ -135,11 +135,11 @@ private theorem openChamber_eq_and_apply_eq_zero {x₀ : M}
 variable [TopologicalSpace M]
 
 include hD hT hB hsep hF ht hX in
-/-- **The preimage of the principal face is dense.** Let `μ₊` be the chamber map of a continuous
-map `μ : M → 𝔤*`, for instance a momentum map, and suppose that every point of a
-dense preconnected set `P` lies in a convexity chart of `μ₊`, as every principal point does. Then
-the points mapped into the open star of the principal face, the open chamber of the roots not
-vanishing on the whole image of `μ₊`, are dense. -/
+/-- **The preimage of the open star of the principal face is dense.** Let `μ₊` be the chamber map
+of a continuous map `μ : M → 𝔤*`, for instance a momentum map, and suppose that every point of a
+dense preconnected set `P` lies in a convexity chart of `μ₊`. Then the points mapped into the open
+star of the principal face, the open chamber of the roots not vanishing on the whole image of `μ₊`,
+are dense. -/
 theorem dense_setOf_chamberMap_mem_openChamber_of_isConvexChart
     [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
     [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] (hμ : Continuous μ) {P : Set M}
@@ -160,11 +160,11 @@ theorem dense_setOf_chamberMap_mem_openChamber_of_isConvexChart
     (fun y ↦ (hD.chamberMap hT hB hsep hF ht hX μ y).property) (fun i _ ↦ hX i) hP hPd hloc
 
 include hD hT hB hsep hF ht hX in
-/-- **The preimage of the principal face is preconnected.** Let `μ₊` be the chamber map of a
-continuous map `μ : M → 𝔤*`, for instance a momentum map, and suppose that every point of a dense
-preconnected set `P` lies in a convexity chart of `μ₊`, as every principal point does.
-Then the points mapped into the open star of the principal face, the open chamber of the roots not
-vanishing on the whole image of `μ₊`, form a preconnected set. -/
+/-- **The preimage of the open star of the principal face is preconnected.** Let `μ₊` be the
+chamber map of a continuous map `μ : M → 𝔤*`, for instance a momentum map, and suppose that every
+point of a dense preconnected set `P` lies in a convexity chart of `μ₊`. Then the points mapped
+into the open star of the principal face, the open chamber of the roots not vanishing on the whole
+image of `μ₊`, form a preconnected set. -/
 theorem isPreconnected_setOf_chamberMap_mem_openChamber_of_isConvexChart
     [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
     [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] (hμ : Continuous μ) {P : Set M}
@@ -193,9 +193,8 @@ include hD hT hB hsep hF ht hX in
 /-- **Kirwan convexity on the closed Weyl chamber, from local convexity.** Let a compact connected
 Lie group `G` act smoothly on a symplectic manifold `(M, σ)`, with equivariant momentum map `μ`,
 and let `μ₊` be its chamber map for a maximal torus `T`, assumed proper (as it is when `M` is
-compact). If every point of a dense preconnected set `P ⊆ M` lies in a convexity chart of `μ₊`, as
-every principal point does, then the image of `μ₊` is convex: it is the closure of the convex
-image of the dense preconnected preimage of the open star of the principal face. -/
+compact). If every point of a dense preconnected set `P ⊆ M` lies in a convexity chart of `μ₊`,
+then the image of `μ₊` is convex. -/
 theorem convex_range_chamberMap_of_isConvexChart
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hproper : IsProperMap fun y ↦
@@ -221,18 +220,16 @@ theorem convex_range_chamberMap_of_isConvexChart
     h.toIsMomentMap.continuous hP hPd hloc).connectedComponentIn hx₀] at hconv
   -- As `μ₊⁻¹(W)` is dense and `μ₊` is closed, the image of `μ₊` is the closure of its image.
   convert hconv.closure using 1
-  refine subset_antisymm ?_
+  exact subset_antisymm (hproper.continuous.range_subset_closure_image_dense hd)
     (closure_minimal (image_subset_range _ _) hproper.isClosedMap.isClosed_range)
-  rw [← image_univ, ← hd.closure_eq]
-  exact image_closure_subset_closure_image hproper.continuous
 
 include hD hT hB hsep hF ht hX in
-/-- **Preconnected fibres over the principal face.** Let a compact connected Lie group `G` act
-smoothly on a symplectic manifold `(M, σ)`, with equivariant momentum map `μ`, and let `μ₊` be its
-chamber map for a maximal torus `T`, assumed proper (as it is when `M` is compact). If every point
-of a dense preconnected set `P ⊆ M` lies in a convexity chart of `μ₊`, as every principal point
-does, then the fibres of `μ₊` over the open star of the principal face, the open chamber of the
-roots not vanishing on the whole image of `μ₊`, are preconnected. -/
+/-- **Preconnected fibres over the open star of the principal face.** Let a compact connected Lie
+group `G` act smoothly on a symplectic manifold `(M, σ)`, with equivariant momentum map `μ`, and
+let `μ₊` be its chamber map for a maximal torus `T`, assumed proper (as it is when `M` is compact).
+If every point of a dense preconnected set `P ⊆ M` lies in a convexity chart of `μ₊`, then the
+fibres of `μ₊` over the open star of the principal face, the open chamber of the roots not
+vanishing on the whole image of `μ₊`, are preconnected. -/
 theorem isPreconnected_preimage_chamberMap_singleton_of_isConvexChart
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hproper : IsProperMap fun y ↦

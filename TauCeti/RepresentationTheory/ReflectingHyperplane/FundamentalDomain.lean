@@ -181,9 +181,7 @@ theorem closure_openChamber [TopologicalSpace V] [ContinuousAdd V] [ContinuousSM
 /-- **The points of a convex set off its walls are dense in it.** Let `K` be a convex subset of
 the closed chamber of `x₀`, and let `s` be a set of indices `i` such that `α i` vanishes neither at
 `x₀` nor on all of `K`. Then the points of `K` in the open chamber of `x₀` for the forms `α i`,
-`i ∈ s`, are dense in `K`: the barycentre `c` of a point of `K` and of points of `K` off each
-hyperplane `ker α i`, `i ∈ s`, lies in that open chamber, and so does the open segment from any
-point of `K` to `c`. -/
+`i ∈ s`, are dense in `K`. -/
 theorem _root_.Convex.subset_closure_inter_openChamber [Finite ι] [TopologicalSpace V]
     [ContinuousAdd V] [ContinuousSMul ℝ V] {K : Set V} (hK : Convex ℝ K)
     (hKC : K ⊆ closedChamber α x₀) {s : Set ι} (hs : ∀ i ∈ s, (∃ q ∈ K, α i q ≠ 0) ∧ α i x₀ ≠ 0) :
