@@ -61,7 +61,8 @@ does not affect the statement.
   `TauCeti.tendsto_eLpNorm_neg_log_measureReal_div_sub_partitionEntropyRate`: the convergence
   also holds in `L¹`.
 * `TauCeti.ae_eventually_measure_iteratedPartitionLabel_le_exp`: for ergodic `T`, almost every
-  atom of `Pⁿ` eventually has measure at most `exp (-(h_μ(T, P) - γ) n)`.
+  atom of `Pⁿ` eventually has measure at most `exp (-(h_μ(T, P) - γ) n)`, by
+  `TauCeti.eventually_measure_le_exp_of_tendsto`.
 
 ## References
 
@@ -251,6 +252,21 @@ theorem tendsto_eLpNorm_neg_log_measureReal_div_sub_partitionEntropyRate [Finite
   filter_upwards [informationRate_ae_eq_partitionEntropyRate hT ha] with x hx
   rw [hx]
 
+/-- If `-log ν(s n) / n` tends to a limit greater than `c`, then `ν (s n) ≤ exp (-c n)` for all
+large `n`. -/
+theorem eventually_measure_le_exp_of_tendsto [IsFiniteMeasure μ] {s : ℕ → Set X} {c g : ℝ}
+    (h : Tendsto (fun n : ℕ ↦ -log (μ.real (s n)) / n) atTop (𝓝 g)) (hc : c < g) :
+    ∀ᶠ n : ℕ in atTop, μ (s n) ≤ ENNReal.ofReal (exp (-(c * n))) := by
+  filter_upwards [h.eventually_const_lt hc, eventually_gt_atTop 0] with n hn hn0
+  rw [lt_div_iff₀ (by exact_mod_cast hn0)] at hn
+  rw [← ofReal_measureReal]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rcases measureReal_nonneg.eq_or_lt' with h0 | hpos
+  · rw [h0]
+    exact (exp_pos _).le
+  · rw [← log_le_iff_le_exp hpos]
+    linarith
+
 /-- For an ergodic measure-preserving map `T` of a probability space, a measurable label `a` with
 finitely many values and `γ > 0`, the atom of `Pⁿ` containing almost every `x` has measure at most
 `exp (-(h_μ(T, P) - γ) n)` for all large `n`. -/
@@ -261,18 +277,7 @@ theorem ae_eventually_measure_iteratedPartitionLabel_le_exp [Finite ι]
       μ (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x}) ≤
         ENNReal.ofReal (Real.exp (-((partitionEntropyRate μ T a).toReal - γ) * n)) := by
   filter_upwards [ae_tendsto_neg_log_measureReal_div_partitionEntropyRate hT ha] with x hx
-  filter_upwards [(tendsto_order.1 hx).1 _ (sub_lt_self _ hγ), eventually_gt_atTop 0] with n hn hn0
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ?_
-  set r := μ.real (iteratedPartitionLabel T a n ⁻¹' {iteratedPartitionLabel T a n x})
-  have hr0 : 0 ≤ r := measureReal_nonneg
-  rcases hr0.eq_or_lt with hr | hr
-  · rw [← hr]
-    exact (Real.exp_pos _).le
-  rw [lt_div_iff₀ hn'] at hn
-  rw [← Real.exp_log hr]
-  exact Real.exp_le_exp.2 (by linarith)
+  simpa only [neg_mul] using eventually_measure_le_exp_of_tendsto hx (sub_lt_self _ hγ)
 
 end SMB
 

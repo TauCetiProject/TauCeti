@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.CompleteLattice.Basic
+public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Finset.Range
 
 import Mathlib.Data.Fin.Basic
+import Mathlib.Data.Nat.Cast.Order.Field
 import TauCeti.Data.Fin.Rev
 
 /-!
@@ -38,6 +40,8 @@ This file adds supremum and infimum identities for complete lattices that are no
   `m ↦ (m.toNat + 1) / 2` over the integers `m ≤ 2 n` reaches exactly the indices `k ≤ n`.
 * `TauCeti.iInf_mem_range_succ_eq_iInf`: for a family with `S j₀ ≤ S j` for all `j ≥ j₀`, the
   infimum of the first `j₀ + 1` members is the infimum of all members.
+* `Antitone.iSup_pos_eq_iSup_one_div`: for an antitone family on an Archimedean field, the
+  supremum over the positive parameters is the supremum over the parameters `1 / (m + 1)`.
 -/
 
 public section
@@ -129,5 +133,15 @@ theorem iInf_mem_range_succ_eq_iInf {α : Type*} [CompleteLattice α] (S : ℕ �
   rcases le_total j j₀ with h | h
   · exact iInf₂_le j (Finset.mem_range.2 (by omega))
   · exact (iInf₂_le j₀ (Finset.mem_range.2 (by omega))).trans (hS j h)
+
+/-- For an antitone family on an Archimedean field, the supremum over the positive parameters
+`ε > 0` is the supremum over the parameters `1 / (m + 1)`. -/
+theorem _root_.Antitone.iSup_pos_eq_iSup_one_div {K α : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] [Archimedean K] [CompleteLattice α] {f : K → α} (hf : Antitone f) :
+    ⨆ (ε : K) (_ : 0 < ε), f ε = ⨆ m : ℕ, f (1 / (m + 1)) := by
+  refine le_antisymm (iSup₂_le fun ε hε ↦ ?_)
+    (iSup_le fun m ↦ le_iSup₂_of_le (1 / (m + 1)) Nat.one_div_pos_of_nat le_rfl)
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt hε
+  exact le_iSup_of_le m (hf hm.le)
 
 end TauCeti

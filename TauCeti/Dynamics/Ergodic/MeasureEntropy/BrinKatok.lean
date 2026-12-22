@@ -10,7 +10,7 @@ public import TauCeti.Dynamics.Ergodic.MeasureEntropy.LocalEntropy
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.ShannonMcMillanBreiman.ENNReal
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.SmallPartitions
-import TauCeti.InformationTheory.PartitionEntropy.HammingNeighborhood
+import TauCeti.InformationTheory.Hamming.AtomNeighborhood
 import TauCeti.MeasureTheory.Measure.SmallPartition
 import TauCeti.Probability.Ergodic.PointwiseErgodic
 
@@ -45,8 +45,11 @@ Applied to partitions with null frontiers and diameters tending to `0`, these gi
 * `TauCeti.brinKatok`: the theorem for an invariant probability.
 * `MeasureTheory.MeasurePreserving.ae_lowerLocalEntropy_eq_upperLocalEntropy`,
   `MeasureTheory.MeasurePreserving.ae_lowerLocalEntropy_comp_eq`,
+  `MeasureTheory.MeasurePreserving.ae_upperLocalEntropy_comp_eq`,
   `MeasureTheory.MeasurePreserving.lintegral_lowerLocalEntropy`,
-  `Ergodic.ae_lowerLocalEntropy_eq_measureEntropy`: its parts.
+  `MeasureTheory.MeasurePreserving.lintegral_upperLocalEntropy`,
+  `Ergodic.ae_lowerLocalEntropy_eq_measureEntropy`,
+  `Ergodic.ae_upperLocalEntropy_eq_measureEntropy`: its parts.
 
 ## References
 
@@ -148,22 +151,6 @@ private theorem ae_exists_eventually_birkhoffSum_le [OpensMeasurableSpace X]
   rw [birkhoffAverage, smul_eq_mul, inv_mul_lt_iff₀ hn0', mul_comm] at hn
   exact hn.le
 
-omit [PseudoMetricSpace X] [IsProbabilityMeasure ν] in
-/-- If `-log ν(s n) / n` tends to a limit greater than `c`, then `ν (s n) ≤ exp (-c n)` for all
-large `n`. -/
-private theorem eventually_measure_le_exp_of_tendsto [IsFiniteMeasure ν] {s : ℕ → Set X} {c g : ℝ}
-    (h : Tendsto (fun n : ℕ ↦ -Real.log (ν.real (s n)) / n) atTop (𝓝 g)) (hc : c < g) :
-    ∀ᶠ n : ℕ in atTop, ν (s n) ≤ ENNReal.ofReal (Real.exp (-(c * n))) := by
-  filter_upwards [h.eventually_const_lt hc, eventually_gt_atTop 0] with n hn hn0
-  rw [lt_div_iff₀ (by exact_mod_cast hn0)] at hn
-  rw [← ofReal_measureReal]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rcases measureReal_nonneg.eq_or_lt' with h0 | hpos
-  · rw [h0]
-    exact (Real.exp_pos _).le
-  · rw [← Real.log_le_iff_le_exp hpos]
-    linarith
-
 /-- **Lower bound for local entropy.** For a measure-preserving map of a pseudometric space with a
 probability `ν` and a finite measurable label whose atoms have null frontiers, the
 Shannon–McMillan–Breiman limit of the label is at most the lower local entropy, almost
@@ -209,13 +196,14 @@ section Compact
 
 variable [CompactSpace X] [BorelSpace X]
 
-/-- Measurable functions, the Shannon–McMillan–Breiman limits of a sequence of partitions with null
-frontiers and shrinking atoms, that lie between the local entropies and whose integrals converge to
-the entropy. -/
+/-- Measurable invariant functions, the Shannon–McMillan–Breiman limits of a sequence of partitions
+with null frontiers and shrinking atoms, that lie below the lower local entropy, whose `liminf` is
+almost everywhere both local entropies, and whose integrals converge to the entropy. -/
 private theorem exists_seq_between (hT : MeasurePreserving T ν ν) :
     ∃ g : ℕ → X → ℝ≥0∞, (∀ k, Measurable (g k)) ∧ (∀ k x, g k (T x) = g k x) ∧
       Tendsto (fun k ↦ ∫⁻ x, g k x ∂ν) atTop (𝓝 (measureEntropy ν T)) ∧
-      (∀ᵐ x ∂ν, upperLocalEntropy ν T x ≤ liminf (fun k ↦ g k x) atTop) ∧
+      (∀ᵐ x ∂ν, lowerLocalEntropy ν T x = liminf (fun k ↦ g k x) atTop ∧
+        upperLocalEntropy ν T x = liminf (fun k ↦ g k x) atTop) ∧
       (∀ᵐ x ∂ν, ∀ k, g k x ≤ lowerLocalEntropy ν T x) ∧
       (Ergodic T ν → ∀ᵐ x ∂ν, Tendsto (fun k ↦ g k x) atTop (𝓝 (measureEntropy ν T))) := by
   choose N a ha hdiam hnull using fun k : ℕ ↦
@@ -226,16 +214,11 @@ private theorem exists_seq_between (hT : MeasurePreserving T ν ν) :
   have hsmall (k : ℕ) (x y : X) (hxy : a k x = a k y) : dist x y < 1 / ((k : ℝ) + 1) :=
     (Metric.dist_le_diam_of_mem (isCompact_univ.isBounded.subset (subset_univ _))
       (show x ∈ a k ⁻¹' {a k y} from hxy) rfl).trans_lt (hdiam k _)
-  refine ⟨fun k x ↦ ENNReal.ofReal (informationRate ν T (a k) x), fun k ↦ ?_, fun k x ↦ by simp,
-    ?_, ?_, ae_all_iff.2 fun k ↦ ae_informationRate_le_lowerLocalEntropy hT (ha k) (hnull k),
-    fun hE ↦ ?_⟩
-  · exact (stronglyMeasurable_informationRate.mono
-      (MeasurableSpace.invariants_le T)).measurable.ennreal_ofReal
-  · refine hrate.congr fun k ↦ ?_
-    rw [← ofReal_integral_eq_lintegral_ofReal integrable_informationRate informationRate_nonneg,
-      integral_informationRate hT (ha k), ENNReal.ofReal_toReal
-        (partitionEntropyRate_ne_top_of_finite _)]
-  · filter_upwards [ae_all_iff.2 fun k ↦
+  set g : ℕ → X → ℝ≥0∞ := fun k x ↦ ENNReal.ofReal (informationRate ν T (a k) x)
+  have hlow : ∀ᵐ x ∂ν, ∀ k, g k x ≤ lowerLocalEntropy ν T x :=
+    ae_all_iff.2 fun k ↦ ae_informationRate_le_lowerLocalEntropy hT (ha k) (hnull k)
+  have hup : ∀ᵐ x ∂ν, upperLocalEntropy ν T x ≤ liminf (fun k ↦ g k x) atTop := by
+    filter_upwards [ae_all_iff.2 fun k ↦
       ae_limsup_atomInformation_bowenBall_le_informationRate hT (ha k) (hsmall k)] with x hx
     rw [upperLocalEntropy_def]
     refine iSup₂_le fun ε hε ↦ le_liminf_of_le (by isBoundedDefault) ?_
@@ -243,9 +226,23 @@ private theorem exists_seq_between (hT : MeasurePreserving T ν ν) :
       with k hk
     exact (limsup_le_limsup (.of_forall fun n ↦
       atomInformation_bowenBall_div_anti hk.le n)).trans (hx k)
+  refine ⟨g, fun k ↦ ?_, fun k x ↦ by simp [g], ?_, ?_, hlow, fun hE ↦ ?_⟩
+  · exact (stronglyMeasurable_informationRate.mono
+      (MeasurableSpace.invariants_le T)).measurable.ennreal_ofReal
+  · refine hrate.congr fun k ↦ ?_
+    rw [← ofReal_integral_eq_lintegral_ofReal integrable_informationRate informationRate_nonneg,
+      integral_informationRate hT (ha k), ENNReal.ofReal_toReal
+        (partitionEntropyRate_ne_top_of_finite _)]
+  · -- The local entropies are squeezed between `liminf g` and the lower bounds `g k`.
+    filter_upwards [hup, hlow] with x h₁ h₂
+    have hle := lowerLocalEntropy_le_upperLocalEntropy ν T x
+    have hge : liminf (fun k ↦ g k x) atTop ≤ lowerLocalEntropy ν T x :=
+      liminf_le_of_le (by isBoundedDefault) fun b hb ↦ hb.exists.elim fun k hk ↦ hk.trans (h₂ k)
+    exact ⟨le_antisymm (hle.trans h₁) hge, le_antisymm h₁ (hge.trans hle)⟩
   · filter_upwards [ae_all_iff.2 fun k ↦
       informationRate_ae_eq_partitionEntropyRate hE (ha k)] with x hx
     refine hrate.congr fun k ↦ ?_
+    simp only [g]
     rw [hx k, ENNReal.ofReal_toReal (partitionEntropyRate_ne_top_of_finite _)]
 
 end Compact
@@ -264,38 +261,46 @@ pseudometric space with a Borel probability, the lower and upper local entropies
 everywhere. -/
 theorem ae_lowerLocalEntropy_eq_upperLocalEntropy (hT : MeasurePreserving T ν ν) :
     lowerLocalEntropy ν T =ᵐ[ν] upperLocalEntropy ν T := by
-  obtain ⟨g, -, -, -, hup, hlow, -⟩ := exists_seq_between hT
-  filter_upwards [hup, hlow] with x h₁ h₂
-  exact le_antisymm (lowerLocalEntropy_le_upperLocalEntropy ν T x)
-    (h₁.trans (liminf_le_of_le (by isBoundedDefault) fun b hb ↦
-      (hb.exists.elim fun k hk ↦ hk.trans (h₂ k))))
+  obtain ⟨g, -, -, -, heq, -, -⟩ := exists_seq_between hT
+  filter_upwards [heq] with x h
+  exact h.1.trans h.2.symm
 
 /-- **Brin–Katok, invariance.** For a measure-preserving map of a compact pseudometric space with a
-Borel probability, the local entropy is almost everywhere invariant. -/
+Borel probability, the lower local entropy is almost everywhere invariant. -/
 theorem ae_lowerLocalEntropy_comp_eq (hT : MeasurePreserving T ν ν) :
     lowerLocalEntropy ν T ∘ T =ᵐ[ν] lowerLocalEntropy ν T := by
-  obtain ⟨g, -, hinv, -, hup, hlow, -⟩ := exists_seq_between hT
-  have heq : lowerLocalEntropy ν T =ᵐ[ν] fun x ↦ liminf (fun k ↦ g k x) atTop := by
-    filter_upwards [hup, hlow] with x h₁ h₂
-    exact le_antisymm ((lowerLocalEntropy_le_upperLocalEntropy ν T x).trans h₁)
-      (liminf_le_of_le (by isBoundedDefault) fun b hb ↦
-        (hb.exists.elim fun k hk ↦ hk.trans (h₂ k)))
+  obtain ⟨g, -, hinv, -, heq, -, -⟩ := exists_seq_between hT
   filter_upwards [heq, hT.quasiMeasurePreserving.ae heq] with x h₁ h₂
-  simp only [Function.comp_apply, h₁, h₂, hinv]
+  simp only [Function.comp_apply, h₁.1, h₂.1, hinv]
+
+/-- **Brin–Katok, invariance.** For a measure-preserving map of a compact pseudometric space with a
+Borel probability, the upper local entropy is almost everywhere invariant. -/
+theorem ae_upperLocalEntropy_comp_eq (hT : MeasurePreserving T ν ν) :
+    upperLocalEntropy ν T ∘ T =ᵐ[ν] upperLocalEntropy ν T := by
+  obtain ⟨g, -, hinv, -, heq, -, -⟩ := exists_seq_between hT
+  filter_upwards [heq, hT.quasiMeasurePreserving.ae heq] with x h₁ h₂
+  simp only [Function.comp_apply, h₁.2, h₂.2, hinv]
 
 /-- **Brin–Katok, integral form.** For a measure-preserving map of a compact pseudometric space
-with a Borel probability, the integral of the local entropy is the Kolmogorov–Sinai entropy. Both
-may be infinite. -/
+with a Borel probability, the integral of the lower local entropy is the Kolmogorov–Sinai entropy.
+Both may be infinite. -/
 theorem lintegral_lowerLocalEntropy (hT : MeasurePreserving T ν ν) :
     ∫⁻ x, lowerLocalEntropy ν T x ∂ν = measureEntropy ν T := by
-  obtain ⟨g, hg, -, hlim, hup, hlow, -⟩ := exists_seq_between hT
+  obtain ⟨g, hg, -, hlim, heq, hlow, -⟩ := exists_seq_between hT
   refine le_antisymm ?_ (le_of_tendsto' hlim fun k ↦
     lintegral_mono_ae (hlow.mono fun x hx ↦ hx k))
   calc ∫⁻ x, lowerLocalEntropy ν T x ∂ν
-      ≤ ∫⁻ x, liminf (fun k ↦ g k x) atTop ∂ν := lintegral_mono_ae <| hup.mono fun x hx ↦
-        (lowerLocalEntropy_le_upperLocalEntropy ν T x).trans hx
+      = ∫⁻ x, liminf (fun k ↦ g k x) atTop ∂ν := lintegral_congr_ae (heq.mono fun _ h ↦ h.1)
     _ ≤ liminf (fun k ↦ ∫⁻ x, g k x ∂ν) atTop := lintegral_liminf_le hg
     _ = measureEntropy ν T := hlim.liminf_eq
+
+/-- **Brin–Katok, integral form.** For a measure-preserving map of a compact pseudometric space
+with a Borel probability, the integral of the upper local entropy is the Kolmogorov–Sinai entropy.
+Both may be infinite. -/
+theorem lintegral_upperLocalEntropy (hT : MeasurePreserving T ν ν) :
+    ∫⁻ x, upperLocalEntropy ν T x ∂ν = measureEntropy ν T := by
+  rw [← lintegral_congr_ae hT.ae_lowerLocalEntropy_eq_upperLocalEntropy,
+    hT.lintegral_lowerLocalEntropy]
 
 end MeasureTheory.MeasurePreserving
 
@@ -310,10 +315,9 @@ variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] 
 probability, the lower local entropy is almost everywhere the Kolmogorov–Sinai entropy. -/
 theorem ae_lowerLocalEntropy_eq_measureEntropy (hT : Ergodic T ν) :
     ∀ᵐ x ∂ν, lowerLocalEntropy ν T x = measureEntropy ν T := by
-  obtain ⟨g, -, -, -, hup, hlow, hconst⟩ := exists_seq_between hT.toMeasurePreserving
-  filter_upwards [hup, hlow, hconst hT] with x h₁ h₂ h₃
-  exact le_antisymm ((lowerLocalEntropy_le_upperLocalEntropy ν T x).trans
-    (h₁.trans_eq h₃.liminf_eq)) (le_of_tendsto' h₃ h₂)
+  obtain ⟨g, -, -, -, heq, -, hconst⟩ := exists_seq_between hT.toMeasurePreserving
+  filter_upwards [heq, hconst hT] with x h₁ h₂
+  exact h₁.1.trans h₂.liminf_eq
 
 /-- **Brin–Katok, ergodic form.** For an ergodic map of a compact pseudometric space with a Borel
 probability, the upper local entropy is almost everywhere the Kolmogorov–Sinai entropy. -/

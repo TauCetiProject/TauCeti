@@ -10,7 +10,7 @@ public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
 public import Mathlib.Topology.MetricSpace.PiNat
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.Equicontinuous
 import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Generator
-import TauCeti.Probability.ProductMeasure
+import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Information
 
 /-!
 # Worked examples: local entropy
@@ -23,8 +23,9 @@ Brin–Katok formula:
   differ at the coordinate `k`, the Bowen ball `B_n(x, 2⁻¹ ^ m)` is the cylinder of the first
   `n + m` coordinates of `x`, of measure `2⁻¹ ^ (n + m)`. So both local entropies are `log 2` at
   every point, which is the entropy.
-* With balls in place of Bowen balls the rates of decay are `0`, also for the Bernoulli shift, so
-  the definition has to use the dynamics.
+* With balls in place of Bowen balls the rates of decay are `0` on the support of the measure for
+  every system (`TauCeti.tendsto_atomInformation_measure_ball_div_atTop_zero`), also for the
+  Bernoulli shift, so the definition has to use the dynamics.
 -/
 
 public section
@@ -44,8 +45,8 @@ theorem localEntropy_isometry {X : Type*} [MetricSpace X] [CompactSpace X] [Meas
     (∀ x ∈ ν.support, lowerLocalEntropy ν T x = 0 ∧ upperLocalEntropy ν T x = 0) ∧
       measureEntropy ν T = 0 := by
   refine ⟨fun x hx ↦ ?_, hT.lipschitzWith.measureEntropy_eq_zero hν⟩
-  have h := hT.lipschitzWith.upperLocalEntropy_eq_zero hx
-  exact ⟨nonpos_iff_eq_zero.1 ((lowerLocalEntropy_le_upperLocalEntropy ν T x).trans_eq h), h⟩
+  exact ⟨hT.lipschitzWith.lowerLocalEntropy_eq_zero hx,
+    hT.lipschitzWith.upperLocalEntropy_eq_zero hx⟩
 
 /-! ### The fair Bernoulli shift -/
 
@@ -55,17 +56,14 @@ attribute [local instance] PiNat.metricSpace
 Bernoulli law. -/
 theorem fairBernoulli_cylinder (x : ℕ → Bool) (N : ℕ) :
     fairBernoulli (PiNat.cylinder x N) = 2⁻¹ ^ N := by
-  have hmp : MeasurePreserving (fun (y : ℕ → Bool) (i : Fin N) ↦ y i) fairBernoulli
-      (Measure.infinitePi fun _ : Fin N ↦ fairBit) :=
-    measurePreserving_infinitePi_comp_of_injective (fun _ ↦ fairBit) Fin.val_injective
-  have hset : PiNat.cylinder x N =
-      (fun (y : ℕ → Bool) (i : Fin N) ↦ y i) ⁻¹' {fun i : Fin N ↦ x i} := by
+  -- The cylinder is the atom of the itinerary of length `N`.
+  have hset : PiNat.cylinder x N = (fun (y : ℕ → Bool) (i : Fin N) ↦ y i) ⁻¹'
+      {(fun (y : ℕ → Bool) (i : Fin N) ↦ y i) x} := by
     ext y
     simp only [PiNat.mem_cylinder_iff, Set.mem_preimage, Set.mem_singleton_iff, funext_iff,
       Fin.forall_iff]
-  rw [hset, hmp.measure_preimage (measurableSet_singleton _).nullMeasurableSet,
-    Measure.infinitePi_eq_pi, Measure.pi_singleton]
-  simp
+  rw [hset, ← iteratedPartitionLabel_shift_coordZero]
+  exact fairBernoulli_iteratedPartitionLabel_preimage_singleton N x
 
 /-- **Check.** For `0 < n`, the Bowen ball `B_n(x, 2⁻¹ ^ m)` of the shift is the cylinder of the
 first `n + m` coordinates of `x`. -/
@@ -132,16 +130,23 @@ theorem lowerLocalEntropy_fairBernoulli_eq_measureEntropy (x : ℕ → Bool) :
       measureEntropy fairBernoulli (shift Bool) := by
   rw [(localEntropy_fairBernoulli x).1, measureEntropy_fairBernoulli]
 
-/-- **Check.** With the balls `B(x, ε)` in place of the Bowen balls, the rates of decay for the fair
-Bernoulli shift are `0` at every point, and not the entropy `log 2`. -/
-theorem tendsto_atomInformation_ball_fairBernoulli (x : ℕ → Bool) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun n : ℕ ↦ atomInformation (fairBernoulli (Metric.ball x ε)) / n) atTop (𝓝 0) := by
-  refine tendsto_atomInformation_div_atTop_zero fun h ↦ ?_
+/-- Every path lies in the support of the fair Bernoulli law: its cylinders have positive
+measure. -/
+theorem mem_support_fairBernoulli (x : ℕ → Bool) : x ∈ fairBernoulli.support := by
+  refine (Measure.mem_support_iff_forall x).2 fun U hU ↦ ?_
+  obtain ⟨ε, hε, hU⟩ := Metric.mem_nhds_iff.1 hU
   obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one hε (show (1 / 2 : ℝ) < 1 by norm_num)
-  have hsub : PiNat.cylinder x m ⊆ Metric.ball x ε := fun y hy ↦
-    (PiNat.mem_cylinder_iff_dist_le.1 hy).trans_lt hm
-  have h0 := measure_mono_null hsub h
-  rw [fairBernoulli_cylinder] at h0
-  simp at h0
+  have hsub : PiNat.cylinder x m ⊆ U := fun y hy ↦
+    hU ((PiNat.mem_cylinder_iff_dist_le.1 hy).trans_lt hm)
+  refine lt_of_lt_of_le ?_ (measure_mono hsub)
+  rw [fairBernoulli_cylinder]
+  exact ENNReal.pow_pos (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top) m
+
+/-- **Check.** With the balls `B(x, ε)` in place of the Bowen balls, the rates of decay for the fair
+Bernoulli shift are `0` at every point, and not the entropy `log 2`; this is the case of
+`TauCeti.tendsto_atomInformation_measure_ball_div_atTop_zero`, which holds for every system. -/
+theorem tendsto_atomInformation_ball_fairBernoulli (x : ℕ → Bool) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun n : ℕ ↦ atomInformation (fairBernoulli (Metric.ball x ε)) / n) atTop (𝓝 0) :=
+  tendsto_atomInformation_measure_ball_div_atTop_zero (mem_support_fairBernoulli x) hε
 
 end TauCeti.MeasureEntropyExamples

@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.InformationTheory.Hamming
 
 /-!
 # Hamming neighbourhoods of atoms
@@ -30,7 +31,7 @@ is assumed about the measures of the atoms close to that of `x`; almost every po
 neighbourhoods of exceptionally large atoms.
 
 The proof weights the word `w` by `q ^ hammingDist v w` for a small `q > 0`. The total weight of the
-words is `(1 + (#ι - 1) * q) ^ n` (`TauCeti.sum_pow_hammingDist`), of small exponential rate, so
+words is `(1 + (#ι - 1) * q) ^ n` (`TauCeti.sum_pow_hammingDist_eq`), of small exponential rate, so
 Markov's inequality over the words `v` and the Borel–Cantelli lemma bound the weighted sum of the
 measures of the atoms, and that sum controls the measure of the neighbourhoods.
 -/
@@ -43,26 +44,6 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The generating function of the Hamming distances from a fixed word `v` of length `n`:
-`∑ w, q ^ d(v, w) = (1 + (#ι - 1) * q) ^ n`. -/
-theorem sum_pow_hammingDist {R κ : Type*} [CommSemiring R] [Fintype κ]
-    [DecidableEq κ] (v : κ → ι) (q : R) :
-    ∑ w : κ → ι, q ^ hammingDist v w =
-      (1 + ((Fintype.card ι - 1 : ℕ) : R) * q) ^ Fintype.card κ := by
-  have hw (w : κ → ι) : q ^ hammingDist v w = ∏ i, if v i = w i then 1 else q := by
-    rw [hammingDist, Finset.prod_ite, Finset.prod_const_one, one_mul, Finset.prod_const]
-  have hrow (i : κ) : ∑ j, (if v i = j then 1 else q) =
-      1 + ((Fintype.card ι - 1 : ℕ) : R) * q := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ (v i)), ite_eq_left rfl]
-    congr 1
-    rw [Finset.sum_congr rfl fun j hj ↦ ite_eq_right (Finset.ne_of_mem_erase hj).symm,
-      Finset.sum_const,
-      Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, nsmul_eq_mul]
-  simp only [hw]
-  rw [← Fintype.piFinset_univ, ← Finset.prod_univ_sum (fun _ ↦ Finset.univ)
-    fun i j ↦ if v i = j then 1 else q]
-  simp only [hrow, Finset.prod_const, Finset.card_univ]
 
 /-- For every `γ > 0` there are `q > 0` with `1 + m * q ≤ exp γ` and a relative radius `δ > 0`
 such that `q ^ d` is at least `exp (-γ n)` for `d ≤ δ * n`. -/
@@ -111,9 +92,10 @@ private theorem measure_weighted_sum_gt_le {n : ℕ} {b : X → Fin n → ι} (h
   let Z : (Fin n → ι) → ℝ≥0∞ := fun v ↦ ∑ w, q ^ hammingDist v w * μ (b ⁻¹' {w})
   let V : Finset (Fin n → ι) := {v | μ (b ⁻¹' {v}) ≤ A ∧ B < Z v}
   have hatom (w : Fin n → ι) : MeasurableSet (b ⁻¹' {w}) := hb (measurableSet_singleton w)
-  have hset : {x | μ (b ⁻¹' {b x}) ≤ A ∧ B < Z (b x)} = b ⁻¹' (V : Set (Fin n → ι)) := by
+  have hset : {x | μ (b ⁻¹' {b x}) ≤ A ∧
+      B < ∑ w, q ^ hammingDist (b x) w * μ (b ⁻¹' {w})} = b ⁻¹' (V : Set (Fin n → ι)) := by
     ext x
-    simp [V]
+    simp [V, Z]
   have htotal : ∑ w, μ (b ⁻¹' {w}) = 1 := by
     rw [sum_measure_preimage_singleton _ fun w _ ↦ hatom w]
     simp
@@ -122,9 +104,8 @@ private theorem measure_weighted_sum_gt_le {n : ℕ} {b : X → Fin n → ι} (h
     rw [Finset.sum_comm]
     have hcol (w : Fin n → ι) : ∑ v, q ^ hammingDist v w * μ (b ⁻¹' {w}) =
         (1 + ((Fintype.card ι - 1 : ℕ) : ℝ≥0∞) * q) ^ n * μ (b ⁻¹' {w}) := by
-      simp only [← Finset.sum_mul, hammingDist_comm _ w, sum_pow_hammingDist, Fintype.card_fin]
+      simp only [← Finset.sum_mul, sum_pow_hammingDist_eq, Fintype.card_fin]
     simp only [hcol, ← Finset.mul_sum, htotal, mul_one]
-  change μ {x | μ (b ⁻¹' {b x}) ≤ A ∧ B < Z (b x)} ≤ _
   rw [hset, ← sum_measure_preimage_singleton V fun w _ ↦ hatom w, ← hZ]
   calc ∑ v ∈ V, μ (b ⁻¹' {v}) ≤ ∑ v ∈ V, A * B⁻¹ * Z v := by
         refine Finset.sum_le_sum fun v hv ↦ ?_
