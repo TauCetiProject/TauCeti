@@ -27,6 +27,9 @@ since two reflections in adjacent roots do not commute.
 
 * `TauCeti.GeneralLinear.diagonalRootDatumEquivFlip`: the isomorphism of the diagonal root datum of
   `GL_n` with its dual.
+* `TauCeti.GeneralLinear.diagonalRootDatumEquivFlip_weightMap_apply` and
+  `TauCeti.GeneralLinear.diagonalRootDatumEquivFlip_coweightMap_apply`: it is the identity on
+  coordinates.
 * `TauCeti.GeneralLinear.diagonalRootBase_map_diagonalRootDatumEquivFlip`: it carries the standard
   base to the dual of the standard base.
 * `TauCeti.GeneralLinear.exists_flip_mul_ne_flip_mul_flip`: flipping automorphisms of the diagonal
@@ -60,6 +63,35 @@ theorem indexEquiv_diagonalRootDatumEquivFlip (n : ℕ) :
         D.Equiv D.flip).indexEquiv = Equiv.refl _ := by
     subst h
     exact SplitTorus.indexEquiv_coordinateRootDatumEquivFlip
+  exact key _ (diagonalRootDatum_eq_coordinateRootDatum n)
+
+/-- The self-duality of `GL_n` is the identity on the coordinates of characters. -/
+@[simp]
+theorem diagonalRootDatumEquivFlip_weightMap_apply (n : ℕ) (x : ULift.{u} (Fin n) →₀ ℤ) :
+    (diagonalRootDatumEquivFlip.{u} n).weightMap x = ⇑x := by
+  -- Transport along any equality with the coordinate root datum keeps the weight-space map.
+  have key
+      (D : RootDatum (DiagonalRootIndex.{u} n) (ULift.{u} (Fin n) →₀ ℤ) (ULift.{u} (Fin n) → ℤ))
+      (h : D = SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))) :
+      (h.symm ▸ SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n)) :
+        D.Equiv D.flip).weightMap x = ⇑x := by
+    subst h
+    exact SplitTorus.coordinateRootDatumEquivFlip_weightMap_apply x
+  exact key _ (diagonalRootDatum_eq_coordinateRootDatum n)
+
+/-- The coweight-space map of the self-duality of `GL_n`, a map between the characters and the
+cocharacters, is the identity on coordinates. -/
+@[simp]
+theorem diagonalRootDatumEquivFlip_coweightMap_apply (n : ℕ) (x : ULift.{u} (Fin n) →₀ ℤ) :
+    (diagonalRootDatumEquivFlip.{u} n).coweightMap x = ⇑x := by
+  -- Transport along any equality with the coordinate root datum keeps the coweight-space map.
+  have key
+      (D : RootDatum (DiagonalRootIndex.{u} n) (ULift.{u} (Fin n) →₀ ℤ) (ULift.{u} (Fin n) → ℤ))
+      (h : D = SplitTorus.coordinateRootDatum (ULift.{u} (Fin n))) :
+      (h.symm ▸ SplitTorus.coordinateRootDatumEquivFlip (ULift.{u} (Fin n)) :
+        D.Equiv D.flip).coweightMap x = ⇑x := by
+    subst h
+    exact SplitTorus.coordinateRootDatumEquivFlip_coweightMap_apply x
   exact key _ (diagonalRootDatum_eq_coordinateRootDatum n)
 
 /-- **`GL_n` is self-dual as a based root datum**: the self-duality of `GL_(n+1)` carries the

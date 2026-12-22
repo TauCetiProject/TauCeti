@@ -7,7 +7,7 @@ module
 
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.LinearAlgebra.RootSystem.DualAction
-import TauCeti.FieldTheory.KrullTopology
+import Mathlib.FieldTheory.Galois.Profinite
 
 /-!
 # The dual of a Galois action with a finite splitting field
@@ -45,6 +45,6 @@ theorem isOpen_ker_dualGaloisAction_of_eq_comp_restrictNormalHom
     (h : μ = ν.comp (AlgEquiv.restrictNormalHom E)) :
     IsOpen ((dualGaloisAction μ).ker : Set Gal(L/K)) := by
   rw [ker_dualGaloisAction, h, ← MonoidHom.comap_ker]
-  exact E.isOpen_comap_restrictNormalHom ν.ker
+  exact (InfiniteGalois.restrictNormalHom_continuous E).isOpen_preimage _ (isOpen_discrete _)
 
 end RootPairing

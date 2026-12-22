@@ -73,8 +73,6 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
 * `IntermediateField.isOpen_ker_comp_restrictNormalHom`: an additive homomorphism from
   `Gal(E/K)` for a finite normal intermediate field `E`, read on `Gal(L/K)` through restriction,
   has open kernel.
-* `IntermediateField.isOpen_comap_restrictNormalHom`: for a finite normal intermediate field `E`,
-  the preimage under restriction of any subgroup of `Gal(E/K)` is open in `Gal(L/K)`.
 * `IntermediateField.range_restrictScalarsHom_mem_nhds_one`: for a finite-dimensional intermediate
   field `E` of `L/K`, the image of `AlgEquiv.restrictScalarsHom K : Gal(L/E) →* Gal(L/K)` is a
   Krull neighbourhood of `1`.
@@ -164,16 +162,6 @@ theorem IntermediateField.isOpen_ker_comp_restrictNormalHom {A : Type*} [AddZero
   rw [Additive.mem_toAddSubgroup, ← IntermediateField.restrictNormalHom_ker,
     MonoidHom.mem_ker] at hx
   simp [hx]
-
-/-- For a finite normal intermediate field `E` of `L/K`, every subgroup of `Gal(E/K)` pulls back
-under restriction to an open subgroup of `Gal(L/K)`. For a homomorphism `ν` from `Gal(E/K)`, with
-`MonoidHom.comap_ker`, this says that `ν` composed with restriction has open kernel. -/
-theorem IntermediateField.isOpen_comap_restrictNormalHom (E : IntermediateField K L)
-    [FiniteDimensional K E] [Normal K E] (H : Subgroup Gal(E/K)) :
-    IsOpen (H.comap (AlgEquiv.restrictNormalHom (K₁ := L) E) : Set Gal(L/K)) := by
-  refine Subgroup.isOpen_mono ?_ E.fixingSubgroup_isOpen
-  rw [← IntermediateField.restrictNormalHom_ker]
-  exact MonoidHom.ker_le_comap _ H
 
 open scoped Topology in
 /-- For a finite-dimensional intermediate field `E` of `L/K`, the image of
