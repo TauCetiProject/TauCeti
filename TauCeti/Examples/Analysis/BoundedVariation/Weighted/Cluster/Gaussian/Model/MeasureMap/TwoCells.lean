@@ -31,7 +31,7 @@ example (t : ℝ) :
     HasDerivAt (fun s => modelMeasureMap 2 (s • modelInterfaceNormal 1 0) 0)
       (-(modelInterfaceArea 2 0 1 (t • modelInterfaceNormal 1 0)).toReal) t := by
   rw [modelInterfaceArea_two_smul, ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 t)]
-  exact hasDerivAt_modelMeasureMap_two_smul_zero t
+  exact hasDerivAt_modelMeasureMap_two_smul_apply_zero t
 
 /-- The general formula for the derivative along `u` gives the same value. -/
 example (t : ℝ) :

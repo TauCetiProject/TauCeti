@@ -8,13 +8,14 @@ module
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Derivative
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.CellTail
+import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.TwoCells
 
 /-!
 # The measure map of the canonical Gaussian model clusters is a diffeomorphism
 
 Let `Ψ(x) = γ(x + Ω^m)` be the measure map of the canonical model clusters
 (`TauCeti.modelMeasureMap`) on the tangent space `simplexTangent (Fin q)` of the probability
-simplex. For `2 ≤ q` this file proves that `Ψ` is a diffeomorphism onto the open simplex
+simplex. For `0 < q` this file proves that `Ψ` is a diffeomorphism onto the open simplex
 `{v | v_i > 0 for all i, Σ_i v_i = 1}`:
 
 * the derivative `−L_{A^m(x)}/√2` is injective on the tangent space, since the model interface
@@ -23,7 +24,8 @@ simplex. For `2 ≤ q` this file proves that `Ψ` is a diffeomorphism onto the o
 * the image is the open simplex (`TauCeti.range_modelMeasureMap`), so every vector of positive
   numbers with sum `1` is the vector of cell measures of exactly one translated model cluster
   (`TauCeti.existsUnique_modelMeasureMap_eq`);
-* the inverse is `C^∞` on the open simplex (`TauCeti.contDiffOn_invFun_modelMeasureMap`).
+* the inverse `Function.invFun Ψ` (`TauCeti.modelMeasureMap_invFun`) is `C^∞` on the open simplex
+  (`TauCeti.contDiffOn_invFun_modelMeasureMap`).
 
 The image lies in the open simplex, which is connected, and is open there by the inverse function
 theorem. It is also relatively closed: if the measures `Ψ_i(x)` are bounded below by a positive
@@ -50,17 +52,19 @@ variable {q : ℕ}
 /-! ### The derivative is invertible -/
 
 /-- **The interface operator of the model areas is positive definite on the tangent space.** For
-`2 ≤ q`, every apex `x` and every nonzero `a` with coordinate sum `0`, `⟨a, L_{A^m(x)} a⟩ > 0`. -/
-theorem inner_interfaceOperator_modelInterfaceArea_pos (hq : 2 ≤ q) (x : simplexTangent (Fin q))
+every apex `x` and every nonzero `a` with coordinate sum `0`, `⟨a, L_{A^m(x)} a⟩ > 0`. -/
+theorem inner_interfaceOperator_modelInterfaceArea_pos (x : simplexTangent (Fin q))
     {a : EuclideanSpace ℝ (Fin q)} (ha : a ∈ simplexTangent (Fin q)) (ha0 : a ≠ 0) :
     0 < ⟪a, interfaceOperator q (fun i j => (modelInterfaceArea q i j x).toReal) a⟫ := by
-  have : NeZero q := ⟨by omega⟩
+  have : NeZero q := ⟨by
+    rintro rfl
+    exact ha0 (Subsingleton.elim _ _)⟩
   exact inner_interfaceOperator_self_pos (fun _ _ _ => ENNReal.toReal_nonneg)
-    SimpleGraph.connected_top (fun _ _ hij _ => toReal_modelInterfaceArea_pos hq x hij.ne) ha ha0
+    SimpleGraph.connected_top (fun _ _ hij _ => toReal_modelInterfaceArea_pos x hij.ne) ha ha0
 
 /-- The measure map followed by the orthogonal projection onto the tangent space has an invertible
 derivative at every apex. -/
-private theorem exists_hasStrictFDerivAt_equiv (hq : 2 ≤ q) (x : simplexTangent (Fin q)) :
+private theorem exists_hasStrictFDerivAt_equiv (x : simplexTangent (Fin q)) :
     ∃ A : simplexTangent (Fin q) ≃L[ℝ] simplexTangent (Fin q),
       HasStrictFDerivAt
         (fun y => (simplexTangent (Fin q)).orthogonalProjectionOnto (modelMeasureMap q y))
@@ -70,11 +74,11 @@ private theorem exists_hasStrictFDerivAt_equiv (hq : 2 ≤ q) (x : simplexTangen
   set L := P.comp (-(√2)⁻¹ • LA.comp (simplexTangent (Fin q)).subtypeL)
   have hL : HasStrictFDerivAt (fun y => P (modelMeasureMap q y)) L x :=
     P.hasStrictFDerivAt.comp x ((contDiff_modelMeasureMap q).contDiffAt.hasStrictFDerivAt
-      (hasFDerivAt_modelMeasureMap hq x) (by simp))
+      (hasFDerivAt_modelMeasureMap x) (by simp))
   have hinj : Function.Injective L.toLinearMap := by
     refine LinearMap.ker_eq_bot.1 ((Submodule.eq_bot_iff _).2 fun w hw => ?_)
     by_contra hw0
-    have hpos := inner_interfaceOperator_modelInterfaceArea_pos hq x w.property
+    have hpos := inner_interfaceOperator_modelInterfaceArea_pos x w.property
       (by simpa using hw0)
     have h0 : ⟪w, L w⟫ = 0 := by
       rw [show L w = 0 from hw, inner_zero_right]
@@ -86,17 +90,21 @@ private theorem exists_hasStrictFDerivAt_equiv (hq : 2 ≤ q) (x : simplexTangen
   let A := (LinearEquiv.ofInjectiveEndo L.toLinearMap hinj).toContinuousLinearEquiv
   have hA : (A : simplexTangent (Fin q) →L[ℝ] simplexTangent (Fin q)) = L := by
     ext1 w
-    rfl
+    rw [ContinuousLinearEquiv.coe_coe, LinearEquiv.coe_toContinuousLinearEquiv',
+      LinearEquiv.coe_ofInjectiveEndo, ContinuousLinearMap.coe_coe]
   exact ⟨A, hA ▸ hL⟩
 
 /-! ### The image -/
 
-/-- The apexes at which every cell measure is at least a given positive number lie in a compact
+/-- The apexes at which every cell measure is greater than given positive numbers lie in a compact
 set. -/
-private theorem exists_isCompact_of_le_modelMeasureMap (hq : 2 ≤ q) {ε : Fin q → ℝ}
+private theorem exists_isCompact_of_lt_modelMeasureMap {ε : Fin q → ℝ}
     (hε : ∀ i, 0 < ε i) :
     ∃ K : Set (simplexTangent (Fin q)), IsCompact K ∧
       ∀ x, (∀ i, ε i < modelMeasureMap q x i) → x ∈ K := by
+  obtain hq | hq := lt_or_ge q 2
+  · have := subsingleton_simplexTangent (ι := Fin q) (by rw [Fintype.card_fin]; omega)
+    exact ⟨univ, subsingleton_univ.isCompact, fun x _ => mem_univ x⟩
   have h (i : Fin q) : ∃ R : ℝ, ∀ x : simplexTangent (Fin q), R ≤ x.val i →
       modelMeasureMap q x i < ε i := by
     have ht := tendsto_measureReal_stdGaussian_translatedModelCell hq
@@ -111,15 +119,17 @@ private theorem exists_isCompact_of_le_modelMeasureMap (hq : 2 ≤ q) {ε : Fin 
   have he : IsClosedEmbedding e := LinearMap.isClosedEmbedding_of_injective
     (LinearMap.ker_eq_bot.2 ((WithLp.linearEquiv 2 ℝ (Fin q → ℝ)).injective.comp
       Subtype.val_injective))
+  have he_apply (x : simplexTangent (Fin q)) (i : Fin q) : e x i = x.val i := by
+    simp [e]
   refine ⟨e ⁻¹' Icc (fun _ => -(q * M)) fun _ => M, he.isCompact_preimage isCompact_Icc,
     fun x hx => ?_⟩
   have hle (i : Fin q) : x.val i ≤ M := by
     have h1 : x.val i < R i := lt_of_not_ge fun h => lt_asymm (hx i) (hR i x h)
     exact (h1.le.trans (le_abs_self _)).trans
       (Finset.single_le_sum (f := fun i => |R i|) (fun _ _ => abs_nonneg _) (Finset.mem_univ i))
-  refine ⟨fun i => ?_, hle⟩
+  refine mem_preimage.2 (mem_Icc.2 ⟨fun i => ?_, fun i => (he_apply x i).trans_le (hle i)⟩)
   -- The coordinates have sum zero, so an upper bound for all of them gives a lower bound.
-  change -(q * M) ≤ x.val i
+  rw [he_apply]
   have hs := mem_simplexTangent.1 x.property
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at hs
   have h2 : ∑ j ∈ Finset.univ.erase i, x.val j ≤ q * M := calc
@@ -134,25 +144,25 @@ private theorem exists_isCompact_of_le_modelMeasureMap (hq : 2 ≤ q) {ε : Fin 
 preconnected set. -/
 private theorem isPreconnected_setOf_forall_add_pos (c : EuclideanSpace ℝ (Fin q)) :
     IsPreconnected {t : simplexTangent (Fin q) | ∀ i, 0 < (t.val + c) i} := by
-  refine Convex.isPreconnected ?_
-  simp only [ofPred_forall]
-  refine convex_iInter fun i => ?_
-  intro s hs t ht a b ha hb hab
-  simp only [mem_ofPred_eq, PiLp.add_apply, Submodule.coe_add, Submodule.coe_smul,
-    PiLp.smul_apply, smul_eq_mul] at hs ht ⊢
-  have h : a * s.val i + b * t.val i + c i = a * (s.val i + c i) + b * (t.val i + c i) := by
-    linear_combination (-c i) * hab
+  -- The set is an intersection of open half-spaces.
+  let f (i : Fin q) : simplexTangent (Fin q) →ₗ[ℝ] ℝ :=
+    (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin q) →L[ℝ] ℝ).toLinearMap ∘ₗ
+      (simplexTangent (Fin q)).subtype
+  have h : {t : simplexTangent (Fin q) | ∀ i, 0 < (t.val + c) i} = ⋂ i, {t | -c i < f i t} := by
+    ext t
+    simp [f, neg_lt_iff_pos_add]
   rw [h]
-  rcases ha.eq_or_lt with rfl | ha
-  · have : b = 1 := by linarith
-    simpa [this] using ht
-  · nlinarith [mul_pos ha hs, mul_nonneg hb ht.le]
+  exact (convex_iInter fun i => convex_halfSpace_gt (f i).isLinear (-c i)).isPreconnected
 
-/-- **The image of the measure map is the open simplex.** For `2 ≤ q`, the vectors of cell measures
+private theorem pos_of_sum_eq_one {v : EuclideanSpace ℝ (Fin q)} (hv1 : ∑ i, v i = 1) : 0 < q := by
+  refine Nat.pos_of_ne_zero ?_
+  rintro rfl
+  simp at hv1
+
+/-- **The image of the measure map is the open simplex.** For `0 < q`, the vectors of cell measures
 of the translated model clusters are exactly the vectors of positive numbers with sum `1`. -/
-theorem range_modelMeasureMap (hq : 2 ≤ q) :
+theorem range_modelMeasureMap (hq0 : 0 < q) :
     range (modelMeasureMap q) = {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} := by
-  have hq0 : 0 < q := two_pos.trans_le hq
   refine Subset.antisymm (range_subset_iff.2 fun x =>
     ⟨modelMeasureMap_pos x, sum_modelMeasureMap hq0 x⟩) ?_
   -- Translate `Ψ` to a map of the tangent space to itself.
@@ -171,7 +181,7 @@ theorem range_modelMeasureMap (hq : 2 ≤ q) :
   have hΦ : Continuous Φ :=
     ((contDiff_modelMeasureMap q).continuous.sub continuous_const).subtype_mk _
   have hopen : IsOpen (range Φ) := by
-    choose A hA using exists_hasStrictFDerivAt_equiv hq
+    choose A hA using exists_hasStrictFDerivAt_equiv (q := q)
     rw [hΦP]
     exact ((Homeomorph.subRight (P c)).isOpenMap.comp
       (isOpenMap_of_hasStrictFDerivAt_equiv hA)).isOpen_range
@@ -182,7 +192,7 @@ theorem range_modelMeasureMap (hq : 2 ≤ q) :
     · simpa [c, -modelMeasureMap_apply] using modelMeasureMap_pos (0 : simplexTangent (Fin q)) i
     · exact Subtype.ext (sub_self c)
     rintro v ⟨hv, hvS⟩
-    obtain ⟨K, hK, hKsub⟩ := exists_isCompact_of_le_modelMeasureMap hq
+    obtain ⟨K, hK, hKsub⟩ := exists_isCompact_of_lt_modelMeasureMap
       (ε := fun i => (v.val + c) i / 2) fun i => half_pos (hvS i)
     let N : Set (simplexTangent (Fin q)) := {t | ∀ i, (v.val + c) i / 2 < (t.val + c) i}
     have hN : IsOpen N := by
@@ -199,24 +209,32 @@ theorem range_modelMeasureMap (hq : 2 ≤ q) :
     fun i => by simpa using hv i)
   exact ⟨x, sub_left_injective (congrArg Subtype.val hx)⟩
 
-/-- For `2 ≤ q`, every vector of positive numbers with sum `1` is the vector of cell measures of
-exactly one translated model cluster. -/
-theorem existsUnique_modelMeasureMap_eq (hq : 2 ≤ q) {v : EuclideanSpace ℝ (Fin q)}
-    (hv : ∀ i, 0 < v i) (hv1 : ∑ i, v i = 1) : ∃! x, modelMeasureMap q x = v := by
-  obtain ⟨x, hx⟩ := (range_modelMeasureMap hq).ge ⟨hv, hv1⟩
+/-- Every vector of positive numbers with sum `1` is the vector of cell measures of exactly one
+translated model cluster. -/
+theorem existsUnique_modelMeasureMap_eq {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 < v i)
+    (hv1 : ∑ i, v i = 1) : ∃! x, modelMeasureMap q x = v := by
+  obtain ⟨x, hx⟩ := (range_modelMeasureMap (pos_of_sum_eq_one hv1)).ge ⟨hv, hv1⟩
   exact ⟨x, hx, fun y hy => modelMeasureMap_injective q (hy.trans hx.symm)⟩
 
 /-! ### The inverse -/
 
-/-- **The inverse of the measure map is `C^∞`** on the open simplex, for `2 ≤ q`. -/
-theorem contDiffOn_invFun_modelMeasureMap (hq : 2 ≤ q) :
+/-- On the open simplex, `Function.invFun (modelMeasureMap q)` is a right inverse of the measure
+map. It is a left inverse everywhere, by `TauCeti.modelMeasureMap_injective` and
+`Function.leftInverse_invFun`. -/
+theorem modelMeasureMap_invFun {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 < v i)
+    (hv1 : ∑ i, v i = 1) :
+    modelMeasureMap q (Function.invFun (modelMeasureMap q) v) = v :=
+  Function.invFun_eq ((range_modelMeasureMap (pos_of_sum_eq_one hv1)).ge ⟨hv, hv1⟩)
+
+/-- **The inverse of the measure map is `C^∞`** on the open simplex. -/
+theorem contDiffOn_invFun_modelMeasureMap (q : ℕ) :
     ContDiffOn ℝ ∞ (Function.invFun (modelMeasureMap q)) {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} := by
-  have hq0 : 0 < q := two_pos.trans_le hq
   have hinv := Function.leftInverse_invFun (modelMeasureMap_injective q)
   let P := (simplexTangent (Fin q)).orthogonalProjectionOnto
   intro v hv
-  obtain ⟨x, rfl⟩ := (range_modelMeasureMap hq).ge hv
-  obtain ⟨A, hA⟩ := exists_hasStrictFDerivAt_equiv hq x
+  have hq0 : 0 < q := pos_of_sum_eq_one hv.2
+  obtain ⟨x, rfl⟩ := (range_modelMeasureMap hq0).ge hv
+  obtain ⟨A, hA⟩ := exists_hasStrictFDerivAt_equiv x
   have hF : ContDiffAt ℝ ∞ (fun y => P (modelMeasureMap q y)) x :=
     P.contDiff.contDiffAt.comp x (contDiff_modelMeasureMap q).contDiffAt
   let g := hF.localInverse hA.hasFDerivAt (by simp)
@@ -239,8 +257,11 @@ theorem contDiffOn_invFun_modelMeasureMap (hq : 2 ≤ q) :
   have heq {w : EuclideanSpace ℝ (Fin q)} (hw : ∑ i, w i = 1)
       (h : P (modelMeasureMap q (g (P w))) = P w) :
       Function.invFun (modelMeasureMap q) w = g (P w) := by
-    rw [← hP (sum_modelMeasureMap hq0 _) hw h, hinv]
-    rw [hP (sum_modelMeasureMap hq0 _) hw h]
+    have hw' : modelMeasureMap q (g (P w)) = w := hP (sum_modelMeasureMap hq0 _) hw h
+    calc Function.invFun (modelMeasureMap q) w
+        = Function.invFun (modelMeasureMap q) (modelMeasureMap q (g (P w))) :=
+          congrArg _ hw'.symm
+      _ = g (P w) := hinv _
   refine hg.contDiffWithinAt.congr_of_eventuallyEq ?_ (heq hv.2 hev.self_of_nhds)
   filter_upwards [hev.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with w hw hwS
   exact heq hwS.2 hw

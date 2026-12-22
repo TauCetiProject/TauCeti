@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Derivative
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.TwoCells
+public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Diffeomorph
-import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 
 /-!
 # The Gaussian model profile
@@ -23,11 +24,14 @@ model interface areas. Off the range of `Ψ` the value is `0`.
 ## Main statements
 
 * `TauCeti.modelProfile_modelMeasureMap`: `I_m(Ψ(x)) = Σ_{i<j} A^m_ij(x)`;
+* `TauCeti.modelProfile_eq_sum_invFun`: on the open simplex, `I_m(v) = Σ_{i<j} A^m_ij(Ψ⁻¹(v))`;
 * `TauCeti.modelProfile_modelMeasureMap_eq_toReal_perimeter`: `I_m(Ψ(x)) = P_γ(x + Ω^m)`, for
   `2 ≤ q`;
 * `TauCeti.modelProfile_pos`: for `2 ≤ q` the model profile is positive on the open simplex;
 * `TauCeti.modelProfile_one`: for one cell it vanishes;
-* `TauCeti.modelProfile_two`: `I_m(Φ(−t), Φ(t)) = φ(t)`.
+* `TauCeti.modelProfile_two_eq_gaussianIsoperimetricProfile`: for two cells it is the Gaussian
+  isoperimetric function, `I_m(v) = I(v_0)`, that is `I_m(Φ(−t), Φ(t)) = φ(t)`
+  (`TauCeti.modelProfile_two`).
 
 ## References
 
@@ -48,7 +52,7 @@ variable {q : ℕ}
 
 open scoped Classical in
 /-- The **model profile** `I_m(v) = Σ_{i<j} A^m_ij(Ψ⁻¹(v))` for `v` in the range of the measure map
-`Ψ`, which for `2 ≤ q` is the open simplex (`TauCeti.range_modelMeasureMap`), and `0` elsewhere. In
+`Ψ`, which for `0 < q` is the open simplex (`TauCeti.range_modelMeasureMap`), and `0` elsewhere. In
 particular it is `0`, and not the limit from the interior, on the boundary of the simplex. -/
 def modelProfile (q : ℕ) (v : EuclideanSpace ℝ (Fin q)) : ℝ :=
   if h : ∃ x, modelMeasureMap q x = v then
@@ -64,56 +68,43 @@ theorem modelProfile_modelMeasureMap (x : simplexTangent (Fin q)) :
   have h : ∃ y, modelMeasureMap q y = modelMeasureMap q x := ⟨x, rfl⟩
   rw [modelProfile, dite_eq_left_of_eq_true (eq_true h), modelMeasureMap_injective q h.choose_spec]
 
-/-- For `2 ≤ q`, the model profile vanishes off the open simplex. -/
-theorem modelProfile_eq_zero (hq : 2 ≤ q) {v : EuclideanSpace ℝ (Fin q)}
+/-- The model profile vanishes off the open simplex. -/
+theorem modelProfile_eq_zero {v : EuclideanSpace ℝ (Fin q)}
     (hv : ¬((∀ i, 0 < v i) ∧ ∑ i, v i = 1)) : modelProfile q v = 0 := by
-  refine dite_eq_right_of_eq_false (eq_false fun h => hv ?_)
-  exact (range_modelMeasureMap hq).le h
+  obtain rfl | hq := q.eq_zero_or_pos
+  · simp [modelProfile]
+  · refine dite_eq_right_of_eq_false (eq_false fun h => hv ?_)
+    exact (range_modelMeasureMap hq).le h
 
-/-- The total Gaussian perimeter of the model cluster with two cells is its interface area. -/
-private theorem modelCluster_two_perimeter (x : simplexTangent (Fin 2)) :
-    (modelCluster le_rfl x).perimeter = modelInterfaceArea 2 0 1 x := by
-  rw [← inner_smul_modelInterfaceNormal_one_zero x]
-  set t := ⟪x, modelInterfaceNormal 1 0⟫
-  have hn : ‖(modelInterfaceNormal 0 1 : simplexTangent (Fin 2))‖ = 1 := by
-    rw [← Submodule.norm_coe, norm_modelInterfaceNormal zero_ne_one]
-  have hcell : translatedModelCell (t • modelInterfaceNormal (1 : Fin 2) 0) 0 =
-      {z | ⟪z, modelInterfaceNormal 0 1⟫ < -t} := by
-    rw [translatedModelCell_two_smul_zero]
-    ext z
-    rw [mem_preimage, mem_Ioi, mem_ofPred_eq, ← neg_modelInterfaceNormal 1 0,
-      inner_neg_right z (modelInterfaceNormal 1 0), neg_lt_neg_iff]
-  rw [Cluster.perimeter_eq_weightedPerimeter_cell_zero contDiff_gaussianWeight,
-    ← gaussianPerimeter_def, modelCluster_cell, hcell, gaussianPerimeter_setOf_inner_lt hn,
-    gaussianPDFReal_zero_neg, modelInterfaceArea_two_smul]
+/-- On the open simplex, the model profile is the sum of the model interface areas at the inverse
+image under the measure map: `I_m(v) = Σ_{i<j} A^m_ij(Ψ⁻¹(v))`. -/
+theorem modelProfile_eq_sum_invFun {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 < v i)
+    (hv1 : ∑ i, v i = 1) :
+    modelProfile q v = ∑ i, ∑ j ∈ Finset.Ioi i,
+      (modelInterfaceArea q i j (Function.invFun (modelMeasureMap q) v)).toReal := by
+  rw [← modelProfile_modelMeasureMap, modelMeasureMap_invFun hv hv1]
 
-/-- **The model profile is the perimeter of the model cluster.** For `2 ≤ q`, the model profile at
-the measure vector of `x + Ω^m` is the total Gaussian perimeter `P_γ(x + Ω^m)`. -/
+/-- **The model profile is the perimeter of the model cluster.** The model profile at the measure
+vector of `x + Ω^m` is the total Gaussian perimeter `P_γ(x + Ω^m)`. -/
 theorem modelProfile_modelMeasureMap_eq_toReal_perimeter (hq : 2 ≤ q)
     (x : simplexTangent (Fin q)) :
     modelProfile q (modelMeasureMap q x) = (modelCluster hq x).perimeter.toReal := by
-  rw [modelProfile_modelMeasureMap]
-  obtain rfl | hq3 := hq.eq_or_lt
-  · have h0 : Finset.Ioi (0 : Fin 2) = {1} := by decide
-    have h1 : Finset.Ioi (1 : Fin 2) = ∅ := by decide
-    rw [modelCluster_two_perimeter, Fin.sum_univ_two, h0, h1, Finset.sum_singleton,
-      Finset.sum_empty, add_zero]
-  · have hne (i : Fin q) : ∀ j ∈ Finset.Ioi i, modelInterfaceArea q i j x ≠ ⊤ := fun j hj =>
-      modelInterfaceArea_ne_top hq3 x (Finset.mem_Ioi.1 hj).ne
-    rw [modelCluster_perimeter hq3,
-      ENNReal.toReal_sum fun i _ => ENNReal.sum_ne_top.2 (hne i)]
-    exact Finset.sum_congr rfl fun i _ => (ENNReal.toReal_sum (hne i)).symm
+  have hne (i : Fin q) : ∀ j ∈ Finset.Ioi i, modelInterfaceArea q i j x ≠ ⊤ := fun j hj =>
+    modelInterfaceArea_ne_top x (Finset.mem_Ioi.1 hj).ne
+  rw [modelProfile_modelMeasureMap, modelCluster_perimeter hq,
+    ENNReal.toReal_sum fun i _ => ENNReal.sum_ne_top.2 (hne i)]
+  exact Finset.sum_congr rfl fun i _ => (ENNReal.toReal_sum (hne i)).symm
 
 /-- **The model profile is positive on the open simplex**, for `2 ≤ q`. -/
 theorem modelProfile_pos (hq : 2 ≤ q) {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 < v i)
     (hv1 : ∑ i, v i = 1) : 0 < modelProfile q v := by
-  obtain ⟨x, rfl⟩ := (range_modelMeasureMap hq).ge ⟨hv, hv1⟩
+  obtain ⟨x, rfl⟩ := (range_modelMeasureMap (two_pos.trans_le hq)).ge ⟨hv, hv1⟩
   rw [modelProfile_modelMeasureMap]
   have h01 : (⟨0, by omega⟩ : Fin q) < ⟨1, by omega⟩ := by simp
   exact Finset.sum_pos'
     (fun i _ => Finset.sum_nonneg fun j _ => ENNReal.toReal_nonneg)
     ⟨⟨0, by omega⟩, Finset.mem_univ _, Finset.sum_pos
-      (fun j hj => toReal_modelInterfaceArea_pos hq x (Finset.mem_Ioi.1 hj).ne)
+      (fun j hj => toReal_modelInterfaceArea_pos x (Finset.mem_Ioi.1 hj).ne)
       ⟨_, Finset.mem_Ioi.2 h01⟩⟩
 
 /-- For one cell there are no interfaces, and the model profile vanishes. -/
@@ -124,20 +115,28 @@ theorem modelProfile_one (v : EuclideanSpace ℝ (Fin 1)) : modelProfile 1 v = 0
     simp [Subsingleton.elim j i]
   simp [modelProfile, h]
 
+/-- **The model profile for two cells is the Gaussian isoperimetric function**: `I_m(v) = I(v_0)`
+for `v_0 + v_1 = 1`. Off the open simplex both sides vanish. By the symmetry
+`TauCeti.Probability.gaussianIsoperimetricProfile_one_sub` this is also `I(v_1)`. -/
+theorem modelProfile_two_eq_gaussianIsoperimetricProfile {v : EuclideanSpace ℝ (Fin 2)}
+    (hv1 : ∑ i, v i = 1) : modelProfile 2 v = gaussianIsoperimetricProfile (v 0) := by
+  have hsum : v 0 + v 1 = 1 := by rwa [Fin.sum_univ_two] at hv1
+  by_cases hv : ∀ i, 0 < v i
+  · obtain ⟨x, rfl⟩ := (range_modelMeasureMap two_pos).ge ⟨hv, hv1⟩
+    rw [modelProfile_modelMeasureMap_eq_toReal_perimeter le_rfl, modelCluster_two_perimeter,
+      ← inner_smul_modelInterfaceNormal_one_zero x, modelInterfaceArea_two_smul,
+      ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 _), modelMeasureMap_two_smul_apply_zero,
+      gaussianIsoperimetricProfile_cdf, gaussianPDFReal_zero_neg]
+  · rw [modelProfile_eq_zero fun h => hv h.1, gaussianIsoperimetricProfile_of_notMem_Ioo]
+    refine fun h => hv (Fin.forall_fin_two.2 ⟨h.1, ?_⟩)
+    linarith [h.2]
+
 /-- **The model profile for two cells**: `I_m(Φ(−t), Φ(t)) = φ(t)`. -/
 theorem modelProfile_two (t : ℝ) :
     modelProfile 2 !₂[cdf (gaussianReal 0 1) (-t), cdf (gaussianReal 0 1) t] =
       gaussianPDFReal 0 1 t := by
-  have hv : !₂[cdf (gaussianReal 0 1) (-t), cdf (gaussianReal 0 1) t] =
-      modelMeasureMap 2 (t • modelInterfaceNormal 1 0) := by
-    ext i
-    fin_cases i
-    · exact (modelMeasureMap_two_smul_zero t).symm
-    · exact (modelMeasureMap_two_smul_one t).symm
-  have h0 : Finset.Ioi (0 : Fin 2) = {1} := by decide
-  have h1 : Finset.Ioi (1 : Fin 2) = ∅ := by decide
-  rw [hv, modelProfile_modelMeasureMap, Fin.sum_univ_two, h0, h1, Finset.sum_singleton,
-    Finset.sum_empty, add_zero, modelInterfaceArea_two_smul,
-    ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 t)]
+  rw [modelProfile_two_eq_gaussianIsoperimetricProfile
+    (by simp [cdf_gaussianReal_zero_one_neg])]
+  simp [gaussianPDFReal_zero_neg]
 
 end TauCeti

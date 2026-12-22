@@ -59,6 +59,11 @@ theorem finrank_simplexTangent :
     finrank_singleParityCheckCode]
 
 variable {ι} in
+/-- With at most one coordinate, the simplex tangent space is trivial. -/
+theorem subsingleton_simplexTangent (h : Fintype.card ι ≤ 1) : Subsingleton (simplexTangent ι) :=
+  finrank_zero_iff.1 (by rw [finrank_simplexTangent]; omega)
+
+variable {ι} in
 /-- With at least three coordinates, the simplex tangent hyperplane has dimension at least two. -/
 theorem two_le_finrank_simplexTangent (h : 3 ≤ Fintype.card ι) :
     2 ≤ finrank ℝ (simplexTangent ι) := by

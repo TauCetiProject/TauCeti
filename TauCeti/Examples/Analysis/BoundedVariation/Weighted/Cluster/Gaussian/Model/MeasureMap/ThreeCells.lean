@@ -28,7 +28,7 @@ namespace TauCeti.Examples.GaussianModelMeasureMapThreeCells
 theorem hasFDerivAt_modelMeasureMap_three_zero :
     HasFDerivAt (modelMeasureMap 3)
       (-(3 * (1 / (2 * √(2 * Real.pi))) / √2) • (simplexTangent (Fin 3)).subtypeL) 0 := by
-  refine (hasFDerivAt_modelMeasureMap (by norm_num) 0).congr_fderiv ?_
+  refine (hasFDerivAt_modelMeasureMap 0).congr_fderiv ?_
   set A := 1 / (2 * √(2 * Real.pi))
   ext w k
   have harea (j : Fin 3) : (modelInterfaceArea 3 k j 0).toReal * (w.val k - w.val j) =
