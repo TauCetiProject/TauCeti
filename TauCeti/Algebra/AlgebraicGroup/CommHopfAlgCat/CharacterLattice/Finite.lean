@@ -10,11 +10,10 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Tor
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
-import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 
 /-!
-# The characters of an affine group form a lattice
+# Finite generation of characters; the character lattice
 
 Let `H` be a commutative Hopf algebra over a field `k`, the coordinate algebra of an affine group
 `G`. The group-like elements of `H` are the characters `G → 𝔾ₘ` defined over `k`.
@@ -26,21 +25,24 @@ a finite-type commutative Hopf algebra over a field is of finite type, so `k[X]`
 type, which happens only for finitely generated `X`. Neither smoothness nor connectedness is
 needed: for `μ_n` the group is `ℤ/n`.
 
-If moreover `G` is geometrically reduced and geometrically connected, then no character has
-finite order, so the characters over `k` form a free abelian group of finite rank
-(`TauCeti.CommHopfAlgCat.free_additive_groupLike`), and so do the characters over an algebraic
-closure (`TauCeti.CommHopfAlgCat.free_additiveCharacterGroup`). This applies to every smooth
+If moreover `H` is reduced with connected spectrum, then the characters are torsion free, so they
+form a free abelian group of finite rank
+(`TauCeti.GroupLike.free_additive_of_isReduced_of_connectedSpace`). In particular this holds over
+the base field for a geometrically reduced and geometrically connected affine group
+(`TauCeti.CommHopfAlgCat.free_additive_groupLike`), and then also over an algebraic closure
+(`TauCeti.CommHopfAlgCat.free_additiveCharacterGroup`). This applies to every smooth
 geometrically connected affine group of finite type.
 
 ## Main declarations
 
 * `TauCeti.GroupLike.instFGOfFiniteType`: the group-like elements of a finite-type commutative
-  Hopf algebra over a field form a finitely generated group.
-* `TauCeti.CommHopfAlgCat.isMulTorsionFree_groupLike`: a geometrically reduced, geometrically
-  connected affine group has no character of finite order over the base field.
+  Hopf algebra over a field form a finitely generated group. Through Mathlib's
+  `AddMonoid.FG.to_moduleFinite_int`, their additive form is a finite `ℤ`-module.
+* `TauCeti.GroupLike.free_additive_of_isReduced_of_connectedSpace`: the characters of a reduced
+  finite-type commutative Hopf algebra with connected spectrum form a free abelian group.
 * `TauCeti.CommHopfAlgCat.free_additive_groupLike`,
-  `TauCeti.CommHopfAlgCat.free_additive_groupLike_of_smooth`: its characters over the base field
-  form a free abelian group, of finite rank by `TauCeti.GroupLike.instFiniteIntAdditive`.
+  `TauCeti.CommHopfAlgCat.free_additive_groupLike_of_smooth`: the characters over the base field
+  of a geometrically reduced, geometrically connected affine group form a free abelian group.
 * `TauCeti.CommHopfAlgCat.free_additiveCharacterGroup`,
   `TauCeti.CommHopfAlgCat.free_additiveCharacterGroup_of_smooth`: the same for the geometric
   characters.
@@ -67,8 +69,8 @@ namespace GroupLike
 variable (H : Type u) [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H]
 
 /-- **The characters of an affine group of finite type are finitely generated.** The group-like
-elements of a finite-type commutative Hopf algebra over a field form a finitely generated group:
-their group algebra is a Hopf subalgebra, so it is of finite type. -/
+elements of a finite-type commutative Hopf algebra over a field form a finitely generated
+group. -/
 instance instFGOfFiniteType : Group.FG (_root_.GroupLike k H) := by
   have : Algebra.FiniteType k (MonoidAlgebra k (_root_.GroupLike k H)) :=
     _root_.CommHopfAlgCat.finiteType_of_injective (K := .of k H)
@@ -77,37 +79,31 @@ instance instFGOfFiniteType : Group.FG (_root_.GroupLike k H) := by
       (liftGroupLikeBialgHom_injective k H)
   exact MonoidAlgebra.finiteType_iff_fg.1 this
 
-/-- The characters of an affine group of finite type, written additively, form a finitely
-generated `ℤ`-module. -/
-instance instFiniteIntAdditive : Module.Finite ℤ (Additive (_root_.GroupLike k H)) :=
-  Module.Finite.iff_addGroup_fg.mpr inferInstance
+/-- **Characters form a lattice.** The characters of a reduced finite-type commutative Hopf
+algebra over a field with connected spectrum form a free abelian group, of finite rank by
+`TauCeti.GroupLike.instFGOfFiniteType`. -/
+theorem free_additive_of_isReduced_of_connectedSpace [IsReduced H]
+    [ConnectedSpace (PrimeSpectrum H)] :
+    Module.Free ℤ (Additive (_root_.GroupLike k H)) := by
+  have := isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace k H
+  have := IsAddTorsionFree.hasUniqueDiv (M := Additive (_root_.GroupLike k H))
+  infer_instance
 
 end GroupLike
 
 namespace CommHopfAlgCat
 
-variable (H : CommHopfAlgCat.{u} k)
-
-/-- **The characters over the base field of a geometrically reduced, geometrically connected
-affine group are torsion free**, as they embed in the geometric characters. -/
-theorem isMulTorsionFree_groupLike (hred : geometricallyReducedCommHopfAlgProperty k H)
-    (hconn : geometricallyConnectedCommHopfAlgProperty k H) :
-    IsMulTorsionFree (GroupLike k H) :=
-  have := isMulTorsionFree_geometricCharacterGroup H hred hconn
-  (groupLikeBaseChange_injective (R := k) (K := AlgebraicClosure k) (A := H)).isMulTorsionFree
-    groupLikeBaseChange
-
-variable [Algebra.FiniteType k H]
+variable (H : CommHopfAlgCat.{u} k) [Algebra.FiniteType k H]
 
 /-- **Rational characters form a lattice.** The characters over the base field of a geometrically
-reduced, geometrically connected affine group of finite type form a free abelian group. Its rank
-is finite by `TauCeti.GroupLike.instFiniteIntAdditive`. -/
+reduced, geometrically connected affine group of finite type form a free abelian group, of finite
+rank by `TauCeti.GroupLike.instFGOfFiniteType`. -/
 theorem free_additive_groupLike (hred : geometricallyReducedCommHopfAlgProperty k H)
     (hconn : geometricallyConnectedCommHopfAlgProperty k H) :
-    Module.Free ℤ (Additive (GroupLike k H)) := by
-  have := isMulTorsionFree_groupLike H hred hconn
-  have := IsAddTorsionFree.hasUniqueDiv (M := Additive (GroupLike k H))
-  infer_instance
+    Module.Free ℤ (Additive (GroupLike k H)) :=
+  have := hred.isReduced
+  have := hconn.connectedSpace
+  GroupLike.free_additive_of_isReduced_of_connectedSpace H
 
 /-- **Rational characters form a lattice**, for a smooth geometrically connected affine group of
 finite type. -/
@@ -117,8 +113,8 @@ theorem free_additive_groupLike_of_smooth (hsmooth : smoothCommHopfAlgProperty k
   free_additive_groupLike H (geometricallyReducedCommHopfAlgProperty_of_smooth k H hsmooth) hconn
 
 /-- **Geometric characters form a lattice.** The geometric characters of a geometrically reduced,
-geometrically connected affine group of finite type form a free abelian group. Its rank is finite
-by `TauCeti.GroupLike.instFiniteIntAdditive`. -/
+geometrically connected affine group of finite type form a free abelian group, of finite rank by
+`TauCeti.GroupLike.instFGOfFiniteType`. -/
 theorem free_additiveCharacterGroup (hred : geometricallyReducedCommHopfAlgProperty k H)
     (hconn : geometricallyConnectedCommHopfAlgProperty k H) :
     Module.Free ℤ (additiveCharacterGroup H) := by

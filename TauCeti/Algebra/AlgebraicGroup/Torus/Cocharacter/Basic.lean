@@ -53,7 +53,6 @@ noncomputable instance instCharacterCocharacterPairingIsPerfPair (T : TorusCommH
     (MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing
       (toMultiplicativeTypeCommHopfAlgCat T)).IsPerfPair := by
   let _ := characterLattice_module_free_of_torus k T.obj T.property
-  let _ := characterLattice_module_finite_of_torus k T.obj T.property
   apply LinearMap.IsPerfPair.congr
     (p := Module.Dual.eval ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj))
     (LinearEquiv.refl ℤ _) (MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
@@ -66,7 +65,6 @@ theorem cocharacterLattice_module_free (T : TorusCommHopfAlgCat k) :
     Module.Free ℤ (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
       (toMultiplicativeTypeCommHopfAlgCat T)) := by
   let _ := characterLattice_module_free_of_torus k T.obj T.property
-  let _ := characterLattice_module_finite_of_torus k T.obj T.property
   exact Module.Free.of_equiv
     (MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
       (toMultiplicativeTypeCommHopfAlgCat T)).symm
@@ -76,7 +74,6 @@ theorem cocharacterLattice_module_finite (T : TorusCommHopfAlgCat k) :
     Module.Finite ℤ (MultiplicativeTypeCommHopfAlgCat.cocharacterLattice
       (toMultiplicativeTypeCommHopfAlgCat T)) := by
   let _ := characterLattice_module_free_of_torus k T.obj T.property
-  let _ := characterLattice_module_finite_of_torus k T.obj T.property
   exact Module.Finite.equiv
     (MultiplicativeTypeCommHopfAlgCat.cocharacterLatticeLinearEquivDual
       (toMultiplicativeTypeCommHopfAlgCat T)).symm
@@ -87,7 +84,6 @@ theorem finrank_cocharacterLattice_eq_characterLattice (T : TorusCommHopfAlgCat 
       (toMultiplicativeTypeCommHopfAlgCat T)) =
       Module.finrank ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) := by
   let _ := characterLattice_module_free_of_torus k T.obj T.property
-  let _ := characterLattice_module_finite_of_torus k T.obj T.property
   exact (Module.finrank_of_isPerfPair
     (MultiplicativeTypeCommHopfAlgCat.characterCocharacterPairing
       (toMultiplicativeTypeCommHopfAlgCat T))).symm

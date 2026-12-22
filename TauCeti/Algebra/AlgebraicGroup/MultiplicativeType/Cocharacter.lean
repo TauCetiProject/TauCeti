@@ -66,10 +66,8 @@ variable {k : Type u} [Field k]
 /-- The geometric character group, bundled as a finitely generated commutative
 group for use with the diagonalizable coordinate-ring functor. -/
 private noncomputable def geometricCharacterFG (T : MultiplicativeTypeCommHopfAlgCat k) :
-    FGCommGrpCat.{u} := by
-  let _ : Group.FG (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) :=
-    CommHopfAlgCat.geometricCharacterGroup_fg_of_multiplicativeType T.obj T.property
-  exact FGCommGrpCat.of (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)
+    FGCommGrpCat.{u} :=
+  FGCommGrpCat.of (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)
 
 /-- The bundled geometric character group has the intrinsic geometric characters as its
 underlying group. -/

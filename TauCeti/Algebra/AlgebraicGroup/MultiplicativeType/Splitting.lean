@@ -67,7 +67,6 @@ theorem exists_finiteGalois_groupLikeSpanned_baseChange
   have hspanF : Submodule.span F
       (Set.range (_root_.GroupLike.val (R := F) (A := F ⊗[k] H))) = ⊤ :=
     hH.span_groupLike_separableClosure_eq_top
-  let _ := CommHopfAlgCat.geometricCharacterGroup_fg_of_multiplicativeType H hH
   let _ : Group (_root_.GroupLike F (F ⊗[k] H)) :=
     _root_.GroupLike.instGroup (R := F) (A := F ⊗[k] H)
   let e := groupLikeScalarTowerEquiv (K := AlgebraicClosure k) hspanF

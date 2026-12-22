@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.CharacterLattice
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Continuous
+public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Basic
 
 /-!
@@ -26,8 +27,8 @@ equivariant classification of non-split tori is not formalized here.
 * `TauCeti.exists_characterLattice_addEquiv_of_torus`: the character lattice of any torus is
   finite-rank free.
 * `TauCeti.characterLattice_module_free_of_torus`: a torus character lattice is a free `ℤ`-module.
-* `TauCeti.characterLattice_module_finite_of_torus`: a torus character lattice is a finite
-  `ℤ`-module.
+  It is a finite `ℤ`-module by `TauCeti.GroupLike.instFGOfFiniteType`, as for every affine group
+  of finite type.
 
 ## References
 
@@ -61,12 +62,5 @@ theorem characterLattice_module_free_of_torus (k : Type u) [Field k]
     Module.Free ℤ (CommHopfAlgCat.additiveCharacterGroup H.obj) := by
   obtain ⟨n, ⟨e⟩⟩ := exists_characterLattice_addEquiv_of_torus k H hH
   exact Module.Free.of_equiv e.toIntLinearEquiv.symm
-
-/-- The character lattice of a torus is a finite `ℤ`-module. -/
-theorem characterLattice_module_finite_of_torus (k : Type u) [Field k]
-    (H : FiniteTypeCommHopfAlgCat.{u, u} k) (hH : torusCommHopfAlgProperty k H) :
-    Module.Finite ℤ (CommHopfAlgCat.additiveCharacterGroup H.obj) := by
-  obtain ⟨n, ⟨e⟩⟩ := exists_characterLattice_addEquiv_of_torus k H hH
-  exact Module.Finite.equiv e.toIntLinearEquiv.symm
 
 end TauCeti
