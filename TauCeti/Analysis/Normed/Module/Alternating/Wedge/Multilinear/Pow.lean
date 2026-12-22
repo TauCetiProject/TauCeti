@@ -154,8 +154,10 @@ theorem multilinearWedgePow_one_apply (f : V [×1]→L[ℝ] W) (φ : E [⋀^Fin 
       ext
       simp [block, Subsingleton.elim i 0]
     have hperm : φ ((v ∘ Fin.cast (mul_one m).symm) ∘ (finCongr (mul_one m)).permCongr σ) =
-        Perm.sign σ • φ (v ∘ Fin.cast (mul_one m).symm) :=
-      (φ.toAlternatingMap.map_perm _ _).trans (by rw [Perm.sign_permCongr]; rfl)
+        Perm.sign σ • φ (v ∘ Fin.cast (mul_one m).symm) := by
+      simpa only [Perm.sign_permCongr, ContinuousAlternatingMap.coe_toAlternatingMap] using
+        φ.toAlternatingMap.map_perm (v ∘ Fin.cast (mul_one m).symm)
+          ((finCongr (mul_one m)).permCongr σ)
     simp only [hσ, hperm, hlin, smul_smul, Int.units_mul_self, one_smul]
   rw [multilinearWedgePow_apply_block, Finset.sum_congr rfl fun σ _ ↦ hterm σ]
   -- The sum has `(m * 1)! = m!` equal terms, which cancel the factor `(m!)⁻¹`.
@@ -175,8 +177,10 @@ theorem multilinearWedgePow_succ (f : V [×(k + 1)]→L[ℝ] W) (φ : E [⋀^Fin
         (multilinearWedgePow (k := k) (ContinuousMultilinearMap.curryRight f) φ) φ := by
   ext v
   -- The blocks of `m * k + m` are the blocks of `m * k` and one last block.
-  have hb (i : Fin k) (j : Fin m) : block i.castSucc j = Fin.castAdd m (block i j) := rfl
-  have hl (j : Fin m) : block (Fin.last k) j = Fin.natAdd (m * k) j := Fin.ext (add_comm _ _)
+  have hb (i : Fin k) (j : Fin m) : block i.castSucc j = Fin.castAdd m (block i j) :=
+    Fin.ext (by simp [block, finProdFinEquiv_apply_val])
+  have hl (j : Fin m) : block (Fin.last k) j = Fin.natAdd (m * k) j :=
+    Fin.ext (by simp [block, finProdFinEquiv_apply_val, add_comm])
   -- A permutation of the first `m * k` indices, as a permutation of all of them.
   let e (τ : Perm (Fin (m * k))) : Perm (Fin (m * k + m)) :=
     finSumFinEquiv.permCongr (sumCongr τ (Equiv.refl _))
