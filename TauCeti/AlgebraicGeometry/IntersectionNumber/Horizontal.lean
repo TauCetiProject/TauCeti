@@ -27,8 +27,7 @@ over a field `K` is an effective Cartier divisor of `X_K`. On a proper curve `X_
 flat scheme `H` over `R`, which is the same at every point of the connected base `Spec R`.
 
 Hence the degree of `𝒪_X(H)` on the special fibre `X_s` equals its degree on the generic fibre, and
-it is positive: a horizontal prime divisor always meets the special fibre. For `K` the fraction
-field of `R` and `X_K` a curve, this degree is the degree of the closed point `H ∩ X_K`. The degree
+it is positive: a horizontal prime divisor always meets the special fibre. The degree
 on the special fibre is also a sum of local intersection multiplicities: it is
 `Σ_z [κ(z) : κ] · ℓ(𝒪_{X,z} ⧸ (I_{H,z} + 𝔪 𝒪_{X,z}))`.
 
@@ -39,14 +38,15 @@ on an arithmetic surface; the intersection numbers of vertical divisors are in
 
 ## Main results
 
-* `intersectionNumber_specialFiberι_vanishingIdeal_eq_finsum`: the degree of `𝒪_X(H)` on the
-  special fibre is a sum of local intersection multiplicities with the special fibre.
-* `intersectionNumber_genericFiberι_vanishingIdeal_eq_finrank`: the degree of `𝒪_X(H)` on the
-  fibre over any field over `R` is the rank of `H` over `R`.
-* `intersectionNumber_specialFiberι_vanishingIdeal_eq_intersectionNumber_genericFiberι`: the
+* `intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_finsum`: the degree of `𝒪_X(H)`
+  on the special fibre is a sum of local intersection multiplicities with the special fibre.
+* `intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank`: the degree of `𝒪_X(H)`
+  on the fibre over any field over `R` is the rank of `H` over `R`.
+* `intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_genericFiberι`: the
   degrees of `𝒪_X(H)` on the special fibre and on the generic fibre agree.
-* `intersectionNumber_specialFiberι_vanishingIdeal_pos`: the degree of `𝒪_X(H)` on the special
-  fibre is positive.
+* `intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_pos` and
+  `intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_pos`: the degree of `𝒪_X(H)` on the
+  fibre over any field over `R`, in particular on the special fibre, is positive.
 
 ## References
 
@@ -77,7 +77,7 @@ fibre `X_s` is a proper curve over the residue field `κ` with finite-dimensiona
 its structure sheaf. Then the degree of `𝒪_X(H)` on `X_s` is
 `Σ_z [κ(z) : κ] · ℓ(𝒪_{X,z} ⧸ (I_{H,z} + 𝔪 𝒪_{X,z}))`, where `𝔪 𝒪_{X,z}` is the ideal of `X_s`
 at `z`. Only the finitely many points of `H ∩ X_s` contribute to the sum over `X`. -/
-theorem intersectionNumber_specialFiberι_vanishingIdeal_eq_finsum {x : X}
+theorem intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_finsum {x : X}
     (hx : toBase x ≠ closedPoint R)
     (hI : (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).IsEffectiveCartier)
     [IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
@@ -118,7 +118,7 @@ be a horizontal prime divisor which is an effective Cartier divisor. For every f
 such that the fibre `X_K = X ×_R Spec K` is a curve with finite-dimensional `H⁰(X_K, 𝒪)` and
 `H¹(X_K, 𝒪)`, the degree `(H · X_K)` of `𝒪_X(H)` on `X_K` is the rank of the finite flat scheme
 `H` over `R` at any point `y` of `Spec R`. -/
-theorem intersectionNumber_genericFiberι_vanishingIdeal_eq_finrank (K : Type u) [Field K]
+theorem intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank (K : Type u) [Field K]
     [Algebra R K]
     [RelativeDimensionLE 1 ((genericFiber R K toBase).left ↘ Spec (.of K))]
     [FiniteDimensional K
@@ -152,8 +152,8 @@ at most two, and let `H = closure {η}` be a horizontal prime divisor which is a
 divisor, as every prime divisor is on a regular scheme. Suppose that the special fibre `X_s` and
 the fibre `X_K` over a field `K`, such as the fraction field of `R`, are curves with
 finite-dimensional `H⁰` and `H¹` of their structure sheaves. Then the degree of `𝒪_X(H)` on `X_s`
-over `κ` equals its degree on `X_K` over `K`: both are the rank of `H` over `R`. -/
-theorem intersectionNumber_specialFiberι_vanishingIdeal_eq_intersectionNumber_genericFiberι
+over `κ` equals its degree on `X_K` over `K`. -/
+theorem intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_genericFiberι
     (K : Type u) [Field K] [Algebra R K]
     [RelativeDimensionLE 1 ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
     [FiniteDimensional (ResidueField R)
@@ -169,31 +169,50 @@ theorem intersectionNumber_specialFiberι_vanishingIdeal_eq_intersectionNumber_g
         (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ =
       intersectionNumber K (genericFiberι R K toBase)
         (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
-  rw [toBase.intersectionNumber_genericFiberι_vanishingIdeal_eq_finrank hX η hη hI K
+  -- `specialFiber R toBase` and `specialFiberι R toBase` are, by `abbrev`, `genericFiber` and
+  -- `genericFiberι` at `K := ResidueField R`, so the generic-fibre lemma applies to both sides.
+  rw [toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank hX η hη hI K
       (closedPoint R),
-    ← toBase.intersectionNumber_genericFiberι_vanishingIdeal_eq_finrank hX η hη hI (ResidueField R)
-      (closedPoint R)]
+    ← toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank hX η hη hI
+      (ResidueField R) (closedPoint R)]
+
+/-- **Horizontal prime divisors have positive degree on every fibre.** Let `X` be proper over a
+discrete valuation ring `R`, with all points of codimension at most two, and let `H = closure {η}`
+be a horizontal prime divisor which is an effective Cartier divisor. For every field `K` over `R`
+such that the fibre `X_K` is a curve with finite-dimensional `H⁰` and `H¹` of its structure sheaf,
+the degree of `𝒪_X(H)` on `X_K` is positive. -/
+theorem intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_pos (K : Type u) [Field K]
+    [Algebra R K]
+    [RelativeDimensionLE 1 ((genericFiber R K toBase).left ↘ Spec (.of K))]
+    [FiniteDimensional K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (genericFiber R K toBase).left).obj 0)]
+    [FiniteDimensional K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (genericFiber R K toBase).left).obj 1)] :
+    0 < intersectionNumber K (genericFiberι R K toBase)
+      (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
+  have := toBase.flat_subschemeι_vanishingIdeal_closure_singleton_comp hη
+  have := toBase.isFinite_subschemeι_vanishingIdeal_closure_singleton_comp hX η hη
+  set H := vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩
+  rw [toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank hX η hη hI K
+    ((H.subschemeι ≫ toBase) (genericPoint H.subscheme))]
+  exact_mod_cast (H.subschemeι ≫ toBase).one_le_finrank_map (genericPoint H.subscheme)
 
 /-- **Horizontal prime divisors meet the special fibre.** Let `X` be proper over a discrete
 valuation ring `R`, with all points of codimension at most two, and let `H = closure {η}` be a
 horizontal prime divisor which is an effective Cartier divisor. If the special fibre is a curve
 with finite-dimensional `H⁰` and `H¹` of its structure sheaf, then the degree of `𝒪_X(H)` on the
-special fibre is positive: it is the rank of `H` over `R`, which is positive at the image of `η`
-and the same at every point. -/
-theorem intersectionNumber_specialFiberι_vanishingIdeal_pos
+special fibre is positive. -/
+theorem intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_pos
     [RelativeDimensionLE 1 ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
     [FiniteDimensional (ResidueField R)
       (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (specialFiber R toBase).left).obj 0)]
     [FiniteDimensional (ResidueField R)
       (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (specialFiber R toBase).left).obj 1)] :
     0 < intersectionNumber (ResidueField R) (specialFiberι R toBase)
-      (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
-  have := toBase.flat_subschemeι_vanishingIdeal_closure_singleton_comp hη
-  have := toBase.isFinite_subschemeι_vanishingIdeal_closure_singleton_comp hX η hη
-  set H := vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩
-  rw [toBase.intersectionNumber_genericFiberι_vanishingIdeal_eq_finrank hX η hη hI (ResidueField R)
-    ((H.subschemeι ≫ toBase) (genericPoint H.subscheme))]
-  exact_mod_cast (H.subschemeι ≫ toBase).one_le_finrank_map (genericPoint H.subscheme)
+      (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ :=
+  -- `specialFiber R toBase` and `specialFiberι R toBase` are, by `abbrev`, `genericFiber` and
+  -- `genericFiberι` at `K := ResidueField R`.
+  toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_pos hX η hη hI (ResidueField R)
 
 end Degree
 

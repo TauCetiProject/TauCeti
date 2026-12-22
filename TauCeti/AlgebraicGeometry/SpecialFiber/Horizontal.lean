@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
@@ -64,10 +65,7 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)
 /-- **Horizontal prime divisors are finite over the base.** Let `X` be proper over a Noetherian
 local ring `R`, such as a discrete valuation ring, with all points of codimension at most two, and
 let `η` be a codimension-one point of `X` not lying over the closed point. Then the prime divisor
-`closure {η}`, with its reduced structure, is finite over `R`. Its points other than `η` are closed
-points of `X`, so they lie over the closed point: the fibres over the other points of `Spec R` are
-contained in `{η}`, and the fibre over the closed point is a closed set of closed points of a
-Noetherian space, hence finite. A proper morphism with finite fibres is finite. -/
+`closure {η}`, with its reduced structure, is finite over `R`. -/
 theorem isFinite_subschemeι_vanishingIdeal_closure_singleton_comp [IsLocalRing R]
     [IsNoetherianRing R] [IsProper toBase]
     (hX : ∀ x : X, coheight x ≤ 2) (η : CodimensionOnePoint X) (hη : toBase η ≠ closedPoint R) :
@@ -113,21 +111,16 @@ variable [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- **The closure of a point outside the special fibre is flat over a discrete valuation ring.**
 For a point `x` of a scheme over a discrete valuation ring `R` not lying over the closed point,
-the reduced closure of `x` is integral and dominates `Spec R`, so it is torsion-free, hence flat,
-over `R`. -/
+the reduced closure of `x` is flat over `R`. -/
 theorem flat_subschemeι_vanishingIdeal_closure_singleton_comp {x : X}
     (hx : toBase x ≠ closedPoint R) :
     Flat ((vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι ≫ toBase) := by
   have : IsDominant ((vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι ≫ toBase) := by
-    refine ⟨fun q ↦ ?_⟩
-    have hmem : toBase x ∈ Set.range
-        ((vanishingIdeal ⟨closure {x}, isClosed_closure⟩).subschemeι ≫ toBase) :=
-      ⟨genericPoint _, by rw [Scheme.Hom.comp_apply,
-        Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton]⟩
+    rw [isDominant_iff_genericPoint_eq, Scheme.Hom.comp_apply,
+      Scheme.IdealSheafData.subschemeι_genericPoint_vanishingIdeal_closure_singleton,
+      genericPoint_eq_bot_of_affine]
     -- Over a discrete valuation ring, a point other than the closed point is the generic point.
-    have hbot := (IsLocalRing.Ring.KrullDimLE.eq_bot_or_eq_top (toBase x)).resolve_right hx
-    exact closure_mono (Set.singleton_subset_iff.mpr hmem) (specializes_iff_mem_closure.mp
-      ((PrimeSpectrum.le_iff_specializes _ q).mp (hbot ▸ bot_le)))
+    exact (IsLocalRing.Ring.KrullDimLE.eq_bot_or_eq_top _).resolve_right hx
   exact Scheme.Hom.flat_of_isDominant_of_valuationRing _
 
 end AlgebraicGeometry.Scheme.Hom

@@ -131,15 +131,6 @@ theorem ringKrullDim_stalk_eq_two_of_mem_closure_inter_closure {X : Scheme.{u}}
     le_antisymm hx2 (two_le_coheight_of_mem_closure_inter_closure hij hx)]
   norm_cast
 
-/-- **Common points of two prime divisors on a surface are closed.** On a scheme all of whose
-points have codimension at most two, a point lying on the closures of two distinct codimension-one
-points has codimension two, the largest possible, so it has no proper specialization. -/
-theorem isClosed_singleton_of_mem_closure_inter_closure {X : Scheme.{u}}
-    {i j : CodimensionOnePoint X} {x : X} (hX : ∀ y : X, coheight y ≤ 2) (hij : i ≠ j)
-    (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) : IsClosed ({x} : Set X) :=
-  TauCeti.isClosed_singleton_of_forall_coheight_le_of_coheight_eq (n := 2) hX
-    (le_antisymm (hX x) (two_le_coheight_of_mem_closure_inter_closure hij hx))
-
 /-- **Points of a prime divisor on a surface are closed, except its generic point.** On a scheme
 all of whose points have codimension at most two, a point of the closure of a codimension-one point
 `i`, other than `i` itself, has codimension two, so it has no proper specialization. -/
@@ -148,6 +139,15 @@ theorem isClosed_singleton_of_mem_closure_of_ne {X : Scheme.{u}} {i : Codimensio
     IsClosed ({x} : Set X) :=
   TauCeti.isClosed_singleton_of_forall_coheight_le_of_coheight_eq (n := 2) hX
     (le_antisymm (hX x) (two_le_coheight_of_mem_closure_of_ne hx hne))
+
+/-- **Common points of two prime divisors on a surface are closed.** On a scheme all of whose
+points have codimension at most two, a point lying on the closures of two distinct codimension-one
+points has codimension two, the largest possible, so it has no proper specialization. -/
+theorem isClosed_singleton_of_mem_closure_inter_closure {X : Scheme.{u}}
+    {i j : CodimensionOnePoint X} {x : X} (hX : ∀ y : X, coheight y ≤ 2) (hij : i ≠ j)
+    (hx : x ∈ closure {(i : X)} ∩ closure {(j : X)}) : IsClosed ({x} : Set X) :=
+  isClosed_singleton_of_mem_closure_of_ne hX hx.1 fun h ↦
+    hij (eq_of_specializes (h ▸ specializes_iff_mem_closure.mpr hx.2)).symm
 
 /-- A codimension-one point lies outside an open subset `U` exactly when it is the generic point
 of one of the prime divisors `closure {Dᵢ}` whose union is the complement of `U`. -/
