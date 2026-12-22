@@ -8,7 +8,7 @@ module
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
-import TauCeti.Data.Matrix.Block
+import TauCeti.Data.Matrix.BlockKronecker
 
 /-!
 # The hexagon equations as matrix identities
@@ -24,8 +24,8 @@ F-matrices, one for each way a braiding occurs in a hexagon:
 
 In these terms the two hexagons are identities between products of three matrices
 (`TauCeti.PreRSymbols.hexagonForwardAt_iff_mul` and
-`TauCeti.PreRSymbols.hexagonReverseAt_iff_mul`). This is the form in which changes of basis and the
-braiding of the model category are compared with the hexagons.
+`TauCeti.PreRSymbols.hexagonReverseAt_iff_mul`). A change of fusion basis multiplies both sides of
+such an identity by the same matrices.
 
 ## References
 
@@ -83,51 +83,6 @@ theorem braidTensorRight_eq (a b c d : ι) : X.braidTensorRight a b c d =
 theorem braidTensorLeft_eq (a b c d : ι) : X.braidTensorLeft a b c d =
     blockDiagonal' fun e ↦ (1 : Matrix (Fin (N.N a b e)) (Fin (N.N a b e)) K) ⊗ₖ X.R e c d :=
   (rfl)
-
-section BlockSums
-
-variable {l : Type*} {m n p q : ι → Type*} [∀ i, Fintype (m i)] [∀ i, Fintype (n i)]
-  [∀ i, DecidableEq (m i)] [∀ i, DecidableEq (n i)]
-
-/-- Multiplying on the right by a block diagonal matrix with blocks `1 ⊗ M i`. -/
-private theorem mul_blockDiagonal'_one_kronecker_apply [∀ i, Fintype (p i)]
-    (A : Matrix l (Σ i, m i × p i) K)
-    (M : ∀ i, Matrix (p i) (q i) K) (x : l) (i : ι) (k : m i) (s : q i) :
-    (A * blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) K) ⊗ₖ M i) x ⟨i, k, s⟩ =
-      ∑ r, A x ⟨i, k, r⟩ * M i r s := by
-  refine (congr_fun₂ (submatrix_mul_blockDiagonal' A
-    (fun i ↦ (1 : Matrix (m i) (m i) K) ⊗ₖ M i) id i) x (k, s)).trans ?_
-  rw [Matrix.mul_apply, Fintype.sum_prod_type, Fintype.sum_eq_single k fun k' hk ↦
-    Fintype.sum_eq_zero _ fun r ↦ by simp [hk]]
-  simp
-
-/-- Multiplying on the right by a block diagonal matrix with blocks `M i ⊗ 1`. -/
-private theorem mul_blockDiagonal'_kronecker_one_apply [∀ i, Fintype (p i)]
-    (A : Matrix l (Σ i, p i × n i) K)
-    (M : ∀ i, Matrix (p i) (q i) K) (x : l) (i : ι) (s : q i) (k : n i) :
-    (A * blockDiagonal' fun i ↦ M i ⊗ₖ (1 : Matrix (n i) (n i) K)) x ⟨i, s, k⟩ =
-      ∑ r, A x ⟨i, r, k⟩ * M i r s := by
-  refine (congr_fun₂ (submatrix_mul_blockDiagonal' A
-    (fun i ↦ M i ⊗ₖ (1 : Matrix (n i) (n i) K)) id i) x (s, k)).trans ?_
-  rw [Matrix.mul_apply, Fintype.sum_prod_type]
-  refine Fintype.sum_congr _ _ fun r ↦ ?_
-  rw [Fintype.sum_eq_single k fun k' hk ↦ by simp [hk]]
-  simp
-
-/-- Multiplying on the left by a block diagonal matrix with blocks `M i ⊗ 1`. -/
-private theorem blockDiagonal'_kronecker_one_mul_apply [∀ i, Fintype (q i)]
-    (A : Matrix (Σ i, q i × n i) l K)
-    (M : ∀ i, Matrix (p i) (q i) K) (y : l) (i : ι) (r : p i) (k : n i) :
-    ((blockDiagonal' fun i ↦ M i ⊗ₖ (1 : Matrix (n i) (n i) K)) * A) ⟨i, r, k⟩ y =
-      ∑ s, M i r s * A ⟨i, s, k⟩ y := by
-  refine (congr_fun₂ (submatrix_blockDiagonal'_mul
-    (fun i ↦ M i ⊗ₖ (1 : Matrix (n i) (n i) K)) A i id) (r, k) y).trans ?_
-  rw [Matrix.mul_apply, Fintype.sum_prod_type]
-  refine Fintype.sum_congr _ _ fun s ↦ ?_
-  rw [Fintype.sum_eq_single k fun k' hk ↦ by simp [hk.symm]]
-  simp
-
-end BlockSums
 
 /-- **The forward hexagon as a matrix identity.** The left side braids `a` past `b ⊗ c` between two
 F-matrices, and the right side braids `a` past `b` and then past `c`. -/

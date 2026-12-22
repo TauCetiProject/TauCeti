@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Hexagon
+import TauCeti.Data.Matrix.BlockKronecker
 
 /-!
 # Normalized changes of fusion basis on R-symbols
@@ -92,83 +93,49 @@ theorem changeGauge_mul_R : (X.changeGauge (g * h)).R = ((X.changeGauge h).chang
   have hval : ((g * h).val a b c).val = (g.val a b c).val * (h.val a b c).val := rfl
   simp only [changeGauge_R, hinv, hval, Matrix.mul_assoc]
 
+private theorem changeGauge_R_mul (a b c : ι) :
+    (X.changeGauge g).R a b c * (g.val b a c).val = (g.val a b c).val * X.R a b c := by
+  rw [changeGauge_R, Matrix.mul_assoc, (g.val b a c).inv_val, Matrix.mul_one]
+
 /-- The gauge change of the matrix of `β_{a,b} ▷ c`. -/
 private theorem braidWhiskerRight_changeGauge (a b c d : ι) :
     (X.changeGauge g).braidWhiskerRight a b c d * (left g b a c d).val =
       (left g a b c d).val * X.braidWhiskerRight a b c d := by
-  rw [braidWhiskerRight_eq, braidWhiskerRight_eq, left_val, left_val, ← blockDiagonal'_mul,
-    ← blockDiagonal'_mul]
-  congr 1
-  funext e
-  rw [← mul_kronecker_mul, ← mul_kronecker_mul, changeGauge_R,
-    Matrix.mul_assoc _ _ (g.val b a e).val,
-    (g.val b a e).inv_val, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one]
+  rw [braidWhiskerRight_eq, braidWhiskerRight_eq, left_val, left_val]
+  exact blockDiagonal'_kronecker_mul_eq_mul (fun _ ↦ X.changeGauge_R_mul g _ _ _)
+    (fun _ ↦ (Matrix.one_mul _).trans (Matrix.mul_one _).symm)
 
 /-- The gauge change of the matrix of `a ◁ β_{b,c}`. -/
 private theorem braidWhiskerLeft_changeGauge (a b c d : ι) :
     (X.changeGauge g).braidWhiskerLeft a b c d * (right g a c b d).val =
       (right g a b c d).val * X.braidWhiskerLeft a b c d := by
-  rw [braidWhiskerLeft_eq, braidWhiskerLeft_eq, right_val, right_val, ← blockDiagonal'_mul,
-    ← blockDiagonal'_mul]
-  congr 1
-  funext f
-  rw [← mul_kronecker_mul, ← mul_kronecker_mul, changeGauge_R,
-    Matrix.mul_assoc _ _ (g.val c b f).val,
-    (g.val c b f).inv_val, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one]
+  rw [braidWhiskerLeft_eq, braidWhiskerLeft_eq, right_val, right_val]
+  exact blockDiagonal'_kronecker_mul_eq_mul (fun _ ↦ X.changeGauge_R_mul g _ _ _)
+    (fun _ ↦ (Matrix.one_mul _).trans (Matrix.mul_one _).symm)
 
 /-- The gauge change of the matrix of `β_{a, b ⊗ c}`. -/
 private theorem braidTensorRight_changeGauge (a b c d : ι) :
     (X.changeGauge g).braidTensorRight a b c d * (left g b c a d).val =
       (right g a b c d).val * X.braidTensorRight a b c d := by
-  rw [braidTensorRight_eq, braidTensorRight_eq, left_val, right_val, ← blockDiagonal'_mul,
-    ← blockDiagonal'_mul]
-  congr 1
-  funext f
-  rw [← mul_kronecker_mul, ← mul_kronecker_mul, changeGauge_R,
-    Matrix.mul_assoc _ _ (g.val f a d).val,
-    (g.val f a d).inv_val, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one]
+  rw [braidTensorRight_eq, braidTensorRight_eq, right_val, left_val]
+  exact blockDiagonal'_kronecker_mul_eq_mul
+    (fun _ ↦ (Matrix.one_mul _).trans (Matrix.mul_one _).symm) (fun _ ↦ X.changeGauge_R_mul g _ _ _)
 
 /-- The gauge change of the matrix of `β_{a ⊗ b, c}`. -/
 private theorem braidTensorLeft_changeGauge (a b c d : ι) :
     (X.changeGauge g).braidTensorLeft a b c d * (right g c a b d).val =
       (left g a b c d).val * X.braidTensorLeft a b c d := by
-  rw [braidTensorLeft_eq, braidTensorLeft_eq, left_val, right_val, ← blockDiagonal'_mul,
-    ← blockDiagonal'_mul]
-  congr 1
-  funext e
-  rw [← mul_kronecker_mul, ← mul_kronecker_mul, changeGauge_R,
-    Matrix.mul_assoc _ _ (g.val c e d).val,
-    (g.val c e d).inv_val, Matrix.mul_one, Matrix.one_mul, Matrix.mul_one]
+  rw [braidTensorLeft_eq, braidTensorLeft_eq, left_val, right_val]
+  exact blockDiagonal'_kronecker_mul_eq_mul
+    (fun _ ↦ (Matrix.one_mul _).trans (Matrix.mul_one _).symm) (fun _ ↦ X.changeGauge_R_mul g _ _ _)
 
-section Cancel
-
-variable {l₁ l₂ l₃ l₄ : Type*} [Fintype l₁] [Fintype l₂] [Fintype l₃] [Fintype l₄]
-
-/-- A product of three matrices changes only by its outer factors when each factor `Aᵢ` is changed
-to `Aᵢ'` with `Aᵢ' Uᵢ = Uᵢ₋₁ Aᵢ`. -/
+variable {l₁ l₂ l₃ l₄ : Type*} [Fintype l₁] [Fintype l₂] [Fintype l₃] [Fintype l₄] in
 private theorem mul_mul_change {A A' : Matrix l₁ l₂ R} {B B' : Matrix l₂ l₃ R}
     {C C' : Matrix l₃ l₄ R} {U₀ : Matrix l₁ l₁ R} {U₁ : Matrix l₂ l₂ R} {U₂ : Matrix l₃ l₃ R}
     {U₃ : Matrix l₄ l₄ R} (hA : A' * U₁ = U₀ * A) (hB : B' * U₂ = U₁ * B)
-    (hC : C' * U₃ = U₂ * C) : A' * B' * C' * U₃ = U₀ * (A * B * C) := by
-  rw [Matrix.mul_assoc, hC, ← Matrix.mul_assoc, Matrix.mul_assoc A', hB, ← Matrix.mul_assoc A',
-    hA]
-  simp only [Matrix.mul_assoc]
-
-/-- Two matrices changed by the same invertible matrices are equal exactly when the original ones
-are. -/
-private theorem eq_iff_of_change [DecidableEq l₁] [DecidableEq l₂]
-    {A A' B B' : Matrix l₁ l₂ R} (U : (Matrix l₁ l₁ R)ˣ) (V : (Matrix l₂ l₂ R)ˣ)
-    (hA : A' * V.val = U.val * A) (hB : B' * V.val = U.val * B) :
-    A' = B' ↔ A = B := by
-  constructor
-  · intro h
-    have h' : U.val * A = U.val * B := by rw [← hA, ← hB, h]
-    simpa [← Matrix.mul_assoc] using congrArg (U.inv * ·) h'
-  · intro h
-    have h' : A' * V.val = B' * V.val := by rw [hA, hB, h]
-    simpa [Matrix.mul_assoc] using congrArg (· * V.inv) h'
-
-end Cancel
+    (hC : C' * U₃ = U₂ * C) : A' * B' * C' * U₃ = U₀ * (A * B * C) :=
+  mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul
+    (mul_mul_eq_mul_mul_of_mul_eq_mul_of_mul_eq_mul hA hB) hC
 
 private theorem F_changeGauge (P : FSymbols R N) (a b c d : ι) :
     (g • P).F a b c d * (right g a b c d).val = (left g a b c d).val * P.F a b c d := by
@@ -185,7 +152,7 @@ private theorem Finv_changeGauge (P : FSymbols R N) (a b c d : ι) :
 theorem hexagonForwardAt_changeGauge_iff {a b c : ι} :
     (X.changeGauge g).HexagonForwardAt a b c ↔ X.HexagonForwardAt a b c := by
   rw [hexagonForwardAt_iff_mul, hexagonForwardAt_iff_mul]
-  exact forall_congr' fun d ↦ eq_iff_of_change (left g a b c d) (right g b c a d)
+  exact forall_congr' fun d ↦ eq_iff_eq_of_mul_units_eq_units_mul (left g a b c d) (right g b c a d)
     (mul_mul_change (F_changeGauge g P a b c d) (X.braidTensorRight_changeGauge g a b c d)
       (F_changeGauge g P b c a d))
     (mul_mul_change (X.braidWhiskerRight_changeGauge g a b c d) (F_changeGauge g P b a c d)
@@ -196,7 +163,7 @@ theorem hexagonForwardAt_changeGauge_iff {a b c : ι} :
 theorem hexagonReverseAt_changeGauge_iff {a b c : ι} :
     (X.changeGauge g).HexagonReverseAt a b c ↔ X.HexagonReverseAt a b c := by
   rw [hexagonReverseAt_iff_mul, hexagonReverseAt_iff_mul]
-  exact forall_congr' fun d ↦ eq_iff_of_change (right g a b c d) (left g c a b d)
+  exact forall_congr' fun d ↦ eq_iff_eq_of_mul_units_eq_units_mul (right g a b c d) (left g c a b d)
     (mul_mul_change (Finv_changeGauge g P a b c d) (X.braidTensorLeft_changeGauge g a b c d)
       (Finv_changeGauge g P c a b d))
     (mul_mul_change (X.braidWhiskerLeft_changeGauge g a b c d) (Finv_changeGauge g P a c b d)
