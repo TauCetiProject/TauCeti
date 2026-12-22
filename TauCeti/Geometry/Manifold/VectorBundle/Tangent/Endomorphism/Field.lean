@@ -128,6 +128,27 @@ def evalAlgHom (x : M) :
 @[simp]
 theorem evalAlgHom_apply (x : M) (s : EndomorphismField I n M) : evalAlgHom n x s = s x := (rfl)
 
+/-- Powers of endomorphism fields are computed pointwise. -/
+@[simp]
+theorem pow_apply (s : EndomorphismField I n M) (m : ℕ) (x : M) : (s ^ m) x = s x ^ m :=
+  map_pow (evalAlgHom n x) s m
+
+/-- Natural number casts of endomorphism fields are computed pointwise. -/
+@[simp]
+theorem natCast_apply (m : ℕ) (x : M) : (m : EndomorphismField I n M) x = m :=
+  map_natCast (evalAlgHom n x) m
+
+/-- Integer casts of endomorphism fields are computed pointwise. -/
+@[simp]
+theorem intCast_apply (m : ℤ) (x : M) : (m : EndomorphismField I n M) x = m :=
+  map_intCast (evalAlgHom n x) m
+
+/-- The algebra map into the endomorphism fields is computed pointwise. -/
+@[simp]
+theorem algebraMap_apply (r : ℝ) (x : M) :
+    algebraMap ℝ (EndomorphismField I n M) r x = algebraMap ℝ _ r :=
+  (evalAlgHom n x).commutes r
+
 /-- **Invertibility is pointwise.** A `Cⁿ` endomorphism field is a unit exactly when it is
 invertible at every point: the pointwise inverse is again `Cⁿ`. -/
 theorem isUnit_iff [CompleteSpace E] {s : EndomorphismField I n M} :
@@ -159,9 +180,8 @@ theorem cayleyParam_apply (s : EndomorphismField I n M) {η : EndomorphismField 
 
 /-- The Cayley coordinate in the algebra of endomorphism fields is computed pointwise. -/
 theorem cayleyCoord_apply {s t : EndomorphismField I n M} (h : IsUnit (s + t)) (x : M) :
-    cayleyCoord s t x = cayleyCoord (s x) (t x) := by
-  simp only [cayleyCoord_def, mul_apply, ringInverse_apply h, ContMDiffSection.coe_add,
-    ContMDiffSection.coe_sub, Pi.add_apply, Pi.sub_apply]
+    cayleyCoord s t x = cayleyCoord (s x) (t x) :=
+  map_cayleyCoord_of_isUnit (evalAlgHom n x) h
 
 /-! ### The `Cⁿ` topology -/
 

@@ -49,6 +49,8 @@ compatible with, a symplectic form, in the Banach algebra of `C^k` tangent endom
   inclusion in `A` are analytic.
 * `TauCeti.IsCayleySlice.contMDiff_iff`: a map into a Cayley slice is `C^m` exactly when it is
   `C^m` as a map into `A`.
+* `TauCeti.IsCayleySlice.mfderiv_eq`: `TauCeti.IsCayleySlice.mfderiv` is the manifold derivative
+  `mfderiv` of the inclusion.
 * `TauCeti.IsCayleySlice.mfderiv_injective`, `TauCeti.IsCayleySlice.range_mfderiv`: the tangent
   space, as a subspace of `A`.
 -/
@@ -178,7 +180,8 @@ theorem isOpenEmbedding_coord (h : IsCayleySlice j W ι) : IsOpenEmbedding h.coo
     refine ⟨Subtype.val ⁻¹' ({η : A | IsUnit (1 + η)} ∩ cayleyParam j ⁻¹' V),
       (continuousOn_cayleyParam.isOpen_inter_preimage hunit hV).preimage continuous_subtypeVal, ?_⟩
     ext t
-    simp [h.isUnit_one_add_coord t, h.cayleyParam_coord, -coe_coord]
+    simp only [mem_preimage, mem_inter_iff, mem_ofPred_eq, h.isUnit_one_add_coord t, true_and,
+      h.cayleyParam_coord]
   · apply h.isEmbedding.injective
     rw [← h.cayleyParam_coord s, hst, h.cayleyParam_coord]
   · rw [hrange_eq]
@@ -189,6 +192,24 @@ theorem isOpenEmbedding_coord (h : IsCayleySlice j W ι) : IsOpenEmbedding h.coo
 def chartedSpace (h : IsCayleySlice j W ι) : ChartedSpace W T :=
   haveI := h.nonempty
   h.isOpenEmbedding_coord.singletonChartedSpace
+
+/-- The extended chart of a Cayley slice is the Cayley coordinate. -/
+theorem extChartAt_apply (h : IsCayleySlice j W ι) (t s : T) :
+    letI := h.chartedSpace
+    extChartAt 𝓘(ℝ, W) t s = h.coord s := by
+  let _ := h.chartedSpace
+  have := h.nonempty
+  rw [extChartAt_coe, modelWithCornersSelf_coe, Function.id_comp]
+  exact congrFun h.isOpenEmbedding_coord.singletonChartedSpace_chartAt_eq s
+
+/-- The inverse of the extended chart of a Cayley slice inverts the Cayley coordinate. -/
+theorem extChartAt_symm_coord (h : IsCayleySlice j W ι) (t s : T) :
+    letI := h.chartedSpace
+    (extChartAt 𝓘(ℝ, W) t).symm (h.coord s) = s := by
+  let _ := h.chartedSpace
+  have := h.nonempty
+  rw [extChartAt_coe_symm, modelWithCornersSelf_coe_symm, Function.comp_id]
+  exact h.isOpenEmbedding_coord.toOpenPartialHomeomorph_left_inv
 
 /-- **A Cayley slice is an analytic Banach manifold.** -/
 theorem isManifold (h : IsCayleySlice j W ι) :
@@ -265,6 +286,21 @@ def diffeomorph (h : IsCayleySlice j W ι) (h₁ : IsCayleySlice j₁ W₁ ι) :
     contMDiff_toFun := (h₁.contMDiff_iff (m := ⊤)).2 (h.contMDiff.of_le le_top)
     contMDiff_invFun := (h.contMDiff_iff (m := ⊤)).2 (h₁.contMDiff.of_le le_top) }
 
+/-- The diffeomorphism between the structures of two base points is the identity. -/
+@[simp]
+theorem diffeomorph_apply (h : IsCayleySlice j W ι) (h₁ : IsCayleySlice j₁ W₁ ι) (t : T) :
+    h.diffeomorph h₁ t = t :=
+  (rfl)
+
+/-- The inverse of the diffeomorphism between the structures of two base points is the
+identity. -/
+@[simp]
+theorem diffeomorph_symm_apply (h : IsCayleySlice j W ι) (h₁ : IsCayleySlice j₁ W₁ ι) (t : T) :
+    letI := h.chartedSpace
+    letI := h₁.chartedSpace
+    (h.diffeomorph h₁).symm t = t :=
+  (rfl)
+
 /-! ### The tangent spaces -/
 
 /-- The derivative of the inclusion `ι` at `t`, read in the Cayley chart. -/
@@ -291,14 +327,20 @@ theorem hasMFDerivAt (h : IsCayleySlice j W ι) (t : T) :
   let _ := h.chartedSpace
   have := h.nonempty
   refine ⟨h.isEmbedding.continuous.continuousAt, ?_⟩
-  have hx : extChartAt 𝓘(ℝ, W) t t = h.coord t := by
-    simp
-  rw [hx]
+  rw [h.extChartAt_apply]
   refine ((h.hasFDerivAt_comp_subtypeL t).congr_of_eventuallyEq ?_).hasFDerivWithinAt
   filter_upwards [h.isOpenEmbedding_coord.isOpen_range.mem_nhds (mem_range_self t)] with η hη
   obtain ⟨s, rfl⟩ := hη
-  have hs := h.isOpenEmbedding_coord.toOpenPartialHomeomorph_left_inv (x := s)
-  simp [writtenInExtChartAt, hs, h.cayleyParam_coord, -coe_coord]
+  rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, h.extChartAt_symm_coord,
+    extChartAt_model_space_eq_id, PartialEquiv.refl_coe, id, h.cayleyParam_coord]
+
+/-- Mathlib's manifold derivative of the inclusion is `TauCeti.IsCayleySlice.mfderiv`. -/
+@[simp]
+theorem mfderiv_eq (h : IsCayleySlice j W ι) (t : T) :
+    letI := h.chartedSpace
+    _root_.mfderiv 𝓘(ℝ, W) 𝓘(ℝ, A) ι t = h.mfderiv t := by
+  let _ := h.chartedSpace
+  exact (h.hasMFDerivAt t).mfderiv
 
 /-- **The derivative of the inclusion is injective** at every point. -/
 theorem mfderiv_injective (h : IsCayleySlice j W ι) (t : T) :
@@ -346,8 +388,8 @@ theorem range_mfderiv (h : IsCayleySlice j W ι) {t : T} (h₁ : IsCayleySlice (
   · rintro ⟨ζ, rfl⟩
     exact happ ζ ▸ nsmul_mem (hW₁ ζ ζ.property) 2
   · refine (happ _).trans ?_
-    rw [mul_smul_comm, ← mul_assoc, h.mul_self, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul]
-    norm_num
+    rw [mul_smul_comm, ← mul_assoc, h.mul_self, neg_one_mul]
+    module
 
 end IsCayleySlice
 
