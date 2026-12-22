@@ -16,7 +16,7 @@ modulo the minimal primes of `R`: `x ∈ I‾` if and only if, for every minimal
 of `x` lies in the integral closure of the image of `I` in the domain `R ⧸ P`
 (`Ideal.mem_integralClosure_iff_forall_minimalPrimes`). This reduces many questions about integral
 closures of ideals to domains, for instance to complete local domains when `R` is a reduced
-complete local ring.
+complete Noetherian local ring.
 
 The passage to a quotient `R ⧸ P` uses `Ideal.apply_mem_integralClosure_map_iff`: for a
 surjective ring homomorphism `f`, `f x` lies in the integral closure of `I.map f` exactly when

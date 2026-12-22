@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.ReesAlgebra
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Polynomial.IsIntegral
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # Integral closure of an ideal
@@ -315,27 +316,22 @@ theorem apply_mem_integralClosure_map_iff {S : Type*} [CommRing S] {f : R →+* 
     · exact ⟨1, monic_one, fun i ↦ by simp, by simp [Subsingleton.elim (eval x 1) 0]⟩
     -- Lift the coefficients of `q` below the leading one to `aᵢ ∈ I ^ (d - i)`.
     set d := q.natDegree
-    have hlift (i : ℕ) : ∃ a ∈ I ^ (d - i), f a = q.coeff i := by
+    have hlift (i : Fin d) : ∃ a ∈ I ^ (d - i), f a = q.coeff i := by
       rw [← mem_map_iff_of_surjective f hf, Ideal.map_pow]
       exact hqI i
     choose a ha hfa using hlift
-    set r : R[X] := ∑ i ∈ Finset.range d, C (a i) * X ^ i
-    have hr (j : ℕ) : r.coeff j = if j < d then a j else 0 := by
-      simp [r]
-    have hrdeg : r.degree < d :=
-      (degree_lt_iff_coeff_zero r d).mpr fun j hj ↦ by simp [hr, not_lt.mpr hj]
-    have hpdeg : (X ^ d + r).natDegree = d := by
-      rw [natDegree_add_eq_left_of_degree_lt (by rwa [degree_X_pow]), natDegree_X_pow]
-    refine ⟨X ^ d + r, monic_X_pow_add hrdeg, fun i ↦ ?_, ?_⟩
-    · rw [hpdeg, coeff_add, coeff_X_pow, hr]
+    refine ⟨TauCeti.Polynomial.monicOfCoeff a, TauCeti.Polynomial.monic_monicOfCoeff a,
+      fun i ↦ ?_, ?_⟩
+    · rw [TauCeti.Polynomial.natDegree_monicOfCoeff]
       rcases lt_trichotomy i d with hi | rfl | hi
-      · simpa [hi.ne, hi] using ha i
+      · simpa [TauCeti.Polynomial.coeff_monicOfCoeff a ⟨i, hi⟩] using ha ⟨i, hi⟩
       · simp
-      · simp [hi.ne', hi.not_gt]
-    · -- `f` maps `X ^ d + r` to `q`
-      have hmap : (X ^ d + r).map f = q := by
-        conv_rhs => rw [hq.as_sum]
-        simp [r, Polynomial.map_sum, hfa, d]
+      · rw [coeff_eq_zero_of_natDegree_lt (by rwa [TauCeti.Polynomial.natDegree_monicOfCoeff])]
+        exact zero_mem _
+    · -- `f` maps `TauCeti.Polynomial.monicOfCoeff a` to `q`
+      have hmap : (TauCeti.Polynomial.monicOfCoeff a).map f = q := by
+        rw [TauCeti.Polynomial.map_monicOfCoeff]
+        simpa [hfa] using TauCeti.Polynomial.monicOfCoeff_coeff hq rfl
       rw [← eval₂_hom, ← eval_map, hmap, hqx]
   · rintro ⟨p, hp, hpI, hpx⟩
     cases subsingleton_or_nontrivial S
