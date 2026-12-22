@@ -50,8 +50,7 @@ variable {ι κ μ X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDat
 
 /-- The restriction of a Cartan datum along an embedding `f : κ ↪ ι` of index types: the same
 lattices and pairing, with the simple roots `α_(f j)`, the simple coroots `h_(f j)` and the
-symmetrizer `d_(f j)`. It lifts
-`TauCeti.SymmetrizableDatum.restrict` to the lattices. -/
+symmetrizer `d_(f j)`. It lifts `TauCeti.SymmetrizableDatum.restrict` to the lattices. -/
 def restrict (f : κ ↪ ι) : CartanDatum κ X Y where
   pairing := D.pairing
   root := D.root ∘ f
@@ -71,20 +70,20 @@ variable (f : κ ↪ ι)
 lemma restrict_pairing : (D.restrict f).pairing = D.pairing := (rfl)
 
 @[simp]
-lemma restrict_root (j : κ) : (D.restrict f).root j = D.root (f j) := (rfl)
+lemma restrict_root : (D.restrict f).root = D.root ∘ f := (rfl)
 
 @[simp]
-lemma restrict_coroot (j : κ) : (D.restrict f).coroot j = D.coroot (f j) := (rfl)
+lemma restrict_coroot : (D.restrict f).coroot = D.coroot ∘ f := (rfl)
 
 @[simp]
-lemma restrict_symmetrizer (j : κ) : (D.restrict f).symmetrizer j = D.symmetrizer (f j) := (rfl)
+lemma restrict_symmetrizer : (D.restrict f).symmetrizer = D.symmetrizer ∘ f := (rfl)
 
 /-- The Cartan matrix of a restriction is a submatrix of the Cartan matrix. -/
 @[simp]
 lemma cartan_restrict : (D.restrict f).cartan = D.cartan.submatrix f f := by
   ext i j
   simp only [cartan_apply, restrict_pairing, restrict_root, restrict_coroot,
-    Matrix.submatrix_apply]
+    Function.comp_apply, Matrix.submatrix_apply]
 
 /-- Restriction commutes with passing to the underlying matrix datum. -/
 @[simp]
@@ -102,16 +101,21 @@ lemma restrict_restrict (g : μ ↪ κ) : (D.restrict f).restrict g = D.restrict
 
 /-! ### Reflections and toral directions -/
 
+/-- The simple reflection of the restriction at `j`, on the weight lattice `X`, is the simple
+reflection of the datum at `f j`. -/
 @[simp]
 lemma reflection_restrict (j : κ) : (D.restrict f).reflection j = D.reflection (f j) := by
   ext x
   simp [reflection_apply]
 
+/-- The simple reflection of the restriction at `j`, on the coweight lattice `Y`, is the simple
+reflection of the datum at `f j`. -/
 @[simp]
 lemma coreflection_restrict (j : κ) : (D.restrict f).coreflection j = D.coreflection (f j) := by
   ext y
   simp [coreflection_apply]
 
+/-- The toral direction `dⱼhⱼ` of the restriction is that of the datum at `f j`. -/
 @[simp]
 lemma simpleTorus_restrict (j : κ) : (D.restrict f).simpleTorus j = D.simpleTorus (f j) := by
   simp [simpleTorus_def]
@@ -127,9 +131,9 @@ roots of the datum. -/
 lemma linearCombination_root_restrict (c : κ →₀ ℤ) :
     Finsupp.linearCombination ℤ (D.restrict f).root c =
       Finsupp.linearCombination ℤ D.root (c.mapDomain f) := by
-  have h : (D.restrict f).root = D.root ∘ f := funext (D.restrict_root f)
-  rw [Finsupp.linearCombination_mapDomain, h]
+  rw [Finsupp.linearCombination_mapDomain, restrict_root]
 
+/-- The Serre exponents of the restriction are those of the datum at the images. -/
 @[simp]
 lemma serreLength_restrict (i j : κ) :
     (D.restrict f).serreLength i j = D.serreLength (f i) (f j) := by
@@ -137,6 +141,7 @@ lemma serreLength_restrict (i j : κ) :
 
 /-! ### Weights -/
 
+/-- The value of a weight on the coroot of the restriction at `j` is that on `h_(f j)`. -/
 @[simp]
 lemma coweight_restrict (lam : X) (j : κ) :
     (D.restrict f).coweight lam j = D.coweight lam (f j) := by
