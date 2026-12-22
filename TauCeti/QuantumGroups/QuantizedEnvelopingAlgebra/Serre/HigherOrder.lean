@@ -45,13 +45,6 @@ section Field
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K} {i j : ι}
 
-omit [DecidableEq ι] in
-private theorem one_le_serreLength (hij : i ≠ j) : 1 ≤ D.serreLength i j := by
-  have := D.natCast_serreLength hij
-  have := D.pairing_root_coroot_nonpos hij
-  rw [D.pairing_root_coroot] at this
-  omega
-
 /-- **Higher-order Serre relations** for the raising generators: `Eⱼ Eᵢ^(m)` is a combination of the
 products `Eᵢ^(m-s) Eⱼ Eᵢ^(s)` with `s ≤ -aᵢⱼ`, for `m > -aᵢⱼ`. -/
 theorem e_mul_quantumDividedPower_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.serreLength i j ≤ m)
@@ -61,7 +54,7 @@ theorem e_mul_quantumDividedPower_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
         quantumBinomial (q ^ D.symmetrizer i) (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (m - s) * e D q j *
             quantumDividedPower (q ^ D.symmetrizer i) (e D q i) s) :=
-  mul_quantumDividedPower_eq_sum_of_serre (one_le_serreLength hij)
+  mul_quantumDividedPower_eq_sum_of_serre (D.one_le_serreLength hij)
     ((serreSum_def D q (e D q) i j).symm.trans
       (serreE_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
@@ -74,7 +67,7 @@ theorem quantumDividedPower_e_mul_e_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
         quantumBinomial (q ^ D.symmetrizer i) (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) s * e D q j *
             quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (m - s)) :=
-  quantumDividedPower_mul_eq_sum_of_serre (one_le_serreLength hij)
+  quantumDividedPower_mul_eq_sum_of_serre (D.one_le_serreLength hij)
     ((serreSum_def D q (e D q) i j).symm.trans
       (serreE_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
@@ -87,7 +80,7 @@ theorem f_mul_quantumDividedPower_f_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
         quantumBinomial (q ^ D.symmetrizer i) (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (m - s) * f D q j *
             quantumDividedPower (q ^ D.symmetrizer i) (f D q i) s) :=
-  mul_quantumDividedPower_eq_sum_of_serre (one_le_serreLength hij)
+  mul_quantumDividedPower_eq_sum_of_serre (D.one_le_serreLength hij)
     ((serreSum_def D q (f D q) i j).symm.trans
       (serreF_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
@@ -100,7 +93,7 @@ theorem quantumDividedPower_f_mul_f_eq_sum (hij : i ≠ j) {m : ℕ} (hm : D.ser
         quantumBinomial (q ^ D.symmetrizer i) (m - 1 - s) (D.serreLength i j - 1 - s)) •
           (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) s * f D q j *
             quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (m - s)) :=
-  quantumDividedPower_mul_eq_sum_of_serre (one_le_serreLength hij)
+  quantumDividedPower_mul_eq_sum_of_serre (D.one_le_serreLength hij)
     ((serreSum_def D q (f D q) i j).symm.trans
       (serreF_eq_zero D q hij (quantumFactorial_ne_zero_of_le hm hfac))) hm hfac
 
@@ -128,12 +121,12 @@ theorem laurentBinomialAt_def (i : ι) (n r : ℕ) :
 theorem algebraMap_laurentBinomialAt (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K] (i : ι) (n r : ℕ) :
     algebraMap ℤ[T;T⁻¹] K (laurentBinomialAt D i n r) =
       quantumBinomial (laurentParameter K ^ D.symmetrizer i) n r := by
-  let u : Kˣ := laurentParameterUnit K ^ D.symmetrizer i
-  have h := laurentEval_unique (R := ℤ) u ((algebraMap ℤ[T;T⁻¹] K).toIntAlgHom.comp
-    (laurentEval ((isUnit_T (R := ℤ) (D.symmetrizer i)).unit))) (by simp [u])
+  have h := DFunLike.congr_fun (comp_laurentEval (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom
+    (isUnit_T (R := ℤ) (D.symmetrizer i)).unit) (laurentQuantumBinomial n r)
   rw [laurentBinomialAt_def]
-  refine (DFunLike.congr_fun h (laurentQuantumBinomial n r)).trans ?_
-  simp [laurentEval_laurentQuantumBinomial, u]
+  refine h.trans ?_
+  rw [laurentEval_laurentQuantumBinomial]
+  simp
 
 variable (D) in
 private theorem isGenericQuantumParameter_symmetrizer (i : ι) :

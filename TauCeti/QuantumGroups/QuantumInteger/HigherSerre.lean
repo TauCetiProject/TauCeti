@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -46,17 +45,13 @@ namespace TauCeti
 variable {K A : Type*} [Field K] [Ring A] [Algebra K A]
 
 /-- `[p + s + 1][t + 1] + [s][p - t] = [t + s + 1][p + 1]`. -/
-private theorem quantumInteger_exchange {q : K} (hq : q ≠ 0) (p s t : ℤ) :
+private theorem quantumInteger_exchange (q : K) (p s t : ℤ) :
     quantumInteger q (p + s + 1) * quantumInteger q (t + 1) +
         quantumInteger q s * quantumInteger q (p - t) =
       quantumInteger q (t + s + 1) * quantumInteger q (p + 1) := by
-  simp only [quantumInteger_def, div_mul_div_comm, ← add_div, neg_add, sub_eq_add_neg,
-    zpow_add₀ hq, zpow_neg, zpow_one]
-  congr 1
-  have h1 := zpow_ne_zero p hq
-  have h2 := zpow_ne_zero s hq
-  have h3 := zpow_ne_zero t hq
-  field_simp
+  rw [show p + s + 1 = s + (p + 1) by ring, show t + s + 1 = s + (t + 1) by ring,
+    show p - t = -(t + 1) + (p + 1) by ring, quantumInteger_add q s (p + 1),
+    quantumInteger_add q s (t + 1), quantumInteger_add q (-(t + 1)) (p + 1), quantumInteger_neg]
   ring
 
 /-- `[p + 1 choose t + 1] [t + 1] = [p + 1] [p choose t]`. -/
@@ -71,13 +66,13 @@ private theorem quantumBinomial_succ_succ_mul (q : K) (p t : ℕ) :
   ring
 
 /-- The identity between the coefficients of consecutive relations. -/
-private theorem serre_coeff_step {q : K} (hq : q ≠ 0) (p s t : ℕ)
+private theorem serre_coeff_step {q : K} (p s t : ℕ)
     (ht : quantumInteger q ((t : ℤ) + 1) ≠ 0) :
     quantumInteger q ((p : ℤ) + s + 1) * quantumBinomial q p t =
       quantumInteger q ((t : ℤ) + s + 1) * quantumBinomial q (p + 1) (t + 1) -
         quantumBinomial q p (t + 1) * quantumInteger q s := by
   refine mul_right_cancel₀ ht ?_
-  linear_combination quantumBinomial q p t * quantumInteger_exchange hq p s t -
+  linear_combination quantumBinomial q p t * quantumInteger_exchange q p s t -
     quantumInteger q ((t : ℤ) + s + 1) * quantumBinomial_succ_succ_mul q p t +
     quantumInteger q s * quantumBinomial_succ_right_eq q p t
 
@@ -129,10 +124,8 @@ theorem mul_quantumDividedPower_eq_sum_of_serre (hn : 1 ≤ n)
   | base =>
     simpa using mul_quantumDividedPower_eq_sum_of_serre_self h
   | succ m hnm ih =>
-    have hq : q ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero m) hm
-    have hint {k : ℕ} (hk : k ≤ m) : quantumInteger q ((k : ℤ) + 1) ≠ 0 := fun h0 =>
-      quantumFactorial_ne_zero_of_le (Nat.succ_le_succ hk) hm (by
-        rw [quantumFactorial_succ, h0, mul_zero])
+    have hint {k : ℕ} (hk : k ≤ m) : quantumInteger q ((k : ℤ) + 1) ≠ 0 :=
+      quantumInteger_ne_zero_of_quantumFactorial_ne_zero hm (by omega) (by omega)
     have hle {k : ℕ} (hk : k ≤ m + 1) := quantumFactorial_ne_zero_of_le hk hm
     -- Multiply the relation for `m` by `z` on the right.
     have key : quantumInteger q ((m : ℤ) + 1) • (x * quantumDividedPower q z (m + 1)) =
@@ -166,7 +159,7 @@ theorem mul_quantumDividedPower_eq_sum_of_serre (hn : 1 ≤ n)
     have hs := mem_range.1 hs
     obtain ⟨t, rfl⟩ : ∃ t, n = t + s + 1 := ⟨n - 1 - s, by omega⟩
     obtain ⟨p, rfl⟩ : ∃ p, m = p + s := ⟨m - s, by omega⟩
-    have hc := serre_coeff_step hq p s t (hint (by omega))
+    have hc := serre_coeff_step p s t (hint (by omega))
     simp only [g, P, smul_smul, ← add_smul, show t + s + 1 - s = t + 1 by omega,
       show p + s - s = p by omega, show t + s + 1 - 1 - s = t by omega,
       show p + s + 1 - 1 - s = p by omega, show p + s + 1 - s = p + 1 by omega]
