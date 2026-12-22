@@ -70,8 +70,9 @@ What this file adds is the formulation with Mathlib's `Sheaf.H'` and its cohomol
 * `CategoryTheory.Sheaf.relativeH'.toH'_map` and `CategoryTheory.Sheaf.relativeH'.map_δ`: the
   compatibility of the maps induced by a commutative square with the long exact sequences of the
   two pairs;
-* `CategoryTheory.Sheaf.relativeH'.subsingleton_one`: vanishing of `H¹(V, U; F)` when sections lift
-  along `i` and `H¹(V, F)` vanishes;
+* `CategoryTheory.Sheaf.relativeH'.subsingleton_one` and `relativeH'.subsingleton_add_two`:
+  vanishing of `H¹(V, U; F)` when sections lift along `i` and `H¹(V, F)` vanishes, and of
+  `Hⁿ⁺²(V, U; F)` when `Hⁿ⁺¹(U, F)` and `Hⁿ⁺²(V, F)` vanish;
 * `CategoryTheory.Sheaf.relativeH'.toH'AddEquiv`: `Hⁿ(V, U; F) ≃+ Hⁿ(V, F)` when the free sheaf
   `ℤ_U` is zero, for instance when the empty sieve covers `U`.
 
@@ -154,11 +155,17 @@ noncomputable def δ [Mono i] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) : F.H' n�
   (RelativeExt.δ (freeYonedaSheafFunctor J) F i h).comp
     (F.H'AddEquivExt n₀ U).toAddMonoidHom
 
+/-- The connecting map `δ` is the one of `TauCeti.RelativeExt.δ`, applied to the `Ext` class
+corresponding to a cohomology class. -/
+lemma δ_eq_relativeExt_δ [Mono i] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : F.H' n₀ U) :
+    δ F i h x = RelativeExt.δ (freeYonedaSheafFunctor J) F i h (F.H'AddEquivExt n₀ U x) :=
+  (rfl)
+
 lemma δ_apply [Mono i] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : F.H' n₀ U) :
     δ F i h x =
       (cokernelSequence_shortExact ((freeYonedaSheafFunctor J).map i)).extClass.comp
-        (F.H'AddEquivExt n₀ U x) h :=
-  RelativeExt.δ_apply (freeYonedaSheafFunctor J) F i h (F.H'AddEquivExt n₀ U x)
+        (F.H'AddEquivExt n₀ U x) h := by
+  rw [δ_eq_relativeExt_δ, RelativeExt.δ_apply]
 
 /-- The restriction map of the cohomology presheaf along `i` is precomposition with
 `ℤ_U ⟶ ℤ_V`, transported along `CategoryTheory.Sheaf.H'AddEquivExt`. -/
@@ -182,7 +189,8 @@ private lemma δ_comp_symm {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     (δ F i h).comp (F.H'AddEquivExt n₀ U).symm.toAddMonoidHom =
       RelativeExt.δ (freeYonedaSheafFunctor J) F i h := by
   ext x
-  rfl
+  exact (δ_eq_relativeExt_δ F i h _).trans
+    (congrArg _ (AddEquiv.apply_symm_apply (F.H'AddEquivExt n₀ U) x))
 
 /-- The long exact sequence of the pair is exact at `Hⁿ(V, F)`: a class on `V` comes from
 relative cohomology exactly when its restriction to `U` vanishes. -/
@@ -240,10 +248,11 @@ lemma toH'_map {n : ℕ} (x : F.relativeH' i n) :
 with the maps induced by a commutative square, which on `Hⁿ(U, F)` is restriction along `a`. -/
 lemma map_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : F.H' n₀ U) :
     RelativeExt.map (freeYonedaSheafFunctor J) F i i' a b w n₁ (δ F i h x) =
-      δ F i' h ((F.cohomologyPresheaf n₀).map a.op x) :=
-  (RelativeExt.map_δ (freeYonedaSheafFunctor J) F i i' a b w h (F.H'AddEquivExt n₀ U x)).trans
-    (congrArg (RelativeExt.δ (freeYonedaSheafFunctor J) F i' h)
-      (F.cohomologyPresheaf_map_apply a n₀ x).symm)
+      δ F i' h ((F.cohomologyPresheaf n₀).map a.op x) := by
+  rw [δ_eq_relativeExt_δ, δ_eq_relativeExt_δ, RelativeExt.map_δ]
+  -- `H'` is `Ext` only up to unfolding, so restriction along `a` is rewritten as a term.
+  exact congrArg (RelativeExt.δ (freeYonedaSheafFunctor J) F i' h)
+    (F.cohomologyPresheaf_map_apply a n₀ x).symm
 
 end map
 
@@ -272,7 +281,15 @@ lemma toH'AddEquiv_apply (hU : IsZero ((freeYonedaSheafFunctor J).obj U)) {n : �
 `H¹(V, U; F)`. -/
 theorem subsingleton_one [Mono i] (hF : Function.Surjective (F.obj.map i.op))
     (hV : Subsingleton (F.H' 1 V)) : Subsingleton (F.relativeH' i 1) :=
-  (freeYonedaSheafSections J).subsingleton_relativeExt_one F i hF hV
+  (freeYonedaSheafSections J).subsingleton_relativeExt_one F i hF
+    (F.H'AddEquivExt 1 V).symm.toEquiv.subsingleton
+
+/-- If `Hⁿ⁺¹(U, F)` and `Hⁿ⁺²(V, F)` vanish, then so does `Hⁿ⁺²(V, U; F)`. -/
+theorem subsingleton_add_two [Mono i] {n : ℕ} (hU : Subsingleton (F.H' (n + 1) U))
+    (hV : Subsingleton (F.H' (n + 2) V)) : Subsingleton (F.relativeH' i (n + 2)) :=
+  RelativeExt.subsingleton_of_subsingleton (freeYonedaSheafFunctor J) F i (n₀ := n + 1) (by lia)
+    (F.H'AddEquivExt (n + 1) U).symm.toEquiv.subsingleton
+    (F.H'AddEquivExt (n + 2) V).symm.toEquiv.subsingleton
 
 end relativeH'
 

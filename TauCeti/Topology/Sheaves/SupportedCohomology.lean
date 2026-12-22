@@ -493,11 +493,7 @@ instance subsingleton_succ_of_isFlasque [TopCat.Presheaf.IsFlasque F.obj]
     refine subsingleton_one F i ?_ inferInstance
     rw [← AddCommGrpCat.epi_iff_surjective]
     infer_instance
-  | succ n =>
-    -- `F.H' m U` is by definition `Ext` out of the free abelian sheaf on `U`
-    exact RelativeExt.subsingleton_of_subsingleton (freeYonedaSheafFunctor _) F i (n₀ := n + 1)
-      (by lia) (inferInstanceAs (Subsingleton (F.H' (n + 1) U)))
-      (inferInstanceAs (Subsingleton (F.H' (n + 2) V)))
+  | succ n => exact subsingleton_add_two F i inferInstance inferInstance
 
 /-- **Dimension shifting** for relative cohomology: if `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` is a short exact
 sequence of sheaves with `F₂` flasque, the connecting map `Hⁿ⁺¹(V, U; F₃) ⟶ Hⁿ⁺²(V, U; F₁)` is

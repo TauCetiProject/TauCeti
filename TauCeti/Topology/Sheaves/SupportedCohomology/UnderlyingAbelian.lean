@@ -148,7 +148,7 @@ lemma supportedModuleHForgetAddEquiv_supportedModuleHPresheaf_map (S : Closeds X
       ((sheafCompose _ (forget₂ (ModuleCat.{u} R) AddCommGrpCat.{u})).obj F).supportedHRestrict S
         (leOfHom h.unop) n (F.supportedModuleHForgetAddEquiv S W.unop n x) := by
   rw [supportedHRestrict_apply, TauCeti.RelativeExt.map_apply]
-  exact relativeExtToForget_mk₀_relativeFreeModuleYonedaSheafMap_comp _ R
+  exact relativeExtToForget_mk₀_relativeCokernelMap_comp _ R
     (S.complInclusion W'.unop) (S.complInclusion W.unop) _ h.unop rfl F x
 
 /-- The equivalence `supportedModuleHForgetAddEquiv` is natural in the coefficients: it carries the
