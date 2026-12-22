@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Normed.Algebra.Sympathetic.VectorSpace
 import Mathlib.Algebra.Category.ModuleCat.Biproducts
-import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
@@ -25,11 +24,13 @@ spaces by one extension and one quotient: there is a Vector Space `Y` with short
 ```
 
 where `V₁` and `V₂` are the constant Vector Spaces of finite-dimensional `ℚ_p`-vector spaces. The
-presentation assigns to `W` its *Dimension* `(dim W, ht W) = (d, dim V₁ - dim V₂)`. The integer `d`
-counts the copies of the affine line, and the height counts the `ℚ_p`-lines added in the first
-sequence minus those removed in the second. That these two integers do not depend on the chosen
-presentation is the Dimension theorem of Colmez, proved with the abelian structure of the category
-of Banach–Colmez spaces; here they are attached to a presentation.
+presentation has a *Dimension* `(d, dim V₁ - dim V₂)`: its dimension `d` counts the copies of the
+affine line, and its height counts the `ℚ_p`-lines added in the first sequence minus those removed
+in the second. In this file these two integers are invariants of the presentation, not of `W`.
+For the classical base `C = ℂ_p`, Colmez's Dimension theorem shows that they do not depend on the
+chosen presentation, so that they define the Dimension `(dim W, ht W)` of `W`; its proof uses the
+abelian structure of the category of Banach–Colmez spaces. No such independence is claimed, or
+true in general, for the other base fields `C` allowed here.
 
 This file sets up presentations (`TauCeti.SympatheticVectorSpace.BanachColmezPresentation`) and
 the predicate `TauCeti.SympatheticVectorSpace.IsBanachColmez`, transports presentations along
@@ -38,18 +39,20 @@ isomorphisms, and stabilizes them: adding the same finite-dimensional space `U` 
 basic presentations:
 
 * `𝕍^d` has the tautological presentation, of Dimension `(d, 0)`;
-* the constant Vector Space of a `ℚ_p`-vector space of dimension `h` has Dimension `(0, h)`;
-* the cokernel of a monomorphism from a constant Vector Space `V` into `𝕍^d` has Dimension
-  `(d, -dim V)`. A nonzero map from a constant line into `𝕍^d` is a monomorphism, since a value
-  that is nonzero over one sympathetic algebra stays nonzero over every other one (transport it
-  through a `C`-valued point and the structure map). So `𝕍^1 / ℚ_p` has Dimension `(1, -1)`.
+* the constant Vector Space of a `ℚ_p`-vector space of dimension `h` has a presentation of
+  Dimension `(0, h)`;
+* the cokernel of a monomorphism from a constant Vector Space `V` into `𝕍^d` has a presentation
+  of Dimension `(d, -dim V)`. A nonzero map from a constant line into `𝕍^d` is a monomorphism
+  (`TauCeti.SympatheticVectorSpace.mono_of_finrank_eq_one`), so `𝕍^1 / ℚ_p` has a presentation of
+  Dimension `(1, -1)`.
 
 ## Main definitions
 
 * `TauCeti.SympatheticVectorSpace.BanachColmezPresentation W`: a finite Banach–Colmez
   presentation of `W`, with its dimension `dim` and its height
   `TauCeti.SympatheticVectorSpace.BanachColmezPresentation.height`.
-* `TauCeti.SympatheticVectorSpace.IsBanachColmez W`: `W` has a finite Banach–Colmez presentation.
+* `TauCeti.SympatheticVectorSpace.IsBanachColmez W`: `W` has a finite Banach–Colmez presentation
+  (`TauCeti.SympatheticVectorSpace.isBanachColmez_iff`).
 * `TauCeti.SympatheticVectorSpace.BanachColmezPresentation.addConst`: the presentation stabilized
   by a finite-dimensional space.
 
@@ -61,10 +64,22 @@ basic presentations:
   `TauCeti.SympatheticVectorSpace.BanachColmezPresentation.const`,
   `TauCeti.SympatheticVectorSpace.BanachColmezPresentation.cokernel`: the presentations of `𝕍^d`,
   of a constant space and of the cokernel of a monomorphism from a constant space into `𝕍^d`.
-* `TauCeti.SympatheticVectorSpace.mono_of_finrank_eq_one`: a nonzero map from a constant line into
-  `𝕍^d` is a monomorphism.
-* `TauCeti.SympatheticVectorSpace.exists_presentation_cokernel_of_finrank_eq_one`: its cokernel has
-  a presentation of dimension `d` and height `-1`.
+* `TauCeti.SympatheticVectorSpace.exists_presentation_cokernel_of_finrank_eq_one`: the cokernel of
+  a nonzero map from a constant line into `𝕍^d` has a presentation of dimension `d` and height
+  `-1`.
+
+## Implementation notes
+
+The constructions `ofIso`, `addConst`, `affine`, `const` and `cokernel` are exposed, so that their
+`simps` projection lemmas, whose types identify the middle object and the end terms of the
+constructed presentation, hold by definition downstream. Their short exactness fields are proved
+by `by exact`, which lets these exposed definitions cite the private helper lemmas of this file.
+The spaces `V₁` and `V₂` of a stabilized presentation are described by the lemmas
+`TauCeti.SympatheticVectorSpace.BanachColmezPresentation.addConst_V₁` and
+`TauCeti.SympatheticVectorSpace.BanachColmezPresentation.addConst_V₂`, which are not `simp`
+lemmas, so that `simp` computes their dimensions with
+`TauCeti.SympatheticVectorSpace.BanachColmezPresentation.finrank_V₁_addConst` and
+`TauCeti.SympatheticVectorSpace.BanachColmezPresentation.finrank_V₂_addConst`.
 
 ## References
 
@@ -116,10 +131,18 @@ structure BanachColmezPresentation (W : SympatheticVectorSpace.{u, v} p C) where
 
 attribute [instance] BanachColmezPresentation.finite₁ BanachColmezPresentation.finite₂
 
+attribute [reassoc (attr := simp)] BanachColmezPresentation.ι₁_π₁ BanachColmezPresentation.ι₂_π₂
+
 /-- A sympathetic Vector Space is a **Banach–Colmez space** when it has a finite Banach–Colmez
 presentation. -/
 def IsBanachColmez (W : SympatheticVectorSpace.{u, v} p C) : Prop :=
   Nonempty (BanachColmezPresentation W)
+
+/-- A sympathetic Vector Space is a Banach–Colmez space if and only if it has a finite
+Banach–Colmez presentation. -/
+theorem isBanachColmez_iff {W : SympatheticVectorSpace.{u, v} p C} :
+    IsBanachColmez W ↔ Nonempty (BanachColmezPresentation W) :=
+  Iff.rfl
 
 namespace BanachColmezPresentation
 
@@ -136,6 +159,7 @@ theorem height_def (P : BanachColmezPresentation W) :
 
 /-- A presentation of `W` gives one of every Vector Space isomorphic to `W`, with the same
 dimension and height. -/
+@[expose, simps Y V₁ V₂ ι₁ π₁ ι₂ π₂]
 noncomputable def ofIso (P : BanachColmezPresentation W) (e : W ≅ W') :
     BanachColmezPresentation W' where
   Y := P.Y
@@ -177,44 +201,80 @@ private noncomputable def constProdIso (V U : ModuleCat.{v} ℚ_[p]) :
   (Functor.const _).mapIso (ModuleCat.biprodIsoProd V U).symm ≪≫ (Functor.const _).mapBiprod V U
 
 omit [Algebra ℚ_[p] C] in
+@[reassoc (attr := simp)]
+private theorem constProdIso_hom_fst (V U : ModuleCat.{v} ℚ_[p]) :
+    (constProdIso (C := C) V U).hom ≫ biprod.fst =
+      (Functor.const _).map (ModuleCat.ofHom (LinearMap.fst ℚ_[p] V U)) := by
+  simp [constProdIso, ← Functor.map_comp]
+
+omit [Algebra ℚ_[p] C] in
+@[reassoc (attr := simp)]
+private theorem constProdIso_hom_snd (V U : ModuleCat.{v} ℚ_[p]) :
+    (constProdIso (C := C) V U).hom ≫ biprod.snd =
+      (Functor.const _).map (ModuleCat.ofHom (LinearMap.snd ℚ_[p] V U)) := by
+  simp [constProdIso, ← Functor.map_comp]
+
+omit [Algebra ℚ_[p] C] in
 /-- Adding a constant summand `U` to the first two terms of a short exact sequence starting with a
 constant Vector Space `V` gives a short exact sequence starting with the constant Vector Space of
 `V × U`. -/
 private theorem shortExact_addConst {V U : ModuleCat.{v} ℚ_[p]}
     {X Z : SympatheticVectorSpace.{u, v} p C} {f : (Functor.const _).obj V ⟶ X} {g : X ⟶ Z}
     {w : f ≫ g = 0} (h : (ShortComplex.mk f g w).ShortExact) :
-    (ShortComplex.mk ((constProdIso V U).hom ≫ biprod.map f (𝟙 _)) (biprod.fst ≫ g)
-      (by ext; simp [w])).ShortExact := by
+    (ShortComplex.mk
+      (biprod.lift ((Functor.const _).map (ModuleCat.ofHom (LinearMap.fst ℚ_[p] V U)) ≫ f)
+        ((Functor.const _).map (ModuleCat.ofHom (LinearMap.snd ℚ_[p] V U))))
+      (biprod.fst ≫ g) (by simp [w])).ShortExact := by
   refine ShortComplex.shortExact_of_iso ?_ (h.biprod_map_id ((Functor.const _).obj U))
-  exact ShortComplex.isoMk (constProdIso V U).symm (Iso.refl _) (Iso.refl _) (by simp) (by simp)
+  exact ShortComplex.isoMk (constProdIso V U).symm (Iso.refl _) (Iso.refl _)
+    (by rw [Iso.symm_hom, Iso.inv_comp_eq]; apply biprod.hom_ext <;> simp) (by simp)
 
 /-- **Stabilization of a presentation.** Adding the same finite-dimensional `ℚ_p`-vector space `U`
 to `Y`, `V₁` and `V₂` gives another presentation of `W`, with the same dimension and height. -/
+@[expose, simps Y ι₁ π₁ ι₂ π₂]
 noncomputable def addConst (P : BanachColmezPresentation W) (U : ModuleCat.{v} ℚ_[p])
     [Module.Finite ℚ_[p] U] : BanachColmezPresentation W where
   Y := P.Y ⊞ (Functor.const _).obj U
   dim := P.dim
   V₁ := ModuleCat.of ℚ_[p] (P.V₁ × U)
   V₂ := ModuleCat.of ℚ_[p] (P.V₂ × U)
-  ι₁ := (constProdIso P.V₁ U).hom ≫ biprod.map P.ι₁ (𝟙 _)
+  ι₁ := biprod.lift ((Functor.const _).map (ModuleCat.ofHom (LinearMap.fst ℚ_[p] P.V₁ U)) ≫ P.ι₁)
+    ((Functor.const _).map (ModuleCat.ofHom (LinearMap.snd ℚ_[p] P.V₁ U)))
   π₁ := biprod.fst ≫ P.π₁
-  ι₂ := (constProdIso P.V₂ U).hom ≫ biprod.map P.ι₂ (𝟙 _)
+  ι₂ := biprod.lift ((Functor.const _).map (ModuleCat.ofHom (LinearMap.fst ℚ_[p] P.V₂ U)) ≫ P.ι₂)
+    ((Functor.const _).map (ModuleCat.ofHom (LinearMap.snd ℚ_[p] P.V₂ U)))
   π₂ := biprod.fst ≫ P.π₂
-  ι₁_π₁ := by ext; simp [P.ι₁_π₁]
-  ι₂_π₂ := by ext; simp [P.ι₂_π₂]
-  shortExact₁ := shortExact_addConst P.shortExact₁
-  shortExact₂ := shortExact_addConst P.shortExact₂
+  ι₁_π₁ := by simp
+  ι₂_π₂ := by simp
+  shortExact₁ := by exact shortExact_addConst P.shortExact₁
+  shortExact₂ := by exact shortExact_addConst P.shortExact₂
 
 @[simp]
 theorem dim_addConst (P : BanachColmezPresentation W) (U : ModuleCat.{v} ℚ_[p])
     [Module.Finite ℚ_[p] U] : (P.addConst U).dim = P.dim :=
   (rfl)
 
+/-- The space added in the first sequence of a stabilized presentation. It is not a `simp` lemma:
+`simp` computes the dimension of this space with
+`TauCeti.SympatheticVectorSpace.BanachColmezPresentation.finrank_V₁_addConst` instead. -/
+theorem addConst_V₁ (P : BanachColmezPresentation W) (U : ModuleCat.{v} ℚ_[p])
+    [Module.Finite ℚ_[p] U] : (P.addConst U).V₁ = ModuleCat.of ℚ_[p] (P.V₁ × U) :=
+  (rfl)
+
+/-- The space removed in the second sequence of a stabilized presentation. It is not a `simp`
+lemma: `simp` computes the dimension of this space with
+`TauCeti.SympatheticVectorSpace.BanachColmezPresentation.finrank_V₂_addConst` instead. -/
+theorem addConst_V₂ (P : BanachColmezPresentation W) (U : ModuleCat.{v} ℚ_[p])
+    [Module.Finite ℚ_[p] U] : (P.addConst U).V₂ = ModuleCat.of ℚ_[p] (P.V₂ × U) :=
+  (rfl)
+
+@[simp]
 theorem finrank_V₁_addConst (P : BanachColmezPresentation W) (U : ModuleCat.{v} ℚ_[p])
     [Module.Finite ℚ_[p] U] :
     finrank ℚ_[p] (P.addConst U).V₁ = finrank ℚ_[p] P.V₁ + finrank ℚ_[p] U :=
   finrank_prod
 
+@[simp]
 theorem finrank_V₂_addConst (P : BanachColmezPresentation W) (U : ModuleCat.{v} ℚ_[p])
     [Module.Finite ℚ_[p] U] :
     finrank ℚ_[p] (P.addConst U).V₂ = finrank ℚ_[p] P.V₂ + finrank ℚ_[p] U :=
@@ -234,13 +294,14 @@ is short exact. -/
 private theorem shortExact_zero_id (X : SympatheticVectorSpace.{u, v} p C) :
     (ShortComplex.mk (0 : (Functor.const _).obj (ModuleCat.of ℚ_[p] PUnit) ⟶ X) (𝟙 X)
       (by simp)).ShortExact :=
-  ShortComplex.ShortExact.mk' ((ShortComplex.exact_iff_mono _ rfl).2 inferInstance)
-    ((Functor.isZero _ fun _ ↦ ModuleCat.isZero_of_subsingleton (ModuleCat.of ℚ_[p] PUnit)).mono _)
-    inferInstance
+  (ShortComplex.Splitting.ofIsZeroOfIsIso _
+    (Functor.isZero _ fun _ ↦ ModuleCat.isZero_of_subsingleton (ModuleCat.of ℚ_[p] PUnit))
+    inferInstance).shortExact
 
 variable (p C) in
 /-- **The tautological presentation of `𝕍^d`**, with `Y = 𝕍^d` and both constant terms zero. Its
 Dimension is `(d, 0)`. -/
+@[expose, simps Y V₁ V₂ ι₁ π₁ ι₂ π₂]
 noncomputable def affine (d : ℕ) :
     BanachColmezPresentation (SympatheticVectorSpace.affine.{u, v} p C d) where
   Y := SympatheticVectorSpace.affine p C d
@@ -253,8 +314,8 @@ noncomputable def affine (d : ℕ) :
   π₂ := 𝟙 _
   ι₁_π₁ := by simp
   ι₂_π₂ := by simp
-  shortExact₁ := shortExact_zero_id _
-  shortExact₂ := shortExact_zero_id _
+  shortExact₁ := by exact shortExact_zero_id _
+  shortExact₂ := by exact shortExact_zero_id _
 
 @[simp]
 theorem dim_affine (d : ℕ) : (affine.{u, v} p C d).dim = d :=
@@ -265,7 +326,8 @@ theorem height_affine (d : ℕ) : (affine.{u, v} p C d).height = 0 := by
   simp [height_def, affine, finrank_zero_of_subsingleton]
 
 /-- **The presentation of a constant Vector Space**: `0 → V → V → 𝕍^0 → 0` and
-`0 → 0 → V → V → 0`. A space of dimension `h` has Dimension `(0, h)`. -/
+`0 → 0 → V → V → 0`. For `V` of dimension `h` this presentation has Dimension `(0, h)`. -/
+@[expose, simps Y V₁ V₂ ι₁ π₁ ι₂ π₂]
 noncomputable def const (V : ModuleCat.{v} ℚ_[p]) [Module.Finite ℚ_[p] V] :
     BanachColmezPresentation ((Functor.const (SympatheticAlgebra.{u, v} p C)).obj V) where
   Y := (Functor.const _).obj V
@@ -278,9 +340,9 @@ noncomputable def const (V : ModuleCat.{v} ℚ_[p]) [Module.Finite ℚ_[p] V] :
   π₂ := 𝟙 _
   ι₁_π₁ := by simp
   ι₂_π₂ := by simp
-  shortExact₁ := ShortComplex.ShortExact.mk' ((ShortComplex.exact_iff_epi _ rfl).2 inferInstance)
-    inferInstance ((isZero_affine_zero p C).epi _)
-  shortExact₂ := shortExact_zero_id _
+  shortExact₁ := (ShortComplex.Splitting.ofIsIsoOfIsZero _ inferInstance
+    (isZero_affine_zero p C)).shortExact
+  shortExact₂ := by exact shortExact_zero_id _
 
 @[simp]
 theorem dim_const (V : ModuleCat.{v} ℚ_[p]) [Module.Finite ℚ_[p] V] :
@@ -294,7 +356,8 @@ theorem height_const (V : ModuleCat.{v} ℚ_[p]) [Module.Finite ℚ_[p] V] :
 
 /-- **The presentation of a cokernel**: for a monomorphism `f` from the constant Vector Space of a
 finite-dimensional `V` into `𝕍^d`, the tautological first sequence and `0 → V → 𝕍^d → coker f → 0`.
-Its Dimension is `(d, -dim V)`. -/
+This presentation has Dimension `(d, -dim V)`. -/
+@[expose, simps Y V₁ V₂ ι₁ π₁ ι₂ π₂]
 noncomputable def cokernel {d : ℕ} {V : ModuleCat.{v} ℚ_[p]} [Module.Finite ℚ_[p] V]
     (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶
       SympatheticVectorSpace.affine p C d)
@@ -309,8 +372,8 @@ noncomputable def cokernel {d : ℕ} {V : ModuleCat.{v} ℚ_[p]} [Module.Finite 
   π₂ := cokernel.π f
   ι₁_π₁ := by simp
   ι₂_π₂ := cokernel.condition f
-  shortExact₁ := shortExact_zero_id _
-  shortExact₂ := cokernelSequence_shortExact f
+  shortExact₁ := by exact shortExact_zero_id _
+  shortExact₂ := by exact cokernelSequence_shortExact f
 
 @[simp]
 theorem dim_cokernel {d : ℕ} {V : ModuleCat.{v} ℚ_[p]} [Module.Finite ℚ_[p] V]
@@ -351,51 +414,9 @@ theorem cokernel {d : ℕ} {V : ModuleCat.{v} ℚ_[p]} [Module.Finite ℚ_[p] V]
 
 end IsBanachColmez
 
-/-- A natural map from a constant Vector Space into `𝕍^d` that does not vanish at a vector `x` over
-one sympathetic algebra does not vanish at `x` over any sympathetic algebra. -/
-theorem app_ne_zero_of_app_ne_zero {d : ℕ} {V : ModuleCat.{v} ℚ_[p]}
-    (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶
-      SympatheticVectorSpace.affine p C d)
-    {Λ₀ : SympatheticAlgebra.{u, v} p C} {x : V} (hx : (f.app Λ₀).hom x ≠ 0)
-    (Λ : SympatheticAlgebra.{u, v} p C) : (f.app Λ).hom x ≠ 0 := by
-  obtain ⟨i, hi⟩ : ∃ i, ((f.app Λ₀).hom x : Fin d → Λ₀) i ≠ 0 :=
-    not_forall.mp fun h ↦ hx (funext h)
-  obtain ⟨φ, hφ⟩ := Λ₀.isSympathetic.exists_apply_ne_zero _ hi
-  have : Nontrivial Λ := Λ.isSympathetic.nontrivial
-  -- The continuous algebra map `Λ₀ → C → Λ` through the point `φ` and the structure map.
-  let u : Λ₀ ⟶ Λ := SympatheticAlgebra.ofHom
-    ((⟨Algebra.ofId C Λ, continuous_algebraMap C Λ⟩ : C →A[C] Λ).comp φ)
-  have hnat :
-      (f.app Λ).hom x = ((SympatheticVectorSpace.affine p C d).map u).hom ((f.app Λ₀).hom x) := by
-    have hn := f.naturality u
-    dsimp at hn
-    rw [Category.id_comp] at hn
-    exact congrArg (fun g ↦ g.hom x) hn
-  intro h
-  have h0 : u.hom (((f.app Λ₀).hom x : Fin d → Λ₀) i) = 0 := by
-    refine (affine_map_apply d u ((f.app Λ₀).hom x) i).symm.trans ?_
-    rw [← hnat]
-    exact congrFun (h : ((f.app Λ).hom x : Fin d → Λ) = 0) i
-  exact hφ ((algebraMap C Λ).injective (by simpa [u] using h0))
-
-/-- **A nonzero map from a constant line into `𝕍^d` is a monomorphism.** -/
-theorem mono_of_finrank_eq_one {d : ℕ} {V : ModuleCat.{v} ℚ_[p]} (hV : finrank ℚ_[p] V = 1)
-    (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶
-      SympatheticVectorSpace.affine p C d)
-    (hf : f ≠ 0) : Mono f := by
-  have : IsSimpleModule ℚ_[p] V := isSimpleModule_iff_finrank_eq_one.mpr hV
-  obtain ⟨Λ₀, x, hx⟩ : ∃ Λ₀ x, (f.app Λ₀).hom x ≠ 0 := by
-    by_contra! h
-    exact hf (NatTrans.ext (funext fun Λ ↦ ModuleCat.hom_ext (LinearMap.ext (h Λ))))
-  have (Λ : SympatheticAlgebra.{u, v} p C) : Mono (f.app Λ) := by
-    refine (ModuleCat.mono_iff_injective _).mpr
-      ((LinearMap.injective_or_eq_zero (M := V) (f.app Λ).hom).resolve_right fun h ↦ ?_)
-    exact app_ne_zero_of_app_ne_zero f hx Λ (by rw [h, LinearMap.zero_apply])
-  exact NatTrans.mono_of_mono_app f
-
 /-- **The cokernel of a nonzero map from a constant line into `𝕍^d`** has a finite Banach–Colmez
 presentation of dimension `d` and height `-1`. For `d = 1` this is the Banach–Colmez space
-`𝕍^1 / ℚ_p`, of Dimension `(1, -1)`. -/
+`𝕍^1 / ℚ_p`, presented with Dimension `(1, -1)`. -/
 theorem exists_presentation_cokernel_of_finrank_eq_one {d : ℕ} {V : ModuleCat.{v} ℚ_[p]}
     (hV : finrank ℚ_[p] V = 1)
     (f : (Functor.const (SympatheticAlgebra.{u, v} p C)).obj V ⟶

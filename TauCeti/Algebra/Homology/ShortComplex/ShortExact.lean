@@ -12,7 +12,6 @@ public import Mathlib.CategoryTheory.Abelian.DiagramLemmas.KernelCokernelComp
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Subobject.Limits
 public import TauCeti.Algebra.Homology.ShortComplex.Biproduct
-import Mathlib.CategoryTheory.Abelian.Refinements
 import TauCeti.Algebra.Homology.ShortComplex.Exact
 import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
@@ -339,23 +338,34 @@ lemma Exact.shortExact_cokernelDesc_kernelLift {D : Type u} [Category.{v} D] [Pr
   apply (exact_mk_epi_comp_iff (cokernel.π a) _ _ (by simp) h₁).1
   simpa only [cokernel.π_desc] using hS
 
-/-- A componentwise direct sum of short exact sequences is short exact. -/
-lemma ShortExact.biprod {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.ShortExact) :
-    (S.biprod T).ShortExact :=
-  ((TauCeti.IsKernelCokernelPair.of_shortExact hS).biprod
-    (TauCeti.IsKernelCokernelPair.of_shortExact hT)).shortExact
+omit [Abelian C] in
+/-- A componentwise direct sum of short exact sequences in a balanced preadditive category is
+short exact. -/
+lemma ShortExact.biprod [Preadditive C] [Balanced C] [HasBinaryBiproducts C]
+    {S T : ShortComplex C} (hS : S.ShortExact) (hT : T.ShortExact) : (S.biprod T).ShortExact := by
+  -- The homology of the exact sequence `S` is a zero object.
+  obtain ⟨_, hz⟩ := hS.exact.condition
+  have := hz.hasZeroObject
+  have h := (TauCeti.IsKernelCokernelPair.of_shortExact hS).biprod
+    (TauCeti.IsKernelCokernelPair.of_shortExact hT)
+  have := h.hasHomology
+  exact h.shortExact
 
+omit [Abelian C] in
 /-- Adding an object `U` to the first two terms of a short exact sequence `0 → X₁ → X₂ → X₃ → 0`
-gives the short exact sequence `0 → X₁ ⊞ U → X₂ ⊞ U → X₃ → 0`. -/
-lemma ShortExact.biprod_map_id {S : ShortComplex C} (hS : S.ShortExact) (U : C) :
+gives the short exact sequence `0 → X₁ ⊞ U → X₂ ⊞ U → X₃ → 0`: it is the direct sum with the
+split sequence `0 → U → U → 0 → 0`. -/
+lemma ShortExact.biprod_map_id [Preadditive C] [Balanced C] [HasBinaryBiproducts C]
+    {S : ShortComplex C} (hS : S.ShortExact) (U : C) :
     (ShortComplex.mk (biprod.map S.f (𝟙 U)) (biprod.fst ≫ S.g) (by ext <;> simp)).ShortExact := by
-  have := hS.mono_f
-  refine ShortExact.mk' ?_ inferInstance (have := hS.epi_g; inferInstance)
-  rw [exact_iff_exact_up_to_refinements]
-  intro A x₂ hx₂
-  obtain ⟨A', π, hπ, x₁, hx₁⟩ :=
-    hS.exact.exact_up_to_refinements (x₂ ≫ biprod.fst) (by simpa using hx₂)
-  exact ⟨A', π, hπ, biprod.lift x₁ (π ≫ x₂ ≫ biprod.snd), by ext <;> simp [hx₁]⟩
+  -- The homology `h.left.H` of the exact sequence `S` is a zero object.
+  obtain ⟨h, hz⟩ := hS.exact.condition
+  have := hz.hasZeroObject
+  have hB : (ShortComplex.mk (biprod.map S.f (𝟙 U)) (biprod.map S.g (0 : U ⟶ h.left.H))
+      (by ext <;> simp)).ShortExact := hS.biprod (Splitting.ofIsIsoOfIsZero
+    (ShortComplex.mk (𝟙 U) (0 : U ⟶ h.left.H) (by simp)) inferInstance hz).shortExact
+  refine shortExact_of_iso ?_ hB
+  exact isoMk (Iso.refl _) (Iso.refl _) (isoBiprodZero hz).symm (by simp) (by simp)
 
 /-- Exactness of a short complex of functors is checked objectwise. -/
 lemma exact_of_forall_evaluation {J : Type*} [Category* J] (S : ShortComplex (J ⥤ C))
