@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ComplexAnalyticSpace.Gluing
+public import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.OpenImmersion
 public import Mathlib.CategoryTheory.Adjunction.PartialAdjoint
 import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Basic
 
@@ -107,7 +108,7 @@ theorem preimageOpens_eq (φ : B.obj ⟶ S) (W : Opens S.left) :
 
 /-- A morphism `n` to `B` has image in `preimageOpens φ W` exactly when `n ≫ φ` has image in
 `W`. -/
-private theorem range_subset_preimageOpens_iff {Q : LocallyRingedSpace.{u}} {n : Q ⟶ B.obj.left}
+theorem range_subset_preimageOpens_iff {Q : LocallyRingedSpace.{u}} {n : Q ⟶ B.obj.left}
     {φ : B.obj ⟶ S} {W : Opens S.left} :
     Set.range n.base ⊆ (preimageOpens φ W : Set B.obj.left) ↔
       Set.range (n ≫ φ.left).base ⊆ (W : Set S.left) := by
@@ -338,6 +339,18 @@ private def glueData : GlueData.{u} where
   -- The fields `t` and `f` of `lrsGlueData h` are `trans h` and `overlapι φ W` by definition.
   t_comp_toSpec i j := trans_comp_hom h i j
 
+/-- The inclusion of an overlap in `glueData h` is `overlapι φ W i j`. -/
+private theorem glueData_f (i j : ι) : (glueData h).f i j = overlapι φ W i j := rfl
+
+/-- The transition morphism of `glueData h` is `trans h i j`. -/
+private theorem glueData_t (i j : ι) : (glueData h).t i j = trans h i j := rfl
+
+/-- The morphisms `φ i` agree on the overlaps of `glueData h`. -/
+private theorem glueData_comp (i j : ι) :
+    (glueData h).f i j ≫ (φ i).left =
+      ((glueData h).t i j ≫ (glueData h).f j i) ≫ (φ j).left := by
+  rw [glueData_f, glueData_f, glueData_t, Category.assoc, trans_comp]
+
 include h in
 /-- The glued space `G` maps to `S`, and `U i` is identified with its open part over `W i`. -/
 private theorem exists_glued :
@@ -348,8 +361,9 @@ private theorem exists_glued :
   let D := glueData h
   let Ψ : D.toLocallyRingedSpaceGlueData.toGlueData.glued ⟶ S.left :=
     Multicoequalizer.desc D.toLocallyRingedSpaceGlueData.toGlueData.diagram _
-      (fun i ↦ (φ i).left) fun ⟨i, j⟩ ↦
-        (trans_comp h i j).symm.trans (Category.assoc _ _ _).symm
+      (fun i ↦ (φ i).left) fun ⟨i, j⟩ ↦ by
+        rw [GlueData.diagram_fst, GlueData.diagram_snd]
+        exact glueData_comp h i j
   have hΨ (i) : D.toLocallyRingedSpaceGlueData.toGlueData.ι i ≫ Ψ = (φ i).left :=
     Multicoequalizer.π_desc _ _ _ _ _
   let Φ : D.glued.obj ⟶ S := Over.homMk Ψ <| Multicoequalizer.hom_ext _ _ _ fun i ↦
@@ -364,11 +378,14 @@ private theorem exists_glued :
     fun i x hx ↦ ?_⟩
   -- A point of `U j` over `W i` lies in the overlap, so the glueing condition puts it in `U i`.
   obtain ⟨j, y, rfl⟩ := hs x
-  have hy : y ∈ Set.range (overlapι φ W j i).base :=
-    (range_overlapι j i).ge (mem_preimageOpens.mpr ((base_mem_iff_of_comp_eq (hc j)).mp hx))
-  obtain ⟨z, rfl⟩ := hy
-  exact ⟨(D.t j i ≫ D.f i j).base z, congrArg (fun k ↦ k.base z)
-    ((Category.assoc _ _ _).trans (D.glue_condition j i))⟩
+  obtain ⟨z, rfl⟩ : y ∈ Set.range (D.f j i).base := by
+    rw [glueData_f, range_overlapι]
+    exact mem_preimageOpens.mpr ((base_mem_iff_of_comp_eq (hc j)).mp hx)
+  have hz : (D.t j i ≫ D.f i j ≫ (D.ι i).hom.left).base z =
+      (D.f j i ≫ (D.ι j).hom.left).base z := by
+    rw [D.ι_hom_left, D.ι_hom_left, GlueData.glue_condition]
+  simp only [LocallyRingedSpace.comp_base, ConcreteCategory.comp_apply] at hz
+  exact ⟨_, hz⟩
 
 /-- A space over `S` covered by analytifications of the `W i` maps into the union of the `W i`. -/
 private theorem exists_base_mem {G : ComplexAnalyticSpace.{u}} {Φ : G.obj ⟶ S} (c : ∀ i, U i ⟶ G)
@@ -477,13 +494,22 @@ def IsAnalytificationOn.representableBy {φ : B.obj ⟶ S} (h : IsAnalytificatio
     (IsComplexAnalyticSpace.ι.op ⋙ yoneda.obj S).RepresentableBy B where
   homEquiv := Equiv.ofBijective (fun l ↦ l.hom ≫ φ)
     ⟨fun _ _ hab ↦ h.hom_ext _ _ hab, fun f ↦ h.exists_hom f (Set.subset_univ _)⟩
-  homEquiv_comp f g := Category.assoc f.hom g.hom φ
+  homEquiv_comp f g := by simp
 
 /-- The bijection of `IsAnalytificationOn.representableBy` is composition with `φ`. -/
+@[simp]
 theorem IsAnalytificationOn.representableBy_homEquiv_apply {φ : B.obj ⟶ S}
     (h : IsAnalytificationOn φ ⊤) {T : ComplexAnalyticSpace.{u}} (l : T ⟶ B) :
     h.representableBy.homEquiv l = l.hom ≫ φ :=
   (rfl)
+
+/-- A representation of `T ↦ Hom_ℂ(T, S)` by `B` is composition with the morphism `B ⟶ S`
+corresponding to the identity. -/
+private theorem representableBy_homEquiv_eq_comp
+    (r : (IsComplexAnalyticSpace.ι.op ⋙ yoneda.obj S).RepresentableBy B)
+    {T : ComplexAnalyticSpace.{u}} (l : T ⟶ B) :
+    r.homEquiv l = l.hom ≫ (show B.obj ⟶ S from r.homEquiv (𝟙 B)) := by
+  simpa using r.homEquiv_eq l
 
 /-- If `B` represents `T ↦ Hom_ℂ(T, S)`, then the morphism `B ⟶ S` corresponding to the identity
 exhibits `B` as the analytification of `S`. -/
@@ -491,65 +517,57 @@ theorem isAnalytificationOn_top_of_representableBy
     (r : (IsComplexAnalyticSpace.ι.op ⋙ yoneda.obj S).RepresentableBy B) :
     IsAnalytificationOn (B := B) (r.homEquiv (𝟙 B)) ⊤ where
   range_subset := Set.subset_univ _
-  hom_ext _ a b hab := r.homEquiv.injective (by
-    rw [r.homEquiv_eq, r.homEquiv_eq b]; exact hab)
+  hom_ext _ a b hab := r.homEquiv.injective <| by
+    rwa [representableBy_homEquiv_eq_comp, representableBy_homEquiv_eq_comp]
   exists_hom _ f _ := ⟨r.homEquiv.symm f, by
-    have := r.homEquiv_eq (r.homEquiv.symm f)
-    rw [Equiv.apply_symm_apply] at this
-    exact this.symm⟩
+    rw [← representableBy_homEquiv_eq_comp, Equiv.apply_symm_apply]⟩
 
 /-! ### Open immersions and locality -/
 
-/-- The image of an open immersion, as an open subset. -/
-private def opensRange {X Y : LocallyRingedSpace.{u}} (j : X ⟶ Y)
-    [LocallyRingedSpace.IsOpenImmersion j] : Opens Y :=
-  ⟨Set.range j.base, (PresheafedSpace.IsOpenImmersion.base_open (f := j.toHom)).isOpen_range⟩
-
 section OpenImmersion
+
+open LocallyRingedSpace.IsOpenImmersion (opensRange coe_opensRange mem_opensRange)
 
 variable {S' : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (j : S' ⟶ S)
   [LocallyRingedSpace.IsOpenImmersion j.left]
 
 /-- An analytification of `S'`, followed by an open immersion `j : S' ⟶ S`, is an analytification
 of the image of `j`. -/
-theorem IsAnalytificationOn.comp_isOpenImmersion {ψ : B.obj ⟶ S'} (h : IsAnalytificationOn ψ ⊤)
-    {W : Opens S.left} (hW : Set.range j.left.base = (W : Set S.left)) :
-    IsAnalytificationOn (ψ ≫ j) W where
+theorem IsAnalytificationOn.comp_isOpenImmersion {ψ : B.obj ⟶ S'} (h : IsAnalytificationOn ψ ⊤) :
+    IsAnalytificationOn (ψ ≫ j) (opensRange j.left) where
   range_subset := by
-    rw [← hW, Over.comp_left, LocallyRingedSpace.range_comp_base]
+    rw [coe_opensRange, Over.comp_left, LocallyRingedSpace.range_comp_base]
     exact Set.image_subset_range _ _
   hom_ext _ a b hab := h.hom_ext a b <| Over.OverMorphism.ext <| (cancel_mono j.left).mp <|
     congrArg (fun k ↦ k.left) <|
       (Category.assoc a.hom ψ j).trans (hab.trans (Category.assoc b.hom ψ j).symm)
   exists_hom _ f hf := by
-    have hf' := hf.trans hW.ge
+    rw [coe_opensRange] at hf
     obtain ⟨l, hl⟩ := h.exists_hom
-      (Over.homMk (LocallyRingedSpace.IsOpenImmersion.lift j.left f.left hf') (by
+      (Over.homMk (LocallyRingedSpace.IsOpenImmersion.lift j.left f.left hf) (by
         rw [← Over.w j, LocallyRingedSpace.IsOpenImmersion.lift_fac_assoc, Over.w]))
       (Set.subset_univ _)
     refine ⟨l, ?_⟩
     rw [← Category.assoc, hl]
-    exact Over.OverMorphism.ext (LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ hf')
+    exact Over.OverMorphism.ext (LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ hf)
 
 /-- If `φ : B ⟶ S` is an analytification of the image of an open immersion `j : S' ⟶ S`, then
 `φ = ψ ≫ j` for some `ψ : B ⟶ S'` exhibiting `B` as the analytification of `S'`. -/
-theorem IsAnalytificationOn.exists_comp_eq {φ : B.obj ⟶ S} {W : Opens S.left}
-    (h : IsAnalytificationOn φ W) (hW : Set.range j.left.base = (W : Set S.left)) :
+theorem IsAnalytificationOn.exists_comp_eq {φ : B.obj ⟶ S}
+    (h : IsAnalytificationOn φ (opensRange j.left)) :
     ∃ ψ : B.obj ⟶ S', ψ ≫ j = φ ∧ IsAnalytificationOn ψ ⊤ := by
-  have hr := h.range_subset.trans hW.ge
+  have hr : Set.range φ.left.base ⊆ Set.range j.left.base := h.range_subset
   let ψ : B.obj ⟶ S' := Over.homMk (LocallyRingedSpace.IsOpenImmersion.lift j.left φ.left hr) (by
     rw [← Over.w j, LocallyRingedSpace.IsOpenImmersion.lift_fac_assoc, Over.w])
   have hψ : ψ ≫ j = φ := Over.OverMorphism.ext (LocallyRingedSpace.IsOpenImmersion.lift_fac _ _ hr)
   refine ⟨ψ, hψ, Set.subset_univ _, fun T a b hab ↦ h.hom_ext a b ?_, fun T f _ ↦ ?_⟩
   · rw [← hψ, reassoc_of% hab]
   · obtain ⟨l, hl⟩ := h.exists_hom (f ≫ j) (by
-      rw [← hW, Over.comp_left, LocallyRingedSpace.range_comp_base]
+      rw [coe_opensRange, Over.comp_left, LocallyRingedSpace.range_comp_base]
       exact Set.image_subset_range _ _)
     have hl' : (l.hom ≫ ψ) ≫ j = f ≫ j := by rw [Category.assoc, hψ, hl]
     exact ⟨l, Over.OverMorphism.ext <| (cancel_mono j.left).mp <|
       congrArg (fun k : T.obj ⟶ S ↦ k.left) hl'⟩
-
-end OpenImmersion
 
 /-- The functor `T ↦ Hom_ℂ(T, S)` on complex analytic spaces is representable exactly when `S` has
 an analytification. -/
@@ -562,12 +580,10 @@ theorem rightAdjointObjIsDefined_iff_exists_isAnalytificationOn :
 /-- **Open subspaces of analytifiable spaces are analytifiable.** If `S' ⟶ S` is an open immersion
 over `ℂ` and `S` has an analytification, then so does `S'`. -/
 theorem rightAdjointObjIsDefined_of_isOpenImmersion
-    {S' : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace} (j : S' ⟶ S)
-    [LocallyRingedSpace.IsOpenImmersion j.left]
     (h : IsComplexAnalyticSpace.ι.rightAdjointObjIsDefined S) :
     IsComplexAnalyticSpace.ι.rightAdjointObjIsDefined S' := by
   obtain ⟨B, φ, hφ⟩ := rightAdjointObjIsDefined_iff_exists_isAnalytificationOn.mp h
-  obtain ⟨ψ, -, hψ⟩ := (hφ.restrict (le_top (a := opensRange j.left))).exists_comp_eq j rfl
+  obtain ⟨ψ, -, hψ⟩ := (hφ.restrict (le_top (a := opensRange j.left))).exists_comp_eq j
   exact rightAdjointObjIsDefined_iff_exists_isAnalytificationOn.mpr ⟨_, ψ, hψ⟩
 
 /-- **Having an analytification is a local property.** A locally ringed space `S` over `ℂ` has an
@@ -583,10 +599,12 @@ theorem rightAdjointObjIsDefined_iff_forall_exists_isOpenImmersion :
   choose S' j hj hx hS' using h
   choose B ψ hψ using fun x ↦ rightAdjointObjIsDefined_iff_exists_isAnalytificationOn.mp (hS' x)
   obtain ⟨G, Φ, hΦ⟩ := exists_isAnalytificationOn_iSup (W := fun x ↦ opensRange (j x).left)
-    fun x ↦ (hψ x).comp_isOpenImmersion (j x) rfl
+    fun x ↦ (hψ x).comp_isOpenImmersion (j x)
   have hW : ⨆ x, opensRange (j x).left = ⊤ :=
-    Opens.ext (Set.eq_univ_of_forall fun x ↦ Opens.mem_iSup.mpr ⟨x, hx x⟩)
+    Opens.ext (Set.eq_univ_of_forall fun x ↦ Opens.mem_iSup.mpr ⟨x, mem_opensRange.mpr (hx x)⟩)
   exact rightAdjointObjIsDefined_iff_exists_isAnalytificationOn.mpr ⟨G, Φ, hW ▸ hΦ⟩
+
+end OpenImmersion
 
 end ComplexAnalyticSpace
 end TauCeti

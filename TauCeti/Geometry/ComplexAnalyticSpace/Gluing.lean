@@ -50,8 +50,6 @@ each restriction does.
 
 * `TauCeti.ComplexAnalyticSpace.GlueData.isOpenImmersion_ι_hom_left`: the inclusions of the pieces
   are open immersions.
-* `TauCeti.ComplexAnalyticSpace.GlueData.glue_condition`: the inclusions of two pieces agree on
-  their overlap.
 * `TauCeti.ComplexAnalyticSpace.GlueData.ι_jointly_surjective`: the pieces cover the glued space.
 * `TauCeti.ComplexAnalyticSpace.GlueData.ι_desc`, `TauCeti.ComplexAnalyticSpace.GlueData.hom_ext`:
   the universal property of the glued space among complex analytic spaces.
@@ -164,13 +162,6 @@ gluing of locally ringed spaces. -/
 @[simp]
 theorem ι_hom_left (i : D.J) : (D.ι i).hom.left = 𝖣.ι i :=
   (rfl)
-
-/-- **The gluing condition.** The charts of `U i` and `U j` agree on the overlap `V i j`. -/
-@[reassoc]
-theorem glue_condition (i j : D.J) :
-    D.t i j ≫ D.f j i ≫ (D.ι j).hom.left = D.f i j ≫ (D.ι i).hom.left := by
-  rw [ι_hom_left, ι_hom_left]
-  exact 𝖣.glue_condition i j
 
 /-- The charts of the glued space are open immersions. -/
 instance isOpenImmersion_ι_hom_left (i : D.J) :
