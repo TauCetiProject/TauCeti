@@ -9,11 +9,11 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 import Mathlib.Algebra.Group.Action.TransferInstance
-import Mathlib.Data.Nat.Prime.Factorial
 import Mathlib.LinearAlgebra.Lagrange
-import TauCeti.Algebra.Group.Action.Pow
+import Mathlib.Data.Nat.Choose.Dvd
 import TauCeti.Algebra.Polynomial.PowerSumShift
-import TauCeti.GroupTheory.Perm.Cycle.ZMod
+import TauCeti.GroupTheory.GroupAction.ZModTranslation
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
 # Burnside's theorem on permutation groups of prime degree
@@ -22,11 +22,10 @@ Let `p` be a prime. A group of permutations of a set of `p` points that contains
 is not doubly transitive acts, under a suitable bijection of the set with `𝔽_p`, by affine maps
 `x ↦ a x + b` with `a ≠ 0` (Burnside, 1901). We follow the short polynomial proof of P. Müller.
 
-First let a group `G` act on `ℤ/n` so that some `c ∈ G` acts as the translation `x ↦ x + 1`, and
-let `G₀` be the stabilizer of `0`. Every difference `g b - g a` is the image of `b - a` under some
-element of `G₀`, so a `G₀`-invariant set `T` of differences is respected by all of `G`: if
-`x - y ∈ T` then `g x - g y ∈ T`. If `G₀` is transitive on the nonzero elements, the action is
-doubly transitive.
+Let a group `G` act on `ℤ/n` so that some `c ∈ G` acts as the translation `x ↦ x + 1`, and let
+`G₀` be the stabilizer of `0`. By `TauCeti/GroupTheory/GroupAction/ZModTranslation.lean`, a
+`G₀`-invariant set `T` of differences is respected by all of `G`, and if `G₀` is transitive on the
+nonzero elements, the action is doubly transitive.
 
 **Müller's proposition.** Let `T ⊆ 𝔽_p \ {0}` be nonempty with `2 |T| < p`, and let `π` be an
 injective map of `𝔽_p` such that `i - j ∈ T` implies `π i - π j ∈ T`. Then `π` is affine. The
@@ -45,14 +44,6 @@ files `POLY/Composition/BurnsidePrime.lean`, `POLY/Composition/SchurCyclic.lean`
 
 ## Main results
 
-* `TauCeti.ZModAction.zpow_smul_eq_add`: if `c` acts as `x ↦ x + 1`, then `c ^ k` acts as
-  `x ↦ x + k`.
-* `TauCeti.ZModAction.exists_mem_stabilizer_smul_sub_eq`: every difference `g • b - g • a` is the
-  image of `b - a` under the stabilizer of `0`.
-* `TauCeti.ZModAction.smul_sub_smul_mem`: a `G₀`-invariant set of differences is respected by
-  `G`.
-* `TauCeti.ZModAction.isMultiplyPretransitive_two_of_forall`: if `G₀` moves some point to every
-  nonzero point, then `G` is doubly transitive.
 * `TauCeti.ZModAction.exists_eq_mul_add_of_sub_mem`: Müller's proposition.
 * `TauCeti.ZModAction.exists_eq_mul_add_of_not_isMultiplyPretransitive`: Burnside's theorem for
   an action on `𝔽_p` containing the translation by `1`.
@@ -74,53 +65,6 @@ open Polynomial Finset MulAction
 namespace TauCeti
 
 namespace ZModAction
-
-section Translation
-
-variable {n : ℕ} {G : Type*} [Group G] [MulAction G (ZMod n)] {c : G}
-
-/-- If `c` acts on `ℤ/n` as the translation by `1`, then `c ^ k` acts as the translation by `k`, for
-every integer `k`. -/
-theorem zpow_smul_eq_add (hc : ∀ x : ZMod n, c • x = x + 1) (k : ℤ) (x : ZMod n) :
-    c ^ k • x = x + k := by
-  simpa only [id_eq, zsmul_one] using zpow_smul_eq_add_zsmul (c := id) hc k x
-
-/-- If `c` acts on `ℤ/n` as the translation by `1`, then for `g ∈ G` and `a, b ∈ ℤ/n` some
-element `h` of the stabilizer of `0` satisfies `h • (b - a) = g • b - g • a`. -/
-theorem exists_mem_stabilizer_smul_sub_eq (hc : ∀ x : ZMod n, c • x = x + 1) (g : G)
-    (a b : ZMod n) :
-    ∃ h ∈ stabilizer G (0 : ZMod n), h • (b - a) = g • b - g • a := by
-  refine ⟨c ^ (-((g • a).cast : ℤ)) * g * c ^ (a.cast : ℤ), ?_, ?_⟩ <;>
-    simp only [mem_stabilizer_iff, mul_smul, zpow_smul_eq_add hc, Int.cast_neg,
-      ZMod.intCast_zmod_cast, zero_add, sub_add_cancel, ← sub_eq_add_neg, sub_self]
-
-/-- If `c` acts on `ℤ/n` as the translation by `1`, a set `T` of differences that is invariant
-under the stabilizer of `0` is respected by all of `G`: if `x - y ∈ T`, then
-`g • x - g • y ∈ T`. -/
-theorem smul_sub_smul_mem (hc : ∀ x : ZMod n, c • x = x + 1) {T : Set (ZMod n)}
-    (hT : ∀ h ∈ stabilizer G (0 : ZMod n), ∀ x ∈ T, h • x ∈ T) (g : G) {x y : ZMod n}
-    (hxy : x - y ∈ T) : g • x - g • y ∈ T := by
-  obtain ⟨h, hh, hgh⟩ := exists_mem_stabilizer_smul_sub_eq hc g y x
-  exact hgh ▸ hT h hh _ hxy
-
-/-- If `c` acts on `ℤ/n` as the translation by `1` and the stabilizer of `0` moves some `m` to
-every nonzero element, then the action is doubly transitive. -/
-theorem isMultiplyPretransitive_two_of_forall (hc : ∀ x : ZMod n, c • x = x + 1) {m : ZMod n}
-    (hm : ∀ x, x ≠ 0 → ∃ h ∈ stabilizer G (0 : ZMod n), h • m = x) :
-    IsMultiplyPretransitive G (ZMod n) 2 := by
-  rw [is_two_pretransitive_iff]
-  intro a b a' b' hab hab'
-  obtain ⟨h₁, hh₁, e₁⟩ := hm (b - a) (sub_ne_zero.2 hab.symm)
-  obtain ⟨h₂, hh₂, e₂⟩ := hm (b' - a') (sub_ne_zero.2 hab'.symm)
-  have e₁' : h₁⁻¹ • (b - a) = m := by rw [inv_smul_eq_iff, e₁]
-  refine ⟨c ^ (a'.cast : ℤ) * h₂ * h₁⁻¹ * c ^ (-(a.cast : ℤ)), ?_, ?_⟩
-  · simp only [mul_smul, zpow_smul_eq_add hc, Int.cast_neg, ZMod.intCast_zmod_cast,
-      ← sub_eq_add_neg, sub_self, mem_stabilizer_iff.1 (inv_mem hh₁), mem_stabilizer_iff.1 hh₂,
-      zero_add]
-  · simp only [mul_smul, zpow_smul_eq_add hc, Int.cast_neg, ZMod.intCast_zmod_cast,
-      ← sub_eq_add_neg, e₁', e₂, sub_add_cancel]
-
-end Translation
 
 section Muller
 
@@ -196,13 +140,10 @@ private theorem sum_pow_eq_zero_of_sum_taylor_pow_sub_eq {T : Finset (ZMod p)} {
       have hB : 2 * k ≤ d * k := Nat.mul_le_mul_right k hd
       omega
   rw [hQ, hR, ← hs, Nat.sub_add_cancel hr.2.1] at hL
-  -- `C(N, r)` is nonzero modulo `p`, since `p` does not divide `N!`.
+  -- `C(N, r)` is nonzero modulo `p`, since `r ≤ N < p`.
   have hchoose : ((N.choose r : ℕ) : ZMod p) ≠ 0 := by
     rw [Ne, ZMod.natCast_eq_zero_iff]
-    intro h
-    have : p ∣ N.factorial := h.trans ⟨r.factorial * (N - r).factorial, by
-      rw [← mul_assoc, Nat.choose_mul_factorial_mul_factorial hr.2.1]⟩
-    exact absurd ((Nat.Prime.dvd_factorial hp.out).1 this) (by omega)
+    exact (hp.out.coprime_iff_not_dvd).1 (hp.out.coprime_choose_of_lt (by omega) hr.2.1)
   exact mul_ne_zero (mul_ne_zero hchoose hFlc) hr.2.2 hL.symm
 
 /-- **Müller's proposition.** Let `T` be a nonempty set of nonzero elements of `𝔽_p` with
