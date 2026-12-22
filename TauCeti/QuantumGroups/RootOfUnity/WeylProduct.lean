@@ -35,7 +35,7 @@ With `q_β = q ^ d_β`, the product is `∏_{β > 0} [d_β]_q` times `∏_{β > 
 (`TauCeti.quantumWeylProduct_eq_mul_prod`). The second product has the same zeros when every `ℓ_β`
 is at least `2`, but not in general. For the root system `B₂` at `ℓ = 2` the long roots have
 `d_β = 2` and `ℓ_β = 1`, so every integral weight lies on a wall, while `q_β = -1` and
-`[n]_{q_β} = ±n` does not vanish for `n ≠ 0`.
+`[n]_{q_β} = ±n`, which is nonzero whenever the image of `n` in the domain is nonzero.
 
 These statements are about the product `N_q` only, and need no lower bound on `ℓ` beyond `ℓ ≠ 1`.
 The corresponding statements for the value at `q` of the quantum Weyl dimension, which is a
