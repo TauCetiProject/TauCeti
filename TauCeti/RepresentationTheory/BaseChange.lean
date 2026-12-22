@@ -265,7 +265,7 @@ variable {R : Type u} {A : Type v} {B : Type*} [CommSemiring R] [CommSemiring A]
 `A` and then to `B` is equivalent to extending them to `B` at once: the underlying linear
 equivalence `B ⊗[A] (A ⊗[R] V) ≃ B ⊗[R] V` is Mathlib's
 `TensorProduct.AlgebraTensorModule.cancelBaseChange`. -/
-noncomputable def baseChangeTowerEquiv (ρ : Representation R G V) :
+def baseChangeTowerEquiv (ρ : Representation R G V) :
     (baseChange B (baseChange A ρ)).Equiv (baseChange B ρ) :=
   .mk (AlgebraTensorModule.cancelBaseChange R A B B V) fun g ↦ by
     ext

@@ -862,18 +862,17 @@ extending to `C`, through `TensorProduct.AlgebraTensorModule.cancelBaseChange`, 
 `c ⊗ (b ⊗ x)` to `(b • c) ⊗ x`. -/
 def baseChangeTransIso (ρ : ContinuousRep Γ A M) :
     Iso ((ρ.baseChange B).baseChange C) (ρ.baseChange C) :=
-  .ofEquiv (.mk (TensorProduct.AlgebraTensorModule.cancelBaseChange A B C C M) fun g => by
-    ext; simp)
+  .ofEquiv (ρ.toRepresentation.baseChangeTowerEquiv (A := B) (B := C))
 
 @[simp]
 theorem baseChangeTransIso_tmul (ρ : ContinuousRep Γ A M) (c : C) (b : B) (x : M) :
     ρ.baseChangeTransIso B C (c ⊗ₜ (b ⊗ₜ x)) = (b • c) ⊗ₜ x :=
-  TensorProduct.AlgebraTensorModule.cancelBaseChange_tmul A B C c x b
+  ρ.toRepresentation.baseChangeTowerEquiv_tmul c b x
 
 @[simp]
 theorem baseChangeTransIso_symm_tmul (ρ : ContinuousRep Γ A M) (c : C) (x : M) :
     (ρ.baseChangeTransIso B C).symm (c ⊗ₜ x) = c ⊗ₜ (1 ⊗ₜ x) :=
-  TensorProduct.AlgebraTensorModule.cancelBaseChange_symm_tmul A B C c x
+  ρ.toRepresentation.baseChangeTowerEquiv_symm_tmul c x
 
 end BaseChangeTrans
 
