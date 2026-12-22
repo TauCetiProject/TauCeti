@@ -521,6 +521,8 @@ theorem k_neg_mem_span (y : Y) (c : ℤ) :
 
 section Weight
 
+omit hv
+
 /-- The toral binomial `[K_y; c choose m]_u` vanishes when `[m]_u! = 0`. -/
 private theorem toralBinomial_eq_zero_of_quantumFactorial_eq_zero {u : K} {m : ℕ}
     (h : quantumFactorial u m = 0) (y : Y) (c : ℤ) :
