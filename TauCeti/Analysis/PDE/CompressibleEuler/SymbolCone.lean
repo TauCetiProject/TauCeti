@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Symmetrizer
-import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.Analysis.InnerProductSpace.Dual
 
 /-!
 # The characteristic speeds and sound cones of the compressible Euler system
@@ -60,13 +60,10 @@ variable {n : ℕ} {e : EquationOfState} {U : ℝ × EuclideanSpace ℝ (Fin n) 
 private theorem exists_spatial_representative (ζ : (ℝ × EuclideanSpace ℝ (Fin n)) →L[ℝ] ℝ) :
     ∃ k : EuclideanSpace ℝ (Fin n), ‖ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))‖ = ‖k‖ ∧
       (∀ i, ζ (0, EuclideanSpace.single i 1) = k i) ∧ ∀ w, ζ (1, w) = ζ (1, 0) + ⟪k, w⟫ := by
-  have h (w : EuclideanSpace ℝ (Fin n)) : ζ (0, w) =
-      ⟪(InnerProductSpace.toDual ℝ _).symm (ζ.comp (inr ℝ ℝ (EuclideanSpace ℝ (Fin n)))), w⟫ := by
-    simp
   refine ⟨_, ((InnerProductSpace.toDual ℝ _).symm.norm_map _).symm, fun i ↦ ?_, fun w ↦ ?_⟩
-  · rw [h, EuclideanSpace.inner_single_right]
+  · rw [← InnerProductSpace.inner_toDual_symm_comp_inr, EuclideanSpace.inner_single_right]
     simp
-  · rw [← h, ← map_add]
+  · rw [InnerProductSpace.inner_toDual_symm_comp_inr, ← map_add]
     simp
 
 /-- The quadratic form of the symbol of the Euler system, for the spatial covector `k`. -/
@@ -83,8 +80,9 @@ private theorem dotProduct_symbol_mulVec_stateEquiv (hU : (U.1, U.2.2) ∈ e.dom
   have hP := (e.densityDerivative_pos hU).ne'
   rw [quasilinearSystem_symbol hU, ← mulVec_mulVec, add_mulVec, smul_mulVec, one_mulVec]
   simp only [hk]
-  rw [sum_smul_materialCoefficient_mulVec, smul_stateEquiv_ofLp_add,
-    dotProduct_symmetrizer_mulVec hU, hζ U.2.1, e.soundSpeed_sq hU]
+  rw [sum_smul_materialCoefficient_mulVec]
+  simp only [← WithLp.ofLp_smul, ← WithLp.ofLp_add, ← map_smul, ← map_add]
+  rw [dotProduct_symmetrizer_mulVec hU, hζ U.2.1, e.soundSpeed_sq hU]
   simp only [Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add, inner_add_right,
     real_inner_smul_right, real_inner_self_eq_norm_sq, smul_eq_mul, real_inner_comm Y.2.1 k]
   simp only [pressureVariation_def, Prod.smul_fst, Prod.smul_snd, Prod.fst_add, Prod.snd_add,
@@ -238,7 +236,7 @@ private theorem sum_smul_materialCoefficient_eq (k : EuclideanSpace ℝ (Fin n))
   refine ⟨B, C, matrix_ext_stateEquiv fun Y ↦ ?_, ?_⟩
   · rw [sum_smul_materialCoefficient_mulVec, sub_mulVec, smul_mulVec, one_mulVec,
       ← mulVec_mulVec, hC, hB]
-    rw [smul_stateEquiv_ofLp_sub]
+    simp only [← WithLp.ofLp_smul, ← WithLp.ofLp_sub, ← map_smul, ← map_sub]
     congr 2
     refine Prod.ext ?_ (Prod.ext ?_ ?_)
     · simp [b, mul_comm]

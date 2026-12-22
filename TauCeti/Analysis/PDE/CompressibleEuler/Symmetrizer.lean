@@ -132,23 +132,6 @@ theorem stateEquiv_symm_apply_snd_snd (u : EuclideanSpace ℝ (Fin (n + 2))) :
   obtain ⟨U, rfl⟩ := (stateEquiv n).surjective u
   simp
 
-/-- A combination `a Y + Z` of the vectors of two states is the vector of the combined state. -/
-theorem smul_stateEquiv_ofLp_add (a : ℝ) (Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    a • (stateEquiv n Y).ofLp + (stateEquiv n Z).ofLp = (stateEquiv n (a • Y + Z)).ofLp := by
-  simp
-
-/-- A combination `a Y - Z` of the vectors of two states is the vector of the combined state. -/
-theorem smul_stateEquiv_ofLp_sub (a : ℝ) (Y Z : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    a • (stateEquiv n Y).ofLp - (stateEquiv n Z).ofLp = (stateEquiv n (a • Y - Z)).ofLp := by
-  simp
-
-/-- A sum of vectors of states is the vector of the summed state. -/
-private theorem stateEquiv_ofLp_add_sum {ι : Type*} [Fintype ι]
-    (Y : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) (Z : ι → ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
-    (stateEquiv n Y).ofLp + ∑ i, (stateEquiv n (Z i)).ofLp =
-      (stateEquiv n (Y + ∑ i, Z i)).ofLp := by
-  simp
-
 /-- The dot product of the vectors of two states. -/
 theorem stateEquiv_dotProduct (U V : ℝ × EuclideanSpace ℝ (Fin n) × ℝ) :
     (stateEquiv n U).ofLp ⬝ᵥ (stateEquiv n V).ofLp =
@@ -523,8 +506,7 @@ private theorem normalForm_eq (U : ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
   have hA : A (1, U.2.1) = A (1, 0) + ∑ i, U.2.1 i • A (0, EuclideanSpace.single i 1) := by
     rw [← map_zero_mk_eq_sum, ← map_add]
     simp
-  simp only [materialCoefficient_mulVec]
-  rw [stateEquiv_ofLp_add_sum]
+  simp only [materialCoefficient_mulVec, ← WithLp.ofLp_sum, ← WithLp.ofLp_add, ← map_sum, ← map_add]
   congr 2
   rw [hA]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
