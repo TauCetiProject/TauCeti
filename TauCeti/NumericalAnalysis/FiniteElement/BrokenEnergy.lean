@@ -88,11 +88,13 @@ theorem sum_setIntegral_pderiv_sq_add_jump_sq_eq_zero_iff
       Finset.sum_eq_zero_iff_of_nonneg, Finset.mem_univ, forall_const] at h
     apply M.eq_zero_of_gradient_and_jump_eq_zero
     · intro i l
-      rw [← Affine.Simplex.setIntegral_polynomialEvalₗ_sq_eq_zero_iff,
-        EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
+      apply ((M.cell i).setIntegral_sq_eq_zero_iff
+        (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn).mp
+      rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
       exact h.1 i l
     · intro i a
-      rw [← Affine.Simplex.setIntegral_polynomialEvalₗ_sq_eq_zero_iff]
+      apply (((M.cell i).faceOpposite a).setIntegral_sq_eq_zero_iff
+        (contDiff_polynomialEvalₗ (n := 0) _).continuous.continuousOn).mp
       exact (mul_eq_zero.mp (h.2 i a)).resolve_left (hw i a).ne'
   · rintro rfl
     have h (i a) : (M.neighbor i a).elim 0 (0 : Fin M.numCells → MvPolynomial (Fin d) ℝ) = 0 := by
