@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.LocalProduct
+public import TauCeti.Dynamics.SymbolicDynamics.Shift
 public import TauCeti.Dynamics.SymbolicDynamics.TwoSidedShift
-import TauCeti.Dynamics.SymbolicDynamics.Shift
 
 /-!
 # The two-sided full shift has hyperbolic local product structure

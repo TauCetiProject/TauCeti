@@ -5,23 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Dynamics.SymbolicDynamics.Basic
-public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.MetricSpace.PiNat
 
 /-!
-# The two-sided full shift as a homeomorphism of a metric space
+# The metric on two-sided sequences
 
-For a group `G`, the shift of `G → A` by an element of `G` is a homeomorphism, with inverse the
-shift by the inverse element. For `G = ℤ` and a discrete alphabet `A`, this file gives the space
-`ℤ → A` of two-sided sequences the metric `dist x y = (1/2)^N`, where `N` is the least `|i|` with
-`x i ≠ y i`. It induces the product topology. It is the two-sided form of Mathlib's
-`PiNat.metricSpace`, and like it, it is not registered as a global instance.
+For a discrete alphabet `A`, this file gives the space `ℤ → A` of two-sided sequences the metric
+`dist x y = (1/2)^N`, where `N` is the least `|i|` with `x i ≠ y i`. It induces the product
+topology. It is the two-sided form of Mathlib's `PiNat.metricSpace`, and like it, it is not
+registered as a global instance.
 
 ## Main definitions
 
-* `SymbolicDynamics.FullShift.mulShiftHomeomorph`, `SymbolicDynamics.FullShift.shiftHomeomorph`:
-  the shift by an element of a group, as a homeomorphism.
 * `SymbolicDynamics.FullShift.twoSidedMetricSpace`: the metric on `ℤ → A`.
 
 ## Main results
@@ -41,27 +36,6 @@ open Function Topology
 namespace SymbolicDynamics.FullShift
 
 variable {A : Type*} [TopologicalSpace A]
-
-/-- The shift of `G → A` by an element `g` of a group `G`, as a homeomorphism; its inverse is the
-shift by `g⁻¹`. -/
-@[to_additive /-- The shift of `G → A` by an element `g` of an additive group `G`, as a
-homeomorphism; its inverse is the shift by `-g`. -/]
-def mulShiftHomeomorph {G : Type*} [Group G] (g : G) : (G → A) ≃ₜ (G → A) where
-  toFun := mulShift g
-  invFun := mulShift g⁻¹
-  left_inv x := by ext h; simp
-  right_inv x := by ext h; simp
-  continuous_toFun := continuous_mulShift g
-  continuous_invFun := continuous_mulShift g⁻¹
-
-@[to_additive (attr := simp)]
-theorem coe_mulShiftHomeomorph {G : Type*} [Group G] (g : G) :
-    ⇑(mulShiftHomeomorph (A := A) g) = mulShift g := (rfl)
-
-@[to_additive (attr := simp)]
-theorem mulShiftHomeomorph_symm {G : Type*} [Group G] (g : G) :
-    (mulShiftHomeomorph (A := A) g).symm = mulShiftHomeomorph g⁻¹ :=
-  Homeomorph.ext fun _ ↦ (rfl)
 
 /-- Folding a two-sided sequence at `0` gives a sequence of pairs, `n ↦ (x n, x (-n))`; this is a
 topological embedding. -/
@@ -113,20 +87,16 @@ theorem dist_twoSided_le_iff {x y : ℤ → A} {n : ℕ} :
 theorem exists_dist_twoSided_eq {x y : ℤ → A} (h : x ≠ y) :
     ∃ i : ℤ, x i ≠ y i ∧ (∀ j : ℤ, j.natAbs < i.natAbs → x j = y j) ∧
       dist x y = (1 / 2) ^ i.natAbs := by
-  have hdist : dist x y = (1 / 2) ^ PiNat.firstDiff (fun k : ℕ ↦ (x k, x (-k)))
-      (fun k : ℕ ↦ (y k, y (-k))) := by
-    rw [dist_twoSided_eq, PiNat.dist_eq_of_ne (isEmbedding_fold.injective.ne h)]
+  have hne := isEmbedding_fold.injective.ne h
+  have hdist := PiNat.dist_eq_of_ne hne
+  have hN := PiNat.apply_firstDiff_ne hne
+  rw [← dist_twoSided_eq] at hdist
   set N := PiNat.firstDiff (fun k : ℕ ↦ (x k, x (-k))) (fun k : ℕ ↦ (y k, y (-k)))
   have hlt := dist_twoSided_le_iff.1 hdist.le
-  obtain ⟨i, hi, hxy⟩ : ∃ i : ℤ, i.natAbs < N + 1 ∧ x i ≠ y i := by
-    by_contra! hall
-    refine absurd (dist_twoSided_le_iff.2 hall) (not_le.2 ?_)
-    rw [hdist]
-    exact pow_lt_pow_right_of_lt_one₀ (by norm_num) (by norm_num) N.lt_succ_self
-  have hiN : i.natAbs = N := by
-    have : ¬ i.natAbs < N := fun hi' ↦ hxy (hlt i hi')
-    omega
-  exact ⟨i, hxy, hiN ▸ hlt, hiN ▸ hdist⟩
+  simp only [ne_eq, Prod.mk.injEq, not_and_or] at hN
+  rcases hN with hN | hN
+  · exact ⟨N, hN, by simpa using hlt, by simpa using hdist⟩
+  · exact ⟨-N, hN, by simpa using hlt, by simpa using hdist⟩
 
 /-- The metric on two-sided sequences is bounded by `1`. -/
 theorem dist_twoSided_le_one (x y : ℤ → A) : dist x y ≤ 1 := by

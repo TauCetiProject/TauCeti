@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.LocalProduct.BowenProperty
 public import TauCeti.Dynamics.LocalProduct.FullShift
 import Mathlib.Analysis.PSeries
-import TauCeti.Dynamics.SymbolicDynamics.Shift
 
 /-!
 # The Bowen property on the two-sided full shift
