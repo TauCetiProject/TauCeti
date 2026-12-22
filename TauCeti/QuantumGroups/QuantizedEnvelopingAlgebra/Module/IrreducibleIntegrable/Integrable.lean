@@ -12,7 +12,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.LocallyNil
 # `V(λ)` is integrable and lies in `O_int`
 
 Let `U = QuantizedEnvelopingAlgebra D q` and let `V(λ) = IrreducibleIntegrable D q λ`, with highest
-vector `u_λ`. For `q ≠ 0`, `V(λ)` is spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ u_λ`.
+vector `u_λ`. `V(λ)` is spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ u_λ`.
 
 * Each `Eᵢ` sends an `F`-word of length `n` on `u_λ` into the span of the `F`-words of length less
   than `n`: it commutes past `Fⱼ` for `j ≠ i`, it meets `Fᵢ` in the scalar `[⟨μ, hᵢ⟩]ᵢ` on a weight
@@ -31,8 +31,8 @@ so `[⟨λ, hᵢ⟩]ᵢ u_λ = 0`, and `V(λ) = 0` for generic `q`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_list_prod_e_smul_irreducibleIntegrable_eq_zero`: for
-  `q ≠ 0`, every vector of `V(λ)` is killed by all `E`-words of some length.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_list_prod_e_smul_irreducibleIntegrable_eq_zero`: every
+  vector of `V(λ)` is killed by all `E`-words of some length.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_f_pow_smul_irreducibleIntegrable_eq_zero`: if
   `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j ≠ i`, `Fᵢ` acts locally nilpotently on `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isIntegrable_irreducibleIntegrable`,
@@ -118,11 +118,11 @@ private theorem list_prod_e_smul_eq_zero_of_mem_shortWords (w : List ι)
     rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton, mul_smul]
     exact ih (e_smul_mem_shortWords i (by simpa using hv))
 
-private theorem exists_mem_shortWords (hq : q ≠ 0) (v : IrreducibleIntegrable D q lam) :
+private theorem exists_mem_shortWords (v : IrreducibleIntegrable D q lam) :
     ∃ n, v ∈ shortWords D q lam n := by
   have hv : v ∈ Submodule.span K (Set.range fun w : List ι =>
       (w.map (f D q)).prod • highestVector D q lam) := by
-    rw [span_list_prod_f_smul_highestVector_eq_top hq]
+    rw [span_list_prod_f_smul_highestVector_eq_top]
     exact Submodule.mem_top
   induction hv using Submodule.span_induction with
   | mem _ h =>
@@ -138,11 +138,11 @@ private theorem exists_mem_shortWords (hq : q ≠ 0) (v : IrreducibleIntegrable 
     obtain ⟨n, hn⟩ := ha
     exact ⟨n, Submodule.smul_mem _ c hn⟩
 
-/-- For `q ≠ 0`, every vector of `V(λ)` is killed by all words of some length in the `Eᵢ`. -/
-theorem exists_list_prod_e_smul_irreducibleIntegrable_eq_zero (hq : q ≠ 0)
+/-- Every vector of `V(λ)` is killed by all words of some length in the `Eᵢ`. -/
+theorem exists_list_prod_e_smul_irreducibleIntegrable_eq_zero
     (v : IrreducibleIntegrable D q lam) :
     ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map (e D q)).prod • v = 0 := by
-  obtain ⟨n, hn⟩ := exists_mem_shortWords hq v
+  obtain ⟨n, hn⟩ := exists_mem_shortWords v
   exact ⟨n, fun w hw => list_prod_e_smul_eq_zero_of_mem_shortWords w (hw ▸ hn)⟩
 
 /-- If `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j ≠ i` (for instance if `q` is generic), then `Fᵢ` acts
@@ -157,17 +157,17 @@ theorem exists_f_pow_smul_irreducibleIntegrable_eq_zero {i : ι}
 dominant. -/
 theorem isIntegrable_irreducibleIntegrable (hq : IsGenericQuantumParameter q) :
     IsIntegrable D q (IrreducibleIntegrable D q lam) := by
-  refine IsIntegrable.mk (isTypeOneWeightModule_irreducibleIntegrable hq.ne_zero)
+  refine IsIntegrable.mk isTypeOneWeightModule_irreducibleIntegrable
     (fun i v => ?_) fun i => exists_f_pow_smul_irreducibleIntegrable_eq_zero fun _ _ =>
       quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i)) _
-  obtain ⟨l, hl⟩ := exists_list_prod_e_smul_irreducibleIntegrable_eq_zero hq.ne_zero v
+  obtain ⟨l, hl⟩ := exists_list_prod_e_smul_irreducibleIntegrable_eq_zero v
   exact ⟨l, by simpa using hl (List.replicate l i) (by simp)⟩
 
 /-- For generic `q`, `V(λ)` lies in Kashiwara's category `O_int`, for every weight `λ`. -/
 theorem inOint_irreducibleIntegrable (hq : IsGenericQuantumParameter q) :
     InOint D q (IrreducibleIntegrable D q lam) :=
   InOint.mk (isIntegrable_irreducibleIntegrable hq)
-    (exists_list_prod_e_smul_irreducibleIntegrable_eq_zero hq.ne_zero)
+    exists_list_prod_e_smul_irreducibleIntegrable_eq_zero
 
 end QuantizedEnvelopingAlgebra
 
