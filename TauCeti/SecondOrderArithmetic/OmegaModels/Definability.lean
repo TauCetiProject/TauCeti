@@ -9,13 +9,13 @@ public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 public import TauCeti.Computability.SingleOracle.Code
 public import TauCeti.SecondOrderArithmetic.Subsystems.Basic
-import Mathlib.Logic.Godel.GodelBetaFunction
 import Mathlib.Tactic.FinCases
 import TauCeti.Computability.Hierarchy.Closure
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.Primrec.List
 import TauCeti.Computability.SingleOracle.Trace
 import TauCeti.ModelTheory.Semantics
+import TauCeti.NumberTheory.Dioph.Beta
 import TauCeti.SecondOrderArithmetic.Syntax.Prenex
 
 /-!
@@ -273,14 +273,12 @@ private theorem exists_traceAt_eq {l : ℕ} (τ : Fin (l + 1) → Code.TraceEntr
     | 0 => (τ t).code
     | 1 => (τ t).input
     | _ => (τ t).output
-  let u := Nat.unbeta (List.ofFn vals)
+  obtain ⟨u, hu⟩ := Nat.exists_beta_eq vals
   refine ⟨u.unpair.1, u.unpair.2, fun t => ?_⟩
   have hval (r : ℕ) (hr : r < 3) :
       u.unpair.1 % ((3 * t.val + r + 1) * u.unpair.2 + 1) =
-        vals ⟨3 * t.val + r, by omega⟩ := by
-    have hk : 3 * t.val + r < (List.ofFn vals).length := by simp; omega
-    have hbeta := Nat.beta_unbeta_coe (List.ofFn vals) ⟨3 * t.val + r, hk⟩
-    exact hbeta.trans (by simp only [Fin.getElem_fin, List.getElem_ofFn])
+        vals ⟨3 * t.val + r, by omega⟩ :=
+    hu ⟨3 * t.val + r, by omega⟩
   have hdiv (r : ℕ) (hr : r < 3) :
       (⟨(3 * t.val + r) / 3, Nat.div_lt_of_lt_mul (by omega : 3 * t.val + r < 3 * (l + 1))⟩ :
         Fin (l + 1)) = t :=
@@ -389,7 +387,7 @@ private theorem realize_withPairInput {M : SecondOrder.Model ℕ} {n s : ℕ}
       ∃ b ≤ x.realize (Sum.elim Empty.elim xs),
         Nat.pair a b = x.realize (Sum.elim Empty.elim xs) ∧
         φ.Realize M (Fin.snoc (Fin.snoc xs a) b) Xs := by
-  simp [withPairInput, lift1, BareFormula.Realize, Nat.lt_add_one_iff]
+  simp [withPairInput, lift1, BareFormula.Realize]
 
 /-- Clauses `0..4` (`zero`, `succ`, `left`, `right`, `oracle`) of `Code.TraceStep`. -/
 private def stepBasicFormula {n : ℕ} (e x y : L2.Term (Empty ⊕ Fin n)) : BareFormula L2 n 1 :=
@@ -467,8 +465,8 @@ private theorem realize_stepPairFormula {M : SecondOrder.Model ℕ} {n : ℕ}
     exact ⟨t₁, ht₁, t₂, ht₂, by simp [h₁, h₂, hp]⟩
   · rintro ⟨t₁, ht₁, t₂, ht₂, h₁e, h₁x, h₂e, h₂x, hp⟩
     refine ⟨_, traceAt_output_le _ _ t₁, _, traceAt_output_le _ _ t₂,
-      ⟨hp, ⟨t₁, ht₁, by cases h : traceAt _ _ t₁; simp_all⟩⟩,
-      ⟨t₂, ht₂, by cases h : traceAt _ _ t₂; simp_all⟩⟩
+      ⟨hp, ⟨t₁, ht₁, Code.TraceEntry.ext h₁e h₁x rfl⟩⟩,
+      ⟨t₂, ht₂, Code.TraceEntry.ext h₂e h₂x rfl⟩⟩
 
 /-- Clause `6` (`comp`) of `Code.TraceStep`. -/
 private def stepCompFormula {n : ℕ} (c d t e x y : L2.Term (Empty ⊕ Fin n)) : BareFormula L2 n 1 :=
@@ -512,8 +510,8 @@ private theorem realize_stepCompFormula {M : SecondOrder.Model ℕ} {n : ℕ}
     exact ⟨t₁, ht₁, t₂, ht₂, by simp [h₁, h₂]⟩
   · rintro ⟨t₁, ht₁, t₂, ht₂, h₁e, h₁x, h₂e, h₂x, h₂y⟩
     refine ⟨_, traceAt_output_le _ _ t₁,
-      ⟨t₁, ht₁, by cases h : traceAt _ _ t₁; simp_all⟩,
-      ⟨t₂, ht₂, by cases h : traceAt _ _ t₂; simp_all⟩⟩
+      ⟨t₁, ht₁, Code.TraceEntry.ext h₁e h₁x rfl⟩,
+      ⟨t₂, ht₂, Code.TraceEntry.ext h₂e h₂x h₂y⟩⟩
 
 /-- Clause `7` (`prec`) of `Code.TraceStep`. -/
 private def stepPrecFormula {n : ℕ} (c d t e x y : L2.Term (Empty ⊕ Fin n)) : BareFormula L2 n 1 :=
@@ -591,10 +589,10 @@ private theorem realize_stepPrecFormula {M : SecondOrder.Model ℕ} {n : ℕ}
       exact ⟨t₁, ht₁, t₂, ht₂, by rw [h₁, h₂, hp₁, hp₂, hpx₂]; simp⟩
     · rintro ⟨t₁, ht₁, t₂, ht₂, h₁e, h₁x, h₂e, h₂x, h₂y⟩
       refine ⟨_, h₁x ▸ traceAt_input_le _ _ t₁, _, traceAt_output_le _ _ t₁,
-        ⟨rfl, ⟨t₁, ht₁, by cases h : traceAt _ _ t₁; simp_all⟩⟩,
+        ⟨rfl, ⟨t₁, ht₁, Code.TraceEntry.ext h₁e h₁x rfl⟩⟩,
         ⟨_, le_trans (Nat.right_le_pair a _) (h₂x ▸ traceAt_input_le _ _ t₂),
          _, h₂x ▸ traceAt_input_le _ _ t₂,
-         ⟨⟨rfl, rfl⟩, ⟨t₂, ht₂, by cases h : traceAt _ _ t₂; simp_all⟩⟩⟩⟩
+         ⟨⟨rfl, rfl⟩, ⟨t₂, ht₂, Code.TraceEntry.ext h₂e h₂x h₂y⟩⟩⟩⟩
 
 /-- Clause `8` (`rfind'`) of `Code.TraceStep`. -/
 private def stepRfindFormula {n : ℕ} (c d t e x y : L2.Term (Empty ⊕ Fin n)) : BareFormula L2 n 1 :=
@@ -663,8 +661,8 @@ private theorem realize_stepRfindFormula {M : SecondOrder.Model ℕ} {n : ℕ}
       exact ⟨t₁, ht₁, t₂, ht₂, by simp [h₁, h₂, hpos, hpx₂]⟩
     · rintro ⟨t₁, ht₁, t₂, ht₂, h₁e, h₁x, hpos, h₂e, h₂x, h₂y⟩
       exact ⟨_, traceAt_output_le _ _ t₁, _, h₂x ▸ traceAt_input_le _ _ t₂,
-        ⟨⟨⟨hpos, ⟨t₁, ht₁, by cases h : traceAt _ _ t₁; simp_all⟩⟩, rfl⟩,
-          ⟨t₂, ht₂, by cases h : traceAt _ _ t₂; simp_all⟩⟩⟩
+        ⟨⟨⟨hpos, ⟨t₁, ht₁, Code.TraceEntry.ext h₁e h₁x rfl⟩⟩, rfl⟩,
+          ⟨t₂, ht₂, Code.TraceEntry.ext h₂e h₂x h₂y⟩⟩⟩
 
 /-- `Σ⁰₀` formula expressing `Code.TraceStep (Xs 0).oracle (traceAt c d) t` for entry
 `⟨e, x, y⟩`. -/
@@ -741,13 +739,12 @@ private theorem realize_traceStep_snoc4 {M : SecondOrder.Model ℕ} {e x l c d t
         (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ![e, x, l, c, d] t) e') x') y') ![Y] ↔
       (traceStepFormula (&3) (&4) (&5) (&6) (&7) (&8)).Realize M
         ![e, x, l, c, d, t, e', x', y'] ![Y] := by
-  have hsnoc : Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc ![e, x, l, c, d] t) e') x') y' =
-      ![e, x, l, c, d, t, e', x', y'] := by funext i; fin_cases i <;> rfl
+  simp only [Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty]
   have hvar (j : Fin 5) :
       lift1 (lift1 (lift1 (lift1 (&j : L2.Term (Empty ⊕ Fin 5))))) =
         (&j.castSucc.castSucc.castSucc.castSucc : L2.Term (Empty ⊕ Fin 9)) := by
     simp [lift1, Term.liftAt]; rfl
-  rw [hsnoc, hvar 3, hvar 4]
+  rw [hvar 3, hvar 4]
   rfl
 
 private theorem realize_validTraceCodeFormula {M : SecondOrder.Model ℕ}
@@ -787,8 +784,7 @@ private theorem realize_validTraceCodeFormula {M : SecondOrder.Model ℕ}
       exact ⟨congrArg Code.TraceEntry.code hy, congrArg Code.TraceEntry.input hy⟩
     · rintro ⟨he, hx⟩
       rw [Fin.val_last] at he hx
-      exact ⟨(traceAt c d l).output, traceAt_output_le c d l, by
-        cases h : traceAt c d l; simp_all⟩
+      exact ⟨(traceAt c d l).output, traceAt_output_le c d l, Code.TraceEntry.ext he hx rfl⟩
 
 /-- Uniform `Σ⁰₁` formula of `L₂` (with bound number variables `&0 = e`, `&1 = x`, and bound set
 variable `0 = Y`) expressing that the single-oracle program numbered `e` halts on input `x`
@@ -805,11 +801,8 @@ if and only if the program numbered `e` halts on input `x` relative to `Y.oracle
 theorem realize_evalDomFormula (M : SecondOrder.Model ℕ) (e x : ℕ) (Y : CodedSet M) :
     evalDomFormula.Realize M ![e, x] ![Y] ↔
       (Code.eval (Y : Set ℕ).oracle (Denumerable.ofNat Code e) x).Dom := by
-  simp only [evalDomFormula, BoundedFormula.realize_exN]
-  have hsnoc (l c d : ℕ) :
-      Fin.snoc (Fin.snoc (Fin.snoc ![e, x] l) c) d = ![e, x, l, c, d] := by
-    funext i; fin_cases i <;> rfl
-  simp only [hsnoc, realize_validTraceCodeFormula]
+  simp only [evalDomFormula, BoundedFormula.realize_exN, Matrix.Fin.snoc_vecCons,
+    Matrix.Fin.snoc_vecEmpty, realize_validTraceCodeFormula]
   rw [Code.dom_eval_iff_exists_validTrace_last, Denumerable.encode_ofNat]
   constructor
   · rintro ⟨l, c, d, hvalid, hcode, hinput⟩
@@ -833,9 +826,6 @@ end TraceEncoding
 
 section DefinabilityBridge
 
-private theorem snoc_elim0 {α : Type*} (x : α) : Fin.snoc Fin.elim0 x = ![x] :=
-  funext fun i => by fin_cases i; rfl
-
 /-- A subset `X ⊆ ℕ` is `Σ⁰₁` relative to `Y` if and only if it is definable in an `ω`-model `M`
 containing `Y` by a `Σ⁰₁` formula of `L₂` with set parameter `Y` [S, II.1.6]. -/
 theorem isSigma_one_iff_exists_sigma01_formula (M : SecondOrder.Model ℕ) (Y : CodedSet M)
@@ -853,9 +843,9 @@ theorem isSigma_one_iff_exists_sigma01_formula (M : SecondOrder.Model ℕ) (Y : 
     refine iff_of_eq (congrArg (fun xs => evalDomFormula.Realize M xs ![Y])
       (funext fun i => by fin_cases i <;> simp))
   · rintro ⟨φ, hφ, hdef⟩
-    exact (hφ.isSigma_realize_snoc (M := M) (Xs := ![Y]) (Y := (Y : Set ℕ)) Fin.elim0
+    exact (hφ.isSigma_realize_snoc (M := M) (Xs := ![Y]) (Y := (Y : Set ℕ)) ![]
       (fun j => by fin_cases j; exact TuringReducible.refl _)).of_eq fun x => by
-        rw [hdef x, snoc_elim0]
+        rw [hdef x, Matrix.Fin.snoc_vecEmpty]
 
 /-- A subset `X ⊆ ℕ` is `Π⁰₁` relative to `Y` if and only if it is definable in an `ω`-model `M`
 containing `Y` by a `Π⁰₁` formula of `L₂` with set parameter `Y`. -/
@@ -872,9 +862,9 @@ theorem isPi_one_iff_exists_pi01_formula (M : SecondOrder.Model ℕ) (Y : CodedS
     rw [BareFormula.Realize, BoundedFormula.realize_pushNot, ← BareFormula.Realize, ← hdef x]
     simp
   · rintro ⟨ψ, hψ, hdef⟩
-    exact (hψ.isPi_realize_snoc (M := M) (Xs := ![Y]) (Y := (Y : Set ℕ)) Fin.elim0
+    exact (hψ.isPi_realize_snoc (M := M) (Xs := ![Y]) (Y := (Y : Set ℕ)) ![]
       (fun j => by fin_cases j; exact TuringReducible.refl _)).of_eq fun x => by
-        rw [hdef x, snoc_elim0]
+        rw [hdef x, Matrix.Fin.snoc_vecEmpty]
 
 /-- A subset `X ⊆ ℕ` is Turing reducible to `Y` if and only if it is `Δ⁰₁`-definable in an
 `ω`-model `M` containing `Y` with set parameter `Y` [S, II.1.6]. -/
@@ -903,12 +893,12 @@ theorem mem_sets_of_turingReducible_of_models_delta01CA {M : SecondOrder.Model �
   obtain ⟨φ, ψ, hφ, hψ, hiff, hdef⟩ :=
     (turingReducible_iff_exists_delta01_formula M Y' X).mp hXY
   have hca := (M.satisfies_deltaCAInstance φ ψ).mp
-    (models_delta0kCA_iff.mp hM 0 1 φ ψ hφ hψ) Fin.elim0 ![Y']
-    (fun x => by rw [snoc_elim0]; exact hiff x)
+    (models_delta0kCA_iff.mp hM 0 1 φ ψ hφ hψ) ![] ![Y']
+    (fun x => by rw [Matrix.Fin.snoc_vecEmpty]; exact hiff x)
   obtain ⟨Z, hZ⟩ := hca
   have hXZ : (Z : Set ℕ) = X := Set.ext fun x => by
     have hx := hZ x
-    rw [snoc_elim0] at hx
+    rw [Matrix.Fin.snoc_vecEmpty] at hx
     exact (SetLike.mem_coe.trans hx).trans (hdef x).symm
   exact hXZ ▸ Z.coe_mem_sets
 
@@ -916,24 +906,14 @@ theorem mem_sets_of_turingReducible_of_models_delta01CA {M : SecondOrder.Model �
 theorem jump_mem_sets_of_models_sigma0kCA_one {M : SecondOrder.Model ℕ}
     (hM : M ⊨ sigma0kCA 1) {Y : Set ℕ} (hY : Y ∈ M.sets) : Y.jump ∈ M.sets := by
   let Y' : CodedSet M := ⟨Y, hY⟩
-  let φ : BareFormula L2 1 1 := evalDomFormula.substBoundN ![&(Fin.last 0), &(Fin.last 0)]
-  have hφ : φ.IsSigma0 1 := isSigma0_one_evalDomFormula.substBoundN _
+  obtain ⟨φ, hφ, hdef⟩ :=
+    (isSigma_one_iff_exists_sigma01_formula M Y' Y.jump).mp isSigma_one_jump
   obtain ⟨Z, hZ⟩ := (M.satisfies_caInstance φ).mp
-    (models_sigma0kCA_iff.mp hM 0 1 φ hφ) Fin.elim0 ![Y']
+    (models_sigma0kCA_iff.mp hM 0 1 φ hφ) ![] ![Y']
   have hZY : (Z : Set ℕ) = Y.jump := Set.ext fun e => by
-    have hmem : e ∈ Z ↔ φ.Realize M ![e] ![Y'] := by
-      have he := hZ e
-      rwa [snoc_elim0] at he
-    have heval : φ.Realize M ![e] ![Y'] ↔ e ∈ Y.jump := by
-      rw [Set.mem_jump]
-      have hdom : evalDomFormula.Realize M ![e, e] ![Y'] ↔
-          (Code.eval Y.oracle (Denumerable.ofNat Code e) e).Dom :=
-        realize_evalDomFormula M e e Y'
-      rw [← hdom]
-      simp only [φ, BareFormula.Realize, BoundedFormula.realize_substBoundN]
-      exact iff_of_eq (congrArg (fun xs => evalDomFormula.Realize M xs ![Y'])
-        (funext fun i => by fin_cases i <;> simp))
-    exact (SetLike.mem_coe.trans hmem).trans heval
+    have he := hZ e
+    rw [Matrix.Fin.snoc_vecEmpty] at he
+    exact (SetLike.mem_coe.trans he).trans (hdef e).symm
   exact hZY ▸ Z.coe_mem_sets
 
 end DefinabilityBridge
