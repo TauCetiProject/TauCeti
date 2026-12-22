@@ -15,9 +15,9 @@ import TauCeti.FieldTheory.RatFunc.Transcendental
 # The genus of a Hermitian function field
 
 For Hermitian coordinates `y ^ q + y = x ^ (q + 1)` with `q > 1`, the exact constant field is
-`K`; if moreover `q = 0` in the constant field, the genus is `q(q - 1)/2`.
-The projection to `y` is a tame radical extension of degree `q + 1`. Its radicand
-`T ^ q + T` is squarefree, and its zeros and its pole at infinity are totally ramified.
+`K` in every characteristic. When moreover `q = 0` in the constant field, the projection to `y`
+is a tame radical extension of degree `q + 1`, its radicand `T ^ q + T` is squarefree, its zeros
+and its pole at infinity are totally ramified, and the genus is `q(q - 1)/2`.
 
 ## References
 
