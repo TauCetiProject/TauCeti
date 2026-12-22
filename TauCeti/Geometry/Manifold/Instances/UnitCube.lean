@@ -6,14 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+public import Mathlib.Topology.Order.ProjIcc
 
 /-!
 # The unit cube as a model with corners
 
 The closed unit cube `[0, 1]ⁿ ⊆ Fin n → ℝ` is a model with corners
 (`TauCeti.modelWithCornersUnitCube`): it embeds by the subtype inclusion, and its inverse clamps
-every coordinate to `[0, 1]`. Its range is convex with nonempty interior, so the construction is
-`ModelWithCorners.ofConvexRange`.
+every coordinate to `[0, 1]` by `Set.projIcc`. Its range is convex with nonempty interior, so the
+construction is `ModelWithCorners.ofConvexRange`.
 
 As a model space, the cube is a manifold with corners whose preferred extended charts are all
 the inclusion, defined on the whole closed cube
@@ -32,27 +33,27 @@ open scoped Manifold
 
 namespace TauCeti
 
-private theorem max_zero_min_one {x : ℝ} (h₀ : 0 ≤ x) (h₁ : x ≤ 1) : max 0 (min x 1) = x := by
-  rw [min_eq_left h₁, max_eq_right h₀]
-
 /-- The closed unit cube `[0, 1]ⁿ` in `Fin n → ℝ`, as a model with corners. It embeds by the
 subtype inclusion, and its inverse clamps every coordinate to `[0, 1]`. -/
 noncomputable def modelWithCornersUnitCube (n : ℕ) :
     ModelWithCorners ℝ (Fin n → ℝ) (Icc (0 : Fin n → ℝ) 1) := by
   let φ : PartialEquiv (Icc (0 : Fin n → ℝ) 1) (Fin n → ℝ) := {
     toFun := Subtype.val
-    invFun := fun y ↦ ⟨fun i ↦ max 0 (min (y i) 1), fun _ ↦ le_max_left _ _,
-      fun _ ↦ max_le zero_le_one (min_le_right _ _)⟩
+    invFun := fun y ↦ ⟨fun i ↦ projIcc 0 1 zero_le_one (y i),
+      fun i ↦ (projIcc 0 1 zero_le_one (y i)).property.1,
+      fun i ↦ (projIcc 0 1 zero_le_one (y i)).property.2⟩
     source := univ
     target := Icc 0 1
     map_source' := fun u _ ↦ u.property
     map_target' := fun _ _ ↦ mem_univ _
     left_inv' := fun u _ ↦ Subtype.ext <| funext fun i ↦
-      max_zero_min_one (u.property.1 i) (u.property.2 i)
-    right_inv' := fun y hy ↦ funext fun i ↦ max_zero_min_one (hy.1 i) (hy.2 i) }
+      congrArg Subtype.val (projIcc_of_mem zero_le_one ⟨u.property.1 i, u.property.2 i⟩)
+    right_inv' := fun y hy ↦ funext fun i ↦
+      congrArg Subtype.val (projIcc_of_mem zero_le_one ⟨hy.1 i, hy.2 i⟩) }
   refine ModelWithCorners.ofConvexRange φ rfl (convex_Icc 0 1) continuous_subtypeVal
-    ((continuous_pi fun i ↦ continuous_const.max ((continuous_apply i).min continuous_const)
-      ).subtype_mk _) ⟨fun _ ↦ 1 / 2, (?_ : _ ∈ interior (Icc (0 : Fin n → ℝ) 1))⟩
+    ((continuous_pi fun i ↦ continuous_subtypeVal.comp
+      (continuous_projIcc.comp (continuous_apply i))).subtype_mk _)
+    ⟨fun _ ↦ 1 / 2, (?_ : _ ∈ interior (Icc (0 : Fin n → ℝ) 1))⟩
   rw [← pi_univ_Icc, interior_pi_set finite_univ]
   exact fun i _ ↦ by simp only [Pi.zero_apply, Pi.one_apply, interior_Icc]; norm_num
 
@@ -69,8 +70,9 @@ theorem modelWithCornersUnitCube_apply {n : ℕ} (u : Icc (0 : Fin n → ℝ) 1)
 /-- The inverse of the unit cube model clamps every coordinate to `[0, 1]`. -/
 theorem modelWithCornersUnitCube_symm_apply {n : ℕ} (y : Fin n → ℝ) :
     (modelWithCornersUnitCube n).symm y =
-      ⟨fun i ↦ max 0 (min (y i) 1), fun _ ↦ le_max_left _ _,
-        fun _ ↦ max_le zero_le_one (min_le_right _ _)⟩ :=
+      ⟨fun i ↦ projIcc 0 1 zero_le_one (y i),
+        fun i ↦ (projIcc 0 1 zero_le_one (y i)).property.1,
+        fun i ↦ (projIcc 0 1 zero_le_one (y i)).property.2⟩ :=
   (rfl)
 
 /-- The range of the unit cube model is the closed unit cube. -/

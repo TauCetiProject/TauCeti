@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Instances.UnitCube
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+public import TauCeti.Geometry.Manifold.Orientation.UnitCube
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.MeasureTheory.Measure.Haar.OfBasis
 
@@ -43,20 +44,6 @@ open MeasureTheory Set
 open scoped Manifold
 
 namespace TauCeti
-
-/-- The standard orientation of the unit cube `[0, 1]ⁿ`: the constant orientation of its model,
-given by the standard basis of `Fin n → ℝ`. -/
-def Manifold.Orientation.unitCube (n : ℕ) :
-    Manifold.Orientation (modelWithCornersUnitCube n) (Icc (0 : Fin n → ℝ) 1) (Fin n) :=
-  Manifold.Orientation.model (Pi.basisFun ℝ (Fin n)).orientation
-    ((Fintype.card_fin n).trans (Module.finrank_fin_fun ℝ).symm)
-
-/-- At every point, the tangent orientation of the standard orientation of the unit cube is the
-orientation of the standard basis. -/
-@[simp]
-theorem Manifold.Orientation.orientationAt_unitCube (n : ℕ) (x : Icc (0 : Fin n → ℝ) 1) :
-    (Manifold.Orientation.unitCube n).orientationAt x = (Pi.basisFun ℝ (Fin n)).orientation :=
-  Manifold.Orientation.orientationAt_model _ _ x
 
 variable {n : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
@@ -141,7 +128,7 @@ theorem integralTopForm_mpullback_unitCube (ω : RoughForm 𝓘(ℝ, F) F ℝ n)
   have hint : IntegrableTopForm φ ↔ IntegrableOn g (Icc 0 1) := by
     rw [φ.integrableTopForm_iff_of_tsupport_subset_chart b α hc hs, hcoef _ fun _ ↦ rfl,
       Module.Basis.addHaar_basisFun, integrable_indicator_iff measurableSet_Icc]
-  rw [Manifold.Orientation.unitCube, Manifold.Orientation.model_eq_mk]
+  rw [Manifold.Orientation.unitCube_eq_model, Manifold.Orientation.model_eq_mk]
   by_cases hi : IntegrableTopForm φ
   · have hsign (x : {x // x ∈ (extChartAt (modelWithCornersUnitCube n) α).source}) :
         l.signAt α x = 1 := by
