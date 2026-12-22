@@ -254,8 +254,8 @@ theorem lusztigConditions_iff_reducedOrder [Fintype I] (hft : IsFiniteType A.car
 /-- **The orders at which `L'` is divisible and Lusztig's conditions fail.** Let `A` be an
 indecomposable datum of finite type, and let `L'` be the reduced order, for the normalized
 symmetrizer `d'`. Then `L'` is divisible for `d'` and Lusztig's conditions fail if and only if
-`L' ≠ 1` and `L'` is one of the `d'ᵢ`. These are types `Bₙ`, `Cₙ` (`n ≥ 2`) and `F₄` with
-`L' = 2`, and `G₂` with `L' = 3`. -/
+`L' ≠ 1` and `L'` is one of the `d'ᵢ`. By the classification, which is not used here, these are
+types `Bₙ`, `Cₙ` (`n ≥ 2`) and `F₄` with `L' = 2`, and `G₂` with `L' = 3`. -/
 theorem not_nondivisible_and_not_lusztigConditions_iff [Fintype I]
     (hft : IsFiniteType A.cartan) (hA : A.cartan.IsIndecomposable) (L : ℕ) :
     ¬ A.normalizeSymmetrizer.Nondivisible (A.reducedOrder L) ∧ ¬ A.LusztigConditions L ↔
