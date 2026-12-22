@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 public import TauCeti.GroupTheory.Index.Ratio
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
+import Mathlib.Algebra.Order.Field.Rat
 import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 /-!
@@ -172,8 +173,8 @@ theorem conjModulus_apply_eq_indexRatio (m : normalizer (N : Set G)) {U : Subgro
     (ho : IsOpen (U.subgroupOf N : Set N)) (hc : IsCompact (U : Set G)) :
     N.conjModulus m = (U.map (MulAut.conj (m : G)).toMonoidHom).indexRatio U := by
   have hU : (U.subgroupOf N).map N.subtype = U := map_subgroupOf_eq_of_le hUN
-  have hc' : IsCompact (U.subgroupOf N : Set N) := by
-    rwa [IsInducing.subtypeVal.isCompact_iff, ← N.coe_subtype, ← coe_map, hU]
+  have hN : IsInducing N.subtype := .subtypeVal
+  have hc' : IsCompact (U.subgroupOf N : Set N) := by rwa [hN.isCompact_iff, ← coe_map, hU]
   rw [conjModulus_apply, ContinuousAut.modulus_apply_eq_indexRatio _ ho hc',
     ← indexRatio_map_map_of_injective N.subtype_injective, map_subtype_map_normalizerConj, hU]
 
@@ -219,9 +220,10 @@ theorem isOpen_ker_conjModulus : IsOpen (N.conjModulus.ker : Set (normalizer (N 
   have h₂ := (continuous_inv.tendsto' (1 : normalizer (N : Set G)) 1 inv_one).eventually h₁
   refine isOpen_of_mem_nhds _ (g := 1) ?_
   filter_upwards [h₁, h₂] with m hm hm'
-  refine MonoidHom.mem_ker.2 (ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact
-    (le_antisymm (map_le_iff_le_comap.2 hm) fun u hu ↦ ?_))
+  refine MonoidHom.mem_ker.2 ((N.conjModulus_apply m).trans <|
+    ContinuousAut.modulus_apply_eq_one _ U.isOpen U.isCompact
+      (le_antisymm (map_le_iff_le_comap.2 hm) fun u hu ↦ ?_))
   refine ⟨_, hm' u hu, Subtype.ext ?_⟩
-  simp [toMulEquiv_normalizerConj, mul_assoc]
+  simp [mul_assoc]
 
 end Subgroup

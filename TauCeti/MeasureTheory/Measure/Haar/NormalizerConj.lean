@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 public import TauCeti.Topology.Instances.NNReal
 

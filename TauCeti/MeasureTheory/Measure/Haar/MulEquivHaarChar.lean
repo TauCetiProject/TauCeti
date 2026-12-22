@@ -10,6 +10,7 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Modulus
 import TauCeti.Algebra.Group.Basic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # The Haar scaling factor of an automorphism
@@ -60,7 +61,7 @@ theorem mulEquivHaarChar_eq_indexRatio (φ : V ≃ₜ* V) {U : Subgroup V} (ho :
     (hc : IsCompact (U : Set V)) :
     mulEquivHaarChar φ = ((U.map φ.toMulEquiv.toMonoidHom).indexRatio U : ℝ≥0) := by
   let μ : Measure V := haar
-  set W := U.map φ.toMulEquiv.toMonoidHom with hW
+  let W := U.map φ.toMulEquiv.toMonoidHom
   have hWU : (W : Set V) = φ '' U := Subgroup.coe_map _ _
   have hWo : IsOpen (W : Set V) := hWU ▸ φ.toHomeomorph.isOpenMap _ ho
   have hWc : IsCompact (W : Set V) := hWU ▸ hc.image φ.continuous

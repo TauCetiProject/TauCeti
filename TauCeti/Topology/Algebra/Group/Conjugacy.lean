@@ -121,9 +121,7 @@ theorem map_subtype_map_normalizerConj (H : Subgroup G) (g : normalizer (H : Set
     (U.map (H.normalizerConj g).toMulEquiv.toMonoidHom).map H.subtype =
       (U.map H.subtype).map (MulAut.conj (g : G)).toMonoidHom := by
   rw [map_map, map_map]
-  congr 1
-  ext u
-  simp [toMulEquiv_normalizerConj]
+  exact congrArg U.map (MonoidHom.ext fun u ↦ H.coe_normalizerConj_apply g u)
 
 @[simp]
 theorem normalizerConj_one (H : Subgroup G) : H.normalizerConj 1 = ContinuousMulEquiv.refl H :=
