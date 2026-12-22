@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
+public import TauCeti.RepresentationTheory.Homological.CoinvariantsTensor
 public import TauCeti.RepresentationTheory.Homological.Resolution
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Naturality
 
 /-!
 # Change of groups on bar coinvariants
@@ -16,6 +18,9 @@ coinvariants sends `⟦a ⊗ c⟧` to `⟦φ(a) ⊗ f_*(c)⟧`. This file constr
 Mathlib's inhomogeneous chain map across Amelia Livingston's `inhomogeneousChainsIso`, then
 proves this tensor formula. Thus the construction works for arbitrary homomorphisms, including
 ones for which restriction does not preserve projective representations.
+
+The map is functorial in the pair `(f, φ)`. Along the identity homomorphism it is the functorial map
+of bar coinvariants in the coefficients, so it is natural in `A` and in `B`.
 
 The chain square and its induced homology square identify the algebraic change-of-group map
 in comparisons with equivariant chains of a contractible free group action. Coefficients may
@@ -144,6 +149,34 @@ theorem barCoinvariantsMap_comp {K : Type u} [Group K] {C : Rep k K}
   unfold barCoinvariantsMap
   rw [chainsMap_comp]
   simp [Category.assoc]
+
+variable {A' : Rep k G} {B' : Rep k H}
+
+/-- Along the identity homomorphism, the map on bar coinvariants is the functorial map in the
+coefficients. -/
+theorem barCoinvariantsMap_id_left (φ : A ⟶ A') :
+    (MonoidHom.id G).barCoinvariantsMap φ =
+      (barComplex k G).coinvariantsTensorFunctor.map φ := by
+  rw [← cancel_epi (inhomogeneousChainsIso A).hom, inhomogeneousChainsIso_hom_barCoinvariantsMap]
+  exact TauCeti.groupHomology.inhomogeneousChainsIso_hom_naturality φ
+
+/-- Change of groups on bar coinvariants is natural in the source coefficients. -/
+@[reassoc]
+theorem coinvariantsTensorFunctor_map_comp_barCoinvariantsMap (f : G →* H) (a : A' ⟶ A)
+    (φ : A ⟶ res f B) :
+    (barComplex k G).coinvariantsTensorFunctor.map a ≫ f.barCoinvariantsMap φ =
+      f.barCoinvariantsMap (a ≫ φ) := by
+  rw [← barCoinvariantsMap_id_left]
+  exact (barCoinvariantsMap_comp (MonoidHom.id G) f a φ).symm
+
+/-- Change of groups on bar coinvariants is natural in the target coefficients. -/
+@[reassoc]
+theorem barCoinvariantsMap_comp_coinvariantsTensorFunctor_map (f : G →* H)
+    (φ : A ⟶ res f B) (b : B ⟶ B') :
+    f.barCoinvariantsMap φ ≫ (barComplex k H).coinvariantsTensorFunctor.map b =
+      f.barCoinvariantsMap (φ ≫ (resFunctor f).map b) := by
+  rw [← barCoinvariantsMap_id_left]
+  exact (barCoinvariantsMap_comp f (MonoidHom.id H) φ b).symm
 
 /-- The induced map on the homology of bar coinvariants is Mathlib's change-of-group map
 on group homology under the existing chain identifications. -/

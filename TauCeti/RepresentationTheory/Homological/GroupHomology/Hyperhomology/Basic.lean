@@ -204,7 +204,7 @@ open HomologicalComplex
 
 /-- For a representation `A` placed in degree `0`, the bicomplex computing its group
 hyperhomology has zero horizontal differential out of the column `1`. -/
-private lemma groupHyperhomologyBicomplex_single_d_one_zero (A : Rep.{u} k G) :
+lemma groupHyperhomologyBicomplex_single_d_one_zero (A : Rep.{u} k G) :
     ((single _ (ComplexShape.down ℕ) 0).obj A).groupHyperhomologyBicomplex.d 1 0 = 0 := by
   ext q : 1
   simp only [Functor.mapBifunctorHomologicalComplex_obj_obj_d_f, single_obj_d, Functor.map_zero,
