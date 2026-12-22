@@ -57,7 +57,7 @@ def rnDerivL2Isometry (h : ν ≪ μ) : Lp E 2 ν →ₗᵢ[𝕜] Lp E 2 μ wher
   map_smul' c g := by
     rw [RingHom.id_apply, ← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff]
     refine (h.sqrt_toReal_rnDeriv_smul_ae_eq (Lp.coeFn_smul c g)).trans (.of_forall fun x ↦ ?_)
-    simp only [Pi.smul_apply, smul_comm c]
+    exact smul_comm _ c (g x)
   norm_map' g :=
     (Lp.norm_toLp _ ((Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff h).2 (Lp.memLp g))).trans <| by
       rw [Lp.norm_def, Measure.eLpNorm_sqrt_toReal_rnDeriv_smul h]
@@ -78,8 +78,7 @@ def rnDerivL2IsometryEquiv (h : ν ≪ μ) (h' : μ ≪ ν) : Lp E 2 ν ≃ₗ�
   (castLpₗᵢ ((Measure.withDensity_rnDeriv_eq ν μ h).symm.trans
       (withDensity_congr_ae (Measure.ofReal_toReal_rnDeriv ν μ).symm))).trans
     (weightL2Isometry 𝕜 μ (fun x ↦ (ν.rnDeriv μ x).toReal)
-      (by filter_upwards [Measure.rnDeriv_pos' h', Measure.rnDeriv_lt_top ν μ] with x hx hx'
-          exact ENNReal.toReal_pos hx.ne' hx'.ne)
+      (Measure.toReal_rnDeriv_pos' h')
       (Measure.measurable_rnDeriv ν μ).ennreal_toReal.aemeasurable)
 
 /-- As a map, the unitary of two equivalent measures is `TauCeti.rnDerivL2Isometry`. -/
@@ -88,9 +87,9 @@ theorem rnDerivL2IsometryEquiv_apply (h : ν ≪ μ) (h' : μ ≪ ν) (g : Lp E 
     rnDerivL2IsometryEquiv 𝕜 h h' g = rnDerivL2Isometry 𝕜 h g := by
   refine Lp.ext ?_
   rw [rnDerivL2IsometryEquiv, LinearIsometryEquiv.trans_apply]
-  filter_upwards [coeFn_weightL2Isometry 𝕜 μ (fun x ↦ (ν.rnDeriv μ x).toReal) _ _ _,
-    coeFn_rnDerivL2Isometry 𝕜 h g] with x hx hx'
-  rw [hx, hx', coeFn_castLpₗᵢ]
+  refine (coeFn_weightL2Isometry 𝕜 μ _ _ _ _).trans ?_
+  filter_upwards [coeFn_rnDerivL2Isometry 𝕜 h g] with x hx
+  rw [hx, coeFn_castLpₗᵢ]
 
 /-- The inverse of the unitary of two equivalent measures divides by `√(dν/dμ)`. -/
 theorem coeFn_rnDerivL2IsometryEquiv_symm (h : ν ≪ μ) (h' : μ ≪ ν) (f : Lp E 2 μ) :
@@ -98,9 +97,8 @@ theorem coeFn_rnDerivL2IsometryEquiv_symm (h : ν ≪ μ) (h' : μ ≪ ν) (f : 
       fun x ↦ (√(ν.rnDeriv μ x).toReal)⁻¹ • f x := by
   rw [rnDerivL2IsometryEquiv, LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply,
     castLpₗᵢ_symm]
-  filter_upwards [coeFn_weightL2Isometry_symm 𝕜 μ (fun x ↦ (ν.rnDeriv μ x).toReal) _ _ f]
-    with x hx
-  rw [coeFn_castLpₗᵢ, hx]
+  exact (Filter.EventuallyEq.of_eq (funext (coeFn_castLpₗᵢ _ _))).trans
+    (coeFn_weightL2Isometry_symm 𝕜 μ _ _ _ f)
 
 end Equiv
 
@@ -125,7 +123,8 @@ private theorem exists_rnDerivL2Isometry_eq_indicator (h : ν ≪ μ) (f : Lp E 
     · rw [Set.indicator_of_mem (by exact h0), smul_inv_smul₀ (mt hx.1 h0)]
   have hmem : MemLp (fun x ↦ (√(ν.rnDeriv μ x).toReal)⁻¹ • f x) 2 ν :=
     (Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff h).1 <| .ae_eq hind.symm <|
-      (Lp.memLp f).indicator (Measure.measurable_rnDeriv ν μ (measurableSet_singleton 0).compl)
+      (Lp.memLp f).indicator
+        (Measure.measurable_rnDeriv ν μ (measurableSet_singleton 0).compl).nullMeasurableSet
   exact ⟨hmem.toLp _, hmem.coeFn_toLp, (coeFn_rnDerivL2Isometry 𝕜 h _).trans <|
     (h.sqrt_toReal_rnDeriv_smul_ae_eq hmem.coeFn_toLp).trans hind⟩
 

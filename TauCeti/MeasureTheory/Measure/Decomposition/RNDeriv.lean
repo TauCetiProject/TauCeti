@@ -51,7 +51,8 @@ For `μ ≪ ν` and a threshold `C`, splitting a set at the level `C` of `dμ/d�
 * `MeasureTheory.Measure.ofReal_toReal_rnDeriv`: `ENNReal.ofReal ∘ (μ.rnDeriv ν ·).toReal`
   agrees `ν`-almost everywhere with `μ.rnDeriv ν` for σ-finite `μ`.
 * `MeasureTheory.Measure.toReal_rnDeriv_pos`: `0 < (μ.rnDeriv ν ·).toReal` holds `μ`-almost
-  everywhere when `μ ≪ ν`.
+  everywhere when `μ ≪ ν`; `MeasureTheory.Measure.toReal_rnDeriv_pos'` is the same for
+  `(ν.rnDeriv μ ·).toReal`.
 * `MeasureTheory.Measure.memLp_two_sqrt_toReal_rnDeriv`: `√(dμ/dν) ∈ L²(ν)` for finite `μ`.
 * `MeasureTheory.Measure.eLpNorm_sqrt_toReal_rnDeriv_smul`:
   `‖√(dν/dκ) • f‖_{L²(κ)} = ‖f‖_{L²(ν)}` for `ν ≪ κ`;
@@ -98,6 +99,13 @@ is positive `μ`-almost everywhere. -/
 theorem toReal_rnDeriv_pos {μ ν : Measure α} [HaveLebesgueDecomposition μ ν] [SigmaFinite μ]
     (hμν : μ ≪ ν) : ∀ᵐ x ∂μ, 0 < (μ.rnDeriv ν x).toReal := by
   filter_upwards [rnDeriv_pos hμν, hμν.ae_le (rnDeriv_lt_top μ ν)] with x h0 htop
+  exact ENNReal.toReal_pos h0.ne' htop.ne
+
+/-- For σ-finite measures `μ ≪ ν`, the real Radon–Nikodym derivative `(ν.rnDeriv μ ·).toReal` of `ν`
+with respect to `μ` is positive `μ`-almost everywhere. -/
+theorem toReal_rnDeriv_pos' {μ ν : Measure α} [HaveLebesgueDecomposition ν μ] [SigmaFinite μ]
+    [SigmaFinite ν] (hμν : μ ≪ ν) : ∀ᵐ x ∂μ, 0 < (ν.rnDeriv μ x).toReal := by
+  filter_upwards [rnDeriv_pos' hμν, rnDeriv_lt_top ν μ] with x h0 htop
   exact ENNReal.toReal_pos h0.ne' htop.ne
 
 /-- The square root of the real Radon–Nikodym derivative is measurable. -/

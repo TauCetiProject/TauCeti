@@ -31,11 +31,14 @@ theorem trim_prod (hm : m ≤ mα) (hm' : m' ≤ mβ) [SigmaFinite (μ.trim hm)]
     (μ.prod ν).trim (MeasurableSpace.prod_mono hm hm') =
       @Measure.prod α β m m' (μ.trim hm) (ν.trim hm') := by
   have := SigmaFinite.of_trim (μ := ν) hm'
-  letI := m
-  letI := m'
-  exact (Measure.prod_eq (μ := μ.trim hm) (ν := ν.trim hm') fun s t hs ht ↦ by
+  have h (s : Set α) (t : Set β) (hs : MeasurableSet[m] s) (ht : MeasurableSet[m'] t) :
+      (μ.prod ν).trim (MeasurableSpace.prod_mono hm hm') (s ×ˢ t) =
+        μ.trim hm s * ν.trim hm' t := by
     rw [trim_measurableSet_eq _ (hs.prod ht), trim_measurableSet_eq hm hs,
-      trim_measurableSet_eq hm' ht, Measure.prod_prod]).symm
+      trim_measurableSet_eq hm' ht, Measure.prod_prod]
+  let := m
+  let := m'
+  exact (Measure.prod_eq h).symm
 
 /-- If `μ` is σ-finite on `m` and `ν` on `m'`, then `μ ⊗ ν` is σ-finite on `m ⊗ m'`. -/
 theorem sigmaFinite_trim_prod (hm : m ≤ mα) (hm' : m' ≤ mβ) [SigmaFinite (μ.trim hm)]
