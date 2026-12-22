@@ -18,9 +18,9 @@ import TauCeti.CategoryTheory.Subfunctor.Basic
 
 * `CategoryTheory.Subfunctor.isPushout_preimage`: for `u : V' ⟶ Y` injective off `u⁻¹ U`, the
   square of `u⁻¹ U ⟶ V'`, `U ⟶ range u ⊔ U` and the maps induced by `u` is a pushout.
-* `CategoryTheory.Subfunctor.exists_extension_sup_range`: under the same injectivity hypothesis,
-  a map on `U` compatible with a map on the source of `u` extends to any subfunctor `W` with
-  `U ≤ W ≤ U ⊔ range u`.
+* `CategoryTheory.Subfunctor.exists_extension_of_le_sup_range`: under the same injectivity
+  hypothesis, a map on `U` compatible with a map on the source of `u` extends to any subfunctor `W`
+  with `U ≤ W ≤ U ⊔ range u`.
 
 ## References
 
@@ -56,7 +56,7 @@ theorem CategoryTheory.Subfunctor.isPushout_preimage {C : Type u} [Category.{v} 
 /-- A map on a subfunctor `U` extends to any subfunctor between `U` and `U ⊔ range u` if
 it agrees with a map on the source of `u` along the preimage of `U`, and `u` is pointwise
 injective outside that preimage. -/
-lemma CategoryTheory.Subfunctor.exists_extension_sup_range {J : Type u} [Category.{v} J]
+lemma CategoryTheory.Subfunctor.exists_extension_of_le_sup_range {J : Type u} [Category.{v} J]
     {Y V Z : Functor J (Type w)} (U : Subfunctor Y) {W : Subfunctor Y} (u : V ⟶ Y)
     (hu : ∀ d, Set.InjOn (u.app d) ((U.preimage u).obj d)ᶜ)
     (hUW : U ≤ W) (hW : W ≤ U ⊔ range u) (g : U.toFunctor ⟶ Z) (ψ : V ⟶ Z)

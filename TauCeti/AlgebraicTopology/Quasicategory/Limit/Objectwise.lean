@@ -6,16 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.Limit.Basic
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
-public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Prism
 import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
-import TauCeti.AlgebraicTopology.Quasicategory.TerminalVertex
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
-import TauCeti.AlgebraicTopology.SimplicialSet.Product
-import TauCeti.CategoryTheory.Monoidal.Closed.Swap
-import TauCeti.CategoryTheory.Subfunctor.Basic
-import TauCeti.CategoryTheory.Subfunctor.Pushout
+import TauCeti.AlgebraicTopology.Quasicategory.Limit.ConeExtension
+import TauCeti.AlgebraicTopology.SimplicialSet.RelativeExtension
 
 /-!
 # Objectwise limits in functor quasicategories
@@ -23,20 +16,17 @@ import TauCeti.CategoryTheory.Subfunctor.Pushout
 A cone in a functor quasicategory `Fun(S, C)` whose value at every vertex of `S` is a limit cone
 in `C` is a limit cone (`SSet.slice.isLimit_of_forall_evalAt`).
 
-It follows from an extension lemma for prisms on joins
-(`SSet.slice.IsLimit.exists_extension_unionProd`). Let `n` and `m` be natural numbers that are
-not both zero. A map to a quasicategory `C` from the union of `(∂Δ[n] ⋆ K) × Δ[m]` and
-`(Δ[n] ⋆ K) × ∂Δ[m]` extends to `(Δ[n] ⋆ K) × Δ[m]` as soon as its restriction to the corner
-`({n} ⋆ K) × {m}` is a limit cone. The prism is filtered by `SSet.join.prism.stage`. Every
-piece but the last is attached along the pushout-join of a monomorphism with the left anodyne
-inclusion `K × Λ[j, 0] ⟶ K × Δ[j]`, so the attaching inclusion is inner anodyne. The last piece
-is attached along `(∂(Δ[n] × Δ[m])) ⋆ (K × Δ[0])`. Extending
-across it is a lifting problem in the slice over `K × Δ[0]`. Every new simplex of
-`Δ[n] × Δ[m]` ends at the corner `(n, m)`, where the cone is terminal.
+It follows from the extension lemma for prisms on joins
+`SSet.slice.IsLimit.exists_extension_unionProd`: for natural numbers `n` and `m` that are not both
+zero, a map to a quasicategory `C` from the union of `(∂Δ[n] ⋆ K) × Δ[m]` and `(Δ[n] ⋆ K) × ∂Δ[m]`
+extends to `(Δ[n] ⋆ K) × Δ[m]` as soon as its restriction to the corner `({n} ⋆ K) × {m}` is a
+limit cone.
 
 For `n ≥ 1` the lemma fills, simplex by simplex of `S`, the boundaries of the slice over a
 diagram in `Fun(S, C)` that end at the given cone. This is the terminal vertex criterion
-`SSet.isTerminalVertex_iff_last_vertex`.
+`SSet.isTerminalVertex_iff_last_vertex`. The cellwise lifting argument adapts the proofs of
+`SSet.isTerminalVertex_of_forall_evalAt`, the analogous result for terminal vertices, and of
+`SSet.exists_lift_pre_boundary_of_isTerminalVertex`.
 
 ## References
 
@@ -51,159 +41,9 @@ open CategoryTheory Limits Simplicial MonoidalCategory MonoidalClosed CartesianM
 
 namespace SSet
 
-open Subcomplex
+open Subcomplex join join.prism
 
-variable {C K : SSet.{u}}
-
-section Extension
-
-open join join.prism
-
-/-- Every piece of the prism filtration but the last is attached along an inner anodyne map. -/
-private lemma exists_extension_stage_succ [C.Quasicategory] {X : SSet.{u}} (A : X.Subcomplex)
-    {m i j : ℕ} (hj : 0 < j) (hm : i + j = m) (g : (stage A K m i : SSet) ⟶ C) :
-    ∃ g' : (stage A K m (i + 1) : SSet) ⟶ C,
-      Subfunctor.homOfLe (stage_mono A K m i.le_succ) ≫ g' = g := by
-  subst hm
-  have hpre := preimage_stage_piece A K i j hj
-  set A' := unionProd A ∂Δ[i]
-  set B' := (⊤ : K.Subcomplex).prod Λ[j, 0]
-  have hle : range ((unionJoin A' B').ι ≫ piece X K i j) ≤ stage A K (i + j) i := by
-    rw [range_comp, image_le_iff, hpre]
-    exact (Subfunctor.range_ι _).le
-  have hlift : HasLiftingProperty (unionJoin A' B').ι (terminal.from C) :=
-    (slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout A'.ι B'.ι _
-      (unionJoin.isPushout A' B') (unionJoin.ι₁_ι A' B') (unionJoin.ι₂_ι A' B')).1 fun σ ↦
-        slice.rlp_restrictionMap B'.ι (leftAnodyneExtensions_top_prod_ι K _
-          (leftAnodyneExtensions.horn_ι (Fin.lt_def.2 (by simpa using hj)))) _ σ A'.ι
-          (MorphismProperty.monomorphisms.infer_property _)
-  have sq : CommSq (Subcomplex.lift _ hle ≫ g) (unionJoin A' B').ι (terminal.from C)
-      (terminal.from _) := ⟨terminal.hom_ext _ _⟩
-  refine Subfunctor.exists_extension_sup_range _ (piece X K i j)
-    (fun d ↦ ((mono_iff_injective ((piece X K i j).app d)).1 inferInstance).injOn)
-    (stage_mono A K _ i.le_succ)
-    (stage_succ A K i j).le g sq.lift fun d x hx ↦ ?_
-  have hx' : x ∈ (unionJoin A' B').obj d := by rw [← hpre]; exact hx
-  have hfac := ConcreteCategory.congr_hom (NatTrans.congr_app sq.fac_left d) ⟨x, hx'⟩
-  have hlift' : (Subcomplex.lift _ hle).app d ⟨x, hx'⟩ = ⟨(piece X K i j).app d x, hx⟩ :=
-    Subtype.ext ((Subcomplex.lift_app_coe _ hle _).trans (by simp))
-  rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, hlift'] at hfac
-  rw [← hfac]
-  simp
-
-/-- The last piece of the prism filtration sends the corner `(n, m)`, joined with `K × Δ[0]`, to
-the corner `({n} ⋆ K) × {m}` of the prism. -/
-private lemma map_cornerVertex_piece {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (K : SSet.{u}) :
-    map (yonedaEquiv.symm (boundary.cornerVertex hnm) ≫ (unionProd ∂Δ[n] ∂Δ[m]).ι)
-        (lift (𝟙 K) (stdSimplex.isTerminalObj₀.from K)) ≫ piece Δ[n] K m 0 =
-      lastCorner hnm K ≫ (unionProd _ _).ι := by
-  have hx : yonedaEquiv.symm (boundary.cornerVertex hnm) ≫ (unionProd ∂Δ[n] ∂Δ[m]).ι =
-      const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm (Fin.last n)) ≫
-        lift (𝟙 Δ[n]) (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) := by
-    rw [yonedaEquiv_symm_zero, const_comp, comp_lift, Category.comp_id, comp_const]
-    -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
-    refine (congrArg const (boundary.cornerVertex_val hnm)).trans ?_
-    exact CartesianMonoidalCategory.hom_ext _ _ rfl rfl
-  rw [hx, ← Category.id_comp (CartesianMonoidalCategory.lift (𝟙 K) _), map_comp_assoc,
-    map_last_piece_last, lastCorner_ι, comp_lift, comp_const]
-  -- Composing the constant time map with the left corner map is definitionally constant
-  -- at that time. The two resulting Cartesian lifts coincide.
-  rfl
-
-/-- The last piece of the prism filtration is attached along the join of the boundary of
-`Δ[n] × Δ[m]` with `K × Δ[0]`. A map on the preceding stage extends across it when the
-restriction to the corner `({n} ⋆ K) × {m}` is a limit cone. -/
-private lemma exists_extension_stage_last {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0)
-    {p : K ⟶ C} {c : (slice p) _⦋0⦌} (hc : slice.IsLimit p c) (g : (stage ∂Δ[n] K m m : SSet) ⟶ C)
-    (hcg : (slice.objEquiv c).val =
-      lastCorner hnm K ≫ Subfunctor.homOfLe (le_stage ∂Δ[n] K m m) ≫ g) :
-    ∃ g' : (stage ∂Δ[n] K m (m + 1) : SSet) ⟶ C,
-      Subfunctor.homOfLe (stage_mono ∂Δ[n] K m m.le_succ) ≫ g' = g := by
-  have hpre := preimage_stage_piece_last ∂Δ[n] K m
-  set A' := unionProd ∂Δ[n] ∂Δ[m]
-  have hle : range (map A'.ι (𝟙 (K ⊗ Δ[0])) ≫ piece Δ[n] K m 0) ≤ stage ∂Δ[n] K m m := by
-    rw [range_comp, image_le_iff, hpre]
-  -- The restriction of `g` to the attaching locus, as a family of cones over `K × Δ[0]`.
-  let τ : join (A' : SSet) (K ⊗ Δ[0]) ⟶ C := Subcomplex.lift _ hle ≫ g
-  let F : (A' : SSet) ⟶ slice (join.inr _ _ ≫ τ) := slice.homEquiv.symm ⟨τ, rfl⟩
-  let x := boundary.cornerVertex hnm
-  -- The cone of `F` at the corner is `c`, up to the isomorphism `K ≅ K × Δ[0]`.
-  let iK : K ⟶ K ⊗ Δ[0] := lift (𝟙 K) (stdSimplex.isTerminalObj₀.from K)
-  have : IsIso iK := ⟨⟨fst _ _, by simp [iK], CartesianMonoidalCategory.hom_ext _ _ (by simp [iK])
-    (stdSimplex.isTerminalObj₀.hom_ext _ _)⟩⟩
-  have hval : map (𝟙 Δ[0]) iK ≫ (slice.objEquiv (F.app _ x)).val = (slice.objEquiv c).val := by
-    rw [slice.homEquiv_symm_app_coe, hcg, ← Category.assoc, ← map_comp]
-    simp only [Category.id_comp, Category.comp_id, τ, ← Category.assoc]
-    congr 1
-    rw [← cancel_mono (stage ∂Δ[n] K m m).ι]
-    simp only [Category.assoc, Subcomplex.lift_ι, Subfunctor.homOfLe_ι]
-    rw [← map_comp_assoc, Category.comp_id]
-    exact map_cornerVertex_piece hnm K
-  have hp : iK ≫ (join.inr _ _ ≫ τ) ≫ 𝟙 C = p := by
-    rw [Category.comp_id, ← (slice.objEquiv c).property, ← hval, join.inr_map_assoc,
-      (slice.objEquiv (F.app _ x)).property]
-  have hFx : (slice.map iK (𝟙 C) hp).app _ (F.app _ x) = c :=
-    slice.objEquiv.injective (Subtype.ext (by rw [slice.objEquiv_map_app_coe,
-      Category.comp_id, hval]))
-  -- Extend the family of cones over `Δ[n] × Δ[m]`, and glue the extension to `g`.
-  obtain ⟨G, hG⟩ := exists_extension_unionProd_of_isTerminalVertex F
-    (boundary.cornerVertex_val hnm)
-    ((slice.isLimit_iff _).1 ((slice.isLimit_map_iff_of_isIso iK (𝟙 C) hp _).1 (hFx ▸ hc)))
-  refine Subfunctor.exists_extension_sup_range _ (piece Δ[n] K m 0)
-    (fun d ↦ ((mono_iff_injective ((piece Δ[n] K m 0).app d)).1 inferInstance).injOn)
-    (stage_mono _ K _ m.le_succ)
-    (stage_succ ∂Δ[n] K m 0).le g (slice.homEquiv G).val fun d y hy ↦ ?_
-  have hy' : y ∈ (range (map A'.ι (𝟙 (K ⊗ Δ[0])))).obj d := by rw [← hpre]; exact hy
-  obtain ⟨z, rfl⟩ := hy'
-  have h := congrArg (fun F ↦ (slice.homEquiv F).val) hG
-  simp only [slice.homEquiv_comp_coe] at h
-  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app, h, Equiv.apply_symm_apply]
-  -- Unfolding τ, Subcomplex.lift sends the simplex to the value of the piece map
-  -- equipped with the proof of membership in the preceding stage.
-  rfl
-
-/-- **Extension of prisms over a limit cone.** Let `C` be a quasicategory, and let `n` and `m`
-be natural numbers that are not both zero. A map to `C` from the union of `(∂Δ[n] ⋆ K) × Δ[m]`
-and `(Δ[n] ⋆ K) × ∂Δ[m]` extends to `(Δ[n] ⋆ K) × Δ[m]` when its restriction to the corner
-`({n} ⋆ K) × {m}` is a limit cone. -/
-theorem slice.IsLimit.exists_extension_unionProd [C.Quasicategory] {n m : ℕ}
-    (hnm : n ≠ 0 ∨ m ≠ 0) (f : (unionProd (range (join.map ∂Δ[n].ι (𝟙 K))) ∂Δ[m] : SSet) ⟶ C)
-    {p : K ⟶ C} {c : (slice p) _⦋0⦌} (hc : slice.IsLimit p c)
-    (hcf : (slice.objEquiv c).val = lastCorner hnm K ≫ f) :
-    ∃ g : join Δ[n] K ⊗ Δ[m] ⟶ C, (unionProd _ _).ι ≫ g = f := by
-  have key : ∀ i ≤ m + 1, ∃ g : (stage ∂Δ[n] K m i : SSet) ⟶ C,
-      Subfunctor.homOfLe (le_stage ∂Δ[n] K m i) ≫ g = f := by
-    intro i hi
-    induction i with
-    | zero =>
-      refine ⟨Subfunctor.homOfLe (stage_zero ∂Δ[n] K m).le ≫ f, ?_⟩
-      have hid : Subfunctor.homOfLe (le_refl (unionProd (range (join.map ∂Δ[n].ι (𝟙 K))) ∂Δ[m])) =
-          𝟙 _ := by
-        rw [← cancel_mono (Subfunctor.ι _), Subfunctor.homOfLe_ι, Category.id_comp]
-      rw [← Category.assoc, Subfunctor.homOfLe_comp_homOfLe, hid, Category.id_comp]
-    | succ i ih =>
-      obtain ⟨g, hg⟩ := ih (by omega)
-      obtain hi | rfl := Nat.lt_or_eq_of_le (Nat.le_of_succ_le_succ hi)
-      · obtain ⟨g', hg'⟩ := exists_extension_stage_succ ∂Δ[n] (j := m - i) (by omega)
-          (by omega) g
-        exact ⟨g', by rw [← hg, ← hg', ← Category.assoc, Subfunctor.homOfLe_comp_homOfLe]⟩
-      · obtain ⟨g', hg'⟩ := exists_extension_stage_last hnm hc g (by rw [hcf, hg])
-        exact ⟨g', by rw [← hg, ← hg', ← Category.assoc, Subfunctor.homOfLe_comp_homOfLe]⟩
-  obtain ⟨g, hg⟩ := key (m + 1) le_rfl
-  refine ⟨(topIso _).inv ≫ Subfunctor.homOfLe (stage_last ∂Δ[n] K m).ge ≫ g, ?_⟩
-  have h : (unionProd _ _).ι ≫ (topIso _).inv ≫ Subfunctor.homOfLe (stage_last ∂Δ[n] K m).ge =
-      Subfunctor.homOfLe (le_stage ∂Δ[n] K m (m + 1)) := by
-    rw [← cancel_mono (Subfunctor.ι _)]
-    simp
-  rw [reassoc_of% h, hg]
-
-end Extension
-
-section Objectwise
-
-open join join.prism
-
-variable {S : SSet.{u}}
+variable {C K S : SSet.{u}}
 
 /-- A boundary lifting problem against the restriction
 `Fun(Δ[n + 1] ⋆ K, C) ⟶ Fun(∂Δ[n + 1] ⋆ K, C)` is an extension problem for a prism. It has a
@@ -220,20 +60,21 @@ private lemma exists_lift_pre_join_boundary [C.Quasicategory] {n m : ℕ}
     ∃ l, ∂Δ[m].ι ≫ l = t ∧ l ≫ (pre (join.map ∂Δ[n + 1].ι (𝟙 K))).app C = b := by
   let R := range (join.map ∂Δ[n + 1].ι (𝟙 K))
   let e := toRange (join.map ∂Δ[n + 1].ι (𝟙 K))
-  have sq := unionProd.isPushout R ∂Δ[m]
-  have hw : R.ι ▷ (∂Δ[m] : SSet) ≫ uncurry t =
-      (R : SSet) ◁ ∂Δ[m].ι ≫ inv e ▷ Δ[m] ≫ uncurry b := by
-    rw [← cancel_epi (e ▷ (∂Δ[m] : SSet)), ← comp_whiskerRight_assoc, toRange_ι,
-      ← uncurry_pre_app, w, uncurry_natural_left, whisker_exchange_assoc]
-    simp [← comp_whiskerRight_assoc]
-  obtain ⟨g, hg⟩ := hd.exists_extension_unionProd (Or.inl n.succ_ne_zero) (sq.desc _ _ hw) (by
-    rw [hdv, ihomObj₀Equiv_app, lastCorner_succ_left, yonedaEquiv_symm_zero]
-    simp [lift_whiskerRight_assoc, comp_lift_assoc])
-  refine ⟨curry g, ?_, ?_⟩
-  · rw [← curry_natural_left, ← unionProd.ι₁_ι_assoc, hg, sq.inl_desc, curry_uncurry]
-  · rw [curry_pre_app, ← toRange_ι (join.map ∂Δ[n + 1].ι (𝟙 K)), comp_whiskerRight_assoc,
-      ← unionProd.ι₂_ι_assoc, hg, sq.inr_desc]
-    simp [← comp_whiskerRight_assoc]
+  have hpre : (pre (join.map ∂Δ[n + 1].ι (𝟙 K))).app C = (pre R.ι).app C ≫ (pre e).app C := by
+    rw [← NatTrans.comp_app, ← pre_map, toRange_ι]
+  -- Restrict `b` along the isomorphism `e` from `∂Δ[n + 1] ⋆ K` to its image `R`.
+  obtain ⟨l, h₁, h₂⟩ := exists_lift_pre_of_exists_extension_unionProd R ∂Δ[m] t
+    (b ≫ (pre (inv e)).app C)
+    (by
+      rw [← reassoc_of% w, hpre, Category.assoc, ← NatTrans.comp_app, ← pre_map,
+        IsIso.inv_hom_id, pre_id, NatTrans.id_app, Category.comp_id])
+    fun f _ hf ↦ hd.exists_extension_unionProd (Or.inl n.succ_ne_zero) f (by
+      rw [hdv, ihomObj₀Equiv_app, corner_succ_left, yonedaEquiv_symm_zero, Category.assoc, hf,
+        uncurry_pre_app]
+      simp [e, lift_whiskerRight_assoc, comp_lift_assoc])
+  refine ⟨l, h₁, ?_⟩
+  rw [hpre, reassoc_of% h₂, ← NatTrans.comp_app, ← pre_map, IsIso.hom_inv_id, pre_id,
+    NatTrans.id_app, Category.comp_id]
 
 /-- **Limits in functor quasicategories are detected objectwise.** Let `C` be a quasicategory and
 `p : K ⟶ Fun(S, C)` a diagram. A cone over `p` whose image under evaluation at every vertex `s`
@@ -275,19 +116,16 @@ theorem slice.isLimit_of_forall_evalAt [C.Quasicategory] {p : K ⟶ (ihom S).obj
 
 /-- Over an empty simplicial set `S`, every cone in `Fun(S, C)` is a limit cone: `Fun(S, C)` is a
 point. -/
-theorem slice.isLimit_of_not_nonempty (hS : ¬ S.Nonempty) {p : K ⟶ (ihom S).obj C}
-    (c : (slice p) _⦋0⦌) : IsLimit p c :=
-  isLimit_of_isTerminal p
+example (hS : ¬ S.Nonempty) {p : K ⟶ (ihom S).obj C} (c : (slice p) _⦋0⦌) : slice.IsLimit p c :=
+  slice.isLimit_of_isTerminal p
     (isTerminalTensorUnit.ofIso (powZero (isInitialOfNotNonempty hS)).symm) c
 
-/-- For `S = Δ[0]`, a cone in `Fun(Δ[0], C)` is a limit cone exactly when its value is a limit
-cone in `C`: evaluation at the vertex is an isomorphism `Fun(Δ[0], C) ≅ C`. -/
-theorem slice.isLimit_map_evalAt_iff_of_stdSimplex_zero {p : K ⟶ (ihom Δ[0]).obj C}
-    (x : Δ[0] _⦋0⦌) (c : (slice p) _⦋0⦌) :
-    IsLimit (p ≫ evalAt x C) ((map (𝟙 K) (evalAt x C) (Category.id_comp _)).app _ c) ↔
-      IsLimit p c :=
-  isLimit_map_iff_of_isIso _ _ _ c
-
-end Objectwise
+/-- For a terminal simplicial set `S`, such as `Δ[0]`, a cone in `Fun(S, C)` is a limit cone
+exactly when its value is a limit cone in `C`: evaluation at the vertex is an isomorphism. -/
+example (hS : IsTerminal S) {p : K ⟶ (ihom S).obj C} (x : S _⦋0⦌) (c : (slice p) _⦋0⦌) :
+    slice.IsLimit (p ≫ evalAt x C)
+      ((slice.map (𝟙 K) (evalAt x C) (Category.id_comp _)).app _ c) ↔ slice.IsLimit p c :=
+  have := isIso_evalAt_of_isTerminal hS x C
+  slice.isLimit_map_iff_of_isIso _ _ _ c
 
 end SSet

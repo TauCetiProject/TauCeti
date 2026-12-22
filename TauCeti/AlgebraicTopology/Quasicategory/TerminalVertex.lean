@@ -83,7 +83,8 @@ lemma isTerminalVertex_iff_last_vertex (x : X _⦋0⦌) :
 open MonoidalCategory Subcomplex in
 /-- A map from the boundary `∂Δ[n] × Δ[m] ∪ Δ[n] × ∂Δ[m]` of `Δ[n] × Δ[m]` that sends the corner
 `(n, m)` to a terminal vertex extends to `Δ[n] × Δ[m]`: every simplex outside the boundary
-projects onto both factors, so its last vertex is the corner. -/
+projects onto both factors, so its last vertex is the corner. The argument applies the one for a
+single factor in `SSet.exists_lift_pre_boundary_of_isTerminalVertex` to both coordinates. -/
 lemma exists_extension_unionProd_of_isTerminalVertex {D : SSet.{u}} {n m : ℕ}
     (F : (unionProd ∂Δ[n] ∂Δ[m] : SSet) ⟶ D) {x : (unionProd ∂Δ[n] ∂Δ[m] : SSet) _⦋0⦌}
     (hx : x.val = (stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)))

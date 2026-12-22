@@ -16,7 +16,7 @@ For any limiting fan of simplicial sets, its projections detect equality of simp
 existence of simplices satisfying componentwise predicates, and extension of boundaries
 with a prescribed vertex. We also identify the union product with the empty left
 subcomplex as the product of the whole left factor with the right subcomplex, and
-define the last corner `SSet.boundary.cornerVertex` of the boundary of `Δ[n] × Δ[m]`.
+define the corners `SSet.boundary.cornerVertex` of the boundary of `Δ[n] × Δ[m]`.
 -/
 
 public section
@@ -36,21 +36,22 @@ lemma Subcomplex.unionProd_bot_left {X Y : SSet.{u}} (B : Y.Subcomplex) :
   rw [mem_unionProd_iff, prod_obj, Set.mem_prod]
   simp
 
-/-- The corner `(n, m)` of `Δ[n] × Δ[m]`, as a vertex of the boundary
+/-- The corner `(i, j)` of `Δ[n] × Δ[m]`, as a vertex of the boundary
 `Δ[n] × ∂Δ[m] ∪ ∂Δ[n] × Δ[m]`. It lies there unless `n` and `m` are both zero. -/
-def boundary.cornerVertex {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) :
+def boundary.cornerVertex {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (i : Fin (n + 1)) (j : Fin (m + 1)) :
     (Subcomplex.unionProd ∂Δ[n] ∂Δ[m] : SSet.{u}) _⦋0⦌ :=
-  ⟨(stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)), by
+  ⟨(stdSimplex.obj₀Equiv.symm i, stdSimplex.obj₀Equiv.symm j), by
     rw [Subcomplex.mem_unionProd_iff]
     rcases hnm with hn | hm
     · exact Or.inr (by rw [boundary_obj_eq_univ 0 n (Nat.pos_of_ne_zero hn)]; trivial)
     · exact Or.inl (by rw [boundary_obj_eq_univ 0 m (Nat.pos_of_ne_zero hm)]; trivial)⟩
 
-/-- The underlying vertex of `SSet.boundary.cornerVertex` is the pair of last vertices. -/
+/-- The underlying vertex of `SSet.boundary.cornerVertex` is the given pair of vertices. -/
 @[simp]
-lemma boundary.cornerVertex_val {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) :
-    (cornerVertex.{u} hnm).val =
-      (stdSimplex.obj₀Equiv.symm (Fin.last n), stdSimplex.obj₀Equiv.symm (Fin.last m)) :=
+lemma boundary.cornerVertex_val {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (i : Fin (n + 1))
+    (j : Fin (m + 1)) :
+    (cornerVertex.{u} hnm i j).val =
+      (stdSimplex.obj₀Equiv.symm i, stdSimplex.obj₀Equiv.symm j) :=
   (rfl)
 
 variable {ι : Type v} {X : ι → SSet.{u}} {F : Fan X}

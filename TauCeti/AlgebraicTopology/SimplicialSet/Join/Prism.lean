@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplexCategory.Subinterval
-public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
+public import TauCeti.AlgebraicTopology.SimplicialSet.Product
 
 /-!
 # Simplicial prisms on joins
@@ -25,8 +25,10 @@ For the last piece the intersection is `(A × Δ[m] ∪ X × ∂Δ[m]) ⋆ (Y ×
   `Y × Λ[j, 0]` when `j > 0`.
 * `preimage_stage_piece_last` computes the attaching subcomplex for `j = 0`.
 * `inr_piece_last` and `map_last_piece_last` identify the restrictions at the last corner.
-* `lastCorner` is the inclusion of the cone at the last vertex of each standard simplex, and
-  `lastCorner_succ_left` factors it through `(∂Δ[n + 1] ⋆ K) × Δ[m]`.
+* `corner` is the inclusion of the corner `({i} ⋆ K) × {j}` in the relative boundary of
+  `(Δ[n] ⋆ K) × Δ[m]`. It factors through `(∂Δ[n] ⋆ K) × Δ[m]` for positive `n`
+  (`corner_succ_left`), and through `(Δ[n] ⋆ K) × ∂Δ[m]` for positive `m` (`corner_succ_right`).
+* `map_cornerVertex_piece` identifies the corners at the last time in the last piece.
 -/
 
 public section
@@ -535,58 +537,98 @@ lemma map_last_piece_last (X Y : SSet.{u}) (m : ℕ) :
       simp [TauCeti.SimplexCategory.subinterval_zero_eq_id]
     · simp
 
-/-- When `n` is positive, the corner factors through `(∂Δ[n] ⋆ K) × Δ[m]`. -/
-private lemma lastCornerMap_eq_ι₂ (n m : ℕ) (K : SSet.{u}) :
-    lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm (Fin.last (n + 1)))) (𝟙 K))
-        (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) =
-      (lift (map (const (X := Δ[0]) (boundary.vertex n (Fin.last (n + 1)))) (𝟙 K) ≫
-        toRange (map ∂Δ[n + 1].ι (𝟙 K))) (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) ≫
+/-- When the first dimension is positive, the corner factors through `(∂Δ[n + 1] ⋆ K) × Δ[m]`. -/
+private lemma cornerMap_eq_comp_ι₂_ι (n m : ℕ) (i : Fin (n + 2)) (j : Fin (m + 1)) (K : SSet.{u}) :
+    lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm i)) (𝟙 K))
+        (const (stdSimplex.obj₀Equiv.symm j)) =
+      (lift (map (const (X := Δ[0]) (boundary.vertex n i)) (𝟙 K) ≫
+        toRange (map ∂Δ[n + 1].ι (𝟙 K))) (const (stdSimplex.obj₀Equiv.symm j)) ≫
         unionProd.ι₂ _ ∂Δ[m]) ≫ (unionProd _ ∂Δ[m]).ι := by
   rw [Category.assoc, unionProd.ι₂_ι, lift_whiskerRight, Category.assoc, toRange_ι, ← map_comp,
     const_comp, Category.id_comp]
   simp
 
-private lemma range_lastCornerMap_le {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (K : SSet.{u}) :
-    range (lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm (Fin.last n))) (𝟙 K))
-      (const (stdSimplex.obj₀Equiv.symm (Fin.last m)))) ≤
+/-- When the second dimension is positive, the corner factors through `(Δ[n] ⋆ K) × ∂Δ[m + 1]`. -/
+private lemma cornerMap_eq_comp_ι₁_ι (n m : ℕ) (i : Fin (n + 1)) (j : Fin (m + 2)) (K : SSet.{u}) :
+    lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm i)) (𝟙 K))
+        (const (stdSimplex.obj₀Equiv.symm j)) =
+      (lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm i)) (𝟙 K))
+        (const (boundary.vertex m j)) ≫
+        unionProd.ι₁ (range (map ∂Δ[n].ι (𝟙 K))) _) ≫ (unionProd _ _).ι := by
+  rw [Category.assoc, unionProd.ι₁_ι, lift_whiskerLeft, const_comp]
+  simp
+
+private lemma range_cornerMap_le {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (i : Fin (n + 1))
+    (j : Fin (m + 1)) (K : SSet.{u}) :
+    range (lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm i)) (𝟙 K))
+      (const (stdSimplex.obj₀Equiv.symm j))) ≤
       unionProd (range (map ∂Δ[n].ι (𝟙 K))) ∂Δ[m] := by
   rcases hnm with hn | hm
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    rw [lastCornerMap_eq_ι₂]
+    rw [cornerMap_eq_comp_ι₂_ι]
     exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-    have h : lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm (Fin.last n))) (𝟙 K))
-        (const (stdSimplex.obj₀Equiv.symm (Fin.last (m + 1)))) =
-        lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm (Fin.last n))) (𝟙 K))
-          (const (boundary.vertex m (Fin.last (m + 1)))) ≫
-          unionProd.ι₁ (range (map ∂Δ[n].ι (𝟙 K))) _ ≫ (unionProd _ _).ι := by
-      rw [unionProd.ι₁_ι, lift_whiskerLeft, const_comp]
-      simp
-    rw [h, ← Category.assoc]
+    rw [cornerMap_eq_comp_ι₁_ι]
     exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
 
-/-- The corner `({n} ⋆ K) × {m}` of the prism `(Δ[n] ⋆ K) × Δ[m]`, as a map to the union of
+/-- The corner `({i} ⋆ K) × {j}` of the prism `(Δ[n] ⋆ K) × Δ[m]`, as a map to the union of
 `(∂Δ[n] ⋆ K) × Δ[m]` and `(Δ[n] ⋆ K) × ∂Δ[m]`. It lands there unless `n` and `m` are both
 zero. -/
-noncomputable def lastCorner {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (K : SSet.{u}) :
+noncomputable def corner {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (i : Fin (n + 1)) (j : Fin (m + 1))
+    (K : SSet.{u}) :
     join Δ[0] K ⟶ (unionProd (range (map ∂Δ[n].ι (𝟙 K))) ∂Δ[m] : SSet) :=
-  Subcomplex.lift _ (range_lastCornerMap_le hnm K)
+  Subcomplex.lift _ (range_cornerMap_le hnm i j K)
 
 @[reassoc (attr := simp)]
-lemma lastCorner_ι {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (K : SSet.{u}) :
-    lastCorner hnm K ≫ (unionProd _ _).ι =
-      lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm (Fin.last n))) (𝟙 K))
-        (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) :=
+lemma corner_ι {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (i : Fin (n + 1)) (j : Fin (m + 1))
+    (K : SSet.{u}) :
+    corner hnm i j K ≫ (unionProd _ _).ι =
+      lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm i)) (𝟙 K))
+        (const (stdSimplex.obj₀Equiv.symm j)) :=
   Subcomplex.lift_ι _ _
 
-/-- For a positive first dimension, the corner of the prism lies in `(∂Δ[n + 1] ⋆ K) × Δ[m]`: it
-is the cone of the last vertex of `∂Δ[n + 1]`, at the last vertex of `Δ[m]`. -/
-lemma lastCorner_succ_left (n m : ℕ) (K : SSet.{u}) :
-    lastCorner (m := m) (Or.inl n.succ_ne_zero) K =
-      lift (map (const (X := Δ[0]) (boundary.vertex n (Fin.last (n + 1)))) (𝟙 K) ≫
-        toRange (map ∂Δ[n + 1].ι (𝟙 K))) (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) ≫
+/-- For a positive first dimension, the corner `(i, j)` of the prism lies in
+`(∂Δ[n + 1] ⋆ K) × Δ[m]`: it is the cone of the vertex `i` of `∂Δ[n + 1]`, at the vertex `j` of
+`Δ[m]`. -/
+lemma corner_succ_left (n m : ℕ) (i : Fin (n + 2)) (j : Fin (m + 1)) (K : SSet.{u}) :
+    corner (Or.inl n.succ_ne_zero) i j K =
+      lift (map (const (X := Δ[0]) (boundary.vertex n i)) (𝟙 K) ≫
+        toRange (map ∂Δ[n + 1].ι (𝟙 K))) (const (stdSimplex.obj₀Equiv.symm j)) ≫
         unionProd.ι₂ _ ∂Δ[m] := by
-  rw [← cancel_mono (unionProd _ _).ι, lastCorner_ι]
-  exact lastCornerMap_eq_ι₂ n m K
+  rw [← cancel_mono (unionProd _ _).ι, corner_ι]
+  exact cornerMap_eq_comp_ι₂_ι n m i j K
+
+/-- For a positive second dimension, the corner `(i, j)` of the prism lies in
+`(Δ[n] ⋆ K) × ∂Δ[m + 1]`: it is the cone of the vertex `i` of `Δ[n]`, at the vertex `j` of
+`∂Δ[m + 1]`. -/
+lemma corner_succ_right (n m : ℕ) (i : Fin (n + 1)) (j : Fin (m + 2)) (K : SSet.{u}) :
+    corner (Or.inr m.succ_ne_zero) i j K =
+      lift (map (const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm i)) (𝟙 K))
+        (const (boundary.vertex m j)) ≫ unionProd.ι₁ _ _ := by
+  rw [← cancel_mono (unionProd _ _).ι, corner_ι]
+  exact cornerMap_eq_comp_ι₁_ι n m i j K
+
+/-- The last piece of the prism filtration sends the corner `(i, m)` of `Δ[n] × Δ[m]`, joined with
+`K × Δ[0]`, to the corner `({i} ⋆ K) × {m}` of the prism. -/
+lemma map_cornerVertex_piece {n m : ℕ} (hnm : n ≠ 0 ∨ m ≠ 0) (i : Fin (n + 1)) (K : SSet.{u}) :
+    map (yonedaEquiv.symm (boundary.cornerVertex hnm i (Fin.last m)) ≫
+        (unionProd ∂Δ[n] ∂Δ[m]).ι)
+        (lift (𝟙 K) (stdSimplex.isTerminalObj₀.from K)) ≫ piece Δ[n] K m 0 =
+      corner hnm i (Fin.last m) K ≫ (unionProd _ _).ι := by
+  have hx : yonedaEquiv.symm (boundary.cornerVertex hnm i (Fin.last m)) ≫
+        (unionProd ∂Δ[n] ∂Δ[m]).ι =
+      const (X := Δ[0]) (stdSimplex.obj₀Equiv.symm i) ≫
+        lift (𝟙 Δ[n]) (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) := by
+    rw [yonedaEquiv_symm_zero, const_comp, comp_lift, Category.comp_id, comp_const]
+    -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
+    refine (congrArg const (boundary.cornerVertex_val hnm i _)).trans ?_
+    -- After evaluating the lift, only the projections of a pair of vertices are reduced.
+    apply CartesianMonoidalCategory.hom_ext
+    · rw [lift_fst, const_comp]
+      rfl
+    · rw [lift_snd, const_comp]
+      rfl
+  rw [hx, ← Category.id_comp (CartesianMonoidalCategory.lift (𝟙 K) _), map_comp_assoc,
+    map_last_piece_last, corner_ι, comp_lift, comp_const, Category.comp_id]
 
 end SSet.join.prism
