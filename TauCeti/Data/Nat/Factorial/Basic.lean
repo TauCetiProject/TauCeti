@@ -46,8 +46,9 @@ of arithmetic and geometric means for a rising factorial of even length;
 factorial of the form `(i + 1)!` divisible by `n`;
 `Nat.succ_dvd_factorial_succ_div_factorial`, `N + 1 ∣ (N + 1)! / n !` for `n ≤ N`, used to clear
 denominators in linear combinations of `ξ ^ n / n!`; and
-`Nat.le_three_of_mul_sub_one_eq_factorial`, `n (n - 1) = n! → n ≤ 3`, which says that the
-`n (n - 1)` affine maps of a field of order `n` exhaust its `n!` permutations only for `n ≤ 3`.
+`Nat.le_three_of_factorial_le_mul_sub_one`, `n! ≤ n (n - 1) → n ≤ 3`, so that a ring of order `n`,
+which has at most `n (n - 1)` invertible affine maps when `n ≥ 2`, can realize all `n!` permutations
+only for `n ≤ 3`.
 -/
 
 public section
@@ -215,17 +216,15 @@ theorem succ_dvd_factorial_succ_div_factorial {N n : ℕ} (hn : n ≤ N) :
   rw [Nat.factorial_succ, mul_comm]
   exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
 
-/-- If `n (n - 1) = n!` then `n ≤ 3`: for `n = m + 2` the factorial is `(m + 2) (m + 1) m!`, so
-`m! = 1`, which forces `m ≤ 1`. -/
-theorem le_three_of_mul_sub_one_eq_factorial {n : ℕ} (h : n * (n - 1) = n.factorial) :
-    n ≤ 3 := by
-  by_contra! h4
+/-- If `n! ≤ n (n - 1)` then `n ≤ 3`: from `n = 4` on, the factorial outgrows the product of its
+two largest factors. -/
+theorem le_three_of_factorial_le_mul_sub_one {n : ℕ} (h : n ! ≤ n * (n - 1)) : n ≤ 3 := by
+  by_contra! hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  rw [Nat.factorial_succ, Nat.factorial_succ, ← Nat.mul_assoc, show m + 2 - 1 = m + 1 by omega] at h
-  have hm : m.factorial = 1 :=
-    Nat.eq_of_mul_eq_mul_left (Nat.mul_pos (by omega) (by omega))
-      (h.symm.trans (Nat.mul_one _).symm)
-  have := Nat.factorial_eq_one.1 hm
-  omega
+  -- `(m + 2)! = (m + 2) (m + 1) m!` with `m! > 1`.
+  have hm : 1 < m ! := Nat.one_lt_factorial.2 (by omega)
+  rw [Nat.factorial_succ, Nat.factorial_succ, Nat.add_succ_sub_one] at h
+  refine hm.not_ge (Nat.le_of_mul_le_mul_left ?_ (show 0 < (m + 2) * (m + 1) by positivity))
+  linarith
 
 end Nat

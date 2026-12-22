@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Finite.Perm
+import Mathlib.RingTheory.Fintype
 import Mathlib.RingTheory.IntegralDomain
 import Mathlib.Tactic.IntervalCases
 import TauCeti.Data.Nat.Factorial.Basic
@@ -50,8 +51,9 @@ two counterexamples are stated in `TauCeti.GroupTheory.Perm.Jordan.Counterexampl
   `q (q - 1)`.
 * `TauCeti.AffineGroup.not_alternatingGroup_le_range_toPermHom`: for `q ≥ 5` the image does not
   contain the alternating group.
-* `TauCeti.AffineGroup.range_toPermHom_eq_top_iff`: the image is the full symmetric group exactly
-  when `q ≤ 3`; `TauCeti.AffineGroup.range_toPermHom_zmod_three_eq_top` is the case of `𝔽₃`.
+* `TauCeti.AffineGroup.range_toPermHom_eq_top_iff`: over any finite ring with `q` elements the image
+  is the full symmetric group exactly when `q ≤ 3`;
+  `TauCeti.AffineGroup.range_toPermHom_zmod_three_eq_top` is the case of `𝔽₃`.
 * `TauCeti.AffineGroup.exists_isCycle_mem_range_toPermHom_support_eq_compl_zero`: over a finite
   field with at least three elements the image contains a cycle with support `{0}ᶜ`.
 * `TauCeti.AffineGroup.exists_isCycle_mem_range_toPermHom_support_eq_univ`: in prime degree the
@@ -152,28 +154,6 @@ theorem not_alternatingGroup_le_range_toPermHom [Fintype F] [DecidableEq F]
   rw [Nat.factorial_succ, Nat.factorial_succ] at h2
   nlinarith
 
-/-- **When the affine group is the full symmetric group.** For a finite division ring `F` the
-affine permutations, of which there are `|F| (|F| - 1)`, exhaust the `|F|!` permutations of `F`
-exactly when `|F| ≤ 3`. -/
-theorem range_toPermHom_eq_top_iff [Finite F] :
-    (toPermHom (AffineGroup F) F).range = ⊤ ↔ Nat.card F ≤ 3 := by
-  have hcard := natCard_range_toPermHom (F := F)
-  have h2 : 2 ≤ Nat.card F := Finite.one_lt_card
-  constructor
-  · intro htop
-    rw [htop, Subgroup.card_top, Nat.card_perm] at hcard
-    exact Nat.le_three_of_mul_sub_one_eq_factorial hcard.symm
-  · intro h3
-    apply Subgroup.eq_top_of_card_eq
-    rw [hcard, Nat.card_perm]
-    interval_cases Nat.card F <;> rfl
-
-/-- The affine group of `𝔽₃` is the full symmetric group of `𝔽₃`. -/
-theorem range_toPermHom_zmod_three_eq_top :
-    (toPermHom (AffineGroup (ZMod 3)) (ZMod 3)).range = ⊤ := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-  exact range_toPermHom_eq_top_iff.2 (by rw [Nat.card_zmod])
-
 /-- **`AGL(1, F)` contains a full cycle in prime degree.** When the number of elements of `F` is
 prime, the transitive group `AGL(1, F)` contains a cycle moving every point. -/
 theorem exists_isCycle_mem_range_toPermHom_support_eq_univ [Fintype F] [DecidableEq F]
@@ -184,6 +164,32 @@ theorem exists_isCycle_mem_range_toPermHom_support_eq_univ [Fintype F] [Decidabl
     (Nat.card_eq_fintype_card (α := F) ▸ hp)
 
 end DivisionRing
+
+/-- **When the affine group is the full symmetric group.** For a finite ring `F` the affine
+permutations exhaust the permutations of `F` exactly when `|F| ≤ 3`. -/
+theorem range_toPermHom_eq_top_iff {F : Type*} [Ring F] [Finite F] :
+    (toPermHom (AffineGroup F) F).range = ⊤ ↔ Nat.card F ≤ 3 := by
+  cases subsingleton_or_nontrivial F
+  · exact iff_of_true (Subsingleton.elim _ _) (by simp)
+  have hcard : Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * Nat.card Fˣ := by
+    rw [← Nat.card_congr (Multiplicative.toAdd (α := F)), ← SemidirectProduct.card]
+    exact Nat.card_range_of_injective (f := toPermHom (AffineGroup F) F) toPerm_injective
+  rw [← Subgroup.card_eq_iff_eq_top, hcard, Nat.card_perm]
+  refine ⟨fun h ↦ Nat.le_three_of_factorial_le_mul_sub_one <| h.symm.le.trans <|
+    Nat.mul_le_mul_left _ (Nat.le_sub_one_of_lt (natCard_units_lt F)), fun h3 ↦ ?_⟩
+  -- A ring of order `2` or `3` is the prime field of that order, so has `|F| - 1` units.
+  have hF : 2 ≤ Nat.card F := Finite.one_lt_card
+  have hp : (Nat.card F).Prime := by interval_cases Nat.card F <;> decide
+  have : Fact (Nat.card F).Prime := ⟨hp⟩
+  have := Fintype.ofFinite F
+  have e := ZMod.ringEquivOfPrime F hp Fintype.card_eq_nat_card
+  rw [← Nat.card_congr (Units.mapEquiv e.toMulEquiv).toEquiv, Nat.card_units, Nat.card_zmod]
+  interval_cases Nat.card F <;> rfl
+
+/-- The affine group of `𝔽₃` is the full symmetric group of `𝔽₃`. -/
+theorem range_toPermHom_zmod_three_eq_top :
+    (toPermHom (AffineGroup (ZMod 3)) (ZMod 3)).range = ⊤ :=
+  range_toPermHom_eq_top_iff.2 (Nat.card_zmod 3).le
 
 section Field
 
