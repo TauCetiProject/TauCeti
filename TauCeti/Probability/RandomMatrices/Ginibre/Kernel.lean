@@ -39,9 +39,9 @@ This file develops the kernel: it is Hermitian and invariant under rotations, it
 process, it reproduces itself and fixes each `φₖ`, `k < n`, and its diagonal integrates to `n`.
 As `n → ∞` it converges to the infinite Ginibre kernel `π⁻¹ e^{-(|z|² + |w|²) / 2 + z conj w}`, and
 the pair correlation function converges to `1 - e^{-|z - w|²}`, while on the scale `√n` its diagonal
-converges to the density `π⁻¹ 1_{|z| < 1}` of the circular law. Its full-size determinants are the
-weighted squared Vandermonde products, which gives the eigenvalue density above and the
-normalization `∫_{ℂ ^ n} e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|² dz = π ^ n ∏_{k=1}^{n} k!`.
+converges, off the unit circle, to the density `π⁻¹ 1_{|z| < 1}` of the circular law. Its full-size
+determinants are the weighted squared Vandermonde products, which gives the eigenvalue density above
+and the normalization `∫_{ℂ ^ n} e^{-∑ⱼ |zⱼ|²} ∏_{i<j} |zⱼ - zᵢ|² dz = π ^ n ∏_{k=1}^{n} k!`.
 
 On a window `B` that is invariant under rotations up to null sets, the functions `φₖ` stay
 orthogonal. So if `B` is also null-measurable, the number of points in `B` has the generating
@@ -74,7 +74,7 @@ order, is proved in `TauCeti.Probability.RandomMatrices.Ginibre.Eigenvalues`.
   `TauCeti.Probability.tendsto_pairCorrelation_ginibreKernel`: the infinite Ginibre kernel and
   its pair correlation function `1 - e^{-|z - w|²}`.
 * `TauCeti.Probability.tendsto_re_ginibreKernel_sqrt_mul_self`: the rescaled one-point density
-  `K(√n z, √n z)` converges to the density of the circular law.
+  `K(√n z, √n z)` converges to the density of the circular law at every `z` off the unit circle.
 * `TauCeti.Probability.integral_ginibreKernel_mul_ginibreKernel` and
   `TauCeti.Probability.integral_ginibreKernel_self`: the reproducing identity and
   `∫ K(z, z) dz = n`.
@@ -342,7 +342,7 @@ theorem tendsto_re_ginibreKernel_sqrt_mul_self {z : ℂ} (hz : ‖z‖ ≠ 1) :
     rw [ginibreKernel_self, ofReal_re, norm_mul, norm_real,
       Real.norm_of_nonneg (Real.sqrt_nonneg _), mul_pow, Real.sq_sqrt n.cast_nonneg, sum_range_succ]
     ring
-  have hlast := tendsto_exp_neg_mul_pow_div_factorial hx0 hx
+  have hlast := tendsto_exp_neg_mul_pow_div_factorial hx0
   simp_rw [hK]
   by_cases h : z ∈ Metric.ball (0 : ℂ) 1
   · have h1 : ‖z‖ ^ 2 < 1 := (sq_lt_one_iff₀ (norm_nonneg z)).2 (mem_ball_zero_iff.1 h)

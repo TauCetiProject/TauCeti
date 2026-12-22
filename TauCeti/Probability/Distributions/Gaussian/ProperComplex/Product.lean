@@ -53,13 +53,9 @@ theorem properComplexGaussianMeasure_zero_one_eq_pi :
   rw [properComplexGaussianMeasure_eq_withDensity _ Matrix.PosDef.one,
     properComplexGaussianScalar_eq_withDensity, pi_withDensity (fun _ : ι ↦ volume)
       (fun _ ↦ hf), ← volume_pi]
-  apply withDensity_congr_ae
-  filter_upwards [] with z
-  rw [properComplexGaussianPDF_one]
-  simp only [Pi.zero_apply, sub_zero]
-  rw [← ENNReal.ofReal_prod_of_nonneg (fun i (_ : i ∈ Finset.univ) ↦
-    (div_nonneg (Real.exp_pos (-‖z i‖ ^ 2)).le Real.pi_pos.le))]
-  simp [Finset.prod_div_distrib, ← Real.exp_sum, ← Finset.sum_neg_distrib]
+  congr 1
+  funext z
+  simp only [properComplexGaussianPDF_one_eq_prod, Pi.zero_apply, sub_zero, f]
 
 /-- Pairing independent standard real Gaussian coordinates and scaling each pair by
 `1 / √2` gives the centered proper complex Gaussian law with identity covariance. -/

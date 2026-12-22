@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Stirling
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
@@ -49,7 +50,7 @@ tail bound beyond `n + n v`, this gives
 * `TauCeti.tendsto_exp_neg_mul_sum_pow_div_factorial_of_lt_one`,
   `TauCeti.tendsto_exp_neg_mul_sum_pow_div_factorial_self`,
   `TauCeti.tendsto_exp_neg_mul_sum_pow_div_factorial_of_one_lt`: DLMF 8.11.13.
-* `TauCeti.tendsto_exp_neg_mul_pow_div_factorial`: for `x ≠ 1` the last term `e^{-nx} (nx)ⁿ / n!`
+* `TauCeti.tendsto_exp_neg_mul_pow_div_factorial`: for `x ≥ 0` the last term `e^{-nx} (nx)ⁿ / n!`
   of the normalized partial sum tends to `0`, so the partial sums with `n` terms have the same
   limits.
 
@@ -378,20 +379,29 @@ theorem tendsto_exp_neg_mul_sum_pow_div_factorial_of_one_lt {x : ℝ} (hx : 1 < 
     Real.exp_natCast_mul, mul_pow]
 
 /-- **The last term of the normalized partial sum vanishes**: `e^{-nx} (nx)ⁿ / n! → 0` as `n → ∞`,
-for `x ≥ 0` with `x ≠ 1`. -/
-theorem tendsto_exp_neg_mul_pow_div_factorial {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≠ 1) :
+for every `x ≥ 0`. -/
+theorem tendsto_exp_neg_mul_pow_div_factorial {x : ℝ} (hx : 0 ≤ x) :
     Tendsto (fun n : ℕ => rexp (-(n * x)) * (((n : ℝ) * x) ^ n / n !)) atTop (𝓝 0) := by
-  -- By `nⁿ ≤ n! eⁿ` the term is at most `(x e^{1 - x}) ^ n`.
-  refine squeeze_zero (fun n => by positivity) (fun n => ?_)
-    (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (mul_exp_one_sub_lt_one hx))
-  have hn : (n : ℝ) ^ n / n ! ≤ rexp 1 ^ n :=
-    (div_le_iff₀' (by positivity)).2 (pow_le_factorial_mul_exp_one_pow n)
-  calc rexp (-(n * x)) * (((n : ℝ) * x) ^ n / n !)
-      = rexp (-(n * x)) * x ^ n * ((n : ℝ) ^ n / n !) := by ring
-    _ ≤ rexp (-(n * x)) * x ^ n * rexp 1 ^ n := by gcongr
-    _ = (x * rexp (1 - x)) ^ n := by
-        rw [mul_pow, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, mul_right_comm,
-          ← Real.exp_add, mul_comm]
-        ring_nf
+  have hlim : Tendsto (fun n : ℕ => (√(2 * π * n))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_sqrt_atTop.comp
+      (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity)))
+  -- By Stirling's lower bound `√(2πn) (n / e)ⁿ ≤ n!` and `x e^{1 - x} ≤ 1`, the term is at most
+  -- `1 / √(2πn)`.
+  refine squeeze_zero' (.of_forall fun n => by positivity) ?_ hlim
+  filter_upwards [eventually_ge_atTop 1] with n hn
+  have hN : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hx1 : (x * rexp (1 - x)) ^ n ≤ 1 := by
+    refine pow_le_one₀ (by positivity) ?_
+    have h := mul_le_mul_of_nonneg_right (add_one_le_exp (x - 1)) (exp_pos (1 - x)).le
+    rwa [sub_add_cancel, ← Real.exp_add, sub_add_sub_cancel, sub_self, Real.exp_zero] at h
+  have hterm : rexp (-(n * x)) * ((n : ℝ) * x) ^ n = (x * rexp (1 - x)) ^ n * (n / rexp 1) ^ n := by
+    rw [← mul_pow, ← mul_neg, Real.exp_natCast_mul, ← mul_pow, Real.exp_sub, Real.exp_neg]
+    congr 1
+    field_simp
+  rw [← mul_div_assoc, hterm, div_le_iff₀ (by positivity), inv_mul_eq_div,
+    le_div_iff₀' (sqrt_pos.2 (mul_pos two_pi_pos hN))]
+  calc √(2 * π * n) * ((x * rexp (1 - x)) ^ n * (n / rexp 1) ^ n)
+      ≤ √(2 * π * n) * (1 * (n / rexp 1) ^ n) := by gcongr
+    _ ≤ n ! := by rw [one_mul]; exact Stirling.le_factorial_stirling n
 
 end TauCeti

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.IdentDistrib
 public import TauCeti.Analysis.Matrix.SpectralMeasure.PointMeasure
 public import TauCeti.Probability.Determinantal.PointProcess
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Kernel
+import Mathlib.Analysis.Complex.Isometry
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
 import TauCeti.Probability.Determinantal.Correlation
 import TauCeti.Probability.Determinantal.Map
@@ -33,6 +35,8 @@ no eigenvalue, and that it contains all of them, are products over `k < n` as we
 
 ## Main results
 
+* `TauCeti.Probability.identDistrib_eigenvaluePointMeasure_ginibreComplex`: the eigenvalue point
+  process and the point process of the determinantal ensemble are identically distributed.
 * `TauCeti.Probability.isDeterminantal_eigenvaluePointMeasure_ginibreComplex`: the eigenvalues form
   a determinantal point process with the complex Ginibre kernel;
   `TauCeti.Probability.isDeterminantal_eigenvaluePointMeasure_smul_ginibreComplex` is the rescaled
@@ -85,6 +89,15 @@ theorem map_eigenvaluePointMeasure_ginibreComplex (n : ℕ) :
   simp only [hG, ← eigenvaluePointMeasure_def] at h
   exact h
 
+/-- The point process of the eigenvalues of a complex Ginibre matrix and the point process of the
+determinantal ensemble of the Ginibre functions are identically distributed. So every measurable
+statistic has the same law, the same mean and the same probabilities for both. -/
+theorem identDistrib_eigenvaluePointMeasure_ginibreComplex (n : ℕ) :
+    IdentDistrib eigenvaluePointMeasure PointMeasure.ofTuple (ginibreComplex n n)
+      (determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k) :=
+  ⟨measurable_eigenvaluePointMeasure.aemeasurable, PointMeasure.measurable_ofTuple.aemeasurable,
+    map_eigenvaluePointMeasure_ginibreComplex n⟩
+
 /-- **The complex Ginibre eigenvalues form a determinantal point process** (Ginibre 1965;
 Hough–Krishnapur–Peres–Virág, §6.3). The point measure of the eigenvalues of an `n × n` complex
 Ginibre matrix, counted with multiplicity, is a determinantal point process with the complex
@@ -119,23 +132,6 @@ theorem isDeterminantal_eigenvaluePointMeasure_smul_ginibreComplex (n : ℕ) {c 
 
 /-! ### Eigenvalue counts and Kostlan's theorem -/
 
-/-- A statistic of the eigenvalue point process of a complex Ginibre matrix has the law of the same
-statistic of the point process of the determinantal ensemble of the Ginibre functions. -/
-private theorem map_comp_eigenvaluePointMeasure_ginibreComplex {X : Type*} [MeasurableSpace X]
-    {F : PointMeasure ℂ → X} (hF : Measurable F) :
-    (ginibreComplex n n).map (fun A ↦ F A.eigenvaluePointMeasure) =
-      (determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k).map
-        fun z ↦ F (PointMeasure.ofTuple z) := by
-  have h := congrArg (Measure.map F) (map_eigenvaluePointMeasure_ginibreComplex n)
-  rwa [Measure.map_map hF measurable_eigenvaluePointMeasure,
-    Measure.map_map hF PointMeasure.measurable_ofTuple] at h
-
-/-- The count of the point measure of a tuple is its number of particles in the window. -/
-private theorem toNat_count_ofTuple (z : Fin n → ℂ) {B : Set ℂ} (hB : MeasurableSet B) :
-    ((PointMeasure.ofTuple z).count B).toNat = particleCount z B := by
-  classical
-  rw [PointMeasure.count_ofTuple z hB, ENat.toNat_natCast, particleCount_def]
-
 /-- **The complex Ginibre eigenvalue counts are determinantal.** The joint law of the numbers of
 eigenvalues of an `n × n` complex Ginibre matrix, counted with multiplicity, in a family of
 measurable windows is the count law of the determinantal ensemble of the Ginibre functions `φₖ`,
@@ -146,18 +142,9 @@ theorem map_toNat_count_eigenvaluePointMeasure_ginibreComplex {κ : Type*} {B : 
       determinantalCountLaw volume (fun k : Fin n ↦ ginibreFunction k) B := by
   have hF : Measurable fun (ξ : PointMeasure ℂ) j ↦ (ξ.count (B j)).toNat :=
     Measurable.of_eval fun j ↦ PointMeasure.measurable_comp_toNat_count (hB j) id
-  simpa only [determinantalCountLaw_def, toNat_count_ofTuple _ (hB _)] using
-    map_comp_eigenvaluePointMeasure_ginibreComplex (n := n) hF
-
-/-- The number of complex Ginibre eigenvalues in one measurable window has the law of the number of
-particles of the determinantal ensemble of the Ginibre functions in it. -/
-private theorem map_toNat_count_ginibreComplex {B : Set ℂ} (hB : MeasurableSet B) :
-    (ginibreComplex n n).map (fun A ↦ (A.eigenvaluePointMeasure.count B).toNat) =
-      (determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k).map
-        fun z ↦ particleCount z B := by
-  simpa only [id_eq, toNat_count_ofTuple _ hB] using
-    map_comp_eigenvaluePointMeasure_ginibreComplex (n := n)
-      (PointMeasure.measurable_comp_toNat_count hB id)
+  simpa only [determinantalCountLaw_def, Function.comp_def, ENat.toNat_natCast,
+    PointMeasure.count_ofTuple_eq_particleCount _ (hB _)] using
+    ((identDistrib_eigenvaluePointMeasure_ginibreComplex n).comp hF).map_eq
 
 /-- **Kostlan's theorem for complex Ginibre eigenvalues**, in generating-function form: the number
 `N` of eigenvalues of an `n × n` complex Ginibre matrix in the centered closed disc of radius
@@ -169,39 +156,47 @@ theorem integral_pow_count_closedBall_ginibreComplex (n : ℕ) {r : ℝ} (hr : 0
     ∫ A, z ^ (A.eigenvaluePointMeasure.count (Metric.closedBall 0 r)).toNat ∂ginibreComplex n n =
       ∏ k ∈ Finset.range n, (1 + (z - 1) * (cdf (gammaMeasure (k + 1) 1) (r ^ 2) : ℂ)) := by
   have hB : MeasurableSet (Metric.closedBall (0 : ℂ) r) := measurableSet_closedBall
-  have hf : Measurable fun m : ℕ ↦ z ^ m := .of_discrete
-  have h1 := integral_map (μ := ginibreComplex n n) ((PointMeasure.measurable_comp_toNat_count hB
-    id).comp measurable_eigenvaluePointMeasure).aemeasurable (f := fun m : ℕ ↦ z ^ m)
-    hf.aestronglyMeasurable
-  have h2 := integral_map (μ := determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k)
-    (measurable_particleCount hB).aemeasurable (f := fun m : ℕ ↦ z ^ m) hf.aestronglyMeasurable
-  rw [← integral_pow_particleCount_closedBall_determinantalEnsemble_ginibreFunction n hr z, ← h2,
-    ← map_toNat_count_ginibreComplex hB]
-  exact h1.symm
+  have h := ((identDistrib_eigenvaluePointMeasure_ginibreComplex n).comp
+    (PointMeasure.measurable_comp_toNat_count hB (z ^ ·))).integral_eq
+  simpa only [Function.comp_def, PointMeasure.count_ofTuple_eq_particleCount _ hB,
+    ENat.toNat_natCast,
+    integral_pow_particleCount_closedBall_determinantalEnsemble_ginibreFunction n hr z] using h
 
-/-- **Gap probabilities of complex Ginibre eigenvalues**: a measurable window `B` that is invariant
-under rotations up to null sets contains no eigenvalue of an `n × n` complex Ginibre matrix with
-probability `∏_{k<n} (1 - ∫_B |φₖ|²)`, with `φₖ` the Ginibre functions. -/
-theorem measureReal_disjoint_spectrum_ginibreComplex (n : ℕ) {B : Set ℂ} (hBm : MeasurableSet B)
-    (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B =ᵐ[volume] B) :
+/-- **Gap probabilities of complex Ginibre eigenvalues**: a null-measurable window `B` that is
+invariant under rotations up to null sets contains no eigenvalue of an `n × n` complex Ginibre
+matrix with probability `∏_{k<n} (1 - ∫_B |φₖ|²)`, with `φₖ` the Ginibre functions. -/
+theorem measureReal_disjoint_spectrum_ginibreComplex (n : ℕ) {B : Set ℂ}
+    (hBm : NullMeasurableSet B) (hB : ∀ u : ℂ, ‖u‖ = 1 → (u * ·) ⁻¹' B =ᵐ[volume] B) :
     (ginibreComplex n n).real {A | Disjoint (spectrum ℂ A) B} =
       ∏ k ∈ Finset.range n, (1 - ∫ w in B, ‖ginibreFunction k w‖ ^ 2) := by
-  rw [← measureReal_determinantalEnsemble_ginibreFunction_particleCount_eq_zero n
-    hBm.nullMeasurableSet hB]
-  have hc : Measurable fun A : Matrix (Fin n) (Fin n) ℂ ↦
-      (A.eigenvaluePointMeasure.count B).toNat :=
-    (PointMeasure.measurable_comp_toNat_count hBm id).comp measurable_eigenvaluePointMeasure
-  have h := congrArg (fun P : Measure ℕ ↦ P.real {0}) (map_toNat_count_ginibreComplex (n := n) hBm)
-  simp only [map_measureReal_apply hc (measurableSet_singleton 0),
-    map_measureReal_apply (measurable_particleCount hBm) (measurableSet_singleton 0)] at h
-  have hset : {A : Matrix (Fin n) (Fin n) ℂ | Disjoint (spectrum ℂ A) B} =
-      (fun A : Matrix (Fin n) (Fin n) ℂ ↦ (A.eigenvaluePointMeasure.count B).toNat) ⁻¹' {0} := by
-    ext A
-    classical
-    rw [mem_ofPred_eq, ← count_eigenvaluePointMeasure_eq_zero_iff, mem_preimage,
-      mem_singleton_iff, count_eigenvaluePointMeasure, ENat.toNat_natCast, Nat.cast_eq_zero]
-  rw [hset]
-  exact h
+  -- Replace `B` by a measurable superset `C`. Almost surely no eigenvalue lies in the null set
+  -- `C \ B`, so `B` and `C` have the same gap probability.
+  obtain ⟨C, hBC, hCm, hC⟩ := hBm.exists_measurable_superset_ae_eq
+  have hgap : {A | Disjoint (spectrum ℂ A) B} =ᵐ[ginibreComplex n n]
+      eigenvaluePointMeasure ⁻¹' {ξ | ξ.count C = 0} := by
+    filter_upwards [(isDeterminantal_eigenvaluePointMeasure_ginibreComplex n).ae_count_eq_zero
+      (ae_eq_set.1 hC).1] with A hA
+    rw [count_eigenvaluePointMeasure_eq_zero_iff] at hA
+    rw [mem_preimage, mem_ofPred_eq, count_eigenvaluePointMeasure_eq_zero_iff,
+      ← union_sdiff_cancel hBC, disjoint_union_right]
+    exact (and_iff_left hA).symm
+  have hCrot (u : ℂ) (hu : ‖u‖ = 1) : (u * ·) ⁻¹' C =ᵐ[volume] C := by
+    have h := (rotation ⟨u, mem_sphere_zero_iff_norm.2 hu⟩).measurePreserving
+      |>.quasiMeasurePreserving.preimage_ae_eq hC
+    exact (h.trans (hB u hu)).trans hC.symm
+  have hs : MeasurableSet {ξ : PointMeasure ℂ | ξ.count C = 0} :=
+    PointMeasure.measurable_count hCm (measurableSet_singleton 0)
+  have hcount : PointMeasure.ofTuple ⁻¹' {ξ | ξ.count C = 0} =
+      {x : Fin n → ℂ | particleCount x C = 0} := by
+    ext x
+    rw [mem_preimage, mem_ofPred_eq, mem_ofPred_eq,
+      PointMeasure.count_ofTuple_eq_particleCount x hCm, Nat.cast_eq_zero]
+  rw [measureReal_congr hgap, measureReal_def,
+    (identDistrib_eigenvaluePointMeasure_ginibreComplex n).measure_mem_eq hs, hcount,
+    ← measureReal_def,
+    measureReal_determinantalEnsemble_ginibreFunction_particleCount_eq_zero n
+      hCm.nullMeasurableSet hCrot]
+  simp_rw [setIntegral_congr_set hC]
 
 /-- **The hole probability of a complex Ginibre matrix**: no eigenvalue of an `n × n` complex
 Ginibre matrix lies in the centered closed disc of radius `r ≥ 0` with probability
@@ -210,7 +205,7 @@ theorem measureReal_disjoint_spectrum_closedBall_ginibreComplex (n : ℕ) {r : �
     (ginibreComplex n n).real {A | Disjoint (spectrum ℂ A) (Metric.closedBall 0 r)} =
       ∏ k ∈ Finset.range n,
         Real.exp (-r ^ 2) * ∑ j ∈ Finset.range (k + 1), (r ^ 2) ^ j / j.factorial := by
-  rw [measureReal_disjoint_spectrum_ginibreComplex n measurableSet_closedBall
+  rw [measureReal_disjoint_spectrum_ginibreComplex n measurableSet_closedBall.nullMeasurableSet
     fun u hu ↦ .of_eq (Set.ext fun _ ↦ by simp [hu])]
   simp_rw [setIntegral_closedBall_norm_ginibreFunction_sq _ hr, sub_sub_cancel]
 
@@ -230,7 +225,7 @@ theorem measureReal_spectrum_subset_closedBall_ginibreComplex (n : ℕ) {r : ℝ
     simp only [Complex.mul_conj', ↓reduceIte] at h
     exact_mod_cast h
   simp_rw [← disjoint_compl_right_iff_subset]
-  rw [measureReal_disjoint_spectrum_ginibreComplex n hB.compl
+  rw [measureReal_disjoint_spectrum_ginibreComplex n hB.compl.nullMeasurableSet
     fun u hu ↦ .of_eq (Set.ext fun _ ↦ by simp [hu])]
   refine Finset.prod_congr rfl fun k _ ↦ ?_
   rw [← setIntegral_closedBall_norm_ginibreFunction_sq_eq_cdf_gammaMeasure k hr, ← hone k,

@@ -36,8 +36,9 @@ densities is `1 - tvDist P Q / 2`. The overlap is the least total error of a tes
   σ-finite `μ` dominating the finite measures `P` and `Q`;
 * `MeasureTheory.integral_min_rnDeriv_eq_one_sub_tvDist_div_two`: Scheffé's identity
   `∫ min p q dμ = 1 - tvDist P Q / 2` for probability measures;
-* `MeasureTheory.tendsto_tvDist_of_ae_tendsto_rnDeriv`: almost everywhere convergence of densities
-  gives convergence in total variation.
+* `MeasureTheory.tendsto_tvDist_of_ae_tendsto_rnDeriv`: almost everywhere convergence of the
+  densities of probability measures to the density of a probability measure gives convergence in
+  total variation.
 
 ## References
 

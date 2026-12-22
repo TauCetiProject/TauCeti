@@ -54,6 +54,7 @@ kernel `φ(x) conj (φ(y))`: the projection process of rank one.
   `∫_B K x x dμ`.
 * `TauCeti.IsDeterminantal.integral_count`: the expected count in real form.
 * `TauCeti.IsDeterminantal.intensity_eq_withDensity`: the intensity measure is `K x x μ(dx)`.
+* `TauCeti.IsDeterminantal.ae_count_eq_zero`: almost surely there is no point in a given null set.
 * `TauCeti.IsDeterminantal.lintegral_lintegral_eq_lintegral_mul`: the mean of a linear statistic.
 * `TauCeti.IsDeterminantal.lintegral_factorialCountMoment_le_prod`: domination of the factorial
   count moments by those of the Poisson process with the same intensity.
@@ -181,6 +182,20 @@ theorem intensity_eq_withDensity [SigmaFinite μ] [R1Space S] [SigmaCompactSpace
       (PointMeasure.measurable_toMeasure.comp h.measurable).aemeasurable hAn,
     withDensity_apply _ hAn, ← h.lintegral_count hAn hAc]
   simp_rw [PointMeasure.coe_count]
+
+/-- A determinantal point process almost surely has no point in a given null set of the reference
+measure. The set need not be measurable. -/
+theorem ae_count_eq_zero [SigmaFinite μ] [R1Space S] [SigmaCompactSpace S]
+    [OpensMeasurableSpace S] (h : IsDeterminantal P N K μ) {B : Set S} (hB : μ B = 0) :
+    ∀ᵐ ω ∂P, (N ω).count B = 0 := by
+  have hN : Measurable fun ω ↦ (N ω : Measure S) :=
+    PointMeasure.measurable_toMeasure.comp h.measurable
+  have hm := measurableSet_toMeasurable μ B
+  have h0 : ∫⁻ ω, (N ω : Measure S) (toMeasurable μ B) ∂P = 0 := by
+    rw [← Measure.intensity_apply hN.aemeasurable hm, h.intensity_eq_withDensity]
+    exact withDensity_absolutelyContinuous _ _ ((measure_toMeasurable B).trans hB)
+  filter_upwards [(lintegral_eq_zero_iff ((Measure.measurable_coe hm).comp hN)).1 h0] with ω hω
+  exact PointMeasure.count_eq_zero_iff.2 (measure_mono_null (subset_toMeasurable μ B) hω)
 
 /-- **The mean of a linear statistic** (Campbell's formula): for measurable `f ≥ 0`,
 `𝔼 ∫ f dN = ∫ f(x) K x x dμ`, an identity in `ℝ≥0∞` with no integrability assumption. -/

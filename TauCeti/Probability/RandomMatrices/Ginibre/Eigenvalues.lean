@@ -7,16 +7,17 @@ module
 
 public import TauCeti.Probability.RandomMatrices.Ginibre.Basic
 public import TauCeti.Probability.RandomMatrices.Ginibre.Kernel
+import Mathlib.Probability.IdentDistrib
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Enumeration
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.LexChamber
 import TauCeti.MeasureTheory.Measure.Matrix.Charpoly.Roots
 import TauCeti.MeasureTheory.Measure.Matrix.Schur.Integration
-import TauCeti.MeasureTheory.Measure.PiWithDensity
-import TauCeti.Probability.Distributions.Gaussian.ProperComplex.PDF
+import TauCeti.Probability.Determinantal.LexChamber
+import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomMatrices.Ginibre.Density
 
@@ -67,7 +68,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory Matrix Set Polynomial
-open scoped ENNReal
+open scoped ComplexOrder ENNReal
 
 namespace TauCeti.Probability
 
@@ -81,25 +82,11 @@ local notation "dg" a:max => fun i ↦ a (Subtype.mk (i, i) le_rfl)
 /-- The upper triangular matrix with entries `a`. -/
 local notation "tri" a => schurMatrixEquiv (a, (0 : FinStrictUpper n → ℂ))
 
-/-- The characteristic roots of a triangular matrix are its diagonal entries. -/
-private theorem roots_charpoly_schurMatrixEquiv (a : Upper) :
-    (tri a).charpoly.roots = Finset.univ.val.map (dg a) := by
-  have h : (tri a).IsUpperTriangular := (isUpperTriangular_schurMatrixEquiv_iff _).2 rfl
-  rw [charpoly_of_isUpperTriangular _ h, ← charpoly_diagonal, roots_charpoly_diagonal]
-  simp only [schurMatrixEquiv_apply_of_le _ le_rfl]
-
-/-- A product of standard complex Gaussian densities is one exponential of the squared norms. -/
-private theorem prod_ofReal_exp_neg_norm_sq_div_pi {ι : Type*} [Fintype ι] (z : ι → ℂ) :
-    ∏ i, ENNReal.ofReal (Real.exp (-‖z i‖ ^ 2) / Real.pi) =
-      ENNReal.ofReal (Real.exp (-∑ i, ‖z i‖ ^ 2) / Real.pi ^ Fintype.card ι) := by
-  rw [← ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ by positivity, Finset.prod_div_distrib,
-    ← Real.exp_sum, Finset.sum_neg_distrib, Finset.prod_const, Finset.card_univ]
-
-/-- On triangular matrices the Ginibre density is a constant multiple of the product, over the
-entries on and above the diagonal, of standard complex Gaussian densities. -/
+/-- On triangular matrices the Ginibre density is a constant multiple of the standard proper complex
+Gaussian density of the entries on and above the diagonal. -/
 private theorem exists_ginibreComplexPDF_schurMatrixEquiv :
     ∃ C : ℝ≥0∞, ∀ a : Upper, ginibreComplexPDF n n (tri a) =
-      C * ∏ ij, ENNReal.ofReal (Real.exp (-‖a ij‖ ^ 2) / Real.pi) := by
+      C * properComplexGaussianPDF 0 1 a := by
   refine ⟨ENNReal.ofReal (Real.pi ^ Fintype.card {ij : Fin n × Fin n // ij.1 ≤ ij.2} /
     Real.pi ^ (n * n)), fun a ↦ ?_⟩
   -- The entries below the diagonal vanish.
@@ -112,17 +99,17 @@ private theorem exists_ginibreComplexPDF_schurMatrixEquiv :
       simp
     rw [Finset.sum_congr rfl fun ij _ ↦ h0 ij, Finset.sum_const_zero, add_zero]
     exact Finset.sum_congr rfl fun ij _ ↦ by rw [schurMatrixEquiv_apply_of_le _ ij.property]
-  rw [ginibreComplexPDF_def, hsum, prod_ofReal_exp_neg_norm_sq_div_pi,
-    ← ENNReal.ofReal_mul (by positivity)]
+  simp only [ginibreComplexPDF_def, hsum, properComplexGaussianPDF_one, Pi.zero_apply, sub_zero]
+  rw [← ENNReal.ofReal_mul (by positivity)]
   congr 1
   field_simp
 
 /-- Up to a constant, the Gaussian weight of the diagonal times the squared gaps of its entries is
 the determinantal density of the Ginibre functions. -/
-private theorem exists_ofReal_prod_norm_sub_sq_mul_prod_exp_eq (n : ℕ) :
+private theorem exists_ofReal_prod_norm_sub_sq_mul_properComplexGaussianPDF_eq (n : ℕ) :
     ∃ C : ℝ≥0∞, ∀ z : Fin n → ℂ,
       ENNReal.ofReal (∏ ij : FinStrictUpper n, ‖z ij.val.1 - z ij.val.2‖ ^ 2) *
-          ∏ i, ENNReal.ofReal (Real.exp (-‖z i‖ ^ 2) / Real.pi) =
+          properComplexGaussianPDF 0 1 z =
         C * ENNReal.ofReal (determinantalDensity (fun k : Fin n ↦ ginibreFunction k) z) := by
   refine ⟨ENNReal.ofReal ((Real.pi ^ n * ∏ k ∈ Finset.range (n + 1), (k.factorial : ℝ)) /
     Real.pi ^ n), fun z ↦ ?_⟩
@@ -133,46 +120,31 @@ private theorem exists_ofReal_prod_norm_sub_sq_mul_prod_exp_eq (n : ℕ) :
     simp only [det_vandermonde, norm_prod, ← Finset.prod_pow] at h
     rw [h]
     exact Finset.prod_congr rfl fun ij _ ↦ by rw [norm_sub_rev]
-  rw [prod_ofReal_exp_neg_norm_sq_div_pi, determinantalDensity_ginibreFunction, hprod,
-    Fintype.card_fin, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  simp only [properComplexGaussianPDF_one, determinantalDensity_ginibreFunction, hprod,
+    Fintype.card_fin, Pi.zero_apply, sub_zero]
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   field_simp
 
 /-- Integrating out the entries above the diagonal of a triangular matrix with independent
 standard complex Gaussian entries. -/
-private theorem lintegral_comp_diag_mul_prod_exp {Φ : (Fin n → ℂ) → ℝ≥0∞} (hΦ : Measurable Φ) :
-    ∫⁻ a : Upper, Φ (dg a) * ∏ ij, ENNReal.ofReal (Real.exp (-‖a ij‖ ^ 2) / Real.pi) =
-      ∫⁻ z, Φ z * ∏ i, ENNReal.ofReal (Real.exp (-‖z i‖ ^ 2) / Real.pi) := by
-  let w (z : ℂ) : ℝ≥0∞ := ENNReal.ofReal (Real.exp (-‖z‖ ^ 2) / Real.pi)
-  have hw : Measurable w := by fun_prop
-  have hγ : volume.withDensity w = properComplexGaussianScalar :=
-    properComplexGaussianScalar_eq_withDensity.symm
-  have : IsProbabilityMeasure (volume.withDensity w) := hγ ▸ inferInstance
-  have hpi {ι : Type} [Fintype ι] {Ψ : (ι → ℂ) → ℝ≥0∞} (hΨ : Measurable Ψ) :
-      ∫⁻ z, Ψ z * ∏ i, w (z i) = ∫⁻ z, Ψ z ∂Measure.pi fun _ : ι ↦ volume.withDensity w := by
-    rw [pi_withDensity _ fun _ ↦ hw, ← volume_pi,
+private theorem lintegral_comp_diag_mul_properComplexGaussianPDF {Φ : (Fin n → ℂ) → ℝ≥0∞}
+    (hΦ : Measurable Φ) :
+    ∫⁻ a : Upper, Φ (dg a) * properComplexGaussianPDF 0 1 a =
+      ∫⁻ z, Φ z * properComplexGaussianPDF 0 1 z := by
+  have hpi {ι : Type} [Fintype ι] [DecidableEq ι] {Ψ : (ι → ℂ) → ℝ≥0∞} (hΨ : Measurable Ψ) :
+      ∫⁻ z, Ψ z * properComplexGaussianPDF 0 1 z =
+        ∫⁻ z, Ψ z ∂Measure.pi fun _ : ι ↦ properComplexGaussianScalar := by
+    rw [← properComplexGaussianMeasure_zero_one_eq_pi,
+      properComplexGaussianMeasure_eq_withDensity _ PosDef.one,
       lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) hΨ]
     simp only [Pi.mul_apply, mul_comm]
   -- The diagonal entries of a Gaussian array are a Gaussian vector.
   have hdiag := measurePreserving_infinitePi_comp_of_injective
-    (fun _ : {ij : Fin n × Fin n // ij.1 ≤ ij.2} ↦ volume.withDensity w)
+    (fun _ : {ij : Fin n × Fin n // ij.1 ≤ ij.2} ↦ properComplexGaussianScalar)
     (f := fun i : Fin n ↦ ⟨(i, i), le_rfl⟩) fun i j h ↦ congrArg (fun p ↦ p.val.1) h
   rw [Measure.infinitePi_eq_pi, Measure.infinitePi_eq_pi] at hdiag
   exact ((hpi (hΦ.comp hdiag.measurable)).trans (hdiag.lintegral_comp hΦ)).trans (hpi hΦ).symm
-
-/-- The integral of a symmetric statistic against a determinantal ensemble on `ℂ ^ n` is `n!` times
-the integral over the lexicographic chamber. -/
-private theorem lintegral_determinantalEnsemble_eq_factorial_mul_setLIntegral_lexChamber
-    {f : Fin n → ℂ → ℂ} (hf : ∀ k, Measurable (f k)) {G : Multiset ℂ → ℝ≥0∞}
-    (hG : Measurable fun z : Fin n → ℂ ↦ G (Finset.univ.val.map z)) :
-    ∫⁻ z, G (Finset.univ.val.map z) ∂determinantalEnsemble volume f =
-      Nat.factorial n * ∫⁻ z in lexChamber n,
-        ENNReal.ofReal (determinantalDensity f z) * G (Finset.univ.val.map z) := by
-  rw [determinantalEnsemble_def, ← volume_pi, lintegral_withDensity_eq_lintegral_mul _
-    (measurable_determinantalDensity hf).ennreal_ofReal hG]
-  refine lintegral_eq_factorial_mul_setLIntegral_lexChamber fun σ z ↦ ?_
-  simp only [Pi.mul_apply, determinantalDensity_comp_perm]
-  rw [← Multiset.map_map, Multiset.map_univ_val_equiv]
 
 /-- Over triangular matrices with diagonal in the lexicographic chamber, the Ginibre density times
 the squared Vandermonde of the diagonal integrates a symmetric statistic of the diagonal to a
@@ -186,7 +158,7 @@ private theorem exists_setLIntegral_ginibreComplexPDF_schurMatrixEquiv_eq_mul :
           C * ∫⁻ z, G (Finset.univ.val.map z)
             ∂determinantalEnsemble volume (fun k : Fin n ↦ ginibreFunction k) := by
   obtain ⟨C₁, hC₁⟩ := exists_ginibreComplexPDF_schurMatrixEquiv (n := n)
-  obtain ⟨C₂, hC₂⟩ := exists_ofReal_prod_norm_sub_sq_mul_prod_exp_eq n
+  obtain ⟨C₂, hC₂⟩ := exists_ofReal_prod_norm_sub_sq_mul_properComplexGaussianPDF_eq n
   refine ⟨C₁ * (C₂ * (Nat.factorial n : ℝ≥0∞)⁻¹), fun G hG ↦ ?_⟩
   let D (z : Fin n → ℂ) : ℝ≥0∞ :=
     ENNReal.ofReal (determinantalDensity (fun k : Fin n ↦ ginibreFunction k) z)
@@ -199,23 +171,28 @@ private theorem exists_setLIntegral_ginibreComplexPDF_schurMatrixEquiv_eq_mul :
   let Φ := (lexChamber n).indicator fun z ↦ V z * G (Finset.univ.val.map z)
   have hΦ : Measurable Φ := (hV.mul hG).indicator (measurableSet_lexChamber (n := n))
   have hdg : Measurable fun a : Upper ↦ dg a := by fun_prop
-  have hΦw : Measurable fun a : Upper ↦
-      Φ (dg a) * ∏ ij, ENNReal.ofReal (Real.exp (-‖a ij‖ ^ 2) / Real.pi) :=
+  have hΦw : Measurable fun a : Upper ↦ Φ (dg a) * properComplexGaussianPDF 0 1 a :=
     (hΦ.comp hdg).mul (by fun_prop)
   have hset : MeasurableSet {a : Upper | dg a ∈ lexChamber n} := hdg measurableSet_lexChamber
-  calc _ = ∫⁻ a : Upper, C₁ * (Φ (dg a) *
-        ∏ ij, ENNReal.ofReal (Real.exp (-‖a ij‖ ^ 2) / Real.pi)) := by
+  have hsymm (σ : Equiv.Perm (Fin n)) (z : Fin n → ℂ) :
+      G (Finset.univ.val.map (z ∘ σ)) = G (Finset.univ.val.map z) := by
+    rw [← Multiset.map_map, Multiset.map_univ_val_equiv]
+  -- The characteristic roots of a triangular matrix are its diagonal entries.
+  have hroots (a : Upper) : (tri a).charpoly.roots = Finset.univ.val.map (dg a) := by
+    have h : (tri a).IsUpperTriangular := (isUpperTriangular_schurMatrixEquiv_iff _).2 rfl
+    rw [← (isEigenvalueEnumeration_iff_map_univ _ _).1 h.isEigenvalueEnumeration_diag]
+    exact Multiset.map_congr rfl fun i _ ↦ schurMatrixEquiv_apply_of_le _ le_rfl
+  calc _ = ∫⁻ a : Upper, C₁ * (Φ (dg a) * properComplexGaussianPDF 0 1 a) := by
         rw [← lintegral_indicator hset]
         refine lintegral_congr fun a ↦ ?_
         by_cases ha : dg a ∈ lexChamber n
-        · rw [indicator_of_mem (s := {a : Upper | dg a ∈ lexChamber n}) ha,
-            roots_charpoly_schurMatrixEquiv, hC₁]
+        · rw [indicator_of_mem (s := {a : Upper | dg a ∈ lexChamber n}) ha, hroots, hC₁]
           simp only [Φ, V, indicator_of_mem ha]
           ring
         · rw [indicator_of_notMem (s := {a : Upper | dg a ∈ lexChamber n}) ha]
           simp only [Φ, indicator_of_notMem ha, zero_mul, mul_zero]
     _ = C₁ * ∫⁻ z in lexChamber n, C₂ * (D z * G (Finset.univ.val.map z)) := by
-        rw [lintegral_const_mul _ hΦw, lintegral_comp_diag_mul_prod_exp hΦ,
+        rw [lintegral_const_mul _ hΦw, lintegral_comp_diag_mul_properComplexGaussianPDF hΦ,
           ← lintegral_indicator measurableSet_lexChamber]
         congr 1
         refine lintegral_congr fun z ↦ ?_
@@ -225,8 +202,8 @@ private theorem exists_setLIntegral_ginibreComplexPDF_schurMatrixEquiv_eq_mul :
         · simp only [Φ, indicator_of_notMem hz, zero_mul]
     _ = _ := by
         rw [lintegral_const_mul _ hDG,
-          lintegral_determinantalEnsemble_eq_factorial_mul_setLIntegral_lexChamber hf hG,
-          mul_assoc, mul_assoc,
+          lintegral_determinantalEnsemble_eq_factorial_mul_setLIntegral_lexChamber
+            (fun k ↦ (hf k).aemeasurable) hsymm, mul_assoc, mul_assoc,
           ENNReal.inv_mul_cancel_left (by positivity) (ENNReal.natCast_ne_top _)]
 
 /-- The Schur change of variables for the Ginibre law, up to a constant. -/
@@ -288,16 +265,13 @@ theorem map_comp_roots_charpoly_ginibreComplex {X : Type*} [MeasurableSpace X]
 statistic of the characteristic roots is its mean for the determinantal ensemble of the Ginibre
 functions. No integrability is needed: if one integral is undefined, so is the other. -/
 theorem integral_comp_roots_charpoly_ginibreComplex {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F]
+    [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
     {G : Multiset ℂ → F} (hG : Measurable fun z : Fin n → ℂ ↦ G (Finset.univ.val.map z)) :
     ∫ A, G A.charpoly.roots ∂ginibreComplex n n =
       ∫ z, G (Finset.univ.val.map z)
-        ∂determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k := by
-  have h1 := integral_map (μ := ginibreComplex n n) (f := fun y : F ↦ y)
-    hG.comp_roots_charpoly.aemeasurable aestronglyMeasurable_id
-  have h2 := integral_map (μ := determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k)
-    (f := fun y : F ↦ y) hG.aemeasurable aestronglyMeasurable_id
-  rw [← h1, map_comp_roots_charpoly_ginibreComplex hG, h2]
+        ∂determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k :=
+  IdentDistrib.integral_eq ⟨hG.comp_roots_charpoly.aemeasurable, hG.aemeasurable,
+    map_comp_roots_charpoly_ginibreComplex hG⟩
 
 /-- **The complex Ginibre eigenvalue density** (Ginibre 1965). For a measurable statistic `G` of
 the characteristic roots of an `n × n` complex Ginibre matrix, counted with multiplicity,
