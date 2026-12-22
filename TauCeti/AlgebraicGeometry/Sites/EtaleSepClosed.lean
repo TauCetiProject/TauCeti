@@ -128,16 +128,9 @@ over `X`, through a lift `x` of `s` to `X`, is its restriction along that lift. 
 theorem toPresheafFiber_pointSmallEtalePresheafFiberIso_hom (P : S.Etaleᵒᵖ ⥤ A) (X : S.Etale)
     (x : (pointSmallEtale s).fiber.obj X) :
     (pointSmallEtale s).toPresheafFiber X x P ≫ (pointSmallEtalePresheafFiberIso s P).hom =
-      P.map ((pointSmallEtaleFiberCorepresentableBy s).homEquiv.symm x).op := by
-  let h := pointSmallEtaleFiberCorepresentableBy s
-  have hx : (pointSmallEtale s).fiber.map (h.homEquiv.symm x) (h.homEquiv (𝟙 _)) = x := by
-    rw [← h.homEquiv_comp, Category.id_comp, Equiv.apply_symm_apply]
-  have hinv : (pointSmallEtalePresheafFiberIso s P).inv =
-      (pointSmallEtale s).toPresheafFiber _ (h.homEquiv (𝟙 _)) P :=
-    GrothendieckTopology.Point.presheafFiberIsoOfIsInitial_hom_app _ A _ _ P
-  rw [← Iso.eq_comp_inv, hinv]
-  conv_lhs => rw [← hx]
-  exact ((pointSmallEtale s).toPresheafFiber_w _ _ P).symm
+      P.map ((pointSmallEtaleFiberCorepresentableBy s).homEquiv.symm x).op :=
+  -- The arrow from the universal element to `x` is the morphism corresponding to `x`.
+  (pointSmallEtale s).toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app A _ _ P x
 
 @[simp]
 lemma pointSmallEtalePresheafFiberNatIso_hom_app (P : S.Etaleᵒᵖ ⥤ A) :

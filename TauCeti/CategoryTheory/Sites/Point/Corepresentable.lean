@@ -81,13 +81,15 @@ restriction along `x`. -/
 theorem toPresheafFiber_ofEqTopPresheafFiberIso_inv_app (P : Cᵒᵖ ⥤ A) {X : C} (x : Z ⟶ X) :
     (ofEqTop J Z hZ).toPresheafFiber X x P ≫ (ofEqTopPresheafFiberIso J Z hZ A).inv.app P =
       P.map x.op := by
-  rw [← Iso.app_inv, Iso.comp_inv_eq, Iso.app_hom, ofEqTopPresheafFiberIso_hom_app]
-  -- The germ at `x` is the germ at the identity of `Z` transported along `x`, as
-  -- `Hom(Z, -)` sends `x` to composition with `x`. The element `𝟙 Z ≫ x` of the fibre
-  -- functor is `x` only up to `Category.id_comp`, which `rw` cannot cross in the dependent type.
-  have h : (ofEqTop J Z hZ).fiber.map x (𝟙 Z) = x := Category.id_comp x
-  exact (congrArg (fun y ↦ (ofEqTop J Z hZ).toPresheafFiber X y P) h.symm).trans
-    ((ofEqTop J Z hZ).toPresheafFiber_w x (𝟙 Z) P).symm
+  -- The arrow from `𝟙 Z` to `x` in the category of elements of `Hom(Z, -)` is `x` itself, by
+  -- uniqueness of arrows out of the initial element.
+  have h : ((Functor.Elements.isInitialCoyonedaObj Z).to
+      ((ofEqTop J Z hZ).fiber.elementsMk X x)).hom = x :=
+    congrArg Functor.Elements.Hom.hom ((Functor.Elements.isInitialCoyonedaObj Z).hom_ext _
+      (Functor.Elements.homMk (y := (ofEqTop J Z hZ).fiber.elementsMk X x) x
+        (Category.id_comp x)))
+  exact ((ofEqTop J Z hZ).toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app A (𝟙 Z) _ P x).trans
+    (congrArg (fun f ↦ P.map f.op) h)
 
 /-! ### Inverse images evaluated at `Z` -/
 
