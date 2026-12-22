@@ -153,7 +153,12 @@ theorem _root_.IsSelfAdjoint.subScalar_ofReal {A : H →ₗ.[𝕜] H} (hA : IsSe
       (IsSelfAdjoint.smul (RCLike.conj_ofReal γ : IsSelfAdjoint (γ : 𝕜)) (IsSelfAdjoint.one _))
   have h := LinearPMap.subScalar_vadd (A := A) 0 (γ : 𝕜)
   rw [zero_vadd] at h
-  rw [h]
+  -- identify the shift `0 - γ • id` with the coercion of the bounded operator `0 - γ • 1`
+  have hcoe : ((0 - (γ : 𝕜) • 1 : H →L[𝕜] H) : H →ₗ[𝕜] H) = 0 - (γ : 𝕜) • LinearMap.id := by
+    rw [ContinuousLinearMap.toLinearMap_sub, ContinuousLinearMap.toLinearMap_zero,
+      ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.toLinearMap_one,
+      Module.End.one_eq_id]
+  rw [h, ← hcoe]
   exact isSelfAdjoint_perturb_bounded hA hT
 
 end Bounded
