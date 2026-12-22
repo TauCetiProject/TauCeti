@@ -477,7 +477,6 @@ theorem integrable_of_forall_notMem_eq_zero_of_norm_le {α E : Type*} [Measurabl
   IntegrableOn.integrable_of_forall_notMem_eq_zero
     (hg.mono' hf (ae_restrict_of_forall_mem hs hfg)) hf0
 
-open Filter Topology in
 /-- Over a finite measure, a function at finite `Lᵖ` distance from an integrable one is integrable,
 for `p ≥ 1`. -/
 theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ : Measure X}
@@ -486,6 +485,7 @@ theorem Integrable.of_eLpNorm_sub_lt_top {X E : Type*} [MeasurableSpace X] {μ :
   have hfg := ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 h).integrable hp
   exact (hfg.add hg).congr (.of_forall fun x ↦ sub_add_cancel (f x) (g x))
 
+open Filter Topology in
 /-- For a finite measure, a function that is approximated almost everywhere to within every
 `ε > 0` by integrable functions is integrable. -/
 theorem integrable_of_forall_exists_norm_sub_le {X E : Type*} [MeasurableSpace X]
