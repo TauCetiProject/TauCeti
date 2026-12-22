@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Homotopy.Contractible
 public import Mathlib.Topology.Maps.Basic
 public import TauCeti.Topology.MappingSpace.Based
+import TauCeti.Topology.ContinuousMap.CompCurry
+import TauCeti.Topology.Homotopy.Contractible
 
 /-!
 # Evaluation of mapping spaces
@@ -26,6 +29,8 @@ either space. That the constant maps embed `X` in `Map(B, X)` for nonempty `B` i
 * `TauCeti.mappingSpaceEval`: evaluation `Map(B, X) → X` at a chosen point of `B`.
 * `TauCeti.mappingSpaceEval_comp_const'`: constant maps form a continuous section.
 * `TauCeti.isQuotientMap_mappingSpaceEval`: evaluation is a quotient map.
+* `TauCeti.mappingSpaceEvalHomotopyEquiv`: evaluation is a homotopy equivalence when `B` is
+  contractible.
 * `Path.evalHomotopy`: for maps with jointly continuous evaluation, evaluations at the two
   ends of a path are homotopic.
 * `TauCeti.mappingSpaceEval_comp_subtypeVal`: evaluation is constant on the based mapping space,
@@ -113,6 +118,34 @@ theorem coe_basedMapHomeomorphPreimage_apply (b : B) (x : X) (f : BasedMap B X b
 theorem coe_basedMapHomeomorphPreimage_symm_apply (b : B) (x : X)
     (f : (mappingSpaceEval b ⁻¹' {x} : Set C(B, X))) :
     ((basedMapHomeomorphPreimage b x).symm f).val = f :=
+  (rfl)
+
+/-- For a contractible space `B`, a map out of `B` is determined up to homotopy by its value at one
+point: evaluation at `b` is a homotopy equivalence from the space of maps `B → X` to `X`, with
+homotopy inverse the family of constant maps. -/
+noncomputable def mappingSpaceEvalHomotopyEquiv [ContractibleSpace B] (b : B) :
+    ContinuousMap.HomotopyEquiv C(B, X) X where
+  toFun := mappingSpaceEval b
+  invFun := ContinuousMap.const'
+  left_inv := by
+    obtain ⟨F⟩ := (ContinuousMap.const B b).homotopic_of_contractibleSpace (ContinuousMap.id B)
+    exact ⟨{ toContinuousMap := ⟨fun x ↦ x.2.comp (F.toContinuousMap.curry x.1),
+               ContinuousMap.continuous_comp_curry F.toContinuousMap⟩
+             map_zero_left f := by ext; simp
+             map_one_left f := by ext; simp }⟩
+  right_inv := by rw [mappingSpaceEval_comp_const']
+
+/-- The map underlying `TauCeti.mappingSpaceEvalHomotopyEquiv` is evaluation. -/
+@[simp]
+theorem mappingSpaceEvalHomotopyEquiv_toFun [ContractibleSpace B] (b : B) :
+    (mappingSpaceEvalHomotopyEquiv (X := X) b).toFun = mappingSpaceEval b :=
+  (rfl)
+
+/-- The homotopy inverse in `TauCeti.mappingSpaceEvalHomotopyEquiv` is the family of constant
+maps. -/
+@[simp]
+theorem mappingSpaceEvalHomotopyEquiv_invFun [ContractibleSpace B] (b : B) :
+    (mappingSpaceEvalHomotopyEquiv (X := X) b).invFun = ContinuousMap.const' :=
   (rfl)
 
 end TauCeti

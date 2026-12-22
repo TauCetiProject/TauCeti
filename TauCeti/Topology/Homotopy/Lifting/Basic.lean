@@ -18,7 +18,8 @@ spaces in arbitrary universes.  Covering maps have it for every space
 (`TauCeti.hasHomotopyLiftingProperty_fst`), maps to a subsingleton
 (`TauCeti.hasHomotopyLiftingProperty_of_subsingleton`) and homeomorphisms
 (`Homeomorph.hasHomotopyLiftingProperty`); it is closed under composition
-(`TauCeti.HasHomotopyLiftingProperty.comp`), products
+(`TauCeti.HasHomotopyLiftingProperty.comp`), passage to the spaces of maps out of a locally compact
+space (`TauCeti.HasHomotopyLiftingProperty.postcomp`), products
 (`TauCeti.HasHomotopyLiftingProperty.prodMap`), base change
 (`TauCeti.HasHomotopyLiftingProperty.pullback`), restriction over a subset of the base
 (`TauCeti.HasHomotopyLiftingProperty.restrictPreimage`) and restriction to a subset of the total
@@ -234,6 +235,23 @@ theorem HasHomotopyLiftingProperty.exists_lift_of_mem {U : Set B}
   exact ⟨(ContinuousMap.subtypeVal _).comp G,
     funext fun z ↦ congrArg Subtype.val (congrFun hG z),
     fun a ↦ congrArg Subtype.val (hG₀ a)⟩
+
+/-- If `p : E → B` has the homotopy lifting property with respect to `A × K`, then composition with
+`p`, from the maps `K → E` to the maps `K → B`, has it with respect to `A`. The evaluation maps
+`C(K, E) × K → E` and `C(K, B) × K → B` have to be continuous. They are when `K` is a locally
+compact space, and more generally when `(K, E)` and `(K, B)` are locally compact pairs. -/
+theorem HasHomotopyLiftingProperty.postcomp {K : Type*} [TopologicalSpace K]
+    [ContinuousEval C(K, E) K E] [ContinuousEval C(K, B) K B] {p : C(E, B)}
+    (hp : HasHomotopyLiftingProperty p (A × K)) :
+    HasHomotopyLiftingProperty (fun f : C(K, E) ↦ p.comp f) A := by
+  intro f H hf
+  obtain ⟨G, hG, hG₀⟩ := hp ⟨fun x ↦ f x.1 x.2, by fun_prop⟩
+    ⟨fun x ↦ H (x.1, x.2.1) x.2.2, by fun_prop⟩ fun a ↦ DFunLike.congr_fun (hf a.1) a.2
+  refine ⟨.curry ⟨fun x ↦ G (x.1.1, x.1.2, x.2), by fun_prop⟩, ?_, fun a ↦ ?_⟩
+  · ext x k
+    exact congrFun hG (x.1, x.2, k)
+  · ext k
+    exact hG₀ (a, k)
 
 /-- The homotopy lifting property passes to retracts of the test space. -/
 theorem HasHomotopyLiftingProperty.of_retract (hp : HasHomotopyLiftingProperty p A')
