@@ -42,7 +42,8 @@ Throughout, `μ` is a probability measure on `ℤ`.
   `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs`: in
   particular, for `δ > 0` there is `η < 1` with `|φ(t)| ≤ η` whenever `δ ≤ |t| ≤ π`;
   `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto`:
-  the same `η < 1` serves eventually for all laws of a family converging weakly to `μ`.
+  for `δ > 0` there is one `η < 1` that bounds `|φ|` on `δ ≤ |t| ≤ π` eventually for all laws of
+  a family converging weakly to `μ`.
 
 ## References
 

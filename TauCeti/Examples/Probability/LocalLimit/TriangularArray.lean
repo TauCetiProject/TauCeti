@@ -48,9 +48,7 @@ example {p : ℕ → I} (hp : ∀ j, (p j : ℝ) = j / (2 * j + 1)) :
     (N := fun j : ℕ ↦ 2 * j + 1) (μ := fun j ↦ Ber((2 : ℤ), 0, p j))
     (K := fun j ↦ 2 * j) (tendsto_atTop_mono (fun j ↦ (by lia : j ≤ 2 * j + 1)) tendsto_id)
     (fun k ↦ ?_) hν (.of_forall fun j ↦ ?_)
-    (C := ‖((2 : ℤ) : ℝ)‖₊ ^ 3 + ‖((0 : ℤ) : ℝ)‖₊ ^ 3)
-    (.of_forall fun _ ↦
-      (lintegral_bernoulliMeasure_le 2 0 _ _).trans_eq (by simp [eNorm_eq_nnNorm]))
+    (C := ‖((2 : ℤ) : ℝ)‖₊ ^ 3) (.of_forall fun j ↦ ?_)
     (.of_forall fun j ↦ by simp) (.of_forall fun j ↦ ?_)
   · have hvar : Var[fun k : ℤ ↦ (k : ℝ); Ber((2 : ℤ), 0, half)] = 1 := by
       rw [variance_bernoulliMeasure]
@@ -65,6 +63,10 @@ example {p : ℕ → I} (hp : ∀ j, (p j : ℝ) = j / (2 * j + 1)) :
     split_ifs
     exacts [tendsto_const_nhds, h₁, h₂, tendsto_const_nhds]
   · simp [bernoulliMeasure_def, ae_add_measure_iff, Measure.ae_smul_measure]
+  · -- The third absolute moment of row `j` is `2³ p j`, at most `2³`.
+    have hp1 : (unitInterval.toNNReal (p j) : ℝ≥0∞) ≤ 1 := by exact_mod_cast (p j).property.2
+    simpa [lintegral_bernoulliMeasure, eNorm_eq_nnNorm, ENNReal.smul_def] using
+      mul_le_of_le_one_left' hp1
   · rw [integral_bernoulliMeasure]
     simp only [hp, smul_eq_mul]
     push_cast
@@ -82,9 +84,10 @@ example : Tendsto (fun j : ℕ ↦ √((2 * j : ℕ) : ℝ) *
     (N := fun j : ℕ ↦ 2 * j) (K := fun j ↦ 4 * j)
     (tendsto_atTop_mono (fun j ↦ (by lia : j ≤ 2 * j)) tendsto_id) (fun k ↦ tendsto_const_nhds) hν
     (.of_forall fun _ ↦ hν.ae_dvd_sub)
-    (C := ‖((3 : ℤ) : ℝ)‖₊ ^ 3 + ‖((1 : ℤ) : ℝ)‖₊ ^ 3)
-    (.of_forall fun _ ↦
-      (lintegral_bernoulliMeasure_le 3 1 _ _).trans_eq (by simp [eNorm_eq_nnNorm]))
+    (C := unitInterval.toNNReal half * ‖((3 : ℤ) : ℝ)‖₊ ^ 3 +
+      unitInterval.toNNReal (σ half) * ‖((1 : ℤ) : ℝ)‖₊ ^ 3)
+    (.of_forall fun _ ↦ (lintegral_bernoulliMeasure 3 1 _ _).trans_le
+      (by simp [eNorm_eq_nnNorm, ENNReal.smul_def]))
     (.of_forall fun j ↦ ⟨j, by push_cast; ring⟩) (.of_forall fun j ↦ ?_)
   · have hvar : Var[fun k : ℤ ↦ (k : ℝ); Ber((3 : ℤ), 1, half)] = 1 := by
       rw [variance_bernoulliMeasure]
