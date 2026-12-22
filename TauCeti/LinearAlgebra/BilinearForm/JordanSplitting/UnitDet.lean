@@ -56,6 +56,11 @@ symbol.
 * `LinearMap.BilinForm.IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul`: the Gram determinant
   of `B` is `π ^ (∑ i, nᵢ * i)` times the product of the unit determinants of the constituents, up
   to the square of a unit.
+* `LinearMap.BilinForm.IsJordanSplitting.isUnit_prod_det_constituentForm`,
+  `LinearMap.BilinForm.IsJordanSplitting.det_toMatrix_ne_zero`: with respect to a
+  non-zero-divisor `π`, the product of the unit determinants of the constituents is a unit; over a
+  domain, a Jordan splitting with respect to `π ≠ 0` with free constituents forces a nonzero Gram
+  determinant.
 * `IsJordanSplitting.equivalent_restrict_iff_finrank_eq_and_isSquareUnitDet_iff`: at odd residue
   characteristic, two constituents of the same scale are isometric exactly when they have the same
   rank and the same unit determinant square class.
@@ -165,6 +170,29 @@ theorem IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul [Nontrivial R]
     ((B.restrict (N i)).toMatrix (d i)).det]
   simp only [hblock, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finsupp.weight_apply,
     Finsupp.sum, _root_.id, smul_eq_mul]
+
+/-- The Gram determinants of the unimodular rescalings of the constituents of a Jordan splitting
+with respect to a non-zero-divisor `π`, in any finite bases, are units, and so is their product. -/
+theorem IsJordanSplitting.isUnit_prod_det_constituentForm [Nontrivial R]
+    (h : B.IsJordanSplitting π N) (hπ : π ∈ nonZeroDivisors R)
+    {κ : ℕ → Type*} [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
+    (d : ∀ i, Basis (κ i) R (N i)) :
+    IsUnit (∏ i ∈ h.ranks.support, ((h.constituentForm i).toMatrix (d i)).det) :=
+  Finset.prod_induction _ IsUnit (fun _ _ ↦ IsUnit.mul) isUnit_one fun i _ ↦
+    (h.isModular i).isUnit_det_of_smul_eq (pow_mem hπ i) (h.pow_smul_constituentForm i) (d i)
+
+/-- **A Jordan splitting forces a nonzero determinant.** Over a domain, if `B` has a Jordan
+splitting with respect to `π ≠ 0` with free constituents, then the Gram determinant of `B` in any
+finite basis is nonzero: it is a unit square times a power of `π` times the unit determinants of
+the unimodular rescalings of the constituents. -/
+theorem IsJordanSplitting.det_toMatrix_ne_zero [IsDomain R] [∀ i, Module.Free R (N i)]
+    (h : B.IsJordanSplitting π N) (hπ : π ≠ 0) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (b : Basis ι R M) : (B.toMatrix b).det ≠ 0 := by
+  have := h.finite
+  obtain ⟨u, hu⟩ := h.exists_det_toMatrix_eq_unit_sq_mul b fun i ↦ Module.finBasis R (N i)
+  rw [hu]
+  exact mul_ne_zero (mul_ne_zero (pow_ne_zero 2 u.ne_zero) (pow_ne_zero _ hπ))
+    (h.isUnit_prod_det_constituentForm (mem_nonZeroDivisors_of_ne_zero hπ) _).ne_zero
 
 end Determinant
 
