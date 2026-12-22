@@ -41,7 +41,7 @@ variable {K : Type*} [Field K] [NumberField K]
 local notation "ιK" => algebraMap K 𝔸[K]
 local notation "μ" => adeleSelfDualHaar K
 
-/-- The adeles admit nonnegative Schwartz–Bruhat functions of self-dual integral one supported
+/-- The adeles have nonnegative Schwartz–Bruhat functions of self-dual integral one supported
 in any neighborhood of zero. -/
 theorem exists_mem_adeleSchwartzBruhat_nonneg_integral_eq_one_support_subset {U : Set 𝔸[K]}
     (hU : U ∈ 𝓝 0) :
