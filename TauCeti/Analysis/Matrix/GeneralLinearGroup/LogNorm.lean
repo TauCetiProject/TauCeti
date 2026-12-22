@@ -38,7 +38,8 @@ variable {n m 𝕜 : Type*} [RCLike 𝕜] [Fintype n] [DecidableEq n] [Fintype m
 open scoped Matrix.Norms.L2Operator
 
 /-- `log ‖P Q‖ ≤ log ‖P‖ + log ‖Q‖` for the `ℓ²` operator norm, when `P Q ≠ 0`. -/
-theorem log_l2_opNorm_mul_le {P : Matrix n n 𝕜} {Q : Matrix n m 𝕜} (h : P * Q ≠ 0) :
+theorem log_l2_opNorm_mul_le {l : Type*} [Fintype l] {P : Matrix l n 𝕜} {Q : Matrix n m 𝕜}
+    (h : P * Q ≠ 0) :
     Real.log ‖P * Q‖ ≤ Real.log ‖P‖ + Real.log ‖Q‖ := by
   rw [← Real.log_mul (norm_ne_zero_iff.2 (by rintro rfl; simp at h))
     (norm_ne_zero_iff.2 (by rintro rfl; simp at h))]

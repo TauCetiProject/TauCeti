@@ -39,8 +39,9 @@ for the conjugate dilations close to `1` with a common factor at all places
 
 * `TauCeti.infiniteAdelicUnitaryGroup.exists_conj_mem_dilationGroup`: conjugate dilations close
   to `1` with a common factor.
-* `TauCeti.IsIdempotentKernel.integral_mul_eq_zero_of_unipotentRadical`: an idempotent kernel on
-  `G_∞(s)` kills the bounded continuous functions invariant under the real unipotent radical.
+* `TauCeti.IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical`: an
+  idempotent kernel on `G_∞(s)` kills the bounded continuous functions invariant under the real
+  unipotent radical.
 
 ## Provenance
 
@@ -165,7 +166,8 @@ at every infinite place `w`, not all zero. An idempotent kernel `e` on `G_∞(s)
 measure `μ` annihilates every bounded continuous `Ψ` that is left invariant under the `r` whose
 components `r_w` lie in `Matrix.unipotentRadical diag(s) (A w)` at every place:
 `∫ e(x) Ψ(y x) dμ(x) = 0` for all `y`. -/
-theorem IsIdempotentKernel.integral_mul_eq_zero_of_unipotentRadical [Finite m]
+theorem IsIdempotentKernel.integral_mul_comp_mul_left_eq_zero_of_unipotentRadical
+    [Finite m]
     {e : infiniteAdelicUnitaryGroup E s → ℂ} (he : IsIdempotentKernel e μ)
     {A : InfinitePlace E → Matrix ι m ℂ}
     (hA_iso : ∀ w, (A w)ᴴ * diagonal (fun i ↦ ((s i : ℤ) : ℂ)) * A w = 0)

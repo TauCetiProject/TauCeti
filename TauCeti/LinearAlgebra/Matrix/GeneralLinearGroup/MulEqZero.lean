@@ -23,7 +23,7 @@ variable {n m R : Type*} [Fintype n] [DecidableEq n] [Semiring R]
 
 /-- An invertible matrix times a nonzero rectangular matrix is nonzero. -/
 theorem val_mul_ne_zero (u : GL n R) {Q : Matrix n m R} (hQ : Q ≠ 0) :
-    (u : Matrix n n R) * Q ≠ 0 := fun h ↦ hQ <| by
-  rw [← Matrix.one_mul Q, ← u.inv_mul, Matrix.mul_assoc, h, Matrix.mul_zero]
+    (u : Matrix n n R) * Q ≠ 0 := fun h ↦
+  hQ <| Matrix.mul_right_injective_of_inv _ _ u.inv_mul (h.trans (Matrix.mul_zero _).symm)
 
 end Matrix.GeneralLinearGroup
