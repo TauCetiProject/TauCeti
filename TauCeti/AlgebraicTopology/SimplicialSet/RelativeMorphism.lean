@@ -172,51 +172,35 @@ lemma nonempty_homotopy_iff_nonempty_edge (f g : RelativeMorphism A B a) :
     rw [hh]
     exact (mem_fixedRestriction_obj_iff _ _ _).1 e.edge.property
 
-/-- The component of the fixed-boundary mapping space containing a relative homotopy class. -/
-private noncomputable def HomotopyClass.toπ₀ :
-    HomotopyClass A B a → π₀ (fixedRestriction A.ι (a ≫ B.ι) : SSet) :=
-  Quot.lift (fun f ↦ π₀.mk (vertexEquiv f)) (fun f g h ↦ by
-    obtain ⟨e⟩ := (nonempty_homotopy_iff_nonempty_edge f g).1 h
-    exact π₀.sound e)
-
--- Mathlib defines `homotopyClass` as `Quot.mk`, so this is the computation rule of `Quot.lift`.
-private lemma HomotopyClass.toπ₀_homotopyClass (f : RelativeMorphism A B a) :
-    HomotopyClass.toπ₀ f.homotopyClass = π₀.mk (vertexEquiv f) := rfl
-
-/-- The relative homotopy class of a component of the fixed-boundary mapping space. -/
-private noncomputable def HomotopyClass.ofπ₀ :
-    π₀ (fixedRestriction A.ι (a ≫ B.ι) : SSet) → HomotopyClass A B a :=
-  π₀.lift (fun v ↦ (vertexEquiv.symm v).homotopyClass) (fun x y e ↦ by
-    obtain ⟨H⟩ := (nonempty_homotopy_iff_nonempty_edge (vertexEquiv.symm x) (vertexEquiv.symm y)).2
-      (by simpa using Nonempty.intro e)
-    exact H.eq)
-
-private lemma HomotopyClass.ofπ₀_mk (v : (fixedRestriction A.ι (a ≫ B.ι) : SSet) _⦋0⦌) :
-    HomotopyClass.ofπ₀ (π₀.mk v) = (vertexEquiv.symm v).homotopyClass :=
-  π₀.lift_mk _ _ _
-
 /-- The relative homotopy classes are the connected components of the fixed-boundary mapping
 space. -/
 noncomputable def homotopyClassEquivπ₀ : HomotopyClass A B a ≃
     π₀ (fixedRestriction A.ι (a ≫ B.ι) : SSet) where
-  toFun := HomotopyClass.toπ₀
-  invFun := HomotopyClass.ofπ₀
+  toFun := Quot.lift (fun f ↦ π₀.mk (vertexEquiv f)) (fun f g h ↦ by
+    obtain ⟨e⟩ := (nonempty_homotopy_iff_nonempty_edge f g).1 h
+    exact π₀.sound e)
+  invFun := π₀.lift (fun v ↦ (vertexEquiv.symm v).homotopyClass) (fun x y e ↦ by
+    obtain ⟨H⟩ := (nonempty_homotopy_iff_nonempty_edge (vertexEquiv.symm x) (vertexEquiv.symm y)).2
+      (by simpa using Nonempty.intro e)
+    exact H.eq)
   left_inv c := by
     obtain ⟨f, rfl⟩ := HomotopyClass.eq_homotopyClass c
-    rw [HomotopyClass.toπ₀_homotopyClass, HomotopyClass.ofπ₀_mk, Equiv.symm_apply_apply]
+    -- Mathlib defines `homotopyClass` as `Quot.mk`, on which `Quot.lift` computes.
+    exact (π₀.lift_mk _ _ _).trans (by rw [Equiv.symm_apply_apply])
   right_inv c := by
     obtain ⟨v, rfl⟩ := π₀.mk_surjective c
-    rw [HomotopyClass.ofπ₀_mk, HomotopyClass.toπ₀_homotopyClass, Equiv.apply_symm_apply]
+    rw [π₀.lift_mk]
+    exact congrArg π₀.mk (vertexEquiv.apply_symm_apply v)
 
+-- Mathlib defines `homotopyClass` as `Quot.mk`, so this is the computation rule of `Quot.lift`.
 @[simp]
 lemma homotopyClassEquivπ₀_homotopyClass (f : RelativeMorphism A B a) :
-    homotopyClassEquivπ₀ f.homotopyClass = π₀.mk (vertexEquiv f) :=
-  HomotopyClass.toπ₀_homotopyClass f
+    homotopyClassEquivπ₀ f.homotopyClass = π₀.mk (vertexEquiv f) := (rfl)
 
 @[simp]
 lemma homotopyClassEquivπ₀_symm_mk (v : (fixedRestriction A.ι (a ≫ B.ι) : SSet) _⦋0⦌) :
-    homotopyClassEquivπ₀.symm (π₀.mk v) = (vertexEquiv.symm v).homotopyClass :=
-  HomotopyClass.ofπ₀_mk v
+    homotopyClassEquivπ₀.symm (π₀.mk v) = (vertexEquiv.symm v).homotopyClass := by
+  rw [Equiv.symm_apply_eq, homotopyClassEquivπ₀_homotopyClass, Equiv.apply_symm_apply]
 
 /-- The equivalence with connected components respects precomposition of relative morphisms. -/
 lemma homotopyClassEquivπ₀_precomp {Z : SSet.{u}} {C : Z.Subcomplex} {b : (B : SSet) ⟶ C}

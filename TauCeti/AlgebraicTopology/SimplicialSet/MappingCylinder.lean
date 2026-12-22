@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.CylinderEnd
 public import Mathlib.CategoryTheory.Adhesive.Basic
-import Mathlib.CategoryTheory.Limits.Types.Pushouts
+import TauCeti.CategoryTheory.Limits.Types.Pushouts
 
 /-!
 # Mapping cylinders of simplicial sets
@@ -127,29 +127,17 @@ private noncomputable def ofSum (n : SimplexCategoryᵒᵖ) :
   Sum.elim (fun x ↦ (pushout.inl (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n x.val) ((target f).app n)
 
 private lemma ofSum_bijective (n : SimplexCategoryᵒᵖ) : Function.Bijective (ofSum f n) := by
-  classical
-  let sq := (IsPushout.of_hasPushout (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n
-  let S := {x : (X ⊗ Δ[1]).obj n // x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ⊕ Y.obj n
-  let l : (X ⊗ Δ[1]).obj n ⟶ S := ↾fun x ↦
-    if h : x ∈ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n) then Sum.inr (f.app n x.1)
-    else Sum.inl ⟨x, h⟩
-  let r : Y.obj n ⟶ S := ↾Sum.inr
-  have w : (ι₁ : X ⟶ X ⊗ Δ[1]).app n ≫ l = f.app n ≫ r := by
-    ext x
-    simp [l, r]
-  have hl (x : (X ⊗ Δ[1]).obj n) (h : x ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)) :
-      l x = Sum.inl ⟨x, h⟩ := by
-    simp only [l, TypeCat.ofHom_apply, dite_eq_right h]
-  have he : Function.LeftInverse (sq.desc l r w) (ofSum f n) := by
-    rintro (x | y)
-    · rw [ofSum, Sum.elim_inl, ← hl x.val x.property]
-      exact ConcreteCategory.congr_hom (sq.inl_desc l r w) x.val
-    · rw [ofSum, Sum.elim_inr]
-      exact ConcreteCategory.congr_hom (sq.inr_desc l r w) y
-  refine ⟨he.injective, fun z ↦ ?_⟩
-  obtain ⟨y, rfl⟩ | ⟨x, rfl, hx⟩ := Types.eq_or_eq_of_isPushout' sq.flip z
-  · exact ⟨Sum.inr y, by rw [ofSum, Sum.elim_inr]⟩
-  · exact ⟨Sum.inl ⟨x, hx⟩, by rw [ofSum, Sum.elim_inl]⟩
+  have sq := ((IsPushout.of_hasPushout (ι₁ : X ⟶ X ⊗ Δ[1]) f).app n).flip
+  have himage := TauCeti.Types.image_compl_range_of_isPushout sq
+  refine ⟨Function.Injective.sumElim
+    (Set.injOn_iff_injective.1 (TauCeti.Types.injOn_compl_range_of_isPushout sq))
+    ((mono_iff_injective ((target f).app n)).1 inferInstance) fun x y h ↦ ?_, fun z ↦ ?_⟩
+  · exact (himage.le ⟨x.val, x.property, rfl⟩) ⟨y, h.symm⟩
+  · by_cases hz : z ∈ Set.range ((target f).app n)
+    · obtain ⟨y, rfl⟩ := hz
+      exact ⟨Sum.inr y, by rw [ofSum, Sum.elim_inr]⟩
+    · obtain ⟨x, hx, rfl⟩ := himage.ge hz
+      exact ⟨Sum.inl ⟨x, hx⟩, by rw [ofSum, Sum.elim_inl]⟩
 
 /-- In each degree, a simplex of the mapping cylinder is either a simplex of the target or
 an unglued simplex of the cylinder of the source. -/
