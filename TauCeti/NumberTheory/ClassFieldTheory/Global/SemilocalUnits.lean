@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.InfiniteGal
 public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.IntegralUnits
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Shapiro
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 
 /-!
 # The Tate cohomology of the semi-local units
