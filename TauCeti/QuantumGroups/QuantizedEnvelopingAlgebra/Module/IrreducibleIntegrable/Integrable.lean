@@ -19,13 +19,15 @@ vector `u_λ`. For `q ≠ 0`, `V(λ)` is spanned by the `F`-words `Fᵢ₁ ⋯ F
   vector of weight `μ`, and `Eᵢ u_λ = 0`. So every word of length `n + 1` in the `Eᵢ` kills the
   `F`-words of length at most `n`, and every vector of `V(λ)` is killed by all `E`-words of some
   fixed length.
-* `Fᵢ^(max(⟨λ, hᵢ⟩, 0) + 1) u_λ = 0`, and every element of `U` preserves the vectors killed by a
-  power of `Fᵢ` (`exists_f_pow_smul_smul_eq_zero`). Since `u_λ` generates `V(λ)`, every vector is
+* `Fᵢ^(max(⟨λ, hᵢ⟩, 0) + 1) u_λ = 0`. If `[1 - aᵢⱼ]_(qᵢ)! ≠ 0` for every `j ≠ i`, for instance for
+  generic `q`, every element of `U` preserves the vectors killed by a power of `Fᵢ`
+  (`exists_f_pow_smul_smul_eq_zero`). Since `u_λ` generates `V(λ)`, every vector is
   killed by a power of `Fᵢ`.
 
 Together with `isTypeOneWeightModule_irreducibleIntegrable`, `V(λ)` is integrable and in Kashiwara's
 category `O_int`, for generic `q` (Kashiwara, *On crystal bases*; Lusztig, *Introduction to Quantum
-Groups*, Chapter 3).
+Groups*, Chapter 3). The weight `λ` is arbitrary. If `⟨λ, hᵢ⟩ < 0` for some `i`, then `Fᵢ u_λ = 0`,
+so `[⟨λ, hᵢ⟩]ᵢ u_λ = 0`, and `V(λ) = 0` for generic `q`.
 
 ## Main results
 
@@ -151,7 +153,8 @@ theorem exists_f_pow_smul_irreducibleIntegrable_eq_zero {i : ι}
   obtain ⟨u, rfl⟩ := exists_smul_highestVector_eq v
   exact exists_f_pow_smul_smul_eq_zero hfac u ⟨_, f_pow_toNat_succ_smul_highestVector_eq_zero i⟩
 
-/-- For generic `q`, `V(λ)` is an integrable module. -/
+/-- For generic `q`, `V(λ)` is an integrable module, for every weight `λ`. It is zero if `λ` is not
+dominant. -/
 theorem isIntegrable_irreducibleIntegrable (hq : IsGenericQuantumParameter q) :
     IsIntegrable D q (IrreducibleIntegrable D q lam) := by
   refine IsIntegrable.mk (isTypeOneWeightModule_irreducibleIntegrable hq.ne_zero)
@@ -160,7 +163,7 @@ theorem isIntegrable_irreducibleIntegrable (hq : IsGenericQuantumParameter q) :
   obtain ⟨l, hl⟩ := exists_list_prod_e_smul_irreducibleIntegrable_eq_zero hq.ne_zero v
   exact ⟨l, by simpa using hl (List.replicate l i) (by simp)⟩
 
-/-- For generic `q`, `V(λ)` lies in Kashiwara's category `O_int`. -/
+/-- For generic `q`, `V(λ)` lies in Kashiwara's category `O_int`, for every weight `λ`. -/
 theorem inOint_irreducibleIntegrable (hq : IsGenericQuantumParameter q) :
     InOint D q (IrreducibleIntegrable D q lam) :=
   InOint.mk (isIntegrable_irreducibleIntegrable hq)
