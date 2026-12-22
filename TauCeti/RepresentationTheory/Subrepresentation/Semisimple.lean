@@ -37,7 +37,10 @@ A representation is semisimple exactly when it is the sum of its irreducible sub
 
 Every subrepresentation `S` of a semisimple representation has an equivariant projection onto it
 (`Subrepresentation.exists_equivariant_projection`): the first component of the splitting
-`Subrepresentation.equivProdOfIsCompl` along a complement of `S`.
+`Subrepresentation.equivProdOfIsCompl` along a complement of `S`. Conversely, the kernel of an
+equivariant projection onto `S` is an invariant complement of `S`, so a representation is
+semisimple exactly when every subrepresentation has an equivariant projection onto it
+(`Representation.isSemisimpleRepresentation_iff_forall_exists_equivariant_projection`).
 
 A representation spanned by subrepresentations that carry semisimple representations is semisimple
 (`Representation.isSemisimpleRepresentation_of_iSup_eq_top`). This is Mathlib's statement for the
@@ -63,7 +66,9 @@ modules over the group algebra, carried across the supremum by
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
   semisimple exactly when it is the sum of its irreducible subrepresentations.
 * `Subrepresentation.exists_equivariant_projection`: a subrepresentation of a semisimple
-  representation has an equivariant projection onto it.
+  representation has an equivariant projection onto it, and
+  `Representation.isSemisimpleRepresentation_iff_forall_exists_equivariant_projection`: a
+  representation in which every subrepresentation has one is semisimple.
 * `Module.Basis.exists_graded_basis_of_isSemisimpleRepresentation`: a semisimple representation that
   preserves the weight filtration of a basis is graded for a second basis with the same filtration.
 * `MonoidHom.isSemisimpleRepresentation_comp_iff_of_range_subset` and
@@ -187,6 +192,20 @@ theorem exists_equivariant_projection [ρ.IsSemisimpleRepresentation] (S : Subre
   · have he : e (ρ g w) = S.toRepresentation.prod C.toRepresentation g (e w) :=
       LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) w
     simp [he, toRepresentation_apply]
+
+/-- **Semisimplicity is the existence of equivariant projections.** A representation is semisimple
+exactly when every subrepresentation `S` has a `G`-equivariant linear projection onto it. -/
+theorem _root_.Representation.isSemisimpleRepresentation_iff_forall_exists_equivariant_projection :
+    ρ.IsSemisimpleRepresentation ↔ ∀ S : Subrepresentation ρ, ∃ P : W →ₗ[k] S.toSubmodule,
+      (∀ x : S.toSubmodule, P x = x) ∧ ∀ g w, (P (ρ g w) : W) = ρ g (P w) := by
+  refine ⟨fun _ ↦ exists_equivariant_projection, fun h ↦ ⟨fun S ↦ ?_⟩⟩
+  obtain ⟨P, hPid, hPG⟩ := h S
+  -- The kernel of `P` is invariant, and it is a complement of `S` as `P` is a projection.
+  let C : Subrepresentation ρ :=
+    ⟨LinearMap.ker P, fun g w hw ↦ by
+      rw [LinearMap.mem_ker] at hw ⊢
+      exact Subtype.ext (by rw [hPG, hw, ZeroMemClass.coe_zero, map_zero])⟩
+  exact ⟨C, isCompl_toSubmodule.mp (LinearMap.isCompl_of_proj hPid)⟩
 
 /-! ### Representations that preserve the weight filtration of a basis -/
 

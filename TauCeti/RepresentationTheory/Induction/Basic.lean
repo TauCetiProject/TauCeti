@@ -47,6 +47,8 @@ on the groups or on the representations.
 * `Representation.IndV.retract_mk`: `Representation.IndV.retract` sends `⟦φ x ⊗ a⟧` to `ρ x⁻¹ a`,
   and `Representation.IndV.retract_mk_of_notMem_range`: it sends `⟦h ⊗ a⟧` to `0` for `h` outside
   the range of `φ`.
+* `Representation.IndV.retract_ind_apply`: `Representation.IndV.retract` intertwines the action
+  of `φ g` on the induced representation with the action of `g`.
 * `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective along an
   injective homomorphism.
 * `Representation.ker_ind_le_range`: along an injective homomorphism `φ`, an element acting
@@ -215,6 +217,28 @@ theorem IndV.retract_mk_of_notMem_range {φ : G →* H} (hφ : Function.Injectiv
     (ρ : Representation k G A) {h : H} (hh : h ∉ φ.range) (a : A) :
     IndV.retract hφ ρ (IndV.mk φ ρ h a) = 0 := by
   simp [IndV.retract, Function.extend_apply' _ _ _ (by simpa using hh)]
+
+/-- **`Representation.IndV.retract` is `G`-equivariant**: it intertwines the action of `φ g` on
+the induced representation with the action of `g` on `A`. -/
+theorem IndV.retract_ind_apply {φ : G →* H} (hφ : Function.Injective φ)
+    (ρ : Representation k G A) (g : G) (x : IndV φ ρ) :
+    IndV.retract hφ ρ (ind φ ρ (φ g) x) = ρ g (IndV.retract hφ ρ x) := by
+  suffices h : IndV.retract hφ ρ ∘ₗ ind φ ρ (φ g) = ρ g ∘ₗ IndV.retract hφ ρ from
+    LinearMap.congr_fun h x
+  refine IndV.hom_ext φ ρ fun h ↦ LinearMap.ext fun a ↦ ?_
+  -- The generator statement is proved with `IndV.mk` folded, since rewriting the compositions
+  -- would unfold that abbreviation.
+  have key : IndV.retract hφ ρ (ind φ ρ (φ g) (IndV.mk φ ρ h a)) =
+      ρ g (IndV.retract hφ ρ (IndV.mk φ ρ h a)) := by
+    rw [ind_mk]
+    by_cases hh : h ∈ φ.range
+    · obtain ⟨x, rfl⟩ := hh
+      rw [← map_inv, ← map_mul, IndV.retract_mk, IndV.retract_mk, mul_inv_rev, inv_inv, map_mul,
+        mul_apply_eq_comp]
+    · have hh' : h * (φ g)⁻¹ ∉ φ.range := fun ⟨x, hx⟩ ↦ hh ⟨x * g, by simp [hx]⟩
+      rw [IndV.retract_mk_of_notMem_range hφ ρ hh', IndV.retract_mk_of_notMem_range hφ ρ hh,
+        map_zero]
+  exact key
 
 /-- The generator map `a ↦ ⟦1 ⊗ a⟧` from a representation `A` of `G` into the carrier
 `(k[H] ⊗ A)_G` of its induced representation along an injective homomorphism `φ : G →* H` is
