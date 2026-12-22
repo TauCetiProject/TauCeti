@@ -128,12 +128,10 @@ theorem schattenGauge_eq_ofReal_schatten_toMatrix (p : ℝ≥0∞) [Fact (1 ≤ 
     (countEuclideanEquiv 𝕜 ι).symm.toLinearIsometry
     (LinearMap.toContinuousLinearMap (toEuclideanLin B))
     (countEuclideanEquiv 𝕜 κ).symm.toLinearIsometry
-  have hadj : ContinuousLinearMap.adjoint
-      (countEuclideanEquiv 𝕜 κ).symm.toLinearIsometry.toContinuousLinearMap =
-        (countEuclideanEquiv 𝕜 κ : _ →L[𝕜] EuclideanSpace 𝕜 κ) :=
-    (countEuclideanEquiv 𝕜 κ).symm.adjoint_eq_symm
-  rw [hadj, schattenGauge_eq_ofReal_schatten p
-    (LinearMap.toContinuousLinearMap (toEuclideanLin B))] at h
+  rw [LinearIsometryEquiv.toContinuousLinearMap_toLinearIsometry,
+    LinearIsometryEquiv.toContinuousLinearMap_toLinearIsometry,
+    LinearIsometryEquiv.adjoint_eq_symm, LinearIsometryEquiv.symm_symm,
+    schattenGauge_eq_ofReal_schatten p (LinearMap.toContinuousLinearMap (toEuclideanLin B))] at h
   rw [LinearEquiv.apply_symm_apply, toContinuousLinearMap_toMatrix_symm]
   exact h
 

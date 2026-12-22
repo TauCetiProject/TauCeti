@@ -57,6 +57,40 @@ theorem _root_.Matrix.schurSymbol_apply (M : Matrix ι κ 𝕜) (z : ι × κ) :
     M.schurSymbol z = M z.1 z.2 :=
   ae_iff_of_countable.1 (MemLp.coeFn_toLp _) z (by simp)
 
+theorem _root_.Matrix.schurSymbol_injective :
+    Function.Injective (schurSymbol : Matrix ι κ 𝕜 → Lp 𝕜 ∞ _) := fun M N h ↦ by
+  ext i j
+  simpa using congr($h (i, j))
+
+@[simp]
+theorem _root_.Matrix.schurSymbol_inj {M N : Matrix ι κ 𝕜} :
+    M.schurSymbol = N.schurSymbol ↔ M = N :=
+  schurSymbol_injective.eq_iff
+
+@[simp]
+theorem _root_.Matrix.schurSymbol_zero :
+    (0 : Matrix ι κ 𝕜).schurSymbol = 0 :=
+  Lp.ext <| by
+    filter_upwards [Lp.coeFn_zero 𝕜 ∞ _] with z hz
+    rw [hz]
+    simp
+
+@[simp]
+theorem _root_.Matrix.schurSymbol_add (M N : Matrix ι κ 𝕜) :
+    (M + N).schurSymbol = M.schurSymbol + N.schurSymbol :=
+  Lp.ext <| by
+    filter_upwards [Lp.coeFn_add M.schurSymbol N.schurSymbol] with z hz
+    rw [hz]
+    simp
+
+@[simp]
+theorem _root_.Matrix.schurSymbol_smul (c : 𝕜) (M : Matrix ι κ 𝕜) :
+    (c • M).schurSymbol = c • M.schurSymbol :=
+  Lp.ext <| by
+    filter_upwards [Lp.coeFn_smul c M.schurSymbol] with z hz
+    rw [hz]
+    simp
+
 /-- Every class in `L^∞(ι × κ)` is the symbol of the matrix of its values. -/
 theorem _root_.Matrix.schurSymbol_of (M : Lp 𝕜 ∞ ((Measure.count : Measure ι).prod
     (Measure.count : Measure κ))) : schurSymbol (.of fun i j ↦ M (i, j)) = M :=

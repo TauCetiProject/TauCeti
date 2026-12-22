@@ -56,8 +56,8 @@ theorem inner_countHilbertBasis_schurMultiplierOperator_symbol
           (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 =
       ((2 * (i : ℕ) + (j : ℕ) + 1 : ℕ) : 𝕜) * ⟪L2.countHilbertBasis 𝕜 (Fin 2) i,
         A.toContinuousLinearMap (L2.countHilbertBasis 𝕜 (Fin 2) j)⟫_𝕜 := by
-  rw [SchattenClass.inner_countHilbertBasis_schurMultiplierOperator, Matrix.schurSymbol_apply]
-  rfl
+  rw [SchattenClass.inner_countHilbertBasis_schurMultiplierOperator, Matrix.schurSymbol_apply,
+    symbol, Matrix.of_apply]
 
 /-- `‖M‖_∞ = 4` for `M = [[1, 2], [3, 4]]`. -/
 theorem norm_schurSymbol_symbol : ‖(symbol 𝕜).schurSymbol‖ = 4 := by
