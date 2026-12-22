@@ -144,21 +144,31 @@ theorem homSlice_unipotentPullback
   have h := D.homSlice_zero_dataHeisenbergRep_unipotent T W μ hθ hθ₀ X 0
     (b.map (algebraMap E _), b.map (algebraMap E _)) f
   dsimp only at h
-  -- For rational `b`, the adelic unipotent element is the rational point `x⁻¹ n(0, b) x`.
+  -- For rational `b`, the adelic unipotent element is the rational point `x⁻¹ n(0, b) x`, so the
+  -- Heisenberg argument is `X kCoord_{D_b} x`, read through the frames.
   have hg := D.adelicUnipotent_eq_rationalEmbedding hj 0 b
   simp only [map_zero, Matrix.map_zero, Matrix.mul_zero, Prod.mk_zero_zero] at hg
-  rw [hg] at h
-  simp only [Prod.fst_zero, Prod.snd_zero, FramedHermitianSpace.coe_rationalEmbedding,
-    Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply, infiniteSplitting_kCoord,
-    finiteSplitting_kCoord, Matrix.mul_assoc,
-    mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _), conjTranspose_zero,
-    Matrix.zero_mul, Matrix.mul_zero, Prod.mk_zero_zero, map_zero,
-    HeisenbergDatum.Representation.zero_apply] at h
-  rw [← Matrix.mul_assoc (D.kCoord.map _), ← Matrix.mul_assoc (D.kCoord.map _), ← Matrix.map_mul,
-    ← Matrix.map_mul, ← D.unipotentPullback_kCoord hj b] at h
+  have hY : (X.1 * D.infiniteSplitting.kCoord *
+        ((D.adelicUnipotent hj 0 (b.map (algebraMap E _), b.map (algebraMap E _)) :
+          GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)),
+      X.2 * D.finiteSplitting.kCoord *
+        ((D.adelicUnipotent hj 0 (b.map (algebraMap E _), b.map (algebraMap E _)) :
+          GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E])) =
+      (X.1 * ((D.unipotentPullback hj b).kCoord.map (algebraMap E _) *
+          (V.frame.1 : Matrix n n (InfiniteAdeleRing E))),
+        X.2 * ((D.unipotentPullback hj b).kCoord.map (algebraMap E _) *
+          (V.frame.2 : Matrix n n 𝔸ᶠ[E]))) := by
+    rw [hg]
+    simp only [FramedHermitianSpace.coe_rationalEmbedding, Units.val_mul, coe_units_inv,
+      GeneralLinearGroup.val_map_apply, infiniteSplitting_kCoord, finiteSplitting_kCoord,
+      unipotentPullback_kCoord, Matrix.map_mul, Matrix.mul_assoc,
+      mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _)]
+  rw [hY] at h
+  simp only [Prod.fst_zero, Prod.snd_zero, conjTranspose_zero, Matrix.zero_mul,
+    Matrix.mul_zero, Prod.mk_zero_zero, map_zero, HeisenbergDatum.Representation.zero_apply] at h
   rw [homSlice_apply, zeroTerm_homSource_unipotentPullback D T W μ hθ hθ₀ h₄ h₇ hj b,
     ← homSlice_zero, unipotentSlicePhase_def]
-  simpa only [Matrix.mul_assoc] using h
+  exact h
 
 variable [μ.IsAddHaarMeasure]
   (ν : Measure ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))) [ν.IsAddHaarMeasure]
