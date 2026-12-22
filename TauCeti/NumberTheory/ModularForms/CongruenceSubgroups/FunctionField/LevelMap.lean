@@ -46,8 +46,6 @@ as in `TauCeti.forall_unop_modularFunctionFieldGLAction_apply_eq_iff`.
 
 ## Main declarations
 
-* `TauCeti.unop_modularFunctionAction_compactifiedQuotientComap_of_dvd`: pulling back along
-  `X(N) → X(M)` commutes with the action of `SL(2, ℤ)`.
 * `TauCeti.exists_compactifiedQuotientComap_eq_iff_of_dvd`: the meromorphic functions on `X(N)`
   pulled back from `X(M)` are those fixed by `Γ(M)`.
 * `TauCeti.unop_modularFunctionFieldGLAction_modularFunctionFieldMap`: the level map
@@ -75,18 +73,6 @@ variable {M N : ℕ}
 /-! ### Pullbacks from `X(M)` to `X(N)` -/
 
 section Complex
-
-/-- **Pulling back along `X(N) → X(M)` commutes with `SL(2, ℤ)`.** For `M ∣ N` and
-`γ ∈ SL(2, ℤ)`, the pullback of `G ∘ γ` is the pullback of `G`, composed with `γ`. -/
-@[simp]
-theorem unop_modularFunctionAction_compactifiedQuotientComap_of_dvd (h : M ∣ N) (γ : SL(2, ℤ))
-    (G : MeromorphicFunction ((Gamma M).map sl2zToPSL2R).CompactifiedQuotient) :
-    unop (modularFunctionAction N γ)
-        (Subgroup.compactifiedQuotientComap (Subgroup.map_mono (Gamma_le_Gamma_of_dvd h)) G) =
-      Subgroup.compactifiedQuotientComap (Subgroup.map_mono (Gamma_le_Gamma_of_dvd h))
-        (unop (modularFunctionAction M γ) G) := by
-  rw [unop_modularFunctionAction, unop_modularFunctionAction]
-  exact Subgroup.compactifiedQuotientConjComap_compactifiedQuotientComap _ _ _ _ G
 
 variable [NeZero N]
 
