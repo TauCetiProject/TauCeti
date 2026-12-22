@@ -28,7 +28,7 @@ in `Type u`. The comparison is therefore with the image of `F` under Mathlib's
 The proof is `TauCeti.CategoryTheory.quotientSheaf.isIso_desc_of_isKernelPair`: the atlas, as a
 morphism of sheaves `h_U ⟶ F`, is locally surjective for the fppf topology, because its base
 change along any `h_T ⟶ F` is an étale surjective morphism of schemes and hence an fppf covering
-of `T` (`TauCeti.AlgebraicGeometry.Spaces.isLocallySurjective_atlasSheafHom`), and its kernel
+of `T` (`TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`), and its kernel
 pair is `h_R` (`TauCeti.AlgebraicGeometry.Spaces.isKernelPair_atlasSheafHom`).
 
 ## Main definitions
@@ -42,6 +42,8 @@ pair is `h_R` (`TauCeti.AlgebraicGeometry.Spaces.isKernelPair_atlasSheafHom`).
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleAtlas.isLocallySurjective`: an étale atlas of a presheaf is
+  fppf locally surjective.
 * `TauCeti.AlgebraicGeometry.Spaces.isLocallySurjective_atlasSheafHom_iff`,
   `TauCeti.AlgebraicGeometry.Spaces.isKernelPair_atlasSheafHom_iff`: local surjectivity and the
   kernel pair of `h_U ⟶ F` may be computed in `Type u` or in `Type (u + 1)`.
@@ -158,30 +160,29 @@ theorem isKernelPair_atlasSheafHom_iff (hF : Presheaf.IsSheaf Scheme.fppfTopolog
 
 variable {a : yoneda.obj U ⟶ F}
 
-/-- **An étale atlas is fppf locally surjective.** For an étale atlas `a : h_U ⟶ F` of an fppf
-sheaf, every `T`-point of `F` lifts to `U` after pulling back along the étale surjective base
-change `U ×_F T ⟶ T`, which is an fppf covering. -/
-theorem isLocallySurjective_atlasSheafHom (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
-    (ha : EtaleAtlas a) : Sheaf.IsLocallySurjective (atlasSheafHom hF a) where
+/-- **An étale atlas is fppf locally surjective.** For an étale atlas `a : h_U ⟶ F` of a presheaf
+`F`, every `T`-point of `F` lifts to `U` after pulling back along the étale surjective base change
+`U ×_F T ⟶ T`, which is an fppf covering. -/
+theorem EtaleAtlas.isLocallySurjective (ha : EtaleAtlas a) :
+    Presheaf.IsLocallySurjective Scheme.fppfTopology a where
   imageSieve_mem {T} x := by
-    let g : yoneda.obj T ⟶ F := yonedaEquiv.symm x.down
+    let g : yoneda.obj T ⟶ F := yonedaEquiv.symm x
     have hr := ha.relativelyRepresentable
     have := ha.etale_snd g
     have := ha.surjective_snd g
     refine Scheme.fppfTopology.superset_covering ?_ (Precoverage.generate_mem_toGrothendieck
       (hr.snd g).singleton_mem_fppfPrecoverage)
     rintro T' f ⟨W, b, c, ⟨⟩, rfl⟩
-    refine ⟨ULift.up (b ≫ hr.fst' g), ULift.ext ?_⟩
-    rw [atlasSheafHom_hom_app_down, uliftSheaf_map_down]
+    refine ⟨b ≫ hr.fst' g, ?_⟩
     have hw := congrArg (fun φ ↦ yonedaEquiv (yoneda.map b ≫ φ)) (hr.isPullback' g).w
     simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
     exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
 
-/-- An étale atlas of an fppf sheaf is fppf locally surjective. -/
-theorem EtaleAtlas.isLocallySurjective (ha : EtaleAtlas a)
-    (hF : Presheaf.IsSheaf Scheme.fppfTopology F) :
-    Presheaf.IsLocallySurjective Scheme.fppfTopology a :=
-  (isLocallySurjective_atlasSheafHom_iff hF a).1 (isLocallySurjective_atlasSheafHom hF ha)
+/-- For an étale atlas `a : h_U ⟶ F` of an fppf sheaf, the morphism of sheaves `atlasSheafHom hF a`
+is locally surjective. -/
+theorem isLocallySurjective_atlasSheafHom (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
+    (ha : EtaleAtlas a) : Sheaf.IsLocallySurjective (atlasSheafHom hF a) :=
+  (isLocallySurjective_atlasSheafHom_iff hF a).2 ha.isLocallySurjective
 
 /-- **The kernel pair of an atlas is the scheme representing it.** For `a : h_U ⟶ F`
 representable by schemes, with `R = U ×_F U` and projections `t = hr.fst' a`, `s = hr.snd a`,

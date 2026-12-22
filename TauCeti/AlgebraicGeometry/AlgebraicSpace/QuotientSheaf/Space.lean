@@ -304,7 +304,7 @@ with an étale atlas `a : h_U ⟶ F` is the quotient of `U` by the étale equiva
 noncomputable def quotientSpace.isoOfEtaleAtlas (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
     (ha : EtaleAtlas a) :
     quotientSpace (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) ≅ F :=
-  have := ha.isLocallySurjective hF
+  have := ha.isLocallySurjective
   isoOfIsKernelPair hF a (ha.relativelyRepresentable.isPullback' a)
 
 /-- The projection `h_U ⟶ U/(U ×_F U)` followed by `quotientSpace.isoOfEtaleAtlas hF ha` is the
@@ -314,7 +314,7 @@ theorem quotientSpace.π_isoOfEtaleAtlas_hom (hF : Presheaf.IsSheaf Scheme.fppfT
     (ha : EtaleAtlas a) :
     quotientSpace.π (ha.relativelyRepresentable.snd a) (ha.relativelyRepresentable.fst' a) ≫
       (quotientSpace.isoOfEtaleAtlas hF ha).hom = a :=
-  have := ha.isLocallySurjective hF
+  have := ha.isLocallySurjective
   π_isoOfIsKernelPair_hom hF a (ha.relativelyRepresentable.isPullback' a)
 
 /-- The atlas followed by the inverse of `quotientSpace.isoOfEtaleAtlas hF ha` is the projection

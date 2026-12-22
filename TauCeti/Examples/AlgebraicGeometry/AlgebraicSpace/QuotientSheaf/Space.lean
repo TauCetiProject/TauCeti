@@ -33,14 +33,12 @@ the functor of points of `X`. -/
 noncomputable def kernelPairIso (q : U ⟶ X) [Etale q] [Surjective q] :
     quotientSpace (pullback.snd q q) (pullback.fst q q) ≅ yoneda.obj X :=
   have := ((etaleAtlas_yoneda_map_iff q).2 ⟨‹_›, ‹_›⟩).isLocallySurjective
-    (IsAlgebraicSpace.yoneda_obj X).isSheaf
   quotientSpace.isoOfIsKernelPair (IsAlgebraicSpace.yoneda_obj X).isSheaf (yoneda.map q)
     ((IsPullback.of_hasPullback q q).map yoneda)
 
 /-- The quotient of a scheme by the diagonal relation is its functor of points. -/
 noncomputable def idIso (X : Scheme.{u}) : quotientSpace (𝟙 X) (𝟙 X) ≅ yoneda.obj X :=
   have := ((etaleAtlas_yoneda_map_iff (𝟙 X)).2 ⟨inferInstance, inferInstance⟩).isLocallySurjective
-    (IsAlgebraicSpace.yoneda_obj X).isSheaf
   quotientSpace.isoOfIsKernelPair (IsAlgebraicSpace.yoneda_obj X).isSheaf (yoneda.map (𝟙 X))
     ((IsKernelPair.id_of_mono (𝟙 X)).map yoneda)
 
