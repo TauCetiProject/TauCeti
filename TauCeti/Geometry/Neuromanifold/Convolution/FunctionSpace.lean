@@ -44,17 +44,18 @@ product of the layers' filter polynomials. Factoring forms over `K`
 Over any commutative semiring, filters whose polynomial splits are always realized: their linear
 factors can be distributed among the layers
 (`Polynomial.Splits.exists_splits_natDegree_le_and_prod_eq`).
-When every filter length is `1` or `2`, each layer contributes a factor of degree at most one, and
-these are the only realized filters. This gives two examples of Kohn–Merkh–Montúfar–Trager:
+When every filter length is `1` or `2`, each layer contributes a factor of degree at most one, so
+over a semifield these are the only realized filters. This gives two examples of
+Kohn–Merkh–Montúfar–Trager:
 
 * `ConvolutionSpec.convolution_mem_realizedFunctions_realizeWeights_of_splits`: every convolution
   of filter length `k` whose filter polynomial splits is realized;
 * `ConvolutionSpec.realizedFunctions_realizeWeights_of_filterLength_le_two`: over a semifield, with
   filter lengths `1` or `2`, the network realizes exactly these convolutions; for example four
   layers of filter length `2` realize exactly the real quartic forms with only real roots;
-* `ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two`: two such layers realize exactly
-  the filters `a X² + b X + c` whose discriminant `b² - 4 a c` is a square, away from
-  characteristic two; over `ℝ`, these are the filters with nonnegative discriminant
+* `ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two`: over a field of characteristic
+  other than two, two such layers realize exactly the filters `a X² + b X + c` whose discriminant
+  `b² - 4 a c` is a square; over `ℝ`, these are the filters with nonnegative discriminant
   (`ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two_of_isRealClosed`).
 
 ## References
