@@ -45,7 +45,8 @@ integrable modules behind Lusztig's braid operators on them.
   `Eᵢm = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul`: for generic parameters, the
-  `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for `m ≠ 0` with `Eᵢm = 0`.
+  `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
+  `m ∈ M_λ` with `Eᵢm = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.

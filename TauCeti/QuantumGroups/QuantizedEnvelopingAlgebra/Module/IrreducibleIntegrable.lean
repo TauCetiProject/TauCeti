@@ -66,8 +66,8 @@ particular `u_λ ≠ 0`.
   `f → V(λ)`, `x ↦ x⁻ u_λ`, is `Σᵢ f θᵢ^(⟨λ, hᵢ⟩ + 1)`, for `λ` dominant and `q ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.highestVector_ne_zero`: `u_λ ≠ 0` for `λ` dominant and
   `q ≠ 0`.
-* `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K`, and
-  `smul_highestVector_zero`: `U` acts on its highest vector by the counit.
+* `TauCeti.QuantizedEnvelopingAlgebra.finrank_irreducibleIntegrable_zero`: `V(0) = K` for `q ≠ 0`,
+  and `smul_highestVector_zero`: `U` acts on its highest vector by the counit, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul_highestVector`: for `λ` dominant
   and generic `q`, the `Fᵢʲ u_λ`, `0 ≤ j ≤ ⟨λ, hᵢ⟩`, are linearly independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.basisOfSubsingleton`,

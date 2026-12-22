@@ -22,7 +22,7 @@ For `q = v` the image of `T` in a field `K` over `A = ℤ[v, v⁻¹]`, and Luszt
   (`exists_smul_eq_of_mem_integralFormTorus`);
 * the positive part `U_A^+` acts by scalars from `A` on a vector killed by every `Eᵢ`
   (`exists_smul_eq_of_mem_integralFormPositive`);
-* on a vector `m` of weight `μ` with `Eᵢ m = 0`,
+* on a vector `m` of weight `μ` with `Eᵢ m = 0`, when `[j+r]_(vᵢ)! ≠ 0`,
   `Eᵢ^(r) Fᵢ^(j+r) m = [⟨μ, hᵢ⟩ - j choose r]_(vᵢ) Fᵢ^(j) m`
   (`quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`).
 

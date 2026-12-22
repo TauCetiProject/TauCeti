@@ -506,7 +506,7 @@ variable [FaithfulSMul ℤ[T;T⁻¹] K]
 free over `ℤ[v, v⁻¹]` with basis `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, whatever the lattices `X`, `Y`, when
 `ℤ[v, v⁻¹] → K` is injective.
 For `A₁` with `n = 2` this is `b₀, b₁ = F b₀, b₂ = F^(2) b₀`, and
-`e_smul_quantumDividedPower_f_succ_smul_highestVector` gives `E b₁ = [2]_v b₀`. -/
+`e_smul_quantumDividedPower_f_succ_smul_highestVector` gives `E b₁ = [2]_(vᵢ) b₀`. -/
 noncomputable def weylLatticeBasisOfSubsingleton (i : ι) {n : ℕ} (hn : D.coweight lam i = n) :
     Basis (Fin (n + 1)) ℤ[T;T⁻¹] ((weylLattice D K lam).restrictScalars ℤ[T;T⁻¹]) :=
   (Basis.span (linearIndependent_quantumDividedPower_f_smul_highestVector
