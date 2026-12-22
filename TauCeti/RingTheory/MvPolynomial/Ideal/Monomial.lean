@@ -142,8 +142,11 @@ theorem IsMonomial.isWeightedHomogeneous {M : Type*} [AddCommMonoid M] [Decidabl
 
 /-- A monomial ideal is homogeneous for the grading by total degree. -/
 theorem IsMonomial.isHomogeneous (hI : I.IsMonomial) :
-    I.IsHomogeneous (homogeneousSubmodule σ R) :=
-  hI.isWeightedHomogeneous 1
+    I.IsHomogeneous (homogeneousSubmodule σ R) := by
+  rw [hI.eq_span]
+  refine homogeneous_span _ _ ?_
+  rintro _ ⟨s, -, rfl⟩
+  exact ⟨_, isHomogeneous_monomial 1 rfl⟩
 
 /-- For any monomial order, the standard monomials of a monomial ideal over a nontrivial ring are
 the exponents of the monomials outside it. -/
@@ -257,6 +260,13 @@ theorem hilbertFunction_span_leadingTerm (m : MonomialOrder σ)
   rw [Ideal.hilbertFunction_def, Ideal.hilbertFunction_def,
     TauCeti.GradedAlgebra.quotientPiece_def, TauCeti.GradedAlgebra.quotientPiece_def,
     ← weightedHomogeneousSubmodule_one]
-  exact finrank_map_weightedHomogeneousSubmodule_span_leadingTerm hI d
+  -- Restate `hI` for the grading by the weight `1`: `I` is spanned by forms, and
+  -- `weightedHomogeneousSubmodule_one` identifies the pieces of the two gradings.
+  have hI' : I.IsHomogeneous (weightedHomogeneousSubmodule k (1 : σ → ℕ)) := by
+    obtain ⟨S, rfl⟩ := (Ideal.IsHomogeneous.iff_exists _ _).1 hI
+    refine Ideal.homogeneous_span _ _ ?_
+    rintro _ ⟨⟨x, n, hn⟩, -, rfl⟩
+    exact ⟨n, by rwa [weightedHomogeneousSubmodule_one]⟩
+  exact finrank_map_weightedHomogeneousSubmodule_span_leadingTerm hI' d
 
 end MonomialOrder
