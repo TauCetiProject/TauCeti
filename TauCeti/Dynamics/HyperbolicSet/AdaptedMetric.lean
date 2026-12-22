@@ -81,10 +81,8 @@ private theorem sqrt_inner_mfderiv_iterate_le (hf : MapsTo f Λ Λ)
     intro x v hv
     have hmem : mfderiv I I f x v ∈ P ⟨f x, hf x.property⟩ :=
       hP x ▸ Submodule.mem_map_of_mem hv
-    -- The chain rule `D(fⁿ⁺¹)_x v = D(fⁿ)_{f x} (Df_x v)`, read through the metric.
-    refine (congrArg (fun p : TangentBundle I M ↦ Real.sqrt (g.inner p.proj p.snd p.snd))
-      (f.tangentMap_iterate_succ one_ne_zero n ⟨x, v⟩)).trans_le
-      ((ih ⟨f x, hf x.property⟩ _ hmem).trans ?_)
+    rw [f.mfderiv_iterate_succ_apply one_ne_zero, iterate_succ_apply]
+    refine (ih ⟨f x, hf x.property⟩ _ hmem).trans ?_
     rw [pow_succ, mul_assoc]
     exact mul_le_mul_of_nonneg_left (h x v hv) (pow_nonneg hr n)
 
@@ -206,8 +204,7 @@ private theorem orbitForm_mfderiv_le (f : M ≃ₘ^1⟮I, I⟯ M) {r : ℝ} (hr 
   have h := Finset.sum_range_pow_mul_succ_le_inv_mul (inv_pos.2 (pow_pos hr 2)) (N := N)
     (fun n ↦ ‖mfderiv I I (⇑f)^[n] x v‖ ^ 2) ?_
   · refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans_le (h.trans_eq (by rw [inv_inv]))
-    exact congrArg (_ * ·) (congrArg (fun p : TangentBundle I M ↦ ‖p.snd‖ ^ 2)
-      (f.tangentMap_iterate_succ one_ne_zero n ⟨x, v⟩)).symm
+    rw [f.mfderiv_iterate_succ_apply one_ne_zero, iterate_succ_apply]
   · have h0 : mfderiv I I (⇑f)^[0] x v = v := by
       rw [iterate_zero, mfderiv_id, ContinuousLinearMap.id_apply]
     simp only [h0]
