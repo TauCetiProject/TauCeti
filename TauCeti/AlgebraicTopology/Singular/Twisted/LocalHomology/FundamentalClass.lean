@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Pairing
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.CoefficientExtension
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocalHomology.Section
+import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
 
 /-!
@@ -124,15 +125,10 @@ theorem twistedFundamentalClassAt_eq (hd : finrank ℝ E = d) {x : M}
 coefficients in the orientation local system. -/
 theorem span_singleton_twistedFundamentalClassAt (hd : finrank ℝ E = d) (x : M) :
     Submodule.span ℤ {twistedFundamentalClassAt hd x} = ⊤ := by
-  -- The class is the image of `1` under the inverse of the trivialization at `x`, a linear
-  -- equivalence from `ULift ℤ`, in which `1` generates.
-  let e : ULift.{0} ℤ ≃ₗ[ℤ] twistedLocalHomology (X := TopCat.of M)
-      (localHomologySystem (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) M E d) {x} d :=
-    ((orientationTwistedLocalHomologySystemIso hd).app
-    (FundamentalGroupoid.mk x)).symm.toLinearEquiv
-  have he : twistedFundamentalClassAt hd x = e (ULift.up 1) := rfl
-  rw [he]
-  exact e.span_singleton_apply_eq_top_iff.2
+  -- The class is the image of `1` under the inverse of the trivialization at `x`, an
+  -- isomorphism from `ULift ℤ`, in which `1` generates.
+  exact (ModuleCat.span_singleton_apply_eq_top_iff
+    ((orientationTwistedLocalHomologySystemIso hd).inv.app (FundamentalGroupoid.mk x))).2
     (ULift.moduleEquiv.symm.span_singleton_apply_eq_top_iff.2 Ideal.span_singleton_one)
 
 /-- **Transport preserves the twisted fundamental class.** The transport of the local homology
