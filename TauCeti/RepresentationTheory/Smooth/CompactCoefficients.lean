@@ -18,14 +18,15 @@ import TauCeti.Topology.LocallyConstant.Compact
 
 Let `ρ` be a smooth representation of a topological group `G` on `V`. The *matrix coefficient* of a
 linear form `l` and a vector `v` is the function `g ↦ l (ρ(g) v)` on `G`
-(`Representation.matrixCoefficient`); replacing `g` by `g⁻¹` does not affect any of the conditions
-below. The representation is *compact* (`Representation.HasCompactCoefficients`) when the matrix
-coefficients of all smooth linear forms are compactly supported, and *compact modulo the centre*
+(`Representation.matrixCoefficient`); for a topological group, replacing `g` by `g⁻¹` does not
+affect any of the conditions below. The representation is *compact*
+(`Representation.HasCompactCoefficients`) when the matrix coefficients of all smooth linear forms
+are compactly supported, and *compact modulo the centre*
 (`Representation.HasCompactCoefficientsModCenter`) when the support of every such coefficient has
 relatively compact image in `G ⧸ Z(G)`. The second is the condition satisfied by the cuspidal
 representations of a reductive `p`-adic group; it is weaker, since every smooth representation of a
-commutative group is compact modulo the centre, while a nonzero trivial representation is compact
-only when `G` is compact.
+commutative group is compact modulo the centre, while a nonzero trivial representation on a
+projective module (for instance over a field) is compact only when `G` is compact.
 
 Suppose that the compact open subgroups of `G` whose pro-order is invertible in the coefficient
 field `k` form a neighbourhood basis of `1`; this holds for every locally profinite group when `k`
@@ -57,7 +58,8 @@ admissible.
   `Representation.HasCompactCoefficientsModCenter.of_injective`: the same for compactness modulo
   the centre.
 * `Representation.hasCompactCoefficients_iff_compactSpace_of_isTrivial`: a nonzero trivial
-  representation is compact exactly when the group is compact.
+  representation on a projective module (for instance over a field) is compact exactly when the
+  group is compact.
 
 ## References
 
@@ -181,20 +183,6 @@ theorem Equiv.hasCompactCoefficientsModCenter_iff (e : ρ.Equiv σ) :
   ⟨fun _ ↦ .of_surjective e.toIntertwiningMap e.surjective,
     fun _ ↦ .of_surjective e.symm.toIntertwiningMap e.symm.surjective⟩
 
-omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
-/-- A matrix coefficient of a direct sum is the sum of the matrix coefficients of the two summands
-at the restrictions of the linear form. -/
-private theorem matrixCoefficient_prod (l : Dual A (V × W)) (x : V × W) :
-    (ρ.prod σ).matrixCoefficient l x =
-      ρ.matrixCoefficient ((IntertwiningMap.inl A ρ σ).dualMap l) x.1 +
-        σ.matrixCoefficient ((IntertwiningMap.inr A ρ σ).dualMap l) x.2 := by
-  -- `inl` and `inr` are the maps `v ↦ (v, 0)` and `w ↦ (0, w)`.
-  have hx : x = IntertwiningMap.inl A ρ σ x.1 + IntertwiningMap.inr A ρ σ x.2 :=
-    Prod.ext (add_zero _).symm (zero_add _).symm
-  funext g
-  rw [Pi.add_apply, IntertwiningMap.matrixCoefficient_dualMap,
-    IntertwiningMap.matrixCoefficient_dualMap, ← matrixCoefficient_add_right, ← hx]
-
 /-- The direct sum of two compact representations is compact. -/
 instance HasCompactCoefficients.prod [HasCompactCoefficients ρ] [HasCompactCoefficients σ] :
     HasCompactCoefficients (ρ.prod σ) where
@@ -254,16 +242,6 @@ section Field
 variable {k G V W : Type*} [Field k] [Group G] [TopologicalSpace G]
   [SeparatelyContinuousMul G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
   {ρ : Representation k G V} {σ : Representation k G W}
-
-/-- Along an injective intertwining map into a smooth representation, every smooth linear form on
-the source is the transpose of a smooth linear form on the target. -/
-private theorem exists_dualMap_eq_of_injective [IsSmooth σ]
-    (hG : TauCeti.HasCofinalUnitProOrder k G) (f : ρ.IntertwiningMap σ) (hf : Injective f)
-    {l : Dual k V} (hl : l ∈ ρ.dual.smoothVectors) :
-    ∃ m ∈ σ.dual.smoothVectors, f.dualMap m = l := by
-  obtain ⟨m, hm⟩ := f.smoothDualMap_surjective_of_injective hf hG ⟨l, hl⟩
-  exact ⟨m.val, m.property, LinearMap.ext fun w ↦ by
-    simpa using LinearMap.congr_fun (congrArg Subtype.val hm) w⟩
 
 namespace HasCompactCoefficients
 
@@ -356,7 +334,7 @@ theorem of_injective [HasCompactCoefficients σ] (hG : TauCeti.HasCofinalUnitPro
     (f : ρ.IntertwiningMap σ) (hf : Injective f) : HasCompactCoefficients ρ where
   toIsSmooth := .of_injective f hf
   hasCompactSupport_matrixCoefficient {l} hl v := by
-    obtain ⟨m, hm, rfl⟩ := exists_dualMap_eq_of_injective hG f hf hl
+    obtain ⟨m, hm, rfl⟩ := f.exists_dualMap_eq_of_injective hf hG hl
     rw [f.matrixCoefficient_dualMap]
     exact hasCompactSupport_matrixCoefficient hm (f v)
 
@@ -370,7 +348,7 @@ theorem HasCompactCoefficientsModCenter.of_injective [HasCompactCoefficientsModC
     HasCompactCoefficientsModCenter ρ where
   toIsSmooth := .of_injective f hf
   isCompact_closure_image_support_matrixCoefficient {l} hl v := by
-    obtain ⟨m, hm, rfl⟩ := exists_dualMap_eq_of_injective hG f hf hl
+    obtain ⟨m, hm, rfl⟩ := f.exists_dualMap_eq_of_injective hf hG hl
     rw [f.matrixCoefficient_dualMap]
     exact isCompact_closure_image_support_matrixCoefficient hm (f v)
 
