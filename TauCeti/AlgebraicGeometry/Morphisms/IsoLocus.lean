@@ -34,7 +34,8 @@ open neighbourhood of that point.
   isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.centre f`: its complement, a closed subset of `Y`.
 * `AlgebraicGeometry.Scheme.Hom.liftOfRangeSubsetIsoLocus`: the lift through `f` of a morphism
-  with range in the iso locus of `f`.
+  with range in the iso locus of `f`, unique by
+  `AlgebraicGeometry.Scheme.Hom.eq_liftOfRangeSubsetIsoLocus`.
 
 ## Main results
 
@@ -308,6 +309,41 @@ instance isOpenImmersion_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}
   dsimp only [liftOfRangeSubsetIsoLocus]
   infer_instance
 
+/-- **Uniqueness of the lift over the iso locus.** Every lift of `j` through `f` is the lift
+`f.liftOfRangeSubsetIsoLocus j hj`: it factors through the preimage of the iso locus, over which
+`f` is an isomorphism. -/
+theorem eq_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y}
+    (hj : Set.range j ⊆ f.isoLocus) (h : B ⟶ X) (hh : h ≫ f = j) :
+    h = f.liftOfRangeSubsetIsoLocus j hj := by
+  have hh' : Set.range h ⊆ Set.range (f ⁻¹ᵁ f.isoLocus).ι := by
+    rintro _ ⟨b, rfl⟩
+    rw [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+      hh]
+    exact hj ⟨b, rfl⟩
+  rw [← IsOpenImmersion.lift_fac _ _ hh', liftOfRangeSubsetIsoLocus, ← Category.assoc]
+  congr 1
+  rw [IsIso.eq_comp_inv, ← cancel_mono f.isoLocus.ι]
+  simp [hh]
+
+/-- Precomposing the lift of `j` through `f` over its iso locus gives the lift of the composite. -/
+@[reassoc]
+theorem comp_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B B' : Scheme.{u}} (k : B' ⟶ B) (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) :
+    k ≫ f.liftOfRangeSubsetIsoLocus j hj = f.liftOfRangeSubsetIsoLocus (k ≫ j)
+      (.trans (by simp [Set.range_comp_subset_range]) hj) :=
+  f.eq_liftOfRangeSubsetIsoLocus _ _ (by simp)
+
+/-- A point of `X` over `j b` is the image of `b` under the lift of `j` through `f` over its iso
+locus, since `f` is injective over the iso locus. -/
+theorem liftOfRangeSubsetIsoLocus_apply_eq (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y}
+    (hj : Set.range j ⊆ f.isoLocus) {b : B} {x : X} (hx : f x = j b) :
+    f.liftOfRangeSubsetIsoLocus j hj b = x := by
+  have hb : f (f.liftOfRangeSubsetIsoLocus j hj b) = j b := by
+    rw [← Scheme.Hom.comp_apply, liftOfRangeSubsetIsoLocus_comp]
+  refine f.injOn_preimage_isoLocus ?_ ?_ (hb.trans hx.symm)
+  · rw [Set.mem_preimage, hb]; exact hj ⟨b, rfl⟩
+  · rw [Set.mem_preimage, hx]; exact hj ⟨b, rfl⟩
+
 /-- **Local rings over the iso locus lift.** If `f` is an isomorphism near `f x`, the canonical
 morphism `Spec 𝒪_{Y,f x} ⟶ Y` lifts through `f` to a morphism sending the closed point to `x`. -/
 theorem exists_comp_eq_fromSpecStalk_of_mem_isoLocus (f : X ⟶ Y) {x : X}
@@ -315,12 +351,8 @@ theorem exists_comp_eq_fromSpecStalk_of_mem_isoLocus (f : X ⟶ Y) {x : X}
       ℓ ≫ f = Y.fromSpecStalk (f x) ∧ ℓ (IsLocalRing.closedPoint _) = x := by
   let ℓ := f.liftOfRangeSubsetIsoLocus (Y.fromSpecStalk (f x))
     (by rw [Scheme.range_fromSpecStalk]; exact fun _ h ↦ h.mem_open f.isoLocus.isOpen hx)
-  have hℓ : ℓ ≫ f = Y.fromSpecStalk (f x) := f.liftOfRangeSubsetIsoLocus_comp _ _
-  have h' : f (ℓ (IsLocalRing.closedPoint _)) = f x := by
-    have h := congr(($hℓ) (IsLocalRing.closedPoint (Y.presheaf.stalk (f x))))
-    rw [Scheme.fromSpecStalk_closedPoint] at h
-    exact (Scheme.Hom.comp_apply ℓ f _).symm.trans h
-  exact ⟨ℓ, hℓ, f.injOn_preimage_isoLocus (by rw [Set.mem_preimage, h']; exact hx) hx h'⟩
+  exact ⟨ℓ, f.liftOfRangeSubsetIsoLocus_comp _ _,
+    f.liftOfRangeSubsetIsoLocus_apply_eq _ Scheme.fromSpecStalk_closedPoint.symm⟩
 
 /-- A point lying over the iso locus has the same coheight as its image: the stalk map there is
 an isomorphism, and the coheight of a point is the Krull dimension of its local ring. -/

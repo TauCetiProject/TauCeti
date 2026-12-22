@@ -13,8 +13,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
-import TauCeti.AlgebraicGeometry.Morphisms.Modification.Lift
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
@@ -133,18 +131,10 @@ section OfModification
 variable (M : Model R K C toK) {Z : Scheme.{u}} (g : Z ⟶ M.total)
   (hg : Set.range M.genericι ⊆ g.isoLocus)
 
-/-- The generic fibre of `M`, lifted through a morphism that is an isomorphism over it. -/
-def ofModificationGenericι : C ⟶ Z :=
-  g.liftOfRangeSubsetIsoLocus M.genericι hg
-
-/-- The lifted generic fibre lies over the generic fibre of `M`. -/
-@[reassoc (attr := simp)]
-lemma ofModificationGenericι_comp : M.ofModificationGenericι g hg ≫ g = M.genericι :=
-  g.liftOfRangeSubsetIsoLocus_comp _ _
-
-/-- The lifted generic fibre is the generic fibre of `Z` over the discrete valuation ring. -/
-lemma isPullback_ofModificationGenericι :
-    IsPullback (M.ofModificationGenericι g hg) toK (g ≫ M.toBase)
+/-- The generic fibre of `M`, lifted through a morphism `g` that is an isomorphism over it, is the
+generic fibre of `Z` over the discrete valuation ring. -/
+lemma isPullback_liftOfRangeSubsetIsoLocus_genericι :
+    IsPullback (g.liftOfRangeSubsetIsoLocus M.genericι hg) toK (g ≫ M.toBase)
       (Spec.map (CommRingCat.ofHom (algebraMap R K))) := by
   simpa using (g.isPullback_of_isIso_of_range_subset_isoLocus (e := 𝟙 C)
     (by simp) hg).paste_vert M.isPullback_genericι
@@ -157,24 +147,20 @@ generic fibre of `M` makes `Z` flat over the discrete valuation ring: the lifted
 a dense open of `Z`, hence schematically dense. -/
 lemma flat_comp_toBase_of_range_genericι_subset_isoLocus : Flat (g ≫ M.toBase) := by
   have := M.isOpenImmersion_genericι
-  have : IsOpenImmersion (M.ofModificationGenericι g hg) := by
-    dsimp only [ofModificationGenericι]; infer_instance
-  have : Flat (M.ofModificationGenericι g hg ≫ g ≫ M.toBase) := by
-    rw [ofModificationGenericι_comp_assoc]; infer_instance
+  have : Flat (g.liftOfRangeSubsetIsoLocus M.genericι hg ≫ g ≫ M.toBase) := by
+    rw [Scheme.Hom.liftOfRangeSubsetIsoLocus_comp_assoc]; infer_instance
   -- The lifted generic fibre is the preimage of the generic fibre of `M`, which is dense, as `g`
   -- is a modification; so it is schematically dense in the reduced scheme `Z`.
-  have : IsDominant (M.ofModificationGenericι g hg) := by
+  have : IsDominant (g.liftOfRangeSubsetIsoLocus M.genericι hg) := by
     refine ⟨((IsModification.dense_preimage (f := g) inferInstance
       (V := M.genericι.opensRange) M.genericι.denseRange).mono ?_)⟩
     intro z hz
-    obtain ⟨c, hc⟩ : g z ∈ Set.range M.genericι := hz
-    have hjc : g (M.ofModificationGenericι g hg c) = M.genericι c := by
-      rw [← Scheme.Hom.comp_apply, ofModificationGenericι_comp]
-    refine ⟨c, g.injOn_preimage_isoLocus ?_ ?_ (hjc.trans hc)⟩
-    · exact Set.mem_preimage.mpr (by rw [hjc]; exact hg ⟨c, rfl⟩)
-    · exact Set.mem_preimage.mpr (by rw [← hc]; exact hg ⟨c, rfl⟩)
-  have : IsSchemeTheoreticallyDominant (M.ofModificationGenericι g hg) := .of_isDominant _
-  exact (M.ofModificationGenericι g hg).flat_of_isSchemeTheoreticallyDominant_of_flat_comp _
+    obtain ⟨c, hc⟩ := Scheme.Hom.mem_opensRange.mp (g.mem_preimage.mp hz)
+    exact ⟨c, g.liftOfRangeSubsetIsoLocus_apply_eq hg hc.symm⟩
+  have : IsSchemeTheoreticallyDominant (g.liftOfRangeSubsetIsoLocus M.genericι hg) :=
+    .of_isDominant _
+  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp
+    (g.liftOfRangeSubsetIsoLocus M.genericι hg) _
 
 /-- **A modification of a model which is an isomorphism over the generic fibre is a model.** For
 a modification `g : Z ⟶ M.total` from a reduced scheme which is an isomorphism over the generic
@@ -184,7 +170,7 @@ fibre lifted from that of `M`. -/
 @[expose] def ofModification : Model R K C toK :=
   have := M.flat_comp_toBase_of_range_genericι_subset_isoLocus g hg
   have := LocallyOfFiniteType.isLocallyNoetherian M.toBase
-  ofIsPullback (g ≫ M.toBase) (M.isPullback_ofModificationGenericι g hg)
+  ofIsPullback (g ≫ M.toBase) (M.isPullback_liftOfRangeSubsetIsoLocus_genericι g hg)
 
 /-- The total space of `M.ofModification g hg` is the source of `g`. -/
 @[simp]
@@ -199,11 +185,11 @@ lemma ofModification_toBase : (M.ofModification g hg).toBase = g ≫ M.toBase :=
 /-- The generic fibre of `M.ofModification g hg` is that of `M`, lifted through `g`. -/
 @[simp]
 lemma genericι_ofModification :
-    (M.ofModification g hg).genericι = M.ofModificationGenericι g hg := by
+    (M.ofModification g hg).genericι = g.liftOfRangeSubsetIsoLocus M.genericι hg := by
   have := M.flat_comp_toBase_of_range_genericι_subset_isoLocus g hg
   have := LocallyOfFiniteType.isLocallyNoetherian M.toBase
-  exact (genericι_ofIsPullback (g ≫ M.toBase) (M.isPullback_ofModificationGenericι g hg)).trans
-    (Category.comp_id _)
+  exact (genericι_ofIsPullback (g ≫ M.toBase)
+    (M.isPullback_liftOfRangeSubsetIsoLocus_genericι g hg)).trans (Category.comp_id _)
 
 /-- The morphism of models from `M.ofModification g hg` to `M` given by `g`. -/
 def ofModificationHom : M.ofModification g hg ⟶ M where
@@ -211,7 +197,7 @@ def ofModificationHom : M.ofModification g hg ⟶ M where
   overBase := (rfl)
   genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ _ (by
     rw [genericι_ofModification]
-    exact M.ofModificationGenericι_comp g hg)
+    exact g.liftOfRangeSubsetIsoLocus_comp _ _)
 
 /-- The morphism of models `M.ofModificationHom g hg` is `g` on total spaces. -/
 @[simp]

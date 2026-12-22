@@ -84,14 +84,14 @@ theorem exists_isProper_isRegular_nonempty_hom [SmoothOfRelativeDimension 1 toK]
   have := hT.isModification_toBase
   have hg := M.range_genericι_subset_isoLocus T.toBase
   -- The lift `h` of the tower to `W` is a morphism of models.
-  have hgen : M.ofModificationGenericι T.toBase hg ≫ h = Q.normalization.genericι := by
+  have hgen : T.toBase.liftOfRangeSubsetIsoLocus M.genericι hg ≫ h = Q.normalization.genericι := by
     have := M.isOpenImmersion_genericι
     have := M.nonempty_generic
     have : IsIntegral C := isIntegral_of_isOpenImmersion M.genericι
-    have : IsDominant ((M.ofModificationGenericι T.toBase hg ≫ h) ≫ e.hom) := by
-      rw [Category.assoc, hh, ofModificationGenericι_comp]; infer_instance
+    have : IsDominant ((T.toBase.liftOfRangeSubsetIsoLocus M.genericι hg ≫ h) ≫ e.hom) := by
+      rw [Category.assoc, hh, Scheme.Hom.liftOfRangeSubsetIsoLocus_comp]; infer_instance
     refine IsModification.hom_ext e.hom ?_
-    rw [Category.assoc, hh, ofModificationGenericι_comp, genericι_hom]
+    rw [Category.assoc, hh, Scheme.Hom.liftOfRangeSubsetIsoLocus_comp, genericι_hom]
   let k : M.ofModification T.toBase hg ⟶ Q.normalization :=
     { hom := h
       overBase := by
