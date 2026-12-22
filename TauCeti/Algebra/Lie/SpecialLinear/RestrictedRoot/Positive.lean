@@ -52,9 +52,8 @@ variable {r : ℕ}
 theorem iSup_restrictedRootSpace_specialLinearDiagonal_eq_top :
     ⨆ μ : Dual ℝ (specialLinearDiagonal r ℝ), (specialLinearDiagonal r ℝ).restrictedRootSpace μ =
       ⊤ :=
-  isCartanInvolution_cartanInvolution.iSup_restrictedRootSpace_eq_top
-    isMaximalAbelianInP_specialLinearDiagonal.le_cartanP
-    fun _ hx _ hy ↦ isMaximalAbelianInP_specialLinearDiagonal.lie_eq_zero hx hy
+  isCartanInvolution_cartanInvolution.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP
+    isMaximalAbelianInP_specialLinearDiagonal
 
 /-- An element of the sum of the restricted root spaces `𝔤_μ` with `p (μ H)` has zero `(i, j)` entry
 when `H i i - H j j` does not satisfy `p`. -/

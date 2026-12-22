@@ -360,9 +360,8 @@ variable {R L : Type*} [CommRing R] [Preorder R] [LieRing L] [LieAlgebra R L] {�
 theorem map_positiveRestrictedRootSpace (h𝔞 : 𝔞 ≤ θ.cartanP) (H₀ : 𝔞) :
     (𝔞.positiveRestrictedRootSpace H₀).map (θ : L →ₗ[R] L) =
       𝔞.positiveRestrictedRootSpace (-H₀) := by
-  simp only [positiveRestrictedRootSpace_eq_iSup, Submodule.map_iSup, map_restrictedRootSpace h𝔞]
-  refine le_antisymm (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by simpa using h) le_rfl)
-    (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by simpa using h) (by rw [neg_neg]))
+  simp only [positiveRestrictedRootSpace_eq_iSup, map_iSup₂_restrictedRootSpace h𝔞,
+    LinearMap.neg_apply, map_neg]
 
 end LieEquiv
 

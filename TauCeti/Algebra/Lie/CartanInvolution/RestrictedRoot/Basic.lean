@@ -59,8 +59,9 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   operators `ad H`, `H ∈ 𝔞`, has a linear eigenvalue function.
 * `LieEquiv.map_restrictedRootSpace`: `θ 𝔤_λ = 𝔤_{-λ}` for `𝔞 ⊆ 𝔭`, so that
   `-λ ∈ Σ ↔ λ ∈ Σ` (`LieEquiv.neg_mem_restrictedRoots_iff`) and `m_{-λ} = m_λ`
-  (`LieEquiv.finrank_restrictedRootSpace_neg`); `LieEquiv.map_iSup_nonneg_restrictedRootSpace`
-  is the form for the sum of the `𝔤_λ` with `λ(X) ≥ 0`.
+  (`LieEquiv.finrank_restrictedRootSpace_neg`); `LieEquiv.map_iSup₂_restrictedRootSpace` is the
+  form for a sum of restricted root spaces, and `LieEquiv.map_iSup_nonneg_restrictedRootSpace`
+  for the sum of the `𝔤_λ` with `λ(X) ≥ 0`.
 * `LieEquiv.twistedKillingForm_eq_zero_of_mem_restrictedRootSpace`: distinct restricted root
   spaces are `B_θ`-orthogonal.
 * `LieEquiv.exists_isMaximalAbelianInP_mem`: every element of `𝔭` lies in a maximal abelian
@@ -306,15 +307,22 @@ theorem map_restrictedRootSpace (h𝔞 : 𝔞 ≤ θ.cartanP) (μ : Dual R 𝔞)
     fun y hy ↦ ⟨θ.symm y, ?_, θ.apply_symm_apply y⟩
   simpa using apply_mem_restrictedRootSpace_neg (θ := θ.symm) (cartanP_symm θ ▸ h𝔞) hy
 
+/-- For `𝔞 ⊆ 𝔭`, an automorphism `θ` maps the sum of the restricted root spaces `𝔤_λ` with `p λ`
+onto the sum of those with `p (-λ)`. -/
+theorem map_iSup₂_restrictedRootSpace (h𝔞 : 𝔞 ≤ θ.cartanP) (p : Dual R 𝔞 → Prop) :
+    (⨆ (μ : Dual R 𝔞) (_ : p μ), 𝔞.restrictedRootSpace μ).map (θ : L →ₗ[R] L) =
+      ⨆ (μ : Dual R 𝔞) (_ : p (-μ)), 𝔞.restrictedRootSpace μ := by
+  simp only [Submodule.map_iSup, map_restrictedRootSpace h𝔞]
+  exact le_antisymm (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by rwa [neg_neg]) le_rfl)
+    (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) h (by rw [neg_neg]))
+
 /-- For `𝔞 ⊆ 𝔭`, an automorphism `θ` maps the sum of the restricted root spaces `𝔤_λ` with
 `λ(X) ≥ 0` onto the sum of those with `λ(X) ≤ 0`. -/
 theorem map_iSup_nonneg_restrictedRootSpace [PartialOrder R] [IsOrderedAddMonoid R]
     (h𝔞 : 𝔞 ≤ θ.cartanP) (X : 𝔞) :
     (⨆ (μ : Dual R 𝔞) (_ : 0 ≤ μ X), 𝔞.restrictedRootSpace μ).map (θ : L →ₗ[R] L) =
       ⨆ (μ : Dual R 𝔞) (_ : μ X ≤ 0), 𝔞.restrictedRootSpace μ := by
-  simp only [Submodule.map_iSup, map_restrictedRootSpace h𝔞]
-  exact le_antisymm (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by simpa using h) le_rfl)
-    (iSup₂_le fun μ h ↦ le_iSup₂_of_le (-μ) (by simpa using h) (by rw [neg_neg]))
+  simp only [map_iSup₂_restrictedRootSpace h𝔞, LinearMap.neg_apply, neg_nonneg]
 
 /-- For `𝔞 ⊆ 𝔭`, `-λ` is a restricted root exactly when `λ` is. -/
 theorem neg_mem_restrictedRoots_iff (h𝔞 : 𝔞 ≤ θ.cartanP) :
