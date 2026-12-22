@@ -15,15 +15,13 @@ Let `S` and `T` be hermitian spaces with adelic frames over a CM field `E`, with
 `d` on their coordinates, and give the entry `(i, j)` of a map from `S` to `T` the degree
 `d i - e j`. If the rational coordinates of adelic isometries `g` of `S` and `h` of `T` differ from
 the identity by matrices raising the degree by at least `k ≥ 0`, so do those of the isometry
-`x ↦ h x g⁻¹` of `Hom(S, T)`. For `k ≥ 1` such an isometry is unipotent, and has determinant `1`.
+`x ↦ h x g⁻¹` of `Hom(S, T)`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.raisesDegree_rationalCoords_hom_onHom_fst_sub_one`,
   `TauCeti.FramedHermitianSpace.raisesDegree_rationalCoords_hom_onHom_snd_sub_one`: the isometry
   `x ↦ h x g⁻¹` raises the degree, at the infinite and at the finite places.
-* `TauCeti.FramedHermitianSpace.det_eq_one_of_raisesDegree`: an adelic isometry whose rational
-  coordinates differ from the identity by matrices raising the degree has determinant `1`.
 
 ## References
 
@@ -55,7 +53,8 @@ theorem raisesDegree_rationalCoords_hom_onHom_fst_sub_one
     RaisesDegree (fun r : n' × n ↦ d r.1 - e r.2) k
       (((S.hom T).rationalCoords (adelicUnitaryGroup.onHom E s s' p)).1 - 1) := by
   rw [rationalCoords_hom_onHom_fst]
-  exact hh.kronecker_transpose_sub_one (hg.inv_sub_one hk) hk
+  simpa only [Pi.neg_apply, ← sub_eq_add_neg] using
+    hh.kronecker_sub_one (hg.inv_sub_one hk).transpose_sub_one hk
 
 /-- At the finite places, if the rational coordinates of `g` and `h` differ from the identity by
 matrices raising the degrees `e` and `d` by at least `k ≥ 0`, those of `x ↦ h x g⁻¹` differ from the
@@ -67,25 +66,7 @@ theorem raisesDegree_rationalCoords_hom_onHom_snd_sub_one
     RaisesDegree (fun r : n' × n ↦ d r.1 - e r.2) k
       (((S.hom T).rationalCoords (adelicUnitaryGroup.onHom E s s' p)).2 - 1) := by
   rw [rationalCoords_hom_onHom_snd]
-  exact hh.kronecker_transpose_sub_one (hg.inv_sub_one hk) hk
-
-/-- If the rational coordinates of an adelic isometry `g` differ from the identity by matrices
-raising a degree by at least `k > 0`, then `det g = 1`. -/
-theorem det_eq_one_of_raisesDegree {g : adelicUnitaryGroup E s}
-    (h₁ : RaisesDegree e k ((S.rationalCoords g).1 - 1))
-    (h₂ : RaisesDegree e k ((S.rationalCoords g).2 - 1)) (hk : 0 < k) :
-    adelicUnitaryGroup.det E s g = 1 := by
-  have hd₁ := h₁.det_eq_one_of_sub_one hk
-  have hd₂ := h₂.det_eq_one_of_sub_one hk
-  -- The rational coordinates are conjugate to the components of `g`.
-  rw [S.rationalCoords_fst, ← coe_units_inv, det_units_conj] at hd₁
-  rw [S.rationalCoords_snd, ← coe_units_inv, det_units_conj] at hd₂
-  have hg₁ : GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 = 1 :=
-    Units.ext hd₁
-  have hg₂ : GeneralLinearGroup.det (g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 = 1 :=
-    Units.ext hd₂
-  refine Subtype.ext ?_
-  rw [adelicUnitaryGroup.coe_det, hg₁, hg₂]
-  simp
+  simpa only [Pi.neg_apply, ← sub_eq_add_neg] using
+    hh.kronecker_sub_one (hg.inv_sub_one hk).transpose_sub_one hk
 
 end TauCeti.FramedHermitianSpace
