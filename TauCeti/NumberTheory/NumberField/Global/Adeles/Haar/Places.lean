@@ -19,7 +19,7 @@ Let `K` be a number field and `T` a finite set of finite places of `K`. Write
 `IsDedekindDomain.FiniteAdeleRing.restrictAt`, and `K_∞` for the mixed space
 `ℝ^{r₁} × ℂ^{r₂}`. The measure `TauCeti.GlobalNumberFields.placesVolume T` on `K_∞ × K_T` is
 Lebesgue measure on `K_∞` times the product of the normalized local Haar measures on the `K_v`,
-which give `∏_{v ∈ T} 𝒪_v` mass one.
+which give `∏_{v ∈ T} 𝒪_v` mass one. It is σ-finite and an additive Haar measure.
 
 On the adeles integral at every place outside `T`, reading the coordinates at `T` carries the
 Haar measures of the finite adeles to measures on `K_T`:
@@ -70,6 +70,14 @@ theorem placesVolume_def :
       (Measure.pi fun v : (T : Set (HeightOneSpectrum (𝓞 K))) ↦
         localAddHaar (v.val.adicCompletion K)) :=
   (rfl)
+
+instance : SigmaFinite (placesVolume T) := by
+  rw [placesVolume_def]
+  infer_instance
+
+instance : (placesVolume T).IsAddHaarMeasure := by
+  rw [placesVolume_def]
+  infer_instance
 
 /-- Reading a finite adele at the places of a finite set `T` carries the normalized Haar measure
 `finiteAdeleHaar`, restricted to the finite adeles integral at every place outside `T`, to the
