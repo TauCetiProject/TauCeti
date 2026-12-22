@@ -59,6 +59,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_mul_qFactorial_mul_qFactorial`: the factorial form
   `[n k]_t [k]_t! [n-k]_t! = [n]_t!` over every commutative semiring.
 * `TauCeti.gaussianBinomial_eq_prod_div`: the quotient formula over a field.
+* `TauCeti.inv_pow_choose_two_mul_gaussianBinomial_inv_eq_prod`: the weighted
+  inverse-parameter formula.
 * `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial`: **Cauchy's `q`-binomial theorem**
   `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k` over every commutative semiring.
 * `TauCeti.prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial`: the bilateral form of Cauchy's
@@ -408,6 +410,27 @@ theorem gaussianBinomial_eq_prod_div {K : Type*} [Field K] {t : K} {n k : ℕ} (
     exact ht i (mem_range.2 hi) (by rwa [pow_succ'])
   rw [prod_div_distrib, ← qPochhammer_self, eq_div_iff hden, gaussianBinomial_mul_qPochhammer,
     ← prod_range_add_sub_eq (fun j ↦ 1 - t ^ j), Nat.sub_add_cancel h]
+
+/-- The weighted Gaussian coefficient at the inverse parameter factors into a product
+independent of `n` and a correction that vanishes for `n < d`. -/
+theorem inv_pow_choose_two_mul_gaussianBinomial_inv_eq_prod {K : Type*} [Field K] {q : K} {n d : ℕ}
+    (hq : q ≠ 0) (hne : ∀ i ∈ range d, q ^ (i + 1) ≠ 1) :
+    q⁻¹ ^ d.choose 2 * gaussianBinomial q⁻¹ n d =
+      (∏ i ∈ range d, q / (q ^ (i + 1) - 1)) * ∏ i ∈ range d, (1 - q ^ i / q ^ n) := by
+  by_cases hd : d ≤ n
+  · have hden : qPochhammer q⁻¹ q⁻¹ d ≠ 0 := fun h0 ↦ by
+      obtain ⟨i, hi, hi1⟩ := qPochhammer_eq_zero_iff.1 h0
+      rw [← pow_succ', inv_pow, inv_eq_one] at hi1
+      exact hne i (mem_range.mpr hi) hi1
+    rw [prod_div_pow_sub_one_eq hq, div_mul_eq_mul_div, eq_div_iff hden, mul_assoc,
+      gaussianBinomial_mul_qPochhammer]
+    congr 1
+    refine prod_congr rfl fun i hi ↦ ?_
+    rw [inv_pow, pow_sub₀ q hq ((mem_range.mp hi).le.trans hd), ← div_eq_mul_inv, inv_div]
+  have hlt : n < d := lt_of_not_ge hd
+  rw [gaussianBinomial_eq_zero_of_lt _ hlt, mul_zero,
+    prod_eq_zero (f := fun i ↦ 1 - q ^ i / q ^ n) (mem_range.mpr hlt)
+      (by rw [div_self (pow_ne_zero n hq), sub_self]), mul_zero]
 
 /-- **Cauchy's `q`-binomial theorem**: over every commutative semiring,
 `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k`, where `k(k-1)/2 = k.choose 2`. Taking
