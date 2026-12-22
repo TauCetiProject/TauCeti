@@ -27,6 +27,10 @@ the corresponding dimension identity.
 
 ## Main declarations
 
+* `TauCeti.HopfIdeal.lieSubalgebra_kerOfSurjective`: the closed subgroup cut out by the kernel of
+  a surjective coordinate map has the image of the differential as its Lie algebra.
+* `TauCeti.HopfIdeal.lieSubalgebra_comapOfSurjective`: the Lie algebra of the image of a closed
+  subgroup under a closed immersion is the image of its Lie algebra.
 * `TauCeti.CommHopfAlgCat.derivationComp_eq_zero_iff_vanishes_kernelHopfIdeal`: the differential
   vanishes exactly on derivations annihilating the kernel Hopf ideal.
 * `TauCeti.CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal`: the closed-subgroup Lie algebra cut out by
@@ -50,6 +54,54 @@ open CategoryTheory
 namespace TauCeti
 
 universe u v w x
+
+/-- **The Lie algebra of the image of a closed immersion is the image of its differential**: for
+a surjective coordinate map `f : H → K`, the tangent vectors of the closed subgroup of `Spec H` cut
+out by the kernel of `f` are the images of those of `Spec K`. -/
+theorem HopfIdeal.lieSubalgebra_kerOfSurjective {R H K B : Type*} [CommRing R] [CommRing H]
+    [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K] [CommRing B] [Algebra R B]
+    (f : H →ₐc[R] K) (hf : Function.Surjective f) :
+    (kerOfSurjective f hf).lieSubalgebra (B := B) = (derivationCompLieHom (B := B) f).range := by
+  let e := kerLiftBialgEquiv f hf
+  have hfe : f = e.toBialgHom.comp
+      (Bialgebra.Quotient.mkBialgHom (R := R) (kerOfSurjective f hf).toIdeal) :=
+    BialgHom.ext fun x ↦ (by
+      rw [← e.apply_symm_apply (f x), kerLiftBialgEquiv_symm_apply]
+      rfl)
+  have hsurj : Function.Surjective (derivationComp (B := B) e.toBialgHom) := fun d ↦
+    ⟨derivationComp (B := B) e.symm.toBialgHom d,
+      derivationComp_derivationComp_eq_self_of_comp_eq_id _ _ e.symm_comp d⟩
+  apply LieSubalgebra.ext
+  intro d
+  rw [lieSubalgebra_eq_range, LieHom.mem_range, LieHom.mem_range]
+  conv_rhs => rw [hfe]
+  simp only [quotientLieHom_apply, derivationCompLieHom_apply, derivationComp_comp,
+    LinearMap.comp_apply]
+  exact ⟨fun ⟨a, ha⟩ ↦ let ⟨b, hb⟩ := hsurj a; ⟨b, by rw [hb, ha]⟩, fun ⟨b, hb⟩ ↦ ⟨_, hb⟩⟩
+
+/-- **The Lie algebra of the image of a closed subgroup under a closed immersion** is the image of
+its Lie algebra. The immersion `Spec K → Spec H` is given by a surjective coordinate map `f`, and
+the subgroup of `Spec K` by the Hopf ideal `J`. -/
+theorem HopfIdeal.lieSubalgebra_comapOfSurjective {R H K B : Type*} [CommRing R] [CommRing H]
+    [CommRing K] [HopfAlgebra R H] [HopfAlgebra R K] [CommRing B] [Algebra R B]
+    (J : HopfIdeal R K) (f : H →ₐc[R] K) (hf : Function.Surjective f) :
+    (J.comapOfSurjective f hf).lieSubalgebra (B := B) =
+      (J.lieSubalgebra (B := B)).map (derivationCompLieHom (B := B) f) := by
+  apply LieSubalgebra.ext
+  intro d
+  rw [LieSubalgebra.mem_map]
+  constructor
+  · intro hd
+    have hker : kerOfSurjective f hf ≤ J.comapOfSurjective f hf := fun x hx ↦ by
+      rw [mem_comapOfSurjective, (mem_kerOfSurjective f hf).mp hx]
+      exact zero_mem _
+    have hd' : d ∈ (kerOfSurjective f hf).lieSubalgebra (B := B) := lieSubalgebra_antitone hker hd
+    rw [lieSubalgebra_kerOfSurjective, LieHom.mem_range] at hd'
+    obtain ⟨e, rfl⟩ := hd'
+    rw [derivationCompLieHom_apply, derivationComp_mem_lieSubalgebra_comapOfSurjective_iff] at hd
+    exact ⟨e, hd, rfl⟩
+  · rintro ⟨e, he, rfl⟩
+    rwa [derivationCompLieHom_apply, derivationComp_mem_lieSubalgebra_comapOfSurjective_iff]
 
 namespace CommHopfAlgCat
 
