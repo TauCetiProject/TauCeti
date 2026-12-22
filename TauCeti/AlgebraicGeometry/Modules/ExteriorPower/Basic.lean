@@ -29,7 +29,7 @@ variable {X : Scheme.{u}}
 It is `SheafOfModules.exteriorPower X.sheaf n`, whose source and target are the category of modules
 over `X.sheaf`. That category is `X.Modules` only after unfolding `Scheme.sheaf`, so morphisms
 `(SheafOfModules.exteriorPower X.sheaf n).map φ` are not morphisms of `X.Modules` for dot notation
-and instance search. This reducible noncomputable abbreviation retypes the functor, and every lemma about
+and instance search. This reducible abbreviation retypes the functor, and every lemma about
 `SheafOfModules.exteriorPower X.sheaf n` applies to it. -/
 noncomputable abbrev exteriorPower (n : ℕ) : X.Modules ⥤ X.Modules :=
   SheafOfModules.exteriorPower X.sheaf n
