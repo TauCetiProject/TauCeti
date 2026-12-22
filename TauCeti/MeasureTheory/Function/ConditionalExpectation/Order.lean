@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 
 /-!
 # Order properties of conditional expectations
@@ -80,23 +81,18 @@ theorem ae_le_condExp_of_dominated_convergence {Ω E : Type*} {m mΩ : Measurabl
     (hf_lim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (f₀ ω)))
     (hg_lim : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ g n ω) atTop (𝓝 (g₀ ω)))
     (hle : ∀ n, f n ≤ᵐ[μ] μ[g n | m]) : f₀ ≤ᵐ[μ] μ[g₀ | m] := by
-  -- It suffices that the conditional expectations converge almost everywhere along a subsequence.
-  suffices h : ∃ ns : ℕ → ℕ, StrictMono ns ∧
-      ∀ᵐ ω ∂μ, Tendsto (fun k ↦ μ[g (ns k) | m] ω) atTop (𝓝 (μ[g₀ | m] ω)) by
-    obtain ⟨ns, hns, hlim⟩ := h
-    filter_upwards [hf_lim, hlim, ae_all_iff.2 hle] with ω hfω hgω hleω
-    exact sub_nonneg.1 (ge_of_tendsto' (hgω.sub (hfω.comp hns.tendsto_atTop))
-      fun k ↦ sub_nonneg.2 (hleω (ns k)))
+  suffices h : ∀ᵐ ω ∂μ, Tendsto (fun n ↦ μ[g n | m] ω) atTop (𝓝 (μ[g₀ | m] ω)) by
+    filter_upwards [hf_lim, h, ae_all_iff.2 hle] with ω hfω hgω hleω
+    exact sub_nonneg.1 (ge_of_tendsto' (hgω.sub hfω) fun n ↦ sub_nonneg.2 (hleω n))
   by_cases hm : m ≤ mΩ
-  swap; · exact ⟨id, strictMono_id, by simp [condExp_of_not_le hm]⟩
+  swap; · simp [condExp_of_not_le hm]
   by_cases hμm : SigmaFinite (μ.trim hm)
-  swap; · exact ⟨id, strictMono_id, by simp [condExp_of_not_sigmaFinite hm hμm]⟩
-  obtain ⟨ns, hns, hlim⟩ := (tendstoInMeasure_of_tendsto_Lp
-    (tendsto_condExpL1_of_dominated_convergence hm bound hg hbound hg_bound
-      hg_lim)).exists_seq_tendsto_ae
-  refine ⟨ns, hns, ?_⟩
-  filter_upwards [hlim, condExp_ae_eq_condExpL1 hm g₀,
-    ae_all_iff.2 fun n ↦ condExp_ae_eq_condExpL1 hm (g n)] with ω hω h₀ hn
-  simpa only [h₀, hn] using hω
+  swap; · simp [condExp_of_not_sigmaFinite hm hμm]
+  have hg₀ : Integrable g₀ μ := hbound.mono' (aestronglyMeasurable_of_tendsto_ae _ hg hg_lim) <| by
+    filter_upwards [hg_lim, ae_all_iff.2 hg_bound] with ω hω hω'
+    exact le_of_tendsto' hω.norm hω'
+  exact (hg₀.isRelativeCondExp_condExp (hm := hm)).ae_tendsto_of_dominated_convergence
+    (fun n ↦ (hbound.mono' (hg n) (hg_bound n)).isRelativeCondExp_condExp) hg
+    hbound.sigmaIntegrable hg_bound hg_lim
 
 end MeasureTheory
