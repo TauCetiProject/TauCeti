@@ -103,6 +103,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   of `A` with eigenvalue `a` satisfies `a ⟪u, B⁻¹ u⟫ ≤ 1` for the pseudo-inverse of `B`;
 * `Matrix.IsHermitian.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary` — `Uᴴ B U` is the
   diagonal matrix of eigenvalues;
+* `Matrix.IsHermitian.trace_mul_eq_sum_eigenvalues_mul` — `tr (M B) = ∑ᵢ λᵢ (Uᴴ M U)ᵢᵢ`, the trace
+  against `B` read in its eigenbasis;
 * `Matrix.IsHermitian.star_eigenvectorUnitary_mulVec_apply_eq_zero` — the eigen-coordinates of an
   eigenvector for `μ` vanish off the indices with eigenvalue `μ`;
 * `Matrix.IsHermitian.adjugate_scalar_sub_mulVec_eq_prod_smul` — the adjugate of `λ k₀ - B`
@@ -303,6 +305,15 @@ theorem star_eigenvectorUnitary_mul_mul_eigenvectorUnitary :
     star (hB.eigenvectorUnitary : Matrix ι ι 𝕜) * B * (hB.eigenvectorUnitary : Matrix ι ι 𝕜) =
       diagonal (RCLike.ofReal ∘ hB.eigenvalues) := by
   simpa [Unitary.conjStarAlgAut_star_apply] using hB.conjStarAlgAut_star_eigenvectorUnitary
+
+/-- The trace of `M * B` in the eigenbasis of the Hermitian matrix `B`: with
+`U = hB.eigenvectorUnitary`, `tr (M B) = ∑ᵢ λᵢ (Uᴴ M U)ᵢᵢ`. -/
+theorem trace_mul_eq_sum_eigenvalues_mul (M : Matrix ι ι 𝕜) :
+    (M * B).trace = ∑ i, (hB.eigenvalues i : 𝕜) *
+      (star (hB.eigenvectorUnitary : Matrix ι ι 𝕜) * M * hB.eigenvectorUnitary) i i := by
+  conv_lhs => rw [hB.spectral_theorem, Unitary.conjStarAlgAut_apply]
+  rw [← Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, ← Matrix.mul_assoc]
+  simp only [trace, diag_apply, mul_diagonal, Function.comp_apply, mul_comm]
 
 /-- The coordinates `Uᴴ u` of an eigenvector `u` of `B` for the eigenvalue `μ`, in the eigenbasis
 `U = hB.eigenvectorUnitary`, vanish at every index whose eigenvalue differs from `μ`. -/

@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.SingularValues
@@ -42,6 +44,8 @@ Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only th
 
 * `Matrix.truncSVD A k`: the truncated singular value expansion `∑_{i < k} σᵢ uᵢ vᵢᴴ`.
 * `Matrix.tailSq A k`: the squared tail `∑_{i ≥ k} σᵢ²` of the singular values.
+* `Matrix.tailSq_eq_sum_eigenvalues₀`: the squared tail is the sum of the decreasing eigenvalues of
+  `A Aᴴ` from index `k` on.
 * `Matrix.toEuclideanLin_truncSVD`: the operator of `truncSVD A k` is `A ∘ P`, for `P` the
   orthogonal projection onto the span of the first `k` right singular vectors.
 * `Matrix.sub_truncSVD_mul_conjTranspose_truncSVD`: the rows of `A - truncSVD A k` are orthogonal
@@ -87,6 +91,42 @@ noncomputable def tailSq (A : Matrix m n 𝕜) (k : ℕ) : ℝ :=
 theorem tailSq_def (A : Matrix m n 𝕜) (k : ℕ) :
     tailSq A k = ∑ i ∈ Finset.Ico k (Fintype.card n), (toEuclideanLin A).singularValues i ^ 2 := by
   rw [tailSq]
+
+/-- The squared tail of the singular values of `A` from index `k` is the sum of the decreasing
+eigenvalues of the row Gram matrix `A Aᴴ` from index `k` on: the eigenvalues are the squared
+singular values, and the singular values vanish from the number of rows and from the number of
+columns on. -/
+theorem tailSq_eq_sum_eigenvalues₀ [DecidableEq m] (A : Matrix m n 𝕜) (k : ℕ) :
+    tailSq A k = ∑ j : Fin (Fintype.card m) with k ≤ j.val,
+      (isHermitian_mul_conjTranspose_self A).eigenvalues₀ j := by
+  classical
+  set f : ℕ → ℝ := fun i ↦ (toEuclideanLin A).singularValues i ^ 2
+  have hfm (i : ℕ) (hi : Fintype.card m ≤ i) : f i = 0 := by
+    simp only [f, (toEuclideanLin A).singularValues_of_finrank_le_right
+      (by simpa using hi), zero_pow two_ne_zero]
+  have hfn (i : ℕ) (hi : Fintype.card n ≤ i) : f i = 0 := by
+    simp only [f, (toEuclideanLin A).singularValues_of_finrank_le
+      (by simpa using hi), zero_pow two_ne_zero]
+  -- Both sides are the sum of `f` over `k ≤ i < card m + card n`.
+  have hext (a : ℕ) (ha : ∀ i, a ≤ i → f i = 0) :
+      ∑ i ∈ Finset.Ico k a, f i = ∑ i ∈ Finset.Ico k (Fintype.card m + Fintype.card n), f i := by
+    rcases le_total a (Fintype.card m + Fintype.card n) with h | h
+    · exact Finset.sum_subset (Finset.Ico_subset_Ico_right h) fun i hi hi' ↦
+        ha i (by simp only [Finset.mem_Ico] at hi hi'; omega)
+    · exact (Finset.sum_subset (Finset.Ico_subset_Ico_right h) fun i hi hi' ↦
+        hfm i (by simp only [Finset.mem_Ico] at hi hi'; omega)).symm
+  have hrhs : ∑ j : Fin (Fintype.card m) with k ≤ j.val,
+      (isHermitian_mul_conjTranspose_self A).eigenvalues₀ j =
+        ∑ i ∈ Finset.Ico k (Fintype.card m), f i := by
+    simp_rw [eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
+    rw [Finset.sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if k ≤ i then f i else 0),
+      ← Finset.sum_filter]
+    congr 1
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
+    omega
+  rw [tailSq_def, hrhs]
+  exact (hext _ hfn).trans (hext _ hfm).symm
 
 /-- The squared tail of the singular values is nonnegative. -/
 theorem tailSq_nonneg (A : Matrix m n 𝕜) (k : ℕ) : 0 ≤ tailSq A k := by

@@ -11,6 +11,7 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Order.Monotone.Defs
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Order.Interval.Finset.Fin
 
 /-!
 # Counting the values of a function in a lower set
@@ -35,6 +36,8 @@ decreasing.
 * `TauCeti.card_subtype_lt_and_not`: for a downward-closed predicate `P` on a finite linear order,
   the strictly ordered pairs `(i, j)` with `P i` and `¬P j` are counted by
   `Fintype.card {i // P i} * Fintype.card {i // ¬P i}`.
+* `Antitone.iff_val_lt_of_card_filter_eq`: a downward-closed predicate on `Fin N` that holds at
+  exactly `k` indices holds exactly at the indices below `k`.
 -/
 
 public section
@@ -103,3 +106,24 @@ theorem card_subtype_lt_and_not [LinearOrder α] {P : α → Prop} [DecidablePre
       right_inv := fun _ ↦ rfl }
 
 end TauCeti
+
+/-- A downward-closed predicate on `Fin N` that holds at exactly `k` indices holds exactly at the
+indices below `k`. For instance, if exactly `k` values of an antitone `f` are at least `c`, they
+are the values at the indices below `k`. -/
+theorem Antitone.iff_val_lt_of_card_filter_eq {N k : ℕ} {P : Fin N → Prop} [DecidablePred P]
+    (hP : Antitone P) (h : #{j | P j} = k) (j : Fin N) : P j ↔ (j : ℕ) < k := by
+  constructor
+  · intro hj
+    have hsub : Iic j ⊆ ({j | P j} : Finset (Fin N)) := fun i hi ↦ by
+      simpa using hP (mem_Iic.1 hi) hj
+    have := (card_le_card hsub).trans_eq h
+    rw [Fin.card_Iic] at this
+    omega
+  · intro hj
+    by_contra hPj
+    have hsub : ({j | P j} : Finset (Fin N)) ⊆ Iio j := fun i hi ↦ by
+      rw [mem_filter] at hi
+      exact mem_Iio.2 (lt_of_not_ge fun hji ↦ hPj (hP hji hi.2))
+    have := h.symm.trans_le (card_le_card hsub)
+    rw [Fin.card_Iio] at this
+    omega

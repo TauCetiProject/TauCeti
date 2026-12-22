@@ -49,8 +49,13 @@ projection and the reflection `2 • (v * vᴴ) - 1` fixes `v` by left multiplic
   every rank `r ≤ card m`.
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
   projection are nonnegative.
+* `IsStarProjection.diag_le_one`: over a star-ordered ring, the diagonal entries of a matrix
+  projection are at most `1`.
 * `Matrix.mul_conjTranspose_mul_self_eq_of_isStarProjection`: over a star-ordered proper star
   ring, a matrix `v` with `vᴴ * v` a projection is a partial isometry.
+* `IsStarProjection.apply_eq_zero_of_apply_self_eq_zero` and `IsStarProjection.eq_diagonal_diag`:
+  over a star-ordered proper star ring, a column of a matrix projection with diagonal entry `0`
+  vanishes, so a matrix projection whose diagonal entries are `0` or `1` is diagonal.
 -/
 
 public section
@@ -178,6 +183,45 @@ theorem mul_conjTranspose_mul_self_eq_of_isStarProjection {v : Matrix n m R}
   rw [conjTranspose_mul_self_eq_zero, sub_eq_zero] at hx
   rwa [Matrix.mul_assoc]
 
+/-- Over a star-ordered proper star ring, a column of a matrix projection whose diagonal entry
+vanishes is zero: `p j j` is the squared length `∑ᵢ star (p i j) * p i j` of the column. -/
+theorem _root_.IsStarProjection.apply_eq_zero_of_apply_self_eq_zero {p : Matrix m m R}
+    (hp : IsStarProjection p) {j : m} (hj : p j j = 0) (i : m) : p i j = 0 := by
+  have h : pᴴ * p = p := by
+    rw [← star_eq_conjTranspose, hp.isSelfAdjoint.star_eq, hp.isIdempotentElem.eq]
+  have hcol : star (fun k ↦ p k j) ⬝ᵥ (fun k ↦ p k j) = 0 := by
+    rw [← hj]
+    conv_rhs => rw [← h]
+    simp only [dotProduct, Pi.star_apply, Matrix.mul_apply, conjTranspose_apply]
+  exact congrFun (dotProduct_star_self_eq_zero.1 hcol) i
+
 end StarOrderedRing
+
+section Ring
+
+variable [Ring R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
+
+/-- Over a star-ordered ring, the diagonal entries of a matrix projection are at most `1`. -/
+theorem _root_.IsStarProjection.diag_le_one {p : Matrix m m R}
+    (hp : IsStarProjection p) (i : m) : p i i ≤ 1 := by
+  classical
+  simpa [Matrix.sub_apply, one_apply_eq, sub_nonneg] using hp.one_sub.diag_nonneg i
+
+/-- Over a star-ordered proper star ring, a matrix projection whose diagonal entries are all `0`
+or `1` is the diagonal matrix of its diagonal. -/
+theorem _root_.IsStarProjection.eq_diagonal_diag [IsProperStar R] [DecidableEq m]
+    {p : Matrix m m R} (hp : IsStarProjection p) (h : ∀ i, p i i = 0 ∨ p i i = 1) :
+    p = diagonal p.diag := by
+  ext i j
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  rw [diagonal_apply_ne _ hij]
+  rcases h j with hj | hj
+  · exact hp.apply_eq_zero_of_apply_self_eq_zero hj i
+  · have h1 := hp.one_sub.apply_eq_zero_of_apply_self_eq_zero (j := j)
+      (by rw [Matrix.sub_apply, one_apply_eq, hj, sub_self]) i
+    rwa [Matrix.sub_apply, one_apply_ne hij, zero_sub, neg_eq_zero] at h1
+
+end Ring
 
 end Matrix

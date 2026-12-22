@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Star.Projection.Commute
 import TauCeti.Analysis.Matrix.Frobenius
@@ -46,6 +47,7 @@ commutes with `Σ`, the network sends the data to their projections `P X`, and t
 * `TauCeti.Neuromanifold.isLinearAutoencoderCriticalPoint_iff_fderiv_eq_zero`,
   `TauCeti.Neuromanifold.isLinearAutoencoderCriticalPoint_iff_hasFDerivAt`: `q` is critical
   exactly when the Fréchet derivative of the loss at `q` is `0`.
+* `IsLocalMin.isLinearAutoencoderCriticalPoint`: a local minimum of the loss is a critical point.
 * `TauCeti.Neuromanifold.IsLinearAutoencoderCriticalPoint.mul_mul_eq_rangeProj_mul`,
   `TauCeti.Neuromanifold.IsLinearAutoencoderCriticalPoint.rangeProj_mul_comm`,
   `TauCeti.Neuromanifold.IsLinearAutoencoderCriticalPoint.linearAutoencoderLoss_eq`: at a
@@ -135,6 +137,18 @@ theorem isLinearAutoencoderCriticalPoint_def {X : Matrix (Fin n) ι ℝ}
     IsLinearAutoencoderCriticalPoint X q ↔
       ∀ d : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ,
         HasDerivAt (fun s : ℝ => linearAutoencoderLoss X (q + s • d)) 0 0 := Iff.rfl
+
+/-- A local minimum of the loss is a critical point: along each line through it, the loss has a
+local minimum at `s = 0`, so its derivative there vanishes. -/
+theorem _root_.IsLocalMin.isLinearAutoencoderCriticalPoint {X : Matrix (Fin n) ι ℝ}
+    {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ}
+    (h : IsLocalMin (linearAutoencoderLoss X) q) : IsLinearAutoencoderCriticalPoint X q := by
+  intro d
+  have hd := hasDerivAt_linearAutoencoderLoss_add_smul X q d
+  have hline : IsLocalMin (fun s : ℝ => linearAutoencoderLoss X (q + s • d)) 0 :=
+    IsLocalMin.comp_continuous (g := fun s : ℝ => q + s • d) (by rwa [zero_smul, add_zero])
+      (by fun_prop)
+  rwa [hline.hasDerivAt_eq_zero hd] at hd
 
 /-- A real matrix `M` with `-2 tr (M Mᴴ) = 0` is `0`. -/
 private theorem eq_zero_of_neg_two_mul_trace_eq_zero {a b : Type*} [Fintype a] [Fintype b]
