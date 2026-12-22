@@ -14,6 +14,7 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.NumberTheory.ArtinRepresentation.Semisimple
 import TauCeti.RepresentationTheory.Continuous.Determinant.Operations
 import TauCeti.RepresentationTheory.FDRep.Basic
+import TauCeti.RepresentationTheory.Quotient
 
 /-!
 # Operations on Artin representations
@@ -37,10 +38,8 @@ the same Artin field as `ρ`. Up to equivalence the contragredient is an involut
 with direct sums, and it turns the twist by `ψ` into the twist by `ψ⁻¹`. Inflation from a finite
 normal subextension commutes with direct sums (`TauCeti.ArtinRep.ofFinite_prod`).
 
-Tensor products, symmetric squares and exterior squares are not covered here: an Artin
-representation lives on a normed space, and neither Mathlib nor Tau Ceti puts a normed-space
-structure on `V ⊗[ℂ] W` (or on its quotients) for general finite-dimensional normed spaces `V`
-and `W`.
+This file does not cover tensor products, symmetric squares or exterior squares of Artin
+representations.
 
 The direct sum, twist and determinant are those of the underlying jointly continuous
 representations (`TauCeti.ContinuousRep.prod`, `TauCeti.ContinuousRep.twist`,
@@ -133,10 +132,8 @@ theorem toRepresentation_prod :
 /-- **The kernel of a direct sum is the intersection of the kernels.** -/
 @[simp]
 theorem ker_prod : (ρ.prod τ).ker = ρ.ker ⊓ τ.ker := by
-  ext g
-  simp only [mem_ker, Subgroup.mem_inf, ContinuousLinearMap.ext_iff, prod_apply,
-    one_apply_eq_self, Prod.ext_iff, Prod.forall]
-  exact ⟨fun h ↦ ⟨fun v ↦ (h v 0).1, fun w ↦ (h 0 w).2⟩, fun h v w ↦ ⟨h.1 v, h.2 w⟩⟩
+  rw [← ker_toRepresentation, toRepresentation_prod, Representation.ker_prod,
+    ker_toRepresentation, ker_toRepresentation]
 
 /-- **The Artin field of a direct sum is the compositum of the Artin fields.** -/
 @[simp]
@@ -287,8 +284,9 @@ theorem toRepresentation_twist :
 /-- **The character of a twist** is the product of the twisting character and the character. -/
 theorem character_twist_apply (g : Field.absoluteGaloisGroup F) :
     (ρ.twist ψ).character g = ψ g * ρ.character g := by
-  rw [character_apply, character_apply, twist_apply, ContinuousLinearMap.toLinearMap_smul,
-    map_smul, smul_eq_mul]
+  simp only [ContRepresentation.coe_character]
+  exact (congrArg (fun σ ↦ Representation.character σ g) (toRepresentation_twist ρ ψ)).trans
+    (Representation.char_charTwist _ _ g)
 
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
@@ -363,7 +361,7 @@ theorem artinField_ofLinearCharacter_det_le : (ofLinearCharacter ρ.det).artinFi
 theorem det_trivial : (trivial F V).det = 1 := by
   ext g
   rw [det_apply, toContinuousRep_trivial, ContinuousRep.det_trivial]
-  rfl
+  simp only [one_apply]
 
 /-- The determinant of the one-dimensional representation of a character is the character. -/
 @[simp]
@@ -371,14 +369,14 @@ theorem det_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ofLinearCharacter χ).det = χ := by
   ext g
   rw [det_apply, toContinuousRep_ofLinearCharacter, ContinuousRep.det_ofCharacter]
-  rfl
+  simp only [MonoidHom.coe_ofClass]
 
 /-- **The determinant of a direct sum is the product of the determinants.** -/
 @[simp]
 theorem det_prod : (ρ.prod τ).det = ρ.det * τ.det := by
   ext g
   rw [det_apply, toContinuousRep_prod, ContinuousRep.det_prod]
-  rfl
+  simp only [mul_apply, det_apply]
 
 /-- **The determinant of the contragredient is the inverse of the determinant.** -/
 @[simp]
