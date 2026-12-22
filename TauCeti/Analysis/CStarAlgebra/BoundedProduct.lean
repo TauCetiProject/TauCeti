@@ -44,8 +44,7 @@ the norm, the star and the `ℂ`-algebra structure, are its projections.
 * `lp.piNonUnitalStarAlgHom`, `lp.liftNonUnitalStarAlgHom`: the star homomorphism into `lp A ∞`
   given by a bounded family of star homomorphisms into the factors.
 * `lp.QuotientC0`: the quotient `lp A ∞ ⧸ lp.c0Ideal A`, a unital C⋆-algebra.
-* `lp.QuotientC0.mk`: the quotient map, a unital `⋆`-algebra homomorphism, and
-  `lp.QuotientC0.mkCLM`, the same as a continuous linear map.
+* `lp.QuotientC0.mk`: the quotient map, a unital `⋆`-algebra homomorphism.
 * `lp.QuotientC0.lift`: the unital `⋆`-homomorphism out of `lp.QuotientC0 A` induced by one
   vanishing on the `c₀` ideal.
 * `lp.QuotientC0.norm_mk`: the quotient norm is the limit superior of the coordinate norms.
@@ -241,16 +240,6 @@ theorem norm_mk (a : lp A ∞) :
     ‖mk A a‖ = limsup (fun i ↦ ‖a i‖) cofinite := by
   rw [mk_apply]
   exact norm_mk_c0Ideal a
-
-variable (A) in
-/-- The quotient map onto `lp.QuotientC0 A`, as a continuous linear map. -/
-noncomputable def mkCLM : lp A ∞ →L[ℂ] QuotientC0 A where
-  toLinearMap := (mk A).toLinearMap
-  cont := AddMonoidHomClass.continuous_of_bound (mk A) 1 fun a =>
-    (NonUnitalStarAlgHom.norm_apply_le (mk A) a).trans_eq (one_mul _).symm
-
-@[simp]
-theorem mkCLM_apply (a : lp A ∞) : mkCLM A a = mk A a := (rfl)
 
 variable {B : Type*} [CStarAlgebra B]
 

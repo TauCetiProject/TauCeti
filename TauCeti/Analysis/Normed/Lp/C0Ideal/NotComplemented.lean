@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Lp.C0Ideal
+import TauCeti.Analysis.Normed.Lp.AddContent
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Normed.Lp.C0Ideal.Indicator
-import TauCeti.Analysis.Normed.Lp.Indicator
 import TauCeti.MeasureTheory.Measure.AddContent.Phillips
 import TauCeti.MeasureTheory.Measure.AddContent.PointMass
 

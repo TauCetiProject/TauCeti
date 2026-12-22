@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Analysis.CStarAlgebra.BoundedProduct
+import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.Normed.Lp.C0Ideal.NotComplemented
 
 /-!
@@ -38,7 +39,8 @@ theorem QuotientC0.not_exists_rightInverse_mk :
     ¬ ∃ ψ : QuotientC0 (fun _ : ℕ => ℂ) →L[ℂ] lp (fun _ : ℕ => ℂ) ∞,
       ∀ x, QuotientC0.mk (fun _ : ℕ => ℂ) (ψ x) = x := by
   rintro ⟨ψ, hψ⟩
-  let P := .id ℂ _ - ψ ∘L QuotientC0.mkCLM fun _ : ℕ => ℂ
+  let P := .id ℂ _ -
+    ψ ∘L (QuotientC0.mk fun _ : ℕ => ℂ).toNonUnitalStarAlgHom.toContinuousLinearMap
   have hP (a) : P a = a - ψ (QuotientC0.mk _ a) := by simp [P]
   refine not_exists_projection_c0Ideal ℂ ⟨P, fun a => ?_, fun a ha => ?_⟩
   · rw [hP, ← QuotientC0.mk_eq_zero_iff, map_sub, hψ, sub_self]
