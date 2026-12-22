@@ -24,7 +24,8 @@ solution satisfies the Riccati equation `W' = z − W²`.
 * `TauCeti.airyAi_ode`, `TauCeti.airyBi_ode`: Airy's equation (DLMF 9.2.1);
 * `TauCeti.hasDerivAt_deriv_of_airy_ode`: the derivative of an entire solution `w` has
   derivative `z w(z)`;
-* `TauCeti.wronskian_airyAi_airyBi`: `𝒲{Ai, Bi} = 1/π` (DLMF 9.2.7);
+* `TauCeti.wronskian_airyAi_airyBi`: `𝒲{Ai, Bi} = 1/π` (DLMF 9.2.7), and
+  `TauCeti.pi_mul_wronskian_airyAi_airyBi`: `π 𝒲{Ai, Bi} = 1`;
 * `TauCeti.eq_airy_combination`: every entire solution is
   `π (w(0) Bi′(0) − w′(0) Bi(0)) Ai + π (w′(0) Ai(0) − w(0) Ai′(0)) Bi`;
 * `TauCeti.eq_of_airy_ode`: two entire solutions with the same value and derivative at one point
@@ -211,6 +212,11 @@ theorem wronskian_airyAi_airyBi (z : ℂ) :
         field_simp
         linear_combination -hG
 
+/-- The Wronskian `𝒲{Ai, Bi} = 1/π`, multiplied by `π`: `π (Ai Bi′ − Ai′ Bi) = 1`. -/
+theorem pi_mul_wronskian_airyAi_airyBi (z : ℂ) :
+    π * (airyAi z * deriv airyBi z - deriv airyAi z * airyBi z) = 1 := by
+  rw [wronskian_airyAi_airyBi, mul_inv_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero)]
+
 /-- An entire solution of Airy's equation is determined by the Wronskians with `Ai` and `Bi` at
 any one point `w`. -/
 theorem eq_airy_combination_of_wronskian {f : ℂ → ℂ} (hf : Differentiable ℂ f)
@@ -219,11 +225,8 @@ theorem eq_airy_combination_of_wronskian {f : ℂ → ℂ} (hf : Differentiable 
       π * (deriv f w * airyAi w - f w * deriv airyAi w) * airyBi z := by
   have hA := wronskian_eq_of_airy_ode hf differentiable_airyAi hf' airyAi_ode z w
   have hB := wronskian_eq_of_airy_ode hf differentiable_airyBi hf' airyBi_ode z w
-  have hW := wronskian_airyAi_airyBi z
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  have hW' : π * (airyAi z * deriv airyBi z - deriv airyAi z * airyBi z) = 1 := by
-    rw [hW, mul_inv_cancel₀ hπ]
-  linear_combination (π * airyAi z) * hB - (π * airyBi z) * hA - f z * hW'
+  linear_combination (π * airyAi z) * hB - (π * airyBi z) * hA -
+    f z * pi_mul_wronskian_airyAi_airyBi z
 
 /-- **Uniqueness** (DLMF §9.2(i)): every entire solution of Airy's equation is
 `π (w(0) Bi′(0) − w′(0) Bi(0)) Ai + π (w′(0) Ai(0) − w(0) Ai′(0)) Bi`. -/

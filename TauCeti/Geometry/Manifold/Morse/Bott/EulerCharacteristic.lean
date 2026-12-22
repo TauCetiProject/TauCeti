@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities
 import TauCeti.Algebra.BigOperators.AlternatingSum
-import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
+import TauCeti.Geometry.Manifold.Morse.BettiNumber
+import TauCeti.Geometry.Manifold.Morse.Bott.Family.NormalSubbundle
 
 /-!
 # The Euler characteristic from a Morse–Bott function
@@ -40,8 +41,8 @@ alternating sum either, since `χ(S¹) = 0`.
 The pieces and `M` are of finite CW type, being compact boundaryless manifolds
 (`TauCeti.FiniteCWType.of_isManifold`); the statements take these instances as arguments, and since
 `TauCeti.FiniteCWType` is a proposition they apply to `eulerChar` formed with any instance. As in
-`TauCeti.Geometry.Manifold.Morse.Bott.TwistedInequalities`, the manifolds, the pieces, the model
-space of `M` and the coefficient field lie in one universe `u`; the Euler characteristic is computed
+`TauCeti.Geometry.Manifold.Morse.Bott.TwistedBettiNumber`, the manifolds, the pieces, the model
+space of `M` and the coefficient ring lie in one universe `u`. We compute the Euler characteristic
 over `ℚ`, lifted to that universe.
 
 ## Main results
@@ -77,9 +78,9 @@ namespace TauCeti.IsMorseBottFamily
 variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M]
-  [SecondCountableTopology M] [CompactSpace M]
+  [CompactSpace M]
   {ι : Type*} [Fintype ι] {E' H' : ι → Type*} {S : ι → Type u}
-  [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)] [∀ j, FiniteDimensional ℝ (E' j)]
+  [∀ j, NormedAddCommGroup (E' j)] [∀ j, NormedSpace ℝ (E' j)]
   [∀ j, TopologicalSpace (H' j)] {J : ∀ j, ModelWithCorners ℝ (E' j) (H' j)}
   [∀ j, (J j).Boundaryless] [∀ j, TopologicalSpace (S j)] [∀ j, ChartedSpace (H' j) (S j)]
   [∀ j, IsManifold (J j) ∞ (S j)] {f : M → ℝ} {i : ∀ j, SmoothEmbedding (J j) I ∞ (S j) M}
@@ -89,7 +90,8 @@ variable {E M : Type u} {H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 section Twisted
 
-variable {P : ι → Type*} [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpace ℝ (P j)]
+variable [∀ j, FiniteDimensional ℝ (E' j)]
+  {P : ι → Type*} [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpace ℝ (P j)]
   [∀ j, FiniteDimensional ℝ (P j)] (hn : (∞ : ℕ∞ω) ≠ 0)
   (hdim : ∀ j, finrank ℝ (P j) = finrank ℝ E - finrank ℝ (E' j))
   (g : letI : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
@@ -104,47 +106,29 @@ variable {P : ι → Type*} [∀ j, NormedAddCommGroup (P j)] [∀ j, NormedSpac
       fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
     ∀ j, HasLocalSubbundleFrames (P j) (Fin (r j))
       ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric))
-  (K : Type u) [Field K]
+  (K : Type u)
 
-include hV
+omit [T2Space M] [CompactSpace M] [Fintype ι] [∀ j, (J j).Boundaryless]
 
-omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
-  [∀ j, (J j).Boundaryless] in
+variable [Ring K] [Nontrivial K] in
 /-- **The twisted Betti numbers of a piece vanish in large degrees.** If the piece `S j` has finite
-CW type, as a compact manifold does, then `dim Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` for all large `k`. -/
+CW type, as a compact manifold does, then `rank Hₖ(S j; o(ν⁻ j) ⊗ K) = 0` for all large `k` over
+any nontrivial ring `K`. -/
 theorem eventually_twistedBettiNumber_eq_zero (j : ι) [FiniteCWType (S j)] :
     ∀ᶠ k in atTop, h.twistedBettiNumber hn hdim g hV K j k = 0 := by
-  let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-  let _ := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
-    ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  let _ := (hV j).fiberBundle
-  have := (hV j).vectorBundle
   simp only [twistedBettiNumber_def]
   exact (eventually_isZero_twistedHomology_of_finiteCWType (S j) _).mono fun _ ↦
     ModuleCat.finrank_eq_zero_of_isZero
 
-omit [T2Space M] [SecondCountableTopology M] [CompactSpace M] [Fintype ι]
-  [∀ j, (J j).Boundaryless] in
+variable [DivisionRing K] in
 /-- **The twisted Euler characteristic of a piece is its Euler characteristic.** If the piece
-`S j` has finite CW type, as a compact manifold does, then
+`S j` has finite CW type, as a compact manifold does, then over a division ring `K`,
 `∑ₖ (-1)ᵏ dim Hₖ(S j; o(ν⁻ j) ⊗ K) = χ(S j)`, whether or not the negative normal bundle `ν⁻ j` is
 orientable. -/
 theorem finsum_neg_one_pow_mul_twistedBettiNumber (j : ι) [FiniteCWType (S j)] :
     ∑ᶠ k : ℕ, (-1 : ℤ) ^ k * h.twistedBettiNumber hn hdim g hV K j k = eulerChar (S j) := by
-  let _ : ∀ j, FiberBundle (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ : ∀ j, VectorBundle ℝ (P j) fun s ↦ (i j).isImmersion.NormalSpace s hn :=
-    fun j ↦ (i j).normalSpaceVectorBundle hn (hdim j)
-  let _ := subbundleTopology (P j) (F' := Fin (r j) → ℝ)
-    ((h.isNondegenerateCriticalSubmanifold j).negativeNormalSpace hn (g j).toRiemannianMetric)
-  let _ := (hV j).fiberBundle
-  have := (hV j).vectorBundle
-  simp only [twistedBettiNumber_def]
-  exact finsum_finrank_twistedHomology_signLocalSystem _
-
+  simp only [twistedBettiNumber_def, negativeNormalOrientationSystem,
+    finsum_finrank_twistedHomology_signLocalSystem]
 end Twisted
 
 /-! ### The Euler characteristic of `M` -/
@@ -157,16 +141,10 @@ theorem eulerChar_eq_sum_neg_one_pow_index_mul_eulerChar [FiniteCWType M]
     [∀ j, FiniteCWType (S j)] :
     eulerChar M = ∑ j, (-1 : ℤ) ^ h.index j * eulerChar (S j) := by
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+  have := h.finiteDimensional_pieceModel
   have hdim (j : ι) := finrank_euclideanSpace_fin (𝕜 := ℝ) (n := finrank ℝ E - finrank ℝ (E' j))
-  let _ (j : ι) := (i j).normalSpaceFiberBundle hn (hdim j)
-  let _ (j : ι) := (i j).normalSpaceVectorBundle hn (hdim j)
   have (j : ι) : CompactSpace (S j) := h.compactSpace_of_range_subset isCompact_univ (subset_univ _)
-  -- Choose smooth fibre metrics on the normal bundles; the negative normal spaces then form
-  -- bundles of rank the indices of the pieces.
-  let g (j : ι) := ((i j).nonempty_contMDiffRiemannianMetric_normalSpace hn (hdim j)).some
-  have hV (j : ι) :=
-    (h.isNondegenerateCriticalSubmanifold j).hasLocalSubbundleFrames_negativeNormalSpace hn
-      h.contMDiff (hdim j) (g j) (h.manifoldMorseIndex_eq_index hn j)
+  obtain ⟨g, hV⟩ := h.exists_normalMetric_hasLocalSubbundleFrames hn hdim
   -- Count dimensions over `ℚ`, lifted to the universe of the manifolds.
   let K := ULift.{u} ℚ
   -- From some degree `N` on, all twisted Betti numbers of all pieces vanish.

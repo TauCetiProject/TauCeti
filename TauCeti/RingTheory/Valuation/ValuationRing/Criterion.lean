@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.RingTheory.Algebraic.Integral
+import TauCeti.RingTheory.Valuation.ValuationRing.Polynomial
 
 /-!
 # Kaplansky's criterion for valuation rings
@@ -23,7 +24,7 @@ replacing the top two terms `c X ^ (m + 1) + c' X ^ m` by `(c' + a) X ^ m` gives
 smaller degree that still has a unit coefficient, as `R` is local.
 
 Over a valuation ring `A` every nonzero polynomial is a nonzero constant times a polynomial with a
-coefficient equal to `1`: divide by a coefficient that divides all the others. So if `C` is an
+coefficient equal to `1` (`ValuationRing.exists_coeff_eq_one_and_eq_C_mul`). So if `C` is an
 integrally closed local domain containing `A` and algebraic over it, every element of the fraction
 field of `C` satisfies Kaplansky's criterion, and `C` is a valuation ring. This is how valuation
 rings are recognized among normal local rings that are essentially étale, or ind-étale, over a
@@ -35,8 +36,6 @@ valuation ring, such as the henselization.
   domain `R`, a root of a polynomial over `R` with a unit coefficient, or its inverse, lies in `R`.
 * `ValuationRing.of_forall_exists_isUnit_coeff_aeval_eq_zero`: an integrally closed local domain
   in whose fraction field every element is such a root is a valuation ring.
-* `ValuationRing.exists_coeff_eq_one_and_eq_C_mul`: over a valuation ring, a nonzero polynomial is
-  a nonzero constant times a polynomial with a coefficient equal to `1`.
 * `ValuationRing.of_isAlgebraic`: an integrally closed local domain containing a valuation ring
   and algebraic over it is a valuation ring.
 
@@ -117,26 +116,6 @@ theorem of_forall_exists_isUnit_coeff_aeval_eq_zero [IsDomain R]
   (iff_isInteger_or_isInteger R K).mpr fun x ↦ by
     obtain ⟨p, ⟨i, hi⟩, hp⟩ := h x
     exact IsIntegrallyClosed.isInteger_or_isInteger_inv_of_aeval_eq_zero hi hp
-
-/-- **Normalizing a polynomial over a valuation ring.** Over a valuation ring `A`, a nonzero
-polynomial `p` is `C c * q` for a nonzero `c ∈ A` and a polynomial `q` one of whose coefficients
-is `1`. -/
-theorem exists_coeff_eq_one_and_eq_C_mul {A : Type*} [CommRing A] [IsDomain A] [ValuationRing A]
-    {p : A[X]} (hp : p ≠ 0) : ∃ c ≠ 0, ∃ q : A[X], (∃ i, q.coeff i = 1) ∧ p = C c * q := by
-  classical
-  -- The ideals of `A` are totally ordered, so some coefficient divides all the others.
-  obtain ⟨k, hk, hmax⟩ := p.support.exists_max_image (fun i ↦ Ideal.span {p.coeff i})
-    (nonempty_support_iff.mpr hp)
-  have hk0 : p.coeff k ≠ 0 := mem_support_iff.mp hk
-  obtain ⟨q, hq⟩ := (C_dvd_iff_dvd_coeff _ _).mpr fun i ↦ by
-    by_cases hi : i ∈ p.support
-    · exact Ideal.span_singleton_le_span_singleton.mp (hmax i hi)
-    · rw [notMem_support_iff.mp hi]
-      exact dvd_zero _
-  refine ⟨p.coeff k, hk0, q, ⟨k, ?_⟩, hq⟩
-  have h := congrArg (·.coeff k) hq
-  simp only [coeff_C_mul] at h
-  exact (mul_eq_left₀ hk0).mp h.symm
 
 variable (A : Type*) {C : Type*} [CommRing A] [IsDomain A] [ValuationRing A] [CommRing C]
   [IsDomain C] [IsLocalRing C] [IsIntegrallyClosed C] [Algebra A C] [FaithfulSMul A C]

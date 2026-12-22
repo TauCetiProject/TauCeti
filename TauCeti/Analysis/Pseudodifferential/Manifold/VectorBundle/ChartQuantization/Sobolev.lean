@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Chart quantizations between vector bundles on the Sobolev scale
@@ -37,6 +38,11 @@ on smooth sections. This is the bundle form of the chart quantization
   (`TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol`), so it is the
   extension to the Sobolev scale of that classical pseudodifferential operator
   (`TauCeti.sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension`).
+* For symbols that need not be classical, when moreover the sources of the `cᵢ` lie in the base
+  sets of the `s'ᵢ`, on smooth sections it is `u ↦ ∑ᵢ s'ᵢ⁻¹ ((θᵢ wᵢ) ∘ cᵢ)` for the Schwartz
+  functions `wᵢ = Op(Tᵢ) (ψ₀ᵢ · sᵢ(u ∘ cᵢ⁻¹))`, the form of the patched quantizations of symbols
+  (in the namespace `TauCeti`:
+  `sectionChartSobolevQuantization_toSectionChartSobolevSpace_eq_sum_chartCutoffSection`).
 * Its norm is controlled by the operators `Op(Tᵢ)` on the entries, so it is bounded uniformly for
   symbols with uniformly bounded seminorms
   (`TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`), and it depends continuously on
@@ -54,10 +60,14 @@ on smooth sections. This is the bundle form of the chart quantization
 
 * `TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace`: its value on a smooth
   section, entry by entry.
+* `TauCeti.sectionChartSobolevQuantization_toSectionChartSobolevSpace_eq_sum_chartCutoffSection`:
+  its value on a smooth section as a sum of chart cut-off sections, for any symbols.
 * `TauCeti.sectionChartSobolevQuantization_toSymbol_eq_sectionChartSobolevExtension`: for
   classical symbols, when the data defining `H^r(M; E)` form a chart partition and `ρ₀ᵢ`, `χ₀ᵢ`
   equal `1` on the cutoff supports read in the base sets of `sᵢ`, `s'ᵢ`, it is the extension of
   the sum of the chart quantizations.
+* `TauCeti.comp_sectionChartSobolevQuantization_comp_eq_smul_integral`: an integral formula for
+  the scalar entries of symbols passes to their chart quantizations between vector bundles.
 * `TauCeti.sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization`: raising the order of
   the symbols is following the quantization by an inclusion of Sobolev spaces.
 * `TauCeti.exists_forall_norm_sectionChartSobolevQuantization_le`,
@@ -80,7 +90,7 @@ public section
 
 noncomputable section
 
-open Bundle Finset Set TopologicalSpace OpenPartialHomeomorph
+open Bundle Finset Set TopologicalSpace OpenPartialHomeomorph MeasureTheory
 open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace
 
 namespace TauCeti
@@ -152,6 +162,66 @@ theorem sectionChartSobolevQuantization_def (T : γ → Symbol n V W m)
           (b.coord k).toContinuousLinearMap r :=
   (rfl)
 
+/-! ### Integrals of symbols -/
+
+/-- **Integrals pass through the chart quantization between bundles entry by entry.** Let `Aᵢ`
+and `Tᵢ(τ)`, for `τ` in a measure space, be symbols of order `m` with values in `V →L[ℂ] W` and
+compact spatial support, `w` a real weight and `a` a real constant. Suppose that for every chart
+`i` and every scalar entry `ℓ ∘ · ∘ v` the operators `w(τ) Op(ℓ ∘ Tᵢ(τ) ∘ v)` are integrable and
+`Op(ℓ ∘ Aᵢ ∘ v) = a ∫ w(τ) Op(ℓ ∘ Tᵢ(τ) ∘ v) dτ`. Then for bounded operators
+`P : H^{r - m}(M; F) → G` and `Q : G' → H^r(M; E)` the chart quantizations between the bundles
+satisfy
+
+`P Op(A) Q = a ∫ w(τ) P Op(T(τ)) Q dτ`,
+
+a Bochner integral of operators `G' → G`. This is the bundle form of
+`TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`, for operators on functions. -/
+theorem comp_sectionChartSobolevQuantization_comp_eq_smul_integral {α : Type*}
+    [MeasurableSpace α] {η : Measure α} {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G]
+    [CompleteSpace G] [NormedAddCommGroup G'] [NormedSpace ℂ G']
+    {A : γ → Symbol n V W m} {hA : ∀ i, (A i).HasCompactSpatialSupport}
+    {T : α → γ → Symbol n V W m} {hT : ∀ τ i, (T τ i).HasCompactSpatialSupport} {a : ℝ}
+    {w : α → ℝ} (r : ℝ)
+    (hint : ∀ i (ℓ : W →L[ℂ] ℂ) (v : V), Integrable (fun τ ↦ w τ •
+      ((T τ i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hT τ i).map _) r) η)
+    (heq : ∀ i (ℓ : W →L[ℂ] ℂ) (v : V),
+      ((A i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hA i).map _) r =
+        a • ∫ τ, w τ • ((T τ i).map (Symbol.entryMap ℓ v)).quantizeSobolev ((hT τ i).map _) r ∂η)
+    (P : sectionChartSobolevSpace he' φ t' χ hχ b' (r - m) →L[ℂ] G)
+    (Q : G' →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b r) :
+    P ∘L sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀
+        A hA r ∘L Q =
+      a • ∫ τ, w τ • (P ∘L sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀
+        s ρ₀ hρ₀ s' χ₀ hχ₀ (T τ) (hT τ) r ∘L Q) ∂η := by
+  -- Both sides are sums over the charts and the entries of the pullbacks through `θᵢ`, the
+  -- operators of the scalar entries and the readings through `ψ₀ᵢ`.
+  simp only [sectionChartSobolevQuantization_def, ContinuousLinearMap.finsetSum_comp,
+    ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.comp_assoc, Finset.smul_sum]
+  -- The pullbacks, the readings, `P` and `Q` are fixed, so they commute with the integrals.
+  have hint' (i : γ) (l : μ) (k : ι) := (hint i (b'.coord l).toContinuousLinearMap (b k)
+    ).clm_comp_comp (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
+      ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m))
+    (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
+      (b.coord k).toContinuousLinearMap r ∘L Q)
+  have hcomp (i : γ) (l : μ) (k : ι) := ContinuousLinearMap.integral_comp_comp
+    (P ∘L sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
+      ((s' i).cutoffFrameSection (χ₀ i) (hχ₀ i) (b' l)) (r - m))
+    (sectionChartSobolevReading he ψ t ρ hρ b (hc i) (ψ₀ i) (s i) (ρ₀ i) (hρ₀ i)
+      (b.coord k).toContinuousLinearMap r ∘L Q) (hint i (b'.coord l).toContinuousLinearMap (b k))
+  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp,
+    ContinuousLinearMap.comp_assoc] at hint' hcomp
+  -- Integrate summand by summand.
+  rw [integral_finsetSum univ fun i _ ↦ integrable_finsetSum univ fun l _ ↦
+      integrable_finsetSum univ fun k _ ↦ hint' i l k, Finset.smul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [integral_finsetSum univ fun l _ ↦ integrable_finsetSum univ fun k _ ↦ hint' i l k,
+    Finset.smul_sum]
+  refine sum_congr rfl fun l _ ↦ ?_
+  rw [integral_finsetSum univ fun k _ ↦ hint' i l k, Finset.smul_sum]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [hcomp, heq]
+  simp only [ContinuousLinearMap.comp_smul, ContinuousLinearMap.smul_comp]
+
 /-! ### Smooth sections -/
 
 section Smooth
@@ -216,6 +286,46 @@ theorem sectionChartSobolevQuantization_toSectionChartSobolevSpace_toSymbol
   simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
     LinearMap.toSpanSingleton_apply, chartQuantization_eq_complexCutoffPullback,
     ClassicalSymbol.toSymbol_map]
+
+/-- **On smooth sections, as a sum of chart cut-off sections.** When the data defining `H^r(M; E)`
+form a chart partition, the sources of the charts `cᵢ` lie in the base sets of `s'ᵢ`,
+`cᵢ⁻¹(supp ψ₀ᵢ)` lies in the base set of `sᵢ`, and `ρ₀ᵢ`, `χ₀ᵢ` equal `1` on `cᵢ⁻¹(supp ψ₀ᵢ)` and
+`cᵢ⁻¹(supp θᵢ)`, the chart quantization on the Sobolev scale of symbols `Tᵢ`, not necessarily
+classical, sends a smooth section `u` to the sum of the sections `s'ᵢ⁻¹ ((θᵢ wᵢ) ∘ cᵢ)` of the
+Schwartz functions `wᵢ = Op(Tᵢ) (ψ₀ᵢ · sᵢ(u ∘ cᵢ⁻¹))`. These are the patched quantizations of
+symbols over finitely many charts (`TauCeti.sectionPatchedSymbolQuantization`), such as the weakly
+parametric resolvent parametrices on a bundle. -/
+theorem sectionChartSobolevQuantization_toSectionChartSobolevSpace_eq_sum_chartCutoffSection
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hF : ∀ i, (c i).source ⊆ (s' i).baseSet)
+    (hψ₀ : ∀ i, (c i).symm '' tsupport (ψ₀ i) ⊆ (s i).baseSet)
+    (hρ₀ψ₀ : ∀ i, ∀ y ∈ tsupport (ψ₀ i), ρ₀ i ((c i).symm y) = 1)
+    (hχ₀θ : ∀ i, ∀ y ∈ tsupport (θ i), χ₀ i ((c i).symm y) = 1) (T : γ → Symbol n V W m)
+    (hT : ∀ i, (T i).HasCompactSpatialSupport) (r : ℝ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+    (w : γ → 𝓢(CoordinateSpace n, W))
+    (hw : ∀ i, ⇑(w i) = quantizeSchwartzValue (T i).coefficient
+      ((c i).sectionCutoffPushforwardSchwartz (hc i) (s i) (ψ₀ i) (hψ₀ i) u)) :
+    sectionChartSobolevQuantization he ψ t ρ hρ b he' φ t' χ hχ b' hc θ ψ₀ s ρ₀ hρ₀ s' χ₀ hχ₀ T hT r
+        (toSectionChartSobolevSpace he ψ t ρ hρ b r u) =
+      toSectionChartSobolevSpace he' φ t' χ hχ b' (r - m)
+        (∑ i, (s' i).chartCutoffSection (hc i) (hF i) (θ i) (w i)) := by
+  rw [sectionChartSobolevQuantization_toSectionChartSobolevSpace he t hρ b he' φ t' χ hχ b' hc θ ψ₀
+    s ρ₀ hρ₀ s' χ₀ hχ₀ hψ hρψ]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- Expand `wᵢ` in the cut-off frame `χ₀ᵢ s'ᵢ⁻¹ b'_l`, and each coordinate `b'_l*(wᵢ)` in the
+  -- entries of `Tᵢ` applied to the cut-off frame coefficients `ρ₀ᵢ b_k*(sᵢ u)`.
+  rw [(s' i).chartCutoffSection_eq_sum (hc i) (hF i) (θ i) (w i) (χ₀ i) (hχ₀ i) (hχ₀θ i) b']
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [← Finset.sum_smul, ← map_sum]
+  congr 2
+  ext y
+  simp only [ContMDiffMap.coe_sum, ContMDiffMap.coe_ofContDiff, Finset.sum_apply,
+    SchwartzMap.coe_postcompCLM, Function.comp_apply, hw i]
+  refine (Finset.sum_congr rfl fun k _ ↦ ?_).trans (Symbol.apply_quantizeSchwartzValue_eq_sum (T i)
+    b (b'.coord l).toContinuousLinearMap _ y).symm
+  rw [postcompCLM_sectionCutoffPushforwardSchwartz (hc i) (s i) (ψ₀ i) (hψ₀ i) (hρ₀ i) (hρ₀ψ₀ i)]
 
 /-- **Classical symbols quantize to extensions of pseudodifferential operators.** When the data
 defining `H^r(M; E)` form a chart partition, `cᵢ⁻¹(supp ψ₀ᵢ)` lies in the base set of `sᵢ` and

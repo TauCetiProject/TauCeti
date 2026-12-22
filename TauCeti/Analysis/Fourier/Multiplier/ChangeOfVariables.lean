@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.ChangeOfVariables
 import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 
@@ -22,7 +23,9 @@ before constructing bounded extensions and do not require spatial integrability 
 For uniformly essentially bounded symbols, integrability of `m g` follows from strong
 measurability on vectors. The statements themselves need no regularity of the symbol. In particular,
 they apply to discontinuous interval symbols. Translating and dilating such symbols is the
-operation used to compare norms of interval projections.
+operation used to compare norms of interval projections. The full multiplier bounds and optimal
+norms, including frequency reflection, are transported in
+`TauCeti.Analysis.Fourier.Multiplier.AffineChangeOfVariables`.
 
 ## References
 
@@ -33,7 +36,7 @@ operation used to compare norms of interval projections.
 public section
 
 open MeasureTheory Module
-open scoped ENNReal FourierTransform
+open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
@@ -54,8 +57,7 @@ theorem eLpNorm_fourierInv_symbol_comp_sub_const_le
   have hn : eLpNorm (𝓕⁻ v) p volume = eLpNorm (𝓕⁻ g) p volume := by
     simpa [v, sub_neg_eq_add] using eLpNorm_fourierInv_comp_sub_const g (-a) p
   have hvp : MemLp (𝓕⁻ v) p volume := by
-    refine hgp.congr_norm hv.continuous_fourierInv.aestronglyMeasurable (.of_forall fun x ↦ ?_)
-    simp [v, ← sub_neg_eq_add, fourierInv_comp_sub_const, Circle.norm_smul]
+    simpa [v] using hgp.fourierInv_comp_affine (ContinuousLinearEquiv.refl ℝ V) a
   have h := hm v hv hvp
   have hout := eLpNorm_fourierInv_comp_sub_const (fun ξ ↦ m ξ (v ξ)) a p
   simpa [v, hn, ← hout] using h
@@ -84,14 +86,8 @@ theorem eLpNorm_fourierInv_symbol_comp_smul_le
   let v : V → X := fun ξ ↦ g (c⁻¹ • ξ)
   have hv : Integrable v := hg.comp_smul (inv_ne_zero hc)
   have hvp : MemLp (𝓕⁻ v) p volume := by
-    have hv_eq : 𝓕⁻ v = |c⁻¹ ^ finrank ℝ V|⁻¹ • fun x ↦ 𝓕⁻ g (c • x) := by
-      ext x
-      simp only [v, fourierInv_comp_smul, inv_inv, Pi.smul_apply]
-    rw [hv_eq]
-    have h := (hgp.comp_continuousLinearEquiv
-      (ContinuousLinearEquiv.smulLeft (Units.mk0 c hc))).const_smul
-        (|c⁻¹ ^ finrank ℝ V|⁻¹ : ℝ)
-    simpa using h
+    simpa [v] using hgp.fourierInv_comp_affine
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 c⁻¹ (inv_ne_zero hc))) 0
   have h := hm v hv hvp
   have hout : (fun ξ ↦ m ξ (v ξ)) =
       fun ξ ↦ (fun η ↦ m (c • η) (g η)) (c⁻¹ • ξ) := by

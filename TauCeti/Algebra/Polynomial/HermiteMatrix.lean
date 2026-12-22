@@ -10,11 +10,10 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Hankel
-public import TauCeti.RingTheory.Polynomial.Resultant.Bezout
+public import TauCeti.RingTheory.Polynomial.Resultant.Bezout.Basic
 import Mathlib.Algebra.CharP.Algebra
-import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.Algebra.Polynomial.DivX
-import TauCeti.GroupTheory.Perm.Inversion
+import TauCeti.LinearAlgebra.Matrix.Determinant.Antitriangular
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.RingTheory.AdjoinRoot.Trace
@@ -46,6 +45,8 @@ change of basis by which Hermite's matrix is congruent to a Bézout matrix.
 
 ## Main results
 
+* `Polynomial.hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul`: for `f ≠ 0`, `Her(f, g)` is the
+  Gram matrix of the trace form of `K[X]/(f)` twisted by `g` in the basis of powers of the root.
 * `Polynomial.algebraMap_hermiteMatrix_apply`: the entries of `Her(f, g)` are the power sums
   `∑ g(α) αʲ⁺ᵏ` over the roots of `f`, with multiplicity, in a domain in which `f` splits.
 * `Polynomial.det_hornerMatrix`: the determinant of the Horner matrix is
@@ -136,23 +137,15 @@ its determinant is `(-1)^(n(n-1)/2) lc(f)ⁿ`, `n = natDegree f`. -/
 theorem det_hornerMatrix (f : R[X]) :
     (hornerMatrix f).det =
       (-1) ^ (f.natDegree * (f.natDegree - 1) / 2) * f.leadingCoeff ^ f.natDegree := by
-  -- Reversing the order of the columns gives an upper triangular matrix with `lc(f)` on the
-  -- diagonal, and the reversal has sign `(-1)^(n choose 2)`.
-  have htri : ((hornerMatrix f).submatrix id Fin.revPerm).IsUpperTriangular := by
-    intro i a hai
-    simp only [Matrix.submatrix_apply, id_eq, Fin.revPerm_apply, hornerMatrix_apply, Fin.val_rev]
-    exact coeff_eq_zero_of_natDegree_lt (by simp at hai; omega)
-  have hdiag (i : Fin f.natDegree) :
-      (hornerMatrix f).submatrix id Fin.revPerm i i = f.leadingCoeff := by
-    simp only [Matrix.submatrix_apply, id_eq, Fin.revPerm_apply, hornerMatrix_apply, Fin.val_rev]
-    rw [← coeff_natDegree]
+  -- The antidiagonal entries are all `lc(f)`.
+  have hdiag (i : Fin f.natDegree) : hornerMatrix f i i.rev = f.leadingCoeff := by
+    rw [hornerMatrix_apply, Fin.val_rev, ← coeff_natDegree]
     congr 1
     omega
-  have h := Matrix.det_permute' Fin.revPerm (hornerMatrix f)
-  rw [Matrix.det_of_isUpperTriangular htri, Finset.prod_congr rfl fun i _ ↦ hdiag i,
-    Finset.prod_const, Finset.card_univ, Fintype.card_fin, Fin.sign_revPerm] at h
-  push_cast at h
-  rw [← Nat.choose_two_right, h, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+  rw [Matrix.det_of_antitriangular fun i a h ↦ by
+      rw [hornerMatrix_apply]; exact coeff_eq_zero_of_natDegree_lt (by omega),
+    Finset.prod_congr rfl fun i _ ↦ hdiag i, Finset.prod_const, Finset.card_univ,
+    Fintype.card_fin, Nat.choose_two_right]
 
 /-- Over a domain the determinant `(-1)^(n(n-1)/2) lc(f)ⁿ` of the Horner matrix is nonzero
 (so the matrix is invertible over the fraction field), including for `f = 0`, whose Horner matrix
@@ -192,6 +185,29 @@ theorem hermiteMatrix_apply (f g : K[X]) (j k : Fin f.natDegree) :
 theorem isSymm_hermiteMatrix (f g : K[X]) : (hermiteMatrix f g).IsSymm := by
   rw [hermiteMatrix_eq_hankelMatrix]
   exact TauCeti.isSymm_hankelMatrix _ _
+
+/-- **Hermite's matrix as a Gram matrix.** For `f ≠ 0`, `Her(f, g)` is the Gram matrix, in the
+basis `1, x, …, xⁿ⁻¹` of `K[X]/(f)`, of the trace form twisted by `g`, the bilinear form
+`(a, b) ↦ Tr(a g b)`. So the quadratic form of `Her(f, g)` is the form `a ↦ Tr(a² g)` on
+`K[X]/(f)`, written in coordinates. -/
+theorem hermiteMatrix_eq_toMatrix_traceForm_compl₂_lmul {f : K[X]} (hf : f ≠ 0) (g : K[X]) :
+    hermiteMatrix f g = LinearMap.BilinForm.toMatrix (AdjoinRoot.powerBasis hf).basis
+      ((Algebra.traceForm K (AdjoinRoot f)).compl₂
+        (Algebra.lmul K (AdjoinRoot f) (AdjoinRoot.mk f g))) := by
+  -- The power basis is indexed by `Fin (powerBasis hf).dim`, which is `Fin f.natDegree` by
+  -- definition; `hpow` states its values with the index type of `hermiteMatrix`, and the entries
+  -- of the Gram matrix are read by unification, `toMatrix_apply` not rewriting across the two.
+  have hpow (i : Fin f.natDegree) :
+      (AdjoinRoot.powerBasis hf).basis i = AdjoinRoot.mk f (X ^ (i : ℕ)) := by
+    rw [(AdjoinRoot.powerBasis hf).basis_eq_pow i, AdjoinRoot.powerBasis_gen, map_pow,
+      AdjoinRoot.mk_X]
+  ext j k
+  refine (hermiteMatrix_apply f g j k).trans
+    (Eq.trans ?_ (LinearMap.BilinForm.toMatrix_apply (AdjoinRoot.powerBasis hf).basis _ j k).symm)
+  rw [hpow, hpow, LinearMap.compl₂_apply, Algebra.traceForm_apply, Algebra.coe_lmul_eq_mul,
+    LinearMap.mul_apply', ← map_mul, ← map_mul]
+  congr 2
+  ring
 
 /-- **Entries of Hermite's matrix as power sums.** In a domain `L` over `K` in which `f` splits,
 for instance an algebraically closed extension of `K`, the image of the `(j, k)` entry of

@@ -83,7 +83,8 @@ private theorem eq_highestWeight_of_apply_ne_zero (hμ : ∀ τ, (μ τ).colLen 
   have hweight (σ : Σ τ, Fin (N τ)) :
       BoundedSSYT.weight (p σ.1) σ.2 = BoundedSSYT.weight (U σ.1) σ.2 := by
     refine Finset.eq_of_prod_pow_mul_eq (u := fun σ ↦ BoundedSSYT.weight (p σ.1) σ.2)
-      (w := fun σ ↦ BoundedSSYT.weight (U σ.1) σ.2) (one_ne_zero (α := ℤ)) (fun x ↦ ?_) σ
+      (w := fun σ ↦ BoundedSSYT.weight (U σ.1) σ.2) (one_ne_zero (α := ℤ)) (fun x ↦ ?_)
+      (Finset.mem_univ σ)
     have h := congrFun (congrFun (hD fun τ a ↦ x ⟨τ, a⟩) p) U
     simp only [diagonal_map (map_zero _)] at h
     rw [← prodSchurMatrix_def, prodSchurMatrix_diagonal, diagonal_transpose, diagonal_mul,

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+public import TauCeti.Algebra.MvPolynomial.HasseDeriv.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
@@ -32,6 +33,9 @@ These are the identities through which the elementary symmetric functions enter 
 the Gårding cones `Γ_k = {σ_1 > 0, …, σ_k > 0}` and of the complex Hessian equations, whose
 linearisation involves the partial derivatives `σ_{k-1;i}` of `σ_k`.
 
+For an arbitrary symmetric polynomial `f`, a permutation of the variables permutes its partial
+derivatives, so sums over all variables such as `∑_i X_i^k ∂_i^(k) f` are symmetric again.
+
 ## Main results
 
 * `TauCeti.pderiv_esymm_succ` and `TauCeti.eval_pderiv_esymm_succ`: `∂e_{k+1}/∂X_i` is `e_k`
@@ -39,6 +43,11 @@ linearisation involves the partial derivatives `σ_{k-1;i}` of `σ_k`.
 * `TauCeti.sum_pderiv_esymm_succ`: `∑_i ∂e_{k+1}/∂X_i = (n - k) e_k` in `n` variables.
 * `TauCeti.sum_mul_eval_update_zero_esymm`: Euler's identity
   `∑_i μ_i σ_{k;i}(μ) = (k + 1) σ_{k+1}(μ)`.
+* `MvPolynomial.IsSymmetric.rename_pderiv`: for symmetric `f`, renaming `∂f/∂X_i` by a
+  permutation `τ` gives `∂f/∂X_{τ i}`; `MvPolynomial.IsSymmetric.rename_X_pow_mul_pderiv` is the
+  version with a power of `X_i` in front.
+* `MvPolynomial.IsSymmetric.sum_X_pow_mul_hasseDeriv_single`: for symmetric `f`, the sum
+  `∑_i X_i^k ∂_i^(k) f` over the Hasse derivatives of order `k` is symmetric.
 
 ## References
 
@@ -102,3 +111,31 @@ theorem sum_mul_eval_update_zero_esymm (μ : σ → R) (k : ℕ) :
   simpa [nsmul_eq_mul] using h
 
 end TauCeti
+
+namespace MvPolynomial.IsSymmetric
+
+variable {σ R : Type*} [CommSemiring R]
+
+/-- **Partial derivatives of a symmetric polynomial are permuted with the variables**: renaming
+`∂f/∂X_i` by a permutation `τ` gives `∂f/∂X_{τ i}`. -/
+theorem rename_pderiv {f : MvPolynomial σ R} (hf : f.IsSymmetric) (τ : Equiv.Perm σ) (i : σ) :
+    rename τ (pderiv i f) = pderiv (τ i) f := by
+  rw [← pderiv_rename τ.injective, hf τ]
+
+/-- For a symmetric polynomial `f`, renaming `X_i^k ∂f/∂X_i` by a permutation `τ` gives
+`X_{τ i}^k ∂f/∂X_{τ i}`. -/
+theorem rename_X_pow_mul_pderiv {f : MvPolynomial σ R} (hf : f.IsSymmetric) (τ : Equiv.Perm σ)
+    (k : ℕ) (i : σ) :
+    rename τ (X i ^ k * pderiv i f) = X (τ i) ^ k * pderiv (τ i) f := by
+  rw [map_mul, map_pow, rename_X, hf.rename_pderiv]
+
+/-- For a symmetric polynomial `f`, the polynomial `∑_i X_i^k ∂_i^(k) f` is symmetric, where
+`∂_i^(k)` is the `k`-th Hasse derivative in `X_i`. -/
+theorem sum_X_pow_mul_hasseDeriv_single [Fintype σ] {f : MvPolynomial σ R} (hf : f.IsSymmetric)
+    (k : ℕ) : (∑ i, X i ^ k * hasseDeriv (Finsupp.single i k) f).IsSymmetric := by
+  intro τ
+  simp only [map_sum, map_mul, map_pow, rename_X, ← hasseDeriv_rename τ.injective,
+    Finsupp.mapDomain_single, hf τ]
+  exact Equiv.sum_comp τ fun i ↦ X i ^ k * hasseDeriv (Finsupp.single i k) f
+
+end MvPolynomial.IsSymmetric

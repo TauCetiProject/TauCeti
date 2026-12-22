@@ -8,7 +8,6 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.LineGraph
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Algebra.Order.Star.Real
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
 
@@ -186,20 +185,7 @@ theorem adjSpectrum_lineGraph_of_isRegular {k : ℕ} (hG : G.IsRegularOfDegree k
   rw [roots_mul (mul_ne_zero (pow_ne_zero _ X_ne_zero) (charpoly_monic _).ne_zero), roots_X_pow,
     ← signlessLapSpectrum_eq_roots_charpoly, Multiset.nsmul_singleton] at hroots
   -- The roots of `χ(A(L(G)) + 2I)` are the eigenvalues of `L(G)` shifted by `2`.
-  have hA := G.lineGraph.isHermitian_adjMatrix ℝ
-  have hA2 : (G.lineGraph.adjMatrix ℝ + (2 : ℝ) • 1).IsHermitian := by
-    rw [two_smul, one_add_one_eq_two]
-    exact G.posSemidef_adjMatrix_lineGraph_add_two.isHermitian
-  have hL : (G.lineGraph.adjMatrix ℝ + (2 : ℝ) • 1).charpoly.roots =
-      G.lineGraph.adjSpectrum.map (· + 2) := by
-    rw [hA2.roots_charpoly_eq_eigenvalues₀, hA.eigenvalues₀_add_smul_one 2 hA2, adjSpectrum_def,
-      adjEigenvalues_def, Multiset.map_map]
-    exact Multiset.map_congr rfl fun i _ ↦ by simp [Pi.add_apply]
-  -- For a `k`-regular graph, the signless Laplacian eigenvalues are `k + θ`.
-  have hQ : G.signlessLapSpectrum = G.adjSpectrum.map (fun θ ↦ (k : ℝ) + θ) := by
-    rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, adjSpectrum_def, Multiset.map_map]
-    exact Multiset.map_congr rfl fun i _ ↦ (hG.lapEigenvalues_eq G i).2
-  rw [hL, hQ] at hroots
+  rw [roots_charpoly_adjMatrix_add_smul_one, hG.signlessLapSpectrum_eq_map_adjSpectrum] at hroots
   have h := congrArg (Multiset.map fun x : ℝ ↦ x - 2) hroots
   simp only [Multiset.map_map, Multiset.map_add, Multiset.map_replicate, Function.comp_def,
     add_sub_cancel_right, Multiset.map_id', zero_sub] at h

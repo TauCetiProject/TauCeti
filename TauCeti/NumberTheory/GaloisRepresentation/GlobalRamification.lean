@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Decomposition
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
+import Mathlib.RepresentationTheory.Character
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.RepresentationTheory.Dual
@@ -50,9 +52,10 @@ finiteness of the ramification set for a representation with open kernel is not 
   perfect field, respectively a number field, one maximal ideal above `v` suffices.
 * `TauCeti.ContinuousRep.IsUnramifiedAt.exists_apply_eq_conj`: at an unramified place, the images
   of arithmetic Frobenius lifts above it are conjugate.
-* `TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`: at an unramified place, all
-  arithmetic Frobenius lifts above it have the same characteristic polynomial, hence the same
-  trace and determinant (`IsUnramifiedAt.trace_apply_eq`, `IsUnramifiedAt.det_apply_eq`).
+* `TauCeti.ContinuousRep.IsUnramifiedAt.trace_apply_eq`: arithmetic Frobenius lifts at an
+  unramified place have the same trace on any module over a commutative ring.
+* `TauCeti.ContinuousRep.IsUnramifiedAt.charpoly_apply_eq`: on a finite free module they also
+  have the same characteristic polynomial and determinant (`IsUnramifiedAt.det_apply_eq`).
 * `TauCeti.ContinuousRep.ramificationSet_trivial`: the trivial representation is unramified
   everywhere.
 * `TauCeti.ContinuousRep.ramificationSet_prod`: `Ram(ρ × ρ') = Ram ρ ∪ Ram ρ'`.
@@ -190,11 +193,7 @@ theorem isUnramifiedAt_iff_of_isMaximal [PerfectField F]
   refine ⟨fun h ↦ h Q hQ hQv, fun h Q' hQ' hQ'v ↦ ?_⟩
   have := hQ.isPrime
   have := hQ'.isPrime
-  obtain ⟨σ, hσ⟩ := GaloisRep.exists_inertiaGroup_eq_map_conj Q Q' (hQv.trans hQ'v.symm)
-  rw [hσ, Subgroup.map_le_iff_le_comap]
-  intro g hg
-  rw [Subgroup.mem_comap, MonoidHom.coe_ofClass, MulAut.conj_apply]
-  exact (MonoidHom.normal_ker ρ.toRepresentation).conj_mem g (h hg) σ
+  exact GaloisRep.inertiaGroup_le_of_under_eq (hQv.trans hQ'v.symm) h
 
 /-- **`isUnramifiedAt_iff_exists`**: over a number field, `ρ` is unramified at `v` exactly when the
 inertia group at some maximal ideal of the integral closure of `𝓞 F` in `F^alg` above `v` acts
@@ -277,12 +276,13 @@ theorem IsUnramifiedOutside.of_surjective {S : Set (HeightOneSpectrum (𝓞 F))}
 open Pointwise in
 /-- At a place `v` where `ρ` is unramified, the images of arithmetic Frobenius lifts `Φ`, `Φ'` at
 maximal ideals `Q`, `Q'` of `O` above `v` are conjugate: `ρ Φ' = ρ (τ Φ τ⁻¹)` for some `τ`. -/
-theorem IsUnramifiedAt.exists_apply_eq_conj [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.exists_apply_eq_conj (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
     (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
     ∃ τ, ρ Φ' = ρ (τ * Φ * τ⁻¹) := by
+  have := RingOfIntegers.charZero_of_heightOneSpectrum v
   -- `Q' = τ • Q`, so `τ Φ τ⁻¹` and `Φ'` are Frobenius lifts at `Q'` and differ by inertia there.
   have := hQ.isPrime
   have := hQ'.isPrime
@@ -304,7 +304,7 @@ variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M] [TopologicalSp
 /-- **The Frobenius polynomial at an unramified place is well defined.** If `ρ` is unramified at
 `v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
 the same characteristic polynomial under `ρ`. -/
-theorem IsUnramifiedAt.charpoly_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.charpoly_apply_eq (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
@@ -313,21 +313,23 @@ theorem IsUnramifiedAt.charpoly_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt
   obtain ⟨τ, hτ⟩ := h.exists_apply_eq_conj hQ hQ' hQv hQ'v hΦ hΦ'
   rw [hτ, charpoly_apply_conj]
 
+omit [Module.Free A M] [Module.Finite A M] in
 /-- **The Frobenius trace at an unramified place is well defined.** If `ρ` is unramified at `v`,
 then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have the same
 trace under `ρ`. -/
-theorem IsUnramifiedAt.trace_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.trace_apply_eq (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)
     (hΦ' : GaloisRep.IsArithFrobAtIntegralPrime Φ' Q') :
-    LinearMap.trace A M (ρ Φ') = LinearMap.trace A M (ρ Φ) :=
-  LinearMap.trace_eq_of_charpoly_eq (h.charpoly_apply_eq hQ hQ' hQv hQ'v hΦ hΦ')
+    LinearMap.trace A M (ρ Φ') = LinearMap.trace A M (ρ Φ) := by
+  obtain ⟨τ, hτ⟩ := h.exists_apply_eq_conj hQ hQ' hQv hQ'v hΦ hΦ'
+  exact (congrArg (LinearMap.trace A M) hτ).trans (ρ.toRepresentation.char_conj Φ τ)
 
 /-- **The Frobenius determinant at an unramified place is well defined.** If `ρ` is unramified at
 `v`, then arithmetic Frobenius lifts `Φ`, `Φ'` at maximal ideals `Q`, `Q'` of `O` above `v` have
 the same determinant under `ρ`. -/
-theorem IsUnramifiedAt.det_apply_eq [PerfectField F] (h : ρ.IsUnramifiedAt v)
+theorem IsUnramifiedAt.det_apply_eq (h : ρ.IsUnramifiedAt v)
     {Q Q' : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F))} (hQ : Q.IsMaximal)
     (hQ' : Q'.IsMaximal) (hQv : Q.under (𝓞 F) = v.asIdeal) (hQ'v : Q'.under (𝓞 F) = v.asIdeal)
     {Φ Φ' : Field.absoluteGaloisGroup F} (hΦ : GaloisRep.IsArithFrobAtIntegralPrime Φ Q)

@@ -80,12 +80,7 @@ example : Tendsto (fun ε ↦ P.real {ω | (toEuclideanLin (A ω)).singularValue
     have hc : Continuous fun ε ↦ 2 * gaussianPDFReal 0 1 ε := by
       simp only [gaussianPDFReal_def]
       fun_prop
-    have h0 : 2 * gaussianPDFReal 0 1 0 = √(2 / π) := by
-      have harg : (2 : ℝ) / π = 2 ^ 2 / (2 * π) := by
-        field_simp
-      rw [harg, Real.sqrt_div (by positivity), Real.sqrt_sq zero_le_two]
-      simp [div_eq_mul_inv]
-    exact h0 ▸ (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    exact two_mul_gaussianPDFReal_self 0 ▸ (hc.tendsto 0).mono_left nhdsWithin_le_nhds
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hpdf tendsto_const_nhds ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
     rw [le_div_iff₀ hε, measureReal_singularValues_zero_le_eq hA, measureReal_def]

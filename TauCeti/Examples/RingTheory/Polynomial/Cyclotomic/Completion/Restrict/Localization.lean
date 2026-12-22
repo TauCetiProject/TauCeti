@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Localization
+
 import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Comaximal
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Localization
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.UniversalValues.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Units
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 
 /-!
 # Checks for restriction to a comaximal part as a localization
@@ -24,6 +28,12 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Units
 * Retaining all orders, the localization equivalence sends `1 - q` to `1 - q`.
 * Over `ℤ`, no ring map from the completion at `{1, 2}` localized away from `Φ₂` to the completion
   at `{1}` keeps `Φ₂`.
+* Over `ℚ` the projector `e₁` retaining the order `1` of all positive orders is a nonzero
+  idempotent, with restriction one at the order one and zero at every other order. Modulo `P_3` it
+  is `(47 + 42q + 7q² - 23q³ - 18q⁴ + 17q⁵) / 72`.
+* The element `(q - 1) e₁` is killed by every root evaluation, but its Taylor series at one is `X`,
+  so it is nonzero: values cannot replace Taylor series. Modulo `P_3` it is
+  `(-5 - 2q + 3q² + 5q³ + 2q⁴ - 3q⁵) / 12`.
 -/
 
 open Polynomial
@@ -87,5 +97,106 @@ example (f : Localization.Away (fromPoly ℤ {1, 2} (cyclotomic 2 ℤ)) →+* Cy
     f (algebraMap _ _ (fromPoly ℤ {1, 2} (cyclotomic 2 ℤ))) ≠ fromPoly ℤ {1} (cyclotomic 2 ℤ) :=
   apply_algebraMap_fromPoly_ne (L := Localization.Away (fromPoly ℤ {1, 2} (cyclotomic 2 ℤ)))
     (Set.mem_singleton 1) not_isCoprime_cyclotomic_one_two f
+
+section SingletonProjector
+
+open PolyFamilyLimit
+
+/-- Over `ℚ` the cyclotomic polynomial of the order `1` is coprime to that of every other positive
+order. -/
+public theorem isCoprime_one_of_mem_sdiff :
+    ∀ m ∈ ({1} : Set ℕ), ∀ n ∈ ({n | 0 < n} : Set ℕ) \ {1},
+      IsCoprime (cyclotomic m ℚ) (cyclotomic n ℚ) :=
+  fun _ hm _ hk ↦ cyclotomic.isCoprime_rat fun h ↦ hk.2 (h ▸ hm)
+
+/-- The projector `e₁` over `ℚ` retaining the order `1` of all positive orders. -/
+private noncomputable abbrev e₁ : CycloCompletion ℚ {n | 0 < n} :=
+  restrictProjector (T := {1}) (by simp) isCoprime_one_of_mem_sdiff
+
+/-- The coordinate of `a e₁` at `P_3` is `p` when `p` is congruent to `a` modulo `Φ₁³` and zero
+modulo `Φ₂ Φ₃`. -/
+private theorem proj_factorialIndex_three_fromPoly_mul_e₁ {a p : ℚ[X]}
+    (h1 : cyclotomic 1 ℚ ^ 3 ∣ a - p) (h2 : cyclotomic 2 ℚ * cyclotomic 3 ℚ ∣ p) :
+    proj (factorialIndex ℚ 3) (fromPoly ℚ _ a * e₁) = AdjoinRoot.mk _ p :=
+  proj_fromPoly_mul_restrictProjector (S := {n | 0 < n}) (T := {1}) (by simp)
+    isCoprime_one_of_mem_sdiff (cyclotomic_pow_mem_cycloIndex (Set.mem_singleton 1) 3)
+    (mul_mem (cyclotomic_mem_cycloIndex (by simp : 2 ∈ ({n | 0 < n} : Set ℕ) \ {1}))
+      (cyclotomic_mem_cycloIndex (by simp : 3 ∈ ({n | 0 < n} : Set ℕ) \ {1})))
+    (dvd_of_eq coe_factorialIndex_three) h1 h2
+
+/-- Over `ℚ` the projector `e₁` retaining the order `1` of all positive orders is a nonzero
+idempotent, with restriction one at the order one and zero at every other order. -/
+example :
+    IsIdempotentElem e₁ ∧ e₁ ≠ 0 ∧ restrict ℚ (by simp : ({1} : Set ℕ) ⊆ {n | 0 < n}) e₁ = 1 ∧
+      ∀ n (hn : 1 < n), restrict ℚ (Set.singleton_subset_iff.2 (by simp; omega) :
+        ({n} : Set ℕ) ⊆ {m | 0 < m}) e₁ = 0 := by
+  have : Nontrivial (CycloCompletion ℚ {1}) := nontrivial_of_pos (Set.mem_singleton 1) Nat.one_pos
+  refine ⟨isIdempotentElem_restrictProjector _ _,
+    fun h ↦ (one_ne_zero : (1 : CycloCompletion ℚ {1}) ≠ 0) ?_,
+    restrict_restrictProjector _ _, fun n hn ↦ ?_⟩
+  · rw [← restrict_restrictProjector (R := ℚ) (S := {n | 0 < n}) (T := {1}) (by simp)
+      isCoprime_one_of_mem_sdiff]
+    exact (congrArg _ h).trans (map_zero _)
+  · have h := congrArg (restrict ℚ (Set.singleton_subset_iff.2 ⟨(by omega : 0 < n),
+      by simp; omega⟩ : ({n} : Set ℕ) ⊆ {n | 0 < n} \ {1}))
+      (restrict_sdiff_restrictProjector (R := ℚ) (S := {n | 0 < n}) (T := {1}) (by simp)
+        isCoprime_one_of_mem_sdiff)
+    rwa [restrict_restrict, map_zero] at h
+
+/-- Modulo `P_3`, the projector `e₁` is `(47 + 42q + 7q² - 23q³ - 18q⁴ + 17q⁵) / 72`: one modulo
+`Φ₁³` and zero modulo `Φ₂ Φ₃`. -/
+example :
+    proj (factorialIndex ℚ 3) e₁ =
+      AdjoinRoot.mk _ (C (72⁻¹ : ℚ) * (47 + 42 * X + 7 * X ^ 2 - 23 * X ^ 3 - 18 * X ^ 4 +
+        17 * X ^ 5)) := by
+  have h72 : (72 : ℚ[X]) * C 72⁻¹ = 1 := by
+    rw [← C_ofNat, ← C_mul, mul_inv_cancel₀ (by norm_num), C_1]
+  have h := proj_factorialIndex_three_fromPoly_mul_e₁ (a := 1)
+    (p := C (72⁻¹ : ℚ) * (47 + 42 * X + 7 * X ^ 2 - 23 * X ^ 3 - 18 * X ^ 4 + 17 * X ^ 5))
+    ⟨-(C 72⁻¹ * (17 * X ^ 2 + 33 * X + 25)), by
+      rw [cyclotomic_one]; linear_combination (-1 : ℚ[X]) * h72⟩
+    ⟨C 72⁻¹ * (17 * X ^ 2 - 52 * X + 47), by
+      rw [cyclotomic_two, cyclotomic_three]; ring⟩
+  rwa [map_one, one_mul] at h
+
+/-- Every root evaluation kills `(q - 1) e₁`: at the order one because `q - 1` vanishes there, and
+at every other order because `e₁` does. -/
+example {B : Type*} [CommRing B] [Algebra ℚ B] {n : ℕ} (hn : 0 < n) (ζ : B)
+    (hζ : aeval ζ (cyclotomic n ℚ) = 0) :
+    evalRoot (S := {n | 0 < n}) hn ζ hζ (fromPoly ℚ _ (X - 1) * e₁) = 0 := by
+  have h := universalValues_cyclotomic_mul_restrictProjector_eq_zero (R := ℚ)
+    (Set.Subset.refl {n | 0 < n}) (n := 1) (by simp) isCoprime_one_of_mem_sdiff
+  rw [← cyclotomic_one, evalRoot_apply, ← universalValues_apply (Set.Subset.refl _) _ ⟨n, hn⟩, h]
+  simp
+
+/-- Yet the Taylor series of `(q - 1) e₁` at one is `X`, so `(q - 1) e₁` is nonzero: root values
+cannot replace Taylor series over `ℚ`. Modulo `P_3`, `(q - 1) e₁` is
+`(-5 - 2q + 3q² + 5q³ + 2q⁴ - 3q⁵) / 12`: `q - 1` modulo `Φ₁³` and zero modulo `Φ₂ Φ₃`. -/
+example :
+    taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℚ) (by simp)
+        (fromPoly ℚ _ (X - 1) * e₁) = PowerSeries.X ∧
+      fromPoly ℚ _ (X - 1) * e₁ ≠ 0 ∧
+      proj (factorialIndex ℚ 3) (fromPoly ℚ _ (X - 1) * e₁) =
+        AdjoinRoot.mk _ (C (12⁻¹ : ℚ) * (-5 - 2 * X + 3 * X ^ 2 + 5 * X ^ 3 + 2 * X ^ 4 -
+          3 * X ^ 5)) := by
+  have h12 : (12 : ℚ[X]) * C 12⁻¹ = 1 := by
+    rw [← C_ofNat, ← C_mul, mul_inv_cancel₀ (by norm_num), C_1]
+  have hT : taylorAt (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℚ) (by simp)
+      (fromPoly ℚ _ (X - 1) * e₁) = PowerSeries.X := by
+    rw [map_mul, taylorAt_fromPoly, ← taylorAt_restrict (Set.singleton_subset_iff.2
+      (by simp : (1 : ℕ) ∈ {n | 0 < n})) (Set.mem_singleton 1), restrict_restrictProjector,
+      map_one, mul_one]
+    simp
+  refine ⟨hT, ?_, ?_⟩
+  · rw [← cyclotomic_one]
+    exact cyclotomic_mul_restrictProjector_ne_zero (by simp) one_pos isCoprime_one_of_mem_sdiff
+  · exact proj_factorialIndex_three_fromPoly_mul_e₁ (a := X - 1)
+      (p := C 12⁻¹ * (-5 - 2 * X + 3 * X ^ 2 + 5 * X ^ 3 + 2 * X ^ 4 - 3 * X ^ 5))
+      ⟨C 12⁻¹ * (3 * X ^ 2 + 7 * X + 7), by
+        rw [cyclotomic_one]; linear_combination (-(X - 1)) * h12⟩
+      ⟨C 12⁻¹ * (-(X - 1) * (3 * X - 5)), by
+        rw [cyclotomic_two, cyclotomic_three]; ring⟩
+
+end SingletonProjector
 
 end TauCeti.Examples

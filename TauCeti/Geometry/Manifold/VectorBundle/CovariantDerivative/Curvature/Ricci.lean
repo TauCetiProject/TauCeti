@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Bianchi
 public import Mathlib.Analysis.InnerProductSpace.Trace
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
@@ -14,7 +15,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.Geometry.Manifold.BumpFunction
-import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 
@@ -387,6 +387,8 @@ end CovariantDerivative
 
 namespace Bundle.ContMDiffRiemannianMetric
 
+open CovariantDerivative
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -404,6 +406,28 @@ theorem ricciTensor_def (x : M) :
       letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
       (CovariantDerivative.leviCivitaConnection I M).ricciTensor x :=
   (rfl)
+
+/-- The Ricci tensor of a smooth metric as a smooth bilinear section. -/
+def ricciBilinearSection :
+    TauCeti.Manifold.BilinearSection I E (TangentSpace I : M → Type _) ℝ ∞ := by
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  refine ⟨fun x ↦ (g.ricciTensor x).toContinuousBilinearMap, ?_⟩
+  simpa only [ricciTensor_def] using (leviCivitaConnection I M).contMDiff_ricciTensor
+
+/-- Evaluating the smooth Ricci section gives the Ricci tensor on the fibre. -/
+@[simp]
+theorem ricciBilinearSection_apply (x : M) (u v : TangentSpace I x) :
+    g.ricciBilinearSection x u v = g.ricciTensor x u v :=
+  (rfl)
+
+/-- The smooth Ricci section is symmetric. -/
+theorem ricciBilinearSection_comm (x : M) (u v : TangentSpace I x) :
+    g.ricciBilinearSection x u v = g.ricciBilinearSection x v u := by
+  let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
+  simp only [ricciBilinearSection_apply, ricciTensor_def]
+  exact IsMetricCompatible.ricciTensor_comm (cov := leviCivitaConnection I M)
+    (isMetricCompatible_leviCivitaConnection I)
+    (torsion_leviCivitaConnection_eq_zero I) x u v
 
 /-- With the metric installed on the tangent fibres, its Ricci tensor is computed using the
 canonical Levi-Civita connection. -/

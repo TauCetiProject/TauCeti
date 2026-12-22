@@ -880,6 +880,112 @@ theorem slideConjointEquiv_cast {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
   rw [Restriction.ofConjointRight_cell] at h
   exact h
 
+/-- Any cell between companions `F₁ : Companion f` and `F₂ : Companion g` whose counit pasting
+satisfies `vcomp α F₂.counit = vcomp F₁.counit (unitCell v)` slides under `slideCompanionEquiv`
+to the canonical comparison `((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)`. -/
+theorem slideCompanionEquiv_eq_uniqueUpToIso_of_counit
+    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d} {u : a ⟶ b} {v : c ⟶ d}
+    (F₁ : Companion f) (F₂ : Companion g) (Ta : Companion u) (Tb : Companion v)
+    (hsq : f ≫ v = u ≫ g) (α : Cell F₁.loose F₂.loose u v)
+    (hα : vcomp α F₂.counit rfl (Category.comp_id v) =
+      vcomp F₁.counit (unitCell v) hsq (Category.id_comp v)) :
+    slideCompanionEquiv Ta Tb α =
+      (((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)).hom := by
+  refine Companion.eq_uniqueUpToIso_hom_of_counit ((F₁.comp Tb).cast hsq) (Ta.comp F₂) _ ?_
+  dsimp only [Companion.cast, Companion.comp]
+  rw [PseudoDoubleCategory.cast_vcomp]
+  calc
+    vcomp (slideCompanionEquiv Ta Tb α) (vcomp (vcomp (hcomp Ta.counit (cellId F₂.loose))
+        (leftUnitor F₂.loose) (Category.comp_id u) (Category.comp_id (𝟙 d))) F₂.counit rfl
+        (Category.id_comp (𝟙 d))) (Category.id_comp (u ≫ g)) (Category.id_comp (𝟙 d))
+      = vcomp (vcomp (hcomp α Tb.counit) (rightUnitor F₂.loose) (Category.comp_id u)
+          (Category.comp_id (𝟙 d))) F₂.counit rfl (Category.id_comp (𝟙 d)) := by
+        rw [← PseudoDoubleCategory.vcomp_assoc _ (vcomp (hcomp Ta.counit (cellId F₂.loose))
+            (leftUnitor F₂.loose) (Category.comp_id u) (Category.comp_id (𝟙 d))) F₂.counit
+            (f₁₂ := u) (g₁₂ := 𝟙 d), ← Restriction.ofCompanionLeft_cell Ta F₂.loose,
+          slideCompanionEquiv_vcomp_ofCompanionLeft_cell]
+    _ = vcomp (hcomp α Tb.counit) (vcomp (hcomp F₂.counit (cellId (looseId d)))
+          (rightUnitor (looseId d)) (Category.comp_id g) (Category.comp_id (𝟙 d)))
+          rfl (Category.comp_id (𝟙 d)) := by
+        rw [PseudoDoubleCategory.vcomp_assoc _ (rightUnitor F₂.loose) F₂.counit
+            (f₂₃ := g) (g₂₃ := 𝟙 d), ← PseudoDoubleCategory.rightUnitor_naturality F₂.counit,
+          PseudoDoubleCategory.unitCell_id d]
+    _ = vcomp (vcomp (hcomp α Tb.counit) (hcomp F₂.counit (cellId (looseId d))) rfl
+          (Category.comp_id (𝟙 d))) (rightUnitor (looseId d)) (Category.comp_id (u ≫ g))
+          (Category.comp_id (𝟙 d)) := by
+        rw [← PseudoDoubleCategory.vcomp_assoc _ (hcomp F₂.counit (cellId (looseId d)))
+          (rightUnitor (looseId d)) (f₁₂ := u ≫ g) (g₁₂ := 𝟙 d)]
+    _ = vcomp (vcomp (hcomp F₁.counit (cellId Tb.loose)) (hcomp (unitCell v) Tb.counit) hsq
+          (Category.comp_id (𝟙 d))) (rightUnitor (looseId d)) (Category.comp_id (u ≫ g))
+          (Category.comp_id (𝟙 d)) := by
+        rw [← PseudoDoubleCategory.interchange (hf := rfl) (hg := Category.comp_id v)
+            (hh := Category.id_comp (𝟙 d)), PseudoDoubleCategory.vcomp_id, hα]
+        nth_rw 1 [← PseudoDoubleCategory.id_vcomp Tb.counit]
+        rw [PseudoDoubleCategory.interchange (hf := hsq) (hg := Category.id_comp v)
+          (hh := Category.id_comp (𝟙 d))]
+    _ = vcomp (hcomp F₁.counit (cellId Tb.loose)) (vcomp (leftUnitor Tb.loose) Tb.counit
+          (Category.id_comp v) (Category.id_comp (𝟙 d))) hsq (Category.comp_id (𝟙 d)) := by
+        rw [PseudoDoubleCategory.vcomp_assoc _ (hcomp (unitCell v) Tb.counit)
+            (rightUnitor (looseId d)) (f₂₃ := v) (g₂₃ := 𝟙 d),
+          ← leftUnitor_looseId_eq_rightUnitor_looseId,
+          PseudoDoubleCategory.leftUnitor_naturality Tb.counit]
+    _ = _ := by
+        rw [← PseudoDoubleCategory.vcomp_assoc (hcomp F₁.counit (cellId Tb.loose))
+          (leftUnitor Tb.loose) Tb.counit (f₁₂ := f) (g₁₂ := 𝟙 d)]
+
+/-- Any cell between conjoints `F₁ : Conjoint f` and `F₂ : Conjoint g` whose counit pasting
+satisfies `vcomp α F₂.counit = vcomp F₁.counit (unitCell v)` slides under `slideConjointEquiv`
+to the canonical comparison `((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)`. -/
+theorem slideConjointEquiv_eq_uniqueUpToIso_of_counit
+    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d} {u : a ⟶ b} {v : c ⟶ d}
+    (F₁ : Conjoint f) (F₂ : Conjoint g) (Ta : Conjoint u) (Tb : Conjoint v)
+    (hsq : f ≫ v = u ≫ g) (α : Cell F₁.loose F₂.loose v u)
+    (hα : vcomp α F₂.counit (Category.comp_id v) rfl =
+      vcomp F₁.counit (unitCell v) (Category.id_comp v) hsq) :
+    slideConjointEquiv Tb Ta α =
+      (((F₁.comp Tb).cast hsq).uniqueUpToIso (Ta.comp F₂)).hom := by
+  refine Conjoint.eq_uniqueUpToIso_hom_of_counit ((F₁.comp Tb).cast hsq) (Ta.comp F₂) _ ?_
+  dsimp only [Conjoint.cast, Conjoint.comp]
+  rw [PseudoDoubleCategory.cast_vcomp]
+  calc
+    vcomp (slideConjointEquiv Tb Ta α) (vcomp (vcomp (hcomp (cellId F₂.loose) Ta.counit)
+        (rightUnitor F₂.loose) (Category.comp_id (𝟙 d)) (Category.comp_id u)) F₂.counit
+        (Category.id_comp (𝟙 d)) rfl) (Category.id_comp (𝟙 d)) (Category.id_comp (u ≫ g))
+      = vcomp (vcomp (hcomp Tb.counit α) (leftUnitor F₂.loose) (Category.comp_id (𝟙 d))
+          (Category.comp_id u)) F₂.counit (Category.id_comp (𝟙 d)) rfl := by
+        rw [← PseudoDoubleCategory.vcomp_assoc _ (vcomp (hcomp (cellId F₂.loose) Ta.counit)
+            (rightUnitor F₂.loose) (Category.comp_id (𝟙 d)) (Category.comp_id u)) F₂.counit
+            (f₁₂ := 𝟙 d) (g₁₂ := u), ← Restriction.ofConjointRight_cell F₂.loose Ta,
+          slideConjointEquiv_vcomp_ofConjointRight_cell]
+    _ = vcomp (hcomp Tb.counit α) (vcomp (hcomp (cellId (looseId d)) F₂.counit)
+          (leftUnitor (looseId d)) (Category.comp_id (𝟙 d)) (Category.comp_id g))
+          (Category.comp_id (𝟙 d)) rfl := by
+        rw [PseudoDoubleCategory.vcomp_assoc _ (leftUnitor F₂.loose) F₂.counit
+            (f₂₃ := 𝟙 d) (g₂₃ := g), ← PseudoDoubleCategory.leftUnitor_naturality F₂.counit,
+          PseudoDoubleCategory.unitCell_id d]
+    _ = vcomp (vcomp (hcomp Tb.counit α) (hcomp (cellId (looseId d)) F₂.counit)
+          (Category.comp_id (𝟙 d)) rfl) (leftUnitor (looseId d)) (Category.comp_id (𝟙 d))
+          (Category.comp_id (u ≫ g)) := by
+        rw [← PseudoDoubleCategory.vcomp_assoc _ (hcomp (cellId (looseId d)) F₂.counit)
+          (leftUnitor (looseId d)) (f₁₂ := 𝟙 d) (g₁₂ := u ≫ g)]
+    _ = vcomp (vcomp (hcomp (cellId Tb.loose) F₁.counit) (hcomp Tb.counit (unitCell v))
+          (Category.comp_id (𝟙 d)) hsq) (leftUnitor (looseId d)) (Category.comp_id (𝟙 d))
+          (Category.comp_id (u ≫ g)) := by
+        rw [← PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 d))
+            (hg := Category.comp_id v) (hh := rfl), PseudoDoubleCategory.vcomp_id, hα]
+        nth_rw 1 [← PseudoDoubleCategory.id_vcomp Tb.counit]
+        rw [PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 d))
+          (hg := Category.id_comp v) (hh := hsq)]
+    _ = vcomp (hcomp (cellId Tb.loose) F₁.counit) (vcomp (rightUnitor Tb.loose) Tb.counit
+          (Category.id_comp (𝟙 d)) (Category.id_comp v)) (Category.comp_id (𝟙 d)) hsq := by
+        rw [PseudoDoubleCategory.vcomp_assoc _ (hcomp Tb.counit (unitCell v))
+            (leftUnitor (looseId d)) (f₂₃ := 𝟙 d) (g₂₃ := v),
+          leftUnitor_looseId_eq_rightUnitor_looseId,
+          PseudoDoubleCategory.rightUnitor_naturality Tb.counit]
+    _ = _ := by
+        rw [← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId Tb.loose) F₁.counit)
+          (rightUnitor Tb.loose) Tb.counit (f₁₂ := 𝟙 d) (g₁₂ := f)]
+
 end Specializations
 
 end
