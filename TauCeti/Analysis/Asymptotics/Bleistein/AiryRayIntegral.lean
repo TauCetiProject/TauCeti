@@ -40,10 +40,11 @@ to a bound on the last term.
 ## Main results
 
 * `TauCeti.airyRayIntegral`: the integral `J(φ)`.
-* `TauCeti.airyRayIntegral_const_mul`, `TauCeti.airyRayIntegral_congr`,
-  `TauCeti.airyRayIntegral_add`, `TauCeti.airyRayIntegral_sub`: `J` is homogeneous in the
-  amplitude and depends only on its values on the two rays; for `x > 0` it is additive on
-  amplitudes continuous on a set containing the two rays and polynomially bounded on them.
+* `TauCeti.airyRayIntegral_zero`, `TauCeti.airyRayIntegral_const_mul`,
+  `TauCeti.airyRayIntegral_congr`, `TauCeti.airyRayIntegral_add`, `TauCeti.airyRayIntegral_sub`:
+  `J(0) = 0`, `J` is homogeneous in the amplitude and depends only on its values on the two
+  rays; for `x > 0` it is additive on amplitudes continuous on a set containing the two rays and
+  polynomially bounded on them.
 * `TauCeti.airyRayIntegral_one`, `TauCeti.airyRayIntegral_id`: `J(1)` and `J(t)`.
 * `TauCeti.airyRayIntegral_eq_bleistein`: Bleistein's identity after `n` divisions.
 * `TauCeti.airyRayIntegral_sq`: `J(t²) = ζ J(1)`.
@@ -271,6 +272,11 @@ theorem airyRayIntegral_const_mul (x : ℝ) (ζ w : ℂ) (φ : ℂ → ℂ) :
     airyRayIntegral x ζ (fun t => w * φ t) = w * airyRayIntegral x ζ φ := by
   rw [airyRayIntegral_def, airyRayIntegral_def, ← integral_const_mul]
   exact integral_congr_ae (ae_of_all _ fun r => by ring)
+
+/-- `J(0) = 0`. -/
+@[simp]
+theorem airyRayIntegral_zero (x : ℝ) (ζ : ℂ) : airyRayIntegral x ζ (fun _ => 0) = 0 := by
+  simp [airyRayIntegral_def]
 
 /-- `J(φ)` depends only on the values of `φ` on the two open rays `r e^{±πi/3}`, `r > 0`. -/
 theorem airyRayIntegral_congr (x : ℝ) (ζ : ℂ) {φ φ' : ℂ → ℂ}
@@ -608,8 +614,7 @@ theorem airyRayIntegral_sq {x : ℝ} (hx : 0 < x) (ζ : ℂ) :
     ⟨1, (2 : ℕ), fun _ hr => ⟨norm_ofReal_mul_pow_le exp_pi_mul_I_div_three_pow_three hr 2,
       norm_ofReal_mul_pow_le exp_neg_pi_mul_I_div_three_pow_three hr 2⟩⟩
     ⟨0, 0, fun r _ => by simp⟩
-  have h0 : airyRayIntegral x ζ (fun _ => 0) = 0 := by simp [airyRayIntegral_def]
-  rw [h, h0, airyRayIntegral_one hx]
+  rw [h, airyRayIntegral_zero, airyRayIntegral_one hx]
   ring
 
 end TauCeti
