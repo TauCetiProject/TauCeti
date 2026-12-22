@@ -24,10 +24,10 @@ import TauCeti.Topology.KrullDimension.Basic
 
 Let `p : W ⟶ X` be a modification, a proper birational morphism, from a normal Noetherian integral
 scheme `W` of dimension at most two, and `q : Z ⟶ X` a modification from a normal Noetherian
-integral scheme. The points `η` of `W` of codimension one over the centre of `p` are the generic
-points of the curves that `p` contracts, and each local ring `𝒪_{W,η}` is a discrete valuation
-ring. If for each such `η` the canonical morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a centre
-which is not a closed point, then `q` factors through `p`
+integral scheme. The non-closed points `η` of `W` of codimension one over the centre of `p` are
+the generic points of the curves that `p` contracts, and each local ring `𝒪_{W,η}` is a discrete
+valuation ring. If for each such `η` the canonical morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a
+centre which is not a closed point, then `q` factors through `p`
 (`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed`).
 
 ## Implementation notes

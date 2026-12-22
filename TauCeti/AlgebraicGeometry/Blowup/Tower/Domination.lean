@@ -37,11 +37,12 @@ gives their common resolution
 ## Implementation notes
 
 The modification `p` is an isomorphism away from finitely many closed points of `X`, its centre.
-The points `η` of `W` of codimension one over the centre are the generic points of the curves that
-`p` contracts. They are finitely many, since they lie outside the nonempty open preimage of the
-iso locus of `p` (`TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem`), and
-each has a discrete valuation ring as local ring because `W` is normal. One regular point tower
-`T : Z ⟶ X` separates all of them: the canonical morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a
+The points `η` of `W` of codimension one over the centre are finitely many, since they lie outside
+the nonempty open preimage of the iso locus of `p`
+(`TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem`), and each has a discrete
+valuation ring as local ring because `W` is normal. The non-closed ones among them are the generic
+points of the curves that `p` contracts. One regular point tower `T : Z ⟶ X` separates all of these
+non-closed points: for each of them the canonical morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a
 centre which is not a closed point
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes`).
 A modification of `X` from a normal Noetherian integral scheme which separates the curves
@@ -89,8 +90,8 @@ theorem Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase {X W : Scheme.{u}} 
   have := (IsModification.birational p).irreducibleSpace
   have : IsIntegral W := isIntegral_of_irreducibleSpace_of_isReduced W
   have : IsNoetherian W := isNoetherian_of_finiteType p
-  -- The curves contracted by `p`: the points of codimension one over the centre of `p`, finitely
-  -- many as the generic point of `W` lies over the iso locus.
+  -- The points of codimension one over the centre of `p`, finitely many as the generic point of
+  -- `W` lies over the iso locus. The non-closed ones are the generic points of contracted curves.
   have hSfin : {η ∈ p ⁻¹' p.centre | coheight η = 1}.Finite := by
     have : Nonempty p.isoLocus := (IsModification.dense_isoLocus p).nonempty.to_subtype
     have : Nonempty (p ⁻¹ᵁ p.isoLocus) := ⟨⟨genericPoint W, p.mem_preimage.mpr
