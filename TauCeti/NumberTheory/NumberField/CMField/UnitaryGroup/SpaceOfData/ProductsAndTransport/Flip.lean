@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ProductsAndTransport.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier.Neg
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Multiplier.Flip
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
@@ -32,11 +33,8 @@ is kept by `TauCeti.WeilData.finiteVacuum_apply_eq_of_star_dotProduct_eq_neg`.
 The transport `D` along the flip intertwines the pair representations with exchanged groups and
 characters `b⁻¹ υ₁^{|n′|}`, `a⁻¹ υ₁^{|n|}`, where `υ₁` is the restriction of `υ` to the norm-one
 ideles: `φ(g⁻ y h⁻¹) = h φ(y) g⁻¹` since `g` and `h` are unitary, and the multipliers satisfy
-`Δ(k) = conj υ(det k) · Δ(y ↦ g y h⁻¹)` with `k = (x ↦ h x g⁻¹)`. For the latter, `y ↦ g y h⁻¹`
-is, after reindexing, the transpose of `k⁻¹` with the signs negated, so
-`TauCeti.WeilData.weilMultiplier_reindexEquiv`,
-`TauCeti.WeilData.weilMultiplier_of_coe_eq_transpose` and
-`TauCeti.WeilData.conj_weilMultiplier_negEquiv` apply.
+`Δ(k) = conj υ(det k) · Δ(y ↦ g y h⁻¹)` with `k = (x ↦ h x g⁻¹)`
+(`TauCeti.WeilData.weilMultiplier_onHom_eq_mul_weilMultiplier_onHom_negEquiv`).
 
 ## Main definitions
 
@@ -216,46 +214,6 @@ namespace WeilData
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {n n' : Type*} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
   (s : n → ℤˣ) (s' : n' → ℤˣ)
-
-/-- The multipliers of `x ↦ h x g⁻¹` and `y ↦ g y h⁻¹` differ by `υ` at the inverse determinant. -/
-private theorem weilMultiplier_onHom_eq_mul_weilMultiplier_onHom_negEquiv
-    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
-    W.weilMultiplier (adelicUnitaryGroup.onHom E s s' (g, h)) =
-      (W.υ (adelicUnitaryGroup.det E (pairSigns s' s)
-        (adelicUnitaryGroup.onHom E s s' (g, h))⁻¹ : IdeleGroup (𝓞 E) E) : ℂ) *
-        W.weilMultiplier
-          (adelicUnitaryGroup.onHom E s' (-s) (h, adelicUnitaryGroup.negEquiv E s g)) := by
-  set k := adelicUnitaryGroup.onHom E s s' (g, h)
-  set z := (W.υ (adelicUnitaryGroup.det E (pairSigns s' s) k⁻¹ : IdeleGroup (𝓞 E) E) : ℂ)
-  -- After reindexing, `y ↦ g y h⁻¹` has the transposed matrices of `k⁻¹`, with the signs negated.
-  have h_t : W.weilMultiplier
-      (adelicUnitaryGroup.onHom E s' (-s) (h, adelicUnitaryGroup.negEquiv E s g)) =
-        W.weilMultiplier (adelicUnitaryGroup.negEquiv E _ k⁻¹) := by
-    rw [← W.weilMultiplier_reindexEquiv (Equiv.prodComm n n')]
-    have hk : k⁻¹ = adelicUnitaryGroup.onHom E s s' (g⁻¹, h⁻¹) := by rw [← map_inv, Prod.inv_mk]
-    have h_sign : pairSigns (-s) s' ∘ (Equiv.prodComm n n').symm = -pairSigns s' s :=
-      funext fun ⟨i', i⟩ ↦ by simp [pairSigns_apply, mul_comm]
-    refine W.weilMultiplier_of_coe_eq_transpose h_sign ?_ ?_ <;>
-    · rw [adelicUnitaryGroup.coe_reindexEquiv, Equiv.coe_reindexGL,
-        adelicUnitaryGroup.coe_negEquiv, hk]
-      refine Matrix.ext fun ⟨i', i⟩ ⟨j', j⟩ ↦ ?_
-      simp only [adelicUnitaryGroup.coe_onHom_fst, adelicUnitaryGroup.coe_onHom_snd,
-        adelicUnitaryGroup.coe_negEquiv, coe_units_inv, Equiv.prodComm_symm, Equiv.coe_prodComm,
-        submatrix_apply, Prod.swap_prod_mk, kroneckerMap_apply, transpose_apply, mul_comm,
-        InvMemClass.coe_inv, Prod.fst_inv, Prod.snd_inv, inv_inv]
-  have h_conj : conj (W.weilMultiplier
-      (adelicUnitaryGroup.onHom E s' (-s) (h, adelicUnitaryGroup.negEquiv E s g))) =
-        z * conj (W.weilMultiplier k) := by
-    rw [h_t, conj_weilMultiplier_negEquiv, weilMultiplier_inv]
-  -- `υ` has modulus one on norm-one ideles.
-  have h_z : conj z * z = 1 := by
-    have hυ := conj_val_apply_normOneAutomorphicCharacters (normOneAutomorphicRestriction W.υ)
-      (adelicUnitaryGroup.det E (pairSigns s' s) k⁻¹)
-    rw [normOneAutomorphicRestriction_apply] at hυ
-    rw [hυ, inv_mul_cancel₀ (Units.ne_zero _)]
-  have := congrArg conj h_conj
-  rw [Complex.conj_conj, map_mul, Complex.conj_conj] at this
-  rw [this, ← mul_assoc, mul_comm z, h_z, one_mul]
 
 variable [DecidableEq (InfinitePlace E)] {c : (integralAdeles (𝓞 E) E)ˣ} (hc : star c * c = -1)
   (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
