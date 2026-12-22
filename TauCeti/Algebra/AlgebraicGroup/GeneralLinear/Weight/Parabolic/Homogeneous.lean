@@ -47,11 +47,11 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `exists_iso_isModHom_iff_parabolicType_stabilizerHopfIdeal_eq` and
   `isIso_hom_iff_parabolicType_stabilizerHopfIdeal_eq_univ`: for a parabolic stabilizer, the
   label of the homogeneous scheme is the type of the stabilizer.
-* `isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme`: the proper homogeneous
-  `GL₃`-schemes with smooth stabilizer are the point, the two projective planes and the full flag
-  scheme.
-* `isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme_of_charZero`: the same
-  classification in characteristic zero, without the smoothness hypothesis.
+* `isProper_iff_isIso_or_exists_iso_isModHom_projectivePlane_or_flagScheme`: the proper
+  homogeneous `GL₃`-schemes with smooth stabilizer are the point, the two projective planes and
+  the full flag scheme.
+* `isProper_iff_isIso_or_exists_iso_isModHom_projectivePlane_or_flagScheme_of_charZero`: the
+  same classification in characteristic zero, without the smoothness hypothesis.
 
 The `GL₃` classification, including its characteristic-zero corollary, follows the pattern of
 the `SL₂` classification
@@ -199,7 +199,7 @@ models carry the quotient actions of `GL₃/P_{1}`, `GL₃/P_{0}` and `GL₃/B`,
 The four cases exclude each other: they are the cases where the type of the stabilizer is
 `{0, 1}`, `{1}`, `{0}` and `∅` (`isIso_hom_iff_parabolicType_stabilizerHopfIdeal_eq_univ`,
 `exists_iso_isModHom_iff_parabolicType_stabilizerHopfIdeal_eq`). -/
-theorem isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme
+theorem isProper_iff_isIso_or_exists_iso_isModHom_projectivePlane_or_flagScheme
     (hsmooth : smoothCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient
       (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k 3))
       (SchemeAction.stabilizerHopfIdeal (coordinateHopfAlgebra k 3) x)).obj) :
@@ -262,7 +262,7 @@ closed field of characteristic zero, a reduced homogeneous `GL₃`-scheme is pro
 is the point, or it is equivariantly isomorphic to the projective plane of lines, the projective
 plane of planes, or the scheme of full flags in `k³`. Cartier's theorem makes the stabilizer
 smooth. -/
-theorem isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme_of_charZero
+theorem isProper_iff_isIso_or_exists_iso_isModHom_projectivePlane_or_flagScheme_of_charZero
     [CharZero k] :
     IsProper (X ↘ Spec (CommRingCat.of k)) ↔
       IsIso (X ↘ Spec (CommRingCat.of k)) ∨
@@ -284,7 +284,7 @@ theorem isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme_of_
             TauCeti.AlgebraicGeometry.flagScheme k (Fin 3 → k) fun l : Fin 2 ↦ 2 - l,
           IsModHom ((Spec (CommRingCat.of (coordinateHopfAlgebra k 3))).asOver
             (Spec (CommRingCat.of k))) e.hom) :=
-  isProper_iff_isIso_or_exists_iso_isModHom_grassmannian_or_flagScheme x htrans
+  isProper_iff_isIso_or_exists_iso_isModHom_projectivePlane_or_flagScheme x htrans
     (smoothCommHopfAlgProperty_of_charZero k _)
 
 end GL3
