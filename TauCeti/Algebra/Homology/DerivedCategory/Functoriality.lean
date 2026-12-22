@@ -33,11 +33,6 @@ through Mathlib's `CategoryTheory.Functor.mapDerivedCategoryIdIso`, described on
 in any degree by `CategoryTheory.Functor.mapDerivedCategoryIdIso_hom_app_singleFunctor_obj'`.
 This is the coherence used for derived restriction of module sheaves to nested open subschemes.
 
-The identification `CategoryTheory.Functor.mapDerivedCategoryFactors` of the derived functor with
-`F` on complexes is compatible with the shifts
-(`CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift`,
-`CategoryTheory.Functor.mapDerivedCategoryFactors_inv_app_shift`).
-
 A morphism of complexes `f : K ⟶ F(K')` induces a morphism `Q(K) ⟶ F'(Q(K'))` in the derived
 category. An identity law `f ≫ τ = 𝟙` for `τ : F ⟶ 𝟭`, or a composition law along an isomorphism
 `H ≅ F ⋙ G`, between such morphisms of complexes passes to the induced morphisms
@@ -329,36 +324,5 @@ theorem mapDerivedCategoryCompIso_right_unitality {F : C₁ ⥤ C₂} {G : C₂ 
     Category.assoc, Iso.inv_hom_id_app_assoc, ← Q.map_comp, hK]
 
 end Unitality
-
-section Shift
-
-variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
-  (K : CochainComplex C₁ ℤ) (n : ℤ)
-
-/-- The identification `F.mapDerivedCategoryFactors` of the derived functor of `F` with `F` on
-complexes is compatible with the shifts. This is `NatTrans.shift_app_comm` for
-`F.mapDerivedCategoryFactors.hom`, solved for the value at the unshifted complex `K`. -/
-lemma mapDerivedCategoryFactors_hom_app_shift :
-    (F.mapDerivedCategory.commShiftIso n).hom.app (Q.obj K) ≫
-        (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧' ≫
-          (Q.commShiftIso n).inv.app ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) =
-      F.mapDerivedCategory.map ((Q.commShiftIso n).inv.app K) ≫
-        F.mapDerivedCategoryFactors.hom.app (K⟦n⟧) ≫
-          Q.map (((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).hom.app K) := by
-  simp [NatTrans.shift_app F.mapDerivedCategoryFactors.hom n K,
-    Functor.commShiftIso_comp_hom_app, Functor.commShiftIso_comp_inv_app]
-
-/-- The compatibility of the inverse of `F.mapDerivedCategoryFactors` with the shifts. -/
-lemma mapDerivedCategoryFactors_inv_app_shift :
-    Q.map (((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).hom.app K) ≫
-        (Q.commShiftIso n).hom.app ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) ≫
-          (F.mapDerivedCategoryFactors.inv.app K)⟦n⟧' =
-      F.mapDerivedCategoryFactors.inv.app (K⟦n⟧) ≫
-        F.mapDerivedCategory.map ((Q.commShiftIso n).hom.app K) ≫
-          (F.mapDerivedCategory.commShiftIso n).hom.app (Q.obj K) := by
-  simpa [Functor.commShiftIso_comp_hom_app] using
-    NatTrans.shift_app_comm F.mapDerivedCategoryFactors.inv n K
-
-end Shift
 
 end CategoryTheory.Functor

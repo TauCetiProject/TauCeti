@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Shift
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Shift
@@ -148,8 +147,14 @@ private lemma shiftLeft_left_complexes_step :
         (MonoidalCategory.curriedTensor C) n).hom) ≫
       Q.map ((Fᶜ.commShiftIso n).hom.app (K ⊗ L)) ≫
       (Q.commShiftIso n).hom.app (Fᶜ.obj (K ⊗ L)) ≫ (eᴰ.inv.app (K ⊗ L))⟦n⟧' := by
-  have h₁ := NatTrans.congr_app ((TauCeti.derivedTensor D).congr_map
-    (F.mapDerivedCategoryFactors_hom_app_shift K n)) (Fᴰ.obj (Q.obj L))
+  -- `NatTrans.shift_app` for `eᴰ.hom`, solved for the value at the unshifted complex `K`.
+  have h₀ : (Fᴰ.commShiftIso n).hom.app (Q.obj K) ≫ (eᴰ.hom.app K)⟦n⟧' ≫
+        (Q.commShiftIso n).inv.app (Fᶜ.obj K) =
+      Fᴰ.map ((Q.commShiftIso n).inv.app K) ≫ eᴰ.hom.app (K⟦n⟧) ≫
+        Q.map ((Fᶜ.commShiftIso n).hom.app K) := by
+    simp [NatTrans.shift_app eᴰ.hom n K, Functor.commShiftIso_comp_hom_app,
+      Functor.commShiftIso_comp_inv_app]
+  have h₁ := NatTrans.congr_app ((TauCeti.derivedTensor D).congr_map h₀) (Fᴰ.obj (Q.obj L))
   have h₂ := TauCeti.derivedTensorCounit_naturality ((Fᶜ.commShiftIso n).hom.app K)
     (𝟙 (Fᶜ.obj L))
   have h₃ := congr_arg Q.map (F.mapBifunctorShift₁Iso_hom_comp_mapCochainTensorIso K L n)
@@ -173,7 +178,8 @@ private lemma shiftLeft_left_factorsInv_step :
       Q.map ((Fᶜ.commShiftIso n).hom.app (K ⊗ L)) ≫
       (Q.commShiftIso n).hom.app (Fᶜ.obj (K ⊗ L)) ≫ (eᴰ.inv.app (K ⊗ L))⟦n⟧' =
     F.shiftLeftModel K L n := by
-  have h₁ := F.mapDerivedCategoryFactors_inv_app_shift (K ⊗ L) n
+  have h₁ := NatTrans.shift_app_comm eᴰ.inv n (K ⊗ L)
+  simp only [Functor.commShiftIso_comp_hom_app, Category.assoc] at h₁
   have h₂ : Q.map (Fᶜ.map (CochainComplex.mapBifunctorShift₁Iso K L
         (MonoidalCategory.curriedTensor C) n).hom) ≫ eᴰ.inv.app ((K ⊗ L)⟦n⟧) =
       eᴰ.inv.app (K⟦n⟧ ⊗ L) ≫ Fᴰ.map (Q.map (CochainComplex.mapBifunctorShift₁Iso K L
