@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Functor.OfSequence
+public import Mathlib.CategoryTheory.MorphismProperty.Composition
 
 /-!
 # Successor transitions of sequence functors
 
 A transition ending at `n + 1` splits into the transition to `n` and the last arrow. A functor
 carries the transitions of a sequence functor to those of the image sequence
-(`CategoryTheory.Functor.map_ofSequence_map`).
+(`CategoryTheory.Functor.map_ofSequence_map`). A property of morphisms that contains the identities
+and is stable under composition holds for all transitions once it holds for the arrows of the
+sequence (`CategoryTheory.MorphismProperty.ofSequence_map`).
 -/
 
 public section
@@ -41,3 +44,21 @@ theorem map_ofSequence_map {D : Type*} [Category* D] (F : C ⥤ D) (f : ∀ n, X
     rw [ofSequence_map_homOfLE_le_succ _ h, F.map_comp, ih, ofSequence_map_homOfLE_le_succ _ h]
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.MorphismProperty
+
+/-- If a multiplicative morphism property `W` holds for every arrow of a sequence, then it holds
+for all transitions of its sequence functor. -/
+theorem ofSequence_map {C : Type*} [Category* C] {X : ℕ → C} (W : MorphismProperty C)
+    [W.IsMultiplicative] {f : ∀ n, X n ⟶ X (n + 1)} (hf : ∀ n, W (f n)) {i j : ℕ} (φ : i ⟶ j) :
+    W ((Functor.ofSequence f).map φ) := by
+  suffices ∀ (j : ℕ) (h : i ≤ j), W ((Functor.ofSequence f).map (homOfLE h)) from
+    this j (leOfHom φ)
+  intro j h
+  induction j, h using Nat.le_induction with
+  | base => simpa using W.id_mem _
+  | succ j h ih =>
+    rw [Functor.ofSequence_map_homOfLE_le_succ _ h]
+    exact W.comp_mem _ _ ih (hf j)
+
+end CategoryTheory.MorphismProperty
