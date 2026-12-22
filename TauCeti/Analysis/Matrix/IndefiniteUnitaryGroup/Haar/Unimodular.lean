@@ -6,18 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Units
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Projective
 public import TauCeti.MeasureTheory.Group.ModularCharacter
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 import TauCeti.MeasureTheory.Group.ModularCharacter.ProperMap
+import TauCeti.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
 # `U(p, q)` and `PU(p, q)` are unimodular
 
 For an invertible Hermitian matrix `A` over `ℂ`, the Cayley measure is a Haar measure on the unitary
 group `U(A)` of the form with Gram matrix `A` which is invariant under translations on both sides
-(`Matrix.unitaryGroupOf.isMulRightInvariant_cayleyMeasure`), so `U(A)` is unimodular. In particular
-`U(p, q)` is unimodular.
+(`Matrix.unitaryGroupOf.isMulRightInvariant_cayleyMeasure`), so `U(A)` is unimodular: every left
+Haar measure on `U(A)` is proportional to the Cayley measure, hence also right invariant. In
+particular `U(p, q)` is unimodular.
 
 The centre of `U(p, q)` is the group of unit scalars, which is compact, so the quotient map to
 `PU(p, q)` is proper and the modular character of `PU(p, q)` is that of `U(p, q)`. Hence `PU(p, q)`
@@ -27,7 +30,9 @@ ball, with respect to which the covolume of a lattice is defined.
 
 ## Main results
 
-* `Matrix.unitaryGroupOf.modularCharacter_eq_one`: `U(A)` is unimodular.
+* `Matrix.unitaryGroupOf.isMulRightInvariant_of_isHaarMeasure`: a Haar measure on `U(A)` is right
+  invariant.
+* `Matrix.unitaryGroupOf.modularCharacter_eq_one`: the modular character of `U(A)` is trivial.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_center`: the centre of `U(p, q)` is compact.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.modularCharacter_eq_one`: `PU(p, q)` is
   unimodular.
@@ -48,6 +53,22 @@ open scoped NNReal
 namespace Matrix.unitaryGroupOf
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
+
+section Measure
+
+variable [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
+
+/-- **The unitary group of an invertible hermitian matrix is unimodular**: every left Haar measure
+on it is right invariant. -/
+theorem isMulRightInvariant_of_isHaarMeasure (hA : A.IsHermitian) (hA' : IsUnit A)
+    (ν : Measure (unitaryGroupOf A)) [ν.IsHaarMeasure] : ν.IsMulRightInvariant := by
+  have := (isClosedEmbedding_val hA').locallyCompactSpace
+  let μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ)) := addHaar
+  have := isHaarMeasure_cayleyMeasure μ hA hA'
+  have := isMulRightInvariant_cayleyMeasure μ hA hA'
+  exact isMulRightInvariant_of_isHaarMeasure_of_isMulRightInvariant ν (cayleyMeasure A μ)
+
+end Measure
 
 /-- **The unitary group of a nondegenerate Hermitian form is unimodular**: the Cayley measure is a
 Haar measure invariant under translations on both sides. -/
@@ -82,8 +103,8 @@ theorem modularCharacter_eq_one :
 theorem isMulRightInvariant [MeasurableSpace (indefiniteUnitaryGroup p q ℂ)]
     [BorelSpace (indefiniteUnitaryGroup p q ℂ)] (μ : Measure (indefiniteUnitaryGroup p q ℂ))
     [μ.IsHaarMeasure] : μ.IsMulRightInvariant :=
-  isMulRightInvariant_of_modularCharacter_eq_one μ fun g ↦ by
-    rw [modularCharacter_eq_one, one_apply]
+  Matrix.unitaryGroupOf.isMulRightInvariant_of_isHaarMeasure isHermitian_indefiniteDiagonal
+    isUnit_indefiniteDiagonal μ
 
 /-- **The centre of `U(p, q)` is compact** over `ℝ` or `ℂ`: it is the image of the compact group of
 unit scalars. -/

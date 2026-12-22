@@ -660,6 +660,17 @@ theorem id_mem_sectionClassicalPseudodifferentialOperators
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
   mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul fun _ _ ↦ rfl
 
+/-- **`1 + P` is classical.** If `P : Γ(E) → Γ(E)` is a classical pseudodifferential operator of
+order `m` and `m` is a natural number, then `1 + P` is a classical pseudodifferential operator of
+order `m`: the identity has order `0 ≤ m`. -/
+theorem id_add_mem_sectionClassicalPseudodifferentialOperators
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {k : ℕ} (hk : m = k) :
+    LinearMap.id + P ∈ sectionClassicalPseudodifferentialOperators m :=
+  add_mem (sectionClassicalPseudodifferentialOperators_le k (by rw [hk, sub_self])
+    id_mem_sectionClassicalPseudodifferentialOperators) hP
+
 /-- **Multiplication on the left.** If `P` is a classical pseudodifferential operator of order `m`
 between bundles, then so is `s ↦ g P s` for every complex-valued smooth function `g`: its entries
 are the entries of `P` multiplied by `g`. -/
