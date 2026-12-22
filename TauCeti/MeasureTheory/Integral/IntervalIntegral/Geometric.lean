@@ -18,6 +18,9 @@ finite scale sums bounds every truncated logarithmic integral, with the factor `
 for the dilation ratio `q > 1`. The cutoffs need not be powers of `q`: at each point of the
 base cell, restricting to the cutoff interval selects a consecutive interval of scales.
 
+Short logarithmic intervals also vanish uniformly when their unweighted integrand tends to
+zero at either endpoint, with the ratio of the radii in any fixed bounded interval.
+
 This applies to continuous scale averages of convolution operators, where the finite
 scale estimates come from dyadic decompositions.
 -/
@@ -25,6 +28,8 @@ scale estimates come from dyadic decompositions.
 public noncomputable section
 
 open MeasureTheory Set
+open Filter
+open scoped NNReal Topology
 
 namespace TauCeti.intervalIntegral
 
@@ -107,5 +112,77 @@ theorem norm_integral_inv_smul_le_of_sum_zpow_le {q a b C : ℝ} (hq : 1 < q)
       (inv_nonneg.mpr hr0.le)
   · rw [_root_.intervalIntegral.integral_mul_const,
       _root_.integral_inv_of_pos zero_lt_one hq0, div_one]
+
+/-- A bound on the unweighted integrand bounds a logarithmic integral over positive
+scales. The estimate uses the length of the interval divided by its inner radius and
+requires neither measurability nor integrability of the integrand. -/
+theorem norm_integral_inv_smul_le_of_norm_le {f : ℝ → E} {a b δ : ℝ}
+    (ha : 0 < a) (hab : a ≤ b) (hf : ∀ r ∈ Ioc a b, ‖f r‖ ≤ δ) :
+    ‖∫ r in a..b, r⁻¹ • f r‖ ≤ δ * (b / a - 1) := by
+  have hb : ∀ r ∈ uIoc a b, ‖r⁻¹ • f r‖ ≤ a⁻¹ * δ := by
+    intro r hr
+    rw [uIoc_of_le hab] at hr
+    have hr0 : 0 < r := ha.trans hr.1
+    rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr0.le)]
+    exact mul_le_mul (inv_anti₀ ha hr.1.le) (hf r hr)
+      (norm_nonneg _) (inv_nonneg.mpr ha.le)
+  have h := _root_.intervalIntegral.norm_integral_le_of_norm_le_const hb
+  rw [abs_of_nonneg (sub_nonneg.mpr hab)] at h
+  exact h.trans_eq (by field_simp [ha.ne'])
+
+/-- A logarithmic integral over a bounded range of radius ratios vanishes uniformly at
+zero whenever its unweighted integrand tends to zero there. No integrability assumption
+is needed. -/
+theorem tendstoUniformlyOn_integral_inv_smul_nhdsGT_zero {f : ℝ → E}
+    (hf : Tendsto f (𝓝[>] 0) (𝓝 0)) (C : ℝ≥0) :
+    TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • f r)
+      (fun _ ↦ 0) (𝓝[>] 0) (Icc 1 (C : ℝ)) := by
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  let δ := ε / ((C : ℝ) + 1)
+  have hδ : 0 < δ := by positivity
+  have he := (tendsto_zero_iff_norm_tendsto_zero.mp hf).eventually (gt_mem_nhds hδ)
+  obtain ⟨η, hη, hbound⟩ := Metric.mem_nhdsWithin_iff.mp he
+  filter_upwards [self_mem_nhdsWithin,
+    nhdsWithin_le_nhds (Iio_mem_nhds (div_pos hη (by positivity : 0 < (C : ℝ) + 1)))]
+      with a ha hsmall
+  simp only [mem_Ioi, mem_Iio] at ha hsmall
+  intro c hc
+  have hab : a ≤ c * a := by nlinarith [hc.1]
+  have h := norm_integral_inv_smul_le_of_norm_le ha hab (δ := δ) (f := f) fun r hr ↦ by
+    have hr0 : 0 < r := ha.trans hr.1
+    have hrη : dist r 0 < η := by
+      rw [Real.dist_eq, sub_zero, abs_of_pos hr0]
+      have h := (lt_div_iff₀ (by positivity : 0 < (C : ℝ) + 1)).mp hsmall
+      nlinarith [hr.2, hc.2]
+    exact (hbound ⟨Metric.mem_ball.mpr hrη, hr0⟩).le
+  rw [mul_div_cancel_right₀ _ ha.ne'] at h
+  have hlt : δ * (c - 1) < ε := by
+    have hδε : δ * ((C : ℝ) + 1) = ε := by dsimp [δ]; field_simp
+    nlinarith [hc.2]
+  simpa only [dist_zero_left] using h.trans_lt hlt
+
+/-- A logarithmic integral over a bounded range of radius ratios vanishes uniformly at
+infinity whenever its unweighted integrand tends to zero there. -/
+theorem tendstoUniformlyOn_integral_inv_smul_atTop {f : ℝ → E}
+    (hf : Tendsto f atTop (𝓝 0)) (C : ℝ≥0) :
+    TendstoUniformlyOn (fun a c : ℝ ↦ ∫ r in a..c * a, r⁻¹ • f r)
+      (fun _ ↦ 0) atTop (Icc 1 (C : ℝ)) := by
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  let δ := ε / ((C : ℝ) + 1)
+  have hδ : 0 < δ := by positivity
+  obtain ⟨R, hR⟩ := eventually_atTop.mp
+    ((tendsto_zero_iff_norm_tendsto_zero.mp hf).eventually (gt_mem_nhds hδ))
+  filter_upwards [eventually_gt_atTop (0 : ℝ), eventually_ge_atTop R] with a ha hRa
+  intro c hc
+  have hab : a ≤ c * a := by nlinarith [hc.1]
+  have h := norm_integral_inv_smul_le_of_norm_le ha hab (δ := δ) (f := f)
+    fun r hr ↦ (hR r (hRa.trans hr.1.le)).le
+  rw [mul_div_cancel_right₀ _ ha.ne'] at h
+  have hlt : δ * (c - 1) < ε := by
+    have hδε : δ * ((C : ℝ) + 1) = ε := by dsimp [δ]; field_simp
+    nlinarith [hc.2]
+  simpa only [dist_zero_left] using h.trans_lt hlt
 
 end TauCeti.intervalIntegral
