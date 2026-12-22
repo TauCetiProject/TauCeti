@@ -594,10 +594,9 @@ theorem isSignAction_weightSign :
 the element `K_y` acts by `(-q)^⟨λ, y⟩` on the weight space of weight `λ`: weight spaces keep their
 weights, and the module has type 1 at `-q`. -/
 theorem signComparison_weightSign_k_apply (C : (diagramGraph D.cartan).Coloring Bool)
-    (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i)) {lam : X} {m : M}
-    (hm : m ∈ weightSpace D q M lam) (y : Y) :
-    signComparison (isSignAction_weightSign hM hq) C hgen (k D (-q) y) m =
-      (-q) ^ D.pairing lam y • m := by
+    {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam) (y : Y) :
+    signComparison (isSignAction_weightSign hM hq) C (fun i => hq.pow (D.symmetrizer_pos i))
+      (k D (-q) y) m = (-q) ^ D.pairing lam y • m := by
   rw [signComparison_k, mul_apply_eq_comp, weightSign_apply_of_mem hM hq hm, map_smul,
     show Algebra.lsmul K K M (k D q y) m = k D q y • m from rfl, mem_weightSpace.1 hm, smul_smul,
     ← mul_zpow, neg_one_mul]
