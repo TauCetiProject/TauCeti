@@ -39,7 +39,7 @@ noncomputable def actionPairingUnit (m : M) : m ⟶ X ⊙ₗ Y ⊙ₗ m :=
 
 /-- The acted-on coevaluation is the composite of the inverse action unitor, the coevaluation
 acting on the object, and the action associator. -/
-@[reassoc] theorem actionPairingUnit_eq_inv_comp_coevaluation (m : M) :
+@[reassoc] theorem actionPairingUnit_def (m : M) :
     actionPairingUnit X Y m = (λₗ m).inv ≫ η_ X Y ⊵ₗ m ≫ (αₗ X Y m).hom := by
   rw [actionPairingUnit]
 
@@ -49,7 +49,7 @@ noncomputable def actionPairingCounit (m : M) : Y ⊙ₗ X ⊙ₗ m ⟶ m :=
 
 /-- The acted-on evaluation is the composite of the inverse action associator,
 the evaluation acting on the object, and the action unitor. -/
-@[reassoc] theorem actionPairingCounit_eq_inv_comp_evaluation (m : M) :
+@[reassoc] theorem actionPairingCounit_def (m : M) :
     actionPairingCounit X Y m = (αₗ Y X m).inv ≫ ε_ X Y ⊵ₗ m ≫ (λₗ m).hom := by
   rw [actionPairingCounit]
 
