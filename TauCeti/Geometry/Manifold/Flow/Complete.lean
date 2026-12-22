@@ -205,10 +205,9 @@ themselves at the same times. -/
 theorem flowOf_flowOf_eq_flowOf_iff {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
     (hcomplete : IsCompleteVectorField v) {t : ℝ} (r : ℝ) {y : M} :
-    flowOf v t (flowOf v r y) = flowOf v r y ↔ flowOf v t y = y := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (flowOf_flowOf_of_flowOf_eq hv (hcomplete.mem_flowDomain t y) h).2⟩
-  have h' := (flowOf_flowOf_of_flowOf_eq (t := -r) hv (hcomplete.mem_flowDomain t _) h).2
-  rwa [flowOf_neg_flowOf hv (hcomplete.mem_flowDomain r y)] at h'
+    flowOf v t (flowOf v r y) = flowOf v r y ↔ flowOf v t y = y :=
+  ⟨fun h ↦ (flowOf_eq_self_of_flowOf_flowOf_eq hv (hcomplete.mem_flowDomain t _) h).2,
+    fun h ↦ (flowOf_flowOf_of_flowOf_eq hv (hcomplete.mem_flowDomain t y) h).2⟩
 
 variable [BoundarylessManifold I M] [CompleteSpace E]
 

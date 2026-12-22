@@ -24,7 +24,7 @@ for all time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
   no least positive period.
 * **Returns along an orbit.** Flowing a point `flowOf v s p` of the orbit for time `t` gives
   `flowOf v (s + t) p` (`TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`) for every `s` and `t`.
-  So a point of the orbit returns to itself at exactly the times at which `p` does:
+  Every point of the orbit returns to itself at exactly the times at which `p` does:
   one direction is `TauCeti.flowOf_flowOf_of_flowOf_eq`, and the other is
   `TauCeti.flowOf_eq_self_of_flowOf_flowOf_eq`.
 * **The orbit.** The trajectory of `p` is continuous (`TauCeti.continuous_flowOf_of_flowOf_eq`)
@@ -35,8 +35,6 @@ for all time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
 
 ## Main results
 
-* `TauCeti.flowOf_eq_self_of_flowOf_flowOf_eq`: the returns of a point of the orbit are returns of
-  `p`.
 * `TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`: the flow along a closed orbit is additive.
 * `TauCeti.continuous_flowOf_of_flowOf_eq`: the trajectory of a closed orbit is continuous.
 -/
@@ -71,16 +69,6 @@ theorem continuous_flowOf_of_flowOf_eq (hP : (T, p) ∈ flowDomain v)
     (hp : flowOf v T p = p) (hT : T ≠ 0) : Continuous fun t ↦ flowOf v t p :=
   continuousOn_univ.1 ((isMIntegralCurveOn_flowOf hv p).continuousOn.mono fun t _ ↦
     mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT t)
-
-/-- **The returns of a point of an orbit are returns of the orbit.** If `p` returns to itself at
-a nonzero time, every return of a point `flowOf v s p` of its trajectory to itself at time `t` is a
-return of `p` at time `t`. -/
-theorem flowOf_eq_self_of_flowOf_flowOf_eq (hP : (T, p) ∈ flowDomain v) (hp : flowOf v T p = p)
-    (hT : T ≠ 0) (h : flowOf v t (flowOf v s p) = flowOf v s p) : flowOf v t p = p := by
-  have h₂ := flowOf_flowOf_eq_flowOf_add_of_flowOf_eq hv hP hp hT (s + t) (-s)
-  rw [show s + t + -s = t by ring] at h₂
-  rw [← h₂, ← flowOf_flowOf_eq_flowOf_add_of_flowOf_eq hv hP hp hT s t, h,
-    flowOf_neg_flowOf hv (mem_flowDomain_of_flowOf_eq_of_ne_zero hP hp hT s)]
 
 /-- A point outside a finite family of closed orbits has a neighbourhood disjoint from all
 of them. Only the orbits indexed by `S` need a nonzero return time. -/

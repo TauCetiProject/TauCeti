@@ -19,9 +19,11 @@ the time-dependent flow of `Y` carries `γ 0` at time `s` to `γ (A t - A s)` at
 This applies in particular to `TauCeti.flowOf` in its domain and to the flow of an adapted
 pseudo-gradient.
 
-Suppose now that each `G i` is C¹ and its flow is defined from every initial point at every
-time `A i w - A i (u (i + 1))` with `w` in its window. Running through finitely many such
-windows one after the other composes these flows. If the consecutive windows carry rescalings
+Suppose now that whenever `ρ i` is nonzero somewhere in its window, the flow of `G i` exists
+from every initial point at every time `A i w - A i (u (i + 1))` with `w` in that window.
+If `ρ i` vanishes throughout the window, the flow of `Y` fixes each point there and no
+assumption on `G i` is needed. Composing these flows gives the time-dependent
+flow across all the windows. If the consecutive windows carry rescalings
 of `G (k - 1), …, G 0`, in this order of time, the time-dependent flow from the start of the first
 window to the end of the last is the ordered flow `ψ^(G 0)_(τ 0) ∘ ⋯ ∘ ψ^(G (k-1))_(τ (k-1))`
 (`TauCeti.orderedFlowOf`), where `τ i` is the increase of the antiderivative across the window of
@@ -33,9 +35,10 @@ prescribed ordered flow, for instance inside the slab of a continuation field.
 * `TauCeti.timeDependentFlowOf_eq_of_eq_smul`: if `γ` solves `G` at every rescaled time
   `A u - A s` in the window and `Y u` agrees with `A' u • G` there along `γ`, the flow of `Y`
   takes `γ 0` at `s` to `γ (A t - A s)` at `t`.
-* `TauCeti.timeDependentFlowOf_eq_orderedFlowOf`: if each autonomous flow exists from every
-  initial point throughout its rescaled window, the flow of `Y` across the windows is their
-  ordered flow. With at least one window, every initial point lies in the domain.
+* `TauCeti.timeDependentFlowOf_eq_orderedFlowOf`: if the autonomous flows exist throughout
+  the rescaled windows where the rates are not identically zero, the flow of `Y` across the
+  windows is their ordered flow. With at least one window, every initial point lies in the
+  domain.
 -/
 
 public section
@@ -80,19 +83,20 @@ theorem timeDependentFlowOf_eq_of_eq_smul {G : (x : M) → TangentSpace I x} {γ
 
 /-- **The time-dependent flow across consecutive windows is an ordered flow.** Let the `C¹`
 time-dependent field `Y` be `ρ i w • G i` on an open interval containing `u (i + 1)` and `u i`,
-with `A i` an antiderivative of `ρ i`, for each `i < k`. Suppose the `C¹` fields `G i` admit flows
-from every initial point at all rescaled times in their respective windows. Then for `0 < k` the
-time-dependent flow is defined from every initial point. Its map from the first time `u k`
-to the last time `u 0` is the ordered flow for the times `A i (u i) - A i (u (i + 1))`:
+with `A i` an antiderivative of `ρ i`, for each `i < k`. Whenever `ρ i` is nonzero somewhere in
+the window, suppose `G i` admits a flow from every initial point at all rescaled times in the
+window. Then for `0 < k` the time-dependent flow is defined from every initial point. Its map
+from the first time `u k` to the last time `u 0` is the ordered flow for the times
+`A i (u i) - A i (u (i + 1))`:
 the field `G (k - 1)` runs first, and `G 0` last. For zero windows both maps are the identity,
 even if the initial point admits no local trajectory. -/
 theorem timeDependentFlowOf_eq_orderedFlowOf {k : ℕ}
     {G : Fin k → (x : M) → TangentSpace I x}
-    (hG : ∀ i, ContMDiff I I.tangent 1 fun x ↦ (⟨x, G i x⟩ : TangentBundle I M))
     {u : Fin (k + 1) → ℝ} {A ρ : Fin k → ℝ → ℝ}
     (hwin : ∀ i, ∃ a b, u i.succ ∈ Ioo a b ∧ u i.castSucc ∈ Ioo a b ∧
-      ∀ w ∈ Ioo a b, HasDerivAt (A i) (ρ i w) w ∧ Y w = ρ i w • G i ∧
-        ∀ x, (A i w - A i (u i.succ), x) ∈ flowDomain (G i)) :
+      (∀ w ∈ Ioo a b, HasDerivAt (A i) (ρ i w) w ∧ Y w = ρ i w • G i) ∧
+      ((∃ r ∈ Ioo a b, ρ i r ≠ 0) → ∀ w ∈ Ioo a b, ∀ x,
+        (A i w - A i (u i.succ), x) ∈ flowDomain (G i))) :
     (0 < k → ∀ x, ((u (Fin.last k), u 0), x) ∈ timeDependentFlowDomain Y) ∧
       timeDependentFlowOf Y (u (Fin.last k)) (u 0) =
         orderedFlowOf G fun i ↦ A i (u i.castSucc) - A i (u i.succ) := by
@@ -103,24 +107,42 @@ theorem timeDependentFlowOf_eq_orderedFlowOf {k : ℕ}
   induction k with
   | zero =>
     intro x
-    refine ⟨fun hk ↦ (Nat.lt_irrefl _ hk).elim, ?_⟩
-    simp only [orderedFlowOf_of_fin_zero, id]
-    exact timeDependentFlowOf_self Y _ x
+    simp [orderedFlowOf_of_fin_zero]
   | succ k ih =>
     intro x
-    obtain ⟨a, b, h1, h0, hab⟩ := hwin 0
-    have htail := ih (fun i ↦ hG i.succ) (u := fun j ↦ u j.succ)
+    obtain ⟨a, b, h1, h0, hab, hd⟩ := hwin 0
+    have htail := ih (G := fun i ↦ G i.succ) (u := fun j ↦ u j.succ)
       (A := fun i ↦ A i.succ) (ρ := fun i ↦ ρ i.succ)
       (fun i ↦ by simpa only [Fin.succ_castSucc] using hwin i.succ) x
     simp only [Fin.succ_last, Fin.succ_zero_eq_one, Nat.succ_eq_add_one] at htail
     rw [orderedFlowOf_succ, comp_apply]
-    simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, ← Fin.succ_castSucc] at h0 h1 hab ⊢
+    simp only [Fin.castSucc_zero, Fin.succ_zero_eq_one, ← Fin.succ_castSucc] at h0 h1 hab hd ⊢
     have hhead (y : M) : ((u 1, u 0), y) ∈ timeDependentFlowDomain Y ∧
         timeDependentFlowOf Y (u 1) (u 0) y = flowOf (G 0) (A 0 (u 0) - A 0 (u 1)) y := by
-      simpa only [flowOf_zero] using timeDependentFlowOf_eq_of_eq_smul hY
-        (γ := fun r ↦ flowOf (G 0) r y) (G := G 0) (A := A 0) (ρ := ρ 0)
-        (fun w hw ↦ (isMIntegralCurveAt_flowOf (hG 0) ((hab w hw).2.2 y)).hasMFDerivAt)
-        (fun w hw ↦ (hab w hw).1) (fun w hw ↦ congrFun (hab w hw).2.1 _) h1 h0
+      by_cases h : ∃ r ∈ Ioo a b, ρ 0 r ≠ 0
+      · specialize hd h
+        obtain ⟨r, hr, hρ⟩ := h
+        have hG : ContMDiff I I.tangent 1 fun x ↦ (⟨x, G 0 x⟩ : TangentBundle I M) := by
+          have hrY : ContMDiff I I.tangent 1 fun x ↦ (⟨x, Y r x⟩ : TangentBundle I M) :=
+            hY.comp (contMDiff_const.prodMk contMDiff_id)
+          simpa only [(hab r hr).2, Pi.smul_apply, inv_smul_smul₀ hρ] using
+            hrY.const_smul_section (a := (ρ 0 r)⁻¹)
+        simpa only [flowOf_zero] using timeDependentFlowOf_eq_of_eq_smul hY
+          (γ := fun r ↦ flowOf (G 0) r y) (G := G 0) (A := A 0) (ρ := ρ 0)
+          (fun w hw ↦ (isMIntegralCurveAt_flowOf hG (hd w hw y)).hasMFDerivAt)
+          (fun w hw ↦ (hab w hw).1) (fun w hw ↦ congrFun (hab w hw).2 _) h1 h0
+      · push Not at h
+        have hc := isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
+          (fun w hw ↦ (hab w hw).1.differentiableAt.differentiableWithinAt)
+          (fun w hw ↦ (hab w hw).1.deriv.trans (h w hw)) h0 h1
+        have hcurve (w : ℝ) (hw : w ∈ Ioo a b) : HasMFDerivAt 𝓘(ℝ, ℝ) I (fun _ ↦ y) w
+            ((1 : ℝ →L[ℝ] ℝ).smulRight (Y w y)) := by
+          simp only [(hab w hw).2, h w hw, zero_smul, Pi.zero_apply,
+            ContinuousLinearMap.smulRight_zero]
+          exact hasMFDerivAt_const _ _
+        rw [hc, sub_self, flowOf_zero]
+        exact ⟨mem_timeDependentFlowDomain_of_hasMFDerivAt hcurve h1 h0,
+          timeDependentFlowOf_eq_of_hasMFDerivAt hY hcurve h1 h0⟩
     rw [← htail.2, ← (hhead _).2]
     rcases Nat.eq_zero_or_pos k with rfl | hk
     · rw [show Fin.last 1 = 1 from rfl, timeDependentFlowOf_self]

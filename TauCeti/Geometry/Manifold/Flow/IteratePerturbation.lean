@@ -132,10 +132,12 @@ private theorem eventually_not_hasEigenvalue_returnDerivative_of_eqOn [IsManifol
     (hV.contMDiffAt.apply_ne_zero_of_forall_flowOf_ne hT hmin) hnd
   -- Every return of a point of the orbit is a return of `p`, at a multiple `k * T` of the least
   -- period, where the linearized return map is a power of the one at time `T`.
+  have hds (t : ℝ) : (t, flowOf V s p) ∈ flowDomain V :=
+    (mem_flowDomain_flowOf_iff hV (hdom s)).2 (hdom _)
   refine eventually_forall_mem_Ioc_not_hasEigenvalue_returnDerivative hV
-    (fun t _ ↦ (mem_flowDomain_flowOf_iff hV (hdom s)).2 (hdom _)) fun t ht hqt ↦ ?_
-  have hpt := flowOf_eq_self_of_flowOf_flowOf_eq hV hP hp hT.ne' hqt
-  refine exists_not_hasEigenvalue_returnDerivative_flowOf hV (hdom t) hpt
+    (fun t _ ↦ hds t) fun t ht hqt ↦ ?_
+  obtain ⟨htp, hpt⟩ := flowOf_eq_self_of_flowOf_flowOf_eq hV (hds t) hqt
+  refine exists_not_hasEigenvalue_returnDerivative_flowOf hV htp hpt
     ⟨g, hg, hgV, ?_⟩
   obtain ⟨k, hk, rfl⟩ := exists_natCast_mul_eq_of_flowOf_eq hV hT hP hp hmin ht.1 hpt
   rw [returnDerivative_natCast_mul hV hP hp hk, ← hret]

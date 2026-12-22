@@ -376,8 +376,6 @@ Here `σ g` is a time at which the slab, cut at the scale `L = 2 k + 6`, is at t
 private theorem timeDependentFlowOf_windowField_eq_orderedFlowOf
     (hVs : ContMDiff (𝓘(ℝ, E).prod 𝓘(ℝ)) (𝓘(ℝ, E).prod 𝓘(ℝ)).tangent ∞ fun z ↦
       (⟨z, windowField X₀ X₁ G τ C z⟩ : TangentBundle (𝓘(ℝ, E).prod 𝓘(ℝ)) (M × ℝ)))
-    (hG : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
-      fun x ↦ (⟨x, G i x⟩ : TangentBundle 𝓘(ℝ, E) M))
     (hGc : ∀ i, IsCompleteVectorField (G i)) (hC : 0 < C) {σ : Fin (k + 1) → ℝ}
     (hσ : ∀ g, (2 * k + 6) * intervalBaseOrbit C (σ g) = 2 * g + 5 / 2) :
     timeDependentFlowOf (continuationSpaceField C (windowField X₀ X₁ G τ C)) (σ 0)
@@ -390,15 +388,15 @@ private theorem timeDependentFlowOf_windowField_eq_orderedFlowOf
   choose bw hbw using fun i : Fin k ↦ exists_mul_intervalBaseOrbit_eq hC hL
     (c := 2 * (k - i : ℕ) + 11 / 4) (by positivity) (by linarith [(one_le_sub_cast i).2])
   have hmid := timeDependentFlowOf_eq_orderedFlowOf hY
-    (fun i ↦ (hG i).of_le (by simp)) (u := fun j ↦ σ (Fin.rev j))
+    (G := G) (u := fun j ↦ σ (Fin.rev j))
     (A := fun i w ↦ τ i * windowStep (2 * k + 6) (k - i) (intervalBaseOrbit C w))
     (ρ := fun i w ↦ τ i * windowRate C (2 * k + 6) (k - i) (intervalBaseOrbit C w)) fun i ↦ by
       obtain ⟨h₁, h₀⟩ := cast_rev_succ_add_one_and_cast_rev_castSucc i
       refine ⟨aw i, bw i, ⟨lt_of_mul_intervalBaseOrbit_lt hC hL ?_,
         lt_of_mul_intervalBaseOrbit_lt hC hL ?_⟩, ⟨lt_of_mul_intervalBaseOrbit_lt hC hL ?_,
         lt_of_mul_intervalBaseOrbit_lt hC hL ?_⟩, fun w hw ↦
-          ⟨(hasDerivAt_windowStep_intervalBaseOrbit C _ _ w).const_mul _, funext fun x ↦ ?_,
-            fun x ↦ (hGc i).mem_flowDomain _ x⟩⟩
+          ⟨(hasDerivAt_windowStep_intervalBaseOrbit C _ _ w).const_mul _, funext fun x ↦ ?_⟩,
+        fun _ _ _ x ↦ (hGc i).mem_flowDomain _ x⟩
       · rw [haw, hσ]
         linarith
       · rw [hσ, hbw]
@@ -458,7 +456,7 @@ private theorem exists_continuationTransition_windowField_eq
   refine ⟨T₀, T₁, fun x ↦ ?_⟩
   rw [coe_continuationTransition, ← timeDependentFlowOf_trans hYc hY a (σ (Fin.last k)),
     ← timeDependentFlowOf_trans hYc hY a (σ 0), hT₀,
-    timeDependentFlowOf_windowField_eq_orderedFlowOf hVs hG hGc hC hσ, hT₁,
+    timeDependentFlowOf_windowField_eq_orderedFlowOf hVs hGc hC hσ, hT₁,
     orderedFlowDiffeomorph_apply]
 
 end Transition

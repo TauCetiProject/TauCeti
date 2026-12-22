@@ -95,14 +95,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [T2Space M] [IsManifold I ∞ M]
 
 /-- **Flow-box shifts on a manifold.** Let a smooth partial diffeomorphism `φ` onto an open subset
-of the model space carry a `C¹` vector field `v` to the constant field `u`, let `ℓ u = 1` and
+of the model space carry a vector field `v` to the constant field `u`, let `ℓ u = 1` and
 `σ > 0`, let `U ⊆ φ.target` be an open set containing the axis segment `[0, σ] • u`, and `V` an
 open set containing the open segment `(0, σ) • u`. There is a family `W x : E →L[ℝ] T_x M` such that
 every `x ↦ W x w` is a smooth vector field, `W` vanishes outside a compact subset of
 `φ⁻¹ (U ∩ V)`, and for all small `w` and `z` the time-`σ` map of `v + W · w` carries `φ⁻¹ z` to
 `φ⁻¹ (z + σ • u + (w - ℓ w • u))`. -/
 theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpace I x}
-    (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (φ : PartialDiffeomorph I 𝓘(ℝ, E) M E ∞) {u : E}
     (hφv : ∀ y ∈ φ.source, mfderiv I 𝓘(ℝ, E) φ y (v y) = u) {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
     {σ : ℝ} (hσ : 0 < σ) {U V : Set E} (hU : IsOpen U) (hUφ : U ⊆ φ.target)
@@ -146,8 +145,14 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add {v : (x : M) → TangentSpa
   have hF : CMDiff 1 (fun x : E ↦ (⟨x, u + Z x w⟩ : TangentBundle 𝓘(ℝ, E) E)) :=
     contMDiff_vectorSpace_iff_contDiff.2
       ((contDiff_const.add (hZ.clm_apply contDiff_const)).of_le (by simp))
+  have hv : ContMDiffOn I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) φ.source := by
+    refine (φ.symm.contMDiffOn_coordinateVectorField (m := 1) (by simp) u).congr fun x hx ↦ ?_
+    have heq : v x = φ.symm.coordinateVectorField u x :=
+      (φ.isInvertible_mfderiv (by simp) hx).bijective.1
+        ((hφv x hx).trans (φ.symm.mfderiv_symm_coordinateVectorField (by simp) u hx).symm)
+    rw [heq]
   obtain ⟨hdom, heq⟩ := φ.flowOf_eq_symm_flowOf (by simp) (X := fun x ↦ v x + W x w)
-    (hv.add_section ((hW w).of_le (by simp))).contMDiffOn hF (fun x hx ↦ by
+    (hv.add_section ((hW w).of_le (by simp)).contMDiffOn) hF (fun x hx ↦ by
       rw [map_add, hφv x hx, hWφ x hx w]
       -- The tangent spaces of `E` are definitionally `E`, so the sums agree by `rfl`.
       rfl) (φ.map_target hzt) (by rw [φ.right_inv hzt]; exact hE_dom)
@@ -245,7 +250,7 @@ theorem exists_linearMap_flowOf_add_eq_flowOf_add_sub {v : (x : M) → TangentSp
     (fun τ hτ ↦ (hrO (hball τ (Ioo_subset_Icc_self hτ))).1)
     fun τ hτ ↦ (hv_axis τ (Ioo_subset_Icc_self hτ)).2
   obtain ⟨W, hW, ⟨K, hKUV, hK, hWK⟩, δ₁, hδ₁, hshift⟩ :=
-    exists_linearMap_flowOf_add_symm_eq_symm_add hv1 φ hφv hℓ hσ isOpen_ball
+    exists_linearMap_flowOf_add_symm_eq_symm_add φ hφv hℓ hσ isOpen_ball
       (fun z hz ↦ (hrO hz).1) hball hV hσV
   obtain ⟨ε, hε, hεy⟩ := exists_pos_forall_flowOf_symm_add_smul_mem_compl hv1 φ hK.isClosed
     hσ.le hσT.le hP (fun z hz ↦ (hrO hz).1) hball (hv_axis σ ⟨hσ.le, le_rfl⟩).2

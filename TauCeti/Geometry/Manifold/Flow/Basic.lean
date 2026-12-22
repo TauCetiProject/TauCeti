@@ -9,9 +9,9 @@ public import Mathlib.Topology.Homotopy.Contractible
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.RegularValue
+import Mathlib.Algebra.Order.Interval.Set.Group
 import TauCeti.Dynamics.Flow.PeriodBound
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
-import TauCeti.Order.Interval.Set.Piecewise
 
 /-!
 # The maximal flow of a vector field
@@ -309,24 +309,22 @@ private theorem nonneg_mem_flowDomain_of_transfer {v : (x : M) → TangentSpace 
       have hn₀ : 0 ≤ n * (w - u) := mul_nonneg (by positivity) (sub_nonneg.2 huw.le)
       obtain ⟨δ, l, r, hδ, hδ₀, h0, hn, -⟩ :=
         exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 (h _ hn₀ ih))
-      obtain ⟨c, hac, hcu⟩ := exists_between hu.1
-      obtain ⟨d, hnd, hdr⟩ := exists_between hn.2
-      have hd := hn₀.trans_lt hnd
       let ε := fun s ↦ if s ≤ w then γ s else δ (s + -w)
-      have hleft : IsMIntegralCurveOn ε v (Icc c w) :=
-        (hγ.mono (Icc_subset_Ioo hac hw.2)).congr fun _ hs ↦ ite_eq_left hs.2
-      have hright : IsMIntegralCurveOn ε v (Icc w (w + d)) := by
-        refine ((hδ.comp_add (-w)).mono ?_).congr ?_
-        · rintro s ⟨hs, hs'⟩
-          change s + -w ∈ Ioo l r
-          constructor <;> linarith [h0.1]
-        · exact (eqOn_ite_le_Ici (f := γ) (g := fun s ↦ δ (s + -w))
-            (by simp [hδ₀])).mono Icc_subset_Ici_self
-      have hfull := hleft.union_of_isClosed hright isClosed_Icc isClosed_Icc
-      rw [Icc_union_Icc_eq_Icc (hcu.trans huw).le (le_add_of_nonneg_right hd.le)] at hfull
-      have hs := (hfull.mono Ioo_subset_Icc_self).sub_mem_maximalIntegralCurveInterval
-        (t := u) (u := w + n * (w - u)) ⟨hcu, huw.trans (lt_add_of_pos_right w hd)⟩
-        ⟨(hcu.trans huw).trans_le (le_add_of_nonneg_right hn₀), add_lt_add_right hnd w⟩
+      have hfull : IsMIntegralCurveOn ε v (Ioo a (w + r)) := by
+        intro s hs
+        apply HasMFDerivAt.hasMFDerivWithinAt
+        apply Manifold.hasMFDerivAt_if_le (c := w) (f := γ) (g := δ ∘ (· + -w))
+          (L := fun _ p ↦ (1 : ℝ →L[ℝ] ℝ).smulRight (v p))
+        · simp [hδ₀]
+        · intro hsw
+          exact (hγ.isMIntegralCurveAt (Ioo_mem_nhds hs.1 (hsw.trans_lt hw.2))).hasMFDerivAt
+        · intro hws
+          apply ((hδ.comp_add (-w)).isMIntegralCurveAt _).hasMFDerivAt
+          exact (continuousAt_id.add continuousAt_const)
+            (Ioo_mem_nhds (by dsimp; linarith [h0.1]) (by dsimp; linarith [hs.2]))
+      have hs := hfull.sub_mem_maximalIntegralCurveInterval
+        (t := u) (u := w + n * (w - u)) ⟨hu.1, huw.trans (lt_add_of_pos_right w h0.2)⟩
+        ⟨hw.1.trans_le (le_add_of_nonneg_right hn₀), add_lt_add_right hn.2 w⟩
       rw [mem_flowDomain, Nat.cast_succ, add_one_mul, show n * (w - u) + (w - u) =
         w + n * (w - u) - u by ring]
       simpa only [ε, ite_eq_left huw.le] using hs
@@ -349,11 +347,11 @@ theorem mem_flowDomain_of_mem_iff_flowOf {v : (x : M) → TangentSpace I x} {s :
     rcases le_total 0 t with ht | ht
     · exact nonneg_mem_flowDomain_of_transfer hγ hu hw huw (fun r _ ↦ (heq r).mp) ht
     have hrev : IsMIntegralCurveOn (fun r ↦ γ (-r)) (-v) (Ioo (-b) (-a)) :=
-      hγ.comp_neg.mono fun r hr ↦ ⟨neg_lt_neg_iff.mp (by simpa using hr.2),
-        neg_lt_neg_iff.mp (by simpa using hr.1)⟩
+      by simpa only [Set.neg_Ioo] using hγ.comp_neg
     apply (heq t).mpr
     have hneg := nonneg_mem_flowDomain_of_transfer hrev
-      ⟨neg_lt_neg hw.2, neg_lt_neg hw.1⟩ ⟨neg_lt_neg hu.2, neg_lt_neg hu.1⟩
+      (by simpa only [Set.neg_mem_Ioo_iff, neg_neg] using hw)
+      (by simpa only [Set.neg_mem_Ioo_iff, neg_neg] using hu)
       (neg_lt_neg huw) (fun r _ ↦ by simpa only [neg_neg, mem_flowDomain_neg_iff] using
         (heq (-r)).mpr) (neg_nonneg.2 ht)
     simpa only [neg_neg, mem_flowDomain_neg_iff] using hneg
@@ -570,20 +568,6 @@ theorem range_flowOf_eq_of_flowOf_eq
     simpa only [flowOf_neg_flowOf hv hs] using h (neg_mem_flowDomain_flowOf hs)
   · rw [flowOf_of_notMem hs]
 
-/-- If `x` returns to itself at time `t`, it does so at every natural multiple of `t`. -/
-theorem flowOf_natCast_mul_of_flowOf_eq
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
-    (ht : (t, x) ∈ flowDomain v) (hx : flowOf v t x = x) (k : ℕ) :
-    ((k : ℝ) * t, x) ∈ flowDomain v ∧ flowOf v ((k : ℝ) * t) x = x := by
-  induction k with
-  | zero =>
-    simpa only [Nat.cast_zero, zero_mul] using ⟨mem_flowDomain_zero_of_mem ht, flowOf_zero v x⟩
-  | succ k ih =>
-    obtain ⟨hk, hkx⟩ := ih
-    obtain ⟨hmem, heq⟩ := flowOf_add hv hk (t := t) (by rwa [hkx])
-    rw [hkx, hx] at heq
-    simpa only [Nat.cast_succ, add_one_mul] using ⟨hmem, heq.symm⟩
-
 /-- If `x` returns to itself at a time `s` in its flow domain, then so does `flowOf v t x` for
 every time `t`. When `s ≠ 0`, the trajectory through `x` is defined for all real time; when
 `s = 0` and `(t, x) ∉ flowDomain v`, the junk value is `x`. -/
@@ -600,6 +584,16 @@ theorem flowOf_flowOf_of_flowOf_eq
   · rw [flowOf_of_notMem ht]
     exact ⟨hs, hx⟩
 
+/-- A return in the flow domain of a point of a trajectory is a return of the initial point.
+If `s` is outside the flow domain, the selected point already equals the initial point. -/
+theorem flowOf_eq_self_of_flowOf_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {s t : ℝ} {p : M}
+    (ht : (t, flowOf v s p) ∈ flowDomain v) (h : flowOf v t (flowOf v s p) = flowOf v s p) :
+    (t, p) ∈ flowDomain v ∧ flowOf v t p = p := by
+  by_cases hs : (s, p) ∈ flowDomain v
+  · simpa only [flowOf_neg_flowOf hv hs] using flowOf_flowOf_of_flowOf_eq hv ht h (t := -s)
+  · simpa only [flowOf_of_notMem hs] using And.intro ht h
+
 /-- If `x` returns to itself at a time `s` in its flow domain, its trajectory is `s`-periodic. -/
 theorem periodic_flowOf_of_flowOf_eq
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {s : ℝ} {x : M}
@@ -612,6 +606,16 @@ theorem periodic_flowOf_of_flowOf_eq
   · rcases eq_or_ne s 0 with rfl | hs0
     · rw [add_zero]
     · exact absurd (mem_flowDomain_of_flowOf_eq_of_ne_zero hs hx hs0 t) ht
+
+/-- If `x` returns to itself at time `t`, it does so at every natural multiple of `t`. -/
+theorem flowOf_natCast_mul_of_flowOf_eq
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
+    (ht : (t, x) ∈ flowDomain v) (hx : flowOf v t x = x) (k : ℕ) :
+    ((k : ℝ) * t, x) ∈ flowDomain v ∧ flowOf v ((k : ℝ) * t) x = x := by
+  rcases eq_or_ne t 0 with rfl | ht₀
+  · simpa only [mul_zero] using And.intro ht hx
+  refine ⟨mem_flowDomain_of_flowOf_eq_of_ne_zero ht hx ht₀ _, ?_⟩
+  exact ((periodic_flowOf_of_flowOf_eq hv ht hx).nat_mul_eq k).trans (flowOf_zero v x)
 
 /-- A closed orbit that stays in a set `K` up to a positive return time stays in `K` at all
 times. -/

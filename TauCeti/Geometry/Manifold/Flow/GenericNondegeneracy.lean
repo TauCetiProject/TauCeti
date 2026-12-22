@@ -361,10 +361,10 @@ private theorem isNondegenerateReturn_flowOf_of_eq {Y : (x : M) → TangentSpace
   have htraj := flowOf_eq_of_forall_mem_Icc_eq hX (fun _ _ ↦ hY _) hτ hτD hτper
     (fun s _ ↦ hagree s)
   have hYx (u : ℝ) : (u, x) ∈ flowDomain Y := (htraj u).1
-  have hYτ : flowOf Y τ x = x := (htraj τ).2.trans hτper
-  have hyper := flowOf_eq_self_of_flowOf_flowOf_eq hY (hYx τ) hYτ hτ.ne' hper
+  obtain ⟨ht, hyper⟩ := flowOf_eq_self_of_flowOf_flowOf_eq hY
+    ((mem_flowDomain_flowOf_iff hY (hYx r)).mpr (hYx _)) hper
   obtain ⟨g, hg, hgv⟩ := exists_contMDiffAt_mvfderiv_ne_zero (I := I) hvx 1
-  exact exists_not_hasEigenvalue_returnDerivative_flowOf hY (hYx t) hyper
+  exact exists_not_hasEigenvalue_returnDerivative_flowOf hY ht hyper
     ⟨g, hg, hgv, hnd hyper g hg hgv⟩
 
 /-- **Persistence away from the degenerate closed orbits.** Let `v` be a `C¹` family of vector
