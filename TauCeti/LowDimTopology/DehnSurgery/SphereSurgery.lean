@@ -190,15 +190,6 @@ open scoped ComplexConjugate
 
 /-! ### Reflecting the meridian disc before Dehn filling -/
 
--- The unchanged first factor and complete second factor are evaluated once for all pieces.
-private theorem refl_prodCongr_apply {A B C : Type*}
-    [TopologicalSpace A] [TopologicalSpace B] [TopologicalSpace C]
-    (e : B ≃ₜ C) (p : A × B) :
-    (Homeomorph.refl A).prodCongr e p = (p.1, e p.2) := by
-  apply Prod.ext
-  · simp only [Homeomorph.coe_prodCongr, Prod.map_fst, Homeomorph.refl_apply, id]
-  · simp only [Homeomorph.coe_prodCongr, Prod.map_snd]
-
 private noncomputable def conjDiscTube :=
   (Homeomorph.refl (sphere (0 : ℂ) 1)).prodCongr
     Complex.conjLIE.unitClosedBallIsometryEquiv.toHomeomorph
@@ -215,8 +206,7 @@ private noncomputable def conjDiscSeam :=
 private theorem conjDiscTube_apply (p : sphere (0 : ℂ) 1 × closedBall (0 : ℂ) 1) :
     conjDiscTube p = (p.1, ⟨conj (p.2 : ℂ), by
       simpa only [mem_closedBall_zero_iff, Complex.norm_conj] using p.2.property⟩) := by
-  refine (refl_prodCongr_apply
-    Complex.conjLIE.unitClosedBallIsometryEquiv.toHomeomorph p).trans ?_
+  rw [conjDiscTube, Homeomorph.coe_prodCongr, Prod.map_apply', Homeomorph.refl_apply]
   exact congrArg (Prod.mk p.1) (Subtype.ext (by
     simp only [IsometryEquiv.coe_toHomeomorph,
       LinearIsometryEquiv.coe_unitClosedBallIsometryEquiv_apply, Complex.conjLIE_apply]))
@@ -228,8 +218,7 @@ private theorem conjSphere_prodCongr_apply {A : Type*} [TopologicalSpace A]
         Complex.conjLIE.unitSphereIsometryEquiv.toHomeomorph p =
       (p.1, ⟨conj (p.2 : ℂ), by
         simpa only [mem_sphere_zero_iff_norm, Complex.norm_conj] using p.2.property⟩) := by
-  refine (refl_prodCongr_apply
-    Complex.conjLIE.unitSphereIsometryEquiv.toHomeomorph p).trans ?_
+  rw [Homeomorph.coe_prodCongr, Prod.map_apply', Homeomorph.refl_apply]
   exact congrArg (Prod.mk p.1) (Subtype.ext (by
     simp only [IsometryEquiv.coe_toHomeomorph,
       LinearIsometryEquiv.coe_unitSphereIsometryEquiv_apply, Complex.conjLIE_apply]))
