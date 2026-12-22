@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericalClassGroup
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Basic
-import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.Chow.DivisorClass
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Restriction
@@ -82,31 +81,28 @@ private lemma classIntersectionNumber_eq_zero_of_numericallyTrivial
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have hX₂ : topologicalKrullDim X = ((2 : ℕ) : WithBot ℕ∞) := by exact_mod_cast hX
   -- The pairing with each prime divisor `closure {η}` is the degree of `t` on it, which vanishes.
-  have hprime (η : CodimensionOnePoint X) : classIntersectionNumber k X t
-      (LineBundleClass.mk
-        (isEffectiveCartier_vanishingIdeal_closure_singleton η.property).toInvertibleSheaf)⁻¹ =
-      0 := by
+  have hprime (η : CodimensionOnePoint X) :
+      classIntersectionNumber k X t (LineBundleClass.primeDivisorClass η) = 0 := by
     let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
     have hη : (η : X) ∈ pointsOfDimension X 1 := by
       simpa using (coheight_eq_one_iff_mem_pointsOfDimension k hX₂).1 η.property
     have hC : topologicalKrullDim I.subscheme = 1 := by
       exact_mod_cast topologicalKrullDim_subscheme_vanishingIdeal_closure_of_mem_pointsOfDimension
         (d := 1) hη
-    rw [classIntersectionNumber_comm,
+    rw [LineBundleClass.primeDivisorClass_def, classIntersectionNumber_comm,
       classIntersectionNumber_inv_mk_toInvertibleSheaf k I _ hC.le]
     exact ht.intersectionNumber_eq_zero I.subschemeι (over_eq_subschemeι_comp I) hC
-  -- Hence the pairing with `t` vanishes on the classes of all Weil divisors.
-  let f : SchemeWeilDivisor X →+ ℤ :=
-    (classIntersectionForm k hX.le (Additive.ofMul t)).toAddMonoidHom.comp
-      (Scheme.CartierDivisor.weilToLineBundleClassHom X)
-  have hf : f = 0 := Finsupp.addHom_ext fun η n ↦ by
-    simp only [f, AddMonoidHom.coe_comp, Function.comp_apply,
-      Scheme.CartierDivisor.weilToLineBundleClassHom_single, map_zsmul,
-      LinearMap.toAddMonoidHom_coe, classIntersectionForm_apply, toMul_ofMul, hprime η, smul_zero,
-      zero_apply]
-  obtain ⟨D, hD⟩ := Scheme.CartierDivisor.weilToLineBundleClassHom_surjective
-    (X := X) (Additive.ofMul c)
-  simpa [f, hD] using DFunLike.congr_fun hf D
+  -- Hence the pairing with `t` vanishes on the subgroup they generate, which is everything.
+  have hc : c ∈ Subgroup.closure (Set.range (LineBundleClass.primeDivisorClass (X := X))) := by
+    rw [LineBundleClass.closure_range_primeDivisorClass]
+    trivial
+  induction hc using Subgroup.closure_induction with
+  | mem _ h =>
+    obtain ⟨η, rfl⟩ := h
+    exact hprime η
+  | one => exact classIntersectionNumber_one_right t
+  | mul a b _ _ ha hb => rw [classIntersectionNumber_mul_right k hX.le, ha, hb, add_zero]
+  | inv a _ ha => rw [classIntersectionNumber_inv_right k hX.le, ha, neg_zero]
 
 /-- **Numerical equivalence on a surface is tested on curves.** On an integral proper scheme
 of dimension two over `k` whose local rings are unique factorization domains, two line-bundle
