@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import TauCeti.Order.CompactlyGenerated
 
 /-!
@@ -199,7 +200,7 @@ theorem Module.Finite.of_fg_range_of_fg_ker {R M P : Type*} [Semiring R]
     obtain ⟨y, hy, hyx⟩ := Submodule.mem_map.mp
       (show f x ∈ S.map f by rw [hmap]; exact LinearMap.mem_range_self f x)
     exact Submodule.mem_sup.mpr
-      ⟨y, hy, x - y, (f.toAddMonoidHom.sub_mem_ker_iff).2 hyx.symm, add_sub_cancel _ _⟩
+      ⟨y, hy, x - y, f.sub_mem_ker_iff_eq.mpr hyx.symm, add_sub_cancel _ _⟩
   exact ⟨htop ▸ hS.sup hk⟩
 
 /-- If an `R`-submodule and its quotient are finite over a compatible scalar semiring `A`,

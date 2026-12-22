@@ -13,6 +13,7 @@ public import TauCeti.LinearAlgebra.Dimension.RankNullity
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Exact sequences of linear maps
@@ -217,21 +218,23 @@ theorem lcomp_of_surjective {R T M₁ M₂ M₃ : Type*} (Q : Type*) [Semiring R
   refine ⟨fun hh ↦ ?_, fun ⟨y, hy⟩ ↦ ?_⟩
   · -- Pick a set-theoretic section `s` of `g`; `h ∘ s` is independent of the choice and linear.
     let s : M₃ → M₂ := Function.surjInv surj
-    have hgs (z : M₃) : g (s z) = z := Function.surjInv_eq surj z
+    have hker : LinearMap.ker g ≤ LinearMap.ker h := by
+      rw [exac.linearMap_ker_eq]
+      exact LinearMap.range_le_ker_iff.mpr hh
     have hinv (x : M₂) : h (s (g x)) = h x := by
-      have hg0 : g (s (g x) - x) = 0 :=
-        (g.toAddMonoidHom.sub_mem_ker_iff).2 (hgs (g x))
-      obtain ⟨m₁, hm₁⟩ := (exac _).1 hg0
-      have hfm : h (f m₁) = 0 := LinearMap.congr_fun hh m₁
-      calc h (s (g x)) = h (x + (s (g x) - x)) := by rw [add_sub_cancel]
-        _ = h x + h (f m₁) := by rw [map_add, hm₁]
-        _ = h x := by rw [hfm, add_zero]
+      apply h.sub_mem_ker_iff_eq.mp
+      exact hker (g.sub_mem_ker_iff_eq.mpr (Function.surjInv_eq surj (g x)))
     refine ⟨{
       toFun := fun z ↦ h (s z)
       map_add' := fun z₁ z₂ ↦ by
-        rw [← hgs z₁, ← hgs z₂, ← map_add, hinv, map_add, hinv, hinv]
+        obtain ⟨x₁, rfl⟩ := surj z₁
+        obtain ⟨x₂, rfl⟩ := surj z₂
+        rw [← map_add g]
+        simp only [hinv, map_add h]
       map_smul' := fun r z ↦ by
-        rw [← hgs z, ← map_smul, hinv, map_smul, RingHom.id_apply, hinv] },
+        obtain ⟨x, rfl⟩ := surj z
+        rw [← map_smul g]
+        simp only [hinv, map_smul h, RingHom.id_apply] },
       LinearMap.ext hinv⟩
   · rw [← hy, LinearMap.comp_assoc, exac.linearMap_comp_eq_zero, LinearMap.comp_zero y]
 
@@ -279,9 +282,11 @@ theorem surjective_coprod {R : Type*} [Semiring R] {M₁ M M₂ : Type*} [AddCom
     Function.Surjective ((f ∘ₗ π₁).coprod σ) := by
   intro m
   obtain ⟨y, hy⟩ := hπ₂ (g m)
-  have hsub : g (m - σ y) = 0 :=
-    (g.toAddMonoidHom.sub_mem_ker_iff).2 ((LinearMap.congr_fun hσ y).trans hy).symm
-  obtain ⟨m₁, hm₁⟩ := (hfg (m - σ y)).mp hsub
+  have hsub : m - σ y ∈ LinearMap.range f := by
+    rw [← hfg.linearMap_ker_eq, g.sub_mem_ker_iff_eq]
+    rw [← LinearMap.comp_apply g σ, hσ]
+    exact hy.symm
+  obtain ⟨m₁, hm₁⟩ := LinearMap.mem_range.mp hsub
   obtain ⟨x, rfl⟩ := hπ₁ m₁
   exact ⟨(x, y), by simp [hm₁]⟩
 
