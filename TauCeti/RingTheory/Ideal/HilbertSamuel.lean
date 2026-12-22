@@ -19,8 +19,8 @@ import TauCeti.Algebra.Polynomial.Eval.Infinity
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Polynomial.Basic
+import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.Filtration.AssociatedGraded
-import TauCeti.RingTheory.Ideal.ArtinRees
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
@@ -461,9 +461,8 @@ theorem hilbertSamuelPoly_eq_zero_iff (hI : I.FG)
     rw [Module.length_eq_zero_iff, Submodule.Quotient.subsingleton_iff] at h0
     exact eq_top_iff.mpr (h0.ge.trans (Submodule.smul_mono_left (I.pow_le_self n.succ_ne_zero)))
   · have hpow (k : ℕ) : I ^ k • (⊤ : Submodule R M) = ⊤ := by
-      induction k with
-      | zero => rw [pow_zero, one_smul]
-      | succ k ih => rw [pow_succ, Submodule.mul_smul, h, ih]
+      rw [← bot_sup_eq (I ^ k • (⊤ : Submodule R M))]
+      exact Submodule.sup_pow_smul_top_eq_top (by rwa [bot_sup_eq]) k
     exact (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ by simp [hpow])).symm
 
 /-! ### The Hilbert–Samuel multiplicity -/
@@ -593,7 +592,7 @@ private theorem exists_eventually_hilbertSamuelPoly_sub [IsNoetherianRing R] [Mo
   have hI : I.FG := IsNoetherian.noetherian I
   have hc := I.eventually_eval_hilbertSamuelPoly_sub N hI hM
   have hN := I.isFiniteLength_submodule_quotient_smul_top N hM
-  obtain ⟨k, hk⟩ := I.exists_comap_subtype_pow_add_smul_top_le N
+  obtain ⟨k, hk⟩ := AdicCompletion.exists_comap_pow_add_smul_top_le I N.injective_subtype
   refine ⟨?_, k, ?_⟩
   · -- The image of `N` in `M / I ^ (n + 1) M` is a quotient of `N / I ^ (n + 1) N`.
     filter_upwards [hc, I.eventually_eval_hilbertSamuelPoly hI hN] with n hn hn'

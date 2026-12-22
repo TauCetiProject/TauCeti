@@ -14,7 +14,7 @@ import Mathlib.LinearAlgebra.Quotient.Pi
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Finiteness.Ideal
 import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.RingTheory.Ideal.ArtinRees
+import TauCeti.RingTheory.AdicCompletion.Exactness
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Operations.Pi
 import TauCeti.RingTheory.Length
@@ -260,7 +260,7 @@ theorem isFiniteLength_quotient_pow_smul_top (I : Ideal R) (hI : I.FG)
 theorem isFiniteLength_submodule_quotient_smul_top [IsNoetherianRing R] [Module.Finite R M]
     (I : Ideal R) (N : Submodule R M) (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
     IsFiniteLength R (↥N ⧸ (I • (⊤ : Submodule R N))) := by
-  obtain ⟨k, hk⟩ := I.exists_comap_subtype_pow_add_smul_top_le N
+  obtain ⟨k, hk⟩ := AdicCompletion.exists_comap_pow_add_smul_top_le I N.injective_subtype
   have hfin := (I ^ (1 + k)).isFiniteLength_quotient_comap_subtype_smul_top N
     (I.isFiniteLength_quotient_pow_smul_top (IsNoetherian.noetherian I) hM (1 + k))
   rw [← Module.length_ne_top_iff] at hfin ⊢
