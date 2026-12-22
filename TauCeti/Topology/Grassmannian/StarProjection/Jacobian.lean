@@ -111,8 +111,8 @@ theorem jacobian_le_norm_pow (L : E →L[ℝ] F) (P : grassmannian ℝ E k) :
     (mul_le_of_le_one_right (norm_nonneg _) (Submodule.norm_subtypeL_le _))
   have hLA : L.toLinearMap.domRestrict (P : E →L[ℝ] E).range = A.toLinearMap := by ext; simp [A]
   calc jacobian L P = A.normDet := by rw [jacobian_def, hLA]
-    _ ≤ ‖A‖ ^ k := finrank_range P.property ▸ A.normDet_le_norm_pow
-    _ ≤ ‖L‖ ^ k := pow_le_pow_left₀ (norm_nonneg _) hA k
+    _ ≤ ‖A‖ ^ k := by simpa only [finrank_range P.property] using A.normDet_le_norm_pow
+    _ ≤ ‖L‖ ^ k := pow_le_pow_left₀ (norm_nonneg A) hA k
 
 omit [FiniteDimensional ℝ G] in
 /-- **Chain rule**: `J_S (M ∘ L) = J_{L S} M · J_S L`, where `Q` is the point of `G(F, k)` with
