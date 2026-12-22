@@ -44,8 +44,9 @@ morphism.
   after evaluation, and `CategoryTheory.ExactPairing.leftHom_ext` and
   `CategoryTheory.ExactPairing.rightDualHom_ext`: morphisms out of the left or the right member
   of an exact pairing agree once they agree after coevaluation;
-* `CategoryTheory.ExactPairing.tensor_evaluation_eq_comp`: the evaluation of a tensor product
-  pairing, written out as a composite;
+* `CategoryTheory.ExactPairing.tensor_evaluation_eq_comp` and
+  `CategoryTheory.ExactPairing.tensor_coevaluation_eq_comp`: the evaluation and coevaluation of a
+  tensor product pairing, written out as composites;
 * `CategoryTheory.leftAdjointMate_rightAdjointMate` and
   `CategoryTheory.rightAdjointMate_leftAdjointMate`: taking the opposite-handed mate recovers the
   original morphism, so `CategoryTheory.rightAdjointMate_injective`;
@@ -162,6 +163,15 @@ theorem tensor_evaluation_eq_comp {X₁ X₂ Y₁ Y₂ : C} [ExactPairing X₁ Y
     ε_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁) = (α_ _ _ _).hom ≫ Y₂ ◁ (α_ _ _ _).inv ≫
       Y₂ ◁ ε_ X₁ Y₁ ▷ X₂ ≫ Y₂ ◁ (λ_ X₂).hom ≫ ε_ X₂ Y₂ := by
   simp [tensor_evaluation, monoidalComp]
+
+/-- The coevaluation of the tensor product pairing of `(X₁, Y₁)` and `(X₂, Y₂)`, written out as a
+composite: the coevaluation of `(X₁, Y₁)`, a right unitor, the coevaluation of `(X₂, Y₂)`
+whiskered on both sides, and associators. -/
+theorem tensor_coevaluation_eq_comp {X₁ X₂ Y₁ Y₂ : C} [ExactPairing X₁ Y₁]
+    [ExactPairing X₂ Y₂] :
+    η_ (X₁ ⊗ X₂) (Y₂ ⊗ Y₁) = η_ X₁ Y₁ ≫ (ρ_ X₁).inv ▷ Y₁ ≫ (X₁ ◁ η_ X₂ Y₂) ▷ Y₁ ≫
+      (α_ _ _ _).inv ▷ Y₁ ≫ (α_ _ _ _).hom := by
+  simp [tensor_coevaluation, monoidalComp]
 
 /-- The right adjoint mate `Y' ⟶ X'` of `f : X ⟶ Y`, with respect to explicitly given exact
 pairings `(X, X')` and `(Y, Y')`: Mathlib's `CategoryTheory.rightAdjointMate` with the given
