@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 public import TauCeti.RepresentationTheory.Continuous.TopRep.Limits
 public import TauCeti.RepresentationTheory.Continuous.Invariants
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Basic
@@ -15,11 +14,11 @@ public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 # Continuous cochains into inverse limits
 
 Over any topological group, the canonical homogeneous continuous cochain functor preserves
-limits of diagrams whose object type is small in the group universe, with no restriction on
-the morphism universe. In particular, continuous cochains into an inverse limit
-are the inverse limit of continuous cochains, with the comparison commuting with projections
-and differentials. The instance
-`continuousCochainsFunctorCompForget_preservesLimitsOfSize` gives the same preservation after
+limits of diagrams whose object type is small in the carrier universe `max v w` of its
+representations, with no restriction on the morphism universe. In particular, continuous
+cochains into an inverse limit are the inverse limit of continuous cochains, with the comparison
+commuting with projections and differentials. The instance
+`homogeneousCochainsFunctorCompForget_preservesLimitsOfSize` gives the same preservation after
 forgetting the cochain topologies, under the same size bound.
 Use `CategoryTheory.Limits.preservesLimitIso` for the comparison and
 `CategoryTheory.Limits.preservesLimitIso_hom_π` for its projections.
@@ -63,71 +62,49 @@ instance resolutionFunctor_preservesLimitsOfSize [UnivLE.{t₂, max v w}] (n : �
     have e : resolutionFunctor R G n ⋙ coind₁Functor R G ≅
         resolutionFunctor R G (n + 1) :=
       NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
-        let g := _root_.ContinuousCohomology.resolutionMap (ContinuousMonoidHom.id G) f n
-        -- Expose the map of the coinduction abbrev and the successor resolution map.
-        change ofHom (ContRepresentation.coind₁Map g.hom) ≫ 𝟙 _ =
-          𝟙 _ ≫ ofHom (ContRepresentation.coind₁ResMap (ContinuousMonoidHom.id G) g.hom)
-        simp only [Category.comp_id, Category.id_comp]
-        exact (congrArg ofHom (ContRepresentation.coind₁ResMap_id _)).symm)
+        -- The successor resolution map is the coinduction of the previous one, by definition.
+        exact (Category.comp_id _).trans (Category.id_comp _).symm)
     exact preservesLimits_of_natIso e
 
 end TopRep
 
 namespace TauCeti.ContinuousCohomology
 
+open _root_.ContinuousCohomology (homogeneousCochainsFunctor)
+
 variable (R : Type u) [Ring R] [TopologicalSpace R]
   (G : Type v) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- Degree `n` homogeneous continuous cochains are the invariants of degree `n + 1` of the
-coinduced resolution. The component objects are definitionally equal. -/
-def resolutionFunctorCompInvariantsIso (n : ℕ) :
-    resolutionFunctor R G (n + 1) ⋙ invariantsFunctor R G ≅
-      continuousCochainsFunctor R G ⋙ HomologicalComplex.eval _ _ n :=
-  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun f ↦ by
-    -- Expose the common degree component so simplification can compute the cochain map.
-    change (invariantsFunctor R G).map ((resolutionFunctor R G (n + 1)).map f) ≫ 𝟙 _ =
-      𝟙 _ ≫ ((continuousCochainsFunctor R G).map f).f n
-    simp only [resolutionFunctor_map, continuousCochainsFunctor_map,
-      ← mapHomologicalComplex_map_shiftedResolutionMap,
-      Functor.mapHomologicalComplex_map_f, shiftedResolutionMap_f]
-    exact (Category.comp_id _).trans (Category.id_comp _).symm)
-
--- The component equations are named rewrites because simplifying their identities across the
--- definitionally equal carriers prevents generic iso cancellation in importing modules.
-/-- The degree comparison acts as the identity on the common invariant-vector module. -/
-theorem resolutionFunctorCompInvariantsIso_hom_app (n : ℕ) (X : TopRep R G) :
-    (resolutionFunctorCompInvariantsIso R G n).hom.app X = 𝟙 _ := (rfl)
-
-/-- The inverse degree comparison acts as the identity on the common invariant-vector module. -/
-theorem resolutionFunctorCompInvariantsIso_inv_app (n : ℕ) (X : TopRep R G) :
-    (resolutionFunctorCompInvariantsIso R G n).inv.app X = 𝟙 _ := (rfl)
-
 /-- Canonical homogeneous continuous cochains preserve limits of diagrams whose object type
-is small in the group universe, with no restriction on the morphism universe. -/
-instance continuousCochainsFunctor_preservesLimitsOfSize [UnivLE.{w₂, v}] :
-    PreservesLimitsOfSize.{w₁, w₂} (continuousCochainsFunctor R G) where
-  preservesLimitsOfShape {_J} _ := HomologicalComplex.preservesLimitsOfShape_of_eval _ fun n ↦
-    preservesLimitsOfShape_of_natIso (resolutionFunctorCompInvariantsIso R G n)
+is small in the carrier universe `max v w`, with no restriction on the morphism universe. -/
+instance homogeneousCochainsFunctor_preservesLimitsOfSize [UnivLE.{w₂, max v w}] :
+    PreservesLimitsOfSize.{w₁, w₂} (homogeneousCochainsFunctor.{u, v, w} R G) where
+  preservesLimitsOfShape {J} _ := HomologicalComplex.preservesLimitsOfShape_of_eval _ fun n ↦ by
+    -- Degree `n` of the cochains is, by definition, the invariants of degree `n + 1` of the
+    -- coinduced resolution.
+    change PreservesLimitsOfShape J (resolutionFunctor R G (n + 1) ⋙ invariantsFunctor R G)
+    infer_instance
 
 /-- Canonical homogeneous continuous cochains preserve small limits. -/
-instance continuousCochainsFunctor_preservesLimits :
-    PreservesLimits (continuousCochainsFunctor R G) :=
-  continuousCochainsFunctor_preservesLimitsOfSize R G
+instance homogeneousCochainsFunctor_preservesLimits :
+    PreservesLimits (homogeneousCochainsFunctor.{u, v, w} R G) :=
+  homogeneousCochainsFunctor_preservesLimitsOfSize R G
 
 /-- After forgetting their topologies, continuous cochains preserve limits of diagrams whose
-object type is small in the group universe, with no restriction on the morphism universe. -/
-instance continuousCochainsFunctorCompForget_preservesLimitsOfSize [UnivLE.{w₂, v}] :
-    PreservesLimitsOfSize.{w₁, w₂} (continuousCochainsFunctor R G ⋙
-      (forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R)).mapHomologicalComplex
+object type is small in the carrier universe `max v w`, with no restriction on the morphism
+universe. -/
+instance homogeneousCochainsFunctorCompForget_preservesLimitsOfSize [UnivLE.{w₂, max v w}] :
+    PreservesLimitsOfSize.{w₁, w₂} (homogeneousCochainsFunctor.{u, v, w} R G ⋙
+      (forget₂ (TopModuleCat.{max v w} R) (ModuleCat.{max v w} R)).mapHomologicalComplex
         (ComplexShape.up ℕ)) where
   preservesLimitsOfShape {J} _ := by
-    let : HasLimitsOfSize.{w₁, w₂} (ModuleCat.{v} R) := ModuleCat.hasLimitsOfSize
+    let : HasLimitsOfSize.{w₁, w₂} (ModuleCat.{max v w} R) := ModuleCat.hasLimitsOfSize
     apply HomologicalComplex.preservesLimitsOfShape_of_eval
     intro n
     -- Evaluation of a mapped complex is definitionally evaluation followed by the module functor.
     change PreservesLimitsOfShape J
-      ((continuousCochainsFunctor R G ⋙ HomologicalComplex.eval _ _ n) ⋙
-        forget₂ (TopModuleCat.{v} R) (ModuleCat.{v} R))
+      ((homogeneousCochainsFunctor R G ⋙ HomologicalComplex.eval _ _ n) ⋙
+        forget₂ (TopModuleCat.{max v w} R) (ModuleCat.{max v w} R))
     infer_instance
 
 end TauCeti.ContinuousCohomology

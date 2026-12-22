@@ -159,7 +159,7 @@ theorem not_isPos_weylGroupToPerm_of_mem_leviRoots {u : P.weylGroup}
   rw [← neg_root_mem_posRootCone_iff, ← weylGroup_apply_root]
   refine map_mem_posRootCone_of_mem_closure (-DistribSMul.toAddMonoidHom M u) (fun j hj ↦ ?_)
     (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
-  rw [AddMonoidHom.neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
+  rw [neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
   exact neg_root_mem_posRootCone_iff.mpr (hu j hj)
 
 end Roots

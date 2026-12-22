@@ -45,7 +45,7 @@ the two is not made here, and the predicate `TauCeti.LivesOverFundamentalClass` 
 That predicate is read off the DG Morse complex of the sphere, for a Hurewicz fibration, by
 `livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_sphereHeight` in
 `TauCeti.Geometry.Manifold.Morse.DG.Sphere.LivesOver`. The Hopf fibration is treated in the same
-top-column form in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf`. On the circle the two
+top-column form in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Basic`. On the circle the two
 critical points have consecutive indices, and the north pole is a cycle of the augmented complex
 exactly when the augmentation of the entry of the cocycle between the poles vanishes, which depends
 on the chain system; there the general statement
@@ -179,11 +179,14 @@ theorem
       ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).indexToTopColumnEInfty
         (DGRightModuleCat.differential _) (DGRightModuleCat.isDGRightModule _)
         (fun x ↦ natCast_manifoldMorseIndex_le_finrank_sub_one_add_one
-          (f := sphereHeight v) x) _).hom u ≠ 0 :=
-  hX.exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero
+          (f := sphereHeight v) x) _).hom u ≠ 0 := by
+  classical
+  exact hX.exists_transportLocalSystemHom_fst_eq_crossChain_and_indexToTopColumnEInfty_ne_zero
     (isMorse_sphereHeight v) hdense hθ hc S
     ((manifoldMorseIndex_sphereHeight_of_coe_eq_self hp).trans finrank_euclideanSpace_fin.symm) F
-    (hX.d_twistedCochainComplexGenerator_eq_zero_sphereHeight hc hdense hθ S p rfl) hα hαd
+    rfl hα (hX.d_twistedCochainComplexGenerator_eq_zero_sphereHeight hc hdense hθ S p rfl)
+    (by rw [TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexGenerator,
+      Pi.single_eq_same]; exact isUnit_one) hαd
 
 end Sphere
 

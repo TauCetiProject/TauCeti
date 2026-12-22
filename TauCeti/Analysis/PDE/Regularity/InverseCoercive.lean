@@ -69,6 +69,10 @@ right-hand side.
 * **De Giorgi's theorem.** A weak solution `u ∈ H¹(B(x₀, 2r))` has a precise representative
   which is `α`-Hölder on `B(x₀, r)` with constant `C r^(-α) r^(-n/2) ‖u‖_{L²(B(x₀, 2r))}`
   (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE`).
+* **Moser's iteration for small powers.** A nonnegative weak supersolution satisfies, on every
+  ball `B(x₀, R) ⊆ Ω`, `(⨍_{B(x₀, R/2)} u^s)^{1/s} ≤ D (⨍_{B(x₀, R)} u^p)^{1/p}` for
+  `0 < p ≤ 2` and every `s > 0` with `(n - 2) s < n` (in the namespace `TauCeti.PDE`,
+  `exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv_of_isUniformlyEllipticAE`).
 * **Moser's weak Harnack inequality.** A nonnegative weak supersolution on `Ω ⊇ B(x₀, 2r)`
   satisfies `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for almost every `x ∈ B(x₀, r)`, for every
   `s > 0` with `(n - 2) s < n`
@@ -83,7 +87,7 @@ right-hand side.
   so `∇u ∈ L^{2+ε}_loc` when `F ∈ L^{2+ε}_loc`
   (`TauCeti.PDE.exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE`).
 
-For the equation with a right-hand side, `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with `f ∈ Lʳ`, `r > 1`,
+For the equation with a right-hand side, `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` with `f ∈ Lʳ`, `r ≥ 1`,
 `r > n/2`, and `F ∈ L^q`, `q > 2`, `q > n`, the file also proves local boundedness, the interior
 oscillation estimate on `B(x₀, s)`, `s ≤ R/2`, and De Giorgi's Hölder estimate on every set whose
 closed `R`-thickening lies in `Ω`, with constants depending only on `Λ / λ`, `n`, `r`, `q` and the
@@ -105,6 +109,7 @@ All of them reduce to the theorems for the pointwise operator-bound predicate
 `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_sub`,
 `TauCeti.PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral`,
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative`,
+`TauCeti.PDE.exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv`,
 `TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value`,
 `TauCeti.PDE.exists_ae_ae_value_le_mul_value` and
 `TauCeti.PDE.exists_setLAverage_enorm_gradient_rpow_le_divergence`, and with a right-hand side
@@ -372,6 +377,39 @@ theorem exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE (rati
   rw [hconst]
   exact key
 
+/-- **Moser's iteration for small positive powers.** Fix a bound `ratio` for the ellipticity ratio
+and exponents `0 < p ≤ 2` and `s > 0` with `(n - 2) s < n`, that is `s < n/(n - 2)` when `n ≥ 3`
+and `s` arbitrary when `n ≤ 2`. In every dimension `n ≥ 1` there is `D > 0`, depending only on
+`ratio`, `p`, `s`, the dimension and the normalization of the additive Haar measure `mu`, such that
+the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive
+sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, and let `u ∈ H¹(Ω)` be a
+nonnegative weak supersolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≥ 0`, that is `a(u, v) ≥ 0` for every nonnegative
+`v ∈ H¹₀(Ω)`. Then on every ball `B(x₀, R) ⊆ Ω`, `u^s` is integrable on `B(x₀, R/2)` and
+
+`(⨍_{B(x₀, R/2)} u^s)^(1/s) ≤ D (⨍_{B(x₀, R)} u^p)^(1/p)`. -/
+theorem exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv_of_isUniformlyEllipticAE
+    [Nonempty ι] (ratio : ℝ) {p s : ℝ} (hp : 0 < p) (hp2 : p ≤ 2) (hs : 0 < s)
+    (hsn : ((Fintype.card ι : ℝ) - 2) * s < Fintype.card ι) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2,
+        (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value (v : W1p mu Omega 2) x) →
+          0 ≤ energyFormH1 a 0 0 u (v : W1p mu Omega 2)) →
+      (∀ᵐ x ∂mu.restrict Omega, 0 ≤ W1p.value u x) →
+      ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      IntegrableOn (fun y => W1p.value u y ^ s) (ball x₀ (R / 2)) mu ∧
+        (⨍ y in ball x₀ (R / 2), W1p.value u y ^ s ∂mu) ^ s⁻¹ ≤
+          D * (⨍ y in ball x₀ R, W1p.value u y ^ p ∂mu) ^ p⁻¹ := by
+  obtain ⟨D, hD, hmoser⟩ := exists_setAverage_rpow_rpow_inv_le_mul_setAverage_rpow_rpow_inv
+    (mu := mu) (lam := 1) (Lam := ratio) hp hp2 hs hsn
+  refine ⟨D, hD, fun {lam Lam Omega a u x₀ R} h hratio ha hu hu0 hball => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonneg hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
+  exact hmoser h' ha' hu' hu0 hball
+
 /-- **Moser's weak Harnack inequality.** Fix a bound `ratio` for the ellipticity ratio and an
 exponent `s > 0` with `(n - 2) s < n`, that is `s < n/(n - 2)` when `n ≥ 3` and `s` arbitrary
 when `n ≤ 2`. In every dimension `n ≥ 1` there is `C > 0`, depending only on `ratio`, `s`, the
@@ -514,7 +552,7 @@ theorem exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE [Nonempty
 /-! ### A right-hand side `f + ∂ᵢFⁱ` -/
 
 /-- **Local boundedness with a right-hand side under inverse-coercive ellipticity.** Let `n ≥ 1`
-be the dimension, let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound `ratio`
+be the dimension, let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound `ratio`
 for the ellipticity ratio. There is `D > 0`, depending only on `ratio`, `n`, `r`, `q` and the
 normalization of `mu`, such that the following holds. Let `a` be measurable and uniformly elliptic
 on `Ω` in the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily
@@ -525,7 +563,7 @@ symmetric, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu
 `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + (R^(2 - n/r) ‖f‖_{Lʳ(B(x₀, R))} +
   R^(1 - n/q) ‖F‖_{L^q(B(x₀, R))}) / λ)`. -/
 theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence_of_isUniformlyEllipticAE
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (ratio : ℝ) :
     ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
@@ -559,7 +597,7 @@ theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence_of_isUniformlyEll
 /-- **De Giorgi's theorem with a right-hand side under inverse-coercive ellipticity.** Let `n ≥ 1`
 be the dimension and fix a bound `ratio` for the ellipticity ratio. There is an exponent
 `α₀ ∈ (0, 1]`, depending only on `ratio`, `n` and the normalization of the additive Haar measure
-`mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let
+`mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let
 `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending only on these
 quantities, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in
 the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let
@@ -575,7 +613,7 @@ The precise representative agrees with `u` almost everywhere on `Ω`
 with `(f, F) ↦ t (f, F)` for `t > 0`. -/
 theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE
     [Nonempty ι] (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ}
@@ -614,7 +652,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isU
 /-- **De Giorgi's interior oscillation estimate with a right-hand side under inverse-coercive
 ellipticity.** Let `n ≥ 1` be the dimension and fix a bound `ratio` for the ellipticity ratio.
 There is an exponent `α₀ ∈ (0, 1]`, depending only on `ratio`, `n` and the normalization of the
-additive Haar measure `mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2`
+additive Haar measure `mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2`
 with `q > n`, and let `0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`,
 depending only on these quantities, such that the following holds. Let `a` be measurable and
 uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`,
@@ -629,7 +667,7 @@ The estimate is invariant under `a ↦ t a` together with `(f, F) ↦ t (f, F)` 
 theorem
     exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_memLp_add_divergence_of_isUniformlyEllipticAE
     [Nonempty ι] (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ}, 0 < α → α < α₀ →
     α ≤ 2 - (Fintype.card ι : ℝ) / r → α ≤ 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}

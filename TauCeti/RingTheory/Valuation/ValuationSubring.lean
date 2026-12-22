@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Archimedean.Basic
 public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Invariant.Defs
+public import Mathlib.RingTheory.Valuation.Extension
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.RingTheory.Valuation.LocalSubring
@@ -96,6 +98,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
   `K` have the same restriction to `K`.
+* `ValuationSubring.valuation_algebraMap_le_iff`: values of elements of `K` compare in a
+  prolongation `W` of `V` to `L` as they do in `V`.
 * `ValuationSubring.valuationSubringValuationEquiv`: the valuation subring of `A.valuation` is
   `A`, as a ring isomorphism.
 * `ValuationSubring.exists_comap_eq`: any valuation subring extends along a field embedding.
@@ -647,6 +651,13 @@ theorem valuationSubring_comap {L : Type*} [Field L] (f : K →+* L) (w : Valuat
     (w.comap f).valuationSubring = w.valuationSubring.comap f :=
   rfl
 
+/-- The extension of valuation rings inside a field extension is torsion-free. -/
+instance isTorsionFree_valuationSubring {L Δ : Type*} [Field L]
+    [LinearOrderedCommGroupWithZero Δ] [Algebra K L]
+    (v : Valuation K Γ₀) (w : Valuation L Δ) [v.HasExtension w] :
+    Module.IsTorsionFree v.valuationSubring w.valuationSubring :=
+  inferInstanceAs (Module.IsTorsionFree v.integer w.integer)
+
 /-- Two elements of the valuation subring of `v` have the same reduction in its residue field
 exactly when their difference has valuation `< 1`. -/
 theorem residue_eq_residue_iff_sub_lt_one (v : Valuation K Γ₀) {x y : v.valuationSubring} :
@@ -704,6 +715,17 @@ theorem valuation_pointwise_smul_smul_eq_iff (A : ValuationSubring L) (g : G) {a
   (isEquiv_comap_valuation_pointwise_smul A g).eq_iff (r := a) (s := b)
 
 end Pointwise
+
+/-- Values of elements of `K` compare in a prolongation `W` of `V` to `L` as they do in `V`. -/
+theorem valuation_algebraMap_le_iff {K L : Type*} [Field K] [Field L] [Algebra K L]
+    {V : ValuationSubring K} {W : ValuationSubring L} (hVW : W.comap (algebraMap K L) = V)
+    (a b : K) :
+    W.valuation (algebraMap K L a) ≤ W.valuation (algebraMap K L b) ↔
+      V.valuation a ≤ V.valuation b := by
+  have : (W.valuation.comap (algebraMap K L)).IsEquiv V.valuation := by
+    rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
+      W.valuationSubring_valuation, V.valuationSubring_valuation, hVW]
+  exact this a b
 
 end ValuationSubring
 
