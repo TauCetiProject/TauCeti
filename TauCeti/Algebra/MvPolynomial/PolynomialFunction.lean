@@ -72,7 +72,7 @@ theorem mem_polynomialFunctionLT_iff {n : ℕ} {f : (ι → ℤ) → ℚ} :
     f ∈ polynomialFunctionLT ι n ↔
       ∃ p : MvPolynomial ι ℚ, (∀ m ∈ p.support, m.degree < n) ∧ latticeEval ι p = f := by
   simp only [polynomialFunctionLT, Submodule.mem_map, mem_restrictSupport_iff, Set.subset_def,
-    Finset.mem_coe, Set.mem_setOf_eq]
+    Finset.mem_coe, Set.mem_ofPred_eq]
 
 theorem polynomialFunctionLT_mono : Monotone (polynomialFunctionLT ι) := fun _ _ h ↦
   Submodule.map_mono (restrictSupport_mono ℚ fun _ hm ↦ lt_of_lt_of_le hm h)
@@ -90,8 +90,8 @@ total degree at most `n`. -/
 theorem mem_polynomialFunctionLT_succ_iff {n : ℕ} {f : (ι → ℤ) → ℚ} :
     f ∈ polynomialFunctionLT ι (n + 1) ↔
       ∃ p : MvPolynomial ι ℚ, p.totalDegree ≤ n ∧ latticeEval ι p = f := by
-  simp only [mem_polynomialFunctionLT_iff, Nat.lt_succ_iff]
-  exact exists_congr fun p ↦ and_congr_left fun _ ↦ Finset.sup_le_iff.symm
+  simp only [mem_polynomialFunctionLT_iff, Nat.lt_succ_iff, totalDegree, Finset.sup_le_iff,
+    Finsupp.degree_apply, Finsupp.sum]
 
 /-- A constant function is a polynomial function of total degree less than `n + 1`. -/
 theorem const_mem_polynomialFunctionLT_succ (n : ℕ) (c : ℚ) :
@@ -125,7 +125,7 @@ private theorem exists_sub_eq_monomial (i : ι) {n : ℕ} {m : ι →₀ ℕ} (h
       conv_rhs => rw [← Finsupp.erase_add_single i m]
       simp
     have h₁ : (monomial (m.erase i) (1 : ℚ)).totalDegree ≤ (m.erase i).degree :=
-      (totalDegree_monomial_le _ _).trans_eq rfl
+      (totalDegree_monomial_le _ _).trans_eq (by simp [Finsupp.degree_apply, Finsupp.sum])
     have h₂ : (Polynomial.aeval (X i : MvPolynomial ι ℚ) B).totalDegree ≤ m i + 1 := by
       rw [Polynomial.aeval_eq_sum_range]
       refine totalDegree_finsetSum_le fun k hk ↦ (totalDegree_smul_le _ _).trans ?_
