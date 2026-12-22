@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Algebra.Star.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Algebra.Star.SelfAdjoint.SkewUnit
 import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
@@ -64,17 +65,16 @@ section CommRing
 variable {F E : Type*} [CommRing F] [StarMul F] [TrivialStar F] [CommRing E] [StarRing E]
   [Algebra F E] {t : Eˣ}
 
+omit [Algebra F E] in
 variable [Invertible (2 : F)] in
 /-- Splitting off the self-adjoint part with the help of a skew-adjoint unit `t`: every element
 is `re x + t • re (t⁻¹ • x)`, where `re` is the self-adjoint part `(x + star x) / 2`. -/
 theorem selfAdjointPart_add_smul_selfAdjointPart_inv_smul {A : Type*} [AddCommGroup A]
-    [Module F A] [Module E A] [IsScalarTower F E A] [StarAddMonoid A] [StarModule F A]
-    [StarModule E A] (ht : (t : E) ∈ skewAdjoint E) (x : A) :
+    [Module F A] [Module E A] [StarAddMonoid A] [StarModule F A] [StarModule E A]
+    (ht : (t : E) ∈ skewAdjoint E) (x : A) :
     (selfAdjointPart F x : A) + (t : E) • (selfAdjointPart F (((t⁻¹ : Eˣ) : E) • x) : A) = x := by
-  have hinv := skewAdjoint.mem_iff.mp (Units.inv_mem_skewAdjoint ht)
-  simp only [selfAdjointPart_apply_coe, star_smul, hinv, smul_add, neg_smul,
-    smul_comm (t : E) (⅟2 : F), ← mul_smul, Units.mul_inv, one_smul, ← smul_neg]
-  rw [add_add_add_comm, smul_neg, add_neg_cancel, add_zero, invOf_two_smul_add_invOf_two_smul]
+  simpa only [selfAdjointPart_apply_coe, hermitianPart_apply_coe] using
+    hermitianPart_add_smul_hermitianPart_inv_smul F ht x
 
 variable [StarModule F E] [Invertible (2 : F)] in
 /-- If `F` is the fixed ring of the involution of `E` and `t` is a skew-adjoint unit, every
