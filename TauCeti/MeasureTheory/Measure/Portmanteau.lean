@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Support
 
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.BumpFunction.DerivativeApproximation
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 import TauCeti.MeasureTheory.Measure.SmallPartition
 
 /-!
@@ -32,8 +33,7 @@ portmanteau API and is useful when localizing locally finite measures.
 
 * `MeasureTheory.FiniteMeasure.tendsto_measure_of_null_frontier_of_tendsto` — weak convergence
   of finite measures implies convergence on every continuity set of the limit measure.
-* `MeasureTheory.FiniteMeasure.measure_compl_eq_zero_of_tendsto` — if a weakly convergent family
-  of finite measures is eventually carried by a closed set, so is its limit.
+
 * `MeasureTheory.Measure.exists_forall_null_frontier_thickening` — for countably many sets, some
   radius in any nonempty open interval gives thickenings whose boundaries are all null.
 * `MeasureTheory.Measure.exists_partition_null_frontier_small_last` — a finite measure on a
@@ -193,20 +193,6 @@ theorem tendsto_measure_of_null_frontier_of_tendsto
     simp_rw [← self_eq_mass_mul_normalize] at hprod
     simpa only [Function.comp_def, ennreal_coeFn_eq_coeFn_toMeasure] using
       (ENNReal.continuous_coe.tendsto _).comp hprod
-
-/-- If a weakly convergent filter of finite measures is eventually carried by a closed set `K`,
-then the limit measure is also carried by `K`. -/
-theorem measure_compl_eq_zero_of_tendsto [l.NeBot] {K : Set X} (hK : IsClosed K)
-    (hμs : ∀ᶠ i in l, (μs i : Measure X) Kᶜ = 0) (hlim : Tendsto μs l (𝓝 μ)) :
-    (μ : Measure X) Kᶜ = 0 := by
-  have hmass : Tendsto (fun i ↦ (μs i : Measure X) K) l (𝓝 ((μ : Measure X) univ)) := by
-    have h : Tendsto (fun i ↦ (μs i : Measure X) univ) l (𝓝 ((μ : Measure X) univ)) := by
-      simpa only [Function.comp_def, ennreal_mass] using
-        (ENNReal.continuous_coe.tendsto _).comp hlim.mass
-    exact h.congr' (hμs.mono fun _ hi ↦ (measure_of_measure_compl_eq_zero hi).symm)
-  rw [measure_compl hK.measurableSet (measure_ne_top _ _), tsub_eq_zero_iff_le,
-    ← hmass.limsup_eq]
-  exact limsup_measure_closed_le_of_tendsto hlim hK
 
 end MeasureTheory.FiniteMeasure
 

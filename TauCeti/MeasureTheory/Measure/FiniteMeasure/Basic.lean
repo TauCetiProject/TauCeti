@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
+import Mathlib.MeasureTheory.Measure.Portmanteau
 import Mathlib.MeasureTheory.SetAlgebra
 import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
-import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Finite measures
@@ -33,6 +33,8 @@ continuous curve of finite measures when `u` is bounded continuous and uniformly
 * `MeasureTheory.Measure.measureReal_finset_eq_zero`
 * `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformly`: narrow convergence against
   uniformly convergent `RCLike`-valued integrands.
+* `MeasureTheory.FiniteMeasure.measure_compl_eq_zero_of_tendsto`: if a weakly convergent family
+  of finite measures is eventually carried by a closed set, so is its limit.
 * `MeasureTheory.FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall`: the same for
   measures carried by a closed ball of a proper normed space, against `RCLike`-valued integrands
   that are only continuous, and converge uniformly, on the ball.
@@ -161,6 +163,22 @@ theorem FiniteMeasure.tendsto_integral_of_tendstoUniformly [TopologicalSpace α]
   rw [measureReal_def, ← FiniteMeasure.ennreal_mass, ENNReal.coe_toReal, div_mul_eq_mul_div,
     div_lt_iff₀ hK]
   exact mul_lt_mul_of_pos_left hmi hε
+
+/-- If a weakly convergent filter of finite measures is eventually carried by a closed set `K`,
+then the limit measure is also carried by `K`. -/
+theorem FiniteMeasure.measure_compl_eq_zero_of_tendsto {X ι : Type*} [MeasurableSpace X]
+    [TopologicalSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι}
+    [l.NeBot] {μs : ι → FiniteMeasure X} {μ : FiniteMeasure X} {K : Set X} (hK : IsClosed K)
+    (hμs : ∀ᶠ i in l, (μs i : Measure X) Kᶜ = 0) (hlim : Tendsto μs l (𝓝 μ)) :
+    (μ : Measure X) Kᶜ = 0 := by
+  have hmass : Tendsto (fun i ↦ (μs i : Measure X) K) l (𝓝 ((μ : Measure X) univ)) := by
+    have h : Tendsto (fun i ↦ (μs i : Measure X) univ) l (𝓝 ((μ : Measure X) univ)) := by
+      simpa only [Function.comp_def, ennreal_mass] using
+        (ENNReal.continuous_coe.tendsto _).comp hlim.mass
+    exact h.congr' (hμs.mono fun _ hi ↦ (measure_of_measure_compl_eq_zero hi).symm)
+  rw [measure_compl hK.measurableSet (measure_ne_top _ _), tsub_eq_zero_iff_le,
+    ← hmass.limsup_eq]
+  exact limsup_measure_closed_le_of_tendsto hlim hK
 
 /-- **Narrow convergence of measures carried by a closed ball.** Let finite measures `μs i` on a
 proper real normed space converge narrowly to `μ` and eventually be carried by the closed ball
