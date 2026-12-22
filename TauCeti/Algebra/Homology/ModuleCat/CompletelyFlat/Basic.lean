@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Flat.CompletelyFlat
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.Algebra.Homology.Bifunctor.Single
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
 
 /-!
@@ -45,6 +46,9 @@ degree zero.
 * `TauCeti.DerivedDeRham.isCompletelyFlat_iff`,
   `TauCeti.DerivedDeRham.isCompletelyFaithfullyFlat_iff` and
   `TauCeti.DerivedDeRham.hasCompleteTorAmplitude_iff`: the defining conditions.
+* `TauCeti.DerivedDeRham.isCompletelyFlat_iff_homology`,
+  `TauCeti.DerivedDeRham.isCompletelyFaithfullyFlat_iff_homology`: complete (faithful) flatness
+  in terms of the cohomology of the derived reduction.
 * `TauCeti.DerivedDeRham.IsCompletelyFlat.hasCompleteTorAmplitude`: completely flat objects have
   complete Tor-amplitude `[0, 0]`.
 * `ModuleCat.isCompletelyFlat_single`: flat modules are `I`-completely flat.
@@ -122,6 +126,32 @@ theorem isCompletelyFaithfullyFlat_iff {M : DerivedCategory (ModuleCat.{u} A)} :
     IsCompletelyFaithfullyFlat I M ↔ ∃ F : ModuleCat.{u} (A ⧸ I), Module.FaithfullyFlat (A ⧸ I) F ∧
       Nonempty ((derivedReduction I).obj M ≅ (singleFunctor _ 0).obj F) :=
   Iff.rfl
+
+/-- **Complete flatness by cohomology.** An object `M` of `D(A)` is `I`-completely flat exactly when
+its derived reduction `M ⊗^L_A A/I` has cohomology only in degree zero, and that cohomology is flat
+over `A/I`. -/
+theorem isCompletelyFlat_iff_homology {M : DerivedCategory (ModuleCat.{u} A)} :
+    IsCompletelyFlat I M ↔
+      (∀ n : ℤ, n ≠ 0 → IsZero ((homologyFunctor _ n).obj ((derivedReduction I).obj M))) ∧
+        Module.Flat (A ⧸ I) ((homologyFunctor (ModuleCat.{u} (A ⧸ I)) 0).obj
+          ((derivedReduction I).obj M)) :=
+  let P : ObjectProperty (ModuleCat.{u} (A ⧸ I)) := fun F ↦ Module.Flat (A ⧸ I) F
+  have : P.IsClosedUnderIsomorphisms := ⟨fun e (_ : Module.Flat _ _) ↦
+    Module.Flat.of_linearEquiv e.symm.toLinearEquiv⟩
+  isCompletelyFlat_iff.trans (exists_iso_singleFunctor_iff P _ 0)
+
+/-- **Complete faithful flatness by cohomology.** An object `M` of `D(A)` is `I`-completely
+faithfully flat exactly when its derived reduction `M ⊗^L_A A/I` has cohomology only in degree zero,
+and that cohomology is faithfully flat over `A/I`. -/
+theorem isCompletelyFaithfullyFlat_iff_homology {M : DerivedCategory (ModuleCat.{u} A)} :
+    IsCompletelyFaithfullyFlat I M ↔
+      (∀ n : ℤ, n ≠ 0 → IsZero ((homologyFunctor _ n).obj ((derivedReduction I).obj M))) ∧
+        Module.FaithfullyFlat (A ⧸ I) ((homologyFunctor (ModuleCat.{u} (A ⧸ I)) 0).obj
+          ((derivedReduction I).obj M)) :=
+  let P : ObjectProperty (ModuleCat.{u} (A ⧸ I)) := fun F ↦ Module.FaithfullyFlat (A ⧸ I) F
+  have : P.IsClosedUnderIsomorphisms := ⟨fun e (_ : Module.FaithfullyFlat _ _) ↦
+    Module.FaithfullyFlat.of_linearEquiv _ _ e.symm.toLinearEquiv⟩
+  isCompletelyFaithfullyFlat_iff.trans (exists_iso_singleFunctor_iff P _ 0)
 
 /-- The defining condition of `I`-complete Tor-amplitude in `[a, b]`. -/
 theorem hasCompleteTorAmplitude_iff {a b : ℤ} {M : DerivedCategory (ModuleCat.{u} A)} :
