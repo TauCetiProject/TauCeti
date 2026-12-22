@@ -120,9 +120,7 @@ theorem norm_jetPairing_prod_pow_mul_subst_le_one (h : L.IsCMLattice d t a₁) (
   obtain ⟨Y₁, hY₁⟩ := mem_substSubring_iff.1
     (h.derivative_mem_substSubring_unitClosedBall hd hsq ι (self_mem_substSubring _ hY₀))
   obtain ⟨G, hG⟩ := mem_substSubring_iff.1 (h.smul_derivative_logDeriv_mem_substSubring hd hsq ι)
-  -- The coefficients of `Y₁` and `G` enter through the inclusion `𝒪 → K`, which is `algebraMap`.
-  rw [show (Subring.unitClosedBall K).subtype = algebraMap (Subring.unitClosedBall K) K from rfl,
-    subst_map_algebraMap hYs] at hY₁ hG
+  rw [← Algebra.algebraMap_ofSubring, subst_map_algebraMap hYs] at hY₁ hG
   have hΘ₀ : constantCoeff Θ = 1 :=
     L.constantCoeff_map_taylorSeries_translatedTheta h.isNormalizedPointed.notMem ι
   have hg₀ : constantCoeff (logDeriv Θ) = 0 := by
@@ -135,19 +133,19 @@ theorem norm_jetPairing_prod_pow_mul_subst_le_one (h : L.IsCMLattice d t a₁) (
         ((d : Subring.unitClosedBall K) * ν j i) := by
     classical
     simp only [b, map_sum, Derivation.map_smul, MvPowerSeries.pderiv_X, Pi.single_apply, smul_ite,
-      smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
-      Algebra.algebraMap_eq_smul_one]
-    -- `𝒪` acts on series over `K` through the inclusion `𝒪 → K`.
-    rfl
+      smul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+    simp only [MvPowerSeries.algebraMap_apply, Algebra.algebraMap_ofSubring, Subring.subtype_apply,
+      Subring.coe_mul, Subring.coe_natCast, MvPowerSeries.smul_eq_C_mul, mul_one]
   have hmem := jetPairing_map_prod_pow_mul_subst_mem (A := ⊥) (m := fun j ↦ m j * N) hYs hb
-    hY₁.symm (logDeriv_mul Θ hΘ₀).symm hG.symm hc
+    hY₁.symm (logDeriv_mul Θ hΘ₀).symm
+    (by rw [hG, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul]) hc
     (fun j ↦ by rw [constantCoeff_subst_of_constantCoeff_zero (hb₀ j), hY₀]; exact zero_mem _)
     (fun j ↦ by rw [constantCoeff_subst_of_constantCoeff_zero (hb₀ j), hΘ₀]; exact one_mem _)
     (fun j ↦ by rw [constantCoeff_subst_of_constantCoeff_zero (hb₀ j), hg₀]; exact zero_mem _)
     Q H
   simp only [pow_mul, Finset.prod_pow] at hmem
   obtain ⟨r, hr⟩ := Algebra.mem_bot.1 hmem
-  rw [← hr]
+  rw [← hr, Algebra.algebraMap_ofSubring, Subring.subtype_apply]
   exact Subring.mem_unitClosedBall.1 r.property
 
 end PeriodPair.IsCMLattice
