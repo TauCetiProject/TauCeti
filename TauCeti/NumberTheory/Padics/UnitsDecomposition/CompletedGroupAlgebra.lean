@@ -147,9 +147,8 @@ theorem padicUnitsCoordinate_C_single_mul_map_binomialSeries
     padicUnitsCoordinate p (C (MonoidAlgebra.single δ 1) *
         PowerSeries.map MonoidAlgebra.singleOneRingHom (binomialSeries ℤ_[p] u)) =
       of ℤ_[p] ℤ_[p]ˣ (padicUnitsSection p δ * (unitsPrincipalLogEquiv p).symm (.ofAdd u)) := by
-  rw [padicUnitsCoordinate, AlgEquiv.trans_apply,
-    prodPowerSeriesCoordinate_C_single_mul_map_binomialSeries, IsProP.padicPow_ofAdd_one_padicInt,
-    domCongr_of, padicIntUnitsEquivZModUnitsProd_symm_apply]
+  simp [padicUnitsCoordinate, prodPowerSeriesCoordinate_C_single_mul_map_binomialSeries,
+    padicIntUnitsEquivZModUnitsProd_symm_apply, -map_mul]
 
 /-- **`p`-adic powers of the generator.** The binomial series `(1 + T) ^ u`, with coefficients in
 `ℤ_p`, goes to the group element `γ ^ u = exp (q u)`. -/

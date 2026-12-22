@@ -162,11 +162,7 @@ coordinate in `ℤ_p[[Γ]]`. -/
 theorem prodPowerSeriesCoordinate_map_singleOneRingHom (φ : PowerSeries ℤ_[p]) :
     prodPowerSeriesCoordinate C hΓ hγ (PowerSeries.map MonoidAlgebra.singleOneRingHom φ) =
       map ℤ_[p] (MonoidHom.inr C Γ) (continuous_inr C Γ) (powerSeriesCoordinate hΓ hγ φ) := by
-  -- `mapAlgEquiv` is `mapAlgHom` on the underlying map, so Mathlib's `mapAlgHom_single` applies.
-  have hm : MonoidAlgebra.mapAlgEquiv ℤ_[p] C (powerSeriesCoordinate hΓ hγ)
-      (MonoidAlgebra.single 1 φ) = MonoidAlgebra.single 1 (powerSeriesCoordinate hΓ hγ φ) :=
-    MonoidAlgebra.mapAlgHom_single (powerSeriesCoordinate hΓ hγ).toAlgHom 1 φ
-  simp [prodPowerSeriesCoordinate, hm]
+  simp [prodPowerSeriesCoordinate]
 
 /-- **Group elements in the coordinate.** The coordinate sends the product of the group element
 `c` of `ℤ_p[C]` with the binomial series `(1 + X) ^ u` to the group element `(c, γ ^ u)`. -/
