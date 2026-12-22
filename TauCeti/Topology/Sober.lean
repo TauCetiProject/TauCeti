@@ -108,9 +108,9 @@ theorem TauCeti.isMax_iff_mem_genericPoints [QuasiSober X] {x : X} :
   let C : irreducibleComponents X :=
     ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
   have hη := (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
-  change closure {x} ∈ irreducibleComponents X
-  rw [hη.closure_subset.antisymm (h hη).closure_subset]
-  exact (genericPoints.ofComponent C).property
+  rw [genericPoints, mem_ofPred_eq, hη.closure_subset.antisymm (h hη).closure_subset,
+    (genericPoints.isGenericPoint_ofComponent C).def]
+  exact C.property
 
 /-- The component-generic points are stable under generization. -/
 theorem TauCeti.stableUnderGeneralization_genericPoints {X : Type*} [TopologicalSpace X] :
