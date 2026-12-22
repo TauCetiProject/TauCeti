@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 public import TauCeti.LinearAlgebra.Matrix.Control.Observability
+public import TauCeti.LinearAlgebra.Matrix.SuperdiagonalShift
 
 /-!
 # Realizations of a Markov sequence that satisfies a recursion
@@ -24,22 +26,24 @@ realizes `M` and is controllable. The proofs work over a commutative semiring.
 
 ## Main definitions
 
-* `Matrix.IsRealization M A B C`: the triple `(A, B, C)` realizes `M`.
-* `Matrix.IsRecursion M d α`: `M` satisfies the recursion of order `d` with coefficients `α`.
-* `Matrix.observabilityFormState`, `Matrix.observabilityFormInput`,
-  `Matrix.observabilityFormOutput`: the state, input and output matrices of the observability
+* `TauCeti.IsRealization M A B C`: the triple `(A, B, C)` realizes `M`.
+* `TauCeti.IsRecursion M d α`: `M` satisfies the recursion of order `d` with coefficients `α`.
+* `TauCeti.observabilityFormState`, `TauCeti.observabilityFormInput`,
+  `TauCeti.observabilityFormOutput`: the state, input and output matrices of the observability
   form.
 
 ## Main results
 
-* `Matrix.observabilityFormState_pow_mul_observabilityFormInput_apply`: block `i` of `A ^ k * B`
+* `TauCeti.observabilityFormState_pow_mul_observabilityFormInput_apply`: block `i` of `A ^ k * B`
   is `M (k + i)`.
-* `Matrix.isRealization_observabilityForm` and `Matrix.isObservable_observabilityForm`: the
+* `TauCeti.col_transpose_observabilityFormState_pow_mul_transpose_observabilityFormOutput`: column
+  `a` of `(Aᵀ) ^ k * Cᵀ` is the unit vector at `(k, a)`, for `k < d`.
+* `TauCeti.isRealization_observabilityForm` and `TauCeti.isObservable_observabilityForm`: the
   observability form realizes `M` and is observable.
-* `Matrix.isRealization_transpose_observabilityForm` and
-  `Matrix.isControllable_transpose_observabilityForm`: the controllability form realizes `M` and
+* `TauCeti.isRealization_transpose_observabilityForm` and
+  `TauCeti.isControllable_transpose_observabilityForm`: the controllability form realizes `M` and
   is controllable.
-* `Matrix.exists_isRealization_of_isRecursion`: a recursion of order `d` gives a controllable
+* `TauCeti.exists_isRealization_of_isRecursion`: a recursion of order `d` gives a controllable
   realization with the state type `Fin d × m` and an observable realization with the state type
   `Fin d × p`.
 
@@ -52,9 +56,60 @@ realizes `M` and is controllable. The proofs work over a commutative semiring.
 
 public section
 
-namespace Matrix
+open Matrix
+
+namespace TauCeti
 
 variable {R : Type*} {m p : Type*}
+
+/-- The input matrix of the observability form: its block `i` is `M i`. -/
+def observabilityFormInput (M : ℕ → Matrix p m R) (d : ℕ) : Matrix (Fin d × p) m R :=
+  rowStack fun a => of fun i : Fin d => M i a
+
+/-- The entries of the input matrix of the observability form. -/
+@[simp]
+theorem observabilityFormInput_apply (M : ℕ → Matrix p m R) {d : ℕ} (i : Fin d) (a : p)
+    (c : m) : observabilityFormInput M d (i, a) c = M i a c := by
+  rw [observabilityFormInput, rowStack_apply, of_apply]
+
+section ZeroOne
+
+variable [Zero R] [One R]
+
+/-- The state matrix of the observability form, with the state type `Fin d × p`. Its block
+`(i, i + 1)` is the identity for `i + 1 < d`, its last block row is
+`(α 0 • 1, ..., α (d - 1) • 1)`, and all other blocks are `0`.
+
+Over a nontrivial commutative ring it is the Kronecker product of the transpose of the companion
+matrix of the polynomial `X ^ d - ∑ j, C (α j) * X ^ j` with the identity of `p`, after the
+companion matrix is reindexed along the equality of the natural degree of the polynomial with `d`.
+The definition repeats one `d × d` block for each index in `p`, so that it needs only `0` and `1`
+in `R`. -/
+def observabilityFormState (p : Type*) [DecidableEq p] {d : ℕ} (α : Fin d → R) :
+    Matrix (Fin d × p) (Fin d × p) R :=
+  blockDiagonal fun _ : p =>
+    of fun i j => if (i : ℕ) + 1 = d then α j else superdiagonalShift d i j
+
+/-- The entries of the state matrix of the observability form. -/
+@[simp]
+theorem observabilityFormState_apply [DecidableEq p] {d : ℕ} (α : Fin d → R) (i j : Fin d)
+    (a b : p) :
+    observabilityFormState p α (i, a) (j, b) =
+      if a = b then (if (i : ℕ) + 1 = d then α j else if (j : ℕ) = i + 1 then 1 else 0) else 0 := by
+  rw [observabilityFormState, blockDiagonal_apply, of_apply, superdiagonalShift_apply]
+
+/-- The output matrix of the observability form: it selects block `0`. -/
+def observabilityFormOutput (p : Type*) [DecidableEq p] (d : ℕ) : Matrix p (Fin d × p) R :=
+  of fun a y => if (y.1 : ℕ) = 0 then (if a = y.2 then 1 else 0) else 0
+
+/-- The entries of the output matrix of the observability form. -/
+@[simp]
+theorem observabilityFormOutput_apply [DecidableEq p] {d : ℕ} (a : p) (j : Fin d) (b : p) :
+    observabilityFormOutput (R := R) p d a (j, b) =
+      if (j : ℕ) = 0 then (if a = b then 1 else 0) else 0 :=
+  (rfl)
+
+end ZeroOne
 
 section Semiring
 
@@ -66,20 +121,20 @@ def IsRealization {n : Type*} [Fintype n] [DecidableEq n] (M : ℕ → Matrix p 
     (A : Matrix n n R) (B : Matrix n m R) (C : Matrix p n R) : Prop :=
   ∀ k : ℕ, C * A ^ k * B = M k
 
-/-- The definition of `Matrix.IsRealization` as an `iff`. -/
+/-- The definition of `TauCeti.IsRealization` as an `iff`. -/
 theorem isRealization_iff {n : Type*} [Fintype n] [DecidableEq n] {M : ℕ → Matrix p m R}
     {A : Matrix n n R} {B : Matrix n m R} {C : Matrix p n R} :
     IsRealization M A B C ↔ ∀ k : ℕ, C * A ^ k * B = M k :=
   Iff.rfl
 
 /-- `M` satisfies the recursion of order `d` with coefficients `α`:
-`M (k + d) = ∑ j, α j • M (k + j)` for every `k : ℕ`. Entrywise this is
+`M (k + d) = ∑ j, α j • M (k + j)` for every `k : ℕ`. Over a commutative semiring, entrywise this is
 `LinearRecurrence.IsSolution` for the recurrence `⟨d, α⟩`; the matrix form shares the
 coefficients between all entries. -/
 def IsRecursion (M : ℕ → Matrix p m R) (d : ℕ) (α : Fin d → R) : Prop :=
   ∀ k : ℕ, M (k + d) = ∑ j : Fin d, α j • M (k + j)
 
-/-- The definition of `Matrix.IsRecursion` as an `iff`. -/
+/-- The definition of `TauCeti.IsRecursion` as an `iff`. -/
 theorem isRecursion_iff {M : ℕ → Matrix p m R} {d : ℕ} {α : Fin d → R} :
     IsRecursion M d α ↔ ∀ k : ℕ, M (k + d) = ∑ j : Fin d, α j • M (k + j) :=
   Iff.rfl
@@ -94,50 +149,17 @@ theorem IsRecursion.transpose {M : ℕ → Matrix p m R} {d : ℕ} {α : Fin d �
     (h : IsRecursion M d α) : IsRecursion (fun k => (M k)ᵀ) d α := fun k => by
   simp only [h k, transpose_sum, transpose_smul]
 
-/-- The state matrix of the observability form, with the state type `Fin d × p`. Its block
-`(i, i + 1)` is the identity for `i + 1 < d`, its last block row is
-`(α 0 • 1, ..., α (d - 1) • 1)`, and all other blocks are `0`.
-
-Over a commutative ring it is the Kronecker product of the transpose of the companion matrix of
-the polynomial `X ^ d - ∑ j, C (α j) * X ^ j` with the identity of `p`. The entries are defined
-directly, so that the definition works over a semiring with the index `Fin d × p`. -/
-def observabilityFormState (p : Type*) [DecidableEq p] {d : ℕ} (α : Fin d → R) :
-    Matrix (Fin d × p) (Fin d × p) R :=
-  of fun x y => if (x.1 : ℕ) + 1 = d then (if x.2 = y.2 then α y.1 else 0)
-    else if (y.1 : ℕ) = x.1 + 1 then (if x.2 = y.2 then 1 else 0) else 0
-
-/-- The entries of the state matrix of the observability form. -/
-@[simp]
-theorem observabilityFormState_apply [DecidableEq p] {d : ℕ} (α : Fin d → R) (i j : Fin d)
-    (a b : p) :
-    observabilityFormState p α (i, a) (j, b) =
-      if (i : ℕ) + 1 = d then (if a = b then α j else 0)
-      else if (j : ℕ) = i + 1 then (if a = b then 1 else 0) else 0 :=
-  (rfl)
-
-/-- The input matrix of the observability form: its block `i` is `M i`. -/
-def observabilityFormInput (M : ℕ → Matrix p m R) (d : ℕ) : Matrix (Fin d × p) m R :=
-  of fun x c => M (x.1 : ℕ) x.2 c
-
-omit [Semiring R] in
-/-- The entries of the input matrix of the observability form. -/
-@[simp]
-theorem observabilityFormInput_apply (M : ℕ → Matrix p m R) {d : ℕ} (i : Fin d) (a : p)
-    (c : m) : observabilityFormInput M d (i, a) c = M i a c :=
-  (rfl)
-
-/-- The output matrix of the observability form: it selects block `0`. -/
-def observabilityFormOutput (p : Type*) [DecidableEq p] (d : ℕ) : Matrix p (Fin d × p) R :=
-  of fun a y => if (y.1 : ℕ) = 0 then (if a = y.2 then 1 else 0) else 0
-
-/-- The entries of the output matrix of the observability form. -/
-@[simp]
-theorem observabilityFormOutput_apply [DecidableEq p] {d : ℕ} (a : p) (j : Fin d) (b : p) :
-    observabilityFormOutput (R := R) p d a (j, b) =
-      if (j : ℕ) = 0 then (if a = b then 1 else 0) else 0 :=
-  (rfl)
-
 variable [Fintype p] [DecidableEq p] {d : ℕ}
+
+/-- The row with the entry `1` at `(k, a)` and `0` elsewhere selects entry `a` of block `k` of a
+state. -/
+private theorem blockSelector_dotProduct (x : Fin d × p → R) {j : Fin d} {k : ℕ}
+    (h : (j : ℕ) = k) (a : p) :
+    (fun y : Fin d × p => if (y.1 : ℕ) = k ∧ a = y.2 then (1 : R) else 0) ⬝ᵥ x = x (j, a) := by
+  rw [← single_one_dotProduct (j, a) x]
+  congr 1
+  ext ⟨i, b⟩
+  simp only [Pi.single_apply, Prod.mk.injEq, Fin.ext_iff, h, eq_comm (a := a)]
 
 /-- The state matrix of the observability form moves block `i + 1` of a state to block `i`,
 for `i + 1 < d`. -/
@@ -145,11 +167,11 @@ theorem observabilityFormState_mulVec_apply_of_val_eq_add_one (α : Fin d → R)
     (x : Fin d × p → R) {i j : Fin d} (h : (j : ℕ) = i + 1) (a : p) :
     (observabilityFormState p α *ᵥ x) (i, a) = x (j, a) := by
   have hi : (i : ℕ) + 1 ≠ d := by have := j.isLt; omega
-  rw [mulVec, dotProduct, Fintype.sum_prod_type]
-  simp only [observabilityFormState_apply, hi, ↓reduceIte, ite_mul, one_mul, zero_mul,
-    Finset.sum_ite_irrel, Finset.sum_ite_eq, Finset.mem_univ, Finset.sum_const_zero]
-  rw [Fintype.sum_eq_single j fun j' hj' => ite_eq_right fun e => hj' (Fin.ext (e.trans h.symm))]
-  exact ite_eq_left h
+  rw [mulVec_apply, ← blockSelector_dotProduct x h a]
+  congr 1
+  ext ⟨l, b⟩
+  simp only [row_apply, observabilityFormState_apply, hi, ↓reduceIte, ← ite_and,
+    and_comm]
 
 /-- The last block of the image of a state under the state matrix of the observability form
 is `∑ j, α j • x_j`, where `x_j` is block `j` of the state. -/
@@ -176,11 +198,10 @@ theorem observabilityFormState_pow_mulVec_apply (α : Fin d → R) (x : Fin d ×
 /-- The output matrix of the observability form selects block `0` of a state. -/
 theorem observabilityFormOutput_mulVec_apply (x : Fin d × p → R) {j : Fin d}
     (h : (j : ℕ) = 0) (a : p) : (observabilityFormOutput p d *ᵥ x) a = x (j, a) := by
-  rw [mulVec, dotProduct, Fintype.sum_prod_type]
-  simp only [observabilityFormOutput_apply, ite_mul, one_mul, zero_mul,
-    Finset.sum_ite_irrel, Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, Finset.sum_const_zero]
-  rw [Fintype.sum_eq_single j fun j' hj' => ite_eq_right fun e => hj' (Fin.ext (e.trans h.symm))]
-  exact ite_eq_left h
+  rw [mulVec_apply, ← blockSelector_dotProduct x h a]
+  congr 1
+  ext ⟨l, b⟩
+  simp only [row_apply, observabilityFormOutput_apply, ite_and]
 
 /-- The free output `C * A ^ k` of the observability form selects block `k` of a state, for
 `k < d`. -/
@@ -192,24 +213,37 @@ theorem observabilityFormOutput_mul_pow_mulVec_apply (α : Fin d → R) (x : Fin
     observabilityFormState_pow_mulVec_apply α x (i := ⟨0, hd⟩) (j := j)
       (by rw [Fin.val_mk, zero_add, h])]
 
+/-- The state matrix of the observability form of a recursive sequence `M` advances the input
+matrix by one time step: `A * B` is the input matrix of the shifted sequence `k ↦ M (k + 1)`. -/
+theorem observabilityFormState_mul_observabilityFormInput {M : ℕ → Matrix p m R} {α : Fin d → R}
+    (h : IsRecursion M d α) :
+    observabilityFormState p α * observabilityFormInput M d =
+      observabilityFormInput (fun k => M (k + 1)) d := by
+  rw [observabilityFormState, observabilityFormInput, blockDiagonal_mul_rowStack]
+  ext ⟨i, a⟩ c
+  rw [rowStack_apply, observabilityFormInput_apply]
+  by_cases hi : (i : ℕ) + 1 = d
+  · have h0 := h 0
+    simp only [zero_add] at h0
+    simp only [Matrix.mul_apply, of_apply, hi, ↓reduceIte, h0, Matrix.sum_apply,
+      Matrix.smul_apply, smul_eq_mul]
+  · have hlt : (i : ℕ) + 1 < d := Nat.lt_of_le_of_ne i.isLt hi
+    have hs := superdiagonalShift_mul_apply (of fun j : Fin d => M j a) i c
+    rw [dite_eq_left hlt, Matrix.mul_apply] at hs
+    simpa only [Matrix.mul_apply, of_apply, hi, ↓reduceIte] using hs
+
 /-- Block `i` of `A ^ k * B` in the observability form of a recursive sequence `M` is
 `M (k + i)`. -/
 theorem observabilityFormState_pow_mul_observabilityFormInput_apply {M : ℕ → Matrix p m R}
     {α : Fin d → R} (h : IsRecursion M d α) (k : ℕ) (i : Fin d) (a : p) (c : m) :
     (observabilityFormState p α ^ k * observabilityFormInput M d) (i, a) c = M (k + i) a c := by
-  induction k generalizing i with
+  induction k generalizing M with
   | zero => rw [pow_zero, Matrix.one_mul, zero_add, observabilityFormInput_apply]
   | succ k ih =>
-    have hi := i.isLt
-    rw [pow_succ', Matrix.mul_assoc, ← col_apply (observabilityFormState p α *
-      (observabilityFormState p α ^ k * observabilityFormInput M d)) c (i, a),
-      col_mul_eq_mulVec_col]
-    rcases Nat.lt_or_eq_of_le (Nat.succ_le_of_lt hi) with hlt | heq
-    · rw [observabilityFormState_mulVec_apply_of_val_eq_add_one α _ (j := ⟨i + 1, hlt⟩) rfl,
-        col_apply, ih, Fin.val_mk, ← add_assoc, Nat.add_right_comm k 1]
-    · have hk : k + 1 + (i : ℕ) = k + d := by omega
-      simp only [observabilityFormState_mulVec_apply_of_val_add_one_eq α _ heq, col_apply, ih, hk,
-        h k, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
+    have h' : IsRecursion (fun k => M (k + 1)) d α := fun l => by
+      simpa only [Nat.add_right_comm] using h (l + 1)
+    rw [pow_succ, Matrix.mul_assoc, observabilityFormState_mul_observabilityFormInput h, ih h',
+      Nat.add_right_comm]
 
 /-- The observability form of a sequence `M` that satisfies a recursion of order `d` realizes
 `M`. -/
@@ -241,6 +275,7 @@ variable {d : ℕ}
 
 /-- The observability form is observable: the free output `C * A ^ k` selects block `k` of the
 state, so a state with zero free output is zero. -/
+@[simp]
 theorem isObservable_observabilityForm [Fintype p] [DecidableEq p] (α : Fin d → R) :
     IsObservable (observabilityFormState p α) (observabilityFormOutput p d) := by
   rw [isObservable_iff_free_outputs_eq_zero]
@@ -258,26 +293,30 @@ theorem isRealization_transpose_observabilityForm [Fintype m] [DecidableEq m]
       (observabilityFormInput (fun k => (M k)ᵀ) d)ᵀ := by
   simpa only [transpose_transpose] using (isRealization_observabilityForm h.transpose).transpose
 
-/-- The controllability form is controllable: the column `a` of `(Aᵀ) ^ k * Cᵀ` is the unit
-vector at `(k, a)`, for `k < d`. -/
+/-- The unit columns of the controllability form: column `a` of `(Aᵀ) ^ k * Cᵀ` is the unit vector
+at `(k, a)`, for `k < d`. -/
+@[simp]
+theorem col_transpose_observabilityFormState_pow_mul_transpose_observabilityFormOutput
+    [Fintype m] [DecidableEq m] (α : Fin d → R) (k : Fin d) (a : m) :
+    ((observabilityFormState m α)ᵀ ^ (k : ℕ) * (observabilityFormOutput m d)ᵀ).col a =
+      Pi.single (k, a) 1 := by
+  ext y
+  have key := observabilityFormOutput_mul_pow_mulVec_apply α (Pi.single y 1) (j := k) rfl a
+  rw [mulVec_single_one, col_apply] at key
+  rw [col_apply, ← transpose_pow, ← transpose_mul, transpose_apply, key]
+  simp only [Pi.single_apply, eq_comm]
+
+/-- The controllability form is controllable: the columns of `(Aᵀ) ^ k * Cᵀ` with `k < d` are the
+unit vectors of the state space. -/
+@[simp]
 theorem isControllable_transpose_observabilityForm [Fintype m] [DecidableEq m]
     (α : Fin d → R) :
     IsControllable (observabilityFormState m α)ᵀ (observabilityFormOutput m d)ᵀ := by
-  rw [isControllable_iff, Submodule.eq_top_iff']
-  intro x
-  rw [pi_eq_sum_univ' x]
-  refine Submodule.sum_mem _ fun y _ => Submodule.smul_mem _ _ ?_
-  obtain ⟨k, a⟩ := y
-  have key : ((observabilityFormState m α)ᵀ ^ (k : ℕ) * (observabilityFormOutput m d)ᵀ) *ᵥ
-      Pi.single a 1 = Pi.single (k, a) 1 := by
-    ext y
-    rw [mulVec_single_one, col_apply, ← transpose_pow, ← transpose_mul, transpose_apply,
-      ← col_apply (observabilityFormOutput m d * observabilityFormState m α ^ (k : ℕ)) y a,
-      ← mulVec_single_one,
-      observabilityFormOutput_mul_pow_mulVec_apply α _ (j := k) rfl, Pi.single_apply,
-      Pi.single_apply]
-    exact if_congr eq_comm rfl rfl
-  rw [← key]
+  rw [isControllable_iff, Submodule.eq_top_iff_forall_basis_mem (Pi.basisFun R (Fin d × m))]
+  rintro ⟨k, a⟩
+  rw [Pi.basisFun_apply,
+    ← col_transpose_observabilityFormState_pow_mul_transpose_observabilityFormOutput α k a,
+    ← mulVec_single_one]
   exact pow_mul_mulVec_mem_reachableSubspace _ _
 
 /-- **The controllability and observability forms.** A recursion of order `d` gives a
@@ -305,4 +344,4 @@ example : ∃ (A : Matrix (Fin 1 × Fin 1) (Fin 1 × Fin 1) ℕ) (B : Matrix (Fi
 
 end CommSemiring
 
-end Matrix
+end TauCeti
