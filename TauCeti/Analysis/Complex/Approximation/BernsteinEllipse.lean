@@ -23,9 +23,11 @@ real interval inclusion and Joukowski membership are given by `isOpen_bernsteinE
 `1 ≤ ρ` the nonzero points with Joukowski image in the ellipse form the annulus
 `ρ⁻¹ < ‖w‖ < ρ`. The parameter can be inverted by `bernsteinEllipse_inv`, and the nesting and
 Joukowski criteria use `strictMonoOn_add_inv` for the focal-distance threshold. The closure of an
-ellipse is compact (`isCompact_closure_bernsteinEllipse`) and, for `1 ≤ ρ < σ`, the closure of the
-ellipse of parameter `ρ` lies in that of parameter `σ` (`closure_bernsteinEllipse_subset`). For
-`1 ≤ ρ`, `ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff` give exact
+ellipse is compact (`isCompact_closure_bernsteinEllipse`), its points have focal distances summing
+to at most `ρ + ρ⁻¹` (`norm_sub_one_add_norm_add_one_le_of_mem_closure_bernsteinEllipse`), and,
+for `1 ≤ ρ < σ`, the closure of the ellipse of parameter `ρ` lies in that of parameter `σ`
+(`closure_bernsteinEllipse_subset`). For `1 ≤ ρ`,
+`ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff` give exact
 membership criteria for real points `α` with `1 ≤ α` and imaginary points `β * Complex.I` with
 `0 ≤ β`, respectively. Analyticity on Bernstein ellipses controls the decay of Chebyshev
 coefficients and the convergence rate of polynomial approximation (Trefethen, Chapter 8).
@@ -75,6 +77,12 @@ theorem isCompact_closure_bernsteinEllipse (ρ : ℝ) : IsCompact (closure (bern
   rw [mem_ball_iff_norm]
   exact (le_add_of_nonneg_right (norm_nonneg _)).trans_lt hz
 
+/-- On the closure of `bernsteinEllipse ρ` the focal distances sum to at most `ρ + ρ⁻¹`. -/
+theorem norm_sub_one_add_norm_add_one_le_of_mem_closure_bernsteinEllipse {ρ : ℝ} {z : ℂ}
+    (hz : z ∈ closure (bernsteinEllipse ρ)) : ‖z - 1‖ + ‖z + 1‖ ≤ ρ + ρ⁻¹ :=
+  le_on_closure (fun _ hw ↦ (mem_bernsteinEllipse_iff.1 hw).le) (by fun_prop)
+    continuousOn_const hz
+
 /-- Bernstein ellipses are nested as their parameter increases from `1`. -/
 theorem bernsteinEllipse_mono {ρ σ : ℝ} (hρ : 1 ≤ ρ) (hρσ : ρ ≤ σ) :
     bernsteinEllipse ρ ⊆ bernsteinEllipse σ := by
@@ -87,11 +95,9 @@ larger ellipse. -/
 theorem closure_bernsteinEllipse_subset {ρ σ : ℝ} (hρ : 1 ≤ ρ) (hρσ : ρ < σ) :
     closure (bernsteinEllipse ρ) ⊆ bernsteinEllipse σ := by
   intro z hz
-  have hle : ‖z - 1‖ + ‖z + 1‖ ≤ ρ + ρ⁻¹ :=
-    le_on_closure (fun w hw ↦ (mem_bernsteinEllipse_iff.1 hw).le) (by fun_prop)
-      continuousOn_const hz
   exact mem_bernsteinEllipse_iff.2 <|
-    hle.trans_lt (strictMonoOn_add_inv hρ (hρ.trans hρσ.le) hρσ)
+    (norm_sub_one_add_norm_add_one_le_of_mem_closure_bernsteinEllipse hz).trans_lt
+      (strictMonoOn_add_inv hρ (hρ.trans hρσ.le) hρσ)
 
 /-- Every real point in `[-1, 1]` lies in the Bernstein ellipse of parameter `ρ > 1`. -/
 theorem ofReal_mem_bernsteinEllipse_of_mem_Icc {ρ x : ℝ} (hρ : 1 < ρ)
@@ -310,9 +316,7 @@ theorem exists_closure_bernsteinEllipse_subset {U : Set ℂ} (hU : IsOpen U)
   have hV₁ (n : ℕ) : 1 ≤ 1 + 1 / ((n : ℝ) + 1) := le_add_of_nonneg_right (by positivity)
   -- On the closure of the ellipse of parameter `1 + t` the focal distances sum to at most `2 + t`.
   have hle {n : ℕ} {z : ℂ} (hz : z ∈ V n) : ‖z - 1‖ + ‖z + 1‖ ≤ 2 + 1 / ((n : ℝ) + 1) := by
-    have h : ‖z - 1‖ + ‖z + 1‖ ≤ (1 + 1 / ((n : ℝ) + 1)) + (1 + 1 / ((n : ℝ) + 1))⁻¹ :=
-      le_on_closure (fun w hw ↦ (mem_bernsteinEllipse_iff.1 hw).le) (by fun_prop)
-        continuousOn_const hz
+    have h := norm_sub_one_add_norm_add_one_le_of_mem_closure_bernsteinEllipse hz
     have h' : (1 + 1 / ((n : ℝ) + 1))⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (hV₁ n)
     linarith
   have hdir : Directed (· ⊇ ·) V := Antitone.directed_ge fun m n hmn ↦ closure_mono <|
