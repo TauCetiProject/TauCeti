@@ -11,7 +11,7 @@ import Mathlib.RingTheory.Regular.IsSMulRegular
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Polynomial.Module.Regular
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
-import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.NumberTheory.Divisors
 
 /-!
 # The derived Habiro completion of a polynomial module is the ordinary one
@@ -62,8 +62,7 @@ The comparison is special to polynomial coefficients. On the module `𝔽₂` wi
 * `TauCeti.CycloCompletionModule.map_toLaurent_comp_laurentIso_hom`: the two comparisons agree.
 * `TauCeti.CycloCompletionModule.map_mapLinear_comp_polynomialIso_hom`,
   `TauCeti.CycloCompletionModule.map_lTensor_comp_laurentIso_hom`: naturality in `M`.
-* `TauCeti.CycloCompletionModule.derivedCompletionAtUnit_app_comp_polynomialIso_hom_comp_projHom`,
-  `TauCeti.CycloCompletionModule.derivedCompletionAtUnit_app_comp_laurentIso_hom_comp_projHom`:
+* `TauCeti.CycloCompletionModule.derivedCompletionAtUnit_app_comp_polynomialIso_hom_comp_projHom`:
   compatibility with the projections to `M[q]/f M[q]`.
 * `TauCeti.CycloCompletionModule.eq_polynomialIso_hom_comp_projHom`,
   `TauCeti.CycloCompletionModule.eq_laurentIso_hom_comp_projHom`: the comparisons followed by these
@@ -92,23 +91,10 @@ namespace TauCeti.CycloCompletionModule
 
 open PolyFamilyLimitModule
 
-/-- The quotient `M[q]/f M[q]` by an index `f`, a product of cyclotomic polynomials, is a
-Habiro-complete module. -/
-theorem isHabiroComplete_quotient {R : Type*} [CommRing R] {S : Set ℕ} {M : Type*} [AddCommGroup M]
-    [Module R M] (f : cycloIndex R S) : IsHabiroComplete R
-      (PolynomialModule R M ⧸
-        (Ideal.span {(f : R[X])} • ⊤ : Submodule R[X] (PolynomialModule R M))) :=
-  .of_mem_cycloIndex_of_smul_eq_zero f.property fun y ↦ by
-    induction y using Submodule.Quotient.induction_on with
-    | H p =>
-      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-      exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨p, rfl⟩
-
 /-- The cyclotomic completion `M[q]^S` is a Habiro-complete module, for every set of orders `S`. -/
 theorem isHabiroComplete (R : Type*) [CommRing R] (S : Set ℕ) (M : Type*) [AddCommGroup M]
     [Module R M] : IsHabiroComplete R (CycloCompletionModule R S M) :=
-  isHabiroComplete_iff.2 <| bijective_seqTelescope fun f ↦
-    isHabiroComplete_iff.1 (isHabiroComplete_quotient f)
+  isHabiroComplete_polyFamilyLimitModule (fun f : cycloIndex R S ↦ f.property) _
 
 variable (R : Type u) [CommRing R] (M : Type u) [AddCommGroup M] [Module R M]
 
@@ -165,14 +151,15 @@ theorem isLocal_singleFunctor_map_ofHom : (derivedCompleteAt (xPowSubOneSubmonoi
     ((singleFunctor (ModuleCat.{u} R[X]) 0).map (ofHom R M)) := by
   have hle : xPowSubOneSubmonoid R ≤ cycloIndex R {n | 0 < n} :=
     (xPowSubOneSubmonoid_le_iff R).2 fun n ↦ X_pow_sub_one_mem_cycloIndex n.succ_pos
-      fun _ hd ↦ Nat.pos_of_mem_divisors hd
+      (Nat.coe_divisors_subset_setOf_pos _)
   have hmul (f g : cycloIndex R {n | 0 < n}) :
-      ∃ k : cycloIndex R {n | 0 < n}, (k : R[X]) = f * g := ⟨f * g, Submonoid.coe_mul _ f g⟩
+      ∃ k : cycloIndex R {n | 0 < n}, (f * g : R[X]) ∣ k :=
+    ⟨f * g, (Submonoid.coe_mul _ f g).symm.dvd⟩
   have hreg (f : cycloIndex R {n | 0 < n}) : IsSMulRegular (PolynomialModule R M) (f : R[X]) :=
     PolynomialModule.isSMulRegular_of_monic (monic_of_mem_cycloIndex f.property)
   refine isLocal_derivedCompleteAt_singleFunctor_map _ (fun s hs ↦ ?_) (fun s hs ↦ ?_)
   all_goals lift s to cycloIndex R {n | 0 < n} using hle hs
-  · refine ⟨fun x y h ↦ Subtype.ext (hreg s (congrArg Subtype.val h)), fun ⟨x, hx⟩ ↦ ?_⟩
+  · refine ⟨IsSMulRegular.submodule _ _ (hreg s), fun ⟨x, hx⟩ ↦ ?_⟩
     obtain ⟨y, hy, rfl⟩ := exists_smul_eq_of_of_eq_zero (hmul s) (hreg s) hx
     exact ⟨⟨y, hy⟩, rfl⟩
   · refine ⟨(isSMulRegular_quotient_iff_mem_of_smul_mem _ _).2 fun x hx ↦
@@ -205,7 +192,7 @@ def polynomialIso :
         ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (PolynomialModule R M))) ≅
       (singleFunctor (ModuleCat.{u} R[X]) 0).obj
         (.of R[X] (CycloCompletionModule R {n | 0 < n} M)) :=
-  ObjectProperty.isoOfIsLocal (reflectorAdjunction _) _ (isLocal_singleFunctor_map_ofHom R M)
+  Adjunction.isoOfIsLocal (reflectorAdjunction _) _ (isLocal_singleFunctor_map_ofHom R M)
     (derivedCompleteAt_singleFunctor_obj R M)
 
 /-- The comparison sends the unit of the derived Habiro completion to the map
@@ -214,7 +201,7 @@ def polynomialIso :
 theorem derivedCompletionAtUnit_app_comp_polynomialIso_hom :
     (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app _ ≫ (polynomialIso R M).hom =
       (singleFunctor (ModuleCat.{u} R[X]) 0).map (ofHom R M) :=
-  ObjectProperty.unit_app_comp_isoOfIsLocal_hom _ _ _ _
+  Adjunction.unit_app_comp_isoOfIsLocal_hom _ _ _ _
 
 /-- **Ordinary and derived completion of `M[q,q⁻¹]`.** The derived Habiro completion of the Laurent
 module `M[q,q⁻¹]`, placed in degree zero, is the ordinary completion `M[q]^{ℕ_{>0}}` of the
@@ -224,7 +211,7 @@ def laurentIso :
         ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (R[T;T⁻¹] ⊗[R] M))) ≅
       (singleFunctor (ModuleCat.{u} R[X]) 0).obj
         (.of R[X] (CycloCompletionModule R {n | 0 < n} M)) :=
-  ObjectProperty.isoOfIsLocal (reflectorAdjunction _) _
+  Adjunction.isoOfIsLocal (reflectorAdjunction _) _
     (isLocal_singleFunctor_map_fromLaurentHom R M) (derivedCompleteAt_singleFunctor_obj R M)
 
 /-- The comparison sends the unit of the derived Habiro completion to the Laurent map
@@ -233,7 +220,7 @@ def laurentIso :
 theorem derivedCompletionAtUnit_app_comp_laurentIso_hom :
     (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app _ ≫ (laurentIso R M).hom =
       (singleFunctor (ModuleCat.{u} R[X]) 0).map (fromLaurentHom R M) :=
-  ObjectProperty.unit_app_comp_isoOfIsLocal_hom _ _ _ _
+  Adjunction.unit_app_comp_isoOfIsLocal_hom _ _ _ _
 
 /-- The two comparisons agree: the map of derived Habiro completions induced by `M[q] → M[q,q⁻¹]`
 corresponds to the identity of `M[q]^{ℕ_{>0}}`. In particular it is an isomorphism. -/
@@ -242,7 +229,7 @@ theorem map_toLaurent_comp_laurentIso_hom :
     (derivedCompletionAt (xPowSubOneSubmonoid R)).map ((singleFunctor (ModuleCat.{u} R[X]) 0).map
       (ModuleCat.ofHom (PolynomialModule.toLaurent R M))) ≫ (laurentIso R M).hom =
         (polynomialIso R M).hom :=
-  (ObjectProperty.map_comp_isoOfIsLocal_hom _ (isLocal_singleFunctor_map_ofHom R M) _ _ _
+  (Adjunction.map_comp_isoOfIsLocal_hom _ (isLocal_singleFunctor_map_ofHom R M) _ _ _
     (by rw [Category.comp_id, ← Functor.map_comp, toLaurent_comp_fromLaurentHom])).trans
       (Category.comp_id _)
 
@@ -256,7 +243,7 @@ theorem map_mapLinear_comp_polynomialIso_hom :
     (derivedCompletionAt (xPowSubOneSubmonoid R)).map ((singleFunctor (ModuleCat.{u} R[X]) 0).map
       (ModuleCat.ofHom (PolynomialModule.mapLinear φ))) ≫ (polynomialIso R M').hom =
         (polynomialIso R M).hom ≫ (singleFunctor (ModuleCat.{u} R[X]) 0).map (mapHom φ) := by
-  refine ObjectProperty.map_comp_isoOfIsLocal_hom _ _ _ _ _ ?_
+  refine Adjunction.map_comp_isoOfIsLocal_hom _ _ _ _ _ ?_
   rw [← Functor.map_comp, ← Functor.map_comp]
   refine congrArg _ (ModuleCat.hom_ext (LinearMap.ext fun v ↦ ?_))
   exact (map_of φ v).trans (congrArg _ (PolynomialModule.mapLinear_apply φ v).symm)
@@ -267,9 +254,10 @@ theorem map_lTensor_comp_laurentIso_hom :
     (derivedCompletionAt (xPowSubOneSubmonoid R)).map ((singleFunctor (ModuleCat.{u} R[X]) 0).map
       (ModuleCat.ofHom (AlgebraTensorModule.lTensor R[X] R[T;T⁻¹] φ))) ≫ (laurentIso R M').hom =
         (laurentIso R M).hom ≫ (singleFunctor (ModuleCat.{u} R[X]) 0).map (mapHom φ) := by
-  refine ObjectProperty.map_comp_isoOfIsLocal_hom _ _ _ _ _ ?_
+  refine Adjunction.map_comp_isoOfIsLocal_hom _ _ _ _ _ ?_
   rw [← Functor.map_comp, ← Functor.map_comp]
-  exact congrArg _ (ModuleCat.hom_ext (LinearMap.ext fun x ↦ map_fromLaurent φ x))
+  refine congrArg _ (ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_))
+  simp
 
 end Naturality
 
@@ -285,7 +273,7 @@ theorem derivedCompleteAt_singleFunctor_obj_quotient :
       (.of R[X] (PolynomialModule R M ⧸
         (Ideal.span {(f : R[X])} • ⊤ : Submodule R[X] (PolynomialModule R M))))) := by
   rw [← habiroComplete_eq_derivedCompleteAt, habiroComplete_singleFunctor_iff]
-  exact isHabiroComplete_quotient f
+  exact isHabiroComplete_quotient_of_mem_cycloIndex f.property _
 
 /-- **Compatibility with the finite projections.** The comparison for `M[q]` followed by the
 projection `M[q]^{ℕ_{>0}} → M[q]/f M[q]` extends the quotient map `M[q] → M[q]/f M[q]`. -/
@@ -295,15 +283,6 @@ theorem derivedCompletionAtUnit_app_comp_polynomialIso_hom_comp_projHom :
       (singleFunctor (ModuleCat.{u} R[X]) 0).map (ModuleCat.ofHom (Submodule.mkQ _)) := by
   rw [derivedCompletionAtUnit_app_comp_polynomialIso_hom_assoc, ← Functor.map_comp]
   exact congrArg _ (ModuleCat.hom_ext (LinearMap.ext fun v ↦ proj_of f v))
-
-/-- **Compatibility with the finite projections.** The comparison for `M[q,q⁻¹]` followed by the
-projection `M[q]^{ℕ_{>0}} → M[q]/f M[q]` extends the map `M[q,q⁻¹] → M[q]/f M[q]` obtained from the
-Laurent map. -/
-theorem derivedCompletionAtUnit_app_comp_laurentIso_hom_comp_projHom :
-    (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app _ ≫ (laurentIso R M).hom ≫
-        (singleFunctor (ModuleCat.{u} R[X]) 0).map (projHom R M f) =
-      (singleFunctor (ModuleCat.{u} R[X]) 0).map (fromLaurentHom R M ≫ projHom R M f) := by
-  rw [derivedCompletionAtUnit_app_comp_laurentIso_hom_assoc, ← Functor.map_comp]
 
 /-- **Uniqueness of the finite projections.** Any map on the derived Habiro completion of `M[q]`
 that extends the quotient map `M[q] → M[q]/f M[q]` equals the comparison followed by the projection
@@ -333,26 +312,18 @@ theorem eq_laurentIso_hom_comp_projHom
     g = (laurentIso R M).hom ≫ (singleFunctor (ModuleCat.{u} R[X]) 0).map (projHom R M f) :=
   (derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp _
     (derivedCompleteAt_singleFunctor_obj_quotient R M f)).1
-      (hg.trans (derivedCompletionAtUnit_app_comp_laurentIso_hom_comp_projHom R M f).symm)
+      (hg.trans (by simp))
 
 end Projection
 
 /-! ### Cohomology -/
-
-/-- A module placed in degree zero has no cohomology outside degree zero. -/
-private theorem isZero_homology_singleFunctor_obj (N : ModuleCat.{u} R[X]) {n : ℤ} (hn : n ≠ 0) :
-    Limits.IsZero ((homologyFunctor (ModuleCat.{u} R[X]) n).obj
-      ((singleFunctor (ModuleCat.{u} R[X]) 0).obj N)) := by
-  obtain hn | hn := lt_or_gt_of_ne hn
-  · exact isZero_of_isGE _ 0 n hn
-  · exact isZero_of_isLE _ 0 n hn
 
 /-- The derived Habiro completion of `M[q]` has no cohomology outside degree zero. -/
 theorem isZero_homology_derivedCompletionAt_polynomial {n : ℤ} (hn : n ≠ 0) :
     Limits.IsZero ((homologyFunctor (ModuleCat.{u} R[X]) n).obj
       ((derivedCompletionAt (xPowSubOneSubmonoid R)).obj
         ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (PolynomialModule R M))))) :=
-  (isZero_homology_singleFunctor_obj R _ hn).of_iso
+  (isZero_homologyFunctor_obj_singleFunctor_obj _ hn).of_iso
     ((homologyFunctor _ n).mapIso (polynomialIso R M))
 
 /-- The cohomology of the derived Habiro completion of `M[q]` in degree zero is the ordinary
@@ -365,6 +336,14 @@ def homologyZeroPolynomialIso :
   (homologyFunctor _ 0).mapIso (polynomialIso R M) ≪≫
     (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).app _
 
+/-- The identification of the degree-zero cohomology of the derived Habiro completion of `M[q]`
+is the map on cohomology induced by the comparison `polynomialIso`. -/
+theorem homologyZeroPolynomialIso_hom :
+    (homologyZeroPolynomialIso R M).hom =
+      (homologyFunctor (ModuleCat.{u} R[X]) 0).map (polynomialIso R M).hom ≫
+        (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).hom.app _ := by
+  rw [homologyZeroPolynomialIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom]
+
 /-- In degree zero, the comparison sends the map on cohomology induced by the unit of the derived
 Habiro completion to the map `M[q] → M[q]^{ℕ_{>0}}`. -/
 @[reassoc]
@@ -374,8 +353,8 @@ theorem homologyFunctor_map_unit_comp_homologyZeroPolynomialIso_hom :
           (homologyZeroPolynomialIso R M).hom =
       (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).hom.app _ ≫
         ofHom R M := by
-  rw [homologyZeroPolynomialIso, Iso.trans_hom, Functor.mapIso_hom, ← Category.assoc,
-    ← Functor.map_comp, derivedCompletionAtUnit_app_comp_polynomialIso_hom]
+  rw [homologyZeroPolynomialIso_hom, ← Category.assoc, ← Functor.map_comp,
+    derivedCompletionAtUnit_app_comp_polynomialIso_hom]
   exact (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).hom.naturality
     (ofHom R M)
 
@@ -384,7 +363,7 @@ theorem isZero_homology_derivedCompletionAt_laurent {n : ℤ} (hn : n ≠ 0) :
     Limits.IsZero ((homologyFunctor (ModuleCat.{u} R[X]) n).obj
       ((derivedCompletionAt (xPowSubOneSubmonoid R)).obj
         ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (R[T;T⁻¹] ⊗[R] M))))) :=
-  (isZero_homology_singleFunctor_obj R _ hn).of_iso
+  (isZero_homologyFunctor_obj_singleFunctor_obj _ hn).of_iso
     ((homologyFunctor _ n).mapIso (laurentIso R M))
 
 /-- The cohomology of the derived Habiro completion of `M[q,q⁻¹]` in degree zero is the ordinary
@@ -397,6 +376,14 @@ def homologyZeroLaurentIso :
   (homologyFunctor _ 0).mapIso (laurentIso R M) ≪≫
     (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).app _
 
+/-- The identification of the degree-zero cohomology of the derived Habiro completion of `M[q,q⁻¹]`
+is the map on cohomology induced by the comparison `laurentIso`. -/
+theorem homologyZeroLaurentIso_hom :
+    (homologyZeroLaurentIso R M).hom =
+      (homologyFunctor (ModuleCat.{u} R[X]) 0).map (laurentIso R M).hom ≫
+        (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).hom.app _ := by
+  rw [homologyZeroLaurentIso, Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom]
+
 /-- In degree zero, the comparison sends the map on cohomology induced by the unit of the derived
 Habiro completion to the Laurent map `M[q,q⁻¹] → M[q]^{ℕ_{>0}}`. -/
 @[reassoc]
@@ -406,8 +393,8 @@ theorem homologyFunctor_map_unit_comp_homologyZeroLaurentIso_hom :
           (homologyZeroLaurentIso R M).hom =
       (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).hom.app _ ≫
         fromLaurentHom R M := by
-  rw [homologyZeroLaurentIso, Iso.trans_hom, Functor.mapIso_hom, ← Category.assoc,
-    ← Functor.map_comp, derivedCompletionAtUnit_app_comp_laurentIso_hom]
+  rw [homologyZeroLaurentIso_hom, ← Category.assoc, ← Functor.map_comp,
+    derivedCompletionAtUnit_app_comp_laurentIso_hom]
   exact (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).hom.naturality
     (fromLaurentHom R M)
 

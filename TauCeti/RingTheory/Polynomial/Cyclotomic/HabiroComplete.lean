@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Basic
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Module
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Telescope
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
@@ -75,6 +76,10 @@ for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the 
   derived completeness along some `X ^ m - 1` with `m ≥ 1` implies Habiro-completeness.
 * `TauCeti.IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero`: a module killed by a product of
   cyclotomic polynomials is Habiro-complete.
+* `TauCeti.isHabiroComplete_quotient_of_mem_cycloIndex`,
+  `TauCeti.isHabiroComplete_polyFamilyLimitModule`: for every `R[X]`-module `N`, the quotients
+  `N/f N` by products `f` of cyclotomic polynomials, and the limits of such quotients, are
+  Habiro-complete.
 * `TauCeti.IsHabiroComplete.subsingleton_of_surjective_cyclotomic_smul`: Nakayama's lemma for
   Habiro-complete modules.
 * `TauCeti.isZero_homology_of_habiroComplete_of_cyclotomic_quotient`: cyclotomic reductions detect
@@ -173,6 +178,23 @@ theorem IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero {S : Set ℕ} {f : R[
 theorem IsHabiroComplete.of_smul_eq_zero {m : ℕ} (hm : 0 < m)
     (h : ∀ y : M, (X ^ m - 1 : R[X]) • y = 0) : IsHabiroComplete R M :=
   .of_mem_cycloIndex_of_smul_eq_zero (X_pow_sub_one_mem_cycloIndex hm subset_rfl) h
+
+/-- The quotient `N/f N` of an `R[X]`-module `N` by a product `f` of cyclotomic polynomials is
+Habiro-complete. -/
+theorem isHabiroComplete_quotient_of_mem_cycloIndex {S : Set ℕ} {f : R[X]}
+    (hf : f ∈ cycloIndex R S) (N : Type*) [AddCommGroup N] [Module R[X] N] :
+    IsHabiroComplete R (N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N)) :=
+  .of_mem_cycloIndex_of_smul_eq_zero hf fun y ↦
+    Module.isTorsionBySet_quotient_ideal_smul N _ (x := y)
+      (a := ⟨_, Ideal.mem_span_singleton_self _⟩)
+
+/-- The limit `lim_i N/(g i)N` of an `R[X]`-module `N` along a family `g` of products of cyclotomic
+polynomials is Habiro-complete. -/
+theorem isHabiroComplete_polyFamilyLimitModule {ι : Type*} {S : Set ℕ} {g : ι → R[X]}
+    (hg : ∀ i, g i ∈ cycloIndex R S) (N : Type*) [AddCommGroup N] [Module R[X] N] :
+    IsHabiroComplete R (PolyFamilyLimitModule g N) :=
+  isHabiroComplete_iff.2 <| PolyFamilyLimitModule.bijective_seqTelescope fun i ↦
+    isHabiroComplete_iff.1 (isHabiroComplete_quotient_of_mem_cycloIndex (hg i) N)
 
 /-- **Nakayama's lemma for Habiro-complete modules.** A Habiro-complete module on which every
 cyclotomic polynomial `Φ_d(X)`, `d ≥ 1`, acts surjectively is zero. Without completeness this

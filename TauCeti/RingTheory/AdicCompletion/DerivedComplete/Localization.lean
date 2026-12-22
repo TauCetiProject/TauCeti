@@ -78,7 +78,7 @@ this are:
 * `TauCeti.isLocal_derivedCompleteAt_singleFunctor_map`: if every element of `S` acts bijectively on
   the kernel and the cokernel of a map of modules `Y ⟶ Z`, then every map from `Y` to a derived
   `S`-complete object extends uniquely to `Z`. So if `Z` is derived complete at `S`, it is the
-  derived completion of `Y` (`CategoryTheory.ObjectProperty.isoOfIsLocal`).
+  derived completion of `Y` (`CategoryTheory.Adjunction.isoOfIsLocal`).
 * `TauCeti.isLocal_derivedCompleteAt_singleFunctor_map_of_isLocalizedModule`: this holds for the
   localization of a module at a multiplicative subset whose elements are coprime to those of `S`.
 * `Reflective (TauCeti.derivedCompleteAt S).ι`: the derived `S`-complete objects form a
@@ -416,7 +416,8 @@ theorem isLocal_derivedCompleteAt_singleFunctor_map {Y Z : ModuleCat.{u} A} (f :
       (ObjectProperty.trW.mk _ hses.singleTriangle_distinguished
         fun _ φ hN ↦ hN.singleFunctor_hom_eq_zero_of_bijective_smul hcoker 0 φ)
   have h := (derivedCompleteAt S).isLocal.comp_mem _ _ hrange hsubtype
-  rwa [← Functor.map_comp] at h
+  rwa [← Functor.map_comp, ← ModuleCat.ofHom_comp, LinearMap.subtype_comp_rangeRestrict,
+    ModuleCat.ofHom_hom] at h
 
 /-- **Localizations away from `S`.** Let `f : Y ⟶ Z` be a localization of `A`-modules at a
 multiplicative subset `T` all of whose elements are coprime to all elements of `S`. Then every map

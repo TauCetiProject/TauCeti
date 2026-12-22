@@ -8,10 +8,10 @@ module
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.Algebra.Polynomial.Module.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
-import Mathlib.Algebra.Polynomial.Module.TensorProduct
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Polynomial.Module.Regular
+import TauCeti.Algebra.Polynomial.Module.TensorProduct
 
 /-!
 # Laurent modules as localizations of polynomial modules
@@ -32,9 +32,9 @@ fails for every `M ≠ 0`.
 
 * `IsLocalizedModule (.powers X) (PolynomialModule.toLaurent R M)`: an instance.
 * `PolynomialModule.toLaurent_injective`: the map is injective.
-* `PolynomialModule.isSMulRegular_toLaurent`: polynomials acting injectively on `M[X]` act
+* `IsSMulRegular.toLaurent`: polynomials acting injectively on `M[X]` act
   injectively on `M[T,T⁻¹]`.
-* `PolynomialModule.isSMulRegular_T_sub_one`: `T ^ m - 1` acts injectively on `M[T,T⁻¹]` for
+* `TauCeti.isSMulRegular_T_sub_one`: `T ^ m - 1` acts injectively on `M[T,T⁻¹]` for
   `m ≠ 0`.
 -/
 
@@ -53,12 +53,6 @@ noncomputable def toLaurent : PolynomialModule R M →ₗ[R[X]] R[T;T⁻¹] ⊗[
     (polynomialTensorProductLEquivPolynomialModule R M).symm.toLinearMap
 
 variable {R M}
-
-/-- The equivalence `R[X] ⊗[R] M ≃ M[X]` sends `p ⊗ m` to `p` acting on the constant `m`. -/
-private theorem polynomialTensorProductLEquivPolynomialModule_tmul (p : R[X]) (m : M) :
-    polynomialTensorProductLEquivPolynomialModule R M (p ⊗ₜ m) = p • single R 0 m :=
-  -- The equivalence is by definition the base change of `m ↦ single R 0 m`.
-  LinearMap.liftBaseChange_tmul ..
 
 /-- The map to the Laurent module sends `m Xⁿ` to `Tⁿ ⊗ m`. -/
 @[simp]
@@ -84,17 +78,23 @@ theorem toLaurent_injective : Function.Injective (toLaurent R M) :=
     rintro ⟨_, n, rfl⟩
     exact isSMulRegular_of_monic (monic_X_pow n)
 
+end PolynomialModule
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
 /-- A polynomial that acts injectively on `M[X]` acts injectively on `M[T,T⁻¹]`. -/
-theorem isSMulRegular_toLaurent {p : R[X]} (hp : IsSMulRegular (PolynomialModule R M) p) :
+theorem IsSMulRegular.toLaurent {p : R[X]} (hp : IsSMulRegular (PolynomialModule R M) p) :
     IsSMulRegular (R[T;T⁻¹] ⊗[R] M) (Polynomial.toLaurent p) :=
-  hp.of_isLocalizedModule R[T;T⁻¹] (.powers (X : R[X])) (toLaurent R M)
+  hp.of_isLocalizedModule R[T;T⁻¹] (.powers (X : R[X])) (PolynomialModule.toLaurent R M)
+
+namespace TauCeti
 
 /-- For `m ≠ 0`, multiplication by `T ^ m - 1` is injective on `M[T,T⁻¹]`, for every module `M`. -/
 theorem isSMulRegular_T_sub_one {m : ℤ} (hm : m ≠ 0) :
     IsSMulRegular (R[T;T⁻¹] ⊗[R] M) (T m - 1 : R[T;T⁻¹]) := by
   have h (n : ℕ) (hn : n ≠ 0) : IsSMulRegular (R[T;T⁻¹] ⊗[R] M) (T n - 1 : R[T;T⁻¹]) := by
-    simpa using isSMulRegular_toLaurent (isSMulRegular_of_monic (M := M)
-      (monic_X_pow_sub_C (1 : R) hn))
+    simpa using (PolynomialModule.isSMulRegular_of_monic (M := M)
+      (monic_X_pow_sub_C (1 : R) hn)).toLaurent
   obtain ⟨n, rfl | rfl⟩ := m.eq_nat_or_neg
   · exact h n (by simpa using hm)
   · refine IsSMulRegular.of_mul (a := -T (n : ℤ)) ?_
@@ -103,4 +103,4 @@ theorem isSMulRegular_T_sub_one {m : ℤ} (hm : m ≠ 0) :
     rw [this]
     exact h n (by simpa using hm)
 
-end PolynomialModule
+end TauCeti

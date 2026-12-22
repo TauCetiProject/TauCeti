@@ -70,11 +70,8 @@ theorem rightOrthogonal_obj₃_of_bijective (T : Triangle C) (hT : T ∈ distTri
 /-- A morphism whose cone has no nonzero morphism to an object of the shift-stable class `P` is
 `P`-local: precomposition with it is bijective on morphisms to objects of `P`. -/
 theorem trW_leftOrthogonal_le_isLocal : P.leftOrthogonal.trW ≤ P.isLocal := by
-  intro X Y f hf Z hZ
-  have h : P.leftOrthogonal.trW.isLocal Z := by
-    rw [isLocal_trW]
-    exact fun W φ hW ↦ hW φ hZ
-  exact h f hf
+  rw [le_isLocal_iff, isLocal_trW]
+  exact P.le_rightOrthogonal_leftOrthogonal
 
 end CategoryTheory.ObjectProperty
 

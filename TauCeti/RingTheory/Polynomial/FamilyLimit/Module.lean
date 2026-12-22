@@ -109,9 +109,9 @@ divisibility, the kernels of the single projections already form such a basis, a
   `N/(g i)N` is `g i` times the limit.
 * `TauCeti.PolyFamilyLimitModule.isSMulRegular_of_isSMulRegular`,
   `TauCeti.PolyFamilyLimitModule.exists_smul_eq_of_of_eq_zero`,
-  `TauCeti.PolyFamilyLimitModule.smul_mem_range_of_iff`: under the same hypotheses, `g i` acts
-  injectively on the limit, surjectively on the kernel of the map from `N` to the limit, and
-  injectively on its cokernel.
+  `TauCeti.PolyFamilyLimitModule.smul_mem_range_of_iff`: if `g i` acts injectively on `N` and every
+  product `g i * g j` divides a member of the family, `g i` acts injectively on the limit,
+  surjectively on the kernel of the map from `N` to the limit, and injectively on its cokernel.
 * `TauCeti.PolyFamilyLimitModule.bijective_seqTelescope`: a telescope map that is bijective on every
   quotient `N/(g i)N` is bijective on the limit.
 * `TauCeti.PolyFamilyLimitModule.proj_map`, `TauCeti.PolyFamilyLimitModule.map_of`,
@@ -556,25 +556,25 @@ theorem proj_eq_zero_iff_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
   rw [← LinearMap.mem_ker, ker_proj_of_isSMulRegular hmul hreg,
     Submodule.mem_span_singleton_smul_top_iff]
 
-/-- Under the hypotheses of `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`, `g i` acts
-injectively on the limit. -/
-theorem isSMulRegular_of_isSMulRegular (hmul : ∀ j, ∃ k, g k = g i * g j)
+/-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
+`g i` acts injectively on the limit. -/
+theorem isSMulRegular_of_isSMulRegular (hmul : ∀ j, ∃ k, g i * g j ∣ g k)
     (hreg : IsSMulRegular N (g i)) : IsSMulRegular (PolyFamilyLimitModule g N) (g i) := by
   refine (isSMulRegular_iff_right_eq_zero_of_smul (M := PolyFamilyLimitModule g N)).2
     fun x hx ↦ ext fun j ↦ ?_
-  obtain ⟨k, hk⟩ := hmul j
+  obtain ⟨k, d, hd⟩ := hmul j
   obtain ⟨n, hn⟩ := Submodule.Quotient.mk_surjective _ (proj k x)
   have h0 : g i • n ∈ Ideal.span {g k} • (⊤ : Submodule R[X] N) := by
     rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul, hn, ← map_smul, hx, map_zero]
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton_smul_top_iff.1 h0
-  rw [hk, mul_smul] at hc
-  rw [map_zero, ← factor_proj (i := j) (j := k) (hk ▸ dvd_mul_left _ _) x, ← hn,
+  rw [hd, mul_assoc, mul_smul] at hc
+  rw [map_zero, ← factor_proj (i := j) (j := k) ((dvd_mul_left _ _).trans ⟨d, hd⟩) x, ← hn,
     Submodule.mapQ_apply, LinearMap.id_apply, Submodule.Quotient.mk_eq_zero]
-  exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨c, hreg hc⟩
+  exact Submodule.mem_span_singleton_smul_top_iff.2 ⟨d • c, by rw [← mul_smul]; exact hreg hc⟩
 
-/-- Under the hypotheses of `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`, `g i` acts
-surjectively on the kernel of the map from `N` to the limit. -/
-theorem exists_smul_eq_of_of_eq_zero (hmul : ∀ j, ∃ k, g k = g i * g j)
+/-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
+`g i` acts surjectively on the kernel of the map from `N` to the limit. -/
+theorem exists_smul_eq_of_of_eq_zero (hmul : ∀ j, ∃ k, g i * g j ∣ g k)
     (hreg : IsSMulRegular N (g i)) {n : N} (hn : of g N n = 0) :
     ∃ m, of g N m = 0 ∧ g i • m = n := by
   have h0 : n ∈ Ideal.span {g i} • (⊤ : Submodule R[X] N) := by
@@ -583,16 +583,17 @@ theorem exists_smul_eq_of_of_eq_zero (hmul : ∀ j, ∃ k, g k = g i * g j)
   rw [map_smul] at hn
   exact ⟨m, (isSMulRegular_of_isSMulRegular hmul hreg).right_eq_zero_of_smul hn, rfl⟩
 
-/-- Under the hypotheses of `TauCeti.PolyFamilyLimitModule.ker_proj_of_isSMulRegular`, `g i` acts
-injectively on the cokernel of the map from `N` to the limit. -/
-theorem smul_mem_range_of_iff (hmul : ∀ j, ∃ k, g k = g i * g j)
+/-- If `g i` acts injectively on `N` and every product `g i * g j` divides a member of the family,
+`g i` acts injectively on the cokernel of the map from `N` to the limit. -/
+theorem smul_mem_range_of_iff (hmul : ∀ j, ∃ k, g i * g j ∣ g k)
     (hreg : IsSMulRegular N (g i)) {x : PolyFamilyLimitModule g N} :
     g i • x ∈ LinearMap.range (of g N) ↔ x ∈ LinearMap.range (of g N) := by
   refine ⟨?_, Submodule.smul_mem _ _⟩
   rintro ⟨n, hn⟩
   have h0 : n ∈ Ideal.span {g i} • (⊤ : Submodule R[X] N) := by
-    rw [← Submodule.Quotient.mk_eq_zero, ← proj_of, hn]
-    exact (proj_eq_zero_iff_of_isSMulRegular hmul hreg _).2 ⟨x, rfl⟩
+    rw [← Submodule.Quotient.mk_eq_zero, ← proj_of, hn, map_smul]
+    exact Module.isTorsionBySet_quotient_ideal_smul N _ (x := proj i x)
+      (a := ⟨_, Ideal.mem_span_singleton_self _⟩)
   obtain ⟨m, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.1 h0
   rw [map_smul] at hn
   exact ⟨m, isSMulRegular_of_isSMulRegular hmul hreg hn⟩

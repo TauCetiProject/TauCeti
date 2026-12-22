@@ -20,6 +20,8 @@ and it is zero exactly when its cohomology vanishes in every degree
 truncation functors act on cohomology and identifies the objects of the heart with the objects of
 `C`.
 
+* An object of `C` placed in degree `n` has no cohomology in the other degrees
+  (`DerivedCategory.isZero_homologyFunctor_obj_singleFunctor_obj`).
 * The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
   (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces an
   isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`). Both
@@ -69,6 +71,13 @@ lemma isZero_of_isZero_homology {X : DerivedCategory C}
   have : X.IsLE 0 := (isLE_iff X 0).2 fun i _ ↦ h i
   have : X.IsGE 1 := (isGE_iff X 1).2 fun i _ ↦ h i
   exact t.isZero X 0 1
+
+/-- An object placed in degree `n` has no cohomology in degrees `m ≠ n`. -/
+lemma isZero_homologyFunctor_obj_singleFunctor_obj (X : C) {n m : ℤ} (h : m ≠ n) :
+    IsZero ((homologyFunctor C m).obj ((singleFunctor C n).obj X)) := by
+  obtain h | h := lt_or_gt_of_ne h
+  · exact isZero_of_isGE _ n m h
+  · exact isZero_of_isLE _ n m h
 
 /-- The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`. -/
 lemma isIso_homologyFunctor_map_truncLTι_app (X : DerivedCategory C) {q n : ℤ} (hqn : q < n) :

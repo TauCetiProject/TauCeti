@@ -19,11 +19,11 @@ open LaurentPolynomial PolynomialModule TensorProduct
 
 /-- `T ^ 2 - 1` acts injectively on the Laurent module of `ℤ/2`. -/
 example : IsSMulRegular (ℤ[T;T⁻¹] ⊗[ℤ] ZMod 2) (T 2 - 1 : ℤ[T;T⁻¹]) :=
-  isSMulRegular_T_sub_one two_ne_zero
+  TauCeti.isSMulRegular_T_sub_one two_ne_zero
 
 /-- `T⁻¹ - 1` acts injectively on the Laurent module of `ℤ/2`. -/
 example : IsSMulRegular (ℤ[T;T⁻¹] ⊗[ℤ] ZMod 2) (T (-1) - 1 : ℤ[T;T⁻¹]) :=
-  isSMulRegular_T_sub_one (by decide)
+  TauCeti.isSMulRegular_T_sub_one (by decide)
 
 /-- `T ^ 0 - 1` does not act injectively on the Laurent module of `ℤ/2`. -/
 example : ¬IsSMulRegular (ℤ[T;T⁻¹] ⊗[ℤ] ZMod 2) (T 0 - 1 : ℤ[T;T⁻¹]) := by
