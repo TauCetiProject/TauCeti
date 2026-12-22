@@ -262,9 +262,13 @@ private theorem exists_norm_polylog_exp_neg_mul_sub_le (hK : IsCompact K)
         norm_num
         ring)
       t ⟨ht, le_rfl⟩
-  calc _ = _ := by simp; ring_nf
-    _ ≤ _ := h2
-    _ = _ := by ring
+  have hsub : polylog 2 ((Real.exp (-1 * t) : ℂ) * w) - polylog 2 w + t * polylog 1 w =
+      polylog 2 ((Real.exp (-1 * t) : ℂ) * w) + t * polylog 1 w -
+        (polylog 2 ((Real.exp (-1 * 0) : ℂ) * w) + (0 : ℝ) * polylog 1 w) := by
+    simp only [mul_zero, Real.exp_zero, Complex.ofReal_one, one_mul, Complex.ofReal_zero, zero_mul]
+    ring
+  rw [hsub]
+  exact h2.trans_eq (by ring)
 
 /-- The estimate `∑ⱼ Li₁(exp (-ε (j + a)) w) = Li₂(w) / ε + (1 / 2 - a) Li₁(w) + O(ε)`, uniformly
 in `w ∈ K` and `a ∈ [0, 1]`. -/
@@ -363,11 +367,19 @@ private theorem tprod_one_sub_mul_pow_mul_pow_eq (hζ : IsPrimitiveRoot ζ n) (h
   ring
 
 /-- The cyclic dilogarithm as an exponential of principal logarithms. -/
-private theorem cyclicDilog_eq_exp (hx : ∀ r ∈ range n, 1 - ζ ^ r * x ∈ Complex.slitPlane) :
+private theorem cyclicDilog_eq_exp (hx : ∀ r ∈ range n, 1 - ζ ^ r * x ≠ 0) :
     cyclicDilog n ζ x = Complex.exp (∑ r ∈ range n, r * Complex.log (1 - ζ ^ r * x)) := by
   rw [cyclicDilog_eq_prod, Complex.exp_sum]
   exact prod_congr rfl fun r hr ↦ by
-    rw [Complex.exp_natCast_mul, Complex.exp_log (Complex.slitPlane_ne_zero (hx r hr))]
+    rw [Complex.exp_natCast_mul, Complex.exp_log (hx r hr)]
+
+/-- The leading term of the radial asymptotics, times `exp R`, as a single exponential. -/
+private theorem cyclicDilog_mul_cpow_mul_exp_mul_exp_eq
+    (hx : ∀ r ∈ range n, 1 - ζ ^ r * x ≠ 0) (hxn : 1 - x ^ n ≠ 0) (P R : ℂ) :
+    cyclicDilog n ζ x * (1 - x ^ n) ^ (-(n / 2) : ℂ) * Complex.exp P * Complex.exp R =
+      Complex.exp (∑ r ∈ range n, r * Complex.log (1 - ζ ^ r * x) +
+        Complex.log (1 - x ^ n) * -(n / 2) + P + R) := by
+  simp only [Complex.exp_add, cyclicDilog_eq_exp hx, Complex.cpow_def_of_ne_zero hxn]
 
 /-- **Radial asymptotics of the infinite q-Pochhammer product at a root of unity.** Let `ζ` be a
 primitive `n`-th root of unity and `q = ζ exp (-ε / n)`. Then
@@ -398,23 +410,29 @@ theorem _root_.IsPrimitiveRoot.exists_tprod_one_sub_mul_pow_zpow_neg_eq
   choose! R hR hprod using hfac
   refine ⟨-(n * ∑ r ∈ range n, R r), ?_, ?_⟩
   · rw [norm_neg, norm_mul, Complex.norm_natCast]
-    calc _ ≤ (n : ℝ) * ∑ _r ∈ range n, C * ε := by
+    calc (n : ℝ) * ‖∑ r ∈ range n, R r‖ ≤ n * ∑ _r ∈ range n, C * ε := by
           gcongr
           exact norm_sum_le_of_le _ hR
-      _ = _ := by simp; ring
+      _ = n * (n * (C * ε)) := by rw [sum_const, card_range, nsmul_eq_mul]
+      _ = n ^ 2 * C * ε := by ring
   have hlog : Complex.log (1 - x ^ n) = ∑ r ∈ range n, Complex.log (1 - ζ ^ r * x) := by
     simpa using polylog_distribution_of_isPrimitiveRoot 1 hζ (hKΩ hx)
   have hdil : polylog 2 (x ^ n) = n * ∑ r ∈ range n, polylog 2 (ζ ^ r * x) := by
     simpa using polylog_distribution_of_isPrimitiveRoot 2 hζ (hKΩ hx)
-  rw [tprod_one_sub_mul_pow_eq_prod_range (norm_mul_exp_neg_lt_one hζ hn hε) x hn,
-    prod_congr rfl fun _ hr ↦ (tprod_one_sub_mul_pow_mul_pow_eq hζ hn _).trans (hprod _ hr),
-    ← Complex.exp_sum, zpow_neg, zpow_natCast, ← Complex.exp_natCast_mul, ← Complex.exp_neg,
-    cyclicDilog_eq_exp (hslit x hx),
-    Complex.cpow_def_of_ne_zero (Complex.slitPlane_ne_zero (hKΩ hx)), ← Complex.exp_add,
-    ← Complex.exp_add, ← Complex.exp_add, hlog, hdil]
+  have hleft : ∏' k : ℕ, (1 - x * (ζ * (Real.exp (-(ε / n)) : ℂ)) ^ k) =
+      Complex.exp (∑ r ∈ range n, (-(polylog 2 (ζ ^ r * x) / ε) +
+        (1 / 2 - (r / n : ℝ)) * Complex.log (1 - ζ ^ r * x) + R r)) := by
+    rw [tprod_one_sub_mul_pow_eq_prod_range (norm_mul_exp_neg_lt_one hζ hn hε) x hn,
+      Complex.exp_sum]
+    exact prod_congr rfl fun r hr ↦
+      (tprod_one_sub_mul_pow_mul_pow_eq hζ hn r).trans (hprod r hr)
+  rw [hleft, ← Complex.exp_intCast_mul, cyclicDilog_mul_cpow_mul_exp_mul_exp_eq
+    (fun r hr ↦ Complex.slitPlane_ne_zero (hslit x hx r hr))
+    (Complex.slitPlane_ne_zero (hKΩ hx)), hlog, hdil]
   congr 1
+  push_cast
   simp only [sum_add_distrib, sum_neg_distrib, ← sum_div, sub_mul, sum_sub_distrib,
-    ← mul_sum, div_mul_eq_mul_div, Complex.ofReal_div, Complex.ofReal_natCast]
+    ← mul_sum, div_mul_eq_mul_div]
   generalize ∑ r ∈ range n, polylog 2 (ζ ^ r * x) = P
   generalize ∑ r ∈ range n, (r : ℂ) * Complex.log (1 - ζ ^ r * x) = D
   generalize ∑ r ∈ range n, Complex.log (1 - ζ ^ r * x) = L
