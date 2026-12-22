@@ -38,63 +38,82 @@ namespace TauCeti.CStarAlgebra
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
+private theorem cornerEmbedding_mem_compactOperatorIdeal {n : ℕ}
+    (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] H)
+    (T : EuclideanSpace ℂ (Fin n) →L[ℂ] EuclideanSpace ℂ (Fin n)) :
+    V.cornerEmbedding T ∈ compactOperatorIdeal ℂ H := by
+  rw [mem_compactOperatorIdeal, LinearIsometry.cornerEmbedding_apply, compression_def,
+    adjoint_adjoint]
+  exact ((isCompactOperator_of_locallyCompactSpace_dom T).comp_clm _).clm_comp _
+
 /-- For an isometry `V : ℂⁿ → H`, the star homomorphism `x ↦ V x V†` from `M_n(ℂ)` to the compact
 operators on `H`: extension by zero along `V`, which has finite rank. -/
 private noncomputable def conjIsometry {n : ℕ} (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] H) :
     CStarMatrix (Fin n) (Fin n) ℂ →⋆ₙₐ[ℂ] compactOperatorIdeal ℂ H :=
-  let ψ := V.cornerNonUnitalStarAlgHom.comp CStarMatrix.toEuclideanCLM.toNonUnitalStarAlgHom
   (compactOperatorIdeal ℂ H).toNonUnitalStarSubalgebraEquiv.symm.toNonUnitalStarAlgHom.comp <|
-    NonUnitalStarAlgHom.codRestrict ψ _ fun x ↦
-      TwoSidedIdeal.mem_toNonUnitalStarSubalgebra _ |>.2 <| mem_compactOperatorIdeal.2 <| by
-        have hψ : ψ x = V.toContinuousLinearMap ∘L
-            (CStarMatrix.toEuclideanCLM x ∘L V.toContinuousLinearMap.adjoint) := by
-          simp [ψ, LinearIsometry.cornerEmbedding_apply, compression_def]
-        rw [hψ]
-        exact ((isCompactOperator_of_locallyCompactSpace_dom _).comp_clm _).clm_comp _
+    NonUnitalStarAlgHom.codRestrict
+      (V.cornerNonUnitalStarAlgHom.comp CStarMatrix.toEuclideanCLM.toNonUnitalStarAlgHom)
+      (compactOperatorIdeal ℂ H).toNonUnitalStarSubalgebra fun x ↦
+        (compactOperatorIdeal ℂ H).mem_toNonUnitalStarSubalgebra.2
+          (by simpa using cornerEmbedding_mem_compactOperatorIdeal V (CStarMatrix.toEuclideanCLM x))
 
 private theorem coe_conjIsometry_apply {n : ℕ} (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] H)
     (x : CStarMatrix (Fin n) (Fin n) ℂ) :
     (conjIsometry V x : H →L[ℂ] H) = V.cornerEmbedding (CStarMatrix.toEuclideanCLM x) := by
   simp [conjIsometry]
 
+/-- Compressing a compact operator along an isometry `V` and extending by zero multiplies it on both
+sides by the projection `V V†`. -/
+private theorem coe_conjIsometry_compression {n : ℕ} (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] H)
+    (T : H →L[ℂ] H) :
+    (conjIsometry V
+        (CompletelyPositiveMap.compression (fun i ↦ V (EuclideanSpace.single i 1)) T) :
+      H →L[ℂ] H) =
+      T.compression (V.toContinuousLinearMap ∘L V.toContinuousLinearMap.adjoint) := by
+  have h := CompletelyPositiveMap.toEuclideanCLM_compression V.toContinuousLinearMap T
+  simp only [LinearIsometry.coe_toContinuousLinearMap] at h
+  rw [coe_conjIsometry_apply, h, LinearIsometry.cornerEmbedding_compression]
+
+/-- An isometry from `ℂⁿ` onto a finite-dimensional subspace `U`, given by an orthonormal basis. -/
+private noncomputable def isometryOnto (U : Submodule ℂ H) [FiniteDimensional ℂ U] :
+    EuclideanSpace ℂ (Fin (Module.finrank ℂ U)) →ₗᵢ[ℂ] H :=
+  U.subtypeₗᵢ.comp (stdOrthonormalBasis ℂ U).repr.symm.toLinearIsometry
+
+private theorem isometryOnto_comp_adjoint (U : Submodule ℂ H) [FiniteDimensional ℂ U] :
+    (isometryOnto U).toContinuousLinearMap ∘L (isometryOnto U).toContinuousLinearMap.adjoint =
+      U.starProjection := by
+  let e := (stdOrthonormalBasis ℂ U).repr.symm
+  have h : (isometryOnto U).toContinuousLinearMap = U.subtypeL ∘L (e : _ →L[ℂ] U) := by
+    ext ξ
+    simp [isometryOnto, e]
+  rw [h, adjoint_comp, LinearIsometryEquiv.adjoint_eq_symm, Submodule.adjoint_subtypeL]
+  ext ξ
+  simp [e]
+
 /-- **The compact operators on a Hilbert space form a nuclear C⋆-algebra**: the identity of `K(H)`
 is the point-norm limit of the compressions `a ↦ P a P` to finite-dimensional subspaces, which
 factor through matrix algebras. -/
 instance isNuclear_compactOperatorIdeal [PartialOrder (compactOperatorIdeal ℂ H)]
     [StarOrderedRing (compactOperatorIdeal ℂ H)] : IsNuclear (compactOperatorIdeal ℂ H) := by
-  let U (s : Finset H) : Submodule ℂ H := Submodule.span ℂ (s : Set H)
   -- an isometry from `ℂⁿ` onto the span of each finite set
-  let V (s : Finset H) : EuclideanSpace ℂ (Fin (Module.finrank ℂ (U s))) →ₗᵢ[ℂ] H :=
-    (U s).subtypeₗᵢ.comp (stdOrthonormalBasis ℂ (U s)).repr.symm.toLinearIsometry
-  have hV (s : Finset H) :
-      (V s).toContinuousLinearMap ∘L (V s).toContinuousLinearMap.adjoint =
-        (U s).starProjection := by
-    let e := (stdOrthonormalBasis ℂ (U s)).repr.symm
-    have h : (V s).toContinuousLinearMap = (U s).subtypeL ∘L (e : _ →L[ℂ] U s) := by
-      ext ξ
-      simp [V, e]
-    rw [h, adjoint_comp, LinearIsometryEquiv.adjoint_eq_symm, Submodule.adjoint_subtypeL]
-    ext ξ
-    simp [e]
-  -- `V s` carries the coordinate vectors to an orthonormal family, whose compression is `V† a V`
+  let V (s : Finset H) := isometryOnto (Submodule.span ℂ (s : Set H))
   have he (s : Finset H) : Orthonormal ℂ fun i ↦ V s (EuclideanSpace.single i 1) :=
     EuclideanSpace.orthonormal_single.comp_linearIsometry (V s)
-  refine ⟨.of_tendsto (l := atTop)
-    (fun s ↦ (CompletelyPositiveMap.compression fun i ↦ V s (EuclideanSpace.single i 1)).comp
-      (.ofClass (compactOperatorIdeal ℂ H).starAlgHom))
-    (fun s ↦ .ofClass (conjIsometry (V s)))
-    (fun s a ↦ CompletelyPositiveMap.norm_compression_apply_le (he s) _)
-    (fun s ↦ NonUnitalStarAlgHom.norm_apply_le (conjIsometry (V s))) fun a ↦ ?_⟩
+  let φ (s : Finset H) := (CompletelyPositiveMap.compression fun i ↦
+    V s (EuclideanSpace.single i 1)).comp (.ofClass (compactOperatorIdeal ℂ H).starAlgHom)
+  have hφ (s : Finset H) (a : compactOperatorIdeal ℂ H) : φ s a =
+      CompletelyPositiveMap.compression (fun i ↦ V s (EuclideanSpace.single i 1))
+        (a : H →L[ℂ] H) := by
+    simp only [φ, CompletelyPositiveMap.comp_apply, CompletelyPositiveMap.coe_ofClass,
+      TwoSidedIdeal.starAlgHom_apply]
+  refine ⟨.of_tendsto (l := atTop) φ (fun s ↦ .ofClass (conjIsometry (V s)))
+    (fun s a ↦ hφ s a ▸ CompletelyPositiveMap.norm_compression_apply_le (he s) (a : H →L[ℂ] H))
+    (fun s x ↦ NonUnitalStarAlgHom.norm_apply_le (conjIsometry (V s)) x) fun a ↦ ?_⟩
   rw [CompletelyPositiveMap.id_apply, tendsto_subtype_rng]
   refine ((mem_compactOperatorIdeal.1 a.property).tendsto_starProjection_comp_comp
     tendsto_starProjection_span_finset_atTop tendsto_starProjection_span_finset_atTop).congr
       fun s ↦ ?_
-  have hcomp := CompletelyPositiveMap.toEuclideanCLM_compression (V s).toContinuousLinearMap
-    (a : H →L[ℂ] H)
-  simp only [LinearIsometry.coe_toContinuousLinearMap] at hcomp
-  rw [CompletelyPositiveMap.coe_ofClass, coe_conjIsometry_apply, CompletelyPositiveMap.comp_apply,
-    CompletelyPositiveMap.coe_ofClass, TwoSidedIdeal.starAlgHom_apply, hcomp,
-    LinearIsometry.cornerEmbedding_compression, hV, compression_def,
-    (isSelfAdjoint_starProjection (U s)).adjoint_eq]
+  rw [hφ, CompletelyPositiveMap.coe_ofClass, coe_conjIsometry_compression,
+    isometryOnto_comp_adjoint, compression_def, (isSelfAdjoint_starProjection _).adjoint_eq]
 
 end TauCeti.CStarAlgebra
