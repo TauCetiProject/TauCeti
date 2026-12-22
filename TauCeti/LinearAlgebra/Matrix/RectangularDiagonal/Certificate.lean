@@ -22,7 +22,7 @@ linear equations `M *ᵥ a = t` by finitely many divisibility checks.
 * `TauCeti.RawIntegerCertificate m n`: the integer data `U`, `Ui`, `V`, `Vi` and `D`, without
   proof fields.
 * `TauCeti.RawIntegerCertificate.Valid r M`: the data `r` certify a rectangular diagonal
-  factorization of `M`; this is decidable.
+  factorization of `M`; this is decidable through `TauCeti.RawIntegerCertificate.valid_iff`.
 * `TauCeti.RawIntegerCertificate.toGLFactorization`: the factorization `D = U * M * V` given by a
   valid certificate.
 * `TauCeti.RawIntegerCertificate.Compatible r t`: every entry `(U *ᵥ t) i` is divisible by the
@@ -66,32 +66,49 @@ variable {m n : ℕ} (r : RawIntegerCertificate m n)
 
 /-- The certificate `r` is valid for `M`: `Ui` and `Vi` are two-sided inverses of `U` and `V`,
 `D = U * M * V`, and `D` is rectangular diagonal. -/
-@[expose] def Valid (M : Matrix (Fin m) (Fin n) ℤ) : Prop :=
-  r.Ui * r.U = 1 ∧ r.U * r.Ui = 1 ∧ r.Vi * r.V = 1 ∧ r.V * r.Vi = 1 ∧ r.D = r.U * M * r.V ∧
-    r.D.IsRectDiag
+structure Valid (M : Matrix (Fin m) (Fin n) ℤ) : Prop where
+  /-- `Ui` is a left inverse of `U`. -/
+  Ui_mul_U : r.Ui * r.U = 1
+  /-- `Ui` is a right inverse of `U`. -/
+  U_mul_Ui : r.U * r.Ui = 1
+  /-- `Vi` is a left inverse of `V`. -/
+  Vi_mul_V : r.Vi * r.V = 1
+  /-- `Vi` is a right inverse of `V`. -/
+  V_mul_Vi : r.V * r.Vi = 1
+  /-- `D` is the transformed matrix `U * M * V`. -/
+  D_eq : r.D = r.U * M * r.V
+  /-- `D` is rectangular diagonal. -/
+  isRectDiag : r.D.IsRectDiag
+
+/-- `Valid` is the conjunction of its six checks. -/
+theorem valid_iff (M : Matrix (Fin m) (Fin n) ℤ) :
+    r.Valid M ↔ r.Ui * r.U = 1 ∧ r.U * r.Ui = 1 ∧ r.Vi * r.V = 1 ∧ r.V * r.Vi = 1 ∧
+      r.D = r.U * M * r.V ∧ r.D.IsRectDiag :=
+  ⟨fun ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩,
+    fun ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩ ↦ ⟨h₁, h₂, h₃, h₄, h₅, h₆⟩⟩
 
 instance (M : Matrix (Fin m) (Fin n) ℤ) : Decidable (r.Valid M) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
+  decidable_of_iff _ (r.valid_iff M).symm
 
 variable {r} {M : Matrix (Fin m) (Fin n) ℤ}
 
-/-- The matrix `D` of a valid certificate is rectangular diagonal. -/
-theorem Valid.isRectDiag (hv : r.Valid M) : r.D.IsRectDiag :=
-  hv.2.2.2.2.2
+/-- The proposed inverse `Ui` of a valid certificate is the matrix inverse of `U`. -/
+theorem Valid.inv_U (hv : r.Valid M) : r.U⁻¹ = r.Ui :=
+  inv_eq_left_inv hv.Ui_mul_U
 
 /-- The proposed inverse `Vi` of a valid certificate is the matrix inverse of `V`. -/
 theorem Valid.inv_V (hv : r.Valid M) : r.V⁻¹ = r.Vi :=
-  inv_eq_left_inv hv.2.2.1
+  inv_eq_left_inv hv.Vi_mul_V
 
 variable (r) (M)
 
 /-- The factorization `D = U * M * V` through invertible integer matrices given by a valid
 certificate. -/
 def toGLFactorization (hv : r.Valid M) : GLFactorization M where
-  U := ⟨r.U, r.Ui, hv.2.1, hv.1⟩
-  V := ⟨r.V, r.Vi, hv.2.2.2.1, hv.2.2.1⟩
+  U := ⟨r.U, r.Ui, hv.U_mul_Ui, hv.Ui_mul_U⟩
+  V := ⟨r.V, r.Vi, hv.V_mul_Vi, hv.Vi_mul_V⟩
   D := r.D
-  factorization := hv.2.2.2.2.1
+  factorization := hv.D_eq
 
 /-- The transformed matrix of `r.toGLFactorization M hv` is `r.D`. -/
 @[simp]

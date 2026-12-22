@@ -23,12 +23,15 @@ nothing about the equation.
   `M`; otherwise `some (.inl a)` with an integer solution `a`, or `some (.inr i)` with a failed row
   `i`.
 * `TauCeti.RawIntegerCertificate.toCongruenceObstruction`: the congruence obstruction given by a
-  failed row.
+  failed row `i`, with modulus the diagonal entry of row `i` of `D` and row vector row `i` of `U`.
 
 ## Main results
 
 * `TauCeti.RawIntegerCertificate.checkedIntegerDecision_eq_none_iff`: the result is `none` iff
   `r` is not valid for `M`.
+* `TauCeti.RawIntegerCertificate.checkedIntegerDecision_eq_some_inl_iff` and
+  `TauCeti.RawIntegerCertificate.checkedIntegerDecision_eq_some_inr_iff`: the two answers are
+  exactly `r.integerSolutionVector t` for a compatible `t`, and the first failed row.
 * `TauCeti.RawIntegerCertificate.mulVec_eq_of_checkedIntegerDecision_eq_some_inl` and
   `TauCeti.RawIntegerCertificate.not_exists_mulVec_eq_of_checkedIntegerDecision_eq_some_inr`:
   soundness of the two answers.
@@ -62,11 +65,19 @@ private theorem find?_eq_none_iff :
       none ↔ r.Compatible t := by
   simp [List.find?_eq_none, Compatible]
 
-/-- A row found by the search fails its divisibility check. -/
-private theorem not_dvd_of_find?_eq_some {i : Fin m}
-    (h : ((List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i)) =
-      some i) : ¬r.D.rectDiag i ∣ (r.U *ᵥ t) i := by
-  simpa using List.find?_some h
+/-- The search for a failed row returns `i` iff row `i` fails its divisibility check and every
+earlier row passes. -/
+private theorem find?_eq_some_iff {i : Fin m} :
+    ((List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i)) = some i ↔
+      ¬r.D.rectDiag i ∣ (r.U *ᵥ t) i ∧ ∀ j < i, r.D.rectDiag j ∣ (r.U *ᵥ t) j := by
+  rw [List.find?_eq_some_iff_getElem]
+  simp only [List.length_finRange, List.getElem_finRange, Bool.not_eq_true',
+    decide_eq_false_iff_not, Bool.not_not, decide_eq_true_eq]
+  constructor
+  · rintro ⟨hi, k, hk, rfl, hmin⟩
+    exact ⟨hi, fun j hj ↦ by simpa using hmin j.val hj⟩
+  · rintro ⟨hi, hmin⟩
+    exact ⟨hi, i.val, i.isLt, by simp, fun j hj ↦ by simpa using hmin ⟨j, by omega⟩ hj⟩
 
 /-- The decision is `none` exactly when the certificate is not valid for `M`. -/
 @[simp]
@@ -85,18 +96,17 @@ theorem checkedIntegerDecision_eq_some_inl_iff (a : Fin n → ℤ) :
       simp
   · simp [checkedIntegerDecision, hv]
 
-/-- If the decision returns a row `i`, the certificate is valid for `M` and the diagonal entry of
-row `i` of `D` does not divide `(U *ᵥ t) i`. -/
-theorem valid_and_not_dvd_of_checkedIntegerDecision_eq_some_inr {i : Fin m}
-    (h : r.checkedIntegerDecision M t = some (.inr i)) :
-    r.Valid M ∧ ¬r.D.rectDiag i ∣ (r.U *ᵥ t) i := by
+/-- The decision returns a row `i` exactly when the certificate is valid for `M`, the diagonal
+entry of row `i` of `D` does not divide `(U *ᵥ t) i`, and every earlier row passes its check. -/
+theorem checkedIntegerDecision_eq_some_inr_iff (i : Fin m) :
+    r.checkedIntegerDecision M t = some (.inr i) ↔
+      r.Valid M ∧ ¬r.D.rectDiag i ∣ (r.U *ᵥ t) i ∧ ∀ j < i, r.D.rectDiag j ∣ (r.U *ᵥ t) j := by
   by_cases hv : r.Valid M
-  · refine ⟨hv, r.not_dvd_of_find?_eq_some t ?_⟩
-    simp only [checkedIntegerDecision, hv, ite_true, Option.some.injEq] at h
-    revert h
+  · simp only [checkedIntegerDecision, hv, ite_true, Option.some.injEq, true_and,
+      ← r.find?_eq_some_iff t]
     cases (List.finRange m).find? fun i ↦ !decide (r.D.rectDiag i ∣ (r.U *ᵥ t) i) <;>
       simp
-  · simp [checkedIntegerDecision, hv] at h
+  · simp [checkedIntegerDecision, hv]
 
 variable {r M t}
 
@@ -110,9 +120,24 @@ theorem mulVec_eq_of_checkedIntegerDecision_eq_some_inl {a : Fin n → ℤ}
 `i` of `U`, with the diagonal entry of row `i` of `D` as modulus. -/
 def toCongruenceObstruction {i : Fin m} (h : r.checkedIntegerDecision M t = some (.inr i)) :
     CongruenceObstruction M t :=
-  have hv := (r.valid_and_not_dvd_of_checkedIntegerDecision_eq_some_inr M t h).1
-  (r.toGLFactorization M hv).congruenceObstruction (by simpa using hv.isRectDiag) i
-    (by simpa using (r.valid_and_not_dvd_of_checkedIntegerDecision_eq_some_inr M t h).2)
+  have hi := (r.checkedIntegerDecision_eq_some_inr_iff M t i).mp h
+  (r.toGLFactorization M hi.1).congruenceObstruction (by simpa using hi.1.isRectDiag) i
+    (by simpa using hi.2.1)
+
+/-- The modulus of the obstruction given by a returned row `i` is the diagonal entry of row `i`
+of `D`. -/
+@[simp]
+theorem toCongruenceObstruction_modulus {i : Fin m}
+    (h : r.checkedIntegerDecision M t = some (.inr i)) :
+    (toCongruenceObstruction h).modulus = r.D.rectDiag i := by
+  simp [toCongruenceObstruction]
+
+/-- The row vector of the obstruction given by a returned row `i` is row `i` of `U`. -/
+@[simp]
+theorem toCongruenceObstruction_row {i : Fin m}
+    (h : r.checkedIntegerDecision M t = some (.inr i)) :
+    (toCongruenceObstruction h).row = r.U i := by
+  simp [toCongruenceObstruction]
 
 /-- If the decision returns a row, then `M *ᵥ a = t` has no integer solution. -/
 theorem not_exists_mulVec_eq_of_checkedIntegerDecision_eq_some_inr {i : Fin m}

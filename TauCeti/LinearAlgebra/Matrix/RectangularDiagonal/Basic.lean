@@ -6,6 +6,11 @@ Authors: Jin-Cheng Guu
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.IsDiag
+public import TauCeti.Data.Fin.VecResize
+-- `Matrix.dvd_dotProduct_mulVec_of_dvd_vecMul`, used only in the proof of
+-- `Matrix.CongruenceObstruction.not_exists_mulVec_eq`.
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 
 /-!
 # Linear equations through a rectangular diagonal factorization
@@ -26,7 +31,6 @@ builds rectangular diagonal matrices with real entries.
 
 ## Main definitions
 
-* `Matrix.vecResize v`: a vector indexed by `Fin n` resized to `Fin m`, padded by `0`.
 * `Matrix.rectDiag D`: the entries `D i i` of a rectangular matrix `D`, and `0` on the
   rows without a diagonal column.
 * `Matrix.IsRectDiag D`: every entry of `D` off the main diagonal vanishes.
@@ -43,6 +47,8 @@ builds rectangular diagonal matrices with real entries.
   `M *ᵥ a = t` is solvable iff `rectDiag D i` divides `(U *ᵥ t) i` for every `i`.
 * `Matrix.GLFactorization.nonempty_congruenceObstruction_iff`: if `D` is rectangular diagonal,
   then `M *ᵥ a = t` is unsolvable iff it has a congruence obstruction.
+* `Matrix.rectDiag_eq_diag`, `Matrix.isRectDiag_iff_isDiag`: for square matrices these are
+  `Matrix.diag` and `Matrix.IsDiag`.
 * `Matrix.IsRectDiag.kerEquiv`: the kernel of a rectangular diagonal matrix `D` is
   parameterized by the coordinates `j` with `rectDiag Dᵀ j = 0`.
 -/
@@ -55,43 +61,33 @@ variable {R : Type*} {m n : ℕ}
 
 section RectangularDiagonal
 
-/-- The vector `v : Fin n → R` resized to `Fin m`: entries at common indices are kept and the
-remaining indices of `Fin m` get `0`. -/
-@[expose] def vecResize [Zero R] (v : Fin n → R) : Fin m → R :=
-  fun i ↦ if h : i.val < n then v ⟨i.val, h⟩ else 0
-
-/-- At an index `i` with `i.val < n`, `vecResize v` takes the entry of `v`. -/
-@[simp]
-theorem vecResize_of_lt [Zero R] (v : Fin n → R) {i : Fin m} (h : i.val < n) :
-    vecResize v i = v ⟨i.val, h⟩ := by
-  simp [vecResize, h]
-
-/-- At an index `i` with `n ≤ i.val`, `vecResize v` is `0`. -/
-@[simp]
-theorem vecResize_of_not_lt [Zero R] (v : Fin n → R) {i : Fin m} (h : ¬i.val < n) :
-    vecResize v i = 0 := by
-  simp [vecResize, h]
-
 /-- The diagonal entries `D i i` of a rectangular matrix `D`, and `0` at the rows `i` that have
-no diagonal column. This is the rectangular analogue of `Matrix.diag`. -/
+no diagonal column. This is the rectangular analogue of `Matrix.diag`: row `i` of `D` resized to
+`Fin m` and read at `i`. -/
 @[expose] def rectDiag [Zero R] (D : Matrix (Fin m) (Fin n) R) : Fin m → R :=
-  fun i ↦ if h : i.val < n then D i ⟨i.val, h⟩ else 0
+  fun i ↦ vecResize (D i) i
 
 /-- On a row `i` with `i.val < n`, the diagonal entry is `D i i`. -/
 @[simp]
 theorem rectDiag_of_lt [Zero R] (D : Matrix (Fin m) (Fin n) R) {i : Fin m}
-    (h : i.val < n) : D.rectDiag i = D i ⟨i.val, h⟩ := by
-  simp [rectDiag, h]
+    (h : i.val < n) : D.rectDiag i = D i ⟨i.val, h⟩ :=
+  vecResize_of_lt (D i) h
 
 /-- On a row `i` with `n ≤ i.val`, which has no diagonal column, the diagonal entry is `0`. -/
 @[simp]
 theorem rectDiag_of_not_lt [Zero R] (D : Matrix (Fin m) (Fin n) R) {i : Fin m}
-    (h : ¬i.val < n) : D.rectDiag i = 0 := by
-  simp [rectDiag, h]
+    (h : ¬i.val < n) : D.rectDiag i = 0 :=
+  vecResize_of_not_lt (D i) h
+
+/-- For a square matrix, `rectDiag` is `Matrix.diag`. -/
+@[simp]
+theorem rectDiag_eq_diag [Zero R] (D : Matrix (Fin n) (Fin n) R) : D.rectDiag = D.diag := by
+  funext i
+  simp
 
 /-- The diagonal entry of row `i` of `D` is the diagonal entry of row `j` of `Dᵀ` when
 `i.val = j.val`. -/
-theorem rectDiag_eq_transpose [Zero R] (D : Matrix (Fin m) (Fin n) R) {i : Fin m}
+theorem rectDiag_eq_rectDiag_transpose [Zero R] (D : Matrix (Fin m) (Fin n) R) {i : Fin m}
     {j : Fin n} (h : i.val = j.val) : D.rectDiag i = Dᵀ.rectDiag j := by
   rw [rectDiag_of_lt D (h ▸ j.isLt), rectDiag_of_lt Dᵀ (h ▸ i.isLt),
     transpose_apply]
@@ -106,6 +102,17 @@ the rectangular analogue of `Matrix.IsDiag`. -/
 instance [Zero R] [DecidableEq R] (D : Matrix (Fin m) (Fin n) R) :
     Decidable D.IsRectDiag :=
   @Fintype.decidableForallFintype _ _ (fun _ ↦ inferInstance) _
+
+/-- A matrix is rectangular diagonal iff its transpose is. -/
+@[simp]
+theorem isRectDiag_transpose_iff [Zero R] {D : Matrix (Fin m) (Fin n) R} :
+    Dᵀ.IsRectDiag ↔ D.IsRectDiag :=
+  ⟨fun h _ _ hij ↦ h (Ne.symm hij), fun h _ _ hij ↦ h (Ne.symm hij)⟩
+
+/-- For a square matrix, `IsRectDiag` is `Matrix.IsDiag`. -/
+theorem isRectDiag_iff_isDiag [Zero R] {D : Matrix (Fin n) (Fin n) R} :
+    D.IsRectDiag ↔ D.IsDiag :=
+  ⟨fun h _ _ hij ↦ h (Fin.val_ne_of_ne hij), fun h _ _ hij ↦ h (Fin.ne_of_val_ne hij)⟩
 
 /-- Entry `i` of `D *ᵥ y` for a rectangular diagonal `D` is the diagonal entry of row `i` times
 the entry of `y` in column `i`, and `0` if row `i` has no diagonal column. -/
@@ -154,7 +161,7 @@ theorem IsRectDiag.mulVec_eq_zero_iff [NonUnitalNonAssocSemiring R] [NoZeroDivis
       by_contra h
       exact hj (rectDiag_of_not_lt Dᵀ h)
     have he := congrFun hy ⟨j.val, hjm⟩
-    rw [hD.mulVec_apply, D.rectDiag_eq_transpose (j := j) rfl,
+    rw [hD.mulVec_apply, D.rectDiag_eq_rectDiag_transpose (j := j) rfl,
       vecResize_of_lt y (i := ⟨j.val, hjm⟩) j.isLt, Pi.zero_apply, Fin.eta] at he
     exact (mul_eq_zero.mp he).resolve_left hj
   · intro hy
@@ -162,7 +169,7 @@ theorem IsRectDiag.mulVec_eq_zero_iff [NonUnitalNonAssocSemiring R] [NoZeroDivis
     rw [hD.mulVec_apply, Pi.zero_apply]
     by_cases hi : i.val < n
     · by_cases hd : Dᵀ.rectDiag ⟨i.val, hi⟩ = 0
-      · rw [D.rectDiag_eq_transpose (j := ⟨i.val, hi⟩) rfl, hd, zero_mul]
+      · rw [D.rectDiag_eq_rectDiag_transpose (j := ⟨i.val, hi⟩) rfl, hd, zero_mul]
       · rw [vecResize_of_lt y hi, hy _ hd, mul_zero]
     · rw [rectDiag_of_not_lt D hi, zero_mul]
 
@@ -206,12 +213,6 @@ end RectangularDiagonal
 section Obstruction
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
-
-/-- If a modulus `d` divides every entry of `c ᵥ* M`, it divides `c ⬝ᵥ (M *ᵥ a)` for every `a`. -/
-theorem dvd_dotProduct_mulVec_of_dvd_vecMul [NonUnitalSemiring R] (M : Matrix ι κ R)
-    {c : ι → R} {d : R} (hc : ∀ j, d ∣ (c ᵥ* M) j) (a : κ → R) : d ∣ c ⬝ᵥ (M *ᵥ a) := by
-  rw [dotProduct_mulVec, dotProduct]
-  exact Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_left (hc j) (a j)
 
 /-- A congruence obstruction to `M *ᵥ a = t`: a row vector `row` and a `modulus` such that the
 modulus divides every entry of `row ᵥ* M` but not `row ⬝ᵥ t`. A modulus `0` asks for
@@ -303,13 +304,8 @@ variable [Semiring R] {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M)
 row `i` of `U` with every column of `M`. -/
 theorem rectDiag_dvd_vecMul (hD : c.D.IsRectDiag) (i : Fin m)
     (j : Fin n) : c.D.rectDiag i ∣ ((c.U : Matrix (Fin m) (Fin m) R) i ᵥ* M) j := by
-  have he : ((c.U : Matrix (Fin m) (Fin m) R) i ᵥ* M) j =
-      (c.D *ᵥ fun k ↦ (↑c.V⁻¹ : Matrix (Fin n) (Fin n) R) k j) i := by
-    calc ((c.U : Matrix (Fin m) (Fin m) R) i ᵥ* M) j
-        = ((c.U : Matrix (Fin m) (Fin m) R) * M) i j := by simp only [vecMul, mul_apply']
-      _ = (c.D * (↑c.V⁻¹ : Matrix (Fin n) (Fin n) R)) i j := by rw [c.U_mul_eq_D_mul]
-      _ = _ := by simp only [mulVec, mul_apply']
-  rw [he, hD.mulVec_apply]
+  rw [← mul_apply_eq_vecMul, c.U_mul_eq_D_mul, ← col_apply (c.D * _), col_mul_eq_mulVec_col,
+    hD.mulVec_apply]
   exact dvd_mul_right _ _
 
 /-- If `D` is rectangular diagonal, `M *ᵥ a = t` is solvable iff the diagonal entry of each row
@@ -330,6 +326,20 @@ def congruenceObstruction (hD : c.D.IsRectDiag) {t : Fin m → R} (i : Fin m)
   row := (c.U : Matrix (Fin m) (Fin m) R) i
   dvd_vecMul := c.rectDiag_dvd_vecMul hD i
   not_dvd_dotProduct := by simpa only [mulVec] using hi
+
+/-- The modulus of `c.congruenceObstruction hD i hi` is the diagonal entry of row `i` of `D`. -/
+@[simp]
+theorem congruenceObstruction_modulus (hD : c.D.IsRectDiag) {t : Fin m → R} (i : Fin m)
+    (hi : ¬c.D.rectDiag i ∣ ((c.U : Matrix (Fin m) (Fin m) R) *ᵥ t) i) :
+    (c.congruenceObstruction hD i hi).modulus = c.D.rectDiag i := by
+  simp [congruenceObstruction]
+
+/-- The row vector of `c.congruenceObstruction hD i hi` is row `i` of `U`. -/
+@[simp]
+theorem congruenceObstruction_row (hD : c.D.IsRectDiag) {t : Fin m → R} (i : Fin m)
+    (hi : ¬c.D.rectDiag i ∣ ((c.U : Matrix (Fin m) (Fin m) R) *ᵥ t) i) :
+    (c.congruenceObstruction hD i hi).row = (c.U : Matrix (Fin m) (Fin m) R) i := by
+  simp [congruenceObstruction]
 
 /-- If `D` is rectangular diagonal, `M *ᵥ a = t` has no solution iff it has a congruence
 obstruction. -/
