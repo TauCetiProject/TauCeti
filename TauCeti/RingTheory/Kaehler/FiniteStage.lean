@@ -111,10 +111,11 @@ theorem exists_finset_D_eq_zero_at (R : Type*) [CommRing R] [Algebra R B]
   obtain ⟨b, hb⟩ := ht.1
   have hn : b ∉ P.under A := by
     rw [Ideal.mem_under, hb]
-    exact y.property
+    exact Ideal.mem_primeCompl_iff.mp y.property
   have hd := hs A (IsScalarTower.toAlgHom R A B) hf ht.2 a b ha hb
   let Q := P.under A
   rw [← map_D R R A (Localization.AtPrime Q)]
-  exact (IsLocalizedModule.eq_zero_iff Q.primeCompl _).mpr ⟨⟨b, hn⟩, hd⟩
+  exact (IsLocalizedModule.eq_zero_iff Q.primeCompl _).mpr
+    ⟨⟨b, Ideal.mem_primeCompl_iff.mpr hn⟩, hd⟩
 
 end KaehlerDifferential

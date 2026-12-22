@@ -517,11 +517,17 @@ theorem differentIdeal_eq_of_equiv {A A' B : Type*} [CommRing A] [CommRing A'] [
       IsScalarTower.algebraMap_apply A' B (FractionRing B),
       IsScalarTower.algebraMap_apply A B (FractionRing B)]
     exact congrArg (algebraMap B (FractionRing B)) (RingHom.congr_fun he a)
-  simp only [differentIdeal]
-  congr 2
-  ext x
-  exact e.mem_traceDual_one_iff_of_equiv eK (.refl B) (.refl (FractionRing B))
-    (IsFractionRing.ringEquivOfRingEquiv_algebraMap e) (fun _ ↦ rfl) heK x
+  have hdual : Submodule.traceDual A (FractionRing A) (1 : Submodule B (FractionRing B)) =
+      Submodule.traceDual A' (FractionRing A') (1 : Submodule B (FractionRing B)) := by
+    ext x
+    simpa only [refl_apply] using
+      e.mem_traceDual_one_iff_of_equiv eK (.refl B) (.refl (FractionRing B))
+        (IsFractionRing.ringEquivOfRingEquiv_algebraMap e) (fun _ ↦ by simp only [refl_apply])
+        (by rw [toRingHom_refl', RingHom.id_comp]; exact heK) x
+  -- The coeSubmodule_differentIdeal_fractionRing lemma requires integrality and a finite
+  -- separable extension of fraction fields. Here we compare the trace duals directly
+  -- inside the defining comap, without any of those hypotheses.
+  simp only [differentIdeal, hdual]
 
 variable [IsDomain A₁] [IsIntegrallyClosed A₁] [IsDedekindDomain B₁] [IsFractionRing A₁ K₁]
   [Module.IsTorsionFree A₁ B₁] [IsIntegralClosure B₁ A₁ L₁] [FiniteDimensional K₁ L₁]

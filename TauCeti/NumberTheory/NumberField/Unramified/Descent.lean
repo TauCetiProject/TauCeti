@@ -75,6 +75,7 @@ private theorem not_dvd_differentIdeal_of_forall_D_eq_zero (Q : Ideal (𝓞 E)) 
   have ht := mul_left_cancel₀ hn (he.trans (mul_one _).symm)
   rw [Ideal.dvd_iff_le]
   intro hle
+  rw [Ideal.under_def] at hle
   apply (IsLocalRing.maximalIdeal.isMaximal T).ne_top
   apply top_unique
   rw [← IsLocalization.AtPrime.map_eq_maximalIdeal Q T, ← Ideal.one_eq_top]
@@ -85,18 +86,25 @@ variable {L : Type u} [Field L]
 private theorem exists_finite_stage {F : Type*} [Field F] [Algebra F L] (t : Finset (𝓞 L)) :
     ∃ E : IntermediateField F L, FiniteDimensional F E ∧
       ↑t ⊆ Set.range (algebraMap (𝓞 E) (𝓞 L)) := by
-  let s := (fun x : 𝓞 L ↦ (x : L)) '' (↑t : Set (𝓞 L))
+  let s := (algebraMap (𝓞 L) L) '' (↑t : Set (𝓞 L))
   let E := IntermediateField.adjoin F s
   have hs : ∀ x ∈ s, IsIntegral F x := by
     rintro _ ⟨x, _, rfl⟩
-    exact x.property.tower_top
+    exact x.isIntegral_coe.tower_top
   have : Finite s := Set.finite_coe_iff.mpr (t.finite_toSet.image _)
   refine ⟨E, IntermediateField.finiteDimensional_adjoin hs, fun x hx ↦ ?_⟩
-  let a : E := ⟨x, IntermediateField.subset_adjoin F s ⟨x, hx, rfl⟩⟩
-  have ha : IsIntegral ℤ a :=
-    IsIntegral.tower_bot (algebraMap E L).injective (show IsIntegral ℤ (algebraMap E L a) from
-      x.property)
-  exact ⟨⟨a, ha⟩, RingOfIntegers.ext rfl⟩
+  let a : E := ⟨algebraMap (𝓞 L) L x, IntermediateField.subset_adjoin F s ⟨x, hx, rfl⟩⟩
+  have ha : algebraMap E L a = algebraMap (𝓞 L) L x := IntermediateField.algebraMap_apply E a
+  have hi : a ∈ integralClosure ℤ E := by
+    rw [mem_integralClosure_iff]
+    apply IsIntegral.tower_bot (algebraMap E L).injective
+    rw [ha]
+    exact x.isIntegral_coe
+  let y : 𝓞 E := ⟨a, hi⟩
+  have hy : algebraMap (𝓞 E) E y = a := RingOfIntegers.map_mk a hi
+  refine ⟨y, RingOfIntegers.coe_injective ?_⟩
+  rw [← IsScalarTower.algebraMap_apply (𝓞 E) (𝓞 L) L, IsScalarTower.algebraMap_apply (𝓞 E) E L,
+    hy, ha]
 
 /-- A prime contracts to a prime not dividing the different of a number field `K` if the
 differentials of all integers of `K` vanish locally above it. In particular this holds at
@@ -142,7 +150,7 @@ private theorem mem_map_under_of_mem {F : Type*} [Field F] [NumberField F] [Alge
   have he := ((Algebra.isUnramifiedAt_iff_map_eq ℤ (Q.under ℤ) Q).mp h).2
   have hm : algebraMap (𝓞 F) T x ∈ (Q.under ℤ).map (algebraMap ℤ T) := by
     rw [he, ← Localization.AtPrime.map_eq_maximalIdeal]
-    exact Ideal.mem_map_of_mem _ (show x ∈ Q from hx)
+    exact Ideal.mem_map_of_mem _ ((Ideal.mem_under (𝓞 F) P).mpr hx)
   rw [← IsScalarTower.algebraMap_apply (𝓞 F) (𝓞 L) U,
     IsScalarTower.algebraMap_apply (𝓞 F) T U,
     ← Ideal.under_under (B := 𝓞 F) P, IsScalarTower.algebraMap_eq ℤ T U, ← Ideal.map_map]
@@ -157,7 +165,9 @@ theorem map_under_eq_maximalIdeal_of_isUnramifiedAt (P : Ideal (𝓞 L)) [P.IsPr
   let U := Localization.AtPrime P
   rw [← Localization.AtPrime.map_eq_maximalIdeal, IsScalarTower.algebraMap_eq ℤ (𝓞 L) U,
     ← Ideal.map_map]
-  refine le_antisymm (Ideal.map_mono Ideal.map_comap_le) (Ideal.map_le_iff_le_comap.mpr ?_)
+  refine le_antisymm (Ideal.map_mono ?_) (Ideal.map_le_iff_le_comap.mpr ?_)
+  · rw [Ideal.under_def]
+    exact Ideal.map_comap_le
   intro x hx
   rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, Ideal.mem_comap]
   by_cases hP : P = ⊥
@@ -170,6 +180,7 @@ theorem map_under_eq_maximalIdeal_of_isUnramifiedAt (P : Ideal (𝓞 L)) [P.IsPr
     have hm := Ideal.IsPrime.isMaximal inferInstance h
     have hlt := Ideal.IsIntegral.under_lt_under (R := ℤ) (bot_lt_iff_ne_bot.mpr hP)
     exact hlt.ne (hm.eq_of_le (Ideal.IsPrime.ne_top inferInstance) hlt.le)
+  rw [Ideal.under_def, ← RingHom.ker_eq_comap_bot] at hbot
   have : CharZero (𝓞 L) := charZero_of_injective_algebraMap (R := ℤ)
     ((RingHom.injective_iff_ker_eq_bot _).mpr hbot)
   have : CharZero L := charZero_of_injective_algebraMap (R := 𝓞 L) RingOfIntegers.coe_injective
