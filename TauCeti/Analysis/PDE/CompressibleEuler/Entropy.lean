@@ -49,25 +49,25 @@ theorem entropy_eq_of_material_curve {D : Set (ℝ × EuclideanSpace ℝ (Fin n)
   rw [← h.entropy _ (hxD t ht)]
   exact hd.snd.snd.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t I).prodMk (hx t ht)) hxD
 
-/-- Every point on the top face of a closed slab with bounded velocity lies on a curve
-following the fluid from the lower face, with the same entropy at both ends. -/
+/-- Through every point of a closed slab with bounded velocity there is a material curve
+defined throughout the slab, along which entropy equals its value at the given point. -/
 theorem exists_material_curve_of_mem_slab {D : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    (h : e.IsSolution D U) {a b : ℝ} (hab : a ≤ b) (y : EuclideanSpace ℝ (Fin n))
-    (hsub : Icc a b ×ˢ univ ⊆ D)
+    (h : e.IsSolution D U) {a b t₀ : ℝ} (ht₀ : t₀ ∈ Icc a b)
+    (y : EuclideanSpace ℝ (Fin n)) (hsub : Icc a b ×ˢ univ ⊆ D)
     (hbdd : ∃ M : ℝ, ∀ q ∈ Icc a b ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n))), ‖(U q).2.1‖ ≤ M) :
-    ∃ x : ℝ → EuclideanSpace ℝ (Fin n), x b = y ∧
+    ∃ x : ℝ → EuclideanSpace ℝ (Fin n), x t₀ = y ∧
       (∀ t ∈ Icc a b, HasDerivWithinAt x (U (t, x t)).2.1 (Icc a b) t) ∧
-      (U (b, y)).2.2 = (U (a, x a)).2.2 := by
+      ∀ t ∈ Icc a b, (U (t, x t)).2.2 = (U (t₀, y)).2.2 := by
   obtain ⟨M, hM⟩ := hbdd
   have hv := (h.contDiffOn.snd.fst.mono hsub).locallyLipschitzOn
     ((convex_Icc a b).prod convex_univ)
   obtain ⟨x, hy, hx⟩ := hv.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded
-    (right_mem_Icc.mpr hab) M.toNNReal
+    ht₀ M.toNNReal
     (fun t ht z ↦ (hM (t, z) ⟨ht, mem_univ _⟩).trans (Real.le_coe_toNNReal _)) y
-  refine ⟨x, hy, hx, ?_⟩
+  refine ⟨x, hy, hx, fun t ht ↦ ?_⟩
   rw [← hy]
   exact h.entropy_eq_of_material_curve isPreconnected_Icc
-    (fun t ht ↦ hsub ⟨ht, mem_univ _⟩) hx (right_mem_Icc.mpr hab) (left_mem_Icc.mpr hab)
+    (fun u hu ↦ hsub ⟨hu, mem_univ _⟩) hx ht ht₀
 
 /-- Constant initial entropy propagates throughout a half-open slab if the velocity
 is bounded on each closed subslab starting at the initial time. -/
@@ -76,8 +76,8 @@ theorem entropy_eq_of_mem_slab {a b : ℝ} (h : e.IsSolution (Ico a b ×ˢ univ)
       ‖(U q).2.1‖ ≤ M)
     {s : ℝ} (hs : ∀ y, (U (a, y)).2.2 = s) {p : ℝ × EuclideanSpace ℝ (Fin n)}
     (hp : p ∈ Ico a b ×ˢ univ) : (U p).2.2 = s := by
-  obtain ⟨x, _, _, heq⟩ := h.exists_material_curve_of_mem_slab hp.1.1 p.2
+  obtain ⟨x, _, _, heq⟩ := h.exists_material_curve_of_mem_slab (right_mem_Icc.mpr hp.1.1) p.2
     (prod_mono (Icc_subset_Ico_right hp.1.2) le_rfl) (hbdd _ hp.1.2)
-  exact heq.trans (hs (x a))
+  exact (heq a (left_mem_Icc.mpr hp.1.1)).symm.trans (hs (x a))
 
 end TauCeti.CompressibleEuler.EquationOfState.IsSolution
