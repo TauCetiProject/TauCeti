@@ -16,6 +16,10 @@ Conjugation by a unit of a semiring is a semiring automorphism, and `Units.conjR
 homomorphism from the units to the ring automorphisms. Its laws are `map_one`, `map_mul` and
 `map_inv`. Its action on units
 is ordinary group conjugation, and its application to any element is multiplication on both sides.
+
+For a ring, forgetting the multiplicative structure gives `Units.conjMulAut`, the conjugation
+action of the units on the additive group of the ring, written multiplicatively, as needed for a
+semidirect product `Multiplicative A ⋊ Aˣ`.
 -/
 
 public section
@@ -41,5 +45,23 @@ theorem conjRingEquiv_apply (v : Aˣ) (a : A) :
 theorem map_conjRingEquiv (u v : Aˣ) :
     Units.map ((conjRingEquiv v : A →+* A) : A →* A) u = v * u * v⁻¹ :=
   Units.ext (by simp)
+
+section Ring
+
+variable {A : Type*} [Ring A]
+
+/-- Conjugation by a unit of a ring, as a homomorphism from the units to the automorphisms of the
+additive group of the ring, written multiplicatively. -/
+def conjMulAut : Aˣ →* MulAut (Multiplicative A) :=
+  (MulAutMultiplicative A).symm.toMonoidHom.comp ((RingAut.toAddAut A).comp conjRingEquiv)
+
+/-- Conjugation on an element of `Multiplicative A` is multiplication by the unit and its
+inverse. -/
+@[simp]
+theorem toAdd_conjMulAut_apply (v : Aˣ) (x : Multiplicative A) :
+    (conjMulAut v x).toAdd = v * x.toAdd * (v⁻¹ : Aˣ) :=
+  conjRingEquiv_apply v x.toAdd
+
+end Ring
 
 end Units

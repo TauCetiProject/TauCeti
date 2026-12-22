@@ -34,7 +34,11 @@ same precision have the same record exactly when they denote the same ball
 (`TauCeti.PadicEnclosure.normalizedVal_eq_and_normalizedResidue_eq_iff`).
 
 A zero-centred enclosure does not certify vanishing: at `p = 3`, the enclosure `(0, 2)` encloses
-`9`.
+`9`. Exclusion of zero is certified exactly: the record has `v < N` (that is, `c ≠ 0` and
+`v_p(c) < N`) exactly when `x ≠ 0` and `v_p(x) < N`, and then `v_p(x) = v`
+(`TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff_valuation_lt`,
+`TauCeti.PadicEnclosure.valuation_eq_normalizedVal`). So every enclosure of a nonzero `x` of
+precision above its valuation excludes `0` and reads off that valuation.
 
 ## Main definitions
 
@@ -51,7 +55,10 @@ A zero-centred enclosure does not certify vanishing: at `p = 3`, the enclosure `
   when `q = c` or `N ≤ v_p(q - c)`.
 * `TauCeti.PadicEnclosure.zero_notMem_closedBall_iff`: `0` lies outside the ball exactly when
   `v < N`.
-* `TauCeti.PadicEnclosure.zpow_neg_normalizedVal`: `p ^ (-v) = max (‖c‖, p ^ (-N))`.
+* `TauCeti.PadicEnclosure.zpow_neg_normalizedVal`: `p ^ (-v) = max (‖c‖, p ^ (-N))`, and
+  `TauCeti.PadicEnclosure.max_norm_eq_zpow_neg_normalizedVal`: `max (‖x‖, p ^ (-N)) = p ^ (-v)`.
+* `TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff_valuation_lt`: `v < N` exactly when `x ≠ 0`
+  and `v_p(x) < N`; `TauCeti.PadicEnclosure.valuation_eq_normalizedVal`: then `v_p(x) = v`.
 * `TauCeti.PadicEnclosure.normalizedResidue_lt`, `TauCeti.PadicEnclosure.coprime_normalizedResidue`:
   the residue lies in `[0, p ^ (N - v))` and is prime to `p` when `v < N`.
 * `TauCeti.PadicEnclosure.normalizedResidue_eq_of_norm_sub_le`: the residue is the unique
@@ -398,6 +405,47 @@ theorem normalize_normalize (E : PadicEnclosure p x) : E.normalize.normalize = E
   ext
   · simp [normalizedCenter_def]
   · rfl
+
+/-! ### The exact zero test -/
+
+/-- If `0` lies outside the ball of an enclosure, the enclosed number is nonzero. -/
+theorem ne_zero_of_zero_notMem_closedBall (E : PadicEnclosure p x)
+    (h : (0 : ℚ_[p]) ∉ Metric.closedBall (E.center : ℚ_[p]) ((p : ℝ) ^ (-E.prec))) : x ≠ 0 :=
+  ne_of_mem_of_not_mem E.mem_closedBall h
+
+/-- The valuation component of the record is also read off from the enclosed number:
+`max (‖x‖, p ^ (-N)) = p ^ (-v)`. Thus `v = min (v_p(x), N)`, with `v_p(0) = ∞`. -/
+theorem max_norm_eq_zpow_neg_normalizedVal (E : PadicEnclosure p x) :
+    max ‖x‖ ((p : ℝ) ^ (-E.prec)) = (p : ℝ) ^ (-E.normalizedVal) := by
+  rw [E.zpow_neg_normalizedVal]
+  exact IsUltrametricDist.max_norm_eq_of_norm_sub_le E.norm_sub_le
+
+/-- **Exclusion of zero, characterised by the enclosed number.** The valuation component of the
+record is smaller than the precision (equivalently, `c ≠ 0` and `v_p(c) < N`, see
+`TauCeti.PadicEnclosure.normalizedVal_lt_prec_iff`) exactly when the enclosed number is nonzero
+and its valuation is smaller than the precision. In particular every enclosure of a nonzero `x`
+of precision `N > v_p(x)` excludes `0`. -/
+theorem normalizedVal_lt_prec_iff_valuation_lt (E : PadicEnclosure p x) :
+    E.normalizedVal < E.prec ↔ x ≠ 0 ∧ x.valuation < E.prec := by
+  have hp1 : (1 : ℝ) < p := Nat.one_lt_cast.mpr hp.out.one_lt
+  rw [← neg_lt_neg_iff, ← zpow_lt_zpow_iff_right₀ hp1, ← E.max_norm_eq_zpow_neg_normalizedVal,
+    lt_max_iff, lt_self_iff_false, or_false]
+  by_cases hx : x = 0
+  · simpa [hx] using zpow_nonneg (Nat.cast_nonneg (α := ℝ) p) _
+  · rw [Padic.norm_eq_zpow_neg_valuation hx, zpow_lt_zpow_iff_right₀ hp1, neg_lt_neg_iff]
+    exact (and_iff_right hx).symm
+
+/-- **The valuation certified by an enclosure.** If the valuation component `v` of the record is
+smaller than the precision, then `v` is the valuation of the enclosed number; it is then also the
+valuation `v_p(c)` of the centre (`TauCeti.PadicEnclosure.normalizedVal_eq_padicValRat`). -/
+theorem valuation_eq_normalizedVal (E : PadicEnclosure p x) (h : E.normalizedVal < E.prec) :
+    x.valuation = E.normalizedVal := by
+  have hp1 : (1 : ℝ) < p := Nat.one_lt_cast.mpr hp.out.one_lt
+  obtain ⟨hx, hv⟩ := E.normalizedVal_lt_prec_iff_valuation_lt.mp h
+  have hmax := E.max_norm_eq_zpow_neg_normalizedVal
+  rw [Padic.norm_eq_zpow_neg_valuation hx,
+    max_eq_left (zpow_le_zpow_right₀ hp1.le (neg_le_neg hv.le))] at hmax
+  exact neg_injective (zpow_right_injective₀ (zero_lt_one.trans hp1) hp1.ne' hmax)
 
 end PadicEnclosure
 
