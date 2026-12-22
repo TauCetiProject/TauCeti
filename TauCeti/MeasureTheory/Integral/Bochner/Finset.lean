@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Algebra.Order.BigOperators.Indicator
 
@@ -176,12 +175,13 @@ theorem add_sum_mul_measureReal_le_integral {Ω : Type*} [MeasurableSpace Ω] (�
 
 /-- Jensen's inequality for finite sums with integrable scalar weights: the norm of the sum with
 the integrated weights is at most the integral of the norm. The vector space is not assumed
-complete, and it need not carry a real Bochner integral of its own: the inequality is
-`norm_integral_le_integral_norm` in the completion. -/
+complete. -/
 theorem norm_sum_integral_smul_le_integral_norm {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [Fintype ι] [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {μ : Measure Ω} [Fintype ι] [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     {w : ι → Ω → 𝕜} (hw : ∀ i, Integrable (w i) μ) (y : ι → E) :
     ‖∑ i, (∫ ω, w i ω ∂μ) • y i‖ ≤ ∫ ω, ‖∑ i, w i ω • y i‖ ∂μ := by
+  -- `E` need not carry a Bochner integral: apply `norm_integral_le_integral_norm` in the
+  -- completion.
   let J := UniformSpace.Completion.toComplₗᵢ (𝕜 := 𝕜) (E := E)
   let : NormedSpace ℝ (UniformSpace.Completion E) :=
     NormedSpace.restrictScalars ℝ 𝕜 (UniformSpace.Completion E)
@@ -201,22 +201,32 @@ namespace TauCeti
 marginal law `ν` by their mean does not increase the `Lᵖ` norm of a frozen sum, for `1 ≤ p ≤ ∞`.
 The joint law need not have independent coordinates, and the vector space need not be complete. -/
 theorem eNorm_sum_integral_smul_le {𝕜 E ι : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] {ν : Measure 𝕜}
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι] {ν : Measure 𝕜}
     {ρ : Measure (ι → 𝕜)} [IsProbabilityMeasure ρ]
-    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν) (hν₁ : Integrable id ν)
+    (hρ : ∀ i, MeasurePreserving (Function.eval i) ρ ν)
     {p : ℝ≥0∞} (hp : 1 ≤ p) (x : ι → E) :
     ‖∑ i, ((∫ z, ‖z‖ ∂ν : ℝ) : 𝕜) • x i‖ₑ ≤
       eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, (‖z i‖ : 𝕜) • x i) p ρ := by
+  by_cases hν₁ : Integrable (fun z : 𝕜 ↦ ‖z‖) ν
+  swap
+  · simp [integral_undef hν₁]
   have hw (i : ι) : Integrable (fun z : ι → 𝕜 ↦ ‖z i‖) ρ :=
-    (hρ i).integrable_comp_of_integrable hν₁.norm
-  have hF : Integrable (fun z : ι → 𝕜 ↦ ∑ i, (‖z i‖ : 𝕜) • x i) ρ :=
-    integrable_finsetSum _ fun i _ ↦ (hw i).ofReal.smul_const (x i)
+    (hρ i).integrable_comp_of_integrable hν₁
+  have hFm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, (‖z i‖ : 𝕜) • x i) ρ :=
+    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hw i).ofReal.1.smul_const (x i)
+  have hF : Integrable (fun z : ι → 𝕜 ↦ ‖∑ i, (‖z i‖ : 𝕜) • x i‖) ρ :=
+    (integrable_finsetSum Finset.univ fun i _ ↦ (hw i).mul_const ‖x i‖).mono' hFm.norm <|
+      ae_of_all _ fun z ↦ by
+        rw [norm_norm]
+        exact (norm_sum_le _ _).trans_eq <| by simp [norm_smul]
   have hmarg (i : ι) : ∫ z, ‖z i‖ ∂ρ = ∫ z, ‖z‖ ∂ν := by
     rw [← (hρ i).map_eq, integral_map (hρ i).measurable.aemeasurable (by fun_prop)]
   have h := norm_sum_integral_smul_le_integral_norm (fun i ↦ (hw i).ofReal (𝕜 := 𝕜)) x
   simp_rw [integral_ofReal, hmarg] at h
   refine le_trans ?_ (eLpNorm_le_eLpNorm_of_exponent_le hp)
-  rw [hF.eLpNorm_one_eq_ofReal_integral_norm, ← ofReal_norm]
+  rw [eLpNorm_one_eq_lintegral_eNorm hFm, ← ofReal_norm,
+    ← lintegral_congr fun _ ↦ ofReal_norm _,
+    ← ofReal_integral_eq_lintegral_ofReal hF (ae_of_all _ fun _ ↦ norm_nonneg _)]
   exact ENNReal.ofReal_le_ofReal h
 
 end TauCeti

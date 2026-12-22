@@ -122,7 +122,8 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
         eLpNorm_mono_eNorm (by fun_prop : Continuous fun u : ι → 𝕜 ↦
           ∑ i, (u i * (c : 𝕜)) • x i).aestronglyMeasurable fun u ↦ by
           simpa only [smul_smul, mul_comm (RCLike.ofReal _), eNorm_eq_self] using
-            TauCeti.eNorm_sum_integral_smul_le (measurePreserving_eval _) hν₁ hp (fun i ↦ u i • x i)
+            TauCeti.eNorm_sum_integral_smul_le (ν := ν) (measurePreserving_eval _) hp
+              (fun i ↦ u i • x i)
     _ = eLpNorm (fun z : ι → 𝕜 ↦ lawNorm μ p (z • x)) p (Measure.pi fun _ : ι ↦ ν) := by
         rw [← TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm hG,
           TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left hG]
