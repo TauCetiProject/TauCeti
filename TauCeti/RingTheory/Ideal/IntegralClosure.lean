@@ -40,6 +40,9 @@ homogeneous components shows that the integral closure of `R[It]` in `R[t]` is `
 * `Ideal.isIntegralElem_pow_iff_isIntegral_monomial`: `x` is integral over `I ^ n` if and only
   if `x tⁿ` is integral over the Rees algebra `R[It]`.
 * `Ideal.mem_integralClosure_iff`: `x ∈ I‾` if and only if `x` is integral over `I`.
+* `Ideal.apply_mem_integralClosure_map_iff`: for a surjective ring homomorphism `f`, `f x` is
+  integral over `I.map f` if and only if `x` satisfies an equation of integral dependence over `I`
+  modulo the kernel of `f`.
 * `Ideal.integralClosure_le_iff`: `I‾ ≤ J` if and only if every element integral over `I` lies
   in `J`.
 * `Ideal.le_integralClosure`, `Ideal.integralClosure_le_radical`: `I ≤ I‾ ≤ √I`.
@@ -296,6 +299,51 @@ theorem mem_integralClosure_reesAlgebra_iff (I : Ideal R) (f : R[X]) :
     simpa [φ] using isIntegral_iff_isIntegral_coeff.mp hφf n
   · rw [← f.sum_monomial_eq, Polynomial.sum_def]
     exact IsIntegral.sum _ fun n _ ↦ hf n
+
+/-- Integrality over the image of an ideal under a surjective ring homomorphism `f` is an
+equation of integral dependence holding modulo the kernel: `f x` is integral over `I.map f` if
+and only if some monic `p` whose coefficient of `X ^ i` lies in `I ^ (natDegree - i)` has
+`f (p.eval x) = 0`. -/
+theorem apply_mem_integralClosure_map_iff {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective f) :
+    f x ∈ (I.map f).integralClosure ↔
+      ∃ p : R[X], p.Monic ∧ (∀ i, p.coeff i ∈ I ^ (p.natDegree - i)) ∧ f (p.eval x) = 0 := by
+  rw [mem_integralClosure_iff, isIntegralElem_iff]
+  constructor
+  · rintro ⟨q, hq, hqI, hqx⟩
+    cases subsingleton_or_nontrivial R
+    · exact ⟨1, monic_one, fun i ↦ by simp, by simp [Subsingleton.elim (eval x 1) 0]⟩
+    -- Lift the coefficients of `q` below the leading one to `aᵢ ∈ I ^ (d - i)`.
+    set d := q.natDegree
+    have hlift (i : ℕ) : ∃ a ∈ I ^ (d - i), f a = q.coeff i := by
+      rw [← mem_map_iff_of_surjective f hf, Ideal.map_pow]
+      exact hqI i
+    choose a ha hfa using hlift
+    set r : R[X] := ∑ i ∈ Finset.range d, C (a i) * X ^ i
+    have hr (j : ℕ) : r.coeff j = if j < d then a j else 0 := by
+      simp [r]
+    have hrdeg : r.degree < d :=
+      (degree_lt_iff_coeff_zero r d).mpr fun j hj ↦ by simp [hr, not_lt.mpr hj]
+    have hpdeg : (X ^ d + r).natDegree = d := by
+      rw [natDegree_add_eq_left_of_degree_lt (by rwa [degree_X_pow]), natDegree_X_pow]
+    refine ⟨X ^ d + r, monic_X_pow_add hrdeg, fun i ↦ ?_, ?_⟩
+    · rw [hpdeg, coeff_add, coeff_X_pow, hr]
+      rcases lt_trichotomy i d with hi | rfl | hi
+      · simpa [hi.ne, hi] using ha i
+      · simp
+      · simp [hi.ne', hi.not_gt]
+    · -- `f` maps `X ^ d + r` to `q`
+      have hmap : (X ^ d + r).map f = q := by
+        conv_rhs => rw [hq.as_sum]
+        simp [r, Polynomial.map_sum, hfa, d]
+      rw [← eval₂_hom, ← eval_map, hmap, hqx]
+  · rintro ⟨p, hp, hpI, hpx⟩
+    cases subsingleton_or_nontrivial S
+    · exact isIntegralElem_iff.mp (isIntegralElem_of_subsingleton _ _)
+    refine ⟨p.map f, hp.map f, fun i ↦ ?_, ?_⟩
+    · rw [coeff_map, hp.natDegree_map, ← Ideal.map_pow]
+      exact mem_map_of_mem f (hpI i)
+    · rw [eval_map, eval₂_hom, hpx]
 
 end Ideal
 
