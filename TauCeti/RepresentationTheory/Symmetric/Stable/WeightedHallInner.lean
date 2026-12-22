@@ -74,8 +74,6 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   (`TauCeti.SymmetricFunction.psumScale`) on either side multiplies the weights,
   `⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`; in particular
   `⟨x, y⟩_c = ⟨psumScale c x, y⟩ = ⟨x, psumScale c y⟩`.
-* `TauCeti.SymmetricFunction.weightedHallInner_of_stablePsum_mul_left`: the adjoint of
-  multiplication by `pᵣ` is `c(r) pᵣ^⊥`, that is `⟨pᵣ x, y⟩_c = c(r) ⟨x, pᵣ^⊥ y⟩_c`.
 * `TauCeti.SymmetricFunction.isSymm_weightedHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`: the form is symmetric,
@@ -96,9 +94,6 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   `TauCeti.SymmetricFunction.jackHallInner_of_of_of_ne`,
   `TauCeti.SymmetricFunction.jackHallInner_one`: `⟨p_λ, p_μ⟩_α = δ_(λμ) z_λ α^ℓ(λ)`, different
   degrees are orthogonal, and the value `α = 1` is the Hall inner product.
-* `TauCeti.SymmetricFunction.jackHallInner_psumOrZero_mul_left`,
-  `TauCeti.SymmetricFunction.mul_jackHallInner_skew_psumOrZero_left`: multiplication by `p_r` and
-  `α p_r^⊥` are adjoint for the `α`-scalar product.
 * `TauCeti.SymmetricFunction.isSymm_jackHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_jackHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_jackHallInner`: the `α`-scalar product is
@@ -328,17 +323,6 @@ theorem weightedHallInner_map {S : Type*} [CommRing S] [Algebra ℚ S] (f : R �
       f (weightedHallInner R c x y) := by
   rw [← hallInner_psumScale_left, ← map_psumScale, hallInner_map, hallInner_psumScale_left]
 
-/-- **The adjoint of multiplication by a power sum for the weighted form**: for `r ≥ 1`,
-`⟨pᵣ x, y⟩_c = c(r) ⟨x, pᵣ^⊥ y⟩_c`, where `pᵣ^⊥` is the skewing operator, the adjoint of
-multiplication by `pᵣ` for the Hall inner product. -/
-theorem weightedHallInner_of_stablePsum_mul_left (c : ℕ → R) {r : ℕ} (hr : r ≠ 0)
-    (x y : SymmetricFunction R) :
-    weightedHallInner R c (of _ r (stablePsum R hr) * x) y =
-      c r * weightedHallInner R c x (skew R (of _ r (stablePsum R hr)) y) := by
-  rw [← hallInner_psumScale_left, map_mul, psumScale_of_stablePsum, smul_mul_assoc,
-    LinearMap.map_smul₂, smul_eq_mul, hallInner_comm, ← hallInner_skew, hallInner_comm,
-    hallInner_psumScale_left]
-
 end Weighted
 
 /-! ### The `α`-scalar product of the Jack functions -/
@@ -384,24 +368,6 @@ theorem jackHallInner_one : jackHallInner R 1 = hallInner R :=
 /-- **The `α`-scalar product is a symmetric bilinear form.** -/
 theorem isSymm_jackHallInner (α : R) : (jackHallInner R α).IsSymm :=
   isSymm_weightedHallInner _
-
-/-- **The adjoint of multiplication by a power sum for the `α`-scalar product**:
-`⟨p_r x, y⟩_α = α ⟨x, p_r^⊥ y⟩_α`, also for `r = 0`, where both sides vanish. -/
-theorem jackHallInner_psumOrZero_mul_left (α : R) (r : ℕ) (x y : SymmetricFunction R) :
-    jackHallInner R α (psumOrZero R r * x) y =
-      α * jackHallInner R α x (skew R (psumOrZero R r) y) := by
-  obtain rfl | hr := eq_or_ne r 0
-  · simp
-  · rw [psumOrZero_of_ne_zero R hr, jackHallInner_def,
-      weightedHallInner_of_stablePsum_mul_left _ hr]
-
-/-- **The adjoint of skewing by a power sum for the `α`-scalar product**:
-`α ⟨p_r^⊥ x, y⟩_α = ⟨x, p_r y⟩_α`, also for `r = 0`, where both sides vanish. -/
-theorem mul_jackHallInner_skew_psumOrZero_left (α : R) (r : ℕ) (x y : SymmetricFunction R) :
-    α * jackHallInner R α (skew R (psumOrZero R r) x) y =
-      jackHallInner R α x (psumOrZero R r * y) := by
-  rw [(isSymm_jackHallInner α).eq x, jackHallInner_psumOrZero_mul_left,
-    (isSymm_jackHallInner α).eq y]
 
 /-- **The `α`-scalar product is nondegenerate when `α` is a non-zero-divisor.** -/
 theorem nondegenerate_jackHallInner {α : R} (hα : α ∈ nonZeroDivisors R) :

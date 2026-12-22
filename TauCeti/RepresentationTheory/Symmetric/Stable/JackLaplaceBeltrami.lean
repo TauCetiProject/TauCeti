@@ -11,6 +11,7 @@ import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.RepresentationTheory.Symmetric.Stable.PDeriv
+import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedSkew
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Homogeneous
 
 /-!
@@ -280,7 +281,9 @@ private theorem jackHallInner_truncated (α : R) (N : ℕ) (x y : SymmetricFunct
         skew R (psumOrZero R r) (skew R (psumOrZero R s) x)) y =
       jackHallInner R α x (psumOrZero R r * psumOrZero R s * skew R (psumOrZero R (r + s)) y) := by
     rw [jackHallInner_psumOrZero_mul_left, mul_jackHallInner_skew_psumOrZero_left,
-      mul_jackHallInner_skew_psumOrZero_left, mul_left_comm, mul_assoc]
+      mul_jackHallInner_skew_psumOrZero_left]
+    congr 1
+    ring
   have h₂ (r s : ℕ) :
       jackHallInner R α (psumOrZero R r * psumOrZero R s * skew R (psumOrZero R (r + s)) x) y =
       α * jackHallInner R α x (psumOrZero R (r + s) *
@@ -349,7 +352,8 @@ private theorem two_nsmul_X_sq_mul_hasseDeriv
   obtain _ | s := s
   · simp
   rw [Nat.add_sub_cancel, Derivation.leibniz, pderiv_specialization (hx' _), smul_eq_mul,
-    smul_eq_mul, mul_add, add_comm, mul_left_comm, X_sq_mul_pderiv_X_pow, mul_sum, mul_sum]
+    smul_eq_mul, mul_add, add_comm (X i ^ 2 * (X i ^ s * _)),
+    mul_left_comm (X i ^ 2) (specialization R d _), X_sq_mul_pderiv_X_pow, mul_sum, mul_sum]
   congr 1
   · push_cast
     ring
@@ -565,7 +569,7 @@ theorem stableLaplaceBeltrami_of_eq_smul_iff (α c : R) {d n : ℕ} (hn : n ≤ 
   refine ⟨congrArg _, fun he => ?_⟩
   have hc : c • DirectSum.of (fun k => stableSymmetricSubmodule R k) n f =
       DirectSum.of (fun k => stableSymmetricSubmodule R k) n (c • f) :=
-    ((DirectSum.lof R ℕ (fun k => stableSymmetricSubmodule R k) n).map_smul c f).symm
+    (DirectSum.of_smul ..).symm
   rw [← of_stableLaplaceBeltrami_of_apply, hc] at he ⊢
   rw [specialization_of, specialization_of] at he
   rw [stableSymmetricProj_injective hn (Subtype.ext he)]
