@@ -141,7 +141,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_of_lt (hθ : θ ∈ Ic
         (fun k => C.sumSpaceEmbed (ComplexMethodSpace.toSum (u k))) ∧ ‖v‖ ≤ N := by
   classical
   choose F g hF hFθ hg using fun k =>
-    (ComplexMethodSpace.norm_lt_iff_exists_isBoundedStripFunction hθ).1 (hc k)
+    ComplexMethodSpace.norm_lt_iff_exists_isBoundedStripFunction.1 (hc k)
   have hb (k : ι) : 0 < c k / N := div_pos ((norm_nonneg _).trans_lt (hc k)) hN
   have hcN (k : ι) : c k = N * (c k / N) := by field_simp
   -- the multiplier `(c k / N) ^ ((z - θ) (r₁ - r₀))` of the `k`-th coordinate
@@ -175,7 +175,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_of_lt (hθ : θ ∈ Ic
     (fun _ => rfl) (fun _ => rfl)
   obtain ⟨v, hv⟩ :=
     (ComplexMethodSpace.exists_toSum_eq_iff_isBoundedStripFunction hθ).2 ⟨_, _, hΦ, rfl⟩
-  refine ⟨v, ?_, (ComplexMethodSpace.norm_le_of_isBoundedStripFunction hθ hΦ hv).trans ?_⟩
+  refine ⟨v, ?_, (ComplexMethodSpace.norm_le_of_isBoundedStripFunction hΦ hv).trans ?_⟩
   · rw [hv]
     simp [m, ← hFθ, map_sum, Finset.univ_sum_single]
   · exact norm_prod_le_iff.2 ⟨BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ hN.le hG₀,

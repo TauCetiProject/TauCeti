@@ -303,7 +303,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
       (fun t c => by simpa only [interFst_fiberInter] using h₀ t c)
       (fun t c => by simpa only [interSnd_fiberInter] using h₁ t c) _).trans ?_
     have hone : ‖ComplexMethodSpace.ofInter θ one‖ ≤ 1 :=
-      (ComplexMethodSpace.norm_ofInter_le hθ one).trans (by simp [one])
+      (ComplexMethodSpace.norm_ofInter_le θ one).trans (by simp [one])
     calc (N ^ (1 + (0 - θ) * s)) ^ (1 - θ) * (N ^ (1 + (1 - θ) * s)) ^ θ *
           ‖ComplexMethodSpace.ofInter θ one‖
         ≤ (N ^ (1 + (0 - θ) * s)) ^ (1 - θ) * (N ^ (1 + (1 - θ) * s)) ^ θ * 1 :=
@@ -396,7 +396,7 @@ theorem exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le (hθ : θ ∈ Icc 0 1)
   · obtain ⟨rfl, rfl⟩ := hp_top hp_top'
     subst hp_top'
     refine ⟨ComplexMethodSpace.ofInter θ ⟨(f, f), mem_lebesgue_inter_iff.2 .rfl⟩, ?_,
-      (ComplexMethodSpace.norm_ofInter_le hθ _).trans (by simp)⟩
+      (ComplexMethodSpace.norm_ofInter_le θ _).trans (by simp)⟩
     simp [ComplexMethodSpace.toSum_ofInter hθ]
   exact ⟨lpToLebesgueComplexMethod hθ hp hp_top' f,
     sumSpaceEmbed_toSum_lpToLebesgueComplexMethod hθ hp hp_top' f,
@@ -414,13 +414,16 @@ theorem exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo (hθ : θ ∈ 
     (eq_top_iff_of_inv_eq hθ hp).1 f
 
 /-- The complex interpolation norm of a common endpoint element is bounded by its
-intermediate Lebesgue norm, for `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, with `p < ∞`
-unless `p₀ = p₁ = ∞`. -/
-theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm (hθ : θ ∈ Icc (0 : ℝ) 1)
+intermediate Lebesgue norm, for `1 / p = (1 - θ) / p₀ + θ / p₁`, with `p < ∞` unless
+`p₀ = p₁ = ∞`. For `θ` outside `[0, 1]` the left-hand side is zero. -/
+theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
     (hp_top : p = ∞ → p₀ = ∞ ∧ p₁ = ∞) (x : (lebesgue ℂ E μ p₀ p₁).inter) :
     ‖ComplexMethodSpace.ofInter θ x‖ ≤ (eLpNorm
       ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ).toReal := by
+  by_cases hθ : θ ∈ Icc (0 : ℝ) 1
+  swap
+  · simp [ComplexMethodSpace.eq_zero_of_notMem hθ (ComplexMethodSpace.ofInter θ x)]
   have he : ((lebesgue ℂ E μ p₀ p₁).interFst x : α → E) =ᵐ[μ]
       (lebesgue ℂ E μ p₀ p₁).interSnd x := by
     simpa only [interFst_apply, interSnd_apply] using mem_lebesgue_inter_iff.1 x.property

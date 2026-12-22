@@ -134,9 +134,9 @@ private theorem norm_integral_fourier_pairing_le (h : FourierBound X V p q A)
       ‖E.interSnd (T x y)‖ ≤ (A : ℝ) * (‖C.interSnd x‖ * ‖D.interSnd y‖) := by
     rw [interSnd_apply, hT]
     exact h₁ x y
-  have ht := ComplexMethodSpace.opNorm_bilin_le (T := T) (Ioo_subset_Icc_self hθ)
+  have ht := ComplexMethodSpace.opNorm_bilin_le (T := T) (θ := θ)
     zero_le_one A.coe_nonneg h₀' h₁'
-  have he := ComplexMethodSpace.bilin_ofInter_ofInter (T := T) (Ioo_subset_Icc_self hθ)
+  have he := ComplexMethodSpace.bilin_ofInter_ofInter (T := T) (θ := θ)
     zero_le_one A.coe_nonneg h₀' h₁' x y
   have hnorm : ‖ComplexMethodSpace.ofInter θ (T x y)‖ = ‖B x y‖ := by
     rw [ComplexMethodSpace.norm_refl, ← norm_refl_sumSpaceEmbed,
@@ -153,9 +153,9 @@ private theorem norm_integral_fourier_pairing_le (h : FourierBound X V p q A)
     _ ≤ _ := by
       simp only [Real.one_rpow, one_mul]
       gcongr
-      · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm (Ioo_subset_Icc_self hθ) ha'
+      · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm ha'
           (eq_top_iff_of_inv_eq hθ ha').1 x
-      · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm (Ioo_subset_Icc_self hθ) ha'
+      · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm ha'
           (eq_top_iff_of_inv_eq hθ ha').1 y
 
 private theorem norm_integral_fourier_pairing_simpleFunc_le (h : FourierBound X V p q A)

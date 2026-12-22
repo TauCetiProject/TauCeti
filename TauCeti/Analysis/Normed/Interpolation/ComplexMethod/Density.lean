@@ -67,12 +67,12 @@ theorem exists_toSum_eq_iff_isBoundedStripFunction (hθ : θ ∈ Icc 0 1) {u : C
   obtain ⟨g', hg', -⟩ := hF.exists_isStripFunction_stripGaussian_smul_and_norm_le one_pos θ
   exact ⟨_, g', hg', by simp⟩
 
-/-- **Bergh–Löfström, Lemma 4.2.1.** For `0 ≤ θ ≤ 1`, the quotient norm on `[X₀, X₁]_θ` coincides
-with the infimum over bounded-boundary strip functions. -/
-theorem norm_lt_iff_exists_isBoundedStripFunction (hθ : θ ∈ Icc 0 1) {u : C.ComplexMethodSpace θ}
-    {r : ℝ} : ‖u‖ < r ↔ ∃ F g, C.IsBoundedStripFunction F g ∧ toSum u = F θ ∧ ‖g‖ < r := by
+/-- **Bergh–Löfström, Lemma 4.2.1.** The quotient norm on `[X₀, X₁]_θ` coincides with the infimum
+over bounded-boundary strip functions. -/
+theorem norm_lt_iff_exists_isBoundedStripFunction {u : C.ComplexMethodSpace θ} {r : ℝ} :
+    ‖u‖ < r ↔ ∃ F g, C.IsBoundedStripFunction F g ∧ toSum u = F θ ∧ ‖g‖ < r := by
   refine ⟨fun hr => ?_, fun ⟨_, _, hF, hu, hg⟩ =>
-    (norm_le_of_isBoundedStripFunction hθ hF hu).trans_lt hg⟩
+    (norm_le_of_isBoundedStripFunction hF hu).trans_lt hg⟩
   obtain ⟨g, rfl, hg⟩ := norm_lt_iff.1 hr
   exact ⟨C.stripFunction g, ((g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).1.toBCF,
       (g : C₀(ℝ, X₀) × C₀(ℝ, X₁)).2.toBCF),
@@ -494,7 +494,7 @@ theorem exists_map_of_forall_elementaryStripTraces [CompleteSpace X₀]
     obtain ⟨Ψ, g, hΨ, hΨθ, hg⟩ := h G hG
     obtain ⟨v, hv⟩ := (exists_toSum_eq_iff_isBoundedStripFunction hθ).2 ⟨Ψ, g, hΨ, rfl⟩
     exact ⟨v, by simpa [J, hv] using hΨθ,
-      (norm_le_of_isBoundedStripFunction hθ hΨ hv).trans hg⟩
+      (norm_le_of_isBoundedStripFunction hΨ hv).trans hg⟩
   choose φ hφ hφn using hex
   -- `φ` is linear since `J` is injective; extend it from the dense subspace `S` by continuity.
   have hdense : DenseRange (Subtype.val : S → C.stripTraces) := by

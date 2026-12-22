@@ -658,23 +658,27 @@ theorem exists_toSum_eq_iff (hθ : θ ∈ Icc 0 1) {u : C.SumSpace} :
     exact ⟨mk θ ⟨g, F, hF⟩, by
       simpa using stripFunction_eq hF (by simpa using hθ)⟩
 
-/-- For `0 ≤ θ ≤ 1`, an admissible function `F` with boundary traces `g` and `F θ = u` bounds the
-norm of `u` by the norm of `g`. -/
-theorem norm_le_of_toSum_eq (hθ : θ ∈ Icc 0 1) {u : C.ComplexMethodSpace θ}
+/-- An admissible function `F` with boundary traces `g` and `F θ = u` bounds the norm of `u` by the
+norm of `g`. For `θ` outside `[0, 1]` this is trivial, since `u = 0`. -/
+theorem norm_le_of_toSum_eq {u : C.ComplexMethodSpace θ}
     {F : ℂ → C.SumSpace} {g : C₀(ℝ, X₀) × C₀(ℝ, X₁)} (hF : C.IsStripFunction F g)
     (hu : toSum u = F θ) : ‖u‖ ≤ ‖g‖ := by
+  by_cases hθ : θ ∈ Icc 0 1
+  swap
+  · simp [eq_zero_of_notMem hθ u]
   have : u = mk θ ⟨g, F, hF⟩ := ext <| by
     rw [hu, toSum_mk, stripEval_apply, stripFunction_eq hF (by simpa using hθ)]
   exact this ▸ norm_mk_le _
 
-/-- **Bergh–Löfström, Lemma 4.2.1.** For `0 ≤ θ ≤ 1`, a bounded-boundary strip function `F` with
-traces `g` and `F θ = toSum u` bounds `‖u‖_θ` by `‖g‖`. -/
-theorem norm_le_of_isBoundedStripFunction (hθ : θ ∈ Icc 0 1) {u : C.ComplexMethodSpace θ}
+/-- **Bergh–Löfström, Lemma 4.2.1.** A bounded-boundary strip function `F` with traces `g` and
+`F θ = toSum u` bounds `‖u‖_θ` by `‖g‖`. For `θ` outside `[0, 1]` this is trivial, since
+`u = 0`. -/
+theorem norm_le_of_isBoundedStripFunction {u : C.ComplexMethodSpace θ}
     {F : ℂ → C.SumSpace} {g : (ℝ →ᵇ X₀) × (ℝ →ᵇ X₁)} (hF : C.IsBoundedStripFunction F g)
     (hu : toSum u = F θ) : ‖u‖ ≤ ‖g‖ := by
   refine Real.le_of_forall_pos_le_exp_mul (c := (|θ| + 1) ^ 2) fun δ hδ => ?_
   obtain ⟨g', hg', hnorm⟩ := hF.exists_isStripFunction_stripGaussian_smul_and_norm_le hδ θ
-  exact (norm_le_of_toSum_eq hθ hg' (by simp [hu])).trans hnorm
+  exact (norm_le_of_toSum_eq hg' (by simp [hu])).trans hnorm
 
 end ComplexMethodSpace
 
@@ -768,7 +772,7 @@ variable {C}
 variable (θ : ℝ) in
 /-- The inclusion of the intersection `X₀ ∩ X₁` into `[X₀, X₁]_θ`, the class of the admissible
 function `exp ((z - θ)²) x`. For `0 ≤ θ ≤ 1` it lies over the inclusion of the intersection into
-the sum space (`ComplexMethodSpace.toSum_ofInter`) and does not increase norms
+the sum space (`ComplexMethodSpace.toSum_ofInter`). It does not increase norms
 (`ComplexMethodSpace.norm_ofInter_le`). -/
 def ofInter : C.inter →L[ℂ] C.ComplexMethodSpace θ := (mk θ).comp (C.gaussianTrace one_pos θ)
 
@@ -779,18 +783,21 @@ theorem toSum_ofInter {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.inter) :
     toSum (ofInter θ x) = C.fstToSum (C.interFst x) := by
   simpa [ofInter] using C.stripEval_gaussianTrace one_pos θ x (z := θ) (by simpa using hθ)
 
-/-- For `0 ≤ θ ≤ 1`, the intersection embeds into `[X₀, X₁]_θ` without increasing norms:
-`‖x‖_θ ≤ max ‖x‖_{X₀} ‖x‖_{X₁}`. -/
-theorem norm_ofInter_le {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.inter) : ‖ofInter θ x‖ ≤ ‖x‖ :=
-  (norm_le_of_isBoundedStripFunction hθ (IsBoundedStripFunction.const x) (toSum_ofInter hθ x)).trans
+/-- The inclusion of the intersection into `[X₀, X₁]_θ` does not increase norms:
+`‖x‖_θ ≤ max ‖x‖_{X₀} ‖x‖_{X₁}`. For `θ` outside `[0, 1]` the left-hand side is zero. -/
+theorem norm_ofInter_le (θ : ℝ) (x : C.inter) : ‖ofInter θ x‖ ≤ ‖x‖ := by
+  by_cases hθ : θ ∈ Icc 0 1
+  swap
+  · simp [eq_zero_of_notMem hθ (ofInter θ x)]
+  exact (norm_le_of_isBoundedStripFunction (IsBoundedStripFunction.const x)
+    (toSum_ofInter hθ x)).trans
     (norm_prod_le_iff.2 ⟨(BoundedContinuousFunction.norm_const_le _).trans (C.norm_interFst_le x),
       (BoundedContinuousFunction.norm_const_le _).trans (C.norm_interSnd_le x)⟩)
 
-/-- For `0 ≤ θ ≤ 1`, the inclusion of the intersection into `[X₀, X₁]_θ` has operator norm at
-most one. -/
-theorem opNorm_ofInter_le {θ : ℝ} (hθ : θ ∈ Icc 0 1) :
+/-- The inclusion of the intersection into `[X₀, X₁]_θ` has operator norm at most one. -/
+theorem opNorm_ofInter_le (θ : ℝ) :
     ‖(ofInter θ : C.inter →L[ℂ] C.ComplexMethodSpace θ)‖ ≤ 1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by simpa using norm_ofInter_le hθ x
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by simpa using norm_ofInter_le θ x
 
 /-- The contractive injection `[X₀, X₁]_0 →L[ℂ] X₀`, sending the class of `g` to `g₀ 0`. -/
 def toFst : C.ComplexMethodSpace 0 →L[ℂ] X₀ :=
@@ -845,7 +852,7 @@ theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] {θ : �
       ext
       simp [x, toSum_ofInter hθ]
     calc ‖u‖ = ‖ofInter θ ⟨(x, x), hx⟩‖ := by rw [hu]
-      _ ≤ ‖(⟨(x, x), hx⟩ : (refl ℂ X).inter)‖ := norm_ofInter_le hθ _
+      _ ≤ ‖(⟨(x, x), hx⟩ : (refl ℂ X).inter)‖ := norm_ofInter_le θ _
       _ = ‖toSum u‖ := by simp [x, norm_refl_sumSpaceEmbed]
   · simp [eq_zero_of_notMem hθ u]
 

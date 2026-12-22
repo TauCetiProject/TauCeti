@@ -308,11 +308,9 @@ theorem regularizeEquiv_apply (θ : ℝ) (u : C.regularize.ComplexMethodSpace θ
   Subtype.ext <| by simp [← toSnd_regularizeEquiv]
 @[simp] theorem regularizeEquiv_ofInter (θ : ℝ) (y : C.regularize.inter) :
     regularizeEquiv C θ (ofInter θ y) = ofInter θ (C.regularizeInterEquiv y) := by
-  by_cases hθ : θ ∈ Icc 0 1
-  · rw [regularizeEquiv_apply]
-    exact map_ofInter _ _ C.fstToSum_subtypeL_regularize_interFst hθ
-      ((C.interFst_regularizeInterEquiv y).trans (Submodule.subtypeL_apply _ _).symm)
-  · simp [eq_zero_of_notMem hθ]
+  rw [regularizeEquiv_apply]
+  exact map_ofInter _ _ C.fstToSum_subtypeL_regularize_interFst
+    ((C.interFst_regularizeInterEquiv y).trans (Submodule.subtypeL_apply _ _).symm)
 @[simp] theorem regularizeEquiv_symm_ofInter (θ : ℝ) (x : C.inter) :
     (regularizeEquiv C θ).symm (ofInter θ x) = ofInter θ (C.regularizeInterEquiv.symm x) :=
   (regularizeEquiv C θ).injective (by simp)

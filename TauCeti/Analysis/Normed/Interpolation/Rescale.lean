@@ -202,22 +202,19 @@ theorem toSum_rescaleEquiv_symm (v : (C.rescale ha hb).ComplexMethodSpace θ) :
 `‖a‖ ^ (1 - θ) * ‖b‖ ^ θ`. -/
 theorem norm_rescaleEquiv (u : C.ComplexMethodSpace θ) :
     ‖rescaleEquiv ha hb θ u‖ = ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ * ‖u‖ := by
-  by_cases hθ : θ ∈ Icc 0 1
-  swap
-  · simp [eq_zero_of_notMem hθ u]
   have ha' : 0 < ‖a‖ := norm_pos_iff.2 ha
   have hb' : 0 < ‖b‖ := norm_pos_iff.2 hb
   have hA : 0 < ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ := by positivity
   refine le_antisymm ?_ ?_
   · rw [rescaleEquiv, mapEquiv_apply]
-    exact norm_map_le _ _ _ hθ ha'.le hb'.le (fun x => by simp [Units.smul_mk0, norm_smul])
+    exact norm_map_le _ _ _ ha'.le hb'.le (fun x => by simp [Units.smul_mk0, norm_smul])
       (fun x => by simp [Units.smul_mk0, norm_smul]) u
   have h : ‖u‖ ≤ (‖a‖ ^ (1 - θ) * ‖b‖ ^ θ)⁻¹ * ‖rescaleEquiv ha hb θ u‖ := by
     conv_lhs => rw [← (rescaleEquiv ha hb θ).symm_apply_apply u]
     rw [rescaleEquiv, mapEquiv_symm_apply, mul_inv, ← Real.inv_rpow ha'.le,
       ← Real.inv_rpow hb'.le]
     -- the inverses of the multiplications by `a` and `b` multiply norms by `‖a‖⁻¹` and `‖b‖⁻¹`
-    exact norm_map_le _ _ _ hθ (inv_pos.2 ha').le (inv_pos.2 hb').le
+    exact norm_map_le _ _ _ (inv_pos.2 ha').le (inv_pos.2 hb').le
       (fun x => by simp [Units.smul_def, norm_smul])
       (fun x => by simp [Units.smul_def, norm_smul]) _
   calc ‖a‖ ^ (1 - θ) * ‖b‖ ^ θ * ‖u‖
