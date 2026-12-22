@@ -9,8 +9,6 @@ public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Data.Option.Iterate
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
-import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
 
 /-!
@@ -18,22 +16,26 @@ import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
 
 Let `V` be a module over a commutative ring `A` with a basis `G` indexed by a set `B`. Let `ε` and
 `φ` be functions from `B` to `ℕ` and `f` a partial map from `B` to itself that raises `ε` by one and
-lowers `φ` by one, as for the strings of one simple root in a crystal. Let `F k` be endomorphisms of
-`V` that behave like divided powers, `F 1 ∘ F k = [k + 1] F (k + 1)`.
+does not lower `ε + φ`, as for the strings of one simple root in a crystal. Let `u` be a unit of
+`A`, and let `[k]` and `[n choose k]` be the quantum integers and binomials at `u`. Let `F k` be
+endomorphisms of `V` that behave like divided powers: `F 0 = 1` and
+`F 1 ∘ F k = [k + 1] F (k + 1)`, where every `[k + 1]` is a nonzerodivisor of `A`.
 
 Suppose that `F 1 (G b)` is `[ε b + 1] G (f b)` up to a combination of the `G b'` with
-`ε b' > ε b + 1`. Then `F k (G b)` is `[ε b + k choose k] G (fᵏ b)` up to a combination of the
-`G b'` with `ε b' > ε b + k`. If moreover `F k` lowers the weight `φ b - ε b` by `2 k`, then the
-other terms have `ε b' + φ b' > ε b + φ b`. So the span of the `G b` with `ε b + φ b ≥ l` is stable
-under `F k`.
+`ε b' > ε b + 1`. For the lower global basis of a module of a quantized enveloping algebra this is a
+formula of Kashiwara (1993). It is a hypothesis here and is not proved. Then `F k (G b)` is
+`[ε b + k choose k] G (fᵏ b)` up to a combination of the `G b'` with `ε b' > ε b + k`. If moreover
+`F k` lowers the weight `φ b - ε b` by `2 k`, then the other terms have `ε b' + φ b' > ε b + φ b`.
+So the span of the `G b` with `ε b + φ b ≥ l` is stable under `F k`. Ryom-Hansen (2003) uses this
+filtration by string length to study Demazure modules.
 
 The statements for the raising operators are the same ones with `ε` and `φ` exchanged.
 
 ## Main results
 
 * `TauCeti.dividedPower_apply_sub_mem_span`: the formula for `F k (G b)` from the one for `F 1`.
-* `TauCeti.dividedPower_apply_sub_mem_span_length`: the other terms lie on longer strings.
-* `TauCeti.dividedPower_mem_span_length`: the filtration by string length is stable.
+* `TauCeti.apply_sub_mem_span_stringLength_lt`: the other terms lie on longer strings.
+* `TauCeti.apply_mem_span_le_stringLength`: the filtration by string length is stable.
 
 ## References
 
@@ -48,43 +50,27 @@ open Module Submodule nonZeroDivisors LaurentPolynomial
 
 namespace TauCeti
 
-variable {A V B : Type*} [CommRing A] [AddCommGroup V] [Module A V] (G : Basis B A V)
-  {ε φ : B → ℕ} {f : B → Option B}
+variable {A V B : Type*} [AddCommGroup V] {ε φ : B → ℕ} {f : B → Option B}
 
-/-- A function that a partial map raises by one is raised by `k` along `k` steps. -/
-private theorem eq_add_of_iterate_eq_some (hε : ∀ {b b'}, f b = some b' → ε b' = ε b + 1) {k : ℕ}
-    {b b' : B} (h : Option.iterate f k b = some b') : ε b' = ε b + k := by
-  induction k generalizing b' with
-  | zero => rw [Option.iterate_zero, Option.some_inj] at h; rw [h, add_zero]
-  | succ k ih =>
-    rw [Option.iterate_succ'] at h
-    obtain ⟨z, hz, hzb⟩ := Option.bind_eq_some_iff.1 h
-    rw [hε hzb, ih hz, add_assoc]
+/-- Let `F (G b)` be a multiple of `G (o b)` modulo the span of the `G b'` with `b' ∈ T`, for every
+`b ∈ S`. If `o` maps `S` into `T`, then `F` maps the span of the `G b` with `b ∈ S` into that of the
+`G b'` with `b' ∈ T`. -/
+private theorem span_image_le_comap_span_image [Ring A] [Module A V] {G : B → V} {F : End A V}
+    {a : B → A} {o : B → Option B} {S T : Set B}
+    (h : ∀ b ∈ S, F (G b) - a b • (o b).elim 0 G ∈ span A (G '' T))
+    (ho : ∀ b ∈ S, ∀ b', o b = some b' → b' ∈ T) :
+    span A (G '' S) ≤ (span A (G '' T)).comap F := by
+  refine span_le.2 ?_
+  rintro _ ⟨b, hb, rfl⟩
+  rw [SetLike.mem_coe, mem_comap]
+  refine (sub_mem_iff_left _ (smul_mem _ (a b) ?_)).1 (h b hb)
+  cases hob : o b with
+  | none => exact zero_mem _
+  | some b' => exact subset_span ⟨b', ho b hb b' hob, rfl⟩
 
-/-- If `f` does not lower the length `ε + φ`, then neither do its iterates. -/
-private theorem length_le_of_iterate_eq_some
-    (hl : ∀ {b b'}, f b = some b' → ε b + φ b ≤ ε b' + φ b') {k : ℕ} {b b' : B}
-    (h : Option.iterate f k b = some b') : ε b + φ b ≤ ε b' + φ b' := by
-  induction k generalizing b' with
-  | zero => rw [Option.iterate_zero, Option.some_inj] at h; rw [h]
-  | succ k ih =>
-    rw [Option.iterate_succ'] at h
-    obtain ⟨z, hz, hzb⟩ := Option.bind_eq_some_iff.1 h
-    exact (ih hz).trans (hl hzb)
+section CommRing
 
-/-- The absorption identity `[k + 1] [d + k + 1 choose k + 1] = [d + k choose k] [d + k + 1]`. -/
-private theorem laurentQuantumInteger_succ_mul_laurentQuantumBinomial (d k : ℕ) :
-    laurentQuantumInteger ((k : ℤ) + 1) * laurentQuantumBinomial (d + k + 1) (k + 1) =
-      laurentQuantumBinomial (d + k) k * laurentQuantumInteger (((d + k : ℕ) : ℤ) + 1) := by
-  have h1 := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
-    (Nat.le_add_left k d)
-  have h2 := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
-    (Nat.le_add_left (k + 1) d)
-  rw [Nat.add_sub_cancel] at h1 h2
-  rw [← add_assoc, laurentQuantumFactorial_succ k, laurentQuantumFactorial_succ (d + k), ← h1] at h2
-  refine mul_right_cancel₀ (mul_ne_zero (laurentQuantumFactorial_ne_zero k)
-    (laurentQuantumFactorial_ne_zero d)) ?_
-  linear_combination h2
+variable [CommRing A] [Module A V] (G : Basis B A V)
 
 /-- `dividedPower_apply_sub_mem_span` for coefficients `n k` and `c d k` that satisfy the recursion
 between `[k + 1]` and `[d + k choose k]`. -/
@@ -98,22 +84,12 @@ private theorem dividedPower_apply_sub_mem_span_aux {F : ℕ → End A V} {n : �
       span A (G '' {b' | ε b + k < ε b'}) := by
   -- `F 1` raises the bound on `ε` by one
   have hstep (m : ℕ) : span A (G '' {b' | m < ε b'}) ≤
-      (span A (G '' {b' | m + 1 < ε b'})).comap (F 1) := by
-    refine span_le.2 ?_
-    rintro _ ⟨b', hb', rfl⟩
-    rw [Set.mem_ofPred_eq] at hb'
-    have h2 : span A (G '' {b'' | ε b' + 1 < ε b''}) ≤ span A (G '' {b'' | m + 1 < ε b''}) :=
-      span_mono (Set.image_mono fun b'' (h : ε b' + 1 < ε b'') => by
-        rw [Set.mem_ofPred_eq]; omega)
-    have h3 : n (ε b') • (f b').elim 0 G ∈ span A (G '' {b'' | m + 1 < ε b''}) := by
-      refine smul_mem _ _ ?_
-      cases hfb : f b' with
-      | none => exact zero_mem _
-      | some b'' =>
-        refine subset_span ⟨b'', ?_, rfl⟩
-        rw [Set.mem_ofPred_eq, hε hfb]
-        omega
-    exact (sub_mem_iff_left _ h3).1 (h2 (h1 b'))
+      (span A (G '' {b' | m + 1 < ε b'})).comap (F 1) :=
+    span_image_le_comap_span_image (a := fun b => n (ε b)) (o := f)
+      (S := {b' | m < ε b'}) (T := {b' | m + 1 < ε b'})
+      (fun b' hb' => span_mono (Set.image_mono fun b'' h => by
+        rw [Set.mem_ofPred_eq] at hb' h ⊢; omega) (h1 b'))
+      fun b' hb' b'' h => by rw [Set.mem_ofPred_eq] at hb' ⊢; rw [hε h]; omega
   induction k with
   | zero => simp [hF0, hc0]
   | succ k ih =>
@@ -129,7 +105,7 @@ private theorem dividedPower_apply_sub_mem_span_aux {F : ℕ → End A V} {n : �
       | none => simp
       | some b' =>
         have h6 := h1 b'
-        rw [eq_add_of_iterate_eq_some hε hk] at h6
+        rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => hε) hk, smul_eq_mul, mul_one] at h6
         exact h6
     have h7 := add_mem h4 h5
     rw [sub_add_sub_cancel, ← hc, mul_smul, ← smul_sub] at h7
@@ -137,7 +113,7 @@ private theorem dividedPower_apply_sub_mem_span_aux {F : ℕ → End A V} {n : �
 
 /-- **Divided powers along strings.** Let `f` raise `ε` by one, and let
 `F 1 (G b) = [ε b + 1] G (f b)` up to a combination of the `G b'` with `ε b' > ε b + 1`. If
-`F 1 ∘ F k = [k + 1] F (k + 1)`, and the `[k + 1]` are nonzerodivisors, then
+`F 0 = 1`, `F 1 ∘ F k = [k + 1] F (k + 1)`, and the `[k + 1]` are nonzerodivisors, then
 `F k (G b) = [ε b + k choose k] G (fᵏ b)` up to a combination of the `G b'` with `ε b' > ε b + k`.
 The quantum integers and binomials are those at a unit `u` of `A`. -/
 theorem dividedPower_apply_sub_mem_span (u : Aˣ) {F : ℕ → End A V}
@@ -154,13 +130,20 @@ theorem dividedPower_apply_sub_mem_span (u : Aˣ) {F : ℕ → End A V}
     (c := fun d k => laurentEval u (laurentQuantumBinomial d k)) hε hF0 hF hn
     (fun d => by rw [laurentQuantumBinomial_zero_right, map_one])
     (fun d k => by
-      rw [← map_mul, ← map_mul, laurentQuantumInteger_succ_mul_laurentQuantumBinomial]) h1 k b
+      rw [mul_comm, ← map_mul, laurentQuantumBinomial_succ_succ_mul, map_mul, mul_comm]) h1 k b
 
-/-- **The other terms lie on longer strings.** Let `F` be an endomorphism that lowers the weight
-`φ b - ε b` by `2 k`, as the `k`-th divided power does. If `F (G b)` is a multiple of `G (fᵏ b)` up
+end CommRing
+
+section Ring
+
+variable [Ring A] [Module A V]
+
+/-- **The other terms lie on longer strings.** Let `f` raise `ε` by one, and let `F` be an
+endomorphism that lowers the weight `φ b - ε b` of `G b` by `2 k`, as the `k`-th divided power does.
+If `F (G b)` is a multiple of `G (fᵏ b)` up
 to a combination of the `G b'` with `ε b' > ε b + k`, then these `b'` can be taken to have
 `ε b' + φ b' > ε b + φ b`. -/
-theorem dividedPower_apply_sub_mem_span_length {F : End A V} {a : A}
+theorem apply_sub_mem_span_stringLength_lt (G : Basis B A V) {F : End A V} {a : A}
     (hε : ∀ {b b'}, f b = some b' → ε b' = ε b + 1) {k : ℕ} {b : B}
     (h : F (G b) - a • (Option.iterate f k b).elim 0 G ∈ span A (G '' {b' | ε b + k < ε b'}))
     (hw : F (G b) ∈ span A (G '' {b' | (φ b' : ℤ) - ε b' = φ b - ε b - 2 * k})) :
@@ -177,7 +160,7 @@ theorem dividedPower_apply_sub_mem_span_length {F : End A V} {a : A}
     | some b'' =>
       have h3 : b'' ≠ b' := by
         rintro rfl
-        rw [eq_add_of_iterate_eq_some hε hk] at h1
+        rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => hε) hk, smul_eq_mul, mul_one] at h1
         exact lt_irrefl _ h1
       simp [h3]
   have h4 : (φ b' : ℤ) - ε b' = φ b - ε b - 2 * k := by
@@ -189,25 +172,22 @@ theorem dividedPower_apply_sub_mem_span_length {F : End A V} {a : A}
 
 /-- **The filtration by string length.** Let `f` not lower the length `ε + φ`. If `F (G b)` is a
 multiple of `G (fᵏ b)` up to terms on longer strings, for every `b`, then the span of the `G b` on
-strings of length at least `l` is stable under `F`. -/
-theorem dividedPower_mem_span_length {F : End A V} {a : B → A}
+strings of length at least `l` is stable under `F`. The family `G` need not be a basis. -/
+theorem apply_mem_span_le_stringLength {G : B → V} {F : End A V} {a : B → A}
     (hl : ∀ {b b'}, f b = some b' → ε b + φ b ≤ ε b' + φ b') {k : ℕ}
     (h : ∀ b, F (G b) - a b • (Option.iterate f k b).elim 0 G ∈
       span A (G '' {b' | ε b + φ b < ε b' + φ b'}))
     {l : ℕ} {x : V} (hx : x ∈ span A (G '' {b | l ≤ ε b + φ b})) :
-    F x ∈ span A (G '' {b | l ≤ ε b + φ b}) := by
-  refine (span_le.2 ?_ : span A (G '' {b | l ≤ ε b + φ b}) ≤
-    (span A (G '' {b | l ≤ ε b + φ b})).comap F) hx
-  rintro _ ⟨b, hb, rfl⟩
-  rw [Set.mem_ofPred_eq] at hb
-  have h1 : a b • (Option.iterate f k b).elim 0 G ∈ span A (G '' {b | l ≤ ε b + φ b}) := by
-    refine smul_mem _ _ ?_
-    cases hk : Option.iterate f k b with
-    | none => exact zero_mem _
-    | some b' =>
-      exact subset_span ⟨b', hb.trans (length_le_of_iterate_eq_some hl hk), rfl⟩
-  have h2 : {b' | ε b + φ b < ε b' + φ b'} ⊆ {b' | l ≤ ε b' + φ b'} := fun b' hb' =>
-    hb.trans (le_of_lt hb')
-  exact (sub_mem_iff_left _ h1).1 (span_mono (Set.image_mono h2) (h b))
+    F x ∈ span A (G '' {b | l ≤ ε b + φ b}) :=
+  span_image_le_comap_span_image (o := Option.iterate f k)
+    (S := {b | l ≤ ε b + φ b}) (T := {b | l ≤ ε b + φ b})
+    (fun b hb => span_mono (Set.image_mono fun b' hb' => by
+      rw [Set.mem_ofPred_eq] at hb hb' ⊢; omega) (h b))
+    (fun b hb b' hk => by
+      rw [Set.mem_ofPred_eq] at hb ⊢
+      exact hb.trans
+        (Option.le_of_iterate_eq_some (s := fun b => ε b + φ b) (fun _ _ => hl) hk)) hx
+
+end Ring
 
 end TauCeti

@@ -314,6 +314,21 @@ theorem invert_signedLaurentQuantumBinomial (m : ℤ) (r : ℕ) :
     invert (signedLaurentQuantumBinomial m r) = signedLaurentQuantumBinomial m r := by
   cases m <;> simp [signedLaurentQuantumBinomial]
 
+/-- The absorption identity `[n + 1 choose r + 1] [r + 1] = [n + 1] [n choose r]`. -/
+theorem laurentQuantumBinomial_succ_succ_mul (n r : ℕ) :
+    laurentQuantumBinomial (n + 1) (r + 1) * laurentQuantumInteger (r + 1) =
+      laurentQuantumInteger (n + 1) * laurentQuantumBinomial n r := by
+  refine mul_right_cancel₀ (laurentQuantumFactorial_ne_zero r) ?_
+  have h1 := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial (n + 1 : ℕ) (r + 1)
+  have h2 := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial n r
+  rw [signedLaurentQuantumBinomial_natCast, laurentQuantumFactorial_succ, prod_range_succ'] at h1
+  rw [signedLaurentQuantumBinomial_natCast] at h2
+  rw [mul_assoc, mul_assoc, h2, mul_comm (laurentQuantumInteger _) (laurentQuantumFactorial r), h1,
+    mul_comm]
+  refine congrArg₂ _ (by simp) (prod_congr rfl fun j _ => congrArg _ ?_)
+  push_cast
+  ring
+
 /-- The signed Laurent Gaussian specializes at `1` to the integer-valued binomial
 coefficient, also for negative upper arguments. -/
 @[simp]
