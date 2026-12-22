@@ -35,7 +35,8 @@ between two points by at most `1 - η * μ`
 a minimizer (`StrongConvexOn.norm_gradientStep_sub_sq_le`).
 This restriction on the step does not involve `μ`, and the bound is linear in the squared distance,
 so it passes to expectations; it drives the rates of stochastic gradient descent. On a nontrivial
-space such a step also satisfies `η * μ ≤ 1` (`StrongConvexOn.mul_le_one_of_lipschitzSmoothWith`).
+space the moduli satisfy `μ ≤ K` (`StrongConvexOn.le_of_lipschitzSmoothWith`), so such a step also
+satisfies `η * μ ≤ 1`.
 
 ## References
 
@@ -139,18 +140,5 @@ theorem _root_.StrongConvexOn.norm_gradientStep_sub_sq_le
   have hfix : gradientStep f η xstar = xstar := by
     rw [gradientStep_def, hz, smul_zero, sub_zero]
   simpa only [hfix] using hs.norm_gradientStep_sub_gradientStep_sq_le hμ hf hη hηK x xstar
-
-/-- On a nontrivial space, a step size `0 ≤ η` with `η * K ≤ 1` for a `μ`-strongly convex,
-`K`-smooth function with `0 ≤ μ` also satisfies `η * μ ≤ 1`, so the contraction factor
-`1 - η * μ` of a gradient step is nonnegative. -/
-theorem _root_.StrongConvexOn.mul_le_one_of_lipschitzSmoothWith [Nontrivial E]
-    (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
-    (hη : 0 ≤ η) (hηK : η * K ≤ 1) : η * μ ≤ 1 := by
-  obtain ⟨x, y, hxy⟩ := exists_pair_ne E
-  have hpos : 0 < ‖x - y‖ ^ 2 := by
-    have := norm_pos_iff.2 (sub_ne_zero.2 hxy)
-    positivity
-  have := (sq_nonneg _).trans (hs.norm_gradientStep_sub_gradientStep_sq_le hμ hf hη hηK x y)
-  nlinarith
 
 end TauCeti

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
 import TauCeti.Analysis.Convex.Cocoercive
 import TauCeti.Analysis.Convex.Strong
@@ -15,6 +16,9 @@ import TauCeti.Analysis.Convex.Strong
 For a convex `K`-smooth function on a real Hilbert space,
 `ConvexOn.norm_gradient_sub_sq_le_mul_inner` bounds the squared norm of a gradient difference
 by `K` times its inner product with the displacement. When `K = 0`, the gradient is constant.
+
+On a set with at least two points, the modulus of strong convexity of a `K`-smooth function is at
+most `K` (`StrongConvexOn.le_of_lipschitzSmoothWith`).
 
 ## References
 
@@ -37,3 +41,17 @@ theorem ConvexOn.norm_gradient_sub_sq_le_mul_inner {E : Type*} [NormedAddCommGro
   rw [inner_gradient_left]
   exact hc.add_le_of_hasFDerivWithinAt (Set.mem_univ u) (Set.mem_univ v)
     (hf.differentiable u).hasFDerivAt.hasFDerivWithinAt
+
+/-- On a set with at least two points, the modulus of strong convexity of a `K`-smooth function is
+at most `K`: at two distinct points `x` and `y`, the first-order Taylor remainder is at least
+`μ / 2 * ‖y - x‖ ^ 2` and at most `K / 2 * ‖y - x‖ ^ 2`. -/
+theorem StrongConvexOn.le_of_lipschitzSmoothWith {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {K : ℝ≥0} {μ : ℝ} {f : E → ℝ} {s : Set E} (hs : StrongConvexOn s μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hs' : s.Nontrivial) : μ ≤ K := by
+  obtain ⟨x, hx, y, hy, hxy⟩ := hs'
+  have hlow := hs.add_add_le_of_hasFDerivWithinAt hx hy
+    (hf.differentiable x).hasFDerivAt.hasFDerivWithinAt
+  have hup := (le_abs_self _).trans (hf.fderiv_norm_le x y)
+  rw [dist_eq_norm_sub'] at hup
+  refine le_of_mul_le_mul_right ?_ (pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hxy.symm)) 2)
+  linarith
