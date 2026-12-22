@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Connected.Separation
+public import Mathlib.Topology.Spectral.Basic
 public import Mathlib.Topology.Spectral.ConstructibleTopology
-public import Mathlib.Topology.Spectral.Prespectral
 import Mathlib.Topology.WithTopology
+import TauCeti.Topology.Spectral.PatchCriterion
 
 /-!
 # Maps, generic points and separation for the constructible topology
@@ -48,7 +49,8 @@ makes compact subsets of it closed.
   specialization relation is closed in the square of the constructible topology.
 * `WithConstructibleTopology.instTotallySeparatedSpace`: the constructible topology of a T₀
   prespectral space is totally separated, hence Hausdorff and totally disconnected. On a spectral
-  space it is also compact (`compactSpace_withConstructibleTopology`), so it is profinite.
+  space it is also compact (`compactSpace_withConstructibleTopology`), so it is profinite
+  and hence spectral (`WithConstructibleTopology.instSpectralSpace`).
 
 ## References
 
@@ -255,3 +257,8 @@ instance WithConstructibleTopology.instTotallySeparatedSpace [PrespectralSpace X
   · obtain ⟨V, hVo, hVc, hyV, hxV⟩ :=
       PrespectralSpace.not_specializes_iff_exists_isOpen_isCompact.1 (hUo.not_specializes hx hy)
     exact ⟨_, (hVc.isClopen_preimage_ofTopology_of_isOpen hVo).compl, hxV, fun h ↦ h hyV⟩
+
+/-- The constructible topology of a spectral space is spectral. -/
+instance WithConstructibleTopology.instSpectralSpace [SpectralSpace X] :
+    SpectralSpace (WithConstructibleTopology X) :=
+  TauCeti.spectralSpace_of_zeroDimensionalSpace _

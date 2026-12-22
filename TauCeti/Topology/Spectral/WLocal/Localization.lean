@@ -202,9 +202,6 @@ section Spectral
 
 variable [SpectralSpace X]
 
-private local instance : SpectralSpace (WithConstructibleTopology X) :=
-  spectralSpace_of_zeroDimensionalSpace _
-
 /-- The specialization condition is pro-constructible even in the mixed product. -/
 theorem isProConstructible : IsProConstructible (pairs X) := by
   have hs : IsSpectralMap (Prod.snd : WithConstructibleTopology X × X → X) :=
@@ -240,9 +237,12 @@ theorem isSpectralMap_iff {g : Y → WLocalization X} :
   have hb := (PrespectralSpace.isTopologicalBasis (X := WithConstructibleTopology X)).prod
     (PrespectralSpace.isTopologicalBasis (X := X))
   have hi : IsInducing (Subtype.val : WLocalization X → _) := .subtypeVal
-  refine isSpectralMap_of_isTopologicalBasis (f := g) (hi.isTopologicalBasis hb)
-    (hi.continuous_iff.mpr (hx.prodMk hy.continuous)) ?_
+  have hval : Subtype.val ∘ g = fun y ↦ ((componentLabel ∘ g) y, (toBase ∘ g) y) := rfl
+  refine isSpectralMap_of_isTopologicalBasis (f := g) (hi.isTopologicalBasis hb) ?_ ?_
+  · rw [hi.continuous_iff, hval]
+    exact hx.prodMk hy.continuous
   rintro _ ⟨_, ⟨U, ⟨-, hUc⟩, V, ⟨hVo, hVc⟩, rfl⟩, rfl⟩
+  rw [← preimage_comp, hval, mk_preimage_prod]
   exact (hVc.preimage_of_isOpen hy hVo).inter_left (hUc.isClosed.preimage hx)
 
 end Spectral
@@ -268,17 +268,26 @@ theorem componentLabel_lift (y : Y) :
     (lift hY hf y).componentLabel = WithTopology.toTopology _
       (f (hY.closedPointsHomeomorphConnectedComponents.symm (ConnectedComponents.mk y))) := (rfl)
 
+/-- The label of the lift factors through the component quotient of the source. -/
+theorem componentLabel_comp_lift :
+    componentLabel ∘ lift hY hf = (WithTopology.toTopology (constructibleTopology X) ∘ f ∘
+      Subtype.val ∘ hY.closedPointsHomeomorphConnectedComponents.symm) ∘ ConnectedComponents.mk :=
+  (rfl)
+
 /-- The lift is spectral and preserves closed points. -/
 theorem isWLocalMap_lift [SpectralSpace X] : IsWLocalMap (lift hY hf) := by
   have := hY.spectralSpace
-  refine ⟨isSpectralMap_iff.mpr ⟨?_, hf⟩, fun y hy ↦ ?_⟩
-  · -- On components, the base map evaluated at their closed points is patch-continuous.
+  refine ⟨?_, fun y hy ↦ ?_⟩
+  · rw [isSpectralMap_iff, componentLabel_comp_lift, toBase_comp_lift]
+    -- On components, the base map evaluated at their closed points is patch-continuous.
     have he := hY.isClosed_closedPoints.isClosedEmbedding_subtypeVal.isProperMap.isSpectralMap
     have h := hf.comp (he.comp
       hY.closedPointsHomeomorphConnectedComponents.symm.isProperMap.isSpectralMap)
-    exact h.continuous_toTopology_constructibleTopology.comp ConnectedComponents.continuous_coe
-  · have hcy := hY.closedPointsHomeomorphConnectedComponents_symm_mk ⟨y, hy⟩
-    exact mem_closedPoints_iff.mpr (congrArg (f ∘ Subtype.val) hcy.symm)
+    exact ⟨h.continuous_toTopology_constructibleTopology.comp ConnectedComponents.continuous_coe,
+      hf⟩
+  · rw [mem_closedPoints_iff, toBase_lift, componentLabel_lift, WithTopology.ofTopology_toTopology]
+    exact congrArg (f ∘ Subtype.val)
+      (hY.closedPointsHomeomorphConnectedComponents_symm_mk ⟨y, hy⟩).symm
 
 /-- A w-local map over `f` agrees with its canonical lift. -/
 theorem lift_unique [PrespectralSpace X] [T0Space X] {g : Y → WLocalization X}
@@ -336,13 +345,27 @@ theorem map_comp_lift (hX : IsWLocalSpace X) (hg : IsSpectralMap g) (hf : IsSpec
 /-- Naturality of the counit. -/
 theorem toBase_naturality (hf : Continuous f) : toBase ∘ map hf = f ∘ toBase := (rfl)
 
+/-- The label projection commutes with the induced function between patch spaces. -/
+theorem componentLabel_comp_map (hf : Continuous f) :
+    componentLabel ∘ map hf =
+      (WithTopology.toTopology (constructibleTopology Y) ∘ f ∘ WithTopology.ofTopology) ∘
+        componentLabel := (rfl)
+
+/-- The inclusion into the ambient product intertwines `map` with the product map. -/
+theorem val_comp_map (hf : Continuous f) :
+    Subtype.val ∘ map hf = Prod.map
+      (WithTopology.toTopology (constructibleTopology Y) ∘ f ∘ WithTopology.ofTopology) f ∘
+        Subtype.val := (rfl)
+
 /-- The functorial map induced by a spectral map is w-local. -/
 theorem isWLocalMap_map [SpectralSpace X] [SpectralSpace Y] (hf : IsSpectralMap f) :
     IsWLocalMap (map hf.continuous) := by
-  refine ⟨isSpectralMap_iff.mpr ⟨hf.continuous_withConstructibleTopology.comp
-    continuous_componentLabel, hf.comp isSpectralMap_toBase⟩, fun p hp ↦ ?_⟩
-  simp only [mem_closedPoints_iff, toBase_map, componentLabel_map,
-    WithTopology.ofTopology_toTopology, mem_closedPoints_iff.mp hp]
+  refine ⟨?_, fun p hp ↦ ?_⟩
+  · rw [isSpectralMap_iff, componentLabel_comp_map, toBase_naturality]
+    exact ⟨hf.continuous_withConstructibleTopology.comp continuous_componentLabel,
+      hf.comp isSpectralMap_toBase⟩
+  · simp only [mem_closedPoints_iff, toBase_map, componentLabel_map,
+      WithTopology.ofTopology_toTopology, mem_closedPoints_iff.mp hp]
 
 /-- For a generalizing map the image consists of entire label fibres, precisely those whose
 labels lie in the image of the original map. For a spectral target these fibres are components. -/
@@ -364,8 +387,9 @@ theorem isOpenEmbedding_map [CompactSpace X] [SpectralSpace Y] (hf : IsOpenEmbed
   have he := hf.isSpectralMap.continuous_withConstructibleTopology.isClosedEmbedding
     ((WithTopology.toTopology_injective _).comp
       (hf.injective.comp (WithTopology.ofTopology_injective _)))
-  refine ⟨IsEmbedding.subtypeVal.of_comp_iff.mp
-    ((he.isEmbedding.prodMap hf.isEmbedding).comp IsEmbedding.subtypeVal), ?_⟩
+  refine ⟨IsEmbedding.subtypeVal.of_comp_iff.mp ?_, ?_⟩
+  · rw [val_comp_map]
+    exact (he.isEmbedding.prodMap hf.isEmbedding).comp IsEmbedding.subtypeVal
   rw [range_map _ hf.generalizingMap]
   exact (hf.isOpen_range.preimage (continuous_ofTopology_withConstructibleTopology Y)).preimage
     continuous_componentLabel
