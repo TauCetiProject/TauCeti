@@ -41,6 +41,7 @@ Chevalley--Demazure construction.
 * `TauCeti.Sl2Std.isNilpotent_repEnveloping_root`: both root operators are nilpotent.
 * `TauCeti.Sl2Std.integralLattice`: the coordinate `ℤ`-lattice in `V(n)`.
 * `TauCeti.Sl2Std.mem_integralLattice_iff`: integrality of coordinates.
+* `TauCeti.Sl2Std.integralLattice_eq_span`: the lattice is spanned by the coordinate basis.
 * `TauCeti.Sl2Std.integerCoordinatesLinearEquiv`: its identification with `Fin (n + 1) → ℤ`.
 * `TauCeti.Sl2Std.coe_integerCoordinatesLinearEquiv_apply` and
   `TauCeti.Sl2Std.coe_integerCoordinatesLinearEquiv_symm_apply`: coordinate characterizations
@@ -238,6 +239,12 @@ integer-valued. -/
 theorem mem_integralLattice_iff {v : Sl2Std ℚ n} :
     v ∈ integralLattice n ↔ ∀ i, ∃ z : ℤ, (z : ℚ) = v i := by
   exact TauCeti.mem_coordinateLattice_iff (Fin (n + 1))
+
+/-- The standard integral lattice is spanned over `ℤ` by the coordinate basis. -/
+theorem integralLattice_eq_span :
+    integralLattice n = Submodule.span ℤ (Set.range (basis ℚ n)) := by
+  ext v
+  simp [Module.Basis.mem_span_iff_repr_mem]
 
 /-- Integer coordinate vectors are linearly equivalent to the standard integral lattice. -/
 noncomputable def integerCoordinatesLinearEquiv :
