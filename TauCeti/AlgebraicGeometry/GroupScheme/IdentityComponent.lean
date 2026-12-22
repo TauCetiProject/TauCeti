@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.OverTensorUnit
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
+import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 
 /-!
 # The identity component of a group scheme
@@ -82,30 +83,17 @@ private theorem range_mul_inv_subset (f : H ⟶ G) [IsOpenImmersion f.hom.hom.le
   rw [this, Over.comp_left]
   exact Scheme.Hom.range_comp_subset_range _ _
 
-/-- Over a field, translation `(t, g) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map
-`T × G ⟶ G`: it is the second projection after an automorphism of `T × G`. -/
-private theorem isOpenMap_mul_snd {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
-    IsOpenMap ((fst T G.X ≫ σ) * snd T G.X).left := by
-  let θ : T ⊗ G.X ≅ T ⊗ G.X :=
-    { hom := lift (fst _ _) ((fst _ _ ≫ σ) * snd _ _)
-      inv := lift (fst _ _) ((fst _ _ ≫ σ)⁻¹ * snd _ _)
-      hom_inv_id := by
-        ext1
-        · simp
-        · simp only [Category.assoc, lift_snd, MonObj.comp_mul, GrpObj.comp_inv, lift_fst_assoc,
-            Category.id_comp, inv_mul_cancel_left]
-      inv_hom_id := by
-        ext1
-        · simp
-        · simp only [Category.assoc, lift_snd, MonObj.comp_mul, lift_fst_assoc,
-            Category.id_comp, mul_inv_cancel_left] }
-  have : UniversallyOpen (snd T G.X).left := by
-    rw [Over.snd_left]
+/-- Over a field, translation `(g, t) ↦ σ(t) * g` by a `T`-point `σ` of `G` is an open map
+`G × T ⟶ G`: it is the first projection after the automorphism `TauCeti.leftTranslationProd σ`. -/
+private theorem isOpenMap_mul_fst {T : Over (Spec (.of k))} (σ : T ⟶ G.X) :
+    IsOpenMap ((snd G.X T ≫ σ) * fst G.X T).left := by
+  have : UniversallyOpen (fst G.X T).left := by
+    rw [Over.fst_left]
     infer_instance
-  have : IsIso θ.hom.left := inferInstanceAs (IsIso ((Over.forget _).mapIso θ).hom)
-  have : UniversallyOpen ((fst T G.X ≫ σ) * snd T G.X).left := by
-    rw [show (fst T G.X ≫ σ) * snd T G.X = θ.hom ≫ snd _ _ by simp [θ], Over.comp_left]
+  have : IsIso (TauCeti.leftTranslationProd σ).hom.left := by
+    rw [← Over.forget_map]
     infer_instance
+  rw [← TauCeti.leftTranslationProd_hom_fst σ, Over.comp_left]
   exact Scheme.Hom.isOpenMap _
 
 /-- Over a field, the image of a homomorphism of group schemes that is an open immersion is
@@ -117,34 +105,34 @@ theorem isClosed_range_of_isOpenImmersion (f : H ⟶ G) [IsOpenImmersion f.hom.h
   let T : Over (Spec (.of k)) := Over.mk (G.X.left.fromSpecResidueField x ≫ G.X.hom)
   let σ : T ⟶ G.X := Over.homMk (G.X.left.fromSpecResidueField x)
   have hσ (y : T.left) : σ.left y = x := Scheme.fromSpecResidueField_apply x y
-  let l : T ⊗ G.X ⟶ G.X := (fst T G.X ≫ σ) * snd T G.X
-  -- The point `(t, 1)` of `T ⊗ G` is sent to `x` by `l` and to the identity by `snd`.
+  let l : G.X ⊗ T ⟶ G.X := (snd G.X T ≫ σ) * fst G.X T
+  -- The point `(1, t)` of `G ⊗ T` is sent to `x` by `l` and to the identity by `fst`.
   let t : T.left := IsLocalRing.closedPoint (G.X.left.residueField x)
-  let p : (T ⊗ G.X).left := (lift (𝟙 T) (toUnit T ≫ η[H.X] ≫ f.hom.hom)).left t
-  have hlift : lift (𝟙 T) (toUnit T ≫ η[H.X] ≫ f.hom.hom) ≫ l = σ := by
+  let p : (G.X ⊗ T).left := (lift (toUnit T ≫ η[H.X] ≫ f.hom.hom) (𝟙 T)).left t
+  have hlift : lift (toUnit T ≫ η[H.X] ≫ f.hom.hom) (𝟙 T) ≫ l = σ := by
     simp [l, MonObj.comp_mul, ← Hom.one_def]
   have hlp : l.left p = x := by
     rw [← hσ t, ← hlift, Over.comp_left, Scheme.Hom.comp_apply]
-  have hsp : (snd T G.X).left p ∈ Set.range f.hom.hom.left := by
+  have hsp : (fst G.X T).left p ∈ Set.range f.hom.hom.left := by
     refine ⟨(toUnit T ≫ η[H.X]).left t, ?_⟩
     rw [← Scheme.Hom.comp_apply, ← Over.comp_left, Category.assoc, ← Scheme.Hom.comp_apply,
-      ← Over.comp_left, lift_snd]
+      ← Over.comp_left, lift_fst]
   have hopen := f.hom.hom.left.isOpenEmbedding.isOpen_range
   have hp : p ∈ closure (l.left ⁻¹' Set.range f.hom.hom.left) :=
-    (isOpenMap_mul_snd σ).preimage_closure_subset_closure_preimage
+    (isOpenMap_mul_fst σ).preimage_closure_subset_closure_preimage
       (by rwa [Set.mem_preimage, hlp])
   obtain ⟨w, hw⟩ := mem_closure_iff.mp hp _
-    ((snd T G.X).left.continuous.isOpen_preimage _ hopen) hsp
-  -- On the open set `W` where both `l` and `snd` land in the image of `f`, so does the quotient
-  -- `fst ≫ σ = l * snd⁻¹`, and `W` is nonempty.
-  let W : (T ⊗ G.X).left.Opens := ⟨l.left ⁻¹' Set.range f.hom.hom.left ∩
-      (snd T G.X).left ⁻¹' Set.range f.hom.hom.left,
+    ((fst G.X T).left.continuous.isOpen_preimage _ hopen) hsp
+  -- On the open set `W` where both `l` and `fst` land in the image of `f`, so does the quotient
+  -- `snd ≫ σ = l * fst⁻¹`, and `W` is nonempty.
+  let W : (G.X ⊗ T).left.Opens := ⟨l.left ⁻¹' Set.range f.hom.hom.left ∩
+      (fst G.X T).left ⁻¹' Set.range f.hom.hom.left,
     (l.left.continuous.isOpen_preimage _ hopen).inter
-      ((snd T G.X).left.continuous.isOpen_preimage _ hopen)⟩
-  let j : Over.mk (W.ι ≫ (T ⊗ G.X).hom) ⟶ T ⊗ G.X := Over.homMk W.ι
-  have key : j ≫ fst T G.X ≫ σ = (j ≫ l) * (j ≫ snd T G.X)⁻¹ := by
+      ((fst G.X T).left.continuous.isOpen_preimage _ hopen)⟩
+  let j : Over.mk (W.ι ≫ (G.X ⊗ T).hom) ⟶ G.X ⊗ T := Over.homMk W.ι
+  have key : j ≫ snd G.X T ≫ σ = (j ≫ l) * (j ≫ fst G.X T)⁻¹ := by
     simp [l, MonObj.comp_mul]
-  have hrange := range_mul_inv_subset f (u := j ≫ l) (v := j ≫ snd T G.X)
+  have hrange := range_mul_inv_subset f (u := j ≫ l) (v := j ≫ fst G.X T)
     (by rintro _ ⟨y, rfl⟩; exact y.property.1) (by rintro _ ⟨y, rfl⟩; exact y.property.2)
   rw [← key] at hrange
   let w' : W.toScheme := ⟨w, hw.2, hw.1⟩
@@ -379,15 +367,11 @@ instance isIso_identityComponentLift {H : Grp (Over (Spec (.of k)))} [Preconnect
     rw [← hz, ← Scheme.Hom.comp_apply, hc]
   have : IsIso (G.identityComponentLift f).hom.hom.left :=
     (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
-  -- Reflect the isomorphism along `Grp ⥤ Mon ⥤ Over ⥤ Scheme`.
-  have : IsIso ((Over.forget _).map
-      ((Mon.forget _).map ((Grp.forget₂Mon _).map (G.identityComponentLift f)))) :=
+  -- The forgetful functor `Grp ⥤ Mon ⥤ Over ⥤ Scheme` reflects isomorphisms.
+  have : IsIso ((Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _).map
+      (G.identityComponentLift f)) :=
     inferInstanceAs (IsIso (G.identityComponentLift f).hom.hom.left)
-  have : IsIso ((Mon.forget _).map ((Grp.forget₂Mon _).map (G.identityComponentLift f))) :=
-    isIso_of_reflects_iso _ (Over.forget _)
-  have : IsIso ((Grp.forget₂Mon _).map (G.identityComponentLift f)) :=
-    isIso_of_reflects_iso _ (Mon.forget _)
-  exact (Grp.fullyFaithfulForget₂Mon _).isIso_of_isIso_map _
+  exact isIso_of_reflects_iso _ (Grp.forget₂Mon _ ⋙ Mon.forget _ ⋙ Over.forget _)
 
 /-- The identity component is a normal subgroup scheme: conjugation `(g, h) ↦ g * h * g⁻¹` maps
 `G × G⁰` into `G⁰`. -/
@@ -405,7 +389,7 @@ instance normal_identityComponentι : IsMonHom.Normal G.identityComponentι.hom.
     let σ : G.X ⟶ G.X ⊗ G.identityComponent.X := lift (𝟙 _) (toUnit _ ≫ η)
     have hfst : (fst G.X G.identityComponent.X).left (σ.left g) = g := by
       rw [← Scheme.Hom.comp_apply, ← Over.comp_left, lift_fst]
-      rfl
+      simp
     have hσ : c.left (σ.left g) = Over.pointValue η[G.X] := by
       have : σ ≫ c = toUnit _ ≫ η[G.X] := by
         simp [σ, c, ← Hom.one_def]
@@ -444,6 +428,14 @@ theorem identityComponentBaseChangeIso_hom_identityComponentι :
         ((Over.pullback φ).mapGrp.obj G).identityComponentι =
       (Over.pullback φ).mapGrp.map G.identityComponentι :=
   identityComponentLift_identityComponentι ..
+
+/-- The inverse of `identityComponentBaseChangeIso`, followed by the base change of the inclusion
+of `G⁰`, is the inclusion of the identity component of the base change of `G`. -/
+@[reassoc (attr := simp)]
+theorem identityComponentBaseChangeIso_inv_map_identityComponentι :
+    (G.identityComponentBaseChangeIso φ).inv ≫ (Over.pullback φ).mapGrp.map G.identityComponentι =
+      ((Over.pullback φ).mapGrp.obj G).identityComponentι := by
+  rw [Iso.inv_comp_eq, identityComponentBaseChangeIso_hom_identityComponentι]
 
 end Characterization
 
