@@ -295,7 +295,9 @@ def scalarExtension (e : Q.IsometryEquiv P) :
         (e.toLinearEquiv.baseChange R A M N).toLinearMap = Q.scalarExtension A := by
       have he : P.comp e.toLinearEquiv.toLinearMap = Q := QuadraticMap.ext e.map_app
       rw [LinearEquiv.coe_baseChange, ← QuadraticForm.scalarExtension_comp, he]
-    exact DFunLike.congr_fun h x
+    -- The inherited toFun field is the function of the base-changed linear equivalence.
+    change P.scalarExtension A (e.toLinearEquiv.baseChange R A M N x) = Q.scalarExtension A x
+    simpa only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap] using DFunLike.congr_fun h x
 
 /-- The linear equivalence underlying the extended isometry is scalar extension. -/
 @[simp]
@@ -312,27 +314,27 @@ theorem scalarExtension_tmul (e : Q.IsometryEquiv P) (a : A) (m : M) :
 @[simp]
 theorem scalarExtension_refl (Q : QuadraticForm R M) :
     (refl Q).scalarExtension A = refl (Q.scalarExtension A) := by
-  apply DFunLike.ext _ _
-  intro x
-  have h : (LinearMap.id : M →ₗ[R] M).baseChange A = LinearMap.id := LinearMap.baseChange_id
-  exact DFunLike.congr_fun h x
+  refine DFunLike.ext _ _ fun x ↦ ?_
+  rw [← coe_toLinearEquiv, ← coe_toLinearEquiv]
+  simp only [scalarExtension_toLinearEquiv, refl, ← LinearEquiv.one_eq_refl,
+    LinearEquiv.baseChange_one]
 
 /-- Scalar extension commutes with composition of isometric equivalences. -/
 @[simp]
 theorem scalarExtension_trans {L : Type*} [AddCommGroup L] [Module R L]
     {S : QuadraticForm R L} (e : Q.IsometryEquiv P) (f : P.IsometryEquiv S) :
     (e.trans f).scalarExtension A = (e.scalarExtension A).trans (f.scalarExtension A) := by
-  apply DFunLike.ext _ _
-  intro x
-  exact DFunLike.congr_fun (LinearEquiv.baseChange_trans R A M N e.toLinearEquiv f.toLinearEquiv) x
+  refine DFunLike.ext _ _ fun x ↦ ?_
+  rw [← coe_toLinearEquiv, ← coe_toLinearEquiv]
+  simp only [scalarExtension_toLinearEquiv, trans, LinearEquiv.baseChange_trans]
 
 /-- Scalar extension commutes with inversion of isometric equivalences. -/
 @[simp]
 theorem scalarExtension_symm (e : Q.IsometryEquiv P) :
     e.symm.scalarExtension A = (e.scalarExtension A).symm := by
-  apply DFunLike.ext _ _
-  intro x
-  exact DFunLike.congr_fun (LinearEquiv.baseChange_symm R A M N e.toLinearEquiv) x
+  refine DFunLike.ext _ _ fun x ↦ ?_
+  rw [← coe_toLinearEquiv, ← coe_toLinearEquiv]
+  simp only [scalarExtension_toLinearEquiv, ← coe_symm_toLinearEquiv, LinearEquiv.baseChange_symm]
 
 end QuadraticMap.IsometryEquiv
 
