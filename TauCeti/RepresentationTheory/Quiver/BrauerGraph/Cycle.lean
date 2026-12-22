@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Quiver.BrauerGraph.Quiver
-public import TauCeti.Combinatorics.Quiver.LoopPower
+public import TauCeti.Combinatorics.Quiver.Path.Power
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
