@@ -103,7 +103,10 @@ theorem mapAutFiber_surjective_of_geometricallyConnected (f : T ⟶ S) [Geometri
   have : ConnectedSpace T := GeometricallyConnected.connectedSpace f f.isOpenMap
   refine (mapAutFiber_surjective_iff f h).2 ⟨fun {Y} hY ↦ ?_⟩
   have := (isConnected_iff_connectedSpace Y).1 hY
-  exact (isConnected_iff_connectedSpace _).2
-    (inferInstanceAs (ConnectedSpace ↥(Limits.pullback Y.obj.hom f)))
+  -- The base change of `Y` is the scheme `Y ×_S T`. `rw [Over.pullback_obj_left]` does not match
+  -- here, since the instance `HasPullbacksAlong f` of the goal is not the synthesized one.
+  rw [isConnected_iff_connectedSpace,
+    (congrArg Over.left (pullback_obj_obj f Y)).trans (Over.pullback_obj_left f Y.obj)]
+  infer_instance
 
 end TauCeti.FiniteEtaleScheme

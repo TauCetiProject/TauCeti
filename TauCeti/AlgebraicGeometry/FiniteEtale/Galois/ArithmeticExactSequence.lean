@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Homomorphism
 
 /-!
-# The étale fundamental group of a scheme over a field maps onto the Galois group
+# The arithmetic fundamental group sequence of a scheme over a field
 
 Let `p : X ⟶ Spec k` be a scheme over a field `k`, let `g : Spec K ⟶ Spec k` be a geometric point
 with `K` separably closed, for instance an algebraic closure of `k`, and let `X_K = X ×_k K`. For
@@ -106,7 +106,11 @@ theorem preservesIsConnected_pullback_of_connectedSpace_pullback
       (by simpa [ht] using IsPullback.of_hasPullback p g) (by simp)
       (IsPullback.of_hasPullback Y.obj.hom p).flip
     have hq := MorphismProperty.of_isPullback (P := @Surjective) sq.flip ‹_›
-    exact (isConnected_iff_connectedSpace _).2 (hq.surj.connectedSpace (Scheme.Hom.continuous _))
+    -- The base change of `Y` is the scheme `Y ×_k X`, as in
+    -- `mapAutFiber_surjective_of_geometricallyConnected`.
+    rw [isConnected_iff_connectedSpace,
+      (congrArg Over.left (pullback_obj_obj p Y)).trans (Over.pullback_obj_left p Y.obj)]
+    exact hq.surj.connectedSpace (Scheme.Hom.continuous _)
 
 /-- **The étale fundamental group of a geometrically connected scheme over a field maps onto the
 absolute Galois group.** Let `X` be a scheme over a field `k` such that `X ×_k K` is connected for
