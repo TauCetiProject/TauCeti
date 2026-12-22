@@ -15,11 +15,14 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 # Maximal dyadic correlation convolutions and their limits
 
 Averaging a Haar block shift over random dyadic grids preserves its two-cutoff maximal
-inequality. Consequently the consecutive sums of dyadic dilates of its correlation kernel
-converge almost everywhere and in Bochner `Lᵖ`, with the fine and coarse cutoffs varying
-independently. The limit has the finite-shift bound `A B`, while the maximal bound costs
-`2 p' A B`. These statements apply to both the even Haar correlation and Petermichl's odd
-correlation, at every positive base scale and for real Banach fibres.
+inequality. Consequently the consecutive sums of convolutions of dyadic dilates of its
+correlation kernel with an `Lᵖ` input converge almost everywhere and in Bochner `Lᵖ`, with
+the fine and coarse cutoffs varying independently. The limit has `Lᵖ` norm at most `A B`
+times the input `Lᵖ` norm, while the pointwise supremum has `Lᵖ` norm at most `2 p' A B`
+times the input `Lᵖ` norm, where `p' = p / (p - 1)`. These statements apply for `1 < p < ∞`
+and real Banach fibres with finite lower and upper real-sign randomized martingale bounds
+`A` and `B`, respectively. They cover both the even Haar correlation and Petermichl's odd
+correlation, at every positive base scale.
 
 The maximal estimate supplies an integrable majorant in the grid variable at almost every
 spatial point. This justifies passing the almost-everywhere grid limits through the Bochner
@@ -69,9 +72,10 @@ private theorem eLpNorm_lintegral_iSup_sum_randomHaarShiftGeneration_le :
       hm.aemeasurable hp.le (.of_forall fun ω ↦
         eLpNorm_iSup_eNorm_sum_randomHaarShiftGeneration_le hk hc hA hB hp hp_top hf hr ω)
 
-/-- **Two-cutoff maximal inequality for dyadic correlation convolutions.** The supremum over
-all integer windows is bounded by `2 p' A B` times the input norm, uniformly in the positive
-base scale and in the depth of the bounded Haar block generator. -/
+/-- **Two-cutoff maximal inequality for dyadic correlation convolutions.** The `Lᵖ` norm of
+the pointwise supremum over all integer windows is at most `2 p' A B` times the input `Lᵖ`
+norm, uniformly in the positive base scale and in the depth of the bounded Haar block
+generator. -/
 theorem eLpNorm_iSup_eNorm_sum_dyadic_convolution_le :
     eLpNorm (fun x ↦ ⨆ m : ℤ, ⨆ n : ℤ, ‖∑ j ∈ Finset.Ico m n,
       ((fun t ↦ ((2 : ℝ) ^ j * r)⁻¹ * shiftCorrelation k
