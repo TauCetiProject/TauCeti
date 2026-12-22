@@ -196,7 +196,7 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_me
 
 section Process
 
-variable {ν κ} {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → α}
+variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → α}
 
 /-- **The `k`-step transition law of a Markov chain.** If the path of `X` has law
 `markovChainLaw ν κ`, then the pair `(X n, X (n + k))` has law `((κ ^ n) ∘ₘ ν) ⊗ₘ κ ^ k`. -/
@@ -226,6 +226,7 @@ theorem _root_.ProbabilityTheory.HasLaw.measure_setOf_forall_eq_markovChainLaw
   -- The preimage of the path cylinder under the path map is the cylinder event of `X`.
   rfl
 
+variable {ν κ} in
 /-- **Cylinder-and-event measures of a Markov chain.** If the path of `X` has law
 `markovChainLaw ν κ` on a state space with measurable singletons, then for nondecreasing times
 `t 0 ≤ … ≤ t k`, gap `d`, and a measurable set `B`, the measure of the event that `X` visits
