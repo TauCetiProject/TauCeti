@@ -23,9 +23,10 @@ spanned by `δ`. These are the inputs from which the McKay graph of `H` is ident
 affine Dynkin diagram, `δ` being its vector of marks.
 
 Deleting any vertex `i₀` of the McKay graph leaves a positive-definite McKay form, so the entries
-`Mᵢⱼ` with `i, j ≠ i₀` are `0` or `1`, and the restriction of `2 • 1 - M` to the other vertices is
-a simply-laced Cartan matrix, of finite type when `M` has no loops away from `i₀`. For `i₀` the
-trivial representation, this is the finite Dynkin diagram obtained by removing the affine node.
+`Mᵢⱼ` with `i, j ≠ i₀` are `0` or `1`, and the restriction of `2 • 1 - M` to the other vertices has
+off-diagonal entries `0` or `-1`. When `M` has no loops away from `i₀`, this restriction is a
+Cartan matrix of finite type; for `i₀` the trivial representation it is then the finite Dynkin
+diagram obtained by removing the affine node.
 
 ## References
 

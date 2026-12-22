@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 public import TauCeti.RepresentationTheory.McKay.Matrix
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
-import TauCeti.LinearAlgebra.Matrix.Communication
 
 /-!
 # The McKay matrix with one vertex deleted
@@ -54,23 +53,6 @@ namespace FDRep
 
 variable {G : Type*} [Group G] [Invertible (Nat.card G : ℂ)]
 
-/-- The McKay matrix of a representation in `FDRep` whose character is invariant under inversion
-is symmetric. -/
-private theorem isSymm_mcKayMatrix_ρ (V : FDRep ℂ G) (h : ∀ g, V.character g⁻¹ = V.character g) :
-    (mcKayMatrix V.ρ).IsSymm :=
-  Representation.isSymm_mcKayMatrix V.ρ fun g ↦ by simpa only [character_ρ] using h g
-
-/-- The off-diagonal McKay graph of a faithful complex representation is connected, with the
-entries of the McKay matrix cast into any linearly ordered ring. -/
-private theorem reflTransGen_ne_and_mcKayMatrix_map_pos {K : Type*} [CommRing K] [LinearOrder K]
-    [IsStrictOrderedRing K] (V : FDRep ℂ G) (hV : Function.Injective V.ρ)
-    (i j : Fin (Nat.card (ConjClasses G))) :
-    Relation.ReflTransGen
-      (fun a b ↦ a ≠ b ∧ 0 < (mcKayMatrix V.ρ).map (Nat.cast : ℕ → K) a b) i j :=
-  leadsTo_iff.mp <| leadsTo_iff_reflTransGen_pos.mpr <| Relation.ReflTransGen.mono
-    (fun a b (hab : mcKayMatrix V.ρ a b ≠ 0) ↦ by simpa [Nat.pos_iff_ne_zero] using hab) _ _
-    (reflTransGen_mcKayMatrix_ρ_ne_zero V hV i j)
-
 /-- **The McKay form with one vertex deleted is positive definite**: for a faithful complex
 representation `V` whose character is invariant under inversion, the principal submatrix of
 `(dim V) • 1 - M` on the vertices other than any given `i₀` is positive definite, over every
@@ -82,7 +64,8 @@ theorem posDef_submatrix_finrank_smul_one_sub_mcKayMatrix {K : Type*} [CommRing 
     (((finrank ℂ V : K) • (1 : Matrix _ _ K) -
       (mcKayMatrix V.ρ).map (Nat.cast : ℕ → K)).submatrix
         (Subtype.val : {i // i ≠ i₀} → _) Subtype.val).PosDef :=
-  ((isSymm_mcKayMatrix_ρ V h).map _).posDef_submatrix_smul_one_sub_of_pos_eigenvector
+  IsSymm.posDef_submatrix_smul_one_sub_of_pos_eigenvector
+    ((Representation.isSymm_mcKayMatrix V.ρ h).map _)
     (fun _ _ _ ↦ Nat.cast_nonneg _) (reflTransGen_ne_and_mcKayMatrix_map_pos V hV)
     (fun i ↦ Nat.cast_pos.mpr (characterDegree_pos ℂ i))
     (mcKayMatrix_map_natCast_mulVec_characterDegree V.ρ) i₀
@@ -108,7 +91,8 @@ theorem mcKayMatrix_ρ_lt_finrank (V : FDRep ℂ G) (hV : Function.Injective V.�
     single_one_dotProduct, col_apply, submatrix_apply, Matrix.sub_apply, Matrix.smul_apply,
     Matrix.map_apply, Matrix.one_apply, a, b, ite_true, smul_eq_mul, mul_ite, mul_one,
     mul_zero] at hpos
-  have hsymm : mcKayMatrix V.ρ j i = mcKayMatrix V.ρ i j := (isSymm_mcKayMatrix_ρ V h).apply i j
+  have hsymm : mcKayMatrix V.ρ j i = mcKayMatrix V.ρ i j :=
+    (Representation.isSymm_mcKayMatrix V.ρ h).apply i j
   rcases eq_or_ne i j with rfl | hij
   · omega
   · simp only [hij, hij.symm, ite_false, hsymm] at hpos
