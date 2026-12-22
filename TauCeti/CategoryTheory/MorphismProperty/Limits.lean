@@ -27,7 +27,8 @@ The arrow comparisons also identify successive base changes and base-changed dia
 
 The file also states Mathlib's `MorphismProperty.IsStableUnderCobaseChangeAgainst` and
 `MorphismProperty.IsStableUnderBaseChangeAgainst` on pushout and pullback squares, and shows that
-passing to opposite categories exchanges the two.
+passing to opposite categories exchanges the two and that both pass to inverse images under
+functors preserving the relevant pushouts or pullbacks.
 
 ## Main results
 
@@ -38,6 +39,10 @@ passing to opposite categories exchanges the two.
   `CategoryTheory.MorphismProperty.isStableUnderBaseChangeAgainst_op_iff`: `P.op` is stable under
   cobase change against `P'.op` exactly when `P` is stable under base change against `P'`, and
   dually; the corresponding `op` and `unop` instances follow.
+* `CategoryTheory.MorphismProperty.IsStableUnderCobaseChangeAgainst.inverseImage`,
+  `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.inverseImage`: the inverse
+  images of `P` and `P'` under a functor preserving the pushouts (pullbacks) of spans (cospans)
+  with legs in `P` and `P'` inherit stability under cobase change (base change).
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
@@ -198,6 +203,32 @@ instance IsStableUnderBaseChangeAgainst.unop {P P' : MorphismProperty Cᵒᵖ}
 instance IsStableUnderCobaseChangeAgainst.unop {P P' : MorphismProperty Cᵒᵖ}
     [P.IsStableUnderCobaseChangeAgainst P'] : P.unop.IsStableUnderBaseChangeAgainst P'.unop :=
   (isStableUnderCobaseChangeAgainst_op_iff P.unop P'.unop).1 ‹_›
+
+variable {D : Type*} [Category* D] (F : C ⥤ D)
+
+/-- If `P` is stable under cobase change against `P'`, then so is the inverse image of `P` under
+a functor `F` against the inverse image of `P'`, provided that `F` preserves the pushout of every
+span whose legs `F` sends to morphisms satisfying `P` and `P'`. -/
+lemma IsStableUnderCobaseChangeAgainst.inverseImage {P P' : MorphismProperty D}
+    [P.IsStableUnderCobaseChangeAgainst P']
+    (hF : ∀ ⦃A B X : C⦄ (t : A ⟶ B) (l : A ⟶ X), P (F.map t) → P' (F.map l) →
+      PreservesColimit (span t l) F) :
+    (P.inverseImage F).IsStableUnderCobaseChangeAgainst (P'.inverseImage F) :=
+  (isStableUnderCobaseChangeAgainst_iff _ _).2 fun _ _ _ _ t l _ _ h hl ht ↦
+    have := hF t l ht hl
+    (isStableUnderCobaseChangeAgainst_iff P P').1 ‹_› (h.map F) hl ht
+
+/-- If `P` is stable under base change against `P'`, then so is the inverse image of `P` under a
+functor `F` against the inverse image of `P'`, provided that `F` preserves the pullback of every
+cospan whose legs `F` sends to morphisms satisfying `P` and `P'`. -/
+lemma IsStableUnderBaseChangeAgainst.inverseImage {P P' : MorphismProperty D}
+    [P.IsStableUnderBaseChangeAgainst P']
+    (hF : ∀ ⦃B X Y : C⦄ (b : X ⟶ Y) (r : B ⟶ Y), P (F.map b) → P' (F.map r) →
+      PreservesLimit (cospan r b) F) :
+    (P.inverseImage F).IsStableUnderBaseChangeAgainst (P'.inverseImage F) :=
+  (isStableUnderBaseChangeAgainst_iff _ _).2 fun _ _ _ _ _ _ r b h hr hb ↦
+    have := hF b r hb hr
+    (isStableUnderBaseChangeAgainst_iff P P').1 ‹_› (h.map F) hr hb
 
 end Against
 

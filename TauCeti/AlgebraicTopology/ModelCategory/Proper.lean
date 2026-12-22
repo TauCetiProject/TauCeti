@@ -40,7 +40,8 @@ structure.
 * Properness passes to the categories `Over S` and `Under S` with the classes of morphisms of
   `Mathlib.AlgebraicTopology.ModelCategory.Over`. Pushouts in `Under S` and pullbacks in `Over S`
   are computed in `C`; pushouts in `Over S` and pullbacks in `Under S` are computed in `C` when
-  these exist in `C`, which is the case in a model category.
+  the pushouts of weak equivalences along cofibrations, respectively the pullbacks of weak
+  equivalences along fibrations, exist in `C`, which is the case in a model category.
 
 ## References
 
@@ -136,38 +137,42 @@ end Opposite
 
 section Over
 
-/-! Left properness passes to `Under S` unconditionally and to `Over S` when `C` has pushouts;
-right properness passes to `Over S` unconditionally and to `Under S` when `C` has pullbacks. The
-extra hypotheses are needed because `Over.forget S` and `Under.forget S` only preserve the
-pushouts and pullbacks that exist in `C`; a model category has both. -/
+/-! Left properness passes to `Under S` unconditionally, and to `Over S` when `C` has the pushouts
+of weak equivalences along cofibrations; right properness passes to `Over S` unconditionally, and
+to `Under S` when `C` has the pullbacks of weak equivalences along fibrations. The extra
+hypotheses are needed because `Over.forget S` and `Under.forget S` only preserve the pushouts and
+pullbacks that exist in `C`; a model category has all of them. -/
 
 variable {C} (S : C)
 
-instance [CategoryWithCofibrations C] [IsLeftProper C] : IsLeftProper (Under S) :=
-  (isLeftProper_iff _).2 fun _ _ _ _ t l r b h _ _ ↦ by
-    rw [weakEquivalences_under_iff]
-    have h' : IsPushout t.right l.right r.right b.right := h.map (Under.forget S)
-    exact IsLeftProper.weakEquivalence_of_isPushout h'
+instance [CategoryWithCofibrations C] [IsLeftProper C] : IsLeftProper (Under S) := by
+  rw [IsLeftProper, weakEquivalences_under_def, cofibrations_under_def,
+    MorphismProperty.under_eq_inverseImage, MorphismProperty.under_eq_inverseImage]
+  exact .inverseImage _ fun _ _ _ _ _ _ _ ↦ inferInstance
 
-instance [CategoryWithCofibrations C] [IsLeftProper C] [HasPushouts C] :
-    IsLeftProper (Over S) :=
-  (isLeftProper_iff _).2 fun _ _ _ _ t l r b h _ _ ↦ by
-    rw [weakEquivalences_over_iff]
-    have h' : IsPushout t.left l.left r.left b.left := h.map (Over.forget S)
-    exact IsLeftProper.weakEquivalence_of_isPushout h'
+instance [CategoryWithCofibrations C] [IsLeftProper C]
+    [(weakEquivalences C).HasPushoutsAgainst (cofibrations C)] : IsLeftProper (Over S) := by
+  rw [IsLeftProper, weakEquivalences_over_def, cofibrations_over_def,
+    MorphismProperty.over_eq_inverseImage, MorphismProperty.over_eq_inverseImage]
+  refine .inverseImage _ fun _ _ _ t l ht hl ↦ ?_
+  have := hasPushout_ofHasPushoutsAgainst ht hl
+  have : HasColimit (span t l ⋙ Over.forget S) := hasColimit_of_iso (spanCompIso _ t l)
+  exact preservesColimit_of_createsColimit_and_hasColimit _ _
 
-instance [CategoryWithFibrations C] [IsRightProper C] : IsRightProper (Over S) :=
-  (isRightProper_iff _).2 fun _ _ _ _ t l r b h _ _ ↦ by
-    rw [weakEquivalences_over_iff]
-    have h' : IsPullback t.left l.left r.left b.left := h.map (Over.forget S)
-    exact IsRightProper.weakEquivalence_of_isPullback h'
+instance [CategoryWithFibrations C] [IsRightProper C] : IsRightProper (Over S) := by
+  rw [IsRightProper, weakEquivalences_over_def, fibrations_over_def,
+    MorphismProperty.over_eq_inverseImage, MorphismProperty.over_eq_inverseImage]
+  exact .inverseImage _ fun _ _ _ _ _ _ _ ↦ inferInstance
 
-instance [CategoryWithFibrations C] [IsRightProper C] [HasPullbacks C] :
-    IsRightProper (Under S) :=
-  (isRightProper_iff _).2 fun _ _ _ _ t l r b h _ _ ↦ by
-    rw [weakEquivalences_under_iff]
-    have h' : IsPullback t.right l.right r.right b.right := h.map (Under.forget S)
-    exact IsRightProper.weakEquivalence_of_isPullback h'
+instance [CategoryWithFibrations C] [IsRightProper C]
+    [(weakEquivalences C).HasPullbacksAgainst (fibrations C)] : IsRightProper (Under S) := by
+  rw [IsRightProper, weakEquivalences_under_def, fibrations_under_def,
+    MorphismProperty.under_eq_inverseImage, MorphismProperty.under_eq_inverseImage]
+  refine .inverseImage _ fun _ _ _ b r hb hr ↦ ?_
+  have := hasPullback_ofHasPullbacksAgainst hb hr
+  have := hasPullback_symmetry ((Under.forget S).map b) ((Under.forget S).map r)
+  have : HasLimit (cospan r b ⋙ Under.forget S) := hasLimit_of_iso (cospanCompIso _ r b).symm
+  exact preservesLimit_of_createsLimit_and_hasLimit _ _
 
 end Over
 
