@@ -74,6 +74,7 @@ private theorem finiteInvAt_kummerBrauerClass_of_eq_zpow (v : HeightOneSpectrum 
   rw [← map_zpow₀, ← hk, ← restrictRootsOfUnity_coe_apply,
     restrictRootsOfUnity_normResidueSymbolAtFinitePlace, RingHom.toMonoidHom_eq_coe]
 
+omit [NumberField K] in
 /-- The signed invariant formula for a symbol at an infinite place. -/
 private theorem infiniteInvAt_kummerBrauerClass_of_eq_zpow (w : InfinitePlace K)
     (a b : Kˣ) {k : ℤ} (hk : ((w.normResidueSymbol n a b : Kˣ) : K) = ζ ^ k) :
@@ -81,16 +82,15 @@ private theorem infiniteInvAt_kummerBrauerClass_of_eq_zpow (w : InfinitePlace K)
   have hz (j : ℤ) := hζ.zpow_eq_zpow_iff_ratAddCircle (NeZero.ne n) k j
   rcases w.isReal_or_isComplex with hw | hw
   · -- A real place forces `n ≤ 2`, since `K_w` contains only the roots of unity `±1`.
-    have hn : n ≤ 2 := by
-      by_contra! h
-      have h0 := NumberField.InfinitePlace.IsPrimitiveRoot.nrRealPlaces_eq_zero_of_two_lt h hζ
-      exact InfinitePlace.not_isReal_iff_isComplex.2
-        ((nrRealPlaces_eq_zero_iff.1 h0).isComplex w) hw
+    have hn : n ≤ 2 :=
+      (hζ.map_of_injective (InfinitePlace.embedding_of_isReal hw).injective).eq_orderOf.trans_le
+        LinearOrderedRing.orderOf_le_two
     obtain rfl | rfl : n = 1 ∨ n = 2 := by have := NeZero.pos n; omega
     · have h := nsmul_kummerBrauerClass_eq_zero ζ hζ a b
       rw [one_nsmul] at h
       simp [h, AddCircle.coe_intCast_eq_zero]
     · obtain rfl := hζ.eq_neg_one_of_two_right
+      have : CharZero K := (InfinitePlace.embedding_of_isReal hw).charZero
       have : Invertible (2 : w.Completion) := invertibleOfNonzero (by
         have : CharZero w.Completion := charZero_of_injective_algebraMap (algebraMap K _).injective
         exact two_ne_zero)
@@ -116,35 +116,21 @@ private theorem infiniteInvAt_kummerBrauerClass_of_eq_zpow (w : InfinitePlace K)
     rw [infiniteInvAt_eq_zero_of_isComplex K w hw, (hz 0).1 (by simpa using hk.symm)]
     simp
 
-/-- The injection `μ_n(K) → ℚ/ℤ`, `ζ ^ k ↦ k / n`. -/
-private def rootsOfUnityLog : Additive (rootsOfUnity n K) →+ AddCircle (1 : ℚ) :=
-  (ZMod.toRatAddCircle n).comp
-    (hζ.isUnit_unit (NeZero.ne n)).zmodEquivRootsOfUnity.symm.toAddMonoidHom
-
-omit [NumberField K] in
-/-- `rootsOfUnityLog hζ η = k / n` exactly when `η = ζ ^ k`. -/
-private theorem rootsOfUnityLog_eq_iff (η : Additive (rootsOfUnity n K)) (k : ℤ) :
-    rootsOfUnityLog hζ η = ((k / n : ℚ) : AddCircle (1 : ℚ)) ↔
-      ((η.toMul : Kˣ) : K) = ζ ^ k := by
-  rw [rootsOfUnityLog, AddMonoidHom.comp_apply, ← ZMod.toRatAddCircle_intCast,
-    (ZMod.toRatAddCircle_injective n).eq_iff, AddEquiv.coe_toAddMonoidHom,
-    AddEquiv.symm_apply_eq, ← Additive.toMul.injective.eq_iff, Subtype.ext_iff, Units.ext_iff,
-    IsPrimitiveRoot.coe_zmodEquivRootsOfUnity_apply_intCast, Units.val_zpow_eq_zpow_val,
-    IsUnit.unit_spec]
-
 /-- The signed invariant formula at every place, as an equality of homomorphisms `K₂(K) → ℚ/ℤ`. -/
-private theorem rootsOfUnityLog_normResidueHomAt (v : Place K) (x : SymbolGroup K) :
-    rootsOfUnityLog hζ (normResidueHomAt v n x) = -invAt K v (brauerSymbol ζ hζ x) := by
-  suffices h : (rootsOfUnityLog hζ).comp (normResidueHomAt v n) =
-      -(invAt K v).comp (brauerSymbol ζ hζ) from DFunLike.congr_fun h x
+private theorem rootsOfUnityToRatAddCircle_normResidueHomAt {u : Kˣ} (hu : IsPrimitiveRoot u n)
+    (v : Place K) (x : SymbolGroup K) :
+    hu.rootsOfUnityToRatAddCircle (normResidueHomAt v n x) =
+      -invAt K v (brauerSymbol (u : K) (IsPrimitiveRoot.coe_units_iff.2 hu) x) := by
+  have hζ := IsPrimitiveRoot.coe_units_iff.2 hu
+  suffices h : hu.rootsOfUnityToRatAddCircle.comp (normResidueHomAt v n) =
+      -(invAt K v).comp (brauerSymbol (u : K) hζ) from DFunLike.congr_fun h x
   refine addMonoidHom_ext fun a b ↦ ?_
   rw [AddMonoidHom.comp_apply, normResidueHomAt_symbol, neg_apply, AddMonoidHom.comp_apply,
     brauerSymbol_symbol]
-  obtain ⟨j, -, hj⟩ := hζ.eq_pow_of_pow_eq_one
-    (ξ := ((normResidueSymbolAt v n a b : Kˣ) : K)) <| by
-      rw [← Units.val_pow_eq_pow_val, (mem_rootsOfUnity _ _).1 (Subtype.prop _), Units.val_one]
-  rw [← zpow_natCast, eq_comm] at hj
-  refine ((rootsOfUnityLog_eq_iff hζ _ _).2 (by rwa [toMul_ofMul])).trans ?_
+  obtain ⟨j, hj⟩ := Subgroup.mem_zpowers_iff.1
+    (hu.zpowers_eq_of_isCyclic.ge (normResidueSymbolAt v n a b).property)
+  rw [(hu.rootsOfUnityToRatAddCircle_eq_iff (.ofMul _) j).2 hj.symm]
+  replace hj := (congrArg Units.val hj.symm).trans (Units.val_zpow_eq_zpow_val u j)
   cases v with
   | inl v =>
     rw [normResidueSymbolAt_inl] at hj
@@ -160,9 +146,12 @@ theorem coe_prod_normResidueHomAt_eq_zpow_neg_iff (S : Finset (Place K)) (x : Sy
     (k : ℤ) :
     (((∏ v ∈ S, (normResidueHomAt v n x).toMul : rootsOfUnity n K) : Kˣ) : K) = ζ ^ (-k) ↔
       ∑ v ∈ S, invAt K v (brauerSymbol ζ hζ x) = ((k / n : ℚ) : AddCircle (1 : ℚ)) := by
-  rw [← toMul_sum, ← rootsOfUnityLog_eq_iff hζ, map_sum]
-  simp only [rootsOfUnityLog_normResidueHomAt, Finset.sum_neg_distrib, Int.cast_neg, neg_div,
-    AddCircle.coe_neg, neg_inj]
+  obtain ⟨u, rfl⟩ := hζ.isUnit (NeZero.ne n)
+  have hu := IsPrimitiveRoot.coe_units_iff.1 hζ
+  rw [← Units.val_zpow_eq_zpow_val, Units.val_inj, ← toMul_sum,
+    ← hu.rootsOfUnityToRatAddCircle_eq_iff, map_sum]
+  simp only [rootsOfUnityToRatAddCircle_normResidueHomAt, Finset.sum_neg_distrib, Int.cast_neg,
+    neg_div, AddCircle.coe_neg, neg_inj]
 
 /-- **The signed invariant formula at a place of a number field.** For `x ∈ K₂(K)`, the local factor
 of `x` at `v` is `ζ ^ (-k)` exactly when the local invariant at `v` of the Brauer symbol `β_ζ(x)` is
