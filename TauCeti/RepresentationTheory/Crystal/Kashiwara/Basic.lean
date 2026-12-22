@@ -266,7 +266,8 @@ end OfWeight
 
 variable (D) in
 /-- The **trivial crystal**: one element of weight `0` with `εᵢ = φᵢ = 0`, killed by all root
-operators. It is seminormal, unlike `TauCeti.KashiwaraCrystal.ofWeight D 0`. -/
+operators. It is seminormal, unlike `TauCeti.KashiwaraCrystal.ofWeight D 0` when the index type is
+nonempty. -/
 def trivial : KashiwaraCrystal D Unit where
   wt _ := 0
   e _ _ := none

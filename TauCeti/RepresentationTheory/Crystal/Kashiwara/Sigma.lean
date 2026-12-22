@@ -141,6 +141,7 @@ theorem IsStrict.sigmaElim {ψ : ∀ k, Hom (c k) d} (hψ : ∀ k, (ψ k).IsStri
     rw [sigma_f, Option.bind_map, sigmaElim_apply, ← (hψ x.1).map_f]
     rfl
 
+/-- The restriction to the summand `k` of the morphism induced by the family `ψ` is `ψ k`. -/
 @[simp]
 theorem sigmaElim_comp_sigmaMk (ψ : ∀ k, Hom (c k) d) (k : κ) :
     (sigmaElim ψ).comp (sigmaMk c k) = ψ k :=

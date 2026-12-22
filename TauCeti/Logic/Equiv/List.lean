@@ -8,6 +8,7 @@ module
 public import Mathlib.Logic.Equiv.List
 public import Mathlib.Data.List.Defs
 import Mathlib.Data.List.GetD
+import Mathlib.Data.Vector.Defs
 
 /-!
 # Codes of lists, and lists of a given length
@@ -34,22 +35,20 @@ variable (α : Type*) (n : ℕ)
 
 /-- There is one list of length `0`. -/
 def nilEquiv : Unit ≃ {l : List α // l.length = 0} where
-  toFun _ := ⟨[], rfl⟩
+  toFun _ := Vector.nil
   invFun _ := ()
   left_inv _ := rfl
-  right_inv l := Subtype.ext (length_eq_zero_iff.1 l.property).symm
+  right_inv l := (Vector.eq_nil l).symm
 
 @[simp]
 theorem nilEquiv_apply (x : Unit) : nilEquiv α x = ⟨[], length_nil⟩ := (rfl)
 
 /-- A list of length `n + 1` is its head and its tail, a list of length `n`. -/
 def consEquiv : α × {l : List α // l.length = n} ≃ {l : List α // l.length = n + 1} where
-  toFun x := ⟨x.1 :: x.2.val, by simp [x.2.property]⟩
-  invFun
-    | ⟨a :: l, h⟩ => (a, ⟨l, by simpa using h⟩)
-  left_inv _ := rfl
-  right_inv
-    | ⟨_ :: _, _⟩ => rfl
+  toFun x := Vector.cons x.1 x.2
+  invFun l := (Vector.head l, Vector.tail l)
+  left_inv x := Prod.ext (Vector.head_cons x.1 x.2) (Vector.tail_cons x.1 x.2)
+  right_inv := Vector.cons_head_tail
 
 variable {α n}
 
