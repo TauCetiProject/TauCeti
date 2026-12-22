@@ -15,6 +15,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.ValuationIntegrality
 import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.GoodReduction
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
@@ -185,9 +186,9 @@ theorem norm_map_torsionValue_reducedSigma_pow_eq_one (h : L.IsNormalizedPointed
     ‖ι ((k • ZLattice.sigmaSignData L.lattice).torsionValue (L.reducedSigma ^ k) t)‖ = 1 := by
   rw [AppellHumbertData.torsionValue_nsmul_pow, AppellHumbertData.torsionValue_def, map_pow,
     norm_pow]
-  have h4 := congrArg (‖ι ·‖) h.twistedTranslate_reducedSigma_zero_pow_four
-  simp only [map_pow, map_one, norm_pow, norm_one] at h4
-  rw [(pow_eq_one_iff_of_nonneg (norm_nonneg _) four_ne_zero).1 h4, one_pow]
+  have h4 : ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0) ^ 4 = 1 := by
+    rw [← map_pow, h.twistedTranslate_reducedSigma_zero_pow_four, map_one]
+  rw [TauCeti.norm_eq_one_of_pow_eq_one h4 four_ne_zero, one_pow]
 
 /-- **The absolute value of a torsion value of `θ`.** For a normalised pointed lattice
 `(Λ, t, a₁)` and every `u ∈ ℂ`, the torsion value `θ[u]` of `θ = L.translatedTheta t` has

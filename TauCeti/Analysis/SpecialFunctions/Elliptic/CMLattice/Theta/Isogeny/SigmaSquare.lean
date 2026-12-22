@@ -37,9 +37,10 @@ Adapted from `New.CMLattice.exists_norm_coeff_eq_one` and `New.CMLattice.exists_
 `PeriodPair.IsNormalizedPointed.taylorSeries_monomialSection`) and the first steps of
 `New.CMLattice.insepDegree_le` (the second theorem), in
 `src/Lib/CM/FormalGroup/InseparableDegree.lean` of leanprover-community/riemann-hypothesis
-(commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC). There they are stated over
-`ℂ_[p]` for the integers of `ℚ(√-d)`; here over any ultrametric normed field, for every nonzero
-self-isogeny of the lattice.
+(commit `bc0e48a9c6`, Apache 2.0, Copyright 2026 Anthropic, PBC), which descends from grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0). There they are stated over `ℂ_[p]` for the
+integers of `ℚ(√-d)`; here over any ultrametric normed field, for every nonzero self-isogeny of the
+lattice.
 -/
 
 public section
