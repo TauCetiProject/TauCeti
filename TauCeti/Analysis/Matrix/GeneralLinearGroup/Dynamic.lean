@@ -11,12 +11,10 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import Mathlib.Analysis.SpecialFunctions.Exponential
-import Mathlib.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 import TauCeti.Analysis.Normed.Group.Bounded
-import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Diagonal

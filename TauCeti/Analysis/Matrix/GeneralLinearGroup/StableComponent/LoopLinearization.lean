@@ -8,10 +8,10 @@ module
 public import TauCeti.Analysis.Fourier.AddCircle.FourierUnit
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Basic
 import TauCeti.Analysis.Fourier.AddCircle.VectorValued
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.CompanionPencil
 import TauCeti.Analysis.Matrix.GeneralLinearGroup.IdentityComponent
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MoritaK1
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.CompanionPencil
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Flatten
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.StableComponent.Flatten
 import TauCeti.Topology.ContinuousMap.Algebra
@@ -141,11 +141,7 @@ theorem StableComponentGroup.exists_mk_scalar_fourierUnit_mul_eq_mk_linear
       Matrix.sum_apply, sum_apply]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp [hz, c]
-  -- The matrix algebra is a Banach algebra for the operator norm, whose topology is the
-  -- entrywise one by `rfl` (`Matrix.linftyOpTopologicalSpace_eq`), so the path is one for the
-  -- entrywise topology.
-  obtain ⟨P, hP, hpP⟩ := by
-    open scoped Matrix.Norms.Operator in exact exists_joined_diagonal_companionPencil hq hpq
+  obtain ⟨P, hP, hpP⟩ := exists_joined_diagonal_companionPencil hq hpq
   -- The pencil is linear in `z`, so its flattening is linear in `z` as well.
   let e := (Fintype.equivFin (Fin m)).symm
   refine ⟨m, N, _,

@@ -27,8 +27,9 @@ topological algebra lies in the fibre product `AlgHom.pullback` of the restricti
 `ContinuousMap.compRightAlgHom R A i` and `ContinuousMap.compRightAlgHom R A j` exactly when
 `f ∘ i = g ∘ j` (`ContinuousMap.mem_pullback_compRightAlgHom_iff`).
 
-For a topological semiring `R`, not necessarily commutative or associative, `ContinuousMap.constRingHom X R` is
-the ring homomorphism `R →+* C(X, R)` taking an element to the constant function with that value.
+For a topological semiring `R`, not necessarily commutative or associative,
+`ContinuousMap.constRingHom X R` is the ring homomorphism `R →+* C(X, R)` taking an element to the
+constant function with that value.
 Mathlib's `ContinuousMap.C` is the algebra map from a commutative semiring of scalars.
 -/
 
@@ -102,8 +103,9 @@ def constRingHom : R →+* C(X, R) where
 
 variable {X R}
 
+/-- The value of `constRingHom X R` at `r` is the constant function `r`. -/
 @[simp]
-theorem constRingHom_apply (r : R) (x : X) : constRingHom X R r x = r :=
+theorem constRingHom_apply (r : R) : constRingHom X R r = const X r :=
   (rfl)
 
 end ConstRingHom
