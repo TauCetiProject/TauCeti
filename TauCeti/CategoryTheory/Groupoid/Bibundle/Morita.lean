@@ -42,7 +42,11 @@ two groupoids, and the isotropy groups at corresponding points.
   in any category the isotropy arrows form a monoid. So a Morita equivalence keeps every
   isotropy arrow, ineffective ones included. For instance, the action groupoid of `ℤ / 2` acting
   on `ℝ` by negation, with isotropy `ℤ / 2` at `0`, admits no biprincipal bibundle to the unit
-  groupoid of its orbit space, whose isotropy groups are trivial.
+  groupoid of its orbit space, whose isotropy groups are trivial. The isotropy groups at `p x`
+  and `q x` already have the same size when each action is principal over the other anchor,
+  commuting or not: if the action of `C` is principal over a map `a`, acting on `x` identifies
+  the isotropy group at `p x` with the points over both `p x` and `a x`
+  (`TauCeti.GroupoidAction.IsPrincipal.isotropyEquiv`).
 
 For the unit bibundle of a groupoid, its arrows acted on at both ends, the map of orbit spaces is
 the identity (`TauCeti.GroupoidAction.isomorphismClassesMap_totalRight_totalLeft`).
@@ -61,6 +65,8 @@ and the structure groups of an orbifold with the orbits and stabilizers of the a
   biprincipal bibundle.
 * `TauCeti.GroupoidAction.IsBibundle.isotropyMulEquiv`: the isomorphism of isotropy groups at
   corresponding points of a biprincipal bibundle.
+* `TauCeti.GroupoidAction.IsPrincipal.isotropyEquiv`: the isotropy group of a principal action
+  as a fibre.
 
 ## Main results
 
@@ -330,6 +336,33 @@ theorem isotropyMulEquiv_symm :
 end Isotropy
 
 end IsBibundle
+
+/-! ### Isotropy groups of a principal action -/
+
+/-- **The isotropy group of a principal action is a fibre.** If the action of `C` is principal
+over `a`, acting on `x` identifies the isotropy arrows of `C` at `p x` with the points over both
+`p x` and `a x`; the inverse is the division map. So for actions of `C` and `D`, each principal
+over the anchor of the other, the isotropy groups at `p x` and `q x` are equinumerous even when
+the actions do not commute. -/
+def IsPrincipal.isotropyEquiv {B : Type*} {a : X → B} (hP : IsPrincipal p a) (x : X) :
+    Isotropy C (p x) ≃ {y : X // p y = p x ∧ a y = a x} where
+  toFun g := ⟨act g.arrow x g.left_eq, (p_act _ _ _).trans g.right_eq, hP.apply_act _ _ _⟩
+  invFun y := ⟨hP.div y.property.2.symm, hP.div_left _, (hP.div_right _).trans y.property.1⟩
+  left_inv g := Isotropy.ext (hP.div_act g.arrow x g.left_eq)
+  right_inv _ := Subtype.ext (hP.act_div _)
+
+@[simp]
+theorem IsPrincipal.coe_isotropyEquiv_apply {B : Type*} {a : X → B} (hP : IsPrincipal p a)
+    (x : X) (g : Isotropy C (p x)) : (hP.isotropyEquiv x g : X) = act g.arrow x g.left_eq :=
+  (rfl)
+
+/-- The inverse of `TauCeti.GroupoidAction.IsPrincipal.isotropyEquiv` sends a point `y` to the
+arrow carrying `x` to `y`, given by the division map. -/
+@[simp]
+theorem IsPrincipal.arrow_isotropyEquiv_symm_apply {B : Type*} {a : X → B}
+    (hP : IsPrincipal p a) (x : X) (y : {y : X // p y = p x ∧ a y = a x}) :
+    ((hP.isotropyEquiv x).symm y).arrow = hP.div y.property.2.symm :=
+  (rfl)
 
 /-! ### The unit bibundle -/
 
