@@ -20,8 +20,9 @@ generator.
   `TauCeti.CharacterVarietyExample.not_isReductiveRep_unipotentSL`: the homomorphisms
   `ℤ → GL₂(k)` and `ℤ → SL₂(k)` with generator mapped to `!![1, 1; 0, 1]` are not reductive.
 * `TauCeti.CharacterVarietyExample.conjugacyClass_unipotentSL_notMem_range`: so the conjugacy class
-  of `!![1, 1; 0, 1]` in `SL₂(k)` is not a point of the character variety.
-* `TauCeti.CharacterVarietyExample.isReductiveRep_diagonal`: the homomorphism `ℤ → GLₙ(k)` with
+  of `!![1, 1; 0, 1]` in `SL₂(k)` is not a point of the character variety, while the class of the
+  identity is (`TauCeti.CharacterVarietyExample.conjugacyClass_one_mem_range`).
+* `TauCeti.CharacterVarietyExample.isReductiveRep_diagonalGL`: the homomorphism `ℤ → GLₙ(k)` with
   generator mapped to a diagonal matrix, for example `diag(2, 3)` over `ℝ`, is reductive.
 * `TauCeti.CharacterVarietyExample.multiplicativeGroupHomeomorph`: the character variety of `Γ` with
   values in the multiplicative group is the space of characters `Γ →* kˣ`.
@@ -101,15 +102,21 @@ theorem not_isReductiveRep_unipotentSL : ¬ IsReductiveRep ⊤ (unipotentSL k) :
   simpa using congr_fun (congr_fun h1 0) 1
 
 /-- The conjugacy class of `!![1, 1; 0, 1]` is not a point of the character variety of `ℤ` with
-values in `SL₂(k)`, while the class of the identity is. -/
+values in `SL₂(k)`. -/
 theorem conjugacyClass_unipotentSL_notMem_range :
-    (unipotentSL k).conjugacyClass ∉ Set.range CharacterVariety.toConjugacyClass ∧
-      (1 : Multiplicative ℤ →* (⊤ : Subgroup (WithConv
-        (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] k)))).conjugacyClass ∈
-        Set.range CharacterVariety.toConjugacyClass := by
-  rw [CharacterVariety.conjugacyClass_mem_range_toConjugacyClass,
-    CharacterVariety.conjugacyClass_mem_range_toConjugacyClass]
-  exact ⟨not_isReductiveRep_unipotentSL, isReductiveRep_one⟩
+    (unipotentSL k).conjugacyClass ∉ Set.range CharacterVariety.toConjugacyClass := by
+  rw [CharacterVariety.conjugacyClass_mem_range_toConjugacyClass]
+  exact not_isReductiveRep_unipotentSL
+
+variable (k) in
+/-- The conjugacy class of the identity is a point of the character variety of `ℤ` with values in
+`SL₂(k)`. -/
+theorem conjugacyClass_one_mem_range :
+    (1 : Multiplicative ℤ →* (⊤ : Subgroup (WithConv
+      (SpecialLinear.coordinateHopfAlgebra k 2 →ₐ[k] k)))).conjugacyClass ∈
+      Set.range CharacterVariety.toConjugacyClass := by
+  rw [CharacterVariety.conjugacyClass_mem_range_toConjugacyClass]
+  exact isReductiveRep_one
 
 /-! ### Diagonal elements -/
 
@@ -121,7 +128,7 @@ noncomputable def diagonalGL {n : ℕ} (t : Fin n → kˣ) : Multiplicative ℤ 
       zpowersHom _ (GeneralLinearGroup.diagonal t)
 
 /-- **The homomorphism `ℤ → GLₙ(k)` through a diagonal matrix is reductive.** -/
-theorem isReductiveRep_diagonal {n : ℕ} (t : Fin n → kˣ) : IsReductiveRep ⊤ (diagonalGL t) :=
+theorem isReductiveRep_diagonalGL {n : ℕ} (t : Fin n → kˣ) : IsReductiveRep ⊤ (diagonalGL t) :=
   GeneralLinear.isReductiveRep_of_isDiag fun m ↦ by
     have h : GeneralLinear.pointsMulEquiv n (diagonalGL t m :
         WithConv (GeneralLinear.coordinateHopfAlgebra k n →ₐ[k] k)) =
@@ -132,7 +139,7 @@ theorem isReductiveRep_diagonal {n : ℕ} (t : Fin n → kˣ) : IsReductiveRep �
 /-- The matrix `diag(2, 3)` over `ℝ`. -/
 example : IsReductiveRep ⊤ (diagonalGL
     ![Units.mk0 (2 : ℝ) two_ne_zero, Units.mk0 (3 : ℝ) three_ne_zero]) :=
-  isReductiveRep_diagonal _
+  isReductiveRep_diagonalGL _
 
 /-! ### The multiplicative group -/
 

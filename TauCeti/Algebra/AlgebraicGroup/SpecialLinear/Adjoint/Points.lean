@@ -58,17 +58,6 @@ theorem tangentMatrix_adjointRepresentation_coe
     counitPointsMulEquiv_pointInCounitAlgebra]
 
 variable (R B) in
-/-- The points of `SLₙ` as invertible matrices. -/
-noncomputable def pointsToGL :
-    WithConv (coordinateHopfAlgebra R n →ₐ[R] B) →* Matrix.GeneralLinearGroup (Fin n) B :=
-  Matrix.SpecialLinearGroup.toGL.comp (pointsMulEquiv (R := R) (A := B) n).toMonoidHom
-
-@[simp]
-theorem pointsToGL_apply (g : WithConv (coordinateHopfAlgebra R n →ₐ[R] B)) :
-    pointsToGL R B n g = Matrix.SpecialLinearGroup.toGL (pointsMulEquiv (R := R) (A := B) n g) :=
-  (rfl)
-
-variable (R B) in
 /-- The Lie algebra of `SLₙ`, as the kernel of the trace on matrices. -/
 private noncomputable def tangentLinearEquivKerTrace :
     Derivation R (coordinateHopfAlgebra R n)
@@ -90,7 +79,7 @@ variable (R B) in
 to the adjoint representation on trace-zero matrices. -/
 noncomputable def adjointRepresentationEquiv :
     (Derivation.adjointRepresentation R (coordinateHopfAlgebra R n) B).Equiv
-      (adZeroRepresentation (pointsToGL R B n)) :=
+      (adZeroRepresentation (pointsToGL R n B)) :=
   .mk (tangentLinearEquivKerTrace R B n) fun g ↦ by
     -- The inverse matrix is written in `SLₙ` on one side and in `GLₙ` on the other.
     ext1 d

@@ -63,8 +63,7 @@ noncomputable def adjointRepresentationEquiv :
     ext1 d
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       tangentLinearEquivMatrix_apply, tangentLinearEquivMatrix_apply,
-      tangentMatrix_adjointRepresentation, adRepresentation_apply]
-    rfl
+      tangentMatrix_adjointRepresentation, adRepresentation_apply, MulEquiv.coe_toMonoidHom]
 
 @[simp]
 theorem adjointRepresentationEquiv_apply (d : Derivation R (coordinateHopfAlgebra R n)

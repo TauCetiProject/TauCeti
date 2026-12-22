@@ -8,12 +8,17 @@ module
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
-# Semisimplicity is invariant under conjugation
+# Restriction along conjugate homomorphisms
 
 Conjugating a homomorphism `f : G →* K` by an element of `K` replaces the restriction along `f` of
 a representation `ρ` of `K` by an equivalent representation (`Representation.compConjEquiv`), so
 it does not change whether the restriction is semisimple
 (`MonoidHom.isSemisimpleRepresentation_comp_conj_iff`).
+
+## Main declarations
+
+* `Representation.compConjEquiv`: the equivalence given by the action of the conjugating element.
+* `MonoidHom.isSemisimpleRepresentation_comp_conj_iff`: invariance of semisimplicity.
 -/
 
 public section

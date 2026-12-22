@@ -83,16 +83,10 @@ variable {G : Subgroup (WithConv (coordinateHopfAlgebra k n →ₐ[k] k))} {ρ :
 /-- A homomorphism to a subgroup of `SLₙ(k)` is reductive exactly when its conjugation action on
 trace-zero matrices is semisimple. -/
 theorem isReductiveRep_iff : IsReductiveRep G ρ ↔
-    (adZeroRepresentation ((pointsToGL k k n).comp
+    (adZeroRepresentation ((pointsToGL k n k).comp
       (G.subtype.comp ρ))).IsSemisimpleRepresentation := by
   rw [isReductiveRep_def, adZeroRepresentation_comp]
   exact ((adjointRepresentationEquiv k k n).res _).isSemisimpleRepresentation_iff
-
-private theorem coe_pointsToGL_comp (γ : Γ) :
-    ((pointsToGL k k n).comp (G.subtype.comp ρ) γ : Matrix (Fin n) (Fin n) k) =
-      pointsMulEquiv (R := k) (A := k) n (ρ γ : WithConv (coordinateHopfAlgebra k n →ₐ[k] k)) := by
-  rw [MonoidHom.comp_apply, pointsToGL_apply, Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
-  rfl
 
 /-- A homomorphism to `SLₙ(k)` with diagonal values is reductive. -/
 theorem isReductiveRep_of_isDiag
@@ -100,7 +94,7 @@ theorem isReductiveRep_of_isDiag
       (ρ γ : WithConv (coordinateHopfAlgebra k n →ₐ[k] k)) :
         Matrix (Fin n) (Fin n) k).IsDiag) : IsReductiveRep G ρ :=
   isReductiveRep_iff.2 (isSemisimpleRepresentation_adZeroRepresentation_of_isDiag fun γ ↦ by
-    rw [coe_pointsToGL_comp]
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, coe_pointsToGL]
     exact h γ)
 
 /-- **A homomorphism to `SLₙ(k)` with unipotent values is reductive exactly when it is trivial.** -/
@@ -109,13 +103,13 @@ theorem isReductiveRep_iff_eq_one_of_isUnipotent
       (ρ γ : WithConv (coordinateHopfAlgebra k n →ₐ[k] k)) : Matrix (Fin n) (Fin n) k) - 1)) :
     IsReductiveRep G ρ ↔ ρ = 1 := by
   rw [isReductiveRep_iff, isSemisimpleRepresentation_adZeroRepresentation_iff_eq_one fun γ ↦ by
-    rw [coe_pointsToGL_comp]
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, coe_pointsToGL]
     exact h γ]
   refine ⟨fun h ↦ MonoidHom.ext fun γ ↦ Subtype.ext ?_, ?_⟩
   swap
   · rintro rfl
     ext1
-    exact map_one (pointsToGL k k n)
+    exact map_one (pointsToGL k n k)
   refine (map_eq_one_iff _ (pointsMulEquiv (R := k) (A := k) n).injective).1 ?_
   refine (map_eq_one_iff _ Matrix.SpecialLinearGroup.toGL_injective).1 ?_
   rw [← pointsToGL_apply]

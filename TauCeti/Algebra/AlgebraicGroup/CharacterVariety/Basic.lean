@@ -42,6 +42,15 @@ group `Spec A`, such as a torus, conjugation is trivial and every homomorphism i
 * `TauCeti.CharacterVariety.toConjugacyClass`: the inclusion in the set of all conjugacy classes.
 * `TauCeti.CharacterVariety.pullback`, `TauCeti.CharacterVariety.congr`: functoriality in `Γ`.
 * `TauCeti.CharacterVariety.homeomorphOfIsCocomm`: the case of a commutative group.
+
+## References
+
+* S. Bradlow, B. Collier, O. García-Prada, P. Gothen, A. Oliveira, *A general Cayley
+  correspondence and higher Teichmüller spaces*, Ann. of Math. 200 (2024); arXiv:2101.09377v2,
+  Definition 8.1 (the character variety as reductive homomorphisms modulo conjugation, with the
+  quotient topology).
+* W. M. Goldman, *The symplectic nature of fundamental groups of surfaces*, Adv. Math. 54 (1984),
+  200–225, §1 (the topology of `Hom(π, G)/G`).
 -/
 
 public section
@@ -50,11 +59,6 @@ noncomputable section
 
 open Topology
 open scoped TauCeti.PointTopology TauCeti.PointwiseTopology
-
-/-- The homomorphism underlying an isomorphism of monoids is surjective. -/
-theorem MulEquiv.surjective_toMonoidHom {M N : Type*} [MulOneClass M] [MulOneClass N]
-    (e : M ≃* N) : Function.Surjective e.toMonoidHom :=
-  e.surjective
 
 namespace TauCeti
 
@@ -283,25 +287,27 @@ variable (G) in
 /-- An isomorphism `e : Γ ≃* Γ'` induces a homeomorphism of character varieties, by precomposition
 with `e.symm`. -/
 def congr (e : Γ ≃* Γ') : CharacterVariety Γ G ≃ₜ CharacterVariety Γ' G where
-  toFun := pullback e.symm.toMonoidHom e.symm.surjective_toMonoidHom
-  invFun := pullback e.toMonoidHom e.surjective_toMonoidHom
+  toFun := pullback e.symm.toMonoidHom e.symm.surjective
+  invFun := pullback e.toMonoidHom e.surjective
   left_inv x := toConjugacyClass_injective <| by
-    rw [toConjugacyClass_pullback, toConjugacyClass_pullback,
+    rw [toConjugacyClass_pullback e.toMonoidHom e.surjective,
+      toConjugacyClass_pullback e.symm.toMonoidHom e.symm.surjective,
       MonoidHom.ConjugacyClass.pullback_pullback_symm]
   right_inv x := toConjugacyClass_injective <| by
-    rw [toConjugacyClass_pullback, toConjugacyClass_pullback,
+    rw [toConjugacyClass_pullback e.symm.toMonoidHom e.symm.surjective,
+      toConjugacyClass_pullback e.toMonoidHom e.surjective,
       MonoidHom.ConjugacyClass.pullback_symm_pullback]
   continuous_toFun := continuous_pullback _ _
   continuous_invFun := continuous_pullback _ _
 
 theorem congr_apply (e : Γ ≃* Γ') (x : CharacterVariety Γ G) :
-    congr G e x = pullback e.symm.toMonoidHom e.symm.surjective_toMonoidHom x :=
+    congr G e x = pullback e.symm.toMonoidHom e.symm.surjective x :=
   (rfl)
 
 @[simp]
 theorem congr_mk (e : Γ ≃* Γ') (ρ : reductiveHoms Γ G) :
     congr G e (mk ρ) =
-      mk (reductiveHomsPrecomp e.symm.toMonoidHom e.symm.surjective_toMonoidHom ρ) :=
+      mk (reductiveHomsPrecomp e.symm.toMonoidHom e.symm.surjective ρ) :=
   (rfl)
 
 @[simp]
@@ -313,7 +319,8 @@ conjugacy classes. -/
 @[simp]
 theorem toConjugacyClass_congr (e : Γ ≃* Γ') (x : CharacterVariety Γ G) :
     toConjugacyClass (congr G e x) = MonoidHom.ConjugacyClass.congr e (toConjugacyClass x) := by
-  rw [congr_apply, toConjugacyClass_pullback, MonoidHom.ConjugacyClass.congr_apply]
+  rw [congr_apply, toConjugacyClass_pullback e.symm.toMonoidHom e.symm.surjective,
+    MonoidHom.ConjugacyClass.congr_apply]
 
 @[simp]
 theorem congr_refl : congr G (MulEquiv.refl Γ) = Homeomorph.refl _ :=

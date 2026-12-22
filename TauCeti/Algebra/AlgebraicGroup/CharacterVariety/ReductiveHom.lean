@@ -8,7 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 public import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.RepresentationTheory.Subrepresentation.SemisimpleConj
+import TauCeti.RepresentationTheory.Intertwining.Conj
 
 /-!
 # Reductive homomorphisms to the points of an affine group
@@ -34,6 +34,14 @@ invariant under conjugation by `G`, so the reductive homomorphisms form a `ConjA
 * `TauCeti.isReductiveRep_comp_iff_of_surjective`: invariance under precomposition with
   surjections.
 * `TauCeti.isReductiveRep_of_isCocomm`: every homomorphism to a commutative group is reductive.
+
+## References
+
+* S. Bradlow, B. Collier, O. García-Prada, P. Gothen, A. Oliveira, *A general Cayley
+  correspondence and higher Teichmüller spaces*, Ann. of Math. 200 (2024); arXiv:2101.09377v2,
+  §8.1 (reductive homomorphisms: `Ad ∘ ρ` semisimple).
+* A. S. Sikora, *Character varieties*, Trans. Amer. Math. Soc. 364 (2012), 5173–5208;
+  arXiv:0902.2589v3, §3 (complete reducibility as semisimplicity of the representation).
 -/
 
 public section
@@ -85,8 +93,9 @@ theorem isReductiveRep_congr_range {ρ : Γ →* G} {ρ' : Γ' →* G} (h : ρ.r
 /-- Reductivity does not change when the target `G` is enlarged. -/
 @[simp]
 theorem isReductiveRep_inclusion_comp_iff {G' : Subgroup (WithConv (A →ₐ[k] k))} (h : G ≤ G')
-    {ρ : Γ →* G} : IsReductiveRep G' ((Subgroup.inclusion h).comp ρ) ↔ IsReductiveRep G ρ :=
-  .rfl
+    {ρ : Γ →* G} : IsReductiveRep G' ((Subgroup.inclusion h).comp ρ) ↔ IsReductiveRep G ρ := by
+  rw [isReductiveRep_def, isReductiveRep_def,
+    ← MonoidHom.comp_assoc ρ (Subgroup.inclusion h) G'.subtype, Subgroup.subtype_comp_inclusion]
 
 /-- **Reductivity is invariant under conjugation** by elements of `G`. -/
 @[simp]
@@ -117,9 +126,9 @@ theorem isReductiveRep_one : IsReductiveRep G (1 : Γ →* G) :=
 reductive. -/
 @[simp]
 theorem isReductiveRep_of_isCocomm [Coalgebra.IsCocomm k A] (ρ : Γ →* G) : IsReductiveRep G ρ :=
-  isReductiveRep_of_adjointRepresentation_eq_one fun _ ↦ by
-    rw [adjointRepresentation_eq_trivial_of_isCocomm]
-    rfl
+  isReductiveRep_of_adjointRepresentation_eq_one fun _ ↦ LinearMap.ext fun _ ↦ by
+    rw [adjointRepresentation_eq_trivial_of_isCocomm, Representation.trivial_apply,
+      one_apply_eq_self]
 
 variable (Γ G) in
 /-- The reductive homomorphisms `Γ →* G`, as a subset stable under the conjugation action of

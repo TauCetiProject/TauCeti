@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Unipotent.PowerOrder
 -- Non-public: `IsPGroup.exists_pow_pow_eq_one_map` gives the `p`-group forms of the results.
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Kolchin
+import TauCeti.RepresentationTheory.Intertwining.Unipotent
 import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -89,20 +90,6 @@ universe u v w
 
 variable {k : Type u} {G : Type v} {V : Type w} [Field k] [Group G] [AddCommGroup V] [Module k V]
   {p : ℕ} {ρ : Representation k G V}
-
-/-- If an element acts by a unipotent operator on `ρ`, then it does so on every representation with
-an injective intertwining map to `ρ`, in particular on every subrepresentation. -/
-theorem IntertwiningMap.isNilpotent_sub_one_of_injective {W : Type*} [AddCommGroup W] [Module k W]
-    {σ : Representation k G W} (f : σ.IntertwiningMap ρ) (hf : Function.Injective f) {g : G}
-    (hg : IsNilpotent (ρ g - 1)) : IsNilpotent (σ g - 1) := by
-  obtain ⟨n, hn⟩ := hg
-  refine ⟨n, LinearMap.ext fun w ↦ hf ?_⟩
-  have hcomm : (ρ g - 1 : V →ₗ[k] V) ∘ₗ f.toLinearMap = f.toLinearMap ∘ₗ (σ g - 1) := by
-    rw [LinearMap.sub_comp, LinearMap.comp_sub, ← f.isIntertwining' g]
-    rfl
-  have h := LinearMap.congr_fun (Module.End.commute_pow_left_of_commute hcomm n) w
-  rw [hn] at h
-  exact h.symm.trans (map_zero f).symm
 
 variable [FiniteDimensional k V]
 
