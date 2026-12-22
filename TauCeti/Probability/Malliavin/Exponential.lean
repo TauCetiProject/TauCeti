@@ -221,7 +221,7 @@ theorem ae_eq_zero_of_forall_integral_mul_cexp_eq_zero (hW : IsIsonormal W P) {X
   -- Along the finite vector, `exp (i ⟪·, u⟫)` is `exp (i W (∑ᵢ uᵢ • kᵢ))` almost surely.
   have hlin : (fun ω ↦ Complex.exp (⟪wVec W (fun i : I ↦ (i : H)) ω, u⟫ * Complex.I)) =ᵐ[P]
       fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I) := by
-    filter_upwards [hW.ae_eq_sum Finset.univ u fun i : I ↦ (i : H)] with ω hω
+    filter_upwards [hW.isRandomField.apply_sum_smul Finset.univ u fun i : I ↦ (i : H)] with ω hω
     rw [hω]
     simp [PiLp.inner_apply]
   set E : Ω → ℂ := fun ω ↦ Complex.exp (W (∑ i, u i • (i : H)) ω * Complex.I)

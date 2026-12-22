@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Group.Arithmetic
 import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.Probability.Independence.Process.Basic
 import Mathlib.Probability.IdentDistribIndep
-import Mathlib.Probability.Process.FiniteDimensionalLaws
 import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Finset.Sort
 import TauCeti.Probability.Independence.Sup
@@ -405,9 +404,7 @@ theorem HasIndepIncrements.identDistrib {Ω' : Type*} [MeasurableSpace Ω']
     (hlaw : ∀ s t, s ≤ t → IdentDistrib (fun ω ↦ X t ω - X s ω)
       (fun ω ↦ Y t ω - Y s ω) P Q) :
     IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P Q := by
-  classical
   have : IsProbabilityMeasure P := hX.isProbabilityMeasure
-  have : IsProbabilityMeasure Q := hY.isProbabilityMeasure
   exact (identDistrib_iff_forall_finset_map_restrict_eq (Measurable.of_eval hmX).aemeasurable
     (Measurable.of_eval hmY).aemeasurable).2 fun I ↦
       (hX.identDistrib_finset hY hmX hmY h0X h0Y hlaw I).map_eq
