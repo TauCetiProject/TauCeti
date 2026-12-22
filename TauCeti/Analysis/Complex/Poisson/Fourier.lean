@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Poisson.Dilation
 public import TauCeti.Analysis.Complex.Poisson.Moments
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
@@ -97,32 +96,21 @@ theorem _root_.Summable.poissonDilation_tsum_fourier {a : ℤ → ℂ} (ha : Sum
     (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
   let k (t : UnitAddCircle) := poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t)
   have hk : Continuous k := continuous_poissonKernel_toCircle hr
-  have hs (t : UnitAddCircle) : Summable (fun n ↦ a n * AddCircle.fourier n (x - t)) :=
-    ha.of_norm_bounded fun n ↦ by simp [AddCircle.fourier_apply, Circle.norm_coe]
-  rw [poissonDilation_apply hρ]
-  simp_rw [← (hs _).tsum_const_smul]
-  rw [← integral_tsum_of_summable_integral_norm]
-  · apply tsum_congr
-    intro n
-    refine ((ContinuousLinearMap.mul ℝ ℂ (a n)).integral_smul_sub_haarAddCircle_comp hk
-      (AddCircle.fourier n).continuous x).trans ?_
-    rw [ContinuousLinearMap.mul_apply', ← poissonDilation_apply hρ,
-      poissonDilation_fourier hρ0 hρ1]
-    exact (mul_assoc _ _ _).symm
-  · intro n
-    exact hk.integrable_smul_sub_haarAddCircle (f := fun y ↦ a n * AddCircle.fourier n y)
-      (by fun_prop) x
-  · have heq (n : ℤ) :
-        (∫ t : UnitAddCircle, ‖k t • (a n * AddCircle.fourier n (x - t))‖
-          ∂AddCircle.haarAddCircle) = ‖a n‖ := by
-      simp only [norm_smul, norm_mul, AddCircle.fourier_apply, Circle.norm_coe, mul_one,
-        Real.norm_eq_abs]
-      simp_rw [show ∀ t, |k t| = k t from fun t ↦ by
-        simpa only [k, Real.norm_eq_abs] using norm_poissonKernel_toCircle hr.le t]
-      rw [integral_mul_const]
-      dsimp only [k]
-      rw [integral_poissonKernel_toCircle hr, one_mul]
-    simpa only [← heq] using ha
+  have hg : Continuous (fun y ↦ (k (x - y) : ℂ)) := hk.ofReal.comp (by fun_prop)
+  have hcoeff (n : ℤ) : AddCircle.fourierCoeff (fun y ↦ (k (x - y) : ℂ)) (-n) =
+      (ρ : ℂ) ^ n.natAbs * AddCircle.fourier n x := by
+    rw [AddCircle.fourierCoeff, neg_neg]
+    simpa only [poissonDilation_eq_convolution hρ, convolution_lsmul_swap,
+      Complex.real_smul, smul_eq_mul, mul_comm, k] using
+      congrFun (poissonDilation_fourier hρ0 hρ1 n) x
+  calc
+    _ = ∫ y, (∑' n, a n * AddCircle.fourier n y) * (k (x - y) : ℂ)
+        ∂AddCircle.haarAddCircle := by
+      rw [poissonDilation_eq_convolution hρ, convolution_lsmul_swap]
+      simp only [k, Complex.real_smul, mul_comm]
+    _ = ∑' n, a n * AddCircle.fourierCoeff (fun y ↦ (k (x - y) : ℂ)) (-n) :=
+      ha.integral_tsum_fourier_mul hg.integrable_of_compactSpace
+    _ = _ := by simp only [hcoeff, mul_assoc]
 
 /-- In the time parametrization `ρ = exp (-t)`, the Poisson generator on a finite
 trigonometric polynomial multiplies its coefficient of frequency `n` by `-|n|`.
