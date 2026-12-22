@@ -82,7 +82,9 @@ theorem map_algebraMap_T {ψ : Q₀ →+* Q}
     ψ (algebraMap A[T;T⁻¹] Q₀ (T m)) = algebraMap A'[T;T⁻¹] Q (T (n * m)) := by
   have hu : Units.map (ψ.comp (algebraMap A[T;T⁻¹] Q₀) : A[T;T⁻¹] →* Q) (genericUnit A) =
       Units.map (algebraMap A'[T;T⁻¹] Q : A'[T;T⁻¹] →* Q) (genericUnit A' ^ n) :=
-    Units.ext (by simpa using h)
+    Units.ext (by
+      rw [Units.coe_map, Units.coe_map, genericUnit_val, genericUnit_zpow_val]
+      exact h)
   have hm := congrArg (fun u : Qˣ => ((u ^ m : Qˣ) : Q)) hu
   simpa only [← map_zpow, ← zpow_mul, Units.coe_map, MonoidHom.coe_ofClass, RingHom.comp_apply,
     genericUnit_zpow_val] using hm
@@ -100,8 +102,8 @@ theorem symm_T_smul {e : Q₀ ≃+* Q}
     (h : e (algebraMap A[T;T⁻¹] Q₀ (T 1)) = algebraMap A'[T;T⁻¹] Q (T n)) (m : ℤ) (x : Q) :
     e.symm ((T (n * m) : A'[T;T⁻¹]) • x) = (T m : A[T;T⁻¹]) • e.symm x := by
   have hm := map_T_smul (ψ := (e : Q₀ →+* Q)) h m (e.symm x)
-  rw [RingEquiv.coe_toRingHom, e.apply_symm_apply] at hm
-  rw [← hm, e.symm_apply_apply]
+  rw [RingEquiv.symm_apply_eq]
+  simpa using hm.symm
 
 end Map
 

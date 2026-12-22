@@ -64,9 +64,11 @@ private noncomputable def powerSum (φ : P₀ →+* P) : (Fin c → P₀) →+ P
   AddMonoidHom.mk' (fun x => ∑ k : Fin c, (T ((k : ℕ) : ℤ) : ℤ[T;T⁻¹]) • φ (x k))
     fun x y => by simp [Finset.sum_add_distrib]
 
+omit [Algebra ℤ[T;T⁻¹] P₀] in
 private theorem coe_powerSum (φ : P₀ →+* P) :
     ⇑(powerSum c φ) = fun x => ∑ k : Fin c, (T ((k : ℕ) : ℤ) : ℤ[T;T⁻¹]) • φ (x k) := rfl
 
+omit [Algebra ℤ[T;T⁻¹] P₀] in
 private theorem powerSum_single (φ : P₀ →+* P) (k : Fin c) (x : P₀) :
     powerSum c φ (Pi.single k x) = (T ((k : ℕ) : ℤ) : ℤ[T;T⁻¹]) • φ x := by
   simp only [coe_powerSum]
@@ -113,9 +115,9 @@ private noncomputable def tensorHom : R₀ ⊗[ℤ[T;T⁻¹]] P₀ →+* R ⊗[�
   Algebra.TensorProduct.liftRingHomOfCommute
     (Algebra.TensorProduct.includeLeftRingHom.comp (e : R₀ →+* R))
     ((Algebra.TensorProduct.includeRight (R := ℤ[T;T⁻¹]) (A := R) (B := P)).toRingHom.comp φ)
-    (by
-      refine RingHom.toIntAlgHom_injective (LaurentPolynomial.algHom_ext ?_)
-      simp [he, h.map_T, Algebra.TensorProduct.tmul_one_eq_one_tmul])
+    (RingHom.toIntAlgHom_injective (LaurentPolynomial.algHom_ext
+      ((congrArg (· ⊗ₜ 1) he).trans ((Algebra.TensorProduct.tmul_one_eq_one_tmul _).trans
+        (congrArg (1 ⊗ₜ ·) h.map_T.symm)))))
     fun a b => (Commute.one_right (e a)).tmul (Commute.one_left (φ b))
 
 private theorem tensorHom_tmul (r : R₀) (x : P₀) :
@@ -152,7 +154,7 @@ private theorem invHom_smul [NeZero c] (a : ℤ[T;T⁻¹]) (r : R) (y : P) :
     simp only [coe_powerSum, Finset.smul_sum, map_sum, smul_smul, ← T_add, h.invHom_T_smul e he]
     simp only [add_comm]
   let f : ℤ[T;T⁻¹] →+ R₀ ⊗[ℤ[T;T⁻¹]] P₀ := AddMonoidHom.mk' (fun a => h.invHom e (a • r) y)
-    fun a b => by rw [add_smul, invHom_add, AddMonoidHom.add_apply]
+    fun a b => by rw [add_smul, invHom_add, _root_.add_apply]
   let g : ℤ[T;T⁻¹] →+ R₀ ⊗[ℤ[T;T⁻¹]] P₀ := AddMonoidHom.mk' (fun a => h.invHom e r (a • y))
     fun a b => by rw [add_smul, map_add]
   have hfg : f = g := AddMonoidAlgebra.addHom_ext' fun n => AddMonoidHom.ext_int (key n)
