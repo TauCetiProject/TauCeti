@@ -232,30 +232,17 @@ theorem Dense.tendsto_nhdsGT_iff {E : Type*} [TopologicalSpace E] [RegularSpace 
     Tendsto g (𝓝[>] a) (𝓝 c) ↔
       Tendsto g (𝓝[(D ∪ {x | ∃ y, x ⋖ y}) ∩ Ioi a] a) (𝓝 c) := by
   refine ⟨fun h ↦ h.mono_left (nhdsWithin_mono a inter_subset_right), fun h ↦ ?_⟩
-  obtain hbot | hne := eq_or_neBot (𝓝[>] a)
-  · simp [hbot]
-  obtain ⟨b₀, hb₀⟩ := Filter.nonempty_of_mem (self_mem_nhdsWithin (a := a) (s := Ioi a))
-  obtain ⟨b, hb, hrc⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hb₀).1 hg
-  refine (closed_nhds_basis c).tendsto_right_iff.2 ?_
-  rintro V ⟨hVc, hVclosed⟩
-  obtain ⟨W, hW, hWV⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 (h hVc)
-  obtain ⟨u, hu, huW⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hb).1 (mem_nhdsWithin_of_mem_nhds hW)
-  set m : ι := min u b
-  refine mem_of_superset (Ioo_mem_nhdsGT (lt_min hu hb)) fun r hr ↦ ?_
-  by_contra hrV
-  have hr_rc : ContinuousWithinAt g (Ioi r) r :=
-    hrc ⟨hr.1, hr.2.trans_le (min_le_right u b)⟩
-  obtain ⟨v, hv, hvV⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hr.2).1
-    (hr_rc.preimage_mem_nhdsWithin (hVclosed.isOpen_compl.mem_nhds hrV))
-  by_cases hne_Ioo : (Ioo r (min v m)).Nonempty
-  · obtain ⟨d, hd, hdD⟩ := hD.inter_open_nonempty _ isOpen_Ioo hne_Ioo
-    have hd_u : d ∈ Ioo a u :=
-      ⟨hr.1.trans hd.1, (hd.2.trans_le (min_le_right v m)).trans_le (min_le_left u b)⟩
-    exact hvV ⟨hd.1, hd.2.trans_le (min_le_left v m)⟩ (hWV ⟨huW hd_u, Or.inl hdD, hd_u.1⟩)
-  · have hcov : r ⋖ min v m :=
-      covBy_iff_Ioo_eq.2 ⟨lt_min hv hr.2, not_nonempty_iff_eq_empty.1 hne_Ioo⟩
-    have hr_u : r ∈ Ioo a u := ⟨hr.1, hr.2.trans_le (min_le_left u b)⟩
-    exact hrV (hWV ⟨huW hr_u, Or.inr ⟨_, hcov⟩, hr.1⟩)
+  rw [← univ_inter (Ioi a)] at hg ⊢
+  refine h.nhdsWithin_Ioi_of_forall_isClosed (fun V hV u r hru har hgV hr ↦ ?_) hg
+  by_cases hcov : ∃ y, r ⋖ y
+  · exact hgV r (.inr hcov) hru har
+  -- Otherwise `D` accumulates at `r` from the right, and `g r` is a limit of values of `g` on `D`.
+  have : (𝓝[>] r).NeBot := ⟨fun hbot ↦
+    (nhdsGT_eq_bot_iff.1 hbot).elim (fun htop ↦ (htop u).not_gt hru) hcov⟩
+  have : (𝓝[D ∩ Ioi r] r).NeBot := hD.nhdsWithin_inter_Ioi_neBot
+  refine hV.mem_of_tendsto (hr.mono (inter_subset_right (s := D))) ?_
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hru)] with x hx hxu
+  exact hgV x (.inl hx.1) hxu (lt_trans har hx.2)
 
 /-- In a second countable linear order with the order topology, every set `s ∈ 𝓝[>] a` contains a
 countable subset `S ⊆ s ∩ Ioi a` such that `(𝓝[S] a).NeBot ↔ (𝓝[>] a).NeBot` and, for every

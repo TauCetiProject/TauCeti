@@ -28,10 +28,10 @@ process.
 These are lifting steps used when passing from a raw stochastic basis to its usual
 augmentation. They do not adjoin null sets or complete the ambient measure.
 
-The right limit of a martingale along a sequence of times decreasing to `s` is its conditional
-expectation given the right-continuous past of `s`
+The right limit of a martingale `M` along a sequence of times decreasing to `s` is almost surely the
+conditional expectation of `M u`, for any later time `u > s`, given the right-continuous past of `s`
 (`MeasureTheory.Martingale.ae_tendsto_condExp_rightCont`); right continuity of the paths at `s`
-identifies it with the value at `s`.
+identifies it with the value `M s`.
 
 ## References
 

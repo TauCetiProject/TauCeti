@@ -9,15 +9,17 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Process.Adapted
 public import TauCeti.Topology.Order.LimWithin
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 import TauCeti.Topology.Order.LeftRight
 
 /-!
 # Right limits of a process along a countable set of times
 
-Let `X` be a strongly adapted process and `T` a countable set of times. The process of the right
-limits of the paths of `X` along `T`, `(t, ω) ↦ Function.rightLimWithin (X · ω) T t`, depends only
-on the values of `X` at `t` and at countably many later times. This file proves that it is strongly
-adapted to the right-continuous hull of the filtration.
+Let `X` be a strongly adapted process with values in a completely metrizable space, and `T` a
+countable set of times. The process of the right limits of the paths of `X` along `T`,
+`(t, ω) ↦ Function.rightLimWithin (X · ω) T t`, depends only on the values of `X` at `t` and at
+countably many later times. This file proves that it is strongly adapted to the right-continuous
+hull of the filtration.
 
 Suppose moreover that the usual conditions hold, that `T` is dense and contains the times isolated
 on the right, and that almost every path of `X` has one-sided limits along `T` at every time. Then
@@ -26,7 +28,8 @@ whose paths are càdlàg. No assumption is made on the paths of `X` outside `T`.
 
 Whether the regularized process is a modification of `X` depends on `X`. A sufficient condition at a
 time `t` is that `X s` tends to `X t` in measure as `s` decreases to `t` along `T`, and that almost
-every path of `X` has a right limit at `t` along `T`.
+every path of `X` has a right limit at `t` along `T`. For this criterion the values may lie in any
+extended metric space.
 
 ## Main results
 
@@ -36,7 +39,8 @@ every path of `X` has a right limit at `t` along `T`.
   process of right limits, under the conditions above.
 * `MeasureTheory.TendstoInMeasure.rightLimWithin_ae_eq`: the right limit at `t` is almost surely
   `X t` if `X` is right-continuous in measure at `t` along `T` and almost every path has a right
-  limit at `t` along `T`.
+  limit at `t` along `T`. The neighbourhoods of `t` from the right along `T` must be countably
+  generated, as they are for `T` countable.
 -/
 
 public section
@@ -53,7 +57,8 @@ section Adapted
 
 variable [TopologicalSpace E] [IsCompletelyMetrizableSpace E]
 
-/-- The right limit at `t` along a countable set of times is known at every time `u > t`. -/
+/-- The right limit at `t` along a countable set of times, of a strongly adapted process with values
+in a completely metrizable space, is known at every time `u > t`. -/
 private theorem StronglyAdapted.stronglyMeasurable_rightLimWithin_of_lt (hX : StronglyAdapted ℱ X)
     (hT : T.Countable) {t u : ι} (htu : t < u) :
     StronglyMeasurable[ℱ u] fun ω ↦ Function.rightLimWithin (X · ω) T t := by
@@ -90,28 +95,25 @@ private theorem StronglyAdapted.stronglyMeasurable_rightLimWithin_of_lt (hX : St
   exact (StronglyMeasurable.limUnder hXS).ite
     (StronglyMeasurable.measurableSet_exists_tendsto hXS) ((hX t).mono (ℱ.mono htu.le))
 
-/-- The process of the right limits of a strongly adapted process along a countable set of times is
-strongly adapted to the right-continuous hull of the filtration. -/
+/-- Let `X` be a strongly adapted process with values in a completely metrizable space. The process
+of the right limits of `X` along a countable set of times is strongly adapted to the
+right-continuous hull of the filtration. -/
 theorem StronglyAdapted.rightLimWithin (hX : StronglyAdapted ℱ X) (hT : T.Countable) :
     StronglyAdapted ℱ.rightCont fun t ω ↦ Function.rightLimWithin (X · ω) T t := by
   intro t
   rcases eq_or_neBot (𝓝[>] t) with ht | ht
   · simp_rw [rightLimWithin_eq_of_nhdsGT_eq_bot _ T ht]
     exact (hX t).mono (ℱ.le_rightCont t)
-  have h {u : ι} (hu : t < u) := hX.stronglyMeasurable_rightLimWithin_of_lt hT hu
-  let := upgradeIsCompletelyMetrizable E
-  borelize E
-  obtain ⟨u, hu⟩ := ht.nonempty_of_mem self_mem_nhdsWithin
-  rw [ℱ.rightCont_eq_of_neBot_nhdsGT]
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun s hs ↦ ?_, (h hu).isSeparable_range⟩
-  simp only [MeasurableSpace.measurableSet_iInf]
-  exact fun v hv ↦ (h hv).measurable hs
+  have : Nonempty {u // u > t} := (ht.nonempty_of_mem self_mem_nhdsWithin).to_subtype
+  rw [ℱ.rightCont_eq_of_neBot_nhdsGT, iInf_subtype']
+  exact stronglyMeasurable_iInf_iff.2 fun u ↦
+    hX.stronglyMeasurable_rightLimWithin_of_lt hT u.property
 
 /-- **Càdlàg regularization of a process.** Assume the usual conditions. Let `T` be a countable
-dense set of times which contains the times isolated on the right, and let `X` be a strongly adapted
-process almost all of whose paths have one-sided limits along `T` at every time. Then there is a
-strongly adapted process all of whose paths are càdlàg, and which is indistinguishable from the
-process of the right limits of `X` along `T`. -/
+dense set of times which contains the times isolated on the right. Let `X` be a strongly adapted
+process with values in a completely metrizable space, almost all of whose paths have one-sided
+limits along `T` at every time. Then there is a strongly adapted process all of whose paths are
+càdlàg, and which is indistinguishable from the process of the right limits of `X` along `T`. -/
 theorem StronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin [ℱ.IsRightContinuous] [ℱ.IsComplete μ]
     (hX : StronglyAdapted ℱ X) (hT : T.Countable) (hTd : Dense T)
     (hT' : ∀ t, 𝓝[>] t = ⊥ → t ∈ T)
@@ -141,8 +143,10 @@ theorem StronglyAdapted.exists_isCadlag_ae_eq_rightLimWithin [ℱ.IsRightContinu
 
 end Adapted
 
-/-- If `X s` tends to `X t` in measure as `s` decreases to `t` along `T`, and almost every path of
-`X` has a right limit at `t` along `T`, then this limit is almost surely `X t`. -/
+/-- Let `X` be a process with values in an extended metric space. Suppose that the neighbourhoods of
+`t` from the right along `T` are countably generated; this holds if `T` is countable. If `X s` tends
+to `X t` in measure as `s` decreases to `t` along `T`, and almost every path of `X` has a right
+limit at `t` along `T`, then this limit is almost surely `X t`. -/
 theorem TendstoInMeasure.rightLimWithin_ae_eq [EMetricSpace E] {t : ι}
     [(𝓝[T ∩ Ioi t] t).IsCountablyGenerated] (h : TendstoInMeasure μ X (𝓝[T ∩ Ioi t] t) (X t))
     (hlim : ∀ᵐ ω ∂μ, ∃ y, Tendsto (X · ω) (𝓝[T ∩ Ioi t] t) (𝓝 y)) :

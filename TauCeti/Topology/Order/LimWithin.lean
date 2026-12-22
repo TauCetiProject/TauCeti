@@ -20,10 +20,16 @@ at `a` is `f a` when `a` is not an accumulation point of `s` from that side, or 
 not exist.
 
 These functions regularize a path which is only known to behave well along a countable dense set `s`
-of times. If `f` has one-sided limits along `s` at every point, and `s` is dense and contains the
-points isolated on the right, then `Function.rightLimWithin f s` is càdlàg. This is how the càdlàg
-modification of a martingale is constructed. The order need not be densely ordered: points isolated
-on one side are allowed, and at a point isolated on the right the right limit is the value of `f`.
+of times. If `f` takes its values in a regular space and has one-sided limits along `s` at every
+point, and `s` is dense and contains the points isolated on the right, then
+`Function.rightLimWithin f s` is càdlàg. This is how the càdlàg modification of a martingale is
+constructed. The order need not be densely ordered: points isolated on one side are allowed, and at
+a point isolated on the right the right limit is the value of `f`.
+
+All the results on the limits and the continuity of the regularized functions assume that the
+codomain is a regular space. The identities for iterated one-sided limits,
+`TauCeti.leftLimWithin_leftLimWithin` and `TauCeti.leftLimWithin_rightLimWithin`, assume that it is
+T3.
 
 ## Main definitions
 
@@ -186,9 +192,10 @@ private theorem leftLimWithin_mem {V : Set Y} (hV : IsClosed V) {u v c : X} (huc
       · exact leftLimWithin_eq_of_not_tendsto f h
     exact heq ▸ hf c hcs huc hcv
 
-/-- If `f` tends to `y` on the left of `a` along `s`, then so does `leftLimWithin f s`. -/
-@[to_dual /-- If `f` tends to `y` on the right of `a` along `s`, then so does
-`rightLimWithin f s`. -/]
+/-- If `f`, with values in a regular space, tends to `y` on the left of `a` along `s`, then so does
+`leftLimWithin f s`. -/
+@[to_dual /-- If `f`, with values in a regular space, tends to `y` on the right of `a` along `s`,
+then so does `rightLimWithin f s`. -/]
 theorem Filter.Tendsto.leftLimWithin_nhdsWithin_Iio [RegularSpace Y]
     (h : Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     Tendsto (leftLimWithin f s) (𝓝[s ∩ Iio a] a) (𝓝 y) :=
@@ -196,9 +203,10 @@ theorem Filter.Tendsto.leftLimWithin_nhdsWithin_Iio [RegularSpace Y]
     (fun _ hV _ _ huc hca hf hc ↦ leftLimWithin_mem hV huc hca hf (absurd hc))
     (eventually_nhdsWithin_of_forall fun _ hc ↦ hc.1)
 
-/-- If `f` tends to `y` on the left of `a` along `s`, then so does `rightLimWithin f s`. -/
-@[to_dual /-- If `f` tends to `y` on the right of `a` along `s`, then so does
-`leftLimWithin f s`. -/]
+/-- If `f`, with values in a regular space, tends to `y` on the left of `a` along `s`, then so does
+`rightLimWithin f s`. -/
+@[to_dual /-- If `f`, with values in a regular space, tends to `y` on the right of `a` along `s`,
+then so does `leftLimWithin f s`. -/]
 theorem Filter.Tendsto.rightLimWithin_nhdsWithin_Iio [RegularSpace Y]
     (h : Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     Tendsto (rightLimWithin f s) (𝓝[s ∩ Iio a] a) (𝓝 y) :=
@@ -208,13 +216,14 @@ theorem Filter.Tendsto.rightLimWithin_nhdsWithin_Iio [RegularSpace Y]
     (eventually_nhdsWithin_of_forall fun _ hc ↦ hc.1)
 
 /-- Let `s` be a dense set which contains the points close to `a` on its left that are isolated on
-the left, and suppose that `f` has a left limit along `s` at the points close to `a` on its left. If
-`f` tends to `y` on the left of `a` along `s`, then `leftLimWithin f s` tends to `y` on the left of
-`a`, along all points and not only those of `s`. -/
+the left, and suppose that `f`, with values in a regular space, has a left limit along `s` at the
+points close to `a` on its left. If `f` tends to `y` on the left of `a` along `s`, then
+`leftLimWithin f s` tends to `y` on the left of `a`, along all points and not only those of `s`. -/
 @[to_dual /-- Let `s` be a dense set which contains the points close to `a` on its right that are
-isolated on the right, and suppose that `f` has a right limit along `s` at the points close to `a`
-on its right. If `f` tends to `y` on the right of `a` along `s`, then `rightLimWithin f s` tends to
-`y` on the right of `a`, along all points and not only those of `s`. -/]
+isolated on the right, and suppose that `f`, with values in a regular space, has a right limit along
+`s` at the points close to `a` on its right. If `f` tends to `y` on the right of `a` along `s`, then
+`rightLimWithin f s` tends to `y` on the right of `a`, along all points and not only those of
+`s`. -/]
 theorem Filter.Tendsto.leftLimWithin_nhdsLT_of_dense [RegularSpace Y]
     (h : Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) (hs : Dense s)
     (hs' : ∀ᶠ c in 𝓝[<] a, 𝓝[<] c = ⊥ → c ∈ s)
@@ -229,13 +238,14 @@ theorem Filter.Tendsto.leftLimWithin_nhdsLT_of_dense [RegularSpace Y]
   exact hs.nhdsWithin_inter_Iio_neBot
 
 /-- Let `s` be a dense set which contains the points close to `a` on its left that are isolated on
-the right, and suppose that `f` has a right limit along `s` at the points close to `a` on its left.
-If `f` tends to `y` on the left of `a` along `s`, then `rightLimWithin f s` tends to `y` on the left
-of `a`, along all points and not only those of `s`. -/
+the right, and suppose that `f`, with values in a regular space, has a right limit along `s` at the
+points close to `a` on its left. If `f` tends to `y` on the left of `a` along `s`, then
+`rightLimWithin f s` tends to `y` on the left of `a`, along all points and not only those of `s`. -/
 @[to_dual /-- Let `s` be a dense set which contains the points close to `a` on its right that are
-isolated on the left, and suppose that `f` has a left limit along `s` at the points close to `a` on
-its right. If `f` tends to `y` on the right of `a` along `s`, then `leftLimWithin f s` tends to `y`
-on the right of `a`, along all points and not only those of `s`. -/]
+isolated on the left, and suppose that `f`, with values in a regular space, has a left limit along
+`s` at the points close to `a` on its right. If `f` tends to `y` on the right of `a` along `s`, then
+`leftLimWithin f s` tends to `y` on the right of `a`, along all points and not only those of
+`s`. -/]
 theorem Filter.Tendsto.rightLimWithin_nhdsLT_of_dense [RegularSpace Y]
     (h : Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) (hs : Dense s)
     (hs' : ∀ᶠ c in 𝓝[<] a, 𝓝[>] c = ⊥ → c ∈ s)
@@ -249,10 +259,10 @@ theorem Filter.Tendsto.rightLimWithin_nhdsLT_of_dense [RegularSpace Y]
   have : (𝓝[>] c).NeBot := ⟨mt hc.1 hcs⟩
   exact hs.nhdsWithin_inter_Ioi_neBot
 
-/-- If `f` has a left limit at `a` along `s`, then `leftLimWithin f s` is continuous from the left
-at `a` along `s`. No density is needed. -/
-@[to_dual /-- If `f` has a right limit at `a` along `s`, then `rightLimWithin f s` is continuous
-from the right at `a` along `s`. No density is needed. -/]
+/-- If `f`, with values in a regular space, has a left limit at `a` along `s`, then
+`leftLimWithin f s` is continuous from the left at `a` along `s`. No density is needed. -/
+@[to_dual /-- If `f`, with values in a regular space, has a right limit at `a` along `s`, then
+`rightLimWithin f s` is continuous from the right at `a` along `s`. No density is needed. -/]
 theorem TauCeti.continuousWithinAt_leftLimWithin_Iic [RegularSpace Y]
     (h : ∃ y, Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     ContinuousWithinAt (leftLimWithin f s) (s ∩ Iic a) a := by
@@ -262,11 +272,12 @@ theorem TauCeti.continuousWithinAt_leftLimWithin_Iic [RegularSpace Y]
   exact (eq_or_lt_of_le hx.2).imp id fun hxa ↦ ⟨hx.1, hxa⟩
 
 /-- Let `s` be a dense set which contains the points close to `a` on its left that are isolated on
-the left. If `f` has a left limit along `s` at `a` and at the points close to `a` on its left, then
-`leftLimWithin f s` is continuous from the left at `a`. -/
+the left. If `f`, with values in a regular space, has a left limit along `s` at `a` and at the
+points close to `a` on its left, then `leftLimWithin f s` is continuous from the left at `a`. -/
 @[to_dual /-- Let `s` be a dense set which contains the points close to `a` on its right that are
-isolated on the right. If `f` has a right limit along `s` at `a` and at the points close to `a` on
-its right, then `rightLimWithin f s` is continuous from the right at `a`. -/]
+isolated on the right. If `f`, with values in a regular space, has a right limit along `s` at `a`
+and at the points close to `a` on its right, then `rightLimWithin f s` is continuous from the right
+at `a`. -/]
 theorem Dense.continuousWithinAt_leftLimWithin_Iic [RegularSpace Y] (hs : Dense s)
     (hs' : ∀ᶠ c in 𝓝[<] a, 𝓝[<] c = ⊥ → c ∈ s)
     (h : ∃ y, Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y))
@@ -275,26 +286,30 @@ theorem Dense.continuousWithinAt_leftLimWithin_Iic [RegularSpace Y] (hs : Dense 
   continuousWithinAt_Iio_iff_Iic.1
     ((tendsto_leftLimWithin_of_tendsto h).leftLimWithin_nhdsLT_of_dense hs hs' hlim)
 
-/-- Regularizing twice from the left along the same set changes nothing, at the points where the
-left limit along the set exists. -/
-@[to_dual /-- Regularizing twice from the right along the same set changes nothing, at the points
-where the right limit along the set exists. -/]
+/-- For a function with values in a T3 space, regularizing twice from the left along the same set
+changes nothing, at the points where the left limit along the set exists. -/
+@[to_dual /-- For a function with values in a T3 space, regularizing twice from the right along the
+same set changes nothing, at the points where the right limit along the set exists. -/]
 theorem TauCeti.leftLimWithin_leftLimWithin [T3Space Y]
     (h : ∃ y, Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     leftLimWithin (leftLimWithin f s) s a = leftLimWithin f s a :=
   ((continuousWithinAt_leftLimWithin_Iic h).mono
     (inter_subset_inter_right s Iio_subset_Iic_self)).leftLimWithin_eq
 
-/-- The function `rightLimWithin f s` has the same left limits along `s` as `f`. -/
-@[to_dual /-- The function `leftLimWithin f s` has the same right limits along `s` as `f`. -/]
+/-- Let `f` take its values in a T3 space. At a point `a` which `s` accumulates at from the left,
+and at which `f` has a left limit along `s`, the function `rightLimWithin f s` has the same left
+limit along `s` as `f`. -/
+@[to_dual /-- Let `f` take its values in a T3 space. At a point `a` which `s` accumulates at from
+the right, and at which `f` has a right limit along `s`, the function `leftLimWithin f s` has the
+same right limit along `s` as `f`. -/]
 theorem TauCeti.leftLimWithin_rightLimWithin [T3Space Y] [(𝓝[s ∩ Iio a] a).NeBot]
     (h : ∃ y, Tendsto f (𝓝[s ∩ Iio a] a) (𝓝 y)) :
     leftLimWithin (rightLimWithin f s) s a = leftLimWithin f s a :=
   (tendsto_leftLimWithin_of_tendsto h).rightLimWithin_nhdsWithin_Iio.leftLimWithin_eq
 
 /-- **Càdlàg regularization along a dense set.** Let `s` be a dense set which contains the points
-isolated on the right. If `f` has one-sided limits along `s` at every point, then the function
-`rightLimWithin f s` of its right limits is càdlàg. -/
+isolated on the right. If `f`, with values in a regular space, has one-sided limits along `s` at
+every point, then the function `rightLimWithin f s` of its right limits is càdlàg. -/
 theorem Dense.isCadlag_rightLimWithin [RegularSpace Y] (hs : Dense s)
     (hs' : ∀ c, 𝓝[>] c = ⊥ → c ∈ s)
     (hright : ∀ c, ∃ y, Tendsto f (𝓝[s ∩ Ioi c] c) (𝓝 y))

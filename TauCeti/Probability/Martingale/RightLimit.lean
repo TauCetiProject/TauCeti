@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.RightLimit
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Martingale.Convergence
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
 import TauCeti.Probability.Process.Filtration.RightCont
@@ -95,9 +96,7 @@ private theorem mul_measure_not_eventually_norm_sub_lt_le (hX : Martingale X ℱ
         exact not_le.1 fun hle ↦ hlt ⟨s, hs, hle⟩
     _ ≤ ENNReal.ofReal (∫ ω, ‖N w ω‖ ∂μ) := hdoob.trans <| ENNReal.ofReal_le_ofReal <|
         setIntegral_le_integral integrable_condExp.norm (.of_forall fun _ ↦ norm_nonneg _)
-    _ = eLpNorm (X w - Z) 1 μ := by
-        rw [hNw, eLpNorm_one_eq_lintegral_eNorm hD.aestronglyMeasurable,
-          ofReal_integral_norm_eq_lintegral_eNorm hD]
+    _ = eLpNorm (X w - Z) 1 μ := by rw [hNw, hD.eLpNorm_one_eq_ofReal_integral_norm]
 
 /-- **Right limits of a martingale along a countable set of times.** Let `X` be a martingale with
 values in a Banach space, and `T` a countable set of times. For `t < u`, almost surely, `X s`

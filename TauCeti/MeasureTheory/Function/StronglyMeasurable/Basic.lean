@@ -25,6 +25,9 @@ Finite-support approximation transfers between strongly measurable functions whe
 convergence of the constant zero sequence to the first implies convergence to the second. A
 function that is strongly measurable for a σ-algebra with finitely many sets has finite range.
 
+Strong measurability for the infimum of a nonempty family of σ-algebras is strong measurability for
+each of them, if the codomain is pseudo-metrizable.
+
 ## Main results
 
 * `Continuous.stronglyMeasurable_of_range_subset_isCompact`: a continuous function whose range
@@ -40,6 +43,8 @@ function that is strongly measurable for a σ-algebra with finitely many sets ha
   approximation using convergence of constant zero sequences.
 * `MeasureTheory.StronglyMeasurable.finite_range_of_finite_measurableSet`: a function that is
   strongly measurable for a finite σ-algebra has finite range.
+* `MeasureTheory.stronglyMeasurable_iInf_iff`: a function is strongly measurable for `⨅ i, m i`
+  exactly when it is strongly measurable for every `m i`.
 -/
 
 public section
@@ -154,6 +159,18 @@ theorem StronglyMeasurable.finite_range_of_finite_measurableSet {α β : Type*}
     exact hf.measurableSet_eq_fun stronglyMeasurable_const
   · rintro _ ⟨x, rfl⟩ _ ⟨x', rfl⟩ h
     simpa using (Set.ext_iff.1 h x).1 (by simp)
+
+/-- A function with values in a pseudo-metrizable space is strongly measurable for the infimum of a
+nonempty family of σ-algebras exactly when it is strongly measurable for each of them. The family
+need be neither countable nor directed. -/
+theorem stronglyMeasurable_iInf_iff {α β : Type*} {ι : Sort*} [Nonempty ι]
+    {m : ι → MeasurableSpace α} [TopologicalSpace β] [PseudoMetrizableSpace β] {f : α → β} :
+    StronglyMeasurable[⨅ i, m i] f ↔ ∀ i, StronglyMeasurable[m i] f := by
+  refine ⟨fun h i ↦ h.mono (iInf_le m i), fun h ↦ ?_⟩
+  borelize β
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun s hs ↦ ?_, (h i).isSeparable_range⟩
+  exact MeasurableSpace.measurableSet_iInf.2 fun j ↦ (h j).measurable hs
 
 end MeasureTheory
 

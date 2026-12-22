@@ -48,10 +48,12 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 - `MemLp.tendsto_eLpNorm_condExp_iInf`: the `Lᵖ` form — for `f ∈ Lᵖ` with values in a real
   Banach space and `1 ≤ p < ∞`, the convergence holds in `Lᵖ`, again under σ-finiteness of the
   tail σ-algebra only.
-- `MemLp.exists_seq_tendsto_eLpNorm_condExp_rightCont`: along some strictly decreasing sequence of
-  times of a set `T` accumulating at `t` from the right, the conditional expectations of `f ∈ Lᵖ`,
-  `1 ≤ p < ∞`, converge in `Lᵖ` to its conditional expectation on the right-continuation at `t` of
-  the filtration.
+- `MemLp.exists_seq_tendsto_eLpNorm_condExp_rightCont`: let `T` be a set of times accumulating at
+  `t` from the right, such that the neighbourhoods of `t` from the right along `T` are countably
+  generated (e.g. `T` countable). If `μ` is σ-finite on the right-continuation at `t` of the
+  filtration, then along some strictly decreasing sequence of times of `T` tending to `t`, the
+  conditional expectations of `f ∈ Lᵖ` with values in a real Banach space, `1 ≤ p < ∞`, converge in
+  `Lᵖ` to its conditional expectation on this right-continuation.
 - `Martingale.ae_tendsto_condExp_iInf` and `Martingale.tendsto_eLpNorm_sub_condExp_iInf`: the
   backward convergence of a martingale indexed by `ℤ` as time tends to `-∞`, almost everywhere for
   real martingales and in `Lᵖ`, `1 ≤ p < ∞`, for martingales with values in a real Banach space.
@@ -487,10 +489,10 @@ theorem tendsto_eLpNorm_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω} (h_filt
 
 /-- **Lévy's downward theorem along times decreasing to `t`.** Let `ℱ` be a filtration indexed by a
 linear order and let `T` be a set of times which accumulates at `t` from the right, with countably
-generated neighbourhoods of `t` from the right along `T`; this holds if `T` is countable. For
-`f ∈ Lᵖ` with values in a real Banach space and `1 ≤ p < ∞`, there are times `w n` of `T` between
-`t` and `u`, strictly decreasing to `t`, such that `μ[f | ℱ (w n)]` converges in `Lᵖ` to
-`μ[f | ℱ.rightCont t]`. -/
+generated neighbourhoods of `t` from the right along `T`; this holds if `T` is countable. Let `μ` be
+σ-finite on `ℱ.rightCont t`. For `f ∈ Lᵖ` with values in a real Banach space, `1 ≤ p < ∞` and
+`u > t`, there are times `w n` of `T` between `t` and `u`, strictly decreasing to `t`, such that
+`μ[f | ℱ (w n)]` converges in `Lᵖ` to `μ[f | ℱ.rightCont t]`. -/
 theorem MemLp.exists_seq_tendsto_eLpNorm_condExp_rightCont {ι : Type*} [LinearOrder ι]
     [TopologicalSpace ι] [OrderTopology ι] {ℱ : Filtration ι mΩ} {T : Set ι} {t u : ι}
     [ht : (𝓝[T ∩ Set.Ioi t] t).NeBot] [(𝓝[T ∩ Set.Ioi t] t).IsCountablyGenerated]
