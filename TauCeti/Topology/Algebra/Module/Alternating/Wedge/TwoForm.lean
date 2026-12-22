@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+import Mathlib.GroupTheory.Perm.Fin
 
 /-!
 # Wedge products of two real two-forms

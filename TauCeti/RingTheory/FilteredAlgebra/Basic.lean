@@ -78,6 +78,11 @@ instance (R : Type*) [Semiring R] [Module R A] [IsScalarTower R A A] :
     rw [toSubmodule_apply, Submodule.restrictScalars_mem] at ha hb ⊢
     exact F.mul_mem ha hb
 
+/-- The product of the filtration ideals of orders `m` and `n` lies in the one of order
+`m + n`. -/
+theorem ideal_mul_le (m n : ℕ) : F.ideal m * F.ideal n ≤ F.ideal (m + n) :=
+  Ideal.mul_le.mpr fun _ hx _ hy ↦ F.mul_mem hx hy
+
 /-- Powers of the first filtration ideal lie in the corresponding filtration ideals. -/
 theorem ideal_one_pow_le (k : ℕ) : F.ideal 1 ^ k ≤ F.ideal k := by
   induction k with

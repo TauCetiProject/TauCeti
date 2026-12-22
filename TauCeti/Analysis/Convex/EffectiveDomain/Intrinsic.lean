@@ -37,7 +37,8 @@ theorem _root_.Convex.apply_eq_bot_of_mem_intrinsicInterior
     (hx : x ∈ intrinsicInterior ℝ {x | f x ≠ ⊤}) : f x = ⊥ := by
   -- `x` lies inside a segment of the domain starting at `z`.
   obtain ⟨w, hw, a, b, ha, hb, hab, rfl⟩ :=
-    exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hx (y := z) (by simp [hz])
+    exists_mem_and_mem_openSegment_of_mem_intrinsicInterior hx (y := z)
+      (subset_affineSpan ℝ _ (by simp [hz]))
   exact hf.apply_smul_add_smul_eq_bot_of_convex_epigraph hz hw ha hb.le hab
 
 end TauCeti

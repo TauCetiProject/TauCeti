@@ -457,6 +457,17 @@ theorem Gamma_eq_Gamma_add_div_ascPochhammer (n : ℕ) (c : ℂ) :
   apply inv_injective
   rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add c n, inv_div, div_eq_mul_inv]
 
+/-- The ratio `(−s)ₖ / Γ(s + 1) = (−1)ᵏ / Γ(s − k + 1)` holds even at poles of Gamma. -/
+theorem ascPochhammer_eval_neg_div_Gamma (s : ℂ) (k : ℕ) :
+    (ascPochhammer ℂ k).eval (-s) / Gamma (s + 1) = (-1) ^ k / Gamma (s - k + 1) := by
+  have h := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s - k + 1) k
+  have hp := TauCeti.ascPochhammer_eval_neg_sub_add_one (-s) k
+  rw [neg_neg] at hp
+  have hs : s - k + 1 + k = s + 1 := by ring
+  rw [hp, hs] at h
+  rw [div_eq_mul_inv, div_eq_mul_inv, h]
+  rcases neg_one_pow_eq_or (R := ℂ) k with hk | hk <;> rw [hk] <;> ring
+
 /-- A nonzero complex number with `Re z > -1` is not a nonpositive integer. -/
 theorem ne_neg_natCast_of_neg_one_lt_re_of_ne_zero {z : ℂ} (hz₀ : -1 < z.re) (hz : z ≠ 0)
     (n : ℕ) : z ≠ -(n : ℂ) := by

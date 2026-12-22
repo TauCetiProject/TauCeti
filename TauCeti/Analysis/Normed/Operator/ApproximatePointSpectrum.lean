@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import TauCeti.Analysis.Normed.Operator.LinearPMap.ApproximatePointSpectrum
 
 /-!
 # Approximate-point spectrum of bounded operators
@@ -20,7 +20,10 @@ for spectral computations on sequence spaces, where approximate eigenvectors nee
 
 We work over either real or complex scalars. No completeness is needed for the definition,
 the lower-bound characterization, or the inclusions of eigenvalues and into the spectrum.
-Completeness is used for the inclusion of the boundary of the spectrum.
+Completeness is used for the inclusion of the boundary of the spectrum. The two forms of membership,
+with prescribed accuracy and with a lower bound, and the inclusions of eigenvalues and into the
+spectrum are the everywhere-defined case of those for partial linear maps
+(`LinearPMap.approximatePointSpectrum`).
 
 ## References
 
@@ -48,70 +51,43 @@ theorem mem_approximatePointSpectrum_iff (T : E →L[𝕜] E) (z : 𝕜) :
       ∃ x : ℕ → E, (∀ n, ‖x n‖ = 1) ∧
         Tendsto (fun n ↦ T (x n) - z • x n) atTop (𝓝 0) := Iff.rfl
 
+/-- The approximate-point spectrum of a bounded operator is that of the operator regarded as an
+everywhere-defined partial linear map. -/
+@[simp]
+theorem approximatePointSpectrum_toPMap_top (T : E →L[𝕜] E) :
+    ((T : E →ₗ[𝕜] E).toPMap ⊤).approximatePointSpectrum = T.approximatePointSpectrum := by
+  ext z
+  rw [LinearPMap.mem_approximatePointSpectrum_iff, mem_approximatePointSpectrum_iff]
+  exact ⟨fun ⟨x, hx, hlim⟩ ↦ ⟨fun n ↦ x n, hx, by simpa using hlim⟩,
+    fun ⟨x, hx, hlim⟩ ↦ ⟨fun n ↦ ⟨x n, by simp⟩, hx, by simpa using hlim⟩⟩
+
 /-- Unit approximate eigenvectors can equivalently be chosen to any prescribed accuracy. -/
 theorem mem_approximatePointSpectrum_iff_forall_pos (T : E →L[𝕜] E) (z : 𝕜) :
     z ∈ T.approximatePointSpectrum ↔
       ∀ ε : ℝ, 0 < ε → ∃ x : E, ‖x‖ = 1 ∧ ‖T x - z • x‖ < ε := by
-  constructor
-  · rintro ⟨x, hx, hlim⟩ ε hε
-    have he := (tendsto_order.mp (hlim.norm)).2 ε (by simpa using hε)
-    obtain ⟨n, hn⟩ := he.exists
-    exact ⟨x n, hx n, by simpa using hn⟩
-  · intro h
-    choose x hx hres using fun n : ℕ ↦
-      h (1 / ((n : ℝ) + 1)) (by positivity)
-    refine ⟨x, hx, tendsto_zero_iff_norm_tendsto_zero.mpr ?_⟩
-    exact squeeze_zero (fun n ↦ norm_nonneg _) (fun n ↦ (hres n).le)
-      (by simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+  rw [← approximatePointSpectrum_toPMap_top, LinearPMap.mem_approximatePointSpectrum_iff_forall_pos]
+  simp
 
 /-- Outside the approximate-point spectrum, the shifted operator is bounded below.
 There is no assertion of surjectivity. -/
 theorem notMem_approximatePointSpectrum_iff (T : E →L[𝕜] E) (z : 𝕜) :
     z ∉ T.approximatePointSpectrum ↔
       ∃ c : ℝ, 0 < c ∧ ∀ x : E, c * ‖x‖ ≤ ‖T x - z • x‖ := by
-  rw [mem_approximatePointSpectrum_iff_forall_pos]
-  push Not
-  constructor
-  · rintro ⟨c, hc, hbound⟩
-    have hanti := antilipschitz_of_bound_of_norm_one (𝕜 := 𝕜)
-      (T - z • 1 : E →L[𝕜] E) (K := ⟨c⁻¹, by positivity⟩) (fun x hx ↦ by
-        rw [sub_apply, smul_apply, one_apply_eq_self]
-        exact (one_le_inv_mul₀ hc).mpr (hbound x hx))
-    refine ⟨c, hc, fun x ↦ ?_⟩
-    have h := hanti.le_mul_dist x 0
-    simp only [dist_zero_right, map_zero, sub_apply, smul_apply, one_apply_eq_self] at h
-    exact (le_inv_mul_iff₀ hc).mp h
-  · rintro ⟨c, hc, hbound⟩
-    exact ⟨c, hc, fun x hx ↦ by simpa only [hx, mul_one] using hbound x⟩
+  rw [← approximatePointSpectrum_toPMap_top, LinearPMap.notMem_approximatePointSpectrum_iff]
+  simp [norm_sub_rev]
 
 /-- Every eigenvalue of `T` lies in its approximate-point spectrum. -/
 theorem mem_approximatePointSpectrum_of_hasEigenvalue (T : E →L[𝕜] E) {z : 𝕜}
     (hz : Module.End.HasEigenvalue T.toLinearMap z) : z ∈ T.approximatePointSpectrum := by
-  obtain ⟨x, hx, hx0⟩ := hz.exists_hasEigenvector
-  have heig : T x = z • x := (Module.End.mem_eigenspace_iff.mp hx)
-  rw [mem_approximatePointSpectrum_iff_forall_pos]
-  intro ε hε
-  refine ⟨(‖x‖⁻¹ : 𝕜) • x, norm_smul_inv_norm hx0, ?_⟩
-  have hres : T ((‖x‖⁻¹ : 𝕜) • x) - z • ((‖x‖⁻¹ : 𝕜) • x) = 0 := by
-    rw [map_smul, heig, smul_comm z, sub_self]
-  simpa only [hres, norm_zero] using hε
+  rw [← approximatePointSpectrum_toPMap_top]
+  exact LinearPMap.pointSpectrum_subset_approximatePointSpectrum
+    ((LinearMap.mem_pointSpectrum_toPMap_top_iff _ z).2 hz)
 
 /-- Unit approximate eigenvectors obstruct a bounded inverse. -/
 theorem approximatePointSpectrum_subset_spectrum (T : E →L[𝕜] E) :
     T.approximatePointSpectrum ⊆ spectrum 𝕜 T := by
-  intro z hz
-  rw [spectrum.mem_iff]
-  rintro ⟨u, hu⟩
-  obtain ⟨x, hx, hlim⟩ := hz
-  have hbound (n : ℕ) : 1 ≤ ‖(↑u⁻¹ : E →L[𝕜] E)‖ * ‖T (x n) - z • x n‖ := by
-    have h := (isInvertible_iff_isUnit.mpr u.isUnit).norm_le_norm_inverse_mul_norm (x n)
-    rwa [← ringInverse_eq_inverse, Ring.inverse_unit, hu, hx, sub_apply, algebraMap_apply,
-      norm_sub_rev] at h
-  have hzero : Tendsto (fun n ↦ ‖(↑u⁻¹ : E →L[𝕜] E)‖ *
-      ‖T (x n) - z • x n‖) atTop (𝓝 0) := by
-    simpa only [norm_zero, mul_zero] using tendsto_const_nhds.mul hlim.norm
-  have hcontra : (1 : ℝ) ≤ 0 := ge_of_tendsto hzero (Eventually.of_forall hbound)
-  norm_num at hcontra
+  rw [← approximatePointSpectrum_toPMap_top, ← spectrum_toPMap_top]
+  exact LinearPMap.approximatePointSpectrum_subset_spectrum
 
 /-- The approximate-point spectrum of an operator on the zero space is empty. -/
 @[simp]
