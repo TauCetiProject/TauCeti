@@ -45,6 +45,8 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 
 * `TauCeti.WeilData.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of the
   Heisenberg datum of the space of data.
+* `TauCeti.WeilData.isLatticeInvariant_rationalVectors_iff`: invariance under `Λ_V` in terms of the
+  Heisenberg representation of the space of data.
 * `TauCeti.WeilData.exists_isProbabilityMeasure_isThetaFunctional`: `𝒮(V)` has a theta functional
   for some right-invariant probability measure on `𝔸^ι / Λ_V`.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd`,
@@ -87,6 +89,13 @@ theorem isSelfDualLattice_rationalVectors :
     (adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s).IsSelfDualLattice
       V.rationalVectors :=
   V.isSelfDualLattice_rationalVectors _ _ (div_ne_zero W.j_ne_zero two_ne_zero)
+
+/-- A bounded form `θ` on the space of data is invariant under the lattice `Λ_V` iff
+`θ (ϱ (x⁻¹ γ) f) = θ f` for every `γ ∈ E^ι` and `f`. -/
+theorem isLatticeInvariant_rationalVectors_iff {θ : W.spaceOfData s →L[ℂ] ℂ} :
+    ReproducingModel.IsLatticeInvariant V.rationalVectors θ ↔
+      ∀ γ f, θ (W.dataHeisenbergRep s (V.rationalVectors γ) f) = θ f := by
+  rw [ReproducingModel.isLatticeInvariant_iff, dataHeisenbergRep_eq]
 
 /-- The space of data `𝒮(V)` has a theta functional for some right-invariant probability measure
 on `𝔸^ι / Λ_V`. -/

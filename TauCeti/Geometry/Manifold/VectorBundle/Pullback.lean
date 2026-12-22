@@ -7,6 +7,7 @@ module
 
 import TauCeti.Geometry.Manifold.FiberBundle.Pullback.Map
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Topology.VectorBundle.Pullback.Hom
 import Mathlib.Geometry.Manifold.PartitionOfUnity
@@ -66,6 +67,12 @@ original Hom field along that map is `Cⁿ` there, provided the map is `Cⁿ` at
 (`Bundle.Pullback.contMDiffAt_hom_section_iff`, with the global form
 `Bundle.Pullback.contMDiff_hom_section_iff`). This dictionary requires neither finite rank nor a
 smooth bundle structure on the fibres.
+
+A family of linear maps `A x : G → E (g x)` from a fixed finite-dimensional space is a section of
+the Hom bundle from the trivial bundle with fibre `G` to `g *ᵖ E`; it is `Cⁿ` exactly when
+`(x, v) ↦ A x v` is `Cⁿ` into the total space of `E`
+(`Bundle.Pullback.contMDiffAt_hom_trivial_section_iff`, with the global form
+`Bundle.Pullback.contMDiff_hom_trivial_section_iff`).
 
 For a field of fibrewise linear maps `A x : V (f x) → W (g x)` along two different maps, a `Cⁿ`
 induced map `p ↦ (g p.proj, A p.proj p.snd)` from the total space of `f *ᵖ V` to that of `W`
@@ -363,6 +370,55 @@ theorem Bundle.Pullback.contMDiff_hom_section_iff (f : K) (hf : ContMDiff IX IB 
   forall_congr' fun x ↦ Bundle.Pullback.contMDiffAt_hom_section_iff f (hf x) A
 
 end HomSection
+
+section HomTrivialSection
+
+variable {𝕜 B X F G K EB HB EX HX : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup EB] [NormedSpace 𝕜 EB] [TopologicalSpace HB]
+  {IB : ModelWithCorners 𝕜 EB HB} [TopologicalSpace B] [ChartedSpace HB B]
+  [NormedAddCommGroup EX] [NormedSpace 𝕜 EX] [TopologicalSpace HX]
+  {IX : ModelWithCorners 𝕜 EX HX} [TopologicalSpace X] [ChartedSpace HX X]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [FiniteDimensional 𝕜 G]
+  {E : B → Type*} [∀ b, AddCommGroup (E b)] [∀ b, Module 𝕜 (E b)] [∀ b, TopologicalSpace (E b)]
+  [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousSMul 𝕜 (E b)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+  [FunLike K X B] [ContinuousMapClass K X B] {n : WithTop ℕ∞}
+
+/-- In the Hom bundle from the trivial bundle with finite-dimensional fibre `G` to the pullback
+`g *ᵖ E`, a family `A x : G →L E (g x)` is a section which is `Cⁿ` at a point `x` where `g` is
+`Cⁿ` exactly when `(y, v) ↦ A y v` is `Cⁿ` into the total space of `E` at every `(x, v)`. -/
+theorem Bundle.Pullback.contMDiffAt_hom_trivial_section_iff (g : K) {x : X}
+    (hg : ContMDiffAt IX IB n g x) (A : ∀ x, Trivial X G x →L[𝕜] ((g : X → B) *ᵖ E) x) :
+    ContMDiffAt IX (IX.prod 𝓘(𝕜, G →L[𝕜] F)) n
+        (fun x ↦ TotalSpace.mk' (G →L[𝕜] F) x (A x)) x ↔
+      ∀ v : G, ContMDiffAt (IX.prod 𝓘(𝕜, G)) (IB.prod 𝓘(𝕜, F)) n
+        (fun q : X × G ↦ TotalSpace.mk' F (E := E) (g q.1) (A q.1 q.2)) (x, v) := by
+  refine (TauCeti.contMDiffAt_hom_bundle_iff A x).trans (forall_congr' fun v ↦ ?_)
+  rw [Bundle.Pullback.contMDiffAt_iff g hg]
+  -- The total space of the trivial bundle is `X × G`, via `Bundle.Trivial.diffeomorphProd`.
+  have hmk : ContMDiff (IX.prod 𝓘(𝕜, G)) (IX.prod 𝓘(𝕜, G)) n
+      (fun q : X × G ↦ (TotalSpace.mk' G q.1 q.2 : TotalSpace G (Trivial X G))) :=
+    funext (Trivial.diffeomorphProd_symm_apply IX X G n) ▸
+      (Trivial.diffeomorphProd IX X G n).symm.contMDiff
+  have hprod : ContMDiff (IX.prod 𝓘(𝕜, G)) (IX.prod 𝓘(𝕜, G)) n
+      (fun p : TotalSpace G (Trivial X G) ↦ (p.proj, p.snd)) :=
+    funext (Trivial.diffeomorphProd_apply IX X G n) ▸ (Trivial.diffeomorphProd IX X G n).contMDiff
+  exact ⟨fun h ↦ h.2.comp (x, v) (hmk _), fun h ↦ ⟨contMDiffAt_proj _, h.comp ⟨x, v⟩ (hprod _)⟩⟩
+
+/-- In the Hom bundle from the trivial bundle with finite-dimensional fibre `G` to the pullback
+`g *ᵖ E` along a `Cⁿ` map `g`, a family `A x : G →L E (g x)` is a `Cⁿ` section exactly when
+`(x, v) ↦ A x v` is `Cⁿ` into the total space of `E`. -/
+theorem Bundle.Pullback.contMDiff_hom_trivial_section_iff (g : K) (hg : ContMDiff IX IB n g)
+    (A : ∀ x, Trivial X G x →L[𝕜] ((g : X → B) *ᵖ E) x) :
+    ContMDiff IX (IX.prod 𝓘(𝕜, G →L[𝕜] F)) n (fun x ↦ TotalSpace.mk' (G →L[𝕜] F) x (A x)) ↔
+      ContMDiff (IX.prod 𝓘(𝕜, G)) (IB.prod 𝓘(𝕜, F)) n
+        (fun q : X × G ↦ TotalSpace.mk' F (E := E) (g q.1) (A q.1 q.2)) :=
+  ⟨fun h q ↦ (Bundle.Pullback.contMDiffAt_hom_trivial_section_iff g (hg q.1) A).1 (h q.1) q.2,
+    fun h x ↦ (Bundle.Pullback.contMDiffAt_hom_trivial_section_iff g (hg x) A).2 fun v ↦
+      h (x, v)⟩
+
+end HomTrivialSection
 
 section HomAlongMaps
 
