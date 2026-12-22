@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
-import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Basic properties of derivations
@@ -61,6 +61,8 @@ is semilinear over `e` (`Derivation.conjAlgEquivₛₗ`).
 * `Derivation.iterate_apply_prod_pow_of_apply_eq`: the iterates of such a derivation on a
   monomial in the coordinates.
 * `Derivation.iterate_sum_smul`: iterated differentiation commutes with scalar linear combinations.
+* `Derivation.leibniz_toLinearMap`: the linear map underlying a derivation satisfies the Leibniz
+  rule in the form used for linear endomorphisms.
 * `Derivation.iterate_apply_mul`: the general Leibniz rule for iterates of a derivation.
 * `Derivation.iterate_apply_mul_of_apply_eq_zero`: iterates commute with multiplication by a
   constant.
@@ -172,22 +174,20 @@ theorem iterate_sum_smul {ι : Type*} (D : Derivation R A A) (m : ℕ) (s : Fins
   simp only [LinearMap.map_smul] at h
   simpa only [pow_apply_eq_iterate, coeFn_coe] using h
 
-/-- **General Leibniz rule** for iterates of a derivation of a commutative algebra.
+/-- The linear map underlying a derivation satisfies the Leibniz rule
+`D (x * y) = D x * y + x * D y`, in the form taken by the Leibniz lemmas for linear endomorphisms
+such as `Module.End.pow_apply_mul_of_leibniz`. -/
+theorem leibniz_toLinearMap (D : Derivation R A A) (x y : A) :
+    (D : Module.End R A) (x * y) = (D : Module.End R A) x * y + x * (D : Module.End R A) y := by
+  simp [D.leibniz, add_comm, mul_comm]
 
-The statement and proof are adapted from Mathlib's `LieDerivation.iterate_apply_lie`
-(`Mathlib/Algebra/Lie/Derivation/Basic.lean`). -/
+/-- **General Leibniz rule** for iterates of a derivation of a commutative algebra. This is
+`Module.End.pow_apply_mul_of_leibniz` for the linear map underlying `D`. -/
 theorem iterate_apply_mul (D : Derivation R A A) (n : ℕ) (a b : A) :
     D^[n] (a * b) =
       ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] a * D^[ij.2] b) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_antidiagonal_choose_succ_nsmul (M := A) (fun i j => D^[i] a * D^[j] b) n]
-    simp only [Function.iterate_succ_apply', ih, map_sum, map_nsmul, leibniz, smul_eq_mul,
-      nsmul_add, Finset.sum_add_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun ij hij => ?_
-    rw [n.choose_symm_of_eq_add (Finset.mem_antidiagonal.1 hij).symm, mul_comm]
+  simpa [_root_.pow_apply_eq_iterate] using Module.End.pow_apply_mul_of_leibniz
+    D.leibniz_toLinearMap n a b
 
 /-- Iterates of a derivation commute with multiplication by an element whose derivative
 vanishes. -/
