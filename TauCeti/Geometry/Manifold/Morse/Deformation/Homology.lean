@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.Triple
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Deformation
-import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Relative homology of bands: without critical points, and above a regular level
@@ -330,13 +330,6 @@ lemma singularHomologyMap_innerToTotal_comp_singularHomologySublevelPairIsoOfCol
       TopPair.singularHomologyMap (TopTriple.totalToOuter.app (TopTriple.ofInclusions
         (X := TopCat.of M) (sublevel_mono f has) (sublevel_mono f hst))) R n := by
   simp [singularHomologySublevelPairIsoOfCollars]
-
-omit [T2Space M] in
-/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
-theorem isCompact_preimage_Icc_of_subset (hf : Continuous f)
-    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
-    IsCompact (f ⁻¹' Icc a₁ b₁) :=
-  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- If every critical point of `f` in the band `f⁻¹[a, b]` lies on the level `c`, then a sub-band

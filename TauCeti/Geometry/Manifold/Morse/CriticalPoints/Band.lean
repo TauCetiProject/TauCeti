@@ -31,6 +31,7 @@ values. Negating a Morse function reflects a compact band `[a, b]` between regul
 
 ## Main declarations
 
+* `TauCeti.isCompact_preimage_Icc_of_subset`: closed sub-bands of a compact band are compact.
 * `TauCeti.criticalPoints_inter_preimage_Ico_eq_Icc` and
   `TauCeti.criticalPoints_inter_preimage_Ioc_eq_Icc`: a regular endpoint carries no critical point,
   so half-open and closed bands hold the same critical points.
@@ -78,6 +79,12 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {f : M → ℝ}
+
+/-- A sub-band `f⁻¹[a₁, b₁]` of a compact band `f⁻¹[a, b]` of a continuous function is compact. -/
+theorem isCompact_preimage_Icc_of_subset {a b : ℝ} (hf : Continuous f)
+    (hcompact : IsCompact (f ⁻¹' Icc a b)) {a₁ b₁ : ℝ} (ha₁ : a ≤ a₁) (hb₁ : b₁ ≤ b) :
+    IsCompact (f ⁻¹' Icc a₁ b₁) :=
+  hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc ha₁ hb₁))
 
 /-- No critical point has a regular value `b`, so the critical points with values in `[a, b)` are
 those with values in `[a, b]`. -/

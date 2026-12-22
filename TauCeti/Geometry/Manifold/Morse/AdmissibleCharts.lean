@@ -39,6 +39,8 @@ in such charts has no critical value other than `c`.
 
 ## Main results
 
+* `TauCeti.IsMorse.eventually_admissible_width`: all sufficiently small positive widths isolate
+  the critical value and fit the coordinate balls uniformly over compact parameter spaces.
 * `TauCeti.IsMorse.exists_admissible_morseCharts`: the compatible choice of the width `ε` and of
   disjoint normalized Morse charts at all critical points on the level `f⁻¹(c)`.
 * `TauCeti.IsMorse.exists_morseCharts_of_isCompact`: such charts with the compact band
@@ -59,6 +61,48 @@ open Function Set Filter Topology Metric
 open scoped ContDiff Manifold
 
 namespace TauCeti
+
+section
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {Iₘ : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {f : M → ℝ} {c δ : ℝ} {ι P : Type*} [Finite ι] [TopologicalSpace P] [CompactSpace P]
+
+-- For the uniform width statement see also sqrt-of-2,
+-- Tau Ceti #42977 (statement reference), commit
+-- https://github.com/TauCetiProject/TauCeti/commit/39bd6433136d5b0f9abdd15b1f8af90a91a81781.
+/-- For a Morse function with a compact band about `c`, every sufficiently small positive
+width gives a compact band with no other critical value. Simultaneously, the closed balls
+of radius `√ε` fit in all the prescribed coordinate neighbourhoods, uniformly over the
+compact parameter space and the finite set of labels. -/
+theorem IsMorse.eventually_admissible_width [IsManifold Iₘ 1 M] (hf : IsMorse Iₘ f)
+    (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
+    {F : Type*} [PseudoMetricSpace F] [Zero F] {U : ι → Set (P × F)}
+    (hU : ∀ i p, U i ∈ 𝓝 (p, 0)) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), 0 < ε ∧ ε ≤ δ ∧ IsCompact (f ⁻¹' Icc (c - ε) (c + ε)) ∧
+      criticalPoints Iₘ f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ f ⁻¹' {c} ∧
+      ∀ i, univ ×ˢ closedBall 0 √ε ⊆ U i := by
+  obtain ⟨a, ha, haδ, hcrit⟩ := hf.exists_criticalPoints_inter_preimage_Icc_subset hδ hcompact
+  have hs : Tendsto Real.sqrt (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    simpa using Real.continuous_sqrt.continuousWithinAt (x := 0) (s := Ioi 0) |>.tendsto
+  have hfit : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ i, univ ×ˢ closedBall 0 √ε ⊆ U i := by
+    refine eventually_all.2 fun i ↦ ?_
+    have ht : {y : F | ∀ p ∈ (univ : Set P), (p, y) ∈ U i} ∈ 𝓝 0 :=
+      isCompact_univ.eventually_forall_of_forall_eventually
+        (P := fun y p ↦ (p, y) ∈ U i) fun p _ ↦
+          (continuous_swap.tendsto (0, p)) (hU i p)
+    filter_upwards [hs.eventually (eventually_closedBall_subset ht)] with ε hε q hq
+    exact hε hq.2 q.1 hq.1
+  filter_upwards [Ioc_mem_nhdsGT ha, hfit] with ε hε hballs
+  have hεδ := hε.2.trans haδ
+  exact ⟨hε.1, hεδ,
+    isCompact_preimage_Icc_of_subset hf.contMDiff.continuous hcompact
+      (sub_le_sub_left hεδ c) (add_le_add_right hεδ c),
+    fun x hx ↦ hcrit ⟨hx.1, Icc_subset_Icc (sub_le_sub_left hε.2 c)
+      (add_le_add_right hε.2 c) hx.2⟩, hballs⟩
+
+end
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
