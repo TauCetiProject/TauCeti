@@ -156,6 +156,10 @@ theorem initialForm_single (m : K →₀ ℤ) (r : R) :
   minHomogPart_of_mem _ (single_mem_gradeBy _ m r)
 
 @[simp]
+theorem initialForm_X (i : K) : initialForm ν (X i : LaurentRing R K) = X i := by
+  simp [X_def]
+
+@[simp]
 theorem initialForm_initialForm (f : LaurentRing R K) :
     initialForm ν (initialForm ν f) = initialForm ν f :=
   minHomogPart_of_mem _ (minHomogPart_mem _ f)
