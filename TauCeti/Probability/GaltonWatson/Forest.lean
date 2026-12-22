@@ -8,10 +8,9 @@ module
 public import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 public import TauCeti.Probability.GaltonWatson.Tree
-import Mathlib.Probability.Independence.InfinitePi
-import TauCeti.MeasureTheory.MeasurableSpace.Option
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.Independence.ConvolutionPower
+import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.HittingTime
 
@@ -102,79 +101,35 @@ theorem bgwForestLaw_singleton (f : PlaneForest Unit) :
 
 /-! ### The law of the depth-first word -/
 
-/-- Two partially defined random variables with values in a countable type have the same law as soon
-as they take each value with the same probability. -/
-private theorem measure_mem_eq_of_forall_eq_some {Ω Ω' β : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace Ω'] [Countable β] {μ : Measure Ω} {μ' : Measure Ω'} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure μ'] {f : Ω → Option β} {g : Ω' → Option β}
-    (hf : ∀ b, MeasurableSet {ω | f ω = some b}) (hg : ∀ b, MeasurableSet {ω | g ω = some b})
-    (h : ∀ b, μ {ω | f ω = some b} = μ' {ω | g ω = some b}) (S : Set (Option β)) :
-    μ {ω | f ω ∈ S} = μ' {ω | g ω ∈ S} := by
-  let : MeasurableSpace (Option β) := ⊤
-  have hf : Measurable f := Option.measurable_of_measurableSet_eq_some hf
-  have hg : Measurable g := Option.measurable_of_measurableSet_eq_some hg
-  have hmap : μ.map f = μ'.map g := ext_of_singleton_of_ne none fun o ho ↦ by
-    obtain ⟨b, rfl⟩ := Option.ne_none_iff_exists'.1 ho
-    rw [map_apply hf (measurableSet_singleton _), map_apply hg (measurableSet_singleton _)]
-    exact h b
-  have hS : MeasurableSet S := .of_discrete
-  have := congrArg (· S) hmap
-  rwa [map_apply hf hS, map_apply hg hS] at this
-
-/-- The forests with the depth-first word of a finite forest `f` consist of `f` alone. -/
-private theorem setOf_map_degrees_toPlaneForest?_eq (f : PlaneForest Unit) :
-    {F : Fin f.length → LocallyFiniteTree |
-      (toPlaneForest? (List.ofFn F)).map PlaneForest.degrees = some f.degrees} =
-      {fun i ↦ f[i].toLocallyFinite} := by
-  ext F
-  simp only [Set.mem_ofPred_eq, Option.map_eq_some_iff, PlaneForest.degrees_injective.eq_iff,
-    exists_eq_right, toPlaneForest?_eq_some_iff, Set.mem_singleton_iff]
-  rw [← List.ofFn_getElem_eq_map, List.ofFn_inj, eq_comm]
-  simp only [Fin.getElem_fin]
-
-/-- The depth-first word of a forest of `r` locally finite trees is a forest code for `r`. -/
-private theorem isForestCode_of_map_degrees_toPlaneForest?_eq {r : ℕ}
-    {F : Fin r → LocallyFiniteTree} {w : List ℕ}
-    (h : (toPlaneForest? (List.ofFn F)).map PlaneForest.degrees = some w) : w.IsForestCode r := by
-  obtain ⟨f, hf, rfl⟩ := Option.map_eq_some_iff.1 h
-  have hlen := congrArg List.length (toPlaneForest?_eq_some_iff.1 hf)
-  rw [List.length_map, List.length_ofFn] at hlen
-  exact hlen ▸ f.isForestCode_degrees
-
 /-- **The depth-first word of a BGW forest.** The word of the numbers of children, in depth-first
 order, of `r` independent BGW trees has the law of an independent sequence of law `ν` stopped when
 its walk first equals `-r`. Both words are `none` when undefined: for a forest with an infinite
 tree, and for a walk that never equals `-r`. -/
 theorem bgwForestLaw_degrees_mem (r : ℕ) (S : Set (Option (List ℕ))) :
-    bgwForestLaw ν r {F | (toPlaneForest? (List.ofFn F)).map PlaneForest.degrees ∈ S} =
+    bgwForestLaw ν r {F | (List.ofFn F).toPlaneForest?.map PlaneForest.degrees ∈ S} =
       infinitePi (fun _ : ℕ ↦ ν) {x | firstPassageWord r x ∈ S} := by
   -- For a forest code both events are cylinders; for other words both are empty.
   have hempty {w : List ℕ} (hw : ¬w.IsForestCode r) :
       {F : Fin r → LocallyFiniteTree |
-        (toPlaneForest? (List.ofFn F)).map PlaneForest.degrees = some w} = ∅ ∧
+        (List.ofFn F).toPlaneForest?.map PlaneForest.degrees = some w} = ∅ ∧
       {x | firstPassageWord r x = some w} = ∅ :=
-    ⟨Set.eq_empty_of_forall_notMem fun _ hF ↦ hw (isForestCode_of_map_degrees_toPlaneForest?_eq hF),
+    ⟨Set.eq_empty_of_forall_notMem fun _ hF ↦
+        hw (by simpa using List.isForestCode_of_map_degrees_toPlaneForest?_eq hF),
       Set.eq_empty_of_forall_notMem fun _ hx ↦ hw (firstPassageWord_eq_some_iff.1 hx).1⟩
-  refine measure_mem_eq_of_forall_eq_some (fun w ↦ ?_) (fun w ↦ ?_) (fun w ↦ ?_) S <;>
-    by_cases hw : w.IsForestCode r
+  let : MeasurableSpace (Option (List ℕ)) := ⊤
+  refine measure_mem_eq_of_forall_eq_some
+    (fun w ↦ List.measurable_map_degrees_toPlaneForest?_ofFn r (measurableSet_singleton (some w)))
+    (fun w ↦ measurable_firstPassageWord r (measurableSet_singleton (some w))) (fun w ↦ ?_) S
+  by_cases hw : w.IsForestCode r
   · obtain ⟨f, ⟨rfl, rfl⟩, -⟩ := List.isForestCode_iff_existsUnique.1 hw
-    rw [setOf_map_degrees_toPlaneForest?_eq]
-    exact measurableSet_singleton _
-  · rw [(hempty hw).1]
-    exact .empty
-  · rw [setOf_firstPassageWord_eq_some hw]
-    exact (PiNat.isOpen_wordCylinder w).measurableSet
-  · rw [(hempty hw).2]
-    exact .empty
-  · obtain ⟨f, ⟨rfl, rfl⟩, -⟩ := List.isForestCode_iff_existsUnique.1 hw
-    rw [setOf_map_degrees_toPlaneForest?_eq, bgwForestLaw_singleton,
+    rw [f.setOf_map_degrees_toPlaneForest?_eq, bgwForestLaw_singleton,
       setOf_firstPassageWord_eq_some hw, infinitePi_wordCylinder]
   · rw [(hempty hw).1, (hempty hw).2, measure_empty, measure_empty]
 
 /-- The depth-first word of `r` independent BGW trees is `w` with the probability that `w` is the
 first-passage word at `-r` of an independent sequence of law `ν`. -/
 theorem bgwForestLaw_degrees_eq (r : ℕ) (w : List ℕ) :
-    bgwForestLaw ν r {F | (toPlaneForest? (List.ofFn F)).map PlaneForest.degrees = some w} =
+    bgwForestLaw ν r {F | (List.ofFn F).toPlaneForest?.map PlaneForest.degrees = some w} =
       infinitePi (fun _ : ℕ ↦ ν) {x | firstPassageWord r x = some w} := by
   simpa only [Set.mem_singleton_iff] using bgwForestLaw_degrees_mem ν r {some w}
 
@@ -224,7 +179,7 @@ theorem bgwForestLaw_sum_vertexCount_eq_hittingAfter (r n : ℕ) :
   ext F
   have hsum : ∑ i, (F i).vertexCount = ((List.ofFn F).map vertexCount).sum := by
     simp [List.map_ofFn, List.sum_ofFn]
-  simp only [Set.mem_ofPred_eq, hsum, sum_map_vertexCount_eq_natCast_iff]
+  simp only [Set.mem_ofPred_eq, hsum, List.sum_map_vertexCount_eq_natCast_iff]
   constructor
   · rintro ⟨f, hf, rfl⟩
     exact ⟨f.degrees, by rw [hf, Option.map_some], f.length_degrees⟩
@@ -246,15 +201,12 @@ numbers add up to `n - r`. -/
 theorem natCast_mul_bgwForestLaw_sum_vertexCount {r n : ℕ} (hrn : r ≤ n) :
     (n : ℝ≥0∞) * bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} =
       r * ν.convolutionPower n {n - r} := by
-  have hlaw (i : ℕ) : HasLaw (fun x : ℕ → ℕ ↦ x i) ν (infinitePi fun _ ↦ ν) :=
-    ⟨(measurable_pi_apply i).aemeasurable, infinitePi_map_eval _ i⟩
-  have hind : iIndepFun (fun i (x : ℕ → ℕ) ↦ x i) (infinitePi fun _ ↦ ν) :=
-    iIndepFun_infinitePi (P := fun _ ↦ ν) (X := fun _ ↦ id) fun _ ↦ measurable_id
+  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
   have hstep : Measurable fun k : ℕ ↦ (k : ℤ) - 1 := measurable_of_countable _
   have hhit := Probability.natCast_mul_measure_firstHit_eq (Y := fun i (x : ℕ → ℕ) ↦ (x i : ℤ) - 1)
-    (hind.comp _ fun _ ↦ hstep)
-    (fun i ↦ ((hlaw i).identDistrib (hlaw 0)).comp hstep) (fun i ↦ ae_of_all _ fun x ↦ by omega) r n
-  have hsum := (hind.hasLaw_finset_sum_convolutionPower hlaw (Finset.range n))
+    (hiid.comp hstep).iIndepFun (fun i ↦ (hiid.comp hstep).identDistrib i 0)
+    (fun i ↦ ae_of_all _ fun x ↦ by omega) r n
+  have hsum := hiid.iIndepFun.hasLaw_finset_sum_convolutionPower hiid.hasLaw (Finset.range n)
   rw [Finset.card_range] at hsum
   rw [bgwForestLaw_sum_vertexCount_eq_hittingAfter]
   convert hhit using 3
