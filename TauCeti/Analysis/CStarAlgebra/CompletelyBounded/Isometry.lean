@@ -10,13 +10,15 @@ public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
-# Complete contractions, complete isometries and `CB(ℂ, B) ≃ B`
+# Complete contractions, complete isometries, complete quotient maps and `CB(ℂ, B) ≃ B`
 
 A C⋆-algebra is an operator space for the C⋆-norms of `CStarMatrix`
 (`TauCeti.OperatorSpace.instCStarAlgebra`), so a linear map `φ : A → B` between C⋆-algebras is a
 **complete contraction** (`LinearMap.IsCompleteContraction`) when every matrix amplification
 `φₙ : M_n(A) → M_n(B)` is contractive, and a **complete isometry** when every amplification is
-isometric. A complete contraction is the same as a completely bounded map of cb norm at most `1`.
+isometric. A complete contraction is the same as a completely bounded map of cb norm at most `1`,
+so complete isometries and complete quotient maps (`LinearMap.IsCompleteQuotient`) are completely
+bounded, and the latter have cb norm at most `1`.
 
 For `E = ℂ`, the map `b ↦ (z ↦ z • b)` is an isometric isomorphism `B ≃ₗᵢ CB(ℂ, B)` for every
 C⋆-algebra `B`, with inverse evaluation at `1`. The amplification of `z ↦ z • b` sends a scalar
@@ -28,6 +30,8 @@ is at most `‖x‖ ‖b‖` (`CStarMatrix.norm_map_toSpanSingleton_le`).
 * `LinearMap.isCompleteContraction_iff`: complete contractions between C⋆-algebras are the
   completely bounded maps of cb norm at most `1`.
 * `LinearMap.IsCompleteIsometry.isCompletelyBounded`: a complete isometry is completely bounded.
+* `LinearMap.IsCompleteQuotient.isCompletelyBounded`, `LinearMap.IsCompleteQuotient.cbNorm_le_one`:
+  a complete quotient map is completely bounded, of cb norm at most `1`.
 * `LinearMap.cbNorm_toSpanSingleton`: `‖z ↦ z • b‖_cb = ‖b‖`.
 * `LinearMap.completelyBounded.toSpanSingletonLIE`: `B ≃ₗᵢ[ℂ] CB(ℂ, B)`, `b ↦ (z ↦ z • b)`.
 
@@ -60,6 +64,17 @@ theorem isCompleteContraction_iff {φ : A →ₗ[ℂ] B} :
 theorem IsCompleteIsometry.isCompletelyBounded {φ : A →ₗ[ℂ] B} (hφ : IsCompleteIsometry φ) :
     IsCompletelyBounded φ :=
   (isCompleteContraction_iff.1 hφ.isCompleteContraction).1
+
+/-- A complete quotient map between C⋆-algebras is completely bounded. -/
+@[grind →]
+theorem IsCompleteQuotient.isCompletelyBounded {φ : A →ₗ[ℂ] B} (h : IsCompleteQuotient φ) :
+    IsCompletelyBounded φ :=
+  (isCompleteContraction_iff.1 h.isCompleteContraction).1
+
+/-- A complete quotient map between C⋆-algebras has cb norm at most `1`. -/
+theorem IsCompleteQuotient.cbNorm_le_one {φ : A →ₗ[ℂ] B} (h : IsCompleteQuotient φ) :
+    cbNorm φ ≤ 1 :=
+  (isCompleteContraction_iff.1 h.isCompleteContraction).2
 
 end LinearMap
 

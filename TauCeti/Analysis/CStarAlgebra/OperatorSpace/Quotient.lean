@@ -18,9 +18,9 @@ lift `x`. In other words `M_{m,n}(E ⧸ V)` is the quotient of `M_{m,n}(E)` by `
 ## Main declarations
 
 * `TauCeti.OperatorSpace.instQuotient`: the operator space structure on `E ⧸ V`.
-* `TauCeti.OperatorSpace.isCompleteContraction_mkQ`: the quotient map is a complete contraction.
-* `TauCeti.OperatorSpace.exists_map_mkQ_eq_of_matrixNorm_lt`: the quotient map sends the open unit
-  ball of `M_{m,n}(E)` onto that of `M_{m,n}(E ⧸ V)`, at every level.
+* `TauCeti.OperatorSpace.isCompleteQuotient_mkQ`: the quotient map is a complete quotient map,
+  sending the open unit ball of `M_{m,n}(E)` onto that of `M_{m,n}(E ⧸ V)` at every level; in
+  particular it is a complete contraction (`TauCeti.OperatorSpace.isCompleteContraction_mkQ`).
 * `TauCeti.OperatorSpace.isCompleteContraction_liftQ`: a complete contraction that vanishes on `V`
   descends to a complete contraction on `E ⧸ V`.
 
@@ -161,16 +161,19 @@ theorem matrixNorm_quotient (x : Matrix m n (E ⧸ V)) :
     matrixNorm x = ⨅ y : {y : Matrix m n E // y.map V.mkQ = x}, matrixNorm y.val :=
   matrixNorm_eq_liftNorm x
 
-/-- A matrix over `E ⧸ V` of norm less than `c` lifts to a matrix over `E` of norm less than `c`:
-the quotient map sends open balls around zero onto open balls, at every matrix level. -/
-theorem exists_map_mkQ_eq_of_matrixNorm_lt {x : Matrix m n (E ⧸ V)} {c : ℝ}
-    (h : matrixNorm x < c) : ∃ y : Matrix m n E, y.map V.mkQ = x ∧ matrixNorm y < c :=
-  exists_lift_lt (matrixNorm_eq_liftNorm x ▸ h)
-
 /-- The quotient map of an operator space by a closed subspace is a complete contraction. -/
+@[simp, grind .]
 theorem isCompleteContraction_mkQ : V.mkQ.IsCompleteContraction :=
   LinearMap.isCompleteContraction_def.2 fun _ _ y ↦
     (matrixNorm_eq_liftNorm _).trans_le (liftNorm_map_le y)
+
+/-- The quotient map of an operator space by a closed subspace is a complete quotient map: a
+matrix over `E ⧸ V` of norm less than `1` lifts to a matrix over `E` of norm less than `1`, at
+every matrix level. -/
+@[simp, grind .]
+theorem isCompleteQuotient_mkQ : V.mkQ.IsCompleteQuotient :=
+  .of_isCompleteContraction_of_exists_map_eq isCompleteContraction_mkQ fun _ x h ↦
+    exists_lift_lt (matrixNorm_eq_liftNorm x ▸ h)
 
 /-- A complete contraction that vanishes on the closed subspace `V` of `E` descends to a complete
 contraction on `E ⧸ V`. -/
@@ -179,7 +182,7 @@ theorem isCompleteContraction_liftQ {F : Type*} [NormedAddCommGroup F] [NormedSp
     (V.liftQ u h).IsCompleteContraction := by
   refine LinearMap.isCompleteContraction_def.2 fun m n x ↦ ?_
   refine le_of_forall_gt fun c hc ↦ ?_
-  obtain ⟨y, rfl, hy⟩ := exists_map_mkQ_eq_of_matrixNorm_lt hc
+  obtain ⟨y, rfl, hy⟩ := isCompleteQuotient_mkQ.exists_map_eq hc
   have hmap : (y.map V.mkQ).map (V.liftQ u h) = y.map u := by
     ext
     simp

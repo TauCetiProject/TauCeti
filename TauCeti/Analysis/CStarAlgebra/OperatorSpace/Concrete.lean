@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Maps
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Lift
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
@@ -18,9 +19,10 @@ subspaces of a C⋆-algebra, for instance of `B(H)`, are operator spaces: these 
 operator spaces.
 
 The inclusion of a subspace is a complete isometry (`LinearMap.IsCompleteIsometry`). Between
-C⋆-algebras, complete contractions and complete isometries may be tested on square matrices with
-the C⋆-norms of `CStarMatrix`. A star homomorphism of C⋆-algebras is a complete contraction, and
-an injective one is a complete isometry.
+C⋆-algebras, complete contractions, complete isometries and complete quotient maps may be tested
+on square matrices with the C⋆-norms of `CStarMatrix`. A star homomorphism of C⋆-algebras is a
+complete contraction, an injective one is a complete isometry, and a surjective one is a complete
+quotient map.
 
 ## Main declarations
 
@@ -31,18 +33,22 @@ an injective one is a complete isometry.
 * `TauCeti.OperatorSpace.instSubmodule`, `TauCeti.OperatorSpace.matrixNorm_submodule`: subspaces
   of operator spaces.
 * `Submodule.isCompleteIsometry_subtype`: the inclusion of a subspace is a complete isometry.
-* `LinearMap.isCompleteContraction_iff_norm_map_le`, `LinearMap.isCompleteIsometry_iff_norm_map`:
-  between C⋆-algebras, complete contractions and complete isometries are tested on the C⋆-norms
-  of square `CStarMatrix`.
+* `LinearMap.isCompleteContraction_iff_norm_map_le`, `LinearMap.isCompleteIsometry_iff_norm_map`,
+  `LinearMap.isCompleteQuotient_iff_image_ball`: between C⋆-algebras, complete contractions,
+  complete isometries and complete quotient maps are tested on the C⋆-norms of square
+  `CStarMatrix`.
 * `NonUnitalStarAlgHom.isCompleteContraction`, `NonUnitalStarAlgHom.isCompleteIsometry`: a star
   homomorphism is a complete contraction, and an injective one is a complete isometry, because its
   amplifications are star homomorphisms, injective when it is.
+* `NonUnitalStarAlgHom.isCompleteQuotient`: a surjective star homomorphism is a complete quotient
+  map, because its amplifications are surjective star homomorphisms, so every element of their
+  range has a preimage of the same norm (`NonUnitalStarAlgHom.exists_apply_eq_norm_eq`).
 
 ## References
 
 * Z.-J. Ruan, *Subspaces of C*-algebras*, J. Funct. Anal. 76 (1988), 217–230.
 * G. Pisier, *Introduction to Operator Space Theory*, London Math. Soc. Lecture Note Series 294,
-  Cambridge University Press, 2003, §1.1 and §2.2.
+  Cambridge University Press, 2003, §1.1, §1.2 and §2.2.
 * E. G. Effros and Z.-J. Ruan, *Operator Spaces*, London Math. Soc. Monographs 23, Oxford
   University Press, 2000, Chapters 2 and 3.
 -/
@@ -145,6 +151,7 @@ namespace Submodule
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TauCeti.OperatorSpace E]
 
 /-- The inclusion of a subspace of an operator space is a complete isometry. -/
+@[simp, grind .]
 theorem isCompleteIsometry_subtype (V : Submodule ℂ E) : V.subtype.IsCompleteIsometry :=
   LinearMap.isCompleteIsometry_def.2 fun _ _ x ↦ (TauCeti.OperatorSpace.matrixNorm_submodule x).symm
 
@@ -173,9 +180,21 @@ theorem isCompleteIsometry_iff_norm_map {u : A →ₗ[ℂ] B} :
   exact ⟨fun h n x ↦ by simpa using h n (ofMatrix.symm x),
     fun h n x ↦ by simpa using h n (ofMatrix x)⟩
 
+/-- Between C⋆-algebras, being a complete quotient map may be tested on the open unit balls of
+square `CStarMatrix`. -/
+theorem isCompleteQuotient_iff_image_ball {u : A →ₗ[ℂ] B} : u.IsCompleteQuotient ↔ ∀ n : ℕ,
+    (fun x : CStarMatrix (Fin n) (Fin n) A ↦ x.map u) '' Metric.ball 0 1 = Metric.ball 0 1 := by
+  rw [isCompleteQuotient_iff_square]
+  refine forall_congr' fun n ↦ ?_
+  simp only [Set.ext_iff, Set.mem_image, Set.mem_ofPred_eq, mem_ball_zero_iff]
+  refine ofMatrix.forall_congr fun {y} ↦ iff_congr (ofMatrix.exists_congr fun {x} ↦ ?_) (by simp)
+  rw [matrixNorm_eq_norm_ofMatrix, ← ofMatrix_map, EmbeddingLike.apply_eq_iff_eq]
+
 end LinearMap
 
 namespace NonUnitalStarAlgHom
+
+open TauCeti.OperatorSpace
 
 variable {F A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
   [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
@@ -193,5 +212,25 @@ theorem isCompleteIsometry (π : F) (hπ : Function.Injective π) :
     (π : A →ₗ[ℂ] B).IsCompleteIsometry :=
   LinearMap.isCompleteIsometry_iff_norm_map.2 fun _ x ↦ by
     simpa using CStarMatrix.norm_map_of_injective π hπ x
+
+/-- **A surjective star homomorphism of C⋆-algebras is a complete quotient map.** Its
+amplifications are surjective star homomorphisms, hence contractive, and every element of their
+range has a preimage of the same norm. -/
+theorem isCompleteQuotient (π : F) (hπ : Function.Surjective π) :
+    (π : A →ₗ[ℂ] B).IsCompleteQuotient := by
+  have hπₙ (n : ℕ) (x : CStarMatrix (Fin n) (Fin n) A) :
+      CStarMatrix.mapₙₐ (NonUnitalStarAlgHom.ofClass π) x = x.map (π : A →ₗ[ℂ] B) := by simp
+  refine .of_isCompleteContraction_of_exists_map_eq (isCompleteContraction π) fun n y hy ↦ ?_
+  have hrange : ofMatrix y ∈
+      Set.range (CStarMatrix.mapₙₐ (n := Fin n) (NonUnitalStarAlgHom.ofClass π)) :=
+    ⟨ofMatrix fun i j ↦ (hπ (y i j)).choose, by
+      ext i j
+      rw [hπₙ, CStarMatrix.map_apply]
+      exact (hπ (y i j)).choose_spec⟩
+  obtain ⟨x, hxy, hxn⟩ := exists_apply_eq_norm_eq _ hrange
+  refine ⟨ofMatrix.symm x, ?_, ?_⟩
+  · rw [← EmbeddingLike.apply_eq_iff_eq ofMatrix, ofMatrix_map, Equiv.apply_symm_apply, ← hπₙ,
+      hxy]
+  · rwa [matrixNorm_eq_norm_ofMatrix, Equiv.apply_symm_apply, hxn, ← matrixNorm_eq_norm_ofMatrix]
 
 end NonUnitalStarAlgHom

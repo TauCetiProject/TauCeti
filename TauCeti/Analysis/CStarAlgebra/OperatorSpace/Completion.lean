@@ -141,6 +141,7 @@ theorem matrixNorm_map_coe_completion (x : Matrix m n E) :
   (matrixNorm_def _).trans ((complNorm_submatrix_equiv _ _ _).trans (complNorm_map_coe x))
 
 /-- The inclusion of an operator space in its completion is a complete isometry. -/
+@[simp, grind .]
 theorem isCompleteIsometry_toComplₗᵢ :
     (Completion.toComplₗᵢ : E →ₗᵢ[ℂ] Completion E).toLinearMap.IsCompleteIsometry :=
   LinearMap.isCompleteIsometry_def.2 fun _ _ x ↦ matrixNorm_map_coe_completion x
