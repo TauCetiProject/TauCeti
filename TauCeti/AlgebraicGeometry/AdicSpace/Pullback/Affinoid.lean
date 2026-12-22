@@ -53,11 +53,12 @@ Theorem 8.56). Over a Tate base (`TauCeti.Huber.IsTateRing A`), compatible point
 lift to a point of the fibre product
 (`TauCeti.AdicSpace.exists_ofPair_point_of_isCompletedPushout`).
 
-For a finite `A`-algebra `B` with its natural topology, the tensor product `C ⊗[A] B` need not be
-completed. Give it its natural topology over `C`, and take as plus ring the integral closure of the
-image of `C⁺`. If `B` and `C ⊗[A] B` are Hausdorff for these topologies and the Huber pairs that
-occur, including `(C ⊗[A] B, (C ⊗[A] B)⁺)`, are sheafy, then the fibre product is
-`Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` (`TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`).
+For a finite `A`-algebra `B` with its natural topology the fibre product is given by the uncompleted
+tensor product `C ⊗[A] B`, with its natural topology over `C` and with plus ring the integral
+closure of the image of `C⁺`. As a finite `C`-algebra it is already complete for this topology. When
+`B` and `C ⊗[A] B` are Hausdorff for their natural topologies and the Huber pairs that occur,
+including `(C ⊗[A] B, (C ⊗[A] B)⁺)`, are sheafy, the fibre product is `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)`
+(`TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`).
 
 ## Main results
 
@@ -438,8 +439,8 @@ variable {A B C : Type u}
 
 /-- **The affinoid formula for the base change of a finite morphism.** Let `B` be a finite
 `A`-algebra and `f : (A, A⁺) → (C, C⁺)` a morphism of Huber pairs, where `A` and `C` are complete
-and Hausdorff, and `B` and `C ⊗[A] B` are Hausdorff, hence complete, for their natural topologies
-over `A` and `C`.
+and Hausdorff, and `B` and `C ⊗[A] B` are Hausdorff for their natural topologies over `A` and `C`;
+as finite modules over complete Huber rings they are automatically complete.
 If the Huber pairs that occur are sheafy, then `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` is the fibre product of
 `Spa(B, B⁺)` and `Spa(C, C⁺)` over `Spa(A, A⁺)`. The tensor product is not completed. -/
 theorem isPullback_comapOfPair_finiteAlgebra [TopologicalSpace B] [IsTopologicalRing B]
