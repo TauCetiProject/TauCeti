@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import TauCeti.RingTheory.KrullDimension.Quotient
 public import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
-public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
