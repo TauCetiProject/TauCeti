@@ -43,8 +43,16 @@ by the coinvariants is flat, then the canonical map is injective for every `S`
 is flat, and the canonical map is an isomorphism for every `S`
 (`coinvariantsScalarExtensionEquivOfFlatCokernel`).
 
+Over a Dedekind domain, the quotient of `A` by the coinvariants is flat for flat `H` and `A`
+(`flat_quotient_coinvariants`). The canonical map is not surjective in general: for the group of
+order two that acts on `ℤ[x]` by `x ↦ -x`, the element `x` is invariant modulo `2`, and it is not
+the image of an invariant polynomial. Over a Dedekind domain, for flat `H` and `A`, the cokernel of
+the difference is flat if the first Hochschild cohomology `H¹(H, A)` is torsion-free
+(`TauCeti.Comodule.flat_quotient_range_coactSubTmulOne`).
+
 ## References
 
+* J. C. Jantzen, *Representations of Algebraic Groups*, I.2.10 and I.4.18
 * C. S. Seshadri, *Geometric reductivity over arbitrary base* (1977), Lemma 2,
   as cited by Böckle–Harris–Khare–Thorne for flat base change of invariants.
 -/
@@ -179,6 +187,15 @@ theorem range_map_val_coinvariants_eq
     LinearMap.ker_baseChange_of_flat_quotient_range,
     ker_coactSubTmulOne, ← toSubmodule_coinvariants, ← Subalgebra.toSubmodule_baseChange,
     Subalgebra.mem_toSubmodule, Subalgebra.baseChange]
+
+/-- For a flat bialgebra `H` and a flat comodule algebra `A` over a Dedekind domain, the quotient of
+`A` by the coinvariants is flat. So `coinvariantsScalarExtension_injective` applies to every
+coefficient algebra. The algebra of coinvariants itself is flat by the instances of Mathlib, because
+it is torsion-free. -/
+instance flat_quotient_coinvariants [IsDedekindDomain R] [Module.Flat R H] [Module.Flat R A] :
+    Module.Flat R (A ⧸ Subalgebra.toSubmodule (coinvariants R H A)) := by
+  rw [toSubmodule_coinvariants]
+  infer_instance
 
 /-- **Injectivity onto the invariants of a scalar extension.** If the quotient of `A` by the
 coinvariants is flat, then for every coefficient algebra `S` the canonical map from `S ⊗ A^{co H}`

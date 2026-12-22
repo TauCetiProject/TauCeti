@@ -9,15 +9,14 @@ public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Homology.ModuleCat.Basic
-import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
-import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Torsion-free first cohomology of a comodule
 
 Let `M` be a flat comodule over a flat bialgebra `H` over a commutative ring `R`. If the first
 Hochschild cohomology `H¹(H, M)` is torsion-free, then the cokernel of the first Hochschild
-differential `m ↦ coact m - m ⊗ 1` is torsion-free. Over a Dedekind domain, a torsion-free module
+differential `m ↦ coact m - m ⊗ 1` is torsion-free. This is the case of the Hochschild complex of
+`HomologicalComplex.isTorsionFree_quotient_range_d`. Over a Dedekind domain, a torsion-free module
 is flat. For a flat cokernel, the kernel of this differential, which is the module of invariants,
 commutes with every change of coefficients.
 
@@ -52,36 +51,15 @@ theorem isTorsionFree_quotient_range_hochschildDifferential_zero [Module.Flat R 
     Module.IsTorsionFree R (hochschildCochains.{u, v, max v w} R H M 1 ⧸
       LinearMap.range (hochschildDifferential.{u, v, max v w} R H M 0)) := by
   let K := hochschildComplex.{u, v, max v w} R H M
-  have hn : (ComplexShape.up ℕ).next 1 = 2 := by simp
-  have hp : (ComplexShape.up ℕ).prev 1 = 0 := by simp
-  have hd (n : ℕ) (y : hochschildCochains.{u, v, max v w} R H M n) :
-      (K.d n (n + 1)).hom y = hochschildDifferential.{u, v, max v w} R H M n y := by
-    rw [hochschildComplex_d]
-    -- The terms of the complex are the cochain modules by definition (`hochschildComplex_X`).
-    rfl
-  refine Submodule.isTorsionFree_quotient_iff.mpr fun r y hr hq ↦ ?_
-  obtain ⟨x, hx⟩ := hq
-  -- The differential of `y` is killed by `r`, so `y` is a cocycle.
-  let S := K.sc' 0 1 2
-  -- `S.X₃` is the term of degree 2 of the complex (`ShortComplex.sc'`), which is the module of
-  -- cochains of degree 2 (`hochschildComplex_X`).
-  have : Module.IsTorsionFree R S.X₃ :=
+  -- The terms of the complex are the cochain modules by definition (`hochschildComplex_X`).
+  have : Module.IsTorsionFree R (K.X 2) :=
     inferInstanceAs (Module.IsTorsionFree R (hochschildCochains.{u, v, max v w} R H M 2))
-  have hy := CategoryTheory.ShortComplex.mem_ker_g_of_smul_mem_range_f (S := S) (x := y)
-    (r := r) hr ⟨x, (hd 0 x).trans hx⟩
-  let z : LinearMap.ker (K.d 1 2).hom := ⟨y, hy⟩
-  -- The class of `y` is killed by `r`, so it is zero and `y` is a coboundary.
-  let c := K.moduleCatKerHomologyClass hn
-  have hz : r • c z = 0 := by
-    rw [← map_smul]
-    exact (K.exact_inclusion_moduleCatKerHomologyClass hn hp (r • z)).mpr
-      ⟨⟨r • y, x, (hd 0 x).trans hx⟩, rfl⟩
   have : Module.IsTorsionFree R (K.homology 1) :=
     inferInstanceAs (Module.IsTorsionFree R (cohomology.{u, v, w} R H M 1))
-  obtain ⟨w, hw⟩ := (K.exact_inclusion_moduleCatKerHomologyClass hn hp z).mp
-    (hr.smul_eq_zero_iff_right.mp hz)
-  obtain ⟨x', hx'⟩ := w.property
-  exact ⟨x', (hd 0 x').symm.trans (hx'.trans (congrArg Subtype.val hw))⟩
+  have h : Module.IsTorsionFree R (K.X (0 + 1) ⧸ LinearMap.range (K.d 0 (0 + 1)).hom) :=
+    K.isTorsionFree_quotient_range_d (n := 1) (m := 2) (by simp) (by simp)
+  rw [hochschildComplex_d] at h
+  exact h
 
 end TauCeti.Comodule.Cohomology
 
