@@ -15,9 +15,9 @@ public import TauCeti.RingTheory.HochschildCohomology.GradedCommutative
 Two cases of Gerstenhaber's homotopy formula, with the signs made explicit.
 
 * For cocycles `f` and `g` of degree one, that is, derivations of `A`,
-  `f ∪ g + g ∪ f = -δ(f ∘ g)`. For the partial derivatives `∂₀` and `∂₁` of `R[x₀, x₁]` the cup
-  products `∂₀ ∪ ∂₁` and `-(∂₁ ∪ ∂₀)` are different cochains with the same class: at `(x₀, x₁)`
-  the first is `1` and the second is `0`.
+  `f ∪ g + g ∪ f = -δ(f ∘ g)` (`TauCeti.hochschildCupProduct_one_one_add`). For the partial
+  derivatives `∂₀` and `∂₁` of `R[x₀, x₁]` the cup products `∂₀ ∪ ∂₁` and `-(∂₁ ∪ ∂₀)` are
+  different cochains with the same class: at `(x₀, x₁)` the first is `1` and the second is `0`.
 * For a cochain `x` of degree zero and a cochain `g` of degree one, `g ∪ x - x ∪ g = δx ∘ g`. For
   `x = E₁₁` in the `2 × 2` integer matrices and `g = id`, both sides are `-E₁₂` at `E₁₂`.
 -/
@@ -25,22 +25,6 @@ Two cases of Gerstenhaber's homotopy formula, with the signs made explicit.
 public section
 
 namespace TauCeti.Examples.HochschildCupProduct
-
-section Derivation
-
-variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
-
-/-- For Hochschild cocycles `f` and `g` of degree one, `f ∪ g + g ∪ f = -δ(f ∘ g)`. -/
-theorem hochschildCupProduct_one_one_add {f g : (Fin 1 → A) →ₘₗ[R] A}
-    (hf : f ∈ hochschildBimoduleCocycles R A A 1) (hg : g ∈ hochschildBimoduleCocycles R A A 1) :
-    hochschildCupProduct R A 1 1 2 rfl f g + hochschildCupProduct R A 1 1 2 rfl g f =
-      -hochschildBimoduleCoboundary R A A 1 (f.gerstenhaberComp g rfl) := by
-  rw [mem_hochschildBimoduleCocycles_iff] at hf hg
-  have h := hochschildCupProduct_sub_smul_hochschildCupProduct (n := 1) f g rfl
-  rw [hf, hg] at h
-  simpa [add_comm] using h
-
-end Derivation
 
 section PartialDerivative
 

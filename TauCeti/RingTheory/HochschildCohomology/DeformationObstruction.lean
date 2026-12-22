@@ -13,7 +13,6 @@ import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Order.Monotone.Splice
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
 import Mathlib.Algebra.BigOperators.Group.Finset.Lemmas
-import Mathlib.Tactic.FinCases
 
 /-!
 # Obstructions to extending formal deformations of an algebra and `HH³(A, A)`

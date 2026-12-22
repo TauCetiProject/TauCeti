@@ -9,6 +9,10 @@ public import TauCeti.LinearAlgebra.Multilinear.Gerstenhaber
 public import TauCeti.RingTheory.HochschildCohomology.CupProduct
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Data.Nat.SeqBlock
 
 /-!
 # Graded commutativity of the cup product on Hochschild cohomology
@@ -39,6 +43,8 @@ in `f ∘ δg`, and the outer terms of `δf ∘ g` against those of `δ(f ∘ g)
 term of `δf ∘ g` for which `g` fills the first argument, and the last for which it fills the last,
 remain; they are `g ∪ f` and `f ∪ g`.
 
+Each of these cancellations is a separate lemma, and the homotopy formula is their sum.
+
 ## Main results
 
 * `TauCeti.hochschildCupProduct_sub_smul_hochschildCupProduct`: the homotopy formula for
@@ -46,6 +52,8 @@ remain; they are `g ∪ f` and `f ∪ g`.
 * `TauCeti.hochschildCupProduct_zero_zero_sub`: its case `p = q = 0`.
 * `TauCeti.hochschildCupProduct_sub_smul_mem_hochschildBimoduleCoboundaries`: for cocycles `f` and
   `g`, `g ∪ f - (-1)^{pq} f ∪ g` is a coboundary.
+* `TauCeti.hochschildCupProduct_one_one_add`: for cocycles `f` and `g` of degree one,
+  `f ∪ g + g ∪ f = -δ(f ∘ g)`.
 * `TauCeti.hochschildBimoduleCohomology.cup_comm`: the cup product on Hochschild cohomology is
   graded commutative.
 
@@ -63,38 +71,17 @@ open Finset
 
 namespace TauCeti
 
-section Sequence
-
-/-! ### Operations on sequences
-
-The two sides of the homotopy formula are compared on tuples that are initial segments of a
-sequence `s : ℕ → A`, where the positions of the arguments are natural numbers. Inserting the
-value of `g` and multiplying two neighbouring arguments both replace a block of entries of `s` by
-one entry, `TauCeti.replaceBlock`, and the lemmas of
-`TauCeti/LinearAlgebra/Graded/Insertion.lean` commute these replacements. -/
-
-/-- Splitting a double sum over `i ≤ p` and `k < p` by the position of `k` relative to `i`. -/
-private theorem sum_range_succ_sum_range {B : Type*} [AddCommGroup B] (c : ℕ → ℕ → B) (p : ℕ) :
-    ∑ i ∈ range (p + 1), ∑ k ∈ range p, c i k =
-      ∑ i ∈ range p, (∑ k ∈ range i, c (i + 1) k + c (i + 1) i + c i i +
-        ∑ t ∈ range (p - 1 - i), c i (i + 1 + t)) := by
-  have hsplit : ∀ i ∈ range (p + 1), ∑ k ∈ range p, c i k =
-      ∑ k ∈ range i, c i k + ∑ t ∈ range (p - i), c i (i + t) := fun i hi ↦ by
-    rw [← sum_range_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 hi))]
-  rw [sum_congr rfl hsplit, sum_add_distrib, sum_range_succ' (fun i ↦ ∑ k ∈ range i, c i k),
-    sum_range_succ (fun i ↦ ∑ t ∈ range (p - i), c i (i + t))]
-  simp only [range_zero, sum_empty, add_zero, Nat.sub_self, ← sum_add_distrib]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [sum_range_succ, show p - i = (p - 1 - i) + 1 by have := mem_range.1 hi; omega,
-    sum_range_succ']
-  simp only [add_zero, add_assoc, add_comm 1]
-  abel
-
-end Sequence
-
 section Homotopy
 
 variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {p q n : ℕ}
+
+/-! ### Cochains on sequences
+
+The two sides of the homotopy formula are compared on tuples that are initial segments of a
+sequence `s : ℕ → A` (`TauCeti.exists_eq_seqBlock`), where the positions of the arguments are
+natural numbers. Inserting the value of `g` and multiplying two neighbouring arguments both
+replace a block of entries of `s` by one entry, `TauCeti.replaceBlock`, and the lemmas of
+`TauCeti/LinearAlgebra/Graded/Insertion.lean` commute these replacements. -/
 
 /-- The coboundary on an initial segment of a sequence. -/
 private theorem hochschildBimoduleCoboundary_apply_seq (f : (Fin p → A) →ₘₗ[R] A) (s : ℕ → A) :
@@ -135,93 +122,189 @@ private theorem exists_linearMap_apply_replaceBlock (f : (Fin p → A) →ₘₗ
   simp only [replaceBlock_apply, Function.update_apply, Fin.ext_iff]
   split_ifs <;> first | rfl | omega
 
-/-- The terms of the homotopy formula in which the value of `g` is, or is about to be, the
-`i`-th argument of `f` cancel. -/
-private theorem homotopy_term (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
-    (h : p + q = n + 1) (s : ℕ → A) {i : ℕ} (hi : i < p) :
-    (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) 0 *
-          f fun j ↦ replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (j + 1)) +
-        (∑ k ∈ range i, (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (-1 : ℤ) ^ (k + 1) •
-            f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) k 2
-              (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) k *
-                replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (k + 1)) j) +
-          (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (-1 : ℤ) ^ (i + 1) •
-            f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) i 2
-              (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) i *
-                replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (i + 1)) j) +
-          (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (i + 1) •
-            f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) i 2
-              (replaceBlock s i q (g fun l ↦ s (i + l)) i *
-                replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1)) j) +
-          ∑ t ∈ range (p - 1 - i), (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (i + 1 + t + 1) •
-            f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) (i + 1 + t) 2
-              (replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t) *
-                replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t + 1)) j)) +
-        (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (p + 1) •
-          (f (fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) *
-            replaceBlock s i q (g fun l ↦ s (i + l)) p) +
-      (-1 : ℤ) ^ q • (s 0 * ((-1 : ℤ) ^ (i * (q + 1)) •
-            f fun j ↦ replaceBlock (fun j ↦ s (j + 1)) i q (g fun l ↦ s (i + l + 1)) j) +
-          ∑ k ∈ range n, (-1 : ℤ) ^ (k + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-            f (fun j ↦ replaceBlock (replaceBlock s k 2 (s k * s (k + 1))) i q
-              (g fun l ↦ replaceBlock s k 2 (s k * s (k + 1)) (i + l)) j) +
-          (-1 : ℤ) ^ (n + 1) • (((-1 : ℤ) ^ (i * (q + 1)) •
-            f fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) * s n) -
-        (-1 : ℤ) ^ (i * (q + 1 + 1)) •
-          f fun j ↦ replaceBlock s i (q + 1) (s (i + 0) * (g fun l ↦ s (i + (l + 1))) +
-            ∑ k ∈ range q, (-1 : ℤ) ^ (k + 1) •
-              g (fun l ↦ replaceBlock (fun l ↦ s (i + l)) k 2 (s (i + k) * s (i + (k + 1))) l) +
-              (-1 : ℤ) ^ (q + 1) • ((g fun l ↦ s (i + l)) * s (i + q))) j) = 0 := by
-  obtain ⟨φ, hφ⟩ := exists_linearMap_apply_replaceBlock (q := q) f hi s
-  obtain ⟨r, rfl⟩ : ∃ r, p = i + 1 + r := ⟨p - (i + 1), by omega⟩
-  obtain rfl : n = i + q + r := by omega
-  -- Split the sum over the product terms of `δ(f ∘ g)` into the products before, inside and after
-  -- the arguments of `g`.
-  rw [show i + 1 + r - 1 - i = r by omega, sum_range_add, sum_range_add]
-  have hbefore : ∀ k ∈ range i, (-1 : ℤ) ^ (k + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-      f (fun j ↦ replaceBlock (replaceBlock s k 2 (s k * s (k + 1))) i q
-        (g fun l ↦ replaceBlock s k 2 (s k * s (k + 1)) (i + l)) j) =
-        (-1 : ℤ) ^ (k + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-          f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) k 2
-            (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) k *
-              replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (k + 1)) j) := fun k hk ↦ by
-    rw [replaceBlock_two_replaceBlock_succ_of_lt _ (mem_range.1 hk)]
-    simp only [replaceBlock_two_add_of_lt _ (mem_range.1 hk)]
-  have hinside : ∀ m ∈ range q, (-1 : ℤ) ^ (i + m + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-      f (fun j ↦ replaceBlock (replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1))) i q
-        (g fun l ↦ replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1)) (i + l)) j) =
-        (-1 : ℤ) ^ (i + m + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-          φ (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) :=
-      fun m hm ↦ by
-        simp only [replaceBlock_replaceBlock_two_add _ (mem_range.1 hm), hφ,
-          replaceBlock_two_add_apply_add]
-  have hafter : ∀ t ∈ range r, (-1 : ℤ) ^ (i + q + t + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-      f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1))) i q
-        (g fun l ↦ replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)) (i + l)) j) =
-        (-1 : ℤ) ^ (i + q + t + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-          f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) (i + 1 + t) 2
-            (replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t) *
-              replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t + 1)) j) := fun t _ ↦ by
-    rw [replaceBlock_two_replaceBlock_add, replaceBlock_add_add_two]
-  rw [sum_congr rfl hbefore, sum_congr rfl hinside, sum_congr rfl hafter]
+/-- `f ∘ δg` on an initial segment of a sequence, split along the three groups of terms of `δg`:
+the first outer terms, the products of two neighbouring arguments of `g`, and the last outer
+terms. -/
+private theorem gerstenhaberComp_hochschildBimoduleCoboundary_apply_seq
+    (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A) (h : p + (q + 1) = n + 1 + 1)
+    (s : ℕ → A) :
+    f.gerstenhaberComp (hochschildBimoduleCoboundary R A A q g) h (fun j ↦ s j) =
+      ∑ i ∈ range p, (-1 : ℤ) ^ (i * (q + 2)) •
+          f (fun j ↦ replaceBlock s i (q + 1) (s i * g fun l ↦ s (i + (l + 1))) j) +
+        ∑ i ∈ range p, ∑ m ∈ range q, (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (m + 1) •
+          f (fun j ↦ replaceBlock s i (q + 1)
+            (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) j) +
+        ∑ i ∈ range p, (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (q + 1) •
+          f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j) := by
+  rw [gerstenhaberComp_apply_seq, ← sum_add_distrib, ← sum_add_distrib]
+  refine sum_congr rfl fun i hi ↦ ?_
+  obtain ⟨φ, hφ⟩ := exists_linearMap_apply_replaceBlock (q := q) f (mem_range.1 hi) s
+  simp only [hφ, hochschildBimoduleCoboundary_apply_seq g (fun l ↦ s (i + l)), add_zero,
+    _root_.map_add, map_sum, map_zsmul, smul_add, smul_sum]
+
+/-! ### The cancellations
+
+For cochains `f` and `g` of degrees `p` and `q` and a sequence `s`, write `xᵢ` for `s` with the
+block `(sᵢ, …, sᵢ₊q₋₁)` replaced by the value of `g` on it, so that
+`(f ∘ g)(s) = ∑_{i < p} (-1)^{i(q+1)} f(xᵢ)`. Each lemma below pairs a group of terms of
+`(δf ∘ g)(s) = ∑_{i ≤ p} (-1)^{i(q+1)} δf(xᵢ)` with a group of terms of `δ(f ∘ g)(s)` or of
+`(f ∘ δg)(s)`. -/
+
+/-- The first outer terms of `δf ∘ g`: the one in which `g` fills the first argument is `g ∪ f`,
+and the others cancel against the first outer term of `δ(f ∘ g)`. -/
+private theorem sum_first_outer (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
+    (h : p + q = n + 1) (s : ℕ → A) :
+    ∑ i ∈ range (p + 1), (-1 : ℤ) ^ (i * (q + 1)) •
+        (replaceBlock s i q (g fun l ↦ s (i + l)) 0 *
+          f fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) (j + 1)) =
+      hochschildCupProduct R A q p (n + 1) ((add_comm q p).trans h) g f (fun j ↦ s j) -
+        (-1 : ℤ) ^ q • (s 0 * f.gerstenhaberComp g h (fun j ↦ s (j + 1))) := by
+  have hfirst : hochschildCupProduct R A q p (n + 1) ((add_comm q p).trans h) g f (fun j ↦ s j) =
+      replaceBlock s 0 q (g fun l ↦ s (0 + l)) 0 *
+        f fun j ↦ replaceBlock s 0 q (g fun l ↦ s (0 + l)) (j + 1) := by
+    simp only [hochschildCupProduct_apply, replaceBlock_self, replaceBlock_zero_succ, zero_add,
+      Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd, add_comm q]
+  rw [sum_range_succ', hfirst, Nat.zero_mul, pow_zero, one_smul,
+    gerstenhaberComp_apply_seq f g h (fun j ↦ s (j + 1)), mul_sum, smul_sum, sub_eq_add_neg,
+    ← sum_neg_distrib, add_comm]
+  refine congrArg₂ (· + ·) rfl (sum_congr rfl fun i _ ↦ ?_)
+  -- The value of `g` is the `(i + 1)`-th argument, so the first argument is `s 0`.
   have hshift : (fun l : Fin q ↦ s (i + 1 + l)) = fun l : Fin q ↦ s (i + l + 1) :=
     funext fun l ↦ congrArg s (Nat.add_right_comm i 1 l)
-  have hlast : replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + r) = s (i + q + r) := by
-    rw [replaceBlock_of_gt _ _ _ _ (by omega), show i + 1 + r + q - 1 = i + q + r by omega]
-  rw [hlast]
-  simp only [replaceBlock_two_replaceBlock_succ_self, replaceBlock_two_replaceBlock_self]
-  simp only [hφ, hshift, replaceBlock_succ_succ, replaceBlock_of_lt _ _ _ _ (Nat.succ_pos i),
-    _root_.map_add, map_sum, map_zsmul, add_zero, ← add_assoc]
-  -- The remaining terms cancel in pairs, with signs that depend on the parities of `i`, `q`, `r`.
-  simp only [smul_add, smul_sub, smul_sum, mul_smul_comm, smul_mul_assoc, smul_smul]
-  have hsign (m : ℕ) : (-1 : ℤ) ^ m = 1 ∨ (-1 : ℤ) ^ m = -1 := neg_one_pow_eq_or ℤ m
-  rcases hsign i with hi' | hi' <;> rcases hsign q with hq | hq <;> rcases hsign r with hr | hr <;>
-    simp only [pow_add, pow_mul, pow_one, hi', hq, hr, one_pow, one_mul, mul_one, neg_mul, mul_neg,
-      neg_neg, neg_smul, one_smul, sum_neg_distrib] <;> abel
+  simp only [replaceBlock_of_lt _ _ _ _ (Nat.succ_pos i), replaceBlock_succ_succ, hshift,
+    mul_smul_comm]
+  module
 
-/-- Every tuple is an initial segment of a sequence. -/
-private theorem exists_seq (a : Fin n → A) : ∃ s : ℕ → A, a = fun j : Fin n ↦ s j :=
-  ⟨fun j ↦ if h : j < n then a ⟨j, h⟩ else 0, funext fun j ↦ by simp⟩
+/-- The last outer terms of `δf ∘ g`: the one in which `g` fills the last argument is
+`-(-1)^{pq} f ∪ g`, and the others cancel against the last outer term of `δ(f ∘ g)`. -/
+private theorem sum_last_outer (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
+    (h : p + q = n + 1) (s : ℕ → A) :
+    ∑ i ∈ range (p + 1), (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (p + 1) •
+        (f (fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) *
+          replaceBlock s i q (g fun l ↦ s (i + l)) p) =
+      -((-1 : ℤ) ^ (p * q) • hochschildCupProduct R A p q (n + 1) h f g (fun j ↦ s j)) -
+        (-1 : ℤ) ^ q • (-1 : ℤ) ^ (n + 1) • (f.gerstenhaberComp g h (fun j ↦ s j) * s n) := by
+  have hlast : hochschildCupProduct R A p q (n + 1) h f g (fun j ↦ s j) =
+      f (fun j ↦ replaceBlock s p q (g fun l ↦ s (p + l)) j) *
+        replaceBlock s p q (g fun l ↦ s (p + l)) p := by
+    simp only [hochschildCupProduct_apply, replaceBlock_self,
+      replaceBlock_of_lt _ _ _ _ (Fin.is_lt _), Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd]
+  have hsign : (-1 : ℤ) ^ (p * (q + 1)) * (-1 : ℤ) ^ (p + 1) = -(-1 : ℤ) ^ (p * q) := by
+    rw [mul_add_one, pow_add, pow_succ, mul_assoc, ← mul_assoc ((-1 : ℤ) ^ p), ← mul_pow]
+    simp
+  have h2 : (-1 : ℤ) ^ q * (-1) ^ q = 1 := pow_mul_pow_eq_one q (by norm_num)
+  rw [sum_range_succ, hlast, smul_smul, hsign, neg_smul, gerstenhaberComp_apply_seq, sum_mul,
+    smul_sum, smul_sum, add_comm, sub_eq_add_neg, ← sum_neg_distrib]
+  refine congrArg₂ (· + ·) rfl (sum_congr rfl fun i hi ↦ ?_)
+  -- The value of `g` is an argument before the last, so the last argument is `s n`.
+  rw [replaceBlock_of_gt _ _ _ _ (mem_range.1 hi), show p + q - 1 = n by omega,
+    show (n + 1 : ℕ) = p + q from h.symm, smul_mul_assoc]
+  linear_combination (norm := module) ((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ p * h2) •
+    (f (fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) * s n)
+
+/-- The products of two arguments before the value of `g` in `δf ∘ g` cancel against the same
+products in `δ(f ∘ g)`. -/
+private theorem sum_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A) (s : ℕ → A)
+    (i : ℕ) :
+    ∑ k ∈ range i, (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (-1 : ℤ) ^ (k + 1) •
+        f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) k 2
+          (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) k *
+            replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (k + 1)) j) =
+      -((-1 : ℤ) ^ q • ∑ k ∈ range i, (-1 : ℤ) ^ (k + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
+        f (fun j ↦ replaceBlock (replaceBlock s k 2 (s k * s (k + 1))) i q
+          (g fun l ↦ replaceBlock s k 2 (s k * s (k + 1)) (i + l)) j)) := by
+  rw [smul_sum, ← sum_neg_distrib]
+  refine sum_congr rfl fun k hk ↦ ?_
+  rw [replaceBlock_two_replaceBlock_succ_of_lt _ (mem_range.1 hk)]
+  simp only [replaceBlock_two_add_of_lt _ (mem_range.1 hk)]
+  module
+
+/-- The products of two arguments of `g` in `δ(f ∘ g)` cancel against the same products in
+`f ∘ δg`. -/
+private theorem sum_inside (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A) (s : ℕ → A)
+    (i : ℕ) :
+    ∑ m ∈ range q, (-1 : ℤ) ^ (i + m + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
+        f (fun j ↦ replaceBlock (replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1))) i q
+          (g fun l ↦ replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1)) (i + l)) j) =
+      ∑ m ∈ range q, (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (m + 1) •
+        f (fun j ↦ replaceBlock s i (q + 1)
+          (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) j) := by
+  refine sum_congr rfl fun m hm ↦ ?_
+  simp only [replaceBlock_replaceBlock_two_add _ (mem_range.1 hm), replaceBlock_two_add_apply_add]
+  module
+
+/-- The products of two arguments after the value of `g` in `δf ∘ g` cancel against the same
+products in `δ(f ∘ g)`. -/
+private theorem sum_after (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
+    (h : p + q = n + 1) (s : ℕ → A) (i : ℕ) :
+    ∑ t ∈ range (p - 1 - i), (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (i + 1 + t + 1) •
+        f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) (i + 1 + t) 2
+          (replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t) *
+            replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t + 1)) j) =
+      -((-1 : ℤ) ^ q • ∑ t ∈ range (n - i - q), (-1 : ℤ) ^ (i + q + t + 1) •
+        (-1 : ℤ) ^ (i * (q + 1)) •
+          f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)))
+            i q (g fun l ↦ replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1))
+              (i + l)) j)) := by
+  have h2 : (-1 : ℤ) ^ q * (-1) ^ q = 1 := pow_mul_pow_eq_one q (by norm_num)
+  rw [show n - i - q = p - 1 - i by omega, smul_sum, ← sum_neg_distrib]
+  refine sum_congr rfl fun t _ ↦ ?_
+  rw [replaceBlock_two_replaceBlock_add, replaceBlock_add_add_two]
+  linear_combination (norm := module) ((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ (i + t + 1) * h2) •
+    f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)))
+      i q (g fun l ↦ s (i + l)) j)
+
+/-- The product of the value of `g` with the argument before it in `δf ∘ g` cancels against the
+first outer term of `δg` in `f ∘ δg`. -/
+private theorem neighbour_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
+    (s : ℕ → A) (i : ℕ) :
+    (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (-1 : ℤ) ^ (i + 1) •
+        f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) i 2
+          (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) i *
+            replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (i + 1)) j) =
+      (-1 : ℤ) ^ q • (-1 : ℤ) ^ (i * (q + 2)) •
+        f (fun j ↦ replaceBlock s i (q + 1) (s i * g fun l ↦ s (i + (l + 1))) j) := by
+  have hshift : (fun l : Fin q ↦ s (i + 1 + l)) = fun l : Fin q ↦ s (i + (l + 1)) :=
+    funext fun l ↦ congrArg s (Nat.add_assoc i 1 l ▸ congrArg (i + ·) (Nat.add_comm 1 l))
+  rw [replaceBlock_two_replaceBlock_succ_self, hshift, smul_smul, smul_smul, ← pow_add,
+    ← pow_add, show (i + 1) * (q + 1) + (i + 1) = q + i * (q + 2) + 2 * 1 by ring, pow_add,
+    pow_mul, neg_one_sq, one_pow, mul_one]
+
+/-- The product of the value of `g` with the argument after it in `δf ∘ g` cancels against the
+last outer term of `δg` in `f ∘ δg`. -/
+private theorem neighbour_after (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
+    (s : ℕ → A) (i : ℕ) :
+    (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (i + 1) •
+        f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) i 2
+          (replaceBlock s i q (g fun l ↦ s (i + l)) i *
+            replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1)) j) =
+      (-1 : ℤ) ^ q • (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (q + 1) •
+        f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j) := by
+  have h2 : (-1 : ℤ) ^ q * (-1) ^ q = 1 := pow_mul_pow_eq_one q (by norm_num)
+  rw [replaceBlock_two_replaceBlock_self]
+  linear_combination (norm := module) (-((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ (i + 1)) * h2) •
+    f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j)
+
+/-- The products of two neighbouring arguments in `δf ∘ g` cancel against `δ(f ∘ g)` and `f ∘ δg`,
+except for those of the value of `g` with a neighbour, which are not in `δ(f ∘ g)`. -/
+private theorem sum_inner (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
+    (h : p + q = n + 1) (s : ℕ → A) :
+    ∑ i ∈ range (p + 1), (-1 : ℤ) ^ (i * (q + 1)) • ∑ k ∈ range p, (-1 : ℤ) ^ (k + 1) •
+        f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) k 2
+          (replaceBlock s i q (g fun l ↦ s (i + l)) k *
+            replaceBlock s i q (g fun l ↦ s (i + l)) (k + 1)) j) =
+      (-1 : ℤ) ^ q • (f.gerstenhaberComp (hochschildBimoduleCoboundary R A A q g)
+          (show p + (q + 1) = n + 1 + 1 by omega) (fun j ↦ s j) -
+        ∑ k ∈ range n, (-1 : ℤ) ^ (k + 1) •
+          f.gerstenhaberComp g h (fun j ↦ replaceBlock s k 2 (s k * s (k + 1)) j)) := by
+  rw [gerstenhaberComp_hochschildBimoduleCoboundary_apply_seq]
+  simp only [gerstenhaberComp_apply_seq, smul_sum]
+  rw [sum_comm (s := range n), sum_range_succ_sum_range, ← sum_add_distrib, ← sum_add_distrib,
+    ← sum_sub_distrib, smul_sum]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [sum_range_add_add _ (show i + q ≤ n by have := mem_range.1 hi; omega), sum_before,
+    neighbour_before, neighbour_after, sum_after f g h, sum_inside]
+  module
 
 /-- **Gerstenhaber's homotopy formula**: for a `p`-cochain `f` and a `q`-cochain `g` of an algebra
 `A` with coefficients in `A`, with `p + q ≥ 1`,
@@ -239,39 +322,13 @@ theorem hochschildCupProduct_sub_smul_hochschildCupProduct (f : (Fin p → A) �
         (-1 : ℤ) ^ q • (hochschildBimoduleCoboundary R A A n (f.gerstenhaberComp g h) -
           f.gerstenhaberComp (hochschildBimoduleCoboundary R A A q g) (by omega)) := by
   ext a
-  obtain ⟨s, rfl⟩ := exists_seq a
-  have hf (i : ℕ) :=
-    hochschildBimoduleCoboundary_apply_seq f (replaceBlock s i q (g fun l ↦ s (i + l)))
-  have hg (i : ℕ) := hochschildBimoduleCoboundary_apply_seq g (fun l ↦ s (i + l))
-  have hfg := gerstenhaberComp_apply_seq f g h (fun j ↦ s (j + 1))
-  have hfirst : hochschildCupProduct R A q p (n + 1) ((add_comm q p).trans h) g f (fun j ↦ s j) =
-      replaceBlock s 0 q (g fun l ↦ s (0 + l)) 0 *
-        f fun j ↦ replaceBlock s 0 q (g fun l ↦ s (0 + l)) (j + 1) := by
-    simp only [hochschildCupProduct_apply, replaceBlock_self, replaceBlock_zero_succ, zero_add,
-      Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd, add_comm q]
-  have hlast : hochschildCupProduct R A p q (n + 1) h f g (fun j ↦ s j) =
-      f (fun j ↦ replaceBlock s p q (g fun l ↦ s (p + l)) j) *
-        replaceBlock s p q (g fun l ↦ s (p + l)) p := by
-    simp only [hochschildCupProduct_apply, replaceBlock_self,
-      replaceBlock_of_lt _ _ _ _ (Fin.is_lt _), Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd]
-  have key := sum_eq_zero fun i (hi : i ∈ range p) ↦ homotopy_term f g h s (mem_range.1 hi)
-  rw [sub_apply, smul_apply, hfirst, hlast,
-    add_apply, smul_apply, sub_apply,
-    gerstenhaberComp_apply_seq, gerstenhaberComp_apply_seq,
-    hochschildBimoduleCoboundary_apply_seq, hfg]
-  simp only [hf, hg, gerstenhaberComp_apply_seq]
-  simp only [smul_add, smul_sub, sum_add_distrib, sum_sub_distrib, smul_sum, mul_sum, sum_mul]
-    at key ⊢
-  rw [sum_range_succ_sum_range, sum_range_succ', sum_range_succ (fun i ↦ (-1 : ℤ) ^ (i * (q + 1)) •
-    (-1 : ℤ) ^ (p + 1) • (f (fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) *
-            replaceBlock s i q (g fun l ↦ s (i + l)) p)), sum_comm (s := range n)]
-  simp only [sum_add_distrib]
-  have hsign : (-1 : ℤ) ^ (p * (q + 1)) * (-1 : ℤ) ^ (p + 1) = -(-1 : ℤ) ^ (p * q) := by
-    rw [mul_add_one, pow_add, pow_succ, mul_assoc, ← mul_assoc ((-1 : ℤ) ^ p), ← mul_pow]
-    simp
-  rw [smul_smul ((-1 : ℤ) ^ (p * (q + 1))), hsign, neg_smul, Nat.zero_mul, pow_zero, one_smul,
-    ← sub_eq_zero, ← neg_eq_zero, ← key]
-  abel
+  obtain ⟨s, rfl⟩ : ∃ s : ℕ → A, a = fun j : Fin _ ↦ s j :=
+    (exists_eq_seqBlock a).imp fun s hs ↦ hs.trans (funext fun j ↦ by rw [seqBlock_apply, zero_add])
+  rw [sub_apply, smul_apply, add_apply, smul_apply, sub_apply, gerstenhaberComp_apply_seq,
+    hochschildBimoduleCoboundary_apply_seq (f.gerstenhaberComp g h)]
+  simp only [hochschildBimoduleCoboundary_apply_seq f, smul_add, sum_add_distrib]
+  rw [sum_first_outer f g h, sum_last_outer f g h, sum_inner f g h]
+  module
 
 /-- The case `p = q = 0` of Gerstenhaber's homotopy formula, where `f ∘ g` and `f ∘ δg` are absent:
 `g ∪ f - f ∪ g = δf ∘ g` for degree-zero cochains `f` and `g`. -/
@@ -279,7 +336,8 @@ theorem hochschildCupProduct_zero_zero_sub (f g : (Fin 0 → A) →ₘₗ[R] A) 
     hochschildCupProduct R A 0 0 0 rfl g f - hochschildCupProduct R A 0 0 0 rfl f g =
       (hochschildBimoduleCoboundary R A A 0 f).gerstenhaberComp g rfl := by
   ext a
-  obtain ⟨s, rfl⟩ := exists_seq a
+  obtain ⟨s, rfl⟩ : ∃ s : ℕ → A, a = fun j : Fin _ ↦ s j :=
+    (exists_eq_seqBlock a).imp fun s hs ↦ hs.trans (funext fun j ↦ by rw [seqBlock_apply, zero_add])
   have hf := hochschildBimoduleCoboundary_apply_seq f (replaceBlock s 0 0 (g fun l ↦ s (0 + l)))
   have hz (φ : (Fin 0 → A) →ₘₗ[R] A) (u v : Fin 0 → A) : φ u = φ v :=
     congrArg φ (Subsingleton.elim u v)
@@ -311,6 +369,17 @@ theorem hochschildCupProduct_sub_smul_mem_hochschildBimoduleCoboundaries (h : p 
     rw [hochschildCupProduct_sub_smul_hochschildCupProduct, hf, hg, map_zsmul,
       MultilinearMap.gerstenhaberComp_zero_left, MultilinearMap.gerstenhaberComp_zero_right,
       zero_add, sub_zero]
+
+/-- **Graded commutativity in degree one**: for Hochschild cocycles `f` and `g` of degree one,
+that is, derivations of `A`, `f ∪ g + g ∪ f = -δ(f ∘ g)`. -/
+theorem hochschildCupProduct_one_one_add {f g : (Fin 1 → A) →ₘₗ[R] A}
+    (hf : f ∈ hochschildBimoduleCocycles R A A 1) (hg : g ∈ hochschildBimoduleCocycles R A A 1) :
+    hochschildCupProduct R A 1 1 2 rfl f g + hochschildCupProduct R A 1 1 2 rfl g f =
+      -hochschildBimoduleCoboundary R A A 1 (f.gerstenhaberComp g rfl) := by
+  rw [mem_hochschildBimoduleCocycles_iff] at hf hg
+  have h := hochschildCupProduct_sub_smul_hochschildCupProduct (n := 1) f g rfl
+  rw [hf, hg] at h
+  simpa [add_comm] using h
 
 end Homotopy
 
