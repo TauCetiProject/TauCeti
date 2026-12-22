@@ -216,6 +216,14 @@ theorem standardColDatum_mul_right (y : Matrix m b O) (t : Matrix b b O) :
       (χ t.det)⁻¹ * O.standardColDatum χ r (y.map Subtype.val) := by
   simp only [standardColDatum_map, ← Matrix.mul_assoc, det_mul, map_mul, _root_.mul_inv_rev]
 
+/-- The column datum of `r` at `P y` is the column datum of `r P` at `y`, for integral `P` and `y`
+of any shapes. -/
+theorem standardColDatum_mul_left {m' : Type*} [Fintype m'] (P : Matrix m m' O)
+    (y : Matrix m' b O) :
+    O.standardColDatum χ r ((P * y).map Subtype.val) =
+      O.standardColDatum χ (r * P) (y.map Subtype.val) := by
+  simp only [standardColDatum_map, Matrix.mul_assoc]
+
 variable {s} in
 omit [DecidableEq a] in
 /-- If `s v = 0` with `v` integral, the standard column datum of `s` is invariant under the shear
@@ -256,7 +264,6 @@ theorem standardRowDatum_one :
 
 omit s in
 /-- The column datum of the standard first rows takes value one on the standard first columns. -/
-@[simp high] -- No simp lemma reduces the product of these two blocks of the identity.
 theorem standardColDatum_one :
     O.standardColDatum χ ((1 : Matrix (b ⊕ a) (b ⊕ a) O).toRows₁)
       (((1 : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁).map Subtype.val) = 1 := by

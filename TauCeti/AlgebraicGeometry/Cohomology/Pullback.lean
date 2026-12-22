@@ -46,7 +46,10 @@ pullback of global sections in degree zero. For the base change `Y = X ×_R R'` 
 * `AlgebraicGeometry.Scheme.Hom.cohomologyZeroEquiv_cohomologyPullback`: the degree-zero case;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyZeroBaseLinearEquiv_cohomologyPullback`: its formula
   using the section identifications over the respective base rings;
-* `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_smul`: semilinearity over global functions.
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_smul`: semilinearity over global functions;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyPullback_base_smul` and
+  `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_base_smul`: semilinearity over the base
+  rings for a commuting square over `Spec R' ⟶ Spec R`, on the whole scheme and on opens.
 
 For an open subset `U` the analogous map is `Scheme.Hom.cohomologyOnPullback`, from
 `Hⁿ(U, M)` to `Hⁿ(g⁻¹ U, g^* M)`. It is semilinear over global functions, commutes with
@@ -210,6 +213,17 @@ theorem cohomologyPullback_smul (M : X.Modules) (n : ℕ) (r : Γ(X, ⊤)) (x : 
     ← Scheme.Modules.cohomologyMap_globalSectionsSmul_apply,
     g.cohomologyPullback_cohomologyMap, Scheme.Modules.pullback_map_globalSectionsSmul]
 
+/-- If `g` lies over the map of spectra induced by `φ : R →+* R'`, pullback on
+cohomology is semilinear over `φ` for the actions of the base rings. -/
+theorem cohomologyPullback_base_smul
+    {R R' : Type u} [CommRing R] [CommRing R'] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R'))]
+    {φ : R →+* R'}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of R')) ≫ Spec.map (CommRingCat.ofHom φ))
+    (M : X.Modules) (n : ℕ) (r : R) (x : Cohomology M n) :
+    g.cohomologyPullback M n (r • x) = φ r • g.cohomologyPullback M n x := by
+  rw [base_smul_cohomology, base_smul_cohomology, g.cohomologyPullback_smul,
+    appTop_baseRingToGlobalSections_of_comp_eq h]
+
 section Opens
 
 /-- Pullback `Hⁿ(U, M) ⟶ Hⁿ(g⁻¹ U, g^* M)` on the cohomology of an open subset. It is the
@@ -364,6 +378,17 @@ lemma cohomologyOnPullback_smul (M : X.Modules) (n : ℕ) (U : X.Opens)
   rw [Scheme.Modules.cohomologyOn_smul_def, Scheme.Modules.cohomologyOn_smul_def,
     ← ConcreteCategory.comp_apply, cohomologyOnMap_comp_cohomologyOnPullback,
     ConcreteCategory.comp_apply, Scheme.Modules.pullback_map_globalSectionsSmul]
+
+/-- If `g` lies over the map of spectra induced by `φ : R →+* R'`, pullback on
+the cohomology of an open is semilinear over `φ` for the actions of the base rings. -/
+theorem cohomologyOnPullback_base_smul
+    {R R' : Type u} [CommRing R] [CommRing R'] [X.Over (Spec (.of R))] [Y.Over (Spec (.of R'))]
+    {φ : R →+* R'}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of R')) ≫ Spec.map (CommRingCat.ofHom φ))
+    (M : X.Modules) (n : ℕ) (U : X.Opens) (r : R) (x : cohomologyOn M n U) :
+    g.cohomologyOnPullback M n U (r • x) = φ r • g.cohomologyOnPullback M n U x := by
+  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, g.cohomologyOnPullback_smul,
+    appTop_baseRingToGlobalSections_of_comp_eq h]
 
 /-- Pullback on the cohomology of an open as a semilinear map over global functions. -/
 def cohomologyOnPullbackSemilinear (M : X.Modules) (n : ℕ) (U : X.Opens) :

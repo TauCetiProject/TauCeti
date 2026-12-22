@@ -5,21 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Action
+public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.Topology.Algebra.MulAction
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
-import Mathlib.MeasureTheory.Measure.Continuity
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+import Mathlib.MeasureTheory.Integral.Lebesgue.Map
+import TauCeti.MeasureTheory.Measure.Continuity
 
 /-!
 # Frequent visits to compact families of translates
 
 Let a space `H` act continuously on `X`. Assume a weak maximal inequality for
-the sets `F n` in `H`. Given a compact set `C` in `X`, remove an exceptional
-set of arbitrarily small measure from `C`. For every remaining point, each
-window spends at most a prescribed fraction outside `V • C`. The compact
-set `V` depends on that fraction. The exceptional set does not.
+the sets `F n` in `H`. Let `C` be compact with `μ (Set.univ • C) < ∞`.
+Remove a set of arbitrarily small measure from `C`. For each remaining point,
+the measure of visits outside `V • C` is at most `r * m (F n)`. This bounds
+the fraction of time outside by `r` when `0 < m (F n) < ∞`. The compact set
+`V` can depend on `r`. The exceptional set is independent of `r`.
 
 ## References
 
@@ -31,7 +31,7 @@ set `V` depends on that fraction. The exceptional set does not.
 public section
 
 open Filter MeasureTheory Set
-open scoped Pointwise ENNReal
+open scoped Pointwise ENNReal Topology symmDiff
 
 namespace MeasureTheory
 
@@ -40,7 +40,7 @@ variable {H X ι : Type*} [MeasurableSpace H] [MeasurableSpace X] [SMul H X]
 
 /-- The weak maximal inequality for nonnegative functions gives the same bound for
 the measure of visits to a measurable set. -/
-theorem measure_maximal_ineq_of_lintegral [MeasurableSMul₂ H X]
+theorem measure_maximal_ineq_of_lintegral [MeasurableSMul H X]
     (h : ∀ {f : X → ℝ≥0∞}, Measurable f → ∀ r : ℝ≥0∞,
       r * μ {x | ∃ n, r * m (F n) < ∫⁻ u in F n, f (u • x) ∂m} ≤ D * ∫⁻ x, f x ∂μ)
     {A : Set X} (ha : MeasurableSet A) (r : ℝ≥0∞) :
@@ -50,23 +50,19 @@ theorem measure_maximal_ineq_of_lintegral [MeasurableSMul₂ H X]
   have hi (n : ι) (x : X) :
       (∫⁻ u in F n, A.indicator (fun _ ↦ (1 : ℝ≥0∞)) (u • x) ∂m) =
         m (F n ∩ (· • x) ⁻¹' A) := by
-    have hx : MeasurableSet ((fun u : H ↦ u • x) ⁻¹' A) :=
-      ha.preimage (measurable_id.smul_const x)
-    simp_rw [← Set.indicator_comp_right (fun u : H ↦ u • x)]
-    simp only [Function.comp_def]
-    rw [lintegral_indicator_const hx, one_mul,
-      Measure.restrict_apply hx, inter_comm]
+    rw [lintegral_indicator_const_comp (measurable_smul_const x) ha, one_mul,
+      Measure.restrict_apply (ha.preimage (measurable_smul_const x)), inter_comm]
   simpa only [hi, lintegral_indicator_const ha, one_mul] using hb
 
 variable [TopologicalSpace H] [SigmaCompactSpace H]
   [TopologicalSpace X] [T2Space X] [OpensMeasurableSpace X]
-  [ContinuousSMul H X] [IsFiniteMeasure μ] {C : Set X}
+  [ContinuousSMul H X] {C : Set X}
 
-variable (hD : D ≠ ∞)
+variable (hfin : μ ((Set.univ : Set H) • C) ≠ ∞) (hD : D ≠ ∞)
   (hmax : ∀ {A : Set X}, MeasurableSet A → ∀ r : ℝ≥0∞,
     r * μ {x | ∃ n, r * m (F n) < m (F n ∩ (· • x) ⁻¹' A)} ≤ D * μ A)
 
-include hD hmax
+include hD hmax hfin
 
 private theorem exists_compact_translates (hc : IsCompact C) {r δ : ℝ≥0∞}
     (hr : 0 < r) (hd : 0 < δ) :
@@ -74,21 +70,20 @@ private theorem exists_compact_translates (hc : IsCompact C) {r δ : ℝ≥0∞}
       m (F n ∩ (· • x) ⁻¹' (V • C)ᶜ) ≤ r * m (F n) := by
   let K := compactCovering H
   let A : ℕ → Set X := fun i ↦ (⋃ j, K j • C) \ K i • C
-  have hmeas (i) : MeasurableSet (A i) := (MeasurableSet.iUnion
-    fun j ↦ ((isCompact_compactCovering H j).smul_set hc).measurableSet).diff
-      ((isCompact_compactCovering H i).smul_set hc).measurableSet
-  have ha : Antitone A := fun _ _ hij ↦ sdiff_subset_sdiff_right (smul_subset_smul
-    (compactCovering_subset H hij) Subset.rfl)
-  have he : ⋂ i, A i = ∅ := by
-    unfold A
-    rw [← Set.sdiff_iUnion, Set.sdiff_self]
-  have hsmall : ⨅ i, D * μ (A i) < r * δ := by
-    rw [← ENNReal.mul_iInf (fun he ↦ (hD he).elim),
-      ← ha.measure_iInter (fun i ↦ (hmeas i).nullMeasurableSet)
-        ⟨0, measure_ne_top μ _⟩, he, measure_empty, mul_zero]
-    exact ENNReal.mul_pos hr.ne' hd.ne'
-  obtain ⟨i, hi⟩ := iInf_lt_iff.mp hsmall
-  have hb := hmax (hmeas i) r
+  have hm (i) : MeasurableSet (K i • C) :=
+    ((isCompact_compactCovering H i).smul_set hc).measurableSet
+  have hmono : Monotone (fun i ↦ K i • C) := fun _ _ hij ↦
+    smul_subset_smul (compactCovering_subset H hij) Subset.rfl
+  have hμ : μ (⋃ i, K i • C) ≠ ∞ :=
+    measure_ne_top_of_subset (iUnion_subset fun i ↦
+      smul_subset_smul (subset_univ (K i)) Subset.rfl) hfin
+  have ht : Tendsto (fun i ↦ μ (A i)) atTop (𝓝 0) := by
+    simpa only [symmDiff_of_le (Set.subset_iUnion (fun i ↦ K i • C) _)] using
+      TauCeti.tendsto_measure_symmDiff_iUnion_of_monotone hm hmono hμ
+  have hs := ENNReal.Tendsto.const_mul ht (.inr hD)
+  rw [mul_zero] at hs
+  obtain ⟨i, hi⟩ := (hs.eventually_lt_const (ENNReal.mul_pos hr.ne' hd.ne')).exists
+  have hb := hmax ((MeasurableSet.iUnion hm).diff (hm i)) r
   let S := {x | ∃ n, r * m (F n) < m (F n ∩ (· • x) ⁻¹' A i)}
   have hS : μ S < δ := by
     by_contra! hle
@@ -102,14 +97,15 @@ private theorem exists_compact_translates (hc : IsCompact C) {r δ : ℝ≥0∞}
 
 /-- Assume a weak maximal inequality with finite constant for the windows `F n`.
 For each `ε > 0`, choose `Q ⊆ C` with `μ (C \ Q) < ε`, independently
-of `r`. For each `r > 0`, a compact `V` bounds the fraction of each window spent
-outside `V • C` by `r` for every point of `Q` and every index. -/
+of `r`. For each `r > 0`, choose a compact `V` so that visits outside `V • C`
+have measure at most `r * m (F n)` for each point of `Q`. This bounds the fraction
+of visits outside by `r` when `0 < m (F n) < ∞`. -/
 theorem exists_uniform_visits_of_maximal_ineq (hc : IsCompact C) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ Q ⊆ C, μ (C \ Q) < ε ∧ ∀ r : ℝ≥0∞, 0 < r →
       ∃ V : Set H, IsCompact V ∧ ∀ x ∈ Q, ∀ n,
         m (F n ∩ (· • x) ⁻¹' (V • C)ᶜ) ≤ r * m (F n) := by
   obtain ⟨δ, hd, hsum⟩ := ENNReal.exists_pos_sum_of_countable' hε ℕ
-  choose V S hv hs he using fun i : ℕ ↦ exists_compact_translates hD hmax hc
+  choose V S hv hs he using fun i : ℕ ↦ exists_compact_translates hfin hD hmax hc
     (ENNReal.inv_pos.mpr (ENNReal.natCast_ne_top i)) (hd i)
   refine ⟨C \ ⋃ i, S i, sdiff_subset, ?_, fun r hr ↦ ?_⟩
   · rw [Set.sdiff_sdiff_right_self]
