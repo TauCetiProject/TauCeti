@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
@@ -18,6 +19,7 @@ public import Mathlib.RingTheory.TensorProduct.Finite
 public import Mathlib.RingTheory.Localization.BaseChange
 public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
@@ -72,6 +74,11 @@ extension of scalars carries flat (faithfully flat) modules to flat (faithfully 
 when its adjoint `S ⊗[R] M → N` is bijective; in that case the adjoint morphism of modules is an
 isomorphism
 (`ModuleCat.isIso_extendRestrictScalarsAdj_homEquiv_symm_of_isBaseChange`).
+
+Restriction of scalars is exact, so it commutes with homology, and on homology classes the
+comparison sends the class of a cycle to the class of the same element in the restricted complex
+(`HomologicalComplex.homologyMap_restrictScalars_homologyπ`, stated after a further chain map out of
+the restricted complex).
 
 Extension of scalars along `f : R →+* S` of the free module `ι →₀ R` is the free module
 `ι →₀ S`, by `s ⊗ c ↦ s • f(c)` (`ModuleCat.extendScalarsFinsuppIso`).
@@ -978,5 +985,35 @@ theorem homologyTensorIso_hom_naturality {K L : HomologicalComplex (ModuleCat.{w
     ShortComplex.mapHomologyIso_inv_naturality ((shortComplexFunctor _ _ i).map f) F
   rw [homologyTensorIso_hom, homologyTensorIso_hom, Category.assoc, ← h₁,
     ModuleCat.extendScalarsAlgebraMapIso_inv_naturality_assoc]
+
+variable {R : Type u} {T : Type v} [Ring R] [Ring T] (f : R →+* T)
+
+/-- **Restriction of scalars on homology classes.** Restriction of scalars along `f : R →+* T` is
+exact, so it commutes with homology, and the class of a cycle `z` of a complex `K` of `T`-modules
+goes to the class of `z` in the restricted complex. Followed by the map on homology induced by a
+chain map `e` out of the restricted complex, it goes to the class of any cycle `w` whose underlying
+element is the image of `z` under `e`. -/
+theorem homologyMap_restrictScalars_homologyπ (K : HomologicalComplex (ModuleCat.{w} T) c)
+    {L : HomologicalComplex (ModuleCat.{w} R) c}
+    (e : ((ModuleCat.restrictScalars.{w} f).mapHomologicalComplex c).obj K ⟶ L) (i : ι)
+    (z : K.cycles i) (w : L.cycles i) (h : L.iCycles i w = e.f i (K.iCycles i z)) :
+    homologyMap e i
+        (((ModuleCat.restrictScalars.{w} f).mapHomologicalComplexCompHomologyFunctorIso c i).inv.app
+          K (K.homologyπ i z)) =
+      L.homologyπ i w := by
+  let F := ModuleCat.restrictScalars.{w} f
+  -- The cycle `z`, as a cycle of the restricted complex.
+  let z' := ((K.sc i).mapCyclesIso F).inv z
+  have hz' : ((F.mapHomologicalComplex c).obj K).iCycles i z' = K.iCycles i z :=
+    (ConcreteCategory.congr_hom ((K.sc i).mapCyclesIso_hom_iCycles F).symm z').trans
+      (congrArg (F.map (K.sc i).iCycles) (((K.sc i).mapCyclesIso F).inv_hom_id_apply z))
+  -- The class of `z` goes to the class of `z'`, which `e` sends to the class of the image of `z'`
+  -- under `e`, and that image is `w` because both have the same underlying element.
+  refine (congrArg (homologyMap e i)
+    (Functor.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_apply
+      F c i K z)).trans <| (ConcreteCategory.congr_hom (homologyπ_naturality e i) z').trans
+    (congrArg (L.homologyπ i) (moduleCat_iCycles_injective L i
+      ((moduleCat_iCycles_cyclesMap_apply (φ := e) (z := z')).trans
+        ((congrArg (e.f i) hz').trans h.symm))))
 
 end HomologicalComplex
