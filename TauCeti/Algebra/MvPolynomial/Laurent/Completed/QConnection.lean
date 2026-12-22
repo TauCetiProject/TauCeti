@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.QCalculus.Framing.Connection
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import TauCeti.RingTheory.PowerSeries.Adic.Module
-import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
 # Flat `q`-connections on the completed torus
@@ -49,6 +48,9 @@ Over the Laurent ring `A⟦h⟧[x_i^{±1}]` the operators `Γ_i` form a modified
 ## Main results
 
 * `TauCeti.LaurentRing.X_smul_qDeriv_C_single`: `h ∇_i x^m = (q ^ m_i - 1) x^(m - e_i)`.
+* `TauCeti.LaurentRing.completedFraming_qDeriv_C_single_eq_iff`: this equation characterizes
+  `∇_i x^m`.
+* `TauCeti.LaurentRing.completedFraming_shift_apply`: `Γ_i m = m + h x_i ∇_i m`.
 * `TauCeti.LaurentRing.isCongruentShift_completedFraming_iff`: congruence modulo `h x_i` is
   congruence modulo `h`.
 * `TauCeti.LaurentRing.toModifiedQConnection_nabla`: `x_i⁻¹ (Γ_i - id) = h ∇_i`.
@@ -180,17 +182,35 @@ theorem X_smul_qDeriv_C_single (i : K) (m : K →₀ ℤ) (r : A) :
   dsimp only
   rw [val_completedUnitX, mul_smul_comm, ← smul_mul_assoc, h, mul_smul_comm, hx, sub_smul, one_smul]
 
+/-- The `q`-derivative of a monomial is characterized by
+`h ∇_i x^m = (q ^ m_i - 1) x^(m - e_i)`: since `h` is regular, `∇_i x^m = [m_i]_q x^(m - e_i)` for
+every integer exponent `m`, where `[n]_q = (q ^ n - 1) / h`. -/
+theorem completedFraming_qDeriv_C_single_eq_iff {i : K} {m : K →₀ ℤ} {r : A}
+    {f : (LaurentRing A K)⟦X⟧} :
+    (completedFraming A K).qDeriv i (PowerSeries.C (single m r)) = f ↔
+      (PowerSeries.X : A⟦X⟧) • f = (((completedParam A ^ m i : A⟦X⟧ˣ) : A⟦X⟧) - 1) •
+        PowerSeries.C (single (m - Finsupp.single i 1) r) := by
+  rw [← X_smul_qDeriv_C_single, eq_comm,
+    (PowerSeries.isSMulRegular_X_of_flat A (LaurentRing A K) _).eq_iff]
+
 /-! ### Flat `q`-connections and semilinear operators -/
 
 variable {M : Type*} [AddCommGroup M] [Module A⟦X⟧ M] [Module (LaurentRing A K)⟦X⟧ M]
   [IsScalarTower A⟦X⟧ (LaurentRing A K)⟦X⟧ M]
 
 /-- Multiplication by `(q - 1) x_i` on a module is multiplication by `x_i` followed by `h`. -/
-private theorem smul_coord_smul (i : K) (m : M) :
+theorem completedFraming_smul_coord_smul (i : K) (m : M) :
     (((1 + PowerSeries.X : A⟦X⟧) - 1) • (completedFraming A K).coord i) • m =
       (PowerSeries.X : A⟦X⟧) • (completedUnitX i : (LaurentRing A K)⟦X⟧ˣ) • m := by
   rw [add_sub_cancel_left, smul_assoc, completedFraming_coord, ← val_completedUnitX,
     Units.smul_def]
+
+/-- The shift operators of a flat `q`-connection on the completed torus are
+`Γ_i m = m + h x_i ∇_i m`. -/
+theorem completedFraming_shift_apply (C : QConnection (completedFraming A K) M) (i : K) (m : M) :
+    C.shift i m =
+      m + (PowerSeries.X : A⟦X⟧) • (completedUnitX i : (LaurentRing A K)⟦X⟧ˣ) • C.nabla i m := by
+  rw [C.shift_apply, completedFraming_smul_coord_smul]
 
 /-- If `h` is regular on a module, then so is every `(q - 1) x_i`, since `x_i` is a unit. -/
 theorem isSMulRegular_smul_completedFraming_coord
@@ -198,7 +218,7 @@ theorem isSMulRegular_smul_completedFraming_coord
     IsSMulRegular M
       (((1 + PowerSeries.X : A⟦X⟧) - 1) • (completedFraming A K).coord i) := fun m n h ↦ by
   dsimp only at h
-  rw [smul_coord_smul, smul_coord_smul] at h
+  rw [completedFraming_smul_coord_smul, completedFraming_smul_coord_smul] at h
   exact smul_left_cancel _ (hM h)
 
 /-- For the completed torus, a family of semilinear automorphisms is a congruent family of shifts if
@@ -211,9 +231,10 @@ theorem isCongruentShift_completedFraming_iff
         ∀ i m, ∃ n : M, (PowerSeries.X : A⟦X⟧) • n = Γ i m - m := by
   refine ⟨fun h ↦ ⟨h.comm, fun i m ↦ ?_⟩, fun h ↦ ⟨h.1, fun i m ↦ ?_⟩⟩
   · obtain ⟨n, hn⟩ := h.exists_smul_eq i m
-    exact ⟨completedUnitX i • n, by rw [← smul_coord_smul, hn]⟩
+    exact ⟨completedUnitX i • n, by rw [← completedFraming_smul_coord_smul, hn]⟩
   · obtain ⟨n, hn⟩ := h.2 i m
-    exact ⟨(completedUnitX i)⁻¹ • n, by rw [smul_coord_smul, smul_inv_smul, hn]⟩
+    exact ⟨(completedUnitX i)⁻¹ • n, by
+      rw [completedFraming_smul_coord_smul, smul_inv_smul, hn]⟩
 
 omit [IsScalarTower A⟦X⟧ (LaurentRing A K)⟦X⟧ M] [Module (LaurentRing A K)⟦X⟧ M] in
 /-- Since `q - 1 = h`, a derived `h`-complete module is derived `(q - 1)`-complete. -/
@@ -302,8 +323,9 @@ theorem toModifiedQConnection_gamma (C : QConnection (completedFraming A K) M) (
 theorem toModifiedQConnection_nabla [IsScalarTower A⟦X⟧ (LaurentRing A⟦X⟧ K) M]
     (C : QConnection (completedFraming A K) M) (i : K) (m : M) :
     (toModifiedQConnection hc hL C).nabla i m = (PowerSeries.X : A⟦X⟧) • C.nabla i m := by
-  rw [ModifiedQConnection.nabla_eq_iff, toModifiedQConnection_gamma, ← C.smul_coord_smul_nabla,
-    smul_coord_smul, hL, toCompleted_X, smul_comm, Units.smul_def, val_completedUnitX]
+  have h := C.inv_smul_shift_sub (s := i) (completedUnitX i) (by simp) m
+  rw [add_sub_cancel_left, inv_smul_eq_iff, Units.smul_def, val_completedUnitX] at h
+  rw [ModifiedQConnection.nabla_eq_iff, toModifiedQConnection_gamma, hL, toCompleted_X, h]
 
 end Modified
 
@@ -314,13 +336,11 @@ example (i : K) :
     (completedFraming A K).qDeriv i (PowerSeries.C (single (-Finsupp.single i 1) 1)) =
       -(((completedParam A)⁻¹ : A⟦X⟧ˣ) : A⟦X⟧) •
         PowerSeries.C (single (-Finsupp.single i 2) 1) := by
-  apply PowerSeries.isSMulRegular_X_of_flat A (LaurentRing A K)
   have h : (((completedParam A)⁻¹ : A⟦X⟧ˣ) : A⟦X⟧) - 1 =
       PowerSeries.X * -(((completedParam A)⁻¹ : A⟦X⟧ˣ) : A⟦X⟧) := by
     linear_combination (completedParam A).mul_inv -
       (((completedParam A)⁻¹ : A⟦X⟧ˣ) : A⟦X⟧) * val_completedParam (A := A)
-  dsimp only
-  rw [X_smul_qDeriv_C_single, smul_smul, ← h, ← neg_add', ← Finsupp.single_add]
+  rw [completedFraming_qDeriv_C_single_eq_iff, smul_smul, ← h, ← neg_add', ← Finsupp.single_add]
   simp
 
 /-- The congruence modulo `h` is a condition: over `ℚ` in one coordinate, `Γ = 2 σ` is an invertible

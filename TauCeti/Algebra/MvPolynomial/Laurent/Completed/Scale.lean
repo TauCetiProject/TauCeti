@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.Scale
+public import TauCeti.RingTheory.PowerSeries.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
-import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Evaluation
 
 /-!
@@ -101,11 +100,6 @@ theorem toCompleted_single (m : K →₀ ℤ) (r : A⟦X⟧) :
   simp only [aeval_single, one_smul] at hm
   simp [toCompleted, aeval_single, ← hm]
 
-private theorem C_smul_C_single (m : K →₀ ℤ) (r : A) :
-    (PowerSeries.C r : A⟦X⟧) • PowerSeries.C (single m 1 : LaurentRing A K) =
-      PowerSeries.C (single m r) := by
-  simp [Algebra.smul_def, ← map_mul]
-
 /-- The canonical map sends a Laurent polynomial whose coefficients are constant series to the
 constant series on it. -/
 @[simp]
@@ -114,7 +108,7 @@ theorem toCompleted_mapRingHom_C (f : LaurentRing A K) :
   induction f using AddMonoidAlgebra.induction_linear with
   | zero => simp
   | add f g hf hg => simp only [map_add, hf, hg]
-  | single m r => rw [mapRingHom_single, toCompleted_single, C_smul_C_single]
+  | single m r => simp
 
 /-- An `A⟦h⟧`-algebra endomorphism of the power series over a Laurent ring is determined by its
 values on the coordinates. No continuity is assumed. -/
@@ -142,7 +136,7 @@ private def completedScaleHom (u : K → A⟦X⟧ˣ) :
   { φ with
     commutes' := RingHom.congr_fun <| show φ.comp (algebraMap A⟦X⟧ _) = algebraMap A⟦X⟧ _ from
       PowerSeries.ringHom_ext_of_mem (I := .span {PowerSeries.X})
-        (RingHom.ext fun a ↦ by simp [φ, C_smul_C_single])
+        (RingHom.ext fun a ↦ by simp [φ])
         (by simp [φ]) (by simp [φ]) }
 
 private theorem completedScaleHom_C_X (u : K → A⟦X⟧ˣ) (i : K) :
