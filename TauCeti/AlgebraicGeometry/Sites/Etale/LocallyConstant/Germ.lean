@@ -16,7 +16,7 @@ import TauCeti.CategoryTheory.Sites.LocallyBijective
 Let `F` be an étale sheaf of `Λ`-modules on `S`, let `u : X ⟶ S` be étale, and let `φ` be a linear
 map from a module `M` to the sections of `F` over `X`. If at every geometric point of `S` and every
 lift of it to `X` the germs of the sections `φ m` run bijectively through the stalk of `F`, then
-`φ` identifies the restriction of `F` to `X` with the constant sheaf on `M`
+the restriction of `F` to `X` is isomorphic to the constant sheaf on `M`
 (`AlgebraicGeometry.Scheme.nonempty_smallEtalePullback_iso_constantSheaf_of_bijective_germ`). If
 moreover `u` is surjective, `F` is locally constant with value `M`
 (`CategoryTheory.Sheaf.IsLocallyConstantIn.of_bijective_germ`).

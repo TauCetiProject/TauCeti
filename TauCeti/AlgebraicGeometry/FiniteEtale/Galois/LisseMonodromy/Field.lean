@@ -37,7 +37,7 @@ variable (K Ω : Type u) [Field K] [Field Ω] [Algebra K Ω] [IsSepClosed Ω] [I
 `Spec Ω ⟶ Spec K` of `σ ∈ Gal(Ω/K)` acts on the stalk of a locally constant sheaf of finite modules
 as `σ` does, through the automorphism `Spec σ` of the geometric point. -/
 theorem monodromyRepresentation_toAutContinuousMulEquiv
-    (F : LocallyConstantModuleSheaf (Spec (.of K)) Λ) (σ : Gal(Ω/K))
+    (F : FiniteLocallyConstantModuleSheaf (Spec (.of K)) Λ) (σ : Gal(Ω/K))
     (a : (etaleStalk Λ (Spec.map (CommRingCat.ofHom (algebraMap K Ω)))).obj F.obj) :
     monodromyRepresentation _ F (toAutContinuousMulEquiv _ Gal(Ω/K) σ) a =
       (galoisStalkMap K Ω (ModuleCat.{u} Λ) σ).app F.obj a := by

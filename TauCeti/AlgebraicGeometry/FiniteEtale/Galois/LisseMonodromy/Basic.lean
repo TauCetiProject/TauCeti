@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.LocallyConstantSheaf
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FiniteLocallyConstantSheaf
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Forget
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 import TauCeti.AlgebraicGeometry.Sites.Etale.GermExt
@@ -17,7 +17,7 @@ public import TauCeti.RepresentationTheory.Smooth.Category
 
 Let `Λ` be a ring, `S` a scheme and `x` a geometric point of `S`. This file studies the étale
 sheaves of `Λ`-modules on `S` which are locally constant with finite values
-(`TauCeti.FiniteEtaleScheme.LocallyConstantModuleSheaf`). For a finite ring `Λ` these are the
+(`TauCeti.FiniteEtaleScheme.FiniteLocallyConstantModuleSheaf`). For a finite ring `Λ` these are the
 finite lisse sheaves (`CategoryTheory.Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse`).
 
 An étale path from `x` to `y` identifies the stalks at `x` and `y` of such a sheaf, `Λ`-linearly:
@@ -69,13 +69,13 @@ variable (S : Scheme.{u}) (Λ : Type u) [Ring Λ]
 values: étale locally they are constant sheaves on modules with finitely many elements. When `Λ`
 is finite these are the finite lisse sheaves
 (`CategoryTheory.Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse`). -/
-abbrev LocallyConstantModuleSheaf : Type (u + 1) :=
+abbrev FiniteLocallyConstantModuleSheaf : Type (u + 1) :=
   ObjectProperty.FullSubcategory (Sheaf.IsLocallyConstantIn (Scheme.smallEtaleTopology S)
     (fun M : ModuleCat.{u} Λ ↦ Finite M))
 
 /-- The sheaf of sets underlying a sheaf of modules locally constant with finite values. -/
 noncomputable abbrev forgetModule :
-    LocallyConstantModuleSheaf S Λ ⥤ LocallyConstantSheaf S :=
+    FiniteLocallyConstantModuleSheaf S Λ ⥤ FiniteLocallyConstantSheaf S :=
   ObjectProperty.lift _
     (ObjectProperty.ι _ ⋙ sheafCompose (Scheme.smallEtaleTopology S)
       (CategoryTheory.forget (ModuleCat.{u} Λ)))
@@ -88,36 +88,37 @@ variable {S Λ} {Ω : Type u} [Field Ω] [IsSepClosed Ω] {x : Spec (.of Ω) ⟶
 
 /-- The stalk of the sheaf of sets underlying a sheaf of modules is the set underlying its stalk. -/
 noncomputable def forgetModuleStalkEquiv (x : Spec (.of Ω) ⟶ S)
-    (F : LocallyConstantModuleSheaf S Λ) :
-    (etaleStalk Λ x).obj F.obj ≃ (locallyConstantStalk x).obj ((forgetModule S Λ).obj F) :=
+    (F : FiniteLocallyConstantModuleSheaf S Λ) :
+    (etaleStalk Λ x).obj F.obj ≃ (finiteLocallyConstantStalk x).obj ((forgetModule S Λ).obj F) :=
   ((etaleStalkCompForgetIso Λ x).app F.obj).toEquiv
 
 /-- `forgetModuleStalkEquiv` sends the germ of a section over any étale `S`-scheme to the germ of
 the same section of the underlying sheaf of sets. -/
-theorem forgetModuleStalkEquiv_toPresheafFiber (F : LocallyConstantModuleSheaf S Λ) (U : S.Etale)
-    (u : (Scheme.pointSmallEtale x).fiber.obj U) (s : F.obj.obj.obj (op U)) :
+theorem forgetModuleStalkEquiv_toPresheafFiber (F : FiniteLocallyConstantModuleSheaf S Λ)
+    (U : S.Etale) (u : (Scheme.pointSmallEtale x).fiber.obj U) (s : F.obj.obj.obj (op U)) :
     forgetModuleStalkEquiv x F ((Scheme.pointSmallEtale x).toPresheafFiber U u F.obj.obj s) =
       (Scheme.pointSmallEtale x).toPresheafFiber U u ((forgetModule S Λ).obj F).obj.obj s :=
   ConcreteCategory.congr_hom (toPresheafFiber_etaleStalkCompForgetIso_hom_app x F.obj U u) s
 
 /-- `forgetModuleStalkEquiv` sends the germ of a section to the germ of the same section of the
 underlying sheaf of sets. -/
-theorem forgetModuleStalkEquiv_germ (F : LocallyConstantModuleSheaf S Λ) {X : FiniteEtaleScheme S}
-    (p : (fiber x).obj X) (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
+theorem forgetModuleStalkEquiv_germ (F : FiniteLocallyConstantModuleSheaf S Λ)
+    {X : FiniteEtaleScheme S} (p : (fiber x).obj X) (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
     forgetModuleStalkEquiv x F (germ x p F.obj s) =
       germ x p ((forgetModule S Λ).obj F).obj s :=
   forgetModuleStalkEquiv_toPresheafFiber F _ _ s
 
 /-- `forgetModuleStalkEquiv` is natural. -/
-theorem forgetModuleStalkEquiv_naturality {F G : LocallyConstantModuleSheaf S Λ} (φ : F ⟶ G)
+theorem forgetModuleStalkEquiv_naturality {F G : FiniteLocallyConstantModuleSheaf S Λ} (φ : F ⟶ G)
     (a : (etaleStalk Λ x).obj F.obj) :
     forgetModuleStalkEquiv x G ((etaleStalk Λ x).map φ.hom a) =
-      (locallyConstantStalk x).map ((forgetModule S Λ).map φ) (forgetModuleStalkEquiv x F a) :=
+      (finiteLocallyConstantStalk x).map ((forgetModule S Λ).map φ)
+        (forgetModuleStalkEquiv x F a) :=
   ConcreteCategory.congr_hom ((etaleStalkCompForgetIso Λ x).hom.naturality φ.hom) a
 
 /-- Every element of a stalk of a locally constant sheaf of finite modules is the germ of a section
 over a finite étale `S`-scheme. -/
-theorem exists_module_germ_eq (F : LocallyConstantModuleSheaf S Λ)
+theorem exists_module_germ_eq (F : FiniteLocallyConstantModuleSheaf S Λ)
     (a : (etaleStalk Λ x).obj F.obj) :
     ∃ (X : FiniteEtaleScheme S) (p : (fiber x).obj X)
       (s : F.obj.obj.obj (op ((toEtale S).obj X))), germ x p F.obj s = a := by
@@ -127,7 +128,7 @@ theorem exists_module_germ_eq (F : LocallyConstantModuleSheaf S Λ)
 
 /-- Two elements of a stalk of a locally constant sheaf of finite modules are germs, at the same
 point, of sections over the same finite étale `S`-scheme. -/
-theorem exists_module_germ_eq₂ (F : LocallyConstantModuleSheaf S Λ)
+theorem exists_module_germ_eq₂ (F : FiniteLocallyConstantModuleSheaf S Λ)
     (a b : (etaleStalk Λ x).obj F.obj) :
     ∃ (X : FiniteEtaleScheme S) (p : (fiber x).obj X)
       (s t : F.obj.obj.obj (op ((toEtale S).obj X))),
@@ -142,13 +143,13 @@ section Path
 
 variable {Ω' : Type u} [Field Ω'] [IsSepClosed Ω'] {y : Spec (.of Ω') ⟶ S}
 
-private noncomputable def pathEquiv (γ : EtalePath x y) (F : LocallyConstantModuleSheaf S Λ) :
+private noncomputable def pathEquiv (γ : EtalePath x y) (F : FiniteLocallyConstantModuleSheaf S Λ) :
     (etaleStalk Λ x).obj F.obj ≃ (etaleStalk Λ y).obj F.obj :=
   (forgetModuleStalkEquiv x F).trans
     (((stalkPathIso γ).app ((forgetModule S Λ).obj F)).toEquiv.trans
       (forgetModuleStalkEquiv y F).symm)
 
-private theorem pathEquiv_germ (γ : EtalePath x y) (F : LocallyConstantModuleSheaf S Λ)
+private theorem pathEquiv_germ (γ : EtalePath x y) (F : FiniteLocallyConstantModuleSheaf S Λ)
     {X : FiniteEtaleScheme S} (p : (fiber x).obj X)
     (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
     pathEquiv γ F (germ x p F.obj s) = germ y (γ.hom.app X p) F.obj s := by
@@ -161,7 +162,8 @@ private theorem pathEquiv_germ (γ : EtalePath x y) (F : LocallyConstantModuleSh
 /-- **Transport of stalks of modules along an étale path.** An étale path `γ` from `x` to `y`
 identifies the stalks at `x` and `y` of a locally constant sheaf of finite `Λ`-modules,
 `Λ`-linearly. -/
-noncomputable def stalkPathLinearEquiv (γ : EtalePath x y) (F : LocallyConstantModuleSheaf S Λ) :
+noncomputable def stalkPathLinearEquiv (γ : EtalePath x y)
+    (F : FiniteLocallyConstantModuleSheaf S Λ) :
     (etaleStalk Λ x).obj F.obj ≃ₗ[Λ] (etaleStalk Λ y).obj F.obj where
   __ := pathEquiv γ F
   map_add' a b := by
@@ -176,7 +178,7 @@ noncomputable def stalkPathLinearEquiv (γ : EtalePath x y) (F : LocallyConstant
 /-- **Transport along a path moves germs.** The transport along `γ` of the germ at `p` of a section
 over a finite étale `S`-scheme `X` is its germ at the image of `p` under `γ`. -/
 @[simp]
-theorem stalkPathLinearEquiv_germ (γ : EtalePath x y) (F : LocallyConstantModuleSheaf S Λ)
+theorem stalkPathLinearEquiv_germ (γ : EtalePath x y) (F : FiniteLocallyConstantModuleSheaf S Λ)
     {X : FiniteEtaleScheme S} (p : (fiber x).obj X)
     (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
     stalkPathLinearEquiv γ F (germ x p F.obj s) = germ y (γ.hom.app X p) F.obj s :=
@@ -185,14 +187,14 @@ theorem stalkPathLinearEquiv_germ (γ : EtalePath x y) (F : LocallyConstantModul
 /-- On underlying sets, transport of stalks of modules is transport of stalks of the underlying
 sheaves of sets. -/
 theorem forgetModuleStalkEquiv_stalkPathLinearEquiv (γ : EtalePath x y)
-    (F : LocallyConstantModuleSheaf S Λ) (a : (etaleStalk Λ x).obj F.obj) :
+    (F : FiniteLocallyConstantModuleSheaf S Λ) (a : (etaleStalk Λ x).obj F.obj) :
     forgetModuleStalkEquiv y F (stalkPathLinearEquiv γ F a) =
       (stalkPathIso γ).hom.app ((forgetModule S Λ).obj F) (forgetModuleStalkEquiv x F a) :=
   (forgetModuleStalkEquiv y F).apply_symm_apply _
 
 /-- Transport along a path is natural in the sheaf. -/
 theorem stalkPathLinearEquiv_naturality (γ : EtalePath x y)
-    {F G : LocallyConstantModuleSheaf S Λ} (φ : F ⟶ G) (a : (etaleStalk Λ x).obj F.obj) :
+    {F G : FiniteLocallyConstantModuleSheaf S Λ} (φ : F ⟶ G) (a : (etaleStalk Λ x).obj F.obj) :
     stalkPathLinearEquiv γ G ((etaleStalk Λ x).map φ.hom a) =
       (etaleStalk Λ y).map φ.hom (stalkPathLinearEquiv γ F a) := by
   obtain ⟨X, p, s, rfl⟩ := exists_module_germ_eq F a
@@ -202,7 +204,7 @@ theorem stalkPathLinearEquiv_naturality (γ : EtalePath x y)
 
 /-- Transport along the constant path is the identity. -/
 @[simp]
-theorem stalkPathLinearEquiv_refl (F : LocallyConstantModuleSheaf S Λ) :
+theorem stalkPathLinearEquiv_refl (F : FiniteLocallyConstantModuleSheaf S Λ) :
     stalkPathLinearEquiv (Iso.refl (fiber x)) F = LinearEquiv.refl _ _ := by
   ext a
   obtain ⟨X, p, s, rfl⟩ := exists_module_germ_eq F a
@@ -211,7 +213,7 @@ theorem stalkPathLinearEquiv_refl (F : LocallyConstantModuleSheaf S Λ) :
 /-- Transport along a composite path is the composite of the transports. -/
 theorem stalkPathLinearEquiv_trans {Ω'' : Type u} [Field Ω''] [IsSepClosed Ω'']
     {z : Spec (.of Ω'') ⟶ S} (γ : EtalePath x y) (δ : EtalePath y z)
-    (F : LocallyConstantModuleSheaf S Λ) :
+    (F : FiniteLocallyConstantModuleSheaf S Λ) :
     stalkPathLinearEquiv (γ ≪≫ δ) F =
       (stalkPathLinearEquiv γ F).trans (stalkPathLinearEquiv δ F) := by
   ext a
@@ -225,7 +227,7 @@ section Representation
 variable (x) in
 /-- **The monodromy representation.** The étale fundamental group at `x` acts linearly on the stalk
 at `x` of a locally constant sheaf of finite `Λ`-modules, by transport along loops. -/
-noncomputable def monodromyRepresentation (F : LocallyConstantModuleSheaf S Λ) :
+noncomputable def monodromyRepresentation (F : FiniteLocallyConstantModuleSheaf S Λ) :
     Representation Λ (EtaleFundamentalGroup x) ((etaleStalk Λ x).obj F.obj) where
   toFun σ := (stalkPathLinearEquiv σ.asIso F).toLinearMap
   map_one' := LinearMap.ext fun a ↦ by simp [Aut.one_asIso]
@@ -233,7 +235,7 @@ noncomputable def monodromyRepresentation (F : LocallyConstantModuleSheaf S Λ) 
     simp [Aut.mul_asIso, stalkPathLinearEquiv_trans]
 
 /-- The monodromy representation is transport of stalks along loops. -/
-theorem monodromyRepresentation_apply (F : LocallyConstantModuleSheaf S Λ)
+theorem monodromyRepresentation_apply (F : FiniteLocallyConstantModuleSheaf S Λ)
     (σ : EtaleFundamentalGroup x) (a : (etaleStalk Λ x).obj F.obj) :
     monodromyRepresentation x F σ a = stalkPathLinearEquiv σ.asIso F a :=
   (rfl)
@@ -241,7 +243,7 @@ theorem monodromyRepresentation_apply (F : LocallyConstantModuleSheaf S Λ)
 /-- **Monodromy moves germs.** An element `σ` of the étale fundamental group sends the germ at `p`
 of a section over a finite étale `S`-scheme `X` to its germ at `σ • p`. -/
 @[simp]
-theorem monodromyRepresentation_germ (F : LocallyConstantModuleSheaf S Λ)
+theorem monodromyRepresentation_germ (F : FiniteLocallyConstantModuleSheaf S Λ)
     (σ : EtaleFundamentalGroup x) {X : FiniteEtaleScheme S} (p : (fiber x).obj X)
     (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
     monodromyRepresentation x F σ (germ x p F.obj s) = germ x (σ • p) F.obj s :=
@@ -249,30 +251,30 @@ theorem monodromyRepresentation_germ (F : LocallyConstantModuleSheaf S Λ)
 
 /-- On underlying sets, the monodromy representation is the monodromy action on the stalk of the
 underlying sheaf of sets. -/
-theorem forgetModuleStalkEquiv_monodromyRepresentation (F : LocallyConstantModuleSheaf S Λ)
+theorem forgetModuleStalkEquiv_monodromyRepresentation (F : FiniteLocallyConstantModuleSheaf S Λ)
     (σ : EtaleFundamentalGroup x) (a : (etaleStalk Λ x).obj F.obj) :
     forgetModuleStalkEquiv x F (monodromyRepresentation x F σ a) =
       σ • forgetModuleStalkEquiv x F a :=
   forgetModuleStalkEquiv_stalkPathLinearEquiv σ.asIso F a
 
 /-- Morphisms of locally constant sheaves of finite modules induce equivariant maps of stalks. -/
-theorem etaleStalk_map_monodromyRepresentation {F G : LocallyConstantModuleSheaf S Λ} (φ : F ⟶ G)
-    (σ : EtaleFundamentalGroup x) (a : (etaleStalk Λ x).obj F.obj) :
+theorem etaleStalk_map_monodromyRepresentation {F G : FiniteLocallyConstantModuleSheaf S Λ}
+    (φ : F ⟶ G) (σ : EtaleFundamentalGroup x) (a : (etaleStalk Λ x).obj F.obj) :
     (etaleStalk Λ x).map φ.hom (monodromyRepresentation x F σ a) =
       monodromyRepresentation x G σ ((etaleStalk Λ x).map φ.hom a) :=
   (stalkPathLinearEquiv_naturality σ.asIso φ a).symm
 
 /-- The monodromy representation is continuous: the stabilizers of its vectors are open. -/
-instance isSmooth_monodromyRepresentation (F : LocallyConstantModuleSheaf S Λ) :
+instance isSmooth_monodromyRepresentation (F : FiniteLocallyConstantModuleSheaf S Λ) :
     (monodromyRepresentation x F).IsSmooth where
   isOpen_stabilizer a := by
     refine Subgroup.isOpen_mono (fun σ hσ ↦ ?_)
-      (isOpen_stabilizer_locallyConstantStalk _ (forgetModuleStalkEquiv x F a))
+      (isOpen_stabilizer_finiteLocallyConstantStalk _ (forgetModuleStalkEquiv x F a))
     exact (forgetModuleStalkEquiv x F).injective
       ((forgetModuleStalkEquiv_monodromyRepresentation F σ a).trans hσ)
 
 /-- The stalks of a locally constant sheaf of finite modules are finite. -/
-instance finite_etaleStalk (F : LocallyConstantModuleSheaf S Λ) :
+instance finite_etaleStalk (F : FiniteLocallyConstantModuleSheaf S Λ) :
     Finite ((etaleStalk Λ x).obj F.obj) :=
   .of_equiv _ (forgetModuleStalkEquiv x F).symm
 
@@ -280,7 +282,7 @@ instance finite_etaleStalk (F : LocallyConstantModuleSheaf S Λ) :
 representation at `x` with the monodromy representation at `y`, restricted along conjugation by
 `γ`. -/
 theorem stalkPathLinearEquiv_monodromyRepresentation {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
-    {y : Spec (.of Ω') ⟶ S} (γ : EtalePath x y) (F : LocallyConstantModuleSheaf S Λ)
+    {y : Spec (.of Ω') ⟶ S} (γ : EtalePath x y) (F : FiniteLocallyConstantModuleSheaf S Λ)
     (σ : EtaleFundamentalGroup x) (a : (etaleStalk Λ x).obj F.obj) :
     stalkPathLinearEquiv γ F (monodromyRepresentation x F σ a) =
       monodromyRepresentation y F (γ.continuousConjAut σ) (stalkPathLinearEquiv γ F a) := by
@@ -301,7 +303,7 @@ variable (Λ x) in
 /-- **The monodromy functor.** A locally constant sheaf of finite `Λ`-modules goes to its stalk at
 `x` with the action of the étale fundamental group. -/
 @[expose] noncomputable def lisseMonodromy :
-    LocallyConstantModuleSheaf S Λ ⥤ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) where
+    FiniteLocallyConstantModuleSheaf S Λ ⥤ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) where
   obj F := ⟨SmoothRep.of (monodromyRepresentation x F), finite_etaleStalk F⟩
   map φ := ObjectProperty.homMk <| ObjectProperty.homMk <| Rep.ofHom
     ⟨((etaleStalk Λ x).map φ.hom).hom, fun σ ↦ LinearMap.ext fun a ↦
@@ -315,14 +317,14 @@ variable (Λ x) in
 
 /-- The underlying representation of `lisseMonodromy Λ x` is the monodromy representation. -/
 @[simp]
-theorem lisseMonodromy_obj_obj_obj (F : LocallyConstantModuleSheaf S Λ) :
+theorem lisseMonodromy_obj_obj_obj (F : FiniteLocallyConstantModuleSheaf S Λ) :
     ((lisseMonodromy Λ x).obj F).obj.obj = Rep.of (monodromyRepresentation x F) :=
   (rfl)
 
 /-- On morphisms, `lisseMonodromy Λ x` is the map of stalks at `x`. -/
 @[simp]
-theorem lisseMonodromy_map_hom_hom_hom_apply {F G : LocallyConstantModuleSheaf S Λ} (φ : F ⟶ G)
-    (a : (etaleStalk Λ x).obj F.obj) :
+theorem lisseMonodromy_map_hom_hom_hom_apply {F G : FiniteLocallyConstantModuleSheaf S Λ}
+    (φ : F ⟶ G) (a : (etaleStalk Λ x).obj F.obj) :
     ((lisseMonodromy Λ x).map φ).hom.hom.hom a = (etaleStalk Λ x).map φ.hom a :=
   (rfl)
 
@@ -332,7 +334,7 @@ variable [ConnectedSpace S]
 by its map of stalks at `x`. -/
 instance faithful_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Faithful where
   map_injective {F G φ ψ} h := by
-    refine (forgetModule S Λ).map_injective ((locallyConstantStalk x).map_injective ?_)
+    refine (forgetModule S Λ).map_injective ((finiteLocallyConstantStalk x).map_injective ?_)
     ext a
     obtain ⟨a, rfl⟩ := (forgetModuleStalkEquiv x F).surjective a
     refine (forgetModuleStalkEquiv_naturality φ a).symm.trans
@@ -340,7 +342,7 @@ instance faithful_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Faithful where
     exact congrArg _ (congr(($h).hom.hom.hom a))
 
 /-- A morphism of the underlying sheaves of sets, on sections. -/
-private noncomputable def sectionMap {F G : LocallyConstantModuleSheaf S Λ}
+private noncomputable def sectionMap {F G : FiniteLocallyConstantModuleSheaf S Λ}
     (ψ : (forgetModule S Λ).obj F ⟶ (forgetModule S Λ).obj G) (U : S.Etale) :
     F.obj.obj.obj (op U) → G.obj.obj.obj (op U) :=
   fun s ↦ ψ.hom.hom.app (op U) s
@@ -348,10 +350,10 @@ private noncomputable def sectionMap {F G : LocallyConstantModuleSheaf S Λ}
 /-- Over a connected scheme, a morphism of the underlying sheaves of sets of locally constant
 sheaves of finite modules is linear on sections if its map of stalks at one point is linear:
 transport along paths shows that it is linear on all stalks. -/
-private theorem isLinearMap_app_of_isLinearMap_stalk {F G : LocallyConstantModuleSheaf S Λ}
+private theorem isLinearMap_app_of_isLinearMap_stalk {F G : FiniteLocallyConstantModuleSheaf S Λ}
     (ψ : (forgetModule S Λ).obj F ⟶ (forgetModule S Λ).obj G)
     (f : (etaleStalk Λ x).obj F.obj →ₗ[Λ] (etaleStalk Λ x).obj G.obj)
-    (hf : ∀ a, (locallyConstantStalk x).map ψ (forgetModuleStalkEquiv x F a) =
+    (hf : ∀ a, (finiteLocallyConstantStalk x).map ψ (forgetModuleStalkEquiv x F a) =
       forgetModuleStalkEquiv x G (f a)) (U : S.Etale) :
     IsLinearMap Λ (sectionMap ψ U) := by
   -- At every geometric point `y`, the map `ψ` induces a linear map of stalks: `f`, transported
@@ -376,7 +378,7 @@ private theorem isLinearMap_app_of_isLinearMap_stalk {F G : LocallyConstantModul
     rw [forgetModuleStalkEquiv_toPresheafFiber]
     -- `ψ` commutes with germs at `u`, ...
     refine ((Scheme.pointSmallEtale y).toPresheafFiber_naturality_apply ψ.hom.hom U u s).symm.trans
-      ((congrArg ((locallyConstantStalk y).map ψ) hs).trans ?_)
+      ((congrArg ((finiteLocallyConstantStalk y).map ψ) hs).trans ?_)
     -- ... and with transport along `γ`.
     exact (ConcreteCategory.congr_hom ((stalkPathIso γ).hom.naturality ψ) _).symm
   constructor
@@ -402,7 +404,7 @@ instance full_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Full where
         f₀ (monodromyRepresentation x F σ a) = monodromyRepresentation x G σ (f₀ a) :=
       LinearMap.congr_fun (f.hom.hom.hom.isIntertwining' σ) a
     -- The map of underlying sheaves of sets.
-    obtain ⟨ψ, hψ⟩ := exists_locallyConstantStalk_map_eq (x := x)
+    obtain ⟨ψ, hψ⟩ := exists_finiteLocallyConstantStalk_map_eq (x := x)
       (F := (forgetModule S Λ).obj F) (G := (forgetModule S Λ).obj G)
       (fun a ↦ forgetModuleStalkEquiv x G (f₀ ((forgetModuleStalkEquiv x F).symm a)))
       fun σ a ↦ by
@@ -410,7 +412,7 @@ instance full_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Full where
         rw [← forgetModuleStalkEquiv_monodromyRepresentation, Equiv.symm_apply_apply,
           Equiv.symm_apply_apply, hf₀, forgetModuleStalkEquiv_monodromyRepresentation]
     have hψ' (a : (etaleStalk Λ x).obj F.obj) :
-        (locallyConstantStalk x).map ψ (forgetModuleStalkEquiv x F a) =
+        (finiteLocallyConstantStalk x).map ψ (forgetModuleStalkEquiv x F a) =
           forgetModuleStalkEquiv x G (f₀ a) := by rw [hψ, Equiv.symm_apply_apply]
     let φ : F ⟶ G := ObjectProperty.homMk ⟨
       { app U := ModuleCat.ofHom (isLinearMap_app_of_isLinearMap_stalk ψ f₀ hψ' U.unop).mk'

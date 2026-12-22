@@ -40,7 +40,7 @@ noncomputable def conjLoop : EtaleFundamentalGroup complexPoint :=
   toAutContinuousMulEquiv (fiber complexPoint) Gal(ℂ/ℝ) conjAe
 
 /-- The quadratic local system, as a locally constant sheaf with finite values. -/
-noncomputable abbrev quadraticSheaf : LocallyConstantModuleSheaf (Spec (.of ℝ)) (ZMod 3) :=
+noncomputable abbrev quadraticSheaf : FiniteLocallyConstantModuleSheaf (Spec (.of ℝ)) (ZMod 3) :=
   ⟨quadraticLocalSystem,
     Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.2 isFiniteLisse_quadraticLocalSystem⟩
 

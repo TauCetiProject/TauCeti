@@ -33,7 +33,7 @@ variable {S : Scheme.{u}} {Λ : Type u} [Ring Λ] {Ω : Type u} [Field Ω] [IsSe
 
 /-- Monodromy fixes the germs of sections over a finite étale scheme whose geometric fibre has at
 most one point, for instance of global sections. -/
-theorem monodromyRepresentation_germ_of_subsingleton (F : LocallyConstantModuleSheaf S Λ)
+theorem monodromyRepresentation_germ_of_subsingleton (F : FiniteLocallyConstantModuleSheaf S Λ)
     (σ : EtaleFundamentalGroup x) {X : FiniteEtaleScheme S} [Subsingleton ((fiber x).obj X)]
     (p : (fiber x).obj X) (s : F.obj.obj.obj (op ((toEtale S).obj X))) :
     monodromyRepresentation x F σ (germ x p F.obj s) = germ x p F.obj s := by
@@ -43,7 +43,7 @@ variable (S) in
 /-- The constant étale sheaf on a finite `Λ`-module `M`, as a locally constant sheaf with finite
 values. -/
 noncomputable def constantModuleSheaf (M : ModuleCat.{u} Λ) [hM : Finite M] :
-    LocallyConstantModuleSheaf S Λ :=
+    FiniteLocallyConstantModuleSheaf S Λ :=
   ⟨(constantSheaf (Scheme.smallEtaleTopology S) (ModuleCat.{u} Λ)).obj M,
     Sheaf.isLocallyConstantIn_constantSheaf hM⟩
 
