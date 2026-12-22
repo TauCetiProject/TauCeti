@@ -75,8 +75,16 @@ private theorem forall_lt_exists_mem_range_ratCast :
 private theorem forall_lt_exists_mem_preimage_range_ratCast :
     ∀ a b : Icc (0 : ℝ) 1, a < b →
       ∃ d ∈ ((↑) : Icc (0 : ℝ) 1 → ℝ) ⁻¹' range ((↑) : ℚ → ℝ), a < d ∧ d < b := fun a b hab ↦
-  let ⟨q, haq, hqb⟩ := exists_rat_btwn (show (a : ℝ) < b from hab)
-  ⟨⟨q, a.property.1.trans haq.le, hqb.le.trans b.property.2⟩, mem_range_self q, haq, hqb⟩
+  let ⟨q, haq, hqb⟩ := exists_rat_btwn (Subtype.coe_lt_coe.2 hab)
+  ⟨⟨q, a.property.1.trans haq.le, hqb.le.trans b.property.2⟩, mem_range_self q,
+    Subtype.coe_lt_coe.1 haq, Subtype.coe_lt_coe.1 hqb⟩
+
+/-- A dense subset of a densely ordered space with an order-closed topology is order-dense. -/
+private theorem forall_lt_exists_mem_of_dense [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [DenselyOrdered α] {D : Set α} (hD : Dense D) :
+    ∀ a b : α, a < b → ∃ d ∈ D, a < d ∧ d < b := fun _ _ hab ↦
+  let ⟨d, hd, hd'⟩ := hD.exists_between hab
+  ⟨d, hd, mem_Ioo.1 hd'⟩
 
 /-! ### The interval -/
 
@@ -116,9 +124,7 @@ theorem nonempty_homeomorph_unitInterval_of_separableSpace [CompleteLinearOrder 
     [DenselyOrdered α] [OrderTopology α] [TopologicalSpace.SeparableSpace α] :
     Nonempty (α ≃ₜ unitInterval) :=
   let ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
-  nonempty_homeomorph_unitInterval hD fun _ _ hab ↦
-    let ⟨d, hd, hd'⟩ := hDd.exists_between hab
-    ⟨d, hd, hd'⟩
+  nonempty_homeomorph_unitInterval hD (forall_lt_exists_mem_of_dense hDd)
 
 /-- **The arc among ordered spaces.** A nontrivial linear order with its order topology that is
 compact, connected and separable is homeomorphic to the unit interval. Preconnectedness suffices,
@@ -129,9 +135,7 @@ theorem nonempty_homeomorph_unitInterval_of_compactSpace [LinearOrder α] [Nontr
   have := denselyOrdered_of_preconnectedSpace (X := α)
   obtain ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
   obtain ⟨e⟩ := nonempty_orderIso_Icc_of_isLUB (fun _ ↦ exists_isLUB_of_compactSpace) hD
-    fun _ _ hab ↦
-      let ⟨d, hd, hd'⟩ := hDd.exists_between hab
-      ⟨d, hd, hd'⟩
+    (forall_lt_exists_mem_of_dense hDd)
   exact ⟨e.toHomeomorph⟩
 
 end Interval
@@ -179,9 +183,7 @@ theorem nonempty_homeomorph_real_of_separableSpace [ConditionallyCompleteLinearO
     [NoMinOrder α] [NoMaxOrder α] [DenselyOrdered α] [OrderTopology α]
     [TopologicalSpace.SeparableSpace α] : Nonempty (α ≃ₜ ℝ) :=
   let ⟨_, hD, hDd⟩ := TopologicalSpace.exists_countable_dense α
-  nonempty_homeomorph_real hD fun _ _ hab ↦
-    let ⟨d, hd, hd'⟩ := hDd.exists_between hab
-    ⟨d, hd, hd'⟩
+  nonempty_homeomorph_real hD (forall_lt_exists_mem_of_dense hDd)
 
 end Line
 
