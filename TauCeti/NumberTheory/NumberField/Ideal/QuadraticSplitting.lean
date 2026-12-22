@@ -12,6 +12,7 @@ import Mathlib.RingTheory.IntegralClosure.IntegralRestrict
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.RamificationInertia.Splitting
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.IntegralClosure.IntegralRestrict
 
 /-!
 # Splitting of primes in a relative quadratic extension
@@ -51,17 +52,6 @@ namespace Ideal
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
 
-/-- The trace from `𝓞 L` to `𝓞 K` maps the extension `v 𝓞 L` of an ideal `v` of `𝓞 K` into `v`. -/
-private theorem intTrace_mem_of_mem_map {v : Ideal (𝓞 K)} {x : 𝓞 L}
-    (hx : x ∈ v.map (algebraMap (𝓞 K) (𝓞 L))) : Algebra.intTrace (𝓞 K) (𝓞 L) x ∈ v := by
-  have hx' : x ∈ (v.map (algebraMap (𝓞 K) (𝓞 L))).restrictScalars (𝓞 K) := hx
-  rw [← smul_top_eq_map] at hx'
-  refine Submodule.smul_induction_on hx' (fun r hr n _ ↦ ?_) fun _ _ h₁ h₂ ↦ ?_
-  · rw [map_smul, smul_eq_mul]
-    exact v.mul_mem_right _ hr
-  · rw [map_add]
-    exact add_mem h₁ h₂
-
 /-- If `δ² = d` with `δ ∉ K` and `c² ≡ d` modulo `v`, with `2c ∉ v`, then `v 𝓞 L + (δ + c)` is a
 proper ideal: otherwise `δ - c` lies in `v 𝓞 L`, and its trace `-2c` in `v`. -/
 private theorem map_sup_span_add_ne_top (hKL : finrank K L = 2) {δ : 𝓞 L} {d : 𝓞 K}
@@ -90,7 +80,7 @@ private theorem map_sup_span_add_ne_top (hKL : finrank K L = 2) {δ : 𝓞 L} {d
       ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply (𝓞 K) K L,
       Algebra.trace_algebraMap, hKL]
     simp [two_mul]
-  exact h2c (neg_mem_iff.mp (htr ▸ intTrace_mem_of_mem_map hmem))
+  exact h2c (neg_mem_iff.mp (htr ▸ Algebra.intTrace_mem_of_mem_map hmem))
 
 omit [NumberField K] [NumberField L] in
 /-- A maximal ideal of `𝓞 L` containing `v 𝓞 L` lies over the maximal ideal `v`. -/

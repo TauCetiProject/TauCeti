@@ -272,10 +272,9 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
       α_sq finrank_maximalRealSubfield_E (hN ▸ h.isUnramifiedIn)
   have : v.IsMaximal := h.isMaximal
   -- A prime `q ≠ p` does not lie in `v`, which lies over `p`.
-  have hq {q : ℕ} (hq : q.Prime) (hpq : p ≠ q) : ((q : ℤ) : 𝓞 E⁺) ∉ v := by
-    rw [intCast_mem_iff_of_absNorm_eq hN, ZMod.intCast_zmod_eq_zero_iff_dvd,
-      Int.natCast_dvd_natCast, Nat.prime_dvd_prime_iff_eq hp.out hq]
-    exact hpq
+  have hq {q : ℕ} (hq : q.Prime) (hpq : p ≠ q) : (q : 𝓞 E⁺) ∉ v :=
+    natCast_notMem_of_coprime_absNorm h.isMaximal.ne_top
+      (hN ▸ (Nat.coprime_primes hq hp.out).mpr hpq.symm)
   have h2 : (2 : 𝓞 E⁺) ∉ v := by simpa using hq Nat.prime_two hp2
   have h7 : (7 : 𝓞 E⁺) ∉ v := by simpa using hq (by norm_num) hp7
   rw [ncard_primesOver_eq_finrank_iff_isSquare_quotientMk
