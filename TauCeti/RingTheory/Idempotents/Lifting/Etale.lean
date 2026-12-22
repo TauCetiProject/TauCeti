@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Polynomial.UniversalFactorizationRing
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RingTheory.Etale.FieldPoint
 import TauCeti.RingTheory.Idempotents.Polynomial
+import TauCeti.RingTheory.Polynomial.Monic.Roots
 
 /-!
 # Lifting idempotents along étale neighbourhoods
@@ -105,13 +106,11 @@ theorem exists_etale_isIdempotentElem_map_eq_one_tmul {a : R} (ha : IsIntegral A
   refine ⟨B, _, _, ‹_›, φ, aeval x (s * u'), ?_, ?_⟩
   · have h : s * u' * (s * u') = s * u' - s * t * f.map (algebraMap A B) := by
       rw [hfac]; linear_combination (s * u') * hst
-    rw [IsIdempotentElem, ← map_mul, h, map_sub, map_mul (aeval x) (s * t), hx, mul_zero, sub_zero]
+    rw [IsIdempotentElem, ← map_mul, h]
+    simp [hx]
   · refine (hmap _).trans (hK.aeval_eq_self ?_ ?_)
-    · rw [Polynomial.map_mul, hφ hu', eval_mul,
-        eval_zero_map (ι : P.ResidueField →+* K) u, hu₀.eq_zero, map_zero, mul_zero]
-    · rw [eq_sub_of_add_eq hst, Polynomial.map_sub, Polynomial.map_one, Polynomial.map_mul, hφ hw',
-        eval_sub, eval_one, eval_mul, eval_one_map (ι : P.ResidueField →+* K) w, hw₁.eq_zero,
-        map_zero, mul_zero, sub_zero]
+    · simp [hφ hu', hu₀.eq_zero]
+    · simp [eq_sub_of_add_eq hst, hφ hw', hw₁.eq_zero]
 
 variable {k : Type*} [Field k] [Algebra A k] [Algebra k K] [IsScalarTower A k K]
 
@@ -133,17 +132,16 @@ theorem exists_etale_isIdempotentElem_map_eq [Module.Finite A R] [Algebra.IsSepa
     fun i : T ↦ ⟨i.val.1, IntermediateField.subset_adjoin k _ ⟨i, rfl⟩⟩
   let : Algebra A B₀ := θ.toAlgebra
   let : Algebra B₀ K := ((algebraMap K₀ K).comp φ₀).toAlgebra
-  have : IsScalarTower A B₀ K := .of_algebraMap_eq' <| by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.comp_assoc, hφθ,
-      ← RingHom.comp_assoc, ← IsScalarTower.algebraMap_eq, ← IsScalarTower.algebraMap_eq]
+  have : IsScalarTower A B₀ K := .of_algebraMap_eq' <| RingHom.ext fun c ↦ by
+    simp [RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply φ₀, hφθ,
+      IsScalarTower.algebraMap_apply A k K]
   have : Algebra.Etale A B₀ := hθ
   choose b hb using hc
   let a : B₀ ⊗[A] R := ∑ i : T, b i ⊗ₜ i.val.2
   let E := TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A B₀ R K
   have ha : E (1 ⊗ₜ a) = x := by
     have (i : T) : b i • (1 : K) = i.val.1 := by
-      rw [Algebra.smul_def, mul_one, RingHom.algebraMap_toAlgebra, RingHom.comp_apply, hb i,
-        IntermediateField.algebraMap_apply]
+      simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra, hb i]
     simp only [E, a, TensorProduct.tmul_sum, map_sum,
       TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv_tmul, this]
     rw [hT, ← Finset.sum_coe_sort T]
