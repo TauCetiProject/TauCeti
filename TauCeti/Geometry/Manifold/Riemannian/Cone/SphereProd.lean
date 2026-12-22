@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.AmbientStability
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Sphere.Prod
 import TauCeti.Analysis.Normed.Lp.ProdLp
-import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.ConstantCurvature
+import TauCeti.Geometry.Manifold.Riemannian.Cone.JacobiForm.ConstantSecondFundamentalFormNormSq
 import TauCeti.Geometry.Manifold.Riemannian.Cone.Minimal
 
 /-!
