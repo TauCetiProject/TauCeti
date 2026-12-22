@@ -17,7 +17,7 @@ import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 Let `h : TauCeti.Fock.MixedModel q ε' ε` be a mixed Schrödinger–Fock model from `𝓕(ε')` to
 `𝓕(ε)`, `emb : (Φ → ℂ) → (q → ℂ)` an embedding of a finite family of complex places into the
-slice parameter space, continuous and with `‖a‖ₑ ≤ ‖emb a‖ₑ`, and `K` a compact space acting on
+slice parameter space, measurable and with `‖a‖ₑ ≤ ‖emb a‖ₑ`, and `K` a compact space acting on
 `𝓕(ε')` through a continuous map `u : K → U(ε')` and a continuous scalar factor `χ : K → ℂ`. For a
 weight `μ : Φ → ℤ`, a real exponent `z` and a vector `v ∈ 𝓕(ε')`, the **cone integrand** at
 `(k, a) ∈ K × (Φ → ℂˣ)` is
@@ -297,14 +297,14 @@ theorem stronglyMeasurable_coneIntegrand [MeasurableSpace K] {χ : K → ℂ}
 finiteness of the integrals of all moments of the cone integrand. -/
 private theorem integrable_and_hasFiniteMoments_coneIntegral [TopologicalSpace K] [CompactSpace K]
     [MeasurableSpace K] [OpensMeasurableSpace K] (ν : Measure K)
-    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb_cont : Continuous emb)
+    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb)
     (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
     (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
     Integrable (h.coneIntegrand emb χ u μ z v)
         (ν.prod (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)) ∧
       HasFiniteMoments (h.coneIntegral emb ν χ u μ z v) := by
   refine hasFiniteMoments_integral
-    (h.stronglyMeasurable_coneIntegrand emb hemb_cont.measurable hχ.stronglyMeasurable
+    (h.stronglyMeasurable_coneIntegrand emb hemb hχ.stronglyMeasurable
       hu.stronglyMeasurable μ z v).aestronglyMeasurable fun N ↦ ?_
   obtain ⟨φ, hφ, h_le⟩ :=
     h.exists_integrable_moment_coneIntegrand_le emb ν hemb_norm hχ hu μ hz hv N
@@ -312,27 +312,27 @@ private theorem integrable_and_hasFiniteMoments_coneIntegral [TopologicalSpace K
 
 /-- The cone integrand is Bochner integrable against `ν × ∏_w μ_ℂˣ` for `z > 0`, a Fock vector `v`
 with finite moments, a finite measure `ν` on a compact space `K` whose open sets are measurable,
-continuous `χ : K → ℂ` and `u : K → U(ε')`, and a continuous slice embedding `emb` with
+continuous `χ : K → ℂ` and `u : K → U(ε')`, and a measurable slice embedding `emb` with
 `‖a‖ₑ ≤ ‖emb a‖ₑ`. -/
 theorem integrable_coneIntegrand [TopologicalSpace K] [CompactSpace K]
     [MeasurableSpace K] [OpensMeasurableSpace K] (ν : Measure K) [IsFiniteMeasure ν]
-    {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb_cont : Continuous emb)
+    {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb)
     (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
     (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
     Integrable (h.coneIntegrand emb χ u μ z v)
       (ν.prod (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)) :=
-  (h.integrable_and_hasFiniteMoments_coneIntegral emb ν hemb_cont hemb_norm hχ hu μ hz hv).1
+  (h.integrable_and_hasFiniteMoments_coneIntegral emb ν hemb hemb_norm hχ hu μ hz hv).1
 
 /-- The cone integral has finite moments for `z > 0`, a Fock vector `v` with finite moments, a
 finite measure `ν` on a compact space `K` whose open sets are measurable, continuous `χ : K → ℂ`
-and `u : K → U(ε')`, and a continuous slice embedding `emb` with `‖a‖ₑ ≤ ‖emb a‖ₑ`. -/
+and `u : K → U(ε')`, and a measurable slice embedding `emb` with `‖a‖ₑ ≤ ‖emb a‖ₑ`. -/
 theorem hasFiniteMoments_coneIntegral [TopologicalSpace K] [CompactSpace K]
     [MeasurableSpace K] [OpensMeasurableSpace K] (ν : Measure K)
-    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb_cont : Continuous emb)
+    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb : Measurable emb)
     (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
     (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
     HasFiniteMoments (h.coneIntegral emb ν χ u μ z v) :=
-  (h.integrable_and_hasFiniteMoments_coneIntegral emb ν hemb_cont hemb_norm hχ hu μ hz hv).2
+  (h.integrable_and_hasFiniteMoments_coneIntegral emb ν hemb hemb_norm hχ hu μ hz hv).2
 
 end MixedModel
 
