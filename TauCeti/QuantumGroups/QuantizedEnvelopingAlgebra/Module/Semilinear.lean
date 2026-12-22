@@ -78,8 +78,8 @@ variable (h : Submodule.span (QuantizedEnvelopingAlgebra D q) (integrableRelatio
 @[simp]
 theorem semilinearMap_highestVector :
     semilinearMap h (highestVector D q lam) = highestVector D q lam := by
-  rw [highestVector_def, semilinearMap, Submodule.mapQ_apply]
-  exact congrArg _ (map_one σ)
+  have h1 : σ.toSemilinearMap 1 = 1 := by simp
+  rw [highestVector_def, semilinearMap, Submodule.mapQ_apply, h1]
 
 theorem semilinearMap_smul_highestVector (x : U) :
     semilinearMap h (x • highestVector D q lam) = σ x • highestVector D q lam := by
