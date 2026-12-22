@@ -27,8 +27,7 @@ equivalent:
 * `ζ ^ n = 1` and the image of `ζ` in `R ⧸ p` is a primitive `n`th root of unity for every prime
   ideal `p` (`Polynomial.isRoot_cyclotomic_iff_forall_isPrimitiveRoot`); more generally, the image
   of a root of `Φ_n` under any ring homomorphism into a domain in which `n ≠ 0` is a primitive
-  `n`th root of unity (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`). Every ring
-  homomorphism sends roots of `Φ_n` to roots of `Φ_n` (`Polynomial.IsRoot.map_cyclotomic`).
+  `n`th root of unity (`Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic`).
 
 The condition `ζ ^ n = 1` cannot be dropped from the last item: over `ℚ[ε]/(ε²)` the element
 `1 + ε` is a primitive first root of unity modulo the only prime ideal, but is not a root of
@@ -98,12 +97,6 @@ theorem isRoot_cyclotomic_iff_isUnit_pow_sub_one (hn : IsUnit (n : R)) {ζ : R} 
     have hd' := Nat.mem_properDivisors.mp hd
     simpa using eval_dvd (x := ζ)
       (X_pow_sub_one_dvd_prod_cyclotomic R (Nat.pos_of_ne_zero hn₀) hd'.1 hd'.2.ne)
-
-/-- A ring homomorphism sends the roots of the cyclotomic polynomial `Φ_n` to roots of `Φ_n`. -/
-theorem IsRoot.map_cyclotomic {S : Type*} [CommRing S] {ζ : R} (h : (cyclotomic n R).IsRoot ζ)
-    (ψ : R →+* S) : (cyclotomic n S).IsRoot (ψ ζ) := by
-  rw [← Polynomial.map_cyclotomic n ψ]
-  exact Polynomial.IsRoot.map (f := ψ) h
 
 /-- If `ζ : R` is a root of `Φ_n` and `ψ : R →+* S` maps into an integral domain `S` in which
 `(n : S) ≠ 0`, then `ψ ζ` is a primitive `n`-th root of unity. -/
