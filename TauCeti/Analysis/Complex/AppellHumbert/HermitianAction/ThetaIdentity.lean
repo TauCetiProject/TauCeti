@@ -123,7 +123,7 @@ theorem pow_eight_eq_det_pow_eight_of_averagedPullback_eq_smul [FiniteDimensiona
     exact (mul_eq_left₀ (Nat.cast_ne_zero.mpr Nat.card_pos.ne')).mp hνμ
   -- `a = m * conj δ` has `a * conj a = 1` and a real fourth power, so `a ^ 8 = 1`
   have hreal : conj ((m * conj δ) ^ 4) = (m * conj δ) ^ 4 :=
-    h.isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four c hκ ρ hΦ
+    (h.isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four c hκ ρ hΦ).conj_eq
   have ha : m * conj δ * conj (m * conj δ) = 1 := by
     rw [← hconj_mμ, ← hμm, hcard_star, map_mul, Complex.conj_conj]
     ring
