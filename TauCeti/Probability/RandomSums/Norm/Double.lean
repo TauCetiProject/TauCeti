@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
+public import TauCeti.Probability.RandomSums.Symmetry
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Function.Lp.Iterated
 
 /-!
 # Random norms of arrays with product coefficients
@@ -23,7 +25,16 @@ For coefficients of modulus at most one the double norm is finite and bounded by
 entry norms (`MeasureTheory.Measure.doubleNorm_le_sum_norm_of_ae_norm_le_one`). For a
 sign-symmetric unimodular law, such as real signs or complex phases, the double norm at a
 nonzero moment vanishes only at the zero array
-(`MeasureTheory.Measure.doubleNorm_eq_zero_iff_of_ae_norm_eq_one`).
+(`MeasureTheory.Measure.doubleNorm_eq_zero_iff_of_ae_norm_eq_one`). Inserting zero rows and
+columns preserves the double norm of a probability law
+(`MeasureTheory.Measure.doubleNorm_extend_zero`).
+
+For a unimodular law invariant under every scalar of norm one, the random norm with independent
+entry coefficients is the Lˢ average of the double norms of the array multiplied entrywise by
+independent coefficients (`MeasureTheory.Measure.lawNorm_eq_eLpNorm_doubleNorm_smul`): given the
+row and column coefficients, the products `εᵢ ε'ⱼ θᵢⱼ` are again independent with law `ν`. This
+compares the two random norms through entrywise multipliers; the integrand depends measurably on
+the multipliers (`MeasureTheory.Measure.measurable_doubleNorm_smul`).
 
 ## References
 
@@ -102,6 +113,32 @@ theorem doubleNorm_le_sum_norm_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ 
     (stronglyMeasurable_sum_sum_mul_smul x).aestronglyMeasurable
     (hbound.mono fun _ hz ↦ (ofReal_norm _).symm.trans_le (ENNReal.ofReal_le_ofReal hz))
 
+/-- Inserting zero rows and columns along injections of the row and column index types
+preserves the double random norm of a probability coefficient law, at every exponent. -/
+@[simp]
+theorem doubleNorm_extend_zero {ι' κ' : Type*} [Fintype ι'] [Fintype κ'] (e₁ : ι ↪ ι')
+    (e₂ : κ ↪ κ') (x : ι × κ → E) :
+    doubleNorm ν s (Function.extend (Prod.map e₁ e₂) x 0) = doubleNorm ν s x := by
+  classical
+  have he : Function.Injective (Prod.map e₁ e₂) := e₁.injective.prodMap e₂.injective
+  have hsum (z : (ι' → 𝕜) × (κ' → 𝕜)) :
+      ∑ i, ∑ j, (z.1 i * z.2 j) • Function.extend (Prod.map e₁ e₂) x 0 (i, j) =
+        ∑ i, ∑ j, (z.1 (e₁ i) * z.2 (e₂ j)) • x (i, j) := by
+    simp only [← Fintype.sum_prod_type']
+    refine (Fintype.sum_of_injective (Prod.map e₁ e₂) he _ _ ?_ ?_).symm
+    · intro ij hij
+      rw [Function.extend_apply' _ _ _ hij, Pi.zero_apply, smul_zero]
+    · intro ij
+      rw [he.extend_apply, Prod.map_fst, Prod.map_snd]
+  have hφ := (TauCeti.measurePreserving_pi_comp_embedding (fun _ : ι' ↦ ν) e₁).prod
+    (TauCeti.measurePreserving_pi_comp_embedding (fun _ : κ' ↦ ν) e₂)
+  have h := eLpNorm_comp_measurePreserving (p := s)
+    (stronglyMeasurable_sum_sum_mul_smul (𝕜 := 𝕜) x).aestronglyMeasurable hφ
+  simp only [Function.comp_def, Prod.map_fst, Prod.map_snd] at h
+  rw [doubleNorm_def, doubleNorm_def]
+  simp_rw [hsum]
+  exact h
+
 /-- Coefficients of modulus at most one give every array a finite double random norm. -/
 theorem doubleNorm_ne_top_of_ae_norm_le_one (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (x : ι × κ → E) :
     doubleNorm ν s x ≠ ∞ :=
@@ -138,5 +175,66 @@ theorem doubleNorm_eq_zero_iff_of_ae_norm_eq_one (hν : ∀ᵐ z ∂ν, ‖z‖ 
   exact congrFun hcol ij.1
 
 end Lower
+
+section UnitLaw
+
+variable {𝕜 E ι κ : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [Fintype ι] [Fintype κ] {ν : Measure 𝕜} [IsProbabilityMeasure ν] {s : ℝ≥0∞}
+
+omit [IsProbabilityMeasure ν] in
+/-- The double random norms of an array multiplied entrywise by scalar coefficients depend
+measurably on those coefficients, at every exponent. -/
+theorem measurable_doubleNorm_smul [SigmaFinite ν] (x : ι × κ → E) :
+    Measurable fun θ : ι × κ → 𝕜 ↦ doubleNorm ν s (θ • x) := by
+  have hf : Measurable fun w : (ι × κ → 𝕜) × ((ι → 𝕜) × (κ → 𝕜)) ↦
+      ‖∑ i, ∑ j, (w.2.1 i * w.2.2 j) • (w.1 • x) (i, j)‖ₑ :=
+    (by fun_prop : Continuous fun w : (ι × κ → 𝕜) × ((ι → 𝕜) × (κ → 𝕜)) ↦
+      ‖∑ i, ∑ j, (w.2.1 i * w.2.2 j) • (w.1 (i, j) • x (i, j))‖ₑ).measurable
+  convert hf.eLpNorm_prod_right (p := s)
+    (ν := (Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : κ ↦ ν)) using 1
+  funext θ
+  rw [doubleNorm_def, eLpNorm_eNorm _ (by fun_prop)]
+
+/-- **Independent entries as an average of product randomizations.** For a unimodular law `ν`
+invariant under every scalar of norm one, such as real signs or complex phases, the random norm
+of an array with independent entry coefficients is the Lˢ norm, over independent entry
+coefficients `θ`, of the double random norms of the arrays `θ • x`. This holds at every exponent,
+including infinity. -/
+theorem lawNorm_eq_eLpNorm_doubleNorm_smul (hsymm : TauCeti.SymmetricLaw 𝕜 id ν)
+    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : ι × κ → E) :
+    lawNorm ν s x = eLpNorm (fun θ : ι × κ → 𝕜 ↦ doubleNorm ν s (θ • x)) s
+      (Measure.pi fun _ : ι × κ ↦ ν) := by
+  set P := Measure.pi fun _ : ι × κ ↦ ν
+  set Q := (Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : κ ↦ ν)
+  -- Given the row and column coefficients, multiplying the entry coefficients by their products
+  -- preserves the law of the entry coefficients.
+  set c : (ι → 𝕜) × (κ → 𝕜) → ι × κ → 𝕜 := fun z ij ↦ z.1 ij.1 * z.2 ij.2
+  have hc : ∀ᵐ z ∂Q, ∀ ij, ‖c z ij‖ = 1 := by
+    filter_upwards [quasiMeasurePreserving_fst.ae (Measure.ae_pi_of_ae fun _ : ι ↦ hν),
+      quasiMeasurePreserving_snd.ae (Measure.ae_pi_of_ae fun _ : κ ↦ hν)] with z h₁ h₂ ij
+    simp [c, h₁ ij.1, h₂ ij.2]
+  have hΦ : MeasurePreserving (fun w : ((ι → 𝕜) × (κ → 𝕜)) × (ι × κ → 𝕜) ↦
+      (w.1, fun ij ↦ c w.1 ij * w.2 ij)) (Q.prod P) (Q.prod P) := by
+    refine (MeasurePreserving.id Q).skew_product
+      (g := fun (z : (ι → 𝕜) × (κ → 𝕜)) (θ : ι × κ → 𝕜) ij ↦ c z ij * θ ij)
+      (Measurable.of_eval fun ij ↦ by fun_prop) ?_
+    filter_upwards [hc] with z hz
+    refine (measurePreserving_pi (fun _ ↦ ν) (fun _ ↦ ν) fun ij ↦ ⟨by fun_prop, ?_⟩).map_eq
+    simpa using (TauCeti.symmetricLaw_iff.1 hsymm (c z ij) (hz ij)).map_eq
+  have hmeas : Continuous fun θ : ι × κ → 𝕜 ↦ ∑ ij, θ ij • x ij := by fun_prop
+  -- The random sum does not depend on the row and column coefficients.
+  have hsnd := eLpNorm_comp_measurePreserving (p := s) hmeas.aestronglyMeasurable
+    (measurePreserving_snd (μ := Q) (ν := P))
+  rw [lawNorm_def, ← hsnd, ← eLpNorm_comp_measurePreserving (p := s)
+    (hmeas.comp continuous_snd).aestronglyMeasurable hΦ,
+    TauCeti.eLpNorm_prod_eq_eLpNorm_eLpNorm_left (by fun_prop)]
+  congr 1
+  funext θ
+  rw [doubleNorm_def]
+  congr 1
+  funext z
+  simp only [Function.comp_apply, Pi.smul_apply', smul_smul, c, Fintype.sum_prod_type]
+
+end UnitLaw
 
 end MeasureTheory.Measure
