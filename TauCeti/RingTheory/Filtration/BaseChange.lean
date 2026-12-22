@@ -40,8 +40,6 @@ When `P = A'` is an `A`-algebra, this identifies `A' ⊗[A] N i` with the `A'`-s
   graded pieces before step `i` are projective over `A ⧸ I`.
 * `Ideal.Filtration.baseChangeGrMap_surjective`, `Ideal.Filtration.ker_baseChangeGrMap`:
   `baseChangeGrMap` is surjective, and its kernel is the `A'`-span of `N (i + 1)`.
-* `Ideal.Filtration.baseChange_N_eq_pow_smul_top`: the `A'`-spans of the steps of the `I`-adic
-  filtration are the steps of the `I A'`-adic filtration.
 -/
 
 public section
@@ -171,12 +169,5 @@ theorem ker_baseChangeGrMap :
     exact ⟨w, hinj ((hcomp w).trans hw)⟩
 
 end BaseChangeGrMap
-
-/-- **Base change of the `I`-adic filtration.** For a commutative `A`-algebra `A'`, the `A'`-span of
-`I ^ i • M` in `A' ⊗[A] M` is `(I A') ^ i • (A' ⊗[A] M)`. -/
-theorem baseChange_N_eq_pow_smul_top {F : I.Filtration M} {A' : Type*} [CommRing A']
-    [Algebra A A'] (hF : ∀ i, F.N i = I ^ i • ⊤) (i : ℕ) :
-    (F.N i).baseChange A' = I.map (algebraMap A A') ^ i • ⊤ := by
-  rw [hF, Submodule.baseChange_smul, Ideal.map_pow, Submodule.baseChange_top]
 
 end Ideal.Filtration

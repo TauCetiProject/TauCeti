@@ -83,8 +83,8 @@ private theorem nonempty_baseChange_gradedPiece_equiv {i : ℕ}
     (hinj : Injective ((F.N i).subtype.lTensor A')) :
     Nonempty (A' ⊗[A] F.GradedPiece i ≃ₗ[A'] F'.GradedPiece i) := by
   -- The steps of the `I A'`-adic filtration are the spans of those of the `I`-adic one.
-  have hN (k : ℕ) : F'.N k = (F.N k).baseChange A' :=
-    (hF' k).trans (Ideal.Filtration.baseChange_N_eq_pow_smul_top hF k).symm
+  have hN (k : ℕ) : F'.N k = (F.N k).baseChange A' := by
+    rw [hF', hF, Submodule.baseChange_pow_smul_top]
   exact ⟨((F.baseChangeGrMap hinj).quotKerEquivOfSurjective
       (F.baseChangeGrMap_surjective hinj)).symm ≪≫ₗ
     Submodule.quotEquivOfEq _ _ (F.ker_baseChangeGrMap hinj) ≪≫ₗ

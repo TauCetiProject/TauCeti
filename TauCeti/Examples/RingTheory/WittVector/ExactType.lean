@@ -44,7 +44,7 @@ theorem exists_demazureFiltration_pi_quotient_span_p_pow :
   let (q : PrimeSpectrum R) :
       Algebra (WittVector p R) (WittVector p (PerfectClosure q.asIdeal.ResidueField p)) :=
     (WittVector.map (φ q)).toAlgebra
-  refine (WittVector.exists_demazureFiltration_N_eq_iff_forall_nonempty_linearEquiv φ (fun _ ↦ rfl)
+  refine (WittVector.exists_forall_N_eq_pow_smul_top_iff_forall_nonempty_linearEquiv φ (fun _ ↦ rfl)
     fun q ↦ ⟨q, ?_⟩).2 fun q ↦ ⟨?_⟩
   · rw [RingHom.ker_comp_of_injective _ (RingHom.injective _),
       Ideal.ker_algebraMap_residueField]

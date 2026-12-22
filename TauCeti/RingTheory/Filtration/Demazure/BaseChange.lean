@@ -42,10 +42,10 @@ back to one of `W(R') ⊗[W(R)] Q`: these are the transition maps of the functor
 Demazure resolution of the Witt vector affine Grassmannian classifies.
 
 Base change carries the `I`-adic filtration to the `I A'`-adic one, since
-`(I ^ i • M) A' = (I A') ^ i • (A' ⊗[A] M)` (`Submodule.baseChange_smul`). So if `M` has exact
-type `μ`, that is, if its `I`-adic filtration is a Demazure filtration of type `μ`, then for every
-`A'` with `A' ⊗[A] I → A' ⊗[A] A` injective, so is the `I A'`-adic filtration of `A' ⊗[A] M`, and
-it is the only Demazure filtration of type `μ` on `A' ⊗[A] M` for the ideal `I A'`
+`(I ^ i • M) A' = (I A') ^ i • (A' ⊗[A] M)` (`Submodule.baseChange_pow_smul_top`). So if `M` has
+exact type `μ`, that is, if its `I`-adic filtration is a Demazure filtration of type `μ`, then for
+every `A'` with `A' ⊗[A] I → A' ⊗[A] A` injective, so is the `I A'`-adic filtration of
+`A' ⊗[A] M`, and it is the only Demazure filtration of type `μ` on `A' ⊗[A] M` for the ideal `I A'`
 (`Ideal.DemazureFiltration.uniqueBaseChange`). This is the pointwise content, after base change, of
 the Demazure resolution being an isomorphism over the locus of exact type `μ`.
 
@@ -154,8 +154,8 @@ theorem baseChange_N (i : ℕ) : (F.baseChange A' hI).N i = (F.N i).baseChange A
 /-- **Base change preserves the exact type.** If `F` is the `I`-adic filtration `I ^ i • M`, its
 base change is the `I A'`-adic filtration of `A' ⊗[A] M`. -/
 theorem baseChange_N_eq_pow_smul_top (hF : ∀ i, F.N i = I ^ i • ⊤) (i : ℕ) :
-    (F.baseChange A' hI).N i = I.map (algebraMap A A') ^ i • ⊤ :=
-  (F.baseChange_N hI i).trans (F.toFiltration.baseChange_N_eq_pow_smul_top hF i)
+    (F.baseChange A' hI).N i = I.map (algebraMap A A') ^ i • ⊤ := by
+  rw [baseChange_N, hF, Submodule.baseChange_pow_smul_top]
 
 variable (A') in
 /-- **Uniqueness over the exact type, after base change.** If
