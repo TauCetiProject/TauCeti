@@ -8,17 +8,19 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Center
 public import TauCeti.Algebra.TemperleyLieb.Category.Algebra
 public import TauCeti.Algebra.TemperleyLieb.Category.Rigid
+public import TauCeti.Algebra.TemperleyLieb.JonesDelta
 public import TauCeti.CategoryTheory.Monoidal.Rigid.KauffmanCrossing
+import TauCeti.Algebra.TemperleyLieb.Category.Braiding
 import TauCeti.Algebra.TemperleyLieb.Category.Generation
-import TauCeti.Algebra.TemperleyLieb.Category.Presentation
+import TauCeti.CategoryTheory.Monoidal.Across
 import TauCeti.CategoryTheory.Monoidal.Center.Basic
 
 /-!
 # The Kauffman braiding of the Temperley–Lieb category
 
-Let `A` be a unit of `R` and `δ = -(A ^ 2 + A⁻¹ ^ 2)`. The Kauffman crossing
-`A • 𝟙 + A⁻¹ • (cap ≫ cup)` on two strands extends to a braiding of the monoidal category
-`TLCat R δ`, `TauCeti.TLCat.kauffmanBraiding`.
+Let `A` be a unit of `R` and `δ = -(A ^ 2 + A⁻¹ ^ 2)`, that is
+`δ = TauCeti.TemperleyLieb.jonesDelta A`. The Kauffman crossing `A • 𝟙 + A⁻¹ • (cap ≫ cup)` on two
+strands extends to a braiding of the monoidal category `TLCat R δ`, `Units.kauffmanBraiding`.
 
 The construction passes through the Drinfeld centre. First, moving one strand across `m` strands is
 a composite of `m` crossings; it is natural because it is so for the cup and the cap, which generate
@@ -42,7 +44,7 @@ universe u
 
 namespace TauCeti.TLCat
 
-open CategoryTheory.HalfBraiding
+open CategoryTheory.HalfBraiding Quiver.Hom TemperleyLieb
 
 variable {R : Type u} [CommRing R] {δ : R} {A : Rˣ}
 
@@ -54,12 +56,12 @@ unitors between such objects are identities. The proofs state this where they us
 
 section Construction
 
-variable (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2))
+variable (hA : δ = jonesDelta A)
 
 /-- The closed circle on one strand, in terms of `A`. -/
-theorem coevaluation_comp_evaluation_one_of_eq (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
+theorem coevaluation_comp_evaluation_one_of_eq (hA : δ = jonesDelta A) :
     η_ (of 1 : TLCat R δ) (of 1) ≫ ε_ (of 1 : TLCat R δ) (of 1) =
-      (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • 𝟙 (𝟙_ (TLCat R δ)) := by
+      jonesDelta A • 𝟙 (𝟙_ (TLCat R δ)) := by
   rw [coevaluation_comp_evaluation_one, ← hA]
 
 /-- The crossing of two strands. -/
@@ -77,13 +79,13 @@ private noncomputable def strand : (m : ℕ) → ((of 1 : TLCat R δ) ⊗ of m �
         (α_ (of m) (of 1) (of 1)).symm
 
 private theorem strand_succ (m : ℕ) :
-    (strand hA (m + 1)).hom = across (strand hA m).hom (cross hA).hom :=
+    (strand hA (m + 1)).hom = (strand hA m).hom.across (cross hA).hom :=
   -- The left side is the composite in `across_def`, by the definition of `strand`.
   (across_def _ _).symm
 
 /-- The strand maps are multiplicative in the strands that are crossed. -/
 private theorem strand_add (m k : ℕ) :
-    (strand hA (m + k)).hom = across (strand hA m).hom (strand hA k).hom := by
+    (strand hA (m + k)).hom = (strand hA m).hom.across (strand hA k).hom := by
   induction k with
   | zero =>
     have h := across_unit (strand hA m).hom
@@ -302,14 +304,22 @@ private theorem hexagon_reverse (X Y Z : TLCat R δ) :
 
 end Construction
 
+end TauCeti.TLCat
+
+namespace Units
+
+open TauCeti TauCeti.TLCat TauCeti.TemperleyLieb
+
+variable {R : Type u} [CommRing R] {δ : R} {A : Rˣ}
+
 /-! ### The braiding -/
 
 /-- **The Kauffman braiding** of the Temperley–Lieb category at `δ = -(A ^ 2 + A⁻¹ ^ 2)`: the
 braiding whose value on two strands is `A • 𝟙 + A⁻¹ • (cap ≫ cup)`
-(`TauCeti.TLCat.kauffmanBraiding_one_one`). It depends on the unit `A`, so it is not an
+(`Units.kauffmanBraiding_one_one`). It depends on the unit `A`, so it is not an
 instance. -/
 @[implicit_reducible]
-noncomputable def kauffmanBraiding (A : Rˣ) (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
+noncomputable def kauffmanBraiding (A : Rˣ) (hA : δ = jonesDelta A) :
     BraidedCategory (TLCat R δ) where
   braiding X Y := (halfBraiding hA X.as).β Y
   braiding_naturality_right X _ _ f := (halfBraiding hA X.as).naturality f
@@ -319,14 +329,14 @@ noncomputable def kauffmanBraiding (A : Rˣ) (hA : δ = -((A : R) ^ 2 + (↑A⁻
 
 /-- **The Kauffman braiding on two strands** is the Kauffman crossing of the generating object. -/
 theorem kauffmanBraiding_one_one_eq_kauffmanCrossing
-    (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
-    ((kauffmanBraiding A hA).braiding (of 1) (of 1)).hom = kauffmanCrossing (of 1) A :=
+    (hA : δ = jonesDelta A) :
+    ((A.kauffmanBraiding hA).braiding (of 1) (of 1)).hom = kauffmanCrossing (of 1) A :=
   (halfBraiding_one hA (of 1)).trans (strand_one hA)
 
 /-- The Kauffman braiding on two strands, in terms of the cap and the cup. -/
 @[simp]
-theorem kauffmanBraiding_one_one (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
-    ((kauffmanBraiding A hA).braiding (of 1) (of 1)).hom =
+theorem kauffmanBraiding_one_one (hA : δ = jonesDelta A) :
+    ((A.kauffmanBraiding hA).braiding (of 1) (of 1)).hom =
       (A : R) • 𝟙 (of 2) + (↑A⁻¹ : R) • (cap ≫ cup) := by
   have h := kauffmanCrossing_def (of 1 : TLCat R δ) A
   rw [coevaluation_one, evaluation_one] at h
@@ -335,9 +345,9 @@ theorem kauffmanBraiding_one_one (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)
 
 /-- The Kauffman braiding on two strands is the image of the crossing of the presented
 Temperley–Lieb algebra on two strands. -/
-theorem kauffmanBraiding_one_one_eq_crossing (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2))
+theorem kauffmanBraiding_one_one_eq_crossing (hA : δ = jonesDelta A)
     (i : Fin (2 - 1)) :
-    ((kauffmanBraiding A hA).braiding (of 1) (of 1)).hom =
+    ((A.kauffmanBraiding hA).braiding (of 1) (of 1)).hom =
       (TemperleyLieb.toTLAlg R δ 2 (TemperleyLieb.crossing δ (A : R) (↑A⁻¹ : R) i)).asHom := by
   rw [kauffmanBraiding_one_one, TemperleyLieb.crossing_def, map_add, map_smul, map_smul, map_one,
     TemperleyLieb.toTLAlg_e]
@@ -345,52 +355,27 @@ theorem kauffmanBraiding_one_one_eq_crossing (hA : δ = -((A : R) ^ 2 + (↑A⁻
 
 /-! ### Uniqueness, and the braiding of `A⁻¹` -/
 
-/-- **A braiding of the Temperley–Lieb category is determined by its value on two strands.** -/
-theorem braiding_hom_ext (b b' : BraidedCategory (TLCat R δ))
-    (h : (b.braiding (of 1) (of 1)).hom = (b'.braiding (of 1) (of 1)).hom) (X Y : TLCat R δ) :
-    (b.braiding X Y).hom = (b'.braiding X Y).hom := by
-  have h₁ (Y : TLCat R δ) : (b.braiding (of 1) Y).hom = (b'.braiding (of 1) Y).hom := by
-    obtain ⟨k⟩ := Y
-    induction k with
-    | zero =>
-      exact (@braiding_tensorUnit_right _ _ _ b (of 1)).trans
-        (@braiding_tensorUnit_right _ _ _ b' (of 1)).symm
-    | succ k ih =>
-      refine (@BraidedCategory.braiding_tensor_right_hom _ _ _ b (of 1) (of k) (of 1)).trans
-        (Eq.trans ?_ (@BraidedCategory.braiding_tensor_right_hom _ _ _ b' (of 1) (of k)
-          (of 1)).symm)
-      rw [ih, h]
-  obtain ⟨n⟩ := X
-  induction n with
-  | zero =>
-    exact (@braiding_tensorUnit_left _ _ _ b Y).trans
-      (@braiding_tensorUnit_left _ _ _ b' Y).symm
-  | succ n ih =>
-    refine (@BraidedCategory.braiding_tensor_left_hom _ _ _ b (of n) (of 1) Y).trans
-      (Eq.trans ?_ (@BraidedCategory.braiding_tensor_left_hom _ _ _ b' (of n) (of 1) Y).symm)
-    rw [ih, h₁]
-
 /-- **The two Kauffman braidings are inverse to each other**: the inverse of the braiding of `A`
 on `X ⊗ Y` is the braiding of `A⁻¹` on `Y ⊗ X`. -/
-theorem kauffmanBraiding_inv (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) (X Y : TLCat R δ) :
-    ((kauffmanBraiding A hA).braiding X Y).inv =
-      ((kauffmanBraiding A⁻¹ (by rw [hA, inv_inv, add_comm])).braiding Y X).hom := by
-  have hA' : δ = -((↑A⁻¹ : R) ^ 2 + (↑A⁻¹⁻¹ : R) ^ 2) := by rw [hA, inv_inv, add_comm]
-  refine braiding_hom_ext (@reverseBraiding _ _ _ (kauffmanBraiding A hA))
-    (kauffmanBraiding A⁻¹ hA') ?_ Y X
+theorem kauffmanBraiding_inv (hA : δ = jonesDelta A) (X Y : TLCat R δ) :
+    ((A.kauffmanBraiding hA).braiding X Y).inv =
+      ((A⁻¹.kauffmanBraiding (hA.trans (jonesDelta_inv A).symm)).braiding Y X).hom := by
+  have hA' : δ = jonesDelta A⁻¹ := hA.trans (jonesDelta_inv A).symm
+  refine BraidedCategory.tlCat_braiding_hom_ext (@reverseBraiding _ _ _ (A.kauffmanBraiding hA))
+    (A⁻¹.kauffmanBraiding hA') ?_ Y X
   have h := kauffmanCrossing_comp_kauffmanCrossing_inv (coevaluation_comp_evaluation_one_of_eq hA)
   rw [← kauffmanBraiding_one_one_eq_kauffmanCrossing hA,
     ← kauffmanBraiding_one_one_eq_kauffmanCrossing hA'] at h
   exact (Iso.inv_ext' h).symm
 
 /-- When `A⁻¹ = A`, so that `δ = -2`, the Kauffman braiding is symmetric. -/
-theorem kauffmanBraiding_symmetry (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) (h : A⁻¹ = A)
+theorem kauffmanBraiding_symmetry (hA : δ = jonesDelta A) (h : A⁻¹ = A)
     (X Y : TLCat R δ) :
-    ((kauffmanBraiding A hA).braiding X Y).hom ≫ ((kauffmanBraiding A hA).braiding Y X).hom =
+    ((A.kauffmanBraiding hA).braiding X Y).hom ≫ ((A.kauffmanBraiding hA).braiding Y X).hom =
       𝟙 (X ⊗ Y) := by
   have h₁ := kauffmanBraiding_inv hA X Y
-  have h₂ (B : Rˣ) (hB : δ = -((B : R) ^ 2 + (↑B⁻¹ : R) ^ 2)) (e : B = A) :
-      kauffmanBraiding B hB = kauffmanBraiding A hA := by
+  have h₂ (B : Rˣ) (hB : δ = jonesDelta B) (e : B = A) :
+      B.kauffmanBraiding hB = A.kauffmanBraiding hA := by
     subst e
     rfl
   rw [h₂ _ _ h] at h₁
@@ -400,19 +385,25 @@ theorem kauffmanBraiding_symmetry (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2
 `A ^ 2 = 1` and `δ = -2`, given by the Kauffman braiding. -/
 @[implicit_reducible]
 noncomputable def kauffmanSymmetricCategory (A : Rˣ)
-    (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) (h : A⁻¹ = A) : SymmetricCategory (TLCat R δ) where
-  toBraidedCategory := kauffmanBraiding A hA
+    (hA : δ = jonesDelta A) (h : A⁻¹ = A) : SymmetricCategory (TLCat R δ) where
+  toBraidedCategory := A.kauffmanBraiding hA
   symmetry X Y := kauffmanBraiding_symmetry hA h X Y
+
+/-- The braiding of the symmetric structure is the Kauffman braiding. -/
+@[simp]
+theorem kauffmanSymmetricCategory_toBraidedCategory (A : Rˣ) (hA : δ = jonesDelta A)
+    (h : A⁻¹ = A) :
+    (A.kauffmanSymmetricCategory hA h).toBraidedCategory = A.kauffmanBraiding hA := (rfl)
 
 /-- The Kauffman braiding is symmetric if and only if `A⁻¹ = A`: on two strands, the crossings of
 `A` and `A⁻¹` differ in the coefficients `A` and `A⁻¹` of the identity. -/
-theorem kauffmanBraiding_symmetry_iff (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
-    (∀ X Y : TLCat R δ, ((kauffmanBraiding A hA).braiding X Y).hom ≫
-      ((kauffmanBraiding A hA).braiding Y X).hom = 𝟙 (X ⊗ Y)) ↔ A⁻¹ = A := by
+theorem kauffmanBraiding_symmetry_iff (hA : δ = jonesDelta A) :
+    (∀ X Y : TLCat R δ, ((A.kauffmanBraiding hA).braiding X Y).hom ≫
+      ((A.kauffmanBraiding hA).braiding Y X).hom = 𝟙 (X ⊗ Y)) ↔ A⁻¹ = A := by
   refine ⟨fun h => ?_, fun h => kauffmanBraiding_symmetry hA h⟩
-  have hA' : δ = -((↑A⁻¹ : R) ^ 2 + (↑A⁻¹⁻¹ : R) ^ 2) := by rw [hA, inv_inv, add_comm]
-  have h₁ : ((kauffmanBraiding A hA).braiding (of 1) (of 1)).hom =
-      ((kauffmanBraiding A⁻¹ hA').braiding (of 1) (of 1)).hom :=
+  have hA' : δ = jonesDelta A⁻¹ := hA.trans (jonesDelta_inv A).symm
+  have h₁ : ((A.kauffmanBraiding hA).braiding (of 1) (of 1)).hom =
+      ((A⁻¹.kauffmanBraiding hA').braiding (of 1) (of 1)).hom :=
     ((Iso.hom_comp_eq_id _).mp (h (of 1) (of 1))).trans (kauffmanBraiding_inv hA (of 1) (of 1))
   rw [kauffmanBraiding_one_one_eq_crossing hA 0, kauffmanBraiding_one_one_eq_crossing hA' 0] at h₁
   have h₂ := congrArg TemperleyLieb.aug
@@ -421,4 +412,4 @@ theorem kauffmanBraiding_symmetry_iff (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R)
     smul_eq_mul, mul_one, mul_zero, add_zero] at h₂
   exact Units.ext h₂.symm
 
-end TauCeti.TLCat
+end Units

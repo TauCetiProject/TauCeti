@@ -15,8 +15,9 @@ Every morphism of the linear Temperley–Lieb category `TLCat R δ` is obtained 
 cap by composition, `R`-linear combinations and juxtaposition with straight strands. This is stated
 as an induction principle, `TauCeti.TLCat.tensor_induction`. On endomorphisms it follows from the
 generation of the diagram algebras by `e i = cap ≫ cup` with straight strands
-(`TauCeti.TemperleyLieb.toTLAlg_surjective`), and corner-dragging, which composes with a cup or a
-cap, reduces every morphism to an endomorphism.
+(`TauCeti.TemperleyLieb.toTLAlg_surjective`). If `n + m` is even, then corner-dragging, which
+composes with a cup or a cap, reduces the morphisms `of n ⟶ of m` to endomorphisms. If `n + m` is
+odd, then these morphisms are zero.
 -/
 
 public section
@@ -71,23 +72,19 @@ private theorem asHom_e (H : TensorClosed @motive) (n : ℕ) (i : Fin (n - 1)) :
 private theorem endo (H : TensorClosed @motive) (n : ℕ) (f : (of n : TLCat R δ) ⟶ of n) :
     motive f := by
   obtain ⟨x, hx⟩ := TemperleyLieb.toTLAlg_surjective R δ n (End.of f)
-  have hmem : x ∈ Algebra.adjoin R (Set.range (TemperleyLieb.e (R := R) (n := n) δ)) := by
-    rw [TemperleyLieb.adjoin_range_e]
-    exact Algebra.mem_top
   have key : motive (TemperleyLieb.toTLAlg R δ n x).asHom := by
     clear hx
-    induction hmem using Algebra.adjoin_induction with
-    | mem _ h =>
-      obtain ⟨i, rfl⟩ := h
+    induction x using TemperleyLieb.induction with
+    | e i =>
       rw [TemperleyLieb.toTLAlg_e]
       exact H.asHom_e n i
     | algebraMap r =>
-      rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
+      rw [AlgHom.commutes, Algebra.algebraMap_eq_smul_one, End.smul_asHom, End.one_asHom]
       exact H.smul r _ (H.id _)
-    | add x y _ _ hx hy =>
-      rw [map_add]
+    | add x y hx hy =>
+      rw [map_add, End.add_asHom]
       exact H.add _ _ hx hy
-    | mul x y _ _ hx hy =>
+    | mul x y hx hy =>
       rw [map_mul, End.mul_asHom]
       exact H.comp _ _ hy hx
   rwa [hx] at key
@@ -106,37 +103,28 @@ private theorem dragRight_symm (H : TensorClosed @motive) {n m : ℕ}
   exact H.comp _ _ (H.whiskerRight _ _ hf) (H.comp _ _ (H.whiskerLeft _ _ H.cap)
     (by rw [rightUnitor_hom]; exact H.of_eqToHom _))
 
-/-- Dragging a top point to the bottom brings the numbers of points closer to each other. -/
-private theorem of_add (H : TensorClosed @motive) (d : ℕ) :
-    ∀ (n m : ℕ), m = n + d → ∀ f : (of n : TLCat R δ) ⟶ of m, motive f := by
+/-- Dragging a point from the larger side to the other brings the numbers of points closer to each
+other. -/
+private theorem of_dist (H : TensorClosed @motive) (d : ℕ) :
+    ∀ n m : ℕ, m = n + d ∨ n = m + d → ∀ f : (of n : TLCat R δ) ⟶ of m, motive f := by
   induction d using Nat.strong_induction_on with
   | _ d ih =>
-    intro n m hm f
-    match d, ih, hm with
-    | 0, _, hm => obtain rfl : m = n := hm; exact H.endo m f
-    | 1, _, hm =>
-      rw [hom_eq_zero_of_not_even (by simp only [hm]; grind) f]
+    intro n m hd f
+    match d, ih, hd with
+    | 0, _, hd =>
+      obtain rfl : n = m := by omega
+      exact H.endo n f
+    | 1, _, hd =>
+      rw [hom_eq_zero_of_not_even (by simp only [Nat.not_even_iff_odd]; grind) f]
       exact H.zero _ _
-    | d + 2, ih, hm =>
+    | d + 2, ih, .inl hm =>
       obtain rfl : m = (n + 1 + d) + 1 := by omega
       rw [← (TLCat.dragRight n (n + 1 + d)).apply_symm_apply f]
-      exact H.dragRight _ (ih d (by omega) _ _ rfl _)
-
-/-- Dragging a bottom point to the top brings the numbers of points closer to each other. -/
-private theorem add_of (H : TensorClosed @motive) (d : ℕ) :
-    ∀ (n m : ℕ), n = m + d → ∀ f : (of n : TLCat R δ) ⟶ of m, motive f := by
-  induction d using Nat.strong_induction_on with
-  | _ d ih =>
-    intro n m hn f
-    match d, ih, hn with
-    | 0, _, hn => obtain rfl : n = m := hn; exact H.endo n f
-    | 1, _, hn =>
-      rw [hom_eq_zero_of_not_even (by simp only [hn]; grind) f]
-      exact H.zero _ _
-    | d + 2, ih, hn =>
+      exact H.dragRight _ (ih d (by omega) _ _ (.inl rfl) _)
+    | d + 2, ih, .inr hn =>
       obtain rfl : n = (m + 1 + d) + 1 := by omega
       rw [← (TLCat.dragRight (m + 1 + d) m).symm_apply_apply f]
-      exact H.dragRight_symm _ (ih d (by omega) _ _ rfl _)
+      exact H.dragRight_symm _ (ih d (by omega) _ _ (.inr rfl) _)
 
 end TensorClosed
 
@@ -155,8 +143,6 @@ theorem tensor_induction {motive : ∀ {X Y : TLCat R δ}, (X ⟶ Y) → Prop}
     {X Y : TLCat R δ} (f : X ⟶ Y) : motive f := by
   have H : TensorClosed (@motive) :=
     ⟨id, cup, cap, comp, zero, add, smul, whiskerLeft, whiskerRight⟩
-  rcases le_total X.as Y.as with h | h
-  · exact H.of_add (Y.as - X.as) X.as Y.as (by omega) f
-  · exact H.add_of (X.as - Y.as) X.as Y.as (by omega) f
+  exact H.of_dist ((Y.as - X.as) + (X.as - Y.as)) X.as Y.as (by omega) f
 
 end TauCeti.TLCat

@@ -24,9 +24,6 @@ contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is
   inputs of a half-braiding to the tensor unit removes the half-braiding;
 * `CategoryTheory.HalfBraiding.monoidal_inv`: the inverse of a half-braiding at a tensor product,
   computed from the factors;
-* `CategoryTheory.HalfBraiding.across`: moving an object across a tensor product, by morphisms
-  that move it across each factor and need not come from a half-braiding, with the coherences
-  `across_unit` and `across_assoc` and the naturality in both factors;
 * `CategoryTheory.HalfBraiding.whiskerRight_comp_β_tensor`: a morphism that commutes with
   half-braidings at `U` and at `U'` does so at `U ⊗ U'`;
 * `CategoryTheory.HalfBraiding.naturality_inv`: naturality of the inverse of a half-braiding;
@@ -98,64 +95,6 @@ theorem monoidal_inv (U U' : C) :
         (α_ _ _ _).hom := by
   apply Iso.inv_ext
   simp [b.monoidal]
-
-/-! ### Moving an object across a tensor product
-
-The morphisms `a ⊗ M ⟶ M ⊗ a` in this section need not be components of a half-braiding, so the
-lemmas can be used to construct one. -/
-
-section Across
-
-/-- The composite `a ⊗ (M ⊗ K) ⟶ (M ⊗ a) ⊗ K ⟶ (M ⊗ K) ⊗ a` that moves `a` across `M` and then
-across `K`. For the components of a half-braiding this is the component at `M ⊗ K`, by
-`CategoryTheory.HalfBraiding.monoidal`. -/
-def across {a M K : C} (f : a ⊗ M ⟶ M ⊗ a) (g : a ⊗ K ⟶ K ⊗ a) : a ⊗ M ⊗ K ⟶ (M ⊗ K) ⊗ a :=
-  (α_ _ _ _).inv ≫ f ▷ K ≫ (α_ _ _ _).hom ≫ M ◁ g ≫ (α_ _ _ _).inv
-
-theorem across_def {a M K : C} (f : a ⊗ M ⟶ M ⊗ a) (g : a ⊗ K ⟶ K ⊗ a) :
-    across f g = (α_ a M K).inv ≫ f ▷ K ≫ (α_ M a K).hom ≫ M ◁ g ≫ (α_ M K a).inv :=
-  (rfl)
-
-/-- Moving `a` across `M ⊗ 𝟙_ C` is moving it across `M`. -/
-theorem across_unit {a M : C} (f : a ⊗ M ⟶ M ⊗ a) :
-    across f ((ρ_ a).hom ≫ (λ_ a).inv) = a ◁ (ρ_ M).hom ≫ f ≫ (ρ_ M).inv ▷ a := by
-  simp only [across]
-  monoidal
-
-/-- Moving `a` across `𝟙_ C ⊗ K` is moving it across `K`. -/
-theorem unit_across {a K : C} (g : a ⊗ K ⟶ K ⊗ a) :
-    across ((ρ_ a).hom ≫ (λ_ a).inv) g = a ◁ (λ_ K).hom ≫ g ≫ (λ_ K).inv ▷ a := by
-  simp only [across]
-  monoidal
-
-/-- Moving `a` across three factors does not depend on the bracketing. -/
-theorem across_assoc {a M K L : C} (f : a ⊗ M ⟶ M ⊗ a) (g : a ⊗ K ⟶ K ⊗ a) (h : a ⊗ L ⟶ L ⊗ a) :
-    a ◁ (α_ M K L).hom ≫ across f (across g h) =
-      across (across f g) h ≫ (α_ M K L).hom ▷ a := by
-  simp only [across]
-  monoidal
-
-/-- Moving `a` across `M ⊗ K` is natural in `K`. -/
-theorem across_natural_right {a M K K' : C} (f : a ⊗ M ⟶ M ⊗ a) {g : a ⊗ K ⟶ K ⊗ a}
-    {g' : a ⊗ K' ⟶ K' ⊗ a} (k : K ⟶ K') (hk : a ◁ k ≫ g' = g ≫ k ▷ a) :
-    a ◁ M ◁ k ≫ across f g' = across f g ≫ (M ◁ k) ▷ a := by
-  simp only [across]
-  calc
-    _ = 𝟙 _ ⊗≫ ((a ⊗ M) ◁ k ≫ f ▷ K') ⊗≫ M ◁ g' ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ f ▷ K ⊗≫ M ◁ (a ◁ k ≫ g') ⊗≫ 𝟙 _ := by rw [whisker_exchange]; monoidal
-    _ = _ := by rw [hk]; monoidal
-
-/-- Moving `a` across `M ⊗ K` is natural in `M`. -/
-theorem across_natural_left {a M M' K : C} {f : a ⊗ M ⟶ M ⊗ a} {f' : a ⊗ M' ⟶ M' ⊗ a}
-    (g : a ⊗ K ⟶ K ⊗ a) (k : M ⟶ M') (hk : a ◁ k ≫ f' = f ≫ k ▷ a) :
-    a ◁ k ▷ K ≫ across f' g = across f g ≫ (k ▷ K) ▷ a := by
-  simp only [across]
-  calc
-    _ = 𝟙 _ ⊗≫ (a ◁ k ≫ f') ▷ K ⊗≫ M' ◁ g ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ f ▷ K ⊗≫ (k ▷ (a ⊗ K) ≫ M' ◁ g) ⊗≫ 𝟙 _ := by rw [hk]; monoidal
-    _ = _ := by rw [← whisker_exchange]; monoidal
-
-end Across
 
 /-- If a morphism commutes with half-braidings at `U` and at `U'`, then it does so at `U ⊗ U'`. -/
 theorem whiskerRight_comp_β_tensor {X Y : C} (bX : HalfBraiding X) (bY : HalfBraiding Y) (f : X ⟶ Y)
