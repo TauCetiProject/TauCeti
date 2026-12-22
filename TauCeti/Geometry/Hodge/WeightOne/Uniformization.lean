@@ -53,10 +53,12 @@ The Hodge structures are taken in any model `ιℂ : Λ → Λℂ` of the comple
   `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_comp`, and their cohomological
   versions: functoriality.
 * `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_inv_comp_hom`,
+  `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_hom_comp_inv`,
   `TauCeti.SchemePointTopology.IsUniformization.homologicalHodgeHom_id_comp_homologicalHodgeHom_id`:
   isomorphisms of group schemes, and changes of uniformisation, induce isomorphisms of Hodge
   structures.
 * `TauCeti.SchemePointTopology.IsUniformization.cohomologicalHodgeHom_hom_comp_inv`,
+  `TauCeti.SchemePointTopology.IsUniformization.cohomologicalHodgeHom_inv_comp_hom`,
   `TauCeti.SchemePointTopology.IsUniformization.cohomologicalHodgeHom_id_comp_cohomologicalHodgeHom_id`:
   the same for the cohomological Hodge structures.
 
@@ -99,12 +101,13 @@ two tori. -/
 theorem isComplexLinearMap_baseChange_latticeMap (h : IsUniformization e)
     (h' : IsUniformization e') (g : A ⟶ B) [IsMonHom g] :
     IsComplexLinearMap h.almostComplexStructure h'.almostComplexStructure
-      ((h.latticeMap h' g).baseChange ℝ) :=
+      ((h.latticeMap h' g).baseChange ℝ) := by
   have := h.discreteTopology_ker
   have := h.isZLattice_toIntSubmodule_ker
   have := h'.discreteTopology_ker
   have := h'.isZLattice_toIntSubmodule_ker
-  h.latticeMap_def h' g ▸ ComplexTorus.isComplexLinearMap_baseChange _ _ (h.linearLift h' g) _
+  rw [latticeMap_def, almostComplexStructure_def, almostComplexStructure_def]
+  exact ComplexTorus.isComplexLinearMap_baseChange _ _ (h.linearLift h' g) _
 
 variable {Λℂ Λℂ' Λℂ'' : Type*} [AddCommGroup Λℂ] [Module ℂ Λℂ] [AddCommGroup Λℂ'] [Module ℂ Λℂ']
   [AddCommGroup Λℂ''] [Module ℂ Λℂ''] {ιℂ : e.ker.toIntSubmodule →ₗ[ℤ] Λℂ}
@@ -198,13 +201,21 @@ theorem homologicalHodgeHom_comp (g : A ⟶ B) [IsMonHom g] (g' : B ⟶ C) [IsMo
   Hodge.HodgeStructure.Hom.ext fun _ ↦ by simp [h.latticeMap_comp h' h'' g g']
 
 /-- **Isomorphic group schemes have isomorphic homological Hodge structures**: the morphisms
-induced by an isomorphism and by its inverse are inverse to each other. Exchanging the two group
-schemes gives the other composite. -/
+induced by an isomorphism and by its inverse are inverse to each other. -/
+@[simp]
 theorem homologicalHodgeHom_inv_comp_hom (g : A ≅ B) [IsMonHom g.hom] :
     (h'.homologicalHodgeHom h hℂ' hℂ g.inv).comp (h.homologicalHodgeHom h' hℂ hℂ' g.hom) =
       Hodge.HodgeStructure.Hom.id _ := by
   rw [← homologicalHodgeHom_comp]
   simp only [Iso.hom_inv_id, homologicalHodgeHom_id]
+
+/-- The other composite of `homologicalHodgeHom_inv_comp_hom`. -/
+@[simp]
+theorem homologicalHodgeHom_hom_comp_inv (g : A ≅ B) [IsMonHom g.hom] :
+    (h.homologicalHodgeHom h' hℂ hℂ' g.hom).comp (h'.homologicalHodgeHom h hℂ' hℂ g.inv) =
+      Hodge.HodgeStructure.Hom.id _ := by
+  rw [← homologicalHodgeHom_comp]
+  simp only [Iso.inv_hom_id, homologicalHodgeHom_id]
 
 /-- **The morphism of cohomological Hodge structures of a homomorphism of group schemes**, given
 by the transpose of the map of kernels. It goes in the opposite direction. -/
@@ -268,6 +279,7 @@ theorem cohomologicalHodgeHom_comp (g : A ⟶ B) [IsMonHom g] (g' : B ⟶ C) [Is
 
 /-- **Isomorphic group schemes have isomorphic cohomological Hodge structures**: the morphisms
 induced by an isomorphism and by its inverse are inverse to each other. -/
+@[simp]
 theorem cohomologicalHodgeHom_hom_comp_inv (g : A ≅ B) [IsMonHom g.hom] :
     haveI := h.free_toIntSubmodule_ker
     haveI := h.finite_toIntSubmodule_ker
@@ -277,6 +289,18 @@ theorem cohomologicalHodgeHom_hom_comp_inv (g : A ≅ B) [IsMonHom g.hom] :
       Hodge.HodgeStructure.Hom.id _ := by
   rw [← cohomologicalHodgeHom_comp]
   simp only [Iso.hom_inv_id, cohomologicalHodgeHom_id]
+
+/-- The other composite of `cohomologicalHodgeHom_hom_comp_inv`. -/
+@[simp]
+theorem cohomologicalHodgeHom_inv_comp_hom (g : A ≅ B) [IsMonHom g.hom] :
+    haveI := h.free_toIntSubmodule_ker
+    haveI := h.finite_toIntSubmodule_ker
+    haveI := h'.free_toIntSubmodule_ker
+    haveI := h'.finite_toIntSubmodule_ker
+    (h'.cohomologicalHodgeHom h hℂ' hℂ g.inv).comp (h.cohomologicalHodgeHom h' hℂ hℂ' g.hom) =
+      Hodge.HodgeStructure.Hom.id _ := by
+  rw [← cohomologicalHodgeHom_comp]
+  simp only [Iso.inv_hom_id, cohomologicalHodgeHom_id]
 
 end Hom
 
@@ -292,9 +316,9 @@ for two uniformisations of the same group scheme, the comparison morphisms induc
 are inverse to each other. -/
 theorem homologicalHodgeHom_id_comp_homologicalHodgeHom_id :
     (h₁.homologicalHodgeHom h hℂ₁ hℂ (𝟙 A)).comp (h.homologicalHodgeHom h₁ hℂ hℂ₁ (𝟙 A)) =
-      Hodge.HodgeStructure.Hom.id _ :=
-  haveI : IsMonHom (Iso.refl A).hom := inferInstanceAs (IsMonHom (𝟙 A))
-  h.homologicalHodgeHom_inv_comp_hom h₁ hℂ hℂ₁ (Iso.refl A)
+      Hodge.HodgeStructure.Hom.id _ := by
+  rw [← homologicalHodgeHom_comp]
+  simp only [Category.id_comp, homologicalHodgeHom_id]
 
 /-- **The cohomological Hodge structure does not depend on the uniformisation**, up to
 isomorphism: for two uniformisations of the same group scheme, the comparison morphisms induced by
@@ -305,9 +329,9 @@ theorem cohomologicalHodgeHom_id_comp_cohomologicalHodgeHom_id :
     haveI := h₁.free_toIntSubmodule_ker
     haveI := h₁.finite_toIntSubmodule_ker
     (h.cohomologicalHodgeHom h₁ hℂ hℂ₁ (𝟙 A)).comp (h₁.cohomologicalHodgeHom h hℂ₁ hℂ (𝟙 A)) =
-      Hodge.HodgeStructure.Hom.id _ :=
-  haveI : IsMonHom (Iso.refl A).hom := inferInstanceAs (IsMonHom (𝟙 A))
-  h.cohomologicalHodgeHom_hom_comp_inv h₁ hℂ hℂ₁ (Iso.refl A)
+      Hodge.HodgeStructure.Hom.id _ := by
+  rw [← cohomologicalHodgeHom_comp]
+  simp only [Category.id_comp, cohomologicalHodgeHom_id]
 
 end Independence
 

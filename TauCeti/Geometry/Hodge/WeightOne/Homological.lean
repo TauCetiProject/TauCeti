@@ -135,9 +135,7 @@ variable {V' V'' Vℂ' Vℂ'' : Type*} [AddCommGroup V'] [AddCommGroup Vℂ']
 homological Hodge structures. -/
 noncomputable def homologicalHom (f : V →ₗ[ℤ] V') (hf : IsComplexLinearMap J J' (f.baseChange ℝ)) :
     Hodge.HodgeStructure.Hom (homological J hℂ) (homological J' hℂ') :=
-  (latticeHodgeHom (J := -J) (J' := -J') hℂ hℂ' f <| by
-    rw [isComplexLinearMap_iff_apply] at hf ⊢
-    exact fun x ↦ by simp [hf x]).tateTwist 1
+  (latticeHodgeHom (J := -J) (J' := -J') hℂ hℂ' f hf.neg_neg).tateTwist 1
 
 /-- The integral map underlying `homologicalHom` is the given one. -/
 @[simp]

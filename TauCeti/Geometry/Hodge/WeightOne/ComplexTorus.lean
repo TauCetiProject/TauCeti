@@ -151,10 +151,10 @@ theorem hodgeNumber_cohomological {Λℂ : Type*} [AddCommGroup Λℂ] [Module �
       if p = 0 ∨ p = 1 then finrank ℂ E else 0 := by
   have := ZLattice.module_free ℝ Λ
   have := ZLattice.module_finite ℝ Λ
-  have h := AlmostComplexStructure.RiemannForm.two_mul_cohomological_hodgeNumber
-    (almostComplexStructure Λ) hℂ p
-  rw [ZLattice.finrank_eq_two_mul_finrank_complex] at h
-  split_ifs at h ⊢ <;> omega
+  have := hℂ.finite
+  rw [AlmostComplexStructure.RiemannForm.cohomological_def, Hodge.HodgeStructure.dual_hodgeNumber,
+    hodgeNumber_homological]
+  exact if_congr (by omega) rfl rfl
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
   (Λ' : Submodule ℤ E') [DiscreteTopology Λ'] [IsZLattice ℝ Λ']
