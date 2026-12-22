@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Grassmannian.Plucker
+public import TauCeti.AlgebraicGeometry.Grassmannian.Plucker.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Quotient

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
-public import TauCeti.AlgebraicGeometry.Grassmannian.Plucker
+public import TauCeti.AlgebraicGeometry.Grassmannian.Plucker.Basic
 
 /-!
 # The Plücker morphism commutes with base change
