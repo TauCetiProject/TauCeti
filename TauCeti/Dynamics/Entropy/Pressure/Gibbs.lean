@@ -38,8 +38,9 @@ specification of conditional probabilities are in `TauCeti/Probability/Gibbs`.
   property.
 * `TauCeti.IsGibbsMeasure.isGibbsMeasure_iff_exists_abs_sub_le`: a Gibbs measure for `φ` is one for
   `ψ` exactly when `S_n φ - n P(φ)` and `S_n ψ - n P(ψ)` differ by a bounded amount. So the Gibbs
-  measures do not change when a constant (`TauCeti.isGibbsMeasure_add_const_iff`) or a bounded
-  coboundary (`TauCeti.isGibbsMeasure_add_coboundary_iff`) is added to the potential.
+  measures do not change when a constant (`TauCeti.isGibbsMeasure_add_const_iff`) or the
+  coboundary of a bounded function (`TauCeti.isGibbsMeasure_add_coboundary_iff`) is added to the
+  potential.
 * `TauCeti.IsGibbsMeasure.exists_measureReal_dynEntourage_ball_le_mul`: two Gibbs measures for the
   same potential give comparable masses to Bowen balls.
 
@@ -233,7 +234,8 @@ theorem isGibbsMeasure_add_const_iff (hP : topologicalPressure T φ ≠ ⊤)
   exact ⟨fun h ↦ h.of_abs_sub_le (C := 0) fun x n _ ↦ by simp [hnorm],
     fun h ↦ h.of_abs_sub_le (C := 0) fun x n _ ↦ by simp [hnorm]⟩
 
-/-- Adding a bounded coboundary `ψ ∘ T - ψ` to a potential does not change its Gibbs measures. -/
+/-- Adding the coboundary `ψ ∘ T - ψ` of a bounded function `ψ` to a potential does not change its
+Gibbs measures. -/
 theorem isGibbsMeasure_add_coboundary_iff {c : ℝ} (hψ : ∀ x, |ψ x| ≤ c) :
     IsGibbsMeasure T (φ + (ψ ∘ T - ψ)) μ ↔ IsGibbsMeasure T φ μ := by
   have hsum (x : X) (n : ℕ) : birkhoffSum T (φ + (ψ ∘ T - ψ)) n x =
