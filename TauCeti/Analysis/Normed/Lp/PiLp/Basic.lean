@@ -45,7 +45,9 @@ These estimates give inclusions between balls in the two metrics. The correspond
 Cauchy–Schwarz estimate bounds the sum of coordinate norms by `√(card ι)` times the `L²` norm;
 conversely, for `p ≥ 1` the `Lᵖ` norm is at most the sum of coordinate norms
 (`PiLp.norm_le_sum_norm`), which is in turn at most `card ι` times the `Lᵖ` norm
-(`PiLp.sum_norm_le_card_mul_norm`). Together, a bound between sums of coordinate norms gives a
+(`PiLp.sum_norm_le_card_mul_norm`). By Hölder's inequality, the sum of coordinate norms over a
+finite set `S` is at most `#S ^ (1 - 1/p)` times the `Lᵖ` norm
+(`PiLp.sum_norm_le_card_rpow_mul_norm`). Together, a bound between sums of coordinate norms gives a
 bound between an `Lᵖ` norm and an `L²` norm (`PiLp.exists_norm_le_mul_norm_of_sum_norm_le`).
 The coordinate spaces may be different seminormed groups, or pseudometric spaces for the
 distance comparisons. A squared-norm bound of `(k + 1) * t²` for a vector of `L²`

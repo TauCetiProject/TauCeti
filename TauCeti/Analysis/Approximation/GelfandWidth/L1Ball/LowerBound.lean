@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Approximation.GelfandWidth.L1Ball.Basic
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Nullspace
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Data.ENNReal.Inv
 import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Statistics.HighDimensional.SparseRecovery.MeasurementBound
 import TauCeti.Statistics.HighDimensional.SparseRecovery.StableNullspace
@@ -23,10 +23,11 @@ For `1 ≤ p ≤ ∞` and `m < N`, the Gelfand `m`-width of the ℓ¹ unit ball 
 bounds from below the worst-case error of every scheme that recovers the vectors of the ℓ¹ ball
 from `m` linear measurements.
 
-The argument is that of Foucart and Rauhut. If a subspace `L` of codimension at most `m` meets the
-ℓ¹ ball only in vectors of `ℓᵖ` norm below `d`, then `‖v‖_p ≤ d ‖v‖₁` on `L`. By Hölder's
-inequality, `‖v_S‖₁ ≤ |S| ^ (1 - 1/p) ‖v‖_p`, so a measurement matrix with kernel `L` has the
-null space property for every set `S` with `2 |S| ^ (1 - 1/p) d < 1`
+The argument is that of Foucart and Rauhut. The width is the Gelfand number of the coordinate
+identity from ℓ¹ to ℓᵖ, so if it is below `d`, then `‖v‖_p ≤ d ‖v‖₁` on a subspace `L` of
+codimension at most `m`. By Hölder's inequality, `‖v_S‖₁ ≤ |S| ^ (1 - 1/p) ‖v‖_p`, so a
+measurement matrix with `m` rows whose kernel lies in `L` has the null space property for every
+set `S` with `2 |S| ^ (1 - 1/p) d < 1`
 (`Matrix.hasRestrictedNullspace_of_norm_le_mul_restrictedL1Norm`). For the null space property
 of order `2s`, exact recovery of `2s`-sparse vectors then forces `4s ≤ m` and
 `s log(N/(5s)) ≤ m log 9`, hence `s log(eN/m) ≤ 9m`; with `s` of order `m/log(eN/m)` this is
@@ -34,8 +35,6 @@ impossible when `d` is small.
 
 ## Main results
 
-* `Matrix.hasRestrictedNullspace_of_norm_le_mul_restrictedL1Norm`: a bound `‖v‖_p ≤ d ‖v‖₁` on
-  the kernel gives the null space property for every set `S` with `2 |S| ^ (1 - 1/p) d < 1`.
 * `PiLp.le_gelfandWidth_l1Ball`: the lower bound for the Gelfand widths of the ℓ¹ ball.
 
 ## References
@@ -51,61 +50,10 @@ public section
 open Finset EuclideanSpace TauCeti
 open scoped ENNReal
 
-namespace Matrix
-
-variable {m ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- **The null space property from a norm comparison on the kernel.** For `p ≥ 1`, if every
-kernel vector `v` of `A` satisfies `‖v‖_p ≤ d ‖v‖₁` and `2 |S| ^ (1 - 1/p) d < 1`, then `A` has
-the restricted nullspace property with respect to `S`. -/
-theorem hasRestrictedNullspace_of_norm_le_mul_restrictedL1Norm {A : Matrix m ι ℝ}
-    {p : ℝ≥0∞} [Fact (1 ≤ p)] {d : ℝ} {S : Finset ι}
-    (hd : 2 * (#S : ℝ) ^ (1 - 1 / p.toReal) * d < 1)
-    (h : ∀ v : EuclideanSpace ℝ ι, toEuclideanLin A v = 0 →
-      ‖WithLp.toLp p (WithLp.ofLp v)‖ ≤ d * v.restrictedL1Norm univ) :
-    A.HasRestrictedNullspace S := by
-  rw [hasRestrictedNullspace_def]
-  intro v hv hcone
-  set c : ℝ := (#S : ℝ) ^ (1 - 1 / p.toReal)
-  have hc : 0 ≤ c := by positivity
-  have hS : v.restrictedL1Norm S ≤ c * (d * v.restrictedL1Norm univ) := by
-    have hHolder := PiLp.sum_norm_le_card_rpow_mul_norm (WithLp.toLp p (WithLp.ofLp v)) S
-    simp only [Real.norm_eq_abs] at hHolder
-    rw [restrictedL1Norm_def]
-    exact hHolder.trans (mul_le_mul_of_nonneg_left (h v hv) hc)
-  have hsplit := v.restrictedL1Norm_add_restrictedL1Norm_compl S
-  have h0 : v.restrictedL1Norm univ ≤ 0 := by nlinarith [v.restrictedL1Norm_nonneg univ]
-  have hzero := restrictedL1Norm_eq_zero_iff.1 (h0.antisymm (v.restrictedL1Norm_nonneg univ))
-  ext j
-  exact hzero j (mem_univ j)
-
-end Matrix
-
 namespace PiLp
 
-/-- If the ℓ¹ ball meets `L` only in vectors of norm below `d`, then `‖v‖ ≤ d ‖v‖₁` on `L`. -/
-private theorem norm_le_mul_sum_abs_of_iSup_lt {p : ℝ≥0∞} [Fact (1 ≤ p)] {ι : Type*}
-    [Fintype ι] {L : Submodule ℝ (PiLp p fun _ : ι ↦ ℝ)} {d : ℝ}
-    (hL : (⨆ x ∈ l1Ball p ι ∩ (L : Set (PiLp p fun _ : ι ↦ ℝ)), ‖x‖ₑ) < ENNReal.ofReal d)
-    {v : PiLp p fun _ : ι ↦ ℝ} (hv : v ∈ L) : ‖v‖ ≤ d * ∑ i, |v i| := by
-  have ht0 : 0 ≤ ∑ i, |v i| := Finset.sum_nonneg fun i _ ↦ abs_nonneg (v i)
-  rcases ht0.eq_or_lt with h0 | hpos
-  · have hv0 : v = 0 := by
-      ext i
-      simpa using (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ abs_nonneg (v i)).1 h0.symm i
-        (mem_univ i)
-    rw [← h0, mul_zero, hv0, norm_zero]
-  have hw : (∑ i, |v i|)⁻¹ • v ∈ l1Ball p ι ∩ (L : Set _) := by
-    refine ⟨(mem_l1Ball _).2 ?_, L.smul_mem _ hv⟩
-    simp only [PiLp.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos hpos, ← mul_sum,
-      inv_mul_cancel₀ hpos.ne', le_refl]
-  have hlt := (le_iSup₂ (f := fun x _ ↦ ‖x‖ₑ) _ hw).trans_lt hL
-  rw [← ofReal_norm, ENNReal.ofReal_lt_ofReal_iff', norm_smul, Real.norm_eq_abs, abs_inv,
-    abs_of_pos hpos, inv_mul_lt_iff₀ hpos] at hlt
-  linarith [hlt.1]
-
-/-- A subspace of `ℓᵖ(Fin N)` of codimension at most `m` is the kernel of a measurement matrix
-with `m` rows, read on the same coordinates. -/
+/-- A subspace of `ℓᵖ(Fin N)` of codimension at most `m` contains the kernel of a measurement
+matrix with `m` rows, read on the same coordinates. -/
 private theorem exists_matrix_of_rank_quotient_le {p : ℝ≥0∞} {m N : ℕ}
     {L : Submodule ℝ (PiLp p fun _ : Fin N ↦ ℝ)}
     (hL : Module.rank ℝ ((PiLp p fun _ : Fin N ↦ ℝ) ⧸ L) ≤ m) :
@@ -150,6 +98,19 @@ private theorem mul_log_le_of_le_measurementBound {m N s : ℝ} (hs : 0 < s) (h4
   nlinarith [mul_le_mul_of_nonneg_left h1 hs.le, mul_le_mul_of_nonneg_left h2 hs.le,
     mul_le_mul_of_nonneg_left hlog9' hm.le]
 
+/-- For `0 < β ≤ 1`, some positive integer `s` (namely `⌊10/β⌋`) satisfies `9 < s β ≤ 10`. -/
+private theorem exists_nat_lt_mul_le {β : ℝ} (hβ0 : 0 < β) (hβ1 : β ≤ 1) :
+    ∃ s : ℕ, 0 < s ∧ 9 < s * β ∧ s * β ≤ 10 := by
+  have hsβ : 9 < ⌊10 / β⌋₊ * β := by
+    have := Nat.lt_floor_add_one (10 / β)
+    rw [div_lt_iff₀ hβ0] at this
+    nlinarith
+  refine ⟨⌊10 / β⌋₊, Nat.pos_of_ne_zero fun h ↦ ?_, hsβ, ?_⟩
+  · rw [h, Nat.cast_zero, zero_mul] at hsβ
+    norm_num at hsβ
+  · have := Nat.floor_le (div_nonneg (by norm_num : (0 : ℝ) ≤ 10) hβ0.le)
+    rwa [le_div_iff₀ hβ0] at this
+
 variable (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 /-- The core of the lower bound: if `m < N` and every kernel vector `v` of `A` satisfies
@@ -164,10 +125,7 @@ private theorem mul_log_le_of_forall_norm_le {m N s : ℕ} {A : Matrix (Fin m) (
   have hNSP (S : Finset (Fin N)) (hS : #S ≤ 2 * s) : A.HasRestrictedNullspace S := by
     refine Matrix.hasRestrictedNullspace_of_norm_le_mul_restrictedL1Norm (hd.trans_le' ?_) h
     have hS' : (#S : ℝ) ≤ 2 * s := by exact_mod_cast hS
-    have hp : 0 ≤ 1 - 1 / p.toReal := by
-      rw [one_div, ← ENNReal.toReal_inv, sub_nonneg]
-      exact ENNReal.toReal_le_of_le_ofReal zero_le_one
-        (by simpa using ENNReal.inv_le_one.2 Fact.out)
+    have hp := ENNReal.one_sub_one_div_toReal_nonneg (Fact.out : 1 ≤ p)
     gcongr
   -- the null space property of order `2s` forces at least `4s` rows
   have h4 : 4 * s ≤ m := by
@@ -187,10 +145,8 @@ theorem le_gelfandWidth_l1Ball {m N : ℕ} (hmN : m < N) :
     ENNReal.ofReal (min 1 (Real.log (Real.exp 1 * N / m) / m) ^ (1 - p⁻¹.toReal) / 50) ≤
       gelfandWidth (l1Ball p (Fin N)) m := by
   have hqp : 1 - 1 / p.toReal = 1 - p⁻¹.toReal := by rw [one_div, ENNReal.toReal_inv]
-  have hpinv : p⁻¹.toReal ≤ 1 :=
-    ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using ENNReal.inv_le_one.2 Fact.out)
   set q : ℝ := 1 - p⁻¹.toReal
-  have hq0 : 0 ≤ q := by linarith
+  have hq0 : 0 ≤ q := hqp ▸ ENNReal.one_sub_one_div_toReal_nonneg (Fact.out : 1 ≤ p)
   have hq1 : q ≤ 1 := by linarith [ENNReal.toReal_nonneg (a := p⁻¹)]
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · -- with no measurements the width is one, and the bound is at most `1/50`
@@ -206,21 +162,7 @@ theorem le_gelfandWidth_l1Ball {m N : ℕ} (hmN : m < N) :
   set β := min 1 (Real.log (Real.exp 1 * N / m) / m)
   have hβ0 : 0 < β := lt_min one_pos (by positivity)
   -- the order `s` of the null space property: `9 < s β ≤ 10`
-  set s : ℕ := ⌊10 / β⌋₊ with hs
-  have hsβ : 9 < s * β := by
-    have := Nat.lt_floor_add_one (10 / β)
-    rw [← hs, div_lt_iff₀ hβ0] at this
-    nlinarith [min_le_left 1 (Real.log (Real.exp 1 * N / m) / m)]
-  have hsβ' : s * β ≤ 10 := by
-    have := Nat.floor_le (div_nonneg (by norm_num : (0 : ℝ) ≤ 10) hβ0.le)
-    rwa [← hs, le_div_iff₀ hβ0] at this
-  have hs0 : 0 < s := by
-    by_contra hneg
-    simp only [not_lt, nonpos_iff_eq_zero] at hneg
-    simp [hneg] at hsβ
-    linarith
-  refine le_gelfandWidth_iff.2 fun L hL ↦ not_lt.1 fun hlt ↦ ?_
-  obtain ⟨A, hA⟩ := exists_matrix_of_rank_quotient_le hL
+  obtain ⟨s, hs0, hsβ, hsβ'⟩ := exists_nat_lt_mul_le hβ0 (min_le_left _ _)
   -- `2 (2s) ^ q β ^ q / 50 = 2 (2sβ) ^ q / 50 ≤ 2 (2sβ) / 50 < 1`
   have hd : 2 * (2 * s : ℝ) ^ (1 - 1 / p.toReal) * (β ^ q / 50) < 1 := by
     rw [hqp, mul_div_assoc', mul_assoc, ← Real.mul_rpow (by positivity) hβ0.le]
@@ -228,8 +170,20 @@ theorem le_gelfandWidth_l1Ball {m N : ℕ} (hmN : m < N) :
     have := Real.rpow_le_rpow_of_exponent_le h2sβ hq1
     rw [Real.rpow_one] at this
     nlinarith
-  have hcount := mul_log_le_of_forall_norm_le p hmN hs0 (by positivity) hd fun v hv ↦ by
-    simpa [restrictedL1Norm_def] using norm_le_mul_sum_abs_of_iSup_lt hlt (hA v hv)
+  -- the width is the Gelfand number of the coordinate identity `ℓ¹ → ℓᵖ`
+  rw [gelfandWidth_l1Ball_eq_gelfandNumber, ENNReal.ofReal, ENNReal.coe_le_coe]
+  set T := ((continuousLinearEquiv 1 ℝ fun _ : Fin N ↦ ℝ).trans
+    (continuousLinearEquiv p ℝ fun _ : Fin N ↦ ℝ).symm).toContinuousLinearMap
+  refine ContinuousLinearMap.le_gelfandNumber_iff.2 fun M _ hM ↦ not_lt.1 fun hlt ↦ ?_
+  rw [Real.lt_toNNReal_iff_coe_lt, coe_nnNorm] at hlt
+  obtain ⟨A, hA⟩ := exists_matrix_of_rank_quotient_le hM
+  have hcount := mul_log_le_of_forall_norm_le p (A := A) hmN hs0 (by positivity) hd fun v hv ↦ by
+    have hle := (T ∘L M.subtypeL).le_opNorm ⟨_, hA v hv⟩
+    have hTv : (T ∘L M.subtypeL) ⟨_, hA v hv⟩ = WithLp.toLp p (WithLp.ofLp v) := rfl
+    have hv1 : ‖(⟨_, hA v hv⟩ : M)‖ = v.restrictedL1Norm univ := by
+      simp [restrictedL1Norm_def, PiLp.norm_eq_of_L1]
+    rw [hTv, hv1] at hle
+    exact hle.trans (mul_le_mul_of_nonneg_right hlt.le (v.restrictedL1Norm_nonneg univ))
   have h' : 9 < s * (Real.log (Real.exp 1 * N / m) / m) :=
     hsβ.trans_le (mul_le_mul_of_nonneg_left (min_le_right _ _) (Nat.cast_nonneg s))
   rw [mul_div_assoc', lt_div_iff₀ hm'] at h'
