@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.Product
 
 /-!
-# Uniqueness of coCartesian lifts and of coCartesian transports
+# Uniqueness of coCartesian lifts, and uniqueness and naturality of coCartesian transports
 
 Let `p : X ⟶ S` be a map of simplicial sets. An edge `f : x ⟶ y` of `X` is `p`-coCartesian when
 the map of coslices `X_{f/} ⟶ X_{x/} ×_{S_{p x/}} S_{p f/}` is a trivial fibration. Through the
@@ -37,6 +37,12 @@ edge, and the functors of fibers associated to an edge, are unique up to equival
 In particular the functors of fibers associated to the inert projections, through which the Segal
 condition `SSet.IsSegal` is stated, are unique up to equivalence.
 
+The parametrized uniqueness also gives the naturality of transport: a map over `S` commutes with
+coCartesian transport along an edge `e` of `S`, up to natural equivalence, as soon as it preserves
+the coCartesian edges lying over `e`. Hence it commutes with the maps to products of fibers defined
+by a family of transports. This applies to maps which preserve only some coCartesian edges, such as
+lax monoidal functors, and in particular to coCartesian functors.
+
 ## Main results
 
 * `SSet.Edge.IsCoCartesian.isEquivalence_of_compStruct`: if two coCartesian edges `f` and `f'`
@@ -50,6 +56,10 @@ condition `SSet.IsSegal` is stated, are unique up to equivalence.
 * `SSet.CoCartesianTransport.exists_isEquivalence_piFunctor`: the maps to the product of target
   fibers given by two choices of a family of transports are equivalent in the functor
   quasicategory.
+* `SSet.CoCartesianTransport.exists_isEquivalence_fiberMap`: **naturality of coCartesian
+  transport**, for a map over the base preserving the coCartesian edges over the given edge.
+* `SSet.CoCartesianTransport.exists_isEquivalence_piFunctor_fiberMap`: the same for the maps to
+  the product of target fibers given by a family of transports.
 
 ## References
 
@@ -299,6 +309,62 @@ theorem exists_isEquivalence_piFunctor [InnerFibration p] {ι : Type v} {r : ι 
   intro i
   rw [piFunctor_π T i, piFunctor_π T' i]
   exact (T i).exists_isEquivalence (T' i)
+
+/-! ### Naturality of coCartesian transport -/
+
+section Naturality
+
+variable {Y : SSet.{u}} {q : Y ⟶ S}
+
+/-- **Naturality of coCartesian transport.** Let `f : X ⟶ Y` be a map over `S` sending the
+`p`-coCartesian edges over `e : s ⟶ t` to `q`-coCartesian edges. The square formed by the maps of
+fibres `X_s ⟶ Y_s` and `X_t ⟶ Y_t` and by transports along `e` commutes up to natural
+equivalence. -/
+theorem exists_isEquivalence_fiberMap [InnerFibration q] (T : CoCartesianTransport p e)
+    (U : CoCartesianTransport q e) (f : X ⟶ Y) (hf : f ≫ q = p)
+    (hfe : ∀ ⦃x y : X _⦋0⦌⦄ (g : Edge x y), g.IsCoCartesian p → p.app _ g.edge = e.edge →
+      (g.map f).IsCoCartesian q) :
+    ∃ α : Edge ((ihomObj₀Equiv _ _).symm (T.functor ≫ fiber.map f hf t))
+      ((ihomObj₀Equiv _ _).symm (fiber.map f hf s ≫ U.functor)), α.IsEquivalence := by
+  let H : Homotopy ((fiber p s).ι ≫ f) ((T.functor ≫ fiber.map f hf t) ≫ (fiber q t).ι) :=
+    .mk' (T.homotopy ≫ f) (by simp) (by simp)
+  let H' : Homotopy ((fiber p s).ι ≫ f) ((fiber.map f hf s ≫ U.functor) ≫ (fiber q t).ι) :=
+    .mk' (fiber.map f hf s ▷ Δ[1] ≫ U.homotopy)
+      (by rw [ι₀_comp_assoc, U.ι₀_homotopy, fiber.map_ι])
+      (by rw [ι₁_comp_assoc, U.ι₁_homotopy, Category.assoc])
+  refine H.exists_isEquivalence_of_isCoCartesian (e := e) H' ?_ ?_ ?_ ?_
+  · simp [H, hf]
+  · simp [H']
+  · intro x
+    refine (hfe _ (T.isCoCartesian x) ?_).of_edge_eq ?_
+    · rw [Edge.mk'_edge, ← yonedaEquiv_comp, Category.assoc, T.homotopy_comp, lift_snd_assoc,
+        Category.id_comp, Equiv.apply_symm_apply]
+    · rw [Edge.map_edge, Edge.mk'_edge, Edge.mk'_edge, Homotopy.mk'_h, ← yonedaEquiv_comp,
+        Category.assoc]
+  · intro x
+    apply (U.isCoCartesian ((fiber.map f hf s).app _ x)).of_edge_eq
+    rw [Edge.mk'_edge, Edge.mk'_edge, Homotopy.mk'_h, ← Category.assoc, lift_whiskerRight,
+      const_comp]
+
+/-- **Naturality of the product of coCartesian transports.** Let `f : X ⟶ Y` be a map over `S`
+sending the `p`-coCartesian edges over each edge `e i : s ⟶ r i` to `q`-coCartesian edges. The
+square formed by the map of fibres over `s`, the product of the maps of fibres over the `r i`, and
+the product maps of transports along the `e i` commutes up to natural equivalence. -/
+theorem exists_isEquivalence_piFunctor_fiberMap [InnerFibration q] {ι : Type v}
+    {r : ι → S _⦋0⦌} {e : ∀ i, Edge s (r i)} [HasProduct fun i ↦ (fiber p (r i) : SSet)]
+    [HasProduct fun i ↦ (fiber q (r i) : SSet)] (T : ∀ i, CoCartesianTransport p (e i))
+    (U : ∀ i, CoCartesianTransport q (e i)) (f : X ⟶ Y) (hf : f ≫ q = p)
+    (hfe : ∀ i ⦃x y : X _⦋0⦌⦄ (g : Edge x y), g.IsCoCartesian p → p.app _ g.edge = (e i).edge →
+      (g.map f).IsCoCartesian q) :
+    ∃ α : Edge ((ihomObj₀Equiv _ _).symm
+      (piFunctor T ≫ Limits.Pi.map fun i ↦ fiber.map f hf (r i)))
+      ((ihomObj₀Equiv _ _).symm (fiber.map f hf s ≫ piFunctor U)), α.IsEquivalence := by
+  apply exists_isEquivalence_of_forall_comp_π (X := fun i ↦ (fiber q (r i) : SSet))
+  intro i
+  rw [Category.assoc, Pi.map_π, piFunctor_π_assoc, Category.assoc, piFunctor_π]
+  exact (T i).exists_isEquivalence_fiberMap (U i) f hf (hfe i)
+
+end Naturality
 
 end CoCartesianTransport
 

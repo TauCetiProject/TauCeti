@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Functors
 public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.SegalCondition
 public import TauCeti.AlgebraicTopology.Quasicategory.CategoricalEquivalence.Product
+import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness
 
 /-!
 # Equivalences of fibres and the Segal condition
@@ -22,8 +22,6 @@ the source fibre.
 
 * `SSet.IsSegalAlong.isCategoricalEquivalence_fiberMap`: the statement for a map preserving the
   coCartesian edges over the edges of the family.
-* `SSet.CoCartesianFunctor.isCategoricalEquivalence_fiberMap_of_isSegalAlong`: the case of a
-  coCartesian functor.
 -/
 
 public section
@@ -55,17 +53,5 @@ theorem IsSegalAlong.isCategoricalEquivalence_fiberMap (hp : IsSegalAlong p e)
   obtain ⟨U, hU⟩ := (isSegalAlong_iff q e).1 hq
   obtain ⟨α, hα⟩ := CoCartesianTransport.exists_isEquivalence_piFunctor_fiberMap T U f hf hfe
   exact hU.of_comp_right ((hT.comp (QCat.IsCategoricalEquivalence.piMap h)).of_isEquivalence α hα)
-
-/-- A coCartesian functor between inner fibrations satisfying the Segal condition along a family
-of base edges is a categorical equivalence on the source fibre if it is one on every target fibre.
-This applies also to a Segal condition with no projections. -/
-theorem CoCartesianFunctor.isCategoricalEquivalence_fiberMap_of_isSegalAlong
-    (F : CoCartesianFunctor p q) (hp : IsSegalAlong p e) (hq : IsSegalAlong q e)
-    (h : ∀ i, QCat.IsCategoricalEquivalence (X := ⟨fiber p (r i), inferInstance⟩)
-      (Y := ⟨fiber q (r i), inferInstance⟩) (ObjectProperty.homMk (F.fiberMap (r i)))) :
-    QCat.IsCategoricalEquivalence (X := ⟨fiber p s, inferInstance⟩)
-      (Y := ⟨fiber q s, inferInstance⟩) (ObjectProperty.homMk (F.fiberMap s)) :=
-  hp.isCategoricalEquivalence_fiberMap hq F.hom F.hom_comp
-    (fun _ _ _ g hg _ ↦ F.isCoCartesian_map g hg) h
 
 end SSet
