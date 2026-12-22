@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Convex.SquareRootSeminorm
 import TauCeti.Analysis.RCLike.SesquilinearForm
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.BilinearForm.TrilinearBound
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 
@@ -61,7 +62,8 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 /-- The *local norm* of a direction `h` at a point `x` for a function `f`, namely
 `|h|ₓ = √(D²f(x)[h, h])`. Where `D²f(x)[h, h] ≥ 0` it is the length of `h` for the Hessian of `f`
 at `x`, and where `D²f(x)[h, h] < 0` it is `0`. It is a seminorm when `D²f(x)[h, h] ≥ 0` for every
-`h`, for instance when `f` is convex and `C²` near `x`. -/
+`h`, for instance when `f` is convex and `C²` near `x`. If `fderiv ℝ f` is not differentiable at
+`x`, the second derivative is `0` by the convention for `fderiv`, and so is the local norm. -/
 noncomputable def localNorm (f : E → ℝ) (x h : E) : ℝ :=
   √(fderiv ℝ (fderiv ℝ f) x h h)
 
@@ -142,7 +144,7 @@ theorem abs_third_le_localNorm (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U
     fderiv_fderiv_fderiv_apply_comm hc (by norm_num [minSmoothness_of_isRCLikeNormedField]) u v w
   have diag (u : E) : |fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x u u u| ≤
       2 * √(fderiv ℝ (fderiv ℝ f) x u u) ^ 3 := by
-    rw [← Real.rpow_ofNat, ← Real.rpow_div_two_eq_sqrt 3 (hf.fderiv_fderiv_self_nonneg hx u)]
+    rw [Real.pow_sqrt_eq_rpow (hf.fderiv_fderiv_self_nonneg hx u), Nat.cast_ofNat]
     exact hf.abs_fderiv_fderiv_fderiv_le hx u
   -- The Hessian and the third derivative at `x`, as bilinear and trilinear forms.
   obtain ⟨Q, hQ⟩ : ∃ Q : LinearMap.BilinForm ℝ E, ∀ u v, Q u v = fderiv ℝ (fderiv ℝ f) x u v :=
