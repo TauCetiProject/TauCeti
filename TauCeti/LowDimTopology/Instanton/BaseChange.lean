@@ -31,14 +31,16 @@ comparison identifies `S ⊗ Z(I)` with the reduced cycles of the extension. Sin
 right exact, the reduced homology of the extension in degree `i` is then `S ⊗[R] Îᵢ`, compatibly
 with the point maps `u`. Localization is flat, so for a complex of finitely generated modules this
 applies to `ℤ → ℤ[1/2]`: the reduced group of the localized counts is `ℤ[1/2] ⊗[ℤ]` the integral
-reduced group, which may have `2`-torsion.
+reduced group, whose `2`-torsion is killed and whose odd torsion survives.
 
 ## Main definitions and results
 
 * `TauCeti.Instanton.ReducibleMaps.baseChange`: the reducible maps on the extension of scalars,
   computed on pure tensors by `TauCeti.Instanton.ReducibleMaps.baseChange_δIter_apply`,
-  `TauCeti.Instanton.ReducibleMaps.baseChange_δ'Iter` and
-  `TauCeti.Instanton.ReducibleMaps.baseChange_ν_apply`.
+  `TauCeti.Instanton.ReducibleMaps.baseChange_δ'Iter`,
+  `TauCeti.Instanton.ReducibleMaps.baseChange_ν_apply` and
+  `TauCeti.Instanton.ReducibleMaps.baseChange_νSq_apply`; integrality of `ν²` passes to it
+  (`TauCeti.Instanton.ReducibleMaps.isIntegral_baseChange_νSq`).
 * `TauCeti.Instanton.ReducibleMaps.homologyδ_baseChange_comp_homologyBaseChange`,
   `TauCeti.Instanton.ReducibleMaps.homologyBaseChange_one_tmul_homologyδ'`: the comparison map
   carries `δⱼ` and `δ'ⱼ` to those of the extension.
@@ -189,6 +191,40 @@ theorem baseChange_ν_apply (i j : ZMod 8) (s : S) (x : C.X i) :
   rw [← tensorX_apply, ← tensorX_apply]
   simp [baseChange]
 
+-- Not `@[simp]`: `simp` first rewrites the type of the terms of the extended complex.
+/-- `ν²` of the extension of scalars on a pure tensor: `ν² (s ⊗ x) = s ⊗ ν²(x)`. -/
+theorem baseChange_νSq_apply (i : ZMod 8) (s : S) (x : C.X i) :
+    (D.baseChange S).νSq i ((ModuleCat.extendScalarsAlgebraMapIso (C.X i)).inv (s ⊗ₜ x)) =
+      (ModuleCat.extendScalarsAlgebraMapIso (C.X i)).inv (s ⊗ₜ D.νSq i x) := by
+  rw [νSq_apply, baseChange_ν_apply, baseChange_ν_apply, νSq_apply]
+
+/-- `ν²` of the extension of scalars is the base change `S ⊗ ν²`, transported along
+`S ⊗[R] Cᵢ ≃ (S ⊗[R] C)ᵢ`. -/
+private lemma baseChange_νSq_eq_conjAlgEquiv (i : ZMod 8) :
+    (D.baseChange S).νSq i = (tensorX C S i).conjAlgEquiv S ((D.νSq i).baseChange S) :=
+  ext_tensorX S fun x ↦ by
+    rw [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      LinearMap.baseChange_tmul, tensorX_apply, tensorX_apply, baseChange_νSq_apply]
+
+/-- **Integrality of `ν²` passes to the extension of scalars.** If `ν²` on `Cᵢ` is integral over
+`R`, then `ν²` on `S ⊗[R] Cᵢ` is integral over `S`. -/
+theorem isIntegral_baseChange_νSq {i : ZMod 8} (h : IsIntegral R (D.νSq i)) :
+    IsIntegral S ((D.baseChange S).νSq i) := by
+  -- `S ⊗ -` is a ring map on endomorphisms, so `S ⊗ ν²` is a root of the image in `S[X]` of a
+  -- monic polynomial killing `ν²`.
+  obtain ⟨p, hp, hpν⟩ := h
+  have hp' := congrArg (Module.End.baseChangeHom R S (C.X i)).toRingHom hpν
+  rw [map_zero, Polynomial.hom_eval₂] at hp'
+  rw [baseChange_νSq_eq_conjAlgEquiv]
+  refine IsIntegral.map ((tensorX C S i).conjAlgEquiv S) ⟨p.map (algebraMap R S), hp.map _, ?_⟩
+  rw [Polynomial.eval₂_map]
+  convert hp' using 2
+  · refine RingHom.ext fun r ↦ LinearMap.ext fun x ↦ ?_
+    rw [RingHom.comp_apply, RingHom.comp_apply, Module.algebraMap_end_apply]
+    simp
+  · rfl
+
 /-! ### The comparison on homology -/
 
 /-- **The comparison map carries `δⱼ` to `δⱼ`.** Composed with the comparison
@@ -263,23 +299,52 @@ section Flat
 variable [Module.Flat R S] {i : ZMod 8} (h : IsIntegral R (D.νSq i))
 
 /-- `S ⊗ Z(I)` is the module of reduced cycles of the extension of scalars, by
-`s ⊗ x ↦ [s ⊗ x]`. -/
+`s ⊗ x ↦ [s ⊗ x]`: by flatness `S ⊗ Z(I)` is a submodule of `S ⊗ Hᵢ(C) ≃ Hᵢ(S ⊗[R] C)`. -/
 private def reducedCyclesBaseChangeEquiv :
-    S ⊗[R] D.reducedCycles i ≃ₗ[S] (D.baseChange S).reducedCycles i := by
-  refine LinearEquiv.ofBijective
-    ((C.homologyBaseChange (ChainComplex.prev _ i) (ChainComplex.next _ i) S ∘ₗ
-      (D.reducedCycles i).subtype.baseChange S).codRestrict _ fun t ↦ ?_) ⟨?_, ?_⟩
-  · induction t using TensorProduct.inductionOn with
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
-    | tmul s z => exact D.homologyBaseChange_tmul_mem_reducedCycles S s z.property
-  · intro a b hab
-    have hab := (C.homologyBaseChange_bijective_of_flat _ _ S).1 (congrArg Subtype.val hab)
-    rw [LinearMap.baseChange_eq_lTensor] at hab
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ (Submodule.injective_subtype _) hab
-  · rintro ⟨y, hy⟩
-    rw [D.reducedCycles_baseChange S h] at hy
-    obtain ⟨_, ⟨t, rfl⟩, ht⟩ := hy
-    exact ⟨t, Subtype.ext ht⟩
+    S ⊗[R] D.reducedCycles i ≃ₗ[S] (D.baseChange S).reducedCycles i :=
+  Submodule.toBaseChange.toLinearEquiv S (D.reducedCycles i) ≪≫ₗ
+    Submodule.equivMapOfInjective _
+      (C.homologyBaseChange_bijective_of_flat (ChainComplex.prev _ i) (ChainComplex.next _ i) S).1
+      _ ≪≫ₗ
+    LinearEquiv.ofEq _ _ (D.reducedCycles_baseChange S h).symm
+
+private lemma coe_reducedCyclesBaseChangeEquiv_tmul (s : S) (z : D.reducedCycles i) :
+    (↑(D.reducedCyclesBaseChangeEquiv S h (s ⊗ₜ z)) : _) =
+      C.homologyBaseChange (ChainComplex.prev _ i) (ChainComplex.next _ i) S
+        (s ⊗ₜ (z : C.homology i)) := by
+  rw [reducedCyclesBaseChangeEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, Submodule.coe_equivMapOfInjective_apply,
+    Submodule.toBaseChange.toLinearEquiv_apply, Submodule.coe_toBaseChange_tmul]
+
+private lemma subtype_comp_reducedCyclesBaseChangeEquiv :
+    ((D.baseChange S).reducedCycles i).subtype ∘ₗ
+        (D.reducedCyclesBaseChangeEquiv S h).toLinearMap =
+      C.homologyBaseChange (ChainComplex.prev _ i) (ChainComplex.next _ i) S ∘ₗ
+        (D.reducedCycles i).subtype.baseChange S :=
+  LinearMap.ext fun t ↦ by
+    induction t using TensorProduct.inductionOn with
+    | add x y hx hy => rw [map_add, map_add, hx, hy]
+    | tmul s z =>
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.baseChange_tmul,
+        Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+        coe_reducedCyclesBaseChangeEquiv_tmul, Submodule.subtype_apply]
+
+/-- Under `S ⊗ Z(I) ≃ Z(I)(S ⊗[R] C)`, the image of `S ⊗ B(I)` is `B(I)` of the extension. -/
+private lemma map_range_lTensor_reducedCyclesBaseChangeEquiv :
+    (LinearMap.range (TensorProduct.AlgebraTensorModule.lTensor S S
+        (((D.reducedBoundaries i).comap (D.reducedCycles i).subtype).subtype.restrictScalars
+          R))).map (D.reducedCyclesBaseChangeEquiv S h).toLinearMap =
+      ((D.baseChange S).reducedBoundaries i).comap ((D.baseChange S).reducedCycles i).subtype := by
+  apply Submodule.map_injective_of_injective
+    (Submodule.injective_subtype ((D.baseChange S).reducedCycles i))
+  rw [Submodule.map_comap_subtype, inf_eq_right.2
+    ((D.baseChange S).reducedBoundaries_le_reducedCycles i), ← Submodule.map_comp,
+    D.reducedBoundaries_baseChange, ← LinearMap.range_comp,
+    D.subtype_comp_reducedCyclesBaseChangeEquiv S h,
+    TensorProduct.AlgebraTensorModule.lTensor_eq_baseChange, LinearMap.restrictScalars_self,
+    LinearMap.comp_assoc, ← LinearMap.baseChange_comp, LinearMap.range_comp,
+    LinearMap.range_baseChange, LinearMap.range_comp, Submodule.range_subtype,
+    Submodule.map_comap_subtype, inf_eq_right.2 (D.reducedBoundaries_le_reducedCycles i)]
 
 /-- **Flat base change of the reduced homology.** If `S` is flat over `R` and `ν²` on `Cᵢ` is
 integral over `R`, for instance when `Cᵢ` is finitely generated, the reduced homology of the
@@ -288,22 +353,8 @@ extension of scalars in degree `i` is `S ⊗[R] Îᵢ`, by `s ⊗ [x] ↦ [s ⊗
 def reducedHomologyBaseChangeEquiv :
     S ⊗[R] D.reducedHomology i ≃ₗ[S] (D.baseChange S).reducedHomology i :=
   TensorProduct.AlgebraTensorModule.tensorQuotientEquiv S R S _ ≪≫ₗ
-    Submodule.Quotient.equiv _ _ (D.reducedCyclesBaseChangeEquiv S h) (by
-      -- Inside `Hᵢ(S ⊗[R] C)`, the image of `S ⊗ B(I)` is `B(I)` of the extension.
-      apply Submodule.map_injective_of_injective
-        (Submodule.injective_subtype ((D.baseChange S).reducedCycles i))
-      rw [Submodule.map_comap_subtype, inf_eq_right.2
-        ((D.baseChange S).reducedBoundaries_le_reducedCycles i), ← Submodule.map_comp,
-        D.reducedBoundaries_baseChange, ← LinearMap.range_comp]
-      have he : ((D.baseChange S).reducedCycles i).subtype ∘ₗ
-          (D.reducedCyclesBaseChangeEquiv S h).toLinearMap =
-            C.homologyBaseChange (ChainComplex.prev _ i) (ChainComplex.next _ i) S ∘ₗ
-              (D.reducedCycles i).subtype.baseChange S := (rfl)
-      rw [he, TensorProduct.AlgebraTensorModule.lTensor_eq_baseChange,
-        LinearMap.restrictScalars_self, LinearMap.comp_assoc, ← LinearMap.baseChange_comp,
-        LinearMap.range_comp, LinearMap.range_baseChange, LinearMap.range_comp,
-        Submodule.range_subtype, Submodule.map_comap_subtype,
-        inf_eq_right.2 (D.reducedBoundaries_le_reducedCycles i)])
+    Submodule.Quotient.equiv _ _ (D.reducedCyclesBaseChangeEquiv S h)
+      (D.map_range_lTensor_reducedCyclesBaseChangeEquiv S h)
 
 /-- `s ⊗ [x] ↦ [s ⊗ x]`: the isomorphism `S ⊗[R] Îᵢ ≃ Îᵢ(S ⊗[R] C)` is the comparison map on
 classes. -/
@@ -312,8 +363,13 @@ theorem reducedHomologyBaseChangeEquiv_tmul_mk (s : S) (z : D.reducedCycles i) :
     D.reducedHomologyBaseChangeEquiv S h (s ⊗ₜ Submodule.Quotient.mk z) =
       Submodule.Quotient.mk
         ⟨C.homologyBaseChange (ChainComplex.prev _ i) (ChainComplex.next _ i) S
-          (s ⊗ₜ (z : C.homology i)), D.homologyBaseChange_tmul_mem_reducedCycles S s z.property⟩ :=
-  (rfl)
+          (s ⊗ₜ (z : C.homology i)),
+          D.homologyBaseChange_tmul_mem_reducedCycles S s z.property⟩ := by
+  rw [reducedHomologyBaseChangeEquiv, LinearEquiv.trans_apply,
+    TensorProduct.AlgebraTensorModule.tensorQuotientEquiv_apply_tmul,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
+  exact congrArg Submodule.Quotient.mk
+    (Subtype.ext (D.coe_reducedCyclesBaseChangeEquiv_tmul S h s z))
 
 /-- The isomorphism `S ⊗[R] Î ≃ Î(S ⊗[R] C)` carries `S ⊗ u` to the point map `u` of the extension
 of scalars. -/
