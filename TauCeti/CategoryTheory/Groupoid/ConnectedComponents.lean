@@ -14,9 +14,9 @@ public import Mathlib.CategoryTheory.Skeletal
 
 In a groupoid every arrow is invertible, so a zigzag of arrows composes to a single isomorphism:
 two objects are joined by a zigzag exactly when they are isomorphic
-(`CategoryTheory.zigzag_iff_nonempty_iso`). Hence the connected components of a groupoid are its
-isomorphism classes, `ConnectedComponents C ≃ Skeleton C`
-(`CategoryTheory.connectedComponentsEquivSkeleton`), naturally in functors.
+(`TauCeti.CategoryTheory.zigzag_iff_nonempty_iso`). Hence the connected components of a groupoid
+are its isomorphism classes, `ConnectedComponents C ≃ Skeleton C`
+(`TauCeti.CategoryTheory.connectedComponentsEquivSkeleton`), naturally in functors.
 
 For a category that is not a groupoid the two notions differ: in a category with an initial
 object all objects lie in one connected component, while the isomorphism classes can be many.
@@ -24,7 +24,11 @@ object all objects lie in one connected component, while the isomorphism classes
 
 public section
 
+namespace TauCeti
+
 namespace CategoryTheory
+
+open _root_.CategoryTheory
 
 universe v₁ v₂ u₁ u₂
 
@@ -76,3 +80,5 @@ theorem connectedComponentsEquivSkeleton_mapConnectedComponents {D : Type u₂} 
     connectedComponentsEquivSkeleton_mk, Functor.mapSkeleton_obj_toSkeleton]
 
 end CategoryTheory
+
+end TauCeti

@@ -18,8 +18,9 @@ of `C` (`TauCeti.CategoryTheory.classifyingSpace.zerothHomotopyCoreEquiv`): the 
 the vertex `[X]` corresponds to the class of `X`. The identification composes three others: path
 components of a classifying space are connected components of the category
 (`TauCeti.CategoryTheory.classifyingSpace.zerothHomotopyEquiv`), connected components of a
-groupoid are its isomorphism classes (`CategoryTheory.connectedComponentsEquivSkeleton`), and
-isomorphism classes of `Core C` are those of `C` (`CategoryTheory.Core.skeletonEquiv`).
+groupoid are its isomorphism classes
+(`TauCeti.CategoryTheory.connectedComponentsEquivSkeleton`), and isomorphism classes of `Core C`
+are those of `C` (`CategoryTheory.Core.skeletonEquiv`).
 
 The identification is natural in functors `F : C ⥤ D`, acting on `B(Core C)` through `B(F.core)`
 and on isomorphism classes through `F.mapSkeleton`. For a monoidal category `C` it carries the
