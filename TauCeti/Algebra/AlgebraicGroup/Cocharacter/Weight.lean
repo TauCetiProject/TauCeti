@@ -229,6 +229,20 @@ theorem cocharacterWeightProj_of_mem_of_ne {a b : ℤ} (h : a ≠ b) {v : V}
   exact convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
     (Multiplicative.ofAdd.injective.ne h) (l.mem_cocharacterWeightSpace_iff_mem_weightSpace.mp hv)
 
+/-- If the cocharacter acts on all of `V` through `t ↦ tᵃ`, then no other weight occurs. -/
+theorem cocharacterWeightSpace_eq_bot_of_eq_top {a b : ℤ} (h : l.cocharacterWeightSpace V a = ⊤)
+    (hb : b ≠ a) : l.cocharacterWeightSpace V b = ⊥ := by
+  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
+  rw [← l.cocharacterWeightProj_of_mem hv]
+  exact l.cocharacterWeightProj_of_mem_of_ne hb (h ▸ Submodule.mem_top)
+
+/-- If the cocharacter acts on a nontrivial `V` through `t ↦ tᵃ`, then `a` is the only weight
+through which it acts on all of `V`. -/
+theorem cocharacterWeightSpace_eq_top_iff_of_eq_top [Nontrivial V] {a b : ℤ}
+    (h : l.cocharacterWeightSpace V a = ⊤) : l.cocharacterWeightSpace V b = ⊤ ↔ b = a := by
+  refine ⟨fun hb ↦ by_contra fun hba ↦ ?_, fun hb ↦ hb ▸ h⟩
+  exact top_ne_bot (hb.symm.trans (l.cocharacterWeightSpace_eq_bot_of_eq_top h hba))
+
 /-- Projecting twice to the same weight has the same effect as projecting once. -/
 @[simp]
 theorem cocharacterWeightProj_cocharacterWeightProj_self (a : ℤ) (v : V) :

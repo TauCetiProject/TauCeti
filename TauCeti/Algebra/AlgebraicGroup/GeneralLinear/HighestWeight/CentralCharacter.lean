@@ -15,7 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 The centre of `GLₙ` is the scalar subgroup `t ↦ t • 1`, the weight cocharacter
 `weightCocharacter (fun _ ↦ 1)`. A vector of weight `x = (x₀, …, xₙ₋₁)` for
 the diagonal torus is multiplied by `t ^ (x₀ + ⋯ + xₙ₋₁)` under the scalar matrix `t • 1`
-(`weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter_one`).
+(`weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter` with all weights `1`).
 All weights of a simple representation `L` of `GLₙ` over a field have the total degree of its
 highest weight `d`, since they lie below `d` in the dominance order. Hence the centre acts on `L`
 through the single character `t ↦ t ^ |d|`, with `|d| = d₀ + ⋯ + dₙ₋₁`
@@ -34,9 +34,6 @@ projective modules with a fixed central character in the `p`-adic Langlands prog
 
 ## Main results
 
-* `weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter_one`:
-  over any commutative ring, the scalar matrices act on a vector of weight `x` for the diagonal
-  torus through the total degree of `x`.
 * `cocharacterWeightSpace_weightCocharacter_one_sum_highestDominantWeight_eq_top`:
   the centre acts on a simple representation through the total degree of its highest weight.
 * `cocharacterWeightSpace_weightCocharacter_one_eq_top_iff`: this is the only
@@ -60,31 +57,6 @@ open TauCeti.DiagonalizableGroup
 namespace TauCeti.GeneralLinear
 
 universe u
-
-/-- **The centre acts on a weight vector through its total degree.** Over a commutative ring, a
-vector of weight `x = (x₀, …, xₙ₋₁)` for the diagonal torus of `GLₙ` is multiplied by
-`t ^ (x₀ + ⋯ + xₙ₋₁)` under the scalar matrix `t • 1`. -/
-theorem weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter_one
-    {R : Type u} [CommRing R] {n : ℕ} (V : Type*) [AddCommMonoid V] [Module R V]
-    [Comodule R (coordinateHopfAlgebra R n) V] (x : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)) :
-    weightSpace V (diagonalTorusCoordinateMap (R := R) (N := n)).hom.toCoalgHom x ≤
-      (weightCocharacter (R := R) (N := n) fun _ ↦ 1).cocharacterWeightSpace V
-        (∑ a, Multiplicative.toAdd x (ULift.up a)) := by
-  -- The scalar cocharacter is the cocharacter of the diagonal torus with all coordinates `1`,
-  have hψ : (diagonalTorusCoordinateMap (R := R) (N := n)).hom.cocharacter
-      (SplitTorus.cocharEquiv.symm fun _ ↦ 1) = weightCocharacter (R := R) (N := n) fun _ ↦ 1 := by
-    rw [cocharacter_diagonalTorusCoordinateMap]
-    congr 1
-    funext a
-    rw [← SplitTorus.cocharEquiv_apply, Equiv.apply_symm_apply]
-  -- and its pairing with `x` is the total degree of `x`.
-  have hx : pairing x (SplitTorus.cocharEquiv.symm fun _ ↦ 1) =
-      ∑ a, Multiplicative.toAdd x (ULift.up a) := by
-    rw [← ofAdd_toAdd x, SplitTorus.pairing_ofAdd_cocharEquiv_symm, toAdd_ofAdd]
-    simp only [mul_one]
-    exact Equiv.sum_comp Equiv.ulift fun a ↦ x.toAdd (ULift.up a)
-  simpa only [hψ, hx] using BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter
-    (diagonalTorusCoordinateMap (R := R) (N := n)).hom V (SplitTorus.cocharEquiv.symm fun _ ↦ 1) x
 
 section Field
 
@@ -111,17 +83,16 @@ theorem cocharacterWeightSpace_weightCocharacter_one_sum_highestDominantWeight_e
   have hsum := (dominates_def.mp (dominates_highestWeight hy)).1
   simp only [highestDominantWeight_val_apply]
   rw [hsum]
-  exact weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter_one L y
+  simpa only [mul_one] using
+    weightSpace_diagonalTorus_le_cocharacterWeightSpace_weightCocharacter L (fun _ ↦ 1) y
 
 /-- The centre of `GLₙ` acts on a simple representation through no character other than the
 total degree of its highest weight: the corresponding weight spaces are zero. -/
 theorem cocharacterWeightSpace_weightCocharacter_one_eq_bot {m : ℤ}
     (hm : m ≠ ∑ i, (highestDominantWeight k n L).val i) :
-    (weightCocharacter (R := k) (N := n) fun _ ↦ 1).cocharacterWeightSpace L m = ⊥ := by
-  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
-  have htop := cocharacterWeightSpace_weightCocharacter_one_sum_highestDominantWeight_eq_top k n L
-  rw [← BialgHom.cocharacterWeightProj_of_mem (hv := hv)]
-  exact BialgHom.cocharacterWeightProj_of_mem_of_ne (h := hm) (hv := htop ▸ Submodule.mem_top)
+    (weightCocharacter (R := k) (N := n) fun _ ↦ 1).cocharacterWeightSpace L m = ⊥ :=
+  BialgHom.cocharacterWeightSpace_eq_bot_of_eq_top _
+    (cocharacterWeightSpace_weightCocharacter_one_sum_highestDominantWeight_eq_top k n L) hm
 
 /-- **The central character of a simple representation of `GLₙ` is unique.** Over a field, the
 scalar matrices act on a simple representation of `GLₙ` with highest weight `d` through the
@@ -129,11 +100,9 @@ character `t ↦ t ^ m` exactly when `m = d₀ + ⋯ + dₙ₋₁`. -/
 theorem cocharacterWeightSpace_weightCocharacter_one_eq_top_iff {m : ℤ} :
     (weightCocharacter (R := k) (N := n) fun _ ↦ 1).cocharacterWeightSpace L m = ⊤ ↔
       m = ∑ i, (highestDominantWeight k n L).val i := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸
-    cocharacterWeightSpace_weightCocharacter_one_sum_highestDominantWeight_eq_top k n L⟩
-  by_contra hm
   have := Comodule.nontrivial_of_isSimpleOrder k (coordinateHopfAlgebra k n) L
-  exact top_ne_bot (h.symm.trans (cocharacterWeightSpace_weightCocharacter_one_eq_bot L hm))
+  exact BialgHom.cocharacterWeightSpace_eq_top_iff_of_eq_top _
+    (cocharacterWeightSpace_weightCocharacter_one_sum_highestDominantWeight_eq_top k n L)
 
 end Field
 
