@@ -13,10 +13,11 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 # Permutation matrices: multiplication, basis action, nonnegative sums, and an indicator
 
 Multiplying a matrix on the left by `Matrix.permMatrixHom σ` permutes its rows by `σ.symm`, and
-multiplying on the right permutes its columns by `σ`. In the standard basis
-`Finsupp.basisSingleOne`, `Matrix.permMatrixHom σ` is the matrix of the permutation endomorphism
-`Finsupp.lmapDomain R R σ`. Over a nontrivial coefficient ring, the permutation matrix determines
-the permutation.
+multiplying on the right permutes its columns by `σ`; so a square matrix commutes with a
+permutation matrix exactly when relabelling its rows and columns by the permutation fixes it. In
+the standard basis `Finsupp.basisSingleOne`, `Matrix.permMatrixHom σ` is the matrix of the
+permutation endomorphism `Finsupp.lmapDomain R R σ`. Over a nontrivial coefficient ring, the
+permutation matrix determines the permutation.
 
 Each permutation's weight bounds the entries on its diagonal in a nonnegative weighted
 sum of permutation matrices. This lets support arguments recover a whole permutation
@@ -40,6 +41,8 @@ of Valiant's class `VNP` that sum over permutations.
   `permMatrixHom σ` permutes columns by `σ`.
 * `Matrix.diagonal_mul_permMatrix`: moving a diagonal matrix past a permutation matrix relabels
   its diagonal entries.
+* `Matrix.commute_permMatrix_iff`: a square matrix commutes with the permutation matrix of `σ`
+  exactly when relabelling its rows and columns by `σ` leaves it unchanged.
 * `LinearMap.toMatrix_basisSingleOne_lmapDomain`: in `Finsupp.basisSingleOne`, the matrix of
   `Finsupp.lmapDomain R R σ` is `Matrix.permMatrixHom σ`.
 * `Matrix.weight_le_sum_permMatrix`: a nonnegative weighted sum of permutation matrices has entries
@@ -121,6 +124,17 @@ theorem diagonal_mul_permMatrix {m R : Type*} [Fintype m] [DecidableEq m] [NonAs
   · subst h
     simp
   · simp
+
+/-- A matrix commutes with the permutation matrix of `σ` exactly when relabelling its rows and
+columns by `σ` leaves it unchanged. -/
+theorem commute_permMatrix_iff {α R : Type*} [Fintype α] [DecidableEq α] [NonAssocSemiring R]
+    (σ : Equiv.Perm α) (M : Matrix α α R) :
+    Commute (σ.permMatrix R) M ↔ M.submatrix σ σ = M := by
+  rw [Commute, SemiconjBy, Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
+    PEquiv.mul_toMatrix_toPEquiv]
+  constructor <;> intro h <;> ext i j
+  · simpa using congrFun (congrFun h i) (σ j)
+  · simpa using congrFun (congrFun h i) (σ.symm j)
 
 end Matrix
 

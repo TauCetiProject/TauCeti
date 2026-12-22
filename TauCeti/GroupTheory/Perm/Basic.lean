@@ -42,7 +42,8 @@ transposition of the only two points of a type forming one cycle on each fibre o
 subsingleton, a permutation transported along an injection, the combination of two
 permutations transported along injections with disjoint ranges, a fiber-preserving permutation
 carrying one finite family to another with the same equality pattern
-(`TauCeti.exists_perm_apply_eq_of_eq_iff`), the fact that a permutation
+(`TauCeti.exists_perm_apply_eq_of_eq_iff`) and its case of two points
+(`TauCeti.exists_perm_apply_eq_and_apply_eq_of_eq_iff`), the fact that a permutation
 is a single cycle on each of its own orbits, the transport of its cycles along an equivalence of
 types, the fact that a permutation agreeing on a set with a single cycle on it is itself a single
 cycle there (`Equiv.Perm.IsCycleOn.congr`), transport of cycle quotients along conjugating
@@ -800,6 +801,14 @@ theorem exists_perm_apply_eq_of_eq_iff {ι β γ : Type*} [Finite ι] (c : β �
   choose τ hτ using hfiber
   refine ⟨Equiv.ofFiberEquiv τ, Equiv.ofFiberEquiv_map τ, fun i => ?_⟩
   exact (hτ (c (a i)) ⟨⟨a i, i, rfl⟩, rfl⟩).trans (hg i)
+
+/-- **Pairs with the same equality pattern are related by a permutation.** If `x = y` exactly when
+`x' = y'`, some permutation of `β` carries `x` to `x'` and `y` to `y'`. -/
+theorem exists_perm_apply_eq_and_apply_eq_of_eq_iff {β : Type*} {x y x' y' : β}
+    (h : x = y ↔ x' = y') : ∃ σ : Equiv.Perm β, σ x = x' ∧ σ y = y' := by
+  obtain ⟨σ, -, hσ⟩ := exists_perm_apply_eq_of_eq_iff (fun _ : β ↦ ()) (a := ![x, y])
+    (b := ![x', y']) (fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, eq_comm]) fun _ ↦ rfl
+  exact ⟨σ, by simpa using hσ 0, by simpa using hσ 1⟩
 
 /-- A signed permutation sum vanishes if its summand is invariant under a fixed transposition.
 This pairs each ordering with its translate by that odd involution. -/
