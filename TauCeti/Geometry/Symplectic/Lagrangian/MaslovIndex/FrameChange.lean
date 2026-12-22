@@ -11,6 +11,7 @@ import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Matrix.SymplecticGroup.Maslov
 import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Pair
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Maslov
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # Change of symplectic frame for the Robbin–Salamon index
@@ -57,6 +58,8 @@ winding number (`TauCeti.SymplecticForm.maslovIndex_imInnerSymplecticForm_eq_neg
   under a path of linear maps preserving `ω`.
 * `TauCeti.SymplecticForm.LagrangianPath.mapPath_mapPath`: moving by two paths in turn is moving by
   their pointwise composition.
+* `TauCeti.SymplecticForm.LagrangianPath.mapPath_symm`, `mapPath_subpath`, `mapPath_trans`:
+  moving commutes with reversing, restricting and catenating paths.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath`: naturality under paths of
   linear symplectic maps.
 * `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_left`,
@@ -143,6 +146,28 @@ theorem mapPath_mapPath (Λ : ω.LagrangianPath) {A B C D : V →L[ℝ] V} (Φ :
     rw [mapPath_apply, mapPath_apply, mapPath_apply, Path.mul_apply, ContinuousLinearMap.mul_def,
       ContinuousLinearMap.toLinearMap_comp, Submodule.map_comp]
 
+/-- Reversing commutes with moving a path of Lagrangian subspaces by a path of linear maps
+preserving `ω`. -/
+@[simp]
+theorem mapPath_symm (Λ : ω.LagrangianPath) {A B : V →L[ℝ] V} (Φ : Path A B)
+    (hΦ : ∀ t u v, ω (Φ.symm t u) (Φ.symm t v) = ω u v) :
+    Λ.symm.mapPath Φ.symm hΦ = (Λ.mapPath Φ fun t ↦ by simpa using hΦ (σ t)).symm :=
+  ext fun t ↦ by rw [mapPath_apply, symm_apply, symm_apply, mapPath_apply, Path.symm_apply,
+    Function.comp_apply]
+
+/-- Restricting to the interval from `p` to `q` commutes with moving a path of Lagrangian subspaces
+by a path of linear maps preserving `ω`.
+
+This is not a `simp` lemma: `hΦ` occurs on the left only inside a proof, so `simp` could not
+recover it. -/
+theorem mapPath_subpath (Λ : ω.LagrangianPath) {A B : V →L[ℝ] V} (Φ : Path A B)
+    (hΦ : ∀ t u v, ω (Φ t u) (Φ t v) = ω u v) (p q : I) :
+    (Λ.subpath p q).mapPath (Φ.subpath p q) (ω.apply_path_subpath_apply hΦ p q) =
+      (Λ.mapPath Φ hΦ).subpath p q :=
+  ext fun t ↦ by
+    rw [mapPath_apply, subpath_apply, subpath_apply, mapPath_apply, Path.coe_subpath,
+      Function.comp_apply]
+
 end MapPath
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
@@ -158,6 +183,20 @@ theorem mapPath_refl (Λ : ω.LagrangianPath) (A : V →L[ℝ] V)
       Λ.map (ω.equivOfMapEq A (by simpa using hA 0))
         (ω.isSymplectomorphism_equivOfMapEq _ (by simpa using hA 0)) :=
   ext fun t ↦ by rw [mapPath_apply, map_apply, coe_equivOfMapEq, Path.refl_apply]
+
+/-- Catenating commutes with moving paths of Lagrangian subspaces by paths of linear maps
+preserving `ω`.
+
+This is not a `simp` lemma: `hΦ₁` and `hΦ₂` occur on the left only inside a proof, so `simp`
+could not recover them. -/
+theorem mapPath_trans (Λ₁ Λ₂ : ω.LagrangianPath) (h : Λ₁ 1 = Λ₂ 0) {A B C : V →L[ℝ] V}
+    (Φ₁ : Path A B) (Φ₂ : Path B C) (hΦ₁ : ∀ t u v, ω (Φ₁ t u) (Φ₁ t v) = ω u v)
+    (hΦ₂ : ∀ t u v, ω (Φ₂ t u) (Φ₂ t v) = ω u v) :
+    (Λ₁.trans Λ₂ h).mapPath (Φ₁.trans Φ₂) (ω.apply_path_trans_apply hΦ₁ hΦ₂) =
+      (Λ₁.mapPath Φ₁ hΦ₁).trans (Λ₂.mapPath Φ₂ hΦ₂) (by simp [h]) :=
+  ext fun t ↦ by
+    simp only [mapPath_apply, trans_apply, Path.trans_apply]
+    split_ifs <;> rfl
 
 omit [FiniteDimensional ℝ W] in
 /-- Moving by a path of linear maps preserving `ω` commutes with a linear symplectomorphism `e`,
@@ -175,14 +214,6 @@ theorem map_mapPath (Λ : ω.LagrangianPath) {A B : V →L[ℝ] V} (Φ : Path A 
   congr 1
   ext v
   simp
-
-/-- A linear map preserving `ω` keeps the dimension of the intersection of two subspaces. -/
-private theorem finrank_map_inf_map {f : V →L[ℝ] V} (hf : ∀ u v, ω (f u) (f v) = ω u v)
-    (L L' : Submodule ℝ V) :
-    finrank ℝ (L.map (f : V →ₗ[ℝ] V) ⊓ L'.map (f : V →ₗ[ℝ] V) : Submodule ℝ V) =
-      finrank ℝ (L ⊓ L' : Submodule ℝ V) := by
-  rw [← ω.coe_equivOfMapEq (f : V →ₗ[ℝ] V) hf,
-    ← Submodule.map_inf _ (ω.equivOfMapEq _ hf).injective, LinearEquiv.finrank_map_eq]
 
 /-- **Naturality under paths of linear symplectic maps.** Moving both paths of Lagrangian subspaces
 by the same path `Φ` of linear maps preserving `ω` does not change the Robbin–Salamon index:
@@ -208,8 +239,9 @@ theorem pairMaslovIndex_mapPath (Λ Λ' : ω.LagrangianPath) {A B : V →L[ℝ] 
     simp [Ψ]
   rw [← pairMaslovIndex_eq_of_homotopy_of_finrank_eq (Λ.mapHomotopy Ψ hΨ (h₀ Λ) (h₁ Λ))
       (Λ'.mapHomotopy Ψ hΨ (h₀ Λ') (h₁ Λ')) (k₀ := finrank ℝ (Λ 0 ⊓ Λ' 0 : Submodule ℝ V))
-      (k₁ := finrank ℝ (Λ 1 ⊓ Λ' 1 : Submodule ℝ V)) (fun s ↦ finrank_map_inf_map (hΨ _) _ _)
-      (fun s ↦ finrank_map_inf_map (hΨ _) _ _),
+      (k₁ := finrank ℝ (Λ 1 ⊓ Λ' 1 : Submodule ℝ V))
+      (fun s ↦ ω.finrank_map_inf_map_of_map_eq (hΨ _) _ _)
+      (fun s ↦ ω.finrank_map_inf_map_of_map_eq (hΨ _) _ _),
     mapPath_refl, mapPath_refl, pairMaslovIndex_map]
 
 /-! ### The loop law in `ℂⁿ` -/
