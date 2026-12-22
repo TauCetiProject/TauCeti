@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaltonWatson.LocalLimit
+public import Mathlib.Probability.Distributions.Bernoulli
 import TauCeti.Probability.Distributions.Geometric.Basic
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: the probability that a critical BGW tree has `n` vertices
@@ -31,30 +33,28 @@ Worked cases of `MeasureTheory.Measure.tendsto_bgwLaw_vertexCount`, which gives 
 public section
 
 open MeasureTheory Measure ProbabilityTheory Filter TauCeti TauCeti.Probability
-open scoped ENNReal Topology
+open unitInterval (half)
+open scoped Topology
 
 namespace TauCeti.Examples.GaltonWatsonLocalLimit
 
 /-! ### Geometric offspring -/
 
-/-- The parameter `½` of the critical geometric law. -/
-noncomputable def half : unitInterval := ⟨1 / 2, by norm_num, by norm_num⟩
-
-theorem half_ne_zero : half ≠ 0 := fun h ↦ by simpa [half] using congrArg Subtype.val h
+theorem half_ne_zero : half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
 
 theorem offspringMean_geometricMeasure_half : (geometricMeasure half).offspringMean = 1 := by
   rw [offspringMean_def, lintegral_cast_geometricMeasure]
-  norm_num [half]
+  norm_num
 
 theorem offspringSpan_geometricMeasure_half : (geometricMeasure half).offspringSpan = 1 :=
   Nat.dvd_one.1 <| offspringSpan_dvd <| by
     rw [geometricMeasure_singleton half_ne_zero]
-    norm_num [half]
+    norm_num
 
 theorem variance_geometricMeasure_half : Var[fun k : ℕ ↦ (k : ℝ); geometricMeasure half] = 2 := by
   have h := variance_id_map_cast_geometricMeasure (p := half)
   rw [variance_map aemeasurable_id .of_discrete] at h
-  exact h.trans (by norm_num [half])
+  exact h.trans (by norm_num)
 
 /-- For geometric offspring of parameter `½`, `n^(3/2) P(|T| = n) → 1 / √(4π)`. -/
 theorem tendsto_bgwLaw_geometricMeasure_half :
@@ -76,7 +76,7 @@ theorem measureReal_bgwLaw_geometricMeasure_half (j : ℕ) :
   have hp : (ENNReal.ofReal half).toReal = 1 / 2 := ENNReal.toReal_ofReal half.property.1
   have hq : (ENNReal.ofReal (1 - half)).toReal = 1 / 2 := by
     rw [ENNReal.toReal_ofReal (sub_nonneg.2 half.property.2)]
-    norm_num [half]
+    norm_num
   simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast, hp, hq,
     Nat.add_sub_cancel, one_div, inv_pow]
   field_simp
@@ -90,12 +90,10 @@ example : Tendsto (fun j : ℕ ↦ ((j + 1 : ℕ) : ℝ) ^ (3 / 2 : ℝ) * (cata
 /-! ### Binary offspring -/
 
 /-- The offspring law `½ δ₀ + ½ δ₂`. -/
-noncomputable abbrev binary : Measure ℕ := (2 : ℝ≥0∞)⁻¹ • dirac 0 + (2 : ℝ≥0∞)⁻¹ • dirac 2
-
-instance : IsProbabilityMeasure binary := ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
+noncomputable abbrev binary : Measure ℕ := bernoulliMeasure 0 2 half
 
 theorem offspringMean_binary : binary.offspringMean = 1 := by
-  simp [offspringMean_def, ENNReal.inv_mul_cancel]
+  simp [bernoulliMeasure_def, ENNReal.smul_def, ENNReal.inv_mul_cancel]
 
 theorem offspringSpan_binary : binary.offspringSpan = 2 := by
   refine Nat.dvd_antisymm (offspringSpan_dvd (by simp)) (dvd_offspringSpan_iff.2 fun k hk ↦ ?_)
@@ -104,12 +102,7 @@ theorem offspringSpan_binary : binary.offspringSpan = 2 := by
     show (2 : ℕ) ≠ k by rintro rfl; simp at h])
 
 theorem variance_binary : Var[fun k : ℕ ↦ (k : ℝ); binary] = 1 := by
-  have hint (f : ℕ → ℝ) : ∫ k, f k ∂binary = (f 0 + f 2) / 2 := by
-    rw [integral_add_measure ((integrable_dirac eNorm_lt_top).smul_measure (by simp))
-      ((integrable_dirac eNorm_lt_top).smul_measure (by simp))]
-    simp
-    ring
-  rw [variance_eq_integral .of_discrete, hint, hint]
+  rw [variance_eq_integral .of_discrete, integral_bernoulliMeasure, integral_bernoulliMeasure]
   norm_num
 
 /-- For the offspring law `½ δ₀ + ½ δ₂`, `n^(3/2) P(|T| = n) → 2 / √(2π)` along the odd `n`. -/

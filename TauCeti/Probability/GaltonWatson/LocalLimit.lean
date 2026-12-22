@@ -13,6 +13,7 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Distributions.Geometric
 import TauCeti.Combinatorics.Tree.Plane.Weight
+import TauCeti.Probability.GaltonWatson.VertexCount
 import TauCeti.Probability.Independence.ConvolutionPower
 import TauCeti.Probability.LocalLimit.RealLattice
 
@@ -25,10 +26,10 @@ offspring law `ν`. If `ν` is critical, of mean `1`, and has a finite variance 
 
 `P(|T| = n) ∼ d (2πσ²)^(-1/2) n^(-3/2)` as `n → ∞` along `n ≡ 1 (mod d)`.
 
-By the discrete Vervaat transform, `n P(|T| = n)` is the probability that `n` independent offspring
-numbers add up to `n - 1`. Their sums are multiples of `d`, and when `ν` charges `0` no coarser
-lattice carries them, so Gnedenko's local limit theorem gives their local probabilities with lattice
-spacing `d`.
+By Kemperman's formula, `MeasureTheory.Measure.natCast_mul_bgwLaw_vertexCount`, `n P(|T| = n)` is
+the probability that `n` independent offspring numbers add up to `n - 1`. Their sums are multiples
+of `d`, and when `ν` charges `0` no coarser lattice carries them, so Gnedenko's local limit theorem
+gives their local probabilities with lattice spacing `d`.
 
 No second moment is needed for the limit of `n^(3/2) P(|T| = n)`. When the offspring variance is
 infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d / √(2πσ²)` is
@@ -57,15 +58,12 @@ infinite, the real variance `Var[·; ν]` is `0` by convention, the constant `d 
   attributed to Kolchin.
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1, (2.6), p. 6, (3.2)–(3.3), p. 7, and Theorem 14.5, p. 63.
-* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean, module
-  `BGW.LocallyFinite.WalkLaw`: an earlier Lean formalization of the identity between `n P(|T| = n)`
-  and the law of the sum of `n` offspring numbers (`natCast_mul_bienaymeLaw_sizeEvent_eq_pi`).
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory Filter Asymptotics TauCeti TauCeti.Probability
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace MeasureTheory.Measure
 
@@ -87,13 +85,8 @@ theorem hasMaximalSpan_map_natCast_offspringSpan (h0 : ν {0} ≠ 0) (hd : ν.of
     simp
   rw [hasMaximalSpan_iff_exists_measure_singleton_ne_zero]
   refine ⟨Nat.pos_of_ne_zero hd, fun k hk ↦ ?_, fun b h hh ↦ ?_⟩
-  · obtain ⟨m, rfl⟩ : ∃ m : ℕ, (m : ℤ) = k := by
-      by_contra! H
-      refine hk ?_
-      rw [map_apply .of_discrete .of_discrete]
-      convert measure_empty (μ := ν)
-      ext m
-      simpa using H m
+  · obtain ⟨m, rfl⟩ := ae_iff_of_countable.1
+      (ae_map_mem_range (f := (Nat.cast : ℕ → ℤ)) .of_discrete .of_discrete) k hk
     rw [hatom] at hk
     simpa using Int.natCast_dvd_natCast.2 (offspringSpan_dvd hk)
   · -- A coset `b + hℤ` carrying `ν` contains `0`, so it is `hℤ`, and `h` divides `d`.
@@ -223,43 +216,6 @@ theorem tendsto_sqrt_mul_convolutionPower_offspringSpan (ν : Measure ℕ) [IsPr
 
 /-! ### The number of vertices of the tree -/
 
-/-- The BGW tree has `n` vertices with probability `∑_{|t| = n} ∏_v ν {k_v(t)}`. -/
-private theorem measure_vertexCount_eq_partitionFunction (ν : Measure ℕ) [IsProbabilityMeasure ν]
-    (n : ℕ) : bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} =
-      PlaneTree.partitionFunction (fun k ↦ ν {k}) n := by
-  have hset : {T : LocallyFiniteTree | T.vertexCount = n} =
-      ⋃ t : {t : PlaneTree Unit // t.size = n}, {t.val.toLocallyFinite} := by
-    ext T
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, Set.mem_singleton_iff]
-    refine ⟨fun hT ↦ ?_, ?_⟩
-    · obtain ⟨t, rfl⟩ : T ∈ Set.range (PlaneTree.toLocallyFinite : PlaneTree Unit → _) := by
-        rw [PlaneTree.range_toLocallyFinite]
-        exact LocallyFiniteTree.vertexCount_ne_top_iff.1 (by simp [hT])
-      exact ⟨⟨t, by simpa using hT⟩, rfl⟩
-    · rintro ⟨⟨t, rfl⟩, rfl⟩
-      simp
-  rw [hset, measure_iUnion (fun s t hst ↦ by simpa [Function.onFun, Subtype.val_inj] using hst)
-    fun _ ↦ measurableSet_singleton _, PlaneTree.partitionFunction_def]
-  simp only [bgwLaw_singleton, PlaneTree.weight_def]
-
-/-- `n` times the probability that the BGW tree has `n` vertices is the probability that `n`
-independent offspring numbers add up to `n - 1`, at `n = m + 1`. -/
-private theorem mul_measureReal_vertexCount_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] (m : ℕ) :
-    ((m + 1 : ℕ) : ℝ) * (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = (m + 1 : ℕ)} =
-      (ν.convolutionPower (m + 1)).real {m} := by
-  have h : ((m + 1 : ℕ) : ℝ≥0∞) *
-      bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = (m + 1 : ℕ)} =
-        ν.convolutionPower (m + 1) {m} := by
-    rw [measure_vertexCount_eq_partitionFunction, PlaneTree.mul_partitionFunction_eq_tsum_prod,
-      ← (hasLaw_sum_pi_convolutionPower ν (m + 1)).map_eq,
-      map_apply (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) .of_discrete,
-      show (fun x : Fin (m + 1) → ℕ ↦ ∑ i, x i) ⁻¹' {m} = {x | ∑ i, x i + 1 = m + 1} by ext; simp,
-      ← setLIntegral_one, lintegral_countable _ (Set.to_countable _)]
-    simp only [pi_singleton, one_mul]
-    -- The two sums range over the subtype and over the corresponding set of words.
-    rfl
-  rw [measureReal_def, measureReal_def, ← h, ENNReal.toReal_mul, ENNReal.toReal_natCast]
-
 /-- **The size of a critical BGW tree.** For a critical offspring law `ν` of span `d` and variance
 `σ²`, the number of vertices `|T|` of the BGW tree satisfies
 `n^(3/2) P(|T| = n) → d / √(2πσ²)` as `n = d j + 1 → ∞`. No second moment is assumed: when the
@@ -271,7 +227,10 @@ theorem tendsto_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure ν]
         (bgwLaw ν).real {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)})
       atTop (𝓝 (ν.offspringSpan / √(2 * Real.pi * Var[fun k : ℕ ↦ (k : ℝ); ν]))) := by
   refine (tendsto_sqrt_mul_convolutionPower_offspringSpan ν hcrit).congr fun j ↦ ?_
-  rw [← mul_measureReal_vertexCount_eq, ← mul_assoc, show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num,
+  have hK := congrArg ENNReal.toReal
+    (natCast_mul_bgwLaw_vertexCount ν (Nat.le_add_left 1 (ν.offspringSpan * j)))
+  rw [ENNReal.toReal_mul, ENNReal.toReal_natCast, Nat.add_sub_cancel] at hK
+  rw [measureReal_def, measureReal_def, ← hK, ← mul_assoc, show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num,
     Real.rpow_add_one (by positivity), ← Real.sqrt_eq_rpow]
 
 /-- **The size of a critical BGW tree, finite variance.** For a critical offspring law `ν` of span
@@ -293,10 +252,10 @@ theorem isEquivalent_bgwLaw_vertexCount (ν : Measure ℕ) [IsProbabilityMeasure
       simp [integral_natCast_eq_toReal_lintegral, ← offspringMean_def, hcrit] at this
     have hzero (j : ℕ) : (bgwLaw ν).real
         {T : LocallyFiniteTree | T.vertexCount = (ν.offspringSpan * j + 1 : ℕ)} = 0 := by
-      have h := mul_measureReal_vertexCount_eq ν (ν.offspringSpan * j)
-      rw [eq_dirac_one_of_offspringMean_le_one hcrit.le h0] at h ⊢
-      rw [convolutionPower_dirac] at h
-      simpa [measureReal_def, Nat.cast_add_one_ne_zero] using h
+      rw [measureReal_def, bgwLaw_vertexCount_of_forall_two_le ν (fun k hk ↦ ?_)
+        (Nat.le_add_left 1 _), h0, zero_mul, ENNReal.toReal_zero]
+      rw [eq_dirac_one_of_offspringMean_le_one hcrit.le h0]
+      simp [show 1 ≠ k by omega]
     simp only [hzero, hv, mul_zero, Real.sqrt_zero, div_zero, zero_mul]
     exact .refl
   have hc : ν.offspringSpan / √(2 * Real.pi * Var[fun k : ℕ ↦ (k : ℝ); ν]) ≠ 0 := by
@@ -321,8 +280,8 @@ theorem bgwLaw_geometricMeasure_vertexCount {p : unitInterval} (hp : p ≠ 0) {n
     have hq : (0 : ℝ) ≤ 1 - p := sub_nonneg.2 p.property.2
     rw [geometricMeasure_singleton hp, ENNReal.ofReal_mul (pow_nonneg hq k),
       ENNReal.ofReal_pow hq, mul_one, mul_comm]
-  rw [measure_vertexCount_eq_partitionFunction, hw,
-    PlaneTree.partitionFunction_tilt (fun _ ↦ 1), PlaneTree.partitionFunction_one hn]
+  rw [bgwLaw_vertexCount, hw, PlaneTree.partitionFunction_tilt (fun _ ↦ 1),
+    PlaneTree.partitionFunction_one hn]
   ring
 
 end MeasureTheory.Measure
