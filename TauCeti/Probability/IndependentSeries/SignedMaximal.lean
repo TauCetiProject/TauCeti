@@ -25,8 +25,8 @@ every `n : ℕ` and every real `a`
 
 that is, the largest of the partial sums `S 1, …, S n` exceeds `a` with at most twice the
 probability that the last one does. The constant `2` is attained: for two independent fair signs
-and `a = 1 / 2` both sides equal `1 / 2`. Only the summands `X i` with `i < n` are constrained;
-the others need not even be measurable.
+and `a = 1 / 2` both sides equal `1 / 2`. The whole family is assumed independent, but only the
+summands `X i` with `i < n` need be symmetric; the others need not even be measurable.
 
 The proof splits the left event at the first time `k ∈ [1, n]` with `a < S k`. The event that this
 time is `k` depends only on `X 0, …, X (k - 1)`, and the increment `S n - S k` depends only on

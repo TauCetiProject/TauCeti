@@ -361,7 +361,8 @@ namespace ProbabilityTheory.IdentDistrib
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
 
 /-- A real random variable with the law of its negative is nonnegative with probability at least
-`1 / 2`, that is, `0` is a median of its law. -/
+`1 / 2`. This is the `Set.Ici 0` half of `0` being a median of its law; the other half,
+`2⁻¹ ≤ μ.real {x | f x ≤ 0}`, follows by applying it to `-f`. -/
 theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ]
     (h : IdentDistrib (fun x ↦ -f x) f μ μ) : 2⁻¹ ≤ μ.real {x | 0 ≤ f x} := by
   have hneg : μ.real {x | 0 ≤ -f x} = μ.real {x | 0 ≤ f x} := by
