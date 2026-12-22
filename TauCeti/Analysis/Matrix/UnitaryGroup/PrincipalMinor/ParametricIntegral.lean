@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Integrals over `U(n)` of inverse products of principal minors
@@ -83,8 +84,6 @@ private theorem analyticOnNhd_integral_mul_inv_principalMinorProd
       (hcont.comp (by fun_prop : Continuous fun u ↦ (M, u)).continuousOn
         fun u _ ↦ ⟨hM, mem_univ u⟩)).aestronglyMeasurable
   · -- On a compact neighbourhood of `M` the inverse product is bounded.
-    -- Matrices carry the product topology of their entries.
-    have : LocallyCompactSpace (Matrix n n ℂ) := inferInstanceAs (LocallyCompactSpace (n → n → ℂ))
     obtain ⟨t, ht, hts, htc⟩ := local_compact_nhds (hs.mem_nhds hM)
     obtain ⟨C, hC⟩ := (htc.prod isCompact_univ).exists_bound_of_continuousOn
       (hcont.mono (prod_mono_left hts))
