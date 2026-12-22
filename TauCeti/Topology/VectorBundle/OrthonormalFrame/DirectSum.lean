@@ -81,6 +81,15 @@ def directSumFrame {x : X} (φ₁ : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] E�
     fun _ _ ↦ hι x _ _).toLinearIsometryEquiv
       (by rw [finrank_euclideanSpace_fin, VectorBundle.finrank_eq ℝ F' E', hF'])
 
+/-- The direct sum of two frames sends `v` to the sum of the images of its two blocks of
+coordinates. -/
+theorem directSumFrame_apply {x : X} (φ₁ : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] E₁ x)
+    (φ₂ : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] E₂ x) (v : EuclideanSpace ℝ (Fin (m + n))) :
+    directSumFrame hι hF' φ₁ φ₂ v =
+      ι₁ x (φ₁ (EuclideanSpace.finAddEquivProd v).1) +
+        ι₂ x (φ₂ (EuclideanSpace.finAddEquivProd v).2) :=
+  LinearIsometry.append_apply _ _ _ v
+
 /-- **The direct sum of two frames sends `(v, w)` to `ι₁ (φ₁ v) + ι₂ (φ₂ w)`.** -/
 @[simp]
 theorem directSumFrame_toLp_append {x : X} (φ₁ : EuclideanSpace ℝ (Fin m) ≃ₗᵢ[ℝ] E₁ x)

@@ -732,6 +732,7 @@ variable {M N : Type*} [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module 
 /-- **The rotation homomorphism `Spinᶜ(Q) → SO(Q)` is natural under isometric equivalences** `e` of
 quadratic forms: the rotation of the image of `x` in `Spinᶜ(P)` is the rotation of `x` transported
 along `e`. -/
+@[simp]
 theorem toSpecialOrthogonal_spinCGroupMap (e : Q.IsometryEquiv P) (hQ : Q ≠ 0) (hP : P ≠ 0)
     (x : spinCGroup Q hQ) :
     spinCGroup.toSpecialOrthogonal P hP (e.toIsometry.spinCGroupMap hQ hP x) =
