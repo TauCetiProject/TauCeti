@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
 import TauCeti.RingTheory.Huber.ValuedField
+import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.Units
 
@@ -45,6 +46,7 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
 * `TauCeti.Perfectoid.natCast_dvd_xiTilde_sub_xi_pow`,
   `TauCeti.Perfectoid.xiTilde_mem_span_natCast_xi_pow`: `p ∣ xiTilde - ξ ^ p` and
   `xiTilde ∈ (p, ξ ^ p)`.
+* `TauCeti.Perfectoid.natCast_dvd_xi_sub_frobeniusEquiv_symm_mu_pow`: `p ∣ ξ - φ^(-1)(μ) ^ (p - 1)`.
 * `TauCeti.Perfectoid.map_xi`: base change of `ξ` between perfect rings.
 * `PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero`,
   `PreTilt.fontaineTheta_iterate_frobeniusEquiv_succ_xi`: values of `θ ∘ φ^j` on `μ` and `ξ`.
@@ -209,6 +211,17 @@ theorem xiTilde_mem_span_natCast_xi_pow (ε : S) :
   exact Ideal.add_mem _
     (Ideal.mul_mem_right c _ (Ideal.subset_span (by simp)))
     (Ideal.subset_span (by simp))
+
+/-- `ξ` is congruent to `φ⁻¹(μ) ^ (p - 1)` modulo `p` in `W(S)`: `ξ` is the value of the
+cyclotomic polynomial `Φ_p` at `[ε^(1/p)]`, and `Φ_p(y) ≡ (y - 1) ^ (p - 1)` modulo `p`. -/
+theorem natCast_dvd_xi_sub_frobeniusEquiv_symm_mu_pow (ε : S) :
+    (p : WittVector p S) ∣ xi p ε - (frobeniusEquiv p S).symm (mu p ε) ^ (p - 1) := by
+  obtain ⟨w, hw⟩ := Polynomial.exists_eval_cyclotomic_prime_pow_eq_natCast_mul_add_sub_one_pow p
+    (teichmuller p ((_root_.frobeniusEquiv S p).symm ε)) 0
+  rw [zero_add, pow_one, Nat.totient_prime Fact.out, Polynomial.cyclotomic_prime,
+    Polynomial.eval_geom_sum] at hw
+  rw [xi_eq, frobeniusEquiv_symm_mu_eq, hw, add_sub_cancel_right]
+  exact dvd_mul_right _ _
 
 end Periods
 
