@@ -73,14 +73,14 @@ end Preorder
 
 section PartialOrder
 
-variable {M : Type*} [Monoid M] [PartialOrder M] [MulLeftMono M] [MulRightMono M]
+variable {M : Type*} [Monoid M] [PartialOrder M] [MulLeftMono M]
 
 /-- In `Submonoid.oneLE M`, a product is `1` iff both factors are `1`. -/
 @[to_additive
   /-- In the nonnegative cone `AddSubmonoid.nonneg M`, a sum is `0` iff both summands are `0`. -/]
 theorem oneLE_mul_eq_one_iff {a b : oneLE M} : a * b = 1 ↔ a = 1 ∧ b = 1 := by
   simpa only [Subtype.ext_iff, coe_mul, OneMemClass.coe_one] using
-    mul_eq_one_iff_of_one_le a.property b.property
+    mul_eq_one_iff_of_one_le_left a.property b.property
 
 end PartialOrder
 
