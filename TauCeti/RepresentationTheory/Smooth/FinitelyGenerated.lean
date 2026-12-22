@@ -56,10 +56,10 @@ generation passes to finite direct sums and quotients.
 * `Representation.finite_asModule_compactInduction`: compact induction from an open subgroup of a
   smooth finitely generated module is finitely generated.
 * `Representation.finite_asModule_iff_exists_compactInduction_surjective`: when the group has a
-  compact open subgroup and the representation is smooth and torsion over a Noetherian ring of
-  dimension at most one, finite type is equivalent to being a quotient of compact induction from
-  a compact open subgroup of a finite-length trivial module (the converse of
-  `Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`).
+  compact open subgroup and the finitely generated submodules of a smooth representation have
+  finite length, finite type is equivalent to being a quotient of compact induction from a
+  compact open subgroup of a finite-length trivial module (the converse of
+  `Representation.exists_compactInduction_surjective_isFiniteLength`).
 
 ## References
 
@@ -248,21 +248,22 @@ theorem exists_compactInduction_surjective_isFiniteLength_of_isTorsion
     htS.isFiniteLength
 
 /-- **Finite type is being a quotient of one compact induction of finite length.** If `G` admits
-a compact open subgroup, a smooth torsion representation over a Noetherian ring of dimension at
-most one is finitely generated over `A[G]` exactly when it is a quotient of compact induction from
-a compact open subgroup acting trivially on a finite-length module. The forward direction is
-`Representation.exists_compactInduction_surjective_isFiniteLength_of_isTorsion`; the converse holds
-for every open subgroup and every smooth finitely generated coefficient module
+a compact open subgroup, a smooth representation whose finitely generated submodules have finite
+length, for instance a torsion one over a Noetherian ring of dimension at most one, is finitely
+generated over `A[G]` exactly when it is a quotient of compact induction from a compact open
+subgroup acting trivially on a finite-length module. The forward direction is
+`Representation.exists_compactInduction_surjective_isFiniteLength`; the converse holds for every
+open subgroup and every smooth finitely generated coefficient module
 (`Representation.finite_asModule_compactInduction`). See Colmez–Dospinescu–Nizioł (2023), §1.1.2,
 p. 10. -/
-theorem finite_asModule_iff_exists_compactInduction_surjective [IsNoetherianRing A]
-    [Ring.KrullDimLE 1 A] [IsSmooth ρ] (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
-    (ht : Module.IsTorsion A V) :
+theorem finite_asModule_iff_exists_compactInduction_surjective [IsSmooth ρ]
+    (hG : ∃ U : OpenSubgroup G, IsCompact (U : Set G))
+    (hfl : ∀ S : Submodule A V, S.FG → IsFiniteLength A S) :
     Module.Finite A[G] ρ.asModule ↔
       ∃ (U : OpenSubgroup G) (S : Submodule A V), IsCompact (U : Set G) ∧ IsFiniteLength A S ∧
         ∃ f : IntertwiningMap (trivial A (U : Subgroup G) S).compactInduction.toRepresentation ρ,
           Function.Surjective f := by
-  refine ⟨fun _ ↦ exists_compactInduction_surjective_isFiniteLength_of_isTorsion hG ht,
+  refine ⟨fun _ ↦ exists_compactInduction_surjective_isFiniteLength hG hfl,
     fun ⟨U, S, _, hS, f, hf⟩ ↦ ?_⟩
   have : IsNoetherian A S := (isFiniteLength_iff_isNoetherian_isArtinian.1 hS).1
   have := finite_asModule_compactInduction U.isOpen (trivial A (U : Subgroup G) S)
