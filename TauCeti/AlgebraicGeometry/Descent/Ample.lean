@@ -29,7 +29,8 @@ If `M` is a line bundle whose class is a positive power of a class relatively am
 `X ⟶ S'`, the nonvanishing locus of each of its global sections is quasi-affine over `S'`
 (`LineBundleClass.IsRelativelyAmple.isRelativelyAmple_one_nonvanishingLocus`).
 Along an fpqc cover `p` (`AlgebraicGeometry.IsFpqcCover`), for instance a surjective flat morphism
-which is quasi-compact or locally of finite presentation, schemes quasi-affine over `S'` descend (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isQuasiAffine_preimage`), and
+which is quasi-compact or locally of finite presentation, schemes quasi-affine over `S'`
+descend (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isQuasiAffine_preimage`), and
 effectivity glues along covers by stable opens
 (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_iSup_eq_top`). Hence, if the nonvanishing
 loci of invariant global sections of positive powers of a relatively ample class cover `X`, then
@@ -55,7 +56,8 @@ the data on the powers are consequences, rather than additional hypotheses. Neit
 affine either: along an fpqc cover `p`, effectivity is local on `S`
 (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong`), and over
 an affine `S` it can be checked after refining `p` by an affine scheme over `S'` which covers `S`
-(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_iff_refine_of_comp`). The line bundle, its relative
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_iff_refine_of_comp`).
+The line bundle, its relative
 ampleness and its descent datum all pull back along these reductions
 (`TauCeti.DescentDatum.ModuleDatum.pullbackAlong`, `TauCeti.DescentDatum.ModuleDatum.refine`).
 This is effective descent for schemes with a compatibly descended relatively ample invertible
@@ -90,8 +92,8 @@ ample over the algebraic closure of `k`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsAmple.of_isPullback_of_faithfullyFlat`: ampleness
   descends along faithfully flat base change.
 * `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple`:
-  **polarised descent**. Along an fpqc cover, over an arbitrary base, a single relatively ample invertible sheaf with compatible descent datum makes the scheme
-  descent datum effective.
+  **polarised descent**. Along an fpqc cover, over an arbitrary base, a single relatively ample
+  invertible sheaf with compatible descent datum makes the scheme descent datum effective.
 
 ## References
 
@@ -225,11 +227,11 @@ private theorem exists_baseChange_hom_isIso_of_invertibleSheaf_of_isAffine [IsAf
       exact hL.of_isPullback (IsPullback.of_hasPullback X.hom q))
   exact ⟨Y, (D.exists_baseChange_hom_isIso_iff_refine_of_comp q Y).mpr ⟨f, hf⟩⟩
 
-/-- **Polarised descent.** Let `p : S' ⟶ S` be an fpqc cover, over
-an arbitrary base `S`, and `D` a descent datum relative to `p` on a scheme `X` over `S'`. If `X`
-carries an invertible sheaf `L`, relatively ample for `X ⟶ S'`, with a descent datum compatible
-with `D` (cocycle and unit conditions included), then `D` is effective: it is isomorphic to the
-canonical descent datum on the base change of a scheme over `S`. -/
+/-- **Polarised descent.** Let `p : S' ⟶ S` be an fpqc cover, over an arbitrary base `S`, and `D`
+a descent datum relative to `p` on a scheme `X` over `S'`. If `X` carries an invertible sheaf `L`,
+relatively ample for `X ⟶ S'`, with a descent datum compatible with `D` (cocycle and unit
+conditions included), then `D` is effective: it is isomorphic to the canonical descent datum on
+the base change of a scheme over `S`. -/
 theorem exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple [IsFpqcCover p]
     (D : DescentDatum p X) (L : InvertibleSheaf X.left)
     (φ : D.ModuleDatum L.obj) (hL : (LineBundleClass.mk L).IsRelativelyAmple X.hom) :
