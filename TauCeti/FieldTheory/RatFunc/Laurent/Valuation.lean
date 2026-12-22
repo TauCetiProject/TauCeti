@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.FieldTheory.RatFunc.Laurent.Regular
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.Ring.IsFormallyReal
+import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 
 /-!
@@ -22,29 +23,21 @@ canonical bases of quantum groups, whose integral forms are defined over an arbi
 
 ## Main results
 
-* `Valuation.isFormallyReal_residueField_comap`: the residue field of the restriction of a valuation
-  to a smaller field is formally real if the residue field is.
-* `TauCeti.exists_valuation_laurentPolynomial_le_one_iff`: the valuation on `K`.
+* `TauCeti.exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff`: the valuation
+  on `K`.
 -/
 
 public section
 
 open LaurentPolynomial
 
-/-- The residue field of the restriction of a valuation along a homomorphism of fields is formally
-real if the residue field of the valuation is. -/
-theorem Valuation.isFormallyReal_residueField_comap {K L Γ₀ : Type*} [Field K] [Field L]
-    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation L Γ₀) (φ : K →+* L)
-    [IsFormallyReal (IsLocalRing.ResidueField v.valuationSubring)] :
-    IsFormallyReal (IsLocalRing.ResidueField (v.comap φ).valuationSubring) :=
-  .of_injective (v.valuationSubring.residueFieldMapComap φ) (RingHom.injective _)
-
 namespace TauCeti
 
 /-- The valuation at infinity of `k(T)`, for a formally real field `k`, restricted to a fraction
 field of `ℤ[T;T⁻¹]`. -/
-private theorem exists_valuation_laurentPolynomial_le_one_iff_of_field (k K : Type*) [Field k]
-    [CharZero k] [IsFormallyReal k] [Field K] [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
+private theorem exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff_of_field
+    (k K : Type*) [Field k] [CharZero k] [IsFormallyReal k] [Field K]
+    [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
     ∃ w : Valuation K (WithZero (Multiplicative ℤ)),
       IsFormallyReal (IsLocalRing.ResidueField w.valuationSubring) ∧
         ∀ p : ℤ[T;T⁻¹], w (algebraMap _ K p) ≤ 1 ↔ ∀ n, 0 < n → p.coeff n = 0 := by
@@ -58,8 +51,9 @@ private theorem exists_valuation_laurentPolynomial_le_one_iff_of_field (k K : Ty
     rw [← P.integers_def]
     exact .of_injective (Place.inftyResidueFieldEquiv k).symm
       (Place.inftyResidueFieldEquiv k).symm.injective
-  refine ⟨P.valuation.comap (IsFractionRing.lift hg),
-    P.valuation.isFormallyReal_residueField_comap _, fun p ↦ ?_⟩
+  refine ⟨P.valuation.comap (IsFractionRing.lift hg), ?_, fun p ↦ ?_⟩
+  · rw [Valuation.valuationSubring_comap]
+    infer_instance
   rw [Valuation.comap_apply, IsFractionRing.lift_algebraMap, ← P.mem_integers_iff]
   refine laurentToRatFunc_mem_integers_infty_iff.trans (forall₂_congr fun n _ ↦ ?_)
   rw [hc, Int.cast_eq_zero]
@@ -67,10 +61,11 @@ private theorem exists_valuation_laurentPolynomial_le_one_iff_of_field (k K : Ty
 /-- **The valuation at infinity.** A fraction field of `ℤ[T;T⁻¹]` has a valuation with formally real
 residue field such that the Laurent polynomials of value at most `1` are those with no positive
 exponents. -/
-theorem exists_valuation_laurentPolynomial_le_one_iff (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
-    [IsFractionRing ℤ[T;T⁻¹] K] : ∃ w : Valuation K (WithZero (Multiplicative ℤ)),
+theorem exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff (K : Type*)
+    [Field K] [Algebra ℤ[T;T⁻¹] K] [IsFractionRing ℤ[T;T⁻¹] K] :
+    ∃ w : Valuation K (WithZero (Multiplicative ℤ)),
       IsFormallyReal (IsLocalRing.ResidueField w.valuationSubring) ∧
         ∀ p : ℤ[T;T⁻¹], w (algebraMap _ K p) ≤ 1 ↔ ∀ n, 0 < n → p.coeff n = 0 :=
-  exists_valuation_laurentPolynomial_le_one_iff_of_field ℚ K
+  exists_valuation_isFormallyReal_residueField_and_forall_le_one_iff_of_field ℚ K
 
 end TauCeti
