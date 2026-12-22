@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-public import TauCeti.Probability.RandomSums.Symmetry
 import Mathlib.Data.Fin.Tuple.Sort
+import TauCeti.Analysis.Normed.Lp.PiLp.Antitone
 import TauCeti.Analysis.PSeries.Tail
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.Probability.RandomSums.Norm.Index
@@ -31,9 +31,11 @@ The proof orders the vectors by decreasing length and applies the `ν`-cotype te
 `(k + 1) ^ (-b) xₖ`, with `b = (1/q - 1/r)/2`. Contraction with random coefficients
 (`MeasureTheory.Measure.lawNorm_smul_le_eLpNorm_mul_lawNorm`) bounds the resulting `ν`-random
 norm by the `Lᵠ` norm of `maxₖ |ξₖ| (k + 1) ^ (-b)` times the unit random norm. Since `bs = 3/2`,
-that maximum has `Lˢ` norm at most `‖ξ‖ₛ (∑ₖ k ^ (-3/2)) ^ (1/s) ≤ 2 ‖ξ‖ₛ`. Because the lengths
-decrease, the weighted `ℓᵠ` bound controls the `k`-th length by a multiple of
-`(k + 1) ^ (b - 1/q)`, and summing the `r`-th powers gives the factor `((r + q)/(r - q)) ^ (1/r)`.
+that maximum has `Lˢ` norm at most `‖ξ‖ₛ (∑ₖ k ^ (-3/2)) ^ (1/s) ≤ 2 ‖ξ‖ₛ`
+(`MeasureTheory.eLpNorm_toLp_top_mul_pi_le`). Because the lengths decrease, the weighted `ℓᵠ`
+bound controls the `k`-th length by a multiple of `(k + 1) ^ (b - 1/q)`
+(`PiLp.norm_le_norm_toLp_smul_mul_rpow_of_antitone`), and summing the `r`-th powers gives the
+factor `((r + q)/(r - q)) ^ (1/r)`.
 
 ## References
 
@@ -47,74 +49,6 @@ open MeasureTheory MeasureTheory.Measure
 open scoped ENNReal
 
 namespace TauCeti.TypeCotype
-
-/-- In a decreasing nonnegative tuple whose weighted `ℓᵠ` sum with weights `(k + 1) ^ (-b)` is
-`S`, the `k`-th entry is at most `S ^ (1/q) (k + 1) ^ (b - 1/q)`: the `k + 1` largest entries
-all dominate it. -/
-private theorem le_rpow_inv_mul_rpow_of_antitone {n : ℕ} {a : Fin n → ℝ} (ha : Antitone a)
-    (ha₀ : ∀ k, 0 ≤ a k) {q b : ℝ} (hq : 0 < q) (hb : 0 ≤ b) (k : Fin n) :
-    a k ≤ (∑ j : Fin n, (((j + 1 : ℕ) : ℝ) ^ (-b) * a j) ^ q) ^ q⁻¹ *
-      ((k + 1 : ℕ) : ℝ) ^ (b - q⁻¹) := by
-  set S := ∑ j : Fin n, (((j + 1 : ℕ) : ℝ) ^ (-b) * a j) ^ q
-  set m : ℝ := ((k + 1 : ℕ) : ℝ)
-  have hm : 0 < m := by positivity
-  have hk₀ := ha₀ k
-  have hS₀ : 0 ≤ S := Finset.sum_nonneg fun j _ ↦ by have := ha₀ j; positivity
-  have h₁ : m * (m ^ (-b) * a k) ^ q ≤ S := by
-    calc
-      m * (m ^ (-b) * a k) ^ q = ∑ _j ∈ Finset.Iic k, (m ^ (-b) * a k) ^ q := by
-        rw [Finset.sum_const, Fin.card_Iic, nsmul_eq_mul]
-      _ ≤ ∑ j ∈ Finset.Iic k, (((j + 1 : ℕ) : ℝ) ^ (-b) * a j) ^ q := by
-        refine Finset.sum_le_sum fun j hj ↦ ?_
-        have hjk : j ≤ k := Finset.mem_Iic.mp hj
-        refine Real.rpow_le_rpow (by positivity) (mul_le_mul ?_ (ha hjk) hk₀ (by positivity))
-          hq.le
-        exact Real.rpow_le_rpow_of_nonpos (by positivity)
-          (by simpa [m] using (Nat.cast_le (α := ℝ)).2 (Nat.succ_le_succ hjk))
-          (neg_nonpos.2 hb)
-      _ ≤ S := Finset.sum_le_univ_sum_of_nonneg fun j ↦ by have := ha₀ j; positivity
-  have h₂ : m ^ (-b) * a k ≤ (S / m) ^ q⁻¹ := by
-    have h : (m ^ (-b) * a k) ^ q ≤ S / m := by
-      rw [le_div_iff₀ hm]
-      linarith
-    calc
-      m ^ (-b) * a k = ((m ^ (-b) * a k) ^ q) ^ q⁻¹ :=
-        (Real.rpow_rpow_inv (by positivity) hq.ne').symm
-      _ ≤ (S / m) ^ q⁻¹ := Real.rpow_le_rpow (by positivity) h (inv_nonneg.2 hq.le)
-  calc
-    a k = m ^ b * (m ^ (-b) * a k) := by
-      rw [← mul_assoc, ← Real.rpow_add hm, add_neg_cancel, Real.rpow_zero, one_mul]
-    _ ≤ m ^ b * (S / m) ^ q⁻¹ := mul_le_mul_of_nonneg_left h₂ (by positivity)
-    _ = S ^ q⁻¹ * m ^ (b - q⁻¹) := by
-      rw [Real.div_rpow hS₀ hm.le, Real.rpow_sub hm]
-      ring
-
-/-- Summing the `r`-th powers of the bounds of `le_rpow_inv_mul_rpow_of_antitone`: the `ℓʳ`
-norm of a decreasing nonnegative tuple is at most its weighted `ℓᵠ` norm times the `ℓʳ` norm of
-the powers `(k + 1) ^ (b - 1/q)`. -/
-private theorem sum_rpow_rpow_inv_le_of_antitone {n : ℕ} {a : Fin n → ℝ} (ha : Antitone a)
-    (ha₀ : ∀ k, 0 ≤ a k) {q r b : ℝ} (hq : 0 < q) (hr : 0 < r) (hb : 0 ≤ b) :
-    (∑ k, a k ^ r) ^ r⁻¹ ≤ (∑ k : Fin n, ((k + 1 : ℕ) : ℝ) ^ (r * (b - q⁻¹))) ^ r⁻¹ *
-      (∑ k : Fin n, (((k + 1 : ℕ) : ℝ) ^ (-b) * a k) ^ q) ^ q⁻¹ := by
-  set S := ∑ k : Fin n, (((k + 1 : ℕ) : ℝ) ^ (-b) * a k) ^ q
-  have hS₀ : 0 ≤ S := Finset.sum_nonneg fun k _ ↦ by have := ha₀ k; positivity
-  set T := ∑ k : Fin n, ((k + 1 : ℕ) : ℝ) ^ (r * (b - q⁻¹))
-  have hT₀ : 0 ≤ T := Finset.sum_nonneg fun k _ ↦ by positivity
-  have hsum : ∑ k, a k ^ r ≤ (S ^ q⁻¹) ^ r * T := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum fun k _ ↦ ?_
-    calc
-      a k ^ r ≤ (S ^ q⁻¹ * ((k + 1 : ℕ) : ℝ) ^ (b - q⁻¹)) ^ r :=
-        Real.rpow_le_rpow (ha₀ k) (le_rpow_inv_mul_rpow_of_antitone ha ha₀ hq hb k) hr.le
-      _ = (S ^ q⁻¹) ^ r * ((k + 1 : ℕ) : ℝ) ^ (r * (b - q⁻¹)) := by
-        rw [Real.mul_rpow (by positivity) (by positivity),
-          ← Real.rpow_mul (Nat.cast_nonneg (k + 1)) (b - q⁻¹) r, mul_comm (b - q⁻¹)]
-  calc
-    (∑ k, a k ^ r) ^ r⁻¹ ≤ ((S ^ q⁻¹) ^ r * T) ^ r⁻¹ :=
-      Real.rpow_le_rpow (Finset.sum_nonneg fun k _ ↦ by have := ha₀ k; positivity) hsum
-        (inv_nonneg.2 hr.le)
-    _ = T ^ r⁻¹ * S ^ q⁻¹ := by
-      rw [Real.mul_rpow (by positivity) hT₀, Real.rpow_rpow_inv (by positivity) hr.ne', mul_comm]
 
 /-- The moment exponent `3rq/(r - q)` in real form. -/
 private theorem three_mul_mul_div_sub_eq_ofReal {q r : ℝ≥0∞} (hqr : q < r) (hr : r ≠ ∞) :
@@ -140,7 +74,7 @@ private theorem norm_toLp_le_of_antitone (hq : 1 ≤ q) (hqr : q < r) (hr : r �
   have hq₁ : 1 ≤ q.toReal := by
     simpa using (ENNReal.toReal_le_toReal ENNReal.one_ne_top hqt).2 hq
   have hqr' : q.toReal < r.toReal := (ENNReal.toReal_lt_toReal hqt hr).2 hqr
-  rw [PiLp.norm_eq_sum (by linarith), PiLp.norm_eq_sum (by linarith), one_div, one_div]
+  have : Fact (1 ≤ r) := ⟨hq.trans hqr.le⟩
   set q' := q.toReal
   set r' := r.toReal
   have hr₀ : 0 < r' := by linarith
@@ -155,18 +89,23 @@ private theorem norm_toLp_le_of_antitone (hq : 1 ≤ q) (hqr : q < r) (hr : r �
   have hα : 1 < (r' + q') / (2 * q') := by
     rw [lt_div_iff₀ (by positivity)]
     linarith
-  -- The sum of the powers `(k + 1) ^ (r (b - 1/q))` is bounded by the `p`-series bound.
-  have hT : ∑ k : Fin n, ((k + 1 : ℕ) : ℝ) ^ (r' * (b - q'⁻¹)) ≤ (r' + q') / (r' - q') := by
-    rw [hexp, Fin.sum_univ_eq_sum_range (fun k ↦ ((k + 1 : ℕ) : ℝ) ^ (-((r' + q') / (2 * q'))))]
+  -- The `ℓʳ` norm of the powers `(k + 1) ^ (b - 1/q)` is bounded by the `p`-series bound.
+  have hT : ‖WithLp.toLp r fun k : Fin n ↦ ((k + 1 : ℕ) : ℝ) ^ (b - q'⁻¹)‖ ≤
+      ((r' + q') / (r' - q')) ^ r'⁻¹ := by
+    have hpow (k : Fin n) : ‖((k + 1 : ℕ) : ℝ) ^ (b - q'⁻¹)‖ ^ r.toReal =
+        ((k + 1 : ℕ) : ℝ) ^ (-((r' + q') / (2 * q'))) := by
+      rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_mul (Nat.cast_nonneg _), mul_comm,
+        hexp]
+    rw [PiLp.norm_eq_sum hr₀, one_div]
+    refine Real.rpow_le_rpow (Finset.sum_nonneg fun k _ ↦ by positivity) ?_ (inv_nonneg.2 hr₀.le)
+    simp only [hpow]
+    rw [Fin.sum_univ_eq_sum_range (fun k ↦ ((k + 1 : ℕ) : ℝ) ^ (-((r' + q') / (2 * q'))))]
     refine (sum_range_natCast_add_one_rpow_neg_le hα n).trans_eq ?_
     rw [div_sub_one (by positivity), div_div_div_cancel_right₀ (by positivity)]
     ring_nf
-  refine (sum_rpow_rpow_inv_le_of_antitone hx (fun k ↦ norm_nonneg (x k))
-    (zero_lt_one.trans_le hq₁) hr₀ hb₀).trans (mul_le_mul (Real.rpow_le_rpow
-      (Finset.sum_nonneg fun k _ ↦ by positivity) hT (inv_nonneg.2 hr₀.le)) (le_of_eq ?_)
-      (by positivity) (by positivity))
-  simp only [norm_smul, RCLike.norm_ofReal]
-  simp only [abs_of_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _)]
+  rw [mul_comm]
+  exact (PiLp.norm_toLp_le_norm_toLp_smul_mul_norm_toLp_rpow_of_antitone x hx
+    (zero_lt_one.trans_le hq₁) hb₀).trans (mul_le_mul_of_nonneg_left hT (PiLp.norm_nonneg' _))
 
 /-- With `bs = 3/2` and `s ≥ 2`, the weights `(k + 1) ^ (-b)` have `ℓˢ` norm at most
 `(∑ₖ k ^ (-3/2)) ^ (1/s) ≤ 3 ^ (1/s) ≤ 2`. -/
@@ -182,14 +121,12 @@ private theorem norm_toLp_rpow_neg_le_two {s : ℝ≥0∞} {b : ℝ} (hs : 2 ≤
   simp only [hpow]
   rw [Fin.sum_univ_eq_sum_range (fun k ↦ ((k + 1 : ℕ) : ℝ) ^ (-(3 / 2 : ℝ)))]
   have h3 := sum_range_natCast_add_one_rpow_neg_le (p := 3 / 2) (by norm_num) n
+  rw [one_div, Real.rpow_inv_le_iff_of_pos (Finset.sum_nonneg fun k _ ↦ by positivity)
+    zero_le_two hs₀]
   calc
-    _ ≤ ((2 : ℝ) ^ s.toReal) ^ (1 / s.toReal) := by
-      refine Real.rpow_le_rpow (Finset.sum_nonneg fun k _ ↦ by positivity) (h3.trans ?_)
-        (by positivity)
-      calc
-        (3 / 2 : ℝ) / (3 / 2 - 1) ≤ 2 ^ (2 : ℝ) := by norm_num
-        _ ≤ 2 ^ s.toReal := Real.rpow_le_rpow_of_exponent_le (by norm_num) hs
-    _ = 2 := by rw [← Real.rpow_mul (by norm_num), mul_one_div_cancel hs₀.ne', Real.rpow_one]
+    _ ≤ (3 / 2 : ℝ) / (3 / 2 - 1) := h3
+    _ ≤ 2 ^ (2 : ℝ) := by norm_num
+    _ ≤ 2 ^ s.toReal := Real.rpow_le_rpow_of_exponent_le (by norm_num) hs
 
 /-- The moment exponent `s = 3rq/(r - q)` is at least `3q`. -/
 private theorem three_mul_toReal_le_toReal {q r : ℝ≥0∞} (hqr : q < r) (hr : r ≠ ∞) :
@@ -217,19 +154,10 @@ private theorem eLpNorm_toLp_top_mul_le_two_mul (hq : 1 ≤ q) (hqr : q < r) (hr
   set s := 3 * r * q / (r - q)
   have hqs : q ≤ s := le_three_mul_mul_div_sub hqr hr
   have : Fact (1 ≤ s) := ⟨hq.trans hqs⟩
-  set w : Fin n → 𝕜 := fun k ↦
-    ((((k + 1 : ℕ) : ℝ) ^ (-((q.toReal⁻¹ - r.toReal⁻¹) / 2)) : ℝ) : 𝕜)
-  -- The maximum is bounded by the `ℓˢ` norm, whose `Lˢ` norm is computed coordinatewise.
-  have hpt (z : Fin n → 𝕜) : ‖WithLp.toLp ∞ (z * w)‖ ≤ ‖WithLp.toLp s fun k ↦ z k • w k‖ := by
-    rw [show z * w = fun k ↦ z k • w k by funext k; simp]
-    simpa only [WithLp.ofLp_toLp] using PiLp.norm_toLp_ofLp_le_of_le
-      (WithLp.toLp s fun k ↦ z k • w k) (zero_lt_one.trans_le this.out).ne' le_top
   calc
-    _ ≤ eLpNorm (fun z : Fin n → 𝕜 ↦ WithLp.toLp s fun k ↦ z k • w k) s
-        (Measure.pi fun _ ↦ ν) :=
-      (eLpNorm_mono ((PiLp.continuous_toLp ∞ _).comp (by fun_prop)).aestronglyMeasurable
-        hpt).trans (eLpNorm_le_eLpNorm_of_exponent_le hqs)
-    _ = eLpNorm id s ν * ‖WithLp.toLp s w‖ₑ := eLpNorm_toLp_smul_pi aestronglyMeasurable_id w
+    _ ≤ eLpNorm id s ν * ‖WithLp.toLp s fun k : Fin n ↦
+        ((((k + 1 : ℕ) : ℝ) ^ (-((q.toReal⁻¹ - r.toReal⁻¹) / 2)) : ℝ) : 𝕜)‖ₑ :=
+      eLpNorm_toLp_top_mul_pi_le aestronglyMeasurable_id hqs _
     _ ≤ eLpNorm id s ν * 2 := by
       gcongr
       rw [← ofReal_norm, ← ENNReal.ofReal_ofNat]
@@ -310,13 +238,7 @@ theorem cotypeAt_le_mul_eLpNorm_mul_cotypeAt (hν : SymmetricLaw 𝕜 id ν) (hu
   set σ := Tuple.sortDesc fun k ↦ ‖x k‖
   have h := ofReal_norm_toLp_le_of_antitone hν hu hq hqr hr hmem hC (x := x ∘ σ)
     (Tuple.antitone_sortDesc fun k ↦ ‖x k‖)
-  have hr₀ : 0 < r.toReal := (ENNReal.toReal_nonneg (a := q)).trans_lt
-    ((ENNReal.toReal_lt_toReal hqt hr).2 hqr)
-  have hnorm : ‖WithLp.toLp r (x ∘ σ)‖ = ‖WithLp.toLp r x‖ := by
-    rw [PiLp.norm_eq_sum hr₀, PiLp.norm_eq_sum hr₀]
-    simp only [Function.comp_apply]
-    rw [Equiv.sum_comp σ fun k ↦ ‖x k‖ ^ r.toReal]
-  rwa [hnorm, lawNorm_comp_equiv] at h
+  rwa [PiLp.norm_toLp_comp_equiv, lawNorm_comp_equiv] at h
 
 /-- **Unit cotype at a larger exponent**, uniformly over lengths. Let `ν` be a field-symmetric
 coefficient law, `u` a unit law and `1 ≤ q < r < ∞`. If `ν` has a finite nonzero moment `‖ξ‖ₛ`

@@ -47,7 +47,9 @@ The counting-measure seminorm of a finite family is its `PiLp` norm
 (`MeasureTheory.eLpNorm_count_eq_enorm_toLp`), and it does not increase as the exponent increases,
 including `∞` (`MeasureTheory.eLpNorm_count_le_of_exponent_le`). Weighting a finite family by
 independent identically distributed scalar coefficients multiplies the `Lᵖ` seminorm of its
-`ℓᵖ` norm by the scalar `p`-th moment (`MeasureTheory.eLpNorm_toLp_smul_pi`).
+`ℓᵖ` norm by the scalar `p`-th moment (`MeasureTheory.eLpNorm_toLp_smul_pi`). For `q ≤ s`, the
+`Lᵠ` seminorm of the weighted maximum `maxᵢ ‖zᵢ wᵢ‖` of such coefficients is at most the scalar
+`s`-th moment times the `ℓˢ` norm of the weights (`MeasureTheory.eLpNorm_toLp_top_mul_pi_le`).
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
 rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
@@ -350,6 +352,28 @@ theorem eLpNorm_toLp_smul_pi {𝕜 ι : Type*} {E : ι → Type*} [NormedField �
   rw [← eLpNorm_count_eLpNorm_eval_piLp, ← hx]
   simp only [hcoord]
   exact eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le Fact.out)
+
+/-- For independent identically distributed scalar coefficients `zᵢ`, fixed weights `wᵢ` and
+`q ≤ s` with `1 ≤ s`, the weighted maximum `maxᵢ ‖zᵢ wᵢ‖` has `Lᵠ` seminorm at most the scalar
+`s`-th moment times the `ℓˢ` norm of the weights. The maximum is bounded by the `ℓˢ` norm, whose
+`Lˢ` seminorm is computed by `MeasureTheory.eLpNorm_toLp_smul_pi`. -/
+theorem eLpNorm_toLp_top_mul_pi_le {𝕜 ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [Fintype ι]
+    {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) {q s : ℝ≥0∞}
+    [Fact (1 ≤ s)] (hqs : q ≤ s) (w : ι → 𝕜) :
+    eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z * w)) q (Measure.pi fun _ ↦ ν) ≤
+      eLpNorm id s ν * ‖WithLp.toLp s w‖ₑ := by
+  let : MeasurableSpace ι := ⊤
+  have : MeasurableSingletonClass ι := ⟨fun _ ↦ trivial⟩
+  have hmeas : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ WithLp.toLp ∞ (z * w))
+      (Measure.pi fun _ ↦ ν) := .of_eval_piLp fun i ↦
+    (hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)).mul_const (w i)
+  have hpt (z : ι → 𝕜) : ‖WithLp.toLp ∞ (z * w)‖ ≤ ‖WithLp.toLp s fun i ↦ z i • w i‖ :=
+    PiLp.norm_toLp_ofLp_le_of_le (WithLp.toLp s fun i ↦ z i • w i)
+      (zero_lt_one.trans_le Fact.out).ne' le_top
+  calc
+    _ ≤ eLpNorm (fun z : ι → 𝕜 ↦ WithLp.toLp s fun i ↦ z i • w i) s (Measure.pi fun _ ↦ ν) :=
+      (eLpNorm_mono hmeas hpt).trans (eLpNorm_le_eLpNorm_of_exponent_le hqs)
+    _ = eLpNorm id s ν * ‖WithLp.toLp s w‖ₑ := eLpNorm_toLp_smul_pi hν w
 
 end MeasureTheory
 

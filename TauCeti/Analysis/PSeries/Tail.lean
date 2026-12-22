@@ -26,8 +26,9 @@ over both signs gives `∑_{|k| > N} |k| ^ (-p) ≤ 2 N ^ (1 - p) / (p - 1)` ove
 * `TauCeti.sum_range_natCast_add_one_rpow_neg_le`: for `p > 1`, every partial sum of the
   `p`-series is at most `p / (p - 1)`, the first term plus the bound on the tail beyond it.
 
-Both are stated for `1 ≤ p`; at `p = 1` the series diverges and both sides are `0`, by the
-conventions for a sum that does not converge and for division by `0`.
+The two infinite-tail bounds are stated for `1 ≤ p`; at `p = 1` the series diverges and both
+sides are `0`, by the conventions for a sum that does not converge and for division by `0`. The
+finite partial-sum bound is not covered by this endpoint convention: it requires `1 < p`.
 -/
 
 public section
