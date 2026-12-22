@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Lipschitz
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.LinearAlgebra.Matrix.Irreducible.Defs
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
-import Mathlib.Algebra.Order.Field.GeomSum
-import Mathlib.Dynamics.BirkhoffSum.NormedSpace
+import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Convergence
 
@@ -54,7 +53,7 @@ the first coordinate by the matrix `B i j = exp (p i j)`, for `A i j`, and `B i 
 (`TauCeti.ruelleOperator_sftEvalZero`). So for primitive `B` the convergence of the
 normalized powers of `B` to the Perron projection gives uniform convergence of the normalized
 iterates of `L` on these functions to a multiple of the eigenfunction given by the left Perron
-vector (`TauCeti.tendsto_ruelleOperator_pow_sftEvalZero`).
+vector (`TauCeti.tendsto_inv_pow_smul_ruelleOperator_pow_sftEvalZero`).
 
 ## References
 
@@ -219,8 +218,8 @@ theorem ruelleOperator_nonneg {f : C(sftOneSided A, ℝ)} (hf : 0 ≤ f) :
 
 /-- If the first symbol of `x` has a predecessor, the Ruelle operator maps a strictly positive
 function to a function that is strictly positive at `x`. -/
-theorem ruelleOperator_pos {x : sftOneSided A} (hx : ∃ i, A i (x.val 0)) {f : C(sftOneSided A, ℝ)}
-    (hf : ∀ y, 0 < f y) : 0 < ruelleOperator φ f x := by
+theorem ruelleOperator_apply_pos {x : sftOneSided A} (hx : ∃ i, A i (x.val 0))
+    {f : C(sftOneSided A, ℝ)} (hf : ∀ y, 0 < f y) : 0 < ruelleOperator φ f x := by
   obtain ⟨i, hi⟩ := hx
   rw [ruelleOperator_apply_eq_sum_preimage]
   exact Finset.sum_pos (fun y _ ↦ mul_pos (Real.exp_pos _) (hf y)) ⟨sftCons i x hi, by simp⟩
@@ -261,98 +260,9 @@ theorem ruelleOperator_comp_sftShift_mul :
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hy]
   ring
 
-/-! ### Lipschitz functions and the Lasota–Yorke inequality -/
-
-omit [TopologicalSpace α] [DiscreteTopology α] [Fintype α] in
-/-- For `θ < 0`, a function with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y` agree on the first `m`
-coordinates is constant. -/
-private theorem apply_eq_of_abs_sub_le_mul_pow_of_neg {f : sftOneSided A → ℝ} {θ K : ℝ}
-    (hθ : θ < 0)
-    (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m)
-    (a b : sftOneSided A) : f a = f b := by
-  have hK : K ≤ 0 := nonpos_of_mul_nonneg_left (by simpa using hf 1 a a fun _ _ ↦ rfl) hθ
-  have h := hf 0 a b (by simp)
-  rw [pow_zero, mul_one] at h
-  exact sub_eq_zero.1 (abs_nonpos_iff.1 (h.trans hK))
-
-omit [Fintype α] [DiscreteTopology α] in
-variable (A) in
-/-- The functions on a one-sided subshift of finite type with `|f x - f y| ≤ K θ ^ m`, for some `K`,
-whenever `x` and `y` agree on the first `m` coordinates. For `0 ≤ θ < 1` these are the functions
-that are Lipschitz for the metric `d_θ x y = θ ^ min {k | x k ≠ y k}`; for `1 ≤ θ` they are the
-bounded continuous functions, and for `θ < 0` the constant functions. -/
-def sftLipschitz (θ : ℝ) : Submodule ℝ C(sftOneSided A, ℝ) where
-  carrier := {f | ∃ K, ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
-    |f x - f y| ≤ K * θ ^ m}
-  zero_mem' := ⟨0, fun m x y _ ↦ by simp⟩
-  add_mem' := by
-    rintro f g ⟨K, hK⟩ ⟨M, hM⟩
-    refine ⟨K + M, fun m x y h ↦ ?_⟩
-    rw [add_apply, add_apply, add_sub_add_comm, add_mul]
-    exact (abs_add_le _ _).trans (add_le_add (hK m x y h) (hM m x y h))
-  smul_mem' := by
-    rintro c f ⟨K, hK⟩
-    refine ⟨|c| * K, fun m x y h ↦ ?_⟩
-    rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, ← mul_sub,
-      abs_mul, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hK m x y h) (abs_nonneg c)
-
-omit [Fintype α] [DiscreteTopology α] in
-theorem mem_sftLipschitz_iff {θ : ℝ} {f : C(sftOneSided A, ℝ)} :
-    f ∈ sftLipschitz A θ ↔ ∃ K, ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
-      |f x - f y| ≤ K * θ ^ m :=
-  Iff.rfl
-
-omit [Fintype α] [DiscreteTopology α] in
-/-- A Lipschitz function for `d_θ` is Lipschitz for `d_θ'` if `θ ≤ θ'`. -/
-theorem sftLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') : sftLipschitz A θ ≤ sftLipschitz A θ' := by
-  rintro f ⟨K, hK⟩
-  rcases lt_or_ge θ 0 with hθ | hθ
-  · -- For `θ < 0` only the constants are Lipschitz.
-    refine ⟨0, fun m x y _ ↦ ?_⟩
-    rw [apply_eq_of_abs_sub_le_mul_pow_of_neg hθ hK x y, sub_self, abs_zero, zero_mul]
-  refine ⟨|K|, fun m x y hxy ↦ (hK m x y hxy).trans ?_⟩
-  gcongr
-  exact le_abs_self K
+/-! ### The Lasota–Yorke inequality -/
 
 variable {φ f}
-
-omit [TopologicalSpace α] [DiscreteTopology α] [Fintype α] in
-/-- Bounded distortion: if `x` and `y` agree on the first `n + m` coordinates, the Birkhoff sums
-over `n` steps of a potential with Lipschitz constant `K` for `d_θ` differ by at most
-`K / (1 - θ) * θ ^ m`. -/
-theorem abs_birkhoffSum_sftShift_sub_le {φ : sftOneSided A → ℝ} {θ K : ℝ} (hθ₁ : θ < 1)
-    (hφ : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |φ x - φ y| ≤ K * θ ^ m)
-    (n m : ℕ) {x y : sftOneSided A} (hxy : ∀ k < n + m, x.val k = y.val k) :
-    |birkhoffSum (sftShift A) φ n x - birkhoffSum (sftShift A) φ n y| ≤ K / (1 - θ) * θ ^ m := by
-  have hK : 0 ≤ K := by simpa using hφ 0 x x fun _ _ ↦ rfl
-  rcases lt_or_ge θ 0 with hθ₀ | hθ₀
-  · -- For `θ < 0` the potential is constant.
-    have : birkhoffSum (sftShift A) φ n x = birkhoffSum (sftShift A) φ n y :=
-      Finset.sum_congr rfl fun _ _ ↦ apply_eq_of_abs_sub_le_mul_pow_of_neg hθ₀ hφ _ _
-    have h := hφ m x x fun _ _ ↦ rfl
-    rw [sub_self, abs_zero] at h
-    rw [this, sub_self, abs_zero, div_mul_eq_mul_div]
-    exact div_nonneg h (sub_nonneg.2 hθ₁.le)
-  rw [← Real.dist_eq]
-  calc
-    _ ≤ ∑ j ∈ Finset.range n, dist (φ ((sftShift A)^[j] x)) (φ ((sftShift A)^[j] y)) :=
-      dist_birkhoffSum_birkhoffSum_le _ _ _ _ _
-    _ ≤ ∑ j ∈ Finset.range n, K * θ ^ m * θ ^ (n - 1 - j) := by
-      refine Finset.sum_le_sum fun j hj ↦ ?_
-      have hj := Finset.mem_range.1 hj
-      rw [Real.dist_eq, mul_assoc, ← pow_add]
-      refine (hφ (n + m - j) _ _ fun k hk ↦ ?_).trans ?_
-      · rw [sftShift_iterate_apply, sftShift_iterate_apply, hxy _ (by omega)]
-      · gcongr K * ?_
-        exact pow_le_pow_of_le_one hθ₀ hθ₁.le (by omega)
-    _ = K * θ ^ m * ∑ j ∈ Finset.range n, θ ^ j := by
-      rw [← Finset.mul_sum, Finset.sum_range_reflect (fun j ↦ θ ^ j) n]
-    _ ≤ K * θ ^ m * (1 - θ)⁻¹ := by
-      gcongr
-      have := geom_sum_Ico_le_of_lt_one (m := 0) (n := n) hθ₀ hθ₁
-      rwa [← Finset.range_eq_Ico, pow_zero, one_div] at this
-    _ = K / (1 - θ) * θ ^ m := by ring
 
 /-- The Lasota–Yorke estimate for two points with the same first symbol. -/
 private theorem abs_ruelleOperator_pow_sub_le_of_apply_zero_eq {θ K M : ℝ} (hθ₀ : 0 ≤ θ)
@@ -428,6 +338,7 @@ theorem abs_ruelleOperator_pow_sub_le {θ K M : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁
 Lipschitz for `d_θ`. -/
 theorem ruelleOperator_mem_sftLipschitz {θ : ℝ} (hθ : 0 ≤ θ) (hφ : φ ∈ sftLipschitz A θ)
     (hf : f ∈ sftLipschitz A θ) : ruelleOperator φ f ∈ sftLipschitz A θ := by
+  rw [mem_sftLipschitz_iff] at hφ hf ⊢
   rcases lt_or_ge θ 1 with hθ₁ | hθ₁
   · obtain ⟨K, hK⟩ := hφ
     obtain ⟨M, hM⟩ := hf
@@ -508,7 +419,7 @@ theorem ruelleOperator_pow_sftEvalZero {p : α → α → ℝ} (hφ : ∀ x, φ 
 strictly positive vectors `u` and `v`. Then `x ↦ u (x 0)` is an eigenfunction of the Ruelle operator
 for `r` (`TauCeti.ruelleOperator_sftEvalZero`), and for every `w` the functions
 `r^(-n) L^n (w ∘ x_0)` converge uniformly to `(w ⬝ᵥ v) / (u ⬝ᵥ v)` times this eigenfunction. -/
-theorem tendsto_ruelleOperator_pow_sftEvalZero {p : α → α → ℝ}
+theorem tendsto_inv_pow_smul_ruelleOperator_pow_sftEvalZero {p : α → α → ℝ}
     (hφ : ∀ x, φ x = p (x.val 0) (x.val 1)) (hB : (sftWeightMatrix A p).IsPrimitive) {u v : α → ℝ}
     {r : ℝ} (hv : ∀ i, 0 < v i) (hBv : sftWeightMatrix A p *ᵥ v = r • v) (hu : ∀ i, 0 < u i)
     (huB : u ᵥ* sftWeightMatrix A p = r • u) (w : α → ℝ) :

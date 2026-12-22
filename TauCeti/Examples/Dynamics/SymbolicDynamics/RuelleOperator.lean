@@ -65,7 +65,7 @@ theorem sftWeightMatrix_goldenMean_mulVec :
 /-- The golden-mean matrix is primitive: its square `!![2, 1; 1, 1]` is entrywise positive. -/
 theorem isPrimitive_sftWeightMatrix_goldenMean :
     (sftWeightMatrix goldenMean 0).IsPrimitive := by
-  rw [sftWeightMatrix_zero, sftTransitionMatrix_goldenMean]
+  rw [sftWeightMatrix_zero, sftTransitionMatrix_goldenMean, ← PeriodExamples.fib_def]
   exact PeriodExamples.isPrimitive_fib
 
 /-- On the golden-mean shift with zero potential, `x ↦ u (x 0)` with `u = (φ, 1)` is an
@@ -77,7 +77,7 @@ theorem ruelleOperator_goldenMean :
 
 /-- On the golden-mean shift with zero potential, the normalized iterates of the Ruelle operator
 applied to `x ↦ w (x 0)` converge uniformly to a multiple of the eigenfunction. -/
-theorem tendsto_ruelleOperator_goldenMean (w : Fin 2 → ℝ) :
+theorem tendsto_inv_pow_smul_ruelleOperator_pow_goldenMean (w : Fin 2 → ℝ) :
     Tendsto (fun n : ℕ ↦ (φ ^ n)⁻¹ • (ruelleOperator (A := goldenMean) 0 ^ n) (sftEvalZero _ w))
       atTop (𝓝 (((φ * w 0 + w 1) / (φ ^ 2 + 1)) • sftEvalZero _ ![φ, 1])) := by
   have hpos (i : Fin 2) : 0 < (![φ, 1] : Fin 2 → ℝ) i := by
@@ -85,7 +85,7 @@ theorem tendsto_ruelleOperator_goldenMean (w : Fin 2 → ℝ) :
     exacts [goldenRatio_pos, one_pos]
   have hzero (x : sftOneSided goldenMean) : (0 : C(sftOneSided goldenMean, ℝ)) x =
       (0 : Fin 2 → Fin 2 → ℝ) (x.val 0) (x.val 1) := rfl
-  convert tendsto_ruelleOperator_pow_sftEvalZero hzero
+  convert tendsto_inv_pow_smul_ruelleOperator_pow_sftEvalZero hzero
     isPrimitive_sftWeightMatrix_goldenMean hpos sftWeightMatrix_goldenMean_mulVec hpos
     vecMul_sftWeightMatrix_goldenMean w using 4
   · simp [dotProduct, Fin.sum_univ_two, mul_comm]

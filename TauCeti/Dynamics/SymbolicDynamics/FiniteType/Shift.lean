@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType
 public import Mathlib.Data.Stream.Init
 public import Mathlib.Topology.Constructions
-import Mathlib.Topology.Algebra.Monoid
+import Mathlib.Topology.Clopen
 
 /-!
 # The shift of a one-sided subshift of finite type and its inverse branches
@@ -63,6 +63,16 @@ theorem sftShift_iterate_apply (n : ℕ) (x : sftOneSided A) (k : ℕ) :
   | zero => simp
   | succ n ih => rw [Function.iterate_succ_apply, ih, sftShift_apply, Nat.add_right_comm]
 
+/-- Two points that agree before `n` and have the same image under the `n`-th iterate of the shift
+are equal. -/
+theorem eq_of_sftShift_iterate_eq {n : ℕ} {y z : sftOneSided A}
+    (h : ∀ k < n, y.val k = z.val k) (hn : (sftShift A)^[n] y = (sftShift A)^[n] z) : y = z := by
+  refine Subtype.ext <| funext fun k ↦ ?_
+  rcases lt_or_ge k n with hk | hk
+  · exact h k hk
+  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
+    rw [← sftShift_iterate_apply, ← sftShift_iterate_apply, hn]
+
 /-! ### Inverse branches -/
 
 /-- The point `(i, x 0, x 1, …)` of a one-sided subshift of finite type, for a point `x` and a
@@ -114,12 +124,8 @@ theorem sftShift_eq_iff {x y : sftOneSided A} :
 theorem finite_preimage_sftShift_iterate [Finite α] (n : ℕ) (x : sftOneSided A) :
     ((sftShift A)^[n] ⁻¹' {x}).Finite := by
   refine Set.Finite.of_injOn (f := fun y (k : Fin n) ↦ y.val k) (t := univ) (fun _ _ ↦ mem_univ _)
-    (fun y hy z hz hyz ↦ Subtype.ext <| funext fun k ↦ ?_) (Set.toFinite _)
-  rcases lt_or_ge k n with hk | hk
-  · exact congrFun hyz ⟨k, hk⟩
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-    rw [← sftShift_iterate_apply, ← sftShift_iterate_apply, mem_singleton_iff.1 hy,
-      mem_singleton_iff.1 hz]
+    (fun y hy z hz hyz ↦ eq_of_sftShift_iterate_eq (fun k hk ↦ congrFun hyz ⟨k, hk⟩)
+      ((mem_singleton_iff.1 hy).trans (mem_singleton_iff.1 hz).symm)) (Set.toFinite _)
 
 /-! ### Splicing -/
 
@@ -152,16 +158,6 @@ theorem sftSplice_apply_add (h : y.val n = x.val 0) (k : ℕ) :
 theorem sftShift_iterate_sftSplice (h : y.val n = x.val 0) :
     (sftShift A)^[n] (sftSplice n y x h) = x :=
   Subtype.ext <| funext fun k ↦ by rw [sftShift_iterate_apply, sftSplice_apply_add]
-
-/-- Two points that agree before `n` and have the same image under the `n`-th iterate of the shift
-are equal. -/
-theorem eq_of_sftShift_iterate_eq {z : sftOneSided A} (h : ∀ k < n, y.val k = z.val k)
-    (hn : (sftShift A)^[n] y = (sftShift A)^[n] z) : y = z := by
-  refine Subtype.ext <| funext fun k ↦ ?_
-  rcases lt_or_ge k n with hk | hk
-  · exact h k hk
-  · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-    rw [← sftShift_iterate_apply, ← sftShift_iterate_apply, hn]
 
 /-- If `y` is mapped to `x` by the `n`-th iterate of the shift and `x`, `x'` agree on the first `m`
 coordinates, then `y` agrees on the first `n + m` coordinates with its splice to `x'`. -/
