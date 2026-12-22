@@ -131,37 +131,6 @@ private theorem targetExtension_smul {H : X → ℝ} (hH : ∀ (g : G) x, H (g �
 
 end Extension
 
-/-! ### The slice coordinates of a set of classes -/
-
-section SliceCoordinates
-
-variable {G : Type*} [Group G] [TopologicalSpace G] {K : Subgroup G} {A V : Type*}
-  [TopologicalSpace A] [TopologicalSpace V] [MulAction K A] [MulAction K V]
-  {O : Set (BalancedProduct K K.RightTranslation (A × V))}
-
-/-- The `v` with some class `[g, a, v]` in an open set of `G ×_K (A × V)` form an open set. -/
-private theorem isOpen_setOf_exists_mk_mem (hO : IsOpen O) :
-    IsOpen {v : V | ∃ (g : G) (a : A),
-      BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ O} := by
-  simp only [ofPred_exists]
-  exact isOpen_iUnion fun g ↦ isOpen_iUnion fun a ↦ hO.preimage
-    (BalancedProduct.continuous_mk.comp (continuous_const.prodMk (continuous_const.prodMk
-      continuous_id)))
-
-omit [TopologicalSpace G] [TopologicalSpace A] [TopologicalSpace V] in
-/-- The `v` with some class `[g, a, v]` in a set of `G ×_K (A × V)` form a `K`-invariant set:
-`[g, a, v] = [g k⁻¹, k a, k v]`. -/
-private theorem smul_mem_setOf_exists_mk_mem (k : K) {v : V}
-    (hv : v ∈ {v : V | ∃ (g : G) (a : A),
-      BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ O}) :
-    k • v ∈ {v : V | ∃ (g : G) (a : A),
-      BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ O} := by
-  obtain ⟨g, a, hv⟩ := hv
-  refine ⟨g * (k : G)⁻¹, k • a, ?_⟩
-  rwa [← Prod.smul_mk, ← BalancedProduct.mk_toRightTranslation_mul, inv_mul_cancel_right]
-
-end SliceCoordinates
-
 /-! ### Extensions along a partial diffeomorphism -/
 
 section Differentiable
@@ -377,11 +346,16 @@ theorem exists_contMDiffOn_apply_symm_mk_one_zero_eq :
   intro Φ hΦG W hΦW m hm h hh hK
   -- The set `T` of the `v` with some `[g, a, v]` in the target of `Φ` is open, `K`-invariant and
   -- contained in `W`.
-  set T : Set V := {v | ∃ (g : G) (a : StrongDual ℝ 𝔪),
-    BalancedProduct.mk K (K.toRightTranslation g) (a, v) ∈ Φ.target}
-  have hTo : IsOpen T := isOpen_setOf_exists_mk_mem Φ.open_target
-  have hTK (k : K) {v : V} (hv : v ∈ T) : k • v ∈ T := smul_mem_setOf_exists_mk_mem k hv
-  have hTW : T ⊆ W := fun v ⟨g, a, hv⟩ ↦ hΦW g a v hv
+  set T : Set V := Prod.snd '' {z | ∃ g : G,
+    BalancedProduct.mk K (K.toRightTranslation g) z ∈ Φ.target}
+  have hTo : IsOpen T := isOpenMap_snd _
+    (BalancedProduct.isOpen_setOf_exists_mk_toRightTranslation_mem Φ.open_target)
+  have hTK (k : K) {v : V} (hv : v ∈ T) : k • v ∈ T := by
+    obtain ⟨z, hz, rfl⟩ := hv
+    exact ⟨k • z, (BalancedProduct.exists_mk_toRightTranslation_smul_mem_iff k).2 hz, rfl⟩
+  have hTW : T ⊆ W := by
+    rintro _ ⟨⟨a, v⟩, ⟨g, hv⟩, rfl⟩
+    exact hΦW g a v hv
   -- Extended by zero off `T`, `h` is `K`-invariant on all of the slice. Its `G`-invariant
   -- extension `[g, a, v] ↦ h v` to the model is `C^m` on the classes with `v ∈ T`, which contain
   -- the target of `Φ`.
@@ -410,11 +384,11 @@ theorem exists_contMDiffOn_apply_symm_mk_one_zero_eq :
   · obtain ⟨g, ⟨a, v⟩, hy⟩ : ∃ (g : G) (z : StrongDual ℝ 𝔪 × V),
         Φ x = BalancedProduct.mk K (K.toRightTranslation g) z :=
       BalancedProduct.induction_on_toRightTranslation (Φ x) fun g z ↦ ⟨g, z, rfl⟩
-    exact ⟨g, (a, v), ⟨mem_univ a, g, a, hy ▸ Φ.map_source hx⟩, hy⟩
+    exact ⟨g, (a, v), ⟨mem_univ a, (a, v), ⟨g, hy ▸ Φ.map_source hx⟩, rfl⟩, hy⟩
   · rw [targetExtension_of_mem h' hx]
     simp [h']
   · rw [targetExtension_of_mem h' (Φ.map_target hvT)]
-    simp [Φ.right_inv hvT, h', indicator_of_mem (show v ∈ T from ⟨1, 0, hvT⟩)]
+    simp [Φ.right_inv hvT, h', indicator_of_mem (show v ∈ T from ⟨(0, v), ⟨1, hvT⟩, rfl⟩)]
 
 /-! ### The Poisson charts of the reduced space near an orbit -/
 
@@ -519,7 +493,8 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_
   have hιc : ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
       ∞ ι :=
     contMDiff_mk_one_zero (I := I) (F := F)
-  have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v := mk_one_zero_smul k v
+  have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v :=
+    BalancedProduct.mk_toRightTranslation_one_zero_smul k v
   have hι0 : ι 0 = Φ p := by rw [hΦp, hι, Prod.zero_eq_mk]
   -- `S` is `K`-invariant and `ψ` is `K`-equivariant, as the target of `Φ` is `G`-invariant and
   -- `ι (k v) = k ι v`.

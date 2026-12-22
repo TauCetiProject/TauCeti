@@ -50,7 +50,8 @@ of the model. At a coadjoint-fixed value the level of `μ_Y` is `G ×_K ({0} × 
 `v ↦ (0, v)` embeds `μ_V⁻¹(0) / K` into it (`MulActionHom.isEmbedding_orbitRelQuotientMap`). So
 `[v] ↦ G · [1, 0, v]` embeds `μ_V⁻¹(0) / K` into `Y / G`, with image the orbits in the level of
 `μ_Y`. The inclusion `v ↦ [1, 0, v]` of the slice into `Y` is smooth and `K`-equivariant
-(`TauCeti.CotangentBundle.contMDiff_mk_one_zero`, `TauCeti.CotangentBundle.mk_one_zero_smul`).
+(`TauCeti.CotangentBundle.contMDiff_mk_one_zero`,
+`TauCeti.BalancedProduct.mk_toRightTranslation_one_zero_smul`).
 
 **The chart.** The `G`-invariant set `μ⁻¹(ν) ∩ U` maps into `Y / G` by `x ↦ G · Φ(x)`. This induces
 an embedding of `(μ⁻¹(ν) ∩ U) / G` (`MulActionHom.isEmbedding_orbitRelQuotientMap`), whose image is
@@ -113,21 +114,6 @@ open scoped ContDiff Manifold
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 namespace TauCeti.CotangentBundle
-
-/-! ### The slice inside the model -/
-
-section Slice
-
-variable {G : Type*} [Group G] {K : Subgroup G} {A V : Type*} [AddMonoid A]
-  [DistribMulAction K A] [MulAction K V]
-
-/-- The inclusion `v ↦ [1, 0, v]` of the slice `V` into `G ×_K (A × V)` is `K`-equivariant. -/
-theorem mk_one_zero_smul (k : K) (v : V) :
-    BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), k • v) =
-      (k : G) • BalancedProduct.mk K (K.toRightTranslation 1) ((0 : A), v) := by
-  rw [← BalancedProduct.mk_toRightTranslation_one_smul, Prod.smul_mk, smul_zero]
-
-end Slice
 
 /-! ### The reduced space of the slice inside the orbit space of the model -/
 
@@ -390,19 +376,6 @@ variable
     fun z ↦ (localModelMap ωV ν P R z : E →ₗ[ℝ] ℝ) ∘ₗ
       (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
 
-omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
-/-- The inclusion `v ↦ [1, 0, v]` of the slice `V` into the local model `G ×_K (𝔪* × V)` is
-smooth. -/
-theorem contMDiff_mk_one_zero :
-    letI := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
-      𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-    ContMDiff 𝓘(ℝ, V) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) ∞
-      fun v : V ↦ BalancedProduct.mk K (K.toRightTranslation 1) ((0 : StrongDual ℝ 𝔪), v) := by
-  let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
-    𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
-  exact (BalancedProduct.contMDiff_mk_rightTranslation (I := I) (IZ := 𝓘(ℝ, StrongDual ℝ 𝔪 × V))
-    (F := F) (1 : G)).comp (contDiff_const.prodMk contDiff_id).contMDiff
-
 omit [CompleteSpace EM] [IM.Boundaryless] [ContMDiffSMul I IM ∞ G M] [ProperSMul G M] in
 include hf hfK hσK hμ in
 /-- **Shrinking a normal form to where `σ` is nondegenerate.** A `G`-equivariant partial
@@ -486,7 +459,7 @@ private theorem exists_isOpen_mk_mem_iff_mk_one_zero_mem_target :
     simp only [funext hι]
     exact (contMDiff_mk_one_zero (I := I) (F := F)).continuous
   have hιK (k : K) (v : V) : ι (k • v) = (k : G) • ι v := by
-    rw [hι, hι, mk_one_zero_smul]
+    rw [hι, hι, BalancedProduct.mk_toRightTranslation_one_zero_smul]
   refine ⟨BalancedProduct.orbitProj ⁻¹'
       (Quotient.mk (orbitRel K (StrongDual ℝ 𝔪 × V)) '' (univ ×ˢ (ι ⁻¹' Φ₀.target))),
     BalancedProduct.continuous_orbitProj.isOpen_preimage _
