@@ -56,6 +56,8 @@ to manifolds, including manifolds with boundary or corners.
   surjectivity of the Fréchet derivative.
 * `TauCeti.isRegularPoint_iff_injective_mfderiv`: between models of the same finite dimension,
   regularity is injectivity of the manifold derivative.
+* `TauCeti.IsRegularPoint.finiteDimensional`: at a regular point, a finite-dimensional source model
+  space forces the target model space to be finite-dimensional.
 * `TauCeti.isRegularPoint_iff_isInvertible_mfderiv`: between models of the same finite dimension
   over a complete field, regularity is invertibility of the manifold derivative.
 * `TauCeti.isRegularPoint_comp_iff`: a composite of differentiable maps is regular exactly when
@@ -271,6 +273,14 @@ theorem isRegularPoint_iff_injective_mfderiv [FiniteDimensional 𝕜 E] [FiniteD
   isRegularPoint_iff.trans (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (f := (mfderiv I J f x : TangentSpace I x →ₗ[𝕜] TangentSpace J (f x))) hdim).symm
 
+/-- If the source model space is finite-dimensional and there is a regular point, then the target
+model space is finite-dimensional: it is the image of the derivative at that point. -/
+theorem IsRegularPoint.finiteDimensional [FiniteDimensional 𝕜 E] (h : IsRegularPoint I J f x) :
+    FiniteDimensional 𝕜 E' := by
+  -- `TangentSpace I x` is `E` and `TangentSpace J (f x)` is `E'` by definition.
+  have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
+  exact Module.Finite.of_surjective (mfderiv I J f x).toLinearMap (isRegularPoint_iff.1 h)
+
 /-- Over a complete field, between manifolds whose model spaces have the same `Module.finrank`, the
 source one being finite-dimensional, a point is regular exactly when the manifold derivative there
 is invertible. -/
@@ -279,7 +289,7 @@ theorem isRegularPoint_iff_isInvertible_mfderiv [CompleteSpace 𝕜] [FiniteDime
     IsRegularPoint I J f x ↔ (mfderiv I J f x).IsInvertible := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.surjective⟩
   have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
-  have : FiniteDimensional 𝕜 E' := Module.Finite.of_surjective (mfderiv I J f x).toLinearMap h
+  have : FiniteDimensional 𝕜 E' := h.finiteDimensional
   -- A bijective linear map out of a finite-dimensional space is a continuous linear equivalence.
   exact ⟨(LinearEquiv.ofBijective (mfderiv I J f x : TangentSpace I x →ₗ[𝕜] TangentSpace J (f x))
     ⟨(isRegularPoint_iff_injective_mfderiv hdim).1 h, h⟩).toContinuousLinearEquiv,

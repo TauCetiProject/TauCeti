@@ -60,11 +60,7 @@ whose source and target model spaces have the same `Module.finrank`, is a discre
 theorem IsRegularValue.isDiscrete_preimage (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E')
     (hy : IsRegularValue I J f y) : IsDiscrete (f ⁻¹' {y}) := by
   refine IsDiscrete.of_nhdsWithin fun x hx ↦ ?_
-  -- The derivative at `x` maps onto the target model space, which is therefore finite-dimensional.
-  have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
-  have : FiniteDimensional 𝕜 E' :=
-    Module.Finite.of_surjective (mfderiv I J f x).toLinearMap
-      (isRegularPoint_iff.1 (hy.isRegularPoint hx))
+  have : FiniteDimensional 𝕜 E' := (hy.isRegularPoint hx).finiteDimensional
   -- Near `x`, the map `f` takes the value `y = f x` only at `x`.
   have h := eventually_ne_of_mfderiv_injective
     ((isRegularPoint_iff_injective_mfderiv hdim).1 (hy.isRegularPoint hx))

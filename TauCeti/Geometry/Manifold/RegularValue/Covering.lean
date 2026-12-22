@@ -105,13 +105,9 @@ theorem IsRegularValue.exists_trivialization_contMDiffOn_symm
   have : Nonempty (f ⁻¹' {y}) := by
     obtain ⟨x, hx⟩ := hyf
     exact ⟨⟨x, hx⟩⟩
-  -- The derivative at a point of the fibre maps onto the target model space, which is therefore
-  -- finite-dimensional.
   have : FiniteDimensional 𝕜 E' := by
     obtain ⟨⟨x, hx⟩⟩ := ‹Nonempty (f ⁻¹' {y})›
-    have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
-    exact Module.Finite.of_surjective (mfderiv I J f x).toLinearMap
-      (isRegularPoint_iff.1 (hy.isRegularPoint hx))
+    exact (hy.isRegularPoint hx).finiteDimensional
   let h := isCoveringMapOn_setOf_isRegularValue hdim hf hn hp y hy
   let t := h.toTrivialization.restrOpen {z | IsRegularValue I J f z}
     (isOpen_setOf_isRegularValue_of_isClosedMap hf hn hp.isClosedMap)
