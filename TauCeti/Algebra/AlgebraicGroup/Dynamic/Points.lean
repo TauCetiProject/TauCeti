@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+import Mathlib.Algebra.Group.End
 
 /-!
 # Polynomial and Laurent-valued points of a bialgebra
@@ -24,6 +25,7 @@ are natural in `A`. A bialgebra morphism `l : H →ₐc[R] R[T;T⁻¹]` also ind
 These constructions use no antipode. For a commutative Hopf algebra `H`, `M` is an affine
 group scheme and `l` is a cocharacter. The polynomial and Laurent point maps then provide the
 extension and evaluation operations used to define dynamic parabolic subgroups and their limits.
+The antipode gives inverses of points and hence conjugation by the generic point `l(T)`.
 
 ## Main declarations
 
@@ -43,6 +45,7 @@ extension and evaluation operations used to define dynamic parabolic subgroups a
   `BialgHom.powCocharacter_neg_one` (the power `λ⁻¹` is the opposite cocharacter),
   `BialgHom.powCocharacter_apply_eq_zero_iff` (nonzero powers have the same kernel) and the
   point formula `BialgHom.pointsHom_powCocharacter`.
+* `TauCeti.Cocharacter.conjugate` sends `g` to `l(T) · g · l(T)⁻¹` over the Laurent polynomials.
 * `TauCeti.Cocharacter.mapValue_ofPolyPoint` and `TauCeti.Cocharacter.mapValue_evalZeroPoint`:
   naturality of inclusion and evaluation.
 -/
@@ -390,6 +393,19 @@ variable [HopfAlgebra R H]
 theorem genericPoint_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
     genericPoint A l.oppositeCocharacter = (genericPoint A l)⁻¹ := by
   simp only [genericPoint_eq_pointsHom, pointsHom_oppositeCocharacter, map_inv]
+
+variable (A) in
+/-- **Conjugation by the generic point of a cocharacter**: the group homomorphism
+`G(A) → G(A[T;T⁻¹])` sending an `A`-point `g` to `l(T) · g · l(T)⁻¹`. -/
+noncomputable def conjugate (l : H →ₐc[R] LaurentPolynomial R) :
+    WithConv (H →ₐ[R] A) →* WithConv (H →ₐ[R] LaurentPolynomial A) :=
+  (MulAut.conj (genericPoint A l)).toMonoidHom.comp (constPoint A)
+
+/-- Conjugation by the generic point acts as `g ↦ l(T) · g · l(T)⁻¹`. -/
+@[simp]
+theorem conjugate_apply (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
+    conjugate A l g = genericPoint A l * constPoint A g * (genericPoint A l)⁻¹ := by
+  rw [conjugate, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
 
 end HopfAlgebra
 

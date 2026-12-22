@@ -678,7 +678,7 @@ theorem exists_isTransgressionLift_of_explicitInfl2_eq_zero
       ((z : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (g, h) : M) - g • (a : M) :=
     fun g h => by
       have := hf g h
-      simp only [cocyclesMap2_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
+      simp only [cocyclesMap2_apply, QuotientTopGroup.mk_apply,
         AddSubgroup.coe_subtype] at this
       rw [← this, d1_apply]
       simp only [f₀, smul_sub]

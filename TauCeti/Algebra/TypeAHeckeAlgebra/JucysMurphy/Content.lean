@@ -187,6 +187,23 @@ theorem additiveContent_ne_zero_of_factorial_ne_zero {Q : R} (hQ : Q = 1) {n : �
   obtain ⟨c, hc⟩ := Nat.dvd_factorial hd hdn
   exact hn (by rw [hc, Nat.cast_mul, h, zero_mul])
 
+/-- At a group-algebra parameter `q = q⁻¹` in characteristic zero, a positive natural number
+has nonzero additive content at `q ^ 2`: there `q ^ 2 = 1`, and the additive content of `d` is
+`d`. -/
+theorem additiveContent_sq_natCast_ne_zero_of_eq_inv [CharZero R] {q : Rˣ} (hq : q = q⁻¹)
+    {d : ℕ} (hd : 0 < d) : additiveContent ((q : R) ^ 2) d ≠ 0 := by
+  have h1 : (q : R) ^ 2 = 1 := by
+    rw [sq]
+    nth_rewrite 2 [hq]
+    exact q.mul_inv
+  simpa [h1, additiveContent_one] using hd.ne'
+
+/-- At a group-algebra parameter `q = q⁻¹` in characteristic zero, the split-semisimplicity
+criterion `[d]_(q ^ 2) ≠ 0`, `0 < d ≤ m`, holds. -/
+theorem additiveContent_sq_ne_zero_of_eq_inv [CharZero R] {q : Rˣ} (hq : q = q⁻¹) {m : ℕ} :
+    ∀ d : ℕ, 0 < d → d ≤ m → additiveContent ((q : R) ^ 2) d ≠ 0 :=
+  fun _ hd _ => additiveContent_sq_natCast_ne_zero_of_eq_inv hq hd
+
 /-- At `Q = 1` the split-semisimplicity criterion `[d]_Q ≠ 0`, `0 < d ≤ n`, implies that `n!` is
 nonzero. -/
 theorem factorial_ne_zero_of_additiveContent_ne_zero {Q : R} (hQ : Q = 1) {n : ℕ}

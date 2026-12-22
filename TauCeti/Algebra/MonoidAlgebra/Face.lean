@@ -331,4 +331,22 @@ theorem faceIdeal_isPrime [NoZeroDivisors R] [Nontrivial R] [UniqueSums F] :
   rw [← F.ker_faceRestriction hF]
   exact RingHom.ker_isPrime (F.faceRestriction hF R : R[M] →+* R[F])
 
+include hF in
+/-- Over a reduced ring, a monomial face ideal with unique sums on the face is radical. -/
+theorem faceIdeal_isRadical {S : Type*} [CommRing S] [IsReduced S] [UniqueSums F] :
+    (F.faceIdeal S).IsRadical := by
+  rintro p ⟨n, hn⟩
+  rw [F.mem_faceIdeal_iff hF]
+  intro a
+  apply IsNilpotent.eq_zero
+  rw [nilpotent_iff_mem_prime]
+  intro I hI
+  let φ := Ideal.Quotient.mk I
+  have hp : mapRingHom M φ p ∈ F.faceIdeal (S ⧸ I) :=
+    (F.faceIdeal_isPrime hF).isRadical ⟨n, by
+      rw [← map_pow]
+      exact F.faceIdeal_le_comap_mapRingHom φ hn⟩
+  rw [← Ideal.Quotient.eq_zero_iff_mem]
+  simpa only [coeff_mapRingHom, φ] using (F.mem_faceIdeal_iff hF _).mp hp a
+
 end AddSubmonoid

@@ -33,7 +33,10 @@ because the faithful functor `Under.forget c` detects equality of stage represen
 For simplicial sets and `c = Δ[0]` this identifies pointed pro-simplicial sets, pointed by a
 morphism from the point into the whole pro-object, with pro-objects of pointed simplicial sets.
 Functors on pointed objects, such as homotopy groups, then prolong to pointed pro-objects by
-`CategoryTheory.Functor.mapPro`, functorially in pointed morphisms.
+`CategoryTheory.Functor.mapPro`, functorially in pointed morphisms
+(`CategoryTheory.Functor.mapProUnder`).
+The constant pro-object on a pointed object is pointed by the constant pointing, and the
+prolongation takes the constant value there.
 
 ## Main definitions
 
@@ -43,6 +46,12 @@ Functors on pointed objects, such as homotopy groups, then prolong to pointed pr
 * `TauCeti.Pro.toUnderObjMkIso F`: the image of `Pro.mk F` is `Pro.mk (F ⋙ Under.forget c)` with
   the point `pointOfUnder F`.
 * `TauCeti.Pro.underEquivalence c`: the equivalence `Pro (Under c) ≌ Under (Pro.const.obj c)`.
+* `TauCeti.Pro.constCompToUnderIso c`: on constant pro-objects, `toUnder c` is the functor
+  `Under.post Pro.const` induced by `Pro.const` on under categories.
+* `CategoryTheory.Functor.mapProUnder G`: the prolongation of a functor `G : Under c ⥤ D` to
+  pro-objects under `Pro.const.obj c`, with `CategoryTheory.Functor.toUnderCompMapProUnderIso` and
+  `CategoryTheory.Functor.postConstCompMapProUnderIso` computing it on images of pro-objects of
+  `Under c` and on constant pro-objects.
 
 ## References
 
@@ -277,4 +286,85 @@ theorem toUnder_map_underEquivalenceInverseObjMkIso_inv (F : I ⥤ Under c) :
         _ ⟶ (toUnder c).obj ((underEquivalence c).inverse.obj _)) :=
   (toUnder c).map_preimage _
 
+/-- On a constant pro-object, the point `underPoint` is, through the comparison
+`constCompMapProIso` of `Under.forget c`, the constant structure map. -/
+@[reassoc (attr := simp)]
+theorem underPoint_app_const_comp_constCompMapProIso_hom_app (X : Under c) :
+    (underPoint c).app (const.obj X) ≫ (Under.forget c).constCompMapProIso.hom.app X =
+      const.map X.hom := by
+  -- As in `underPoint_app_mk_π`: the point is the image of the morphism out of the initial
+  -- constant pro-object, which is constant.
+  have h : Under.mkIdInitial.proConst.to (const.obj X) = const.map (Under.mkIdInitial.to X) :=
+    Under.mkIdInitial.proConst.hom_ext _ _
+  have hn := (Under.forget c).constCompMapProIso.hom.naturality (Under.mkIdInitial.to X)
+  dsimp only [Functor.comp_obj, Functor.comp_map] at hn
+  rw [underPoint_app, h, Category.assoc, hn, Iso.inv_hom_id_app_assoc, Under.forget_map,
+    Under.mkIdInitial_to_right]
+
+variable (c) in
+/-- On constant pro-objects, `toUnder c` is the functor that `const` induces on under categories:
+the constant pro-object on an object `X` under `c` lies under the constant pro-object on `c` by the
+constant structure map `const.map X.hom`. -/
+def constCompToUnderIso : const ⋙ toUnder c ≅ Under.post const :=
+  NatIso.ofComponents
+    (fun X ↦ Under.isoMk ((Under.forget c).constCompMapProIso.app X)
+      (underPoint_app_const_comp_constCompMapProIso_hom_app X))
+    fun f ↦ Under.UnderMorphism.ext ((Under.forget c).constCompMapProIso.hom.naturality f)
+
+/-- The comparison `constCompToUnderIso c` is the comparison `constCompMapProIso` of
+`Under.forget c` on underlying pro-objects. -/
+@[simp]
+theorem constCompToUnderIso_hom_app_right (X : Under c) :
+    ((constCompToUnderIso c).hom.app X).right =
+      (Under.forget c).constCompMapProIso.hom.app X := (rfl)
+
+/-- The inverse comparison `constCompToUnderIso c` is the inverse comparison
+`constCompMapProIso` of `Under.forget c` on underlying pro-objects. -/
+@[simp]
+theorem constCompToUnderIso_inv_app_right (X : Under c) :
+    ((constCompToUnderIso c).inv.app X).right =
+      (Under.forget c).constCompMapProIso.inv.app X := (rfl)
+
 end TauCeti.Pro
+
+namespace CategoryTheory.Functor
+
+open TauCeti TauCeti.Pro
+
+universe v u
+
+variable {C : Type u} [Category.{v} C] {c : C} {I : Type v} [SmallCategory I] [IsCofiltered I]
+  {D : Type*} [Category.{v} D] (G : Under c ⥤ D)
+
+/-- The prolongation of a functor `G : Under c ⥤ D` to pro-objects under the constant pro-object
+on `c`: such a pro-object is read as a pro-object of `Under c` by `TauCeti.Pro.underEquivalence c`,
+and `G` is applied levelwise by `CategoryTheory.Functor.mapPro`
+(`CategoryTheory.Functor.mapProUnderIso`). -/
+def mapProUnder : Under (Pro.const.obj c) ⥤ Pro D :=
+  (Pro.underEquivalence c).inverse ⋙ G.mapPro
+
+/-- The prolongation `G.mapProUnder` is the inverse of `TauCeti.Pro.underEquivalence c` followed by
+the levelwise prolongation `G.mapPro`. -/
+def mapProUnderIso : G.mapProUnder ≅ (Pro.underEquivalence c).inverse ⋙ G.mapPro :=
+  Iso.refl _
+
+/-- On the image of a pro-object of `Under c`, the prolongation `G.mapProUnder` is the
+prolongation `G.mapPro`. -/
+def toUnderCompMapProUnderIso : Pro.toUnder c ⋙ G.mapProUnder ≅ G.mapPro :=
+  isoWhiskerLeft _ G.mapProUnderIso ≪≫ (associator _ _ _).symm ≪≫
+    isoWhiskerRight (Pro.underEquivalence c).unitIso.symm G.mapPro ≪≫ G.mapPro.leftUnitor
+
+/-- On constant pro-objects, `G.mapProUnder` is the constant pro-object on the value of `G`. -/
+def postConstCompMapProUnderIso : Under.post Pro.const ⋙ G.mapProUnder ≅ G ⋙ Pro.const :=
+  isoWhiskerRight (Pro.constCompToUnderIso c).symm _ ≪≫ associator _ _ _ ≪≫
+    isoWhiskerLeft Pro.const G.toUnderCompMapProUnderIso ≪≫ G.constCompMapProIso
+
+/-- The prolongation `G.mapProUnder` inverts the image of a levelwise map of cofiltered diagrams
+in `Under c` whose components `G` sends to isomorphisms. -/
+theorem isIso_mapProUnder_map_toUnder_map_lim_map {F F' : I ⥤ Under c} (a : F ⟶ F')
+    [∀ i, IsIso (G.map (a.app i))] :
+    IsIso (G.mapProUnder.map ((Pro.toUnder c).map (Pro.lim.map a))) :=
+  have := G.isIso_mapPro_map_lim_map a
+  (NatIso.isIso_map_iff G.toUnderCompMapProUnderIso (Pro.lim.map a)).2 this
+
+end CategoryTheory.Functor
