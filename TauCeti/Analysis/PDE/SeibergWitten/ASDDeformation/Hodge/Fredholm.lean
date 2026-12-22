@@ -150,18 +150,6 @@ theorem oneFormGramMetric_inner (x : M) (v w : TangentSpace I₀ x [⋀^Fin 1]�
     (oneFormGramMetric n M).inner x v w = alternatingFormInner (TangentSpace I₀ x) 1 v w :=
   alternatingFormRiemannianMetric_inner x v w
 
--- The fibres of `Λ⁰ ⊕ Λ⁺` are products; naming their topological structures keeps instance search
--- on the copy carrying `deformationTargetGramMetric` short.
-local instance instIsTopologicalAddGroupDeformationTargetGramFiber (x : M) :
-    IsTopologicalAddGroup (((fun x : M ↦ TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) ×ᵇ
-      (fun x ↦ selfDualSubspace o x)) x) :=
-  Prod.instIsTopologicalAddGroup
-
-local instance instContinuousConstSMulDeformationTargetGramFiber (x : M) :
-    ContinuousConstSMul ℝ (((fun x : M ↦ TangentSpace I₀ x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x) ×ᵇ
-      (fun x ↦ selfDualSubspace o x)) x) :=
-  Prod.continuousConstSMul
-
 /-- The Gram metric on the target bundle `Λ⁰ ⊕ Λ⁺` of `δ₀`: the orthogonal sum of the Gram
 metrics of functions and of self-dual two-forms. -/
 def deformationTargetGramMetric :

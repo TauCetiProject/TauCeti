@@ -42,6 +42,8 @@ its restriction is fixed by the coreflection.
 
 * `TauCeti.eq_zero_of_mem_lieInvariants_of_lift_eval_eq_zero`: an invariant polynomial function on
   `L` vanishing on `H` is zero.
+* `LieSubalgebra.map_dualMap_injOn_lieInvariants`: restriction to `H` is injective on the invariant
+  polynomial functions `S(L*)^L`.
 * `LieSubalgebra.lieCartanRestriction_injOn_lieInvariants`: `lieCartanRestriction H` is injective
   on `S(L)^L`.
 * `TauCeti.map_coreflection_lieCartanRestriction`: the coreflection of a root fixes the
@@ -131,20 +133,31 @@ open LieAlgebra _root_.LieModule Module _root_.SymmetricAlgebra TauCeti TauCeti.
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [FiniteDimensional K L]
   [IsKilling K L] (H : LieSubalgebra K L) [H.IsCartanSubalgebra] [IsTriangularizable K H L]
 
+omit [FiniteDimensional K L] in
+/-- **Chevalley's restriction theorem for polynomial functions, injectivity.** Restriction of
+polynomial functions from `L` to the splitting Cartan subalgebra `H` is injective on the invariant
+polynomial functions `S(L*)^L`. -/
+theorem map_dualMap_injOn_lieInvariants :
+    Set.InjOn (_root_.SymmetricAlgebra.map K H.incl.toLinearMap.dualMap)
+      (lieInvariants K L (Dual K L)) := by
+  have : FiniteDimensional K L := finite_of_isKilling
+  intro p hp q hq hpq
+  rw [← sub_eq_zero]
+  refine eq_zero_of_mem_lieInvariants_of_lift_eval_eq_zero (H := H) (sub_mem hp hq) fun h hh ↦ ?_
+  -- evaluating at a point of `H` factors through restricting the polynomial function to `H`
+  have hincl : H.incl.toLinearMap ⟨h, hh⟩ = h := by simp
+  rw [← hincl, ← lift_eval_map_dualMap, map_sub, hpq, sub_self, map_zero]
+
 /-- **Chevalley's restriction theorem, injectivity.** Restriction of polynomial functions from `L`
 to the splitting Cartan subalgebra `H`, read on `S(L)` as `TauCeti.lieCartanRestriction H`, is
 injective on the invariants `S(L)^L`. -/
 theorem lieCartanRestriction_injOn_lieInvariants :
     Set.InjOn (lieCartanRestriction H) (lieInvariants K L L) := by
   intro p hp q hq hpq
-  rw [← sub_eq_zero]
-  refine (killingSymmetricEquiv K L).injective ?_
-  rw [map_zero]
-  refine eq_zero_of_mem_lieInvariants_of_lift_eval_eq_zero (H := H)
-    ((killingSymmetricEquiv_mem_lieInvariants_iff K L).mpr (sub_mem hp hq)) fun h hh ↦ ?_
-  -- evaluating at a point of `H` factors through restricting the polynomial function to `H`
-  have hincl : H.incl.toLinearMap ⟨h, hh⟩ = h := by simp
-  rw [← hincl, ← lift_eval_map_dualMap, map_dualMap_killingSymmetricEquiv, map_sub, hpq, sub_self,
-    map_zero, map_zero]
+  -- transport through the Killing form to `S(L*)`, where restriction to `H` is injective
+  refine (killingSymmetricEquiv K L).injective <| H.map_dualMap_injOn_lieInvariants
+    ((killingSymmetricEquiv_mem_lieInvariants_iff K L).mpr hp)
+    ((killingSymmetricEquiv_mem_lieInvariants_iff K L).mpr hq) ?_
+  rw [map_dualMap_killingSymmetricEquiv, map_dualMap_killingSymmetricEquiv, hpq]
 
 end LieSubalgebra

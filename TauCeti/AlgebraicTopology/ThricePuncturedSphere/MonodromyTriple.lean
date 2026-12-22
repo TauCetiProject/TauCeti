@@ -207,12 +207,9 @@ theorem _root_.IsCoveringMap.monodromyGroup_monodromyTriple :
 connected. -/
 theorem _root_.IsCoveringMap.isConnected_monodromyTriple_iff :
     (hp.monodromyTriple ν).IsConnected ↔ PathConnectedSpace E := by
-  rw [PermutationTriple.isConnected_iff, hp.monodromyGroup_monodromyTriple,
-    Equiv.isPretransitive_map_permCongrHom_iff, ← hp.toPermHom_eq_monodromyPerm,
-    MulAction.isPretransitive_range_toPermHom_iff]
-  have hn : n ≠ 0 ↔ Nonempty (p ⁻¹' {basePt}) := by
-    rw [ν.nonempty_congr, ← Fin.pos_iff_nonempty, Nat.pos_iff_ne_zero]
-  rw [hn, hp.pathConnectedSpace_iff basePt]
+  rw [PermutationTriple.isConnected_iff_of_monodromyGroup_eq_map ν _
+    (hp.monodromyGroup_monodromyTriple ν), ← hp.toPermHom_eq_monodromyPerm,
+    MulAction.isPretransitive_range_toPermHom_iff, hp.pathConnectedSpace_iff basePt]
 
 /-- The monodromy triple of a cover with path-connected total space is connected. -/
 theorem _root_.IsCoveringMap.isConnected_monodromyTriple [PathConnectedSpace E] :

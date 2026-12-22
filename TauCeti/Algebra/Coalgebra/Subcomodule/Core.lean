@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Lattice
+import TauCeti.Algebra.Coalgebra.Comodule.Cofree.Basic
+import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 
 /-!
 # The largest subcomodule contained in a submodule
@@ -22,6 +25,12 @@ the largest subrepresentation with no vector of that weight; for a representatio
 highest weight vector this is its unique maximal proper subrepresentation (Jantzen,
 *Representations of Algebraic Groups*, II.2.4).
 
+Over a flat coalgebra the core has an explicit description: a vector lies in the core of `p`
+exactly when its coaction lies in the image of `p ⊗ C`
+(`TauCeti.Subcomodule.mem_core_iff_coact_mem_range`).
+For the kernel of a linear map `ξ` this says that the core of `ker ξ` consists of the vectors
+`m` with `(ξ ⊗ id) (coact m) = 0` (`TauCeti.Subcomodule.mem_core_ker_iff`).
+
 ## Main declarations
 
 * `TauCeti.Subcomodule.core`: the largest subcomodule contained in a submodule.
@@ -29,6 +38,16 @@ highest weight vector this is its unique maximal proper subrepresentation (Jantz
   property.
 * `TauCeti.Subcomodule.core_eq_self`: the core of a subcomodule is the subcomodule.
 * `TauCeti.Subcomodule.core_eq_top_iff`: the core is everything only for the top submodule.
+* `TauCeti.Subcomodule.mem_core_ker_iff`: over a flat coalgebra, a vector lies in the core of
+  the kernel of `ξ` exactly when `(ξ ⊗ id)` kills its coaction.
+* `TauCeti.Subcomodule.mem_core_iff_coact_mem_range`: over a flat coalgebra, a vector lies in
+  the core of `p` exactly when its coaction lies in the image of `p ⊗ C`.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., 2003, II.2.4.
+* J.-P. Serre, *Groupe de Grothendieck des schémas en groupes réductifs déployés*, Publ. Math.
+  IHÉS 34 (1968), §1.5, Proposition 2.
 -/
 
 public section
@@ -90,6 +109,60 @@ theorem core_eq_top_iff {p : Submodule R M} : (core p : Subcomodule R C M) = ⊤
     exact core_toSubmodule_le p
   · rw [h]
     exact le_top
+
+end Subcomodule
+
+end TauCeti
+
+namespace TauCeti
+
+open scoped TensorProduct
+
+universe u v w x
+
+variable {R : Type u} {C : Type v} {M : Type w} {Y : Type x}
+variable [CommRing R] [AddCommMonoid C] [Module R C] [Coalgebra R C] [Module.Flat R C]
+variable [AddCommMonoid M] [Module R M] [Comodule R C M] [AddCommMonoid Y] [Module R Y]
+
+namespace Subcomodule
+
+attribute [local instance] Comodule.cofree in
+/-- Over a flat coalgebra `C`, a vector lies in the core of the kernel of a linear map `ξ` exactly
+when `ξ ⊗ id` kills its coaction. -/
+theorem mem_core_ker_iff (ξ : M →ₗ[R] Y) {m : M} :
+    m ∈ (core (LinearMap.ker ξ) : Subcomodule R C M) ↔
+      ξ.rTensor C (Comodule.coact (R := R) (C := C) (M := M) m) = 0 := by
+  refine ⟨fun hm => ?_, fun h => ?_⟩
+  · obtain ⟨x, hx⟩ := (core (LinearMap.ker ξ) : Subcomodule R C M).coact_mem hm
+    rw [← hx]
+    clear hx hm
+    induction x with
+    | tmul y c =>
+      have hy : ξ y.val = 0 := LinearMap.mem_ker.mp (core_toSubmodule_le _ y.property)
+      simp [hy]
+    | add a b ha hb => simp only [map_add, ha, hb, add_zero]
+  · -- The vectors killed by `(ξ ⊗ id) ∘ coact` are the kernel of the comodule morphism
+    -- `cofreeLift ξ`.
+    have hm : m ∈ (Comodule.Hom.cofreeLift (C := C) ξ).ker :=
+      Comodule.Hom.mem_ker.mpr ((Comodule.Hom.cofreeLift_apply (C := C) ξ m).trans h)
+    refine le_core_iff.mpr (fun x hx ↦ ?_) hm
+    have hx0 : (Comodule.Hom.cofreeLift (C := C) ξ).toLinearMap x = 0 := Comodule.Hom.mem_ker.mp hx
+    rw [LinearMap.mem_ker,
+      ← LinearMap.congr_fun (Comodule.Hom.cofreeCounit_comp_cofreeLift (C := C) ξ) x,
+      LinearMap.comp_apply, hx0, map_zero]
+
+/-- **The core over a flat coalgebra.** Over a flat coalgebra `C`, a vector `m` lies in the core
+of a submodule `p` exactly when its coaction lies in the image of `p ⊗ C` in `M ⊗ C`. -/
+theorem mem_core_iff_coact_mem_range (p : Submodule R M) {m : M} :
+    m ∈ (core p : Subcomodule R C M) ↔
+      Comodule.coact (R := R) (C := C) (M := M) m ∈
+        LinearMap.range (TensorProduct.map p.subtype (LinearMap.id : C →ₗ[R] C)) := by
+  -- The quotient `M ⧸ p` needs an additive group. The module structure over `R` gives it.
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup R (M := C)
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup R (M := M)
+  have h := mem_core_ker_iff (C := C) p.mkQ (m := m)
+  rw [Submodule.ker_mkQ] at h
+  rw [h, ← LinearMap.mem_ker, rTensor_mkQ, LinearMap.rTensor_def]
 
 end Subcomodule
 

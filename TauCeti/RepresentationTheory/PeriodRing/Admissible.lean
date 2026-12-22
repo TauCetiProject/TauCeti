@@ -12,6 +12,9 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Free
+-- Public, because the compiled definition `Representation.periodAction` uses
+-- `LinearMap.baseChangeₛₗ`.
+public import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 public import TauCeti.RepresentationTheory.RestrictScalars
 import Mathlib.RingTheory.Flat.Basic
@@ -125,13 +128,8 @@ variable [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
 /-- The diagonal action `b ⊗ v ↦ (g • b) ⊗ ρ g v` of `g` on `B ⊗[F] V`. It is semilinear over
 `B` along the action of `g` on `B`. -/
 def periodAction (ρ : Representation F G V) (g : G) :
-    B ⊗[F] V →ₛₗ[MulSemiringAction.toRingHom G B g] B ⊗[F] V where
-  toFun := TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap (ρ g)
-  map_add' := map_add _
-  map_smul' b x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul c v => simp [smul_tmul', smul_mul']
-    | add x y hx hy => simp_all
+    B ⊗[F] V →ₛₗ[MulSemiringAction.toRingHom G B g] B ⊗[F] V :=
+  (ρ g).baseChangeₛₗ (τ := MulSemiringAction.toRingHom G B g) fun r ↦ smul_algebraMap g r
 
 variable {B} (ρ : Representation F G V)
 
@@ -139,7 +137,7 @@ variable {B} (ρ : Representation F G V)
 @[simp]
 theorem periodAction_tmul (g : G) (b : B) (v : V) :
     ρ.periodAction B g (b ⊗ₜ v) = (g • b) ⊗ₜ ρ g v :=
-  (rfl)
+  LinearMap.baseChangeₛₗ_tmul ..
 
 -- Not `@[simp]`: `simp` already proves it from `map_smulₛₗ` and
 -- `MulSemiringAction.toRingHom_apply`.
@@ -152,7 +150,9 @@ theorem periodAction_smul (g : G) (b : B) (x : B ⊗[F] V) :
 theorem periodAction_apply (g : G) (x : B ⊗[F] V) :
     ρ.periodAction B g x =
       TensorProduct.map (MulSemiringAction.toAlgHom F B g).toLinearMap (ρ g) x :=
-  (rfl)
+  congrFun (LinearMap.coe_baseChangeₛₗ (τ := MulSemiringAction.toRingHom G B g)
+    (MulSemiringAction.toAlgHom F B g).toLinearMap (fun _ ↦ rfl) (ρ g)
+    fun r ↦ smul_algebraMap g r) x
 
 /-- The identity acts trivially on `B ⊗[F] V`. -/
 @[simp]

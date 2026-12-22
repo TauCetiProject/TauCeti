@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.LinearAlgebra.End.MonodromyFiltration.Basic
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
+public import TauCeti.RepresentationTheory.Exp.Monodromy
 public import TauCeti.RingTheory.Nilpotent.Log
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
@@ -38,7 +38,9 @@ The definition determines an actual operator and graded action: the monodromy op
 recovers `N` as `a⁻¹ log ρ(σ)`, and the twist of the tame character forces
 `ρ(Φ) N ρ(Φ)⁻¹ = q⁻¹ N` (`IsMonodromyOperator.conj_frobenius`), so `ρ(Φ)` preserves the
 monodromy filtration. Rescaling the tame character by `c` replaces `N` by `c⁻¹ N`, which has the
-same monodromy filtration, so purity does not depend on the normalization of the tame character.
+same monodromy filtration, so purity does not depend on the normalization of the tame character;
+this is the special case of transport along an isomorphism of data proved in
+`TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Transport`.
 
 ## Main definitions
 
@@ -57,8 +59,6 @@ same monodromy filtration, so purity does not depend on the normalization of the
   preserve the monodromy filtration.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_iff_of_isMonodromyOperator`: purity may be
   tested on any monodromy operator.
-* `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_smul_iff`: purity relative to `c • D` is
-  purity relative to `D`.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_of_subsingleton`: the zero representation is
   pure of every weight.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_iff_of_isMonodromyOperator_zero`: when an open
@@ -92,13 +92,19 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
 
 /-- `N` is a **monodromy operator** of the representation `ρ` for the local monodromy datum `D`:
 `N` is nilpotent and some open subgroup of inertia acts through `σ ↦ exp(t(σ) N)`, where `t` is
-the tame character of `D`. It is unique when it exists (`IsMonodromyOperator.unique`). -/
-structure IsMonodromyOperator (N : End E V) : Prop where
-  isNilpotent : IsNilpotent N
-  exists_isOpen : ∃ U : Subgroup D.inertia, IsOpen (U : Set D.inertia) ∧
-    ∀ σ ∈ U, ρ σ = IsNilpotent.exp (algebraMap ℚ_[ℓ] E (D.tame σ).toAdd • N)
+the tame character of `D`. This is `Representation.HasExpMonodromy` for the restriction of `ρ` to
+inertia. The operator is unique when it exists (`IsMonodromyOperator.unique`). -/
+abbrev IsMonodromyOperator (N : End E V) : Prop :=
+  Representation.HasExpMonodromy (ρ.comp D.inertia.subtype)
+    (fun σ ↦ algebraMap ℚ_[ℓ] E (D.tame σ).toAdd) N
 
 variable {D ρ} {N N' : End E V}
+
+/-- An open subgroup of inertia acts through `σ ↦ exp(t(σ) N)`. -/
+theorem IsMonodromyOperator.exists_isOpen (h : D.IsMonodromyOperator ρ N) :
+    ∃ U : Subgroup D.inertia, IsOpen (U : Set D.inertia) ∧
+      ∀ σ ∈ U, ρ σ = IsNilpotent.exp (algebraMap ℚ_[ℓ] E (D.tame σ).toAdd • N) :=
+  Representation.HasExpMonodromy.exists_isOpen h
 
 /-- On the open subgroup of inertia where `ρ(σ) = exp(t(σ) N)`, the logarithm of `ρ(σ)` is
 `t(σ) N`. -/
@@ -112,39 +118,29 @@ theorem IsMonodromyOperator.exists_isOpen_log (h : D.IsMonodromyOperator ρ N) :
 /-- **The monodromy operator is unique**: two monodromy operators, possibly defined on different
 open subgroups of inertia, agree. -/
 theorem IsMonodromyOperator.unique (h : D.IsMonodromyOperator ρ N)
-    (h' : D.IsMonodromyOperator ρ N') : N = N' := by
-  -- On the open subgroup `U ⊓ U'` the tame character takes a nonzero value `a = t(σ)`, and
-  -- `a N = log ρ(σ) = a N'`.
-  obtain ⟨U, hU, hρ⟩ := h.exists_isOpen_log
-  obtain ⟨U', hU', hρ'⟩ := h'.exists_isOpen_log
-  obtain ⟨σ, hσ, ha⟩ := D.exists_algebraMap_tame_ne_zero_of_isOpen (E := E) (U ⊓ U')
-    (hU.inter hU')
-  exact smul_right_injective _ ha ((hρ σ hσ.1).symm.trans (hρ' σ hσ.2))
+    (h' : D.IsMonodromyOperator ρ N') : N = N' :=
+  Representation.HasExpMonodromy.unique h h' fun U hU ↦
+    (D.exists_algebraMap_tame_ne_zero_of_isOpen U hU).imp fun _ hσ ↦ ⟨hσ.1, hσ.2.isUnit⟩
 
 /-- **Frobenius twists the monodromy operator by `q⁻¹`**: `ρ(Φ) N ρ(Φ)⁻¹ = q⁻¹ N` for every
 Frobenius element `Φ`. -/
 theorem IsMonodromyOperator.conj_frobenius (h : D.IsMonodromyOperator ρ N) {Φ : H}
     (hΦ : Φ ∈ D.frobenius) : ρ Φ * N * ρ Φ⁻¹ = (D.q : E)⁻¹ • N := by
-  -- Take `σ` with `t(σ) ≠ 0` in `U` and with `Φ σ Φ⁻¹ ∈ U`. Then `log ρ(Φ σ Φ⁻¹)` is both
-  -- `ρ(Φ) (t(σ) N) ρ(Φ)⁻¹` and `t(Φ σ Φ⁻¹) N = q⁻¹ t(σ) N`.
-  obtain ⟨U, hU, hρ⟩ := h.exists_isOpen_log
+  -- `ρ(Φ)` intertwines `ρ` on inertia with its conjugate by `Φ`, and conjugation by `Φ` scales the
+  -- tame character by `q⁻¹`.
   have hc : Continuous (MulAut.conjNormal Φ : MulAut D.inertia) := by
     rw [← ContinuousAut.toMulAut_conjNormal, ContinuousAut.coe_toMulAut]
     exact map_continuous _
-  obtain ⟨σ, hσ, ha⟩ := D.exists_algebraMap_tame_ne_zero_of_isOpen (E := E)
-    (U ⊓ U.comap (MulAut.conjNormal Φ : MulAut D.inertia).toMonoidHom) (hU.inter (hU.preimage hc))
-  -- The left side: `ρ(Φ σ Φ⁻¹)` is the conjugate of `ρ(σ)` by the unit `ρ(Φ)`.
-  have hconj : IsNilpotent.log (ρ (MulAut.conjNormal Φ σ)) =
-      algebraMap ℚ_[ℓ] E (D.tame σ).toAdd • (ρ Φ * N * ρ Φ⁻¹) := by
-    simpa [hρ σ hσ.1, ← map_inv] using Units.log_conj (ρ.toHomUnits Φ) (ρ σ)
-  -- The right side: the twist `t(Φ σ Φ⁻¹) = q⁻¹ t(σ)`.
-  have htwist : IsNilpotent.log (ρ (MulAut.conjNormal Φ σ)) =
-      algebraMap ℚ_[ℓ] E (D.tame σ).toAdd • ((D.q : E)⁻¹ • N) := by
-    refine (hρ _ hσ.2).trans ?_
-    simp only [MulEquiv.coe_toMonoidHom, D.tame_conj Φ (mem_frobenius.1 hΦ) σ, map_mul, map_inv₀,
-      map_natCast]
-    module
-  exact smul_right_injective _ ha (hconj.symm.trans htwist)
+  have hN : ρ Φ ∘ₗ N = ((D.q : E)⁻¹ • N) ∘ₗ ρ Φ := by
+    refine Representation.HasExpMonodromy.comp_eq_smul_comp h h
+      (φ := (MulAut.conjNormal Φ : MulAut D.inertia).toMonoidHom) hc (fun σ ↦ ?_) fun U hU ↦ ?_
+    · simp [← Module.End.mul_eq_comp, ← map_mul]
+    · obtain ⟨σ, hσ, ha⟩ := D.exists_algebraMap_tame_ne_zero_of_isOpen (E := E) U hU
+      refine ⟨σ, hσ, ha.isUnit, ?_⟩
+      simp only [MulEquiv.coe_toMonoidHom, D.tame_conj Φ (mem_frobenius.1 hΦ) σ, map_mul, map_inv₀,
+        map_natCast]
+  rw [Module.End.mul_eq_comp (ρ Φ) N, hN, ← Module.End.mul_eq_comp, mul_assoc, ← map_mul,
+    mul_inv_cancel, map_one, mul_one]
 
 /-- The commutation relation `N ρ(Φ) = q ρ(Φ) N` of the monodromy operator with a Frobenius
 element `Φ`. -/
@@ -169,27 +165,15 @@ theorem IsMonodromyOperator.monodromyFiltration_le_comap (h : D.IsMonodromyOpera
   rw [← Submodule.map_le_iff_le_comap]
   exact (N.map_monodromyFiltration_of_conj_eq_smul e hq he a).le
 
-/-- Rescaling the tame character by `c` turns a monodromy operator `c N` for `D` into the
-monodromy operator `N` for `c • D`. -/
-theorem isMonodromyOperator_smul_iff (c : ℚ_[ℓ]ˣ) :
-    (c • D).IsMonodromyOperator ρ N ↔ D.IsMonodromyOperator ρ (algebraMap ℚ_[ℓ] E c • N) := by
-  have hc : algebraMap ℚ_[ℓ] E c ≠ 0 := (map_ne_zero _).2 c.ne_zero
-  have hexp : ∀ σ : D.inertia, algebraMap ℚ_[ℓ] E ((c • D).tame σ).toAdd • N =
-      algebraMap ℚ_[ℓ] E (D.tame σ).toAdd • algebraMap ℚ_[ℓ] E c • N := fun σ ↦ by
-    rw [toAdd_smul_tame, map_mul, mul_comm, mul_smul]
-  refine ⟨fun ⟨hN, U, hU, hρ⟩ ↦ ⟨hN.smul _, U, hU, fun σ hσ ↦ by rw [hρ σ hσ, hexp]⟩,
-    fun ⟨hN, U, hU, hρ⟩ ↦ ⟨?_, U, hU, fun σ hσ ↦ by rw [hρ σ hσ, hexp]⟩⟩
-  simpa [smul_smul, inv_mul_cancel₀ hc] using hN.smul (algebraMap ℚ_[ℓ] E c)⁻¹
-
 /-- The zero endomorphism is a monodromy operator exactly when an open subgroup of inertia acts
 trivially. -/
 theorem isMonodromyOperator_zero_iff :
     D.IsMonodromyOperator ρ 0 ↔
       ∃ U : Subgroup D.inertia, IsOpen (U : Set D.inertia) ∧ ∀ σ ∈ U, ρ σ = 1 := by
-  refine ⟨fun ⟨_, U, hU, hρ⟩ ↦ ⟨U, hU, fun σ hσ ↦ ?_⟩, fun ⟨U, hU, hρ⟩ ↦
-    ⟨IsNilpotent.zero, U, hU, fun σ hσ ↦ ?_⟩⟩
-  · rw [hρ σ hσ, smul_zero, IsNilpotent.exp_zero]
-  · rw [hρ σ hσ, smul_zero, IsNilpotent.exp_zero]
+  refine ⟨fun h ↦ ?_, fun ⟨U, hU, hρ⟩ ↦ ⟨IsNilpotent.zero, U, hU, fun σ hσ ↦ ?_⟩⟩
+  · obtain ⟨U, hU, hρ⟩ := h.exists_isOpen
+    exact ⟨U, hU, fun σ hσ ↦ by rw [hρ σ hσ, smul_zero, IsNilpotent.exp_zero]⟩
+  · rw [MonoidHom.comp_apply, Subgroup.subtype_apply, hρ σ hσ, smul_zero, IsNilpotent.exp_zero]
 
 /-- Every endomorphism of the zero space is a monodromy operator. -/
 @[simp]
@@ -221,24 +205,6 @@ theorem isWeightMonodromyPure_iff_of_isMonodromyOperator (hN : D.IsMonodromyOper
     D.IsWeightMonodromyPure ρ w ↔
       ∀ Φ ∈ D.frobenius, IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ) :=
   ⟨fun ⟨_, hN', h⟩ ↦ hN'.unique hN ▸ h, fun h ↦ ⟨N, hN, h⟩⟩
-
-/-- **Purity does not depend on the normalization of the tame character**: purity relative to
-`c • D` is purity relative to `D`, the monodromy operator `N` being replaced by `c⁻¹ N`, which has
-the same monodromy filtration. -/
-@[simp]
-theorem isWeightMonodromyPure_smul_iff (c : ℚ_[ℓ]ˣ) :
-    (c • D).IsWeightMonodromyPure ρ w ↔ D.IsWeightMonodromyPure ρ w := by
-  have hc : algebraMap ℚ_[ℓ] E c ≠ 0 := (map_ne_zero _).2 c.ne_zero
-  constructor
-  · rintro ⟨N, hN, h⟩
-    refine ⟨_, (isMonodromyOperator_smul_iff c).1 hN, fun Φ hΦ ↦ ?_⟩
-    rw [Module.End.monodromyFiltration_smul N hc]
-    exact h Φ (by rwa [smul_frobenius])
-  · rintro ⟨N, hN, h⟩
-    refine ⟨(algebraMap ℚ_[ℓ] E c)⁻¹ • N, (isMonodromyOperator_smul_iff c).2 ?_, fun Φ hΦ ↦ ?_⟩
-    · rwa [smul_smul, mul_inv_cancel₀ hc, one_smul]
-    · rw [Module.End.monodromyFiltration_smul N (inv_ne_zero hc), smul_q]
-      exact h Φ (by rwa [smul_frobenius] at hΦ)
 
 /-- The zero representation is pure of every weight. -/
 @[simp]

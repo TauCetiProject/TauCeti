@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Comap
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Images of Hopf ideals
@@ -52,6 +54,11 @@ of the augmentation ideal under `f`.
   morphism.
 * `TauCeti.HopfIdeal.comapOfSurjective_map_mkBialgHom`: pulling the image of `J` back from
   `H ⧸ I` along the quotient morphism recovers `J`, provided `I ≤ J`.
+* `TauCeti.HopfIdeal.mem_map_iff_of_faithfullyFlat`,
+  `TauCeti.HopfIdeal.map_le_map_iff_of_faithfullyFlat` and
+  `TauCeti.HopfIdeal.map_injective_of_faithfullyFlat`: along a faithfully flat morphism of
+  commutative Hopf algebras the image reflects membership and containment, so a closed subgroup of
+  a quotient group is determined by its inverse image.
 * `BialgEquiv.exists_isHopfIdeal_map_iff`: a submodule underlies a two-sided Hopf ideal exactly
   when its image under a bialgebra equivalence does.
 
@@ -393,6 +400,45 @@ theorem map_eq_bot_iff_le_ker (I : HopfIdeal R H) (f : H →ₐc[R] K)
     exact RingHom.mem_ker.mpr ((mem_kerOfSurjective f hf).mp (h (mem_toIdeal.mp hx)))
 
 end Adjunction
+
+section FaithfullyFlat
+
+variable {R : Type u} [CommRing R]
+variable {H : Type v} {K : Type w} [CommRing H] [CommRing K]
+variable [HopfAlgebra R H] [HopfAlgebra R K]
+
+/-- Along a faithfully flat morphism `f : H →ₐc[R] K`, an element of `H` belongs to a Hopf ideal
+`J` exactly when its image belongs to the image of `J`. Geometrically, a function on the quotient
+group `Spec H` vanishes on a closed subgroup exactly when its pullback vanishes on the inverse
+image of that subgroup. -/
+theorem mem_map_iff_of_faithfullyFlat (f : H →ₐc[R] K)
+    (hf : f.toAlgHom.toRingHom.FaithfullyFlat) {J : HopfIdeal R H} {x : H} :
+    f x ∈ J.map f ↔ x ∈ J := by
+  refine ⟨fun hx ↦ ?_, mem_map_of_mem f⟩
+  let := f.toAlgHom.toRingHom.toAlgebra
+  let _ : Module.FaithfullyFlat H K := hf
+  rw [← mem_toIdeal, map_toIdeal] at hx
+  have hx' : x ∈ (J.toIdeal.map (algebraMap H K)).comap (algebraMap H K) := by
+    rwa [Ideal.mem_comap, RingHom.algebraMap_toAlgebra]
+  rwa [Ideal.comap_map_eq_self_of_faithfullyFlat J.toIdeal] at hx'
+
+/-- The image of Hopf ideals along a faithfully flat morphism preserves and reflects containment.
+Geometrically, closed subgroups of a quotient group are compared by their inverse images. -/
+theorem map_le_map_iff_of_faithfullyFlat (f : H →ₐc[R] K)
+    (hf : f.toAlgHom.toRingHom.FaithfullyFlat) {I J : HopfIdeal R H} :
+    I.map f ≤ J.map f ↔ I ≤ J :=
+  ⟨fun hIJ _ hx ↦ (mem_map_iff_of_faithfullyFlat f hf).mp (hIJ (mem_map_of_mem f hx)),
+    map_mono f⟩
+
+/-- The image of Hopf ideals along a faithfully flat morphism is injective: a closed subgroup of a
+quotient group is determined by its inverse image. -/
+theorem map_injective_of_faithfullyFlat (f : H →ₐc[R] K)
+    (hf : f.toAlgHom.toRingHom.FaithfullyFlat) :
+    Function.Injective fun J : HopfIdeal R H ↦ J.map f :=
+  fun _ _ h ↦ le_antisymm ((map_le_map_iff_of_faithfullyFlat f hf).mp h.le)
+    ((map_le_map_iff_of_faithfullyFlat f hf).mp h.ge)
+
+end FaithfullyFlat
 
 section Quotient
 

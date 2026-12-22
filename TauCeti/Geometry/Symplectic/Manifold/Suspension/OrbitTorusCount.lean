@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Zeta
+public import TauCeti.Geometry.Symplectic.Manifold.AreaHom
 public import TauCeti.Geometry.Symplectic.Manifold.FixedPoint
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Period
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.EmbeddedTorus
@@ -33,19 +34,18 @@ embedded orbit torus has negative `Ω`-period: the parametrized orbit torus of a
 `d` has `Ω`-period `d` on its class `[ℝ / ℤ] × [γ]`
 (`SmoothMappingTorus.closedFormHomologyPeriod_suspensionClosedForm_orbitTorusHomologyClass`),
 and the class of the embedded image is minus that class. The area of a class `A ∈ H₂(X_φ; ℤ)` is
-therefore taken to be `-⟨[Ω], A⟩`
-(`TauCeti.SmoothMappingTorus.suspensionAreaHom`), and the embedded orbit torus over a point of
-least period `d` has area `d`
-(`TauCeti.SmoothMappingTorus.suspensionAreaHom_embeddedCurveClass_range_orbitTorus`). This area
-is the period along which the counts of all classes are collected into a Novikov series.
+therefore taken to be `-⟨[Ω], A⟩`, the area homomorphism `TauCeti.areaHom` of `Ω`, and the
+embedded orbit torus over a point of least period `d` has area `d`
+(`TauCeti.SmoothMappingTorus.areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus`).
+This area is the period along which the counts of all classes are collected into a Novikov series.
 
 **The candidates.** Let `x i` be points on distinct periodic orbits of `φ`, of least period `d i`
 (the family need not exhaust the periodic orbits), so that no `x i` lies on the orbit of another.
 The orbit tori of the `x i` are pairwise disjoint, and distinct orbits give distinct images. They
 have positive area, and when `M` is compact only finitely many of them have area below each bound
-(`SmoothMappingTorus.finite_setOf_suspensionAreaHom_embeddedCurveClass_range_orbitTorus_le`),
-which is what the generating series below needs. A configuration of these candidates in a class
-`A` is exactly a configuration of embedded `J`-holomorphic images in class `A`
+(`finite_setOf_areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus_le`), which is
+what the generating series below needs. A configuration of these candidates in a class `A` is
+exactly a configuration of embedded `J`-holomorphic images in class `A`
 (`TauCeti.embeddedCurveConfigurations`) all of whose components are orbit tori of the `x i`
 (`TauCeti.SmoothMappingTorus.mem_compatibleConfigurations_range_orbitTorus_iff`).
 
@@ -69,15 +69,10 @@ normal operators, are the weights of these labels is a separate comparison, and 
 statement that the configurations in a class with zero `ω_v`-period consist of orbit tori. The
 weights here are an input on the candidates and are arbitrary elsewhere.
 
-## Main definitions
-
-* `TauCeti.SmoothMappingTorus.suspensionAreaHom`: the area `A ↦ -⟨[Ω], A⟩` of classes of
-  `H₂(X_φ; ℤ)`.
-
 ## Main results
 
-* `TauCeti.SmoothMappingTorus.suspensionAreaHom_embeddedCurveClass_range_orbitTorus`: the embedded
-  orbit torus of a point of least period `d` has area `d`.
+* `TauCeti.SmoothMappingTorus.areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus`:
+  the embedded orbit torus of a point of least period `d` has area `d`.
 * `TauCeti.SmoothMappingTorus.mem_compatibleConfigurations_range_orbitTorus_iff`: the
   configurations of the orbit tori are the configurations of embedded curves made of orbit tori.
 * `TauCeti.SmoothMappingTorus.hasProd_ofPowerSeries_torusWeightSeries_configurationCountSeries`:
@@ -112,25 +107,7 @@ variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
 
 /-! ### The area of classes of curves -/
 
-variable (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (hσc : σ.IsClosed)
-
-/-- The **area** of a class `A ∈ H₂((ℝ / ℤ) × Y_φ; ℤ)` of the symplectic suspension: minus the
-period `⟨[Ω], A⟩` of the suspension form `Ω = ds ∧ dt + ω_v`, read with coefficients `ℤ`. The sign
-makes the area of the class of an embedded pseudoholomorphic orbit torus positive
-(`TauCeti.SmoothMappingTorus.suspensionAreaHom_embeddedCurveClass_range_orbitTorus`), since that
-class is minus the class of the parametrized orbit torus, on which `Ω` has positive period. -/
-def suspensionAreaHom : secondHomology (UnitAddCircle × SmoothMappingTorus φ) →+ ℝ :=
-  -((closedFormHomologyPeriod (suspensionClosedForm hσ hσc)).comp <| LinearMap.toAddMonoidHom <|
-    (uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom)
-
-/-- The area of a class is minus the `Ω`-period of the class read with coefficients `ℤ`. -/
-theorem suspensionAreaHom_apply (A : secondHomology (UnitAddCircle × SmoothMappingTorus φ)) :
-    suspensionAreaHom hσ hσc A =
-      -closedFormHomologyPeriod (suspensionClosedForm hσ hσc)
-        ((uliftIntHomologyIso (TopCat.of (UnitAddCircle × SmoothMappingTorus φ)) 2).hom.hom A) :=
-  (rfl)
-
-variable {hσ hσc}
+variable {hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ} {hσc : σ.IsClosed}
 variable {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
   (UnitAddCircle × SmoothMappingTorus φ)}
 
@@ -138,14 +115,14 @@ variable {J : SmoothAlmostComplexStructure (𝓘(ℝ).prod (𝓘(ℝ).prod I))
 least period `d > 0`, and `J` an almost complex structure on `(ℝ / ℤ) × Y_φ` sending `∂_s` to the
 suspension vector field `T` along the orbit torus of `x`. Then the class of the embedded
 `J`-holomorphic image `(ℝ / ℤ) × γ` of the orbit torus has area `d`. -/
-theorem suspensionAreaHom_embeddedCurveClass_range_orbitTorus [I.Boundaryless] {d : ℕ} {x : M}
-    (hx : IsPeriodicPt φ d x) (hd : 0 < d) (hmin : minimalPeriod φ x = d)
+theorem areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus [I.Boundaryless]
+    {d : ℕ} {x : M} (hx : IsPeriodicPt φ d x) (hd : 0 < d) (hmin : minimalPeriod φ x = d)
     (hJ : ∀ y ∈ range (orbitTorus φ hx),
       J y ((Manifold.tangentSpaceProdEquiv y).symm ((1 : ℝ), 0)) =
         (Manifold.tangentSpaceProdEquiv y).symm ((0 : ℝ), timeVectorField φ y.2)) :
-    suspensionAreaHom hσ hσc (embeddedCurveClass J (range (orbitTorus φ hx))) = d := by
+    areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J (range (orbitTorus φ hx))) = d := by
   have : Fact (0 < (d : ℝ)) := ⟨Nat.cast_pos.2 hd⟩
-  rw [suspensionAreaHom_apply, uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin hJ,
+  rw [areaHom_apply, uliftIntHomologyIso_embeddedCurveClass_range_orbitTorus hx hmin hJ,
     map_neg, closedFormHomologyPeriod_suspensionClosedForm_orbitTorusHomologyClass, neg_neg]
 
 /-! ### The orbit tori of a family of periodic orbits -/
@@ -202,21 +179,22 @@ private theorem pairwise_disjoint_range_orbitTorus :
 
 include hd hmin hJ in
 /-- **The orbit tori have positive area.** -/
-theorem suspensionAreaHom_embeddedCurveClass_range_orbitTorus_pos [I.Boundaryless] :
+theorem areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus_pos [I.Boundaryless] :
     ∀ S ∈ range fun i ↦ range (orbitTorus φ (hxd i)),
-      0 < suspensionAreaHom hσ hσc (embeddedCurveClass J S) := by
+      0 < areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S) := by
   rintro _ ⟨i, rfl⟩
-  rw [suspensionAreaHom_embeddedCurveClass_range_orbitTorus (hxd i) (hd i) (hmin i) (hJ i)]
+  rw [areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus (hxd i) (hd i) (hmin i)
+    (hJ i)]
   exact_mod_cast hd i
 
 include hφ hd hmin horb hJ in
 /-- **Finitely many orbit tori below each area.** For a diffeomorphism `φ` of a compact manifold,
 nondegenerate up to every period, only finitely many of the orbit tori of points on distinct orbits
 have area at most any bound. -/
-theorem finite_setOf_suspensionAreaHom_embeddedCurveClass_range_orbitTorus_le [I.Boundaryless]
-    [CompactSpace M] (C : ℝ) :
+theorem finite_setOf_areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus_le
+    [I.Boundaryless] [CompactSpace M] (C : ℝ) :
     {S ∈ range fun i ↦ range (orbitTorus φ (hxd i)) |
-      suspensionAreaHom hσ hσc (embeddedCurveClass J S) ≤ C}.Finite := by
+      areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S) ≤ C}.Finite := by
   have hx : Injective x := fun i k h ↦ horb i k 0 h
   have htend := tendsto_cofinite_atTop_of_finite_ptsOfPeriod
     (finite_ptsOfPeriod_of_forall_isNondegenerateUpToPeriod hφ φ.continuous) hx hxd hd
@@ -226,21 +204,22 @@ theorem finite_setOf_suspensionAreaHom_embeddedCurveClass_range_orbitTorus_le [I
     simpa using hi
   refine (hfin.image fun i ↦ range (orbitTorus φ (hxd i))).subset ?_
   rintro _ ⟨⟨i, rfl⟩, hC⟩
-  rw [suspensionAreaHom_embeddedCurveClass_range_orbitTorus (hxd i) (hd i) (hmin i) (hJ i)] at hC
+  rw [areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus (hxd i) (hd i) (hmin i)
+    (hJ i)] at hC
   exact ⟨i, hC, rfl⟩
 
 /-! ### The weighted count -/
 
 variable {w : Set (UnitAddCircle × SmoothMappingTorus φ) → ℕ → ℤ}
   (hpos : ∀ S ∈ range fun i ↦ range (orbitTorus φ (hxd i)),
-    0 < suspensionAreaHom hσ hσc (embeddedCurveClass J S))
+    0 < areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S))
   (hfin : ∀ C : ℝ, {S ∈ range fun i ↦ range (orbitTorus φ (hxd i)) |
-    suspensionAreaHom hσ hσc (embeddedCurveClass J S) ≤ C}.Finite)
+    areaHom (suspensionClosedForm hσ hσc) (embeddedCurveClass J S) ≤ C}.Finite)
 
 include hd horb hfin in
 /-- When only finitely many orbit tori have area below each bound, their areas tend to infinity. -/
-theorem tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus :
-    Tendsto (fun i ↦ suspensionAreaHom hσ hσc
+theorem tendsto_areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus :
+    Tendsto (fun i ↦ areaHom (suspensionClosedForm hσ hσc)
       (embeddedCurveClass J (range (orbitTorus φ (hxd i))))) cofinite atTop :=
   -- The preimage of the orbit tori of area at most `C` under the injective family of orbit tori
   -- is the set of orbits whose torus has area at most `C`.
@@ -308,7 +287,8 @@ theorem configurationCountSeries_range_orbitTorus_eq_eulerProduct (hE : Module.f
     fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσn φ.contMDiff hσ (hxd i)
   have hP (i : ι) : (1 - P i).det ≠ 0 := by
     simpa using hPnd i _ (hφ _) 1 (by simpa using hd i) le_rfl
-  have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
+  have hN :=
+    tendsto_areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.hasProd_ofPowerSeries_torusWeightSeries (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP
   simp only [hPadd, hPsub] at key
   -- `key` is stated on `E`, the goal on the tangent space at the subtype point `⟨x i, _⟩`; the
@@ -335,7 +315,7 @@ theorem orbitZeta_eq_mapRingHom_configurationCountSeries_range_orbitTorus
             (LinearMap.id + fixedPointDerivative I (⇑φ)^[d i] ⟨x i, (hxd i).eq⟩) < 0
           then 1 else 0))
     (K : Type*) [CommRing K] [Algebra ℚ K] :
-    orbitZeta K (suspensionAreaHom hσ hσc)
+    orbitZeta K (areaHom (suspensionClosedForm hσ hσc))
         (fun i ↦ embeddedCurveClass J (range (orbitTorus φ (hxd i))))
         (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
           fixedPointDerivative I (⇑φ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩))) =
@@ -345,7 +325,8 @@ theorem orbitZeta_eq_mapRingHom_configurationCountSeries_range_orbitTorus
     fun i ↦ SmoothTwoForm.exists_matrix_fixedPointDerivative hE hσn φ.contMDiff hσ (hxd i)
   have hP (i : ι) (k : ℕ) (hk : k ≠ 0) : (1 - P i ^ k).det ≠ 0 :=
     hPnd i _ (hφ _) k (Nat.mul_pos (hd i) (Nat.pos_of_ne_zero hk)) le_rfl
-  have hN := tendsto_suspensionAreaHom_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
+  have hN :=
+    tendsto_areaHom_suspensionClosedForm_embeddedCurveClass_range_orbitTorus hxd hd horb hfin
   have key := TauCeti.orbitZeta_eq_mapRingHom_tprod_ofPowerSeries_torusWeightSeries
     (fun i ↦ hpos _ ⟨i, rfl⟩) hN hdet hP K
   simp only [hPadd, hPsub, hPpow] at key

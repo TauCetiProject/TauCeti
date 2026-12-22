@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
 public import Mathlib.Data.Sym.NatCard
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import Mathlib.Algebra.MvPolynomial.Monad
 import Mathlib.Data.Sym.Card
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.MvPolynomial.Monomial
@@ -23,9 +24,19 @@ each homogeneous submodule of the symmetric algebra to the corresponding total-d
 the polynomial ring. A linear map permuting basis vectors, such as a permutation representation,
 acts on the polynomial ring by renaming variables. The generators of basis vectors behave like
 variables: they are nonzerodivisors, and a power of one of them divides a product with a power of
-another only through the remaining factor.
+another only through the remaining factor. Changes between two chosen bases substitute each
+variable by its finite coordinate sum. The general two-basis comparison applies to any module;
+the Finsupp specialization also retains an arbitrary unchanged index type.
 
 ## Main results
+
+* `Module.Basis.equivMvPolynomial_symm_eq_aeval`: the comparison of any two bases is
+  evaluation at the new coordinate linear forms on all polynomials.
+* `Module.Basis.changeOfBasisLinearForm_apply`: the change-of-basis linear form is its finite
+  coordinate sum.
+* `Module.Basis.equivMvPolynomial_finsuppBasis_symm_X`,
+  `Module.Basis.equivMvPolynomial_finsuppBasis_symm_eq_aeval`: changing chosen-basis
+  polynomial coordinates evaluates at the new linear forms on generators and all states.
 
 * `SymmetricAlgebra.equivMvPolynomial_ι`: the basis-induced equivalence sends the generator of `x`
   to the linear form `∑ᵢ (b.repr x i) Xᵢ`.
@@ -35,6 +46,8 @@ another only through the remaining factor.
 * `Module.Basis.equivMvPolynomial_symmetricAlgebra_apply`: the basis-induced equivalence sends the
   basis vector `b.symmetricAlgebra d` to the monomial `xᵈ`; these basis vectors are homogeneous of
   degree `d.degree` and multiply by adding exponents.
+* `Module.Basis.symmetricAlgebra_eq_prod`: the basis vector `b.symmetricAlgebra d` is the monomial
+  `∏ᵢ (b i) ^ d i` in the generators of the basis vectors.
 * `SymmetricAlgebra.equivMvPolynomial_map`: a linear map carrying basis vectors to basis vectors
   acts on the polynomial rings by renaming variables.
 * `Module.Basis.symmetricAlgebra_reindex`: reindexing a basis reindexes the monomial basis of the
@@ -152,6 +165,16 @@ theorem _root_.Module.Basis.symmetricAlgebra_pow {ι : Type w} (b : Basis ι R M
     b.symmetricAlgebra d ^ k = b.symmetricAlgebra (k • d) :=
   (SymmetricAlgebra.equivMvPolynomial b).injective <| by
     simp [MvPolynomial.monomial_pow]
+
+variable {R M} in
+/-- The basis vector `b.symmetricAlgebra d` is the monomial `∏ᵢ (b i) ^ d i` in the generators of
+the basis vectors. The algebra is commutative, so no order on `ι` is needed; for an ordered index
+type, `Multiset.prod_map_sort` rewrites it as a product over the sorted support, the form of
+`Module.Basis.exteriorAlgebra_eq_prod_map_sort`. -/
+theorem _root_.Module.Basis.symmetricAlgebra_eq_prod {ι : Type w} (b : Basis ι R M)
+    (d : ι →₀ ℕ) :
+    b.symmetricAlgebra d = d.prod fun i k ↦ SymmetricAlgebra.ι R M (b i) ^ k := by
+  simp [Basis.symmetricAlgebra, MvPolynomial.monomial_eq, map_finsuppProd]
 
 /-- The restriction of the polynomial equivalence induced by `b` to homogeneous components. -/
 noncomputable def homogeneousSubmoduleEquivMvPolynomial {ι : Type w} (b : Basis ι R M) (n : ℕ) :
@@ -352,3 +375,87 @@ theorem finrank_homogeneousSubmodule (n : ℕ) :
     ← Module.finrank_eq_card_basis (Module.Free.chooseBasis R M)]
 
 end TauCeti.SymmetricAlgebra
+
+noncomputable section
+
+namespace Module.Basis
+
+section BasisChange
+
+variable {R M ι κ : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- Changing between two basis-induced polynomial coordinates substitutes each variable
+by its linear form in the new basis, on every polynomial. -/
+theorem equivMvPolynomial_symm_eq_aeval (b : Module.Basis ι R M) (c : Module.Basis κ R M)
+    (p : MvPolynomial ι R) :
+    SymmetricAlgebra.equivMvPolynomial c ((SymmetricAlgebra.equivMvPolynomial b).symm p) =
+      MvPolynomial.aeval (fun i ↦ c.constr R MvPolynomial.X (b i)) p := by
+  let f := (SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp
+    (SymmetricAlgebra.equivMvPolynomial b).symm.toAlgHom
+  have hf := MvPolynomial.aeval_unique f
+  have hg : f ∘ MvPolynomial.X = fun i ↦ c.constr R MvPolynomial.X (b i) := by
+    funext i
+    simp only [f, Function.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+      SymmetricAlgebra.equivMvPolynomial_symm_X, SymmetricAlgebra.equivMvPolynomial_ι]
+  rw [hg] at hf
+  exact AlgHom.congr_fun hf p
+
+end BasisChange
+
+variable {R H J ι κ : Type*} [CommSemiring R] [AddCommMonoid H] [Module R H]
+  (b : Module.Basis ι R H) (c : Module.Basis κ R H)
+
+/-- The linear form replacing a variable in `b` by its coordinates in `c`.
+Its coefficients are the entries of `c.toMatrix b`; the auxiliary index is unchanged. -/
+def changeOfBasisLinearForm (z : J × ι) : MvPolynomial (J × κ) R :=
+  c.constr R (fun k ↦ MvPolynomial.X (z.1, k)) (b z.2)
+
+/-- The change-of-basis linear form is the finite coordinate sum in the new basis. -/
+theorem changeOfBasisLinearForm_apply (z : J × ι) :
+    changeOfBasisLinearForm b c z =
+      (c.repr (b z.2)).sum (fun a r ↦ r • MvPolynomial.X (z.1, a)) := by
+  exact c.constr_apply R _ _
+
+/-- The Finsupp basis comparison sends each variable to its change-of-basis linear form. -/
+theorem equivMvPolynomial_finsuppBasis_symm_X (j : J) (a : ι) :
+    MvPolynomial.rename (Equiv.sigmaEquivProd J κ)
+      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => c)
+        ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => b)).symm
+          (MvPolynomial.rename (Equiv.sigmaEquivProd J ι).symm (MvPolynomial.X (j, a))))) =
+      changeOfBasisLinearForm b c (j, a) := by
+  let f : H →ₗ[R] MvPolynomial (J × κ) R :=
+    (MvPolynomial.rename (Equiv.sigmaEquivProd J κ)).toLinearMap ∘ₗ
+      (SymmetricAlgebra.equivMvPolynomial
+        (Finsupp.basis fun _ : J => c)).toLinearMap ∘ₗ
+      SymmetricAlgebra.ι R (J →₀ H) ∘ₗ Finsupp.lsingle j
+  have hf : c.constr R (fun k ↦ MvPolynomial.X (j, k)) = f :=
+    c.constr_eq R fun k ↦ by
+      simp only [f, LinearMap.comp_apply, Finsupp.lsingle_apply,
+        AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply]
+      simpa only [Finsupp.coe_basis, MvPolynomial.rename_X,
+        Equiv.sigmaEquivProd_apply] using (congrArg
+          (MvPolynomial.rename (Equiv.sigmaEquivProd J κ))
+          (SymmetricAlgebra.equivMvPolynomial_ι_apply
+            (Finsupp.basis fun _ : J => c) ⟨j, k⟩)).symm
+  rw [MvPolynomial.rename_X, Equiv.sigmaEquivProd_symm_apply,
+    SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis, changeOfBasisLinearForm]
+  dsimp only
+  simpa only [f, LinearMap.comp_apply, Finsupp.lsingle_apply,
+    AlgHom.toLinearMap_apply, AlgEquiv.toLinearMap_apply] using
+      (LinearMap.congr_fun hf (b a)).symm
+
+/-- The Finsupp basis comparison on every polynomial is evaluation at the new linear forms. -/
+theorem equivMvPolynomial_finsuppBasis_symm_eq_aeval (p : MvPolynomial (J × ι) R) :
+    MvPolynomial.rename (Equiv.sigmaEquivProd J κ)
+      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => c)
+        ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : J => b)).symm
+          (MvPolynomial.rename (Equiv.sigmaEquivProd J ι).symm p))) =
+      MvPolynomial.aeval (changeOfBasisLinearForm b c) p := by
+  rw [equivMvPolynomial_symm_eq_aeval, MvPolynomial.rename_aeval, MvPolynomial.aeval_rename]
+  congr 2
+  funext ⟨j, a⟩
+  simpa only [equivMvPolynomial_symm_eq_aeval, MvPolynomial.rename_X,
+    MvPolynomial.aeval_X, Function.comp_apply] using
+    equivMvPolynomial_finsuppBasis_symm_X b c j a
+
+end Module.Basis

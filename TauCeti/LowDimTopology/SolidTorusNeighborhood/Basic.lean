@@ -15,7 +15,7 @@ import TauCeti.Analysis.Calculus.Bilinear
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Topology.MetricSpace.HausdorffDimension
 import TauCeti.Geometry.Euclidean.Angle.Unoriented.CrossProduct
-import TauCeti.Geometry.Manifold.Instances.Sphere
+import TauCeti.Geometry.Manifold.Instances.Sphere.Basic
 import TauCeti.Analysis.Normed.Module.Ball.LinearIsometry
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Euclidean
 import TauCeti.Topology.Homeomorph.SetCongr

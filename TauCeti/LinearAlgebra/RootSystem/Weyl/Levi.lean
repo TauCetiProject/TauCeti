@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Combinatorics
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Length
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
@@ -25,6 +26,8 @@ The main points are:
   `J` (`TauCeti.root_mem_closure_of_isPos_of_mem_leviRoots`), by linear independence of the simple
   roots. So an element of `W` keeping the simple roots of `J` positive keeps every positive root
   of `M_J` positive, and one making them negative makes every positive root of `M_J` negative.
+* `u` is the minimal representative of its coset `u W_J` exactly when it keeps the simple roots of
+  `J` positive (`TauCeti.isMinimalCosetRep_iff_forall_mem_isPos`).
 * `W_J` permutes the roots of the unipotent radical
   (`TauCeti.weylGroupToPerm_mem_unipotentRoots_iff`): a simple reflection `s_j` with `j ∈ J` sends
   a positive root `α ≠ α_j` to a positive root, and changes it by a multiple of `α_j`, so it does
@@ -35,7 +38,9 @@ The main points are:
   (`TauCeti.length_le_ncard_unipotentRoots`).
 * The longest element `w₀,J` of `W_J` inverts exactly the positive roots of `M_J`
   (`TauCeti.inversions_eq_posRoots_inter_leviRoots`), so `ℓ(w₀,J) + dim G / P_J = |Φ⁺|`
-  (`TauCeti.length_add_ncard_unipotentRoots`).
+  (`TauCeti.length_add_ncard_unipotentRoots`). Hence the Kostant involution `w ↦ w₀,J w w₀` of the
+  minimal representatives of the cosets `W_J w` sends `ℓ(w)` to `dim G / P_J - ℓ(w)`
+  (`TauCeti.length_mul_mul_longestElement_add_length`).
 
 ## Main definitions
 
@@ -154,7 +159,7 @@ theorem not_isPos_weylGroupToPerm_of_mem_leviRoots {u : P.weylGroup}
   rw [← neg_root_mem_posRootCone_iff, ← weylGroup_apply_root]
   refine map_mem_posRootCone_of_mem_closure (-DistribSMul.toAddMonoidHom M u) (fun j hj ↦ ?_)
     (root_mem_closure_of_isPos_of_mem_leviRoots hi hJ)
-  rw [AddMonoidHom.neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
+  rw [neg_apply, DistribSMul.toAddMonoidHom_apply, weylGroup_apply_root]
   exact neg_root_mem_posRootCone_iff.mpr (hu j hj)
 
 end Roots
@@ -198,6 +203,16 @@ theorem weylGroupToPerm_mem_unipotentRoots_iff {w : P.weylGroup}
   refine ⟨fun h ↦ ?_, reflectionPerm_mem_unipotentRoots hj⟩
   simpa only [P.reflectionPerm_involutive j i] using reflectionPerm_mem_unipotentRoots hj h
 
+variable {P b J} in
+/-- **Minimal coset representatives keep the simple roots of `J` positive.** An element `u` is the
+minimal representative of its coset `u W_J` exactly when it sends every simple root of `J` to a
+positive root: the simple reflection `s_j` is a right descent of `u` exactly when `u α_j < 0`. Read
+at `u = w⁻¹`: `w` is the minimal element of its coset `W_J w`, Kostant's representative, exactly
+when `w⁻¹ α_j > 0` for every simple root `α_j` of the Levi subgroup. -/
+theorem isMinimalCosetRep_iff_forall_mem_isPos {u : P.weylGroup} :
+    (weylCoxeterSystem P b).IsMinimalCosetRep J u ↔
+      ∀ j ∈ J, b.IsPos (P.weylGroupToPerm u j) := by
+  simp only [CoxeterSystem.isMinimalCosetRep_iff, isRightDescent_weylCoxeterSystem_iff, not_not]
 
 variable {P b J} in
 /-- **Minimal coset representatives keep the Levi roots positive.** An element `u` is the minimal
@@ -207,7 +222,7 @@ those with `w⁻¹ Φ_J⁺ ⊆ Φ⁺`, Kostant's representatives. -/
 theorem isMinimalCosetRep_iff_forall_isPos {u : P.weylGroup} :
     (weylCoxeterSystem P b).IsMinimalCosetRep J u ↔
       ∀ i, b.IsPos i → i ∈ leviRoots P b J → b.IsPos (P.weylGroupToPerm u i) := by
-  simp only [CoxeterSystem.isMinimalCosetRep_iff, isRightDescent_weylCoxeterSystem_iff, not_not]
+  rw [isMinimalCosetRep_iff_forall_mem_isPos]
   exact ⟨fun h _ hi hJ ↦ isPos_weylGroupToPerm_of_mem_leviRoots h hi hJ,
     fun h j hj ↦ h j (b.isPos_of_mem_support j.property) (coe_mem_leviRoots hj)⟩
 
@@ -260,6 +275,21 @@ theorem length_add_ncard_unipotentRoots :
   rw [length_weylCoxeterSystem_eq, inversions_eq_posRoots_inter_leviRoots hw₀ hmax,
     unipotentRoots]
   exact Set.ncard_inter_add_ncard_sdiff_eq_ncard _ _
+
+include hw₀ hmax in
+/-- **The Kostant involution complements lengths in `dim G / P_J`**: for a minimal representative
+`w` of its coset `W_J w`, `ℓ(w₀,J w w₀) + ℓ(w) = |Φ_u|`, where `w₀` is the longest element of
+`W`. -/
+theorem length_mul_mul_longestElement_add_length {w : P.weylGroup}
+    (hw : (weylCoxeterSystem P b).IsMinimalCosetRep J w⁻¹) :
+    (weylCoxeterSystem P b).length (w₀ * w * longestElement P b) +
+      (weylCoxeterSystem P b).length w = (unipotentRoots P b J).ncard := by
+  have h₁ :=
+    CoxeterSystem.IsLongest.length_mul_mul_add_length_add_length_of_isMinimalCosetRep_inv
+      (isLongest_longestElement P b) hw₀ hw
+  have h₂ := length_add_ncard_unipotentRoots hw₀ hmax
+  rw [length_weylCoxeterSystem_longestElement] at h₁
+  omega
 
 end Weyl
 

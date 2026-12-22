@@ -91,20 +91,8 @@ theorem normIdeal_ideal_eq_span_projectiveNorm (U : Y.affineOpens)
   let := (f.app U.val).hom.toAlgebra
   let : Module.Finite Γ(Y, U) Γ(X, f ⁻¹ᵁ U.val) := f.finite_app U.val U.property
   let := hproj
-  let J := I.ideal ⟨f ⁻¹ᵁ U.val, U.property.preimage f⟩
-  have hJ : J = Ideal.span {a} := ha
-  let q := (Ideal.Quotient.mkₐ Γ(Y, U) J).toLinearMap
-  have hq : Function.Surjective q := Ideal.Quotient.mk_surjective
-  have hker : LinearMap.ker q = LinearMap.range (Algebra.lmul Γ(Y, U) _ a) := by
-    ext b
-    rw [LinearMap.mem_ker, LinearMap.mem_range]
-    have hm : q b = 0 ↔ b ∈ J := Ideal.Quotient.eq_zero_iff_mem
-    rw [hm, hJ, Ideal.mem_span_singleton']
-    exact ⟨fun ⟨c, hc⟩ ↦ ⟨c, (mul_comm a c).trans hc⟩,
-      fun ⟨c, hc⟩ ↦ ⟨c, (mul_comm c a).trans hc⟩⟩
-  rw [normIdeal_ideal]
-  exact (LinearMap.fittingIdeal_zero_eq_span_projectiveDet_of_ker_eq_range _ hq hker).trans
-    (congrArg (fun x ↦ Ideal.span {x}) (Algebra.projectiveNorm_apply Γ(Y, U) a).symm)
+  rw [normIdeal_ideal, ha]
+  exact TauCeti.fittingIdeal_quotient_span_singleton_zero_eq_span_projectiveNorm Γ(Y, U) a
 
 open TopologicalSpace in
 /-- Along a finite locally free morphism, norm ideals respect products when the source ideals

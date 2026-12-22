@@ -75,3 +75,33 @@ theorem ext_map_component {z w : (⨁ i, M₁ i) ⊗[R] ⨁ j, M₂ j}
     LinearMap.lTensor_comp_rTensor, h]
 
 end TensorProduct
+
+namespace TensorProduct
+
+open scoped TensorProduct DirectSum
+
+/-- Distribution carries a tensored summand inclusion to the corresponding inclusion. -/
+@[simp]
+theorem directSumLeft_rTensor_lof {R S ι : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] [DecidableEq ι]
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    [∀ i, Module S (M i)] [∀ i, IsScalarTower R S (M i)]
+    {C : Type*} [AddCommMonoid C] [Module R C] (i : ι) (t : M i ⊗[R] C) :
+    directSumLeft R S M C ((DirectSum.lof R ι M i).rTensor C t) =
+      DirectSum.lof S ι (fun j ↦ M j ⊗[R] C) i t := by
+  rw [← directSumLeft_symm_of R S, LinearEquiv.apply_symm_apply, DirectSum.lof_eq_of]
+
+/-- Distribution over the right factor carries a tensored inclusion to the summand inclusion. -/
+@[simp]
+theorem directSumRight_lTensor_lof {R S ι : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] [DecidableEq ι]
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {C : Type*} [AddCommMonoid C] [Module R C] [Module S C] [IsScalarTower R S C]
+    (i : ι) (t : C ⊗[R] M i) :
+    directSumRight R S C M ((DirectSum.lof R ι M i).lTensor C t) =
+      DirectSum.lof S ι (fun j ↦ C ⊗[R] M j) i t := by
+  induction t using TensorProduct.inductionOn with
+  | tmul c m => rw [LinearMap.lTensor_tmul, directSumRight_tmul_lof]
+  | add s t hs ht => simp only [map_add, hs, ht]
+
+end TensorProduct

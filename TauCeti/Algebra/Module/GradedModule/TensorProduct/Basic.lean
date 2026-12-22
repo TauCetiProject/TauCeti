@@ -195,6 +195,20 @@ theorem tensorProduct_piece_le {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
   rw [tensorProduct_piece_eq_iSup]
   exact iSup_le fun p ↦ Submodule.map₂_le.2 fun x hx y hy ↦ h p x hx y hy
 
+/-- Tensor products of gradings bounded below are bounded below by the sum of the bounds. -/
+theorem tensorProduct_piece_eq_bot_of_lt {ι : Type*} [LinearOrder ι] [Add ι]
+    [AddLeftMono ι] [AddRightMono ι] (G : InternalGrading R M ι)
+    (H : InternalGrading R N ι) {a b d : ι}
+    (hG : ∀ p < a, G.piece p = ⊥) (hH : ∀ q < b, H.piece q = ⊥)
+    (hd : d < a + b) : (G.tensorProduct H).piece d = ⊥ := by
+  apply le_bot_iff.mp
+  refine G.tensorProduct_piece_le_of_add_eq H fun p q hpq x hx y hy ↦ ?_
+  rcases lt_or_lt_of_add_lt_add (hpq.trans_lt hd) with hp | hq
+  · rw [hG p hp, Submodule.mem_bot] at hx
+    simp [hx]
+  · rw [hH q hq, Submodule.mem_bot] at hy
+    simp [hy]
+
 /-- Shifting both factors shifts the tensor product grading by the sum of the shifts. -/
 theorem shift_tensorProduct_shift_piece {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
     (G : InternalGrading R M ι) (H : InternalGrading R N ι) (c d : ι) :
@@ -353,6 +367,15 @@ theorem rTensor {ι : Type*} [DecidableEq ι] [AddCommMonoid ι]
       (G'.tensorProduct H).piece a := by
   simpa only [LinearMap.rTensor_def, add_zero] using
     hf.tensorProduct (LinearMap.isHomogeneous_id (R := R) H.piece)
+
+/-- Tensoring a homogeneous map with the identity on the left preserves its degree. -/
+theorem lTensor {ι : Type*} [DecidableEq ι] [AddCommMonoid ι]
+    {H : InternalGrading R N ι} {H' : InternalGrading R N' ι} {g : N →ₗ[R] N'}
+    {b : ι} (hg : LinearMap.IsHomogeneous g H.piece H'.piece b) (G : InternalGrading R M ι) :
+    LinearMap.IsHomogeneous (g.lTensor M) (G.tensorProduct H).piece
+      (G.tensorProduct H').piece b := by
+  simpa only [LinearMap.lTensor_def, zero_add] using
+    (LinearMap.isHomogeneous_id (R := R) G.piece).tensorProduct hg
 
 end LinearMap.IsHomogeneous
 
