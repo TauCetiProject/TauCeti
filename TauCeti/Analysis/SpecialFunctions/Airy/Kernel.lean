@@ -32,6 +32,7 @@ on the diagonal `K_Ai(x, x) = Ai′(x)² - x Ai(x)²`, and this is positive. Sin
 
 ## Main results
 
+* `TauCeti.abs_airyAi_add_mul_airyAi_add_le`: the exponential decay of the integrand.
 * `TauCeti.integrableOn_airyAi_add_mul_airyAi_add`: the defining integral converges absolutely.
 * `TauCeti.airyKernel_comm`: the kernel is symmetric.
 * `TauCeti.sub_mul_airyKernel`, `TauCeti.airyKernel_eq_of_ne`: the closed form off the diagonal.
@@ -72,8 +73,10 @@ theorem airyKernel_def (x y : ℝ) :
 theorem airyKernel_comm (x y : ℝ) : airyKernel x y = airyKernel y x := by
   simp only [airyKernel_def, mul_comm]
 
-/-- The integrand of the Airy kernel decays like `e^{-2t}`. -/
-private theorem abs_airyAi_add_mul_airyAi_add_le {s C x y t : ℝ}
+/-- The integrand of the Airy kernel decays like `e^{-2t}`: if `|Ai(u)| ≤ C e^{-u}` on `[s, ∞)`,
+then `|Ai(x + t) Ai(y + t)| ≤ C² e^{-x-y} e^{-2t}` for `x, y ≥ s` and `t ≥ 0`. Such a constant
+exists by `Real.exists_abs_airyAi_le_mul_exp_neg`. -/
+theorem abs_airyAi_add_mul_airyAi_add_le {s C x y t : ℝ}
     (hC : ∀ u, s ≤ u → |Real.airyAi u| ≤ C * Real.exp (-u)) (hx : s ≤ x) (hy : s ≤ y)
     (ht : 0 ≤ t) :
     |Real.airyAi (x + t) * Real.airyAi (y + t)| ≤

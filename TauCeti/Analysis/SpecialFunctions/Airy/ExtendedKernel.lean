@@ -33,11 +33,12 @@ The kernel is not symmetric under exchange of space-time points: for `s > t` its
 
 * `TauCeti.extendedAiryKernel_self_time`: at equal times it is the Airy kernel.
 * `TauCeti.extendedAiryKernel_add_right`: invariance under a common shift of the times.
-* `TauCeti.integrableOn_extendedAiryKernel_Ioi`, `TauCeti.integrableOn_extendedAiryKernel_Iio`:
-  the defining integrals converge absolutely.
+* `TauCeti.integrableOn_exp_mul_airyAi_add_mul_airyAi_add_Ioi`,
+  `TauCeti.integrableOn_exp_mul_airyAi_add_mul_airyAi_add_Iio`: the defining integrals converge
+  absolutely.
 * `TauCeti.abs_extendedAiryKernel_le_of_lt`: the bound `C² / (t - s)` for `s < t`.
-* `TauCeti.extendedAiryKernel_pos_of_le`, `TauCeti.extendedAiryKernel_neg_of_lt`: the signs at
-  equal positions.
+* `TauCeti.extendedAiryKernel_self_pos_of_le`, `TauCeti.extendedAiryKernel_self_neg_of_lt`: the
+  signs at equal positions.
 * `TauCeti.continuousOn_extendedAiryKernel_of_le`, `TauCeti.continuousOn_extendedAiryKernel_of_lt`,
   `TauCeti.measurable_extendedAiryKernel`: joint continuity on `{s ≥ t}` and on `{s < t}`, and
   joint measurability.
@@ -112,23 +113,18 @@ private theorem exists_abs_integrand_le_of_le (m : ℝ) :
       ‖Real.exp (-(u * (s - t))) * (Real.airyAi (x + u) * Real.airyAi (y + u))‖ ≤
         D * Real.exp (-2 * u) := by
   obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg m
-  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hC m le_rfl).1)
-    (Real.exp_pos _)
-  have hAi {x u : ℝ} (hx : m ≤ x) (hu : 0 < u) :
-      |Real.airyAi (x + u)| ≤ C * Real.exp (-(m + u)) := by
-    refine (hC (x + u) (by linarith)).1.trans ?_
-    gcongr
   refine ⟨C ^ 2 * Real.exp (-2 * m), fun s t x y u hst hx hy hu ↦ ?_⟩
   have hexp : Real.exp (-(u * (s - t))) ≤ 1 :=
     Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hu.le (sub_nonneg.2 hst)))
-  rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp]
-  calc Real.exp (-(u * (s - t))) * (|Real.airyAi (x + u)| * |Real.airyAi (y + u)|)
-      ≤ 1 * ((C * Real.exp (-(m + u))) * (C * Real.exp (-(m + u)))) := by
+  have hAi := abs_airyAi_add_mul_airyAi_add_le (fun v hv ↦ (hC v hv).1) hx hy hu.le
+  calc ‖Real.exp (-(u * (s - t))) * (Real.airyAi (x + u) * Real.airyAi (y + u))‖
+      = Real.exp (-(u * (s - t))) * |Real.airyAi (x + u) * Real.airyAi (y + u)| := by
+        simp only [norm_mul, Real.norm_eq_abs, Real.abs_exp, abs_mul]
+    _ ≤ 1 * (C ^ 2 * Real.exp (-x - y) * Real.exp (-2 * u)) := by gcongr
+    _ ≤ C ^ 2 * Real.exp (-2 * m) * Real.exp (-2 * u) := by
+        rw [one_mul]
         gcongr
-        exacts [hAi hx hu, hAi hy hu]
-    _ = C ^ 2 * Real.exp (-2 * m) * Real.exp (-2 * u) := by
-        rw [mul_assoc (C ^ 2), ← Real.exp_add, one_mul, mul_mul_mul_comm, ← Real.exp_add]
-        ring_nf
+        linarith
 
 /-- If `|Ai| ≤ C`, then on `(-∞, 0)` and for `δ ≤ t - s` the integrand is dominated by
 `C² e^{δu}`. -/
@@ -137,15 +133,15 @@ private theorem norm_integrand_le_of_lt {C δ u : ℝ} (hC : ∀ x, |Real.airyAi
     ‖Real.exp (-(u * (s - t))) * (Real.airyAi (x + u) * Real.airyAi (y + u))‖ ≤
       C ^ 2 * Real.exp (δ * u) := by
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC 0)
-  rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, Real.abs_exp,
-    mul_comm, sq]
   have hexp : -(u * (s - t)) ≤ δ * u := by nlinarith
+  simp only [norm_mul, Real.norm_eq_abs, Real.abs_exp]
+  rw [mul_comm, sq]
   gcongr
   exacts [hC _, hC _]
 
 /-- The integral over `(0, ∞)` in the extended Airy kernel converges absolutely. This holds for all
 times `s` and `t`, since `Ai` decays faster than every exponential. -/
-theorem integrableOn_extendedAiryKernel_Ioi (s x t y : ℝ) :
+theorem integrableOn_exp_mul_airyAi_add_mul_airyAi_add_Ioi (s x t y : ℝ) :
     IntegrableOn (fun u ↦ Real.exp (-(u * (s - t))) *
       (Real.airyAi (x + u) * Real.airyAi (y + u))) (Ioi 0) := by
   obtain ⟨C, hC⟩ := Real.exists_forall_abs_airyAi_le
@@ -169,8 +165,7 @@ theorem integrableOn_extendedAiryKernel_Ioi (s x t y : ℝ) :
   have hexp : -(u * (s - t)) + -(k * (x + u)) ≤ -(k * x) + -1 * u := by
     nlinarith [mul_le_mul_of_nonneg_left (neg_abs_le (s - t)) hu0]
   have hA := (Real.airyAi_pos le_rfl).le
-  rw [norm_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs, Real.norm_eq_abs,
-    Real.abs_exp, Real.abs_exp]
+  simp only [norm_mul, Real.norm_eq_abs, Real.abs_exp]
   calc Real.exp (-(u * (s - t))) * (|Real.airyAi (x + u)| * |Real.airyAi (y + u)|)
       ≤ Real.exp (-(u * (s - t))) * (Real.airyAi 0 * Real.exp (-(k * (x + u))) * C) := by
         gcongr
@@ -186,7 +181,7 @@ theorem integrableOn_extendedAiryKernel_Ioi (s x t y : ℝ) :
         ring
 
 /-- The integral defining the extended Airy kernel for `s < t` converges absolutely. -/
-theorem integrableOn_extendedAiryKernel_Iio (h : s < t) (x y : ℝ) :
+theorem integrableOn_exp_mul_airyAi_add_mul_airyAi_add_Iio (h : s < t) (x y : ℝ) :
     IntegrableOn (fun u ↦ Real.exp (-(u * (s - t))) *
       (Real.airyAi (x + u) * Real.airyAi (y + u))) (Iio 0) := by
   obtain ⟨C, hC⟩ := Real.exists_forall_abs_airyAi_le
@@ -224,16 +219,16 @@ private theorem setIntegral_integrand_self_pos {U : Set ℝ} (hU : IsOpen U) {u�
     ⟨u₀, mul_ne_zero (Real.exp_pos _).ne' (mul_ne_zero hne hne), hu₀⟩
 
 /-- For `s ≥ t` the extended Airy kernel is positive at equal positions. -/
-theorem extendedAiryKernel_pos_of_le (h : t ≤ s) (x : ℝ) : 0 < extendedAiryKernel s x t x := by
+theorem extendedAiryKernel_self_pos_of_le (h : t ≤ s) (x : ℝ) : 0 < extendedAiryKernel s x t x := by
   rw [extendedAiryKernel_of_le h]
   refine setIntegral_integrand_self_pos isOpen_Ioi (u₀ := |x| + 1) (mem_Ioi.2 (by positivity))
-    (Real.airyAi_pos ?_).ne' (integrableOn_extendedAiryKernel_Ioi s x t x)
+    (Real.airyAi_pos ?_).ne' (integrableOn_exp_mul_airyAi_add_mul_airyAi_add_Ioi s x t x)
   linarith [neg_abs_le x]
 
 /-- For `s < t` the extended Airy kernel is negative at equal positions. Together with
-`TauCeti.extendedAiryKernel_pos_of_le` this shows that the kernel is not symmetric under exchange
-of the space-time points `(s, x)` and `(t, x)` when `s ≠ t`. -/
-theorem extendedAiryKernel_neg_of_lt (h : s < t) (x : ℝ) : extendedAiryKernel s x t x < 0 := by
+`TauCeti.extendedAiryKernel_self_pos_of_le` this shows that the kernel is not symmetric under
+exchange of the space-time points `(s, x)` and `(t, x)` when `s ≠ t`. -/
+theorem extendedAiryKernel_self_neg_of_lt (h : s < t) (x : ℝ) : extendedAiryKernel s x t x < 0 := by
   -- `Ai` does not vanish identically on `(-∞, x)`, by its Wronskian with `Bi`.
   obtain ⟨u₀, hu₀, hne⟩ : ∃ u₀ ∈ Iio (0 : ℝ), Real.airyAi (x + u₀) ≠ 0 := by
     by_contra! hzero
@@ -245,7 +240,7 @@ theorem extendedAiryKernel_neg_of_lt (h : s < t) (x : ℝ) : extendedAiryKernel 
     exact (inv_pos.2 Real.pi_pos).ne hW
   rw [extendedAiryKernel_of_lt h]
   exact neg_neg_of_pos (setIntegral_integrand_self_pos isOpen_Iio hu₀ hne
-    (integrableOn_extendedAiryKernel_Iio h x x))
+    (integrableOn_exp_mul_airyAi_add_mul_airyAi_add_Iio h x x))
 
 /-- The extended Airy kernel is jointly continuous on `{s ≥ t}`. -/
 theorem continuousOn_extendedAiryKernel_of_le :

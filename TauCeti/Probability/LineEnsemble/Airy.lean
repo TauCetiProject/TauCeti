@@ -88,7 +88,7 @@ structure IsStationaryAiryLineEnsemble (P : Measure Ω) (A : Ω → C(ℕ × ℝ
 /-- The parabolic normalisation `R_i(t) = A_i(t) - t²` of a line ensemble `A`. When `A` is a
 stationary Airy line ensemble, `R` is the parabolic Airy line ensemble. -/
 def parabolicAiry (A : Ω → C(ℕ × ℝ, ℝ)) (ω : Ω) : C(ℕ × ℝ, ℝ) :=
-  A ω - ⟨fun p ↦ p.2 ^ 2, by fun_prop⟩
+  A ω - (⟨fun t ↦ t ^ 2, by fun_prop⟩ : C(ℝ, ℝ)).comp .snd
 
 omit [MeasurableSpace Ω] in
 @[simp]
@@ -120,23 +120,14 @@ omit [MeasurableSpace Ω] in
 @[simp]
 theorem isStrictlyOrdered_parabolicAiry_iff {ω : Ω} :
     (parabolicAiry A ω).IsStrictlyOrdered ↔ (A ω).IsStrictlyOrdered := by
-  rw [← ContinuousMap.isStrictlyOrdered_smul_add_comp_snd_iff (L := A ω) one_pos
-    ⟨fun t ↦ -t ^ 2, by fun_prop⟩]
-  congr! 1
-  ext p
-  simp [sub_eq_add_neg]
+  simp [parabolicAiry]
 
 omit [MeasurableSpace Ω] in
 /-- The rate-one normalisation is strictly ordered exactly when the ensemble is. -/
 @[simp]
 theorem isStrictlyOrdered_rateOneAiry_iff {ω : Ω} :
     (rateOneAiry A ω).IsStrictlyOrdered ↔ (A ω).IsStrictlyOrdered := by
-  rw [← isStrictlyOrdered_parabolicAiry_iff (A := A),
-    ← ContinuousMap.isStrictlyOrdered_smul_add_comp_snd_iff (L := parabolicAiry A ω)
-      (inv_pos.2 (Real.sqrt_pos.2 two_pos)) 0]
-  congr! 1
-  ext p
-  simp
+  simp [rateOneAiry]
 
 namespace IsStationaryAiryLineEnsemble
 
