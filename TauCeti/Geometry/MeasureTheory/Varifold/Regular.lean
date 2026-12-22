@@ -66,11 +66,13 @@ theorem singularSet_def (r : ℕ∞ω) (V : Measure (W × grassmannian ℝ E k))
     singularSet r V = singularLocus 𝓘(ℝ, E) r k ((weight V).support ∩ W) :=
   (rfl)
 
+@[simp]
 theorem mem_regularSet : x ∈ regularSet r V ↔ x ∈ (weight V).support ∧ x ∈ W ∧
     IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k (weight V).support x := by
   rw [regularSet, regularLocus_inter_of_isOpen W.isOpen, mem_inter_iff, mem_regularLocus,
     SetLike.mem_coe, and_assoc, and_comm (a := IsEmbeddedSubmanifoldAt _ _ _ _ _)]
 
+@[simp]
 theorem mem_singularSet : x ∈ singularSet r V ↔ x ∈ (weight V).support ∧ x ∈ W ∧
     ¬ IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k (weight V).support x := by
   rw [singularSet, singularLocus_inter_of_isOpen W.isOpen, mem_inter_iff, mem_singularLocus,
@@ -108,7 +110,7 @@ theorem isClosed_preimage_subtypeVal_singularSet (r : ℕ∞ω)
   convert (Measure.isClosed_support.singularLocus (I := 𝓘(ℝ, E)) (r := r) (k := k)
     (A := (weight V).support)).preimage (continuous_subtypeVal : Continuous ((↑) : W → E)) using 1
   ext y
-  simp [mem_singularSet]
+  simp
 
 @[simp]
 theorem regularSet_zero : regularSet r (0 : Measure (W × grassmannian ℝ E k)) = ∅ := by

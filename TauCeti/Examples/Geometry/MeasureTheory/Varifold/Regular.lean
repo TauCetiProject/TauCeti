@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Ray
 public import TauCeti.Geometry.MeasureTheory.Varifold.Current.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
 public import TauCeti.Geometry.MeasureTheory.Varifold.Regular
@@ -44,13 +45,7 @@ namespace TauCeti.Examples.VarifoldRegular
 
 section Lines
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ∞ω} {A C : Set E} {a b u x : E}
-
-/-- The line `ℝu`, `u ≠ 0`, has dimension one. -/
-private theorem rank_direction_span (hu : u ≠ 0) :
-    Module.rank ℝ (ℝ ∙ u).toAffineSubspace.direction = (1 : ℕ) := by
-  rw [Submodule.toAffineSubspace_direction, Nat.cast_one]
-  exact Module.rank_eq_one_iff_finrank_eq_one.2 (finrank_span_singleton hu)
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ∞ω} {a b : E}
 
 /-- The third direction `-(a + b)` of a triple junction does not vanish. -/
 private theorem neg_add_ne_zero_of_linearIndependent (hab : LinearIndependent ℝ ![a, b]) :
@@ -58,111 +53,6 @@ private theorem neg_add_ne_zero_of_linearIndependent (hab : LinearIndependent �
   intro h
   have h' : (1 : ℝ) • a + (1 : ℝ) • b = 0 := by simpa only [one_smul] using neg_eq_zero.1 h
   exact one_ne_zero (LinearIndependent.pair_iff.1 hab 1 1 h').1
-
-/-- A set that agrees with the line `ℝu` off a closed set `C` is a curve near the points of the line
-outside `C`. -/
-private theorem isEmbeddedSubmanifoldAt_of_forall_notMem (hu : u ≠ 0) (hC : IsClosed C)
-    (hA : ∀ y ∉ C, y ∈ A ↔ y ∈ ℝ ∙ u) (hx : x ∈ ℝ ∙ u) (hxC : x ∉ C) :
-    IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r 1 A x :=
-  (((ℝ ∙ u).toAffineSubspace.isEmbeddedSubmanifoldAt (rank_direction_span hu) r hx).congr <|
-    mem_of_superset (hC.isOpen_compl.mem_nhds hxC) fun y hy ↦ (hA y hy).symm)
-
-/-- A set that contains two half-lines from `0` in independent directions is not a curve near `0`,
-whatever the class `r ≥ 1`. -/
-private theorem not_isEmbeddedSubmanifoldAt_zero (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![a, b])
-    (ha : ∀ t : ℝ, 0 ≤ t → t • a ∈ A) (hb : ∀ t : ℝ, 0 ≤ t → t • b ∈ A) :
-    ¬ IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r 1 A 0 := by
-  intro h
-  have hc := h.card_le_of_linearIndependent hr (by simpa using ha 0 le_rfl) hab
-    (γ := fun i t ↦ t • ![a, b] i) (fun i ↦ zero_smul ℝ _)
-    (fun i ↦ by simpa using (hasDerivWithinAt_id (0 : ℝ) (Ioi 0)).smul_const (![a, b] i))
-    (fun i ↦ by
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      fin_cases i
-      · exact ha t (mem_Ioi.1 ht).le
-      · exact hb t (mem_Ioi.1 ht).le)
-  simp at hc
-
-/-- The half-line from `0` in the direction `u`. -/
-def ray (u : E) : Set E :=
-  (fun t : ℝ ↦ t • u) '' Ici 0
-
-theorem mem_ray : x ∈ ray u ↔ ∃ t : ℝ, 0 ≤ t ∧ t • u = x :=
-  Iff.rfl
-
-theorem isClosed_ray (hu : u ≠ 0) : IsClosed (ray u) :=
-  (isClosedEmbedding_smul_left hu).isClosedMap _ isClosed_Ici
-
-/-- **Two crossing lines** are singular exactly at the crossing point. -/
-theorem singularLocus_span_union_span (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![a, b]) :
-    singularLocus 𝓘(ℝ, E) r 1 ((ℝ ∙ a : Set E) ∪ (ℝ ∙ b)) = {0} := by
-  have ha : a ≠ 0 := hab.ne_zero 0
-  have hb : b ≠ 0 := hab.ne_zero 1
-  have hd {y : E} (hya : y ∈ ℝ ∙ a) (hyb : y ∈ ℝ ∙ b) : y = 0 := by
-    obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 hya
-    obtain ⟨t, ht⟩ := Submodule.mem_span_singleton.1 hyb
-    rw [(LinearIndependent.pair_iff.1 hab s (-t) (by rw [neg_smul, ht, add_neg_cancel])).1,
-      zero_smul]
-  refine Subset.antisymm (fun x hx ↦ ?_) (singleton_subset_iff.2 (mem_singularLocus.2
-    ⟨.inl (zero_mem _), not_isEmbeddedSubmanifoldAt_zero hr hab
-      (fun t _ ↦ .inl (Submodule.smul_mem _ t (Submodule.mem_span_singleton_self a)))
-      fun t _ ↦ .inr (Submodule.smul_mem _ t (Submodule.mem_span_singleton_self b))⟩))
-  obtain ⟨hxA, hxr⟩ := mem_singularLocus.1 hx
-  by_contra hx0
-  rcases hxA with hxa | hxb
-  · exact hxr (isEmbeddedSubmanifoldAt_of_forall_notMem ha
-      (Submodule.isClosed_of_finiteDimensional (ℝ ∙ b)) (fun y hy ↦ or_iff_left hy) hxa
-      fun hxb ↦ hx0 (hd hxa hxb))
-  · exact hxr (isEmbeddedSubmanifoldAt_of_forall_notMem hb
-      (Submodule.isClosed_of_finiteDimensional (ℝ ∙ a)) (fun y hy ↦ or_iff_right hy) hxb
-      fun hxa ↦ hx0 (hd hxa hxb))
-
-/-- **Finitely many half-lines** from `0` in pairwise different directions, two of them linearly
-independent, form a set that is singular exactly at `0`. -/
-theorem singularLocus_iUnion_ray {ι : Type*} [Finite ι] {u : ι → E} (hr : 1 ≤ r)
-    (hray : Pairwise fun i j ↦ ¬ SameRay ℝ (u i) (u j)) {i j : ι}
-    (hij : LinearIndependent ℝ ![u i, u j]) :
-    singularLocus 𝓘(ℝ, E) r 1 (⋃ i, ray (u i)) = {0} := by
-  have hne : i ≠ j := by
-    rintro rfl
-    exact zero_ne_one (hij.injective (a₁ := 0) (a₂ := 1) rfl)
-  -- Every vector is on the same ray as `0`, so none of the directions vanishes.
-  have hu (l : ι) : u l ≠ 0 := fun hl ↦ by
-    have : Nontrivial ι := ⟨i, j, hne⟩
-    obtain ⟨m, hm⟩ := exists_ne l
-    exact hray hm (hl ▸ SameRay.zero_right (u m))
-  have hmem (l : ι) (t : ℝ) (ht : 0 ≤ t) : t • u l ∈ ⋃ i, ray (u i) :=
-    mem_iUnion.2 ⟨l, t, ht, rfl⟩
-  refine Subset.antisymm (fun x hx ↦ ?_) (singleton_subset_iff.2 (mem_singularLocus.2
-    ⟨by simpa using hmem i 0 le_rfl, not_isEmbeddedSubmanifoldAt_zero hr hij (hmem i) (hmem j)⟩))
-  obtain ⟨hxA, hxr⟩ := mem_singularLocus.1 hx
-  by_contra hx0
-  obtain ⟨m, t, ht, rfl⟩ := mem_iUnion.1 hxA
-  have ht0 : 0 < t := (mem_Ici.1 ht).lt_of_ne fun h ↦ hx0 (by simp [← h])
-  -- The other half-lines and the opposite half-line form a closed set that misses the point.
-  refine hxr (isEmbeddedSubmanifoldAt_of_forall_notMem (hu m)
-    (C := (⋃ l ∈ {l | l ≠ m}, ray (u l)) ∪ (fun s : ℝ ↦ s • u m) '' Iic 0)
-    (((toFinite _).isClosed_biUnion fun l _ ↦ isClosed_ray (hu l)).union
-      ((isClosedEmbedding_smul_left (hu m)).isClosedMap _ isClosed_Iic)) (fun y hy ↦ ?_)
-    (Submodule.smul_mem _ t (Submodule.mem_span_singleton_self _)) ?_)
-  · rw [mem_union, not_or, mem_iUnion₂] at hy
-    constructor
-    · intro hyA
-      obtain ⟨l, hl⟩ := mem_iUnion.1 hyA
-      obtain rfl : l = m := by_contra fun hlm ↦ hy.1 ⟨l, hlm, hl⟩
-      obtain ⟨s, -, rfl⟩ := hl
-      exact Submodule.smul_mem _ s (Submodule.mem_span_singleton_self _)
-    · intro hyu
-      obtain ⟨s, rfl⟩ := Submodule.mem_span_singleton.1 hyu
-      exact hmem m s (le_of_not_ge fun hs ↦ hy.2 ⟨s, hs, rfl⟩)
-  · rintro (h | ⟨s, hs, hst⟩)
-    · obtain ⟨l, hl, s, hs, hst⟩ := mem_iUnion₂.1 h
-      refine hray hl ?_
-      have : u m = (t⁻¹ * s) • u l := by
-        rw [mul_smul, show s • u l = t • u m from hst, inv_smul_smul₀ ht0.ne']
-      rw [this]
-      exact SameRay.sameRay_nonneg_smul_right _ (mul_nonneg (inv_nonneg.2 ht) hs)
-    · exact ht0.not_ge ((smul_left_injective ℝ (hu m) hst) ▸ mem_Iic.1 hs)
 
 /-- **The triple junction**: the three half-lines from `0` in directions `a`, `b` and `-(a + b)`,
 for linearly independent `a` and `b`, form a set that is singular exactly at `0`. -/
@@ -208,7 +98,7 @@ theorem regularSet_smul_lineVarifold (hu : u ≠ 0) (P : grassmannian ℝ E 1) {
   ext x
   rw [regularSet_smul hc, mem_regularSet, support_weight_lineVarifold_zero]
   refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, mem_univ x, ?_⟩⟩
-  exact (ℝ ∙ u).toAffineSubspace.isEmbeddedSubmanifoldAt (rank_direction_span hu) r h
+  exact isEmbeddedSubmanifoldAt_span_singleton hu r h
 
 /-- **Two crossing lines**: the varifold of two lines through `0` with positive constant
 multiplicities `c` and `d` is singular exactly at `0`, for every class `r ≥ 1`. -/
@@ -221,33 +111,23 @@ theorem singularSet_crossingLines (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![
     inter_univ]
   exact singularLocus_span_union_span hr hab
 
-/-- The varifold of the half-line from `0` in the direction `u`, carrying the constant plane
-`P`. -/
-def rayVarifold (u : E) (P : grassmannian ℝ E 1) : Measure ((⊤ : Opens E) × grassmannian ℝ E 1) :=
-  (volume.restrict (Ioi (0 : ℝ))).map (lineVarifoldParam 0 u P)
-
-/-- The support of the weight of the varifold of a half-line is this half-line. -/
-theorem support_weight_rayVarifold (hu : u ≠ 0) (P : grassmannian ℝ E 1) :
-    (weight (rayVarifold u P)).support = ray u := by
-  have h : (fun t : ℝ ↦ (0 : E) + t • u) = fun t ↦ t • u := by simp
-  rw [rayVarifold, weight_map_lineVarifoldParam, h,
-    Measure.support_map_of_isInducing_of_isClosed_range _
-      (isClosedEmbedding_smul_left hu).isInducing (isClosedEmbedding_smul_left hu).isClosed_range,
-    Measure.support_restrict_of_isOpen _ isOpen_Ioi, closure_Ioi, ray]
+/-- The support of the weight of the varifold of the half-line from `0` in the direction `u` is this
+half-line. -/
+private theorem support_weight_rayVarifold_zero (u : E) (P : grassmannian ℝ E 1) :
+    (weight (rayVarifold 0 u P)).support = ray u := by
+  simp only [support_weight_rayVarifold, zero_add, ray_def]
 
 /-- **The triple junction**: the varifold of the three half-lines from `0` in directions `a`, `b`
 and `-(a + b)`, for linearly independent `a` and `b`, is singular exactly at `0`, for every class
 `r ≥ 1`. -/
 theorem singularSet_tripleJunction (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![a, b])
     (P : Fin 3 → grassmannian ℝ E 1) :
-    singularSet r (rayVarifold a (P 0) + rayVarifold b (P 1) + rayVarifold (-(a + b)) (P 2)) =
-      {0} := by
-  have hc : -(a + b) ≠ 0 := neg_add_ne_zero_of_linearIndependent hab
-  have ha : a ≠ 0 := hab.ne_zero 0
-  have hb : b ≠ 0 := hab.ne_zero 1
+    singularSet r
+      (rayVarifold 0 a (P 0) + rayVarifold 0 b (P 1) + rayVarifold 0 (-(a + b)) (P 2)) = {0} := by
   rw [singularSet_def, weight_add, weight_add, Measure.support_add, Measure.support_add,
-    support_weight_rayVarifold ha, support_weight_rayVarifold hb,
-    support_weight_rayVarifold hc, Opens.coe_top, inter_univ, ← singularLocus_tripleJunction hr hab]
+    support_weight_rayVarifold_zero, support_weight_rayVarifold_zero,
+    support_weight_rayVarifold_zero, Opens.coe_top, inter_univ,
+    ← singularLocus_tripleJunction hr hab]
   congr 1
   ext x
   simp [Fin.exists_fin_succ, or_assoc]
@@ -297,8 +177,7 @@ private theorem fst_eq_zero_and_isBigO_of_mem_powGraph {γ : ℝ → WithLp 2 (�
   refine ⟨hv, ?_⟩
   -- So the Taylor polynomial of order one of the height vanishes.
   have hT (s : ℝ) : taylorWithinEval (fun s ↦ (γ s).fst) 1 univ 0 s = 0 := by
-    rw [taylorWithinEval_succ, taylor_within_zero_eval, zero_add, iteratedDerivWithin_one,
-      derivWithin_univ, hy.deriv, hv, hy0, smul_zero, add_zero]
+    simp [taylorWithinEval_succ, hy.deriv, hv, hy0]
   have hC : ContDiffWithinAt ℝ ((1 : ℕ) + 1) (fun s ↦ (γ s).fst) univ 0 :=
     (((WithLp.fstL 2 ℝ ℝ ℝ).contDiff.contDiffAt.comp 0 hγ).of_le (by norm_num)).contDiffWithinAt
   simpa only [hT, sub_zero, nhdsWithin_univ, one_add_one_eq_two] using taylor_isBigO convex_univ hC

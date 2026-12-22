@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.LocallyFlat.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
 # Points at which a set is an embedded submanifold
@@ -15,8 +16,8 @@ Let `M` be a manifold modelled on `(E, H)` by `I : ModelWithCorners 𝕜 E H` an
 set. `TauCeti.IsEmbeddedSubmanifoldAt I r k A x` says that `A` is, near the point `x`, a `C^r`
 embedded `k`-dimensional submanifold of `M`: some chart of `M` at `x` with values in `E`, of class
 `C^r` in both directions, carries `A` onto a `k`-dimensional subspace of `E`
-(`TauCeti.IsSliceChart`). The condition is local, open in `x`, monotone in `r`, and invariant under
-`C^r` diffeomorphisms.
+(`TauCeti.IsSliceChart`). The condition is local, open in `x`, antitone in `r` (a `C^r'` submanifold
+is a `C^r` submanifold for `r ≤ r'`), and invariant under `C^r` diffeomorphisms.
 
 The points of `A` with this property form the **regular locus** `TauCeti.regularLocus I r k A`, the
 others the **singular locus** `TauCeti.singularLocus I r k A`. The regular locus is open in `A`
@@ -29,7 +30,8 @@ points for `r = 1` that are singular for `r = 2`.
 
 The image of a `C^r` embedding consists of regular points
 (`TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Embedding`). Tangent spaces, affine subspaces and
-graphs in normed spaces are in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace`.
+graphs in normed spaces are in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace`, crossing
+lines and half-lines in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Ray`.
 
 ## Main definitions
 
@@ -123,9 +125,9 @@ theorem isEmbeddedSubmanifoldAt_preimage_subtypeVal {U : Opens M} {x : U} :
     IsEmbeddedSubmanifoldAt I r k (Subtype.val ⁻¹' A : Set U) x ↔
       IsEmbeddedSubmanifoldAt I r k A x := by
   let ι : OpenPartialHomeomorph U M := U.openPartialHomeomorphSubtypeCoe ⟨x⟩
-  have hι : ContMDiffOn I I r ι.symm ι.target := fun y hy ↦
-    (ChartedSpace.liftPropWithinAt_subtypeVal_comp_iff (P := ContDiffWithinAtProp I I r) _ _ _).1 <|
-      contMDiffWithinAt_id.congr (fun z hz ↦ ι.right_inv hz) (ι.right_inv hy)
+  have hι : ContMDiffOn I I r ι.symm ι.target :=
+    (TauCeti.ContMDiffOn.subtypeVal_comp_iff U ι.symm ι.target).1 <|
+      contMDiffOn_id.congr fun y hy ↦ ι.right_inv hy
   have hxι : x ∈ ι.source := by simp [ι]
   constructor
   · rintro ⟨L, φ, hL, hx, hA, hφ, hφ'⟩

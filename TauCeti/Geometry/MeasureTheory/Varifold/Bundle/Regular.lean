@@ -79,10 +79,12 @@ theorem singularSet_def (r : ℕ∞ω) (V : Measure (grassmannBundle F E k)) :
     singularSet I r V = singularLocus I r k (weight V).support :=
   (rfl)
 
+@[simp]
 theorem mem_regularSet : x ∈ regularSet I r V ↔
     x ∈ (weight V).support ∧ IsEmbeddedSubmanifoldAt I r k (weight V).support x :=
   mem_regularLocus
 
+@[simp]
 theorem mem_singularSet : x ∈ singularSet I r V ↔
     x ∈ (weight V).support ∧ ¬ IsEmbeddedSubmanifoldAt I r k (weight V).support x :=
   mem_singularLocus

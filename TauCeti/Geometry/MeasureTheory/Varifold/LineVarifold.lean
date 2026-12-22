@@ -37,6 +37,8 @@ Hence no bound `|δV(X)| ≤ C sup |X|` holds for the fields supported in any cl
 * `Euclidean.lineVarifoldParam a u P`: the parametrization `t ↦ (a + t u, P)`.
 * `Euclidean.lineVarifold a u P`: the line `a + ℝu`, parametrized by Lebesgue measure, with the
   constant plane `P`.
+* `Euclidean.rayVarifold a u P`: the half-line `{a + t u | 0 ≤ t}`, parametrized by Lebesgue
+  measure, with the constant plane `P`.
 * `Euclidean.verticalLift a u w`: the line `a + ℝu` with the constant plane `span {w}`.
 
 ## Main results
@@ -44,6 +46,8 @@ Hence no bound `|δV(X)| ≤ C sup |X|` holds for the fields supported in any cl
 * `Euclidean.weight_lineVarifold`: the weight of `Euclidean.lineVarifold a u P` is Lebesgue
   measure transported by `t ↦ a + t u`.
 * `Euclidean.support_weight_lineVarifold`: the support of this weight is the line `a + ℝu`.
+* `Euclidean.support_weight_rayVarifold`: the support of the weight of `Euclidean.rayVarifold a u P`
+  is the half-line `{a + t u | 0 ≤ t}`.
 * `Euclidean.firstVariation_lineVarifold_apply`: `δV(X) = ∫ tr (P ∘ DX(a + t u)) dt`.
 * `Euclidean.firstVariation_verticalLift_verticalField`: `δV(X_n) = ∫ ψ(a + t u) dt`.
 * `Euclidean.not_exists_abs_firstVariation_verticalLift_le`: the vertical lift does not have
@@ -250,6 +254,40 @@ theorem firstVariation_lineVarifold_apply {a u : E} (hu : u ≠ 0) (P : grassman
   rw [firstVariation_apply,
     integral_lineVarifold a u P (integrable_tangentialDivergence X).aestronglyMeasurable]
   simp only [lineVarifoldParam_apply]
+
+/-! ### The half-line varifold -/
+
+/-- The varifold of the half-line `{a + t u | 0 ≤ t}`, parametrized by Lebesgue measure, carrying
+the constant plane `P` at every point. -/
+def rayVarifold (a u : E) (P : grassmannian ℝ E k) :
+    Measure ((⊤ : Opens E) × grassmannian ℝ E k) :=
+  ((volume : Measure ℝ).restrict (Ioi 0)).map (lineVarifoldParam a u P)
+
+omit [BorelSpace E] in
+/-- The defining formula of `Euclidean.rayVarifold`. -/
+theorem rayVarifold_def (a u : E) (P : grassmannian ℝ E k) :
+    rayVarifold a u P =
+      ((volume : Measure ℝ).restrict (Ioi 0)).map (lineVarifoldParam a u P) := by
+  rw [rayVarifold]
+
+/-- The weight of a half-line varifold is Lebesgue measure on `(0, ∞)` transported to the half-line,
+whatever the plane it carries. -/
+@[simp]
+theorem weight_rayVarifold (a u : E) (P : grassmannian ℝ E k) :
+    weight (rayVarifold a u P) =
+      ((volume : Measure ℝ).restrict (Ioi 0)).map fun t => a + t • u := by
+  rw [rayVarifold_def, weight_map_lineVarifoldParam]
+
+/-- The support of the weight of a half-line varifold is the closed half-line `{a + t u | 0 ≤ t}`,
+whatever the plane it carries. For `u = 0` this is the point `a`. -/
+theorem support_weight_rayVarifold (a u : E) (P : grassmannian ℝ E k) :
+    (weight (rayVarifold a u P)).support = (fun t : ℝ => a + t • u) '' Ici 0 := by
+  rw [weight_rayVarifold, Measure.support_map_eq_closure_image _ Measure.support_mem_ae
+    (by fun_prop), Measure.support_restrict_of_isOpen _ isOpen_Ioi, closure_Ioi]
+  refine IsClosed.closure_eq ?_
+  rcases eq_or_ne u 0 with rfl | hu
+  · simp [Set.nonempty_Ici.image_const]
+  · exact (TauCeti.isClosedEmbedding_add_smul_left a hu).isClosedMap _ isClosed_Ici
 
 /-- The *vertical lift* of the line `a + ℝu` along `w ≠ 0`: the line varifold carrying the
 constant plane `span {w}` at every point. -/

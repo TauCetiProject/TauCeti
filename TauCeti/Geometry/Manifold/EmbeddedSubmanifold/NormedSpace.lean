@@ -23,15 +23,16 @@ import TauCeti.Analysis.Calculus.TangentCone.Chart
 For a subset `A` of a normed space `E`, this file gives a necessary and two sufficient conditions
 for `A` to be a `C^r` embedded `k`-submanifold near `x` (`TauCeti.IsEmbeddedSubmanifoldAt`).
 
-* **Tangent space.** If `A` is a `C^r` embedded `k`-submanifold of a real normed space near
-  `x ∈ A`, with `1 ≤ r`, then the tangent cone `tangentConeAt ℝ A x` is a `k`-dimensional subspace,
+* **Tangent space.** If `A` is a `C^r` embedded `k`-submanifold near `x ∈ A`, with `1 ≤ r` and
+  complete scalars `𝕜`, then the tangent cone `tangentConeAt 𝕜 A x` is a `k`-dimensional subspace,
   and each of its vectors is the velocity of a `C^r` curve in `A`
-  (`TauCeti.IsEmbeddedSubmanifoldAt.exists_tangentSpace`). So `A` is not a submanifold at `x` if it
-  contains curves leaving `x` with more than `k` linearly independent velocities
-  (`TauCeti.IsEmbeddedSubmanifoldAt.card_le_of_linearIndependent`): a crossing point or a corner is
-  singular.
+  (`TauCeti.IsEmbeddedSubmanifoldAt.exists_tangentSpace`). So a subset `A` of a real normed space is
+  not a submanifold at `x` if it contains curves leaving `x` with more than `k` linearly independent
+  velocities (`TauCeti.IsEmbeddedSubmanifoldAt.card_le_of_linearIndependent`): a crossing point or a
+  corner is singular (`TauCeti.not_isEmbeddedSubmanifoldAt_one_of_linearIndependent`).
 * **Affine subspaces** are submanifolds near each of their points
-  (`AffineSubspace.isEmbeddedSubmanifoldAt`).
+  (`AffineSubspace.isEmbeddedSubmanifoldAt`), in particular lines
+  (`TauCeti.isEmbeddedSubmanifoldAt_span_singleton`).
 * **Graphs** `{(y, f y)} ⊆ F × G` of functions `f : F → G` of class `C^r` near `y` are `C^r`
   submanifolds near each point over `y` (`ContDiffOn.isEmbeddedSubmanifoldAt_graph`,
   `ContDiff.isEmbeddedSubmanifoldAt_graph`).
@@ -50,15 +51,16 @@ namespace TauCeti
 
 section Tangent
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ∞ω} {k : ℕ} {A : Set E} {x : E}
+variable {r : ℕ∞ω} {k : ℕ}
 
 /-- **The tangent space of a submanifold at a point.** If `A ⊆ E` is near `x ∈ A` a `C^r` embedded
 `k`-submanifold, `1 ≤ r`, then its tangent cone at `x` is a `k`-dimensional subspace `T` of `E`, and
 every `v ∈ T` is the velocity at `x` of a curve in `A` of class `C^r`. -/
-theorem IsEmbeddedSubmanifoldAt.exists_tangentSpace (h : IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r k A x)
-    (hr : 1 ≤ r) (hx : x ∈ A) :
-    ∃ T : Submodule ℝ E, Module.rank ℝ T = k ∧ (T : Set E) = tangentConeAt ℝ A x ∧
-      ∀ v ∈ T, ∃ γ : ℝ → E, γ 0 = x ∧ ContDiffAt ℝ r γ 0 ∧ HasDerivAt γ v 0 ∧
+theorem IsEmbeddedSubmanifoldAt.exists_tangentSpace {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {A : Set E} {x : E}
+    (h : IsEmbeddedSubmanifoldAt 𝓘(𝕜, E) r k A x) (hr : 1 ≤ r) (hx : x ∈ A) :
+    ∃ T : Submodule 𝕜 E, Module.rank 𝕜 T = k ∧ (T : Set E) = tangentConeAt 𝕜 A x ∧
+      ∀ v ∈ T, ∃ γ : 𝕜 → E, γ 0 = x ∧ ContDiffAt 𝕜 r γ 0 ∧ HasDerivAt γ v 0 ∧
         ∀ᶠ t in 𝓝 0, γ t ∈ A := by
   obtain ⟨L, φ, hL, hxφ, hA, hφ, hφ'⟩ := isEmbeddedSubmanifoldAt_iff.1 h
   rw [contMDiffOn_iff_contDiffOn] at hφ hφ'
@@ -67,29 +69,31 @@ theorem IsEmbeddedSubmanifoldAt.exists_tangentSpace (h : IsEmbeddedSubmanifoldAt
   obtain ⟨D, hD⟩ := φ.exists_hasFDerivAt_of_chart hxφ
     ((hφ.contDiffAt (φ.open_source.mem_nhds hxφ)).differentiableAt hr0)
     ((hφ'.contDiffAt (φ.open_target.mem_nhds hφx)).differentiableAt hr0)
-  have hD' : HasFDerivAt φ.symm (D.symm : E →L[ℝ] E) (φ x) :=
+  have hD' : HasFDerivAt φ.symm (D.symm : E →L[𝕜] E) (φ x) :=
     φ.hasFDerivAt_symm hφx (by rwa [φ.left_inv hxφ])
-  have : FiniteDimensional ℝ L := Module.rank_lt_aleph0_iff.1 (hL ▸ Cardinal.natCast_lt_aleph0)
-  refine ⟨L.comap (D : E →ₗ[ℝ] E), ?_, ?_, fun v hv ↦ ?_⟩
+  have : FiniteDimensional 𝕜 L := Module.rank_lt_aleph0_iff.1 (hL ▸ Cardinal.natCast_lt_aleph0)
+  refine ⟨L.comap (D : E →ₗ[𝕜] E), ?_, ?_, fun v hv ↦ ?_⟩
   · rw [← hL]
-    exact (congrArg (fun S : Submodule ℝ E ↦ Module.rank ℝ S)
+    exact (congrArg (fun S : Submodule 𝕜 E ↦ Module.rank 𝕜 S)
       (Submodule.comap_equiv_eq_map_symm D.toLinearEquiv L)).trans
         (rank_map_eq D.symm.injective L)
   · rw [hA.tangentConeAt_eq_preimage L.isClosed_of_finiteDimensional hxφ hx hD]
     exact Submodule.comap_coe _ _
   · -- The curve is the image under `φ⁻¹` of the line through `φ x` with velocity `D v`.
-    have hc : ContDiffAt ℝ r (fun t : ℝ ↦ φ x + t • D v) 0 := by fun_prop
-    have hd : HasDerivAt (fun t : ℝ ↦ φ x + t • D v) (D v) 0 := by
-      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (D v)).const_add (φ x)
-    have h0 : φ x + (0 : ℝ) • D v = φ x := by simp
-    have hT : φ x + (0 : ℝ) • D v ∈ φ.target := by rwa [h0]
+    have hc : ContDiffAt 𝕜 r (fun t : 𝕜 ↦ φ x + t • D v) 0 := by fun_prop
+    have hd : HasDerivAt (fun t : 𝕜 ↦ φ x + t • D v) (D v) 0 := by
+      simpa using ((hasDerivAt_id (0 : 𝕜)).smul_const (D v)).const_add (φ x)
+    have h0 : φ x + (0 : 𝕜) • D v = φ x := by simp
+    have hT : φ x + (0 : 𝕜) • D v ∈ φ.target := by rwa [h0]
     refine ⟨fun t ↦ φ.symm (φ x + t • D v), by simp [φ.left_inv hxφ], ?_, ?_, ?_⟩
-    · exact (hφ'.contDiffAt (φ.open_target.mem_nhds hT)).comp (0 : ℝ) hc
+    · exact (hφ'.contDiffAt (φ.open_target.mem_nhds hT)).comp (0 : 𝕜) hc
     · rw [← h0] at hD'
-      simpa [Function.comp_def] using hD'.comp_hasDerivAt (0 : ℝ) hd
+      simpa [Function.comp_def] using hD'.comp_hasDerivAt (0 : 𝕜) hd
     · filter_upwards [hc.continuousAt.preimage_mem_nhds (φ.open_target.mem_nhds hT)] with t ht
       rw [hA.mem_iff (φ.map_target ht), φ.right_inv ht]
       exact L.add_mem ((hA.mem_iff hxφ).1 hx) (L.smul_mem t (Submodule.mem_comap.1 hv))
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {A : Set E} {x : E}
 
 /-- If `A ⊆ E` is near `x ∈ A` a `C^r` embedded `k`-submanifold, `1 ≤ r`, then at most `k` curves in
 `A` can leave `x` with linearly independent velocities. -/
@@ -107,6 +111,22 @@ theorem IsEmbeddedSubmanifoldAt.card_le_of_linearIndependent {ι : Type*} [Finty
   rw [hT, Cardinal.mk_fintype, Cardinal.lift_natCast, Cardinal.lift_natCast] at hc
   exact_mod_cast hc
 
+/-- A set that contains two half-lines from `x` in linearly independent directions, near `x`, is not
+a curve near `x`, whatever the class `r ≥ 1`. -/
+theorem not_isEmbeddedSubmanifoldAt_one_of_linearIndependent {a b : E} (hr : 1 ≤ r) (hx : x ∈ A)
+    (hab : LinearIndependent ℝ ![a, b]) (ha : ∀ᶠ t : ℝ in 𝓝[>] 0, x + t • a ∈ A)
+    (hb : ∀ᶠ t : ℝ in 𝓝[>] 0, x + t • b ∈ A) : ¬ IsEmbeddedSubmanifoldAt 𝓘(ℝ, E) r 1 A x := by
+  intro h
+  have hc := h.card_le_of_linearIndependent hr hx hab
+    (γ := fun i t ↦ x + t • ![a, b] i) (fun i ↦ by simp)
+    (fun i ↦ by
+      simpa using ((hasDerivWithinAt_id (0 : ℝ) (Ioi 0)).smul_const (![a, b] i)).const_add x)
+    (fun i ↦ by
+      fin_cases i
+      · exact ha
+      · exact hb)
+  simp at hc
+
 end Tangent
 
 /-- An affine subspace whose direction has dimension `k` is a `C^r` embedded `k`-submanifold near
@@ -121,6 +141,14 @@ theorem _root_.AffineSubspace.isEmbeddedSubmanifoldAt {𝕜 E : Type*} [Nontrivi
   · exact (AffineSubspace.vsub_right_mem_direction_iff_mem hx y).symm
   · exact (contDiff_id.sub contDiff_const).contMDiff.contMDiffOn
   · exact (contDiff_id.add contDiff_const).contMDiff.contMDiffOn
+
+/-- The line `𝕜u`, `u ≠ 0`, is a `C^r` curve near each of its points. -/
+theorem isEmbeddedSubmanifoldAt_span_singleton {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {u x : E} (hu : u ≠ 0) (r : ℕ∞ω) (hx : x ∈ 𝕜 ∙ u) :
+    IsEmbeddedSubmanifoldAt 𝓘(𝕜, E) r 1 (𝕜 ∙ u : Set E) x := by
+  refine (𝕜 ∙ u).toAffineSubspace.isEmbeddedSubmanifoldAt ?_ r hx
+  rw [Submodule.toAffineSubspace_direction, Nat.cast_one]
+  exact Module.rank_eq_one_iff_finrank_eq_one.2 (finrank_span_singleton hu)
 
 section Linear
 

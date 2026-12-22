@@ -37,8 +37,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 open Manifold TauCeti
 
-/-- The image of a topological embedding `f` of a `k`-dimensional boundaryless manifold that is a
-`C^r` immersion at `x` is a `C^r` embedded `k`-submanifold near `f x`. -/
+/-- The image of a topological embedding `f` of a `k`-dimensional boundaryless manifold into a
+boundaryless manifold, which is a `C^r` immersion at `x`, is a `C^r` embedded `k`-submanifold near
+`f x`. -/
 theorem Topology.IsEmbedding.isEmbeddedSubmanifoldAt_range [I.Boundaryless] [J.Boundaryless]
     (hf : IsEmbedding f) (h : IsImmersionAtOfComplement F J I r f x)
     (hk : Module.rank 𝕜 E' = k) : IsEmbeddedSubmanifoldAt I r k (range f) (f x) := by
@@ -63,8 +64,8 @@ theorem Topology.IsEmbedding.isEmbeddedSubmanifoldAt_range [I.Boundaryless] [J.B
       have : (z, (0 : F)) = Φ y := h.equiv.injective hz
       simp [← this]
 
-/-- Every point of the image of a `C^r` embedding of a `k`-dimensional boundaryless manifold is a
-regular point of this image. -/
+/-- Every point of the image of a `C^r` embedding of a `k`-dimensional boundaryless manifold into a
+boundaryless manifold is a regular point of this image. -/
 theorem Manifold.IsSmoothEmbedding.regularLocus_range [I.Boundaryless] [J.Boundaryless]
     (hf : IsSmoothEmbedding J I r f) (hk : Module.rank 𝕜 E' = k) :
     regularLocus I r k (range f) = range f := by
