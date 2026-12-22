@@ -31,8 +31,8 @@ On a real inner product space, a differentiable function is `K`-smooth exactly w
 is `K`-Lipschitz. No convexity is needed, and the constant is the same in both directions.
 
 For a real function on a real Hilbert space, smoothness gives the quadratic upper and lower bounds
-in terms of the gradient, the sufficient decrease of a gradient step, and the bound
-`‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - m)` for a function bounded below by `m`.
+in terms of the gradient, the sufficient decrease of a step along a direction and of a gradient
+step, and the bound `‖∇ f x‖ ^ 2 ≤ 2 * K * (f x - m)` for a function bounded below by `m`.
 
 ## Main definitions
 
@@ -46,6 +46,8 @@ in terms of the gradient, the sufficient decrease of a gradient step, and the bo
   functions and continuous affine maps are `0`-smooth.
 * `ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two`: the quadratic form
   `x ↦ ⟪A x, x⟫ / 2` is `‖A‖₊`-smooth.
+* `TauCeti.lipschitzSmoothWith_mul_norm_sq_add`: the quadratic `a / 2 * ‖x‖ ^ 2 + c` is
+  `‖a‖₊`-smooth.
 * `TauCeti.LipschitzSmoothWith.of_lipschitzWith_fderiv`,
   `TauCeti.LipschitzSmoothWith.of_lipschitzWith_gradient`: a differentiable function with a
   `K`-Lipschitz derivative (or gradient) is `K`-smooth.
@@ -59,6 +61,10 @@ in terms of the gradient, the sufficient decrease of a gradient step, and the bo
 * `TauCeti.LipschitzSmoothWith.le_add_inner_gradient_add`,
   `TauCeti.LipschitzSmoothWith.add_inner_gradient_sub_le`: the two quadratic bounds
   `f x + ⟪∇ f x, y - x⟫ - K / 2 * ‖y - x‖ ^ 2 ≤ f y ≤ f x + ⟪∇ f x, y - x⟫ + K / 2 * ‖y - x‖ ^ 2`.
+* `TauCeti.LipschitzSmoothWith.apply_sub_smul_le`: the upper bound along a direction `d`,
+  `f (x - η • d) ≤ f x - η * ⟪∇ f x, d⟫ + K * η ^ 2 / 2 * ‖d‖ ^ 2` for every real `η`.
+* `TauCeti.LipschitzSmoothWith.apply_sub_smul_le_of_mul_norm_sq_le`: sufficient decrease along a
+  direction `d` with `p * ‖d‖ ^ 2 ≤ ⟪∇ f x, d⟫`, for `0 ≤ η` with `η * K ≤ p`.
 * `TauCeti.LipschitzSmoothWith.apply_sub_smul_gradient_le`: sufficient decrease,
   `f (x - η • ∇ f x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2` for every real `η`.
 * `TauCeti.LipschitzSmoothWith.norm_gradient_sq_le`: if `m ≤ f y` for all `y`, then
@@ -263,13 +269,34 @@ theorem LipschitzSmoothWith.add_inner_gradient_sub_le (hf : LipschitzSmoothWith 
     (x y : E) : f x + ⟪∇ f x, y - x⟫_ℝ - K / 2 * ‖y - x‖ ^ 2 ≤ f y := by
   linarith [(abs_le.1 (hf.abs_sub_sub_inner_gradient_le x y)).1]
 
+/-- **The quadratic upper bound along a direction.** For a `K`-smooth function, every direction
+`d` and every real step `η`,
+`f (x - η • d) ≤ f x - η * ⟪∇ f x, d⟫ + K * η ^ 2 / 2 * ‖d‖ ^ 2`. -/
+theorem LipschitzSmoothWith.apply_sub_smul_le (hf : LipschitzSmoothWith ℝ K f) (x d : E)
+    (η : ℝ) : f (x - η • d) ≤ f x - η * ⟪∇ f x, d⟫_ℝ + K * η ^ 2 / 2 * ‖d‖ ^ 2 := by
+  have h := hf.le_add_inner_gradient_add x (x - η • d)
+  simp only [sub_sub_cancel_left, inner_neg_right, real_inner_smul_right, norm_neg, norm_smul,
+    mul_pow, Real.norm_eq_abs, sq_abs] at h
+  linear_combination h
+
+/-- **Sufficient decrease along a direction.** Let `f` be `K`-smooth, `0 ≤ η` with `η * K ≤ p`,
+and let `d` be a direction with `p * ‖d‖ ^ 2 ≤ ⟪∇ f x, d⟫`. Then the step `x - η • d` satisfies
+`f (x - η • d) ≤ f x - η / 2 * ⟪∇ f x, d⟫`. -/
+theorem LipschitzSmoothWith.apply_sub_smul_le_of_mul_norm_sq_le (hf : LipschitzSmoothWith ℝ K f)
+    {p η : ℝ} (hη : 0 ≤ η) (hηK : η * K ≤ p) {x d : E} (hd : p * ‖d‖ ^ 2 ≤ ⟪∇ f x, d⟫_ℝ) :
+    f (x - η • d) ≤ f x - η / 2 * ⟪∇ f x, d⟫_ℝ := by
+  have h := hf.apply_sub_smul_le x d η
+  have h₁ : η * K * ‖d‖ ^ 2 ≤ p * ‖d‖ ^ 2 := mul_le_mul_of_nonneg_right hηK (sq_nonneg _)
+  have h₂ : 0 ≤ η / 2 * (⟪∇ f x, d⟫_ℝ - η * K * ‖d‖ ^ 2) :=
+    mul_nonneg (by positivity) (by linarith)
+  linarith
+
 /-- **Sufficient decrease.** For a `K`-smooth function and every real step `η`, the gradient
 step satisfies `f (x - η • ∇ f x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2`. -/
 theorem LipschitzSmoothWith.apply_sub_smul_gradient_le (hf : LipschitzSmoothWith ℝ K f) (x : E)
     (η : ℝ) : f (x - η • ∇ f x) ≤ f x - η * (1 - K * η / 2) * ‖∇ f x‖ ^ 2 := by
-  have h := hf.le_add_inner_gradient_add x (x - η • ∇ f x)
-  simp only [sub_sub_cancel_left, inner_neg_right, real_inner_smul_right,
-    real_inner_self_eq_norm_sq, norm_neg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] at h
+  have h := hf.apply_sub_smul_le x (∇ f x) η
+  rw [real_inner_self_eq_norm_sq] at h
   linear_combination h
 
 /-- **The gradient bound at a lower bound.** If a `K`-smooth function is bounded below by `m`,
@@ -317,3 +344,23 @@ theorem ContinuousLinearMap.lipschitzSmoothWith_inner_self_div_two {E : Type*}
   have h := TauCeti.norm_inner_le_mul_norm_sq_of_norm_le (𝕜 := ℝ) (A.le_opNorm (y - x))
   rw [hr, norm_div, Real.norm_ofNat, dist_eq_norm_sub', coe_nnNorm]
   linear_combination h / 2
+
+namespace TauCeti
+
+/-- The quadratic `a / 2 * ‖x‖ ^ 2 + c` is `‖a‖₊`-smooth on every real inner product space. -/
+theorem lipschitzSmoothWith_mul_norm_sq_add {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (a c : ℝ) :
+    LipschitzSmoothWith ℝ ‖a‖₊ fun x : E ↦ a / 2 * ‖x‖ ^ 2 + c := by
+  have hA : ‖a • ContinuousLinearMap.id ℝ E‖₊ ≤ ‖a‖₊ :=
+    (nnNorm_smul_le a _).trans <| mul_le_of_le_one_right (by positivity) <|
+      ContinuousLinearMap.nnNorm_id_le
+  have h := (((a • ContinuousLinearMap.id ℝ E).lipschitzSmoothWith_inner_self_div_two).mono
+    hA).add (lipschitzSmoothWith_const (𝕜 := ℝ) (F := E) c)
+  rw [add_zero] at h
+  convert h using 1
+  funext x
+  simp only [Pi.add_apply, smul_apply, ContinuousLinearMap.id_apply,
+    real_inner_smul_left, real_inner_self_eq_norm_sq]
+  ring
+
+end TauCeti

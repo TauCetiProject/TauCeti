@@ -16,10 +16,10 @@ a set of conditions. The generic extension `M[G]` is the extension
 `TauCeti.Forcing.PName.extension P.groundNames G` by the canonical ground-name domain: the
 valuations at `G` of the names coded in `M`, a substructure of the universe of sets. This file
 proves that `M[G]` satisfies the axioms of Extensionality, Empty Set, Pairing, Union, Infinity and
-Foundation, and constructs ground names for the empty set, unordered pairs, unions and an inductive
-set, with their valuation equations. None of the axioms needs `G` to be a filter, let alone
-generic over `M`, and Pairing and Union need of `M` only transitivity, the Separation schema, and
-Pairing or Union respectively.
+Foundation, and constructs ground names for the empty set, unordered and ordered pairs, unions and
+an inductive set, with their valuation equations. None of the axioms needs `G` to be a filter,
+let alone generic over `M`, and Pairing and Union need of `M` only transitivity, the Separation
+schema, and Pairing or Union respectively.
 
 * **Extensionality and Foundation.** The extension by a subname-closed family is transitive
   (`TauCeti.Forcing.PName.SubnameClosed.mem_extension_of_mem`), hence extensional, and the ground
@@ -28,9 +28,14 @@ Pairing or Union respectively.
 * **Empty Set.** The empty set is a name code whose name has empty valuation at every `G`
   (`TauCeti.Forcing.CodedPreorder.mk_val_decodeName_empty`).
 * **Pairing.** For ground names `σ` coded by `x` and `τ` coded by `y`, and a condition `q ∈ G`, the
-  set `{⟨x, q⟩, ⟨y, q⟩}` belongs to `M` by Separation and Pairing in `M`, and codes a ground name
-  with valuation exactly `{σ[G], τ[G]}`
-  (`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_insert_singleton`).
+  unordered pair code `{⟨x, q⟩, ⟨y, q⟩}` (`TauCeti.Forcing.upairCode`) belongs to `M` by
+  Separation and Pairing in `M`, and codes a ground name with valuation exactly `{σ[G], τ[G]}`
+  (`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_insert_singleton`). Kunen's
+  ordered pair name `op(σ, τ) = up(up(σ, σ), up(σ, τ))`, coded by `TauCeti.Forcing.pairCode`, has
+  valuation the Kuratowski ordered pair `⟨σ[G], τ[G]⟩`
+  (`TauCeti.Forcing.CodedPreorder.mk_val_decodeName_pairCode`); both codes have graphs definable
+  over a transitive `M` (`TauCeti.Forcing.definable_eq_upairCode`,
+  `TauCeti.Forcing.definable_eq_pairCode`).
 * **Union.** For a ground name `τ` coded by `x`, the set of the elements of the first entries of
   the pairs in `x` belongs to `M` by Separation and Union in `M`, and codes a ground name whose
   valuation contains the union of `τ[G]` for every `G`
@@ -66,6 +71,13 @@ valuation, and the extension `{∅}` satisfies neither.
   `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_sUnion`,
   `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_inductive`: the ground names for
   the empty set, pairs, unions and an inductive set, with their valuations.
+* `TauCeti.Forcing.upairCode`, `TauCeti.Forcing.pairCode`: the codes of the unordered and
+  ordered pair names; `TauCeti.Forcing.upairCode_mem`, `TauCeti.Forcing.pairCode_mem`,
+  `TauCeti.Forcing.definable_eq_upairCode`, `TauCeti.Forcing.definable_eq_pairCode`: they are
+  elements of a transitive set satisfying Separation and Pairing, and their graphs are definable
+  over a transitive set;
+  `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_upairCode`,
+  `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_pairCode`: their valuations.
 * `TauCeti.Forcing.CodedPreorder.sUnionCode`, `TauCeti.Forcing.CodedPreorder.sUnionCode_mem`,
   `TauCeti.Forcing.CodedPreorder.mk_val_decodeName_sUnionCode`: the code of Kunen's union name, an
   element of a transitive model of ZF containing the code it is built from, and its valuation.
@@ -74,9 +86,9 @@ valuation, and the extension `{∅}` satisfies neither.
 ## References
 
 * Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland (1980),
-  Chapter VII (the names `up(σ, τ)` of unordered pairs, the union name built from the domains of
-  the names in the domain of a name, and the verification of the axioms in `M[G]` from its
-  transitivity and from `M ⊆ M[G]`).
+  Chapter VII (the names `up(σ, τ)` of unordered pairs and `op(σ, τ)` of ordered pairs, the union
+  name built from the domains of the names in the domain of a name, and the verification of the
+  axioms in `M[G]` from its transitivity and from `M ⊆ M[G]`).
 * Thomas Jech, *Set Theory*, third millennium edition, Springer (2003), Chapter 14 (the proof of
   the Generic Model Theorem).
 -/
@@ -84,6 +96,115 @@ valuation, and the extension `{∅}` satisfies neither.
 public section
 
 universe u
+
+namespace TauCeti.Forcing
+
+open ZFSet FirstOrder Language
+
+/-! ### Pair codes -/
+
+/-- The *unordered pair code* of sets `a` and `b` relative to a set `o`, in practice a condition:
+the set `{⟨a, o⟩, ⟨b, o⟩}`. When `a` and `b` are name codes, it codes Kunen's name `up(σ, τ)` of
+the unordered pair of the names they code, whose valuation at a set of conditions containing `o`
+is the unordered pair of their valuations
+(`TauCeti.Forcing.CodedPreorder.mk_val_decodeName_upairCode`). -/
+noncomputable def upairCode (o a b : ZFSet.{u}) : ZFSet.{u} :=
+  {pair a o, pair b o}
+
+/-- The unordered pair code of `a` and `b` relative to `o` is `{⟨a, o⟩, ⟨b, o⟩}`. -/
+theorem upairCode_def (o a b : ZFSet.{u}) : upairCode o a b = {pair a o, pair b o} :=
+  (rfl)
+
+/-- The elements of the unordered pair code of `a` and `b` relative to `o` are `⟨a, o⟩` and
+`⟨b, o⟩`. -/
+@[simp]
+theorem mem_upairCode {o a b w : ZFSet.{u}} : w ∈ upairCode o a b ↔ w = pair a o ∨ w = pair b o :=
+  mem_pair
+
+/-- The *ordered pair code* of sets `a` and `b` relative to a set `o`, in practice a condition: the
+unordered pair code of the unordered pair codes of `a` with itself and of `a` with `b`. When `a`
+and `b` are name codes, it codes Kunen's name `op(σ, τ) = up(up(σ, σ), up(σ, τ))` of the ordered
+pair of the names they code, whose valuation at a set of conditions containing `o` is the
+Kuratowski ordered pair of their valuations
+(`TauCeti.Forcing.CodedPreorder.mk_val_decodeName_pairCode`). -/
+noncomputable def pairCode (o a b : ZFSet.{u}) : ZFSet.{u} :=
+  upairCode o (upairCode o a a) (upairCode o a b)
+
+/-- The ordered pair code of `a` and `b` relative to `o` is the unordered pair code of
+`upairCode o a a` and `upairCode o a b`. -/
+theorem pairCode_def (o a b : ZFSet.{u}) :
+    pairCode o a b = upairCode o (upairCode o a a) (upairCode o a b) :=
+  (rfl)
+
+section Ground
+
+variable {M o : ZFSet.{u}} (hM : M.IsTransitive)
+include hM
+
+section Definable
+
+variable {α : Type*}
+
+/-- In a transitive set `M`, the graph of the unordered pair code relative to an element `o` of
+`M` is definable over `M`. -/
+theorem definable_eq_upairCode (ho : o ∈ M) (i j k : α) :
+    (Set.univ : Set M).Definable Language.set
+      {v : α → M | (v k : ZFSet.{u}) = upairCode o (v i) (v j)} := by
+  -- The pairs `⟨a, o⟩` and `⟨b, o⟩` are elements of `M`, named by quantifiers.
+  convert Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (O : M) ↦
+      ∃ s t : M, (s : ZFSet.{u}) = pair (v i) O ∧ (t : ZFSet.{u}) = pair (v j) O ∧
+        (v k : ZFSet.{u}) = {(s : ZFSet.{u}), (t : ZFSet.{u})})
+    (Set.Definable.ofPred_exists (Set.Definable.ofPred_exists
+      ((hM.definable_eq_pair _ _ _ _).inter ((hM.definable_eq_pair _ _ _ _).inter
+        (hM.definable_eq_insert_singleton _ _ _ _))))) (Set.mem_univ ⟨o, ho⟩) using 1
+  ext v
+  simp only [Set.mem_ofPred_eq, upairCode_def]
+  refine ⟨fun h ↦ ?_, fun ⟨s, t, hs, ht, h⟩ ↦ by rw [h, hs, ht]⟩
+  have hk := h ▸ (v k).prop
+  exact ⟨⟨_, hM.mem_trans (mem_pair.2 (.inl rfl)) hk⟩, ⟨_, hM.mem_trans (mem_pair.2 (.inr rfl)) hk⟩,
+    rfl, rfl, h⟩
+
+/-- In a transitive set `M`, the graph of the ordered pair code relative to an element `o` of `M`
+is definable over `M`. -/
+theorem definable_eq_pairCode (ho : o ∈ M) (i j k : α) :
+    (Set.univ : Set M).Definable Language.set
+      {v : α → M | (v k : ZFSet.{u}) = pairCode o (v i) (v j)} := by
+  -- The two inner unordered pair codes are elements of `M`, named by quantifiers.
+  convert Set.Definable.ofPred_exists (L := Language.set) (p := fun (v : α → M) (s : M) ↦
+      ∃ t : M, (s : ZFSet.{u}) = upairCode o (v i) (v i) ∧
+        (t : ZFSet.{u}) = upairCode o (v i) (v j) ∧ (v k : ZFSet.{u}) = upairCode o s t)
+    (Set.Definable.ofPred_exists ((definable_eq_upairCode hM ho _ _ _).inter
+      ((definable_eq_upairCode hM ho _ _ _).inter (definable_eq_upairCode hM ho _ _ _)))) using 1
+  ext v
+  simp only [Set.mem_ofPred_eq, pairCode_def]
+  refine ⟨fun h ↦ ?_, fun ⟨s, t, hs, ht, h⟩ ↦ by rw [h, hs, ht]⟩
+  have hk := h ▸ (v k).prop
+  exact ⟨⟨_, hM.mem_of_pair_mem_left (hM.mem_trans (mem_upairCode.2 (.inl rfl)) hk)⟩,
+    ⟨_, hM.mem_of_pair_mem_left (hM.mem_trans (mem_upairCode.2 (.inr rfl)) hk)⟩, rfl, rfl, h⟩
+
+end Definable
+
+variable (hsep : ∀ n (φ : Language.set.Formula (Fin n ⊕ Fin 1)), M ⊨ set.separation φ)
+  (hP : M ⊨ set.pairing)
+include hsep hP
+
+/-- Over a transitive set `M` satisfying Separation and Pairing, the unordered pair code of two
+elements of `M` relative to an element of `M` is an element of `M`. -/
+theorem upairCode_mem (ho : o ∈ M) {a b : ZFSet.{u}} (ha : a ∈ M) (hb : b ∈ M) :
+    upairCode o a b ∈ M :=
+  hM.insert_singleton_mem_of_pairing hsep hP (hM.pair_mem_of_pairing hsep hP ha ho)
+    (hM.pair_mem_of_pairing hsep hP hb ho)
+
+/-- Over a transitive set `M` satisfying Separation and Pairing, the ordered pair code of two
+elements of `M` relative to an element of `M` is an element of `M`. -/
+theorem pairCode_mem (ho : o ∈ M) {a b : ZFSet.{u}} (ha : a ∈ M) (hb : b ∈ M) :
+    pairCode o a b ∈ M :=
+  upairCode_mem hM hsep hP ho (upairCode_mem hM hsep hP ho ha ha)
+    (upairCode_mem hM hsep hP ho ha hb)
+
+end Ground
+
+end TauCeti.Forcing
 
 namespace TauCeti.Forcing.CodedPreorder
 
@@ -116,6 +237,53 @@ theorem realize_emptySet_extension (h : (∅ : ZFSet.{u}) ∈ M) (G : Set P.Cond
   realize_emptySet_substructure
     ⟨_, PName.mem_extension_iff.2 ⟨_, decodeName_mem_groundNames h isNameCode_empty, rfl⟩⟩
 
+/-! ### Pair names -/
+
+section PairCode
+
+variable {o a b : ZFSet.{u}}
+
+/-- An unordered pair code of name codes, relative to a condition, is a name code. -/
+theorem isNameCode_upairCode (ho : o ∈ (P.carrier : ZFSet.{u})) (ha : P.IsNameCode a)
+    (hb : P.IsNameCode b) : P.IsNameCode (upairCode o a b) := by
+  refine isNameCode_iff.2 fun z hz ↦ ?_
+  rcases mem_upairCode.1 hz with rfl | rfl
+  exacts [⟨a, o, ho, rfl, ha⟩, ⟨b, o, ho, rfl, hb⟩]
+
+/-- An ordered pair code of name codes, relative to a condition, is a name code. -/
+theorem isNameCode_pairCode (ho : o ∈ (P.carrier : ZFSet.{u})) (ha : P.IsNameCode a)
+    (hb : P.IsNameCode b) : P.IsNameCode (pairCode o a b) :=
+  isNameCode_upairCode ho (isNameCode_upairCode ho ha ha) (isNameCode_upairCode ho ha hb)
+
+/-- **The valuation of an unordered pair name.** At a set of conditions containing the condition
+`q`, the name coded by the unordered pair code of `a` and `b` relative to `q` has as valuation the
+unordered pair of the valuations of the names coded by `a` and `b`. -/
+@[simp]
+theorem mk_val_decodeName_upairCode {q : P.Cond} (hq : q ∈ G) (a b : ZFSet.{u}) :
+    ZFSet.mk ((P.decodeName (upairCode q.val a b)).val G) =
+      {ZFSet.mk ((P.decodeName a).val G), ZFSet.mk ((P.decodeName b).val G)} := by
+  ext z
+  rw [mem_mk_val_decodeName_iff, mem_pair]
+  constructor
+  · rintro ⟨σ, r, -, hσ, rfl⟩
+    rcases mem_upairCode.1 hσ with h | h <;> obtain ⟨rfl, -⟩ := pair_inj.1 h
+    exacts [.inl rfl, .inr rfl]
+  · rintro (rfl | rfl)
+    exacts [⟨a, q, hq, mem_upairCode.2 (.inl rfl), rfl⟩,
+      ⟨b, q, hq, mem_upairCode.2 (.inr rfl), rfl⟩]
+
+/-- **The valuation of an ordered pair name.** At a set of conditions containing the condition `q`,
+the name coded by the ordered pair code of `a` and `b` relative to `q` has as valuation the
+Kuratowski ordered pair of the valuations of the names coded by `a` and `b`. -/
+@[simp]
+theorem mk_val_decodeName_pairCode {q : P.Cond} (hq : q ∈ G) (a b : ZFSet.{u}) :
+    ZFSet.mk ((P.decodeName (pairCode q.val a b)).val G) =
+      pair (ZFSet.mk ((P.decodeName a).val G)) (ZFSet.mk ((P.decodeName b).val G)) := by
+  rw [pairCode_def, mk_val_decodeName_upairCode hq, mk_val_decodeName_upairCode hq,
+    mk_val_decodeName_upairCode hq, pair_eq_singleton, pair]
+
+end PairCode
+
 section Separation
 
 variable (hM : M.IsTransitive)
@@ -124,29 +292,16 @@ include hM hsep
 
 /-- **The pair name.** Over a transitive set `M` satisfying Separation and Pairing, at a nonempty
 set `G` of conditions, the unordered pair of the valuations of two ground names is the valuation of
-a ground name: the name coded by `{⟨x, q⟩, ⟨y, q⟩}`, for codes `x` and `y` of the two names and a
-condition `q ∈ G`. -/
+a ground name: the name coded by the unordered pair code `{⟨x, q⟩, ⟨y, q⟩}`, for codes `x` and `y`
+of the two names and a condition `q ∈ G`. -/
 theorem exists_mem_groundNames_mk_val_eq_insert_singleton (hP : M ⊨ set.pairing)
     (hσ : σ ∈ P.groundNames) (hτ : τ ∈ P.groundNames) (hG : G.Nonempty) :
     ∃ ρ ∈ P.groundNames, ZFSet.mk (ρ.val G) = {ZFSet.mk (σ.val G), ZFSet.mk (τ.val G)} := by
   obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hσ
   obtain ⟨y, hyM, hy, rfl⟩ := mem_groundNames_iff.1 hτ
   obtain ⟨q, hq⟩ := hG
-  have hqM := q.val_mem hM
-  refine ⟨P.decodeName {pair x q.val, pair y q.val}, decodeName_mem_groundNames
-    (hM.insert_singleton_mem_of_pairing hsep hP (hM.pair_mem_of_pairing hsep hP hxM hqM)
-      (hM.pair_mem_of_pairing hsep hP hyM hqM)) ?_, ?_⟩
-  · refine isNameCode_iff.2 fun z hz ↦ ?_
-    rcases mem_pair.1 hz with rfl | rfl
-    exacts [⟨x, q.val, q.mem_carrier, rfl, hx⟩, ⟨y, q.val, q.mem_carrier, rfl, hy⟩]
-  · ext z
-    rw [mem_mk_val_decodeName_iff, mem_pair]
-    constructor
-    · rintro ⟨σ, r, -, hσ, rfl⟩
-      rcases mem_pair.1 hσ with h | h <;> obtain ⟨rfl, -⟩ := pair_inj.1 h
-      exacts [.inl rfl, .inr rfl]
-    · rintro (rfl | rfl)
-      exacts [⟨x, q, hq, mem_pair.2 (.inl rfl), rfl⟩, ⟨y, q, hq, mem_pair.2 (.inr rfl), rfl⟩]
+  exact ⟨_, decodeName_mem_groundNames (upairCode_mem hM hsep hP (q.val_mem hM) hxM hyM)
+    (isNameCode_upairCode q.mem_carrier hx hy), mk_val_decodeName_upairCode hq x y⟩
 
 /-- **A union name.** Over a transitive set `M` satisfying Separation and Union, at any set `G` of
 conditions, the union of the valuation of a ground name `τ` is contained in the valuation of a

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Linkage
-public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
+public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
 
 /-!
 # Strong linkage at a root of unity

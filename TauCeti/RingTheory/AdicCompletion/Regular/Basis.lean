@@ -172,5 +172,6 @@ theorem Module.free_quotSMulTop_iff_free_of_isHausdorff (R M : Type*) [CommRing 
   refine Module.Free.of_basis (Module.Basis.mk (b.linearIndependent_lift v hv rfl reg) ?_)
   apply Submodule.le_of_map_mkQ_le_map_mkQ_of_le_jacobson Module.Finite.fg_top
     ((Ideal.span_singleton_le_iff_mem _).mpr hr)
-  rw [Submodule.map_mkQ_span_eq_restrictScalars_span (J := I) hv, b.span_eq]
+  have hcomp : (I • (⊤ : Submodule R M)).mkQ ∘ v = b := funext hv
+  rw [Submodule.map_mkQ_span_eq_restrictScalars_span, ← Set.range_comp, hcomp, b.span_eq]
   exact le_top
