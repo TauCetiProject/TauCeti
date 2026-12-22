@@ -21,14 +21,14 @@ for every nonreal `z`,
 
 `m_{ν ⊞ σ}(z) = m_ν(z - c + t m_{ν ⊞ σ}(z))`.
 
-For `c = 0` this says that `m_{ν ⊞ σ}(z)` solves the Pastur equation `m = m_ν(z + t m)`
-(`TauCeti.Probability.IsPasturSolution`). Since that equation has exactly one solution in the
-upper half-plane, its solution is the resolvent transform of `ν ⊞ σ`, and a finite measure whose
-resolvent transform solves the Pastur equation at every point of the upper half-plane is `ν ⊞ σ`.
-This is what identifies the limit in Pastur's theorem on deformed Wigner matrices: for
-deterministic Hermitian matrices `Dₙ` with limiting spectral law `ν` and Wigner matrices `Hₙ`,
-once the resolvent transforms of the spectral measures of `Dₙ + √t Hₙ` are shown to tend to the
-solution of the Pastur equation, their limiting spectral law is `ν ⊞ σ`.
+For `c = 0`, writing `σ₀ = semicircleReal 0 t`, this says that `m_{ν ⊞ σ₀}(z)` solves the
+Pastur equation `m = m_ν(z + t m)` (`TauCeti.Probability.IsPasturSolution`). Since that equation
+has exactly one solution in the upper half-plane, its solution is the resolvent transform of
+`ν ⊞ σ₀`, and a finite measure whose resolvent transform solves the Pastur equation at every point
+of the upper half-plane is `ν ⊞ σ₀`. This is what identifies the limit in Pastur's theorem on
+deformed Wigner matrices: for deterministic Hermitian matrices `Dₙ` with limiting spectral law `ν`
+and Wigner matrices `Hₙ`, once the resolvent transforms of the spectral measures of `Dₙ + √t Hₙ`
+are shown to tend to the solution of the Pastur equation, their limiting spectral law is `ν ⊞ σ₀`.
 
 The proof compares R-transforms. Near infinity the Cauchy transform `G = -m_{ν ⊞ σ}` is inverted
 by `w ↦ w⁻¹ + R_{ν ⊞ σ}(w)`, and `R_{ν ⊞ σ}(w) = R_ν(w) + c + t w` near `0`, so
