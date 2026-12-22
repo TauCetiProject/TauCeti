@@ -105,8 +105,12 @@ private theorem apply_closedPoint_eq_of_comp_eq {X W Z Γ : Scheme.{u}} [IsReduc
     (hcomm : fst ≫ q = snd ≫ p) {γ : Γ} (hγ : coheight (snd γ) = 1)
     {t : Spec (W.presheaf.stalk (snd γ)) ⟶ Z} (ht : t ≫ q = W.fromSpecStalk (snd γ) ≫ p) :
     t (closedPoint (W.presheaf.stalk (snd γ))) = fst γ := by
-  obtain ⟨ℓ, hℓ, hℓγ⟩ :=
-    snd.exists_comp_eq_fromSpecStalk_of_mem_isoLocus (snd.mem_isoLocus_of_coheight_eq_one hγ)
+  let ℓ := snd.liftOfRangeSubsetIsoLocus (W.fromSpecStalk (snd γ)) (by
+    rw [Scheme.range_fromSpecStalk]
+    exact fun _ h ↦ h.mem_open snd.isoLocus.isOpen (snd.mem_isoLocus_of_coheight_eq_one hγ))
+  have hℓ : ℓ ≫ snd = W.fromSpecStalk (snd γ) := snd.liftOfRangeSubsetIsoLocus_comp _ _
+  have hℓγ : ℓ (closedPoint _) = γ :=
+    snd.liftOfRangeSubsetIsoLocus_apply_eq _ Scheme.fromSpecStalk_closedPoint.symm
   have : IsDominant ((ℓ ≫ fst) ≫ q) := by
     rw [Category.assoc, hcomm, reassoc_of% hℓ]; infer_instance
   have htℓ : ℓ ≫ fst = t :=

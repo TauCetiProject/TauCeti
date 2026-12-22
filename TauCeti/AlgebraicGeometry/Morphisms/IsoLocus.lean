@@ -62,9 +62,6 @@ open neighbourhood of that point.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_mem_isoLocus` and
   `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_mem_isoLocus`: over the iso locus, `f` induces
   isomorphisms of stalks and is quasi-finite.
-* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecStalk_of_mem_isoLocus`: over the iso locus,
-  the canonical morphism from the spectrum of a local ring lifts through `f` with prescribed
-  closed point.
 * `AlgebraicGeometry.Scheme.Hom.coheight_apply_of_mem_isoLocus`: over the iso locus, `f`
   preserves the coheight of points.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_of_mem_isoLocus`: a morphism to an irreducible scheme
@@ -343,16 +340,6 @@ theorem liftOfRangeSubsetIsoLocus_apply_eq (f : X ⟶ Y) {B : Scheme.{u}} {j : B
   refine f.injOn_preimage_isoLocus ?_ ?_ (hb.trans hx.symm)
   · rw [Set.mem_preimage, hb]; exact hj ⟨b, rfl⟩
   · rw [Set.mem_preimage, hx]; exact hj ⟨b, rfl⟩
-
-/-- **Local rings over the iso locus lift.** If `f` is an isomorphism near `f x`, the canonical
-morphism `Spec 𝒪_{Y,f x} ⟶ Y` lifts through `f` to a morphism sending the closed point to `x`. -/
-theorem exists_comp_eq_fromSpecStalk_of_mem_isoLocus (f : X ⟶ Y) {x : X}
-    (hx : f x ∈ f.isoLocus) : ∃ ℓ : Spec (Y.presheaf.stalk (f x)) ⟶ X,
-      ℓ ≫ f = Y.fromSpecStalk (f x) ∧ ℓ (IsLocalRing.closedPoint _) = x := by
-  let ℓ := f.liftOfRangeSubsetIsoLocus (Y.fromSpecStalk (f x))
-    (by rw [Scheme.range_fromSpecStalk]; exact fun _ h ↦ h.mem_open f.isoLocus.isOpen hx)
-  exact ⟨ℓ, f.liftOfRangeSubsetIsoLocus_comp _ _,
-    f.liftOfRangeSubsetIsoLocus_apply_eq _ Scheme.fromSpecStalk_closedPoint.symm⟩
 
 /-- A point lying over the iso locus has the same coheight as its image: the stalk map there is
 an isomorphism, and the coheight of a point is the Krull dimension of its local ring. -/
