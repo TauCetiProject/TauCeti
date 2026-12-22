@@ -262,7 +262,7 @@ theorem normalizedQuotientComplexπ_comp_desc :
   simp [normalizedQuotientComplexDesc, ← ModuleCat.ofHom_comp]
 
 /-- In each degree the descended chain map is the map induced on the quotient. -/
-@[reassoc (attr := simp)]
+@[simp]
 theorem normalizedQuotientComplexDesc_f (n : ℕ) :
     (G.normalizedQuotientComplexDesc ψ hψ).f n = (G.normalizedQuotientComplexXIso n).hom ≫
       ModuleCat.ofHom ((G.degenerateChains n).liftQ (ψ.f n).hom (hψ n)) :=
