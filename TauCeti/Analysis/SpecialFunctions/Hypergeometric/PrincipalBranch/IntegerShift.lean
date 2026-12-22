@@ -12,7 +12,7 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # Reduction of integer shifts of the Gauss function
 
-`Complex.exists_polynomial_regularizedGaussHypergeometric_intShift` expresses every integer
+`Complex.exists_mvPolynomial_regularizedGaussHypergeometric_add_intCast` expresses every integer
 shift in terms of the original regularized function and its neighbour with first parameter
 raised by one. The coefficients and the common denominator are integral polynomials in
 `a, b, c, z`. Keeping the denominator on the left makes the identity valid even where the
@@ -141,7 +141,7 @@ private theorem reduces_third (l m : ℤ) : ∀ k : ℤ, Reduces k l m := by
 /-- Every integer shift of the regularized Gauss function reduces to the original function
 and its first upper neighbour after clearing a nonzero polynomial denominator (DLMF §15.5(ii)).
 The polynomials are independent of the evaluation point. The denominator may vanish there. -/
-public theorem exists_polynomial_regularizedGaussHypergeometric_intShift (k l m : ℤ) :
+public theorem exists_mvPolynomial_regularizedGaussHypergeometric_add_intCast (k l m : ℤ) :
     ∃ A B D : MvPolynomial (Fin 4) ℤ, D ≠ 0 ∧ ∀ a b c z : ℂ,
       eval₂Hom (Int.castRingHom ℂ) ![a, b, c, z] D * 𝐅 (a + k) (b + l) (c + m) z =
         eval₂Hom (Int.castRingHom ℂ) ![a, b, c, z] A * 𝐅 a b c z +
