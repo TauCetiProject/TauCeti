@@ -43,20 +43,6 @@ open CategoryTheory Limits MorphismProperty TopologicalSpace TauCeti.AlgebraicGe
 
 namespace AlgebraicGeometry.Scheme.Hom
 
-/-- A morphism `j` of étale `Y`-schemes which becomes an open immersion along universal
-homeomorphisms `s` and `s'` is an open immersion. -/
-private theorem isOpenImmersion_of_isUniversalHomeomorphism {W W' D D' Y : Scheme.{u}}
-    (s : W ⟶ D) (s' : W' ⟶ D') (i : W ⟶ W') (j : D ⟶ D') (d' : D' ⟶ Y)
-    [IsUniversalHomeomorphism s] [IsUniversalHomeomorphism s'] [IsOpenImmersion i]
-    [AlgebraicGeometry.Etale d'] (hj : AlgebraicGeometry.Etale (j ≫ d')) (h : s ≫ j = i ≫ s') :
-    IsOpenImmersion j := by
-  have : UniversallyInjective (s ≫ j) := by
-    rw [h]
-    exact MorphismProperty.comp_mem @UniversallyInjective _ _ inferInstance inferInstance
-  have : UniversallyInjective j := .of_comp_surjective s _
-  have : AlgebraicGeometry.Etale j := .of_comp _ d'
-  exact .of_etale_of_universallyInjective _
-
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
 /-- An étale `X`-scheme `V` is a base change along `f` of an étale `Y`-scheme iff there is a
@@ -65,43 +51,30 @@ theorem mem_essImage_smallEtaleBaseChange_iff (V : X.Etale) :
     f.smallEtaleBaseChange.essImage V ↔
       ∃ (U : Scheme.{u}) (u : U ⟶ Y) (g : V.left ⟶ U),
         AlgebraicGeometry.Etale u ∧ IsPullback g V.hom u f := by
-  refine ⟨fun ⟨U, ⟨e⟩⟩ ↦ ⟨U.left, U.hom, e.inv.left ≫ pullback.fst U.hom f, U.prop, ?_⟩,
-    fun ⟨U, u, g, hu, h⟩ ↦ ⟨Etale.mk u, ⟨MorphismProperty.Over.isoMk h.isoPullback.symm
-      h.isoPullback_inv_snd⟩⟩⟩
+  refine ⟨fun ⟨U, ⟨e⟩⟩ ↦ ?_, fun ⟨U, u, g, hu, h⟩ ↦
+    ⟨Etale.mk u, ⟨MorphismProperty.Over.isoMk h.isoPullback.symm h.isoPullback_inv_snd⟩⟩⟩
   let i : V.left ≅ pullback U.hom f :=
     (Etale.forget X ⋙ CategoryTheory.Over.forget X).mapIso e.symm
   have hi : i.hom ≫ pullback.snd U.hom f = V.hom := MorphismProperty.Over.w e.inv
-  exact .of_iso_pullback ⟨(Category.assoc _ _ _).trans
-    ((congrArg (i.hom ≫ ·) pullback.condition).trans ((reassoc_of% hi) f))⟩ i rfl hi
+  exact ⟨U.left, U.hom, i.hom ≫ pullback.fst U.hom f, U.prop, .of_iso_pullback
+    ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ i rfl hi⟩
+
+/-- Two maps `i : W ⟶ U ×_Y X` and `i' : W' ⟶ U' ×_Y X` compatible with the base change `m` of
+`k : U ⟶ U'` have compatible projections to `U` and `U'`. -/
+private theorem comp_fst_comp_eq_of_comp_eq {f : X ⟶ Y} {W W' U U' : Scheme.{u}} {u : U ⟶ Y}
+    {u' : U' ⟶ Y} {i : W ⟶ pullback u f} {i' : W' ⟶ pullback u' f} {j : W ⟶ W'} {k : U ⟶ U'}
+    {m : pullback u f ⟶ pullback u' f} (h₁ : j ≫ i' = i ≫ m)
+    (h₂ : m ≫ pullback.fst u' f = pullback.fst u f ≫ k) :
+    (i ≫ pullback.fst u f) ≫ k = j ≫ i' ≫ pullback.fst u' f := by
+  rw [Category.assoc, ← h₂, reassoc_of% h₁]
+
+/-- A map `i : W ⟶ U ×_Y X` over `X` lies over `Y` after projecting to `U`. -/
+private theorem comp_fst_comp_eq_of_comp_snd_eq {f : X ⟶ Y} {W U : Scheme.{u}} {u : U ⟶ Y}
+    {i : W ⟶ pullback u f} {w : W ⟶ X} (h : i ≫ pullback.snd u f = w) :
+    (i ≫ pullback.fst u f) ≫ u = w ≫ f := by
+  rw [Category.assoc, pullback.condition, reassoc_of% h]
 
 variable [IsUniversalHomeomorphism f]
-
-/-- Let `f` and `g : V ⟶ U` be universal homeomorphisms in a commutative square
-`g ≫ u = v ≫ f` with `u` and `v` étale. Then the square is cartesian. -/
-theorem isPullback_of_isUniversalHomeomorphism {V U : Scheme.{u}} (v : V ⟶ X) (u : U ⟶ Y)
-    (g : V ⟶ U) (h : g ≫ u = v ≫ f) [AlgebraicGeometry.Etale v] [AlgebraicGeometry.Etale u]
-    [IsUniversalHomeomorphism g] : IsPullback g v u f := by
-  -- `V` and `U ×_Y X` are étale over `X`, and universally homeomorphic to `U`
-  let k : V ⟶ pullback u f := pullback.lift g v h
-  have hk₁ : k ≫ pullback.fst u f = g := pullback.lift_fst _ _ _
-  have hk₂ : k ≫ pullback.snd u f = v := pullback.lift_snd _ _ _
-  have : AlgebraicGeometry.Etale k :=
-    have : AlgebraicGeometry.Etale (k ≫ pullback.snd u f) := hk₂ ▸ inferInstance
-    .of_comp k (pullback.snd u f)
-  have hg₀ : UniversallyInjective g := inferInstance
-  have hg' : ∀ (K : Type u) [Field K],
-      Function.Injective fun a : Spec (.of K) ⟶ V ↦ a ≫ g :=
-    ((tfae_universallyInjective g).out 1 2).mp hg₀
-  have hk : ∀ (K : Type u) [Field K],
-      Function.Injective fun a : Spec (.of K) ⟶ V ↦ a ≫ k := fun K _ a b hab ↦
-    hg' K (by simpa only [Category.assoc, hk₁] using congrArg (· ≫ pullback.fst u f) hab)
-  have : UniversallyInjective k := ((tfae_universallyInjective k).out 1 2).mpr hk
-  have : Surjective k := ⟨fun z ↦ by
-    obtain ⟨v, hv⟩ := g.surjective (pullback.fst u f z)
-    refine ⟨v, (IsUniversalHomeomorphism.isHomeomorph (pullback.fst u f)).injective ?_⟩
-    rw [← Scheme.Hom.comp_apply, hk₁, hv]⟩
-  have : IsIso k := isIso_of_etale_of_universallyInjective_of_surjective k
-  exact .of_iso_pullback ⟨h⟩ (asIso k) hk₁ hk₂
 
 /-- **Being a base change along a universal homeomorphism is local.** Let `f : X ⟶ Y` be a universal
 homeomorphism and `V` an étale `X`-scheme. If the opens `W` of `V` which are base changes along `f`
@@ -119,7 +92,8 @@ theorem mem_essImage_smallEtaleBaseChange_of_isBasis (V : X.Etale)
       map_id W := MorphismProperty.Over.Hom.ext (V.left.homOfLE_rfl _)
       map_comp h k := MorphismProperty.Over.Hom.ext
         (V.left.homOfLE_homOfLE (leOfHom h) (leOfHom k)).symm }
-  let L : Subtype P ⥤ Y.Etale := Functor.essImage.liftFunctor G f.smallEtaleBaseChange fun W ↦ W.property
+  let L : Subtype P ⥤ Y.Etale :=
+    Functor.essImage.liftFunctor G f.smallEtaleBaseChange fun W ↦ W.property
   let e : L ⋙ f.smallEtaleBaseChange ≅ G := Functor.essImage.liftFunctorCompIso _ _ _
   let D : Subtype P ⥤ Scheme.{u} := L ⋙ Etale.forget Y ⋙ CategoryTheory.Over.forget Y
   let i (W : Subtype P) : W.val.toScheme ⟶ pullback (L.obj W).hom f := (e.inv.app W).left
@@ -136,8 +110,7 @@ theorem mem_essImage_smallEtaleBaseChange_of_isBasis (V : X.Etale)
       congrArg (·.left) (e.inv.naturality h)
     have h₂ : (f.smallEtaleBaseChange.map (L.map h)).left ≫ pullback.fst (L.obj W').hom f =
         pullback.fst (L.obj W).hom f ≫ D.map h := f.smallEtaleBaseChange_map_left_fst (L.map h)
-    calc s W ≫ D.map h = i W ≫ pullback.fst (L.obj W).hom f ≫ D.map h := Category.assoc _ _ _
-      _ = _ := (congrArg (i W ≫ ·) h₂.symm).trans ((reassoc_of% h₁) _).symm
+    exact comp_fst_comp_eq_of_comp_eq h₁ h₂
   let d : D ⟶ (Functor.const _).obj Y :=
     { app W := (L.obj W).hom
       naturality W W' h := (MorphismProperty.Over.w (L.map h)).trans (Category.comp_id _).symm }
@@ -145,12 +118,14 @@ theorem mem_essImage_smallEtaleBaseChange_of_isBasis (V : X.Etale)
   have hd (W : Subtype P) : s W ≫ d.app W = W.val.ι ≫ V.hom ≫ f := by
     have h₁ : i W ≫ pullback.snd (L.obj W).hom f = W.val.ι ≫ V.hom :=
       MorphismProperty.Over.w (e.inv.app W)
-    calc s W ≫ d.app W = i W ≫ pullback.fst (L.obj W).hom f ≫ (L.obj W).hom := Category.assoc _ _ _
-      _ = _ := (congrArg (i W ≫ ·) pullback.condition).trans
-        ((reassoc_of% h₁) f)
+    exact (comp_fst_comp_eq_of_comp_snd_eq h₁).trans (Category.assoc _ _ _)
   have hDmap {W W' : Subtype P} (h : W ⟶ W') : IsOpenImmersion (D.map h) := by
-    exact isOpenImmersion_of_isUniversalHomeomorphism (s W) (s W') _ (D.map h) (d.app W')
-      ((d.naturality h).trans (Category.comp_id _) ▸ hd' W) (hs h)
+    have : UniversallyInjective (s W ≫ D.map h) := by
+      rw [hs h]
+      exact MorphismProperty.comp_mem @UniversallyInjective _ (s W') inferInstance
+        (hs' W').universallyInjective
+    have : AlgebraicGeometry.Etale (D.map h ≫ d.app W') := by simpa using hd' W
+    exact .of_etale_of_universallyInjective_comp (s W) (D.map h) (d.app W')
   obtain ⟨U, u, g, hu, hg, hgu⟩ :=
     exists_isUniversalHomeomorphism_of_basis D s (V.hom ≫ f) hV hs d hd
   have : AlgebraicGeometry.Etale (V.hom : V.left ⟶ X) := V.prop

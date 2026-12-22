@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.CharP.Frobenius.Flat
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.RingHom.Flat
 
 /-!
@@ -33,8 +34,6 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 
 ## Main results
 
-* `IsPRadical.pow_mem_of_finite`: finitely many elements of a `p`-radical extension have
-  `p ^ n`-th powers in the base for a common exponent `n`.
 * `PerfectRing.lift_surjective`: the lift of `j : K →+* M` along a `p`-radical map to a perfect
   ring is surjective when every element of `M` has a `p ^ n`-th power in the image of `j`; for
   instance, the perfection of a surjective ring map is surjective.
@@ -63,22 +62,6 @@ the perfection of a regular ring of characteristic `p` is flat over it, by Kunz'
 public section
 
 open Module
-
-section IsPRadical
-
-variable {K L : Type*} [CommSemiring K] [CommSemiring L] (i : K →+* L) (p : ℕ) [IsPRadical i p]
-
-/-- In a `p`-radical extension `i : K →+* L`, every finite family of elements of `L` has
-`p ^ n`-th powers in the image of `K` for a common exponent `n`. -/
-theorem IsPRadical.pow_mem_of_finite {ι : Type*} [Finite ι] (z : ι → L) :
-    ∃ (n : ℕ) (y : ι → K), ∀ j, i (y j) = z j ^ p ^ n := by
-  cases nonempty_fintype ι
-  choose n y hy using fun j ↦ IsPRadical.pow_mem i p (z j)
-  refine ⟨Finset.univ.sup n, fun j ↦ y j ^ p ^ (Finset.univ.sup n - n j), fun j ↦ ?_⟩
-  rw [map_pow, hy, ← pow_mul, ← pow_add,
-    Nat.add_sub_cancel' (Finset.le_sup (Finset.mem_univ j))]
-
-end IsPRadical
 
 section Lift
 

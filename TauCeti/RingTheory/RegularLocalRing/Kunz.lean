@@ -21,7 +21,7 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Flat.ProjectiveDimension
 import TauCeti.RingTheory.LocalRing.CoefficientField
 import TauCeti.RingTheory.MvPowerSeries.Basic
-import TauCeti.RingTheory.Perfect.IsPRadical
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 import TauCeti.RingTheory.Perfect.PerfectClosure
 import TauCeti.RingTheory.Perfect.Projective.Dimension
 import TauCeti.RingTheory.RegularLocalRing.Descent

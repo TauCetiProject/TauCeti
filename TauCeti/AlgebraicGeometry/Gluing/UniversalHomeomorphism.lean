@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
-public import Mathlib.AlgebraicGeometry.Cover.Directed
 public import Mathlib.AlgebraicGeometry.Gluing
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+import TauCeti.AlgebraicGeometry.Cover.Directed
 
 /-!
 # Gluing the targets of universal homeomorphisms
@@ -39,30 +39,6 @@ section Gluing
 variable {V : Scheme.{u}} {P : V.Opens → Prop} (D : Subtype P ⥤ Scheme.{u})
   (s : ∀ W : Subtype P, W.val.toScheme ⟶ D.obj W)
 
-/-- The open cover of `V` by the members of a basis. -/
-private noncomputable def basisCover (hP : Opens.IsBasis {W : V.Opens | P W}) : V.OpenCover where
-  I₀ := Subtype P
-  X W := W.val
-  f W := W.val.ι
-  mem₀ := by
-    rw [Scheme.presieve₀_mem_precoverage_iff]
-    refine ⟨fun x ↦ ?_, inferInstance⟩
-    obtain ⟨W, hW, hx, -⟩ := Opens.isBasis_iff_nbhd.mp hP (Opens.mem_top x)
-    exact ⟨⟨W, hW⟩, by simpa using hx⟩
-
-private instance basisCoverPreorder (hP : Opens.IsBasis {W : V.Opens | P W}) :
-    Preorder (basisCover hP).I₀ := inferInstanceAs (Preorder (Subtype P))
-
-private noncomputable instance basisCoverLocallyDirected
-    (hP : Opens.IsBasis {W : V.Opens | P W}) : (basisCover hP).LocallyDirected :=
-  .ofIsBasisOpensRange (fun {W W'} ↦ by
-      simp only [basisCover, Scheme.Opens.opensRange_ι]
-      exact Subtype.coe_le_coe.symm) (by
-    convert hP
-    ext W
-    simp only [basisCover, Scheme.Opens.opensRange_ι]
-    exact Subtype.range_coe ▸ Iff.rfl)
-
 variable [∀ W, IsUniversalHomeomorphism (s W)]
   [∀ {W W' : Subtype P} (h : W ⟶ W'), IsOpenImmersion (D.map h)]
 
@@ -91,7 +67,8 @@ private theorem isLocallyDirected_of_basis (hP : Opens.IsBasis {W : V.Opens | P 
     obtain ⟨xi, rfl⟩ := (s i).surjective xi
     obtain ⟨xj, rfl⟩ := (s j).surjective xj
     have hx : i.val.ι xi = j.val.ι xj := by
-      have h' : D.map hi (s i xi) = D.map hj (s j xj) := h
+      have h' : D.map hi (s i xi) = D.map hj (s j xj) := by
+        simpa only [Functor.comp_map, Scheme.forget_map, TypeCat.ofHom_apply] using h
       rw [map_apply_of_naturality D s hs hi xi (V.homOfLE (leOfHom hi) xi)
           (by rw [← Scheme.Hom.comp_apply, V.homOfLE_ι]),
         map_apply_of_naturality D s hs hj xj (V.homOfLE (leOfHom hj) xj)
@@ -125,9 +102,9 @@ private theorem isUniversalHomeomorphism_pullback_snd_colimit_ι
     suffices hv : v ∈ W.val by
       let w : W.val.toScheme := ⟨v, hv⟩
       exact ⟨w, (pullback.fst g (colimit.ι D W)).injective
-        (show pullback.fst g (colimit.ι D W) (k w) = v by rw [← Scheme.Hom.comp_apply, hk]; rfl)⟩
+        (by rw [← Scheme.Hom.comp_apply, hk, Scheme.Opens.ι_apply])⟩
     obtain ⟨W', v', hv'⟩ : ∃ (W' : Subtype P) (v' : W'.val.toScheme), W'.val.ι v' = v :=
-      ⟨(basisCover hP).idx v, (basisCover hP).covers v⟩
+      ⟨(Scheme.openCoverOfIsBasis hP).idx v, (Scheme.openCoverOfIsBasis hP).covers v⟩
     have h : colimit.ι D W' (s W' v') = colimit.ι D W (pullback.snd g (colimit.ι D W) z) := by
       rw [← Scheme.Hom.comp_apply, ← hg, Scheme.Hom.comp_apply, hv', ← Scheme.Hom.comp_apply,
         ← Scheme.Hom.comp_apply, pullback.condition]
@@ -154,17 +131,20 @@ theorem exists_isUniversalHomeomorphism_of_basis {Y : Scheme.{u}} (q : V ⟶ Y)
     ∃ (U : Scheme.{u}) (u : U ⟶ Y) (g : V ⟶ U),
       Etale u ∧ IsUniversalHomeomorphism g ∧ g ≫ u = q := by
   have hD := isLocallyDirected_of_basis D s hP hs
-  let 𝒰 := basisCover hP
+  let 𝒰 := Scheme.openCoverOfIsBasis hP
   let 𝒱 : (colimit D).OpenCover := Scheme.IsLocallyDirected.openCover D
-  have htrans {W W' : Subtype P} (h : W ⟶ W') : 𝒰.trans h = V.homOfLE (leOfHom h) :=
-    (cancel_mono W'.val.ι).mp ((𝒰.trans_map h).trans (V.homOfLE_ι _).symm)
+  have hc {W W' : Subtype P} (h : W ⟶ W') :
+      V.homOfLE (leOfHom h) ≫ s W' ≫ colimit.ι D W' = s W ≫ colimit.ι D W := by
+    rw [← reassoc_of% hs h, colimit.w]
   let g : V ⟶ colimit D := 𝒰.glueMorphismsOfLocallyDirected (fun W ↦ s W ≫ colimit.ι D W)
-    fun {W W'} h ↦ (congrArg (· ≫ s W' ≫ colimit.ι D W') (htrans h)).trans
-      ((reassoc_of% (hs h).symm) _ |>.trans (congrArg (s W ≫ ·) (colimit.w D h)))
+    fun {W W'} h ↦ by
+      rw [Scheme.openCoverOfIsBasis_trans]
+      exact hc h
   have hg (W : Subtype P) : W.val.ι ≫ g = s W ≫ colimit.ι D W :=
     𝒰.map_glueMorphismsOfLocallyDirected _ _ W
   refine ⟨colimit D, colimit.desc D ⟨Y, d⟩, g, ?_, ?_, ?_⟩
-  · have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  · -- Instance search does not unify `@Etale` with the ring-map property defining it.
+    have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
     refine (IsZariskiLocalAtSource.iff_of_openCover (P := @Etale) 𝒱).mpr fun W ↦ ?_
     have : 𝒱.f W ≫ colimit.desc D ⟨Y, d⟩ = d.app W := colimit.ι_desc _ _
     rw [this]
@@ -172,9 +152,9 @@ theorem exists_isUniversalHomeomorphism_of_basis {Y : Scheme.{u}} (q : V ⟶ Y)
   · refine IsZariskiLocalAtTarget.of_openCover (P := @IsUniversalHomeomorphism) 𝒱
       fun (W : Subtype P) ↦ ?_
     exact isUniversalHomeomorphism_pullback_snd_colimit_ι D s hP hs g hg W
-  · refine 𝒰.hom_ext _ _ fun W ↦ ?_
-    exact (reassoc_of% hg W) _ |>.trans
-      ((congrArg (s W ≫ ·) (colimit.ι_desc _ _)).trans (hd W))
+  · have h (W : Subtype P) : W.val.ι ≫ g ≫ colimit.desc D ⟨Y, d⟩ = W.val.ι ≫ q := by
+      rw [reassoc_of% hg W, colimit.ι_desc, hd W]
+    exact 𝒰.hom_ext _ _ h
 
 end Gluing
 

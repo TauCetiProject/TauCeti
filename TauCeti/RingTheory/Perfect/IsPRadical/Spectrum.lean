@@ -21,7 +21,8 @@ bijective and the residue field extensions are purely inseparable, for instance 
 `Spec B → Spec A` is a universal homeomorphism, then `φ` is `p`-radical (Mathlib's `IsPRadical`):
 every `b : B` has some power `b ^ p ^ n` in the image of `A`, and the kernel of `φ` is nil. This is
 the converse, in characteristic `p`, of the fact that a `p`-radical map induces a universal
-homeomorphism of spectra (Stacks, Tag 0CNF). There is no finiteness assumption.
+homeomorphism of spectra (Stacks, Tag 0CNF), whose topological part is
+`IsPRadical.isHomeomorph_comap`. There is no finiteness assumption.
 
 The proof fixes `b` and replaces `B` by the finite `A`-algebra `A[b]`. Say that an ideal `I` of `A`
 is *good* if some `b ^ p ^ n` lies in `A` modulo `I B`. Then:

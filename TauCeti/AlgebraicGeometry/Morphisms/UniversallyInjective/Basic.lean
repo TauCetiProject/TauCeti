@@ -24,6 +24,7 @@ criterion for universal injectivity (Stacks, Lemma 29.10.2 (01S4)) with arrows r
 
 * `AlgebraicGeometry.UniversallyInjective.of_comp_surjective`: universal injectivity descends
   along a surjection; the instance of `MorphismProperty.HasOfPrecompProperty` records this.
+* `AlgebraicGeometry.UniversallyInjective.of_comp`: if `f ≫ g` is universally injective, so is `f`.
 * `AlgebraicGeometry.UniversallyInjective.of_injective_of_isIso_residueFieldMap`: an injective
   morphism with trivial residue field extensions is universally injective.
 * `AlgebraicGeometry.UniversallyInjective.SpecMap_iff`: the field-valued criterion for
@@ -58,6 +59,14 @@ theorem UniversallyInjective.of_comp_surjective {X Y Z : Scheme.{u}} (f : X ⟶ 
 /-- Universal injectivity descends along surjections (`UniversallyInjective.of_comp_surjective`). -/
 instance : MorphismProperty.HasOfPrecompProperty @UniversallyInjective @Surjective.{u} where
   of_precomp f g _ (_ : UniversallyInjective (f ≫ g)) := .of_comp_surjective f g
+
+/-- If `f ≫ g` is universally injective, then so is `f`. -/
+theorem UniversallyInjective.of_comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    [UniversallyInjective (f ≫ g)] : UniversallyInjective f := by
+  have h := (tfae_universallyInjective f).out 1 2
+  have h' := (tfae_universallyInjective (f ≫ g)).out 1 2
+  exact h.mpr fun K _ a b hab ↦ h'.mp ‹_› K <| by
+    simpa only [Category.assoc] using congrArg (· ≫ g) hab
 
 /-- An injective morphism inducing isomorphisms of residue fields is universally injective. -/
 theorem UniversallyInjective.of_injective_of_isIso_residueFieldMap {X Y : Scheme.{u}} (f : X ⟶ Y)

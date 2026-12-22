@@ -7,7 +7,9 @@ module
 
 public import Mathlib.FieldTheory.IsPerfectClosure
 public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.Noetherian.Defs
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 
 /-!
 # Factoring powers of Frobenius through `p`-radical ring maps
@@ -22,7 +24,7 @@ powers of Frobenius, without finiteness assumptions on `φ`.
 
 The map `g` is first defined on a polynomial ring over `ℤ` surjecting onto `S`; the finitely many
 relations are sent to elements of the kernel of `φ`, which is nil, so a further power of Frobenius
-kills them.
+kills them (`RingHom.exists_ker_le_ker_iterateFrobenius_comp`).
 -/
 
 public section
@@ -31,7 +33,7 @@ namespace TauCeti
 
 /-- If a ring map `g` out of a Noetherian ring sends the kernel of `π` to nilpotent elements, then
 the kernel of `π` is killed by `g` followed by a power of Frobenius. -/
-private theorem exists_ker_le_ker_iterateFrobenius_comp {P S A : Type*} [CommRing P]
+theorem _root_.RingHom.exists_ker_le_ker_iterateFrobenius_comp {P S A : Type*} [CommRing P]
     [IsNoetherianRing P] [CommRing S] [CommRing A] {p : ℕ} [hp : Fact p.Prime] [ExpChar A p]
     (π : P →+* S) (g : P →+* A) (h : ∀ x ∈ RingHom.ker π, g x ∈ nilradical A) :
     ∃ m : ℕ, RingHom.ker π ≤ RingHom.ker ((iterateFrobenius A p m).comp g) := by
@@ -70,20 +72,17 @@ theorem _root_.IsPRadical.exists_ringHom_comp_eq_pow {A B : Type*} [CommRing A] 
   have : Algebra.FiniteType ℤ S := S.fg_iff_finiteType.mp hS
   obtain ⟨d, π, hπ⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp this
   -- a common exponent for the generators
-  choose e a ha using fun i ↦ IsPRadical.pow_mem φ p (π (.X i) : B)
-  let N := ∑ i, e i
-  let g₀ : MvPolynomial (Fin d) ℤ →+* A :=
-    MvPolynomial.eval₂Hom (Int.castRingHom A) fun i ↦ a i ^ p ^ (N - e i)
+  obtain ⟨N, a, ha⟩ := IsPRadical.pow_mem_of_finite φ p fun i ↦ (π (.X i) : B)
+  let g₀ : MvPolynomial (Fin d) ℤ →+* A := MvPolynomial.eval₂Hom (Int.castRingHom A) a
   have hg₀ (P) : φ (g₀ P) = (π P : B) ^ p ^ N := by
     have : φ.comp g₀ = ((iterateFrobenius B p N).comp S.val.toRingHom).comp π.toRingHom := by
       ext i
       · simp
-      · have : e i ≤ N := Finset.single_le_sum (fun _ _ ↦ Nat.zero_le _) (Finset.mem_univ i)
-        simp [g₀, ha, iterateFrobenius_def, ← pow_mul, ← pow_add, Nat.add_sub_cancel' this]
+      · simp [g₀, ha, iterateFrobenius_def]
     exact congr($this P)
   -- the finitely many relations are killed by a further power of Frobenius
-  obtain ⟨m, hm⟩ := exists_ker_le_ker_iterateFrobenius_comp (p := p) π.toRingHom g₀ fun P hP ↦
-    pNilradical_le_nilradical <| IsPRadical.ker_le φ p <| show φ (g₀ P) = 0 by
+  obtain ⟨m, hm⟩ := RingHom.exists_ker_le_ker_iterateFrobenius_comp (p := p) π.toRingHom g₀
+    fun P hP ↦ pNilradical_le_nilradical <| IsPRadical.ker_le φ p <| show φ (g₀ P) = 0 by
       rw [hg₀, show π P = 0 from hP, ZeroMemClass.coe_zero, zero_pow (pow_pos hp.out.pos N).ne']
   refine ⟨N + m, RingHom.liftOfSurjective π.toRingHom hπ ⟨_, hm⟩, fun s ↦ ?_⟩
   obtain ⟨P, rfl⟩ := hπ s

@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsPerfectClosure
 public import TauCeti.AlgebraicGeometry.Sites.Etale.TopologicalInvariance.Gluing
 import Mathlib.RingTheory.Smooth.NoetherianDescent
 import TauCeti.AlgebraicGeometry.Frobenius.Etale
-import TauCeti.RingTheory.Perfect.FrobeniusLift
-import TauCeti.RingTheory.Perfect.UniversalHomeomorphism
+import TauCeti.AlgebraicGeometry.Pullback.SpecMap
+import TauCeti.RingTheory.Perfect.IsPRadical.FrobeniusLift
 
 /-!
 # Topological invariance of the small étale site in characteristic `p`
@@ -53,45 +52,6 @@ open _root_.AlgebraicGeometry
 
 variable (p : ℕ) [Fact p.Prime]
 
-/-- **Universal homeomorphisms in characteristic `p` are `p`-radical** (Stacks, Tag 0CNF). If
-`p = 0` in `R` and `Spec S ⟶ Spec R` is a universal homeomorphism, then every element of `S` has
-some `p ^ n`-th power in the image of `R`, and the kernel of `R ⟶ S` is nil. -/
-theorem IsUniversalHomeomorphism.isPRadical {R S : CommRingCat.{u}} (φ : R ⟶ S)
-    [IsUniversalHomeomorphism (Spec.map φ)] (hR : (p : R) = 0) : IsPRadical φ.hom p := by
-  obtain ⟨hint, hφ, -⟩ := (IsUniversalHomeomorphism.SpecMap_iff φ).mp ‹_›
-  exact .of_bijective_comap_of_injective_comp φ.hom p hR hint
-    (IsUniversalHomeomorphism.isHomeomorph (Spec.map φ)).bijective hφ
-
-/-- If `V` is affine over `Spec B` and `Γ(V, ⊤) ≅ B ⊗[B₀] C₀` as `B`-algebras, then `V` is the base
-change of `Spec C₀` along `Spec B ⟶ Spec B₀`. -/
-private theorem exists_isPullback_specMap_algebraMap {B₀ B C₀ : Type u} [CommRing B₀] [CommRing B]
-    [CommRing C₀] [Algebra B₀ B] [Algebra B₀ C₀] {V : Scheme.{u}} [IsAffine V]
-    (v : V ⟶ Spec (.of B)) [Algebra B Γ(V, ⊤)]
-    (halg : algebraMap B Γ(V, ⊤) = ((Scheme.ΓSpecIso (.of B)).inv ≫ v.appTop).hom)
-    (e : Γ(V, ⊤) ≃ₐ[B] B ⊗[B₀] C₀) :
-    ∃ top : V ⟶ Spec (.of C₀), IsPullback top v
-      (Spec.map (CommRingCat.ofHom (algebraMap B₀ C₀)))
-      (Spec.map (CommRingCat.ofHom (algebraMap B₀ B))) := by
-  have hv : V.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap B Γ(V, ⊤))) = v := by
-    rw [halg]
-    change V.isoSpec.hom ≫ Spec.map ((Scheme.ΓSpecIso (.of B)).inv ≫ v.appTop) = v
-    rw [Spec.map_comp, Scheme.isoSpec_hom_naturality_assoc, Scheme.isoSpec_Spec_hom,
-      ← Spec.map_comp, Iso.inv_hom_id, Spec.map_id, Category.comp_id]
-  let i : V ≅ Spec (.of (B ⊗[B₀] C₀)) :=
-    V.isoSpec ≪≫ Scheme.Spec.mapIso e.symm.toRingEquiv.toCommRingCatIso.op
-  have hi : i.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap B (B ⊗[B₀] C₀))) = v := by
-    refine Eq.trans ?_ hv
-    change (V.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom e.symm.toRingEquiv.toRingHom)) ≫ _ = _
-    rw [Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
-    congr 3
-    exact RingHom.ext e.symm.commutes
-  have h := isPullback_SpecMap_of_isPushout _ _ _ _
-    (CommRingCat.isPushout_tensorProduct B₀ B C₀).flip
-  have hi' : IsPullback i.hom v
-      (Spec.map (CommRingCat.ofHom (algebraMap B (B ⊗[B₀] C₀)))) (𝟙 _) :=
-    .of_horiz_isIso ⟨by rw [hi, Category.comp_id]⟩
-  exact ⟨_, by simpa only [Category.id_comp] using hi'.paste_horiz h⟩
-
 /-- For a `p`-radical ring map `φ : A →+* B` with `p = 0` in `A`, every affine étale `B`-scheme is
 the base change of an étale `A`-scheme. It is the base change of an étale scheme `C₀` over a
 finitely generated subring `B₀` of `B`, on which some power of Frobenius factors through `A`; since
@@ -109,7 +69,7 @@ private theorem exists_etale_isPullback_specMap {A B : Type u} [CommRing A] [Com
   let ι : Spec (.of B) ⟶ Spec (.of B₀) := Spec.map (CommRingCat.ofHom (algebraMap B₀ B))
   let c : Spec (.of C₀) ⟶ Spec (.of B₀) := Spec.map (CommRingCat.ofHom (algebraMap B₀ C₀))
   have hc : Etale c := etale_specAlgebraMap (R := B₀) (A := C₀)
-  obtain ⟨top, h₁⟩ := exists_isPullback_specMap_algebraMap v rfl e
+  obtain ⟨top, h₁⟩ := exists_isPullback_of_algEquiv_tensorProduct v rfl e
   have hB : (p : B) = 0 := by simpa using congrArg φ hA
   have hB₀p : (p : Γ(Spec (.of B₀), ⊤)) = 0 := by
     have : (p : B₀) = 0 := Subtype.val_injective (by simpa using hB)
