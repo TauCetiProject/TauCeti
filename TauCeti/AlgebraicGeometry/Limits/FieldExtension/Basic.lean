@@ -166,6 +166,14 @@ noncomputable def finiteSubextensionSpecToBase :
     -- The inclusion of intermediate fields commutes with the structure maps from `K`.
     rfl
 
+/-- The component of `finiteSubextensionSpecToBase` at `E` is `Spec E ⟶ Spec K`, transported
+along the identification of the stage of the diagram with `E`. -/
+@[simp]
+theorem finiteSubextensionSpecToBase_app (E : (FiniteSubextension K L)ᵒᵖ) :
+    (finiteSubextensionSpecToBase K L).app E =
+      Spec.map (CommRingCat.ofHom (algebraMap K E.unop.val) ≫
+        eqToHom (finiteSubextensionDiagram_obj K L E.unop).symm) := (rfl)
+
 /-- The diagram of spectra of the finite intermediate fields `E` of `L / K`, as schemes over `S`
 through `Spec E ⟶ Spec K ⟶ S`. -/
 noncomputable abbrev finiteSubextensionSpecOverDiagram :
@@ -183,7 +191,7 @@ theorem finiteSubextensionSpecOverDiagram_obj_hom (E : (FiniteSubextension K L)�
 noncomputable def finiteSubextensionSpecOverDiagramObjIso (E : FiniteSubextension K L) :
     (finiteSubextensionSpecOverDiagram K L g).obj (op E) ≅ Over.mk (Spec.algebraMap K E.val ≫ g) :=
   Over.isoMk (eqToIso (congrArg Spec (finiteSubextensionDiagram_obj K L E))) (by
-    simp [finiteSubextensionSpecToBase, Spec.map_comp, Spec.map_eqToHom])
+    simp [finiteSubextensionSpecToBase_app, Spec.map_comp, Spec.map_eqToHom])
 
 /-- The cone of `Spec L` over the spectra of the finite intermediate fields of `L / K`, as schemes
 over `S`. Its body is exposed so that its cone point is `Over.mk (Spec.algebraMap K L ≫ g)` by
@@ -196,7 +204,7 @@ noncomputable def finiteSubextensionSpecOverCone : Cone (finiteSubextensionSpecO
       have h := finiteSubextensionSpecCone_π_app K L E.unop
       simp only [op_unop] at h
       simp only [Cone.extend_π, NatTrans.comp_app, Functor.const_map_app,
-        finiteSubextensionSpecToBase, Spec.map_comp, Category.assoc]
+        finiteSubextensionSpecToBase_app, Spec.map_comp, Category.assoc]
       rw [Spec.map_eqToHom, reassoc_of% h, Spec.algebraMap_comp_algebraMap_assoc]
 
 /-- The cone point of `finiteSubextensionSpecOverCone` is `Spec L` over `S`. -/

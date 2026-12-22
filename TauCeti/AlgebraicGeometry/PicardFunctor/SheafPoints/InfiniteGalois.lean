@@ -113,7 +113,8 @@ variable (L K : Type u) [Field L] [Field K] [Algebra k L] [Algebra k K] [Algebra
 
 /-- The Galois actions on `Spec K` and `Spec L` commute with `Spec K ⟶ Spec L`, for `σ` on `K`
 extending `τ` on `L`. -/
-private lemma specComapOverHom_comp_specTowerOverHom (σ : K ≃ₐ[k] K) (τ : L ≃ₐ[k] L)
+@[reassoc]
+lemma specComapOverHom_comp_specTowerOverHom (σ : K ≃ₐ[k] K) (τ : L ≃ₐ[k] L)
     (h : ∀ x : L, σ (algebraMap L K x) = algebraMap L K (τ x)) :
     Scheme.specComapOverHom g σ ≫ specTowerOverHom g L K =
       specTowerOverHom g L K ≫ Scheme.specComapOverHom g τ := by
@@ -480,6 +481,7 @@ def picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure :
   haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
   haveI : IsSepClosed K := IsSepClosure.sep_closed k
   have h := p.exists_finiteDimensional_section_of_isSepClosed K
+  -- The `FiniteDimensional` instance of the chosen subextension.
   have := h.choose_spec.choose
   picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p h.choose_spec.choose_spec.choose
     h.choose_spec.choose_spec.choose_spec
@@ -491,11 +493,15 @@ lemma picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq {E₀ : Interme
     [FiniteDimensional k E₀] (s₀ : Spec (.of E₀) ⟶ pullback (Spec.algebraMap k E₀) p)
     (hs₀ : s₀ ≫ pullback.fst (Spec.algebraMap k E₀) p = 𝟙 _) :
     picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K =
-      picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀ :=
-  haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
-  haveI : IsSepClosed K := IsSepClosure.sep_closed k
+      picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀ := by
+  -- The definition is `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` at the point chosen
+  -- by `exists_finiteDimensional_section_of_isSepClosed`, which does not depend on the point.
+  unfold picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure
+  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
+  have : IsSepClosed K := IsSepClosure.sep_closed k
+  -- The `FiniteDimensional` instance of the chosen subextension, for the lemma applied below.
   have := (p.exists_finiteDimensional_section_of_isSepClosed K).choose_spec.choose
-  picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_eq p _ _ s₀ hs₀
+  exact picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_eq p _ _ s₀ hs₀
 
 /-- `picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure` sends a `k`-point of the relative
 Picard sheaf to the line-bundle class on `Y_K` representing its restriction to `Spec K`, read
@@ -507,11 +513,30 @@ lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_apply
         LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
       relativePicardFppfSheafObjMulEquivOfSection p (Spec.algebraMap k K ≫ 𝟙 _) s hs
         (.ofAdd ((relativePicardFppfSheaf p).obj.map (Over.homMk (Spec.algebraMap k K) :
-          Over.mk (Spec.algebraMap k K ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op x.toAdd)) :=
-  haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
-  haveI : IsSepClosed K := IsSepClosure.sep_closed k
-  have := (p.exists_finiteDimensional_section_of_isSepClosed K).choose_spec.choose
-  coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p _ _ s hs x
+          Over.mk (Spec.algebraMap k K ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op x.toAdd)) := by
+  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
+  have : IsSepClosed K := IsSepClosure.sep_closed k
+  obtain ⟨E₀, _, s₀, hs₀⟩ := p.exists_finiteDimensional_section_of_isSepClosed K
+  rw [picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq p K s₀ hs₀]
+  exact coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p s₀ hs₀ s hs x
+
+/-- The `k`-point of the relative Picard sheaf corresponding under
+`picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure` to a `Gal(K/k)`-invariant line-bundle
+class `a` on `Y_K` restricts over `Spec K` to the section represented by `a`. -/
+@[simp]
+lemma map_picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_symm_apply
+    (a : lineBundleClassGaloisInvariants p K (K ≃ₐ[k] K) (𝟙 _)) :
+    (relativePicardFppfSheaf p).obj.map
+        (Over.homMk (Spec.algebraMap k K) :
+          Over.mk (Spec.algebraMap k K ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op
+        ((picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K).symm a).toAdd =
+      (relativePicardToFppfSheaf p).app (op (Over.mk (Spec.algebraMap k K ≫ 𝟙 _)))
+        (relativePicardAddPresheafMk p _ a.val) := by
+  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
+  have : IsSepClosed K := IsSepClosure.sep_closed k
+  obtain ⟨E₀, _, s₀, hs₀⟩ := p.exists_finiteDimensional_section_of_isSepClosed K
+  rw [picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq p K s₀ hs₀]
+  exact map_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_symm_apply p s₀ hs₀ a
 
 /-- **Line bundles on `Y` go to their pullbacks.** Under
 `picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure`, the `k`-point given by a line-bundle
@@ -522,11 +547,12 @@ lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_ofLineBundleCl
     (picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K
         (.ofAdd (picardSheafPoints.ofLineBundleClass p (.ofMul a))) :
         LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
-      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ 𝟙 _) p) a :=
-  haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
-  haveI : IsSepClosed K := IsSepClosure.sep_closed k
-  have := (p.exists_finiteDimensional_section_of_isSepClosed K).choose_spec.choose
-  coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass p _ _ a
+      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ 𝟙 _) p) a := by
+  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
+  have : IsSepClosed K := IsSepClosure.sep_closed k
+  obtain ⟨E₀, _, s₀, hs₀⟩ := p.exists_finiteDimensional_section_of_isSepClosed K
+  rw [picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq p K s₀ hs₀]
+  exact coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass p s₀ hs₀ a
 
 end SeparableClosure
 
