@@ -125,10 +125,10 @@ theorem affineBranchContraction_fst :
 /-- The affine contraction restricted to the second branch factors through the augmentation. -/
 @[reassoc (attr := simp)]
 theorem affineBranchContraction_snd :
-    Spec.map (CommRingCat.ofHom (εA.pullbackSnd εB).toRingHom) ≫
+    Spec.map (CommRingCat.ofHom (εA.pullbackSnd εB : εA.pullback εB →+* B)) ≫
       affineBranchContraction εA εB =
       Spec.map (CommRingCat.ofHom (algebraMap R B)) ≫
-        Spec.map (CommRingCat.ofHom εA.toRingHom) := by
+        Spec.map (CommRingCat.ofHom (εA : A →+* R)) := by
   rw [affineBranchContraction, ← Spec.map_comp, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
     ← CommRingCat.ofHom_comp]
   congr 2
