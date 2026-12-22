@@ -304,10 +304,8 @@ theorem BlockTriangular.principalMinorProd_eq_prod_toSquareBlock {α : Type*} [L
   have hblock (a : α) : (g.toSquareBlock b a).det ≠ 0 :=
     prod_ne_zero_iff.1 (hdet ▸ hg) a (mem_univ a)
   -- One window that contains all values of `w` serves for `g` and for every block.
-  have hN (i : ι) : (w i).natAbs ≤ univ.sup fun i ↦ (w i).natAbs :=
-    le_sup (f := fun i ↦ (w i).natAbs) (mem_univ i)
-  simp_rw [principalMinorProd_eq_prod_Ioc hg hN,
-    principalMinorProd_eq_prod_Ioc (hblock _) fun i ↦ hN i]
+  simp_rw [principalMinorProd_eq_prod_Ioc hg (natAbs_le_sup_natAbs w),
+    principalMinorProd_eq_prod_Ioc (hblock _) fun i ↦ natAbs_le_sup_natAbs w i]
   rw [prod_comm]
   refine prod_congr rfl fun t _ ↦ ?_
   rw [prod_div_distrib, hb.principalMinor_eq_prod_toSquareBlock]
