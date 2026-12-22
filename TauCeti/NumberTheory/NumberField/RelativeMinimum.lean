@@ -91,15 +91,18 @@ theorem isRelativeMinimum_coe_of_isUnit [NumberField K] {u : 𝓞 K} (hu : IsUni
   -- whose norm cannot be a nonzero integer.
   by_contra hβ0
   obtain ⟨v, rfl⟩ := hu
-  let b : 𝓞 K := ⟨β, hβ⟩ * ↑v⁻¹
+  let b : 𝓞 K := ⟨β, (mem_integralClosure_iff ℤ K).2 hβ⟩ * ↑v⁻¹
   have hb0 : b ≠ 0 :=
-    mul_ne_zero (fun h ↦ hβ0 (congrArg Subtype.val h)) (Units.ne_zero _)
+    mul_ne_zero (RingOfIntegers.coe_ne_zero_iff.1 (by simpa using hβ0)) (Units.ne_zero _)
   -- `b = β / v` is smaller than `1` at every infinite place.
   have hb : ∀ w : InfinitePlace K, w (b : K) < 1 := fun w ↦ by
     have hv : w ((v : 𝓞 K) : K) * w ((↑v⁻¹ : 𝓞 K) : K) = 1 := by
-      rw [← map_mul, ← map_one w]
-      exact congrArg w (congrArg (algebraMap (𝓞 K) K) v.mul_inv)
-    rw [show (b : K) = β * ((↑v⁻¹ : 𝓞 K) : K) from rfl, map_mul, ← hv]
+      rw [RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.coe_eq_algebraMap, ← map_mul, ← map_mul,
+        Units.mul_inv, map_one, map_one]
+    have hb' : (b : K) = β * ((↑v⁻¹ : 𝓞 K) : K) := by
+      rw [RingOfIntegers.coe_eq_algebraMap]
+      exact (map_mul (algebraMap (𝓞 K) K) _ _).trans (by rw [RingOfIntegers.map_mk])
+    rw [hb', map_mul, ← hv]
     exact mul_lt_mul_of_pos_right (hlt w)
       (pos_iff.2 (RingOfIntegers.coe_ne_zero_iff.2 (Units.ne_zero _)))
   obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
@@ -241,7 +244,8 @@ theorem exists_isRelativeMinimum_adjoin_eq_top_absLogHeight_le [NumberField K] (
     (hsmall w hw).trans (Real.exp_lt_one_iff.2 (by norm_num))
   -- `α` is at least `1` at `w₀`, as its norm is a nonzero integer.
   have hone : 1 ≤ w₀ α :=
-    one_le_of_lt_one (a := ⟨α, hα.isIntegral⟩) (fun h0 ↦ hα.ne_zero (congrArg Subtype.val h0))
+    one_le_of_lt_one (a := ⟨α, (mem_integralClosure_iff ℤ K).2 hα.isIntegral⟩)
+      (RingOfIntegers.coe_ne_zero_iff.1 (by simpa using hα.ne_zero))
       fun w hw ↦ hsmall' w hw
   refine ⟨α, hα, adjoin_simple_eq_top_of_forall_infinitePlace_lt φ k hk fun w hw ↦
     (hsmall' w hw).trans_le hone, fun w hw ↦ (hsmall w hw).le, ?_⟩
@@ -269,8 +273,7 @@ theorem exists_isRelativeMinimum_adjoin_pair_eq_top_absLogHeight_le [NumberField
   have hk : ∃ x ∈ IntermediateField.adjoin ℚ {i}, (φ x).im ≠ 0 := by
     refine ⟨i, IntermediateField.mem_adjoin_simple_self ℚ i, fun him ↦ ?_⟩
     have h := congrArg Complex.re (congrArg φ hi)
-    rw [map_pow, map_neg, map_one, sq, Complex.mul_re, him, mul_zero, sub_zero, Complex.neg_re,
-      Complex.one_re] at h
+    simp [sq, Complex.mul_re, him] at h
     nlinarith [mul_self_nonneg (φ i).re]
   obtain ⟨α, hα, hgen, -, hh⟩ :=
     exists_isRelativeMinimum_adjoin_eq_top_absLogHeight_le φ _ fun _ ↦ hk

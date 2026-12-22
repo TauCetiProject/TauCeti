@@ -107,9 +107,9 @@ variable {K}
 
 /-- **Minkowski's theorem for one algebraic integer, with the threshold `√|D_K|`**: if the radii
 `f w ≥ 0` at the infinite places have `√|D_K| < ∏ w, f w ^ mult w`, some nonzero algebraic
-integer `a` has `w a < f w` at every infinite place `w`. The threshold is sharp up to the factor
-`(2 / π) ^ r₂ ≤ 1`, `r₂` the number of complex places, by which the Minkowski bound of `𝓞 K`
-falls short of the volume of the box. -/
+integer `a` has `w a < f w` at every infinite place `w`. Compared with Minkowski's condition
+`minkowskiBound K 1 < convexBodyLTFactor K · ∏ w, f w ^ mult w`, this threshold gives up only the
+factor `(2 / π) ^ r₂ ≤ 1`, where `r₂` is the number of complex places. -/
 theorem exists_ne_zero_forall_infinitePlace_lt_of_sqrt_abs_discr_lt {f : InfinitePlace K → ℝ}
     (hf : ∀ w, 0 ≤ f w) (h : √|(discr K : ℝ)| < ∏ w, f w ^ mult w) :
     ∃ a : 𝓞 K, a ≠ 0 ∧ ∀ w : InfinitePlace K, w (a : K) < f w := by
@@ -119,14 +119,10 @@ theorem exists_ne_zero_forall_infinitePlace_lt_of_sqrt_abs_discr_lt {f : Infinit
     simp only [g, NNReal.coe_prod, NNReal.coe_pow, Real.coe_toNNReal _ (hf _)]
   have hd : 0 < √|(discr K : ℝ)| :=
     Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K)))
-  obtain ⟨a, ha, hlt⟩ := exists_ne_zero_mem_ringOfIntegers_lt K (f := g) <| by
-    -- Both sides are real: `2 ^ (r₁ + r₂) · √|D_K| < 2 ^ r₁ · π ^ r₂ · ∏ w, f w ^ mult w`.
-    rw [convexBodyLT_volume, minkowskiBound_eq_ofReal, ← ENNReal.ofReal_coe_nnreal,
-      ← ENNReal.ofReal_coe_nnreal (p := ∏ w, g w ^ mult w),
-      ← ENNReal.ofReal_mul (NNReal.coe_nonneg _), coe_convexBodyLTFactor, hg]
-    simp only [Units.val_one, map_one, Rat.cast_one, one_mul]
-    refine (ENNReal.ofReal_lt_ofReal_iff (mul_pos (by positivity) (hd.trans h))).2 ?_
-    rw [pow_add, mul_assoc, mul_assoc]
+  -- The real inequality `2 ^ (r₁ + r₂) · √|D_K| < 2 ^ r₁ · π ^ r₂ · ∏ w, f w ^ mult w`.
+  have hreal : 2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)| <
+      (convexBodyLTFactor K : ℝ) * ∏ w, f w ^ mult w := by
+    rw [coe_convexBodyLTFactor, pow_add, mul_assoc, mul_assoc]
     refine mul_lt_mul_of_pos_left ?_ (by positivity)
     calc 2 ^ nrComplexPlaces K * √|(discr K : ℝ)| < 2 ^ nrComplexPlaces K * ∏ w, f w ^ mult w :=
           mul_lt_mul_of_pos_left h (by positivity)
@@ -134,6 +130,14 @@ theorem exists_ne_zero_forall_infinitePlace_lt_of_sqrt_abs_discr_lt {f : Infinit
           gcongr
           · exact hd.le.trans h.le
           · exact Real.two_le_pi
+  -- The volume of the box is the right-hand side.
+  have hvol : MeasureTheory.volume (convexBodyLT K g) =
+      ENNReal.ofReal ((convexBodyLTFactor K : ℝ) * ∏ w, f w ^ mult w) := by
+    rw [convexBodyLT_volume, ← ENNReal.coe_mul, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_mul, hg]
+  obtain ⟨a, ha, hlt⟩ := exists_ne_zero_mem_ringOfIntegers_lt K (f := g) <| by
+    rw [hvol, minkowskiBound_eq_ofReal,
+      ENNReal.ofReal_lt_ofReal_iff ((mul_nonneg (by positivity) hd.le).trans_lt hreal)]
+    simpa only [Units.val_one, map_one, Rat.cast_one, one_mul] using hreal
   exact ⟨a, ha, fun w ↦ (hlt w).trans_eq (Real.coe_toNNReal _ (hf w))⟩
 
 /-- **Minkowski's theorem for one algebraic integer**: if the radii `f w ≥ 0` at the infinite
