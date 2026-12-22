@@ -12,10 +12,12 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.DeterminantTransfer
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Rings of invariants of the general linear group in positive characteristic
@@ -272,11 +274,8 @@ theorem comap_map_le_radical [Infinite k] (p : ℕ) [Fact p.Prime] [CharP k p]
       show (algebraMap B A ∘ (0 : Fin m → B)) = 0 from funext fun _ ↦ map_zero _, eval_certificate]
     simp
   refine ⟨Fintype.card (Fin n × Fin n → Fin (p ^ r)), ?_⟩
-  have h0f : Ideal.Quotient.mk I (eval 0 Q) = Ideal.Quotient.mk I (eval f' Q) := by
-    rw [map_eval, map_eval]
-    congr 2
-    exact funext fun i ↦ ((map_zero _).trans (Ideal.Quotient.eq_zero_iff_mem.mpr (hfI i)).symm)
-  rw [← h0, ← Ideal.Quotient.eq_zero_iff_mem, h0f, hf, map_zero]
+  have h0f := eval_sub_eval_mem Q (I := I) (x := 0) (t := f') fun i ↦ by simpa using hfI i
+  rwa [h0, hf, sub_zero] at h0f
 
 /-- Let `GL n k` act on a commutative `k`-algebra `A`, where `k` is an infinite field of
 characteristic `p`, and let the orbit map of each element be a polynomial in the matrix entries over
@@ -384,11 +383,9 @@ theorem exists_pow_sub_mem [Infinite k] (p : ℕ) [Fact p.Prime] [CharP k p]
     (P.coeff i)⁻¹ • (detTransfer (p ^ r) (F ())).charpoly.coeff i,
     FixedPoints.mem_subalgebra.mpr fun g ↦ ?_, ?_⟩
   · rw [smul_comm, smul_coeff_charpoly_detTransfer (hF ()) g i]
-  · have hinv : algebraMap k (A ⧸ J) (P.coeff i)⁻¹ * algebraMap k (A ⧸ J) (P.coeff i) = 1 := by
-      rw [← map_mul, inv_mul_cancel₀ hc, map_one]
-    rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem, Algebra.smul_def, map_mul,
-      Ideal.Quotient.mk_algebraMap, mk_coeff_charpoly_detTransfer (hF ()) ha hP]
-    rw [← mul_assoc, hinv, one_mul, map_pow]
+  · rw [← Ideal.Quotient.mk_eq_mk_iff_sub_mem, Ideal.Quotient.mk_smul,
+      mk_coeff_charpoly_detTransfer (hF ()) ha hP]
+    rw [← Algebra.smul_def, inv_smul_smul₀ hc, map_pow]
 
 /-- **Invariants separate stable ideals.** Let `GL n k` act on a commutative `k`-algebra `A`, where
 `k` is an infinite field of characteristic `p`, and let the orbit map of each element be a
