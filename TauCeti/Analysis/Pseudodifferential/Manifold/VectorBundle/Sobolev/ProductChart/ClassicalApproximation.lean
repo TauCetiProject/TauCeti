@@ -69,6 +69,26 @@ namespace TauCeti
 
 attribute [local instance] prodEuclideanChartedSpace
 
+/-- The closing step of both approximations: if `S` is within `δ / 2` of `T - TQ`, then for all
+sufficiently small `ε > 0`, every `X` within `C ε ^ m` of `TQ`, with `m > 0`, has `X + S` within
+`δ` of `T`. -/
+private theorem eventually_norm_sub_add_lt_of_norm_sub_sub_lt {A : Type*}
+    [SeminormedAddCommGroup A] {m : ℝ} (hm : 0 < m) (C : ℝ) (T : A) ⦃TQ S : A⦄ ⦃δ : ℝ⦄
+    (hTS : ‖S - (T - TQ)‖ < δ / 2) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ X : A, ‖TQ - X‖ ≤ C * ε ^ m → ‖T - (X + S)‖ < δ := by
+  -- `C ε ^ m → 0` as `ε → 0⁺`, since `m > 0`.
+  have hlim : Tendsto (fun ε : ℝ ↦ C * ε ^ m) (𝓝[>] 0) (𝓝 0) := by
+    have h := ((Real.continuousAt_rpow_const 0 m (Or.inr hm.le)).tendsto.const_mul C).mono_left
+      (nhdsWithin_le_nhds (s := Set.Ioi 0))
+    rwa [Real.zero_rpow hm.ne', mul_zero] at h
+  have hδ : 0 < δ / 2 := (norm_nonneg _).trans_lt hTS
+  filter_upwards [hlim.eventually (gt_mem_nhds hδ)] with ε hCε X hX
+  -- `‖T - (X + S)‖ ≤ ‖S - (T - TQ)‖ + ‖TQ - X‖`.
+  refine (norm_sub_le_norm_sub_add_norm_sub T (TQ + S) _).trans_lt ?_
+  rw [add_sub_add_right_eq_sub, sub_add_eq_sub_sub, norm_sub_rev (T - TQ)]
+  calc _ < δ / 2 + δ / 2 := add_lt_add_of_lt_of_le hTS (hX.trans hCε.le)
+    _ = δ := add_halves δ
+
 /-! ### The operator `P ⊗ 1` -/
 
 section Fst
@@ -169,6 +189,10 @@ private theorem exists_continuousLinearMap_eq_sum_sectionChartQuantization_tmul_
     exists_continuousLinearMap_toSectionChartSobolevSpace_eq_sum_sectionChartQuantization_tmul
       (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁)
     (hρ₁ := hρ₁) (b₁ := b₁) (F := F) hm he hE₀ hE₁ φ ψ a hψ₀ hρψ₀ (r := r) le_rfl
+  -- `TQ` was built under `Module.complexToReal`, and the goal is stated under
+  -- `NormedSpace.toModule`. The real structure of the fibres is `NormedSpace.complexToReal`,
+  -- whose `NormedSpace.toModule` unfolds to `Module.complexToReal`; the two agree at
+  -- reducible-and-instances transparency, so unification accepts `hTQ` here.
   exact ⟨TQ, hTQ⟩
 
 omit [SecondCountableTopology M] [SecondCountableTopology N] [ContinuousFiberNorm V₀ E₀]
@@ -252,6 +276,10 @@ private theorem exists_norm_sub_sectionChartSobolevExtension_conicLift_rTensor_l
     exists_norm_sub_sectionChartSobolevExtension_conicLift_rTensor_le
       (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁)
     (hρ₁ := hρ₁) (b₁ := b₁) hm he hE₀ hE₁ φ ψ a he' hτ hθ hθθ' hψ₀ hρψ₀ r
+  -- `hC` expects its hypothesis under `Module.complexToReal`, and `hTQ` is stated under
+  -- `NormedSpace.toModule`. The real structure of the fibres is `NormedSpace.complexToReal`,
+  -- whose `NormedSpace.toModule` unfolds to `Module.complexToReal`; the two agree at
+  -- reducible-and-instances transparency, so unification accepts `hTQ` here.
   exact ⟨C, fun χ f ε R hε hR₁ hR ↦ hC χ f hε hR₁ hR TQ fun s u σ σ' hσ hσ' ↦ hTQ σ σ' s u hσ hσ'⟩
 
 /-- The residual of `P ⊗ 1`: if `T` and `T'` amplify operators `P` and `Q` whose difference has
@@ -341,7 +369,7 @@ private theorem exists_norm_sub_conicLift_rTensor_le_and_norm_sub_sub_lt
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V₀ E₀)
     (hgF : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F y)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n') ∞ G F)
-    (hm : 0 < m) {ι ι' : Type*} [Fintype ι] [Fintype ι']
+    {ι ι' : Type*} [Fintype ι] [Fintype ι']
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {t₀ : ι → Trivialization V₀ (π V₀ E₀)} [∀ i, MemTrivializationAtlas (t₀ i)]
@@ -414,12 +442,13 @@ private theorem exists_norm_sub_conicLift_rTensor_le_and_norm_sub_sub_lt
                       ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε.ne' hR₁)) r (r - m)‖ ≤
                 C * ε ^ m := by
   intro T hT δ hδ
+  have hm : 0 ≤ m := (hr.trans_le hrm).le
   obtain ⟨TQ, hTQ⟩ := exists_continuousLinearMap_eq_sum_sectionChartQuantization_tmul_of_normedSpace
     (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁)
-    (b₁ := b₁) (F := F) hm.le he hE₀ hE₁ φ ψ a hψ₀ hρψ₀ r
+    (b₁ := b₁) (F := F) hm he hE₀ hE₁ φ ψ a hψ₀ hρψ₀ r
   obtain ⟨C, hC⟩ := exists_norm_sub_sectionChartSobolevExtension_conicLift_rTensor_le_of_normedSpace
     (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁)
-    (b₁ := b₁) hm.le he hE₀ hE₁ φ ψ a he' hτ hθ hθθ' hψ₀ hρψ₀ r TQ hTQ
+    (b₁ := b₁) hm he hE₀ hE₁ φ ψ a he' hτ hθ hθθ' hψ₀ hρψ₀ r TQ hTQ
   obtain ⟨S, hS, hTS⟩ := exists_mem_sectionSmoothing_norm_sub_sub_lt_rTensor
     (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁)
     (b₁ := b₁) hgE₀ hgF hP hψ₀ hρψ₀ hr hrm T TQ hT hTQ hδ
@@ -427,7 +456,7 @@ private theorem exists_norm_sub_conicLift_rTensor_le_and_norm_sub_sub_lt
 
 /-- **Classical approximations of `P ⊗ 1`, residual included.** On compact `M` and `N`, let
 `P : Γ(E₀) → Γ(E₁)` differ by an operator of order `-∞` from a finite sum `∑ᵢ Op_{eᵢ}(aᵢ)` of chart
-quantizations of classical symbols of order `m > 0`, in charts `eᵢ` whose sources lie in the base
+quantizations of classical symbols of order `m`, in charts `eᵢ` whose sources lie in the base
 sets of the frames `t₀ i`, `t₁ i`, between Hermitian bundles, the metric of `E₀` smooth. Let `θⱼ`
 be cutoffs in charts `e'ⱼ` of `N` whose pullbacks add up to `1`, with `θ'ⱼ = 1` on the support of
 `θⱼ`, and let the Hermitian bundle `F` over `N` have a smooth metric. Read the sections of
@@ -447,7 +476,7 @@ theorem exists_eventually_norm_sub_sectionChartSobolevExtension_conicLift_rTenso
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V₀ E₀)
     (hgF : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F y)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n') ∞ G F)
-    (hm : 0 < m) {ι ι' : Type*} [Fintype ι] [Fintype ι']
+    {ι ι' : Type*} [Fintype ι] [Fintype ι']
     {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {t₀ : ι → Trivialization V₀ (π V₀ E₀)} [∀ i, MemTrivializationAtlas (t₀ i)]
@@ -529,29 +558,22 @@ theorem exists_eventually_norm_sub_sectionChartSobolevExtension_conicLift_rTenso
     ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
   intro T hT δ hδ
+  have hm : 0 < m := hr.trans_le hrm
   -- The chart terms `TQ`, within `C ε ^ m` of `Q_ε`, and the residual `T - TQ`, within `δ / 2` of
   -- `S` of order `-∞`.
   obtain ⟨C, S, hS, TQ, hTS, hC⟩ := exists_norm_sub_conicLift_rTensor_le_and_norm_sub_sub_lt
-    hgE₀ hgF hm he hE₀ hE₁ φ ψ a hP he' hτ hθ hθθ' hψ₀ hρψ₀ hr hrm T hT (half_pos hδ)
-  -- `C ε ^ m → 0` as `ε → 0⁺`, since `m > 0`.
-  have hlim : Tendsto (fun ε : ℝ ↦ C * ε ^ m) (𝓝[>] 0) (𝓝 0) := by
-    have h := ((Real.continuousAt_rpow_const 0 m (Or.inr hm.le)).tendsto.const_mul C).mono_left
-      (nhdsWithin_le_nhds (s := Set.Ioi 0))
-    rwa [Real.zero_rpow hm.ne', mul_zero] at h
-  refine ⟨S, hS, (hlim.eventually (gt_mem_nhds (half_pos hδ))).mono
-    fun ε hCε hε χ f R hR₁ hR ↦ ?_⟩
+    hgE₀ hgF he hE₀ hE₁ φ ψ a hP he' hτ hθ hθθ' hψ₀ hρψ₀ hr hrm T hT (half_pos hδ)
+  -- Applied to `T` first, so that the normed group of the operators is synthesized before `hTS`
+  -- is matched against the hypothesis of the closing step; the other order is much slower.
+  have hclose := eventually_norm_sub_add_lt_of_norm_sub_sub_lt hm C T
+  refine ⟨S, hS, (hclose hTS).mono fun ε hTSε hε χ f R hR₁ hR ↦ ?_⟩
   rw [sectionChartSobolevExtension_add_of_mem (m' := 0)
     (Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
         ..)
     (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
       hS) hψ₀ hρψ₀ le_rfl (by linarith)]
-  -- `‖T - (Q_ε + S)‖ ≤ ‖S - (T - TQ)‖ + ‖TQ - Q_ε‖`.
-  refine (norm_sub_le_norm_sub_add_norm_sub T (TQ +
-    sectionChartSobolevExtension hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ S r (r - m)) _).trans_lt ?_
-  rw [add_sub_add_right_eq_sub, sub_add_eq_sub_sub, norm_sub_rev (T - TQ)]
-  calc _ < δ / 2 + δ / 2 := add_lt_add_of_lt_of_le hTS ((hC χ f hε hR₁ hR).trans hCε.le)
-    _ = δ := add_halves δ
+  exact hTSε _ (hC χ f hε hR₁ hR)
 
 end Fst
 
@@ -656,6 +678,10 @@ private theorem exists_continuousLinearMap_eq_tmul_sum_sectionChartQuantization_
     exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_sum_sectionChartQuantization
       (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁)
     (hρ₁ := hρ₁) (b₁ := b₁) (E := E) hm he' hτ₀ hτ₁ φ ψ b hψ₀ hρψ₀ (r := r) le_rfl
+  -- `TQ` was built under `Module.complexToReal`, and the goal is stated under
+  -- `NormedSpace.toModule`. The real structure of the fibres is `NormedSpace.complexToReal`,
+  -- whose `NormedSpace.toModule` unfolds to `Module.complexToReal`; the two agree at
+  -- reducible-and-instances transparency, so unification accepts `hTQ` here.
   exact ⟨TQ, hTQ⟩
 
 omit [SecondCountableTopology M] [SecondCountableTopology N] [ContinuousFiberNorm V E]
@@ -739,6 +765,10 @@ private theorem exists_norm_sub_sectionChartSobolevExtension_conicLift_lTensor_l
     exists_norm_sub_sectionChartSobolevExtension_conicLift_lTensor_le
       (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁)
     (hρ₁ := hρ₁) (b₁ := b₁) hm he' hτ₀ hτ₁ φ ψ b he hE hθ hθθ' hψ₀ hρψ₀ r
+  -- `hC` expects its hypothesis under `Module.complexToReal`, and `hTQ` is stated under
+  -- `NormedSpace.toModule`. The real structure of the fibres is `NormedSpace.complexToReal`,
+  -- whose `NormedSpace.toModule` unfolds to `Module.complexToReal`; the two agree at
+  -- reducible-and-instances transparency, so unification accepts `hTQ` here.
   exact ⟨C, fun χ f ε R hε hR₁ hR ↦ hC χ f hε hR₁ hR TQ fun s u σ σ' hσ hσ' ↦ hTQ σ σ' s u hσ hσ'⟩
 
 /-- The residual of `1 ⊗ Q`: if `T` and `T'` amplify operators `Q` and `Q'` whose difference has
@@ -828,7 +858,6 @@ private theorem exists_norm_sub_conicLift_lTensor_le_and_norm_sub_sub_lt
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hgF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n') ∞ G₀ F₀)
-    (hm : 0 < m)
     {ι : Type*} [Fintype ι] {e' : ι → OpenPartialHomeomorph N (CoordinateSpace n')}
     (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
     {τ₀ : ι → Trivialization G₀ (π G₀ F₀)} [∀ i, MemTrivializationAtlas (τ₀ i)]
@@ -900,12 +929,13 @@ private theorem exists_norm_sub_conicLift_lTensor_le_and_norm_sub_sub_lt
                       ).toContinuousLinearEquiv.toContinuousLinearMap) χ f hε.ne' hR₁)) r (r - m)‖ ≤
                 C * ε ^ m := by
   intro T hT δ hδ
+  have hm : 0 ≤ m := (hr.trans_le hrm).le
   obtain ⟨TQ, hTQ⟩ := exists_continuousLinearMap_eq_tmul_sum_sectionChartQuantization_of_normedSpace
     (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁)
-    (hρ₁ := hρ₁) (b₁ := b₁) (E := E) hm.le he' hτ₀ hτ₁ φ ψ b hψ₀ hρψ₀ r
+    (hρ₁ := hρ₁) (b₁ := b₁) (E := E) hm he' hτ₀ hτ₁ φ ψ b hψ₀ hρψ₀ r
   obtain ⟨C, hC⟩ := exists_norm_sub_sectionChartSobolevExtension_conicLift_lTensor_le_of_normedSpace
     (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁)
-    (hρ₁ := hρ₁) (b₁ := b₁) hm.le he' hτ₀ hτ₁ φ ψ b he hE hθ hθθ' hψ₀ hρψ₀ r TQ hTQ
+    (hρ₁ := hρ₁) (b₁ := b₁) hm he' hτ₀ hτ₁ φ ψ b he hE hθ hθθ' hψ₀ hρψ₀ r TQ hTQ
   obtain ⟨S, hS, hTS⟩ := exists_mem_sectionSmoothing_norm_sub_sub_lt_lTensor
     (T₀ := T₀) (hρ₀ := hρ₀) (b₀ := b₀) (hc₁ := hc₁) (ψ₁ := ψ₁) (T₁ := T₁) (ρ₁ := ρ₁)
     (hρ₁ := hρ₁) (b₁ := b₁) hgE hgF₀ hQ hψ₀ hρψ₀ hr hrm T TQ hT hTQ hδ
@@ -913,7 +943,7 @@ private theorem exists_norm_sub_conicLift_lTensor_le_and_norm_sub_sub_lt
 
 /-- **Classical approximations of `1 ⊗ Q`, residual included.** On compact `M` and `N`, let
 `Q : Γ(F₀) → Γ(F₁)` differ by an operator of order `-∞` from a finite sum `∑ᵢ Op_{e'ᵢ}(bᵢ)` of
-chart quantizations of classical symbols of order `m > 0`, in charts `e'ᵢ` whose sources lie in the
+chart quantizations of classical symbols of order `m`, in charts `e'ᵢ` whose sources lie in the
 base sets of the frames `τ₀ i`, `τ₁ i`, between Hermitian bundles, the metric of `F₀` smooth. Let
 `θⱼ` be cutoffs in charts `eⱼ` of `M` whose pullbacks add up to `1`, with `θ'ⱼ = 1` on the support
 of `θⱼ`, and let the Hermitian bundle `E` over `M` have a smooth metric. Read the sections of
@@ -933,7 +963,6 @@ theorem exists_eventually_norm_sub_sectionChartSobolevExtension_conicLift_lTenso
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hgF₀ : letI := fun y ↦ InnerProductSpace.rclikeToReal ℂ (F₀ y)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n') ∞ G₀ F₀)
-    (hm : 0 < m)
     {ι : Type*} [Fintype ι] {e' : ι → OpenPartialHomeomorph N (CoordinateSpace n')}
     (he' : ∀ i, e' i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
     {τ₀ : ι → Trivialization G₀ (π G₀ F₀)} [∀ i, MemTrivializationAtlas (τ₀ i)]
@@ -1014,29 +1043,22 @@ theorem exists_eventually_norm_sub_sectionChartSobolevExtension_conicLift_lTenso
     ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
   have := isManifold_prodEuclideanChartedSpace (𝕜 := ℝ) (n := n) (m := n') (M := M) (N := N) ∞
   intro T hT δ hδ
+  have hm : 0 < m := hr.trans_le hrm
   -- The chart terms `TQ`, within `C ε ^ m` of `Q_ε`, and the residual `T - TQ`, within `δ / 2` of
   -- `S` of order `-∞`.
   obtain ⟨C, S, hS, TQ, hTS, hC⟩ := exists_norm_sub_conicLift_lTensor_le_and_norm_sub_sub_lt
-    hgE hgF₀ hm he' hτ₀ hτ₁ φ ψ b hQ he hE hθ hθθ' hψ₀ hρψ₀ hr hrm T hT (half_pos hδ)
-  -- `C ε ^ m → 0` as `ε → 0⁺`, since `m > 0`.
-  have hlim : Tendsto (fun ε : ℝ ↦ C * ε ^ m) (𝓝[>] 0) (𝓝 0) := by
-    have h := ((Real.continuousAt_rpow_const 0 m (Or.inr hm.le)).tendsto.const_mul C).mono_left
-      (nhdsWithin_le_nhds (s := Set.Ioi 0))
-    rwa [Real.zero_rpow hm.ne', mul_zero] at h
-  refine ⟨S, hS, (hlim.eventually (gt_mem_nhds (half_pos hδ))).mono
-    fun ε hCε hε χ f R hR₁ hR ↦ ?_⟩
+    hgE hgF₀ he' hτ₀ hτ₁ φ ψ b hQ he hE hθ hθθ' hψ₀ hρψ₀ hr hrm T hT (half_pos hδ)
+  -- Applied to `T` first, so that the normed group of the operators is synthesized before `hTS`
+  -- is matched against the hypothesis of the closing step; the other order is much slower.
+  have hclose := eventually_norm_sub_add_lt_of_norm_sub_sub_lt hm C T
+  refine ⟨S, hS, (hclose hTS).mono fun ε hTSε hε χ f R hR₁ hR ↦ ?_⟩
   rw [sectionChartSobolevExtension_add_of_mem (m' := 0)
     (Submodule.sum_mem _ fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
       OpenPartialHomeomorph.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators
         ..)
     (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators 0
       hS) hψ₀ hρψ₀ le_rfl (by linarith)]
-  -- `‖T - (Q_ε + S)‖ ≤ ‖S - (T - TQ)‖ + ‖TQ - Q_ε‖`.
-  refine (norm_sub_le_norm_sub_add_norm_sub T (TQ +
-    sectionChartSobolevExtension hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ S r (r - m)) _).trans_lt ?_
-  rw [add_sub_add_right_eq_sub, sub_add_eq_sub_sub, norm_sub_rev (T - TQ)]
-  calc _ < δ / 2 + δ / 2 := add_lt_add_of_lt_of_le hTS ((hC χ f hε hR₁ hR).trans hCε.le)
-    _ = δ := add_halves δ
+  exact hTSε _ (hC χ f hε hR₁ hR)
 
 end Snd
 
