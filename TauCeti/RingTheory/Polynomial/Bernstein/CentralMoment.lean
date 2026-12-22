@@ -89,8 +89,9 @@ theorem bernsteinCentralMoment_add_two (n s : ℕ) :
   linear_combination (-((k : R[X]) - (n : R[X]) * X) ^ (s + 1)) * h
 
 /-- `Tₙ,₂ = n X (1 - X)`: the variance of the Bernstein basis. -/
+@[simp]
 theorem bernsteinCentralMoment_two (n : ℕ) :
-    bernsteinCentralMoment R n 2 = C (n : R) * X * (1 - X) := by
+    bernsteinCentralMoment R n 2 = (n : R[X]) * X * (1 - X) := by
   simpa only [bernsteinCentralMoment_def, map_natCast, nsmul_eq_mul,
     sub_sq_comm ((n : R[X]) * X)] using bernsteinPolynomial.variance R n
 
