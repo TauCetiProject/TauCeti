@@ -251,7 +251,6 @@ theorem IsCorrelationBound.of_pos (h : IsCorrelationBound μ θ' S b) (hS : Meas
   · -- A larger exponent only costs the factor `9`.
     refine (h.of_le (hθ'.trans hθ)).mono ?_
     linarith [h.nonneg, le_max_left b (b ^ ((θ : ℝ) / 2))]
-  have hθR : (0 : ℝ) < θ := hθ₀
   -- For positive `b`, interpolate at the scale `min 1 (√b)`.
   have hpos {c : ℝ} (hc : 0 < c) (h : IsCorrelationBound μ θ' S c) :
       IsCorrelationBound μ θ S (52 * max c (c ^ ((θ : ℝ) / 2))) := by
