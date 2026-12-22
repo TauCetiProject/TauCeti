@@ -40,6 +40,14 @@ on the whole open polydisc (`DifferentiableOn.hasSum_mvTaylorCoeff`), and a boun
 polydisc of radius `r` gives Cauchy's inequality `‖mvTaylorCoeff f z α‖ ≤ M r⁻¹ ^ |α|`
 (`DifferentiableOn.norm_mvTaylorCoeff_le`).
 
+Rescaling each coordinate and reindexing the coordinates by `Fin n` extend Cauchy's inequality to
+open polydiscs `univ.pi fun i ↦ ball (z i) (r i)` over any finite index type, with unequal radii:
+`‖mvTaylorCoeff f z α‖ ≤ M * ∏ i, (r i)⁻¹ ^ α i`
+(`DifferentiableOn.norm_mvTaylorCoeff_le_mul_prod`). In terms of derivatives, the partial
+derivative `∂^α f (z)` has norm at most `M * ∏ i, (α i)! / r i ^ α i`
+(`DifferentiableOn.norm_iteratedFDeriv_apply_single_le`), and the first partial derivative in the
+`i`-th direction has norm at most `M / r i` (`DifferentiableOn.norm_fderiv_apply_single_le`).
+
 ## References
 
 * L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, §2.2.
@@ -410,5 +418,87 @@ theorem _root_.DifferentiableOn.norm_mvTaylorCoeff_le (hf : DifferentiableOn ℂ
     (Filter.mem_of_superset (Ioo_mem_nhdsLT hr) h)
 
 end TaylorCoeff
+
+/-! ### Cauchy's inequalities on polydiscs with unequal radii -/
+
+section Polyradius
+
+variable {ι : Type*} [Fintype ι] {f : (ι → ℂ) → E} {z : ι → ℂ} {r : ι → ℝ} {M : ℝ}
+
+/-- **Cauchy's inequality on a polydisc with unequal radii.** If `f` is complex differentiable on
+the open polydisc `univ.pi fun i ↦ ball (z i) (r i)` of `ι → ℂ`, with positive radii `r i`, and
+`‖f‖ ≤ M` there, then `‖mvTaylorCoeff f z α‖ ≤ M * ∏ i, (r i)⁻¹ ^ α i` for every multi-index
+`α`. -/
+theorem _root_.DifferentiableOn.norm_mvTaylorCoeff_le_mul_prod
+    (hf : DifferentiableOn ℂ f (univ.pi fun i ↦ ball (z i) (r i))) (hr : ∀ i, 0 < r i)
+    (hM : ∀ w ∈ univ.pi (fun i ↦ ball (z i) (r i)), ‖f w‖ ≤ M) (α : ι → ℕ) :
+    ‖mvTaylorCoeff f z α‖ ≤ M * ∏ i, (r i)⁻¹ ^ α i := by
+  -- Rescale the polydisc to the unit polydisc of `Fin n → ℂ` and use the equal-radius case.
+  let e := Fintype.equivFin ι
+  let s : ι → ℂ := fun i ↦ (r i : ℂ)
+  have hmaps (u) (hu : u ∈ ball (0 : Fin (Fintype.card ι) → ℂ) 1) :
+      z + s * (u ∘ e) ∈ univ.pi fun i ↦ ball (z i) (r i) := by
+    rw [mem_ball_zero_iff, pi_norm_lt_iff one_pos] at hu
+    intro i _
+    simpa [s, dist_eq_norm, norm_mul, abs_of_pos (hr i)] using
+      mul_lt_mul_of_pos_left (hu (e i)) (hr i)
+  have hg : DifferentiableOn ℂ (fun u ↦ f (z + s * (u ∘ e))) (ball 0 1) :=
+    hf.comp (by fun_prop) hmaps
+  have hcoeff := hg.norm_mvTaylorCoeff_le one_pos (fun u hu ↦ hM _ (hmaps u hu)) (α ∘ e.symm)
+  have han : AnalyticAt ℂ (fun y ↦ f (z + y)) (s * ((0 : Fin (Fintype.card ι) → ℂ) ∘ e)) :=
+    (hf.analyticAt_of_finiteDimensional
+      (set_pi_mem_nhds finite_univ fun i _ ↦ ball_mem_nhds (z i) (hr i))).comp_of_eq
+        (analyticAt_const.add analyticAt_id) (by simp)
+  rw [e.mvTaylorCoeff_comp (fun y ↦ f (z + s * y)), han.mvTaylorCoeff_comp_mul_left,
+    mvTaylorCoeff_comp_add_left] at hcoeff
+  have hscaled : (∏ i, r i ^ α i) * ‖mvTaylorCoeff f z α‖ ≤ M := by
+    simpa [s, norm_smul, norm_prod, abs_of_pos (hr _), Function.comp_assoc] using hcoeff
+  calc ‖mvTaylorCoeff f z α‖ ≤ M / ∏ i, r i ^ α i :=
+        (le_div_iff₀' (Finset.prod_pos fun i _ ↦ pow_pos (hr i) _)).2 hscaled
+    _ = M * ∏ i, (r i)⁻¹ ^ α i := by
+        simp [div_eq_mul_inv, Finset.prod_inv_distrib, inv_pow]
+
+/-- **Cauchy's inequality for iterated partial derivatives on a polydisc.** If `f` is complex
+differentiable on the open polydisc `univ.pi fun i ↦ ball (z i) (r i)` of `ι → ℂ`, with positive
+radii `r i`, and `‖f‖ ≤ M` there, then the partial derivative `∂^α f (z)`, that is the iterated
+derivative of order `∑ i, α i` applied to a tuple of basis vectors `v` in which each `i` appears
+`α i` times, satisfies `‖∂^α f (z)‖ ≤ M * ∏ i, (α i)! / r i ^ α i`. -/
+theorem _root_.DifferentiableOn.norm_iteratedFDeriv_apply_single_le [DecidableEq ι]
+    (hf : DifferentiableOn ℂ f (univ.pi fun i ↦ ball (z i) (r i))) (hr : ∀ i, 0 < r i)
+    (hM : ∀ w ∈ univ.pi (fun i ↦ ball (z i) (r i)), ‖f w‖ ≤ M) (α : ι → ℕ)
+    (v : Fin (∑ i, α i) → ι) (hv : ∀ i, (Finset.univ.filter fun j ↦ v j = i).card = α i) :
+    ‖iteratedFDeriv ℂ (∑ i, α i) f z (fun j ↦ Pi.single (v j) 1)‖ ≤
+      M * ∏ i, ((α i).factorial : ℝ) / r i ^ α i := by
+  have han := hf.analyticAt_of_finiteDimensional
+    (set_pi_mem_nhds finite_univ fun i _ ↦ ball_mem_nhds (z i) (hr i))
+  rw [← han.prod_factorial_smul_mvTaylorCoeff α v hv]
+  calc ‖(∏ i, (α i).factorial) • mvTaylorCoeff f z α‖
+      = (∏ i, ((α i).factorial : ℝ)) * ‖mvTaylorCoeff f z α‖ := by
+        simp [← Nat.cast_smul_eq_nsmul ℂ, norm_smul]
+    _ ≤ (∏ i, ((α i).factorial : ℝ)) * (M * ∏ i, (r i)⁻¹ ^ α i) := by
+        gcongr
+        exact hf.norm_mvTaylorCoeff_le_mul_prod hr hM α
+    _ = M * ∏ i, ((α i).factorial : ℝ) / r i ^ α i := by
+        rw [Finset.prod_div_distrib]
+        simp only [inv_pow, Finset.prod_inv_distrib]
+        ring
+
+omit [Fintype ι] in
+/-- **Cauchy's inequality for first partial derivatives on a polydisc.** If `f` is complex
+differentiable on the open polydisc `univ.pi fun i ↦ ball (z i) (r i)` of `ι → ℂ`, with positive
+radii `r i`, and `‖f‖ ≤ M` there, then the partial derivative of `f` at `z` in the `i`-th
+coordinate direction has norm at most `M / r i`. -/
+theorem _root_.DifferentiableOn.norm_fderiv_apply_single_le [Finite ι] [DecidableEq ι]
+    (hf : DifferentiableOn ℂ f (univ.pi fun i ↦ ball (z i) (r i))) (hr : ∀ i, 0 < r i)
+    (hM : ∀ w ∈ univ.pi (fun i ↦ ball (z i) (r i)), ‖f w‖ ≤ M) (i : ι) :
+    ‖fderiv ℂ f z (Pi.single i 1)‖ ≤ M / r i := by
+  let := Fintype.ofFinite ι
+  have hsum : ∑ k, (Pi.single i 1 : ι → ℕ) k = 1 := by simp
+  have h := hf.norm_iteratedFDeriv_apply_single_le hr hM (Pi.single i 1) (fun _ ↦ i)
+    (fun k ↦ by rcases eq_or_ne k i with rfl | hk <;> simp [*, Ne.symm])
+  rw [hsum, iteratedFDeriv_one_apply, Fintype.prod_eq_single i fun k hk ↦ by simp [hk]] at h
+  simpa [div_eq_mul_inv] using h
+
+end Polyradius
 
 end TauCeti

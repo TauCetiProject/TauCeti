@@ -347,7 +347,7 @@ theorem exists_restrict_eq_natCast_mul_of_mem_irreducibleCharactersOver [Finite 
   let _ : Fintype G := Fintype.ofFinite G
   obtain ⟨hχirr, hsum⟩ := mem_irreducibleCharactersOver_iff_sum.mp hχ
   obtain ⟨d, ρ, hρ, rfl⟩ := mem_irreducibleCharacters_iff.mp hχirr
-  have : Simple (FDRep.of ρ) := (FDRep.simple_iff_isIrreducible _).2 ((FDRep.of_ρ' ρ).symm ▸ hρ)
+  have : Simple (FDRep.of ρ) := FDRep.simple_of_of_isIrreducible ρ
   obtain ⟨V, _, e, reps, -, -, hW⟩ := clifford_restrict_character (N := N)
     (NeZero.ne (Nat.card G : k)).isUnit (FDRep.of ρ)
   simp only [FDRep.character_of, char_conjNormalFDRep] at hW
