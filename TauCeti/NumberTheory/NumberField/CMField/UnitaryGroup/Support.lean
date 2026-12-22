@@ -289,9 +289,7 @@ theorem star_cutGL_preimage_conjPlace (S : Set (HeightOneSpectrum (𝓞 E)))
     star ((FiniteAdeleRing.isIdempotentElem_indicatorOne (conjPlace ⁻¹' S)).cutGL
       (g : GL ι 𝔸ᶠ[E])) =
       ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL (g : GL ι 𝔸ᶠ[E]))⁻¹ := by
-  have hinv : (g : GL ι 𝔸ᶠ[E])⁻¹ = star (g : GL ι 𝔸ᶠ[E]) :=
-    inv_eq_of_mul_eq_one_left (mem_unitarySubgroup_iff.1 g.property).1
-  rw [IsIdempotentElem.star_cutGL, ← hinv, map_inv]
+  rw [IsIdempotentElem.star_cutGL_of_mem_unitarySubgroup _ g.property]
   congr 1
   ext : 1
   rw [IsIdempotentElem.val_cutGL, IsIdempotentElem.val_cutGL, FiniteAdeleRing.star_indicatorOne,
