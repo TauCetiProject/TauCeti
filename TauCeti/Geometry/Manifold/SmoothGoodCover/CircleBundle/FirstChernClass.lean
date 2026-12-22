@@ -242,18 +242,13 @@ theorem lineFirstChernClass_mem_range_iff_exists_equivariant_pullback [CompactSp
     (PrincipalBundle.lineFirstChernClass_pullback _ ⟨f, f.contMDiff.continuous⟩).trans
       (congrArg _ (PrincipalBundle.lineFirstChernClass_pullback P ⟨g, g.contMDiff.continuous⟩))
   -- Since `f ∘ g = id`, `g^* ∘ f^* = id` on `H²(N; ℤ)`.
-  have hgf (c) : TopCat.singularCohomologyMap (R := ModuleCat.of ℤ (ULift.{0} ℤ)) (k := ℤ)
-      (M := ModuleCat.of ℤ (ULift.{0} ℤ)) g' 2 (TopCat.singularCohomologyMap f' 2 c) = c := by
-    have h : g' ≫ f' = 𝟙 (TopCat.of N) := by
-      ext y
-      exact hfg y
-    rw [← ConcreteCategory.comp_apply, ← TopCat.singularCohomologyMap_comp, h,
-      TopCat.singularCohomologyMap_id, ConcreteCategory.id_apply]
+  have hgf' : g' ≫ f' = 𝟙 (TopCat.of N) := by
+    ext y
+    exact hfg y
   rw [← lineFirstChernClass_eq_iff_exists_equivariant P IM, hc]
   refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩
   rintro ⟨c, hc'⟩
-  rw [← hc']
-  exact congrArg (TopCat.singularCohomologyMap f' 2) (hgf c).symm
+  rw [← hc', TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id hgf']
 
 end Pullback
 

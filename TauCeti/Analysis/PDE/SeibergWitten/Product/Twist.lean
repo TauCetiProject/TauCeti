@@ -45,11 +45,11 @@ class of `s₀ ⊗ L` is pulled back from `Y` if and only if `c₁(E)` is, every
   `s₀ ⊗ L`.
 * **The line isomorphism**
   (`TauCeti.SpinCStructure.`
-  `firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant`): when `Y` is
-  a compact manifold and `L` is smooth, `s₀ ⊗ L` has a pulled-back first Chern class if and only if
-  `L` is isomorphic, by a smooth `U(1)`-equivariant isomorphism, to `pr₂^* L_Y` for the restriction
-  `L_Y` of `L` to a slice `{s} × Y`, two-torsion included. This is the classification of circle
-  bundles over a compact manifold by the first Chern classes of their lines
+  `firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant_pullback`):
+  when `Y` is a compact manifold and `L` is smooth, `s₀ ⊗ L` has a pulled-back first Chern class if
+  and only if `L` is isomorphic, by a smooth `U(1)`-equivariant isomorphism, to `pr₂^* L_Y` for the
+  restriction `L_Y` of `L` to a slice `{s} × Y`, two-torsion included. This is the classification
+  of circle bundles over a compact manifold by the first Chern classes of their lines
   (`TauCeti.lineFirstChernClass_mem_range_snd_iff_exists_equivariant_pullback`).
 * **Every `Spinᶜ` structure**
   (`TauCeti.SpinCStructure.`
@@ -77,9 +77,9 @@ class of `s₀ ⊗ L` is pulled back from `Y` if and only if `c₁(E)` is, every
   `homologyMap_firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff`: the same through
   an injective change of coefficients.
 * `TauCeti.SpinCStructure.`
-  `firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant`: the twisting
-  bundle of a twist with pulled-back first Chern class is the pullback of its restriction to a
-  slice.
+  `firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant_pullback`:
+  the twisting bundle of a twist with pulled-back first Chern class is the pullback of its
+  restriction to a slice.
 * `TauCeti.SpinCStructure.firstChernClass_mem_range_singularCohomologyMap_snd_iff_exists_twist`:
   up to equivalence, the `Spinᶜ` structures with pulled-back first Chern classes are the twists
   of `s₀` by principal `U(1)`-bundles whose lines have pulled-back first Chern classes.
@@ -233,7 +233,7 @@ back from `Y`, `L` a smooth principal `U(1)`-bundle, `s₀` a point of the circl
 back from `Y` if and only if `L` is isomorphic, by a smooth `U(1)`-equivariant isomorphism over
 `(ℝ / pℤ) × Y`, to `pr₂ *ᵖ (ι *ᵖ L)`, the pullback of its restriction to the slice `{s₀} × Y`.
 Two-torsion is included: no condition beyond the pullback of the integral class is needed. -/
-theorem firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant
+theorem firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equivariant_pullback
     (s : SpinCStructure F V n)
     (hs : (TopCat.of (AddCircle p × Y)).uliftIntegralCohomologyEquiv 2 s.firstChernClass ∈
       LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ))
@@ -252,8 +252,11 @@ theorem firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff_exists_equ
         (∀ x (a : Circle) q, φ x (MulOpposite.op a • q) = MulOpposite.op a • φ x q) ∧
           ContMDiff ((𝓘(ℝ).prod I).prod (𝓡 1)) ((𝓘(ℝ).prod I).prod (𝓡 1)) ∞
             (fiberwiseMap (F := Circle) (F' := Circle) fun x ↦ φ x) := by
-  rw [firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff L s hs]
-  -- The projection `snd` of the cartesian product in `TopCat` is the smooth projection `pr₂`.
+  -- The projection `snd` of the cartesian product in `TopCat` is the smooth projection `pr₂`, by
+  -- definition of the cartesian monoidal structure on `TopCat`.
+  have hsnd : CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) (TopCat.of Y) =
+      TopCat.ofHom ⟨Prod.snd, continuous_snd⟩ := rfl
+  rw [firstChernClass_twist_mem_range_singularCohomologyMap_snd_iff L s hs, hsnd]
   exact (TopCat.uliftIntegralCohomologyEquiv_mem_range_singularCohomologyMap_iff _ _ 2 _).trans
     (lineFirstChernClass_mem_range_snd_iff_exists_equivariant_pullback (P := L) (IS := 𝓘(ℝ))
       (IN := I) s₀)
