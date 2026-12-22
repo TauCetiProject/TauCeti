@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
+import TauCeti.Analysis.Matrix.SymmetrizeJacobi
 import TauCeti.LinearAlgebra.Matrix.Gershgorin
 
 /-!
@@ -40,8 +41,9 @@ equation) are shown to have real simple eigenvalues.
   strictly decreasing sorted eigenvalues, so its eigenvalues are simple.
 * `Polynomial.exists_strictMono_monicThreeTerm_eq_prod`: for real `α_k` and `β_k > 0`
   (`1 ≤ k < n`), the recurrence polynomial `p_n` is `∏ (X - e_i)` with real `e₀ < ⋯ < e_{n-1}`.
-* `Polynomial.abs_le_of_mem_roots_monicThreeTerm`: if `|α_k| ≤ A` and `√β_k ≤ B` for all `k`,
-  and `β_k ≥ 0` for `1 ≤ k < n`, the real zeros of `p_n` have absolute value at most `A + 2 B`.
+* `Polynomial.abs_le_of_mem_roots_monicThreeTerm`: if `|α_k| ≤ A` for `k < n`, `0 ≤ β_k` and
+  `√β_k ≤ B` for `1 ≤ k < n`, and `0 ≤ B`, the real zeros of `p_n` have absolute value at most
+  `A + 2 B`.
 
 ## References
 
@@ -78,8 +80,7 @@ theorem finrank_eigenspace_jacobiMatrix_le_one {K : Type*} [Field K] (a b c : �
 rows `k` and `k + 1` is symmetric, hence Hermitian. -/
 theorem isHermitian_jacobiMatrix_sqrt (α β : ℕ → ℝ) (n : ℕ) :
     (jacobiMatrix (fun k ↦ √(β (k + 1))) α (fun k ↦ √(β k)) n).IsHermitian :=
-  Matrix.isHermitian_iff_isSymm.2 ((isSymm_jacobiMatrix_iff _ _ _).2 fun k hk _ ↦ by
-    simp [Nat.sub_add_cancel hk])
+  Matrix.isHermitian_iff_isSymm.2 (by simpa using isSymm_jacobiMatrix_sqrt_mul 1 α β n)
 
 /-- The characteristic polynomial of the symmetric Jacobi matrix with diagonal `α_k` and
 off-diagonal entries `√β_k` is the recurrence polynomial `p_n = monicThreeTerm α β n`, provided
@@ -168,27 +169,36 @@ theorem exists_strictMono_monicThreeTerm_eq_prod (α β : ℕ → ℝ) {n : ℕ}
   · rw [hcp, hJ.charpoly_eq_prod_eigenvalues₀]
     exact (Fintype.prod_equiv σ _ _ fun i ↦ by simp).symm
 
-/-- **The zeros of a recurrence polynomial are bounded by its coefficients.** If `|α_k| ≤ A` and
-`√β_k ≤ B` for all `k`, and `β_k ≥ 0` for `1 ≤ k < n`, every real zero of
+/-- **The zeros of a recurrence polynomial are bounded by its coefficients.** If `|α_k| ≤ A` for
+`k < n`, `0 ≤ β_k` and `√β_k ≤ B` for `1 ≤ k < n`, and `0 ≤ B`, every real zero of
 `p_n = monicThreeTerm α β n` has absolute value at most `A + 2 B`. -/
 theorem abs_le_of_mem_roots_monicThreeTerm {α β : ℕ → ℝ} {n : ℕ} {A B : ℝ}
-    (hβ : ∀ k, 0 < k → k < n → 0 ≤ β k) (hA : ∀ k, |α k| ≤ A) (hB : ∀ k, √(β k) ≤ B) {x : ℝ}
+    (hβ : ∀ k, 0 < k → k < n → 0 ≤ β k) (hA : ∀ k < n, |α k| ≤ A) (hB₀ : 0 ≤ B)
+    (hB : ∀ k, 0 < k → k < n → √(β k) ≤ B) {x : ℝ}
     (hx : x ∈ (monicThreeTerm α β n).roots) : |x| ≤ A + 2 * B := by
+  -- Replace the `β_k` that do not enter `p_n` by `0`, so that `√β'_k ≤ B` for all `k`.
+  set β' : ℕ → ℝ := fun k ↦ if 0 < k ∧ k < n then β k else 0
+  have hβ' : monicThreeTerm α β n = monicThreeTerm α β' n :=
+    monicThreeTerm_congr (fun _ _ ↦ rfl) fun k hk hkn ↦ by simp [β', hk, hkn]
+  have hB' (k : ℕ) : √(β' k) ≤ B := by
+    simp only [β']
+    split_ifs with h
+    exacts [hB k h.1 h.2, by simpa using hB₀]
   -- `x` is an eigenvalue of the symmetric Jacobi matrix of `p_n`, to which Gershgorin's theorem
   -- applies.
-  set J := jacobiMatrix (fun k ↦ √(β (k + 1))) α (fun k ↦ √(β k)) n
+  set J := jacobiMatrix (fun k ↦ √(β' (k + 1))) α (fun k ↦ √(β' k)) n
   have hroot : J.charpoly.IsRoot x := by
-    rw [charpoly_jacobiMatrix_sqrt α β hβ]
+    rw [charpoly_jacobiMatrix_sqrt α β' fun k hk hkn ↦ by simp [β', hk, hkn, hβ k hk hkn], ← hβ']
     exact (mem_roots'.1 hx).2
   obtain ⟨k, hk⟩ := Matrix.exists_mem_closedBall_of_isRoot_charpoly hroot
   have hkk : J k k = α k := jacobiMatrix_apply_self _ _ _ k
-  have hrow : ∑ j, |J k j| ≤ |α k| + |√(β (k + 1))| + |√(β k)| :=
+  have hrow : ∑ j, |J k j| ≤ |α k| + |√(β' (k + 1))| + |√(β' k)| :=
     sum_comp_jacobiMatrix_apply_le _ abs_zero abs_nonneg k
   rw [← add_sum_erase _ _ (mem_univ k), hkk, abs_of_nonneg (Real.sqrt_nonneg _),
     abs_of_nonneg (Real.sqrt_nonneg _)] at hrow
   rw [Metric.mem_closedBall, hkk, Real.dist_eq] at hk
   simp only [Real.norm_eq_abs] at hk
   calc |x| ≤ |α k| + |x - α k| := by simpa using abs_add_le (α k) (x - α k)
-    _ ≤ A + 2 * B := by linarith [hA k, hB (k + 1), hB k]
+    _ ≤ A + 2 * B := by linarith [hA k k.isLt, hB' (k + 1), hB' k]
 
 end Polynomial

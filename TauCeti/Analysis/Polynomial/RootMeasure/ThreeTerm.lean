@@ -207,7 +207,8 @@ theorem tendsto_integral_rootMeasure_monicThreeTerm {α β : ℕ → ℝ} {a b :
     rw [← (isHermitian_jacobiMatrix_sqrt α β (n + 1)).rootMeasure_charpoly,
       charpoly_jacobiMatrix_sqrt α β fun k hk _ ↦ hβ₀ k hk, integral_rootMeasure,
       integral_rootMeasure, Multiset.map_congr rfl fun x hx ↦ hgf x (abs_le.1
-        (abs_le_of_mem_roots_monicThreeTerm (fun k hk _ ↦ hβ₀ k hk) hA' hB' hx))]
+        (abs_le_of_mem_roots_monicThreeTerm (fun k hk _ ↦ hβ₀ k hk) (fun k _ ↦ hA' k)
+          ((Real.sqrt_nonneg _).trans (hB' 0)) (fun k _ _ ↦ hB' k) hx))]
   have hright : ∫ x, g (2 * b * x + a) ∂Chebyshev.measureT =
       ∫ x, f (a + 2 * b * x) ∂Chebyshev.measureT := by
     refine integral_congr_ae (TauCeti.ae_mem_Icc_measureT.mono fun x hx ↦ ?_)
