@@ -8,23 +8,28 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.Coprime.Basic
+public import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
-# Idempotents modulo an ideal from coprime factorizations
+# Idempotents and coprime factorizations of polynomials
 
 Let `I` be an ideal of a commutative ring `R`, let `S` be an `R`-algebra, and let `s : S` be
 idempotent modulo `IS`. Suppose `a g + b h = 1` over `R`, where `g ≡ Xᵐ⁺¹` and `h ≡ (X - 1)ⁿ⁺¹`
 modulo `I`. Then `a(s) g(s) ≡ s` modulo `IS`
 (`Ideal.aeval_mul_sub_mem_map_of_add_eq_one`). When moreover `g h` annihilates `s`, the element
 `a(s) g(s)` is an idempotent of `S`, so this is how lifts of factorizations of a monic
-polynomial over `R ⧸ I` produce lifts of idempotents.
+polynomial over `R ⧸ I` produce lifts of idempotents. Over a field, a monic polynomial with two
+distinct roots has a factorization into coprime monic factors which separates them
+(`Polynomial.Monic.exists_mul_eq_isCoprime_of_isRoot`).
 
 For an idempotent `b` of a possibly noncommutative `R`-algebra, a polynomial `Q` satisfies
 `Q(b) b = Q(1) b` and `Q(b) (1 - b) = Q(0) (1 - b)` (`IsIdempotentElem.aeval_mul_self`,
-`IsIdempotentElem.aeval_mul_one_sub`). If an ideal `I` acts by zero on `B`, evaluation at elements
+`IsIdempotentElem.aeval_mul_one_sub`), so `Q(b) = b` when `Q(0) = 0` and `Q(1) = 1`
+(`IsIdempotentElem.aeval_eq_self`). If an ideal `I` acts by zero on `B`, evaluation at elements
 of `B` sees only reductions modulo `I` (`Ideal.aeval_eq_of_map_eq`,
 `Ideal.algebraMap_eq_one_of_mk_eq_one`).
 -/
@@ -32,6 +37,20 @@ of `B` sees only reductions modulo `I` (`Ideal.aeval_eq_of_map_eq`,
 public section
 
 open Polynomial
+
+/-- A monic polynomial over a field with distinct roots `a` and `b` is a product of coprime monic
+factors, one vanishing at `a` and the other at `b`. -/
+theorem Polynomial.Monic.exists_mul_eq_isCoprime_of_isRoot {k : Type*} [Field k] {F : k[X]}
+    (hF : F.Monic) {a b : k} (hab : a ≠ b) (ha : F.IsRoot a) (hb : F.IsRoot b) :
+    ∃ u w : k[X], u.Monic ∧ w.Monic ∧ F = u * w ∧ IsCoprime u w ∧ u.IsRoot a ∧ w.IsRoot b := by
+  -- `w` is the largest power of `X - b` dividing `F`.
+  obtain ⟨u, hFu, hu⟩ := F.exists_eq_pow_rootMultiplicity_mul_and_not_dvd hF.ne_zero b
+  have hw := (monic_X_sub_C b).pow (F.rootMultiplicity b)
+  refine ⟨u, _, hw.of_mul_monic_left (hFu ▸ hF), hw, hFu.trans (mul_comm _ _),
+    ((irreducible_X_sub_C b).coprime_iff_not_dvd.mpr hu).symm.pow_right, ?_, ?_⟩
+  · rw [hFu, IsRoot, eval_mul] at ha
+    exact (mul_eq_zero.mp ha).resolve_left (by simp [sub_ne_zero.mpr hab])
+  · exact dvd_iff_isRoot.mp (dvd_pow_self _ ((F.rootMultiplicity_pos hF.ne_zero).mpr hb).ne')
 
 namespace Ideal
 
@@ -83,6 +102,12 @@ theorem aeval_mul_one_sub (hb : IsIdempotentElem b) (Q : R[X]) :
   rw [aeval_comp, map_sub, map_one, aeval_X, sub_sub_cancel, eval_comp, eval_sub, eval_one,
     eval_X, sub_self] at h
   exact h
+
+/-- A polynomial `Q` with `Q(0) = 0` and `Q(1) = 1` fixes idempotents. -/
+theorem aeval_eq_self (hb : IsIdempotentElem b) {Q : R[X]} (h₀ : Q.eval 0 = 0)
+    (h₁ : Q.eval 1 = 1) : aeval b Q = b := by
+  have h := congr($(hb.aeval_mul_self Q) + $(hb.aeval_mul_one_sub Q))
+  simpa [← mul_add, h₀, h₁] using h
 
 end IsIdempotentElem
 

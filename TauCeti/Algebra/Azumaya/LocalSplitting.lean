@@ -11,14 +11,14 @@ public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import Mathlib.Algebra.Azumaya.Basic
-import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.Smooth.Flat
 import Mathlib.RingTheory.Spectrum.Prime.Chevalley
 import TauCeti.Algebra.Azumaya.BaseChange
 import TauCeti.Algebra.Azumaya.EtaleSplitting
 import TauCeti.Algebra.Azumaya.Hom
 import TauCeti.Algebra.CentralSimple.Splitting
-import TauCeti.RingTheory.Etale.IdempotentLift
+import TauCeti.RingTheory.Idempotents.Lifting.Etale
+import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 
 /-!
 # Azumaya algebras split étale locally
@@ -61,39 +61,6 @@ universe u v
 namespace IsAzumaya
 
 section Away
-
-/-- A finite projective module is free around a field-valued point, of rank the dimension of its
-fibre there: some `f` which is nonzero at the point works for every algebra in which `f` is
-invertible. -/
-private lemma exists_forall_isUnit_nonempty_basis {B M : Type*} (K : Type*) [CommRing B]
-    [AddCommGroup M] [Module B M] [Module.Finite B M] [Module.Projective B M] [Field K]
-    [Algebra B K] :
-    ∃ f : B, algebraMap B K f ≠ 0 ∧ ∀ (L : Type*) [CommRing L] [Algebra B L],
-      IsUnit (algebraMap B L f) →
-        Nonempty (Module.Basis (Fin (Module.finrank K (K ⊗[B] M))) L (L ⊗[B] M)) := by
-  let p : PrimeSpectrum B := PrimeSpectrum.comap (algebraMap B K) ⊥
-  have : Module.FinitePresentation B M := Module.finitePresentation_of_projective B M
-  have : Module.Free (Localization.AtPrime p.asIdeal)
-      (LocalizedModule p.asIdeal.primeCompl M) := Module.free_of_flat_of_isLocalRing
-  obtain ⟨f, hf, hfree, hfin⟩ := Module.FinitePresentation.exists_free_localizedModule_powers
-    p.asIdeal.primeCompl (LocalizedModule.mkLinearMap p.asIdeal.primeCompl M)
-    (Localization.AtPrime p.asIdeal)
-  have hf' : algebraMap B K f ≠ 0 := fun h ↦ hf (by simpa [p] using h)
-  have hrank : Module.finrank K (K ⊗[B] M) = Module.finrank (Localization.AtPrime p.asIdeal)
-      (LocalizedModule p.asIdeal.primeCompl M) := by
-    have h := Module.rankAtStalk_baseChange (R := B) (M := M) (S := K) ⊥
-    rwa [Module.rankAtStalk_eq_finrank_of_free] at h
-  refine ⟨f, hf', fun L _ _ hL ↦ ?_⟩
-  let Bf := Localization.Away f
-  have : Nontrivial Bf :=
-    (IsLocalization.Away.lift (S := Bf) f (g := algebraMap B K) hf'.isUnit).domain_nontrivial
-  let b : Module.Basis (Fin (Module.finrank K (K ⊗[B] M))) Bf (LocalizedModule.Away f M) :=
-    (Module.finBasis Bf _).reindex (finCongr (hfin.trans hrank.symm))
-  let : Algebra Bf L := (IsLocalization.Away.lift (S := Bf) f hL).toAlgebra
-  have : IsScalarTower B Bf L :=
-    .of_algebraMap_eq' (IsLocalization.Away.lift_comp (S := Bf) f hL).symm
-  exact ⟨((b.map (LocalizedModule.equivTensorProduct (.powers f) M)).baseChange L).map
-    (TensorProduct.AlgebraTensorModule.cancelBaseChange B Bf L L M)⟩
 
 variable {B R : Type*} [CommRing B] [Ring R] [Algebra B R] {e : R}
 
@@ -171,8 +138,8 @@ theorem exists_away_algEquiv_matrix [IsAzumaya B R] {K n : Type*} [Field K] [Alg
   have : Module.Finite B P :=
     .of_surjective (toSpan B e) fun x ↦ ⟨ofSpan B e x, congr($hsplit x)⟩
   -- Near the point, `P` and `R` are free of ranks `card n` and `(card n) ^ 2`.
-  obtain ⟨f, hf, hP⟩ := exists_forall_isUnit_nonempty_basis (B := B) (M := P) K
-  obtain ⟨g, hg, hR⟩ := exists_forall_isUnit_nonempty_basis (B := B) (M := R) K
+  obtain ⟨f, hf, hP⟩ := Module.exists_forall_isUnit_nonempty_basis_tensorProduct (R := B) (M := P) K
+  obtain ⟨g, hg, hR⟩ := Module.exists_forall_isUnit_nonempty_basis_tensorProduct (R := B) (M := R) K
   have hfg : algebraMap B K (f * g) ≠ 0 := by simp [hf, hg]
   let L := Localization.Away (f * g)
   have : Nontrivial L := (IsLocalization.Away.lift (S := L) (f * g) hfg.isUnit).domain_nontrivial

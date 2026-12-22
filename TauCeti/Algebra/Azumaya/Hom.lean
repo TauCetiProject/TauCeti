@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Azumaya.BaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Flat.LocallyFree
 import Mathlib.RingTheory.SimpleRing.Congr
+import TauCeti.RingTheory.LocalProperties.Fiber
 
 /-!
 # Homomorphisms out of an Azumaya algebra
@@ -61,37 +62,24 @@ bijective. -/
 theorem bijective_of_rankAtStalk_eq [IsAzumaya R A] [Module.Finite R B] [Module.Flat R B]
     (f : A →ₐ[R] B) (h : Module.rankAtStalk (R := R) A = Module.rankAtStalk B) :
     Function.Bijective f := by
-  refine Module.bijective_of_surjective_of_rankAtStalk_eq (φ := f.toLinearMap) ?_
+  refine Module.bijective_of_surjective_of_rankAtStalk_eq (φ := f.toLinearMap)
+    ((LinearMap.surjective_iff_forall_surjective_lTensor_residueField _).mpr fun p ↦ ?_)
     fun m _ ↦ congrFun h _
-  -- The cokernel vanishes because its residue fibres do.
-  rw [← LinearMap.range_eq_top, ← Submodule.Quotient.subsingleton_iff,
-    ← Module.support_eq_empty_iff (R := R), Set.eq_empty_iff_forall_notMem]
-  intro p
-  rw [Module.mem_support_iff_nontrivial_residueField_tensorProduct, not_nontrivial_iff_subsingleton]
+  -- The fibre of `A` at `p` is simple, so `f` is injective there, between spaces of equal dimension.
   let K := p.asIdeal.ResidueField
   have := isSimpleRing K (K ⊗[R] A)
   let g : K ⊗[R] A →ₐ[K] K ⊗[R] B := Algebra.TensorProduct.map (.id K K) f
   have hrank : Module.finrank K (K ⊗[R] A) = Module.finrank K (K ⊗[R] B) := by
     have := congrFun h (PrimeSpectrum.comap (algebraMap R K) ⊥)
     simpa [← Module.rankAtStalk_baseChange] using this
-  have hg : Function.Surjective g := by
-    have hpos : 0 < Module.finrank K (K ⊗[R] B) := hrank ▸ Module.finrank_pos
-    have := Module.nontrivial_of_finrank_pos hpos
-    exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := g.toLinearMap) hrank).mp
-      g.toRingHom.injective
-  -- The base change of the quotient map is surjective, and vanishes on the range of `g`.
-  let q := f.toLinearMap.range.mkQ.baseChange K
-  have hq : Function.Surjective q := LinearMap.lTensor_surjective K (Submodule.mkQ_surjective _)
-  have hzero (t : K ⊗[R] A) : q (g t) = 0 := by
-    induction t with
-    | tmul c a =>
-      have : (Submodule.Quotient.mk (f a) : B ⧸ f.toLinearMap.range) = 0 :=
-        (Submodule.Quotient.mk_eq_zero _).mpr ⟨a, rfl⟩
-      simp [q, g, this]
-    | add t u ht hu => simp [ht, hu]
-  refine subsingleton_of_forall_eq 0 fun z ↦ ?_
-  obtain ⟨y, rfl⟩ := hq z
-  obtain ⟨t, rfl⟩ := hg y
-  exact hzero t
+  have := Module.nontrivial_of_finrank_pos (hrank ▸ Module.finrank_pos)
+  have hg : ⇑(f.toLinearMap.lTensor K) = g := by
+    ext z
+    induction z with
+    | tmul c a => simp [g]
+    | add t u ht hu => simp only [map_add, ht, hu]
+  rw [hg]
+  exact (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (f := g.toLinearMap) hrank).mp
+    g.toRingHom.injective
 
 end IsAzumaya
