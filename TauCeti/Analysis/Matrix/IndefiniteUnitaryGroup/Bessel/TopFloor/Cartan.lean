@@ -39,6 +39,7 @@ The boosts are the radial part of the Cartan decomposition of the group `H_ϱ` o
 * `TauCeti.splitBoost_mulVec_single_z`: `b(a) z = s x_{k₀} - a z`.
 * `TauCeti.frameGram_splitBoost_last_last`: `h(z, b(a) z) = a`.
 * `TauCeti.floorChart_top`, `TauCeti.floorChart_of_lt`: the chart on the floors `l ≤ ϱ`.
+* `TauCeti.floorChart_top_mem_floorFixingSubgroup`: `w_ϱ(c) ∈ H_ϱ`.
 * `TauCeti.continuousOn_floorChart`, `TauCeti.injOn_floorChart_top`,
   `TauCeti.injective_floorChart_of_lt`: continuity of the floor chart on `ℂ \ {0}`, injectivity of
   the top floor on `{c | 1 ≤ ‖c‖}`, and injectivity of lower floors on `ℂ`.
@@ -189,6 +190,14 @@ theorem floorChart_of_lt (k₀ : κ) {l : ℕ} {c : ℂ} (hl : l < ϱ) (hc : c �
 
 /-- At `c = 0` the chart is the junk value `1`. -/
 @[simp] theorem floorChart_zero (k₀ : κ) (l : ℕ) : floorChart ϱ k₀ l 0 = 1 := by simp [floorChart]
+
+/-- The chart of the top floor takes values in the top floor group `H_ϱ`. -/
+theorem floorChart_top_mem_floorFixingSubgroup (k₀ : κ) (c : ℂ) :
+    floorChart ϱ k₀ ϱ c ∈ floorFixingSubgroup ϱ (middleGram 1) ϱ := by
+  obtain rfl | hc := eq_or_ne c 0
+  · simpa only [floorChart_zero] using one_mem _
+  · rw [floorChart_top k₀ hc]
+    exact splitBoost_mem_floorFixingSubgroup k₀ _ _
 
 /-- Above the top floor the chart is the junk value `1`. -/
 theorem floorChart_of_gt (k₀ : κ) {l : ℕ} (c : ℂ) (hl : ϱ < l) : floorChart ϱ k₀ l c = 1 := by

@@ -20,7 +20,9 @@ the span of `e_b`, `b < l`. Over a normed field with involution, if `e_b` is ort
 for all `b ≤ a`, `c < a`, and `e_a` has a dual `ζ` (orthogonal to `e_b`, `b < a`, with
 `⟨e_a, ζ⟩ = 1`), then `𝔡_a(x, y)` is the disc `{c | ‖c‖² * realDepth J e a x (x * y) < 1}`
 (`TauCeti.stableProducts_euclideanClosePairs`), and over `ℂ` its inverse Lebesgue area is
-`realDepth / π` (`TauCeti.stableDepth_euclideanClosePairs`).
+`realDepth / π` (`TauCeti.stableDepth_euclideanClosePairs`). The set of close pairs is open
+(`TauCeti.isOpen_euclideanClosePairs`) and has compact closure
+(`TauCeti.isCompact_closure_euclideanClosePairs`).
 
 ## Provenance
 
@@ -48,6 +50,28 @@ def euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup �
 @[simp] theorem mem_euclideanClosePairs_iff {ι 𝕜 : Type*} [Fintype ι] [SeminormedAddCommGroup 𝕜]
     {p : (ι → 𝕜) × (ι → 𝕜)} :
     p ∈ euclideanClosePairs ι 𝕜 ↔ ‖toLp 2 p.1‖ ^ 2 + ‖toLp 2 p.2‖ ^ 2 < 1 := Iff.rfl
+
+/-- The set of close pairs is open. -/
+theorem isOpen_euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup 𝕜] :
+    IsOpen (euclideanClosePairs ι 𝕜) := by
+  have h : euclideanClosePairs ι 𝕜 = {p | ‖toLp 2 p.1‖ ^ 2 + ‖toLp 2 p.2‖ ^ 2 < 1} := by
+    ext p
+    simp
+  rw [h]
+  exact isOpen_lt (by fun_prop) continuous_const
+
+/-- The set of close pairs has compact closure, since both vectors have entries of norm at most
+`1`. -/
+theorem isCompact_closure_euclideanClosePairs (ι 𝕜 : Type*) [Fintype ι] [SeminormedAddCommGroup 𝕜]
+    [ProperSpace 𝕜] : IsCompact (closure (euclideanClosePairs ι 𝕜)) := by
+  refine ((isBounded_closedBall (x := 0) (r := 1)).subset fun p hp ↦ ?_).isCompact_closure
+  rw [mem_euclideanClosePairs_iff] at hp
+  have h₁ (i : ι) := PiLp.norm_apply_le (toLp 2 p.1) i
+  have h₂ (i : ι) := PiLp.norm_apply_le (toLp 2 p.2) i
+  simp only [mem_closedBall_zero_iff, Prod.norm_def, sup_le_iff,
+    pi_norm_le_iff_of_nonneg zero_le_one]
+  exact ⟨fun i ↦ (h₁ i).trans (by nlinarith [sq_nonneg ‖toLp 2 p.2‖]),
+    fun i ↦ (h₂ i).trans (by nlinarith [sq_nonneg ‖toLp 2 p.1‖])⟩
 
 section
 

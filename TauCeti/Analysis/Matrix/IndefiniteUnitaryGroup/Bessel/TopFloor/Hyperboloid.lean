@@ -18,6 +18,7 @@ import TauCeti.MeasureTheory.Constructions.Polish.WithDensity
 import TauCeti.MeasureTheory.Group.LIntegral
 import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
@@ -63,6 +64,8 @@ carries `floorChartLaw ϱ k₀ ϱ ∗ₘ (splitInclusion ϱ 1)_* μ` to `hyperbo
   and disintegration of Lebesgue measure on `V_ϱ` (under `OpensMeasurableSpace`).
 * `TauCeti.floorChartDensity`, `TauCeti.floorChartLaw`, `TauCeti.measurable_floorChart`,
   `TauCeti.lintegral_floorChartLaw`: floor chart densities, measurability, and laws `L_l` on `G₁`.
+* `TauCeti.ae_floorChartLaw_top_mem_floorFixingSubgroup`: `L_ϱ` is carried by the fixer of the
+  hyperbolic pairs.
 * `TauCeti.map_inv_mulVec_single_z_floorChartLaw_top_mconv`: orbit law of
   `L_ϱ ∗ₘ (splitInclusion ϱ 1)_* μ`.
 
@@ -667,6 +670,16 @@ instance sFinite_floorChartLaw (ϱ : ℕ) (k₀ : κ) (l : ℕ)
     SFinite (floorChartLaw ϱ k₀ l) := by
   unfold floorChartLaw
   infer_instance
+
+/-- The chart law of the top floor is carried by the top floor group `H_ϱ`, the fixer of the
+hyperbolic pairs. -/
+theorem ae_floorChartLaw_top_mem_floorFixingSubgroup (ϱ : ℕ) (k₀ : κ)
+    [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))]
+    [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))] :
+    ∀ᵐ σ ∂floorChartLaw ϱ k₀ ϱ, σ ∈ floorFixingSubgroup ϱ (middleGram (κ := κ) (1 : ℂ)) ϱ := by
+  rw [floorChartLaw_def]
+  exact (ae_map_iff (by fun_prop) (isClosed_floorFixingSubgroup _ ϱ).measurableSet).2
+    (.of_forall fun c ↦ inv_mem (floorChart_top_mem_floorFixingSubgroup k₀ c))
 
 /-- Integral formula for `floorChartLaw` (for any nonnegative function `g`, without measurability
 assumptions). -/
