@@ -300,6 +300,12 @@ theorem star_coe_scaleIdele :
   rw [coe_scaleIdele, star_mul, star_mul, star_star, ← algebraMap_star_comm, W.star_j, map_neg]
   ring
 
+/-- `t⁻¹` is purely imaginary too: `conj t⁻¹ = −t⁻¹`. -/
+theorem star_coe_scaleIdele_inv :
+    star (↑W.scaleIdele⁻¹ : FiniteAdeleRing (𝓞 E) E) = -↑W.scaleIdele⁻¹ := by
+  have h : star W.scaleIdele = -W.scaleIdele := Units.ext W.star_coe_scaleIdele
+  rw [← Units.coe_star_inv, h, inv_neg, Units.val_neg]
+
 /-- `ψ₀` is trivial on the elements `z + conj z`: `t = j α (conj α)` is purely imaginary, so
 `t (z + conj z)` is purely imaginary, and `ψ_f` is trivial on purely imaginary finite adeles. -/
 theorem selfDualAddChar_add_star (z : FiniteAdeleRing (𝓞 E) E) :

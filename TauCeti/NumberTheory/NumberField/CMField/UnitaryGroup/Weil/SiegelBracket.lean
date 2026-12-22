@@ -11,11 +11,11 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
 
 /-!
-# The normalised index `T[γ]` and maximal integral lattices
+# The Siegel bracket `T[γ]` and maximal integral lattices
 
 Let `E` be a CM field with Weil data `W = (j, α, υ)`, and `t = j α (conj α)` the finite idele of
 `TauCeti.WeilData.scaleIdele`, which generates the inverse different. For a matrix `T` over `E`
-and a matrix `γ` of finite adeles, the **normalised index** is
+and a matrix `γ` of finite adeles, the **Siegel bracket** is
 
 `T[γ] = t⁻¹ γ* T γ`  (`TauCeti.WeilData.siegelBracket`).
 
@@ -28,6 +28,8 @@ integral inverse. The finite adeles integral at the places of a set `S` are
 ## Main results
 
 * `TauCeti.WeilData.siegelBracket_mul`: `T[γ r] = r* T[γ] r`.
+* `TauCeti.WeilData.det_siegelBracket`: `det T[γ] = t⁻ⁿ conj(det γ) det T det γ` for `γ` of size
+  `n`.
 * `TauCeti.WeilData.isUnit_det_siegelBracket`: `T[γ]` is invertible for `det T ≠ 0` and `γ`
   invertible.
 * `TauCeti.WeilData.exists_forall_inv_mul_mem_matrix_sIntegralAdeles`: for `det T ≠ 0` and a set
@@ -58,10 +60,11 @@ namespace TauCeti.WeilData
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {p q r : Type*} [Fintype p]
 
-/-! ### The normalised index -/
+/-! ### The Siegel bracket -/
 
-/-- The **normalised index** `T[γ] = t⁻¹ γ* T γ` of a matrix `T` over `E` at a matrix `γ` of finite
-adeles, where `t = j α (conj α)` is `TauCeti.WeilData.scaleIdele`. -/
+/-- The **Siegel bracket** `T[γ] = t⁻¹ γ* T γ` of a matrix `T` over `E` and a matrix `γ` of finite
+adeles: the Gram matrix of `t⁻¹ T` on the columns of `γ`, where `t = j α (conj α)` is
+`TauCeti.WeilData.scaleIdele`. -/
 def siegelBracket (T : Matrix p p E) (γ : Matrix p q 𝔸ᶠ[E]) : Matrix q q 𝔸ᶠ[E] :=
   (↑W.scaleIdele⁻¹ : 𝔸ᶠ[E]) • (γᴴ * T.map (algebraMap E _) * γ)
 
@@ -86,24 +89,25 @@ theorem siegelBracket_mul [Fintype q] (T : Matrix p p E) (γ : Matrix p q 𝔸�
 hermitian `T`. -/
 theorem conjTranspose_siegelBracket (T : Matrix p p E) (γ : Matrix p q 𝔸ᶠ[E]) :
     (W.siegelBracket T γ)ᴴ = -W.siegelBracket Tᴴ γ := by
-  have ht : star (↑W.scaleIdele⁻¹ : 𝔸ᶠ[E]) = -(↑W.scaleIdele⁻¹ : 𝔸ᶠ[E]) := by
-    rw [← Units.coe_star_inv, ← Units.val_neg, Units.val_inj, ← inv_neg, _root_.inv_inj]
-    exact Units.ext (by rw [Units.coe_star, W.star_coe_scaleIdele, Units.val_neg])
   have hT : (T.map (algebraMap E 𝔸ᶠ[E]))ᴴ = Tᴴ.map (algebraMap E 𝔸ᶠ[E]) :=
     (conjTranspose_map _ algebraMap_star_comm).symm
-  rw [siegelBracket_def, siegelBracket_def, conjTranspose_smul, ht, neg_smul, conjTranspose_mul,
-    conjTranspose_mul, conjTranspose_conjTranspose, hT, Matrix.mul_assoc]
+  rw [siegelBracket_def, siegelBracket_def, conjTranspose_smul, star_coe_scaleIdele_inv, neg_smul,
+    conjTranspose_mul, conjTranspose_mul, conjTranspose_conjTranspose, hT, Matrix.mul_assoc]
 
 variable [DecidableEq p]
+
+/-- `det T[γ] = t⁻ⁿ conj(det γ) det T det γ` for square `T` and `γ` of size `n`. -/
+theorem det_siegelBracket (T : Matrix p p E) (γ : Matrix p p 𝔸ᶠ[E]) :
+    (W.siegelBracket T γ).det = (↑W.scaleIdele⁻¹ : 𝔸ᶠ[E]) ^ Fintype.card p *
+      (star γ.det * algebraMap E _ T.det * γ.det) := by
+  rw [siegelBracket_def, det_smul, det_mul, det_mul, det_conjTranspose, RingHom.map_det,
+    RingHom.mapMatrix_apply]
 
 /-- `T[γ]` is invertible for invertible `T` and `γ`. -/
 theorem isUnit_det_siegelBracket {T : Matrix p p E} (hT : T.det ≠ 0) {γ : Matrix p p 𝔸ᶠ[E]}
     (hγ : IsUnit γ.det) : IsUnit (W.siegelBracket T γ).det := by
-  have hT' : IsUnit (T.map (algebraMap E 𝔸ᶠ[E])).det := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
-    exact hT.isUnit.map _
-  rw [siegelBracket_def, det_smul, det_mul, det_mul, det_conjTranspose]
-  exact (W.scaleIdele⁻¹.isUnit.pow _).mul ((hγ.star.mul hT').mul hγ)
+  rw [det_siegelBracket]
+  exact (W.scaleIdele⁻¹.isUnit.pow _).mul ((hγ.star.mul (hT.isUnit.map _)).mul hγ)
 
 /-! ### Maximal integral lattices -/
 
