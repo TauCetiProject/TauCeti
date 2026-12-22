@@ -7,14 +7,15 @@ module
 
 public import TauCeti.AlgebraicGeometry.Descent.Open
 public import TauCeti.AlgebraicGeometry.Scheme.LocallyDirected
-public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
+public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Gluing effective descent data
 
-Let `p : S' ⟶ S` be a surjective, flat and quasi-compact morphism of schemes and let `D` be a
+Let `p : S' ⟶ S` be an fpqc cover of schemes (`AlgebraicGeometry.IsFpqcCover`), for instance a
+surjective flat morphism which is quasi-compact or locally of finite presentation, and let `D` be a
 descent datum relative to `p` on a scheme `X ⟶ S'`. This file shows that effectivity of `D` is
 local on `X` for its stable opens: if `X` is covered by opens `U i`, each stable under `D`, such
 that each restriction `D.restrict (U i)` is effective, then `D` is effective
@@ -41,15 +42,15 @@ canonical descent datum on `Y ×_S S'` to `D`, an isomorphism because it is one 
 
 ## Main results
 
-* `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_iSup_eq_top`: a descent datum relative to a
-  surjective, flat and quasi-compact morphism is effective if its restrictions to the members of a
-  cover of `X` by stable opens are effective.
+* `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_iSup_eq_top`: a descent datum relative to an
+  fpqc cover is effective if its restrictions to the members of a cover of `X` by stable opens are
+  effective.
 * `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_affineOpens`: a descent datum
-  relative to a surjective, flat and quasi-compact morphism is effective if its restrictions over
-  the affine opens of the base are effective.
+  relative to an fpqc cover is effective if its restrictions over the affine opens of the base are
+  effective.
 * `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong`: a descent
-  datum relative to a surjective, flat and quasi-compact morphism is effective if its base changes
-  to the affine opens of the base are effective.
+  datum relative to an fpqc cover is effective if its base changes to the affine opens of the base
+  are effective.
 
 ## References
 
@@ -126,7 +127,7 @@ private theorem eq_transitionBaseChange {V W : J} (h : V ≤ W)
   simp only [Hom.comp_hom, Over.comp_left] at h₁ h₂
   rw [h₁, h₂]
 
-variable [Surjective p] [Flat p] [QuasiCompact p]
+variable [IsFpqcCover p]
 
 /-- The transition morphism `Y V ⟶ Y W` over `S`, for pieces `V ≤ W`: the descent of
 `transitionBaseChange`. -/
@@ -166,9 +167,8 @@ private instance isOpenImmersion_transition {V W : J} (h : V ≤ W) :
       infer_instance
     exact IsOpenImmersion.of_comp _ (pieceHom Y g W).hom.left
   exact MorphismProperty.of_isPullback_of_descendsAlong
-    (P := @IsOpenImmersion) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-    (isPullback_baseChangeHom p (transition Y g h)) ⟨⟨inferInstance, inferInstance⟩,
-      inferInstance⟩ this
+    (P := @IsOpenImmersion) (Q := @IsFpqcCover)
+    (isPullback_baseChangeHom p (transition Y g h)) (IsFpqcCover.pullback_fst _ _) this
 
 /-- The base change of the transition morphism `Y V ⟶ Y W` is the part of `Y W ×_S S'` mapping
 into `V`. -/
@@ -197,6 +197,7 @@ private theorem range_transition_inter_subset {V₁ V₂ W : J} (h₁ : V₁ ≤
     Set.range (transition Y g h₁).left ∩ Set.range (transition Y g h₂).left ⊆
       Set.range (transition Y g h).left := by
   rintro y ⟨hy₁, hy₂⟩
+  have : Surjective (pullback.fst (Y W).hom p) := IsFpqcCover.surjective
   obtain ⟨z, rfl⟩ := (pullback.fst (Y W).hom p).surjective y
   rw [← Set.mem_preimage, preimage_range_transition] at hy₁ hy₂ ⊢
   rw [Set.mem_preimage, map_inf]
@@ -479,11 +480,11 @@ end Glue
 
 variable {D} in
 /-- **Effectivity of descent data is local for stable open covers.** Let `p : S' ⟶ S` be
-surjective, flat and quasi-compact, let `D` be a descent datum relative to `p` on `X ⟶ S'`, and
+an fpqc cover, let `D` be a descent datum relative to `p` on `X ⟶ S'`, and
 let `U i` be opens of `X`, stable under `D`, which cover `X`. If the restriction of `D` to each
 `U i` is effective, then `D` is effective: there are a scheme `Y` over `S` and an isomorphism from
 the canonical descent datum on `Y ×_S S'` to `D`. -/
-theorem exists_baseChange_hom_isIso_of_iSup_eq_top [Surjective p] [Flat p] [QuasiCompact p]
+theorem exists_baseChange_hom_isIso_of_iSup_eq_top [IsFpqcCover p]
     {ι : Sort*} (U : ι → X.left.Opens) (hU : ⨆ i, U i = ⊤) (hs : ∀ i, D.IsStable (U i))
     (h : ∀ i, ∃ (Y : Over S) (g : Hom (baseChange p Y) (D.restrict (U i) (hs i))), IsIso g.hom) :
     ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom := by
@@ -508,13 +509,12 @@ theorem exists_baseChange_hom_isIso_of_iSup_eq_top [Surjective p] [Flat p] [Quas
   exact ⟨glued Y g, toXHom Y g, isIso_of_reflects_iso _ (Over.forget S')⟩
 
 variable {D} in
-/-- **Effectivity of descent data is local on the base.** Let `p : S' ⟶ S` be surjective, flat
-and quasi-compact, and let `D` be a descent datum relative to `p` on `X ⟶ S'`. If, for every affine
+/-- **Effectivity of descent data is local on the base.** Let `p : S' ⟶ S` be an fpqc
+cover, and let `D` be a descent datum relative to `p` on `X ⟶ S'`. If, for every affine
 open `U` of `S`, the restriction of `D` to the preimage of `U` in `X` is effective, then `D` is
 effective: there are a scheme `Y` over `S` and an isomorphism from the canonical descent datum on
 `Y ×_S S'` to `D`. -/
-theorem exists_baseChange_hom_isIso_of_forall_affineOpens [Surjective p] [Flat p]
-    [QuasiCompact p]
+theorem exists_baseChange_hom_isIso_of_forall_affineOpens [IsFpqcCover p]
     (h : ∀ U : S.affineOpens, ∃ (Y : Over S)
       (g : Hom (baseChange p Y) (D.restrict _ (D.isStable_comp_preimage U.val))), IsIso g.hom) :
     ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom :=
@@ -524,11 +524,10 @@ theorem exists_baseChange_hom_isIso_of_forall_affineOpens [Surjective p] [Flat p
 
 variable {D} in
 /-- **Effectivity of descent data is local on the base**, in terms of base change. Let
-`p : S' ⟶ S` be surjective, flat and quasi-compact, and let `D` be a descent datum relative to `p`
+`p : S' ⟶ S` be an fpqc cover, and let `D` be a descent datum relative to `p`
 on `X ⟶ S'`. If, for every affine open `U` of `S`, the base change `D.pullbackAlong U.ι` of `D` to
 `U`, relative to `U ×_S S' ⟶ U`, is effective, then `D` is effective. -/
-theorem exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong [Surjective p] [Flat p]
-    [QuasiCompact p]
+theorem exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong [IsFpqcCover p]
     (h : ∀ U : S.affineOpens, ∃ (Y₀ : Over U.val.toScheme)
       (f : Hom (baseChange (pullback.fst U.val.ι p) Y₀) (D.pullbackAlong U.val.ι)), IsIso f.hom) :
     ∃ (Y : Over S) (g : Hom (baseChange p Y) D), IsIso g.hom := by

@@ -41,11 +41,24 @@ Quasi-affineness over the cover is phrased through relative ampleness of the tri
 (`TauCeti.AlgebraicGeometry.LineBundleClass.isRelativelyAmple_one_iff`), which is stable under
 base change (`TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_isPullback`).
 
+The passage to the affine case works for any fpqc cover `p : S' ⟶ S`
+(`AlgebraicGeometry.IsFpqcCover`), which need not be quasi-compact. Over an affine open `U` of
+`S`, a quasi-compact open `V` of `U ×_S S'` still covers `U`; refine by an affine étale cover `T`
+of `V`. The composite `T ⟶ U` is a surjective flat morphism of affine schemes, and effectivity
+along it gives effectivity over `U`, although `T` does not cover `U ×_S S'`
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_iff_refine_of_comp`). So effective descent of
+schemes with a property stable under base change follows for all fpqc covers from the case of
+surjective flat morphisms of affine schemes
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_isAffine`).
+
 The comparison is an isomorphism of descent data, so it includes the cocycle. When `p` is
 surjective, uniqueness of the model is supplied by `TauCeti.DescentDatum.Hom.descendIso`.
 
 ## Main results
 
+* `TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_isAffine`: effective descent for
+  schemes with a given property along fpqc covers follows from the case of a surjective flat
+  morphism of affine schemes.
 * `AlgebraicGeometry.Scheme.exists_hom_isAffine_etale`: a quasi-compact scheme admits a surjective
   étale morphism from an affine scheme, the refinement used throughout.
 * `TauCeti.DescentDatum.exists_isAffine_baseChange_hom_isIso_of_quasiCompact`: affine descent
@@ -122,6 +135,40 @@ private theorem exists_baseChange_hom_isIso_of_isRelativelyAmple_one_of_isAffine
   have : ((Over.pullback q).obj X).left.IsQuasiAffine := hT
   obtain ⟨X₀, -, f, hf⟩ := exists_isQuasiAffine_baseChange_hom_isIso (D.refine q)
   exact ⟨X₀, (D.exists_baseChange_hom_isIso_iff_refine q X₀).mpr ⟨f, hf⟩⟩
+
+/-- **Reduction of fpqc descent to affine schemes.** Let `P` be a property of morphisms of schemes
+which is stable under base change, and let `Q` be one which is stable under base change and
+composition and holds for étale morphisms. Suppose that descent data relative to surjective flat
+morphisms of affine schemes with property `Q` are effective on schemes with property `P` over the
+cover. Then so are descent data relative to all fpqc covers with property `Q`. -/
+theorem exists_baseChange_hom_isIso_of_forall_isAffine (P Q : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] [Q.IsStableUnderBaseChange] [Q.IsStableUnderComposition]
+    (hQ : @Etale ≤ Q)
+    (h : ∀ ⦃S S' : Scheme.{u}⦄ [IsAffine S] [IsAffine S'] (p : S' ⟶ S) [Surjective p] [Flat p]
+      ⦃X : Over S'⦄ (D : DescentDatum p X), Q p → P X.hom →
+        ∃ (X₀ : Over S) (f : Hom (baseChange p X₀) D), IsIso f.hom)
+    {S S' : Scheme.{u}} {p : S' ⟶ S} [IsFpqcCover p] {X : Over S'} (D : DescentDatum p X)
+    (hp : Q p) (hX : P X.hom) : ∃ (X₀ : Over S) (f : Hom (baseChange p X₀) D), IsIso f.hom := by
+  refine exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong fun U ↦ ?_
+  have : IsAffine U.val.toScheme := U.property
+  let p' := pullback.fst U.val.ι p
+  -- A quasi-compact open `V` of `U ×_S S'` covers `U`, and an affine scheme `T` covers `V`.
+  obtain ⟨V, _, _, _⟩ := IsFpqcCover.exists_opens_quasiCompact p'
+  have : CompactSpace V := QuasiCompact.compactSpace_of_compactSpace (V.ι ≫ p')
+  obtain ⟨T, t, _, _, _⟩ := V.toScheme.exists_hom_isAffine_etale
+  let q := t ≫ V.ι
+  have : Surjective (q ≫ p') := by
+    rw [Category.assoc]
+    infer_instance
+  have : Flat (q ≫ p') := by
+    rw [Category.assoc]
+    infer_instance
+  have hq : Q (q ≫ p') :=
+    Q.comp_mem _ _ (hQ _ _ _ (inferInstanceAs (Etale (t ≫ V.ι)))) (Q.pullback_fst _ _ hp)
+  obtain ⟨X₀, hX₀⟩ := h (q ≫ p') ((D.pullbackAlong U.val.ι).refine q) hq
+    (P.pullback_snd _ _ (P.pullback_snd _ _ hX))
+  exact ⟨X₀, ((D.pullbackAlong U.val.ι).exists_baseChange_hom_isIso_iff_refine_of_comp q X₀).mpr
+    hX₀⟩
 
 variable {S S' : Scheme.{u}} {p : S' ⟶ S} [Surjective p] [Flat p] [QuasiCompact p] {X : Over S'}
   (D : DescentDatum p X)
