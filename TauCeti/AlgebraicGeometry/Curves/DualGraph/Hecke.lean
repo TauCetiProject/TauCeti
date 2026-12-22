@@ -53,7 +53,8 @@ component groups
 At an index in the exceptional set of a matching nothing is asserted. A matching of bipartite
 families is in addition required to preserve each labelled family of vertices; it gives a matching
 of the associated Hecke families on the bipartite doubles
-(`TauCeti.WeightedGraph.BipartiteHeckeFamily.Matching.toHeckeFamily`).
+(`TauCeti.WeightedGraph.BipartiteHeckeFamily.Matching.toHeckeFamily`). Matchings of bipartite
+families also have identities, inverses and composites, compatibly with this passage.
 
 ## References
 
@@ -205,18 +206,6 @@ the vertices and by the target operators on the second. -/
     F.toHeckeFamily.vertexOp i = Finsupp.sumMapEnd (F.srcOp i) (F.tgtOp i) :=
   (rfl)
 
-/-- On the first copy of the vertices, the vertex operators of the bipartite double are the
-source operators. -/
-theorem toHeckeFamily_vertexOp_mapDomain_inl (i : ι) (x : V →₀ ℤ) :
-    F.toHeckeFamily.vertexOp i (x.mapDomain Sum.inl) = (F.srcOp i x).mapDomain Sum.inl :=
-  Finsupp.sumMapEnd_mapDomain_inl _ _ x
-
-/-- On the second copy of the vertices, the vertex operators of the bipartite double are the
-target operators. -/
-theorem toHeckeFamily_vertexOp_mapDomain_inr (i : ι) (x : V →₀ ℤ) :
-    F.toHeckeFamily.vertexOp i (x.mapDomain Sum.inr) = (F.tgtOp i x).mapDomain Sum.inr :=
-  Finsupp.sumMapEnd_mapDomain_inr _ _ x
-
 end BipartiteHeckeFamily
 
 /-! ### Matchings -/
@@ -345,7 +334,8 @@ end HeckeFamily
 
 namespace BipartiteHeckeFamily
 
-variable {V' : Type*} {E' : Type*} {G : WeightedGraph V E} {G' : WeightedGraph V' E'}
+variable {V' V'' : Type*} {E' E'' : Type*} {G : WeightedGraph V E} {G' : WeightedGraph V' E'}
+  {G'' : WeightedGraph V'' E''}
 
 /-- A matching of Hecke families in bipartite presentations of `G` and `G'`: an isomorphism of the
 weighted graphs together with a finite set of indices, containing the exceptional indices of both
@@ -375,7 +365,90 @@ structure Matching (F : G.BipartiteHeckeFamily ι) (F' : G'.BipartiteHeckeFamily
   conj_tgtOp (i : ι) (hi : i ∉ exceptional) :
     (Finsupp.domLCongr vertexEquiv).conj (F.tgtOp i) = F'.tgtOp i
 
+namespace Matching
+
+/-- The identity matching of a Hecke family in a bipartite presentation, with its exceptional
+indices. -/
+def refl (F : G.BipartiteHeckeFamily ι) : F.Matching F where
+  toIso := Iso.refl G
+  exceptional := F.exceptional
+  finite_exceptional := F.finite_exceptional
+  subset_exceptional_left := subset_rfl
+  subset_exceptional_right := subset_rfl
+  conj_edgeOp i _ := by
+    rw [Iso.refl_edgeEquiv, Finsupp.domLCongr_refl, LinearEquiv.conj_refl]
+  conj_srcOp i _ := by
+    rw [Iso.refl_vertexEquiv, Finsupp.domLCongr_refl, LinearEquiv.conj_refl]
+  conj_tgtOp i _ := by
+    rw [Iso.refl_vertexEquiv, Finsupp.domLCongr_refl, LinearEquiv.conj_refl]
+
+@[simp] theorem refl_toIso (F : G.BipartiteHeckeFamily ι) : (refl F).toIso = Iso.refl G :=
+  (rfl)
+
+@[simp] theorem refl_exceptional (F : G.BipartiteHeckeFamily ι) :
+    (refl F).exceptional = F.exceptional :=
+  (rfl)
+
 variable {F : G.BipartiteHeckeFamily ι} {F' : G'.BipartiteHeckeFamily ι}
+  {F'' : G''.BipartiteHeckeFamily ι}
+
+/-- The inverse of a matching of Hecke families in bipartite presentations, with the same
+exceptional indices. -/
+def symm (M : F.Matching F') : F'.Matching F where
+  toIso := M.toIso.symm
+  exceptional := M.exceptional
+  finite_exceptional := M.finite_exceptional
+  subset_exceptional_left := M.subset_exceptional_right
+  subset_exceptional_right := M.subset_exceptional_left
+  conj_edgeOp i hi := by
+    rw [Iso.symm_edgeEquiv, ← M.conj_edgeOp i hi, ← Finsupp.domLCongr_symm,
+      LinearEquiv.conj_symm_conj]
+  conj_srcOp i hi := by
+    rw [Iso.symm_vertexEquiv, ← M.conj_srcOp i hi, ← Finsupp.domLCongr_symm,
+      LinearEquiv.conj_symm_conj]
+  conj_tgtOp i hi := by
+    rw [Iso.symm_vertexEquiv, ← M.conj_tgtOp i hi, ← Finsupp.domLCongr_symm,
+      LinearEquiv.conj_symm_conj]
+
+@[simp] theorem symm_toIso (M : F.Matching F') : M.symm.toIso = M.toIso.symm :=
+  (rfl)
+
+@[simp] theorem symm_exceptional (M : F.Matching F') : M.symm.exceptional = M.exceptional :=
+  (rfl)
+
+/-- The composite of two matchings of Hecke families in bipartite presentations, whose
+exceptional indices are the union of theirs. -/
+def trans (M : F.Matching F') (N : F'.Matching F'') : F.Matching F'' where
+  toIso := M.toIso.trans N.toIso
+  exceptional := M.exceptional ∪ N.exceptional
+  finite_exceptional := M.finite_exceptional.union N.finite_exceptional
+  subset_exceptional_left := M.subset_exceptional_left.trans Set.subset_union_left
+  subset_exceptional_right := N.subset_exceptional_right.trans Set.subset_union_right
+  conj_edgeOp i hi := by
+    rw [Set.mem_union, not_or] at hi
+    rw [Iso.trans_edgeEquiv, ← Finsupp.domLCongr_trans, ← LinearEquiv.conj_trans,
+      LinearEquiv.trans_apply, M.conj_edgeOp i hi.1, N.conj_edgeOp i hi.2]
+  conj_srcOp i hi := by
+    rw [Set.mem_union, not_or] at hi
+    rw [Iso.trans_vertexEquiv, ← Finsupp.domLCongr_trans, ← LinearEquiv.conj_trans,
+      LinearEquiv.trans_apply, M.conj_srcOp i hi.1, N.conj_srcOp i hi.2]
+  conj_tgtOp i hi := by
+    rw [Set.mem_union, not_or] at hi
+    rw [Iso.trans_vertexEquiv, ← Finsupp.domLCongr_trans, ← LinearEquiv.conj_trans,
+      LinearEquiv.trans_apply, M.conj_tgtOp i hi.1, N.conj_tgtOp i hi.2]
+
+@[simp] theorem trans_toIso (M : F.Matching F') (N : F'.Matching F'') :
+    (M.trans N).toIso = M.toIso.trans N.toIso :=
+  (rfl)
+
+@[simp] theorem trans_exceptional (M : F.Matching F') (N : F'.Matching F'') :
+    (M.trans N).exceptional = M.exceptional ∪ N.exceptional :=
+  (rfl)
+
+end Matching
+
+variable {F : G.BipartiteHeckeFamily ι} {F' : G'.BipartiteHeckeFamily ι}
+  {F'' : G''.BipartiteHeckeFamily ι}
 
 /-- A matching of Hecke families in bipartite presentations is a matching of the associated Hecke
 families on the bipartite doubles, through the isomorphism of the doubles acting by the same
@@ -398,6 +471,18 @@ def Matching.toHeckeFamily (M : F.Matching F') : F.toHeckeFamily.Matching F'.toH
 @[simp] theorem Matching.toHeckeFamily_exceptional (M : F.Matching F') :
     M.toHeckeFamily.exceptional = M.exceptional :=
   (rfl)
+
+@[simp] theorem Matching.toHeckeFamily_refl (F : G.BipartiteHeckeFamily ι) :
+    (Matching.refl F).toHeckeFamily = HeckeFamily.Matching.refl F.toHeckeFamily :=
+  HeckeFamily.Matching.ext_iff.2 ⟨by simp, by simp, rfl⟩
+
+@[simp] theorem Matching.toHeckeFamily_symm (M : F.Matching F') :
+    M.symm.toHeckeFamily = M.toHeckeFamily.symm :=
+  HeckeFamily.Matching.ext_iff.2 ⟨by simp, by simp, rfl⟩
+
+@[simp] theorem Matching.toHeckeFamily_trans (M : F.Matching F') (N : F'.Matching F'') :
+    (M.trans N).toHeckeFamily = M.toHeckeFamily.trans N.toHeckeFamily :=
+  HeckeFamily.Matching.ext_iff.2 ⟨by simp, by simp, rfl⟩
 
 end BipartiteHeckeFamily
 

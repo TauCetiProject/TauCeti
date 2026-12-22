@@ -53,7 +53,8 @@ endpoint pushforwards vanish separately (`TauCeti.WeightedGraph.mem_bipartiteDou
 not the first homology of the original graph: the bipartite double of a loop has no cycles
 (`TauCeti.WeightedGraph.H1_bipartiteDouble_loop`). An isomorphism of weighted graphs induces an
 isomorphism of their bipartite doubles preserving the two copies of the vertices
-(`TauCeti.WeightedGraph.Iso.bipartiteDouble`).
+(`TauCeti.WeightedGraph.Iso.bipartiteDouble`), compatibly with identities, inverses and
+composites.
 
 ## References
 
@@ -375,6 +376,18 @@ def Iso.bipartiteDouble {V' E' : Type*} {G' : WeightedGraph V' E'} (f : G.Iso G'
     (f : G.Iso G') :
     f.bipartiteDouble.vertexEquiv = Equiv.sumCongr f.vertexEquiv f.vertexEquiv :=
   (rfl)
+
+@[simp] theorem Iso.bipartiteDouble_refl : (Iso.refl G).bipartiteDouble = Iso.refl _ :=
+  Iso.ext rfl Equiv.sumCongr_refl
+
+@[simp] theorem Iso.bipartiteDouble_symm {V' E' : Type*} {G' : WeightedGraph V' E'}
+    (f : G.Iso G') : f.symm.bipartiteDouble = f.bipartiteDouble.symm :=
+  Iso.ext rfl (Equiv.sumCongr_symm _ _).symm
+
+@[simp] theorem Iso.bipartiteDouble_trans {V' V'' E' E'' : Type*} {G' : WeightedGraph V' E'}
+    {G'' : WeightedGraph V'' E''} (f : G.Iso G') (g : G'.Iso G'') :
+    (f.trans g).bipartiteDouble = f.bipartiteDouble.trans g.bipartiteDouble :=
+  Iso.ext rfl (Equiv.sumCongr_trans _ _ _ _).symm
 
 /-- The bipartite double of a loop has no cycles, although every chain on the loop itself is a
 cycle. -/
