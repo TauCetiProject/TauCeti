@@ -15,7 +15,6 @@ import TauCeti.Order.Filter.Cofinite.Basic
 import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Filtration.RightCont
 import TauCeti.Probability.Process.OscillationExit
-import TauCeti.Probability.Process.Stopping
 
 /-!
 # Aldous's condition and the càdlàg modulus
@@ -173,8 +172,9 @@ theorem _root_.MeasureTheory.StronglyMeasurable.measure_two_mul_le_dist_le_four_
 
 /-- **Two close stopping times.** Suppose that for every stopping time `τ ≤ N` and every `u ≤ 4 δ`
 the increment of `X` over `[τ, τ + u]` is at least `ε` with measure at most `η`. If `S ≤ N` is a
-stopping time and `R ≤ N - δ` is a stopping time for the right-continuation of the filtration, then
-`S ≤ R ≤ S + δ` and `dist (X R) (X S) > 2 ε` hold together with measure at most `4 η`. -/
+stopping time and `R`, with `R + δ ≤ N`, is a stopping time for the right-continuation of the
+filtration, then `S ≤ R ≤ S + δ` and `dist (X R) (X S) > 2 ε` hold together with measure at most
+`4 η`. -/
 theorem _root_.MeasureTheory.StronglyAdapted.measure_two_mul_lt_dist_le_four_mul_of_isStoppingTime
     [SFinite μ] (hX : StronglyAdapted F X) (hc : ∀ ω, IsRightContinuous (X · ω)) {S R : Ω → ℝ≥0}
     (hS : IsStoppingTime F (fun ω ↦ (S ω : WithTop ℝ≥0)))
@@ -202,7 +202,8 @@ theorem _root_.MeasureTheory.StronglyAdapted.measure_two_mul_lt_dist_le_four_mul
   let A (k : ℕ) : Set Ω := {ω | S ω ≤ R ω + a k ∧ R ω + a k ≤ S ω + 2 * δ ∧
     2 * ε ≤ dist (X (R ω + a k) ω) (X (S ω) ω)}
   have hA (k : ℕ) : μ (A k) ≤ 4 * η :=
-    hXm.measure_two_mul_le_dist_le_four_mul hS.measurable_of_coe (hRstop k).measurable_of_coe
+    hXm.measure_two_mul_le_dist_le_four_mul ((WithTop.measurable_untopD 0).comp hS.measurable')
+      ((WithTop.measurable_untopD 0).comp (hRstop k).measurable')
       (fun u hu ↦ h S hS hSN u (hu.trans_eq (by ring)))
       (fun u hu ↦ h _ (hRstop k) (fun ω ↦ (add_le_add le_rfl (haδ k)).trans (hRN ω)) u
         (hu.trans_eq (by ring)))
