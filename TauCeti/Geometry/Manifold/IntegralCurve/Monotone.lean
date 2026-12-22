@@ -31,10 +31,10 @@ vector fields, which are allowed to vanish away from the region being deformed.
 
 If instead `df(v) = 0` along an integral curve defined on a preconnected set of times, then
 `f` is constant along it. This is the conservation statement behind first integrals of a vector
-field; if instead `df(v) = a f`, then `f` grows like `e^(a t)` along the curve. More generally,
-a map `g` into a normed space with `dg(v)` equal to a constant vector `c` along the curve moves
-affinely, `g (γ t) = g (γ t₀) + (t - t₀) • c`: in coordinates straightening `v` to a constant
-field, its integral curves are straight lines. The same constancy
+field. More generally, a map `g` into a normed space with `dg(v)` equal to a constant vector
+`c` along the curve moves affinely, `g (γ t) = g (γ t₀) + (t - t₀) • c`: in coordinates
+straightening `v` to a constant field, its integral curves are straight lines. If instead
+`df(v) = a f`, then `f` grows like `e^(a t)` along the curve. The constancy statement also
 holds for a map `g` into another manifold with `dg(v) = 0` along an integral curve on an open
 preconnected set of times: the curve then stays in one fibre of `g`. Conversely, if `g` is
 constant along an integral curve near a time, then `dg(v) = 0` at the point of the curve at that
@@ -211,14 +211,13 @@ theorem apply_eq_exp_mul_of_mvfderiv_apply_eq_mul {s : Set ℝ} {a : ℝ}
     (hf : ∀ t ∈ s, MDifferentiableAt I 𝓘(ℝ) f (γ t))
     (hvf : ∀ t ∈ s, mvfderiv I f (γ t) (v (γ t)) = a * f (γ t)) {t₀ t : ℝ} (ht₀ : t₀ ∈ s)
     (ht : t ∈ s) : f (γ t) = Real.exp (a * (t - t₀)) * f (γ t₀) := by
-  have h := TauCeti.eq_exp_integral_smul_of_hasDerivWithinAt_smul
-    (isPreconnected_iff_ordConnected.1 hs') (g := fun _ ↦ a) continuousOn_const
-    (P := f ∘ γ) (fun u hu ↦ by
-      rw [smul_eq_mul, Function.comp_apply, ← hvf u hu]
-      exact TauCeti.Manifold.hasDerivWithinAt_comp_curve (hf u hu) (hγ u hu))
-    ht₀ ht
-  rwa [intervalIntegral.integral_const, smul_eq_mul, smul_eq_mul, mul_comm (t - t₀),
-    Function.comp_apply, Function.comp_apply] at h
+  -- Restrict to the times between `t₀` and `t`, and solve `(f ∘ γ)' = a (f ∘ γ)` there.
+  have hsub := (isPreconnected_iff_ordConnected.1 hs').uIcc_subset ht₀ ht
+  have h := TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul (v := f ∘ γ) (c := a) fun u hu ↦ by
+    rw [smul_eq_mul, Function.comp_apply, ← hvf u (hsub hu)]
+    exact (TauCeti.Manifold.hasDerivWithinAt_comp_curve (hf u (hsub hu))
+      (hγ u (hsub hu))).mono hsub
+  rwa [smul_eq_mul] at h
 
 /-- **Strict decrease along an integral curve on a set of times.** If `f` is differentiable along
 an integral curve `γ` of `v` on a convex set of times `s`, such as `[0, ∞)`, and `df(v) < 0` at the

@@ -59,6 +59,9 @@ as the trajectory stays where the equation holds
   homogeneous at infinity.
 * `TauCeti.isHomogeneousAtInfinity_const_iff`: on a noncompact manifold a nonzero constant is
   homogeneous at infinity only of degree `0`.
+* `TauCeti.isHomogeneousAtInfinity_zero`, `TauCeti.IsHomogeneousAtInfinity.const_smul`,
+  `TauCeti.IsHomogeneousAtInfinity.neg`, `TauCeti.IsHomogeneousAtInfinity.add`,
+  `TauCeti.IsHomogeneousAtInfinity.sub`: for a fixed degree, these functions form a vector space.
 * `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.eval₂_mlieBracket_eq_sub_one_mul`:
   `ι_{[Z, X]} σ = (α - 1) dF` where `Z F = α F` and `L_Z σ = σ`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_sub_one_smul`:
@@ -85,7 +88,7 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  {Z : (x : M) → TangentSpace I x} {F : M → ℝ} {α : ℝ}
+  {Z : (x : M) → TangentSpace I x} {F G : M → ℝ} {α : ℝ}
 
 /-! ### Functions homogeneous at infinity -/
 
@@ -118,6 +121,47 @@ theorem IsHomogeneousAtInfinity.of_forall (h : ∀ x, mvfderiv I F x (Z x) = α 
 theorem isHomogeneousAtInfinity_const_iff [NoncompactSpace M] {c : ℝ} (hc : c ≠ 0) :
     IsHomogeneousAtInfinity Z α (fun _ ↦ c) ↔ α = 0 := by
   simp [isHomogeneousAtInfinity_def, mvfderiv_const, hc]
+
+/-! ### Operations on functions homogeneous at infinity -/
+
+/-- The zero function is homogeneous at infinity of every degree. -/
+theorem isHomogeneousAtInfinity_zero : IsHomogeneousAtInfinity Z α (0 : M → ℝ) :=
+  .of_forall fun _ ↦ by simp
+
+/-- A constant multiple of a function homogeneous of degree `α` at infinity is homogeneous of
+degree `α` at infinity. -/
+theorem IsHomogeneousAtInfinity.const_smul (hF : IsHomogeneousAtInfinity Z α F) (c : ℝ) :
+    IsHomogeneousAtInfinity Z α (c • F) :=
+  hF.mono fun x hx ↦ by
+    simp only [mvfderiv_const_smul_field, smul_apply, Pi.smul_apply, hx, smul_eq_mul,
+      mul_left_comm]
+
+/-- The negative of a function homogeneous of degree `α` at infinity is homogeneous of degree `α`
+at infinity. -/
+theorem IsHomogeneousAtInfinity.neg (hF : IsHomogeneousAtInfinity Z α F) :
+    IsHomogeneousAtInfinity Z α (-F) :=
+  hF.mono fun x hx ↦ by
+    simp only [mvfderiv_neg, neg_apply, Pi.neg_apply, hx, mul_neg]
+
+/-- The sum of two functions homogeneous of degree `α` at infinity, both differentiable outside a
+compact set, is homogeneous of degree `α` at infinity. -/
+theorem IsHomogeneousAtInfinity.add (hF : IsHomogeneousAtInfinity Z α F)
+    (hG : IsHomogeneousAtInfinity Z α G)
+    (hF' : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x)
+    (hG' : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) G x) :
+    IsHomogeneousAtInfinity Z α (F + G) := by
+  filter_upwards [hF, hG, hF', hG'] with x hFx hGx hFx' hGx'
+  simp only [mvfderiv_add hFx' hGx', add_apply, Pi.add_apply, hFx, hGx, mul_add]
+
+/-- The difference of two functions homogeneous of degree `α` at infinity, both differentiable
+outside a compact set, is homogeneous of degree `α` at infinity. -/
+theorem IsHomogeneousAtInfinity.sub (hF : IsHomogeneousAtInfinity Z α F)
+    (hG : IsHomogeneousAtInfinity Z α G)
+    (hF' : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x)
+    (hG' : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) G x) :
+    IsHomogeneousAtInfinity Z α (F - G) := by
+  filter_upwards [hF, hG, hF', hG'] with x hFx hGx hFx' hGx'
+  simp only [mvfderiv_sub hFx' hGx', sub_apply, Pi.sub_apply, hFx, hGx, mul_sub]
 
 /-! ### The bracket of a Liouville field with a Hamiltonian vector field -/
 
