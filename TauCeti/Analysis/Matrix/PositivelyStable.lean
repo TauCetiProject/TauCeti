@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.Accretive
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -46,7 +47,8 @@ approximation.
 
 ## Main results
 
-* `Matrix.isHurwitz_iff_isPositivelyStable_neg`: `A` is Hurwitz iff `-A` is positively stable.
+* `Matrix.isHurwitz_iff_isPositivelyStable_neg`, `Matrix.isHurwitz_neg_iff`: `A` is Hurwitz iff
+  `-A` is positively stable, and `-A` is Hurwitz iff `A` is positively stable.
 * `Matrix.IsPositivelyStable.det_ne_zero`, `Matrix.IsPositivelyStable.isUnit`: invertibility.
 * `Matrix.isPositivelyStable_of_posDef_add_transpose`, `Matrix.PosDef.isPositivelyStable`:
   positive definite symmetric part, or positive definiteness, implies positive stability.
@@ -88,16 +90,35 @@ theorem isHurwitz_iff :
     A.IsHurwitz ↔ ∀ μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ)), μ.re < 0 :=
   Iff.rfl
 
+/-- A real matrix is Hurwitz if and only if its transpose is Hurwitz. -/
+@[simp]
+theorem isHurwitz_transpose (A : Matrix n n ℝ) : Aᵀ.IsHurwitz ↔ A.IsHurwitz := by
+  rw [isHurwitz_iff, isHurwitz_iff, transpose_map, spectrum_transpose]
+
 /-- Every complex eigenvalue of a Hurwitz matrix has negative real part. -/
 theorem IsHurwitz.re_neg (hA : A.IsHurwitz) {μ : ℂ}
     (hμ : μ ∈ spectrum ℂ (A.map (algebraMap ℝ ℂ))) : μ.re < 0 :=
   hA μ hμ
+
+/-- Every eigenvalue of the complexified transpose of a real Hurwitz matrix
+has negative real part. -/
+theorem IsHurwitz.re_neg_transpose_map_ofReal (hA : A.IsHurwitz) :
+    ∀ μ ∈ spectrum ℂ (Aᵀ.map ((↑) : ℝ → ℂ)), μ.re < 0 := by
+  simpa only [Complex.coe_algebraMap] using isHurwitz_iff.mp ((isHurwitz_transpose A).mpr hA)
 
 /-- A real matrix is Hurwitz precisely when its negative is positively stable. -/
 theorem isHurwitz_iff_isPositivelyStable_neg :
     A.IsHurwitz ↔ (-A).IsPositivelyStable := by
   rw [isHurwitz_iff, isPositivelyStable_iff, Matrix.map_neg _ (map_neg _), ← spectrum.neg_eq]
   simp [Set.mem_neg]
+
+/-- `-A` is Hurwitz exactly when `A` is positively stable. -/
+theorem isHurwitz_neg_iff : (-A).IsHurwitz ↔ A.IsPositivelyStable := by
+  rw [isHurwitz_iff_isPositivelyStable_neg, neg_neg]
+
+/-- With no states every matrix is Hurwitz: its complex spectrum is empty. -/
+theorem IsHurwitz.of_isEmpty [IsEmpty n] (A : Matrix n n ℝ) : A.IsHurwitz := by
+  simp [isHurwitz_iff, spectrum.of_subsingleton]
 
 /-- Every complex eigenvalue of a positively stable matrix has positive real part. -/
 theorem IsPositivelyStable.re_pos (hA : A.IsPositivelyStable) {μ : ℂ}

@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Probability.Process.SkorokhodSpace.J1EDist.Bounds
+import TauCeti.Probability.Process.SkorokhodSpace.LogSlope.Limit
 
 /-!
 # Log-slope characterization of convergence in the J1 topology
@@ -27,6 +28,7 @@ hypothesis on the index filter nor a metrizability hypothesis on the state space
 ## Main declarations
 
 * `TauCeti.Cadlag.tendsto_iff_exists_logSlope`: the log-slope and bounded-horizon criterion.
+* `TauCeti.Cadlag.nhds_basis_logSlope`: the corresponding J1 neighborhood basis.
 
 ## References
 
@@ -59,10 +61,8 @@ private theorem tendsto_stoppedEDist_of_continuousAt [PseudoEMetricSpace E]
       (hu.preimage_mem_nhds (Metric.eball_mem_nhds _ hthird))
       (Iio_mem_nhds (lt_add_one u))) fun _ hr ↦ ⟨Metric.mem_eball.1 hr.1, hr.2⟩
   obtain ⟨a, b, huab, hab_nhds, habU⟩ := exists_Icc_mem_subset_of_mem_nhds hU
-  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem u hab_nhds
-  have hevent_log : ∀ᶠ i in l, (clocks i).symm u ∈ Icc a b := by
-    filter_upwards [hlog.eventually_lt_const hc] with i hi
-    exact hcU (clocks i).symm (by simpa using hi)
+  have hevent_log : ∀ᶠ i in l, (clocks i).symm u ∈ Icc a b :=
+    (OrderIso.tendsto_symm_apply_of_tendsto_logSlope hlog u).eventually_mem hab_nhds
   have hevent_state : ∀ᶠ i in l,
       (⨆ t ∈ Iic (u + 1), edist (x i (clocks i t)) (y t)) < ε / 3 :=
     (hstate (u + 1)).eventually_lt_const hthird
@@ -91,14 +91,7 @@ private theorem ae_tendsto_stoppedEDist [PseudoEMetricSpace E]
       (fun i ↦ ⨆ t ∈ Iic T, edist (x i (clocks i t)) (y t)) l (𝓝 0)) :
     ∀ᵐ u : ℝ ∂volume.restrict (Ioi 0), Tendsto (fun i ↦
       ENNReal.ofReal (Real.exp (-u)) * stoppedEDist y (x i) (clocks i) u.toNNReal) l (𝓝 0) := by
-  have hbad : {u : ℝ≥0 | ¬ContinuousAt y u}.Countable :=
-    y.countable_setOf_not_continuousAt
-  rw [ae_restrict_iff' measurableSet_Ioi]
-  filter_upwards [(hbad.image (fun u : ℝ≥0 ↦ (u : ℝ))).ae_notMem volume] with u hu
-  intro hu0
-  have huc : ContinuousAt y u.toNNReal := by
-    by_contra hnot
-    exact hu ⟨u.toNNReal, hnot, Real.coe_toNNReal u hu0.le⟩
+  filter_upwards [ae_restrict_of_ae y.ae_continuousAt_toNNReal] with u huc
   simpa using ENNReal.Tendsto.const_mul
     (tendsto_stoppedEDist_of_continuousAt hlog hstate huc)
     (Or.inr ENNReal.ofReal_ne_top)
@@ -189,11 +182,9 @@ private theorem exists_logSlope_of_tendsto [PseudoEMetricSpace E]
   refine ⟨clocks, hlogs, fun T ↦ ?_⟩
   rw [ENNReal.tendsto_nhds_zero]
   intro ε hε
-  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem T
-    (Iio_mem_nhds (lt_add_one T))
-  have hclock : ∀ᶠ i in l, clocks i T < T + 1 := by
-    filter_upwards [hlogs.eventually_lt_const hc] with i hi
-    exact hcU (clocks i) hi
+  have hclock : ∀ᶠ i in l, clocks i T < T + 1 :=
+    (OrderIso.tendsto_apply_of_tendsto_logSlope hlogs T).eventually_mem
+      (Iio_mem_nhds (lt_add_one T))
   have hweight : 0 < ENNReal.ofReal (Real.exp (-((T : ℝ) + 1))) * min 1 ε :=
     ENNReal.mul_pos (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' (lt_min one_pos hε).ne'
   filter_upwards [hclock, hsum.eventually_lt_const hweight] with i hclocki hinti
@@ -213,5 +204,36 @@ theorem tendsto_iff_exists_logSlope [PseudoEMetricSpace E]
   · rintro ⟨clocks, hlog, hstate⟩
     rw [tendsto_iff_j1EDist_tendsto_zero]
     simpa only [j1EDist_comm] using tendsto_j1EDist_of_logSlope hlog hstate
+
+/-- The sets of paths admitting a time change with small global log-slope and small state
+discrepancy up to a finite horizon form a J1 neighborhood basis. -/
+theorem nhds_basis_logSlope [PseudoEMetricSpace E] (y : Cadlag E) :
+    (𝓝 y).HasBasis (fun p : ℝ≥0 × ℝ≥0∞ ↦ 0 < p.2) fun p ↦
+      {z | ∃ r : ℝ≥0 ≃o ℝ≥0, r.logSlope < p.2 ∧
+        (⨆ t ∈ Iic p.1, edist (z (r t)) (y t)) < p.2} := by
+  refine hasBasis_iff.2 fun U ↦ ⟨fun hU ↦ ?_, ?_⟩
+  · -- Otherwise choose a counterexample on each horizon n with error below 1/n.
+    by_contra! h
+    have bad (n : ℕ) : ∃ (z : Cadlag E) (r : ℝ≥0 ≃o ℝ≥0), r.logSlope < (n : ℝ≥0∞)⁻¹ ∧
+        (⨆ t ∈ Iic (n : ℝ≥0), edist (z (r t)) (y t)) < (n : ℝ≥0∞)⁻¹ ∧ z ∉ U := by
+      obtain ⟨z, ⟨r, hr, hd⟩, hz⟩ := not_subset.1
+        (h (n, (n : ℝ≥0∞)⁻¹) (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top n)))
+      exact ⟨z, r, hr, hd, hz⟩
+    choose z r hr hd hz using bad
+    have hzy : Tendsto z atTop (𝓝 y) := by
+      refine tendsto_iff_exists_logSlope.2 ⟨r, ?_, fun T ↦ ?_⟩
+      · exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+          ENNReal.tendsto_inv_nat_nhds_zero (fun _ ↦ zero_le) fun n ↦ (hr n).le
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+        ENNReal.tendsto_inv_nat_nhds_zero (Eventually.of_forall fun _ ↦ zero_le) ?_
+      filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop T] with n hn
+      exact (biSup_mono (Iic_subset_Iic.2 hn)).trans (hd n).le
+    obtain ⟨n, hn⟩ := (hzy.eventually_mem hU).exists
+    exact hz n hn
+  · rintro ⟨⟨T, ε⟩, hε, hU⟩
+    obtain ⟨r, hr, hd⟩ := tendsto_iff_exists_logSlope.1
+      (tendsto_id : Tendsto (id : Cadlag E → Cadlag E) (𝓝 y) (𝓝 y))
+    filter_upwards [hr.eventually_lt_const hε, (hd T).eventually_lt_const hε] with z hz hdz
+    exact hU ⟨r z, hz, hdz⟩
 
 end TauCeti.Cadlag

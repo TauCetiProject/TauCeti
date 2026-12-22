@@ -12,7 +12,14 @@ public import TauCeti.Algebra.TensorProduct.External
 
 For generator bimodules `V` over `A` and `W` over `B`, the product has generators in
 `(V ⊗ B) × (A ⊗ W)`. A separate carrier gives this pair its external bimodule structure
-over `A ⊗ B` while preserving the given actions on each input.
+over `A ⊗ B` while preserving the given actions on each input. For an additive
+predicate it suffices to check generators with pure tensors in both coordinates.
+
+## Source
+
+The pure tensor induction principle and the coordinate action formulas are adapted
+from the unpublished `DGAInfinity-11.1-remaining-milestones` formalisation by The Tau Ceti
+contributors, stage 24 (final Git tree `6d0dc7a24351c35a40022ed385c50c9c9c1e0fd0`).
 -/
 
 public section
@@ -97,6 +104,27 @@ theorem GeneratorModule.linearMap_ext {H : Type*} [AddCommMonoid H] [Module k H]
     r • GeneratorModule.mk k A B V W x y = GeneratorModule.mk k A B V W (r • x) (r • y) :=
   ((generatorEquiv k A B V W).symm.map_smul r (x, y)).symm
 
+variable {k A B V W}
+
+local notation "mkG" => GeneratorModule.mk k A B V W
+
+/-- Induct on a product generator by addition and pairs of pure tensors. -/
+@[elab_as_elim]
+theorem GeneratorModule.inductionOn_tmul {p : G → Prop} (z : G)
+    (ht : ∀ (v : V) (b : B) (a : A) (w : W), p (mkG (v ⊗ₜ[k] b) (a ⊗ₜ[k] w)))
+    (ha : ∀ x y, p x → p y → p (x + y)) : p z := by
+  induction z using GeneratorModule.inductionOn with
+  | h x y =>
+    have hx : p (mkG x 0) := by
+      induction x using TensorProduct.inductionOn with
+      | tmul v b => simpa using ht v b 0 0
+      | add x y h₁ h₂ => simpa using ha _ _ h₁ h₂
+    have hy : p (mkG 0 y) := by
+      induction y using TensorProduct.inductionOn with
+      | tmul a w => simpa using ht 0 0 a w
+      | add x y h₁ h₂ => simpa using ha _ _ h₁ h₂
+    simpa using ha _ _ hx hy
+
 end Ground
 
 instance (k A B V W : Type*) [CommSemiring k]
@@ -115,6 +143,7 @@ variable (k A B V W : Type*) [CommSemiring k] [Semiring A] [Algebra k A]
 local notation "G" => GeneratorModule k A B V W
 local notation "C" => A ⊗[k] B
 local notation "P" => (V ⊗[k] B) × (A ⊗[k] W)
+local notation "mkG" => GeneratorModule.mk k A B V W
 
 section Left
 
@@ -128,6 +157,15 @@ instance : IsScalarTower k C G := inferInstanceAs (IsScalarTower k C P)
 /-- Taking coordinates intertwines the left action with the external action on each tensor. -/
 @[simp] theorem generatorEquiv_smul (c : C) (g : G) :
     generatorEquiv k A B V W (c • g) = c • generatorEquiv k A B V W g := (rfl)
+
+variable {k A B V W}
+
+/-- Left scalar multiplication acts separately on the two generator coordinates. -/
+@[simp]
+theorem GeneratorModule.left_smul_mk (c : C) (x : V ⊗[k] B) (y : A ⊗[k] W) :
+    c • mkG x y = mkG (c • x) (c • y) := by
+  apply (generatorEquiv k A B V W).injective
+  simp
 
 end Left
 
@@ -143,6 +181,15 @@ instance : IsScalarTower k Cᵐᵒᵖ G := inferInstanceAs (IsScalarTower k Cᵐ
 /-- Taking coordinates intertwines the right action with the external action on each tensor. -/
 @[simp] theorem generatorEquiv_op_smul (c : Cᵐᵒᵖ) (g : G) :
     generatorEquiv k A B V W (c • g) = c • generatorEquiv k A B V W g := (rfl)
+
+variable {k A B V W}
+
+/-- Right scalar multiplication acts separately on the two generator coordinates. -/
+@[simp]
+theorem GeneratorModule.right_smul_mk (c : Cᵐᵒᵖ) (x : V ⊗[k] B) (y : A ⊗[k] W) :
+    c • mkG x y = mkG (c • x) (c • y) := by
+  apply (generatorEquiv k A B V W).injective
+  simp
 
 end Right
 

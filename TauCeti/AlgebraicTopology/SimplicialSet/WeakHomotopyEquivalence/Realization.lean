@@ -28,6 +28,9 @@ identity of `|X|` is homotopic to `g ∘ |f|` for some `g : |Y| ⟶ |X|`. Taking
 `|f| ∘ g` and the identity of `|Y|` become homotopic after composing with `|f|`, hence are
 homotopic.
 
+The intermediate construction `SSet.toTopHomotopyEquivOfHomotopyUnit` uses only the chosen map
+into the singular complex and the two homotopies to the adjunction units.
+
 Anodyne extensions are monomorphisms and weak homotopy equivalences
 (`SSet.anodyneExtensions.isWeakHomotopyEquivalence`), so they are trivial cofibrations of the
 Kan–Quillen model structure
@@ -65,30 +68,20 @@ private lemma exists_homotopy_unit :
 /-- The realization of a weak homotopy equivalence `f : X ⟶ Y` is a homotopy equivalence. Its
 homotopy inverse `|Y| ⟶ |X|` is adjoint to a map `h : Y ⟶ Sing |X|` such that `f ≫ h` is
 homotopic to the unit `X ⟶ Sing |X|` of the realization–singular adjunction. -/
-noncomputable def toTopHomotopyEquiv : ContinuousMap.HomotopyEquiv |X| |Y| where
-  toFun := (toTop.map f).hom
-  invFun := ((sSetTopAdj.homEquiv Y |X|).symm (exists_homotopy_unit f).choose).hom
-  left_inv := by
-    have H := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1
-      (exists_homotopy_unit f).choose_spec
-    rwa [Adjunction.homEquiv_naturality_left_symm, Adjunction.homEquiv_symm_unit,
-      TopCat.hom_comp, TopCat.hom_id] at H
-  right_inv := by
-    obtain ⟨H⟩ := (exists_homotopy_unit f).choose_spec
-    -- Writing `g` for the homotopy inverse, the maps `Y ⟶ Sing |Y|` adjoint to `|f| ∘ g` and to
-    -- the identity of `|Y|` become homotopic after precomposition with `f`, by composing with
-    -- `Sing |f|` and using the naturality of the unit.
-    have H' := H.postcomp (TopCat.toSSet.map (toTop.map f))
-    rw [Category.assoc, sSetTopAdj.unit_naturality] at H'
-    have H'' := (nonempty_homotopy_iff_homotopic_homEquiv_symm _ _).1 (nonempty_homotopy f ⟨H'⟩)
-    rwa [Adjunction.homEquiv_naturality_right_symm, Adjunction.homEquiv_symm_unit,
-      TopCat.hom_comp, TopCat.hom_id] at H''
+noncomputable def toTopHomotopyEquiv : ContinuousMap.HomotopyEquiv |X| |Y| :=
+  toTopHomotopyEquivOfHomotopyUnit f (exists_homotopy_unit f).choose
+    (exists_homotopy_unit f).choose_spec (by
+      apply nonempty_homotopy f
+      obtain ⟨H⟩ := (exists_homotopy_unit f).choose_spec
+      have H' := H.postcomp (TopCat.toSSet.map (toTop.map f))
+      rw [Category.assoc, sSetTopAdj.unit_naturality] at H'
+      exact ⟨H'⟩)
 
 /-- The realization of a weak homotopy equivalence `f` is a homotopy equivalence with underlying
 map `|f|`. -/
 @[simp]
-lemma toTopHomotopyEquiv_toFun : (toTopHomotopyEquiv f).toFun = (toTop.map f).hom :=
-  (rfl)
+lemma toTopHomotopyEquiv_toFun : (toTopHomotopyEquiv f).toFun = (toTop.map f).hom := by
+  simp only [toTopHomotopyEquiv, toTopHomotopyEquivOfHomotopyUnit_toFun]
 
 end IsWeakHomotopyEquivalence
 
@@ -97,8 +90,9 @@ namespace modelCategoryQuillen
 /-- A weak homotopy equivalence, tested against Kan complexes, is a weak equivalence of the
 Kan–Quillen model structure: its realization is a weak homotopy equivalence. -/
 theorem weakEquivalence_of_isWeakHomotopyEquivalence (f : X ⟶ Y) [IsWeakHomotopyEquivalence f] :
-    WeakEquivalence f :=
-  (weakEquivalence_iff f).2
+    WeakEquivalence f := by
+  apply (weakEquivalence_iff f).2
+  simpa only [IsWeakHomotopyEquivalence.toTopHomotopyEquiv_toFun] using
     (IsWeakHomotopyEquivalence.toTopHomotopyEquiv f).isWeakHomotopyEquivalence
 
 /-- An anodyne extension is a weak equivalence of the Kan–Quillen model structure. -/

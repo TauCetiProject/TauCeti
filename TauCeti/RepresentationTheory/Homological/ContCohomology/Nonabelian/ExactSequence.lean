@@ -66,6 +66,8 @@ The other fibres of that map are described by twisting in
 * `TauCeti.NonabelianH1.IsGroupExtension.map_eq_one_iff_mem_range_connecting`: exactness at
   `H¹(G, A')`.
 * `TauCeti.NonabelianH1.IsGroupExtension.map_eq_one_iff_mem_range_map`: exactness at `H¹(G, A)`.
+* `TauCeti.NonabelianH1.IsGroupExtension.subsingleton_nonabelianH1`: `H¹(G, A)` is trivial when
+  `H¹(G, A')` and `H¹(G, A'')` are trivial.
 
 ## References
 
@@ -306,13 +308,9 @@ theorem map_eq_map_iff {x y : NonabelianH1 G A'} :
     rw [map_mk, map_mk] at h
     obtain ⟨a, ha⟩ := mk_eq_mk_iff.mp h
     simp only [Cocycle.map_apply, ContinuousMonoidHom.id_toFun] at ha
-    -- Applying `p` to `i (f' g) = a⁻¹ * i (f g) * g • a` shows that `p a` is fixed by `G`.
-    have hfix : p a⁻¹ ∈ FixedPoints.subgroup G A'' := fun g ↦ by
-      have h := congrArg p (ha g)
-      simp only [_root_.map_mul, _root_.map_inv, hE.map_smul_right,
-        hE.mulExact.apply_apply_eq_one, mul_one] at h
-      rw [_root_.map_inv, smul_inv', inv_inj]
-      exact (inv_mul_eq_one.mp h.symm).symm
+    have hfix : p a⁻¹ ∈ FixedPoints.subgroup G A'' := by
+      simpa using apply_mem_fixedPoints_of_twist (p := p.toMonoidHom) (c := f) (d := f')
+        hE.map_smul_right hE.mulExact.apply_apply_eq_one ha
     exact ⟨⟨p a⁻¹, hfix⟩, hE.smul_mk_eq rfl fun g ↦ by simp [ha]⟩
   · rintro ⟨c, hc⟩
     obtain ⟨b, hb⟩ := hE.surjective c
@@ -358,6 +356,14 @@ theorem map_eq_one_iff_mem_range_map {x : NonabelianH1 G A} :
     induction y using induction_on with | mk f' =>
     rw [map_mk, map_mk, mk_eq_one_iff]
     exact ⟨1, fun g ↦ by simp [hE.mulExact.apply_apply_eq_one]⟩
+
+/-- **Vanishing in an extension**: if `H¹(G, A')` and `H¹(G, A'')` are trivial, then `H¹(G, A)` is
+trivial. No splitting of the extension is needed. -/
+theorem subsingleton_nonabelianH1 [Subsingleton (NonabelianH1 G A')]
+    [Subsingleton (NonabelianH1 G A'')] : Subsingleton (NonabelianH1 G A) := by
+  refine subsingleton_of_forall_eq 1 fun x ↦ ?_
+  obtain ⟨y, hy⟩ := (hE.map_eq_one_iff_mem_range_map (x := x)).mp (Subsingleton.elim _ _)
+  rw [← hy, Subsingleton.elim y 1, NonabelianH1.map_one]
 
 /-- **The neutral fibre of `H¹(G, A) → H¹(G, A'')`** is the quotient of `H¹(G, A')` by the action of
 `A''ᴳ`: the map `H¹(G, A') → H¹(G, A)` induces a bijection from the `A''ᴳ`-orbits onto the classes

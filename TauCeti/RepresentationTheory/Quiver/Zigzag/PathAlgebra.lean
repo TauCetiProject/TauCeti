@@ -40,10 +40,10 @@ returning is the product `ofArrow (arrow G h.symm) * ofArrow (arrow G h)`.
   a walk of the graph.
 * `TauCeti.DoubledQuiver.ofArrow_symm_mul_ofArrow`: a backtrack element is the product of an arrow
   with its reverse.
-* the corner identities `TauCeti.DoubledQuiver.vertexIdempotent_mul_ofArrow`,
-  `TauCeti.DoubledQuiver.ofArrow_mul_vertexIdempotent`,
-  `TauCeti.DoubledQuiver.vertexIdempotent_mul_backtrackElem`,
-  `TauCeti.DoubledQuiver.backtrackElem_mul_vertexIdempotent`, and their vanishing counterparts.
+* the corner identities `TauCeti.DoubledQuiver.vertexIdempotent_mul_backtrackElem`,
+  `TauCeti.DoubledQuiver.backtrackElem_mul_vertexIdempotent`, and their vanishing counterparts
+  (including `TauCeti.DoubledQuiver.vertexIdempotent_mul_ofArrow_of_ne` and
+  `TauCeti.DoubledQuiver.ofArrow_mul_vertexIdempotent_of_ne`).
 * `TauCeti.DoubledQuiver.linearIndependent_vertexIdempotent_ofArrow_backtrackElem`: the vertex
   idempotents, the oriented-edge elements, and the backtrack elements are linearly independent.
 
@@ -237,20 +237,6 @@ theorem ofArrow_mul_ofArrow_of_ne {i j a b : V} (h : G.Adj i j) (h' : G.Adj a b)
     (ofArrow (arrow G h') * ofArrow (arrow G h) : pathAlgebra k (DoubledQuiver G)) = 0 := by
   rw [ofArrow_eq_ofPath_arrowPath, ofArrow_eq_ofPath_arrowPath]
   exact ofPath_mul_ofPath_of_not_composable (by simpa using hne.symm)
-
-/-- The vertex idempotent at the target of an oriented edge is a left unit for it. -/
-theorem vertexIdempotent_mul_ofArrow {i j : V} (h : G.Adj i j) :
-    vertexIdempotent k (vertex G j) * ofArrow (arrow G h)
-      = (ofArrow (arrow G h) : pathAlgebra k (DoubledQuiver G)) := by
-  rw [ofArrow_eq_ofPath_arrowPath]
-  exact vertexIdempotent_mul_ofPath _
-
-/-- The vertex idempotent at the source of an oriented edge is a right unit for it. -/
-theorem ofArrow_mul_vertexIdempotent {i j : V} (h : G.Adj i j) :
-    ofArrow (arrow G h) * vertexIdempotent k (vertex G i)
-      = (ofArrow (arrow G h) : pathAlgebra k (DoubledQuiver G)) := by
-  rw [ofArrow_eq_ofPath_arrowPath]
-  exact ofPath_mul_vertexIdempotent _
 
 /-- A vertex idempotent away from the target of an oriented edge annihilates it on the left. -/
 theorem vertexIdempotent_mul_ofArrow_of_ne {i j v : V} (h : G.Adj i j) (hv : v ≠ j) :

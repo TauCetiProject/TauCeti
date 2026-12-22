@@ -47,12 +47,9 @@ theorem isGeometricVectorBundle_pullback (V : QuasicoherentLinearScheme X)
   let E := ((QuasicoherentLinearScheme.degreeOne X).obj V).unop
   have hE : Scheme.Modules.isFiniteLocallyFree X E.obj :=
     (isGeometricVectorBundle_iff V).mp hV
-  have := hE.1
-  have := hE.2
   dsimp only [Functor.op_obj, unop_op]
   rw [QuasicoherentSheaf.pullback_obj_obj]
-  exact ⟨Scheme.Modules.isLocallyFree_pullback f E.obj,
-    Scheme.Modules.isFinitePresentation_pullback f E.obj⟩
+  exact Scheme.Modules.isFiniteLocallyFree_pullback f hE
 
 namespace GeometricVectorBundle
 

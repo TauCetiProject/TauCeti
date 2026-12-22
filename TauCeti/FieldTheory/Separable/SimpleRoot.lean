@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.SeparableDegree
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Simple roots and separability
@@ -26,6 +27,7 @@ base field.
 
 ## Main results
 
+* `Polynomial.Separable.rootMultiplicity_eq_one`: every root of a separable polynomial is simple.
 * `TauCeti.isSeparable_of_aeval_derivative_ne_zero`: a simple root of a polynomial is separable.
 * `TauCeti.isSeparable_iff_aeval_derivative_minpoly_ne_zero`: in a domain, an element is separable
   if and only if the derivative of its minimal polynomial does not vanish at it.
@@ -87,6 +89,11 @@ theorem algebra_isSeparable_of_aeval_derivative_ne_zero {K L : Type*} [Field K] 
 
 end TauCeti
 
+/-- **A root of a separable polynomial is simple.** -/
+theorem Polynomial.Separable.rootMultiplicity_eq_one {R : Type*} [CommRing R] [Nontrivial R]
+    {p : R[X]} (hp : p.Separable) {x : R} (hx : p.IsRoot x) : p.rootMultiplicity x = 1 :=
+  le_antisymm (rootMultiplicity_le_one_of_separable hp x) ((rootMultiplicity_pos hp.ne_zero).2 hx)
+
 namespace IsSeparable
 
 /-- **Double roots of a separable element**: if `y` is separable over `K`, then the square of its
@@ -102,13 +109,10 @@ theorem minpoly_sq_dvd_iff {K L : Type*} [Field K] [Ring L] [Algebra K L] {p : K
   · obtain ⟨g, rfl⟩ := minpoly.dvd K y hp
     -- Since `minpoly K y` is separable, `minpoly′(y)` is a unit in `L`;
     -- differentiating `p = minpoly · g` at `y` forces `g(y) = 0`.
-    obtain ⟨a, b, hab⟩ := hy
-    have hunit : aeval y b * aeval y (derivative (minpoly K y)) = 1 := by
-      simpa [minpoly.aeval] using congrArg (aeval y) hab
     have hmul : aeval y (derivative (minpoly K y)) * aeval y g = 0 := by
       simpa [derivative_mul, minpoly.aeval] using hd
-    have hg0 : aeval y g = 0 := by
-      rw [← one_mul (aeval y g), ← hunit, mul_assoc, hmul, mul_zero]
+    have hg0 : aeval y g = 0 :=
+      ((isUnit_aeval_of_isCoprime (minpoly.aeval K y) hy).mul_right_eq_zero).1 hmul
     rw [sq]
     exact mul_dvd_mul_left _ (minpoly.dvd K y hg0)
 

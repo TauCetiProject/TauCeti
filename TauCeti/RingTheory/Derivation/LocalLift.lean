@@ -95,7 +95,7 @@ theorem exists_dual_derivation {k R A : Type*} [CommRing k] [CommRing R] [CommRi
   refine ⟨s, δ, fun j ↦ ?_⟩
   have hbj : φ (b j) = if j = i then 1 else 0 := by
     have := LinearMap.congr_fun hφ (b j)
-    simpa [Finsupp.single_apply] using this
+    simpa [Finsupp.single_apply, @eq_comm _ i] using this
   have hval : (b j : ResidueField A ⊗[A] Ω[A⁄k]) =
       (1 : ResidueField A) ⊗ₜ[A] KaehlerDifferential.D k A (t j) := by
     simp [b, Module.Basis.span_apply]

@@ -71,6 +71,21 @@ noncomputable section
 
 variable {X : Scheme.{u}}
 
+/-- Applying a module isomorphism and its inverse on sections recovers the original section. -/
+@[simp]
+theorem _root_.CategoryTheory.Iso.modules_hom_inv_id_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(M, U)) :
+    e.inv.app U (e.hom.app U s) = s := by
+  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, CategoryTheory.Iso.hom_inv_id,
+    Hom.id_app, ConcreteCategory.id_apply]
+
+/-- Applying the inverse of a module isomorphism and then the isomorphism recovers the section. -/
+@[simp]
+theorem _root_.CategoryTheory.Iso.modules_inv_hom_id_app_apply {M N : X.Modules}
+    (e : M ≅ N) (U : X.Opens) (s : Γ(N, U)) :
+    e.hom.app U (e.inv.app U s) = s :=
+  e.symm.modules_hom_inv_id_app_apply U s
+
 /-- A module sheaf is zero if and only if each of its section groups is trivial. -/
 theorem isZero_iff_subsingleton_sections (M : X.Modules) :
     IsZero M ↔ ∀ U : X.Opens, Subsingleton Γ(M, U) := by
@@ -268,6 +283,13 @@ presheaf of sections. -/
 def sectionsBasePresheafCompForget₂Iso (M : X.Modules) :
     (sectionsBasePresheafFunctor R).obj M ⋙ forget₂ (ModuleCat.{u} R) Ab ≅ M.presheaf :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
+
+/-- Forgetting the action of the base ring leaves each underlying section unchanged. -/
+@[simp]
+lemma sectionsBasePresheafCompForget₂Iso_hom_app_apply (M : X.Modules) (W : X.Opensᵒᵖ)
+    (x : ((sectionsBasePresheafFunctor R).obj M).obj W) :
+    (AddCommGrpCat.Hom.hom ((sectionsBasePresheafCompForget₂Iso R M).hom.app W) :
+      ((sectionsBasePresheafFunctor R).obj M).obj W →+ Γ(M, W.unop)) x = x := (rfl)
 
 /-- The presheaf of `R`-modules of sections of a sheaf of modules is a sheaf. -/
 lemma isSheaf_sectionsBasePresheafFunctor_obj (M : X.Modules) :

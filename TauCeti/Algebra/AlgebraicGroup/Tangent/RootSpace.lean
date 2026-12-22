@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weight
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Character
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Cotangent
@@ -44,6 +45,8 @@ which `Φ` is read off.
 
 ## Main results
 
+* `BialgHom.adjointWeightSpace_eq_cocharacterWeightSpace`: for a cocharacter, the adjoint
+  weight spaces are the integer weight spaces of the adjoint comodule.
 * `Derivation.isInternal_adjointWeightSpace`: **the Lie algebra of `G` is the internal
   direct sum of its weight submodules.**
 * `Derivation.adjointWeightSpace_mapDomainBialgHom_comp`: restricting along `D(N) → D(M)` for
@@ -127,6 +130,15 @@ theorem adjointWeightSpace_eq_weightSpace (π : H →ₐc[R] MonoidAlgebra R M) 
       DiagonalizableGroup.weightSpace (Module.Dual R (Bialgebra.CotangentSpace R H))
         π.toCoalgHom α :=
   (rfl)
+
+/-- For a cocharacter, the adjoint weight space of the character `t ↦ tᵐ` is the weight-`m`
+space of the adjoint comodule. -/
+theorem _root_.BialgHom.adjointWeightSpace_eq_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R) (m : ℤ) :
+    adjointWeightSpace ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
+        (Multiplicative.ofAdd m) =
+      l.cocharacterWeightSpace (Module.Dual R (Bialgebra.CotangentSpace R H)) m := by
+  rw [adjointWeightSpace_eq_weightSpace, BialgHom.cocharacterWeightSpace_def]
 
 /-- Membership in the `α`-weight submodule, in terms of the adjoint coaction: pushing the adjoint
 coaction of `x` through `π` must give `x ⊗ α`. -/

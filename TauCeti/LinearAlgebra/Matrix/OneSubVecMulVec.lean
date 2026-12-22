@@ -25,7 +25,8 @@ quadratic relation, the determinant, the matrix inverse `⁻¹` and the induced 
 are stated over a commutative ring. The action of a scaled perturbation `1 - c • vecMulVec v w` on
 a column vector is computed for vectors in any algebra over a commutative ring. The file also
 computes leading block minors of rank-one perturbations of a diagonal matrix, and shows that over
-any semiring `1 + vecMulVec u l` fixes every matrix `x` with `l ᵥ* x = 0`.
+any semiring multiplication by `1 + vecMulVec u l` adds multiples of `l ᵥ* x` to the rows of a
+matrix `x`, and so fixes `x` when `l ᵥ* x = 0`.
 
 ## Main definitions
 
@@ -45,6 +46,8 @@ any semiring `1 + vecMulVec u l` fixes every matrix `x` with `l ᵥ* x = 0`.
   vectors, and `TauCeti.vecMul_one_sub_vecMulVec` the vector-matrix product on row vectors.
 * `Matrix.one_add_vecMulVec_mul_eq_self`: if the row `l` annihilates `x`, then
   `(1 + vecMulVec u l) * x = x` for every column `u`.
+* `Matrix.one_add_vecMulVec_mul_apply` and `Matrix.isUnit_one_add_vecMulVec`: the rows of
+  `(1 + vecMulVec u v) * A`, and the invertibility of `1 + vecMulVec u v` when `v ⬝ᵥ u = 0`.
 * `Matrix.one_sub_smul_vecMulVec_mulVec`: the matrix `1 - c v wᵀ`, such as a Householder
   reflection, sends `x` to `x - c v (w ⬝ᵥ x)`.
 * `Matrix.det_toSquareBlockProp_diagonal_sub_smul_vecMulVec`: leading block determinant of
@@ -205,6 +208,19 @@ column `u`. -/
 theorem one_add_vecMulVec_mul_eq_self {S r : Type*} [Semiring S] {x : Matrix n r S} {l : n → S}
     (hl : l ᵥ* x = 0) (u : n → S) : (1 + vecMulVec u l) * x = x := by
   rw [Matrix.add_mul, Matrix.one_mul, vecMulVec_mul, hl, vecMulVec_zero, add_zero]
+
+/-- **Rank-one row operations.** Multiplication on the left by `1 + u vᵀ` adds `u i` times the
+combination `vᵀ A` of the rows to the row `i` of `A`. -/
+theorem one_add_vecMulVec_mul_apply {S r : Type*} [Semiring S] (u v : n → S) (A : Matrix n r S)
+    (i : n) : ((1 + vecMulVec u v) * A : Matrix n r S) i = A i + u i • (v ᵥ* A) := by
+  ext j
+  simp [Matrix.add_mul, vecMulVec_mul, vecMulVec_apply]
+
+/-- The matrix `1 + u vᵀ` is invertible when `v ⬝ᵥ u = 0`; its inverse is `1 - u vᵀ`. -/
+theorem isUnit_one_add_vecMulVec {S : Type*} [Ring S] {u v : n → S} (h : v ⬝ᵥ u = 0) :
+    IsUnit (1 + vecMulVec u v) := by
+  have hu := (TauCeti.oneSubVecMulVecGL (-1) u (-v) (by simp [h])).isUnit
+  rwa [TauCeti.coe_oneSubVecMulVecGL, vecMulVec_neg, sub_neg_eq_add] at hu
 
 /-- The matrix `1 - c v wᵀ` sends `x` to `x - c v (w ⬝ᵥ x)`, with the scalar `w ⬝ᵥ x` acting on
 the right of `v`. -/

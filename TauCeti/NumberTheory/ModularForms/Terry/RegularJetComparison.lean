@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Complex.LinearSystem
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -33,25 +34,40 @@ The order is written as `n + 1`, so it is positive by construction.  The final d
 the monic relation to eliminate the next jet, while the earlier derivatives shift to the next
 coordinate.  The resulting system is homogeneous and linear.
 
-The separate coordinate-change lemmas record the exact normalization of the ordinary jet.  A
-lower-triangular change matrix with diagonal `(2 * π * I)⁻¹ ^ j` is invertible, so ordinary and
-covariant initial jets contain exactly the same information.
+The coordinate adapter consumes the changing-weight Serre iterates and their proved triangular
+expansion. Since the ordinary jet already includes `(2πi)⁻ʲ`, its change matrix has diagonal one
+and determinant one. For an analytic germ at a point of the upper half-plane, the forward
+identity and its inverse show that normalized ordinary and covariant initial jets contain exactly
+the same information. No coordinate identity is assumed.
+
+This work was aided by Muse Spark and Codex. The reused normalized-jet supplier also credits
+Claude; no new Claude review has been run for this repair.
 
 ## References
 
-* Terry Gannon, _The theory of vector-valued modular forms for the modular group_, §3.
+* Native changing-weight iterate and normalized-jet APIs:
+  `TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate`,
+  `TauCeti.NumberTheory.ModularForms.Derivative.Serre.OrdinaryIterate`, and
+  `TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet`.
+* Terry Gannon, _The theory of vector-valued modular forms for the modular group_,
+  arXiv:1310.4458, §2.4, as cited by those suppliers.
 -/
 
 public noncomputable section
 
 open Complex Finset Metric Set
-open scoped BigOperators Matrix
+open scoped BigOperators Matrix Topology
 
 namespace TauCeti
 
 /-- The first `n + 1` entries of an actual covariant-jet family. -/
-def covariantJet {n : ℕ} (J : Fin (n + 1) → ℂ → ℂ) (z : ℂ) : Fin (n + 1) → ℂ :=
+@[expose] def covariantJet {n : ℕ} (J : Fin (n + 1) → ℂ → ℂ) (z : ℂ) : Fin (n + 1) → ℂ :=
   fun j ↦ J j z
+
+/-- The coordinate of an actual covariant jet is the corresponding scalar function. -/
+@[simp] theorem covariantJet_apply {n : ℕ} (J : Fin (n + 1) → ℂ → ℂ) (z : ℂ)
+    (j : Fin (n + 1)) : covariantJet J z j = J j z :=
+  rfl
 
 /-- The ordinary jet normalized by powers of `(2πi)⁻¹`.  This is the normalization in which a
 Serre derivative has leading coefficient one. -/
@@ -140,31 +156,47 @@ theorem hasDerivAt_covariantJet {n : ℕ} {scale : ℂ}
   · simpa [covariantJet, covariantCompanion, covariantCompanionRows, mul_add, mul_assoc]
       using hstep j
 
-/-- The normalized ordinary-to-covariant coordinate change is invertible.  Only triangularity and
-the exact leading coefficients are used; no formula for the lower entries is required. -/
-theorem isUnit_det_covariantJetChange {n : ℕ} (T : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
-    (hT : T.IsLowerTriangular)
-    (hdiag : ∀ j, T j j = (2 * (Real.pi : ℂ) * I)⁻¹ ^ j.val) : IsUnit T.det := by
-  rw [isUnit_iff_ne_zero, hT.det_ne_zero_iff]
-  intro j
-  rw [show T.diag j = (2 * (Real.pi : ℂ) * I)⁻¹ ^ j.val by simpa [Matrix.diag] using hdiag j]
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  exact pow_ne_zero _ (inv_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) hpi) I_ne_zero))
+/-- The proved unit triangular change matrix sends normalized ordinary jets of an analytic
+complex germ to its actual changing-weight Serre jets. Positive imaginary part identifies the
+complex germ with its restriction to the upper half-plane near the evaluation point. -/
+theorem covariantJet_eq_normalizedCovariantJetMatrix_mulVec {n : ℕ} (k : ℤ) (y : ℂ → ℂ)
+    {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
+    covariantJet (fun j z ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) z =
+      normalizedCovariantJetMatrix k (n + 1) (UpperHalfPlane.ofComplex z) *ᵥ
+        normalizedOrdinaryJet y z := by
+  have he : ((fun τ : UpperHalfPlane ↦ y τ) ∘ UpperHalfPlane.ofComplex) =ᶠ[𝓝 z] y :=
+    (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex hz).fun_comp y
+  have hf : AnalyticAt ℂ ((fun τ : UpperHalfPlane ↦ y τ) ∘ UpperHalfPlane.ofComplex)
+      (UpperHalfPlane.ofComplex z : ℂ) := by
+    rw [UpperHalfPlane.ofComplex_apply_of_im_pos hz]
+    exact hy.congr he.symm
+  have h := normalizedCovariantJetEquiv_apply_normalizedJet k (n + 1)
+    (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z) hf
+  rw [normalizedCovariantJetEquiv_apply] at h
+  change (fun j : Fin (n + 1) ↦
+      serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) =
+    normalizedCovariantJetMatrix k (n + 1) (UpperHalfPlane.ofComplex z) *ᵥ
+      (fun j : Fin (n + 1) ↦ (2 * (Real.pi : ℂ) * I)⁻¹ ^ j.val *
+        iteratedDeriv j.val y z)
+  funext j
+  simpa only [iterate_normalizedDerivOfComplex_apply,
+    UpperHalfPlane.ofComplex_apply_of_im_pos hz, he.iteratedDeriv_eq] using congrFun h.symm j
 
-/-- Exact ordinary/covariant coordinate change together with its inverse formula. -/
-theorem normalizedOrdinaryJet_eq_nonsingInv_mulVec {n : ℕ} {J : Fin (n + 1) → ℂ → ℂ}
-    {y : ℂ → ℂ} {z : ℂ} (T : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ)
-    (hT : T.IsLowerTriangular)
-    (hdiag : ∀ j, T j j = (2 * (Real.pi : ℂ) * I)⁻¹ ^ j.val)
-    (hcoord : covariantJet J z = T *ᵥ normalizedOrdinaryJet y z) :
-    normalizedOrdinaryJet y z = T⁻¹ *ᵥ (covariantJet J z) := by
-  have hunit := isUnit_det_covariantJetChange T hT hdiag
-  calc
-    normalizedOrdinaryJet y z = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) *ᵥ
-        normalizedOrdinaryJet y z := (Matrix.one_mulVec _).symm
-    _ = (T⁻¹ * T) *ᵥ normalizedOrdinaryJet y z := by rw [Matrix.nonsing_inv_mul _ hunit]
-    _ = T⁻¹ *ᵥ (T *ᵥ normalizedOrdinaryJet y z) := (Matrix.mulVec_mulVec _ _ _).symm
-    _ = T⁻¹ *ᵥ covariantJet J z := by rw [← hcoord]
+/-- The inverse of the proved normalized coordinate change recovers the ordinary initial jet
+from actual changing-weight Serre iterates. The forward identity is derived from the analytic
+germ, rather than supplied as a hypothesis. -/
+theorem normalizedOrdinaryJet_eq_nonsingInv_mulVec {n : ℕ} (k : ℤ) (y : ℂ → ℂ)
+    {z : ℂ} (hz : 0 < z.im) (hy : AnalyticAt ℂ y z) :
+    normalizedOrdinaryJet y z =
+      (normalizedCovariantJetMatrix k (n + 1) (UpperHalfPlane.ofComplex z))⁻¹ *ᵥ
+        covariantJet (fun j z ↦ serreIter k j (fun τ ↦ y τ) (UpperHalfPlane.ofComplex z)) z := by
+  let T := normalizedCovariantJetMatrix k (n + 1) (UpperHalfPlane.ofComplex z)
+  have hunit : IsUnit T.det := by
+    dsimp [T]
+    rw [normalizedCovariantJetMatrix_det]
+    exact isUnit_one
+  rw [covariantJet_eq_normalizedCovariantJetMatrix_mulVec k y hz hy,
+    Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hunit, Matrix.one_mulVec]
 
 private def solutionColumnOperator {n : ℕ} (j : Fin (n + 1)) :
     (Fin (n + 1) → ℂ) →L[ℂ]

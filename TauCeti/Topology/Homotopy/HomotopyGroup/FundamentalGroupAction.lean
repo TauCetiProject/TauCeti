@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.FundamentalGroup
 public import TauCeti.Topology.Homotopy.HomotopyGroup.BasepointChange
-import Mathlib.AlgebraicTopology.FundamentalGroupoid.InducedMaps
+import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 
 /-!
 # The action of the fundamental group on the higher homotopy groups
@@ -55,6 +55,11 @@ monodromy action `IsCoveringMap.fundamentalGroupMulAction` a left action.
   representation**.
 * `TauCeti.map_fundamentalGroup_smul`: a based continuous map is equivariant for the actions on
   source and target, along the homomorphism it induces on fundamental groups.
+* `ContinuousMap.mapOfEq_smul_map_eq_self`: for a map out of a product, loop classes through the
+  first factor act trivially on homotopy classes through the second.
+* `Path.homotopyGroupEquivOfPath_smul`: change of base point along a path is equivariant for
+  the isomorphism of fundamental groups induced by the path; hence triviality of the action
+  passes along paths (`Joined.smul_eq_self`).
 * `TauCeti.homotopyGroup_mem_orbit_iff` and
   `TauCeti.homotopyGroup_mem_orbit_iff_exists_homotopyAlong`: **the orbits of the action are
   the free homotopy classes into the path component of `x` in positive dimensions (with the
@@ -308,6 +313,60 @@ theorem map_fundamentalGroup_smul (F : C(X, Y)) (γ : FundamentalGroup X x)
   rw [fundamentalGroup_smul_def, fundamentalGroup_smul_def,
     map_homotopyGroupTransportQuotient]
   rfl
+
+/-- **Loops through one factor act trivially on spheres through the other.** Let
+`F : X × Y → Z` be continuous, with restrictions `f = F(·, y)` and `g = F(x, ·)`, and let
+`f x = z`, so that also `g y = F (x, y) = z`. Then the image under `f` of a loop class at `x` acts
+trivially on the image under `g` of any homotopy class at `y`: for a loop `γ` and a generalized
+loop `l`, the map `(t, s) ↦ F (γ t, l s)` is a homotopy of `g ∘ l` to itself along the loop
+`f ∘ γ`. -/
+theorem _root_.ContinuousMap.mapOfEq_smul_map_eq_self {Z : Type*} [TopologicalSpace Z]
+    (F : C(X × Y, Z)) {f : C(X, Z)} {g : C(Y, Z)} {x : X} {y : Y} {z : Z}
+    (hf : ∀ x', F (x', y) = f x') (hg : ∀ y', F (x, y') = g y') (hfx : f x = z)
+    (γ : FundamentalGroup X x) (a : HomotopyGroup N Y y) :
+    FundamentalGroup.mapOfEq f hfx γ •
+        _root_.HomotopyGroup.map g ((hg y).symm.trans ((hf x).trans hfx)) a =
+      _root_.HomotopyGroup.map g ((hg y).symm.trans ((hf x).trans hfx)) a := by
+  subst hfx
+  obtain ⟨γ⟩ := γ
+  obtain ⟨p, rfl⟩ := Path.Homotopic.Quotient.mk_surjective γ
+  induction a using Quotient.inductionOn with | _ l =>
+  rw [FundamentalGroup.mapOfEq_apply, ← Path.Homotopic.Quotient.mk_map,
+    Path.Homotopic.Quotient.cast_rfl_rfl, fundamentalGroup_smul_mk, _root_.HomotopyGroup.map_mk,
+    homotopyGroupTransport_mk]
+  exact (Quotient.sound (GenLoop.HomotopyAlong.homotopic_transport
+    { toFun q := F (p q.1, l q.2)
+      continuous_toFun := by fun_prop
+      map_zero_left s := by simp [hg]
+      map_one_left s := by simp [hg]
+      map_boundary t s hs :=
+        (congrArg (fun w ↦ F (p t, w)) (_root_.GenLoop.boundary l s hs)).trans (hf (p t)) })).symm
+
+/-- **Change of base point is equivariant.** Transport of homotopy classes along a path `p` from
+`x` to `x'` carries the action of a loop class `γ` at `x` to the action at `x'` of its image under
+the isomorphism of fundamental groups induced by `p`, the class of the loop that runs back along
+`p`, around `γ` and forward along `p`. -/
+theorem _root_.Path.homotopyGroupEquivOfPath_smul (p : Path x x') (γ : FundamentalGroup X x)
+    (a : HomotopyGroup N X x) :
+    homotopyGroupEquivOfPath p (γ • a) =
+      FundamentalGroup.fundamentalGroupMulEquivOfPath p γ • homotopyGroupEquivOfPath p a := by
+  have ha : homotopyGroupTransport p.symm (homotopyGroupTransport p a) = a := by
+    simpa using (homotopyGroupEquivOfPath (N := N) p).symm_apply_apply a
+  simp only [homotopyGroupEquivOfPath_apply, fundamentalGroup_smul_def,
+    FundamentalGroup.fundamentalGroupMulEquivOfPath_apply, FundamentalGroup.toPath,
+    FundamentalGroup.toArrow, ← Path.Homotopic.Quotient.mk_symm,
+    homotopyGroupTransportQuotient_trans, homotopyGroupTransportQuotient_mk, Function.comp_apply,
+    ha]
+
+/-- **Triviality of the action passes along paths.** If the fundamental group at `x` acts
+trivially on the homotopy group indexed by `N` at `x`, then the fundamental group at any point
+`x'` joined to `x` acts trivially on the homotopy group indexed by `N` at `x'`. -/
+theorem _root_.Joined.smul_eq_self (h : Joined x x')
+    (H : ∀ (γ : FundamentalGroup X x) (a : HomotopyGroup N X x), γ • a = a)
+    (δ : FundamentalGroup X x') (b : HomotopyGroup N X x') : δ • b = b := by
+  obtain ⟨p⟩ := h
+  rw [← (FundamentalGroup.fundamentalGroupMulEquivOfPath p).apply_symm_apply δ,
+    ← (homotopyGroupEquivOfPath p).apply_symm_apply b, ← Path.homotopyGroupEquivOfPath_smul, H]
 
 /-! ### The orbits of the action -/
 

@@ -10,6 +10,7 @@ public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.Analysis.LocallyConvex.HahnBanach
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Moments.CondVar
 
 /-!
@@ -76,10 +77,13 @@ increment on an earlier event equals the integral of the difference of its squar
 (`MeasureTheory.Martingale.setIntegral_sub_sq`). For a real submartingale,
 multiplication by a nonnegative position known at an earlier date preserves the expectation
 inequality when both products are integrable (`MeasureTheory.Submartingale.integral_mul_le`).
-In particular, positions need not be bounded. A predictable height times a later martingale
-increment has mean zero when the product is integrable
+In particular, positions need not be bounded. For levels `b ≤ a`, the positive part of a real
+submartingale minus `a` lies below the conditional expectation of the positive part of its later
+value minus `b` (`MeasureTheory.Submartingale.max_sub_le_condExp`). A predictable height times a
+later martingale increment has mean zero when the product is integrable
 (`MeasureTheory.Martingale.integral_mul_sub_eq_zero`), with a Banach-valued scalar-action form
-`MeasureTheory.Martingale.integral_smul_sub_eq_zero`. Martingale values inherit deterministic
+`MeasureTheory.Martingale.integral_smul_sub_eq_zero` and a form for any continuous bilinear pairing
+`MeasureTheory.Martingale.integral_bilin_sub_eq_zero`. Martingale values inherit deterministic
 norm bounds and, for `p ≥ 1`, Lᵖ integrability from later values
 (`MeasureTheory.Martingale.ae_norm_le_of_le`, `MeasureTheory.Martingale.memLp_of_le`).
 A martingale value vanishes a.e. at any date whose filtration trim is not sigma-finite
@@ -123,7 +127,7 @@ one-step conditional expectations dominate its current values almost surely. Unl
 theorem submartingale_nat_of_le_condExp_succ (hadp : StronglyAdapted ℱ f)
     (hint : ∀ i, Integrable (f i) μ) (hf : ∀ i, f i ≤ᵐ[μ] μ[f (i + 1) | ℱ i]) :
     Submartingale f ℱ μ := by
-  refine ⟨hadp, fun i j hij ↦ ?_, hint⟩
+  refine ⟨hadp, fun {i j} hij ↦ ?_, hint⟩
   by_cases hfin : SigmaFinite (μ.trim (ℱ.le i))
   · induction j, hij using Nat.le_induction with
     | base => rw [condExp_of_stronglyMeasurable (ℱ.le i) (hadp i) (hint i)]
@@ -155,19 +159,19 @@ variable {Ω ι κ E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 /-- Sampling a martingale along a monotone map gives a martingale. -/
 theorem Martingale.comp (hX : Martingale X ℱ μ) (hτ : Monotone τ) :
     Martingale (fun n ↦ X (τ n)) (ℱ.comp hτ) μ := by
-  refine ⟨hX.stronglyAdapted.comp hτ, fun i j hij ↦ ?_⟩
+  refine ⟨hX.stronglyAdapted.comp hτ, fun {i j} hij ↦ ?_⟩
   simpa only [Filtration.comp_apply] using hX.condExp_ae_eq (hτ hij)
 
 /-- Sampling a supermartingale along a monotone map gives a supermartingale. -/
 theorem Supermartingale.comp [LE E] (hX : Supermartingale X ℱ μ) (hτ : Monotone τ) :
     Supermartingale (fun n ↦ X (τ n)) (ℱ.comp hτ) μ := by
-  refine ⟨hX.stronglyAdapted.comp hτ, fun i j hij ↦ ?_, fun i ↦ hX.integrable (τ i)⟩
+  refine ⟨hX.stronglyAdapted.comp hτ, fun {i j} hij ↦ ?_, fun i ↦ hX.integrable (τ i)⟩
   simpa only [Filtration.comp_apply] using hX.condExp_ae_le (hτ hij)
 
 /-- Sampling a submartingale along a monotone map gives a submartingale. -/
 theorem Submartingale.comp [LE E] (hX : Submartingale X ℱ μ) (hτ : Monotone τ) :
     Submartingale (fun n ↦ X (τ n)) (ℱ.comp hτ) μ := by
-  refine ⟨hX.stronglyAdapted.comp hτ, fun i j hij ↦ ?_, fun i ↦ hX.integrable (τ i)⟩
+  refine ⟨hX.stronglyAdapted.comp hτ, fun {i j} hij ↦ ?_, fun i ↦ hX.integrable (τ i)⟩
   simpa only [Filtration.comp_apply] using hX.ae_le_condExp (hτ hij)
 
 end Sampling
@@ -387,7 +391,7 @@ theorem Martingale.indicator {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Me
     {ℱ : Filtration ι m} {X : ι → Ω → E} (hX : Martingale X ℱ μ) {s : Set Ω}
     (hs : ∀ t, MeasurableSet[ℱ t] s) :
     Martingale (fun t ↦ s.indicator (X t)) ℱ μ := by
-  refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun i j hij ↦ ?_⟩
+  refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun {i j} hij ↦ ?_⟩
   exact (condExp_indicator (hX.integrable j) (hs i)).trans (hX.condExp_ae_eq hij).indicator
 
 /-- Restricting the measure to an event measurable at every time preserves the martingale
@@ -398,7 +402,7 @@ theorem Martingale.restrict {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Mea
     {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : Martingale X ℱ μ)
     {s : Set Ω} (hs : ∀ t, MeasurableSet[ℱ t] s) :
     Martingale X ℱ (μ.restrict s) :=
-  ⟨hX.stronglyAdapted, fun i j hij ↦ (condExp_restrict_ae_eq_restrict (ℱ.le i) (hs i)
+  ⟨hX.stronglyAdapted, fun {i j} hij ↦ (condExp_restrict_ae_eq_restrict (ℱ.le i) (hs i)
     (hX.integrable j)).trans (ae_restrict_of_ae (hX.condExp_ae_eq hij))⟩
 
 section NormAndMultipliers
@@ -413,7 +417,7 @@ theorem Martingale.smul_of_stronglyMeasurable (hX : Martingale X ℱ μ) {c : Ω
     (hc : ∀ t, StronglyMeasurable[ℱ t] c)
     (hint : ∀ t, Integrable (fun ω ↦ c ω • X t ω) μ) :
     Martingale (fun t ω ↦ c ω • X t ω) ℱ μ := by
-  refine ⟨fun t ↦ (hc t).smul (hX.stronglyMeasurable t), fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ (hc t).smul (hX.stronglyMeasurable t), fun {s t} hst ↦ ?_⟩
   exact (condExp_smul_of_aestronglyMeasurable_left (hc s).aestronglyMeasurable
     (hint t) (hX.integrable t)).trans
       ((hX.condExp_ae_eq hst).mono fun ω hω ↦ by simp only [Pi.smul_apply', hω])
@@ -430,7 +434,7 @@ theorem Martingale.bdd_smul (hX : Martingale X ℱ μ) {c : Ω → ℝ}
 /-- The norm of a Banach-valued martingale is a submartingale. -/
 theorem Martingale.norm (hX : Martingale X ℱ μ) :
     Submartingale (fun t ω => ‖X t ω‖) ℱ μ := by
-  refine ⟨fun t => (hX.stronglyAdapted t).norm, fun s t hst => ?_,
+  refine ⟨fun t => (hX.stronglyAdapted t).norm, fun {s t} hst => ?_,
     fun t => (hX.integrable t).norm⟩
   filter_upwards [hX.condExp_ae_eq hst, norm_condExp_le (m := ℱ s) (X t)] with ω he hle
   simpa only [he] using hle
@@ -439,7 +443,7 @@ theorem Martingale.norm (hX : Martingale X ℱ μ) :
 theorem _root_.ContinuousLinearMap.martingale_comp {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace F] (T : E →L[ℝ] F) (hX : Martingale X ℱ μ) :
     Martingale (fun t ω ↦ T (X t ω)) ℱ μ :=
-  ⟨fun t ↦ T.continuous.comp_stronglyMeasurable (hX.stronglyAdapted t), fun s t hst ↦
+  ⟨fun t ↦ T.continuous.comp_stronglyMeasurable (hX.stronglyAdapted t), fun {s t} hst ↦
     (T.comp_condExp_comm (hX.integrable t)).symm.trans
       ((hX.condExp_ae_eq hst).mono fun ω hω ↦ by simp only [Function.comp_apply, hω])⟩
 
@@ -515,7 +519,7 @@ theorem Submartingale.rpow (hY : Submartingale Y ℱ μ) (hpos : ∀ t, 0 ≤ᵐ
     Submartingale (fun t ω ↦ Y t ω ^ p) ℱ μ := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
   refine ⟨fun t ↦ (Real.continuous_rpow_const hp0.le).comp_stronglyMeasurable
-    (hY.stronglyAdapted t), fun i j hij ↦ ?_, hint⟩
+    (hY.stronglyAdapted t), fun {i j} hij ↦ ?_, hint⟩
   by_cases hμ : SigmaFinite (μ.trim (ℱ.le i))
   · have hl :=
       (Real.continuous_rpow_const hp0.le).lowerSemicontinuous.lowerSemicontinuousOn (Set.Ici 0)
@@ -623,6 +627,22 @@ theorem Submartingale.setLIntegral_eNorm_le [SigmaFiniteFiltration μ ℱ]
     _ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := hY.setLIntegral_ofReal_le hij hs
     _ ≤ _ := lintegral_mono fun ω ↦ Real.ofReal_le_eNorm _
 
+/-- A height known at an earlier date, paired with a later martingale increment by a continuous
+bilinear map, has integral zero. In the nonintegrable case or for an incomplete codomain, the
+integral is zero by convention. -/
+theorem Martingale.integral_bilin_sub_eq_zero {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] (B : F →L[ℝ] E →L[ℝ] G)
+    (hX : Martingale X ℱ μ) {s t : ι} [SigmaFinite (μ.trim (ℱ.le s))] (hst : s ≤ t)
+    {ξ : Ω → F} (hξ : AEStronglyMeasurable[ℱ s] ξ μ) :
+    ∫ ω, B (ξ ω) (X t ω - X s ω) ∂μ = 0 := by
+  by_cases hG : CompleteSpace G
+  swap
+  · exact integral_of_not_completeSpace hG
+  rw [← TauCeti.MeasureTheory.integral_bilin_sub_condExp B (ℱ.le s) hξ (hX.integrable t)]
+  refine integral_congr_ae ?_
+  filter_upwards [hX.condExp_ae_eq hst] with ω h
+  rw [h]
+
 omit [CompleteSpace E] in
 /-- The integral of a predictable height times a later martingale increment is zero.
 In the nonintegrable case or for an incomplete codomain, the integral is zero by convention. -/
@@ -631,20 +651,8 @@ theorem Martingale.integral_smul_sub_eq_zero
     {ξ : Ω → ℝ} (hξ : AEStronglyMeasurable[ℱ s] ξ μ) :
     ∫ ω, ξ ω • (X t ω - X s ω) ∂μ = 0 := by
   by_cases hE : CompleteSpace E
-  swap
+  · exact hX.integral_bilin_sub_eq_zero (ContinuousLinearMap.lsmul ℝ ℝ) hst hξ
   · exact integral_of_not_completeSpace hE
-  by_cases hint : Integrable (ξ • (X t - X s)) μ
-  swap
-  · simpa only [Pi.smul_def', Pi.sub_def] using integral_undef hint
-  have hzero : μ[X t - X s | ℱ s] =ᵐ[μ] 0 := by
-    simpa only [sub_self] using hX.condExp_sub_ae_eq le_rfl hst
-  have hpull := condExp_smul_of_aestronglyMeasurable_left hξ hint
-    ((hX.integrable t).sub (hX.integrable s))
-  have heq : μ[ξ • (X t - X s) | ℱ s] =ᵐ[μ] 0 := by
-    filter_upwards [hpull, hzero] with ω hp hz
-    simpa [hz] using hp
-  simpa only [Pi.smul_apply', Pi.sub_apply, Pi.zero_apply, integral_zero] using
-    (integral_condExp (ℱ.le s) (f := ξ • (X t - X s))).symm.trans (integral_congr_ae heq)
 
 /-- The integral of a predictable real height times a later real martingale increment is zero.
 In the nonintegrable case, the integral is zero by convention. -/
@@ -698,8 +706,7 @@ theorem Martingale.const_min [SigmaFiniteFiltration μ ℱ] (hX : Martingale X �
     rw [condExp_of_not_integrable h] at h0
     exact h ((integrable_zero _ _ _).congr h0)
   refine ⟨fun t ↦ hX.stronglyAdapted.stronglyMeasurable_le (min_le_right _ _),
-    fun s t hst ↦ ?_⟩
-  beta_reduce
+    fun {s t} hst ↦ ?_⟩
   rcases le_or_gt w s with hws | hsw
   · rw [min_eq_left (hws.trans hst), min_eq_left hws,
       condExp_of_stronglyMeasurable (ℱ.le s) ((hX.stronglyAdapted w).mono (ℱ.mono hws))
@@ -735,12 +742,11 @@ theorem Martingale.mul_left_of_eq_zero [SigmaFiniteFiltration μ ℱ] {a : Ω �
   have hlate : ∀ s t, r ≤ s → s ≤ t → μ[a * Y t | ℱ s] =ᵐ[μ] a * Y s := fun s t hrs hst ↦
     (condExp_mul_of_stronglyMeasurable_left (ha.mono (ℱ.mono hrs)) (hmul t)
       (hY.integrable t)).trans ((EventuallyEq.refl _ _).mul (hY.condExp_ae_eq hst))
-  refine ⟨fun t ↦ ?_, fun s t hst ↦ ?_⟩
+  refine ⟨fun t ↦ ?_, fun {s t} hst ↦ ?_⟩
   · rcases le_or_gt r t with hrt | htr
     · exact (ha.mono (ℱ.mono hrt)).mul (hY.stronglyMeasurable t)
     · simp only [hY₀ t htr.le, mul_zero]
       exact stronglyMeasurable_zero
-  beta_reduce
   rcases le_or_gt r s with hrs | hsr
   · exact hlate s t hrs hst
   rw [hY₀ s hsr.le, mul_zero]
@@ -797,5 +803,33 @@ theorem Martingale.condExp_indicator_sub (hX : Martingale X ℱ μ) {s t : ι} (
   · have hsS := le_of_not_ge hSs
     simpa only [min_eq_left hsS, max_eq_right (le_min hst hsS)] using
       (condExp_indicator hint (ℱ.mono hsS _ hA)).trans (hcond S).indicator
+
+section CallPayoff
+
+variable {Ω ι : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ] [Preorder ι]
+  {ℱ : Filtration ι m} {Y : ι → Ω → ℝ}
+
+/-- For a real submartingale `Y`, dates `i ≤ j` and levels `b ≤ a`, the positive part of
+`Y i - a` lies below the conditional expectation, given `ℱ i`, of the positive part of
+`Y j - b`. -/
+theorem Submartingale.max_sub_le_condExp (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j)
+    {a b : ℝ} (hab : b ≤ a) :
+    (fun ω ↦ max (Y i ω - a) 0) ≤ᵐ[μ] μ[fun ω ↦ max (Y j ω - b) 0 | ℱ i] := by
+  have hYj := hY.integrable j
+  have hlow : μ[fun ω ↦ Y j ω - b | ℱ i] ≤ᵐ[μ] μ[fun ω ↦ max (Y j ω - b) 0 | ℱ i] :=
+    condExp_mono (hYj.sub (integrable_const _))
+      ((hYj.sub (integrable_const b)).sup (integrable_const (0 : ℝ)))
+      (ae_of_all _ fun ω ↦ le_max_left _ _)
+  have hnn : 0 ≤ᵐ[μ] μ[fun ω ↦ max (Y j ω - b) 0 | ℱ i] :=
+    condExp_nonneg (ae_of_all _ fun ω ↦ le_max_right _ _)
+  have hlin : μ[fun ω ↦ Y j ω - b | ℱ i] =ᵐ[μ] μ[Y j | ℱ i] - fun _ ↦ b := by
+    refine (condExp_sub (m := ℱ i) hYj (integrable_const b)).trans ?_
+    rw [condExp_const (ℱ.le i)]
+  filter_upwards [hlow, hnn, hlin, hY.ae_le_condExp hij] with ω h1 h2 h3 h4
+  simp only [Pi.zero_apply, Pi.sub_apply] at h1 h2 h3 h4 ⊢
+  refine max_le ?_ h2
+  linarith
+
+end CallPayoff
 
 end MeasureTheory

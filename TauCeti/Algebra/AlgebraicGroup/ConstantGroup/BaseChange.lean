@@ -28,7 +28,15 @@ respects the counit and comultiplication for any finite monoid `G`. It is the co
 the statement that the constant group scheme over `Spec K` is the base change of the constant
 group scheme over `Spec k`.
 
+More generally, for a finite set `Γ` and an algebra `H`, tensoring `H` with the coordinate
+ring of `Γ` in either order gives the algebra of functions `Γ → H`.
+
 ## Main declarations
+
+* `TauCeti.ConstantGroup.tensorCoordinateRingAlgEquiv`: the identification with `H` on the left.
+* `TauCeti.ConstantGroup.coordinateRingTensorAlgEquiv`: the identification with `H` on the right.
+* `TauCeti.ConstantGroup.lift_ofId_comp_eval` and `TauCeti.ConstantGroup.lift_ofId_comp_eval_left`:
+  evaluation at one component in each tensor order.
 
 * `TauCeti.ConstantGroup.baseChangeCoordinateBialgEquiv`: the bialgebra equivalence
   `K ⊗[k] (G → k) ≃ (G → K)`.
@@ -48,6 +56,58 @@ namespace TauCeti.ConstantGroup
 
 universe u v w
 
+/-- Tensoring with functions on a finite set gives functions valued in the algebra. -/
+noncomputable def tensorCoordinateRingAlgEquiv (R S : Type*) [CommRing R] [CommSemiring S]
+    [Algebra R S] (H Γ : Type*) [Semiring H] [Algebra R H] [Algebra S H]
+    [IsScalarTower R S H] [Finite Γ] :
+    H ⊗[R] coordinateRing R Γ ≃ₐ[S] (Γ → H) := by
+  classical
+  letI := Fintype.ofFinite Γ
+  exact (Algebra.TensorProduct.congr AlgEquiv.refl (functionAlgEquiv R Γ)).trans
+    (Algebra.TensorProduct.piScalarRight R S H Γ)
+
+@[simp]
+theorem tensorCoordinateRingAlgEquiv_tmul {R : Type*} (S : Type*) [CommRing R] [CommSemiring S]
+    [Algebra R S] {H Γ : Type*} [Semiring H] [Algebra R H] [Algebra S H]
+    [IsScalarTower R S H] [Finite Γ] (h : H) (f : coordinateRing R Γ) (γ : Γ) :
+    tensorCoordinateRingAlgEquiv R S H Γ (h ⊗ₜ[R] f) γ = functionAlgEquiv R Γ f γ • h := by
+  classical
+  let := Fintype.ofFinite Γ
+  simp [tensorCoordinateRingAlgEquiv]
+
+/-- Lifting a point and evaluation at `γ` amounts to applying the point to the `γ`-component. -/
+theorem lift_ofId_comp_eval {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
+    [Algebra R H] [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (γ : Γ) :
+    Algebra.TensorProduct.lift n ((Algebra.ofId R A).comp (eval R Γ γ)) (fun _ _ ↦ .all _ _) =
+      (n.comp (Pi.evalAlgHom R (fun _ ↦ H) γ)).comp
+        (tensorCoordinateRingAlgEquiv R R H Γ).toAlgHom := by
+  ext x <;> simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
+
+/-- The tensor product with the coordinate ring of a finite constant group is an algebra of
+functions. -/
+noncomputable def coordinateRingTensorAlgEquiv (R Γ H : Type*) [CommRing R] [Finite Γ] [Semiring H]
+    [Algebra R H] : coordinateRing R Γ ⊗[R] H ≃ₐ[R] (Γ → H) :=
+  (Algebra.TensorProduct.comm R _ _).trans (tensorCoordinateRingAlgEquiv R R H Γ)
+
+@[simp]
+theorem coordinateRingTensorAlgEquiv_tmul {R Γ H : Type*} [CommRing R] [Finite Γ]
+    [Semiring H] [Algebra R H]
+    (f : coordinateRing R Γ) (h : H) (γ : Γ) :
+    coordinateRingTensorAlgEquiv R Γ H (f ⊗ₜ[R] h) γ = functionAlgEquiv R Γ f γ • h := by
+  simp [coordinateRingTensorAlgEquiv]
+
+/-- Evaluation with the coordinate ring as the first tensor factor. -/
+theorem lift_ofId_comp_eval_left {R Γ H A : Type*} [CommRing R] [Finite Γ] [Semiring H]
+    [Algebra R H] [CommSemiring A] [Algebra R A] (n : H →ₐ[R] A) (γ : Γ) :
+    Algebra.TensorProduct.lift ((Algebra.ofId R A).comp (eval R Γ γ)) n (fun _ _ ↦ .all _ _) =
+      (n.comp (Pi.evalAlgHom R (fun _ ↦ H) γ)).comp
+        (coordinateRingTensorAlgEquiv R Γ H).toAlgHom := by
+  refine Eq.trans ?_ (congrArg
+    (fun f ↦ AlgHom.comp f (Algebra.TensorProduct.comm R (coordinateRing R Γ) H).toAlgHom)
+    (lift_ofId_comp_eval n γ))
+  ext <;> simp
+
+
 section BialgEquiv
 
 variable (k : Type u) (K : Type v) [CommRing k] [CommRing K] [Algebra k K] (G : Type w) [Finite G]
@@ -56,19 +116,15 @@ variable (k : Type u) (K : Type v) [CommRing k] [CommRing K] [Algebra k K] (G : 
 `baseChangeCoordinateBialgEquiv`: Mathlib's `Algebra.TensorProduct.piScalarRight`, read through
 the identifications `functionAlgEquiv` of the coordinate rings with function algebras. -/
 private noncomputable def baseChangeCoordinateAlgEquiv :
-    K ⊗[k] coordinateRing k G ≃ₐ[K] coordinateRing K G := by
-  classical
-  haveI := Fintype.ofFinite G
-  exact (Algebra.TensorProduct.congr AlgEquiv.refl (functionAlgEquiv k G)).trans
-    ((Algebra.TensorProduct.piScalarRight k K K G).trans (functionAlgEquiv K G).symm)
+    K ⊗[k] coordinateRing k G ≃ₐ[K] coordinateRing K G :=
+  (tensorCoordinateRingAlgEquiv k K K G).trans (functionAlgEquiv K G).symm
 
 private theorem functionAlgEquiv_baseChangeCoordinateAlgEquiv_tmul (a : K)
     (f : coordinateRing k G) (g : G) :
     functionAlgEquiv K G (baseChangeCoordinateAlgEquiv k K G (a ⊗ₜ[k] f)) g =
       a * algebraMap k K (functionAlgEquiv k G f g) := by
-  classical
-  let := Fintype.ofFinite G
-  simp [baseChangeCoordinateAlgEquiv, Algebra.smul_def, mul_comm, -functionAlgEquiv_apply]
+  simp [baseChangeCoordinateAlgEquiv, Algebra.smul_def, mul_comm,
+    -functionAlgEquiv_apply]
 
 private theorem ofConv_baseChangeCoordinateAlgEquiv_tmul_single (a : K)
     (f : coordinateRing k G) (g : G) :

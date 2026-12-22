@@ -50,6 +50,10 @@ and under the Artin identifications it is the coordinatewise transition map of r
 * `TauCeti.ClassFieldTheory.hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField`: the kernels
   of restriction to the `K(pⁿ 𝔣)` form a basis of neighbourhoods of the identity, so that the
   Krull topology of `Gal(K(p^∞ 𝔣)/K)` is the inverse-limit topology.
+* `TauCeti.ClassFieldTheory.isOpen_ker_restrictNormalHom_rayTowerField`,
+  `TauCeti.ClassFieldTheory.compactSpace_ker_restrictNormalHom_rayTowerField` and
+  `TauCeti.ClassFieldTheory.antitone_ker_restrictNormalHom_rayTowerField`: these kernels are open,
+  compact subgroups, decreasing in `n`.
 * `TauCeti.ClassFieldTheory.restrictNormalHom_rayTowerArtinEquiv`: the restriction of
   `rayTowerArtinEquiv p 𝔣 x` to `K(pⁿ 𝔣)` is the Artin symbol of the `n`-th coordinate of `x`.
 * `TauCeti.ClassFieldTheory.restrictNormalHom_inclusion_rayTowerField_surjective` and
@@ -193,6 +197,19 @@ theorem hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField :
   hasBasis_nhds_one_ker_restrictNormalHom_iSup
     (monotone_rayClassField_rayTowerModulus p 𝔣).directed_le
 
+/-- The automorphisms of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)` form an open subgroup. -/
+theorem isOpen_ker_restrictNormalHom_rayTowerField (m : ℕ) :
+    IsOpen ((inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker :
+      Set Gal(rayTowerField p 𝔣/K)) :=
+  Subgroup.isOpen_of_mem_nhds _
+    ((hasBasis_nhds_one_ker_restrictNormalHom_rayTowerField p 𝔣).mem_of_mem trivial)
+
+/-- The automorphisms of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)` form a compact group. -/
+instance compactSpace_ker_restrictNormalHom_rayTowerField (m : ℕ) :
+    CompactSpace (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker :=
+  isCompact_iff_compactSpace.mp
+    (Subgroup.isClosed_of_isOpen _ (isOpen_ker_restrictNormalHom_rayTowerField p 𝔣 m)).isCompact
+
 /-! ### The Artin isomorphism with the inverse limit of ray class groups -/
 
 /-- **The tower of ray class groups** `Cl_𝔣 ← Cl_{p 𝔣} ← Cl_{p² 𝔣} ← ⋯` along the transition maps
@@ -283,6 +300,37 @@ theorem rayTowerArtinEquiv_symm_apply (σ : Gal(rayTowerField p 𝔣/K)) (n : �
       (rayClassArtinEquiv (rayTowerModulus p 𝔣 n)).symm
         ((inclusion (rayClassField_le_rayTowerField p 𝔣 n)).restrictNormalHom σ) := by
   rw [MulEquiv.eq_symm_apply, ← restrictNormalHom_rayTowerArtinEquiv, MulEquiv.apply_symm_apply]
+
+variable {p 𝔣} in
+/-- The projections `lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` are surjective. -/
+theorem proj_rayTowerClassGroupTower_surjective (m : ℕ) :
+    Function.Surjective ((rayTowerClassGroupTower p 𝔣).proj m) := by
+  intro c
+  obtain ⟨σ, hσ⟩ := AlgHom.restrictNormalHom_surjective
+    (inclusion (rayClassField_le_rayTowerField p 𝔣 m)) (rayClassArtinEquiv _ c)
+  refine ⟨(rayTowerArtinEquiv p 𝔣).symm σ, ?_⟩
+  rw [GroupTower.proj_apply, rayTowerArtinEquiv_symm_apply, hσ, MulEquiv.symm_apply_apply]
+
+variable {p 𝔣} in
+/-- **The Artin isomorphism on kernels.** Under `rayTowerArtinEquiv p 𝔣`, the kernel of the
+projection `lim_n Cl_{pⁿ 𝔣} → Cl_{pᵐ 𝔣}` is the kernel of restriction from `K(p^∞ 𝔣)` to
+`K(pᵐ 𝔣)`. -/
+theorem map_ker_proj_rayTowerArtinEquiv (m : ℕ) :
+    ((rayTowerClassGroupTower p 𝔣).proj m).ker.map (rayTowerArtinEquiv p 𝔣).toMonoidHom =
+      (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker := by
+  ext σ
+  rw [Subgroup.mem_map_equiv, MonoidHom.mem_ker, MonoidHom.mem_ker, GroupTower.proj_apply,
+    rayTowerArtinEquiv_symm_apply, MulEquiv.map_eq_one_iff]
+
+/-- The subgroups of automorphisms of `K(p^∞ 𝔣)` trivial on `K(pᵐ 𝔣)` decrease with `m`. -/
+theorem antitone_ker_restrictNormalHom_rayTowerField :
+    Antitone fun m ↦ (inclusion (rayClassField_le_rayTowerField p 𝔣 m)).restrictNormalHom.ker := by
+  intro m n hmn
+  beta_reduce
+  rw [← map_ker_proj_rayTowerArtinEquiv, ← map_ker_proj_rayTowerArtinEquiv]
+  refine Subgroup.map_mono fun x hx ↦ ?_
+  rw [MonoidHom.mem_ker, GroupTower.proj_apply] at hx ⊢
+  rw [← classMap_rayTowerClassGroupTower_lim p 𝔣 x hmn, hx, map_one]
 
 /-! ### Changing `𝔣` -/
 
