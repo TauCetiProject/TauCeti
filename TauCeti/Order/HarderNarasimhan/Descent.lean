@@ -27,7 +27,8 @@ under conjugation and the ends are fixed, neither line is a term of a Harder–N
 ## Main definitions
 
 * `TauCeti.RankDegree.comap`: the rank and degree on `L` given by the rank and degree of the image
-  under an injective lattice homomorphism `φ`.
+  under an injective lattice homomorphism `φ`. By `TauCeti.RankDegree.comap_id` and
+  `TauCeti.RankDegree.comap_comp`, it is compatible with the identity and with composition.
 
 ## Main results
 
@@ -43,12 +44,15 @@ under conjugation and the ends are fixed, neither line is a term of a Harder–N
 * `TauCeti.RankDegree.IsHNSeries.exists_map_eq_of_forall_orderIso_apply_eq`: the descent statement.
   If a family of automorphisms preserves rank and degree, fixes the ends of a Harder–Narasimhan
   series of `M`, and fixes only elements in the image of `φ`, then the series comes from `L`.
-* `TauCeti.RankDegree.IsHNSeries.isHNSeries_comap_iff_map_eq`: for such a series `q`, a series `p`
-  of `L` whose ends map to the ends of `q` is a Harder–Narasimhan series exactly when its image
-  is `q`.
+* `TauCeti.RankDegree.IsHNSeries.isHNSeries_comap_iff_map_eq`: for a Harder–Narasimhan series `q`
+  of `M` with all terms in the image of `φ`, a series `p` of `L` whose ends map to the ends of `q`
+  is a Harder–Narasimhan series exactly when its image is `q`.
 
 ## References
 
+* J.-B. Bost, *Périodes et isogénies des variétés abéliennes sur les corps de nombres (d'après
+  D. Masser et G. Wüstholz)*, Séminaire Bourbaki 795, Astérisque 237 (1996), 115–161,
+  Prop. A.2, pp. 148–149: the source of the descent statement.
 * G. Harder, M. S. Narasimhan, *On the cohomology groups of moduli spaces of vector bundles on
   curves*, Math. Ann. 212 (1975), 215–248.
 * Y. André, *Slope filtrations*, Confluentes Math. 1 (2009), §1.
@@ -88,6 +92,17 @@ theorem rank_comap (x : L) : (D.comap φ hφ).rank x = D.rank (φ x) :=
 @[simp]
 theorem degree_comap (x : L) : (D.comap φ hφ).degree x = D.degree (φ x) :=
   (rfl)
+
+/-- Restricting along the identity changes nothing. -/
+@[simp]
+theorem comap_id (D : RankDegree M 𝕜) : D.comap (LatticeHom.id M) Function.injective_id = D :=
+  RankDegree.ext (rfl) (rfl)
+
+/-- Restricting along a composite is restricting twice. -/
+theorem comap_comp {N : Type*} [Lattice N] (D : RankDegree M 𝕜) (ψ : LatticeHom L M)
+    (hψ : Function.Injective ψ) (φ : LatticeHom N L) (hφ : Function.Injective φ) :
+    D.comap (ψ.comp φ) (hψ.comp hφ) = (D.comap ψ hψ).comap φ hφ :=
+  RankDegree.ext (rfl) (rfl)
 
 /-- An order automorphism leaves the rank and degree unchanged under restriction exactly when it
 preserves the rank and the degree of each element. -/
@@ -179,9 +194,15 @@ degree. -/
 theorem IsHNSeries.comap {p : LTSeries L} {hφ : Function.Injective φ}
     (hp : D.IsHNSeries (p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ))) :
     (D.comap φ hφ).IsHNSeries p :=
-  ⟨fun i ↦ (hp.semistable i).comap hφ, fun i j hij ↦ by
-    simp only [slope_comap]
-    exact hp.strictAnti_slope hij⟩
+  by
+  refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
+  · have hs := hp.semistable i
+    simp only [LTSeries.map_apply] at hs
+    exact hs.comap hφ
+  · simp only [slope_comap]
+    have hslope := hp.strictAnti_slope hij
+    simp only [LTSeries.map_apply] at hslope
+    exact hslope
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- If the image of `φ` contains the interval between the images of the ends of `p`, then `p` is
@@ -191,10 +212,12 @@ theorem isHNSeries_comap_iff {p : LTSeries L} (hφ : Function.Injective φ)
     (D.comap φ hφ).IsHNSeries p ↔
       D.IsHNSeries (p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ)) := by
   refine ⟨fun hp ↦ ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩, fun hp ↦ hp.comap⟩
-  · refine (semistable_comap_iff hφ fun y hy ↦ h ⟨?_, ?_⟩).1 (hp.semistable i)
+  · simp only [LTSeries.map_apply]
+    refine (semistable_comap_iff hφ fun y hy ↦ h ⟨?_, ?_⟩).1 (hp.semistable i)
     · exact (OrderHomClass.mono φ (p.monotone (Fin.zero_le _))).trans hy.1.le
     · exact hy.2.trans (OrderHomClass.mono φ (p.monotone (Fin.le_last _)))
-  · have hslope := hp.strictAnti_slope hij
+  · simp only [LTSeries.map_apply]
+    have hslope := hp.strictAnti_slope hij
     simp only [slope_comap] at hslope
     exact hslope
 
@@ -208,7 +231,12 @@ theorem orderIso_apply_eq {p : LTSeries M} (hp : D.IsHNSeries p) (e : M ≃o M)
   have h : (D.comap e.toLatticeHom e.injective).IsHNSeries p := by rwa [he]
   rw [isHNSeries_comap_iff (φ := e.toLatticeHom) e.injective
     fun y _ ↦ ⟨e.symm y, e.apply_symm_apply y⟩] at h
-  exact RelSeries.apply_eq_of_eq (h.eq hp hhead hlast) i.isLt i.isLt
+  have heq := h.eq hp (by simpa only [LTSeries.head_map, OrderIso.coe_toLatticeHom] using hhead)
+    (by simpa only [LTSeries.last_map, OrderIso.coe_toLatticeHom] using hlast)
+  have hmap := LTSeries.map_apply p e.toLatticeHom
+    ((OrderHomClass.mono e.toLatticeHom).strictMono_of_injective e.injective) i
+  exact (congrFun (OrderIso.coe_toLatticeHom e) (p i)).symm.trans <|
+    hmap.symm.trans <| RelSeries.apply_eq_of_eq heq i.isLt i.isLt
 
 omit [IsStrictOrderedRing 𝕜] in
 /-- A Harder–Narasimhan series of `M` with all terms in the image of `φ` is the image of a
@@ -221,7 +249,9 @@ theorem exists_map_eq {q : LTSeries M} (hq : D.IsHNSeries q) (hφ : Function.Inj
   let p : LTSeries L := LTSeries.mk q.length x fun i j hij ↦
     (orderEmbeddingOfInjective φ hφ).lt_iff_lt.1 <| by simpa [hx] using q.strictMono hij
   have hp : p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ) = q :=
-    RelSeries.ext rfl (funext hx)
+    RelSeries.ext rfl (funext fun j ↦ by
+      simp only [LTSeries.map_apply, Function.comp_apply]
+      exact hx j)
   exact ⟨p, hp, IsHNSeries.comap (hp.symm ▸ hq)⟩
 
 /-- **Descent of a Harder–Narasimhan series.** Let `e` be a family of order automorphisms of `M`
