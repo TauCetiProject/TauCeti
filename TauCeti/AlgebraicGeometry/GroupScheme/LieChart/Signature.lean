@@ -119,7 +119,7 @@ theorem dualNumberScale_comp_homMk_specMap_inlHom (s : Spec B ⟶ S) (c : B) :
   exact Spec.map_algHom_comp_map_algebraMap (TrivSqZeroExt.map (c • LinearMap.id : B →ₗ[B] B))
 
 /-- The substitution `ε ↦ c ε` is compatible with the reduction `Spec B ⟶ Spec B[ε]`. -/
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem specMap_fstHom_comp_dualNumberScale_left (s : Spec B ⟶ S) (c : B) :
     Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)) ≫
       (dualNumberScale s c).left =
