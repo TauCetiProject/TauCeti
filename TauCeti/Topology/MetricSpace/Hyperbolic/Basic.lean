@@ -129,7 +129,8 @@ theorem isHyperbolicWith_two_mul_of_basepoint (p : X)
   simp only [gromovProduct_eq] at key
   grind
 
-/-- Gromov's inequality applied twice, along a chain of four points. -/
+/-- **Gromov's inequality for a chain of four points.** In a `δ`-hyperbolic space,
+`min ((x | y)_p, (y | z)_p, (z | u)_p) - 2δ ≤ (x | u)_p` for all points `x, y, z, u, p`. -/
 theorem IsHyperbolicWith.min_min_gromovProduct_sub_le (h : IsHyperbolicWith X δ) (x y z u p : X) :
     min (min (gromovProduct p x y) (gromovProduct p y z)) (gromovProduct p z u) - 2 * δ ≤
       gromovProduct p x u := by
@@ -207,10 +208,10 @@ theorem _root_.TauCeti.IsRealTree.isHyperbolicWith_zero {T : Type*} [MetricSpace
 theorem isHyperbolicWith_real : IsHyperbolicWith ℝ 0 :=
   TauCeti.isRealTree_real.isHyperbolicWith_zero
 
-/-- A bounded space is hyperbolic, with its diameter as constant: all of its Gromov products lie
-between `0` and the diameter. -/
+/-- A bounded space is hyperbolic, with its diameter as constant. -/
 theorem isHyperbolicWith_diam [BoundedSpace X] : IsHyperbolicWith X (diam (univ : Set X)) :=
   isHyperbolicWith_iff.2 fun x y z w ↦ by
+    -- All Gromov products lie between `0` and the diameter.
     have hdiam := dist_le_diam_of_mem (Bornology.isBounded_univ.2 ‹_›) (mem_univ w) (mem_univ x)
     grind [gromovProduct_le_dist_left w x y, gromovProduct_nonneg w x z]
 

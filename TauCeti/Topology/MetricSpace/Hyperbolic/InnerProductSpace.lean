@@ -31,8 +31,7 @@ public section
 namespace Metric
 
 /-- A real inner product space containing two orthogonal vectors `u` and `v` of nonzero norm is not
-Gromov hyperbolic: in the rectangle with vertices `0, nu, nv, n(u + v)` the sum of the diagonals
-exceeds both sums of opposite sides by an amount proportional to `n`. -/
+Gromov hyperbolic. -/
 theorem not_isGromovHyperbolic_of_inner_eq_zero {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] {u v : E} (hu : ‖u‖ ≠ 0) (hv : ‖v‖ ≠ 0) (huv : inner ℝ u v = 0) :
     ¬ IsGromovHyperbolic E := by
@@ -47,6 +46,8 @@ theorem not_isGromovHyperbolic_of_inner_eq_zero {E : Type*} [SeminormedAddCommGr
   have hlt : max ‖u‖ ‖v‖ < ‖u + v‖ := by
     refine max_lt ?_ ?_ <;> nlinarith [norm_nonneg (u + v)]
   obtain ⟨n, hn⟩ := Archimedean.arch (δ + 1) (sub_pos.2 hlt)
+  -- In the rectangle with vertices `0, nu, nv, n(u + v)` the sum of the diagonals exceeds both sums
+  -- of opposite sides by an amount proportional to `n`.
   have key := h 0 ((n : ℝ) • (u + v)) ((n : ℝ) • u) ((n : ℝ) • v)
   simp only [dist_eq_norm, zero_sub, norm_neg, ← smul_sub, add_sub_cancel_left,
     add_sub_cancel_right, norm_smul, hsub, Real.norm_natCast] at key
