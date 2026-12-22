@@ -157,20 +157,18 @@ theorem toSubmodule_hurwitzOrder :
 theorem toSubmodule_hurwitzOrder_eq_span_one_cons :
     Subalgebra.toSubmodule hurwitzOrder = span ℤ (Set.range ![(1 : ℍ[ℚ,-1,-1]), ⟨0, 1, 0, 0⟩,
       ⟨0, 0, 1, 0⟩, ⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩]) := by
-  rw [toSubmodule_hurwitzOrder]
-  refine le_antisymm (span_le.2 (Set.range_subset_iff.2 fun n => ?_))
-    (span_le.2 (Set.range_subset_iff.2 fun n => ?_)) <;>
-  rw [SetLike.mem_coe, mem_span_range_iff_exists_fun] <;>
-  fin_cases n
-  -- `k = 2 ω - 1 - i - j` and `1 = 2 ω - i - j - k`
-  · exact ⟨![0, 0, 0, 1], by ext <;> simp [Fin.sum_univ_four]⟩
-  · exact ⟨![0, 1, 0, 0], by ext <;> simp [Fin.sum_univ_four]⟩
-  · exact ⟨![0, 0, 1, 0], by ext <;> simp [Fin.sum_univ_four]⟩
-  · exact ⟨![-1, -1, -1, 2], by ext <;> simp [Fin.sum_univ_four]⟩
-  · exact ⟨![2, -1, -1, -1], by ext <;> simp [Fin.sum_univ_four]⟩
-  · exact ⟨![0, 1, 0, 0], by ext <;> simp [Fin.sum_univ_four]⟩
-  · exact ⟨![0, 0, 1, 0], by ext <;> simp [Fin.sum_univ_four]⟩
-  · exact ⟨![1, 0, 0, 0], by ext <;> simp [Fin.sum_univ_four]⟩
+  refine le_antisymm ?_ (span_le.2 (Set.range_subset_iff.2 fun n => ?_))
+  · rw [toSubmodule_hurwitzOrder]
+    refine span_le.2 (Set.range_subset_iff.2 fun n => ?_)
+    fin_cases n
+    · exact subset_span ⟨3, rfl⟩
+    · exact subset_span ⟨1, rfl⟩
+    · exact subset_span ⟨2, rfl⟩
+    -- `k = 2 ω - 1 - i - j`
+    · exact (mem_span_range_iff_exists_fun ℤ).2
+        ⟨![-1, -1, -1, 2], by ext <;> simp [Fin.sum_univ_four]⟩
+  · fin_cases n
+    exacts [hurwitzOrder.one_mem, i_mem_hurwitzOrder, j_mem_hurwitzOrder, omega_mem_hurwitzOrder]
 
 /-- The Hurwitz order lies in a `ℤ`-subalgebra `Λ` of `ℍ[ℚ,-1,-1]` exactly when `i`, `j` and
 `ω = (1 + i + j + k) / 2` do. -/

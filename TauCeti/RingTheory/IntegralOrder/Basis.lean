@@ -5,17 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Fin
 public import TauCeti.RingTheory.IntegralOrder.Basic
-import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.Unimodular.Basis
 
 /-!
 # Bases of orders starting with `1`
 
-Let `R` be a principal ideal domain with fraction field `F` and `Λ` an `R`-order in an
-`F`-algebra `E`. Then `Λ` is a finite free `R`-module, and the quotient of a finite free algebra
-over a principal ideal domain by its scalars is free
+Let `R` be a principal ideal domain with fraction field `F` and `Λ` an `R`-order in a nonzero
+finite-dimensional `F`-algebra `E`. Then `Λ` is a finite free `R`-module, and the quotient of a
+finite free algebra over a principal ideal domain by its scalars is free
 (`Module.free_quotient_one_of_isPrincipalIdealRing`), so `1` extends to a basis of `Λ`
 (`TauCeti.IntegralOrder.IsOrder.exists_basis_zero_eq_one`). Bases of this shape are the ones in
 which discriminants of orders are computed; for a quaternion order with basis `1, α₁, α₂, α₃` the
@@ -52,8 +50,7 @@ theorem IsOrder.exists_basis_zero_eq_one [IsPrincipalIdealRing R] {n : ℕ}
   have := IsDomain.of_faithfulSMul R F
   have := isOrder_iff_isFullLattice.1 h
   have := h.finite
-  have : IsTorsionFree R E := .trans_faithfulSMul R F E
-  have : Module.Free R Λ := Module.free_of_finite_type_torsion_free'
+  have : Module.Free R Λ := Submodule.IsLattice.free F (Subalgebra.toSubmodule Λ)
   exact Module.Free.exists_basis_zero_eq_one
     ((IsFullLattice.finrank_eq F (Subalgebra.toSubmodule Λ)).trans hn)
 
