@@ -9,6 +9,9 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.CompactAction
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
+-- Non-public: the operator norm of a block diagonal matrix and of a submatrix, in the norm bound
+-- only.
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The unitary pair action over a finite family of places
@@ -31,6 +34,8 @@ sends polynomial vectors to multiples of polynomial vectors.
 * `TauCeti.Fock.continuous_piPairWeil`: the action is jointly continuous.
 * `TauCeti.Fock.HasFiniteMoments.piPairWeil`: it preserves finite moments.
 * `TauCeti.Fock.piPairWeil_piTensor`: it acts on external products factor by factor.
+* `TauCeti.Fock.norm_piPairHom_le`: the block diagonal element `(x_τ ↦ h_τ x_τ g_τ⁻¹)_τ` has
+  operator norm at most `max_τ ‖h_τ‖ · max_τ ‖g_τ‖`.
 * `TauCeti.Fock.piPairWeil_polyVector_of_signBlocks`: if no `h_τ` and no `g_τ` mixes its signs,
   the action sends the polynomial vector `v_P` to `c • v_{P′}`, for an explicit scalar `c` and an
   explicit linear substitution `P′` of `P` that keeps the places apart.
@@ -53,6 +58,9 @@ descends from `grh-lean` above), stated here for any finite type `T` of places.
 `New.Exchange.isSchwartzVector_realPairWeil` in
 `src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and commit, in the
 same generality.
+`TauCeti.Fock.norm_piPairHom_le` is adapted from `New.Rows.norm_pairHomInf_le_mul` in
+`src/New/OneLift/ComparisonOperator/ThetaKernelEstimates.lean` of the same repository and commit,
+for any finite type `T` of places.
 -/
 
 public noncomputable section
@@ -231,5 +239,25 @@ theorem piPairWeil_polyVector_of_signBlocks (p : (T → unitaryGroup ε) × (T �
   · exact piPairHom_apply_eq_zero_of_signBlocks T p hg hh
 
 end PolyVector
+
+section Norm
+
+open scoped Matrix.Norms.L2Operator
+
+/-- The block diagonal element `(x_τ ↦ h_τ x_τ g_τ⁻¹)_τ` has operator norm at most the product of
+the largest operator norms of the `h_τ` and of the `g_τ`. -/
+theorem norm_piPairHom_le (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
+    ‖((piPairHom ε ε' T p : GL (T × R × C) ℂ) : Matrix (T × R × C) (T × R × C) ℂ)‖ ≤
+      ‖fun τ ↦ ((p.1 τ : GL R ℂ) : Matrix R R ℂ)‖ *
+        ‖fun τ ↦ ((p.2 τ : GL C ℂ) : Matrix C C ℂ)‖ := by
+  rw [piPairHom_apply, val_blockDiagonalHom, reindex_apply]
+  refine (l2_opNorm_submatrix_le _ (Equiv.injective _) (Equiv.injective _)).trans ?_
+  rw [l2_opNorm_blockDiagonal]
+  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun τ ↦ (norm_pairHom_le ε ε' _).trans ?_
+  exact mul_le_mul (norm_le_pi_norm (fun τ ↦ ((p.1 τ : GL R ℂ) : Matrix R R ℂ)) τ)
+    (norm_le_pi_norm (fun τ ↦ ((p.2 τ : GL C ℂ) : Matrix C C ℂ)) τ) (norm_nonneg _)
+    (norm_nonneg _)
+
+end Norm
 
 end TauCeti.Fock
