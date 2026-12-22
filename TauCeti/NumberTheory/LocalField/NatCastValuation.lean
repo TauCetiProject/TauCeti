@@ -69,6 +69,8 @@ characteristic is the absolute ramification index of `K`.
   `q ^ (-natCastValuation K n hn)`.
 * `TauCeti.natCard_quotient_span_natCast`: correspondingly, `𝒪[K] ⧸ n 𝒪[K]` has
   `q ^ natCastValuation K n hn` elements.
+* `TauCeti.natCard_quotient_span_natCast_eq_inv_normalizedAbsoluteValue`: so the order of
+  `𝒪[K] ⧸ n 𝒪[K]` is the inverse of the normalized absolute value of `n`.
 * `TauCeti.IsDiscreteValuationRing.addVal_natCast`: the same valuation in the
   discrete-valuation-ring convention.
 
@@ -387,5 +389,13 @@ theorem normalizedAbsoluteValue_natCast (n : ℕ) (hn : (n : K) ≠ 0) :
       = ((Nat.card 𝓀[K] : ℚ≥0)⁻¹) ^ natCastValuation K n hn := by
   rw [normalizedAbsoluteValue_apply_ne_zero (n : K) hn, normalizedValuation_natCast K n hn,
     toAdd_ofAdd, zpow_neg, zpow_natCast, inv_pow]
+
+variable (K) in
+/-- The quotient `𝒪[K] ⧸ n 𝒪[K]` by a nonzero natural-number cast `n` has the inverse of the
+normalized absolute value of `n` as its order. -/
+theorem natCard_quotient_span_natCast_eq_inv_normalizedAbsoluteValue (n : ℕ) (hn : (n : K) ≠ 0) :
+    (Nat.card (𝒪[K] ⧸ Ideal.span {(n : 𝒪[K])}) : ℚ≥0) = (normalizedAbsoluteValue K (n : K))⁻¹ := by
+  rw [natCard_quotient_span_natCast K n hn, normalizedAbsoluteValue_natCast K n hn, inv_pow,
+    inv_inv, Nat.cast_pow]
 
 end TauCeti

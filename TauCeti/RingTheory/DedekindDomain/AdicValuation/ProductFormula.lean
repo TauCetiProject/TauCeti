@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.NumberTheory.LocalField.NatCastValuation
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
@@ -34,6 +35,9 @@ free over `ℤ`, `Ideal.absNorm (Ideal.span {a})` is `|N_{R/ℤ}(a)|`. Over `ℚ
 numerators by denominators gives `∏ᶠ v : HeightOneSpectrum ℤ, |x|_v = |x|⁻¹` in `ℚ` for every
 nonzero rational number `x`.
 
+Since the order of `𝒪_v ⧸ n 𝒪_v` is `|n|_v⁻¹` for a natural number `n`, the product formula also
+computes the product of these orders over all height-one primes as the absolute norm of `n R`.
+
 ## Main results
 
 * `IsDedekindDomain.HeightOneSpectrum.normalizedAbsoluteValue_algebraMap_ring_eq_one_iff`: for
@@ -47,6 +51,11 @@ nonzero rational number `x`.
 * `TauCeti.finprod_normalizedAbsoluteValue_algebraMap_ring` and
   `TauCeti.finprod_normalizedAbsoluteValue_algebraMap_ring_eq_inv_natAbs_norm`: the finite-place
   product formula in `ℚ≥0` on `R \ {0}`.
+* `IsDedekindDomain.HeightOneSpectrum.natCard_quotient_span_natCast_eq_inv_normalizedAbsoluteValue`,
+  `TauCeti.hasFiniteMulSupport_natCard_quotient_span_natCast` and
+  `TauCeti.finprod_natCard_quotient_span_natCast`: for a natural number `n` nonzero in `R`, the
+  order of `𝒪_v ⧸ n 𝒪_v` is `|n|_v⁻¹`, it is `1` at almost every `v`, and the product of these
+  orders over all `v` is `Ideal.absNorm (n R)`.
 * `TauCeti.finprod_normalizedAbsoluteValue_rat` and
   `TauCeti.finprod_inv_normalizedAbsoluteValue_rat`: for `x : ℚ` with `x ≠ 0`,
   `∏ᶠ v : HeightOneSpectrum ℤ, |x|_v = |x|⁻¹` and `∏ᶠ v : HeightOneSpectrum ℤ, |x|_v⁻¹ = |x|`.
@@ -61,7 +70,7 @@ public section
 
 open scoped NNRat WithZero
 
-open IsDedekindDomain
+open IsDedekindDomain ValuativeRel
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
@@ -124,6 +133,20 @@ theorem normalizedAbsoluteValue_algebraMap_ring_mul_absNorm {a : R} (ha : a ≠ 
     exact pow_ne_zero _ Nat.card_pos.ne'
   rw [v.normalizedAbsoluteValue_algebraMap_ring_eq_inv_absNorm K ha, inv_mul_cancel₀ h0]
 
+/-- **The order of `𝒪_v ⧸ n 𝒪_v` is the inverse of `|n|_v`**, for a natural number `n` nonzero
+in `R`. -/
+theorem natCard_quotient_span_natCast_eq_inv_normalizedAbsoluteValue {n : ℕ} (hn : (n : R) ≠ 0) :
+    (Nat.card (𝒪[v.adicCompletion K] ⧸ Ideal.span {(n : 𝒪[v.adicCompletion K])}) : ℚ≥0) =
+      (TauCeti.normalizedAbsoluteValue (v.adicCompletion K)
+        (algebraMap R (v.adicCompletion K) n))⁻¹ := by
+  have hnK : (n : K) ≠ 0 := by
+    rwa [← map_natCast (algebraMap R K), ne_eq, FaithfulSMul.algebraMap_eq_zero_iff]
+  have hnv : (n : v.adicCompletion K) ≠ 0 := by
+    rwa [← map_natCast (algebraMap K (v.adicCompletion K)),
+      map_ne_zero_iff _ (algebraMap K (v.adicCompletion K)).injective]
+  rw [map_natCast]
+  exact TauCeti.natCard_quotient_span_natCast_eq_inv_normalizedAbsoluteValue _ n hnv
+
 end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti
@@ -183,6 +206,36 @@ theorem finprod_normalizedAbsoluteValue_algebraMap_ring_eq_inv_natAbs_norm (K : 
         normalizedAbsoluteValue (v.adicCompletion K) (algebraMap R (v.adicCompletion K) a) =
       ((Algebra.norm ℤ a).natAbs : ℚ≥0)⁻¹ := by
   rw [finprod_normalizedAbsoluteValue_algebraMap_ring K ha, Ideal.absNorm_span_singleton]
+
+variable (K) in
+/-- **The orders of `𝒪_v ⧸ n 𝒪_v` are `1` at almost every place**: for a natural number `n`
+nonzero in `R`, the quotient `𝒪_v ⧸ n 𝒪_v` is trivial at all but finitely many height-one
+primes `v` of `R`. -/
+theorem hasFiniteMulSupport_natCard_quotient_span_natCast {n : ℕ} (hn : (n : R) ≠ 0) :
+    Function.HasFiniteMulSupport (fun v : HeightOneSpectrum R ↦
+      Nat.card (𝒪[v.adicCompletion K] ⧸ Ideal.span {(n : 𝒪[v.adicCompletion K])})) := by
+  refine (hasFiniteMulSupport_normalizedAbsoluteValue_algebraMap_ring K hn).subset fun v hv ↦ ?_
+  have : Finite (R ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  rw [Function.mem_mulSupport] at hv ⊢
+  intro h
+  apply hv
+  rw [← Nat.cast_inj (R := ℚ≥0),
+    v.natCard_quotient_span_natCast_eq_inv_normalizedAbsoluteValue K hn, h, inv_one, Nat.cast_one]
+
+variable (K) in
+/-- **The finite-place product formula for the orders of `𝒪_v ⧸ n 𝒪_v`**: for a Dedekind domain
+`R` with finite quotients and a natural number `n` nonzero in `R`, the product over all height-one
+primes `v` of `R` of the orders of `𝒪_v ⧸ n 𝒪_v` is the absolute norm of the ideal `n R`. -/
+theorem finprod_natCard_quotient_span_natCast {n : ℕ} (hn : (n : R) ≠ 0) :
+    ∏ᶠ v : HeightOneSpectrum R,
+        Nat.card (𝒪[v.adicCompletion K] ⧸ Ideal.span {(n : 𝒪[v.adicCompletion K])}) =
+      Ideal.absNorm (Ideal.span {(n : R)}) := by
+  apply Nat.cast_injective (R := ℚ≥0)
+  have (v : HeightOneSpectrum R) : Finite (R ⧸ v.asIdeal) :=
+    Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+  simp_rw [Nat.cast_finprod',
+    HeightOneSpectrum.natCard_quotient_span_natCast_eq_inv_normalizedAbsoluteValue K _ hn]
+  rw [finprod_inv_distrib, finprod_normalizedAbsoluteValue_algebraMap_ring K hn, inv_inv]
 
 end HasFiniteQuotients
 
