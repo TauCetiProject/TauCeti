@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -37,6 +37,11 @@ of `X`; the two notions agree locally on `X` (Stacks Tag 0BCJ).
 * `isStrictlyPerfect_mappingCone`: the mapping cone of a morphism of strictly perfect complexes is
   strictly perfect (Stacks Tag 08C5);
 * `isStrictlyPerfect_restrict`: closure under restriction along open immersions;
+* `exists_restrict_free_of_isStrictlyPerfect`: near each point, a strictly perfect complex has
+  finite free terms (Stacks Tag 0BCJ);
+* `CochainComplex.exists_finite_free_pullback_of_isStrictlyPerfect`: over an affine scheme,
+  the neighborhood can
+  be chosen to be a principal localization with all terms free of finite rank;
 * `isStrictlyPerfect_tilde`: the termwise tilde of a bounded complex of finitely generated
   projective modules is strictly perfect;
 * `isStrictlyPerfect_spec_iff` and `isStrictlyPerfect_spec_iff_exists_tilde`: conversely, on
@@ -204,11 +209,65 @@ theorem isStrictlyPerfect_restrict {X U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmer
   ⟨(restrictFunctor j).bounded_mapHomologicalComplex hE.1,
     fun i ↦ isFiniteLocallyFree_restrict j (hE.2 i)⟩
 
+/-- Every point has an open neighbourhood on which a strictly perfect complex has finite free
+terms: the terms are locally free, and only finitely many of them are nonzero (Stacks, Lemma
+20.49.3, Tag 0BCJ). -/
+theorem exists_restrict_free_of_isStrictlyPerfect {X : Scheme.{u}} {E : CochainComplex X.Modules ℤ}
+    (hE : isStrictlyPerfect X E) (x : X) :
+    ∃ V : X.Opens, x ∈ V ∧ ∀ i : ℤ, ∃ I : Type u, Finite I ∧
+      Nonempty ((((restrictFunctor V.ι).mapHomologicalComplex (.up ℤ)).obj E).X i ≅
+        SheafOfModules.free I) := by
+  obtain ⟨s, hs⟩ := (CochainComplex.bounded_iff_exists_finset_isZero_X _ E).1 hE.1
+  choose W hxW I hI e using fun i ↦
+    (isFiniteLocallyFree_iff_forall_exists_iso_free (E.X i)).1 (hE.2 i) x
+  refine ⟨s.inf W, Finset.inf_induction (p := (x ∈ ·)) trivial (fun _ h₁ _ h₂ ↦ ⟨h₁, h₂⟩)
+    fun i _ ↦ hxW i,
+    fun i ↦ ?_⟩
+  by_cases hi : i ∈ s
+  · -- On `s.inf W ≤ W i`, the term `E.X i` is the restriction of a free sheaf on `W i`.
+    have hle : s.inf W ≤ W i := Finset.inf_le hi
+    exact ⟨I i, hI i, ⟨((restrictFunctorCongr (X.homOfLE_ι hle)).symm ≪≫
+      restrictFunctorComp (X.homOfLE hle) (W i).ι).app (E.X i) ≪≫
+        (restrictFunctor (X.homOfLE hle)).mapIso (e i).some ≪≫ restrictFreeIso _ (I i)⟩⟩
+  · exact ⟨PEmpty, inferInstance, ⟨((restrictFunctor _).map_isZero (hs i hi)).iso
+      (TauCeti.SheafOfModules.isZero_free PEmpty)⟩⟩
+
 end Functoriality
 
 section Affine
 
 variable {A : CommRingCat.{u}}
+
+/-- A strictly perfect complex on an affine scheme becomes termwise free of finite rank on
+a single principal neighborhood of each point. -/
+theorem _root_.CochainComplex.exists_finite_free_pullback_of_isStrictlyPerfect
+    (E : CochainComplex (Spec A).Modules ℤ) (hE : isStrictlyPerfect (Spec A) E)
+    (p : PrimeSpectrum A) :
+    ∃ s ∉ p.asIdeal,
+      let B := CommRingCat.of (Localization.Away s)
+      let f := Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away s)))
+      ∀ i, ∃ n : ℕ, Nonempty ((pullback f).obj (E.X i) ≅ SheafOfModules.free
+        (R := (Spec B).ringCatSheaf) (ULift.{u} (Fin n))) := by
+  obtain ⟨V, hp, hfree⟩ := exists_restrict_free_of_isStrictlyPerfect hE p
+  obtain ⟨_, ⟨_, ⟨s, rfl⟩, rfl⟩, hps, hsV⟩ :=
+    PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open hp V.is_open'
+  let f := Spec.map (CommRingCat.ofHom (algebraMap A (Localization.Away s)))
+  have hf : Set.range f ⊆ V := by
+    have heq : f.opensRange = PrimeSpectrum.basicOpen s := Scheme.Hom.opensRange_localizationAway s
+    rw [← Scheme.Hom.coe_opensRange, heq]
+    exact hsV
+  have hfactor : Set.range f ⊆ Set.range V.ι := by simpa using hf
+  let g := IsOpenImmersion.lift V.ι f hfactor
+  have hgf : g ≫ V.ι = f := IsOpenImmersion.lift_fac _ _ _
+  refine ⟨s, (PrimeSpectrum.mem_basicOpen _ _).1 hps, fun i ↦ ?_⟩
+  obtain ⟨I, hI, ⟨e⟩⟩ := hfree i
+  let := Fintype.ofFinite I
+  let b : I ≃ ULift.{u} (Fin (Fintype.card I)) := (Fintype.equivFin I).trans Equiv.ulift.symm
+  exact ⟨Fintype.card I, ⟨(pullbackCongr hgf).symm.app (E.X i) ≪≫
+    (pullbackComp g V.ι).symm.app (E.X i) ≪≫
+    (pullback g).mapIso (((restrictFunctorIsoPullback V.ι).app (E.X i)).symm ≪≫ e) ≪≫
+    SheafOfModules.pullbackObjFreeIso g.toRingCatSheafHom I ≪≫
+    SheafOfModules.freeFunctor.mapIso b.toIso⟩⟩
 
 /-- Over an affine scheme `Spec A`, the termwise tilde of a bounded complex of finitely generated
 projective `A`-modules is strictly perfect. -/

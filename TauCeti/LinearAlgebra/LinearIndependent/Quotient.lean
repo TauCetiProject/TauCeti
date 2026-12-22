@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
 
@@ -19,12 +20,16 @@ onto, their images span `M'` (`Submodule.span_image_comp_sdiff_eq_top`). So the 
 vectors of a basis outside a subfamily form a basis of the quotient by the span of that subfamily.
 
 Over `ℤ` this is how a sublattice spanned by part of a lattice basis has a free quotient lattice,
-with an explicit basis.
+with an explicit basis. For a basis indexed by `Fin (n + 1)` and the line spanned by its first
+vector, the images of the other vectors form a basis indexed by `Fin n`
+(`Module.Basis.exists_basis_apply_eq_apply_succ`).
 
 ## Main results
 
 * `LinearIndepOn.comp_sdiff_of_ker_le_span`: the images of the remaining vectors are independent.
 * `Submodule.span_image_comp_sdiff_eq_top`: the images of the remaining vectors span.
+* `Module.Basis.exists_basis_apply_eq_apply_succ`: modulo the line of the first vector of a basis,
+  the images of the other vectors form a basis.
 -/
 
 public section
@@ -69,3 +74,22 @@ theorem Submodule.span_image_comp_sdiff_eq_top (hA : span R (v '' A) = ⊤)
   · exact subset_span ⟨j, ⟨hj, hjs⟩, rfl⟩
 
 end Semiring
+
+/-- **A basis modulo the line of its first vector.** Let `b` be a basis of `M` indexed by
+`Fin (n + 1)` and `φ : M →ₗ[R] M'` an onto linear map whose kernel is the line spanned by `b 0`,
+for instance the quotient map by that line. Then the images `φ (b (k + 1))` form a basis of `M'`. -/
+theorem Module.Basis.exists_basis_apply_eq_apply_succ {R M M' : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [AddCommGroup M'] [Module R M'] {n : ℕ} (b : Basis (Fin (n + 1)) R M)
+    {φ : M →ₗ[R] M'} (hφ : LinearMap.ker φ = R ∙ b 0) (hφs : Function.Surjective φ) :
+    ∃ b' : Basis (Fin n) R M', ∀ k, b' k = φ (b k.succ) := by
+  have hli := (b.linearIndependent.linearIndepOn (s := univ)).comp_sdiff_of_ker_le_span
+    (subset_univ {0}) (by rw [hφ, image_singleton])
+  rw [← compl_eq_univ_sdiff, ← Fin.range_succ] at hli
+  have hsp := span_image_comp_sdiff_eq_top (v := ⇑b) (s := {0}) (A := univ)
+    (by rw [image_univ, b.span_eq]) hφs fun l hl ↦ by
+      rw [mem_singleton_iff.1 hl, ← LinearMap.mem_ker, hφ]
+      exact mem_span_singleton_self _
+  rw [← compl_eq_univ_sdiff, ← Fin.range_succ, ← range_comp] at hsp
+  exact ⟨Basis.mk ((linearIndepOn_range_iff (Fin.succ_injective n) _).1 hli) hsp.ge,
+    fun k ↦ Basis.mk_apply _ _ k⟩
+

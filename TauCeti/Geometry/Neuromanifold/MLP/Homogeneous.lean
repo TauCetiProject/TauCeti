@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.PartialProd
 public import TauCeti.Geometry.Neuromanifold.MLP.Polynomial
 public import TauCeti.Geometry.Neuromanifold.Polynomial.Homogeneous
 

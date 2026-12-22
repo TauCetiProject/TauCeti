@@ -38,6 +38,9 @@ inequality.
 
 * `TauCeti.min_measure_inter_measure_sdiff_rpow_le_perimeter`: the relative isoperimetric
   inequality in a ball.
+* `TauCeti.perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero`: in every
+  dimension, a set that charges a ball, and whose complement charges it too, has nonzero
+  perimeter in the ball.
 
 ## References
 
@@ -126,5 +129,37 @@ theorem min_measure_inter_measure_sdiff_rpow_le_perimeter (hn : 2 ≤ finrank �
     rw [sdiff_eq_compl_inter]
     exact measure_inter_ball_rpow_le_perimeter hn hr hs hΩ h0 fun x hx =>
       indicator_of_notMem hx.1 _
+
+/-- **A set splitting a ball has nonzero perimeter in it.** If `s` is null-measurable in the ball
+`B = B(c, r)` and both `s ∩ B` and `B \ s` have nonzero measure, then `P(s; B) ≠ 0`: by the
+Poincaré inequality, a set of zero perimeter in the convex set `B` has almost everywhere constant
+indicator on `B`. Unlike `TauCeti.min_measure_inter_measure_sdiff_rpow_le_perimeter`, this holds
+in every dimension. -/
+theorem perimeter_ball_ne_zero_of_measure_inter_ne_zero_of_measure_sdiff_ne_zero {s : Set E}
+    {c : E} {r : ℝ} (hs : NullMeasurableSet s (μ.restrict (ball c r)))
+    (hin : μ (s ∩ ball c r) ≠ 0) (hout : μ (ball c r \ s) ≠ 0) :
+    perimeter μ ⟨ball c r, isOpen_ball⟩ s ≠ 0 := by
+  have hr : 0 < r := by
+    by_contra hr
+    simp [ball_eq_empty.2 (not_lt.1 hr)] at hin
+  have hu : IntegrableOn (s.indicator (1 : E → ℝ)) (ball c r) μ :=
+    (integrableOn_const measure_ball_lt_top.ne).indicator₀ hs
+  refine fun hP => ?_
+  -- By the Poincaré inequality the indicator is almost everywhere constant on the ball.
+  have hae := ae_eq_setAverage_of_totalVariationOn_eq_zero (Ω := ⟨ball c r, isOpen_ball⟩)
+    (S := ball c r) (μ := μ) (convex_ball c r) hu.locallyIntegrableOn
+    subset_rfl (measure_ball_pos μ c hr).ne' measure_ball_lt_top.ne
+    (by rw [← perimeter_def]; exact hP)
+  rw [Opens.coe_mk, ae_restrict_iff' measurableSet_ball] at hae
+  set a := ⨍ y in ball c r, s.indicator (1 : E → ℝ) y ∂μ
+  -- A value taken on a non-null part of the ball is the mean.
+  have ha (b : ℝ) (A : Set E) (hA : A ⊆ ball c r) (hAb : ∀ y ∈ A, s.indicator 1 y = b)
+      (hA0 : μ A ≠ 0) : b = a := by
+    by_contra hba
+    refine hA0 (measure_mono_null (fun y hy => ?_) (ae_iff.1 hae))
+    simp only [mem_ofPred_eq, not_imp]
+    exact ⟨hA hy, fun h => hba ((hAb y hy).symm.trans h)⟩
+  exact one_ne_zero ((ha 1 _ inter_subset_right (fun y hy => by simp [hy.1]) hin).trans
+    (ha 0 _ sdiff_subset (fun y hy => by simp [hy.2]) hout).symm)
 
 end TauCeti

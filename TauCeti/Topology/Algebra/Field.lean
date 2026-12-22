@@ -19,8 +19,6 @@ This file records basic facts about topological division rings and fields.
   continuous translations and left multiplications is indiscrete.
 * `DivisionRing.charZero_of_continuousSMul_rat`: a `T₁` topological division ring with
   continuous rational scalar multiplication has characteristic zero.
-* `Subfield.topologicalClosure_coe`: the topological closure of a subfield has the closure of the
-  subfield as its underlying set.
 * `RingHom.ext_of_denseRange_div`: continuous ring homomorphisms out of a topological division
   ring `L` into a Hausdorff space agree once they agree on the image of `φ : R →+* L`, provided
   the quotients `φ a / φ b` are dense in `L`.
@@ -71,17 +69,6 @@ theorem charZero_of_continuousSMul_rat {𝕜 : Type*} [DivisionRing 𝕜] [Topol
     exact one_ne_zero htend
 
 end DivisionRing
-
-namespace Subfield
-
-/-- The topological closure of a subfield has the closure of the subfield as its underlying set. -/
-@[simp]
-theorem topologicalClosure_coe {α : Type*} [Field α] [TopologicalSpace α]
-    [IsTopologicalDivisionRing α] (s : Subfield α) :
-    (s.topologicalClosure : Set α) = _root_.closure (s : Set α) :=
-  rfl
-
-end Subfield
 
 namespace RingHom
 
