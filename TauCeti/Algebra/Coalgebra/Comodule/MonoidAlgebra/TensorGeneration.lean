@@ -31,7 +31,7 @@ generates `G` as a monoid, provided that `R` is nonzero. Over the zero ring ever
 
 The description of the retracts holds over every commutative ring `R`, and the underlying modules
 need not be free. The hypotheses on `U` are stable under base change, so that the same `U` works
-over every `R`-algebra
+over every `R`-algebra in the universe of `R`
 (`TauCeti.FGComoduleCat.tensorPowRetractHull_monoidAlgebraBaseChange_obj_eq_isProjective`).
 
 For `𝔾_m` this says that `χ₁ ⊕ χ₋₁` generates over every coefficient ring, while `χ₁` alone does
@@ -46,15 +46,18 @@ subobjects, quotients and extensions.
 
 ## Main results
 
-* `TauCeti.FGComoduleCat.exists_nonempty_retract_biproduct`: a finite projective comodule each of
-  whose weights splits off some member of a family is a retract of a finite sum of members.
-* `TauCeti.FGComoduleCat.exists_nonempty_retract_biproduct_unit`: a finite projective comodule
-  whose only weight is `1` is a retract of a finite sum of copies of the unit.
-* `TauCeti.FGComoduleCat.tensorPowRetractHull_eq_inf`: the description of the retracts above.
-* `TauCeti.FGComoduleCat.tensorPowRetractHull_ofWeights_eq_isProjective_iff`: over a nonzero
-  ring, a diagonal comodule generates exactly when its weights generate `G` as a monoid.
-* `FGComoduleCat.exists_forall_tensorPowRetractHull_monoidAlgebraBaseChange_obj_eq_isProjective`:
-  if `G` is finitely generated, a single comodule over `R` generates after every base change.
+All of these are in the namespace `TauCeti.FGComoduleCat`.
+
+* `exists_nonempty_retract_biproduct`: a finite projective comodule each of whose weights splits
+  off some member of a family is a retract of a finite sum of members.
+* `exists_nonempty_retract_biproduct_unit`: a finite projective comodule whose only weight is `1`
+  is a retract of a finite sum of copies of the unit.
+* `tensorPowRetractHull_eq_inf`: the description of the retracts above.
+* `tensorPowRetractHull_ofWeights_eq_isProjective_iff`: over a nonzero ring, a diagonal
+  comodule generates exactly when its weights generate `G` as a monoid.
+* `exists_forall_tensorPowRetractHull_monoidAlgebraBaseChange_obj_eq_isProjective`: if `G` is
+  finitely generated, a single comodule over `R` generates after base change to every `R`-algebra
+  in the universe of `R`.
 
 ## References
 
@@ -97,11 +100,12 @@ theorem hasWeightsIn_iff {S : Set G} (M : FGComoduleCat.{u, max u v, w} R (Monoi
 /-- The class is monotone in the set of weights. -/
 theorem hasWeightsIn_mono {S T : Set G} (h : S ⊆ T) :
     hasWeightsIn.{u, v, w} R G S ≤ hasWeightsIn R G T :=
-  fun _ hM ↦ HasWeightsIn.mono hM h
+  fun M hM ↦ (hasWeightsIn_iff M).mpr (((hasWeightsIn_iff M).mp hM).mono h)
 
 instance isStableUnderRetracts_hasWeightsIn (S : Set G) :
     (hasWeightsIn.{u, v, w} R G S).IsStableUnderRetracts where
-  of_retract r hN := HasWeightsIn.of_injective hN r.i.hom <|
+  of_retract r hN := (hasWeightsIn_iff _).mpr <|
+    ((hasWeightsIn_iff _).mp hN).of_injective r.i.hom <|
     Function.LeftInverse.injective (g := r.r.hom) fun m ↦ by
       have h := ConcreteCategory.congr_hom r.retract m
       rw [ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at h
@@ -110,17 +114,49 @@ instance isStableUnderRetracts_hasWeightsIn (S : Set G) :
 instance isClosedUnderFiniteProducts_hasWeightsIn {R : Type u} [CommRing R] (S : Set G) :
     (hasWeightsIn.{u, v, w} R G S).IsClosedUnderFiniteProducts :=
   ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ M hM ↦
+    (hasWeightsIn_iff _).mpr <|
     HasWeightsIn.of_forall_eq_zero (fun j ↦ (biproduct.π M j).hom) (fun m hm ↦ by
       let := Fintype.ofFinite J
       rw [← (forget₂ (FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G))
         (ModuleCat.{w} R)).sum_map_ι_map_π_apply M m]
-      exact Finset.sum_eq_zero fun j _ ↦ (congrArg _ (hm j)).trans (map_zero _)) hM
+      exact Finset.sum_eq_zero fun j _ ↦ (congrArg _ (hm j)).trans (map_zero _))
+      fun j ↦ (hasWeightsIn_iff _).mp (hM j)
+
+/-! The unit of the monoidal category of finitely generated comodules is by definition the module
+`R` with the trivial coaction, and the tensor product of `M` and `N` is by definition `M ⊗[R] N`
+with the coaction `TauCeti.Comodule.tensor`. The next four lemmas use this to transfer the results
+on these comodules. -/
+
+/-- The unit has weights in every set which contains `1`. -/
+theorem hasWeightsIn_tensorUnit [Monoid G] {S : Set G} (hS : 1 ∈ S) :
+    HasWeightsIn R G (𝟙_ (FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G))) S :=
+  hasWeightsIn_trivial (M := R) hS
+
+variable (R G) in
+/-- The weight `1` splits off the unit. -/
+theorem hasSplitWeight_tensorUnit [Monoid G] :
+    HasSplitWeight R G (𝟙_ (FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G))) 1 :=
+  hasSplitWeight_trivial
+
+/-- The tensor product of comodules with weights in a submonoid has weights in it. -/
+theorem _root_.TauCeti.Comodule.HasWeightsIn.tensorObj [Monoid G]
+    {M N : FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G)} {S : Submonoid G}
+    (hM : HasWeightsIn R G M S) (hN : HasWeightsIn R G N S) : HasWeightsIn R G ↑(M ⊗ N) S :=
+  hM.tensor hN
+
+/-- Split weights multiply in a tensor product of finitely generated comodules. -/
+theorem _root_.TauCeti.Comodule.HasSplitWeight.tensorObj [Monoid G]
+    {M N : FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G)} {g h : G}
+    (hM : HasSplitWeight R G M g) (hN : HasSplitWeight R G N h) :
+    HasSplitWeight R G ↑(M ⊗ N) (g * h) :=
+  hM.tensor hN
 
 /-- Comodules with weights in a submonoid contain the unit and are closed under tensor products. -/
 instance isMonoidal_hasWeightsIn [Monoid G] (S : Submonoid G) :
     (hasWeightsIn.{u, v, u} R G S).IsMonoidal where
-  prop_unit := hasWeightsIn_trivial (M := R) S.one_mem
-  prop_tensor _ _ hM hN := HasWeightsIn.tensor hM hN
+  prop_unit := (hasWeightsIn_iff _).mpr (hasWeightsIn_tensorUnit S.one_mem)
+  prop_tensor _ _ hM hN := (hasWeightsIn_iff _).mpr <|
+    ((hasWeightsIn_iff _).mp hM).tensorObj ((hasWeightsIn_iff _).mp hN)
 
 end HasWeightsIn
 
@@ -150,10 +186,10 @@ theorem exists_hasSplitWeight_tensorPow {R : Type u} [CommSemiring R] {G : Type 
     ∃ n, HasSplitWeight R G
       (tensorPow U n : FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G)) g := by
   induction hg using Submonoid.closure_induction_left with
-  | one => exact ⟨0, hasSplitWeight_trivial⟩
+  | one => exact ⟨0, by rw [tensorPow_zero]; exact hasSplitWeight_tensorUnit R G⟩
   | mul_left x hx y _ ih =>
     obtain ⟨n, hn⟩ := ih
-    exact ⟨n + 1, (hS x hx).tensor hn⟩
+    exact ⟨n + 1, by rw [tensorPow_succ]; exact (hS x hx).tensorObj hn⟩
 
 variable {R : Type u} [CommRing R]
 
@@ -228,7 +264,7 @@ theorem exists_nonempty_retract_biproduct_unit
       (⨁ fun _ : ι ↦ 𝟙_ (FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G)))) := by
   obtain ⟨ι, _, _, r⟩ := exists_nonempty_retract_biproduct
     (fun _ : Unit ↦ 𝟙_ (FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G))) M fun g hg ↦
-    ⟨(), (Comodule.hasWeightsIn_iff_subset.mp h hg : g = 1) ▸ hasSplitWeight_trivial⟩
+    ⟨(), (Comodule.hasWeightsIn_iff_subset.mp h hg : g = 1) ▸ hasSplitWeight_tensorUnit R G⟩
   exact ⟨ι, inferInstance, r⟩
 
 /-- Retracts of finite sums of tensor powers of `U` have weights in every submonoid which contains
@@ -236,7 +272,7 @@ the weights of `U`. -/
 theorem tensorPowRetractHull_le_hasWeightsIn
     {U : FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G)} {S : Submonoid G}
     (hU : HasWeightsIn R G U S) : tensorPowRetractHull U ≤ hasWeightsIn R G S :=
-  tensorPowRetractHull_le_iff.mpr hU
+  tensorPowRetractHull_le_iff.mpr ((hasWeightsIn_iff U).mpr hU)
 
 /-- **The retracts of finite sums of tensor powers of `U`.** Suppose that the underlying module of
 `U` is projective, that the weights in `S` split off `U`, and that the weights of `U` lie in the
@@ -252,7 +288,8 @@ theorem tensorPowRetractHull_eq_inf
   have : Module.Projective R M := (isProjective_iff M).mp hM
   exact (tensorPowRetractHull_iff U M).mpr <|
     exists_nonempty_retract_biproduct (tensorPow U) M fun g hg ↦
-      exists_hasSplitWeight_tensorPow hS (Comodule.hasWeightsIn_iff_subset.mp hMS hg)
+      exists_hasSplitWeight_tensorPow hS
+        (Comodule.hasWeightsIn_iff_subset.mp ((hasWeightsIn_iff M).mp hMS) hg)
 
 /-- If the weights which split off `U` generate `G` as a monoid, then every finite projective
 comodule is a retract of a finite sum of tensor powers of `U`. -/
@@ -298,7 +335,7 @@ theorem tensorPowRetractHull_ofWeights_eq_isProjective_iff [Nontrivial R] (wt : 
       Submonoid.closure (Set.range wt) = ⊤ := by
   refine ⟨fun h ↦ eq_top_of_isProjective_le_tensorPowRetractHull ?_ h.ge, fun h ↦ ?_⟩
   · have hU := (tensorPowRetractHull_ofWeights (R := R) wt).le _ (tensorPowRetractHull_self _)
-    exact hU.2
+    exact (hasWeightsIn_iff _).mp hU.2
   · exact tensorPowRetractHull_eq_isProjective _ (Set.forall_mem_range.mpr
       (hasSplitWeight_ofWeights (Pi.basisFun R ι) wt)) h
 
@@ -335,28 +372,24 @@ theorem tensorPowRetractHull_monoidAlgebraBaseChange_obj_eq_inf
     (hUS : HasWeightsIn R G U (Submonoid.closure S)) :
     tensorPowRetractHull ((monoidAlgebraBaseChange R G A).obj U) =
       isProjective A _ ⊓ hasWeightsIn A G (Submonoid.closure S) :=
-  have : Module.Projective A ((monoidAlgebraBaseChange R G A).obj U) :=
-    inferInstanceAs (Module.Projective A (A ⊗[R] U))
-  tensorPowRetractHull_eq_inf _ (fun g hg ↦ (hS g hg).monoidAlgebraBaseChange A)
-    (hUS.monoidAlgebraBaseChange A)
+  tensorPowRetractHull_eq_inf _ (fun g hg ↦ (hS g hg).monoidAlgebraBaseChange_obj A)
+    (hUS.monoidAlgebraBaseChange_obj A)
 
-/-- **One comodule over `R` generates over every `R`-algebra.** If the weights which split off `U`
-generate `G` as a monoid, then for every `R`-algebra `A` each finite projective comodule over `A[G]`
-is a retract of a finite sum of tensor powers of `A ⊗[R] U`. The algebra `A` lies in the universe of
-`R`, as the monoidal category of comodules requires. -/
+/-- **One comodule over `R` generates over every `R`-algebra in the universe of `R`.** If the
+weights which split off `U` generate `G` as a monoid, then for each such algebra `A` every finite
+projective comodule over `A[G]` is a retract of a finite sum of tensor powers of `A ⊗[R] U`. The
+restriction on the universe of `A` comes from the monoidal category of comodules. -/
 theorem tensorPowRetractHull_monoidAlgebraBaseChange_obj_eq_isProjective
     (U : FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G)) [Module.Projective R U]
     {S : Set G} (hS : ∀ g ∈ S, HasSplitWeight R G U g) (h : Submonoid.closure S = ⊤) :
     tensorPowRetractHull ((monoidAlgebraBaseChange R G A).obj U) = isProjective A _ :=
-  have : Module.Projective A ((monoidAlgebraBaseChange R G A).obj U) :=
-    inferInstanceAs (Module.Projective A (A ⊗[R] U))
-  tensorPowRetractHull_eq_isProjective _ (fun g hg ↦ (hS g hg).monoidAlgebraBaseChange A) h
+  tensorPowRetractHull_eq_isProjective _ (fun g hg ↦ (hS g hg).monoidAlgebraBaseChange_obj A) h
 
 variable (R G) in
 /-- If `G` is finitely generated, for example the character group of a split torus, there is a
 comodule `U` over `R[G]` with finite projective underlying module such that, for every `R`-algebra
-`A`, the finite projective comodules over `A[G]` are the retracts of finite sums of tensor powers of
-`A ⊗[R] U`. -/
+`A` in the universe of `R`, the finite projective comodules over `A[G]` are the retracts of finite
+sums of tensor powers of `A ⊗[R] U`. -/
 theorem exists_forall_tensorPowRetractHull_monoidAlgebraBaseChange_obj_eq_isProjective [IsMulFG G] :
     ∃ U : FGComoduleCat.{u, max u v, u} R (MonoidAlgebra R G), isProjective R _ U ∧
       ∀ (A : Type u) [CommRing A] [Algebra R A],

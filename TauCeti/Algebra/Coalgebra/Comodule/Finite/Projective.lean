@@ -93,8 +93,8 @@ instance isClosedUnderIsomorphisms_isProjective :
 instance isStableUnderRetracts_isProjective :
     (isProjective.{u, v, w} R C).IsStableUnderRetracts where
   of_retract {M N} r hN := by
-    have : Module.Projective R N := hN
-    exact Module.Projective.of_split r.i.hom.toLinearMap r.r.hom.toLinearMap <| by
+    have : Module.Projective R N := (isProjective_iff N).mp hN
+    exact (isProjective_iff M).mpr <| .of_split r.i.hom.toLinearMap r.r.hom.toLinearMap <| by
       rw [← toLinearMap_comp, r.retract, toLinearMap_id]
 
 end Coalgebra
@@ -104,16 +104,11 @@ instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C :
     [AddCommMonoid C] [Module R C] [Coalgebra R C] :
     (isProjective.{u, v, w} R C).IsClosedUnderFiniteProducts :=
   ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ M hM ↦ by
-    have hM' (j : J) : Module.Projective R (M j) := hM j
-    let := Fintype.ofFinite J
-    -- As a module, the biproduct is a retract of the product of the underlying modules.
-    refine Module.Projective.of_split (M := ∀ j, M j)
-      (LinearMap.pi fun j ↦ (Limits.biproduct.π M j).hom.toLinearMap)
-      (∑ j, (Limits.biproduct.ι M j).hom.toLinearMap ∘ₗ LinearMap.proj j) ?_
-    ext m
-    simp only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.proj_apply, LinearMap.pi_apply,
-      hom_toLinearMap_apply, LinearMap.id_apply]
-    exact (forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)).sum_map_ι_map_π_apply M m
+    -- The underlying module of the biproduct is the direct sum of the underlying modules.
+    let F := forget₂ (FGComoduleCat.{u, v, w} R C) (ModuleCat.{w} R)
+    have (j : J) : Module.Projective R (F.obj (M j)) := (isProjective_iff (M j)).mp (hM j)
+    exact (isProjective_iff _).mpr <| .of_equiv
+      ((F.mapBiproduct M).toLinearEquiv ≪≫ₗ biproductDirectSumEquiv fun j ↦ F.obj (M j)).symm
 
 /-- Over a semisimple commutative ring, for example a field, the underlying module of each finitely
 generated comodule is projective. -/

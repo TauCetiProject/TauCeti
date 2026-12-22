@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.ScalarExtension.BaseChange
-public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Descent
+public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.WeightSupport
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 
 /-!
 # Scalar extension of finite comodules over a monoid algebra
@@ -22,11 +23,20 @@ representations of the diagonalizable group `D(G)`.
 
 * `TauCeti.FGComoduleCat.monoidAlgebraBaseChange`: scalar extension from finite comodules over
   `R[G]` to finite comodules over `A[G]`, as a functor.
+
+## Main results
+
+* `TauCeti.FGComoduleCat.projective_monoidAlgebraBaseChange_obj`: scalar extension preserves
+  projectivity of the underlying module.
+* `TauCeti.Comodule.HasSplitWeight.monoidAlgebraBaseChange_obj` and
+  `TauCeti.Comodule.HasWeightsIn.monoidAlgebraBaseChange_obj`: scalar extension preserves split
+  weights, and it does not introduce new weights.
 -/
 
 public section
 
 open CategoryTheory
+open scoped TensorProduct
 
 universe u v w x
 
@@ -42,4 +52,33 @@ noncomputable abbrev monoidAlgebraBaseChange (R : Type u) [CommSemiring R] (G : 
   baseChange R (MonoidAlgebra R G) A ⋙
     corestrict (MonoidAlgebra.scalarTensorBialgEquiv R A (G := G)).toCoalgEquiv.toCoalgHom
 
+/-! The carrier of `(monoidAlgebraBaseChange R G A).obj M` is `A ⊗[R] M` by definition, and its
+coaction is `TauCeti.Comodule.monoidAlgebraBaseChange`. The proofs below use this to apply the
+results on `A ⊗[R] M`. -/
+
+/-- Scalar extension preserves projectivity of the underlying module. -/
+instance projective_monoidAlgebraBaseChange_obj {R : Type u} [CommSemiring R] {G : Type v}
+    [CommMonoid G] (A : Type x) [CommSemiring A] [Algebra R A]
+    (M : FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G)) [Module.Projective R M] :
+    Module.Projective A ((monoidAlgebraBaseChange R G A).obj M) :=
+  inferInstanceAs (Module.Projective A (A ⊗[R] M))
+
 end TauCeti.FGComoduleCat
+
+namespace TauCeti.Comodule
+
+/-- Scalar extension of finite comodules over a monoid algebra preserves split weights. -/
+theorem HasSplitWeight.monoidAlgebraBaseChange_obj {R : Type u} [CommSemiring R] {G : Type v}
+    [CommMonoid G] {M : FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G)} {g : G}
+    (h : HasSplitWeight R G M g) (A : Type x) [CommSemiring A] [Algebra R A] :
+    HasSplitWeight A G ((FGComoduleCat.monoidAlgebraBaseChange R G A).obj M) g :=
+  h.monoidAlgebraBaseChange A
+
+/-- Scalar extension of finite comodules over a monoid algebra does not introduce new weights. -/
+theorem HasWeightsIn.monoidAlgebraBaseChange_obj {R : Type u} [CommRing R] {G : Type v}
+    [CommMonoid G] {M : FGComoduleCat.{u, max u v, w} R (MonoidAlgebra R G)} {S : Set G}
+    (h : HasWeightsIn R G M S) (A : Type x) [CommRing A] [Algebra R A] :
+    HasWeightsIn A G ((FGComoduleCat.monoidAlgebraBaseChange R G A).obj M) S :=
+  h.monoidAlgebraBaseChange A
+
+end TauCeti.Comodule

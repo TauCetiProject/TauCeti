@@ -20,7 +20,7 @@ an arbitrary commutative ring `R`.
 * Every representation of `𝔾_m` on a finite projective module is a retract of a finite sum of
   nonnegative tensor powers of `χ₁ ⊕ χ₋₁`
   (`TauCeti.Examples.TensorGeneration.tensorPowRetractHull_standardSum`). The representation
-  `χ₁ ⊕ χ₋₁` over `ℤ` does this after base change to every commutative ring.
+  `χ₁ ⊕ χ₋₁` over `ℤ` does this after base change to every commutative ring in `Type`.
 * The character `χ₁` alone does not generate `χ₋₁`
   (`TauCeti.Examples.TensorGeneration.not_tensorPowRetractHull_character_neg_one`). Neither
   retracts, subobjects, quotients nor extensions help: `χ₁` lies in the class of representations
@@ -67,7 +67,7 @@ theorem tensorPowRetractHull_standardSum :
     (Comodule.hasSplitWeight_ofWeights (Pi.basisFun R _) _)) closure_range_one_neg_one
 
 /-- The representation `χ₁ ⊕ χ₋₁` over `ℤ` generates after base change to every commutative
-ring. -/
+ring in `Type`. -/
 example (A : Type) [CommRing A] :
     tensorPowRetractHull ((monoidAlgebraBaseChange ℤ (Multiplicative ℤ) A).obj (standardSum ℤ)) =
       isProjective A _ :=
