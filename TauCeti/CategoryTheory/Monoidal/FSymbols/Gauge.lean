@@ -156,6 +156,10 @@ def change (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R)
     (a b c d : ι) : Matrix (N.Left a b c d) (N.Right a b c d) R :=
   (left g a b c d).val * F a b c d * ((right g a b c d)⁻¹).val
 
+/-- The changed coordinate matrix as a product with the two composite basis changes. -/
+theorem change_eq_mul (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R) (a b c d : ι) :
+    change g F a b c d = (left g a b c d).val * F a b c d * ((right g a b c d)⁻¹).val := (rfl)
+
 /-- The identity gauge preserves every family of fusion-coordinate matrices. -/
 @[simp]
 theorem change_one (F : ∀ a b c d, Matrix (N.Left a b c d) (N.Right a b c d) R) :
