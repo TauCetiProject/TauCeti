@@ -23,8 +23,8 @@ monoidal natural endomorphism of the identity functor with `z ≫ z = 𝟙`. The
 on the parts of parities `a`, `b`, `c`; the pentagon identity holds because
 `(a, b, c) ↦ a * b * c` is a 3-cocycle of `ℤ/2`.
 
-A linear monoidal functor that carries `z` to an involution `z'` is monoidal between the two twists
-(`TauCeti.AssociatorTwist.monoidalMapTwistedOfInvolution`).
+An additive monoidal functor that carries `z` to an involution `z'` is monoidal between the two
+twists (`TauCeti.AssociatorTwist.monoidalMapTwistedOfInvolution`).
 
 The parts themselves need not exist in `C`: the definition uses only the idempotents.
 
@@ -109,11 +109,30 @@ theorem oddPart_eq_zero_of_app_eq_id {X : C} (h : z.app X = 𝟙 X) : oddPart R 
   rw [oddPart_eq, h]
   module
 
-/-- A linear functor that carries `z` to `z'` carries the odd part for `z` to that for `z'`. -/
-theorem map_oddPart {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear R D] {z' : 𝟭 D ⟶ 𝟭 D}
-    (F : C ⥤ D) [F.Additive] [F.Linear R] {X : C} (h : F.map (z.app X) = z'.app (F.obj X)) :
+section Map
+
+variable {D : Type u'} [Category.{v'} D] [Preadditive D] [Linear R D] (F : C ⥤ D) [F.Additive]
+
+/-- An additive functor commutes with multiplication by `⅟2`, because `⅟2 • f + ⅟2 • f = f`. -/
+private theorem map_invOf_two_smul {X Y : C} (f : X ⟶ Y) :
+    F.map ((⅟2 : R) • f) = (⅟2 : R) • F.map f := by
+  have h : F.map ((⅟2 : R) • f) + F.map ((⅟2 : R) • f) = F.map f := by
+    rw [← F.map_add, ← add_smul, invOf_two_add_invOf_two, one_smul]
+  rw [← h, smul_add, ← add_smul, invOf_two_add_invOf_two, one_smul]
+
+omit [Invertible (2 : R)] in
+private theorem map_neg_two_smul {X Y : C} (f : X ⟶ Y) :
+    F.map ((-2 : R) • f) = (-2 : R) • F.map f := by
+  have h : (-2 : R) • f = -(f + f) := by module
+  rw [h, F.map_neg, F.map_add]
+  module
+
+/-- An additive functor that carries `z` to `z'` carries the odd part for `z` to that for `z'`. -/
+theorem map_oddPart {z' : 𝟭 D ⟶ 𝟭 D} {X : C} (h : F.map (z.app X) = z'.app (F.obj X)) :
     F.map (oddPart R z X) = oddPart R z' (F.obj X) := by
-  rw [oddPart_eq, oddPart_eq, F.map_smul, F.map_add, F.map_smul, ← h, F.map_id]
+  rw [oddPart_def, oddPart_def, map_invOf_two_smul, ← h, F.map_sub, F.map_id]
+
+end Map
 
 end OddPart
 
@@ -299,10 +318,10 @@ private theorem map_μ_μ (F : C ⥤ D) [F.Monoidal] {X Y Z : C} (f : X ⟶ X) (
   rw [← μ_natural, ← id_tensorHom, tensorHom_comp_tensorHom_assoc, tensorHom_comp_tensorHom_assoc,
     μ_natural, Category.comp_id, Category.id_comp]
 
-/-- A linear monoidal functor that carries `z` to `z'` carries the twist by `z` to the twist by
+/-- An additive monoidal functor that carries `z` to `z'` carries the twist by `z` to the twist by
 `z'`. -/
 theorem ofInvolution_app_hom_comp_μ (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
-    [F.Monoidal] [F.Additive] [F.Linear R] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X))
+    [F.Monoidal] [F.Additive] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X))
     (X Y Z : C) :
     ((ofInvolution R z' hz').app (F.obj X) (F.obj Y) (F.obj Z)).hom ≫
         F.obj X ◁ Functor.LaxMonoidal.μ F Y Z ≫ Functor.LaxMonoidal.μ F X (Y ⊗ Z) =
@@ -310,17 +329,17 @@ theorem ofInvolution_app_hom_comp_μ (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 
         F.map ((ofInvolution R z hz).app X Y Z).hom := by
   have e : F.map ((ofInvolution R z hz).app X Y Z).hom =
       𝟙 _ + (-2 : R) • F.map (oddPart R z X ⊗ₘ oddPart R z Y ⊗ₘ oddPart R z Z) := by
-    rw [ofInvolution_app_hom, F.map_add, F.map_smul, F.map_id]
+    rw [ofInvolution_app_hom, F.map_add, map_neg_two_smul, F.map_id]
   rw [e, ofInvolution_app_hom, ← map_oddPart R F (h X), ← map_oddPart R F (h Y),
     ← map_oddPart R F (h Z)]
   simp only [Preadditive.add_comp, Preadditive.comp_add, Linear.smul_comp, Linear.comp_smul,
     Category.id_comp, Category.comp_id, map_μ_μ]
 
-/-- **A linear monoidal functor that carries `z` to `z'` is monoidal between the twists** by these
-involutions, with the same structure morphisms. -/
+/-- **An additive monoidal functor that carries `z` to `z'` is monoidal between the twists** by
+these involutions, with the same structure morphisms. -/
 @[implicit_reducible]
 def monoidalMapTwistedOfInvolution (hz : z ≫ z = 𝟙 _) (hz' : z' ≫ z' = 𝟙 _) (F : C ⥤ D)
-    [F.Monoidal] [F.Additive] [F.Linear R] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X)) :
+    [F.Monoidal] [F.Additive] (h : ∀ X : C, F.map (z.app X) = z'.app (F.obj X)) :
     (mapTwisted (ofInvolution R z hz) (ofInvolution R z' hz') F).Monoidal :=
   monoidalMapTwisted F (ofInvolution_app_hom_comp_μ R hz hz' F h)
 
