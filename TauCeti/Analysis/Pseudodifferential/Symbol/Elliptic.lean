@@ -381,7 +381,7 @@ theorem exists_mem_nhdsSet_isEllipticOn_iff [CompleteSpace V] {a : Symbol n V W 
       · have hξ : ‖ξ‖ ≤ t := by
           have := not_le.1 fun h ↦ hp ⟨hx, h⟩
           linarith [le_abs_self R]
-        simp [χ.apply_inv_smul_eq_zero ht hξ]
+        simp [χ.apply_inv_smul_eq_zero hξ]
       · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (interior_subset (hψN h))]
     refine ⟨inclusion (by simp) (r.compInverse a hrS ha), 2 * t, ?_⟩
     filter_upwards [eventually_nhdsSet_iff_forall.2 hψ1] with x hx ξ hξ
