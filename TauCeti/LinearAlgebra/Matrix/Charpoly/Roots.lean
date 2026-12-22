@@ -181,6 +181,7 @@ theorem roots_charpoly_map_eq_aroots {n R K : Type*} [Fintype n] [DecidableEq n]
 
 /-- The characteristic roots in `K` of the image of `A` in an intermediate `R`-algebra `S` are
 those of `A`, counted with algebraic multiplicity. -/
+@[simp]
 theorem aroots_charpoly_map {n R S K : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     [CommRing S] [CommRing K] [IsDomain K] [Algebra R S] [Algebra S K] [Algebra R K]
     [IsScalarTower R S K] (A : Matrix n n R) :
@@ -189,6 +190,7 @@ theorem aroots_charpoly_map {n R S K : Type*} [Fintype n] [DecidableEq n] [CommR
 
 /-- The characteristic roots in `K` of the entrywise cast of an integer matrix `A` to a ring `S`
 are those of `A`, counted with algebraic multiplicity. -/
+@[simp]
 theorem aroots_charpoly_map_intCast {n S K : Type*} [Fintype n] [DecidableEq n] [CommRing S]
     [CommRing K] [IsDomain K] [Algebra S K] (A : Matrix n n ℤ) :
     (A.map (Int.cast : ℤ → S)).charpoly.aroots K = A.charpoly.aroots K := by
