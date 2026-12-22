@@ -92,9 +92,11 @@ private theorem measurable_of_measurable_k [Zero F] [MeasurableSpace F]
 /-- **Unfolding a sum over rational matrices along an isotropic splitting.** Let `f_ξ`, for the
 rational `n × p` matrices `ξ`, be functions on `G(s)` with `f_{γξ}(γ h) = f_ξ(h)` for the rational
 points `γ`, such that `f_ξ = 0` unless `ξ` has independent columns and is isotropic, `ξ* J ξ = 0`.
-Suppose that `f_k` is measurable, that `∑_ξ f_ξ(h)` converges for every `h`, and that
-`∑_{a ∈ GL_p(E)} f_{k a}` is integrable over `P_D(E) \ G(s)`. Then `∑_ξ f_ξ` is integrable over
-`Γ_V \ G(s)`, and `∫_{Γ_V \ G(s)} ∑_ξ f_ξ = ∫_{P_D(E) \ G(s)} ∑_{a ∈ GL_p(E)} f_{k a}`. -/
+Suppose that `f_k` is measurable, that `∑_ξ f_ξ(h)` converges for every `h`, and that either
+`∑_ξ ‖f_ξ‖` has finite integral over `Γ_V \ G(s)` or `∑_{a ∈ GL_p(E)} f_{k a}` is integrable over
+`P_D(E) \ G(s)`. Then `∑_ξ f_ξ` is integrable over `Γ_V \ G(s)`, `∑_{a ∈ GL_p(E)} f_{k a}` is
+integrable over `P_D(E) \ G(s)`, and
+`∫_{Γ_V \ G(s)} ∑_ξ f_ξ = ∫_{P_D(E) \ G(s)} ∑_{a ∈ GL_p(E)} f_{k a}`. -/
 theorem integral_tsum_eq_integral_tsum_k_mul [NormedAddCommGroup F] [NormedSpace ℝ F]
     [CompleteSpace F] [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F]
     {μ : Measure (adelicUnitaryGroup E s)} [μ.IsHaarMeasure]
@@ -102,9 +104,12 @@ theorem integral_tsum_eq_integral_tsum_k_mul [NormedAddCommGroup F] [NormedSpace
     (heq : ∀ (γ : unitaryGroupOf V.gram) ξ h, f (γ • ξ) (V.rationalEmbedding γ * h) = f ξ h)
     (h_supp : ∀ ξ, f ξ ≠ 0 → Function.Injective ξ.mulVec ∧ ξᴴ * V.gram * ξ = 0)
     (h_sum : ∀ h, Summable fun ξ ↦ f ξ h)
-    (h_int : Integrable (fun h ↦ ∑' a : GL p E, f (D.k * (a : Matrix p p E)) h)
-      (D.rationalParabolic.cutoffMeasure μ)) :
+    (h_fin : ∫⁻ h, ∑' ξ, ‖f ξ h‖ₑ ∂V.rationalPoints.cutoffMeasure μ < ∞ ∨
+      Integrable (fun h ↦ ∑' a : GL p E, f (D.k * (a : Matrix p p E)) h)
+        (D.rationalParabolic.cutoffMeasure μ)) :
     Integrable (fun h ↦ ∑' ξ, f ξ h) (V.rationalPoints.cutoffMeasure μ) ∧
+      Integrable (fun h ↦ ∑' a : GL p E, f (D.k * (a : Matrix p p E)) h)
+        (D.rationalParabolic.cutoffMeasure μ) ∧
       ∫ h, ∑' ξ, f ξ h ∂V.rationalPoints.cutoffMeasure μ =
         ∫ h, ∑' a : GL p E, f (D.k * (a : Matrix p p E)) h
           ∂D.rationalParabolic.cutoffMeasure μ := by
@@ -146,12 +151,25 @@ theorem integral_tsum_eq_integral_tsum_k_mul [NormedAddCommGroup F] [NormedSpace
       ∑' W : orbit (unitaryGroupOf V.gram) (LinearMap.range D.k.mulVecLin), S W h := by
     rw [tsum_subtype_eq_of_support_subset (h_orbit h)]
     exact ((h_sum h).hasSum.tsum_fiberwise _).tsum_eq.symm
-  obtain ⟨-, h₁, -, h₂⟩ := V.rationalEmbedding.integral_tsum_orbit_eq_integral_map_stabilizer
+  -- The sums over the orbit of the norms of the `S W` are bounded by the sum of the norms.
+  have h_le (h) : ∑' W : orbit (unitaryGroupOf V.gram) (LinearMap.range D.k.mulVecLin),
+      ‖S W h‖ₑ ≤ ∑' ξ, ‖f ξ h‖ₑ :=
+    calc _ ≤ ∑' W : orbit (unitaryGroupOf V.gram) (LinearMap.range D.k.mulVecLin),
+          ∑' ξ : (fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin) ⁻¹' {W.val}, ‖f ξ h‖ₑ :=
+          tsum_le_tsum fun _ ↦ eNorm_tsum_le_tsum_eNorm
+      _ ≤ ∑' W, ∑' ξ : (fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin) ⁻¹' {W}, ‖f ξ h‖ₑ :=
+          tsum_comp_le_tsum_of_injective Subtype.val_injective fun W ↦
+            ∑' ξ : (fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin) ⁻¹' {W}, ‖f ξ h‖ₑ
+      _ = ∑' ξ, ‖f ξ h‖ₑ :=
+          tsum_fiberwise (fun ξ ↦ ‖f ξ h‖ₑ) fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin
+  rw [FramedHermitianSpace.rationalPoints_def] at h_fin
+  obtain ⟨-, h₁, h₃, h₂⟩ := V.rationalEmbedding.integral_tsum_orbit_eq_integral_map_stabilizer
     V.rationalEmbedding_injective (μ := μ) (k := S) (y := LinearMap.range D.k.mulVecLin)
     (Measurable.tsum fun ξ ↦ h_meas ξ) (fun γ ↦ hS_smul γ _)
-    (.inr (by rwa [D.stabilizer_range_mulVecLin_k, ← rationalParabolic_def, hS_k]))
+    (h_fin.imp (fun h_lt ↦ (lintegral_mono h_le).trans_lt h_lt)
+      fun h_int ↦ by rwa [D.stabilizer_range_mulVecLin_k, ← rationalParabolic_def, hS_k])
   simp only [← h_total, D.stabilizer_range_mulVecLin_k, ← rationalParabolic_def, hS_k,
-    ← FramedHermitianSpace.rationalPoints_def] at h₁ h₂
-  exact ⟨h₁, h₂⟩
+    ← FramedHermitianSpace.rationalPoints_def] at h₁ h₂ h₃
+  exact ⟨h₁, h₃, h₂⟩
 
 end TauCeti.IsotropicSplitting
