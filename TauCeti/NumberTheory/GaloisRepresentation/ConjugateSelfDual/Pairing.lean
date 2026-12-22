@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual.Contragredient
 import TauCeti.Algebra.Lie.GeneralLinear.UpperTriangularTraceForm
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Invariant
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 
 /-!
 # Conjugate self-duality from an invariant pairing
@@ -48,7 +49,7 @@ relation for `t = 2`, but its image does not commute, so it is not conjugate sel
 
 The Gram matrix computations are `LinearMap.BilinForm.transpose_mul_toMatrix'_mul_eq_smul_iff`
 and `Matrix.GeneralLinearGroup.transpose_mul_mul_eq_smul_iff`, and the commutation of upper
-triangular representations is `TauCeti.commute_of_isUpperTriangular`.
+triangular representations is `MonoidHom.commute_of_isUpperTriangular`.
 
 ## References
 
@@ -79,7 +80,7 @@ trivial character has the traces of `1 ⊕ χ`, so it satisfies the trace relati
 theorem IsConjSelfDual.commute_of_isUpperTriangular [TopologicalSpace G] [TopologicalSpace K]
     [LinearOrder ι] {χ : G →* K} {R : G →* Matrix ι ι K} (h : IsConjSelfDual c χ t R)
     (hR : ∀ g, (R g).IsUpperTriangular) (g₁ g₂ : G) : Commute (R g₁) (R g₂) :=
-  TauCeti.commute_of_isUpperTriangular R h.nondegenerate hR g₁ g₂
+  R.commute_of_isUpperTriangular h.nondegenerate hR g₁ g₂
 
 end Triangular
 

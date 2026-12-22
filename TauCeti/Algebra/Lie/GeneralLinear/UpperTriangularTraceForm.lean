@@ -19,15 +19,15 @@ the trace form is nondegenerate on the span of the image, the image of `R` is co
 
 ## Main results
 
-* `TauCeti.commute_of_isUpperTriangular`: a representation by upper triangular matrices whose
+* `MonoidHom.commute_of_isUpperTriangular`: a representation by upper triangular matrices whose
   trace form is nondegenerate on the span of its image has commutative image.
 -/
 
 public section
 
-namespace TauCeti
+namespace MonoidHom
 
-open Matrix
+open Matrix TauCeti
 
 variable {G K ι : Type*} [Monoid G] [CommRing K] [Fintype ι] [DecidableEq ι] [LinearOrder ι]
 
@@ -49,4 +49,4 @@ theorem commute_of_isUpperTriangular (R : G →* Matrix ι ι K)
   refine sub_eq_zero.mp (hnd _ hN fun x ↦ ?_)
   exact (hstrict.mul_blockTriangular (hR x)).trace_eq_zero
 
-end TauCeti
+end MonoidHom
