@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.Coxeter.Length
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Coxeter
-import TauCeti.GroupTheory.Coxeter.Length
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
-import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 
 /-!
@@ -42,7 +39,8 @@ arbitrary.
   `ℓ(sᵢ w) > ℓ(w)`, then `⟨w ∘ λ, hᵢ⟩ ≥ 0`.
 * `TauCeti.CartanDatum.IsDominant.exists_dotAction_add_eq`: `λ - w ∘ λ` is a sum of at least `ℓ(w)`
   simple roots for `λ` dominant.
-* `TauCeti.CartanDatum.IsDominant.dotAction_injective`: `w ↦ w ∘ λ` is injective for `λ` dominant.
+* `TauCeti.CartanDatum.IsDominant.dotAction_left_injective`: `w ↦ w ∘ λ` is injective for `λ`
+  dominant.
 * `TauCeti.CartanDatum.exists_forall_neg_one_le_coweight_dotAction`: an orbit bounded above contains
   a point `ν` with `⟨ν, hᵢ⟩ ≥ -1` for every `i`.
 
@@ -77,10 +75,8 @@ theorem dotReflection_apply (i : ι) (μ : X) :
 
 @[simp]
 theorem dotReflection_dotReflection (i : ι) (μ : X) :
-    D.dotReflection i (D.dotReflection i μ) = μ := by
-  simp only [dotReflection_apply_eq_reflection_sub, map_sub, reflection_reflection,
-    reflection_root_self]
-  abel
+    D.dotReflection i (D.dotReflection i μ) = μ :=
+  Function.Involutive.toPerm_involutive _ μ
 
 /-- `⟨sᵢ ∘ μ, hᵢ⟩ + 1 = -(⟨μ, hᵢ⟩ + 1)`. -/
 theorem coweight_dotReflection_self (i : ι) (μ : X) :
@@ -146,17 +142,21 @@ theorem isLiftable_dotReflection : D.coxeterMatrix.IsLiftable D.dotReflection :=
 noncomputable def dotAction : D.weylGroup →* Equiv.Perm X :=
   D.weylCoxeterSystem.lift ⟨D.dotReflection, D.isLiftable_dotReflection⟩
 
-@[simp]
-theorem dotAction_simple (i : ι) :
+theorem dotAction_weylCoxeterSystem_simple (i : ι) :
     D.dotAction (D.weylCoxeterSystem.simple i) = D.dotReflection i :=
   D.weylCoxeterSystem.lift_apply_simple _ i
+
+@[simp]
+theorem dotAction_mk_coreflection (i : ι) (h : D.coreflection i ∈ D.weylGroup) :
+    D.dotAction ⟨D.coreflection i, h⟩ = D.dotReflection i := by
+  rw [← D.dotAction_weylCoxeterSystem_simple i, weylCoxeterSystem_simple]
 
 /-- The dot action is affine: `w ∘ μ - w ∘ ν = w (μ - ν)`. -/
 theorem dotAction_sub_dotAction (w : D.weylGroup) (μ ν : X) :
     D.dotAction w μ - D.dotAction w ν = D.weightAction w (μ - ν) := by
   induction w using D.weylCoxeterSystem.simple_induction generalizing μ ν with
   | simple i =>
-    rw [dotAction_simple, weightAction_weylCoxeterSystem_simple,
+    rw [dotAction_weylCoxeterSystem_simple, weightAction_weylCoxeterSystem_simple,
       dotReflection_apply_eq_reflection_sub, dotReflection_apply_eq_reflection_sub, map_sub]
     abel
   | one => simp
@@ -168,7 +168,8 @@ theorem dotAction_eq_weightAction_add_sub {ρ : X} (hρ : ∀ i, D.coweight ρ i
     (w : D.weylGroup) (μ : X) : D.dotAction w μ = D.weightAction w (μ + ρ) - ρ := by
   have h : D.dotAction w (-ρ) = -ρ := by
     induction w using D.weylCoxeterSystem.simple_induction with
-    | simple i => rw [dotAction_simple, D.dotReflection_eq_self (by rw [coweight_neg, hρ])]
+    | simple i =>
+      rw [dotAction_weylCoxeterSystem_simple, D.dotReflection_eq_self (by rw [coweight_neg, hρ])]
     | one => simp
     | mul u v hu hv => rw [map_mul, Equiv.Perm.mul_apply, hv, hu]
   rw [← sub_neg_eq_add μ ρ, ← dotAction_sub_dotAction, h]
@@ -203,16 +204,6 @@ private theorem dotForm_dotReflection (i : ι) (μ : X) (c : ι →₀ ℤ) :
       linear_combination (-(D.coweight μ i + 1)) * D.symmetrizer_mul_cartan k i
     rw [← mul_one n, ← smul_eq_mul, ← Finsupp.smul_single, map_smul, map_smul, map_smul, h]
 
-private theorem weylCoxeterEquiv_simple (i : ι) :
-    D.weylCoxeterEquiv (D.coxeterMatrix.simple i) = D.weylCoxeterSystem.simple i :=
-  Subtype.ext <| by
-    rw [coe_weylCoxeterEquiv_apply, coweightCoxeterHom_simple, coe_weylCoxeterSystem_simple]
-
-private theorem weylCoxeterSystem_eq_map :
-    D.weylCoxeterSystem = D.coxeterMatrix.toCoxeterSystem.map D.weylCoxeterEquiv :=
-  CoxeterSystem.injective_simple <| funext fun i => by
-    rw [CoxeterSystem.map_simple, CoxeterMatrix.toCoxeterSystem_simple, weylCoxeterEquiv_simple]
-
 /-- An element of the Coxeter group acts on the root lattice of a realization by an integral matrix
 that moves `dotForm` along the dot action. -/
 private theorem exists_coxeterHom_linearCombination_eq {K H : Type*} [Field K]
@@ -225,15 +216,11 @@ private theorem exists_coxeterHom_linearCombination_eq {K H : Type*} [Field K]
   induction w using D.coxeterMatrix.toCoxeterSystem.simple_induction generalizing c with
   | simple i =>
     refine ⟨D.rootLatticeReflection i c, ?_, fun μ => ?_⟩
-    · rw [rootLatticeReflection_apply]
-      simp only [CoxeterMatrix.toCoxeterSystem_simple, CartanRealization.coxeterHom_simple,
-        CartanRealization.simpleReflection_apply, R.linearCombination_root_apply_coroot, map_sub,
-        map_zsmul, Finsupp.linearCombination_single, one_smul]
-      congr 1
-      ext y
-      simp
-    · rw [CoxeterMatrix.toCoxeterSystem_simple, weylCoxeterEquiv_simple, dotAction_simple,
-        dotForm_dotReflection, rootLatticeReflection_rootLatticeReflection]
+    · rw [CoxeterMatrix.toCoxeterSystem_simple]
+      exact D.coxeterHom_simple_linearCombination_root R i c
+    · rw [CoxeterMatrix.toCoxeterSystem_simple, weylCoxeterEquiv_simple,
+        dotAction_weylCoxeterSystem_simple, dotForm_dotReflection,
+        rootLatticeReflection_rootLatticeReflection]
   | one => exact ⟨c, by simp, by simp⟩
   | mul u v hu hv =>
     obtain ⟨c₁, hR₁, hF₁⟩ := hv c
@@ -249,9 +236,8 @@ theorem IsDominant.coweight_dotAction_nonneg (hlam : D.IsDominant lam) {w : D.we
     (hw : ¬D.weylCoxeterSystem.IsLeftDescent w i) : 0 ≤ D.coweight (D.dotAction w lam) i := by
   obtain ⟨u, hu⟩ := D.weylCoxeterEquiv.surjective w⁻¹
   have hui : ¬D.coxeterMatrix.toCoxeterSystem.IsRightDescent u i := by
-    rwa [← D.weylCoxeterSystem.isRightDescent_inv_iff, ← hu, CoxeterSystem.IsRightDescent,
-      weylCoxeterSystem_eq_map, CoxeterSystem.map_simple, ← map_mul, CoxeterSystem.length_map,
-      CoxeterSystem.length_map] at hw
+    rwa [← D.weylCoxeterSystem.isRightDescent_inv_iff, ← hu,
+      isRightDescent_weylCoxeterEquiv] at hw
   let R := CartanRealization.ofFinsupp (D.cartan.map (Int.cast : ℤ → ℚ))
   have hpos := R.coxeterHom_apply_root_mem_posRootCone
     (CartanRealization.diag_map_intCast D.cartan_apply_self) D.cartan_eq_zero_iff
@@ -311,14 +297,15 @@ theorem IsDominant.exists_dotAction_add_eq (hlam : D.IsDominant lam) (w : D.weyl
       omega
     · have hw : D.dotAction w lam = D.dotReflection i
           (D.dotAction (D.weylCoxeterSystem.simple i * w) lam) := by
-        rw [map_mul, dotAction_simple, Equiv.Perm.mul_apply, dotReflection_dotReflection]
+        rw [map_mul, dotAction_weylCoxeterSystem_simple, Equiv.Perm.mul_apply,
+          dotReflection_dotReflection]
       rw [hw, dotReflection_apply, hm, map_add, Finsupp.linearCombination_single, ← add_assoc,
         ← natCast_zsmul (D.root i), Nat.cast_add, Nat.cast_one]
       nth_rw 2 [← hcw]
       abel
 
 /-- The dot action of the Weyl group on dominant weights is free. -/
-theorem IsDominant.dotAction_injective (hlam : D.IsDominant lam) :
+theorem IsDominant.dotAction_left_injective (hlam : D.IsDominant lam) :
     Function.Injective fun w => D.dotAction w lam := by
   intro w w' h
   obtain ⟨c, hc, hcw⟩ := hlam.exists_dotAction_add_eq (w'⁻¹ * w)
@@ -338,21 +325,23 @@ theorem exists_forall_neg_one_le_coweight_dotAction {μ : X}
     (h : ∀ w, ∃ c : ι →₀ ℕ, D.dotAction w μ + Finsupp.linearCombination ℕ D.root c = lam) :
     ∃ w, ∀ i, -1 ≤ D.coweight (D.dotAction w μ) i := by
   choose c hc using h
-  obtain ⟨w, -, hw⟩ := (measure fun w => (c w).degree).wf.has_min Set.univ ⟨1, trivial⟩
+  obtain ⟨w, -, hw⟩ := exists_minimalFor_of_wellFoundedLT (fun _ => True)
+    (fun w => (c w).degree) ⟨1, trivial⟩
   refine ⟨w, fun i => ?_⟩
   by_contra hlt
   obtain ⟨m, hm⟩ : ∃ m : ℕ, (m : ℤ) = -(D.coweight (D.dotAction w μ) i + 1) :=
     ⟨_, Int.toNat_of_nonneg (by omega)⟩
-  refine hw (D.weylCoxeterSystem.simple i * w) trivial ?_
   have hs : D.dotAction (D.weylCoxeterSystem.simple i * w) μ =
       D.dotAction w μ + m • D.root i := by
-    rw [map_mul, dotAction_simple, Equiv.Perm.mul_apply, dotReflection_apply, ← natCast_zsmul, hm]
+    rw [map_mul, dotAction_weylCoxeterSystem_simple, Equiv.Perm.mul_apply, dotReflection_apply,
+      ← natCast_zsmul, hm]
     module
   have hcs := hc (D.weylCoxeterSystem.simple i * w)
   rw [hs, add_assoc, ← Finsupp.linearCombination_single, ← map_add, ← hc w, add_right_inj] at hcs
-  have heq := (D.linearIndependent_root.restrict_scalars' ℕ) hcs
-  change (c _).degree < (c w).degree
-  rw [← heq, map_add, Finsupp.degree_single]
+  have heq := congrArg Finsupp.degree ((D.linearIndependent_root.restrict_scalars' ℕ) hcs)
+  rw [map_add, Finsupp.degree_single] at heq
+  have hmin := hw (j := D.weylCoxeterSystem.simple i * w) trivial
+  beta_reduce at hmin
   omega
 
 end TauCeti.CartanDatum
