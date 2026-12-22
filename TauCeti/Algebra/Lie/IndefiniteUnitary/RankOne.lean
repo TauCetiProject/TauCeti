@@ -655,20 +655,14 @@ theorem isMaximalAbelianInP_rankOneSuCartan :
     obtain ⟨h1, h2, -, h4, -, -, -⟩ :=
       apply_of_lie_rankOneSuElement_eq_smul (d := 0) (hX.trans (zero_smul ℝ X).symm)
     simp only [Complex.ofReal_zero, zero_mul, sub_eq_zero] at h1 h2 h4
-    have hu := mem_indefiniteUnitaryLieAlgebra_iff_forall.mp
-      (mem_specialIndefiniteUnitaryLieAlgebra_iff.mp X.property).1
     have herm (a b : Unit ⊕ Option r) :
         star (X.val b a) = X.val a b := by
       simpa using congrFun (congrFun hXp a) b
-    -- an entry of `X` in a diagonal block vanishes: `X` is Hermitian and anticommutes with `J`
     have hzero (a b : Unit ⊕ Option r)
-        (hab : indefiniteDiagonal Unit (Option r) ℂ a a = indefiniteDiagonal Unit (Option r) ℂ b b)
-        (hb : indefiniteDiagonal Unit (Option r) ℂ b b ≠ 0) : X.val a b = 0 := by
-      have h := hu a b
-      rw [herm, hab] at h
-      have : (2 * indefiniteDiagonal Unit (Option r) ℂ b b) * X.val a b = 0 := by
-        linear_combination h
-      exact (mul_eq_zero.mp this).resolve_left (mul_ne_zero two_ne_zero hb)
+        (hab : indefiniteDiagonal Unit (Option r) ℂ a a =
+          indefiniteDiagonal Unit (Option r) ℂ b b) : X.val a b = 0 :=
+      apply_eq_zero_of_mem_indefiniteUnitaryLieAlgebra_of_isHermitian
+        (mem_specialIndefiniteUnitaryLieAlgebra_iff.mp X.property).1 hXp hab
     have hreal : (((X.val (.inl ()) (.inr none)).re : ℝ) : ℂ) = X.val (.inl ()) (.inr none) := by
       have := herm (.inl ()) (.inr none)
       rw [h4] at this
@@ -678,17 +672,16 @@ theorem isMaximalAbelianInP_rankOneSuCartan :
     refine Subtype.ext (Matrix.ext fun a b ↦ ?_)
     rw [SetLike.val_smul, Matrix.smul_apply, Complex.real_smul, coe_rankOneSuElement]
     rcases a with ⟨⟩ | (_ | i) <;> rcases b with ⟨⟩ | (_ | j)
-    · simp [hzero (.inl ()) (.inl ()) rfl (by simp [indefiniteDiagonal])]
+    · simp [hzero (.inl ()) (.inl ()) rfl]
     · simp [hreal]
     · simp [h2]
     · simp [hreal, h4]
-    · simp [hzero (.inr none) (.inr none) rfl (by simp [indefiniteDiagonal])]
+    · simp [hzero (.inr none) (.inr none) rfl]
     · simp [h1]
     · rw [← herm (.inr (some i)) (.inl ()), h2]
       simp
     · rw [← herm (.inr (some i)) (.inr none), h1]
       simp
-    · simp [hzero (.inr (some i)) (.inr (some j)) (by simp [indefiniteDiagonal])
-        (by simp [indefiniteDiagonal])]
+    · simp [hzero (.inr (some i)) (.inr (some j)) (by simp [indefiniteDiagonal])]
 
 end TauCeti
