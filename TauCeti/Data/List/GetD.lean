@@ -20,9 +20,9 @@ import Mathlib.Data.Fintype.Fin
 An entry of a list read with `List.getD` is an entry of the list or the default. So a list that
 does not contain the default is determined by its entries read with `List.getD`. A list of lists,
 read with `List.getD` and the empty list as default, has every entry of each of its rows among the
-entries of its flattening. The entries at given indices of a concatenation and of an image list are
-described by `List.image_getD_append_left`, `List.image_getD_append_right` and
-`List.image_getD_map`.
+entries of its flattening. The entries at given indices of a concatenation, of a list with a head
+and of an image list are described by `List.image_getD_append_left`,
+`List.image_getD_append_right_Icc`, `List.image_getD_cons_Icc` and `List.image_getD_map`.
 
 In a list sorted in decreasing order and read with a default `d`, the entry at index `k` is at
 least a level `r` with `¬ r ≤ d` exactly when more than `k` entries are at least `r`
@@ -87,12 +87,18 @@ theorem image_getD_append_left {l₁ : List α} {s : Set ℕ} (hs : ∀ k ∈ s,
 
 /-- The entries of `l₁ ++ l₂` at an interval of indices past `l₁` are the entries of `l₂` at the
 interval shifted by the length of `l₁`. -/
-theorem image_getD_append_right (l₁ l₂ : List α) (d : α) (a b : ℕ) :
+theorem image_getD_append_right_Icc (l₁ l₂ : List α) (d : α) (a b : ℕ) :
     ((l₁ ++ l₂).getD · d) '' Set.Icc (l₁.length + a) (l₁.length + b) =
       (l₂.getD · d) '' Set.Icc a b := by
   rw [← Set.image_const_add_Icc, Set.image_image]
   exact Set.image_congr fun k _ ↦ by
     rw [getD_append_right _ _ _ _ (Nat.le_add_right _ _), Nat.add_sub_cancel_left]
+
+/-- The entries of `x :: l` at an interval of indices past the head are the entries of `l` at the
+interval shifted by one. -/
+theorem image_getD_cons_Icc (x : α) (l : List α) (d : α) (a b : ℕ) :
+    ((x :: l).getD · d) '' Set.Icc (a + 1) (b + 1) = (l.getD · d) '' Set.Icc a b := by
+  simpa [Nat.add_comm] using image_getD_append_right_Icc [x] l d a b
 
 /-- The entries of `l.map f` at indices of `l` are the images by `f` of the entries of `l` at these
 indices, whatever the defaults. -/

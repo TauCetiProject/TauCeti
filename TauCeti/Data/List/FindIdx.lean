@@ -13,7 +13,8 @@ public import Mathlib.Data.List.GetD
 
 The index of the first row containing an entry, `rows.findIdx? (fun row => a ∈ row)`, does not
 change when every entry is relabelled by an injective map. Similarly, the first occurrence index
-of a member of a list is preserved by a map that is injective on the list. If at most one entry of
+of a member of a list is preserved by a map that is injective on the list, and that of any list in
+a list of lists by prepending an entry (`List.idxOf_map_cons_cons`). If at most one entry of
 a list satisfies a predicate, then the first index whose entry satisfies it is the only one. For
 instance, in a list of pairwise disjoint rows, the first row containing an entry is the only one.
 -/
@@ -43,6 +44,14 @@ theorem idxOf_map_eq_of_injectiveOn [BEq α] [LawfulBEq α] [BEq β] [LawfulBEq 
       rw [map_cons, idxOf_cons_ne _ (Ne.symm hxa),
         idxOf_cons_ne _ (Ne.symm hfa)]
       exact congrArg Nat.succ (ih hf' hx')
+
+/-- Prepending the same entry to every list of a list of lists, and to the list `u`, does not
+change the first occurrence index of `u`. -/
+@[simp] theorem idxOf_map_cons_cons [BEq α] [LawfulBEq α] (a : α) (l : List (List α))
+    (u : List α) : (l.map (a :: ·)).idxOf (a :: u) = l.idxOf u := by
+  by_cases hu : u ∈ l
+  · exact idxOf_map_eq_of_injectiveOn l (a :: ·) (by simp) hu
+  · rw [idxOf_of_notMem hu, idxOf_of_notMem (by simpa using hu), length_map]
 
 variable [DecidableEq α] [DecidableEq β]
 

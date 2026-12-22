@@ -105,7 +105,7 @@ mutual
   | .node a ts => by simp [PlaneForest.map_length_childContourAddresses ts]
 /-- After its start at the root, the walk visits the depths of the trees of the forest raised by
 one, with a return to the depth `0` after each of them. -/
-theorem PlaneForest.map_length_childContourAddresses :
+@[simp] theorem PlaneForest.map_length_childContourAddresses :
     ∀ (ts : PlaneForest α) (i : ℕ), (PlaneForest.childContourAddresses ts i).map List.length =
       ts.flatMap fun t ↦ t.contour.map Nat.succ ++ [0]
   | [], i => by simp
@@ -124,7 +124,7 @@ mutual
     tauto
 /-- After its start at the root, the walk visits the vertices of the trees of the forest, and the
 root again if the forest is nonempty. -/
-theorem PlaneForest.mem_childContourAddresses :
+@[simp] theorem PlaneForest.mem_childContourAddresses :
     ∀ {ts : PlaneForest α} {i : ℕ} {u : List ℕ}, u ∈ PlaneForest.childContourAddresses ts i ↔
       u ∈ PlaneForest.verticesFrom ts i ∨ u = [] ∧ ts ≠ []
   | [], i, u => by simp
@@ -176,18 +176,20 @@ end
 
 /-! ### First visits -/
 
-private theorem idxOf_cons_map_cons {l : List (List ℕ)} (i : ℕ) {u : List ℕ} (hu : u ∈ l) :
-    (l.map (i :: ·)).idxOf (i :: u) = l.idxOf u :=
-  List.idxOf_map_eq_of_injectiveOn l (i :: ·) (by simp) hu
-
 namespace PlaneForest
+
+/-- An address in a forest numbered from `i + 1` starts with a letter greater than `i`. -/
+private theorem exists_eq_cons_of_mem_verticesFrom_succ {ts : PlaneForest α} {i : ℕ}
+    {u : List ℕ} (hu : u ∈ verticesFrom ts (i + 1)) : ∃ k w, i < k ∧ u = k :: w := by
+  obtain ⟨k, -, -, w, -, rfl⟩ := mem_verticesFrom.1 hu
+  exact ⟨i + 1 + k, w, by omega, rfl⟩
 
 /-- The vertices of the first tree are first visited during the walk around it. -/
 private theorem idxOf_childContourAddresses_cons_of_mem {t : PlaneTree α} {ts : PlaneForest α}
     {i : ℕ} {u : List ℕ} (hu : u ∈ t.vertices) :
     (childContourAddresses (t :: ts) i).idxOf (i :: u) = t.contourAddresses.idxOf u := by
   rw [childContourAddresses_cons, List.idxOf_append_of_mem (by simpa using hu),
-    idxOf_cons_map_cons i (PlaneTree.mem_contourAddresses.2 hu)]
+    List.idxOf_map_cons_cons]
 
 /-- The vertices of the later trees are first visited after the walk around the first tree and the
 return to the root. -/
@@ -195,9 +197,9 @@ private theorem idxOf_childContourAddresses_cons_of_mem_tail {t : PlaneTree α}
     {ts : PlaneForest α} {i : ℕ} {u : List ℕ} (hu : u ∈ verticesFrom ts (i + 1)) :
     (childContourAddresses (t :: ts) i).idxOf u =
       2 * t.size + (childContourAddresses ts (i + 1)).idxOf u := by
-  obtain ⟨k, s, -, v, -, rfl⟩ := mem_verticesFrom.1 hu
+  obtain ⟨k, w, hk, rfl⟩ := exists_eq_cons_of_mem_verticesFrom_succ hu
   have ht := t.size_pos
-  rw [childContourAddresses_cons, List.idxOf_append_of_notMem (by simp; omega),
+  rw [childContourAddresses_cons, List.idxOf_append_of_notMem (by simp [hk.ne]),
     List.idxOf_cons_ne _ (by simp), List.length_map, PlaneTree.length_contourAddresses]
   omega
 
@@ -228,13 +230,12 @@ private theorem PlaneForest.idxOf_childContourAddresses_add_length :
     · have := PlaneTree.idxOf_contourAddresses_add_length hv
       rw [PlaneForest.idxOf_childContourAddresses_cons_of_mem hv, PlaneForest.verticesFrom_cons,
         List.idxOf_append_of_mem (by simpa using hv),
-        idxOf_cons_map_cons i hv, List.length_cons]
+        List.idxOf_map_cons_cons, List.length_cons]
       omega
     · have := PlaneForest.idxOf_childContourAddresses_add_length hu
       have hnot : u ∉ t.vertices.map (i :: ·) := by
-        obtain ⟨k, s, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
-        simp
-        omega
+        obtain ⟨k, w, hk, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom_succ hu
+        simp [hk.ne]
       rw [PlaneForest.idxOf_childContourAddresses_cons_of_mem_tail hu,
         PlaneForest.verticesFrom_cons,
         List.idxOf_append_of_notMem hnot, List.length_map, PlaneTree.length_vertices]
@@ -269,7 +270,8 @@ theorem contour_getD_two_mul_sub (t : PlaneTree α) {i : ℕ} (hi : i < t.size) 
     rw [List.getD_eq_getElem _ _ hi']
     exact List.getElem_mem hi'
   rw [← idxOf_contourAddresses_getD_vertices t hi, contour_getD_idxOf hmem,
-    heights_eq_map_length_vertices, ← List.length_nil, List.getD_map]
+    heights_eq_map_length_vertices]
+  exact (List.getD_map t.vertices [] List.length).symm
 
 end PlaneTree
 
@@ -298,12 +300,15 @@ theorem PlaneTree.isLeast_contour_Icc_idxOf : ∀ {t : PlaneTree α} {u v : List
   | .node a ts, i :: u, j :: v, hu, hv, h => by
     have hu' : i :: u ∈ PlaneForest.verticesFrom ts 1 := by simpa using hu
     have hv' : j :: v ∈ PlaneForest.verticesFrom ts 1 := by simpa using hv
-    have := PlaneForest.isLeast_childContourAddresses hu' hv' h
-    rw [PlaneTree.contourAddresses_node, List.idxOf_cons_ne _ (by simp),
-      List.idxOf_cons_ne _ (by simp), ← PlaneTree.map_length_contourAddresses,
-      PlaneTree.contourAddresses_node, List.map_cons, List.length_nil,
-      ← List.singleton_append, Nat.succ_eq_one_add, Nat.succ_eq_one_add]
-    rwa [← List.image_getD_append_right [0]] at this
+    have hidx (k : ℕ) (w : List ℕ) : (PlaneTree.node a ts).contourAddresses.idxOf (k :: w) =
+        (PlaneForest.childContourAddresses ts 1).idxOf (k :: w) + 1 := by
+      simp
+    -- The contour is the depth of the root followed by the depths visited around the forest.
+    have hcontour : (PlaneTree.node a ts).contour =
+        0 :: (PlaneForest.childContourAddresses ts 1).map List.length := by
+      simp
+    rw [hidx, hidx, hcontour, List.image_getD_cons_Icc]
+    exact PlaneForest.isLeast_childContourAddresses hu' hv' h
 /-- The minimum of the contour between the first visits of two vertices of the forest that hangs
 from the root. -/
 private theorem PlaneForest.isLeast_childContourAddresses :
@@ -316,18 +321,25 @@ private theorem PlaneForest.isLeast_childContourAddresses :
   | [], i, u, v, hu, _, _ => by simp at hu
   | t :: ts, i, u, v, hu, hv, h => by
     have hsize := t.size_pos
-    have hlen : (t.contour.map Nat.succ ++ [0]).length = 2 * t.size := by simp; omega
+    have hlen : (t.contour.map Nat.succ ++ [0]).length = 2 * t.size := by
+      rw [List.length_append, List.length_map, PlaneTree.length_contour, List.length_singleton]
+      omega
     rw [PlaneForest.verticesFrom_cons, List.mem_append, List.mem_map] at hu hv
     rw [PlaneForest.map_length_childContourAddresses_cons]
     rcases hu with ⟨u, hu, rfl⟩ | hu <;> rcases hv with ⟨v, hv, rfl⟩ | hv
     · -- Both vertices are in `t`.
-      have hlt := List.idxOf_lt_length_of_mem (PlaneTree.mem_contourAddresses.2 hv)
-      rw [PlaneTree.length_contourAddresses] at hlt
-      rw [PlaneForest.idxOf_childContourAddresses_cons_of_mem hu,
-        PlaneForest.idxOf_childContourAddresses_cons_of_mem hv, List.append_assoc,
-        List.image_getD_append_left (by simpa using fun k _ hk ↦ hk.trans_lt hlt),
-        List.image_getD_map (by simpa using fun k _ hk ↦ hk.trans_lt hlt) _ 0,
-        List.commonPrefixLength_cons_cons, ite_eq_left rfl]
+      have hlt : ∀ k ∈ Set.Icc (t.contourAddresses.idxOf u) (t.contourAddresses.idxOf v),
+          k < t.contour.length := fun k hk ↦ hk.2.trans_lt <| by
+        simpa using List.idxOf_lt_length_of_mem (PlaneTree.mem_contourAddresses.2 hv)
+      -- On the walk around `t`, the contour is the contour of `t` raised by one.
+      have himage := List.image_getD_append_left (l₁ := t.contour.map Nat.succ)
+        (by simpa only [List.length_map] using hlt)
+        ([0] ++ (PlaneForest.childContourAddresses ts (i + 1)).map List.length) 0
+      rw [List.image_getD_map hlt Nat.succ 0 0, ← List.append_assoc] at himage
+      simp only [PlaneForest.idxOf_childContourAddresses_cons_of_mem hu,
+        PlaneForest.idxOf_childContourAddresses_cons_of_mem hv,
+        List.commonPrefixLength_cons_cons, ite_true]
+      rw [himage]
       exact Monotone.map_isLeast (fun _ _ ↦ Nat.succ_le_succ)
         (PlaneTree.isLeast_contour_Icc_idxOf hu hv
           (not_lt.1 fun hlt ↦ h.not_gt (.cons hlt)))
@@ -336,17 +348,17 @@ private theorem PlaneForest.isLeast_childContourAddresses :
       rw [PlaneTree.length_contourAddresses] at hlt
       rw [PlaneForest.idxOf_childContourAddresses_cons_of_mem hu,
         PlaneForest.idxOf_childContourAddresses_cons_of_mem_tail hv]
-      obtain ⟨k, s, -, w, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hv
-      rw [List.commonPrefixLength_cons_cons, ite_eq_right (by omega)]
+      obtain ⟨k, w, hk, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom_succ hv
+      rw [List.commonPrefixLength_cons_cons, ite_eq_right hk.ne]
       refine ⟨⟨2 * t.size - 1, ⟨by omega, by omega⟩, ?_⟩, fun _ _ ↦ Nat.zero_le _⟩
       simp [List.getD_eq_getElem?_getD]
     · -- The vertices of `t` come first in depth-first order.
-      obtain ⟨k, s, -, w, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
-      exact absurd h (not_le.2 (.rel (by omega)))
+      obtain ⟨k, w, hk, rfl⟩ := PlaneForest.exists_eq_cons_of_mem_verticesFrom_succ hu
+      exact absurd h (not_le.2 (.rel hk))
     · -- Both vertices are in later trees.
       rw [PlaneForest.idxOf_childContourAddresses_cons_of_mem_tail hu,
         PlaneForest.idxOf_childContourAddresses_cons_of_mem_tail hv, ← hlen,
-        List.image_getD_append_right]
+        List.image_getD_append_right_Icc]
       exact PlaneForest.isLeast_childContourAddresses hu hv h
 end
 
