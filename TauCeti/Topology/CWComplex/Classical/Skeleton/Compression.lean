@@ -229,6 +229,14 @@ theorem nonempty_skeletonLT_one (hC : C.Nonempty) : (skeletonLT C 1 : Set X).Non
     (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex ⟨x, hx⟩
   exact ⟨a.val, a.property⟩
 
+/-- **A nonempty CW complex has a `0`-cell.** -/
+theorem nonempty_cell_zero {Y : Type*} [TopologicalSpace Y] [T2Space Y] {K : Set Y}
+    [CWComplex K] (hK : K.Nonempty) : Nonempty (cell K 0) := by
+  obtain ⟨a, ha⟩ := nonempty_skeletonLT_one hK
+  obtain ⟨m, hm, i, -⟩ := CWComplex.mem_skeletonLT_iff.1 ha
+  obtain rfl : m = 0 := Nat.lt_one_iff.1 (by exact_mod_cast hm)
+  exact ⟨i⟩
+
 /-- The zero-skeleton of a nonempty relative CW complex is a nonempty type. -/
 instance zeroSkeletonNonempty [Nonempty C] : Nonempty (↑(skeletonLT C ((1 : ℕ) : ℕ∞))) :=
   let ⟨x⟩ := ‹Nonempty C›
