@@ -50,6 +50,8 @@ see `map_toSubalgebra_intAddMulOrder_eq_complexOrder`).
   `TauCeti.QuadraticOrder.map_toSubalgebra_intAddMulOrder_eq_complexOrder`:
   span presentation `ℤ + ℤ · (f · complexGenerator D)` of `complexOrder (f² D)` and comparison with
   `ℤ + f 𝓞 K` for any imaginary quadratic field `K` and complex embedding `K →+* ℂ`.
+* `TauCeti.QuadraticOrder.conj_mem_complexOrder`: `complexOrder D` is stable under complex
+  conjugation.
 * `RingHom.norm_le_one_of_mem_complexOrder`: a ring homomorphism from `ℂ` to
   an ultrametric seminormed ring with power-multiplicative norm maps `complexOrder D` into the
   closed unit ball.
@@ -138,6 +140,17 @@ theorem mem_complexOrder_iff (D : ℤ) (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D % 4
 @[simp] theorem complexGenerator_mem_complexOrder (D : ℤ) (hD0 : D ≤ 0)
     (hD : D % 4 = 0 ∨ D % 4 = 1) : complexGenerator D ∈ complexOrder D hD0 hD :=
   (mem_complexOrder_iff D hD0 hD).mpr ⟨0, 1, by simp⟩
+
+/-- Complex conjugation preserves the embedded quadratic order `complexOrder D`. -/
+theorem conj_mem_complexOrder {D : ℤ} {hD0 : D ≤ 0} {hD : D % 4 = 0 ∨ D % 4 = 1} {z : ℂ}
+    (hz : z ∈ complexOrder D hD0 hD) :
+    (starRingEnd ℂ) z ∈ complexOrder D hD0 hD := by
+  obtain ⟨m, k, rfl⟩ := (mem_complexOrder_iff D hD0 hD).1 hz
+  refine (mem_complexOrder_iff D hD0 hD).2 ⟨m + k * D, -k, ?_⟩
+  refine Complex.ext ?_ ?_
+  · simp
+    ring
+  · simp
 
 /-- `complexOrder D` is generated over `ℤ` by `complexGenerator D`. -/
 theorem complexOrder_eq_adjoin (D : ℤ) (hD0 : D ≤ 0) (hD : D % 4 = 0 ∨ D % 4 = 1) :
