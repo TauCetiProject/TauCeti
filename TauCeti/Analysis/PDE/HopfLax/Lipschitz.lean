@@ -54,6 +54,7 @@ convex `L`:
 * `LipschitzWith.abs_hopfLax_sub_hopfLax_le_mul`, `LipschitzWith.lipschitzOnWith_uncurry_hopfLax`:
   Lipschitz continuity in time and jointly in space and time on `t > 0`.
 * `LipschitzWith.exists_isMinOn_hopfLax`: attainment of the infimum.
+* `LipschitzWith.exists_dist_le_of_isMinOn_hopfLax`: a uniform bound on minimizing velocities.
 
 ## References
 
@@ -255,5 +256,21 @@ theorem _root_.LipschitzWith.exists_isMinOn_hopfLax [ProperSpace E] (hg : Lipsch
   refine ⟨y, isMinOn_univ_iff.2 hy, le_antisymm
     (hopfLax_le ⟨_, forall_mem_range.2 hy⟩ y)
     (le_hopfLax hy)⟩
+
+/-- For a lower semicontinuous superlinear Lagrangian, every Hopf–Lax minimizer lies
+within distance `t * R` of its endpoint, with `R` independent of the endpoint and time. -/
+theorem _root_.LipschitzWith.exists_dist_le_of_isMinOn_hopfLax [ProperSpace E]
+    (hg : LipschitzWith K g) (hLc : LowerSemicontinuous L)
+    (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop) :
+    ∃ R : ℝ, ∀ t > 0, ∀ x y, IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ y →
+      dist y x ≤ t * R := by
+  obtain ⟨M, hM⟩ := hLc.exists_forall_mul_norm_sub_le_of_superlinear hLs ((K : ℝ) + 1)
+  refine ⟨M + L 0, fun t ht x y hy ↦ ?_⟩
+  have hlo := add_mul_sub_mul_le_penalty_of_lipschitzWith hg hM ht x y
+  rw [add_sub_cancel_left, one_mul] at hlo
+  have hhi := isMinOn_univ_iff.1 hy x
+  rw [sub_self, smul_zero] at hhi
+  rw [dist_comm, dist_eq_norm]
+  linarith
 
 end TauCeti

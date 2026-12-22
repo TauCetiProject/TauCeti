@@ -53,7 +53,7 @@ namespace TauCeti
 section Normed
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {g L : E → ℝ} {K : ℝ≥0} {t : ℝ} {x y : E}
+  {g L : E → ℝ} {t : ℝ} {x y : E}
 
 /-- Every spatial Fréchet subgradient of the Hopf–Lax value is a Fréchet subgradient of
 the Lagrangian at every minimizing velocity. No convexity or smoothness is required. -/
@@ -78,24 +78,12 @@ theorem frechetSubdifferential_hopfLax_subset (ht : 0 < t)
   apply le_of_mul_le_mul_left _ ht
   linarith
 
-/-- A lower semicontinuous superlinear cost confines all minimizing starting points to a fixed
-distance from their endpoints, uniformly in space. -/
-private theorem exists_dist_le_of_isMinOn_hopfLax [ProperSpace E] (hg : LipschitzWith K g)
-    (hLc : LowerSemicontinuous L)
-    (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop) (ht : 0 < t) :
-    ∃ R, ∀ x y, IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ y → dist y x ≤ R := by
-  obtain ⟨M, hM⟩ := hLc.exists_forall_mul_norm_sub_le_of_superlinear hLs ((K : ℝ) + 1)
-  -- Charge one unit less per unit distance and use the lower bound for the cheaper cost.
-  have hcost : ∀ w, K * ‖w‖ - M ≤ L w - ‖w‖ := fun w ↦ by linarith [hM w]
-  refine ⟨t * (M + L 0), fun x y hy ↦ ?_⟩
-  have hlo := (hg.sub_mul_le_hopfLax hcost ht x).trans
-    (hopfLax_le (hg.bddBelow_range_hopfLax_penalty hcost ht x) y)
-  have hhi := isMinOn_univ_iff.1 hy x
-  rw [sub_self, smul_zero] at hhi
-  rw [norm_smul, Real.norm_of_nonneg (inv_pos.2 ht).le, mul_sub,
-    mul_inv_cancel_left₀ ht.ne'] at hlo
-  rw [dist_comm, dist_eq_norm]
-  linarith
+end Normed
+
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+  {g L : E → ℝ} {K : ℝ≥0} {t : ℝ} {x y : E}
 
 /-- Any local selection of Hopf–Lax minimizers is continuous at each endpoint where the
 minimizer is unique. Uniqueness at nearby points is unnecessary. -/
@@ -105,11 +93,11 @@ theorem _root_.LipschitzWith.continuousAt_of_isMinOn_hopfLax [ProperSpace E]
     (hY : ∀ᶠ z in 𝓝 x, IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (z - a))) univ (Y z))
     (hu : ∃! a, IsMinOn (fun b ↦ g b + t * L (t⁻¹ • (x - b))) univ a) :
     ContinuousAt Y x := by
-  obtain ⟨R, hR⟩ := exists_dist_le_of_isMinOn_hopfLax hg hLc.lowerSemicontinuous hLs ht
-  refine (isCompact_closedBall x (R + 1)).tendsto_nhds_of_unique_mapClusterPt ?_ ?_
+  obtain ⟨R, hR⟩ := hg.exists_dist_le_of_isMinOn_hopfLax hLc.lowerSemicontinuous hLs
+  refine (isCompact_closedBall x (t * R + 1)).tendsto_nhds_of_unique_mapClusterPt ?_ ?_
   · filter_upwards [Metric.closedBall_mem_nhds x zero_lt_one, hY] with z hz hmin
     exact Metric.mem_closedBall.2 ((dist_triangle _ z _).trans
-      (add_le_add (hR z _ hmin) (Metric.mem_closedBall.1 hz)))
+      (add_le_add (hR t ht z _ hmin) (Metric.mem_closedBall.1 hz)))
   intro a _ ha
   obtain ⟨z, hYz, hz⟩ := ha.exists_seq_tendsto
   have hc : Continuous fun w : E × E ↦ g w.2 + t * L (t⁻¹ • (w.1 - w.2)) := by
@@ -175,32 +163,34 @@ theorem _root_.LipschitzWith.hasStrictFDerivAt_hopfLax_of_unique [ProperSpace E]
   exact hasStrictFDerivAt_hopfLax_of_continuousAt ht (Eventually.of_forall hY) hc
     (by rwa [hu _ (hY x)])
 
-end Normed
+end Seminormed
 
 section Hamiltonian
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] {H g : E → ℝ} {K : ℝ≥0} {t : ℝ} {x y : E}
+  {H g : E → ℝ} {K : ℝ≥0} {t : ℝ} {x y : E}
 
-/-- For a convex superlinear Hamiltonian, the velocity of every minimizing segment belongs
-to the convex subdifferential of `H` at each spatial Fréchet subgradient of the value. -/
-theorem _root_.LipschitzWith.mem_subdifferential_of_isMinOn_hopfLax (hg : LipschitzWith K g)
-    (hH : ConvexOn ℝ univ H) (hHs : Tendsto (fun p ↦ H p / ‖p‖) (cocompact E) atTop)
+/-- For a lower semicontinuous convex Hamiltonian with everywhere finite conjugate,
+the velocity of every minimizing segment belongs to the convex subdifferential of `H`
+at each spatial Fréchet subgradient of the value. -/
+theorem _root_.LipschitzWith.mem_subdifferential_of_isMinOn_hopfLax [CompleteSpace E]
+    (hg : LipschitzWith K g) (hH : ConvexOn ℝ univ H) (hlsc : LowerSemicontinuous H)
+    (hfin : ∀ q, fenchelConjugate (innerₗ E) (fun p ↦ (H p : EReal)) q ≠ ⊤)
     (ht : 0 < t)
     (hy : IsMinOn (fun a ↦ g a + t * legendreTransformToReal H (t⁻¹ • (x - a))) univ y)
     {p : E}
     (hp : innerSL ℝ p ∈ frechetSubdifferential (hopfLax (legendreTransformToReal H) g t) x) :
     t⁻¹ • (x - y) ∈ subdifferential (innerₗ E) (fun z ↦ (H z : EReal)) p := by
-  have hc : Continuous H := continuousOn_univ.1 (hH.continuousOn isOpen_univ)
-  have hfin := hc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hHs
   have hb := hy.bddBelow
   rw [image_univ] at hb
   rw [← add_legendreTransformToReal_eq_inner_iff_mem_subdifferential (hfin _),
     hH.add_legendreTransformToReal_eq_inner_iff_mem_subdifferential_legendreTransformToReal
-      hc.lowerSemicontinuous hfin,
+      hlsc hfin,
     ← (convexOn_legendreTransformToReal hfin).innerSL_mem_frechetSubdifferential_iff]
   exact frechetSubdifferential_hopfLax_subset ht
     (Eventually.of_forall (hg.bddBelow_range_hopfLax_penalty_of_bddBelow hb)) hy hp
+
+variable [FiniteDimensional ℝ E]
 
 /-- **The spatial gradient determines the unique Hopf–Lax minimizer.** The Hamiltonian
 need only be differentiable at the spatial gradient, and the Hopf–Lax value need only
@@ -213,22 +203,20 @@ theorem _root_.LipschitzWith.isMinOn_hopfLax_legendreTransformToReal_iff
     IsMinOn (fun a ↦ g a + t * legendreTransformToReal H (t⁻¹ • (x - a))) univ y ↔
       y = x - t • gradient H (gradient (hopfLax (legendreTransformToReal H) g t) x) := by
   set u := hopfLax (legendreTransformToReal H) g t
-  have hp : innerSL ℝ (gradient u x) ∈ frechetSubdifferential u x := by
-    rw [hd.frechetSubdifferential_eq, mem_singleton_iff]
-    ext v
-    rw [innerSL_apply_apply, inner_gradient_left]
+  have hc : Continuous H := continuousOn_univ.1 (hH.continuousOn isOpen_univ)
+  have hfin := hc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hHs
+  have hp : innerSL ℝ (gradient u x) ∈ frechetSubdifferential u x :=
+    hd.hasGradientAt.hasFDerivAt.mem_frechetSubdifferential
   have heq (z : E)
       (hz : IsMinOn (fun a ↦ g a + t * legendreTransformToReal H (t⁻¹ • (x - a))) univ z) :
       z = x - t • gradient H (gradient u x) := by
-    have hsub := hg.mem_subdifferential_of_isMinOn_hopfLax hH hHs ht hz hp
+    have hsub := hg.mem_subdifferential_of_isMinOn_hopfLax hH hc.lowerSemicontinuous hfin ht hz hp
     have hgrad : gradient H (gradient u x) = t⁻¹ • (x - z) := by
       simpa only [EReal.toReal_coe] using gradient_toReal_eq_of_mem_subdifferential hsub
         (Eventually.of_forall fun _ ↦ EReal.coe_ne_top _)
         (by simpa only [EReal.toReal_coe] using hdH)
     rw [hgrad, smul_inv_smul₀ ht.ne', sub_sub_cancel]
   refine ⟨heq y, fun h ↦ ?_⟩
-  have hc : Continuous H := continuousOn_univ.1 (hH.continuousOn isOpen_univ)
-  have hfin := hc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hHs
   obtain ⟨z, hz, -⟩ := hg.exists_isMinOn_hopfLax (continuous_legendreTransformToReal hfin)
     (hc.upperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin) ht x
   rwa [h.trans (heq z hz).symm]
