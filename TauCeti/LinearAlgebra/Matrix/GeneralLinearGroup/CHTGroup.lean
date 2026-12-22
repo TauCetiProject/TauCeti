@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import TauCeti.Algebra.Lie.Matrix.NegTranspose
 import TauCeti.GroupTheory.SemidirectProduct.CyclicTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
 # The group `𝒢_n` of Clozel, Harris and Taylor
@@ -311,16 +312,15 @@ private theorem negTransposeHom_ofAdd_one :
 
 variable (n R) in
 /-- The action of the identity component `GL_n(R) × Rˣ` on `Mₙ(R)` by conjugation through the first
-factor. -/
+factor, that is, by `Matrix.GeneralLinearGroup.innerAut`. -/
 private noncomputable def conjHom : GL n R × Rˣ →* (Matrix n n R ≃ₗ[R] Matrix n n R) :=
-  (DistribMulAction.toModuleAut R (Matrix n n R)).comp
-    (ConjAct.toConjAct.toMonoidHom.comp (MonoidHom.fst _ _))
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv R _).toMonoidHom.comp
+    (((AlgEquiv.toLinearMapHom R (Matrix n n R)).comp innerAut).toHomUnits.comp
+      (MonoidHom.fst _ _))
 
 private theorem conjHom_apply (x : GL n R × Rˣ) (X : Matrix n n R) :
-    conjHom n R x X = x.1 * X * (x.1⁻¹ : GL n R) := by
-  -- `conjHom n R x` is by definition the action of `ConjAct.toConjAct x.1` on `Mₙ(R)`
-  change ConjAct.toConjAct x.1 • X = _
-  exact ConjAct.units_smul_def _ _
+    conjHom n R x X = innerAut x.1 X :=
+  (rfl)
 
 /-- Conjugation by `μ (g⁻¹)ᵀ` is conjugation by `g` intertwined with transpose. -/
 private theorem conjHom_smul_inverseTranspose (x : GL n R × Rˣ) (X : Matrix n n R) :
@@ -339,7 +339,7 @@ noncomputable def adjoint : Representation R (CHTGroup n R) (Matrix n n R) :=
       · simp
       · have hsymm : (negTransposeLieEquiv n R R).toLinearEquiv.symm =
             (negTransposeLieEquiv n R R).toLinearEquiv :=
-          LinearEquiv.ext fun X ↦ (LinearEquiv.symm_apply_eq _).mpr (by simp)
+          congrArg LieEquiv.toLinearEquiv (negTransposeLieEquiv_symm n R R)
         simp [negTransposeHom_ofAdd_one, hsymm, conjHom_smul_inverseTranspose]
 
 /-- `(g, μ)` acts on `Mₙ(R)` by conjugation by `g`. -/
@@ -358,8 +358,10 @@ theorem adjoint_j (X : Matrix n n R) : adjoint n R (j n R) X = -Xᵀ := by
 theorem adjoint_map {S : Type*} [CommRing S] (f : R →+* S) (x : CHTGroup n R)
     (X : Matrix n n R) : adjoint n S (map f x) (X.map f) = (adjoint n R x X).map f := by
   rcases eq_inl_or_eq_inl_mul_j x with h | h <;> rw [h]
-  · simp [Matrix.map_mul, ← map_inv]
-  · simp [Matrix.map_mul, Matrix.map_neg, ← map_inv, transpose_map]
+  · simp only [map_inl, adjoint_inl, ← innerAut_apply, map_innerAut_apply]
+  · simp only [map_mul, map_inl, map_j, mul_apply_eq_comp, adjoint_inl, adjoint_j,
+      ← innerAut_apply, map_innerAut_apply]
+    simp [Matrix.map_neg, transpose_map]
 
 /-- **The invariants of the adjoint representation**: a matrix is fixed by `𝒢_n(R)` exactly when
 it is a scalar `a · 1` with `2a = 0`. -/
