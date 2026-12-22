@@ -63,6 +63,8 @@ local Kummer map serve as the local condition at `L` of the `m`-Selmer group.
 * `WeierstrassCurve.pointCoeffBaseChange_pointCoeffBaseChange`,
   `WeierstrassCurve.torsionCoeffBaseChange_torsionCoeffBaseChange`: the maps compose in a tower
   `K → L → M`, up to the identification of `(W⁄L)⁄M` with `W⁄M`.
+* `WeierstrassCurve.pointCoeffBaseChange_injective`: the coordinate map along any embedding of
+  separable closures is injective.
 * `WeierstrassCurve.pointCoeffBaseChange_bijective`,
   `WeierstrassCurve.torsionCoeffBaseChange_bijective`: the coordinate maps along a bijective
   embedding of separable closures are bijective.
@@ -217,6 +219,13 @@ theorem torsionCoeffBaseChange_comp (σ : AbsoluteGaloisGroup K) (m : ℕ)
     pointCoeffBaseChange_comp]
 
 /-! ### Bijectivity along a bijective embedding -/
+
+open scoped Classical in
+/-- **`E(Kˢ) → E(Lˢ)` is injective**, since `τ` is injective on coordinates. -/
+theorem pointCoeffBaseChange_injective : Function.Injective (W.pointCoeffBaseChange τ) := by
+  simp only [pointCoeffBaseChange, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom]
+  exact (W⁄L).pointCoeffEquiv.injective.comp <| (AddEquiv.cast _).injective.comp <|
+    (Affine.Point.map_injective _).comp W.pointCoeffEquiv.symm.injective
 
 variable {τ} in
 open scoped Classical in
