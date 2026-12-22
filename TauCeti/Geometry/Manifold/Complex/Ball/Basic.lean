@@ -115,6 +115,10 @@ theorem mk_coe (x : ComplexUnitBall E) : mk (x : E) x.norm_coe_lt_one = x :=
 theorem coe_injective : Function.Injective (coe : ComplexUnitBall E → E) :=
   Subtype.val_injective
 
+@[simp, norm_cast]
+theorem coe_inj {x y : ComplexUnitBall E} : (x : E) = y ↔ x = y :=
+  coe_injective.eq_iff
+
 @[ext]
 theorem ext {x y : ComplexUnitBall E} (h : (x : E) = y) : x = y :=
   coe_injective h

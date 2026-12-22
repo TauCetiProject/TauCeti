@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.Ball.KahlerForm
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 
 /-!
 # The volume of the complex hyperbolic metric of the unit ball
@@ -124,17 +125,6 @@ private theorem riemannianVolume_preimage_coe_of_measurableSet {s : Set (Euclide
   congr 1
   exact hJ.trans <| (congrArg Real.sqrt hdet).trans (Real.sqrt_sq (by positivity))
 
-/-- A Lebesgue integral over a set `s` of points of norm less than `1` is the integral of the
-restriction to the ball over `coe ⁻¹' s`, for Lebesgue measure pulled back to the ball. -/
-private theorem setLIntegral_eq_setLIntegral_comap_coe {s : Set (EuclideanSpace ℂ ι)}
-    (hs : s ⊆ Metric.ball 0 1) (f : EuclideanSpace ℂ ι → ℝ≥0∞) :
-    ∫⁻ x in s, f x =
-      ∫⁻ x in coe ⁻¹' s, f x ∂(volume : Measure (EuclideanSpace ℂ ι)).comap
-        (coe : ComplexUnitBall (EuclideanSpace ℂ ι) → EuclideanSpace ℂ ι) := by
-  have he := measurableEmbedding_coe (E := EuclideanSpace ℂ ι)
-  rw [← Measure.restrict_restrict_of_subset hs, ← range_coe (E := EuclideanSpace ℂ ι),
-    ← he.map_comap, he.restrict_map, he.lintegral_map]
-
 /-- **The volume of the complex hyperbolic metric of the ball** is `2ⁿ (1 - ‖x‖²)^(-(n + 1))` times
 Lebesgue measure. -/
 theorem riemannianVolume_eq_withDensity :
@@ -148,7 +138,8 @@ theorem riemannianVolume_eq_withDensity :
     range_coe (E := EuclideanSpace ℂ ι) ▸ image_subset_range _ _
   have h := riemannianVolume_preimage_coe_of_measurableSet (he.measurableSet_image.2 ht) hrange
   rw [preimage_image_eq _ coe_injective] at h
-  rw [h, withDensity_apply _ ht, setLIntegral_eq_setLIntegral_comap_coe hrange,
+  rw [h, withDensity_apply _ ht,
+    ← he.setLIntegral_comap_of_subset_range (hrange.trans_eq range_coe.symm),
     preimage_image_eq _ coe_injective]
 
 /-- **The volume of a subset of the ball for the complex hyperbolic metric**: for a set `s` of
@@ -160,6 +151,6 @@ theorem riemannianVolume_preimage_coe {s : Set (EuclideanSpace ℂ ι)}
       ∫⁻ x in s, ENNReal.ofReal (2 ^ Fintype.card ι /
         (1 - ‖x‖ ^ 2) ^ (Fintype.card ι + 1)) := by
   rw [riemannianVolume_eq_withDensity, withDensity_apply',
-    setLIntegral_eq_setLIntegral_comap_coe hs]
+    ← measurableEmbedding_coe.setLIntegral_comap_of_subset_range (hs.trans_eq range_coe.symm)]
 
 end TauCeti.ComplexUnitBall
