@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Topology.VectorBundle.EulerClass
 public import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
+public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.Relative.ULift
+public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.Tube.Basic
 
 /-!
@@ -43,8 +45,25 @@ closed manifolds, through which tubes compute self-intersections
   modules and that of a preadditive category. For integral classes the Thom class condition and the
   Kronecker pairings of the Euler class and of a tubular extension do not depend on this choice
   (`TauCeti.isThomClass_eqToHom`, `TauCeti.singularKronecker_eulerClass_eqToHom`,
-  `TauCeti.singularKronecker_tubeExtension_eqToHom`), and the Euler class is transported along with
-  the class (`TauCeti.eulerClass_eqToHom`).
+  `TauCeti.singularKronecker_tubeExtension_eqToHom`), and the Euler class and the tubular extension
+  are transported along with the class (`TauCeti.eulerClass_eqToHom`,
+  `TauCeti.tubeExtension_eqToHom`).
+* **Absolute classes.** A class of `Hⁿ(X; ULift ℤ)` is read in unit coefficients, the coefficients
+  of integral Poincaré duality, by `TopCat.uliftIntegralCohomologyEquiv`. For the tubular extension
+  of a class `u` this is the tubular extension of the integral image of `u`
+  (`TauCeti.uliftIntegralCohomologyEquiv_tubeExtension`). For the Thom class of an orientation `o`
+  the integral image is the integral Thom class `TauCeti.VectorBundleOrientation.intThomClass`, a
+  Thom class (`TauCeti.VectorBundleOrientation.isThomClass_intThomClass`), so the tubular extension
+  of the Thom class of `o`, read in unit coefficients, is the tubular extension of the integral
+  Thom class
+  (`TauCeti.VectorBundleOrientation.uliftIntegralCohomologyEquiv_tubeExtension_thomClass`).
+  This is how classes built from Thom classes of oriented bundles, such as first Chern classes of
+  complex lines computed through tubes, enter integral Poincaré duality.
+
+## Main definitions
+
+* `TauCeti.VectorBundleOrientation.intThomClass`: the Thom class of an orientation with chain
+  coefficients and values `ℤ`.
 -/
 
 public section
@@ -265,6 +284,123 @@ theorem singularKronecker_tubeExtension_eqToHom (L₁ L₂ : Linear ℤ (ModuleC
   subst h
   simp
 
+/-- The tubular extension of an integral class does not depend on how the `ℤ`-linear structure of
+`ModuleCat ℤ` is presented: transporting the class along the change of presentation transports its
+tubular extension. -/
+theorem tubeExtension_eqToHom (L₁ L₂ : Linear ℤ (ModuleCat.{0} ℤ)) (h : L₁ = L₂) {n : ℕ}
+    (x : letI := L₁; (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) n) :
+    (letI := L₂; tubeExtension (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E hΦ hΦf hf n
+      (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+        letI := L; (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+          (𝟙_ (ModuleCat.{0} ℤ)) n) h) x)) =
+      eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦ letI := L;
+        (TopCat.of X).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) n) h)
+        (letI := L₁; tubeExtension (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E hΦ hΦf hf n
+          x) := by
+  subst h
+  simp
+
+/-- **The tubular extension read in unit coefficients.** For a tube `Φ` around `f : B → X` and a
+class `u ∈ Hⁿ(E, E₀; ULift ℤ)`, reading the tubular extension of `u` in unit coefficients
+(`TopCat.uliftIntegralCohomologyEquiv`) gives the tubular extension of the integral image
+`TopPair.uliftIntCoeffMap u`, taken with the `ℤ`-linear structure `ModuleCat.instLinear` of a
+category of modules, in which integral Poincaré duality is stated. -/
+theorem uliftIntegralCohomologyEquiv_tubeExtension (n : ℕ)
+    (u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) n) :
+    TopCat.uliftIntegralCohomologyEquiv (TopCat.of X) n
+        (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦf
+          hf n u) =
+      letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+      tubeExtension (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E hΦ hΦf hf n
+        (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+          letI := L; (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+            (𝟙_ (ModuleCat.{0} ℤ)) n) (Subsingleton.elim (α := Linear ℤ (ModuleCat.{0} ℤ))
+              Linear.preadditiveIntLinear ModuleCat.instLinear))
+          ((thomPair F E).uliftIntCoeffMap n u)) := by
+  -- Read the values of the tubular extension in `ℤ`, as the tubular extension of the integral image
+  -- with its chains read back with coefficients `ULift ℤ`.
+  rw [tubeExtension_eqToHom hΦ hΦf hf _ _ (Subsingleton.elim _ _),
+    TopCat.uliftIntegralCohomologyEquiv_apply, TopCat.integralCohomologyEquiv_apply,
+    ← uliftIntIso_hom_eq_integralCoeffIso_hom,
+    ← singularCohomologyChainCoefficientMap_tubeExtension_uliftIntCoeffMap,
+    uliftIntIso_hom_eq_integralCoeffIso_hom]
+  -- Move the change of `ℤ`-linear structure past the change of chain coefficients; the two
+  -- changes of chain coefficients, along `integralCoeffIso` and back, then cancel.
+  have hcoeff := ConcreteCategory.congr_hom
+    (TopCat.singularCohomologyChainCoefficientMap_comp_eqToHom (TopCat.of X) ℤ
+      Linear.preadditiveIntLinear ModuleCat.instLinear (Subsingleton.elim _ _) (ModuleCat.of ℤ ℤ)
+      integralCoeffIso.hom n)
+  simp only [ConcreteCategory.comp_apply] at hcoeff
+  rw [hcoeff]
+  -- The cancellation is taken with the structure `ModuleCat.instLinear` of the goal.
+  let _ : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+  have hx := Iso.hom_inv_id_apply ((TopCat.of X).singularCohomologyChainCoefficientIso ℤ
+    (𝟙_ (ModuleCat.{0} ℤ)) integralCoeffIso n)
+  simp only [TopCat.singularCohomologyChainCoefficientIso_hom,
+    TopCat.singularCohomologyChainCoefficientIso_inv] at hx
+  exact hx _
+
 end TubeCoefficients
+
+section IntThomClass
+
+variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
+  {n : ℕ} (o : VectorBundleOrientation F E (Fin (n + 1))) (hF : finrank ℝ F = n + 1)
+
+/-- **The integral Thom class of an oriented vector bundle**, with chain coefficients and values
+`ℤ`: the image of the Thom class `TauCeti.VectorBundleOrientation.thomClass`, formed with
+coefficients `ULift ℤ`, under the change of coefficients `TopPair.uliftIntCoeffMap`, taken with the
+`ℤ`-linear structure `ModuleCat.instLinear` of a category of modules, as in integral Poincaré
+duality and the shriek map of a tube. It is a Thom class
+(`TauCeti.VectorBundleOrientation.isThomClass_intThomClass`). -/
+def VectorBundleOrientation.intThomClass :
+    letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+    (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) (n + 1) :=
+  eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+    letI := L; (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)) (Subsingleton.elim (α := Linear ℤ (ModuleCat.{0} ℤ))
+        Linear.preadditiveIntLinear ModuleCat.instLinear))
+    ((thomPair F E).uliftIntCoeffMap (n + 1) (o.thomClass hF))
+
+/-- The integral Thom class of `o` is the integral image of its Thom class with coefficients
+`ULift ℤ`, read with the `ℤ`-linear structure `ModuleCat.instLinear`. -/
+theorem VectorBundleOrientation.intThomClass_def :
+    o.intThomClass hF =
+      eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+        letI := L; (thomPair F E).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+          (𝟙_ (ModuleCat.{0} ℤ)) (n + 1)) (Subsingleton.elim (α := Linear ℤ (ModuleCat.{0} ℤ))
+            Linear.preadditiveIntLinear ModuleCat.instLinear))
+        ((thomPair F E).uliftIntCoeffMap (n + 1) (o.thomClass hF)) :=
+  (rfl)
+
+/-- The integral Thom class of an orientation is a Thom class. -/
+theorem VectorBundleOrientation.isThomClass_intThomClass :
+    letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+    IsThomClass F E (hF ▸ o.intThomClass hF) :=
+  isThomClass_eqToHom _ _ (Subsingleton.elim _ _) hF _
+    (IsThomClass.uliftIntCoeffMap hF (o.isThomClass_thomClass hF))
+
+variable {X : Type} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
+  (hΦ : Topology.IsOpenEmbedding Φ) (hΦf : ∀ b, Φ (zeroSection F E b) = f b)
+  (hf : IsClosed (Set.range f))
+
+/-- **The tubular extension of a Thom class read in unit coefficients.** For a tube `Φ` around
+`f : B → X` on an oriented bundle, the tubular extension of the Thom class of the orientation,
+formed with coefficients `ULift ℤ` and read in unit coefficients
+(`TopCat.uliftIntegralCohomologyEquiv`), is the tubular extension of the integral Thom class. -/
+theorem VectorBundleOrientation.uliftIntegralCohomologyEquiv_tubeExtension_thomClass :
+    TopCat.uliftIntegralCohomologyEquiv (TopCat.of X) (n + 1)
+        (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦf
+          hf (n + 1) (o.thomClass hF)) =
+      letI : Linear ℤ (ModuleCat.{0} ℤ) := ModuleCat.instLinear
+      tubeExtension (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) F E hΦ hΦf hf (n + 1)
+        (o.intThomClass hF) :=
+  uliftIntegralCohomologyEquiv_tubeExtension hΦ hΦf hf (n + 1) (o.thomClass hF)
+
+end IntThomClass
 
 end TauCeti
