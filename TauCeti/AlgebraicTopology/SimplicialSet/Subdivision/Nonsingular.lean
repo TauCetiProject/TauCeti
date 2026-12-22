@@ -210,6 +210,45 @@ lemma exists_last_eq_univ_and_sd_map_eq {n k : ℕ}
     · obtain ⟨a, rfl⟩ := hmem i hx
       exact ⟨a, (Finset.mem_preimage (f := g) (s := F i) (hf := hg.injOn)).2 hx, rfl⟩
 
+/-- Every simplex of the subdivision of a simplicial set is the image of a chain of faces of a
+nondegenerate simplex whose largest face is the whole simplex. -/
+lemma exists_sd_map_yonedaEquiv_symm_eq (X : SSet.{u}) {k : ℕ} (a : (sd.obj X) _⦋k⦌) :
+    ∃ (s : X.N) (c : (SimplexCategory.sd.obj ⦋s.dim⦌ : SSet.{u}) _⦋k⦌),
+      (∀ a : ULift.{u} (Fin (s.dim + 1)), a ∈ (c.obj (Fin.last k)).finset) ∧
+        (sd.map (yonedaEquiv.symm s.simplex)).app _
+          ((stdSimplex.sdIso.inv.app ⦋s.dim⦌).app _ c) = a := by
+  have ha : a ∈ (⊤ : (sd.obj X).Subcomplex).obj _ := trivial
+  rw [← iSup_range_map_yonedaEquiv_symm_eq_top X sd, Subfunctor.iSup_obj, Set.mem_iUnion] at ha
+  obtain ⟨s, y, rfl⟩ := ha
+  obtain ⟨d, f, _, c, hc, hfc⟩ :=
+    exists_last_eq_univ_and_sd_map_eq ((stdSimplex.sdIso.hom.app ⦋s.dim⦌).app _ y)
+  -- The face carrying the chain degenerates from a nondegenerate simplex `t` along `π`.
+  let x : X _⦋d⦌ := yonedaEquiv (stdSimplex.map f ≫ yonedaEquiv.symm s.simplex)
+  let t := (S.mk x).toN
+  let π : ⦋d⦌ ⟶ ⦋t.dim⦌ := (S.mk x).toNπ
+  have hπ : yonedaEquiv.symm x = stdSimplex.map π ≫ yonedaEquiv.symm t.simplex := by
+    rw [yonedaEquiv_symm_naturality_left, S.map_toNπ_op_apply]
+  have hx : stdSimplex.map f ≫ yonedaEquiv.symm s.simplex =
+      stdSimplex.map π ≫ yonedaEquiv.symm t.simplex :=
+    (yonedaEquiv.symm_apply_apply _).symm.trans hπ
+  refine ⟨t, (SimplexCategory.sd.map π).app _ c, fun b ↦ ?_, ?_⟩
+  · obtain ⟨b', hb'⟩ := SimplexCategory.epi_iff_surjective.1
+      (inferInstance : Epi (S.mk x).toNπ) b.down
+    exact (NonemptyFiniteChains.mem_map_iff _ _ b).2 ⟨⟨b'⟩, hc ⟨b'⟩, ULift.ext hb'⟩
+  · -- Both composites send a chain of faces to its image in `sd X`, by naturality of `sdIso`.
+    have key {m : ℕ} (g : ⦋d⦌ ⟶ ⦋m⦌) (σ : Δ[m] ⟶ X) :
+        SimplexCategory.sd.map g ≫ stdSimplex.sdIso.inv.app ⦋m⦌ ≫ sd.map σ =
+          stdSimplex.sdIso.inv.app ⦋d⦌ ≫ sd.map (stdSimplex.map g ≫ σ) := by
+      rw [Functor.map_comp, ← Category.assoc, ← Category.assoc]
+      congr 1
+      exact stdSimplex.sdIso.inv.naturality g
+    have h := (key π _).trans ((congrArg (fun φ ↦ _ ≫ sd.map φ) hx.symm).trans (key f _).symm)
+    refine (ConcreteCategory.congr_hom (NatTrans.congr_app h (op ⦋k⦌)) c).trans ?_
+    rw [NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply,
+      ConcreteCategory.comp_apply, hfc]
+    congr 1
+    exact congrArg (fun φ ↦ φ.app (op ⦋k⦌) y) (stdSimplex.sdIso.app ⦋s.dim⦌).hom_inv_id
+
 variable (X : SSet.{u}) [X.Nonsingular]
 
 /-- The cocone on the subdivided nondegenerate simplices of a nonsingular simplicial set
@@ -248,40 +287,6 @@ lemma sd_map_sdToNerveSubcomplex {n : ℕ} (σ : Δ[n] ⟶ X) :
     (isColimitOfPreserves sd X.isColimitCoconeN').fac (sdToNerveSubcomplexCocone X) s
   rw [hx, sd.map_comp, Category.assoc, hs]
   exact sd_map_stdSimplex_map_comp_sdFaceNerveMap _ _
-
-variable (X) in
-/-- Every simplex of the subdivision of a nonsingular simplicial set is the image of a chain of
-faces of a nondegenerate simplex whose largest face is the whole simplex. -/
-lemma exists_sd_map_yonedaEquiv_symm_eq {k : ℕ} (a : (sd.obj X) _⦋k⦌) :
-    ∃ (s : X.N) (c : (SimplexCategory.sd.obj ⦋s.dim⦌ : SSet.{u}) _⦋k⦌),
-      (∀ a : ULift.{u} (Fin (s.dim + 1)), a ∈ (c.obj (Fin.last k)).finset) ∧
-        (sd.map (yonedaEquiv.symm s.simplex)).app _
-          ((stdSimplex.sdIso.inv.app ⦋s.dim⦌).app _ c) = a := by
-  have ha : a ∈ (⊤ : (sd.obj X).Subcomplex).obj _ := trivial
-  rw [← iSup_range_map_yonedaEquiv_symm_eq_top X sd, Subfunctor.iSup_obj, Set.mem_iUnion] at ha
-  obtain ⟨s, y, rfl⟩ := ha
-  obtain ⟨d, f, _, c, hc, hfc⟩ :=
-    exists_last_eq_univ_and_sd_map_eq ((stdSimplex.sdIso.hom.app ⦋s.dim⦌).app _ y)
-  have := Nonsingular.mono' _ s.nonDegenerate
-  have hx : Mono (yonedaEquiv.symm (yonedaEquiv (stdSimplex.map f ≫
-      yonedaEquiv.symm s.simplex))) := by
-    rw [Equiv.symm_apply_apply]
-    infer_instance
-  refine ⟨N.mk (yonedaEquiv (stdSimplex.map f ≫ yonedaEquiv.symm s.simplex))
-    (mem_nonDegenerate_of_mono _), c, hc, ?_⟩
-  have key : stdSimplex.sdIso.inv.app ⦋d⦌ ≫ sd.map (stdSimplex.map f ≫
-      yonedaEquiv.symm s.simplex) = SimplexCategory.sd.map f ≫
-        stdSimplex.sdIso.inv.app ⦋s.dim⦌ ≫ sd.map (yonedaEquiv.symm s.simplex) := by
-    rw [Functor.map_comp, ← Category.assoc, ← Category.assoc]
-    congr 1
-    exact (stdSimplex.sdIso.inv.naturality f).symm
-  -- The dimension and simplex of `N.mk` are the given ones by definition.
-  change (stdSimplex.sdIso.inv.app ⦋d⦌ ≫ sd.map (yonedaEquiv.symm (yonedaEquiv
-    (stdSimplex.map f ≫ yonedaEquiv.symm s.simplex)))).app (op ⦋k⦌) c = _
-  rw [Equiv.symm_apply_apply, key, NatTrans.comp_app, NatTrans.comp_app,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hfc]
-  congr 1
-  exact congrArg (fun φ ↦ φ.app (op ⦋k⦌) y) (stdSimplex.sdIso.app ⦋s.dim⦌).hom_inv_id
 
 /-- The map to the nerve of subcomplexes on a chain of faces of a simplex. -/
 lemma sdToNerveSubcomplex_app_sd_map {n k : ℕ} (σ : Δ[n] ⟶ X)
