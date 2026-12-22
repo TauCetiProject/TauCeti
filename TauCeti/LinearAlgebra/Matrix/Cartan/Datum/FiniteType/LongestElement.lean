@@ -130,6 +130,11 @@ theorem weightAction_longestElement_root (i : ι) :
 theorem longestElement_mul_self : hD.longestElement * hD.longestElement = 1 :=
   hD.isLongest_longestElement.mul_self
 
+/-- `w₀⁻¹ = w₀`. -/
+@[simp]
+theorem longestElement_inv : hD.longestElement⁻¹ = hD.longestElement :=
+  hD.isLongest_longestElement.inv_eq
+
 /-- `w₀` acts on `X` as an involution. -/
 @[simp]
 theorem weightAction_longestElement_longestElement (x : X) :
@@ -190,12 +195,7 @@ theorem isDominant_neg_weightAction_longestElement_iff {lam : X} :
 theorem neg_weightAction_longestElement_mem_closure_iff {x : X} :
     -D.weightAction hD.longestElement x ∈ AddSubmonoid.closure (range D.root) ↔
       x ∈ AddSubmonoid.closure (range D.root) := by
-  have hcone : AddSubmonoid.closure (range D.root) = posRootCone hD.toRootPairing hD.base := by
-    rw [posRootCone_def]
-    congr 1
-    ext y
-    simp [hD.mem_support_base_iff]
-  rw [hcone, ← hD.weylGroupEquiv_smul, weylGroupEquiv_longestElement,
+  rw [hD.closure_range_root_eq_posRootCone, ← hD.weylGroupEquiv_smul, weylGroupEquiv_longestElement,
     neg_smul_mem_posRootCone_longestElement_iff]
 
 end TauCeti.CartanDatum.IsFiniteType

@@ -112,8 +112,9 @@ theorem coweightEquiv_symm_weylGroupEquiv (w : D.weylGroup) :
     ((hD.weylGroupEquiv w : hD.toRootPairing.Aut).coweightEquiv.symm y)
   rw [LinearEquiv.apply_symm_apply, CartanMatrix.Realisation.toRootPairing_toLinearMap,
     toRealisation_pairing] at h
-  rw [LinearMap.flip_apply, LinearMap.flip_apply, D.pairing_weightAction, ← weylGroupEquiv_smul]
-  -- the action of an automorphism on `X` is by definition its map `weightEquiv`
+  rw [LinearMap.flip_apply, LinearMap.flip_apply, D.pairing_weightAction, ← weylGroupEquiv_smul,
+    Subgroup.smul_def, ← RootPairing.Equiv.weightHom_apply_eq_smul,
+    RootPairing.Equiv.weightHom_apply]
   exact h
 
 /-- The identification of the two Weyl groups preserves the length. -/

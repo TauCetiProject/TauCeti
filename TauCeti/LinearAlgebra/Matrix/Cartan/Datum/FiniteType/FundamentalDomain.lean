@@ -9,16 +9,19 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Weyl
 public import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 
 /-!
-# Dominant weights of a Cartan datum of finite type
+# Dominant weights and the positive cone of a Cartan datum of finite type
 
 For a Cartan datum of finite type, the dominant weights are the dominant chamber of the root
 pairing of the datum, which is a fundamental domain for the action of the Weyl group on the weight
-lattice `X`.
+lattice `X`. The cone `Q⁺` of nonnegative combinations of the simple roots is the positive root cone
+of the root pairing.
 
 ## Main results
 
 * `TauCeti.CartanDatum.IsFiniteType.isDominant_iff_mem_dominantChamber`: the dominant weights are
   the dominant chamber.
+* `TauCeti.CartanDatum.IsFiniteType.closure_range_root_eq_posRootCone`: the cone `Q⁺` spanned by the
+  simple roots is the positive root cone.
 * `TauCeti.CartanDatum.IsFiniteType.existsUnique_isDominant_weightAction`: every orbit of the Weyl
   group in `X` contains exactly one dominant weight.
 
@@ -42,6 +45,15 @@ theorem isDominant_iff_mem_dominantChamber {lam : X} :
   rw [isDominant_iff,
     mem_dominantChamber_iff_forall_equiv _ _ hD.toRealisation.rootPairingBaseEquiv]
   simp [coweight_def]
+
+/-- The cone `Q⁺` of nonnegative combinations of the simple roots of the datum is the positive root
+cone of its root pairing. -/
+theorem closure_range_root_eq_posRootCone :
+    AddSubmonoid.closure (range D.root) = posRootCone hD.toRootPairing hD.base := by
+  rw [posRootCone_def]
+  congr 1
+  ext y
+  simp [hD.mem_support_base_iff]
 
 include hD in
 /-- **Every orbit of the Weyl group in `X` contains exactly one dominant weight.** -/
