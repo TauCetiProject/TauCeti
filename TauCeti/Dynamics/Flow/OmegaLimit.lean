@@ -10,6 +10,7 @@ public import TauCeti.Topology.MapClusterPt
 import Mathlib.Algebra.Order.Group.OrderIso
 import Mathlib.Order.Filter.AtTopBot.Map
 import TauCeti.Dynamics.OmegaLimit
+import TauCeti.Dynamics.Flow.Basic
 
 /-!
 # ω-limit sets of flows and maximal invariant subsets
@@ -62,6 +63,8 @@ which the flow acts by surjections.
 * `Flow.isClosed_setOf_forall_apply_mem`: the maximal invariant subset of a closed set is closed.
 * `Flow.isInvariant_setOf_forall_apply_mem`, `Flow.setOf_forall_apply_mem_subset`: the maximal
   invariant subset of `P` is invariant and contained in `P`.
+* `Flow.setOf_forall_apply_mem_eq_biInter_image_neg`: the maximal invariant subset of a
+  backward-invariant set is the intersection of its backward images over nonnegative times.
 * `Flow.omegaLimit_subset_setOf_forall_apply_mem`: ω-limit sets of sets eventually mapped into a
   closed set `P` lie in the maximal invariant subset of `P`.
 * `Flow.eventually_mapsTo_of_isCompact_of_isOpen`: for compact `P`, such sets are eventually
@@ -159,6 +162,19 @@ theorem isInvariant_setOf_forall_apply_mem : IsInvariant ϕ {x | ∀ t, ϕ t x �
 /-- The maximal invariant subset `{x | ∀ t, ϕ t x ∈ P}` of `P` is contained in `P`. -/
 theorem setOf_forall_apply_mem_subset : {x | ∀ t, ϕ t x ∈ P} ⊆ P :=
   fun x hx ↦ by simpa using hx 0
+
+/-- The maximal invariant subset of a backward-invariant set is the intersection of its
+backward images over all nonnegative times. -/
+theorem setOf_forall_apply_mem_eq_biInter_image_neg
+    {σ X : Type*} [TopologicalSpace σ] [TopologicalSpace X] [AddGroup σ]
+    [Preorder σ] [AddRightMono σ] [IsDirectedOrder σ] (ϕ : Flow σ X) {W : Set X}
+    (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W) :
+    {x | ∀ t : σ, ϕ t x ∈ W} = ⋂ (t : σ) (_ : 0 ≤ t), ϕ (-t) '' W := by
+  ext x
+  simp only [mem_ofPred_eq, Flow.image_eq_preimage_symm, neg_neg, mem_iInter, mem_preimage]
+  refine ⟨fun hx t _ ↦ hx t, fun hx s ↦ ?_⟩
+  obtain ⟨t, ht, hst⟩ := exists_ge_ge (0 : σ) s
+  exact ϕ.apply_mem_of_le_of_apply_mem hW hst (hx t ht)
 
 /-- The ω-limit set, with respect to a translation-invariant filter `f`, of a set whose images
 eventually lie in a closed set `P` is contained in the maximal invariant subset of `P`, the set of
