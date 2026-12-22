@@ -272,13 +272,9 @@ private theorem mem_axisTestSet_of_forall_le (hβ : 0 < β)
     rw [orderAt_taylor, zero_add]
   -- the marks are at most the orders, so that `a` lies in the cosupport
   have hde (i : ι) : (d i : ℕ∞) ≤ (f i).orderAt a := by
-    rcases eq_or_ne ((f i).orderAt a) ⊤ with htop | htop
-    · exact htop ▸ le_top
-    obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp htop
-    have hi := h i
-    rw [← hm, ← Nat.cast_mul, Nat.cast_le] at hi
-    rw [← hm, Nat.cast_le]
-    exact Nat.le_of_mul_le_mul_left (le_trans (Nat.mul_le_mul_right _ (by omega)) hi) hβ
+    refine (ENat.mul_le_mul_left_iff (a := β) (by exact_mod_cast hβ.ne')
+      (ENat.natCast_ne_top β)).mp (le_trans ?_ (h i))
+    exact_mod_cast Nat.mul_le_mul_right (d i) (by omega : β ≤ β + α + 1)
   have hdvd (i : ι) {k : ℕ} (hk : k ≤ β + α + 1) :
       X none ^ (k * d i) ∣ axisBlowupSubst (min k β) (taylor a (f i)) := by
     rcases Nat.eq_zero_or_pos k with rfl | hk0
