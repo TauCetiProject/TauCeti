@@ -25,7 +25,9 @@ gives the underlying integral identity. A repeated vector spans a single line, s
 same identity holds for repeated vectors in every normed space
 (`MeasureTheory.Measure.lawNorm_two_const`). For a law with second absolute moment one the random
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
-(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`).
+(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). A law with nonzero second absolute moment
+has nonzero moments at every positive exponent
+(`MeasureTheory.eLpNorm_id_ne_zero_of_integral_norm_sq_ne_zero`).
 
 The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
 second moment, and no completeness of the target is required.
@@ -45,6 +47,17 @@ namespace MeasureTheory
 
 variable {𝕜 : Type*} [RCLike 𝕜]
   {ι : Type*} [Fintype ι] {ν : Measure 𝕜} [IsProbabilityMeasure ν]
+
+omit [IsProbabilityMeasure ν] in
+/-- A coefficient law with nonzero second absolute moment has a nonzero moment at every positive
+exponent. -/
+theorem eLpNorm_id_ne_zero_of_integral_norm_sq_ne_zero {p : ℝ≥0∞} (hp : p ≠ 0)
+    (hsecond : ∫ z, ‖z‖ ^ 2 ∂ν ≠ 0) : eLpNorm id p ν ≠ 0 := by
+  intro h
+  rw [eLpNorm_eq_zero_iff hp] at h
+  refine hsecond ((integral_congr_ae (g := fun _ ↦ (0 : ℝ)) (h.mono fun z hz ↦ ?_)).trans
+    (integral_zero 𝕜 ℝ))
+  simp [show z = 0 from hz]
 
 /-- **Orthogonality of random sums.** For independent coefficients of a centered law with finite
 second moment, the second moment of a random sum in an inner product space is the second moment
