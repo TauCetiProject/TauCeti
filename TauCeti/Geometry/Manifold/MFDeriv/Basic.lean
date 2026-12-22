@@ -26,6 +26,9 @@ manifold-derivative API and the derivatives of extended charts.
 * `HasMFDerivAt.iterate`: the chain rule for iterates at a fixed point, `d(f^[n])_x = (df_x) ^ n`.
 * `TauCeti.mdifferentiableAt_iterate`: if `f` is differentiable at the first `n` points of the
   orbit of `x`, then `f^[n]` is differentiable at `x`.
+* `MDifferentiable.iterate`: every iterate of a differentiable self-map is differentiable.
+* `MDifferentiable.mfderiv_iterate_succ_apply`: the chain rule for iterates of a differentiable
+  self-map, `d(f^[n + 1])_x v = d(f^[n])_(f x) (df_x v)`.
 * `TauCeti.surjective_mfderiv_id`: the identity map has surjective differential.
 * `MDifferentiableOn.eventually_mdifferentiableAt`: a map differentiable on a neighbourhood of
   `x` is differentiable at every point near `x`.
@@ -117,6 +120,18 @@ theorem mdifferentiableAt_iterate {f : M → M} {n : ℕ}
   | succ n ih =>
     rw [Function.iterate_succ']
     exact (hf n n.lt_succ_self).comp x (ih fun m hm ↦ hf m (hm.trans n.lt_succ_self))
+
+/-- Every iterate of a differentiable self-map of a manifold is differentiable. -/
+protected theorem _root_.MDifferentiable.iterate {f : M → M} (hf : MDifferentiable I I f) (n : ℕ) :
+    MDifferentiable I I f^[n] := fun _ ↦ mdifferentiableAt_iterate fun _ _ ↦ hf _
+
+/-- **The chain rule for iterates.** For a differentiable map `f`, the differential of
+`f^[n + 1] = f^[n] ∘ f` at `x` is the differential of `f^[n]` at `f x` after that of `f` at `x`. -/
+theorem _root_.MDifferentiable.mfderiv_iterate_succ_apply {f : M → M} (hf : MDifferentiable I I f)
+    (n : ℕ) (x : M) (v : TangentSpace I x) :
+    mfderiv I I f^[n + 1] x v = mfderiv I I f^[n] (f x) (mfderiv I I f x v) := by
+  rw [Function.iterate_succ]
+  exact mfderiv_comp_apply x (hf.iterate n (f x)) (hf x) v
 
 /-- The identity map of a manifold has surjective differential at every point. -/
 theorem surjective_mfderiv_id : Function.Surjective (mfderiv I I (@id M) x) := by
