@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.JonesWenzl
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Basic
+import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.RepresentationTheory.NormDeformation.Basic
 
 /-!
@@ -159,9 +160,9 @@ theorem spinRep_one_jonesWenzl (hn : IsUnit (n.factorial : R)) :
     calc ρ (jonesWenzl δ n) * S =
           Ring.inverse (n.factorial : R) • ∑ σ, ρ (jonesWenzl δ n) * spinPerm R n σ := by
           rw [hS, mul_smul_comm, Finset.mul_sum]
-      _ = Ring.inverse (n.factorial : R) • (n.factorial : R) • ρ (jonesWenzl δ n) := by
-          simp [h, Fintype.card_perm, Nat.cast_smul_eq_nsmul]
-      _ = ρ (jonesWenzl δ n) := by rw [smul_smul, Ring.inverse_mul_cancel _ hn, one_smul]
+      _ = Ring.inverse (n.factorial : R) • n.factorial • ρ (jonesWenzl δ n) := by
+          simp [h, Fintype.card_perm]
+      _ = ρ (jonesWenzl δ n) := inverse_factorial_smul_factorial_nsmul hn _
   -- The symmetrizer is killed by the generators, so it absorbs elements up to their augmentation.
   have he (i : Fin (n - 1)) : ρ (e δ i) * S = 0 := by
     rw [hρ, spinRep_one_e, hS, mul_smul_comm, sub_mul, one_mul, mul_sum_monoidHom, sub_self,
