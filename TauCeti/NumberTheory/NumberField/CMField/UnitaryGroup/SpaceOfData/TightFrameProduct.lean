@@ -295,10 +295,8 @@ theorem IsResolutionProduct.jetSeries_translate [DecidableEq (InfinitePlace E)]
           (-(W.frameMatrix n b w *ᵥ W.realImage γ) i) (f i)) 0).subst
         (∑ p, (c * W.frameMatrix n b w i p) • MvPowerSeries.X p) := by
   have hmem : W.dataHeisenbergRep 1 (W.finVec (W.finImage γ)) F ∈ W.finitePart 1 := by
-    have h := W.finHeisenbergOp_mem_finitePart 1 (W.finImage γ) hF.mem_finitePart
-    rw [finHeisenbergOp_apply] at h
-    simpa [Circle.coe_ne_zero] using (W.finitePart 1).smul_mem
-      ((W.semichar (W.finImage γ) : ℂ)⁻¹) h
+    rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
+    exact (W.finitePart 1).smul_mem _ (W.finHeisenbergOp_mem_finitePart 1 _ hF.mem_finitePart)
   refine W.jetSeries_eq_prod_of_entireTheta_smul θ
     (W.projReal_eq_self_of_mem_finitePart 1 hmem)
     (fun i ↦ (AppellHumbertData.differentiable_twistedTranslate _
