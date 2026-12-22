@@ -49,7 +49,7 @@ every element of `G` is a product `k₁ * [exp (t Y_v)] * k₂` with `k₁, k₂
   `TauCeti.Matrix.indefiniteUnitaryGroup.ballHomeomorph_ballSection`: `w ↦ g_w` is continuous and
   `g_w · 0 = w`.
 * `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_eq_mul_boost_mul` and
-  `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.norm_ballHomeomorph_zero_eq_tanh_abs`: the
+  `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.norm_ballHomeomorph_origin_eq_tanh_abs`: the
   Cartan decomposition of `PU(1, q)` and its parameter.
 
 ## References
@@ -375,7 +375,7 @@ theorem exists_eq_mul_boost_mul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1)
 
 /-- **The parameter of the Cartan decomposition of `PU(1, q)`**: if `γ = k₁ * [exp (t Y_v)] * k₂`
 with `k₁, k₂ ∈ K`, then `tanh |t| = ‖γ · 0‖`. In particular `|t|` is determined by `γ`. -/
-theorem norm_ballHomeomorph_zero_eq_tanh_abs {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1)
+theorem norm_ballHomeomorph_origin_eq_tanh_abs {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1)
     {k₁ k₂ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜} (hk₁ : k₁ ∈ originStabilizer 𝕜 q)
     (hk₂ : k₂ ∈ originStabilizer 𝕜 q) (t : ℝ) :
     ‖(ballHomeomorph 𝕜 q

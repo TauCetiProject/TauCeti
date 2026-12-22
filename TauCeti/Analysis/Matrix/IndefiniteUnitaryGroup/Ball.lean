@@ -667,20 +667,6 @@ theorem ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q �
   ext i
   simp [ballMapDenom_def, mulVec, dotProduct, Fintype.sum_sum_type, div_eq_inv_mul]
 
-/-- The block-diagonal element `diag(a, D)` of `U(1, q)` acts on the ball by norm-preserving
-maps. -/
-theorem norm_ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q 𝕜)
-    (w : EuclideanSpace 𝕜 q) :
-    ‖ballMap (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = ‖w‖ := by
-  have hd : ‖ballMapDenom (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = 1 := by
-    have h' : ‖(x.1 : Matrix (Fin 1) (Fin 1) 𝕜) 0 0‖ = 1 :=
-      CStarRing.norm_of_mem_unitary (UnitaryGroup.apply_zero_zero_mem_unitary x.1)
-    simpa [ballMapDenom_def, mulVec, dotProduct, Fintype.sum_sum_type] using h'
-  have h := one_sub_norm_ballMap_sq (fromBlocksHom (Fin 1) q 𝕜 x).property
-    (norm_ne_zero_iff.1 (hd.trans_ne one_ne_zero))
-  rw [hd, one_pow, div_one, sub_right_inj] at h
-  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
-
 /-- **Unitary maps are fractional linear maps.** A unitary linear map `L` of `EuclideanSpace 𝕜 q`
 is the fractional linear map of the block-diagonal element `diag(1, A)` of `U(1, q)`, where `A` is
 the unitary matrix of `L`. -/
@@ -711,6 +697,16 @@ theorem ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv
   rw [ballMap_fromBlocksHom]
   ext i
   simp [L]
+
+/-- The block-diagonal element `diag(a, D)` of `U(1, q)` acts on the ball by norm-preserving
+maps. -/
+theorem norm_ballMap_fromBlocksHom (x : unitaryGroup (Fin 1) 𝕜 × unitaryGroup q 𝕜)
+    (w : EuclideanSpace 𝕜 q) :
+    ‖ballMap (fromBlocksHom (Fin 1) q 𝕜 x : GL (Fin 1 ⊕ q) 𝕜) w‖ = ‖w‖ := by
+  obtain ⟨L, hL⟩ :=
+    ballMap_zero_eq_zero_iff_exists_linearIsometryEquiv.1 (ballMap_zero_eq_zero_iff.2 ⟨x, rfl⟩)
+  rw [hL]
+  exact L.norm_map w
 
 /-- **The stabilizer of the origin is transitive on spheres**: for `‖b‖ = ‖b'‖` there is an element
 of `U(1, q)` fixing the origin and sending `b` to `b'`. -/
