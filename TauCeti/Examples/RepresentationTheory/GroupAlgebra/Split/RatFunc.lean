@@ -13,14 +13,14 @@ import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
-# `𝔽₂(T)` does not split `C₃`
+# Splitting of `C₃` and `S₃` by rational function fields in characteristic `2`
 
 A field in which `3` is invertible and which splits `C₃` contains a primitive cube root of unity
 (`TauCeti.exists_isPrimitiveRoot_exponent_of_scalarSchur`). The rational function field
 `𝔽₂(T)` contains none: a root of `X² + X + 1` would be algebraic over `𝔽₂`, hence a constant
 (`TauCeti.algebraicClosure_ratFunc`), and `X² + X + 1` has no root in `𝔽₂`. So the infinite field
 `𝔽₂(T)` does not split `C₃`, although its extension `𝔽₄(T)` does: splitting passes up to
-extensions, not down to subfields.
+extensions (`TauCeti.SplitWedderburnAlgebraPresentation.baseChange`), not down to subfields.
 
 In the other direction, if `K` has characteristic `2` and a primitive cube root of unity, for
 instance `K = 𝔽₄`, then the infinite field `K(T)` splits both `C₃` and the symmetric group `S₃`
@@ -81,9 +81,7 @@ private theorem scalarSchur_ratFunc_of_card_dvd_six {G : Type*} [Group G] [Finit
     Module.finrank (RatFunc K) (V ⟶ V) = 1 := by
   have hinj := (algebraMap K (RatFunc K)).injective
   have : CharP (RatFunc K) 2 := charP_of_injective_algebraMap hinj 2
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K 3
-  have : HasEnoughRootsOfUnity (RatFunc K) 3 :=
-    ⟨⟨_, hζ.map_of_injective hinj⟩, rootsOfUnity.isCyclic (RatFunc K) 3⟩
+  have : HasEnoughRootsOfUnity (RatFunc K) 3 := .of_injective hinj
   refine scalarSchur_of_hasEnoughRootsOfUnity (m := 3) 2 (fun g hg ↦ ?_) V hV
   exact hg.symm.dvd_of_dvd_mul_left ((orderOf_dvd_natCard g).trans hG : orderOf g ∣ 2 * 3)
 

@@ -9,14 +9,17 @@ public import Mathlib.RepresentationTheory.FDRep
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
+-- `MonoidAlgebra.quotientJacobsonBaseChangeEquiv` and
+-- `TauCeti.SplitWedderburnAlgebraPresentation.baseChange` appear in the exposed body of
+-- `TauCeti.SplitWedderburnAlgebraPresentation.quotientJacobsonBaseChange`.
+public import TauCeti.RepresentationTheory.BaseChange.Radical
+public import TauCeti.RingTheory.Semisimple.Wedderburn.Split
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.RepresentationTheory.AsModule
-import TauCeti.RepresentationTheory.BaseChange.Radical
-import TauCeti.RepresentationTheory.GroupAlgebra.Split.FiniteField
-import TauCeti.RepresentationTheory.Simple.Basic
-import TauCeti.RingTheory.Semisimple.Wedderburn.Split
+import TauCeti.RepresentationTheory.BrauerCharacter.FiniteFieldSplitting
+import TauCeti.RepresentationTheory.GroupAlgebra.Split
 
 /-!
 # Fields of characteristic `p` with enough roots of unity split finite groups
@@ -30,8 +33,11 @@ of unity `ζ`, and `G` a finite group in which the order of every `p`-regular el
 The proof descends to the subfield `k₀ = 𝔽_p(ζ)` of `k`. It is finite, because `ζ` is algebraic
 over the prime field, so the finite-field splitting theorem
 (`TauCeti.finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity`) makes `k₀[G] ⧸ rad k₀[G]` a
-product of matrix algebras over `k₀`. As `k₀` is perfect, `k[G] ⧸ rad k[G]` is the scalar extension
-of this quotient (`MonoidAlgebra.quotientJacobsonBaseChangeEquiv`), hence a product of matrix
+product of matrix algebras over `k₀`. Over a perfect field `k₀`, a split presentation of
+`k₀[G] ⧸ rad k₀[G]` passes to every extension `L` of `k₀`
+(`TauCeti.SplitWedderburnAlgebraPresentation.quotientJacobsonBaseChange`), because
+`L[G] ⧸ rad L[G]` is the scalar extension of `k₀[G] ⧸ rad k₀[G]`
+(`MonoidAlgebra.quotientJacobsonBaseChangeEquiv`). Taking `L = k` gives a product of matrix
 algebras over `k`.
 
 The root of unity is needed: `𝔽₂(T)` does not split the cyclic group of order `3`, although its
@@ -39,6 +45,8 @@ extension `𝔽₄(T)` does.
 
 ## Main results
 
+* `TauCeti.SplitWedderburnAlgebraPresentation.quotientJacobsonBaseChange`: a split presentation
+  of `k₀[G] ⧸ rad k₀[G]` over a perfect field `k₀` extends to every field extension of `k₀`.
 * `TauCeti.nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_hasEnoughRootsOfUnity`:
   `k[G] ⧸ rad k[G]` is a product of matrix algebras over `k`.
 * `TauCeti.finrank_moduleEnd_eq_one_of_hasEnoughRootsOfUnity`: every simple `k[G]`-module has a
@@ -60,6 +68,47 @@ public section
 
 open scoped MonoidAlgebra IntermediateField
 
+namespace TauCeti.SplitWedderburnAlgebraPresentation
+
+variable {k₀ G : Type*} [Field k₀] [PerfectField k₀] [Monoid G] [Finite G] (L : Type*) [Field L]
+  [Algebra k₀ L]
+
+/-- **Splitting of the radical quotient passes up from a perfect field.** For a perfect field
+`k₀`, a field extension `L` of `k₀` and a finite monoid `G`, a split presentation
+`k₀[G] ⧸ rad k₀[G] ≃ ∏ᵢ Mₙᵢ(k₀)` gives the split presentation
+`L[G] ⧸ rad L[G] ≃ ∏ᵢ Mₙᵢ(L)`, with the same blocks, through the scalar extension of the radical
+quotient (`MonoidAlgebra.quotientJacobsonBaseChangeEquiv`) and of the split presentation
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange`). -/
+@[expose] noncomputable def quotientJacobsonBaseChange
+    (P : SplitWedderburnAlgebraPresentation k₀ (k₀[G] ⧸ Ring.jacobson k₀[G])) :
+    SplitWedderburnAlgebraPresentation L (L[G] ⧸ Ring.jacobson L[G]) where
+  blockCount := P.blockCount
+  degree := P.degree
+  equiv := MonoidAlgebra.quotientJacobsonBaseChangeEquiv.trans (P.baseChange L).equiv
+
+variable (P : SplitWedderburnAlgebraPresentation k₀ (k₀[G] ⧸ Ring.jacobson k₀[G]))
+
+/-- The extended presentation has the same number of blocks. -/
+@[simp]
+theorem quotientJacobsonBaseChange_blockCount :
+    (P.quotientJacobsonBaseChange L).blockCount = P.blockCount :=
+  (rfl)
+
+/-- The extended presentation has the same block degrees. -/
+@[simp]
+theorem quotientJacobsonBaseChange_degree :
+    (P.quotientJacobsonBaseChange L).degree = P.degree :=
+  (rfl)
+
+/-- The extended presentation is the base change of `P` after the scalar extension of the radical
+quotient. -/
+theorem quotientJacobsonBaseChange_equiv_apply (x : L[G] ⧸ Ring.jacobson L[G]) :
+    (P.quotientJacobsonBaseChange L).equiv x =
+      (P.baseChange L).equiv (MonoidAlgebra.quotientJacobsonBaseChangeEquiv x) :=
+  (rfl)
+
+end TauCeti.SplitWedderburnAlgebraPresentation
+
 namespace TauCeti
 
 variable {k G : Type*} [Field k] [Group G] [Finite G] {m : ℕ} [NeZero m]
@@ -77,7 +126,7 @@ theorem nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_hasEnou
   -- The finite subfield `k₀ = 𝔽_p(ζ)`.
   let k₀ := (ZMod p)⟮ζ⟯
   have : FiniteDimensional (ZMod p) k₀ :=
-    IntermediateField.adjoin.finiteDimensional 
+    IntermediateField.adjoin.finiteDimensional
       (.of_pow (NeZero.pos m) (hζ.pow_eq_one ▸ isIntegral_one))
   have : Finite k₀ := Module.finite_of_finite (ZMod p)
   have : CharP k₀ p := charP_of_injective_algebraMap (algebraMap (ZMod p) k₀).injective p
@@ -85,13 +134,10 @@ theorem nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_hasEnou
     IsPrimitiveRoot.of_map_of_injective (f := algebraMap k₀ k)
       (by simpa using hζ) (algebraMap k₀ k).injective
   have : HasEnoughRootsOfUnity k₀ m := ⟨⟨_, hζ₀⟩, rootsOfUnity.isCyclic k₀ m⟩
-  obtain ⟨P⟩ :=
-    nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_finite_of_hasEnoughRootsOfUnity
-      (k := k₀) p hdvd
-  let P' := P.baseChange k
-  exact ⟨{ blockCount := P'.blockCount
-           degree := P'.degree
-           equiv := (MonoidAlgebra.quotientJacobsonBaseChangeEquiv (k := k₀)).trans P'.equiv }⟩
+  obtain ⟨P⟩ := nonempty_splitWedderburnAlgebraPresentation_quotient_jacobson_of_scalarSchur
+    (k := k₀) (G := G) <| scalarSchur_of_finrank_end_eq_one fun _ _ _ _ _ _ ↦
+      finrank_end_eq_one_of_finite_of_hasEnoughRootsOfUnity p hdvd
+  exact ⟨P.quotientJacobsonBaseChange k⟩
 
 /-- **Fields of characteristic `p` with enough roots of unity are splitting fields.** Let `k` be a
 field of characteristic `p` containing a primitive `m`-th root of unity, and `G` a finite group in
@@ -118,6 +164,8 @@ theorem finrank_moduleEnd_eq_one_of_hasEnoughRootsOfUnity_of_injective (p : ℕ)
     (φ : H →* G) (hφ : Function.Injective φ) (M : Type*) [AddCommGroup M] [Module k[H] M]
     [Module k M] [IsScalarTower k k[H] M] [IsSimpleModule k[H] M] :
     Module.finrank k (Module.End k[H] M) = 1 :=
+  -- The `p`-regular elements of `H` map to `p`-regular elements of `G` of the same order, so the
+  -- divisibility hypothesis descends along `φ`.
   finrank_moduleEnd_eq_one_of_hasEnoughRootsOfUnity (m := m) p (fun h hh ↦ by
     have e : orderOf (φ h) = orderOf h := orderOf_injective φ hφ h
     exact e ▸ hdvd (φ h) (e ▸ hh)) M
@@ -128,12 +176,9 @@ scalar-Schur form: every simple finite-dimensional representation of `G` over `k
 one-dimensional endomorphism space. -/
 theorem scalarSchur_of_hasEnoughRootsOfUnity (p : ℕ) [Fact p.Prime] [CharP k p]
     [HasEnoughRootsOfUnity k m] (hdvd : ∀ g : G, p.Coprime (orderOf g) → orderOf g ∣ m)
-    (V : FDRep k G) (_ : Simple V) : Module.finrank k (V ⟶ V) = 1 := by
-  have : IsSimpleModule k[G] (Representation.asModule V.ρ) :=
-    (Representation.irreducible_iff_isSimpleModule_asModule V.ρ).1
-      ((FDRep.simple_iff_isIrreducible V).1 inferInstance)
-  rw [FDRep.finrank_end_eq_finrank_moduleEnd]
-  exact finrank_moduleEnd_eq_one_of_hasEnoughRootsOfUnity p hdvd _
+    (V : FDRep k G) (hV : Simple V) : Module.finrank k (V ⟶ V) = 1 :=
+  scalarSchur_of_finrank_end_eq_one
+    (fun M _ _ _ _ _ ↦ finrank_moduleEnd_eq_one_of_hasEnoughRootsOfUnity p hdvd M) V hV
 
 end TauCeti
 

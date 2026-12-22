@@ -7,14 +7,18 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.TensorProduct.Basic
+-- `Algebra.TensorProduct.piRight` and `TauCeti.Algebra.matrixBaseChangeAlgEquiv` appear in the
+-- exposed body of `TauCeti.SplitWedderburnAlgebraPresentation.baseChange`.
+public import Mathlib.RingTheory.TensorProduct.Pi
+public import TauCeti.Algebra.Matrix.BaseChange
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
 import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.RingTheory.MatrixAlgebra
-import Mathlib.RingTheory.TensorProduct.Pi
 import Mathlib.RingTheory.Jacobson.Semiprimary
 import Mathlib.RingTheory.SimpleRing.Matrix
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
+import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleRing.Pi
 import TauCeti.RingTheory.Semisimple.IsotypicEnd
 import TauCeti.RingTheory.Semisimple.MatrixDivisionRing
@@ -156,20 +160,49 @@ variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
 
 /-- **Splitting passes to field extensions.** A split presentation `A ≃ ∏ᵢ Mₙᵢ(k)` of a
 `k`-algebra gives the split presentation `L ⊗[k] A ≃ ∏ᵢ Mₙᵢ(L)` of its scalar extension to a
-field `L` over `k`, with the same number of blocks and the same degrees. -/
-noncomputable def baseChange (L : Type*) [Field L] [Algebra k L]
+field `L` over `k`, with the same number of blocks and the same degrees
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_blockCount`,
+`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_degree`); each block is extended entrywise
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_equiv_tmul`).
+
+The body is exposed so that the block count and degrees of the base change are definitionally
+those of `P` in every module: the dependent fields `degree` and `equiv` are indexed by
+`Fin blockCount`, so stating `baseChange_degree`, or reusing `P.degree` for a presentation built
+from `P.baseChange L`, needs this definitional equality. -/
+@[expose] noncomputable def baseChange (L : Type*) [Field L] [Algebra k L]
     (P : SplitWedderburnAlgebraPresentation k A) :
     SplitWedderburnAlgebraPresentation L (L ⊗[k] A) where
   blockCount := P.blockCount
   degree := P.degree
   equiv := (Algebra.TensorProduct.congr AlgEquiv.refl P.equiv).trans <|
     (Algebra.TensorProduct.piRight k L L _).trans <| AlgEquiv.piCongrRight fun i ↦
-      AlgEquiv.ofCommutes (matrixEquivTensor (Fin (P.degree i)) k L).symm.toRingEquiv
-        fun r ↦ by
-          change (matrixEquivTensor (Fin (P.degree i)) k L).symm (r ⊗ₜ 1) = _
-          rw [matrixEquivTensor_apply_symm]
-          ext a b
-          by_cases h : a = b <;> simp [Matrix.algebraMap_matrix_apply, h]
+      TauCeti.Algebra.matrixBaseChangeAlgEquiv k L (Fin (P.degree i))
+
+section BaseChange
+
+variable (L : Type*) [Field L] [Algebra k L] (P : SplitWedderburnAlgebraPresentation k A)
+
+/-- The base change has the same number of blocks. -/
+@[simp]
+theorem baseChange_blockCount : (P.baseChange L).blockCount = P.blockCount :=
+  (rfl)
+
+/-- The base change has the same block degrees. -/
+@[simp]
+theorem baseChange_degree : (P.baseChange L).degree = P.degree :=
+  (rfl)
+
+/-- The base change extends each block entrywise: `l ⊗ a` goes to `l` times the image of the
+`i`-th block of `a` under `k → L`. -/
+@[simp]
+theorem baseChange_equiv_tmul (l : L) (a : A) (i : Fin P.blockCount) :
+    (P.baseChange L).equiv (l ⊗ₜ a) i = l • (P.equiv a i).map (algebraMap k L) := by
+  -- The first two steps of `baseChange` send `l ⊗ₜ a` to `fun i ↦ l ⊗ₜ P.equiv a i` by
+  -- definition; `rw` cannot see through them, since the coercion of `(P.baseChange L).equiv` is
+  -- typed by the block count of `P.baseChange L` rather than that of `P`.
+  exact TauCeti.Algebra.matrixBaseChangeAlgEquiv_tmul k L _ l (P.equiv a i)
+
+end BaseChange
 
 /-- **Simple modules of an algebra whose radical quotient is split.** If the quotient of `A` by
 its Jacobson radical is a product of matrix algebras over `k`, then every simple `A`-module has a
@@ -177,35 +210,23 @@ one-dimensional space of `A`-linear endomorphisms. -/
 theorem finrank_end_eq_one (P : SplitWedderburnAlgebraPresentation k (A ⧸ Ring.jacobson A))
     (M : Type*) [AddCommGroup M] [Module A M] [Module k M] [IsScalarTower k A M]
     [IsSimpleModule A M] : Module.finrank k (Module.End A M) = 1 := by
-  -- The radical acts as zero on `M`, so `M` is a module over the quotient.
-  have hM : Module.IsTorsionBySet A M (Ring.jacobson A : Set A) := fun m a ↦ by
-    have h := Ring.jacobson_smul_top_le (R := A) (M := M)
-      (Submodule.smul_mem_smul a.property (Submodule.mem_top (x := m)))
-    rwa [IsSimpleModule.jacobson_eq_bot, Submodule.mem_bot] at h
+  -- The radical acts as zero on `M`, so `M` is a simple module over the quotient.
+  have hM : Module.IsTorsionBySet A M (Ring.jacobson A : Set A) :=
+    (Module.isTorsionBySet_iff_subset_annihilator A M).2
+      (IsSemisimpleModule.jacobson_le_annihilator A M)
   let _ : Module (A ⧸ Ring.jacobson A) M := hM.module
-  have hsmul (a : A) (m : M) : Ideal.Quotient.mk (Ring.jacobson A) a • m = a • m := rfl
   have : IsScalarTower k (A ⧸ Ring.jacobson A) M := hM.isScalarTower
-  have : RingHomSurjective (Ideal.Quotient.mk (Ring.jacobson A)) := ⟨Ideal.Quotient.mk_surjective⟩
-  let l : M →ₛₗ[Ideal.Quotient.mk (Ring.jacobson A)] M :=
-    { AddMonoidHom.id M with map_smul' := fun a m ↦ (hsmul a m).symm }
   have : IsSimpleModule (A ⧸ Ring.jacobson A) M :=
-    (l.isSimpleModule_iff_of_bijective Function.bijective_id).1 inferInstance
+    isSimpleModule_iff_of_isScalarTower_quotient (I := Ring.jacobson A) |>.1 inferInstance
   have : IsSemisimpleRing (A ⧸ Ring.jacobson A) := P.equiv.symm.toRingEquiv.isSemisimpleRing
   obtain ⟨S, ⟨e⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule
     (A ⧸ Ring.jacobson A) M
   have : IsSimpleModule (A ⧸ Ring.jacobson A) S := .congr e.symm
   -- `A`-linear endomorphisms and endomorphisms over the quotient agree.
   let E : Module.End A M ≃ₗ[k] Module.End (A ⧸ Ring.jacobson A) M :=
-    { toFun f := { f.toAddMonoidHom with
-        map_smul' x m := by
-          obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-          exact f.map_smul a m }
-      invFun f := { f.toAddMonoidHom with
-        map_smul' a m := f.map_smul (Ideal.Quotient.mk (Ring.jacobson A) a) m }
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl }
+    { (Ring.jacobson A).linearMapEquivLinearMapQuotient M M with
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
   rw [E.finrank_eq, (e.conjAlgEquiv k).toLinearEquiv.finrank_eq]
   exact (IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_iff_finrank_end_eq_one
     k (A ⧸ Ring.jacobson A)).mp ⟨P⟩ S inferInstance
