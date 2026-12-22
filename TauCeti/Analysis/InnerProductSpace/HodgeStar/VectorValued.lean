@@ -362,12 +362,8 @@ theorem vectorFormHodgeStar_vectorFormHodgeStar (hkl : k + l = finrank ℝ E)
     (hlk : l + k = finrank ℝ E) (F : ⋀[ℝ]^k E →ₗ[ℝ] V) :
     o.vectorFormHodgeStar hlk (o.vectorFormHodgeStar hkl F) = (-1 : ℝ) ^ (k * l) • F := by
   refine LinearMap.ext fun x ↦ ?_
-  -- `⋆⁻¹ ⋆⁻¹ x = (-1) ^ (k l) x`, since `⋆⋆` is multiplication by the sign `(-1) ^ (k l)`.
-  have hx : (o.hodgeStar hkl).symm ((o.hodgeStar hlk).symm x) = (-1 : ℝ) ^ (k * l) • x := by
-    rw [LinearEquiv.symm_apply_eq, LinearEquiv.symm_apply_eq, map_smul, map_smul,
-      o.hodgeStar_hodgeStar hkl hlk, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow,
-      one_smul]
-  rw [vectorFormHodgeStar_apply, vectorFormHodgeStar_apply, hx, map_smul, LinearMap.smul_apply]
+  rw [vectorFormHodgeStar_apply, vectorFormHodgeStar_apply, o.hodgeStar_symm_apply hlk hkl,
+    map_smul, LinearEquiv.symm_apply_apply, map_smul, mul_comm l k, LinearMap.smul_apply]
 
 /-- **The Hodge star preserves the pairing** of vector-valued forms. -/
 @[simp]
