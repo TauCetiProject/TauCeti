@@ -58,7 +58,8 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
   `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum_right`: `⟨ϱ x e, v⟩ = v x` and
   `⟨v, ϱ x e⟩ = conj (v x)`.
 * `TauCeti.ReproducingModel.map_eq_integral`, `TauCeti.ReproducingModel.hom_ext`,
-  `TauCeti.ReproducingModel.integrated_eq_smul`, `TauCeti.ReproducingModel.exists_lift`:
+  `TauCeti.ReproducingModel.integrated_eq_smul`, `TauCeti.ReproducingModel.exists_eq_integral_smul`,
+  `TauCeti.ReproducingModel.exists_lift`:
   superposition.
 * `TauCeti.ReproducingModel.eq_smul_one_of_commute`,
   `TauCeti.ReproducingModel.integral_form_eq_mul_innerSL`,
@@ -666,22 +667,30 @@ theorem eq_smul_one_of_commute (T : ReproducingModel β μ e →L[ℂ] Reproduci
         map_integrated_of_intertwines _ T v vacuum fun y f ↦ DFunLike.congr_fun (hT y).eq f
     _ = T vacuum 0 • v := integrated_eq_smul v (T vacuum)
 
+omit [μ.IsAddLeftInvariant] in
+/-- *Superposition*: for a bounded continuous map `K : W → X` the vectors `v y • K y` are
+integrable, and `v ↦ ∫ v y • K y dμ(y)` is a bounded linear map out of the model. -/
+theorem exists_eq_integral_smul {K : W → X} (hK : Continuous K) {C : ℝ} (hC : ∀ y, ‖K y‖ ≤ C) :
+    ∃ L : ReproducingModel β μ e →L[ℂ] X, ∀ v,
+      Integrable (fun y ↦ v y • K y) μ ∧ L v = ∫ y, v y • K y ∂μ := by
+  have h_int (v : ReproducingModel β μ e) : Integrable (fun y ↦ v y • K y) μ :=
+    v.integrable.smul_bdd C hK.aestronglyMeasurable (.of_forall hC)
+  obtain ⟨L, hL⟩ := ContinuousLinearMap.exists_apply_eq_integral
+    (F := fun y ↦ (evalCLM (β := β) (μ := μ) (e := e) y).smulRight (K y)) (μ := μ)
+    fun v ↦ by simpa using h_int v
+  exact ⟨L, fun v ↦ ⟨h_int v, by simp [hL]⟩⟩
+
 /-- *Superposition*: a bounded continuous map `K : W → X` defines a bounded linear map `L` out of
 the model that behaves as if it sent `ϱ y e` to `K y`: if bounded maps `A` on `X` and `B` on the
-model satisfy `A (K y) = B (ϱ y e)` for every `y`, then `A ∘ L = B`. (In the proof,
-`L v = ∫ v y • K y dμ(y)`.) -/
+model satisfy `A (K y) = B (ϱ y e)` for every `y`, then `A ∘ L = B`. The map is the one of
+`TauCeti.ReproducingModel.exists_eq_integral_smul`. -/
 theorem exists_lift {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
     {K : W → X} (hK : Continuous K) {C : ℝ} (hC : ∀ y, ‖K y‖ ≤ C) :
     ∃ L : ReproducingModel β μ e →L[ℂ] X, ∀ (A : X →L[ℂ] Y) (B : ReproducingModel β μ e →L[ℂ] Y),
       (∀ y, A (K y) = B (heisenbergRep y vacuum)) → ∀ v, A (L v) = B v := by
-  have h_int (v : ReproducingModel β μ e) :
-      Integrable (fun y ↦ (evalCLM y).smulRight (K y) v) μ := by
-    refine (v.integrable.smul_bdd C hK.aestronglyMeasurable (.of_forall hC)).congr
-      (.of_forall fun y ↦ ?_)
-    simp
-  obtain ⟨L, hL⟩ := ContinuousLinearMap.exists_apply_eq_integral h_int
+  obtain ⟨L, hL⟩ := exists_eq_integral_smul (β := β) (μ := μ) (e := e) hK hC
   refine ⟨L, fun A B hAB v ↦ ?_⟩
-  rw [hL, ← A.integral_comp_comm (h_int v), map_eq_integral v B]
+  rw [(hL v).2, ← A.integral_comp_comm (hL v).1, map_eq_integral v B]
   refine integral_congr_ae (.of_forall fun y ↦ ?_)
   simp [hAB]
 
