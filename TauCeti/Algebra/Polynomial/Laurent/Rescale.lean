@@ -55,6 +55,6 @@ substitution `T ↦ -T`. -/
 theorem map_rescale_neg_one_of_map_T_eq_neg {A : Type*} [Ring A] {φ ψ : ℤ[T;T⁻¹] →+* A}
     (h : φ (T 1) = -ψ (T 1)) (a : ℤ[T;T⁻¹]) : φ a = ψ (rescale ℤ (-1) a) :=
   algHom_rescale_of_map_T_eq_smul (φ := φ.toIntAlgHom) (ψ := ψ.toIntAlgHom) (c := -1)
-    (by simpa using h) a
+    (by rw [Units.val_neg, Units.val_one, neg_one_smul]; exact h) a
 
 end LaurentPolynomial
