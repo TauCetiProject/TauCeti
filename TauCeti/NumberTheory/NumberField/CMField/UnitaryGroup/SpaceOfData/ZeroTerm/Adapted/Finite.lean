@@ -139,14 +139,12 @@ theorem IsAdapted.exists_apply_zero_dataHeisenbergRep_realIntegrated_eq
     fun f ↦ ?_⟩
   have hu : Fock.weilRep _ x (Fock.weilRep _ x⁻¹
       (ReproducingModel.heisenbergRep (W.realCoord.symm y.1) v)) =
-        ReproducingModel.heisenbergRep (W.realCoord.symm y.1) v :=
-    DFunLike.congr_fun (show Fock.weilRep _ x * Fock.weilRep _ x⁻¹ = 1 by
-      rw [← map_mul, mul_inv_cancel, map_one]) _
+        ReproducingModel.heisenbergRep (W.realCoord.symm y.1) v := by
+    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
   rw [W.finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal h₄ h₇, ← hL,
     dataWeilRep_realIntegrated, hu, map_inv (adelicUnitaryGroup.ofFinite E s),
     dataWeilRep_dataWeilRep_inv, dataHeisenbergRep_realIntegrated]
 
-include h₄ h₇ in
 /-- **Translation along the frame.** For `T` with the mixed law of `D`, the finite zero term
 carries the finite translation by `ι w + k b` on `V` to the translation by `w` on `V₀`:
 `Z_f(ϱ_f(F_f(0, w, b)) f) = ϱ_f(w) Z_f f`, where `F_f(0, w, b)` is the finite frame vector of
@@ -155,14 +153,13 @@ theorem IsMixedLaw.finZeroTerm_finHeisenbergOp_finFrameVector (hT : D.IsMixedLaw
     (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
     W.finZeroTerm T g (W.finHeisenbergOp s (D.finFrameVector 1 1 0 w b) f) =
       W.finHeisenbergOp s₀ w (W.finZeroTerm T g f) := by
-  have h := hT.apply_dataWeilRep_finHeisenbergOp_finFrameVector W h₄ h₇ (g := 1) (t := 1) 0 w
-    (a := 0) (b := b) (by simp) (W.realIntegrated s (Fock.weilRep _
-      (fockBlockUnitary Φ s (adelicUnitaryGroup.infinitePart E s g)) ReproducingModel.vacuum) f)
-  simp only [W.finVec_zero, add_zero, map_zero, HeisenbergDatum.zero_apply, one_smul, map_one,
-    one_apply_eq_self] at h
-  rw [finZeroTerm_apply, finZeroTerm_apply, realIntegrated_finHeisenbergOp, h]
+  have hF := D.smul_adelicMulVec_adelicFramesAt 1 1 (W.finVec 0) (W.finVec b) (W.finVec w)
+  rw [one_smul] at hF
+  rw [finZeroTerm_apply, finZeroTerm_apply, realIntegrated_finHeisenbergOp, finHeisenbergOp_apply,
+    finHeisenbergOp_apply, finVec_finFrameVector, hF, map_smul, (isMixedLaw_iff D W).1 hT,
+    semichar_finFrameVector W w (by simp)]
+  simp only [W.finVec_zero, map_zero, add_zero, HeisenbergDatum.zero_apply, one_smul]
 
-include h₄ h₇ in
 /-- **Periods of the vacuum along `k`.** If the finite zero term does not vanish at `ϱ_f(y) vac`
 and the vector `k c = F_f(0, 0, c)` of the frame `k` is integral, then `ψ₀((k c)* y) = 1`. -/
 theorem IsMixedLaw.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero (hT : D.IsMixedLaw W T)
@@ -173,7 +170,7 @@ theorem IsMixedLaw.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero (hT : D.IsMixed
     (D.finFrameVector 1 1 0 0 c) (W.dataVacuum s)
   rw [W.finHeisenbergOp_dataVacuum s hc] at h_swap
   have h_fix := congrArg (W.finZeroTerm T g) h_swap
-  rw [map_smul, hT.finZeroTerm_finHeisenbergOp_finFrameVector h₄ h₇, finHeisenbergOp_zero,
+  rw [map_smul, hT.finZeroTerm_finHeisenbergOp_finFrameVector, finHeisenbergOp_zero,
     ContinuousLinearMap.id_apply] at h_fix
   by_contra h
   refine hy ((smul_eq_zero.1 (?_ : ((1 : ℂ) - W.selfDualAddChar
@@ -182,7 +179,6 @@ theorem IsMixedLaw.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero (hT : D.IsMixed
   · rw [sub_smul, one_smul, ← h_fix, sub_self]
   · exact sub_ne_zero.2 fun h' ↦ h (Circle.coe_inj.1 (h'.symm.trans Circle.coe_one.symm))
 
-include h₄ h₇ in
 /-- If the finite zero term does not vanish at the finite translate of the vacuum by `y`, then
 `y = F_f(0, w, b) + z` for some `w`, `b` and an integral `z`, where `F_f` is the finite frame
 vector of `D` at the point `1`. -/
@@ -226,7 +222,7 @@ theorem IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero
       rw [hz_def, mulVec_mulVec, hKt]
       simp only [c, mulVec_single]
       exact mul_mem (Y k i).property (IsCMField.star_mem_integralAdeles_iff.2 hu)
-    have h_one := hT.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero h₄ h₇ hy (hz ▸ hz_int)
+    have h_one := hT.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero hy (hz ▸ hz_int)
     rw [← hz] at h_one
     have h_dot : star z ⬝ᵥ D.finFrameVector 1 1 a w b = v i * u := by
       rw [hz, star_finFrameVector_dotProduct, star_mulVec, ← dotProduct_mulVec]
@@ -250,10 +246,10 @@ theorem IsAdapted.finZeroTerm_dataVacuum_ne_zero {t : GL p (InfiniteAdeleRing E)
   have h_translate (y : n → 𝔸ᶠ[E]) :
       W.finZeroTerm T g (W.finHeisenbergOp s y (W.dataVacuum s)) = 0 := by
     by_contra hy
-    obtain ⟨z, hz, w, b, rfl⟩ := hT.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero h₄ h₇ hy
+    obtain ⟨z, hz, w, b, rfl⟩ := hT.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero hy
     refine hy ?_
     rw [W.finHeisenbergOp_dataVacuum_eq_smul_add s _ (neg_mem hz), add_neg_cancel_right, map_smul,
-      hT.finZeroTerm_finHeisenbergOp_finFrameVector h₄ h₇, h0, map_zero, smul_zero]
+      hT.finZeroTerm_finHeisenbergOp_finFrameVector, h0, map_zero, smul_zero]
   have h_le : W.finitePart s ≤ LinearMap.ker (W.finZeroTerm T g).toLinearMap := by
     rw [finitePart_def, Submodule.span_le, Set.range_subset_iff]
     exact h_translate

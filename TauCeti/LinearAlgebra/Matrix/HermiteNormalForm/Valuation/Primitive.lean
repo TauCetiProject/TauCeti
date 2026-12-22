@@ -121,22 +121,22 @@ theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPai
     simp only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
 
 /-- **Coordinates along a primitive frame.** Let `R ⊆ A` be closed under `star`, and let
-`X b = Y` for `b ∈ GL_p(A)` and a matrix `Y` over `R` with a left inverse `M` over `R`. If `b* a`
-has entries in `R`, then `a = X* l` for a vector `l` with entries in `R`, namely `l = M* b* a`. -/
+`X b = Y` for a square matrix `b` over `A` and a matrix `Y` over `R` with a left inverse `M` over
+`R`. If `b* a` has entries in `R`, then `a = X* l` for a vector `l` with entries in `R`, namely
+`l = M* b* a`. -/
 theorem exists_forall_mem_conjTranspose_mulVec_eq [StarRing A] (hR : ∀ x ∈ R, star x ∈ R)
-    {X : Matrix n p A} {b : GL p A} {Y : Matrix n p R} {M : Matrix p n R} (hMY : M * Y = 1)
-    (hXb : X * (b : Matrix p p A) = Y.map Subtype.val) {a : p → A}
-    (ha : ∀ i, ((b : Matrix p p A)ᴴ *ᵥ a) i ∈ R) :
+    {X : Matrix n p A} {b : Matrix p p A} {Y : Matrix n p R} {M : Matrix p n R} (hMY : M * Y = 1)
+    (hXb : X * b = Y.map Subtype.val) {a : p → A} (ha : ∀ i, (bᴴ *ᵥ a) i ∈ R) :
     ∃ l : n → A, (∀ i, l i ∈ R) ∧ Xᴴ *ᵥ l = a := by
-  refine ⟨(M.map Subtype.val)ᴴ *ᵥ ((b : Matrix p p A)ᴴ *ᵥ a), fun k ↦ ?_, ?_⟩
+  refine ⟨(M.map Subtype.val)ᴴ *ᵥ (bᴴ *ᵥ a), fun k ↦ ?_, ?_⟩
   · simp only [mulVec, dotProduct, conjTranspose_apply, map_apply]
     exact sum_mem fun j _ ↦ mul_mem (hR _ (M j k).property) (ha j)
   -- `M X b = M Y = 1`, so `X* M*` inverts `b*`.
   have hmap : (M * Y).map Subtype.val = M.map Subtype.val * Y.map Subtype.val :=
     Matrix.map_mul (f := R.subtype)
-  have hMX : M.map Subtype.val * X * (b : Matrix p p A) = 1 := by
+  have hMX : M.map Subtype.val * X * b = 1 := by
     rw [Matrix.mul_assoc, hXb, ← hmap, hMY, Matrix.map_one _ rfl rfl]
-  have h1 : (b : Matrix p p A)ᴴ * (Xᴴ * (M.map Subtype.val)ᴴ) = 1 := by
+  have h1 : bᴴ * (Xᴴ * (M.map Subtype.val)ᴴ) = 1 := by
     simpa [Matrix.mul_assoc, conjTranspose_mul] using congrArg conjTranspose hMX
   rw [mulVec_mulVec, mulVec_mulVec, mul_eq_one_comm.1 h1, one_mulVec]
 
