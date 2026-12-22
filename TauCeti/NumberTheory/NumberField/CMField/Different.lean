@@ -37,8 +37,6 @@ different `𝔇_{L/E}⁻¹` is invariant under conjugation.
   `β + ringOfIntegersComplexConj E β = 1`.
 * `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
   `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
-* `NumberField.IsCMField.complexConj_mem_one_iff`: complex conjugation preserves `𝓞 E`, as the
-  fractional ideal `1` of `E`.
 * `NumberField.IsCMField.forall_trace_star_mul_mem_one_iff`: for a conjugation-stable nonzero
   fractional ideal `I`, `Tr_{E/ℚ}(conj w · z)` is integral for all `z ∈ I` exactly when `w` lies
   in the trace dual of `I`.
@@ -129,12 +127,6 @@ theorem NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_diffe
   TauCeti.NumberField.abs_discr_eq_discr_sq_of_differentIdeal_eq_top hd
 
 namespace NumberField.IsCMField
-
-/-- Complex conjugation preserves the algebraic integers, viewed as the fractional ideal `1`.
-Not `@[simp]`: `FractionalIdeal.mem_one_iff` already rewrites its left-hand side. -/
-theorem complexConj_mem_one_iff {z : E} :
-    complexConj E z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E) ↔ z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E) := by
-  rw [← TauCeti.NumberField.IsCMField.mem_conjugateFractionalIdeal_iff, map_one]
 
 /-- For a nonzero fractional ideal `I` stable under conjugation, `star w` has integral trace
 against `I` exactly when `w` lies in the trace dual of `I`. -/

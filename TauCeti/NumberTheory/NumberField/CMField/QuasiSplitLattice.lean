@@ -195,7 +195,9 @@ private theorem forall_quasiSplitPairing_mem_iff {x : Fin (n + n) → F} :
       rw [star_eq_complexConj]
       exact (apply_mem_traceDual_one_iff (σ := (complexConj F).restrictScalars ℚ)).mpr hz
   have hdual {w : F} := forall_trace_star_mul_mem_one_iff (w := w) one_ne_zero
-    fun _ ↦ (complexConj_mem_one_iff (E := F)).mpr
+    fun z hz ↦ by
+      rwa [star_eq_complexConj, ← TauCeti.NumberField.IsCMField.mem_conjugateFractionalIdeal_iff,
+        map_one]
   rw [FractionalIdeal.dual_dual] at hone
   refine ⟨fun h ↦ mem_quasiSplitSubmodule.mpr <| (Fin.forall_fin_add _).mpr
     ⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun hx y hy ↦ ?_⟩
