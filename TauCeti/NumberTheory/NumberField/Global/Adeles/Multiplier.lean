@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
@@ -65,7 +65,7 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
   `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_transpose`,
   `glMultiplier_map`, `glMultiplier_reindexGL`, `glMultiplier_fromBlocksGL`,
-  `glMultiplier_eq_pow_of_eq_one_kronecker` and `glMultiplier_cutGL_mul_cutGL_one_sub`, with its
+  `glMultiplier_kroneckerHom_one_left` and `glMultiplier_cutGL_mul_cutGL_one_sub`, with its
   Weil-data-free index form `relIndex_comap_cutGL_mul_cutGL_one_sub`.
 
 ## References
@@ -89,7 +89,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField Matrix
 open Matrix.GeneralLinearGroup
-open scoped NumberField.AdeleRing Kronecker
+open scoped NumberField.AdeleRing
 
 namespace NumberField.FiniteAdeleRing
 
@@ -304,49 +304,14 @@ theorem glMultiplier_reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n �
   obtain ⟨u, hu⟩ := exists_isSaturating g
   rw [(hu.reindexGL e).glMultiplier_eq, hu.glMultiplier_eq, Equiv.det_reindexGL]
 
-/-- **Power law on `1 ⊗ g`.** If `h ∈ GL_{m × n}(𝔸_f)` has underlying matrix `1_m ⊗ g`, then
-`Δ(h) = Δ(g)^{|m|}`. -/
-theorem glMultiplier_eq_pow_of_eq_one_kronecker {m : Type*} [Fintype m] [DecidableEq m]
-    {h : GL (m × n) 𝔸ᶠ[E]} {g : GL n 𝔸ᶠ[E]}
-    (hh : (h : Matrix (m × n) (m × n) 𝔸ᶠ[E]) =
-      (1 : Matrix m m 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E])) :
-    glMultiplier h = glMultiplier g ^ Fintype.card m := by
-  -- Reduce to `m = Fin k` by reindexing with `Fintype.equivFin m`.
-  have hfin : ∀ (k : ℕ) (h' : GL (Fin k × n) 𝔸ᶠ[E]),
-      (h' : Matrix (Fin k × n) (Fin k × n) 𝔸ᶠ[E]) =
-        (1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E]) →
-      glMultiplier h' = glMultiplier g ^ k := by
-    intro k
-    induction k with
-    | zero =>
-      intro h' _
-      have h1 : h' = 1 := Units.ext (by ext ⟨i, _⟩; exact i.elim0)
-      rw [h1, glMultiplier_eq_one_of_mem (by rw [Units.val_one]; exact one_mem _), pow_zero]
-    | succ k ih =>
-      intro h' hh'
-      let e : (Fin k × n) ⊕ n ≃ Fin (k + 1) × n :=
-        (Equiv.sumCongr (Equiv.refl _) (Equiv.uniqueProd n Unit).symm).trans
-          ((Equiv.sumProdDistrib (Fin k) Unit n).symm.trans
-            (Equiv.prodCongr
-              ((Equiv.optionEquivSumPUnit (Fin k)).symm.trans finSuccEquivLast.symm)
-              (Equiv.refl n)))
-      let hk : GL (Fin k × n) 𝔸ᶠ[E] := Units.mkOfMulEqOne
-        ((1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ (g : Matrix n n 𝔸ᶠ[E]))
-        ((1 : Matrix (Fin k) (Fin k) 𝔸ᶠ[E]) ⊗ₖ ((g⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]))
-        (by rw [← Matrix.mul_kronecker_mul, mul_one, Units.mul_inv, Matrix.one_kronecker_one])
-      have heq : h' = e.reindexGL 𝔸ᶠ[E] (TauCeti.fromBlocksGL (hk, g)) := by
-        refine Units.ext (Matrix.ext fun ⟨i, a⟩ ⟨j, b⟩ ↦ ?_)
-        rw [hh', Matrix.kroneckerMap_apply, Equiv.coe_reindexGL, Matrix.submatrix_apply]
-        refine Fin.lastCases ?_ (fun i' ↦ ?_) i <;> refine Fin.lastCases ?_ (fun j' ↦ ?_) j <;>
-          simp [e, hk, TauCeti.coe_fromBlocksGL, Matrix.one_apply,
-            Fin.castSucc_ne_last, (Fin.castSucc_ne_last _).symm]
-      rw [heq, glMultiplier_reindexGL, glMultiplier_fromBlocksGL, ih hk rfl, pow_succ]
-  let e : m × n ≃ Fin (Fintype.card m) × n :=
-    Equiv.prodCongr (Fintype.equivFin m) (Equiv.refl n)
-  rw [← glMultiplier_reindexGL e h]
-  refine hfin (Fintype.card m) (e.reindexGL 𝔸ᶠ[E] h) (Matrix.ext fun ⟨i, a⟩ ⟨j, b⟩ ↦ ?_)
-  rw [Equiv.coe_reindexGL, Matrix.submatrix_apply, hh]
-  simp [e, Matrix.kroneckerMap_apply, Matrix.one_apply]
+/-- **Power law on `1 ⊗ g`.** `Δ(1_m ⊗ g) = Δ(g)^{|m|}`. -/
+@[simp]
+theorem glMultiplier_kroneckerHom_one_left {m : Type*} [Fintype m] [DecidableEq m]
+    (g : GL n 𝔸ᶠ[E]) :
+    glMultiplier (kroneckerHom ((1 : GL m 𝔸ᶠ[E]), g)) = glMultiplier g ^ Fintype.card m := by
+  obtain ⟨u, hu⟩ := exists_isSaturating g
+  rw [hu.kroneckerHom_one_left.glMultiplier_eq, hu.glMultiplier_eq, det_kroneckerHom, map_one,
+    one_pow, one_mul, QuotientGroup.mk_pow]
 
 /-- **Multiplicativity along complementary idempotents.** For an idempotent `e` of `𝔸_f`, the
 multiplier of `a b`, where `a` is `g₁` along `e` and `1` along `1 - e` and `b` is `1` along `e` and

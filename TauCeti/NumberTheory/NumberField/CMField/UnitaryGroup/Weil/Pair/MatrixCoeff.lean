@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Modul
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.FiniteMultiplier
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom.IntegralOn
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteRestriction
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 
@@ -76,9 +78,12 @@ Adapted from `New.SiegelWeil.weilMatrixCoeff`, `New.SiegelWeil.IsClean`, `New.Si
 `New.SiegelWeil.weilMatrixCoeff_mul` in `grh/src/Lib/SiegelWeil/RallisInner/Doubling.lean` and
 `New.SiegelWeil.IsSharp.inf_supportedOn_le`, `New.SiegelWeil.IsSharp.isUnramifiedOn`,
 `New.SiegelWeil.IsSharp.weilMatrixCoeff_integrated_mul` in
-`grh/src/Lib/SiegelWeil/RallisInner/SharpData.lean` of
+`grh/src/Lib/SiegelWeil/RallisInner/SharpData.lean`, and from `New.SiegelWeil.vacuumCoeff`,
+`New.SiegelWeil.norm_vacuumCoeff` and `New.SiegelWeil.vacuumCoeff_eq_one_of_mem` in
+`grh/src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean`, of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC).
+Anthropic, PBC). The last of these is `vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup` here,
+which gives the value `b(det γ)⁻¹` without assuming that `b ∘ det` is trivial.
 
 ## References
 
@@ -94,7 +99,7 @@ noncomputable section
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
 open Matrix NumberField NumberField.IsCMField
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
-open scoped NumberField.AdeleRing ComplexConjugate Kronecker
+open scoped NumberField.AdeleRing ComplexConjugate
 
 namespace TauCeti.WeilData
 
@@ -187,20 +192,20 @@ theorem projOn_pairWeilRep_mk_ofFinite_one {A : Set (HeightOneSpectrum (𝓞 E))
   set γHom : finiteAdelicUnitaryGroup E (n' × n) :=
     adelicUnitaryGroup.finitePart E (pairSigns s' s)
       (adelicUnitaryGroup.onHom E s s' (adelicUnitaryGroup.ofFinite E s γ, 1)) with hγHom
-  have hcoe : ((γHom : GL (n' × n) 𝔸ᶠ[E]) : Matrix (n' × n) (n' × n) 𝔸ᶠ[E]) =
-      (1 : Matrix n' n' 𝔸ᶠ[E]) ⊗ₖ
-        (((γ⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])ᵀ := by
-    simpa only [map_one, OneMemClass.coe_one, Units.val_one] using
-      adelicUnitaryGroup.coe_finitePart_onHom_ofFinite (s := s) (s' := s') γ 1
+  -- `x ↦ x γ⁻¹` is `1 ⊗ (γ⁻¹)ᵀ`, and `(γ⁻¹)ᵀ` is the transpose of `γ⁻¹`.
+  have hcoe : (γHom : GL (n' × n) 𝔸ᶠ[E]) = GeneralLinearGroup.kroneckerHom
+      ((1 : GL n' 𝔸ᶠ[E]),
+        (GeneralLinearGroup.transposeMulEquiv n (γ : GL n 𝔸ᶠ[E])⁻¹).unop) := by
+    rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, inv_inv]
+    simpa only [map_one, OneMemClass.coe_one] using
+      adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom (s := s) (s' := s') γ 1
   have hsupp : γHom ∈ finiteAdelicUnitaryGroup.supportedOn E (n' × n) (A ∪ conjPlace ⁻¹' A) :=
     adelicUnitaryGroup.finitePart_onHom_mem_supportedOn
       (by rwa [adelicUnitaryGroup.finitePart_ofFinite]) (by rw [map_one]; exact one_mem _)
   have hmult : W.finMultiplier (γHom : GL (n' × n) 𝔸ᶠ[E]) =
       conj (W.finMultiplier (γ : GL n 𝔸ᶠ[E])) ^ Fintype.card n' := by
-    rw [W.finMultiplier_eq_pow_of_eq_one_kronecker
-      (g := (GeneralLinearGroup.transposeMulEquiv n (γ : GL n 𝔸ᶠ[E])⁻¹).unop)
-      (by rw [GeneralLinearGroup.coe_unop_transposeMulEquiv]; exact hcoe),
-      W.finMultiplier_transpose, W.finMultiplier_coe_inv]
+    rw [hcoe, W.finMultiplier_kroneckerHom_one_left, W.finMultiplier_transpose,
+      W.finMultiplier_coe_inv]
   -- The character `b(det γ)⁻¹` and the multiplier of `x ↦ x γ⁻¹` make up the vacuum coefficient.
   have hscalar : (pairCharacter s s' 1 b (adelicUnitaryGroup.ofFinite E s γ, 1) : ℂ) *
       (conj (W.finMultiplier (γHom : GL (n' × n) 𝔸ᶠ[E])))⁻¹ =
@@ -346,18 +351,13 @@ theorem isSharp_dataVacuum (hs : ∀ i j, s i = s j)
   weilMatrixCoeff_ofFinite_eq g hg := by
     have hK : g ∈ integralAdelicUnitaryGroup E n := by
       simpa [Set.compl_empty, finiteAdelicUnitaryGroup.integralOn_univ] using hg
-    have hhomK : adelicUnitaryGroup.finitePart E (pairSigns s' s)
-        (adelicUnitaryGroup.onHom E s s' (adelicUnitaryGroup.ofFinite E s g, 1)) ∈
-          integralAdelicUnitaryGroup E (n' × n) := by
-      rw [← map_one (adelicUnitaryGroup.ofFinite E s')]
-      exact adelicUnitaryGroup.finitePart_onHom_ofFinite_mem_integralAdelicUnitaryGroup hK
-        (one_mem _)
-    simp only [inf_idem, hK, ↓reduceIte]
-    rw [weilMatrixCoeff_def, pairWeilRep_apply, pairCharacter_apply, Units.val_mul,
-      Units.val_inv_eq_inv_val, adelicUnitaryGroup.det_ofFinite, hb g hK, inv_one,
-      ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite_one,
-      W.dataWeilRep_ofFinite_dataVacuum_eq_self_of_mem_integralAdelicUnitaryGroup h₄ h₇ hhomK]
-    simp
+    -- `g` is supported on all places, where the vacuum is fixed by `P^A`.
+    have h := W.weilMatrixCoeff_ofFinite_mul s s' b h₄ h₇ (A := Set.univ)
+      W.projOn_dataVacuum W.projOn_dataVacuum (γ := g) (by simp) (g := 1) (by simp)
+    rw [mul_one, weilMatrixCoeff_one,
+      W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup _ _ hK, hb g hK, inv_one,
+      one_mul] at h
+    simpa only [inf_idem, hK, ↓reduceIte] using h
   mass_eq := by
     rw [W.innerSL_dataVacuum, W.dataVacuum_eq, ReproducingModel.vacuum_apply_zero, inf_idem,
       Subgroup.relIndex_self]

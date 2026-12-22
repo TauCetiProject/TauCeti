@@ -60,6 +60,8 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
   `TauCeti.FramedHermitianSpace.rationalCoords_hom_onHom_snd`: the rational coordinates of
   `x ↦ h x g⁻¹` are `B ⊗ (A⁻¹)ᵀ`, for the rational coordinates `A` of `g` and `B` of `h`.
 * `TauCeti.adelicUnitaryGroup.continuous_onHom`: the action is continuous.
+* `TauCeti.adelicUnitaryGroup.finitePart_onHom_eq_finitePart_onHom_ofFinite`: the finite part of
+  `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`.
 * `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite`,
   `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite_one`: for finite points `(1, k)`,
   `(1, k′)`, the action `x ↦ k′ x k⁻¹` is a finite point.
@@ -427,6 +429,14 @@ theorem coe_onHom_snd (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
 theorem infinitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
     (k' : finiteAdelicUnitaryGroup E n') :
     infinitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, ofFinite E s' k')) = 1 :=
+  Subtype.ext <| Units.ext <| by simp
+
+/-- The finite part of `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`. -/
+theorem finitePart_onHom_eq_finitePart_onHom_ofFinite
+    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
+    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) =
+      finitePart E (pairSigns s' s) (onHom E s s'
+        (ofFinite E s (finitePart E s g), ofFinite E s' (finitePart E s' h))) :=
   Subtype.ext <| Units.ext <| by simp
 
 /-- `x ↦ h x g⁻¹` for finite points `g = (1, k)`, `h = (1, k′)` is the finite point `(1, k₀)`,

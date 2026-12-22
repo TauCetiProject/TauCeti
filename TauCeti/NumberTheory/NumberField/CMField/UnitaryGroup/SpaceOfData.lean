@@ -472,6 +472,25 @@ theorem innerSL_finHeisenbergOp_dataVacuum_eq_zero (s : n → ℤˣ) {y y' : n �
   simp only [map_smulₛₗ, FunLike.coe_smul, Pi.smul_apply, h0, smul_zero]
 
 open scoped Classical in
+/-- **Coefficients of translates of the vacuum**: for finite vectors `Y`, `y`,
+`⟨ϱ(finVec Y) vac, ϱ_f(y) ϱ(finVec Y) vac⟩` is `ψ₀(Y* y)` if `y ∈ Ôⁿ` and `0` otherwise. -/
+theorem innerSL_dataHeisenbergRep_finVec_dataVacuum_finHeisenbergOp (s : n → ℤˣ) (Y y : n → 𝔸ᶠ[E]) :
+    ReproducingModel.innerSL (W.dataHeisenbergRep s (W.finVec Y) (W.dataVacuum s))
+        (W.finHeisenbergOp s y (W.dataHeisenbergRep s (W.finVec Y) (W.dataVacuum s))) =
+      if y ∈ piIntegralAdeles (𝓞 E) E n then (W.selfDualAddChar (star Y ⬝ᵥ y) : ℂ) else 0 := by
+  -- Move `ϱ_f(y)` past `ϱ_f(Y)`, cancel `ϱ_f(Y)` and read off the vacuum coefficient.
+  have key : ReproducingModel.innerSL (W.finHeisenbergOp s Y (W.dataVacuum s))
+      (W.finHeisenbergOp s y (W.finHeisenbergOp s Y (W.dataVacuum s))) =
+        (W.selfDualAddChar (star Y ⬝ᵥ y) : ℂ) *
+          if y ∈ piIntegralAdeles (𝓞 E) E n then 1 else 0 := by
+    rw [finHeisenbergOp_finHeisenbergOp_eq_smul_swap, map_smul, innerSL_finHeisenbergOp,
+      ← ReproducingModel.conj_innerSL, innerSL_finHeisenbergOp_dataVacuum]
+    split_ifs <;> simp
+  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
+  simp only [map_smulₛₗ, _root_.smul_apply, smul_eq_mul, RingHom.id_apply, key, ← mul_assoc]
+  split_ifs <;> simp
+
+open scoped Classical in
 /-- **The translates of the vacuum by representatives are orthonormal**: if `r` picks a
 representative of each class of `𝔸_fⁿ / Ôⁿ`, then `⟨ϱ_f(r q) vac, ϱ_f(r q') vac⟩` is `1` if
 `q = q'` and `0` otherwise. -/

@@ -41,9 +41,6 @@ by `ω_{a,b}(k, k′)` for `k`, `k′` in open subgroups of the finite unitary g
   `TauCeti.WeilData.pairWeilRep_ofInfinite_realIntegrated`: finite points act on `f`, and real
   points act on `v` by `ω_∞`.
 * `TauCeti.WeilData.pairWeilRep_realIntegrated`: the tensor law above.
-* `TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_integralOn`,
-  `TauCeti.adelicUnitaryGroup.finitePart_onHom_mem_supportedOn`: `x ↦ h x g⁻¹` is integral
-  (supported) on `A` when `g_f` and `h_f` are.
 * `TauCeti.WeilData.pairWeilRep_projOn`: `ω_{a,b}(g, h)` commutes with `P^A` when `g_f` and `h_f`
   are integral on `A`.
 * `TauCeti.WeilData.exists_openSubgroup_pairWeilRep_ofFinite_eq_self`: levels of finite data.
@@ -102,40 +99,6 @@ theorem fockBlockUnitary_infinitePart_onHom (Φ : CMType E)
         fun w ↦ fockUnitaryAt Φ w s (infinitePart E s p.1)) := by
   rw [fockBlockUnitary_apply, Fock.piPairHom_apply]
   exact congrArg _ (funext fun w ↦ fockUnitaryAt_infinitePart_onHom Φ w p)
-
-/-- The finite part of `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`. -/
-theorem adelicUnitaryGroup.finitePart_onHom_eq_finitePart_onHom_ofFinite
-    (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E s') :
-    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) =
-      finitePart E (pairSigns s' s) (onHom E s s'
-        (ofFinite E s (finitePart E s g), ofFinite E s' (finitePart E s' h))) :=
-  Subtype.ext <| Units.ext <| by simp
-
-/-- If `g ∈ G(s)` and `h ∈ G(s′)` have finite parts integral on `A`, then so has `x ↦ h x g⁻¹`. -/
-theorem adelicUnitaryGroup.finitePart_onHom_mem_integralOn
-    {A : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
-    (hg : finitePart E s g ∈ finiteAdelicUnitaryGroup.integralOn E n A)
-    (hh : finitePart E s' h ∈ finiteAdelicUnitaryGroup.integralOn E n' A) :
-    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) ∈
-      finiteAdelicUnitaryGroup.integralOn E (n' × n) A := by
-  rw [finitePart_onHom_eq_finitePart_onHom_ofFinite]
-  exact finitePart_onHom_ofFinite_mem_integralOn hg hh
-
-/-- If `g ∈ G(s)` and `h ∈ G(s′)` have finite parts supported on `A`, then so has
-`x ↦ h x g⁻¹`. -/
-theorem adelicUnitaryGroup.finitePart_onHom_mem_supportedOn
-    {A : Set (HeightOneSpectrum (𝓞 E))} {g : adelicUnitaryGroup E s} {h : adelicUnitaryGroup E s'}
-    (hg : finitePart E s g ∈ finiteAdelicUnitaryGroup.supportedOn E n A)
-    (hh : finitePart E s' h ∈ finiteAdelicUnitaryGroup.supportedOn E n' A) :
-    finitePart E (pairSigns s' s) (onHom E s s' (g, h)) ∈
-      finiteAdelicUnitaryGroup.supportedOn E (n' × n) A := by
-  rw [finiteAdelicUnitaryGroup.mem_supportedOn_iff] at hg hh ⊢
-  intro w hw
-  -- At `w`, the finite part is `h_w ⊗ (g_w⁻¹)ᵀ`, and `g_w = 1`, `h_w = 1`.
-  rw [finitePart_onHom_eq_finitePart_onHom_ofFinite, finiteAdelicUnitaryGroup.proj_eq_map,
-    coe_finitePart_onHom_ofFinite_eq_kroneckerHom, GeneralLinearGroup.map_kroneckerHom,
-    GeneralLinearGroup.map_inverseTranspose, ← finiteAdelicUnitaryGroup.proj_eq_map,
-    ← finiteAdelicUnitaryGroup.proj_eq_map, hg w hw, hh w hw, map_one, Prod.mk_one_one, map_one]
 
 end Components
 
