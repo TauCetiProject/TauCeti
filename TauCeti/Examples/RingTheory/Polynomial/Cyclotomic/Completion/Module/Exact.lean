@@ -93,7 +93,7 @@ example (S : Set ℕ) (x : CycloCompletionModule ℤ S ℤ) :
     CycloCompletionModule.map (Algebra.linearMap ℤ (ZMod 2)) x = 0 ↔ ∃ y, (2 : ℤ) • y = x := by
   have hex : Function.Exact ((2 : ℤ) • LinearMap.id : ℤ →ₗ[ℤ] ℤ)
       (Algebra.linearMap ℤ (ZMod 2)) := fun a ↦ by
-    simpa [Dvd.dvd, eq_comm] using ZMod.intCast_zmod_eq_zero_iff_dvd a 2
+    simpa [dvd_def, eq_comm] using ZMod.intCast_zmod_eq_zero_iff_dvd a 2
   have h2 (y : CycloCompletionModule ℤ S ℤ) :
       CycloCompletionModule.map ((2 : ℤ) • LinearMap.id) y = (2 : ℤ) • y := by
     refine (digitsEquiv ℤ (isMonicCofinalChain_cycloChain ℤ S)).injective ?_
