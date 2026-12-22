@@ -129,7 +129,12 @@ theorem fiberIso_hom_comp_SpecMap_C (X : Scheme.{u}) (x : X) :
     (fiberIso n X x).hom ≫ Spec.map (CommRingCat.ofHom C) =
       (𝔸(n; X) ↘ X).fiberToSpecResidueField x := by
   have H := isPullback_map (n := n) (X.fromSpecResidueField x)
-  rw [fiberIso, Iso.trans_hom, Iso.symm_hom, Scheme.Hom.fiberToSpecResidueField, Category.assoc, ← SpecIso_inv_over, Iso.hom_inv_id_assoc, IsPullback.isoPullback_inv_snd]
+  -- The fibre is by definition the pullback along `X.fromSpecResidueField x`, with
+  -- `fiberToSpecResidueField` as its second projection, and `fiberIso` is a composite of
+  -- isomorphisms. Rewriting with these definitions leaves `fiber` and `pullback` mismatched in the
+  -- goal, so it is restated in terms of the pullback.
+  change (H.isoPullback.inv ≫ (SpecIso n (X.residueField x)).hom) ≫ _ = pullback.snd _ _
+  rw [Category.assoc, ← SpecIso_inv_over, Iso.hom_inv_id_assoc, IsPullback.isoPullback_inv_snd]
 
 /-- Through `fiberIso`, the inclusion of the fibre into `𝔸(n; X)` is the map of affine spaces
 induced by `Spec κ(x) ⟶ X`. -/
@@ -138,6 +143,9 @@ theorem fiberIso_inv_comp_fiberι (X : Scheme.{u}) (x : X) :
     (fiberIso n X x).inv ≫ (𝔸(n; X) ↘ X).fiberι x =
       (SpecIso n (X.residueField x)).inv ≫ map n (X.fromSpecResidueField x) := by
   have H := isPullback_map (n := n) (X.fromSpecResidueField x)
-  rw [fiberIso, Iso.trans_inv, Iso.symm_inv, Scheme.Hom.fiberι, Category.assoc, IsPullback.isoPullback_hom_fst]
+  -- As in `fiberIso_hom_comp_SpecMap_C`: `fiberι` is by definition the first projection of the
+  -- pullback defining the fibre.
+  change ((SpecIso n (X.residueField x)).inv ≫ H.isoPullback.hom) ≫ pullback.fst _ _ = _
+  rw [Category.assoc, IsPullback.isoPullback_hom_fst]
 
 end AlgebraicGeometry.AffineSpace

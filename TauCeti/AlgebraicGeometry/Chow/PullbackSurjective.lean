@@ -13,7 +13,6 @@ import TauCeti.AlgebraicGeometry.Chow.RatEquivClosure
 import TauCeti.AlgebraicGeometry.Chow.TopDimension
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
-import TauCeti.Topology.Sober
 
 /-!
 # Surjectivity of the pullback of cycles along fibrations with trivial Chow groups
@@ -52,10 +51,9 @@ variable (k : Type u) [Field k] {E X : Scheme.{u}} [E.Over (Spec (.of k))]
 section Fibration
 
 variable (p : E ⟶ X) [p.IsOver (Spec (.of k))] (n : ℕ) [PureRelativeDimension n p]
-  [∀ y, IsIntegral (p.fiber y)]
 
 include k in
-/-- For `v` not generic in its integral fibre, `[v]` is rationally equivalent to a cycle supported
+/-- For `v` not generic in its fibre, `[v]` is rationally equivalent to a cycle supported
 over points of smaller dimension than `p v`. -/
 private lemma exists_mem_ratEquiv_forall_height_lt [CompactSpace E] [IsLocallyNoetherian E]
     [DecidableEq E] {l : ℤ} {v : E} (hvl : v ∈ pointsOfDimension E l)
@@ -112,6 +110,8 @@ private lemma exists_mem_ratEquiv_forall_height_lt [CompactSpace E] [IsLocallyNo
   exact height_strictMono (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hpx) fun hle ↦
     hxι (((Scheme.le_iff_specializes.mp hle).antisymm hpx).eq)) (hfin _).lt_top
 
+variable [∀ y, IsIntegral (p.fiber y)]
+
 /-- For `v` generic in its integral fibre, `[v]` is a pullback. -/
 private lemma exists_cyclesPullback_eq_single [DecidableEq E] {m : ℤ} {v : E}
     (hvm : v ∈ pointsOfDimension E (m + n)) (hv : p.IsFiberGenericPoint v) :
@@ -129,7 +129,8 @@ private lemma exists_cyclesPullback_eq_single [DecidableEq E] {m : ℤ} {v : E}
     have : e = i + n := by exact_mod_cast hdim
     omega
   exact ⟨⟨_, single_mem_cyclesOfDimension hpv 1⟩,
-    Subtype.ext ((coe_cyclesPullback p n _).trans (AlgebraicCycle.pullback_single_of_isFiberGenericPoint p hv 1))⟩
+    Subtype.ext ((coe_cyclesPullback p n _).trans
+      (AlgebraicCycle.pullback_single_of_isFiberGenericPoint p hv 1))⟩
 
 /-- **Surjectivity of pullback.** Let `p : E ⟶ X` be a morphism of pure relative dimension `n`
 between schemes locally of finite type over a field, with `E` quasi-compact, all of whose fibres
