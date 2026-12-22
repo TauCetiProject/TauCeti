@@ -168,6 +168,17 @@ theorem sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi {ι M : Type*} [Fintype ι] 
   simp_rw [sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_add_distrib, sum_sum_Iio_eq_sum_sum_Ioi]
   rw [sum_congr rfl fun i _ => sum_congr rfl fun j _ => hf j i, two_nsmul]
 
+/-- Summing `f i + f j` over the strictly increasing pairs `i < j` counts each `f i` once for each
+of the other `card ι - 1` indices. -/
+theorem sum_sum_Ioi_add_eq_card_sub_one_nsmul {ι M : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderBot ι] [LocallyFiniteOrderTop ι] [AddCommMonoid M] (f : ι → M) :
+    ∑ i, ∑ j ∈ Ioi i, (f i + f j) = (Fintype.card ι - 1) • ∑ i, f i := by
+  rw [sum_congr rfl fun i _ ↦ sum_add_distrib, sum_add_distrib,
+    ← sum_sum_Iio_eq_sum_sum_Ioi (fun i _ ↦ f i), ← sum_add_distrib, ← sum_nsmul]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [← sum_erase_univ_eq_sum_Ioi_add_sum_Iio, sum_const, card_erase_of_mem (mem_univ i),
+    card_univ]
+
 /-- Expanding `(∑ᵢ rᵢ) (∑ᵢ rᵢ²)` into its diagonal `∑ᵢ rᵢ³` and the strictly increasing pairs,
 each pair `i < j` contributing `(rᵢ + rⱼ) rᵢ rⱼ`. -/
 theorem sum_mul_sum_sq_eq_sum_pow_three_add_sum_sum_Ioi {ι R : Type*} [Fintype ι]

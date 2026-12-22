@@ -53,6 +53,8 @@ Seiberg–Witten solutions near a pseudoholomorphic curve.
 * `Multiset.mul_esymm_eq_sum`: **Newton's identities** for the elements of a multiset.
 * `Multiset.sum_map_pow_two_eq_esymm`, `Multiset.sum_map_pow_three_eq_esymm`: the power sums
   `p₂ = e₁² - 2e₂` and `p₃ = e₁³ - 3e₁e₂ + 3e₃` of a multiset.
+* `MvPolynomial.psum_two_eq_esymm`: `p₂ = e₁² - 2e₂` for the polynomials in a finite type of
+  variables.
 * `Multiset.esymm_mem_of_sum_map_pow_mem`: the elementary symmetric functions of `s` lie in every
   subalgebra containing its first `card s` power sums.
 * `Multiset.sum_map_pow_mem_of_sum_map_pow_mem`: so do all the power sums of `s`.
@@ -104,6 +106,14 @@ theorem _root_.Multiset.sum_map_pow_two_eq_esymm {R : Type*} [CommRing R] (s : M
   | cons x s ih =>
     simp only [Multiset.map_cons, Multiset.sum_cons, Multiset.esymm_cons, Multiset.esymm_zero, ih]
     ring
+
+/-- The second power sum in terms of the elementary symmetric polynomials: `p₂ = e₁² - 2e₂`. -/
+theorem _root_.MvPolynomial.psum_two_eq_esymm (σ R : Type*) [Fintype σ] [CommRing R] :
+    MvPolynomial.psum σ R 2 = MvPolynomial.esymm σ R 1 ^ 2 - 2 * MvPolynomial.esymm σ R 2 := by
+  have h := (univ.val.map (MvPolynomial.X : σ → MvPolynomial σ R)).sum_map_pow_two_eq_esymm
+  rw [Multiset.map_map, Function.comp_def, Finset.sum_map_val,
+    ← MvPolynomial.esymm_eq_multiset_esymm] at h
+  rwa [MvPolynomial.psum]
 
 /-- The third power sum of a multiset in terms of its elementary symmetric functions:
 `p₃ = e₁³ - 3e₁e₂ + 3e₃`. -/
