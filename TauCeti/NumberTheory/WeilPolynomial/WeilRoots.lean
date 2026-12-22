@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Power
-import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.RingTheory.Polynomial.Monic.Divisors
 
 /-!
 # Weil roots of a polynomial

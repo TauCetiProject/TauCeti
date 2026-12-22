@@ -172,8 +172,8 @@ theorem weilPower_eq_resultant (hP : P.Monic) (r : ℕ) :
 `P⁽ʳ⁾` of a monic polynomial `P`, the polynomial `P(X)` divides `P⁽ʳ⁾(X ^ r)`. -/
 theorem dvd_expand_weilPower (hP : P.Monic) (r : ℕ) : P ∣ expand R r (weilPower hP r) := by
   rw [← AdjoinRoot.mk_eq_zero, ← AdjoinRoot.aeval_eq, expand_aeval]
-  apply Algebra.leftMulMatrix_injective (AdjoinRoot.powerBasis' hP).basis
-  rw [← aeval_algHom_apply, map_zero, weilPower_def, Matrix.aeval_self_charpoly]
+  exact Algebra.aeval_charpoly_leftMulMatrix (AdjoinRoot.powerBasis' hP).basis
+    (AdjoinRoot.root P ^ r)
 
 /-- Every Weil power of the polynomial `1` is `1`. -/
 @[simp]

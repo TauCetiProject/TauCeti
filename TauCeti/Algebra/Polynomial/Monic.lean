@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Monic
-import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import TauCeti.RingTheory.GrothendieckRing
 
 /-!
@@ -18,8 +17,6 @@ to additively cancellative semirings via the Grothendieck ring of the coefficien
 consists of monic polynomials. The polynomial `X ^ n - X - C a` is monic whenever `1 < n`.
 `Polynomial.Monic.add_of_natDegree_ne` gives monicity of a sum of monic polynomials of
 different degrees.
-Over a domain, a nonzero polynomial has only finitely many monic divisors
-(`Polynomial.finite_setOf_monic_dvd`).
 -/
 
 public section
@@ -69,18 +66,5 @@ theorem Monic.of_mem_closure {R : Type*} [Semiring R] {s : Set R[X]} (hs : ∀ f
   | mem f hf => exact hs f hf
   | one => exact monic_one
   | mul f g _ _ hf hg => exact hf.mul hg
-
-/-- Over a commutative domain, a nonzero polynomial has only finitely many monic divisors. Over a
-unique factorization domain this is Mathlib's `Polynomial.fintypeSubtypeMonicDvd`. -/
-theorem finite_setOf_monic_dvd {R : Type*} [CommRing R] [IsDomain R] {p : R[X]} (hp : p ≠ 0) :
-    {q : R[X] | q.Monic ∧ q ∣ p}.Finite := by
-  let f := algebraMap R (FractionRing R)
-  have hf : Function.Injective f := IsFractionRing.injective R (FractionRing R)
-  have := fintypeSubtypeMonicDvd (p.map f) ((Polynomial.map_ne_zero_iff hf).mpr hp)
-  refine Set.Finite.of_finite_image ((Set.finite_range
-    (Subtype.val : {q // q.Monic ∧ q ∣ p.map f} → (FractionRing R)[X])).subset ?_)
-    (map_injective f hf).injOn
-  rintro _ ⟨q, hq, rfl⟩
-  exact ⟨⟨q.map f, hq.1.map f, Polynomial.map_dvd f hq.2⟩, rfl⟩
 
 end Polynomial
