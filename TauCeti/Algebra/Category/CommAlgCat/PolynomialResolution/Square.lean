@@ -313,18 +313,16 @@ lemma squareMap_left_app_hom (f : R →+* S) (g : B →+* C)
     (h : g.comp (algebraMap R B) = (algebraMap S C).comp f) (n : ℕ) :
     ((squareMap f g h).left.app (op (SimplexCategory.mk n))).hom = stageMap f g (n + 1) := (rfl)
 
-/-- The induced morphism is compatible with the scalars, through `f`. -/
-lemma squareMap_left_algebraMap (f : R →+* S) (g : B →+* C)
-    (h : g.comp (algebraMap R B) = (algebraMap S C).comp f) (n : SimplexCategoryᵒᵖ) (r : R) :
-    ((squareMap f g h).left.app n).hom
-        (algebraMap R (((polynomialAugmentedResolution.{u, u} R).obj B).left.obj n) r) =
-      algebraMap S (((polynomialAugmentedResolution.{u, u} S).obj C).left.obj n) (f r) :=
-  stageMap_algebraMap f g h (n.unop.len + 1) r
-
 @[simp]
 lemma squareMap_right (f : R →+* S) (g : B →+* C)
     (h : g.comp (algebraMap R B) = (algebraMap S C).comp f) :
     (squareMap f g h).right = CommRingCat.ofHom g := (rfl)
+
+/-- The induced morphism lies over `f` and `g`. -/
+lemma isOver_squareMap (f : R →+* S) (g : B →+* C)
+    (h : g.comp (algebraMap R B) = (algebraMap S C).comp f) : IsOver (squareMap f g h) f g where
+  left_algebraMap n r := stageMap_algebraMap f g h (n.unop.len + 1) r
+  right_hom := congrArg CommRingCat.Hom.hom (squareMap_right f g h)
 
 /-- The identity square induces the identity morphism of resolutions. -/
 @[simp]

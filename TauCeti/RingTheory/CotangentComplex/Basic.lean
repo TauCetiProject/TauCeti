@@ -84,6 +84,11 @@ and so on. -/
 abbrev resolution : SimplicialObject.Augmented (CommAlgCat.{u} A) :=
   (CommAlgCat.polynomialAugmentedResolution.{u, u} A).obj (.of A B)
 
+/-- The augmentation `P_n → B` of the standard polynomial resolution in degree `n`, with target
+written as `B`, so that its values act on `B`-modules. -/
+abbrev resolutionAugmentation (n : ℕ) : (resolution A B).left.obj (op (.mk n)) →ₐ[A] B :=
+  (resolution A B).augmentation (op (.mk n))
+
 /-- **The differential model** of the cotangent complex: the alternating face map complex of
 `[n] ↦ B ⊗_(P_n) Ω_(P_n/A)`, for `P• → B` the standard polynomial resolution, with simplicial
 degree `n` in cohomological degree `-n`. The body is exposed so that the model, its generators
@@ -120,8 +125,7 @@ lemma D_zero : D A B n 0 = 0 :=
 
 /-- The Leibniz rule for `x ↦ 1 ⊗ dx`, where `P_n` acts on `B` through the augmentation. -/
 lemma D_mul : D A B n (x * y) =
-    (show B from (resolution A B).augmentation _ x) • D A B n y +
-      (show B from (resolution A B).augmentation _ y) • D A B n x :=
+    resolutionAugmentation A B n x • D A B n y + resolutionAugmentation A B n y • D A B n x :=
   differentialsComplex.D_mul ..
 
 @[simp]
@@ -166,7 +170,7 @@ instance isKFlat_model : (model A B).IsKFlat :=
 variable {A B} in
 /-- The augmentation of the standard resolution evaluates the variables. -/
 lemma augmentation_zero (x : MvPolynomial B A) :
-    (resolution A B).augmentation (op (.mk 0)) x = MvPolynomial.aeval (_root_.id : B → B) x :=
+    resolutionAugmentation A B 0 x = MvPolynomial.aeval (_root_.id : B → B) x :=
   congrArg (fun f ↦ f x)
     (CommAlgCat.polynomialAugmentedResolution_hom_app_zero_hom.{u, u} A (.of A B))
 
@@ -218,7 +222,8 @@ instance quasiIsoAt_modelToKaehler : QuasiIsoAt (modelToKaehler A B) 0 := by
   have hX (b : B) : MvPolynomial.aeval (_root_.id : B → B) (MvPolynomial.X b : MvPolynomial B A) =
       b := MvPolynomial.aeval_X _ _
   refine (resolution A B).quasiIsoAt_toKaehler
-    (fun b ↦ ⟨(MvPolynomial.X b : MvPolynomial B A), (augmentation_zero _).trans (hX b)⟩)
+    (fun b ↦ ⟨(MvPolynomial.X b : MvPolynomial B A),
+      (augmentation_zero (A := A) (.X b)).trans (hX b)⟩)
     fun (t : MvPolynomial B A) ht ↦ ?_
   -- The element `X_t - X_0` of `A[A[B]]` has faces `t - 0` and `X_(ε t) - X_(ε 0) = 0`.
   have ht' : MvPolynomial.aeval (_root_.id : B → B) t = 0 := (augmentation_zero t).symm.trans ht
@@ -244,19 +249,15 @@ abbrev resolutionMap : (toCommRingCat A).obj (resolution A B) ⟶
     (toCommRingCat A').obj (resolution A' B') :=
   PolynomialResolution.squareMap (B := .of A B) (C := .of A' B') a b h
 
-lemma isOver_resolutionMap : IsOver (resolutionMap a b h) a b :=
-  ⟨PolynomialResolution.squareMap_left_algebraMap (B := .of A B) (C := .of A' B') a b h,
-    congrArg CommRingCat.Hom.hom (PolynomialResolution.squareMap_right
-      (B := .of A B) (C := .of A' B') a b h)⟩
-
 /-- The map of models induced by a commutative square of rings, semilinear along `b`. It sends
 `t ⊗ dx` to `b(t) ⊗ d(a_P(x))`, where `a_P` is the induced map of standard resolutions. -/
 def modelMap : model A B ⟶
     ((ModuleCat.restrictScalars.{u} b).mapHomologicalComplex (.up ℤ)).obj (model A' B') :=
-  differentialsComplexMap (isOver_resolutionMap a b h)
+  differentialsComplexMap
+    (PolynomialResolution.isOver_squareMap (B := .of A B) (C := .of A' B') a b h)
 
-lemma modelMap_def :
-    modelMap a b h = differentialsComplexMap (isOver_resolutionMap a b h) := (rfl)
+lemma modelMap_def : modelMap a b h = differentialsComplexMap
+    (PolynomialResolution.isOver_squareMap (B := .of A B) (C := .of A' B') a b h) := (rfl)
 
 /-- The map of models sends `1 ⊗ dx` in degree `-n` to `1 ⊗ d(a_P x)`, where `a_P` is the induced
 map of standard resolutions. -/

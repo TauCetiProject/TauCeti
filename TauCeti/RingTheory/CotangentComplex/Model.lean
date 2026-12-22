@@ -64,35 +64,82 @@ open TauCeti
 
 variable {A : Type u} [CommRing A] (P : SimplicialObject.Augmented (CommAlgCat.{u} A))
 
-/-- The augmentation of an augmented simplicial algebra in degree `n`, as a homomorphism of
-algebras. -/
-abbrev augmentation (n : SimplexCategoryᵒᵖ) : P.left.obj n →ₐ[A] P.right :=
-  (P.hom.app n).hom
-
-lemma augmentation_map {n m : SimplexCategoryᵒᵖ} (θ : n ⟶ m) (t : P.left.obj n) :
-    P.augmentation m ((P.left.map θ).hom t) = P.augmentation n t :=
-  congrArg (fun φ ↦ φ.hom t) ((P.hom.naturality θ).trans (Category.comp_id _))
-
 /-- **The simplicial differential module** `[n] ↦ B ⊗_(P_n) Ω_(P_n/A)` of a simplicial
 `A`-algebra `P` augmented to `B`. -/
 def differentials : SimplicialObject (ModuleCat.{u} P.right) where
-  obj n := tensorDifferentials A (P.augmentation n).toRingHom
+  obj n := tensorDifferentials A (RingHomClass.toRingHom (P.augmentation n))
   map θ := tensorDifferentials.map (P.left.map θ).hom (P.augmentation_map θ)
   map_id n := by
     ext t
     simp
   map_comp θ θ' := by
-    rw [← tensorDifferentials.map_comp _ _ _ _ fun t ↦
-      (P.augmentation_map θ' _).trans (P.augmentation_map θ t)]
-    congr 1
-    rw [Functor.map_comp, CommAlgCat.hom_comp]
+    have h : (P.left.map (θ ≫ θ')).hom = (P.left.map θ').hom.comp (P.left.map θ).hom := by
+      rw [P.left.map_comp, CommAlgCat.hom_comp]
+    simp only [h]
+    exact tensorDifferentials.map_comp _ _ _ _ _
 
-lemma differentials_obj (n : SimplexCategoryᵒᵖ) :
-    P.differentials.obj n = tensorDifferentials A (P.augmentation n).toRingHom := (rfl)
+/-- The term in degree `n` of the simplicial differential module is `B ⊗_(P_n) Ω_(P_n/A)`. -/
+def differentials.objIso (n : SimplexCategoryᵒᵖ) :
+    P.differentials.obj n ≅ tensorDifferentials A (RingHomClass.toRingHom (P.augmentation n)) :=
+  Iso.refl _
+
+/-- The structure maps of the simplicial differential module are the maps
+`B ⊗_(P_n) Ω_(P_n/A) ⟶ B ⊗_(P_m) Ω_(P_m/A)` induced by those of `P`. -/
+lemma differentials_map {n m : SimplexCategoryᵒᵖ} (θ : n ⟶ m) :
+    P.differentials.map θ = (differentials.objIso P n).hom ≫
+      tensorDifferentials.map (P.left.map θ).hom (P.augmentation_map θ) ≫
+        (differentials.objIso P m).inv :=
+  -- Both isomorphisms are identities by definition.
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+namespace differentials
 
 /-- The element `1 ⊗ dt` of `B ⊗_(P_n) Ω_(P_n/A)`. -/
-def differentials.D (n : SimplexCategoryᵒᵖ) (t : P.left.obj n) : P.differentials.obj n :=
-  tensorDifferentials.D A (P.augmentation n).toRingHom t
+def D (n : SimplexCategoryᵒᵖ) (t : P.left.obj n) : P.differentials.obj n :=
+  (objIso P n).inv.hom (tensorDifferentials.D A (RingHomClass.toRingHom (P.augmentation n)) t)
+
+variable (n : SimplexCategoryᵒᵖ) (s t : P.left.obj n)
+
+@[simp]
+lemma objIso_inv_D : (objIso P n).inv.hom
+    (tensorDifferentials.D A (RingHomClass.toRingHom (P.augmentation n)) t) = D P n t := (rfl)
+
+@[simp]
+lemma objIso_hom_D : (objIso P n).hom.hom (D P n t) =
+    tensorDifferentials.D A (RingHomClass.toRingHom (P.augmentation n)) t :=
+  ConcreteCategory.congr_hom (objIso P n).inv_hom_id _
+
+@[simp]
+lemma D_add : D P n (s + t) = D P n s + D P n t := by
+  simp only [D, tensorDifferentials.D_add, map_add]
+
+@[simp]
+lemma D_sub : D P n (s - t) = D P n s - D P n t := by
+  simp only [D, tensorDifferentials.D_sub, map_sub]
+
+@[simp]
+lemma D_zero : D P n 0 = 0 := by
+  simp only [D, tensorDifferentials.D_zero, map_zero]
+
+/-- The Leibniz rule for `t ↦ 1 ⊗ dt`. -/
+lemma D_mul : D P n (s * t) = P.augmentation n s • D P n t + P.augmentation n t • D P n s :=
+  (congrArg _ (tensorDifferentials.D_mul _ s t)).trans <|
+    (map_add _ _ _).trans (congrArg₂ _ (map_smul _ _ _) (map_smul _ _ _))
+
+@[simp]
+lemma D_algebraMap (r : A) : D P n (algebraMap A (P.left.obj n) r) = 0 := by
+  simp only [D, tensorDifferentials.D_algebraMap, map_zero]
+
+variable {P n}
+
+/-- Linear maps out of a term of the simplicial differential module are determined by the images
+of the elements `1 ⊗ dt`. -/
+@[ext]
+lemma hom_ext {M : ModuleCat.{u} P.right} {f g : P.differentials.obj n ⟶ M}
+    (h : ∀ t, f.hom (D P n t) = g.hom (D P n t)) : f = g :=
+  (cancel_epi (objIso P n).inv).1 (tensorDifferentials.hom_ext h)
+
+end differentials
 
 /-- The face and degeneracy maps of the simplicial differential module send `1 ⊗ dt` to
 `1 ⊗ d(θ t)`. -/
@@ -107,36 +154,64 @@ cohomological degrees: its term in degree `-n` is `B ⊗_(P_n) Ω_(P_n/A)`. -/
 def differentialsComplex : CochainComplex (ModuleCat.{u} P.right) ℤ :=
   ((alternatingFaceMapComplex _).obj P.differentials).extend embeddingDownNat
 
+/-- The complex of differentials is the alternating face map complex of the simplicial differential
+module, extended by zero along `n ↦ -n`. -/
+def differentialsComplexIso : P.differentialsComplex ≅
+    ((alternatingFaceMapComplex _).obj P.differentials).extend embeddingDownNat :=
+  Iso.refl _
+
 namespace differentialsComplex
+
+/-- The term in degree `-n` of the complex of differentials is the term in degree `n` of the
+simplicial differential module. -/
+def XIso (n : ℕ) : P.differentialsComplex.X (-n) ≅ P.differentials.obj (op (.mk n)) :=
+  (HomologicalComplex.eval _ _ (-n : ℤ)).mapIso P.differentialsComplexIso ≪≫
+    ((alternatingFaceMapComplex _).obj P.differentials).extendXIso embeddingDownNat (i := n) rfl
+
+lemma XIso_def (n : ℕ) : XIso P n =
+    (HomologicalComplex.eval _ _ (-n : ℤ)).mapIso P.differentialsComplexIso ≪≫
+      ((alternatingFaceMapComplex _).obj P.differentials).extendXIso embeddingDownNat
+        (i := n) rfl := (rfl)
+
+private lemma XIso_inv (n : ℕ) : (XIso P n).inv =
+    (((alternatingFaceMapComplex _).obj P.differentials).extendXIso embeddingDownNat
+      (i := n) rfl).inv :=
+  -- The isomorphism `differentialsComplexIso` is the identity by definition.
+  Category.comp_id _
 
 /-- The element `1 ⊗ dt` of the term `B ⊗_(P_n) Ω_(P_n/A)` in degree `-n`. -/
 def D (n : ℕ) (t : P.left.obj (op (.mk n))) : P.differentialsComplex.X (-n) :=
-  (((alternatingFaceMapComplex _).obj P.differentials).extendXIso embeddingDownNat
-    (i := n) rfl).inv.hom (differentials.D P _ t)
+  (XIso P n).inv.hom (differentials.D P _ t)
 
 variable (n : ℕ) (s t : P.left.obj (op (.mk n)))
 
 @[simp]
-lemma D_add : D P n (s + t) = D P n s + D P n t :=
-  (congrArg _ (tensorDifferentials.D_add _ s t)).trans (map_add _ _ _)
+lemma XIso_inv_D : (XIso P n).inv.hom (differentials.D P _ t) = D P n t := (rfl)
 
 @[simp]
-lemma D_sub : D P n (s - t) = D P n s - D P n t :=
-  (congrArg _ (tensorDifferentials.D_sub _ s t)).trans (map_sub _ _ _)
+lemma XIso_hom_D : (XIso P n).hom.hom (D P n t) = differentials.D P _ t :=
+  ConcreteCategory.congr_hom (XIso P n).inv_hom_id _
 
 @[simp]
-lemma D_zero : D P n 0 = 0 :=
-  (congrArg _ (tensorDifferentials.D_zero _)).trans (map_zero _)
+lemma D_add : D P n (s + t) = D P n s + D P n t := by
+  simp only [D, differentials.D_add, map_add]
+
+@[simp]
+lemma D_sub : D P n (s - t) = D P n s - D P n t := by
+  simp only [D, differentials.D_sub, map_sub]
+
+@[simp]
+lemma D_zero : D P n 0 = 0 := by
+  simp only [D, differentials.D_zero, map_zero]
 
 /-- The Leibniz rule for `t ↦ 1 ⊗ dt`. -/
 lemma D_mul :
-    D P n (s * t) = P.augmentation _ s • D P n t + P.augmentation _ t • D P n s :=
-  (congrArg _ (tensorDifferentials.D_mul _ s t)).trans <|
-    (map_add _ _ _).trans (congrArg₂ _ (map_smul _ _ _) (map_smul _ _ _))
+    D P n (s * t) = P.augmentation _ s • D P n t + P.augmentation _ t • D P n s := by
+  simp only [D, differentials.D_mul, map_add, map_smul]
 
 @[simp]
-lemma D_algebraMap (r : A) : D P n (algebraMap A (P.left.obj (op (.mk n))) r) = 0 :=
-  (congrArg _ (tensorDifferentials.D_algebraMap _ r)).trans (map_zero _)
+lemma D_algebraMap (r : A) : D P n (algebraMap A (P.left.obj (op (.mk n))) r) = 0 := by
+  simp only [D, differentials.D_algebraMap, map_zero]
 
 variable {P n}
 
@@ -144,8 +219,7 @@ variable {P n}
 of the elements `1 ⊗ dt`. -/
 lemma X_hom_ext {M : ModuleCat.{u} P.right} {f g : P.differentialsComplex.X (-n) ⟶ M}
     (h : ∀ t, f.hom (D P n t) = g.hom (D P n t)) : f = g :=
-  (cancel_epi (((alternatingFaceMapComplex _).obj P.differentials).extendXIso
-    embeddingDownNat (i := n) rfl).inv).1 (tensorDifferentials.hom_ext h)
+  (cancel_epi (XIso P n).inv).1 (differentials.hom_ext h)
 
 /-- Morphisms out of the complex of differentials are determined by the images of the elements
 `1 ⊗ dt` in all degrees. -/
@@ -159,28 +233,29 @@ lemma hom_ext {K : CochainComplex (ModuleCat.{u} P.right) ℤ} {f g : P.differen
   · exact (((alternatingFaceMapComplex _).obj P.differentials).isZero_extend_X embeddingDownNat i
       fun n hn ↦ hi ⟨n, hn⟩).eq_of_src _ _
 
+/-- Under the identifications `XIso`, the differential of the complex of differentials is the
+alternating sum of the faces of the simplicial differential module. -/
+lemma XIso_inv_comp_d (n : ℕ) :
+    (XIso P (n + 1)).inv ≫ P.differentialsComplex.d (-(n + 1 : ℕ)) (-n) =
+      (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • P.differentials.δ i) ≫ (XIso P n).inv := by
+  let K := (alternatingFaceMapComplex _).obj P.differentials
+  have hd : K.d (n + 1) n = ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • P.differentials.δ i :=
+    alternatingFaceMapComplex_obj_d _ _
+  have h : (K.extendXIso embeddingDownNat (i := n + 1) rfl).inv ≫
+      (K.extend embeddingDownNat).d (-(n + 1 : ℕ)) (-n) =
+        K.d (n + 1) n ≫ (K.extendXIso embeddingDownNat (i := n) rfl).inv :=
+    (Iso.inv_comp_eq _).2 (K.extend_d_eq embeddingDownNat rfl rfl)
+  rw [hd] at h
+  exact (congrArg (· ≫ _) (XIso_inv P (n + 1))).trans
+    (h.trans (congrArg (_ ≫ ·) (XIso_inv P n).symm))
+
 /-- The differential of the complex of differentials is the alternating sum of the maps induced
 by the faces of the simplicial algebra. -/
 lemma d_D (n : ℕ) (t : P.left.obj (op (.mk (n + 1)))) :
     (P.differentialsComplex.d (-(n + 1 : ℕ)) (-n)).hom (D P (n + 1) t) =
       ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • D P n ((P.left.δ i).hom t) := by
-  let K := (alternatingFaceMapComplex _).obj P.differentials
-  have hd : K.d (n + 1) n = ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • P.differentials.δ i :=
-    alternatingFaceMapComplex_obj_d _ _
-  have h := K.extend_d_eq embeddingDownNat (i := n + 1) (j := n) rfl rfl
-  have h' : (K.extendXIso embeddingDownNat (i := n + 1) rfl).inv ≫
-      (K.extend embeddingDownNat).d (-(n + 1 : ℕ)) (-n) =
-        ∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • P.differentials.δ i ≫
-          (K.extendXIso embeddingDownNat (i := n) rfl).inv := by
-    refine (congrArg _ h).trans ?_
-    rw [Iso.inv_hom_id_assoc, hd, Preadditive.sum_comp]
-    simp only [Preadditive.zsmul_comp]
-  refine (ConcreteCategory.congr_hom h' (differentials.D P _ t)).trans ?_
-  simp only [ModuleCat.hom_sum, ModuleCat.hom_zsmul, LinearMap.sum_apply,
-    LinearMap.smul_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ congrArg _ ?_
-  exact congrArg (K.extendXIso embeddingDownNat (i := n) rfl).inv.hom
-    (tensorDifferentials.map_D (P.left.δ i).hom (P.augmentation_map _) t)
+  refine (ConcreteCategory.congr_hom (XIso_inv_comp_d n) (differentials.D P _ t)).trans ?_
+  simp [SimplicialObject.δ, ModuleCat.hom_sum]
 
 /-- The differential into degree zero is the difference of the maps induced by the two faces from
 degree one to degree zero. -/
@@ -194,26 +269,25 @@ lemma d_neg_one_zero (t : P.left.obj (op (.mk 1))) :
 end differentialsComplex
 
 /-- The complex of differentials has no terms in positive degrees. -/
-instance isStrictlyLE_differentialsComplex : P.differentialsComplex.IsStrictlyLE 0 := by
-  unfold differentialsComplex
-  infer_instance
+instance isStrictlyLE_differentialsComplex : P.differentialsComplex.IsStrictlyLE 0 :=
+  CochainComplex.isStrictlyLE_of_iso P.differentialsComplexIso.symm 0
 
 /-- If every term of the simplicial algebra has `B ⊗_(P_n) Ω_(P_n/A)` flat over `B`, then so does
 every term of the complex of differentials. -/
 lemma flat_differentialsComplex_X
     (h : ∀ n : ℕ, Module.Flat P.right
-      (tensorDifferentials A (P.augmentation (op (.mk n))).toRingHom)) (i : ℤ) :
+      (tensorDifferentials A (RingHomClass.toRingHom (P.augmentation (op (.mk n)))))) (i : ℤ) :
     Module.Flat P.right (P.differentialsComplex.X i) := by
   by_cases hi : ∃ n : ℕ, embeddingDownNat.f n = i
   · obtain ⟨n, rfl⟩ := hi
-    have : Module.Flat P.right
-        (((alternatingFaceMapComplex (ModuleCat.{u} P.right)).obj P.differentials).X n) := h n
-    exact Module.Flat.of_linearEquiv (((alternatingFaceMapComplex _).obj
-      P.differentials).extendXIso embeddingDownNat (i := n) rfl).toLinearEquiv
-  · have := ModuleCat.subsingleton_of_isZero (((alternatingFaceMapComplex _).obj
-      P.differentials).isZero_extend_X embeddingDownNat i fun n hn ↦ hi ⟨n, hn⟩)
-    exact inferInstanceAs (Module.Flat P.right (((alternatingFaceMapComplex _).obj
-      P.differentials).extend embeddingDownNat |>.X i))
+    have := h n
+    exact Module.Flat.of_linearEquiv
+      (differentialsComplex.XIso P n ≪≫ differentials.objIso P _).toLinearEquiv
+  · have : Subsingleton (P.differentialsComplex.X i) := ModuleCat.subsingleton_of_isZero <|
+      (((alternatingFaceMapComplex _).obj P.differentials).isZero_extend_X embeddingDownNat i
+        fun n hn ↦ hi ⟨n, hn⟩).of_iso <|
+          (HomologicalComplex.eval _ _ i).mapIso P.differentialsComplexIso
+    infer_instance
 
 section Functoriality
 
@@ -222,33 +296,8 @@ variable {A' A'' : Type u} [CommRing A'] [CommRing A'']
   {P' : SimplicialObject.Augmented (CommAlgCat.{u} A')}
   {P'' : SimplicialObject.Augmented (CommAlgCat.{u} A'')}
 
-variable (φ : (toCommRingCat A).obj P ⟶ (toCommRingCat A').obj P') (a : A →+* A')
-  (b : P.right →+* P'.right)
-
-/-- The homomorphism of rings in degree `n` underlying a morphism of augmented simplicial rings. -/
-abbrev ringMap (φ : (toCommRingCat A).obj P ⟶ (toCommRingCat A').obj P') (n : SimplexCategoryᵒᵖ) :
-    P.left.obj n →+* P'.left.obj n :=
-  (φ.left.app n).hom
-
-/-- A morphism `φ` of the underlying augmented simplicial rings of `P`, augmented to `B` over `A`,
-and `P'`, augmented to `B'` over `A'`, lies over the ring homomorphisms `a : A →+* A'` and
-`b : B →+* B'` when it is `b` on the augmentation objects and is compatible with the scalars
-through `a`. -/
-structure IsOver : Prop where
-  left_algebraMap (n : SimplexCategoryᵒᵖ) (r : A) :
-    ringMap φ n (algebraMap A (P.left.obj n) r) = algebraMap A' (P'.left.obj n) (a r)
-  right_hom : φ.right.hom = b
-
-variable {φ a b}
-
-lemma IsOver.augmentation (h : IsOver φ a b) (n : SimplexCategoryᵒᵖ) (t : P.left.obj n) :
-    P'.augmentation n (ringMap φ n t) = b (P.augmentation n t) := by
-  have h₁ : φ.left.app n ≫ ((toCommRingCat A').obj P').hom.app n =
-      ((toCommRingCat A).obj P).hom.app n ≫ φ.right := congr_app φ.w n
-  rw [toCommRingCat_obj_hom_app, toCommRingCat_obj_hom_app, CommAlgCat.forget₂_commRingCat_map,
-    CommAlgCat.forget₂_commRingCat_map] at h₁
-  rw [← h.right_hom]
-  exact ConcreteCategory.congr_hom h₁ t
+variable {φ : (toCommRingCat A).obj P ⟶ (toCommRingCat A').obj P'} {a : A →+* A'}
+  {b : P.right →+* P'.right}
 
 /-- The map of simplicial differential modules induced by a morphism of augmented simplicial
 rings over `a : A →+* A'` and `b : B →+* B'`. It is semilinear along `b`. -/
@@ -263,7 +312,7 @@ def differentialsMap (h : IsOver φ a b) :
     have h₁ : ringMap φ m ((P.left.map θ).hom t) = (P'.left.map θ).hom (ringMap φ n t) :=
       congrArg (fun ψ ↦ ψ.hom t) (φ.left.naturality θ)
     refine Eq.trans ?_ (Eq.trans (congrArg (tensorDifferentials.D A'
-      (P'.augmentation m).toRingHom) h₁) ?_)
+      (RingHomClass.toRingHom (P'.augmentation m))) h₁) ?_)
     · exact (congrArg (tensorDifferentials.semilinearMap a (ringMap φ m) b _ _).hom
         (tensorDifferentials.map_D _ (P.augmentation_map θ) t)).trans
           (tensorDifferentials.semilinearMap_D ..)
@@ -289,10 +338,26 @@ def differentialsComplexMap (h : IsOver φ a b) :
         (ModuleCat.restrictScalars.{u} b)).inv.app P'.differentials) embeddingDownNat ≫
     (HomologicalComplex.mapExtendIso _ _ _).inv
 
-/-- The map of complexes of differentials sends `1 ⊗ dt` in degree `-n` to `1 ⊗ d(φ t)`. -/
-lemma differentialsComplexMap_D (h : IsOver φ a b) (n : ℕ) (t : P.left.obj (op (.mk n))) :
-    ((differentialsComplexMap h).f (-n)).hom (differentialsComplex.D P n t) =
-      differentialsComplex.D P' n (ringMap φ _ t) := by
+/-- Under the identifications `differentialsComplexIso`, `differentialsComplexMap` is the map of
+extended alternating face map complexes induced by the map `differentialsMap` of simplicial
+modules. -/
+lemma differentialsComplexMap_comp_differentialsComplexIso_hom (h : IsOver φ a b) :
+    differentialsComplexMap h ≫ ((ModuleCat.restrictScalars.{u} b).mapHomologicalComplex
+        (.up ℤ)).map P'.differentialsComplexIso.hom =
+      P.differentialsComplexIso.hom ≫
+        HomologicalComplex.extendMap ((alternatingFaceMapComplex _).map (differentialsMap h) ≫
+          (alternatingFaceMapComplexCompMapHomologicalComplexIso
+            (ModuleCat.restrictScalars.{u} b)).inv.app P'.differentials) embeddingDownNat ≫
+          (HomologicalComplex.mapExtendIso _ _ _).inv :=
+  -- Both isomorphisms are identities by definition.
+  ((congrArg _ (Functor.map_id _ _)).trans (Category.comp_id _)).trans (Category.id_comp _).symm
+
+/-- Under the identifications `differentialsComplex.XIso`, `differentialsComplexMap` is in degree
+`-n` the map `differentialsMap` of simplicial modules in degree `n`. -/
+lemma XIso_inv_comp_differentialsComplexMap_f (h : IsOver φ a b) (n : ℕ) :
+    (differentialsComplex.XIso P n).inv ≫ (differentialsComplexMap h).f (-n) =
+      (differentialsMap h).app (op (.mk n)) ≫
+        (ModuleCat.restrictScalars.{u} b).map (differentialsComplex.XIso P' n).inv := by
   let K := (alternatingFaceMapComplex _).obj P.differentials
   let K' := (alternatingFaceMapComplex _).obj P'.differentials
   let F := ModuleCat.restrictScalars.{u} b
@@ -314,23 +379,16 @@ lemma differentialsComplexMap_D (h : IsOver φ a b) (n : ℕ) (t : P.left.obj (o
       HomologicalComplex.mapExtendIso_inv_f _ _ embeddingDownNat hn]
     simp
   rw [hψ] at key
-  exact (ConcreteCategory.congr_hom key (differentials.D P _ t)).trans
-    (congrArg (K'.extendXIso embeddingDownNat (i := n) rfl).inv.hom
-      (tensorDifferentials.semilinearMap_D ..))
+  exact (congrArg (· ≫ _) (differentialsComplex.XIso_inv P n)).trans
+    (key.trans (congrArg (_ ≫ F.map ·) (differentialsComplex.XIso_inv P' n).symm))
 
-/-- The identity morphism lies over the identities. -/
-lemma IsOver.id : IsOver (𝟙 ((toCommRingCat A).obj P)) (RingHom.id A) (RingHom.id P.right) :=
-  ⟨fun _ _ ↦ rfl, rfl⟩
-
-/-- Morphisms of augmented simplicial rings over ring homomorphisms compose. -/
-lemma IsOver.comp {ψ : (toCommRingCat A').obj P' ⟶ (toCommRingCat A'').obj P''} {a' : A' →+* A''}
-    {b' : P'.right →+* P''.right} (h : IsOver φ a b) (h' : IsOver ψ a' b') :
-    IsOver (φ ≫ ψ) (a'.comp a) (b'.comp b) where
-  left_algebraMap n r :=
-    (congrArg (ringMap ψ n) (h.left_algebraMap n r)).trans (h'.left_algebraMap n (a r))
-  right_hom := by
-    rw [← h.right_hom, ← h'.right_hom]
-    rfl
+/-- The map of complexes of differentials sends `1 ⊗ dt` in degree `-n` to `1 ⊗ d(φ t)`. -/
+lemma differentialsComplexMap_D (h : IsOver φ a b) (n : ℕ) (t : P.left.obj (op (.mk n))) :
+    ((differentialsComplexMap h).f (-n)).hom (differentialsComplex.D P n t) =
+      differentialsComplex.D P' n (ringMap φ _ t) :=
+  (ConcreteCategory.congr_hom (XIso_inv_comp_differentialsComplexMap_f h n)
+    (differentials.D P _ t)).trans
+      (congrArg (differentialsComplex.XIso P' n).inv.hom (differentialsMap_app_D h _ t))
 
 /-- The identity induces the identity of the complex of differentials. It is stated for any `φ`
 equal to the identity, since the hypothesis `IsOver φ _ _` depends on `φ`. -/
@@ -364,21 +422,17 @@ section Kaehler
 /-- The `B`-linear map `B ⊗_(P_0) Ω_(P_0/A) ⟶ Ω_(B/A)` sending `1 ⊗ dt` to `d(ε t)`. -/
 private def toKaehlerZero :
     P.differentialsComplex.X 0 ⟶ ModuleCat.of P.right Ω[P.right⁄A] :=
-  (((alternatingFaceMapComplex _).obj P.differentials).extendXIso embeddingDownNat
-    (i := 0) rfl).hom ≫
-  tensorDifferentials.desc (M := ModuleCat.of P.right Ω[P.right⁄A])
-    (fun t ↦ KaehlerDifferential.D A P.right (P.augmentation _ t)) (by simp) (by simp) (by simp)
+  (differentialsComplex.XIso P 0).hom ≫ (differentials.objIso P _).hom ≫
+    tensorDifferentials.desc (M := ModuleCat.of P.right Ω[P.right⁄A])
+      (fun t ↦ KaehlerDifferential.D A P.right (P.augmentation _ t)) (by simp) (by simp) (by simp)
 
 private lemma toKaehlerZero_D (t : P.left.obj (op (.mk 0))) :
     (P.toKaehlerZero).hom (differentialsComplex.D P 0 t) =
       KaehlerDifferential.D A P.right (P.augmentation _ t) := by
-  let K := (alternatingFaceMapComplex _).obj P.differentials
-  let e := K.extendXIso embeddingDownNat (i := 0) (i' := 0) rfl
-  let D : K.X 0 ⟶ ModuleCat.of P.right Ω[P.right⁄A] :=
-    tensorDifferentials.desc (M := ModuleCat.of P.right Ω[P.right⁄A])
-      (fun t ↦ KaehlerDifferential.D A P.right (P.augmentation _ t)) (by simp) (by simp) (by simp)
-  exact (congrArg D.hom (ConcreteCategory.congr_hom e.inv_hom_id (differentials.D P _ t))).trans
-    (tensorDifferentials.desc_D ..)
+  refine (congrArg (fun x ↦ (tensorDifferentials.desc _ _ _ _).hom
+    ((differentials.objIso P _).hom.hom x)) (differentialsComplex.XIso_hom_D P 0 t)).trans ?_
+  rw [differentials.objIso_hom_D]
+  exact tensorDifferentials.desc_D ..
 
 private lemma d_comp_toKaehlerZero : P.differentialsComplex.d (-1) 0 ≫ P.toKaehlerZero = 0 :=
   differentialsComplex.X_hom_ext (n := 1) fun t ↦ by
