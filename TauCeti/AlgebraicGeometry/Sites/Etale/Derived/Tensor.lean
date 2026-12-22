@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.ConstantRing
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Monoidal.Pullback
-public import TauCeti.CategoryTheory.Abelian.Exact
-public import TauCeti.CategoryTheory.Sites.Limits
+public import TauCeti.CategoryTheory.Sites.Monoidal.KFlat
 public import TauCeti.CategoryTheory.Sites.Point.ComposeAndSheafify
-public import TauCeti.CategoryTheory.Sites.Point.ConstantSheaf
 
 /-!
 # The derived tensor product of étale sheaves and its inverse images
@@ -27,19 +24,19 @@ with derived tensor products: there is an isomorphism `f^* M ⊗ᴸ f^* N ≅ f^
 `M` and `N`, compatible with the unitors through `f^* Λ = Λ`. In the same way the stalk
 `D(X, Λ) ⥤ D(Λ)` at a geometric point commutes with derived tensor products.
 
-Flatness of an étale sheaf of `Λ`-modules is a condition on geometric stalks. This is how the free
-covers `Λ[F]`, whose stalks are free modules, are seen to have flat inverse images.
+Flatness of an étale sheaf of `Λ`-modules is a condition on geometric stalks
+(`TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk`).
+This is how the free covers `Λ[F]`, whose stalks are free modules, are seen to have flat inverse
+images.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk`: an
-  étale sheaf of `Λ`-modules is flat if and only if its geometric stalks are flat.
-* `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackMonoidal`: the inverse image of étale sheaves of
-  `Λ`-modules is a monoidal functor.
 * `AlgebraicGeometry.Scheme.Hom.derivedPullbackTensorIso`: `f^* M ⊗ᴸ f^* N ≅ f^* (M ⊗ᴸ N)`.
 * `AlgebraicGeometry.Scheme.Hom.derivedPullbackTensorIso_left_unitality`,
   `AlgebraicGeometry.Scheme.Hom.derivedPullbackTensorIso_right_unitality`: the unit laws.
 * `TauCeti.AlgebraicGeometry.Scheme.derivedStalkTensorIso`: `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s`.
+* `TauCeti.AlgebraicGeometry.Scheme.derivedStalkTensorIso_left_unitality`,
+  `TauCeti.AlgebraicGeometry.Scheme.derivedStalkTensorIso_right_unitality`: the unit laws.
 
 ## References
 
@@ -55,63 +52,9 @@ universe w₁ w₂ u
 open CategoryTheory Limits MonoidalCategory AlgebraicGeometry
 open TauCeti.AlgebraicGeometry.Scheme
 
-namespace AlgebraicGeometry.Scheme
-
-variable {X : Scheme.{u}} {Λ : Type u} [CommRing Λ]
-
-/-- K-flat complexes of étale sheaves of `Λ`-modules form a left derivability structure, so the
-derived tensor product exists on `D(X, Λ)`. -/
-instance isLeftDerivabilityStructure_kFlat_localizerMorphism_smallEtale :
-    (CochainComplex.KFlat.localizerMorphism
-      (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))).IsLeftDerivabilityStructure :=
-  Sheaf.isLeftDerivabilityStructure_kFlat_localizerMorphism _ Λ
-
-/-- On stalks, tensoring with an étale sheaf whose stalk is flat preserves monomorphisms. -/
-private lemma mono_etaleStalk_map_tensorLeft {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-    (s : Spec (.of Ω) ⟶ X) {F G H : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)}
-    (h : Module.Flat Λ ((etaleStalk Λ s).obj F)) (g : G ⟶ H) [Mono g] :
-    Mono ((etaleStalk Λ s).map ((tensorLeft F).map g)) := by
-  have := (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp h
-  exact ((MorphismProperty.monomorphisms _).arrow_mk_iso_iff (((Functor.mapArrowFunctor _ _).mapIso
-    (Functor.Monoidal.commTensorLeft (etaleStalk Λ s) F)).app (Arrow.mk g))).1
-      (inferInstanceAs (Mono ((tensorLeft ((etaleStalk Λ s).obj F)).map ((etaleStalk Λ s).map g))))
-
-/-- **Flatness is tested on geometric stalks.** Tensoring with an étale sheaf of `Λ`-modules is
-exact if and only if its stalks at all geometric points are flat `Λ`-modules. -/
-theorem preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk
-    (F : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :
-    PreservesFiniteLimits (tensorLeft F) ↔
-      ∀ (Ω : Type u) [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X),
-        Module.Flat Λ ((etaleStalk Λ s).obj F) := by
-  refine ⟨fun _ Ω _ _ s ↦ ?_, fun h ↦ ?_⟩
-  · -- Tensoring a module `M` with the stalk is the stalk of `F ⊗ M`, for the constant sheaf `M`.
-    refine (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mpr ?_
-    have : PreservesFiniteLimits (constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ) ⋙
-        tensorLeft F ⋙ etaleStalk Λ s) := inferInstance
-    exact preservesFiniteLimits_of_natIso <|
-      Functor.isoWhiskerLeft (constantSheaf (smallEtaleTopology X) _)
-        (Functor.Monoidal.commTensorLeft (etaleStalk Λ s) F).symm ≪≫
-      Functor.isoWhiskerRight (Functor.isoWhiskerLeft (Functor.const _)
-        ((pointSmallEtale s).presheafToSheafCompSheafFiberIso (ModuleCat.{u} Λ)) ≪≫
-          (pointSmallEtale s).presheafFiberConstNatIso (ModuleCat.{u} Λ))
-        (tensorLeft ((etaleStalk Λ s).obj F)) ≪≫ Functor.leftUnitor _
-  · have : (tensorLeft F).PreservesMonomorphisms := ⟨fun {G H} g _ ↦ by
-      refine (((isConservativeFamilyOfPoints_pointSmallEtale' X).jointlyReflectMonomorphisms
-        (ModuleCat.{u} Λ)).mono_iff _).2 fun Φ ↦ ?_
-      obtain ⟨_, ⟨x⟩⟩ := Φ
-      exact mono_etaleStalk_map_tensorLeft _ (h _ _) g⟩
-    exact Functor.preservesFiniteLimits_of_preservesMonomorphisms _
-
-end AlgebraicGeometry.Scheme
-
 namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) (Λ : Type u) [CommRing Λ]
-
-/-- The inverse image of étale sheaves of `Λ`-modules is a monoidal functor. Its inverse comparison
-maps are those of `CategoryTheory.Functor.sheafPullbackOplaxMonoidal`. -/
-instance smallEtalePullbackMonoidal : (f.smallEtalePullback (ModuleCat.{u} Λ)).Monoidal :=
-  Functor.Monoidal.ofOplaxMonoidal _
 
 variable [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
   [HasDerivedCategory.{w₂} (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))]
@@ -128,16 +71,13 @@ instance preservesFiniteLimits_tensorLeft_smallEtalePullback_freeCover_obj
     ((Sheaf.freeCover (smallEtaleTopology Y) Λ).obj F) ≪≫
       ((pointSmallEtale (s ≫ f)).composeAndSheafifyCompSheafFiberIso (ModuleCat.free Λ)).app
         ((sheafCompose _ (CategoryTheory.forget (ModuleCat.{u} Λ))).obj F)
-  have : Module.Flat Λ ((ModuleCat.free Λ).obj ((pointSmallEtale (s ≫ f)).sheafFiber.obj
-      ((sheafCompose _ (CategoryTheory.forget (ModuleCat.{u} Λ))).obj F))) :=
-    inferInstanceAs (Module.Flat Λ (_ →₀ Λ))
-  exact @Module.Flat.of_linearEquiv _ _ _ _ _ _ _ _ this e.toLinearEquiv
+  exact Module.Flat.of_linearEquiv (M := (ModuleCat.free Λ).obj _) e.toLinearEquiv
 
 /-- The canonical comparison `f^* M ⊗ᴸ f^* N ⟶ f^* (M ⊗ᴸ N)` is invertible. -/
 instance isIso_mapDerivedTensorComparison_smallEtalePullback :
     IsIso ((f.smallEtalePullback (ModuleCat.{u} Λ)).mapDerivedTensorComparison
       (f.smallEtalePullback (ModuleCat.{u} Λ)).mapCochainTensorCurriedIso.hom) :=
-  Sheaf.isIso_mapDerivedTensorComparison_of_flat_freeCover _ Λ _ inferInstance
+  Sheaf.isIso_mapDerivedTensorComparison_of_flat_map_freeCover _ Λ _ inferInstance
 
 /-- **Inverse image commutes with derived tensor products.** For a morphism of schemes
 `f : X ⟶ Y`, the isomorphism `f^* M ⊗ᴸ f^* N ≅ f^* (M ⊗ᴸ N)`, natural in the objects `M` and `N` of
@@ -158,6 +98,7 @@ lemma derivedPullbackTensorIso_hom :
 
 /-- The isomorphism `f^* Λ ⊗ᴸ f^* M ≅ f^* (Λ ⊗ᴸ M)` is compatible with the left unitors, through the
 identification of `f^* Λ` with `Λ`. -/
+@[reassoc]
 theorem derivedPullbackTensorIso_left_unitality
     (M : DerivedCategory (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))) :
     ((TauCeti.derivedTensor _).map
@@ -171,6 +112,7 @@ theorem derivedPullbackTensorIso_left_unitality
 
 /-- The isomorphism `f^* M ⊗ᴸ f^* Λ ≅ f^* (M ⊗ᴸ Λ)` is compatible with the right unitors, through
 the identification of `f^* Λ` with `Λ`. -/
+@[reassoc]
 theorem derivedPullbackTensorIso_right_unitality
     (M : DerivedCategory (Sheaf (smallEtaleTopology Y) (ModuleCat.{u} Λ))) :
     ((TauCeti.derivedTensor _).obj _).map
@@ -191,15 +133,12 @@ open _root_.AlgebraicGeometry.Scheme
 variable {X : Scheme.{u}} (Λ : Type u) [CommRing Λ]
   {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X)
 
-/-- The stalk of étale sheaves of `Λ`-modules at a geometric point is an additive functor. -/
-instance additive_etaleStalk : (etaleStalk Λ s).Additive := by
-  have h : PreservesFiniteLimits (etaleStalk Λ s) := inferInstance
-  have : HasBinaryBiproducts (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :=
-    Abelian.hasBinaryBiproducts
-  have : HasBinaryProducts (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :=
-    hasBinaryProducts_of_hasBinaryBiproducts
-  have := h.preservesFiniteLimits (Discrete WalkingPair)
-  exact (etaleStalk Λ s).additive_of_preserves_binary_products
+/-- K-flat complexes of étale sheaves of `Λ`-modules form a left derivability structure, so the
+derived tensor product exists on `D(X, Λ)`. -/
+instance isLeftDerivabilityStructure_kFlat_localizerMorphism_smallEtale :
+    (CochainComplex.KFlat.localizerMorphism
+      (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))).IsLeftDerivabilityStructure :=
+  Sheaf.isLeftDerivabilityStructure_kFlat_localizerMorphism _ Λ
 
 /-- The stalks of the free covers `Λ[F]` are flat. -/
 instance preservesFiniteLimits_tensorLeft_etaleStalk_freeCover_obj
@@ -216,7 +155,7 @@ variable [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u}
 instance isIso_mapDerivedTensorComparison_etaleStalk :
     IsIso ((etaleStalk Λ s).mapDerivedTensorComparison
       (etaleStalk Λ s).mapCochainTensorCurriedIso.hom) :=
-  Sheaf.isIso_mapDerivedTensorComparison_of_flat_freeCover _ Λ _ inferInstance
+  Sheaf.isIso_mapDerivedTensorComparison_of_flat_map_freeCover _ Λ _ inferInstance
 
 /-- **Stalks commute with derived tensor products.** At a geometric point `s` of `X`, the
 isomorphism `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s`, natural in the objects `M` and `N` of `D(X, Λ)`. -/
@@ -231,5 +170,27 @@ lemma derivedStalkTensorIso_hom :
     (derivedStalkTensorIso Λ s).hom = (etaleStalk Λ s).mapDerivedTensorComparison
       (etaleStalk Λ s).mapCochainTensorCurriedIso.hom :=
   (rfl)
+
+/-- The isomorphism `Λ_s ⊗ᴸ M_s ≅ (Λ ⊗ᴸ M)_s` is compatible with the left unitors, through the
+identification of `Λ_s` with `Λ`. -/
+@[reassoc]
+theorem derivedStalkTensorIso_left_unitality
+    (M : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) :
+    ((TauCeti.derivedTensor _).map (etaleStalk Λ s).mapDerivedUnitIso.hom).app _ ≫
+      ((derivedStalkTensorIso Λ s).hom.app _).app M ≫
+      (etaleStalk Λ s).mapDerivedCategory.map ((TauCeti.derivedTensorLeftUnitor _).hom.app M) =
+    (TauCeti.derivedTensorLeftUnitor _).hom.app ((etaleStalk Λ s).mapDerivedCategory.obj M) :=
+  (etaleStalk Λ s).mapDerivedTensorComparison_left_unitality M
+
+/-- The isomorphism `M_s ⊗ᴸ Λ_s ≅ (M ⊗ᴸ Λ)_s` is compatible with the right unitors, through the
+identification of `Λ_s` with `Λ`. -/
+@[reassoc]
+theorem derivedStalkTensorIso_right_unitality
+    (M : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) :
+    ((TauCeti.derivedTensor _).obj _).map (etaleStalk Λ s).mapDerivedUnitIso.hom ≫
+      ((derivedStalkTensorIso Λ s).hom.app M).app _ ≫
+      (etaleStalk Λ s).mapDerivedCategory.map ((TauCeti.derivedTensorRightUnitor _).hom.app M) =
+    (TauCeti.derivedTensorRightUnitor _).hom.app ((etaleStalk Λ s).mapDerivedCategory.obj M) :=
+  (etaleStalk Λ s).mapDerivedTensorComparison_right_unitality M
 
 end TauCeti.AlgebraicGeometry.Scheme

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
+public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
+public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.Point.Basic
 
 /-!
@@ -24,7 +26,8 @@ by their values on germs (`Point.sheafFiber_hom_ext`), and germs are natural in 
 The fibre of the product `U ↦ F₁(U) × F₂(U)` of two presheaves of types (Mathlib's
 `CategoryTheory.FunctorToTypes.prod`) is the product of their fibres
 (`CategoryTheory.GrothendieckTopology.Point.presheafFiberProdEquiv`), because taking fibres
-preserves finite limits.
+preserves finite limits. For the same reason the fibre functor on sheaves with values in a
+preadditive category is additive (`CategoryTheory.GrothendieckTopology.Point.additive_sheafFiber`).
 -/
 
 public section
@@ -85,7 +88,18 @@ theorem toSheafFiber_naturality {S T : Sheaf J A} (b : S ⟶ T) (X : C) (x : Φ.
 
 end SheafFiber
 
-variable [LocallySmall.{w} C] (F₁ F₂ : Cᵒᵖ ⥤ Type w)
+variable [LocallySmall.{w} C]
+
+/-- The fibre functor of a point on sheaves with values in a preadditive category is additive,
+because it preserves finite products. -/
+instance additive_sheafFiber {A : Type*} [Category* A] [Preadditive A]
+    [HasColimitsOfSize.{w, w} A] [HasFiniteLimits A] [AB5OfSize.{w, w} A] :
+    (Φ.sheafFiber (A := A)).Additive :=
+  have : HasZeroObject A := hasZeroObject_of_hasTerminal_object
+  have : HasZeroObject (Sheaf J A) := hasZeroObject_of_hasTerminal_object
+  Functor.additive_of_preserves_binary_products _
+
+variable (F₁ F₂ : Cᵒᵖ ⥤ Type w)
 
 /-- **The fibre of a product of presheaves of types is the product of the fibres**, because
 taking fibres preserves finite limits. -/

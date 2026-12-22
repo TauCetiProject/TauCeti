@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.RingTheory.Flat.CategoryTheory
 public import TauCeti.Algebra.Category.ModuleCat.AB
+public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Free
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 public import TauCeti.CategoryTheory.Sites.Monoidal.Exact
@@ -96,8 +97,7 @@ instance preservesFiniteLimits_tensorLeft_composeAndSheafify_free_obj (F : Sheaf
   have (U : Cᵒᵖ) :
       PreservesFiniteLimits (tensorLeft ((F.obj ⋙ ModuleCat.free Λ).obj U)) :=
     (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp
-      -- The carrier of `(ModuleCat.free Λ).obj X` is `X →₀ Λ` by definition.
-      (inferInstanceAs (Module.Flat Λ (F.obj.obj U →₀ Λ)))
+      (inferInstanceAs (Module.Flat Λ ((ModuleCat.free Λ).obj (F.obj.obj U))))
   exact preservesFiniteLimits_tensorLeft_presheafToSheaf_obj (F.obj ⋙ ModuleCat.free Λ)
 
 /-- The free covers `Λ[F]` are flat. -/
@@ -118,7 +118,7 @@ Let `F` be an exact monoidal functor on sheaves of `Λ`-modules which preserves 
 and sequential colimits. If `F` sends every free cover `Λ[G]` to a flat object, then the canonical
 comparison `F X ⊗ᴸ F Y ⟶ F (X ⊗ᴸ Y)` is an isomorphism for all `X` and `Y` in the unbounded derived
 category. -/
-theorem isIso_mapDerivedTensorComparison_of_flat_freeCover
+theorem isIso_mapDerivedTensorComparison_of_flat_map_freeCover
     [HasDerivedCategory.{w₁} (Sheaf J (ModuleCat.{u} Λ))]
     [BraidedCategory (Sheaf J (ModuleCat.{u} Λ))]
     {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]

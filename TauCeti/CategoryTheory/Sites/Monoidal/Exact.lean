@@ -7,9 +7,11 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
-public import Mathlib.CategoryTheory.Sites.Limits
+public import TauCeti.CategoryTheory.Monoidal.FunctorCategory
+public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Linear
 public import TauCeti.CategoryTheory.Sites.Monoidal
+public import TauCeti.CategoryTheory.Sites.Preadditive
 
 /-!
 # Exactness and additivity of the tensor product of sheaves
@@ -64,31 +66,11 @@ section Colimits
 
 variable {K : Type*} [Category* K] [HasColimitsOfShape K A]
 
-omit [MonoidalCategory A] [(J.W (A := A)).IsMonoidal] in
-/-- A functor out of a category of sheaves commutes with colimits of a given shape as soon as its
-composite with sheafification does. -/
-theorem preservesColimitsOfShape_of_presheafToSheaf_comp {B : Type*} [Category* B]
-    (T : Sheaf J A ⥤ B) [PreservesColimitsOfShape K (presheafToSheaf J A ⋙ T)] :
-    PreservesColimitsOfShape K T where
-  preservesColimit {D} := by
-    let e : (D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A ≅ D :=
-      Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft D (sheafificationNatIso J A).symm ≪≫
-        D.rightUnitor
-    have h := colimit.isColimit (D ⋙ sheafToPresheaf J A)
-    have : PreservesColimit ((D ⋙ sheafToPresheaf J A) ⋙ presheafToSheaf J A) T :=
-      preservesColimit_of_preserves_colimit_cocone (isColimitOfPreserves (presheafToSheaf J A) h)
-        (isColimitOfPreserves (presheafToSheaf J A ⋙ T) h)
-    exact preservesColimit_of_iso_diagram T e
-
 variable [∀ X : A, PreservesColimitsOfShape K (tensorLeft X)] in
 /-- Tensoring on the left with a sheaf commutes with the colimits with which tensoring on the left
 commutes in the coefficient category. -/
 instance preservesColimitsOfShape_tensorLeft (F : Sheaf J A) :
     PreservesColimitsOfShape K (tensorLeft F) := by
-  have : PreservesColimitsOfShape K (tensorLeft F.obj) :=
-    preservesColimitsOfShape_of_evaluation _ _ fun U ↦
-      inferInstanceAs (PreservesColimitsOfShape K
-        ((evaluation Cᵒᵖ A).obj U ⋙ tensorLeft (F.obj.obj U)))
   have : PreservesColimitsOfShape K (tensorLeft ((presheafToSheaf J A).obj F.obj)) :=
     have := preservesColimitsOfShape_of_natIso (J := K)
       (Functor.Monoidal.commTensorLeft (presheafToSheaf J A) F.obj).symm
@@ -101,10 +83,6 @@ variable [∀ X : A, PreservesColimitsOfShape K (tensorRight X)] in
 right commutes in the coefficient category. -/
 instance preservesColimitsOfShape_tensorRight (F : Sheaf J A) :
     PreservesColimitsOfShape K (tensorRight F) := by
-  have : PreservesColimitsOfShape K (tensorRight F.obj) :=
-    preservesColimitsOfShape_of_evaluation _ _ fun U ↦
-      inferInstanceAs (PreservesColimitsOfShape K
-        ((evaluation Cᵒᵖ A).obj U ⋙ tensorRight (F.obj.obj U)))
   have : PreservesColimitsOfShape K (tensorRight ((presheafToSheaf J A).obj F.obj)) :=
     have := preservesColimitsOfShape_of_natIso (J := K)
       (Functor.Monoidal.commTensorRight (presheafToSheaf J A) F.obj).symm
@@ -137,10 +115,7 @@ theorem preservesFiniteLimits_tensorLeft_presheafToSheaf_obj [HasFiniteLimits A]
     [(J.W (A := A)).IsMonoidal] (P : Cᵒᵖ ⥤ A)
     [∀ U, PreservesFiniteLimits (tensorLeft (P.obj U))] :
     PreservesFiniteLimits (tensorLeft ((presheafToSheaf J A).obj P)) := by
-  have : PreservesFiniteLimits (tensorLeft P) :=
-    ⟨fun K _ _ ↦ preservesLimitsOfShape_of_evaluation _ _ fun U ↦
-      inferInstanceAs (PreservesLimitsOfShape K
-        ((evaluation Cᵒᵖ A).obj U ⋙ tensorLeft (P.obj U)))⟩
+  have : PreservesFiniteLimits (tensorLeft P) := ⟨fun _ _ _ ↦ inferInstance⟩
   exact preservesFiniteLimits_of_natIso (tensorLeftSheafificationIso P).symm
 
 section Additive
@@ -162,11 +137,6 @@ lemma toTensorObj_comp_whiskerRight_hom {F F' : Sheaf J A} (f : F ⟶ F') (G : S
 
 variable [Preadditive A] [MonoidalPreadditive A]
 
-omit [MonoidalCategory A] [HasWeakSheafify J A] [(J.W (A := A)).IsMonoidal]
-  [MonoidalPreadditive A] in
-private lemma add_hom {F G : Sheaf J A} (f g : F ⟶ G) : (f + g).hom = f.hom + g.hom :=
-  (sheafToPresheaf J A).map_add
-
 /-- The tensor product of sheaves is additive in each variable when that of the coefficient
 category is. -/
 instance monoidalPreadditive : MonoidalPreadditive (Sheaf J A) where
@@ -179,34 +149,28 @@ instance monoidalPreadditive : MonoidalPreadditive (Sheaf J A) where
     ext U
     simp
   whiskerLeft_add f g := tensorObj_hom_ext <| by
-    rw [toTensorObj_comp_whiskerLeft_hom, add_hom, add_hom, Preadditive.comp_add,
+    rw [toTensorObj_comp_whiskerLeft_hom, Hom.add_hom, Hom.add_hom, Preadditive.comp_add,
       toTensorObj_comp_whiskerLeft_hom, toTensorObj_comp_whiskerLeft_hom]
     ext U
     simp
   add_whiskerRight f g := tensorObj_hom_ext <| by
-    rw [toTensorObj_comp_whiskerRight_hom, add_hom, add_hom, Preadditive.comp_add,
+    rw [toTensorObj_comp_whiskerRight_hom, Hom.add_hom, Hom.add_hom, Preadditive.comp_add,
       toTensorObj_comp_whiskerRight_hom, toTensorObj_comp_whiskerRight_hom]
     ext U
     simp
 
 variable (R : Type*) [Semiring R] [Linear R A] [MonoidalLinear R A]
 
-omit [MonoidalCategory A] [HasWeakSheafify J A] [(J.W (A := A)).IsMonoidal]
-  [MonoidalPreadditive A] [MonoidalLinear R A] in
-variable {R} in
-private lemma smul_hom {F G : Sheaf J A} (r : R) (f : F ⟶ G) : (r • f).hom = r • f.hom :=
-  (sheafToPresheaf J A).map_smul r f
-
 /-- The tensor product of sheaves is linear in each variable when that of the coefficient
 category is. -/
 instance monoidalLinear : MonoidalLinear R (Sheaf J A) where
   whiskerLeft_smul F _ _ r f := tensorObj_hom_ext <| by
-    rw [toTensorObj_comp_whiskerLeft_hom, smul_hom, smul_hom, Linear.comp_smul,
+    rw [toTensorObj_comp_whiskerLeft_hom, Hom.smul_hom, Hom.smul_hom, Linear.comp_smul,
       toTensorObj_comp_whiskerLeft_hom]
     ext U
     simp
   smul_whiskerRight r _ _ f F := tensorObj_hom_ext <| by
-    rw [toTensorObj_comp_whiskerRight_hom, smul_hom, smul_hom, Linear.comp_smul,
+    rw [toTensorObj_comp_whiskerRight_hom, Hom.smul_hom, Hom.smul_hom, Linear.comp_smul,
       toTensorObj_comp_whiskerRight_hom]
     ext U
     simp

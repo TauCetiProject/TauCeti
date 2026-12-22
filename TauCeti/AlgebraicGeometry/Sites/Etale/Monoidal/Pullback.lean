@@ -27,6 +27,7 @@ the comparisons are isomorphisms on every such stalk.
   an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isIso_smallEtalePullback_η`: the unit comparison of `f^*` is an
   isomorphism.
+* `AlgebraicGeometry.Scheme.Hom.smallEtalePullbackMonoidal`: hence `f^*` is a monoidal functor.
 -/
 
 public section
@@ -54,5 +55,11 @@ instance isIso_smallEtalePullback_η : IsIso (η (f.smallEtalePullback (ModuleCa
   isIso_of_forall_isIso_etaleStalk _ fun _ _ _ s ↦
     (pointSmallEtale s).isIso_sheafFiber_map_sheafPullback_η f.smallEtaleBaseChange
       (f.pointSmallEtaleFiberCompIso s) _
+
+/-- The inverse image of étale sheaves of `Λ`-modules is a monoidal functor. Its inverse comparison
+maps are those of `CategoryTheory.Functor.sheafPullbackOplaxMonoidal`. -/
+noncomputable instance smallEtalePullbackMonoidal :
+    (f.smallEtalePullback (ModuleCat.{u} Λ)).Monoidal :=
+  Functor.Monoidal.ofOplaxMonoidal _
 
 end AlgebraicGeometry.Scheme.Hom
