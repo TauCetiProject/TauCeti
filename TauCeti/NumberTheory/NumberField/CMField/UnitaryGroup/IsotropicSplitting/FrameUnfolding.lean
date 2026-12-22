@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.OrbitSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.RationalParabolic
+import TauCeti.Data.Matrix.Countable
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.WittOrbit
 import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
@@ -52,20 +53,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {n n₀ p : Type*} [Fintype n] [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p]
   [DecidableEq p] {s : n → ℤˣ} {V : FramedHermitianSpace E s} {A₀ : Matrix n₀ n₀ E}
   (D : IsotropicSplitting V.gram A₀ p) {F : Type*}
-
-/-- The frames `k a`, `a ∈ GL_p(E)`, are the `n × p` matrices with the same column span as `k`. -/
-private noncomputable def frameEquiv :
-    GL p E ≃ {ξ : Matrix n p E // LinearMap.range ξ.mulVecLin = LinearMap.range D.k.mulVecLin} :=
-  .ofBijective (fun a ↦ ⟨D.k * (a : Matrix p p E), by
-      rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top]
-      exact LinearMap.range_eq_top.2 <| mulVec_surjective_iff_isUnit.2 a.isUnit⟩) <| by
-    have hk : Function.Injective D.k.mulVec := mulVec_injective_of_mul_eq_one D.kCoord_mul_k
-    refine ⟨fun a a' h ↦ Units.ext ?_, fun ξ ↦ ?_⟩
-    · have h' := congrArg (D.kCoord * ·) (congrArg Subtype.val h)
-      simpa only [← Matrix.mul_assoc, kCoord_mul_k, Matrix.one_mul] using h'
-    · obtain ⟨a, ha⟩ := exists_mul_GL_eq_of_range_le hk ξ.property.ge
-      refine ⟨a⁻¹, Subtype.ext ?_⟩
-      simp only [← ha, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
 
 /-- **The sum over the frames of one subspace is invariant under the rational parabolic subgroup.**
 Let `f_ξ`, for the rational `n × p` matrices `ξ`, be functions on `G(s)` with
@@ -122,7 +109,6 @@ theorem integral_tsum_eq_integral_tsum_k_mul [NormedAddCommGroup F] [NormedSpace
         ∫ h, ∑' a : GL p E, f (D.k * (a : Matrix p p E)) h
           ∂D.rationalParabolic.cutoffMeasure μ := by
   have hσ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  have : Countable (Matrix n p E) := inferInstanceAs (Countable (n → p → E))
   have : DiscreteTopology V.rationalEmbedding.range := by
     rw [← FramedHermitianSpace.rationalPoints_def]
     infer_instance
@@ -132,7 +118,12 @@ theorem integral_tsum_eq_integral_tsum_k_mul [NormedAddCommGroup F] [NormedSpace
     ∑' ξ : (fun ξ : Matrix n p E ↦ LinearMap.range ξ.mulVecLin) ⁻¹' {W}, f ξ h
   have hS_k : S (LinearMap.range D.k.mulVecLin) =
       fun h ↦ ∑' a : GL p E, f (D.k * (a : Matrix p p E)) h :=
-    funext fun h ↦ (D.frameEquiv.tsum_eq fun ξ ↦ f ξ h).symm
+    funext fun h ↦ by
+      -- `a ↦ k a` is a bijection from `GL_p(E)` onto the frames spanning the range of `k`.
+      have := (GeneralLinearGroup.equivRangeMulVecLinEq
+        (mulVec_injective_of_mul_eq_one D.kCoord_mul_k)).tsum_eq fun ξ ↦ f ξ.val h
+      simp only [GeneralLinearGroup.coe_equivRangeMulVecLinEq_apply] at this
+      exact this.symm
   have hS_smul (γ : unitaryGroupOf V.gram) (W : Submodule E (n → E)) (h) :
       S (γ • W) (V.rationalEmbedding γ * h) = S W h := by
     have h_range (ξ : Matrix n p E) :
