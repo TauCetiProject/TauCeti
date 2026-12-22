@@ -7,7 +7,6 @@ module
 
 public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
-public import Mathlib.FieldTheory.SeparableClosure
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.LinearAlgebra.FixedSubmodule
