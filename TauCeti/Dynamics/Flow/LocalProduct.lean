@@ -136,6 +136,33 @@ theorem apply_neg_mem_localStrongUnstableSet {s : ℝ} (hs : 0 ≤ s)
     ⟨fun t ht ↦ (mem_localStrongUnstableSet_iff.1 hy).1 t (hs.trans ht),
       (mem_localStrongUnstableSet_iff.1 hy).2⟩
 
+/-- Moving a pair by the flow for a time `s`, of either sign, enlarges the radius of the local
+strong stable set by at most twice the displacement of the flow over times up to `|s|`. -/
+theorem apply_mem_localStrongStableSet_of_dist_le {s η : ℝ}
+    (hη : ∀ u : ℝ, |u| ≤ |s| → ∀ a, dist (g u a) a ≤ η) (hy : y ∈ g.localStrongStableSet x δ) :
+    g s y ∈ g.localStrongStableSet (g s x) (δ + 2 * η) := by
+  have hη₀ : 0 ≤ η := dist_nonneg.trans (hη 0 (by simp) x)
+  rw [mem_localStrongStableSet_iff] at hy
+  refine (apply_mem_localStrongStableSet_iff s).2 ⟨fun t ht ↦ ?_, hy.2⟩
+  rcases le_total 0 t with h₀ | h₀
+  · linarith [hy.1 t h₀]
+  · have ht' : |t| ≤ |s| := abs_le_abs_of_nonpos h₀ ht
+    have h := hy.1 0 le_rfl
+    rw [g.map_zero_apply, g.map_zero_apply] at h
+    linarith [dist_triangle4 (g t x) x y (g t y), hη t ht' x, hη t ht' y, dist_comm y (g t y)]
+
+/-- Moving a pair by the flow for a time `s`, of either sign, enlarges the radius of the local
+strong unstable set by at most twice the displacement of the flow over times up to `|s|`. -/
+theorem apply_mem_localStrongUnstableSet_of_dist_le {s η : ℝ}
+    (hη : ∀ u : ℝ, |u| ≤ |s| → ∀ a, dist (g u a) a ≤ η) (hy : y ∈ g.localStrongUnstableSet x δ) :
+    g s y ∈ g.localStrongUnstableSet (g s x) (δ + 2 * η) := by
+  have h := apply_mem_localStrongStableSet_of_dist_le (g := g.reverse) (s := -s) (η := η)
+    (fun u hu a ↦ by
+      rw [reverse_apply]
+      exact hη (-u) (by rwa [abs_neg, ← abs_neg s]) a)
+    (by rwa [localStrongStableSet_reverse])
+  rwa [localStrongStableSet_reverse, reverse_apply, reverse_apply, neg_neg] at h
+
 end Flow
 
 namespace TauCeti
@@ -163,7 +190,7 @@ variable {Y : Type*} [MetricSpace Y] {g : Flow ℝ Y}
 
 /-- A forward-asymptotic pair that is uniformly close for all time coincides if the
 forward contraction estimate holds at that scale. -/
-private theorem eq_of_dist_le_forall_time_of_contraction {δ κ c : ℝ} (hκ : 0 < κ)
+theorem eq_of_dist_le_forall_time_of_contraction {δ κ c : ℝ} (hκ : 0 < κ)
     (hc : 0 ≤ c)
     (hcon : ∀ ⦃x y : Y⦄, y ∈ g.localStrongStableSet x δ →
       ∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ c * Real.exp (-(κ * t)) * dist x y)
