@@ -20,12 +20,14 @@ import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 An equivalence `e : M ≃ N` identifies dependent sections of a family `V` over `N` with those of
 its pullback `e *ᵖ V` (`Equiv.sectionPullbackEquiv`), linearly over any scalar ring. Along any
 map `f : M → N`, tangent forms pull back by precomposition with the derivative
-(`TauCeti.formPullback`). Along a smooth diffeomorphism these identifications preserve `Cⁿ`
-regularity of sections on a set (`Diffeomorph.contMDiffOn_sectionPullbackEquiv_iff`) and of
-tangent forms at a point and everywhere (`Diffeomorph.contMDiffAt_formPullback_iff`,
-`Diffeomorph.contMDiff_formPullback_iff`); differentiability of a pulled-back section at a point
-gives differentiability of the original section at the image point. They give real-linear
-equivalences of tangent form fields and of their smooth sections.
+(`TauCeti.formPullback`), and the pullback along a smooth map of a form which is `Cⁿ` at `f x` is
+`Cⁿ` at `x` (`TauCeti.contMDiffAt_formPullback`). Along a smooth diffeomorphism these
+identifications preserve `Cⁿ` regularity of sections on a set
+(`Diffeomorph.contMDiffOn_sectionPullbackEquiv_iff`) and of tangent forms at a point and everywhere
+(`Diffeomorph.contMDiffAt_formPullback_iff`, `Diffeomorph.contMDiff_formPullback_iff`);
+differentiability of a pulled-back section at a point gives differentiability of the original
+section at the image point. They give real-linear equivalences of tangent form fields and of their
+smooth sections.
 -/
 
 public noncomputable section
@@ -155,6 +157,38 @@ theorem formPullback_const_smul {R : Type*} [CommSemiring R] [Algebra ℝ R] [To
   rfl
 
 end FormPullback
+
+/-- The pullback along a smooth map `f` of a tangent form field which is `C^n` at `f x` is `C^n` at
+`x`, for `n + 1 ≤ ∞`. -/
+theorem contMDiffAt_formPullback {E E' H H' M N F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+    [TopologicalSpace H] [TopologicalSpace H']
+    {I : ModelWithCorners ℝ E H} {J : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+    [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {V : N → Type*} [TopologicalSpace (TotalSpace F V)] [∀ y, TopologicalSpace (V y)]
+    [FiberBundle F V] [∀ y, AddCommGroup (V y)] [∀ y, Module ℝ (V y)]
+    [∀ y, IsTopologicalAddGroup (V y)] [∀ y, ContinuousSMul ℝ (V y)] [VectorBundle ℝ F V]
+    {f : C^∞⟮I, M; J, N⟯} {n : ℕ∞ω} (hn : n + 1 ≤ ∞)
+    {η : ∀ y, TangentSpace J y →L[ℝ] V y} {x : M}
+    (hη : ContMDiffAt J (J.prod 𝓘(ℝ, E' →L[ℝ] F)) n
+      (fun y ↦ TotalSpace.mk' (E' →L[ℝ] F) (E := fun y ↦ TangentSpace J y →L[ℝ] V y) y (η y))
+      (f x)) :
+    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] F)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] F)
+        (E := fun x ↦ TangentSpace I x →L[ℝ] ((f : M → N) *ᵖ V) x) x
+        (formPullback I J f η x)) x := by
+  have hfn := f.contMDiff.of_le (le_self_add.trans hn)
+  rw [contMDiffAt_hom_bundle_iff] at hη ⊢
+  intro v
+  refine (Pullback.contMDiffAt_iff f (hfn _)).2
+    ⟨(Bundle.contMDiff_proj (TangentSpace I : M → Type _)).contMDiffAt, ?_⟩
+  -- The evaluation of the pullback is that of `η` read through the tangent map of `f`.
+  exact ((hη (mfderiv I J f x v)).comp (⟨x, v⟩ : TangentBundle I M)
+    (f.contMDiff.contMDiff_tangentMap hn _)).congr_of_eventuallyEq (.of_forall fun p ↦
+      congrArg (TotalSpace.mk' F (f p.proj)) (formPullback_apply η p.proj p.snd))
 
 end TauCeti
 

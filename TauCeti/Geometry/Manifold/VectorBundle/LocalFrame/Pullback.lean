@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
+public import TauCeti.Topology.FiberBundle.Pullback.Atlas
 public import TauCeti.Topology.VectorBundle.Pullback
 
 /-!
@@ -15,6 +16,10 @@ A local frame of a vector bundle over `U` pulls back to a local frame over the p
 The sections are evaluated at the image point, with values in the native pullback bundle. This
 uses the same fibre coordinates in the original and pulled-back trivializations, so the
 regularity assertion only needs smoothness of the base map on that preimage.
+
+For the local frame of a trivialization `e` and a basis of the model fibre, the frame of the
+pulled-back trivialization is the pulled-back frame (`Bundle.Trivialization.localFrame_pullback`),
+with the same coefficients (`Bundle.Trivialization.localFrameCoeff_pullback`).
 -/
 
 public section
@@ -48,3 +53,47 @@ theorem IsLocalFrameOn.pullback (hs : IsLocalFrameOn I F n s U) (f : K)
     simpa only [trivializationAt, FiberBundle.pullback_trivializationAt',
       Trivialization.pullback_apply, Pullback.lift_mk, Function.comp_apply]
       using (Bundle.contMDiffWithinAt_totalSpace_iff.mp hσ).2
+
+namespace Bundle.Trivialization
+
+variable [VectorBundle 𝕜 F V] (e : Trivialization F (TotalSpace.proj : TotalSpace F V → M))
+  [MemTrivializationAtlas e] (b : Module.Basis ι 𝕜 F) (f : K)
+
+/-- The local frame of the pulled-back trivialization is the pullback of the local frame. -/
+theorem localFrame_pullback (i : ι) (x : M') :
+    (e.pullback f).localFrame (V := (f : M' → M) *ᵖ V) b i x = e.localFrame b i (f x) := by
+  by_cases hx : f x ∈ e.baseSet
+  · have hx' : x ∈ (e.pullback f).baseSet := hx
+    refine ((e.pullback f).localFrame_apply_of_mem_baseSet b hx').trans
+      (Eq.trans ?_ (e.localFrame_apply_of_mem_baseSet b hx).symm)
+    rw [basisAt, basisAt, Module.Basis.map_apply, Module.Basis.map_apply, linearEquivAt_pullback]
+    rfl
+  · have hx' : x ∉ (e.pullback f).baseSet := hx
+    exact ((e.pullback f).localFrame_apply_of_notMem b hx').trans
+      (e.localFrame_apply_of_notMem b hx).symm
+
+/-- The frame coefficients of a pulled-back vector are those of the vector over the image point. -/
+theorem localFrameCoeff_pullback [ContMDiffVectorBundle 1 F V I]
+    [ContMDiffVectorBundle 1 F ((f : M' → M) *ᵖ V) I'] (i : ι) (x : M') (v : V (f x)) :
+    (e.pullback f).localFrameCoeff (V := (f : M' → M) *ᵖ V) I' b i x v =
+      e.localFrameCoeff I b i (f x) v := by
+  classical
+  by_cases hx : f x ∈ e.baseSet
+  · have hx' : x ∈ (e.pullback f).baseSet := hx
+    let s : Π y, V y := Function.update 0 (f x) v
+    let t : Π y, ((f : M' → M) *ᵖ V) y := Function.update 0 x v
+    have hs : s (f x) = v := Function.update_self ..
+    have ht : t x = v := Function.update_self ..
+    have h₁ : (e.pullback f).localFrameCoeff (V := (f : M' → M) *ᵖ V) I' b i x (t x) =
+      b.repr (e ⟨f x, t x⟩).2 i := (e.pullback f).localFrameCoeff_eq_coeff hx'
+    have h₂ : e.localFrameCoeff I b i (f x) (s (f x)) = b.repr (e ⟨f x, s (f x)⟩).2 i :=
+      e.localFrameCoeff_eq_coeff hx
+    rw [hs] at h₂
+    rw [ht] at h₁
+    exact h₁.trans h₂.symm
+  · have hx' : x ∉ (e.pullback f).baseSet := hx
+    rw [(e.pullback f).localFrameCoeff_apply_of_notMem_baseSet b hx',
+      e.localFrameCoeff_apply_of_notMem_baseSet b hx]
+    rfl
+
+end Bundle.Trivialization
