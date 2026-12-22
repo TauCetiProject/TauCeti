@@ -133,24 +133,6 @@ theorem normDet_adjoint {𝕜 U W : Type*} [RCLike 𝕜] [NormedAddCommGroup U] 
   rw [f.normDet_eq_norm_det_toMatrix bu bw, f.adjoint.normDet_eq_norm_det_toMatrix bw bu,
     toMatrix_adjoint, Matrix.det_conjTranspose, norm_star]
 
-/-- The Jacobian of the adjoint of a surjective linear map is the Jacobian of the restriction of
-the map to the orthogonal complement of its kernel. This restriction is a linear isomorphism onto
-the codomain. -/
-theorem normDet_adjoint_eq_normDet_comp_subtype {𝕜 U W : Type*} [RCLike 𝕜]
-    [NormedAddCommGroup U] [InnerProductSpace 𝕜 U] [FiniteDimensional 𝕜 U] [NormedAddCommGroup W]
-    [InnerProductSpace 𝕜 W] [FiniteDimensional 𝕜 W] (f : U →ₗ[𝕜] W)
-    (hf : Function.Surjective f) :
-    f.adjoint.normDet = (f ∘ₗ (ker f)ᗮ.subtype).normDet := by
-  have hmem (y : W) : f.adjoint y ∈ (ker f)ᗮ := by
-    rw [orthogonal_ker]
-    exact mem_range_self _ y
-  have hM : f.adjoint.codRestrict _ hmem = (f ∘ₗ (ker f)ᗮ.subtype).adjoint := by
-    rw [eq_adjoint_iff]
-    intro y w
-    simp [adjoint_inner_left]
-  rw [← normDet_codRestrict hmem, hM,
-    normDet_adjoint _ (f.finrank_orthogonal_ker_of_surjective hf)]
-
 /-- If a linear map vanishes on the orthogonal complement of `P`, then its restriction to `P` has
 the same Jacobian of the adjoint. -/
 theorem normDet_adjoint_comp_subtype_of_orthogonal_le_ker {𝕜 U W : Type*} [RCLike 𝕜]
@@ -166,6 +148,18 @@ theorem normDet_adjoint_comp_subtype_of_orthogonal_le_ker {𝕜 U W : Type*} [RC
     intro y w
     simp [adjoint_inner_left]
   rw [← normDet_codRestrict hmem, hM]
+
+/-- The Jacobian of the adjoint of a surjective linear map is the Jacobian of the restriction of
+the map to the orthogonal complement of its kernel. This restriction is a linear isomorphism onto
+the codomain. -/
+theorem normDet_adjoint_eq_normDet_comp_subtype {𝕜 U W : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup U] [InnerProductSpace 𝕜 U] [FiniteDimensional 𝕜 U] [NormedAddCommGroup W]
+    [InnerProductSpace 𝕜 W] [FiniteDimensional 𝕜 W] (f : U →ₗ[𝕜] W)
+    (hf : Function.Surjective f) :
+    f.adjoint.normDet = (f ∘ₗ (ker f)ᗮ.subtype).normDet := by
+  rw [← normDet_adjoint_comp_subtype_of_orthogonal_le_ker f (P := (ker f)ᗮ)
+      (ker f).orthogonal_orthogonal.le,
+    normDet_adjoint _ (f.finrank_orthogonal_ker_of_surjective hf)]
 
 /-- The Jacobian of the adjoint of a linear map is positive exactly when the map is surjective. -/
 theorem normDet_adjoint_pos_iff {𝕜 U W : Type*} [RCLike 𝕜] [NormedAddCommGroup U]

@@ -139,21 +139,8 @@ private lemma ae_tangentialCoareaJacobian_mul_normDet (hEm : NullMeasurableSet E
       (𝓝[>] 0) (𝓝 0) := by rwa [hk]
   have hgf := hgf_diff.hasFDerivAt.hasFDerivWithinAt.congr (s := B)
     (fun _ hv ↦ hgExt_eq (mem_image_of_mem f hv)) (hgExt_eq (mem_image_of_mem f huB))
-  have hcomp := hfA.tangentialFDeriv_comp_eq hinj hf_anti huB hsub hdens hdiff' hgf
-  have hplane := hfA.approximateTangentPlane_eq_range hinj hf_anti huB hsub hdens hdiff'
-  rw [hk] at hcomp hplane
-  set L := tangentialFDeriv k E g (f u)
-  have hker : (LinearMap.range (fderiv ℝ f u).toLinearMap)ᗮ ≤ LinearMap.ker L.toLinearMap := by
-    intro v hv
-    have h := congrArg (fun M : V →L[ℝ] W ↦ M v)
-      (tangentialFDeriv_comp_approximateTangentProjection k E g (f u))
-    rw [← hplane] at hv
-    simpa [approximateTangentProjection_eq,
-      (Submodule.starProjection_apply_eq_zero_iff _).2 hv, eq_comm] using h
-  have h := LinearMap.normDet_adjoint_mul_normDet (fderiv ℝ f u).toLinearMap L.toLinearMap hker
-  rw [← ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.adjoint_toLinearMap] at h
-  rw [← hcomp, tangentialCoareaJacobian_def]
-  exact h
+  have h := hfA.tangentialCoareaJacobian_mul_normDet hinj hf_anti huB hsub hdens hdiff' hgf
+  rwa [hk] at h
 
 /-- The weight that turns the coarea formula for `gExt ∘ f` on the parameter space into the coarea
 formula for `g` on a patch. Where `gExt ∘ f` has a surjective derivative it is almost everywhere

@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Coarea
 import TauCeti.Analysis.InnerProductSpace.Projection.LinearMap
 import TauCeti.Geometry.Euclidean.Volume.Density
 import TauCeti.LinearAlgebra.Dimension.Submodule
@@ -714,6 +715,28 @@ theorem tangentialJacobian_mul_normDet (hgf : HasFDerivWithinAt (g ∘ f) B s u�
   exact congrArg (· * A.toLinearMap.normDet) (congrArg (fun S : Submodule ℝ V =>
     ((TFD[(finrank ℝ U), E, g, (f u₀)]).toLinearMap.domRestrict S).normDet)
     (hf.approximateTangentPlane_eq_range hinj hi hu₀ hsub hdens hdiff))
+
+/-- Parametrization chain rule for the tangential coarea Jacobian: `J(D†) * J(A)` is `J(B†)` times
+the Jacobian of the restriction of `A` to `ker B`, where `D` is the tangential derivative of `g` and
+`B` is the derivative of `g ∘ f`. -/
+theorem tangentialCoareaJacobian_mul_normDet [FiniteDimensional ℝ W]
+    (hgf : HasFDerivWithinAt (g ∘ f) B s u₀) :
+    tangentialCoareaJacobian (finrank ℝ U) E g (f u₀) * A.toLinearMap.normDet =
+      B.adjoint.normDet * (A.toLinearMap ∘ₗ (LinearMap.ker B.toLinearMap).subtype).normDet := by
+  have hcomp := hf.tangentialFDeriv_comp_eq hinj hi hu₀ hsub hdens hdiff hgf
+  have hplane := hf.approximateTangentPlane_eq_range hinj hi hu₀ hsub hdens hdiff
+  set L := TFD[(finrank ℝ U), E, g, (f u₀)]
+  have hker : (LinearMap.range A.toLinearMap)ᗮ ≤ LinearMap.ker L.toLinearMap := by
+    intro v hv
+    have h := congrArg (fun M : V →L[ℝ] W ↦ M v)
+      (tangentialFDeriv_comp_approximateTangentProjection (finrank ℝ U) E g (f u₀))
+    rw [← hplane] at hv
+    simpa [approximateTangentProjection_eq,
+      (Submodule.starProjection_apply_eq_zero_iff _).2 hv, eq_comm] using h
+  have h := LinearMap.normDet_adjoint_mul_normDet A.toLinearMap L.toLinearMap hker
+  rw [← ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.adjoint_toLinearMap] at h
+  rw [← hcomp, tangentialCoareaJacobian_def]
+  exact h
 
 /-- Sharp bound `tangentialJacobian (finrank ℝ U) E g (f u₀) ≤ K ^ finrank ℝ U` on a patch. -/
 theorem tangentialJacobian_le_of_lipschitzOnWith (hgf : HasFDerivWithinAt (g ∘ f) B s u₀)
