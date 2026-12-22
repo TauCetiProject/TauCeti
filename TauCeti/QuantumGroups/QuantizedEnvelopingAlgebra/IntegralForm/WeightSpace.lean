@@ -14,8 +14,8 @@ import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
 # Vectors of weight `μ` in modules over the specialized integral form
 
 Let `R` be a commutative `ℤ[v, v⁻¹]`-algebra and `U_R` the specialization of Lusztig's integral
-form. A vector of a `U_R`-module has weight `μ ∈ X` if every `K_y` acts on it by `v^⟨μ, y⟩` and every
-`[K_y; c choose n]` by `[⟨μ, y⟩ + c choose n]`. Over a general `R`, different weights need not have
+form. A vector of a `U_R`-module has weight `μ ∈ X` if every `K_y` acts on it by `v^⟨μ, y⟩` and
+every `[K_y; c choose n]` by `[⟨μ, y⟩ + c choose n]`. Over a general `R`, different weights need not have
 independent weight spaces.
 
 ## Main definitions
@@ -141,8 +141,9 @@ private theorem exists_smul_eq_of_mem_integralToralSubalgebra (μ : X) {f : AddM
     · refine ⟨⟨_, toralBinomial_mem_integralForm y c n⟩,
         signedLaurentQuantumBinomial (D.pairing μ y + c) n, ?_, ?_, fun m hm => ?_⟩
       · exact (toralBinomial_def ..).trans (torusAlgHom_groupAlgebraEval ..).symm
-      · rw [torusCharacter_groupAlgebraEval, laurentEval_zpow_toralBinomialPolynomial_laurentParameter _ _
-          (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K₀) n)]
+      · rw [torusCharacter_groupAlgebraEval,
+          laurentEval_zpow_toralBinomialPolynomial_laurentParameter _ _
+            (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K₀) n)]
       · rw [← specializedToralBinomial_def, hm.2]
   | algebraMap a =>
     refine ⟨a • 1, a, ?_, ?_, fun m _ => ?_⟩

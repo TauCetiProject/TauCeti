@@ -135,7 +135,6 @@ theorem specializedK_add (y z : Y) :
 
 section Map
 
-variable (D R)
 variable (S : Type*) [CommRing S] [Algebra ℤ[T;T⁻¹] S] [Algebra R S] [IsScalarTower ℤ[T;T⁻¹] R S]
 
 /-- The homomorphism `U_R → U_S`, `r ⊗ x ↦ r ⊗ x`, for an `R`-algebra `S`. -/

@@ -459,7 +459,8 @@ variable (D q) in
 private def highestProj (hq : q ≠ 0) (lam : X) : QuantizedEnvelopingAlgebra D q →ₗ[K] H :=
   (TensorProduct.rid K H).toLinearMap ∘ₗ
     LinearMap.lTensor H (LinearMap.mul' K K ∘ₗ
-      TensorProduct.map (torusCharacter D (Units.mk0 q hq) lam).toLinearMap (halfAugmentation _ _).toLinearMap) ∘ₗ
+      TensorProduct.map (torusCharacter D (Units.mk0 q hq) lam).toLinearMap
+        (halfAugmentation _ _).toLinearMap) ∘ₗ
     (triangularEquiv hq).symm.toLinearMap
 
 variable (D q) in

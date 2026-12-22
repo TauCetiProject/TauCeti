@@ -212,7 +212,8 @@ theorem satisfiesWeightLaws_weightQuotientGrading {k : Type*} [Field k] [Algebra
     (μ : X) :
     SatisfiesWeightLaws D (WeightQuotient D k μ) (weightQuotientGrading D k μ).piece where
   k_smul hm y := by
-    rw [(weightQuotientGrading_piece_le_toralWeightSpace μ _ hm).1, algebraMap_T_eq_laurentParameter_zpow]
+    rw [(weightQuotientGrading_piece_le_toralWeightSpace μ _ hm).1,
+      algebraMap_T_eq_laurentParameter_zpow]
   toralBinomial_smul hm := (weightQuotientGrading_piece_le_toralWeightSpace μ _ hm).2
   simpleToralBinomial_smul hm i n := by
     rw [specializedSimpleToralBinomial_smul_of_mem_toralWeightSpace

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
+public import TauCeti.Algebra.MonoidAlgebra.LaurentEval
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
 /-!
 # The characters of the torus attached to weights
