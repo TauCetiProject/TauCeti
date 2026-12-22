@@ -97,18 +97,10 @@ theorem IsAdapted.star_realMatrixL_add_realMatrixI_add_realMatrixK_dotProduct (h
       star a ⬝ᵥ a' + star u ⬝ᵥ u' + star b ⬝ᵥ b' := by
   have h := Φ.conjTranspose_realMatrix_mul_self (isAdapted_iff.1 hg).conjTranspose_mul_self
   generalize (D.adelicFramesAt g t).1 = M at h
-  -- The combination of the three blocks is `Φ(M)` applied to the three vectors side by side.
-  let join (a b : InfinitePlace E × p → ℂ) (u : InfinitePlace E × n₀ → ℂ) :
-      InfinitePlace E × ((p ⊕ p) ⊕ n₀) → ℂ := fun x ↦
-    Sum.elim (Sum.elim (fun i ↦ a (x.1, i)) fun i ↦ b (x.1, i)) (fun i ↦ u (x.1, i)) x.2
-  have h_join (a b u) : Φ.realMatrixL M *ᵥ a + Φ.realMatrixI M *ᵥ u + Φ.realMatrixK M *ᵥ b =
-      Φ.realMatrix M *ᵥ join a b u := by
-    ext ⟨w, i⟩
-    simp only [Pi.add_apply, CMType.realMatrix_mulVec_apply, Fintype.sum_sum_type, join,
-      submatrix_apply, id, Function.comp_apply, Sum.elim_inl, Sum.elim_inr]
-    ring
-  rw [h_join, h_join, star_mulVec, dotProduct_mulVec, vecMul_vecMul, h, vecMul_one]
-  simp only [dotProduct, Fintype.sum_prod_type, Fintype.sum_sum_type, join, Pi.star_apply,
+  rw [CMType.realMatrixL_mulVec_add_realMatrixI_mulVec_add_realMatrixK_mulVec,
+    CMType.realMatrixL_mulVec_add_realMatrixI_mulVec_add_realMatrixK_mulVec, star_mulVec,
+    dotProduct_mulVec, vecMul_vecMul, h, vecMul_one]
+  simp only [dotProduct, Fintype.sum_prod_type, Fintype.sum_sum_type, Pi.star_apply,
     Sum.elim_inl, Sum.elim_inr, Finset.sum_add_distrib]
   ring
 
@@ -133,11 +125,9 @@ theorem IsAdapted.exists_realMatrixL_add_realMatrixI_add_realMatrixK_eq (hg : D.
     have hx : Φ.realMatrix M *ᵥ x = y := by
       rw [mulVec_mulVec, CMType.conjTranspose_realMatrix, ← CMType.realMatrix_mul, h_mul,
         CMType.realMatrix_one, one_mulVec]
-    conv_rhs => rw [← hx]
-    ext ⟨w, i⟩
-    simp only [Pi.add_apply, CMType.realMatrix_mulVec_apply, Fintype.sum_sum_type,
-      submatrix_apply, id, Function.comp_apply]
-    ring
+    rw [CMType.realMatrixL_mulVec_add_realMatrixI_mulVec_add_realMatrixK_mulVec, ← hx]
+    congr 1
+    ext ⟨w, (i | i) | i⟩ <;> simp only [Sum.elim_inl, Sum.elim_inr]
   obtain ⟨a, b, u, h⟩ := h_span
   -- Average `y` with its image under the matrix of the signs.
   have h' := hg.signMatrix_mulVec_realMatrixL_add_realMatrixI_add_realMatrixK Φ a b u

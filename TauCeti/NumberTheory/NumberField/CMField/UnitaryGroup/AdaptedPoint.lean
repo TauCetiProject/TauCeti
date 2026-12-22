@@ -189,19 +189,6 @@ theorem conjTranspose_mul_mul_adelicFramesAt_fst (g : adelicUnitaryGroup E s)
   rw [← star_eq_conjTranspose]
   exact mem_unitaryGroupOf_iff.1 (g⁻¹).property.1
 
-omit [Fintype n] [DecidableEq n] [DecidableEq n₀] in
-/-- Multiplying by `diag((0 1; 1 0), B)` on the right exchanges the first two blocks of columns and
-multiplies the third by `B`. -/
-private theorem mul_fromBlocks_JD {R : Type*} [CommRing R] (M : Matrix n ((p ⊕ p) ⊕ n₀) R)
-    (B : Matrix n₀ n₀ R) :
-    M * fromBlocks (JD p R) 0 0 B =
-      fromCols (fromCols (M.submatrix id (Sum.inl ∘ Sum.inr)) (M.submatrix id (Sum.inl ∘ Sum.inl)))
-        (M.submatrix id Sum.inr * B) := by
-  obtain ⟨M₁, M₂, rfl⟩ : ∃ M₁ M₂, M = fromCols M₁ M₂ := ⟨_, _, (fromCols_toCols M).symm⟩
-  obtain ⟨L, K, rfl⟩ : ∃ L K, M₁ = fromCols L K := ⟨_, _, (fromCols_toCols M₁).symm⟩
-  rw [JD, fromCols_mul_fromBlocks, fromCols_mul_fromBlocks]
-  ext i ((j | j) | j) <;> simp [Matrix.mul_apply]
-
 section Signs
 
 variable {D} {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}

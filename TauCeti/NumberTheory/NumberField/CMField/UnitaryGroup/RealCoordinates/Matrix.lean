@@ -31,6 +31,8 @@ that move integrals over the real coordinates to the coordinates of a unitary fr
   `TauCeti.CMType.realMatrix_one`: `Φ(M N) = Φ(M) Φ(N)`, `Φ(M)ᴴ = Φ(Mᴴ)` and `Φ(1) = 1`.
 * `TauCeti.CMType.realMatrix_diagonal_intCast`: the real matrix of a diagonal matrix of signs is the
   matrix of the signs repeated at every place.
+* `TauCeti.CMType.realMatrixL_mulVec_add_realMatrixI_mulVec_add_realMatrixK_mulVec`:
+  `Φ(M_l) a + Φ(M_ι) u + Φ(M_k) b` is `Φ(M)` applied to the vector with blocks `a`, `b`, `u`.
 * `TauCeti.CMType.conjTranspose_realMatrix_mul_self`: for `Mᴴ M = 1`, the real matrix has
   orthonormal columns, so it keeps the Gaussian and, for square `M`, the Fock measure
   (`TauCeti.Fock.gaussian_mulVec_of_conjTranspose_mul_self`,
@@ -155,6 +157,21 @@ columns of `n₀`. -/
 abbrev realMatrixI (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E)) :
     Matrix (InfinitePlace E × n) (InfinitePlace E × n₀) ℂ :=
   Φ.realMatrix (M.submatrix id Sum.inr)
+
+omit [IsCMField E] in
+/-- For the blocks `M_l`, `M_k`, `M_ι` of a matrix `M` on `(p ⊕ p) ⊕ n₀`, the vector
+`Φ(M_l) a + Φ(M_ι) u + Φ(M_k) b` is `Φ(M)` applied to the vector with `a`, `b` and `u` in the three
+blocks. -/
+theorem realMatrixL_mulVec_add_realMatrixI_mulVec_add_realMatrixK_mulVec [Fintype p] [Fintype n₀]
+    (M : Matrix n ((p ⊕ p) ⊕ n₀) (InfiniteAdeleRing E)) (a b : InfinitePlace E × p → ℂ)
+    (u : InfinitePlace E × n₀ → ℂ) :
+    Φ.realMatrixL M *ᵥ a + Φ.realMatrixI M *ᵥ u + Φ.realMatrixK M *ᵥ b =
+      Φ.realMatrix M *ᵥ fun x ↦
+        Sum.elim (Sum.elim (fun i ↦ a (x.1, i)) fun i ↦ b (x.1, i)) (fun i ↦ u (x.1, i)) x.2 := by
+  ext ⟨w, i⟩
+  simp only [Pi.add_apply, realMatrix_mulVec_apply, Fintype.sum_sum_type, submatrix_apply, id,
+    Function.comp_apply, Sum.elim_inl, Sum.elim_inr]
+  ring
 
 end Blocks
 
