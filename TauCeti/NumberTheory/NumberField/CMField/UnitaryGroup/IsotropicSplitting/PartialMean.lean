@@ -97,7 +97,7 @@ leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), w
 grh-lean. The periods of the shifted mean are the argument of
 `New.Exchange.StraightPoint.shiftedMean_add_of_isIntMatrix` in
 `src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of the same revision, separated
-there from straight points and integrality.
+here from straight points and integrality.
 -/
 
 public section
@@ -317,6 +317,14 @@ In this section `u` and `v` are isotropic columns of the core with `u* J₀ v = 
 partial mean along `u` and `φ⁺_g(a) = f⁺(n_v(a) g)` its shifted mean; exchanging `u` and `v` gives
 `f⁻` and `φ⁻_g`. -/
 
+omit hΓ hf in
+/-- The hermitian pairing of the core is symmetric on a pair with value `1`: `u* J₀ v = 1` gives
+`v* J₀ u = 1`. -/
+private theorem conjTranspose_mul_gram_mul_eq_one {u v : Matrix n₀ Unit E}
+    (huv : uᴴ * V₀.gram * v = 1) : vᴴ * V₀.gram * u = 1 := by
+  simpa [conjTranspose_mul, Matrix.mul_assoc, V₀.isHermitian_gram.eq] using
+    congrArg conjTranspose huv
+
 variable {u v : Matrix n₀ Unit E} (hu : uᴴ * V₀.gram * u = 0) (hv : vᴴ * V₀.gram * v = 0)
   (huv : uᴴ * V₀.gram * v = 1)
 
@@ -347,9 +355,7 @@ private theorem shiftedMean_rat_add (T : Matrix p p E) (g : adelicUnitaryGroup E
       (principalMatrixProdSubgroup E Unit p).quotientMean fun b ↦
         (adeleAddChar E (matrixProdTracePairing (-(T * rᴴ)) b) : ℂ) *
           D.centerCoeff T f (D.adelicLineShift hj u b * (D.adelicLineShift hj v a * g)) := by
-  have hvu : vᴴ * V₀.gram * u = 1 := by
-    simpa [conjTranspose_mul, Matrix.mul_assoc, V₀.isHermitian_gram.eq] using
-      congrArg conjTranspose huv
+  have hvu := conjTranspose_mul_gram_mul_eq_one huv
   rw [shiftedMean_def, partialMean_def, D.adelicLineShift_add hj hv]
   congr with b
   rw [← mul_assoc, ← mul_assoc,
@@ -467,9 +473,7 @@ theorem shiftedMean_symm_adelicLineShift_mul (T : Matrix p p E)
     D.shiftedMean hj v u T f (D.adelicLineShift hj v a * g) b =
       adeleAddChar E (matrixProdTracePairing (-T) (a.1ᴴ * b.1, a.2ᴴ * b.2)) *
         D.shiftedMean hj v u T f g b := by
-  have hvu : vᴴ * V₀.gram * u = 1 := by
-    simpa [conjTranspose_mul, Matrix.mul_assoc, V₀.isHermitian_gram.eq] using
-      congrArg conjTranspose huv
+  have hvu := conjTranspose_mul_gram_mul_eq_one huv
   rw [shiftedMean_def, shiftedMean_def, ← mul_assoc,
     D.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul hj hv hu hvu, mul_assoc, mul_assoc,
     D.partialMean_adelicCenter_mul hj hΓ, D.partialMean_adelicLineShift_mul hj hΓ hv]
@@ -482,9 +486,7 @@ theorem shiftedMean_add_eq_of_forall {T : Matrix p p E} (hT : T.det ≠ 0)
       adeleAddChar E (matrixProdTracePairing (-T) (a.1ᴴ * b.1, a.2ᴴ * b.2)) = 1)
     (y : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
     D.shiftedMean hj u v T f g (y + a) = D.shiftedMean hj u v T f g y := by
-  have hvu : vᴴ * V₀.gram * u = 1 := by
-    simpa [conjTranspose_mul, Matrix.mul_assoc, V₀.isHermitian_gram.eq] using
-      congrArg conjTranspose huv
+  have hvu := conjTranspose_mul_gram_mul_eq_one huv
   have h_minus : D.shiftedMean hj v u T f (D.adelicLineShift hj v a * g) =
       (1 : ℂ) • D.shiftedMean hj v u T f g := by
     funext b

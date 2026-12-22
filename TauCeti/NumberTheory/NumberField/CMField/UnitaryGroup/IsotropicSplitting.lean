@@ -101,7 +101,8 @@ The centre element and the line shifts follow `New.Space.Splitting.radicalCentre
 `grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, of grh-lean at revision `72fead1`.
 The conjugation of the finite centre is the step `h_part` of
 `New.Exchange.centreCoeff_mul_radicalCentre` in
-`src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of the same revision.
+`src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
+leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0).
 The conjugation of the centre by rational points is the group law used in
 `New.Space.Splitting.centreCoeff_rat_mul`, the factorization of `z_C(M)` is
 `New.Space.Splitting.radicalCentre_comp_fromBlocks`, and the exchange of line shifts follows
@@ -824,6 +825,21 @@ theorem adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul (hu : uᴴ * V�
       conjTranspose_mul, conjTranspose_conjTranspose]
     exact congrArg Subtype.val h
 
+/-- **Conjugating the finite centre.** If the finite component of `g ∈ G(s)` acts on the finite
+adelic frame `x_f⁻¹ k` of `D` by `c`, then `g z_D(0, N) g⁻¹ = z_D(0, c N c*)`. -/
+theorem mul_adelicCenter_zero_of_mul_k {g : adelicUnitaryGroup E s} {c : Matrix p p 𝔸ᶠ[E]}
+    (hg : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * c) (N : Matrix p p 𝔸ᶠ[E]) :
+    g * D.adelicCenter (0, N) = D.adelicCenter (0, c * N * cᴴ) * g := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp
+  · have h := D.finiteSplitting.mul_shear_of_mul_k
+      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g))
+      (a := c) (by rw [MulEquiv.subgroupCongr_apply]; exact hg) (X := N - Nᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
+      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
+
 /-! ### Rational points and larger frames -/
 
 /-- **Conjugating the centre by a rational point.** If a rational point `γ` acts on the frame `k`
@@ -846,33 +862,18 @@ theorem rationalEmbedding_mul_adelicCenter {γ : unitaryGroupOf V.gram} {a : Mat
     simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, Matrix.mul_sub,
       Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
       adelicUnitaryGroup.coe_infinitePart] using congrArg Subtype.val h
-  · have h := D.finiteSplitting.mul_shear_of_mul_k
-      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm
-        (adelicUnitaryGroup.finitePart E s (V.rationalEmbedding γ)))
-      (a := a.map (algebraMap E _)) (by
-        rw [FramedHermitianSpace.finitePart_rationalEmbedding, MulEquiv.subgroupCongr_apply,
-          FramedHermitianSpace.coe_finiteRationalEmbedding, finiteSplitting_k]
-        simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
-          Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.2),
-          ← Matrix.map_mul, hγ]) (X := M.2 - M.2ᴴ) (by simp)
-    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
-      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
-      adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
-
-/-- **Conjugating the finite centre.** If the finite component of `g ∈ G(s)` acts on the finite
-adelic frame `x_f⁻¹ k` of `D` by `c`, then `g z_D(0, N) g⁻¹ = z_D(0, c N c*)`. -/
-theorem mul_adelicCenter_zero_of_mul_k {g : adelicUnitaryGroup E s} {c : Matrix p p 𝔸ᶠ[E]}
-    (hg : ((adelicUnitaryGroup.finitePart E s g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
-      D.finiteSplitting.k = D.finiteSplitting.k * c) (N : Matrix p p 𝔸ᶠ[E]) :
-    g * D.adelicCenter (0, N) = D.adelicCenter (0, c * N * cᴴ) * g := by
-  refine Subtype.ext (Prod.ext ?_ ?_)
-  · simp
-  · have h := D.finiteSplitting.mul_shear_of_mul_k
-      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g))
-      (by exact hg) (X := N - Nᴴ) (by simp)
-    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
-      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
-      adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
+  · -- the finite components of `z_D(M)` and `z_D(0, M_f)` agree
+    have hk : ((adelicUnitaryGroup.finitePart E s (V.rationalEmbedding γ) : GL n 𝔸ᶠ[E]) :
+        Matrix n n 𝔸ᶠ[E]) * D.finiteSplitting.k =
+          D.finiteSplitting.k * a.map (algebraMap E _) := by
+      rw [FramedHermitianSpace.finitePart_rationalEmbedding,
+        FramedHermitianSpace.coe_finiteRationalEmbedding, finiteSplitting_k]
+      simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
+        Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.2),
+        ← Matrix.map_mul, hγ]
+    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd] using
+      congrArg (fun x : adelicUnitaryGroup E s ↦ (x : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2)
+        (D.mul_adelicCenter_zero_of_mul_k hk M.2)
 
 variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
   {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V₁ : FramedHermitianSpace E s₁} {V₂ : FramedHermitianSpace E s₂}

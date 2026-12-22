@@ -32,6 +32,8 @@ the lattice spanned by `c` at `S` lies in its dual for `t₀⁻¹ T`.
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.finitePart_adelicCenter_zero_mem_integralAdelicUnitaryGroup`:
+  `z_D(0, N)` lies in `K₀` when the finite frame `k` and `N` are integral.
 * `TauCeti.IsotropicSplitting.centerCoeff_mul_cut_adelicCenter`:
   `f_{D,T}(X · cut_S(z_D(M))) = ψ_f(-e_S tr(T c M_f c*)) f_{D,T}(X)`.
 * `TauCeti.IsotropicSplitting.siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero`:
@@ -95,6 +97,34 @@ theorem centerCoeff_mul_cut_adelicCenter (hΓ : ∀ γ ∈ V.rationalPoints, ∀
   rw [cut_adelicCenter, h, D.centerCoeff_adelicCenter_mul hΓ]
   simp [adeleAddChar_apply, Matrix.map_neg, trace_smul, smul_eq_mul]
 
+/-- The element `z_D(0, N)` lies in `K₀` when the finite frame `k` of `D` and the matrix `N` are
+integral. -/
+theorem finitePart_adelicCenter_zero_mem_integralAdelicUnitaryGroup
+    (hk : ∀ i j, D.finiteSplitting.k i j ∈ integralAdeles (𝓞 E) E) {N : Matrix p p 𝔸ᶠ[E]}
+    (hN : ∀ i j, N i j ∈ integralAdeles (𝓞 E) E) :
+    adelicUnitaryGroup.finitePart E s (D.adelicCenter (0, N)) ∈
+      integralAdelicUnitaryGroup E n := by
+  rw [mem_integralAdelicUnitaryGroup_iff, adelicUnitaryGroup.coe_finitePart, adelicCenter_snd,
+    val_shear, lCoord_def, Matrix.mul_one]
+  intro i j
+  refine add_mem ?_ (mul_apply_mem (mul_apply_mem hk (fun a b ↦ sub_mem (hN a b)
+    (conjTranspose_apply_mem_integralAdeles hN a b)))
+      (conjTranspose_apply_mem_integralAdeles hk) i j)
+  rw [Matrix.one_apply]
+  split_ifs
+  exacts [one_mem _, zero_mem _]
+
+omit [DecidableEq p] in
+/-- `tr(T γ Z γ*) = t₀ tr(T[γ] Z)`, by the cyclicity of the trace. -/
+private theorem trace_mul_mul_conjTranspose {Φ : CMType E} (W : WeilData Φ) (T : Matrix p p E)
+    (γ Z : Matrix p p 𝔸ᶠ[E]) :
+    (T.map (algebraMap E 𝔸ᶠ[E]) * (γ * Z * γᴴ)).trace =
+      (W.scaleIdele : 𝔸ᶠ[E]) * (W.siegelBracket T γ * Z).trace := by
+  calc _ = (T.map (algebraMap E 𝔸ᶠ[E]) * γ * Z * γᴴ).trace := by simp only [Matrix.mul_assoc]
+    _ = (γᴴ * T.map (algebraMap E 𝔸ᶠ[E]) * γ * Z).trace := by
+        rw [trace_mul_comm]; simp only [Matrix.mul_assoc]
+    _ = _ := by rw [← W.scaleIdele_smul_siegelBracket, Matrix.smul_mul, trace_smul, smul_eq_mul]
+
 /-- **The Siegel bracket of a point with a nonzero coefficient is integral at `S`.** Let `f` be
 left invariant under the rational points and right invariant under the points of `K₀` supported
 on `S`, let the finite adelic frame of `D` be integral, and let `X` have the same components at
@@ -125,17 +155,7 @@ theorem siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero {Φ : CM
       rw [hN_def, single_apply]
       split_ifs
       exacts [neg_mem ha, zero_mem _]
-    have h_int : adelicUnitaryGroup.finitePart E s (D.adelicCenter (0, N)) ∈
-        integralAdelicUnitaryGroup E n := by
-      rw [mem_integralAdelicUnitaryGroup_iff, adelicUnitaryGroup.coe_finitePart, adelicCenter_snd,
-        val_shear, lCoord_def, Matrix.mul_one]
-      intro i' j'
-      refine add_mem ?_ (mul_apply_mem (mul_apply_mem hk (fun a b ↦ sub_mem (hN a b)
-        (conjTranspose_apply_mem_integralAdeles hN a b)))
-          (conjTranspose_apply_mem_integralAdeles hk) i' j')
-      rw [Matrix.one_apply]
-      split_ifs
-      exacts [one_mem _, zero_mem _]
+    have h_int := D.finitePart_adelicCenter_zero_mem_integralAdelicUnitaryGroup hk hN
     have h_inv : D.centerCoeff T f (X * adelicUnitaryGroup.cut E s S hS (D.adelicCenter (0, N))) =
         D.centerCoeff T f X := by
       rw [adelicUnitaryGroup.cut_apply]
@@ -149,14 +169,8 @@ theorem siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero {Φ : CM
       mul_right_cancel₀ h_ne (h_eq.symm.trans (one_mul _).symm)
     have h_tr : -(indicatorOne (K := E) S * (T.map (algebraMap E 𝔸ᶠ[E]) * (c * N * cᴴ)).trace) =
         (W.scaleIdele : 𝔸ᶠ[E]) * (indicatorOne S * W.siegelBracket T c i j * a) := by
-      have h_cyc : (T.map (algebraMap E 𝔸ᶠ[E]) * (c * N * cᴴ)).trace =
-          (cᴴ * T.map (algebraMap E 𝔸ᶠ[E]) * c * N).trace := by
-        calc _ = (T.map (algebraMap E 𝔸ᶠ[E]) * c * N * cᴴ).trace := by
-              simp only [Matrix.mul_assoc]
-          _ = _ := by rw [trace_mul_comm]; simp only [Matrix.mul_assoc]
-      rw [h_cyc, ← W.scaleIdele_smul_siegelBracket, Matrix.smul_mul, trace_smul, hN_def,
-        trace_mul_single]
-      simp only [smul_eq_mul, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
+      rw [trace_mul_mul_conjTranspose W, hN_def, trace_mul_single]
+      simp only [MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
       ring
     rw [W.selfDualAddChar_apply, ← h_tr]
     exact Circle.coe_eq_one.1 h_one
@@ -190,14 +204,9 @@ private theorem adeleAddChar_matrixProdTracePairing_eq_one {Φ : CMType E} (W : 
   -- the finite trace is `t₀ e_S conj(y_k)`, and `ψ₀` is trivial on `Ô`
   have h_tr : (T.map (algebraMap E 𝔸ᶠ[E]) * (((e * t') • (γ * x)ᴴ)ᴴ * b.2)).trace =
       W.scaleIdele * (e * star (y k ())) := by
-    have h_cyc : (T.map (algebraMap E 𝔸ᶠ[E]) * (γ * x * (yᴴ * γᴴ))).trace =
-        (γᴴ * T.map (algebraMap E 𝔸ᶠ[E]) * γ * x * yᴴ).trace := by
-      calc _ = (T.map (algebraMap E 𝔸ᶠ[E]) * γ * x * yᴴ * γᴴ).trace := by
-            simp only [Matrix.mul_assoc]
-        _ = _ := by rw [trace_mul_comm]; simp only [Matrix.mul_assoc]
     rw [ha2, hb2, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_smul, trace_smul,
-      trace_smul, h_cyc, ← W.scaleIdele_smul_siegelBracket, Matrix.smul_mul, Matrix.smul_mul,
-      trace_smul, hCx, trace_single_mul]
+      trace_smul, show γ * x * (yᴴ * γᴴ) = γ * (x * yᴴ) * γᴴ by simp only [Matrix.mul_assoc],
+      trace_mul_mul_conjTranspose W, ← Matrix.mul_assoc, hCx, trace_single_mul]
     simp only [smul_eq_mul, one_mul, conjTranspose_apply]
     linear_combination (e * (W.scaleIdele : 𝔸ᶠ[E]) * star (y k ())) * htt'
   have h_int : e * star (y k ()) ∈ integralAdeles (𝓞 E) E := by
