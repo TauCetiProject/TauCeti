@@ -297,10 +297,11 @@ theorem abs_ruelleOperator_pow_sub_le_of_apply_zero_eq {θ K M : ℝ} (hθ₀ : 
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun y _ ↦ ?_)
   have hy : ∀ k < n + m, y.val.val k = (sftFiberEquiv n h0 y).val.val k := fun k hk ↦
     (sftFiberEquiv_apply_eq_of_lt_add hx h0 y hk).symm
-  refine (abs_exp_mul_sub_exp_mul_le hD (pow_le_one₀ (n := m) hθ₀ hθ₁.le)
-    (abs_birkhoffSum_sftShift_sub_le hθ₁ hφ n m hy)).trans ?_
+  have hS := abs_birkhoffSum_sftShift_sub_le hθ₁ hφ n m hy
+  refine (abs_exp_mul_sub_exp_mul_le hS
+    (hS.trans (mul_le_of_le_one_right hD (pow_le_one₀ hθ₀ hθ₁.le)))).trans ?_
   gcongr
-  calc _ ≤ M * θ ^ (n + m) + K / (1 - θ) * Real.exp (K / (1 - θ)) * ‖f‖ * θ ^ m := by
+  calc _ ≤ M * θ ^ (n + m) + K / (1 - θ) * θ ^ m * Real.exp (K / (1 - θ)) * ‖f‖ := by
         gcongr
         · exact hf _ _ _ hy
         · exact f.norm_coe_le_norm _

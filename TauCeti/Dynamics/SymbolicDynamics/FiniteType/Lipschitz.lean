@@ -104,8 +104,9 @@ theorem abs_birkhoffSum_sftShift_sub_le {φ : sftOneSided A → ℝ} {θ K : ℝ
   have hK : 0 ≤ K := by simpa using hφ 0 x x fun _ _ ↦ rfl
   rcases lt_or_ge θ 0 with hθ₀ | hθ₀
   · -- For `θ < 0` the potential is constant.
-    have : birkhoffSum (sftShift A) φ n x = birkhoffSum (sftShift A) φ n y :=
-      Finset.sum_congr rfl fun _ _ ↦ apply_eq_of_abs_sub_le_mul_pow_of_neg hθ₀ hφ _ _
+    have : birkhoffSum (sftShift A) φ n x = birkhoffSum (sftShift A) φ n y := by
+      rw [birkhoffSum, birkhoffSum]
+      exact Finset.sum_congr rfl fun _ _ ↦ apply_eq_of_abs_sub_le_mul_pow_of_neg hθ₀ hφ _ _
     have h := hφ m x x fun _ _ ↦ rfl
     rw [sub_self, abs_zero] at h
     rw [this, sub_self, abs_zero, div_mul_eq_mul_div]
