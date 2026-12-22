@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.StochasticGradientDescent
-import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
-import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.Optimization.ConvexSmooth
 import TauCeti.Probability.Martingale.RobbinsSiegmund
 import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
@@ -150,7 +150,7 @@ theorem ae_liminf_norm_gradient_eq_zero (h : IsSGD ℱ P f η σ x g)
   filter_upwards [h.ae_summable_mul_norm_gradient_sq hf hm hx hη hsq] with ω hω
   have hfreq (ε : ℝ) (hε : 0 < ε) : ∃ᶠ n in atTop, ‖∇ f (x n ω)‖ < ε := by
     rw [← Nat.cofinite_eq_atTop]
-    refine (frequently_abs_lt_of_summable_mul hω hdiv (pow_pos hε 2)).mono fun n hn ↦ ?_
+    refine (hω.frequently_abs_lt_of_mul hdiv (pow_pos hε 2)).mono fun n hn ↦ ?_
     rw [abs_of_nonneg (sq_nonneg _)] at hn
     exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hε.le two_ne_zero).1 hn
   have hbdd : IsBoundedUnder (· ≥ ·) atTop fun n ↦ ‖∇ f (x n ω)‖ :=
@@ -210,9 +210,9 @@ private theorem ae_summable_and_tendsto_of_convex (h : IsSGD ℱ P f η σ x g)
   refine ⟨(summable_mul_left_iff two_ne_zero).1 (hs ha hβ), ⟨√l, ?_⟩⟩
   simpa only [hVdef, Real.sqrt_sq (norm_nonneg _)] using hl.sqrt
 
-/-- **Summable optimality gaps for convex smooth functions.** Let `f` be convex and `K`-smooth
-with a minimizer `xstar`, and let the step sizes be nonnegative with `∑ n, η n ^ 2 < ∞`. Then
-stochastic gradient descent started in `L²` satisfies
+/-- **Summable step-size-weighted optimality gaps for convex smooth functions.** Let `f` be
+convex and `K`-smooth with a minimizer `xstar`, and let the step sizes be nonnegative with
+`∑ n, η n ^ 2 < ∞`. Then stochastic gradient descent started in `L²` satisfies
 `∑ n, η n * (f (x n ω) - f xstar) < ∞` for almost every `ω`. -/
 theorem ae_summable_mul_sub (h : IsSGD ℱ P f η σ x g) (hc : ConvexOn ℝ univ f)
     (hf : LipschitzSmoothWith ℝ K f) {xstar : E} (hmin : ∀ y, f xstar ≤ f y)
@@ -220,10 +220,10 @@ theorem ae_summable_mul_sub (h : IsSGD ℱ P f η σ x g) (hc : ConvexOn ℝ uni
     ∀ᵐ ω ∂P, Summable fun n ↦ η n * (f (x n ω) - f xstar) :=
   (h.ae_summable_and_tendsto_of_convex hc hf hmin hx hη hsq).mono fun _ hω ↦ hω.1
 
-/-- **Stochastic Fejér monotonicity.** Let `f` be convex and `K`-smooth with a minimizer `xstar`,
-and let the step sizes be nonnegative with `∑ n, η n ^ 2 < ∞`. Then along stochastic gradient
-descent started in `L²`, the distance `‖x n ω - xstar‖` converges to a real limit for almost
-every `ω`. -/
+/-- **Almost sure convergence of distances to a minimizer.** Let `f` be convex and `K`-smooth
+with a minimizer `xstar`, and let the step sizes be nonnegative with `∑ n, η n ^ 2 < ∞`. Then
+along stochastic gradient descent started in `L²`, the distance `‖x n ω - xstar‖` converges to a
+real limit for almost every `ω`. -/
 theorem ae_tendsto_norm_sub (h : IsSGD ℱ P f η σ x g) (hc : ConvexOn ℝ univ f)
     (hf : LipschitzSmoothWith ℝ K f) {xstar : E} (hmin : ∀ y, f xstar ≤ f y)
     (hx : MemLp (x 0) 2 P) (hη : ∀ n, 0 ≤ η n) (hsq : Summable fun n ↦ η n ^ 2) :
@@ -250,25 +250,20 @@ theorem sgd_convex_ae_tendsto [FiniteDimensional ℝ E] (h : IsSGD ℱ P f η σ
   filter_upwards [(ae_ball_iff hDc).2 fun d hd ↦ h.ae_tendsto_norm_sub hc hf (hDS hd) hx hη hsq,
     h.ae_tendsto_norm_sub hc hf hxstar hx hη hsq,
     h.ae_summable_mul_sub hc hf hxstar hx hη hsq] with ω hD hdist hs
-  -- A subsequence along which `f (x n ω)` tends to `f xstar`.
-  obtain ⟨φ, hφ, hφf⟩ := extraction_forall_of_frequently fun k : ℕ ↦
-    Nat.cofinite_eq_atTop ▸ frequently_abs_lt_of_summable_mul hs hdiv (Nat.one_div_pos_of_nat
-      (n := k))
-  -- The iterates are bounded, so this subsequence has a convergent subsequence.
+  -- `f xstar` is a cluster point of `f (x n ω)`.
+  have hcl : MapClusterPt (f xstar) atTop (f ∘ fun n ↦ x n ω) :=
+    Metric.nhds_basis_ball.mapClusterPt_iff_frequently.2 fun ε hε ↦
+      (Nat.cofinite_eq_atTop ▸ hs.frequently_abs_lt_of_mul hdiv hε).mono fun _ hn ↦ hn
+  -- The iterates are bounded, so it lifts to a cluster point `z` of the iterates, which is a
+  -- minimizer; the iterates converge to it.
   obtain ⟨l, hl⟩ := hdist
   obtain ⟨R, hR⟩ := hl.bddAbove_range
-  obtain ⟨z, -, ψ, hψ, hz⟩ := tendsto_subseq_of_bounded (Metric.isBounded_closedBall
-    (x := xstar) (r := R)) fun n ↦ mem_closedBall_iff_norm.2 (hR ⟨φ n, rfl⟩)
-  -- Its limit `z` is a minimizer, and the iterates converge to it.
-  have hfz : f z = f xstar := by
-    refine tendsto_nhds_unique ((hf.differentiable.continuous.tendsto z).comp hz) ?_
-    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
-      (fun k ↦ (hφf (ψ k)).le) ?_)
-    exact tendsto_one_div_add_atTop_nhds_zero_nat.comp hψ.tendsto_atTop
+  obtain ⟨z, -, hz, hfz⟩ := (isCompact_closedBall xstar R).exists_mapClusterPt_of_comp
+    (.of_forall fun n ↦ mem_closedBall_iff_norm.2 (hR ⟨n, rfl⟩))
+    hf.differentiable.continuous.continuousOn hcl
   have hzmin : ∀ y, f z ≤ f y := fun w ↦ hfz ▸ hxstar w
-  refine ⟨z, hzmin, tendsto_of_mapClusterPt_of_tendsto_dist (D := D) (hSD hzmin)
-    (fun d hd ↦ by simpa only [dist_eq_norm] using hD d hd) ?_⟩
-  exact .of_comp (hφ.comp hψ).tendsto_atTop hz.mapClusterPt
+  exact ⟨z, hzmin, tendsto_of_tendsto_dist_of_mapClusterPt (D := D) (hSD hzmin)
+    (fun d hd ↦ by simpa only [dist_eq_norm] using hD d hd) hz⟩
 
 /-- **Almost sure convergence of stochastic gradient descent on strongly convex functions.** Let
 `f` be `μ`-strongly convex with `0 < μ` and `K`-smooth on a real Hilbert space, with minimizer
@@ -281,14 +276,11 @@ theorem sgd_strongConvex_ae_tendsto {μ : ℝ} (h : IsSGD ℱ P f η σ x g) (h�
     (hdiv : ¬ Summable η) (hsq : Summable fun n ↦ η n ^ 2) :
     ∀ᵐ ω ∂P, Tendsto (fun n ↦ x n ω) atTop (𝓝 xstar) := by
   have hc : ConvexOn ℝ univ f := strongConvexOn_zero.mp (hs.mono hμ.le)
-  have hz : ∇ f xstar = 0 := ((isMinOn_univ_iff.mpr hmin).isLocalMin univ_mem).hasGradientAt_eq_zero
-    hf.differentiable.differentiableAt.hasGradientAt
   -- Quadratic growth around the minimizer.
   have hgrowth (y : E) : μ / 2 * ‖y - xstar‖ ^ 2 ≤ f y - f xstar := by
-    have htan := hs.add_add_le_of_hasFDerivWithinAt (mem_univ xstar) (mem_univ y)
-      (hf.differentiable xstar).hasFDerivAt.hasFDerivWithinAt
-    rw [← inner_gradient_left, hz, inner_zero_left, add_zero] at htan
-    linarith
+    rw [norm_sub_rev]
+    exact hs.mul_norm_sub_sq_le_sub_of_isMinOn (mem_univ xstar) (isMinOn_univ_iff.mpr hmin)
+      (mem_univ y)
   filter_upwards [h.ae_tendsto_norm_sub hc hf hmin hx hη hsq,
     h.ae_summable_mul_sub hc hf hmin hx hη hsq] with ω hdist hs'
   obtain ⟨l, hl⟩ := hdist
@@ -304,7 +296,7 @@ theorem sgd_strongConvex_ae_tendsto {μ : ℝ} (h : IsSGD ℱ P f η σ x g) (h�
     rw [zero_add]
     refine le_of_tendsto_of_frequently (hl.pow 2) ?_
     rw [← Nat.cofinite_eq_atTop]
-    exact (frequently_abs_lt_of_summable_mul hsum hdiv hε).mono fun n hn ↦
+    exact (hsum.frequently_abs_lt_of_mul hdiv hε).mono fun n hn ↦
       (le_abs_self _).trans hn.le
   have hl' : l = 0 := (pow_eq_zero_iff two_ne_zero).1 (le_antisymm hl0 (sq_nonneg l))
   exact tendsto_iff_norm_sub_tendsto_zero.2 (hl' ▸ hl)

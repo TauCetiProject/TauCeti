@@ -35,7 +35,7 @@ For families with varying index types, multiplication by a convergent factor pre
 convergence to a constant (`Filter.Tendsto.eventually_dist_mul_le`).
 
 A family converges to a cluster point `z` as soon as its distances to every point of a set whose
-closure contains `z` converge (`TauCeti.tendsto_of_mapClusterPt_of_tendsto_dist`).
+closure contains `z` converge (`TauCeti.tendsto_of_tendsto_dist_of_mapClusterPt`).
 
 A family of maps into a pseudometric space separates points through some entourage exactly when
 it separates them through some positive distance
@@ -147,7 +147,7 @@ theorem _root_.Filter.Tendsto.eventually_dist_mul_le {ι β : Type*} [PseudoMetr
 `dist (x i) d` converges for every `d ∈ D`. Then `x` converges to `z`. Fejér-type estimates make
 the distances to the points of a countable dense subset of a target set converge, and this turns
 them into convergence of the family as soon as it has a cluster point in the target set. -/
-theorem tendsto_of_mapClusterPt_of_tendsto_dist {x : ι → β} {D : Set β} {z : β}
+theorem tendsto_of_tendsto_dist_of_mapClusterPt {x : ι → β} {D : Set β} {z : β}
     (hz : z ∈ closure D) (hD : ∀ d ∈ D, ∃ r, Tendsto (fun i ↦ dist (x i) d) l (𝓝 r))
     (hcl : MapClusterPt z l x) : Tendsto x l (𝓝 z) := by
   refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_

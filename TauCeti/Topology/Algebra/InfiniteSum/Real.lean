@@ -68,7 +68,7 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
 * `Summable.min_of_eventually_nonneg`, `Summable.tsum_max_sub_zero_eq`: capping a summable
   family by eventually nonnegative values keeps it summable, and the positive parts of
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
-* `TauCeti.frequently_abs_lt_of_summable_mul`: if `∑ a i * b i` converges and `∑ a i` diverges,
+* `Summable.frequently_abs_lt_of_mul`: if `∑ a i * b i` converges and `∑ a i` diverges,
   then `|b i| < ε` for infinitely many `i`, for every `ε > 0`.
 * `Antitone.tendsto_zero_of_summable_mul`: an antitone sequence `b` with `∑ a n * b n`
   convergent and `∑ a n` divergent tends to zero.
@@ -239,8 +239,11 @@ theorem Summable.tsum_max_sub_zero_eq {ι : Type*} {f c : ι → ℝ} (hf : Summ
 
 /-- If `∑ i, a i * b i` converges while `∑ i, a i` diverges, then `|b i| < ε` for infinitely many
 `i`, for every `ε > 0`. On `ℕ`, where `cofinite = atTop`, this says `liminf |b| = 0`: with step
-sizes `a` this is how `∑ a = ∞` and `∑ a * b < ∞` are used in stochastic approximation. -/
-theorem TauCeti.frequently_abs_lt_of_summable_mul {ι : Type*} {a b : ι → ℝ}
+sizes `a` this is how `∑ a = ∞` and `∑ a * b < ∞` are used in stochastic approximation. The
+comparison argument is the one of `Antitone.tendsto_zero_of_summable_mul` below, which adapts
+`tendsto_zero_of_antitone_of_not_summable` from B. Braams, `lean-NASC`,
+`NASC/Optimization/FirstOrderAndNewton.lean`, <https://github.com/bjbraams/lean-NASC>. -/
+theorem Summable.frequently_abs_lt_of_mul {ι : Type*} {a b : ι → ℝ}
     (hab : Summable fun i ↦ a i * b i) (ha : ¬ Summable a) {ε : ℝ} (hε : 0 < ε) :
     ∃ᶠ i in cofinite, |b i| < ε := by
   refine fun h ↦ ha ((hab.abs.mul_left ε⁻¹).of_norm_bounded_eventually ?_)
@@ -263,11 +266,10 @@ theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone
         rintro rfl
         exact h hl
       exact ⟨|l| / 2, by positivity, hl.abs.eventually_const_le (half_lt_self (abs_pos.2 hl0))⟩
-  refine ha ((hab.abs.mul_left c⁻¹).of_norm_bounded_eventually ?_)
-  rw [Nat.cofinite_eq_atTop]
-  filter_upwards [hev] with n hn
-  rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hc, mul_comm]
-  exact mul_le_mul_of_nonneg_left hn (abs_nonneg _)
+  have hfreq := hab.frequently_abs_lt_of_mul ha hc
+  rw [Nat.cofinite_eq_atTop] at hfreq
+  obtain ⟨n, hn, hn'⟩ := (hfreq.and_eventually hev).exists
+  exact hn.not_ge hn'
 
 /-- If a nonnegative sequence `d` decreases by at least `a n * b n` at each step, with `a n ≥ 0`,
 `b n ≥ 0`, `b` antitone and `∑ n, a n` divergent, then `b n → 0`: telescoping makes
