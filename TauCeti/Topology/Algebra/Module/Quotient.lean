@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 public import TauCeti.Algebra.Module.Submodule.OrbitRelQuotient
 public import TauCeti.LinearAlgebra.Quotient.Prod
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -110,26 +111,11 @@ omit [SeparatelyContinuousAdd M] in
 instance discreteTopology [DiscreteTopology M] (p : Submodule R M) : DiscreteTopology (M ⧸ p) :=
   discreteTopology_of_isOpen p (isOpen_discrete _)
 
-/-- The quotient of a topological module by a dense submodule is indiscrete: a nonempty open
-saturated subset of `M` contains a translate of the dense submodule through every point. In
-particular such a quotient is nonzero whenever the submodule is proper, while its separation
-quotient is trivial. -/
+/-- The quotient of a topological module by a dense submodule is indiscrete. In particular such a
+quotient is nonzero whenever the submodule is proper, while its separation quotient is trivial. -/
 theorem indiscreteTopology_of_dense (p : Submodule R M) (hp : Dense (p : Set M)) :
-    IndiscreteTopology (M ⧸ p) := by
-  refine ⟨top_unique fun U hU ↦ (TopologicalSpace.isOpen_top_iff U).2 ?_⟩
-  rcases U.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
-  · exact .inl rfl
-  refine .inr (Set.eq_univ_of_forall fun y ↦ ?_)
-  induction y using Submodule.Quotient.induction_on with | _ y
-  induction u using Submodule.Quotient.induction_on with | _ u
-  have hV : IsOpen ((fun h ↦ p.mkQ (y + h)) ⁻¹' U) :=
-    hU.preimage (continuous_quot_mk.comp SeparatelyContinuousAdd.continuous_const_add)
-  obtain ⟨h, hhV, hhp⟩ := hp.inter_open_nonempty _ hV ⟨u - y, by simpa using hu⟩
-  have hy : p.mkQ (y + h) = Quotient.mk y := by
-    rw [Submodule.mkQ_apply, Submodule.Quotient.eq]
-    simpa using hhp
-  rw [← hy]
-  exact hhV
+    IndiscreteTopology (M ⧸ p) :=
+  QuotientAddGroup.indiscreteTopology_of_dense (N := p.toAddSubgroup) hp
 
 end Submodule.Quotient
 

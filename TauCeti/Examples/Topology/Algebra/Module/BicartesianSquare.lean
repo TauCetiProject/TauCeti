@@ -54,7 +54,8 @@ theorem isVonNBounded_image_mkQ_range_zero_iff {s : Set E} :
   -- Lifting the identity of `E` through the quotient by `range 0 = ⊥` recovers `s`.
   let g := (LinearMap.range (0 : E₁ →ₗ[𝕜] E)).liftQL (ContinuousLinearMap.id 𝕜 E) (by simp)
   have hs : s ⊆ g '' ((LinearMap.range (0 : E₁ →ₗ[𝕜] E)).mkQ '' s) := fun x hx ↦
-    ⟨_, mem_image_of_mem _ hx, rfl⟩
+    ⟨_, mem_image_of_mem _ hx,
+      (Submodule.liftQL_apply ..).trans (Submodule.liftQ_apply ..)⟩
   exact (h.image g).subset hs
 
 /-- For a surjective presentation, such as the identity `[E → E]`, the quotient is zero, so every
@@ -70,7 +71,7 @@ end Presentations
 
 section ZeroAtInfty
 
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {I : Type*} [TopologicalSpace I]
+variable {𝕜 : Type*} [NormedDivisionRing 𝕜] {I : Type*} [TopologicalSpace I]
   [DiscreteTopology I] [Infinite I]
 
 /-- On `c₀ = C₀(I, 𝕜)` with `I` infinite and discrete, let `T` be the diagonal operator of a null

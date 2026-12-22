@@ -33,8 +33,7 @@ space are bounded above on any von Neumann bounded set
 continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`). Finally, an `R`-linear
 map from a finitely generated `R`-module into a seminormed `K`-vector space has von Neumann bounded
 range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for all `r : R`
-(`LinearMap.isVonNBounded_range_of_finite`). A continuous linear equivalence preserves and reflects
-von Neumann boundedness (`ContinuousLinearEquiv.isVonNBounded_image_iff`).
+(`LinearMap.isVonNBounded_range_of_finite`).
 -/
 
 public section
@@ -143,11 +142,3 @@ theorem LinearMap.isVonNBounded_range_of_finite {R K M E : Type*} [CommSemiring 
   refine (norm_sum_le s fun m ↦ L (c m • m)).trans (Finset.sum_le_sum fun m _ ↦ ?_)
   rw [map_smul, ← algebraMap_smul K (c m), norm_smul]
   exact mul_le_of_le_one_left (norm_nonneg _) (hR (c m))
-
-/-- A continuous linear equivalence preserves and reflects von Neumann boundedness. -/
-theorem ContinuousLinearEquiv.isVonNBounded_image_iff {𝕜 E F : Type*} [NormedDivisionRing 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [AddCommGroup F] [Module 𝕜 F]
-    [TopologicalSpace F] (e : E ≃L[𝕜] F) {s : Set E} :
-    Bornology.IsVonNBounded 𝕜 (e '' s) ↔ Bornology.IsVonNBounded 𝕜 s :=
-  ⟨fun h ↦ by simpa [image_image] using h.image (e.symm : F →L[𝕜] E),
-    fun h ↦ h.image (e : E →L[𝕜] F)⟩
