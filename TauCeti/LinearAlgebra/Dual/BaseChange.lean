@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.Dual.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.LinearAlgebra.Coevaluation
 import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
@@ -71,6 +72,12 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   a set of functionals separating points separate points.
 * `Module.Dual.ker_baseChange`: over a flat coefficient algebra, the kernel of a base-changed
   functional is the base change of its kernel.
+* `TauCeti.Module.Dual.distribBaseChange_symm_lTensor_coevaluationTensor`: for a finite free
+  module, the coevaluation tensor of the scalar extension is the scalar extension `1 ⊗ ∑ eᵢ ⊗ eᵢ^∨`
+  of the coevaluation tensor.
+* `TauCeti.Module.Dual.baseChange_contractLeft_tmulBaseChange`: the scalar extension of the
+  contraction `φ ⊗ m ↦ φ m` evaluates a product of scalar-extended vectors by
+  `baseChangeEvaluation`.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
   `IsBaseChange.toDualBaseChange` on two pure tensors, in simp normal form.
 
@@ -294,6 +301,48 @@ theorem baseChangeEvaluationEquiv_toLinearMap :
   LinearMap.ext baseChangeEvaluationEquiv_apply
 
 end FiniteProjective
+
+/-- **The coevaluation tensor commutes with scalar extension.** For a finite free `R`-module `M`,
+the coevaluation tensor `∑ fᵢ ⊗ fᵢ^∨` of `A ⊗[R] M` over `A`, read in
+`A ⊗[R] (M ⊗[R] Module.Dual R M)` through `baseChangeEvaluationEquiv` and `distribBaseChange`, is
+`1 ⊗ ∑ eᵢ ⊗ eᵢ^∨`. -/
+theorem distribBaseChange_symm_lTensor_coevaluationTensor [Module.Finite R M]
+    [Module.Free R M] :
+    (TensorProduct.AlgebraTensorModule.distribBaseChange R A M (Module.Dual R M)).symm
+        ((baseChangeEvaluationEquiv (R := R) (A := A) (M := M)).symm.toLinearMap.lTensor
+          (A ⊗[R] M) (coevaluationTensor A (A ⊗[R] M))) =
+      1 ⊗ₜ[R] coevaluationTensor R M := by
+  classical
+  let b := Module.Free.chooseBasis R M
+  have hcoord (i) : (baseChangeEvaluationEquiv (R := R) (A := A) (M := M)).symm
+      ((b.baseChange A).coord i) = 1 ⊗ₜ[R] b.coord i := by
+    rw [LinearEquiv.symm_apply_eq, baseChangeEvaluationEquiv_apply,
+      baseChangeEvaluation_one_tmul]
+    refine (b.baseChange A).ext fun j => ?_
+    simp [Module.Basis.baseChange_apply, Module.Basis.coord_apply, Finsupp.single_apply]
+  rw [(b.baseChange A).coevaluationTensor_eq_sum, b.coevaluationTensor_eq_sum, map_sum, map_sum,
+    TensorProduct.tmul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [LinearMap.lTensor_tmul, LinearEquiv.coe_toLinearMap, hcoord, Module.Basis.baseChange_apply,
+    TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul, mul_one]
+
+/-- Scalar extension of the contraction `φ ⊗ m ↦ φ m` evaluates the product
+`TensorProduct.AlgebraTensorModule.tmulBaseChange` of `y : A ⊗[R] Module.Dual R M` and
+`x : A ⊗[R] M` by the scalar-extended pairing: the result is `⟨y, x⟩ ⊗ 1`. -/
+theorem baseChange_contractLeft_tmulBaseChange (y : A ⊗[R] Module.Dual R M) (x : A ⊗[R] M) :
+    (contractLeft R M).baseChange A
+        (TensorProduct.AlgebraTensorModule.tmulBaseChange R A (Module.Dual R M) M y x) =
+      baseChangeEvaluation y x ⊗ₜ[R] (1 : R) := by
+  induction y using TensorProduct.inductionOn with
+  | add y y' hy hy' => simp only [map_add, LinearMap.add_apply, hy, hy', TensorProduct.add_tmul]
+  | tmul a φ =>
+    induction x using TensorProduct.inductionOn with
+    | add x x' hx hx' => simp only [map_add, hx, hx', TensorProduct.add_tmul]
+    | tmul b m =>
+      rw [TensorProduct.AlgebraTensorModule.tmulBaseChange_apply,
+        TensorProduct.AlgebraTensorModule.distribBaseChange_symm_tmul, LinearMap.baseChange_tmul,
+        contractLeft_apply, baseChangeEvaluation_tmul, mul_comm _ (algebraMap R A _),
+        ← Algebra.smul_def, TensorProduct.smul_tmul, smul_eq_mul, mul_one]
 
 /-- Scalar extension of the dual of a finite projective `ℤ`-module identifies it with the
 additive characters valued in the coefficient ring. -/
