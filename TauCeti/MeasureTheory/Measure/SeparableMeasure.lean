@@ -49,8 +49,9 @@ countably generated part of `μ`.
 * `TauCeti.exists_seq_ae_generateFrom` and `TauCeti.isSeparable_iff_exists_seq_ae_generateFrom`:
   the decomposition of a separable measure into a purely infinite part and a part generated
   modulo null sets by countably many sets of finite measure, and the converse.
-* `TauCeti.exists_measurable_forall_ae_eq_preimage`: a σ-finite separable measure is pulled back
-  from the Cantor space `ℕ → Bool` modulo null sets.
+* `TauCeti.exists_measurable_forall_ae_eq_preimage`: for a σ-finite separable measure, every
+  measurable set is almost everywhere the preimage of a measurable Cantor-space set under a
+  single measurable map.
 
 ## References
 
@@ -292,9 +293,9 @@ theorem isSeparable_iff_exists_seq_ae_generateFrom :
     (generateFrom_le (forall_mem_range.2 hAm)) hgen
   exact isSeparable_of_isSeparable_restrict (MeasurableSet.iUnion hAm) fun t ht _ ↦ hcompl t ht
 
-/-- **A σ-finite separable measure is pulled back from the Cantor space modulo null sets.** There
-is a measurable map `q : α → ℕ → Bool` such that every measurable set agrees almost everywhere with
-the preimage of a measurable set. Adapted from Tau Ceti PR #55876 by elorist. -/
+/-- For a σ-finite separable measure there is a measurable map `q : α → ℕ → Bool` such that
+every source measurable set agrees almost everywhere with the preimage of a measurable
+Cantor-space set. Adapted from Tau Ceti PR #55876 by elorist. -/
 theorem exists_measurable_forall_ae_eq_preimage [SigmaFinite μ] [IsSeparable μ] :
     ∃ q : α → ℕ → Bool, Measurable q ∧
       ∀ s, MeasurableSet s → ∃ t, MeasurableSet t ∧ q ⁻¹' t =ᵐ[μ] s := by
@@ -303,10 +304,9 @@ theorem exists_measurable_forall_ae_eq_preimage [SigmaFinite μ] [IsSeparable μ
     (countable_range A).exists_measurable_comap_eq_generateFrom (forall_mem_range.2 hAm)
   -- The complement of `⋃ n, A n` is null: its pieces of finite measure are null.
   have hnull : μ (⋃ n, A n)ᶜ = 0 := by
-    rw [← inter_univ (⋃ n, A n)ᶜ, ← iUnion_spanningSets μ, inter_iUnion]
-    refine measure_iUnion_null fun k ↦ (hcompl _ inter_subset_left).resolve_right ?_
-    exact ne_top_of_le_ne_top (measure_spanningSets_lt_top μ k).ne
-      (measure_mono inter_subset_right)
+    rw [← inter_univ (⋃ n, A n)ᶜ]
+    exact measure_inter_eq_zero_of_forall_measure_eq_zero_or_top (MeasurableSet.iUnion hAm).compl
+      fun u hu _ ↦ hcompl u hu
   have hrestrict : μ.restrict (⋃ n, A n) = μ :=
     Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hnull)
   refine ⟨q, hq, fun s hs ↦ ?_⟩
