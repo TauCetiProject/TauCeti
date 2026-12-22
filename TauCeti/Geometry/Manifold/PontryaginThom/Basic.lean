@@ -73,7 +73,8 @@ composes it with the homeomorphism of `Sᵏ` induced by `A⁻¹`
   (`TauCeti.IsFramedTube.tubeCoord_eq_zero_iff`).
 * `TauCeti.tubeCoordOn`, `TauCeti.tubeCoordAlong`: the normal coordinate as a continuous map on
   the image of an open-embedding tube, and read along a map `φ` on the open preimage of the tube;
-  along `φ` it vanishes exactly at the incidences of `φ` with the core
+  they vanish exactly on the core (`TauCeti.IsFramedTube.tubeCoordOn_eq_zero_iff`), so along `φ`
+  exactly at the incidences of `φ` with the core
   (`TauCeti.IsFramedTube.tubeCoordAlong_eq_zero_iff`).
 * `TauCeti.IsFramedTube.isEmbedding`: the core of a framed tube is an embedding.
 * `TauCeti.IsFramedTube.comp_prodMap_const`: the fibre of a framed tube over an isolated point of
@@ -274,12 +275,20 @@ theorem tubeCoord_eq_zero_iff (h : IsFramedTube f τ) {m : M} (hm : m ∈ range 
   rw [← h.apply_zero] at hy
   exact (congrArg Prod.snd (h.isOpenEmbedding.injective hy)).symm
 
+/-- On a framed tube, the normal coordinate `TauCeti.tubeCoordOn` on the image of the tube
+vanishes exactly on the core. -/
+theorem tubeCoordOn_eq_zero_iff (h : IsFramedTube f τ) (b : range τ) :
+    tubeCoordOn h.isOpenEmbedding b = 0 ↔ (b : M) ∈ range f := by
+  rw [tubeCoordOn_apply]
+  exact h.tubeCoord_eq_zero_iff b.property
+
 /-- The normal coordinate of a framed tube, read along a map `φ`, vanishes exactly at the
 incidences of `φ` with the core. -/
 theorem tubeCoordAlong_eq_zero_iff (h : IsFramedTube f τ) {P : Type*} [TopologicalSpace P]
     (φ : C(P, M)) (x : TopologicalSpace.Opens.comap φ ⟨range τ, h.isOpenEmbedding.isOpen_range⟩) :
-    tubeCoordAlong h.isOpenEmbedding φ x = 0 ↔ φ x ∈ range f :=
-  h.tubeCoord_eq_zero_iff x.property
+    tubeCoordAlong h.isOpenEmbedding φ x = 0 ↔ φ x ∈ range f := by
+  rw [tubeCoordAlong_apply, ← tubeCoordOn_apply h.isOpenEmbedding ⟨φ x, x.property⟩,
+    h.tubeCoordOn_eq_zero_iff]
 
 /-- The core of a framed tube lies in the tube. -/
 theorem range_subset_range (h : IsFramedTube f τ) : range f ⊆ range τ := by

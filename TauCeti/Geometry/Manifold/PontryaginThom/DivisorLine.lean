@@ -401,13 +401,6 @@ theorem tubeDivisorSection_eq_zero_iff {b : B} :
   · rw [tubeDivisorCore_indexAt_of_notMem h hd hZ m (not_exists.1 hb), tubeDivisorSectionCoord_none]
     exact iff_of_false one_ne_zero fun ⟨j, _, hbj⟩ ↦ hb ⟨j, (h j).range_subset_range hbj⟩
 
-/-- Off the core, the normal coordinate of the tube `τ i` does not vanish. -/
-private theorem tubeCoordOn_ne_zero (i : ι)
-    (b : range (τ i)) (hb : b ∉ (Subtype.val ⁻¹' range (f i) : Set (range (τ i)))) :
-    tubeCoordOn (h i).isOpenEmbedding b ≠ 0 := by
-  rw [tubeCoordOn_apply]
-  exact fun h0 ↦ hb (((h i).tubeCoord_eq_zero_iff b.property).1 h0)
-
 /-- The canonical section reads `1 * qᵐⁱ` in the chart of the tube `τ i`, `q` its normal
 coordinate `TauCeti.tubeCoordOn`. -/
 theorem localTriv_tubeDivisorSection_eq_one_mul (i : ι) (b : range (τ i)) :
@@ -562,7 +555,8 @@ theorem lineFirstChernClass_tubeDivisorCore
     (fun i ↦ (h i).isOpenEmbedding.isOpen_range) (fun i ↦ (h i).range_subset_range)
     (range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd)
     (fun i ↦ (tubeDivisorCore h hd hZ m).localTriv (some i)) (fun _ ↦ subset_rfl) (fun _ ↦ 1)
-    (fun i ↦ tubeCoordOn (h i).isOpenEmbedding) (fun _ _ ↦ one_ne_zero) (tubeCoordOn_ne_zero h) m
+    (fun i ↦ tubeCoordOn (h i).isOpenEmbedding) (fun _ _ ↦ one_ne_zero)
+    (fun i b hb ↦ mt ((h i).tubeCoordOn_eq_zero_iff b).1 hb) m
     (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOn_sub_lt h)
     θ hθ
 
@@ -632,7 +626,8 @@ theorem exists_isFundamentalClass_singularCap_lineFirstChernClass_tubeDivisorCor
     (fun i ↦ (h i).isOpenEmbedding.isOpen_range) (fun i ↦ (h i).range_subset_range)
     (range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd)
     (fun i ↦ (tubeDivisorCore h hd hZ m).localTriv (some i)) (fun _ ↦ subset_rfl) (fun _ ↦ 1)
-    (fun i ↦ tubeCoordOn (h i).isOpenEmbedding) (fun _ _ ↦ one_ne_zero) (tubeCoordOn_ne_zero h) m
+    (fun i ↦ tubeCoordOn (h i).isOpenEmbedding) (fun _ _ ↦ one_ne_zero)
+    (fun i b hb ↦ mt ((h i).tubeCoordOn_eq_zero_iff b).1 hb) m
     (localTriv_tubeDivisorSection_eq_one_mul h hd hZ m) (eventually_norm_tubeCoordOn_sub_lt h)
     hn hz
 
