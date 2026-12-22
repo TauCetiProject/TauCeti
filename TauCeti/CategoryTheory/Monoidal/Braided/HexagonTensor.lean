@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Category
+import Mathlib.CategoryTheory.Monoidal.Opposite
 import Mathlib.Tactic.CategoryTheory.Monoidal.PureCoherence
 import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
 
@@ -16,8 +17,8 @@ Let `X` be an object of a monoidal category and `β Y : X ⊗ Y ⟶ Y ⊗ X` a n
 morphisms, for which no hexagon is assumed. The hexagon of `β` at `(A, B)` expresses `β (A ⊗ B)`
 through `β A` and `β B`. This file shows that the hexagons at the two bracketings of three objects
 imply each other: given the hexagons at `(A, B)` and at `(B, D)`, the hexagon at `(A ⊗ B, D)` holds
-if and only if the hexagon at `(A, B ⊗ D)` does. The same is proved for families
-`Y ⊗ Z ⟶ Z ⊗ Y`.
+if and only if the hexagon at `(A, B ⊗ D)` does. The same holds for families
+`Y ⊗ Z ⟶ Z ⊗ Y`, by the first statement in the monoidal opposite of the category.
 
 These are the steps by which the hexagons of a braiding reduce to those with a generating object in
 one slot. If the hexagons are known when the last slot is a generator `D`, then they are known at
@@ -40,6 +41,8 @@ one slot. If the hexagons are known when the last slot is a generator `D`, then 
 public section
 
 namespace CategoryTheory.MonoidalCategory
+
+open MonoidalOpposite (mop)
 
 universe v u
 
@@ -108,41 +111,31 @@ theorem hexagon_reverse_tensor_iff {Z : C} (β : ∀ Y, Y ⊗ Z ⟶ Z ⊗ Y)
     (α_ (A ⊗ B) D Z).inv ≫ β ((A ⊗ B) ⊗ D) ≫ (α_ Z (A ⊗ B) D).inv =
         (A ⊗ B) ◁ β D ≫ (α_ (A ⊗ B) Z D).inv ≫ β (A ⊗ B) ▷ D ↔
       (α_ A (B ⊗ D) Z).inv ≫ β (A ⊗ (B ⊗ D)) ≫ (α_ Z A (B ⊗ D)).inv =
-        A ◁ β (B ⊗ D) ≫ (α_ A Z (B ⊗ D)).inv ≫ β A ▷ (B ⊗ D) := by
-  have solve (X Y : C) (g : X ⊗ (Y ⊗ Z) ⟶ (Z ⊗ X) ⊗ Y) :
-      (α_ X Y Z).inv ≫ β (X ⊗ Y) ≫ (α_ Z X Y).inv = g ↔
-        β (X ⊗ Y) = (α_ X Y Z).hom ≫ g ≫ (α_ Z X Y).hom := by
-    rw [Iso.inv_comp_eq, ← Category.assoc, Iso.comp_inv_eq, Category.assoc]
-  rw [solve] at hAB hBD
-  rw [solve, solve]
-  have key : ((α_ (A ⊗ B) D Z).hom ≫ ((A ⊗ B) ◁ β D ≫ (α_ (A ⊗ B) Z D).inv ≫ β (A ⊗ B) ▷ D) ≫
-        (α_ Z (A ⊗ B) D).hom) ≫ Z ◁ (α_ A B D).hom =
-      (α_ A B D).hom ▷ Z ≫ (α_ A (B ⊗ D) Z).hom ≫
-        (A ◁ β (B ⊗ D) ≫ (α_ A Z (B ⊗ D)).inv ≫ β A ▷ (B ⊗ D)) ≫ (α_ Z A (B ⊗ D)).hom := by
-    rw [hAB, hBD]
-    monoidal
-  rw [← cancel_mono (Z ◁ (α_ A B D).hom), key, ← hβ, cancel_epi]
+        A ◁ β (B ⊗ D) ≫ (α_ A Z (B ⊗ D)).inv ≫ β A ▷ (B ⊗ D) :=
+  Quiver.Hom.mop_inj.eq_iff.symm.trans <|
+    (hexagon_forward_tensor_iff (C := Cᴹᵒᵖ) (X := mop Z) (fun Y ↦ (β Y.unmop).mop)
+      (fun f ↦ congrArg Quiver.Hom.mop (hβ f.unmop)) (A := mop D) (B := mop B) (D := mop A)
+      (congrArg Quiver.Hom.mop hBD) (congrArg Quiver.Hom.mop hAB)).symm.trans
+        Quiver.Hom.mop_inj.eq_iff
 
 /-- If `β (𝟙_ C)` is the canonical isomorphism, then the reverse hexagon holds at `(𝟙_ C, A)`. -/
 theorem hexagon_reverse_tensorUnit_left {Z : C} (β : ∀ Y, Y ⊗ Z ⟶ Z ⊗ Y)
     (hβ : ∀ {X Y : C} (f : X ⟶ Y), f ▷ Z ≫ β Y = β X ≫ Z ◁ f)
     (h : β (𝟙_ C) = (λ_ Z).hom ≫ (ρ_ Z).inv) (A : C) :
     (α_ (𝟙_ C) A Z).inv ≫ β (𝟙_ C ⊗ A) ≫ (α_ Z (𝟙_ C) A).inv =
-      𝟙_ C ◁ β A ≫ (α_ (𝟙_ C) Z A).inv ≫ β (𝟙_ C) ▷ A := by
-  have hA : β (𝟙_ C ⊗ A) = (λ_ A).hom ▷ Z ≫ β A ≫ Z ◁ (λ_ A).inv := by
-    rw [← hβ, hom_inv_whiskerRight_assoc]
-  rw [hA, h]
-  monoidal
+      𝟙_ C ◁ β A ≫ (α_ (𝟙_ C) Z A).inv ≫ β (𝟙_ C) ▷ A :=
+  Quiver.Hom.mop_inj <| hexagon_forward_tensorUnit_right (C := Cᴹᵒᵖ) (X := mop Z)
+    (fun Y ↦ (β Y.unmop).mop) (fun f ↦ congrArg Quiver.Hom.mop (hβ f.unmop))
+    (congrArg Quiver.Hom.mop h) (mop A)
 
 /-- If `β (𝟙_ C)` is the canonical isomorphism, then the reverse hexagon holds at `(A, 𝟙_ C)`. -/
 theorem hexagon_reverse_tensorUnit_right {Z : C} (β : ∀ Y, Y ⊗ Z ⟶ Z ⊗ Y)
     (hβ : ∀ {X Y : C} (f : X ⟶ Y), f ▷ Z ≫ β Y = β X ≫ Z ◁ f)
     (h : β (𝟙_ C) = (λ_ Z).hom ≫ (ρ_ Z).inv) (A : C) :
     (α_ A (𝟙_ C) Z).inv ≫ β (A ⊗ 𝟙_ C) ≫ (α_ Z A (𝟙_ C)).inv =
-      A ◁ β (𝟙_ C) ≫ (α_ A Z (𝟙_ C)).inv ≫ β A ▷ 𝟙_ C := by
-  have hA : β (A ⊗ 𝟙_ C) = (ρ_ A).hom ▷ Z ≫ β A ≫ Z ◁ (ρ_ A).inv := by
-    rw [← hβ, hom_inv_whiskerRight_assoc]
-  rw [hA, h]
-  monoidal
+      A ◁ β (𝟙_ C) ≫ (α_ A Z (𝟙_ C)).inv ≫ β A ▷ 𝟙_ C :=
+  Quiver.Hom.mop_inj <| hexagon_forward_tensorUnit_left (C := Cᴹᵒᵖ) (X := mop Z)
+    (fun Y ↦ (β Y.unmop).mop) (fun f ↦ congrArg Quiver.Hom.mop (hβ f.unmop))
+    (congrArg Quiver.Hom.mop h) (mop A)
 
 end CategoryTheory.MonoidalCategory
