@@ -84,8 +84,8 @@ theorem yTwoProjection_mdifferentiable :
 /-! ### Actual local component germs on the quotient -/
 
 /-- The scalar branch in the quotient neighbourhood selected by the lift `τ₀`.  Outside the
-domain of that local inverse its value is irrelevant; its germ at the orbit of `τ₀` is the
-actual local holomorphic component germ. -/
+domain of that local inverse its value is irrelevant. Under neighborhood holomorphy
+upstairs, its germ at the orbit of `τ₀` is the actual local holomorphic component germ. -/
 noncomputable def yTwoLocalComponent {V : Type*} [AddCommGroup V] [Module ℂ V]
     (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V) : YTwo → ℂ :=
   fun y ↦ ell (F (yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt τ₀ y))
@@ -107,8 +107,48 @@ theorem yTwoLocalComponent_comp_projection_eventuallyEq
   simp only [Function.comp_apply, id_eq] at hτ ⊢
   rw [yTwoLocalComponent, hτ]
 
-/-- The selected quotient branch is holomorphic at its base orbit whenever the actual scalar
-component upstairs is holomorphic at the chosen lift. -/
+/-- The fixed chart selected by `τ₀` recovers the scalar component near every point of its
+upstairs domain, rather than selecting a new chart at that point. -/
+theorem yTwoLocalComponent_comp_projection_eventuallyEq_of_mem_target
+    {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V) {τ : ℍ}
+    (hτ : τ ∈ (yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt τ₀).target) :
+    yTwoLocalComponent τ₀ ell F ∘ Quotient.mk (orbitRel GammaTwoPSL ℍ) =ᶠ[𝓝 τ]
+      fun z ↦ ell (F z) := by
+  have hinv := yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt_comp_eventuallyEq
+    (e := τ₀) (z := τ) (Continuous.continuousAt continuous_id) hτ
+    (Filter.EventuallyEq.rfl :
+      (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ∘ id =ᶠ[𝓝 τ]
+        Quotient.mk (orbitRel GammaTwoPSL ℍ))
+  filter_upwards [hinv] with z hz
+  simp only [Function.comp_apply, id_eq] at hz ⊢
+  rw [yTwoLocalComponent, hz]
+
+/-- Neighborhood holomorphy upstairs descends to neighborhood holomorphy of the one fixed
+quotient-chart representative selected by `τ₀`. -/
+theorem yTwoLocalComponent_mdifferentiableAt_eventually
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V)
+    (hF : ∀ᶠ τ in 𝓝 τ₀, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z ↦ ell (F z)) τ) :
+    ∀ᶠ y in 𝓝 (Quotient.mk (orbitRel GammaTwoPSL ℍ) τ₀),
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoLocalComponent τ₀ ell F) y := by
+  let e := yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt τ₀
+  have hy : Quotient.mk (orbitRel GammaTwoPSL ℍ) τ₀ ∈ e.source :=
+    yTwoIsQuotientCoveringMap.isLocalHomeomorph.apply_self_mem_localInverseAt_source
+  have hnear : ∀ᶠ y in 𝓝 (Quotient.mk (orbitRel GammaTwoPSL ℍ) τ₀),
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun z ↦ ell (F z)) (e y) := by
+    apply (e.continuousAt hy).eventually
+    simpa only [e, yTwoIsQuotientCoveringMap.isLocalHomeomorph.localInverseAt_apply_self]
+      using hF
+  filter_upwards [e.open_source.mem_nhds hy, hnear] with y hy hFy
+  have hproj := yTwoIsQuotientCoveringMap.isLocalHomeomorph.apply_localInverseAt_of_mem hy
+  rw [← hproj]
+  apply Subgroup.mdifferentiableAt_of_comp_quotientMk (gammaTwoPSL_stabilizer_eq_bot (e y))
+  exact hFy.congr_of_eventuallyEq
+    (yTwoLocalComponent_comp_projection_eventuallyEq_of_mem_target τ₀ ell F (e.map_source hy))
+
+/-- Pointwise differentiability of the selected quotient branch at its base orbit. For a
+holomorphic germ on a neighborhood, use `yTwoLocalComponent_mdifferentiableAt_eventually`. -/
 theorem yTwoLocalComponent_mdifferentiableAt
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
     (τ₀ : ℍ) (ell : Module.Dual ℂ V) (F : ℍ → V)
@@ -168,8 +208,8 @@ noncomputable def yTwoAnalyticContinuation {V : Type*} [AddCommGroup V] [Module 
     (ell : Module.Dual ℂ V) (F : ℍ → V) : YTwo → ℂ :=
   yTwoLocalComponent (yTwoPathEndpointLift γ τ) ell F
 
-/-- Continuation along every path is represented by a holomorphic quotient-chart germ at its
-endpoint. -/
+/-- The endpoint representative is differentiable at its center. Its neighborhood holomorphy
+is recorded by `yTwoAnalyticContinuation_mdifferentiableAt_eventually`. -/
 theorem yTwoAnalyticContinuation_mdifferentiableAt
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
     {x y : YTwo} (γ : Path.Homotopic.Quotient x y)
@@ -186,6 +226,21 @@ theorem yTwoAnalyticContinuation_mdifferentiableAt
   have hey : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoLocalComponent e ell F) y := by
     simpa only [hend] using he
   simpa only [yTwoAnalyticContinuation, e] using hey
+
+/-- The fixed endpoint representative of analytic continuation is holomorphic on a
+neighborhood of the endpoint; the representative does not vary with the nearby base point. -/
+theorem yTwoAnalyticContinuation_mdifferentiableAt_eventually
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {x y : YTwo} (γ : Path.Homotopic.Quotient x y)
+    (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
+    (ell : Module.Dual ℂ V) (F : ℍ → V)
+    (hF : ∀ a : Module.Dual ℂ V, MDiff fun z ↦ a (F z)) :
+    ∀ᶠ z in 𝓝 y, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoAnalyticContinuation γ τ ell F) z := by
+  have hend : Quotient.mk (orbitRel GammaTwoPSL ℍ) (yTwoPathEndpointLift γ τ : ℍ) = y :=
+    (yTwoPathEndpointLift γ τ).property
+  simpa only [yTwoAnalyticContinuation, hend] using
+    yTwoLocalComponent_mdifferentiableAt_eventually (yTwoPathEndpointLift γ τ) ell F
+      (Filter.Eventually.of_forall (hF ell))
 
 /-- The continuation assigned to a representative path. -/
 noncomputable def yTwoAnalyticContinuationAlongPath
@@ -245,8 +300,8 @@ noncomputable def yTwoPathLocalGerm
     (ell : Module.Dual ℂ V) (F : ℍ → V) (t : I) : YTwo → ℂ :=
   yTwoLocalComponent (yTwoLiftedPathAlongPath γ τ t) ell F
 
-/-- Every member of the lifted-path germ family is holomorphic at the corresponding point of
-the base path. -/
+/-- Each path-indexed representative is differentiable at its center. Its neighborhood
+holomorphy is recorded by `yTwoPathLocalGerm_mdifferentiableAt_eventually`. -/
 theorem yTwoPathLocalGerm_mdifferentiableAt
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
     {x y : YTwo} (γ : Path x y)
@@ -260,6 +315,22 @@ theorem yTwoPathLocalGerm_mdifferentiableAt
   simpa only [yTwoPathLocalGerm, hpoint] using
     yTwoLocalComponent_mdifferentiableAt
       (yTwoLiftedPathAlongPath γ τ t) ell F (hF ell _)
+
+/-- For each fixed path parameter, its fixed quotient-chart representative is holomorphic
+on a neighborhood of the corresponding base-path point. -/
+theorem yTwoPathLocalGerm_mdifferentiableAt_eventually
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {x y : YTwo} (γ : Path x y)
+    (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
+    (ell : Module.Dual ℂ V) (F : ℍ → V)
+    (hF : ∀ a : Module.Dual ℂ V, MDiff fun z ↦ a (F z)) (t : I) :
+    ∀ᶠ z in 𝓝 (γ t), MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (yTwoPathLocalGerm γ τ ell F t) z := by
+  have hpoint : Quotient.mk (orbitRel GammaTwoPSL ℍ)
+      (yTwoLiftedPathAlongPath γ τ t) = γ t :=
+    congrFun (yTwoLiftedPathAlongPath_lifts γ τ) t
+  simpa only [yTwoPathLocalGerm, hpoint] using
+    yTwoLocalComponent_mdifferentiableAt_eventually (yTwoLiftedPathAlongPath γ τ t) ell F
+      (Filter.Eventually.of_forall (hF ell))
 
 /-- Any local section through the native lifted path represents its path-indexed germ.  Hence
 the construction is compatible on every overlap of quotient charts met along the path. -/
@@ -529,24 +600,25 @@ theorem exists_yTwo_deckElement_eq {y : YTwo}
   exists_deckElement_eq yTwoIsQuotientCoveringMap τ g
 
 /-- Every transition of the actual observable continuation local system is realized by the
-monodromy action of a based loop.  The chosen lift fixes the left-action/opposite-group
-convention through `deckElement`. -/
+continuation action of one based loop on the entire fibre. The loop detects the inverse
+deck change; its inverse deck element acts on observable coordinates, consistently with
+`yTwoAnalyticContinuation_loop_eventuallyEq`. -/
 theorem exists_yTwoObservableLocalSystem_coordChange_eq_loopAction
     {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
     (rho : Representation ℂ GammaTwoPSL V) (ell : Module.Dual ℂ V)
     (F : ℍ → V) (hF : ∀ g z, F (g • z) = rho g (F z))
     (e e' : ℍ) (x : YTwo)
-    (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x})
-    (v : Fin (Module.finrank ℂ
-      ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ) :
+    (τ : (Quotient.mk (orbitRel GammaTwoPSL ℍ)) ⁻¹' {x}) :
     ∃ γ : FundamentalGroup YTwo x,
+      ∀ v : Fin (Module.finrank ℂ
+        ((cyclicDual rho ell).toSubmodule ⧸ cyclicVanishing rho ell F)) → ℂ,
       (yTwoObservableLocalSystem rho ell F hF).coordChange e e' x v =
         observableQuotientCoordinateRepresentation rho ell F hF
-          (deckElement yTwoIsQuotientCoveringMap τ γ) v := by
+          (deckElement yTwoIsQuotientCoveringMap τ γ)⁻¹ v := by
   obtain ⟨γ, hγ⟩ := exists_yTwo_deckElement_eq τ
-    (yTwoIsQuotientCoveringMap.deckChange e e' x)
-  refine ⟨γ, ?_⟩
-  rw [yTwoObservableLocalSystem_coordChange_apply, hγ]
+    (yTwoIsQuotientCoveringMap.deckChange e e' x)⁻¹
+  refine ⟨γ, fun v ↦ ?_⟩
+  rw [yTwoObservableLocalSystem_coordChange_apply, hγ, inv_inv]
 
 @[simp]
 theorem deckElement_one (hp : IsQuotientCoveringMap p G) {x : X}
