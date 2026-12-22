@@ -152,15 +152,14 @@ theorem eq_muSectionPullback_iff (f : S' ⟶ S) {ζ : 𝟙_ (Over S) ⟶ (mu S N
 
 /-- Base change of sections of `μ_N` along the identity is the identity. -/
 @[simp]
-theorem muSectionPullback_id (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) : muSectionPullback N (𝟙 S) ζ = ζ :=
-  ((eq_muSectionPullback_iff _).mpr (by simp)).symm
+theorem muSectionPullback_id (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) : muSectionPullback N (𝟙 S) ζ = ζ := by
+  simp only [muSectionPullback, diagonalizableBaseChangeMap_id, Over.sectionsPullback_id]
 
 /-- Base change of sections of `μ_N` along a composite is iterated base change. -/
 theorem muSectionPullback_comp (f : S' ⟶ S) (f' : S'' ⟶ S') (ζ : 𝟙_ (Over S) ⟶ (mu S N).X) :
     muSectionPullback N (f' ≫ f) ζ = muSectionPullback N f' (muSectionPullback N f ζ) := by
-  refine ((eq_muSectionPullback_iff _).mpr ?_).symm
-  rw [diagonalizableBaseChangeMap_comp, muSectionPullback_left_comp_assoc,
-    muSectionPullback_left_comp, Category.assoc]
+  simp only [muSectionPullback, diagonalizableBaseChangeMap_comp]
+  exact Over.sectionsPullback_comp _ _ _ _ ζ
 
 end Points
 

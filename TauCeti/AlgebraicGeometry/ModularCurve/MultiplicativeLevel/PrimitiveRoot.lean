@@ -51,7 +51,8 @@ exists and is isomorphic to `Y₁(N)`.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isClosedImmersion_left_iff_isOfExactOrder`: a
   homomorphism `α : μ_N ⟶ E[N]` is a closed immersion exactly when `α(ζ)` has exact order `N`.
 * `ModuliProblem.multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom`: the
-  isomorphism commutes with the diamond operators.
+  isomorphism commutes with the diamond operators, also on each object
+  (`multiplicativeLevelDiamondHom_app_multiplicativeLevelIsoGammaOne_hom_app`).
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_multiplicativeLevel`: the multiplicative level
   problem over `B` is rigid for `N ≥ 4`.
 
@@ -202,6 +203,7 @@ theorem comp_multiplicativeLevelIsoGammaOne_inv_app (X : EllObj B)
   simp
 
 /-- **The isomorphism commutes with the diamond operators**: `(α ∘ [a])(ζ) = a α(ζ)`. -/
+@[reassoc (attr := simp)]
 theorem multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom (a : (ZMod N)ˣ) :
     multiplicativeLevelDiamondHom a ≫ (multiplicativeLevelIsoGammaOne hζ).hom =
       (multiplicativeLevelIsoGammaOne hζ).hom ≫ gammaOneDiamondHom a := by
@@ -213,6 +215,16 @@ theorem multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom (a
           X.curve.torsionι N) ^ (a.val.cast : ℤ) := by
     rw [← Category.assoc, GroupScheme.comp_muPow, MonObj.pow_comp, ZMod.cast_eq_val, zpow_natCast]
   simpa using h
+
+/-- On each object, applying the diamond operator `⟨a⟩` to a multiplicative level structure and then
+evaluating at `ζ` is the same as evaluating at `ζ` and then applying `⟨a⟩`. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem multiplicativeLevelDiamondHom_app_multiplicativeLevelIsoGammaOne_hom_app (a : (ZMod N)ˣ)
+    (Y : (EllObj B)ᵒᵖ) :
+    (multiplicativeLevelDiamondHom a).app Y ≫ (multiplicativeLevelIsoGammaOne hζ).hom.app Y =
+      (multiplicativeLevelIsoGammaOne hζ).hom.app Y ≫ (gammaOneDiamondHom a).app Y := by
+  rw [← NatTrans.comp_app, multiplicativeLevelDiamondHom_comp_multiplicativeLevelIsoGammaOne_hom,
+    NatTrans.comp_app]
 
 include hζ in
 /-- **Multiplicative level structures are rigid for `N ≥ 4`** over a base with a primitive section

@@ -105,7 +105,7 @@ section `φ a`, then `G` is split by `φ`. -/
 theorem isSplitBy_of_unramified [AlgebraicGeometry.Unramified G.hom]
     (hφ : ∀ (a : A) (s : S), (φ a).left s = (1 : 𝟙_ (Over S) ⟶ G).left s → a = 1)
     (hs : ∀ z : G.left, ∃ (a : A) (s : S), (φ a).left s = z) : IsSplitBy φ := by
-  refine (isIso_iff_isOpenImmersion_and_surjective _).2
+  refine isSplitBy_iff.mpr <| (isIso_iff_isOpenImmersion_and_surjective _).2
     ⟨isOpenImmersion_sigmaDesc_left hφ, ⟨fun z ↦ ?_⟩⟩
   obtain ⟨a, s, rfl⟩ := hs z
   exact ⟨Sigma.ι (fun _ : A ↦ (𝟙_ (Over S)).left) a s, by
@@ -116,9 +116,14 @@ namespace IsSplitBy
 variable (h : IsSplitBy φ)
 include h
 
+/-- If `G` is split by `φ`, the morphism from the disjoint union of the sections `φ a` to `G` is an
+isomorphism. -/
+theorem isIso : IsIso (Sigma.desc fun a ↦ (φ a).left) :=
+  isSplitBy_iff.mp h
+
 /-- Morphisms out of a group scheme split by `φ` agree if they agree on the sections `φ a`. -/
 theorem hom_ext {f g : G ⟶ H} (hfg : ∀ a, φ a ≫ f = φ a ≫ g) : f = g := by
-  have : IsIso (Sigma.desc fun a ↦ (φ a).left) := h
+  have := h.isIso
   ext1
   rw [← cancel_epi (Sigma.desc fun a ↦ (φ a).left)]
   exact Sigma.hom_ext _ _ fun a ↦ by
@@ -128,7 +133,7 @@ theorem hom_ext {f g : G ⟶ H} (hfg : ∀ a, φ a ≫ f = φ a ≫ g) : f = g :
 sections `(φ a, φ b)`. -/
 theorem tensor_hom_ext {f g : G ⊗ G ⟶ H}
     (hfg : ∀ a b, lift (φ a) (φ b) ≫ f = lift (φ a) (φ b) ≫ g) : f = g := by
-  have : IsIso (Sigma.desc fun a ↦ (φ a).left) := h
+  have := h.isIso
   -- the sections `φ a` form an open cover of `G`, so the pairs `(φ a, φ b)` cover `G ×_S G`
   let 𝒰 : G.left.OpenCover := ((sigmaOpenCover fun _ : A ↦ (𝟙_ (Over S)).left).pushforwardIso
     (Sigma.desc fun a ↦ (φ a).left)).copy A (fun _ ↦ (𝟙_ (Over S)).left) (fun a ↦ (φ a).left)
@@ -147,7 +152,7 @@ theorem tensor_hom_ext {f g : G ⊗ G ⟶ H}
 /-- The morphism out of a group scheme split by `φ` which takes the value `y a` on the section
 `φ a`. -/
 noncomputable def desc (y : A → (𝟙_ (Over S) ⟶ H)) : G ⟶ H :=
-  have : IsIso (Sigma.desc fun a ↦ (φ a).left) := h
+  have := h.isIso
   Over.homMk (inv (Sigma.desc fun a ↦ (φ a).left) ≫ Sigma.desc fun a ↦ (y a).left) <| by
     rw [Category.assoc, IsIso.inv_comp_eq]
     exact Sigma.hom_ext _ _ fun a ↦ by simp
@@ -155,7 +160,7 @@ noncomputable def desc (y : A → (𝟙_ (Over S) ⟶ H)) : G ⟶ H :=
 /-- The value of `h.desc y` on the section `φ a` is `y a`. -/
 @[reassoc (attr := simp)]
 theorem comp_desc (y : A → (𝟙_ (Over S) ⟶ H)) (a : A) : φ a ≫ h.desc y = y a := by
-  have : IsIso (Sigma.desc fun a ↦ (φ a).left) := h
+  have := h.isIso
   ext1
   have ha : (φ a).left = Sigma.ι (fun _ : A ↦ (𝟙_ (Over S)).left) a ≫
       Sigma.desc fun a ↦ (φ a).left := (Sigma.ι_comp_desc (fun a ↦ (φ a).left) a).symm
@@ -190,7 +195,7 @@ theorem isOpenImmersion_left_of_unramified [MonObj H] [AlgebraicGeometry.Unramif
     (f : G ⟶ H) [IsMonHom f]
     (hf : ∀ (a : A) (s : S), (φ a ≫ f).left s = (1 : 𝟙_ (Over S) ⟶ H).left s → a = 1) :
     IsOpenImmersion f.left := by
-  have : IsIso (Sigma.desc fun a ↦ (φ a).left) := h
+  have := h.isIso
   let ψ : A →* (𝟙_ (Over S) ⟶ H) :=
     { toFun a := φ a ≫ f
       map_one' := by rw [map_one, MonObj.one_comp]

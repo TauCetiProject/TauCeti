@@ -19,8 +19,9 @@ point `x` of `D_S(M)` with values in a scheme over `S` is carried to `x ^ n`
 hypothesis on `S` is needed.
 
 Over an affine base a point with values in a ring `A` is a homomorphism from `M` to `Aˣ`, on which
-multiplication by `n` on `M` acts as the `n`-th power. The general case is the base change of the
-universal point over `Spec ℤ`.
+multiplication by `n` on `M` acts as the `n`-th power
+(`TauCeti.DiagonalizableGroup.groupSchemeMap_powMonoidHom`). The general case is the base change of
+the universal point over `Spec ℤ`.
 
 ## References
 
@@ -37,25 +38,6 @@ universe u
 
 namespace TauCeti.GroupScheme
 
-/-- Over an affine base, the `n`-th power on the character group induces the `n`-th power of the
-universal point. -/
-private theorem groupSchemeMap_powMonoidHom (R : Type u) [CommRing R] (G : FGCommGrpCat.{u})
-    (n : ℕ) :
-    (DiagonalizableGroup.groupSchemeMap R
-        (FGCommGrpCat.ofHom (powMonoidHom n : G →* G))).hom.hom =
-      𝟙 (DiagonalizableGroup.groupScheme R G).X ^ n := by
-  let A := MonoidAlgebra R G
-  let e : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶
-      (DiagonalizableGroup.groupScheme R G).X :=
-    (eqToHom (DiagonalizableGroup.groupScheme_def R G).symm).hom.hom
-  have : IsIso e := inferInstanceAs
-    (IsIso ((Grp.forget _).map (eqToHom (DiagonalizableGroup.groupScheme_def R G).symm)))
-  rw [← cancel_epi e, MonObj.comp_pow, Category.comp_id]
-  apply (DiagonalizableGroup.schemePointsMulEquiv (R := R) (A := A) G).injective
-  rw [DiagonalizableGroup.schemePointsMulEquiv_groupSchemeMap, map_pow]
-  ext g
-  simp
-
 variable {S : Scheme.{u}} {M : Type u} [AddCommGroup M] [AddGroup.FG M]
 
 /-- **Multiplication by `n` on `M` induces the `n`-th power map of `D_S(M)`.** -/
@@ -68,7 +50,7 @@ theorem diagonalizableMap_nsmul_id (n : ℕ) :
       (DiagonalizableGroup.groupSchemeMap (ULift.{u} ℤ)
         (FGCommGrpCat.ofHom (powMonoidHom n : FGCommGrpCat.of (Multiplicative M) →* _))).hom.hom =
           𝟙 _ ^ n := by
-    rw [groupSchemeMap_powMonoidHom, ← Functor.homMonoidHom_apply, map_pow,
+    rw [DiagonalizableGroup.groupSchemeMap_powMonoidHom, ← Functor.homMonoidHom_apply, map_pow,
       Functor.homMonoidHom_apply, CategoryTheory.Functor.map_id]
   rw [diagonalizableMap_def, h, Functor.mapGrp_map_hom_hom]
   -- `(diagonalizable S M).X` is the base change of `Spec ℤ[M]` by `Functor.mapGrp_obj_X`; `rw`

@@ -171,7 +171,7 @@ theorem eq_pointsPullback_iff {P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap}
 @[simp]
 theorem pointsPullback_id (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     pointsPullback (.id_horiz E.structureMap) (by simp) P = P :=
-  ((eq_pointsPullback_iff _ _).mpr (by simp)).symm
+  Over.sectionsPullback_id P
 
 /-- **Base change of points is functorial**: base change of points along a pasted pullback square
 is the composite of the base changes along the two squares. -/
@@ -181,7 +181,8 @@ theorem pointsPullback_comp {S'' : Scheme.{u}} {E'' : EllipticCurveGeom S''}
     (P : 𝟙_ (Over S) ⟶ Over.mk E.structureMap) :
     pointsPullback (hg'.paste_horiz hg) (by simp [reassoc_of% h0', h0]) P =
       pointsPullback hg' h0' (pointsPullback hg h0 P) :=
-  ((eq_pointsPullback_iff _ _).mpr (by simp)).symm
+  Over.sectionsPullback_comp (G := Over.mk E.structureMap) (G' := Over.mk E'.structureMap)
+    (G'' := Over.mk E''.structureMap) hg _ hg' _ P
 
 variable (E) in
 /-- The **universal point** of `E`: the diagonal section of `E ×_S E`, viewed as a point of the

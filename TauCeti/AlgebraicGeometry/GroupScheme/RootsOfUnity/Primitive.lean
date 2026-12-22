@@ -82,6 +82,7 @@ theorem isPrimitiveSection_iff {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} :
 /-- Primitive sections are stable under base change. -/
 theorem IsPrimitiveSection.pullback {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} (hζ : IsPrimitiveSection ζ)
     (f : S' ⟶ S) : IsPrimitiveSection (muSectionPullback N f ζ) := by
+  rw [isPrimitiveSection_iff] at hζ ⊢
   intro k hk hkN s hs
   refine hζ k hk hkN (f s) ?_
   have key (x : 𝟙_ (Over S) ⟶ (mu S N).X) :
@@ -179,7 +180,7 @@ theorem isSplitBy : IsSplitBy (muSectionHom ζ) := by
   refine isSplitBy_of_unramified (fun a s h ↦ ?_) fun z ↦ ?_
   · by_contra ha
     rw [muSectionHom_apply] at h
-    refine hζ _ (Nat.pos_of_ne_zero fun h0 ↦ ha ?_) (ZMod.val_lt _) s h
+    refine isPrimitiveSection_iff.mp hζ _ (Nat.pos_of_ne_zero fun h0 ↦ ha ?_) (ZMod.val_lt _) s h
     exact (ZMod.val_eq_zero _).mp h0
   · obtain ⟨k, s, h⟩ := hζ.exists_pow_left_apply_eq z
     exact ⟨.ofAdd 1 ^ k, s, by rw [map_pow, muSectionHom_ofAdd_one, h]⟩
@@ -224,7 +225,8 @@ theorem isOpenImmersion_left_of_forall_pow_left_apply_ne {ζ : 𝟙_ (Over S) �
     {H : Over S} [MonObj H] [AlgebraicGeometry.Unramified H.hom] (f : (mu S N).X ⟶ H) [IsMonHom f]
     (hf : ∀ k : ℕ, 0 < k → k < N → ∀ s : S,
       ((ζ ≫ f) ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ H).left s) : IsOpenImmersion f.left := by
-  have hζ : IsPrimitiveSection ζ := fun k hk hkN s h ↦ hf k hk hkN s <| by
+  have hζ : IsPrimitiveSection ζ := by
+    refine isPrimitiveSection_iff.mpr fun k hk hkN s h ↦ hf k hk hkN s ?_
     rw [← MonObj.pow_comp, ← MonObj.one_comp f, Over.comp_left, Over.comp_left,
       Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, h]
   refine hζ.isSplitBy.isOpenImmersion_left_of_unramified f fun a s h ↦ ?_
