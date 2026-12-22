@@ -225,14 +225,9 @@ theorem isSNCSupport_iff_of_topologicalKrullDim_le_one [IsLocallyNoetherian X]
     X.IsSNCSupport Z ↔
       IsClosed Z ∧ IsNowhereDense Z ∧ ∀ z ∈ Z, IsRegularLocalRing (X.presheaf.stalk z) := by
   refine ⟨fun h ↦ ⟨h.isClosed, h.isNowhereDense, fun _ ↦ h.isRegularLocalRing⟩,
-    fun ⟨hZ, hnd, hreg⟩ ↦ isSNCSupport_of_forall_coheight_eq_one hZ (fun z hz ↦ ?_) hreg⟩
-  -- `Z` contains no generic point of a component, so `z` is not maximal: its coheight is
-  -- positive, and at most the dimension.
-  have h₀ : coheight z ≠ 0 := fun h ↦ Set.disjoint_left.mp hnd.disjoint_genericPoints hz
-    (TauCeti.AlgebraicGeometry.Scheme.isMax_iff_mem_genericPoints.mp (coheight_eq_zero.mp h))
-  have h₁ : coheight z ≤ 1 := by
-    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim z).trans hX
-  exact le_antisymm h₁ (Order.one_le_iff_ne_zero.mpr h₀)
+    fun ⟨hZ, hnd, hreg⟩ ↦ isSNCSupport_of_forall_coheight_eq_one hZ (fun z hz ↦
+      (TauCeti.AlgebraicGeometry.Scheme.coheight_eq_one_iff_notMem_genericPoints hX).mpr
+        (Set.disjoint_left.mp hnd.disjoint_genericPoints hz)) hreg⟩
 
 /-- **A closed point of affine `n`-space is not a strict normal crossings support for `n ≠ 1`.**
 Its coheight is the number of variables `n`, not one. For `n = 2` this says that the origin of the

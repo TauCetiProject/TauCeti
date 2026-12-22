@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Morphisms.Projective
+public import TauCeti.AlgebraicGeometry.NormalCrossings.Support
 public import TauCeti.AlgebraicGeometry.Normalization.GenericPoints
-public import TauCeti.AlgebraicGeometry.Scheme.UniversallyResolvable
+public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.RelativelyAmple
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Normalization.Regular
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
@@ -18,8 +21,9 @@ import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 Let `X` be a locally Noetherian scheme of dimension at most one with finitely many irreducible
 components, and let `ν : X' ⟶ X` be its normalization in the residue fields of the generic points
 of its components (`AlgebraicGeometry.Scheme.fromGenericPointScheme`). When `ν` is finite, `X'` is
-a normal locally Noetherian scheme of dimension at most one, hence regular: its local rings are
-fields and discrete valuation rings. Every closed nowhere dense subset `Z ⊆ X` then pulls back to a
+a normal locally Noetherian scheme of dimension at most one, hence regular
+(`TauCeti.AlgebraicGeometry.isRegular_normalization`): its local rings are fields and discrete
+valuation rings. Every closed nowhere dense subset `Z ⊆ X` then pulls back to a
 strict normal crossings support on `X'`: since `ν` maps generic points of components to generic
 points of components, which `Z` avoids, every point of `ν⁻¹ Z` has codimension exactly one.
 
@@ -30,8 +34,6 @@ any closed nowhere dense boundary `Z`, in the form required by universal resolva
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.isRegular_normalization_fromGenericPointScheme`: a finite normalization
-  of a locally Noetherian scheme of dimension at most one is regular.
 * `AlgebraicGeometry.Scheme.isSNCSupport_preimage_fromNormalization_fromGenericPointScheme`: the
   preimage of a closed nowhere dense subset in this normalization is a strict normal crossings
   support.
@@ -60,17 +62,6 @@ universe u
 
 variable (X : Scheme.{u}) [Finite (irreducibleComponents X)]
 
-/-- **Resolution of one-dimensional schemes: regularity.** Let `X` be a locally Noetherian scheme
-of dimension at most one with finitely many irreducible components. If its normalization in the
-residue fields of the generic points of its components is finite over `X`, then it is a regular
-scheme: it is normal, locally Noetherian and of dimension at most one. -/
-theorem isRegular_normalization_fromGenericPointScheme [IsLocallyNoetherian X]
-    (hX : topologicalKrullDim X ≤ 1) [IsFinite X.fromGenericPointScheme.fromNormalization] :
-    IsRegular X.fromGenericPointScheme.normalization :=
-  have := LocallyOfFiniteType.isLocallyNoetherian X.fromGenericPointScheme.fromNormalization
-  .of_isNormalScheme_of_topologicalKrullDim_le_one
-    (X.fromGenericPointScheme.fromNormalization.topologicalKrullDim_le.trans hX)
-
 /-- **Resolution of one-dimensional schemes: the boundary.** Let `X` be a locally Noetherian scheme
 of dimension at most one with finitely many irreducible components, whose normalization in the
 residue fields of the generic points of its components is finite over `X`. Then the preimage in
@@ -81,19 +72,15 @@ theorem isSNCSupport_preimage_fromNormalization_fromGenericPointScheme [IsLocall
     X.fromGenericPointScheme.normalization.IsSNCSupport
       (X.fromGenericPointScheme.fromNormalization ⁻¹' Z) := by
   let ν := X.fromGenericPointScheme.fromNormalization
-  have := X.isRegular_normalization_fromGenericPointScheme hX
+  have := isRegular_normalization hX X.fromGenericPointScheme
   refine isSNCSupport_of_forall_coheight_eq_one (hZ.preimage ν.continuous) (fun y hy ↦ ?_)
     fun _ _ ↦ inferInstance
   -- `ν` maps the generic points of components to generic points of components, which `Z` avoids,
-  -- so `y` is not maximal: its coheight is positive, and at most the dimension.
-  have h₀ : coheight y ≠ 0 := fun h ↦ Set.disjoint_left.mp hZ'.disjoint_genericPoints hy
-    ((Hom.isMaximallyDominating_iff _).mp
-      X.isMaximallyDominating_fromNormalization_fromGenericPointScheme y
-      (Scheme.isMax_iff_mem_genericPoints.mp (coheight_eq_zero.mp h)))
-  have h₁ : coheight y ≤ 1 := by
-    exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim y).trans
-      (ν.topologicalKrullDim_le.trans hX)
-  exact le_antisymm h₁ (one_le_iff_ne_zero.mpr h₀)
+  -- so `y` is not one of them, and has codimension one.
+  refine (Scheme.coheight_eq_one_iff_notMem_genericPoints (ν.topologicalKrullDim_le.trans hX)).mpr
+    fun hgen ↦ Set.disjoint_left.mp hZ'.disjoint_genericPoints hy ?_
+  exact (Hom.isMaximallyDominating_iff _).mp
+    X.isMaximallyDominating_fromNormalization_fromGenericPointScheme y hgen
 
 omit [Finite (irreducibleComponents X)] in
 /-- **Resolution of one-dimensional Nagata schemes.** Let `X` be a Noetherian scheme of dimension
@@ -111,7 +98,7 @@ theorem exists_resolution_of_isNagata_of_topologicalKrullDim_le_one [IsNoetheria
   have := X.isFinite_fromNormalization_fromGenericPointScheme_of_isNagata hX
   have hf := X.isPAlteration_empty_fromNormalization_fromGenericPointScheme
   exact ⟨_, _, inferInstance, Hom.isSeparableAlteration_of_isPAlteration_empty hf, hf,
-    X.isRegular_normalization_fromGenericPointScheme hdim,
+    isRegular_normalization hdim X.fromGenericPointScheme,
     X.isSNCSupport_preimage_fromNormalization_fromGenericPointScheme hdim hZ hZ'⟩
 
 end AlgebraicGeometry.Scheme
