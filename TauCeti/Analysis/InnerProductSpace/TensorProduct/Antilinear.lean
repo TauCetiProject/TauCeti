@@ -1,0 +1,114 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.InnerProductSpace.TensorProduct
+public import Mathlib.Analysis.InnerProductSpace.Trace
+import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure
+
+/-!
+# The vector of a conjugate-linear map
+
+Let `E` be a finite-dimensional inner product space and `J : E → F` a conjugate-linear map. The
+vector `∑ᵢ bᵢ ⊗ J bᵢ` of `E ⊗ F` does not depend on the orthonormal basis `b` of `E`: it is the
+vector `t` with `⟪t, x ⊗ y⟫ = ⟪J x, y⟫`.
+
+If `J` is antiunitary, pairing this vector with its image under `T ⊗ 1` gives the trace of `T`, so
+its squared norm is the dimension of `E`, and the vector of `J⁻¹` is its flip.
+
+## Main declarations
+
+* `LinearMap.cupVector`: the vector of a conjugate-linear map, with
+  `LinearMap.cupVector_eq_sum` in any orthonormal basis and `LinearMap.inner_cupVector_tmul`.
+* `LinearIsometryEquiv.comm_cupVector`: the flip of the vector of `J` is the vector of `J⁻¹`.
+* `LinearIsometryEquiv.inner_cupVector_rTensor_cupVector`,
+  `LinearIsometryEquiv.inner_cupVector_lTensor_cupVector`: the trace formulas.
+* `LinearIsometryEquiv.norm_cupVector_sq`: the squared norm is the dimension.
+-/
+
+public section
+
+noncomputable section
+
+open Module TensorProduct
+open scoped InnerProductSpace
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [FiniteDimensional 𝕜 E]
+
+namespace LinearMap
+
+/-- The vector `∑ᵢ bᵢ ⊗ J bᵢ` of `E ⊗ F` attached to a conjugate-linear map `J : E → F`. The sum is
+over any orthonormal basis `b` of `E`, by `LinearMap.cupVector_eq_sum`. -/
+def cupVector (J : E →ₗ⋆[𝕜] F) : E ⊗[𝕜] F :=
+  ∑ i, stdOrthonormalBasis 𝕜 E i ⊗ₜ J (stdOrthonormalBasis 𝕜 E i)
+
+omit [FiniteDimensional 𝕜 E] in
+private theorem inner_sum_tmul {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 E)
+    (J : E →ₗ⋆[𝕜] F) (x : E) (y : F) :
+    ⟪∑ i, b i ⊗ₜ[𝕜] J (b i), x ⊗ₜ[𝕜] y⟫_𝕜 = ⟪J x, y⟫_𝕜 := by
+  conv_rhs => rw [← b.sum_repr' x]
+  simp [sum_inner, inner_smul_left]
+
+/-- The vector of `J` represents the form `x ⊗ y ↦ ⟪J x, y⟫`. -/
+@[simp] theorem inner_cupVector_tmul (J : E →ₗ⋆[𝕜] F) (x : E) (y : F) :
+    ⟪J.cupVector, x ⊗ₜ[𝕜] y⟫_𝕜 = ⟪J x, y⟫_𝕜 :=
+  inner_sum_tmul _ J x y
+
+/-- The vector of `J` in an arbitrary orthonormal basis; in particular the sum does not depend on
+the basis. -/
+theorem cupVector_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 E)
+    (J : E →ₗ⋆[𝕜] F) : J.cupVector = ∑ i, b i ⊗ₜ[𝕜] J (b i) :=
+  TensorProduct.ext_iff_inner_right.2 fun x y ↦ by rw [inner_cupVector_tmul, inner_sum_tmul]
+
+end LinearMap
+
+namespace LinearIsometryEquiv
+
+private theorem inner_map_map_eq_flip {E : Type*} [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    (J : E ≃ₗᵢ⋆[𝕜] F) (x y : E) : ⟪J x, J y⟫_𝕜 = ⟪y, x⟫_𝕜 := by
+  simpa using J.toLinearIsometry.inner_map_map_eq_conj x y
+
+/-- The flip of the vector of an antiunitary map is the vector of its inverse. -/
+theorem comm_cupVector [FiniteDimensional 𝕜 F] (J : E ≃ₗᵢ⋆[𝕜] F) :
+    TensorProduct.comm 𝕜 E F (J : E →ₗ⋆[𝕜] F).cupVector =
+      (J.symm : F →ₗ⋆[𝕜] E).cupVector :=
+  TensorProduct.ext_iff_inner_right.2 fun y x ↦ by
+    rw [← TensorProduct.comm_tmul 𝕜 E F x y, inner_comm_comm, TensorProduct.comm_tmul]
+    simp [← inner_map_map_eq_flip J x (J.symm y)]
+
+/-- Closing an operator with the vector of an antiunitary map gives its trace. -/
+theorem inner_cupVector_rTensor_cupVector (J : E ≃ₗᵢ⋆[𝕜] F) (T : E →L[𝕜] E) :
+    ⟪(J : E →ₗ⋆[𝕜] F).cupVector,
+        T.rTensor F (J : E →ₗ⋆[𝕜] F).cupVector⟫_𝕜 =
+      LinearMap.trace 𝕜 E T.toLinearMap := by
+  rw [LinearMap.trace_eq_sum_inner _ (stdOrthonormalBasis 𝕜 E)]
+  nth_rw 2 [LinearMap.cupVector_eq_sum (stdOrthonormalBasis 𝕜 E)]
+  simp [inner_sum, inner_map_map_eq_flip]
+
+/-- Closing an operator on the second factor with the vector of an antiunitary map gives its
+trace. -/
+theorem inner_cupVector_lTensor_cupVector (J : E ≃ₗᵢ⋆[𝕜] F) (T : F →L[𝕜] F) :
+    ⟪(J : E →ₗ⋆[𝕜] F).cupVector, T.lTensor E (J : E →ₗ⋆[𝕜] F).cupVector⟫_𝕜 =
+      LinearMap.trace 𝕜 F T.toLinearMap := by
+  have : FiniteDimensional 𝕜 F := Module.Finite.of_surjective (J : E →ₗ⋆[𝕜] F) J.surjective
+  rw [← J.symm.inner_cupVector_rTensor_cupVector T, ← J.comm_cupVector, ← inner_comm_comm]
+  simp [LinearMap.lTensor, LinearMap.rTensor, TensorProduct.map_comm]
+
+/-- The squared norm of the vector of an antiunitary map is the dimension. -/
+theorem norm_cupVector_sq (J : E ≃ₗᵢ⋆[𝕜] F) :
+    ‖(J : E →ₗ⋆[𝕜] F).cupVector‖ ^ 2 = finrank 𝕜 E := by
+  have h := J.inner_cupVector_rTensor_cupVector (ContinuousLinearMap.id 𝕜 E)
+  rw [ContinuousLinearMap.rTensor_id, ContinuousLinearMap.id_apply, inner_self_eq_norm_sq_to_K,
+    ContinuousLinearMap.coe_id, LinearMap.trace_id] at h
+  exact_mod_cast h
+
+/-- The vector of the inverse of an antiunitary map has the same norm. -/
+theorem norm_symm_cupVector [FiniteDimensional 𝕜 F] (J : E ≃ₗᵢ⋆[𝕜] F) :
+    ‖(J.symm : F →ₗ⋆[𝕜] E).cupVector‖ = ‖(J : E →ₗ⋆[𝕜] F).cupVector‖ := by
+  rw [← J.comm_cupVector, norm_comm]
+
+end LinearIsometryEquiv
