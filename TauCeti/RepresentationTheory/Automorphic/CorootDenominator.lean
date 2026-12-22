@@ -319,6 +319,24 @@ end WallCoordinates
 
 end Module.Basis
 
+namespace LinearIsometry
+
+open scoped RealInnerProductSpace
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H] (e : E →ₗᵢ[ℝ] H)
+
+/-- Arthur's imaginary parameter at `x`, pulled back along the embedding of the
+coroot space into the ambient parameter space. -/
+def arthurImagFunctional (x : H) : E →ₗ[ℝ] ℂ :=
+  Complex.I • Complex.ofRealCLM.toLinearMap.comp ((innerₗ H x).comp e.toLinearMap)
+
+@[simp] theorem arthurImagFunctional_apply (x : H) (y : E) :
+    e.arthurImagFunctional x y = Complex.I * ↑⟪e y, x⟫ := by
+  simp [arthurImagFunctional, real_inner_comm x]
+
+end LinearIsometry
+
 open Finset Module
 
 -- A fixed Haar measure is needed only on finite-dimensional subspaces, even if

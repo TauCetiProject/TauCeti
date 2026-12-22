@@ -331,15 +331,14 @@ variable {E F ι : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E] {v : ι → E}
 
 /-- On the span of a subset of the coroots, evaluation of the imaginary parameter
-`I * ⟪x, ·⟫` gives the chamber denominator with one factor of `I` per coroot and
+`I * ⟪·, x⟫` gives the chamber denominator with one factor of `I` per coroot and
 the covolume computed inside that span. -/
 theorem arthurTheta_span_eq_theta {s : Finset ι}
     (hs : LinearIndependent ℝ (v ∘ (Subtype.val : ↥s → ι)))
     (μ : Measure (span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι)))))
     [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ] (x : E) :
     let V := span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι)))
-    let ξ := Complex.I • Complex.ofRealCLM.toLinearMap.comp (innerₗ E x)
-    (Basis.span hs).arthurTheta μ (ξ.comp V.subtype) =
+    (Basis.span hs).arthurTheta μ (V.subtypeₗᵢ.arthurImagFunctional x) =
       theta (fun i ↦ _root_.innerSL ℝ (v i)) s
         (Complex.I ^ #s / (covolume (span ℤ (Set.range (Basis.span hs))) μ : ℂ)) x := by
   dsimp only
@@ -347,7 +346,7 @@ theorem arthurTheta_span_eq_theta {s : Finset ι}
     (a := fun _ ↦ Complex.I) (x := fun i ↦ (⟪v i, x⟫ : ℂ))]
   · simp
   · intro i
-    simp [real_inner_comm x]
+    simp
 
 variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup F] [NormedSpace ℂ F]
 
@@ -383,25 +382,26 @@ theorem existsUnique_arthurTheta_expansion (hv : LinearIndependent ℝ v)
     let V := fun s : Finset ι ↦ span ℝ (Set.range (v ∘ (Subtype.val : ↥s → ι)))
     let b := fun s : Finset ι ↦ Basis.span (hv.comp (Subtype.val : ↥s → ι) Subtype.val_injective)
     haveI : ∀ s, FiniteDimensional ℝ (V s) := fun s ↦ (b s).finiteDimensional_of_finite
-    let ξ := fun x ↦ Complex.I • Complex.ofRealCLM.toLinearMap.comp (innerₗ E x)
     ∃! q : Finset ι → E → F, (∀ t, ContDiff ℝ ∞ (q t)) ∧
       (∀ t x, q t ((V tᶜ)ᗮ.starProjection x) = q t x) ∧
       ∀ x, (∀ i, ⟪v i, x⟫ ≠ 0) →
-        ((b univ).arthurTheta (μ univ) ((ξ x).comp (V univ).subtype))⁻¹ • d x =
-          ∑ t, ((b tᶜ).arthurTheta (μ tᶜ) ((ξ x).comp (V tᶜ).subtype))⁻¹ • q t x := by
-  intro V b ξ
+        ((b univ).arthurTheta (μ univ) ((V univ).subtypeₗᵢ.arthurImagFunctional x))⁻¹ • d x =
+          ∑ t, ((b tᶜ).arthurTheta (μ tᶜ) ((V tᶜ).subtypeₗᵢ.arthurImagFunctional x))⁻¹ • q t x := by
+  intro V b
   have : ∀ s, FiniteDimensional ℝ (V s) := fun s ↦ (b s).finiteDimensional_of_finite
   let ℓ := fun i ↦ _root_.innerSL ℝ (v i)
   let a := fun t : Finset ι ↦
     (hv.comp (Subtype.val : ↥(tᶜ) → ι) Subtype.val_injective).arthurNormalization (μ tᶜ)
   obtain ⟨q, hq, h, hu⟩ := hv.exists_contDiff_isCorootExpansion μ hd
   have hθ (t : Finset ι) (x : E) :
-      (b tᶜ).arthurTheta (μ tᶜ) ((ξ x).comp (V tᶜ).subtype) = theta ℓ tᶜ (a t) x := by
+      (b tᶜ).arthurTheta (μ tᶜ) ((V tᶜ).subtypeₗᵢ.arthurImagFunctional x) =
+        theta ℓ tᶜ (a t) x := by
     dsimp only [a]
     rw [coe_arthurNormalization]
     exact arthurTheta_span_eq_theta _ _ _
   have hfull (x : E) :
-      (b univ).arthurTheta (μ univ) ((ξ x).comp (V univ).subtype) = theta ℓ univ (a ∅) x := by
+      (b univ).arthurTheta (μ univ) ((V univ).subtypeₗᵢ.arthurImagFunctional x) =
+        theta ℓ univ (a ∅) x := by
     rw [← compl_empty]
     exact hθ ∅ x
   refine ⟨q, ⟨hq, ?_, fun x hx ↦ ?_⟩, fun r hr ↦ hu r ?_⟩
