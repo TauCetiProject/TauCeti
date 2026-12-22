@@ -29,8 +29,9 @@ The main result is that a strictly hyperbolic polynomial is hyperbolic
 so `P_m + Q` is hyperbolic with respect to `θ` whenever `P_m` is strictly
 hyperbolic and `Q` has lower degree, whatever the lower order terms `Q`
 (`MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt_add`). This fails for
-hyperbolic `P_m` with multiple characteristics: `ξ₀² + iξ₁` is not hyperbolic with respect to
-`(1, 0)`, although `ξ₀²` is.
+hyperbolic `P_m` with multiple characteristics: `-ξ₀² + iξ₁`, the symbol of `∂ₜ² + ∂ₓ`, is not
+hyperbolic with respect to `(1, 0)`, although `-ξ₀²` is
+(`MvPolynomial.not_isHyperbolicWrt_neg_X_sq_add_I_mul_X`).
 
 The proof goes through the lower bound
 (`IsStrictlyHyperbolicWrt.exists_pos_mul_abs_mul_pow_le_norm_eval_homogeneousComponent`)
@@ -63,6 +64,8 @@ double root of `f` by strict hyperbolicity, and so has a positive minimum there.
   hyperbolic.
 * `MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt_add`: if `P` is strictly hyperbolic,
   then `P + Q` is hyperbolic for every `Q` of lower degree.
+* `MvPolynomial.not_isHyperbolicWrt_neg_X_sq_add_I_mul_X`: `-ξ₀² + iξ₁` is not hyperbolic, so
+  strictness cannot be dropped.
 
 ## References
 
@@ -449,5 +452,15 @@ theorem isHyperbolicWrt_add (hP : IsStrictlyHyperbolicWrt P θ)
   ((isStrictlyHyperbolicWrt_add_iff hQ).2 hP).isHyperbolicWrt
 
 end IsStrictlyHyperbolicWrt
+
+/-- Strictness cannot be dropped from `MvPolynomial.IsStrictlyHyperbolicWrt.isHyperbolicWrt_add`:
+the principal part `-ξ₀²` is hyperbolic with respect to `(1, 0)`, but the symbol `-ξ₀² + iξ₁` of
+`∂ₜ² + ∂ₓ` is not, since it vanishes at `(τ, 2τ²) + iτ(1, 0)` for every real `τ`. -/
+theorem not_isHyperbolicWrt_neg_X_sq_add_I_mul_X :
+    ¬ IsHyperbolicWrt (-X 0 ^ 2 + C I * X 1 : MvPolynomial (Fin 2) ℂ) (Pi.single 0 1) := by
+  rintro ⟨-, τ₀, h⟩
+  refine h ![-|τ₀| - 1, 2 * (-|τ₀| - 1) ^ 2] (-|τ₀| - 1) (by linarith [le_abs_self τ₀]) ?_
+  simp [Pi.single_apply]
+  linear_combination -(-((|τ₀| : ℝ) : ℂ) - 1) ^ 2 * I_sq
 
 end MvPolynomial
