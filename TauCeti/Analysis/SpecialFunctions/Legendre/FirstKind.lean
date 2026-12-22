@@ -55,7 +55,9 @@ zero.
 * `Complex.differentiable_ferrersP_degree`, `Complex.differentiable_ferrersP_order` and their
   `associatedLegendreP` versions: entire in the degree, and entire in the order for `z ≠ 1`.
 * `Complex.ferrersP_conj`, `Complex.associatedLegendreP_conj`:
-  `f (conj ν) (conj μ) (conj z) = conj (f ν μ z)` (DLMF §14.2(ii), §14.21(i)).
+  `f (conj ν) (conj μ) (conj z) = conj (f ν μ z)` (DLMF §14.2(ii), §14.21(i));
+  `Complex.ferrersP_ofReal_im`, `Complex.associatedLegendreP_ofReal_im`: for real `ν`, `μ` the
+  functions are real at real `x < 1`, respectively `x > 1`.
 * `Complex.ferrersP_neg_sub_one`, `Complex.associatedLegendreP_neg_sub_one`: the degree symmetry
   `ferrersP (-ν - 1) μ = ferrersP ν μ` and
   `associatedLegendreP (-ν - 1) μ = associatedLegendreP ν μ` (DLMF 14.9.5, 14.9.11).
@@ -67,18 +69,18 @@ zero.
 ## Implementation notes
 
 The degree, then the order, then the argument are the arguments, as in DLMF's `P^μ_ν(z)`. The
-normalization is Olver's and DLMF's: for `m : ℕ`, `ferrersP ν m` carries the factor `(-1)^m` that
-Whittaker–Watson's and Kristensson's Ferrers functions omit. The two names keep DLMF's
-distinction between the Ferrers function on the doubly cut plane and the associated Legendre
-function on the cut plane.
+normalization is Olver's and DLMF's: for `m : ℕ`, `ferrersP ν m` carries the factor `(-1)^m` of
+DLMF 14.6.1, `ferrersP ν m x = (-1)^m (1 - x²)^{m/2} d^m/dx^m ferrersP ν 0 x`. The two names
+keep DLMF's distinction between the Ferrers function on the doubly cut plane and the associated
+Legendre function on the cut plane.
 
 ## References
 
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 5, §12.2,
   (12.04)–(12.10), and §15.1, (15.03).
 * N. N. Lebedev, *Special Functions and Their Applications*, (7.12.4)–(7.12.5) and (7.12.21).
-* NIST *Digital Library of Mathematical Functions*, 14.3.1, 14.3.6, 14.7.1, 14.9.5, 14.9.11,
-  §14.2(ii) and §14.21(i), <https://dlmf.nist.gov/14.3>.
+* NIST *Digital Library of Mathematical Functions*, 14.3.1, 14.3.6, 14.6.1, 14.7.1, 14.9.5,
+  14.9.11, §14.2(ii) and §14.21(i), <https://dlmf.nist.gov/14.3>.
 -/
 
 public section
@@ -270,6 +272,25 @@ theorem associatedLegendreP_conj (ν μ : ℂ) {z : ℂ} (hz : z - 1 ∈ slitPla
   rw [associatedLegendreP_def, associatedLegendreP_def,
     regularizedGaussHypergeometric_legendre_conj, hb,
     conj_cpow_div_two (add_one_div_sub_one_mem_slitPlane hz), map_mul]
+
+/-- **Reality** (DLMF §14.2(ii)): for real `ν`, `μ` and real `x < 1`, `ferrersP ν μ x` is real. -/
+theorem ferrersP_ofReal_im {ν μ x : ℝ} (hx : x < 1) : (ferrersP ν μ x).im = 0 := by
+  have hz : 1 - (x : ℂ) ∈ slitPlane := by
+    rw [← ofReal_one, ← ofReal_sub]
+    exact ofReal_mem_slitPlane.2 (sub_pos.2 hx)
+  have h := ferrersP_conj ν μ hz
+  simp only [conj_ofReal] at h
+  exact conj_eq_iff_im.1 h.symm
+
+/-- **Reality** (DLMF §14.21(i)): for real `ν`, `μ` and real `x > 1`, `P^μ_ν(x)` is real. -/
+theorem associatedLegendreP_ofReal_im {ν μ x : ℝ} (hx : 1 < x) :
+    (associatedLegendreP ν μ x).im = 0 := by
+  have hz : (x : ℂ) - 1 ∈ slitPlane := by
+    rw [← ofReal_one, ← ofReal_sub]
+    exact ofReal_mem_slitPlane.2 (sub_pos.2 hx)
+  have h := associatedLegendreP_conj ν μ hz
+  simp only [conj_ofReal] at h
+  exact conj_eq_iff_im.1 h.symm
 
 /-! ### The degree symmetry -/
 
