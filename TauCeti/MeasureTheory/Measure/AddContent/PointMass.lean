@@ -33,7 +33,7 @@ variable {𝕜 α : Type*} [RCLike 𝕜] (μ : AddContent 𝕜 (univ : Set (Set 
 theorem sum_norm_addContent_singleton_le {T : Finset α} {C : ℝ}
     (h : ∀ E ⊆ T, ‖μ (E : Set α)‖ ≤ C) : ∑ k ∈ T, ‖μ {k}‖ ≤ 4 * C := by
   have := TauCeti.sum_norm_apply_le_of_forall_norm_sum_le (x := fun k => μ {k}) (s := T) (C := C)
-    (fun E hE => by simpa [addContent_coe_finset isSetRing_univ] using h E hE)
+    (fun E hE => by simpa [addContent_coe_finset_eq_sum_singleton isSetRing_univ] using h E hE)
     (ContinuousLinearMap.id 𝕜 𝕜)
   simpa using this
 
