@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 public import Mathlib.Algebra.Lie.Submodule
 public import Mathlib.RingTheory.Derivation.Lie
+import Mathlib.Data.Nat.Choose.Dvd
 import TauCeti.Algebra.Lie.AdjointAction.Basic
 
 /-!
@@ -44,6 +45,9 @@ instances of it.
   `TauCeti.derivationLieAlgebra.apply_one_eq_zero`: a derivation of a unital algebra kills the
   unit; and `TauCeti.derivationLieAlgebra.apply_mul_eq_zero`: its constants are closed under
   multiplication.
+* `TauCeti.derivationLieAlgebra.pow_apply_mul`: the general Leibniz rule for powers of a derivation;
+  and `TauCeti.derivationLieAlgebra.pow_mem_of_nsmul_eq_zero`: in characteristic `p`, the `p`-th
+  power of a derivation is a derivation.
 * `TauCeti.ad_mem_derivationLieAlgebra_commutatorRing`: the adjoint action of a Lie algebra is by
   derivations -- the Jacobi identity in Leibniz form; and
   `TauCeti.ad_mem_derivationLieAlgebra`: the same for the commutator of an associative algebra.
@@ -168,6 +172,47 @@ theorem apply_mul_eq_zero {D : derivationLieAlgebra R A} {x y : A}
 theorem ext {D E : derivationLieAlgebra R A}
     (h : ∀ x : A, (D : Module.End R A) x = (E : Module.End R A) x) : D = E :=
   Subtype.ext (LinearMap.ext h)
+
+open Finset in
+/-- **The general Leibniz rule**: the `n`-th power of a derivation sends `x * y` to
+`∑_{i + j = n} (n choose i) • Dⁱ x * Dʲ y`. Neither associativity nor commutativity of the
+multiplication is used. The proof is adapted from Mathlib's `LieDerivation.iterate_apply_lie`. -/
+theorem pow_apply_mul (D : derivationLieAlgebra R A) (n : ℕ) (x y : A) :
+    ((D : Module.End R A) ^ n) (x * y) =
+      ∑ ij ∈ antidiagonal n,
+        n.choose ij.1 • (((D : Module.End R A) ^ ij.1) x * ((D : Module.End R A) ^ ij.2) y) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_antidiagonal_choose_succ_nsmul (M := A)
+      (fun i j ↦ ((D : Module.End R A) ^ i) x * ((D : Module.End R A) ^ j) y) n]
+    simp only [pow_succ', _root_.mul_apply_eq_comp, ih, map_sum, map_nsmul, leibniz, nsmul_add,
+      sum_add_distrib]
+    rw [add_comm]
+    congr 1
+    refine sum_congr rfl fun ij hij ↦ ?_
+    rw [n.choose_symm_of_eq_add (mem_antidiagonal.1 hij).symm]
+
+/-- **The `p`-th power of a derivation in characteristic `p`.** If `p` is prime and `p • x = 0`
+for every `x : A`, then the `p`-th power of a derivation of `A` is again a derivation: in the
+general Leibniz rule `pow_apply_mul` every binomial coefficient `p choose i` with `0 < i < p` is
+divisible by `p`. Neither associativity nor commutativity of the multiplication is used. -/
+theorem pow_mem_of_nsmul_eq_zero (D : derivationLieAlgebra R A) {p : ℕ} [hp : Fact p.Prime]
+    (hA : ∀ x : A, p • x = 0) : (D : Module.End R A) ^ p ∈ derivationLieAlgebra R A := by
+  refine mem_derivationLieAlgebra.2 fun x y ↦ ?_
+  rw [pow_apply_mul, Finset.sum_eq_add (0, p) (p, 0) (by simp [hp.out.ne_zero])]
+  · simp [add_comm]
+  · rintro ⟨i, j⟩ hij ⟨h0, hp'⟩
+    rw [Finset.mem_antidiagonal] at hij
+    have hi : i ≠ 0 := by rintro rfl; simp_all
+    have hi' : i < p := by
+      refine lt_of_le_of_ne (by omega) ?_
+      rintro rfl
+      exact hp' (by simp_all)
+    obtain ⟨c, hc⟩ := Nat.Prime.dvd_choose_self hp.out hi hi'
+    rw [hc, mul_comm, mul_nsmul, hA]
+  · simp
+  · simp
 
 end derivationLieAlgebra
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.Lie
+public import TauCeti.RingTheory.Derivation.PPow
 public import TauCeti.RingTheory.Kaehler.Basic
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
 
@@ -23,8 +24,9 @@ This condition holds automatically for relative derivations `δ : Derivation R S
 (`Derivation.D_apply_algebraMap_eq_zero`), for compatible derivation pairs in
 `Derivation.couple k R S` (`Derivation.Compatible.D_apply_algebraMap_eq_zero`), and is closed under
 addition, negation, subtraction, finite sums, `k`-scalar multiplication in a tower `k → R → S`,
-`R`-scalar multiplication via `algebraMap R S`, and Lie brackets
-(`Derivation.D_commutator_algebraMap_eq_zero`).
+`R`-scalar multiplication via `algebraMap R S`, Lie brackets
+(`Derivation.D_commutator_algebraMap_eq_zero`), and `p`-th powers in exponential characteristic `p`
+(`Derivation.D_pPow_algebraMap_eq_zero`).
 
 Whenever the condition holds, `δ.kaehlerLieDeriv hδ : Module.End k Ω[S⁄R]` is constructed by
 descending `single x c ↦ δ c • D R S x + c • D R S (δ x)` through
@@ -250,6 +252,18 @@ theorem D_commutator_algebraMap_eq_zero {δ₁ δ₂ : Derivation k S S}
     KaehlerDifferential.D R S (⁅δ₁, δ₂⁆ (algebraMap R S r)) = 0 := by
   rw [Derivation.commutator_apply, map_sub, ← δ₁.kaehlerLieDeriv_D h₁ (δ₂ _),
     ← δ₂.kaehlerLieDeriv_D h₂ (δ₁ _), h₂ r, h₁ r, map_zero, map_zero, sub_self]
+
+/-- In exponential characteristic `p`, if `δ : Derivation k S S` satisfies the lift condition for
+`Ω[S⁄R]`, so does its `p`-th power `δ.pPow p`. -/
+theorem D_pPow_algebraMap_eq_zero (p : ℕ) [ExpChar S p] {δ : Derivation k S S}
+    (hδ : ∀ r : R, KaehlerDifferential.D R S (δ (algebraMap R S r)) = 0) (r : R) :
+    KaehlerDifferential.D R S (δ.pPow p (algebraMap R S r)) = 0 := by
+  suffices h : ∀ n : ℕ, KaehlerDifferential.D R S (δ^[n] (algebraMap R S r)) = 0 by
+    simpa using h p
+  intro n
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Function.iterate_succ_apply', ← δ.kaehlerLieDeriv_D hδ, ih, map_zero]
 
 /-- `kaehlerLieDeriv` maps the zero derivation to zero. -/
 @[simp]
