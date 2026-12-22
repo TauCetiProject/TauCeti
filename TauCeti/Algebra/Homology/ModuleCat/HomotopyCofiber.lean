@@ -49,10 +49,8 @@ zero. So the boundaries of the mapping cone of `ζ` in degree `j` are the cycles
 mapping cone is acyclic (`HomologicalComplex.acyclic_homotopyCofiber_of_bijective`).
 
 For cochain complexes indexed by `ℤ`, Mathlib's `CochainComplex.mappingCone` describes the same
-mapping cone through the cochains `inl`, `fst`, `snd` and the morphism `inr`. On elements, an
-element of the cone is the sum of the inclusions of its two components
-(`CochainComplex.mappingCone.id_X_apply`), and the differential of the cone and its two
-components are `CochainComplex.mappingCone.inl_v_d_apply`,
+mapping cone through the cochains `inl`, `fst`, `snd` and the morphism `inr`. On elements, the
+differential of the cone and its two components are `CochainComplex.mappingCone.inl_v_d_apply`,
 `CochainComplex.mappingCone.d_fst_v_apply` and `CochainComplex.mappingCone.d_snd_v_apply`; on the
 image of `inr` it is `HomologicalComplex.Hom.comm_apply`.
 -/
@@ -327,14 +325,6 @@ namespace CochainComplex.mappingCone
 open HomComplex
 
 variable {R : Type*} [Ring R] {K L : CochainComplex (ModuleCat R) ℤ} (φ : K ⟶ L)
-
-/-- An element of the mapping cone is the sum of the inclusions of its two components; this is
-`CochainComplex.mappingCone.id_X` on elements. -/
-theorem id_X_apply (p q : ℤ) (hpq : p + 1 = q) (c : (mappingCone φ).X p) :
-    (inl φ).v q p (by lia) ((fst φ).val.v p q hpq c) +
-      (inr φ).f p ((snd φ).v p p (add_zero p) c) = c := by
-  simpa only [ModuleCat.hom_add, LinearMap.add_apply, ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.hom_id, LinearMap.id_apply] using congr($(id_X φ p q hpq).hom c)
 
 /-- The differential of the mapping cone on an element of `K`; this is
 `CochainComplex.mappingCone.inl_v_d` on elements. -/
