@@ -336,24 +336,6 @@ theorem exists_baseChange_hom_isIso_iff_refine (D : DescentDatum p X) (X₀ : Ov
 
 end Effective
 
-/-- The action is associative on generalized points: `c · (c' · x) = c · x`. -/
-theorem lift_lift_act_comp_act (D : DescentDatum p X) {Z : C} (c c' : Z ⟶ S') (x : Z ⟶ X.left)
-    (h : c' ≫ p = x ≫ X.hom ≫ p) (h' : c ≫ p = (pullback.lift c' x h ≫ D.act) ≫ X.hom ≫ p) :
-    pullback.lift c (pullback.lift c' x h ≫ D.act) h' ≫ D.act =
-      pullback.lift c x (by simpa [h] using h') ≫ D.act := by
-  have := pullback.lift (f := p) (g := pullback.fst p (X.hom ≫ p) ≫ p) c (pullback.lift c' x h)
-    (by simpa using h') ≫= D.act_assoc
-  simp only [← Category.assoc] at this
-  convert this using 2 <;> apply pullback.hom_ext <;> simp
-
-/-- The action is unital on generalized points: `π x · x = x`. -/
-theorem lift_comp_hom_act (D : DescentDatum p X) {Z : C} (x : Z ⟶ X.left) :
-    pullback.lift (f := p) (g := X.hom ≫ p) (x ≫ X.hom) x (Category.assoc _ _ _) ≫ D.act = x := by
-  have : pullback.lift (f := p) (g := X.hom ≫ p) (x ≫ X.hom) x (Category.assoc _ _ _) =
-      x ≫ pullback.lift (f := p) X.hom (𝟙 _) (by simp) := by
-    apply pullback.hom_ext <;> simp
-  rw [this, Category.assoc, D.lift_act, Category.comp_id]
-
 /-- The refined action on generalized points: `t · y` has first coordinate `q t · y₁`, where `y₁` is
 the first coordinate of `y`. -/
 theorem lift_refine_act_comp_fst (D : DescentDatum p X) (q : T ⟶ S') {Z : C} (t : Z ⟶ T)
@@ -462,7 +444,7 @@ private theorem refineToBaseChange_hom_left (g : Hom (D.refine q) (baseChange (q
     (refineToBaseChange q g).hom.left =
       pullback.lift (toModel q g) (pullback.snd _ _) (toModel_hom q g) := by
   rw [refineToBaseChange, Hom.toBaseChange_hom]
-  rfl
+  exact Over.homMk_left _ _
 
 section Inverse
 
@@ -480,24 +462,18 @@ private theorem modelPoint_snd :
 
 private theorem modelPoint_hom : modelPoint q g ≫ g.hom.left =
     pullback.lift (pullback.fst _ _) (pullback.snd _ _ ≫ πT) (by simp [pullback.condition]) := by
-  have h : g.inv.hom.left ≫ g.hom.left = 𝟙 (pullback X₀.hom (q ≫ p)) := by
-    rw [Hom.inv_hom, ← Over.comp_left, IsIso.inv_hom_id, Over.id_left]
-    rfl
-  rw [modelPoint, Category.assoc]
-  exact (congrArg _ h).trans (Category.comp_id _)
+  rw [modelPoint, Category.assoc, Hom.inv_hom_left_comp_hom_left]
+  exact Category.comp_id _
 
 private theorem refineToBaseChange_hom_left_modelPoint :
     (refineToBaseChange q g).hom.left ≫ modelPoint q g = moveFibre q D := by
   have hg : g.hom.left ≫ pullback.snd X₀.hom (q ≫ p) = pullback.snd X.hom q := Over.w g.hom
-  have hgi : g.hom.left ≫ g.inv.hom.left = 𝟙 (pullback X.hom q) := by
-    rw [Hom.inv_hom, ← Over.comp_left, IsIso.hom_inv_id, Over.id_left]
-    rfl
   have : (refineToBaseChange q g).hom.left ≫ pullback.lift (pullback.fst _ _)
       (pullback.snd _ _ ≫ πT) (by simp [pullback.condition]) = moveFibre q D ≫ g.hom.left := by
     rw [refineToBaseChange_hom_left]
     apply pullback.hom_ext <;> simp [toModel, hg]
-  rw [modelPoint, reassoc_of% this]
-  exact (congrArg _ hgi).trans (Category.comp_id _)
+  rw [modelPoint, reassoc_of% this, Hom.hom_left_comp_inv_hom_left]
+  exact Category.comp_id _
 
 /-- The inverse of `refineToBaseChange` sends `(x₀, u)` to `(πS u · x, u)`, where `x` is the first
 coordinate of `g⁻¹ (x₀, πT u)`. -/

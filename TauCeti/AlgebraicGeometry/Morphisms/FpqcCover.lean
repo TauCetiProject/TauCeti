@@ -61,6 +61,8 @@ class IsFpqcCover (f : X ⟶ Y) : Prop where
 
 namespace IsFpqcCover
 
+attribute [instance 100] flat surjective
+
 /-- A surjective, flat and quasi-compact morphism is an fpqc cover. -/
 instance (priority := low) of_quasiCompact (f : X ⟶ Y) [Surjective f] [Flat f] [QuasiCompact f] :
     IsFpqcCover f :=
@@ -76,7 +78,6 @@ instance (priority := low) of_locallyOfFinitePresentation (f : X ⟶ Y) [Surject
 /-- An fpqc cover is a covering for the fpqc precoverage. -/
 theorem singleton_mem_fpqcPrecoverage (f : X ⟶ Y) [IsFpqcCover f] :
     Presieve.singleton f ∈ Scheme.fpqcPrecoverage Y := by
-  have := surjective (f := f)
   refine ⟨?_, (Scheme.singleton_mem_precoverage_iff _ f).mpr ⟨f.surjective, flat⟩⟩
   rw [← PreZeroHypercover.presieve₀_singleton, Scheme.presieve₀_mem_qcPrecoverage_iff]
   exact quasiCompactCover
@@ -104,7 +105,6 @@ theorem exists_isCompact_image_eq (f : X ⟶ Y) [IsFpqcCover f] {U : Y.Opens}
 some open subscheme of its source. -/
 theorem exists_opens_quasiCompact (f : X ⟶ Y) [IsAffine Y] [IsFpqcCover f] :
     ∃ V : X.Opens, Surjective (V.ι ≫ f) ∧ Flat (V.ι ≫ f) ∧ QuasiCompact (V.ι ≫ f) := by
-  have := flat (f := f)
   obtain ⟨V, hV, h⟩ := exists_isCompact_image_eq f (U := ⊤) isCompact_univ
   have := isCompact_iff_compactSpace.mp hV
   refine ⟨V, ⟨fun y ↦ ?_⟩, inferInstance, (quasiCompact_iff_compactSpace _).mpr this⟩
@@ -114,10 +114,9 @@ theorem exists_opens_quasiCompact (f : X ⟶ Y) [IsAffine Y] [IsFpqcCover f] :
 /-- Fpqc covers are stable under base change. -/
 instance isStableUnderBaseChange : IsStableUnderBaseChange @IsFpqcCover.{u} where
   of_isPullback {X Y Y' S f g f' g'} h hg := by
-    have := hg.flat
-    have := hg.surjective
     have := hg.quasiCompactCover
-    refine ⟨MorphismProperty.of_isPullback h ‹_›, MorphismProperty.of_isPullback h ‹_›, ?_⟩
+    refine ⟨MorphismProperty.of_isPullback h hg.flat,
+      MorphismProperty.of_isPullback h hg.surjective, ?_⟩
     exact .of_hom (𝒱 := (PreZeroHypercover.singleton g).pullback₁ f)
       ⟨fun _ ↦ ⟨⟩, fun _ ↦ h.flip.isoPullback.inv, fun _ ↦ h.flip.isoPullback_inv_fst⟩
 
@@ -131,7 +130,6 @@ instance pullback_snd (f : X ⟶ Z) (g : Y ⟶ Z) [IsFpqcCover f] : IsFpqcCover 
 
 /-- Fpqc covers are topological quotient maps. -/
 theorem isQuotientMap (f : X ⟶ Y) [IsFpqcCover f] : Topology.IsQuotientMap f := by
-  have := surjective (f := f)
   refine ⟨.of_isOpen_preimage_iff_isOpen fun s ↦
     ⟨fun hs ↦ ?_, fun hs ↦ hs.preimage f.continuous⟩, f.surjective⟩
   -- Over an affine open of `Y`, compose with a surjective, flat, quasi-compact restriction.
@@ -141,9 +139,11 @@ theorem isQuotientMap (f : X ⟶ Y) [IsFpqcCover f] : Topology.IsQuotientMap f :
   obtain ⟨V, _, _, _⟩ := exists_opens_quasiCompact g
   rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
   refine (Y.affineCover.f i).isOpenEmbedding.isOpenMap _ ?_
-  rw [← (Flat.isQuotientMap_of_surjective (V.ι ≫ g)).isOpen_preimage, ← Set.preimage_comp,
-    ← TopCat.coe_comp, ← Scheme.Hom.comp_base, Category.assoc, pullback.condition,
-    ← Category.assoc, Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp]
+  -- The preimage of `s` in `V` through `g` is its preimage through `f`, by `pullback.condition`.
+  have hV : (V.ι ≫ g) ⁻¹' (Y.affineCover.f i ⁻¹' s) = (V.ι ≫ pullback.snd _ f) ⁻¹' (f ⁻¹' s) := by
+    ext x
+    simp [g, ← Scheme.Hom.comp_apply, -Scheme.Hom.comp_base, pullback.condition]
+  rw [← (Flat.isQuotientMap_of_surjective (V.ι ≫ g)).isOpen_preimage, hV]
   exact hs.preimage (Scheme.Hom.continuous _)
 
 /-- A property of morphisms which is local on the target and descends along surjective, flat,

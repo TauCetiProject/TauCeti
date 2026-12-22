@@ -25,7 +25,7 @@ Uniqueness and descent of morphisms are supplied by `DescentDatum.baseChangeHomE
 and `DescentDatum.Hom.descendIso`.
 
 A finite scheme is affine over its base, so effective descent for schemes affine over the cover
-(`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact`) supplies the
+(`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso`) supplies the
 descended scheme. Finiteness, flatness and local finite presentation each satisfy fpqc descent,
 so they pass to it (`TauCeti.DescentDatum.Hom.mem_of_descendsAlong`), and the rank of a base
 change is the pulled-back rank (`AlgebraicGeometry.Scheme.Hom.finrank_pullback_snd`).
@@ -55,7 +55,7 @@ theorem exists_finiteLocallyFree_baseChange_hom_isIso {X : Over S'} [IsFinite X.
     [Flat X.hom] [LocallyOfFinitePresentation X.hom] (D : DescentDatum p X) :
     ∃ X₀ : Over S, IsFinite X₀.hom ∧ Flat X₀.hom ∧ LocallyOfFinitePresentation X₀.hom ∧
       ∃ f : Hom (baseChange p X₀) D, IsIso f.hom ∧ X.hom.finrank = X₀.hom.finrank ∘ p := by
-  obtain ⟨X₀, -, f, hf⟩ := D.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact
+  obtain ⟨X₀, -, f, hf⟩ := D.exists_isAffineHom_baseChange_hom_isIso
   have : IsFinite X₀.hom := f.mem_of_descendsAlong (P := @IsFinite) inferInstance
   have : Flat X₀.hom := f.mem_of_descendsAlong (P := @Flat) inferInstance
   have : LocallyOfFinitePresentation X₀.hom :=

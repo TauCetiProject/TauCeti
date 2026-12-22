@@ -106,32 +106,23 @@ theorem exists_baseChange_hom_isIso_of_locallyQuasiFinite [IsFpqcCover p] [Unive
     [IsSeparated X.hom] [LocallyOfFiniteType X.hom] [LocallyQuasiFinite X.hom] :
     ∃ X₀ : Over S, IsSeparated X₀.hom ∧ LocallyOfFiniteType X₀.hom ∧ LocallyQuasiFinite X₀.hom ∧
       ∃ f : Hom (baseChange p X₀) D, IsIso f.hom := by
-  -- Instance search does not find the stability of the three properties when they are written as
-  -- morphism properties, so it is supplied by name.
-  have : MorphismProperty.IsStableUnderBaseChange @LocallyOfFiniteType.{u} :=
-    HasRingHomProperty.isStableUnderBaseChange RingHom.finiteType_isStableUnderBaseChange
-  have : MorphismProperty.IsStableUnderBaseChange @LocallyQuasiFinite.{u} :=
-    HasRingHomProperty.isStableUnderBaseChange RingHom.QuasiFinite.isStableUnderBaseChange
-  have : MorphismProperty.IsStableUnderBaseChange
-      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite) := .inf
-  have : MorphismProperty.IsStableUnderBaseChange
-      (@IsSeparated.{u} ⊓ (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite)) := .inf
   obtain ⟨X₀, f, hf⟩ := D.exists_baseChange_hom_isIso_of_forall_isAffine
-    (@IsSeparated ⊓ (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite)) @UniversallyOpen
+    (@LocallyOfFiniteType ⊓ @LocallyQuasiFinite ⊓ @IsSeparated) @UniversallyOpen
     (fun _ _ g _ ↦ inferInstanceAs (UniversallyOpen g))
-    (fun _ _ _ _ p _ _ X D _ ⟨_, _, _⟩ ↦
-      D.exists_baseChange_hom_isIso_of_locallyQuasiFinite_of_isAffine) ‹_› ⟨‹_›, ‹_›, ‹_›⟩
-  have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
+    (fun _ _ _ _ p _ _ X D _ ⟨⟨_, _⟩, _⟩ ↦
+      D.exists_baseChange_hom_isIso_of_locallyQuasiFinite_of_isAffine) ‹_› ⟨⟨‹_›, ‹_›⟩, ‹_›⟩
+  -- Instance search does not apply Mathlib's locality of `LocallyOfFiniteType`, nor fpqc descent
+  -- of the two properties, so the descent instances are supplied by name.
   have : MorphismProperty.DescendsAlong @IsSeparated.{u} @IsFpqcCover :=
     IsFpqcCover.descendsAlong @IsSeparated
   have : MorphismProperty.DescendsAlong @LocallyOfFiniteType.{u} @IsFpqcCover :=
+    have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
+      HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
     IsFpqcCover.descendsAlong @LocallyOfFiniteType
   have h₁ : IsSeparated X₀.hom := MorphismProperty.of_isPullback_of_descendsAlong
     (P := @IsSeparated) (Q := @IsFpqcCover) f.isPullback_hom.flip ‹_› ‹_›
   have h₂ : LocallyOfFiniteType X₀.hom := MorphismProperty.of_isPullback_of_descendsAlong
     (P := @LocallyOfFiniteType) (Q := @IsFpqcCover) f.isPullback_hom.flip ‹_› ‹_›
-  have : Surjective p := IsFpqcCover.surjective
   exact ⟨X₀, h₁, h₂, .of_isPullback_of_surjective f.isPullback_hom, f, hf⟩
 
 end TauCeti.DescentDatum

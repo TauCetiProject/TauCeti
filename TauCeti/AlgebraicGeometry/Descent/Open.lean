@@ -306,7 +306,6 @@ theorem existsUnique_preimage_eq_of_isStable {X₀ : Over S} {V : (pullback X₀
     (hV : (baseChange p X₀).IsStable V) :
     ∃! U₀ : X₀.left.Opens, pullback.fst X₀.hom p ⁻¹ᵁ U₀ = V := by
   let g := pullback.fst X₀.hom p
-  have : Surjective g := IsFpqcCover.surjective
   have hsat : g ⁻¹' (g '' V) = V := by
     refine subset_antisymm ?_ (Set.subset_preimage_image _ _)
     rintro w ⟨v, hv, h⟩

@@ -17,14 +17,14 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Basic
 /-!
 # Representability of fppf sheaves and of torsors under affine groups
 
-Let `p : S' ⟶ S` be a surjective, flat, quasi-compact morphism of schemes, locally of finite
-presentation. This file shows that a sheaf `F` on the big fppf site of `S` whose restriction to
+Let `p : S' ⟶ S` be a surjective, flat morphism of schemes, locally of finite presentation. This
+file shows that a sheaf `F` on the big fppf site of `S` whose restriction to
 schemes over `S'` is represented by a scheme affine over `S'` is itself represented by a scheme
 affine over `S` (`AlgebraicGeometry.Scheme.Hom.exists_isAffineHom_nonempty_representableBy`). The
 representation of the restriction induces a descent datum on the scheme over `S'`
 (`CategoryTheory.Functor.RepresentableBy.descentDatum`), which is effective by fpqc descent of
 schemes affine over the cover
-(`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact`), and the
+(`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso`), and the
 descended scheme represents `F` (`CategoryTheory.Functor.RepresentableBy.descend`).
 
 The same argument with effective descent of quasi-affine schemes gives
@@ -81,15 +81,15 @@ namespace AlgebraicGeometry.Scheme.Hom
 variable {S S' : Scheme.{u}} (p : S' ⟶ S)
 
 /-- **Fppf sheaves locally representable by affine schemes are representable.** Let
-`p : S' ⟶ S` be surjective, flat, quasi-compact and locally of finite presentation, and let `F`
-be a sheaf on the big fppf site of `S`. If the restriction of `F` to schemes over `S'` is
+`p : S' ⟶ S` be surjective, flat and locally of finite presentation, and let `F` be a sheaf on the
+big fppf site of `S`. If the restriction of `F` to schemes over `S'` is
 represented by a scheme affine over `S'`, then `F` is represented by a scheme affine over `S`. -/
-theorem exists_isAffineHom_nonempty_representableBy [Surjective p] [Flat p] [QuasiCompact p]
+theorem exists_isAffineHom_nonempty_representableBy [Surjective p] [Flat p]
     [LocallyOfFinitePresentation p] (F : Sheaf (fppfTopology.over S) (Type w)) {X : Over S'}
     [IsAffineHom X.hom] (e : ((Over.map p).op ⋙ F.obj).RepresentableBy X) :
     ∃ X₀ : Over S, IsAffineHom X₀.hom ∧ Nonempty (F.obj.RepresentableBy X₀) := by
   obtain ⟨X₀, hX₀, f, hf⟩ :=
-    e.descentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact
+    e.descentDatum.exists_isAffineHom_baseChange_hom_isIso
   exact ⟨X₀, hX₀, ⟨e.descend (p.isSheafFor_singleton_counit F) f⟩⟩
 
 /-- A sheaf on the big fppf site of an affine scheme is representable by a quasi-affine scheme
@@ -117,8 +117,8 @@ open AlgebraicGeometry
 variable {S S' : Scheme.{u}} {𝒢 : Sheaf (Scheme.fppfTopology.over S) GrpCat.{w}}
 
 /-- Let `ι : W ⟶ S` be a morphism, for instance the inclusion of an open subscheme, and let `P` be
-a `𝒢`-torsor with a section over `p ≫ ι`, for a surjective, flat, quasi-compact morphism
-`p : S' ⟶ W` locally of finite presentation. Let `F` be a sheaf which, over every scheme over
+a `𝒢`-torsor with a section over `p ≫ ι`, for a surjective, flat morphism `p : S' ⟶ W` locally
+of finite presentation. Let `F` be a sheaf which, over every scheme over
 which `P` has compatible sections, is isomorphic to a presheaf `F₀` represented by a scheme `X`
 affine over `S`. Then the restriction of `F` to schemes over `W` is represented by a scheme affine
 over `W`. This is the local step of `exists_isAffineHom_nonempty_representableBy_of_iso`. -/
@@ -127,7 +127,7 @@ private theorem exists_isAffineHom_nonempty_representableBy_overMap (P : Torsor 
     [IsAffineHom X.hom] (eX : F₀.RepresentableBy X)
     (hF : ∀ ⦃T : Over S⦄, ((Over.map T.hom).op ⋙ P.sheaf.obj).sections →
       Nonempty ((Over.map T.hom).op ⋙ F.obj ≅ (Over.map T.hom).op ⋙ F₀))
-    {W : Scheme.{u}} (ι : W ⟶ S) (p : S' ⟶ W) [Surjective p] [Flat p] [QuasiCompact p]
+    {W : Scheme.{u}} (ι : W ⟶ S) (p : S' ⟶ W) [Surjective p] [Flat p]
     [LocallyOfFinitePresentation p] (ξ : P.sheaf.obj.obj (op (Over.mk (p ≫ ι)))) :
     ∃ X₀ : Over W, IsAffineHom X₀.hom ∧
       Nonempty (((Over.map ι).op ⋙ F.obj).RepresentableBy X₀) := by

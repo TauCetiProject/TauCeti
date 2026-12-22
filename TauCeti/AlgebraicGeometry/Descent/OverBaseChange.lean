@@ -25,7 +25,7 @@ The proof works relative to `X₀`. The pair `(D, f)` is a descent datum `D.over
 hypotheses on `p`. For `p` affine and flat, effective descent for affine morphisms over an
 arbitrary base (`TauCeti.DescentDatum.isIso_toBaseChangeDescended_hom`) applies to it. For `p`
 surjective, flat and quasi-compact, effective descent for schemes affine over an fpqc cover
-(`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact`) applies, and the
+(`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso`) applies, and the
 descended morphism `W ⟶ X₀` inherits every property of `f` satisfying fpqc descent
 (`TauCeti.DescentDatum.Hom.mem_of_descendsAlong`). In both cases
 `TauCeti.DescentDatum.Hom.ofOverBaseChange` translates the result back to a statement relative to
@@ -93,7 +93,7 @@ theorem Hom.exists_baseChange_hom_isIso_of_mem [Surjective p] [Flat p] [QuasiCom
       IsIso g.hom ∧ f.comp g = baseChangeHom p (Over.homMk W.hom) ∧ P W.hom := by
   have : IsAffineHom (Over.mk f.hom.left).hom := ‹IsAffineHom f.hom.left›
   obtain ⟨W, -, h, hh⟩ :=
-    (D.overBaseChange f).exists_isAffineHom_baseChange_hom_isIso_of_quasiCompact
+    (D.overBaseChange f).exists_isAffineHom_baseChange_hom_isIso
   exact ⟨W, Hom.ofOverBaseChange h, inferInstance, Hom.comp_ofOverBaseChange h,
     h.mem_of_descendsAlong (P := P) hf⟩
 

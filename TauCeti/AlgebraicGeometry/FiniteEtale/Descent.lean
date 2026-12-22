@@ -215,7 +215,7 @@ theorem exists_toSheaf_iso_of_smallEtalePullback_iso {S S' : Scheme.{u}} (p : S'
     hX_hom ▸ hX_et
   -- Apply effective fpqc descent in `Scheme` and lift the descended model back to `Over U₀`.
   obtain ⟨X₀_over, hfin, het, f, hf⟩ :=
-    (e_rep.descentDatum.map (toScheme S)).exists_isFinite_etale_baseChange_hom_isIso_of_quasiCompact
+    (e_rep.descentDatum.map (toScheme S)).exists_isFinite_etale_baseChange_hom_isIso
   have hX₀ : TauCeti.finiteEtaleSchemeProperty S X₀_over :=
     (TauCeti.finiteEtaleSchemeProperty_iff _).mpr ⟨hfin, het⟩
   let X₀ : TauCeti.FiniteEtaleScheme S := ⟨X₀_over, hX₀⟩

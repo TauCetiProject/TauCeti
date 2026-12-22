@@ -197,7 +197,6 @@ private theorem range_transition_inter_subset {V₁ V₂ W : J} (h₁ : V₁ ≤
     Set.range (transition Y g h₁).left ∩ Set.range (transition Y g h₂).left ⊆
       Set.range (transition Y g h).left := by
   rintro y ⟨hy₁, hy₂⟩
-  have : Surjective (pullback.fst (Y W).hom p) := IsFpqcCover.surjective
   obtain ⟨z, rfl⟩ := (pullback.fst (Y W).hom p).surjective y
   rw [← Set.mem_preimage, preimage_range_transition] at hy₁ hy₂ ⊢
   rw [Set.mem_preimage, map_inf]
