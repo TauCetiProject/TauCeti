@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.OrderClass
+public import TauCeti.Topology.Algebra.MulAction.OrbitClosure
 import TauCeti.Dynamics.SymbolicDynamics.Basic
 
 /-!
@@ -17,12 +18,12 @@ topology, is a compact Hausdorff space on which `Equiv.Perm M` acts by the logic
 configurations of `Language.order` on `M`, through the codes `TauCeti.RelationalConfiguration.ofRel`
 of relations. So the action is jointly continuous when `M` is discrete.
 
-The strict linear orders on `M` form a closed invariant subset, so a flow of every subgroup of
-`Equiv.Perm M`. The orbit closure of a relation `r` under a subgroup `H` is a closed `H`-invariant
-subset, and its points are described by finite restrictions: `s` lies in the orbit closure exactly
-when, on every finite set, `s` agrees with some translate `g • r`, `g ∈ H` (Kechris, Pestov and
-Todorcevic, Proposition 7.1). So when every linear order agrees on every finite set with a
-translate of a linear order `r`, the orbit closure of `r` is the space of all linear orders.
+The strict linear orders on `M` form a closed invariant subset. The orbit closure
+`TauCeti.orbitClosure H r` of a relation `r` under a subgroup `H` of `Equiv.Perm M` is a closed
+`H`-invariant subset, and its points are described by finite restrictions: `s` lies in the orbit
+closure exactly when, on every finite set, `s` agrees with some translate `g • r`, `g ∈ H` (Kechris,
+Pestov and Todorcevic, Proposition 7.1). So when every linear order agrees on every finite set with
+a translate of a linear order `r`, the orbit closure of `r` is the space of all linear orders.
 
 The results hold for every relation and every subgroup `H` of `Equiv.Perm M`. Kechris, Pestov and
 Todorcevic take for `H` the automorphism group of a structure on `M`; that specialization is not
@@ -46,7 +47,6 @@ made here.
   jointly continuous.
 * `TauCeti.BinRel.isClosed_linearOrders`, `TauCeti.BinRel.smul_mem_linearOrders`: the linear
   orders form a closed invariant subset.
-* `TauCeti.BinRel.isClosed_orbitClosure`: orbit closures are closed.
 * `TauCeti.BinRel.mem_orbitClosure_iff`: the orbit closure is described by finite restrictions.
 * `TauCeti.BinRel.orbitClosure_eq_linearOrders`: the orbit closure of a linear order is the space
   of linear orders when every linear order agrees on every finite set with one of its translates.
@@ -60,6 +60,7 @@ made here.
 public section
 
 open FirstOrder Language Topology
+open SymbolicDynamics.FullShift (mem_cylinder)
 
 universe w
 
@@ -78,6 +79,11 @@ instance : CompactSpace (BinRel M) := inferInstanceAs (CompactSpace (M → M →
 
 instance : T2Space (BinRel M) := inferInstanceAs (T2Space (M → M → Bool))
 
+/-- Two binary relations are equal when they agree on every pair. -/
+@[ext]
+theorem ext {r s : BinRel M} (h : ∀ x y, r x y = s x y) : r = s :=
+  funext fun x => funext (h x)
+
 /-- The logic action: `(g • r) x y = r (g⁻¹ x) (g⁻¹ y)`. -/
 instance : MulAction (Equiv.Perm M) (BinRel M) where
   smul g r := fun x y => r (g⁻¹ x) (g⁻¹ y)
@@ -85,6 +91,7 @@ instance : MulAction (Equiv.Perm M) (BinRel M) where
   mul_smul _ _ _ := rfl
 
 /-- The logic action on binary relations: `(g • r) x y = r (g⁻¹ x) (g⁻¹ y)`. -/
+@[simp]
 theorem smul_apply (g : Equiv.Perm M) (r : BinRel M) (x y : M) :
     (g • r) x y = r (g⁻¹ x) (g⁻¹ y) := rfl
 
@@ -106,8 +113,16 @@ noncomputable def equivConfiguration (M : Type w) :
     exact ofRel_codeRel c
 
 /-- The code of a binary relation is `TauCeti.RelationalConfiguration.ofRel` of the relation. -/
+@[simp]
 theorem equivConfiguration_apply (r : BinRel M) :
     equivConfiguration M r = ofRel fun x y => r x y = true :=
+  (rfl)
+
+open scoped Classical in
+/-- A configuration decodes to the relation of its symbol `leSymb`. -/
+@[simp]
+theorem equivConfiguration_symm_apply (c : RelationalConfiguration Language.order M) (x y : M) :
+    (equivConfiguration M).symm c x y = decide (codeRel leSymb c x y) :=
   (rfl)
 
 /-- The comparison intertwines the logic action with the relabelling action on configurations. -/
@@ -127,8 +142,16 @@ noncomputable def homeomorphConfiguration (M : Type w) :
   h.homeoOfEquivCompactToT2.symm
 
 /-- The homeomorphism with configurations is the coding `TauCeti.BinRel.equivConfiguration`. -/
+@[simp]
 theorem homeomorphConfiguration_apply (r : BinRel M) :
     homeomorphConfiguration M r = equivConfiguration M r :=
+  (rfl)
+
+/-- The inverse homeomorphism is the decoding, the inverse of
+`TauCeti.BinRel.equivConfiguration`. -/
+@[simp]
+theorem homeomorphConfiguration_symm_apply (c : RelationalConfiguration Language.order M) :
+    (homeomorphConfiguration M).symm c = (equivConfiguration M).symm c :=
   (rfl)
 
 /-- The homeomorphism with configurations is equivariant. -/
@@ -154,6 +177,7 @@ def linearOrders (M : Type w) : Set (BinRel M) :=
   {r | IsStrictTotalOrder M fun x y => r x y = true}
 
 /-- Unfolding lemma for `TauCeti.BinRel.linearOrders`. -/
+@[simp]
 theorem mem_linearOrders {r : BinRel M} :
     r ∈ linearOrders M ↔ IsStrictTotalOrder M fun x y => r x y = true :=
   Iff.rfl
@@ -204,6 +228,7 @@ theorem isClosed_linearOrders : IsClosed (linearOrders M) := by
 def ofLT (M : Type w) [LinearOrder M] : BinRel M := fun x y => decide (x < y)
 
 /-- Unfolding lemma for `TauCeti.BinRel.ofLT`. -/
+@[simp]
 theorem ofLT_apply [LinearOrder M] (x y : M) : ofLT M x y = decide (x < y) :=
   (rfl)
 
@@ -212,22 +237,6 @@ theorem ofLT_mem_linearOrders [LinearOrder M] : ofLT M ∈ linearOrders M := by
   simpa [mem_linearOrders, ofLT_apply] using (inferInstance : IsStrictTotalOrder M (· < ·))
 
 /-! ### Orbit closures -/
-
-/-- The orbit closure of `r` under a group `H` of permutations, as an `H`-invariant subset. -/
-def orbitClosure (H : Subgroup (Equiv.Perm M)) (r : BinRel M) : SubMulAction H (BinRel M) where
-  carrier := closure (MulAction.orbit H r)
-  smul_mem' c _ hs :=
-    (MulAction.mapsTo_smul_orbit c r).closure (continuous_const_smul (c : Equiv.Perm M)) hs
-
-/-- Unfolding lemma for `TauCeti.BinRel.orbitClosure`. -/
-theorem coe_orbitClosure (H : Subgroup (Equiv.Perm M)) (r : BinRel M) :
-    (orbitClosure H r : Set (BinRel M)) = closure (MulAction.orbit H r) :=
-  (rfl)
-
-/-- Orbit closures are closed. -/
-theorem isClosed_orbitClosure (H : Subgroup (Equiv.Perm M)) (r : BinRel M) :
-    IsClosed (orbitClosure H r : Set (BinRel M)) :=
-  isClosed_closure
 
 /-- **The orbit closure by finite restrictions** (Kechris, Pestov and Todorcevic, Proposition 7.1):
 `s` lies in the orbit closure of `r` under `H` exactly when, on every finite set `F`, it agrees
@@ -239,14 +248,19 @@ theorem mem_orbitClosure_iff {H : Subgroup (Equiv.Perm M)} {r s : BinRel M} :
   let e : BinRel M ≃ₜ (M × M → Bool) := (Homeomorph.piCurry (X := M) (Y := M) (Z := Bool)).symm
   have hcyl : s ∈ orbitClosure H r ↔ ∀ U : Finset (M × M), ∃ g : H, ∀ p ∈ U,
       ((g : Equiv.Perm M) • r) p.1 p.2 = s p.1 p.2 := by
-    rw [← SetLike.mem_coe, coe_orbitClosure, ← e.injective.mem_set_image, e.image_closure,
+    rw [mem_orbitClosure, ← e.injective.mem_set_image, e.image_closure,
       SymbolicDynamics.FullShift.isTopologicalBasis_cylinders.mem_closure_iff]
+    -- `e` uncurries: `Homeomorph.piCurry_symm_apply`, for `BinRel M` in place of `M → M → Bool`
+    have he (t : BinRel M) (p : M × M) : e t p = t p.1 p.2 := rfl
     refine ⟨fun h U => ?_, ?_⟩
-    · obtain ⟨_, hU, _, ⟨g, rfl⟩, rfl⟩ := h _ ⟨(U, e s), rfl⟩ fun _ _ => rfl
-      exact ⟨g, hU⟩
+    · obtain ⟨_, hU, _, ⟨g, rfl⟩, rfl⟩ := h _ ⟨(U, e s), rfl⟩ (by simp [mem_cylinder])
+      exact ⟨g, by simpa only [mem_cylinder, he, Subgroup.smul_def] using hU⟩
     · rintro h _ ⟨⟨U, t⟩, rfl⟩ ht
       obtain ⟨g, hg⟩ := h U
-      exact ⟨e (g • r), fun p hp => (hg p hp).trans (ht p hp), _, ⟨g, rfl⟩, rfl⟩
+      simp only [mem_cylinder, he] at ht
+      refine ⟨e (g • r), ?_, _, ⟨g, rfl⟩, rfl⟩
+      simp only [mem_cylinder, he, Subgroup.smul_def]
+      exact fun p hp => (hg p hp).trans (ht p hp)
   classical
   refine hcyl.trans ⟨fun h F => ?_, fun h U => ?_⟩
   · obtain ⟨g, hg⟩ := h (F ×ˢ F)
@@ -262,8 +276,9 @@ theorem orbitClosure_eq_linearOrders {H : Subgroup (Equiv.Perm M)} {r : BinRel M
     (hall : ∀ (F : Finset M) (s : BinRel M), s ∈ linearOrders M →
       ∃ g : H, ∀ x ∈ F, ∀ y ∈ F, ((g : Equiv.Perm M) • r) x y = s x y) :
     (orbitClosure H r : Set (BinRel M)) = linearOrders M := by
+  rw [coe_orbitClosure]
   refine Set.Subset.antisymm (closure_minimal ?_ isClosed_linearOrders) fun s hs =>
-    mem_orbitClosure_iff.2 fun F => hall F s hs
+    mem_orbitClosure.1 (mem_orbitClosure_iff.2 fun F => hall F s hs)
   rintro _ ⟨g, rfl⟩
   exact smul_mem_linearOrders (g : Equiv.Perm M) hr
 
