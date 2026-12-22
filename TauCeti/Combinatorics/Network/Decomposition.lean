@@ -766,9 +766,10 @@ carries at most one unit carries exactly one unit. -/
 theorem apply_eq_one_of_mem_arrows {p : WeightedWalk Q ℤ} (hp : p ∈ D.paths) {x y : V}
     {e : Q x y} (he : ⟨x, y, e⟩ ∈ p.walk.arrows) (hf : f e ≤ 1) : f e = 1 := by
   -- The arrow carries at least the weight of the path, a positive integer.
-  have hle := D.assignment_le_of_mem_paths hp x y e
+  have hle : p.assignment e ≤ f e := D.assignment_le_of_mem_paths hp x y e
   rw [D.assignment_apply_of_mem_arrows hp he] at hle
-  exact le_antisymm hf ((Int.add_one_le_iff.2 (D.weight_pos_of_mem_paths p hp)).trans hle)
+  have := D.weight_pos_of_mem_paths p hp
+  omega
 
 /-- In a decomposition of an integer assignment carrying at most one unit on every arrow, no two
 different path components traverse a common arrow. -/
