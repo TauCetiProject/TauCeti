@@ -29,11 +29,11 @@ to define the Riemannian exponential map by evaluation at time one.
   integral curve of the geodesic spray.
 * `TauCeti.Manifold.maximalIntegralCurveInterval_geodesicSpray` identifies the two independently
   defined maximal domains.
-* `TauCeti.Manifold.maximalGeodesic_eq_leviCivitaConnection` and
-  `TauCeti.Manifold.geodesicInterval_eq_leviCivitaConnection` identify the maximal geodesics and
-  their intervals with those of the Levi-Civita connection, `CovariantDerivative.maximalGeodesic`
-  and `CovariantDerivative.geodesicInterval`, so that the results proved there for an arbitrary
-  connection apply here.
+* `TauCeti.Manifold.maximalGeodesic_eq_leviCivitaConnection` identifies the maximal geodesics with
+  those of the Levi-Civita connection, `CovariantDerivative.maximalGeodesic`. On a manifold without
+  boundary, `TauCeti.Manifold.geodesicInterval_eq_leviCivitaConnection` also identifies their
+  intervals with `CovariantDerivative.geodesicInterval`, so that the results proved there for an
+  arbitrary connection apply here.
 * `TauCeti.Manifold.isGeodesicCurveOnFrom_maximalGeodesic` gives the geodesic equation and initial
   data on the maximal domain.
 * `TauCeti.Manifold.curveVelocity_maximalGeodesic_zero` gives the prescribed initial velocity

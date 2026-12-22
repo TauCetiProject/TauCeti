@@ -32,9 +32,10 @@ be a proper subset of the tangent space.
 
 * `CovariantDerivative.exp_smul`: `exp_p (t v)` is the maximal geodesic of `v` at time `t`.
 * `CovariantDerivative.starConvex_expDomain`: the domain is star-shaped about `0`.
-* `CovariantDerivative.isOpen_setOf_mem_expDomain` and `CovariantDerivative.contMDiffOn_exp`:
-  **the exponential map** of a `C^n` connection **is `C^n` on an open subset of `TM`**, with
-  `CovariantDerivative.isOpen_expDomain` and `CovariantDerivative.contMDiffOn_exp_fiber` the
+* `CovariantDerivative.isOpen_setOfPred_mem_expDomain` and
+  `CovariantDerivative.contMDiffOn_exp_tangentBundle`: **the exponential map** of a `C^n`
+  connection **is `C^n` on an open subset of `TM`**, with
+  `CovariantDerivative.isOpen_expDomain` and `CovariantDerivative.contMDiffOn_exp` the
   statements on a single tangent space.
 * `CovariantDerivative.hasMFDerivAt_exp_zero`: **the differential of `exp_p` at `0` is the
   identity.**
@@ -139,15 +140,16 @@ protected theorem starConvex_expDomain (p : M) :
 /-! ### Regularity -/
 
 /-- **The domain of the exponential map is open in the tangent bundle.** -/
-theorem isOpen_setOf_mem_expDomain :
+protected theorem isOpen_setOfPred_mem_expDomain :
     IsOpen {z : TangentBundle I M | z.snd ∈ cov.expDomain z.proj} := by
   simp only [CovariantDerivative.mem_expDomain_iff]
-  exact cov.isOpen_setOf_mem_geodesicInterval.preimage (continuous_id.prodMk continuous_const)
+  exact cov.isOpen_setOfPred_mem_geodesicInterval.preimage (continuous_id.prodMk continuous_const)
 
 omit [ContMDiffCovariantDerivative cov 1] in
 /-- **The exponential map of a `C^n` connection is `C^n`** on its open domain in the tangent bundle,
 jointly in the base point and the vector, for `1 ≤ n ≤ ∞`. -/
-theorem contMDiffOn_exp {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariantDerivative cov n] :
+protected theorem contMDiffOn_exp_tangentBundle {n : ℕ∞} (hn : 1 ≤ n)
+    [ContMDiffCovariantDerivative cov n] :
     ContMDiffOn I.tangent I n (fun z : TangentBundle I M ↦ cov.exp z.proj z.snd)
       {z | z.snd ∈ cov.expDomain z.proj} :=
   (cov.contMDiffOn_maximalGeodesic hn).comp (contMDiff_id.prodMk contMDiff_const).contMDiffOn
@@ -155,7 +157,8 @@ theorem contMDiffOn_exp {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariantDerivativ
 
 /-- The domain of the exponential map at a point is open in the tangent space. -/
 protected theorem isOpen_expDomain (p : M) : IsOpen (cov.expDomain p) :=
-  cov.isOpen_setOf_mem_expDomain.preimage (FiberBundle.continuous_totalSpaceMk E (TangentSpace I) p)
+  cov.isOpen_setOfPred_mem_expDomain.preimage
+    (FiberBundle.continuous_totalSpaceMk E (TangentSpace I) p)
 
 /-- The domain of the exponential map at a point is a neighbourhood of the zero vector. -/
 theorem expDomain_mem_nhds_zero (p : M) : cov.expDomain p ∈ 𝓝 (0 : TangentSpace I p) :=
@@ -165,13 +168,14 @@ omit [ContMDiffCovariantDerivative cov 1] in
 /-- The exponential map at a point of a `C^n` connection is `C^n` on its open domain in the tangent
 space, for `1 ≤ n ≤ ∞`. The tangent space at `p` carries no distinguished norm here, so it is
 parametrized by the model space `E` through `tangentSpaceCastModel`. -/
-theorem contMDiffOn_exp_fiber {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariantDerivative cov n] (p : M) :
+protected theorem contMDiffOn_exp {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariantDerivative cov n]
+    (p : M) :
     ContMDiffOn 𝓘(ℝ, E) I n (fun v : E ↦ cov.exp p ((tangentSpaceCastModel I p).symm v))
       ((tangentSpaceCastModel I p).symm ⁻¹' cov.expDomain p) := by
   have hinitial : ContMDiff 𝓘(ℝ, E) I.tangent n
       (fun v : E ↦ TotalSpace.mk' E p ((tangentSpaceCastModel I p).symm v)) :=
     contMDiff_tangentBundle_mk_constBase (I := I) (M := M) (n := n) contMDiff_id p
-  exact (cov.contMDiffOn_exp hn).comp hinitial.contMDiffOn fun _ hv ↦ hv
+  exact (cov.contMDiffOn_exp_tangentBundle hn).comp hinitial.contMDiffOn fun _ hv ↦ hv
 
 /-! ### The differential at the origin -/
 
@@ -183,7 +187,7 @@ theorem hasMFDerivAt_exp_zero (p : M) :
       (tangentSpaceCastModel I p).symm.toContinuousLinearMap := by
   let L := (tangentSpaceCastModel I p).symm
   have hd : MDifferentiableAt 𝓘(ℝ, E) I (fun v : E ↦ cov.exp p (L v)) 0 := by
-    refine ((cov.contMDiffOn_exp_fiber le_rfl p).contMDiffAt ?_).mdifferentiableAt one_ne_zero
+    refine ((cov.contMDiffOn_exp le_rfl p).contMDiffAt ?_).mdifferentiableAt one_ne_zero
     exact ((cov.isOpen_expDomain p).preimage L.continuous).mem_nhds (by simp [L])
   -- Along the ray through `v`, the exponential map is the geodesic with initial velocity `v`.
   have key (v : E) : mfderiv 𝓘(ℝ, E) I (fun v : E ↦ cov.exp p (L v)) 0 v = L v := by

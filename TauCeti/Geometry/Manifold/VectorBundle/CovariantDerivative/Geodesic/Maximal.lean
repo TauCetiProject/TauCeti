@@ -28,8 +28,9 @@ equation is homogeneous, rescaling the initial velocity rescales time:
 `γ_{c v}(t) = γ_v (c t)` for all real `c` and `t`.
 
 No metric appears, so the results apply to the Levi-Civita connection of a pseudo-Riemannian metric
-of any signature, through the instance `ContMDiffCovariantDerivative` provided by
-`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.contMDiffCovariantDerivative`.
+of any signature. Their `ContMDiffCovariantDerivative` hypothesis is then discharged by the theorem
+`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsLeviCivitaConnection.contMDiffCovariantDerivative`,
+introduced locally with `have`.
 
 ## Main definitions
 
@@ -48,7 +49,7 @@ of any signature, through the instance `ContMDiffCovariantDerivative` provided b
   extends every geodesic with the same initial data.
 * `CovariantDerivative.mem_geodesicInterval_iff`: the maximal interval is the union of the open
   intervals on which there is a geodesic with the given initial data.
-* `CovariantDerivative.isOpen_setOf_mem_geodesicInterval` and
+* `CovariantDerivative.isOpen_setOfPred_mem_geodesicInterval` and
   `CovariantDerivative.contMDiffOn_maximalGeodesic`: **the geodesic flow** has open domain and is
   `C^n` there.
 * `CovariantDerivative.maximalGeodesic_add`: the flow law.
@@ -295,7 +296,8 @@ protected theorem maximalIntegralCurve_geodesicSpray (ht : t ∈ cov.geodesicInt
   rw [cov.eq_curveVelocityLiftWithin_of_isMIntegralCurveOn (hopen.uniqueDiffOn t ht)
     (cov.isMIntegralCurveOn_geodesicInterval p v) ht,
     curveVelocityLiftWithin_of_mem_nhds (hopen.mem_nhds ht)]
-  rfl
+  exact congrArg (curveVelocityLift I · t)
+    (funext fun r ↦ (CovariantDerivative.maximalGeodesic_def cov p v r).symm)
 
 /-- The maximal geodesic has the prescribed initial position and velocity, as an equality in the
 tangent bundle. -/
@@ -393,6 +395,7 @@ protected theorem mem_geodesicInterval_smul_iff {c : ℝ} (hc : c ≠ 0) :
 /-- **The rescaling law** `γ_{c v}(t) = γ_v (c t)`, for all real `c` and `t`. Where one side is
 outside its interval of definition so is the other, unless `c = 0`, and both take the junk value
 `p`. -/
+@[simp]
 protected theorem maximalGeodesic_smul (p : M) (v : TangentSpace I p) (c t : ℝ) :
     cov.maximalGeodesic p (c • v) t = cov.maximalGeodesic p v (c * t) := by
   by_cases ht : c * t ∈ cov.geodesicInterval p v
@@ -408,6 +411,7 @@ protected theorem maximalGeodesic_smul (p : M) (v : TangentSpace I p) (c t : ℝ
 
 /-- **The maximal interval after restarting a geodesic**: starting from the position and velocity
 which the geodesic has at time `t` translates the maximal interval by `-t`. -/
+@[simp]
 protected theorem mem_geodesicInterval_maximalGeodesic_iff (ht : t ∈ cov.geodesicInterval p v) :
     u ∈ cov.geodesicInterval (cov.maximalGeodesic p v t)
         (curveVelocity I (cov.maximalGeodesic p v) t) ↔ t + u ∈ cov.geodesicInterval p v := by
@@ -436,12 +440,11 @@ protected theorem maximalIntegralCurveFlowDomain_geodesicSpray :
     maximalIntegralCurveFlowDomain cov.geodesicSpray =
       {q : TangentBundle I M × ℝ | q.2 ∈ cov.geodesicInterval q.1.proj q.1.snd} := by
   ext q
-  rw [mem_maximalIntegralCurveFlowDomain]
-  rfl
+  simp only [mem_maximalIntegralCurveFlowDomain, mem_ofPred_eq, geodesicInterval_def]
 
 /-- **The domain of the geodesic flow is open**: the pairs of a tangent vector and a time at which
 its geodesic is defined form an open subset of `TM × ℝ`. -/
-theorem isOpen_setOf_mem_geodesicInterval :
+protected theorem isOpen_setOfPred_mem_geodesicInterval :
     IsOpen {q : TangentBundle I M × ℝ | q.2 ∈ cov.geodesicInterval q.1.proj q.1.snd} := by
   rw [← CovariantDerivative.maximalIntegralCurveFlowDomain_geodesicSpray]
   exact isOpen_maximalIntegralCurveFlowDomain cov.contMDiff_geodesicSpray

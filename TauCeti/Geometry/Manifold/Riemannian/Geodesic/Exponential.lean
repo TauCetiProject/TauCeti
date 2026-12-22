@@ -43,9 +43,10 @@ defined for all time.
 
 * `TauCeti.Manifold.expDomain`: the natural domain of the exponential map at `p`.
 * `TauCeti.Manifold.riemannianExp`: the exponential map at `p`.
-* `TauCeti.Manifold.riemannianExp_eq_exp_leviCivitaConnection` and
-  `TauCeti.Manifold.expDomain_eq_leviCivitaConnection`: the exponential map and its domain are those
-  of the Levi-Civita connection, `CovariantDerivative.exp` and `CovariantDerivative.expDomain`.
+* `TauCeti.Manifold.riemannianExp_eq_exp_leviCivitaConnection`: the exponential map is that of the
+  Levi-Civita connection, `CovariantDerivative.exp`. On a manifold without boundary,
+  `TauCeti.Manifold.expDomain_eq_leviCivitaConnection` identifies its domain with
+  `CovariantDerivative.expDomain`.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt`: every geodesic leaving `p` is defined for all time.
 * `TauCeti.Manifold.IsGeodesicallyCompleteAt.geodesicInterval_eq_univ`: at such a point every
   maximal geodesic interval is the whole real line.
@@ -340,7 +341,7 @@ local instance tangentSpaceChartedSpace (p : M) :
 theorem isOpen_setOfPred_mem_expDomain [T2Space M] :
     IsOpen {z : TangentBundle I M | z.snd ∈ expDomain I M z.proj} := by
   simp only [expDomain_eq_leviCivitaConnection]
-  exact (leviCivitaConnection I M).isOpen_setOf_mem_expDomain
+  exact (leviCivitaConnection I M).isOpen_setOfPred_mem_expDomain
 
 /-- **The exponential map is smooth on the tangent bundle.**  The map `z ↦ exp_x z`, for `z` a
 tangent vector at `x`, is smooth on the open subset of `TM` where it is naturally defined: it is
@@ -349,7 +350,7 @@ theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
     ContMDiffOn I.tangent I ∞ (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
       {z | z.snd ∈ expDomain I M z.proj} := by
   simp only [riemannianExp_eq_exp_leviCivitaConnection, expDomain_eq_leviCivitaConnection]
-  exact (leviCivitaConnection I M).contMDiffOn_exp (n := ⊤) le_top
+  exact (leviCivitaConnection I M).contMDiffOn_exp_tangentBundle (n := ⊤) le_top
 
 /-- The exponential map is continuous on the open subset of the tangent bundle where it is
 naturally defined. -/
@@ -447,6 +448,9 @@ itself. -/
     (v : TangentSpace I p) :
     mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) 0 v = v := by
   rw [riemannianExp_eq_exp_leviCivitaConnection]
+  -- `hasMFDerivAt_exp_zero` reads `T_p M` in the model space `E` through `tangentSpaceCastModel`.
+  -- `TangentSpace I p` is by definition `E`, and that identification is by definition the
+  -- identity, so the general statement is this one up to unfolding.
   exact DFunLike.congr_fun ((leviCivitaConnection I M).hasMFDerivAt_exp_zero p).mfderiv v
 
 /-- The radial curve `s ↦ exp_p (s • v)` is smooth at time zero. -/

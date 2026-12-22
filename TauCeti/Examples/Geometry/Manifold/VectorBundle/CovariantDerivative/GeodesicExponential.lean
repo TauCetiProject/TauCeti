@@ -90,7 +90,7 @@ theorem isGeodesicOn_lineConnection_iff {γ : ℝ → ℝ} {s : Set ℝ} (hs : I
     h1 ht, sq]
 
 /-- The parameters at which `log (1 + v t)` solves the geodesic equation. -/
-private theorem isOpen_setOf_pos (v : ℝ) : IsOpen {t : ℝ | 0 < 1 + v * t} :=
+private theorem isOpen_setOfPred_pos (v : ℝ) : IsOpen {t : ℝ | 0 < 1 + v * t} :=
   isOpen_lt continuous_const (by fun_prop)
 
 /-- The curve `t ↦ log (1 + v t)` is a geodesic as long as `1 + v t > 0`. -/
@@ -99,10 +99,10 @@ theorem isGeodesicOn_log (v : ℝ) :
   have h1 (t : ℝ) (ht : 0 < 1 + v * t) :
       HasDerivAt (fun t ↦ Real.log (1 + v * t)) (v / (1 + v * t)) t :=
     ((hasDerivAt_const_mul v).const_add 1).log ht.ne'
-  refine (isGeodesicOn_lineConnection_iff (isOpen_setOf_pos v)).2 ⟨?_, fun t ht ↦ ?_⟩
+  refine (isGeodesicOn_lineConnection_iff (isOpen_setOfPred_pos v)).2 ⟨?_, fun t ht ↦ ?_⟩
   · exact ContDiffOn.log (by fun_prop) fun t ht ↦ ne_of_gt ht
   · have hd : deriv (fun t ↦ Real.log (1 + v * t)) =ᶠ[𝓝 t] fun t ↦ v / (1 + v * t) :=
-      eventually_of_mem ((isOpen_setOf_pos v).mem_nhds ht) fun r hr ↦ (h1 r hr).deriv
+      eventually_of_mem ((isOpen_setOfPred_pos v).mem_nhds ht) fun r hr ↦ (h1 r hr).deriv
     have h2 : HasDerivAt (fun t ↦ v / (1 + v * t)) (-(v * v) / (1 + v * t) ^ 2) t := by
       have h := ((hasDerivAt_const_mul v).const_add 1).fun_inv ht.ne' |>.const_mul v
       exact h.congr_deriv (by ring)
@@ -121,7 +121,8 @@ private theorem curveVelocityLift_log (v : ℝ) :
 
 /-- As long as `1 + v t > 0`, the geodesic from `0` with initial velocity `v` is defined at time `t`
 and has the value `log (1 + v t)` there. -/
-theorem maximalGeodesic_lineConnection {v t : ℝ} (ht : 0 < 1 + v * t) :
+theorem mem_geodesicInterval_and_maximalGeodesic_lineConnection {v t : ℝ}
+    (ht : 0 < 1 + v * t) :
     t ∈ lineConnection.geodesicInterval 0 v ∧
       lineConnection.maximalGeodesic 0 v t = Real.log (1 + v * t) := by
   have hconv : uIcc 0 t ⊆ {t : ℝ | 0 < 1 + v * t} := by
@@ -131,7 +132,7 @@ theorem maximalGeodesic_lineConnection {v t : ℝ} (ht : 0 < 1 + v * t) :
     · simp
     · simp only [mem_ofPred_eq, smul_eq_mul, mul_zero, zero_add]
       nlinarith [mul_pos hb ht]
-  obtain ⟨a, b, hab, hsub⟩ := (isOpen_setOf_pos v).exists_Ioo_subset_of_uIcc_subset hconv
+  obtain ⟨a, b, hab, hsub⟩ := (isOpen_setOfPred_pos v).exists_Ioo_subset_of_uIcc_subset hconv
   have hγ := (isGeodesicOn_log v).mono (uniqueDiffOn_Ioo a b) hsub
   exact ⟨hγ.subset_geodesicInterval (hab left_mem_uIcc) (curveVelocityLift_log v)
       (hab right_mem_uIcc),
@@ -142,7 +143,8 @@ connection on the line is `(-1, ∞)`. -/
 theorem expDomain_lineConnection : lineConnection.expDomain 0 = Ioi (-1 : ℝ) := by
   refine Subset.antisymm (fun (v : ℝ) hv ↦ ?_) fun (v : ℝ) (hv : -1 < v) ↦
     (CovariantDerivative.mem_expDomain_iff _).2
-      (maximalGeodesic_lineConnection (v := v) (t := 1) (by linarith)).1
+      (mem_geodesicInterval_and_maximalGeodesic_lineConnection (v := v) (t := 1)
+        (by linarith)).1
   by_contra hv1
   have hv1 : v ≤ -1 := not_lt.1 hv1
   have hv0 : v < 0 := by linarith
@@ -168,12 +170,14 @@ theorem expDomain_lineConnection : lineConnection.expDomain 0 = Ioi (-1 : ℝ) :
     exact ((by fun_prop : Continuous fun t : ℝ ↦ 1 + v * t).tendsto t₀).mono_left
       nhdsWithin_le_nhds
   refine not_tendsto_nhds_of_tendsto_atBot hlog _ (hcont.congr' ?_)
-  exact eventually_nhdsWithin_of_forall fun t ht ↦ (maximalGeodesic_lineConnection (hpos ht)).2
+  exact eventually_nhdsWithin_of_forall fun t ht ↦
+    (mem_geodesicInterval_and_maximalGeodesic_lineConnection (hpos ht)).2
 
 /-- **The exponential map of the connection on the line** at `0` is `v ↦ log (1 + v)` on its
 domain. -/
 theorem exp_lineConnection {v : ℝ} (hv : -1 < v) : lineConnection.exp 0 v = Real.log (1 + v) := by
-  have h := (maximalGeodesic_lineConnection (v := v) (t := 1) (by linarith)).2
+  have h := (mem_geodesicInterval_and_maximalGeodesic_lineConnection (v := v) (t := 1)
+    (by linarith)).2
   rw [mul_one] at h
   exact (lineConnection.exp_def 0 v).trans h
 
@@ -196,8 +200,9 @@ example {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   have h1 : ContMDiffCovariantDerivative cov 1 := h.contMDiffCovariantDerivative (by simp)
   have : ContMDiffCovariantDerivative cov ((⊤ : ℕ∞) : ℕ∞ω) :=
     h.contMDiffCovariantDerivative le_rfl
-  exact ⟨⟨cov.isOpen_setOf_mem_geodesicInterval, cov.contMDiffOn_maximalGeodesic (n := ⊤) le_top⟩,
-    cov.contMDiffOn_exp (n := ⊤) le_top⟩
+  exact ⟨⟨cov.isOpen_setOfPred_mem_geodesicInterval,
+    cov.contMDiffOn_maximalGeodesic (n := ⊤) le_top⟩,
+    cov.contMDiffOn_exp_tangentBundle (n := ⊤) le_top⟩
 
 end TauCeti.Examples.GeodesicExponential
 

@@ -105,7 +105,7 @@ time of its maximal geodesic interval form an open subset of `TM × ℝ`. -/
 theorem isOpen_setOfPred_mem_geodesicInterval :
     IsOpen {q : TangentBundle I M × ℝ | q.2 ∈ geodesicInterval I M q.1.proj q.1.snd} := by
   simp only [geodesicInterval_eq_leviCivitaConnection]
-  exact (leviCivitaConnection I M).isOpen_setOf_mem_geodesicInterval
+  exact (leviCivitaConnection I M).isOpen_setOfPred_mem_geodesicInterval
 
 /-- **The maximal geodesic flow is smooth.**  The maximal integral curves of the geodesic spray
 depend smoothly, jointly in the initial tangent vector and in time, on the domain of the
