@@ -32,8 +32,10 @@ an elementary tensor to the Kronecker product. For `M_k` and `M_l` it is reindex
 * `TauCeti.MinTensorProduct.cstarMatrixEquiv_map`: a map on the right factor acts entrywise.
 * `TauCeti.MinTensorProduct.kroneckerEquiv_of_tmul`: `kroneckerEquiv` on an elementary tensor is
   the Kronecker product.
-* `TauCeti.MinTensorProduct.normalizedTwoNorm_finKroneckerEquiv_of_tmul`:
-  `‖x ⊗ y‖₂ = ‖x‖₂ ‖y‖₂` under `M_k ⊗min M_l ≃ M_{kl}`.
+* `TauCeti.MinTensorProduct.normalizedTwoNorm_kroneckerEquiv_of_tmul`:
+  `‖x ⊗ y‖₂ = ‖x‖₂ ‖y‖₂` under `M_m ⊗min M_n ≃ M_{m × n}`; the reindexed form
+  `TauCeti.MinTensorProduct.normalizedTwoNorm_finKroneckerEquiv_of_tmul` is for
+  `M_k ⊗min M_l ≃ M_{kl}`.
 * `CStarMatrix.norm_kronecker`: `‖x ⊗ y‖ = ‖x‖ ‖y‖` for the operator norm; the `simp` form
   `CStarMatrix.norm_ofMatrix_kronecker` takes `Matrix` arguments.
 -/
@@ -117,6 +119,13 @@ theorem kroneckerEquiv_of_tmul (x : CStarMatrix m m ℂ) (y : CStarMatrix n n �
   simp only [CStarMatrix.smul_apply, smul_eq_mul, CStarMatrix.ofMatrix_apply,
     Matrix.kroneckerMap_apply, CStarMatrix.ofMatrix_symm_apply]
 
+/-- `‖x ⊗ y‖₂ = ‖x‖₂ ‖y‖₂` for the normalized 2-norms of `M_m`, `M_n` and `M_{m × n}`. -/
+theorem normalizedTwoNorm_kroneckerEquiv_of_tmul (x : CStarMatrix m m ℂ)
+    (y : CStarMatrix n n ℂ) :
+    CStarMatrix.normalizedTwoNorm (kroneckerEquiv m n (of _ (x ⊗ₜ y))) =
+      CStarMatrix.normalizedTwoNorm x * CStarMatrix.normalizedTwoNorm y := by
+  rw [kroneckerEquiv_of_tmul, CStarMatrix.normalizedTwoNorm_kronecker]
+
 end Kronecker
 
 section FinKronecker
@@ -155,8 +164,8 @@ theorem normalizedTwoNorm_finKroneckerEquiv_of_tmul (x : CStarMatrix (Fin k) (Fi
     (y : CStarMatrix (Fin l) (Fin l) ℂ) :
     CStarMatrix.normalizedTwoNorm (finKroneckerEquiv k l (of _ (x ⊗ₜ y))) =
       CStarMatrix.normalizedTwoNorm x * CStarMatrix.normalizedTwoNorm y := by
-  rw [finKroneckerEquiv_of_tmul, CStarMatrix.normalizedTwoNorm_reindexₐ,
-    CStarMatrix.normalizedTwoNorm_kronecker]
+  rw [finKroneckerEquiv_apply, CStarMatrix.normalizedTwoNorm_reindexₐ,
+    normalizedTwoNorm_kroneckerEquiv_of_tmul]
 
 end FinKronecker
 

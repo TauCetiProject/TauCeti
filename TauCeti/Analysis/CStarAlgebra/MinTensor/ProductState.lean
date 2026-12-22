@@ -277,8 +277,8 @@ theorem normalizedTrace_kroneckerEquiv
       productFunctional CStarMatrix.normalizedTrace CStarMatrix.normalizedTrace u := by
   let φ : MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ) →CP
       CStarMatrix (m × n) (m × n) ℂ :=
-    .ofClass (kroneckerEquiv m n).toNonUnitalStarAlgHom
-  have hφ (v) : φ v = kroneckerEquiv m n v := StarAlgEquiv.toNonUnitalStarAlgHom_apply _ _
+    .ofClass (kroneckerEquiv m n)
+  have hφ (v) : φ v = kroneckerEquiv m n v := by rw [CompletelyPositiveMap.coe_ofClass]
   have h : CStarMatrix.normalizedTrace.comp (.ofClass φ) =
       productFunctional (CStarMatrix.normalizedTrace (n := m))
         (CStarMatrix.normalizedTrace (n := n)) :=
