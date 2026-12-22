@@ -257,4 +257,36 @@ theorem hilbertSchmidtInner_adjoint_right (A : W →L[ℝ] V) (B : V →L[ℝ] W
 
 end Adjoint
 
+section SymmetricPart
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- Pairing with a symmetric endomorphism does not see the difference between an endomorphism
+and its adjoint. -/
+theorem hilbertSchmidtInner_adjoint_left_of_isSymmetric (S T : E →L[ℝ] E)
+    (hT : T.toLinearMap.IsSymmetric) :
+    (ContinuousLinearMap.adjoint S).hilbertSchmidtInner T = S.hilbertSchmidtInner T := by
+  have hT' : ContinuousLinearMap.adjoint T = T :=
+    (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 hT).adjoint_eq
+  have h : S.hilbertSchmidtInner T = S.hilbertSchmidtInner (ContinuousLinearMap.adjoint T) := by
+    rw [hT']
+  rw [h, ContinuousLinearMap.hilbertSchmidtInner_comm,
+    ContinuousLinearMap.hilbertSchmidtInner_adjoint_right,
+    ContinuousLinearMap.hilbertSchmidtInner_adjoint_right]
+  exact LinearMap.trace_comp_comm' (T : E →ₗ[ℝ] E) S
+
+/-- The symmetric part of an endomorphism has at most its squared Hilbert–Schmidt norm. -/
+theorem hilbertSchmidtInner_symmetricPart_le (S : E →L[ℝ] E) :
+    ((2 : ℝ)⁻¹ • (S + adjoint S)).hilbertSchmidtInner
+      ((2 : ℝ)⁻¹ • (S + adjoint S)) ≤ S.hilbertSchmidtInner S := by
+  rw [hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm,
+    hilbertSchmidtInner_self_eq_sq_hilbertSchmidtNorm, hilbertSchmidtNorm_smul,
+    Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+  have h := hilbertSchmidtNorm_add_le_of_finiteDimensional S (adjoint S)
+  rw [hilbertSchmidtNorm_adjoint] at h
+  exact pow_le_pow_left₀ (mul_nonneg (by positivity) (hilbertSchmidtNorm_nonneg _))
+    (by linarith) 2
+
+end SymmetricPart
+
 end ContinuousLinearMap
