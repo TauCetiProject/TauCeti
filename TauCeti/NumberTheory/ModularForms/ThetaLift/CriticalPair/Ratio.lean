@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.CriticalPair.Basic
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.PartialLValue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Twist
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Tame
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Conductor
 
 /-!
 # Ratios and ratio products of critical pairs
 
-The character of a critical pair `p = (ν, z)` lives on the kernel of the idele norm, and a
-weight-zero tame character `ϑ` on the norm-one ideles; both are read as automorphic characters of
-`U(1)` (`TauCeti.CriticalPair.automorphicCharacter`,
-`TauCeti.GlobalNumberFields.NormOneTameCharacter.automorphicCharacter`). For uniformizers `ϖ`, a
+The character of a critical pair `p = (ν, z)` lives on the kernel of the idele norm; it is read as
+an automorphic character of `U(1)` (`TauCeti.CriticalPair.automorphicCharacter`), as are
+weight-zero tame characters `ϑ`
+(`TauCeti.GlobalNumberFields.NormOneTameCharacter.automorphicCharacter`). For uniformizers `ϖ`, a
 tame character `ϑ` with modulus `T` and `s ∈ ℤ`, the **ratio** of `p` is
 `ratio(p, ϑ, s) = |L^{Q ∪ T}(z, (ν ϑ^s)⁻¹)| / |L^Q(z, ν⁻¹)|`, with `Q` the tame support of the
 pair, and the **ratio product** `Λ(ν, z; ϑ)` is the product over `y = 1, …, z` of the same
@@ -61,57 +62,6 @@ open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
 namespace TauCeti
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-
-namespace GlobalNumberFields.NormOneTameCharacter
-
-variable {T : Finset (HeightOneSpectrum (𝓞 E))}
-
-/-- A weight-zero tame character of the norm-one ideles, read as an automorphic character of
-`U(1)`. -/
-def automorphicCharacter (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) :
-    normOneAutomorphicCharacters E :=
-  circleNormOneAutomorphicCharacter ϑ.toContinuousMonoidHom ϑ.apply_principal
-
-omit [IsCMField E] in
-/-- The automorphic character of a tame character takes its values. -/
-@[simp]
-theorem coe_automorphicCharacter_apply (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
-    (x : normOneIdeles (maximalRealSubfield E) E) :
-    (ϑ.automorphicCharacter.val x : ℂ) = ϑ.toContinuousMonoidHom x :=
-  coe_circleNormOneAutomorphicCharacter_apply _ _ x
-
-omit [IsCMField E] in
-/-- The automorphic character of the trivial tame character is trivial. -/
-@[simp]
-theorem automorphicCharacter_one :
-    (1 : NormOneTameCharacter (maximalRealSubfield E) E T).automorphicCharacter = 1 := by
-  ext x
-  simp
-
-omit [IsCMField E] in
-/-- The automorphic character of a product is the product. -/
-@[simp]
-theorem automorphicCharacter_mul (ϑ ψ : NormOneTameCharacter (maximalRealSubfield E) E T) :
-    (ϑ * ψ).automorphicCharacter = ϑ.automorphicCharacter * ψ.automorphicCharacter := by
-  ext x
-  simp
-
-omit [IsCMField E] in
-/-- The automorphic character of a power is the power. -/
-@[simp]
-theorem automorphicCharacter_pow (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T)
-    (n : ℕ) : (ϑ ^ n).automorphicCharacter = ϑ.automorphicCharacter ^ n := by
-  ext x
-  simp
-
-/-- A tame character has weight `0` and tame part its residue characters. -/
-theorem hasWeightTamePart (Φ : CMType E) (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) :
-    Φ.HasWeightTamePart 0 ϑ.residueCharacter ϑ.toContinuousMonoidHom := by
-  refine CMType.hasWeightTamePart_iff.2 fun x hx ↦ ?_
-  rw [CMType.normOneWeightCharacter_zero, one_apply, one_mul]
-  exact ϑ.apply_integral x hx
-
-end GlobalNumberFields.NormOneTameCharacter
 
 namespace CriticalPair
 
@@ -158,9 +108,9 @@ theorem coe_automorphicCharacter_mul_apply_of_toFiniteIdele_eq_one (p : Critical
     NormOneTameCharacter.apply_of_toFiniteIdele_eq_one ϑ x hx, Circle.coe_one, mul_one]
 
 open scoped Classical in
-/-- A ramified pair of weight `-c` twisted by an `m`-fold twist `ξ`, `1 ≤ m`, whose modulus is
-disjoint from the tame support `Q` of the pair, is tame of weight `-c` for every proper ideal `𝔪`
-whose prime divisors are the places of `Q` and of the modulus of `ξ`. -/
+/-- A ramified pair twisted by an `m`-fold twist `ξ`, `1 ≤ m`, whose modulus is disjoint from the
+tame support `Q` of the pair, is tame, with the pair's weight, for every proper ideal `𝔪` whose
+prime divisors are the places of `Q` and of the modulus of `ξ`. -/
 theorem IsRamified.exists_isTameFor_mul_twist {p : CriticalPair Φ Q t B} (hp : p.IsRamified)
     {M m : ℕ} (hm : 1 ≤ m) (ξ : MFoldTwist E M m) (hQξ : Disjoint Q ξ.modulus)
     {𝔪 : Ideal (𝓞 E)} (hQ : ∀ v, v ∈ Q ∪ ξ.modulus ↔ 𝔪 ≤ v.asIdeal) (h𝔪 : 𝔪 ≠ ⊤) :
