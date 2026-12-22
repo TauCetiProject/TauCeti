@@ -27,9 +27,6 @@ equation: the derivative `Eₙ′ = n Eₙ₋₁`, the translation formula and t
   equation.
 * `Polynomial.eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add`: for `c ≠ 0`, `Eₙ(cX)` is the only
   rational polynomial `q` with `q(X + 1/c) + q(X) = 2 (cX)ⁿ`.
-* `Polynomial.sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add`: the alternating
-  sum `S(X) = ∑_{k<m} (-1)^k p(X + k/m)` satisfies `S(X + 1/m) + S(X) = p(X) - (-1)^m p(X + 1)`,
-  the telescoping step of the multiplication theorems.
 * `Polynomial.derivative_euler`: `Eₙ′ = n Eₙ₋₁`, which reads `0 = 0` at `n = 0` (DLMF 24.4.35).
 * `Polynomial.aeval_add_euler`: `Eₙ(x + h) = ∑_{k ≤ n} (n choose k) Eₖ(x) h^(n-k)` in every
   commutative `ℚ`-algebra (DLMF 24.4.13).
@@ -129,27 +126,6 @@ theorem eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add {n : ℕ} {c : ℚ} (hc : 
   simp only [add_comp, mul_comp, pow_comp, X_comp, ofNat_comp, Nat.cast_ofNat, comp_assoc] at hE
   simp only [hq, comp_assoc, hcX]
   simpa only [add_comp, X_comp, one_comp] using hE.symm
-
-/-- **Telescoping of an alternating sum of shifts**: for `m ≠ 0` and every rational polynomial `p`,
-the sum `S(X) = ∑_{k<m} (-1)^k p(X + k/m)` satisfies `S(X + 1/m) + S(X) = p(X) - (-1)^m p(X + 1)`.
-This is the step shared by the multiplication theorems for the Euler polynomials. -/
-theorem sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add {m : ℕ} (hm : m ≠ 0)
-    (p : ℚ[X]) :
-    (∑ k ∈ range m, (-1) ^ k * p.comp (X + C ((k : ℚ) / m))).comp (X + C (m : ℚ)⁻¹) +
-        ∑ k ∈ range m, (-1) ^ k * p.comp (X + C ((k : ℚ) / m)) =
-      p - (-1) ^ m * p.comp (X + 1) := by
-  have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm
-  have h := sum_range_sub' (fun k => (-1) ^ k * p.comp (X + C ((k : ℚ) / m))) m
-  simp only [pow_zero, one_mul, Nat.cast_zero, zero_div, C_0, add_zero, div_self hm', C_1,
-    comp_X] at h
-  rw [← h, sum_comp, ← sum_add_distrib]
-  refine sum_congr rfl fun k _ => ?_
-  have hk : (X + C ((k : ℚ) / m)).comp (X + C (m : ℚ)⁻¹) = X + C (((k + 1 : ℕ) : ℚ) / m) := by
-    simp only [add_comp, X_comp, C_comp, add_assoc, ← C_add, Nat.cast_succ, add_div, one_div,
-      add_comm (m : ℚ)⁻¹]
-  rw [mul_comp, comp_assoc, hk, pow_succ]
-  simp only [pow_comp, neg_comp, one_comp]
-  ring
 
 /-- **Derivative of the Euler polynomials**: `Eₙ′ = n Eₙ₋₁` (DLMF 24.4.35). At `n = 0` both sides
 are `0`. -/

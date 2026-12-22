@@ -100,6 +100,9 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   is `p.nextCoeff + p.natDegree * p.leadingCoeff * r`, over any semiring.
 * `Polynomial.comp_X_add_C_add_self_injective`: over a ring without `2`-torsion, the map
   `q ↦ q(X + c) + q(X)` is injective.
+* `Polynomial.sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add`: over a division
+  ring with `(m : K) ≠ 0`, the alternating sum `S(X) = ∑_{k<m} (-1)^k p(X + k/m)` satisfies
+  `S(X + 1/m) + S(X) = p(X) - (-1)^m p(X + 1)`.
 * `TauCeti.taylorJet_sum_smul_X_sub_C_pow`, `TauCeti.taylorJet_surjective`: the coordinates `c`
   are attained by `∑ k, c k • (X - C r) ^ k`, over any ring.
 * `TauCeti.taylorJet_eq_zero_iff`, `TauCeti.ker_taylorJet`: the Taylor coordinates of order below
@@ -266,6 +269,33 @@ theorem comp_X_add_C_add_self_injective {S : Type*} [Ring S] (h2 : IsSMulRegular
   refine sub_eq_zero.1 (hzero _ ?_)
   rw [sub_comp, sub_add_sub_comm]
   exact sub_eq_zero.2 hpq
+
+/-- **Telescoping of an alternating sum of shifts**: over a division ring with `(m : K) ≠ 0`, the
+sum `S(X) = ∑_{k<m} (-1)^k p(X + k/m)` satisfies `S(X + 1/m) + S(X) = p(X) - (-1)^m p(X + 1)`.
+This is the step shared by the multiplication theorems for the Euler polynomials. -/
+theorem sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add {K : Type*}
+    [DivisionRing K] {m : ℕ} (hm : (m : K) ≠ 0) (p : K[X]) :
+    (∑ k ∈ Finset.range m, (-1) ^ k * p.comp (X + C ((k : K) / m))).comp (X + C (m : K)⁻¹) +
+        ∑ k ∈ Finset.range m, (-1) ^ k * p.comp (X + C ((k : K) / m)) =
+      p - (-1) ^ m * p.comp (X + 1) := by
+  have h := Finset.sum_range_sub' (fun k => (-1) ^ k * p.comp (X + C ((k : K) / m))) m
+  simp only [pow_zero, one_mul, Nat.cast_zero, zero_div, C_0, add_zero, div_self hm, C_1,
+    comp_X] at h
+  rw [← h, sum_comp, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  -- Composition with `X + 1/m` is multiplicative, since `1/m` commutes with every constant.
+  have hc (a : K) : Commute (C a) (X + C (m : K)⁻¹) :=
+    ((commute_X (C a)).add_left ((Nat.cast_commute m a).inv_left₀.map C)).symm
+  have hk (q : K[X]) : (q.comp (X + C ((k : K) / m))).comp (X + C (m : K)⁻¹) =
+      q.comp (X + C (((k + 1 : ℕ) : K) / m)) := by
+    induction q using Polynomial.induction_on' with
+    | add p q hp hq => rw [add_comp, add_comp, hp, hq, add_comp]
+    | monomial j a =>
+      rw [monomial_comp, monomial_comp, C_mul_comp, comp, ← eval₂RingHom'_apply C _ hc, map_pow,
+        eval₂RingHom'_apply, ← comp, add_comp, X_comp, C_comp, add_assoc, ← C_add, Nat.cast_succ,
+        add_div, one_div, add_comm (m : K)⁻¹]
+  have hneg (j : ℕ) : ((-1) ^ j : K[X]) = C ((-1) ^ j) := by simp
+  rw [hneg, C_mul_comp, hk, ← hneg, pow_succ, mul_neg_one, neg_mul, sub_neg_eq_add, add_comm]
 
 /-- The Hasse derivative of order `i` of `(X - r) ^ m` is `1` at `r` if `i = m`, and `0`
 otherwise: the Taylor expansion of `(X - r) ^ m` at `r` is `X ^ m`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.BernoulliPolynomials
 public import TauCeti.NumberTheory.EulerPolynomials.Difference
+import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.NumberTheory.Bernoulli.Polynomials
 
 /-!
@@ -58,7 +59,7 @@ theorem euler_comp_mul_of_even (n : ℕ) {m : ℕ} (hm : Even m) (hm0 : m ≠ 0)
   refine (eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add hm' ?_).symm
   -- For even `m` the alternating sum telescopes to `B_{n+1}(X) - B_{n+1}(X + 1) = -(n + 1) Xⁿ`.
   rw [mul_comp, neg_comp, C_comp, ← mul_add,
-    sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add hm0 (bernoulli (n + 1)),
+    sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add hm' (bernoulli (n + 1)),
     hm.neg_one_pow, one_mul, add_comm X 1, bernoulli_comp_one_add, comp_X, add_tsub_cancel_right,
     sub_add_cancel_left, nsmul_eq_mul, mul_pow, ← C_pow]
   have hc : C (2 * (m : ℚ) ^ n / (n + 1)) * ((n + 1 : ℕ) : ℚ[X]) = 2 * C ((m : ℚ) ^ n) := by

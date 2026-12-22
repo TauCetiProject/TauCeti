@@ -82,7 +82,7 @@ theorem euler_comp_mul_of_odd (n : ℕ) {m : ℕ} (hm : Odd m) :
   refine (eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add hm' ?_).symm
   -- For odd `m` the alternating sum telescopes to `Eₙ(X) + Eₙ(X + 1) = 2 Xⁿ`.
   rw [mul_comp, C_comp, ← mul_add,
-    sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add hm.pos.ne', hm.neg_one_pow,
+    sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add hm', hm.neg_one_pow,
     mul_pow, ← C_pow]
   linear_combination C ((m : ℚ) ^ n) * euler_comp_X_add_one_add n
 
