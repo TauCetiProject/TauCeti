@@ -4,14 +4,17 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+
 public import TauCeti.Analysis.Meromorphic.Rescale
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Horizontal
 
 /-!
 # Analytic and formal horizontal maps between diagonal monomial systems
 
-For an infinite-order dilation, every formal horizontal matrix between sums of rank-one
-monomial systems lifts uniquely to meromorphic germs. Each entry is a single Laurent
+For each pair of monomials with unequal exponents, assume the coefficient at the smaller
+exponent is nonzero. For equal exponents, assume at least one coefficient is nonzero.
+Then, for an infinite-order dilation, every formal horizontal matrix between the two
+diagonal systems lifts uniquely to meromorphic germs. Each entry is a single Laurent
 monomial, so the lift works over any nontrivially normed field.
 
 ## References
