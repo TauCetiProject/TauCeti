@@ -133,6 +133,32 @@ theorem isRieszTempered_of_rieszPotential_lt_top [BorelSpace E] (hαn : α ≤ f
         simp [rieszPotential_def]
     _ < ∞ := ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (neg_nonneg.2 hs) hc) hx
 
+omit [NormedSpace ℝ E] in
+/-- For `‖x‖ ≤ R` and a nonpositive exponent `s`, the masses of `μ` outside the closed ball of
+radius `2 R + 1` about the origin contribute at most `2 ^ (-s)` times the tail integral
+`∫_{‖y‖ > 1} ‖y‖ ^ s dμ(y)` to `∫ ‖x - y‖ ^ s dμ(y)`, since `‖y‖ ≤ 2 ‖x - y‖` there. -/
+private theorem setLIntegral_compl_closedBall_enorm_sub_rpow_le [BorelSpace E] {s R : ℝ}
+    (hs : s ≤ 0) {x : E} (hx : x ∈ closedBall (0 : E) R) :
+    ∫⁻ y in (closedBall (0 : E) (2 * R + 1))ᶜ, ‖x - y‖ₑ ^ s ∂μ ≤
+      2 ^ (-s) * ∫⁻ y in {y : E | 1 < ‖y‖}, ‖y‖ₑ ^ s ∂μ := by
+  rw [← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (neg_nonneg.2 hs)
+    ENNReal.ofNat_ne_top)]
+  rw [mem_closedBall, dist_eq_norm, sub_zero] at hx
+  refine (setLIntegral_mono' measurableSet_closedBall.compl fun y hy ↦ ?_).trans
+    (lintegral_mono_set fun y hy ↦ ?_)
+  · refine ENNReal.rpow_le_rpow_neg_mul_of_le_mul two_ne_zero ENNReal.ofNat_ne_top ?_ hs
+    have hy' : 2 * R + 1 < ‖y‖ := by simpa using hy
+    have hxy : ‖y‖ ≤ 2 * ‖x - y‖ := by
+      have := norm_sub_norm_le y x
+      rw [norm_sub_rev y x] at this
+      linarith
+    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_ofNat 2,
+      ← ENNReal.ofReal_mul zero_le_two]
+    exact ENNReal.ofReal_le_ofReal hxy
+  · have hy' : 2 * R + 1 < ‖y‖ := by simpa using hy
+    rw [mem_ofPred_eq]
+    linarith [norm_nonneg x]
+
 section LocallyFinite
 
 variable [BorelSpace E] {ν : Measure E} [ν.IsAddHaarMeasure]
@@ -144,8 +170,6 @@ private theorem setLIntegral_closedBall_rieszPotential_lt_top [IsLocallyFiniteMe
     (hα : 0 < α) (hαn : α ≤ finrank ℝ E) (h : IsRieszTempered α μ) (R : ℝ) :
     ∫⁻ x in closedBall 0 R, rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) x ∂ν < ∞ := by
   have : FiniteDimensional ℝ E := .of_finrank_pos (by exact_mod_cast hα.trans_le hαn)
-  rcases lt_or_ge R 0 with hR | hR
-  · simp [closedBall_eq_empty.2 hR]
   set s : ℝ := α - finrank ℝ E with hs_def
   have hs : s ≤ 0 := sub_nonpos.2 hαn
   have hsn : -(finrank ℝ E : ℝ) < s := by rw [hs_def]; linarith
@@ -171,28 +195,9 @@ private theorem setLIntegral_closedBall_rieszPotential_lt_top [IsLocallyFiniteMe
     simp_rw [eNorm_sub_rev _ (_ : E)] at hnear
     refine hnear.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_)
     exact (isCompact_closedBall _ _).measure_lt_top
-  · -- Far part: for `‖x‖ ≤ R` and `2 R + 1 < ‖y‖`, `‖y‖ ≤ 2 ‖x - y‖`.
-    have hfar (x : E) (hx : x ∈ closedBall (0 : E) R) :
-        ∫⁻ y in Aᶜ, ‖x - y‖ₑ ^ s ∂μ ≤
-          2 ^ (-s) * ∫⁻ y in {y : E | 1 < ‖y‖}, ‖y‖ₑ ^ s ∂μ := by
-      rw [← lintegral_const_mul' _ _ (ENNReal.rpow_ne_top_of_nonneg (neg_nonneg.2 hs)
-        ENNReal.ofNat_ne_top)]
-      refine (setLIntegral_mono' hA.compl fun y hy ↦ ?_).trans
-        (lintegral_mono_set fun y hy ↦ ?_)
-      · refine ENNReal.rpow_le_rpow_neg_mul_of_le_mul two_ne_zero ENNReal.ofNat_ne_top ?_ hs
-        rw [mem_closedBall, dist_eq_norm, sub_zero] at hx
-        have hy' : 2 * R + 1 < ‖y‖ := by simpa [A] using hy
-        have hxy : ‖y‖ ≤ 2 * ‖x - y‖ := by
-          have := norm_sub_norm_le y x
-          rw [norm_sub_rev y x] at this
-          linarith
-        rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_ofNat 2,
-          ← ENNReal.ofReal_mul zero_le_two]
-        exact ENNReal.ofReal_le_ofReal hxy
-      · have hy' : 2 * R + 1 < ‖y‖ := by simpa [A] using hy
-        rw [mem_ofPred_eq]
-        linarith
-    refine (setLIntegral_mono' measurableSet_closedBall hfar).trans_lt ?_
+  · -- Far part: the kernel is at most `2 ^ (-s)` times the tail kernel.
+    refine (setLIntegral_mono' measurableSet_closedBall fun x hx ↦
+      setLIntegral_compl_closedBall_enorm_sub_rpow_le hs hx).trans_lt ?_
     rw [setLIntegral_const]
     exact ENNReal.mul_lt_top (ENNReal.mul_lt_top
       (ENNReal.rpow_lt_top_of_nonneg (neg_nonneg.2 hs) ENNReal.ofNat_ne_top) h)
