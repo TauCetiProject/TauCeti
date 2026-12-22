@@ -21,6 +21,9 @@ additive module structure and an arbitrary topology; neither a source seminorm n
 first-countability nor continuous scalar
 multiplication is required for this graph-density statement. The target spaces may differ.
 
+For a core of `A`, the one-way comparison is
+`LinearPMap.HasCore.domain_le_of_norm_le` with `LinearPMap.HasCore.norm_apply_eq_of_norm_eq`.
+
 If the actual restriction domains agree, the action norms agree there,
 `D` is graph-dense for both maps, both graphs are closed
 and both targets complete,
@@ -32,7 +35,6 @@ separate hypotheses for this two-way application.
 
 * `LinearPMap.exists_mem_domain_norm_eq_of_graph_subset_closure`: original-domain admission
   and norm equality from a graph-dense restriction.
-* `LinearPMap.HasCore.exists_mem_domain_norm_eq`: the corresponding core statement.
 * `LinearPMap.domain_eq_and_norm_eq_of_graph_subset_closure`: two graph-dense restrictions
   give equality of the original domains and action norms for closed maps with complete targets.
 * `LinearPMap.HasCore.domain_eq_and_norm_eq`: the shared-core form of this comparison.
@@ -191,20 +193,6 @@ variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
   [Module R E] [ContinuousSMul R E]
   [SeminormedAddCommGroup F] [Module R F] [ContinuousSMul R F]
   [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
-
-/-- If the action norms of `A` and `B` agree on a core of `A` contained in `B.domain`,
-then closedness of `B` and completeness of its target admit every vector in `A.domain`
-to `B.domain`, with the same action norm. -/
-theorem HasCore.exists_mem_domain_norm_eq {A : E →ₗ.[R] F} {B : E →ₗ.[R] G}
-    {D : Submodule R E} (hD : A.HasCore D) (hBD : D ≤ B.domain) (hB : B.IsClosed)
-    (hnorm : ∀ (u : A.domain) (hu : (u : E) ∈ D),
-      ‖B ⟨u, hBD hu⟩‖ = ‖A u‖) (x : A.domain) :
-    ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ = ‖A x‖ := by
-  have hmem : (A.domRestrict D).domain ≤ D := domRestrict_domain_le A D
-  exact A.exists_mem_domain_norm_eq_of_graph_subset_closure
-    (fun u hu ↦ hBD (hmem hu))
-    (hD.graph_subset_of_isClosed isClosed_closure subset_closure) hB
-    (fun u ↦ hnorm ⟨u, domRestrict_le.1 u.property⟩ (hmem u.property)) x
 
 /-- A shared core with equal action norms identifies the original domains and norms of
 two closed maps with complete targets. The cores supply the two graph-density hypotheses. -/

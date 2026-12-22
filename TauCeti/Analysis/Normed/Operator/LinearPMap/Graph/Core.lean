@@ -55,7 +55,7 @@ private theorem exists_mem_domain_mem_closure
   have hc : Cauchy (l.map fun p ↦ U (u p)) :=
     ht.cauchy_map.map_of_dist_le hd
   obtain ⟨v, hv⟩ := cauchy_map_iff_exists_tendsto.mp hc
-  obtain ⟨hm, he⟩ := hU.mem_domain_of_tendsto (fun p ↦ (u p).property) hx hv
+  obtain ⟨hm, he⟩ := U.mem_domain_of_isClosed_graph_of_tendsto hU (fun p ↦ (u p).property) hx hv
   refine ⟨hm, ?_⟩
   rw [he]
   exact mem_closure_of_tendsto (ht.prodMk_nhds hv)
