@@ -105,6 +105,7 @@ end Term
 
 variable [Fintype α]
 
+variable (A) in
 /-- The **Ruelle operator**, or transfer operator, of a potential `φ` on the one-sided subshift of
 finite type of `A`: `(L f) x = ∑_{σ y = x} exp (φ y) f y`, where the preimages of `x` under the
 shift are the points `(i, x 0, x 1, …)` with `A i (x 0)`. -/
@@ -144,14 +145,14 @@ variable (φ f g : C(sftOneSided A, ℝ))
 /-- The defining formula of the Ruelle operator, as a sum over the symbols that may precede
 `x 0`. -/
 theorem ruelleOperator_apply (x : sftOneSided A) :
-    ruelleOperator φ f x =
+    ruelleOperator A φ f x =
       ∑ i, if h : A i (x.val 0) then Real.exp (φ (sftCons i x h)) * f (sftCons i x h) else 0 :=
   (rfl)
 
 /-- The Ruelle operator as a sum over the preimages under the shift:
 `(L f) x = ∑_{σ y = x} exp (φ y) f y`. -/
 theorem ruelleOperator_apply_eq_sum_preimage (x : sftOneSided A) :
-    ruelleOperator φ f x =
+    ruelleOperator A φ f x =
       ∑ y ∈ (finite_preimage_sftShift_iterate 1 x).toFinset, Real.exp (φ y) * f y := by
   classical
   rw [ruelleOperator_apply, ← Finset.sum_fiberwise _ (fun y : sftOneSided A ↦ y.val 0)]
@@ -174,7 +175,7 @@ theorem ruelleOperator_apply_eq_sum_preimage (x : sftOneSided A) :
 /-- **Iterates of the Ruelle operator.** With `S_n φ = ∑_{j < n} φ ∘ σ^j` the Birkhoff sums of the
 potential, `(L^n f) x = ∑_{σ^n y = x} exp (S_n φ y) f y`. -/
 theorem ruelleOperator_pow_apply (n : ℕ) (x : sftOneSided A) :
-    (ruelleOperator φ ^ n) f x = ∑ y ∈ (finite_preimage_sftShift_iterate n x).toFinset,
+    (ruelleOperator A φ ^ n) f x = ∑ y ∈ (finite_preimage_sftShift_iterate n x).toFinset,
       Real.exp (birkhoffSum (sftShift A) φ n y) * f y := by
   classical
   induction n generalizing f with
@@ -207,26 +208,26 @@ theorem ruelleOperator_pow_apply (n : ℕ) (x : sftOneSided A) :
 
 /-- The Ruelle operator is positive, and so are its iterates. -/
 theorem ruelleOperator_pow_nonneg (n : ℕ) {f : C(sftOneSided A, ℝ)} (hf : 0 ≤ f) :
-    0 ≤ (ruelleOperator φ ^ n) f := ContinuousMap.le_def.2 fun x ↦ by
+    0 ≤ (ruelleOperator A φ ^ n) f := ContinuousMap.le_def.2 fun x ↦ by
   rw [zero_apply, ruelleOperator_pow_apply]
   exact Finset.sum_nonneg fun y _ ↦ mul_nonneg (Real.exp_pos _).le (hf y)
 
 /-- The Ruelle operator is positive. -/
 theorem ruelleOperator_nonneg {f : C(sftOneSided A, ℝ)} (hf : 0 ≤ f) :
-    0 ≤ ruelleOperator φ f := by
+    0 ≤ ruelleOperator A φ f := by
   simpa using ruelleOperator_pow_nonneg φ 1 hf
 
 /-- If the first symbol of `x` has a predecessor, the Ruelle operator maps a strictly positive
 function to a function that is strictly positive at `x`. -/
 theorem ruelleOperator_apply_pos {x : sftOneSided A} (hx : ∃ i, A i (x.val 0))
-    {f : C(sftOneSided A, ℝ)} (hf : ∀ y, 0 < f y) : 0 < ruelleOperator φ f x := by
+    {f : C(sftOneSided A, ℝ)} (hf : ∀ y, 0 < f y) : 0 < ruelleOperator A φ f x := by
   obtain ⟨i, hi⟩ := hx
   rw [ruelleOperator_apply_eq_sum_preimage]
   exact Finset.sum_pos (fun y _ ↦ mul_pos (Real.exp_pos _) (hf y)) ⟨sftCons i x hi, by simp⟩
 
 /-- Pointwise, `|L^n f| ≤ ‖f‖ L^n 1`. -/
 theorem abs_ruelleOperator_pow_apply_le (n : ℕ) (x : sftOneSided A) :
-    |(ruelleOperator φ ^ n) f x| ≤ (ruelleOperator φ ^ n) 1 x * ‖f‖ := by
+    |(ruelleOperator A φ ^ n) f x| ≤ (ruelleOperator A φ ^ n) 1 x * ‖f‖ := by
   simp only [ruelleOperator_pow_apply, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun y _ ↦ ?_)
   rw [abs_mul, abs_of_pos (Real.exp_pos _), one_apply, mul_one]
@@ -235,24 +236,24 @@ theorem abs_ruelleOperator_pow_apply_le (n : ℕ) (x : sftOneSided A) :
 
 /-- The norm of the `n`-th iterate of the Ruelle operator is the maximum of `L^n 1`. -/
 theorem norm_ruelleOperator_pow (n : ℕ) :
-    ‖ruelleOperator φ ^ n‖ = ‖(ruelleOperator φ ^ n) 1‖ := by
+    ‖ruelleOperator A φ ^ n‖ = ‖(ruelleOperator A φ ^ n) 1‖ := by
   refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun f ↦ ?_) ?_
   · refine (ContinuousMap.norm_le _ (by positivity)).2 fun x ↦ ?_
     refine (abs_ruelleOperator_pow_apply_le φ f n x).trans ?_
     gcongr
     exact ContinuousMap.apply_le_norm _ x
-  · refine ((ruelleOperator φ ^ n).le_opNorm 1).trans (mul_le_of_le_one_right (norm_nonneg _) ?_)
+  · refine ((ruelleOperator A φ ^ n).le_opNorm 1).trans (mul_le_of_le_one_right (norm_nonneg _) ?_)
     exact (ContinuousMap.norm_le _ zero_le_one).2 fun x ↦ by simp
 
 /-- The norm of the Ruelle operator is the maximum of `L 1`. -/
-theorem norm_ruelleOperator : ‖ruelleOperator φ‖ = ‖ruelleOperator φ 1‖ := by
+theorem norm_ruelleOperator : ‖ruelleOperator A φ‖ = ‖ruelleOperator A φ 1‖ := by
   simpa using norm_ruelleOperator_pow φ 1
 
 /-- The Ruelle operator is linear over functions pulled back along the shift:
 `L ((g ∘ σ) f) = g (L f)`. -/
 theorem ruelleOperator_comp_sftShift_mul :
-    ruelleOperator φ (g.comp ⟨sftShift A, continuous_sftShift⟩ * f) =
-      g * ruelleOperator φ f := by
+    ruelleOperator A φ (g.comp ⟨sftShift A, continuous_sftShift⟩ * f) =
+      g * ruelleOperator A φ f := by
   ext x
   simp only [mul_apply, ruelleOperator_apply_eq_sum_preimage, Finset.mul_sum]
   refine Finset.sum_congr rfl fun y hy ↦ ?_
@@ -270,8 +271,8 @@ private theorem abs_ruelleOperator_pow_sub_le_of_apply_zero_eq {θ K M : ℝ} (h
     (hφ : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |φ x - φ y| ≤ K * θ ^ m)
     (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ M * θ ^ m)
     (n m : ℕ) {x x' : sftOneSided A} (h0 : x.val 0 = x'.val 0) (hx : ∀ k < m, x.val k = x'.val k) :
-    |(ruelleOperator φ ^ n) f x - (ruelleOperator φ ^ n) f x'| ≤
-      (ruelleOperator φ ^ n) 1 x *
+    |(ruelleOperator A φ ^ n) f x - (ruelleOperator A φ ^ n) f x'| ≤
+      (ruelleOperator A φ ^ n) 1 x *
         (θ ^ n * M + K / (1 - θ) * Real.exp (K / (1 - θ)) * ‖f‖) * θ ^ m := by
   have hK : 0 ≤ K := by simpa using hφ 0 x x fun _ _ ↦ rfl
   have hD : 0 ≤ K / (1 - θ) := div_nonneg hK (sub_nonneg.2 hθ₁.le)
@@ -305,18 +306,18 @@ theorem abs_ruelleOperator_pow_sub_le {θ K M : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁
     (hφ : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |φ x - φ y| ≤ K * θ ^ m)
     (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ M * θ ^ m)
     (n m : ℕ) {x y : sftOneSided A} (hxy : ∀ k < m, x.val k = y.val k) :
-    |(ruelleOperator φ ^ n) f x - (ruelleOperator φ ^ n) f y| ≤
-      (2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * ‖(ruelleOperator φ ^ n) 1‖ *
+    |(ruelleOperator A φ ^ n) f x - (ruelleOperator A φ ^ n) f y| ≤
+      (2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * ‖(ruelleOperator A φ ^ n) 1‖ *
         (θ ^ n * M + ‖f‖) * θ ^ m := by
   have hK : 0 ≤ K := by simpa using hφ 0 x x fun _ _ ↦ rfl
   have hM : 0 ≤ M := by simpa using hf 0 x x fun _ _ ↦ rfl
   have hD : 0 ≤ K / (1 - θ) := div_nonneg hK (sub_nonneg.2 hθ₁.le)
   set D := K / (1 - θ)
-  set N := ‖(ruelleOperator φ ^ n) 1‖
+  set N := ‖(ruelleOperator A φ ^ n) 1‖
   have hθn : 0 ≤ θ ^ n * M := by positivity
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · -- For `m = 0` the points are arbitrary, and the bound by the norm suffices.
-    have hb (z : sftOneSided A) : |(ruelleOperator φ ^ n) f z| ≤ N * ‖f‖ :=
+    have hb (z : sftOneSided A) : |(ruelleOperator A φ ^ n) f z| ≤ N * ‖f‖ :=
       (abs_ruelleOperator_pow_apply_le φ f n z).trans
         (mul_le_mul_of_nonneg_right (ContinuousMap.apply_le_norm _ z) (norm_nonneg _))
     calc _ ≤ N * ‖f‖ + N * ‖f‖ := (abs_sub _ _).trans (add_le_add (hb x) (hb y))
@@ -337,16 +338,16 @@ theorem abs_ruelleOperator_pow_sub_le {θ K M : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁
 /-- The Ruelle operator of a potential that is Lipschitz for `d_θ` preserves the functions that are
 Lipschitz for `d_θ`. -/
 theorem ruelleOperator_mem_sftLipschitz {θ : ℝ} (hθ : 0 ≤ θ) (hφ : φ ∈ sftLipschitz A θ)
-    (hf : f ∈ sftLipschitz A θ) : ruelleOperator φ f ∈ sftLipschitz A θ := by
+    (hf : f ∈ sftLipschitz A θ) : ruelleOperator A φ f ∈ sftLipschitz A θ := by
   rw [mem_sftLipschitz_iff] at hφ hf ⊢
   rcases lt_or_ge θ 1 with hθ₁ | hθ₁
   · obtain ⟨K, hK⟩ := hφ
     obtain ⟨M, hM⟩ := hf
-    exact ⟨(2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * ‖ruelleOperator φ 1‖ * (θ * M + ‖f‖),
+    exact ⟨(2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * ‖ruelleOperator A φ 1‖ * (θ * M + ‖f‖),
       fun m x y h ↦ by
         simpa only [pow_one] using abs_ruelleOperator_pow_sub_le hθ hθ₁ hK hM 1 m h⟩
   · -- For `θ ≥ 1` every bounded function is Lipschitz.
-    refine ⟨2 * ‖ruelleOperator φ f‖, fun m x y _ ↦ ?_⟩
+    refine ⟨2 * ‖ruelleOperator A φ f‖, fun m x y _ ↦ ?_⟩
     rw [← Real.dist_eq]
     exact (ContinuousMap.dist_le_two_norm _ x y).trans
       (le_mul_of_one_le_right (by positivity) (one_le_pow₀ hθ₁))
@@ -392,7 +393,7 @@ coordinates, the Ruelle operator maps `x ↦ u (x 0)` to `x ↦ (u B) (x 0)`, wi
 matrix of `p`. -/
 theorem ruelleOperator_sftEvalZero {p : α → α → ℝ} (hφ : ∀ x, φ x = p (x.val 0) (x.val 1))
     (u : α → ℝ) :
-    ruelleOperator φ (sftEvalZero A u) = sftEvalZero A (u ᵥ* sftWeightMatrix A p) := by
+    ruelleOperator A φ (sftEvalZero A u) = sftEvalZero A (u ᵥ* sftWeightMatrix A p) := by
   ext x
   rw [ruelleOperator_apply, sftEvalZero_apply, Matrix.vecMul, dotProduct]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -407,7 +408,7 @@ variable [DecidableEq α]
 of the first coordinate through the powers of the weight matrix. -/
 theorem ruelleOperator_pow_sftEvalZero {p : α → α → ℝ} (hφ : ∀ x, φ x = p (x.val 0) (x.val 1))
     (n : ℕ) (u : α → ℝ) :
-    (ruelleOperator φ ^ n) (sftEvalZero A u) = sftEvalZero A (u ᵥ* sftWeightMatrix A p ^ n) := by
+    (ruelleOperator A φ ^ n) (sftEvalZero A u) = sftEvalZero A (u ᵥ* sftWeightMatrix A p ^ n) := by
   induction n generalizing u with
   | zero => simp
   | succ n ih =>
@@ -423,7 +424,7 @@ theorem tendsto_inv_pow_smul_ruelleOperator_pow_sftEvalZero {p : α → α → �
     (hφ : ∀ x, φ x = p (x.val 0) (x.val 1)) (hB : (sftWeightMatrix A p).IsPrimitive) {u v : α → ℝ}
     {r : ℝ} (hv : ∀ i, 0 < v i) (hBv : sftWeightMatrix A p *ᵥ v = r • v) (hu : ∀ i, 0 < u i)
     (huB : u ᵥ* sftWeightMatrix A p = r • u) (w : α → ℝ) :
-    Tendsto (fun n : ℕ ↦ (r ^ n)⁻¹ • (ruelleOperator φ ^ n) (sftEvalZero A w)) atTop
+    Tendsto (fun n : ℕ ↦ (r ^ n)⁻¹ • (ruelleOperator A φ ^ n) (sftEvalZero A w)) atTop
       (𝓝 (((w ⬝ᵥ v) / (u ⬝ᵥ v)) • sftEvalZero A u)) := by
   have hcont : Continuous fun B : Matrix α α ℝ ↦ sftEvalZero A (w ᵥ* B) :=
     (LinearMap.continuous_of_finiteDimensional (sftEvalZero A)).comp

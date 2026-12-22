@@ -31,7 +31,7 @@ namespace TauCeti.RuelleOperatorExamples
 is an eigenfunction of the Ruelle operator, with eigenvalue `∑ i, exp (p i)`. -/
 theorem ruelleOperator_fullShift_one {α : Type*} [TopologicalSpace α] [DiscreteTopology α]
     [Fintype α] (p : α → ℝ) :
-    ruelleOperator (A := fun _ _ ↦ true) (sftEvalZero _ p) 1 = (∑ i, exp (p i)) • 1 := by
+    ruelleOperator (fun _ _ ↦ true) (sftEvalZero _ p) 1 = (∑ i, exp (p i)) • 1 := by
   ext x
   simp [ruelleOperator_apply]
 
@@ -39,7 +39,7 @@ theorem ruelleOperator_fullShift_one {α : Type*} [TopologicalSpace α] [Discret
 constant `(∑ i, exp (p i)) ^ n`. -/
 theorem ruelleOperator_fullShift_pow_one {α : Type*} [TopologicalSpace α] [DiscreteTopology α]
     [Fintype α] (p : α → ℝ) (n : ℕ) :
-    (ruelleOperator (A := fun _ _ ↦ true) (sftEvalZero _ p) ^ n) 1 =
+    (ruelleOperator (fun _ _ ↦ true) (sftEvalZero _ p) ^ n) 1 =
       (∑ i, exp (p i)) ^ n • 1 := by
   induction n with
   | zero => simp
@@ -71,14 +71,14 @@ theorem isPrimitive_sftWeightMatrix_goldenMean :
 /-- On the golden-mean shift with zero potential, `x ↦ u (x 0)` with `u = (φ, 1)` is an
 eigenfunction of the Ruelle operator, with eigenvalue the golden ratio. -/
 theorem ruelleOperator_goldenMean :
-    ruelleOperator (A := goldenMean) 0 (sftEvalZero _ ![φ, 1]) = φ • sftEvalZero _ ![φ, 1] := by
+    ruelleOperator goldenMean 0 (sftEvalZero _ ![φ, 1]) = φ • sftEvalZero _ ![φ, 1] := by
   rw [ruelleOperator_sftEvalZero (p := 0) (fun _ ↦ rfl), vecMul_sftWeightMatrix_goldenMean,
     map_smul]
 
 /-- On the golden-mean shift with zero potential, the normalized iterates of the Ruelle operator
 applied to `x ↦ w (x 0)` converge uniformly to a multiple of the eigenfunction. -/
 theorem tendsto_inv_pow_smul_ruelleOperator_pow_goldenMean (w : Fin 2 → ℝ) :
-    Tendsto (fun n : ℕ ↦ (φ ^ n)⁻¹ • (ruelleOperator (A := goldenMean) 0 ^ n) (sftEvalZero _ w))
+    Tendsto (fun n : ℕ ↦ (φ ^ n)⁻¹ • (ruelleOperator goldenMean 0 ^ n) (sftEvalZero _ w))
       atTop (𝓝 (((φ * w 0 + w 1) / (φ ^ 2 + 1)) • sftEvalZero _ ![φ, 1])) := by
   have hpos (i : Fin 2) : 0 < (![φ, 1] : Fin 2 → ℝ) i := by
     fin_cases i
