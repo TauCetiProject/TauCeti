@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Operator
-public import Mathlib.LinearAlgebra.Projection
+public import TauCeti.LinearAlgebra.Projection.SplittingEquiv
 
 /-!
 # The normal Cauchy–Riemann operator on a complement of the generalized tangent bundle
@@ -23,15 +23,14 @@ For a family of real subspaces `W x` with `u*TN = T_u ⊕ W` in every fibre, the
 restricts to isomorphisms `W x ≃ N_u(x)`
 (`TauCeti.complementEquivGeneralizedNormal`), and under these `π_W ∘ D_u` corresponds to `D_u^N`
 (`TauCeti.generalizedNormalCauchyRiemannOperator_complementEquivGeneralizedNormal`). Therefore, for
-two complements `W` and `W'`, the isomorphism `ψ = π_{W'}|_W : W ≃ W'`
-(`TauCeti.generalizedTangentComplementEquiv`) carries one operator to the other,
-`π_{W'} ∘ D_u ∘ ψ = ψ ∘ π_W ∘ D_u`
-(`TauCeti.generalizedTangentComplementOperator_complementEquiv`).
+two complements `W` and `W'`, the isomorphism `ψ = π_{W'}|_W : W ≃ W'` (`Submodule.equivOfIsCompl`)
+carries one operator to the other, `π_{W'} ∘ D_u ∘ ψ = ψ ∘ π_W ∘ D_u`
+(`TauCeti.generalizedTangentComplementOperator_equivOfIsCompl`).
 
 No regularity of the family `W` is needed for the first comparison, only that of the section. For
 the second, `ψ ξ` has to be `C¹` as well, which holds when the projections onto `W'` form a `C¹`
-family (`TauCeti.contMDiffAt_generalizedTangentComplementEquiv`). When `W` is invariant under `J`,
-the isomorphism `W ≃ N_u` is complex linear
+family (`TauCeti.contMDiffAt_equivOfIsCompl_generalizedTangentSpace`). When `W` is invariant
+under `J`, the isomorphism `W ≃ N_u` is complex linear
 (`TauCeti.complementEquivGeneralizedNormal_apply_complexStructure`). No metric is used: an
 orthogonal complement is one example of `W`.
 
@@ -39,7 +38,6 @@ orthogonal complement is one example of `W`.
 
 * `TauCeti.generalizedTangentComplementOperator`: the operator `π_W ∘ D_u` on sections of `W`.
 * `TauCeti.complementEquivGeneralizedNormal`: the isomorphism `W x ≃ N_u(x)`.
-* `TauCeti.generalizedTangentComplementEquiv`: the isomorphism `π_{W'}|_W : W x ≃ W' x`.
 
 ## Main results
 
@@ -47,7 +45,7 @@ orthogonal complement is one example of `W`.
   `D_u^N` corresponds to `π_W ∘ D_u`.
 * `TauCeti.generalizedNormalCauchyRiemannOperator_eq_zero_iff_complementOperator`: the two
   operators have corresponding kernels.
-* `TauCeti.generalizedTangentComplementOperator_complementEquiv`: independence of the complement.
+* `TauCeti.generalizedTangentComplementOperator_equivOfIsCompl`: independence of the complement.
 
 ## References
 
@@ -79,27 +77,6 @@ local notation "V" => ((u : S → N) *ᵖ (TangentSpace I))
 variable {W W' : Π x : S, Submodule ℝ (TangentSpace I (u x))}
   (hW : ∀ x, IsCompl (generalizedTangentSpace I u x) (W x))
   (hW' : ∀ x, IsCompl (generalizedTangentSpace I u x) (W' x))
-
-/-! ### Two complements -/
-
-/-- The isomorphism `ψ = π_{W'}|_W : W x ≃ W' x` between two complements of the generalized tangent
-space, the restriction to `W x` of the projection onto `W' x` along `T_u(x)`. -/
-def generalizedTangentComplementEquiv (x : S) : W x ≃ₗ[ℝ] W' x :=
-  (Submodule.quotientEquivOfIsCompl _ _ (hW x)).symm.trans
-    (Submodule.quotientEquivOfIsCompl _ _ (hW' x))
-
-theorem generalizedTangentComplementEquiv_apply (x : S) (w : W x) :
-    generalizedTangentComplementEquiv hW hW' x w =
-      (W' x).projectionOnto (generalizedTangentSpace I u x) (hW' x).symm w :=
-  (rfl)
-
-/-- A vector `w` of `W x` and its image `ψ w` in `W' x` have the same class modulo `T_u(x)`. -/
-@[simp]
-theorem mk_generalizedTangentComplementEquiv (x : S) (w : W x) :
-    (Submodule.Quotient.mk (generalizedTangentComplementEquiv hW hW' x w : TangentSpace I (u x)) :
-      TangentSpace I (u x) ⧸ generalizedTangentSpace I u x) =
-      Submodule.Quotient.mk (w : TangentSpace I (u x)) :=
-  Submodule.mk_quotientEquivOfIsCompl_apply (hW' x) _
 
 /-! ### The operator on a complement -/
 
@@ -134,9 +111,9 @@ theorem mk_generalizedTangentComplementOperator (ξ : Π x, W x) (x : S)
   Submodule.mk_quotientEquivOfIsCompl_apply (hW x) (Submodule.Quotient.mk _)
 
 /-- If the projections `π'` onto `W'` along `T_u` form a family that is `C¹` at `x`, then
-`ψ = π_{W'}|_W` sends sections of `W` that are `C¹` at `x` to sections of `W'` that are `C¹` at
-`x`. -/
-theorem contMDiffAt_generalizedTangentComplementEquiv {ξ : Π x, W x} {x : S}
+`ψ = π_{W'}|_W` (`Submodule.equivOfIsCompl`) sends sections of `W` that are `C¹` at `x` to sections
+of `W'` that are `C¹` at `x`. -/
+theorem contMDiffAt_equivOfIsCompl_generalizedTangentSpace {ξ : Π x, W x} {x : S}
     {π' : Π y, V y →L[ℝ] V y}
     (hπ' : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E →L[ℝ] E)) 1
       (fun y ↦ TotalSpace.mk' (E →L[ℝ] E) (E := fun y ↦ V y →L[ℝ] V y) y (π' y)) x)
@@ -146,9 +123,11 @@ theorem contMDiffAt_generalizedTangentComplementEquiv {ξ : Π x, W x} {x : S}
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y : TangentSpace I (u y))) x) :
     ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E (E := V) y
-        (generalizedTangentComplementEquiv hW hW' y (ξ y) : TangentSpace I (u y))) x :=
+        (Submodule.equivOfIsCompl (W y) (W' y) (generalizedTangentSpace I u y) (hW y).symm
+          (hW' y).symm (ξ y) : TangentSpace I (u y))) x :=
   (hπ'.clm_bundle_apply hξ).congr_of_eventuallyEq (.of_forall fun y ↦
-    congrArg (TotalSpace.mk' E (E := V) y) (hπW' y (ξ y : TangentSpace I (u y))).symm)
+    congrArg (TotalSpace.mk' E (E := V) y) (by
+      rw [hπW', Submodule.projection_apply, Submodule.equivOfIsCompl_apply]))
 
 /-! ### Comparison with the normal operator -/
 
@@ -184,16 +163,17 @@ theorem fiberEquiv_complementEquivGeneralizedNormal (x : S) (w : W x) :
   ((K).fiberEquiv x).apply_symm_apply _
 
 /-- The isomorphisms of two complements with `N_u` differ by `ψ = π_{W'}|_W`. -/
-@[simp]
-theorem complementEquivGeneralizedNormal_complementEquiv (x : S) (w : W x) :
-    complementEquivGeneralizedNormal hW' hJu hne x (generalizedTangentComplementEquiv hW hW' x w) =
+theorem complementEquivGeneralizedNormal_equivOfIsCompl (x : S) (w : W x) :
+    complementEquivGeneralizedNormal hW' hJu hne x
+        (Submodule.equivOfIsCompl (W x) (W' x) (generalizedTangentSpace I u x) (hW x).symm
+          (hW' x).symm w) =
       complementEquivGeneralizedNormal hW hJu hne x w := by
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
   apply ((K).fiberEquiv x).injective
-  rw [fiberEquiv_complementEquivGeneralizedNormal, fiberEquiv_complementEquivGeneralizedNormal,
-    mk_generalizedTangentComplementEquiv]
+  rw [fiberEquiv_complementEquivGeneralizedNormal, fiberEquiv_complementEquivGeneralizedNormal]
+  exact (Submodule.Quotient.eq _).2 (Submodule.equivOfIsCompl_apply_sub_mem _ _ _ _ _ w)
 
 /-- On a complement `W` of `T_u` invariant under `J`, the isomorphism `W ≃ N_u` is complex linear:
 it sends `J w` to `i • [w]`. -/
@@ -266,25 +246,27 @@ include hJu hne in
 tangent bundle `T_u` in `u*TN` and `ψ = π_{W'}|_W : W ≃ W'`. Then
 `π_{W'} (D_u (ψ ξ)) = ψ (π_W (D_u ξ))` at `x`, for every section `ξ` of `W` such that `ξ` and `ψ ξ`
 are `C¹` near `x`. -/
-theorem generalizedTangentComplementOperator_complementEquiv {ξ : Π x, W x} {x : S}
+theorem generalizedTangentComplementOperator_equivOfIsCompl {ξ : Π x, W x} {x : S}
     (hξ : ∀ᶠ y in 𝓝 x, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y : TangentSpace I (u y))) y)
     (hψξ : ∀ᶠ y in 𝓝 x, ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) 1
       (fun y ↦ TotalSpace.mk' E (E := V) y
-        (generalizedTangentComplementEquiv hW hW' y (ξ y) : TangentSpace I (u y))) y)
+        (Submodule.equivOfIsCompl (W y) (W' y) (generalizedTangentSpace I u y) (hW y).symm
+          (hW' y).symm (ξ y) : TangentSpace I (u y))) y)
     (v : TangentSpace 𝓘(ℝ, ℂ) x) :
     generalizedTangentComplementOperator hW' J
-        (fun y ↦ generalizedTangentComplementEquiv hW hW' y (ξ y)) x v =
-      generalizedTangentComplementEquiv hW hW' x
-        (generalizedTangentComplementOperator hW J ξ x v) := by
+        (fun y ↦ Submodule.equivOfIsCompl (W y) (W' y) (generalizedTangentSpace I u y) (hW y).symm
+          (hW' y).symm (ξ y)) x v =
+      Submodule.equivOfIsCompl (W x) (W' x) (generalizedTangentSpace I u x) (hW x).symm
+        (hW' x).symm (generalizedTangentComplementOperator hW J ξ x v) := by
   let := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
   let := (generalizedNormalPrebundle hJu hne).toFiberBundle
   let := (generalizedNormalPrebundle hJu hne).toVectorBundle
   -- Both sides correspond to `D_u^N [ξ]` under `W' ≃ N_u`.
   apply (complementEquivGeneralizedNormal hW' hJu hne x).injective
   rw [← generalizedNormalCauchyRiemannOperator_complementEquivGeneralizedNormal hW' hJu hne hψξ,
-    complementEquivGeneralizedNormal_complementEquiv,
+    complementEquivGeneralizedNormal_equivOfIsCompl hW hW',
     ← generalizedNormalCauchyRiemannOperator_complementEquivGeneralizedNormal hW hJu hne hξ]
-  simp only [complementEquivGeneralizedNormal_complementEquiv]
+  simp only [complementEquivGeneralizedNormal_equivOfIsCompl hW hW']
 
 end TauCeti
