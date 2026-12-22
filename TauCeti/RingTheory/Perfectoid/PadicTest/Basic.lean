@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.TestRing
 
 import Mathlib.Algebra.Regular.Pi
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.RingTheory.AdicCompletion.Principal
 
 /-!
@@ -92,22 +93,12 @@ theorem not_isUnit_p : ¬IsUnit (p : V) :=
 /-- `p` is not a unit in a cell, as a `Fact`. -/
 instance fact_not_isUnit_p : Fact ¬IsUnit (p : V) := ⟨not_isUnit_p⟩
 
-/-- A cell at `p` has characteristic zero: in characteristic `p` the image of `p` would be zero,
-and in a prime characteristic `q ≠ p` it would be a unit. -/
-theorem charZero {p : ℕ} [Fact p.Prime] {V : Type*} [CommRing V] [IsCell p V] : CharZero V := by
+/-- A cell at `p` has characteristic zero, by `TauCeti.charZero_of_natCast_ne_zero_of_not_isUnit`:
+it is a domain in which the image of `p` is neither zero nor a unit. -/
+theorem charZero {p : ℕ} [Fact p.Prime] {V : Type*} [CommRing V] [IsCell p V] : CharZero V :=
   have : IsDomain V := IsCell.toIsDomain (p := p)
-  obtain ⟨q, hq⟩ := CharP.exists V
-  rcases CharP.char_is_prime_or_zero V q with hprime | rfl
-  · exfalso
-    by_cases hpq : p = q
-    · subst hpq
-      exact IsCell.p_ne_zero (p := p) (CharP.cast_eq_zero V p)
-    · have hu : IsUnit (p : ZMod q) := (ZMod.isUnit_iff_coprime p q).mpr
-        ((Nat.coprime_primes Fact.out hprime).mpr hpq)
-      have h := hu.map (ZMod.castHom (dvd_refl q) V)
-      rw [map_natCast] at h
-      exact IsCell.not_isUnit_p (p := p) h
-  · exact CharP.charP_to_charZero V
+  charZero_of_natCast_ne_zero_of_not_isUnit (IsCell.p_ne_zero (p := p))
+    (IsCell.not_isUnit_p (p := p))
 
 /-- A cell is integral perfectoid: it is a domain, absolutely integrally closed and
 `p`-adically complete, so
