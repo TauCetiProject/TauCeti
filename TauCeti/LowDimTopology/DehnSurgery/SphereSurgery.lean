@@ -292,13 +292,6 @@ private theorem mem_originalFraming_exterior_of_conjDisc {X : Type*} (Φ : Solid
   (Set.ext_iff.mp ((congrArg sphereExterior (conjDiscFraming_eq Φ)).trans
     (sphereExterior_comp_conjDiscTube Φ)) x).mp hx
 
--- Convert knot-exterior membership to the same point of the framed-sphere exterior once;
--- the second stage, above, removes the reflected disc parametrization.
-private theorem mem_sphereExterior_of_mem_knotExterior {X : Type*} (Φ : SolidTorus → X)
-    {x : X} (hx : x ∈ knotExterior (Φ := Φ)) :
-    x ∈ sphereExterior (solidTorusFramedSphere Φ) :=
-  (Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere (Φ := Φ)) x).mpr hx
-
 namespace SphereSurgery
 
 variable {X : Type} [TopologicalSpace X] [T2Space X]
@@ -399,9 +392,11 @@ theorem reparametrizeConjDiscToDehnFilling_exteriorEmbedding
     (S.reparametrizeConjDiscToDehnFilling h).exteriorEmbedding x =
       S.exteriorEmbedding ⟨x, by
         exact mem_originalFraming_exterior_of_conjDisc Φ
-          (mem_sphereExterior_of_mem_knotExterior (Φ ∘ SolidTorus.conjDisc) x.property)⟩ := by
+          ((Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere
+            (Φ := Φ ∘ SolidTorus.conjDisc)) (x : X)).mpr x.property)⟩ := by
   let x' : sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) :=
-    ⟨x, mem_sphereExterior_of_mem_knotExterior (Φ ∘ SolidTorus.conjDisc) x.property⟩
+    ⟨x, (Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere
+      (Φ := Φ ∘ SolidTorus.conjDisc)) (x : X)).mpr x.property⟩
   calc
     (S.reparametrizeConjDiscToDehnFilling h).exteriorEmbedding x =
         (conjDiscSurgery h S).exteriorEmbedding x' :=
