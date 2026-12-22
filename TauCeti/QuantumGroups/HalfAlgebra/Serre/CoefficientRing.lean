@@ -213,7 +213,8 @@ theorem ringHom_ext {A : Type*} [Ring A] {f g : SerreCoefficientRing →+* A}
   rw [coe_parameter] at h
   exact Polynomial.ringHom_ext' (RingHom.ext_int _ _) h
 
-private theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
+/-- The difference of a positive power of the parameter and its inverse is a unit. -/
+theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
     IsUnit ((↑(parameter ^ n) : SerreCoefficientRing) - ↑((parameter ^ n)⁻¹)) := by
   have h : (↑(parameter ^ n) : SerreCoefficientRing) *
       (↑(parameter ^ n) - ↑((parameter ^ n)⁻¹)) =
@@ -225,6 +226,32 @@ private theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
   refine isUnit_of_mul_isUnit_right (x := (↑(parameter ^ n) : SerreCoefficientRing)) ?_
   rw [h]
   exact isUnit_parameter_pow_sub_one (Nat.add_pos_left hn n)
+
+section AlgebraMap
+
+variable {K : Type*} [Field K] [Algebra SerreCoefficientRing K]
+
+/-- The algebra map to a field commutes with integer powers of the parameter. -/
+theorem algebraMap_parameter_zpow (n : ℤ) :
+    algebraMap SerreCoefficientRing K ((parameter ^ n : SerreCoefficientRingˣ)) =
+      algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ n := calc
+  _ = ((Units.map (algebraMap SerreCoefficientRing K : SerreCoefficientRing →* K)
+        parameter ^ n : Kˣ) : K) := by
+    simp only [← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+  _ = _ := by simp only [Units.val_zpow_eq_zpow_val, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- The algebra map to a field sends the inverse of `vⁿ - v⁻ⁿ` to the inverse of its image. -/
+theorem algebraMap_inv_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
+    algebraMap SerreCoefficientRing K
+        ((isUnit_parameter_pow_sub_inv hn).unit⁻¹ : SerreCoefficientRingˣ) =
+      (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ n -
+        (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ n)⁻¹)⁻¹ := by
+  have h := algebraMap_parameter_zpow (K := K) n
+  have h' := algebraMap_parameter_zpow (K := K) (-n)
+  simp only [zpow_neg, zpow_natCast] at h h'
+  rw [map_units_inv, IsUnit.unit_spec, map_sub, h, h']
+
+end AlgebraMap
 
 /-- The symmetric quantum factorial at any positive power of the parameter is a unit. -/
 theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : ℕ) :
