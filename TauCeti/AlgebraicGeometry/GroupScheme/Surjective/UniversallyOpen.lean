@@ -67,8 +67,8 @@ theorem surjective_of_universallyOpen {k : Type u} [Field k]
   have hsq : IsPullback fK (pullback.fst G.X.hom s) (pullback.fst H.X.hom s) f.left :=
     Over.isPullback_pullback_map_left s f
   have hopen : IsOpenMap fK := UniversallyOpen.universally_isOpenMap (f := f.left) _ _ _ hsq
-  -- The target of `φK` is `(Over.pullback s).obj H.X`, by definition of `Functor.mapGrp` and
-  -- `Over.pullback_obj`; the next instance is stated for its structure morphism.
+  -- The target of `φK` is `(Over.pullback s).mapGrp.obj H`, whose underlying scheme is
+  -- `pullback H.X.hom s` by definition; it is connected because `H` is geometrically connected.
   have : ConnectedSpace ((Over.pullback s).mapGrp.obj H).X.left :=
     GeometricallyConnected.geometrically_connectedSpace (f := H.X.hom) s _ _
       (IsPullback.of_hasPullback H.X.hom s)
