@@ -224,7 +224,8 @@ theorem comp_grassmannianClassifyingHom {Q' : FiniteLocallyFreeSheaf T'}
     h ≫ q.grassmannianClassifyingHom hk = q'.grassmannianClassifyingHom hk' := by
   subst hg
   replace he : (Modules.pullbackComp h g).inv.app E ≫ (Modules.pullback h).map q ≫ e.hom = q' := by
-    simpa [Modules.pullbackCongr] using he
+    simpa only [Modules.pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app, Category.id_comp]
+      using he
   -- Compare both sides over affine opens `V' ≤ h⁻¹ V` and `V ≤ g⁻¹ W`, as points of the
   -- Grassmannian scheme of `Γ(E, W)` over `Γ(T', V')`.
   refine Scheme.hom_ext_of_isOpenCover_fromSpec (.mk <| (iSup_range' (fun V ↦ V) _).symm.trans
