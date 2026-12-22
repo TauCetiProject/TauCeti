@@ -455,7 +455,7 @@ theorem periodHom_eq_zero_of_mem_exactForms {φ : SmoothForm I M ℝ 1}
   rw [exactForms_succ, LinearMap.mem_range] at hφ
   obtain ⟨ψ, rfl⟩ := hφ
   refine AddMonoidHom.ext fun γ ↦ ?_
-  rw [periodHom_apply, AddMonoidHom.zero_apply, mextDerivₗ_apply,
+  rw [periodHom_apply, zero_apply, mextDerivₗ_apply,
     pathClassIntegral_mextDeriv (ψ.isSmoothForm.of_le (by simp)), sub_self]
 
 /-- **Periods detect exactness.** A closed smooth real `1`-form on a connected manifold is exact
@@ -470,7 +470,7 @@ theorem mem_exactForms_one_iff_periodHom_eq_zero [PreconnectedSpace M]
   let γ : Path x₀ x₀ := ⟨⟨fun t ↦ c t, hc.continuous.comp continuous_subtypeVal⟩, hc₀, hc₁⟩
   rw [← periodHom_ofMul_eq_pathIntegral (φ.isSmoothForm.of_le (by simp))
     ((mem_closedForms I φ).mp hφ) (hc.of_le (by simp)) (γ := γ) fun _ ↦ rfl, h,
-    AddMonoidHom.zero_apply]
+    zero_apply]
 
 /-- **Exactness of pullbacks.** The pullback of a closed smooth real `1`-form `θ` along a smooth
 map `f` from a connected manifold is exact exactly when the periods of `θ` vanish on the image of

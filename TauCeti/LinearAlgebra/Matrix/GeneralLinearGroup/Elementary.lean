@@ -54,6 +54,8 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
   `n ↪ m` of index types.
 * `Matrix.upperBlockGL`, `Matrix.lowerBlockGL`: the block unipotent matrices
   `fromBlocks 1 X 0 1` and `fromBlocks 1 0 Y 1`.
+* `Matrix.upperBlockGLHom`: the homomorphism `X ↦ fromBlocks 1 X 0 1` from the additive group of
+  `m × k` matrices, written multiplicatively, to `GL (m ⊕ k) A`.
 * `Matrix.GeneralLinearGroup.toBlocks₁₁GL`: the invertible upper-left block of a block matrix in
   `GL (m ⊕ k) A` whose lower-left block is `0` and lower-right block is `1`.
 
@@ -608,6 +610,24 @@ theorem lowerBlockGL_zero : lowerBlockGL (0 : Matrix k m A) = 1 :=
 theorem upperBlockGL_add (X Y : Matrix m k A) :
     upperBlockGL (X + Y) = upperBlockGL X * upperBlockGL Y :=
   Units.ext (by simp [fromBlocks_multiply, add_comm])
+
+/-- The upper block unipotent matrices `fromBlocks 1 X 0 1` as a homomorphism from the additive
+group of `m × k` matrices, written multiplicatively, to `GL (m ⊕ k) A`. -/
+def upperBlockGLHom : Multiplicative (Matrix m k A) →* GL (m ⊕ k) A where
+  toFun X := upperBlockGL X.toAdd
+  map_one' := upperBlockGL_zero
+  map_mul' X Y := upperBlockGL_add X.toAdd Y.toAdd
+
+@[simp]
+theorem upperBlockGLHom_apply (X : Multiplicative (Matrix m k A)) :
+    upperBlockGLHom X = upperBlockGL X.toAdd :=
+  (rfl)
+
+/-- The upper block unipotent matrix `fromBlocks 1 X 0 1` determines `X`. -/
+theorem upperBlockGLHom_injective :
+    Function.Injective (upperBlockGLHom : Multiplicative (Matrix m k A) →* GL (m ⊕ k) A) :=
+  fun X Y h ↦ by
+    simpa using congrArg (fun g : GL (m ⊕ k) A ↦ (g : Matrix (m ⊕ k) (m ⊕ k) A).toBlocks₁₂) h
 
 /-- Lower block unipotent matrices multiply by adding their blocks. -/
 @[simp]

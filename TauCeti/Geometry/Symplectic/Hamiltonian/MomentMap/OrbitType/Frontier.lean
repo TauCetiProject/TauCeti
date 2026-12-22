@@ -17,7 +17,6 @@ import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
 import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
 import TauCeti.Topology.Algebra.ConstMulAction.Prod
-import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -529,15 +528,12 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isLocal
   -- Read `𝔤*` with its module topology, through the coordinates `λ ↦ (λ (b i))ᵢ`.
   let _ : TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
   have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
-  let c := ModuleTopology.equivFunHomeomorph b.dualBasis
-  have hc : (fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer (ν : E →ₗ[ℝ] ℝ) ↦
-      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ) o (b i)) =
-        c ∘ (Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ) :=
-    funext fun o ↦ funext fun i ↦ by simp [c, ModuleTopology.equivFunHomeomorph_apply]
-  rw [hc] at hO
+  have hc := Module.Dual.equivFunHomeomorph_dualBasis_comp_orbitMap_coadjointRepresentation b
+    (ν : E →ₗ[ℝ] ℝ)
+  rw [← hc] at hO
   exact exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding hf hfK hσK hμ
     hσc hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK b
-    (hc ▸ (Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff c _).2 hO)
+    (hc ▸ (Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff _ _).2 hO)
 
 include hf hfK hσK hμ in
 /-- **The frontier condition near an orbit of a proper Hamiltonian action, at a coadjoint-fixed
@@ -574,13 +570,6 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
         x ∈ closure {y | μ y = (ν : E →ₗ[ℝ] ℝ) ∧
           ∃ g : G, stabilizer G y = (stabilizer G x₀).map (MulAut.conj g).toMonoidHom} := by
   -- The coadjoint orbit of `ν` is the point `ν`, and its orbit map is trivially an embedding.
-  have hO (α : Module.Dual ℝ (GroupLieAlgebra I G)) :
-      α ∈ Set.range ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ)) ↔
-        α = (ν : E →ₗ[ℝ] ℝ) := by
-    refine ⟨fun ⟨o, ho⟩ ↦ ?_, fun h ↦
-      ⟨((1 : G) : G ⧸ _), (Representation.orbitMap_mk _ _ 1).trans ((hν 1).trans h.symm)⟩⟩
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective o
-    exact ho.symm.trans ((Representation.orbitMap_mk _ _ g).trans (hν g))
   have : Subsingleton (G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer (ν : E →ₗ[ℝ] ℝ)) :=
     Module.Dual.subsingleton_quotient_stabilizer_coadjointRepresentation_of_mem_invariants
       ((Representation.mem_invariants _ _).2 hν)
@@ -588,8 +577,12 @@ theorem exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj
     exists_isOpen_forall_mem_closure_setOf_stabilizer_eq_map_conj_of_isEmbedding hf hfK hσK hμ
       hσc hσ hμM hnd hνp hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
       (Module.finBasis ℝ (GroupLieAlgebra I G)) (.of_subsingleton _)
-  refine ⟨U, hU, hpU, hUG, fun x₀ hx₀ hx₀ν x hx hxν hxp ↦ ?_⟩
-  simpa only [hO] using hUcl x₀ hx₀ ((hO _).2 hx₀ν) x hx ((hO _).2 hxν) hxp
+  rw [Representation.range_orbitMap_eq_singleton_of_forall hν] at hUcl
+  -- The singleton `{ν}` lives in `Module.Dual`, through another `Semiring ℝ` instance path than
+  -- `μ x`, so `simp` does not rewrite `μ x ∈ {ν}`; apply `Set.mem_singleton_iff` directly.
+  refine ⟨U, hU, hpU, hUG, fun x₀ hx₀ h₀ x hx hxp hg ↦ closure_mono ?_
+    (hUcl x₀ hx₀ (Set.mem_singleton_iff.2 h₀) x hx (Set.mem_singleton_iff.2 hxp) hg)⟩
+  exact fun y ⟨hy, hy'⟩ ↦ ⟨Set.mem_singleton_iff.1 hy, hy'⟩
 
 end Manifold
 

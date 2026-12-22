@@ -127,6 +127,28 @@ theorem Matrix.semiconjBy_aeval_map_charpoly_units_conj {R S n : Type*} [CommRin
   refine (aeval_mul_eq_mul_aeval ?_ _).symm
   simp [← Matrix.map_mul, Matrix.mul_assoc]
 
+namespace Matrix
+
+/-- The characteristic polynomial of an invertible matrix has nonzero constant term. -/
+theorem not_X_dvd_charpoly_of_isUnit {K n : Type*} [CommRing K] [Nontrivial K]
+    [Fintype n] [DecidableEq n]
+    {B : Matrix n n K} (hB : IsUnit B) :
+    ¬ (X : K[X]) ∣ B.charpoly := by
+  rw [X_dvd_iff]; intro h0
+  have hdet := Matrix.det_eq_sign_charpoly_coeff B
+  rw [h0, mul_zero] at hdet
+  exact ((isUnit_iff_isUnit_det B).mp hB).ne_zero hdet
+
+/-- Over a field, `B` is invertible iff `X` does not divide `B.charpoly`. -/
+theorem isUnit_iff_not_X_dvd_charpoly {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+    (B : Matrix n n K) : IsUnit B ↔ ¬ (X : K[X]) ∣ B.charpoly := by
+  refine ⟨not_X_dvd_charpoly_of_isUnit, fun h ↦ ?_⟩
+  rw [isUnit_iff_isUnit_det, det_eq_sign_charpoly_coeff]
+  rw [X_dvd_iff] at h
+  exact (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) h).isUnit
+
+end Matrix
+
 /-- Conjugating a matrix conjugates its characteristic matrix by the same constant matrices. -/
 theorem Matrix.charmatrix_units_conj {n R : Type*} [CommRing R] [Fintype n] [DecidableEq n]
     (G : (Matrix n n R)ˣ) (M : Matrix n n R) :

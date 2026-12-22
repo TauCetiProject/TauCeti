@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Unfolding
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
+import TauCeti.MeasureTheory.Integral.Average
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 
 /-!
@@ -34,7 +35,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Function
-open scoped Convolution
+open scoped Convolution ENNReal
 
 namespace TauCeti
 
@@ -174,6 +175,39 @@ theorem haarShiftGeneration_eq_haarShiftTerm_floor {k : ℝ → ℝ} (hks : supp
     have he : ⌊x - a⌋ = n := Int.floor_eq_iff.mpr ⟨by linarith [hx.1], by linarith [hx.2]⟩
     exact hn he.symm
   simp [haarShiftTerm_def, hk0]
+
+omit [CompleteSpace X] in
+/-- A bounded generator on the unit cell sends each Haar coefficient to a value bounded by
+the global `Lᵖ` seminorm of the input, uniformly in the offset and spatial point. -/
+theorem eNorm_haarShiftGeneration_le {k : ℝ → ℝ} {M : ℝ}
+    (hM : ∀ t, ‖k t‖ ≤ M) (hks : support k ⊆ Ico 0 1) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) {f : ℝ → X} (hf : AEStronglyMeasurable f volume) (a x : ℝ) :
+    ‖haarShiftGeneration k f a x‖ₑ ≤ ENNReal.ofReal M * eLpNorm f p volume := by
+  rw [haarShiftGeneration_eq_haarShiftTerm_floor hks, haarShiftTerm_def, eNorm_smul]
+  refine mul_le_mul' ?_ ?_
+  · simpa only [Real.eNorm_eq_ofReal_abs, Real.norm_eq_abs] using
+      ENNReal.ofReal_le_ofReal (hM (x - (a + ⌊x - a⌋)))
+  set b := a + (⌊x - a⌋ : ℝ)
+  have heq : (∫ y, haarStep (y - b) • f y) =
+      ⨍ y in Ico b (b + 1), haarStep (y - b) • f y := by
+    rw [setAverage_eq, Real.volume_real_Ico]
+    norm_num only [add_sub_cancel_left, max_eq_left (by norm_num : (0 : ℝ) ≤ 1),
+      inv_one, one_smul]
+    symm
+    apply setIntegral_eq_integral_of_forall_compl_eq_zero
+    intro y hy
+    rw [haarStep_eq_zero_of_notMem_Ico (by simp only [mem_Ico] at *; grind), zero_smul]
+  rw [heq]
+  have hb := enorm_setAverage_le (f := fun y ↦ haarStep (y - b) • f y)
+    (mu := volume) (s := Ico b (b + 1)) hp
+  simp only [Real.volume_Ico, add_sub_cancel_left, ENNReal.ofReal_one,
+    ENNReal.one_rpow, one_mul] at hb
+  refine hb.trans ((eLpNorm_mono_ae
+    ((measurable_haarStep.comp (measurable_id.sub_const b)).aestronglyMeasurable.smul
+      hf.restrict) (.of_forall fun y ↦ ?_)).trans
+    (eLpNorm_restrict_le f p volume _))
+  simp only [Pi.smul_apply', Function.comp_apply, id_eq, norm_smul, haarStep_apply]
+  split_ifs <;> simp
 
 omit [CompleteSpace X] in
 /-- Changing the input on a null set leaves every translated Haar-shift generation unchanged.

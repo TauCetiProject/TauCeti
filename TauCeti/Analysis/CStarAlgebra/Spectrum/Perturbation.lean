@@ -26,7 +26,7 @@ open scoped Pointwise
 public theorem Units.exists_mem_spectrum_norm_eq_inv_norm_inv
     {A : Type*} [CStarAlgebra A] [Nontrivial A] (u : Aˣ) [IsStarNormal (u : A)] :
     ∃ z ∈ spectrum ℂ (u : A), ‖z‖ = ‖(↑u⁻¹ : A)‖⁻¹ := by
-  obtain ⟨w, hw, hwNorm⟩ := spectrum.exists_eNorm_eq_spectralRadius (↑u⁻¹ : A)
+  obtain ⟨w, hw, hwNorm⟩ := exists_eNorm_spectrum_eq_spectralRadius (↑u⁻¹ : A)
   rw [IsStarNormal.spectralRadius_eq_nnNorm, eNorm_eq_nnNorm, ENNReal.coe_inj] at hwNorm
   have hnorm : ‖w‖ = ‖(↑u⁻¹ : A)‖ := by
     rw [← coe_nnNorm w, ← coe_nnNorm (↑u⁻¹ : A), hwNorm]
