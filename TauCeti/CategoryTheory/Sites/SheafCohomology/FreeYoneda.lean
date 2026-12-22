@@ -197,7 +197,6 @@ def uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor :
 
 /-- The isomorphism `uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor` is compatible with the
 identifications of morphisms out of the free sheaves with sections. -/
-@[simp]
 lemma uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp {U : C}
     {F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}}
     (f : (freeYonedaSheafFunctor J).obj U ⟶ F) :
@@ -210,12 +209,25 @@ lemma uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp {
           (uliftYonedaIsoYoneda.{v}.hom.app U)) := by
     simp only [uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor, Functor.isoWhiskerRight_hom,
       Functor.whiskerRight_app, Functor.comp_map]
+    -- the sides now differ only in whether the free sheaves are written as values of the functors
+    rfl
   rw [uliftFreeYonedaSheafSectionsEquiv_apply, freeYonedaSheafSectionsEquiv_apply, h]
   -- expose the two free sheaves as sheafified free presheaves, the form in which the adjunctions
   -- are natural
   dsimp only [freeYonedaSheafFunctor, uliftFreeYonedaSheafFunctor, Functor.comp_obj] at f ⊢
   rw [Adjunction.homEquiv_naturality_left, Adjunction.homEquiv_naturality_left,
     uliftYonedaEquiv_uliftYonedaIsoYoneda_hom_app_comp]
+
+/-- Under the identification with sections, the isomorphism
+`uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor` at `U` is the canonical section of the free
+sheaf on `U`, the one given by the identity. -/
+@[simp]
+lemma uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app (U : C) :
+    uliftFreeYonedaSheafSectionsEquiv.{v} J U _
+        ((uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor J).hom.app U) =
+      freeYonedaSheafSectionsEquiv J U _ (𝟙 _) := by
+  simpa only [Category.comp_id] using
+    uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp J (𝟙 _)
 
 /-- The free abelian sheaf on an object `U` covered by the empty sieve is zero. -/
 lemma isZero_freeYonedaSheaf_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :
