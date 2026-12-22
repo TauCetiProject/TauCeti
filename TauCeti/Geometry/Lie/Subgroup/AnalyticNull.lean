@@ -23,13 +23,13 @@ argument to choose a small correction outside the exceptional set.
 
 public section
 
-open TauCeti
+open Subgroup
 open Set Filter Topology Metric NormedSpace MeasureTheory MvPolynomial
 open scoped Matrix.Norms.Operator
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-namespace Subgroup
+namespace TauCeti
 
 variable {k : ℕ} {G ι : Type*}
 
@@ -41,7 +41,7 @@ variable [Group G] [TopologicalSpace G]
 include hρ in
 /-- Almost every left translation along a linear family of tangent vectors
 keeps a point outside an algebraic set. -/
-theorem ae_mul_notMem_algebraic (hN : IsClosed (N : Set G))
+theorem ae_linearExp_mul_notMem_of_isAlgebraicSet (hN : IsClosed (N : Set G))
     (hB : ∀ u, B u ∈ linearTangent ρ N) {S : Set G}
     (hS : IsAlgebraicSet (matrixCoordinates ρ) S) {g : G} (hg : g ∉ S) :
     ∀ᵐ u ∂volume, linearExp ρ (B u) * g ∉ S := by
@@ -49,10 +49,7 @@ theorem ae_mul_notMem_algebraic (hN : IsClosed (N : Set G))
   obtain ⟨p, hp, hn⟩ := not_forall.mp (mt (isAlgebraicSet_iff.mp hS g) hg) |>.imp fun _ ↦ not_imp.mp
   let F (u) := matrixCoordinates ρ (linearExp ρ (B u) * g)
   have hmap (u) := TauCeti.map_linearExp hρ hN (hB u)
-  have hcont : Continuous (fun u ↦ linearExp ρ (B u)) := by
-    rw [hρ.isEmbedding.continuous_iff]
-    simp only [Function.comp_def, hmap]
-    exact TauCeti.continuous_expUnit.comp B.continuous
+  have hcont := continuous_linearExp hρ hN B.continuous hB
   have hc : Continuous F :=
     (continuous_matrixCoordinates hρ.continuous).comp (hcont.mul_const _)
   have he : eval (F 0) p ≠ 0 := by simpa [F, linearExp_zero hρ.injective] using hn
@@ -78,4 +75,4 @@ theorem ae_mul_notMem_algebraic (hN : IsClosed (N : Set G))
     with u hu hmem
   exact hu (hp _ hmem)
 
-end Subgroup
+end TauCeti

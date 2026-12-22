@@ -24,6 +24,8 @@ with its total dimension and its Alexander- and Maslov-graded Euler characterist
 * `TauCeti.Bigraded.maslovEuler`: the Maslov-graded Euler characteristic, which agrees with
   `TauCeti.Bigraded.euler` on a series without coefficients on one side of the diagonal exactly
   when the series is diagonal (`TauCeti.Bigraded.euler_eq_maslovEuler_iff_isDiagonal`).
+* `TauCeti.Bigraded.reindex`: the action of an additive automorphism of bidegrees on series, the
+  common form of the conjugation and mirror symmetries of knot Floer homology.
 -/
 
 public section
@@ -259,6 +261,62 @@ theorem euler_eq_maslovEuler_iff_isDiagonal (P : Series)
     simp [this]
 
 end Euler
+
+section Reindex
+
+open AddMonoidAlgebra
+
+/-- The action of an additive automorphism `e` of the bidegrees on bigraded Poincaré series: the
+series of the bigraded vector space whose piece in bidegree `e g` is the piece of the original
+space in bidegree `g`. It is an algebra automorphism, so it is compatible with tensor products. -/
+noncomputable def reindex (e : ℤ × ℤ ≃+ ℤ × ℤ) : Series ≃ₐ[ℕ] Series :=
+  domCongr ℕ ℕ e
+
+variable (e : ℤ × ℤ ≃+ ℤ × ℤ)
+
+/-- The coefficient of the reindexed series in bidegree `g` is the coefficient of the original
+series in bidegree `e.symm g`. -/
+@[simp]
+theorem coeff_reindex (P : Series) (g : ℤ × ℤ) : (reindex e P).coeff g = P.coeff (e.symm g) :=
+  coeff_domCongr _ _ _
+
+/-- Reindexing moves a series concentrated in bidegree `g` to bidegree `e g`. -/
+@[simp]
+theorem reindex_single (g : ℤ × ℤ) (r : ℕ) : reindex e (single g r) = single (e g) r :=
+  domCongr_single _ _ _
+
+/-- The inverse of reindexing along `e` is reindexing along `e.symm`. -/
+@[simp]
+theorem reindex_symm : (reindex e).symm = reindex e.symm :=
+  domCongr_symm _
+
+/-- Reindexing preserves the total dimension. -/
+@[simp]
+theorem totalDim_reindex (P : Series) : totalDim (reindex e P) = totalDim P := by
+  induction P using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add P Q hP hQ => rw [map_add, map_add, map_add, hP, hQ]
+  | single g r => rw [reindex_single, totalDim_single, totalDim_single]
+
+/-- If `e` negates the Alexander degree and keeps the parity of the Maslov degree, reindexing
+along `e` inverts the Alexander variable of the Euler characteristic: a class of bidegree
+`(m, a)` contributes `(-1)^m T^a`, and its image `(-1)^m T^(-a)`. -/
+theorem euler_reindex (he₁ : ∀ g, (e g).1.negOnePow = g.1.negOnePow)
+    (he₂ : ∀ g, (e g).2 = -g.2) (P : Series) :
+    euler (reindex e P) = LaurentPolynomial.invert (euler P) := by
+  induction P using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add P Q hP hQ => simp only [map_add, hP, hQ]
+  | single g r =>
+    obtain ⟨m, a⟩ := g
+    have hinv : LaurentPolynomial.invert (single a ((m.negOnePow : ℤˣ) : ℤ)) =
+        single (-a) ((m.negOnePow : ℤˣ) : ℤ) := by
+      rw [LaurentPolynomial.single_eq_C_mul_T, map_mul, LaurentPolynomial.invert_C,
+        LaurentPolynomial.invert_T, ← LaurentPolynomial.single_eq_C_mul_T]
+    rw [reindex_single, ← Prod.mk.eta (p := e (m, a)), euler_single, euler_single, map_mul,
+      map_natCast, hinv, he₁, he₂]
+
+end Reindex
 
 end Bigraded
 

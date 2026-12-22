@@ -160,4 +160,14 @@ theorem map_linearExp (hH : IsClosed (H : Set G)) (hv : v ∈ linearTangent ρ H
     ρ (linearExp ρ v) = TauCeti.expUnit v :=
   (linearExp_mem_and_map hρ hH hv).2
 
+include hρ in
+/-- The lifted exponential is continuous on any continuous family of tangent vectors
+of a closed subgroup. -/
+theorem continuous_linearExp {Z : Type*} [TopologicalSpace Z] (hH : IsClosed (H : Set G))
+    {f : Z → R} (hf : Continuous f) (hm : ∀ z, f z ∈ linearTangent ρ H) :
+    Continuous (fun z ↦ linearExp ρ (f z)) := by
+  rw [hρ.isEmbedding.continuous_iff]
+  simp only [Function.comp_def, fun z ↦ map_linearExp hρ hH (hm z)]
+  exact TauCeti.continuous_expUnit.comp hf
+
 end TauCeti

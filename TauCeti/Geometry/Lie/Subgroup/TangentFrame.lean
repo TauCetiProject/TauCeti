@@ -73,11 +73,6 @@ theorem linearExp_mem (z : Fin k → ℝ) : linearExp ρ (B z) ∈ H :=
 theorem map_linearExp (z : Fin k → ℝ) : ρ (linearExp ρ (B z)) = TauCeti.expUnit (B z) :=
   TauCeti.map_linearExp hρ h.closed (h.mem z)
 
-theorem continuous_linearExp : Continuous (fun z ↦ linearExp ρ (B z)) := by
-  rw [hρ.isEmbedding.continuous_iff]
-  simp only [Function.comp_def, h.map_linearExp hρ]
-  exact TauCeti.continuous_expUnit.comp B.continuous
-
 theorem linearExp_neg (z : Fin k → ℝ) :
     linearExp ρ (B (-z)) = (linearExp ρ (B z))⁻¹ := by
   apply hρ.injective

@@ -10,7 +10,9 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmo
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # The logarithm of the norm is subharmonic
@@ -40,7 +42,8 @@ In dimension one `log |x|` is concave on each half-line and is not subharmonic, 
 * `TauCeti.subharmonicOn_log_norm_sub`: `x ↦ log ‖x - a‖` is subharmonic on the complement of
   `a`.
 * `TauCeti.eSubharmonicOn_log_eNorm_sub`: `x ↦ log ‖x - a‖ₑ`, equal to `-∞` at `a`, is
-  subharmonic in the sense of functions with values in `[-∞, ∞)`.
+  subharmonic in the sense of functions with values in `[-∞, ∞)`, and so are its nonnegative
+  multiples (`TauCeti.eSubharmonicOn_mul_log_eNorm_sub`).
 * `TauCeti.erealIntegral_toSphere_log_eNorm_sub`: its integral over the sphere of radius `r`
   about `a` is the surface measure of the unit sphere times `log |r|`.
 * `TauCeti.monotoneOn_erealIntegral_toSphere_log_eNorm_sub` and
@@ -79,29 +82,49 @@ theorem subharmonicOn_log_norm_sub (hE : 2 ≤ Module.finrank ℝ E) (a : E) :
   have : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hE
   exact div_nonneg (by linarith) (sq_nonneg _)
 
+/-- **Nonnegative multiples of the logarithm of the norm are subharmonic.** In dimension at least
+two and for `c ≥ 0`, the function `x ↦ c * log ‖x - a‖ₑ`, equal to `-∞` at `a` when `c > 0`, is
+subharmonic on every set in the sense of functions with values in `[-∞, ∞)`, including on the sets
+containing the pole. -/
+theorem eSubharmonicOn_mul_log_eNorm_sub (hE : 2 ≤ Module.finrank ℝ E) {c : ℝ} (hc : 0 ≤ c)
+    (a : E) {U : Set E} : ESubharmonicOn (fun x ↦ (c : EReal) * ENNReal.log ‖x - a‖ₑ) U := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simpa only [EReal.coe_zero, zero_mul] using eSubharmonicOn_const (E := E) EReal.zero_ne_top
+  have : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < Module.finrank ℝ E)
+  -- Off the pole, the function is the continuous subharmonic function `c * log ‖x - a‖`.
+  have hoff : ESubharmonicOn (fun x ↦ (c : EReal) * ENNReal.log ‖x - a‖ₑ) {a}ᶜ :=
+    ((subharmonicOn_log_norm_sub hE a).const_smul hc.le).eSubharmonicOn.congr fun x hx ↦ by
+      rw [ENNReal.log_enorm_of_ne_zero (sub_ne_zero.2 hx)]
+      simp only [Pi.smul_apply, smul_eq_mul, EReal.coe_mul]
+  have hcont : Continuous fun x ↦ (c : EReal) * ENNReal.log ‖x - a‖ₑ :=
+    (EReal.continuous_coe_mul c).comp
+      (ENNReal.continuous_log.comp (continuous_id.sub continuous_const).eNorm)
+  refine ESubharmonicOn.mono ?_ (subset_univ U)
+  have hbot : (c : EReal) * ENNReal.log ‖a - a‖ₑ = ⊥ := by
+    rw [sub_self, eNorm_zero, ENNReal.log_zero, EReal.coe_mul_bot_of_pos hc]
+  have hne : ∀ x ∈ univ, (c : EReal) * ENNReal.log ‖x - a‖ₑ ≠ ⊤ := fun x _ ↦ by
+    rcases eq_or_ne x a with rfl | hx
+    · rw [hbot]
+      exact bot_ne_top
+    · rw [ENNReal.log_enorm_of_ne_zero (sub_ne_zero.2 hx), ← EReal.coe_mul]
+      exact EReal.coe_ne_top _
+  refine (hcont.upperSemicontinuous.upperSemicontinuousOn univ)
+    |>.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere hne fun x _ ↦ ?_
+  rcases eq_or_ne x a with rfl | hx
+  · -- At the pole the value is `-∞`, below every sphere integral.
+    refine Frequently.of_forall fun r ↦ ?_
+    rw [hbot,
+      EReal.coe_mul_bot_of_pos (volume : Measure E).toSphere_real_univ_pos]
+    exact bot_le
+  · exact (hoff.eventually_mul_le_erealIntegral_toSphere
+      (isOpen_compl_singleton.mem_nhds hx)).frequently
+
 /-- **The logarithm of the norm is subharmonic.** In dimension at least two, the function
 `x ↦ log ‖x - a‖ₑ`, equal to `-∞` at `a`, is subharmonic on every set in the sense of functions
 with values in `[-∞, ∞)`, including on the sets containing the pole. -/
 theorem eSubharmonicOn_log_eNorm_sub (hE : 2 ≤ Module.finrank ℝ E) (a : E) {U : Set E} :
     ESubharmonicOn (fun x ↦ ENNReal.log ‖x - a‖ₑ) U := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (by omega : 0 < Module.finrank ℝ E)
-  -- Off the pole, the function is the continuous subharmonic function `log ‖x - a‖`.
-  have hoff : ESubharmonicOn (fun x ↦ ENNReal.log ‖x - a‖ₑ) {a}ᶜ :=
-    (subharmonicOn_log_norm_sub hE a).eSubharmonicOn.congr fun x hx ↦ by
-      rw [← ofReal_norm, ENNReal.log_ofReal_of_pos (norm_pos_iff.2 (sub_ne_zero.2 hx))]
-  have hc : Continuous fun x ↦ ENNReal.log ‖x - a‖ₑ :=
-    ENNReal.continuous_log.comp (continuous_id.sub continuous_const).eNorm
-  refine ESubharmonicOn.mono ?_ (subset_univ U)
-  refine (hc.upperSemicontinuous.upperSemicontinuousOn univ)
-    |>.eSubharmonicOn_of_frequently_mul_le_erealIntegral_toSphere (by simp) fun x _ ↦ ?_
-  rcases eq_or_ne x a with rfl | hx
-  · -- At the pole the value is `-∞`, below every sphere integral.
-    refine Frequently.of_forall fun r ↦ ?_
-    rw [sub_self, eNorm_zero, ENNReal.log_zero,
-      EReal.coe_mul_bot_of_pos (volume : Measure E).toSphere_real_univ_pos]
-    exact bot_le
-  · exact (hoff.eventually_mul_le_erealIntegral_toSphere
-      (isOpen_compl_singleton.mem_nhds hx)).frequently
+  simpa only [EReal.coe_one, one_mul] using eSubharmonicOn_mul_log_eNorm_sub hE zero_le_one a
 
 /-- **The sphere means of the logarithm of the norm about its pole.** The integral of
 `x ↦ log ‖x - a‖ₑ` over the sphere of radius `r` about `a` is the total surface measure of the unit

@@ -73,8 +73,9 @@ All in the namespace `TauCeti.Isogeny`:
 
 * `restrictedTateKerWeilPairing_injective`, `restrictedTateKerWeilPairing_flip_injective`:
   nondegeneracy.
-* `integralAddSubgroup_eq_ker_compl₂_restrictedTateKerWeilPairing_subtype`: the product of the
-  local conditions of `φ` is the exact annihilator of the product of those of `φ̂`.
+* `integralAddSubgroup_eq_ker_compl₂_restrictedTateKerWeilPairing_subtype`,
+  `integralAddSubgroup_dual_eq_ker_compl₂_restrictedTateKerWeilPairing_flip_subtype`: the
+  products of the local conditions of `φ` and of `φ̂` are each other's exact annihilators.
 * `restrictedTateKerWeilPairing_restrictedKerLocalization_restrictedDualKerLocalization_eq_zero`:
   global reciprocity.
 * `exists_restrictedTateKerWeilPairing_eq_of_continuous`,
@@ -175,6 +176,21 @@ private theorem restrictedTateKerWeilPairing_flip_eq :
           φ.placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition v ha hb) := by
   rw [restrictedTateKerWeilPairing]
   exact AddMonoidHom.restrictedProductPairing_flip _ _ _
+
+/-- **The product of the dual local conditions is an exact annihilator.** Under the global
+pairing, the elements of `P¹(E₂[φ̂])` lying in the local condition of `φ̂` at every place form the
+exact annihilator of the elements of `P¹(E₁[φ])` lying in the local condition of `φ` at every
+place. -/
+theorem integralAddSubgroup_dual_eq_ker_compl₂_restrictedTateKerWeilPairing_flip_subtype :
+    integralAddSubgroup (fun v : GlobalNumberFields.Place K ↦
+        (φ.baseChange v.Completion).dual.localKummerCondition) =
+      (φ.restrictedTateKerWeilPairing.flip.compl₂ (integralAddSubgroup
+        fun v : GlobalNumberFields.Place K ↦
+          (φ.baseChange v.Completion).localKummerCondition).subtype).ker := by
+  rw [restrictedTateKerWeilPairing_flip_eq, ← integralAddSubgroupOf_self,
+    ← integralAddSubgroupOf_self]
+  exact AddMonoidHom.integralAddSubgroupOf_eq_ker_compl₂_restrictedProductPairing_subtype _ _
+    φ.dual_localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_flip_subtype
 
 /-- Pairing with a fixed element of `P¹(E₁[φ])` is a continuous homomorphism on `P¹(E₂[φ̂])`. -/
 theorem continuous_restrictedTateKerWeilPairing_apply
