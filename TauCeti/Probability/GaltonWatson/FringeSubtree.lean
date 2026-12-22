@@ -30,9 +30,8 @@ finitely many possible fringe subtrees.
 
 ## Main results
 
-* `TauCeti.PlaneTree.lintegral_fringeCount_simplyGeneratedLaw`: the expected number of fringe
-  subtrees equal to `s` in a simply generated tree.
-* `MeasureTheory.Measure.lintegral_fringeCount`: Janson's identity.
+* `MeasureTheory.Measure.lintegral_fringeCount`: Janson's identity, a case of the formula
+  `TauCeti.PlaneTree.lintegral_fringeCount_simplyGeneratedLaw` for simply generated trees.
 * `MeasureTheory.Measure.lintegral_fringeSum` and `MeasureTheory.Measure.integral_fringeSum`: the
   expectation of an additive functional, for toll functions with values in `[0, ∞]` and in a
   Banach space.
@@ -58,22 +57,6 @@ public section
 
 open MeasureTheory
 open scoped ENNReal
-
-namespace TauCeti.PlaneTree
-
-/-- The expected number of fringe subtrees equal to `s` in the simply generated tree with `n`
-vertices, for a tree `s` with at most `n` vertices. Both sides are `0` when the normalizer
-`partitionFunction w n` is infinite; when it is `0`, so is the numerator. -/
-theorem lintegral_fringeCount_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) {n : ℕ} {s : PlaneTree Unit}
-    (hs : s.size ≤ n) :
-    ∫⁻ t, s.fringeCount t ∂simplyGeneratedLaw w n =
-      s.weight w * (∑' x : {x : Fin (n - s.size) → ℕ // ∑ i, x i = n - s.size},
-        ∏ i, w (x.val i)) / partitionFunction w n := by
-  rw [← tsum_weight_mul_fringeCount w hs, simplyGeneratedLaw_def, lintegral_smul_measure,
-    lintegral_sum_measure, smul_eq_mul, ENNReal.div_eq_inv_mul]
-  simp only [lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
-
-end TauCeti.PlaneTree
 
 namespace MeasureTheory.Measure
 

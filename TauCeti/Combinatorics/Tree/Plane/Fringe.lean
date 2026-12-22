@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Weight
 public import Mathlib.Algebra.BigOperators.Finprod
 
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 
 /-!
@@ -21,10 +22,13 @@ with a given number of children and the total path length are examples.
 
 The depth-first word of `t` contains the words of its fringe subtrees as blocks: the word of the
 fringe subtree at the `i`-th vertex starts at position `i`. It is the only tree word that does, and
-this remains true when the word of `t` is read cyclically
-(`TauCeti.PlaneTree.getElem_fringeSubtrees_eq_iff_prefix_rotate`). So the number of fringe subtrees
-equal to `s` is the number of rotations of the word of `t` that start with the word of `s`. Through
-the bijection between trees with a marked index and words, the sum of these numbers over the trees
+this remains true when the word of `t` is read cyclically. The word does not record the labels, so
+it determines the tree only for unlabelled trees, that is, for `PlaneTree Unit`. For unlabelled
+trees `s` and `t`, the `i`-th fringe subtree of `t` is therefore `s` exactly when the word of `t`,
+read cyclically from position `i`, starts with the word of `s`
+(`TauCeti.PlaneTree.getElem_fringeSubtrees_eq_iff_prefix_rotate`), and the number of fringe subtrees
+equal to `s` is the number of indices `i` with this property. Through the bijection between
+unlabelled trees with a marked index and words, the sum of these numbers over the unlabelled trees
 with `n` vertices, weighted by a product weight, becomes a sum over words
 (`TauCeti.PlaneTree.tsum_weight_mul_fringeCount`).
 
@@ -40,9 +44,10 @@ with `n` vertices, weighted by a product weight, becomes a sum over words
 * `TauCeti.PlaneTree.fringeSum_node`: the recursion of an additive functional over the children of
   the root.
 * `TauCeti.PlaneTree.fringeSum_eq_finsum`: `fringeSum f t = ∑ s, fringeCount s t • f s`.
-* `TauCeti.PlaneTree.fringeCount_eq_card_filter_prefix_rotate`: the cyclic form of the count.
-* `TauCeti.PlaneTree.tsum_weight_mul_fringeCount`: the weighted sum of the counts over the trees
-  with `n` vertices.
+* `TauCeti.PlaneTree.fringeCount_eq_card_filter_prefix_rotate`: the cyclic form of the count, for
+  unlabelled trees.
+* `TauCeti.PlaneTree.tsum_weight_mul_fringeCount`: the weighted sum of the counts over the
+  unlabelled trees with `n` vertices.
 
 ## References
 
@@ -72,6 +77,10 @@ namespace PlaneTree
 /-- The fringe subtrees of a plane tree, one for each vertex, listed in the depth-first order of
 their roots. -/
 def fringeSubtrees (t : PlaneTree α) : List (PlaneTree α) := t.vertices.filterMap t.fringe?
+
+/-- The list of fringe subtrees as a traversal of the vertices in depth-first order. -/
+theorem fringeSubtrees_def (t : PlaneTree α) :
+    t.fringeSubtrees = t.vertices.filterMap t.fringe? := (rfl)
 
 /-- The entries of `t.fringeSubtrees` are the values of `t.fringe?` along `t.vertices`. -/
 theorem map_some_fringeSubtrees (t : PlaneTree α) :
@@ -238,12 +247,8 @@ subtrees (Janson, (1.5)). Only the fringe subtrees of `t` contribute. -/
 theorem fringeSum_eq_finsum {M : Type*} [AddCommMonoid M] (f : PlaneTree α → M)
     (t : PlaneTree α) : fringeSum f t = ∑ᶠ s, s.fringeCount t • f s := by
   classical
-  rw [fringeSum_def, Finset.sum_list_map_count,
-    finsum_eq_sum_of_support_subset (s := t.fringeSubtrees.toFinset)]
-  · simp only [fringeCount_eq_count]
-  · intro s hs
-    rw [Finset.mem_coe, List.mem_toFinset, ← List.count_pos_iff, ← fringeCount_eq_count]
-    exact Nat.pos_of_ne_zero fun h ↦ hs (by simp [h])
+  simpa only [fringeSum_def, fringeCount_eq_count, Multiset.coe_count, Multiset.map_coe,
+    Multiset.sum_coe] using (Multiset.finsum_count_nsmul_eq_sum_map (↑t.fringeSubtrees) f).symm
 
 /-! ### Fringe subtrees as blocks of the depth-first word -/
 

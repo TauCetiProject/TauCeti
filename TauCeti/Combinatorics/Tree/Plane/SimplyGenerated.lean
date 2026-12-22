@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.Weight
+public import TauCeti.Combinatorics.Tree.Plane.Fringe
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
+
+import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 
 /-!
 # Simply generated plane trees
@@ -43,12 +46,17 @@ trees of each positive size. Every simply generated law is invariant under the m
 * `TauCeti.PlaneTree.simplyGeneratedLaw_tilt`: invariance of the law under a tilt.
 * `TauCeti.PlaneTree.simplyGeneratedLaw_one_singleton`: uniform point masses for the constant
   weight one, using the Catalan normalizer from `Weight.lean`.
+* `TauCeti.PlaneTree.lintegral_fringeCount_simplyGeneratedLaw`: the expected number of fringe
+  subtrees equal to a given tree.
 
 ## References
 
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1 (2011), equations (2.3)–(2.5), p. 6, (4.1)–(4.3), p. 9,
   and Example 9.1, p. 26.
+* S. Janson, *Asymptotic normality of fringe subtrees and additive functionals in conditioned
+  Galton–Watson trees*, arXiv:1312.1211v1 (2013), (4.4)–(4.7), p. 14, and Lemma 5.1, p. 16, for the
+  expected number of fringe subtrees.
 * I. Kortchemski, *random-trees-lean* v1.0.1, module `BGW.Tree.SimplyGenerated`, definition
   `BGW.PlaneTree.simplyGeneratedPMF`: an earlier Lean formalization of simply generated laws, as
   a `PMF` on the trees of a fixed size in a W-type encoding of plane trees.
@@ -184,5 +192,17 @@ theorem simplyGeneratedLaw_one_singleton {n : ℕ} (t : PlaneTree Unit)
   have hn : 1 ≤ n := by rw [← ht]; exact t.size_pos
   rw [simplyGeneratedLaw_singleton, ite_eq_left ht, partitionFunction_one hn]
   rw [weight_one, one_div]
+
+/-- The expected number of fringe subtrees equal to `s` in the simply generated tree with `n`
+vertices, for a tree `s` with at most `n` vertices. Both sides are `0` when the normalizer
+`partitionFunction w n` is infinite; when it is `0`, so is the numerator. -/
+theorem lintegral_fringeCount_simplyGeneratedLaw (w : ℕ → ℝ≥0∞) {n : ℕ} {s : PlaneTree Unit}
+    (hs : s.size ≤ n) :
+    ∫⁻ t, s.fringeCount t ∂simplyGeneratedLaw w n =
+      s.weight w * (∑' x : {x : Fin (n - s.size) → ℕ // ∑ i, x i = n - s.size},
+        ∏ i, w (x.val i)) / partitionFunction w n := by
+  rw [← tsum_weight_mul_fringeCount w hs, simplyGeneratedLaw_def, lintegral_smul_measure,
+    lintegral_sum_measure, smul_eq_mul, ENNReal.div_eq_inv_mul]
+  simp only [lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
 
 end TauCeti.PlaneTree

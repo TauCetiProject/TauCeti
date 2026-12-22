@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.GaltonWatson.FringeSubtree
 public import Mathlib.Probability.ConditionalProbability
 import TauCeti.MeasureTheory.Group.Convolution.Nat
+import TauCeti.Probability.Distributions.Geometric.Basic
 
 /-!
 # Examples: fringe subtrees of size-conditioned Bienaymé–Galton–Watson trees
@@ -43,7 +44,7 @@ open unitInterval (half)
 
 namespace TauCeti.Examples.FringeSubtree
 
-open PlaneTree
+open PlaneTree Probability
 
 /-! ### A tree with four vertices -/
 
@@ -81,17 +82,6 @@ example (ν : Measure ℕ) [IsProbabilityMeasure ν] (s : PlaneTree Unit) :
 
 /-! ### Geometric offspring with parameter `½` -/
 
-/-- The geometric law with parameter `½` has mass `2^(-k-1)` at `k`. -/
-theorem geometricMeasure_half_singleton (k : ℕ) :
-    geometricMeasure half {k} = 2⁻¹ ^ (k + 1) := by
-  have h0 : half ≠ 0 := fun h ↦ by simpa using congrArg Subtype.val h
-  rw [geometricMeasure_singleton h0]
-  have : (1 - (half : ℝ)) ^ k * (half : ℝ) = (2⁻¹ : ℝ) ^ (k + 1) := by
-    simp only [unitInterval.coe_half, pow_succ]
-    norm_num
-  rw [this, ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_inv_of_pos (by norm_num),
-    ENNReal.ofReal_ofNat]
-
 /-- The uniform plane tree with three vertices has `3 / 2` leaves on average: it is the path, with
 one leaf, or the cherry, with two leaves, each with probability `½`. -/
 example : ∫⁻ t, (leaf ()).fringeCount t ∂(geometricMeasure half).sizeConditionedLaw 3 = 3 / 2 := by
@@ -124,15 +114,16 @@ example :
   · rw [lintegral_eq_zero_iff measurable_from_top, sizeConditionedLaw_def]
     filter_upwards [ae_size_eq_simplyGeneratedLaw _ 1] with t ht
     simp [fringeCount_eq_zero_of_size_lt (s := node () [leaf ()]) (t := t) (by simp [ht])]
-  · rw [bgwLaw_singleton, convolutionPower_one]
-    simp only [size_node, leaf_def, degrees_node, List.map_cons, List.map_nil, List.sum_cons,
-      List.sum_nil, List.length_cons, List.length_nil, PlaneForest.degrees_cons,
-      PlaneForest.degrees_nil, List.append_nil, List.prod_cons, List.prod_nil, Nat.sub_self,
-      Nat.reduceAdd, Nat.reduceSub, convolutionPower_zero, geometricMeasure_half_singleton,
-      dirac_apply_of_mem (Set.mem_singleton 0), Nat.cast_one, mul_one, zero_add, pow_one]
-    rw [mul_comm (2⁻¹ ^ 2), ← mul_assoc, ENNReal.div_mul_cancel (by simp) (by simp), one_mul,
-      ← ENNReal.inv_pow, one_div]
-    norm_num
+  · have hsize : (node () [leaf ()]).size = 2 := by simp
+    have hdeg : (node () [leaf ()]).degrees = [1, 0] := by simp
+    have hmass : (geometricMeasure half).convolutionPower 1 {0} = 2⁻¹ := by
+      simp [geometricMeasure_half_singleton]
+    have hlaw : bgwLaw (geometricMeasure half) {(node () [leaf ()]).toLocallyFinite} =
+        2⁻¹ * (1 / 4) := by
+      rw [bgwLaw_singleton, hdeg]
+      norm_num [geometricMeasure_half_singleton, ← ENNReal.inv_pow, mul_comm]
+    rw [hsize, hlaw, hmass]
+    simp [← mul_assoc, ENNReal.mul_inv_cancel]
 
 /-- The depth-first word of the conditioned tree with two vertices is `[1, 0]`. -/
 example (ν : Measure ℕ) : ∀ᵐ t ∂ν.sizeConditionedLaw 2, t.degrees = [1, 0] := by

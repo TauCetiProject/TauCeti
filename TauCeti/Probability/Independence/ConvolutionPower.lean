@@ -14,7 +14,7 @@ import TauCeti.MeasureTheory.Constructions.Pi
 
 This file identifies the law of a finite sum of independent random variables with common law
 `μ` as the corresponding convolution power of `μ`. On a countable space, the point
-masses of a convolution power are therefore sums over words.
+masses of a convolution power are sums over words.
 
 An independent natural-valued count gives the mixture of these convolution powers. This is
 the random-sum construction underlying compound Poisson laws; the count may have any law,
@@ -102,22 +102,31 @@ theorem map_sum_pi_eq_convolutionPower {ι : Type*} [Fintype ι] (μ : Measure �
       Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
   · exact (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable
 
+omit [MeasurableAdd₂ α] in
 /-- On a countable space, the mass of the convolution power `μ^{*n}` at `a` is the sum of the
-products `∏ i, μ {x i}` over the words `x` of length `n` with sum `a`. -/
+products `∏ i, μ {x i}` over the words `x` of length `n` with sum `a`. The measure `μ` may be
+infinite. -/
 theorem convolutionPower_apply_singleton [Countable α] [MeasurableSingletonClass α]
-    (μ : Measure α) [IsFiniteMeasure μ] (n : ℕ) (a : α) :
+    (μ : Measure α) (n : ℕ) (a : α) :
     μ.convolutionPower n {a} =
       ∑' x : {x : Fin n → α // ∑ i, x i = a}, ∏ i, μ {x.val i} := by
-  have hsum : Measurable fun x : Fin n → α ↦ ∑ i, x i :=
-    Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
-  have h := map_sum_pi_eq_convolutionPower (ι := Fin n) μ
-  rw [Fintype.card_fin] at h
-  rw [← h, map_apply hsum (measurableSet_singleton a),
-    ← tsum_indicator_apply_singleton _ _ (hsum (measurableSet_singleton a)),
-    ← tsum_subtype]
-  simp only [pi_singleton]
-  -- The two sums range over the preimage of `{a}` and over the corresponding subtype.
-  rfl
+  -- Integration against the convolution power is summation over words.
+  have key (f : α → ℝ≥0∞) : ∫⁻ z, f z ∂μ.convolutionPower n =
+      ∑' x : Fin n → α, f (∑ i, x i) * ∏ i, μ {x i} := by
+    induction n generalizing f with
+    | zero => simp [tsum_fintype]
+    | succ n ih =>
+      rw [lintegral_convolutionPower_succ μ n f (measurable_of_countable f), ih,
+        ← (Fin.snocEquiv fun _ ↦ α).tsum_eq, tsum_prod', tsum_comm]
+      refine tsum_congr fun x ↦ ?_
+      rw [lintegral_countable', ← ENNReal.tsum_mul_right]
+      refine tsum_congr fun y ↦ ?_
+      simp [Fin.snocEquiv, Fin.sum_univ_castSucc, Fin.prod_univ_castSucc, mul_assoc,
+        mul_comm (μ {y})]
+  rw [← lintegral_indicator_one (measurableSet_singleton a), key]
+  refine Eq.trans (tsum_congr fun x ↦ ?_)
+    (tsum_subtype {x : Fin n → α | ∑ i, x i = a} fun x ↦ ∏ i, μ {x i}).symm
+  by_cases hx : ∑ i, x i = a <;> simp [hx]
 
 /-- Summing an independent sequence up to a separately drawn natural-valued count gives the
 mixture of convolution powers against the count law. No finiteness assumption on that law
