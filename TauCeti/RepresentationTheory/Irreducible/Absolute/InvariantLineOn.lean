@@ -225,12 +225,6 @@ theorem hasAbsoluteInvariantLineOn_of_commute [Nonempty n]
   refine hasInvariantLine_iff_exists_mulVec_eq_smul.2 ⟨v, hv, fun g ↦ ⟨χ g, ?_⟩⟩
   simpa [σ, Representation.ofGL_apply] using hχ g
 
-/-- The trivial subgroup: every line is invariant under the identity. -/
-@[simp]
-theorem hasAbsoluteInvariantLineOn_bot [Nonempty n] : ρ.HasAbsoluteInvariantLineOn ⊥ :=
-  hasAbsoluteInvariantLineOn_of_commute fun g hg h _ ↦ by
-    simp [Subgroup.mem_bot.1 hg]
-
 /-- **A trivially acting subgroup.** If `H` lies in the kernel of `ρ`, every line is invariant
 under `ρ h` for `h ∈ H`, so `ρ` has an absolute invariant line on `H` (as soon as `n` is
 nonempty). -/
@@ -238,6 +232,11 @@ theorem hasAbsoluteInvariantLineOn_of_le_ker [Nonempty n] (hH : H ≤ ρ.ker) :
     ρ.HasAbsoluteInvariantLineOn H :=
   hasAbsoluteInvariantLineOn_of_commute fun g hg h hh ↦ by
     simp [mem_ker.1 (hH hg), mem_ker.1 (hH hh)]
+
+/-- The trivial subgroup: every line is invariant under the identity. -/
+@[simp]
+theorem hasAbsoluteInvariantLineOn_bot [Nonempty n] : ρ.HasAbsoluteInvariantLineOn ⊥ :=
+  hasAbsoluteInvariantLineOn_of_le_ker bot_le
 
 /-- A cyclic subgroup: the powers of one matrix have a common eigenvector over the algebraic
 closure. -/
