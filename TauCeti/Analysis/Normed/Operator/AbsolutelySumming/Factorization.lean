@@ -17,9 +17,9 @@ topology. For a finite Borel measure `ν` on `B`, evaluation gives the canonical
 `jₚ : E →L[𝕜] Lᵖ(ν)`, `x ↦ (f ↦ f x)`, written `WeakDual.evalLp p ν`; its norm at `x` is
 `(∫ |f x|ᵖ dν(f))^(1/p)`, and it is a contraction when `ν` is a probability measure.
 
-In these terms, Pietsch domination says that `πₚ(T) ≤ C` exactly when `‖T x‖ ≤ C ‖jₚ x‖` for
-some regular Borel probability measure `ν` on `B`. Such a bound is the same as a factorization of
-`T` through `jₚ`:
+In these terms, Pietsch domination says that, for every real `C`, `πₚ(T) ≤ max C 0` exactly when
+`‖T x‖ ≤ C ‖jₚ x‖` for some regular Borel probability measure `ν` on `B`. For `C ≥ 0` such a bound
+is the same as a factorization of `T` through `jₚ`:
 
 * for any normed target `F`, `πₚ(T) ≤ C` iff `T = S ∘ jₚ` for some `ν` and some operator `S` of
   norm at most `C` on the canonical image `range jₚ ⊆ Lᵖ(ν)`;
@@ -107,8 +107,8 @@ section Domination
 variable [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
 
 /-- **Pietsch domination** in terms of the canonical operator `jₚ : E →L[𝕜] Lᵖ(ν)`: for
-`1 ≤ p < ∞`, `πₚ(T) ≤ C` iff `‖T x‖ ≤ C ‖jₚ x‖` for all `x`, for some regular Borel
-probability measure `ν` on the weak-star compact dual unit ball. -/
+`1 ≤ p < ∞` and any real `C`, `πₚ(T) ≤ max C 0` iff `‖T x‖ ≤ C ‖jₚ x‖` for all `x`, for some
+regular Borel probability measure `ν` on the weak-star compact dual unit ball. -/
 theorem summingENorm_le_ofReal_iff_exists_norm_le_mul_norm_evalLp (hp : p ≠ ∞)
     {T : E →L[𝕜] F} {C : ℝ} :
     T.summingENorm p ≤ ENNReal.ofReal C ↔

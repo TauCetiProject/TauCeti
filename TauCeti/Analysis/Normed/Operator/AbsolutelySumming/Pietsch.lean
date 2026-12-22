@@ -24,14 +24,14 @@ import TauCeti.MeasureTheory.Measure.Regular
 # Pietsch domination
 
 Let `1 ≤ p < ∞` and let `B` be the closed unit ball of the dual of `E`, carrying the weak-star
-topology, in which it is compact (Banach–Alaoglu). The **Pietsch domination theorem** says that
-an operator `T : E →L[𝕜] F` satisfies `πₚ(T) ≤ C` exactly when there is a regular Borel
-probability measure `ν` on `B` with
+topology, in which it is compact (Banach–Alaoglu). The **Pietsch domination theorem** says that,
+for every real `C`, an operator `T : E →L[𝕜] F` satisfies `πₚ(T) ≤ max C 0` exactly when there is
+a regular Borel probability measure `ν` on `B` with
 `‖T x‖ ≤ C (∫ |f x|ᵖ dν(f))^(1/p)` for all `x : E`.
 
-The dominated estimate gives the bound on `πₚ(T)` by integrating the pointwise inequality
-`∑ᵢ |f (xᵢ)|ᵖ ≤ (weak p-norm of x)ᵖ` against `ν`. Conversely, the functions
-`f ↦ ∑ᵢ (‖T xᵢ‖ᵖ - Cᵖ |f (xᵢ)|ᵖ)` form a convex cone in `C(B, ℝ)` that the summing inequality
+For `C ≥ 0` the dominated estimate gives the bound on `πₚ(T)` by integrating the pointwise
+inequality `∑ᵢ |f (xᵢ)|ᵖ ≤ (weak p-norm of x)ᵖ` against `ν`. Conversely, the functions
+`f ↦ ∑ᵢ (‖T xᵢ‖ᵖ - Cᵖ |f (xᵢ)|ᵖ)` then form a convex cone in `C(B, ℝ)` that the summing inequality
 keeps disjoint from the open cone of functions bounded below by a positive constant. A
 Hahn–Banach separation of these two cones produces a positive linear functional on `C(B, ℝ)`,
 and the Riesz–Markov–Kakutani theorem represents it, after normalization, by the measure `ν`.
@@ -40,7 +40,8 @@ The measurable structure on `B` is the subtype structure of a Borel structure on
 so `ν` is a Borel measure for the weak-star topology.
 
 Integrating the dominated estimate against the law of a random vector `X` in `E` and exchanging
-the order of integration extends the summing inequality from finite families to distributions:
+the order of integration extends the summing inequality from finite families to distributions,
+for `C ≥ 0`:
 `∫ ‖T X‖ᵖ ≤ Cᵖ sup_{‖f‖ ≤ 1} ∫ |f X|ᵖ`.
 
 ## Main results
@@ -48,7 +49,7 @@ the order of integration extends the summing inequality from finite families to 
 * `ContinuousLinearMap.summingENorm_le_ofReal_of_norm_le_integral`: a dominating probability
   measure bounds the `p`-summing gauge.
 * `ContinuousLinearMap.exists_isProbabilityMeasure_of_summingENorm_le_ofReal`: an operator with
-  `πₚ(T) ≤ C` has a regular dominating probability measure.
+  `πₚ(T) ≤ max C 0` has a regular dominating probability measure with constant `C`.
 * `ContinuousLinearMap.exists_isProbabilityMeasure_of_summingENorm_ne_top`: an absolutely
   `p`-summing operator is dominated with the constant `πₚ(T)`.
 * `ContinuousLinearMap.summingENorm_le_ofReal_iff_exists_isProbabilityMeasure`: the Pietsch
@@ -88,7 +89,7 @@ private theorem norm_le_one_of_mem_dualBall (f : dualBall 𝕜 E) :
   mem_closedBall_zero_iff.mp f.property
 
 /-- **Pietsch domination**, the easy direction: if `‖T x‖ ≤ C (∫ |f x|ᵖ dν(f))^(1/p)` for a
-probability measure `ν` on the dual unit ball, then `πₚ(T) ≤ C`. -/
+probability measure `ν` on the dual unit ball, then `πₚ(T) ≤ max C 0`. -/
 theorem summingENorm_le_ofReal_of_norm_le_integral [MeasurableSpace (WeakDual 𝕜 E)]
     [OpensMeasurableSpace (WeakDual 𝕜 E)]
     (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ}
@@ -234,10 +235,10 @@ private theorem exists_separating_functional (hp : p ≠ ∞) {T : E →L[𝕜] 
     Finsupp.linearCombination_single, one_smul, map_sub, map_smul, smul_eq_mul,
     sub_nonneg] using hgx
 
-/-- **Pietsch domination**, the main direction: if `πₚ(T) ≤ C` with `1 ≤ p < ∞`, there is a
+/-- **Pietsch domination**, the main direction: if `πₚ(T) ≤ max C 0` with `1 ≤ p < ∞`, there is a
 regular Borel probability measure `ν` on the weak-star compact dual unit ball such that
-`‖T x‖ ≤ C (∫ |f x|ᵖ dν(f))^(1/p)` for all `x`. For `C < 0` this says that `T` is zero, and the
-Dirac mass at the zero functional is such a measure. -/
+`‖T x‖ ≤ C (∫ |f x|ᵖ dν(f))^(1/p)` for all `x`. For `C < 0` the hypothesis says that `πₚ(T) = 0`,
+so `‖T‖ = 0`, and the Dirac mass at the zero functional is such a measure. -/
 theorem exists_isProbabilityMeasure_of_summingENorm_le_ofReal [MeasurableSpace (WeakDual 𝕜 E)]
     [BorelSpace (WeakDual 𝕜 E)]
     (hp : p ≠ ∞) {T : E →L[𝕜] F} {C : ℝ}
@@ -285,7 +286,7 @@ theorem exists_isProbabilityMeasure_of_summingENorm_ne_top [MeasurableSpace (Wea
     (ENNReal.ofReal_toReal hT).ge
 
 /-- **Pietsch domination theorem.** For `1 ≤ p < ∞` and any real `C`, an operator satisfies
-`πₚ(T) ≤ C` if and only if there is a regular Borel probability measure `ν` on the weak-star
+`πₚ(T) ≤ max C 0` if and only if there is a regular Borel probability measure `ν` on the weak-star
 compact dual unit ball with `‖T x‖ ≤ C (∫ |f x|ᵖ dν(f))^(1/p)` for all `x`. -/
 theorem summingENorm_le_ofReal_iff_exists_isProbabilityMeasure
     [MeasurableSpace (WeakDual 𝕜 E)] [BorelSpace (WeakDual 𝕜 E)]
@@ -322,10 +323,10 @@ private theorem measurable_apply_dualBall [MeasurableSpace (WeakDual 𝕜 E)]
       (fun x ↦ (WeakDual.continuous_eval continuous_subtypeVal (x : E)).measurable)
   exact hev.comp ((hX.measurable.subtype_mk (h := Set.mem_range_self)).prodMap measurable_id)
 
-/-- **Pietsch domination, integrated form.** If `πₚ(U) ≤ C` with `1 ≤ p < ∞`, then for every
-`p`-integrable random vector `X` in `E` whose scalar observables satisfy
-`∫ |f (X ω)|ᵖ dμ ≤ M` for all functionals `‖f‖ ≤ 1`, one has `∫ ‖U (X ω)‖ᵖ dμ ≤ Cᵖ M`. This
-extends the defining inequality of `πₚ` from finite families to arbitrary distributions. -/
+/-- **Pietsch domination, integrated form.** If `πₚ(U) ≤ C` with `0 ≤ C` and `1 ≤ p < ∞`, then for
+every `p`-integrable random vector `X` in `E` whose scalar observables satisfy `∫ |f (X ω)|ᵖ dμ ≤ M`
+for all functionals `‖f‖ ≤ 1`, one has `∫ ‖U (X ω)‖ᵖ dμ ≤ Cᵖ M`. This extends the defining
+inequality of `πₚ` from finite families to arbitrary distributions. -/
 theorem integral_norm_apply_rpow_le_of_summingENorm_le (hp : p ≠ ∞) {U : E →L[𝕜] F} {C : ℝ}
     (hC : 0 ≤ C) (hU : U.summingENorm p ≤ ENNReal.ofReal C) {X : Ω → E} (hX : MemLp X p μ)
     {M : ℝ} (hM : ∀ f : StrongDual 𝕜 E, ‖f‖ ≤ 1 → ∫ ω, ‖f (X ω)‖ ^ p.toReal ∂μ ≤ M) :
