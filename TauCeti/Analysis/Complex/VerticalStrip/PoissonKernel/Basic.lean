@@ -103,6 +103,7 @@ theorem stripPoissonKernel_pos (hu : u ∈ Ioo 0 1) (t : ℝ) : 0 < stripPoisson
   exact div_pos hs (mul_pos two_pos (sub_pos.2 (cos_lt_cosh_of_sin_ne_zero hs.ne' _)))
 
 /-- The strip Poisson kernel is continuous in the boundary coordinate, for every `u`. -/
+@[fun_prop]
 theorem continuous_stripPoissonKernel (u : ℝ) : Continuous (stripPoissonKernel u) := by
   by_cases hs : sin (π * u) = 0
   · simp only [funext (stripPoissonKernel_of_sin_eq_zero hs), continuous_const]

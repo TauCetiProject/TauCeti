@@ -25,7 +25,8 @@ The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
 on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Where `sin a ≠ 0`, `|cos a| < 1`
-(`TauCeti.abs_cos_lt_one_of_sin_ne_zero`), so `cos a < cosh x` for every real `x`
+(`TauCeti.abs_cos_lt_one_of_sin_ne_zero`). Where `cos a < 1`, `cos a < cosh x` for every real
+`x` (`TauCeti.cos_lt_cosh_of_cos_lt_one`), in particular where `sin a ≠ 0`
 (`TauCeti.cos_lt_cosh_of_sin_ne_zero`). Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
 `[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
 (`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Mathlib's form `1 - (2 / π) |y| ≤ cos y` of
@@ -312,9 +313,13 @@ theorem abs_cos_lt_one_of_sin_ne_zero {a : ℝ} (ha : sin a ≠ 0) : |cos a| < 1
     rcases abs_eq (zero_le_one' ℝ) |>.1 h with h | h
     exacts [.inl h, .inr h]
 
-/-- Where `sin a` does not vanish, `cos a < 1 ≤ cosh x`, so `cos a < cosh x` for every real `x`. -/
+/-- Where `cos a < 1`, `cos a < 1 ≤ cosh x`, so `cos a < cosh x` for every real `x`. -/
+theorem cos_lt_cosh_of_cos_lt_one {a : ℝ} (ha : cos a < 1) (x : ℝ) : cos a < cosh x :=
+  ha.trans_le (one_le_cosh x)
+
+/-- Where `sin a` does not vanish, `cos a < 1`, so `cos a < cosh x` for every real `x`. -/
 theorem cos_lt_cosh_of_sin_ne_zero {a : ℝ} (ha : sin a ≠ 0) (x : ℝ) : cos a < cosh x :=
-  ((le_abs_self _).trans_lt (abs_cos_lt_one_of_sin_ne_zero ha)).trans_le (one_le_cosh x)
+  cos_lt_cosh_of_cos_lt_one ((le_abs_self _).trans_lt (abs_cos_lt_one_of_sin_ne_zero ha)) x
 
 /-- For `0 < x < l`, the sine of `x * π / l` is positive. -/
 theorem sin_mul_pi_div_pos {x l : ℝ} (h0 : 0 < x) (hx : x < l) : 0 < sin (x * π / l) := by
