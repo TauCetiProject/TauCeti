@@ -81,11 +81,6 @@ the genus. -/
 private def abelClass {T : Over (Spec (.of k))} (D : (Div).obj (op T)) : (Pic).obj (op T) :=
   (abelMap f).app (op T) (ULift.up D.val)
 
-/-- The Abel class of the pullback of a divisor is the pullback of its Abel class. -/
-private theorem abelClass_map {T T' : Over (Spec (.of k))} (φ : T' ⟶ T) (D : (Div).obj (op T)) :
-    abelClass ((Div).map φ.op D) = (Pic).map φ.op (abelClass D) :=
-  (relativePicardPresheaf_map_abelMap_app f φ D.val).symm
-
 /-- Near a nonspecial point of a Noetherian affine base, a relative Picard class is the class of a
 divisor `D₀` of degree the genus, and every divisor with class a pullback of that of `D₀` is the
 pullback of `D₀`. -/
@@ -212,8 +207,10 @@ private theorem eq_of_abelClass_eq {T : Over (Spec (.of k))} {D D' : (Div).obj (
   obtain ⟨U, W, c, D₀, htU, hc, -, huniq⟩ := exists_chart (abelClass D) (hD.ge (Set.mem_univ t))
   let j : Over.mk (U.ι ≫ T.hom) ⟶ T := Over.homMk U.ι
   refine ⟨_, j, inferInstanceAs (IsOpenImmersion U.ι), U.range_ι.ge htU, ?_⟩
-  have h₁ := huniq c ((Div).map j.op D) ((abelClass_map j D).trans hc)
-  have h₂ := huniq c ((Div).map j.op D') ((abelClass_map j D').trans ((congrArg _ h).symm.trans hc))
+  have h₁ := huniq c ((Div).map j.op D)
+    ((relativePicardPresheaf_map_abelMap_app f j D.val).symm.trans hc)
+  have h₂ := huniq c ((Div).map j.op D')
+    ((relativePicardPresheaf_map_abelMap_app f j D'.val).symm.trans ((congrArg _ h).symm.trans hc))
   exact congrArg (fun E ↦ E.val.val) (h₁.trans h₂.symm)
 
 /-- The relative Picard presheaf of a curve is separated for the Zariski topology: classes which
@@ -239,7 +236,7 @@ private theorem exists_abelClass_eq {T : Over (Spec (.of k))} {x : (Pic).obj (op
   let j (t : T.left) : T' t ⟶ T := Over.homMk (U t).ι
   let D (t : T.left) : (Div).obj (op (T' t)) := (Div).map (c t).op (D₀ t)
   have hD (t : T.left) : abelClass (D t) = (Pic).map (j t).op x :=
-    (abelClass_map (c t) (D₀ t)).trans (hc t).symm
+    (relativePicardPresheaf_map_abelMap_app f (c t) (D₀ t).val).symm.trans (hc t).symm
   let r := relativeEffectiveCartierDegreeSubfunctorRepresentableByHilbert f g
   let φ (t : T.left) := r.homEquiv.symm (D t)
   have hφ (t : T.left) : r.homEquiv (φ t) = D t := r.homEquiv.apply_symm_apply _
@@ -258,10 +255,13 @@ private theorem exists_abelClass_eq {T : Over (Spec (.of k))} {x : (Pic).obj (op
     suffices h : a ≫ φ s = b ≫ φ t from congrArg CommaMorphism.left h
     apply r.homEquiv.injective
     rw [r.homEquiv_comp, r.homEquiv_comp, hφ, hφ]
-    have ha : abelClass ((Div).map a.op (D s)) = (Pic).map (a ≫ j s).op x := by
-      rw [abelClass_map, hD, op_comp, Functor.map_comp_apply]
+    have ha : abelClass ((Div).map a.op (D s)) = (Pic).map (a ≫ j s).op x :=
+      (relativePicardPresheaf_map_abelMap_app f a (D s).val).symm.trans <| by
+        rw [← abelClass, hD, op_comp, Functor.map_comp_apply]
     refine eq_of_abelClass_eq (ha.trans ?_) ?_
-    · rw [hab, abelClass_map, hD, op_comp, Functor.map_comp_apply]
+    · rw [hab]
+      refine ((relativePicardPresheaf_map_abelMap_app f b (D t).val).symm.trans ?_).symm
+      rw [← abelClass, hD, op_comp, Functor.map_comp_apply]
     · rw [ha, relativePicardNonspecialLocus_map, hx, Set.preimage_univ]
   let ψ : T.left ⟶ _ := 𝒰.glueMorphisms (fun t ↦ (φ t).left) hglue
   have hψ (t : T.left) : (U t).ι ≫ ψ = (φ t).left := 𝒰.ι_glueMorphisms _ hglue t
@@ -275,8 +275,8 @@ private theorem exists_abelClass_eq {T : Over (Spec (.of k))} {x : (Pic).obj (op
     ext1
     exact hψ t
   refine ⟨r.homEquiv Ψ, eq_of_forall_exists_map_eq fun t ↦ ⟨U t, htU t, ?_⟩⟩
-  rw [← abelClass_map]
-  refine Eq.trans (congrArg abelClass ?_) (hD t)
+  refine (relativePicardPresheaf_map_abelMap_app f (j t) (r.homEquiv Ψ).val).trans
+    (Eq.trans (congrArg abelClass (?_ : (Div).map (j t).op (r.homEquiv Ψ) = D t)) (hD t))
   exact (r.homEquiv_comp (j t) Ψ).symm.trans ((congrArg r.homEquiv (hΨ t)).trans (hφ t))
 
 /-- **The Abel map is bijective over the nonspecial locus.** Let `X` be a smooth proper

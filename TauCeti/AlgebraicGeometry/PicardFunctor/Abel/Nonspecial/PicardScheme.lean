@@ -34,7 +34,9 @@ field-valued class has a translate by a line bundle on `X` which is nonspecial, 
 cover. The relative Picard presheaf is already an fppf sheaf, because `X` has a rational point.
 
 The degree decomposition of the Picard scheme then represents each `Picᵈ`, and in particular `Pic⁰`,
-by an open and closed subscheme (`hasPicardComponent_of_isSepClosed`). The chart is smooth of
+by an open and closed subscheme: instance search finds `HasPicardComponent f d` from
+`hasPicardScheme_of_isSepClosed` and the degree-component instance of
+`TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Decomposition`. The chart is smooth of
 relative dimension the genus, and hence so are the Picard scheme and each of its degree components
 (`smoothOfRelativeDimension_picardScheme_of_isSepClosed`,
 `smoothOfRelativeDimension_picardComponent_of_isSepClosed`).
@@ -189,12 +191,6 @@ theorem exists_isOpenImmersion_nonspecialDivisorScheme [IsSepClosed k]
     (fun _ _ x ↦ (exists_opens_chart k X x).imp fun _ h W _ a ↦ h W a)
     (exists_translate_chart k X)
     ((picardSchemeRepresentableBy f).ofIso (groupPresheafForgetIso k X).symm) t
-
-/-- Every degree component `Picᵈ` of the Picard functor of a smooth proper geometrically connected
-curve over a separably closed field is representable. For `d = 0` this is the Jacobian, as a
-scheme. -/
-theorem hasPicardComponent_of_isSepClosed [IsSepClosed k] (d : ℤ) : HasPicardComponent f d :=
-  inferInstance
 
 /-- The Picard scheme of a smooth proper geometrically connected curve over a separably closed
 field is smooth, of relative dimension the genus. -/
