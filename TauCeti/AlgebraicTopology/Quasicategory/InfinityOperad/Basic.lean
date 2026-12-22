@@ -275,7 +275,7 @@ lemma id_hom : (id p).hom = 𝟙 X :=
   (rfl)
 
 /-- The map from an `∞`-operad `p : O^⊗ ⟶ N(Fin_*)` to the commutative `∞`-operad `N(Fin_*)`. -/
-@[expose] def toBase : Hom p (𝟙 (nerve FinPointed.{u})) where
+def toBase : Hom p (𝟙 (nerve FinPointed.{u})) where
   hom := p
   hom_comp := Category.comp_id p
   isCoCartesian_map _ _ _ := Edge.isCoCartesian_of_isIso _ _

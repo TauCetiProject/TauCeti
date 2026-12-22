@@ -15,6 +15,9 @@ import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Cancellation
 
 Comparisons of coCartesian edges along composites and base changes of maps of simplicial sets.
 
+* `SSet.Edge.IsCoCartesian.map_of_same_base`: for maps `r : X ⟶ S` and `p : X ⟶ Y` and an inner
+  fibration `q : Y ⟶ Z` over a quasicategory, two `r`-coCartesian edges with the same source and
+  the same image in `S` have `q`-coCartesian images as soon as one of them does.
 * `SSet.Edge.IsCoCartesian.map_of_comp`: for `p : X ⟶ Y` and an inner fibration `q : Y ⟶ Z` over
   a quasicategory, a `(p ≫ q)`-coCartesian edge `e` of `X` has a `q`-coCartesian image as soon as
   some `p`-coCartesian edge with the same source and the same image in `Z` does. The two edges
@@ -36,25 +39,23 @@ namespace SSet
 
 variable {X X' Y Z : SSet.{u}}
 
-/-- Two coCartesian lifts of the same edge with the same source differ by an equivalence in the
-target fibre. Consequently if the image of one lift under another map is coCartesian, so is
-the image of the other. -/
+/-- Let `r : X ⟶ S` and `p : X ⟶ Y` be maps and `q : Y ⟶ Z` an inner fibration over a quasicategory
+`Z`. If two `r`-coCartesian edges `e` and `f` of `X` have the same source and the same image in `S`,
+and the image of `f` under `p` is `q`-coCartesian, then so is the image of `e`. -/
 lemma Edge.IsCoCartesian.map_of_same_base {S : SSet.{u}} {r : X ⟶ S} {p : X ⟶ Y}
     {q : Y ⟶ Z} [InnerFibration q] [Quasicategory Z] {x y z : X _⦋0⦌} {e : Edge x y}
     (he : e.IsCoCartesian r) {f : Edge x z} (hf : f.IsCoCartesian r)
     (hfq : (f.map p).IsCoCartesian q)
     (hfe : (f.map r).edge = (e.map r).edge) : (e.map p).IsCoCartesian q := by
-  have hz : r.app _ z = r.app _ y := by
-    rw [← (f.map r).tgt_eq, hfe, (e.map r).tgt_eq]
-  have hy : r.app _ y = r.app _ y := rfl
-  obtain ⟨a, ha, c, _⟩ := Edge.IsCoCartesian.exists_isEquivalence
-    (y := fiber.basePoint r hz) (y' := fiber.basePoint r hy)
-    (f := f.ofEq rfl (fiber.coe_basePoint r hz).symm)
-    (f' := e.ofEq rfl (fiber.coe_basePoint r hy).symm)
-    (hf.of_edge_eq rfl) (he.of_edge_eq rfl) hfe.symm
-  have hfc : ((f.ofEq rfl (fiber.coe_basePoint r hz).symm).map p).IsCoCartesian q :=
-    hfq.of_edge_eq rfl
-  exact (hfc.of_compStruct (((ha.map _).map p).isCoCartesian q) (c.map p)).of_edge_eq rfl
+  obtain ⟨b, hy⟩ : ∃ b, r.app _ y = b := ⟨_, rfl⟩
+  have hz : r.app _ z = b := by
+    rw [← (f.map r).tgt_eq, hfe, (e.map r).tgt_eq, hy]
+  -- View the targets as vertices of the fibre of `r` over `b`.
+  obtain ⟨y, rfl⟩ : ∃ y' : (fiber r b : SSet) _⦋0⦌, y'.val = y := ⟨_, fiber.coe_basePoint r hy⟩
+  obtain ⟨z, rfl⟩ : ∃ z' : (fiber r b : SSet) _⦋0⦌, z'.val = z := ⟨_, fiber.coe_basePoint r hz⟩
+  -- The two edges differ by an equivalence of that fibre, whose image is `q`-coCartesian.
+  obtain ⟨a, ha, c, _⟩ := hf.exists_isEquivalence he (by simpa only [Edge.map_edge] using hfe.symm)
+  exact hfq.of_compStruct (((ha.map _).map p).isCoCartesian q) (c.map p)
 
 /-- **Comparison of coCartesian edges along a composite.** Let `q : Y ⟶ Z` be an inner fibration
 over a quasicategory and let `e` be a `(p ≫ q)`-coCartesian edge of `X`. If some `p`-coCartesian
