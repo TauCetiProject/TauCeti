@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Henselian
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.RingTheory.Henselian.SquareClasses
 
@@ -33,6 +34,14 @@ them have the same rank and the same unit determinant square class
 For `ℤ_p` this square class is the Legendre symbol of the unit determinant: these are the data of
 the Conway–Sloane `p`-adic symbol at an odd prime.
 
+Over any nontrivial commutative ring, the Gram determinant of `B` is, up to the square of a unit,
+`π ^ (∑ i, i * nᵢ)` times the product of the unit determinants of the constituents, where `nᵢ` is
+the rank of `N i` (`LinearMap.BilinForm.IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul`):
+in a basis collected from bases of the constituents, the Gram matrix is block diagonal, with
+blocks `π ^ i` times the Gram matrices of the unimodular rescalings. The ranks `nᵢ` add up to the
+rank of the module (`LinearMap.BilinForm.IsJordanSplitting.sum_ranks_eq_finrank`). These are the
+rank and determinant conditions on a Conway–Sloane `p`-adic symbol.
+
 ## Main definitions
 
 * `LinearMap.BilinForm.IsJordanSplitting.IsSquareUnitDet`: the unimodular rescaling of a constituent
@@ -44,6 +53,12 @@ the Conway–Sloane `p`-adic symbol at an odd prime.
   rescaling and in any finite basis.
 * `LinearMap.BilinForm.IsModular.isSquareUnitDet_isJordanSplitting_iff`: the unit determinant of a
   modular form, split as a single constituent.
+* `LinearMap.BilinForm.IsJordanSplitting.mem_support_ranks_iff`,
+  `LinearMap.BilinForm.IsJordanSplitting.sum_ranks_eq_finrank`: the constituents of nonzero rank
+  are the nonzero constituents, and the ranks add up to the rank of the module.
+* `LinearMap.BilinForm.IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul`: the Gram determinant
+  of `B` is `π ^ (∑ i, i * nᵢ)` times the product of the unit determinants of the constituents, up
+  to the square of a unit.
 * `IsJordanSplitting.equivalent_restrict_iff_finrank_eq_and_isSquareUnitDet_iff`: at odd residue
   characteristic, two constituents of the same scale are isometric exactly when they have the same
   rank and the same unit determinant square class.
@@ -111,6 +126,72 @@ theorem IsModular.isSquareUnitDet_isJordanSplitting_iff {i : ℕ} (hmod : B.IsMo
     (by rw [← hC, restrict_smul]) (b.map (LinearEquiv.ofTop _ htop).symm)]
   -- The two Gram matrices agree entrywise: the basis of `⊤` is `b` itself.
   congr! 2
+
+section Determinant
+
+variable [Module.Finite R M]
+
+/-- A free and finite constituent of a Jordan splitting has nonzero rank exactly when it is
+nonzero. -/
+theorem IsJordanSplitting.mem_support_ranks_iff [Nontrivial R] (h : B.IsJordanSplitting π N)
+    {i : ℕ} [Module.Free R (N i)] [Module.Finite R (N i)] :
+    i ∈ h.ranks.support ↔ N i ≠ ⊥ := by
+  rw [Finsupp.mem_support_iff, ranks_apply, ne_eq, finrank_eq_zero_iff_of_free,
+    Submodule.subsingleton_iff_eq_bot]
+
+/-- **The ranks of a Jordan splitting add up to the rank of the module**, for a finite flat module
+over a local ring. -/
+theorem IsJordanSplitting.sum_ranks_eq_finrank [IsLocalRing R] [Module.Flat R M]
+    (h : B.IsJordanSplitting π N) : (h.ranks.sum fun _ n ↦ n) = finrank R M := by
+  classical
+  have := h.free; have := h.finite
+  have hfin : Fintype {i // N i ≠ ⊥} := @Fintype.ofFinite _ h.hasFiniteSupport.to_subtype
+  have hP : DirectSum.IsInternal fun i : {i // N i ≠ ⊥} ↦ N i :=
+    DirectSum.isInternal_ne_bot_iff.mpr h.isInternal
+  rw [finrank_eq_card_basis (hP.collectedBasis fun i ↦ Module.finBasis R (N i)),
+    Fintype.card_sigma, Finsupp.sum,
+    Finset.sum_subtype (F := hfin) h.ranks.support fun _ ↦ h.mem_support_ranks_iff]
+  simp only [Fintype.card_fin, ranks_apply]
+
+/-- **The determinant of a Jordan splitting.** Let `N` be a Jordan splitting of `B` with respect
+to `π`, and let `nᵢ` be the rank of the constituent `N i`. In any finite basis of the module, the
+Gram determinant of `B` is, up to the square of a unit, `π ^ (∑ i, i * nᵢ)` times the product of
+the Gram determinants of the unimodular rescalings of the nonzero constituents, computed in any
+finite bases `d i` of the constituents.
+
+Over `ℤ_p` with `π = p`, these determinants are units, so the valuation of the determinant of `B`
+is `∑ i, i * nᵢ` and its unit part is the product of the unit determinants of the constituents,
+up to the square of a unit. -/
+theorem IsJordanSplitting.exists_det_toMatrix_eq_unit_sq_mul [Nontrivial R]
+    (h : B.IsJordanSplitting π N) {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Basis ι R M)
+    {κ : ℕ → Type*} [∀ i, Fintype (κ i)] [∀ i, DecidableEq (κ i)]
+    (d : ∀ i, Basis (κ i) R (N i)) :
+    ∃ u : Rˣ, (B.toMatrix b).det = (u : R) ^ 2 * π ^ (h.ranks.sum fun i n ↦ i * n) *
+      ∏ i ∈ h.ranks.support, ((h.constituentForm i).toMatrix (d i)).det := by
+  classical
+  have (i : ℕ) := Module.Free.of_basis (d i)
+  have (i : ℕ) := Module.Finite.of_basis (d i)
+  have : Fintype {i // N i ≠ ⊥} := @Fintype.ofFinite _ h.hasFiniteSupport.to_subtype
+  have hP : DirectSum.IsInternal fun i : {i // N i ≠ ⊥} ↦ N i :=
+    DirectSum.isInternal_ne_bot_iff.mpr h.isInternal
+  -- Compare `b` with the basis collected from the bases `d i` of the nonzero constituents.
+  obtain ⟨u, hu⟩ := (Equivalent.refl B).exists_det_eq_unit_sq_mul_det b
+    (hP.collectedBasis fun i ↦ d i)
+  refine ⟨u, ?_⟩
+  rw [hu, toMatrix_collectedBasis hP (fun i i' hii x hx y hy ↦
+    h.apply_eq_zero i i' (fun e ↦ hii (Subtype.ext e)) x hx y hy), Matrix.det_blockDiagonal',
+    mul_assoc]
+  congr 1
+  -- The block of scale `π ^ i` is `π ^ i` times the Gram matrix of the unimodular rescaling.
+  have hblock (i : ℕ) : ((B.restrict (N i)).toMatrix (d i)).det =
+      π ^ (i * h.ranks i) * ((h.constituentForm i).toMatrix (d i)).det := by
+    rw [← h.pow_smul_constituentForm i, map_smul, Matrix.det_smul, ranks_apply,
+      finrank_eq_card_basis (d i), ← pow_mul]
+  rw [← Finset.prod_subtype h.ranks.support (fun _ ↦ h.mem_support_ranks_iff) fun i ↦
+    ((B.restrict (N i)).toMatrix (d i)).det]
+  simp only [hblock, Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finsupp.sum]
+
+end Determinant
 
 end CommRing
 
