@@ -44,10 +44,14 @@ from those of the 2-fibre product.
 * `CategoryTheory.Sheaf.Torsor.liftingFiberEquivRestrictIso`: its pullbacks are the restrictions of
   lifts.
 * `CategoryTheory.Sheaf.Torsor.isStack_liftingPseudofunctor`: it is a stack.
-* `CategoryTheory.Sheaf.Torsor.isEquivalence_liftingPseudofunctor_snd_app`: for an isomorphism
-  `φ`, each fibre is equivalent to the fibre of the terminal pseudofunctor.
-* `CategoryTheory.Sheaf.Torsor.nonempty_liftingPseudofunctor_obj_iff`: for a sheaf of trivial
-  groups `B`, the fibre over `U` is nonempty exactly when the restriction of `P` to `U` is trivial.
+* `CategoryTheory.Sheaf.Torsor.nonempty_liftingPseudofunctor_obj_iff`: the fibre over `U` is
+  nonempty exactly when the class of the restriction of `P` to `U` comes from a torsor under `B`.
+* `CategoryTheory.Sheaf.Torsor.nonempty_liftingPseudofunctor_obj_iff_of_subsingleton`:
+  when all torsors under the restriction of `B` to `U` are trivial, the fibre over `U` is nonempty
+  exactly when the restriction of `P` to `U` is trivial.
+
+For an isomorphism `φ`, each fibre is equivalent to the fibre of the terminal pseudofunctor, by the
+stability of equivalences under 2-base change.
 
 ## References
 
@@ -88,28 +92,33 @@ its characteristic lemmas below hold by `rfl`. -/
 @[expose] def liftingFiberEquiv (U : C) :
     LiftingFiber ((J.overPullback GrpCat.{w} U).map φ) (P.restrict (J.over U) (Over.forget U)) ≌
       (liftingPseudofunctor φ P).obj (.mk (op U)) :=
-  Equivalence.mk
-    { obj L := (⟨L.left, default, @asIso _ _ _ _ L.hom (IsGroupoid.all_isIso _)⟩ :
-        CategoricalPullback _ _)
-      -- The structure isomorphisms of the 2-fibre product and of the lift are only
-      -- definitionally equal, so the compatibility is elaborated after the objects.
-      map f := ⟨f.left, 𝟙 _, by exact (CostructuredArrow.w f).trans (Category.comp_id _).symm⟩
-      map_id _ := CategoricalPullback.hom_ext rfl (Subsingleton.elim _ _)
-      map_comp _ _ := CategoricalPullback.hom_ext rfl (Subsingleton.elim _ _) }
-    { obj x := CostructuredArrow.mk x.iso.hom
-      map ψ := CostructuredArrow.homMk ψ.fst (ψ.w.trans (Category.comp_id _))
-      map_id _ := CostructuredArrow.hom_ext _ _ rfl
-      map_comp _ _ := CostructuredArrow.hom_ext _ _ rfl }
+  -- The equivalence is given by its fields, rather than by `Equivalence.mk`, so that the unit and
+  -- counit are the identities below.
+  { functor :=
+      { obj L := (⟨L.left, default, @asIso _ _ _ _ L.hom (IsGroupoid.all_isIso _)⟩ :
+          CategoricalPullback _ _)
+        -- The structure isomorphisms of the 2-fibre product and of the lift are only
+        -- definitionally equal, so the compatibility is elaborated after the objects.
+        map f := ⟨f.left, 𝟙 _, by exact (CostructuredArrow.w f).trans (Category.comp_id _).symm⟩
+        map_id _ := CategoricalPullback.hom_ext rfl (Subsingleton.elim _ _)
+        map_comp _ _ := CategoricalPullback.hom_ext rfl (Subsingleton.elim _ _) }
+    inverse :=
+      { obj x := CostructuredArrow.mk x.iso.hom
+        map ψ := CostructuredArrow.homMk ψ.fst (ψ.w.trans (Category.comp_id _))
+        map_id _ := CostructuredArrow.hom_ext _ _ rfl
+        map_comp _ _ := CostructuredArrow.hom_ext _ _ rfl }
     -- In both isomorphisms the underlying morphisms of torsors are identities; `simp` reduces the
     -- compatibilities to equalities of definitionally equal morphisms.
-    (NatIso.ofComponents (fun L ↦ CostructuredArrow.isoMk (Iso.refl _) (by simp; rfl))
-      (fun _ ↦ CostructuredArrow.hom_ext _ _ (by simp; rfl)))
-    (NatIso.ofComponents (fun x ↦ CategoricalPullback.mkIso (Iso.refl _)
-      (eqToIso (Subsingleton.elim _ _)) (by
-        rw [Iso.refl_hom, Functor.map_id, Category.id_comp]
-        exact (Category.comp_id _).symm))
+    unitIso := NatIso.ofComponents (fun L ↦ CostructuredArrow.isoMk (Iso.refl _) (by simp; rfl))
+      (fun _ ↦ CostructuredArrow.hom_ext _ _ (by simp; rfl))
+    counitIso := NatIso.ofComponents (fun x ↦ CategoricalPullback.mkIso (Iso.refl _)
+        (eqToIso (Subsingleton.elim _ _)) (by
+          rw [Iso.refl_hom, Functor.map_id, Category.id_comp]
+          exact (Category.comp_id _).symm))
       (fun _ ↦ CategoricalPullback.hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
-        (Subsingleton.elim _ _)))
+        (Subsingleton.elim _ _))
+    functor_unitIso_comp _ :=
+      CategoricalPullback.hom_ext (Category.id_comp _) (Subsingleton.elim _ _) }
 
 variable {φ P}
 
@@ -159,14 +168,44 @@ lemma liftingFiberEquiv_inverse_map_left {U : C}
     ((liftingFiberEquiv φ P U).inverse.map ψ).left = ψ.fst :=
   (rfl)
 
+/-- The unit of `liftingFiberEquiv` is the identity on the torsors. -/
+@[simp]
+lemma liftingFiberEquiv_unitIso_hom_app_left {U : C}
+    (L : LiftingFiber ((J.overPullback GrpCat.{w} U).map φ)
+      (P.restrict (J.over U) (Over.forget U))) :
+    ((liftingFiberEquiv φ P U).unitIso.hom.app L).left = 𝟙 L.left :=
+  (rfl)
+
+/-- The inverse of the unit of `liftingFiberEquiv` is the identity on the torsors. -/
+@[simp]
+lemma liftingFiberEquiv_unitIso_inv_app_left {U : C}
+    (L : LiftingFiber ((J.overPullback GrpCat.{w} U).map φ)
+      (P.restrict (J.over U) (Over.forget U))) :
+    ((liftingFiberEquiv φ P U).unitIso.inv.app L).left = 𝟙 L.left :=
+  (rfl)
+
+/-- The counit of `liftingFiberEquiv` is the identity on the torsors. -/
+@[simp]
+lemma liftingFiberEquiv_counitIso_hom_app_fst {U : C}
+    (x : (liftingPseudofunctor φ P).obj (.mk (op U))) :
+    ((liftingFiberEquiv φ P U).counitIso.hom.app x).fst = 𝟙 x.fst :=
+  (rfl)
+
+/-- The inverse of the counit of `liftingFiberEquiv` is the identity on the torsors. -/
+@[simp]
+lemma liftingFiberEquiv_counitIso_inv_app_fst {U : C}
+    (x : (liftingPseudofunctor φ P).obj (.mk (op U))) :
+    ((liftingFiberEquiv φ P U).counitIso.inv.app x).fst = 𝟙 x.fst :=
+  (rfl)
+
 variable (φ P)
 
 /-- **The pullbacks of the pseudofunctor of lifts are the restrictions of lifts.** Through the
 equivalences `liftingFiberEquiv` of the fibres with the groupoids of lifts, the pullback along
 `a : V ⟶ U` is the restriction of lifts `LiftingFiber.restrict` along `Over.map a`; the torsors are
-the same and the isomorphism is the identity on them. The definition is exposed so that
-`liftingFiberEquivRestrictIso_hom_app_fst` holds by `rfl`. -/
-@[expose] def liftingFiberEquivRestrictIso {U V : C} (a : V ⟶ U) :
+the same and the isomorphism is the identity on them
+(`liftingFiberEquivRestrictIso_hom_app_fst`). -/
+def liftingFiberEquivRestrictIso {U V : C} (a : V ⟶ U) :
     LiftingFiber.restrict (J.over V) (Over.map a) ((J.overPullback GrpCat.{w} U).map φ)
         (P.restrict (J.over U) (Over.forget U)) ⋙ (liftingFiberEquiv φ P V).functor ≅
       (liftingFiberEquiv φ P U).functor ⋙ ((liftingPseudofunctor φ P).map a.op.toLoc).toFunctor :=
@@ -189,31 +228,54 @@ lemma liftingFiberEquivRestrictIso_hom_app_fst {U V : C} (a : V ⟶ U)
     ((liftingFiberEquivRestrictIso φ P a).hom.app L).fst = 𝟙 _ :=
   (rfl)
 
-/-- **Lifts along an isomorphism are unique.** For an isomorphism `φ`, the projection of each fibre
-of the pseudofunctor of lifts to the fibre of the terminal pseudofunctor, which has one object
-and one morphism, is an equivalence. -/
-theorem isEquivalence_liftingPseudofunctor_snd_app [IsIso φ] (U : LocallyDiscrete Cᵒᵖ) :
+/-- The inverse of the isomorphism `liftingFiberEquivRestrictIso` is the identity on the torsors. -/
+@[simp]
+lemma liftingFiberEquivRestrictIso_inv_app_fst {U V : C} (a : V ⟶ U)
+    (L : LiftingFiber ((J.overPullback GrpCat.{w} U).map φ)
+      (P.restrict (J.over U) (Over.forget U))) :
+    ((liftingFiberEquivRestrictIso φ P a).inv.app L).fst = 𝟙 _ :=
+  (rfl)
+
+-- Lifts along an isomorphism `φ` are unique: each fibre of the pseudofunctor of lifts is equivalent
+-- to the fibre of the terminal pseudofunctor, which has one object and one morphism. This is
+-- 2-base change of the equivalences `isEquivalence_torsorPseudofunctorMap_app`.
+example [IsIso φ] (U : LocallyDiscrete Cᵒᵖ) :
     ((TauCeti.Stack.twoFiberProduct.snd.{max u v (w + 1), max u v w} (torsorPseudofunctorMap φ)
       P.toTorsorPseudofunctor).app U).toFunctor.IsEquivalence :=
   inferInstance
 
-/-- **Lifts along a sheaf of trivial groups.** If every group of sections of `B` is trivial, the
-fibre over `U` of the pseudofunctor of lifts of `P` is nonempty exactly when the restriction of `P`
-to the slice site over `U` is trivial. -/
-theorem nonempty_liftingPseudofunctor_obj_iff [∀ X, Subsingleton (B.obj.obj X)] (U : C) :
+/-- The fibre over `U` of the pseudofunctor of lifts of `P` along `φ` is nonempty exactly when the
+class of the restriction of `P` to the slice site over `U` is in the image of the classes of torsors
+under the restriction of `B`. -/
+theorem nonempty_liftingPseudofunctor_obj_iff (U : C) :
+    Nonempty ((liftingPseudofunctor φ P).obj (.mk (op U))) ↔
+      NonabelianH1.mk (P.restrict (J.over U) (Over.forget U)) ∈
+        Set.range (NonabelianH1.map ((J.overPullback GrpCat.{w} U).map φ)) :=
+  let e := liftingFiberEquiv φ P U
+  Iff.trans ⟨Nonempty.map e.inverse.obj, Nonempty.map e.functor.obj⟩ (LiftingFiber.nonempty_iff _ _)
+
+/-- **Lifts along a sheaf of groups with trivial torsors.** If every torsor under the restriction of
+`B` to the slice site over `U` is trivial, for instance if every group of sections of `B` is
+trivial, the fibre over `U` of the pseudofunctor of lifts of `P` is nonempty exactly when the
+restriction of `P` to the slice site over `U` is trivial. -/
+theorem nonempty_liftingPseudofunctor_obj_iff_of_subsingleton (U : C)
+    [Subsingleton (NonabelianH1 (B.over U))] :
     Nonempty ((liftingPseudofunctor φ P).obj (.mk (op U))) ↔
       Nonempty (Torsor.trivial (D.over U) ≅ P.restrict (J.over U) (Over.forget U)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (LiftingFiber.nonempty_of_sections_nonempty _
+    ((nonempty_trivial_iso_iff _).mp h)).map (liftingFiberEquiv φ P U).functor.obj⟩
+  -- Every class of torsors under the restriction of `B` is trivial, and so is its image.
+  obtain ⟨c, hc⟩ := (nonempty_liftingPseudofunctor_obj_iff φ P U).mp h
+  rw [Subsingleton.elim c 1, NonabelianH1.map_one, eq_comm, NonabelianH1.mk_eq_one_iff] at hc
+  exact (nonempty_trivial_iso_iff _).mpr hc
+
+-- The torsors under a sheaf of trivial groups are trivial on every slice site.
+example [∀ X, Subsingleton (B.obj.obj X)] (U : C) :
+    Nonempty ((liftingPseudofunctor φ P).obj (.mk (op U))) ↔
+      Nonempty (Torsor.trivial (D.over U) ≅ P.restrict (J.over U) (Over.forget U)) :=
   have (X : (Over U)ᵒᵖ) : Subsingleton ((B.over U).obj.obj X) :=
     inferInstanceAs (Subsingleton (B.obj.obj (op X.unop.left)))
-  -- A lift exists exactly when the class of the restriction of `P` is in the image of the classes
-  -- of `B`-torsors, which is the trivial class since every `B`-torsor is trivial.
-  let e := liftingFiberEquiv φ P U
-  refine ⟨fun ⟨x⟩ ↦ ?_, fun h ↦ ⟨e.functor.obj ((LiftingFiber.nonempty_iff _ _).mpr ?_).some⟩⟩
-  · obtain ⟨c, hc⟩ := (LiftingFiber.nonempty_iff _ _).mp ⟨e.inverse.obj x⟩
-    rw [Subsingleton.elim c 1, NonabelianH1.map_one, eq_comm, NonabelianH1.mk_eq_one_iff] at hc
-    exact (nonempty_trivial_iso_iff _).mpr hc
-  · exact ⟨1, (NonabelianH1.map_one _).trans
-      (((NonabelianH1.mk_eq_one_iff _).mpr ((nonempty_trivial_iso_iff _).mp h)).symm)⟩
+  nonempty_liftingPseudofunctor_obj_iff_of_subsingleton φ P U
 
 end Pseudofunctor
 

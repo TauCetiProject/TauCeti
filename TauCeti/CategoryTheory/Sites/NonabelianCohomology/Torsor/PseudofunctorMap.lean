@@ -5,37 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Category.Cat
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Map
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.RestrictionComparison
 
 /-!
-# Strong transformations into stacks of torsors
+# The map of stacks of torsors induced by a homomorphism of sheaves of groups
 
-Let `G` be a sheaf of groups on a site `(C, J)` and `torsorPseudofunctor G` the pseudofunctor
-`U ↦ Torsor (G.over U)` of torsors on the slice sites. This file constructs two kinds of strong
-transformations with values in such pseudofunctors.
+Let `(C, J)` be a site and, for a sheaf of groups `G` on it, `torsorPseudofunctor G` the
+pseudofunctor `U ↦ Torsor (G.over U)` of torsors on the slice sites. A homomorphism `φ : B ⟶ D` of
+sheaves of groups gives the strong transformation `CategoryTheory.Sheaf.torsorPseudofunctorMap φ`
+from `torsorPseudofunctor B` to `torsorPseudofunctor D`. Its component over `U` is the extension of
+the structure group `Torsor.mapFunctor` along the restriction of `φ` to the slice site over `U`, and
+its naturality isomorphisms are the comparisons `Torsor.mapRestrictCanonicalIso` of extension of the
+structure group with restriction. Its component over `U` is an equivalence when the restriction of
+`φ` to the slice site over `U` is an isomorphism.
 
-* A homomorphism `φ : B ⟶ D` of sheaves of groups gives the strong transformation
-  `CategoryTheory.Sheaf.torsorPseudofunctorMap φ` from `torsorPseudofunctor B` to
-  `torsorPseudofunctor D`. Its component over `U` is the extension of the structure group
-  `Torsor.mapFunctor` along the restriction of `φ` to the slice site over `U`, and its naturality
-  isomorphisms are the comparisons `Torsor.mapRestrictCanonicalIso` of extension of the structure
-  group with restriction. Its components are equivalences when `φ` is an isomorphism.
-* A `D`-torsor `P` gives the strong transformation
-  `CategoryTheory.Sheaf.Torsor.toTorsorPseudofunctor P` from the terminal pseudofunctor
-  `TauCeti.Stack.terminal` to `torsorPseudofunctor D`, that is, an object of the stack of torsors
-  over the whole site. Its component over `U` picks the restriction
-  of `P` to the slice site over `U`. Restricting it further along `V ⟶ U` gives the restriction
-  of `P` to the slice over `V` on the nose, and the unit and composition isomorphisms of the
-  stack of torsors are identities on these restrictions
-  (`Torsor.overMapPullbackId_hom_app_restrict` and
-  `Torsor.overMapPullbackCompSymm_hom_app_restrict`), so its naturality isomorphisms are
-  identities.
-
-The 2-fibre product of these two strong transformations is the stack of lifts of `P` along `φ`
+The 2-fibre product of this strong transformation with the section
+`CategoryTheory.Sheaf.Torsor.toTorsorPseudofunctor P` given by a `D`-torsor `P` is the stack of
+lifts of `P` along `φ`
 (`TauCeti.CategoryTheory.Sites.NonabelianCohomology.LiftingGerbe.Pseudofunctor`).
 
 ## References
@@ -53,106 +42,19 @@ namespace CategoryTheory.Sheaf
 open Opposite Bicategory
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-
-section Section
-
-variable {D : Sheaf J GrpCat.{w}} (P : Torsor D)
-
-namespace Torsor
-
-/-- The restriction to the slice over `𝟙 U` of the restriction of `P` to the slice over `U` is the
-restriction of `P` itself, and the unit isomorphism of the stack of torsors is the identity
-on it. -/
-@[simp]
-lemma overMapPullbackId_hom_app_restrict (U : C) :
-    (overMapPullbackId D U).hom.app (P.restrict (J.over U) (Over.forget U)) = 𝟙 _ := by
-  apply hom_ext
-  rw [overMapPullbackId_hom_app_hom]
-  ext X p
-  simp
-  -- Both sides are the identity of the same set of sections, written with two definitionally
-  -- equal descriptions of the slice object.
-  rfl
-
-/-- The composition isomorphisms of the stack of torsors are identities on the restrictions of
-`P` to the slices. -/
-@[simp]
-lemma overMapPullbackCompSymm_hom_app_restrict {U V W : C} (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U)
-    (h : b ≫ a = ab) :
-    (overMapPullbackCompSymm D a b ab h).hom.app (P.restrict (J.over U) (Over.forget U)) = 𝟙 _ := by
-  apply hom_ext
-  rw [overMapPullbackCompSymm_hom_app_hom]
-  ext X p
-  rw [GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h]
-  simp
-  -- As in `overMapPullbackId_hom_app_restrict`.
-  rfl
-
-end Torsor
-
-/-- **The section of the stack of torsors given by a torsor.** A `D`-torsor `P` is the strong
-transformation from the terminal pseudofunctor to `torsorPseudofunctor D` whose component over `U`
-is the restriction of `P` to the slice site over `U`. The restriction of the restriction of `P` to
-`U` along `V ⟶ U` is the restriction of `P` to `V`, so its naturality isomorphisms are
-identities. -/
--- The body is exposed so that the component over `U` is, by definition, the restriction of `P`,
--- which the objects of the 2-fibre products of this transformation use.
-@[expose] def Torsor.toTorsorPseudofunctor :
-    Pseudofunctor.StrongTrans (TauCeti.Stack.terminal.{max u v (w + 1), max u v w} (C := C))
-      (torsorPseudofunctor D) where
-  app U := ((Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))).toCatHom
-  naturality {U _} f := Cat.Hom.isoMk (Functor.constComp (TauCeti.Stack.terminal.obj U)
-    (P.restrict (J.over U.as.unop) (Over.forget U.as.unop)) (Torsor.overMapPullback f.as.unop)).symm
-  naturality_naturality η := Pseudofunctor.naturality_naturality_of_locallyDiscrete
-    TauCeti.Stack.terminal (torsorPseudofunctor D)
-    (fun U ↦
-      ((Functor.const _).obj (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))).toCatHom)
-    (fun {U _} f ↦ Cat.Hom.isoMk (Functor.constComp (TauCeti.Stack.terminal.obj U)
-      (P.restrict (J.over U.as.unop) (Over.forget U.as.unop))
-        (Torsor.overMapPullback f.as.unop)).symm) η
-  naturality_id U := Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv
-    _ _ _ fun _ ↦ (Category.id_comp _).trans (Torsor.overMapPullbackId_hom_app_restrict P _)
-  naturality_comp {_ V _} f g :=
-    Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun _ ↦ by
-    refine (Category.id_comp _).trans ((Torsor.overMapPullbackCompSymm_hom_app_restrict P f.as.unop
-      g.as.unop (f ≫ g).as.unop rfl).trans ?_)
-    -- The components of the terminal pseudofunctor and of the naturality isomorphisms are
-    -- identities only up to unfolding `Functor.const` and `Functor.constComp`.
-    change 𝟙 _ = 𝟙 _ ≫ 𝟙 _ ≫ (Torsor.overMapPullback (G := D) g.as.unop).map
-      (𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)))
-    rw [Functor.map_id, Category.id_comp, Category.id_comp]
-
-/-- The component over `U` of the section given by `P` is the restriction of `P` to the slice site
-over `U`. -/
-@[simp]
-lemma Torsor.toTorsorPseudofunctor_app_toFunctor_obj (U : LocallyDiscrete Cᵒᵖ)
-    (x : TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.obj U) :
-    (P.toTorsorPseudofunctor.app U).toFunctor.obj x =
-      P.restrict (J.over U.as.unop) (Over.forget U.as.unop) :=
-  (rfl)
-
-/-- The naturality isomorphisms of the section given by `P` are identities. -/
-@[simp]
-lemma Torsor.toTorsorPseudofunctor_naturality_hom_toNatTrans_app {U V : LocallyDiscrete Cᵒᵖ}
-    (f : U ⟶ V) (x : TauCeti.Stack.terminal.{max u v (w + 1), max u v w}.obj U) :
-    (P.toTorsorPseudofunctor.naturality f).hom.toNatTrans.app x =
-      𝟙 (P.restrict (J.over V.as.unop) (Over.forget V.as.unop)) :=
-  (rfl)
-
-end Section
-
-section Map
-
-variable [∀ V : C, HasWeakSheafify (J.over V) (Type w)]
-  [∀ V : C, (J.over V).WEqualsLocallyBijective (Type w)]
   {B D : Sheaf J GrpCat.{w}} (φ : B ⟶ D)
 
 namespace Torsor
 
+variable {U V W : C}
+  [HasWeakSheafify (J.over U) (Type w)] [(J.over U).WEqualsLocallyBijective (Type w)]
+  [HasWeakSheafify (J.over V) (Type w)] [(J.over V).WEqualsLocallyBijective (Type w)]
+  [HasWeakSheafify (J.over W) (Type w)] [(J.over W).WEqualsLocallyBijective (Type w)]
+
 /-- Extension of the structure group along the restrictions of `φ : B ⟶ D` to the slice sites
 commutes with the restriction of torsors along `a : V ⟶ U`, by the comparisons
 `Torsor.mapRestrictCanonicalIso`. -/
-def overMapPullbackCompMapFunctorIso {U V : C} (a : V ⟶ U) :
+def overMapPullbackCompMapFunctorIso (a : V ⟶ U) :
     overMapPullback a ⋙ mapFunctor ((J.overPullback GrpCat.{w} V).map φ) ≅
       mapFunctor ((J.overPullback GrpCat.{w} U).map φ) ⋙ overMapPullback a :=
   NatIso.ofComponents
@@ -162,7 +64,7 @@ def overMapPullbackCompMapFunctorIso {U V : C} (a : V ⟶ U) :
 /-- The components of `overMapPullbackCompMapFunctorIso` are the comparisons
 `Torsor.mapRestrictCanonicalIso`. -/
 @[simp]
-lemma overMapPullbackCompMapFunctorIso_hom_app {U V : C} (a : V ⟶ U) (Q : Torsor (B.over U)) :
+lemma overMapPullbackCompMapFunctorIso_hom_app (a : V ⟶ U) (Q : Torsor (B.over U)) :
     (overMapPullbackCompMapFunctorIso φ a).hom.app Q =
       (Q.mapRestrictCanonicalIso (Over.map a) ((J.overPullback GrpCat.{w} U).map φ)).hom :=
   (rfl)
@@ -170,14 +72,14 @@ lemma overMapPullbackCompMapFunctorIso_hom_app {U V : C} (a : V ⟶ U) (Q : Tors
 /-- The components of the inverse of `overMapPullbackCompMapFunctorIso` are the inverses of the
 comparisons `Torsor.mapRestrictCanonicalIso`. -/
 @[simp]
-lemma overMapPullbackCompMapFunctorIso_inv_app {U V : C} (a : V ⟶ U) (Q : Torsor (B.over U)) :
+lemma overMapPullbackCompMapFunctorIso_inv_app (a : V ⟶ U) (Q : Torsor (B.over U)) :
     (overMapPullbackCompMapFunctorIso φ a).inv.app Q =
       (Q.mapRestrictCanonicalIso (Over.map a) ((J.overPullback GrpCat.{w} U).map φ)).inv :=
   (rfl)
 
 /-- The comparison `overMapPullbackCompMapFunctorIso` along an identity is compatible with the
 unit isomorphisms `Torsor.overMapPullbackId`. -/
-lemma overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackId (U : C)
+lemma overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackId
     (Q : Torsor (B.over U)) :
     (overMapPullbackCompMapFunctorIso φ (𝟙 U)).hom.app Q ≫
         (overMapPullbackId D U).hom.app ((mapFunctor ((J.overPullback GrpCat.{w} U).map φ)).obj Q) =
@@ -195,7 +97,7 @@ lemma overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackId (U : C)
 /-- The comparisons `overMapPullbackCompMapFunctorIso` along `a`, `b` and `b ≫ a` are compatible
 with the composition isomorphisms `Torsor.overMapPullbackCompSymm`. -/
 lemma overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackCompSymm
-    {U V W : C} (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) (Q : Torsor (B.over U)) :
+    (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) (Q : Torsor (B.over U)) :
     (overMapPullbackCompMapFunctorIso φ ab).hom.app Q ≫
         (overMapPullbackCompSymm D a b ab h).hom.app
           ((mapFunctor ((J.overPullback GrpCat.{w} U).map φ)).obj Q) =
@@ -227,6 +129,9 @@ lemma overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackCompSymm
 
 end Torsor
 
+variable [∀ V : C, HasWeakSheafify (J.over V) (Type w)]
+  [∀ V : C, (J.over V).WEqualsLocallyBijective (Type w)]
+
 /-- **The map of stacks of torsors induced by a homomorphism** `φ : B ⟶ D` of sheaves of groups:
 the strong transformation from `torsorPseudofunctor B` to `torsorPseudofunctor D` whose component
 over `U` is the extension of the structure group along the restriction of `φ` to the slice site
@@ -243,9 +148,9 @@ extension of the structure group with restriction. -/
     (torsorPseudofunctor B) (torsorPseudofunctor D)
     (fun U ↦ (Torsor.mapFunctor ((J.overPullback GrpCat.{w} U.as.unop).map φ)).toCatHom)
     (fun f ↦ Cat.Hom.isoMk (Torsor.overMapPullbackCompMapFunctorIso φ f.as.unop)) η
-  naturality_id U := Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv
+  naturality_id _ := Cat.comp_whiskerLeft_eq_whiskerRight_comp_leftUnitor_hom_comp_rightUnitor_inv
     _ _ _ fun Q ↦
-      (Torsor.overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackId φ U.as.unop Q)
+      (Torsor.overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackId φ Q)
   naturality_comp f g := Cat.comp_whiskerLeft_eq_whiskerRight_comp_associators _ _ _ _ _ fun Q ↦
     Torsor.overMapPullbackCompMapFunctorIso_hom_app_comp_overMapPullbackCompSymm φ f.as.unop
       g.as.unop _ _ Q
@@ -278,11 +183,11 @@ lemma torsorPseudofunctorMap_naturality_inv_toNatTrans_app {U V : LocallyDiscret
         ((J.overPullback GrpCat.{w} U.as.unop).map φ)).inv :=
   (rfl)
 
-/-- The components of the map of stacks of torsors induced by an isomorphism are equivalences. -/
-instance isEquivalence_torsorPseudofunctorMap_app [IsIso φ] (U : LocallyDiscrete Cᵒᵖ) :
+/-- The component over `U` of the map of stacks of torsors induced by `φ` is an equivalence when the
+restriction of `φ` to the slice site over `U` is an isomorphism. -/
+instance isEquivalence_torsorPseudofunctorMap_app (U : LocallyDiscrete Cᵒᵖ)
+    [IsIso ((J.overPullback GrpCat.{w} U.as.unop).map φ)] :
     ((torsorPseudofunctorMap φ).app U).toFunctor.IsEquivalence :=
   inferInstanceAs (Torsor.mapFunctor ((J.overPullback GrpCat.{w} U.as.unop).map φ)).IsEquivalence
-
-end Map
 
 end CategoryTheory.Sheaf

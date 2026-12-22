@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Automorph
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Equivalence
 
 /-!
-# Extension of translations along a homomorphism
+# Extension of structure group: translations and isomorphisms
 
 The extension functor `Torsor.mapFunctor` from `ContractedProduct` sends a translation to the
 identity exactly when the translating section lies in the kernel. This supplies the automorphisms
@@ -88,6 +88,19 @@ def mapFunctorIsoOfIsoFunctor (α : G ≅ H) : mapFunctor α.hom ≅ ofIsoFuncto
 lemma toMap_mapFunctorIsoOfIsoFunctor_hom_app (α : G ≅ H) (P : Torsor G) :
     P.toMap α.hom ≫ ((mapFunctorIsoOfIsoFunctor α).hom.app P).hom = 𝟙 P.sheaf :=
   P.toMap_mapLift (R := ofIso α P) (𝟙 P.sheaf) _
+
+/-- The component of the inverse of `mapFunctorIsoOfIsoFunctor α` at `P` is the universal map of
+`P` into `P ×^G H`. -/
+@[simp]
+lemma mapFunctorIsoOfIsoFunctor_inv_app_hom (α : G ≅ H) (P : Torsor G) :
+    ((mapFunctorIsoOfIsoFunctor α).inv.app P).hom = P.toMap α.hom :=
+  -- The sheaf of `ofIso α P` is only definitionally the sheaf of `P`.
+  (Category.id_comp _).symm.trans <|
+    (congrArg (· ≫ _) (toMap_mapFunctorIsoOfIsoFunctor_hom_app α P).symm).trans <|
+      (Category.assoc _ _ _).trans <|
+        (congrArg (P.toMap α.hom ≫ ·)
+          (congrArg Hom.hom ((mapFunctorIsoOfIsoFunctor α).hom_inv_id_app P))).trans
+            (Category.comp_id _)
 
 /-- Extension of the structure group along an isomorphism of sheaves of groups is an equivalence
 of categories of torsors. -/
