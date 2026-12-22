@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import Mathlib.Probability.ProductMeasure
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
@@ -52,9 +52,8 @@ theorem IsStandardGaussianLaw.lawNorm_prod_smul {ι κ E : Type*} [Fintype ι] [
     funext z
     simp [Φ, R, Fintype.sum_prod_type, Finset.sum_smul, smul_smul, mul_comm]
   have hcurry : (Measure.pi fun _ : ι × κ ↦ ν).map (MeasurableEquiv.curry ι κ 𝕜) =
-      Measure.pi fun _ : ι ↦ Measure.pi fun _ : κ ↦ ν := by
-    simpa only [Measure.infinitePi_eq_pi] using
-      Measure.infinitePi_map_curry (fun (_ : ι) (_ : κ) ↦ ν)
+      Measure.pi fun _ : ι ↦ Measure.pi fun _ : κ ↦ ν :=
+    (TauCeti.measurePreserving_curry fun (_ : ι) (_ : κ) ↦ ν).map_eq
   -- The row sums are independent, each with the law of `c` times one coefficient.
   have hR : (Measure.pi fun _ : ι ↦ Measure.pi fun _ : κ ↦ ν).map R =
       (Measure.pi fun _ : ι ↦ ν).map fun w i ↦ c * w i := by
