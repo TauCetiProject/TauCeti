@@ -9,6 +9,8 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import Mathlib.Geometry.RingedSpace.Stalks
 public import Mathlib.Topology.Sheaves.Stalks
 public import TauCeti.Topology.Sheaves.Equivariant
+import TauCeti.CategoryTheory.Thin
+import TauCeti.Topology.Sheaves.Stalks
 
 /-!
 # Invariant sections of a direct image
@@ -34,15 +36,16 @@ and this is the first map `F ≅ (π_* π^* F)^Γ` of Pardon's Lemma A.4.9; see
 `TauCeti.Topology.Sheaves.Equivariant.Pullback`.
 
 The proof is local on `Y`. Injectivity of `u` on sections only needs `π` surjective and `u`
-injective on stalks (`TopCat.Presheaf.app_injective_of_injective_stalkPushforward`). For
+injective on stalks
+(`TopCat.Presheaf.app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective`). For
 surjectivity onto the invariant sections, let `σ` be an invariant section of `Q` over `π⁻¹ V` and
 `y = π x ∈ V`. The germ of `σ` at `x` is the image of the germ at `y` of a section `t` of `F`, so
 `u t` and `σ` have the same germ at `x`. Both are invariant, and an element `g` carries germs at
 `g x` to germs at `x` (`AlgebraicGeometry.PresheafedSpace.Hom.stalkMap`), so they have the same
 germ at every point of the fibre `π⁻¹ y`, which is the orbit of `x`. They then agree near every
 point of the fibre, hence over `π⁻¹ W` for an open neighbourhood `W` of `y` because `π` is closed
-(`IsClosedMap.eventually_nhds_fiber`). These local preimages glue, by injectivity and the sheaf
-property of `F`.
+(`TopCat.Presheaf.exists_pushforward_map_eq_of_forall_germ_eq`). These local preimages glue, by
+injectivity and the sheaf property of `F`.
 
 ## References
 
@@ -62,27 +65,6 @@ universe u v w
 variable {A : Type v} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
   [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{u} A FA] [HasColimits A]
   [PreservesFilteredColimits (CategoryTheory.forget A)]
-
-namespace TopCat.Presheaf
-
-variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
-  [(CategoryTheory.forget A).ReflectsIsomorphisms]
-
-/-- A morphism `α : F ⟶ f_* G` from a sheaf on `Y`, along a surjective map `f : X ⟶ Y`, is
-injective on sections when the induced maps `F_(f x) ⟶ G_x` on stalks are injective. -/
-theorem app_injective_of_injective_stalkPushforward {X Y : TopCat.{u}} {f : X ⟶ Y}
-    (hf : Function.Surjective f) {F : Y.Presheaf A} (hF : F.IsSheaf) {G : X.Presheaf A}
-    (α : F ⟶ (pushforward A f).obj G)
-    (h : ∀ x, Function.Injective ((stalkFunctor A (f x)).map α ≫ G.stalkPushforward A f x))
-    (V : Opens Y) : Function.Injective (α.app (op V)) :=
-  app_injective_of_stalkFunctor_map_injective (F := ⟨F, hF⟩) α V fun y _ ↦ by
-    -- every point is an image, and the stalk map at `f x` is the first factor of `h x`
-    obtain ⟨x, rfl⟩ := hf y
-    have hx := h x
-    rw [ConcreteCategory.coe_comp] at hx
-    exact hx.of_comp
-
-end TopCat.Presheaf
 
 namespace TauCeti.Topology
 
@@ -142,39 +124,6 @@ private theorem germ_eq_of_pushforwardAction {V : Opens Y}
 variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
   [(CategoryTheory.forget A).ReflectsIsomorphisms]
 
-/-- If `u t₁` and a section `σ₁` of `π_* Q` over `W₁` have the same germ at every point of the fibre
-over `y ∈ W₁`, then they agree over a neighbourhood of `y`, since `π` is closed. -/
-private theorem exists_app_eq_of_forall_germ_eq (hQ : (E.obj (SingleObj.star Γ)).presheaf.IsSheaf)
-    (hcl : IsClosedMap π) {W₁ : Opens Y} (t₁ : ToType (F.obj (op W₁)))
-    (σ₁ : ToType (((TopCat.Presheaf.pushforward A π).obj
-      (E.obj (SingleObj.star Γ)).presheaf).obj (op W₁)))
-    {y : Y} (hy : y ∈ W₁)
-    (h : ∀ z (hz : z ∈ (Opens.map π).obj W₁), π z = y →
-      (E.obj (SingleObj.star Γ)).presheaf.germ _ z hz (u.app (op W₁) t₁) =
-        (E.obj (SingleObj.star Γ)).presheaf.germ _ z hz σ₁) :
-    ∃ (W : Opens Y) (_ : y ∈ W) (hWW₁ : W ≤ W₁),
-      u.app (op W) (F.map (homOfLE hWW₁).op t₁) = ((TopCat.Presheaf.pushforward A π).obj
-        (E.obj (SingleObj.star Γ)).presheaf).map (homOfLE hWW₁).op σ₁ := by
-  -- the germs agree near every point of the fibre, hence over the fibres near `y`
-  have hev : ∀ᶠ y' in nhds y, ∀ z ∈ π ⁻¹' {y'}, ∃ hz : z ∈ (Opens.map π).obj W₁,
-      (E.obj (SingleObj.star Γ)).presheaf.germ _ z hz (u.app (op W₁) t₁) =
-        (E.obj (SingleObj.star Γ)).presheaf.germ _ z hz σ₁ := by
-    refine hcl.eventually_nhds_fiber y fun z hz ↦ ?_
-    have hzW : z ∈ (Opens.map π).obj W₁ := show π z ∈ W₁ from (Set.mem_singleton_iff.1 hz) ▸ hy
-    obtain ⟨O, hzO, i₁, i₂, hO⟩ :=
-      (E.obj (SingleObj.star Γ)).presheaf.germ_eq z hzW hzW _ _ (h z hzW hz)
-    filter_upwards [O.isOpen.mem_nhds hzO] with z' hz'
-    exact ⟨i₁.le hz', by rw [← germ_res_apply (E.obj (SingleObj.star Γ)).presheaf i₁ z' hz',
-      ← germ_res_apply (E.obj (SingleObj.star Γ)).presheaf i₂ z' hz', hO]⟩
-  obtain ⟨t, ht, htO, hyt⟩ := eventually_nhds_iff.1 (hev.and (W₁.isOpen.mem_nhds hy))
-  refine ⟨⟨t, htO⟩, hyt, fun y' hy' ↦ (ht y' hy').2,
-    section_ext ⟨_, hQ⟩ ((Opens.map π).obj ⟨t, htO⟩) _ _ fun z hz ↦ ?_⟩
-  obtain ⟨hz₁, hzS⟩ := (ht _ hz).1 z rfl
-  exact (congrArg ((E.obj (SingleObj.star Γ)).presheaf.germ _ z hz)
-    (NatTrans.naturality_apply u _ t₁)).trans <|
-    (germ_res_apply (E.obj (SingleObj.star Γ)).presheaf _ z hz _).trans <| hzS.trans
-      (germ_res_apply (E.obj (SingleObj.star Γ)).presheaf _ z hz σ₁).symm
-
 include hu in
 /-- Local surjectivity of `u` onto the invariant sections: an invariant section `σ` of `π_* Q`
 over `V` is, near every point of `V`, the image of a section of `F`. -/
@@ -221,7 +170,8 @@ private theorem exists_app_eq_of_pushforwardAction
           hf₀.trans (germ_res_apply (E.obj (SingleObj.star Γ)).presheaf _ x hxW₁ σ).symm
   -- the fibre over `π x` is an orbit, and `u t₁` and `σ₁` are invariant, so their germs agree
   -- on the whole fibre
-  obtain ⟨W, hW, hWW₁, ht⟩ := exists_app_eq_of_forall_germ_eq u hQ hcl t₁ σ₁ hW₁ fun z hz hzx ↦ by
+  obtain ⟨W, hW, hWW₁, ht⟩ := exists_pushforward_map_eq_of_forall_germ_eq hQ hcl
+      (u.app (op W₁) t₁) σ₁ hW₁ fun z hz hzx ↦ by
     obtain ⟨g, hg⟩ := htrans z x hzx
     refine germ_eq_of_pushforwardAction (hπ := hπ) (fun g ↦ ?_) (fun g ↦ ?_) (inv g) hz hxW₁
       (by rw [IsIso.inv_inv]; exact hg) hgermx
@@ -229,9 +179,11 @@ private theorem exists_app_eq_of_pushforwardAction
         (congrArg (fun φ ↦ φ.app (op W₁) t₁) (hu g))
     · exact (NatTrans.naturality_apply ((pushforwardAction E π hπ).map g) _ σ).trans
         (congrArg _ (hσ g))
-  refine ⟨W, hW, hWW₁.trans inf_le_right, F.map (homOfLE hWW₁).op t₁, ht.trans ?_⟩
-  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp]
-  rfl
+  refine ⟨W, hW, hWW₁.trans inf_le_right, F.map (homOfLE hWW₁).op t₁,
+    (NatTrans.naturality_apply u _ t₁).trans (ht.trans ?_)⟩
+  -- the two restrictions of `σ` compose to the restriction along `W ≤ V`, as opens form a thin
+  -- category
+  exact Functor.map_map_apply _ _ _ _ σ
 
 include hu in
 /-- Surjectivity of `u` onto the invariant sections: the local preimages of
@@ -247,7 +199,8 @@ private theorem exists_app_eq_of_pushforwardAction_of_bijective (hF : F.IsSheaf)
     (hσ : ∀ g : SingleObj.star Γ ⟶ SingleObj.star Γ,
       ((pushforwardAction E π hπ).map g).app (op V) σ = σ) :
     ∃ t : ToType (F.obj (op V)), u.app (op V) t = σ := by
-  have hinj := app_injective_of_injective_stalkPushforward hsurj hF u fun x ↦ (hstalk x).1
+  have hinj := app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective hsurj hF u
+    fun x ↦ (hstalk x).1
   have hloc : ∀ y : V, ∃ (W : Opens Y) (_ : y.val ∈ W) (hWV : W ≤ V) (t : ToType (F.obj (op W))),
       u.app (op W) t = ((TopCat.Presheaf.pushforward A π).obj
         (E.obj (SingleObj.star Γ)).presheaf).map (homOfLE hWV).op σ := fun y ↦ by
@@ -261,8 +214,8 @@ private theorem exists_app_eq_of_pushforwardAction_of_bijective (hF : F.IsSheaf)
       u.app (op W') (F.map (homOfLE h).op (t y)) = ((TopCat.Presheaf.pushforward A π).obj
         (E.obj (SingleObj.star Γ)).presheaf).map (homOfLE (h.trans (hWV y))).op σ := by
     intro y W' h
-    rw [NatTrans.naturality_apply, ht y, ← ConcreteCategory.comp_apply, ← Functor.map_comp]
-    rfl
+    rw [NatTrans.naturality_apply, ht y]
+    exact Functor.map_map_apply _ _ _ _ σ
   obtain ⟨s, hs, -⟩ := TopCat.Sheaf.existsUnique_gluing' ⟨F, hF⟩ W V
     (fun y ↦ homOfLE (hWV y)) (fun y hy ↦ Opens.mem_iSup.2 ⟨⟨y, hy⟩, hyW _⟩) t
     fun i j ↦ hinj _ ((hres i _ inf_le_left).trans (hres j _ inf_le_right).symm)
@@ -290,8 +243,9 @@ def isLimitPushforwardActionCone [HasLimitsOfShape (SingleObj Γ) A]
     Classical.choice <| (Types.isLimit_iff _).2 fun s hs ↦ by
       obtain ⟨t, ht⟩ := exists_app_eq_of_pushforwardAction_of_bijective u hu hF hQ hcl hsurj htrans
         hstalk (V := V.unop) (s (SingleObj.star Γ)) fun g ↦ hs g
-      refine ⟨t, fun j ↦ ?_, fun t' ht' ↦ app_injective_of_injective_stalkPushforward hsurj hF u
-        (fun x ↦ (hstalk x).1) V.unop ((ht' (SingleObj.star Γ)).trans ht.symm)⟩
+      refine ⟨t, fun j ↦ ?_, fun t' ht' ↦
+        app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective hsurj hF u
+          (fun x ↦ (hstalk x).1) V.unop ((ht' (SingleObj.star Γ)).trans ht.symm)⟩
       obtain rfl : j = SingleObj.star Γ := rfl
       exact ht
 

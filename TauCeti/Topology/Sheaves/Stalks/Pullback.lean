@@ -101,16 +101,21 @@ theorem pullbackPushforwardAdjunction_unit_app_hom (f : X ⟶ Y) (F : Y.Sheaf A)
   rw [h]
   refine (ObjectProperty.FullSubcategory.comp_hom
     (P := CategoryTheory.Presheaf.IsSheaf (Opens.grothendieckTopology Y) (A := A)) _ _).trans ?_
+  -- `hc` is about the composite in `Sheaf`, the goal about the composite in `TopCat.Sheaf`, whose
+  -- objects (`pullback A f` and the left adjoint of `hc`) agree only after unfolding
   erw [hc]
   rw [Presheaf.pullbackPushforwardAdjunction, Functor.lanAdjunction_unit]
   refine NatTrans.ext (funext fun U ↦ ?_)
+  -- the components of composites of presheaf morphisms are the composites of the components; the
+  -- middle objects (Mathlib's `lan` along `Opens.map f` and `Presheaf.pullback A f`) agree only
+  -- after unfolding, so `erw` splits them and `rfl` matches the components of the direct images
   erw [NatTrans.comp_app, NatTrans.comp_app, Category.assoc]
   rfl
 
 /-- The germ at `x` of the image of a section `s` of `F` over `V` under the unit
 `F ⟶ f_* f⁻¹ F` is the germ of `s` at `f x`, carried to `(f⁻¹ F)_x` by
 `TopCat.Sheaf.stalkPullbackIso`. -/
-@[reassoc]
+@[simp, reassoc, elementwise (attr := simp)]
 theorem pullbackPushforwardAdjunction_unit_app_hom_app_germ (f : X ⟶ Y) (F : Y.Sheaf A)
     (V : Opens Y) (x : X) (hx : f x ∈ V) :
     ((pullbackPushforwardAdjunction A f).unit.app F).hom.app (op V) ≫
@@ -122,7 +127,10 @@ theorem pullbackPushforwardAdjunction_unit_app_hom_app_germ (f : X ⟶ Y) (F : Y
         (CategoryTheory.toSheafify (Opens.grothendieckTopology X)
           ((Presheaf.pullback A f).obj F.presheaf)).app (op ((Opens.map f).obj V)) ≫
         ((pullbackIso A f).inv.app F).hom.app (op ((Opens.map f).obj V)) := by
-    rw [pullbackPushforwardAdjunction_unit_app_hom]
+    rw [pullbackPushforwardAdjunction_unit_app_hom, NatTrans.comp_app, NatTrans.comp_app]
+    -- the components over `V` of direct images are those over `f⁻¹ V`
+    -- (`Presheaf.pushforward_map_app`), but the source of `pullbackIso` is the sheafified presheaf
+    -- inverse image only after unfolding, so `rw` cannot apply that lemma and `rfl` is used
     rfl
   rw [h, stalkPullbackIso_hom, germ_stalkPullbackHom_assoc]
   -- the sheafification and `pullbackIso` agree on their common object only after unfolding, so
@@ -134,6 +142,7 @@ theorem pullbackPushforwardAdjunction_unit_app_hom_app_germ (f : X ⟶ Y) (F : Y
 /-- On stalks, the unit `F ⟶ f_* f⁻¹ F` followed by the canonical map
 `(f_* f⁻¹ F)_(f x) ⟶ (f⁻¹ F)_x` is the identification `F_(f x) ≅ (f⁻¹ F)_x` of
 `TopCat.Sheaf.stalkPullbackIso`. -/
+@[simp, reassoc]
 theorem stalkFunctor_map_unit_comp_stalkPushforward (f : X ⟶ Y) (F : Y.Sheaf A) (x : X) :
     (stalkFunctor A (f x)).map ((pullbackPushforwardAdjunction A f).unit.app F).hom ≫
         ((pullback A f).obj F).presheaf.stalkPushforward A f x =

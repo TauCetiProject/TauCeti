@@ -20,7 +20,12 @@ Compatible additive maps on sections of an additive-group-valued presheaf induce
 map from each stalk. Its value on a germ is the prescribed value of the section map.
 The canonical map `(f_* F)_{f(x)} ⟶ F_x` is natural in the presheaf
 (`TopCat.Presheaf.stalkPushforward_naturality`), permitting transport of complexes through the
-stalk comparison for an embedding.
+stalk comparison for an embedding. A morphism `F ⟶ f_* G` from a sheaf, along a surjection `f`,
+which is injective on the induced maps `F_(f x) ⟶ G_x` is injective on sections
+(`TopCat.Presheaf.app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective`). Two sections
+of a direct image `f_* G` of a sheaf along a closed map, which have the same germ at every point
+of the fibre over `y`, agree over the preimage of a neighbourhood of `y`
+(`TopCat.Presheaf.exists_pushforward_map_eq_of_forall_germ_eq`).
 
 For a presheaf valued in a concrete category whose forgetful functor preserves filtered
 colimits, the points at which two sections have the same germ form an open set
@@ -232,6 +237,49 @@ theorem stalkPushforward_naturality (α : F ⟶ G) (x : X) :
     ((congrArg (_ ≫ ·) (stalkPushforward_germ C f G U x hxU)).trans
       ((stalkFunctor_map_germ _ x hxU α).symm.trans
         (stalkPushforward_germ_assoc C f F U x hxU _).symm))
+
+variable {FC : C → C → Type*} {CC : C → Type u} [∀ A B, FunLike (FC A B) (CC A) (CC B)]
+  [ConcreteCategory.{u} C FC] [PreservesFilteredColimits (forget C)] [HasLimits C]
+  [PreservesLimits (forget C)] [(forget C).ReflectsIsomorphisms]
+
+variable {f}
+
+/-- A morphism `α : F ⟶ f_* G` from a sheaf on `Y`, along a surjective map `f : X ⟶ Y`, is
+injective on sections when the induced maps `F_(f x) ⟶ G_x` on stalks are injective. -/
+theorem app_injective_of_stalkFunctor_map_comp_stalkPushforward_injective
+    (hf : Function.Surjective f) {F : Y.Presheaf C} (hF : F.IsSheaf)
+    (α : F ⟶ (pushforward C f).obj G)
+    (h : ∀ x, Function.Injective ((stalkFunctor C (f x)).map α ≫ G.stalkPushforward C f x))
+    (V : Opens Y) : Function.Injective (α.app (op V)) :=
+  app_injective_of_stalkFunctor_map_injective (F := ⟨F, hF⟩) α V fun y _ ↦ by
+    -- every point is an image, and the stalk map at `f x` is the first factor of `h x`
+    obtain ⟨x, rfl⟩ := hf y
+    have hx := h x
+    rw [ConcreteCategory.coe_comp] at hx
+    exact hx.of_comp
+
+/-- Two sections of a direct image `f_* G` of a sheaf along a closed map `f`, which have the same
+germ at every point of the fibre over `y`, agree over `f⁻¹ W` for an open neighbourhood `W` of
+`y`. -/
+theorem exists_pushforward_map_eq_of_forall_germ_eq (hG : G.IsSheaf) (hf : IsClosedMap f)
+    {W₁ : Opens Y} (s t : ToType (((pushforward C f).obj G).obj (op W₁))) {y : Y} (hy : y ∈ W₁)
+    (h : ∀ z (hz : z ∈ (Opens.map f).obj W₁), f z = y → G.germ _ z hz s = G.germ _ z hz t) :
+    ∃ (W : Opens Y) (_ : y ∈ W) (hWW₁ : W ≤ W₁),
+      ((pushforward C f).obj G).map (homOfLE hWW₁).op s =
+        ((pushforward C f).obj G).map (homOfLE hWW₁).op t := by
+  -- the germs agree near every point of the fibre, hence over the fibres near `y`
+  have hev : ∀ᶠ y' in nhds y, ∀ z ∈ f ⁻¹' {y'}, ∃ hz : z ∈ (Opens.map f).obj W₁,
+      G.germ _ z hz s = G.germ _ z hz t := by
+    refine hf.eventually_nhds_fiber y fun z hz ↦ ?_
+    have hzW : z ∈ (Opens.map f).obj W₁ := show f z ∈ W₁ from (Set.mem_singleton_iff.1 hz) ▸ hy
+    obtain ⟨O, hzO, i₁, i₂, hO⟩ := G.germ_eq z hzW hzW _ _ (h z hzW hz)
+    filter_upwards [O.isOpen.mem_nhds hzO] with z' hz'
+    exact ⟨i₁.le hz', by rw [← G.germ_res_apply i₁ z' hz', ← G.germ_res_apply i₂ z' hz', hO]⟩
+  obtain ⟨W, hW, hWO, hyW⟩ := eventually_nhds_iff.1 (hev.and (W₁.isOpen.mem_nhds hy))
+  refine ⟨⟨W, hWO⟩, hyW, fun y' hy' ↦ (hW y' hy').2,
+    section_ext ⟨_, hG⟩ ((Opens.map f).obj ⟨W, hWO⟩) _ _ fun z hz ↦ ?_⟩
+  obtain ⟨hz₁, hzS⟩ := (hW _ hz).1 z rfl
+  exact (G.germ_res_apply _ z hz s).trans <| hzS.trans (G.germ_res_apply _ z hz t).symm
 
 end Pushforward
 
