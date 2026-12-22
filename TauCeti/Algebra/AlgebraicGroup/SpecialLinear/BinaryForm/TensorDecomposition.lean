@@ -22,9 +22,9 @@ Over a field of characteristic zero, the tensor product of the representations `
 `TauCeti.FGComoduleCat` of finite-dimensional comodules over the coordinate Hopf algebra of `SL₂`.
 
 The exact sequence `0 → R_a ⊗ R_b → R_(a+1) ⊗ R_(b+1) → R_(a+b+2) → 0` of
-`TauCeti.SpecialLinear.exact_binaryFormsDetMul_binaryFormsMul` splits, because `SL₂` is linearly
-reductive in characteristic zero. The rule follows by induction, starting from `R_0 ⊗ R_b ≅ R_b` and
-`R_a ⊗ R_0 ≅ R_a`.
+`TauCeti.SpecialLinear.exact_binaryFormsDetMulHom_binaryFormsMulHom` splits, because `SL₂` is
+linearly reductive in characteristic zero. The rule follows by induction, starting from
+`R_0 ⊗ R_b ≅ R_b` and `R_a ⊗ R_0 ≅ R_a`.
 
 ## Main results
 
@@ -55,52 +55,37 @@ private noncomputable abbrev binaryFormsObj (d : ℕ) :
     FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2) :=
   FGComoduleCat.of (binaryForms k d)
 
-variable {k} in
-/-- A bijective morphism of representations is an isomorphism. -/
-private noncomputable def isoOfBijective
-    {M N : FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)}
-    (f : Comodule.Hom k (coordinateHopfAlgebra k 2) M N) (hf : Function.Bijective f) : M ≅ N :=
-  FGComoduleCat.isoOfLinearEquiv (LinearEquiv.ofBijective f.toLinearMap hf) f.map_coact
-
-/-- A surjective linear map between spaces of the same finite dimension is bijective. -/
-private theorem bijective_of_surjective_of_finrank_eq {U W : Type*} [AddCommMonoid U] [Module k U]
-    [Module.Finite k U] [AddCommMonoid W] [Module k W] [Module.Finite k W] {f : U →ₗ[k] W}
-    (hf : Function.Surjective f) (h : Module.finrank k U = Module.finrank k W) :
-    Function.Bijective f := by
-  let _ : AddCommGroup U := Module.addCommMonoidToAddCommGroup k
-  let _ : AddCommGroup W := Module.addCommMonoidToAddCommGroup k
-  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank h).mpr hf, hf⟩
-
 /-- When one of the degrees is zero, multiplication of binary forms is an isomorphism. -/
-private theorem binaryFormsMul_bijective {a b : ℕ} (h : a = 0 ∨ b = 0) :
-    Function.Bijective (binaryFormsMul k a b) := by
-  have hs : Function.Surjective (binaryFormsMul k a b).toLinearMap := binaryFormsMul_surjective
-  refine bijective_of_surjective_of_finrank_eq k hs ?_
+private theorem binaryFormsMulHom_bijective {a b : ℕ} (h : a = 0 ∨ b = 0) :
+    Function.Bijective (binaryFormsMulHom k a b) := by
+  have hs : Function.Surjective (binaryFormsMulHom k a b).toLinearMap :=
+    binaryFormsMulHom_surjective
+  refine OrzechProperty.bijective_of_surjective_of_finrank_le _ hs (Eq.le ?_)
   rw [Module.finrank_tensorProduct, finrank_binaryForms, finrank_binaryForms, finrank_binaryForms]
   rcases h with rfl | rfl <;> simp
 
 variable [CharZero k]
 
-/-- **The Clebsch–Gordan sequence splits in characteristic zero**:
-`R_(a+1) ⊗ R_(b+1) ≅ (R_a ⊗ R_b) ⊕ R_(a+b+2)` as representations of `SL₂`. -/
+/-- In characteristic zero, `R_(a+1) ⊗ R_(b+1)` is isomorphic to `(R_a ⊗ R_b) ⊕ R_(a+b+2)` as a
+representation of `SL₂`. -/
 theorem nonempty_tensor_binaryForms_succ_iso_biprod (a b : ℕ) :
     Nonempty ((FGComoduleCat.of (binaryForms k (a + 1)) ⊗ FGComoduleCat.of (binaryForms k (b + 1)) :
         FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) ≅
       (FGComoduleCat.of (binaryForms k a) ⊗ FGComoduleCat.of (binaryForms k b)) ⊞
         FGComoduleCat.of (binaryForms k (a + 1 + (b + 1)))) := by
   let f : binaryFormsObj k a ⊗ binaryFormsObj k b ⟶
-      binaryFormsObj k (a + 1) ⊗ binaryFormsObj k (b + 1) := ⟨binaryFormsDetMul k a b⟩
+      binaryFormsObj k (a + 1) ⊗ binaryFormsObj k (b + 1) := ⟨binaryFormsDetMulHom k a b⟩
   let g : binaryFormsObj k (a + 1) ⊗ binaryFormsObj k (b + 1) ⟶
-      binaryFormsObj k (a + 1 + (b + 1)) := ⟨binaryFormsMul k (a + 1) (b + 1)⟩
-  have hex : Function.Exact f g := exact_binaryFormsDetMul_binaryFormsMul
+      binaryFormsObj k (a + 1 + (b + 1)) := ⟨binaryFormsMulHom k (a + 1) (b + 1)⟩
+  have hex : Function.Exact f g := exact_binaryFormsDetMulHom_binaryFormsMulHom
   let S : ShortComplex (FGComoduleCat.{u, u, u} k (coordinateHopfAlgebra k 2)) :=
     ShortComplex.mk f g <| ConcreteCategory.hom_ext _ _ fun t ↦ by
       rw [ConcreteCategory.comp_apply]
-      exact (binaryFormsMul_binaryFormsDetMul t).trans
+      exact (binaryFormsMulHom_binaryFormsDetMulHom_apply_eq_zero t).trans
         (FGComoduleCat.zero_apply (M := binaryFormsObj k a ⊗ binaryFormsObj k b)
           (N := binaryFormsObj k (a + 1 + (b + 1))) t).symm
-  have hf : Mono S.f := ConcreteCategory.mono_of_injective f binaryFormsDetMul_injective
-  have hg : Epi S.g := ConcreteCategory.epi_of_surjective g binaryFormsMul_surjective
+  have hf : Mono S.f := ConcreteCategory.mono_of_injective f binaryFormsDetMulHom_injective
+  have hg : Epi S.g := ConcreteCategory.epi_of_surjective g binaryFormsMulHom_surjective
   have hS : S.ShortExact := by
     refine { exact := ?_ }
     rw [← ShortComplex.exact_map_iff_of_faithful S
@@ -126,8 +111,10 @@ theorem nonempty_tensor_binaryForms_iso_biproduct (a b : ℕ) :
     have hmin : min a b = 0 := by omega
     rw [hmin]
     let _ : Unique (Fin (0 + 1)) := inferInstanceAs (Unique (Fin 1))
-    exact ⟨isoOfBijective (M := binaryFormsObj k a ⊗ binaryFormsObj k b)
-        (N := binaryFormsObj k (a + b)) (binaryFormsMul k a b) (binaryFormsMul_bijective k h) ≪≫
+    exact ⟨FGComoduleCat.isoOfLinearEquiv (M := binaryFormsObj k a ⊗ binaryFormsObj k b)
+        (N := binaryFormsObj k (a + b))
+        (LinearEquiv.ofBijective (binaryFormsMulHom k a b).toLinearMap
+          (binaryFormsMulHom_bijective k h)) (binaryFormsMulHom k a b).map_coact ≪≫
       eqToIso (congrArg (binaryFormsObj k) (by
         have := (default : Fin (0 + 1)).isLt
         omega)) ≪≫
