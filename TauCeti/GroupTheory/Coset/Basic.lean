@@ -492,19 +492,6 @@ theorem sum_twisted_eq_card_nsmul {G : Type*} [Group G] [Fintype G] (H : Subgrou
   rw [← eCoset.sum_comp, Fintype.sum_prod_type_right]
   simp only [hinv, Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card]
 
-/-- **An isomorphism carries a transversal to a transversal.** If `e : G ≃* G'` carries `H`
-onto `H'`, then the images under `e` of the chosen representatives of the cosets of `H` represent
-each coset of `H'` exactly once. Neither subgroup need be normal. -/
-@[to_additive]
-theorem mk_mulEquiv_out_bijective {G G' : Type*} [Group G] [Group G'] {H : Subgroup G}
-    {H' : Subgroup G'} (e : G ≃* G') (he : ∀ g, e g ∈ H' ↔ g ∈ H) :
-    Function.Bijective fun q : G ⧸ H ↦ ((e q.out : G') : G' ⧸ H') := by
-  -- `e` carries "same left coset of `H`" to "same left coset of `H'`".
-  have hmk : ∀ a b : G, ((e a : G') : G' ⧸ H') = e b ↔ (a : G ⧸ H) = b := by
-    simp [QuotientGroup.eq, ← he]
-  exact ⟨fun q q' h ↦ by simpa using (hmk _ _).1 h,
-    fun q' ↦ ⟨e.symm q'.out, by simpa using (hmk _ (e.symm q'.out)).2 (QuotientGroup.out_eq' _)⟩⟩
-
 /-- **A surjective homomorphism carries a transversal to a transversal.** If `ρ : G →* G'` is
 surjective, then the images under `ρ` of the chosen representatives of the cosets of
 `H.comap ρ` represent each coset of `H` exactly once. Neither subgroup need be normal. -/
@@ -518,6 +505,16 @@ theorem mk_map_out_comap_bijective {G G' : Type*} [Group G] [Group G'] {ρ : G �
   refine ⟨fun q q' h ↦ by simpa using (hmk _ _).1 h, fun q' ↦ ?_⟩
   obtain ⟨g, hg⟩ := hρ q'.out
   exact ⟨g, by simpa [hg] using (hmk _ g).2 (QuotientGroup.out_eq' _)⟩
+
+/-- **An isomorphism carries a transversal to a transversal.** If `e : G ≃* G'` carries `H`
+onto `H'`, then the images under `e` of the chosen representatives of the cosets of `H` represent
+each coset of `H'` exactly once. Neither subgroup need be normal. -/
+@[to_additive]
+theorem mk_mulEquiv_out_bijective {G G' : Type*} [Group G] [Group G'] {H : Subgroup G}
+    {H' : Subgroup G'} (e : G ≃* G') (he : ∀ g, e g ∈ H' ↔ g ∈ H) :
+    Function.Bijective fun q : G ⧸ H ↦ ((e q.out : G') : G' ⧸ H') := by
+  obtain rfl : H = H'.comap e.toMonoidHom := Subgroup.ext fun g ↦ (he g).symm
+  exact mk_map_out_comap_bijective e.surjective H'
 
 /-- **Transversals multiply along an injective homomorphism.** For an injective homomorphism
 `c : G →* G'` and a subgroup `H ≤ G`, the products `r.out * c s.out` of the chosen

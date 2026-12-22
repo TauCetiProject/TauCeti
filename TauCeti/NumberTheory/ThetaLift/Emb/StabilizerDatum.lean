@@ -9,6 +9,7 @@ public import TauCeti.GroupTheory.DoubleCoset.ClassSum.CosetSum
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions.DetTranslation
 public import TauCeti.NumberTheory.ThetaLift.Emb.ColumnDatum
 public import TauCeti.RepresentationTheory.RelativeNorm
+import TauCeti.Data.Matrix.Block
 import TauCeti.GroupTheory.Coset.Basic
 
 /-!
@@ -24,9 +25,11 @@ Let `H = embRowStabilizer φ w e` be the row stabiliser of an embedding `e` and 
 invariant under left multiplication by `H`. Then the restriction of the row block function to the
 `x` with `x₂` in `H` is a product: it is the column datum at the columns `e` of `x₂` times `F x₁`.
 This product datum is invariant under `H`, and the sum of its translates over `GL n R ⧸ H` is the
-row block function. For a kernel on a group `G` for which right translation by a level `K` acts on
-the data through `GL n R`, it follows that the class sum of the kernel of the row block function at
-level `K` is the class sum of the kernel of the product datum at the level of the elements over `H`.
+row block function, if `H` has finite index. Let `θ` be an additive kernel map from data to
+functions on a group `G`, for which right translation by a level `K` acts on the data through a
+surjection `K → GL n R`, and let `Γ ≤ G` have `Γ \ G / K` finite and leave the kernel of the
+product datum invariant. Then the class sum of the kernel of the row block function at level `K` is
+the class sum of the kernel of the product datum at the level of the elements over `H`.
 
 ## Main definitions
 
@@ -47,7 +50,7 @@ leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0, descended fro
 https://github.com/lsernau/grh-lean): `New.Rows.rowStabilizerDatum`,
 `New.Rows.twistedTranslate_rowStabilizerDatum`, `New.Rows.fullDatum_eq_sum_twistedTranslate` and
 `New.Rows.stdClassSum_rowStabilizer_eq`. The last is stated there for theta kernels, and here for
-every kernel with the same translation law.
+every additive kernel map with the same translation law, under the hypotheses above.
 -/
 
 public section
@@ -126,9 +129,7 @@ theorem detTranslation_embStabilizerDatum_apply
       if A⁻¹ * z ∈ embRowStabilizer φ w e then blockRowDatum χ F x else 0 := by
   have hz' : ((A⁻¹ * z : GL n R) : Matrix n n R) =
       ((↑A⁻¹ : Matrix n n R) * x).toCols₂ := by
-    rw [Units.val_mul, hz]
-    nth_rw 2 [← x.fromCols_toCols]
-    rw [mul_fromCols, toCols₂_fromCols]
+    rw [Units.val_mul, hz, toCols₂_mul]
   rw [detTranslation_apply, embStabilizerDatum_eq_ite hF hz', mul_ite, mul_zero,
     ← detTranslation_apply, detTranslation_blockRowDatum]
 
@@ -137,7 +138,7 @@ invertible. -/
 theorem detTranslation_embStabilizerDatum_eq_zero (A : GL n R) {x : Matrix n (c ⊕ n) R}
     (hx : ¬IsUnit x.toCols₂) : detTranslation χ A (embStabilizerDatum χ φ w e F) x = 0 := by
   rw [detTranslation_apply, embStabilizerDatum_eq_zero, mul_zero]
-  rw [← x.fromCols_toCols, mul_fromCols, toCols₂_fromCols]
+  rw [toCols₂_mul]
   simpa using hx
 
 /-- If `F` is invariant under left multiplication by the row stabiliser, then the product datum is

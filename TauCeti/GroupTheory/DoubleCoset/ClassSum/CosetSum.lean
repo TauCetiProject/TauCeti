@@ -13,11 +13,12 @@ import TauCeti.GroupTheory.DoubleCoset.Finite
 /-!
 # Class sums of sums over cosets of the level
 
-Let `Γ`, `K` and `J ≤ K` be subgroups of a group `G`, with `J` of finite index in `K`. A function
-`f` on `G` that is left invariant under `Γ` and right invariant under `J` has the right
-`K`-invariant sum `F g = ∑ f (g * k)`, over representatives `k` of `K ⧸ J`. This file proves that
-the class sum of `F` at level `K` is the class sum of `f` at level `J`. It is the unfolding
-`∫_{Γ \ G / K} ∑_{k ∈ K / J} f (g k) = ∫_{Γ \ G / J} f` for the weighted counting measures.
+Let `Γ`, `K` and `J ≤ K` be subgroups of a group `G`, with `J` of finite index in `K` and
+`Γ \ G / K` finite. A function `f` on `G` that is left invariant under `Γ` and right invariant
+under `J` has the right `K`-invariant sum `F g = ∑ f (g * k)`, over representatives `k` of
+`K ⧸ J`. This file proves that the class sum of `F` at level `K` is the class sum of `f` at level
+`J`. It is the unfolding `∫_{Γ \ G / K} ∑_{k ∈ K / J} f (g k) = ∫_{Γ \ G / J} f` for the
+weighted counting measures.
 
 ## Main results
 
