@@ -10,9 +10,11 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 
 /-!
 # Embeddings of number fields into `ℚ_[p]`
@@ -25,25 +27,39 @@ surjection `𝓞 K → 𝔽_p`, whose kernel is the prime `φ.padicPrime p` of `
 at `p`: at a prime unramified in a Galois closure, a residue-degree-one prime is the same as a
 Frobenius element fixing the corresponding coset.
 
-The converse, for a prime of ramification index and residue degree one, whose completion is
-`ℚ_[p]`, is not proved here. Residue degree one alone does not suffice: `2` is totally ramified in
+Such a prime is also unramified. Its local degree, the product of ramification index and residue
+degree, is therefore one, so the finite place of the prime is `x ↦ ‖φ x‖`, the valuation of `x ≠ 0`
+at the prime is the `p`-adic valuation of `φ x`, and the extension of `φ` to the completion of `K`
+at the prime is an isometric isomorphism onto `ℚ_[p]`. Conversely, a prime above `p` of
+ramification index and residue degree one is the prime of an embedding, because its completion has
+degree one over `ℚ_[p]`. Residue degree one alone does not suffice: `2` is totally ramified in
 `ℚ(∛2)`, so the prime above it has residue degree one, but `ℚ(∛2)` does not embed in `ℚ_[2]`.
 
 ## Main results
 
-* `RingHom.inertiaDeg_padicPrime`: the prime of an embedding of a number field into `ℚ_[p]` has
-  residue degree one over the prime of `𝓞 ℚ` above `p`.
+* `RingHom.absNorm_padicPrime`, `RingHom.inertiaDeg_padicPrime`,
+  `RingHom.ramificationIdx_padicPrime`, `RingHom.localDegree_padicPrime`: the prime of an embedding
+  of a number field into `ℚ_[p]` has absolute norm `p`, and residue degree, ramification index and
+  local degree one over the prime of `𝓞 ℚ` above `p`.
+* `RingHom.valuation_padicPrime`: the valuation of `x ≠ 0` at the prime of `φ` is
+  `WithZero.exp (-(φ x).valuation)`.
+* `RingHom.norm_adicCompletionExtension`, `RingHom.bijective_adicCompletionExtension`: the
+  extension of `φ` to the completion of `K` at the prime of `φ` preserves the norm and is bijective.
+* `IsDedekindDomain.HeightOneSpectrum.exists_padicPrime_eq_iff`: a prime above `p` is the prime of
+  an embedding into `ℚ_[p]` exactly when its ramification index and residue degree are one.
 -/
 
 public section
 
 open NumberField IsDedekindDomain
 
-/-- **An embedding into `ℚ_[p]` gives a prime of residue degree one.** If a number field `K` embeds
-into `ℚ_[p]` by `φ`, then the prime `φ.padicPrime p` of `𝓞 K`, which lies over the prime of `𝓞 ℚ`
-above `p` (`RingHom.liesOver_padicPrime`), has residue degree one over it. -/
-theorem RingHom.inertiaDeg_padicPrime {K : Type*} [Field K] [NumberField K] {p : ℕ}
-    [hp : Fact p.Prime] (φ : K →+* ℚ_[p]) : (φ.padicPrime p).asIdeal.inertiaDeg (𝓞 ℚ) = 1 := by
+namespace RingHom
+
+variable {K : Type*} [Field K] [NumberField K] {p : ℕ} [hp : Fact p.Prime] (φ : K →+* ℚ_[p])
+
+/-- The prime of an embedding of a number field into `ℚ_[p]` has absolute norm `p`: its residue
+field is `𝔽_p`. -/
+theorem absNorm_padicPrime : Ideal.absNorm (φ.padicPrime p).asIdeal = p := by
   -- `φ` maps `𝓞 K` into `ℤ_[p]`; reducing modulo `p` gives a surjection `ψ : 𝓞 K → 𝔽_p`.
   let ι : 𝓞 K →+* ℤ_[p] :=
     (φ.comp (algebraMap (𝓞 K) K)).codRestrict (PadicInt.subring p) fun x ↦
@@ -60,13 +76,115 @@ theorem RingHom.inertiaDeg_padicPrime {K : Type*} [Field K] [NumberField K] {p :
     -- `ι x`, read in `ℚ_[p]`, is `φ x` by definition: `ι` is `φ` with its codomain restricted
     -- to `PadicInt.subring p`, whose elements are those of `ℤ_[p]`
     rfl
+  rw [← hker, Ideal.absNorm_apply, Submodule.cardQuot_apply,
+    Nat.card_congr (RingHom.quotientKerEquivOfSurjective hψ).toEquiv, Nat.card_zmod]
+
+/-- **An embedding into `ℚ_[p]` gives a prime of residue degree one.** If a number field `K` embeds
+into `ℚ_[p]` by `φ`, then the prime `φ.padicPrime p` of `𝓞 K`, which lies over the prime of `𝓞 ℚ`
+above `p` (`RingHom.liesOver_padicPrime`), has residue degree one over it. -/
+theorem inertiaDeg_padicPrime : (φ.padicPrime p).asIdeal.inertiaDeg (𝓞 ℚ) = 1 := by
   -- Both residue fields have `p` elements, so `p ^ f = p`.
-  have hcard : Ideal.absNorm (φ.padicPrime p).asIdeal = p := by
-    rw [← hker, Ideal.absNorm_apply, Submodule.cardQuot_apply,
-      Nat.card_congr (RingHom.quotientKerEquivOfSurjective hψ).toEquiv, Nat.card_zmod]
   have h := Ideal.absNorm_pow_inertiaDeg
     ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, hp.out⟩).asIdeal
     (φ.padicPrime p).asIdeal
-  rwa [hcard, Rat.HeightOneSpectrum.absNorm_asIdeal,
+  rwa [φ.absNorm_padicPrime, Rat.HeightOneSpectrum.absNorm_asIdeal,
     Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, hp.out⟩,
     Nat.pow_eq_self_iff hp.out.one_lt] at h
+
+/-- The finite place of the prime of `φ : K →+* ℚ_[p]` at `x ≠ 0` is `p` to the power the logarithm
+of the valuation of `x` at that prime. -/
+private theorem mk_padicPrime_apply_eq_zpow {x : K} (hx : x ≠ 0) :
+    FinitePlace.mk (φ.padicPrime p) x =
+      (p : ℝ) ^ WithZero.log ((φ.padicPrime p).valuation K x) := by
+  rw [FinitePlace.mk_apply, FinitePlace.norm_embedding', WithZeroMulInt.toNNReal_neg_apply _
+    ((Valuation.ne_zero_iff _).mpr hx), φ.absNorm_padicPrime, NNReal.coe_zpow, NNReal.coe_natCast]
+
+/-- **The prime of an embedding into `ℚ_[p]` has local degree one**: the product of its
+ramification index and its residue degree over `ℚ` is one. -/
+theorem localDegree_padicPrime : (FinitePlace.mk (φ.padicPrime p)).localDegree ℚ = 1 := by
+  -- Instance search does not find `Nontrivial ℚ_[p]` within its budget.
+  have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
+  -- The norm of a uniformizer `π` is `p ^ (-1)`, and it is the local-degree power of `‖φ π‖`,
+  -- which is an integral power of `p`.
+  obtain ⟨π, hπ⟩ := (φ.padicPrime p).valuation_exists_uniformizer K
+  have hπ0 : π ≠ 0 := by
+    rintro rfl
+    exact WithZero.exp_ne_zero ((map_zero _).symm.trans hπ).symm
+  have h := φ.norm_pow_localDegree p π
+  rw [φ.mk_padicPrime_apply_eq_zpow hπ0, hπ, WithZero.log_exp,
+    Padic.norm_eq_zpow_neg_valuation ((map_ne_zero φ).mpr hπ0), ← zpow_natCast, ← zpow_mul] at h
+  have h' := zpow_right_injective₀ (Nat.cast_pos.mpr hp.out.pos)
+    (Nat.cast_ne_one.mpr hp.out.ne_one) h
+  have hdvd : ((FinitePlace.mk (φ.padicPrime p)).localDegree ℚ : ℤ) ∣ 1 :=
+    ⟨(φ π).valuation, by linarith⟩
+  exact Nat.dvd_one.mp (mod_cast hdvd)
+
+/-- **An embedding into `ℚ_[p]` gives an unramified prime**: the prime of `φ : K →+* ℚ_[p]` has
+ramification index one over the prime of `𝓞 ℚ` above `p`. -/
+theorem ramificationIdx_padicPrime : (φ.padicPrime p).asIdeal.ramificationIdx (𝓞 ℚ) = 1 := by
+  have h := φ.localDegree_padicPrime
+  rwa [FinitePlace.localDegree_def, FinitePlace.maximalIdeal_mk, φ.inertiaDeg_padicPrime,
+    mul_one] at h
+
+/-- The absolute value `x ↦ ‖φ x‖` of an embedding `φ : K →+* ℚ_[p]` is the finite place of its
+prime. For an embedding into an extension of `ℚ_[p]` this holds up to the local-degree power
+(`RingHom.norm_pow_localDegree`). -/
+theorem mk_padicPrime_apply (x : K) : FinitePlace.mk (φ.padicPrime p) x = ‖φ x‖ := by
+  rw [← φ.norm_pow_localDegree p, φ.localDegree_padicPrime, pow_one]
+
+/-- **The valuation at the prime of an embedding into `ℚ_[p]`.** For `x ≠ 0` in `K`, the valuation
+of `x` at the prime of `φ : K →+* ℚ_[p]` is the `p`-adic valuation of `φ x`, in the multiplicative
+normalisation, where a uniformizer has valuation `WithZero.exp (-1)`. -/
+theorem valuation_padicPrime {x : K} (hx : x ≠ 0) :
+    (φ.padicPrime p).valuation K x = WithZero.exp (-(φ x).valuation) := by
+  -- Instance search does not find `Nontrivial ℚ_[p]` within its budget.
+  have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
+  have h := φ.mk_padicPrime_apply x
+  rw [φ.mk_padicPrime_apply_eq_zpow hx,
+    Padic.norm_eq_zpow_neg_valuation ((map_ne_zero φ).mpr hx)] at h
+  rw [← zpow_right_injective₀ (Nat.cast_pos.mpr hp.out.pos)
+    (Nat.cast_ne_one.mpr hp.out.ne_one) h, WithZero.exp_log ((Valuation.ne_zero_iff _).mpr hx)]
+
+/-- The extension of an embedding `φ : K →+* ℚ_[p]` to the completion of `K` at the prime of `φ`
+preserves the norm. -/
+theorem norm_adicCompletionExtension (x : (φ.padicPrime p).adicCompletion K) :
+    ‖φ.adicCompletionExtension p x‖ = ‖x‖ := by
+  rw [← φ.norm_adicCompletionExtension_pow_localDegree p, φ.localDegree_padicPrime, pow_one]
+
+attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver in
+/-- **The completion at the prime of an embedding into `ℚ_[p]` is `ℚ_[p]`.** The extension of
+`φ : K →+* ℚ_[p]` to the completion of `K` at the prime of `φ` is bijective. It also preserves the
+norm (`RingHom.norm_adicCompletionExtension`). -/
+theorem bijective_adicCompletionExtension : Function.Bijective (φ.adicCompletionExtension p) := by
+  -- Instance search does not find `Nontrivial ℚ_[p]` within its budget.
+  have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
+  refine ⟨(φ.adicCompletionExtension p).injective, fun y ↦ ⟨algebraMap ℚ_[p] _ y, ?_⟩⟩
+  -- the extension is a homomorphism of `ℚ_[p]`-algebras with values in `ℚ_[p]`
+  rw [← φ.coe_adicCompletionAlgHom p, AlgHom.commutes, Algebra.algebraMap_self_apply]
+
+end RingHom
+
+attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver in
+/-- **The primes of embeddings into `ℚ_[p]`.** A prime `v` of `𝓞 K` above `p` is the prime of an
+embedding `K →+* ℚ_[p]` exactly when its ramification index and its residue degree over `ℚ` are
+both one. -/
+theorem IsDedekindDomain.HeightOneSpectrum.exists_padicPrime_eq_iff {K : Type*} [Field K]
+    [NumberField K] {p : ℕ} [hp : Fact p.Prime] (v : HeightOneSpectrum (𝓞 K))
+    [hv : v.asIdeal.LiesOver
+      ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm ⟨p, hp.out⟩).asIdeal] :
+    (∃ φ : K →+* ℚ_[p], φ.padicPrime p = v) ↔
+      v.asIdeal.ramificationIdx (𝓞 ℚ) = 1 ∧ v.asIdeal.inertiaDeg (𝓞 ℚ) = 1 := by
+  constructor
+  · rintro ⟨φ, rfl⟩
+    exact ⟨φ.ramificationIdx_padicPrime, φ.inertiaDeg_padicPrime⟩
+  · rintro ⟨he, hf⟩
+    -- The completion at `v` has degree `e f = 1` over `ℚ_[p]`, so it is `ℚ_[p]`.
+    have : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
+    have h : Module.finrank ℚ_[p] (v.adicCompletion K) = 1 := by
+      rw [v.finrank_padic_eq_finrank_adicCompletion p, finrank_adicCompletion, he, hf, mul_one]
+    -- Instance search does not find these two within its budget.
+    have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
+    have : Module.Free ℚ_[p] (v.adicCompletion K) := Module.Free.of_divisionRing ..
+    obtain ⟨e⟩ := Module.nonempty_algEquiv_iff_finrank_eq_one.mpr h
+    exact ⟨_, TauCeti.NumberField.padicPrime_comp_algebraMap_adicCompletion K p ℚ_[p] ⟨v, hv⟩
+      e.symm.toAlgHom⟩
