@@ -184,7 +184,8 @@ theorem inertia_eq_top_iff_forall_ramificationIdx_eq_finrank (Q : Ideal (𝓞 L)
 /-- Full inertia implies total ramification at the contracted prime even in a finite intermediate
 field which is not normal. -/
 theorem ramificationIdx_under_eq_finrank_of_inertia_eq_top (Q : Ideal (𝓞 L)) [Q.IsPrime]
-    (hQ : Q.inertia (L ≃ₐ[K] L) = ⊤) (E : IntermediateField K L) [FiniteDimensional K E] :
+    (hQ : Q.inertia (L ≃ₐ[K] L) = ⊤) (E : Type*) [Field E] [Algebra K E] [Algebra E L]
+    [IsScalarTower K E L] [FiniteDimensional K E] :
     (Q.under (𝓞 E)).ramificationIdx (𝓞 K) = Module.finrank K E := by
   let F := IntermediateField.normalClosure K E L
   have : NumberField F := NumberField.of_module_finite K F
@@ -196,7 +197,8 @@ theorem ramificationIdx_under_eq_finrank_of_inertia_eq_top (Q : Ideal (𝓞 L)) 
 /-- Trivial inertia implies unramifiedness at the contracted prime even in a finite intermediate
 field which is not normal. -/
 theorem isUnramifiedAt_under_of_inertia_eq_bot (Q : Ideal (𝓞 L)) [Q.IsPrime]
-    (hQ : Q.inertia (L ≃ₐ[K] L) = ⊥) (E : IntermediateField K L) [FiniteDimensional K E] :
+    (hQ : Q.inertia (L ≃ₐ[K] L) = ⊥) (E : Type*) [Field E] [Algebra K E] [Algebra E L]
+    [IsScalarTower K E L] [FiniteDimensional K E] :
     Algebra.IsUnramifiedAt (𝓞 K) (Q.under (𝓞 E)) := by
   let F := IntermediateField.normalClosure K E L
   have : NumberField E := NumberField.of_module_finite K E
