@@ -45,8 +45,10 @@ this CM extension: for `n > 2` it takes the value `-1` at complex conjugations
 
 * `TauCeti.IntermediateField.aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff`: for `x ≠ 0`, the roots
   of the quadratic `X² - (x + x⁻¹) X + 1` over `k(x + x⁻¹)` are exactly `x` and `x⁻¹`.
-* `TauCeti.IntermediateField.finrank_adjoin_add_inv_le_two`: if `x` generates `Ω` over `k`, then
-  `Ω` has degree at most `2` over `k(x + x⁻¹)`.
+* `TauCeti.IntermediateField.finrank_adjoin_add_div_le_two`,
+  `TauCeti.IntermediateField.finrank_adjoin_add_inv_le_two`: if `x` generates `Ω` over `k`, then
+  `Ω` has degree at most `2` over `k(x + a / x)` for every `a : k`, in particular over
+  `k(x + x⁻¹)`.
 * `TauCeti.IntermediateField.finrank_adjoin_add_inv_eq_two_iff`: if `x` generates `Ω` over `k`,
   then `Ω` is quadratic over `k(x + x⁻¹)` exactly when `x ∉ k(x + x⁻¹)`.
 * `TauCeti.IntermediateField.pow_add_inv_pow_mem_adjoin_add_inv`: `x ^ m + (x ^ m)⁻¹ ∈ k(x + x⁻¹)`.
@@ -95,18 +97,31 @@ private theorem exists_monic_natDegree_le_two_aeval_add_inv_eq_zero {x : Ω} (hx
     (aeval_sq_sub_add_inv_mul_add_one_eq_zero_iff k hx x⁻¹).2 (.inr rfl)⟩
 
 variable {k} in
-/-- If `x` generates `Ω` over `k`, then `Ω` has degree at most `2` over `k(x + x⁻¹)`: for `x ≠ 0`,
-`x` is a root of `X ^ 2 - (x + x⁻¹) X + 1`, and it generates `Ω` over the larger field
-`k(x + x⁻¹)` as well. -/
-theorem finrank_adjoin_add_inv_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) :
-    Module.finrank k⟮x + x⁻¹⟯ Ω ≤ 2 := by
-  set F := k⟮x + x⁻¹⟯
+/-- If `x` generates `Ω` over `k` and `a : k`, then `Ω` has degree at most `2` over `k(x + a / x)`:
+for `x ≠ 0`, `x` is a root of `X ^ 2 - (x + a / x) X + a`, and it generates `Ω` over the larger
+field `k(x + a / x)` as well. -/
+theorem finrank_adjoin_add_div_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) (a : k) :
+    Module.finrank k⟮x + algebraMap k Ω a / x⟯ Ω ≤ 2 := by
+  set F := k⟮x + algebraMap k Ω a / x⟯
   have htop : F⟮x⟯ = ⊤ := adjoin_eq_top_of_adjoin_eq_top k hx
   rcases eq_or_ne x 0 with rfl | hx0
   · exact (finrank_eq_one_of_adjoin_eq_top_of_mem_bot htop (zero_mem _)).trans_le one_le_two
-  obtain ⟨p, hmonic, hdeg, hroot, -⟩ := exists_monic_natDegree_le_two_aeval_add_inv_eq_zero k hx0
+  obtain ⟨p, hmonic, hdeg, hroot⟩ : ∃ p : F[X], p.Monic ∧ p.natDegree ≤ 2 ∧ aeval x p = 0 := by
+    refine ⟨X ^ 2 - C ⟨_, mem_adjoin_simple_self k _⟩ * X + C (algebraMap k F a), by monicity!,
+      by compute_degree, ?_⟩
+    simp only [map_add, map_sub, map_mul, map_pow, aeval_X, aeval_C,
+      IntermediateField.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
+    field_simp
+    ring
   rw [← finrank_top', ← htop, adjoin.finrank ⟨_, hmonic, hroot⟩]
   exact (natDegree_le_of_dvd (minpoly.dvd F x hroot) hmonic.ne_zero).trans hdeg
+
+variable {k} in
+/-- If `x` generates `Ω` over `k`, then `Ω` has degree at most `2` over `k(x + x⁻¹)`. -/
+theorem finrank_adjoin_add_inv_le_two {x : Ω} (hx : k⟮x⟯ = ⊤) :
+    Module.finrank k⟮x + x⁻¹⟯ Ω ≤ 2 := by
+  have h := finrank_adjoin_add_div_le_two hx 1
+  rwa [map_one, one_div] at h
 
 variable {k} in
 /-- If `x` generates `Ω` over `k`, then `Ω` is quadratic over `k(x + x⁻¹)` exactly when `x` does
