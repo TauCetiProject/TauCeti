@@ -803,7 +803,7 @@ theorem intertwines_on_valueSpace_of_matrix_eq {V W : Type*}
     have hscalar : (fun z ↦ φ (P (F z))) = fun z ↦ φ (G z) := by
       funext z
       exact congrArg φ (congrFun heq z)
-    have hslash := congrArg (SlashAction.map k γ) hscalar
+    have hslash := congrArg (SlashAction.map k (γ : SL(2, ℤ))) hscalar
     have hcomponent : (fun z ↦ (φ.comp P) (ρ γ (F z))) =
         fun z ↦ φ (σ γ (G z)) :=
       (hF γ.val γ.property (φ.comp P)).symm.trans (hslash.trans (hG γ.val γ.property φ))
@@ -865,7 +865,7 @@ theorem intertwines_of_matrix_eq_of_valueSpace_eq_top {V W : Type*}
     have hscalar : (fun z ↦ φ (P (F z))) = fun z ↦ φ (G z) := by
       funext z
       exact congrArg φ (congrFun heq z)
-    have hslash := congrArg (SlashAction.map k γ) hscalar
+    have hslash := congrArg (SlashAction.map k (γ : SL(2, ℤ))) hscalar
     have hcomponent : (fun z ↦ (φ.comp P) (ρ γ (F z))) =
         fun z ↦ φ (σ γ (G z)) :=
       (hF γ.val γ.property (φ.comp P)).symm.trans (hslash.trans (hG γ.val γ.property φ))
