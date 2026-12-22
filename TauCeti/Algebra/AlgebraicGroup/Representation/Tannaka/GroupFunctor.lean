@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.PointsFunctor
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tannaka.Equivalence
+public import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
 # The tensor-automorphism group functor and natural Tannakian reconstruction
@@ -220,16 +221,10 @@ variable (k H) in
 `f : A →ₐ[k] B` of value algebras, the `A`-points of `H` reducing to the identity `B`-point are
 the tensor automorphisms of scalar extension to `A` whose base change to `B` is the identity. -/
 noncomputable def fgPointTensorIsoKerEquiv (f : A →ₐ[k] B) :
-    (AlgHom.mapValue (H := H) f).ker ≃* (tensorAutMapValueHom k H A B f).ker where
-  toFun g :=
-    ⟨fgPointTensorIso k H A g, (fgPointTensorIso_mem_ker_tensorAutMapValueHom_iff f).2 g.property⟩
-  invFun η := ⟨reconstructedPoint k H A η,
-    (fgPointTensorIso_mem_ker_tensorAutMapValueHom_iff f).1 <| by
-      rw [fgPointTensorIso_reconstructedPoint]
-      exact η.property⟩
-  left_inv g := Subtype.ext (reconstructedPoint_fgPointTensorIso k H A g)
-  right_inv η := Subtype.ext (fgPointTensorIso_reconstructedPoint k H A η)
-  map_mul' g g' := Subtype.ext (map_mul (fgPointTensorIsoHom k H A) g.val g'.val)
+    (AlgHom.mapValue (H := H) f).ker ≃* (tensorAutMapValueHom k H A B f).ker :=
+  Subgroup.congrOfMapEq (fgPointTensorIsoEquiv k H A)
+    (Subgroup.map_equiv_eq_of_forall_mem_iff _ fun _ ↦ by
+      rw [fgPointTensorIsoEquiv_apply, fgPointTensorIso_mem_ker_tensorAutMapValueHom_iff])
 
 /-- `fgPointTensorIsoKerEquiv` sends a point to its tensor automorphism. -/
 @[simp]
@@ -237,16 +232,17 @@ theorem coe_fgPointTensorIsoKerEquiv_apply (f : A →ₐ[k] B)
     (g : (AlgHom.mapValue (H := H) f).ker) :
     (fgPointTensorIsoKerEquiv k H f g :
         Aut (FGComoduleCat.scalarExtensionMonoidalFunctor k H A)) =
-      fgPointTensorIso k H A g :=
-  (rfl)
+      fgPointTensorIso k H A g := by
+  rw [fgPointTensorIsoKerEquiv, Subgroup.coe_congrOfMapEq_apply, fgPointTensorIsoEquiv_apply]
 
 /-- The inverse of `fgPointTensorIsoKerEquiv` reconstructs the point of a tensor automorphism. -/
 @[simp]
 theorem coe_fgPointTensorIsoKerEquiv_symm_apply (f : A →ₐ[k] B)
     (η : (tensorAutMapValueHom k H A B f).ker) :
     ((fgPointTensorIsoKerEquiv k H f).symm η : WithConv (H →ₐ[k] A)) =
-      reconstructedPoint k H A η :=
-  (rfl)
+      reconstructedPoint k H A η := by
+  rw [fgPointTensorIsoKerEquiv, Subgroup.coe_congrOfMapEq_symm_apply,
+    fgPointTensorIsoEquiv_symm_apply]
 
 end Kernel
 

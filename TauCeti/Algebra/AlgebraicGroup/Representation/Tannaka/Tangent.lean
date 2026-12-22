@@ -118,6 +118,23 @@ private noncomputable def tensorDerivationsAddEquivDerivation :
 
 variable {k H B}
 
+/-- `tensorDerivationsAddEquivDerivation` is, by construction, the composite of the two group
+isomorphisms, up to the type tags of `AddEquiv.toMultiplicative`. -/
+private theorem tensorDerivationsAddEquivDerivation_apply (D : tensorDerivations k H B) :
+    tensorDerivationsAddEquivDerivation k H B D =
+      (tensorAutDualNumberKerMulEquivDerivation k H B
+        (tensorDerivationsMulEquivKer k H B (.ofAdd D))).toAdd :=
+  rfl
+
+/-- The inverse of `tensorDerivationsAddEquivDerivation` is, by construction, the composite of the
+inverses of the two group isomorphisms, up to the type tags of `AddEquiv.toMultiplicative`. -/
+private theorem tensorDerivationsAddEquivDerivation_symm_apply
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    (tensorDerivationsAddEquivDerivation k H B).symm x =
+      ((tensorDerivationsMulEquivKer k H B).symm
+        ((tensorAutDualNumberKerMulEquivDerivation k H B).symm (.ofAdd x))).toAdd :=
+  rfl
+
 /-- The tensor derivation of a derivation `x` acts on `1 ⊗ m` by `∑ x(m₁) ⊗ m₀`. -/
 private theorem tensorDerivationsAddEquivDerivation_symm_apply_one_tmul
     (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) (M : FGComoduleCat.{u, u, u} k H)
@@ -127,11 +144,11 @@ private theorem tensorDerivationsAddEquivDerivation_symm_apply_one_tmul
         (LinearMap.lTensor M
           ((Bialgebra.CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ x.toLinearMap)
           (Comodule.coact (R := k) (C := H) m)) := by
-  -- Unfold the composite to the `ε`-coefficient of the action of `1 + ε x` on `1 ⊗ m`.
-  have h : ((tensorDerivationsAddEquivDerivation k H B).symm x).val M =
-      Module.End.firstOrderCoeff (Comodule.endOfPoint M x.dualNumberPoint.ofConv) := by
-    simp [tensorDerivationsAddEquivDerivation, AddEquiv.toMultiplicative]
-  rw [h, Module.End.firstOrderCoeff_one_tmul, Comodule.endOfPoint_tmul, one_smul]
+  -- Reduce to the `ε`-coefficient of the action of `1 + ε x` on `1 ⊗ m`.
+  rw [tensorDerivationsAddEquivDerivation_symm_apply, tensorDerivationsMulEquivKer_symm_apply_apply,
+    coe_tensorAutDualNumberKerMulEquivDerivation_symm_apply, toAdd_ofAdd,
+    scalarExtensionComponent_fgPointTensorIso, Comodule.pointsAction_toLinearMap,
+    Module.End.firstOrderCoeff_one_tmul, Comodule.endOfPoint_tmul, one_smul]
   induction Comodule.coact (R := k) (C := H) m using TensorProduct.inductionOn with
   | tmul n a =>
     simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
@@ -168,6 +185,20 @@ noncomputable def tensorDerivationsLinearEquivDerivation :
 
 variable {k H B}
 
+/-- `tensorDerivationsLinearEquivDerivation` has the underlying map of
+`tensorDerivationsAddEquivDerivation`. -/
+private theorem tensorDerivationsLinearEquivDerivation_apply (D : tensorDerivations k H B) :
+    tensorDerivationsLinearEquivDerivation k H B D = tensorDerivationsAddEquivDerivation k H B D :=
+  rfl
+
+/-- The inverse of `tensorDerivationsLinearEquivDerivation` has the underlying map of the inverse
+of `tensorDerivationsAddEquivDerivation`. -/
+private theorem tensorDerivationsLinearEquivDerivation_symm_apply
+    (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
+    (tensorDerivationsLinearEquivDerivation k H B).symm x =
+      (tensorDerivationsAddEquivDerivation k H B).symm x :=
+  rfl
+
 /-- The tensor derivation of a derivation `x` acts on `1 ⊗ m` by `∑ x(m₁) ⊗ m₀`, where
 `m ↦ ∑ m₀ ⊗ m₁` is the coaction. -/
 @[simp]
@@ -178,8 +209,9 @@ theorem tensorDerivationsLinearEquivDerivation_symm_apply_one_tmul
       TensorProduct.comm k M B
         (LinearMap.lTensor M
           ((Bialgebra.CounitAlgebra.algEquivSelf k H B).toLinearMap ∘ₗ x.toLinearMap)
-          (Comodule.coact (R := k) (C := H) m)) :=
-  tensorDerivationsAddEquivDerivation_symm_apply_one_tmul x M m
+          (Comodule.coact (R := k) (C := H) m)) := by
+  rw [tensorDerivationsLinearEquivDerivation_symm_apply,
+    tensorDerivationsAddEquivDerivation_symm_apply_one_tmul]
 
 /-- The first-order tensor automorphism `1 + ε D` of the tensor derivation `D` of a derivation `x`
 is the action of the point `1 + ε x`. -/
@@ -188,15 +220,10 @@ theorem firstOrderTensorAut_tensorDerivationsLinearEquivDerivation_symm_apply
     (x : Derivation k H (Bialgebra.CounitAlgebra k H B)) :
     firstOrderTensorAut k H B ((tensorDerivationsLinearEquivDerivation k H B).symm x) =
       fgPointTensorIso k H B[ε] x.dualNumberPoint := by
-  -- `tensorDerivationsLinearEquivDerivation` is assembled in this file from the two group
-  -- isomorphisms below, with the type tags of `AddEquiv.toMultiplicative`; its inverse is their
-  -- composite by construction.
-  have h : (tensorDerivationsLinearEquivDerivation k H B).symm x =
-      ((tensorDerivationsMulEquivKer k H B).symm
-        ((tensorAutDualNumberKerMulEquivDerivation k H B).symm (.ofAdd x))).toAdd :=
-    rfl
-  rw [h, ← coe_tensorDerivationsMulEquivKer_apply, MulEquiv.apply_symm_apply,
-    coe_tensorAutDualNumberKerMulEquivDerivation_symm_apply, toAdd_ofAdd]
+  rw [tensorDerivationsLinearEquivDerivation_symm_apply,
+    tensorDerivationsAddEquivDerivation_symm_apply, ← coe_tensorDerivationsMulEquivKer_apply,
+    MulEquiv.apply_symm_apply, coe_tensorAutDualNumberKerMulEquivDerivation_symm_apply,
+    toAdd_ofAdd]
 
 /-- The point `1 + ε x` of the derivation `x` of a tensor derivation `D` is the point
 reconstructed from the first-order tensor automorphism `1 + ε D`. -/
@@ -205,13 +232,8 @@ theorem dualNumberPoint_tensorDerivationsLinearEquivDerivation_apply
     (D : tensorDerivations k H B) :
     (tensorDerivationsLinearEquivDerivation k H B D).dualNumberPoint =
       reconstructedPoint k H B[ε] (firstOrderTensorAut k H B D) := by
-  -- As above, the linear equivalence is by construction the composite of the two group
-  -- isomorphisms, up to the type tags of `AddEquiv.toMultiplicative`.
-  have h : tensorDerivationsLinearEquivDerivation k H B D =
-      (tensorAutDualNumberKerMulEquivDerivation k H B
-        (tensorDerivationsMulEquivKer k H B (.ofAdd D))).toAdd :=
-    rfl
-  rw [h, dualNumberPoint_tensorAutDualNumberKerMulEquivDerivation_apply,
+  rw [tensorDerivationsLinearEquivDerivation_apply, tensorDerivationsAddEquivDerivation_apply,
+    dualNumberPoint_tensorAutDualNumberKerMulEquivDerivation_apply,
     coe_tensorDerivationsMulEquivKer_apply, toAdd_ofAdd]
 
 end TauCeti.Tannaka
