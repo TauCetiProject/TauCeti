@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap
 public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
-public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 public import TauCeti.Geometry.Manifold.MFDeriv.Norm
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
-import TauCeti.Geometry.Manifold.Measure.AEMeasurableMap.Density
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
+import TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv.Norm
 
 /-!
 # The norm of the differential of a Sobolev map between manifolds
@@ -19,18 +16,14 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 Let `M` and `N` carry families of norms `ν x` on `T_xM` and `ν' y` on `T_yN`, and let
 `Df x : T_xM →L[ℝ] T_{f x}N` be a family of linear maps along `f : M → N`, such as a weak
 differential of a Sobolev map. The function `TauCeti.mfderivNorm ν ν' f Df`, written `‖Df‖` below,
-is `x ↦ ‖Df x‖`, the operator norm for `ν x` and `ν' (f x)`. This file proves that it is measurable
-and characterizes the Sobolev maps `W^{1,p}_loc(M, N)` by it. The norms are required to be
+is `x ↦ ‖Df x‖`, the operator norm for `ν x` and `ν' (f x)`. This file characterizes the Sobolev
+maps `W^{1,p}_loc(M, N)` by it. That it is measurable is proved in
+`TauCeti.Geometry.Manifold.Measure.Chart.MeasurableMFDeriv.Norm`. The norms are required to be
 compatible continuous tangent norms (`TauCeti.IsContinuousTangentNorm`); they need not come from an
 inner product, and `N` may be modelled on a Banach space.
 
 ## Main results
 
-* `TauCeti.IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm` and
-  `TauCeti.IsChartMeasurableMFDeriv.aestronglyMeasurable_mfderivNorm`: for continuous `f` and a
-  chart measurable family `Df`, in particular for a weak differential, `‖Df‖` is chart
-  almost-everywhere measurable, and almost everywhere strongly measurable for every positive
-  continuous density measure.
 * `TauCeti.HasWeakMFDerivMap.mfderivNorm_ae_eq`: `‖Df‖` does not depend on the choice of the weak
   differential, almost everywhere.
 * `TauCeti.isSobolevMap_iff_memLpLocM_mfderivNorm`: **the `Lᵖ` characterization.** A continuous map
@@ -43,10 +36,9 @@ inner product, and `N` may be modelled on a Banach space.
 ## Implementation notes
 
 In charts at `x₀` and `y₀`, `‖Df‖` is the operator norm of the chart expression of `Df` for the
-norms `ν` and `ν'` read in the tangent trivializations at `x₀` and `y₀`. That operator norm depends
-continuously on the point and on the linear map jointly (`Seminorm.tendsto_opNorm`), which gives
-measurability although neither `Df` nor its coefficients are continuous; and near a point it is
-comparable with the norm of the chart expression.
+norms `ν` and `ν'` read in the tangent trivializations at `x₀` and `y₀`. Near a point it is
+comparable with the norm of the chart expression
+(`TauCeti.exists_isOpen_bounds_mfderivNorm`), so the two are locally `Lᵖ` together.
 
 ## References
 
@@ -74,47 +66,6 @@ section Measure
 
 variable [MeasureSpace E] [BorelSpace E] [IsManifold I 1 M] [IsManifold J 1 N]
 
-/-- **Measurability.** For a continuous map `f` and a chart measurable family `Df` along `f`, the
-function `‖Df‖` is chart almost-everywhere measurable. -/
-theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_mfderivNorm
-    [SecondCountableTopology E] [I.Boundaryless]
-    (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f)
-    (hν : IsContinuousTangentNorm I M ν) (hν' : IsContinuousTangentNorm J N ν') :
-    IsChartAEMeasurableMap I (mfderivNorm ν ν' f Df) := by
-  refine isChartAEMeasurableMap_iff.2 fun x₀ ↦ AEStronglyMeasurable.aemeasurable ?_
-  -- On the part of the chart target that `f` maps into the chart source at `y₀`, `‖Df‖` is a
-  -- continuous function of the point and of the chart expression of `Df`.
-  have hpart (y₀ : N) : AEStronglyMeasurable (mfderivNorm ν ν' f Df ∘ (extChartAt I x₀).symm)
-      (volume.restrict (chartPreimageDomain I J x₀ y₀ f)) := by
-    have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
-    have hcont : ContinuousOn (fun q : E × (E →L[ℝ] E') ↦
-        (chartNorm ν x₀ ((extChartAt I x₀).symm q.1)).opNorm
-          (chartNorm ν' y₀ (f ((extChartAt I x₀).symm q.1))) q.2.toLinearMap)
-        (chartPreimageDomain I J x₀ y₀ f ×ˢ univ) := by
-      rintro ⟨y, T⟩ ⟨hy, -⟩
-      have hy' := symm_mem_chartAt_source_of_mem_chartPreimageDomain hy
-      have hg : Tendsto (fun q : E × (E →L[ℝ] E') ↦ (extChartAt I x₀).symm q.1)
-          (𝓝[chartPreimageDomain I J x₀ y₀ f ×ˢ univ] (y, T)) (𝓝 ((extChartAt I x₀).symm y)) :=
-        ((continuousAt_extChartAt_symm'' (mem_chartPreimageDomain.1 hy).1).comp
-          (f := (Prod.fst : E × (E →L[ℝ] E') → E)) (x := (y, T)) continuousAt_fst).mono_left
-          nhdsWithin_le_nhds
-      exact tendsto_opNorm_chartNorm hν hν' hy'.1 hy'.2 hg ((hf.tendsto _).comp hg)
-        (continuousAt_snd.mono_left nhdsWithin_le_nhds)
-    refine (hcont.comp_aestronglyMeasurable
-      (aestronglyMeasurable_id.prodMk (isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀))
-      (ae_restrict_of_forall_mem hΩ fun y hy ↦ ⟨hy, mem_univ _⟩)).congr
-      (ae_restrict_of_forall_mem hΩ fun y hy ↦ ?_)
-    exact (mfderivNorm_extChartAt_symm hy).symm
-  -- Countably many such parts cover the chart target.
-  obtain ⟨t, -, ht, hcover⟩ := countable_cover_nhdsWithin
-    (f := fun y ↦ chartPreimageDomain I J x₀ (f ((extChartAt I x₀).symm y)) f)
-    (s := (extChartAt I x₀).target) fun y hy ↦ mem_nhdsWithin_of_mem_nhds <|
-      (isOpen_chartPreimageDomain hf x₀ _).mem_nhds
-        (mem_chartPreimageDomain.2 ⟨hy, mem_extChartAt_source _⟩)
-  have := ht.to_subtype
-  rw [biUnion_eq_iUnion] at hcover
-  exact (AEStronglyMeasurable.iUnion fun y : t ↦ hpart _).mono_set hcover
-
 section Haar
 
 variable [FiniteDimensional ℝ E] [(volume : Measure E).IsAddHaarMeasure]
@@ -127,20 +78,7 @@ theorem HasWeakMFDerivMap.mfderivNorm_ae_eq (h : HasWeakMFDerivMap I J f Df)
   filter_upwards [h.ae_eq hf h'] with x hx
   rw [mfderivNorm_apply, mfderivNorm_apply, hx]
 
-variable [I.Boundaryless]
-
-/-- **Measurability for density measures.** For a continuous map `f` and a chart measurable family
-`Df` along `f`, the function `‖Df‖` is almost everywhere strongly measurable for every positive
-continuous density measure on a Lindelöf manifold. -/
-theorem IsChartMeasurableMFDeriv.aestronglyMeasurable_mfderivNorm [LindelofSpace M]
-    [MeasurableSpace M] [BorelSpace M] {μ : Measure M} (hμ : IsPositiveDensityMeasure I μ)
-    (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f)
-    (hν : IsContinuousTangentNorm I M ν) (hν' : IsContinuousTangentNorm J N ν') :
-    AEStronglyMeasurable (mfderivNorm ν ν' f Df) μ :=
-  hμ.isChartAEMeasurableMap_iff_aestronglyMeasurable.1
-    (hDf.isChartAEMeasurableMap_mfderivNorm hf hν hν')
-
-variable [J.Boundaryless] {p : ℝ≥0∞}
+variable [I.Boundaryless] [J.Boundaryless] {p : ℝ≥0∞}
 
 /-- **The `Lᵖ` characterization of Sobolev maps.** Let `Df` be a weak differential of the continuous
 map `f`, so that `f` is in `W^{1,1}_loc(M, N)`. Then `f` is in `W^{1,p}_loc(M, N)` exactly when

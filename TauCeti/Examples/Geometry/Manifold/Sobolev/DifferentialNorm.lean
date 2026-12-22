@@ -96,11 +96,20 @@ noncomputable def sqrtAbsDeriv (t : ℝ) :
   -- The tangent spaces of `ℝ` are type synonyms for `ℝ`.
   show ℝ →L[ℝ] ℝ from ((1 / 2 : ℝ) * ‖t‖ ^ ((1 / 2 : ℝ) - 2)) • innerSL ℝ t
 
+/-- `sqrtAbsDeriv` as a family of linear maps `ℝ →L[ℝ] ℝ`. The equation holds by `rfl` because the
+tangent spaces of `ℝ` are type synonyms for `ℝ`; the proofs below use it to pass between the
+two. -/
+theorem sqrtAbsDeriv_eq : (sqrtAbsDeriv : ℝ → ℝ →L[ℝ] ℝ) =
+    fun t ↦ ((1 / 2 : ℝ) * ‖t‖ ^ ((1 / 2 : ℝ) - 2)) • innerSL ℝ t := by
+  rfl
+
 /-- The classical derivative of `t ↦ |t|^{1/2}` is a weak differential. -/
 theorem hasWeakMFDerivMap_sqrtAbs :
     HasWeakMFDerivMap 𝓘(ℝ) 𝓘(ℝ) (fun t : ℝ ↦ ‖t‖ ^ (1 / 2 : ℝ)) sqrtAbsDeriv :=
   hasWeakMFDerivMap_modelWithCornersSelf_iff.2 <|
-    hasWeakMFDerivFun_modelWithCornersSelf_iff.2 <| hasWeakFDerivOn_norm_rpow (by simp) ⊤
+    hasWeakMFDerivFun_modelWithCornersSelf_iff.2 <| by
+      rw [sqrtAbsDeriv_eq]
+      exact hasWeakFDerivOn_norm_rpow (by simp) ⊤
 
 /-- Away from the origin the norm of the weak differential of `t ↦ |t|^{1/2}` is
 `1 / (2 |t|^{1/2})`. -/
@@ -109,11 +118,8 @@ theorem mfderivNorm_sqrtAbs {t : ℝ} (ht : t ≠ 0) :
       (fun t : ℝ ↦ ‖t‖ ^ (1 / 2 : ℝ)) sqrtAbsDeriv t = 1 / 2 * ‖t‖ ^ (-(1 / 2) : ℝ) := by
   refine (mfderivNorm_modelSpace _ _ t).trans ?_
   have ht' : 0 < ‖t‖ := norm_pos_iff.2 ht
-  -- Unfold `sqrtAbsDeriv`; its value at `t` is a map of tangent spaces of `ℝ`, which are type
-  -- synonyms for `ℝ`.
-  change ‖((1 / 2 : ℝ) * ‖t‖ ^ ((1 / 2 : ℝ) - 2)) • innerSL ℝ t‖ = _
-  rw [norm_smul, innerSL_apply_norm, Real.norm_of_nonneg (by positivity), mul_assoc,
-    ← Real.rpow_add_one ht'.ne']
+  rw [congrFun sqrtAbsDeriv_eq t, norm_smul, innerSL_apply_norm, Real.norm_of_nonneg (by positivity),
+    mul_assoc, ← Real.rpow_add_one ht'.ne']
   norm_num
 
 /-- For `1 ≤ p`, the map `t ↦ |t|^{1/2}` of the line is in `W^{1,p}_loc` exactly for `p < 2`. -/

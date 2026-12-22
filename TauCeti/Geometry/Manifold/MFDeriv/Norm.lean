@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ExtChartAt.Image
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.TangentHom
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Norm
 public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Topology.VectorBundle.Coordinates.Apply
 
 /-!
 # The norm of the differential of a map between manifolds
@@ -124,17 +125,6 @@ noncomputable def chartNorm (ν : ∀ x : M, Seminorm ℝ (TangentSpace I x)) (x
 theorem chartNorm_apply (x₀ x : M) (v : E) :
     chartNorm ν x₀ x v = ν x ((trivializationAt E (TangentSpace I) x₀).symmL ℝ x v) := by rfl
 
-/-- The coordinate expression of a linear map `φ : T_xM →L[ℝ] T_yN` in tangent trivializations
-represents `φ`. -/
-private theorem symmL_inCoordinates_apply {x₀ x : M} {y₀ y : N}
-    (hy : y ∈ (trivializationAt E' (TangentSpace J) y₀).baseSet)
-    (φ : TangentSpace I x →L[ℝ] TangentSpace J y) (v : E) :
-    (trivializationAt E' (TangentSpace J) y₀).symmL ℝ y
-      (ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace J) x₀ x y₀ y φ v) =
-      φ ((trivializationAt E (TangentSpace I) x₀).symmL ℝ x v) := by
-  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
-  exact Trivialization.symmL_continuousLinearMapAt _ hy _
-
 /-- The norm of `Df x` is the operator norm of its expression in tangent trivializations, for the
 norms read in these trivializations. -/
 theorem mfderivNorm_eq_inCoordinates {x₀ x : M} {y₀ : N}
@@ -147,7 +137,7 @@ theorem mfderivNorm_eq_inCoordinates {x₀ x : M} {y₀ : N}
   rw [chartNorm, chartNorm]
   refine (Seminorm.opNorm_comp_comp (fun v ↦ ⟨_, Trivialization.symmL_continuousLinearMapAt
     (R := ℝ) _ hx' v⟩) fun v ↦ ?_).symm
-  exact symmL_inCoordinates_apply hy' (Df x) v
+  exact ContinuousLinearMap.symmL_inCoordinates_apply hy' (Df x) v
 
 /-- The norm of `Df`, read in a source chart, is the operator norm of the chart expression of
 `Df`. -/
@@ -243,7 +233,7 @@ theorem apply_le_mfderivNorm_mul (x : M) (v : TangentSpace I x) :
   have hv : (trivializationAt E (TangentSpace I) x).symmL ℝ x w = v :=
     Trivialization.symmL_continuousLinearMapAt _ hx v
   have hDv : (trivializationAt E' (TangentSpace J) (f x)).symmL ℝ (f x) (T w) = Df x v :=
-    (symmL_inCoordinates_apply hy (Df x) w).trans (congrArg (Df x) hv)
+    (ContinuousLinearMap.symmL_inCoordinates_apply hy (Df x) w).trans (congrArg (Df x) hv)
   simpa only [chartNorm_apply, ContinuousLinearMap.coe_coe, hv, hDv] using hb w
 
 /-- **Continuity for `C¹` maps, at a point.** If `f`, possibly between manifolds with boundary, is

@@ -156,6 +156,7 @@ theorem opNorm_le_mul_opNorm {ν₂ : Seminorm 𝕜 V} {ν₂' : Seminorm 𝕜 W
     _ = a * b * ν.opNorm ν' A * ν₂ v := by ring
 
 /-- Multiplying the linear map by a scalar `r` multiplies its operator norm by `‖r‖`. -/
+@[simp]
 theorem opNorm_smul (r : 𝕜) : ν.opNorm ν' (r • A) = ‖r‖ * ν.opNorm ν' A := by
   rw [← coe_nnNorm, ← opNorm_smul_right]
   simp only [opNorm_def, LinearMap.smul_apply, map_smul_eq_mul, smul_apply,
@@ -222,8 +223,11 @@ theorem mul_norm_le_opNorm (hc : 0 < c) (hC : 0 < C) (hν : ∀ v, c * ‖v‖ �
   calc c' / C * ‖A‖ ≤ c' / C * (C / c' * ν.opNorm ν' A.toLinearMap) := by gcongr
     _ = ν.opNorm ν' A.toLinearMap := by field_simp
 
-/-- Perturbation of the operator norm: if `N` and the seminorm `w ↦ P (A w)` move by at most
-`δ * ‖v‖`, and `N₀` is bounded below by `c * ‖v‖`, then the operator norm moves by `O(δ)`. -/
+/-- **Perturbation of the operator norm.** Let `N₀` be bounded below by `c * ‖v‖` with `0 < c`, let
+`A₀` be bounded for `N₀` and `P₀`, and let `0 ≤ δ ≤ c / 2`. If `N` differs from `N₀`, and
+`v ↦ P (A v)` from `v ↦ P₀ (A₀ v)`, by at most `δ * ‖v‖`, then the operator norm of `A` for `N` and
+`P` differs from the operator norm `q` of `A₀` for `N₀` and `P₀` by at most
+`2 * δ / c * (q + 1)`. -/
 theorem abs_opNorm_sub_le {W₁ W₂ : Type*} [AddCommGroup W₁] [Module 𝕜 W₁] [AddCommGroup W₂]
     [Module 𝕜 W₂] {N N₀ : Seminorm 𝕜 V} {P : Seminorm 𝕜 W₁} {P₀ : Seminorm 𝕜 W₂}
     {A : V →ₗ[𝕜] W₁} {A₀ : V →ₗ[𝕜] W₂} {K δ : ℝ} (hc : 0 < c) (hN₀ : ∀ v, c * ‖v‖ ≤ N₀ v)
