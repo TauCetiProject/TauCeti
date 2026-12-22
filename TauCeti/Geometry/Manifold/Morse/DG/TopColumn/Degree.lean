@@ -163,21 +163,11 @@ the `0`-dimensional part of the chain `T(x₀, x₁)` has as augmentation the nu
 fibre `φ⁻¹ {x₁}`. -/
 theorem augment_chain_eq_ncard_preimage_singleton :
     NormalizedCubicalChain.augment _ K (T.chain x₀ x₁ 0) = ((φ ⁻¹' {(x₁ : M')}).ncard : K) := by
-  rw [NormalizedCubicalChain.augment_eq_sum_zeroEquiv]
-  -- The configurations from `x₀` to `x₁` are the points of `φ⁻¹ {x₁}`.
-  rw [← Nat.card_coe_set_eq, ← h.natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀
-    h₁ hf₀ hdim (fun a ha hind ↦ congrArg Subtype.val (hx₀ ⟨a, ha⟩ hind)) hmax₁ (hf₁ := hf₁)
-    (c₀ := c₀) (c₁ := c₁)]
-  rcases subsingleton_or_nontrivial K with hK | hK
-  · exact Subsingleton.elim _ _
-  -- Every configuration has the nonzero coefficient `1`, so the support is everything.
-  have ha := h.zeroEquiv_chain_apply_eq_one_of_isRepresenting h₀ h₁ hf₀ hφ K hT
-    (by rw [hmax₀, hmax₁, hdim]) hνT
-  have hsupp : ((NormalizedCubicalChain.zeroEquiv _ K (T.chain x₀ x₁ 0)).support :
-      Set (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x₀ x₁)) = univ :=
-    eq_univ_of_forall fun u ↦ by simp [ha u]
-  rw [← ncard_univ, ← hsupp]
-  simp [Finsupp.sum, ha]
+  -- The augmentation counts the configurations from `x₀` to `x₁`, the points of `φ⁻¹ {x₁}`.
+  rw [h.augment_chain_eq_natCard_of_isRepresenting h₀ h₁ hf₀ hφ K hT
+      (by rw [hmax₀, hmax₁, hdim]) fun _ ↦ hνT,
+    h.natCard_morseContinuationSpace_eq_natCard_preimage_singleton h₀ h₁ hf₀ hdim
+      (fun a ha hind ↦ congrArg Subtype.val (hx₀ ⟨a, ha⟩ hind)) hmax₁, Nat.card_coe_set_eq]
 
 omit [ConnectedSpace M'] in
 include h hφ h₀ h₁ hf₀ hT hmax₁ hdim hx₀ hmax₀ hνT in
