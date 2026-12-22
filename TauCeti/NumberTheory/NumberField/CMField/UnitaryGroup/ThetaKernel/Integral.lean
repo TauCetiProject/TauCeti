@@ -38,6 +38,8 @@ it is continuous and left invariant under `Γ_S`.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.of_norm_le_mul_height_pow`: a datum
+  whose kernel is at most `c ht_S(g) ^ B` is target-bounded.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.exists_norm_le_of_isCompact`: the
   kernel of a target-bounded datum is bounded on the translates by rational points of a compact
   set.
@@ -104,6 +106,14 @@ theorem isTargetBounded_iff (φ : X) :
     Θ.IsTargetBounded φ ↔
       ∃ m : adelicUnitaryGroup E s → ℝ, S.HasModerateGrowth m ∧ ∀ g h, ‖Θ.θ (Θ.ω (g, h) φ)‖ ≤ m g :=
   Iff.rfl
+
+variable {Θ} in
+/-- A datum whose kernel is bounded by a multiple of a power of the height, `|θ (ω (g, h) φ)| ≤
+c ht_S(g) ^ B` for all `g` and `h`, is target-bounded. -/
+theorem IsTargetBounded.of_norm_le_mul_height_pow {φ : X} {c : ℝ} {B : ℕ}
+    (hφ : ∀ g h, ‖Θ.θ (Θ.ω (g, h) φ)‖ ≤ c * S.height g ^ B) : Θ.IsTargetBounded φ :=
+  ⟨fun g ↦ c * S.height g ^ B, S.hasModerateGrowth_iff.2 ⟨‖c‖, B, fun g ↦ by
+    rw [norm_mul, Real.norm_of_nonneg (pow_nonneg (S.height_pos g).le B)]⟩, hφ⟩
 
 /-- The datum `0` is target-bounded. -/
 theorem isTargetBounded_zero : Θ.IsTargetBounded 0 :=
