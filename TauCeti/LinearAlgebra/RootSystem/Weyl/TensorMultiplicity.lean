@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Integral
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.LatticeDotAction
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 
 /-!
 # Tensor multiplicities for a root datum
@@ -22,20 +21,18 @@ The coefficient of `J(f)` at a weight `ν` is `∑_w sgn(w) [e^{w ⬝ ν}] f`
 (`RootPairing.coeff_dotAlternatization`). The dominant weights are a fundamental domain for the dot
 action on the weights with trivial stabilizer, and `J(f)` vanishes at the others, so
 `J(f) = ∑_ν [e^ν] J(f) · J(e^ν)`, the sum over dominant `ν`
-(`RootPairing.dotAlternatization_eq_sum`). A **Weyl character** of a weight `λ` is an element `χ` of
-`ℤ[M]` with `Δ χ = J(e^λ)`, for the Weyl denominator `Δ`; there is exactly one
-(`RootPairing.exists_isWeylInvariant_weylDenominator_mul_eq`), and it is Weyl invariant
-(`RootPairing.isWeylInvariant_of_weylDenominator_mul_eq`). Hence a Weyl-invariant `f`
-is the combination `∑_ν [e^ν] J(f) · χ(ν)` of the Weyl characters of dominant weights
+(`RootPairing.dotAlternatization_eq_sum`). The Weyl character `χ(λ)` (`RootPairing.weylCharacter`)
+is the element with `Δ χ(λ) = J(e^λ)`, for the Weyl denominator `Δ`. Hence a Weyl-invariant `f` is
+the combination `∑_ν [e^ν] J(f) · χ(ν)` of the Weyl characters of dominant weights
 (`RootPairing.eq_sum_coeff_dotAlternatization_smul`): the coefficient of `J(f)` at `ν` is the
 multiplicity of `χ(ν)` in `f`.
 
-For a product `χ g`, with `χ` a Weyl character of `λ` and `g` Weyl invariant, this gives
+For a product `χ(λ) g`, with `g` Weyl invariant, this gives
 
-* the **Brauer–Klimyk formula** `Δ χ g = ∑_y [e^y] g · J(e^{λ + y})`
-  (`RootPairing.weylDenominator_mul_mul_eq_sum`), and
-* the **Racah–Speiser formula**: the multiplicity of `χ(ν)` in `χ g` is
-  `∑_w sgn(w) [e^{w ⬝ ν - λ}] g` (`RootPairing.coeff_dotAlternatization_mul`).
+* the **Brauer–Klimyk formula** `χ(λ) g = ∑_y [e^y] g · χ(λ + y)`
+  (`RootPairing.weylCharacter_mul_eq_sum`), and
+* the **Racah–Speiser formula**: the multiplicity of `χ(ν)` in `χ(λ) g` is
+  `∑_w sgn(w) [e^{w ⬝ ν - λ}] g` (`RootPairing.coeff_dotAlternatization_weylCharacter_mul`).
 
 For the root system of a semisimple Lie algebra these are the statements of
 `TauCeti.Algebra.Lie.HighestWeight.RacahSpeiser`, about modules. Here there are no modules, `P` need
@@ -141,24 +138,7 @@ theorem dotAlternatization_eq_sum (f : AddMonoidAlgebra ℤ M) :
 
 /-! ### Multiplicities of Weyl characters -/
 
-/-- **Every weight has a Weyl character**: for every weight `λ`, dominant or not, there is a
-Weyl-invariant `χ` with `Δ χ = J(e^λ)`. It is unique, since `Δ` is not a zero divisor, and
-Demazure's formula constructs it. -/
-theorem exists_isWeylInvariant_weylDenominator_mul_eq (lam : M) :
-    ∃ χ, IsWeylInvariant P χ ∧
-      weylDenominator P b * χ = dotAlternatization P b (single lam 1) := by
-  obtain ⟨ω, hω, hdesc⟩ := P.exists_isReduced_forall_isLeftDescent b
-  exact ⟨_, isWeylInvariant_prod_map_demazureOperator P b hω hdesc _,
-    weylDenominator_mul_prod_map_demazureOperator P b hω hdesc _⟩
-
-variable {P b} {f g χ : AddMonoidAlgebra ℤ M} {lam : M}
-
-/-- **A Weyl character is Weyl invariant**: if `Δ χ = J(e^λ)`, then `χ` is Weyl invariant. -/
-theorem isWeylInvariant_of_weylDenominator_mul_eq
-    (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1)) :
-    IsWeylInvariant P χ := by
-  obtain ⟨χ', hχ', h'⟩ := exists_isWeylInvariant_weylDenominator_mul_eq P b lam
-  rwa [(isRegular_weylDenominator P b).left (h.trans h'.symm)]
+variable {P b} {f g : AddMonoidAlgebra ℤ M}
 
 /-- For Weyl-invariant `f`, `J(f) = Δ f`. -/
 theorem dotAlternatization_eq_weylDenominator_mul (hf : IsWeylInvariant P f) :
@@ -168,55 +148,52 @@ theorem dotAlternatization_eq_weylDenominator_mul (hf : IsWeylInvariant P f) :
 
 open scoped Classical in
 /-- **A Weyl-invariant element is a combination of Weyl characters of dominant weights**, and the
-multiplicity of the Weyl character of `ν` in `f` is the coefficient of `J(f)` at `ν`. Here `χ ν` is
-any family with `Δ · χ ν = J(e^ν)`. -/
-theorem eq_sum_coeff_dotAlternatization_smul (hf : IsWeylInvariant P f)
-    {χ : M → AddMonoidAlgebra ℤ M}
-    (hχ : ∀ ν ∈ dominantChamber P b,
-      weylDenominator P b * χ ν = dotAlternatization P b (single ν 1)) :
+multiplicity of `χ(ν)` in `f` is the coefficient of `J(f)` at `ν`. -/
+theorem eq_sum_coeff_dotAlternatization_smul (hf : IsWeylInvariant P f) :
     f = ∑ ν ∈ (dotAlternatization P b f).coeff.support with ν ∈ dominantChamber P b,
-      (dotAlternatization P b f).coeff ν • χ ν := by
+      (dotAlternatization P b f).coeff ν • weylCharacter P b ν := by
   refine (isRegular_weylDenominator P b).left ?_
   simp only
   rw [← dotAlternatization_eq_weylDenominator_mul hf, Finset.mul_sum]
   refine (dotAlternatization_eq_sum P b f).trans ?_
-  refine Finset.sum_congr rfl fun ν hν ↦ ?_
-  rw [mul_smul_comm, hχ ν (Finset.mem_filter.mp hν).2]
+  refine Finset.sum_congr rfl fun ν _ ↦ ?_
+  rw [mul_smul_comm, weylDenominator_mul_weylCharacter]
 
-/-- If `Δ χ = J(e^λ)` and `g` is Weyl invariant, then `J(χ g) = J(e^λ g)`: in the alternatization,
-a Weyl character may be replaced by its highest weight. -/
-theorem dotAlternatization_mul_eq_dotAlternatization_single_mul
-    (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1))
-    (hg : IsWeylInvariant P g) :
-    dotAlternatization P b (χ * g) = dotAlternatization P b (single lam 1 * g) := by
-  rw [mul_comm (single lam 1), dotAlternatization_mul_of_isWeylInvariant P b hg, ← h,
-    dotAlternatization_eq_weylDenominator_mul
-      (mul_mem (isWeylInvariant_of_weylDenominator_mul_eq h) hg), mul_comm g, mul_assoc]
+/-- If `g` is Weyl invariant, then `J(χ(λ) g) = J(e^λ g)`: in the alternatization, a Weyl character
+may be replaced by its highest weight. -/
+theorem dotAlternatization_weylCharacter_mul (hg : IsWeylInvariant P g) (lam : M) :
+    dotAlternatization P b (weylCharacter P b lam * g) =
+      dotAlternatization P b (single lam 1 * g) := by
+  rw [mul_comm (single lam 1), dotAlternatization_mul_of_isWeylInvariant P b hg,
+    ← weylDenominator_mul_weylCharacter, dotAlternatization_eq_weylDenominator_mul
+      (mul_mem (isWeylInvariant_weylCharacter P b lam) hg), mul_comm g, mul_assoc]
 
-/-- **The Brauer–Klimyk formula**: if `Δ χ = J(e^λ)` and `g` is Weyl invariant, then
-`Δ χ g = ∑_y [e^y] g · J(e^{λ + y})`. -/
-theorem weylDenominator_mul_mul_eq_sum
-    (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1))
-    (hg : IsWeylInvariant P g) :
-    weylDenominator P b * (χ * g) =
-      g.coeff.sum fun y c ↦ c • dotAlternatization P b (single (lam + y) 1) := by
-  rw [← mul_assoc, h, mul_comm, ← dotAlternatization_mul_of_isWeylInvariant P b hg]
+omit [Fintype P.weylGroup] in
+/-- **The Brauer–Klimyk formula**: if `g` is Weyl invariant, then
+`χ(λ) g = ∑_y [e^y] g · χ(λ + y)`. The weights `λ + y` need not be dominant. -/
+theorem weylCharacter_mul_eq_sum (hg : IsWeylInvariant P g) (lam : M) :
+    weylCharacter P b lam * g = g.coeff.sum fun y c ↦ c • weylCharacter P b (lam + y) := by
+  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite P.weylGroup
+  refine (isRegular_weylDenominator P b).left ?_
+  simp only
+  rw [← mul_assoc, weylDenominator_mul_weylCharacter, mul_comm,
+    ← dotAlternatization_mul_of_isWeylInvariant P b hg]
   have hsum : g * single lam 1 = g.coeff.sum fun y c ↦ c • single (lam + y) 1 := by
     conv_lhs => rw [← sum_coeff_single g]
     rw [Finsupp.sum, Finset.sum_mul]
     exact Finset.sum_congr rfl fun y _ ↦ by
       simp [single_mul_single, add_comm]
-  rw [hsum, map_finsuppSum]
-  simp only [map_zsmul]
+  rw [hsum, map_finsuppSum, Finsupp.sum, Finsupp.sum, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun y _ ↦ by
+    rw [map_zsmul, mul_smul_comm, weylDenominator_mul_weylCharacter]
 
-/-- **The Racah–Speiser formula**: if `Δ χ = J(e^λ)` and `g` is Weyl invariant, then the
-multiplicity `[e^ν] J(χ g)` of the Weyl character of `ν` in `χ g` is
-`∑_w sgn(w) [e^{w ⬝ ν - λ}] g`. -/
-theorem coeff_dotAlternatization_mul
-    (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1))
-    (hg : IsWeylInvariant P g) (ν : M) : (dotAlternatization P b (χ * g)).coeff ν =
+/-- **The Racah–Speiser formula**: if `g` is Weyl invariant, then the multiplicity
+`[e^ν] J(χ(λ) g)` of the Weyl character of `ν` in `χ(λ) g` is `∑_w sgn(w) [e^{w ⬝ ν - λ}] g`. -/
+theorem coeff_dotAlternatization_weylCharacter_mul (hg : IsWeylInvariant P g) (lam ν : M) :
+    (dotAlternatization P b (weylCharacter P b lam * g)).coeff ν =
       ∑ w : P.weylGroup, (weylSign P b w : ℤ) * g.coeff (latticeDotAction P b w ν - lam) := by
-  rw [dotAlternatization_mul_eq_dotAlternatization_single_mul h hg, coeff_dotAlternatization]
+  rw [dotAlternatization_weylCharacter_mul hg, coeff_dotAlternatization]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
   rw [coeff_single_mul_apply, one_mul, neg_add_eq_sub]
 

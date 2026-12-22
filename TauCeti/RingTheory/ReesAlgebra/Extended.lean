@@ -28,6 +28,7 @@ condition `aₙ ∈ I ^ 0 = R`.
 
 * `Ideal.extendedReesAlgebra I`: the extended Rees algebra `R[It, t⁻¹]` inside `R[T;T⁻¹]`.
 * `Ideal.extendedReesAlgebra.tInv I`: the parameter `t⁻¹ = T (-1)`.
+* `Ideal.extendedReesAlgebra.aevalTInv I`: evaluation of polynomials at the deformation parameter.
 * `Ideal.extendedReesAlgebra.toAssociatedGraded I`: the symbol map `R[It, t⁻¹] → gr_I R`, whose
   degree `n` component sends `∑ aₖ Tᵏ` to the class of `aₙ` in `Iⁿ ⧸ Iⁿ⁺¹`.
 * `Ideal.extendedReesAlgebra.quotientEquivAssociatedGraded I`: the `R`-algebra isomorphism
@@ -41,6 +42,8 @@ condition `aₙ ∈ I ^ 0 = R`.
   elements `a t` with `a ∈ I`.
 * `Ideal.comap_toLaurentAlg_extendedReesAlgebra` and `Ideal.map_toLaurentAlg_reesAlgebra`: the
   polynomials in the extended Rees algebra form the Rees algebra `reesAlgebra I`.
+* `Ideal.extendedReesAlgebra.isSMulRegular_tInv`: multiplication by the parameter is injective.
+* `Ideal.extendedReesAlgebra.aevalTInv_injective`: evaluation at the parameter is injective.
 * `Ideal.extendedReesAlgebra.mem_span_tInv_iff`: an element is a multiple of `t⁻¹` exactly when
   its coefficient of degree `n` lies in `Iⁿ⁺¹` for every `n ≥ 0`.
 * `Ideal.extendedReesAlgebra.ker_toAssociatedGraded`: the kernel of the symbol map is `(t⁻¹)`.
@@ -49,6 +52,9 @@ condition `aₙ ∈ I ^ 0 = R`.
 
 * D. Eisenbud, *Commutative Algebra with a View Toward Algebraic Geometry*, §6.5.
 * W. Bruns and J. Herzog, *Cohen–Macaulay Rings*, §4.5.
+* The affine parameter map is adapted from `structureMap` and `parameter_isSMulRegular` in
+  Paul-Lez/GromovWitten, `GromovWitten/AlgebraicGeometry/Cones/DeformationSpace.lean` at commit
+  `f27f369076556f42df6f09bb02cdd802fc0bfa2f` (Apache-2.0).
 -/
 
 public section
@@ -181,6 +187,42 @@ noncomputable def tInv : I.extendedReesAlgebra :=
 @[simp]
 theorem coe_tInv : (tInv I : R[T;T⁻¹]) = T (-1) :=
   (rfl)
+
+/-- Multiplication by the deformation parameter is injective in the extended Rees algebra. -/
+theorem isSMulRegular_tInv : IsSMulRegular I.extendedReesAlgebra (tInv I) := by
+  intro x y h
+  apply Subtype.ext
+  have he := congrArg Subtype.val h
+  simp only [smul_eq_mul, Subalgebra.coe_mul, coe_tInv] at he
+  exact (isUnit_T (-1)).mul_left_cancel he
+
+/-- Evaluate a polynomial at the deformation parameter. -/
+noncomputable def aevalTInv : Polynomial R →ₐ[R] I.extendedReesAlgebra :=
+  Polynomial.aeval (tInv I)
+
+/-- The affine coordinate maps to the deformation parameter. -/
+@[simp]
+theorem aevalTInv_X : aevalTInv I Polynomial.X = tInv I :=
+  Polynomial.aeval_X _
+
+/-- The evaluation map sends a polynomial to its inverted Laurent polynomial. -/
+@[simp]
+theorem coe_aevalTInv (p : Polynomial R) :
+    (aevalTInv I p : R[T;T⁻¹]) = invert (Polynomial.toLaurent p) := by
+  have he : I.extendedReesAlgebra.val.comp (aevalTInv I) =
+      (invert (R := R)).toAlgHom.comp Polynomial.toLaurentAlg := by
+    apply Polynomial.algHom_ext
+    simp [aevalTInv_X, coe_tInv]
+  exact DFunLike.congr_fun he p
+
+/-- Evaluation at the deformation parameter is injective. -/
+theorem aevalTInv_injective : Function.Injective (aevalTInv I) := by
+  intro p q hpq
+  apply Polynomial.toLaurent_injective
+  apply invert.injective
+  exact (coe_aevalTInv I p).symm.trans
+    ((congrArg (fun f : I.extendedReesAlgebra ↦ (f : R[T;T⁻¹])) hpq).trans
+      (coe_aevalTInv I q))
 
 variable {I}
 

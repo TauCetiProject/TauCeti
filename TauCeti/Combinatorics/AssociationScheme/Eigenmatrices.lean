@@ -316,6 +316,27 @@ theorem sum_trace_mul_eigenmatrix_apply_mul_eigenmatrix_apply {rel : X → X →
       rw [hjk]
       by_cases hjk' : j = k <;> simp [hjk', mul_comm]
 
+/-- The dual orthogonality relations `∑_l v_l Q_li Q_lj = |X| m_i δ_ij`, where `m_i = tr E_i`. -/
+theorem sum_valency_mul_dualEigenmatrix_apply_mul_dualEigenmatrix_apply
+    {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel) {E : Fin (d + 1) → Matrix X X ℝ}
+    (hE : IsPrimitiveIdempotents rel E) (i j : Fin (d + 1)) :
+    ∑ l, valency rel l * dualEigenmatrix rel E l i * dualEigenmatrix rel E l j =
+      if i = j then (Fintype.card X : ℝ) * (E i).trace else 0 := by
+  have hPQ := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M i j)
+    (eigenmatrix_mul_dualEigenmatrix_eq_card_smul_one h hE)
+  simp only [Matrix.mul_apply, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at hPQ
+  simp_rw [← trace_mul_eigenmatrix_apply h hE i, mul_assoc, ← Finset.mul_sum, hPQ]
+  split_ifs <;> ring
+
+/-- The row sums of the second eigenmatrix: `∑_j Q_lj = |X| δ_l0`, the entrywise form of
+`∑_j E_j = I`. -/
+theorem sum_dualEigenmatrix_apply {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
+    {E : Fin (d + 1) → Matrix X X ℝ} (hE : IsPrimitiveIdempotents rel E) (l : Fin (d + 1)) :
+    ∑ j, dualEigenmatrix rel E l j = if l = 0 then (Fintype.card X : ℝ) else 0 := by
+  have hQP := congrArg (fun M : Matrix (Fin (d + 1)) (Fin (d + 1)) ℝ => M l 0)
+    (dualEigenmatrix_mul_eigenmatrix_eq_card_smul_one h hE)
+  simpa [Matrix.mul_apply, Matrix.one_apply, eigenmatrix_apply_zero_right h hE] using hQP
+
 /-- The eigenmatrices satisfy the inverse identities `P Q = Q P = |X| I` and the weighted
 orthogonality formula `∑_i m_i P_ij P_ik = |X| v_j δ_jk`, where `m_i = tr E_i`. -/
 theorem eigenmatrix_mul_dualEigenmatrix {rel : X → X → Fin (d + 1)} (h : IsAssocScheme rel)
