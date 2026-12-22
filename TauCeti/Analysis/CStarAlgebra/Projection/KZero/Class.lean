@@ -42,6 +42,14 @@ noncomputable def projectionClass (hp : IsStarProjection p) : UnitizationKZero �
     (Matrix.of fun _ _ : Fin 1 ↦ p) <| map_smulProjection_matrix_one hp ▸
       (IsStarProjection.one _).matrix_map (NonUnitalStarRingHom.ofClass (smulProjection ℂ hp))
 
+/-- The class of a projection `p` is the class of the `1 × 1` matrix with entry `p` in the
+Grothendieck group of projections. -/
+theorem projectionClass_def (hp : IsStarProjection p)
+    (hp' : IsStarProjection (Matrix.of fun _ _ : Fin 1 ↦ p)) :
+    projectionClass hp =
+      ofProjectionKZero ℂ K (GrothendieckAddGroup.of (ProjectionMonoid.mk _ hp')) :=
+  (rfl)
+
 /-- The homomorphism `z ↦ z p` sends the generator `[1]` of `K₀(ℂ)` to the class of `p`. -/
 theorem map_smulProjection_one (hp : IsStarProjection p) :
     map (smulProjection ℂ hp) (ofProjectionKZero ℂ ℂ (GrothendieckAddGroup.of
