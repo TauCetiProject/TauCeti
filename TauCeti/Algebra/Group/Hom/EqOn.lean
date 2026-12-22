@@ -52,7 +52,7 @@ theorem eq_of_eqOn_le_one {W M Γ : Type*} [Group W] [Monoid M] [CommGroup Γ] [
     [IsOrderedMonoid Γ] (deg : W →* Γ) {f g : W →* M}
     (h : ∀ s : W, deg s ≤ 1 → f s = g s) : f = g :=
   eq_of_eqOn_of_forall_mem_or_inv_mem (S := {s | deg s ≤ 1}) (fun w ↦ by
-    simp only [Set.mem_ofPred_eq, map_inv, inv_le_one']
+    simp only [Set.mem_ofPred_eq, map_inv, inv_le_one]
     exact le_total _ 1) h
 
 end MonoidHom

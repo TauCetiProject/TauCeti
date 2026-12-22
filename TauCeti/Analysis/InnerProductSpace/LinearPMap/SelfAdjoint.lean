@@ -83,7 +83,12 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.range_le_orthogonal_ker` and `IsSelfAdjoint.orthogonal_range_eq_ker`:
   the range of a formal adjoint `S` of `T` is orthogonal to `ker T` (so the range of a symmetric
   map is orthogonal to its kernel, and `range T† ≤ (ker T)ᗮ`), and for a self-adjoint map
-  `(range A)ᗮ = ker A`; `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
+  `(range A)ᗮ = ker A`; `LinearPMap.range_adjoint_le_orthogonal_ker` and
+  `LinearPMap.disjoint_range_adjoint_ker`: for every partial map `T`, dense or not,
+  `range T† ≤ (ker T)ᗮ`, so `range T†` meets `ker T` only in `0`, and
+  `LinearPMap.exists_mem_graph_of_mem_ker_of_mem_map_sup_range_adjoint` uses this to drop the
+  `range S†` part of a vector of `ker S` when `range T ≤ ker S`;
+  `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
   component of a vector of the domain without changing its image.
 * `LinearPMap.IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul`: an eigenvector of a
   symmetric map for a nonzero eigenvalue is orthogonal to the kernel.
@@ -113,9 +118,10 @@ linear maps used by the semigroup development.
   `LinearPMap.IsFormalAdjoint.deficiencySubspace_eq_bot_iff_smul_sub_surjective`: for closed
   symmetric `S` and nonreal `z` it vanishes exactly when `conj z - S` is surjective.
 * `LinearPMap.adjoint_smul`: the adjoint of a nonzero scalar multiple is the conjugate multiple of
-  the adjoint; `dense_domain_of_adjoint_eq_neg` and `isSelfAdjoint_smul_of_adjoint_eq_neg`: a
-  skew-adjoint partial linear map has dense domain, and its multiple by a nonzero purely imaginary
-  scalar is self-adjoint.
+  the adjoint; `IsSelfAdjoint.ofReal_smul`: a nonzero real multiple of a self-adjoint operator is
+  self-adjoint over any `RCLike` field; `dense_domain_of_adjoint_eq_neg` and
+  `isSelfAdjoint_smul_of_adjoint_eq_neg`: a skew-adjoint partial linear map has dense domain, and
+  its multiple by a nonzero purely imaginary scalar is self-adjoint.
 * `LinearPMap.IsFormalAdjoint.adjoint_eq_of_smul_sub_surjective`: a formal adjoint `B` of `A` is
   the adjoint `A†` when the conjugate shifts `c - A` and `conj c - B` are surjective;
   `IsFormalAdjoint.adjoint_eq_neg_of_surjective_sub_add` is the skew-symmetric case `B = -A`,
@@ -294,6 +300,39 @@ theorem IsFormalAdjoint.range_le_orthogonal_ker {F : Type*} [NormedAddCommGroup 
     LinearMap.range S.toFun ≤ T.kerᗮ := by
   rintro _ ⟨y, rfl⟩
   exact h.apply_mem_orthogonal_ker y
+
+/-- **The range of an adjoint is orthogonal to the kernel.** This holds for every partial linear
+map `T`: when `T` is densely defined `T†` is a formal adjoint of `T`, and otherwise `T†` vanishes
+on its domain. -/
+theorem range_adjoint_le_orthogonal_ker [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (T : E →ₗ.[𝕜] F) : LinearMap.range T†.toFun ≤ T.kerᗮ := by
+  by_cases hd : Dense (T.domain : Set E)
+  · exact (adjoint_isFormalAdjoint hd).range_le_orthogonal_ker
+  · rintro _ ⟨y, rfl⟩
+    rw [toFun_eq_coe, adjoint_apply_of_not_dense hd]
+    exact zero_mem _
+
+/-- The range of the adjoint `T†` meets the kernel of `T` only in `0`, for every partial linear
+map `T`, since it is orthogonal to that kernel (`LinearPMap.range_adjoint_le_orthogonal_ker`). -/
+theorem disjoint_range_adjoint_ker [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] (T : E →ₗ.[𝕜] F) : Disjoint (LinearMap.range T†.toFun) T.ker :=
+  T.ker.orthogonal_disjoint.symm.mono_left (range_adjoint_le_orthogonal_ker T)
+
+/-- Let `range T ≤ ker S` and let `P` be a subspace of the source of `T`. A vector `u ∈ ker S` that
+is `T v + g` with `v ∈ P` and `g ∈ range S†` is already `T v`: the correction `g = u - T v` lies
+in `range S† ⊓ ker S = 0` (`LinearPMap.disjoint_range_adjoint_ker`). -/
+theorem exists_mem_graph_of_mem_ker_of_mem_map_sup_range_adjoint [CompleteSpace E]
+    {X F : Type*} [AddCommGroup X] [Module 𝕜 X] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    {T : X →ₗ.[𝕜] E} {S : E →ₗ.[𝕜] F} (hTS : LinearMap.range T.toFun ≤ S.ker)
+    {P : Submodule 𝕜 X} {u : E}
+    (hu : u ∈ (T.graph ⊓ P.comap (LinearMap.fst 𝕜 X E)).map (LinearMap.snd 𝕜 X E) ⊔
+      LinearMap.range S†.toFun)
+    (huS : u ∈ S.ker) : ∃ v ∈ P, (v, u) ∈ T.graph := by
+  obtain ⟨y, ⟨⟨v, y'⟩, ⟨hvy, hv⟩, rfl⟩, g, hg, rfl⟩ := Submodule.mem_sup.1 hu
+  have hgker : g ∈ S.ker := by
+    simpa using S.ker.sub_mem huS (hTS (mem_range_iff.2 ⟨v, hvy⟩))
+  have hg0 : g = 0 := Submodule.disjoint_def.1 (disjoint_range_adjoint_ker S) g hg hgker
+  exact ⟨v, hv, by simpa [hg0] using hvy⟩
 
 /-- Removing the kernel component of `u ∈ D(A)` gives a vector of `D(A)` with the same image. -/
 theorem exists_coe_eq_sub_starProjection {F : Type*} [AddCommGroup F] [Module 𝕜 F]
@@ -813,6 +852,13 @@ theorem adjoint_smul {F : Type*} [NormedAddCommGroup F] [InnerProductSpace 𝕜 
   · have hT' : ¬Dense ((c • T).domain : Set E) := by
       rwa [LinearPMap.smul_domain]
     rw [adjoint_apply_of_not_dense hT' ⟨y, hy⟩, adjoint_apply_of_not_dense hT ⟨y, hy'⟩, smul_zero]
+
+/-- A nonzero real multiple of a self-adjoint partial linear map is self-adjoint.
+Nonzero scaling is necessary for equality of the full adjoint domains. -/
+theorem _root_.IsSelfAdjoint.ofReal_smul [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) {r : ℝ} (hr : r ≠ 0) : IsSelfAdjoint ((r : 𝕜) • A) := by
+  rw [isSelfAdjoint_def, adjoint_smul A (RCLike.ofReal_ne_zero.mpr hr),
+    isSelfAdjoint_def.mp hA, RCLike.conj_ofReal]
 
 /-- A partial linear map whose adjoint is its negative has dense domain: otherwise the adjoint is
 the junk value `0`, so the map vanishes and every vector lies in the adjoint domain. -/

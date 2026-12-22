@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Orientation.Rotation
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
+import TauCeti.Analysis.InnerProductSpace.TwoDim
 
 /-!
 # The almost complex structure of an oriented Riemannian surface
@@ -61,6 +62,22 @@ theorem rightAngleAlmostComplexStructure_apply
        (o.orientationAt x).rightAngleRotation v) :=
   (rfl)
 
+/-- Each tangent plane admits a positive orthonormal basis whose second vector is the
+positive right-angle rotation of its first vector. -/
+theorem exists_orthonormalBasis_rightAngleAlmostComplexStructure
+    (o : Manifold.Orientation I M (Fin 2)) (x : M) :
+    ∃ b : OrthonormalBasis (Fin 2) ℝ (TangentSpace I x),
+      b.toBasis.orientation = o.toVectorBundleOrientation x ∧
+        o.rightAngleAlmostComplexStructure x (b 0) = b 1 := by
+  let b := (o.orientationAt x).finOrthonormalBasis (by norm_num) (o.finrank_tangentSpace_eq x)
+  have hb : b.toBasis.orientation = o.orientationAt x :=
+    (o.orientationAt x).finOrthonormalBasis_orientation (by norm_num)
+      (o.finrank_tangentSpace_eq x)
+  refine ⟨b, hb.trans (o.toVectorBundleOrientation_apply x).symm, ?_⟩
+  let := o.fact_finrank_tangentSpace x
+  rw [o.rightAngleAlmostComplexStructure_apply]
+  exact (o.orientationAt x).rightAngleRotation_basis_zero hb
+
 /-- The metric-induced complex structure is orthogonal in each tangent plane. -/
 theorem inner_rightAngleAlmostComplexStructure
     (o : Manifold.Orientation I M (Fin 2)) (x : M) (v w : TangentSpace I x) :
@@ -69,5 +86,14 @@ theorem inner_rightAngleAlmostComplexStructure
   let := o.fact_finrank_tangentSpace x
   simp only [rightAngleAlmostComplexStructure_apply]
   exact (o.orientationAt x).inner_comp_rightAngleRotation v w
+
+/-- The rotation by a right angle on an oriented Riemannian surface is skew-adjoint. -/
+theorem inner_rightAngleAlmostComplexStructure_swap' (o : Manifold.Orientation I M (Fin 2)) (x : M)
+    (a b : TangentSpace I x) :
+    ⟪o.rightAngleAlmostComplexStructure x a, b⟫_ℝ =
+      -⟪a, o.rightAngleAlmostComplexStructure x b⟫_ℝ := by
+  let := o.fact_finrank_tangentSpace x
+  rw [o.rightAngleAlmostComplexStructure_apply, o.rightAngleAlmostComplexStructure_apply]
+  exact (o.orientationAt x).inner_rightAngleRotation_swap' a b
 
 end TauCeti.Manifold.Orientation

@@ -75,7 +75,8 @@ lemma exists_bounds (h : o.IsYudovichSolution ω₀ ω a b) :
   filter_upwards [hC, h.aestronglyMeasurable.prodMk_left] with t ⟨h1, hinf⟩ hm
   have hm' : AEStronglyMeasurable (ω t) volume := hm
   have hi : Integrable (ω t) :=
-    memLp_one_iff_integrable.1 (h1.trans_lt ENNReal.coe_lt_top)
+    memLp_one_iff_integrable.1
+      ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (h1.trans_lt ENNReal.coe_lt_top))
   refine ⟨hi, ?_, ?_⟩
   · rw [integral_norm_eq_lintegral_eNorm hm', ← eLpNorm_one_eq_lintegral_eNorm hm']
     exact ENNReal.toReal_le_of_le_ofReal C.coe_nonneg (by simpa using h1)

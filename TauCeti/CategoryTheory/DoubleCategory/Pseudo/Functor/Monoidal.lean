@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Mon
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 
@@ -13,7 +14,9 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 
 A lax monoidal functor gives a lax double functor between the associated monoidal double
 categories. Conversely, evaluation at the unique tight object recovers a lax monoidal functor.
-These constructions are inverse, including the unit and tensor comparison morphisms.
+These constructions are inverse, including the unit and tensor comparison morphisms. An internal
+monoid `A : Mon C` likewise gives a lax double functor `A.toLaxDoubleFunctor`, which is normal
+iff the unit morphism `η[A.X]` is an isomorphism.
 
 The tight category of `MonoidalDouble C` has one object and only its identity tight arrow.
 Its cells are defined to be morphisms of `C`, so no additional action on cells with nonidentity
@@ -261,3 +264,71 @@ theorem toLaxMonoidalFunctor_toLaxDoubleFunctor
     exact heq_of_eq (F.toLaxMonoidalFunctor_μ m n)
 
 end TauCeti.LaxDoubleFunctor
+
+namespace CategoryTheory.Mon
+
+open scoped MonoidalCategory MonObj
+
+variable {C : Type w₁} [Category.{v₁} C] [MonoidalCategory C]
+
+/-- The lax double functor between monoidal double categories induced by an internal monoid
+`A : Mon C`, via the equivalence between internal monoids in `C` and lax monoidal functors out of
+`Discrete PUnit`. -/
+-- Exposed so `mapLoose` computes to `A.X` in the types of
+-- `toLaxDoubleFunctor_mapCell`/`mapUnit`/`mapComp`.
+@[expose] noncomputable def toLaxDoubleFunctor (A : Mon C) :
+    LaxDoubleFunctor (MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})) (MonoidalDouble.{u₂} C) :=
+  ((EquivLaxMonoidalFunctorPUnit.monToLaxMonoidal.{w₂} C).obj A).toLaxDoubleFunctor
+
+@[simp]
+theorem toLaxDoubleFunctor_mapLoose (A : Mon C)
+    (a b : MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})) (m : Loose a b) :
+    (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapLoose m = A.X :=
+  (rfl)
+
+@[simp]
+theorem toLaxDoubleFunctor_mapCell (A : Mon C)
+    {a b c d : MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})}
+    {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapCell α = 𝟙 A.X :=
+  (rfl)
+
+@[simp]
+theorem toLaxDoubleFunctor_mapUnit (A : Mon C)
+    (a : MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})) :
+    (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapUnit a = η[A.X] := by
+  dsimp only [toLaxDoubleFunctor, LaxMonoidalFunctor.toLaxDoubleFunctor_mapUnit,
+    EquivLaxMonoidalFunctorPUnit.monToLaxMonoidal]
+  exact EquivLaxMonoidalFunctorPUnit.monToLaxMonoidalObj_ε.{v₁, w₁, w₂} A
+
+@[simp]
+theorem toLaxDoubleFunctor_mapComp (A : Mon C)
+    {a b c : MonoidalDouble.{u₁} (Discrete PUnit.{w₂ + 1})}
+    (m : Loose a b) (n : Loose b c) :
+    (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).mapComp m n = μ[A.X] := by
+  dsimp only [toLaxDoubleFunctor, LaxMonoidalFunctor.toLaxDoubleFunctor_mapComp,
+    EquivLaxMonoidalFunctorPUnit.monToLaxMonoidal]
+  exact EquivLaxMonoidalFunctorPUnit.monToLaxMonoidalObj_μ.{v₁, w₁, w₂} A m n
+
+/-- `A.toLaxDoubleFunctor` is normal if and only if the unit morphism `η[A.X] : 𝟙_ C ⟶ A.X`
+is an isomorphism in `C`. -/
+theorem isNormal_toLaxDoubleFunctor_iff (A : Mon C) :
+    (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).IsNormal ↔ IsIso (η[A.X]) := by
+  constructor
+  · intro h
+    have hi := h.isIsoCell_mapUnit default
+    rw [MonoidalDouble.isIsoCell_iff, toLaxDoubleFunctor_mapUnit] at hi
+    exact hi
+  · intro h
+    refine ⟨fun a => ?_⟩
+    rw [MonoidalDouble.isIsoCell_iff, toLaxDoubleFunctor_mapUnit]
+    exact h
+
+/-- If `A.X` is not isomorphic to `𝟙_ C`, then `A.toLaxDoubleFunctor` is not normal. -/
+theorem not_isNormal_toLaxDoubleFunctor (A : Mon C) (h : IsEmpty (A.X ≅ 𝟙_ C)) :
+    ¬ (A.toLaxDoubleFunctor.{u₁, u₂, v₁, w₁, w₂}).IsNormal := by
+  intro hn
+  have : IsIso (η[A.X]) := (A.isNormal_toLaxDoubleFunctor_iff.{u₁, u₂, v₁, w₁, w₂}).mp hn
+  exact h.false (asIso η[A.X]).symm
+
+end CategoryTheory.Mon

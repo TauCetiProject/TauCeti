@@ -365,6 +365,15 @@ theorem chartGraphVector_def (Φ : Matrix ι (Fin k) A) (l : ι) :
       (1 : A) ⊗ₜ b (Sum.inl l) - ∑ j, Φ l j • (1 : A) ⊗ₜ[R] b (Sum.inr j) :=
   (rfl)
 
+/-- At the matrix `-1` the graph vectors are the sums of paired basis vectors. -/
+@[simp] theorem chartGraphVector_neg_one (b : Basis (Fin k ⊕ Fin k) R M) (i : Fin k) :
+    chartGraphVector b (-1 : Matrix (Fin k) (Fin k) A) i =
+      (1 : A) ⊗ₜ[R] b (.inl i) + (1 : A) ⊗ₜ[R] b (.inr i) := by
+  rw [chartGraphVector_def, Finset.sum_eq_single_of_mem i (Finset.mem_univ _)]
+  · simp [neg_one_smul A ((1 : A) ⊗ₜ[R] b (.inr i))]
+  · intro j _ hj
+    simp [Ne.symm hj]
+
 /-- **The point of the chart with matrix `Φ` is the graph of `-Φ`**: it is spanned by the graph
 vectors `1 ⊗ b (inl l) - ∑ⱼ Φ l j • (1 ⊗ b (inr j))`. -/
 theorem toSubmodule_chartBasisEquiv_symm (Φ : Matrix ι (Fin k) A) :
@@ -492,7 +501,7 @@ noncomputable def homEquiv :
       -- the generators of `chartIdeal R x` are sent to `ψ (x i) j - δᵢⱼ = 0`
       have : chartIdeal R x ≤ RingHom.ker (SymmetricAlgebra.lift
           (LinearMap.lsum R (fun _ ↦ M) R fun j ↦ LinearMap.proj j ∘ₗ ψ.val) :
-            SymmetricAlgebra R (Fin k → M) →ₐ[R] A) := by
+            SymmetricAlgebra R (Fin k → M) →+* A) := by
         rw [chartIdeal, Ideal.span_le, Set.range_subset_iff]
         intro ij
         simp [-LinearMap.lsum_apply, LinearMap.lsum_piSingle, ψ.property, Pi.single_apply]

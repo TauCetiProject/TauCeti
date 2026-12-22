@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -49,6 +50,10 @@ vector and `w` is the geometric vector `(1, t, …, t ^ n)`.
   `Matrix.det_eq_sub_sum_mul_det_submatrix_castSucc_of_row`: bordered determinant formulas along
   the last column or last row when its off-corner entries are a linear combination of the corner
   block's columns or rows.
+* `Matrix.det_succ_eq_mul_det_sub_dotProduct_adjugate_mulVec`: the general bordered determinant
+  formula `d * det A - c ⬝ᵥ adj A *ᵥ b`, with no invertibility assumption.
+* `Matrix.det_submatrix_snoc_snoc`: the same formula for a submatrix selected by tuples extended
+  with `Fin.snoc`, expanded as a double sum over the adjugate.
 * `Matrix.submatrix_mul_of_mulVec_single`: deleting the last row and column commutes with a
   product when the left factor fixes the last standard basis vector.
 * `Matrix.det_updateCol_last_smul_col_sub_single_of_det_sub_one_eq_zero`: a determinant formula
@@ -293,6 +298,64 @@ theorem det_eq_sub_sum_mul_det_submatrix_castSucc_of_row
     (w := w) (fun j ↦ by simpa [mul_comm] using hw j), transpose_apply, ← transpose_submatrix,
     det_transpose]
   simp only [transpose_apply, mul_comm]
+
+/-- **The bordered determinant formula.** A matrix indexed by `Fin (n + 1)` has determinant
+`d * det A - c ⬝ᵥ adj A *ᵥ b`, where `A` is its leading `n × n` block, `b` and `c` are the rest of
+its last column and last row, and `d` is its corner entry. Neither `A` nor `d` needs to be
+invertible. -/
+theorem det_succ_eq_mul_det_sub_dotProduct_adjugate_mulVec
+    (M : Matrix (Fin (n + 1)) (Fin (n + 1)) R) :
+    M.det = M (Fin.last n) (Fin.last n) * (M.submatrix Fin.castSucc Fin.castSucc).det -
+      (fun j ↦ M (Fin.last n) (Fin.castSucc j)) ⬝ᵥ
+        ((M.submatrix Fin.castSucc Fin.castSucc).adjugate *ᵥ
+          fun i ↦ M (Fin.castSucc i) (Fin.last n)) := by
+  rcases n with _ | n
+  · simp [det_unique, dotProduct]
+  rw [det_succ_column M (Fin.last (n + 1)), Fin.sum_univ_castSucc]
+  simp only [Fin.succAbove_last, Fin.val_last, ← two_mul, (even_two_mul _).neg_one_pow, one_mul,
+    Fin.val_castSucc]
+  rw [add_comm, sub_eq_add_neg, mul_comm (M (Fin.last (n + 1)) (Fin.last (n + 1)))]
+  congr 1
+  simp only [dotProduct, mulVec, Finset.mul_sum, ← Finset.sum_neg_distrib]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [det_succ_row _ (Fin.last n), Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [adjugate_fin_succ_eq_det_submatrix]
+  -- The `(i, j)` minor of the leading block is the matching minor of `M` with the last row and
+  -- column removed, and its sign differs from the cofactor sign in `M` by one factor of `-1`.
+  have hsub : (M.submatrix (Fin.castSucc i).succAbove Fin.castSucc).submatrix Fin.castSucc
+      j.succAbove = (M.submatrix Fin.castSucc Fin.castSucc).submatrix i.succAbove j.succAbove := by
+    ext r s
+    simp only [submatrix_apply, Fin.castSucc_succAbove_castSucc]
+  have hexp : (i : ℕ) + (n + 1) + (n + j) = j + i + 1 + 2 * n := by omega
+  have hsign : (-1 : R) ^ ((i : ℕ) + (n + 1)) * (-1) ^ (n + (j : ℕ)) = -(-1) ^ ((j : ℕ) + i) := by
+    rw [← pow_add, hexp, TauCeti.neg_one_pow_add_two_mul, pow_succ, mul_neg_one]
+  simp only [submatrix_apply, Fin.succAbove_last, Fin.val_last,
+    Fin.succAbove_ne_last_last (Fin.castSucc_ne_last i), hsub]
+  linear_combination (M (Fin.castSucc i) (Fin.last (n + 1)) *
+    M (Fin.last (n + 1)) (Fin.castSucc j) *
+    ((M.submatrix Fin.castSucc Fin.castSucc).submatrix i.succAbove j.succAbove).det) * hsign
+
+/-- The bordered determinant formula for a square submatrix whose rows and columns are selected by
+tuples extended with `Fin.snoc`: the corner entry `M y z` times the determinant `det A` of the
+leading submatrix `A`, minus the double sum of the adjugate of `A` against the new row and
+column. -/
+theorem det_submatrix_snoc_snoc {α β : Type*} (M : Matrix α β R) {k : ℕ} (r : Fin k → α)
+    (c : Fin k → β) (y : α) (z : β) :
+    (M.submatrix (Fin.snoc r y : Fin (k + 1) → α) (Fin.snoc c z : Fin (k + 1) → β)).det =
+      M y z * (M.submatrix r c).det -
+        ∑ b, ∑ a, (M.submatrix r c).adjugate b a * (M (r a) z * M y (c b)) := by
+  have hA : (M.submatrix (Fin.snoc r y : Fin (k + 1) → α)
+      (Fin.snoc c z : Fin (k + 1) → β)).submatrix Fin.castSucc Fin.castSucc = M.submatrix r c := by
+    ext a b
+    simp only [submatrix_apply, Fin.snoc_castSucc]
+  rw [det_succ_eq_mul_det_sub_dotProduct_adjugate_mulVec, hA]
+  simp only [submatrix_apply, Fin.snoc_last, Fin.snoc_castSucc, dotProduct, mulVec,
+    Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
+  ring
 
 /-- The determinant of a matrix `M - 1` whose last column has been replaced by
 `c • M.col (last) - e (last)`, in terms of the corner minor of `M - 1`. -/

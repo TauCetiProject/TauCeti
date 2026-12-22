@@ -66,6 +66,12 @@ theorem sncData_comp (i : c.sncData.ι) :
       ofIdealTop ((Ideal.span {c.boundaryCoord i.down}).map (Scheme.ΓSpecIso R).inv.hom) :=
   rfl
 
+/-- The number of components in the SNC datum of a chart equals its number of boundary
+coordinates. -/
+@[simp]
+theorem card_sncData_ι : Fintype.card c.sncData.ι = c.r :=
+  (Fintype.card_ulift (Fin c.r)).trans (Fintype.card_fin c.r)
+
 /-- The divisor of the coordinate hyperplanes of a chart is its boundary. -/
 theorem divisor_sncData :
     c.sncData.divisor = ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom) := by

@@ -199,9 +199,8 @@ theorem mvfderiv_liouvilleDomainFunction_apply (hx : x ∉ W)
   · have hf₀ : f (liouvilleRetraction Z W x) = 0 := by
       by_contra hf₀
       exact hFx (h.mdifferentiableAt_liouvilleDomainFunction hZ hx hf hf₀)
-    rw [mvfderiv_apply_eq_mfderiv_apply, mfderiv_zero_of_not_mdifferentiableAt hFx,
-      liouvilleDomainFunction_apply, hf₀, div_zero]
-    exact zero_apply (Z x)
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_zero_of_not_mdifferentiableAt hFx,
+      liouvilleDomainFunction_apply, hf₀, div_zero, zero_apply, map_zero]
   -- Along the trajectory through `x`, `F(ψ_s x) = e^s F(x)` for `s > -log r(x)`, a neighbourhood
   -- of `0`.
   have hτ : 0 < Real.log (liouvilleRadialCoordinate Z W x) :=

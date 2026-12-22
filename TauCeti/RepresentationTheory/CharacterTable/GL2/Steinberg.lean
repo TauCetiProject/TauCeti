@@ -155,8 +155,9 @@ theorem character_GL2PrincipalSeries_one_one_eq_character_ofMulAction (g : GL (F
       = (Representation.ofMulAction ℂ (GL (Fin 2) F) (GL (Fin 2) F ⧸ GL2Borel F)).character g := by
   have hchar : (GL2BorelRep F 1 1).character
       = (FDRep.of (Representation.trivial ℂ (GL2Borel F) ℂ)).character := by
+    rw [character_GL2BorelRep_one_one]
     funext b
-    rw [character_GL2BorelRep, FDRep.character_of_trivial]
+    rw [FDRep.character_of_trivial]
     simp
   rw [GL2PrincipalSeries_def, ← Subgroup.indClassFun_ofFDRep_character, hchar,
     Subgroup.indClassFun_ofFDRep_character, character_indFDRep, FDRep.of_ρ', char_ind_trivial,

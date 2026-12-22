@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.Analysis.Calculus.IteratedGradient.Trace
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.Matrix.Contraction
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.PDE.Ellipticity.Basic
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Basic
@@ -31,7 +33,10 @@ and that its solutions satisfy
 
 with a constant `C` depending only on `E`, `p`, `λ` and `Λ`: not on the centre, the radius or the
 matrix `A` within the class
-(`TauCeti.exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball`).
+(`TauCeti.exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball`). In the
+form `λ ‖D²u‖_{Lᵖ(B)} ≤ C ‖f‖_{Lᵖ(B)}`, the constant depends on `λ` and `Λ` only through a bound
+`K ≥ Λ / λ`, uniformly over all `λ > 0`
+(`TauCeti.exists_mul_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball`).
 
 This uniformity is what estimates obtained by freezing measurable coefficients on balls need: on
 each ball the frozen matrix is an average of the coefficients, so it varies with the ball, and the
@@ -45,7 +50,9 @@ In the coordinates of `ℝ^{n+1} = EuclideanSpace ℝ (Fin (n + 1))`, where the 
 `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` with a matrix `A`, the same holds: for `λ ‖ξ‖² ≤ ξᵀ A ξ` and `A` bounded by `Λ`,
 every `f ∈ Lᵖ(B)` on a ball `B` is `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` for some `u ∈ W^{2,p}(B) ∩ W^{1,p}_0(B)` with
 `‖D²u‖_{Lᵖ(B)} ≤ C ‖f‖_{Lᵖ(B)}`, where `C` depends only on `n`, `p`, `λ` and `Λ`
-(`TauCeti.exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball`). This is
+(`TauCeti.exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball`), and with
+`λ ‖D²u‖_{Lᵖ(B)} ≤ C ‖f‖_{Lᵖ(B)}`, where `C` depends only on `n`, `p` and a bound `K ≥ Λ / λ`
+(`TauCeti.exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_mul_norm_le_of_ball`). This is
 transported from `ℝ × ℝⁿ` along a linear isometry, which conjugates the Hessian and the
 coefficient operator and so preserves the trace `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu = tr (A ∘ D²u)`
 (`Matrix.contraction_apply_eq_traceCLM`).
@@ -222,6 +229,37 @@ theorem exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_
     (fun v g hv hg => (norm_iteratedGradient_le 1 v).trans ((hC₀ A hA hAΛ v g hv hg).trans
       (mul_le_mul_of_nonneg_right (le_max_left C₀ 0) (norm_nonneg _)))) hR hΩ hu hf
 
+/-- **The a priori estimate for constant coefficients on balls, with a constant depending on the
+coefficients only through the ellipticity ratio.** Let `1 < p < ∞` and fix a bound `K` on the
+ellipticity ratio. There is a constant `C`, depending only on `E`, `p` and `K`, such that for every
+`λ > 0`, every constant matrix `A` with `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` and `‖A‖ ≤ K λ`, every ball
+`Ω = B(x₀, R)` and every `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with `tr (A ∘ D²u) = f` almost everywhere
+on `Ω`, the weak Hessian satisfies `λ ‖D²u‖_{Lᵖ(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
+
+This is `TauCeti.exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball`
+applied to `A` and `f` divided by `λ`, which have ellipticity constant `1` and bound `K` and the
+same solution `u`. -/
+theorem exists_mul_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (K : ℝ) :
+    ∃ C : ℝ, ∀ {lam : ℝ}, 0 < lam → ∀ A : WithLp 2 (ℝ × E) →L[ℝ] WithLp 2 (ℝ × E),
+      (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A ξ, ξ⟫_ℝ) → ‖A‖ ≤ K * lam →
+        ∀ (x₀ : WithLp 2 (ℝ × E)) (R : ℝ) (Omega : Opens (WithLp 2 (ℝ × E))),
+          (Omega : Set (WithLp 2 (ℝ × E))) = ball x₀ R →
+          ∀ (u : Wkp (volume : Measure (WithLp 2 (ℝ × E))) Omega p 2)
+            (f : Lp ℝ p ((volume : Measure (WithLp 2 (ℝ × E))).restrict Omega)),
+            firstOrder 1 u ∈ w1p0Submodule volume Omega p →
+            (∀ᵐ x ∂(volume : Measure (WithLp 2 (ℝ × E))).restrict Omega,
+              traceCLM ℝ (WithLp 2 (ℝ × E)) (A ∘L iteratedGradient 1 u x) = f x) →
+            lam * ‖iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
+  -- The estimate for ellipticity constant `1`, applied to `A` and `f` divided by `λ`.
+  obtain ⟨C, hC⟩ := exists_norm_iteratedGradient_le_of_traceCLM_comp_iteratedGradient_eq_of_ball
+    (E := E) hp hp_top one_pos K
+  refine ⟨C, fun {lam} hlam A hA hAK x₀ R Omega hΩ u f hu hf => ?_⟩
+  obtain ⟨hAK', hA'⟩ := PDE.inv_smul_principal_const_of_le_mul hlam hAK hA
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+    (hC (lam⁻¹ • A) hA' hAK' x₀ R Omega hΩ u (lam⁻¹ • f) hu
+      (ae_traceCLM_smul_comp_eq_smul lam⁻¹ hf))
+
 /-- **The Dirichlet problem for constant coefficients on a ball.** Let `1 < p < ∞` and let `A` be a
 constant matrix with `λ ‖ξ‖² ≤ ⟪A ξ, ξ⟫` for some `λ > 0`. On every ball `Ω = B(x₀, R)`, `R > 0`,
 for every `f ∈ Lᵖ(Ω)` there is exactly one `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with
@@ -346,6 +384,46 @@ theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ba
   · rw [norm_iteratedGradient_compLinearIsometryEquiv, ← Lp.norm_compMeasurePreserving f hgΩ]
     exact (hC _ hA' hAΛ' (g.symm x₀) R Ω' hΩ' u' f' hu'0 hu').trans
       (mul_le_mul_of_nonneg_right (le_max_left C 0) (norm_nonneg _))
+
+/-- **The constant-coefficient Dirichlet problem on a ball of `ℝ^{n+1}`, with a uniform estimate
+depending on the coefficients only through the ellipticity ratio.** Let `1 < p < ∞` and fix a bound
+`K` on the ellipticity ratio. There is a constant `C ≥ 0`, depending only on `n`, `p` and `K`, with
+the following property. Let `λ > 0` and let `A` be a constant `(n + 1) × (n + 1)` matrix with
+`λ ‖ξ‖² ≤ ξᵀ A ξ` whose attached bilinear form has norm at most `K λ`; `A` need not be symmetric.
+On every ball `Ω = B(x₀, R)` of `ℝ^{n+1}`, `R > 0`, every `f ∈ Lᵖ(Ω)` is `∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu` almost
+everywhere on `Ω` for some `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` with
+`λ ‖D²u‖_{Lᵖ(Ω)} ≤ C ‖f‖_{Lᵖ(Ω)}`.
+
+This is `TauCeti.exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball`
+applied to `A` and `f` divided by `λ`. -/
+theorem exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_mul_norm_le_of_ball
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (K : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ {lam : ℝ}, 0 < lam → ∀ A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ,
+      (∀ ξ : EuclideanSpace ℝ (Fin (n + 1)), lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ) →
+      ‖matrixBilinearForm A‖ ≤ K * lam →
+      ∀ (x₀ : EuclideanSpace ℝ (Fin (n + 1))) (R : ℝ), 0 < R →
+      ∀ Omega : Opens (EuclideanSpace ℝ (Fin (n + 1))),
+        (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) = ball x₀ R →
+      ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Omega),
+        ∃ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2,
+          firstOrder 1 u ∈ w1p0Submodule volume Omega p ∧
+          (∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict Omega,
+            ∑ i, ∑ j, A i j * ⟪iteratedGradient 1 u x (EuclideanSpace.single i 1),
+              EuclideanSpace.single j 1⟫_ℝ = f x) ∧
+          lam * ‖iteratedGradient 1 u‖ ≤ C * ‖f‖ := by
+  -- The estimate for ellipticity constant `1`, applied to `A` and `f` divided by `λ`.
+  obtain ⟨C, hC0, hC⟩ := exists_forall_exists_sum_mul_inner_iteratedGradient_eq_and_norm_le_of_ball
+    (n := n) hp hp_top one_pos K
+  refine ⟨C, hC0, fun {lam} hlam A hA hAK x₀ R hR Omega hΩ f => ?_⟩
+  obtain ⟨u, hu0, hu, hnorm⟩ := hC (lam⁻¹ • A)
+    (one_mul_norm_sq_le_toQuadraticForm'_inv_smul hlam hA)
+    (norm_matrixBilinearForm_inv_smul_le_of_le_mul hlam hAK) x₀ R hR Omega hΩ (lam⁻¹ • f)
+  refine ⟨u, hu0, ?_, ?_⟩
+  · filter_upwards [hu, Lp.coeFn_smul lam⁻¹ f] with x hx hfx
+    simp only [Matrix.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, hfx,
+      Pi.smul_apply] at hx
+    exact mul_left_cancel₀ (inv_ne_zero hlam.ne') hx
+  · exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam hnorm
 
 end Euclidean
 

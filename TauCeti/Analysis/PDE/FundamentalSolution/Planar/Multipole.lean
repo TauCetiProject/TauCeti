@@ -30,11 +30,11 @@ yields the **planar exterior multipole expansion**:
 
 `G(x - y) = G(x) + ∑_{k ≥ 1} (2 * π * k)⁻¹ * Re ((y / x) ^ k)`.
 
-Whereas `TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Multipole` produces an abstract power
-series on a ball of radius `c ‖x‖` for an unspecified dimensional constant `0 < c < 1`, the complex
-logarithm supplies an explicit multilinear series (`TauCeti.planarMultipoleSeries`), an explicit
-holomorphic polynomial (`TauCeti.planarMultipolePolynomial`) whose real part gives the partial sums,
-and the **sharp** convergence radius `‖x‖` (`TauCeti.radius_planarMultipoleSeries`,
+Whereas `TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Multipole.Basic` produces an abstract
+power series on a ball of radius `c ‖x‖` for an unspecified dimensional constant `0 < c < 1`, the
+complex logarithm supplies an explicit multilinear series (`TauCeti.planarMultipoleSeries`), an
+explicit holomorphic polynomial (`TauCeti.planarMultipolePolynomial`) whose real part gives the
+partial sums, and the **sharp** convergence radius `‖x‖` (`TauCeti.radius_planarMultipoleSeries`,
 `TauCeti.hasFPowerSeriesOnBall_planarNewtonianKernel_sub`).
 
 Applying `HasFPowerSeriesOnBall.tendstoUniformlyOn_iteratedFDeriv_partialSum_of_harmonicAt` shows
@@ -210,7 +210,7 @@ theorem coeff_planarMultipolePolynomial (x : ℂ) (N k : ℕ) :
         else ((2 * Real.pi * k : ℝ) : ℂ)⁻¹ * (x ^ k)⁻¹
       else 0 := by
   rw [planarMultipolePolynomial_def, Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', Finset.mem_range]
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq, Finset.mem_range]
 
 /-- `planarMultipolePolynomial x N` has degree at most `N - 1`. -/
 theorem natDegree_planarMultipolePolynomial_le (x : ℂ) (N : ℕ) :

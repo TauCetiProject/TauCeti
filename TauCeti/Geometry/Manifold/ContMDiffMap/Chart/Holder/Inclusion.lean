@@ -31,6 +31,18 @@ Banach when the model space is locally compact and `F` complete, and evaluation 
 continuous on both, so the closed graph theorem makes the inclusion continuous
 (`TauCeti.CompactChartAtlas.CkHolderSpace.inclusionSuccL`).
 
+For `β < α`, the norms of `C^{k,β}(M, F)` and of the finite-atlas `C^k` space define the same
+convergence on bounded subsets of `C^{k,α}(M, F)`
+(`TauCeti.CompactChartAtlas.CkHolderSpace.tendsto_inclusionL_iff_tendsto_finiteAtlasSeminorm`).
+On a piece, the `k`th coordinate derivatives of the differences with the limit are `α`-Hölder with
+a common constant and tend to zero uniformly, so their `β`-Hölder seminorms tend to zero
+(`TendstoUniformlyOn.eventually_holderOnWith`). A limit in the finite-atlas `C^k` norm of a
+bounded family lies in `C^{k,α}(M, F)`, since Hölder bounds pass to pointwise limits
+(`TauCeti.CompactChartAtlas.CkHolderSpace.exists_toContMDiffMap_eq_and_tendsto_inclusionL`).
+So a subsequence of a bounded family that converges in the finite-atlas `C^k` norm (for
+instance one obtained from the Arzelà–Ascoli theorem on the pieces, for finite-dimensional `F`)
+also converges in `C^{k,β}(M, F)`; the Arzelà–Ascoli step itself is not proved here.
+
 ## Main definitions
 
 * `TauCeti.CompactChartAtlas.CkHolderSpace.inclusionL`: the inclusion
@@ -45,6 +57,12 @@ continuous on both, so the closed graph theorem makes the inclusion continuous
 * `TauCeti.CompactChartAtlas.CkHolderSpace.norm_inclusionL_le`: the inclusion has norm at most
   `2 N + 1`.
 * `TauCeti.CompactChartAtlas.CkHolderSpace.inclusionL_injective`: the inclusion is injective.
+* `TauCeti.CompactChartAtlas.CkHolderSpace.tendsto_inclusionL_iff_tendsto_finiteAtlasSeminorm`:
+  for `β < α`, a bounded family converges in `C^{k,β}(M, F)` exactly when it converges in the
+  finite-atlas `C^k` norm.
+* `TauCeti.CompactChartAtlas.CkHolderSpace.exists_toContMDiffMap_eq_and_tendsto_inclusionL`: the
+  finite-atlas `C^k` limit of a bounded family lies in `C^{k,α}(M, F)`, and the family converges
+  to it in `C^{k,β}(M, F)` for `β < α`.
 * `ContMDiffMap.memChartHolder_of_contMDiff_of_isCompact`: the `k`th coordinate derivative of a
   `C^{k+1}` map is `β`-Hölder on every compact subset of a chart target, for `β ≤ 1`.
 
@@ -205,6 +223,92 @@ theorem inclusionL_refl : inclusionL A k F (le_refl α) = ContinuousLinearMap.id
 theorem inclusionL_comp_inclusionL {γ : ℝ≥0} (hγβ : γ ≤ β) (hβα : β ≤ α) :
     (inclusionL A k F hγβ).comp (inclusionL A k F hβα) = inclusionL A k F (hγβ.trans hβα) :=
   ContinuousLinearMap.ext fun _ ↦ ext fun _ ↦ by simp
+
+/-- For `β < α`, the `β`-Hölder seminorms on a piece of the differences of a family eventually
+bounded in `C^{k,α}(M, F)` and an element `f` tend to zero when the differences tend to zero in
+the finite-atlas `C^k` norm. -/
+private theorem tendsto_chartHolderNorm_sub (hβα : β < α) {ι : Type*} {l : Filter ι}
+    {u : ι → A.CkHolderSpace k α F} {f : A.CkHolderSpace k α F} {C : ℝ}
+    (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
+    (hu : Tendsto (fun i ↦ ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+      (toContMDiffMap A k α F (u i - f))) l (𝓝 0)) (j : A.ι) :
+    Tendsto (fun i ↦ (ContMDiffMap.chartHolderNorm (A.center j) (A.piece j) k le_rfl β
+      (toContMDiffMap A k α F (u i - f)) : ℝ)) l (𝓝 0) := by
+  -- The `k`th coordinate derivatives of the differences tend to zero uniformly on the piece.
+  have hunif : TendstoUniformlyOn (fun i ↦ ⇑(ContMDiffMap.chartIteratedFDeriv
+      (toContMDiffMap A k α F (u i - f)) (A.center j) k le_rfl)) 0 l (A.piece j) := by
+    refine Metric.tendstoUniformlyOn_iff.2 fun D hD ↦ ?_
+    filter_upwards [(tendsto_order.1 hu).2 D hD] with i hi z hz
+    rw [Pi.zero_apply, dist_zero_left]
+    exact ((ContMDiffMap.finiteAtlasSeminorm_le_iff A.center A.piece k le_rfl _
+      (apply_nonneg _ _)).1 le_rfl j k le_rfl z hz).trans_lt hi
+  -- They are `α`-Hölder on the piece with the common constant `C + ‖f‖`.
+  have hHolder : ∀ᶠ i in l, HolderOnWith (C + ‖f‖).toNNReal α (ContMDiffMap.chartIteratedFDeriv
+      (toContMDiffMap A k α F (u i - f)) (A.center j) k le_rfl) (A.piece j) := by
+    filter_upwards [hC] with i hi
+    refine HolderOnWith.of_dist_le fun z hz w hw ↦ ?_
+    rw [dist_eq_norm]
+    refine (norm_chartIteratedFDeriv_sub_le (u i - f) j hz hw).trans ?_
+    gcongr
+    exact (norm_sub_le _ _).trans ((add_le_add_left hi _).trans (Real.le_coe_toNNReal _))
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  filter_upwards [TendstoUniformlyOn.eventually_holderOnWith hunif hHolder hβα
+    (ε := (ε / 2).toNNReal) (Real.toNNReal_pos.2 (half_pos hε))] with i hi
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (NNReal.coe_nonneg _)]
+  refine (NNReal.coe_le_coe.2 (ContMDiffMap.chartHolderNorm_le_of_holderOnWith hi)).trans_lt ?_
+  rw [Real.coe_toNNReal _ (half_pos hε).le]
+  exact half_lt_self hε
+
+/-- **Convergence in lower Hölder exponents on a compact manifold.** For `β < α`, a family which is
+eventually bounded in `C^{k,α}(M, F)` converges to `f` in `C^{k,β}(M, F)` exactly when the
+underlying `C^k` maps converge to that of `f` in the finite-atlas `C^k` norm. Only the
+convergence in `C^{k,β}(M, F)` uses the bound in `C^{k,α}(M, F)`; for `β = α` it fails even for
+bounded families, such as the translates of a function with an `α`-cusp on the circle. -/
+theorem tendsto_inclusionL_iff_tendsto_finiteAtlasSeminorm (hβα : β < α) {ι : Type*}
+    {l : Filter ι} {u : ι → A.CkHolderSpace k α F} {f : A.CkHolderSpace k α F} {C : ℝ}
+    (hC : ∀ᶠ i in l, ‖u i‖ ≤ C) :
+    Tendsto (fun i ↦ inclusionL A k F hβα.le (u i)) l (𝓝 (inclusionL A k F hβα.le f)) ↔
+      Tendsto (fun i ↦ ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+        (toContMDiffMap A k α F (u i) - toContMDiffMap A k α F f)) l (𝓝 0) := by
+  -- The `C^{k,β}` norm of a difference is its finite-atlas `C^k` norm plus its `β`-Hölder
+  -- seminorms on the pieces.
+  have hnorm (i : ι) : ‖inclusionL A k F hβα.le (u i) - inclusionL A k F hβα.le f‖ =
+      ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+        (toContMDiffMap A k α F (u i) - toContMDiffMap A k α F f) +
+      ∑ j, (ContMDiffMap.chartHolderNorm (A.center j) (A.piece j) k le_rfl β
+        (toContMDiffMap A k α F (u i - f)) : ℝ) := by
+    rw [← map_sub, norm_def, toContMDiffMap_inclusionL, map_sub]
+  rw [tendsto_iff_norm_sub_tendsto_zero, funext hnorm]
+  constructor
+  · refine fun h ↦ squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun i ↦ ?_) h
+    exact le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ NNReal.coe_nonneg _)
+  · intro hu
+    have hu' : Tendsto (fun i ↦ ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+        (toContMDiffMap A k α F (u i - f))) l (𝓝 0) := by
+      simpa only [map_sub] using hu
+    simpa using hu.add (tendsto_finsetSum Finset.univ fun j _ ↦
+      tendsto_chartHolderNorm_sub hβα hC hu' j)
+
+/-- **Limits of bounded families lie in the Hölder space.** For `β < α`, if a family which is
+eventually bounded in `C^{k,α}(M, F)` converges in the finite-atlas `C^k` norm to a `C^k` map `g`,
+then `g` lies in `C^{k,α}(M, F)` and the family converges to it in `C^{k,β}(M, F)`. -/
+theorem exists_toContMDiffMap_eq_and_tendsto_inclusionL (hβα : β < α) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {u : ι → A.CkHolderSpace k α F} {g : C^k⟮I, M; 𝓘(𝕜, F), F⟯}
+    {C : ℝ} (hC : ∀ᶠ i in l, ‖u i‖ ≤ C)
+    (hg : Tendsto (fun i ↦ ContMDiffMap.finiteAtlasSeminorm A.center A.piece k le_rfl
+      (toContMDiffMap A k α F (u i) - g)) l (𝓝 0)) :
+    ∃ f : A.CkHolderSpace k α F, toContMDiffMap A k α F f = g ∧
+      Tendsto (fun i ↦ inclusionL A k F hβα.le (u i)) l (𝓝 (inclusionL A k F hβα.le f)) := by
+  have hmem (j : A.ι) : ContMDiffMap.MemChartHolder (A.center j) (A.piece j) k le_rfl α g := by
+    refine ContMDiffMap.MemChartHolder.of_tendsto (C := C.toNNReal)
+      (fun z hz ↦ ContMDiffMap.tendsto_chartIteratedFDeriv_of_tendsto_finiteAtlasSeminorm hg j
+        le_rfl hz) (.of_forall fun i ↦ memChartHolder (u i) j) ?_
+    filter_upwards [hC] with i hi
+    rw [← NNReal.coe_le_coe]
+    exact (chartHolderNorm_le_norm (u i) j).trans (hi.trans (Real.le_coe_toNNReal _))
+  refine ⟨mk g hmem, toContMDiffMap_mk g hmem, ?_⟩
+  rw [tendsto_inclusionL_iff_tendsto_finiteAtlasSeminorm hβα hC, toContMDiffMap_mk]
+  exact hg
 
 end Exponent
 

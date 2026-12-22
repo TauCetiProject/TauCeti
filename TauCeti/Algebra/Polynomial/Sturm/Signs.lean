@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 
 public import TauCeti.Algebra.Polynomial.RealClosed.Sign
-public import TauCeti.Data.List.SignVariations
+public import TauCeti.Data.List.SignVariations.Basic
 
 /-! # Sign bookkeeping for abstract Sturm chains
 
@@ -148,6 +148,15 @@ theorem signVariationsAt_filter_eval_ne_zero (cs : List (Polynomial R)) (x : R) 
   rw [signVariationsAt_def, signVariationsAt_def,
     ← List.signVariations_filter_ne_zero (cs.map _), List.filter_map]
   simp [Function.comp_def]
+
+/-- Deleting the zero entries does not change the variations at any point. -/
+@[simp]
+theorem signVariationsAt_filter_ne_zero (cs : List (Polynomial R)) (x : R) :
+    signVariationsAt (cs.filter fun p ↦ !decide (p = 0)) x = signVariationsAt cs x := by
+  rw [← signVariationsAt_filter_eval_ne_zero, ← signVariationsAt_filter_eval_ne_zero cs,
+    List.filter_filter]
+  refine congrArg (signVariationsAt · x) (List.filter_congr fun p _ => ?_)
+  rcases eq_or_ne p 0 with rfl | hp <;> simp [*]
 
 end Basic
 

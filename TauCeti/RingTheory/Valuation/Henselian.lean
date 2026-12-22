@@ -5,13 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
+public import Mathlib.RingTheory.Trace.Defs
 public import Mathlib.RingTheory.Valuation.RamificationGroup
+import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import Mathlib.RingTheory.Trace.Basic
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
+import TauCeti.RingTheory.Henselian.Newton
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.RingTheory.Valuation.ValuationSubring
@@ -23,13 +29,21 @@ A henselian valuation subring `A` of `K` admits a unique prolongation to each al
 extension `L / K`: the unique valuation subring whose pullback to `K` is `A` is the
 integral closure of `A` in `L`. Uniqueness means equality of valuation subrings, independent
 of value groups or normalizations. This applies in particular to complete discrete valuation
-rings. Every `K`-automorphism of `L` preserves the prolongation, so the decomposition group
-for its ramification action is the full group.
+rings. In a finite extension, the trace maps the prolongation into `A`
+(`ValuationSubring.trace_mem_of_comap_eq`). Every `K`-automorphism of `L` preserves the
+prolongation, so the decomposition group for its ramification action is the full group. When
+every ideal of `A` is principal and `L / K` is finite separable, the prolongation is free of rank
+`[L : K]` over `A`, so its quotient by the image of `a ∈ A` has `#(A / (a)) ^ [L : K]` elements
+(`ValuationSubring.natCard_quotient_span_singleton_of_comap_eq`).
 
 If a natural number `q` is invertible in the residue field of `A`, every principal unit of `A`
 is the `q`-th power of a principal unit, by Hensel's lemma for `X ^ q - a`
 (`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`). Thus the principal units become
 trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`.
+
+Newton's lemma holds in a henselian valuation subring: a polynomial `f` over `A` with
+`|f(a)| < |f'(a)| ^ 2` has a root `b` with `|b - a| |f'(a)| ≤ |f(a)|`
+(`ValuationSubring.exists_isRoot_of_valuation_eval_lt_sq`).
 
 ## References
 
@@ -41,7 +55,7 @@ public section
 
 namespace ValuationSubring
 
-open IsLocalRing
+open IsLocalRing Polynomial
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
@@ -51,7 +65,6 @@ private theorem comap_eq_of_dominates_integralClosure {W : ValuationSubring L}
     {A : ValuationSubring K} (hW : (integralClosure A L).toSubring ≤ W.toSubring)
     (hlocal : IsLocalHom (Subring.inclusion hW)) : W.comap (algebraMap K L) = A := by
   let C := integralClosure A L
-  have : IsLocalRing W.toSubring := inferInstanceAs (IsLocalRing W)
   have : IsLocalRing C := (Subring.inclusion hW).domain_isLocalRing
   refine comap_eq_of_map_maximalIdeal_le (algebraMap A C) (algebraMap C L)
     (map_maximalIdeal_le _) (fun c ↦ (W.mem_toSubring _).mp (hW c.property)) ?_
@@ -100,8 +113,8 @@ theorem mem_iff_isIntegral_of_comap_eq {B : ValuationSubring L} {A : ValuationSu
   · intro hxB
     let E := IntermediateField.adjoin K {x}
     have : Algebra.IsAlgebraic K E := IntermediateField.isAlgebraic_adjoin_simple hx.isIntegral
-    have hE : (B.comap (algebraMap E L)).comap (algebraMap K E) = A := by
-      rwa [comap_comap, ← IsScalarTower.algebraMap_eq]
+    have hE : (B.comap (algebraMap E L)).comap (algebraMap K E) = A :=
+      B.comap_comap_algebraMap.trans hB
     let y : E := ⟨x, IntermediateField.mem_adjoin_simple_self K x⟩
     have hy : IsIntegral A y := isIntegral_of_mem_of_comap_eq hE (mem_comap.mpr hxB)
     simpa [y] using hy.map (IsScalarTower.toAlgHom A E L)
@@ -117,6 +130,15 @@ theorem toSubring_eq_integralClosure_of_comap_eq {B : ValuationSubring L} {A : V
   ext x
   simpa only [mem_toSubring, Subalgebra.mem_toSubring, mem_integralClosure_iff] using
     mem_iff_isIntegral_of_comap_eq hB (Algebra.IsAlgebraic.isAlgebraic x)
+
+/-- In a finite extension `L / K`, the trace of an element of a prolongation `B` of a henselian
+valuation subring `A` of `K` lies in `A`. -/
+theorem trace_mem_of_comap_eq [FiniteDimensional K L] {B : ValuationSubring L}
+    {A : ValuationSubring K} [HenselianRing A (maximalIdeal A)]
+    (hB : B.comap (algebraMap K L) = A) {x : L} (hx : x ∈ B) : Algebra.trace K L x ∈ A := by
+  obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.mp (Algebra.isIntegral_trace (L := K)
+    ((mem_iff_isIntegral_of_comap_eq hB (Algebra.IsAlgebraic.isAlgebraic x)).mp hx))
+  exact ha ▸ a.property
 
 /-- A henselian valuation subring has a unique prolongation to every algebraic field extension.
 Uniqueness is equality of valuation subrings, hence is independent of normalization. -/
@@ -159,5 +181,58 @@ theorem exists_pow_eq_of_mem_principalUnitGroup (A : ValuationSubring K)
     simp at hq
   refine ⟨Units.mk0 _ (ne_zero_pow hq0 (hcK ▸ a.ne_zero)), ?_, Units.ext (by simpa using hcK)⟩
   simpa [mem_principalUnitGroup_iff] using (A.valuation_lt_one_iff _).1 hc1
+
+/-- **Newton's lemma for a henselian valuation subring.** If `f ∈ A[X]` and `a ∈ A` satisfy
+`|f(a)| < |f'(a)| ^ 2`, then `f` has a root `b ∈ A` with `|b - a| |f'(a)| ≤ |f(a)|`. -/
+theorem exists_isRoot_of_valuation_eval_lt_sq (A : ValuationSubring K)
+    [HenselianRing A (maximalIdeal A)] {f : A[X]} {a : A}
+    (h : A.valuation ((f.eval a : A) : K) < A.valuation ((f.derivative.eval a : A) : K) ^ 2) :
+    ∃ b : A, f.IsRoot b ∧
+      A.valuation ((b : K) - a) * A.valuation ((f.derivative.eval a : A) : K) ≤
+        A.valuation ((f.eval a : A) : K) := by
+  obtain ⟨F, hF⟩ : ∃ F : K, ((f.eval a : A) : K) = F := ⟨_, rfl⟩
+  obtain ⟨D, hD⟩ : ∃ D : K, ((f.derivative.eval a : A) : K) = D := ⟨_, rfl⟩
+  rw [hF, hD] at h ⊢
+  have hD0 : D ≠ 0 := by
+    rintro rfl
+    simp at h
+  have hc : A.valuation (F / D ^ 2) < 1 := by
+    rw [map_div₀, map_pow]
+    exact (div_lt_one₀ (pow_pos (pos_iff_ne_zero.mpr (A.valuation.ne_zero_iff.mpr hD0)) 2)).mpr h
+  set c : A := ⟨F / D ^ 2, (A.valuation_le_one_iff _).mp hc.le⟩
+  obtain ⟨s, -, hs⟩ := TauCeti.HenselianRing.exists_isRoot_add_mul_of_eval_eq_mul
+    ((A.valuation_lt_one_iff c).mpr hc) (f := f) (a := a) <| Subtype.ext <| by
+      push_cast [c, hF, hD]
+      field_simp
+  refine ⟨_, hs, ?_⟩
+  -- The root is `a + D (F / D²) s`, so `|b - a| |D| = |F| |s| ≤ |F|`.
+  have hb : ((a + f.derivative.eval a * c * s : A) : K) - a = F / D * s := by
+    push_cast [c, hD]
+    field_simp
+    ring
+  rw [hb, map_mul, map_div₀, div_mul_eq_mul_div, div_mul_cancel₀ _
+    (A.valuation.ne_zero_iff.mpr hD0)]
+  exact mul_le_of_le_one_right' ((A.valuation_le_one_iff _).mpr s.property)
+
+/-- **Reduction of a henselian prolongation.** Let `A` be a henselian valuation subring of `K` in
+which every ideal is principal, `L / K` a finite separable extension, and `B` the valuation subring
+of `L` prolonging `A`. If `b ∈ B` is the image of `a ∈ A`, then `B ⧸ (b)` has
+`#(A ⧸ (a)) ^ [L : K]` elements: `B` is the integral closure of `A`, free of rank `[L : K]`. -/
+theorem natCard_quotient_span_singleton_of_comap_eq (B : ValuationSubring L)
+    {A : ValuationSubring K} [HenselianRing A (maximalIdeal A)] [IsPrincipalIdealRing A]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L] (hB : B.comap (algebraMap K L) = A)
+    (a : A) {b : B} (hb : (b : L) = algebraMap K L a) :
+    Nat.card (B ⧸ Ideal.span {b}) = Nat.card (A ⧸ Ideal.span {a}) ^ Module.finrank K L := by
+  let C := integralClosure A L
+  -- `B` and `C` are the subtypes of their underlying subrings, which are equal.
+  let e : B ≃+* C := RingEquiv.subringCongr (toSubring_eq_integralClosure_of_comap_eq hB)
+  have he : e b = algebraMap A C a := Subtype.ext <| by
+    rw [RingEquiv.coe_subringCongr_apply, hb, Subalgebra.coe_algebraMap,
+      IsScalarTower.algebraMap_apply A K L, ValuationSubring.algebraMap_apply]
+  have : Module.Free A C := IsIntegralClosure.module_free A K L C
+  have : Module.Finite A C := IsIntegralClosure.finite A K L C
+  rw [Nat.card_congr (Ideal.quotientEquiv _ (Ideal.span {algebraMap A C a}) e
+      (by simp [Ideal.map_span, he])).toEquiv,
+    TauCeti.natCard_quotient_span_singleton_algebraMap, IsIntegralClosure.rank A K L C]
 
 end ValuationSubring

@@ -224,14 +224,13 @@ theorem exists_torusCharacter_eq_of_sum_mul_eq_one {μ m : κ → ℤ} (hm : ∑
 /-- A nonzero character of a split torus is surjective on points when the coefficient ring
 has divisible units. In particular, this applies over an algebraically closed field and
 does not require the character to be primitive. -/
-theorem torusCharacter_surjective [Fintype ι] [RootableBy Rˣ ℕ]
+theorem torusCharacter_surjective [Fintype ι] [IsRootableBy Rˣ ℕ]
     {α : ι → ℤ} (hα : α ≠ 0) :
     Function.Surjective (fun s : ι → Rˣ => torusCharacter s α) := by
   classical
   obtain ⟨i, hi⟩ : ∃ i, α i ≠ 0 := Function.ne_iff.mp hα
-  let : RootableBy Rˣ ℤ := Group.rootableByIntOfRootableByNat Rˣ
   intro u
-  obtain ⟨v, hv⟩ := RootableBy.surjective_pow Rˣ ℤ hi u
+  obtain ⟨v, hv⟩ := IsRootableBy.surjective_pow Rˣ ℤ hi u
   exact ⟨Pi.mulSingle i v, by simpa using hv⟩
 
 /-! ## Reflections of split-torus points -/

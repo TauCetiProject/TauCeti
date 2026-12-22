@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Bound
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
@@ -246,7 +246,7 @@ theorem relIndex_gramDual_ne_zero (V : FramedHermitianSpace E (1 : ι → ℤˣ)
   have : D.IsFullLattice ℚ :=
     V.traceForm.isFullLattice_dualSubmodule V.nondegenerate_traceForm B
   have hidx : B.toAddSubgroup.relIndex D.toAddSubgroup ≠ 0 :=
-    Submodule.IsFullLattice.relIndex_ne_zero (N := B) (M := D)
+    AddSubgroup.relIndex_ne_zero
   have hle : ((V.gramDual L).restrictScalars ℤ).toAddSubgroup ≤ D.toAddSubgroup :=
     Submodule.toAddSubgroup_mono (V.gramDual_le_traceForm_dualSubmodule L)
   exact mt (AddSubgroup.relIndex_eq_zero_of_le_right hle) hidx

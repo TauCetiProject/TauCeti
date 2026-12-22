@@ -336,6 +336,21 @@ lemma singularCohomologyChainCoefficientMap_naturality {P P' : TopPair.{w}} (g :
     ((congrArg (HomologicalComplex.homologyMap · n) h.symm).trans
       (HomologicalComplex.homologyMap_comp _ _ _))
 
+/-- The change of chain coefficients commutes with the change of cochain values. -/
+@[reassoc]
+lemma homologyMap_linearYonedaObjMap_comp_singularCohomologyChainCoefficientMap
+    (P : TopPair.{w}) (k : Type*) [Ring k] [Linear k C] {R R' M M' : C} (f : R' ⟶ R)
+    (g : M ⟶ M') (n : ℕ) :
+    HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k g) n ≫
+        P.singularCohomologyChainCoefficientMap k M' f n =
+      P.singularCohomologyChainCoefficientMap k M f n ≫
+        HomologicalComplex.homologyMap ((P.singularChainComplex R').linearYonedaObjMap k g) n := by
+  have h := ChainComplex.linearYonedaObjMap_comp_linearYonedaFunctor_map k
+    (((SSetPair.chainComplexFunctor C).map f).app (toSSetPair.obj P)) g
+  exact (HomologicalComplex.homologyMap_comp _ _ _).symm.trans
+    ((congrArg (HomologicalComplex.homologyMap · n) h).trans
+      (HomologicalComplex.homologyMap_comp _ _ _))
+
 variable (R k M) in
 /-- An isomorphism of topological pairs `e : P ≅ P'` induces an isomorphism `Hⁿ(P') ≅ Hⁿ(P)` on
 relative singular cohomology. -/
@@ -813,8 +828,5 @@ lemma singularCohomologyπ_singularCohomologyComplRestrict_apply {S T : Set X} (
       (TopPair.ofSubset Sᶜ).singularCohomologyπ R k M n a := by
   rw [← ConcreteCategory.comp_apply,
     TopPair.singularCohomologyMap_ofSubsetMap_id_comp_singularCohomologyπ]
-  -- The sides differ only in the ambient spaces `(ofSubset Tᶜ).fst` and `(ofSubset Sᶜ).fst` of the
-  -- two maps to `Hⁿ(X)`; both are `X` by definition.
-  rfl
 
 end TopCat

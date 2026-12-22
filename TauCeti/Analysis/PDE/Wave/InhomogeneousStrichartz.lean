@@ -178,7 +178,7 @@ private theorem exists_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_of_foral
   obtain ⟨C, hC⟩ := h r₀ hr₀
   obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := ℂ)
   have hB := ENNReal.coe_toNNReal
-    (φ.memLp_fourierInv_dyadicDilate σ 0 (1 + (1 - r₀⁻¹)⁻¹⁻¹ - r₁'⁻¹)⁻¹).eLpNorm_ne_top
+    (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 (1 + (1 - r₀⁻¹)⁻¹⁻¹ - r₁'⁻¹)⁻¹)
   -- Passing from `L^{r₁'}` to `L^{r₀'}` moves the forcing's scaling exponent from `r₀` to `r₁`.
   have hγ (c : ℝ) :
       x + ((Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r₁⁻¹).toReal - c) - 1 =
@@ -286,7 +286,7 @@ theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_littlewoodP
       (r₁' := r₁') le_rfl (by simp) (by rw [h2]; linarith) (fun _ ↦ ⟨hn, hr₀⟩) hq₁ hqr₁ hq₁2
   obtain ⟨σ, hσ⟩ := φ.exists_fourierMultiplierCLM_dyadicMultiplier_eq (F := ℂ)
   have hB := ENNReal.coe_toNNReal
-    (φ.memLp_fourierInv_dyadicDilate σ 0 (1 + r⁻¹ - r₀⁻¹)⁻¹).eLpNorm_ne_top
+    (φ.eLpNorm_fourierInv_dyadicDilate_ne_top σ 0 (1 + r⁻¹ - r₀⁻¹)⁻¹)
   -- Passing from `L^{r₀}` to `L^r` moves the scaling exponent of the solution from `r₀` to `r`.
   have hγ (x c : ℝ) :
       (Module.finrank ℝ E : ℝ) / 2 - Module.finrank ℝ E * (r⁻¹).toReal - c + x - 1 =
@@ -513,7 +513,7 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
             eLpNorm (fun s ↦ eLpNorm (Lp.fourierMultiplierCLM ℂ (m j) (F s)) r₁' volume) p₁
               volume := by
   obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
-  have hK := ENNReal.coe_toNNReal (φ.memLp_fourierInv_dyadicDilate φ.invSumSq 0 1).eLpNorm_ne_top
+  have hK := ENNReal.coe_toNNReal (φ.eLpNorm_fourierInv_dyadicDilate_ne_top φ.invSumSq 0 1)
   set K := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate φ.invSumSq 0)) 1 volume
   set S := Finset.Ioo (-(L : ℤ)) L
   refine ⟨C * K.toNNReal * ∑ d ∈ S, (((2 : ℝ) ^ d) ^ σ).toNNReal, fun m hm F hF ↦ ?_⟩
@@ -656,7 +656,7 @@ private theorem exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_
     φ.exists_eLpNorm_eLpNorm_le_mul_tsum_eLpNorm_eLpNorm_fourierMultiplierCLM_sq_rpow
       (F := ℂ) (ρ := (volume : Measure ℝ)) hq hr hr_top
   obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
-  have hK := ENNReal.coe_toNNReal (φ.memLp_fourierInv_dyadicDilate φ.invSumSq 0 1).eLpNorm_ne_top
+  have hK := ENNReal.coe_toNNReal (φ.eLpNorm_fourierInv_dyadicDilate_ne_top φ.invSumSq 0 1)
   set K := eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate φ.invSumSq 0)) 1 volume
   set S := Finset.Ioo (-(L : ℤ)) L
   set K₀ : ℝ≥0 := ∑ d ∈ S, (((2 : ℝ) ^ d) ^ σ).toNNReal

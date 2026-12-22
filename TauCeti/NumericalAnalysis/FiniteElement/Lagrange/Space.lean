@@ -75,6 +75,11 @@ theorem mem_lagrangeSpace_iff {f : EuclideanSpace ℝ (Fin d) → ℝ} :
       ∀ i, ∃ q ∈ polynomialsDegLE (Fin d) k, EqOn f q (M.cell i).closedInterior :=
   Iff.rfl
 
+/-- The Lagrange spaces increase with the degree. -/
+theorem lagrangeSpace_mono : Monotone M.lagrangeSpace := fun _ _ h _ hf ↦
+  (M.mem_lagrangeSpace_iff).2 ⟨((M.mem_lagrangeSpace_iff).1 hf).1, fun i ↦
+    (((M.mem_lagrangeSpace_iff).1 hf).2 i).imp fun _ hq ↦ ⟨polynomialsDegLE_mono _ h hq.1, hq.2⟩⟩
+
 /-- Every piecewise polynomial function is continuous on the mesh region, including its
 boundary. -/
 theorem continuousOn_of_mem_lagrangeSpace {f : EuclideanSpace ℝ (Fin d) → ℝ}
@@ -246,6 +251,25 @@ theorem eqOn_convexHull_of_eqOn_globalNodes (hk : 0 < k)
   rw [← M.eqOn_cellPolynomial k ⟨v, hv⟩ i (hs hx.2),
     ← M.eqOn_cellPolynomial k ⟨w, hw⟩ i (hs hx.2)]
   exact heq ⟨M.range_node_subset_globalNodes k i hx.1, hx.2⟩
+
+variable {k} in
+/-- At positive degree, two Lagrange functions agree on the frontier of the mesh region
+if and only if they agree at the global nodes on that frontier. -/
+theorem eqOn_frontier_iff_eqOn_globalNodes (hk : 0 < k)
+    {v w : EuclideanSpace ℝ (Fin d) → ℝ} (hv : v ∈ M.lagrangeSpace k)
+    (hw : w ∈ M.lagrangeSpace k) :
+    EqOn v w (frontier M.domain) ↔ EqOn v w (M.globalNodes k ∩ frontier M.domain) := by
+  refine ⟨fun h ↦ h.mono inter_subset_right, fun h x hx ↦ ?_⟩
+  by_cases hd : d = 0
+  · subst d
+    have hfrontier := isClopen_iff_frontier_eq_empty.mp (isClopen_discrete M.domain)
+    simp only [hfrontier, mem_empty_iff_false] at hx
+  let : NeZero d := ⟨hd⟩
+  obtain ⟨i, j, hxi, hj⟩ := M.mem_frontier_domain_iff.mp hx
+  rw [← Affine.Simplex.convexHull_eq_closedInterior] at hxi hj
+  exact M.eqOn_convexHull_of_eqOn_globalNodes hk hv hw i
+    (by rw [Affine.Simplex.range_faceOpposite_points]; exact image_subset_range _ _)
+    (h.mono (inter_subset_inter_right _ hj)) hxi
 
 /-- Compatible cell polynomials glue to a Lagrange function. Compatibility is equality on every
 pairwise intersection of closed cells. -/

@@ -55,10 +55,10 @@ a real inner product space, applying this to `‖ψ‖²` gives `‖ψ x‖² �
 (`HasCompactSupport.eNorm_sq_le_lintegral_eNorm_mul_eNorm_deriv`). For general
 Banach-space-valued integrands, `TauCeti.integral_comp_add_mul_left_Ioi'` records the affine
 change of variables `y = c + b * x` (`0 < b`) on `Ioi a`, and
-`TauCeti.integrableOn_Ioi_comp_add_right_iff` moves integrability on `Ioi a` under a translation
-`t ↦ t + c`. Splitting `(c, ∞)` at two points bounds
-the norm of an integral over it by the integrals of majorants of its integrand on the three pieces
-(`TauCeti.norm_integral_Ioi_le_of_three_pieces`).
+`TauCeti.integral_comp_add_right_Ioi` and `TauCeti.integrableOn_Ioi_comp_add_right_iff` move
+the integral and integrability on `Ioi a` under a translation `t ↦ t + c`. Splitting `(c, ∞)` at
+two points bounds the norm of an integral over it by the integrals of majorants of its integrand
+on the three pieces (`TauCeti.norm_integral_Ioi_le_of_three_pieces`).
 
 The integrals of a function integrable on a strip `ℝ × T` over the rectangles `[a i, b i] × T`
 converge to its integral over the strip as `a i → -∞` and `b i → ∞`
@@ -71,7 +71,10 @@ with errors `e i → 0`, and `g` is integrable, then `f` is integrable with `∫
 `[-n, n] × T` of a strip `ℝ × T` this is
 `TauCeti.integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add`; a nonnegative
 function whose integrals over the truncations are eventually bounded is integrable on the strip
-(`TauCeti.integrableOn_univ_prod_of_setIntegral_Icc_prod_le`).
+(`TauCeti.integrableOn_univ_prod_of_setIntegral_Icc_prod_le`), and one whose integrals over the
+truncations `[a, n] × T` of a half-strip `[a, ∞) × T` are eventually at most `C` is integrable on
+the half-strip with integral at most `C`
+(`TauCeti.integrableOn_Ici_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le`).
 
 The preimages of the balls `closedBall x₀ (r i)` under a continuous map exhaust the space as the
 radii `r i` tend to infinity (`TauCeti.aecover_preimage_closedBall`), so the integrals of an
@@ -111,6 +114,32 @@ open Set Filter intervalIntegral
 open scoped Topology
 
 namespace MeasureTheory.IntegrableOn
+
+/-- If `u` and `g` are integrable on `(0, ∞)` and `g` is the derivative of `r ↦ r • u r`
+there, then `r • u r` tends to zero both as `r → 0⁺` and as `r → ∞`. -/
+theorem tendsto_id_smul_zero_of_hasDerivAt_of_integrableOn {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {u g : ℝ → E}
+    (hu : IntegrableOn u (Ioi 0)) (hg : IntegrableOn g (Ioi 0))
+    (hd : ∀ r : ℝ, 0 < r → HasDerivAt (fun t : ℝ ↦ t • u t) (g r) r) :
+    Tendsto (fun r : ℝ ↦ r • u r) (𝓝[>] 0) (𝓝 0) ∧
+      Tendsto (fun r : ℝ ↦ r • u r) atTop (𝓝 0) := by
+  -- In logarithmic coordinates both the boundary term and its derivative are integrable.
+  let F := fun r : ℝ ↦ r • u r
+  have hi : Integrable (F ∘ Real.exp) := (integrable_comp_exp u).2 hu
+  have hi' := (integrable_comp_exp g).2 hg
+  have hd' (x : ℝ) : HasDerivAt (F ∘ Real.exp) (Real.exp x • g (Real.exp x)) x :=
+    (hd _ (Real.exp_pos x)).scomp x (Real.hasDerivAt_exp x)
+  have hbot : Tendsto (F ∘ Real.exp) atBot (𝓝 0) :=
+    tendsto_zero_of_hasDerivAt_of_integrableOn_Iic (a := 0) (fun x _ ↦ hd' x)
+      hi'.integrableOn hi.integrableOn
+  have htop : Tendsto (F ∘ Real.exp) atTop (𝓝 0) :=
+    tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := 0) (fun x _ ↦ hd' x)
+      hi'.integrableOn hi.integrableOn
+  constructor
+  · exact (hbot.comp Real.tendsto_log_nhdsGT_zero).congr'
+      (eventually_mem_nhdsWithin.mono fun r hr ↦ congrArg F (Real.exp_log hr))
+  · exact (htop.comp Real.tendsto_log_atTop).congr'
+      ((eventually_gt_atTop 0).mono fun r hr ↦ congrArg F (Real.exp_log hr))
 
 /-- Exponentiating the interval integrals of a real integrable function preserves convergence to
 its improper integral when the upper endpoint tends to infinity. -/
@@ -500,6 +529,32 @@ theorem integrableOn_univ_prod_of_setIntegral_Icc_prod_le {T : Set ℝ} (hT : Me
     exact hfi n
   · simpa only [hres] using hle
 
+/-- **Integrability over a half-strip from bounded truncations.** Let `T ⊆ ℝ` be measurable and
+`f` nonnegative on the half-strip `[a, ∞) × T` and integrable on each truncation `[a, n] × T`. If
+the integrals of `f` over the truncations are eventually at most `C`, then `f` is integrable on the
+half-strip, with integral at most `C`. -/
+theorem integrableOn_Ici_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le {a : ℝ} {T : Set ℝ}
+    (hT : MeasurableSet T) {f : ℝ × ℝ → ℝ} {C : ℝ} (hf : ∀ z ∈ Ici a ×ˢ T, 0 ≤ f z)
+    (hfi : ∀ n : ℕ, IntegrableOn f (Icc a n ×ˢ T))
+    (hle : ∀ᶠ n : ℕ in atTop, ∫ z in Icc a n ×ˢ T, f z ≤ C) :
+    IntegrableOn f (Ici a ×ˢ T) ∧ ∫ z in Ici a ×ˢ T, f z ≤ C := by
+  have hS : MeasurableSet (Ici a ×ˢ T) := measurableSet_Ici.prod hT
+  -- The truncations exhaust the half-strip.
+  have hφ : AECover (volume.restrict (Ici a ×ˢ T)) atTop fun n : ℕ ↦ Icc a n ×ˢ T :=
+    aecover_restrict_of_ae_imp hS (ae_of_all _ fun z hz ↦
+      (tendsto_natCast_atTop_atTop.eventually_ge_atTop z.1).mono fun _ hn ↦ ⟨⟨hz.1, hn⟩, hz.2⟩)
+      fun _ ↦ measurableSet_Icc.prod hT
+  have hres (n : ℕ) : (volume.restrict (Ici a ×ˢ T)).restrict (Icc a n ×ˢ T) =
+      volume.restrict (Icc a n ×ˢ T) := by
+    rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+      inter_eq_left.2 (prod_mono Icc_subset_Ici_self subset_rfl)]
+  have hfint : IntegrableOn f (Ici a ×ˢ T) :=
+    hφ.integrable_of_integral_bounded_of_nonneg_ae C
+      (fun n ↦ by rw [IntegrableOn, hres]; exact hfi n)
+      ((ae_restrict_iff' hS).2 (ae_of_all _ hf)) (by simpa only [hres] using hle)
+  exact ⟨hfint, le_of_tendsto
+    (tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_natCast_atTop_atTop hT hfint) hle⟩
+
 /-- **Integral bounds over a strip from its truncations.** Let `T ⊆ ℝ` be measurable, and let `f`
 and `g` be nonnegative on the strip `ℝ × T`, with `g` integrable there and `f` integrable on each
 truncation `[-n, n] × T`. If `∫_{[-n, n] × T} f ≤ ∫_{[-n, n] × T} g + e n` with errors `e n → 0`,
@@ -560,6 +615,14 @@ theorem integral_comp_add_mul_left_Ioi' {E : Type*} [NormedAddCommGroup E] [Norm
     ← (measurePreserving_add_left volume c).setIntegral_preimage_emb (measurableEmbedding_addLeft c)
       g (Ioi (c + b * a)),
     preimage_const_add_Ioi, add_sub_cancel_left]
+
+/-- Translating by `c` moves an integral over a ray:
+`∫_{(a, ∞)} f (t + c) dt = ∫_{(a + c, ∞)} f`. -/
+theorem integral_comp_add_right_Ioi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) (a c : ℝ) : ∫ t in Ioi a, f (t + c) = ∫ t in Ioi (a + c), f t := by
+  rw [← (measurePreserving_add_right volume c).setIntegral_preimage_emb
+      (measurableEmbedding_addRight c) f (Ioi (a + c)), preimage_add_const_Ioi,
+    add_sub_cancel_right]
 
 /-- Translating by `c` moves integrability on a ray: `t ↦ f (t + c)` is integrable on `(a, ∞)`
 exactly when `f` is integrable on `(a + c, ∞)`. -/

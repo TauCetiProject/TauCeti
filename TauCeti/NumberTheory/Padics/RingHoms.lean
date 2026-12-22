@@ -16,6 +16,7 @@ public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.Instances.ZMod
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
+import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
@@ -39,6 +40,7 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
 
 * `PadicInt.val_toZModPow_eq_appr`, `PadicInt.toZModPow_eq_natCast_appr`: `appr` computes the
   `ZMod (p ^ n)`-value of `toZModPow`, which is the class of the natural number `x.appr n`.
+* `PadicInt.isLocalHom_toZMod`: reduction modulo `p` is a local ring homomorphism.
 * `PadicInt.isLocalHom_toZModPow`: for `n ≠ 0`, truncation modulo `p ^ n` is a local ring
   homomorphism, so a `p`-adic integer is a unit exactly when its residue modulo `p ^ n` is
   (`isUnit_map_iff`).
@@ -54,6 +56,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   difference; `PadicInt.toZModPow_succ_mul_eq_of_toZModPow_eq` lifts a congruence modulo `p ^ n` to
   `p`-multiples modulo `p ^ (n + 1)`; `PadicInt.four_dvd_sub_iff_toZModPow_two_eq` and
   `PadicInt.eight_dvd_sub_iff_toZModPow_three_eq` are its cases `p ^ n = 4` and `p ^ n = 8`.
+* `PadicInt.norm_le_inv_of_toZMod_eq_zero`: a `p`-adic integer reducing to `0` modulo `p` has
+  norm at most `p⁻¹`.
 * `PadicInt.residueClopen`: the clopen fibre of a residue modulo `p ^ n`;
   `PadicInt.mem_residueClopen_iff_dvd`: its description as a coset of `p ^ n ℤ_p`.
 * `PadicInt.isUnit_iff_toZModPow_three_mul_self`: the units of `ℤ_[2]` are exactly the elements
@@ -99,9 +103,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   `PadicInt.natCard_quotient_span`, `PadicInt.isAddCyclic_quotient_span`: a nonzero `x` generates
   the same ideal as `p ^ v` for `v` its valuation, so `ℤ_[p] ⧸ (x)` is `ZMod (p ^ v)`, a finite
   ring of cardinality `p ^ v` whose additive group is cyclic.
-* `PadicInt.valuation_natCast`, `PadicInt.valuation_eq_zero_of_isUnit`,
-  `PadicInt.one_le_valuation_of_dvd`: the valuation of a natural number is its `p`-adic
-  valuation, units have valuation `0`, and a nonzero multiple of `p` has valuation at least `1`.
+* `PadicInt.valuation_natCast`, `PadicInt.one_le_valuation_of_dvd`: the valuation of a natural
+  number is its `p`-adic valuation, and a nonzero multiple of `p` has valuation at least `1`.
 * `PadicInt.index_range_nsmul`: `n ℤ_p` has index `p ^ v_p(n)` in `ℤ_p` for `n ≠ 0`.
 * `PadicInt.dvd_pow_valuation`: a nonzero `x` divides `p ^ v` for `v` its valuation.
 * `PadicInt.addVal_eq_valuation`: on nonzero elements, the additive valuation of the discrete
@@ -120,8 +123,8 @@ to a `p`-adic exponent: `g ^ x.appr n` does not change when `n` grows past the o
   (`PadicInt.unitsMap_unitsToZModPow`), trivial at level `0`
   (`PadicInt.unitsToZModPow_zero_apply`), and a sequence agreeing with `a` modulo `p ^ k` at step
   `k` converges to `a` (`PadicInt.tendsto_of_forall_unitsToZModPow_eq`).
-* `PadicInt.finite_residueField`, `PadicInt.card_residueField`: the residue field of `ℤ_[p]` is
-  finite of cardinality `p`.
+* `PadicInt.finite_residueField`, `PadicInt.card_residueField`, `PadicInt.charP_residueField`:
+  the residue field of `ℤ_[p]` is finite of cardinality `p` and has characteristic `p`.
 * `PadicInt.ringHom_eq_id`, `PadicInt.RingHom.unique`: the identity is the unique ring
   endomorphism of `ℤ_[p]`.
 * `PadicInt.ringHom_eq_of_isHausdorff`: any `p`-adically separated commutative ring admits at most
@@ -147,9 +150,18 @@ instance isLocalHom_toZModPow (n : ℕ) [NeZero n] : IsLocalHom (toZModPow (p :=
   have : Fact (1 < p ^ n) := ⟨Nat.one_lt_pow (NeZero.ne n) hp.out.one_lt⟩
   .of_surjective _ (ZMod.ringHom_surjective _)
 
+/-- Reduction modulo `p` is a local ring homomorphism: being surjective onto the field `ℤ/pℤ`, it
+reflects units. -/
+instance isLocalHom_toZMod : IsLocalHom (toZMod (p := p)) :=
+  .of_surjective _ (ZMod.ringHom_surjective _)
+
 /-- The residue field of `ℤ_p` is finite, being `ℤ/pℤ`. -/
 instance finite_residueField : Finite (IsLocalRing.ResidueField ℤ_[p]) :=
   Finite.of_equiv _ residueField.symm.toEquiv
+
+/-- The residue field of `ℤ_p` has characteristic `p`, being `ℤ/pℤ`. -/
+instance charP_residueField : CharP (IsLocalRing.ResidueField ℤ_[p]) p :=
+  charP_of_injective_ringHom (f := residueField.symm.toRingHom) residueField.symm.injective p
 
 variable (p) in
 /-- The residue field of `ℤ_p` has `p` elements. -/
@@ -210,6 +222,12 @@ theorem continuous_toZMod : Continuous (toZMod : ℤ_[p] → ZMod p) := by
 /-- A `p`-adic integer reduces to `0` modulo `p` exactly when `p` divides it. -/
 theorem toZMod_eq_zero_iff_dvd (x : ℤ_[p]) : toZMod x = 0 ↔ (p : ℤ_[p]) ∣ x := by
   rw [← RingHom.mem_ker, ker_toZMod, maximalIdeal_eq_span_p, Ideal.mem_span_singleton]
+
+/-- A `p`-adic integer reducing to `0` modulo `p` has norm at most `p⁻¹`. -/
+theorem norm_le_inv_of_toZMod_eq_zero {x : ℤ_[p]} (hx : toZMod x = 0) : ‖x‖ ≤ (p : ℝ)⁻¹ := by
+  obtain ⟨y, rfl⟩ := (toZMod_eq_zero_iff_dvd x).mp hx
+  rw [norm_mul, norm_p]
+  exact mul_le_of_le_one_right (by positivity) y.norm_le_one
 
 -- This is the `p = 2` case of the congruence `x ^ p ≡ x` modulo `p`; the general case would need
 -- `ZMod.pow_card`, whose finite-field import closure is far wider than this file's.
@@ -598,13 +616,6 @@ theorem index_range_nsmul {n : ℕ} (hn : n ≠ 0) :
     ← natCard_quotient_span (Nat.cast_ne_zero.mpr hn)]
   -- the ideal quotient `ℤ_[p] ⧸ I` is by definition the additive quotient by `I.toAddSubgroup`
   exact AddSubgroup.index_eq_card _
-
-/-- A unit of `ℤ_[p]` has valuation `0`. -/
-theorem valuation_eq_zero_of_isUnit {x : ℤ_[p]} (hx : IsUnit x) : x.valuation = 0 := by
-  have h := isUnit_iff.1 hx
-  rwa [norm_eq_zpow_neg_valuation hx.ne_zero,
-    zpow_eq_one_iff_right₀ (Nat.cast_nonneg p) (by exact_mod_cast hp.out.ne_one), neg_eq_zero,
-    Nat.cast_eq_zero] at h
 
 /-- A nonzero `p`-adic integer divisible by `p` has valuation at least `1`. -/
 theorem one_le_valuation_of_dvd {x : ℤ_[p]} (hx : x ≠ 0) (h : (p : ℤ_[p]) ∣ x) :

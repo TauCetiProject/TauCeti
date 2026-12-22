@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Residue.Kernel
-public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets.Basic
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.PartialCosets.Operator.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 
 import Mathlib.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -26,7 +27,7 @@ coset `K₀ diag(π, …, π, 1, …, 1) K₀` (`j` entries `π`) is the set of 
 these lattices (`HeckeRing.GLn.mem_doubleCoset_minusculeDiag_iff`). The partial minuscule cosets
 `HeckeRing.GLn.partialMinusculeCosets R π n r j` are those `g` whose lattice also contains the
 first `r` standard basis vectors `e_0, …, e_{r-1}`, and the **partial Hecke sum**
-`Representation.partialHeckeOperator ρ R π r j` of a representation `ρ` of `GL_n(K)` is
+`HeckeRing.GLn.partialMinusculeOperator R ρ π r j` of a representation `ρ` of `GL_n(K)` is
 `T_{r,j} = ∑ ρ(g)`, a `finsum` over the cosets `g K₀` in that set at chosen representatives `g`
 (by the `finsum` convention it is `0` if there are infinitely many such cosets). For a finite
 residue field there are finitely many
@@ -37,7 +38,8 @@ In terms of an integral representative `A` of `g` and the integral matrix `B` wi
 `A * B = ϖ • 1` (so `B` represents `π g⁻¹`), the lattice of `g` contains `e_b` exactly when the
 column `b` of `B` is divisible by `ϖ` (`HeckeRing.GLn.mem_partialMinusculeCosets_iff_exists`).
 For `r = 0` the partial sum is the Hecke operator of the minuscule double coset, for `j = 0` it is
-the identity on `K₀`-invariant vectors, and for `0 < n ≤ r` and `j > 0` it vanishes.
+the identity on `K₀`-invariant vectors, and for `0 < n ≤ r` and `j > 0` it vanishes
+(`HeckeRing.GLn.partialMinusculeOperator_zero_left`, `_zero_right_apply` and `_eq_zero_of_le`).
 
 The **hyperplane count** relates the partial sums at `r` and `r + 1`. Let `b_r` be the diagonal
 matrix with `π` at the place `r` and `1` elsewhere, and `x` a `K₀`-invariant vector. Dividing the
@@ -56,21 +58,13 @@ This is the inductive step of Satake's formula for the Hecke operators of `GL_n`
 `ℓ(T_{r+1,j} x)` on these partial sums, it supplies the recursion of the elementary symmetric
 functions.
 
-## Main definitions
-
-* `Representation.partialHeckeOperator ρ R π r j`: the partial Hecke sum `T_{r,j}`.
-
 ## Main results
 
 * `HeckeRing.GLn.inv_diagGL_mulSingle_mul_mem_partialMinusculeCosets_iff`: dividing the row `r`
   by `ϖ`.
 * `HeckeRing.GLn.finite_support_indicator_partialMinusculeCosets`: for a finite residue field,
   the partial minuscule cosets are finitely many cosets of `GL_n(R)`.
-* `Representation.partialHeckeOperator_zero_left`,
-  `Representation.partialHeckeOperator_zero_right_apply`,
-  `Representation.partialHeckeOperator_eq_zero_of_le`: the cases `r = 0`, `j = 0`, and
-  `0 < n ≤ r`, `j > 0`.
-* `Representation.partialHeckeOperator_hyperplane_count`: the hyperplane count, for
+* `HeckeRing.GLn.partialMinusculeOperator_hyperplane_count`: the hyperplane count, for
   `j + 1 ≤ n`.
 
 ## References
@@ -103,7 +97,8 @@ partial minuscule cosets at `(r + 1, j)`, then `g` lies in those at `(r, j + 1)`
 integral representative whose row `r` is divisible by `ϖ`. -/
 private theorem mem_partialMinusculeCosets_of_inv_diagGL_mulSingle_mul_mem (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (hj : j + 1 ≤ n) (r : Fin n)
-    (h : (diagGL (Pi.mulSingle r π))⁻¹ * g ∈ partialMinusculeCosets R π n (r + 1) j) :
+    (h : (GeneralLinearGroup.diagonal (Pi.mulSingle r π))⁻¹ * g ∈
+      partialMinusculeCosets R π n (r + 1) j) :
     g ∈ partialMinusculeCosets R π n r (j + 1) ∧
       ∃ A : Matrix (Fin n) (Fin n) R, A.map (algebraMap R K) = g ∧ ∀ c, ϖ ∣ A r c := by
   have hϖ0 := mem_nonZeroDivisors_of_ne_zero hϖ.ne_zero
@@ -138,7 +133,8 @@ private theorem inv_diagGL_mulSingle_mul_mem_partialMinusculeCosets (hϖ : Irred
     (hπ : algebraMap R K ϖ = π) (hj : j + 1 ≤ n) (r : Fin n)
     (hg : g ∈ partialMinusculeCosets R π n r (j + 1)) {A : Matrix (Fin n) (Fin n) R}
     (hA : A.map (algebraMap R K) = g) (hAr : ∀ c, ϖ ∣ A r c) :
-    (diagGL (Pi.mulSingle r π))⁻¹ * g ∈ partialMinusculeCosets R π n (r + 1) j := by
+    (GeneralLinearGroup.diagonal (Pi.mulSingle r π))⁻¹ * g ∈
+      partialMinusculeCosets R π n (r + 1) j := by
   have hinj :=
     TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero (algebraMap R K) hϖ (hπ ▸ π.ne_zero)
   obtain ⟨A₀, B, hA₀, h, hdet, hB⟩ := (mem_partialMinusculeCosets_iff_exists hϖ hπ hj).mp hg
@@ -175,7 +171,8 @@ whose row `r` is divisible by `ϖ`: the lattice of `b_r⁻¹ g` contains `e_r` e
 `g` contains `ϖ e_r`, which always holds. -/
 theorem inv_diagGL_mulSingle_mul_mem_partialMinusculeCosets_iff (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) (hj : j + 1 ≤ n) (r : Fin n) :
-    (diagGL (Pi.mulSingle r π))⁻¹ * g ∈ partialMinusculeCosets R π n (r + 1) j ↔
+    (GeneralLinearGroup.diagonal (Pi.mulSingle r π))⁻¹ * g ∈
+        partialMinusculeCosets R π n (r + 1) j ↔
       g ∈ partialMinusculeCosets R π n r (j + 1) ∧
         ∃ A : Matrix (Fin n) (Fin n) R, A.map (algebraMap R K) = g ∧ ∀ c, ϖ ∣ A r c :=
   ⟨mem_partialMinusculeCosets_of_inv_diagGL_mulSingle_mul_mem hϖ hπ hj r,
@@ -256,7 +253,8 @@ private theorem inv_diagGL_mulSingle_mul_map_mul_mem_partialMinusculeCosets_iff
     (hg : g ∈ partialMinusculeCosets R π n r (j + 1)) {U : GL (Fin n) R}
     (hU : U ∈ parahoricSubgroup
       (fun i : Fin n ↦ OrderDual.toDual (if (i : ℕ) < r then 0 else 1 : ℕ)) (maximalIdeal R)) :
-    (diagGL (Pi.mulSingle r π))⁻¹ * (GeneralLinearGroup.map (algebraMap R K) U * g) ∈
+    (GeneralLinearGroup.diagonal (Pi.mulSingle r π))⁻¹ *
+        (GeneralLinearGroup.map (algebraMap R K) U * g) ∈
         partialMinusculeCosets R π n (r + 1) j ↔
       (fun c ↦ residue R ((U : Matrix (Fin n) (Fin n) R) r c)) ∈ Aᵀ.residueKer := by
   have hinj :=
@@ -282,7 +280,7 @@ at `(r, j + 1)`. -/
 private theorem mem_partialMinusculeCosets_of_inv_diagGL_mulSingle_mul_rowLift_mul_mem
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hj : j + 1 ≤ n) (r : Fin n)
     (u : Fin n → ResidueField R)
-    (h : (diagGL (Pi.mulSingle r π))⁻¹ *
+    (h : (GeneralLinearGroup.diagonal (Pi.mulSingle r π))⁻¹ *
       (GeneralLinearGroup.map (algebraMap R K) (rowLift r u) * g) ∈
         partialMinusculeCosets R π n (r + 1) j) :
     g ∈ partialMinusculeCosets R π n r (j + 1) :=
@@ -296,7 +294,7 @@ open scoped Classical in
 private theorem card_filter_echelonRows_mem_partialMinusculeCosets [Fintype (ResidueField R)]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hj : j + 1 ≤ n) (r : Fin n)
     (g : GL (Fin n) K) :
-    #{u ∈ echelonRows (ResidueField R) r | (diagGL (Pi.mulSingle r π))⁻¹ *
+    #{u ∈ echelonRows (ResidueField R) r | (GeneralLinearGroup.diagonal (Pi.mulSingle r π))⁻¹ *
         (GeneralLinearGroup.map (algebraMap R K) (rowLift r u) * g) ∈
           partialMinusculeCosets R π n (r + 1) j} =
       if g ∈ partialMinusculeCosets R π n r (j + 1) ∧
@@ -331,7 +329,7 @@ private theorem mul_indicator_add_sum_indicator_partialMinusculeCosets [Fintype 
     (Fintype.card (ResidueField R) ^ j : S) *
         (partialMinusculeCosets R π n (r + 1) (j + 1)).indicator 1 g +
       ∑ u ∈ echelonRows (ResidueField R) r, (partialMinusculeCosets R π n (r + 1) j).indicator 1
-        ((diagGL (Pi.mulSingle r π))⁻¹ *
+        ((GeneralLinearGroup.diagonal (Pi.mulSingle r π))⁻¹ *
           (GeneralLinearGroup.map (algebraMap R K) (rowLift r u) * g)) =
       (Fintype.card (ResidueField R) ^ j : S) *
         (partialMinusculeCosets R π n r (j + 1)).indicator 1 g := by
@@ -349,79 +347,14 @@ private theorem mul_indicator_add_sum_indicator_partialMinusculeCosets [Fintype 
 
 end HeckeRing.GLn
 
-namespace Representation
+namespace HeckeRing.GLn
 
-open HeckeRing.GLn
-
-section Defs
-
-variable {K : Type*} [Field K] {n : ℕ} {S V : Type*} [CommSemiring S] [AddCommMonoid V]
-  [Module S V]
-
-/-- The **partial Hecke sum** `T_{r,j} = ∑ ρ(g)` of a representation `ρ` of `GL_n(K)`: the Hecke
-operator of the indicator of the partial minuscule cosets
-`HeckeRing.GLn.partialMinusculeCosets R π n r j`, a `finsum` over the left cosets `g GL_n(R)` in
-that set at chosen representatives `g` (`0` by the `finsum` convention if there are infinitely
-many such cosets). When `R` is a discrete valuation ring with a uniformizer mapping to `π` and
-`j ≤ n`, these cosets are the lattices `ϖ Rⁿ ⊆ L ⊆ Rⁿ` of colength `j` containing the first `r`
-standard basis vectors; for a finite residue field they are finitely many
-(`HeckeRing.GLn.finite_support_indicator_partialMinusculeCosets`), and on `GL_n(R)`-invariant
-vectors the sum does not depend on the representatives
-(`Representation.heckeOperator_apply_eq_sum`). For `r = 0` it is the Hecke operator of the
-minuscule double coset (`Representation.partialHeckeOperator_zero_left`). -/
-noncomputable def partialHeckeOperator (ρ : Representation S (GL (Fin n) K) V) (R : Type*)
-    [CommRing R] [Algebra R K] (π : Kˣ) (r j : ℕ) : Module.End S V :=
-  ρ.heckeOperator (integralGL R K (Fin n)) ((partialMinusculeCosets R π n r j).indicator 1)
-
-/-- The defining equation of `partialHeckeOperator`, for modules that import it: the definition
-is not exposed. -/
-theorem partialHeckeOperator_def (ρ : Representation S (GL (Fin n) K) V) (R : Type*) [CommRing R]
-    [Algebra R K] (π : Kˣ) (r j : ℕ) :
-    ρ.partialHeckeOperator R π r j =
-      ρ.heckeOperator (integralGL R K (Fin n)) ((partialMinusculeCosets R π n r j).indicator 1) :=
-  (rfl)
-
-/-- On `GL_n(R)`-invariant vectors, the partial Hecke sum of colength `0` is the identity. -/
-theorem partialHeckeOperator_zero_right_apply (ρ : Representation S (GL (Fin n) K) V)
-    (R : Type*) [CommRing R] [Algebra R K] (π : Kˣ) (r : ℕ) {x : V}
-    (hx : x ∈ weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) :
-    ρ.partialHeckeOperator R π r 0 x = x := by
-  have h1 : (1 : GL (Fin n) K) ∈ partialMinusculeCosets R π n r 0 := by
-    rw [partialMinusculeCosets_zero_right]
-    exact one_mem _
-  rw [partialHeckeOperator_def, heckeOperator_apply_eq_sum (indicator_partialMinusculeCosets_mul)
-    hx (s := (Finset.univ : Finset Unit)) (r := fun _ ↦ 1) (fun _ _ _ _ _ ↦ rfl) fun g hg ↦ ⟨(),
-      Finset.mem_univ _, ?_⟩]
-  · simp [-partialMinusculeCosets_zero_right, h1]
-  · have hg' : g ∈ integralGL R K (Fin n) := by
-      rw [← SetLike.mem_coe, ← partialMinusculeCosets_zero_right R π n r]
-      exact Set.mem_of_indicator_ne_zero hg
-    exact QuotientGroup.eq.mpr (by simpa using hg')
-
-/-- For `r = 0` the partial Hecke sum is the Hecke operator of the minuscule double coset
-`GL_n(R) η_j GL_n(R)`. -/
-@[simp]
-theorem partialHeckeOperator_zero_left (ρ : Representation S (GL (Fin n) K) V) (R : Type*)
-    [CommRing R] [Algebra R K] (π : Kˣ) (j : ℕ) :
-    ρ.partialHeckeOperator R π 0 j =
-      ρ.doubleCosetOperator (integralGL R K (Fin n)) (minusculeDiag π n j) := by
-  rw [partialHeckeOperator_def, partialMinusculeCosets_zero_left, doubleCosetOperator_def]
-
-end Defs
+open Representation
 
 section Field
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] {n : ℕ} {ϖ : R} {π : Kˣ}
-
-/-- For `0 < n ≤ r` and `0 < j` the partial Hecke sum vanishes: no lattice of positive colength
-contains all basis vectors. -/
-theorem partialHeckeOperator_eq_zero_of_le {S V : Type*} [CommSemiring S] [AddCommMonoid V]
-    [Module S V] (ρ : Representation S (GL (Fin n) K) V) (hϖ : Irreducible ϖ)
-    (hπ : algebraMap R K ϖ = π) {r j : ℕ} (hn : 0 < n) (hr : n ≤ r) (hj : 0 < j) :
-    ρ.partialHeckeOperator R π r j = 0 := by
-  simp [partialHeckeOperator_def, partialMinusculeCosets_eq_empty_of_le hϖ hπ hn hr hj,
-    heckeOperator_def]
 
 variable {S V : Type*} [CommSemiring S] [AddCommGroup V] [Module S V]
   (ρ : Representation S (GL (Fin n) K) V)
@@ -429,15 +362,16 @@ variable {S V : Type*} [CommSemiring S] [AddCommGroup V] [Module S V]
 /-- The partial Hecke sums at `(r + 1, j)`, translated by `n_u⁻¹ b_r` and summed over the echelon
 rows `u`, together with `q ^ j` times the partial sum at `(r + 1, j + 1)`, give `q ^ j` times the
 partial sum at `(r, j + 1)`. -/
-private theorem sum_echelonRows_apply_partialHeckeOperator [Fintype (ResidueField R)]
+private theorem sum_echelonRows_apply_partialMinusculeOperator [Fintype (ResidueField R)]
     (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {x : V}
     (hx : x ∈ weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) (r : Fin n) {j : ℕ}
     (hj : j + 1 ≤ n) :
     ∑ u ∈ echelonRows (ResidueField R) r,
         ρ ((GeneralLinearGroup.map (algebraMap R K) (rowLift r u))⁻¹ *
-          diagGL (Pi.mulSingle r π)) (ρ.partialHeckeOperator R π (r + 1) j x) +
-        (Fintype.card (ResidueField R) ^ j : S) • ρ.partialHeckeOperator R π (r + 1) (j + 1) x =
-      (Fintype.card (ResidueField R) ^ j : S) • ρ.partialHeckeOperator R π r (j + 1) x := by
+          GeneralLinearGroup.diagonal (Pi.mulSingle r π))
+          (partialMinusculeOperator R ρ π (r + 1) j x) +
+        (Fintype.card (ResidueField R) ^ j : S) • partialMinusculeOperator R ρ π (r + 1) (j + 1) x =
+      (Fintype.card (ResidueField R) ^ j : S) • partialMinusculeOperator R ρ π r (j + 1) x := by
   classical
   set q : S := Fintype.card (ResidueField R) ^ j
   -- name the indicators `f` and the translating elements `y` opaquely (through `obtain`, not
@@ -446,12 +380,12 @@ private theorem sum_echelonRows_apply_partialHeckeOperator [Fintype (ResidueFiel
       ∀ r j, f r j = (partialMinusculeCosets R π n r j).indicator 1 := ⟨_, fun _ _ ↦ rfl⟩
   obtain ⟨y, hy⟩ : ∃ y : (Fin n → ResidueField R) → GL (Fin n) K, ∀ u,
       y u = (GeneralLinearGroup.map (algebraMap R K) (rowLift r u))⁻¹ *
-        diagGL (Pi.mulSingle r π) := ⟨_, fun _ ↦ rfl⟩
+        GeneralLinearGroup.diagonal (Pi.mulSingle r π) := ⟨_, fun _ ↦ rfl⟩
   have hy' (u : Fin n → ResidueField R) (g : GL (Fin n) K) : (y u)⁻¹ * g =
-      (diagGL (Pi.mulSingle r π))⁻¹ *
+      (GeneralLinearGroup.diagonal (Pi.mulSingle r π))⁻¹ *
         (GeneralLinearGroup.map (algebraMap R K) (rowLift r u) * g) := by
     rw [hy, _root_.mul_inv_rev, inv_inv, mul_assoc]
-  simp only [partialHeckeOperator_def, ← hf, ← hy]
+  simp only [partialMinusculeOperator_def, ← hf, ← hy]
   have hfin (r j : ℕ) :
       (Function.support fun q : GL (Fin n) K ⧸ integralGL R K (Fin n) ↦ f r j q.out).Finite := by
     rw [hf]
@@ -470,7 +404,7 @@ private theorem sum_echelonRows_apply_partialHeckeOperator [Fintype (ResidueFiel
         ρ.heckeOperator (integralGL R K (Fin n)) (fun g ↦ f (r + 1) j ((y u)⁻¹ * g)) x := by
     refine (heckeOperator_apply_comp_inv_mul (fun g k hk ↦ ?_) hx (y u)).symm
     rw [hf]
-    exact indicator_partialMinusculeCosets_mul g hk
+    exact partialMinusculeCosets_indicator_mul_right R π (r + 1) j hk
   -- both sides are Hecke operators of functions, which agree by the count of hyperplanes
   have hL := heckeOperator_sum (ρ := ρ) (K := integralGL R K (Fin n))
     (insertNone (echelonRows (ResidueField R) r)) (fun i ↦ i.elim q fun _ ↦ 1)
@@ -493,7 +427,7 @@ the diagonal matrix with `π` at the place `r` and `1` elsewhere. Let `ψ` be a 
 under the elements of `GL_n(R)` that agree with `1` outside the entries `(r, c)` with `c > r`.
 Then the partial Hecke sums `T_{r,j}` satisfy
 `q ^ (n - 1 - r) • ψ (ρ b_r (T_{r+1,j} x)) = q ^ j • ψ (T_{r,j+1} x - T_{r+1,j+1} x)`. -/
-theorem partialHeckeOperator_hyperplane_count [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
+theorem partialMinusculeOperator_hyperplane_count [Finite (ResidueField R)] (hϖ : Irreducible ϖ)
     (hπ : algebraMap R K ϖ = π) {x : V}
     (hx : x ∈ weightSpace (ρ.comp (integralGL R K (Fin n)).subtype) 1) (r : Fin n) {j : ℕ}
     (hj : j + 1 ≤ n) {W : Type*} [AddCommMonoid W] [Module S W] (ψ : V →ₗ[S] W)
@@ -501,23 +435,25 @@ theorem partialHeckeOperator_hyperplane_count [Finite (ResidueField R)] (hϖ : I
         (U : Matrix (Fin n) (Fin n) R) i c = (1 : Matrix (Fin n) (Fin n) R) i c) →
       ∀ z, ψ (ρ (GeneralLinearGroup.map (algebraMap R K) U) z) = ψ z) :
     Nat.card (ResidueField R) ^ (n - 1 - r) •
-        ψ (ρ (diagGL (Pi.mulSingle r π)) (ρ.partialHeckeOperator R π (r + 1) j x)) =
+        ψ (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle r π))
+          (partialMinusculeOperator R ρ π (r + 1) j x)) =
       Nat.card (ResidueField R) ^ j •
-        ψ (ρ.partialHeckeOperator R π r (j + 1) x -
-          ρ.partialHeckeOperator R π (r + 1) (j + 1) x) := by
+        ψ (partialMinusculeOperator R ρ π r (j + 1) x -
+          partialMinusculeOperator R ρ π (r + 1) (j + 1) x) := by
   have := Fintype.ofFinite (ResidueField R)
   -- `ψ` does not see the unipotent factors `n_u⁻¹`
   have hψinv (u : Fin n → ResidueField R) (z : V) :
       ψ (ρ ((GeneralLinearGroup.map (algebraMap R K) (rowLift r u))⁻¹ *
-        diagGL (Pi.mulSingle r π)) z) = ψ (ρ (diagGL (Pi.mulSingle r π)) z) := by
+        GeneralLinearGroup.diagonal (Pi.mulSingle r π)) z) =
+        ψ (ρ (GeneralLinearGroup.diagonal (Pi.mulSingle r π)) z) := by
     rw [map_mul, mul_apply_eq_comp, ← hψ (rowLift r u) (fun i c ↦ rowLift_apply_of_or r u),
       ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
   have h := congrArg ψ
-    (eq_sub_of_add_eq (sum_echelonRows_apply_partialHeckeOperator ρ hϖ hπ hx r hj))
+    (eq_sub_of_add_eq (sum_echelonRows_apply_partialMinusculeOperator ρ hϖ hπ hx r hj))
   simp only [map_sum, hψinv, sum_const, card_echelonRows] at h
   rw [Nat.card_eq_fintype_card, show n - 1 - r = r.rev.val by rw [Fin.val_rev]; omega, h,
     ← smul_sub, map_smul, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul]
 
 end Field
 
-end Representation
+end HeckeRing.GLn

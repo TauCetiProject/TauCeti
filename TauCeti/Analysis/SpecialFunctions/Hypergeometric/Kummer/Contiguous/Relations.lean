@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
 
 /-!
 # Contiguous relations and derivative formulas of Kummer's function
@@ -207,14 +208,7 @@ complex `a`, `b`, `z` and `n : ℕ`. -/
 theorem iteratedDeriv_regularizedHGFun_singleton (n : ℕ) (a b : ℂ) :
     iteratedDeriv n (regularizedHGFun {a} {b}) =
       fun z => (ascPochhammer ℂ n).eval a * regularizedHGFun {a + n} {b + n} z := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    funext z
-    rw [iteratedDeriv_succ, ih, ((hasDerivAt_regularizedHGFun_singleton _ _ z).const_mul _).deriv,
-      ascPochhammer_succ_eval]
-    simp only [Nat.cast_succ, ← add_assoc]
-    ring
+  simpa using iteratedDeriv_regularizedHGFun_of_card_le (a := {a}) (b := {b}) (by simp) n
 
 /-- The first step of DLMF 13.3.17: `(d/dz)(z · z^{c − 1} 𝐌(c, b, z)) = c z^{c − 1} 𝐌(c + 1, b, z)`
 for `z` in the slit plane. -/

@@ -9,13 +9,13 @@ public import TauCeti.RepresentationTheory.Symmetric.Specht.HookLength
 public import TauCeti.Combinatorics.Enumerative.Partition.Small
 
 /-!
-# Specht dimensions on four and five letters
+# Specht ranks on four and five letters
 
-The hook-length formula gives degrees `1, 3, 2, 3, 1` for the five shapes of size four and
-`1, 4, 5, 6, 5, 4, 1` for the seven shapes of size five, in decreasing lexicographic order.
-The formulas below apply to every partition of the respective size. By
-`TauCeti.finrank_spechtModule`, these degrees also count the standard Young tableaux and hence
-the vectors of `TauCeti.spechtModuleStandardBasis` for each shape.
+Over any nontrivial commutative ring, the hook-length formula gives ranks `1, 3, 2, 3, 1` for
+the five shapes of size four and `1, 4, 5, 6, 5, 4, 1` for the seven shapes of size five, in
+decreasing lexicographic order. By `TauCeti.finrank_spechtModule`, these ranks also count the
+standard Young tableaux and hence the vectors of `TauCeti.spechtModuleStandardBasis` for each
+shape.
 
 ## References
 
@@ -28,9 +28,11 @@ namespace Nat.Partition
 
 open TauCeti
 
-/-- The degrees of the Specht modules of `S₄`, indexed by their decreasing row lengths. -/
+variable {R : Type*} [CommRing R] [Nontrivial R]
+
+/-- The ranks of the Specht modules of `S₄`, indexed by their decreasing row lengths. -/
 theorem finrank_spechtModule_four (μ : Nat.Partition 4) :
-    Module.finrank ℚ (spechtModule (R := ℚ) μ) =
+    Module.finrank R (spechtModule (R := R) μ) =
       match μ.parts.sort (· ≥ ·) with
       | [4] => 1
       | [3, 1] => 3
@@ -49,9 +51,9 @@ theorem finrank_spechtModule_four (μ : Nat.Partition 4) :
     norm_num [YoungDiagram.cellsOfRowLens, Finset.range_add_one, Finset.filter_insert,
       Finset.filter_singleton, Nat.factorial]
 
-/-- The degrees of the Specht modules of `S₅`, indexed by their decreasing row lengths. -/
+/-- The ranks of the Specht modules of `S₅`, indexed by their decreasing row lengths. -/
 theorem finrank_spechtModule_five (μ : Nat.Partition 5) :
-    Module.finrank ℚ (spechtModule (R := ℚ) μ) =
+    Module.finrank R (spechtModule (R := R) μ) =
       match μ.parts.sort (· ≥ ·) with
       | [5] => 1
       | [4, 1] => 4

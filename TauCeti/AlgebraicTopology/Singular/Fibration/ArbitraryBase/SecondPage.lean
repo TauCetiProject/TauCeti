@@ -33,7 +33,9 @@ The transfer has two steps.
   local coefficients (`ContinuousMap.IsWeakHomotopyEquivalence.isIso_twistedHomologyMap`). So for a
   weak homotopy equivalence `g : B' ⟶ B` from a CW complex, the homology of `B'` with coefficients
   in the fibre homology of the base change is the homology of `B` with coefficients in the fibre
-  homology of `p` (`TauCeti.TopCat.pullbackFstTwistedHomologyIso`).
+  homology of `p` (`TauCeti.TopCat.pullbackFstTwistedHomologyIso`). This is natural in maps `f`
+  over `B`, which act on both sides by the changes of coefficients they induce
+  (`TauCeti.TopCat.pullbackFstTwistedHomologyIso_hom_naturality`).
 
 For the CW approximation, the identifications of the row `q = 0`
 (`TauCeti.TopCat.serreSpectralSequenceSecondPageXRowZeroIsoTwistedHomology`) and of the column `0`
@@ -45,11 +47,14 @@ for every Serre fibration, then give
 * `E²_{0,q} ≅ H_0(B; H_q(F))`
   (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXZeroIsoTwistedHomology`).
 
-These two hold in every universe and need no connectedness of `B`. Every column and every row,
-for a Serre fibration over a path-connected base in the lowest universe, is
-`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology` in
+These two hold in every universe and need no connectedness of `B`. For a Serre fibration over
+any base in the lowest universe, path connected or not, every column and every row satisfies
+`E²_{n,q} ≅ H_n(B; H_q(F))`
+(`TauCeti.TopCat.nonempty_arbitraryBaseSerreSpectralSequenceSecondPageX_iso_twistedHomology` in
 `TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.ArbitraryBase`, which
-goes through Brown's model.
+goes through Brown's model). Over a path-connected base, the same file gives this isomorphism
+explicitly, through Moore paths
+(`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoTwistedHomology`).
 
 ## Main definitions
 
@@ -59,6 +64,11 @@ goes through Brown's model.
   `E²_{n,0} ≅ H_n(B; H_0(F))` over an arbitrary base.
 * `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXZeroIsoTwistedHomology`:
   `E²_{0,q} ≅ H_0(B; H_q(F))` over an arbitrary base.
+
+## Main results
+
+* `TauCeti.TopCat.pullbackFstTwistedHomologyIso_hom_naturality`: the transfer
+  `H_n(B'; H_q(F')) ≅ H_n(B; H_q(F))` is natural in maps over `B`.
 
 ## References
 
@@ -138,6 +148,36 @@ theorem pullbackFstTwistedHomologyIso_hom (hg : g.hom.IsWeakHomotopyEquivalence)
   -- The coefficients of the pair are those pulled back to the bundled `TopCat.of univ` only up to
   -- unfolding, so the characteristic lemma of the change of coefficients is applied as a term.
   exact congrArg₂ (· ≫ ·) (TopPair.twistedHomologyCoefficientIso_hom _ n) rfl
+
+/-- **The transfer of homology with fibre coefficients across a weak equivalence of bases is
+natural in maps over the base.** Let `f` be a map over `B` between Serre fibrations `p` and `p'`,
+and `g : B' ⟶ B` a weak homotopy equivalence from a CW complex. The identifications
+`H_n(B'; H_q(F')) ≅ H_n(B; H_q(F))` of `TauCeti.TopCat.pullbackFstTwistedHomologyIso` carry the
+change of coefficients along the morphism of local systems induced by the base change of `f` to the
+change of coefficients along the morphism `TauCeti.TopCat.serreFiberLocalSystemMapOver` induced by
+`f`. -/
+@[reassoc]
+theorem pullbackFstTwistedHomologyIso_hom_naturality {E' : _root_.TopCat.{u}} {p' : E' ⟶ B}
+    {f : E ⟶ E'} (hp' : serreFibrations p') (hf : f ≫ p' = p)
+    (hg : g.hom.IsWeakHomotopyEquivalence) (q n : ℕ) :
+    (complexBasePair (univ : Set B')).twistedHomologyCoefficientMap
+        (serreFiberLocalSystemOnMap univ R (mem_serreFibrations_pullbackFst hp g)
+          (mem_serreFibrations_pullbackFst hp' g)
+          (_root_.TopCat.pullbackMapOfCompEq_comp_pullbackFst g hf) q) n ≫
+        (pullbackFstTwistedHomologyIso hp' R hg q n).hom =
+      (pullbackFstTwistedHomologyIso hp R hg q n).hom ≫
+        LocalCoefficientSystem.twistedHomologyCoefficientMap
+          (serreFiberLocalSystemMapOver hp hp' (ModuleCat.of R R) hf q) n := by
+  rw [pullbackFstTwistedHomologyIso_hom, pullbackFstTwistedHomologyIso_hom,
+    ← TopPair.twistedHomologyCoefficientMap_comp_assoc,
+    serreFiberLocalSystemOnMap_comp_serreFiberLocalSystemOnPullbackFstIso_hom hp R univ g q hp' hf,
+    TopPair.twistedHomologyCoefficientMap_comp_assoc, Category.assoc, Category.assoc,
+    LocalCoefficientSystem.twistedHomologyMap_naturality]
+  congr 1
+  rw [← Category.assoc, ← Category.assoc]
+  congr 1
+  rw [IsIso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq]
+  exact TopPair.twistedHomologyπ_comp_twistedHomologyCoefficientMap _ _ _
 
 end Transfer
 

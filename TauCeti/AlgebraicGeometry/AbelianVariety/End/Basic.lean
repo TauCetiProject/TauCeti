@@ -282,6 +282,20 @@ group law. -/
     mulBy A (m * n) = mulBy A n ≫ mulBy A m := by
   simp [mulBy]
 
+/-- Multiplication by `n ^ r` inherits from multiplication by `n` every property of scheme
+morphisms that holds for identities and is stable under composition, such as surjectivity and
+étaleness. -/
+theorem toSchemeHom_mulBy_pow_mem (P : MorphismProperty Scheme.{u})
+    [P.IsMultiplicative] (A : AbelianVariety K) (n : ℤ)
+    (h : P (Hom.toSchemeHom (mulBy A n))) (r : ℕ) : P (Hom.toSchemeHom (mulBy A (n ^ r))) := by
+  induction r with
+  | zero =>
+    rw [pow_zero, mulBy_one, Hom.toSchemeHom_id]
+    exact P.id_mem _
+  | succ r ih =>
+    rw [pow_succ, mulBy_mul, Hom.toSchemeHom_comp]
+    exact P.comp_mem _ _ h ih
+
 /-- Every homomorphism of abelian varieties commutes with multiplication by `n`. -/
 lemma mulBy_comp (n : ℤ) (f : A ⟶ B) : mulBy A n ≫ f = f ≫ mulBy B n := by
   simp [mulBy_eq_zpow]
@@ -296,10 +310,7 @@ lemma intCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℤ) :
   apply CommGrp.hom_ext
   calc
     _ = (𝟙 A.toOver) ^ n := CommGrp.intCast_hom_hom_hom _ _
-    _ = (Hom.toOverHom (𝟙 A)) ^ n := by rw [Hom.toOverHom_id]
-    _ = Hom.toOverHom (mulBy A n) := by
-      simp only [mulBy_eq_zpow, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom,
-        ← Hom.homMulEquiv_apply, map_zpow, Grp.Hom.hom_hom_zpow]
+    _ = Hom.toOverHom (mulBy A n) := by rw [mulBy_eq_zpow, toOverHom_zpow, Hom.toOverHom_id]
     _ = _ := by rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
 
 open scoped CategoryTheory.MonObj in
@@ -315,7 +326,6 @@ lemma forget₂Grp_map_intCast (A : AbelianVariety K) (n : ℤ) :
 
 /-- The natural number `n` of the endomorphism ring of `A`, regarded as a commutative group object
 of schemes over `K`, is multiplication by `n`. -/
-@[simp high]
 lemma natCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℕ) :
     (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom = (mulBy A n).hom := by
   rw [← Int.cast_natCast, intCast_asHom_eq_mulBy_hom]

@@ -491,15 +491,15 @@ variable {X : Ω → ℝ}
 /-- A random variable with an asymmetric Laplace law has a density. -/
 theorem hasPDF_of_hasLaw_asymmetricLaplaceMeasure
     (hX : HasLaw X (asymmetricLaplaceMeasure m l r) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_asymmetricLaplacePDF m l r).aemeasurable
-    (asymmetricLaplaceMeasure_eq_withDensity m l r ▸ hX)
+  HasLaw.hasPDF (asymmetricLaplaceMeasure_eq_withDensity m l r ▸ hX)
+    (measurable_asymmetricLaplacePDF m l r).aemeasurable
 
 /-- The density of an asymmetric Laplace law is `asymmetricLaplacePDF`. -/
 theorem pdf_eq_asymmetricLaplacePDF_of_hasLaw_asymmetricLaplaceMeasure
     (hX : HasLaw X (asymmetricLaplaceMeasure m l r) P) :
     pdf X P volume =ᵐ[volume] asymmetricLaplacePDF m l r :=
-  pdf_eq_of_hasLaw_withDensity (measurable_asymmetricLaplacePDF m l r).aemeasurable
-    (asymmetricLaplaceMeasure_eq_withDensity m l r ▸ hX)
+  HasLaw.pdf_eq (asymmetricLaplaceMeasure_eq_withDensity m l r ▸ hX)
+    (measurable_asymmetricLaplacePDF m l r).aemeasurable
 
 /-- The Radon–Nikodym derivative of an asymmetric Laplace law against Lebesgue measure is
 `asymmetricLaplacePDF`. -/

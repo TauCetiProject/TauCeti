@@ -19,6 +19,8 @@ import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # The elementary symmetric chart is a homeomorphism
@@ -49,6 +51,11 @@ Both halves are elementary, but neither is formal:
   continuously on it, over any topological semiring.
 * `Sym.continuous_sum_map_mul_esymm_erase`: so does the weighted sum
   `∑_{w ∈ s} f(w) e_k(s ∖ w)`, for a continuous weight `f`, over any topological ring.
+* `Sym.continuous_eval_toMonic`, `Sym.continuous_eval_toMonic_const`: the monic polynomial
+  `∏_{a ∈ s} (X - a)` of a tuple, evaluated at a point, is jointly continuous in the point and the
+  tuple, over any topological ring.
+* `Sym.tendstoLocallyUniformlyOn_eval_toMonic`: along a continuous family of tuples, these values
+  converge locally uniformly as the point converges.
 * `Sym.norm_le_norm_coeffEquiv_ofFn_add_one`: Cauchy's bound on the symmetric power, that
   an ordered tuple is bounded by one more than the norm of its coefficient tuple.
 * `Sym.isProperMap_coeffEquiv_comp_ofFn`: consequently the coefficient map
@@ -56,6 +63,9 @@ Both halves are elementary, but neither is formal:
 * `Sym.coeffHomeomorph`: the **elementary symmetric chart** `Sym K n ≃ₜ (Fin n → K)`.
 * `Sym.continuous_ofEsymm`: the unordered tuple with prescribed elementary symmetric functions
   depends continuously on them.
+* `Sym.continuousOn_comp_of_esymm`, `Sym.tendstoLocallyUniformlyOn_comp_of_esymm`: so a
+  continuous function on `Sym K n` of `n` roots is continuous in, and converges locally uniformly
+  with, their elementary symmetric functions.
 * `Sym.eventually_exists_ofFn_eq_coeffEquiv_symm`: the inverse of `Sym.coeffHomeomorph` read on
   ordered tuples, that nearby coefficient tuples come from ordered tuples close coordinate by
   coordinate; this is continuity of roots with multiplicity, stated for polynomials in
@@ -205,6 +215,48 @@ theorem continuous_sum_map_mul_esymm_erase {R : Type*} [CommRing R] [DecidableEq
   exact continuous_finsetSum _ fun i _ => (continuous_const.mul (continuous_esymm _)).mul
     (continuous_sum_map ((continuous_pow i).mul hf))
 
+/-- The monic polynomial `∏_{a ∈ s} (X - a)` of an unordered tuple `s`, evaluated at `q`, depends
+jointly continuously on `q` and `s`: by Vieta's formulas it is
+`∑ i ≤ n, (-1) ^ (n - i) e_{n - i}(s) q ^ i`. -/
+theorem continuous_eval_toMonic {R : Type*} [CommRing R] [Nontrivial R] [TopologicalSpace R]
+    [IsTopologicalRing R] {n : ℕ} :
+    Continuous fun p : R × Sym R n => (toMonic p.2 : R[X]).eval p.1 := by
+  have h (p : R × Sym R n) : (toMonic p.2 : R[X]).eval p.1 =
+      ∑ i ∈ Finset.range (n + 1), (-1) ^ (n - i) * (p.2 : Multiset R).esymm (n - i) * p.1 ^ i := by
+    rw [eval_eq_sum_range, natDegree_toMonic]
+    exact Finset.sum_congr rfl fun i hi => by
+      rw [coeff_toMonic _ (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))]
+  simp_rw [h]
+  exact continuous_finsetSum _ fun i _ =>
+    (continuous_const.mul ((continuous_esymm _).comp continuous_snd)).mul (continuous_fst.pow i)
+
+/-- For a fixed point `q`, the value `∏_{a ∈ s} (q - a)` of the monic polynomial of an unordered
+tuple `s` depends continuously on `s`. -/
+theorem continuous_eval_toMonic_const {R : Type*} [CommRing R] [Nontrivial R] [TopologicalSpace R]
+    [IsTopologicalRing R] {n : ℕ} (q : R) :
+    Continuous fun s : Sym R n => (toMonic s : R[X]).eval q :=
+  continuous_eval_toMonic.comp (Continuous.prodMk_right q)
+
+/-- Along a continuous family `v` of unordered tuples on an open subset `T` of a locally compact
+space, the functions `z ↦ ∏_{a ∈ v z} (q - a)` converge locally uniformly on `T` to
+`z ↦ ∏_{a ∈ v z} (p₀ - a)` as `q` tends to `p₀`, along any filter finer than `𝓝 p₀`. -/
+theorem tendstoLocallyUniformlyOn_eval_toMonic {R X : Type*} [CommRing R] [Nontrivial R]
+    [UniformSpace R] [IsTopologicalRing R] [TopologicalSpace X] [LocallyCompactSpace X] {n : ℕ}
+    {v : X → Sym R n} {T : Set X} (hT : IsOpen T) (hv : ContinuousOn v T) {p₀ : R}
+    {l : Filter R} (hl : l ≤ 𝓝 p₀) :
+    TendstoLocallyUniformlyOn (fun q z => (toMonic (v z) : R[X]).eval q)
+      (fun z => (toMonic (v z) : R[X]).eval p₀) l T := by
+  refine (tendstoLocallyUniformlyOn_iff_forall_isCompact hT).2 fun L hLT hL u hu => ?_
+  -- Elaborated without an expected type: unifying the composite with the uncurried family
+  -- below is slow.
+  have hH := (continuous_eval_toMonic (R := R) (n := n)).comp_continuousOn
+    (continuousOn_fst.prodMk
+      (hv.comp continuousOn_snd fun p (hp : p ∈ Set.univ ×ˢ L) => hLT hp.2))
+  obtain ⟨N, hN, hNu⟩ := hL.mem_uniformity_of_prod
+    (f := fun q z => (toMonic (v z) : R[X]).eval q) hH (Set.mem_univ p₀) (symm_le_uniformity hu)
+  rw [nhdsWithin_univ] at hN
+  exact mem_of_superset (hl hN) fun q hq z hz => hNu q hq z hz
+
 section Chart
 
 variable {K : Type*} [NormedField K] [IsAlgClosed K] {n : ℕ}
@@ -282,6 +334,12 @@ theorem coeffHomeomorph_symm_apply (f : Fin n → K) :
 
 variable {K n}
 
+/-- The inverse of the elementary symmetric chart is continuous: the roots of a monic polynomial
+depend continuously on its coefficients. -/
+@[continuity, fun_prop]
+theorem continuous_coeffEquiv_symm : Continuous (coeffEquiv K n).symm :=
+  (coeffHomeomorph K n).symm.continuous.congr (coeffHomeomorph_symm_apply K n)
+
 /-- The unordered tuple with prescribed elementary symmetric functions depends continuously on
 them: the roots of a monic polynomial depend continuously on its coefficients. -/
 @[continuity, fun_prop]
@@ -341,6 +399,52 @@ theorem isOpenEmbedding_coeffEquiv_comp_ofFn_map {X : Fin n → Type*}
     IsOpenEmbedding fun x : ∀ i, X i => coeffEquiv K n (Sym.ofFn fun i => f i (x i)) := by
   have hemb := (coeffHomeomorph K n).isOpenEmbedding.comp (Sym.isOpenEmbedding_ofFn_map f hf h)
   simpa [Function.comp_def] using hemb
+
+/-! ### Continuous functions of the roots -/
+
+/-- **A continuous function of the roots depends continuously on the coefficients.** Let `Φ` be a
+function of multisets in `K` that is continuous on `Sym K n`. If `R₀ z` has `n` elements for
+`z ∈ U` and its elementary symmetric functions `e_j(R₀ z)`, `1 ≤ j ≤ n`, are continuous on `U`,
+then so is `z ↦ Φ (R₀ z)`. -/
+theorem continuousOn_comp_of_esymm {X E : Type*} [TopologicalSpace X] [TopologicalSpace E]
+    {Φ : Multiset K → E} (hΦ : Continuous fun s : Sym K n => Φ s) {U : Set X}
+    {R₀ : X → Multiset K} (hcard : ∀ z ∈ U, Multiset.card (R₀ z) = n)
+    (hR₀ : ∀ j ∈ Finset.Icc 1 n, ContinuousOn (fun z => (R₀ z).esymm j) U) :
+    ContinuousOn (fun z => Φ (R₀ z)) U :=
+  ((hΦ.comp continuous_ofEsymm).comp_continuousOn
+    (continuousOn_pi.2 fun i => hR₀ _ (Finset.mem_Icc.2 ⟨by omega, by omega⟩))).congr
+    fun z hz => congrArg Φ (congrArg Subtype.val (ofEsymm_esymm ⟨R₀ z, hcard z hz⟩)).symm
+
+/-- **A continuous function of the roots converges with the coefficients.** Let `Φ` be a function
+of multisets in `K` that is continuous on `Sym K n`, and let `R i z` and `R₀ z` have `n` elements
+for `z ∈ U`, an open subset of a locally compact space. If the elementary symmetric functions
+`e_j(R i z)` converge locally uniformly on `U` to `e_j(R₀ z)`, `1 ≤ j ≤ n`, and these limits are
+continuous on `U`, then `Φ (R i z)` converges locally uniformly on `U` to `Φ (R₀ z)`. -/
+theorem tendstoLocallyUniformlyOn_comp_of_esymm {X E ι : Type*} [TopologicalSpace X]
+    [LocallyCompactSpace X] [UniformSpace E] {l : Filter ι} {Φ : Multiset K → E}
+    (hΦ : Continuous fun s : Sym K n => Φ s) {U : Set X} (hU : IsOpen U)
+    {R : ι → X → Multiset K} {R₀ : X → Multiset K}
+    (hcard : ∀ i, ∀ z ∈ U, Multiset.card (R i z) = n)
+    (hcard₀ : ∀ z ∈ U, Multiset.card (R₀ z) = n)
+    (hR : ∀ j ∈ Finset.Icc 1 n,
+      TendstoLocallyUniformlyOn (fun i z => (R i z).esymm j) (fun z => (R₀ z).esymm j) l U)
+    (hR₀ : ∀ j ∈ Finset.Icc 1 n, ContinuousOn (fun z => (R₀ z).esymm j) U) :
+    TendstoLocallyUniformlyOn (fun i z => Φ (R i z)) (fun z => Φ (R₀ z)) l U := by
+  -- Read both sides through the tuples of elementary symmetric functions.
+  have hΦΨ (s : Multiset K) (hs : Multiset.card s = n) :
+      Φ s = Φ (ofEsymm fun k : Fin n => s.esymm ((k : ℕ) + 1)) :=
+    congrArg Φ (congrArg Subtype.val (ofEsymm_esymm ⟨s, hs⟩)).symm
+  have hβ : TendstoLocallyUniformlyOn (fun i z (k : Fin n) => (R i z).esymm ((k : ℕ) + 1))
+      (fun z k => (R₀ z).esymm ((k : ℕ) + 1)) l U :=
+    TauCeti.tendstoLocallyUniformlyOn_pi fun k => hR _ (Finset.mem_Icc.2 ⟨by omega, by omega⟩)
+  have hγ : ContinuousOn (fun z (k : Fin n) => (R₀ z).esymm ((k : ℕ) + 1)) U :=
+    continuousOn_pi.2 fun k => hR₀ _ (Finset.mem_Icc.2 ⟨by omega, by omega⟩)
+  refine (tendstoLocallyUniformlyOn_iff_forall_isCompact hU).2 fun C hCU hC => ?_
+  exact ((hC.image_of_continuousOn (hγ.mono hCU)).comp_tendstoUniformlyOn
+    (fun _ _ => (hΦ.comp continuous_ofEsymm).continuousAt)
+    ((tendstoLocallyUniformlyOn_iff_forall_isCompact hU).1 hβ C hCU hC)).congr
+      (.of_forall fun i z hz => (hΦΨ _ (hcard i z (hCU hz))).symm) |>.congr_right
+        fun z hz => (hΦΨ _ (hcard₀ z (hCU hz))).symm
 
 end Chart
 

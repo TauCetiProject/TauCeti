@@ -109,7 +109,8 @@ theorem IsUniform.exists_norm_toBesselPotentialSpaceCLM_quantizeUniformCLM_le
   rw [norm_toBesselPotentialSpaceCLM_eq_eLpNorm, norm_toBesselPotentialSpaceCLM_eq_eLpNorm,
     ← ContinuousLinearMap.comp_apply, hab, ContinuousLinearMap.comp_apply, coe_quantizeUniformCLM]
   refine (ENNReal.toReal_mono ?_ (hC _)).trans_eq (by simp [ENNReal.toReal_mul])
-  exact ENNReal.mul_ne_top ENNReal.coe_ne_top (SchwartzMap.memLp _ p volume).eLpNorm_ne_top
+  exact ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (SchwartzMap.memLp _ p (zero_lt_one.trans hp).ne' volume).eLpNorm_ne_top
 
 /-- **The `H^{s,p}` estimate on Schwartz functions, into a lower order.** For a uniform symbol `a`
 of order `m` between complex Hilbert spaces, `1 < p < ∞` and real `s ≤ r - m`,

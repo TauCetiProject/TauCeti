@@ -119,7 +119,8 @@ a surjection `φ : W ↠ A`. -/
 theorem pointNorm_map_le_norm {φ : W σ →ₐ[K] A} (hφ : Function.Surjective φ)
     (x : MaximalSpectrum A) (f : W σ) : pointNorm K x (φ f) ≤ ‖f‖ := by
   -- The pullback of `x` is a classical point of `W` at which `f` has the same absolute value.
-  have hx : (x.asIdeal.comap φ).IsMaximal := Ideal.comap_isMaximal_of_surjective φ hφ
+  have hx : (x.asIdeal.comap (φ : W σ →+* A)).IsMaximal :=
+    Ideal.comap_isMaximal_of_surjective (φ : W σ →+* A) hφ
   rw [← pointNorm_comap φ x hx]
   exact pointNorm_le_norm _ f
 

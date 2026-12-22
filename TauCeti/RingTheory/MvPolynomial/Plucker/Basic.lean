@@ -106,7 +106,7 @@ theorem maximalMinorDiagonalExponent_def (I : Fin d ↪o Fin n) :
 @[simp]
 theorem maximalMinorDiagonalExponent_apply (I : Fin d ↪o Fin n) (r : Fin n) (c : Fin d) :
     maximalMinorDiagonalExponent I (toLex (r, c)) = if I c = r then 1 else 0 := by
-  rw [maximalMinorDiagonalExponent_def, Finsupp.finsetSum_apply,
+  rw [maximalMinorDiagonalExponent_def, sum_apply,
     Fintype.sum_eq_single c fun c' hc' ↦ Finsupp.single_eq_of_ne fun h ↦
       hc' (congrArg (fun x ↦ (ofLex x).2) h).symm]
   by_cases h : I c = r <;> simp [h, toLex.injective.eq_iff]
@@ -223,9 +223,12 @@ theorem range_pluckerEval (n d : ℕ) : (pluckerEval R n d).range = maximalMinor
 /-- The **Plücker ideal**: the ideal of polynomial relations among the `d × d` maximal minors of
 the generic `n × d` matrix over `R`. -/
 noncomputable def pluckerIdeal (n d : ℕ) : Ideal (MvPolynomial (Lex (Fin d ↪o Fin n))ᵒᵈ R) :=
-  RingHom.ker (pluckerEval R n d)
+  RingHom.ker (pluckerEval R n d :
+    MvPolynomial (Lex (Fin d ↪o Fin n))ᵒᵈ R →+* MvPolynomial (Fin n × Fin d) R)
 
-theorem pluckerIdeal_def (n d : ℕ) : pluckerIdeal R n d = RingHom.ker (pluckerEval R n d) := (rfl)
+theorem pluckerIdeal_def (n d : ℕ) :
+    pluckerIdeal R n d = RingHom.ker (pluckerEval R n d :
+      MvPolynomial (Lex (Fin d ↪o Fin n))ᵒᵈ R →+* MvPolynomial (Fin n × Fin d) R) := (rfl)
 
 @[simp]
 theorem mem_pluckerIdeal_iff {f : MvPolynomial (Lex (Fin d ↪o Fin n))ᵒᵈ R} :

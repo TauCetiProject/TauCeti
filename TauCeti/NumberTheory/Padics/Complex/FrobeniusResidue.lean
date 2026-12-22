@@ -52,7 +52,7 @@ theorem map_residue_iterate_frobenius_galoisEquiv {p : ℕ} [Fact p.Prime]
           (PreTilt.map p (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])) w)) =
       WittVector.map (PreTilt.residue 𝓞_ℂ_[p] p) w :=
   WittVector.map_residue_iterate_frobenius_map (fun a ↦ by
-    simpa only [RingEquiv.symm_apply_apply, RingEquiv.coe_toRingHom] using
+    simpa only [RingEquiv.symm_apply_apply, RingHom.coe_coe] using
       galoisEquiv_symm_sub_pow_mem_maximalIdeal hg (galoisEquiv g a)) w
 
 end TauCeti.PadicComplexInt

@@ -9,9 +9,12 @@ public import Mathlib.Analysis.Normed.Algebra.Logarithm
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Normed.Algebra.Ultra
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Algebra.GroupWithZero.MapMul
+import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
 import TauCeti.Analysis.Normed.Algebra.Logarithm.Ultrametric
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.FermatLittle
 
@@ -59,6 +62,9 @@ from `log_p` only through its value at `p`.
   to `K` that vanishes on the roots of unity and is even.
 * `TauCeti.IsIwasawaLog.natCast_mul_eq_of_map_mul`: the branch comparison.
 * `TauCeti.IsIwasawaLog.eq_of_hasIwasawaDecomposition`: uniqueness.
+* `TauCeti.IsIwasawaLog.toContinuousMonoidHom`: the continuous logarithm on the group of units.
+* `TauCeti.IsIwasawaLog.map_of_continuous`: compatibility with continuous field embeddings.
+* `TauCeti.HasIwasawaDecomposition.of_denseRange`: transfer along a dense continuous embedding.
 * `TauCeti.hasIwasawaDecomposition_iff`: the defining property of the decomposition.
 * `TauCeti.norm_zpow_natCast_eq_norm_natCast_zpow_of_norm_pow_mul_zpow_sub_one_lt_one` and
   `TauCeti.mul_natCast_eq_mul_natCast_of_norm_pow_mul_zpow_sub_one_lt_one`:
@@ -82,7 +88,8 @@ public section
 
 noncomputable section
 
-open NormedSpace
+open Filter NormedSpace
+open scoped Topology
 
 namespace TauCeti
 
@@ -144,6 +151,30 @@ theorem localIwasawaLog_zero : localIwasawaLog p K 0 = 0 := by
 
 end Defs
 
+/-- The Iwasawa decomposition passes along a continuous ring map with dense image
+into an ultrametric normed field. -/
+theorem HasIwasawaDecomposition.of_denseRange {p : ℕ} {K E : Type*}
+    [NormedField K] [NormedField E] [IsUltrametricDist E]
+    (hK : HasIwasawaDecomposition p K) (f : K →+* E) (hf : Continuous f)
+    (hd : DenseRange f) : HasIwasawaDecomposition p E := by
+  refine hasIwasawaDecomposition_iff.mpr fun x hx ↦ ?_
+  have h : ContinuousAt (fun y ↦ ‖x / y - 1‖) x :=
+    ((continuousAt_const.div continuousAt_id hx).sub continuousAt_const).norm
+  obtain ⟨y, hy⟩ := hd.mem_nhds (s := {y | ‖x / y - 1‖ < 1})
+    (h.eventually (gt_mem_nhds (by simp [hx])))
+  have hu : ‖x / f y - 1‖ < 1 := hy
+  have hy0 : y ≠ 0 := by
+    rintro rfl
+    simp at hu
+  obtain ⟨N, hN, m, hm⟩ := hasIwasawaDecomposition_iff.mp hK y hy0
+  have hv : ‖f y ^ N * (p : E) ^ (-m) - 1‖ < 1 := by
+    simpa only [map_sub, map_mul, map_pow, map_zpow₀, map_natCast, map_one] using
+      norm_map_lt_one_of_continuousAt_zero (fun z _ _ ↦ norm_pow z _) hf.continuousAt hm
+  refine ⟨N, hN, m, ?_⟩
+  have he : x / f y * f y = x := div_mul_cancel₀ _ ((map_ne_zero_iff f f.injective).mpr hy0)
+  simpa only [← mul_assoc, ← mul_pow, he] using
+    norm_mul_sub_one_lt le_rfl (norm_pow_sub_one_lt_one hu N) hv
+
 section Multiplicative
 
 variable {K : Type*} [NormedField K] {ℓ : K → K}
@@ -186,6 +217,36 @@ theorem map_one (hL : IsIwasawaLog p L) : L 1 = 0 := by
 theorem map_of_norm_sub_one_lt_one (hL : IsIwasawaLog p L) {x : K} (hx : ‖x - 1‖ < 1) :
     L x = log x := by
   simpa using hL.map_one_add hx
+
+/-- Restrict an Iwasawa logarithm to the units as a continuous homomorphism to the additive
+field. -/
+def toContinuousMonoidHom [CompleteSpace K] (hL : IsIwasawaLog p L) :
+    Kˣ →ₜ* Multiplicative K := by
+  let f : Kˣ →* Multiplicative K :=
+    { toFun := fun u ↦ Multiplicative.ofAdd (L (u : K))
+      map_one' := congrArg Multiplicative.ofAdd hL.map_one
+      map_mul' := fun u v ↦ congrArg Multiplicative.ofAdd (hL.map_mul u.ne_zero v.ne_zero) }
+  refine ⟨f, continuous_of_continuousAt_one f ?_⟩
+  rcases NormedField.discreteTopology_or_nontriviallyNormedField K with hK | ⟨hK, rfl⟩
+  · exact continuous_of_discreteTopology.continuousAt
+  let := hK
+  have hlog : ContinuousAt (log : K → K) 1 := (analyticAt_log_one K K).continuousAt
+  have hcoe : ContinuousAt (fun u : Kˣ ↦ (u : K)) 1 := Units.continuous_val.continuousAt
+  have hcomp : ContinuousAt (fun u : Kˣ ↦ log (u : K)) 1 := hlog.comp_of_eq hcoe Units.val_one
+  have hcont : ContinuousAt (fun u : Kˣ ↦ Multiplicative.ofAdd (log (u : K))) 1 :=
+    ContinuousAt.comp' continuous_ofAdd.continuousAt hcomp
+  refine hcont.congr ?_
+  have hball : ∀ᶠ u : Kˣ in 𝓝 (1 : Kˣ), (u : K) ∈ Metric.ball (1 : K) 1 :=
+    hcoe (Metric.ball_mem_nhds _ zero_lt_one)
+  filter_upwards [hball] with u hu
+  exact congrArg Multiplicative.ofAdd
+    (hL.map_of_norm_sub_one_lt_one (by simpa [Metric.mem_ball, dist_eq_norm] using hu)).symm
+
+/-- The bundled logarithm evaluates to the field logarithm on a unit. -/
+@[simp]
+theorem toContinuousMonoidHom_apply [CompleteSpace K] (hL : IsIwasawaLog p L) (u : Kˣ) :
+    hL.toContinuousMonoidHom u = Multiplicative.ofAdd (L (u : K)) :=
+  (rfl)
 
 /-- An Iwasawa logarithm turns powers of nonzero elements into multiples. -/
 theorem map_pow (hL : IsIwasawaLog p L) {x : K} (hx : x ≠ 0) (n : ℕ) : L (x ^ n) = n * L x := by
@@ -256,6 +317,39 @@ theorem eq_of_hasIwasawaDecomposition [CharZero K] (hK : HasIwasawaDecomposition
   have := hL.natCast_mul_eq_of_map_mul hL'.map_mul hL'.map_one_add hx h
   rw [hL'.map_p, mul_zero, add_zero] at this
   exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr hN.ne') this
+
+/-- A continuous field homomorphism intertwines the Iwasawa logarithms if its source is complete,
+has characteristic zero and admits the Iwasawa decomposition. -/
+theorem map_of_continuous [CharZero K] [CompleteSpace K] {E F : Type*} [NormedField E]
+    [FunLike F K E] [RingHomClass F K E] {M : E → E} (hL : IsIwasawaLog p L)
+    (hM : IsIwasawaLog p M) (hK : HasIwasawaDecomposition p K) (f : F)
+    (hf : Continuous f) (x : K) : f (L x) = M (f x) := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [hL.map_zero, _root_.map_zero, hM.map_zero]
+  obtain ⟨N, hN, m, hu⟩ := hasIwasawaDecomposition_iff.mp hK x hx
+  let u := x ^ N * (p : K) ^ (-m)
+  have hu' : ‖f u - 1‖ < 1 := by
+    simpa only [map_sub, _root_.map_one] using
+      norm_map_lt_one_of_continuousAt_zero (fun y _ _ ↦ norm_pow y _) hf.continuousAt hu
+  have hfu : f u = f x ^ N * (p : E) ^ (-m) := by
+    simp only [u, _root_.map_mul, _root_.map_pow, map_zpow₀, map_natCast]
+  have : CharZero E := charZero_of_injective_ringHom (RingHom.injective (f : K →+* E))
+  have hlog : f (log u) = log (f u) := by
+    rcases eq_or_ne u 1 with h | h
+    · simp only [h, _root_.map_one, log_one, _root_.map_zero]
+    let : NontriviallyNormedField K := .ofNormNeOne ⟨u - 1, sub_ne_zero.mpr h, hu.ne⟩
+    exact map_log_of_summable f hf (logSeries_summable_of_norm_lt_one K K hu)
+  have hsource : (N : K) * L x = log u := by
+    simpa only [hL.map_p, mul_zero, sub_zero, u] using
+      natCast_mul_sub_eq_log hL.map_mul hL.map_one_add hx hu
+  have htarget : (N : E) * M (f x) = log (f u) := by
+    have hv : ‖f x ^ N * (p : E) ^ (-m) - 1‖ < 1 := by rwa [← hfu]
+    simpa only [hM.map_p, mul_zero, sub_zero, hfu] using
+      natCast_mul_sub_eq_log hM.map_mul hM.map_one_add ((map_ne_zero f).mpr hx) hv
+  apply mul_left_cancel₀ (Nat.cast_ne_zero.mpr hN.ne' : (N : E) ≠ 0)
+  calc
+    (N : E) * f (L x) = f ((N : K) * L x) := by rw [_root_.map_mul, map_natCast]
+    _ = (N : E) * M (f x) := by rw [hsource, hlog, htarget]
 
 end IsIwasawaLog
 

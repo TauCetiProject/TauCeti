@@ -177,8 +177,7 @@ theorem separates_of_subsingleton_deRhamCohomology_one [PreconnectedSpace M]
       A ∪ B = (range f)ᶜ ∧ b '' (univ ×ˢ Ioi 0) ⊆ A ∧ b '' (univ ×ˢ Iio 0) ⊆ B ∧
       closure A = A ∪ range f ∧ closure B = B ∪ range f := by
   have : Nonempty N := ⟨a⟩
-  exact h.components_of_not_isPreconnected_compl hclosed a
-    (h.not_isPreconnected_compl_range hH hclosed)
+  exact h.components_of_not_isPreconnected_compl a (h.not_isPreconnected_compl_range hH hclosed)
 
 end IsBicollar
 

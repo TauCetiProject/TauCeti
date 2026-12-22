@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.LastMinimum
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 
 /-!
 # Successive minima of Hermitian trace lattices
