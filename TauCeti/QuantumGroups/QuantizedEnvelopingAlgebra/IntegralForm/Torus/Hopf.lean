@@ -90,8 +90,8 @@ theorem compatibleSMul_of_isFractionRing : TensorProduct.CompatibleSMul ℤ[T;T�
 
 variable (K) in
 /-- **The toral part `U_A^0` of Lusztig's integral form is a Hopf algebra over `A = ℤ[v, v⁻¹]`**,
-with the operations of `U_v`. For every commutative `A`-algebra `R`, the base change
-`R ⊗[A] U_A^0` is then a Hopf algebra over `R`. -/
+with the operations of `U_v`, when `K` is a field of fractions of `A`. For every
+commutative `A`-algebra `R`, the base change `R ⊗[A] U_A^0` is then a Hopf algebra over `R`. -/
 noncomputable instance instHopfAlgebraIntegralFormTorus :
     HopfAlgebra ℤ[T;T⁻¹] (integralFormTorus D K) :=
   have := compatibleSMul_of_isFractionRing D K
@@ -131,16 +131,16 @@ which rewrite the operations on every element. -/
       ⟨_, k_mem_integralFormTorus D y⟩ ⊗ₜ ⟨_, k_mem_integralFormTorus D y⟩ := by
   have := compatibleSMul_of_isFractionRing D K
   apply Subalgebra.tensorSquareMap_injective (K := K) (integralFormTorus D K)
-  rw [tensorSquareMap_comul_integralFormTorus, Subalgebra.tensorSquareMap_tmul]
-  exact comulAlgHom_k _ _ y
+  rw [tensorSquareMap_comul_integralFormTorus, Subalgebra.tensorSquareMap_tmul,
+    bialgebra_comul, AlgHom.toLinearMap_apply, comulAlgHom_k]
 
 /-- The counit of `U_A^0`, with values in `A = ℤ[v, v⁻¹]`, sends `K_y` to `1`. -/
 @[simp high] theorem counit_integralFormTorus_k (y : Y) :
     Coalgebra.counit (R := ℤ[T;T⁻¹])
       (⟨_, k_mem_integralFormTorus D y⟩ : integralFormTorus D K) = 1 := by
   apply FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K
-  rw [algebraMap_counit_integralFormTorus, map_one]
-  exact counitAlgHom_k _ _ y
+  rw [algebraMap_counit_integralFormTorus, map_one, bialgebra_counit, AlgHom.toLinearMap_apply,
+    counitAlgHom_k]
 
 /-- `S(K_y) = K_(-y)` in `U_A^0`. -/
 @[simp high] theorem antipode_integralFormTorus_k (y : Y) :
@@ -164,9 +164,9 @@ theorem comul_integralFormTorus_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
             ⟨_, toralBinomial_mem_integralFormTorus D y 0 (m - a)⟩ : integralFormTorus D K)) := by
   have := compatibleSMul_of_isFractionRing D K
   apply Subalgebra.tensorSquareMap_injective (K := K) (integralFormTorus D K)
-  rw [tensorSquareMap_comul_integralFormTorus]
-  refine (comulAlgHom_toralBinomial _ _ (fun s _ =>
-    zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter K) s) y c).trans ?_
+  rw [tensorSquareMap_comul_integralFormTorus, bialgebra_comul, AlgHom.toLinearMap_apply,
+    comulAlgHom_toralBinomial _ _ (fun s _ =>
+      zpow_sub_zpow_neg_ne_zero (isGenericQuantumParameter_laurentParameter K) s) y c]
   simp only [map_sum, map_smul, Subalgebra.tensorSquareMap_tmul, Subalgebra.coe_mul,
     ← algebraMap_T_eq_laurentParameter_zpow, algebraMap_smul]
 
@@ -176,9 +176,9 @@ theorem comul_integralFormTorus_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
         (⟨_, toralBinomial_mem_integralFormTorus D y c m⟩ : integralFormTorus D K) =
       signedLaurentQuantumBinomial c m := by
   apply FaithfulSMul.algebraMap_injective ℤ[T;T⁻¹] K
-  rw [algebraMap_counit_integralFormTorus]
-  exact counitAlgHom_toralBinomial_laurentParameter y c
-    (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K) m)
+  rw [algebraMap_counit_integralFormTorus, bialgebra_counit, AlgHom.toLinearMap_apply,
+    counitAlgHom_toralBinomial_laurentParameter y c
+      (quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter K) m)]
 
 /-- `S([K_y; c choose m]) = [K_(-y); c choose m]` in `U_A^0`. -/
 @[simp high] theorem antipode_integralFormTorus_toralBinomial (y : Y) (c : ℤ) (m : ℕ) :
