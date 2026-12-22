@@ -91,6 +91,38 @@ theorem realLinePoint_apply (α : Matrix q p (InfiniteAdeleRing E))
             ((W.realScale w : ℂ)⁻¹ • α.map (Φ.infiniteAdeleToComplex w)) *
             A.infiniteSplitting.lCoord.map (Φ.infiniteAdeleToComplex w))) i j := (rfl)
 
+/-- The point at which a slice followed by a zero term reads a polynomial vector, for frames
+`L ⊗ L'`, `K ⊗ K'`, `I ⊗ I'` of the slice and core frame `J ⊗ J'` of the zero term: at the infinite
+place `w` it is the matrix `I_w (J_w u_w J'_wᵀ) I'_wᵀ - (L_w Z_w L'_wᵀ + K_w Z_w K'_wᵀ)`, with the
+matrix `Z` in the real coordinates at `w`. -/
+private theorem realMatrix_kronecker_mulVec_sub_add_apply {a a' b b' c c' d d' : Type*} [Fintype b]
+    [Fintype b'] [Fintype c] [Fintype c'] [Fintype d] [Fintype d']
+    (I : Matrix a b (InfiniteAdeleRing E)) (I' : Matrix a' b' (InfiniteAdeleRing E))
+    (J : Matrix b c (InfiniteAdeleRing E)) (J' : Matrix b' c' (InfiniteAdeleRing E))
+    (L K : Matrix a d (InfiniteAdeleRing E)) (L' K' : Matrix a' d' (InfiniteAdeleRing E))
+    (Z : Matrix d d' (InfiniteAdeleRing E)) (u : InfinitePlace E × c × c' → ℂ)
+    (w : InfinitePlace E) (i : a) (j : a') :
+    (Φ.realMatrix (I ⊗ₖ I') *ᵥ (Φ.realMatrix (J ⊗ₖ J') *ᵥ u) -
+        (Φ.realMatrix (L ⊗ₖ L') *ᵥ W.realCoord.symm (vec Zᵀ) +
+          Φ.realMatrix (K ⊗ₖ K') *ᵥ W.realCoord.symm (vec Zᵀ))) (w, i, j) =
+      (I.map (Φ.infiniteAdeleToComplex w) * (J.map (Φ.infiniteAdeleToComplex w) *
+            of (fun i j ↦ u (w, i, j)) * J'ᵀ.map (Φ.infiniteAdeleToComplex w)) *
+          I'ᵀ.map (Φ.infiniteAdeleToComplex w) -
+        (L.map (Φ.infiniteAdeleToComplex w) *
+            ((W.realScale w : ℂ)⁻¹ • Z.map (Φ.infiniteAdeleToComplex w)) *
+            L'ᵀ.map (Φ.infiniteAdeleToComplex w) +
+          K.map (Φ.infiniteAdeleToComplex w) *
+            ((W.realScale w : ℂ)⁻¹ • Z.map (Φ.infiniteAdeleToComplex w)) *
+            K'ᵀ.map (Φ.infiniteAdeleToComplex w))) i j := by
+  rw [← transpose_transpose I', ← transpose_transpose J', ← transpose_transpose L',
+    ← transpose_transpose K', Pi.sub_apply, Pi.add_apply,
+    CMType.realMatrix_kronecker_transpose_mulVec_apply,
+    CMType.realMatrix_kronecker_transpose_mulVec_apply,
+    CMType.realMatrix_kronecker_transpose_mulVec_apply,
+    CMType.of_realMatrix_kronecker_transpose_mulVec]
+  simp only [of_realCoord_symm_vec_transpose, transpose_transpose, Matrix.sub_apply,
+    Matrix.add_apply]
+
 variable (hA : IsBaseAdapted S' S A) (hX : IsBaseAdapted T' T X)
 
 /-- **The real term along the line on positive polynomial vectors.** Let `P` be a polynomial in the
@@ -112,35 +144,17 @@ theorem realLineTerm_polyVector_apply
   rw [realLineTerm_def, IsAdapted.realSliceZeroTerm_polyVector_apply W h₄ h₇ _ _ _ _ _ _ _ hP]
   congr 1
   ext ⟨w, i, j⟩
-  have hL : (((A.homSource T').adelicFramesAt 1 (T'.homScaling p)).1.submatrix id
-      (Sum.inl ∘ Sum.inl)) = (1 : Matrix m' m' _) ⊗ₖ A.infiniteSplitting.kCoordᵀ := by
-    ext ⟨_, _⟩ ⟨_, _⟩
-    simp [adelicFramesAt_homSource_one_homScaling]
-  have hK : (((A.homSource T').adelicFramesAt 1 (T'.homScaling p)).1.submatrix id
-      (Sum.inl ∘ Sum.inr)) = (diagonal fun i ↦ ((t' i : ℤ) : InfiniteAdeleRing E)) ⊗ₖ
-        A.infiniteSplitting.lCoordᵀ := by
-    ext ⟨_, _⟩ ⟨_, _⟩
-    simp [adelicFramesAt_homSource_one_homScaling]
-  have hI : (((A.homSource T').adelicFramesAt 1 (T'.homScaling p)).1.submatrix id
-      Sum.inr) = (1 : Matrix m' m' _) ⊗ₖ A.infiniteSplitting.ιCoordᵀ := by
-    ext ⟨_, _⟩ ⟨_, _⟩
-    simp [adelicFramesAt_homSource_one_homScaling]
-  have hI' : (((X.homTarget S).adelicFramesAt 1 (S.homTargetScaling q)).1.submatrix id
-      Sum.inr) = X.infiniteSplitting.ι ⊗ₖ (1 : Matrix n n (InfiniteAdeleRing E))ᵀ := by
-    ext ⟨_, _⟩ ⟨_, _⟩
-    simp [adelicFramesAt_homTarget_one_homTargetScaling]
   have hl := congrArg (·.map (Φ.infiniteAdeleToComplex w)) hX.diagonal_mul_infiniteSplitting_k
   simp only [Matrix.map_mul] at hl
   rw [realLinePoint_apply, CMType.realMatrixL, CMType.realMatrixK, CMType.realMatrixI,
-    CMType.realMatrixI, hL, hK, hI, hI']
-  simp only [Pi.sub_apply, Pi.add_apply]
-  rw [CMType.realMatrix_kronecker_transpose_mulVec_apply,
-    CMType.realMatrix_kronecker_transpose_mulVec_apply,
-    CMType.realMatrix_kronecker_transpose_mulVec_apply,
-    CMType.of_realMatrix_kronecker_transpose_mulVec]
-  simp only [of_realCoord_symm_vec_transpose, Matrix.map_mul,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul, Matrix.mul_one, Matrix.sub_apply,
-    Matrix.add_apply, ← hl, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+    CMType.realMatrixI, adelicFramesAt_homSource_one_homScaling_fst_submatrix_inl_inl,
+    adelicFramesAt_homSource_one_homScaling_fst_submatrix_inl_inr,
+    adelicFramesAt_homSource_one_homScaling_fst_submatrix_inr,
+    adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inr,
+    realMatrix_kronecker_mulVec_sub_add_apply]
+  simp only [transpose_transpose, transpose_one, Matrix.map_mul,
+    Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul, Matrix.mul_one, ← hl,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
 
 /-- **The real dual term along the line on positive polynomial vectors.** Let `P` be a polynomial
 in the variables of positive sign. The value of `λ^ℝ₋(α) v_P` at `u` is the value of `v_P` at
@@ -161,36 +175,18 @@ theorem realDualLineTerm_polyVector_apply
   rw [realDualLineTerm_def, IsAdapted.realSliceZeroTerm_polyVector_apply W h₄ h₇ _ _ _ _ _ _ _ hP]
   congr 1
   ext ⟨w, i, j⟩
-  have hL : (((X.homTarget S').adelicFramesAt 1 (S'.homTargetScaling q)).1.submatrix id
-      (Sum.inl ∘ Sum.inl)) = X.infiniteSplitting.l ⊗ₖ (1 : Matrix n' n' _)ᵀ := by
-    ext ⟨_, _⟩ ⟨_, _⟩
-    simp [adelicFramesAt_homTarget_one_homTargetScaling]
-  have hK : (((X.homTarget S').adelicFramesAt 1 (S'.homTargetScaling q)).1.submatrix id
-      (Sum.inl ∘ Sum.inr)) = X.infiniteSplitting.k ⊗ₖ
-        (diagonal fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E))ᵀ := by
-    ext ⟨_, _⟩ ⟨_, _⟩
-    simp [adelicFramesAt_homTarget_one_homTargetScaling]
-  have hI : (((X.homTarget S').adelicFramesAt 1 (S'.homTargetScaling q)).1.submatrix id
-      Sum.inr) = X.infiniteSplitting.ι ⊗ₖ (1 : Matrix n' n' _)ᵀ := by
-    ext ⟨_, _⟩ ⟨_, _⟩
-    simp [adelicFramesAt_homTarget_one_homTargetScaling]
-  have hI' : (((A.homSource T).adelicFramesAt 1 (T.homScaling p)).1.submatrix id
-      Sum.inr) = (1 : Matrix m m (InfiniteAdeleRing E)) ⊗ₖ A.infiniteSplitting.ιCoordᵀ := by
-    ext ⟨_, _⟩ ⟨_, _⟩
-    simp [adelicFramesAt_homSource_one_homScaling]
   have hk := congrArg (·.map (Φ.infiniteAdeleToComplex w)) hA.infiniteSplitting_lCoord_mul_diagonal
   simp only [Matrix.map_mul] at hk
   rw [realLinePoint_apply, CMType.realMatrixL, CMType.realMatrixK, CMType.realMatrixI,
-    CMType.realMatrixI, hL, hK, hI, hI', ← hk]
-  simp only [Pi.sub_apply, Pi.add_apply]
-  rw [CMType.realMatrix_kronecker_transpose_mulVec_apply,
-    CMType.realMatrix_kronecker_transpose_mulVec_apply,
-    CMType.realMatrix_kronecker_transpose_mulVec_apply,
-    CMType.of_realMatrix_kronecker_transpose_mulVec]
-  simp only [of_realCoord_symm_vec_transpose, Matrix.map_mul,
-    Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul, Matrix.mul_one, Matrix.sub_apply,
-    Matrix.add_apply, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
-  ring
+    CMType.realMatrixI, adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inl_inl,
+    adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inl_inr,
+    adelicFramesAt_homTarget_one_homTargetScaling_fst_submatrix_inr,
+    adelicFramesAt_homSource_one_homScaling_fst_submatrix_inr,
+    realMatrix_kronecker_mulVec_sub_add_apply]
+  simp only [transpose_transpose, transpose_one, diagonal_transpose, Matrix.map_mul,
+    Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mul, Matrix.mul_one, ← hk,
+    Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
+  rw [add_comm]
 
 end IsotropicSplitting
 
