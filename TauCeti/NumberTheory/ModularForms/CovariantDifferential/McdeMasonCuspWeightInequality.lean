@@ -12,7 +12,9 @@ public import TauCeti.NumberTheory.Modular.Abelianization
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.NormalizedJet
 public import TauCeti.NumberTheory.ModularForms.Derivative.IndicialRecurrence
 public import TauCeti.NumberTheory.ModularForms.QExpansion.SeriesDerivative
+public import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # A Mason-type cusp-weight inequality for the modular Wronskian
@@ -31,7 +33,7 @@ The proof derives every ingredient from `ρ`, `F` and the expansions:
 * Each Serre step `∂_w = D - (w / 12) E₂` keeps the shape of a row expansion: the new
   coefficients are `(n + rᵢ) aᵢ(n)` minus `w / 12` times the Cauchy product with the `q`-series of
   `E₂`, i.e. the formal Serre step `TauCeti.FormalSerre.serreStep`
-  (`TauCeti.ModularForm.MCDE.serreDerivative_shiftFactor_mul_tsum`). So every entry of the
+  (`TauCeti.ModularForm.MCDE.serreDerivative_qParam_mul_tsum`). So every entry of the
   Serre jet matrix has the cusp shift of its row
   (`TauCeti.ModularForm.MCDE.SemisimpleCuspExpansion.serreJets`).
 * The Leibniz formula turns the jet expansions into `W = exp (2πi (∑ rᵢ) τ) · ∑ cₙ qⁿ`, without
@@ -81,19 +83,9 @@ namespace TauCeti
 namespace ModularForm
 namespace MCDE
 
-/-- The fractional cusp factor `exp (2 π i r τ)` belonging to a real shift `r`. -/
-noncomputable def shiftFactor (r : ℝ) (τ : ℍ) : ℂ :=
-  Complex.exp (2 * Real.pi * Complex.I * (r : ℂ) * (τ : ℂ))
-
-/-- For a nonnegative shift, the cusp factor has norm at most one on `ℍ`. -/
-theorem norm_shiftFactor_le_one {r : ℝ} (hr : 0 ≤ r) (τ : ℍ) : ‖shiftFactor r τ‖ ≤ 1 := by
-  rw [shiftFactor, Complex.norm_exp, Real.exp_le_one_iff]
-  have : 0 ≤ 2 * Real.pi * r * τ.im := by have := τ.im_pos.le; positivity
-  simpa using this
-
-/-- A square matrix of functions on `ℍ` whose row `i` is `exp (2πi rᵢ τ)` times power series in
-`q` that converge normally on `ℍ`. The indices are natural numbers, so negative powers of `q` are
-excluded by construction. -/
+/-- A square matrix of functions on `ℍ` whose row `i` is `exp (2πi rᵢ τ) = qParam 1 (rᵢ τ)` times
+power series in `q` that converge normally on `ℍ`. The indices are natural numbers, so negative
+powers of `q` are excluded by construction. -/
 structure ShiftedCuspMatrix (s : ℕ) where
   /-- The entries. -/
   entry : Matrix (Fin s) (Fin s) (ℍ → ℂ)
@@ -104,69 +96,28 @@ structure ShiftedCuspMatrix (s : ℕ) where
   coeff : Matrix (Fin s) (Fin s) (ℕ → ℂ)
   summable_norm : ∀ i j (τ : ℍ), Summable (fun n ↦ ‖coeff i j n * qParam 1 τ ^ n‖)
   expansion : ∀ i j (τ : ℍ), entry i j τ =
-    shiftFactor (shift i) τ * ∑' n, coeff i j n * qParam 1 τ ^ n
+    qParam 1 (shift i * τ) * ∑' n, coeff i j n * qParam 1 τ ^ n
 
 variable {s : ℕ}
 
-private theorem hasSum_coeff_finset_prod {ι : Type*}
-    (u : Finset ι) (f : ι → PowerSeries ℂ) (z : ℂ)
-    (hf : ∀ i ∈ u, Summable (fun n ↦ ‖PowerSeries.coeff n (f i) * z ^ n‖)) :
-    Summable (fun n ↦ ‖PowerSeries.coeff n (∏ i ∈ u, f i) * z ^ n‖) ∧
-      HasSum (fun n ↦ PowerSeries.coeff n (∏ i ∈ u, f i) * z ^ n)
-        (∏ i ∈ u, ∑' n, PowerSeries.coeff n (f i) * z ^ n) := by
+/-- Finite products of series whose terms at `z` are absolutely summable have absolutely summable
+terms at `z`, and evaluate to the product of the values. -/
+private theorem summable_norm_coeff_prod_smul_pow {ι : Type*} (u : Finset ι)
+    (f : ι → PowerSeries ℂ) (z : ℂ)
+    (hf : ∀ i ∈ u, Summable fun n ↦ ‖PowerSeries.coeff n (f i) • z ^ n‖) :
+    (Summable fun n ↦ ‖PowerSeries.coeff n (∏ i ∈ u, f i) • z ^ n‖) ∧
+      (∏ i ∈ u, f i).evalAt z = ∏ i ∈ u, (f i).evalAt z := by
   classical
   induction u using Finset.induction_on with
   | empty =>
-      have hterm (n : ℕ) :
-          PowerSeries.coeff n (1 : PowerSeries ℂ) * z ^ n =
-            if n = 0 then 1 else 0 := by
-        split_ifs with hn
-        · subst n; simp
-        · simp [PowerSeries.coeff_one, hn]
-      have hnorm (n : ℕ) :
-          ‖PowerSeries.coeff n (1 : PowerSeries ℂ) * z ^ n‖ =
-            if n = 0 then (1 : ℝ) else 0 := by
-        rw [hterm]
-        split_ifs <;> simp
-      have hs : Summable
-          (fun n ↦ ‖PowerSeries.coeff n (1 : PowerSeries ℂ) * z ^ n‖) :=
-        (hasSum_ite_eq 0 (1 : ℝ)).summable.congr (fun n ↦ (hnorm n).symm)
-      constructor
-      · simpa using hs
-      · apply hs.of_norm.hasSum_iff.mpr
-        rw [tsum_congr hterm]
-        exact (hasSum_ite_eq 0 (1 : ℂ)).tsum_eq
+      exact ⟨by simpa using PowerSeries.summable_norm_coeff_coe_smul_pow (1 : Polynomial ℂ) z,
+        by simp [PowerSeries.evalAt_one]⟩
   | @insert i u hi ih =>
-      have hai := hf i (Finset.mem_insert_self i u)
-      have hrest := ih (fun j hj ↦ hf j (Finset.mem_insert_of_mem hj))
-      let a : ℕ → ℂ := fun n ↦ PowerSeries.coeff n (f i) * z ^ n
-      let b : ℕ → ℂ := fun n ↦ PowerSeries.coeff n (∏ j ∈ u, f j) * z ^ n
-      let c : ℕ → ℂ := fun n ↦ ∑ pq ∈ Finset.antidiagonal n, a pq.1 * b pq.2
-      have hcNorm : Summable (fun n ↦ ‖c n‖) :=
-        summable_norm_sum_mul_antidiagonal_of_summable_norm hai hrest.1
-      have hcSum : HasSum c ((∑' n, a n) * ∑' n, b n) := by
-        have heq := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hai hrest.1
-        rw [heq]
-        exact hcNorm.of_norm.hasSum
-      have hterm (n : ℕ) :
-          PowerSeries.coeff n (f i * ∏ j ∈ u, f j) * z ^ n = c n := by
-        rw [PowerSeries.coeff_mul, Finset.sum_mul]
-        apply Finset.sum_congr rfl
-        intro pq hpq
-        have hpq' : pq.1 + pq.2 = n := Finset.mem_antidiagonal.mp hpq
-        rw [← hpq', pow_add]
-        simp only [a, b]
-        ring
+      obtain ⟨hs, he⟩ := ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)
+      have hfi := hf i (Finset.mem_insert_self i u)
       rw [Finset.prod_insert hi, Finset.prod_insert hi]
-      have htarget : Summable
-          (fun n ↦ PowerSeries.coeff n (f i * ∏ j ∈ u, f j) * z ^ n) :=
-        hcNorm.of_norm.congr (fun n ↦ (hterm n).symm)
-      refine ⟨hcNorm.congr (fun n ↦ congrArg norm (hterm n).symm), ?_⟩
-      have hbEq : (∑' n, b n) = ∏ j ∈ u, ∑' n, PowerSeries.coeff n (f j) * z ^ n :=
-        hrest.2.tsum_eq
-      rw [hbEq] at hcSum
-      apply htarget.hasSum_iff.mpr
-      rw [tsum_congr hterm, hcSum.tsum_eq]
+      exact ⟨PowerSeries.summable_norm_coeff_mul_smul_pow hfi hs,
+        by rw [PowerSeries.evalAt_mul_of_summable_norm hfi hs, he]⟩
 
 theorem ShiftedCuspMatrix.summable (E : ShiftedCuspMatrix s) (i j) (τ : ℍ) :
     Summable (fun n ↦ E.coeff i j n * qParam 1 τ ^ n) :=
@@ -177,6 +128,11 @@ noncomputable def ShiftedCuspMatrix.coreSeries (E : ShiftedCuspMatrix s) :
     Matrix (Fin s) (Fin s) (PowerSeries ℂ) :=
   fun i j ↦ PowerSeries.mk (E.coeff i j)
 
+/-- The terms of each unshifted entry series are absolutely summable at every `q`. -/
+theorem ShiftedCuspMatrix.summable_norm_coreSeries (E : ShiftedCuspMatrix s) (i j) (τ : ℍ) :
+    Summable fun n ↦ ‖PowerSeries.coeff n (E.coreSeries i j) • qParam 1 τ ^ n‖ := by
+  simpa [ShiftedCuspMatrix.coreSeries] using E.summable_norm i j τ
+
 /-- The single ordinary power series obtained by taking the determinant formally. -/
 noncomputable def ShiftedCuspMatrix.determinantSeries (E : ShiftedCuspMatrix s) :
     PowerSeries ℂ :=
@@ -185,84 +141,61 @@ noncomputable def ShiftedCuspMatrix.determinantSeries (E : ShiftedCuspMatrix s) 
 /-- The matrix obtained by evaluating the unshifted power series of the entries. -/
 noncomputable def ShiftedCuspMatrix.coreValue (E : ShiftedCuspMatrix s) (τ : ℍ) :
     Matrix (Fin s) (Fin s) ℂ :=
-  fun i j ↦ ∑' n, E.coeff i j n * qParam 1 τ ^ n
+  fun i j ↦ (E.coreSeries i j).evalAt (qParam 1 τ)
+
+/-- Each entry is its shift factor times the value of its unshifted series. -/
+theorem ShiftedCuspMatrix.entry_eq (E : ShiftedCuspMatrix s) (i j) (τ : ℍ) :
+    E.entry i j τ = qParam 1 (E.shift i * τ) * E.coreValue τ i j := by
+  simp [E.expansion, ShiftedCuspMatrix.coreValue, ShiftedCuspMatrix.coreSeries,
+    PowerSeries.evalAt_def]
 
 private theorem ShiftedCuspMatrix.determinantSeries_converges
     (E : ShiftedCuspMatrix s) (τ : ℍ) :
-    Summable (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n‖) ∧
-      HasSum (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n)
-        (Matrix.det (E.coreValue τ)) := by
-  let p : Equiv.Perm (Fin s) → PowerSeries ℂ := fun σ ↦
-    ∏ i, E.coreSeries (σ i) i
-  let sgn : Equiv.Perm (Fin s) → ℂ := fun σ ↦
-    (((Equiv.Perm.sign σ : ℤˣ) : ℤ) : ℂ)
-  have hpData (σ : Equiv.Perm (Fin s)) := hasSum_coeff_finset_prod Finset.univ
-    (fun i ↦ E.coreSeries (σ i) i) (qParam 1 τ)
-    (fun i _ ↦ by simpa [ShiftedCuspMatrix.coreSeries] using E.summable_norm (σ i) i τ)
-  have hp (σ : Equiv.Perm (Fin s)) :
-      HasSum (fun n ↦ PowerSeries.coeff n (p σ) * qParam 1 τ ^ n)
-        (∏ i, E.coreValue τ (σ i) i) := by
-    simpa [p, ShiftedCuspMatrix.coreSeries, ShiftedCuspMatrix.coreValue] using (hpData σ).2
-  have hpNorm (σ : Equiv.Perm (Fin s)) :
-      Summable (fun n ↦ ‖PowerSeries.coeff n (p σ) * qParam 1 τ ^ n‖) := by
-    simpa [p, ShiftedCuspMatrix.coreSeries] using (hpData σ).1
-  have hall : HasSum
-      (fun n ↦ ∑ σ : Equiv.Perm (Fin s),
-        sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n)
-      (∑ σ : Equiv.Perm (Fin s), sgn σ * ∏ i, E.coreValue τ (σ i) i) := by
-    exact hasSum_sum fun σ _ ↦ by
-      simpa [mul_assoc] using (hp σ).mul_left (sgn σ)
-  have hterm (n : ℕ) :
-      PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n =
-        ∑ σ : Equiv.Perm (Fin s),
-          sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n := by
+    (Summable fun n ↦ ‖PowerSeries.coeff n E.determinantSeries • qParam 1 τ ^ n‖) ∧
+      E.determinantSeries.evalAt (qParam 1 τ) = Matrix.det (E.coreValue τ) := by
+  set q := qParam 1 τ
+  let g : Equiv.Perm (Fin s) → PowerSeries ℂ := fun σ ↦
+    ((Equiv.Perm.sign σ : ℤ) : PowerSeries ℂ) * ∏ i, E.coreSeries (σ i) i
+  have hp (σ : Equiv.Perm (Fin s)) := summable_norm_coeff_prod_smul_pow Finset.univ
+    (fun i ↦ E.coreSeries (σ i) i) q (fun i _ ↦ E.summable_norm_coreSeries (σ i) i τ)
+  have hsgn (σ : Equiv.Perm (Fin s)) : Summable fun n ↦
+      ‖PowerSeries.coeff n ((Equiv.Perm.sign σ : ℤ) : PowerSeries ℂ) • q ^ n‖ := by
+    have hk : (((Equiv.Perm.sign σ : ℤ) : Polynomial ℂ) : PowerSeries ℂ) =
+        ((Equiv.Perm.sign σ : ℤ) : PowerSeries ℂ) :=
+      map_intCast (Polynomial.coeToPowerSeries.ringHom (R := ℂ)) _
+    have h := PowerSeries.summable_norm_coeff_coe_smul_pow
+      ((Equiv.Perm.sign σ : ℤ) : Polynomial ℂ) q
+    rwa [hk] at h
+  have hg (σ : Equiv.Perm (Fin s)) : Summable fun n ↦ ‖PowerSeries.coeff n (g σ) • q ^ n‖ :=
+    PowerSeries.summable_norm_coeff_mul_smul_pow (hsgn σ) (hp σ).1
+  have hdet : E.determinantSeries = ∑ σ, g σ := by
     rw [ShiftedCuspMatrix.determinantSeries, Matrix.det_apply']
-    simp only [map_sum, PowerSeries.coeff_intCast_mul, p, sgn]
-    rw [Finset.sum_mul]
-  have hsignedNorm (σ : Equiv.Perm (Fin s)) : Summable (fun n ↦
-      ‖sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n‖) := by
-    simpa [norm_mul, mul_assoc] using (hpNorm σ).mul_left ‖sgn σ‖
-  have hmajor : Summable (fun n ↦ ∑ σ : Equiv.Perm (Fin s),
-      ‖sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n‖) :=
-    summable_sum fun σ _ ↦ hsignedNorm σ
-  have hallNorm : Summable (fun n ↦ ‖∑ σ : Equiv.Perm (Fin s),
-      sgn σ * PowerSeries.coeff n (p σ) * qParam 1 τ ^ n‖) :=
-    hmajor.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ norm_sum_le _ _)
-  have htargetNorm : Summable
-      (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n‖) :=
-    hallNorm.congr (fun n ↦ congrArg norm (hterm n).symm)
-  have htarget : Summable
-      (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n) :=
-    htargetNorm.of_norm
-  refine ⟨htargetNorm, htarget.hasSum_iff.mpr ?_⟩
-  rw [tsum_congr hterm]
-  simpa [sgn, Matrix.det_apply'] using hall.tsum_eq
+  refine ⟨?_, ?_⟩
+  · rw [hdet]
+    refine (summable_sum (s := Finset.univ) fun σ _ ↦ hg σ).of_nonneg_of_le
+      (fun _ ↦ norm_nonneg _) fun n ↦ ?_
+    rw [map_sum, Finset.sum_smul]
+    exact norm_sum_le _ _
+  · rw [hdet, PowerSeries.evalAt_sum_of_summable_norm _ fun σ _ ↦ hg σ, Matrix.det_apply']
+    refine Finset.sum_congr rfl fun σ _ ↦ ?_
+    rw [PowerSeries.evalAt_mul_of_summable_norm (hsgn σ) (hp σ).1, (hp σ).2,
+      ← map_intCast (PowerSeries.C (R := ℂ)), PowerSeries.evalAt_C]
+    rfl
 
 /-- The formal determinant series is normally convergent at every point of `ℍ`. -/
 theorem ShiftedCuspMatrix.summableNorm_determinantSeries
     (E : ShiftedCuspMatrix s) (τ : ℍ) :
-    Summable (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n‖) :=
+    Summable (fun n ↦ ‖PowerSeries.coeff n E.determinantSeries • qParam 1 τ ^ n‖) :=
   (E.determinantSeries_converges τ).1
 
 /-- Normal convergence of the component expansions justifies all finite Cauchy products in the
 Leibniz determinant, producing an ordinary power-series expansion of the determinant. -/
 theorem ShiftedCuspMatrix.hasSum_determinantSeries (E : ShiftedCuspMatrix s) (τ : ℍ) :
-    HasSum (fun n ↦ PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n)
+    HasSum (fun n ↦ PowerSeries.coeff n E.determinantSeries • qParam 1 τ ^ n)
       (Matrix.det (E.coreValue τ)) :=
-  (E.determinantSeries_converges τ).2
-
-/-- Raising the ordinary determinant series to a power keeps a normally
-convergent Cauchy product. -/
-theorem ShiftedCuspMatrix.determinantSeries_pow_converges
-    (E : ShiftedCuspMatrix s) (t : ℕ) (τ : ℍ) :
-    Summable (fun n ↦ ‖PowerSeries.coeff n (E.determinantSeries ^ t) * qParam 1 τ ^ n‖) ∧
-      HasSum (fun n ↦ PowerSeries.coeff n (E.determinantSeries ^ t) * qParam 1 τ ^ n)
-        (Matrix.det (E.coreValue τ) ^ t) := by
-  have h := hasSum_coeff_finset_prod (Finset.range t) (fun _ ↦ E.determinantSeries)
-    (qParam 1 τ) (fun _ _ ↦ E.summableNorm_determinantSeries τ)
-  have hdet : (∑' n, PowerSeries.coeff n E.determinantSeries * qParam 1 τ ^ n) =
-      Matrix.det (E.coreValue τ) := (E.hasSum_determinantSeries τ).tsum_eq
-  simpa [Finset.prod_const, hdet] using h
+  (E.determinantSeries_converges τ).2 ▸
+    PowerSeries.hasSum_evalAt_of_summable_norm (R := ℂ) (A := ℂ)
+      (E.summableNorm_determinantSeries τ)
 
 /-- The power series `X ^ m * D ^ t`, where `D` is the determinant series. -/
 noncomputable def ShiftedCuspMatrix.shiftedDeterminantSeries
@@ -273,31 +206,18 @@ noncomputable def ShiftedCuspMatrix.shiftedDeterminantSeries
 power.  No leading coefficient of the determinant series is assumed nonzero. -/
 theorem ShiftedCuspMatrix.hasSum_shiftedDeterminantSeries
     (E : ShiftedCuspMatrix s) (t m : ℕ) (τ : ℍ) :
-    HasSum (fun n ↦ PowerSeries.coeff n (E.shiftedDeterminantSeries t m) * qParam 1 τ ^ n)
+    HasSum (fun n ↦ PowerSeries.coeff n (E.shiftedDeterminantSeries t m) • qParam 1 τ ^ n)
       (qParam 1 τ ^ m * Matrix.det (E.coreValue τ) ^ t) := by
-  let Xpow : PowerSeries ℂ := PowerSeries.X ^ m
-  have hXterm (n : ℕ) :
-      PowerSeries.coeff n Xpow * qParam 1 τ ^ n = if n = m then qParam 1 τ ^ m else 0 := by
-    simp only [Xpow, PowerSeries.coeff_X_pow]
-    split_ifs with hn
-    · subst n; simp
-    · simp
-  have hXnorm : Summable
-      (fun n ↦ ‖PowerSeries.coeff n Xpow * qParam 1 τ ^ n‖) := by
-    exact (hasSum_ite_eq m ‖qParam 1 τ ^ m‖).summable.congr
-      (fun n ↦ by rw [hXterm]; split_ifs <;> simp)
-  have hXsum : HasSum (fun n ↦ PowerSeries.coeff n Xpow * qParam 1 τ ^ n) (qParam 1 τ ^ m) := by
-    exact (hasSum_ite_eq m (qParam 1 τ ^ m)).congr_fun (fun n ↦ hXterm n)
-  let Ppow : PowerSeries ℂ := E.determinantSeries ^ t
-  have hP := E.determinantSeries_pow_converges t τ
-  have hprod := hasSum_coeff_finset_prod (Finset.univ : Finset (Fin 2))
-    ![Xpow, Ppow] (qParam 1 τ) (by
-      intro i _
-      fin_cases i
-      · exact hXnorm
-      · exact hP.1)
-  simpa [ShiftedCuspMatrix.shiftedDeterminantSeries, Xpow, Ppow,
-    Fin.prod_univ_two, hXsum.tsum_eq, hP.2.tsum_eq] using hprod.2
+  have hX := PowerSeries.summable_norm_coeff_coe_smul_pow (Polynomial.X ^ m : Polynomial ℂ)
+    (qParam 1 τ)
+  have hD := E.determinantSeries_converges τ
+  have hDt := PowerSeries.summable_norm_coeff_pow_smul_pow hD.1 t
+  have hXm : ((Polynomial.X ^ m : Polynomial ℂ) : PowerSeries ℂ) = PowerSeries.X ^ m := by simp
+  have h := PowerSeries.hasSum_evalAt_of_summable_norm (R := ℂ) (A := ℂ)
+    (PowerSeries.summable_norm_coeff_mul_smul_pow hX hDt)
+  rw [PowerSeries.evalAt_mul_of_summable_norm hX hDt, PowerSeries.evalAt_coe,
+    PowerSeries.evalAt_pow_of_summable_norm hD.1, hD.2, hXm, map_pow, Polynomial.aeval_X] at h
+  exact h
 
 /-- The determinant of the matrix of entries. -/
 noncomputable def ShiftedCuspMatrix.det (E : ShiftedCuspMatrix s) (τ : ℍ) : ℂ :=
@@ -307,42 +227,32 @@ noncomputable def ShiftedCuspMatrix.det (E : ShiftedCuspMatrix s) (τ : ℍ) : �
 remaining factor is a determinant power series, cancellation of any number of leading
 coefficients is allowed. -/
 theorem ShiftedCuspMatrix.det_expansion (E : ShiftedCuspMatrix s) (τ : ℍ) :
-    E.det τ = shiftFactor (∑ i, E.shift i) τ * Matrix.det (E.coreValue τ) := by
-  let D : Matrix (Fin s) (Fin s) ℂ := diagonal (fun i ↦ shiftFactor (E.shift i) τ)
+    E.det τ = qParam 1 ((∑ i, E.shift i : ℝ) * τ) * Matrix.det (E.coreValue τ) := by
+  let D : Matrix (Fin s) (Fin s) ℂ := diagonal (fun i ↦ qParam 1 (E.shift i * τ))
   have hmatrix : (Matrix.of fun i j ↦ E.entry i j τ) = D * E.coreValue τ := by
     ext i j
-    simp [D, ShiftedCuspMatrix.coreValue, E.expansion]
+    simp [D, E.entry_eq]
   rw [ShiftedCuspMatrix.det, hmatrix, det_mul, det_diagonal]
   congr 1
-  simp only [shiftFactor, ← Complex.exp_sum]
+  simp only [Function.Periodic.qParam, ← Complex.exp_sum]
   congr 1
   push_cast
-  rw [Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_mul, Finset.mul_sum, Finset.sum_div]
 
 /-- Translation by one multiplies the determinant by the exponential of the total row shift. -/
 theorem ShiftedCuspMatrix.det_translate (E : ShiftedCuspMatrix s) (τ : ℍ) :
     E.det ((1 : ℝ) +ᵥ τ) =
       Complex.exp (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ)) * E.det τ := by
   have hq : qParam 1 ((1 : ℝ) +ᵥ τ) = qParam 1 τ := by
-    rw [qParam, qParam, UpperHalfPlane.coe_vadd, Complex.ofReal_one, div_one, div_one]
-    change Complex.exp (2 * Real.pi * Complex.I * ((1 : ℂ) + (τ : ℂ))) = _
-    rw [show 2 * Real.pi * Complex.I * ((1 : ℂ) + (τ : ℂ)) =
-      2 * Real.pi * Complex.I + 2 * Real.pi * Complex.I * (τ : ℂ) by ring]
-    rw [Complex.exp_add, Complex.exp_two_pi_mul_I, one_mul]
+    rw [UpperHalfPlane.coe_vadd, add_comm]
+    exact Periodic.periodic_qParam 1 τ
   have hcore : E.coreValue ((1 : ℝ) +ᵥ τ) = E.coreValue τ := by
     ext i j
-    unfold ShiftedCuspMatrix.coreValue
-    rw [hq]
-  rw [E.det_expansion, E.det_expansion, hcore, shiftFactor, shiftFactor,
-    UpperHalfPlane.coe_vadd]
-  change Complex.exp
-    (2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ) * ((1 : ℂ) + (τ : ℂ))) * _ = _
-  rw [show 2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ) *
-      ((1 : ℂ) + (τ : ℂ)) =
-      2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ) +
-        2 * Real.pi * Complex.I * ((∑ i, E.shift i : ℝ) : ℂ) * (τ : ℂ) by ring]
-  rw [Complex.exp_add]
-  ring
+    simp only [ShiftedCuspMatrix.coreValue, hq]
+  rw [E.det_expansion, E.det_expansion, hcore, UpperHalfPlane.coe_vadd, mul_add,
+    Periodic.qParam_add, mul_assoc]
+  congr 1
+  simp [Function.Periodic.qParam]
 
 /-- If `m = t ∑ rᵢ`, then `det ^ t` is `q ^ m` times the `t`-th power of the determinant of the
 unshifted values. -/
@@ -351,33 +261,28 @@ theorem ShiftedCuspMatrix.det_pow_eq (E : ShiftedCuspMatrix s) {t m : ℕ}
     E.det τ ^ t = qParam 1 τ ^ m * Matrix.det (E.coreValue τ) ^ t := by
   rw [E.det_expansion, mul_pow]
   congr 1
-  rw [qParam, Complex.ofReal_one, div_one, shiftFactor, ← Complex.exp_natCast_mul,
-    ← Complex.exp_natCast_mul]
+  simp only [Function.Periodic.qParam, Complex.ofReal_one, div_one, ← Complex.exp_natCast_mul]
   congr 1
   have hmC : (m : ℂ) = (t : ℂ) * ((∑ i, E.shift i : ℝ) : ℂ) := by
     exact_mod_cast hm
   rw [hmC]
   ring
 
-/-- The determinant of a row-shifted matrix with nonnegative shifts is bounded at `i∞`. -/
+/-- The determinant of a row-shifted matrix with nonnegative shifts is bounded at `i∞`: the shift
+factor has norm at most one, and the determinant series is a convergent `q`-series. -/
 theorem ShiftedCuspMatrix.isBoundedAtImInfty_det (E : ShiftedCuspMatrix s) :
     IsBoundedAtImInfty E.det := by
-  rw [isBoundedAtImInfty_iff]
-  refine ⟨∑' n, ‖PowerSeries.coeff n E.determinantSeries * qParam 1 UpperHalfPlane.I ^ n‖, 1,
-    fun τ hτ ↦ ?_⟩
-  have hq : ‖qParam 1 τ‖ ≤ ‖qParam 1 UpperHalfPlane.I‖ := by
-    rw [Function.Periodic.norm_qParam, Function.Periodic.norm_qParam, Real.exp_le_exp, div_one,
-      div_one, UpperHalfPlane.coe_im, UpperHalfPlane.coe_im, UpperHalfPlane.I_im]
-    nlinarith [Real.pi_pos]
   have hR : 0 ≤ ∑ i, E.shift i := Finset.sum_nonneg fun i _ ↦ E.shift_nonneg i
-  rw [E.det_expansion, norm_mul]
-  refine (mul_le_of_le_one_left (norm_nonneg _) (norm_shiftFactor_le_one hR τ)).trans ?_
-  rw [← (E.hasSum_determinantSeries τ).tsum_eq]
-  refine (norm_tsum_le_tsum_norm (E.summableNorm_determinantSeries τ)).trans ?_
-  refine Summable.tsum_le_tsum (fun n ↦ ?_) (E.summableNorm_determinantSeries τ)
-    (E.summableNorm_determinantSeries UpperHalfPlane.I)
-  rw [norm_mul, norm_mul, norm_pow, norm_pow]
-  gcongr
+  have hshift : IsBoundedAtImInfty fun τ : ℍ ↦ qParam 1 ((∑ i, E.shift i : ℝ) * τ) := by
+    refine isBoundedAtImInfty_iff.mpr ⟨1, 0, fun τ _ ↦ ?_⟩
+    rw [Periodic.norm_qParam_mul, Real.exp_le_one_iff, Complex.ofReal_re, Complex.ofReal_im,
+      zero_mul, add_zero, div_one, UpperHalfPlane.coe_im]
+    have := mul_nonneg hR τ.im_pos.le
+    nlinarith [Real.pi_pos]
+  rw [show E.det = (fun τ : ℍ ↦ qParam 1 ((∑ i, E.shift i : ℝ) * τ)) *
+      fun τ ↦ Matrix.det (E.coreValue τ) from funext E.det_expansion]
+  exact Filter.BoundedAtFilter.mul hshift
+    (UpperHalfPlane.isBoundedAtImInfty_of_hasSum_qExpansion one_pos E.hasSum_determinantSeries)
 
 /-- The `q`-expansion of a level-one modular form agreeing with `det ^ t` is the integral shift
 times the power of the ordinary determinant series. -/
@@ -387,10 +292,10 @@ theorem ShiftedCuspMatrix.qExpansion_eq_shiftedDeterminantSeries {K : ℤ} {t m 
     (hm : (m : ℝ) = t * ∑ i, E.shift i) :
     qExpansion 1 G = E.shiftedDeterminantSeries t m := by
   have hseries (τ : ℍ) :
-      HasSum (fun n ↦ PowerSeries.coeff n (E.shiftedDeterminantSeries t m) *
+      HasSum (fun n ↦ PowerSeries.coeff n (E.shiftedDeterminantSeries t m) •
         qParam 1 τ ^ n) (G τ) := by
-    have hs := E.hasSum_shiftedDeterminantSeries t m τ
-    simpa [qParam, hG, E.det_pow_eq hm τ, Function.Periodic.qParam] using hs
+    rw [hG, E.det_pow_eq hm τ]
+    exact E.hasSum_shiftedDeterminantSeries t m τ
   ext n
   exact (ModularFormClass.qExpansion_coeff_unique one_pos one_mem_strictPeriods_SL hseries n).symm
 
@@ -409,9 +314,7 @@ theorem ShiftedCuspMatrix.le_order_qExpansion {K : ℤ} {t m : ℕ}
 
 private theorem qParam_pow (τ : ℍ) (n : ℕ) :
     qParam 1 τ ^ n = Complex.exp (2 * Real.pi * Complex.I * n * (τ : ℂ) / ((1 : ℝ) : ℂ)) := by
-  rw [qParam, ← Complex.exp_natCast_mul]
-  congr 1
-  ring
+  rw [← zpow_natCast, Periodic.qParam_zpow, Int.cast_natCast]
 
 /-- A `q`-series converging at every point of `ℍ` converges normally there. -/
 private theorem summable_norm_of_forall_summable {a : ℕ → ℂ}
@@ -425,25 +328,23 @@ private theorem summable_norm_of_forall_summable {a : ℕ → ℂ}
   rw [norm_mul, qParam_pow, TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_natCast_mul_div]
   simp
 
-private theorem hasDerivAt_shiftFactor_comp (r : ℝ) {z : ℂ} (hz : 0 < z.im) :
-    HasDerivAt (shiftFactor r ∘ ofComplex)
-      (2 * Real.pi * Complex.I * r * Complex.exp (2 * Real.pi * Complex.I * r * z)) z := by
-  have h : HasDerivAt (fun w : ℂ ↦ Complex.exp (2 * Real.pi * Complex.I * r * w))
-      (Complex.exp (2 * Real.pi * Complex.I * r * z) * (2 * Real.pi * Complex.I * r)) z := by
-    simpa using ((hasDerivAt_id z).const_mul (2 * Real.pi * Complex.I * (r : ℂ))).cexp
-  refine (h.congr_of_eventuallyEq ?_).congr_deriv (by ring)
+private theorem hasDerivAt_qParam_mul_comp (r : ℝ) {z : ℂ} (hz : 0 < z.im) :
+    HasDerivAt ((fun τ : ℍ ↦ qParam 1 (r * τ)) ∘ ofComplex)
+      (2 * Real.pi * Complex.I * r * qParam 1 (r * z)) z := by
+  have h := (Periodic.hasDerivAt_qParam 1 (r * z)).comp z ((hasDerivAt_id z).const_mul (r : ℂ))
+  refine (h.congr_of_eventuallyEq ?_).congr_deriv (by simp; ring)
   filter_upwards [UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hz] with w hw
-  simp [shiftFactor, ofComplex_apply_of_im_pos hw]
+  simp [ofComplex_apply_of_im_pos hw]
 
-private theorem mdifferentiable_shiftFactor (r : ℝ) : MDiff (shiftFactor r) :=
+private theorem mdifferentiable_qParam_mul (r : ℝ) : MDiff fun τ : ℍ ↦ qParam 1 (r * τ) :=
   UpperHalfPlane.mdifferentiable_iff.mpr fun _ hz ↦
-    (hasDerivAt_shiftFactor_comp r hz).differentiableAt.differentiableWithinAt
+    (hasDerivAt_qParam_mul_comp r hz).differentiableAt.differentiableWithinAt
 
-private theorem normalizedDerivOfComplex_shiftFactor (r : ℝ) :
-    Derivative.normalizedDerivOfComplex (shiftFactor r) = fun τ ↦ r * shiftFactor r τ := by
+private theorem normalizedDerivOfComplex_qParam_mul (r : ℝ) :
+    Derivative.normalizedDerivOfComplex (fun τ : ℍ ↦ qParam 1 (r * τ)) =
+      fun τ : ℍ ↦ r * qParam 1 (r * τ) := by
   funext τ
-  rw [Derivative.normalizedDerivOfComplex, (hasDerivAt_shiftFactor_comp r τ.im_pos).deriv,
-    shiftFactor]
+  rw [Derivative.normalizedDerivOfComplex, (hasDerivAt_qParam_mul_comp r τ.im_pos).deriv]
   field_simp [Complex.two_pi_I_ne_zero]
 
 private theorem coeff_serreStep (w : ℤ) (r : ℝ) (P : PowerSeries ℂ) (n : ℕ) :
@@ -461,36 +362,38 @@ private theorem hasSum_formalE2_mul (P : PowerSeries ℂ)
   have hE2 (τ : ℍ) : HasSum (fun n ↦ PowerSeries.coeff n formalE2 * qParam 1 τ ^ n)
       (EisensteinSeries.E2 τ) := by
     simpa [qParam] using hasSum_formalE2 τ
-  have hprod := hasSum_coeff_finset_prod (Finset.univ : Finset (Fin 2)) ![formalE2, P]
-    (qParam 1 τ) (by
-      intro i _
-      fin_cases i
-      · exact summable_norm_of_forall_summable (fun τ ↦ (hE2 τ).summable) τ
-      · exact hP τ)
-  simpa [Fin.prod_univ_two, (hE2 τ).tsum_eq] using hprod.2
+  have hE2n : Summable fun n ↦ ‖PowerSeries.coeff n formalE2 • qParam 1 τ ^ n‖ := by
+    simpa using summable_norm_of_forall_summable (fun τ ↦ (hE2 τ).summable) τ
+  have hPn : Summable fun n ↦ ‖PowerSeries.coeff n P • qParam 1 τ ^ n‖ := by simpa using hP τ
+  have h := PowerSeries.hasSum_evalAt_of_summable_norm (R := ℂ) (A := ℂ)
+    (PowerSeries.summable_norm_coeff_mul_smul_pow hE2n hPn)
+  rw [PowerSeries.evalAt_mul_of_summable_norm hE2n hPn, PowerSeries.evalAt_def,
+    PowerSeries.evalAt_def] at h
+  simp_rw [smul_eq_mul] at h
+  rwa [(hE2 τ).tsum_eq] at h
 
 /-- A row `exp (2πi r τ) ∑ aₙ qⁿ` with normally convergent coefficient series is holomorphic. -/
-theorem mdifferentiable_shiftFactor_mul_tsum (r : ℝ) (P : PowerSeries ℂ)
+theorem mdifferentiable_qParam_mul_tsum (r : ℝ) (P : PowerSeries ℂ)
     (hP : ∀ τ : ℍ, Summable fun n ↦ ‖PowerSeries.coeff n P * qParam 1 τ ^ n‖) :
-    MDiff fun τ ↦ shiftFactor r τ * ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n := by
+    MDiff fun τ : ℍ ↦ qParam 1 (r * τ) * ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n := by
   have hg : ∀ τ : ℍ, HasSum (fun n : ℕ ↦ PowerSeries.coeff n P *
       Complex.exp (2 * Real.pi * Complex.I * n * (τ : ℂ) / ((1 : ℝ) : ℂ)))
       (∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n) := fun τ ↦ by
     simpa only [qParam_pow] using (hP τ).of_norm.hasSum
-  exact (mdifferentiable_shiftFactor r).mul
+  exact (mdifferentiable_qParam_mul r).mul
     (TauCeti.UpperHalfPlane.mdifferentiable_of_hasSum_cexp one_pos hg)
 
 /-- One changing-weight Serre step `∂_w` preserves the shape `exp (2πi r τ) ∑ aₙ qⁿ` of a row:
 the new coefficients are those of the formal Serre step `FormalSerre.serreStep w r formalE2 P`,
 that is `(n + r) aₙ` minus `w / 12` times the Cauchy product with the `q`-series of `E₂`, and they
 are again normally convergent. -/
-theorem serreDerivative_shiftFactor_mul_tsum (r : ℝ) (w : ℤ) (P : PowerSeries ℂ)
+theorem serreDerivative_qParam_mul_tsum (r : ℝ) (w : ℤ) (P : PowerSeries ℂ)
     (hP : ∀ τ : ℍ, Summable fun n ↦ ‖PowerSeries.coeff n P * qParam 1 τ ^ n‖) :
     (∀ τ : ℍ, Summable fun n ↦
       ‖PowerSeries.coeff n (FormalSerre.serreStep w r formalE2 P) * qParam 1 τ ^ n‖) ∧
     Derivative.serreDerivative (w : ℂ)
-        (fun τ ↦ shiftFactor r τ * ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n) =
-      fun τ ↦ shiftFactor r τ *
+        (fun τ : ℍ ↦ qParam 1 (r * τ) * ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n) =
+      fun τ : ℍ ↦ qParam 1 (r * τ) *
         ∑' n, PowerSeries.coeff n (FormalSerre.serreStep w r formalE2 P) * qParam 1 τ ^ n := by
   set g : ℍ → ℂ := fun τ ↦ ∑' n, PowerSeries.coeff n P * qParam 1 τ ^ n
   have hg : ∀ τ : ℍ, HasSum (fun n : ℕ ↦ PowerSeries.coeff n P *
@@ -513,11 +416,11 @@ theorem serreDerivative_shiftFactor_mul_tsum (r : ℝ) (w : ℤ) (P : PowerSerie
     simp only [coeff_serreStep]
     ring
   refine ⟨summable_norm_of_forall_summable fun τ ↦ (hstep τ).summable, ?_⟩
-  have hfun : (fun τ ↦ shiftFactor r τ * g τ) = shiftFactor r * g := rfl
+  have hfun : (fun τ : ℍ ↦ qParam 1 (r * τ) * g τ) = (fun τ : ℍ ↦ qParam 1 (r * τ)) * g := rfl
   funext τ
   rw [hfun, Derivative.serreDerivative_apply,
-    Derivative.normalizedDerivOfComplex_mul _ _ (mdifferentiable_shiftFactor r) hgM,
-    normalizedDerivOfComplex_shiftFactor, (hstep τ).tsum_eq]
+    Derivative.normalizedDerivOfComplex_mul _ _ (mdifferentiable_qParam_mul r) hgM,
+    normalizedDerivOfComplex_qParam_mul, (hstep τ).tsum_eq]
   simp only [Pi.add_apply, Pi.mul_apply]
   ring
 
@@ -531,7 +434,7 @@ structure SemisimpleCuspExpansion (F : Fin s → ℍ → ℂ) where
   /-- The coefficients of the unshifted power series of each component. -/
   coeff : Fin s → ℕ → ℂ
   summable_norm : ∀ i (τ : ℍ), Summable fun n ↦ ‖coeff i n * qParam 1 τ ^ n‖
-  expansion : ∀ i (τ : ℍ), F i τ = shiftFactor (shift i) τ * ∑' n, coeff i n * qParam 1 τ ^ n
+  expansion : ∀ i (τ : ℍ), F i τ = qParam 1 (shift i * τ) * ∑' n, coeff i n * qParam 1 τ ^ n
 
 namespace SemisimpleCuspExpansion
 
@@ -549,7 +452,7 @@ as `F i`, with the normally convergent coefficient series `E.serreJetSeries k j 
 theorem serreIter_eq (E : SemisimpleCuspExpansion F) (k : ℤ) (j : ℕ) (i : Fin s) :
     (∀ τ : ℍ, Summable fun n ↦
       ‖PowerSeries.coeff n (E.serreJetSeries k j i) * qParam 1 τ ^ n‖) ∧
-    serreIter k j (F i) = fun τ ↦ shiftFactor (E.shift i) τ *
+    serreIter k j (F i) = fun τ : ℍ ↦ qParam 1 (E.shift i * τ) *
       ∑' n, PowerSeries.coeff n (E.serreJetSeries k j i) * qParam 1 τ ^ n := by
   induction j with
   | zero =>
@@ -560,7 +463,7 @@ theorem serreIter_eq (E : SemisimpleCuspExpansion F) (k : ℤ) (j : ℕ) (i : Fi
       have hjs : E.serreJetSeries k (j + 1) i =
           FormalSerre.serreStep (k + 2 * j) (E.shift i) formalE2 (E.serreJetSeries k j i) := by
         simp [serreJetSeries]
-      have h := serreDerivative_shiftFactor_mul_tsum (E.shift i) (k + 2 * j) _ ih.1
+      have h := serreDerivative_qParam_mul_tsum (E.shift i) (k + 2 * j) _ ih.1
       rw [hjs]
       refine ⟨h.1, ?_⟩
       rw [serreIter_succ, ih.2, ← h.2]
@@ -570,7 +473,7 @@ theorem mdifferentiable (E : SemisimpleCuspExpansion F) (i : Fin s) : MDiff (F i
   have h := (E.serreIter_eq 0 0 i).2
   rw [serreIter_zero] at h
   rw [h]
-  exact mdifferentiable_shiftFactor_mul_tsum _ _ (E.serreIter_eq 0 0 i).1
+  exact mdifferentiable_qParam_mul_tsum _ _ (E.serreIter_eq 0 0 i).1
 
 /-- The Serre jet matrix `(∂_k^[j] F i)ᵢⱼ` with the row-shifted expansion of
 `serreIter_eq`. -/
@@ -632,10 +535,8 @@ noncomputable def modularWronskianPowForm (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) 
   holo' := (mdifferentiable_modularWronskian E.mdifferentiable k).pow 12
   bdd_at_cusps' hc := (OnePoint.isBoundedAt_iff_forall_SL2Z hc).mpr fun γ _ ↦ by
     rw [modularWronskian_pow_slash ρ E.mdifferentiable hρ γ, ← E.det_serreJets k]
-    obtain ⟨M, A, hMA⟩ := isBoundedAtImInfty_iff.mp (E.serreJets k).isBoundedAtImInfty_det
-    refine isBoundedAtImInfty_iff.mpr ⟨M ^ 12, A, fun τ hτ ↦ ?_⟩
-    rw [Pi.pow_apply, norm_pow]
-    exact pow_le_pow_left₀ (norm_nonneg _) (hMA τ hτ) 12
+    exact pow_mem (show (E.serreJets k).det ∈ Filter.boundedFilterSubalgebra ℂ atImInfty from
+      (E.serreJets k).isBoundedAtImInfty_det) 12
 
 @[simp]
 theorem modularWronskianPowForm_apply (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → ℍ → ℂ}
@@ -659,18 +560,6 @@ theorem det_rho_T_eq (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : Fin s → ℍ �
     simp [UpperHalfPlane.denom, ModularGroup.coe_T]
   rw [hdenom, _root_.one_zpow, mul_one, E.shift_serreJets] at hslash
   exact (mul_right_cancel₀ hτ hslash).symm
-
-/-- `exp (2πi x) = 1` for a real `x` says exactly that `x` is an integer. -/
-private theorem exists_int_eq_of_exp_two_pi_I_eq_one {x : ℝ}
-    (h : Complex.exp (2 * Real.pi * Complex.I * (x : ℂ)) = 1) :
-    ∃ n : ℤ, x = n := by
-  rcases Complex.exp_eq_one_iff.mp h with ⟨n, hn⟩
-  refine ⟨n, ?_⟩
-  have hx : (x : ℂ) = (n : ℂ) := by
-    apply mul_left_cancel₀ Complex.two_pi_I_ne_zero
-    rw [hn]
-    ring
-  exact_mod_cast hx
 
 /-- **A Mason-type cusp-weight inequality.** Let `F : Fin s → ℍ → ℂ` transform in weight `k`
 under a representation `ρ : SL(2, ℤ) →* GL (Fin s) ℂ`, and have a semisimple cusp expansion `E`
@@ -699,11 +588,9 @@ theorem mason_cusp_weight_inequality (ρ : SL(2, ℤ) →* GL (Fin s) ℂ) {F : 
     exact hGτ₀ (congrFun h τ₀)
   -- `12 R` is an integer.
   obtain ⟨n, hn⟩ : ∃ n : ℤ, 12 * R = n := by
-    apply exists_int_eq_of_exp_two_pi_I_eq_one
-    rw [show 2 * Real.pi * Complex.I * (((12 * R : ℝ)) : ℂ) =
-        (12 : ℕ) * (2 * Real.pi * Complex.I * (R : ℂ)) by push_cast; ring,
-      Complex.exp_natCast_mul, ← det_rho_T_eq ρ hρ E hW]
-    exact det_pow_twelve ρ _
+    obtain ⟨n, hn⟩ := Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one 12 R
+      (by rw [← det_rho_T_eq ρ hρ E hW]; exact det_pow_twelve ρ _)
+    exact ⟨n, by exact_mod_cast hn⟩
   have hR : 0 ≤ R := Finset.sum_nonneg fun i _ ↦ E.shift_nonneg i
   have hn0 : 0 ≤ n := by exact_mod_cast hn ▸ (by positivity : (0 : ℝ) ≤ 12 * R)
   have hm : ((n.toNat : ℕ) : ℝ) = (12 : ℕ) * ∑ i, (E.serreJets k).shift i := by
