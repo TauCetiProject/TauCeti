@@ -46,7 +46,8 @@ algebra maps of the coefficient rings:
   `v`, and `p_w : G(𝔸_K) → G(K_w)` at an infinite place `w`.
 
 Precomposition via `BialgHom.mapDomain` commutes with the rational diagonal by
-`TauCeti.AdelicPoints.mapDomain_diagonal`.
+`TauCeti.AdelicPoints.mapDomain_diagonal`, and with the components at the finite places by
+`TauCeti.AdelicPoints.finiteLocalProjection_mapDomain`.
 
 The projections are continuous, and each of them carries the rational diagonal to the
 corresponding rational diagonal; in particular `p_v` sends a rational point to its image in
@@ -71,6 +72,8 @@ its infinite coordinate is the identity point, not zero.
 * `TauCeti.AdelicPoints.localProjection`, `TauCeti.AdelicPoints.infinitePlaceProjection`: the
   components at a finite and at an infinite place, factoring through
   `TauCeti.AdelicPoints.finiteLocalProjection` and `TauCeti.AdelicPoints.infiniteLocalProjection`.
+* `TauCeti.AdelicPoints.finiteAdelicPoints_ext`: a finite adelic point is determined by its
+  components at the finite places.
 * `TauCeti.AdelicPoints.localProjection_diagonal`,
   `TauCeti.AdelicPoints.infinitePlaceProjection_diagonal`: the local components of a rational point
   are its images in the local points.
@@ -375,6 +378,33 @@ theorem infinitePlaceProjection_diagonal (w : InfinitePlace K) (g : WithConv (H 
       AlgHom.mapValue (Algebra.ofId K w.Completion) g := by
   rw [infinitePlaceProjection_apply, infiniteProjection_diagonal,
     infiniteLocalProjection_infiniteDiagonal]
+
+/-- **A finite adelic point is determined by its components** at the finite places. -/
+theorem finiteAdelicPoints_ext {x y : FiniteAdelicPoints R K H}
+    (h : ∀ v, finiteLocalProjection R K H v x = finiteLocalProjection R K H v y) : x = y :=
+  WithConv.ext <| AlgHom.ext fun a ↦ FiniteAdeleRing.ext K fun v ↦ by
+    simpa using congrArg (fun z : LocalPoints R K H v ↦ z a) (h v)
+
+/-- Two finite adelic points are equal exactly when all their components are equal. -/
+theorem finiteAdelicPoints_ext_iff {x y : FiniteAdelicPoints R K H} :
+    x = y ↔ ∀ v, finiteLocalProjection R K H v x = finiteLocalProjection R K H v y :=
+  ⟨fun h _ ↦ h ▸ rfl, finiteAdelicPoints_ext⟩
+
+/-- Two finite adelic points commute when their components commute at every place. -/
+theorem commute_of_forall_commute_finiteLocalProjection {x y : FiniteAdelicPoints R K H}
+    (h : ∀ v, Commute (finiteLocalProjection R K H v x) (finiteLocalProjection R K H v y)) :
+    Commute x y :=
+  finiteAdelicPoints_ext fun v ↦ by simpa only [map_mul] using (h v).eq
+
+variable {H' : Type*} [Semiring H'] [Bialgebra K H'] in
+/-- The component at a finite place `v` commutes with the maps on points induced by a homomorphism
+of affine groups. -/
+theorem finiteLocalProjection_mapDomain (v : HeightOneSpectrum R) (φ : H →ₐc[K] H')
+    (x : FiniteAdelicPoints R K H') :
+    finiteLocalProjection R K H v (BialgHom.mapDomain φ x) =
+      BialgHom.mapDomain φ (finiteLocalProjection R K H' v x) := by
+  simp only [finiteLocalProjection_def]
+  exact (BialgHom.mapDomain_mapValue_apply φ (FiniteAdeleRing.proj K v).toAlgHom x).symm
 
 /-! ### The infinite and finite splitting -/
 
