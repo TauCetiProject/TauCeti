@@ -42,42 +42,54 @@ variable {Γ Y : Type*} [Group Γ] [MulAction Γ Y] {S : Subgroup Γ} {C D : Set
   (hC : ∀ γ : Γ, ∀ y ∈ C, γ • y ∈ C ↔ γ ∈ S) (hD : ∀ y, y ∈ D ↔ ∃ γ : Γ, γ • y ∈ C)
   {r : Γ ⧸ S → Γ} (hr : Function.RightInverse r QuotientGroup.mk)
 
-/-- **The translates of a block.** Let `γ ∈ Γ` carry a point of `C ⊂ Y` into `C` exactly when
-`γ ∈ S`, and let `D` be the union of the translates of `C`. For any choice `r` of representatives
-of the cosets of `S`, `(q, y) ↦ r q • y` is a bijection from `(Γ / S) × C` onto `D`. -/
-noncomputable def quotientProdBlockEquiv : (Γ ⧸ S) × C ≃ D := by
-  let f (p : (Γ ⧸ S) × C) : D := ⟨r p.1 • (p.2 : Y), (hD _).2 ⟨(r p.1)⁻¹, by simp⟩⟩
-  have f_inj : Function.Injective f := by
-    rintro ⟨q, y⟩ ⟨q', y'⟩ h
+/-- The map `(q, y) ↦ r q • y` underlying `quotientProdBlockEquiv`. -/
+private def quotientProdBlockMap (p : (Γ ⧸ S) × C) : D :=
+  ⟨r p.1 • (p.2 : Y), (hD _).2 ⟨(r p.1)⁻¹, by simp⟩⟩
+
+include hC hr in
+private theorem quotientProdBlockMap_bijective :
+    Function.Bijective (quotientProdBlockMap hD (r := r)) := by
+  refine ⟨?_, ?_⟩
+  · rintro ⟨q, y⟩ ⟨q', y'⟩ h
     have h_smul : r q • (y : Y) = r q' • (y' : Y) := congrArg Subtype.val h
     have h_mem : (r q)⁻¹ * r q' ∈ S :=
       (hC _ _ y'.property).1 (by simp [mul_smul, ← h_smul])
     obtain rfl : q = q' := by rw [← hr q, ← hr q', QuotientGroup.eq.2 h_mem]
     exact Prod.ext rfl (Subtype.ext (MulAction.injective _ h_smul))
-  have f_surj : Function.Surjective f := by
-    rintro ⟨y, hy⟩
+  · rintro ⟨y, hy⟩
     obtain ⟨γ, hγ⟩ := (hD y).1 hy
     let q : Γ ⧸ S := (γ⁻¹ : Γ)
     have h_mem : (r q)⁻¹ * γ⁻¹ ∈ S := QuotientGroup.eq.1 (hr q)
     have h_block : (r q)⁻¹ • y ∈ C := by simpa [mul_smul] using (hC _ _ hγ).2 h_mem
     exact ⟨(q, ⟨(r q)⁻¹ • y, h_block⟩), Subtype.ext (smul_inv_smul (r q) y)⟩
-  exact .ofBijective f ⟨f_inj, f_surj⟩
+
+/-- **The translates of a block.** Let `γ ∈ Γ` carry a point of `C ⊂ Y` into `C` exactly when
+`γ ∈ S`, and let `D` be the union of the translates of `C`. For any choice `r` of representatives
+of the cosets of `S`, `(q, y) ↦ r q • y` is a bijection from `(Γ / S) × C` onto `D`. -/
+noncomputable def quotientProdBlockEquiv : (Γ ⧸ S) × C ≃ D :=
+  .ofBijective (quotientProdBlockMap hD) (quotientProdBlockMap_bijective hC hD hr)
 
 /-- `quotientProdBlockEquiv` takes `(q, y)` to `r q • y`. -/
 @[simp]
 theorem coe_quotientProdBlockEquiv_apply (q : Γ ⧸ S) (y : C) :
     (quotientProdBlockEquiv hC hD hr (q, y) : Y) = r q • (y : Y) := by
-  unfold quotientProdBlockEquiv
-  rfl
+  rw [quotientProdBlockEquiv, Equiv.ofBijective_apply, quotientProdBlockMap]
+
+/-- `quotientProdBlockEquiv` carries the components of the inverse image of `z` back to `z`. -/
+private theorem smul_quotientProdBlockEquiv_symm (z : D) :
+    r ((quotientProdBlockEquiv hC hD hr).symm z).1 •
+      (((quotientProdBlockEquiv hC hD hr).symm z).2 : Y) = z := by
+  have h := coe_quotientProdBlockEquiv_apply hC hD hr
+    ((quotientProdBlockEquiv hC hD hr).symm z).1 ((quotientProdBlockEquiv hC hD hr).symm z).2
+  rwa [Prod.mk.eta, Equiv.apply_symm_apply, eq_comm] at h
 
 /-- The coset of a point `z` of `D` under `quotientProdBlockEquiv` is that of `γ⁻¹`, for any
 `γ` carrying `z` into `C`. -/
 theorem quotientProdBlockEquiv_symm_apply_fst {z : D} {γ : Γ} (hγ : γ • (z : Y) ∈ C) :
     ((quotientProdBlockEquiv hC hD hr).symm z).1 = (γ⁻¹ : Γ) := by
   set p := (quotientProdBlockEquiv hC hD hr).symm z
-  have hz : r p.1 • (p.2 : Y) = z := by
-    rw [← coe_quotientProdBlockEquiv_apply hC hD hr, Prod.mk.eta, Equiv.apply_symm_apply]
-  have h_mem : γ * r p.1 ∈ S := (hC _ _ p.2.property).1 (by rwa [mul_smul, hz])
+  have h_mem : γ * r p.1 ∈ S := (hC _ _ p.2.property).1
+    (by rwa [mul_smul, smul_quotientProdBlockEquiv_symm hC hD hr])
   rw [← hr p.1, QuotientGroup.eq, ← mul_inv_rev]
   exact inv_mem h_mem
 
@@ -87,6 +99,6 @@ theorem quotientProdBlockEquiv_symm_apply_fst {z : D} {γ : Γ} (hγ : γ • (z
 theorem coe_quotientProdBlockEquiv_symm_apply_snd {z : D} {γ : Γ} (hγ : γ • (z : Y) ∈ C) :
     (((quotientProdBlockEquiv hC hD hr).symm z).2 : Y) = (r (γ⁻¹ : Γ))⁻¹ • (z : Y) := by
   rw [← quotientProdBlockEquiv_symm_apply_fst hC hD hr hγ, eq_inv_smul_iff,
-    ← coe_quotientProdBlockEquiv_apply hC hD hr, Prod.mk.eta, Equiv.apply_symm_apply]
+    smul_quotientProdBlockEquiv_symm hC hD hr]
 
 end MulAction
