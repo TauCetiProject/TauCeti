@@ -38,6 +38,9 @@ The local isomorphy is the hypothesis `hF` below. A gerbe `F` satisfies it by
   identification with the Isom torsor of the two images, with
   `modificationEvaluationEquiv_smul` for the action of the band.
 
+The simp lemmas for these comparisons compute them on sections, in terms of
+`modificationEvaluationEquiv`.
+
 The modification types can live in a universe larger than the fibre morphism types, so
 the comparison sheaf and its torsor use the universe lift of the ordinary Isom sheaf.
 
@@ -96,16 +99,18 @@ lemma modificationEvaluationEquiv_apply {V : C} (f : V ⟶ U)
     (m : over X V ⟶ over Y V) :
     modificationEvaluationEquiv x hF f m =
       (restrictionIso f X.obj x).hom ≫
-        (m.hom.as.app (.mk (op (Over.mk (𝟙 V))))).toNatTrans.app
-          ((F.map f.op.toLoc).toFunctor.obj x) ≫ (restrictionIso f Y.obj x).inv :=
-  (rfl)
+        (overComponent m (𝟙 V)).app ((F.map f.op.toLoc).toFunctor.obj x) ≫
+          (restrictionIso f Y.obj x).inv := by
+  rw [overComponent_def]
+  -- This is the definition of the equivalence, through `componentFunctor_map`.
+  rfl
 
 /-- Evaluation sends the identity modification to the identity. -/
 @[simp]
 lemma modificationEvaluationEquiv_id {V : C} (f : V ⟶ U) :
     modificationEvaluationEquiv x hF f (𝟙 (over X V)) = 𝟙 _ := by
-  rw [modificationEvaluationEquiv_apply]
-  exact (congrArg (_ ≫ ·) (Category.id_comp _)).trans (Iso.hom_inv_id _)
+  rw [modificationEvaluationEquiv_apply, overComponent_id, NatTrans.id_app, Category.id_comp,
+    Iso.hom_inv_id]
 
 /-- Evaluation sends vertical composites of modifications to composites of morphisms. -/
 @[simp]
@@ -113,16 +118,8 @@ lemma modificationEvaluationEquiv_comp {V : C} (f : V ⟶ U) (m : over X V ⟶ o
     (n : over Y V ⟶ over Z V) :
     modificationEvaluationEquiv x hF f (m ≫ n) =
       modificationEvaluationEquiv x hF f m ≫ modificationEvaluationEquiv x hF f n := by
-  have h (p : (X.obj.app (.mk (op V))).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x) ⟶
-        (Y.obj.app (.mk (op V))).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x))
-      (q : (Y.obj.app (.mk (op V))).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x) ⟶
-        (Z.obj.app (.mk (op V))).toFunctor.obj ((F.map f.op.toLoc).toFunctor.obj x)) :
-      (restrictionIso f X.obj x).hom ≫ (p ≫ q) ≫ (restrictionIso f Z.obj x).inv =
-        ((restrictionIso f X.obj x).hom ≫ p ≫ (restrictionIso f Y.obj x).inv) ≫
-          (restrictionIso f Y.obj x).hom ≫ q ≫ (restrictionIso f Z.obj x).inv := by
-    simp only [Category.assoc, Iso.inv_hom_id_assoc]
-  simp only [modificationEvaluationEquiv_apply]
-  exact h _ _
+  simp only [modificationEvaluationEquiv_apply, overComponent_comp, NatTrans.comp_app,
+    Category.assoc, Iso.inv_hom_id_assoc]
 
 /-- Evaluation of restricted modifications is restriction of the evaluated morphism, with the
 composition comparisons of the pseudofunctor at the two endpoints. -/
@@ -133,34 +130,13 @@ lemma modificationEvaluationEquiv_restrict {V W : C} (f : V ⟶ U) (g : W ⟶ V)
   subst gf
   let z := (F.map f.op.toLoc).toFunctor.obj x
   let c := F.compIso f.op g.op (g ≫ f).op op_comp.symm x
-  let r : Over.mk g ⟶ Over.mk (𝟙 V) := Over.homMk g
-  let mV : (X.obj.app (.mk (op V))).toFunctor.obj z ⟶
-      (Y.obj.app (.mk (op V))).toFunctor.obj z :=
-    (m.hom.as.app (.mk (op (Over.mk (𝟙 V))))).toNatTrans.app z
-  let app : (W ⟶ V) → ((X.obj.app (.mk (op W))).toFunctor ⟶
-      (Y.obj.app (.mk (op W))).toFunctor) :=
-    fun s ↦ (m.hom.as.app (.mk (op (Over.mk s)))).toNatTrans
-  let mW := app g
+  let mV := (overComponent m (𝟙 V)).app z
   have hn : (G.map g.op.toLoc).toFunctor.map mV ≫ (restrictionIso g Y.obj z).hom =
-      (restrictionIso g X.obj z).hom ≫ mW.app ((F.map g.op.toLoc).toFunctor.obj z) := by
-    have h := restrictionIso_hom_modification r m.hom z
-    erw [restrictionIso_hom, restrictionIso_hom] at h
-    rw [restrictionIso_hom, restrictionIso_hom]
-    exact h
-  have hr : (m.hom.as.app (.mk (op ((Over.map g).obj (Over.mk (𝟙 W)))))).toNatTrans.app
-      ((F.map (g ≫ f).op.toLoc).toFunctor.obj x) =
-      mW.app ((F.map (g ≫ f).op.toLoc).toFunctor.obj x) :=
-    congrArg (fun n : (X.obj.app (.mk (op W))).toFunctor ⟶
-      (Y.obj.app (.mk (op W))).toFunctor ↦ n.app ((F.map (g ≫ f).op.toLoc).toFunctor.obj x))
-      (congrArg app (Category.id_comp g))
+      (restrictionIso g X.obj z).hom ≫
+        (overComponent m g).app ((F.map g.op.toLoc).toFunctor.obj z) := by
+    simpa only [Category.comp_id] using restrictionIso_hom_overComponent m (𝟙 V) g z
   rw [modificationEvaluationEquiv_apply, modificationEvaluationEquiv_apply,
-    restrictModification_app]
-  erw [hr]
-  -- State the pullback in the fixed fibre types required by the naturality isomorphism lemma.
-  change (restrictionIso (g ≫ f) X.obj x).hom ≫ mW.app _ ≫
-      (restrictionIso (g ≫ f) Y.obj x).inv =
-    pullHom ((restrictionIso f X.obj x).hom ≫ mV ≫ (restrictionIso f Y.obj x).inv)
-      g (g ≫ f) (g ≫ f)
+    overComponent_restrictModification, Category.id_comp]
   have hp :
       pullHom ((restrictionIso f X.obj x).hom ≫ mV ≫ (restrictionIso f Y.obj x).inv)
           g (g ≫ f) (g ≫ f) =
@@ -175,7 +151,7 @@ lemma modificationEvaluationEquiv_restrict {V W : C} (f : V ⟶ U) (g : W ⟶ V)
       StrongTrans.pullHom_naturalityObjIso X.obj Y.obj f g x mV
   rw [hp, reassoc_of% hn]
   simp only [Iso.inv_hom_id_assoc]
-  rw [mW.naturality_assoc c.hom]
+  rw [(overComponent m g).naturality_assoc c.hom]
   simp only [← Functor.map_comp_assoc, Iso.hom_inv_id, Functor.map_id, Category.id_comp]
 
 variable (X Y) in
@@ -193,24 +169,38 @@ def modificationPresheafIso :
       exact modificationEvaluationEquiv_restrict x hF T.unop.hom g.unop.left m T'.unop.hom
         (Over.w g.unop))
 
+-- The section types in the formulas below are written in simp normal form, so that they rewrite.
 /-- The forward comparison on a section is the lifted evaluation. -/
+@[simp]
 lemma modificationPresheafIso_hom_app (T : (Over U)ᵒᵖ)
     (m : over X T.unop.left ⟶ over Y T.unop.left) :
-    (modificationPresheafIso X Y x hF).hom.app T m =
+    ConcreteCategory.hom (X := (modificationPresheaf X Y).obj (op T.unop.left))
+      (Y := ULift.{max u v u'} ((G.map T.unop.hom.op.toLoc).toFunctor.obj
+        ((X.obj.app (.mk (op U))).toFunctor.obj x) ⟶
+          (G.map T.unop.hom.op.toLoc).toFunctor.obj ((Y.obj.app (.mk (op U))).toFunctor.obj x)))
+      ((modificationPresheafIso X Y x hF).hom.app T) m =
       ULift.up (modificationEvaluationEquiv x hF T.unop.hom m) :=
   (rfl)
 
 /-- The inverse comparison extends an evaluated morphism to a modification. -/
+@[simp]
 lemma modificationPresheafIso_inv_app (T : (Over U)ᵒᵖ)
-    (p : (G.presheafHom ((X.obj.app (.mk (op U))).toFunctor.obj x)
-      ((Y.obj.app (.mk (op U))).toFunctor.obj x) ⋙ uliftFunctor.{max u v u'}).obj T) :
-    (modificationPresheafIso X Y x hF).inv.app T p =
+    (p : ULift.{max u v u'} ((G.map T.unop.hom.op.toLoc).toFunctor.obj
+        ((X.obj.app (.mk (op U))).toFunctor.obj x) ⟶
+          (G.map T.unop.hom.op.toLoc).toFunctor.obj ((Y.obj.app (.mk (op U))).toFunctor.obj x))) :
+    ConcreteCategory.hom (X := ULift.{max u v u'} ((G.map T.unop.hom.op.toLoc).toFunctor.obj
+        ((X.obj.app (.mk (op U))).toFunctor.obj x) ⟶
+          (G.map T.unop.hom.op.toLoc).toFunctor.obj ((Y.obj.app (.mk (op U))).toFunctor.obj x)))
+      (Y := (modificationPresheaf X Y).obj (op T.unop.left))
+      ((modificationPresheafIso X Y x hF).inv.app T) p =
       (modificationEvaluationEquiv x hF T.unop.hom).symm p.down :=
   (rfl)
 
 variable (X Y) in
-/-- The presheaf of modifications is a sheaf on the slice over any site object with an object of
-the source over it. Its body is exposed to identify sections with modifications. -/
+/-- The presheaf of modifications is a sheaf on the slice over `U`, given an object `x` of the
+source over `U`, when any two objects of the source over a site object mapping to `U` are locally
+isomorphic (`hF`), the fibres of source and target are groupoids and the target is a prestack.
+Its body is exposed to identify sections with modifications. -/
 @[expose] def modificationSheaf : Sheaf (J.over U) (Type (max u v u' v')) where
   obj := (Over.forget U).op ⋙ modificationPresheaf X Y
   property := (Presheaf.isSheaf_of_iso_iff (modificationPresheafIso X Y x hF)).2
@@ -218,6 +208,14 @@ the source over it. Its body is exposed to identify sections with modifications.
       (F := uliftFunctor.{max u v u', v'}) _
       (G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
         ((Y.obj.app (.mk (op U))).toFunctor.obj x)).property)
+
+/-- The restriction maps of the sheaf of modifications are `restrictModification` along the
+underlying arrows of the site. -/
+@[simp]
+lemma modificationSheaf_map {T T' : (Over U)ᵒᵖ} (g : T ⟶ T')
+    (m : over X T.unop.left ⟶ over Y T.unop.left) :
+    (modificationSheaf X Y x hF).obj.map g m = restrictModification g.unop.left m :=
+  (rfl)
 
 variable (X Y) in
 /-- The sheaf of modifications over the slice is isomorphic to the lifted sheaf of morphisms
@@ -229,15 +227,41 @@ def modificationSheafIso :
           ((Y.obj.app (.mk (op U))).toFunctor.obj x)) :=
   (fullyFaithfulSheafToPresheaf (J.over U) _).preimageIso (modificationPresheafIso X Y x hF)
 
-@[simp]
+/-- The underlying morphism of presheaves of the comparison of sheaves. -/
 lemma modificationSheafIso_hom_hom :
     (modificationSheafIso X Y x hF).hom.hom = (modificationPresheafIso X Y x hF).hom :=
   (rfl)
 
-@[simp]
+/-- The underlying morphism of presheaves of the inverse comparison of sheaves. -/
 lemma modificationSheafIso_inv_hom :
     (modificationSheafIso X Y x hF).inv.hom = (modificationPresheafIso X Y x hF).inv :=
   (rfl)
+
+/-- The forward comparison of sheaves on a section is the lifted evaluation. -/
+@[simp]
+lemma modificationSheafIso_hom_hom_app (T : (Over U)ᵒᵖ)
+    (m : over X T.unop.left ⟶ over Y T.unop.left) :
+    ConcreteCategory.hom (X := (modificationSheaf X Y x hF).obj.obj T)
+      (Y := ULift.{max u v u'} ((G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
+        ((Y.obj.app (.mk (op U))).toFunctor.obj x)).obj.obj T))
+      ((modificationSheafIso X Y x hF).hom.hom.app T) m =
+      ULift.up (modificationEvaluationEquiv x hF T.unop.hom m) := by
+  rw [modificationSheafIso_hom_hom]
+  exact modificationPresheafIso_hom_app x hF T m
+
+/-- The inverse comparison of sheaves extends an evaluated morphism to a modification. -/
+@[simp]
+lemma modificationSheafIso_inv_hom_app (T : (Over U)ᵒᵖ)
+    (p : ULift.{max u v u'} ((G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
+        ((Y.obj.app (.mk (op U))).toFunctor.obj x)).obj.obj T)) :
+    ConcreteCategory.hom
+      (X := ULift.{max u v u'} ((G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
+        ((Y.obj.app (.mk (op U))).toFunctor.obj x)).obj.obj T))
+      (Y := (modificationSheaf X Y x hF).obj.obj T)
+      ((modificationSheafIso X Y x hF).inv.hom.app T) p =
+      (modificationEvaluationEquiv x hF T.unop.hom).symm p.down := by
+  rw [modificationSheafIso_inv_hom]
+  exact modificationPresheafIso_inv_app x hF T p
 
 /-- Evaluating a modification on a slice of a slice agrees with base change of evaluation
 on the original slice. -/
@@ -251,7 +275,7 @@ lemma evaluationBaseChangeIso_hom_app_modificationEvaluationEquiv {V : C} (f : V
   let z := (F.map f.op.toLoc).toFunctor.obj x
   let c := F.compIso f.op g.op (g ≫ f).op op_comp.symm x
   let n : (X.obj.app (.mk (op W))).toFunctor ⟶ (Y.obj.app (.mk (op W))).toFunctor :=
-    (m.hom.as.app (.mk (op (Over.mk (𝟙 W))))).toNatTrans
+    overComponent m (𝟙 W)
   -- The comparisons of the images of `x` along `g ≫ f` and along `f` and then `g` differ by `c`.
   have hc (Z : HomCategory bF bG) :
       (restrictionIso (g ≫ f) Z.obj x).hom ≫ (Z.obj.app (.mk (op W))).toFunctor.map c.hom =
@@ -303,6 +327,38 @@ def modificationSheafTorsorIso :
   modificationSheafIso X' Y' x hF ≪≫ eqToIso (by
     rw [Sheaf.Torsor.ulift_sheaf, AbelianBanding.sheafHomTorsor_sheaf])
 
+/-- On sections the comparison with the lifted Isom torsor is the universe lift of evaluation. -/
+@[simp]
+lemma modificationSheafTorsorIso_hom_hom_app (T : (Over U)ᵒᵖ)
+    (m : over X' T.unop.left ⟶ over Y' T.unop.left) :
+    (modificationSheafTorsorIso x hF X' Y' h).hom.hom.app T m =
+      (bG'.sheafHomTorsor ((X'.obj.app (.mk (op U))).toFunctor.obj x)
+        ((Y'.obj.app (.mk (op U))).toFunctor.obj x) h).uliftSectionsEquiv T
+          (ULift.up (modificationEvaluationEquiv x hF T.unop.hom m)) := by
+  rw [Sheaf.Torsor.uliftSectionsEquiv_eq_eqToHom_hom_app, modificationSheafTorsorIso,
+    Iso.trans_hom, eqToIso.hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    modificationSheafIso_hom_hom]
+  -- `m` is a section of the modification sheaf only after unfolding `modificationPresheaf`, so
+  -- `ConcreteCategory.comp_apply` does not rewrite; the composite is applied as a term.
+  exact congrArg ((eqToHom (Sheaf.Torsor.ulift_sheaf.{max u v u'} (bG'.sheafHomTorsor
+    ((X'.obj.app (.mk (op U))).toFunctor.obj x) ((Y'.obj.app (.mk (op U))).toFunctor.obj x)
+    h)).symm).hom.app T) (modificationPresheafIso_hom_app x hF T m)
+
+/-- On sections the inverse comparison extends an evaluated morphism to a modification. -/
+@[simp]
+lemma modificationSheafTorsorIso_inv_hom_app (T : (Over U)ᵒᵖ)
+    (p : (G.map T.unop.hom.op.toLoc).toFunctor.obj ((X'.obj.app (.mk (op U))).toFunctor.obj x) ⟶
+      (G.map T.unop.hom.op.toLoc).toFunctor.obj ((Y'.obj.app (.mk (op U))).toFunctor.obj x)) :
+    (modificationSheafTorsorIso x hF X' Y' h).inv.hom.app T
+        ((bG'.sheafHomTorsor ((X'.obj.app (.mk (op U))).toFunctor.obj x)
+          ((Y'.obj.app (.mk (op U))).toFunctor.obj x) h).uliftSectionsEquiv T (ULift.up p)) =
+      (modificationEvaluationEquiv x hF T.unop.hom).symm p := by
+  let e := ((sheafToPresheaf _ _).mapIso (modificationSheafTorsorIso x hF X' Y' h)).app T
+  refine e.toEquiv.symm_apply_eq.2 ?_
+  refine Eq.trans ?_ (modificationSheafTorsorIso_hom_hom_app x hF X' Y' h T _).symm
+  exact congrArg (fun q ↦ (bG'.sheafHomTorsor _ _ h).uliftSectionsEquiv T (ULift.up q))
+    ((modificationEvaluationEquiv x hF T.unop.hom).apply_symm_apply p).symm
+
 /-- The modifications constitute a torsor under the universe lift of the restricted band.
 Its body is exposed so its sections reduce to the actual modifications on the slice sites. -/
 @[expose] def modificationTorsor :
@@ -325,31 +381,38 @@ def modificationTorsorIso :
           h).ulift.{max u v u'} :=
   Sheaf.Torsor.ofSheafIsoIso (modificationSheafTorsorIso x hF X' Y' h)
 
-@[simp]
+/-- The underlying morphism of sheaves of the isomorphism of torsors. -/
 lemma modificationTorsorIso_hom_hom :
     (modificationTorsorIso x hF X' Y' h).hom.hom = (modificationSheafTorsorIso x hF X' Y' h).hom :=
   Sheaf.Torsor.ofSheafIsoIso_hom_hom _
 
-@[simp]
+/-- The underlying morphism of sheaves of the inverse isomorphism of torsors. -/
 lemma modificationTorsorIso_inv_hom :
     (modificationTorsorIso x hF X' Y' h).inv.hom = (modificationSheafTorsorIso x hF X' Y' h).inv :=
   Sheaf.Torsor.ofSheafIsoIso_inv_hom _
 
 /-- On sections the torsor isomorphism is the universe lift of evaluation. -/
+@[simp]
 lemma modificationTorsorIso_hom_app (T : (Over U)ᵒᵖ)
     (m : over X' T.unop.left ⟶ over Y' T.unop.left) :
     (modificationTorsorIso x hF X' Y' h).hom.hom.hom.app T m =
       (bG'.sheafHomTorsor ((X'.obj.app (.mk (op U))).toFunctor.obj x)
         ((Y'.obj.app (.mk (op U))).toFunctor.obj x) h).uliftSectionsEquiv T
           (ULift.up (modificationEvaluationEquiv x hF T.unop.hom m)) := by
-  rw [modificationTorsorIso_hom_hom, Sheaf.Torsor.uliftSectionsEquiv_eq_eqToHom_hom_app,
-    modificationSheafTorsorIso, Iso.trans_hom, eqToIso.hom, ObjectProperty.FullSubcategory.comp_hom,
-    NatTrans.comp_app, modificationSheafIso_hom_hom]
-  -- `m` is a section of the modification sheaf only after unfolding `modificationPresheaf`, so
-  -- `ConcreteCategory.comp_apply` does not rewrite; the composite is applied as a term.
-  exact congrArg ((eqToHom (Sheaf.Torsor.ulift_sheaf.{max u v u'} (bG'.sheafHomTorsor
-    ((X'.obj.app (.mk (op U))).toFunctor.obj x) ((Y'.obj.app (.mk (op U))).toFunctor.obj x)
-    h)).symm).hom.app T) (modificationPresheafIso_hom_app x hF T m)
+  rw [modificationTorsorIso_hom_hom]
+  exact modificationSheafTorsorIso_hom_hom_app x hF X' Y' h T m
+
+/-- On sections the inverse torsor isomorphism extends an evaluated morphism to a modification. -/
+@[simp]
+lemma modificationTorsorIso_inv_app (T : (Over U)ᵒᵖ)
+    (p : (G.map T.unop.hom.op.toLoc).toFunctor.obj ((X'.obj.app (.mk (op U))).toFunctor.obj x) ⟶
+      (G.map T.unop.hom.op.toLoc).toFunctor.obj ((Y'.obj.app (.mk (op U))).toFunctor.obj x)) :
+    (modificationTorsorIso x hF X' Y' h).inv.hom.hom.app T
+        ((bG'.sheafHomTorsor ((X'.obj.app (.mk (op U))).toFunctor.obj x)
+          ((Y'.obj.app (.mk (op U))).toFunctor.obj x) h).uliftSectionsEquiv T (ULift.up p)) =
+      (modificationEvaluationEquiv x hF T.unop.hom).symm p := by
+  rw [modificationTorsorIso_inv_hom]
+  exact modificationSheafTorsorIso_inv_hom_app x hF X' Y' h T p
 
 /-- **Evaluation is equivariant for the band**: a coefficient acts on a modification, as a section
 of the torsor of modifications, by acting on the evaluated morphism through `homAct`. -/

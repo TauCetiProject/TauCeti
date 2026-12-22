@@ -16,10 +16,9 @@ source sheaf with a torsor structure under the same group sheaf. More generally,
 section equivalences of the underlying sheaves and of the group sheaves transport torsors
 even between different coefficient universes.
 
-The shared constructor `ofSections` generalizes the original private `ofSections`
-in `Torsor/ULift.lean` by Axel Delaval, Jie Xu and Shitan Xu. The transport
-`ofSheafIso` specializes it to an isomorphism without universe lifting, and `Torsor.ulift`
-to the universe lift.
+The shared constructor is `ofSections`. The transport `ofSheafIso` specializes it to an
+isomorphism of underlying sheaves, `Torsor.ofIso` to an isomorphism of group sheaves, and
+`Torsor.ulift` to the universe lift.
 -/
 
 public section
@@ -54,7 +53,8 @@ reduces to the specified sheaf `Q`. -/
     (e U).mulAction (G.obj.obj U)
   map_smul {U V} f g p := by
     apply (e V).injective
-    -- Express the transported actions using the two section equivalences.
+    -- `Equiv.mulAction` and `MulAction.compHom` are local data here, not instances that a
+    -- rewriting lemma for `•` could find, so unfold both transported actions.
     change e V (Q.obj.map f ((e U).symm (k U g • e U p))) =
       e V ((e V).symm (k V (G.obj.map f g) • e V (Q.obj.map f p)))
     rw [he, Equiv.apply_symm_apply, Equiv.apply_symm_apply, he, hk, P.map_smul]

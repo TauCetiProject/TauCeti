@@ -82,7 +82,9 @@ private lemma localComponent_independent {U T : C} {y : F.obj (.mk (op U))} {g :
   have h := localComponent_square hS p e
   rw [← he, BandCompatible.mapPullHom_homAct bG (𝟙 A) X.obj,
     BandCompatible.mapPullHom_homAct bG (𝟙 A) Y.obj] at h
-  have ha : Multiplicative.ofAdd ((𝟙 A : A ⟶ A).hom.app (op T) a.toAdd) = a := rfl
+  have ha : Multiplicative.ofAdd ((𝟙 A : A ⟶ A).hom.app (op T) a.toAdd) = a := by
+    simp only [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, AddCommGrpCat.hom_id,
+      AddMonoidHom.id_apply, ofAdd_toAdd]
   rw [ha, bG.homAct_comp, bG.comp_homAct, bG.homAct_def, bG.homAct_def] at h
   exact (cancel_mono ((bG.mulEquiv T _ a).asIso.hom)).1 h
 
@@ -151,18 +153,17 @@ private lemma extendComponent_naturality {U V T : C} {y : F.obj (.mk (op U))}
   refine IsPrestack.pullHom_ext (hcover T ((F.map f.op.toLoc).toFunctor.obj y)) fun W r hr ↦ ?_
   let e := chartIso hS hr ≪≫
     (F.compIso f.op r.op (r ≫ f).op op_comp.symm y).symm
-  let a' := asIso (pullHom a r (r ≫ f) (r ≫ g) rfl rfl)
+  obtain ⟨a', ha'⟩ : ∃ a' : (F.map (r ≫ f).op.toLoc).toFunctor.obj y ≅
+      (F.map (r ≫ g).op.toLoc).toFunctor.obj z, a'.hom = pullHom a r (r ≫ f) (r ≫ g) rfl rfl :=
+    ⟨asIso _, asIso_hom _⟩
   rw [pullHom_comp _ _ r (r ≫ f) (r ≫ f) (r ≫ g),
     pullHom_comp _ _ r (r ≫ f) (r ≫ g) (r ≫ g),
     pullHom_map, pullHom_map,
     map_extendComponent hS p hcover y (r ≫ f) e,
     map_extendComponent hS p hcover z (r ≫ g) (e ≪≫ a')]
-  simp only [← StrongTrans.mapPullHom_pullHom]
   -- The remaining equality is conjugation along the composite chart.
-  change localComponent hS p e ≫ Y.obj.mapPullHom a'.hom =
-    X.obj.mapPullHom a'.hom ≫ localComponent hS p (e ≪≫ a')
-  simp only [localComponent, Iso.trans_inv, Iso.trans_hom, StrongTrans.mapPullHom_comp,
-    Category.assoc]
+  simp only [← StrongTrans.mapPullHom_pullHom, ← ha', localComponent, Iso.trans_inv,
+    Iso.trans_hom, StrongTrans.mapPullHom_comp, Category.assoc]
   rw [← StrongTrans.mapPullHom_comp_assoc, Iso.hom_inv_id, StrongTrans.mapPullHom_id,
     Category.id_comp]
 
@@ -200,16 +201,23 @@ private def extendModification : X ⟶ Y :=
     naturality f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun y ↦
       extendComponent_modification hS p hcover f.as.unop y }⟩
 
-private lemma extendModification_eval :
-    (componentFunctor bF bG S x).map (extendModification hS p hcover) = p := by
+private lemma extendModification_app {U : C} (y : F.obj (.mk (op U))) :
+    ((extendModification hS p hcover).hom.as.app (.mk (op U))).toNatTrans.app y =
+      extendComponent hS p hcover y :=
+  rfl
+
+omit [∀ U : C, IsGroupoid (F.obj (.mk (op U)))] in
+private lemma extendComponent_self : extendComponent hS p hcover x = p := by
   refine IsPrestack.hom_ext (J.top_mem S) fun T g _ ↦ ?_
   have hg : g = hS.from T := hS.hom_ext _ _
   subst g
-  -- Evaluation of the constructed modification is the glued component at x.
-  change (G.map (hS.from T).op.toLoc).toFunctor.map (extendComponent hS p hcover x) = _
   rw [map_extendComponent hS p hcover x _ (Iso.refl _)]
-  simp [localComponent]
-  rfl
+  simp only [localComponent, Iso.refl_inv, Iso.refl_hom, StrongTrans.mapPullHom_id,
+    Category.id_comp, Category.comp_id]
+
+private lemma extendModification_eval :
+    (componentFunctor bF bG S x).map (extendModification hS p hcover) = p := by
+  rw [componentFunctor_map, extendModification_app, extendComponent_self]
 
 omit [∀ U : C, IsGroupoid (F.obj (.mk (op U)))]
   [∀ U : C, IsGroupoid (G.obj (.mk (op U)))] in
