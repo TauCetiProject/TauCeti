@@ -299,16 +299,21 @@ theorem continuous_chebyshevProj (f : ℝ → E) (n : ℕ) : Continuous (chebysh
   unfold chebyshevProj
   fun_prop
 
-/-- Real Chebyshev projection is represented by a polynomial of degree at most `n`. -/
-theorem exists_polynomial_chebyshevProj (f : ℝ → ℝ) (n : ℕ) :
-    ∃ p : ℝ[X], p.degree ≤ n ∧ chebyshevProj f n = fun x ↦ p.eval x := by
-  refine ⟨∑ k ∈ Finset.range (n + 1), chebyshevCoeff f k • Chebyshev.T ℝ k, ?_, ?_⟩
+/-- The Chebyshev projection of a function with values in a normed `ℝ`-algebra `A` is a polynomial
+over `A` of degree at most `n`, evaluated at the image of the real argument in `A`. For `A = ℝ`
+the argument is `x` itself, and for `A = ℂ` it is `(x : ℂ)`. -/
+theorem exists_polynomial_chebyshevProj {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
+    (f : ℝ → A) (n : ℕ) :
+    ∃ p : A[X], p.degree ≤ n ∧ chebyshevProj f n = fun x ↦ p.eval (algebraMap ℝ A x) := by
+  refine ⟨∑ k ∈ Finset.range (n + 1),
+    C (chebyshevCoeff f k) * (Chebyshev.T ℝ k).map (algebraMap ℝ A), ?_, ?_⟩
   · refine (Polynomial.degree_sum_le _ _).trans (Finset.sup_le fun k hk ↦ ?_)
-    refine (Polynomial.degree_smul_le _ _).trans ?_
-    rw [Chebyshev.degree_T, Int.natAbs_natCast]
+    refine (degree_mul_le _ _).trans ?_
+    grw [degree_map_le, degree_C_le, zero_add, Chebyshev.degree_T, Int.natAbs_natCast]
     exact_mod_cast Nat.le_of_lt_succ (Finset.mem_range.mp hk)
   · funext x
-    simp [chebyshevProj_def, eval_finsetSum, mul_comm]
+    simp [chebyshevProj_def, eval_finsetSum, eval_map, eval₂_at_apply, Algebra.smul_def,
+      Algebra.commutes]
 
 /-- Chebyshev projection depends only on the function on `[-1, 1]`. -/
 theorem chebyshevProj_congr {f g : ℝ → E} (h : Set.EqOn f g (Set.Icc (-1) 1)) (n : ℕ) :
