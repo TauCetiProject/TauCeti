@@ -451,17 +451,14 @@ theorem vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex
     (hkl : k + l = finrank ℝ V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
     o.vectorFormHodgeStar hkl (continuousAlternatingMapLinearEquiv ℝ V k ℂ α) =
       continuousAlternatingMapLinearEquiv ℝ V l ℂ (o.complexFormHodgeStar hkl α) := by
-  have hcomp {j : ℕ} (T : ℂ →L[ℝ] ℝ) (β : V [⋀^Fin j]→L[ℝ] ℂ) :
-      (T : ℂ →ₗ[ℝ] ℝ) ∘ₗ continuousAlternatingMapLinearEquiv ℝ V j ℂ β =
-        continuousAlternatingMapLinearEquiv ℝ V j ℝ (T.compContinuousAlternatingMap β) := by
-    ext v
-    simp
   -- Every real-linear functional `T`, in particular `re` and `im`, takes both sides to `⋆(T ∘ α)`.
   have h (T : ℂ →L[ℝ] ℝ) :
       (T : ℂ →ₗ[ℝ] ℝ) ∘ₗ o.vectorFormHodgeStar hkl (continuousAlternatingMapLinearEquiv ℝ V k ℂ α) =
         (T : ℂ →ₗ[ℝ] ℝ) ∘ₗ
           continuousAlternatingMapLinearEquiv ℝ V l ℂ (o.complexFormHodgeStar hkl α) := by
-    rw [← vectorFormHodgeStar_comp, hcomp, hcomp,
+    rw [← vectorFormHodgeStar_comp,
+      ← continuousAlternatingMapLinearEquiv_compContinuousAlternatingMap,
+      ← continuousAlternatingMapLinearEquiv_compContinuousAlternatingMap,
       vectorFormHodgeStar_continuousAlternatingMapLinearEquiv,
       compContinuousAlternatingMap_complexFormHodgeStar]
   exact LinearMap.ext fun x ↦ Complex.ext congr($(h reCLM) x) congr($(h imCLM) x)
