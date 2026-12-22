@@ -48,9 +48,12 @@ on the diagonal, so it has an explicit inverse, and Mathlib's implicit function 
 * `Module.Basis.exists_analyticEigenpair`: over any `RCLike` field (real or complex), the analytic
   normalized eigenpair near a simple eigenvalue, its local uniqueness, and the first variation of
   the eigenvalue.
-* `Module.Basis.exists_analyticEigenbasis`: near a real operator with a basis of eigenvectors and
-  strictly increasing eigenvalues, the eigenpairs stay strictly ordered and form a basis, with
-  local uniqueness and the first variations of the eigenvalues.
+* `Module.Basis.exists_analyticEigenbasis`: over any `RCLike` field, near an operator with a basis
+  of eigenvectors and distinct (`Function.Injective`) eigenvalues, the eigenpairs stay distinct and
+  form a basis, with local uniqueness and the first variations of the eigenvalues.
+* `Module.Basis.exists_analyticEigenbasis_of_strictMono`: near a real operator with a basis of
+  eigenvectors and strictly increasing eigenvalues, the eigenpairs stay strictly ordered and form a
+  basis, with local uniqueness and the first variations of the eigenvalues.
 
 ## Provenance
 
@@ -115,15 +118,17 @@ private theorem borderedInverse_apply (b : Basis ι 𝕜 E) (eig : ι → 𝕜) 
     borderedInverse b eig k q =
       (b.equivFunL.symm fun j ↦ if j = k then q.2 else (eig j - eig k)⁻¹ * b.equivFun q.1 j,
         -b.equivFun q.1 k) := by
+  simp only [borderedInverse, ContinuousLinearMap.prod_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe]
   refine Prod.ext (congrArg b.equivFunL.symm (funext fun j ↦ ?_)) ?_
   · by_cases hj : j = k <;> simp [hj, coordL_apply]
-  · simp [borderedInverse, coordL_apply]
+  · simp [coordL_apply]
 
 private theorem equivFun_borderedInverse_fst [DecidableEq ι] (b : Basis ι 𝕜 E) (eig : ι → 𝕜)
     (k : ι) (q : E × 𝕜) (j : ι) :
     b.equivFun (borderedInverse b eig k q).1 j =
       if j = k then q.2 else b.equivFun q.1 j / (eig j - eig k) := by
-  rw [borderedInverse_apply, b.equivFun_apply, ← b.equivFunL_apply,
+  rw [borderedInverse_apply, ← b.equivFunL_toLinearEquiv, ContinuousLinearEquiv.coe_toLinearEquiv,
     ContinuousLinearEquiv.apply_symm_apply]
   by_cases hj : j = k <;> simp [hj, div_eq_mul_inv, mul_comm]
 
@@ -234,21 +239,64 @@ theorem exists_analyticEigenpair (b : Basis ι 𝕜 E) {A : E →L[𝕜] E} {eig
     rw [hbase] at hz
     simpa only [eigenEquation, Prod.mk.injEq, sub_eq_zero, coordL_apply] using hz
 
+/-- **Analytic eigenbases.** Let `b` be a finite basis of eigenvectors of an operator `A` over an
+`RCLike` field with distinct eigenvalues `eig`. Then there is a family of maps
+`ψ k = (r k, λ k)` with `ψ k A = (b k, eig k)` such that: each `λ k` has first variation
+`H ↦ b.equivFun (H (b k)) k` at `A`; at every operator `B` near `A`, the eigenvalues `λ k B`
+remain distinct, each `ψ k` is analytic at `B` with `B (r k B) = λ k B • r k B` and
+`b.equivFun (r k B) k = 1`, and the eigenvectors `r k B` form a basis; and near
+`(A, (b k, eig k))`, `ψ k` gives the only normalized eigenpair. -/
+theorem exists_analyticEigenbasis (b : Basis ι 𝕜 E) {A : E →L[𝕜] E}
+    {eig : ι → 𝕜} (hA : ∀ j, A (b j) = eig j • b j) (heig : Function.Injective eig) :
+    ∃ ψ : ι → (E →L[𝕜] E) → E × 𝕜,
+      (∀ k, ψ k A = (b k, eig k)) ∧
+      (∀ k, HasFDerivAt (fun B ↦ (ψ k B).2)
+        ((ContinuousLinearMap.proj k).comp
+          (b.equivFunL.toContinuousLinearMap.comp (ContinuousLinearMap.apply 𝕜 E (b k)))) A) ∧
+      (∀ᶠ B in 𝓝 A, Function.Injective (fun k ↦ (ψ k B).2) ∧
+        (∀ k, ContDiffAt 𝕜 ω (ψ k) B ∧ B (ψ k B).1 = (ψ k B).2 • (ψ k B).1 ∧
+          b.equivFun (ψ k B).1 k = 1) ∧
+        ∃ c : Basis ι 𝕜 E, ∀ k, c k = (ψ k B).1) ∧
+      ∀ k, ∀ᶠ z in 𝓝 (A, (b k, eig k)),
+        (z.1 z.2.1 = z.2.2 • z.2.1 ∧ b.equivFun z.2.1 k = 1) ↔ ψ k z.1 = z.2 := by
+  have : Fintype ι := Fintype.ofFinite ι
+  have : FiniteDimensional 𝕜 E := b.finiteDimensional_of_finite
+  choose ψ hbase hderiv hnear huniq using fun k ↦
+    b.exists_analyticEigenpair hA (k := k) fun j hj ↦ heig.ne hj
+  have hcont (k : ι) : ContinuousAt (fun B ↦ (ψ k B).2) A :=
+    (hnear k).self_of_nhds.1.continuousAt.snd
+  have hinj : ∀ᶠ B in 𝓝 A, Function.Injective (fun k ↦ (ψ k B).2) := by
+    have h : ∀ᶠ B in 𝓝 A, ∀ i j : ι, i ≠ j → (ψ i B).2 ≠ (ψ j B).2 :=
+      eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ by
+        by_cases hij : i = j
+        · exact .of_forall fun _ h ↦ absurd hij h
+        · exact (((hcont i).ne_iff_eventually_ne (hcont j)).1
+            (by simpa [hbase] using heig.ne hij)).mono fun _ h _ ↦ h
+    exact h.mono fun _ h i j hij ↦ by_contra fun hne ↦ h i j hne hij
+  refine ⟨ψ, hbase, hderiv, ?_, huniq⟩
+  filter_upwards [eventually_all.2 hnear, hinj] with B hB hBinj
+  have heigen (k : ι) : Module.End.HasEigenvector B.toLinearMap (ψ k B).2 (ψ k B).1 :=
+    ⟨Module.End.mem_eigenspace_iff.2 (hB k).2.1, fun h ↦ by simpa [h] using (hB k).2.2⟩
+  have hlin : LinearIndependent 𝕜 fun k ↦ (ψ k B).1 :=
+    Module.End.eigenvectors_linearIndependent' B.toLinearMap _ hBinj _ heigen
+  exact ⟨hBinj, hB, basisOfLinearIndependentOfCardEqFinrank' _ hlin
+    (Module.finrank_eq_card_basis b).symm, fun k ↦ by simp⟩
+
 end RCLike
 
 section Real
 
 variable {ι E : Type*} [Finite ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **Analytic eigenbases.** Let `b` be a finite basis of eigenvectors of a real operator `A` with
-strictly increasing eigenvalues `eig`. Then there is a family of maps `ψ k = (r k, λ k)` with
-`ψ k A = (b k, eig k)` such that: each `λ k` has first variation `H ↦ b.equivFun (H (b k)) k` at
-`A`; at every operator `B` near `A`, the eigenvalues `λ k B` are strictly increasing in `k`, each
-`ψ k` is analytic at `B` with `B (r k B) = λ k B • r k B` and `b.equivFun (r k B) k = 1`, and the
-eigenvectors `r k B` form a basis; and near `(A, (b k, eig k))`, `ψ k` gives the only normalized
-eigenpair. -/
-theorem exists_analyticEigenbasis [LinearOrder ι] (b : Basis ι ℝ E) {A : E →L[ℝ] E}
-    {eig : ι → ℝ} (hA : ∀ j, A (b j) = eig j • b j) (heig : StrictMono eig) :
+/-- **Ordered real analytic eigenbases.** Let `b` be a finite basis of eigenvectors of a real
+operator `A` with strictly increasing eigenvalues `eig`. Then there is a family of maps
+`ψ k = (r k, λ k)` with `ψ k A = (b k, eig k)` such that: each `λ k` has first variation
+`H ↦ b.equivFun (H (b k)) k` at `A`; at every operator `B` near `A`, the eigenvalues `λ k B`
+are strictly increasing in `k`, each `ψ k` is analytic at `B` with `B (r k B) = λ k B • r k B`
+and `b.equivFun (r k B) k = 1`, and the eigenvectors `r k B` form a basis; and near
+`(A, (b k, eig k))`, `ψ k` gives the only normalized eigenpair. -/
+theorem exists_analyticEigenbasis_of_strictMono [LinearOrder ι] (b : Basis ι ℝ E)
+    {A : E →L[ℝ] E} {eig : ι → ℝ} (hA : ∀ j, A (b j) = eig j • b j) (heig : StrictMono eig) :
     ∃ ψ : ι → (E →L[ℝ] E) → E × ℝ,
       (∀ k, ψ k A = (b k, eig k)) ∧
       (∀ k, HasFDerivAt (fun B ↦ (ψ k B).2)
@@ -260,12 +308,9 @@ theorem exists_analyticEigenbasis [LinearOrder ι] (b : Basis ι ℝ E) {A : E �
         ∃ c : Basis ι ℝ E, ∀ k, c k = (ψ k B).1) ∧
       ∀ k, ∀ᶠ z in 𝓝 (A, (b k, eig k)),
         (z.1 z.2.1 = z.2.2 • z.2.1 ∧ b.equivFun z.2.1 k = 1) ↔ ψ k z.1 = z.2 := by
-  have : Fintype ι := Fintype.ofFinite ι
-  have : FiniteDimensional ℝ E := b.finiteDimensional_of_finite
-  choose ψ hbase hderiv hnear huniq using fun k ↦
-    b.exists_analyticEigenpair hA (k := k) fun j hj ↦ heig.injective.ne hj
+  obtain ⟨ψ, hbase, hderiv, hnear, huniq⟩ := b.exists_analyticEigenbasis hA heig.injective
   have hcont (k : ι) : ContinuousAt (fun B ↦ (ψ k B).2) A :=
-    (hnear k).self_of_nhds.1.continuousAt.snd
+    (hnear.self_of_nhds.2.1 k).1.continuousAt.snd
   have hord : ∀ᶠ B in 𝓝 A, StrictMono (fun k ↦ (ψ k B).2) := by
     have h : ∀ᶠ B in 𝓝 A, ∀ i j : ι, i < j → (ψ i B).2 < (ψ j B).2 :=
       eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ by
@@ -275,13 +320,8 @@ theorem exists_analyticEigenbasis [LinearOrder ι] (b : Basis ι ℝ E) {A : E �
         · exact .of_forall fun _ h ↦ absurd h hij
     exact h.mono fun _ h i j ↦ h i j
   refine ⟨ψ, hbase, hderiv, ?_, huniq⟩
-  filter_upwards [eventually_all.2 hnear, hord] with B hB hBord
-  have heigen (k : ι) : Module.End.HasEigenvector B.toLinearMap (ψ k B).2 (ψ k B).1 :=
-    ⟨Module.End.mem_eigenspace_iff.2 (hB k).2.1, fun h ↦ by simpa [h] using (hB k).2.2⟩
-  have hlin : LinearIndependent ℝ fun k ↦ (ψ k B).1 :=
-    Module.End.eigenvectors_linearIndependent' B.toLinearMap _ hBord.injective _ heigen
-  exact ⟨hBord, hB, basisOfLinearIndependentOfCardEqFinrank' _ hlin
-    (Module.finrank_eq_card_basis b).symm, fun k ↦ by simp⟩
+  filter_upwards [hnear, hord] with B hB hBord
+  exact ⟨hBord, hB.2⟩
 
 end Real
 
