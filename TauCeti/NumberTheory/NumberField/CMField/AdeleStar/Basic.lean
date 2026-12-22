@@ -68,6 +68,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `IsDedekindDomain.FiniteAdeleRing.finiteAdeleConj_finiteAdeleConj`,
   `NumberField.InfiniteAdeleRing.infiniteAdeleConj_infiniteAdeleConj`: the conjugations are
   involutions.
+* `IsDedekindDomain.FiniteAdeleRing.algebraMap_inv_two_add_star_algebraMap_inv_two`: the finite
+  adele `1/2` satisfies `1/2 + conj (1/2) = 1`.
 * `IsDedekindDomain.FiniteAdeleRing.star_apply_conjPlace`: the components of the conjugate of a
   finite adele.
 * `IsDedekindDomain.FiniteAdeleRing.valued_star_apply`: the component of `conj a` at `w` has the
@@ -76,6 +78,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
 * `TauCeti.NumberField.IsCMField.exists_toFractionalIdeal_mul_star_eq`: a conjugation-invariant
   invertible fractional ideal with even orders at the places fixed by conjugation is the fractional
   ideal of `β conj β` for a finite idele `β`.
+* `IsDedekindDomain.FiniteAdeleRing.star_mem_sIntegralAdeles_iff`: `conj a` is integral outside `S`
+  exactly when `a` is integral outside the set of conjugates of the places of `S`.
 * `IsDedekindDomain.FiniteAdeleRing.star_unit_eq_map`: conjugation on finite ideles is
   `Units.map` of the finite adele equivalence induced by `complexConj`.
 * `IsDedekindDomain.FiniteAdeleRing.star_mem_toFractionalIdeal_iff`: conjugation transports
@@ -340,6 +344,19 @@ theorem valued_star_apply (a : 𝔸ᶠ[E]) (w : HeightOneSpectrum (𝓞 E)) :
     HeightOneSpectrum.valuation_complexConj w x
   rw [star_apply_eq_adicCompletionCongr hw, HeightOneSpectrum.valued_adicCompletionCongr]
 
+/-- The conjugate of a finite adele `a` is integral outside `S` exactly when `a` is integral outside
+the conjugate set of places. -/
+@[simp high]
+theorem star_mem_sIntegralAdeles_iff {S : Set (HeightOneSpectrum (𝓞 E))} {a : 𝔸ᶠ[E]} :
+    star a ∈ sIntegralAdeles (𝓞 E) E S ↔
+      a ∈ sIntegralAdeles (𝓞 E) E (HeightOneSpectrum.conjPlace ⁻¹' S) := by
+  simp only [mem_sIntegralAdeles, HeightOneSpectrum.mem_adicCompletionIntegers, valued_star_apply,
+    Set.mem_preimage]
+  have h_inv : Function.Involutive (HeightOneSpectrum.conjPlace (E := E)) :=
+    HeightOneSpectrum.conjPlace_conjPlace
+  refine .trans ?_ h_inv.surjective.forall.symm
+  simp only [HeightOneSpectrum.conjPlace_conjPlace]
+
 /-- The order at `w` of the conjugate of a finite idele of a CM field is its order at the
 conjugate place `conj w`. -/
 @[simp]
@@ -450,6 +467,12 @@ lemma joining them. -/
 theorem algebraMap_complexConj (x : E) :
     algebraMap E 𝔸ᶠ[E] (complexConj E x) = star (algebraMap E 𝔸ᶠ[E] x) := by
   rw [← finiteAdeleConj_apply, finiteAdeleConj_algebraMap]
+
+/-- The finite adele `1/2` of a CM field has trace one: `1/2 + conj (1/2) = 1`. -/
+theorem algebraMap_inv_two_add_star_algebraMap_inv_two :
+    algebraMap E 𝔸ᶠ[E] 2⁻¹ + star (algebraMap E 𝔸ᶠ[E] 2⁻¹) = 1 := by
+  have h : (2⁻¹ : E) + complexConj E 2⁻¹ = 1 := by rw [map_inv₀, map_ofNat]; norm_num
+  rw [← algebraMap_complexConj, ← map_add, h, map_one]
 
 /-- **Conjugating the indicator of a set of places.** The conjugate of the indicator of a set `S`
 of finite places is the indicator of the set of places whose conjugate lies in `S`; in particular
