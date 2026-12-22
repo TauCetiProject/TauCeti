@@ -7,12 +7,13 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
-public import TauCeti.FieldTheory.Place.ProductFormula
+public import TauCeti.FieldTheory.GlobalField.Basic
 
 import Mathlib.NumberTheory.NumberField.ProductFormula
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.InfinitePlace
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
 # The product formula family of a number field
@@ -25,8 +26,9 @@ places, and equivalent finite places, are equal, and an infinite place is archim
 finite place is not.
 
 This is the product formula family with which a number field satisfies the axioms of Artin and
-Whaples. With the exponent `1` at a complex place the product formula fails: for
-`x = 3 / (1 + i)` in `ℚ(i)` the product is `(3 / √2) · 2 · (1 / 9) ≠ 1`.
+Whaples: its infinite places are archimedean, so a number field is a global field
+(`TauCeti.isGlobalField_of_numberField`). With the exponent `1` at a complex place the product
+formula fails: for `x = 3 / (1 + i)` in `ℚ(i)` the product is `(3 / √2) · 2 · (1 / 9) ≠ 1`.
 
 ## References
 
@@ -67,5 +69,12 @@ theorem isProductFormulaFamily_numberField :
     rw [finprod_sum_type _ (Set.toFinite _) hfin, finprod_eq_prod_of_fintype]
     simpa only [Sum.elim_inl, Sum.elim_inr, Real.rpow_natCast, Real.rpow_one,
       ← InfinitePlace.coe_apply, ← FinitePlace.coe_apply] using prod_abs_eq_one hx
+
+/-- **A number field is a global field**: its product formula family has an archimedean member, any
+infinite place. -/
+instance (priority := 100) isGlobalField_of_numberField : IsGlobalField K :=
+  let w : InfinitePlace K := Classical.arbitrary _
+  IsGlobalField.of_isProductFormulaFamily (isProductFormulaFamily_numberField K) (.inl w)
+    (AbsoluteValue.satisfiesAxiomTwo_iff.2 (.inl w.not_isNonarchimedean))
 
 end TauCeti
