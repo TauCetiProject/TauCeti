@@ -25,8 +25,8 @@ property `Q c r`, approximates `β` with mean deviation `⨍_{B(c, r)} ‖β - P
 `B(x₀, R)` and a constant `P₀` satisfying `Q x₀ (4R)` such that the field `ψ β + (1 - ψ) P₀`,
 which agrees with `β` on `B(x₀, R)`, has mean deviation at most `4 · 8^d δ` on every ball
 `B(c, r)`, of any radius, from a convex combination `t P + (1 - t) P₀`, where `P` is `P₀` or
-satisfies `Q c r` (`TauCeti.exists_forall_setAverage_norm_cutoff_sub_le`, which asks `E` to be a
-nontrivial inner product space for the cutoff). This is how fields of vanishing mean oscillation,
+satisfies `Q c r` (`TauCeti.exists_forall_setAverage_norm_cutoff_sub_le`, which asks `E` to be an
+inner product space for the cutoff). This is how fields of vanishing mean oscillation,
 which are close to constants only on small balls, meet estimates that ask for small mean
 oscillation at every scale.
 
@@ -301,7 +301,7 @@ theorem exists_setAverage_le_and_div_mul_norm_sub_le
 `exists_setAverage_le_and_div_mul_norm_sub_le`, for a `K`-Lipschitz cutoff `ψ ∈ [0, 1]` with
 `K R ≤ 2` the field `ψ β + (1 - ψ) P₀` has mean deviation at most `4 · 8^d δ` on `B(c, r)`
 from the constant `ψ(c) P + (1 - ψ(c)) P₀`, for some `P` satisfying `Q c r`. -/
-private theorem exists_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace ℝ F]
+private theorem exists_setAverage_norm_cutoff_sub_le [NormedSpace ℝ F]
     {β : E → F} (hβ : LocallyIntegrable β μ)
     {Q : E → ℝ → F → Prop} {δ r₀ : ℝ}
     (hosc : ∀ (c : E) (r : ℝ), 0 < r → r ≤ r₀ →
@@ -315,6 +315,13 @@ private theorem exists_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace
       ⨍ x in ball c r, ‖ψ x • β x + (1 - ψ x) • P₀ - (ψ c • P + (1 - ψ c) • P₀)‖ ∂μ ≤
         4 * 8 ^ finrank ℝ E * δ := by
   have hδ : 0 ≤ δ := (average_nonneg fun _ => norm_nonneg _).trans hδ₀
+  rcases subsingleton_or_nontrivial E with _ | _
+  · -- In dimension `0` the cutoff is constant, so there is no drift.
+    obtain ⟨P, hQ, hPδ⟩ := hosc c r hr (hrR.trans hRr₀)
+    refine ⟨P, hQ, (setAverage_norm_cutoff_sub_le hβ hψ (K := 0)
+      (fun x y => by simp [Subsingleton.elim x y]) hr hPδ).trans ?_⟩
+    simp only [finrank_zero_of_subsingleton, NNReal.coe_zero, zero_mul, add_zero, pow_zero, mul_one]
+    linarith
   obtain ⟨P, hQ, hPδ, hdrift⟩ :=
     exists_setAverage_le_and_div_mul_norm_sub_le hβ hosc hδ₀ hRr₀ hr hrR hc
   have hR : 0 < R := hr.trans_le hrR
@@ -337,7 +344,7 @@ section InnerProductSpace
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {μ : Measure E} [μ.IsAddHaarMeasure]
 
 /-- **Small mean oscillation below a radius extends to every scale near a ball.** Let `β` be a
-locally integrable field on a nontrivial finite-dimensional real inner product space `E` of
+locally integrable field on a finite-dimensional real inner product space `E` of
 dimension `d`, with an additive Haar measure `μ`, such that on every ball `B(c, r)` of radius at
 most `r₀` some constant satisfying a property `Q c r` has mean deviation at most `δ` from `β`
 with respect to `μ`. Then for every ball `B(x₀, R)` with `4R ≤ r₀` there are a continuous cutoff
@@ -345,7 +352,7 @@ with respect to `μ`. Then for every ball `B(x₀, R)` with `4R ≤ r₀` there 
 every ball `B(c, r)`, of any radius, the field `ψ β + (1 - ψ) P₀` has mean deviation at most
 `4 · 8^d δ` from a convex combination `t P + (1 - t) P₀`, where `P` is `P₀` or satisfies
 `Q c r`. -/
-theorem exists_forall_setAverage_norm_cutoff_sub_le [Nontrivial E] [NormedSpace ℝ F]
+theorem exists_forall_setAverage_norm_cutoff_sub_le [NormedSpace ℝ F]
     {β : E → F} (hβ : LocallyIntegrable β μ)
     {Q : E → ℝ → F → Prop} {δ r₀ R : ℝ}
     (hosc : ∀ (c : E) (r : ℝ), 0 < r → r ≤ r₀ →
