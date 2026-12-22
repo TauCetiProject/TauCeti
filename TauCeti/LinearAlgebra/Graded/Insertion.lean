@@ -258,69 +258,58 @@ theorem replaceBlock_succ_succ {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α
   simp only [replaceBlock_apply]
   split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
 
-/-! The following lemmas commute the product of the entries `k` and `k + 1` of a family,
-`replaceBlock x k 2 (x k * x (k + 1))`, with the replacement of a block of `s` entries by an
-entry `v`, `replaceBlock x p s v`. -/
+/-! The following lemmas commute the replacement of the two entries `k` and `k + 1` of a family by
+an entry `w`, `replaceBlock x k 2 w`, with the replacement of a block of `s` entries by an entry
+`v`, `replaceBlock x p s v`. -/
 
-/-- Multiplying two entries before a replaced block commutes with the replacement. -/
-theorem replaceBlock_two_replaceBlock_succ_of_lt {α : Type*} [Mul α] (x : ℕ → α) {k p : ℕ}
-    (h : k < p) (s : ℕ) (v : α) :
-    replaceBlock (replaceBlock x (p + 1) s v) k 2
-        (replaceBlock x (p + 1) s v k * replaceBlock x (p + 1) s v (k + 1)) =
-      replaceBlock (replaceBlock x k 2 (x k * x (k + 1))) p s v := by
-  funext j
-  simp only [replaceBlock_apply]
-  split_ifs <;> first | rfl | omega | (congr 1; omega)
-
-/-- Multiplying the entry that replaces a block by the entry before it replaces the block and
-that entry by their product. -/
-theorem replaceBlock_two_replaceBlock_succ_self {α : Type*} [Mul α] (x : ℕ → α) (p s : ℕ)
-    (v : α) :
-    replaceBlock (replaceBlock x (p + 1) s v) p 2
-        (replaceBlock x (p + 1) s v p * replaceBlock x (p + 1) s v (p + 1)) =
-      replaceBlock x p (s + 1) (x p * v) := by
+/-- Replacing two entries before a replaced block commutes with the replacement. -/
+theorem replaceBlock_two_replaceBlock_succ_of_lt {α : Type*} (x : ℕ → α) {k p : ℕ}
+    (h : k < p) (s : ℕ) (v w : α) :
+    replaceBlock (replaceBlock x (p + 1) s v) k 2 w =
+      replaceBlock (replaceBlock x k 2 w) p s v := by
   funext j
   simp only [replaceBlock_apply]
   split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
 
-/-- Multiplying the entry that replaces a block by the entry after it replaces the block and
-that entry by their product. -/
-theorem replaceBlock_two_replaceBlock_self {α : Type*} [Mul α] (x : ℕ → α) (p s : ℕ) (v : α) :
-    replaceBlock (replaceBlock x p s v) p 2
-        (replaceBlock x p s v p * replaceBlock x p s v (p + 1)) =
-      replaceBlock x p (s + 1) (v * x (p + s)) := by
-  funext j
-  simp only [replaceBlock_apply]
-  split_ifs <;> first | rfl | omega | exact congrArg x (by omega) |
-    exact congrArg (v * x ·) (by omega)
-
-/-- Multiplying two entries after a replaced block commutes with the replacement. -/
-theorem replaceBlock_two_replaceBlock_add {α : Type*} [Mul α] (x : ℕ → α) (p t s : ℕ) (v : α) :
-    replaceBlock (replaceBlock x p s v) (p + 1 + t) 2
-        (replaceBlock x p s v (p + 1 + t) * replaceBlock x p s v (p + 1 + t + 1)) =
-      replaceBlock (replaceBlock x (p + s + t) 2 (x (p + s + t) * x (p + s + t + 1))) p s v := by
-  funext j
-  simp only [replaceBlock_apply]
-  split_ifs <;> first | rfl | omega | exact congrArg x (by omega) |
-    exact congrArg₂ (x · * x ·) (by omega) (by omega)
-
-/-- Multiplying two neighbouring entries of a block and then replacing the shortened block is
-replacing the original block. -/
-theorem replaceBlock_replaceBlock_two_add {α : Type*} [Mul α] (x : ℕ → α) {m s : ℕ} (h : m < s)
-    (p : ℕ) (v : α) :
-    replaceBlock (replaceBlock x (p + m) 2 (x (p + m) * x (p + m + 1))) p s v =
-      replaceBlock x p (s + 1) v := by
+/-- Replacing the entry that replaces a block and the entry before it is replacing the block and
+that entry. -/
+theorem replaceBlock_two_replaceBlock_succ_self {α : Type*} (x : ℕ → α) (p s : ℕ) (v w : α) :
+    replaceBlock (replaceBlock x (p + 1) s v) p 2 w = replaceBlock x p (s + 1) w := by
   funext j
   simp only [replaceBlock_apply]
   split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
 
-/-- Multiplying two neighbouring entries from the position `p` on commutes with dropping the
-first `p` entries of a family. -/
-theorem replaceBlock_two_add_apply_add {α : Type*} [Mul α] (x : ℕ → α) (p m l : ℕ) :
-    replaceBlock x (p + m) 2 (x (p + m) * x (p + m + 1)) (p + l) =
-      replaceBlock (fun l ↦ x (p + l)) m 2 (x (p + m) * x (p + (m + 1))) l := by
+/-- Replacing the entry that replaces a block and the entry after it is replacing the block and
+that entry. -/
+theorem replaceBlock_two_replaceBlock_self {α : Type*} (x : ℕ → α) (p s : ℕ) (v w : α) :
+    replaceBlock (replaceBlock x p s v) p 2 w = replaceBlock x p (s + 1) w := by
+  funext j
   simp only [replaceBlock_apply]
-  split_ifs <;> first | rfl | omega
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
+
+/-- Replacing two entries after a replaced block commutes with the replacement. -/
+theorem replaceBlock_two_replaceBlock_add {α : Type*} (x : ℕ → α) (p t s : ℕ) (v w : α) :
+    replaceBlock (replaceBlock x p s v) (p + 1 + t) 2 w =
+      replaceBlock (replaceBlock x (p + s + t) 2 w) p s v := by
+  funext j
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
+
+/-- Replacing a nonempty block inside a block and then replacing the shortened block is replacing
+the original block. -/
+theorem replaceBlock_replaceBlock_add {α : Type*} (x : ℕ → α) {m s : ℕ} (h : m < s) (p d : ℕ)
+    (v w : α) :
+    replaceBlock (replaceBlock x (p + m) (d + 1) w) p s v = replaceBlock x p (s + d) v := by
+  funext j
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
+
+/-- Replacing a block from the position `p` on commutes with dropping the first `p` entries of a
+family. -/
+theorem replaceBlock_add_apply_add {α : Type*} (x : ℕ → α) (p m d : ℕ) (w : α) (l : ℕ) :
+    replaceBlock x (p + m) d w (p + l) = replaceBlock (fun l ↦ x (p + l)) m d w l := by
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
 
 /-- A function applied entrywise commutes with replacing a block of entries. -/
 theorem apply_replaceBlock {α β : Type*} (g : α → β) (x : ℕ → α) (p s : ℕ) (v : α) (i : ℕ) :

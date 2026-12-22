@@ -199,7 +199,10 @@ private theorem sum_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A)
       fun l : Fin q ↦ s (i + 1 + l) := funext fun l ↦ by
     rw [replaceBlock_of_gt _ _ _ _ (by have := mem_range.1 hk; omega)]
     exact congrArg s (by omega)
-  rw [replaceBlock_two_replaceBlock_succ_of_lt _ (mem_range.1 hk), hshift]
+  have hki := mem_range.1 hk
+  rw [replaceBlock_of_lt _ _ _ _ (show k < i + 1 by omega),
+    replaceBlock_of_lt _ _ _ _ (show k + 1 < i + 1 by omega),
+    replaceBlock_two_replaceBlock_succ_of_lt _ hki, hshift]
   module
 
 /-- The products of two arguments of `g` in `δ(f ∘ g)` cancel against the same products in
@@ -213,7 +216,7 @@ private theorem sum_inside (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A)
         f (fun j ↦ replaceBlock s i (q + 1)
           (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) j) := by
   refine sum_congr rfl fun m hm ↦ ?_
-  simp only [replaceBlock_replaceBlock_two_add _ (mem_range.1 hm), replaceBlock_two_add_apply_add]
+  simp only [replaceBlock_replaceBlock_add _ (mem_range.1 hm), replaceBlock_add_apply_add]
   module
 
 /-- The products of two arguments after the value of `g` in `δf ∘ g` cancel against the same
@@ -236,7 +239,10 @@ private theorem sum_after (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) 
   have hblock : (fun l : Fin q ↦
       replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)) (i + l)) =
       fun l : Fin q ↦ s (i + l) := funext fun l ↦ replaceBlock_of_lt _ _ _ _ (by omega)
-  rw [replaceBlock_two_replaceBlock_add, hblock]
+  rw [replaceBlock_of_gt _ _ _ _ (show i < i + 1 + t by omega),
+    replaceBlock_of_gt _ _ _ _ (show i < i + 1 + t + 1 by omega),
+    show i + 1 + t + q - 1 = i + q + t by omega,
+    show i + 1 + t + 1 + q - 1 = i + q + t + 1 by omega, replaceBlock_two_replaceBlock_add, hblock]
   linear_combination (norm := module) ((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ (i + t + 1) * h2) •
     f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)))
       i q (g fun l ↦ s (i + l)) j)
@@ -253,7 +259,8 @@ private theorem neighbour_before (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q 
         f (fun j ↦ replaceBlock s i (q + 1) (s i * g fun l ↦ s (i + (l + 1))) j) := by
   have hshift : (fun l : Fin q ↦ s (i + 1 + l)) = fun l : Fin q ↦ s (i + (l + 1)) :=
     funext fun l ↦ congrArg s (by omega)
-  rw [replaceBlock_two_replaceBlock_succ_self, hshift]
+  rw [replaceBlock_of_lt _ _ _ _ i.lt_add_one, replaceBlock_self,
+    replaceBlock_two_replaceBlock_succ_self, hshift]
   module
 
 /-- The product of the value of `g` with the argument after it in `δf ∘ g` cancels against the
@@ -267,7 +274,8 @@ private theorem neighbour_after (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q �
       (-1 : ℤ) ^ q • (-1 : ℤ) ^ (i * (q + 2)) • (-1 : ℤ) ^ (q + 1) •
         f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j) := by
   have h2 : (-1 : ℤ) ^ q * (-1) ^ q = 1 := pow_mul_pow_eq_one q (by norm_num)
-  rw [replaceBlock_two_replaceBlock_self]
+  rw [replaceBlock_self, replaceBlock_of_gt _ _ _ _ i.lt_add_one,
+    show i + 1 + q - 1 = i + q by omega, replaceBlock_two_replaceBlock_self]
   linear_combination (norm := module) (-((-1 : ℤ) ^ (i * (q + 1)) * (-1) ^ (i + 1)) * h2) •
     f (fun j ↦ replaceBlock s i (q + 1) ((g fun l ↦ s (i + l)) * s (i + q)) j)
 
