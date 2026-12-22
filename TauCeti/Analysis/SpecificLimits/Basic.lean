@@ -332,8 +332,8 @@ theorem tendsto_const_div_atTop_nhdsGT_zero_nat {𝕜 : Type*} [DivisionSemiring
     (eventually_gt_atTop 0).mono fun _ hn ↦ div_pos hC (Nat.cast_pos.2 hn)⟩
 
 open Topology in
-/-- For `0 ≤ c`, the number `⌊c * n⌋₊ + 1` is asymptotic to `c * n`: its quotient by the natural
-number `n` tends to `c`. -/
+/-- For `0 ≤ c`, the quotient `(⌊c * n⌋₊ + 1) / n` tends to `c` as the natural number `n` tends
+to infinity. -/
 theorem tendsto_nat_floor_mul_add_one_div_atTop {R : Type*} [TopologicalSpace R] [Field R]
     [LinearOrder R] [IsStrictOrderedRing R] [OrderTopology R] [FloorRing R] {c : R}
     (hc : 0 ≤ c) :
