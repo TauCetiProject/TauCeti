@@ -197,11 +197,7 @@ theorem exists_tendsto_eLpNorm_ae_tendsto_sum_dyadic_convolution :
   refine ⟨g, (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2
     (hb.trans_lt (by finiteness)), hb, ?_, hlim⟩
   have hle (q x) : ‖S q x‖ₑ ≤ M x := le_iSup_of_le q.1 (le_iSup_of_le q.2 le_rfl)
-  refine tendsto_eLpNorm_sub_of_ae_tendsto hp_top (.of_forall hSm) hM
-    (C := 2) (.of_forall fun q ↦ ?_) hlim
-  filter_upwards [hlim] with x hx
-  rw [eNorm_eq_self, ENNReal.coe_ofNat, two_mul]
-  exact eNorm_sub_le.trans (add_le_add (hle q x)
-    (le_of_tendsto hx.eNorm (.of_forall fun j ↦ hle j x)))
+  exact tendsto_eLpNorm_sub_of_ae_tendsto_of_eNorm_le hp_top (.of_forall hSm) hM
+    (.of_forall fun q ↦ .of_forall (hle q)) hlim
 
 end TauCeti
