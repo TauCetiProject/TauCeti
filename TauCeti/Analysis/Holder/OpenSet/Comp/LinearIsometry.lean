@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Holder.OpenSet.Closure
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Topology.LimUnder
 
 /-!
 # Linear isometric changes of variables for Hölder spaces on open sets
@@ -54,9 +55,8 @@ private theorem compIsometry_apply (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
 
 private theorem iteratedFDeriv_compIsometry (f : CkHolderSpaceOn k α Ω F) (j : Fin (k + 1))
     (x : Ω') :
-    (compIsometry e hmap f).iteratedFDeriv j x = _root_.iteratedFDeriv ℝ j (f.extend ∘ e) x :=
-  ((compIsometry e hmap f).iteratedFDeriv_eq (fun y ↦ by
-    rw [compIsometry_apply, Function.comp_apply, f.extend_apply_of_mem (hmap y.property)]) j x).symm
+    (compIsometry e hmap f).iteratedFDeriv j x = _root_.iteratedFDeriv ℝ j (f.extend ∘ e) x := by
+  exact iteratedFDeriv_ofContDiffOn (f.extend ∘ e) _ _ _ j x
 
 private theorem holderWith_iteratedFDeriv_compIsometry (f : CkHolderSpaceOn k α Ω F) :
     HolderWith (nnHolderNorm α (f.iteratedFDeriv (Fin.last k) : Ω → E [×k]→L[ℝ] F)) α
@@ -116,7 +116,7 @@ isometry to each argument of the original derivative. -/
         (fun _ ↦ (e : E' →L[ℝ] E)) := by
   rw [compLinearLIE_eq_compIsometry, iteratedFDeriv_compIsometry]
   simpa only [LinearIsometryEquiv.coe_coe,
-    f.iteratedFDeriv_eq f.extend_apply j ⟨e x, hmap x.property⟩] using
+    f.iteratedFDeriv_extend j ⟨e x, hmap x.property⟩] using
     e.toContinuousLinearEquiv.iteratedFDeriv_comp_right f.extend (x : E') (j : ℕ)
 
 /-- The inverse change of variables is precomposition by the inverse isometry. -/
@@ -149,15 +149,12 @@ of `x` within `Ω'` onto those of `e x` within `Ω`. -/
     (f : CkHolderSpaceOn k α Ω F) (x : E') :
     (e.compLinearLIE hmap hinv f).closureExtend x = f.closureExtend (e x) := by
   have himage : e '' (Ω' : Set E') = Ω :=
-    hmap.image_subset.antisymm fun y hy ↦ ⟨e.symm y, hinv hy, e.apply_symm_apply y⟩
-  have hfilter : Filter.map (e.compLinearLIE hmap hinv f).extend (𝓝[Ω'] x) =
-      Filter.map f.extend (𝓝[Ω] (e x)) := by
-    rw [← himage, ← e.isometry.isEmbedding.map_nhdsWithin_eq, Filter.map_map]
-    refine Filter.map_congr ?_
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    rw [(e.compLinearLIE hmap hinv f).extend_apply_of_mem hy, compLinearLIE_apply,
-      Function.comp_apply, f.extend_apply_of_mem (hmap hy)]
-  -- Both sides unfold to `Filter.lim` of the two filters identified in `hfilter`.
-  simp only [closureExtend_def, extendFrom, Filter.limUnder, hfilter]
+    (e.toEquiv.bijOn' hmap hinv).image_eq
+  simp only [closureExtend_def, extendFrom]
+  rw [← himage, ← e.isometry.isEmbedding.map_nhdsWithin_eq, ← Filter.limUnder_comp]
+  refine Filter.limUnder_congr ?_
+  filter_upwards [self_mem_nhdsWithin] with y hy
+  rw [(e.compLinearLIE hmap hinv f).extend_apply_of_mem hy, compLinearLIE_apply,
+    Function.comp_apply, f.extend_apply_of_mem (hmap hy)]
 
 end LinearIsometryEquiv
