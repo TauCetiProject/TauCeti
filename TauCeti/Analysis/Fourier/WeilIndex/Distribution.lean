@@ -8,8 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.Fourier.WeilIndex.Signature
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
-import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
+import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 import TauCeti.LinearAlgebra.QuadraticForm.Spectrum
 import TauCeti.Topology.Algebra.AddChar
@@ -48,8 +47,9 @@ it is a product of one-variable complex Gaussian integrals with a linear term
 `G_ε (Q)` of `y = 0` times `exp (-π ∑ vᵢ² / (ε - 2 wᵢ i))`, where `wᵢ` are the diagonal
 coefficients and `v` is the rotated `y`. As `ε → 0⁺` the first factor tends to
 `|det A|^{-1/2} γ(Q)` (`Real.tendsto_integral_fourierChar_mul`) and the second to
-`𝐞 (-Q (A⁻¹ y))`, and they stay bounded by `|det A|^{-1/2}` and `1`. Dominated convergence on both
-sides of the exchanged integrals gives the formula.
+`𝐞 (-Q (A⁻¹ y))` (`QuadraticMap.map_inv_toMatrix'_mulVec_eq_sum`). The damped transform stays
+bounded by `|det A|^{-1/2}`, factor by factor (`TauCeti.norm_pi_div_cpow_mul_cexp_le`). Dominated
+convergence on both sides of the exchanged integrals gives the formula.
 
 ## Main results
 
@@ -77,56 +77,6 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-! ### Bounds and limits of the damped Gauss integrals -/
 
-/-- One factor of the bound on the damped Gauss integral: for real `ε` and `a ≠ 0`,
-`|(π / (π ε - 2πi a))^{1/2}| ≤ |2a|^{-1/2}`. -/
-private theorem norm_cpow_div_le {a : ℝ} (ha : a ≠ 0) {ε : ℝ} :
-    ‖((π : ℂ) / (π * ε - 2 * π * a * I)) ^ (1 / 2 : ℂ)‖ ≤ (√|2 * a|)⁻¹ := by
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  -- The imaginary part bounds the modulus of the denominator from below.
-  have him : 2 * π * |a| ≤ ‖(π * ε - 2 * π * a * I : ℂ)‖ := by
-    have h : (π * ε - 2 * π * a * I : ℂ).im = -(2 * π * a) := by simp
-    refine le_trans (le_of_eq ?_) (abs_im_le_norm _)
-    rw [h, abs_neg, abs_mul, abs_mul, abs_two, abs_of_pos Real.pi_pos]
-  have hpos : 0 < 2 * π * |a| := by positivity
-  have hz : (π * ε - 2 * π * a * I : ℂ) ≠ 0 :=
-    norm_pos_iff.mp (lt_of_lt_of_le hpos him)
-  have hre : (1 / 2 : ℂ).re = 1 / 2 := by norm_num
-  have him' : (1 / 2 : ℂ).im = 0 := by norm_num
-  rw [norm_cpow_of_ne_zero (div_ne_zero hπ hz), hre, him', mul_zero, Real.exp_zero, div_one,
-    norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, ← Real.sqrt_eq_rpow,
-    ← Real.sqrt_inv]
-  apply Real.sqrt_le_sqrt
-  rw [abs_mul, abs_two, inv_eq_one_div, div_le_div_iff₀ (lt_of_lt_of_le hpos him) (by positivity)]
-  nlinarith [Real.pi_pos]
-
-/-- **The damped Gauss integrals are bounded** by `|det A|^{-1/2}`: for a nondegenerate `Q` and
-`ε > 0`, `|∫ 𝐞 (Q x) exp (-π ε |x|²) dx| ≤ |det A|^{-1/2}`. -/
-theorem norm_integral_fourierChar_mul_le {Q : QuadraticForm ℝ (ι → ℝ)}
-    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) {ε : ℝ} (hε : 0 < ε) :
-    ‖∫ x : ι → ℝ, (𝐞 (Q x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2)‖ ≤
-      (√|(LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det|)⁻¹ := by
-  obtain ⟨U, hU, w, hw, hQw⟩ :=
-    QuadraticMap.exists_mem_orthogonalGroup_comp_mulVecLin_eq_weightedSumSquares hQ
-  have hdet := TauCeti.det_transpose_mul_mul_of_mem_orthogonalGroup hU
-    (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q))
-  rw [← QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin, hQw,
-    QuadraticMap.det_toMatrix'_polarBilin_weightedSumSquares] at hdet
-  rw [← integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup Q hU, hQw,
-    integral_fourierChar_weightedSumSquares_mul w hε, ← hdet, Finset.abs_prod,
-    Real.sqrt_prod _ fun i _ ↦ abs_nonneg _, ← Finset.prod_inv_distrib, norm_prod]
-  exact Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ norm_cpow_div_le (hw i)
-
-omit [DecidableEq ι] in
-/-- For `ε ≥ 0` the factor `exp (-π ∑ vᵢ² / (ε - 2 wᵢ i))` has absolute value at most `1`. -/
-private theorem norm_cexp_neg_sum_div_le_one {ε : ℝ} (hε : 0 ≤ ε) (v w : ι → ℝ) :
-    ‖cexp (-∑ i, π * (v i : ℂ) ^ 2 / (ε - 2 * w i * I))‖ ≤ 1 := by
-  rw [norm_exp, Real.exp_le_one_iff, neg_re, re_sum, neg_nonpos]
-  refine Finset.sum_nonneg fun i _ ↦ ?_
-  rw [← ofReal_pow, ← ofReal_mul, div_re]
-  simp only [sub_re, mul_re, ofReal_re, ofReal_im, re_ofNat, im_ofNat, I_re, I_im, sub_im, mul_im]
-  norm_num
-  exact div_nonneg (by positivity) (normSq_nonneg _)
-
 /-- The damped Fourier transform of `𝐞 ∘ Q` factors through a diagonalization
 `Q ∘ U = ∑ wᵢ xᵢ²`: it is the damped Gauss integral `G_ε (Q)` times
 `exp (-π ∑ vᵢ² / (ε - 2 wᵢ i))` for `v = Uᵀ y`. -/
@@ -142,48 +92,49 @@ private theorem integral_fourierChar_add_dotProduct_mul_eq {Q : QuadraticForm �
     ← integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup Q hU, hQw,
     integral_fourierChar_weightedSumSquares_mul w hε]
 
-/-- Completing the square in diagonal coordinates: if `Q ∘ U = ∑ wᵢ xᵢ²` for an orthogonal `U`
-and no `wᵢ` is zero, then `Q (A⁻¹ y) = ∑ (Uᵀ y)ᵢ² / (4 wᵢ)`. -/
-private theorem map_inv_toMatrix'_mulVec_eq_sum {Q : QuadraticForm ℝ (ι → ℝ)}
-    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) {U : Matrix ι ι ℝ}
-    (hU : U ∈ orthogonalGroup ι ℝ) {w : ι → ℝ} (hw : ∀ i, w i ≠ 0)
-    (hQw : Q.comp U.mulVecLin = QuadraticMap.weightedSumSquares ℝ w) (y : ι → ℝ) :
-    Q ((LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q))⁻¹ *ᵥ y) =
-      ∑ i, (Uᵀ *ᵥ y) i ^ 2 / (4 * w i) := by
-  set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
-  set z := A⁻¹ *ᵥ y
-  have hUU : U * Uᵀ = 1 := (mem_orthogonalGroup_iff ι ℝ).mp hU
-  have hdet : IsUnit A.det :=
-    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
-  have hz : Q z = QuadraticMap.weightedSumSquares ℝ w (Uᵀ *ᵥ z) := by
-    rw [← hQw, QuadraticMap.comp_apply, mulVecLin_apply, mulVec_mulVec, hUU, one_mulVec]
-  -- The Gram matrix `diagonal (2 w)` of `Q ∘ U` is `Uᵀ A U`, and `A z = y`.
-  have hA' : diagonal (fun i ↦ 2 * w i) = Uᵀ * A * U := by
-    rw [← QuadraticMap.toMatrix'_polarBilin_weightedSumSquares, ← hQw,
-      QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin]
-  have hAz : A *ᵥ z = y := by rw [mulVec_mulVec, mul_nonsing_inv _ hdet, one_mulVec]
-  have hcomp (i : ι) : 2 * w i * (Uᵀ *ᵥ z) i = (Uᵀ *ᵥ y) i := by
-    have h : diagonal (fun i ↦ 2 * w i) *ᵥ (Uᵀ *ᵥ z) = Uᵀ *ᵥ y := by
-      rw [hA', mulVec_mulVec, Matrix.mul_assoc, Matrix.mul_assoc, hUU, Matrix.mul_one,
-        ← mulVec_mulVec, hAz]
-    simpa [mulVec_diagonal] using congrFun h i
-  rw [hz, QuadraticMap.weightedSumSquares_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← hcomp i, smul_eq_mul]
-  field_simp [hw i]
-  ring
-
 /-- **The damped Fourier transform of `𝐞 ∘ Q` is bounded** by `|det A|^{-1/2}`: for a nondegenerate
 `Q`, `ε > 0` and every `y`, `|∫ 𝐞 (Q x + x · y) exp (-π ε |x|²) dx| ≤ |det A|^{-1/2}`. -/
 theorem norm_integral_fourierChar_add_dotProduct_mul_le {Q : QuadraticForm ℝ (ι → ℝ)}
     (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) {ε : ℝ} (hε : 0 < ε) (y : ι → ℝ) :
     ‖∫ x : ι → ℝ, (𝐞 (Q x + x ⬝ᵥ y) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2)‖ ≤
       (√|(LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det|)⁻¹ := by
-  obtain ⟨U, hU, w, -, hQw⟩ :=
+  obtain ⟨U, hU, w, hw, hQw⟩ :=
     QuadraticMap.exists_mem_orthogonalGroup_comp_mulVecLin_eq_weightedSumSquares hQ
-  rw [integral_fourierChar_add_dotProduct_mul_eq hU hQw hε, norm_mul]
-  exact (mul_le_of_le_one_right (norm_nonneg _) (norm_cexp_neg_sum_div_le_one hε.le _ _)).trans
-    (norm_integral_fourierChar_mul_le hQ hε)
+  have hdet := det_conj_of_mul_eq_one ((mem_orthogonalGroup_iff' ι ℝ).1 hU)
+    ((mem_orthogonalGroup_iff ι ℝ).1 hU)
+    (N := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q))
+  rw [← QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin, hQw,
+    QuadraticMap.det_toMatrix'_polarBilin_weightedSumSquares] at hdet
+  rw [← integral_fourierChar_comp_mulVecLin_add_dotProduct_mul_of_mem_orthogonalGroup Q hU, hQw,
+    integral_fourierChar_weightedSumSquares_add_dotProduct_mul w hε, ← Finset.sum_neg_distrib,
+    Complex.exp_sum, ← Finset.prod_mul_distrib, ← hdet, Finset.abs_prod,
+    Real.sqrt_prod _ fun i _ ↦ abs_nonneg _, ← Finset.prod_inv_distrib, norm_prod]
+  refine Finset.prod_le_prod₀ (fun i _ ↦ norm_nonneg _) fun i _ ↦ ?_
+  -- Each factor is the one bounded by `TauCeti.norm_pi_div_cpow_mul_cexp_le`, for
+  -- `b = π ε - 2π wᵢ i`.
+  set b : ℂ := π * ε - 2 * π * w i * I
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  have hbim : b.im = -(2 * π * w i) := by simp [b]
+  have h := TauCeti.norm_pi_div_cpow_mul_cexp_le (b := b)
+    (by simpa [b] using (mul_pos Real.pi_pos hε).le)
+    (by simpa [hbim, Real.pi_ne_zero] using hw i) ((Uᵀ *ᵥ y) i)
+  have hexp : -π ^ 2 * ((Uᵀ *ᵥ y) i : ℂ) ^ 2 / b =
+      -(π * ((Uᵀ *ᵥ y) i : ℂ) ^ 2 / (ε - 2 * w i * I)) := by
+    rw [show b = π * (ε - 2 * w i * I) by ring, neg_mul, neg_div,
+      show (π : ℂ) ^ 2 * ((Uᵀ *ᵥ y) i : ℂ) ^ 2 = π * (π * ((Uᵀ *ᵥ y) i : ℂ) ^ 2) by ring,
+      mul_div_mul_left _ _ hπ]
+  have hdiv : π / |b.im| = |2 * w i|⁻¹ := by
+    rw [hbim, abs_neg, show 2 * π * w i = π * (2 * w i) by ring, abs_mul, abs_of_pos Real.pi_pos,
+      div_mul_cancel_left₀ Real.pi_ne_zero]
+  rwa [hexp, hdiv, Real.inv_rpow (abs_nonneg _), ← Real.sqrt_eq_rpow] at h
+
+/-- **The damped Gauss integrals are bounded** by `|det A|^{-1/2}`: for a nondegenerate `Q` and
+`ε > 0`, `|∫ 𝐞 (Q x) exp (-π ε |x|²) dx| ≤ |det A|^{-1/2}`. -/
+theorem norm_integral_fourierChar_mul_le {Q : QuadraticForm ℝ (ι → ℝ)}
+    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) {ε : ℝ} (hε : 0 < ε) :
+    ‖∫ x : ι → ℝ, (𝐞 (Q x) : ℂ) * cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2)‖ ≤
+      (√|(LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det|)⁻¹ := by
+  simpa using norm_integral_fourierChar_add_dotProduct_mul_le hQ hε 0
 
 /-- **The damped Fourier transform of `𝐞 ∘ Q` converges**: for a nondegenerate `Q` and every `y`,
 `∫ 𝐞 (Q x + x · y) exp (-π ε |x|²) dx` tends to `|det A|^{-1/2} γ(Q) 𝐞 (-Q (A⁻¹ y))` as
@@ -211,7 +162,7 @@ theorem tendsto_integral_fourierChar_add_dotProduct_mul {Q : QuadraticForm ℝ (
   -- coordinates.
   have hval : cexp (-∑ i, π * ((Uᵀ *ᵥ y) i : ℂ) ^ 2 / (((0 : ℝ) : ℂ) - 2 * w i * I)) =
       𝐞 (-Q ((LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q))⁻¹ *ᵥ y)) := by
-    rw [map_inv_toMatrix'_mulVec_eq_sum hQ hU hw hQw, fourierChar_apply]
+    rw [QuadraticMap.map_inv_toMatrix'_mulVec_eq_sum hw hQw, fourierChar_apply]
     congr 1
     push_cast
     rw [mul_neg, neg_mul, Finset.mul_sum, Finset.sum_mul]
@@ -219,9 +170,7 @@ theorem tendsto_integral_fourierChar_add_dotProduct_mul {Q : QuadraticForm ℝ (
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     have hwi : (w i : ℂ) ≠ 0 := ofReal_ne_zero.mpr (hw i)
     field_simp [hwi]
-    ring_nf
-    rw [I_sq]
-    ring
+    linear_combination 4 * ((Uᵀ *ᵥ y) i : ℂ) ^ 2 * w i * I_sq
   refine ((tendsto_integral_fourierChar_mul hQ).mul
     (hval ▸ (hcont.tendsto 0).mono_left nhdsWithin_le_nhds)).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε hε
@@ -235,7 +184,7 @@ private theorem norm_cexp_damping_le_one {ε : ℝ} (hε : 0 ≤ ε) (x : ι →
     ‖cexp (-(π * ε) * ∑ i, (x i : ℂ) ^ 2)‖ ≤ 1 := by
   have h : -(π * ε : ℂ) * ∑ i, (x i : ℂ) ^ 2 = ((-(π * ε) * ∑ i, x i ^ 2 : ℝ) : ℂ) := by
     push_cast
-    rfl
+    ring
   rw [h, norm_exp_ofReal, Real.exp_le_one_iff]
   exact mul_nonpos_of_nonpos_of_nonneg (by nlinarith [Real.pi_pos])
     (Finset.sum_nonneg fun i _ ↦ sq_nonneg _)

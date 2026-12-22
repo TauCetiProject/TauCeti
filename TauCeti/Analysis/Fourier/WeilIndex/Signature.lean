@@ -111,8 +111,7 @@ theorem integral_fourierChar_weightedSumSquares_add_dotProduct_mul (a : ι → �
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   rw [show (π * ε - 2 * π * a i * I : ℂ) = π * (ε - 2 * a i * I) by ring]
   field_simp [hne, hπ]
-  rw [I_sq]
-  ring
+  linear_combination (4 * (y i : ℂ) ^ 2 / (ε - 2 * a i * I)) * I_sq
 
 omit [DecidableEq ι] in
 /-- The damped Gauss integral of a diagonal form factors over the coordinates:
@@ -217,7 +216,8 @@ theorem weilIndex_comp_mulVecLin_of_mem_orthogonalGroup (Q : QuadraticForm ℝ (
     {U : Matrix ι ι ℝ} (hU : U ∈ orthogonalGroup ι ℝ) :
     weilIndex (Q.comp U.mulVecLin) = weilIndex Q := by
   rw [weilIndex_def, weilIndex_def, QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin,
-    TauCeti.det_transpose_mul_mul_of_mem_orthogonalGroup hU]
+    det_conj_of_mul_eq_one ((mem_orthogonalGroup_iff' ι ℝ).1 hU)
+      ((mem_orthogonalGroup_iff ι ℝ).1 hU)]
   simp_rw [integral_fourierChar_comp_mulVecLin_mul_of_mem_orthogonalGroup Q hU]
 
 /-- **The real Weil index of a nondegenerate form.** `γ(Q) = exp (πi (p - q) / 4)` for `Q` of

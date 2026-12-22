@@ -37,8 +37,6 @@ are the orthogonal matrices.
   one.
 * `TauCeti.det_eq_one_or_neg_one_of_mem_orthogonalGroup`: the determinant of an orthogonal matrix
   is `1` or `-1`.
-* `TauCeti.det_transpose_mul_mul_of_mem_orthogonalGroup`: orthogonal congruence `M ↦ Aᵀ M A`
-  preserves the determinant.
 * `TauCeti.det_orthogonalDiagonalReflection`: the diagonal reflection has determinant `-1`.
 * `TauCeti.orthogonalDiagonalReflection_mul_self`: the diagonal reflection is an involution.
 * `Matrix.permMatrix_mem_orthogonalGroup`: a permutation matrix is orthogonal.
@@ -75,15 +73,6 @@ theorem det_mul_self_of_mem_orthogonalGroup {n : Type*} [Fintype n] [DecidableEq
     A.det * A.det = 1 := by
   have h := congrArg Matrix.det ((Matrix.mem_orthogonalGroup_iff n R).1 hA)
   rwa [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] at h
-
-open Matrix in
-/-- Orthogonal congruence preserves the determinant: for an orthogonal `A`,
-`det (Aᵀ M A) = det M`, since `det A * det A = 1`. -/
-theorem det_transpose_mul_mul_of_mem_orthogonalGroup {n : Type*} [Fintype n] [DecidableEq n]
-    {R : Type*} [CommRing R] {A : Matrix n n R} (hA : A ∈ Matrix.orthogonalGroup n R)
-    (M : Matrix n n R) : (Aᵀ * M * A).det = M.det := by
-  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose]
-  linear_combination M.det * det_mul_self_of_mem_orthogonalGroup hA
 
 /-- Over a ring without zero divisors, the determinant of an orthogonal matrix is `1` or `-1`, since
 `det A * det A = 1` (`TauCeti.det_mul_self_of_mem_orthogonalGroup`). -/
