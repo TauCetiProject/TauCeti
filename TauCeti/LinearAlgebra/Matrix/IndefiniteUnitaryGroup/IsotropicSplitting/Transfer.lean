@@ -295,6 +295,18 @@ theorem unipotent_pullback (c : Matrix n₀ p R) (b : Matrix p p R) :
   simpa only [unitaryGroupOf.coe_frameEquiv, Units.val_mul, coe_units_inv] using
     D.val_unipotent_pullback hx hx₀ hj c b
 
+/-- The coordinate along `k` of a pullback, moved by the unipotent element `n(0, b)` of the
+pullback, is `kCoord n(0, b) x`. -/
+theorem pullback_kCoord_mul_val_unipotent_zero (b : Matrix p p R) :
+    (D.pullback hx hx₀).kCoord * (((D.pullback hx hx₀).unipotent hj 0 b : GL n R) :
+        Matrix n n R) =
+      D.kCoord * ((D.unipotent hj 0 b : GL n R) : Matrix n n R) * (x : Matrix n n R) := by
+  -- The core parameter `0` is `x₀⁻¹ 0`, the form that `val_unipotent_pullback` takes.
+  have h := D.val_unipotent_pullback hx hx₀ hj 0 b
+  rw [Matrix.mul_zero] at h
+  rw [h, pullback_kCoord]
+  simp only [Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x)]
+
 end Pullback
 
 end IsotropicSplitting

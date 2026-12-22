@@ -542,14 +542,11 @@ theorem infiniteSplitting_kCoord_mul_unipotent (b : Matrix p p E) :
           Matrix n n (InfiniteAdeleRing E)) =
       (D.kCoord * ((D.unipotent hj 0 b : GL n E) : Matrix n n E)).map (algebraMap E _) *
         (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
-  have h0 : (0 : Matrix n₀ p (InfiniteAdeleRing E)) =
-      (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * (0 : Matrix n₀ p E).map
-        (algebraMap E _) := by simp
-  rw [h0, infiniteSplitting, val_unipotent_pullback, val_unipotent_map _ _ hj, pullback_kCoord,
+  -- The core parameter `0` is `0` over `E` mapped to the adeles, the form of `val_unipotent_map`.
+  have h0 : (0 : Matrix n₀ p (InfiniteAdeleRing E)) = (0 : Matrix n₀ p E).map (algebraMap E _) := by
+    simp
+  rw [infiniteSplitting, pullback_kCoord_mul_val_unipotent_zero, h0, val_unipotent_map _ _ hj,
     map_kCoord, Matrix.map_mul]
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (V.frame.1 : Matrix n n (InfiniteAdeleRing E)),
-    mul_nonsing_inv _ (isUnits_det_units _), Matrix.one_mul]
 
 /-- The finite adelic coordinate along `k` moved by the unipotent element `n(0, b)` of the finite
 adelic frames is `kCoord n(0, b)`, read through the frame `x_f`. -/
@@ -559,13 +556,10 @@ theorem finiteSplitting_kCoord_mul_unipotent (b : Matrix p p E) :
         0 (b.map (algebraMap E _)) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) =
       (D.kCoord * ((D.unipotent hj 0 b : GL n E) : Matrix n n E)).map (algebraMap E _) *
         (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
-  have h0 : (0 : Matrix n₀ p 𝔸ᶠ[E]) =
-      (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * (0 : Matrix n₀ p E).map (algebraMap E _) := by simp
-  rw [h0, finiteSplitting, val_unipotent_pullback, val_unipotent_map _ _ hj, pullback_kCoord,
+  -- The core parameter `0` is `0` over `E` mapped to the adeles, the form of `val_unipotent_map`.
+  have h0 : (0 : Matrix n₀ p (𝔸ᶠ[E])) = (0 : Matrix n₀ p E).map (algebraMap E _) := by simp
+  rw [finiteSplitting, pullback_kCoord_mul_val_unipotent_zero, h0, val_unipotent_map _ _ hj,
     map_kCoord, Matrix.map_mul]
-  simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc (V.frame.2 : Matrix n n 𝔸ᶠ[E]),
-    mul_nonsing_inv _ (isUnits_det_units _), Matrix.one_mul]
 
 /-- **Rational unipotent elements lie in `Γ_V`**: for matrices `c` and `b` over `E`, the adelic
 unipotent element of `(x₀⁻¹ c, b)` is a rational point of `V`. -/
