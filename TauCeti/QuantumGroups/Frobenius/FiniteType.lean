@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Symmetrizable
 public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
 
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
+
 /-!
 # Finite-type modified Cartan data and the same-vs-dual dichotomy
 
@@ -170,30 +172,12 @@ theorem lusztigConditions_of_symmetrizer_lt (h : IsFiniteType A.cartan) {L : ℕ
     by_cases hij1 : -1 ≤ A.cartan i j
     · nlinarith
     · -- If `aᵢⱼ ≤ -2` then `aⱼᵢ = -1`, so `-aᵢⱼ dᵢ = dⱼ`.
-      have hprod : A.cartan i j * A.cartan j i ≤ 3 := by
-        have := h.apply_mul_apply_mem_of_ne hij
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at this
-        omega
+      have hprod := (mem_zero_one_two_three_iff.mp (h.apply_mul_apply_mem_of_ne hij)).2
       have hji1 : -1 ≤ A.cartan j i := by nlinarith
       nlinarith
   have hle' : (L : ℤ) ≤ A.frobeniusOrder L i * A.symmetrizer i := by exact_mod_cast hle
   have := lt_of_mul_lt_mul_right (hlt.trans_le hle') hdi.le
   omega
-
-/-- For an indecomposable datum with symmetrizer entries `dᵢ ≠ dⱼ`, some edge of the diagram joins
-an index with entry `dᵢ` to one with a different entry. -/
-private theorem exists_cartan_ne_zero_of_symmetrizer_ne [Finite I]
-    (hA : A.cartan.IsIndecomposable) {i j : I} (hij : A.symmetrizer i ≠ A.symmetrizer j) :
-    ∃ k l, A.cartan k l ≠ 0 ∧ A.symmetrizer k = A.symmetrizer i ∧
-      A.symmetrizer l ≠ A.symmetrizer i := by
-  by_contra! hcon
-  refine hij ?_
-  induction (Matrix.isIndecomposable_iff_reflTransGen _).mp hA i j with
-  | refl => rfl
-  | @tail k l _ hkl ih =>
-    by_cases hk : A.symmetrizer i = A.symmetrizer k
-    · exact (hcon k l hkl hk.symm).symm
-    · exact absurd (ih hk) hk
 
 /-- **Lusztig's conditions in finite type.** Let `A` be an indecomposable datum of finite type and
 `L > 0`, and let `L'` be the reduced order, for the normalized symmetrizer `d'`. Lusztig's
@@ -216,11 +200,13 @@ theorem lusztigConditions_iff_reducedOrder [Fintype I] (hft : IsFiniteType A.car
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hr hp
     have hjr : D.symmetrizer j = r := (hp j).resolve_left (by omega)
     -- An edge from a long index `k` to a short index `l`.
-    obtain ⟨k, l, hkl, hk, hl⟩ :=
-      D.exists_cartan_ne_zero_of_symmetrizer_ne hA' (i := j) (j := i) (by omega)
-    have hkr : D.symmetrizer k = r := hk.trans hjr
-    have hl1 : D.symmetrizer l = 1 := (hp l).resolve_right (by omega)
-    have hne : k ≠ l := by rintro rfl; omega
+    obtain ⟨k, hkr, l, hl, hadj⟩ :=
+      (D.connected_diagramGraph_iff.mpr ⟨this, hA'⟩).preconnected.exists_adj_of_mem_of_notMem
+        (s := {k | D.symmetrizer k = r}) (a := j) (b := i) hjr
+        (by rw [Set.mem_ofPred_eq]; omega)
+    rw [Set.mem_ofPred_eq] at hkr hl
+    obtain ⟨hne, hkl⟩ := hft'.diagramGraph_adj_iff.mp hadj
+    have hl1 : D.symmetrizer l = 1 := (hp l).resolve_right hl
     have hneg : D.cartan k l ≤ -1 := by
       have := D.isGeneralizedCartan.offDiag_nonpos k l hne
       omega
@@ -285,9 +271,7 @@ theorem not_nondivisible_and_not_lusztigConditions_iff [Fintype I]
       · simp at hk
       · exact Nat.prime_two
       · exact Nat.prime_three
-    have hdvd : r ∣ A.reducedOrder L := by
-      by_contra hd
-      exact hk ((Nat.Prime.coprime_iff_not_dvd hr').mpr hd).symm
+    have hdvd : r ∣ A.reducedOrder L := hr'.dvd_iff_not_coprime.mpr fun hc ↦ hk hc.symm
     have hir : A.normalizeSymmetrizer.symmetrizer i ≤ r := by
       rcases hp i with h | h <;> have := hr'.pos <;> omega
     exact le_antisymm (Nat.le_of_dvd hL' hdvd) (hi.trans hir)
