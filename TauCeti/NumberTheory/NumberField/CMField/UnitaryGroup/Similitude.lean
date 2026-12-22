@@ -38,12 +38,15 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * A frame for `β` multiplied by `g ∈ GU` is a frame for a positive rational multiple of `β`.
 * Every element of `K(𝔑)` is a frame for `1`: if `c·g*g = ε·1` with `g` and `g⁻¹` integral, then
   `c⁻¹` and `c` are both integers, so `c = 1`.
+* `GU¹ ⊆ GU` is the subgroup of the frames for `1`, the `g` with `g*g = ε·1` for some
+  `ε ∈ Ô_ℚ^×`; it contains `K(𝔑)`.
 
 ## Main definitions
 
 * `TauCeti.unitarySimilitudes`: the subgroup `GU`.
 * `TauCeti.unitarySimilitudesPlus`: the submonoid `GU⁺`.
 * `TauCeti.similitudePrincipalLevel`: the subgroup `K(𝔑)`.
+* `TauCeti.unitarySimilitudesOne`: the subgroup `GU¹`.
 
 ## Main results
 
@@ -63,6 +66,8 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * `TauCeti.inv_mem_range_of_smul_star_mul_self_eq`: for nonempty `n`, if `G` is integral and
   `c·G*G = ε·1`, then `c⁻¹` is an integer.
 * `TauCeti.isFrameFor_one_of_mem_similitudePrincipalLevel`: elements of `K(𝔑)` are frames for `1`.
+* `TauCeti.IsFrameFor.mul_of_mem_unitarySimilitudesOne`: frames under `GU¹`;
+  `TauCeti.similitudePrincipalLevel_le_unitarySimilitudesOne`: `K(𝔑) ⊆ GU¹`.
 
 ## References
 
@@ -333,5 +338,38 @@ theorem isFrameFor_one_of_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} {
       (mul_inv_cancel₀ (inv_ne_zero hc.ne')) with h1 | h1 <;> linarith [inv_pos.2 hc, h1.1]
   refine ⟨ε, ?_⟩
   rwa [inv_eq_one.1 hc1, Rat.cast_one, map_one, one_smul] at h
+
+variable (E n) in
+/-- The subgroup `GU¹ ⊆ GL_n(𝔸_f)` of the `g` with `g* g = ε·1` for some `ε ∈ Ô_ℚ^×`: the frames
+for the identity matrix. -/
+def unitarySimilitudesOne : Subgroup (GL n 𝔸ᶠ[E]) where
+  carrier := {g | IsFrameFor E 1 g}
+  one_mem' := isFrameFor_one
+  mul_mem' {x g} hx hg := by
+    simpa using (IsFrameFor.mul_iff (c := 1) (g := g) hx).2 (by simpa using hg)
+  inv_mem' {g} hg := by
+    simpa using IsFrameFor.inv_mul hg isFrameFor_one
+
+theorem mem_unitarySimilitudesOne_iff {g : GL n 𝔸ᶠ[E]} :
+    g ∈ unitarySimilitudesOne E n ↔ IsFrameFor E 1 g :=
+  Iff.rfl
+
+/-- An element `g` of `GU¹` has `g* g = ε·1` with `ε ∈ Ô_ℚ^×`. -/
+theorem exists_star_mul_self_eq_of_mem_unitarySimilitudesOne {g : GL n 𝔸ᶠ[E]}
+    (hg : g ∈ unitarySimilitudesOne E n) :
+    ∃ ε : (integralAdeles ℤ ℚ)ˣ, star (g : Matrix n n 𝔸ᶠ[E]) * g = (zhatUnitsMap E ε : 𝔸ᶠ[E]) • 1 :=
+  let ⟨ε, hε⟩ := isFrameFor_iff.1 (mem_unitarySimilitudesOne_iff.1 hg)
+  ⟨ε, by simpa using hε⟩
+
+/-- **Frames are stable under `GU¹`**: if `x` is a frame for `β` and `g ∈ GU¹`, then `x g` is a
+frame for `β`. -/
+theorem IsFrameFor.mul_of_mem_unitarySimilitudesOne {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]}
+    (hx : IsFrameFor E β x) (hg : g ∈ unitarySimilitudesOne E n) : IsFrameFor E β (x * g) := by
+  simpa using (hx.mul_iff (c := 1) (g := g)).2 (by simpa using mem_unitarySimilitudesOne_iff.1 hg)
+
+/-- **`K(𝔑) ⊆ GU¹`**: the principal level consists of frames for `1`. -/
+theorem similitudePrincipalLevel_le_unitarySimilitudesOne (𝔑 : Ideal (𝓞 E)) :
+    similitudePrincipalLevel E n 𝔑 ≤ unitarySimilitudesOne E n :=
+  fun _ hg ↦ isFrameFor_one_of_mem_similitudePrincipalLevel hg
 
 end TauCeti
