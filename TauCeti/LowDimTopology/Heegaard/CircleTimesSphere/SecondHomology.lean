@@ -16,9 +16,11 @@ diagram of `S¹ × S²` drawn on the torus `T² = ℝ² / ℤ²`: the circle `α
 is the graph of `y = ε sin (2π x)`, isotopic to `α`, and the basepoint lies in the region `r`. Its
 periodic domains, the domains avoiding the basepoint whose boundary is `a α + b β`, are the
 multiples of a single one (`TauCeti.HeegaardRegionSystem.periodicDomains_circleTimesSphere_zero`).
-Ozsváth and Szabó identify the periodic domains of a singly pointed diagram with the second
-homology of the manifold it presents. This file proves that identification for this diagram,
-whatever the region of the basepoint.
+For a singly pointed diagram, Ozsváth and Szabó relate the periodic domains to the second
+homology of the manifold it presents. For this diagram, whatever the region of the basepoint, this
+file constructs an isomorphism between the periodic domains and `H₂(S¹ × S²; ℤ)` which matches the
+boundary classes of the periodic domains with the classes of the Heegaard surface vanishing in both
+solid tori.
 
 **The boundary class of a periodic domain.** The `α`-part `a α` of the boundary of a periodic
 domain `P` is a cycle of `α ∪ β`, whose class in `H₁(T²) = ℤ²` is `a (1, 0)`
@@ -32,11 +34,12 @@ of `(1, 0)` (`TauCeti.HeegaardRegionSystem.circleTimesSpherePeriodicClass_inject
 the `0`-surgery on the unknot (`TauCeti.DehnFilling.unknotDiagramSurfaceClass`), the boundary
 classes of the periodic domains are exactly the classes of `Σ` which vanish in both solid tori
 (`TauCeti.HeegaardRegionSystem.unknotDiagramSurfaceClass_circleTimesSpherePeriodicClass_injective`,
-`TauCeti.HeegaardRegionSystem.mem_ker_inf_ker_iff_exists_circleTimesSpherePeriodicClass`). The
-Mayer–Vietoris sequence of the splitting embeds `H₂(S¹ × S²; ℤ)` in `H₁(Σ; ℤ)` onto these classes,
-so the periodic domains are isomorphic to `H₂(S¹ × S²; ℤ)` through an isomorphism followed by
-which the Mayer–Vietoris embedding is the boundary class
-(`TauCeti.HeegaardRegionSystem.exists_addEquiv_homology_two_circleTimesSphere`).
+`TauCeti.HeegaardRegionSystem.mem_ker_inf_ker_iff_exists_circleTimesSpherePeriodicClass`). By the
+Mayer–Vietoris sequence of the splitting there is an injective map `f : H₂(S¹ × S²; ℤ) → H₁(Σ; ℤ)`
+onto these classes, so there is an isomorphism `e` from the periodic domains onto
+`H₂(S¹ × S²; ℤ)` such that `f (e P)` is the drawn boundary class of `P`
+(`TauCeti.HeegaardRegionSystem.exists_addEquiv_homology_two_circleTimesSphere`). The statement
+asserts only that some such injective `f` exists; it does not single out the Mayer–Vietoris map.
 
 ## Main definitions
 
@@ -52,7 +55,9 @@ which the Mayer–Vietoris embedding is the boundary class
   classes of the Heegaard surface of `S¹ × S²` vanishing in both solid tori are the drawn boundary
   classes of the periodic domains.
 * `TauCeti.HeegaardRegionSystem.exists_addEquiv_homology_two_circleTimesSphere`: the periodic
-  domains are isomorphic to `H₂(S¹ × S²; ℤ)`, compatibly with the Mayer–Vietoris embedding.
+  domains are isomorphic to `H₂(S¹ × S²; ℤ)`, by an isomorphism under which the boundary class
+  factors through some injective map `H₂(S¹ × S²; ℤ) → H₁(Σ; ℤ)` onto the classes vanishing in both
+  solid tori.
 
 ## References
 
@@ -176,10 +181,11 @@ theorem mem_ker_inf_ker_iff_exists_circleTimesSpherePeriodicClass
 
 /-- **The periodic domains of the diagram of `S¹ × S²` are its second homology.** Let `Σ` be the
 Heegaard surface of the genus-one splitting of `S¹ × S²` as the `0`-surgery on the unknot. There
-are an injective linear map `f : H₂(S¹ × S²; ℤ) → H₁(Σ; ℤ)` whose range is the group of classes
-vanishing in both solid tori, which the Mayer–Vietoris sequence of the splitting provides, and an
-isomorphism `e` from the periodic domains of the diagram of `S¹ × S²`, with the basepoint in any
-region `r`, onto `H₂(S¹ × S²; ℤ)`, such that `f (e P)` is the boundary class of `P` drawn on `Σ`. -/
+are some injective linear map `f : H₂(S¹ × S²; ℤ) → H₁(Σ; ℤ)` whose range is the group of classes
+vanishing in both solid tori, obtained in the proof from the Mayer–Vietoris sequence of the
+splitting (`TauCeti.HeegaardSplitting.exists_injective_range_eq_inf_span`), and an isomorphism `e`
+from the periodic domains of the diagram of `S¹ × S²`, with the basepoint in any region `r`, onto
+`H₂(S¹ × S²; ℤ)`, such that `f (e P)` is the boundary class of `P` drawn on `Σ`. -/
 theorem exists_addEquiv_homology_two_circleTimesSphere :
     ∃ (f : ((singularChains ℤ).obj
           (TopCat.of (Circle × Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))).homology 2 →ₗ[ℤ]
@@ -215,18 +221,16 @@ theorem exists_addEquiv_homology_two_circleTimesSphere :
           (circleTimesSpherePeriodicClass r P) ∈ LinearMap.range f := by
     rw [hrange, mem_ker_inf_ker_iff_exists_circleTimesSpherePeriodicClass]
     exact ⟨P, rfl⟩
-  let ι := LinearEquiv.ofInjective f hf
-  have hfι (y) (hy : y ∈ LinearMap.range f) : f (ι.symm ⟨y, hy⟩) = y :=
-    congrArg Subtype.val (ι.apply_symm_apply ⟨y, hy⟩)
   let e₀ : (circleTimesSphere r).periodicDomains →+ ((singularChains ℤ).obj
       (TopCat.of (Circle × Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))).homology 2 :=
-    { toFun P := ι.symm ⟨_, hg P⟩
-      map_zero' := hf (by simp only [hfι, map_zero])
-      map_add' P Q := hf (by simp only [hfι, map_add]) }
+    (AddMonoidHom.ofInjective (f := f.toAddMonoidHom) hf).symm.toAddMonoidHom.comp
+      (((unknotZeroDehnFilling.unknotDiagramSurfaceClass
+          (E := EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2)) (by simp)).toAddMonoidHom.comp
+        (circleTimesSpherePeriodicClass r)).codRestrict _ fun P ↦ LinearMap.mem_range.1 (hg P))
   have he₀ (P) : f (e₀ P) = unknotZeroDehnFilling.unknotDiagramSurfaceClass
       (E := EuclideanSpace ℝ (Fin 1) × EuclideanSpace ℝ (Fin 2)) (by simp)
       (circleTimesSpherePeriodicClass r P) :=
-    hfι _ _
+    AddMonoidHom.apply_ofInjective_symm (f := f.toAddMonoidHom) hf ⟨_, LinearMap.mem_range.1 (hg P)⟩
   refine ⟨f, AddEquiv.ofBijective e₀ ⟨fun P Q hPQ ↦ ?_, fun y ↦ ?_⟩, hf, hrange, he₀⟩
   · exact unknotDiagramSurfaceClass_circleTimesSpherePeriodicClass_injective r
       (by simpa only [he₀] using congrArg f hPQ)
