@@ -477,7 +477,7 @@ theorem signBasis_mul_signAt_mul_riemannianVolumeForm_chartLocalFrame
 
 /-- The volume of the coordinate frame of the chart at `x₀`: the volume form at `x` evaluated on
 the coordinate frame of the chart at `x₀`, reindexed along `σ`. On the chart source it is the chart
-volume density up to sign (`TauCeti.abs_chartFrameVolume`). -/
+volume density up to sign (`TauCeti.abs_riemannianVolumeForm_chartLocalFrame`). -/
 noncomputable def chartFrameVolume (o : Manifold.Orientation I M (Fin m))
     (σ : Fin (finrank ℝ E) ≃ Fin m) (x₀ x : M) : ℝ :=
   riemannianVolumeForm o x fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x₀ (σ.symm i) x
@@ -489,18 +489,11 @@ theorem chartFrameVolume_def (o : Manifold.Orientation I M (Fin m))
       riemannianVolumeForm o x fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x₀ (σ.symm i) x :=
   (rfl)
 
-/-- On the chart source at `x₀`, the volume of the coordinate frame has absolute value the chart
-volume density. -/
-theorem abs_chartFrameVolume (o : Manifold.Orientation I M (Fin m))
-    (σ : Fin (finrank ℝ E) ≃ Fin m) {x₀ x : M} (hx : x ∈ (chartAt H x₀).source) :
-    |chartFrameVolume o σ x₀ x| = chartVolumeDensity (I := I) x₀ x :=
-  abs_riemannianVolumeForm_chartLocalFrame o σ hx
-
 /-- On the chart source at `x₀`, the volume of the coordinate frame does not vanish. -/
 theorem chartFrameVolume_ne_zero (o : Manifold.Orientation I M (Fin m))
     (σ : Fin (finrank ℝ E) ≃ Fin m) {x₀ x : M} (hx : x ∈ (chartAt H x₀).source) :
     chartFrameVolume o σ x₀ x ≠ 0 := by
-  rw [← abs_pos, abs_chartFrameVolume o σ hx]
+  rw [← abs_pos, chartFrameVolume_def, abs_riemannianVolumeForm_chartLocalFrame o σ hx]
   exact chartVolumeDensity_pos x₀ (by simpa using hx)
 
 /-- For a continuous metric, the volume of the coordinate frame of the chart at `x₀` is continuous

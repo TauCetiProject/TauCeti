@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Rescale
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.VolumeForm
@@ -133,9 +132,8 @@ theorem det_chartTangentHom_id (t : ℝ) :
     mdifferentiableAt_id, hid, fderiv_id, ContinuousLinearMap.det, ContinuousLinearMap.coe_id,
     LinearMap.det_id]
 
-/-- `mfderivJacobian` for the metrics `gM` on the source and `gN` on the target. -/
-local notation "J[" gM ", " gN "]" =>
-  @mfderivJacobian _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ gM gN
+/-- `mfderivJacobian` for the metrics `g₁` on the source and `g₂` on the target. -/
+local notation "J[" g₁ ", " g₂ "]" => mfderivJacobian (gM := g₁) (gN := g₂)
 
 /-- The identity from the line with `dt²` to the line with `w(t)² dt²` has Jacobian `w`. -/
 theorem mfderivJacobian_id_rescaledMetric (w : ℝ → ℝ) (hw : ContDiff ℝ ω w)
@@ -171,9 +169,9 @@ theorem mfderivJacobian_id_exp (t : ℝ) :
       ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩;
       chartVolumeDensity (I := 𝓘(ℝ)) t t) ≠ 0 :=
     (chartVolumeDensity_pos t (by simp)).ne'
-  rw [@mfderivJacobian_eq_det_chartTangentHom_mul _ _ _ _ _ _ _ _ _ _ _ _ _
-    ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩ _ _ _ _ _ _ _
-    ⟨(rescaledMetric Real.exp Real.contDiff_exp Real.exp_pos).toRiemannianMetric⟩ _ _ _ _ _ _ _ _
+  rw [mfderivJacobian_eq_det_chartTangentHom_mul
+    (gM := ⟨(riemannianMetricVectorSpace ℝ).toRiemannianMetric⟩)
+    (gN := ⟨(rescaledMetric Real.exp Real.contDiff_exp Real.exp_pos).toRiemannianMetric⟩)
     hx hx (isOrientationPreservingAt_extChartAt t) (isOrientationPreservingAt_extChartAt t),
     det_chartTangentHom_id, one_mul, id_eq, chartVolumeDensity_rescaledMetric,
     mul_div_cancel_right₀ _ hne]
