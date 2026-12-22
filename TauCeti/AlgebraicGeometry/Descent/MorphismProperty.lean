@@ -59,7 +59,7 @@ one on a finite `S'`-scheme descends to a finite `S`-scheme.
   if a descent datum on `X` is isomorphic to the canonical descent datum on `X₀ ×_S S'`, then
   `X₀ ⟶ S` has every property of `X ⟶ S'` satisfying fpqc descent;
   `TauCeti.DescentDatum.Hom.mem_of_descendsAlong_of_isFpqcCover` is the version for an fpqc cover
-  `p` (`AlgebraicGeometry.IsFpqcCover`) and a property which is also local on the target.
+  `p` (`TauCeti.AlgebraicGeometry.IsFpqcCover`) and a property which is also local on the target.
 * `TauCeti.DescentDatum.descended_hom_mem`: for `p` affine, flat and surjective, the descended
   scheme of a descent datum on `X` affine over `S'` has every property of `X ⟶ S'` satisfying
   fpqc descent; for instance it is a closed subscheme of `S` if `X` is one of `S'`
@@ -216,6 +216,8 @@ end
 end AlgebraicGeometry
 
 namespace TauCeti.DescentDatum
+
+open TauCeti.AlgebraicGeometry
 
 universe u
 

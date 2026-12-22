@@ -14,18 +14,18 @@ import TauCeti.AlgebraicGeometry.Pullback.Carrier
 /-!
 # Gluing effective descent data
 
-Let `p : S' ⟶ S` be an fpqc cover of schemes (`AlgebraicGeometry.IsFpqcCover`), for instance a
-surjective flat morphism which is quasi-compact or locally of finite presentation, and let `D` be a
-descent datum relative to `p` on a scheme `X ⟶ S'`. This file shows that effectivity of `D` is
+Let `p : S' ⟶ S` be an fpqc cover of schemes (`TauCeti.AlgebraicGeometry.IsFpqcCover`), for instance
+a surjective flat morphism which is quasi-compact or locally of finite presentation, and let `D` be
+a descent datum relative to `p` on a scheme `X ⟶ S'`. This file shows that effectivity of `D` is
 local on `X` for its stable opens: if `X` is covered by opens `U i`, each stable under `D`, such
 that each restriction `D.restrict (U i)` is effective, then `D` is effective
 (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_iSup_eq_top`). For an open `U` of `S`, the
 preimage of `U` in `X` is stable (`TauCeti.DescentDatum.isStable_comp_preimage`), so in particular
 effectivity of descent data along fpqc morphisms may be checked over the affine opens of the base
-(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_affineOpens`), where it is
-established by algebra. Stable covers which do not come from the base arise for schemes with a
-compatibly descended relatively ample line bundle, from the stable quasi-affine opens where
-invariant sections of the powers of the line bundle do not vanish.
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_affineOpens`), where it is established
+by algebra. Stable covers which do not come from the base arise for schemes with a compatibly
+descended relatively ample line bundle, from the stable quasi-affine opens where invariant sections
+of the powers of the line bundle do not vanish.
 
 The proof glues the local descents. The stable opens `V` of `X` contained in some `U i` are closed
 under intersection, and the restriction of `D` to each of them is effective
@@ -63,6 +63,8 @@ public section
 open CategoryTheory Limits AlgebraicGeometry
 
 namespace TauCeti.DescentDatum
+
+open TauCeti.AlgebraicGeometry
 
 universe u
 

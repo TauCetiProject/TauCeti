@@ -25,10 +25,11 @@ image of a morphism of descent data which is an open immersion is stable
 (`DescentDatum.Hom.isStable_opensRange`).
 
 For the canonical descent datum on a base change `X₀ ×_S S'`, the preimage of every open of `X₀` is
-stable. Conversely, if `p` is an fpqc cover (`AlgebraicGeometry.IsFpqcCover`), every stable open of
-`X₀ ×_S S'` is the preimage of a unique open of `X₀` (`DescentDatum.isStable_baseChange_iff`,
-`DescentDatum.existsUnique_preimage_eq_of_isStable`): the projection `X₀ ×_S S' ⟶ X₀` is then a
-topological quotient map, and stability says that the open is a union of its fibres.
+stable. Conversely, if `p` is an fpqc cover (`TauCeti.AlgebraicGeometry.IsFpqcCover`), every stable
+open of `X₀ ×_S S'` is the preimage of a unique open of `X₀`
+(`DescentDatum.isStable_baseChange_iff`, `DescentDatum.existsUnique_preimage_eq_of_isStable`): the
+projection `X₀ ×_S S' ⟶ X₀` is then a topological quotient map, and stability says that the open is
+a union of its fibres.
 
 Consequently, effectivity passes to stable opens: if `D` is isomorphic to the canonical descent
 datum on `X₀ ×_S S'`, then for every stable open `U` of `X` there is an open `U₀` of `X₀` such
@@ -74,6 +75,8 @@ public section
 open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
 
 namespace TauCeti.DescentDatum
+
+open TauCeti.AlgebraicGeometry
 
 universe u
 

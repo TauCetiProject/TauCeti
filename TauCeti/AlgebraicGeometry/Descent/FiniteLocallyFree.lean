@@ -14,12 +14,12 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 /-!
 # Effective fpqc descent of finite locally free schemes
 
-Let `p : S' ⟶ S` be an fpqc cover (`AlgebraicGeometry.IsFpqcCover`), over an arbitrary base `S`; for
-instance `p` may be surjective, flat, and either quasi-compact or universally open. A finite
-locally free scheme over `S'`, equipped with a descent datum relative to `p`, descends to a finite
-locally free scheme over `S`. Here finite local freeness means finite, flat, and locally of finite
-presentation; no Noetherian hypothesis is imposed. The comparison is an isomorphism of descent
-data, so it retains the cocycle, rather than just identifying the underlying schemes.
+Let `p : S' ⟶ S` be an fpqc cover (`TauCeti.AlgebraicGeometry.IsFpqcCover`), over an arbitrary base
+`S`; for instance `p` may be surjective, flat, and either quasi-compact or universally open. A
+finite locally free scheme over `S'`, equipped with a descent datum relative to `p`, descends to a
+finite locally free scheme over `S`. Here finite local freeness means finite, flat, and locally of
+finite presentation; no Noetherian hypothesis is imposed. The comparison is an isomorphism of
+descent data, so it retains the cocycle, rather than just identifying the underlying schemes.
 
 The rank function of the descended scheme pulls back to the original rank function. In
 particular, prescribed ranks of finite subgroup schemes can be retained during descent.
@@ -45,6 +45,8 @@ public section
 open CategoryTheory Limits AlgebraicGeometry
 
 namespace TauCeti.DescentDatum
+
+open TauCeti.AlgebraicGeometry
 
 universe u
 

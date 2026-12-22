@@ -12,8 +12,8 @@ import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
 /-!
 # Fpqc covers by a single morphism
 
-A morphism of schemes `f : X ⟶ Y` is an *fpqc cover* (`AlgebraicGeometry.IsFpqcCover`) if it is
-flat and surjective, and every affine open of `Y` is the image of a quasi-compact open of `X`:
+A morphism of schemes `f : X ⟶ Y` is an *fpqc cover* (`TauCeti.AlgebraicGeometry.IsFpqcCover`) if it
+is flat and surjective, and every affine open of `Y` is the image of a quasi-compact open of `X`:
 that is, `{f}` is an fpqc covering of `Y` in the sense of the Stacks Project. There are two main
 sources: surjective flat morphisms which are quasi-compact, and those which are universally open,
 for instance because they are locally of finite presentation. The second kind need not be
@@ -23,17 +23,19 @@ together.
 
 ## Main results
 
-* `AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPrecoverage`: fpqc covers are the morphisms
-  which by themselves are coverings for Mathlib's fpqc precoverage.
-* `AlgebraicGeometry.IsFpqcCover.of_quasiCompact` and
-  `AlgebraicGeometry.IsFpqcCover.of_universallyOpen`: the two sources of fpqc covers.
-* `AlgebraicGeometry.IsFpqcCover.isStableUnderBaseChange`: fpqc covers are stable under base change.
-* `AlgebraicGeometry.IsFpqcCover.effectiveEpi`: fpqc covers are effective epimorphisms.
-* `AlgebraicGeometry.IsFpqcCover.isQuotientMap`: fpqc covers are topological quotient maps.
-* `AlgebraicGeometry.IsFpqcCover.descendsAlong`: a property of morphisms which is local on the
-  target and descends along surjective, flat, quasi-compact morphisms descends along fpqc covers.
-* `AlgebraicGeometry.IsFpqcCover.exists_opens_quasiCompact`: an fpqc cover of an affine scheme
-  restricts to a surjective, flat, quasi-compact morphism on an open subscheme.
+* `TauCeti.AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPrecoverage`: fpqc covers are the
+  morphisms which by themselves are coverings for Mathlib's fpqc precoverage.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.of_quasiCompact` and
+  `TauCeti.AlgebraicGeometry.IsFpqcCover.of_universallyOpen`: the two sources of fpqc covers.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.isStableUnderBaseChange`: fpqc covers are stable under base
+  change.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.effectiveEpi`: fpqc covers are effective epimorphisms.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.isQuotientMap`: fpqc covers are topological quotient maps.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.descendsAlong`: a property of morphisms which is local on
+  the target and descends along surjective, flat, quasi-compact morphisms descends along fpqc
+  covers.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.exists_opens_quasiCompact`: an fpqc cover of an affine
+  scheme restricts to a surjective, flat, quasi-compact morphism on an open subscheme.
 
 ## References
 
@@ -43,11 +45,11 @@ together.
 
 public section
 
-open CategoryTheory Limits MorphismProperty TopologicalSpace
+open CategoryTheory Limits MorphismProperty TopologicalSpace AlgebraicGeometry
 
 universe u
 
-namespace AlgebraicGeometry
+namespace TauCeti.AlgebraicGeometry
 
 variable {X Y Z : Scheme.{u}}
 
@@ -80,7 +82,7 @@ instance (priority := low) of_universallyOpen (f : X ⟶ Y) [Surjective f] [Flat
 
 /-- A morphism is an fpqc cover if and only if it is, by itself, a covering for Mathlib's fpqc
 precoverage. -/
-theorem _root_.AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPrecoverage (f : X ⟶ Y) :
+theorem _root_.TauCeti.AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPrecoverage (f : X ⟶ Y) :
     IsFpqcCover f ↔ Presieve.singleton f ∈ Scheme.fpqcPrecoverage Y := by
   have hqc : Presieve.singleton f ∈ Scheme.qcPrecoverage Y ↔
       QuasiCompactCover (PreZeroHypercover.singleton.{0} f) := by
@@ -170,4 +172,4 @@ instance descendsAlong (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget
 
 end IsFpqcCover
 
-end AlgebraicGeometry
+end TauCeti.AlgebraicGeometry

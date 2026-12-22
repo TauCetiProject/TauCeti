@@ -27,13 +27,13 @@ datum on a scheme affine over `S'` has an affine model over `S`. The source `S'`
 affine or quasi-separated. Replace it by a finite disjoint union of affine opens, apply affine
 descent along the composite cover, and recover the original datum by cover refinement.
 
-Over an arbitrary base, let `p` be an fpqc cover (`AlgebraicGeometry.IsFpqcCover`), for instance
-a surjective flat morphism which is quasi-compact or locally of finite presentation; it need not be
-quasi-compact. Over an affine open `U` of `S`, a quasi-compact open `V` of `U ×_S S'` still covers
-`U`; refine by an affine étale cover `T` of `V`. The composite `T ⟶ U` is a surjective flat
-morphism of affine schemes, and effectivity along it gives effectivity over `U`, although `T` does
-not cover `U ×_S S'` (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_iff_refine_of_comp`). The
-models over the affine opens `U` glue
+Over an arbitrary base, let `p` be an fpqc cover (`TauCeti.AlgebraicGeometry.IsFpqcCover`), for
+instance a surjective flat morphism which is quasi-compact or locally of finite presentation; it
+need not be quasi-compact. Over an affine open `U` of `S`, a quasi-compact open `V` of `U ×_S S'`
+still covers `U`; refine by an affine étale cover `T` of `V`. The composite `T ⟶ U` is a surjective
+flat morphism of affine schemes, and effectivity along it gives effectivity over `U`, although `T`
+does not cover `U ×_S S'` (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_iff_refine_of_comp`).
+The models over the affine opens `U` glue
 (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong`). So
 effective descent of schemes with a property stable under base change follows for all fpqc covers
 from the case of surjective flat morphisms of affine schemes
@@ -104,8 +104,8 @@ theorem AlgebraicGeometry.Scheme.exists_hom_isAffine_etale (X : Scheme.{u}) [Com
 /-- An fpqc cover `f : X ⟶ Y` of an affine scheme can be refined by an affine scheme: there is an
 étale morphism `q : T ⟶ X`, with `T` affine, for which `q ≫ f` is still surjective. The morphism
 `q` itself need not be surjective. -/
-theorem AlgebraicGeometry.IsFpqcCover.exists_hom_isAffine_etale {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [IsAffine Y] [IsFpqcCover f] :
+theorem TauCeti.AlgebraicGeometry.IsFpqcCover.exists_hom_isAffine_etale
+    {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffine Y] [IsFpqcCover f] :
     ∃ (T : Scheme.{u}) (q : T ⟶ X), Surjective (q ≫ f) ∧ Etale q ∧ IsAffine T := by
   -- A quasi-compact open `V` of `X` covers `Y`, and an affine scheme `T` covers `V`.
   obtain ⟨V, _, _, _⟩ := exists_opens_quasiCompact f
@@ -116,6 +116,8 @@ theorem AlgebraicGeometry.IsFpqcCover.exists_hom_isAffine_etale {X Y : Scheme.{u
   infer_instance
 
 namespace TauCeti.DescentDatum
+
+open TauCeti.AlgebraicGeometry
 
 /-- **Affine descent along a flat quasi-compact morphism over an affine base.**
 A scheme affine over `S'`, with a descent datum relative to a flat quasi-compact `p : S' ⟶ S`,
@@ -196,7 +198,6 @@ theorem exists_isFinite_etale_baseChange_hom_isIso [IsFinite X.hom] [Etale X.hom
   obtain ⟨X₀, hfin, f, hf⟩ := D.exists_isFinite_baseChange_hom_isIso
   exact ⟨X₀, hfin, f.mem_of_descendsAlong_of_isFpqcCover (P := @Etale) ‹_›, f, hf⟩
 
-open TauCeti.AlgebraicGeometry in
 /-- **Effective descent for schemes quasi-affine over the cover** (Stacks, Tag 0247). Let
 `p : S' ⟶ S` be an fpqc cover, over an arbitrary base `S`, and let `X ⟶ S'` be such that the
 preimage of every affine open of `S'` is quasi-affine. Every descent datum relative to `p` on `X`

@@ -10,15 +10,15 @@ public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFree
 /-!
 # Descent of schemes affine over a descended scheme
 
-Let `p : S' ⟶ S` be a morphism of schemes, `X₀` a scheme over `S`, and `D` a descent datum
-relative to `p` on a scheme `Z ⟶ S'`, together with a morphism `f : Z ⟶ X₀ ×_S S'` of descent data
-to the canonical descent datum on the base change. Typical examples are a closed subscheme of
-`X₀ ×_S S'` which is stable under the canonical descent datum, such as a subgroup scheme of the base
-change of a group scheme, or a finite locally free scheme over `X₀ ×_S S'`. This file shows that if
-`f` is affine and `p` is either affine and flat, or an fpqc cover
-(`AlgebraicGeometry.IsFpqcCover`), then `D` is effective, and the descended scheme lies over `X₀`:
-there are an affine morphism `W ⟶ X₀` and an isomorphism of descent data from the canonical descent
-datum on `W ×_S S'` to `D` under which `f` becomes the base change of `W ⟶ X₀`.
+Let `p : S' ⟶ S` be a morphism of schemes, `X₀` a scheme over `S`, and `D` a descent datum relative
+to `p` on a scheme `Z ⟶ S'`, together with a morphism `f : Z ⟶ X₀ ×_S S'` of descent data to the
+canonical descent datum on the base change. Typical examples are a closed subscheme of `X₀ ×_S S'`
+which is stable under the canonical descent datum, such as a subgroup scheme of the base change of a
+group scheme, or a finite locally free scheme over `X₀ ×_S S'`. This file shows that if `f` is
+affine and `p` is either affine and flat, or an fpqc cover
+(`TauCeti.AlgebraicGeometry.IsFpqcCover`), then `D` is effective, and the descended scheme lies over
+`X₀`: there are an affine morphism `W ⟶ X₀` and an isomorphism of descent data from the canonical
+descent datum on `W ×_S S'` to `D` under which `f` becomes the base change of `W ⟶ X₀`.
 
 The proof works relative to `X₀`. The pair `(D, f)` is a descent datum `D.overBaseChange f` on
 `Z ⟶ X₀ ×_S S'`, relative to the base change `q : X₀ ×_S S' ⟶ X₀` of `p`, which inherits the
@@ -59,6 +59,8 @@ public section
 open CategoryTheory Limits AlgebraicGeometry MorphismProperty
 
 namespace TauCeti.DescentDatum
+
+open TauCeti.AlgebraicGeometry
 
 universe u
 

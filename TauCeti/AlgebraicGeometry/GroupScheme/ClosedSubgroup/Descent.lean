@@ -13,12 +13,11 @@ import TauCeti.AlgebraicGeometry.Morphisms.Finite.TargetLocal
 # Effective fpqc descent of closed subgroup schemes
 
 Let `G` be a group scheme over `S` and let `p : S' ⟶ S` be an fpqc cover
-(`AlgebraicGeometry.IsFpqcCover`), for instance a surjective flat morphism which is quasi-compact or
-locally of finite presentation.
-A closed subgroup of `G ×_S S'` stable under the canonical descent datum descends to a closed
-subgroup of `G`. The comparison preserves both the descent datum and the group law. If the
-subgroup is finite locally free over `S'`, the descended subgroup is finite locally free over
-`S`, with its rank pulled back to the original rank.
+(`TauCeti.AlgebraicGeometry.IsFpqcCover`), for instance a surjective flat morphism which is
+quasi-compact or locally of finite presentation. A closed subgroup of `G ×_S S'` stable under the
+canonical descent datum descends to a closed subgroup of `G`. The comparison preserves both the
+descent datum and the group law. If the subgroup is finite locally free over `S'`, the descended
+subgroup is finite locally free over `S`, with its rank pulled back to the original rank.
 
 Effective descent for closed subschemes supplies the carrier and inclusion. Being a subgroup
 is then checked after base change, using descent of factorization through a monomorphism.
@@ -40,6 +39,8 @@ open CategoryTheory Limits AlgebraicGeometry
 open scoped MonObj Obj
 
 namespace TauCeti.DescentDatum
+
+open TauCeti.AlgebraicGeometry
 
 universe u
 

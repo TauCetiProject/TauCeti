@@ -25,20 +25,20 @@ under `D` (`TauCeti.DescentDatum.isStable_nonvanishingLocus`): its preimages und
 `pr₂` are the nonvanishing loci of `D.act^* s` and `pr₂^* s`, which `φ` identifies. Only the
 isomorphism `φ` enters here, not its cocycle condition.
 
-If `M` is a line bundle whose class is a positive power of a class relatively ample for
-`X ⟶ S'`, the nonvanishing locus of each of its global sections is quasi-affine over `S'`
-(`LineBundleClass.IsRelativelyAmple.isRelativelyAmple_one_nonvanishingLocus`).
-Along an fpqc cover `p` (`AlgebraicGeometry.IsFpqcCover`), for instance a surjective flat morphism
-which is quasi-compact or locally of finite presentation, schemes quasi-affine over `S'`
-descend (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isQuasiAffine_preimage`), and
-effectivity glues along covers by stable opens
-(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_iSup_eq_top`). Hence, if the nonvanishing
-loci of invariant global sections of positive powers of a relatively ample class cover `X`, then
-`D` is effective (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isRelativelyAmple`). Neither
-`S` nor `S'` need be affine. This is the local step of effective descent for schemes with a
-compatibly descended relatively ample line bundle (SGA 1, Exposé VIII, §7). There the invariant
-sections arise by descending the modules of sections of the powers of the line bundle over the
-preimages of affine opens of `S`, and the covering hypothesis is what that descent supplies.
+If `M` is a line bundle whose class is a positive power of a class relatively ample for `X ⟶ S'`,
+the nonvanishing locus of each of its global sections is quasi-affine over `S'`
+(`LineBundleClass.IsRelativelyAmple.isRelativelyAmple_one_nonvanishingLocus`). Along an fpqc cover
+`p` (`TauCeti.AlgebraicGeometry.IsFpqcCover`), for instance a surjective flat morphism which is
+quasi-compact or locally of finite presentation, schemes quasi-affine over `S'` descend
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isQuasiAffine_preimage`), and effectivity
+glues along covers by stable opens
+(`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_iSup_eq_top`). Hence, if the nonvanishing loci
+of invariant global sections of positive powers of a relatively ample class cover `X`, then `D` is
+effective (`TauCeti.DescentDatum.exists_baseChange_hom_isIso_of_isRelativelyAmple`). Neither `S` nor
+`S'` need be affine. This is the local step of effective descent for schemes with a compatibly
+descended relatively ample line bundle (SGA 1, Exposé VIII, §7). There the invariant sections arise
+by descending the modules of sections of the powers of the line bundle over the preimages of affine
+opens of `S`, and the covering hypothesis is what that descent supplies.
 
 When `S` and `S'` are affine and `p` is flat, it is supplied by a full descent datum on the line
 bundles, with cocycle and unit conditions (`TauCeti.DescentDatum.ModuleDatum`): their invariant
