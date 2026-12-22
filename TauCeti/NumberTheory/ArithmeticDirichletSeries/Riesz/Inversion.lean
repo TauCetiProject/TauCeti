@@ -78,8 +78,8 @@ the `j`-fold iterated integral of the partial sums of `a`, equivalently
   `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's identity on `Re s = c` is
   `TauCeti.iteratedPerronKernel` on `Re s = c + j`, so it is integrable for `1 ≤ j`, `0 ≤ x` on
   lines avoiding `0, -1, …, -j`.
-* `TauCeti.integrable_LSeries_mul_cpow_add_div_ascPochhammer`,
-  `TauCeti.inv_mul_integral_LSeries_mul_cpow_add_div_ascPochhammer_eq_iteratedPerronSum`:
+* `TauCeti.integrable_LSeries_mul_cpow_add_natCast_div_ascPochhammer`,
+  `TauCeti.inv_mul_integral_LSeries_mul_cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronSum`:
   absolute convergence (`1 ≤ j`, `0 ≤ x`, on lines `Re s = c` avoiding `0, -1, …, -j`) and
   Landau's iterated Perron identity (`1 ≤ j`, `0 ≤ x`, `0 < c`).
 
@@ -438,16 +438,19 @@ theorem inv_mul_integral_LSeries_mul_perronRieszKernel_eq_rieszSum {a : ℕ → 
 
 /-! ### Landau's iterated Perron identity -/
 
-/-- For `0 ≤ x`, `1 ≤ j` and `s + j ≠ 0`, the kernel `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of
-Landau's identity is `x ^ j` times the kernel `x ^ s / (s (s + 1) ⋯ (s + j))` of
-`TauCeti.integral_cpow_div_ascPochhammer`. -/
-private theorem cpow_add_natCast_div_ascPochhammer {j : ℕ} (hj : 1 ≤ j) {x : ℝ} (hx : 0 ≤ x)
-    {s : ℂ} (hs : s + j ≠ 0) :
+/-- The kernel `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's identity is `x ^ j` times the
+kernel `x ^ s / (s (s + 1) ⋯ (s + j))` of `TauCeti.integral_cpow_div_ascPochhammer`. At the pole
+`s = -j` both sides are `0`, as the denominator vanishes. -/
+private theorem cpow_add_natCast_div_ascPochhammer (j : ℕ) (x : ℝ) (s : ℂ) :
     (x : ℂ) ^ (s + j) / (ascPochhammer ℂ (j + 1)).eval s =
       (x : ℂ) ^ j * ((x : ℂ) ^ s / (ascPochhammer ℂ (j + 1)).eval s) := by
-  rcases hx.eq_or_lt with rfl | hx
-  · simp [Complex.zero_cpow hs, zero_pow (Nat.one_le_iff_ne_zero.mp hj)]
-  · rw [Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hx.ne'), Complex.cpow_natCast]
+  by_cases hs : s + j = 0
+  · simp [ascPochhammer_succ_eval, hs]
+  rcases eq_or_ne x 0 with rfl | hx
+  · rcases eq_or_ne j 0 with rfl | hj
+    · simp
+    · simp [Complex.zero_cpow hs, zero_pow hj]
+  · rw [Complex.cpow_add _ _ (Complex.ofReal_ne_zero.mpr hx), Complex.cpow_natCast]
     ring
 
 /-- The kernel `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's identity on the line
@@ -477,7 +480,7 @@ every line `Re s = c` avoiding the poles `0, -1, …, -j`, the function
 `t ↦ LSeries a s * x ^ (s + j) / (s (s + 1) ⋯ (s + j))` with `s = c + i t` is integrable on `ℝ`
 (when `LSeriesSummable` fails at `c`, `LSeries` vanishes along the line so the integrand is
 zero). -/
-theorem integrable_LSeries_mul_cpow_add_div_ascPochhammer (a : ℕ → ℂ) {j : ℕ} (hj : 1 ≤ j)
+theorem integrable_LSeries_mul_cpow_add_natCast_div_ascPochhammer (a : ℕ → ℂ) {j : ℕ} (hj : 1 ≤ j)
     {x c : ℝ} (hx : 0 ≤ x) (hc : ∀ k : ℕ, k ≤ j → c ≠ -k) :
     Integrable fun t : ℝ ↦ LSeries a ((c : ℂ) + t * I) *
       ((x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) :=
@@ -487,7 +490,7 @@ theorem integrable_LSeries_mul_cpow_add_div_ascPochhammer (a : ℕ → ℂ) {j :
 /-- The `n`-th term of Landau's identity: for `1 ≤ j`, `0 ≤ x` and `0 < c`, the normalized
 integral of `LSeries.term a s n * x ^ (s + j) / (s (s + 1) ⋯ (s + j))` along `Re s = c` is
 `max (x - n) 0 ^ j / j! * a n` for `n ≥ 1`, and `0` for `n = 0`. -/
-private theorem inv_mul_integral_term_mul_cpow_add_div_ascPochhammer (a : ℕ → ℂ) {j : ℕ}
+private theorem inv_mul_integral_term_mul_cpow_add_natCast_div_ascPochhammer (a : ℕ → ℂ) {j : ℕ}
     (hj : 1 ≤ j) {x c : ℝ} (hx : 0 ≤ x) (hc : 0 < c) (n : ℕ) :
     ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, LSeries.term a ((c : ℂ) + t * I) n *
       ((x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
@@ -506,7 +509,7 @@ private theorem inv_mul_integral_term_mul_cpow_add_div_ascPochhammer (a : ℕ �
       ((x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) =
       a n * (x : ℂ) ^ j * (((x / n : ℝ) : ℂ) ^ ((c : ℂ) + t * I) /
         (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)) := by
-    rw [LSeries.term_of_ne_zero hn, cpow_add_natCast_div_ascPochhammer hj hx (hsj t),
+    rw [LSeries.term_of_ne_zero hn, cpow_add_natCast_div_ascPochhammer j x _,
       Complex.ofReal_div, div_ofReal_cpow (Nat.cast_nonneg n), Complex.ofReal_natCast]
     ring
   simp_rw [hcollect]
@@ -528,8 +531,8 @@ private theorem inv_mul_integral_term_mul_cpow_add_div_ascPochhammer (a : ℕ �
 `(1 / 2πi) ∫_{(c)} LSeries a s * x ^ (s + j) / (s (s + 1) ⋯ (s + j)) ds` is the `j`-fold
 iterated integral `TauCeti.iteratedPerronSum a j x` of the partial sums of `a`, which is
 `(1 / j!) ∑_{n ≤ x} a n (x - n) ^ j` by `TauCeti.iteratedPerronSum_eq_weighted_sum`. The integral
-converges absolutely by `TauCeti.integrable_LSeries_mul_cpow_add_div_ascPochhammer`. -/
-theorem inv_mul_integral_LSeries_mul_cpow_add_div_ascPochhammer_eq_iteratedPerronSum
+converges absolutely by `TauCeti.integrable_LSeries_mul_cpow_add_natCast_div_ascPochhammer`. -/
+theorem inv_mul_integral_LSeries_mul_cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronSum
     {a : ℕ → ℂ} {j : ℕ} (hj : 1 ≤ j) {x c : ℝ} (hx : 0 ≤ x) (hc : 0 < c)
     (h : LSeriesSummable a (c : ℂ)) :
     ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, LSeries a ((c : ℂ) + t * I) *
@@ -539,7 +542,7 @@ theorem inv_mul_integral_LSeries_mul_cpow_add_div_ascPochhammer_eq_iteratedPerro
     have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
     linarith
   simp_rw [LSeries.integral_vertical_mul_eq_tsum_integral hK h, ← tsum_mul_left,
-    inv_mul_integral_term_mul_cpow_add_div_ascPochhammer a hj hx hc,
+    inv_mul_integral_term_mul_cpow_add_natCast_div_ascPochhammer a hj hx hc,
     iteratedPerronSum_eq_weighted_sum]
   rw [tsum_eq_sum (s := Finset.Icc 1 ⌊x⌋₊)]
   · refine Finset.sum_congr rfl fun n hn ↦ ?_
