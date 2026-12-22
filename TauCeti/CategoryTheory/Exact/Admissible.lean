@@ -126,9 +126,9 @@ instance : E.admissibles.ContainsIdentities where
 instance : E.admissibles.RespectsIso := by
   apply MorphismProperty.RespectsIso.mk
   · intro X Y Z e f hf
-    exact IsAdmissible.precomp_deflation hf (E.deflations.of_isIso e.hom)
+    exact IsAdmissible.precomp_deflation hf (E.isDeflation_of_isIso e.hom)
   · intro X Y Z e f hf
-    exact IsAdmissible.postcomp_inflation hf (E.inflations.of_isIso e.hom)
+    exact IsAdmissible.postcomp_inflation hf (E.isInflation_of_isIso e.hom)
 
 /-- Every zero morphism is admissible, through the zero object. -/
 @[simp]

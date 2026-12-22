@@ -274,7 +274,8 @@ theorem exists_forall_latitude_eq_flow_of_deriv_pos
     hΦ hsymm hφ hc hc₁ le_rfl hderiv hcrit (.inl rfl)
   refine ⟨Ψ (Quotient.mk _ ⟨x, hband⟩), fun t ↦ ?_, (hΨ ⟨x, hband⟩).2.2⟩
   -- The point `Φ t x` lies on the orbit of `x`, so it has the same direction.
-  have hmem := isInvariant_preimage_sphereHeight_Ioo hΦ hφ hcrit (.inl rfl) t hband
+  have hmem := isInvariant_preimage_sphereHeight_Ioo (fun y _ ↦ hΦ y)
+    hφ.contDiffAt hφ.contDiffAt hcrit (.inl rfl) t hband
   have hq : (Quotient.mk _ ⟨Φ t x, hmem⟩ : Quotient (Flow.orbitRelOn Φ _)) =
       Quotient.mk _ ⟨x, hband⟩ := Quotient.sound ((Flow.orbitRelOn_apply _ _).2 ⟨t, rfl⟩)
   simpa only [hq] using (hΨ ⟨Φ t x, hmem⟩).1

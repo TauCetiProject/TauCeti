@@ -212,7 +212,7 @@ private theorem karoubiConflations_isInflation_comp {P Q R : Karoubi C} {i : P �
   obtain ⟨_, _, _, hb, ⟨hj⟩⟩ := (E.karoubiConflations_isInflation_iff j).mp hj
   exact E.karoubiConflations_isInflation_of_retract
     (E.isInflation_comp _ _ (E.isInflation_biprod_id ha _)
-      (E.isInflation_comp _ _ (E.inflations.of_isIso _) (E.isInflation_id_biprod hb B)))
+      (E.isInflation_comp _ _ (E.isInflation_of_isIso _) (E.isInflation_id_biprod hb B)))
     (hi.compBiprodPreimage hj)
 
 /-- Deflations of the idempotent completion are closed under composition. -/
@@ -223,7 +223,7 @@ private theorem karoubiConflations_isDeflation_comp {P Q R : Karoubi C} {p : P �
   obtain ⟨_, _, _, hd', ⟨hq⟩⟩ := (E.karoubiConflations_isDeflation_iff q).mp hq
   exact E.karoubiConflations_isDeflation_of_retract
     (E.isDeflation_comp _ _ (E.isDeflation_biprod_id hd _)
-      (E.isDeflation_comp _ _ (E.deflations.of_isIso _) (E.isDeflation_id_biprod hd' B)))
+      (E.isDeflation_comp _ _ (E.isDeflation_of_isIso _) (E.isDeflation_id_biprod hd' B)))
     (hp.compBiprodPreimage hq)
 
 /-- Pushouts of inflations of the idempotent completion exist. If `i` is a retract of the image of

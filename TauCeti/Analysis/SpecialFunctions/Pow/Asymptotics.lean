@@ -33,10 +33,12 @@ On a seminormed group, as `‖s‖ → ∞`:
   every `a < c`;
 * `‖s‖ ^ a` is `o(‖s‖ ^ b)` whenever `a < b`, as is `x ^ a` against `x ^ b` for real `x → ∞`
   (so eventually `K * x ^ a ≤ x ^ b` for every constant `K`), and `O(‖s‖ ^ b)` (resp. `O(x ^ b)`)
-  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, and
-  `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
+  whenever `a ≤ b`; in particular `√‖s‖ = o(s)`, `‖s‖ ^ a` tends to `0` whenever `a < 0`, a map
+  that is `O(‖s‖ ^ σ)` with `σ < 1` is `o(‖s‖)` (`TauCeti.isLittleO_norm_of_isBigO_norm_rpow`),
+  and `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
-  and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
+  as it does when `ψ s - s = o(‖s‖)` (`TauCeti.tendsto_cobounded_of_isLittleO_sub`), and
+  `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
   (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`); on `ℝ`, an affine change of variable
   `x ↦ a + x c` with `c ≠ 0` preserves growth or decay of order `|x| ^ s` at infinity for every
   real `s` (`Asymptotics.IsBigO.comp_add_mul_rpow_cocompact`).
@@ -500,12 +502,26 @@ theorem tendsto_norm_rpow_cobounded {a : ℝ} (ha : a < 0) :
   (Asymptotics.isLittleO_one_iff ℝ).1
     ((isLittleO_norm_rpow_norm_rpow_cobounded ha).congr_right fun _ ↦ Real.rpow_zero _)
 
+/-- For `σ < 1`, a map that is `O(‖s‖ ^ σ)` as `‖s‖ → ∞` is `o(‖s‖)`. -/
+theorem isLittleO_norm_of_isBigO_norm_rpow {F : Type*} [SeminormedAddCommGroup F] {f : E → F}
+    {σ : ℝ} (hσ : σ < 1) (hf : f =O[cobounded E] fun s ↦ ‖s‖ ^ σ) :
+    f =o[cobounded E] fun s ↦ ‖s‖ :=
+  hf.trans_isLittleO ((isLittleO_norm_rpow_norm_rpow_cobounded hσ).congr_right
+    fun _ ↦ Real.rpow_one _)
+
 /-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then `ψ s` goes off to infinity as well. -/
 theorem tendsto_cobounded_of_isBigO_id {F : Type*} [SeminormedAddCommGroup F] {ψ : E → F}
     (hψ : (fun s ↦ s) =O[cobounded E] ψ) : Tendsto ψ (cobounded E) (cobounded F) := by
   rw [← tendsto_norm_atTop_iff_cobounded]
   simpa using hψ.norm_norm.trans_tendsto_norm_atTop
     (by simpa using tendsto_norm_cobounded_atTop (E := E))
+
+/-- If `ψ s - s = o(‖s‖)` as `‖s‖ → ∞`, then `ψ s` goes off to infinity as well. -/
+theorem tendsto_cobounded_of_isLittleO_sub {ψ : E → E}
+    (hψ : (fun s ↦ ψ s - s) =o[cobounded E] fun s ↦ ‖s‖) :
+    Tendsto ψ (cobounded E) (cobounded E) :=
+  tendsto_cobounded_of_isBigO_id
+    (hψ.of_norm_right.right_isBigO_add.congr_right fun s ↦ sub_add_cancel (ψ s) s)
 
 /-- If `‖s‖ = O(‖ψ s‖)` as `‖s‖ → ∞`, then for `a ≤ 0`, `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)`: a map going
 off to infinity at least linearly turns a decay in `‖ψ s‖` into the same decay in `‖s‖`. -/

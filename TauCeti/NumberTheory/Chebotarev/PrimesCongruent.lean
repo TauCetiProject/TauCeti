@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Chebotarev.Crossing.CompositumFrobenius
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Galois
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.Chebotarev.CyclotomicRamification
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
