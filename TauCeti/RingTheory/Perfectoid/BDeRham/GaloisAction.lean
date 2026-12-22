@@ -16,13 +16,14 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
 # Functoriality of `B_dR` and the Galois action on `B_dR⁺` and `B_dR`
 
 A ring homomorphism `f : R → S` of `p`-adically complete rings induces a ring homomorphism
-`bDeRhamPlusMap p f : B_dR⁺(R) → B_dR⁺(S)` (main). Mathlib's `B_dR(R)` is the localization of
+`bDeRhamPlusMap p f : B_dR⁺(R) → B_dR⁺(S)`. Mathlib's `B_dR(R)` is the localization of
 `B_dR⁺(R)` at the generators of the kernel of `θ`. When the map `W(R♭)[1/p] → W(S♭)[1/p]` induced by
 `f` carries the kernel of `θ` onto the kernel of `θ`, as it does for a ring isomorphism, the map
 `bDeRhamPlusMap p f` extends to `B_dR(R) → B_dR(S)`.
 
 For `R = 𝓞_ℂ_[p]` this gives the action of `Gal(PadicAlgCl p / K)` on `B_dR⁺` and on `B_dR`,
-through its action `PadicComplexInt.galoisEquiv` on `𝓞_ℂ_[p]`.
+through its action `PadicComplexInt.galoisEquiv` on `𝓞_ℂ_[p]`. It carries a generator `t` of the
+kernel of `θ` on `B_dR⁺` to an associate of `t`, so it preserves the filtration `Fil^n = t^n B_dR⁺`.
 
 ## Main definitions
 
@@ -40,6 +41,9 @@ through its action `PadicComplexInt.galoisEquiv` on `𝓞_ℂ_[p]`.
 * `TauCeti.bDeRhamMap_mem_bDeRhamFil`: the map respects the filtrations `bDeRhamFil` defined by
   `t` and by an associate of the image of `t`.
 * `TauCeti.PadicComplexInt.bDeRhamGaloisHom_algebraMap`: the map `B_dR⁺ → B_dR` is equivariant.
+* `TauCeti.PadicComplexInt.associated_bDeRhamPlusGaloisHom`,
+  `TauCeti.PadicComplexInt.bDeRhamGaloisHom_mem_bDeRhamFil`: the Galois group carries a generator of
+  the kernel of `θ` to an associate, and preserves the filtration `bDeRhamFil` that it defines.
 
 ## Provenance
 
@@ -47,7 +51,7 @@ Corresponds to the actions `New.Period.actBdRPlus` and `New.Period.actBdR` in
 `src/Lib/PadicHodge/PeriodRings/DeRhamPeriods.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), descending from `grh-lean`, https://github.com/lsernau/grh-lean.
-Here it is constructed for Mathlib's `BDeRham`, from main's functoriality `bDeRhamPlusMap`.
+Here it is constructed for Mathlib's `BDeRham`, from the functoriality `bDeRhamPlusMap`.
 -/
 
 public section
@@ -204,6 +208,43 @@ theorem bDeRhamGaloisHom_algebraMap (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     bDeRhamGaloisHom K σ (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) x) =
       algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) (bDeRhamPlusGaloisHom K σ x) :=
   bDeRhamMap_algebraMap p _ (map_ker_fontaineThetaInvertP_ringEquiv p (galoisEquiv σ)) x
+
+/-- `Gal(PadicAlgCl p / K)` preserves the kernel of `θ` on `B_dR⁺`. -/
+theorem bDeRhamPlusGaloisHom_mem_ker (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    {x : BDeRhamPlus 𝓞_ℂ_[p] p} (hx : x ∈ RingHom.ker (fontaineThetaBDeRhamPlus 𝓞_ℂ_[p] p)) :
+    bDeRhamPlusGaloisHom K σ x ∈ RingHom.ker (fontaineThetaBDeRhamPlus 𝓞_ℂ_[p] p) := by
+  rw [RingHom.mem_ker] at hx ⊢
+  rw [bDeRhamPlusGaloisHom_apply, fontaineThetaBDeRhamPlus_bDeRhamPlusMap, hx, map_zero]
+
+/-- `Gal(PadicAlgCl p / K)` carries a generator `t` of the kernel of `θ` on `B_dR⁺` to an associate
+of `t`. -/
+theorem associated_bDeRhamPlusGaloisHom (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    {t : BDeRhamPlus 𝓞_ℂ_[p] p}
+    (ht : RingHom.ker (fontaineThetaBDeRhamPlus 𝓞_ℂ_[p] p) = span {t}) :
+    Associated (bDeRhamPlusGaloisHom K σ t) t := by
+  have : IsDomain (BDeRhamPlus 𝓞_ℂ_[p] p) :=
+    (bDeRhamPlus_isDiscreteValuationRing p ℂ_[p] 𝓞_ℂ_[p]).choose
+  have hmem (τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) : t ∣ bDeRhamPlusGaloisHom K τ t := by
+    rw [← mem_span_singleton, ← ht]
+    exact bDeRhamPlusGaloisHom_mem_ker τ (ht ▸ mem_span_singleton_self t)
+  refine associated_of_dvd_dvd ?_ (hmem σ)
+  obtain ⟨c, hc⟩ := hmem σ⁻¹
+  have h := DFunLike.congr_fun ((bDeRhamPlusGaloisHom K).map_mul σ σ⁻¹) t
+  rw [mul_inv_cancel, map_one] at h
+  replace h : t = bDeRhamPlusGaloisHom K σ (bDeRhamPlusGaloisHom K σ⁻¹ t) := h
+  rw [hc, map_mul] at h
+  exact ⟨_, h⟩
+
+/-- `Gal(PadicAlgCl p / K)` preserves the filtration of `B_dR` defined by a generator `t` of the
+kernel of `θ` on `B_dR⁺`. -/
+theorem bDeRhamGaloisHom_mem_bDeRhamFil (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    {t : BDeRhamPlus 𝓞_ℂ_[p] p}
+    (ht : IsUnit (algebraMap (BDeRhamPlus 𝓞_ℂ_[p] p) (BDeRham 𝓞_ℂ_[p] p) t))
+    (hker : RingHom.ker (fontaineThetaBDeRhamPlus 𝓞_ℂ_[p] p) = span {t}) {n : ℤ}
+    {x : BDeRham 𝓞_ℂ_[p] p} (hx : x ∈ bDeRhamFil ht n) :
+    bDeRhamGaloisHom K σ x ∈ bDeRhamFil ht n :=
+  bDeRhamMap_mem_bDeRhamFil p _ (map_ker_fontaineThetaInvertP_ringEquiv p (galoisEquiv σ)) ht ht
+    (associated_bDeRhamPlusGaloisHom σ hker) hx
 
 end PadicComplexInt
 
