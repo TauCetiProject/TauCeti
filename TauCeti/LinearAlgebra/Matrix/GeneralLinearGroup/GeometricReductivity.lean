@@ -11,12 +11,17 @@ public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.MvPolynomial.Eval
+import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MvPolynomial
 import TauCeti.LinearAlgebra.Matrix.MvPolynomial.DeterminantTransfer
+import TauCeti.RingTheory.Ideal.CoprimeCoset
+import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -112,9 +117,8 @@ private theorem exists_orbit_polynomials {p : ℕ} (hp : p.Prime)
     (Nat.le_sub_one_of_lt (Nat.lt_pow_self hp.one_lt))
   refine ⟨r, fun i ↦ P i * (mvPolynomialX (Fin n) (Fin n) A).det ^ (p ^ r - 1 - d i),
     fun i g ↦ ?_⟩
-  have hdet : g.val.det ^ d i * g.val.det ^ (p ^ r - 1 - d i) = g.val.det ^ (p ^ r - 1) := by
-    rw [← pow_add, Nat.add_sub_of_le (hr i)]
-  rw [map_mul, atGL_det_pow, hP, mul_right_comm, ← map_mul, hdet]
+  rw [map_mul, atGL_det_pow, hP, mul_right_comm, ← map_mul]
+  rw [pow_mul_pow_sub g.val.det (hr i)]
 
 /-- Substituting `g * X` into the orbit polynomial `F` of an element gives `det g ^ s` times the
 polynomial that is obtained by letting `g` act on the coefficients of `F`. -/
@@ -130,10 +134,8 @@ private theorem mvPolynomialMulLeft_orbit [Infinite k] {b : A} {s : ℕ}
       atGL (g * h) F := by
     have he : (fun a : Fin n × Fin n ↦ algebraMap k A (h.val a.1 a.2)) =
         fun a ↦ h.val.map (algebraMap k A) a.1 a.2 := by simp only [Matrix.map_apply]
-    rw [atGL, he, eval_mvPolynomialMulLeft, atGL]
-    congr 2
-    funext a
-    simp [Matrix.mul_apply]
+    rw [atGL, he, eval_mvPolynomialMulLeft, val_map_apply, ← Matrix.map_mul]
+    simp only [atGL, Matrix.map_apply, Units.val_mul]
   have h2 : atGL h (MvPolynomial.map (MulSemiringAction.toRingHom (GL (Fin n) k) A g) F) =
       g • atGL h F := by
     rw [atGL_map _ (fun c ↦ by rw [MulSemiringAction.toRingHom_apply, smul_algebraMap]),
@@ -159,8 +161,7 @@ private theorem eval_certificate {ι : Type*} [Fintype ι] (q : ℕ) (h : A)
     eval t (certificate q h F) = (h • 1 - detTransfer q (∑ i, t i • F i)).det := by
   rw [certificate, RingHom.map_det, map_sub, map_sum, map_sum]
   congr 2
-  · ext x y
-    rcases eq_or_ne x y with rfl | hxy <;> simp [*]
+  · rw [RingHom.mapMatrix_smul_one, eval_C]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     ext x y
     simp
@@ -172,8 +173,7 @@ private theorem map_certificate {ι : Type*} [Fintype ι] (q : ℕ) (h : A)
       certificate q (φ h) fun i ↦ MvPolynomial.map φ (F i) := by
   rw [certificate, RingHom.map_det, map_sub, map_sum, certificate]
   congr 2
-  · ext x y : 2
-    rcases eq_or_ne x y with rfl | hxy <;> simp [*]
+  · rw [RingHom.mapMatrix_smul_one, map_C]
   · refine Finset.sum_congr rfl fun i _ ↦ ?_
     ext x y : 2
     simp [detTransfer_map]
@@ -249,10 +249,11 @@ theorem comap_map_le_radical [Infinite k] (p : ℕ) [Fact p.Prime] [CharP k p]
     exact zero_mem _
   | inr hn =>
   have : CharP A p := charP_of_injective_algebraMap (algebraMap k A).injective p
-  obtain ⟨m, b, f, hbf⟩ := Submodule.mem_span_set'.mp (Ideal.mem_comap.mp hh)
-  choose f' hfI hff' using fun i ↦ (f i).property
+  obtain ⟨t, ht, b, hbf⟩ :=
+    (Ideal.mem_map_iff_exists_sum_mul_map (algebraMap B A)).mp (Ideal.mem_comap.mp hh)
   obtain ⟨r, F, hF⟩ := exists_orbit_polynomials (Fact.out : p.Prime) hA b
-  have hfix (g : GL (Fin n) k) (i) : g • (f i : A) = f i := by rw [← hff' i, smul_algebraMap]
+  have hfix (g : GL (Fin n) k) (i : t) : g • algebraMap B A i = algebraMap B A i :=
+    smul_algebraMap g i.val
   obtain ⟨Q, hQ⟩ : certificate (p ^ r) (algebraMap B A h) F ∈
       Set.range (MvPolynomial.map (algebraMap B A)) := by
     rw [mem_range_map_iff_coeffs_subset]
@@ -263,18 +264,19 @@ theorem comap_map_le_radical [Infinite k] (p : ℕ) [Fact p.Prime] [CharP k p]
       rw [← MulSemiringAction.toRingHom_apply, ← coeff_map,
         map_toRingHom_certificate hF (smul_algebraMap g h)]
     exact ⟨⟨_, FixedPoints.mem_subalgebra.mpr hc⟩, Subalgebra.algebraMap_mk _ _⟩
-  have hf : eval f' Q = 0 := by
+  have hf : eval Subtype.val Q = 0 := by
     refine hinj ?_
-    rw [map_eval, hQ, map_zero, show algebraMap B A ∘ f' = fun i ↦ (f i : A) from funext hff']
+    rw [map_eval, hQ, map_zero, Function.comp_def]
     exact eval_certificate_eq_zero (pow_pos (Fact.out : p.Prime).pos r) hF hfix
       (fun g ↦ smul_algebraMap g h) hbf
   have h0 : eval 0 Q = h ^ Fintype.card (Fin n × Fin n → Fin (p ^ r)) := by
     refine hinj ?_
     rw [map_eval, hQ, map_pow,
-      show (algebraMap B A ∘ (0 : Fin m → B)) = 0 from funext fun _ ↦ map_zero _, eval_certificate]
+      show (algebraMap B A ∘ (0 : t → B)) = 0 from funext fun _ ↦ map_zero _, eval_certificate]
     simp
   refine ⟨Fintype.card (Fin n × Fin n → Fin (p ^ r)), ?_⟩
-  have h0f := eval_sub_eval_mem Q (I := I) (x := 0) (t := f') fun i ↦ by simpa using hfI i
+  have h0f := eval_sub_eval_mem Q (I := I) (x := 0) (t := Subtype.val) fun i ↦ by
+    simpa using ht i.property
   rwa [h0, hf, sub_zero] at h0f
 
 /-- Let `GL n k` act on a commutative `k`-algebra `A`, where `k` is an infinite field of
@@ -342,12 +344,11 @@ private theorem mk_coeff_charpoly_detTransfer [Infinite k] {q s : ℕ}
     Ideal.Quotient.mk J ((detTransfer q F).charpoly.coeff i) =
       algebraMap k (A ⧸ J) (P.coeff i) * Ideal.Quotient.mk J a ^ (P.natDegree - i) := by
   nontriviality A ⧸ J
-  have hdeg : (P.map (algebraMap k (A ⧸ J))).natDegree = P.natDegree :=
-    (hP ▸ charpoly_monic _ : P.Monic).natDegree_map _
   have hscale : (detTransfer q F).charpoly.map (Ideal.Quotient.mk J) =
       (P.map (algebraMap k (A ⧸ J))).scaleRoots (Ideal.Quotient.mk J a) := by
     rw [← charpoly_map, detTransfer_map_mk hF ha, charpoly_smul_eq_scaleRoots, charpoly_map, hP]
-  rw [← Polynomial.coeff_map, hscale, Polynomial.coeff_scaleRoots, Polynomial.coeff_map, hdeg]
+  rw [← Polynomial.coeff_map, hscale, Polynomial.coeff_scaleRoots, Polynomial.coeff_map,
+    Polynomial.natDegree_map]
 
 /-- The transfer `T` of a power of the determinant with `det (1 - T) = 0` has a nonzero
 characteristic coefficient below the leading one. -/
@@ -398,10 +399,8 @@ theorem exists_mem_fixedPoints_of_sup_eq_top [Infinite k] (p : ℕ) [Fact p.Prim
     {I₁ I₂ : Ideal A} (h₁ : ∀ g : GL (Fin n) k, ∀ a ∈ I₁, g • a ∈ I₁)
     (h₂ : ∀ g : GL (Fin n) k, ∀ a ∈ I₂, g • a ∈ I₂) (h : I₁ ⊔ I₂ = ⊤) :
     ∃ f ∈ FixedPoints.subalgebra k A (GL (Fin n) k), f ∈ I₂ ∧ f - 1 ∈ I₁ := by
-  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp ((Ideal.eq_top_iff_one _).mp h)
-  have hb1 : b - 1 ∈ I₁ := by
-    rw [← hab, sub_add_cancel_right]
-    exact neg_mem ha
+  obtain ⟨b, hb, hb1⟩ :=
+    Ideal.isCoprime_iff_exists_mem_and_sub_one_mem.mp (Ideal.isCoprime_iff_sup_eq.mpr h).symm
   have hJ (g : GL (Fin n) k) : g • b - b ∈ I₁ ⊓ I₂ := by
     refine ⟨?_, sub_mem (h₂ g b hb) hb⟩
     have h3 := sub_mem (h₁ g _ hb1) hb1
@@ -411,6 +410,6 @@ theorem exists_mem_fixedPoints_of_sup_eq_top [Infinite k] (p : ℕ) [Fact p.Prim
   · rw [← sub_add_cancel f (b ^ N)]
     exact add_mem hfJ.2 (Ideal.pow_mem_of_mem _ hb N hN)
   · rw [← sub_add_sub_cancel f (b ^ N) 1]
-    exact add_mem hfJ.1 (I₁.mem_of_dvd (sub_one_dvd_pow_sub_one b N) hb1)
+    exact add_mem hfJ.1 (I₁.pow_sub_one_mem hb1 N)
 
 end Matrix.GeneralLinearGroup
