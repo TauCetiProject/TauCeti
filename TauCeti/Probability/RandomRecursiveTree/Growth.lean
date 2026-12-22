@@ -103,16 +103,6 @@ theorem sum_weight (α θ : ℝ) (h : History) (n : ℕ) :
     sum_const, card_range, nsmul_eq_mul]
   ring
 
-/-- From the first step on, the root has at least one child: the first edge is forced. -/
-theorem one_le_children_zero (h : History) (hn : n ≠ 0) : 1 ≤ h.children n 0 := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-  rw [children_succ]
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [children_succ]
-    omega
-
 /-- From the first step on, every label has positive weight. -/
 theorem weight_pos (hα : 0 ≤ α) (hα₁ : α < 1) (hθ : -α < θ) (h : History) (hn : n ≠ 0)
     (i : ℕ) : 0 < h.weight α θ n i := by
@@ -193,7 +183,7 @@ theorem sum_chance (α : ℝ) (h : History) (hθ : (n : ℝ) + θ ≠ 0) :
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ h.weight α θ n i), sum_weight, div_self hθ]
 
 /-- The probability that the vertex `2` attaches to the root is `(θ + α) / (1 + θ)`. -/
-theorem chance_one_zero (α θ : ℝ) (h : History) : h.chance α θ 1 0 = (θ + α) / (1 + θ) := by
+theorem chance_one_root (α θ : ℝ) (h : History) : h.chance α θ 1 0 = (θ + α) / (1 + θ) := by
   have : h.children 1 0 = 1 := by simp [children_succ]
   simp [chance_of_ne_zero _ _ _ one_ne_zero, this]
 
@@ -274,6 +264,18 @@ theorem stem_one (h : History) : stem 1 h = Set.univ := by
   simp only [mem_stem, Nat.lt_one_iff, forall_eq, Set.mem_univ, iff_true]
   exact (Fin.fin_one_eq_zero _).trans (Fin.fin_one_eq_zero _).symm
 
+/-- The stem of length `n + 1` of `h` is its stem of length `n` cut down to the histories whose
+entry `n` is that of `h`. -/
+theorem stem_succ (n : ℕ) (h : History) : stem (n + 1) h = stem n h ∩ {g | g n = h n} := by
+  ext g
+  simp only [mem_stem, Set.mem_inter_iff, Set.mem_ofPred_eq, Nat.lt_succ_iff_lt_or_eq]
+  exact ⟨fun hg ↦ ⟨fun k hk ↦ hg k (.inl hk), hg n (.inr rfl)⟩,
+    fun ⟨hg, hgn⟩ k hk ↦ hk.elim (hg k) fun hk ↦ hk ▸ hgn⟩
+
+/-- Longer stems are smaller. -/
+theorem stem_anti (h : History) : Antitone fun n ↦ stem n h :=
+  fun _ _ hmn _ hg k hk ↦ hg k (lt_of_lt_of_le hk hmn)
+
 /-- Stems are measurable. -/
 @[measurability]
 theorem measurableSet_stem (n : ℕ) (h : History) : MeasurableSet (stem n h) := by
@@ -286,14 +288,20 @@ theorem measurableSet_stem (n : ℕ) (h : History) : MeasurableSet (stem n h) :=
 `n + 1` of `h`. -/
 theorem frestrictLe_eq_frestrictLe_iff :
     frestrictLe n g = frestrictLe n h ↔ g ∈ stem (n + 1) h := by
-  simp only [funext_iff, Subtype.forall, mem_Iic, mem_stem, Nat.lt_succ_iff]
-  rfl
+  simp only [funext_iff, Subtype.forall, mem_Iic, mem_stem, Nat.lt_succ_iff, frestrictLe_apply]
 
 /-- The **growth law** with parameters `(α, θ)`: the mass of the stem of length `n + 1` of `h`
 is the mass of its stem of length `n` times the chance that the vertex `n + 1` attaches to its
 parent `h n` in `h`. -/
 def FollowsGrowth (μ : Measure History) (α θ : ℝ) : Prop :=
   ∀ (n : ℕ) (h : History), μ.real (stem (n + 1) h) = μ.real (stem n h) * h.chance α θ n (h n)
+
+/-- A measure follows the growth law when each stem of length `n + 1` has the mass of the
+stem of length `n` times the chance of the `n`-th attachment. -/
+theorem followsGrowth_iff {μ : Measure History} :
+    FollowsGrowth μ α θ ↔
+      ∀ (n : ℕ) (h : History), μ.real (stem (n + 1) h) = μ.real (stem n h) * h.chance α θ n (h n) :=
+  Iff.rfl
 
 /-- Under a growth law, the mass of a stem is the product of the chances along it. -/
 theorem FollowsGrowth.measureReal_stem {μ : Measure History} [IsProbabilityMeasure μ]
@@ -302,6 +310,14 @@ theorem FollowsGrowth.measureReal_stem {μ : Measure History} [IsProbabilityMeas
   induction n with
   | zero => simp
   | succ n ih => rw [hμ, ih, prod_range_succ]
+
+/-- A probability measure follows the growth law exactly when the mass of every stem is the
+product of the chances along it. -/
+theorem followsGrowth_iff_measureReal_stem {μ : Measure History} [IsProbabilityMeasure μ] :
+    FollowsGrowth μ α θ ↔
+      ∀ (n : ℕ) (h : History), μ.real (stem n h) = ∏ k ∈ range n, h.chance α θ k (h k) := by
+  refine ⟨fun hμ ↦ hμ.measureReal_stem, fun hμ n h ↦ ?_⟩
+  rw [hμ, hμ, prod_range_succ]
 
 /-- **Uniform stems.** Under the growth law at `(α, θ) = (0, 1)`, every stem of length `n` has
 mass `1 / n!`. -/
@@ -331,6 +347,12 @@ private noncomputable def growthKernel (α θ : ℝ) (n : ℕ) :
   Kernel.ofFunOfCountable fun y ↦
     Measure.sum fun i ↦ ENNReal.ofReal ((ofPrefix y).chance α θ (n + 1) i) • Measure.dirac i
 
+/-- The growth kernel at a prefix puts the mass of the chance of each next entry on it. -/
+private theorem growthKernel_apply (α θ : ℝ) (n : ℕ) (y : (i : Iic n) → Fin (i + 1)) :
+    growthKernel α θ n y =
+      Measure.sum fun i ↦ ENNReal.ofReal ((ofPrefix y).chance α θ (n + 1) i) • Measure.dirac i :=
+  rfl
+
 /-- The growth kernel gives the next entry its chance, which depends only on the prefix. -/
 private theorem growthKernel_apply_singleton (α θ : ℝ) (g : History) (n : ℕ)
     (j : Fin (n + 1 + 1)) :
@@ -339,16 +361,15 @@ private theorem growthKernel_apply_singleton (α θ : ℝ) (g : History) (n : �
     refine dependsOn_chance α θ (n + 1) j fun k hk ↦ ?_
     have hk' : k ∈ Iic n := by rw [mem_Iic]; exact Nat.lt_succ_iff.mp hk
     simp [ofPrefix, updateFinset, hk', frestrictLe_apply]
-  simp [growthKernel, Kernel.ofFunOfCountable, Set.indicator, hch]
+  simp [growthKernel_apply, Set.indicator, hch]
 
 /-- For nonnegative chances and `θ > -1`, the growth kernel is a Markov kernel. -/
 private theorem isMarkovKernel_growthKernel (hc : ∀ (h : History) n i, 0 ≤ h.chance α θ n i)
     (hθ₁ : -1 < θ) (n : ℕ) :
     IsMarkovKernel (growthKernel α θ n) := by
   refine ⟨fun y ↦ ⟨?_⟩⟩
-  simp only [growthKernel, Kernel.ofFunOfCountable, Kernel.coe_mk,
-    Measure.sum_apply _ MeasurableSet.univ, tsum_fintype, smul_apply, measure_univ,
-    smul_eq_mul, mul_one]
+  simp only [growthKernel_apply, Measure.sum_apply _ MeasurableSet.univ, tsum_fintype,
+    smul_apply, measure_univ, smul_eq_mul, mul_one]
   rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hc (ofPrefix y) _ i,
     sum_chance _ _ (ne_of_gt (by push_cast; linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])),
     ENNReal.ofReal_one]
@@ -386,7 +407,8 @@ private theorem compProd_growthKernel_apply_singleton
 
 /-- For a finite measure, the cylinder recursion of the growth law is the Ionescu--Tulcea
 recursion for the growth kernels. -/
-private theorem followsGrowth_iff (hc : ∀ (h : History) n i, 0 ≤ h.chance α θ n i) (hθ₁ : -1 < θ)
+private theorem followsGrowth_iff_compProd (hc : ∀ (h : History) n i, 0 ≤ h.chance α θ n i)
+    (hθ₁ : -1 < θ)
     (μ : Measure History) [IsFiniteMeasure μ] :
     FollowsGrowth μ α θ ↔ ∀ n, μ.map (fun x ↦ (frestrictLe n x, x (n + 1))) =
       μ.map (frestrictLe n) ⊗ₘ growthKernel α θ n := by
@@ -415,11 +437,11 @@ theorem existsUnique_followsGrowth (hα : 0 ≤ α) (hα₁ : α ≤ 1) (hθ : -
   have := fun n ↦ isMarkovKernel_growthKernel hc hθ₁ n
   let μ₀ : Measure (Fin 1) := Measure.dirac 0
   refine ⟨Kernel.trajMeasure μ₀ (growthKernel α θ), ⟨inferInstance, ?_⟩, ?_⟩
-  · rw [followsGrowth_iff hc hθ₁]
+  · rw [followsGrowth_iff_compProd hc hθ₁]
     intro n
     exact Kernel.map_frestrictLe_trajMeasure_compProd_eq_map_trajMeasure.symm
   · rintro ν ⟨hν, hνg⟩
-    refine Kernel.eq_trajMeasure ?_ fun n ↦ (followsGrowth_iff hc hθ₁ ν).mp hνg n
+    refine Kernel.eq_trajMeasure ?_ fun n ↦ (followsGrowth_iff_compProd hc hθ₁ ν).mp hνg n
     refine Measure.ext_of_singleton fun a ↦ ?_
     have h1 : ({a} : Set (Fin 1)) = Set.univ :=
       Set.eq_univ_of_forall fun b ↦ (Fin.fin_one_eq_zero b).trans (Fin.fin_one_eq_zero a).symm
