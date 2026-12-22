@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -880,6 +881,28 @@ theorem frame_smul_rationalEmbedding_snd (γ : unitaryGroupOf V.gram) :
       GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E) * V.frame.2 := by
   simp only [frame_smul, MulOpposite.unop_op, coe_rationalEmbedding, Prod.snd_mul, ← mul_assoc,
     mul_inv_cancel, one_mul]
+
+/-- The adelic frame of the moved space `V · g` is `x g`. -/
+theorem adelicFrame_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
+    (g • V).adelicFrame = V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s g.unop := by
+  rw [adelicFrame_def, frame_smul, map_mul, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply]
+
+/-- The adelic frame conjugates the rational embedding to the diagonal embedding:
+`x (x⁻¹ γ x) = γ x`. -/
+theorem adelicFrame_mul_toAdeleGL_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s (V.rationalEmbedding γ) =
+      GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) * V.adelicFrame := by
+  -- the diagonal image of `γ` has components the images of `γ`
+  have h : GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) =
+      (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm
+        (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E),
+          GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E)) := by
+    ext i j : 2
+    exact Prod.ext (by simp) (by simp)
+  rw [h, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply, ← map_mul, ← map_mul,
+    coe_rationalEmbedding]
+  congr 1
+  ext1 <;> simp [mul_assoc]
 
 /-- A rational point `γ` carries the lattice of `V` onto that of `V·(x⁻¹ γ x)`. -/
 @[simp]
