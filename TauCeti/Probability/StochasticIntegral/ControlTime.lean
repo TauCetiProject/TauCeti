@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Process.LevelLocalizer
 public import TauCeti.Probability.StochasticIntegral.SqNormIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
+import TauCeti.Probability.Process.HittingTime.Monotone
 
 /-!
 # Localizing times of a control process
@@ -215,8 +216,8 @@ include hA_mono hA_rc hV
 
 /-- `τ_k ≤ t` if and only if `max (A_t) (∫_{(⊥, t]} ‖V‖² dA)` is at least `k`. -/
 theorem controlTime_le_iff : controlTime A V k ω ≤ t ↔ k ≤ controlBound A V t ω := by
-  rw [controlTime_def, (monotone_controlBound hA_mono).hittingAfter_Ici_le_iff
-    (isRightContinuous_iff_continuousWithinAt_Ici.1 (isRightContinuous_controlBound hA_rc hV))]
+  rw [controlTime_def, (monotone_controlBound hA_mono).hittingAfter_le_iff
+    (isRightContinuous_controlBound hA_rc hV) isClosed_Ici (IsUpperSet.Ici _)]
   simp
 
 /-- `t < τ_k` if and only if `max (A_t) (∫_{(⊥, t]} ‖V‖² dA)` is less than `k`. -/
@@ -242,10 +243,9 @@ include hA hA_mono hA_rc hV_prog hV
 
 /-- The localizing times `τ_k` are stopping times, for the original filtration. -/
 theorem isStoppingTime_controlTime (k : ℕ) : IsStoppingTime 𝓕 (controlTime A V k) :=
-  (adapted_controlBound hA hA_mono hA_rc hV_prog).isStoppingTime_hittingAfter_Ici_of_monotone
-    (fun ω ↦ isRightContinuous_iff_continuousWithinAt_Ici.1
-      (isRightContinuous_controlBound (hA_rc ω) (hV ω)))
-    (fun ω ↦ monotone_controlBound (hA_mono ω)) _ _
+  (adapted_controlBound hA hA_mono hA_rc hV_prog).isStoppingTime_hittingAfter_of_monotone
+    (fun ω ↦ monotone_controlBound (hA_mono ω))
+    (fun ω ↦ isRightContinuous_controlBound (hA_rc ω) (hV ω)) isClosed_Ici (IsUpperSet.Ici _) _
 
 /-- The localizing times `τ_k` form a localizing sequence, for every measure. -/
 theorem isLocalizingSequence_controlTime (P : Measure Ω) :
