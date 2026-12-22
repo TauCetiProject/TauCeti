@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Polynomial.Chebyshev
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.Algebra.Polynomial.Degree.Comp
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Polynomial.Chebyshev.Pell
 
 /-!
@@ -93,13 +94,14 @@ private theorem natDegree_one_sub_X_sq_mul_derivative_sq_sub_lt {k : ℕ} (hk : 
     have e1 : (derivative g ^ 2).coeff (2 * k) = 0 :=
       coeff_eq_zero_of_natDegree_lt ((natDegree_pow_le_of_le 2 hg').trans_lt (by omega))
     have e2 : (derivative g ^ 2).coeff (2 * k - 2) = ((k : R) * g.coeff k) ^ 2 := by
-      rw [show 2 * k - 2 = 2 * (k - 1) by omega, coeff_pow_of_natDegree_le hg', coeff_derivative,
-        Nat.sub_add_cancel hk, Nat.cast_sub hk, Nat.cast_one, sub_add_cancel]
+      simp only [show 2 * k - 2 = 2 * (k - 1) by omega, coeff_pow_of_natDegree_le hg',
+        coeff_derivative, Nat.sub_add_cancel hk, Nat.cast_sub hk, Nat.cast_one, sub_add_cancel]
       ring
     have e3 : (g ^ 2).coeff (2 * k) = g.coeff k ^ 2 := by
       rw [coeff_pow_of_natDegree_le hg.le]
-    rw [hψ, hk2, coeff_sub, coeff_C_mul, sub_mul, one_mul, coeff_sub, coeff_sub, coeff_one,
-      ite_eq_right (by omega), e1, coeff_X_pow_mul', ite_eq_left (by omega), e2, e3]
+    simp only [hψ, hk2, coeff_sub, coeff_C_mul, sub_mul, one_mul, coeff_one,
+      coeff_X_pow_mul', e1, e2, e3, ite_eq_right (show 2 * k ≠ 0 by omega),
+      ite_eq_left (show 2 ≤ 2 * k by omega)]
     ring
   refine lt_of_le_of_ne hle fun he ↦ ?_
   have hψ0 : ψ = 0 := leadingCoeff_eq_zero.mp (by rw [leadingCoeff, he, hcoeff])
@@ -111,20 +113,6 @@ end CommRing
 section Domain
 
 variable {R : Type*} [CommRing R] [IsDomain R]
-
-/-- **Degree comparison.** If `ψ(T) B = ψ B(T)` with `deg T ≥ 2`, `B ≠ 0` and `ψ ≠ 0`, then
-`deg ψ = deg B`: the two sides have degrees `deg ψ · deg T + deg B` and `deg ψ + deg B · deg T`. -/
-private theorem natDegree_eq_of_comp_mul_eq {T B ψ : R[X]} (hT : 2 ≤ T.natDegree) (hB : B ≠ 0)
-    (hψ : ψ ≠ 0) (h : ψ.comp T * B = ψ * B.comp T) : ψ.natDegree = B.natDegree := by
-  have e := congrArg natDegree h
-  have hc {p : R[X]} (hp : p ≠ 0) : p.comp T ≠ 0 := fun h0 ↦
-    hp (comp_right_cancel (h0.trans zero_comp.symm) (by omega))
-  rw [natDegree_mul (hc hψ) hB, natDegree_mul hψ (hc hB),
-    natDegree_comp, natDegree_comp] at e
-  rcases lt_trichotomy ψ.natDegree B.natDegree with hl | hl | hl
-  · nlinarith
-  · exact hl
-  · nlinarith
 
 /-- The leading coefficient of a polynomial commuting with `α x² + c`. -/
 private theorem leadingCoeff_of_comp_comm {α c : R} (hα : α ≠ 0) {P : R[X]}
@@ -204,6 +192,8 @@ theorem eq_C_mul_X_pow_of_comp_X_pow {n k : ℕ} (hn : 2 ≤ n) {g : R[X]}
     exact eq_C_of_natDegree_eq_zero hg
   set φ := X * derivative g - C (k : R) * g with hφ
   have hg0 : g ≠ 0 := by rintro rfl; simp at hg; omega
+  have hcoeff (i : ℕ) : φ.coeff i = ((i : R) - k) * g.coeff i := by
+    rw [hφ, coeff_sub, coeff_X_mul_derivative, coeff_C_mul, sub_mul]
   -- `φ` has degree below `k` and satisfies `φ(xⁿ) g = φ g(xⁿ)`, so it vanishes.
   have hφ0 : φ = 0 := by
     by_contra hφ0
@@ -214,30 +204,19 @@ theorem eq_C_mul_X_pow_of_comp_X_pow {n k : ℕ} (hn : 2 ≤ n) {g : R[X]}
       have := natDegree_derivative_le g
       rw [natDegree_X]
       omega
-    have hk' : φ.coeff k = 0 := by
-      obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-      simp only [hφ, coeff_sub, coeff_X_mul, coeff_derivative, coeff_C_mul]
-      push_cast
-      ring
+    have hk' : φ.coeff k = 0 := by simp [hcoeff]
     have hlt : φ.natDegree < k := lt_of_le_of_ne hle fun he ↦ hφ0 (by
       rw [← leadingCoeff_eq_zero, leadingCoeff, he, hk'])
     have he := natDegree_eq_of_comp_mul_eq (by rwa [natDegree_X_pow]) hg0 hφ0
       (euler_comp_X_pow_mul (k := k) (by omega) h)
     omega
   ext i
-  have hi := congrArg (fun p ↦ p.coeff i) hφ0
   rw [coeff_C_mul_X_pow]
   split_ifs with hik
   · rw [hik]
-  rcases i with _ | j
-  · simp only [hφ, coeff_sub, mul_coeff_zero, coeff_X_zero, zero_mul, zero_sub, coeff_C_zero,
-      coeff_zero, neg_eq_zero, mul_eq_zero, Nat.cast_eq_zero] at hi
-    exact hi.resolve_left (by omega)
-  · simp only [hφ, coeff_sub, coeff_X_mul, coeff_derivative, coeff_C_mul, coeff_zero] at hi
-    have : ((j : R) + 1 - k) ≠ 0 := by
-      rw [sub_ne_zero]
-      exact_mod_cast hik
-    exact (mul_eq_zero.mp (by linear_combination hi)).resolve_right this
+  have hi := hcoeff i
+  rw [hφ0, coeff_zero] at hi
+  exact (mul_eq_zero.mp hi.symm).resolve_left (sub_ne_zero.mpr (by exact_mod_cast hik))
 
 /-- **The commutant of `xⁿ`.** Over an integral domain of characteristic zero, for `n ≥ 2`, a
 polynomial `g` of degree `k ≥ 1` commutes with `xⁿ` exactly when `g = ε xᵏ` with `εⁿ⁻¹ = 1`. -/
@@ -398,10 +377,8 @@ theorem exists_comp_eq_X_sq_add_C_comp (h2 : (2 : K) ≠ 0) {p : K[X]} (hp : p.n
     ring
   refine ⟨C a * X + C β, C a⁻¹ * (X - C β), a * e + β - β ^ 2, ?_, ?_, ?_, ?_⟩
   · rw [natDegree_add_C, natDegree_C_mul_X _ ha]
-  · simp only [add_comp, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, mul_inv_cancel₀ ha, C_1,
-      one_mul, sub_add_cancel]
-  · simp only [mul_comp, sub_comp, C_comp, X_comp, add_sub_cancel_right, ← mul_assoc, ← C_mul,
-      inv_mul_cancel₀ ha, C_1, one_mul]
+  · simp [← mul_assoc, ← C_mul, ha]
+  · simp [← mul_assoc, ← C_mul, ha]
   · rw [hpe, add_comp (p := X ^ 2), C_comp]
     simp only [add_comp, mul_comp, C_comp, X_comp, X_pow_comp, map_add, map_sub, map_mul, map_pow,
       map_ofNat]
@@ -428,12 +405,8 @@ private theorem exists_chain_eq_of_comp_eq [CharZero K] {P : ℕ → K[X]} {c : 
   · -- `x ↦ 2x` conjugates `x² - 2` to `T₂ = 2x² - 1`.
     set L : K[X] := C 2⁻¹ * X
     set L' : K[X] := C 2 * X
-    have hLL' : L.comp L' = X := by
-      simp only [L, L', mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul,
-        inv_mul_cancel₀ (two_ne_zero (α := K)), C_1, one_mul]
-    have hL'L : L'.comp L = X := by
-      simp only [L, L', mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul,
-        mul_inv_cancel₀ (two_ne_zero (α := K)), C_1, one_mul]
+    have hLL' : L.comp L' = X := by simp [L, L', ← mul_assoc, ← C_mul]
+    have hL'L : L'.comp L = X := by simp [L, L', ← mul_assoc, ← C_mul]
     have hL : L.natDegree = 1 := natDegree_C_mul_X _ (inv_ne_zero two_ne_zero)
     have hq : (L.comp (X ^ 2 + C (-2))).comp L' = C (2 : K) * X ^ 2 + C (-1 : K) := by
       simp only [L, L', mul_comp, C_comp, X_comp, add_comp, X_pow_comp, mul_pow, ← C_pow, mul_add,

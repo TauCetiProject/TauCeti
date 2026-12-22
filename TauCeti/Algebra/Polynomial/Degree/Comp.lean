@@ -51,6 +51,8 @@ compositional inverse.
   a two-sided compositional inverse of degree one.
 * `Polynomial.comp_right_cancel`: over a domain, `p.comp h = q.comp h` with `h` nonconstant
   implies `p = q`.
+* `Polynomial.natDegree_eq_of_comp_mul_eq`: if `ψ.comp T * B = ψ * B.comp T` with `T` of degree
+  at least two and both `ψ` and `B` nonzero, then `ψ` and `B` have equal degrees.
 * `Polynomial.conj_comp_conj`, `Polynomial.conj_comp_self`, `Polynomial.conj_injective`,
   `Polynomial.natDegree_conj`: conjugation by a polynomial with a compositional inverse.
 * `Polynomial.exists_natDegree_eq_one_monic_comp`: over a field, a nonconstant polynomial becomes
@@ -117,6 +119,25 @@ theorem comp_left_injective [NoZeroDivisors R] {h : R[X]} (hh : 0 < h.natDegree)
 theorem comp_right_cancel [NoZeroDivisors R] {p q h : R[X]} (hpq : p.comp h = q.comp h)
     (hh : 0 < h.natDegree) : p = q :=
   comp_left_injective hh hpq
+
+/-- **Degree comparison.** If `ψ(T) B = ψ B(T)` with `deg T ≥ 2`, `B ≠ 0` and `ψ ≠ 0`, then
+`deg ψ = deg B`: the two sides have degrees `deg ψ · deg T + deg B` and `deg ψ + deg B · deg T`. -/
+theorem natDegree_eq_of_comp_mul_eq {S : Type*} [Semiring S] [NoZeroDivisors S]
+    {T B ψ : S[X]} (hT : 2 ≤ T.natDegree) (hB : B ≠ 0)
+    (hψ : ψ ≠ 0) (h : ψ.comp T * B = ψ * B.comp T) : ψ.natDegree = B.natDegree := by
+  have e := congrArg natDegree h
+  have hc {p : S[X]} (hp : p ≠ 0) : p.comp T ≠ 0 := by
+    intro h0
+    have he := ((comp_eq_zero_iff.mp h0).resolve_left hp).2
+    have := congrArg natDegree he
+    rw [natDegree_C] at this
+    omega
+  rw [natDegree_mul (hc hψ) hB, natDegree_mul hψ (hc hB),
+    natDegree_comp, natDegree_comp] at e
+  rcases lt_trichotomy ψ.natDegree B.natDegree with hl | hl | hl
+  · nlinarith
+  · exact hl
+  · nlinarith
 
 /-- Over a field, a polynomial of degree one has a two-sided inverse under composition, itself
 of degree one. -/
