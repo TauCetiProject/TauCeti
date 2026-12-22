@@ -178,8 +178,8 @@ theorem norm_map_mul_sub_mul_weierstrassP_add_sigmaCorrection_le_one (h : L.IsCM
   have hΘ : constantCoeff Θ = 1 := L.constantCoeff_map_taylorSeries_translatedTheta ht ι
   -- `θ` is even, so `Θ` has no linear term.
   have hΘ₁ : coeff 1 Θ = 0 := by
-    rw [coeff_map, L.coeff_one_taylorSeries_translatedTheta h.isNormalizedPointed.two_mul_mem,
-      map_zero]
+    rw [coeff_map, L.coeff_one_taylorSeries_translatedTheta_of_two_mul_mem
+      h.isNormalizedPointed.two_mul_mem, map_zero]
   -- `g''(0) = 2 coeff 2 g = ℘(t) + s₂` for `g = -log Θ`, and `coeff 2 g = -coeff 2 Θ`.
   have hΘ₂ : coeff 2 Θ = -(ι (℘[L] t) + ι L.sigmaCorrection) / 2 := by
     have hg := congrArg (coeff 0)

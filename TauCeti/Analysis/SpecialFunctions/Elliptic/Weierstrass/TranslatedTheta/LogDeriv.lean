@@ -30,8 +30,8 @@ For any period pair `L : PeriodPair`, non-period translate `t ∉ L.lattice`, an
 At the basepoint `0`:
 * `PeriodPair.logDeriv_translatedTheta_zero_of_two_mul_mem`: for any `t` with
   `2 * t ∈ L.lattice`, `(θ' / θ)(0) = 0`, as `θ` is even.
-* `PeriodPair.coeff_one_taylorSeries_translatedTheta`: for any `t` with `2 * t ∈ L.lattice`, the
-  Taylor series of `θ` at `0` has no linear term, again as `θ` is even.
+* `PeriodPair.coeff_one_taylorSeries_translatedTheta_of_two_mul_mem`: for any `t` with
+  `2 * t ∈ L.lattice`, the Taylor series of `θ` at `0` has no linear term, again as `θ` is even.
 * `PeriodPair.derivative_taylorSeries_logDeriv_translatedTheta`: for `t ∉ L.lattice`, the Taylor
   series of `θ' / θ` at `0` satisfies
   `(θ' / θ)' = C (-℘(t) - s₂) - taylorSeries (L.translatedX t) 0`.
@@ -122,7 +122,8 @@ theorem logDeriv_translatedTheta_zero_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ 
 
 /-- At a half-period `2 * t ∈ Λ`, the Taylor series of `L.translatedTheta t` at `0` has no linear
 term, since `L.translatedTheta t` is even. -/
-theorem coeff_one_taylorSeries_translatedTheta {t : ℂ} (h2t : 2 * t ∈ L.lattice) :
+theorem coeff_one_taylorSeries_translatedTheta_of_two_mul_mem {t : ℂ}
+    (h2t : 2 * t ∈ L.lattice) :
     PowerSeries.coeff 1 (TauCeti.taylorSeries (L.translatedTheta t) 0) = 0 := by
   rw [((L.differentiable_translatedTheta t).analyticAt 0).coeff_taylorSeries_eq_iteratedDeriv_div,
     iteratedDeriv_one, (L.translatedTheta_even h2t).deriv_zero, zero_div]
