@@ -408,11 +408,6 @@ variable {K : Type u} [Field K] (φ : Spec (.of K) ⟶ Spec (.of k))
 private instance : ConnectedSpace ((Over.pullback φ).mapGrp.obj G.identityComponent).X.left :=
   inferInstanceAs (ConnectedSpace ↥(Limits.pullback G.identityComponent.X.hom φ))
 
-private instance :
-    IsOpenImmersion ((Over.pullback φ).mapGrp.map G.identityComponentι).hom.hom.left :=
-  MorphismProperty.overPullbackMap (P := @IsOpenImmersion) φ G.identityComponentι.hom.hom
-    inferInstance
-
 /-- The formation of the identity component commutes with extension of the base field: the base
 change of `G⁰` along `Spec K ⟶ Spec k` is the identity component of the base change of `G`. -/
 def identityComponentBaseChangeIso :
