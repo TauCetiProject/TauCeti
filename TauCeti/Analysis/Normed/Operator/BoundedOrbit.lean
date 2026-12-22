@@ -19,10 +19,10 @@ import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
 Let `f` be an endomorphism of a finite-dimensional real normed space none of whose complex
 characteristic roots has modulus `1`. If the forward orbit `fᵏ v` of a vector `v` is bounded and,
 for every `k`, `v` is the image under `fᵏ` of a vector of norm at most a fixed bound, then `v = 0`
-(`LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_pow_apply_eq`). For invertible
-`f` with inverse `g`, the second condition holds when the backward orbit `gᵏ v` is bounded
-(`LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic`). Consequently a bounded map `ψ`
-with `ψ (T x) = f (ψ x)` for a surjective self-map `T` of a type vanishes
+(`LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_norm_le_pow_apply_eq`). For
+invertible `f` with inverse `g`, the second condition holds when the backward orbit `gᵏ v` is
+bounded (`LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic`). Consequently a bounded map
+`ψ` with `ψ (T x) = f (ψ x)` for a surjective self-map `T` of a type vanishes
 (`LinearMap.eq_zero_of_semiconj_of_hyperbolic`); this is how bounded solutions of conjugacy
 equations between toral endomorphisms are shown to vanish.
 
@@ -46,9 +46,9 @@ of `W`, and the two subspaces are complementary
   nonzero bounded forward orbits.
 * `LinearMap.eq_zero_of_forall_exists_norm_le_pow_apply_eq_of_aroots_lt_one`: a contracting map
   has no nonzero bounded backward orbits.
-* `LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_pow_apply_eq`: a hyperbolic map
-  has no nonzero vector with bounded forward orbit that is, for every `k`, the image under `fᵏ` of
-  a vector of bounded norm.
+* `LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_norm_le_pow_apply_eq`: a
+  hyperbolic map has no nonzero vector with bounded forward orbit that is, for every `k`, the image
+  under `fᵏ` of a vector of bounded norm.
 * `LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic`: a hyperbolic invertible map has
   no nonzero bounded two-sided orbits.
 * `LinearMap.eq_zero_of_semiconj_of_hyperbolic`: a bounded map intertwining a surjective self-map
@@ -114,7 +114,7 @@ theorem eq_zero_of_forall_exists_norm_le_pow_apply_eq_of_aroots_lt_one (f : End 
 `fᵏ`-preimages.** If no complex characteristic root of `f` has modulus `1`, the forward orbit
 `fᵏ v` stays bounded, and for every `k` the vector `v` is the image under `fᵏ` of a vector of norm
 at most `M`, then `v = 0`. The map `f` need not be invertible. -/
-theorem eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_pow_apply_eq {f : End ℝ E}
+theorem eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_norm_le_pow_apply_eq {f : End ℝ E}
     (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ ≠ 1) {v : E} {M : ℝ}
     (hfv : ∀ k : ℕ, ‖(f ^ k) v‖ ≤ M) (hbv : ∀ k : ℕ, ∃ a : E, ‖a‖ ≤ M ∧ (f ^ k) a = v) :
     v = 0 := by
@@ -159,7 +159,7 @@ bounded, then `v = 0`. -/
 theorem eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic {f g : End ℝ E} (hfg : f * g = 1)
     (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ ≠ 1) {v : E} {M : ℝ}
     (hfv : ∀ k : ℕ, ‖(f ^ k) v‖ ≤ M) (hgv : ∀ k : ℕ, ‖(g ^ k) v‖ ≤ M) : v = 0 :=
-  eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_pow_apply_eq hf hfv fun k ↦
+  eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_norm_le_pow_apply_eq hf hfv fun k ↦
     ⟨(g ^ k) v, hgv k, by rw [← mul_apply_eq_comp, pow_mul_pow_eq_one k hfg, one_apply_eq_self]⟩
 
 /-- **Bounded maps intertwining a surjection with a hyperbolic linear map vanish.** Let `T` be a
@@ -171,7 +171,7 @@ theorem eq_zero_of_semiconj_of_hyperbolic {X : Type*} {T : X → X} (hT : Functi
   -- The forward orbit of `ψ x` under `f` is `ψ` of the orbit of `x` under `T`, and `ψ x` is the
   -- image under `fᵏ` of `ψ` of a preimage of `x` under the `k`-th iterate of `T`.
   funext x
-  refine eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_pow_apply_eq hf (M := M)
+  refine eq_zero_of_forall_norm_pow_apply_le_of_forall_exists_norm_le_pow_apply_eq hf (M := M)
     (fun k ↦ ?_) fun k ↦ ?_
   · rw [pow_apply_eq_iterate, ← hψ.iterate_right k x]
     exact hM _
