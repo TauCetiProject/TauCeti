@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Transcendental.Yu.Elimination
 public import TauCeti.NumberTheory.Transcendental.Yu.Extrapolation
 import Mathlib.Analysis.Normed.Algebra.Ultra
-import Mathlib.RingTheory.Polynomial.Pochhammer
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.NumberTheory.Transcendental.Baker.Delta
 
@@ -38,9 +37,10 @@ results already in Tau Ceti:
   (in `TauCeti`), applied to `f_{J,t}`. Its input is a coefficient bound for the polynomials
   `P(z) = Δ(u z + λ₋₁; L₋₁ + 1) ^ (λ₀ + 1)` at radius `c ≥ 1`: since `k! Δ(X; k)` is the integer
   polynomial `(X + 1) ⋯ (X + k)`, the coefficients of `Δ(u X + m; k) ^ e` have norm at most
-  `‖k!‖ ^ (-e)` when `u` and `m` are `p`-adic integers. This is Yu's normalization (2.81). The
-  `τ₀`-th derivative of `P` is `u ^ τ₀` times the divided derivative in `Λ_J`, and `u = q⁻ᴶ` is a
-  `p`-adic unit.
+  `‖k!‖ ^ (-e)` when `u` and `m` are `p`-adic integers
+  (`PadicInt.norm_factorial_pow_mul_coeff_multichoose_X_add_one_pow_comp_le_one`). This is Yu's
+  normalization (2.81). The `τ₀`-th derivative of `P` is `u ^ τ₀` times the divided derivative in
+  `Λ_J`, and `u = q⁻ᴶ` is a `p`-adic unit.
 
 The result is the analytic half of the comparison in Yu's Lemma 2.3. The other half is a lower
 bound for the nonzero algebraic values `φ_{J,t}(s, τ)`, through the polynomial evaluation bound
@@ -68,27 +68,6 @@ namespace TauCeti.Yu
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K] [Algebra ℚ K]
   [NormedAlgebra ℚ_[p] K]
 
-/-- The polynomial `k! ^ e Δ(u X + m; k) ^ e` has `p`-adic integral coefficients when `u` and `m`
-are `p`-adic integers. -/
-private theorem norm_factorial_pow_mul_norm_coeff_le_one (u m : ℤ_[p]) (k e j : ℕ) :
-    ‖(k ! : K)‖ ^ e * ‖(((Ring.multichoose (X + 1 : ℚ[X]) k ^ e).map (algebraMap ℚ K)).comp
-      (C (algebraMap ℚ_[p] K u) * X + C (algebraMap ℚ_[p] K m))).coeff j‖ ≤ 1 := by
-  set ψ : ℤ_[p] →+* K := (algebraMap ℚ_[p] K).comp (algebraMap ℤ_[p] ℚ_[p])
-  have hpoly : C ((k ! : K) ^ e) * ((Ring.multichoose (X + 1 : ℚ[X]) k ^ e).map
-      (algebraMap ℚ K)).comp (C (algebraMap ℚ_[p] K u) * X + C (algebraMap ℚ_[p] K m)) =
-        (((ascPochhammer ℤ_[p] k).comp (C u * X + C (m + 1))) ^ e).map ψ := by
-    have hk := congrArg (Polynomial.map (algebraMap ℚ K))
-      (TauCeti.factorial_mul_multichoose_X_add_one k)
-    simp only [Polynomial.map_mul, Polynomial.map_natCast, map_comp, ascPochhammer_map,
-      Polynomial.map_add, map_X, Polynomial.map_one] at hk
-    rw [Polynomial.map_pow, pow_comp, C_pow, C_eq_natCast, ← mul_pow, ← natCast_mul_comp, hk,
-      Polynomial.map_pow, map_comp, ascPochhammer_map, comp_assoc]
-    simp [ψ, add_comp, add_assoc, PadicInt.algebraMap_apply]
-  have h := congrArg (fun P : K[X] ↦ ‖P.coeff j‖) hpoly
-  simp only [coeff_C_mul, norm_mul, norm_pow, coeff_map] at h
-  rw [h]
-  simpa [ψ, norm_algebraMap'] using PadicInt.norm_le_one _
-
 /-- At radius `c ≥ 1`, the weighted coefficients of `a Δ(u X + m; k) ^ e`, for `‖a‖ ≤ B` and
 `e ≤ E`, are at most `B (c ^ k / ‖k!‖) ^ E`: Yu's normalization (2.81). -/
 private theorem norm_mul_norm_coeff_mul_pow_le {c : ℝ} (hc : 1 ≤ c) {a : K} {B : ℝ}
@@ -100,9 +79,8 @@ private theorem norm_mul_norm_coeff_mul_pow_le {c : ℝ} (hc : 1 ≤ c) {a : K} 
     (C (algebraMap ℚ_[p] K u) * X + C (algebraMap ℚ_[p] K m))
   have hB : 0 ≤ B := (norm_nonneg _).trans ha
   have hk : 0 < ‖(k ! : ℤ_[p])‖ := norm_pos_iff.2 (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero k))
-  have hkK : ‖(k ! : K)‖ = ‖(k ! : ℤ_[p])‖ := by
-    rw [← map_natCast (algebraMap ℚ_[p] K), norm_algebraMap', PadicInt.norm_def,
-      PadicInt.coe_natCast]
+  have hkQ : ‖(k ! : ℚ_[p])‖ = ‖(k ! : ℤ_[p])‖ := by
+    rw [PadicInt.norm_def, PadicInt.coe_natCast]
   have hbase : 1 ≤ c ^ k / ‖(k ! : ℤ_[p])‖ := by
     rw [le_div_iff₀ hk, one_mul]
     exact (PadicInt.norm_le_one _).trans (one_le_pow₀ hc)
@@ -117,9 +95,16 @@ private theorem norm_mul_norm_coeff_mul_pow_le {c : ℝ} (hc : 1 ≤ c) {a : K} 
       _ = k * e := mul_one _
   by_cases hj : j ≤ k * e
   · have hcoeff : ‖P.coeff j‖ ≤ (‖(k ! : ℤ_[p])‖ ^ e)⁻¹ := by
-      have h := norm_factorial_pow_mul_norm_coeff_le_one (K := K) u m k e j
-      rw [hkK] at h
-      rw [← one_div, le_div_iff₀ (pow_pos hk e), mul_comm]
+      -- `P` is the image in `K[X]` of the `ℚ_[p]`-polynomial `Δ(u X + m; k) ^ e`
+      have hP : P.coeff j = algebraMap ℚ_[p] K ((((Ring.multichoose (X + 1 : ℚ[X]) k ^ e).map
+          (algebraMap ℚ ℚ_[p])).comp (C (u : ℚ_[p]) * X + C (m : ℚ_[p]))).coeff j) := by
+        rw [← coeff_map, map_comp, Polynomial.map_map, Subsingleton.elim
+          ((algebraMap ℚ_[p] K).comp (algebraMap ℚ ℚ_[p])) (algebraMap ℚ K)]
+        simp [P]
+      have h :=
+        PadicInt.norm_factorial_pow_mul_coeff_multichoose_X_add_one_pow_comp_le_one u m k e j
+      rw [norm_mul, norm_pow, hkQ] at h
+      rw [hP, norm_algebraMap', ← one_div, le_div_iff₀ (pow_pos hk e), mul_comm]
       exact h
     calc ‖a‖ * ‖P.coeff j‖ * c ^ j ≤ B * (‖(k ! : ℤ_[p])‖ ^ e)⁻¹ * c ^ (k * e) := by
           gcongr
@@ -172,13 +157,8 @@ private theorem sum_mul_eval_hasseDeriv_comp_mul_exp_eq (s : Finset κ) {b : Opt
   have harg : algebraMap ℚ_[p] K u * algebraMap ℚ_[p] K y + algebraMap ℚ_[p] K (m i) =
       algebraMap ℚ_[p] K ((u * y + m i : ℤ_[p]) : ℚ_[p]) := by
     simp only [PadicInt.coe_add, PadicInt.coe_mul, map_add, map_mul]
-  -- `P(u X + m) = (P(X + m))(u X)`, whose Hasse derivatives are given by Taylor expansion
-  have hcomp (P : K[X]) : P.comp (C (algebraMap ℚ_[p] K u) * X + C (algebraMap ℚ_[p] K (m i))) =
-      (taylor (algebraMap ℚ_[p] K (m i)) P).comp (C (algebraMap ℚ_[p] K u) * X) := by
-    rw [taylor_apply, comp_assoc, add_comp, X_comp, C_comp]
-  rw [sum_algebraMap_mul_div_eq hb, hcomp, eval_hasseDeriv_comp_C_mul_X, ← taylor_coeff,
-    taylor_taylor, taylor_coeff, hasseDeriv_map, harg, eval_map_algebraMap, aeval_algebraMap_apply,
-    map_mul (algebraMap ℚ_[p] K) (aeval _ _)]
+  rw [sum_algebraMap_mul_div_eq hb, eval_hasseDeriv_comp_C_mul_X_add_C, hasseDeriv_map, harg,
+    eval_map_algebraMap, aeval_algebraMap_apply, map_mul (algebraMap ℚ_[p] K) (aeval _ _)]
   simp only [PadicInt.coe_intCast]
   ring
 

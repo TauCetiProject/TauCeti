@@ -96,6 +96,8 @@ idempotent, while that of `(X - C r) ^ 2` has coordinate `0` in order `1`.
   `a` modulo `p` when `p ∣ a ^ p - b`.
 * `Polynomial.taylor_comp_C_mul_X`, `Polynomial.eval_hasseDeriv_comp_C_mul_X`: the Taylor
   expansion and the Hasse derivatives of a rescaled polynomial `p(a X)`.
+* `Polynomial.eval_hasseDeriv_comp_C_mul_X_add_C`: the Hasse derivatives of an affinely
+  substituted polynomial `p(a X + b)`.
 * `Polynomial.nextCoeff_taylor`: the subleading coefficient of the Taylor expansion of `p` at `r`
   is `p.nextCoeff + p.natDegree * p.leadingCoeff * r`, over any semiring.
 * `Polynomial.comp_X_add_C_add_self_injective`: over a ring without `2`-torsion, the map
@@ -235,6 +237,17 @@ theorem taylor_comp_C_mul_X {R : Type*} [CommSemiring R] (p : R[X]) (a r : R) :
 theorem eval_hasseDeriv_comp_C_mul_X {R : Type*} [CommSemiring R] (p : R[X]) (a r : R)
     (k : ℕ) : (hasseDeriv k (p.comp (C a * X))).eval r = a ^ k * (hasseDeriv k p).eval (a * r) := by
   rw [← taylor_coeff, ← taylor_coeff, taylor_comp_C_mul_X, comp_C_mul_X_coeff, mul_comm]
+
+/-- The Hasse derivatives of the affinely substituted polynomial `p(a X + b)`: the `k`-th one at
+`r` is `a ^ k` times the `k`-th Hasse derivative of `p` at `a r + b`. -/
+theorem eval_hasseDeriv_comp_C_mul_X_add_C {R : Type*} [CommSemiring R] (p : R[X]) (a b r : R)
+    (k : ℕ) :
+    (hasseDeriv k (p.comp (C a * X + C b))).eval r =
+      a ^ k * (hasseDeriv k p).eval (a * r + b) := by
+  -- `p(a X + b) = (p(X + b))(a X)`
+  have h : p.comp (C a * X + C b) = (taylor b p).comp (C a * X) := by
+    rw [taylor_apply, comp_assoc, add_comp, X_comp, C_comp]
+  rw [h, eval_hasseDeriv_comp_C_mul_X, ← taylor_coeff, taylor_taylor, taylor_coeff]
 
 /-- The subleading coefficient of the Taylor expansion `p(X + r)` is that of `p` plus
 `p.natDegree * p.leadingCoeff * r`. -/
