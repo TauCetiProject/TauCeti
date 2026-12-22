@@ -70,6 +70,24 @@ namespace TauCeti
 
 open ReproducingModel adelicUnitaryGroup
 
+/-- A function on square matrices over a finite ring that vanishes off `GL_n` is the sum over
+`y ∈ GL_n` of its value at `y` times the indicator of `y`. -/
+private theorem eq_sum_smul_single_of_isUnit {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [Fintype R] [DecidableEq R] (f : Matrix n n R → ℂ)
+    (hf : ∀ x, ¬IsUnit x → f x = 0) :
+    f = ∑ y : GL n R, f (y : Matrix n n R) • Pi.single (y : Matrix n n R) 1 := by
+  funext x
+  simp only [Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one,
+    mul_zero]
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    simp only [Units.val_inj]
+    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
+  · rw [hf x hx]
+    refine (Finset.sum_eq_zero fun y _ ↦ ite_eq_right ?_).symm
+    rintro rfl
+    exact hx y.isUnit
+
 namespace WeilData
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
@@ -101,6 +119,13 @@ theorem detKernel_apply
         (∏ w, variableMinor w id id ^ c w) (1, ofFinite E s h) :=
   (rfl)
 
+/-- A scalar multiple of the determinant kernel is the kernel of the scaled datum. -/
+theorem mul_detKernel_apply (z : ℂ)
+    (Ψ : Matrix n n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (h : finiteAdelicUnitaryGroup E n) :
+    z * W.detKernel α h₄ h₇ θ h𝔪 c Ψ h = W.detKernel α h₄ h₇ θ h𝔪 c (z • Ψ) h := by
+  rw [map_smul, Pi.smul_apply, smul_eq_mul]
+
 /-- **Right translation of the determinant kernel by `K₀`**: for `k ∈ K₀` with reduction `[k]`
 modulo `𝔪`, `K^det_Ψ(h k) = α(det k) · K^det_{Ψ([k]⁻¹ ·)}(h)`. -/
 theorem detKernel_mul
@@ -118,8 +143,10 @@ theorem detKernel_mul
       (r : n × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :
       (Matrix.of fun i j ↦ ((A ⊗ₖ (1 : Matrix n n _)) *ᵥ r) (i, j)) =
         A * Matrix.of fun i j ↦ r (i, j) := by
+    have hr : r = vec (Matrix.of fun i j ↦ r (i, j))ᵀ := rfl
     ext i j
-    simp [mulVec, dotProduct, Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply]
+    rw [Matrix.of_apply, hr, kronecker_mulVec_vec, Matrix.one_mul, vec, ← transpose_mul,
+      transpose_apply, ← hr]
   rw [detKernel_apply, hp, W.modKernel_mul_ofFinite_right α α h₄ h₇ h𝔪 θ k.property,
     modKernel_smul_left, detKernel_apply]
   simp only [hkron]
@@ -136,15 +163,14 @@ theorem detKernel_mulChar_det_mul
     W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ x.det) (h * k) =
       W.detKernel α h₄ h₇ θ h𝔪 c (fun x ↦ χ x.det) h := by
   set A := integralAdelicUnitaryReduction E n 𝔪.finitePart k
-  rw [detKernel_mul, hα k, ← smul_eq_mul, ← Pi.smul_apply, ← map_smul]
+  rw [detKernel_mul, hα k, mul_detKernel_apply]
   refine congrArg (fun Ψ ↦ W.detKernel α h₄ h₇ θ h𝔪 c Ψ h) (funext fun x ↦ ?_)
-  rw [Pi.smul_apply, smul_eq_mul, det_mul, map_mul, ← mul_assoc, ← map_mul, ← det_mul,
-    Units.mul_inv, det_one, map_one, one_mul]
+  rw [Pi.smul_apply, smul_eq_mul, ← map_mul, ← det_mul, Units.mul_inv_cancel_left]
 
-open scoped Classical in
 /-- **Right translation of a point indicator by `K₀`**: for `k ∈ K₀` with reduction `[k]` modulo
 `𝔪`, `K^det_{1[x = A]}(h k) = α(det k) · K^det_{1[x = [k] A]}(h)`. -/
 theorem detKernel_single_mul
+    [DecidableEq (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)]
     (A : Matrix n n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart))
     (h : finiteAdelicUnitaryGroup E n) (k : integralAdelicUnitaryGroup E n) :
     W.detKernel α h₄ h₇ θ h𝔪 c (Pi.single A 1) (h * k) =
@@ -156,12 +182,12 @@ theorem detKernel_single_mul
   simp only [Pi.single_apply, Units.inv_mul_eq_iff_eq_mul]
 
 variable {W α h₄ h₇ θ h𝔪 c} in
-open scoped Classical in
 /-- **A character of the determinant as a sum of translates of the unit indicator.** If `χ` is a
 multiplicative character of `Ô ⧸ 𝔪 Ô` with `α(det k) = χ(det [k])` for `k ∈ K₀`, and `t` is a
 right inverse of the reduction `K₀ → GL_n(Ô ⧸ 𝔪 Ô)`, then
 `K^det_{χ∘det}(g) = ∑_{y ∈ GL_n(Ô ⧸ 𝔪 Ô)} K^det_{1[x = 1]}(g · t(y))`. -/
 theorem detKernel_mulChar_det_eq_finsum
+    [DecidableEq (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)]
     {χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ}
     (hα : ∀ k : integralAdelicUnitaryGroup E n, (α.val (det E s (ofFinite E s k)) : ℂ) =
       χ (integralAdelicUnitaryReduction E n 𝔪.finitePart k : Matrix n n _).det)
@@ -174,24 +200,11 @@ theorem detKernel_mulChar_det_eq_finsum
   have : Finite (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) :=
     finite_quotient_completedIdeal E 𝔪.finitePart_ne_bot
   let _ : Fintype (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) := Fintype.ofFinite _
-  -- `χ ∘ det` is the sum over `GL_n` of `χ(det y)` times the indicator of `y`.
-  have hexp : (fun x : Matrix n n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ↦
-      χ x.det) = ∑ y : GL n (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
-        χ (y : Matrix n n _).det • Pi.single (y : Matrix n n _) 1 := by
-    funext x
-    simp only [Finset.sum_apply, Pi.smul_apply, Pi.single_apply, smul_eq_mul, mul_ite, mul_one,
-      mul_zero]
-    by_cases hx : IsUnit x
-    · obtain ⟨u, rfl⟩ := hx
-      simp only [Units.val_inj]
-      rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_univ _)]
-    · rw [χ.map_nonunit fun h ↦ hx ((isUnit_iff_isUnit_det x).2 h)]
-      refine (Finset.sum_eq_zero fun y _ ↦ ite_eq_right ?_).symm
-      rintro rfl
-      exact hx y.isUnit
-  rw [finsum_eq_sum_of_fintype, hexp, map_sum, Finset.sum_apply]
+  rw [finsum_eq_sum_of_fintype, eq_sum_smul_single_of_isUnit (fun x ↦ χ x.det)
+    fun x hx ↦ χ.map_nonunit fun h ↦ hx ((isUnit_iff_isUnit_det x).2 h), map_sum,
+    Finset.sum_apply]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [detKernel_single_mul, ht y, mul_one, hα, ht y, map_smul, Pi.smul_apply, smul_eq_mul]
+  rw [detKernel_single_mul, ht y, mul_one, hα, ht y, mul_detKernel_apply]
 
 variable (V : FramedHermitianSpace E s)
 
@@ -210,12 +223,12 @@ theorem detPeriod_def (χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdea
   (rfl)
 
 variable {W α h₄ h₇ θ h𝔪 c V} in
-open scoped Classical in
 /-- **The period as a class sum of sums over `GL_n`.** If `χ` is a multiplicative character of
 `Ô ⧸ 𝔪 Ô` with `α(det k) = χ(det [k])` for `k ∈ K₀`, and `t` is a right inverse of the reduction
 `K₀ → GL_n(Ô ⧸ 𝔪 Ô)`, then `P(𝔪)` is the class sum of
 `g ↦ ∑_{y ∈ GL_n(Ô ⧸ 𝔪 Ô)} K^det_{1[x = 1]}(g · t(y))`. -/
 theorem detPeriod_eq_doubleCosetClassSum_finsum
+    [DecidableEq (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart)]
     {χ : MulChar (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) ℂ}
     (hα : ∀ k : integralAdelicUnitaryGroup E n, (α.val (det E s (ofFinite E s k)) : ℂ) =
       χ (integralAdelicUnitaryReduction E n 𝔪.finitePart k : Matrix n n _).det)
