@@ -8,7 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Eigenspace.Involution
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.Complex.UpperHalfPlane.FunctionsBoundedAtInfty
-public import Mathlib.Analysis.SpecialFunctions.Exp
+public import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import Mathlib.RepresentationTheory.Submodule
 
@@ -18,9 +19,10 @@ public import Mathlib.RepresentationTheory.Submodule
 This file isolates the algebra forced by a central element of order two.  It is stated for an
 arbitrary group action, so the modular-form application takes the group to be a finite-index
 subgroup of `SL(2, ℤ)`, the distinguished element to be `-I`, and the acted-on space to be the
-upper half-plane.  The only analytic data used below are predicates on the underlying function;
-the factorization therefore preserves holomorphy and any supplied all-cusp growth condition
-without introducing a second analytic carrier.
+upper half-plane.  For `SL(2, ℤ)` it also shows that, on a finite-dimensional normed space,
+holomorphy into the central eigenspace and boundedness or vanishing of every weight-`k` slash
+transform at `i∞` (the all-cusp conditions) are equivalent for a covariant function and for its
+eigenspace-valued factor.
 
 The key point is that the conclusion concerns the span of the actual values.  No hypothesis says
 that those values span the ambient representation.
@@ -205,72 +207,6 @@ theorem include_isCovariant {ρ : Representation ℂ G V} {z : G}
     IsCovariant ρ factor (includeFromCentralEigenspace F) := fun g x ↦
   congrArg Subtype.val (hF g x)
 
-omit [MulAction G X] in
-/-- Restriction and inclusion preserve any supplied analytic or cusp predicate that is invariant
-under the subtype inclusion.  A consumer applies this once to the conjunction of holomorphy and
-its all-cusp exponential, bounded, and vanishing conditions. -/
-theorem restrict_analytic_cusp_conditions_iff
-    {ρ : Representation ℂ G V} {z : G} {ε : ℂ} (F : X → V)
-    (hF : ∀ x, F x ∈ centralEigenspace ρ z ε)
-    (ambientCondition : (X → V) → Prop)
-    (restrictedCondition : (X → centralEigenspace ρ z ε) → Prop)
-    (hcondition : ∀ f, restrictedCondition f ↔ ambientCondition (fun x ↦ (f x : V))) :
-    restrictedCondition (restrictToCentralEigenspace F hF) ↔
-      ambientCondition F := by
-  simpa using hcondition (restrictToCentralEigenspace F hF)
-
-/-! ## Native analytic and all-cusp adapters
-
-These are predicates on an existing vector-valued function and its supplied cusp transforms,
-not a second modular-form carrier.  Their scalar components are exactly the native manifold
-holomorphy, strip exponential bound, and upper-half-plane bounded/zero-at-infinity predicates.
--/
-
-/-- Componentwise holomorphy on the native upper-half-plane manifold. -/
-def ComponentwiseHolomorphic {ι W : Type*} (coord : ι → W → ℂ) (F : ℍ → W) : Prop :=
-  ∀ i, MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun τ ↦ coord i (F τ)
-
-/-- Componentwise exponential bounds for every supplied transform at every cusp. -/
-def AllCuspExponentialBounds {ι κ W : Type*} (coord : ι → W → ℂ)
-    (cuspTransform : κ → ℍ → W) : Prop :=
-  ∀ c i a b C, 0 < C → ∃ A B : ℝ, ∀ τ : ℍ,
-    a ≤ τ.re → τ.re ≤ b → C ≤ τ.im →
-      ‖coord i (cuspTransform c τ)‖ ≤ A * Real.exp (B * τ.im)
-
-/-- Native boundedness at `i∞` for every component of every supplied cusp transform. -/
-def AllCuspBounded {ι κ W : Type*} (coord : ι → W → ℂ)
-    (cuspTransform : κ → ℍ → W) : Prop :=
-  ∀ c i, UpperHalfPlane.IsBoundedAtImInfty fun τ ↦ coord i (cuspTransform c τ)
-
-/-- Native vanishing at `i∞` for every component of every supplied cusp transform. -/
-def AllCuspVanishing {ι κ W : Type*} (coord : ι → W → ℂ)
-    (cuspTransform : κ → ℍ → W) : Prop :=
-  ∀ c i, UpperHalfPlane.IsZeroAtImInfty fun τ ↦ coord i (cuspTransform c τ)
-
-omit [MulAction G X] in
-/-- Restriction and inclusion preserve native holomorphy and all three actual all-cusp
-conditions, component by component. -/
-theorem restrict_native_conditions_iff {ι κ : Type*}
-    {ρ : Representation ℂ G V} {z : G} {ε : ℂ}
-    (coord : ι → V → ℂ) (F : ℍ → V)
-    (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε)
-    (cuspTransform : κ → ℍ → V)
-    (hCusp : ∀ c τ, cuspTransform c τ ∈ centralEigenspace ρ z ε) :
-    (ComponentwiseHolomorphic (fun i v ↦ coord i v.val)
-        (restrictToCentralEigenspace F hF) ∧
-      AllCuspExponentialBounds (fun i v ↦ coord i v.val)
-        (fun c ↦ restrictToCentralEigenspace (cuspTransform c) (hCusp c)) ∧
-      AllCuspBounded (fun i v ↦ coord i v.val)
-        (fun c ↦ restrictToCentralEigenspace (cuspTransform c) (hCusp c)) ∧
-      AllCuspVanishing (fun i v ↦ coord i v.val)
-        (fun c ↦ restrictToCentralEigenspace (cuspTransform c) (hCusp c))) ↔
-      (ComponentwiseHolomorphic coord F ∧
-        AllCuspExponentialBounds coord cuspTransform ∧
-        AllCuspBounded coord cuspTransform ∧
-        AllCuspVanishing coord cuspTransform) := by
-  simp [ComponentwiseHolomorphic, AllCuspExponentialBounds, AllCuspBounded,
-    AllCuspVanishing, restrictToCentralEigenspace]
-
 /-! ## The concrete `SL(2, ℤ)` central element -/
 
 /-- The standard integral-weight automorphy factor appearing in Mathlib's native slash law. -/
@@ -298,8 +234,152 @@ theorem value_mem_sl2_centralEigenspace (k : ℤ)
     (fun x ↦ by simp only [ModularGroup.SL_neg_smul, one_smul])
     (sl2AutomorphyFactor_neg_one k) τ
 
+/-- `-I` is central in `SL(2, ℤ)`. -/
+theorem sl2_neg_one_mul_comm (g : SL(2, ℤ)) : (-1 : SL(2, ℤ)) * g = g * -1 := by
+  rw [neg_one_mul, mul_neg_one]
+
+/-! ## Holomorphy and the all-cusp conditions
+
+The cusp conditions are stated for the actual weight-`k` slash transforms of `F` by every
+`γ ∈ SL(2, ℤ)`, mirroring the condition `∀ γ, IsBoundedAtImInfty (f ∣[k] γ)` for scalar modular
+forms; `coord_cuspSlash` identifies each scalar component with Mathlib's slash action.  The
+membership of these transforms in the central eigenspace is derived from covariance, and
+holomorphy of the eigenspace-valued restriction is obtained by composing with the continuous
+central projection. -/
+
+/-- The weight-`k` slash transform of a vector-valued function by `γ ∈ SL(2, ℤ)`, namely
+`τ ↦ (cτ + d)⁻ᵏ F (γ • τ)`; its values at `i∞` describe `F` at the cusp `γ • ∞`. -/
+@[expose] def cuspSlash {W : Type*} [AddCommGroup W] [Module ℂ W] (k : ℤ) (γ : SL(2, ℤ))
+    (F : ℍ → W) : ℍ → W :=
+  fun τ ↦ (sl2AutomorphyFactor k γ τ)⁻¹ • F (γ • τ)
+
+/-- Every linear coordinate of a vector slash transform is Mathlib's scalar slash of the
+corresponding coordinate. -/
+theorem coord_cuspSlash (k : ℤ) (γ : SL(2, ℤ)) (ℓ : V →ₗ[ℂ] ℂ) (F : ℍ → V) (τ : ℍ) :
+    ℓ (cuspSlash k γ F τ) = ((fun τ ↦ ℓ (F τ)) ∣[k] γ) τ := by
+  rw [ModularForm.SL_slash_apply, cuspSlash, LinearMap.map_smul, smul_eq_mul, mul_comm,
+    zpow_neg]
+  simp [sl2AutomorphyFactor, UpperHalfPlane.denom]
+
+/-- Slash transforms of a function valued in a central eigenspace stay in that eigenspace. -/
+theorem cuspSlash_mem_centralEigenspace {ρ : Representation ℂ G V} {z : G} {ε : ℂ}
+    {F : ℍ → V} (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε) (k : ℤ) (γ : SL(2, ℤ)) (τ : ℍ) :
+    cuspSlash k γ F τ ∈ centralEigenspace ρ z ε :=
+  Submodule.smul_mem _ _ (hF (γ • τ))
+
+/-- Every slash transform of an actually covariant weight-`k` function lies in the `(-1)^k`
+central eigenspace; this is derived from covariance at `-I`, not assumed. -/
+theorem cuspSlash_mem_sl2_centralEigenspace (k : ℤ) {ρ : Representation ℂ SL(2, ℤ) V}
+    {F : ℍ → V} (hF : IsCovariant ρ (sl2AutomorphyFactor k) F) (γ : SL(2, ℤ)) (τ : ℍ) :
+    cuspSlash k γ F τ ∈ centralEigenspace ρ (-1 : SL(2, ℤ)) (weightSign k) :=
+  cuspSlash_mem_centralEigenspace (value_mem_sl2_centralEigenspace k hF) k γ τ
+
+/-- Slashing commutes with restriction to the central eigenspace. -/
+theorem cuspSlash_restrictToCentralEigenspace {ρ : Representation ℂ G V} {z : G} {ε : ℂ}
+    {F : ℍ → V} (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε) (k : ℤ) (γ : SL(2, ℤ)) :
+    cuspSlash k γ (restrictToCentralEigenspace F hF) =
+      restrictToCentralEigenspace (cuspSlash k γ F) (cuspSlash_mem_centralEigenspace hF k γ) :=
+  rfl
+
+/-- `F` is bounded at every cusp: each weight-`k` slash transform is bounded at `i∞`. -/
+def IsBoundedAtAllCusps {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] (k : ℤ)
+    (F : ℍ → W) : Prop :=
+  ∀ γ : SL(2, ℤ), UpperHalfPlane.IsBoundedAtImInfty (cuspSlash k γ F)
+
+/-- `F` vanishes at every cusp: each weight-`k` slash transform tends to zero at `i∞`. -/
+def IsZeroAtAllCusps {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] (k : ℤ)
+    (F : ℍ → W) : Prop :=
+  ∀ γ : SL(2, ℤ), UpperHalfPlane.IsZeroAtImInfty (cuspSlash k γ F)
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
 omit [MulAction G X] in
-/-- The complementary, wrong-parity projection of an actual form vanishes pointwise. -/
+/-- The restriction is bounded at `i∞`, for the subspace norm, iff the original function is. -/
+theorem isBoundedAtImInfty_restrict_iff {ρ : Representation ℂ G E} {z : G} {ε : ℂ}
+    (F : ℍ → E) (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε) :
+    UpperHalfPlane.IsBoundedAtImInfty (restrictToCentralEigenspace F hF) ↔
+      UpperHalfPlane.IsBoundedAtImInfty F := by
+  simp only [UpperHalfPlane.IsBoundedAtImInfty, Filter.BoundedAtFilter]
+  rw [← Asymptotics.isBigO_norm_left, ← Asymptotics.isBigO_norm_left (f' := F)]
+  rfl
+
+omit [MulAction G X] in
+/-- The restriction tends to zero at `i∞` in the subspace topology iff the original function
+does. -/
+theorem isZeroAtImInfty_restrict_iff {ρ : Representation ℂ G E} {z : G} {ε : ℂ}
+    (F : ℍ → E) (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε) :
+    UpperHalfPlane.IsZeroAtImInfty (restrictToCentralEigenspace F hF) ↔
+      UpperHalfPlane.IsZeroAtImInfty F := by
+  simp only [UpperHalfPlane.IsZeroAtImInfty, Filter.ZeroAtFilter]
+  exact tendsto_subtype_rng
+
+omit [MulAction G X] in
+/-- Restriction to the central eigenspace preserves and reflects boundedness at all cusps. -/
+theorem isBoundedAtAllCusps_restrict_iff {ρ : Representation ℂ G E} {z : G} {ε : ℂ}
+    (k : ℤ) (F : ℍ → E) (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε) :
+    IsBoundedAtAllCusps k (restrictToCentralEigenspace F hF) ↔ IsBoundedAtAllCusps k F :=
+  forall_congr' fun γ ↦ by
+    rw [cuspSlash_restrictToCentralEigenspace, isBoundedAtImInfty_restrict_iff]
+
+omit [MulAction G X] in
+/-- Restriction to the central eigenspace preserves and reflects vanishing at all cusps. -/
+theorem isZeroAtAllCusps_restrict_iff {ρ : Representation ℂ G E} {z : G} {ε : ℂ}
+    (k : ℤ) (F : ℍ → E) (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε) :
+    IsZeroAtAllCusps k (restrictToCentralEigenspace F hF) ↔ IsZeroAtAllCusps k F :=
+  forall_congr' fun γ ↦ by
+    rw [cuspSlash_restrictToCentralEigenspace, isZeroAtImInfty_restrict_iff]
+
+omit [MulAction G X] in
+/-- On a finite-dimensional space, the restriction to a central eigenspace is holomorphic as a
+map into the eigenspace iff the original function is holomorphic into the ambient space.  The
+reverse direction composes with the continuous central projection. -/
+theorem mdifferentiable_restrict_iff [FiniteDimensional ℂ E] {ρ : Representation ℂ G E}
+    {z : G} (hz : z * z = 1) {ε : ℂ} (hε : ε * ε = 1)
+    (F : ℍ → E) (hF : ∀ τ, F τ ∈ centralEigenspace ρ z ε) :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, centralEigenspace ρ z ε) (restrictToCentralEigenspace F hF) ↔
+      MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) F := by
+  constructor
+  · intro h
+    exact (ContMDiff.mdifferentiable ((centralEigenspace ρ z ε).subtypeL.contMDiff (n := 1))
+      one_ne_zero).comp h
+  · intro h
+    have hproj : restrictToCentralEigenspace F hF =
+        LinearMap.toContinuousLinearMap (centralProjection ρ hz hε) ∘ F :=
+      funext fun τ ↦ (centralProjection_apply_of_mem ρ hz hε ⟨F τ, hF τ⟩).symm
+    rw [hproj]
+    exact (ContMDiff.mdifferentiable
+      ((LinearMap.toContinuousLinearMap (centralProjection ρ hz hε)).contMDiff (n := 1))
+      one_ne_zero).comp h
+
+/-- The concrete weight-`k` consumer: an actually covariant function factors through the
+`(-1)^k` central eigenspace as a covariant function for the restricted representation, and its
+holomorphy, boundedness at all cusps, and vanishing at all cusps are each equivalent to the same
+conditions for the eigenspace-valued factor. -/
+theorem sl2_restrict_holomorphic_cusp_iff [FiniteDimensional ℂ E] (k : ℤ)
+    {ρ : Representation ℂ SL(2, ℤ) E} {F : ℍ → E}
+    (hF : IsCovariant ρ (sl2AutomorphyFactor k) F) :
+    IsCovariant (restrictedRepresentation ρ sl2_neg_one_mul_comm (weightSign k))
+        (sl2AutomorphyFactor k)
+        (restrictToCentralEigenspace F (value_mem_sl2_centralEigenspace k hF)) ∧
+      (MDifferentiable 𝓘(ℂ) 𝓘(ℂ, centralEigenspace ρ (-1 : SL(2, ℤ)) (weightSign k))
+          (restrictToCentralEigenspace F (value_mem_sl2_centralEigenspace k hF)) ↔
+        MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) F) ∧
+      (IsBoundedAtAllCusps k
+          (restrictToCentralEigenspace F (value_mem_sl2_centralEigenspace k hF)) ↔
+        IsBoundedAtAllCusps k F) ∧
+      (IsZeroAtAllCusps k
+          (restrictToCentralEigenspace F (value_mem_sl2_centralEigenspace k hF)) ↔
+        IsZeroAtAllCusps k F) :=
+  ⟨restrict_isCovariant sl2_neg_one_mul_comm hF _,
+    mdifferentiable_restrict_iff (by rw [neg_one_mul, neg_neg]) (weightSign_mul_self k) F _,
+    isBoundedAtAllCusps_restrict_iff k F _, isZeroAtAllCusps_restrict_iff k F _⟩
+
+end Normed
+
+omit [MulAction G X] in
+/-- The complementary, wrong-parity projection of a compatible function vanishes pointwise. -/
 theorem wrongParityProjection_eq_zero {ρ : Representation ℂ G V} {z : G}
     (hz : z * z = 1) {ε : ℂ} (hε : ε * ε = 1)
     (F : X → V) (hF : ∀ x, F x ∈ centralEigenspace ρ z ε) (x : X) :
@@ -361,9 +441,10 @@ theorem valueSpan_stable {ρ : Representation ℂ G V} {factor : G → X → ℂ
   · intro c x _ hx
     simpa only [LinearMap.map_smul] using Submodule.smul_mem _ c hx
 
-/-- Independently supplied covariance at weight `k + 2j` has the same central parity as weight
-`k`.  This applies to every derivative for which the changed-weight covariance is proved. -/
-theorem derivative_value_mem_same_parity {ρ : Representation ℂ G V} {z : G}
+/-- Changed-weight sign lemma: covariance whose factor at the central element is the weight
+`k + 2j` sign places the values in the same central eigenspace as weight `k`.  No derivative
+operator is involved; a consumer must prove the changed-weight covariance separately. -/
+theorem value_mem_centralEigenspace_of_weight_add_two_mul {ρ : Representation ℂ G V} {z : G}
     (k j : ℤ) {factor : G → X → ℂ} {D : X → V} (hD : IsCovariant ρ factor D)
     (hzX : ∀ x : X, z • x = x)
     (hzFactor : ∀ x : X, factor z x = weightSign (k + 2 * j)) (x : X) :
