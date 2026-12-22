@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 import Mathlib.Probability.ProductMeasure
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 
 /-!
 # Random norms of Gaussian sums over product index sets
@@ -36,7 +37,7 @@ variable {𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {
 /-- For independent standard Gaussian coefficients indexed by `ι × κ`, the random norm of the
 array `a j • x i` is the Euclidean norm of `a` times the random norm of `x`, at every moment. -/
 theorem IsStandardGaussianLaw.lawNorm_prod_smul {ι κ E : Type*} [Fintype ι] [Fintype κ]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (hν : IsStandardGaussianLaw ν) (s : ℝ≥0∞)
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] (hν : IsStandardGaussianLaw ν) (s : ℝ≥0∞)
     (x : ι → E) (a : κ → 𝕜) :
     lawNorm ν s (fun ij : ι × κ ↦ a ij.2 • x ij.1) =
       ENNReal.ofReal ‖WithLp.toLp 2 a‖ * lawNorm ν s x := by
@@ -64,14 +65,21 @@ theorem IsStandardGaussianLaw.lawNorm_prod_smul {ι κ E : Type*} [Fintype ι] [
       fun _ ↦ by fun_prop
     rw [hν.map_pi_sum_mul] at h1
     exact h1.trans h2.symm
+  -- Transport the coefficients along `R ∘ curry`, then pull out the scalar `c`.
+  have hmap : (Measure.pi fun _ : ι × κ ↦ ν).map (R ∘ MeasurableEquiv.curry ι κ 𝕜) =
+      (Measure.pi fun _ : ι ↦ ν).map fun w i ↦ c * w i := by
+    rw [← Measure.map_map (by fun_prop) (by fun_prop), hcurry, hR]
   have hc : Measurable fun (w : ι → 𝕜) i ↦ c * w i := Continuous.measurable (by fun_prop)
   have hscale : Φ ∘ (fun w i ↦ c * w i) = c • Φ := by
     funext w
     simp [Φ, Finset.smul_sum, smul_smul]
-  rw [lawNorm_def, hsum, ← eLpNorm_map_measure hΦ.aestronglyMeasurable (by fun_prop),
-    ← Measure.map_map (by fun_prop) (by fun_prop), hcurry, hR,
-    eLpNorm_map_measure hΦ.aestronglyMeasurable hc.aemeasurable, hscale, eLpNorm_const_smul,
-    lawNorm_def]
-  simp [c, Φ]
+  calc lawNorm ν s (fun ij : ι × κ ↦ a ij.2 • x ij.1)
+      = eLpNorm Φ s ((Measure.pi fun _ : ι × κ ↦ ν).map (R ∘ MeasurableEquiv.curry ι κ 𝕜)) := by
+        rw [lawNorm_def, hsum, eLpNorm_map_measure hΦ.aestronglyMeasurable (by fun_prop)]
+    _ = eLpNorm (c • Φ) s (Measure.pi fun _ : ι ↦ ν) := by
+        rw [hmap, eLpNorm_map_measure hΦ.aestronglyMeasurable hc.aemeasurable, hscale]
+    _ = ENNReal.ofReal ‖WithLp.toLp 2 a‖ * lawNorm ν s x := by
+        rw [eLpNorm_const_smul', lawNorm_def]
+        simp [c, Φ]
 
 end MeasureTheory.Measure

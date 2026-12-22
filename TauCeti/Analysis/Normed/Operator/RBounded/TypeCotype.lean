@@ -192,6 +192,28 @@ private theorem familyBound_smulRight_image_closedBall_le (hν : MemLp id 2 ν)
     _ = ‖l‖ₑ * TypeCotype.tau Y ν 2 p / eLpNorm id 2 ν * lawNorm ν 2 x := by
         rw [div_eq_mul_inv]; ring
 
+/-- Normalizing a vector `w` by the scalar `‖w‖⁻¹` lands in the closed unit ball. This is the
+`𝕜`-scalar form of `inv_norm_smul_mem_unitClosedBall`. -/
+private theorem inv_norm_smul_mem_closedBall (w : Y) :
+    ((‖w‖ : 𝕜))⁻¹ • w ∈ Metric.closedBall (0 : Y) 1 := by
+  rcases eq_or_ne w 0 with h | h
+  · simp [h]
+  · exact mem_closedBall_zero_iff.2 (norm_smul_inv_norm h).le
+
+/-- The rank-one operator `l.smulRight (‖w‖⁻¹ • w)` sends `‖w‖ • x` to `l x • w`. -/
+private theorem smulRight_inv_norm_smul_apply (l : StrongDual 𝕜 X) (w : Y) (x : X) :
+    l.smulRight (((‖w‖ : 𝕜))⁻¹ • w) (((‖w‖ : 𝕜)) • x) = l x • w := by
+  rcases eq_or_ne w 0 with h | h
+  · simp [h]
+  · simp only [ContinuousLinearMap.smulRight_apply, map_smul, smul_smul]
+    rw [mul_left_comm, mul_inv_cancel₀ (by simpa using h), mul_one]
+
+/-- A rank-one operator `f.smulRight v` with `‖f‖ ≤ 1` and `‖v‖ ≤ C` has norm at most `C`. -/
+private theorem enorm_smulRight_le {f : StrongDual 𝕜 X} {v : Y} {C : ℝ} (hf : ‖f‖ ≤ 1)
+    (hv : ‖v‖ ≤ C) : ‖f.smulRight v‖ₑ ≤ ENNReal.ofReal C := by
+  rw [← ofReal_norm, ContinuousLinearMap.norm_smulRight_apply]
+  exact ENNReal.ofReal_le_ofReal ((mul_le_of_le_one_left (norm_nonneg _) hf).trans hv)
+
 /-- The test behind the lower estimate in `familyBound_smulRight_image_closedBall`: the inputs
 `‖wᵢ‖ • x₀` and the operators `l.smulRight (‖wᵢ‖⁻¹ • wᵢ)` produce the outputs `l x₀ • wᵢ`. -/
 private theorem enorm_apply_mul_lawNorm_le (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0)
@@ -201,16 +223,9 @@ private theorem enorm_apply_mul_lawNorm_le (hν : MemLp id 2 ν) (h0 : ∫ z, z 
     ‖l x₀‖ₑ * lawNorm ν p w ≤ familyBound ν p 2 (l.smulRight '' Metric.closedBall (0 : Y) 1) *
       eLpNorm id 2 ν * ‖x₀‖ₑ * ENNReal.ofReal ‖WithLp.toLp 2 w‖ := by
   let y : Fin n → Y := fun i ↦ ((‖w i‖ : 𝕜))⁻¹ • w i
-  have hy (i : Fin n) : y i ∈ Metric.closedBall (0 : Y) 1 := by
-    rcases eq_or_ne (w i) 0 with h | h
-    · simp [y, h]
-    · simp [y, norm_smul, h]
-  have hout : (fun i ↦ l.smulRight (y i) (((‖w i‖ : 𝕜)) • x₀)) = l x₀ • w := by
-    funext i
-    rcases eq_or_ne (w i) 0 with h | h
-    · simp [y, h]
-    · simp only [y, ContinuousLinearMap.smulRight_apply, map_smul, smul_smul, Pi.smul_apply]
-      rw [mul_left_comm, mul_inv_cancel₀ (by simpa using h), mul_one]
+  have hy (i : Fin n) : y i ∈ Metric.closedBall (0 : Y) 1 := inv_norm_smul_mem_closedBall (w i)
+  have hout : (fun i ↦ l.smulRight (y i) (((‖w i‖ : 𝕜)) • x₀)) = l x₀ • w :=
+    funext fun i ↦ smulRight_inv_norm_smul_apply l (w i) x₀
   have hin : lawNorm ν 2 (fun i ↦ ((‖w i‖ : 𝕜)) • x₀) =
       eLpNorm id 2 ν * ENNReal.ofReal ‖WithLp.toLp 2 w‖ * ‖x₀‖ₑ := by
     rw [lawNorm_smul_const, lawNorm_two_eq hν h0,
@@ -339,18 +354,16 @@ theorem forall_familyBound_two_lt_top_iff [Nontrivial X] [Nontrivial Y] (hν : M
   · obtain ⟨x, hx⟩ := exists_ne (0 : X)
     obtain ⟨y, hy⟩ := exists_ne (0 : Y)
     obtain ⟨l, hl, -⟩ := exists_dual_vector 𝕜 x (norm_ne_zero_iff.2 hx)
-    have hnorm {f : StrongDual 𝕜 X} {v : Y} {C : ℝ} (hf : ‖f‖ ≤ 1) (hv : ‖v‖ ≤ C) :
-        ‖f.smulRight v‖ₑ ≤ ENNReal.ofReal C := by
-      rw [← ofReal_norm, ContinuousLinearMap.norm_smulRight_apply]
-      exact ENNReal.ofReal_le_ofReal ((mul_le_of_le_one_left (norm_nonneg _) hf).trans hv)
     have hcot := h ((fun f : StrongDual 𝕜 X ↦ f.smulRight y) '' Metric.closedBall 0 1)
       ((iSup₂_le fun T hT ↦ by
         obtain ⟨f, hf, rfl⟩ := hT
-        exact hnorm (mem_closedBall_zero_iff.1 hf) le_rfl).trans_lt ENNReal.ofReal_lt_top)
+        exact enorm_smulRight_le (mem_closedBall_zero_iff.1 hf) le_rfl).trans_lt
+          ENNReal.ofReal_lt_top)
     have htau := h (l.smulRight '' Metric.closedBall (0 : Y) 1)
       ((iSup₂_le fun T hT ↦ by
         obtain ⟨v, hv, rfl⟩ := hT
-        exact hnorm hl.le (mem_closedBall_zero_iff.1 hv)).trans_lt ENNReal.ofReal_lt_top)
+        exact enorm_smulRight_le hl.le (mem_closedBall_zero_iff.1 hv)).trans_lt
+          ENNReal.ofReal_lt_top)
     rw [familyBound_smulRight_const_image_closedBall hν h0 y] at hcot
     rw [familyBound_smulRight_image_closedBall hν h0 l, ← ofReal_norm, hl,
       ENNReal.ofReal_one, one_mul] at htau
@@ -397,35 +410,32 @@ private theorem tau_mul_cot_le_familyBound_image2_smulRight (hν : IsStandardGau
   let T : Fin m × Fin n → X →L[𝕜] Y := fun ij ↦ (f ij.1).smulRight ((‖y ij.2‖ : 𝕜)⁻¹ • y ij.2)
   let u : Fin m × Fin n → X := fun ij ↦ (‖y ij.2‖ : 𝕜) • x ij.1
   have hT (k : Fin (m * n)) : (T ∘ e.symm) k ∈ Set.image2 (fun (l : StrongDual 𝕜 X) (y : Y) ↦
-      l.smulRight y) (Metric.closedBall 0 1) (Metric.closedBall 0 1) := by
-    refine ⟨f (e.symm k).1, mem_closedBall_zero_iff.2 (hf _), _, ?_, rfl⟩
-    rw [mem_closedBall_zero_iff, norm_smul, norm_inv]
-    rcases eq_or_ne (y (e.symm k).2) 0 with h | h <;> simp [h]
+      l.smulRight y) (Metric.closedBall 0 1) (Metric.closedBall 0 1) :=
+    ⟨f (e.symm k).1, mem_closedBall_zero_iff.2 (hf _), _, inv_norm_smul_mem_closedBall _, rfl⟩
   have hout : (fun ij ↦ T ij (u ij)) = fun ij ↦ (‖x ij.1‖ : 𝕜) • y ij.2 := by
     funext ij
-    rcases eq_or_ne (y ij.2) 0 with h | h
-    · simp [T, u, h]
-    · simp only [T, u, ContinuousLinearMap.smulRight_apply, map_smul, hfx, smul_smul]
-      have h' : (‖y ij.2‖ : 𝕜) ≠ 0 := by simpa using h
-      congr 1
-      field_simp
+    simp only [T, u, smulRight_inv_norm_smul_apply, hfx]
   -- Summing the Gaussians along rows, respectively columns, separates the two tuples.
   have hin : lawNorm ν q u = ENNReal.ofReal ‖WithLp.toLp 2 y‖ * lawNorm ν q x := by
     rw [hν.lawNorm_prod_smul q x fun j ↦ (‖y j‖ : 𝕜),
       PiLp.norm_eq_of_forall_norm_eq (y := WithLp.toLp 2 y) fun j ↦ by simp]
+  -- The outputs are indexed by the swapped pairs `(j, i)` of `Fin n × Fin m`.
+  have hswap : (fun ij : Fin m × Fin n ↦ (‖x ij.1‖ : 𝕜) • y ij.2) =
+      (fun ji : Fin n × Fin m ↦ (‖x ji.2‖ : 𝕜) • y ji.1) ∘ Equiv.prodComm (Fin m) (Fin n) := by
+    funext ij
+    simp only [Function.comp_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap]
   have hout' : lawNorm ν p (fun ij : Fin m × Fin n ↦ (‖x ij.1‖ : 𝕜) • y ij.2) =
       ENNReal.ofReal ‖WithLp.toLp 2 x‖ * lawNorm ν p y := by
-    rw [show (fun ij : Fin m × Fin n ↦ (‖x ij.1‖ : 𝕜) • y ij.2) =
-        (fun ji : Fin n × Fin m ↦ (‖x ji.2‖ : 𝕜) • y ji.1) ∘ Equiv.prodComm (Fin m) (Fin n)
-        from rfl, lawNorm_comp_equiv, hν.lawNorm_prod_smul p y fun i ↦ (‖x i‖ : 𝕜),
+    rw [hswap, lawNorm_comp_equiv, hν.lawNorm_prod_smul p y fun i ↦ (‖x i‖ : 𝕜),
       PiLp.norm_eq_of_forall_norm_eq (y := WithLp.toLp 2 x) fun i ↦ by simp]
+  have hcomp : (fun k ↦ (T ∘ e.symm) k ((u ∘ e.symm) k)) = (fun ij ↦ T ij (u ij)) ∘ e.symm := by
+    funext k
+    simp only [Function.comp_apply]
   have h := div_le_familyBound hT (u ∘ e.symm) (ν := ν) (p := p) (q := q)
-  rw [show (fun k ↦ (T ∘ e.symm) k ((u ∘ e.symm) k)) = (fun ij ↦ T ij (u ij)) ∘ e.symm from rfl,
-    lawNorm_comp_equiv, lawNorm_comp_equiv, hout, hout', hin] at h
+  rw [hcomp, lawNorm_comp_equiv, lawNorm_comp_equiv, hout, hout', hin] at h
   refine le_of_eq_of_le ?_ h
-  rw [div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv,
-    ENNReal.mul_inv (.inl hy) (.inl ENNReal.ofReal_ne_top)]
-  ring
+  rw [mul_comm (ENNReal.ofReal ‖WithLp.toLp 2 x‖),
+    ENNReal.mul_div_mul_comm (.inl hy) (.inl ENNReal.ofReal_ne_top)]
 
 /-- **The Gaussian bound of the rank-one ball.** For standard Gaussian coefficients, the
 rank-one operators `l.smulRight y` with `‖l‖ ≤ 1` and `‖y‖ ≤ 1` have family bound with output
@@ -440,9 +450,8 @@ theorem familyBound_image2_smulRight_closedBall (hν : IsStandardGaussianLaw ν)
     (tau_mul_cot_le_familyBound_image2_smulRight hν)
   refine mul_le_of_le_one_right zero_le (iSup₂_le ?_)
   rintro _ ⟨l, hl, y, hy, rfl⟩
-  rw [← ofReal_norm, ContinuousLinearMap.norm_smulRight_apply, ENNReal.ofReal_le_one]
-  exact (mul_le_of_le_one_left (norm_nonneg _) (mem_closedBall_zero_iff.1 hl)).trans
-    (mem_closedBall_zero_iff.1 hy)
+  exact (enorm_smulRight_le (mem_closedBall_zero_iff.1 hl) (mem_closedBall_zero_iff.1 hy)).trans_eq
+    ENNReal.ofReal_one
 
 /-- **The Gaussian bound of the operator ball.** For standard Gaussian coefficients, the closed
 unit ball of operators `X →L[𝕜] Y` has family bound with output moment `p` and input moment `q`
@@ -458,9 +467,8 @@ theorem familyBound_closedBall (hν : IsStandardGaussianLaw ν) :
   · rw [← familyBound_image2_smulRight_closedBall hν]
     refine familyBound_mono ?_
     rintro _ ⟨l, hl, y, hy, rfl⟩
-    rw [mem_closedBall_zero_iff, ContinuousLinearMap.norm_smulRight_apply]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (mem_closedBall_zero_iff.1 hl)).trans
-      (mem_closedBall_zero_iff.1 hy)
+    rw [mem_closedBall_zero_iff, ← ENNReal.ofReal_le_ofReal_iff zero_le_one, ofReal_norm]
+    exact enorm_smulRight_le (mem_closedBall_zero_iff.1 hl) (mem_closedBall_zero_iff.1 hy)
 
 end Gaussian
 
