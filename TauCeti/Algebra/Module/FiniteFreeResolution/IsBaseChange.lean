@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Base change of finite free resolutions of modules flat over the base
@@ -74,9 +75,10 @@ theorem HasFiniteFreeResolutionLE.of_isBaseChange [Module.Flat R A] [Module.Flat
   | succ n ih =>
     obtain ⟨k, f, hf, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
     obtain ⟨f', eK, -, hf', heK⟩ := hφ.exists_surjective_ker_equiv he hf
-    have : Module.Flat R (ker f) :=
-      (exact_subtype_ker_map (f.restrictScalars R)).flat_left_of_injective_of_surjective
-        (ker f).injective_subtype hf
+    have : Module.Flat R (ker f) := Function.Exact.flat_left_of_injective_of_surjective
+      (f := (ker f).subtype.restrictScalars R) (g := f.restrictScalars R)
+      (by simpa only [coe_restrictScalars] using exact_subtype_ker_map f) (ker f).injective_subtype
+      (by rwa [coe_restrictScalars])
     exact hasFiniteFreeResolutionLE_succ_iff.mpr ⟨k, f', hf', ih hK eK heK⟩
 
 /-- **Base change of finite free resolutions for modules flat over the base.** In the setting of

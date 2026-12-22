@@ -44,9 +44,9 @@ is a base change for every `R`-algebra `S`. This is the form in which the kernel
 
 The same holds over a base-changed algebra. If `φ : A → B` exhibits `B` as `S ⊗[R] A` and the
 `B`-module `N` is `S ⊗[R] M` compatibly with `φ`, every map `f : Aᵏ → M` has a `B`-linear base
-change `f' : Bᵏ → N`; if `f` is surjective and `M` is flat over `R`, then `f'` is surjective and
-its kernel is the base change of `ker f`. This is how resolutions of `R`-flat modules over `A` are
-transported to `B`.
+change `f' : Bᵏ → N` (`IsBaseChange.exists_restrictScalars_eq_baseChange`); if `f` is surjective
+and `M` is flat over `R`, then `f'` is surjective and its kernel is the base change of `ker f`.
+This is how resolutions of `R`-flat modules over `A` are transported to `B`.
 
 For compatible pairs `ker (f.coprod (-g))`, projection to the second factor also has an
 injective scalar-extension comparison if the comparisons for `f` and for multiplication on
@@ -84,8 +84,6 @@ the equalizer of `f'` and `g'` is the `S`-span of the image under `i` of the equ
   injective right base-change map.
 * `IsBaseChange.of_left_exact_of_surjective`: the variant for an arbitrary `R`-algebra `S`, when
   the top row is short exact with flat right term.
-* `IsBaseChange.exists_restrictScalars_eq_baseChange`: a map `Aᵏ → M` has a `B`-linear base
-  change `Bᵏ → N`.
 * `IsBaseChange.exists_surjective_ker_equiv`: the base change of a surjection `Aᵏ → M` onto an
   `R`-flat module is a surjection `Bᵏ → N` whose kernel is the base change of the original kernel.
 * `IsBaseChange.span_image_inf_of_flat`: along a flat ring map, spans of images under a base change
@@ -380,36 +378,6 @@ variable {S} {A B M N : Type*} [Ring A] [Algebra R A] [Ring B] [Algebra R B] [Al
 namespace IsBaseChange
 
 open LinearMap
-
-/-- If `φ : A → B` exhibits `B` as the base change `S ⊗[R] A`, the identification
-`S ⊗[R] Aᶥ ≃ Bᶥ` is compatible with `φ`. -/
-theorem finitePow_equiv_one_tmul_smul (hφ : IsBaseChange S φ.toLinearMap) (ι : Type*) [Finite ι]
-    (a : A) (x : ι → A) :
-    (hφ.finitePow ι).equiv (1 ⊗ₜ (a • x)) = φ a • (hφ.finitePow ι).equiv (1 ⊗ₜ x) := by
-  ext
-  simp [IsBaseChange.equiv_tmul]
-
-/-- **Base change of a map from a finite free module.** Let `φ : A → B` exhibit `B` as the base
-change `S ⊗[R] A`, and `e : S ⊗[R] M ≃ N` identify the `B`-module `N` with the base change of the
-`A`-module `M`, compatibly with `φ`. Then every `A`-linear `f : Aᵏ → M` has a `B`-linear base
-change `f' : Bᵏ → N`, which over `S` is `S ⊗[R] f` read through `S ⊗[R] Aᵏ ≃ Bᵏ` and `e`. -/
-theorem exists_restrictScalars_eq_baseChange (hφ : IsBaseChange S φ.toLinearMap)
-    {e : S ⊗[R] M ≃ₗ[S] N} (he : ∀ (a : A) (x : M), e (1 ⊗ₜ (a • x)) = φ a • e (1 ⊗ₜ x))
-    {k : ℕ} (f : (Fin k → A) →ₗ[A] M) :
-    ∃ f' : (Fin k → B) →ₗ[B] N, f'.restrictScalars S =
-      (e.toLinearMap ∘ₗ (f.restrictScalars R).baseChange S) ∘ₗ
-        (hφ.finitePow (Fin k)).equiv.symm.toLinearMap := by
-  -- Send the basis vectors of `Bᵏ` to the images under `e` of the values of `f` on those of `Aᵏ`.
-  refine ⟨Fintype.linearCombination B fun j ↦ e (1 ⊗ₜ f fun i ↦ if j = i then 1 else 0),
-    (LinearEquiv.eq_comp_toLinearMap_symm _ _).mpr (LinearMap.ext fun t ↦ ?_)⟩
-  induction t using TensorProduct.inductionOn with
-  | tmul s x =>
-    simp only [coe_comp, Function.comp_apply, IsBaseChange.equiv_tmul, baseChange_tmul,
-      coe_restrictScalars, LinearEquiv.coe_toLinearMap]
-    rw [pi_apply_eq_sum_univ f x, map_smul_of_tower, ← mul_one s, ← smul_eq_mul, ← smul_tmul',
-      map_smul, tmul_sum, map_sum]
-    simp [Fintype.linearCombination_apply, he]
-  | add t₁ t₂ h₁ h₂ => simp only [map_add, h₁, h₂]
 
 /-- **Kernels of free presentations under base change.** In the setting of
 `IsBaseChange.exists_restrictScalars_eq_baseChange`, let `f : Aᵏ → M` be surjective and `M` flat

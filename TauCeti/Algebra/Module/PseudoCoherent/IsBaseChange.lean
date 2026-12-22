@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.TensorProduct.TensorKer
 import TauCeti.RingTheory.Flat.Extensions
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Base change of resolutions of modules flat over the base
@@ -111,45 +112,6 @@ variable {R S : Type*} {A M : Type u} {B N : Type v} [CommRing R] [CommRing S] [
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
   [AddCommGroup N] [Module B N] [Module S N] [IsScalarTower S B N]
 
-/-- In the setting of `TauCeti.Module.IsFPD.of_isBaseChange`, a finitely generated projective
-`A`-module `M` has a finitely generated projective base change `N`: the base change of a retraction
-`Aʳ → M` with section `s` is a retraction `Bʳ → N`, whose section is the base change of `s`. -/
-private theorem projective_finite_of_isBaseChange [Module.Projective A M] [Module.Finite A M]
-    {φ : A →ₐ[R] B} (hφ : IsBaseChange S φ.toLinearMap) {e : S ⊗[R] M ≃ₗ[S] N}
-    (he : ∀ (a : A) (x : M), e (1 ⊗ₜ (a • x)) = φ a • e (1 ⊗ₜ x)) :
-    Module.Projective B N ∧ Module.Finite B N := by
-  obtain ⟨r, π, s, -, -, hπs⟩ := Module.Finite.exists_comp_eq_id_of_projective A M
-  let c := (hφ.finitePow (Fin r)).equiv
-  obtain ⟨π', hπ'⟩ := hφ.exists_restrictScalars_eq_baseChange he π
-  obtain ⟨p', hp'⟩ :=
-    hφ.exists_restrictScalars_eq_baseChange (hφ.finitePow_equiv_one_tmul_smul (Fin r)) (s ∘ₗ π)
-  -- The base change of `s` is a section of `π'`; it is `B`-linear, as it composes with the
-  -- surjection `π'` to the `B`-linear base change `p'` of `s ∘ π`.
-  let s'' : N →ₗ[S] (Fin r → B) :=
-    c.toLinearMap ∘ₗ (s.restrictScalars R).baseChange S ∘ₗ e.symm.toLinearMap
-  have hs'' (y : Fin r → B) : s'' (π' y) = p' y := by
-    have h₁ := LinearMap.congr_fun hπ' y
-    have h₂ := LinearMap.congr_fun hp' y
-    simp only [coe_restrictScalars] at h₁ h₂
-    simp [s'', h₁, h₂, c, baseChange_comp]
-  have hid : (π.restrictScalars R).baseChange S ∘ₗ (s.restrictScalars R).baseChange S = .id := by
-    rw [← baseChange_comp, ← restrictScalars_comp, hπs]
-    ext
-    simp
-  have hπs' (z : N) : π' (s'' z) = z := by
-    have h₁ := LinearMap.congr_fun hπ' (s'' z)
-    simp only [coe_restrictScalars] at h₁
-    rw [h₁]
-    simpa [s'', c] using congr_arg e (LinearMap.congr_fun hid (e.symm z))
-  have hπ'surj : Function.Surjective π' := Function.RightInverse.surjective hπs'
-  let s' : N →ₗ[B] (Fin r → B) :=
-    { toFun := s''
-      map_add' := map_add s''
-      map_smul' := fun b z ↦ by
-        obtain ⟨y, rfl⟩ := hπ'surj z
-        rw [← map_smul, hs'', hs'', map_smul, RingHom.id_apply] }
-  exact ⟨.of_split s' π' (LinearMap.ext hπs'), .of_surjective π' hπ'surj⟩
-
 /-- **Base change of finite projective dimension for modules flat over the base.** In the setting
 of `TauCeti.Huber.IsPseudoCoherentOver.of_isBaseChange`, if `M` has a resolution of length at most
 `m` by finitely generated projective `A`-modules, then `N` has one of length at most `m` by
@@ -161,15 +123,16 @@ theorem of_isBaseChange [Module.Flat R A] [Module.Flat R M] {m : ℕ} (h : IsFPD
   induction m generalizing M N with
   | zero =>
     obtain ⟨_, _⟩ := zero_iff.mp h
-    obtain ⟨_, _⟩ := projective_finite_of_isBaseChange hφ he
+    obtain ⟨_, _⟩ := hφ.projective_and_finite_of_equiv he
     exact .of_projective
   | succ m ih =>
     have := h.isPseudoCoherentOver.finite
     obtain ⟨k, f, hf⟩ := Module.Finite.exists_fin' A M
     obtain ⟨f', eK, -, hf', heK⟩ := hφ.exists_surjective_ker_equiv he hf
-    have : Module.Flat R (ker f) :=
-      (exact_subtype_ker_map (f.restrictScalars R)).flat_left_of_injective_of_surjective
-        (ker f).injective_subtype hf
+    have : Module.Flat R (ker f) := Function.Exact.flat_left_of_injective_of_surjective
+      (f := (ker f).subtype.restrictScalars R) (g := f.restrictScalars R)
+      (by simpa only [coe_restrictScalars] using exact_subtype_ker_map f) (ker f).injective_subtype
+      (by rwa [coe_restrictScalars])
     exact (succ_iff_ker hf').mpr (ih ((succ_iff_ker hf).mp h) eK heK)
 
 end TauCeti.Module.IsFPD
