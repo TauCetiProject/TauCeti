@@ -34,6 +34,8 @@ compact open subgroup.
 
 ## Main results
 
+* `IsCompact.isOpen_stabilizer_of_continuousSMul`: for a continuous action, the stabilizer of a
+  compact open set is open.
 * `IsCompact.isOpen_stabilizer`: the left translation stabilizer of a compact open set is open.
 * `IsCompact.exists_openSubgroup_subset`: a compact open set containing the identity contains a
   compact open subgroup.
@@ -79,20 +81,35 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 
 section Stabilizer
 
-variable [IsTopologicalGroup G] {C : Set G}
+variable [IsTopologicalGroup G]
+
+/-- If a topological group `G` acts continuously on `X`, then the stabilizer `{g | g • C = C}` of a
+compact open set `C` in `X` is open. -/
+@[to_additive IsCompact.isOpen_addStabilizer_of_continuousVAdd /-- If a topological additive group
+`G` acts continuously on `X`, then the stabilizer `{g | g +ᵥ C = C}` of a compact open set `C` in
+`X` is open. -/]
+theorem IsCompact.isOpen_stabilizer_of_continuousSMul {X : Type*} [TopologicalSpace X]
+    [MulAction G X] [ContinuousSMul G X] {C : Set X} (hC : IsCompact C) (hCo : IsOpen C) :
+    IsOpen (MulAction.stabilizer G C : Set G) := by
+  have h : ∀ᶠ g in 𝓝 (1 : G), ∀ x ∈ C, g • x ∈ C :=
+    hC.eventually_forall_of_forall_eventually fun x hx ↦
+      continuous_smul.continuousAt.eventually_mem (hCo.mem_nhds (by simpa using hx))
+  have h' : ∀ᶠ g in 𝓝 (1 : G), ∀ x ∈ C, g⁻¹ • x ∈ C :=
+    (continuous_inv.tendsto' (1 : G) 1 inv_one).eventually h
+  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_
+  filter_upwards [h, h'] with g hg hg'
+  exact MulAction.mem_stabilizer_iff.2 ((smul_set_subset_iff.2 hg).antisymm fun c hc ↦
+    ⟨g⁻¹ • c, hg' c hc, smul_inv_smul g c⟩)
+
+variable {C : Set G}
 
 /-- In a topological group, the left translation stabilizer `{g | g • C = C}` of a compact open
 set `C` is open. -/
 @[to_additive IsCompact.isOpen_addStabilizer /-- In a topological additive group, the translation
 stabilizer `{g | g +ᵥ C = C}` of a compact open set `C` is open. -/]
 theorem IsCompact.isOpen_stabilizer (hC : IsCompact C) (hCo : IsOpen C) :
-    IsOpen (MulAction.stabilizer G C : Set G) := by
-  obtain ⟨V, hV, hVC⟩ := compact_open_separated_mul_left hC hCo subset_rfl
-  have hsub (g : G) (hg : g ∈ V) : g • C ⊆ C := (smul_set_subset_mul hg).trans hVC
-  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_
-  filter_upwards [hV, inv_mem_nhds_one G hV] with g hg hg'
-  refine MulAction.mem_stabilizer_iff.2 ((hsub g hg).antisymm fun c hc ↦ ?_)
-  exact ⟨g⁻¹ • c, hsub g⁻¹ hg' (smul_mem_smul_set hc), smul_inv_smul g c⟩
+    IsOpen (MulAction.stabilizer G C : Set G) :=
+  hC.isOpen_stabilizer_of_continuousSMul hCo
 
 /-- **Compact open subgroups inside compact open sets.** In a topological group, a compact open
 set containing the identity contains a compact open subgroup: its left translation stabilizer. -/
