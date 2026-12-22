@@ -15,8 +15,9 @@ import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Zeros
 import TauCeti.Analysis.Normed.Module.QuadraticMap
-import TauCeti.Dynamics.FixedPoints.Persistence
+import TauCeti.Logic.Equiv.Set
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -58,7 +59,7 @@ of `(s, y) ↦ D(f s)_y` at `(t, 0)` is `(σ, h) ↦ σ A + B h`
 (`TauCeti.hasFDerivAt_fderiv_slice_right`).
 The zeros of `H` are nondegenerate, and they lie in a bounded ball, so the zeros of `K σ` in a
 slightly larger ball are in bijection with them, by the persistence of nondegenerate zeros under
-small `C¹` perturbations (`IsCompact.exists_pos_forall_exists_bijOn_setOf_apply_eq_zero`). The
+small `C¹` perturbations (`IsCompact.exists_pos_forall_exists_equiv_sep_eq_zero`). The
 positivity of `B (w, w)` away from `0` gives the a priori bound `‖y‖ ≤ C |s - t|` on the zeros of
 `f s`, which places every zero of `f s` in the ball of radius `r` at a point `σ w` with `w` in that
 larger ball.
@@ -284,47 +285,48 @@ private theorem exists_pos_bijOn_rescale [FiniteDimensional ℝ E] {B : E →L[�
     A.hasFDerivAt.add (B.hasFDerivAt_inv_two_smul_apply_self_of_symm hB w)
   have hHfd : fderiv ℝ (fun w ↦ A w + (2⁻¹ : ℝ) • B w w) = fun w ↦ A + B w :=
     funext fun w ↦ (hHd w).fderiv
-  have hZ : {w ∈ closedBall (0 : E) R | A w + (2⁻¹ : ℝ) • B w w = 0} =
-      {w | A w + (2⁻¹ : ℝ) • B w w = 0} :=
-    Set.ext fun w ↦ ⟨fun h ↦ h.2, fun h ↦ ⟨mem_closedBall_zero_iff.2 (hZR w h).le, h⟩⟩
+  set Z := {w ∈ closedBall (0 : E) R | A w + (2⁻¹ : ℝ) • B w w = 0}
+  have hwZ (w : E) (hw : A w + (2⁻¹ : ℝ) • B w w = 0) : w ∈ Z :=
+    ⟨mem_closedBall_zero_iff.2 (hZR w hw).le, hw⟩
+  have hZ : Z = {w | A w + (2⁻¹ : ℝ) • B w w = 0} :=
+    Set.ext fun w ↦ ⟨fun h ↦ h.2, hwZ w⟩
   obtain ⟨δ, hδ, hpers⟩ :=
-    (isCompact_closedBall (0 : E) R).exists_pos_forall_exists_bijOn_setOf_apply_eq_zero
-      (fun w _ ↦ (hHd w).differentiableAt)
-      (fun w _ _ ↦ by rw [hHfd]; exact (continuous_const.add B.continuous).continuousAt)
-      (fun w _ hw ↦ by rw [hHfd]; exact hH w hw)
-      (fun w _ hw ↦ by rw [interior_closedBall _ hR.ne', mem_ball_zero_iff]; exact hZR w hw) hε
+    (isCompact_closedBall (0 : E) R).exists_pos_forall_exists_equiv_sep_eq_zero
+      (fun w _ ↦ (hHd w).continuousAt.continuousWithinAt)
+      (fun w _ hw ↦ ⟨by rw [interior_closedBall _ hR.ne', mem_ball_zero_iff]; exact hZR w hw,
+        by rw [hHfd]; exact (continuous_const.add B.continuous).continuousAt,
+        by rw [hHfd]; exact hH w hw⟩) hε
   -- The rescaled maps are `δ`-close to `H` in `C¹` on the ball, for `σ` small.
   obtain ⟨η, hη0, hηδ₁, hηδ₂⟩ : ∃ η > 0, η * (1 + R) ≤ δ ∧ η * (1 + R) * R ≤ δ := by
     have h1R : 0 < 1 + R := by linarith
-    have hηc : δ / ((1 + R) * (1 + R)) * (1 + R) = δ / (1 + R) := by field_simp
-    have hδc : δ / (1 + R) ≤ δ := div_le_self hδ.le (by linarith)
-    have hδcR : δ / (1 + R) * R ≤ δ := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ h1R]
-      nlinarith
-    refine ⟨δ / ((1 + R) * (1 + R)), by positivity, ?_, ?_⟩
-    · rw [hηc]
-      exact hδc
-    · rw [hηc]
-      exact hδcR
+    have hη : 0 < δ / (1 + R) ^ 2 := by positivity
+    -- `δ = η (1 + R) + η (1 + R) R` for `η = δ / (1 + R) ^ 2`, with both terms positive.
+    have hδη : δ / (1 + R) ^ 2 * (1 + R) * (1 + R) = δ := by field_simp
+    exact ⟨_, hη, by nlinarith [mul_pos (mul_pos hη h1R) hR], by nlinarith [mul_pos hη h1R]⟩
   obtain ⟨ρ, hρ, hboxρ⟩ := hbox η hη0
   refine ⟨ρ / (R + 1), by positivity, fun σ hσ hσκ ↦ ?_⟩
   have hσρ : |σ| * (R + 1) < ρ := by rwa [lt_div_iff₀ (by positivity)] at hσκ
   have hest (w : E) (hw : w ∈ closedBall (0 : E) R) :=
     rescale_estimates hB hη0.le hR.le hσ hσρ hboxρ (mem_closedBall_zero_iff.1 hw)
-  obtain ⟨ψ, hψ, hψp⟩ := hpers (fun w ↦ (σ ^ 2)⁻¹ • f (t + σ) (σ • w))
+  obtain ⟨hnd, e, he⟩ := hpers (fun w ↦ (σ ^ 2)⁻¹ • f (t + σ) (σ • w))
     (fun w hw ↦ (hest w hw).1.differentiableAt) (fun w hw ↦ (hest w hw).2.2.trans hηδ₂)
     (fun w hw ↦ by rw [(hest w hw).1.fderiv, hHfd]; exact (hest w hw).2.1.trans hηδ₁)
+  -- Extend the bijection `e` between the zeros to a map `ψ : E → E`.
+  obtain ⟨ψ, hψe⟩ : ∃ ψ : E → E, ∀ w : Z, ψ w = e w :=
+    ⟨Function.extend Subtype.val (fun w ↦ (e w : E)) id, Subtype.val_injective.extend_apply _ _⟩
+  have hψ := Equiv.bijOn_of_coe_eq e fun w ↦ (hψe w).symm
   -- The zeros of `σ⁻² f (t + σ) (σ w)` are those of `f (t + σ) (σ w)`.
   have hset : {w ∈ closedBall (0 : E) R | (σ ^ 2)⁻¹ • f (t + σ) (σ • w) = 0} =
       {w ∈ closedBall (0 : E) R | f (t + σ) (σ • w) = 0} := by
     simp only [smul_eq_zero, inv_eq_zero, pow_eq_zero_iff two_ne_zero, hσ, false_or]
-  rw [hset, hZ] at hψ
-  have hψp' (w : E) (hw : A w + (2⁻¹ : ℝ) • B w w = 0) :=
-    hψp w (mem_closedBall_zero_iff.2 (hZR w hw).le) hw
-  refine ⟨ψ, hψ, fun w hw ↦ ⟨(hψp' w hw).1, ?_⟩⟩
-  have h := (hψp' w hw).2
-  rwa [(hest _ (hψ.mapsTo hw).1).1.fderiv,
-    ContinuousLinearMap.isInvertible_smul_iff (inv_ne_zero hσ)] at h
+  rw [hset] at hψ
+  rw [← hZ]
+  refine ⟨ψ, hψ, fun w hw ↦ ?_⟩
+  have hy := (e ⟨w, hwZ w hw⟩).property
+  rw [hψe ⟨w, hwZ w hw⟩]
+  refine ⟨he _, ?_⟩
+  have h := (hnd _ hy.1 hy.2).2
+  rwa [(hest _ hy.1).1.fderiv, ContinuousLinearMap.isInvertible_smul_iff (inv_ne_zero hσ)] at h
 
 omit [NormedSpace ℝ F] in
 /-- **Scaling the rescaled zeros.** If every zero `y` of `f s` in the ball of radius `r` has
