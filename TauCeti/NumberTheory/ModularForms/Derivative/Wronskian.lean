@@ -126,7 +126,8 @@ theorem modularWronskian_sum_smul {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : �
 /-- The modular Wronskian of a holomorphic family is holomorphic. -/
 theorem mdifferentiable_modularWronskian {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
     (k : ℤ) : MDiff (modularWronskian k F) := by
-  have hW : modularWronskian k F = fun τ ↦ (of fun i j ↦ serreIter k j (F i) τ).det :=
+  have hW : modularWronskian k F =
+      fun τ ↦ (of fun i j : Fin s ↦ serreIter k (j : ℕ) (F i) τ).det :=
     funext (modularWronskian_apply k F)
   rw [hW]
   exact MDifferentiable.matrix_det fun i j ↦ mdifferentiable_serreIter (hF i) k (j : ℕ)
