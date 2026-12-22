@@ -324,14 +324,13 @@ noncomputable def fracCochain (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index �
       ExteriorAlgebra.semilinearMap_smul]
     refine congrArg₂ (· • ·) ((congrArg Matrix.det ?_).trans (AlgHom.map_det _ _).symm) ?_
     · ext i j
-      exact AlgHom.fst_trivSqZeroExtMapAlgHom g.alg.hom g.mod _
-    · rw [← exteriorAddCommGrp_map_apply, ← exteriorAddCommGrp_map_apply,
-        ← exteriorAddCommGrp_map_apply]
-      -- The base point of the reindexed generator is `R.map g` of the old one.
-      change exteriorAddCommGrp.map (e.homEquiv.symm (R.map g t.val.1)) x = _
-      rw [← e.homEquiv_symm_comp, Functor.map_comp]
-      -- Evaluation of a composite of morphisms of abelian groups.
-      rfl
+      rw [Witnessed.functor_map_apply_snd]
+      exact fst_sqZeroExt_map_hom_apply g _
+    · rw [Witnessed.functor_map_apply_fst, ← exteriorAddCommGrp_map_apply,
+        ← exteriorAddCommGrp_map_apply, ← exteriorAddCommGrp_map_apply, ← e.homEquiv_symm_comp,
+        Functor.map_comp]
+      exact ConcreteCategory.comp_apply (exteriorAddCommGrp.map (e.homEquiv.symm t.val.1))
+        (exteriorAddCommGrp.map g) x
 
 /-- The value of `fracCochain e f x` on a generator. -/
 lemma fracCochain_app_freeMk (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
@@ -381,9 +380,10 @@ lemma fracCocycle_add (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.base
     cokernel_π_fracCocycle]
   refine AddCommGrpCat.free_natTrans_ext fun X t ↦ ?_
   refine (fracCochain_app_freeMk e f (x + y) t).trans ?_
-  rw [map_add, smul_add]
-  -- The sum of two morphisms of abelian groups is evaluated pointwise.
-  exact (congrArg₂ (· + ·) (fracCochain_app_freeMk e f x t) (fracCochain_app_freeMk e f y t)).symm
+  rw [map_add, smul_add, NatTrans.app_add, AddCommGrpCat.hom_add_apply, fracCochain_app_freeMk,
+    fracCochain_app_freeMk]
+  -- The same sum, in `⋀_B B^κ` and in the value of `exteriorAddCommGrp` at `X`.
+  rfl
 
 /-- For a `d × d` matrix `M` over `A`, the map `(σ, l) ↦ l · σ(M)` on pairs of a point `σ` of `R`
 and a `d`-tuple `l` in the square-zero extension, read on the components in the base algebra. -/
