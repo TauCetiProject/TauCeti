@@ -75,6 +75,8 @@ and the inner product together.
 * `Matrix.UnitaryGroup.frobenius_norm_mul_left` and
   `Matrix.UnitaryGroup.frobenius_norm_mul_right` — left and right unitary multiplication preserve
   the Frobenius norm.
+* `IsStarProjection.frobenius_norm_sub_mul_sq` — for a star projection `P`,
+  `‖X - P X‖² = Re tr (X Xᴴ) - Re tr (P X Xᴴ)`.
 * `IsStarProjection.frobenius_norm_mul_le_left` and
   `IsStarProjection.frobenius_norm_mul_le_right` — left and right multiplication by a star
   projection do not increase the Frobenius norm.
@@ -811,6 +813,19 @@ theorem _root_.IsStarProjection.frobenius_norm_sq_eq_add {P : Matrix m m 𝕜}
     abel
   rw [← re_trace_conjTranspose_mul_self, ← re_trace_conjTranspose_mul_self,
     ← re_trace_conjTranspose_mul_self, ← map_add, ← trace_add, h]
+
+/-- For a star projection `P`, the squared Frobenius distance from `X` to its projection is
+`‖X - P X‖² = Re tr (X Xᴴ) - Re tr (P X Xᴴ)`. -/
+theorem _root_.IsStarProjection.frobenius_norm_sub_mul_sq {P : Matrix m m 𝕜}
+    (hP : IsStarProjection P) (X : Matrix m n 𝕜) :
+    ‖X - P * X‖ ^ 2 = RCLike.re (X * Xᴴ).trace - RCLike.re (P * (X * Xᴴ)).trace := by
+  have hP' : Pᴴ = P := hP.isSelfAdjoint
+  have hX : ‖X‖ ^ 2 = RCLike.re (X * Xᴴ).trace := by
+    rw [← re_trace_conjTranspose_mul_self, trace_mul_comm]
+  have hPX : ‖P * X‖ ^ 2 = RCLike.re (P * (X * Xᴴ)).trace := by
+    rw [← re_trace_conjTranspose_mul_self, conjTranspose_mul, hP', Matrix.mul_assoc,
+      ← Matrix.mul_assoc P P X, hP.isIdempotentElem.eq, trace_mul_comm, Matrix.mul_assoc]
+  linarith [hP.frobenius_norm_sq_eq_add X]
 
 /-- Left multiplication by a star projection does not increase the Frobenius norm. -/
 theorem _root_.IsStarProjection.frobenius_norm_mul_le_left {P : Matrix m m 𝕜}

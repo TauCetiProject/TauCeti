@@ -69,8 +69,9 @@ is fixed by the elements of `K₀` trivial on `S`, and `v` has Hecke polynomial 
 * `Representation.isSphericalOff_iff`, `Representation.IsSphericalOff.ne_zero`,
   `Representation.IsSphericalOff.apply_eq`,
   `Representation.IsSphericalOff.hasSplitHeckePolynomialAt`,
-  `Representation.IsSphericalOff.mono`: characteristic API and monotonicity in `S` for
-  `IsSphericalOff`.
+  `Representation.IsSphericalOff.mono`,
+  `Representation.IsSphericalOff.map`: characteristic API, monotonicity in `S` and stability under
+  injective intertwiners for `IsSphericalOff`.
 * `Representation.IsSphericalOff.isSplitHeckeEigenform`: a vector spherical off a finite set is a
   split Hecke eigenform.
 
@@ -329,6 +330,16 @@ theorem IsSphericalOff.mono (hS : S ⊆ S') (hP : ρ.IsSphericalOff S v P) :
       hg.right⟩,
     fun _ hw hw' hwc' ↦ hP.hasSplitHeckePolynomialAt hw (fun h ↦ hw' (hS h))
       (fun h ↦ hwc' (hS h))⟩
+
+/-- An injective linear map intertwining `ρ` and `ρ'` preserves `IsSphericalOff`. -/
+theorem IsSphericalOff.map {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W'}
+    (L : W →ₗ[A] W') (hL_inj : Function.Injective L)
+    (hL : ∀ (g : finiteAdelicUnitaryGroup E (Fin n)) (y : W), L (ρ g y) = ρ' g (L y))
+    (hP : ρ.IsSphericalOff S v P) : ρ'.IsSphericalOff S (L v) P :=
+  isSphericalOff_iff.2 ⟨fun h ↦ hP.ne_zero (hL_inj (h.trans (map_zero L).symm)),
+    fun g hg ↦ by rw [← hL, hP.apply_eq hg],
+    fun _ hw hwS hwcS ↦ (hP.hasSplitHeckePolynomialAt hw hwS hwcS).map L fun _ ↦ hL _⟩
 
 /-- A vector spherical off a finite set `S` with Hecke polynomials `P` is a split Hecke eigenform
 for `P`. -/
