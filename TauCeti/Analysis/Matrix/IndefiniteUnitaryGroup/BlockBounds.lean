@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Blocks
@@ -16,6 +17,18 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Blocks
 
 The lower-right block determinant controls the size of every entry. This converts
 entrywise growth of a group element into decay of its weight in a Poincaré series.
+
+For a form of signs `ε : n → ℤˣ`, with indices in any order, the determinant of the block diagonal
+part controls the entries between indices of different signs in the same way
+(`Matrix.one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq`).
+
+## References
+
+The bound for signs `ε` is adapted from the proof of `New.DiscreteSeries.norm_dsCoeff_pow_four_le`
+in `src/New/Appendix/DiscreteSeries/Localization.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+which descends from <https://github.com/lsernau/grh-lean> (Apache 2.0, Copyright 2026 Anthropic,
+PBC).
 -/
 
 public section
@@ -124,3 +137,22 @@ theorem norm_val_inv_apply (g : indefiniteUnitaryGroup p q ℂ) (i j : p ⊕ q) 
   simp
 
 end TauCeti.Matrix.indefiniteUnitaryGroup
+
+namespace Matrix
+
+open scoped Matrix.Norms.Frobenius
+
+/-- **The block diagonal part controls the noncompact part.** Let `A` preserve the Hermitian form of
+signs `ε`, with block diagonal part `a` and noncompact part `y`. Then `1 + ‖y‖ ^ 2 ≤ |det a| ^ 2` in
+the Frobenius norm, because `aᴴ a = 1 + yᴴ y`. -/
+theorem one_add_frobenius_norm_noncompactPart_sq_le_norm_det_compactPart_sq {n 𝕜 : Type*}
+    [Fintype n] [DecidableEq n] [RCLike 𝕜] {ε : n → ℤˣ} {A : Matrix n n 𝕜}
+    (hA : Aᴴ * diagonal (fun i ↦ (ε i : 𝕜)) * A = diagonal (fun i ↦ (ε i : 𝕜))) :
+    1 + ‖noncompactPart ε A‖ ^ 2 ≤ ‖(compactPart ε A).det‖ ^ 2 := by
+  have h := (posSemidef_conjTranspose_mul_self
+    (noncompactPart ε A)).one_add_re_trace_le_re_det_one_add
+  rwa [re_trace_conjTranspose_mul_self,
+    ← conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq ε hA,
+    det_conjTranspose_mul_self, RCLike.ofReal_re] at h
+
+end Matrix
