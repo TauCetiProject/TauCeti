@@ -146,20 +146,14 @@ theorem exists_small_covering_lift_toChangeBand {U : C} (z : (b.changeBand φ).o
         (((b.changeBand φ).map (f i).op.toLoc).toFunctor.obj z) := by
   let Z : Stackification.Obj.{t} J (b.changeBandPrestack φ) U := z
   refine ⟨Z.ι, Z.X, Z.f, Z.mem, fun i ↦ ?_⟩
-  let P := ((b.toChangeBandPrestack φ).app (.mk (op (Z.X i)))).toFunctor
-  have : P.EssSurj := by
-    dsimp [P]
+  have : ((b.toChangeBandPrestack φ).app (.mk (op (Z.X i)))).toFunctor.EssSurj := by
     rw [toChangeBandPrestack_app_toFunctor]
     exact b.essSurj_toChangeBandFiber φ
-  refine ⟨P.objPreimage (Z.D.obj i), ⟨?_⟩⟩
   rw [toChangeBand_def, StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
-    toStackification_app_toFunctor, stackification_map_toFunctor]
-  exact (Stackification.Obj.toObjFunctor.{t} J (b.changeBandPrestack φ) (Z.X i)).mapIso
-    (P.objObjPreimageIso (Z.D.obj i)) ≪≫ Stackification.Obj.toObjIsoPullObj Z i
+    Functor.essImage_comp_of_essSurj, toStackification_app_toFunctor, stackification_map_toFunctor]
+  exact ⟨Z.D.obj i, ⟨Stackification.Obj.toObjIsoPullObj Z i⟩⟩
 
-/-- The change of band of a gerbe is a gerbe as soon as it is a stack: it has objects locally and
-any two of its objects are locally isomorphic, because this holds for the change-of-band prestack
-and the unit of the stackification is locally essentially surjective. -/
+/-- The change of band of a gerbe is a gerbe as soon as it is a stack. -/
 instance isGerbe_changeBand_of_isStack [(b.changeBand φ).IsStack J] :
     (b.changeBand φ).IsGerbe J :=
   have := isLocallyEssSurj_toStackification.{t, t, t} J (b.changeBandPrestack φ)
@@ -169,12 +163,11 @@ instance isGerbe_changeBand_of_isStack [(b.changeBand φ).IsStack J] :
 
 /-- The change of band of a gerbe is locally nonempty. -/
 theorem exists_covering_nonempty_changeBand (U : C) :
-    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → Nonempty ((b.changeBand φ).obj (.mk (op V))) := by
-  obtain ⟨R, hR, h⟩ := IsGerbe.exists_covering_nonempty (F := F) (J := J) U
-  exact ⟨R, hR, fun V f hf ↦ (h f hf).map ((b.toChangeBand φ).app (.mk (op V))).toFunctor.obj⟩
+    ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f → Nonempty ((b.changeBand φ).obj (.mk (op V))) :=
+  StrongTrans.exists_covering_nonempty (b.toChangeBand φ)
+    (IsGerbe.exists_covering_nonempty (F := F) (J := J) U)
 
-/-- Any two objects of the change of band are locally isomorphic, because this holds for the
-change-of-band prestack and the unit of the stackification is locally essentially surjective. -/
+/-- Any two objects of the change of band are locally isomorphic. -/
 theorem exists_covering_iso_changeBand {U : C} (x y : (b.changeBand φ).obj (.mk (op U))) :
     ∃ R ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), R f →
       Nonempty (((b.changeBand φ).map f.op.toLoc).toFunctor.obj x ≅
@@ -184,10 +177,7 @@ theorem exists_covering_iso_changeBand {U : C} (x y : (b.changeBand φ).obj (.mk
     (toStackification.{t, t, t} J (b.changeBandPrestack φ))
     (b.exists_covering_iso_changeBandPrestack φ) x y
 
-/-- The restriction of the change of band to a slice is a gerbe as soon as it is a stack there: its
-fibres are groupoids, and it has objects locally and any two of its objects are locally
-isomorphic, because this holds for the change-of-band prestack and the unit of the
-stackification is locally essentially surjective. -/
+/-- The restriction of the change of band to a slice is a gerbe as soon as it is a stack there. -/
 instance isGerbe_changeBand_over_of_isStack (U : C)
     [((b.changeBand φ).over U).IsStack (J.over U)] :
     ((b.changeBand φ).over U).IsGerbe (J.over U) :=
@@ -196,9 +186,10 @@ instance isGerbe_changeBand_over_of_isStack (U : C)
     (fun x y ↦ b.exists_covering_iso_changeBand φ x y)
 
 /-- Along an isomorphism of bands, in particular along the identity, the change of band is a
-stack: the change-of-band prestack is then already a stack (`isGerbe_changeBandPrestack_of_isIso`),
-so the unit of its stackification is an equivalence on fibres. -/
+stack. -/
 instance isStack_changeBand_of_isIso [IsIso φ] : (b.changeBand φ).IsStack J :=
+  -- The change-of-band prestack is already a stack, so the unit of its stackification is an
+  -- equivalence on fibres.
   have := (b.isGerbe_changeBandPrestack_of_isIso φ).toIsStack
   (isStack_iff_of_isEquivalence (toStackification.{t, t, t} J (b.changeBandPrestack φ))
     fun _ ↦ inferInstance).1 inferInstance
@@ -337,11 +328,10 @@ lemma changeBandModificationMk_comp {θ'' : b.changeBand φ ⟶ G}
 variable (bG) in
 /-- An isomorphism between the restrictions along `toChangeBand` of band-preserving
 transformations out of the change of band extends to an isomorphism of the transformations. -/
-def changeBandIsoMk (e : b.toChangeBand φ ≫ θ ≅ b.toChangeBand φ ≫ θ') : θ ≅ θ' where
-  hom := b.changeBandModificationMk φ bG e.hom
-  inv := b.changeBandModificationMk φ bG e.inv
-  hom_inv_id := by rw [changeBandModificationMk_comp, e.hom_inv_id, changeBandModificationMk_id]
-  inv_hom_id := by rw [changeBandModificationMk_comp, e.inv_hom_id, changeBandModificationMk_id]
+def changeBandIsoMk (e : b.toChangeBand φ ≫ θ ≅ b.toChangeBand φ ≫ θ') : θ ≅ θ' :=
+  (ObjectProperty.ι _).mapIso
+    ((b.changeBandPrecomp φ bG).preimageIso (X := BandedMorphism.HomCategory.mk θ)
+      (Y := BandedMorphism.HomCategory.mk θ') (ObjectProperty.isoMk _ e))
 
 @[simp]
 lemma changeBandIsoMk_hom (e : b.toChangeBand φ ≫ θ ≅ b.toChangeBand φ ≫ θ') :

@@ -14,6 +14,30 @@ public import TauCeti.CategoryTheory.Sites.Descent.ChangeBand.Functoriality
 Successive changes of band are compared with the change of band along their composite.
 The associativity and unit comparisons between these morphisms are determined by their
 restrictions along the morphism from the original gerbe.
+
+The equivalence `changeBandOverEquivalence` between the change of band of a restriction to a slice
+and the restriction of the change of band is also compared with successive changes of band: the two
+ways of passing from `((φ ≫ ψ)|U)_* (F|U)` to `(ψ_* (φ_* F))|U` are canonically isomorphic. For the
+unit, `changeBandIdEquivalence_hom` identifies the unit equivalence with `toChangeBand (𝟙 A)`, so
+the restriction isomorphism `toChangeBandCompChangeBandOverEquivalenceHomIso (𝟙 A) U` is the
+compatibility of the slice comparison with the unit equivalences.
+
+## Main declarations
+
+In the namespace `CategoryTheory.Pseudofunctor.AbelianBanding`:
+
+* `changeBandCompHomOfEq`: the comparison with the iterated change of band for a specified
+  factorization of a homomorphism, with its restriction `toChangeBandCompChangeBandCompHomOfEqIso`.
+* `changeBandCompLeftUnitIso`, `changeBandCompRightUnitIso`: the unit comparisons.
+* `changeBandCompAssocIso`: the associativity comparison.
+* `changeBandOverCompIso`: the compatibility of the slice comparison with successive changes of
+  band.
+
+## References
+
+* [Martin Olsson, *Stacks* (lecture notes, notes by A. Geraschenko et al.)](https://stacky.net/files/written/Stacks/Stacks.pdf),
+  Lemma 31.3 and Theorem 31.7.
+* J. Giraud, *Cohomologie non abélienne*, Chapitre IV, §2.3.
 -/
 
 public noncomputable section
@@ -61,6 +85,12 @@ def toChangeBandCompChangeBandCompHomOfEqIso :
   subst γ
   exact eqToIso (by rw [changeBandCompHomOfEq_rfl]) ≪≫
     b.toChangeBandCompChangeBandCompHomIso φ ψ
+
+@[simp]
+lemma toChangeBandCompChangeBandCompHomOfEqIso_rfl :
+    b.toChangeBandCompChangeBandCompHomOfEqIso φ ψ rfl =
+      eqToIso (by rw [changeBandCompHomOfEq_rfl]) ≪≫ b.toChangeBandCompChangeBandCompHomIso φ ψ :=
+  (rfl)
 
 end OfEq
 
@@ -134,6 +164,25 @@ def changeBandCompAssocLeftRestrictionIso :
       ((b.changeBandBanding φ).changeBandBanding ψ) (b.changeBandCompHom φ ψ)) ≪≫
     (α_ _ _ _).symm ≪≫ whiskerRightIso (b.toChangeBandCompChangeBandCompHomIso φ ψ) _
 
+@[simp]
+lemma changeBandCompAssocLeftRestrictionIso_hom :
+    (b.changeBandCompAssocLeftRestrictionIso φ ψ χ).hom =
+      (α_ _ _ _).inv ≫ (b.toChangeBandCompChangeBandCompHomIso (φ ≫ ψ) χ).hom ▷ _ ≫
+        (α_ _ _ _).hom ≫ _ ◁ ((b.changeBandBanding (φ ≫ ψ)).toChangeBandCompChangeBandMapIso χ
+          ((b.changeBandBanding φ).changeBandBanding ψ) (b.changeBandCompHom φ ψ)).hom ≫
+        (α_ _ _ _).inv ≫ (b.toChangeBandCompChangeBandCompHomIso φ ψ).hom ▷ _ := by
+  simp [changeBandCompAssocLeftRestrictionIso]
+
+@[simp]
+lemma changeBandCompAssocLeftRestrictionIso_inv :
+    (b.changeBandCompAssocLeftRestrictionIso φ ψ χ).inv =
+      (b.toChangeBandCompChangeBandCompHomIso φ ψ).inv ▷ _ ≫ (α_ _ _ _).hom ≫
+        _ ◁ ((b.changeBandBanding (φ ≫ ψ)).toChangeBandCompChangeBandMapIso χ
+          ((b.changeBandBanding φ).changeBandBanding ψ) (b.changeBandCompHom φ ψ)).inv ≫
+        (α_ _ _ _).inv ≫ (b.toChangeBandCompChangeBandCompHomIso (φ ≫ ψ) χ).inv ▷ _ ≫
+        (α_ _ _ _).hom := by
+  simp [changeBandCompAssocLeftRestrictionIso]
+
 /-- The comparison through the change of band along `ψ ≫ χ` restricts to the composite
 of the three successive morphisms to the changes of band. -/
 def changeBandCompAssocRightRestrictionIso :
@@ -147,6 +196,24 @@ def changeBandCompAssocRightRestrictionIso :
       (Category.assoc φ ψ χ).symm) _ ≪≫ α_ _ _ _ ≪≫
     whiskerLeftIso _ ((b.changeBandBanding φ).toChangeBandCompChangeBandCompHomIso ψ χ) ≪≫
     (α_ _ _ _).symm
+
+@[simp]
+lemma changeBandCompAssocRightRestrictionIso_hom :
+    (b.changeBandCompAssocRightRestrictionIso φ ψ χ).hom =
+      (α_ _ _ _).inv ≫ (b.toChangeBandCompChangeBandCompHomOfEqIso φ (ψ ≫ χ)
+          (Category.assoc φ ψ χ).symm).hom ▷ _ ≫ (α_ _ _ _).hom ≫
+        _ ◁ ((b.changeBandBanding φ).toChangeBandCompChangeBandCompHomIso ψ χ).hom ≫
+        (α_ _ _ _).inv := by
+  simp [changeBandCompAssocRightRestrictionIso]
+
+@[simp]
+lemma changeBandCompAssocRightRestrictionIso_inv :
+    (b.changeBandCompAssocRightRestrictionIso φ ψ χ).inv =
+      (α_ _ _ _).hom ≫
+        _ ◁ ((b.changeBandBanding φ).toChangeBandCompChangeBandCompHomIso ψ χ).inv ≫
+        (α_ _ _ _).inv ≫ (b.toChangeBandCompChangeBandCompHomOfEqIso φ (ψ ≫ χ)
+          (Category.assoc φ ψ χ).symm).inv ▷ _ ≫ (α_ _ _ _).hom := by
+  simp [changeBandCompAssocRightRestrictionIso]
 
 /-- The associativity modification comparing the two ways of passing from a change of band
 along a triple composite to the three successive changes of band. -/
@@ -187,37 +254,14 @@ lemma toChangeBand_whiskerLeft_changeBandCompAssocIso_inv :
 
 end Associativity
 
-/-- The slice comparison identifies the morphism of the unit equivalence on the slice with
-the restriction of the morphism of the unit equivalence on the base. The cast uses preservation
-of the identity homomorphism by restriction of sheaves. -/
-def changeBandOverIdIso (U : C) :
-    cast (congrArg (fun γ : (J.overPullback AddCommGrpCat U).obj A ⟶
-      (J.overPullback AddCommGrpCat U).obj A ↦ F.over U ⟶ (b.over U).changeBand γ)
-      ((J.overPullback AddCommGrpCat U).map_id A).symm) (b.over U).changeBandIdEquivalence.hom ≫
-      (b.changeBandOverEquivalence (𝟙 A) U).hom ≅
-        (Over.forget U).op.toPseudofunctor.whiskerLeft (b.changeBandIdEquivalence.hom) := by
-  have h (γ : (J.overPullback AddCommGrpCat U).obj A ⟶ (J.overPullback AddCommGrpCat U).obj A)
-      (e : 𝟙 _ = γ) :
-      cast (congrArg (fun f ↦ F.over U ⟶ (b.over U).changeBand f) e)
-        ((b.over U).toChangeBand (𝟙 _)) = (b.over U).toChangeBand γ := by
-    subst γ
-    rfl
-  exact eqToIso (by
-    rw [changeBandIdEquivalence_hom, h _ ((J.overPullback AddCommGrpCat U).map_id A).symm]) ≪≫
-    b.toChangeBandCompChangeBandOverEquivalenceHomIso (𝟙 A) U ≪≫
-      eqToIso (by rw [changeBandIdEquivalence_hom])
-
 section Over
 
-variable (U : C) [(b.changeBand φ).IsStack J] [(b.changeBand (φ ≫ ψ)).IsStack J]
+variable (U : C) [(b.changeBand φ).IsStack J]
+  [((b.changeBand (φ ≫ ψ)).over U).IsStack (J.over U)]
 
-variable [((b.over U).changeBand ((J.overPullback AddCommGrpCat U).map φ)).IsStack (J.over U)]
-  [((b.over U).changeBand ((J.overPullback AddCommGrpCat U).map (φ ≫ ψ))).IsStack (J.over U)]
-  [(((b.changeBandBanding φ).over U).changeBand
-    ((J.overPullback AddCommGrpCat U).map ψ)).IsStack (J.over U)]
-
-/-- Restricting a composite change of band to the slice in two successive steps agrees,
-on the original gerbe restricted to the slice, with restricting the two unit morphisms. -/
+/-- The iterated comparison on the slice, through the changes of band along `φ|U` and `ψ|U`,
+restricts along `toChangeBand` to the composite of the restrictions to the slice of
+`toChangeBand φ` and `toChangeBand ψ`. -/
 def changeBandOverCompLeftRestrictionIso :
     (b.over U).toChangeBand ((J.overPullback AddCommGrpCat U).map (φ ≫ ψ)) ≫
       ((b.over U).changeBandCompHomOfEq ((J.overPullback AddCommGrpCat U).map φ)
@@ -244,8 +288,45 @@ def changeBandOverCompLeftRestrictionIso :
       ((b.changeBandBanding φ).toChangeBandCompChangeBandOverEquivalenceHomIso ψ U)) ≪≫
     (α_ _ _ _).symm ≪≫ whiskerRightIso (b.toChangeBandCompChangeBandOverEquivalenceHomIso φ U) _
 
-/-- Restricting the comparison for a composite change of band to a slice agrees on the
-original gerbe restricted to the slice with restricting the two unit morphisms. -/
+@[simp]
+lemma changeBandOverCompLeftRestrictionIso_hom :
+    (b.changeBandOverCompLeftRestrictionIso φ ψ U).hom =
+      (α_ _ _ _).inv ≫
+        ((b.over U).toChangeBandCompChangeBandCompHomOfEqIso
+          ((J.overPullback AddCommGrpCat U).map φ) ((J.overPullback AddCommGrpCat U).map ψ)
+          ((J.overPullback AddCommGrpCat U).map_comp φ ψ).symm).hom ▷ _ ≫
+        (α_ _ _ _).hom ≫ _ ◁ (α_ _ _ _).inv ≫
+        _ ◁ ((((b.over U).changeBandBanding
+          ((J.overPullback AddCommGrpCat U).map φ)).toChangeBandCompChangeBandMapIso
+          ((J.overPullback AddCommGrpCat U).map ψ) ((b.changeBandBanding φ).over U)
+          (b.changeBandOverEquivalence φ U).hom).hom ▷ _) ≫
+        _ ◁ (α_ _ _ _).hom ≫
+        _ ◁ (_ ◁ ((b.changeBandBanding φ).toChangeBandCompChangeBandOverEquivalenceHomIso
+          ψ U).hom) ≫
+        (α_ _ _ _).inv ≫ (b.toChangeBandCompChangeBandOverEquivalenceHomIso φ U).hom ▷ _ :=
+  (rfl)
+
+@[simp]
+lemma changeBandOverCompLeftRestrictionIso_inv :
+    (b.changeBandOverCompLeftRestrictionIso φ ψ U).inv =
+      (b.toChangeBandCompChangeBandOverEquivalenceHomIso φ U).inv ▷ _ ≫ (α_ _ _ _).hom ≫
+        _ ◁ (_ ◁ ((b.changeBandBanding φ).toChangeBandCompChangeBandOverEquivalenceHomIso
+          ψ U).inv) ≫
+        _ ◁ (α_ _ _ _).inv ≫
+        _ ◁ ((((b.over U).changeBandBanding
+          ((J.overPullback AddCommGrpCat U).map φ)).toChangeBandCompChangeBandMapIso
+          ((J.overPullback AddCommGrpCat U).map ψ) ((b.changeBandBanding φ).over U)
+          (b.changeBandOverEquivalence φ U).hom).inv ▷ _) ≫
+        _ ◁ (α_ _ _ _).hom ≫ (α_ _ _ _).inv ≫
+        ((b.over U).toChangeBandCompChangeBandCompHomOfEqIso
+          ((J.overPullback AddCommGrpCat U).map φ) ((J.overPullback AddCommGrpCat U).map ψ)
+          ((J.overPullback AddCommGrpCat U).map_comp φ ψ).symm).inv ▷ _ ≫
+        (α_ _ _ _).hom := by
+  simp [changeBandOverCompLeftRestrictionIso]
+
+/-- The slice comparison for `φ ≫ ψ` followed by the restriction to the slice of the comparison
+`changeBandCompHom φ ψ` on the base restricts along `toChangeBand` to the composite of the
+restrictions to the slice of `toChangeBand φ` and `toChangeBand ψ`. -/
 def changeBandOverCompRightRestrictionIso :
     (b.over U).toChangeBand ((J.overPullback AddCommGrpCat U).map (φ ≫ ψ)) ≫
       ((b.changeBandOverEquivalence (φ ≫ ψ) U).hom ≫
@@ -259,6 +340,31 @@ def changeBandOverCompRightRestrictionIso :
     (Pseudofunctor.precomp Cat.{t, max (t + 1) u v}
       (Over.forget U).op.toPseudofunctor).map₂Iso (b.toChangeBandCompChangeBandCompHomIso φ ψ) ≪≫
     (Pseudofunctor.precomp Cat.{t, max (t + 1) u v} (Over.forget U).op.toPseudofunctor).mapComp _ _
+
+@[simp]
+lemma changeBandOverCompRightRestrictionIso_hom :
+    (b.changeBandOverCompRightRestrictionIso φ ψ U).hom =
+      (α_ _ _ _).inv ≫ (b.toChangeBandCompChangeBandOverEquivalenceHomIso (φ ≫ ψ) U).hom ▷ _ ≫
+        ((Pseudofunctor.precomp Cat.{t, max (t + 1) u v}
+          (Over.forget U).op.toPseudofunctor).mapComp _ _).inv ≫
+        (Pseudofunctor.precomp Cat.{t, max (t + 1) u v} (Over.forget U).op.toPseudofunctor).map₂
+          (b.toChangeBandCompChangeBandCompHomIso φ ψ).hom ≫
+        ((Pseudofunctor.precomp Cat.{t, max (t + 1) u v}
+          (Over.forget U).op.toPseudofunctor).mapComp _ _).hom :=
+  (rfl)
+
+@[simp]
+lemma changeBandOverCompRightRestrictionIso_inv :
+    (b.changeBandOverCompRightRestrictionIso φ ψ U).inv =
+      ((Pseudofunctor.precomp Cat.{t, max (t + 1) u v}
+          (Over.forget U).op.toPseudofunctor).mapComp _ _).inv ≫
+        (Pseudofunctor.precomp Cat.{t, max (t + 1) u v} (Over.forget U).op.toPseudofunctor).map₂
+          (b.toChangeBandCompChangeBandCompHomIso φ ψ).inv ≫
+        ((Pseudofunctor.precomp Cat.{t, max (t + 1) u v}
+          (Over.forget U).op.toPseudofunctor).mapComp _ _).hom ≫
+        (b.toChangeBandCompChangeBandOverEquivalenceHomIso (φ ≫ ψ) U).inv ▷ _ ≫
+        (α_ _ _ _).hom := by
+  simp [changeBandOverCompRightRestrictionIso]
 
 /-- The slice comparison respects successive changes of band. The two paths from extension
 along the restricted composite to the restriction of the iterated change of band are

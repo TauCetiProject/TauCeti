@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.MorphismPullback
-public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
 public import Mathlib.CategoryTheory.Sites.LocallyBijective
 
 /-!
