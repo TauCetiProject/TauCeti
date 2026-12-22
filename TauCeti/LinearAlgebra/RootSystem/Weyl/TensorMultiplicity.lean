@@ -23,10 +23,10 @@ The coefficient of `J(f)` at a weight `ν` is `∑_w sgn(w) [e^{w ⬝ ν}] f`
 (`RootPairing.coeff_dotAlternatization`). The dominant weights are a fundamental domain for the dot
 action on the weights with trivial stabilizer, and `J(f)` vanishes at the others, so
 `J(f) = ∑_ν [e^ν] J(f) · J(e^ν)`, the sum over dominant `ν`
-(`RootPairing.dotAlternatization_eq_sum`). A **Weyl character** of a weight `λ` is an element `χ` of `ℤ[M]` with `Δ χ = J(e^λ)`, for the Weyl
-denominator `Δ`; there is exactly one, and it is Weyl invariant
-(`RootPairing.exists_isWeylInvariant_weylDenominator_mul_eq`). Hence a Weyl-invariant `f` is the
-combination `∑_ν [e^ν] J(f) · χ(ν)` of the Weyl characters of dominant weights
+(`RootPairing.dotAlternatization_eq_sum`). A **Weyl character** of a weight `λ` is an element `χ` of
+`ℤ[M]` with `Δ χ = J(e^λ)`, for the Weyl denominator `Δ`; there is exactly one, and it is Weyl
+invariant (`RootPairing.exists_isWeylInvariant_weylDenominator_mul_eq`). Hence a Weyl-invariant `f`
+is the combination `∑_ν [e^ν] J(f) · χ(ν)` of the Weyl characters of dominant weights
 (`RootPairing.eq_sum_coeff_dotAlternatization_smul`): the coefficient of `J(f)` at `ν` is the
 multiplicity of `χ(ν)` in `f`.
 
