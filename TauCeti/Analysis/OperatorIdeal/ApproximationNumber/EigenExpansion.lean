@@ -125,7 +125,7 @@ theorem inner_eq_zero (he : IsEigenExpansion T lam φ) {i j : ℕ}
   he.orthonormal.2 (i := ⟨i, hi⟩) (j := ⟨j, hj⟩) fun h ↦ hij (congrArg Subtype.val h)
 
 /-- `φ k` is an eigenvector with eigenvalue `λ k`, if `λ k` is positive. -/
-theorem apply_eq (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
+theorem apply_eq_smul (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
     T (φ k) = (lam k : 𝕜) • φ k := by
   refine (he.hasSum (φ k)).unique ?_
   convert hasSum_single k fun j hj ↦ ?_ using 1
@@ -149,7 +149,7 @@ theorem isPositive (he : IsEigenExpansion T lam φ) : T.IsPositive := by
 /-- The diagonal entry of `T` at an eigenvector with positive eigenvalue is the eigenvalue. -/
 theorem inner_apply_self (he : IsEigenExpansion T lam φ) {k : ℕ} (hk : 0 < lam k) :
     ⟪T (φ k), φ k⟫_𝕜 = lam k := by
-  rw [he.apply_eq hk, inner_smul_left, RCLike.conj_ofReal,
+  rw [he.apply_eq_smul hk, inner_smul_left, RCLike.conj_ofReal,
     inner_self_eq_one_of_norm_eq_one (he.norm_eq_one hk), mul_one]
 
 /-- If the first `k` eigenvalues are positive, the first `k` vectors are orthonormal. -/
@@ -222,7 +222,7 @@ private theorem mul_norm_le_norm_apply (he : IsEigenExpansion T lam φ) {n : ℕ
     hn.trans_le (he.antitone (Nat.lt_succ_iff.1 hj))
   obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).1 hx
   have hT : T (∑ i, c i • φ i) = ∑ i, (c i * lam i : 𝕜) • φ i := by
-    simp only [map_sum, map_smul, he.apply_eq (hn.trans_le (hle _)), smul_smul]
+    simp only [map_sum, map_smul, he.apply_eq_smul (hn.trans_le (hle _)), smul_smul]
   have hnorm (d : Fin (n + 1) → 𝕜) : ‖∑ i, d i • φ i‖ ^ 2 = ∑ i, ‖d i‖ ^ 2 := by
     rw [TauCeti.norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (𝕜 := 𝕜)
       fun i _ j _ hij ↦ by simp [inner_smul_left, inner_smul_right, ho.2 hij]]
@@ -353,7 +353,8 @@ theorem IsPositive.exists_isEigenExpansion (hpos : T.IsPositive) (hT : IsCompact
     · exact ⟨0, fun h0 ↦ (h0.ne hj).elim⟩
     obtain ⟨y, hy⟩ := hT.exists_coe_eq_completion_apply (ψ j)
     refine ⟨(lam j : 𝕜)⁻¹ • y, fun _ ↦ ?_⟩
-    rw [Completion.coe_smul, hy, h.apply_eq hj, inv_smul_smul₀ (RCLike.ofReal_ne_zero.2 hj.ne')]
+    rw [Completion.coe_smul, hy, h.apply_eq_smul hj,
+      inv_smul_smul₀ (RCLike.ofReal_ne_zero.2 hj.ne')]
   choose φ hφ using hψ
   refine ⟨lam, φ, h.antitone, h.nonneg, h.tendsto, ?_, fun x ↦ ?_⟩
   · rw [← (Completion.toComplₗᵢ : E →ₗᵢ[𝕜] Completion E).orthonormal_comp_iff]
