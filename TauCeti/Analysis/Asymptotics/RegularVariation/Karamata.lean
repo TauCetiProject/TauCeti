@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Potter
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -15,9 +16,11 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 # Karamata's theorem
 
 Let `U` be measurable, regularly varying at `∞` with index `ρ ≥ -1`, and integrable on every
-interval `(0, x]`. *Karamata's theorem* says that the integral `V x = ∫ t in 0..x, U t` is
+interval `(c, x]`. *Karamata's theorem* says that the integral `V x = ∫ t in c..x, U t` is
 comparable with `x * U x`: `x * U x / V x → ρ + 1`, and `V` is regularly varying with index
 `ρ + 1` as soon as it is eventually positive, which is automatic for `ρ > -1` and for `U ≥ 0`.
+The lower limit `c` is arbitrary, since only the behaviour at `∞` matters; the usual `∫_0^x U`
+is the case `c = 0`.
 This is how the tail `x ↦ P(X > x)` of a law with infinite mean is compared with its integral,
 the truncated mean, in renewal theory and for domains of attraction of stable laws.
 
@@ -26,12 +29,12 @@ the truncated mean, in renewal theory and for domains of attraction of stable la
 * `TauCeti.IsRegularlyVarying.tendsto_integral_div_mul`: for `0 < a, b`,
   `(∫ t in x * a..x * b, U t) / (x * U x) → ∫ s in a..b, s ^ ρ`, for every index `ρ`.
 * `TauCeti.IsRegularlyVarying.tendsto_mul_div_integral`: **Karamata's theorem**, for `ρ ≥ -1`,
-  `x * U x / ∫ t in 0..x, U t → ρ + 1` (Bingham–Goldie–Teugels, Theorem 1.5.11(i) with
+  `x * U x / ∫ t in c..x, U t → ρ + 1` (Bingham–Goldie–Teugels, Theorem 1.5.11(i) with
   `σ = 0`; Resnick, Theorem 2.1(a)).
 * `TauCeti.IsRegularlyVarying.integral_of_eventually_pos`,
   `TauCeti.IsRegularlyVarying.integral_of_neg_one_lt`, `TauCeti.IsRegularlyVarying.integral`:
-  the integral `x ↦ ∫ t in 0..x, U t` is regularly varying with index `ρ + 1` when it is
-  eventually positive, when `ρ > -1`, and when `ρ ≥ -1` and `U ≥ 0` on `(0, ∞)`.
+  the integral `x ↦ ∫ t in c..x, U t` is regularly varying with index `ρ + 1` when it is
+  eventually positive, when `ρ > -1`, and when `ρ ≥ -1` and `U ≥ 0` on `(c, ∞)`.
 
 ## Implementation notes
 
@@ -59,7 +62,7 @@ open Filter Set MeasureTheory Topology intervalIntegral
 
 namespace TauCeti
 
-variable {ρ : ℝ} {U : ℝ → ℝ}
+variable {ρ c : ℝ} {U : ℝ → ℝ}
 
 /-- For a measurable function `U` regularly varying with index `ρ`, the integral of `U` over
 `[x * a, x * b]` is asymptotic to `x * U x * ∫ s in a..b, s ^ ρ`, for `a, b > 0`. -/
@@ -91,31 +94,29 @@ theorem IsRegularlyVarying.tendsto_integral_div_mul (h : IsRegularlyVarying ρ U
   rw [intervalIntegral.integral_div, intervalIntegral.integral_comp_mul_left _ hx.ne', smul_eq_mul]
   ring
 
-/-- A function integrable on every `(0, x]` is interval integrable between nonnegative
-endpoints. -/
-private theorem intervalIntegrable_of_integrableOn_Ioc (hint : ∀ x, IntegrableOn U (Ioc 0 x))
-    {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) : IntervalIntegrable U volume a b :=
-  ((intervalIntegrable_iff_integrableOn_Ioc_of_le ha).2 (hint a)).symm.trans
-    ((intervalIntegrable_iff_integrableOn_Ioc_of_le hb).2 (hint b))
-
 /-- Potter's bound, integrated: for `ρ > -1`, on a late half-line `[x₀, ∞)` where `U > 0`, the
 integral of `U` over `[x₀, y]` is at most `4 / (ρ + 1) * x * U x * (y / x) ^ ((ρ + 1) / 2)`
 for `x₀ ≤ y ≤ x`. -/
 private theorem exists_integral_le (h : IsRegularlyVarying ρ U) (hU : Measurable U)
-    (hint : ∀ x, IntegrableOn U (Ioc 0 x)) (hρ : -1 < ρ) :
-    ∃ x₀ > 0, (∀ x ≥ x₀, 0 < U x) ∧ ∀ x y, x₀ ≤ y → y ≤ x →
+    (hint : ∀ x, IntegrableOn U (Ioc c x)) (hρ : -1 < ρ) :
+    ∃ x₀ > 0, c ≤ x₀ ∧ (∀ x ≥ x₀, 0 < U x) ∧ ∀ x y, x₀ ≤ y → y ≤ x →
       ∫ t in x₀..y, U t ≤ 4 / (ρ + 1) * (x * U x) * (y / x) ^ ((ρ + 1) / 2) := by
   set σ := (ρ + 1) / 2 with hσ_def
   have hσ : 0 < σ := by rw [hσ_def]; linarith
-  obtain ⟨x₀, hx₀, hpos, hpot⟩ := h.potter_bound hU hσ one_lt_two
-  refine ⟨x₀, hx₀, hpos, fun x y hy hyx ↦ ?_⟩
+  obtain ⟨x₁, hx₁, hpos, hpot⟩ := h.potter_bound hU hσ one_lt_two
+  -- Raise the threshold above `c`, so that `U` is integrable on `[x₀, y]`.
+  set x₀ := max x₁ c
+  have hx₀ : 0 < x₀ := lt_max_of_lt_left hx₁
+  have hx₁₀ : x₁ ≤ x₀ := le_max_left _ _
+  refine ⟨x₀, hx₀, le_max_right _ _, fun x hx ↦ hpos x (hx₁₀.trans hx),
+    fun x y hy hyx ↦ ?_⟩
   have hx : 0 < x := hx₀.trans_le (hy.trans hyx)
-  have hUx := hpos x (hy.trans hyx)
+  have hUx := hpos x (hx₁₀.trans (hy.trans hyx))
   -- Pointwise, `U t ≤ 2 * U x * (t / x) ^ (σ - 1)` for `x₀ ≤ t ≤ x`.
   have hpt : ∀ t ∈ Icc x₀ y, U t ≤ 2 * U x / x ^ (σ - 1) * t ^ (σ - 1) := by
     intro t ht
     have ht0 : 0 < t := hx₀.trans_le ht.1
-    have h1 := hpot x t (hy.trans hyx) ht.1
+    have h1 := hpot x t (hx₁₀.trans (hy.trans hyx)) (hx₁₀.trans ht.1)
     have hle : t / x ≤ 1 := (div_le_one hx).2 (ht.2.trans hyx)
     rw [max_eq_right (Real.rpow_le_rpow_of_exponent_ge (div_pos ht0 hx) hle (by linarith)),
       show ρ - σ = σ - 1 by rw [hσ_def]; ring, div_le_iff₀ hUx,
@@ -123,7 +124,7 @@ private theorem exists_integral_le (h : IsRegularlyVarying ρ U) (hU : Measurabl
     calc U t ≤ 2 * (t ^ (σ - 1) / x ^ (σ - 1)) * U x := h1
       _ = _ := by ring
   have hint' : IntervalIntegrable U volume x₀ y :=
-    intervalIntegrable_of_integrableOn_Ioc hint hx₀.le (hx₀.le.trans hy)
+    .of_forall_integrableOn_Ioc hint (le_max_right _ _) ((le_max_right _ _).trans hy)
   calc ∫ t in x₀..y, U t ≤ ∫ t in x₀..y, 2 * U x / x ^ (σ - 1) * t ^ (σ - 1) :=
         integral_mono_on hy hint'
           ((intervalIntegrable_rpow' (by linarith)).const_mul _) hpt
@@ -138,16 +139,16 @@ private theorem exists_integral_le (h : IsRegularlyVarying ρ U) (hU : Measurabl
         field_simp
         ring
 
-/-- For `ρ > -1` and `0 < a < 1`, the ratio `(∫ t in 0..x, U t) / (x * U x)` is eventually
+/-- For `ρ > -1` and `0 < a < 1`, the ratio `(∫ t in c..x, U t) / (x * U x)` is eventually
 within `4 / (ρ + 1) * a ^ ((ρ + 1) / 2) + η` of `∫ s in a..1, s ^ ρ = (1 - a ^ (ρ + 1)) / (ρ + 1)`:
-the piece over `[0, x₀]` is negligible, the piece over `[x₀, x * a]` is controlled by Potter's
+the piece over `[c, x₀]` is negligible, the piece over `[x₀, x * a]` is controlled by Potter's
 bound, and the piece over `[x * a, x]` converges. -/
 private theorem eventually_abs_integral_div_mul_sub_le (h : IsRegularlyVarying ρ U)
-    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc 0 x)) (hρ : -1 < ρ) {a : ℝ}
+    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc c x)) (hρ : -1 < ρ) {a : ℝ}
     (ha : a ∈ Ioo 0 1) {η : ℝ} (hη : 0 < η) :
-    ∀ᶠ x in atTop, |(∫ t in 0..x, U t) / (x * U x) - (1 - a ^ (ρ + 1)) / (ρ + 1)| ≤
+    ∀ᶠ x in atTop, |(∫ t in c..x, U t) / (x * U x) - (1 - a ^ (ρ + 1)) / (ρ + 1)| ≤
       4 / (ρ + 1) * a ^ ((ρ + 1) / 2) + η := by
-  obtain ⟨x₀, hx₀, hpos, htail⟩ := exists_integral_le h hU hint hρ
+  obtain ⟨x₀, hx₀, hcx₀, hpos, htail⟩ := exists_integral_le h hU hint hρ
   have hW : Tendsto (fun x ↦ x * U x) atTop atTop := by
     have hW' : IsRegularlyVarying (ρ + 1) (fun x ↦ x * U x) := by
       have := (isRegularlyVarying_rpow 1).mul h
@@ -156,20 +157,21 @@ private theorem eventually_abs_integral_div_mul_sub_le (h : IsRegularlyVarying �
     exact hW'.tendsto_atTop (measurable_id.mul hU) (by linarith)
   have hlim := h.tendsto_integral_div_mul hU ha.1 one_pos
   rw [integral_rpow (Or.inl hρ), Real.one_rpow] at hlim
-  have hii : ∀ {a b : ℝ}, 0 ≤ a → 0 ≤ b → IntervalIntegrable U volume a b :=
-    intervalIntegrable_of_integrableOn_Ioc hint
+  have hii : ∀ {a b : ℝ}, c ≤ a → c ≤ b → IntervalIntegrable U volume a b :=
+    .of_forall_integrableOn_Ioc hint
   filter_upwards [Metric.tendsto_nhds.mp hlim (η / 2) (by positivity),
     hW.eventually (eventually_gt_atTop 0),
-    hW.eventually (eventually_ge_atTop (2 * |∫ t in 0..x₀, U t| / η)),
+    hW.eventually (eventually_ge_atTop (2 * |∫ t in c..x₀, U t| / η)),
     eventually_ge_atTop (x₀ / a)] with x hx1 hW0 hx3 hx4
   have hxa : x₀ ≤ x * a := (div_le_iff₀ ha.1).1 hx4
   have hx : 0 < x := pos_of_mul_pos_left (hx₀.trans_le hxa) ha.1.le
   rw [mul_one, Real.dist_eq] at hx1
-  -- Split `[0, x]` at `x₀` and at `x * a`.
-  rw [← integral_add_adjacent_intervals (hii le_rfl (hx₀.le.trans hxa)) (hii (hx₀.le.trans hxa)
-      hx.le), ← integral_add_adjacent_intervals (hii le_rfl hx₀.le) (hii hx₀.le
-      (hx₀.le.trans hxa)), add_div, add_div]
-  have hA : |(∫ t in 0..x₀, U t) / (x * U x)| ≤ η / 2 := by
+  have hxa' : x * a ≤ x := mul_le_of_le_one_right hx.le ha.2.le
+  -- Split `[c, x]` at `x₀` and at `x * a`.
+  rw [← integral_add_adjacent_intervals (hii le_rfl (hcx₀.trans hxa)) (hii (hcx₀.trans hxa)
+      (hcx₀.trans (hxa.trans hxa'))), ← integral_add_adjacent_intervals (hii le_rfl hcx₀)
+      (hii hcx₀ (hcx₀.trans hxa)), add_div, add_div]
+  have hA : |(∫ t in c..x₀, U t) / (x * U x)| ≤ η / 2 := by
     rw [abs_div, abs_of_pos hW0, div_le_iff₀ hW0]
     rw [div_le_iff₀ hη] at hx3
     linarith
@@ -177,18 +179,18 @@ private theorem eventually_abs_integral_div_mul_sub_le (h : IsRegularlyVarying �
     div_nonneg (integral_nonneg hxa fun t ht ↦ (hpos t ht.1).le) hW0.le
   have hB : (∫ t in x₀..x * a, U t) / (x * U x) ≤ 4 / (ρ + 1) * a ^ ((ρ + 1) / 2) := by
     rw [div_le_iff₀ hW0]
-    have := htail x (x * a) hxa (mul_le_of_le_one_right hx.le ha.2.le)
+    have := htail x (x * a) hxa hxa'
     rw [mul_div_cancel_left₀ _ hx.ne'] at this
     linarith
   rw [abs_le] at hA ⊢
   rw [abs_lt] at hx1
   constructor <;> linarith
 
-/-- Karamata's theorem for `ρ > -1`, in the form `(∫ t in 0..x, U t) / (x * U x) → 1 / (ρ + 1)`.
+/-- Karamata's theorem for `ρ > -1`, in the form `(∫ t in c..x, U t) / (x * U x) → 1 / (ρ + 1)`.
 -/
 private theorem tendsto_integral_div_mul_self (h : IsRegularlyVarying ρ U) (hU : Measurable U)
-    (hint : ∀ x, IntegrableOn U (Ioc 0 x)) (hρ : -1 < ρ) :
-    Tendsto (fun x ↦ (∫ t in 0..x, U t) / (x * U x)) atTop (𝓝 (ρ + 1)⁻¹) := by
+    (hint : ∀ x, IntegrableOn U (Ioc c x)) (hρ : -1 < ρ) :
+    Tendsto (fun x ↦ (∫ t in c..x, U t) / (x * U x)) atTop (𝓝 (ρ + 1)⁻¹) := by
   have hρ1 : 0 < ρ + 1 := by linarith
   have hσ : 0 < (ρ + 1) / 2 := by linarith
   rw [Metric.tendsto_nhds]
@@ -215,17 +217,18 @@ private theorem tendsto_integral_div_mul_self (h : IsRegularlyVarying ρ U) (hU 
   rw [abs_lt]
   constructor <;> linarith
 
-/-- For `ρ = -1`, `|∫ t in 0..x, U t|` eventually exceeds every multiple of `x * U x`. The pieces
+/-- For `ρ = -1`, `|∫ t in c..x, U t|` eventually exceeds every multiple of `x * U x`. The pieces
 of the integral over `[x * a, x]` and over `[x, x / a]` are asymptotic to `log (1 / a) * x * U x`,
 and as the integral is eventually nondecreasing, one of them bounds its absolute value. -/
 private theorem eventually_mul_le_abs_integral (h : IsRegularlyVarying (-1) U)
-    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc 0 x)) (M : ℝ) :
-    ∀ᶠ x in atTop, M * (x * U x) ≤ |∫ t in 0..x, U t| := by
-  obtain ⟨x₀, hx₀, hpos⟩ : ∃ x₀ > 0, ∀ x ≥ x₀, 0 < U x := by
+    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc c x)) (M : ℝ) :
+    ∀ᶠ x in atTop, M * (x * U x) ≤ |∫ t in c..x, U t| := by
+  obtain ⟨x₀, hx₀, hcx₀, hpos⟩ : ∃ x₀ > 0, c ≤ x₀ ∧ ∀ x ≥ x₀, 0 < U x := by
     obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 h.eventually_pos
-    exact ⟨max x₀ 1, by positivity, fun x hx ↦ hx₀ x ((le_max_left _ _).trans hx)⟩
-  have hii : ∀ {a b : ℝ}, 0 ≤ a → 0 ≤ b → IntervalIntegrable U volume a b :=
-    intervalIntegrable_of_integrableOn_Ioc hint
+    exact ⟨max x₀ (max 1 c), by positivity, (le_max_right _ _).trans (le_max_right _ _),
+      fun x hx ↦ hx₀ x ((le_max_left _ _).trans hx)⟩
+  have hii : ∀ {a b : ℝ}, c ≤ a → c ≤ b → IntervalIntegrable U volume a b :=
+    .of_forall_integrableOn_Ioc hint
   set a := Real.exp (-(|M| + 1))
   set b := Real.exp (|M| + 1)
   have ha0 : 0 < a := Real.exp_pos _
@@ -239,7 +242,7 @@ private theorem eventually_mul_le_abs_integral (h : IsRegularlyVarying (-1) U)
   rw [hlog ha0 one_pos, one_div, ← Real.exp_neg, neg_neg, Real.log_exp] at hl1
   rw [hlog one_pos (zero_lt_one.trans hb1), div_one, Real.log_exp] at hl2
   have hM : M < |M| + 1 := (le_abs_self M).trans_lt (lt_add_one _)
-  by_cases hcase : ∃ y₀ ≥ x₀, 0 ≤ ∫ t in 0..y₀, U t
+  by_cases hcase : ∃ y₀ ≥ x₀, 0 ≤ ∫ t in c..y₀, U t
   · -- Eventually `V (x * a) ≥ 0`, and `V x ≥ ∫ t in x * a..x, U t`.
     obtain ⟨y₀, hy₀, hVy₀⟩ := hcase
     filter_upwards [hl1.eventually (lt_mem_nhds hM), eventually_ge_atTop (y₀ / a),
@@ -248,12 +251,12 @@ private theorem eventually_mul_le_abs_integral (h : IsRegularlyVarying (-1) U)
     have hxa : y₀ ≤ x * a := (div_le_iff₀ ha0).1 hxy
     rw [mul_one, lt_div_iff₀ hW] at hx1
     -- `V` is nondecreasing on `[x₀, ∞)`.
-    have hV : (∫ t in 0..y₀, U t) ≤ ∫ t in 0..x * a, U t := by
-      rw [← sub_nonneg, integral_interval_sub_left (hii le_rfl (hx₀.le.trans (hy₀.trans hxa)))
-        (hii le_rfl (hx₀.le.trans hy₀))]
+    have hV : (∫ t in c..y₀, U t) ≤ ∫ t in c..x * a, U t := by
+      rw [← sub_nonneg, integral_interval_sub_left (hii le_rfl (hcx₀.trans (hy₀.trans hxa)))
+        (hii le_rfl (hcx₀.trans hy₀))]
       exact integral_nonneg hxa fun t ht ↦ (hpos t (hy₀.trans ht.1)).le
-    rw [← integral_add_adjacent_intervals (hii le_rfl (hx₀.le.trans (hy₀.trans hxa)))
-      (hii (hx₀.le.trans (hy₀.trans hxa)) (hx₀.trans_le hx).le)]
+    rw [← integral_add_adjacent_intervals (hii le_rfl (hcx₀.trans (hy₀.trans hxa)))
+      (hii (hcx₀.trans (hy₀.trans hxa)) (hcx₀.trans hx))]
     exact (by linarith : M * (x * U x) ≤ _).trans (le_abs_self _)
   · -- `V < 0` on `[x₀, ∞)`, and `-V x ≥ ∫ t in x..x * b, U t`.
     simp only [not_exists, not_and, not_le] at hcase
@@ -263,30 +266,30 @@ private theorem eventually_mul_le_abs_integral (h : IsRegularlyVarying (-1) U)
     have hxb : x ≤ x * b := le_mul_of_one_le_right hx0.le hb1.le
     rw [mul_one, lt_div_iff₀ hW] at hx2
     have hV := hcase (x * b) (hx.trans hxb)
-    rw [← integral_add_adjacent_intervals (hii le_rfl hx0.le) (hii hx0.le (hx0.le.trans hxb))]
-      at hV
-    exact (by linarith : M * (x * U x) ≤ -∫ t in 0..x, U t).trans (neg_le_abs _)
+    rw [← integral_add_adjacent_intervals (hii le_rfl (hcx₀.trans hx))
+      (hii (hcx₀.trans hx) (hcx₀.trans (hx.trans hxb)))] at hV
+    exact (by linarith : M * (x * U x) ≤ -∫ t in c..x, U t).trans (neg_le_abs _)
 
-/-- Karamata's theorem for `ρ = -1`: `x * U x / ∫ t in 0..x, U t → 0`. -/
+/-- Karamata's theorem for `ρ = -1`: `x * U x / ∫ t in c..x, U t → 0`. -/
 private theorem tendsto_mul_div_integral_of_eq_neg_one (h : IsRegularlyVarying (-1) U)
-    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc 0 x)) :
-    Tendsto (fun x ↦ x * U x / ∫ t in 0..x, U t) atTop (𝓝 0) := by
+    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc c x)) :
+    Tendsto (fun x ↦ x * U x / ∫ t in c..x, U t) atTop (𝓝 0) := by
   rw [Metric.tendsto_nhds]
   intro ε hε
   filter_upwards [eventually_mul_le_abs_integral h hU hint (2 / ε), h.eventually_pos,
     eventually_gt_atTop 0] with x hk hUx hx
   have hW : 0 < x * U x := mul_pos hx hUx
-  have hV : 0 < |∫ t in 0..x, U t| := lt_of_lt_of_le (mul_pos (by positivity) hW) hk
+  have hV : 0 < |∫ t in c..x, U t| := lt_of_lt_of_le (mul_pos (by positivity) hW) hk
   rw [Real.dist_eq, sub_zero, abs_div, abs_of_pos hW, div_lt_iff₀ hV]
   calc x * U x = ε / 2 * (2 / ε * (x * U x)) := by field_simp
-    _ ≤ ε / 2 * |∫ t in 0..x, U t| := by gcongr
-    _ < ε * |∫ t in 0..x, U t| := by gcongr; linarith
+    _ ≤ ε / 2 * |∫ t in c..x, U t| := by gcongr
+    _ < ε * |∫ t in c..x, U t| := by gcongr; linarith
 
 /-- **Karamata's theorem.** If `U` is measurable, regularly varying with index `ρ ≥ -1` and
-integrable on every `(0, x]`, then `x * U x / ∫ t in 0..x, U t → ρ + 1`. -/
+integrable on every `(c, x]`, then `x * U x / ∫ t in c..x, U t → ρ + 1`. -/
 theorem IsRegularlyVarying.tendsto_mul_div_integral (h : IsRegularlyVarying ρ U)
-    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc 0 x)) (hρ : -1 ≤ ρ) :
-    Tendsto (fun x ↦ x * U x / ∫ t in 0..x, U t) atTop (𝓝 (ρ + 1)) := by
+    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc c x)) (hρ : -1 ≤ ρ) :
+    Tendsto (fun x ↦ x * U x / ∫ t in c..x, U t) atTop (𝓝 (ρ + 1)) := by
   rcases hρ.lt_or_eq with hρ | rfl
   · have := (tendsto_integral_div_mul_self h hU hint hρ).inv₀
       (inv_ne_zero (by linarith : ρ + 1 ≠ 0))
@@ -294,12 +297,12 @@ theorem IsRegularlyVarying.tendsto_mul_div_integral (h : IsRegularlyVarying ρ U
   · simpa using tendsto_mul_div_integral_of_eq_neg_one h hU hint
 
 /-- If `U` is measurable, regularly varying with index `ρ ≥ -1` and integrable on every
-`(0, x]`, and its integral `x ↦ ∫ t in 0..x, U t` is eventually positive, then this integral is
+`(c, x]`, and its integral `x ↦ ∫ t in c..x, U t` is eventually positive, then this integral is
 regularly varying with index `ρ + 1`. -/
 theorem IsRegularlyVarying.integral_of_eventually_pos (h : IsRegularlyVarying ρ U)
-    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc 0 x)) (hρ : -1 ≤ ρ)
-    (hV : ∀ᶠ x in atTop, 0 < ∫ t in 0..x, U t) :
-    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in 0..x, U t) where
+    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc c x)) (hρ : -1 ≤ ρ)
+    (hV : ∀ᶠ x in atTop, 0 < ∫ t in c..x, U t) :
+    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in c..x, U t) where
   eventually_pos := hV
   tendsto_div l hl := by
     have hlim := ((h.tendsto_integral_div_mul hU one_pos hl).mul
@@ -312,20 +315,21 @@ theorem IsRegularlyVarying.integral_of_eventually_pos (h : IsRegularlyVarying ρ
       · norm_num
     rw [hval] at hlim
     refine hlim.congr' ?_
-    filter_upwards [hV, eventually_gt_atTop 0, h.eventually_pos] with x hVx hx hUx
-    have hii : ∀ {a b : ℝ}, 0 ≤ a → 0 ≤ b → IntervalIntegrable U volume a b :=
-      intervalIntegrable_of_integrableOn_Ioc hint
+    filter_upwards [hV, eventually_gt_atTop 0, h.eventually_pos, eventually_ge_atTop c,
+      eventually_ge_atTop (c / l)] with x hVx hx hUx hcx hcxl
+    rw [div_le_iff₀ hl] at hcxl
     rw [mul_one, div_mul_div_cancel₀ (mul_pos hx hUx).ne',
-      ← integral_interval_sub_left (hii le_rfl (mul_pos hx hl).le) (hii le_rfl hx.le)]
+      ← integral_interval_sub_left (.of_forall_integrableOn_Ioc hint le_rfl hcxl)
+        (.of_forall_integrableOn_Ioc hint le_rfl hcx)]
     field_simp
     ring
 
 /-- **Karamata's theorem** for `ρ > -1`: if `U` is measurable, regularly varying with index
-`ρ > -1` and integrable on every `(0, x]`, then `x ↦ ∫ t in 0..x, U t` is regularly varying
+`ρ > -1` and integrable on every `(c, x]`, then `x ↦ ∫ t in c..x, U t` is regularly varying
 with index `ρ + 1`. No sign condition on `U` is needed. -/
 theorem IsRegularlyVarying.integral_of_neg_one_lt (h : IsRegularlyVarying ρ U)
-    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc 0 x)) (hρ : -1 < ρ) :
-    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in 0..x, U t) := by
+    (hU : Measurable U) (hint : ∀ x, IntegrableOn U (Ioc c x)) (hρ : -1 < ρ) :
+    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in c..x, U t) := by
   refine h.integral_of_eventually_pos hU hint hρ.le ?_
   have hlim := tendsto_integral_div_mul_self h hU hint hρ
   filter_upwards [hlim.eventually (lt_mem_nhds (inv_pos.2 (by linarith : 0 < ρ + 1))),
@@ -333,26 +337,26 @@ theorem IsRegularlyVarying.integral_of_neg_one_lt (h : IsRegularlyVarying ρ U)
   have hW : 0 < x * U x := mul_pos hx0 hUx
   rwa [lt_div_iff₀ hW, zero_mul] at hx
 
-/-- **Karamata's theorem**: if `U ≥ 0` on `(0, ∞)` is measurable, regularly varying with index
-`ρ ≥ -1` and integrable on every `(0, x]`, then `x ↦ ∫ t in 0..x, U t` is regularly varying
+/-- **Karamata's theorem**: if `U ≥ 0` on `(c, ∞)` is measurable, regularly varying with index
+`ρ ≥ -1` and integrable on every `(c, x]`, then `x ↦ ∫ t in c..x, U t` is regularly varying
 with index `ρ + 1`. -/
 theorem IsRegularlyVarying.integral (h : IsRegularlyVarying ρ U) (hU : Measurable U)
-    (hint : ∀ x, IntegrableOn U (Ioc 0 x)) (hρ : -1 ≤ ρ) (h0 : ∀ x, 0 < x → 0 ≤ U x) :
-    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in 0..x, U t) := by
+    (hint : ∀ x, IntegrableOn U (Ioc c x)) (hρ : -1 ≤ ρ) (h0 : ∀ x, c < x → 0 ≤ U x) :
+    IsRegularlyVarying (ρ + 1) (fun x ↦ ∫ t in c..x, U t) := by
   refine h.integral_of_eventually_pos hU hint hρ ?_
   obtain ⟨x₀, hx₀⟩ := eventually_atTop.1 h.eventually_pos
-  have hii : ∀ {a b : ℝ}, 0 ≤ a → 0 ≤ b → IntervalIntegrable U volume a b :=
-    intervalIntegrable_of_integrableOn_Ioc hint
-  filter_upwards [eventually_gt_atTop (max x₀ 1)] with x hx
-  set y := max x₀ 1
-  have hy : 0 < y := lt_max_of_lt_right one_pos
-  rw [← integral_add_adjacent_intervals (hii le_rfl hy.le) (hii hy.le (hy.trans hx).le)]
-  have h1 : 0 ≤ ∫ t in 0..y, U t := by
-    rw [intervalIntegral.integral_of_le hy.le]
+  have hii : ∀ {a b : ℝ}, c ≤ a → c ≤ b → IntervalIntegrable U volume a b :=
+    .of_forall_integrableOn_Ioc hint
+  filter_upwards [eventually_gt_atTop (max x₀ c)] with x hx
+  set y := max x₀ c
+  have hy : c ≤ y := le_max_right _ _
+  rw [← integral_add_adjacent_intervals (hii le_rfl hy) (hii hy (hy.trans hx.le))]
+  have h1 : 0 ≤ ∫ t in c..y, U t := by
+    rw [intervalIntegral.integral_of_le hy]
     exact setIntegral_nonneg_of_ae_restrict
       ((ae_restrict_iff' measurableSet_Ioc).2 (.of_forall fun t ht ↦ h0 t ht.1))
   have h2 : 0 < ∫ t in y..x, U t :=
-    intervalIntegral_pos_of_pos_on (hii hy.le (hy.trans hx).le)
+    intervalIntegral_pos_of_pos_on (hii hy (hy.trans hx.le))
       (fun t ht ↦ hx₀ t ((le_max_left _ _).trans ht.1.le)) hx
   linarith
 
