@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Quaternion.Fueter
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
 
 /-!
 # The exterior derivative of the coefficient forms of `Dq`
@@ -196,15 +197,6 @@ theorem extDeriv_mul_Dq_apply (f : ℍ → ℍ) (x : Fin 4 → ℝ) (v : Fin 4 �
     fderiv_comp_dq_of_apply_one (fun a ↦ by simp) f x, fueterRight_eq_sum]
   simp
 
-/-- A `4`-form on `Fin 4 → ℝ` that is the volume form times a constant `c` vanishes exactly when
-`c` does. -/
-private theorem eq_zero_iff_of_apply_eq_det_smul {ω : (Fin 4 → ℝ) [⋀^Fin 4]→L[ℝ] E} {c : E}
-    (h : ∀ v, ω v = (Matrix.of v).det • c) : ω = 0 ↔ c = 0 := by
-  refine ⟨fun hω ↦ ?_, fun hc ↦ ContinuousAlternatingMap.ext fun v ↦ by simp [h, hc]⟩
-  have hI : (Matrix.of fun i : Fin 4 ↦ (Pi.single i 1 : Fin 4 → ℝ)) = 1 :=
-    Matrix.ext fun _ _ ↦ Matrix.one_eq_pi_single.symm
-  simpa [hω, hI] using (h fun i ↦ Pi.single i 1).symm
-
 /-- `f` is left Fueter regular at `dq x` exactly when it is differentiable there and the form
 `Dq * f` is closed at `x`. -/
 theorem leftFueterAt_iff_differentiableAt_and_extDeriv_Dq_mul_eq_zero {f : ℍ → ℍ} {x : Fin 4 → ℝ} :
@@ -212,7 +204,8 @@ theorem leftFueterAt_iff_differentiableAt_and_extDeriv_Dq_mul_eq_zero {f : ℍ �
       extDeriv (fun y ↦ ((ContinuousLinearMap.mul ℝ ℍ).flip (f (dq y))).compContinuousAlternatingMap
         Dq) x = 0 := by
   rw [leftFueterAt_iff]
-  exact and_congr_right fun _ ↦ (eq_zero_iff_of_apply_eq_det_smul (extDeriv_Dq_mul_apply f x)).symm
+  exact and_congr_right fun _ ↦ (ContinuousAlternatingMap.eq_zero_iff_of_apply_eq_det_smul
+    (extDeriv_Dq_mul_apply f x)).symm
 
 /-- `f` is right Fueter regular at `dq x` exactly when it is differentiable there and the form
 `f * Dq` is closed at `x`. -/
@@ -221,6 +214,7 @@ theorem rightFueterAt_iff_differentiableAt_and_extDeriv_mul_Dq_eq_zero {f : ℍ 
       extDeriv (fun y ↦ (ContinuousLinearMap.mul ℝ ℍ (f (dq y))).compContinuousAlternatingMap Dq)
         x = 0 := by
   rw [rightFueterAt_iff]
-  exact and_congr_right fun _ ↦ (eq_zero_iff_of_apply_eq_det_smul (extDeriv_mul_Dq_apply f x)).symm
+  exact and_congr_right fun _ ↦ (ContinuousAlternatingMap.eq_zero_iff_of_apply_eq_det_smul
+    (extDeriv_mul_Dq_apply f x)).symm
 
 end TauCeti.Quaternion
