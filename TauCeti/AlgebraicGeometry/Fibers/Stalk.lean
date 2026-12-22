@@ -101,9 +101,11 @@ private lemma map_maximalIdeal_le_ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z 
       RingHom.ker ((f.fiberι y).stalkMap z).hom := by
   refine Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_
   rw [Ideal.mem_comap, RingHom.mem_ker]
+  have hz : f (f.fiberι y z) = Y.fromSpecResidueField y (f.fiberToSpecResidueField y z) :=
+    congr($(f.fiber_fac y) z)
   let φ : Y.presheaf.stalk (f (f.fiberι y z)) ⟶
       (Spec (Y.residueField y)).presheaf.stalk (f.fiberToSpecResidueField y z) :=
-    (Y.presheaf.stalkCongr (.of_eq congr($(f.fiber_fac y) z))).hom ≫
+    (Y.presheaf.stalkCongr (.of_eq hz)).hom ≫
     (Y.fromSpecResidueField y).stalkMap (f.fiberToSpecResidueField y z)
   have h : f.stalkMap (f.fiberι y z) ≫ (f.fiberι y).stalkMap z =
       φ ≫ (f.fiberToSpecResidueField y).stalkMap z :=
@@ -114,8 +116,7 @@ private lemma map_maximalIdeal_le_ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z 
   refine (congrArg ((f.fiberToSpecResidueField y).stalkMap z).hom ?_).trans (map_zero _)
   -- The first map is a local homomorphism to a field.
   refine by_contra fun h0 ↦ (IsLocalRing.mem_maximalIdeal a).mp ha ?_
-  have := (Y.fromSpecResidueField y).prop (f.fiberToSpecResidueField y z)
-  have : IsLocalHom φ.hom := inferInstance
+  have : IsLocalHom φ.hom := CommRingCat.isLocalHom_comp _ _
   obtain ⟨b, hb⟩ := (Spec.isField_stalk _).mul_inv_cancel h0
   exact (isUnit_map_iff φ.hom a).mp (.of_mul_eq_one b hb)
 

@@ -292,7 +292,7 @@ theorem map_height_pullback_of_isPullback {R : Type*} [Semiring R] [IsLocallyNoe
     simp [F, mul_assoc]
   rw [finsum_mem_congr rfl h3, ← AddMonoidHom.map_finsum_mem' _ hfin'',
     finsum_mem_pullbackMultiplicity_mul_residueDegree_of_pureRelativeDimension k H n hy'.symm]
-  simp [mul_assoc, Nat.cast_comm]
+  simp [mul_assoc, Nat.cast_comm (pullbackMultiplicity f x)]
 
 end map
 
