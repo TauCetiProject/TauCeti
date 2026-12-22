@@ -148,8 +148,7 @@ theorem isWeakDerivFamily_one_iff :
     simpa only [hz, zero_add, hg] using hd i
 
 /-- The entries of a weak derivative family through the prescribed order are almost everywhere
-strongly measurable if the function is. The hypothesis on `u` is only needed at order zero, where
-the family condition does not constrain `u`. -/
+strongly measurable if the function is. -/
 theorem IsWeakDerivFamily.aestronglyMeasurable (hg : IsWeakDerivFamily k u g)
     (hu : AEStronglyMeasurable u) (α : Fin n → ℕ) (hα : ∑ j, α j ≤ k) :
     AEStronglyMeasurable (g α) := by
