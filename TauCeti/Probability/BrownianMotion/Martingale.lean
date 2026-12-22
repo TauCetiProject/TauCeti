@@ -11,7 +11,7 @@ import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import TauCeti.Probability.Distributions.Gaussian.Moments
-import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.SecondMoment
 
 /-!
 # Brownian motion and its compensated square as martingales
