@@ -50,15 +50,11 @@ For the wall `θ = 1` it is a computation with heights: reflecting in `θ` chang
 root by a multiple of the height of `θ`, and every root other than `±θ` has height strictly between
 `-ht(θ)` and `ht(θ)`.
 
-Freeness on the translates of `A` needs no archimedean hypothesis. Write an element of `W_aff`
-as `f = t_v ∘ w`, with `w` in the coweight image of the Weyl group and `v` in the coroot lattice
-`Q∨` (`RootPairing.mem_affineWeylGroup_iff`). Every root takes its values in `(-1, 1)` on `A`, so
-if `f` carries a point of `A` into `A`, every root takes a value in `(-2, 2)` at `v`. A minuscule
-element of the coroot lattice is zero
-(`RootPairing.eq_zero_of_mem_corootSpan_of_forall_abs_root'_lt_two`), so `v = 0`, and `w` then
-carries a point of the open dominant chamber into the dominant chamber, which forces `w = 1`
-(`TauCeti.eq_one_of_smul_mem_dominantChamber`). This replaces the usual gallery argument with the
-Coxeter generators by the free action of the finite Weyl group on the chambers.
+Freeness on the translates of `A` needs no archimedean hypothesis. It is the irreducible case of
+`RootPairing.Base.eq_one_of_mem_affineWeylGroup_of_forall_isPos`
+(`TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.ReducibleAlcove`), since a point lies in `A` exactly
+when every positive root lies strictly between `0` and `1` there
+(`RootPairing.mem_fundamentalAlcove_iff_forall_isPos`).
 
 ## Main results
 

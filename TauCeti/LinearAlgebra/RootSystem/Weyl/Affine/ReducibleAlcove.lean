@@ -16,16 +16,24 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 # The fundamental alcove without irreducibility
 
 Let `P` be a finite, reduced, crystallographic root pairing over a linearly ordered field, with a
-base `b`. The points `x` of the coweight space with `0 < α(x) < 1` for every positive root `α` form
-a fundamental domain for the action of the affine Weyl group on the points lying on no affine root
-hyperplane. This file proves the two halves of this statement, without assuming that `P` is
-irreducible or that its roots span:
+base `b`. Call the set of points `x` of the coweight space with `0 < α(x) < 1` for every positive
+root `α` the open alcove. This file proves, without assuming that `P` is irreducible or that its
+roots span:
 
-* a point is carried by the affine Weyl group to a point with `0 ≤ α ≤ 1` for every positive root
-  `α`, provided that every root is bounded below by an integer at the point
-  (`RootPairing.Base.exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc`);
-* only the identity carries a point with `0 < α < 1` for every positive root `α` to such a point
-  (`RootPairing.Base.eq_one_of_mem_affineWeylGroup_of_forall_isPos`).
+* a point at which every root is bounded below by an integer is carried by the affine Weyl group to
+  a point with `0 ≤ α ≤ 1` for every positive root `α`
+  (`RootPairing.Base.exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc`), and to a point of the
+  open alcove if it lies on no affine root hyperplane
+  (`RootPairing.Base.exists_mem_affineWeylGroup_forall_isPos_root'_mem_Ioo`);
+* only the identity carries a point of the open alcove into the open alcove
+  (`RootPairing.Base.eq_one_of_mem_affineWeylGroup_of_forall_isPos`);
+* the open alcove has a point (`RootPairing.Base.exists_forall_isPos_root'_mem_Ioo`).
+
+So the open alcove is a fundamental domain for the affine Weyl group on the points which lie on no
+affine root hyperplane and at which every root is bounded below by an integer. Over an archimedean
+field the bound holds at every point. Over a non-archimedean field it cannot be dropped: the affine
+Weyl group changes the value of a root to that of another root plus an integer, so a point at which
+every root is infinitely large in absolute value is not carried into the closed alcove.
 
 For an irreducible root pairing these points are the fundamental alcove
 `RootPairing.fundamentalAlcove`, and the statements are those of
@@ -136,9 +144,7 @@ private theorem corootForm_affineCoreflection_sub_lt {i : ι} {c : K} {y p : N}
       P.CorootForm (y - p) (y - p) + B * (a * (P.root' i p - c)) := by
     rw [affineCoreflection_apply_eq_sub, ← ha, sub_right_comm]
     generalize y - p = u at h1 h2 h3 ⊢
-    rw [LinearMap.map_sub, LinearMap.map_sub, LinearMap.sub_apply, LinearMap.sub_apply,
-      map_smul, map_smul, map_smul, LinearMap.smul_apply, LinearMap.smul_apply, h2, ← hB]
-    simp only [smul_eq_mul]
+    simp only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul, h2, ← hB]
     linear_combination -a * h1 - a * B * h3
   rw [key]
   linarith [mul_neg_of_pos_of_neg hpos h]
@@ -182,6 +188,38 @@ private theorem exists_forall_abs_root'_le {x : N} (hx : ∀ j, ∃ n : ℤ, (n 
   simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h
   linarith [hle (-j)]
 
+omit [Finite ι] [P.IsCrystallographic] in
+/-- If `y` is at least as near to `p` as `x` for the canonical form, then every root takes nearly
+the same value at `y` as at `p`: the difference is at most `|Φ| (D + 1)`, where `D` bounds the roots
+at `x` and `1` bounds them at `p`. -/
+private theorem abs_root'_sub_le_of_corootForm_sub_le [Fintype ι] {p x y : N} {D : ℕ}
+    (hp : ∀ j, |P.root' j p| ≤ 1) (hD : ∀ j, |P.root' j x| ≤ D)
+    (h : P.CorootForm (y - p) (y - p) ≤ P.CorootForm (x - p) (x - p)) (j : ι) :
+    |P.root' j y - P.root' j p| ≤ (Fintype.card ι * (D + 1) : ℕ) := by
+  rw [corootForm_apply_apply, corootForm_apply_apply] at h
+  simp only [map_sub] at h
+  -- Each of the `|Φ|` squares in the form at `x - p` is at most `(D + 1)²`.
+  have hx : ∑ i, (P.root' i x - P.root' i p) * (P.root' i x - P.root' i p) ≤
+      Fintype.card ι * ((D : K) + 1) ^ 2 := by
+    refine (Finset.sum_le_card_nsmul _ _ (((D : K) + 1) ^ 2) fun i _ ↦ ?_).trans_eq
+      (by rw [nsmul_eq_mul, Finset.card_univ])
+    rw [← pow_two]
+    refine sq_le_sq' ?_ ?_ <;> linarith [abs_le.mp (hD i), abs_le.mp (hp i)]
+  have hcard : (1 : K) ≤ Fintype.card ι := by
+    exact_mod_cast Fintype.card_pos_iff.mpr ⟨j⟩
+  refine abs_le_of_sq_le_sq ?_ (Nat.cast_nonneg _)
+  -- One square is at most the form at `y - p`, hence at most the form at `x - p`.
+  calc (P.root' j y - P.root' j p) ^ 2
+      ≤ ∑ i, (P.root' i y - P.root' i p) * (P.root' i y - P.root' i p) := by
+        rw [pow_two]
+        exact Finset.single_le_sum
+          (f := fun i ↦ (P.root' i y - P.root' i p) * (P.root' i y - P.root' i p))
+          (fun _ _ ↦ mul_self_nonneg _) (Finset.mem_univ j)
+    _ ≤ Fintype.card ι * ((D : K) + 1) ^ 2 := h.trans hx
+    _ ≤ Fintype.card ι * (Fintype.card ι * ((D : K) + 1) ^ 2) :=
+        le_mul_of_one_le_left (by positivity) hcard
+    _ = ((Fintype.card ι * (D + 1) : ℕ) : K) ^ 2 := by push_cast; ring
+
 omit [Finite ι] in
 /-- Among the points of an orbit of the affine Weyl group on which every root is bounded below by an
 integer, one is nearest to `p` for the canonical form. -/
@@ -197,31 +235,19 @@ private theorem exists_forall_corootForm_sub_le [Fintype ι] {p : N} (hp : ∀ j
   -- The root values of the points of the orbit which are at least as near to `p` as `x`.
   set S : Set (ι → K) := {v | ∃ f ∈ P.affineWeylGroup, v = (fun j ↦ P.root' j (f x)) ∧
     E v ≤ E fun j ↦ P.root' j x}
+  -- A root at such a point `f x` is another root at `x` plus an integer `m`, and both roots are
+  -- bounded, so only finitely many `m` occur.
   have hfin : S.Finite := by
     set R : ℕ := Fintype.card ι * (D + 1)
     refine (Set.Finite.pi' fun _ : ι ↦ Set.finite_iUnion fun j' ↦
       (Set.finite_Icc (-(R + 1 + D : ℤ)) (R + 1 + D)).image
         fun m : ℤ ↦ P.root' j' x + m).subset ?_
     rintro _ ⟨f, hf, rfl, hle⟩ j
+    rw [← hform, ← hform] at hle
     obtain ⟨j', m, hm⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf j
     refine Set.mem_iUnion.mpr ⟨j', m, ?_, (hm x).symm⟩
-    have h1 : (P.root' j (f x) - P.root' j p) ^ 2 ≤ (R : K) ^ 2 := by
-      have hle' : E (fun j ↦ P.root' j x) ≤ Fintype.card ι * ((D : K) + 1) ^ 2 := by
-        refine (Finset.sum_le_card_nsmul _ _ (((D : K) + 1) ^ 2) fun i _ ↦ ?_).trans_eq
-          (by rw [nsmul_eq_mul, Finset.card_univ])
-        rw [← pow_two]
-        refine sq_le_sq' ?_ ?_ <;> linarith [abs_le.mp (hD i), abs_le.mp (hp i)]
-      have hcard : (1 : K) ≤ Fintype.card ι := by
-        exact_mod_cast Fintype.card_pos_iff.mpr ⟨j⟩
-      have hj := Finset.single_le_sum
-        (f := fun j ↦ (P.root' j (f x) - P.root' j p) * (P.root' j (f x) - P.root' j p))
-        (fun _ _ ↦ mul_self_nonneg _) (Finset.mem_univ j)
-      calc _ ≤ Fintype.card ι * ((D : K) + 1) ^ 2 := by
-            rw [pow_two]; exact hj.trans (hle.trans hle')
-        _ ≤ Fintype.card ι * (Fintype.card ι * ((D : K) + 1) ^ 2) :=
-            le_mul_of_one_le_left (by positivity) hcard
-        _ = (R : K) ^ 2 := by simp only [R]; push_cast; ring
-    have h2 := abs_le_of_sq_le_sq h1 (Nat.cast_nonneg _)
+    have h2 : |P.root' j (f x) - P.root' j p| ≤ (R : K) :=
+      abs_root'_sub_le_of_corootForm_sub_le hp hD hle j
     have h3 := abs_le.mp (hD j')
     have h4 := abs_le.mp (hp j)
     rw [hm x, abs_le] at h2
@@ -236,10 +262,10 @@ private theorem exists_forall_corootForm_sub_le [Fintype ι] {p : N} (hp : ∀ j
   · exact hmin _ ⟨g, hg, rfl, h⟩
   · exact hfle.trans h
 
-/-- **Every point is carried into the closed fundamental alcove**, without irreducibility: if every
-root is bounded below by an integer at `x`, some element of the affine Weyl group carries `x` to a
-point at which every positive root takes a value in `[0, 1]`. Over an archimedean field the
-hypothesis holds at every point. -/
+/-- **A point at which every root is bounded below by an integer is carried into the closed alcove
+`0 ≤ α ≤ 1`**, without irreducibility: some element of the affine Weyl group carries it to a point
+at which every positive root takes a value in `[0, 1]`. Over an archimedean field the hypothesis
+holds at every point. -/
 theorem exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc [P.IsReduced] (b : P.Base) {x : N}
     (hx : ∀ j, ∃ n : ℤ, (n : K) < P.root' j x) :
     ∃ f ∈ P.affineWeylGroup, ∀ j, b.IsPos j → P.root' j (f x) ∈ Icc 0 1 := by
@@ -260,8 +286,9 @@ theorem exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc [P.IsReduced] (b :
     rw [Int.cast_one] at this
     nlinarith
 
-/-- **Every point lying on no affine root hyperplane is carried into the open fundamental alcove**,
-without irreducibility. -/
+/-- **A point lying on no affine root hyperplane, at which every root is bounded below by an
+integer, is carried into the open alcove `0 < α < 1`**, without irreducibility. Over an archimedean
+field the bound holds at every point. -/
 theorem exists_mem_affineWeylGroup_forall_isPos_root'_mem_Ioo [P.IsReduced] (b : P.Base) {x : N}
     (hx : ∀ j, ∃ n : ℤ, (n : K) < P.root' j x) (hreg : ∀ j (k : ℤ), P.root' j x ≠ k) :
     ∃ f ∈ P.affineWeylGroup, ∀ j, b.IsPos j → P.root' j (f x) ∈ Ioo 0 1 := by

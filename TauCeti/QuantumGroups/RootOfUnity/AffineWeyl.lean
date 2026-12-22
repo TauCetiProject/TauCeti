@@ -43,6 +43,8 @@ every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
 * `RootPairing.mem_affineWeylGroup_levelPairing_iff`: `W_ℓ = W ⋉ M_ℓ`.
 * `RootPairing.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing`: `W_ℓ`
   preserves the weights that are integral on every coroot.
+* `RootPairing.dotAction_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing`: the dot action of
+  `W_ℓ` moves `x` by an element of the root lattice when `x + ρ` is integral on every coroot.
 * `RootPairing.dotAction_apply_add_of_mem_affineWeylGroup_levelPairing`: the dot action of
   `W_ℓ` commutes with the translations by `X^W`.
 
@@ -130,5 +132,26 @@ theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f :
   have hlx := P.flip.mem_coweightLattice_of_mem_closure_range_coreflection hlin
     (P.flip.mem_coweightLattice.mpr hx)
   exact P.flip.mem_coweightLattice.mp (add_mem hlx h0) j
+
+/-- **The dot action of `W_ℓ` moves a weight by an element of the root lattice**: if `x + ρ` is
+integral on every coroot, then `f ⬝ x - x` lies in the root lattice for `f ∈ W_ℓ`. For the Weyl
+vector `ρ` this applies to every integral weight `x`, so a lattice of integral weights containing
+the roots is then stable under the dot action. -/
+theorem dotAction_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
+    (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {ρ x : M}
+    (hx : ∀ j, ∃ n : ℤ, P.coroot' j (x + ρ) = n) :
+    AffineEquiv.dotAction ρ f x - x ∈ P.rootSpan ℤ := by
+  obtain ⟨hlin, htr⟩ := (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf
+  have h0 : f 0 ∈ P.rootSpan ℤ := span_le.mpr (by
+    rintro _ ⟨i, rfl⟩
+    dsimp only
+    rw [SetLike.mem_coe, Nat.cast_smul_eq_nsmul]
+    have hi : P.root i ∈ P.rootSpan ℤ := subset_span (mem_range_self i)
+    exact nsmul_mem hi _) htr
+  have h1 := P.flip.sub_mem_corootSpan_of_mem_closure_range_coreflection hlin
+    (P.flip.mem_coweightLattice.mpr hx)
+  rw [AffineEquiv.dotAction_apply, AffineEquiv.apply_eq_linear_add f, sub_sub, add_comm ρ x,
+    add_sub_right_comm]
+  exact add_mem h1 h0
 
 end RootPairing
