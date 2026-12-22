@@ -67,11 +67,12 @@ private theorem isWeakForm_sum {Γ : Subgroup SL(2, ℤ)} {w : ℤ} {ι : Type*}
     Finset.sum_induction f (IsWeakForm Γ w) (fun _ _ ↦ IsWeakForm.add) isWeakForm_zero
       fun a _ ↦ hf a
 
-/-- If `M = c • (R * A)` with `M` and `A` invertible, then `M⁻¹ (c • R v) = A⁻¹ v`: this is how
-frame coordinates cancel the automorphy factor and the representation. -/
+/-- If `M = c • (R * A)` is invertible, then `M⁻¹ (c • R v) = A⁻¹ v`: this is how frame
+coordinates cancel the automorphy factor and the representation. -/
 private theorem inv_mulVec_smul_mulVec {d : ℕ} {M R A : Matrix (Fin d) (Fin d) ℂ} {c : ℂ}
-    (v : Fin d → ℂ) (hM : M = c • (R * A)) (hMdet : M.det ≠ 0) (hAdet : A.det ≠ 0) :
+    (v : Fin d → ℂ) (hM : M = c • (R * A)) (hMdet : M.det ≠ 0) :
     M⁻¹ *ᵥ (c • (R *ᵥ v)) = A⁻¹ *ᵥ v := by
+  have hAdet : A.det ≠ 0 := fun hA ↦ hMdet (by rw [hM, det_smul, det_mul, hA, mul_zero, mul_zero])
   have hv : c • (R *ᵥ v) = M *ᵥ (A⁻¹ *ᵥ v) := by
     rw [mulVec_mulVec, hM, smul_mul_assoc, mul_assoc,
       mul_nonsing_inv _ (isUnit_iff_ne_zero.mpr hAdet), mul_one, smul_mulVec]
@@ -233,7 +234,7 @@ frame they are the bilinear pairings `Φ(τ)ᵀ G(τ)`. -/
 /-- The automorphy factor and the representation cancel in the frame coordinates. -/
 theorem coordinates_smul (γ : SL(2, ℤ)) (τ : ℍ) : F.coordinates (γ • τ) = F.coordinates τ := by
   rw [coordinates, coordinates, F.transform]
-  exact inv_mulVec_smul_mulVec _ (Φ.transform γ τ) (Φ.det_ne_zero _) (Φ.det_ne_zero τ)
+  exact inv_mulVec_smul_mulVec _ (Φ.transform γ τ) (Φ.det_ne_zero _)
 
 /-- If the contragredient frame grows at most exponentially, every frame coordinate of a covariant
 weak form is a level-one weak form of weight zero. -/
