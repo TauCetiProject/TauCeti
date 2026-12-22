@@ -86,7 +86,9 @@ theorem pow_eight_eq_det_pow_eight_of_averagedPullback_eq_smul [FiniteDimensiona
     h.map_injective_of_map_star_surjective fun y ↦ ⟨e.symm y, by rw [← he, e.apply_symm_apply]⟩
   let e' : V ≃L[ℂ] V :=
     (LinearEquiv.ofInjectiveEndo (F c : V →ₗ[ℂ] V) hinj).toContinuousLinearEquiv
-  have he' (x : V) : e' x = F c x := rfl
+  have he' (x : V) : e' x = F c x := by
+    simp only [e', LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.coe_ofInjectiveEndo,
+      ContinuousLinearMap.coe_coe]
   -- the scalar `ν` of the averaged pull-back along `star c`
   obtain ⟨ν, hν⟩ := h.exists_averagedPullback_eq_smul (c := star c) (e := e')
     (fun x ↦ by rw [star_star, he']) hstar_dual (by simpa only [star_star] using hc_dual)
@@ -108,7 +110,7 @@ theorem pow_eight_eq_det_pow_eight_of_averagedPullback_eq_smul [FiniteDimensiona
   have hνm : (Nat.card Q[c] : ℂ) * conj m = ν := by
     have hν_mean := h.natCard_mul_integral_poincareKernel_map_eq (c := star c) (e := e')
       (fun x ↦ by rw [star_star, he']) ρ (Φ := fun q ↦ conj (Φ q))
-      (fun x ↦ by rw [hΦ, star_star, h.poincareKernel_map_eq_conj]) hν
+      (fun x ↦ by rw [hΦ, star_star, h.poincareKernel_map_eq_conj (Commute.all _ _)]) hν
     rwa [star_star, integral_conj] at hν_mean
   have hcard_star : (Nat.card Q[star c] : ℂ) = δ * conj δ := by
     rw [Complex.mul_conj]
