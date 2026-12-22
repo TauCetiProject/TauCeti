@@ -77,6 +77,13 @@ theorem highestArray_apply (R : Type*) [Zero R] [One R] (l : Fin n → α) (i c 
     highestArray R l i c = if (c : ℕ) = #{j | l i < l j} then 1 else 0 :=
   (rfl)
 
+/-- The highest array does not depend on the ring. -/
+@[simp]
+theorem highestArray_map {R S : Type*} [NonAssocSemiring R] [NonAssocSemiring S] (φ : R →+* S)
+    (l : Fin n → α) : (highestArray R l).map φ = highestArray S l := by
+  ext i c
+  simp [apply_ite φ]
+
 /-- For `l` with distinct entries, the permutation sending `i` to the position
 `#{j | l i < l j}` of `l i` in the decreasing order of `l`. -/
 noncomputable def highestPerm (l : Fin n → α) (hl : Function.Injective l) : Equiv.Perm (Fin n) :=
