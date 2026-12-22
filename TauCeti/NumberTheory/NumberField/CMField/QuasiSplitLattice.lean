@@ -101,7 +101,7 @@ theorem quasiSplitPairing_apply (x y : Fin (n + n) → F) :
     quasiSplitPairing F n x y = Algebra.trace ℚ F (∑ i : Fin n,
       (x (i.castAdd n) * star (y (i.rev.addNat n)) -
         x (i.rev.addNat n) * star (y (i.castAdd n)))) := by
-  rw [quasiSplitPairing_apply_star_left, ← trace_star]
+  rw [quasiSplitPairing_apply_star_left, ← trace_complexConj]
   simp [mul_comm]
 
 /-- The rational form is alternating. -/
@@ -189,9 +189,10 @@ private theorem forall_quasiSplitPairing_mem_iff {x : Fin (n + n) → F} :
       x ∈ quasiSplitSubmodule F n := by
   -- pairing with `𝔡⁻¹` detects the coordinates in `𝓞 F`, and pairing with `𝓞 F` those in `𝔡⁻¹`
   have hone {w : F} := forall_trace_star_mul_mem_one_iff (w := w)
-    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero) fun _ ↦ (star_mem_dual_one_iff (E := F)).mpr
+    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero)
+    fun _ ↦ (complexConj_mem_dual_one_iff (E := F)).mpr
   have hdual {w : F} := forall_trace_star_mul_mem_one_iff (w := w) one_ne_zero
-    fun _ ↦ (star_mem_one_iff (E := F)).mpr
+    fun _ ↦ (complexConj_mem_one_iff (E := F)).mpr
   rw [FractionalIdeal.dual_dual] at hone
   refine ⟨fun h ↦ mem_quasiSplitSubmodule.mpr <| (Fin.forall_fin_add _).mpr
     ⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun hx y hy ↦ ?_⟩
