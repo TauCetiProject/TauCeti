@@ -136,6 +136,15 @@ end Comparison
 
 variable {Y₀ : Over S} {X : Over S'} {D : DescentDatum p X}
 
+/-- `baseChangePullbackAlongHom q Y₀` is natural in `Y₀`: it intertwines the base change along
+`q` of `baseChangeHom p u` with the base change along `T ×_S S' ⟶ T` of `u ×_S T`. -/
+theorem baseChangePullbackAlongHom_naturality (q : T ⟶ S) {Y₀' : Over S} (u : Y₀' ⟶ Y₀) :
+    (baseChangePullbackAlongHom q Y₀).comp ((baseChangeHom p u).pullbackAlong q) =
+      (baseChangeHom (pullback.fst q p) ((Over.pullback q).map u)).comp
+        (baseChangePullbackAlongHom q Y₀') := by
+  refine Hom.ext (Over.OverMorphism.ext ?_)
+  refine pullback.hom_ext (pullback.hom_ext ?_ ?_) ?_ <;> simp
+
 /-- **Effective descent commutes with base change.** A morphism of descent data `g` from the
 canonical descent datum on `Y₀ ×_S S'` to `D` gives, after base change along `q : T ⟶ S`, a
 morphism from the canonical descent datum on the base change of `Y₀ ×_S T` along
@@ -149,9 +158,46 @@ noncomputable def Hom.baseChangePullbackAlong (g : Hom (baseChange p Y₀) D) (q
 /-- `Hom.baseChangePullbackAlong` is the base change of `g` along `q`, after the comparison
 `baseChangePullbackAlongHom`. -/
 @[simp]
-theorem Hom.baseChangePullbackAlong_comp (g : Hom (baseChange p Y₀) D) (q : T ⟶ S) :
+theorem Hom.baseChangePullbackAlong_comp_baseChangePullbackAlongHom
+    (g : Hom (baseChange p Y₀) D) (q : T ⟶ S) :
     (g.baseChangePullbackAlong q).comp (baseChangePullbackAlongHom q Y₀) = g.pullbackAlong q := by
   rw [Hom.baseChangePullbackAlong, Hom.comp_assoc, Hom.inv_comp_self, Hom.comp_id]
+
+/-- `Hom.baseChangePullbackAlong_comp_baseChangePullbackAlongHom`, followed by a further morphism
+of descent data. -/
+@[simp]
+theorem Hom.baseChangePullbackAlong_comp_baseChangePullbackAlongHom_comp
+    (g : Hom (baseChange p Y₀) D) (q : T ⟶ S) {W : Over (pullback q p)}
+    (G : DescentDatum (pullback.fst q p) W)
+    (f : Hom G ((baseChange p Y₀).pullbackAlong q)) :
+    (g.baseChangePullbackAlong q).comp ((baseChangePullbackAlongHom q Y₀).comp f) =
+      (g.pullbackAlong q).comp f := by
+  rw [← Hom.comp_assoc, Hom.baseChangePullbackAlong_comp_baseChangePullbackAlongHom]
+
+/-- `Hom.baseChangePullbackAlong` is functorial in the target: base change along `q` of
+`f.comp g` is the base change of `f` composed with `g.baseChangePullbackAlong q`. -/
+@[simp]
+theorem Hom.baseChangePullbackAlong_comp {Z : Over S'} {E : DescentDatum p Z} (f : Hom D E)
+    (g : Hom (baseChange p Y₀) D) (q : T ⟶ S) :
+    (f.comp g).baseChangePullbackAlong q =
+      (f.pullbackAlong q).comp (g.baseChangePullbackAlong q) := by
+  simp only [Hom.baseChangePullbackAlong, Hom.pullbackAlong_comp, Hom.comp_assoc]
+
+/-- `Hom.baseChangePullbackAlong` is natural in the descended object: precomposing `g` with
+`baseChangeHom p u` corresponds to precomposing `g.baseChangePullbackAlong q` with the base change
+of `u ×_S T`. -/
+theorem Hom.baseChangePullbackAlong_comp_baseChangeHom (g : Hom (baseChange p Y₀) D) (q : T ⟶ S)
+    {Y₀' : Over S} (u : Y₀' ⟶ Y₀) :
+    (g.comp (baseChangeHom p u)).baseChangePullbackAlong q =
+      (g.baseChangePullbackAlong q).comp
+        (baseChangeHom (pullback.fst q p) ((Over.pullback q).map u)) := by
+  rw [Hom.baseChangePullbackAlong_comp, Hom.baseChangePullbackAlong, Hom.baseChangePullbackAlong,
+    Hom.comp_assoc]
+  congr 1
+  rw [← Hom.inv_comp_self_comp (baseChangePullbackAlongHom q Y₀)
+      (((baseChangeHom p u).pullbackAlong q).comp (baseChangePullbackAlongHom q Y₀').inv),
+    ← Hom.comp_assoc (baseChangePullbackAlongHom q Y₀), baseChangePullbackAlongHom_naturality,
+    Hom.comp_assoc, Hom.comp_inv_self, Hom.comp_id]
 
 /-- The underlying map of `g.baseChangePullbackAlong q`, followed by the projection to `X`, is the
 projection `(Y₀ ×_S T) ×_T (T ×_S S') ⟶ Y₀ ×_S S'` followed by `g`. On points it sends
@@ -165,7 +211,8 @@ theorem Hom.baseChangePullbackAlong_hom_left_fst (g : Hom (baseChange p Y₀) D)
           simp only [Category.assoc, pullback.condition]
           rw [pullback.condition_assoc, pullback.condition]) ≫ g.hom.left := by
   rw [← cancel_epi (baseChangePullbackAlongHom q Y₀).hom.left, ← Over.comp_left_assoc,
-    ← Hom.comp_hom, Hom.baseChangePullbackAlong_comp, Hom.pullbackAlong_hom]
+    ← Hom.comp_hom, Hom.baseChangePullbackAlong_comp_baseChangePullbackAlongHom,
+    Hom.pullbackAlong_hom]
   simp only [Over.pullback_map_left, pullback.lift_fst]
   rw [← Category.assoc]
   refine congrArg (· ≫ g.hom.left) (pullback.hom_ext ?_ ?_) <;> simp [pullback.condition]
