@@ -36,9 +36,9 @@ representable presheaves (`CategoryTheory.Sheaf.uliftRelativeH'`).
 * `TauCeti.relativeCokernel Φ i`: the cokernel of `Φ.map i`, with the map
   `TauCeti.relativeCokernelMap` induced by a commutative square and the isomorphism
   `TauCeti.relativeCokernelIso` induced by an isomorphism of functors;
-* `TauCeti.relativeCokernelSequence_shortExact` and
-  `TauCeti.relativeCokernelTripleSequence_shortExact`: the short exact sequences of a pair and of a
-  triple;
+* `TauCeti.relativeCokernelSequence` and `TauCeti.relativeCokernelTripleSequence`: the sequences of
+  a pair and of a triple, short exact by `TauCeti.cokernelSequence_shortExact` and
+  `TauCeti.relativeCokernelTripleSequence_shortExact`;
 * `TauCeti.RelativeExt Φ i F n`: the group `Extⁿ(coker (Φ i), F)`;
 * `TauCeti.RelativeExt.toExt` and `TauCeti.RelativeExt.δ`: the maps of the long exact sequence of
   the pair, whose exactness is `RelativeExt.exact_toExt_precomp`, `RelativeExt.exact_precomp_δ` and
@@ -72,18 +72,15 @@ variable (Φ Ψ : C ⥤ A)
 abbrev relativeCokernel {U V : C} (i : U ⟶ V) : A :=
   cokernel (Φ.map i)
 
-/-- The sequence `Φ U ⟶ Φ V ⟶ coker (Φ i)` attached to `i : U ⟶ V`. -/
+/-- The sequence `Φ U ⟶ Φ V ⟶ coker (Φ i)` attached to `i : U ⟶ V`. If `Φ i` is a monomorphism, it
+is short exact by `TauCeti.cokernelSequence_shortExact`. -/
 abbrev relativeCokernelSequence {U V : C} (i : U ⟶ V) : ShortComplex A :=
   ShortComplex.cokernelSequence (Φ.map i)
 
-/-- If `Φ i` is a monomorphism, the sequence `0 ⟶ Φ U ⟶ Φ V ⟶ coker (Φ i) ⟶ 0` is short exact. -/
-lemma relativeCokernelSequence_shortExact {U V : C} (i : U ⟶ V) [Mono (Φ.map i)] :
-    (relativeCokernelSequence Φ i).ShortExact where
-  exact := ShortComplex.cokernelSequence_exact _
-  mono_f := inferInstanceAs (Mono (Φ.map i))
-
-/-- If `i` is an isomorphism, the cokernel of `Φ i` is zero. -/
-lemma isZero_relativeCokernel {U V : C} (i : U ⟶ V) [IsIso i] : IsZero (relativeCokernel Φ i) :=
+/-- If `Φ i` is an epimorphism, for instance when `i` is an isomorphism, the cokernel of `Φ i` is
+zero. -/
+lemma isZero_relativeCokernel {U V : C} (i : U ⟶ V) [Epi (Φ.map i)] :
+    IsZero (relativeCokernel Φ i) :=
   isZero_cokernel_of_epi _
 
 section Map
@@ -198,10 +195,10 @@ variable [Mono (Φ.map i)]
 /-- The connecting map `Extⁿ(Φ U, F) ⟶ Extⁿ⁺¹(coker (Φ i), F)` of the long exact sequence of the
 pair. -/
 def δ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) : Ext (Φ.obj U) F n₀ →+ RelativeExt Φ i F n₁ :=
-  (relativeCokernelSequence_shortExact Φ i).extClass.precomp F h
+  (cokernelSequence_shortExact (Φ.map i)).extClass.precomp F h
 
 lemma δ_apply {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : Ext (Φ.obj U) F n₀) :
-    δ Φ F i h x = (relativeCokernelSequence_shortExact Φ i).extClass.comp x h :=
+    δ Φ F i h x = (cokernelSequence_shortExact (Φ.map i)).extClass.comp x h :=
   (rfl)
 
 /-- The connecting map `δ` commutes with composition with `Ext` classes in the second argument. -/
@@ -210,22 +207,22 @@ lemma δ_comp {n₀ n₁ p m₀ m₁ : ℕ} (h : 1 + n₀ = n₁) (x : Ext (Φ.o
     δ Φ G i (show 1 + m₀ = m₁ by lia) (x.comp β h₀) = (δ Φ F i h x).comp β h₁ := by
   rw [δ_apply, δ_apply]
   -- `Φ U` is the first term of the short exact sequence of `i` only up to unfolding
-  exact (Ext.comp_assoc (relativeCokernelSequence_shortExact Φ i).extClass x β h h₀ (by lia)).symm
+  exact (Ext.comp_assoc (cokernelSequence_shortExact (Φ.map i)).extClass x β h h₀ (by lia)).symm
 
 /-- The long exact sequence of the pair is exact at `Extⁿ(Φ V, F)`. -/
 theorem exact_toExt_precomp (n : ℕ) :
     Function.Exact (toExt Φ F i n) ((Ext.mk₀ (Φ.map i)).precomp F (zero_add n)) :=
-  exact_precomp (relativeCokernelSequence_shortExact Φ i) F n
+  exact_precomp (cokernelSequence_shortExact (Φ.map i)) F n
 
 /-- The long exact sequence of the pair is exact at `Extⁿ(Φ U, F)`. -/
 theorem exact_precomp_δ {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     Function.Exact ((Ext.mk₀ (Φ.map i)).precomp F (zero_add n₀)) (δ Φ F i h) :=
-  exact_precomp₁ (relativeCokernelSequence_shortExact Φ i) F n₀ n₁ h
+  exact_precomp₁ (cokernelSequence_shortExact (Φ.map i)) F n₀ n₁ h
 
 /-- The long exact sequence of the pair is exact at `Extⁿ⁺¹(coker (Φ i), F)`. -/
 theorem exact_δ_toExt {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     Function.Exact (δ Φ F i h) (toExt Φ F i n₁) :=
-  exact_precomp₃ (relativeCokernelSequence_shortExact Φ i) F n₀ n₁ h
+  exact_precomp₃ (cokernelSequence_shortExact (Φ.map i)) F n₀ n₁ h
 
 /-- If `Extⁿ(Φ V, F) ⟶ Extⁿ(Φ U, F)` is surjective and `Extⁿ⁺¹(Φ V, F)` vanishes, then so does
 `Extⁿ⁺¹(coker (Φ i), F)`. -/
@@ -244,8 +241,9 @@ theorem subsingleton_of_subsingleton {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
 
 end Exact
 
-/-- The groups `Extⁿ(coker (Φ i), F)` vanish for an isomorphism `i`. -/
-instance subsingleton_of_isIso [IsIso i] (n : ℕ) : Subsingleton (RelativeExt Φ i F n) :=
+/-- The groups `Extⁿ(coker (Φ i), F)` vanish when `Φ i` is an epimorphism, for instance when `i` is
+an isomorphism. -/
+instance subsingleton_of_epi [Epi (Φ.map i)] (n : ℕ) : Subsingleton (RelativeExt Φ i F n) :=
   subsingleton_ext_of_isZero_left (isZero_relativeCokernel Φ i) F n
 
 /-- If `Φ U` is zero, the map `Extⁿ(coker (Φ i), F) ⟶ Extⁿ(Φ V, F)` is bijective. -/
@@ -307,8 +305,6 @@ lemma map_δ [Mono (Φ.map i)] [Mono (Φ.map i')] {n₀ n₁ : ℕ} (h : 1 + n�
     (x : Ext (Φ.obj U) F n₀) :
     map Φ F i i' a b w n₁ (δ Φ F i h x) =
       δ Φ F i' h ((Ext.mk₀ (Φ.map a)).comp x (zero_add n₀)) := by
-  have hS := relativeCokernelSequence_shortExact Φ i
-  have hS' := relativeCokernelSequence_shortExact Φ i'
   let φ : relativeCokernelSequence Φ i' ⟶ relativeCokernelSequence Φ i :=
     { τ₁ := Φ.map a
       τ₂ := Φ.map b
@@ -317,13 +313,8 @@ lemma map_δ [Mono (Φ.map i)] [Mono (Φ.map i')] {n₀ n₁ : ℕ} (h : 1 + n�
         ((congrArg _ w.symm).trans (Functor.map_comp _ i' b))
       comm₂₃ := (cokernel_π_relativeCokernelMap Φ i' i a b w).symm }
   rw [map_apply, δ_apply, δ_apply]
-  -- `Φ U` is the first term of the short exact sequence of `i` only up to unfolding; restate the
-  -- goal with the components of `φ` so that the `Ext` lemmas apply
-  change Ext (relativeCokernelSequence Φ i).X₁ F n₀ at x
-  change (Ext.mk₀ φ.τ₃).comp (hS.extClass.comp x h) (zero_add n₁) =
-    hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp x (zero_add n₀)) h
-  rw [← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia), ← hS'.extClass_naturality hS φ,
-    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
+  exact (cokernelSequence_shortExact (Φ.map i')).mk₀_τ₃_comp_extClass_comp
+    (cokernelSequence_shortExact (Φ.map i)) φ h x
 
 /-- When the square induces an isomorphism of cokernels, the induced map on `Ext` groups is an
 equivalence. -/
@@ -421,8 +412,6 @@ lemma congr_δ (α : Φ ≅ Ψ) [Mono (Φ.map i)] [Mono (Ψ.map i)] {n₀ n₁ :
     (x : Ext (Φ.obj U) F n₀) :
     congr F i α n₁ (δ Φ F i h x) =
       δ Ψ F i h ((Ext.mk₀ (α.inv.app U)).comp x (zero_add n₀)) := by
-  have hS := relativeCokernelSequence_shortExact Φ i
-  have hS' := relativeCokernelSequence_shortExact Ψ i
   let φ : relativeCokernelSequence Ψ i ⟶ relativeCokernelSequence Φ i :=
     { τ₁ := α.inv.app U
       τ₂ := α.inv.app V
@@ -430,28 +419,22 @@ lemma congr_δ (α : Φ ≅ Ψ) [Mono (Φ.map i)] [Mono (Ψ.map i)] {n₀ n₁ :
       comm₁₂ := (α.inv.naturality i).symm
       comm₂₃ := (cokernel_π_relativeCokernelIso_inv α i).symm }
   rw [congr_apply, δ_apply, δ_apply]
-  -- as in `map_δ`, restate the goal with the components of `φ` so that the `Ext` lemmas apply
-  change Ext (relativeCokernelSequence Φ i).X₁ F n₀ at x
-  change (Ext.mk₀ φ.τ₃).comp (hS.extClass.comp x h) (zero_add n₁) =
-    hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp x (zero_add n₀)) h
-  rw [← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia), ← hS'.extClass_naturality hS φ,
-    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
+  exact (cokernelSequence_shortExact (Ψ.map i)).mk₀_τ₃_comp_extClass_comp
+    (cokernelSequence_shortExact (Φ.map i)) φ h x
 
 /-- The equivalence `congr` commutes with the connecting maps `tripleδ` of a triple. -/
 lemma congr_tripleδ (α : Φ ≅ Ψ) {U' : C} (i : U ⟶ U') (j : U' ⟶ V) [Mono (Φ.map j)]
     [Mono (Ψ.map j)] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : RelativeExt Φ i F n₀) :
     congr F j α n₁ (tripleδ Φ F i j h x) = tripleδ Ψ F i j h (congr F i α n₀ x) := by
-  have hS := relativeCokernelTripleSequence_shortExact Φ i j
-  have hS' := relativeCokernelTripleSequence_shortExact Ψ i j
   let φ : relativeCokernelTripleSequence Ψ i j ⟶ relativeCokernelTripleSequence Φ i j :=
     { τ₁ := (relativeCokernelIso α i).inv
       τ₂ := (relativeCokernelIso α (i ≫ j)).inv
       τ₃ := (relativeCokernelIso α j).inv
       comm₁₂ := (cancel_epi (cokernel.π _)).1 (by simp)
       comm₂₃ := (cancel_epi (cokernel.π _)).1 (by simp) }
-  rw [congr_apply, congr_apply, tripleδ_apply, tripleδ_apply,
-    ← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia), ← hS'.extClass_naturality hS φ,
-    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
+  rw [congr_apply, congr_apply, tripleδ_apply, tripleδ_apply]
+  exact (relativeCokernelTripleSequence_shortExact Ψ i j).mk₀_τ₃_comp_extClass_comp
+    (relativeCokernelTripleSequence_shortExact Φ i j) φ h x
 
 end Congr
 

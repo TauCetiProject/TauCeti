@@ -62,6 +62,15 @@ structure FreeSheafSections (Φ : C ⥤ Sheaf J AddCommGrpCat.{w}) where
 
 namespace FreeSheafSections
 
+attribute [simp] equiv_comp
+
+/-- The inverse of the identification with sections is natural in the coefficient sheaf. -/
+@[simp]
+lemma equiv_symm_comp {Φ : C ⥤ Sheaf J AddCommGrpCat.{w}} (e : FreeSheafSections Φ) {U : C}
+    {F G : Sheaf J AddCommGrpCat.{w}} (s : F.obj.obj (op U)) (g : F ⟶ G) :
+    (e.equiv U F).symm s ≫ g = (e.equiv U G).symm (g.hom.app (op U) s) := by
+  rw [AddEquiv.eq_symm_apply, e.equiv_comp, AddEquiv.apply_symm_apply]
+
 noncomputable section
 
 variable [HasSheafify J AddCommGrpCat.{w}] {Φ : C ⥤ Sheaf J AddCommGrpCat.{w}}

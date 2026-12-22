@@ -156,7 +156,7 @@ noncomputable def δ [Mono i] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) : F.H' n�
 
 lemma δ_apply [Mono i] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : F.H' n₀ U) :
     δ F i h x =
-      (relativeCokernelSequence_shortExact (freeYonedaSheafFunctor J) i).extClass.comp
+      (cokernelSequence_shortExact ((freeYonedaSheafFunctor J).map i)).extClass.comp
         (F.H'AddEquivExt n₀ U x) h :=
   RelativeExt.δ_apply (freeYonedaSheafFunctor J) F i h (F.H'AddEquivExt n₀ U x)
 
@@ -256,18 +256,11 @@ lemma freeYonedaSheafSectionsEquiv_addEquiv₀_toH' (x : F.relativeH' i 0) :
   rw [H'AddEquivExt_toH', TauCeti.ext_addEquiv₀_mk₀_comp,
     FreeSheafSections.coe_relativeExtZeroEquiv_apply, freeYonedaSheafSections_equiv]
 
-/-- If the free abelian sheaf on `U` is zero, for instance when the empty sieve covers `U`, the
-map `Hⁿ(V, U; F) ⟶ Hⁿ(V, F)` is bijective. -/
-theorem bijective_toH'_of_isZero (hU : IsZero ((freeYonedaSheafFunctor J).obj U)) (n : ℕ) :
-    Function.Bijective (toH' F i n) :=
-  (F.H'AddEquivExt n V).symm.bijective.comp
-    (RelativeExt.bijective_toExt_of_isZero (freeYonedaSheafFunctor J) F i hU n)
-
 /-- If the free abelian sheaf on `U` is zero, for instance when the empty sieve covers `U`,
 relative cohomology `Hⁿ(V, U; F)` is the cohomology `Hⁿ(V, F)`, through `toH'`. -/
 noncomputable def toH'AddEquiv (hU : IsZero ((freeYonedaSheafFunctor J).obj U)) (n : ℕ) :
     F.relativeH' i n ≃+ F.H' n V :=
-  AddEquiv.ofBijective (toH' F i n) (bijective_toH'_of_isZero F i hU n)
+  (RelativeExt.toExtAddEquiv (freeYonedaSheafFunctor J) F i hU n).trans (F.H'AddEquivExt n V).symm
 
 @[simp]
 lemma toH'AddEquiv_apply (hU : IsZero ((freeYonedaSheafFunctor J).obj U)) {n : ℕ}

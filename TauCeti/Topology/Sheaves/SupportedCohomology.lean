@@ -246,7 +246,7 @@ theorem subsingleton_supportedH_of_le_compl (S : Closeds X) {W : Opens X} (hW : 
     (n : ℕ) : Subsingleton (F.supportedH S W n) :=
   haveI : IsIso (S.complInclusion W) :=
     ⟨homOfLE (le_inf le_rfl hW), Subsingleton.elim _ _, Subsingleton.elim _ _⟩
-  RelativeExt.subsingleton_of_isIso (freeYonedaSheafFunctor _) F _ n
+  RelativeExt.subsingleton_of_epi (freeYonedaSheafFunctor _) F _ n
 
 /-- Cohomology with supports in `S` on an open `W` contained in `S` is cohomology: the map
 `H_Sⁿ(W, F) ⟶ Hⁿ(W, F)` of the support sequence is bijective, since its third term is the

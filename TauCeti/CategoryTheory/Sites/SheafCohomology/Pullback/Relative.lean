@@ -237,8 +237,8 @@ pulled back along `a`. -/
 lemma pullback_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : G.H' n₀ U) :
     pullback pb c G i i' a b w n₁ (δ G i h x) =
       δ (pb.obj G) i' h (H'.pullback pb c G n₀ a x) := by
-  have hS := relativeCokernelSequence_shortExact (freeYonedaSheafFunctor J) i
-  have hS' := relativeCokernelSequence_shortExact (freeYonedaSheafFunctor K) i'
+  have hS := cokernelSequence_shortExact ((freeYonedaSheafFunctor J).map i)
+  have hS' := cokernelSequence_shortExact ((freeYonedaSheafFunctor K).map i')
   let φ := relativeFreeYonedaSequenceToPullback pb c i i' a b w
   -- `δ` and `H'.pullback` are not unfolded by `change`, so they are rewritten by their formulas
   -- as terms; rewriting would retype the class `x` between `H'` and `Ext`.
@@ -253,10 +253,8 @@ lemma pullback_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x 
   -- and `τ₁` of the morphism of short complexes `φ`, and `H'AddEquivExt` is the identity.
   change (Ext.mk₀ φ.τ₃).comp ((hS.extClass.comp x h).mapExactFunctor pb) (zero_add n₁) =
     hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp (x.mapExactFunctor pb) (zero_add n₀)) h
-  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass,
-    ← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia),
-    ← hS'.extClass_naturality (hS.map_of_exact pb) φ,
-    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
+  rw [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass]
+  exact hS'.mk₀_τ₃_comp_extClass_comp (hS.map_of_exact pb) φ h (x.mapExactFunctor pb)
 
 end sequence
 

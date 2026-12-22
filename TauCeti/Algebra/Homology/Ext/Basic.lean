@@ -74,6 +74,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   sequences: when `Ext^{j + 1}(P, S₁.X₂)` and `Ext^{j + 1}(P, S₂.X₂)` vanish, surjectivity on the
   second and bijectivity on the third terms in degree `j` give bijectivity on the first terms in
   degree `j + 1` (`CategoryTheory.ShortComplex.ShortExact.postcomp_mk₀_τ₁_bijective`);
+* the contravariant connecting maps are natural in the short exact sequence
+  (`CategoryTheory.ShortComplex.ShortExact.mk₀_τ₃_comp_extClass_comp`);
 * precomposition with `S.g` is injective on `Extⁿ(-, Y)` when precomposition with `S.f` is onto
   `Extⁿ⁻¹(S.X₁, Y)` (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_g_injective`);
 * extension of morphisms along a short exact sequence `S` whose cokernel `S.X₃` has
@@ -633,6 +635,17 @@ namespace CategoryTheory.ShortComplex.ShortExact
 open CategoryTheory.Abelian
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+
+/-- **Naturality of the contravariant connecting map.** For a morphism `φ : S₁ ⟶ S₂` of short exact
+sequences, the connecting maps `Extⁿ(Sᵢ.X₁, Y) ⟶ Extⁿ⁺¹(Sᵢ.X₃, Y)`, which are precomposition with
+the extension classes, commute with precomposition by `φ.τ₁` and `φ.τ₃`. -/
+lemma mk₀_τ₃_comp_extClass_comp {S₁ S₂ : ShortComplex C} (hS₁ : S₁.ShortExact)
+    (hS₂ : S₂.ShortExact) (φ : S₁ ⟶ S₂) {Y : C} {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
+    (x : Ext.{w} S₂.X₁ Y n₀) :
+    (Ext.mk₀ φ.τ₃).comp (hS₂.extClass.comp x h) (zero_add n₁) =
+      hS₁.extClass.comp ((Ext.mk₀ φ.τ₁).comp x (zero_add n₀)) h := by
+  rw [← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia), ← hS₁.extClass_naturality hS₂ φ,
+    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
 
 /-- A morphism `φ : S₁ ⟶ S₂` of short exact sequences, with `Ext^{j+1}(P, S₁.X₂)` and
 `Ext^{j+1}(P, S₂.X₂)` trivial, induces a bijection `Ext^{j+1}(P, S₁.X₁) → Ext^{j+1}(P, S₂.X₁)`
