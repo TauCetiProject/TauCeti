@@ -56,7 +56,12 @@ private noncomputable def pivotalIsoComp : 𝟭 C ⋙ F ≅ doubleRightDualFunct
 
 private theorem pivotalIsoComp_hom_app (X : C) : F.pivotalIsoComp.hom.app X =
     (pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv := by
-  rw [← pivotalIso_hom_app, ← mapDoubleRightDualNatIso_inv_app]
+  simp only [pivotalIsoComp, Iso.trans_hom, Iso.symm_hom, isoWhiskerLeft_hom, NatTrans.comp_app,
+    leftUnitor_hom_app, rightUnitor_inv_app, whiskerLeft_app, pivotalIso_hom_app,
+    mapDoubleRightDualNatIso_inv_app]
+  -- The two identities are those of `(𝟭 C ⋙ F).obj X`, and the composites are at
+  -- `(doubleRightDualFunctor D).obj (F.obj X)`. These objects are `F.obj X` and its double right
+  -- dual only after unfolding the functors, so `rw` and `simp` do not close the goal.
   exact (Category.id_comp _).trans (Category.id_comp _)
 
 private instance isMonoidal_pivotalIsoComp_hom : NatTrans.IsMonoidal F.pivotalIsoComp.hom := by
@@ -73,14 +78,14 @@ noncomputable def restrictPivotalIso : 𝟭 C ≅ doubleRightDualFunctor C :=
 /-- The image under `F` of the restricted pivotal isomorphism at `X`. -/
 @[simp]
 theorem map_restrictPivotalIso_hom_app (X : C) : F.map (F.restrictPivotalIso.hom.app X) =
-    (pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv :=
-  (F.map_preimage _).trans (F.pivotalIsoComp_hom_app X)
+    (pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv := by
+  rw [restrictPivotalIso, fullyFaithfulCancelRight_hom_app, map_preimage, pivotalIsoComp_hom_app]
 
 /-- The restricted pivotal isomorphism is monoidal. -/
 instance isMonoidal_restrictPivotalIso_hom : NatTrans.IsMonoidal F.restrictPivotalIso.hom := by
   have h : whiskerRight F.restrictPivotalIso.hom F = F.pivotalIsoComp.hom := by
     ext X
-    exact F.map_preimage _
+    rw [whiskerRight_app, map_restrictPivotalIso_hom_app, pivotalIsoComp_hom_app]
   have : NatTrans.IsMonoidal (whiskerRight F.restrictPivotalIso.hom F) :=
     h ▸ F.isMonoidal_pivotalIsoComp_hom
   exact .of_whiskerRight _ F
@@ -99,6 +104,11 @@ instance, because it depends on the functor. -/
 noncomputable def pivotalCategoryOfFullyFaithful : PivotalCategory C where
   pivotalIso := F.restrictPivotalIso
 
+/-- The pivotal isomorphism of the restricted pivotal structure is `F.restrictPivotalIso`. -/
+private theorem pivotalIso_pivotalCategoryOfFullyFaithful :
+    @PivotalCategory.pivotalIso C _ _ _ F.pivotalCategoryOfFullyFaithful = F.restrictPivotalIso :=
+  rfl
+
 /-- The components of the restricted pivotal structure. -/
 @[simp]
 theorem pivotalIsoApp_pivotalCategoryOfFullyFaithful (X : C) :
@@ -107,7 +117,10 @@ theorem pivotalIsoApp_pivotalCategoryOfFullyFaithful (X : C) :
       F.preimageIso (pivotalIsoApp (F.obj X) ≪≫ (F.mapDoubleRightDualIso X).symm) := by
   let := F.pivotalCategoryOfFullyFaithful
   refine Iso.ext (F.map_injective ?_)
-  rw [← pivotalIso_hom_app, preimageIso_hom, map_preimage]
+  rw [← pivotalIso_hom_app, pivotalIso_pivotalCategoryOfFullyFaithful, preimageIso_hom,
+    map_preimage, Iso.trans_hom, Iso.symm_hom]
+  -- `rw` does not apply this lemma: the goal has `X` and `Xᘁᘁ` for `(𝟭 C).obj X` and
+  -- `(doubleRightDualFunctor C).obj X`, which agree only after unfolding the functors.
   exact F.map_restrictPivotalIso_hom_app X
 
 /-- A fully faithful functor is pivotal for the restricted pivotal structure. -/
@@ -117,7 +130,9 @@ theorem isPivotal_pivotalCategoryOfFullyFaithful :
   let := F.pivotalCategoryOfFullyFaithful
   rw [isPivotal_iff_map_pivotalIsoApp_hom_comp_mapDoubleRightDualIso_hom]
   intro X
-  rw [← Iso.eq_comp_inv, ← pivotalIso_hom_app]
+  rw [← Iso.eq_comp_inv, ← pivotalIso_hom_app, pivotalIso_pivotalCategoryOfFullyFaithful]
+  -- `rw` does not apply this lemma: the goal has `X` and `Xᘁᘁ` for `(𝟭 C).obj X` and
+  -- `(doubleRightDualFunctor C).obj X`, which agree only after unfolding the functors.
   exact F.map_restrictPivotalIso_hom_app X
 
 /-- A fully faithful functor `F` is pivotal for a pivotal structure `P` on its source if and only
