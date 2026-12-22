@@ -188,7 +188,7 @@ variable {R Γ₀ m H : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
 
 /-- The restriction of a character `χ` of the torus `m → Rˣ` to the dominant diagonal submonoid
 `v.dominantDiagSubmonoid m` of `GL_m(R)`, along `Matrix.GeneralLinearGroup.diagonal`. -/
-@[expose] noncomputable def dominantDiagChar (χ : (m → Rˣ) →* H) : v.dominantDiagSubmonoid m →* H :=
+noncomputable def dominantDiagChar (χ : (m → Rˣ) →* H) : v.dominantDiagSubmonoid m →* H :=
   χ.comp (v.dominantDiagEntries m)
 
 /-- `v.dominantDiagChar χ` is `χ` applied to the tuple of diagonal entries. -/

@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Topology.Order.OrderClosed
 
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -61,20 +62,13 @@ theorem continuous_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [Semiring
 embedding. -/
 theorem isEmbedding_diagGL {ι k : Type*} [Fintype ι] [DecidableEq ι] [Semiring k]
     [TopologicalSpace k] :
-    IsEmbedding (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) := by
-  -- Reading off the diagonal entries of `g` and of `g⁻¹` recovers the embedding `kˣ → k × kᵐᵒᵖ`
-  -- in every coordinate.
-  let L : GL ι k → ι → k × kᵐᵒᵖ := fun g i ↦
-    ((g : Matrix ι ι k) i i, MulOpposite.op (((g⁻¹ : GL ι k) : Matrix ι ι k) i i))
-  have hL : Continuous L := continuous_pi fun i ↦
-    (Units.continuous_val.matrix_elem i i).prodMk
-      (MulOpposite.continuous_op.comp (Units.continuous_coe_inv.matrix_elem i i))
-  refine .of_comp continuous_diagGL hL ?_
-  have hcomp : L ∘ (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) =
-      Pi.map fun _ ↦ Units.embedProduct k := by
-    ext t i <;> simp [L, ← map_inv]
-  rw [hcomp]
-  exact .piMap fun _ ↦ Units.isEmbedding_embedProduct
+    IsEmbedding (GeneralLinearGroup.diagonal : (ι → kˣ) → GL ι k) :=
+  -- `GeneralLinearGroup.diagonal` is `Units.map (diagonalRingHom ι k)` after the inverse of
+  -- `ContinuousMulEquiv.piUnits`, and `Matrix.diagonal` is an embedding with the continuous left
+  -- inverse `Matrix.diag`.
+  (Function.LeftInverse.isEmbedding (f := Matrix.diag) (g := (diagonalRingHom ι k).toMonoidHom)
+    diag_diagonal continuous_id.matrix_diag continuous_id.matrix_diagonal).units_map.comp
+      ContinuousMulEquiv.piUnits.symm.toHomeomorph.isEmbedding
 
 /-- Over a semiring with closed points, the diagonal embedding of families of units into the
 general linear group is a closed embedding. -/

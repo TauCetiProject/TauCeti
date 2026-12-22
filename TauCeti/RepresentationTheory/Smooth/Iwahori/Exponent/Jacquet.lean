@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.Smooth.Jacquet
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal.UnitProOrder
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
-import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 import TauCeti.Topology.Algebra.Valued.Nonarchimedean
@@ -97,7 +96,7 @@ noncomputable def jacquetFormEquivExponent :
           (GeneralLinearGroup.map (algebraMap _ K))) hI
         ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagSubmonoid (Fin N))
         ((Valued.v (R := K)).valuationSubring.valuation.dominantDiagChar ξ) ℓ} :=
-  exponentEquiv hI.comap_diagGL (Coinvariants.mk _)
+  (exponentEquiv hI.comap_diagGL (Coinvariants.mk _)
     (ρ.iwahoriInvariantsEquivJacquetInvariants hI hϖ hϖ_max)
     (ρ.coe_iwahoriInvariantsEquivJacquetInvariants_apply hI hϖ hϖ_max)
     (fun t v hv ↦ by
@@ -105,11 +104,10 @@ noncomputable def jacquetFormEquivExponent :
         coinvariantsMk_uOperator_iwahoriOne ρ hI ((TauCeti.mem_dominantTorus_iff _ _).1
           (Valuation.dominantDiagEntries_mem_dominantTorus _ t)) hv)
     (by
-      have := (Valued.v (R := K)).mulArchimedean_valueGroup_units_valuationSubring
-      obtain ⟨s, hs, -⟩ := exists_strictMono_iwahoriUOperatorHom_bijective ρ hI hϖ hϖ_max
       rw [Valuation.range_dominantDiagEntries]
-      exact Valuation.closure_dominantTorus_eq_top _ hs)
-    ξ hξ
+      exact Valuation.closure_dominantTorus_eq_top _)
+    ξ hξ).trans
+    (Equiv.subtypeEquivRight fun _ ↦ by rw [Valuation.dominantDiagChar_eq_comp])
 
 /-- `jacquetFormEquivExponent` sends `ℓ_N` to `ℓ_N ∘ pr_𝒩 ∘ e_{I₁}`. -/
 @[simp]

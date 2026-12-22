@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.MonoidLocalization.Away
 public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Basic
 
+import Mathlib.Algebra.Group.Subgroup.Finite
 import TauCeti.RingTheory.Valuation.Integers
 
 /-!
@@ -22,7 +23,8 @@ localization properties of `TauCeti.dominantTorus m v`:
 
 * `Valuation.eventually_pow_mul_mem_dominantTorus`: for every `t : m → Rˣ`, `s ^ k * t` eventually
   lies in `TauCeti.dominantTorus m v`.
-* `Valuation.closure_dominantTorus_eq_top`: the dominant tuples generate `m → Rˣ` as a group.
+* `Valuation.closure_dominantTorus_eq_top`: for any valuation `v`, the dominant tuples generate
+  `m → Rˣ` as a group.
 * `Valuation.dominantTorusAwayMap`: over a commutative ring `R`, the inclusion
   `dominantTorus m v →* (m → Rˣ)` is a localization map away from `s`.
 
@@ -65,19 +67,58 @@ theorem eventually_pow_mul_mem_dominantTorus (v : Valuation R Γ₀) {s : m → 
       at hmul
     exact hmul
 
-/-- If some tuple of units has strictly increasing valuations, then the dominant tuples generate
-the whole diagonal torus `m → Rˣ` as a group. -/
-theorem closure_dominantTorus_eq_top (v : Valuation R Γ₀) {s : m → Rˣ}
-    (hs : StrictMono fun i ↦ v (s i : R)) :
-    Subgroup.closure (dominantTorus m v : Set (m → Rˣ)) = ⊤ := by
-  refine (Subgroup.eq_top_iff' _).2 fun t ↦ ?_
-  obtain ⟨k, hk⟩ := (v.eventually_pow_mul_mem_dominantTorus hs t).exists
-  have hs' : s ∈ dominantTorus m v :=
-    (mem_dominantTorus_iff m v).2 hs.monotone
-  exact (Subgroup.mul_mem_cancel_left _ (Subgroup.subset_closure (pow_mem hs' k))).1
-    (Subgroup.subset_closure hk)
-
 end DominantTorus
+
+section Closure
+
+variable {m : Type*} [Finite m] [PartialOrder m] {R Γ₀ : Type*} [Ring R]
+  [LinearOrderedCommMonoidWithZero Γ₀]
+
+open Classical in
+/-- For any valuation `v` and any finite partially ordered index type `m`, the dominant tuples
+generate the whole diagonal torus `m → Rˣ` as a group. -/
+theorem closure_dominantTorus_eq_top (v : Valuation R Γ₀) :
+    Subgroup.closure (dominantTorus m v : Set (m → Rˣ)) = ⊤ := by
+  refine (Subgroup.eq_top_iff' _).2 fun t ↦ Subgroup.pi_mem_of_mulSingle_mem t fun i ↦ ?_
+  -- `Pi.mulSingle i (t i)` is `a * b⁻¹`, where `a` puts `t i` at the indices `j` with `P j` and
+  -- `b` at those with `P j ∧ j ≠ i`; `P` is the side of `i` on which both are dominant.
+  have hsingle (P Q : m → Prop) (hP : P i) (hQ : ∀ j, Q j ↔ P j ∧ j ≠ i)
+      (ha : (fun j ↦ if P j then t i else 1) ∈ dominantTorus m v)
+      (hb : (fun j ↦ if Q j then t i else 1) ∈ dominantTorus m v) :
+      Pi.mulSingle i (t i) ∈ Subgroup.closure (dominantTorus m v : Set (m → Rˣ)) := by
+    have heq : Pi.mulSingle i (t i) =
+        (fun j ↦ if P j then t i else 1) * (fun j ↦ if Q j then t i else 1)⁻¹ := by
+      funext j
+      by_cases hj : j = i
+      · subst hj
+        have hQj : ¬Q j := fun h ↦ ((hQ j).1 h).2 rfl
+        simp [hP, hQj]
+      · by_cases hPj : P j <;> simp [hj, hPj, hQ]
+    rw [heq]
+    exact mul_mem (Subgroup.subset_closure ha) (inv_mem (Subgroup.subset_closure hb))
+  rcases le_total (v (t i : R)) 1 with h | h
+  · -- Below `i`: an indicator of a lower set, with value of valuation at most `1`, is dominant.
+    have hlower (Q : m → Prop) (hQ : ∀ j j', j ≤ j' → Q j' → Q j) :
+        (fun j ↦ if Q j then t i else 1) ∈ dominantTorus m v :=
+      (mem_dominantTorus_iff m v).2 fun j j' hjj' ↦ by
+        by_cases hj' : Q j'
+        · simp [hj', hQ j j' hjj' hj']
+        · by_cases hj : Q j <;> simp [hj, hj', h]
+    exact hsingle (· ≤ i) (fun j ↦ j ≤ i ∧ j ≠ i) le_rfl (fun _ ↦ Iff.rfl)
+      (hlower _ fun j j' hjj' hj' ↦ hjj'.trans hj') (hlower _ fun j j' hjj' ⟨hj'i, hne⟩ ↦
+        ⟨hjj'.trans hj'i, fun hji ↦ hne (le_antisymm hj'i (hji ▸ hjj'))⟩)
+  · -- Above `i`: an indicator of an upper set, with value of valuation at least `1`, is dominant.
+    have hupper (Q : m → Prop) (hQ : ∀ j j', j ≤ j' → Q j → Q j') :
+        (fun j ↦ if Q j then t i else 1) ∈ dominantTorus m v :=
+      (mem_dominantTorus_iff m v).2 fun j j' hjj' ↦ by
+        by_cases hj : Q j
+        · simp [hj, hQ j j' hjj' hj]
+        · by_cases hj' : Q j' <;> simp [hj, hj', h]
+    exact hsingle (i ≤ ·) (fun j ↦ i ≤ j ∧ j ≠ i) le_rfl (fun _ ↦ Iff.rfl)
+      (hupper _ fun j j' hjj' hj ↦ hj.trans hjj') (hupper _ fun j j' hjj' ⟨hij, hne⟩ ↦
+        ⟨hij.trans hjj', fun hj'i ↦ hne (le_antisymm (hj'i ▸ hjj') hij)⟩)
+
+end Closure
 
 section Localization
 

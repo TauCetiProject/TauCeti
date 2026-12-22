@@ -35,8 +35,7 @@ theorem HasUnitProOrder.comap_diagGL {A ι k : Type*} [Semiring A] [Fintype ι] 
     [Semiring k] [TopologicalSpace k] {H : Subgroup (GL ι k)} [IsTopologicalGroup H]
     [CompactSpace H] [TotallyDisconnectedSpace H] (hH : HasUnitProOrder A H) :
     HasUnitProOrder A (H.comap (GeneralLinearGroup.diagonal (R := k) (n := ι))) :=
-  hH.of_isEmbedding (f := (GeneralLinearGroup.diagonal (R := k) (n := ι)).subgroupComap _) <|
-    .of_comp continuous_diagGL.restrictPreimage continuous_subtypeVal
-      (isEmbedding_diagGL.comp .subtypeVal)
+  hH.of_isEmbedding (f := (GeneralLinearGroup.diagonal (R := k) (n := ι)).subgroupComap _)
+    (isEmbedding_diagGL.restrictPreimage _)
 
 end TauCeti

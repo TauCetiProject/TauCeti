@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.Order
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Data.Nat.Cast.Prime
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
@@ -472,11 +473,8 @@ theorem HasUnitProOrder.of_isEmbedding {A U V : Type*} [Semiring A] [Group U] [T
     [IsTopologicalGroup U] [CompactSpace U] [TotallyDisconnectedSpace U] [Group V]
     [TopologicalSpace V] (hU : HasUnitProOrder A U) {f : V →* U} (hf : Topology.IsEmbedding f) :
     HasUnitProOrder A V :=
-  (hU.subgroup f.range).of_surjective (MonoidHom.ofInjective hf.injective).symm.toMonoidHom
-    (hf.continuous_iff.2 <| continuous_subtypeVal.congr fun x ↦
-      (congrArg Subtype.val ((MonoidHom.ofInjective hf.injective).apply_symm_apply x)).symm.trans
-        (MonoidHom.ofInjective_apply _))
-    (MonoidHom.ofInjective hf.injective).symm.surjective
+  (hU.subgroup f.range).of_equiv
+    (ContinuousMonoidHom.equivRangeOfIsEmbedding ⟨f, hf.continuous⟩ hf).symm
 
 end Subgroups
 
