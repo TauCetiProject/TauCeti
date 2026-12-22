@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.Perfectoid.AMax.Map
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Action
 
+import TauCeti.Algebra.Ring.Action.End
 import TauCeti.RingTheory.Perfectoid.ACris.Basic
 
 /-!
@@ -102,15 +103,10 @@ namespace AMax
 noncomputable def mapMonoidHom : G →* (AMax p ε →+* AMax p ε) where
   toFun g := map (MulSemiringAction.toRingHom G (WittVector p S) g) (by simpa using hG g)
   map_one' := by
-    have h₁ : MulSemiringAction.toRingHom G (WittVector p S) 1 = RingHom.id _ :=
-      RingHom.ext (one_smul G)
-    simp only [h₁]
+    simp only [MulSemiringAction.toRingHom_one]
     exact map_id _
   map_mul' g h := by
-    have hgh : MulSemiringAction.toRingHom G (WittVector p S) (g * h) =
-        (MulSemiringAction.toRingHom G _ g).comp (MulSemiringAction.toRingHom G _ h) :=
-      RingHom.ext (mul_smul g h)
-    simp only [hgh]
+    simp only [MulSemiringAction.toRingHom_mul]
     exact map_comp _ (by simpa using hG h) _ (by simpa using hG g)
 
 theorem mapMonoidHom_apply (g : G) :
@@ -175,15 +171,10 @@ namespace BMaxPlus
 noncomputable def mapMonoidHom : G →* (BMaxPlus p ε →+* BMaxPlus p ε) where
   toFun g := map (MulSemiringAction.toRingHom G (WittVector p S) g) (by simpa using hG g)
   map_one' := by
-    have h₁ : MulSemiringAction.toRingHom G (WittVector p S) 1 = RingHom.id _ :=
-      RingHom.ext (one_smul G)
-    simp only [h₁]
+    simp only [MulSemiringAction.toRingHom_one]
     exact map_id _
   map_mul' g h := by
-    have hgh : MulSemiringAction.toRingHom G (WittVector p S) (g * h) =
-        (MulSemiringAction.toRingHom G _ g).comp (MulSemiringAction.toRingHom G _ h) :=
-      RingHom.ext (mul_smul g h)
-    simp only [hgh]
+    simp only [MulSemiringAction.toRingHom_mul]
     exact map_comp _ (by simpa using hG h) _ (by simpa using hG g)
 
 theorem mapMonoidHom_apply (g : G) :
