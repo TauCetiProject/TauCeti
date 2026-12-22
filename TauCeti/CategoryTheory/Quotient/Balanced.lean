@@ -18,6 +18,10 @@ descended braiding: its components are the classes of the original components. I
 ribbon, then so is the quotient, for the descended duals. This applies to quotients by tensor
 ideals, in particular to the quotient of a ribbon category by its negligible morphisms.
 
+The construction follows the one for pivotal structures in
+`TauCeti.CategoryTheory.Quotient.Pivotal`, namely `CategoryTheory.Quotient.instPivotalCategory` and
+`CategoryTheory.Quotient.isPivotal_lift`.
+
 ## Main definitions
 
 * `CategoryTheory.Quotient.instBalancedCategory`: the balanced structure of the quotient.
@@ -25,7 +29,8 @@ ideals, in particular to the quotient of a ribbon category by its negligible mor
 ## Main results
 
 * `CategoryTheory.Quotient.isBalanced_functor` and `CategoryTheory.Quotient.isBalanced_lift`: the
-  quotient functor is balanced, and balanced functors factor as balanced functors.
+  quotient functor is balanced, and a balanced functor that identifies related morphisms factors
+  through the quotient as a balanced functor.
 * `CategoryTheory.Quotient.instRibbonCategory`: the quotient of a ribbon category is ribbon.
 
 ## References
@@ -47,14 +52,10 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {r : HomRel C} [r.Is
 /-- A balanced structure descends through any monoidal relation: the components of the twist are the
 classes of the original components. -/
 noncomputable instance instBalancedCategory : BalancedCategory (Quotient r) where
-  twist := NatIso.ofComponents
-    (fun X => (functor r).mapIso (BalancedCategory.twist.app X.as)) (by
-      intro X Y f
-      obtain ⟨f, rfl⟩ := (functor r).map_surjective f
-      exact congrArg (functor r).map (BalancedCategory.twist.hom.naturality f))
+  twist := natIsoLift r (Functor.isoWhiskerRight (BalancedCategory.twist (C := C)) (functor r))
   twist_tensor X Y :=
-    congrArg (functor r).map ((BalancedCategory.twist_tensor X.as Y.as).trans
-      (congrArg (· ≫ (β_ X.as Y.as).hom ≫ (β_ Y.as X.as).hom) (tensorHom_def _ _)))
+    (congrArg (functor r).map (BalancedCategory.twist_tensor X.as Y.as)).trans
+      (congrArg (· ≫ (β_ X Y).hom ≫ (β_ Y X).hom) (map_tensorHom_map (r := r) _ _).symm)
 
 /-- Each component of the descended twist is the class of the original component. -/
 theorem twist_hom_app (X : Quotient r) :
