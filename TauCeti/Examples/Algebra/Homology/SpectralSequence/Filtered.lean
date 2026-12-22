@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.PairDifferential
+public import TauCeti.Order.TwoStepFiltration
 import Mathlib.Algebra.Homology.SingleHomology
 
 /-!
@@ -20,7 +21,7 @@ map. This file computes it on three filtrations, which test its indexing and the
 convergence theorems.
 
 * **The two-step filtration** `0 ⊆ A ⊆ K` of a subcomplex `A`
-  (`TauCeti.Examples.FilteredComplex.twoStepFiltration`), with `F_p = 0` for `p < 0`, `F_0 = A`
+  (`TauCeti.twoStepFiltration`), with `F_p = 0` for `p < 0`, `F_0 = A`
   and `F_p = K` for `p > 0`. Its first page is concentrated in the columns `p = 0` and `p = 1`,
   with `E¹_{0,q} = H_q(A)` and `E¹_{1,q} = H_{q+1}(K/A)`
   (`TauCeti.Examples.FilteredComplex.twoStepFirstPageXZeroIso`,
@@ -68,32 +69,6 @@ variable {C : Type*} [Category* C] [Abelian C] {K : CochainComplex C ℤ}
 section TwoStep
 
 variable (A : Subobject K)
-
-/-- The **two-step filtration** `0 ⊆ A ⊆ K` of a subcomplex `A`: `F_p = 0` for `p < 0`, `F_0 = A`
-and `F_p = K` for `p > 0`. -/
-def twoStepFiltration (p : ℤ) : Subobject K :=
-  if p < 0 then ⊥ else if p = 0 then A else ⊤
-
-@[simp]
-lemma twoStepFiltration_of_neg {p : ℤ} (hp : p < 0) : twoStepFiltration A p = ⊥ := by
-  simp [twoStepFiltration, hp]
-
-@[simp]
-lemma twoStepFiltration_zero : twoStepFiltration A 0 = A := by
-  simp [twoStepFiltration]
-
-@[simp]
-lemma twoStepFiltration_of_pos {p : ℤ} (hp : 0 < p) : twoStepFiltration A p = ⊤ := by
-  simp [twoStepFiltration, hp.not_gt, hp.ne']
-
-lemma monotone_twoStepFiltration : Monotone (twoStepFiltration A) := by
-  intro p p' h
-  rcases lt_trichotomy p 0 with hp | rfl | hp
-  · simp [hp]
-  · rcases h.lt_or_eq with h | rfl
-    · simp [h]
-    · exact le_rfl
-  · simp [hp, lt_of_lt_of_le hp h]
 
 /-- The homological spectral sequence of the two-step filtration `0 ⊆ A ⊆ K`. -/
 -- The monotonicity proof is eta-expanded, so that the stages of the first page, which apply it to

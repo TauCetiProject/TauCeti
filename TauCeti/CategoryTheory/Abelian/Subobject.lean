@@ -49,15 +49,17 @@ open CategoryTheory Limits
 
 universe v u
 
+/-- For an exact short complex `S` whose first map is a monomorphism, in a preadditive balanced
+category, the subobject of `S.X₂` represented by `S.f` is the kernel of `S.g`. -/
+lemma CategoryTheory.ShortComplex.Exact.mk_f_eq_kernelSubobject {C : Type u} [Category.{v} C]
+    [Preadditive C] [Balanced C] {S : ShortComplex C} (hS : S.Exact) [Mono S.f] [HasKernel S.g] :
+    Subobject.mk S.f = kernelSubobject S.g :=
+  le_antisymm (Subobject.mk_le_mk_of_comm (kernel.lift S.g S.f S.zero) (by simp))
+    (Subobject.mk_le_mk_of_comm (hS.lift (kernel.ι S.g) (by simp)) (by simp))
+
 variable {C : Type u} [Category.{v} C] [Abelian C] {X Y : C}
 
 namespace CategoryTheory.ShortComplex
-
-/-- For an exact short complex `S` whose first map is a monomorphism, the subobject of `S.X₂`
-represented by `S.f` is the kernel of `S.g`. -/
-lemma Exact.mk_f_eq_kernelSubobject {S : ShortComplex C} (hS : S.Exact) [Mono S.f] :
-    Subobject.mk S.f = kernelSubobject S.g :=
-  (imageSubobject_mono _).symm.trans (S.exact_iff_image_eq_kernel.1 hS)
 
 /-- For an exact short complex `S` and an isomorphism `φ : A ≅ S.X₂`, the image of
 `S.f ≫ φ.inv` is the kernel of `φ.hom ≫ S.g`: exactness of `S` at `S.X₂`, transported to `A`. -/

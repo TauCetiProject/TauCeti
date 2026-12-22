@@ -20,9 +20,9 @@ import TauCeti.Algebra.Module.Torsion.Basic
   zero-charge subcategory is everything (`zeroCharge_zero`), and every nonzero object is semistable
   of slope `+∞` (`isSemistable_zero`).
 * On finitely generated modules over a Noetherian ring `R`, in any universe in which `R` is small,
-  in particular on finite-dimensional vector spaces, no weak stability function has charge `dim`
-  (`not_exists_centralCharge_eq_finrank`). This includes the zero ring, over which every module is
-  zero but has `Module.finrank` equal to `1`.
+  in particular on finite-dimensional vector spaces, no weak stability function has the charge
+  `Z([V]) = (Module.finrank R V : ℂ)` (`not_exists_centralCharge_eq_finrank`). This includes the
+  zero ring, over which every module is zero but has `Module.finrank` equal to `1`.
 * On finitely generated `k[x]`-modules, `Z = i·rank` is a weak stability function (`rank`) whose
   zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`).
 * With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`xSequence`) has slopes
@@ -72,16 +72,16 @@ theorem isSemistable_zero {X : C} (hX : ¬ IsZero X) :
 
 end Zero
 
-/-! ### `Z = dim` on finitely generated modules -/
+/-! ### `Z = Module.finrank R` on finitely generated modules -/
 
 section Ring
 
 variable (R : Type u) [Ring R] [IsNoetherianRing R] [Small.{v} R]
 
-/-- **`Z = dim` is not a weak stability function** on finitely generated modules over a Noetherian
-ring `R`, in any universe `v` in which `R` is small, in particular on finite-dimensional vector
-spaces. This includes the zero ring, over which every module is zero but has `Module.finrank`
-equal to `1` (`Module.finrank_subsingleton`). -/
+/-- **The charge `Z([V]) = (Module.finrank R V : ℂ)` is not a weak stability function** on finitely
+generated modules `V` over a Noetherian ring `R`, in any universe `v` in which `R` is small, in
+particular on finite-dimensional vector spaces. This includes the zero ring, over which every module
+is zero but has `Module.finrank` equal to `1` (`Module.finrank_subsingleton`). -/
 theorem not_exists_centralCharge_eq_finrank :
     ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{v} R),
       ∀ V : FGModuleCat.{v} R, W.centralCharge (AbelianK0.of V) = Module.finrank R V := by

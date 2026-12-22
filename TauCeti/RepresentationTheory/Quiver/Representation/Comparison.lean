@@ -62,17 +62,22 @@ whole span. The technical vocabulary is available as `TauCeti.IsProjectiveCover`
 `TauCeti.IsEssentialEpi` and `TauCeti.IsEssentialMono` categorically; the two downstream modules
 apply the categorical notions directly to these comparison morphisms.
 
-The field lives in the universe `max v w x` here, for an independent universe `x`, where the three
-files building `Sᵢ`, `Pᵢ` and `Iᵢ` take it in any universe `u`. The reason is that the vertex spaces
-of `Pᵢ` and `Iᵢ` are built on `Quiver.Path i j`, so for `k : Type u` they live in `max u v w`,
-whereas `Sᵢ` is built on the field itself and lives in `u`. The three objects therefore lie in a
-common category `TauCeti.QuiverRep k Q` exactly when `v, w ≤ u`, which Lean has no way to
-hypothesize; the universes `max v w x` are the ones with that property. So the field is in any
-universe when the vertices and the arrows are in `Type`. What these declarations do not cover is a
-field in a universe that is not above those of the vertices and the arrows; reaching that would mean
-rebuilding `Sᵢ` on a `ULift` of the field, re-indexing every existing statement about it. `Sᵢ`, `Pᵢ`
-and `Iᵢ` themselves are constructed with no relation between the universes, and only the statements
-*comparing* them are restricted here.
+The universe of the field is restricted here, where the three files building `Sᵢ`, `Pᵢ` and `Iᵢ`
+take it in any universe `u`. The reason is that the vertex spaces of `Pᵢ` and `Iᵢ` are built on
+`Quiver.Path i j`, so for `k : Type u` they live in `max u v w`, whereas `Sᵢ` is built on the field
+itself and lives in `u`. The three objects therefore lie in a common category
+`TauCeti.QuiverRep k Q` exactly when `v, w ≤ u`, which Lean has no way to hypothesize. For `Pᵢ ↠ Sᵢ`
+the field is in `max v w x`, for an independent universe `x`: these are the universes with that
+property, and any universe when the vertices and the arrows are in `Type`. For `Sᵢ ↪ Iᵢ` it is in
+`max v w`. What these declarations do not cover is a field in a universe that is not above those of
+the vertices and the arrows; reaching that would mean rebuilding `Sᵢ` on a `ULift` of the field,
+re-indexing every existing statement about it. `Sᵢ`, `Pᵢ` and `Iᵢ` themselves are constructed with
+no relation between the universes, and only the statements *comparing* them are restricted here.
+
+Lean finds `x` when the vertices and the arrows are in `Type`. Otherwise it may not be determined by
+the universe of the field, and has to be given: for `k : Type 1`, `Q : Type 1` and arrows in `Type`,
+write `indecProjRepToSimpleRep.{1, 0, 0} k i`, the universes being those of the vertices, of the
+arrows and `x`.
 
 A vertex `i : Q` is used below as an object of the free category `CategoryTheory.Paths Q`, which is
 `Q` itself only by unfolding a semireducible definition; the `(Paths.of Q).obj` annotations record
@@ -94,9 +99,11 @@ open CategoryTheory CategoryTheory.Limits
 -- by name, unknown ones last, and finds `?x` in `max v w ?x =?= max v w x` only if `x` is last too.
 universe v w x
 
-variable (k : Type (max v w x)) {Q : Type v} [Field k] [Quiver.{w} Q]
-
 /-! ### The surjection from a vertex projective onto its vertex simple -/
+
+section Projective
+
+variable (k : Type (max v w x)) {Q : Type v} [Field k] [Quiver.{w} Q]
 
 /-- **The canonical surjection `Pᵢ ↠ Sᵢ`**: under the universal property of `Pᵢ` it is the
 generator of the line `(Sᵢ)ᵢ`. It sends the basis vector of the trivial path to that generator and
@@ -205,7 +212,13 @@ theorem exists_eq_smul_indecProjRepToSimpleRep {i : Q} (f : indecProjRep k Q i �
   refine ⟨c, (indecProjRepHomEquiv i (simpleRep k Q i)).injective ?_⟩
   rw [map_smul, indecProjRepHomEquiv_indecProjRepToSimpleRep, hc]
 
+end Projective
+
 /-! ### The embedding of a vertex simple into its vertex injective -/
+
+section Injective
+
+variable (k : Type (max v w)) {Q : Type v} [Field k] [Quiver.{w} Q]
 
 /-- **The canonical embedding `Sᵢ ↪ Iᵢ`**: under the universal property of `Iᵢ` it is the linear
 functional identifying the line `(Sᵢ)ᵢ` with the base field. -/
@@ -279,5 +292,7 @@ theorem exists_eq_smul_simpleRepToIndecInjRep {i : Q} (f : simpleRep k Q i ⟶ i
   simp only [Paths.of_obj, map_smul, smul_eq_mul, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
     mul_eq_mul_left_iff]
   exact Or.inl (by erw [simpleRepSelfEquiv_apply_generator, mul_one])
+
+end Injective
 
 end TauCeti

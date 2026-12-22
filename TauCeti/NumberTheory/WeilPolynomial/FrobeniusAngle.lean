@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import TauCeti.Algebra.Polynomial.LinearFactor.Basic
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -113,9 +112,13 @@ theorem frobeniusAngles_X_sq_sub_C_two_mul_X_add_C_two :
     frobeniusAngles (X ^ 2 - C 2 * X + C 2) = {1 / 4} := by
   have hfac : (X ^ 2 - C 2 * X + C 2 : ℤ[X]).map (algebraMap ℤ ℂ) =
       (X - C (1 + I)) * (X - C (1 - I)) := by
-    have h1 : (1 + I) + (1 - I) = 2 := by ring
-    have h2 : (1 + I) * (1 - I) = 2 := by linear_combination -I_sq
-    rw [X_sub_C_mul_X_sub_C, h1, h2]
+    have h1 : (X - C (1 + I)) * (X - C (1 - I)) =
+        X ^ 2 - C ((1 + I) + (1 - I)) * X + C ((1 + I) * (1 - I)) := by
+      simp only [C_add, C_mul]
+      ring
+    have h2 : (1 + I) + (1 - I) = 2 := by ring
+    have h3 : (1 + I) * (1 - I) = 2 := by linear_combination -I_sq
+    rw [h1, h2, h3]
     simp [map_ofNat]
   have hπ : Real.pi / 4 / Real.pi = 1 / 4 := by field_simp
   rw [frobeniusAngles_def, aroots_def, hfac,

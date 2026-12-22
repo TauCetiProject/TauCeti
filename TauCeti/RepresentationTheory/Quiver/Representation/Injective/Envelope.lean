@@ -47,9 +47,9 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe v w x
+universe v w
 
-variable (k : Type (max v w x)) {Q : Type v} [Field k] [Quiver.{w} Q]
+variable (k : Type (max v w)) {Q : Type v} [Field k] [Quiver.{w} Q]
 
 /-- With no nontrivial path `i → i`, the value of the vertex injective at `i` is the line spanned
 by the image of the generator of the vertex simple. -/

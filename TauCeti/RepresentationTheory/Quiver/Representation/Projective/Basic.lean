@@ -34,7 +34,9 @@ identification of representations with left modules over the path algebra it is 
   isomorphism `(Pᵢ ⟶ M) ≃ₗ[k] Mᵢ` sending a morphism to the image of the trivial path. This is the
   universal property from which everything else here follows.
 * `TauCeti.projective_indecProjRep`: `Pᵢ` is a projective object of `TauCeti.QuiverRep k Q`.
-* `TauCeti.indecProjRep_map_injective`: every path acts injectively on `Pᵢ`.
+* `TauCeti.indecProjRep_map_injective`: every path acts injectively on `Pᵢ`. So a
+  subrepresentation of `Pᵢ` has dimension at the start of a path at most its dimension at the end,
+  if the latter is finite (`TauCeti.dimVector_le_dimVector_of_mono_indecProjRep`).
 * `TauCeti.finrank_indecProjRep_obj`: the dimension of `Pᵢ` at `j` is the number of paths `i → j`,
   and `TauCeti.not_isZero_indecProjRep`: `Pᵢ` is nonzero.
 * `TauCeti.finrank_hom_indecProjRep_indecProjRep`: `dim Hom(Pᵢ, Pⱼ)` is the number of paths
@@ -183,6 +185,20 @@ theorem indecProjRep_map_injective (i : Q) {a b : Q} (p : Quiver.Path a b) :
     Function.Injective ((indecProjRep k Q i).map p).hom := by
   rw [indecProjRep_map]
   exact Finsupp.mapDomain_injective p.comp_injective_left
+
+/-- **Dimensions grow along paths in a subrepresentation of `Pᵢ`**: every path `p : a → b` acts
+injectively on `Pᵢ`, hence on a subrepresentation `Y`, so `Y` has dimension at `a` at most its
+dimension at `b`, if the latter is finite. -/
+theorem dimVector_le_dimVector_of_mono_indecProjRep {i a b : Q} (p : Quiver.Path a b)
+    {Y : QuiverRep.{u, v, w, max u v w} k Q} (f : Y ⟶ indecProjRep k Q i) [Mono f]
+    [FiniteDimensional k (Y.obj ((Paths.of Q).obj b))] : dimVector Y a ≤ dimVector Y b := by
+  have : Mono ((indecProjRep k Q i).map p) :=
+    (ModuleCat.mono_iff_injective _).2 (indecProjRep_map_injective i p)
+  -- `p` acting on `Y` followed by `f` at `b` is `f` at `a` followed by `p` acting on `Pᵢ`, a
+  -- monomorphism, so `p` acts on `Y` by a monomorphism
+  have hY := (ModuleCat.mono_iff_injective _).1 (mono_of_mono_fac (f.naturality p))
+  rw [dimVector_apply, dimVector_apply]
+  exact LinearMap.finrank_le_finrank_of_injective hY
 
 instance finiteDimensional_indecProjRep_obj (i j : Q) [Finite (Quiver.Path i j)] :
     FiniteDimensional k ((indecProjRep k Q i).obj j) :=

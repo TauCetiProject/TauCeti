@@ -38,7 +38,7 @@ Algebras*, Vol. 1, Chapter III, Section 2.
 
 ## Implementation notes
 
-The projective classification uses the coefficient universe `max v w x` of the existing
+The projective classification uses the coefficient universe `max v w` of the existing
 vertex-projective cover API: in that universe `Pᵢ` and `Sᵢ` belong to the same representation
 category. The simple-quotient theorem does not need this restriction.
 -/
@@ -50,7 +50,7 @@ namespace TauCeti
 open CategoryTheory CategoryTheory.Limits
 open scoped ModuleCat
 
-universe u v w x
+universe u v w
 
 section SimpleQuotient
 
@@ -80,7 +80,7 @@ theorem exists_epi_simpleRep_of_isFinDim (hQ : Quiver.IsAcyclic Q)
 
 end SimpleQuotient
 
-variable {k : Type (max v w x)} {Q : Type v} [Field k] [Quiver.{w} Q] [Finite Q]
+variable {k : Type (max v w)} {Q : Type v} [Field k] [Quiver.{w} Q] [Finite Q]
 
 /-- Every pointwise finite-dimensional indecomposable projective representation of a
 finite-vertex acyclic quiver is the vertex projective at a unique vertex. -/

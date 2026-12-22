@@ -86,11 +86,10 @@ theorem cartanMatrixA2_apply (i j : Fin 2) :
     cartanMatrixA2 i j = !![1, 0; 1, 1] i j := by
   rw [cartanMatrixA2]
 
-/-- An entry of the projective dimension matrix is the corresponding Cartan matrix entry. The
-dimension of `Pⱼ` at the vertex `i` is written as the number of paths from `j` to `i`, the form to
-which `simp` brings it by `TauCeti.finrank_indecProjRep_obj`. -/
+/-- The number of paths from the vertex `j` to the vertex `i` is the entry of the Cartan matrix at
+`(i, j)`. This number is the dimension of `Pⱼ` at `i` (`TauCeti.finrank_indecProjRep_obj`). -/
 @[simp]
-theorem projectiveDimensionMatrix_apply (i j : Fin 2) :
+theorem card_path_eq_cartanMatrixA2 (i j : Fin 2) :
     (Fintype.card (Path (![src, tgt] j : Kronecker A) (![src, tgt] i)) : ℤ) =
       cartanMatrixA2 i j := by
   rw [← Nat.card_eq_fintype_card]
@@ -119,7 +118,7 @@ theorem submatrix_cartanMatrix_vertexProjective_eq_cartanMatrixA2 (k : Type v) [
       ![src, tgt] ![src, tgt] = cartanMatrixA2 := by
   ext i j
   rw [Matrix.submatrix_apply, PathAlgebra.cartanMatrix_vertexProjective_apply,
-    Nat.card_eq_fintype_card, projectiveDimensionMatrix_apply]
+    Nat.card_eq_fintype_card, card_path_eq_cartanMatrixA2]
 
 /-- The Cartan map of `1 ⟶ 2` sends the class of the source projective `P₁` to `[S₁] + [S₂]`. -/
 theorem cartanMap_vertexProjective_src (k : Type v) [Field k] :

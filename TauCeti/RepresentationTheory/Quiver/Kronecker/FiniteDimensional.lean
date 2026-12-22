@@ -20,11 +20,15 @@ arrows from the one to the other. This file names the full subcategory of its fi
 representations over a field `k`, and in it the simple representations `S₁` and `S₂` at the source
 and the target and, for finitely many arrows, the indecomposable projective representation `P₁` at
 the source with its projection to `S₁`. For `n` arrows these have dimension vectors `(1, 0)`,
-`(0, 1)` and `(1, n)`. `simp` evaluates their dimension at each vertex, by
-`TauCeti.finrank_simpleRep_obj_self`, `TauCeti.finrank_simpleRep_obj_of_ne` and
-`TauCeti.finrank_indecProjRep_obj`. If there is an arrow, a subrepresentation of `P₁` has dimension
-at the source at most its dimension at the target, as an arrow acts injectively on `P₁`. `P₁` is
-indecomposable in this subcategory, as it is among all representations.
+`(0, 1)` and `(1, n)`. `simp` evaluates the dimensions of `S₁` and `S₂`
+(`TauCeti.finrank_simpleRep_obj_self`, `TauCeti.finrank_simpleRep_obj_of_ne`), and the dimension of
+`P₁` at the source. The dimension of `P₁` at the target it reduces to the number of paths from the
+source to the target (`TauCeti.finrank_indecProjRep_obj`), which
+`Nat.card_congr Quiver.Kronecker.pathEquivArrow` turns into `Nat.card A`.
+
+If there is an arrow, a subrepresentation of `P₁` has dimension at the source at most its dimension
+at the target, as an arrow acts injectively on `P₁`. `P₁` is indecomposable in this subcategory, as
+it is among all representations.
 
 For one arrow, that is for the quiver `1 → 2`, the inclusion `S₂ → P₁` and the short exact sequence
 `0 → S₂ → P₁ → S₁ → 0` are in `TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation`.
@@ -47,14 +51,17 @@ For one arrow, that is for the quiver `1 → 2`, the inclusion `S₂ → P₁` a
 
 ## Implementation notes
 
-`simpleSrc`, `simpleTgt` and `projSrc` carry `@[expose]`: the *statements* of
-`projSrcToSimpleSrc_hom` here and of `simpleTgtToProjSrc_hom` for one arrow compare morphisms whose
-hom-types agree only once these bodies reduce.
+The bodies of `simpleSrc`, `simpleTgt` and `projSrc` are not exposed. Their underlying
+representations are given by `simpleSrc_obj`, `simpleTgt_obj` and `projSrc_obj`, and a morphism
+between them is described after transport along these equalities, as in `projSrcToSimpleSrc_hom`.
 
-The arrow type `A` is in any universe `w`, and the field in `max w x` for an independent `x`, so in
-any universe above `w`. This is the restriction of
+`FinDimRep k A`, `S₁` and `S₂` are defined for a field `k : Type u` and arrows `A : Type w` in any
+two universes. For `P₁` the field is in `max w x`, for an independent universe `x`, so in any
+universe above `w`. This is the restriction of
 `TauCeti.RepresentationTheory.Quiver.Representation.Comparison`: the vertex spaces of `P₁` are built
-on paths and those of `S₁` on the field.
+on paths and those of `S₁` on the field. Lean finds `x` when `A : Type`. For arrows in a higher
+universe it has to be given: for `k : Type 1` and `A : Type 1`, write `projSrc.{1, 0} k A`, the
+universes being that of the arrows and `x`.
 -/
 
 public section
@@ -65,22 +72,24 @@ open CategoryTheory Limits
 
 namespace TauCeti.Quiver.Kronecker
 
-universe w x
+section Simple
 
-variable (k : Type (max w x)) [Field k] (A : Type w)
+universe u w
+
+variable (k : Type u) [Field k] (A : Type w)
 
 /-- The finite-dimensional representations of the generalized Kronecker quiver with arrow type `A`,
 which for `[Unique A]` is the quiver `1 → 2`. -/
-abbrev FinDimRep : Type (max w x + 1) :=
-  ObjectProperty.FullSubcategory (IsFinDim.{max w x, 0, w, max w x} k (Quiver.Kronecker A))
+abbrev FinDimRep : Type (max (u + 1) w) :=
+  ObjectProperty.FullSubcategory (IsFinDim.{u, 0, w, u} k (Quiver.Kronecker A))
 
 /-- The simple representation `S₁` at the source. -/
-@[expose] def simpleSrc : FinDimRep k A where
+def simpleSrc : FinDimRep k A where
   obj := simpleRep k (Quiver.Kronecker A) src
   property := isFinDim_iff.mpr (finiteDimensional_simpleRep_obj src)
 
 /-- The simple representation `S₂` at the target. -/
-@[expose] def simpleTgt : FinDimRep k A where
+def simpleTgt : FinDimRep k A where
   obj := simpleRep k (Quiver.Kronecker A) tgt
   property := isFinDim_iff.mpr (finiteDimensional_simpleRep_obj tgt)
 
@@ -106,14 +115,18 @@ instance : Simple (simpleTgt k A) :=
     infer_instance
   Functor.simple_of_simple_obj (ObjectProperty.ι _) _
 
+end Simple
+
 section Projective
 
-variable (k A) [Finite A]
+universe w x
+
+variable (k : Type (max w x)) [Field k] (A : Type w) [Finite A]
 
 /-- The indecomposable projective representation `P₁` at the source, for finitely many arrows. It is
 projective in `FinDimRep k A` (an instance) and indecomposable
 (`TauCeti.Quiver.Kronecker.indecomposable_projSrc`). -/
-@[expose] def projSrc : FinDimRep k A where
+def projSrc : FinDimRep k A where
   obj := indecProjRep k (Quiver.Kronecker A) src
   property := isFinDim_iff.mpr fun v ↦ by cases v <;> infer_instance
 
@@ -131,7 +144,9 @@ instance : Projective (projSrc k A) :=
     infer_instance)
 
 /-- **`P₁` is indecomposable** in `FinDimRep k A`. Among all representations this is
-`TauCeti.indecomposable_indecProjRep_of_isAcyclic`. -/
+`TauCeti.indecomposable_indecProjRep_of_isAcyclic`. The proof is that of the forward direction of
+`TauCeti.FGModuleCat.indecomposable_obj_iff`, for representations in place of modules: the inclusion
+of the subcategory is additive and fully faithful, so it reflects indecomposability. -/
 theorem indecomposable_projSrc : Indecomposable (projSrc k A) := by
   have := preservesBinaryBiproducts_of_preservesBiproducts
     (ObjectProperty.ι (IsFinDim.{max w x, 0, w, max w x} k (Quiver.Kronecker A)))
@@ -145,37 +160,31 @@ theorem not_isZero_projSrc : ¬ IsZero (projSrc k A) :=
   indecomposable_projSrc.1
 
 /-- If there is an arrow, a subrepresentation of `P₁` has dimension at the source at most its
-dimension at the target. -/
+dimension at the target. For any quiver this is
+`TauCeti.dimVector_le_dimVector_of_mono_indecProjRep`. -/
 theorem dimVector_src_le_tgt_of_mono_projSrc [Nonempty A] {Y : FinDimRep k A} (i : Y ⟶ projSrc k A)
     [Mono i] : dimVector Y.obj src ≤ dimVector Y.obj tgt := by
   obtain ⟨a⟩ := ‹Nonempty A›
   have : Mono i.hom := by simpa using (ObjectProperty.ι _).map_mono i
-  have : Mono ((projSrc k A).obj.map (arrowPath a)) :=
-    (ModuleCat.mono_iff_injective _).2 (by
-      rw [projSrc_obj]
-      exact indecProjRep_map_injective src (arrowPath a))
-  -- the arrow `a` of `Y` followed by `i` at the target is `i` at the source followed by the arrow
-  -- `a` of `P₁`, a monomorphism, so the arrow `a` of `Y` is one too
-  have hY := (ModuleCat.mono_iff_injective _).1
-    (mono_of_mono_fac (i.hom.naturality (arrowPath a)))
   have : FiniteDimensional k (Y.obj.obj ((Paths.of _).obj tgt)) := isFinDim_iff.mp Y.property _
-  rw [dimVector_apply, dimVector_apply]
-  exact LinearMap.finrank_le_finrank_of_injective hY
+  exact dimVector_le_dimVector_of_mono_indecProjRep (arrowPath a) (i.hom ≫ eqToHom projSrc_obj)
 
 variable (k A) in
 /-- The projection `P₁ → S₁`. -/
 def projSrcToSimpleSrc : projSrc k A ⟶ simpleSrc k A where
-  hom := indecProjRepToSimpleRep k src
+  hom := eqToHom projSrc_obj ≫ indecProjRepToSimpleRep k src ≫ eqToHom simpleSrc_obj.symm
 
-/-- The projection `P₁ → S₁` is `TauCeti.indecProjRepToSimpleRep` at the source. -/
+/-- The projection `P₁ → S₁` is `TauCeti.indecProjRepToSimpleRep` at the source, between the
+representations underlying `P₁` and `S₁`. -/
 @[simp]
 theorem projSrcToSimpleSrc_hom :
-    (projSrcToSimpleSrc k A).hom = indecProjRepToSimpleRep k src := (rfl)
+    (projSrcToSimpleSrc k A).hom =
+      eqToHom projSrc_obj ≫ indecProjRepToSimpleRep k src ≫ eqToHom simpleSrc_obj.symm := (rfl)
 
 instance : Epi (projSrcToSimpleSrc k A) :=
   (ObjectProperty.ι _).epi_of_epi_map (by
     rw [ObjectProperty.ι_map, projSrcToSimpleSrc_hom]
-    exact epi_indecProjRepToSimpleRep k src)
+    infer_instance)
 
 end Projective
 

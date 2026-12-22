@@ -6,33 +6,33 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
-public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+public import TauCeti.CategoryTheory.Abelian.StabilityFunction.FiniteDimensionalVectorSpace
+public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
+public import TauCeti.RepresentationTheory.Quiver.Representation.StabilityFunction
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
-import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
 import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
-import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
+import TauCeti.Order.TwoStepFiltration
 
 /-!
 # Checks: stability functions
 
-* On finite-dimensional vector spaces, `Z(V) = dim V · w` is a stability function when
-  `0 < arg w` (`finrankMul`), and every nonzero space is then semistable of phase `arg w / π`
-  (`isSemistable_finrankMul`, `phase_finrankMul`). So `Z = i·dim` makes every nonzero space
-  semistable of phase `1/2` (`isSemistable_iFinrank`), and `Z = -dim` makes every nonzero space
-  semistable of phase `1` (`isSemistable_negFinrank`).
-* `Z = dim` is not a stability function (`not_exists_centralCharge_eq_finrank`), on finitely
-  generated modules over any Noetherian ring, in any universe in which the ring is small. Nor is it
-  a weak stability function
+* On finite-dimensional vector spaces, `Z = i·dim` makes every nonzero space semistable of phase
+  `1/2` (`isSemistable_iFinrank`), and `Z = -dim` makes every nonzero space semistable of phase `1`
+  (`isSemistable_negFinrank`). Both are of the form `Z(V) = dim V · w` with `0 < arg w`
+  (`CategoryTheory.StabilityFunction.finrankMul`).
+* The charge `Z([V]) = (Module.finrank R V : ℂ)` is not a stability function
+  (`not_exists_centralCharge_eq_finrank`), on finitely generated modules over any Noetherian ring
+  `R`, in any universe in which the ring is small. Nor is it a weak stability function
   (`TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`).
 * On finite-dimensional representations of the quiver `1 → 2`
-  (`TauCeti.Quiver.Kronecker.FinDimRep`, with `Unit` as the type of arrows), the charges
-  `Z(M) = d₁ z₁ + d₂ z₂` of a representation with dimension vector `(d₁, d₂)` form a stability
-  function `a2Charge` whenever `0 < arg z₁` and `0 < arg z₂`. Write `S₁`, `S₂` for the simple
-  representations at the source and the target and `P₁` for the projective at the source, with
+  (`TauCeti.Quiver.Kronecker.FinDimRep`, with `Unit` as the type of arrows), a stability function is
+  determined by its values on the simple representations `S₁` and `S₂` at the source and the target,
+  as `Z(M) = d₁ Z(S₁) + d₂ Z(S₂)` for a representation with dimension vector `(d₁, d₂)`
+  (`TauCeti.quiverRepStabilityFunction`). Write `P₁` for the projective at the source, with
   dimension vector `(1, 1)`.
 * For `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i` (`stableCharge`), the phases are
   `φ(S₂) = 1/4 < φ(P₁) = 1/2 < φ(S₁) = 3/4` (`phase_stableCharge`), and `P₁` is semistable
@@ -44,7 +44,7 @@ import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.DimensionVector
   `hnFiltrationProjSrc_chain_add_two`): every Harder–Narasimhan filtration of `P₁` has two
   factors, its first step is the image of the inclusion `S₂ → P₁`
   (`TauCeti.Quiver.Kronecker.simpleTgtToProjSrc`), and its factors are isomorphic to `S₂` and `S₁`
-  (`hnFiltration_projSrc`).
+  (`hnFiltration_projSrc_n_chain_factors`).
 -/
 
 public section
@@ -65,9 +65,9 @@ section Ring
 
 variable (R : Type u) [Ring R] [IsNoetherianRing R] [Small.{v} R]
 
-/-- **`Z = dim` is not a stability function** on finitely generated modules over a Noetherian
-ring `R`, in any universe `v` in which `R` is small, in particular on finite-dimensional vector
-spaces. For weak stability functions this is
+/-- **The charge `Z([V]) = (Module.finrank R V : ℂ)` is not a stability function** on finitely
+generated modules `V` over a Noetherian ring `R`, in any universe `v` in which `R` is small, in
+particular on finite-dimensional vector spaces. For weak stability functions this is
 `TauCeti.Examples.WeakStabilityFunction.not_exists_centralCharge_eq_finrank`. -/
 theorem not_exists_centralCharge_eq_finrank :
     ¬ ∃ Z : StabilityFunction.{u} (FGModuleCat.{v} R),
@@ -78,70 +78,38 @@ theorem not_exists_centralCharge_eq_finrank :
 
 end Ring
 
-variable (k : Type u) [DivisionRing k]
-
-/-- The stability function `V ↦ dim V · w` on finite-dimensional vector spaces, for `0 < arg w`:
-dimension on `K₀` (`TauCeti.AbelianK0.finrank`) followed by `n ↦ n • w`. -/
-def finrankMul (w : ℂ) (hw : 0 < w.arg) :
-    StabilityFunction.{u} (FGModuleCat.{v} k) where
-  centralCharge := (zmultiplesHom ℂ w).comp (AbelianK0.finrank k)
-  arg_pos V h := by
-    have : Nontrivial V := not_subsingleton_iff_nontrivial.1
-      (fun hs ↦ h (FGModuleCat.isZero_iff_subsingleton.2 hs))
-    simp only [AddMonoidHom.coe_comp, Function.comp_apply, AbelianK0.finrank_of,
-      zmultiplesHom_apply, natCast_zsmul, nsmul_eq_mul]
-    rwa [Complex.arg_natCast_mul Module.finrank_pos.ne']
-
-variable {k} {w : ℂ} {hw : 0 < w.arg}
-
-/-- The charge of `V` is `dim V · w`. -/
-@[simp]
-theorem _root_.FGModuleCat.finrankMul_centralCharge_of (V : FGModuleCat.{v} k) :
-    (finrankMul k w hw).centralCharge (AbelianK0.of V) = Module.finrank k V * w := by
-  simp [finrankMul]
-
-/-- Every nonzero space has phase `arg w / π`. -/
-theorem phase_finrankMul {V : FGModuleCat.{v} k} (hV : ¬ IsZero V) :
-    (finrankMul k w hw).phase V = w.arg / Real.pi := by
-  have : Nontrivial V := not_subsingleton_iff_nontrivial.1
-    (fun hs ↦ hV (FGModuleCat.isZero_iff_subsingleton.2 hs))
-  rw [StabilityFunction.phase_apply, FGModuleCat.finrankMul_centralCharge_of,
-    Complex.arg_natCast_mul Module.finrank_pos.ne']
-
-/-- Every nonzero space is semistable. -/
-theorem isSemistable_finrankMul {V : FGModuleCat.{v} k} (hV : ¬ IsZero V) :
-    (finrankMul k w hw).IsSemistable V :=
-  ⟨hV, fun _ _ _ hY ↦ (phase_finrankMul hY).trans_le (phase_finrankMul hV).ge⟩
+variable {k : Type u} [DivisionRing k]
 
 variable (k) in
 /-- **`Z = i·dim` is a stability function** on finite-dimensional vector spaces. -/
 def iFinrank : StabilityFunction.{u} (FGModuleCat.{v} k) :=
-  finrankMul k Complex.I (by simp [Real.pi_pos])
+  .finrankMul k Complex.I (by simp [Real.pi_pos])
 
-/-- `Z = i·dim` is `finrankMul` at `w = i`. -/
+/-- `Z = i·dim` is `CategoryTheory.StabilityFunction.finrankMul` at `w = i`. -/
 @[simp]
-theorem iFinrank_def : iFinrank k = finrankMul k Complex.I (by simp [Real.pi_pos]) := (rfl)
+theorem iFinrank_def : iFinrank k = .finrankMul k Complex.I (by simp [Real.pi_pos]) := (rfl)
 
 /-- **`Z = i·dim`: every nonzero space is semistable of phase `1/2`.** -/
 theorem isSemistable_iFinrank {V : FGModuleCat.{v} k} (hV : ¬ IsZero V) :
     (iFinrank k).IsSemistable V ∧ (iFinrank k).phase V = 1 / 2 := by
-  rw [iFinrank_def, phase_finrankMul hV, Complex.arg_I]
-  exact ⟨isSemistable_finrankMul hV, by field_simp⟩
+  rw [iFinrank_def, StabilityFunction.phase_finrankMul hV, Complex.arg_I]
+  exact ⟨StabilityFunction.isSemistable_finrankMul hV, by field_simp⟩
 
 variable (k) in
 /-- **`Z = -dim` is a stability function** on finite-dimensional vector spaces. -/
 def negFinrank : StabilityFunction.{u} (FGModuleCat.{v} k) :=
-  finrankMul k (-1) (by simp [Real.pi_pos])
+  .finrankMul k (-1) (by simp [Real.pi_pos])
 
-/-- `Z = -dim` is `finrankMul` at `w = -1`. -/
+/-- `Z = -dim` is `CategoryTheory.StabilityFunction.finrankMul` at `w = -1`. -/
 @[simp]
-theorem negFinrank_def : negFinrank k = finrankMul k (-1) (by simp [Real.pi_pos]) := (rfl)
+theorem negFinrank_def : negFinrank k = .finrankMul k (-1) (by simp [Real.pi_pos]) := (rfl)
 
 /-- **`Z = -dim`: every nonzero space is semistable of phase `1`.** -/
 theorem isSemistable_negFinrank {V : FGModuleCat.{v} k} (hV : ¬ IsZero V) :
     (negFinrank k).IsSemistable V ∧ (negFinrank k).phase V = 1 := by
-  rw [negFinrank_def, phase_finrankMul hV, Complex.arg_neg_one, div_self Real.pi_ne_zero]
-  exact ⟨isSemistable_finrankMul hV, rfl⟩
+  rw [negFinrank_def, StabilityFunction.phase_finrankMul hV, Complex.arg_neg_one,
+    div_self Real.pi_ne_zero]
+  exact ⟨StabilityFunction.isSemistable_finrankMul hV, rfl⟩
 
 end VectorSpace
 
@@ -152,67 +120,30 @@ section A2
 variable {k : Type u} [Field k]
 
 variable (k) in
-/-- The stability function `Z(M) = d₁ z₁ + d₂ z₂` on representations of dimension vector
-`(d₁, d₂)`, for `z₁` and `z₂` of positive argument: the dimension vector on `K₀`
-(`TauCeti.quiverRepDimensionVectorK0`) followed by `d ↦ d₁ • z₁ + d₂ • z₂`. -/
-def a2Charge (z₁ z₂ : ℂ) (h₁ : 0 < z₁.arg) (h₂ : 0 < z₂.arg) :
-    StabilityFunction.{u} (FinDimRep k Unit) where
-  centralCharge :=
-    AddMonoidHom.comp
-      ((zmultiplesHom ℂ z₁).comp (Pi.evalAddMonoidHom (fun _ : Quiver.Kronecker Unit ↦ ℤ) src) +
-        (zmultiplesHom ℂ z₂).comp (Pi.evalAddMonoidHom (fun _ : Quiver.Kronecker Unit ↦ ℤ) tgt))
-      ((quiverRepDimensionVectorK0 k _).comp ((ExactK0.ofLE fun S hS ↦
-        (IsFinDim.exactStructure_conflation_iff k _ S).2
-          ((ShortExact.shortExact_map_iff _).2 ((ExactStructure.abelian_conflation S).1 hS))).comp
-        (AbelianK0.toExactK0 _).toAddMonoidHom))
-  arg_pos M hM := by
-    simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, AbelianK0.toExactK0_of,
-      ExactK0.ofLE_of, quiverRepDimensionVectorK0_of, add_apply,
-      Pi.evalAddMonoidHom_apply, zmultiplesHom_apply, natCast_zsmul, nsmul_eq_mul]
-    have hd : dimVector M.obj ≠ 0 := mt IsFinDim.isZero_iff_dimVector_eq_zero.2 hM
-    have ha := not_and_or.mp (mt Quiver.Kronecker.eq_zero_iff.mpr hd)
-    have hpos {d : ℕ} {z : ℂ} (hd : d ≠ 0) (hz : 0 < z.arg) : 0 < ((d : ℂ) * z).arg := by
-      rwa [Complex.arg_natCast_mul hd]
-    rcases eq_or_ne (dimVector M.obj src) 0 with h₁0 | h₁0
-    · rw [h₁0, Nat.cast_zero, zero_mul, zero_add]
-      exact hpos (ha.resolve_left (not_not.2 h₁0)) h₂
-    rcases eq_or_ne (dimVector M.obj tgt) 0 with h₂0 | h₂0
-    · rw [h₂0, Nat.cast_zero, zero_mul, add_zero]
-      exact hpos h₁0 h₁
-    exact Complex.arg_add_pos (hpos h₁0 h₁) (hpos h₂0 h₂)
-
-variable {z₁ z₂ : ℂ} {h₁ : 0 < z₁.arg} {h₂ : 0 < z₂.arg}
-
-/-- The charge of a representation of dimension vector `(d₁, d₂)` is `d₁ z₁ + d₂ z₂`. -/
-@[simp]
-theorem a2Charge_centralCharge_of (M : FinDimRep k Unit) :
-    (a2Charge k z₁ z₂ h₁ h₂).centralCharge (AbelianK0.of M) =
-      dimVector M.obj src * z₁ + dimVector M.obj tgt * z₂ := by
-  simp [a2Charge]
-
-variable (k) in
 /-- The stability function with `Z(S₁) = -1 + i` and `Z(S₂) = 1 + i`. -/
 def stableCharge : StabilityFunction.{u} (FinDimRep k Unit) :=
-  a2Charge k (-1 + Complex.I) (1 + Complex.I) (Complex.arg_pos_of_im_pos (by simp))
-    (Complex.arg_pos_of_im_pos (by simp))
+  quiverRepStabilityFunction k _ (fun | .src => -1 + Complex.I | .tgt => 1 + Complex.I)
+    fun i ↦ by cases i <;> exact Complex.arg_pos_of_im_pos (by simp)
 
-/-- `stableCharge` is `a2Charge` at `z₁ = -1 + i`, `z₂ = 1 + i`. -/
+/-- The charge of a representation of dimension vector `(d₁, d₂)` is `d₁ (-1 + i) + d₂ (1 + i)`. -/
 @[simp]
-theorem stableCharge_def :
-    stableCharge k = a2Charge k (-1 + Complex.I) (1 + Complex.I)
-      (Complex.arg_pos_of_im_pos (by simp)) (Complex.arg_pos_of_im_pos (by simp)) := (rfl)
+theorem stableCharge_centralCharge_of (M : FinDimRep k Unit) :
+    (stableCharge k).centralCharge (AbelianK0.of M) =
+      dimVector M.obj src * (-1 + Complex.I) + dimVector M.obj tgt * (1 + Complex.I) := by
+  rw [stableCharge, quiverRepStabilityFunction_centralCharge_of, Quiver.Kronecker.sum_univ]
 
 variable (k) in
 /-- The stability function with `Z(S₁) = 1 + i` and `Z(S₂) = -1 + i`. -/
 def exchangedCharge : StabilityFunction.{u} (FinDimRep k Unit) :=
-  a2Charge k (1 + Complex.I) (-1 + Complex.I) (Complex.arg_pos_of_im_pos (by simp))
-    (Complex.arg_pos_of_im_pos (by simp))
+  quiverRepStabilityFunction k _ (fun | .src => 1 + Complex.I | .tgt => -1 + Complex.I)
+    fun i ↦ by cases i <;> exact Complex.arg_pos_of_im_pos (by simp)
 
-/-- `exchangedCharge` is `a2Charge` at `z₁ = 1 + i`, `z₂ = -1 + i`. -/
+/-- The charge of a representation of dimension vector `(d₁, d₂)` is `d₁ (1 + i) + d₂ (-1 + i)`. -/
 @[simp]
-theorem exchangedCharge_def :
-    exchangedCharge k = a2Charge k (1 + Complex.I) (-1 + Complex.I)
-      (Complex.arg_pos_of_im_pos (by simp)) (Complex.arg_pos_of_im_pos (by simp)) := (rfl)
+theorem exchangedCharge_centralCharge_of (M : FinDimRep k Unit) :
+    (exchangedCharge k).centralCharge (AbelianK0.of M) =
+      dimVector M.obj src * (1 + Complex.I) + dimVector M.obj tgt * (-1 + Complex.I) := by
+  rw [exchangedCharge, quiverRepStabilityFunction_centralCharge_of, Quiver.Kronecker.sum_univ]
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `φ(S₂) = 1/4`, `φ(P₁) = 1/2`, `φ(S₁) = 3/4`.** -/
 theorem phase_stableCharge :
@@ -246,35 +177,46 @@ theorem not_isSemistable_exchangedCharge_projSrc :
   norm_num at this
 
 variable (k) in
-/-- The steps `0 ⊂ S₂ ⊂ P₁ = P₁ = ⋯` of the filtration of `P₁`. -/
+/-- The steps `0 ⊂ S₂ ⊂ P₁ = P₁ = ⋯` of the filtration of `P₁`: the two-step filtration of the
+subobject `S₂`, with its degree `0` at the step `1`. -/
 private def chainProjSrc (i : ℕ) : Subobject (projSrc k Unit) :=
-  if i = 0 then ⊥ else if i = 1 then Subobject.mk (simpleTgtToProjSrc k Unit) else ⊤
+  twoStepFiltration (Subobject.mk (simpleTgtToProjSrc k Unit)) ((i : ℤ) - 1)
 
-private theorem monotone_chainProjSrc : Monotone (chainProjSrc k) := fun i j hij ↦ by
-  unfold chainProjSrc
-  split_ifs <;> first | exact bot_le | exact le_top | exact le_rfl | omega
+private theorem chainProjSrc_zero : chainProjSrc k 0 = ⊥ :=
+  twoStepFiltration_of_neg _ (by simp)
 
-/-- The step `S₂` of the filtration of `P₁` is the kernel of the projection `P₁ → S₁`. -/
 private theorem chainProjSrc_one :
-    chainProjSrc k 1 = kernelSubobject (projSrcToSimpleSrc k Unit) :=
-  -- `chainProjSrc k 1` is the subobject of the first map of `a2Sequence k Unit`, by `rfl`
-  (shortExact_a2Sequence k Unit).exact.mk_f_eq_kernelSubobject
+    chainProjSrc k 1 = Subobject.mk (simpleTgtToProjSrc k Unit) := by
+  simp [chainProjSrc]
+
+private theorem chainProjSrc_of_two_le {i : ℕ} (hi : 2 ≤ i) : chainProjSrc k i = ⊤ :=
+  twoStepFiltration_of_pos _ (by omega)
+
+private theorem monotone_chainProjSrc : Monotone (chainProjSrc k) := fun _ _ h ↦
+  monotone_twoStepFiltration _ (by omega)
+
+/-- The subobject `S₂` of `P₁` is the kernel of the projection `P₁ → S₁`. -/
+private theorem mk_simpleTgtToProjSrc_eq_kernelSubobject :
+    Subobject.mk (simpleTgtToProjSrc k Unit) = kernelSubobject (projSrcToSimpleSrc k Unit) :=
+  (shortExact_simpleTgtToProjSrc_projSrcToSimpleSrc k Unit).exact.mk_f_eq_kernelSubobject
 
 /-- The first factor `S₂ / 0` of `0 ⊂ S₂ ⊂ P₁` is the kernel `S₂` of `P₁ → S₁`. -/
 private def factorZeroIso :
     cokernel (Subobject.ofLE (chainProjSrc k 0) (chainProjSrc k 1)
       (monotone_chainProjSrc zero_le_one)) ≅ simpleTgt k Unit :=
   cokernelOfLEKernelSubobjectIso (𝟙 _) (projSrcToSimpleSrc k Unit)
-      (by simp [chainProjSrc, eq_comm (a := ⊥), Subobject.mk_eq_bot_iff_zero, kernel.ι_of_mono])
-      (by rw [Category.id_comp, chainProjSrc_one]) _ ≪≫
-    (kernelIsKernel _).conePointUniqueUpToIso (shortExact_a2Sequence k Unit).fIsKernel
+      (by rw [chainProjSrc_zero, eq_comm, Subobject.mk_eq_bot_iff_zero, kernel.ι_of_mono])
+      (by rw [Category.id_comp, chainProjSrc_one, mk_simpleTgtToProjSrc_eq_kernelSubobject]) _ ≪≫
+    (kernelSubobjectIso _).symm ≪≫
+    Subobject.isoOfEqMk _ _ mk_simpleTgtToProjSrc_eq_kernelSubobject.symm
 
 /-- The second factor `P₁ / S₂` of `0 ⊂ S₂ ⊂ P₁` is `S₁`, as `S₂` is the kernel of `P₁ → S₁`. -/
 private def factorOneIso :
     cokernel (Subobject.ofLE (chainProjSrc k 1) (chainProjSrc k 2)
       (monotone_chainProjSrc one_le_two)) ≅ simpleSrc k Unit :=
   cokernelOfLEKernelSubobjectIso (projSrcToSimpleSrc k Unit) (0 : _ ⟶ simpleSrc k Unit)
-      chainProjSrc_one (by simp [chainProjSrc]) _ ≪≫
+      (chainProjSrc_one.trans mk_simpleTgtToProjSrc_eq_kernelSubobject)
+      (by simp [chainProjSrc_of_two_le]) _ ≪≫
     kernelZeroIsoSource
 
 variable (k) in
@@ -282,9 +224,9 @@ variable (k) in
 def hnFiltrationProjSrc : (exchangedCharge k).HNFiltration (projSrc k Unit) where
   n := 2
   chain := chainProjSrc k
-  chain_zero := by simp [chainProjSrc]
+  chain_zero := chainProjSrc_zero
   monotone_chain := monotone_chainProjSrc
-  chain_eq_top i hi := by simp [chainProjSrc, show i ≠ 0 by omega, show i ≠ 1 by omega]
+  chain_eq_top _ := chainProjSrc_of_two_le
   isSemistable_factor i hi := by
     interval_cases i
     · exact ((exchangedCharge k).isSemistable_iff_of_iso factorZeroIso).2
@@ -306,7 +248,9 @@ theorem hnFiltrationProjSrc_n : (hnFiltrationProjSrc k).n = 2 := (rfl)
 /-- The first step of the filtration `0 ⊂ S₂ ⊂ P₁` is the image of the inclusion `S₂ → P₁`. -/
 @[simp]
 theorem hnFiltrationProjSrc_chain_one :
-    (hnFiltrationProjSrc k).chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) := (rfl)
+    (hnFiltrationProjSrc k).chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) := by
+  -- the chain of `hnFiltrationProjSrc k` is `chainProjSrc k`, by definition
+  exact chainProjSrc_one
 
 /-- The filtration `0 ⊂ S₂ ⊂ P₁` is `P₁` from step `2` on. -/
 @[simp]
@@ -315,8 +259,10 @@ theorem hnFiltrationProjSrc_chain_add_two (i : ℕ) : (hnFiltrationProjSrc k).ch
 
 /-- **`Z(S₁) = 1 + i`, `Z(S₂) = -1 + i`: every Harder–Narasimhan filtration of `P₁` is
 `0 ⊂ S₂ ⊂ P₁`**: it has two factors, its first step is the image of the inclusion `S₂ → P₁`, and
-its factors are isomorphic to `S₂` and `S₁`. -/
-theorem hnFiltration_projSrc (F : (exchangedCharge k).HNFiltration (projSrc k Unit)) :
+its factors are isomorphic to `S₂` and `S₁`. This follows from the uniqueness of
+Harder–Narasimhan filtrations, `CategoryTheory.Abelian.HNFiltration.instSubsingleton`. -/
+theorem hnFiltration_projSrc_n_chain_factors
+    (F : (exchangedCharge k).HNFiltration (projSrc k Unit)) :
     F.n = 2 ∧ F.chain 1 = Subobject.mk (simpleTgtToProjSrc k Unit) ∧
       Nonempty (F.factor 0 ≅ simpleTgt k Unit) ∧ Nonempty (F.factor 1 ≅ simpleSrc k Unit) := by
   obtain rfl := Subsingleton.elim F (hnFiltrationProjSrc k)

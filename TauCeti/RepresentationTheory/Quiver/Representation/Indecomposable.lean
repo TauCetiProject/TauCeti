@@ -132,11 +132,9 @@ theorem not_nonempty_indecInjRep_iso_of_isAcyclic (h : Quiver.IsAcyclic Q) {i j 
   rintro ⟨e⟩
   have hd := congrFun (dimVector_eq_of_iso e)
   have hij' : Nat.card (Quiver.Path i j) = 1 := by
-    have h' := hd i
-    rwa [dimVector_indecInjRep, dimVector_indecInjRep, h.card_path_self i, eq_comm] at h'
+    simpa [h.card_path_self i] using (hd i).symm
   have hji : Nat.card (Quiver.Path j i) = 1 := by
-    have h' := hd j
-    rwa [dimVector_indecInjRep, dimVector_indecInjRep, h.card_path_self j] at h'
+    simpa [h.card_path_self j] using hd j
   exact hij (eq_of_card_path_eq_one h hij' hji)
 
 end TauCeti

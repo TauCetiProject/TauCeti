@@ -59,8 +59,8 @@ the comparison of an essential epimorphism of `ModuleCat` with a superfluous ker
 is built here.
 
 Every statement here compares `Pᵢ` with `Sᵢ`, so every statement here takes the field in the
-universe `max v w x`, above those of the vertices and the arrows: that is the restriction under
-which the two objects lie in a common category at all, and the implementation notes of
+universe `max v w` of the vertices and the arrows: that is the restriction under which the two
+objects lie in a common category at all, and the implementation notes of
 `TauCeti.RepresentationTheory.Quiver.Representation.Comparison` document it. The generation
 lemmas mention only `Pᵢ` and carry no such restriction, which is a second reason they live
 upstream in `TauCeti.RepresentationTheory.Quiver.Representation.Projective.Basic` rather than
@@ -98,9 +98,9 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
 
-universe v w x
+universe v w
 
-variable (k : Type (max v w x)) {Q : Type v} [Field k] [Quiver.{w} Q]
+variable (k : Type (max v w)) {Q : Type v} [Field k] [Quiver.{w} Q]
 
 /-- **`Pᵢ ↠ Sᵢ` pins down the basis vector of the trivial path**: with no nontrivial path
 `i → i`, it is the only vector of `(Pᵢ)ᵢ` sent to the generator of the line `(Sᵢ)ᵢ`. With a cycle
