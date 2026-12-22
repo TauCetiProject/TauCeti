@@ -128,7 +128,7 @@ theorem expPade_degrees_and_error (k m : ℕ) :
     · have hnum : (padeNum k m).coeff (k + m + 1) = 0 :=
         coeff_eq_zero_of_natDegree_lt (by rw [natDegree_padeNum]; omega)
       simp [c, hnum, mul_comm (PowerSeries.exp ℂ), coeff_padeDen_mul_exp]
-  have hO := (analyticAt_eval_mul_exp_sub_eval _ _).natCast_le_analyticOrderAt_iff_isBigO.1
+  have hO := (analyticAt_eval_mul_exp_sub_eval _ _ 0).natCast_le_analyticOrderAt_iff_isBigO.1
     ((natCast_le_analyticOrderAt_iff_X_pow_dvd _ _ _).2 hdvd)
   refine hO.neg_left.congr (fun z ↦ ?_) fun z ↦ by rw [sub_zero]
   simp only [eval_add, eval_mul, eval_C, eval_pow, eval_X]
@@ -169,7 +169,7 @@ theorem eq_smul_expPade_of_isBigO {k m : ℕ} {P Q : ℂ[X]} (hP : P.natDegree �
     P = C (Q.eval 0) * padeNum k m ∧ Q = C (Q.eval 0) * padeDen k m := by
   refine eq_C_mul_padeNum_and_eq_C_mul_padeDen hP hQ
     ((natCast_le_analyticOrderAt_iff_X_pow_dvd P Q _).1 ?_)
-  refine (analyticAt_eval_mul_exp_sub_eval P Q).natCast_le_analyticOrderAt_iff_isBigO.2 ?_
+  refine (analyticAt_eval_mul_exp_sub_eval P Q 0).natCast_le_analyticOrderAt_iff_isBigO.2 ?_
   exact h.neg_left.congr (fun z ↦ by ring) fun z ↦ by rw [sub_zero]
 
 end TauCeti

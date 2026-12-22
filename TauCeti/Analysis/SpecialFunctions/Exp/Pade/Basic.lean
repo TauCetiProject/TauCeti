@@ -254,18 +254,18 @@ private theorem iteratedDeriv_eval_mul_exp_sub_eval (p q : ℂ[X]) (i : ℕ) :
   rw [Nat.cast_choose ℂ hj]
   field_simp
 
-/-- The function `q(z) e^z - p(z)` is analytic at `0`. -/
-theorem _root_.Polynomial.analyticAt_eval_mul_exp_sub_eval (p q : ℂ[X]) :
-    AnalyticAt ℂ (fun z ↦ q.eval z * exp z - p.eval z) 0 :=
-  ((AnalyticOnNhd.eval_polynomial q 0 trivial).mul analyticAt_cexp).sub
-    (AnalyticOnNhd.eval_polynomial p 0 trivial)
+/-- The function `q(z) e^z - p(z)` is analytic at every point `z₀`. -/
+theorem _root_.Polynomial.analyticAt_eval_mul_exp_sub_eval (p q : ℂ[X]) (z₀ : ℂ) :
+    AnalyticAt ℂ (fun z ↦ q.eval z * exp z - p.eval z) z₀ :=
+  ((AnalyticOnNhd.eval_polynomial q z₀ trivial).mul analyticAt_cexp).sub
+    (AnalyticOnNhd.eval_polynomial p z₀ trivial)
 
 /-- `q(z) eᶻ - p(z)` vanishes to order at least `n` at `0` exactly when `Xⁿ` divides the formal
 power series `p - exp · q`. -/
 theorem _root_.Polynomial.natCast_le_analyticOrderAt_iff_X_pow_dvd (p q : ℂ[X]) (n : ℕ) :
     (n : ℕ∞) ≤ analyticOrderAt (fun z ↦ q.eval z * exp z - p.eval z) 0 ↔
       PowerSeries.X ^ n ∣ (p : PowerSeries ℂ) - PowerSeries.exp ℂ * (q : PowerSeries ℂ) := by
-  have han := p.analyticAt_eval_mul_exp_sub_eval q
+  have han := p.analyticAt_eval_mul_exp_sub_eval q 0
   rw [natCast_le_analyticOrderAt_iff_iteratedDeriv_eq_zero han, ← dvd_neg, neg_sub, mul_comm,
     PowerSeries.X_pow_dvd_iff]
   simp [iteratedDeriv_eval_mul_exp_sub_eval, Nat.factorial_ne_zero]
