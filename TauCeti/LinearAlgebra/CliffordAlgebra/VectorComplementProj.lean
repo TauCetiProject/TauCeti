@@ -57,7 +57,8 @@ theorem baseChange_vectorComplementProj_eq_zero_iff {A : Type*} [CommRing A] [Al
   · intro hz
     refine ⟨((exists_leftInverse_ι_of_free Q).choose).baseChange A z, ?_⟩
     rw [vectorComplementProj, LinearMap.baseChange_sub, LinearMap.sub_apply,
-      LinearMap.baseChange_id, LinearMap.id_apply, sub_eq_zero, LinearMap.baseChange_comp, LinearMap.comp_apply] at hz
+      LinearMap.baseChange_id, LinearMap.id_apply, sub_eq_zero, LinearMap.baseChange_comp,
+      LinearMap.comp_apply] at hz
     exact hz.symm
   · rintro ⟨y, rfl⟩
     have h : vectorComplementProj Q ∘ₗ ι Q = 0 := LinearMap.ext vectorComplementProj_ι
