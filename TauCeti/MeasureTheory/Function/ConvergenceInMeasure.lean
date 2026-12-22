@@ -724,7 +724,7 @@ theorem TendstoInMeasure.sub [AddGroup E] [PseudoEMetricSpace E] [IsUniformAddGr
 filter and eventually `f i` is a.e. strongly measurable with `Lᵖ` seminorm at most `C`, then the
 `Lᵖ` seminorm of `g` is at most `C`. Mathlib's `eLpNorm_le_of_tendstoInMeasure` asks for the
 measurability of every `f i`. -/
-theorem TendstoInMeasure.eLpNorm_le [NormedAddCommGroup E] [l.NeBot] [l.IsCountablyGenerated]
+theorem TendstoInMeasure.eLpNorm_le [SeminormedAddGroup E] [l.NeBot] [l.IsCountablyGenerated]
     {f : ι → α → E} {g : α → E} {p C : ℝ≥0∞} (hf : TendstoInMeasure μ f l g)
     (hfm : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) (hbound : ∀ᶠ i in l, eLpNorm (f i) p μ ≤ C) :
     eLpNorm g p μ ≤ C := by

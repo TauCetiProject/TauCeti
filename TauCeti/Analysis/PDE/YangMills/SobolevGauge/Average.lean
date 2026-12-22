@@ -13,7 +13,7 @@ import TauCeti.Analysis.Sobolev.Local.MeanOscillation
 # Averages of critical gauge transformations over small balls lie near `G`
 
 Let `G` be a closed subgroup of `U(n)` and let `O ∈ G^{1,d}_loc(Ω)` on an open subset `Ω` of a
-`d`-dimensional real inner product space. Such an `O` need not be continuous, and its
+`d`-dimensional real normed space. Such an `O` need not be continuous, and its
 mollifications need not take values in `G`. They do lie close to `G`: for a compact `S ⊆ Ω` and
 `ε > 0`, every weighted average `∫ ρ O` over a small enough ball `B` centred in `S`, with a weight
 `ρ` of integral one vanishing off `B` and bounded by a fixed multiple of `1 / μ(B)`, lies within
@@ -48,7 +48,7 @@ open scoped ENNReal NNReal Matrix.Norms.Frobenius
 namespace ClosedSubgroup
 
 variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
-  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {μ : Measure E} [μ.IsAddHaarMeasure] {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
   {Ω : Opens E} {O : E → Matrix n n 𝕜}
 
