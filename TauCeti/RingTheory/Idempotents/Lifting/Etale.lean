@@ -135,7 +135,7 @@ theorem exists_etale_isIdempotentElem_map_eq [Module.Finite A R] [Algebra.IsSepa
   have : IsScalarTower A B₀ K := .of_algebraMap_eq' <| RingHom.ext fun c ↦ by
     simp [RingHom.algebraMap_toAlgebra, ← RingHom.comp_apply φ₀, hφθ,
       IsScalarTower.algebraMap_apply A k K]
-  have : Algebra.Etale A B₀ := hθ
+  have : Algebra.Etale A B₀ := hθ.toAlgebra
   choose b hb using hc
   let a : B₀ ⊗[A] R := ∑ i : T, b i ⊗ₜ i.val.2
   let E := TauCeti.Algebra.TensorProduct.baseChangeTowerAlgEquiv A B₀ R K
