@@ -41,15 +41,34 @@ its closed orthant, so `M_d f` vanishes on any orthant disjoint from the support
 * `TauCeti.dyadicMaximalFunction`: the dyadic maximal function, with
   `TauCeti.setLAverage_le_dyadicMaximalFunction`, `TauCeti.dyadicMaximalFunction_le` and
   `TauCeti.lt_dyadicMaximalFunction_iff` as its interface.
+* `TauCeti.setLIntegral_dyadicCube_le_volume_mul_dyadicMaximalFunction`: the integral of `‖f‖ₑ`
+  over a dyadic cube containing `x` is at most its volume times `M_d f x`.
+* `TauCeti.dyadicMaximalFunction_mono_ae`, `TauCeti.dyadicMaximalFunction_congr_ae`,
+  `TauCeti.dyadicMaximalFunction_enorm`: `M_d` is monotone in `‖f‖ₑ` almost everywhere and
+  depends on `f` only through `‖f‖ₑ` up to a null set.
+* `TauCeti.dyadicMaximalFunction_le_eLpNormEssSup`,
+  `TauCeti.dyadicMaximalFunction_lt_top_of_eLpNorm_top_ne_top`,
+  `TauCeti.dyadicMaximalFunction_const`: the `L^∞` endpoint and normalisation on constants.
+* `TauCeti.dyadicMaximalFunction_const_smul`, `TauCeti.dyadicMaximalFunction_zero`,
+  `TauCeti.dyadicMaximalFunction_add_le`: `M_d` is sublinear.
 * `TauCeti.measurable_dyadicMaximalFunction`: `M_d f` is Borel measurable.
 * `TauCeti.ae_enorm_le_dyadicMaximalFunction`: `‖f‖ₑ ≤ M_d f` almost everywhere, by Lebesgue's
   differentiation theorem along dyadic cubes.
 * `TauCeti.setOf_lt_dyadicMaximalFunction_eq`: its superlevel sets are the unions of the
   Calderón–Zygmund cubes.
-* `TauCeti.mul_volume_lt_dyadicMaximalFunction_le`: the weak type `(1, 1)` bound.
+* `TauCeti.mul_volume_lt_dyadicMaximalFunction_le`, `TauCeti.ae_dyadicMaximalFunction_lt_top`:
+  the weak type `(1, 1)` bound and almost-everywhere finiteness for `L¹` functions.
 * `TauCeti.dyadicMaximalFunction_le_two_pow_mul_maximalFunction`,
   `TauCeti.volume_lt_maximalFunction_le_mul_volume_lt_dyadicMaximalFunction`: the comparison with
   the centred maximal function.
+
+## Implementation notes
+
+The basic order, `L^∞`, sublinearity, and almost-everywhere finiteness API
+(`TauCeti.setLIntegral_dyadicCube_le_volume_mul_dyadicMaximalFunction`,
+`TauCeti.dyadicMaximalFunction_mono_ae` through `TauCeti.dyadicMaximalFunction_add_le`, and
+`TauCeti.ae_dyadicMaximalFunction_lt_top`) and their proofs are adapted from the corresponding
+centred maximal function API in `TauCeti.MeasureTheory.Integral.MaximalFunction`.
 
 ## References
 
@@ -99,6 +118,89 @@ theorem lt_dyadicMaximalFunction_iff :
     (setLAverage_le_dyadicMaximalFunction f hx)⟩
   obtain ⟨k, hk⟩ := lt_iSup_iff.1 h
   exact ⟨k, _, mem_dyadicCube_dyadicIndex k x, hk⟩
+
+/-- The integral of `‖f‖ₑ` over a dyadic cube containing `x` is at most the volume of the cube
+times the dyadic maximal function at `x`. -/
+theorem setLIntegral_dyadicCube_le_volume_mul_dyadicMaximalFunction (hx : x ∈ dyadicCube k m) :
+    ∫⁻ y in dyadicCube k m, ‖f y‖ₑ ≤ volume (dyadicCube k m) * dyadicMaximalFunction f x := by
+  rw [← measure_mul_setLAverage _ (volume_dyadicCube_ne_top k m)]
+  gcongr
+  exact setLAverage_le_dyadicMaximalFunction f hx
+
+/-- If `‖f‖ₑ ≤ ‖g‖ₑ` almost everywhere, then `M_d f ≤ M_d g`. -/
+theorem dyadicMaximalFunction_mono_ae {F' : Type*} [ENorm F'] {g : (ι → ℝ) → F'}
+    (h : ∀ᵐ y, ‖f y‖ₑ ≤ ‖g y‖ₑ) :
+    dyadicMaximalFunction f x ≤ dyadicMaximalFunction g x :=
+  dyadicMaximalFunction_le fun _ _ hx =>
+    (setLAverage_mono_ae _ h).trans (setLAverage_le_dyadicMaximalFunction g hx)
+
+/-- Functions whose norms agree almost everywhere have the same dyadic maximal function. -/
+theorem dyadicMaximalFunction_congr_ae {F' : Type*} [ENorm F'] {g : (ι → ℝ) → F'}
+    (h : ∀ᵐ y, ‖f y‖ₑ = ‖g y‖ₑ) :
+    dyadicMaximalFunction f x = dyadicMaximalFunction g x :=
+  le_antisymm (dyadicMaximalFunction_mono_ae (h.mono fun _ hy => hy.le))
+    (dyadicMaximalFunction_mono_ae (h.mono fun _ hy => hy.ge))
+
+/-- Replacing a function by its extended norm leaves its dyadic maximal function unchanged. -/
+@[simp]
+theorem dyadicMaximalFunction_enorm (f : (ι → ℝ) → F) :
+    dyadicMaximalFunction (fun y => ‖f y‖ₑ) = dyadicMaximalFunction f :=
+  funext fun _ => dyadicMaximalFunction_congr_ae (.of_forall fun _ => by simp)
+
+/-- The `L^∞` endpoint of the dyadic maximal inequality: the dyadic maximal function of `f` is
+bounded by the essential supremum of `‖f‖ₑ`, with constant `1`. -/
+theorem dyadicMaximalFunction_le_eLpNormEssSup (f : (ι → ℝ) → F) (x : ι → ℝ) :
+    dyadicMaximalFunction f x ≤ eLpNormEssSup f volume := by
+  rw [eLpNormEssSup_eq_essSup_eNorm]
+  exact dyadicMaximalFunction_le fun _ _ _ => setLAverage_le_essSup _ _
+
+/-- The dyadic maximal function of a function with finite `L^∞` seminorm is finite at every
+point. -/
+theorem dyadicMaximalFunction_lt_top_of_eLpNorm_top_ne_top [TopologicalSpace F]
+    (hf_top : eLpNorm f ∞ volume ≠ ∞) (x : ι → ℝ) : dyadicMaximalFunction f x < ∞ :=
+  (dyadicMaximalFunction_le_eLpNormEssSup f x).trans_lt
+    (eLpNormEssSup_le_eLpNorm_top.trans_lt hf_top.lt_top)
+
+/-- The dyadic maximal function of a constant is its extended norm. -/
+@[simp]
+theorem dyadicMaximalFunction_const (c : F) (x : ι → ℝ) :
+    dyadicMaximalFunction (fun _ => c) x = ‖c‖ₑ := by
+  refine le_antisymm ((dyadicMaximalFunction_le_eLpNormEssSup _ x).trans
+    (eLpNormEssSup_le_of_ae_eNorm_bound (.of_forall fun _ => le_rfl))) ?_
+  exact (setLAverage_const (volume_dyadicCube_pos 0 (dyadicIndex 0 x)).ne'
+    (volume_dyadicCube_ne_top 0 (dyadicIndex 0 x)) ‖c‖ₑ).ge.trans
+    (setLAverage_le_dyadicMaximalFunction _ (mem_dyadicCube_dyadicIndex 0 x))
+
+section Sublinear
+
+/-- The dyadic maximal function is positively homogeneous: scaling `f` by `c` scales `M_d f` by
+`‖c‖ₑ`. This is the first half of the sublinearity of `M_d`, the second being
+`TauCeti.dyadicMaximalFunction_add_le`. -/
+@[simp]
+theorem dyadicMaximalFunction_const_smul {𝕜 : Type*} [NNNorm 𝕜] [SMul 𝕜 F] [ENormSMulClass 𝕜 F]
+    (c : 𝕜) (f : (ι → ℝ) → F) (x : ι → ℝ) :
+    dyadicMaximalFunction (c • f) x = ‖c‖ₑ * dyadicMaximalFunction f x := by
+  rw [dyadicMaximalFunction_def, dyadicMaximalFunction_def]
+  simp only [Pi.smul_apply, eNorm_smul, ENNReal.mul_iSup]
+  exact iSup_congr fun _ => laverage_const_mul eNorm_ne_top _
+
+variable {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G] {f g : (ι → ℝ) → G}
+
+/-- The dyadic maximal function of the zero function is zero. -/
+@[simp]
+theorem dyadicMaximalFunction_zero (x : ι → ℝ) :
+    dyadicMaximalFunction (0 : (ι → ℝ) → G) x = 0 := by
+  simp [dyadicMaximalFunction_def]
+
+/-- The dyadic maximal function is subadditive, the second half of that sublinearity. Only the norm
+of the first summand need be measurable. -/
+theorem dyadicMaximalFunction_add_le (hf : AEMeasurable fun y => ‖f y‖ₑ) (x : ι → ℝ) :
+    dyadicMaximalFunction (f + g) x ≤ dyadicMaximalFunction f x + dyadicMaximalFunction g x :=
+  dyadicMaximalFunction_le fun _ _ hx => (laverage_enorm_add_le hf.restrict).trans <|
+    add_le_add (setLAverage_le_dyadicMaximalFunction f hx)
+      (setLAverage_le_dyadicMaximalFunction g hx)
+
+end Sublinear
 
 /-- The dyadic maximal function is Borel measurable: at each level it depends on `x` only through
 the dyadic index, and it is a countable supremum over the levels. No hypothesis on `f` is
@@ -196,6 +298,13 @@ theorem mul_volume_lt_dyadicMaximalFunction_le (f : (ι → ℝ) → F) (t : ℝ
   · simp [hf]
   rw [setOf_lt_dyadicMaximalFunction_eq hf ht]
   exact mul_volume_biUnion_calderonZygmundCubes_le.trans (setLIntegral_le_lintegral _ _)
+
+/-- The dyadic maximal function of a function with finite `L¹` norm is finite almost everywhere. -/
+theorem ae_dyadicMaximalFunction_lt_top (f : (ι → ℝ) → F) (hf : ∫⁻ y, ‖f y‖ₑ ≠ ∞) :
+    ∀ᵐ x, dyadicMaximalFunction f x < ∞ :=
+  (ae_maximalFunction_lt_top volume f hf).mono fun x hx =>
+    (dyadicMaximalFunction_le_two_pow_mul_maximalFunction f x).trans_lt
+      (ENNReal.mul_lt_top (by finiteness) hx)
 
 /-- **A ball average from the dyadic averages at a comparable scale.** If `r ≤ 2ᵏ < 2r` and the
 average of `‖f‖` is at most `t` on every dyadic cube of level `k` meeting the ball `B(x, r)`,

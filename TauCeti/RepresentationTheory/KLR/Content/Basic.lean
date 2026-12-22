@@ -84,6 +84,25 @@ theorem coe_ofContent (i : Fin ν.degree → I) (h : content i = ν) :
     (ofContent i h : Fin ν.degree → I) = i :=
   funext fun r => ofCounts_apply _ _ r
 
+/-- Fixed-content sequences are exactly the colour sequences of length `ν.degree` whose
+content is `ν`. -/
+def equivSubtypeContent : Seq ν ≃ {i : Fin ν.degree → I // content i = ν} where
+  toFun i := ⟨i, i.content_coe⟩
+  invFun i := ofContent i.val i.property
+  left_inv i := ext fun r => by rw [coe_ofContent]
+  right_inv i := Subtype.ext (coe_ofContent i.val i.property)
+
+/-- The equivalence with the content subtype keeps the underlying colour sequence. -/
+@[simp]
+theorem coe_equivSubtypeContent_apply (i : Seq ν) :
+    (equivSubtypeContent i : Fin ν.degree → I) = i := (rfl)
+
+/-- The inverse equivalence with the content subtype keeps the underlying colour sequence. -/
+@[simp]
+theorem coe_equivSubtypeContent_symm_apply (i : {i : Fin ν.degree → I // content i = ν}) :
+    (equivSubtypeContent.symm i : Fin ν.degree → I) = i.val :=
+  coe_ofContent i.val i.property
+
 end Seq
 
 /-- The constant sequence has content `nα_c`. -/

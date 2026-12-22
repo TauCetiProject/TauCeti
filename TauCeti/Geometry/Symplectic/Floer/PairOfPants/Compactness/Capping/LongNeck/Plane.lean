@@ -94,8 +94,9 @@ on the inserted plane converges as `s → -∞`, uniformly in `t`, to an orbit o
 (`exists_pos_forall_tendstoUniformly_atBot_off_translates_capping_plane` in the same namespace):
 the asymptotic orbit of the inserted plane of the broken configuration. These are the counterparts
 for the capping families of
-`exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparison_plane` and
-`exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane`.
+`exists_pos_forall_tendsto_setIntegral_ball_off_translates_cappedComparison_plane` and of the orbit
+part of `exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparison_plane`, whose
+bubble trees at the bubbling points have no counterpart here.
 
 The pole `0` of the inserted plane is not a point of its end coordinates, and it is not treated
 here; nor are the bubbles at the points of `Z`. The Floer cylinders that break off along the neck

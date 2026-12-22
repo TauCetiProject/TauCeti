@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Module.AuslanderReiten.CocyclePairing
 public import TauCeti.Algebra.Category.ModuleCat.HomCocycle
 public import TauCeti.CategoryTheory.Exact.Stable.Injective
-public import TauCeti.LinearAlgebra.Submodule.Quotient
+public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.EnoughInjectives
 

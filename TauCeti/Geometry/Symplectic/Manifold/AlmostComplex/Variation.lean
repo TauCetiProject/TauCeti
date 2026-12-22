@@ -53,12 +53,9 @@ There are two versions, one for each tangent condition:
   anticommutes with `J x` at every point, the variations of tame structures;
 * `SmoothTwoForm.IsNondegenerate.exists_contMDiffSection_mem_compatibleTangentSpace_integral_pos`:
   if `J` preserves a nondegenerate two-form `σ` and is tamed by `σ` at `u z₀`, then `Y x` moreover
-  is skew-adjoint for `σ_x`, the variations of compatible structures.
-
-Each has a form for general pairings `P z`: the one above, and
-`exists_contMDiffSection_mem_compatibleTangentSpace_integral_pairing_pos` in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`. The second only asks `J` to preserve `σ`, and `P z₀` to
-be positive at an endomorphism in the compatible tangent space at `u z₀`.
+  is skew-adjoint for `σ_x`, the variations of compatible structures. Its form for general
+  pairings `P z` is `SmoothTwoForm.IsNondegenerate.`
+  `exists_contMDiffSection_mem_compatibleTangentSpace_integral_pairing_pos`.
 
 Their contrapositives,
 `SmoothAlmostComplexStructure.eq_zero_of_forall_mem_tangentSpace_integral_eq_zero` and
@@ -297,15 +294,14 @@ variable {S : Type*} [TopologicalSpace S] [T2Space S] [LocallyCompactSpace S] [M
   {η : (z : S) → TangentSpace I (u z) →L[ℝ] ℝ} {z₀ : S}
 
 /-- **Compatible variations of almost complex structures detect linear pairings at injective
-points.** Let `σ` be a nondegenerate two-form on `M`, let `J` be a smooth almost complex structure
-preserving `σ`, let `u : S → M` be continuous near `z₀` and let `z₀` be an injective point of `u`,
-in the sense that points whose image is close to `u z₀` are close to `z₀`. Let `P z` be linear
-pairings on the endomorphisms of `T_{u z} M` such that `P z (Y (u z))` is continuous near `z₀` for
-every smooth section `Y` of `End(TM)` lying in the compatible tangent space of `J` at every point.
-If `P z₀` is positive at an endomorphism `A₀` in the compatible tangent space of `J (u z₀)`
-(anticommuting with `J (u z₀)` and skew-adjoint for `σ_{u z₀}`), then for any neighbourhood `W` of
-`u z₀`, some smooth section `Y` of `End(TM)` with compact support in `W`, lying in the compatible
-tangent space of `J` at every point, has `0 < ∫ P z (Y (u z)) ∂μ`. -/
+points.** Let `σ` be a nondegenerate two-form on `M`, let `J` be a smooth almost complex
+structure preserving `σ`, let `u : S → M` be continuous near `z₀` and let `z₀` be an injective
+point of `u`, and let `P z` be linear pairings on the endomorphisms of `T_{u z} M` such that
+`P z (Y (u z))` is continuous near `z₀` for every smooth section `Y` of `End(TM)` lying in the
+compatible tangent space of `J` at every point. If `P z₀` is positive at an endomorphism `A₀` in
+the compatible tangent space of `J (u z₀)`, then for any neighbourhood `W` of `u z₀`, some smooth
+section `Y` of `End(TM)` with compact support in `W`, lying in the compatible tangent space of `J`
+(anticommuting with `J` and skew-adjoint for `σ`) at every point, has `0 < ∫ P z (Y (u z)) ∂μ`. -/
 theorem IsNondegenerate.exists_contMDiffSection_mem_compatibleTangentSpace_integral_pairing_pos
     (hσ : σ.IsNondegenerate) (hJσ : σ.Invariant J)
     (P : (z : S) → (TangentSpace I (u z) →L[ℝ] TangentSpace I (u z)) →ₗ[ℝ] ℝ)
@@ -330,8 +326,8 @@ theorem IsNondegenerate.exists_contMDiffSection_mem_compatibleTangentSpace_integ
   have hA : hσ.skewPart C (u z₀) = A₀ := by
     rw [hσ.skewPart_apply_of_skew C (by
       simpa [hC] using (SymplecticForm.mem_compatibleTangentSpace.1 hA₀).2), hC]
-  -- Averaging the `σ`-skew part of `C` with `J` gives a compatible variation at every point.
-  have hmem (x : M) : (average J (hσ.skewPart C) x : Module.End ℝ (TangentSpace I x)) ∈
+  -- The average of the `σ`-skew part of `C` with its conjugate by `J` is compatible everywhere.
+  have havg (x : M) : (average J (hσ.skewPart C) x : Module.End ℝ (TangentSpace I x)) ∈
       (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x) := by
     rw [coe_average_apply]
     exact Submodule.smul_mem _ _
@@ -339,10 +335,10 @@ theorem IsNondegenerate.exists_contMDiffSection_mem_compatibleTangentSpace_integ
   obtain ⟨ρ, hYc, hYW, hpos⟩ := exists_localizedVariation (μ := μ) (J := J) P hu hinj
     (A := hσ.skewPart C)
     (by simpa [hA] using SymplecticForm.compatibleTangentSpace_le_tangentSpace hA₀)
-    (hP _ hmem) (by simpa [hA] using hpos) hW
+    (hP _ havg) (by simpa [hA] using hpos) hW
   refine ⟨_, hYc, hYW, fun x ↦ ?_, hpos⟩
   rw [ContMDiffSection.smul_apply, ContinuousLinearMap.toLinearMap_smul]
-  exact Submodule.smul_mem _ _ (hmem x)
+  exact Submodule.smul_mem _ _ (havg x)
 
 /-- **Compatible variations of almost complex structures detect cokernel elements at injective
 points.** Let `σ` be a nondegenerate two-form on `M`, let `J` be a smooth almost complex

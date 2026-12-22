@@ -87,6 +87,9 @@ nonempty open set `f⁻¹(U)`, and hence everywhere by unique continuation for `
 * `range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_eq_top`:
   for `J` preserving a nondegenerate two-form `σ` and tamed by it along the image of `f` in `U`,
   the universal linearized operator with compatible variations of `J` supported in `U` is onto.
+* `TauCeti.`
+  `range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_univ_eq_top`:
+  the case `U = univ` for `J` compatible with `σ`, all compactly supported compatible variations.
 * `TauCeti.span_structureVariations_eq_bot_of_mfderiv_eq_zero`: where `df = 0` everywhere, the
   variations of `J` span nothing, so no surjectivity is gained from them. A constant map is the
   case `TauCeti.span_structureVariations_const_eq_bot`.
@@ -503,5 +506,31 @@ theorem range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariati
       Submodule.span ℝ (structureVariations f J A p univ) = ⊤ :=
   range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_eq_top hp hp_top hj
     hf hfi isOpen_univ (mem_univ (f (Classical.arbitrary S)))
+
+/-- **The universal linearized operator of a simple closed curve is onto with compatible
+variations** (McDuff–Salamon, Proposition 3.2.1, for compatible almost complex structures). Let
+`J` be compatible with a two-form `σ` on `N`: `σ` is preserved by `J` and tames it. Under the
+hypotheses of
+`TauCeti.range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_univ_eq_top`,
+the range of the Sobolev realization `D_f : W^{1,p} → Lᵖ` and the variation forms
+`½ Y(f) ∘ df ∘ j` of the smooth compactly supported variations `Y` of `J` tangent to the
+`σ`-compatible structures (`TauCeti.compatibleStructureVariations` with `U = univ`) still span all
+`Lᵖ` `(0,1)`-forms. This is the surjectivity on which the Sard–Smale construction of regular
+`σ`-compatible almost complex structures rests. -/
+theorem
+    range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_univ_eq_top
+    {σ : SmoothTwoForm I N} (hσJ : σ.Compatible J) (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
+      ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hfi : IsSomewhereInjective 𝓘(ℝ, ℂ) I f) :
+    (IsRealCauchyRiemannOperator.sobolevL (V := (Jf).Fiber) A
+        (isRealCauchyRiemannOperator_linearizedCauchyRiemannOperator f J G hf)
+        (contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator f J G hf) volume p).range ⊔
+      Submodule.span ℝ (compatibleStructureVariations f J A p hσJ.isNondegenerate univ) = ⊤ :=
+  range_sobolevL_linearizedCauchyRiemannOperator_sup_span_compatibleStructureVariations_eq_top
+    hσJ.isNondegenerate hσJ.invariant hp hp_top hj hf hfi isOpen_univ
+    (fun z _ ↦ hσJ.isNondegenerate.tames_iff.1 hσJ.tames (f z))
+    (mem_univ (f (Classical.arbitrary S)))
 
 end TauCeti

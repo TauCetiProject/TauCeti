@@ -296,11 +296,9 @@ theorem closure_mapRecords_subset (hφ : Continuous φ) :
     ((continuous_snd.comp continuous_snd).tendsto q).comp hvq
   -- Where the limit lies on `W^u_{X₀}(p)`, resp. `φ⁻¹ W^s_{X₁}(r)`, its records are the limits.
   have hup (hy : y ∈ hX₀.flow.unstableSet p) : q.1 = hX₀.upperLevelPoint c₀ y :=
-    tendsto_nhds_unique h₁q ((hX₀.continuousOn_upperLevelPoint hc₀ y hy).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hx, .of_forall fun n ↦ (hxS n).1⟩))
+    (hX₀.upperLevelPoint_eq_of_tendsto hc₀ (.of_forall fun n ↦ (hxS n).1) hx h₁q hy).symm
   have hlow (hy : φ y ∈ hX₁.flow.stableSet r) : q.2.2 = hX₁.lowerLevelPoint c₁ (φ y) :=
-    tendsto_nhds_unique h₃q ((hX₁.continuousOn_lowerLevelPoint hf₁ hc₁ (φ y) hy).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hφx, .of_forall fun n ↦ (hxS n).2⟩))
+    (hX₁.lowerLevelPoint_eq_of_tendsto hf₁ hc₁ (.of_forall fun n ↦ (hxS n).2) hφx h₃q hy).symm
   rcases h.closure_unstableSet_inter_preimage_stableSet_subset h₀ h₁ hf₀ hf₁ hφ hind
     (mem_closure_of_tendsto hx (.of_forall hxS)) with (hy | hy) | hy
   · exact Or.inl ⟨y, hy, Prod.ext (hup hy.1).symm (Prod.ext rfl (hlow hy.2).symm)⟩
