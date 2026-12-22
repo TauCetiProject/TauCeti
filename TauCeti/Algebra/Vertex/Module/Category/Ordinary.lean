@@ -31,6 +31,13 @@ detect equality of morphisms and isomorphisms.
   agree on all weight spaces are equal.
 * `TauCeti.VertexOperatorAlgebraAxioms.OrdinaryModuleCat.isIso_iff_forall_weightSpace`: a
   morphism is an isomorphism exactly when it is one on every weight space.
+
+## References
+
+* `FusionImpliesPivotal/OrdinaryCategory.lean` in the `fusion-implies-pivotal` Lean project,
+  which this construction of the `K`-linear ordinary-module category and its weight-space
+  functors follows, adapted here to Tau Ceti's native weak-module category and `L(0)`-eigenspace
+  formulation.
 -/
 
 public section
@@ -79,7 +86,6 @@ open FormalVertexAxioms
 variable (A : VertexOperatorAlgebraAxioms K V)
 
 /-- The property of being an ordinary module, on the category of weak modules. -/
-@[expose]
 def isOrdinary : ObjectProperty (WeakModuleCat.{w} A.toFormalVertexAxioms) :=
   fun M ↦ M.weakModule.IsOrdinary
 
@@ -98,7 +104,7 @@ variable {A} {M N : OrdinaryModuleCat.{w} A}
 /-- The weight spaces of an ordinary module are finite-dimensional. -/
 instance (α : K) :
     Module.Finite K (((isOrdinary A).ι ⋙ WeakModuleCat.weightSpaceFunctor A α).obj M) :=
-  M.property.finiteDimensional_weightSpace α
+  ((A.isOrdinary_iff M.obj).mp M.property).finiteDimensional_weightSpace α
 
 /-- Morphisms of ordinary modules that agree on all weight spaces are equal. -/
 theorem hom_ext_weightSpace {f g : M ⟶ N}
@@ -106,14 +112,18 @@ theorem hom_ext_weightSpace {f g : M ⟶ N}
       (WeakModuleCat.weightSpaceFunctor A α).map g.hom) : f = g := by
   ext1
   ext1
-  exact M.property.hom_ext fun α ↦ congrArg ModuleCat.Hom.hom (h α)
+  exact WeakModule.Hom.ext_weightSpaceMap
+    ((A.isOrdinary_iff M.obj).mp M.property).iSup_weightSpace_eq_top
+    fun α ↦ congrArg ModuleCat.Hom.hom (h α)
 
 /-- A morphism of ordinary modules is an isomorphism exactly when it induces an isomorphism on
 every weight space. -/
 theorem isIso_iff_forall_weightSpace (f : M ⟶ N) :
     IsIso f ↔ ∀ α, IsIso ((WeakModuleCat.weightSpaceFunctor A α).map f.hom) := by
   rw [← ObjectProperty.isIso_hom_iff, ConcreteCategory.isIso_iff_bijective,
-    M.property.bijective_iff_forall_weightSpaceMap N.property]
+    f.hom.hom.bijective_iff_forall_weightSpaceMap
+      ((A.isOrdinary_iff M.obj).mp M.property).iSup_weightSpace_eq_top
+      ((A.isOrdinary_iff N.obj).mp N.property).iSup_weightSpace_eq_top]
   exact forall_congr' fun α ↦ (ConcreteCategory.isIso_iff_bijective
     ((WeakModuleCat.weightSpaceFunctor A α).map f.hom)).symm
 

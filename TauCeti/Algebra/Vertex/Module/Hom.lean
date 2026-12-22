@@ -209,6 +209,12 @@ def equivSubmodule (B : A.WeakModule M) (C : A.WeakModule N) : Hom B C ≃ submo
 theorem coe_equivSubmodule_apply (f : Hom B C) :
     (equivSubmodule B C f : M →ₗ[R] N) = f.toLinearMap := (rfl)
 
+/-- The underlying linear map of the inverse image under `equivSubmodule` is the element
+itself. -/
+@[simp]
+theorem toLinearMap_equivSubmodule_symm_apply (f : submodule B C) :
+    ((equivSubmodule B C).symm f).toLinearMap = f.val := (rfl)
+
 instance : AddCommGroup (Hom B C) := fast_instance% (equivSubmodule B C).addCommGroup
 
 instance : Module R (Hom B C) := fast_instance% (equivSubmodule B C).addEquiv.module R
@@ -295,6 +301,34 @@ theorem comp_add (g : Hom C D) (f f' : Hom B C) :
 @[simp]
 theorem add_comp (g g' : Hom C D) (f : Hom B C) :
     (g + g').comp f = g.comp f + g'.comp f := by
+  ext x
+  simp
+
+/-- Composition commutes with negation in the first morphism applied. -/
+@[simp]
+theorem comp_neg (g : Hom C D) (f : Hom B C) :
+    g.comp (-f) = -g.comp f := by
+  ext x
+  simp
+
+/-- Composition commutes with negation in the second morphism applied. -/
+@[simp]
+theorem neg_comp (g : Hom C D) (f : Hom B C) :
+    (-g).comp f = -g.comp f := by
+  ext x
+  simp
+
+/-- Composition preserves subtraction in the first morphism applied. -/
+@[simp]
+theorem comp_sub (g : Hom C D) (f f' : Hom B C) :
+    g.comp (f - f') = g.comp f - g.comp f' := by
+  ext x
+  simp
+
+/-- Composition preserves subtraction in the second morphism applied. -/
+@[simp]
+theorem sub_comp (g g' : Hom C D) (f : Hom B C) :
+    (g - g').comp f = g.comp f - g'.comp f := by
   ext x
   simp
 

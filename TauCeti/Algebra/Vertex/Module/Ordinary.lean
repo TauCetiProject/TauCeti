@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Vertex.Module.Quotient
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Separation
 import TauCeti.LinearAlgebra.Eigenspace.Transport
+import TauCeti.LinearAlgebra.Submodule.EqOn
 
 /-!
 # Ordinary modules of a vertex operator algebra
@@ -56,9 +57,10 @@ algebra, fusion) rest on.
 * `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.exact_weightSpaceMap` and
   `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.finrank_weightSpace_eq_add`: exactness and
   dimension additivity at every weight.
-* `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.hom_ext` and
-  `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.bijective_iff_forall_weightSpaceMap`:
-  equality and bijectivity of morphisms are detected on weight spaces.
+* `TauCeti.FormalVertexAxioms.WeakModule.Hom.ext_weightSpaceMap` and
+  `TauCeti.FormalVertexAxioms.WeakModule.Hom.bijective_iff_forall_weightSpaceMap`:
+  equality and bijectivity of morphisms between weight-spanned modules are detected on weight
+  spaces.
 * `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.restrict` and
   `TauCeti.FormalVertexAxioms.WeakModule.IsOrdinary.quotient`: stable submodules and their
   quotients are ordinary.
@@ -177,6 +179,13 @@ theorem weightSpaceMap_comp (g : Hom C D) (f : Hom B C) (α : K) :
   ext x
   simp
 
+/-- The zero morphism induces the zero map on every weight space. -/
+@[simp]
+theorem weightSpaceMap_zero (α : K) :
+    (0 : Hom B C).weightSpaceMap α = 0 := by
+  ext x
+  simp
+
 /-- The induced map on weight spaces is additive in the morphism. -/
 @[simp]
 theorem weightSpaceMap_add (f g : Hom B C) (α : K) :
@@ -184,7 +193,21 @@ theorem weightSpaceMap_add (f g : Hom B C) (α : K) :
   ext x
   simp
 
-/-- The induced map on weight spaces is linear in the morphism. -/
+/-- The induced map on weight spaces commutes with negation of morphisms. -/
+@[simp]
+theorem weightSpaceMap_neg (f : Hom B C) (α : K) :
+    (-f).weightSpaceMap α = -f.weightSpaceMap α := by
+  ext x
+  simp
+
+/-- The induced map on weight spaces commutes with subtraction of morphisms. -/
+@[simp]
+theorem weightSpaceMap_sub (f g : Hom B C) (α : K) :
+    (f - g).weightSpaceMap α = f.weightSpaceMap α - g.weightSpaceMap α := by
+  ext x
+  simp
+
+/-- Taking the induced map on weight spaces commutes with scalar multiplication of morphisms. -/
 @[simp]
 theorem weightSpaceMap_smul (r : K) (f : Hom B C) (α : K) :
     (r • f).weightSpaceMap α = r • f.weightSpaceMap α := by
@@ -287,40 +310,48 @@ theorem IsOrdinary.surjective_weightSpaceMap {B : A.WeakModule M} (hB : B.IsOrdi
   obtain ⟨x, hx, hxy⟩ := hy
   exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
 
-/-- Morphisms out of an ordinary module that agree on every weight space are equal. -/
-theorem IsOrdinary.hom_ext {B : A.WeakModule M} (hB : B.IsOrdinary) {C : A.WeakModule N}
-    {f g : Hom B C} (h : ∀ α, f.weightSpaceMap α = g.weightSpaceMap α) : f = g := by
-  have hle : ⨆ α, B.weightSpace α ≤ LinearMap.eqLocus f.toLinearMap g.toLinearMap :=
-    iSup_le fun α x hx ↦ congrArg Subtype.val (LinearMap.congr_fun (h α) ⟨x, hx⟩)
-  ext x
-  exact hle (hB.iSup_weightSpace_eq_top ▸ Submodule.mem_top)
+/-- Morphisms out of a module spanned by its weight spaces that agree on every weight space are
+equal. -/
+theorem Hom.ext_weightSpaceMap {B : A.WeakModule M} (hB : ⨆ α, B.weightSpace α = ⊤)
+    {C : A.WeakModule N} {f g : Hom B C}
+    (h : ∀ α, f.weightSpaceMap α = g.weightSpaceMap α) : f = g :=
+  Submodule.hom_ext_of_iSup_eq_top hB fun α x hx ↦
+    congrArg Subtype.val (LinearMap.congr_fun (h α) ⟨x, hx⟩)
 
-/-- **Injectivity is detected on weight spaces** for morphisms out of an ordinary module. -/
-theorem IsOrdinary.injective_iff_forall_weightSpaceMap {B : A.WeakModule M}
-    (hB : B.IsOrdinary) {C : A.WeakModule N} {f : Hom B C} :
+/-- **Injectivity is detected on weight spaces** for morphisms out of a module spanned by its
+weight spaces. -/
+theorem Hom.injective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : ⨆ α, B.weightSpace α = ⊤) {C : A.WeakModule N} {f : Hom B C} :
     Function.Injective f ↔ ∀ α, Function.Injective (f.weightSpaceMap α) := by
   refine ⟨Hom.injective_weightSpaceMap, fun h ↦ ?_⟩
   -- The kernel is homogeneous, and each of its homogeneous pieces vanishes.
-  rw [← Hom.coe_toLinearMap, ← LinearMap.ker_eq_bot, ← hB.iSup_inf_weightSpace_eq f.isStable_ker,
-    iSup_eq_bot]
+  rw [← Hom.coe_toLinearMap, ← LinearMap.ker_eq_bot, ← inf_top_eq (LinearMap.ker f.toLinearMap),
+    ← hB, f.isStable_ker.inf_iSup_weightSpace, iSup_eq_bot]
   exact fun α ↦
     ((LinearMap.injective_restrict_iff (f.mapsTo_weightSpace α)).mp (h α)).symm.eq_bot
 
-/-- **Surjectivity is detected on weight spaces** for morphisms between ordinary modules. -/
-theorem IsOrdinary.surjective_iff_forall_weightSpaceMap {B : A.WeakModule M}
-    (hB : B.IsOrdinary) {C : A.WeakModule N} (hC : C.IsOrdinary) {f : Hom B C} :
+/-- **Surjectivity is detected on weight spaces** for morphisms between modules spanned by their
+weight spaces. -/
+theorem Hom.surjective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : ⨆ α, B.weightSpace α = ⊤) {C : A.WeakModule N} (hC : ⨆ α, C.weightSpace α = ⊤)
+    {f : Hom B C} :
     Function.Surjective f ↔ ∀ α, Function.Surjective (f.weightSpaceMap α) := by
-  refine ⟨hB.surjective_weightSpaceMap, fun h ↦ ?_⟩
-  rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff, ← hC.iSup_weightSpace_eq_top]
-  exact iSup_le fun α ↦ ((f.mapsTo_weightSpace α).restrict_surjective_iff.mp (h α)).subset_range
+  refine ⟨fun hf α ↦ (f.mapsTo_weightSpace α).restrict_surjective_iff.mpr ?_, fun h ↦ ?_⟩
+  · have hmap := map_eigenspace_eq_of_intertwine (e := f.toLinearMap) hf (f.map_L_apply 0)
+      Function.injective_id hB α
+    exact fun y hy ↦ Submodule.mem_map.mp (hmap.symm ▸ hy)
+  · rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff, ← hC]
+    exact iSup_le fun α ↦
+      ((f.mapsTo_weightSpace α).restrict_surjective_iff.mp (h α)).subset_range
 
-/-- A morphism of ordinary modules is bijective exactly when it is bijective on every weight
-space. -/
-theorem IsOrdinary.bijective_iff_forall_weightSpaceMap {B : A.WeakModule M}
-    (hB : B.IsOrdinary) {C : A.WeakModule N} (hC : C.IsOrdinary) {f : Hom B C} :
+/-- A morphism between modules spanned by their weight spaces is bijective exactly when it is
+bijective on every weight space. -/
+theorem Hom.bijective_iff_forall_weightSpaceMap {B : A.WeakModule M}
+    (hB : ⨆ α, B.weightSpace α = ⊤) {C : A.WeakModule N} (hC : ⨆ α, C.weightSpace α = ⊤)
+    {f : Hom B C} :
     Function.Bijective f ↔ ∀ α, Function.Bijective (f.weightSpaceMap α) := by
-  simp only [Function.Bijective, forall_and, hB.injective_iff_forall_weightSpaceMap,
-    hB.surjective_iff_forall_weightSpaceMap hC]
+  simp only [Function.Bijective, forall_and, f.injective_iff_forall_weightSpaceMap hB,
+    f.surjective_iff_forall_weightSpaceMap hB hC]
 
 /-- **Exactness at each weight.** If two composable morphisms, the first out of an ordinary
 module, are exact on the underlying spaces, then they are exact on the weight spaces of every

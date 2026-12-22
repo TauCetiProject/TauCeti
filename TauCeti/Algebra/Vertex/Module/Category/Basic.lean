@@ -138,6 +138,37 @@ theorem hom_sub (f g : M ⟶ N) : (f - g).hom = f.hom - g.hom := (rfl)
 @[simp]
 theorem hom_smul (r : R) (f : M ⟶ N) : (r • f).hom = r • f.hom := (rfl)
 
+section ofHomLinear
+
+variable {M N : Type w} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {B : A.WeakModule M} {C : A.WeakModule N}
+
+/-- Bundling the zero morphism gives the categorical zero morphism. -/
+@[simp]
+theorem ofHom_zero : ofHom (0 : WeakModule.Hom B C) = 0 := (rfl)
+
+/-- Bundling a sum of morphisms gives the categorical sum. -/
+@[simp]
+theorem ofHom_add (f g : WeakModule.Hom B C) :
+    ofHom (f + g) = ofHom f + ofHom g := (rfl)
+
+/-- Bundling a negated morphism gives the categorical negation. -/
+@[simp]
+theorem ofHom_neg (f : WeakModule.Hom B C) :
+    ofHom (-f) = -ofHom f := (rfl)
+
+/-- Bundling a difference of morphisms gives the categorical difference. -/
+@[simp]
+theorem ofHom_sub (f g : WeakModule.Hom B C) :
+    ofHom (f - g) = ofHom f - ofHom g := (rfl)
+
+/-- Bundling a scalar multiple of a morphism gives the categorical scalar multiple. -/
+@[simp]
+theorem ofHom_smul (r : R) (f : WeakModule.Hom B C) :
+    ofHom (r • f) = r • ofHom f := (rfl)
+
+end ofHomLinear
+
 instance : Preadditive (WeakModuleCat.{w} A) where
 
 instance : Linear R (WeakModuleCat.{w} A) where
@@ -169,7 +200,9 @@ instance : (forget₂ (WeakModuleCat.{w} A) (ModuleCat.{w} R)).Linear R where
 instance : (forget (WeakModuleCat.{w} A)).ReflectsIsomorphisms where
   reflects f _ := by
     let e := LinearEquiv.ofBijective f.hom.toLinearMap ((isIso_iff_bijective _).1 ‹_›)
-    have he : e.toLinearMap = f.hom.toLinearMap := LinearMap.ext fun _ ↦ rfl
+    have he : e.toLinearMap = f.hom.toLinearMap := by
+      ext x
+      simp only [e, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply]
     exact ⟨ofHom (f.hom.symmOfLinearEquiv e he),
       ConcreteCategory.ext (f.hom.symmOfLinearEquiv_comp e he),
       ConcreteCategory.ext (f.hom.comp_symmOfLinearEquiv e he)⟩
