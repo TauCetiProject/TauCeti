@@ -21,7 +21,10 @@ monoid, for integer exponents), a power of `-1` in a division monoid is its own 
 recursion `(-1)^{C(n + 1, 2)} = (-1)^n (-1)^{C(n, 2)}` of the sign `(-1)^{C(n, 2)}`. It also
 records that a power of `-1` moves to the front of a product, that multiplying by a power of
 `-1` gives a sign `±1` exactly when the other factor is a sign, and that the signs of `(-a)^n` and
-`(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`.
+`(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`. Two parity identities
+record the signs relating the Hodge star to the exterior derivative and the codifferential:
+`(-1)^{m (k + 2) + 1} (-1)^{(l + 1) k} = (-1)^{k + 1}` for `k + 1 + l = m`, and
+`(-1)^{k + 1} (-1)^{m (l + 2) + 1} (-1)^{k (l + 1)} = 1` for `k + (l + 1) = m`.
 
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
@@ -114,6 +117,26 @@ theorem neg_one_pow_mul_eq_or_iff {μ : α} (n : ℕ) :
 theorem neg_pow_mul_neg_one_pow_sub_one (a : α) {n : ℕ} (hn : n ≠ 0) :
     (-a) ^ n * (-1) ^ (n - 1) = -a ^ n := by
   rw [neg_pow', mul_assoc, ← pow_add, Odd.neg_one_pow ⟨n - 1, by omega⟩, mul_neg_one]
+
+/-- For `k + 1 + l = m`, the signs `(-1)^{m (k + 2) + 1}` and `(-1)^{(l + 1) k}` combine to
+`(-1)^{k + 1}`; this is the sign relating `⋆d*` to `d⋆` for the Hodge star and codifferential. -/
+theorem neg_one_pow_mul_neg_one_pow_eq_neg_one_pow_add_one {k l m : ℕ} (hkl : k + 1 + l = m) :
+    (-1 : α) ^ (m * (k + 2) + 1) * (-1) ^ ((l + 1) * k) = (-1) ^ (k + 1) := by
+  subst hkl
+  rw [← pow_add]
+  refine neg_one_pow_congr ?_
+  simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
+  tauto
+
+/-- For `k + (l + 1) = m`, the signs `(-1)^{k + 1}`, `(-1)^{m (l + 2) + 1}` and `(-1)^{k (l + 1)}`
+multiply to `1`; this is the sign relating `⋆d` to `d*⋆` for the Hodge star and codifferential. -/
+theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one {k l m : ℕ} (hkl : k + (l + 1) = m) :
+    (-1 : α) ^ (k + 1) * (-1) ^ (m * (l + 2) + 1) * (-1) ^ (k * (l + 1)) = 1 := by
+  subst hkl
+  rw [← pow_add, ← pow_add]
+  refine Even.neg_one_pow ?_
+  simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
+  tauto
 
 end NegOnePow
 

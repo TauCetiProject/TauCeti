@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Probability.RandomField.MetricEntropy
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Data.Finset.Lattice.Fold
 import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.SudakovMinoration
 
@@ -85,10 +86,7 @@ theorem sudakov_minoration (hf : IsGaussianProcess f P) (h0 : ∀ t, P[f t] = 0)
     (PiLp.continuous_toLp 2 _).measurable.comp_aemeasurable
       (AEMeasurable.of_eval fun i ↦ hf.aemeasurable i)
   rw [← hmap, integral_map hV (Continuous.aestronglyMeasurable (by fun_prop))] at key
-  have hsup (ω : Ω) :
-      univ.sup' univ_nonempty (fun i : F ↦ f i ω) = F.sup' hF (fun t ↦ f t ω) :=
-    le_antisymm (sup'_le _ _ fun i _ ↦ le_sup' (fun t ↦ f t ω) i.property)
-      (sup'_le _ _ fun t ht ↦ le_sup' (fun i : F ↦ f i ω) (mem_univ ⟨t, ht⟩))
+  have hsup (ω : Ω) := sup'_coe_sort hF fun t ↦ f t ω
   simp only [hsup, Fintype.card_coe] at key
   calc ε * √(Real.log F.card) / 156 ≤ max ε 0 * √(Real.log F.card) / 156 := by
         gcongr

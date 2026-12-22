@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.UnitaryFrame
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -260,7 +260,7 @@ private theorem isFredholm_jetOperator_floerJetCoeff_sub_smul_fst_of_isInvertibl
     simp only [J₀, floerJetCoeff_sub_smul_fst_eq_stationaryJetCoeff]
     exact Floer.memLp_stationaryJetCoeff continuous_const
       ((ω.continuous_fderiv_hamiltonianVectorField_comp hH hx).sub continuous_const)
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_eventually_eq hc
+  obtain ⟨B, hB⟩ := hc.exists_forall_norm_le_of_eventually_eq
     (eventually_atBot.2 ⟨-R, hcm⟩) (eventually_atTop.2 ⟨R, hcp⟩)
   -- All three operators have the principal part `∂s + i ∂t`.
   have hprin {Ks' Kt' : ℝ × ℝ → F → ℝ} {u' : ℝ × ℝ → F} (z : ℝ × ℝ) (r : ℝ) (a b : F) :
