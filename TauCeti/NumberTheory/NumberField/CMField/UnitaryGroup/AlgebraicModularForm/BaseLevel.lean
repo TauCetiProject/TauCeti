@@ -56,8 +56,12 @@ every lattice of forms cut out by ultrametric conditions on values, such as the 
 
 * `TauCeti.FramedHermitianSpace.BaseLevel.residueHom_surjective`: reduction at distinct split
   places off `S`, no two conjugate, is surjective on `K_S`.
+* `TauCeti.FramedHermitianSpace.BaseLevel.residueRep_unique`: the residue action is the only one
+  through which `K_S` acts by right translation.
 * `TauCeti.FramedHermitianSpace.BaseLevel.mem_formsOfBaseLevel_iff_forall_residueRep_eq`: the
   fixed forms of the residue action are the forms of base level.
+* `TauCeti.FramedHermitianSpace.BaseLevel.residueRep_apply_mem`: the residue action keeps every
+  lattice kept by `K_S`.
 * `TauCeti.FramedHermitianSpace.BaseLevel.exists_higman_operator`: the Higman operator.
 
 ## References
@@ -215,6 +219,12 @@ elements of `K_S` that reduce to `1` at every `w j`. -/
 def formsOfLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) :=
   D.forms ⊓ invariants ((𝒞).comp ((D.residueHom w).ker.map D.awayLevel.subtype).subtype)
 
+/-- The forms of principal level are the forms of the type invariant under the kernel of
+reduction. -/
+theorem formsOfLevel_def : D.formsOfLevel w =
+    D.forms ⊓ invariants ((𝒞).comp ((D.residueHom w).ker.map D.awayLevel.subtype).subtype) :=
+  (rfl)
+
 /-- The **forms of base level**: the forms of the type fixed by `K_S`. -/
 def formsOfBaseLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) :=
   D.forms ⊓ invariants ((𝒞).comp D.awayLevel.subtype)
@@ -255,6 +265,31 @@ theorem coe_residueRep_residueHom_apply (hsurj : Function.Surjective (D.residueH
     (k : D.awayLevel) (y : D.formsOfLevel w) :
     (D.residueRep w hsurj (D.residueHom w k) y : coindV _ _) = 𝒞 k y :=
   (𝒞).quotientToInvariantsInf_apply_apply _ _ _ _ k y
+
+/-- **Uniqueness of the residue action**: it is the only action on the forms of principal level
+in which the reduction of each `k ∈ K_S` acts as right translation by `k`. -/
+theorem residueRep_unique (hsurj : Function.Surjective (D.residueHom w))
+    {σ : Representation R (∀ j, GL ι (ResidueField ((w j).adicCompletionIntegers E)))
+      (D.formsOfLevel w)}
+    (hσ : ∀ (k : D.awayLevel) (y : D.formsOfLevel w),
+      (σ (D.residueHom w k) y : coindV _ _) = 𝒞 k y) :
+    σ = D.residueRep w hsurj :=
+  (𝒞).quotientToInvariantsInf_unique _ hsurj _ _ hσ
+
+/-- The residue action keeps every lattice of coinduced functions that `K_S` keeps: it is the
+restriction of `Representation.quotientToInvariantsEndPreserving`. -/
+theorem residueRep_apply_mem (hsurj : Function.Surjective (D.residueHom w)) {R' : Type*}
+    [CommSemiring R'] [Module R' (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))]
+    [SMul R' R] [SMulCommClass R R' (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))]
+    [IsScalarTower R' R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))]
+    {Λ : Submodule R' (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))}
+    (hΛ : ∀ k : D.awayLevel, ∀ f ∈ Λ, 𝒞 k f ∈ Λ) (x) {y : D.formsOfLevel w}
+    (hy : (y : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) ∈ Λ) :
+    (D.residueRep w hsurj x y : coindV _ _) ∈ Λ := by
+  have h := ((𝒞).quotientToInvariantsEndPreserving (D.residueHom w) hsurj D.forms
+    D.apply_mem_forms Λ hΛ x).property
+  rw [val_quotientToInvariantsEndPreserving] at h
+  exact (Submodule.mem_endPreserving R).1 h y hy
 
 /-- **The fixed forms of the residue action are the forms of base level.** -/
 theorem mem_formsOfBaseLevel_iff_forall_residueRep_eq
