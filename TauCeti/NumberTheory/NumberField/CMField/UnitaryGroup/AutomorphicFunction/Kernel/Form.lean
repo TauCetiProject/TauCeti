@@ -25,22 +25,24 @@ import TauCeti.NumberTheory.NumberField.Countable
 Let `V` be a framed hermitian space of signs `s` over a CM field `E`, of dimension `n`, let `e` be
 an idempotent kernel on `G_∞(s)` with `|e(z)| ‖z‖ ^ B` bounded for some `B > 4 n²`, and let `φ` be a
 function on `G_f` with compact support. The kernel of `e ⊗ φ` is
-`k(x, g) = ∑ γ, e((x⁻¹ γ g)_∞) φ((x⁻¹ γ g)_f)`, the sum over the rational points. In each variable
-it is, up to complex conjugation, a form of type `e`: `g ↦ conj k(x, g)` is one of level `K` when
-`φ` is right invariant under `K`.
+`k(x, g) = ∑ γ, e((x⁻¹ γ g)_∞) φ((x⁻¹ γ g)_f)`, the sum over the rational points. If `φ` is left
+invariant under an open subgroup `K`, then `g ↦ k(g, x)` is a form of type `e` and level `K` for
+every `x`. If `φ` is right invariant under `K`, then `g ↦ conj k(x, g)` is one.
 
-The Petersson product with this form computes the action of `φ` on the forms `v` of type `e`:
-`⟨conj k(x, ·), v⟩ = ∫ φ(h) v(x h) dh`. For `φ = 1_K` and `v` of level `K` it is `vol(K) v(x)`.
+If `φ` is integrable, the Petersson product with `conj k(x, ·)` computes the action of `φ` on the
+forms `v` of type `e`: `⟨conj k(x, ·), v⟩ = ∫ φ(h) v(x h) dh`. For `φ = 1_K`, with `K` compact and
+open, and `v` of level `K` it is `vol(K) v(x)`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_eq_partialKernel` and
   `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_conj_eq_partialKernel`: the kernel is
-  a form in the first variable, and its conjugate is one in the second.
+  a form in the first variable if `φ` is left invariant, and its conjugate is one in the second
+  variable if `φ` is right invariant.
 * `TauCeti.FramedHermitianSpace.petersson_eq_integral_mul_of_conj_eq_partialKernel`: the Petersson
   product of the conjugate of the kernel with a form.
-* `TauCeti.FramedHermitianSpace.petersson_eq_haar_mul_of_conj_eq_partialKernel`: the reproducing
-  property of the kernel of `e ⊗ 1_K`.
+* `TauCeti.FramedHermitianSpace.petersson_eq_measureReal_mul_of_conj_eq_partialKernel`: the
+  reproducing property of the kernel of `e ⊗ 1_K`.
 
 ## Attribution
 
@@ -216,7 +218,7 @@ theorem petersson_eq_integral_mul_of_conj_eq_partialKernel (he : Integrable e μ
 /-- **The reproducing property.** Let `e` be integrable, `K` a compact open subgroup of `G_f`, and
 `F` a function whose complex conjugate is `g ↦ ∑ γ, e((x⁻¹ γ g)_∞) 1_K((x⁻¹ γ g)_f)`. The Petersson
 product of `F` with a form `v` of type `e` and level `K` is `vol(K) v(x)`. -/
-theorem petersson_eq_haar_mul_of_conj_eq_partialKernel (he : Integrable e μ)
+theorem petersson_eq_measureReal_mul_of_conj_eq_partialKernel (he : Integrable e μ)
     {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
     (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))) {x : adelicUnitaryGroup E s}
     {F : adelicUnitaryGroup E s → ℂ}

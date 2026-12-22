@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Trace
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.KernelForm
-public import TauCeti.RepresentationTheory.Smooth.Averaging
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.Kernel.Form
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.LevelOperator
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
 import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
@@ -33,17 +33,18 @@ is the integral of an automorphic kernel over the diagonal:
 functions with compact support that are right invariant under `K`
 (`TauCeti.mem_range_convIndicator_iff`).
 
-## Main definitions
-
-* `TauCeti.FramedHermitianSpace.levelOperator`: the operator `e_K ∘ π(a)` on `𝒜(V, e, K)`.
-
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.exists_basis_formsOfTypeOfLevel_orthonormal`: a basis of
+  `𝒜(V, e, K)` that is orthonormal for the Petersson product.
 * `TauCeti.FramedHermitianSpace.partialKernel_convIndicator_eq_sum`: the kernel of `e ⊗ (a ⋆ 1_K)`
   in an orthonormal basis of `𝒜(V, e, K)`.
-* `TauCeti.FramedHermitianSpace.haar_mul_trace_levelOperator`: the trace as an integral.
-* `TauCeti.FramedHermitianSpace.haar_mul_trace_eq_integral_partialKernel`: the case where `π(a)`
-  preserves `𝒜(V, e, K)`.
+* `TauCeti.FramedHermitianSpace.integrable_partialKernel_convIndicator_self`: the kernel is
+  integrable on the diagonal.
+* `TauCeti.FramedHermitianSpace.measureReal_mul_trace_levelOperator_eq_integral_partialKernel`: the
+  trace as an integral.
+* `TauCeti.FramedHermitianSpace.measureReal_mul_trace_eq_integral_partialKernel`: the case where
+  `π(a)` preserves `𝒜(V, e, K)`.
 
 ## Attribution
 
@@ -67,82 +68,6 @@ open adelicUnitaryGroup infiniteAdelicUnitaryGroup
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-
-/-! ### The operators -/
-
-section Operator
-
-variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-  [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
-  (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
-  {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
-  (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
-
-/-- The average `e_K` over a compact open subgroup `K` of `G_f`, on bounded automorphic functions.
--/
-private def levelAverage : V.BoundedAutomorphicFunction →ₗ[ℂ] V.BoundedAutomorphicFunction :=
-  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
-  smoothAverage (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype)
-    (hasUnitProOrder_of_algebra ℚ)
-
-/-- The average over `K` maps forms of type `e` to forms of type `e` and level `K`. -/
-private theorem levelAverage_mem {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsOfType μ e) :
-    V.levelAverage hK F ∈ V.formsOfTypeOfLevel μ e K := by
-  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
-  let σ : Representation ℂ K.toSubgroup V.BoundedAutomorphicFunction :=
-    V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype
-  let W : Subrepresentation σ :=
-    ⟨(V.formsOfType μ e).toSubmodule, fun k ↦ (V.formsOfType μ e).apply_mem_toSubmodule k.val⟩
-  refine (mem_formsOfTypeOfLevel_iff _ _).2
-    ⟨smoothAverage_apply_mem σ (hasUnitProOrder_of_algebra ℚ) W hF, fun k hk g ↦ ?_⟩
-  have h := smoothAverage_apply_mem_invariants σ (hasUnitProOrder_of_algebra ℚ) F ⟨k, hk⟩
-  rw [← V.boundedAutomorphicRepresentation_apply k]
-  exact congrArg (fun F' : V.BoundedAutomorphicFunction ↦ F' g) h
-
-/-- The average over `K` fixes the forms of type `e` and level `K`. -/
-private theorem levelAverage_of_mem {F : V.BoundedAutomorphicFunction}
-    (hF : F ∈ V.formsOfTypeOfLevel μ e K) : V.levelAverage hK F = F := by
-  have : CompactSpace K.toSubgroup := isCompact_iff_compactSpace.1 hK
-  refine smoothAverage_apply_of_mem_invariants _ (hasUnitProOrder_of_algebra ℚ) fun k ↦ ?_
-  ext g
-  exact (V.boundedAutomorphicRepresentation_apply k.val F g).trans
-    (((mem_formsOfTypeOfLevel_iff _ _).1 hF).2 k.val k.property g)
-
-/-- The group algebra of `G_f` preserves the forms of type `e`. -/
-private theorem asAlgebraHom_mem_formsOfType (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι))
-    {F : V.BoundedAutomorphicFunction} (hF : F ∈ V.formsOfType μ e) :
-    V.boundedAutomorphicRepresentation.asAlgebraHom a F ∈ V.formsOfType μ e := by
-  rw [asAlgebraHom_apply]
-  exact (V.formsOfType μ e).toSubmodule.sum_mem fun h _ ↦
-    (V.formsOfType μ e).toSubmodule.smul_mem _ ((V.formsOfType μ e).apply_mem_toSubmodule h hF)
-
-/-- The operator `e_K ∘ π(a)` on the forms of type `e` and level `K`, for a compact open subgroup
-`K` of `G_f` and an element `a` of the group algebra of `G_f`: act by `a` through right translation,
-then average over `K`. -/
-def levelOperator (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) :
-    Module.End ℂ (V.formsOfTypeOfLevel μ e K) :=
-  (V.levelAverage hK ∘ₗ V.boundedAutomorphicRepresentation.asAlgebraHom a).restrict fun _ hF ↦
-    V.levelAverage_mem μ e hK
-      (V.asAlgebraHom_mem_formsOfType μ e a ((mem_formsOfTypeOfLevel_iff _ _).1 hF).1)
-
-/-- `levelOperator` averages the action of `a` over `K`. -/
-theorem coe_levelOperator_apply [CompactSpace K.toSubgroup]
-    (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) (F : V.formsOfTypeOfLevel μ e K) :
-    (V.levelOperator μ e hK a F : V.BoundedAutomorphicFunction) =
-      smoothAverage (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype)
-        (hasUnitProOrder_of_algebra ℚ) (V.boundedAutomorphicRepresentation.asAlgebraHom a F) :=
-  (rfl)
-
-/-- Where the action of `a` on a form of type `e` and level `K` has level `K` again, `levelOperator`
-is the action of `a`. -/
-theorem coe_levelOperator_apply_of_mem {a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)}
-    {F : V.formsOfTypeOfLevel μ e K}
-    (h : V.boundedAutomorphicRepresentation.asAlgebraHom a F ∈ V.formsOfTypeOfLevel μ e K) :
-    (V.levelOperator μ e hK a F : V.BoundedAutomorphicFunction) =
-      V.boundedAutomorphicRepresentation.asAlgebraHom a F :=
-  V.levelAverage_of_mem μ e hK h
-
-end Operator
 
 /-! ### The kernel in an orthonormal basis -/
 
@@ -199,8 +124,9 @@ private theorem re_formsPetersson_self_pos (v : V.formsOfTypeOfLevel μ e K) (hv
   exact (peterssonForm_cutoffMeasure_self_eq_zero_iff (μ := prodHaar E s μ) v.val).1
     (by rw [peterssonForm_apply, petersson_self, h, Complex.ofReal_zero])
 
-/-- The Petersson product with a form of level `K` does not see the average over `K`. -/
-private theorem peterssonForm_levelAverage
+/-- The Petersson product over `Γ_V \ G(s)`, of finite volume, of a form of type `e` and level `K`
+with the average over `K` of a bounded automorphic function `F` is its product with `F`. -/
+theorem peterssonForm_levelAverage
     (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))) {v : V.BoundedAutomorphicFunction}
     (hv : v ∈ V.formsOfTypeOfLevel μ e K) (F : V.BoundedAutomorphicFunction) :
     V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v (V.levelAverage hK F) =
@@ -216,7 +142,8 @@ private theorem peterssonForm_levelAverage
     (V.boundedAutomorphicRepresentation.comp K.toSubgroup.subtype) (hasUnitProOrder_of_algebra ℚ)
     (V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)))
     (fun k F F' ↦ peterssonForm_boundedAutomorphicRepresentation k.val F F') F v
-  exact h.trans (congrArg (V.peterssonForm _ · F) (V.levelAverage_of_mem μ e hK hv))
+  rw [← V.levelAverage_def hK, V.levelAverage_of_mem hK hv] at h
+  exact h
 
 section Basis
 
@@ -241,7 +168,8 @@ private theorem partialKernel_indicator_eq_sum (he : IsIdempotentKernel e μ)
   rw [← hF g, ← h_eval, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_mul, formsPetersson_apply, conj_petersson,
-    V.petersson_eq_haar_mul_of_conj_eq_partialKernel he.integrable hK hF (b i).property, mul_assoc]
+    V.petersson_eq_measureReal_mul_of_conj_eq_partialKernel he.integrable hK hF (b i).property,
+    mul_assoc]
 
 /-- **The kernel in an orthonormal basis.** Let `e` be an idempotent kernel with `|e(z)| ‖z‖ ^ B`
 bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, and let `Γ_V \ G(s)` have
@@ -290,44 +218,63 @@ end Basis
 
 variable [FiniteDimensional ℂ (V.formsOfTypeOfLevel μ e K)]
 
-/-- **The trace on forms as an integral of the kernel.** Let `e` be an idempotent kernel with
+variable (μ e K) in
+/-- **Orthonormal bases of forms.** If `Γ_V \ G(s)` has finite volume and the space of forms of type
+`e` and level `K` has finite dimension, this space has a basis that is orthonormal for the Petersson
+product. -/
+theorem exists_basis_formsOfTypeOfLevel_orthonormal :
+    ∃ b : Module.Basis (Fin (Module.finrank ℂ (V.formsOfTypeOfLevel μ e K))) ℂ
+        (V.formsOfTypeOfLevel μ e K),
+      ∀ i j, V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) (b i).val
+        (b j).val = if i = j then 1 else 0 :=
+  LinearMap.IsSymm.exists_basis_orthonormal (𝕜 := ℂ) (E := V.formsOfTypeOfLevel μ e K)
+    (h := V.formsPetersson) V.isSymm_formsPetersson V.re_formsPetersson_self_pos
+
+/-- **The kernel is integrable on the diagonal.** Let `e` be an idempotent kernel with
 `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, let
 `Γ_V \ G(s)` have finite volume and let the space of forms of type `e` and level `K` have finite
 dimension. For an element `a` of the group algebra of `G_f`, the function
-`x ↦ ∑ γ, e((x⁻¹ γ x)_∞) (a ⋆ 1_K)((x⁻¹ γ x)_f)` is integrable over `Γ_V \ G(s)`, and its integral
-is `vol(K)` times the trace of `e_K ∘ π(a)` on this space. -/
-theorem haar_mul_trace_levelOperator (he : IsIdempotentKernel e μ)
+`x ↦ ∑ γ, e((x⁻¹ γ x)_∞) (a ⋆ 1_K)((x⁻¹ γ x)_f)` is integrable over `Γ_V \ G(s)`. -/
+theorem integrable_partialKernel_convIndicator_self (he : IsIdempotentKernel e μ)
     (hB : 4 * Fintype.card ι ^ 2 < B) (h_decay : ∃ C : ℝ, ∀ z, ‖e z‖ * size z ^ B ≤ C)
     (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
     (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) :
     Integrable (fun x ↦ V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x)
-        (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) ∧
-      (finiteAdelicUnitaryGroup.haar E ι).real K *
-          LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) (V.levelOperator μ e hK a) =
-        ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
-          ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
+      (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) := by
+  obtain ⟨b, hb⟩ := V.exists_basis_formsOfTypeOfLevel_orthonormal μ e K
+  simp only [V.partialKernel_convIndicator_eq_sum b hb he hB h_decay hK, mul_comm _ (conj _)]
+  exact (integrable_finsetSum _ fun i _ ↦ V.integrable_conj_mul _ (b i).val
+    (V.boundedAutomorphicRepresentation.asAlgebraHom a (b i).val)).const_mul _
+
+/-- **The trace on forms as an integral of the kernel.** Let `e` be an idempotent kernel with
+`|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, let
+`Γ_V \ G(s)` have finite volume and let the space of forms of type `e` and level `K` have finite
+dimension. For an element `a` of the group algebra of `G_f`, `vol(K)` times the trace of
+`e_K ∘ π(a)` on this space is the integral over `Γ_V \ G(s)` of
+`x ↦ ∑ γ, e((x⁻¹ γ x)_∞) (a ⋆ 1_K)((x⁻¹ γ x)_f)`. -/
+theorem measureReal_mul_trace_levelOperator_eq_integral_partialKernel
+    (he : IsIdempotentKernel e μ)
+    (hB : 4 * Fintype.card ι ^ 2 < B) (h_decay : ∃ C : ℝ, ∀ z, ‖e z‖ * size z ^ B ≤ C)
+    (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
+    (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) :
+    (finiteAdelicUnitaryGroup.haar E ι).real K *
+        LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) (V.levelOperator hK μ e a) =
+      ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
+        ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
   set ν := V.rationalPoints.cutoffMeasure (prodHaar E s μ)
-  obtain ⟨b, hb⟩ := LinearMap.IsSymm.exists_basis_orthonormal (𝕜 := ℂ)
-    (E := V.formsOfTypeOfLevel μ e K) (h := V.formsPetersson) V.isSymm_formsPetersson
-    V.re_formsPetersson_self_pos
+  obtain ⟨b, hb⟩ := V.exists_basis_formsOfTypeOfLevel_orthonormal μ e K
   let Tb (i) := V.boundedAutomorphicRepresentation.asAlgebraHom a (b i).val
-  have h_kernel (x) : V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x =
-      (finiteAdelicUnitaryGroup.haar E ι).real K * ∑ i, conj ((b i).val x) * Tb i x := by
-    rw [V.partialKernel_convIndicator_eq_sum b hb he hB h_decay hK]
-    exact congrArg _ (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _)
-  have h_int (i) : Integrable (fun x ↦ conj ((b i).val x) * Tb i x) ν :=
-    V.integrable_conj_mul ν (b i).val (Tb i)
-  simp only [h_kernel]
-  refine ⟨(integrable_finsetSum _ fun i _ ↦ h_int i).const_mul _, ?_⟩
-  have h_trace : LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) (V.levelOperator μ e hK a) =
-      ∑ i, V.formsPetersson (b i) (V.levelOperator μ e hK a (b i)) :=
+  have h_trace : LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) (V.levelOperator hK μ e a) =
+      ∑ i, V.formsPetersson (b i) (V.levelOperator hK μ e a (b i)) :=
     LinearMap.trace_eq_sum_of_orthonormal (𝕜 := ℂ) (E := V.formsOfTypeOfLevel μ e K)
       (h := V.formsPetersson) hb _
-  rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ h_int i, h_trace]
+  simp only [V.partialKernel_convIndicator_eq_sum b hb he hB h_decay hK, mul_comm _ (conj _)]
+  rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ V.integrable_conj_mul ν (b i).val (Tb i),
+    h_trace]
   congr 1
-  exact Finset.sum_congr rfl fun i _ ↦
-    (V.peterssonForm_levelAverage hK (b i).property (Tb i)).trans
-      ((peterssonForm_apply _ _).trans (petersson_def ν _ _))
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [formsPetersson_apply, coe_levelOperator_apply, ← peterssonForm_apply,
+    V.peterssonForm_levelAverage hK (b i).property, peterssonForm_apply, petersson_def]
 
 /-- **The trace of an action that preserves the level.** Let `e` be an idempotent kernel with
 `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, let
@@ -335,7 +282,7 @@ theorem haar_mul_trace_levelOperator (he : IsIdempotentKernel e μ)
 dimension. If `T` is an endomorphism of this space that acts as an element `a` of the group algebra
 of `G_f`, then `vol(K)` times the trace of `T` is the integral over `Γ_V \ G(s)` of
 `x ↦ ∑ γ, e((x⁻¹ γ x)_∞) (a ⋆ 1_K)((x⁻¹ γ x)_f)`. -/
-theorem haar_mul_trace_eq_integral_partialKernel (he : IsIdempotentKernel e μ)
+theorem measureReal_mul_trace_eq_integral_partialKernel (he : IsIdempotentKernel e μ)
     (hB : 4 * Fintype.card ι ^ 2 < B) (h_decay : ∃ C : ℝ, ∀ z, ‖e z‖ * size z ^ B ≤ C)
     (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
     {a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)}
@@ -345,8 +292,8 @@ theorem haar_mul_trace_eq_integral_partialKernel (he : IsIdempotentKernel e μ)
         LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) T =
       ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
         ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
-  have h : T = V.levelOperator μ e hK a := LinearMap.ext fun F ↦ Subtype.ext <| by
-    rw [V.coe_levelOperator_apply_of_mem μ e hK (hT F ▸ (T F).property), hT]
-  rw [h, (V.haar_mul_trace_levelOperator he hB h_decay hK a).2]
+  have h : T = V.levelOperator hK μ e a := LinearMap.ext fun F ↦ Subtype.ext <| by
+    rw [V.coe_levelOperator_apply_of_mem hK μ e (hT F ▸ (T F).property), hT]
+  rw [h, V.measureReal_mul_trace_levelOperator_eq_integral_partialKernel he hB h_decay hK a]
 
 end TauCeti.FramedHermitianSpace
