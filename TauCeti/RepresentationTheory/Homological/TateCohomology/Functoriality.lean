@@ -687,6 +687,21 @@ theorem map_inner (g : G) (M : Rep R G) (n : ℤ) :
 
 end Inner
 
+/-- A morphism `f` of representations of a finite group sends the Tate class of `x` to the
+Tate class of `c` exactly when it sends `x` to `c` in ordinary group cohomology. -/
+theorem map_isoGroupCohomology_inv_app_eq_iff [Fintype G] {X Y : Rep R G} (f : X ⟶ Y)
+    (n : ℕ) [NeZero n] (x : groupCohomology X n) (c : groupCohomology Y n) :
+    ((tateCohomologyFunctor (n : ℤ)).map f).hom
+          ((_root_.TateCohomology.isoGroupCohomology n).inv.app X x) =
+        (_root_.TateCohomology.isoGroupCohomology n).inv.app Y c ↔
+      groupCohomology.map (MonoidHom.id _) f n x = c := by
+  let e := _root_.TateCohomology.isoGroupCohomology (R := R) (G := G) n
+  have h : ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app X x) =
+      e.inv.app Y (groupCohomology.map (MonoidHom.id _) f n x) :=
+    (e.inv.naturality_apply f x).symm
+  rw [h]
+  exact (e.app Y).symm.toLinearEquiv.injective.eq_iff
+
 end TateCohomology
 
 end TauCeti
