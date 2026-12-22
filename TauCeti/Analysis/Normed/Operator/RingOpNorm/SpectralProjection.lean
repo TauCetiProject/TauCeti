@@ -592,16 +592,21 @@ theorem IsSpectralProjection.map {u C E : M →L[R] M} {h : ℕ}
       by rw [← map_mul, hE.inverse_mul_eq_zero, map_zero],
       hφ hE.inverse_mem_closure_adjoin⟩⟩
 
-/-- The complementary inverse of any spectral projection `hF` whose spectral operator and
-projector match `φ C` and `φ E` under a ring homomorphism `φ` is the image `φ hE.inverse` of the
-original complementary inverse. -/
+/-- A spectral projection for `φ C` has complementary inverse `φ hE.inverse`. Agreement of
+the projectors follows from algebraic uniqueness, so `φ` need not preserve polynomial closures. -/
 theorem IsSpectralProjection.inverse_map {u C E : M →L[R] M} {h : ℕ}
     (hE : IsSpectralProjection u C h E) (φ : (M →L[R] M) →+* (N →L[S] N))
     {u' C' E' : N →L[S] N} {k : ℕ} (hF : IsSpectralProjection u' C' k E')
-    (hC : C' = φ C) (hE' : E' = φ E) :
-    hF.inverse = φ hE.inverse :=
-  (hF.eq_inverse
-    (by rw [hC, hE', ← map_mul, hE.spectral_mul_inverse, map_sub, map_one])
+    (hC : C' = φ C) : hF.inverse = φ hE.inverse := by
+  subst C'
+  have hright : φ C * φ hE.inverse = 1 - φ E := by
+    rw [← map_mul, hE.spectral_mul_inverse, map_sub, map_one]
+  have hE' : E' = φ E :=
+    hF.isIdempotentElem.eq_of_pow_mul_eq_zero (hE.isIdempotentElem.map φ) hF.pow_mul_eq_zero
+      (h₂ := h) (by rw [← map_pow, ← map_mul, hE.pow_mul_eq_zero, map_zero])
+      hF.spectral_mul_inverse hF.inverse_mul_spectral hright
+      (by rw [← map_mul, hE.inverse_mul_spectral, map_sub, map_one])
+  exact (hF.eq_inverse (by rw [hE', hright])
     (by rw [hE', ← map_mul, hE.mul_inverse_eq_zero, map_zero])).symm
 
 end Map
