@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.CharacterModule.Basic
+public import TauCeti.RepresentationTheory.Matrix.Reduction
 import Mathlib.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.CharacterModule.Length
 import TauCeti.Algebra.Module.CharacterModule.Torsion
@@ -23,7 +24,8 @@ import TauCeti.RingTheory.Length.Kernel
 
 Let `ρ : G →* Mₙ(O)` be a representation of a group `G` on `Oⁿ`, `χ : G →* Oˣ` a character and
 `c : G →* G` an endomorphism, written `g ↦ g^c`. For `a ∈ O` let `W_a = (O ⧸ a)ⁿ` with `G` acting
-through `ρ` (`TauCeti.reductionRepresentation ρ a`), and `W_a^{*c}` its character module
+through `ρ` (`TauCeti.reductionRepresentation ρ a`, in
+`TauCeti/RepresentationTheory/Matrix/Reduction.lean`), and `W_a^{*c}` its character module
 `Hom_ℤ(W_a, ℚ/ℤ)` on which `g` acts by `y ↦ χ(g^c) · y ∘ ρ((g^c)⁻¹)`
 (`TauCeti.conjDualRepresentation ρ χ c a`). The *congruence term* of `ρ`
 (`TauCeti.congruenceTerm ρ χ c`) is the supremum over `a ≠ 0` of the lengths of the modules
@@ -41,7 +43,6 @@ length of the `Δ`-torsion of `W_a` (`TauCeti.length_characterModule`), at most 
 
 ## Main definitions
 
-* `TauCeti.reductionRepresentation ρ a`: the representation of `G` on `(O ⧸ a)ⁿ`.
 * `TauCeti.conjDualRepresentation ρ χ c a`: its conjugate dual twisted by `χ`.
 * `TauCeti.congruenceTerm ρ χ c`: the supremum of the lengths of the intertwining maps.
 
@@ -50,7 +51,6 @@ length of the `Δ`-torsion of `W_a` (`TauCeti.length_characterModule`), at most 
 * `TauCeti.length_le_congruenceTerm`, `TauCeti.congruenceTerm_le_iff`: the congruence term is the
   least bound for the lengths.
 * `TauCeti.smul_apply_eq_zero_of_eq_smul_one`: `Δ` kills every intertwining map.
-* `TauCeti.span_range_smul_single_eq_top`: the translates of a basis vector span `(O ⧸ a)ⁿ`.
 * `TauCeti.congruenceTerm_le`: the bound `n · v(Δ)` over a discrete valuation ring.
 
 ## Provenance
@@ -58,8 +58,8 @@ length of the `Δ`-torsion of `W_a` (`TauCeti.length_characterModule`), at most 
 Adapted from leanprover-community/riemann-hypothesis at bc0e48a9c6 (Apache 2.0; descends from
 lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
 `src/New/Congruences/Selmer/SelmerData.lean`: `New.Selmer.conjDualHom`,
-`New.Selmer.congruenceTerm`, `New.Selmer.span_range_smul_single_eq_top`,
-`New.Selmer.smul_apply_eq_zero_of_mem_conjDualHom` and `New.Selmer.congruenceTerm_le`. There `G`
+`New.Selmer.congruenceTerm`, `New.Selmer.smul_apply_eq_zero_of_mem_conjDualHom` and
+`New.Selmer.congruenceTerm_le`. There `G`
 is the absolute Galois group of a CM field, `c` is complex conjugation, `χ` the cyclotomic
 character and `O` a ring of `ℓ`-adic integers; here they are any group, endomorphism, character
 and discrete valuation ring with finite residue field, the equivariant maps are Mathlib's
@@ -77,16 +77,6 @@ namespace TauCeti
 variable {G O n : Type*} [Group G] [CommRing O] [Fintype n] [DecidableEq n]
 
 variable (ρ : G →* Matrix n n O) (χ : G →* Oˣ) (c : G →* G)
-
-/-- The representation of `G` on `(O ⧸ a)ⁿ` in which `g` acts by the matrix `ρ g`. -/
-def reductionRepresentation (a : O) : Representation O G (n → O ⧸ Ideal.span {a}) :=
-  (Algebra.lsmul O O (n → O ⧸ Ideal.span {a})).toMonoidHom.comp ρ
-
-/-- In `reductionRepresentation ρ a`, `g` acts by the matrix `ρ g`. -/
-@[simp]
-theorem reductionRepresentation_apply (a : O) (g : G) (w : n → O ⧸ Ideal.span {a}) :
-    reductionRepresentation ρ a g w = ρ g • w :=
-  (rfl)
 
 /-- The conjugate dual `W^{*c}` of `W = (O ⧸ a)ⁿ`, twisted by `χ`: the character module of `W`, on
 which `g` acts by `y ↦ χ(g^c) · y ∘ ρ((g^c)⁻¹)`, where `g^c = c g`. -/
@@ -143,24 +133,6 @@ theorem smul_apply_eq_zero_of_eq_smul_one {g : G} {α α' : O} (hα : ρ g = α 
     simp [hα']
   rw [map_smul] at hw
   rw [sub_smul, hw, mul_smul, sub_self]
-
-/-- If the matrices `ρ g` span `Mₙ(O)`, the translates `ρ g • e_i` of a basis vector span
-`(O ⧸ a)ⁿ`. -/
-theorem span_range_smul_single_eq_top (hρ : span O (Set.range ρ) = ⊤) (a : O) (i : n) :
-    span O (Set.range fun g : G ↦ ρ g • (Pi.single i 1 : n → O ⧸ Ideal.span {a})) = ⊤ := by
-  let L : Matrix n n O →ₗ[O] (n → O ⧸ Ideal.span {a}) :=
-    { toFun M := M • Pi.single i 1
-      map_add' M M' := add_smul M M' _
-      map_smul' r M := smul_assoc r M _ }
-  have hrange : (Set.range fun g : G ↦ ρ g • (Pi.single i 1 : n → O ⧸ Ideal.span {a})) =
-      L '' Set.range ρ := by
-    rw [← Set.range_comp]
-    simp [L, Function.comp_def]
-  rw [hrange, ← Submodule.map_span, hρ, Submodule.map_top, LinearMap.range_eq_top]
-  intro w
-  choose w' hw' using fun j ↦ Ideal.Quotient.mk_surjective (I := Ideal.span {a}) (w j)
-  refine ⟨Matrix.of fun j k ↦ if k = i then w' j else 0, funext fun j ↦ ?_⟩
-  simp [L, Pi.single_apply, hw', Algebra.smul_def]
 
 variable [IsDomain O] [IsDiscreteValuationRing O]
 

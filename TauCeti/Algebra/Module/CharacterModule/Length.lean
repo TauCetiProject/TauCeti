@@ -78,6 +78,7 @@ theorem length_le_length_characterModule :
 
 /-- **Lengths of character modules.** A finite module and its character module have the same
 length. -/
+@[simp]
 theorem length_characterModule [Finite M] :
     Module.length A (CharacterModule M) = Module.length A M := by
   refine le_antisymm ?_ (length_le_length_characterModule A M)
