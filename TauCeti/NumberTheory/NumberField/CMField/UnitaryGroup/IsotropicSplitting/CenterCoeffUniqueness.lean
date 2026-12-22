@@ -26,6 +26,9 @@ soon as `f_{D,T}(g) = 0` for the skew-hermitian `T`. By weak approximation, `f =
 coefficients at these `T` vanish at the finite points that are trivial at a given finite set of
 places and at the conjugate places.
 
+The coefficient is linear in `f`, so for a linear map with automorphic values `f_{D,T}(g)` is a
+linear functional of the argument of the map.
+
 ## Main results
 
 * `TauCeti.IsotropicSplitting.centerCoeff_eq_zero_of_conjTranspose_ne_neg`: only skew-hermitian
@@ -33,6 +36,9 @@ places and at the conjugate places.
 * `TauCeti.IsotropicSplitting.eq_zero_of_forall_centerCoeff_eq_zero`: vanishing at one point.
 * `TauCeti.IsotropicSplitting.eq_zero_of_forall_centerCoeff_ofFinite_eq_zero`: vanishing
   everywhere, from the coefficients at finite points trivial at given places.
+* `TauCeti.IsotropicSplitting.exists_linearMap_eq_centerCoeff`: for a linear map `𝒟` with
+  automorphic values on a subspace `M`, the coefficient `w ↦ (𝒟 w)_{D,T}(g)` is on `M` the
+  restriction of a linear functional.
 
 ## References
 
@@ -41,7 +47,10 @@ Adapted from `eq_zero_of_forall_centerCoeff_eq_zero` and the approximation step 
 `src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the vanishing at the other indices is a
-step of the proof of the first result; here it is a separate statement.
+step of the proof of the first result; here it is a separate statement. The linear functional is
+adapted from `New.Exchange.IsEquivariantLift.exists_linear_centreCoeff` in
+`src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of the same repository and commit, where `𝒟` is an
+equivariant lift.
 -/
 
 public section
@@ -111,5 +120,25 @@ theorem eq_zero_of_forall_centerCoeff_ofFinite_eq_zero {f : adelicUnitaryGroup E
     (funext fun ⟨γ, x⟩ ↦ ?_)
   exact (hf.rationalPoint_mul γ.property _).trans
     (D.eq_zero_of_forall_centerCoeff_eq_zero hf fun T hT ↦ h T hT x x.property)
+
+/-- **The coefficient as a linear functional.** Let `𝒟` be a linear map from a space `W` to
+functions on `G(s)` whose values on a subspace `M` are automorphic. Then `w ↦ (𝒟 w)_{D,T}(g)` is, on
+`M`, the restriction of a linear functional on `W`. -/
+theorem exists_linearMap_eq_centerCoeff {W : Type*} [AddCommGroup W] [Module ℂ W]
+    {M : Submodule ℂ W} {𝒟 : W →ₗ[ℂ] adelicUnitaryGroup E s → ℂ}
+    (h𝒟 : ∀ w ∈ M, V.IsAutomorphicFunction (𝒟 w)) (T : Matrix p p E)
+    (g : adelicUnitaryGroup E s) :
+    ∃ L : W →ₗ[ℂ] ℂ, ∀ w ∈ M, L w = D.centerCoeff T (𝒟 w) g := by
+  let L₀ : M →ₗ[ℂ] ℂ :=
+    { toFun w := D.centerCoeff T (𝒟 w) g
+      map_add' v w := by
+        have hv := h𝒟 v v.property
+        have hw := h𝒟 w w.property
+        rw [Submodule.coe_add, map_add, D.centerCoeff_add (fun _ hγ ↦ hv.rationalPoint_mul hγ)
+          hv.continuous (fun _ hγ ↦ hw.rationalPoint_mul hγ) hw.continuous]
+      map_smul' c w := by
+        rw [Submodule.coe_smul, map_smul, D.centerCoeff_smul, RingHom.id_apply, smul_eq_mul] }
+  obtain ⟨L, hL⟩ := L₀.exists_extend
+  exact ⟨L, fun w hw ↦ LinearMap.congr_fun hL ⟨w, hw⟩⟩
 
 end TauCeti.IsotropicSplitting

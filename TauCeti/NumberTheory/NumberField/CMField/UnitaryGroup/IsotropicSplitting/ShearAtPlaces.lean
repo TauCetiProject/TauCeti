@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.PartialMean
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
@@ -27,24 +26,20 @@ that translating `x` by `h⁻¹` multiplies `f_{D,T}(x)` by an additive characte
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.exists_linearMap_eq_centerCoeff`: for a linear map `𝒟` with
-  automorphic values on a subspace `M`, the coefficient `w ↦ (𝒟 w)_{D,T}(g)` is on `M` the
-  restriction of a linear functional.
 * `TauCeti.IsotropicSplitting.exists_mem_supportedOn_adelicCenter_mul_eq`: the conjugate by `x` of
   the central element of a matrix supported on `S`, and its component at `S`.
-* `TauCeti.IsotropicSplitting.exists_mem_supportedOn_centerCoeff_mul_ofFinite`:
+* `TauCeti.IsotropicSplitting.exists_mem_supportedOn_centerCoeff_mul_ofFinite_inv`:
   `f_{D,T}(x h⁻¹) = ψ_S(tr(T_S z)) f_{D,T}(x)`.
 
 ## Attribution
 
 Adapted from `New.Exchange.IsEquivariantLift.components_of_mat_eq_one_add`,
-`New.Exchange.IsEquivariantLift.apply_shear`, `New.Exchange.IsEquivariantLift.centreCoeff_shear`
-and `New.Exchange.IsEquivariantLift.exists_linear_centreCoeff` in
+`New.Exchange.IsEquivariantLift.apply_shear` and
+`New.Exchange.IsEquivariantLift.centreCoeff_shear` in
 `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). There the statements are about an equivariant
-lift; here they are separated from it, for any linear map with automorphic values and any function
-left invariant under the rational points.
+lift; here they are separated from it, for any function left invariant under the rational points.
 -/
 
 public section
@@ -60,28 +55,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s}
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
 
-/-- **The coefficient as a linear functional.** Let `𝒟` be a linear map from a space `W` to
-functions on `G(s)` whose values on a subspace `M` are automorphic. Then `w ↦ (𝒟 w)_{D,T}(g)` is, on
-`M`, the restriction of a linear functional on `W`. -/
-theorem exists_linearMap_eq_centerCoeff {W : Type*} [AddCommGroup W] [Module ℂ W]
-    {M : Submodule ℂ W} {𝒟 : W →ₗ[ℂ] adelicUnitaryGroup E s → ℂ}
-    (h𝒟 : ∀ w ∈ M, V.IsAutomorphicFunction (𝒟 w)) (T : Matrix p p E)
-    (g : adelicUnitaryGroup E s) :
-    ∃ L : W →ₗ[ℂ] ℂ, ∀ w ∈ M, L w = D.centerCoeff T (𝒟 w) g := by
-  let L₀ : M →ₗ[ℂ] ℂ :=
-    { toFun w := D.centerCoeff T (𝒟 w) g
-      map_add' v w := by
-        have hv := h𝒟 v v.property
-        have hw := h𝒟 w w.property
-        rw [Submodule.coe_add, map_add, D.centerCoeff_add (fun _ hγ ↦ hv.rationalPoint_mul hγ)
-          hv.continuous (fun _ hγ ↦ hw.rationalPoint_mul hγ) hw.continuous]
-      map_smul' c w := by
-        rw [Submodule.coe_smul, map_smul, D.centerCoeff_smul, RingHom.id_apply, smul_eq_mul] }
-  obtain ⟨L, hL⟩ := L₀.exists_extend
-  exact ⟨L, fun w hw ↦ LinearMap.congr_fun hL ⟨w, hw⟩⟩
-
-/-! ### Central elements at a set of finite places -/
-
 variable {S : Set (HeightOneSpectrum (𝓞 E))} {F : Type*} [CommRing F] [TopologicalSpace F]
   {O : Subring F} {π : 𝔸ᶠ[E] →+* F}
 
@@ -93,10 +66,8 @@ private theorem map_one_add_indicatorOne_smul_sub (hπ : ReadsAt O S π)
     (P Q : Matrix n n 𝔸ᶠ[E]) :
     (1 + (indicatorOne (K := E) S • P - star (indicatorOne (K := E) S) • Q)).map π =
       1 + P.map π := by
-  have h₁ : π (indicatorOne S) = 1 := by
-    rw [← hπ.apply_lift 1, ← map_one π, hπ.lift_apply_map, mul_one]
-  have h₂ : π (star (indicatorOne S)) = 0 := by
-    rw [← one_mul (π (star _)), ← h₁, ← map_mul, hS, map_zero]
+  have h₁ := hπ.apply_indicatorOne
+  have h₂ := hπ.apply_eq_zero_of_indicatorOne_mul_eq_zero hS
   generalize indicatorOne (K := E) S = e at h₁ h₂ ⊢
   ext i j
   simp [h₁, h₂, Matrix.one_apply, apply_ite π]
@@ -154,7 +125,8 @@ theorem exists_mem_supportedOn_adelicCenter_mul_eq (hπ : ReadsAt O S π)
         mul_assoc, mul_inv_cancel_left, ν, e]
   · rw [← Matrix.map_mul, ← Matrix.map_mul,
       ← map_one_add_indicatorOne_smul_sub hπ hS _ (A * Nᴴ * B), ← hsplit]
-    rfl
+    ext i j
+    exact GeneralLinearGroup.map_apply π i j _
   · ext
     rw [GeneralLinearGroup.val_det_apply, IsIdempotentElem.val_cutGL, hh]
     have h₂ : e • (1 + A * (e • N - star e • Nᴴ) * B) + (1 - e) • (1 : Matrix n n 𝔸ᶠ[E]) =
@@ -165,25 +137,13 @@ theorem exists_mem_supportedOn_adelicCenter_mul_eq (hπ : ReadsAt O S π)
     rw [h₂, det_one_add_mul_comm, Matrix.mul_assoc, hBA, Matrix.mul_zero, add_zero, det_one,
       Units.val_one]
 
-omit [IsCMField E] [DecidableEq p] in
-/-- The adelic additive character at `tr(T e_S N)` is the additive character at `S` at
-`tr(T_S N_S)`. -/
-theorem adeleAddChar_matrixProdTracePairing_indicatorOne_smul (hπ : ReadsAt O S π)
-    (T : Matrix p p E) (N : Matrix p p 𝔸ᶠ[E]) :
-    adeleAddChar E (matrixProdTracePairing T (0, indicatorOne (K := E) S • N)) =
-      hπ.addChar (finiteAdeleAddChar E)
-        (((T.map (algebraMap E 𝔸ᶠ[E])).map π) * N.map π).trace := by
-  rw [← Matrix.map_mul, ← AddMonoidHom.map_trace, ReadsAt.addChar_apply_map,
-    matrixProdTracePairing_apply, adeleAddChar_apply]
-  simp
-
 /-- **Translations at `S` that multiply the coefficients by a character.** For `x ∈ G(s)` and a
 matrix `z` over `F` there is a finite point `h` supported on `S ∪ conj S`, with component
 `1 + (x⁻¹ k)_S z (lCoord x)_S` at `S` of determinant `1`, such that
 `f_{D,T}(x h⁻¹) = ψ_S(tr(T_S z)) f_{D,T}(x)` for every `f` left invariant under the rational points.
 Here `ψ_S` is the additive character of `F` induced by the standard character of the finite
 adeles. -/
-theorem exists_mem_supportedOn_centerCoeff_mul_ofFinite (hπ : ReadsAt O S π)
+theorem exists_mem_supportedOn_centerCoeff_mul_ofFinite_inv (hπ : ReadsAt O S π)
     (hS : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     (T : Matrix p p E) (x : adelicUnitaryGroup E s)
     (z : Matrix p p F) :
