@@ -34,7 +34,7 @@ symmetrizable Cartan datum of `TauCeti.NormalCrystal.component`.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.restrict`,
   `TauCeti.KashiwaraCrystal.IsSeminormal.component`: restrictions and components of seminormal
   crystals are seminormal.
-* `TauCeti.KashiwaraCrystal.map_val_component_fWord`: lowering words in a component are those of
+* `TauCeti.KashiwaraCrystal.unattach_component_fWord`: lowering words in a component are those of
   the ambient crystal.
 
 ## References
@@ -75,14 +75,10 @@ theorem graph_adj_of_f_eq_some (h : c.f i x = some y) : c.graph.Adj x y :=
 /-- Elements connected by a word of lowering operators lie in the same connected component of the
 crystal graph. -/
 theorem reachable_of_fWord_eq_some {w : List ι} (h : c.fWord w x = some y) :
-    c.graph.Reachable x y := by
-  induction w generalizing x with
-  | nil =>
-    obtain rfl : x = y := by simpa using h
-    exact SimpleGraph.Reachable.refl _
-  | cons i w ih =>
-    obtain ⟨z, hz, hy⟩ := Option.bind_eq_some_iff.mp (c.fWord_cons i w x ▸ h)
-    exact (c.graph_adj_of_f_eq_some hz).reachable.trans (ih hy)
+    c.graph.Reachable x y :=
+  (c.graph.reachable_iff_reflTransGen x y).2 <|
+    Relation.ReflTransGen.mono (fun _ _ ⟨_, h⟩ ↦ c.graph_adj_of_f_eq_some h) _ _
+      (c.exists_fWord_eq_some_iff_reflTransGen.1 ⟨w, h⟩)
 
 /-- Elements connected by a word of raising operators lie in the same connected component of the
 crystal graph. -/
@@ -147,6 +143,14 @@ theorem restrict_e_eq_none_iff {x : S} : (c.restrict S hS).e i x = none ↔ c.e 
 theorem restrict_f_eq_none_iff {x : S} : (c.restrict S hS).f i x = none ↔ c.f i x = none :=
   Set.optionRestrict_eq_none_iff (hg := fun _ _ h => hS (c.graph_adj_of_f_eq_some h))
 
+@[simp]
+theorem unattach_restrict_e (x : S) : ((c.restrict S hS).e i x).unattach = c.e i x :=
+  Set.unattach_optionRestrict (hg := fun _ _ h => hS (c.graph_adj_of_e_eq_some h)) x
+
+@[simp]
+theorem unattach_restrict_f (x : S) : ((c.restrict S hS).f i x).unattach = c.f i x :=
+  Set.unattach_optionRestrict (hg := fun _ _ h => hS (c.graph_adj_of_f_eq_some h)) x
+
 /-- A restriction of a seminormal crystal is seminormal. -/
 theorem IsSeminormal.restrict (hc : c.IsSeminormal) : (c.restrict S hS).IsSeminormal :=
   isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 hc i x
@@ -169,36 +173,35 @@ def restrictHom : Hom (c.restrict S hS) c where
 @[simp]
 theorem restrictHom_apply (x : S) : c.restrictHom S hS x = some x.val := (rfl)
 
+/-- Binding the inclusion of a restriction forgets the membership proofs. -/
+private theorem bind_restrictHom (o : Option S) : o.bind (c.restrictHom S hS) = o.unattach := by
+  rw [(funext restrictHom_apply : ⇑(c.restrictHom S hS) = some ∘ Subtype.val), ← Option.map_eq_bind,
+    Option.unattach]
+
 /-- The inclusion of a restriction is strict. -/
 theorem isStrict_restrictHom : (c.restrictHom S hS).IsStrict where
   map_e i x := by
-    cases h : (c.restrict S hS).e i x with
-    | none => simpa using (restrict_e_eq_none_iff.1 h).symm
-    | some y => simpa using (restrict_e_eq_some_iff.1 h).symm
+    rw [bind_restrictHom, unattach_restrict_e, restrictHom_apply, Option.bind_some]
   map_f i x := by
-    cases h : (c.restrict S hS).f i x with
-    | none => simpa using (restrict_f_eq_none_iff.1 h).symm
-    | some y => simpa using (restrict_f_eq_some_iff.1 h).symm
+    rw [bind_restrictHom, unattach_restrict_f, restrictHom_apply, Option.bind_some]
 
 /-- The inclusion of a restriction is an embedding. -/
 theorem isEmbedding_restrictHom : (c.restrictHom S hS).IsEmbedding :=
   Hom.isEmbedding_iff.2 ⟨fun x => by simp, fun x y h => Subtype.ext (by simpa using h)⟩
 
-/-- Lowering words in a restriction are those of the ambient crystal. -/
-theorem map_val_restrict_fWord (w : List ι) (x : S) :
-    ((c.restrict S hS).fWord w x).map Subtype.val = c.fWord w x.val := by
-  have h := (isStrict_restrictHom (c := c) (S := S) (hS := hS)).map_fWord w x
-  rw [restrictHom_apply, Option.bind_some] at h
-  rw [← h]
-  cases (c.restrict S hS).fWord w x <;> simp
-
 /-- Raising words in a restriction are those of the ambient crystal. -/
-theorem map_val_restrict_eWord (w : List ι) (x : S) :
-    ((c.restrict S hS).eWord w x).map Subtype.val = c.eWord w x.val := by
-  have h := (isStrict_restrictHom (c := c) (S := S) (hS := hS)).map_eWord w x
-  rw [restrictHom_apply, Option.bind_some] at h
-  rw [← h]
-  cases (c.restrict S hS).eWord w x <;> simp
+@[simp]
+theorem unattach_restrict_eWord (w : List ι) (x : S) :
+    ((c.restrict S hS).eWord w x).unattach = c.eWord w x := by
+  rw [← bind_restrictHom (c := c) (hS := hS), isStrict_restrictHom.map_eWord,
+    restrictHom_apply, Option.bind_some]
+
+/-- Lowering words in a restriction are those of the ambient crystal. -/
+@[simp]
+theorem unattach_restrict_fWord (w : List ι) (x : S) :
+    ((c.restrict S hS).fWord w x).unattach = c.fWord w x := by
+  rw [← bind_restrictHom (c := c) (hS := hS), isStrict_restrictHom.map_fWord,
+    restrictHom_apply, Option.bind_some]
 
 end Restrict
 
@@ -243,20 +246,30 @@ theorem component_e_eq_none_iff {x : C} : (c.component C).e i x = none ↔ c.e i
 theorem component_f_eq_none_iff {x : C} : (c.component C).f i x = none ↔ c.f i x.val = none :=
   restrict_f_eq_none_iff
 
+@[simp]
+theorem unattach_component_e (x : C) : ((c.component C).e i x).unattach = c.e i x.val :=
+  unattach_restrict_e x
+
+@[simp]
+theorem unattach_component_f (x : C) : ((c.component C).f i x).unattach = c.f i x.val :=
+  unattach_restrict_f x
+
 /-- A connected component of a seminormal crystal is seminormal. -/
 theorem IsSeminormal.component (hc : c.IsSeminormal) (C : c.graph.ConnectedComponent) :
     (c.component C).IsSeminormal :=
   hc.restrict
 
-/-- Lowering words in a component are those of the ambient crystal. -/
-theorem map_val_component_fWord (w : List ι) (x : C) :
-    ((c.component C).fWord w x).map Subtype.val = c.fWord w x.val :=
-  map_val_restrict_fWord w x
-
 /-- Raising words in a component are those of the ambient crystal. -/
-theorem map_val_component_eWord (w : List ι) (x : C) :
-    ((c.component C).eWord w x).map Subtype.val = c.eWord w x.val :=
-  map_val_restrict_eWord w x
+@[simp]
+theorem unattach_component_eWord (w : List ι) (x : C) :
+    ((c.component C).eWord w x).unattach = c.eWord w x.val :=
+  unattach_restrict_eWord w x
+
+/-- Lowering words in a component are those of the ambient crystal. -/
+@[simp]
+theorem unattach_component_fWord (w : List ι) (x : C) :
+    ((c.component C).fWord w x).unattach = c.fWord w x.val :=
+  unattach_restrict_fWord w x
 
 /-- **Each component is a connected crystal.** -/
 theorem connected_component_graph (C : c.graph.ConnectedComponent) :

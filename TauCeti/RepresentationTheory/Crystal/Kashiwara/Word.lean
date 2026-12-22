@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Logic.Relation
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
+import TauCeti.Data.List.FoldlOption
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 
 /-!
 # Words of root operators on Kashiwara crystals
@@ -16,9 +19,9 @@ the index set, this file defines the composites `e_{iₙ} ⋯ e_{i₁}` and `f_{
 `TauCeti.NormalCrystal.fWord`.
 
 A lowering word subtracts the sum of its simple roots from the weight. As the simple roots are
-linearly independent, two lowering words that carry an element `x` to the same element have the
-same length (`TauCeti.KashiwaraCrystal.length_eq_of_fWord_eq_some`): the elements reached from `x`
-have a well-defined depth below `x`.
+linearly independent, two lowering words that carry an element `x` to the same element are
+permutations of each other (`TauCeti.KashiwaraCrystal.perm_of_fWord_eq_some`). In particular the
+elements reached from `x` have a well-defined depth below `x`.
 
 In a seminormal crystal the string function `εᵢ` is read off from lowering words: `εᵢ y` is the
 largest `m` for which `y = fᵢᵐ z` for some `z`
@@ -34,8 +37,9 @@ largest `m` for which `y = fᵢᵐ z` for some `z`
 * `TauCeti.KashiwaraCrystal.fWord_eq_some_iff`: a lowering word and the reversed raising word are
   partial inverses.
 * `TauCeti.KashiwaraCrystal.wt_of_fWord_eq_some`: the weight along a lowering word.
-* `TauCeti.KashiwaraCrystal.length_eq_of_fWord_eq_some`: the depth below an element is
-  well defined.
+* `TauCeti.KashiwaraCrystal.perm_of_fWord_eq_some`,
+  `TauCeti.KashiwaraCrystal.length_eq_of_fWord_eq_some`: the number of occurrences of each letter,
+  and the depth below an element, are well defined.
 * `TauCeti.KashiwaraCrystal.StrictIso.fWord_apply`: strict isomorphisms commute with words.
 
 ## References
@@ -84,31 +88,32 @@ theorem fWord_singleton (i : ι) (x : B) : c.fWord [i] x = c.f i x := by
 
 /-- Concatenating words composes their partial raising actions. -/
 theorem eWord_append (v w : List ι) (x : B) :
-    c.eWord (v ++ w) x = (c.eWord v x).bind (c.eWord w) := by
-  induction v generalizing x with
-  | nil => simp
-  | cons i v ih => simp only [List.cons_append, eWord_cons, ih, Option.bind_assoc]
+    c.eWord (v ++ w) x = (c.eWord v x).bind (c.eWord w) :=
+  List.foldlM_append
 
 /-- Concatenating words composes their partial lowering actions. -/
 theorem fWord_append (v w : List ι) (x : B) :
-    c.fWord (v ++ w) x = (c.fWord v x).bind (c.fWord w) := by
-  induction v generalizing x with
-  | nil => simp
-  | cons i v ih => simp only [List.cons_append, fWord_cons, ih, Option.bind_assoc]
+    c.fWord (v ++ w) x = (c.fWord v x).bind (c.fWord w) :=
+  List.foldlM_append
 
 /-- Raising along a constant word is iterated raising. -/
+@[simp]
 theorem eWord_replicate (n : ℕ) (i : ι) (x : B) :
-    c.eWord (List.replicate n i) x = Option.iterate (c.e i) n x := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih => simp only [List.replicate_succ, eWord_cons, Option.iterate_succ, ih]
+    c.eWord (List.replicate n i) x = Option.iterate (c.e i) n x :=
+  List.foldlM_replicate_eq_iterate c.e n i x
 
 /-- Lowering along a constant word is iterated lowering. -/
+@[simp]
 theorem fWord_replicate (n : ℕ) (i : ι) (x : B) :
-    c.fWord (List.replicate n i) x = Option.iterate (c.f i) n x := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih => simp only [List.replicate_succ, fWord_cons, Option.iterate_succ, ih]
+    c.fWord (List.replicate n i) x = Option.iterate (c.f i) n x :=
+  List.foldlM_replicate_eq_iterate c.f n i x
+
+/-- Some lowering word carries `x` to `y` exactly when `y` is reached from `x` by a chain of single
+lowering steps. -/
+theorem exists_fWord_eq_some_iff_reflTransGen {x y : B} :
+    (∃ w, c.fWord w x = some y) ↔
+      Relation.ReflTransGen (fun x y ↦ ∃ i, c.f i x = some y) x y :=
+  List.exists_foldlM_eq_some_iff_reflTransGen
 
 variable {c}
 
@@ -145,27 +150,18 @@ theorem wt_of_eWord_eq_some {w : List ι} {x y : B} (h : c.eWord w x = some y) :
   rw [List.map_reverse, List.sum_reverse] at hwt
   rw [hwt, sub_add_cancel]
 
-/-- Words with the same sum of simple roots have the same length, as the simple roots are linearly
-independent. -/
-private theorem length_eq_of_sum_map_root_eq {v w : List ι}
-    (h : (v.map D.root).sum = (w.map D.root).sum) : v.length = w.length := by
-  have key (u : List ι) : (u.map D.root).sum =
-      Finsupp.linearCombination ℤ D.root (u.map fun i ↦ Finsupp.single i (1 : ℤ)).sum := by
-    simp [map_list_sum, Function.comp_def]
-  have len (u : List ι) : (u.length : ℤ) = Finsupp.linearCombination ℤ (fun _ : ι ↦ (1 : ℤ))
-      (u.map fun i ↦ Finsupp.single i (1 : ℤ)).sum := by
-    simp [map_list_sum, Function.comp_def]
-  rw [key, key] at h
-  have := D.linearIndependent_root.finsuppLinearCombination_injective h
-  exact_mod_cast (len v).trans (this ▸ (len w).symm)
+/-- Two lowering words carrying `x` to the same element are permutations of each other, as the
+simple roots are linearly independent. -/
+theorem perm_of_fWord_eq_some {v w : List ι} {x y : B} (hv : c.fWord v x = some y)
+    (hw : c.fWord w x = some y) : v.Perm w :=
+  D.linearIndependent_root.sum_map_eq_sum_map_iff.1
+    (sub_right_injective ((wt_of_fWord_eq_some hv).symm.trans (wt_of_fWord_eq_some hw)))
 
 /-- **The depth below an element is well defined**: two lowering words carrying `x` to the same
 element have the same length. -/
 theorem length_eq_of_fWord_eq_some {v w : List ι} {x y : B} (hv : c.fWord v x = some y)
-    (hw : c.fWord w x = some y) : v.length = w.length := by
-  refine length_eq_of_sum_map_root_eq (D := D) ?_
-  have h := (wt_of_fWord_eq_some hv).symm.trans (wt_of_fWord_eq_some hw)
-  exact sub_right_injective h
+    (hw : c.fWord w x = some y) : v.length = w.length :=
+  (perm_of_fWord_eq_some hv hw).length_eq
 
 /-- A raising word defined on an element killed by all raising operators is empty. -/
 theorem eWord_eq_some_iff_of_forall_e_eq_none {x y : B} (hx : ∀ i, c.e i x = none)
@@ -220,43 +216,31 @@ variable {c' : KashiwaraCrystal D B'}
 
 /-- A strict morphism commutes with raising words. -/
 theorem Hom.IsStrict.map_eWord {ψ : Hom c c'} (hψ : ψ.IsStrict) (w : List ι) (x : B) :
-    (c.eWord w x).bind ψ = (ψ x).bind (c'.eWord w) := by
-  induction w generalizing x with
-  | nil => simp
-  | cons i w ih =>
-    rw [eWord_cons, Option.bind_assoc]
-    simp only [ih]
-    rw [← Option.bind_assoc, hψ.map_e, Option.bind_assoc]
-    rfl
+    (c.eWord w x).bind ψ = (ψ x).bind (c'.eWord w) :=
+  List.bind_foldlM_eq_bind_foldlM hψ.map_e w x
 
 /-- A strict morphism commutes with lowering words. -/
 theorem Hom.IsStrict.map_fWord {ψ : Hom c c'} (hψ : ψ.IsStrict) (w : List ι) (x : B) :
-    (c.fWord w x).bind ψ = (ψ x).bind (c'.fWord w) := by
-  induction w generalizing x with
-  | nil => simp
-  | cons i w ih =>
-    rw [fWord_cons, Option.bind_assoc]
-    simp only [ih]
-    rw [← Option.bind_assoc, hψ.map_f, Option.bind_assoc]
-    rfl
+    (c.fWord w x).bind ψ = (ψ x).bind (c'.fWord w) :=
+  List.bind_foldlM_eq_bind_foldlM hψ.map_f w x
 
 /-- A strict isomorphism commutes with raising words. -/
 @[simp]
 theorem StrictIso.eWord_apply (ψ : StrictIso c c') (w : List ι) (x : B) :
     c'.eWord w (ψ x) = (c.eWord w x).map ψ := by
   have h := ψ.isStrict_toHom.map_eWord w x
-  rw [toHom_apply, Option.bind_some] at h
-  rw [← h]
-  cases c.eWord w x <;> simp
+  rw [toHom_apply, Option.bind_some, (funext ψ.toHom_apply : ⇑ψ.toHom = some ∘ ψ),
+    ← Option.map_eq_bind] at h
+  exact h.symm
 
 /-- A strict isomorphism commutes with lowering words. -/
 @[simp]
 theorem StrictIso.fWord_apply (ψ : StrictIso c c') (w : List ι) (x : B) :
     c'.fWord w (ψ x) = (c.fWord w x).map ψ := by
   have h := ψ.isStrict_toHom.map_fWord w x
-  rw [toHom_apply, Option.bind_some] at h
-  rw [← h]
-  cases c.fWord w x <;> simp
+  rw [toHom_apply, Option.bind_some, (funext ψ.toHom_apply : ⇑ψ.toHom = some ∘ ψ),
+    ← Option.map_eq_bind] at h
+  exact h.symm
 
 end Maps
 
