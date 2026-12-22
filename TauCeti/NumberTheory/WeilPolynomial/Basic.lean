@@ -27,8 +27,12 @@ Weil `q`-polynomials are closed under products (`IsWeilPolynomial.mul`,
 `P.natDegree` copies of `√q` (`IsWeilPolynomial.map_norm_roots_map`). Hence the modulus is
 recovered from the constant term, `(P.coeff 0) ^ 2 = q ^ P.natDegree`
 (`IsWeilPolynomial.coeff_zero_sq`), so a Weil polynomial of positive degree determines `q`
-(`IsWeilPolynomial.unique`). The Mahler measure is computed in
-`TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure`.
+(`IsWeilPolynomial.unique`). More generally, the coefficient of `X ^ j` is bounded by
+`binomial(n, j) * √q ^ (n - j)`, where `n = P.natDegree` (`IsWeilPolynomial.abs_coeff_le`), and
+in integers `(P.coeff j) ^ 2 ≤ binomial(n, j) ^ 2 * q ^ (n - j)`
+(`IsWeilPolynomial.coeff_sq_le`). The Mahler measure is computed in
+`TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure`, and the finiteness of the Weil polynomials
+of each degree in `TauCeti.NumberTheory.WeilPolynomial.Finiteness`.
 For `q = 0` the Weil polynomials are exactly the powers of `X`
 (`isWeilPolynomial_zero_iff_exists_eq_X_pow`); the case `q = 1` is Kronecker's theorem, in
 `TauCeti.NumberTheory.WeilPolynomial.Cyclotomic`.
@@ -133,6 +137,25 @@ theorem IsWeilPolynomial.coeff_zero_sq {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolyno
     rw [← sq_abs, ← Complex.norm_intCast, hnorm, pow_right_comm]
     simp
   exact_mod_cast hsq
+
+/-- **Coefficient bounds for Weil polynomials.** The coefficient of `X ^ j` in a Weil
+`q`-polynomial `P` of degree `n` has absolute value at most `√q ^ (n - j) * binomial(n, j)`.
+For `j ≤ n` the coefficient is, up to sign, the elementary symmetric function of degree `n - j`
+in the `n` complex roots, which all have modulus `√q`; for `j > n` both sides are `0`. -/
+theorem IsWeilPolynomial.abs_coeff_le {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) (j : ℕ) :
+    |(P.coeff j : ℝ)| ≤ Real.sqrt q ^ (P.natDegree - j) * P.natDegree.choose j := by
+  have h := coeff_le_of_roots_le (f := Int.castRingHom ℂ) j hP.monic (IsAlgClosed.splits _)
+    fun z hz ↦ (hP.norm_eq_of_mem_aroots (by rwa [aroots_def, algebraMap_int_eq])).le
+  rwa [coeff_map, eq_intCast, Complex.norm_intCast] at h
+
+/-- **Coefficient bounds for Weil polynomials, in integers.** The coefficients of a Weil
+`q`-polynomial `P` of degree `n` satisfy `(P.coeff j) ^ 2 ≤ binomial(n, j) ^ 2 * q ^ (n - j)`.
+For `j = 0` this is an equality (`IsWeilPolynomial.coeff_zero_sq`). -/
+theorem IsWeilPolynomial.coeff_sq_le {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) (j : ℕ) :
+    P.coeff j ^ 2 ≤ (P.natDegree.choose j : ℤ) ^ 2 * (q : ℤ) ^ (P.natDegree - j) := by
+  have h := pow_le_pow_left₀ (abs_nonneg _) (hP.abs_coeff_le j) 2
+  rw [sq_abs, mul_pow, pow_right_comm, Real.sq_sqrt (Nat.cast_nonneg q), mul_comm] at h
+  exact_mod_cast h
 
 /-- A Weil polynomial of positive degree determines its modulus `q`. -/
 theorem IsWeilPolynomial.unique {q q' : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P)
