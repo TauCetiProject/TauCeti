@@ -531,7 +531,9 @@ noncomputable def ofShortExactFactorIsoOfLT {i : ℕ} (hi : i < F.n) :
   shortExactFactorIsoOfLT hS F G hi
 
 /-- `ofShortExactFactorIsoOfLT` is the isomorphism between two objects presented by the same
-subobjects of `S.X₂`, where `ofMono S.f` presents the factor of `F`. -/
+subobjects of `S.X₂`: the `i`-th factor of `ofShortExact` and that of `F`. Here `ofMono S.f`
+presents `S.X₁`, and its `subquotient` at the `i`-th and `(i + 1)`-st steps of `F` presents the
+`i`-th factor of `F`. -/
 lemma ofShortExactFactorIsoOfLT_def {i : ℕ} (hi : i < F.n) :
     haveI := hS.mono_f
     ofShortExactFactorIsoOfLT hS F G hφ h hi =
@@ -570,7 +572,9 @@ noncomputable def ofShortExactFactorIsoAdd {i j : ℕ} (hi : F.n + j = i) :
   shortExactFactorIsoAdd hS F G hi
 
 /-- `ofShortExactFactorIsoAdd` is the isomorphism between two objects presented by the same
-subobjects of `S.X₂`, where `ofEpiTop S.g` presents the factor of `G`. -/
+subobjects of `S.X₂`: the `(F.n + j)`-th factor of `ofShortExact` and the `j`-th factor of `G`. Here
+`ofEpiTop S.g` presents `S.X₃`, and its `subquotient` at the `j`-th and `(j + 1)`-st steps of `G`
+presents the `j`-th factor of `G`. -/
 lemma ofShortExactFactorIsoAdd_def {i j : ℕ} (hi : F.n + j = i) :
     haveI := hS.epi_g
     ofShortExactFactorIsoAdd hS F G hφ h hi =
