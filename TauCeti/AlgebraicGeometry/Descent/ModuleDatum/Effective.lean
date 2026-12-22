@@ -106,11 +106,15 @@ descent datum on `M` along `q`, on the chosen pullbacks given by the action spac
       (fun _ _ _ ↦ chosenPullback₃ D hq) where
   obj _ := (⟨M, inferInstance⟩ : QuasicoherentSheaf X.left)
   hom _ _ := qcohHom φ
+  -- The identity and composites of morphisms of quasi-coherent sheaves are those of the underlying
+  -- sheaves (`InducedCategory.id_hom`, `InducedCategory.comp_hom`). They are applied through
+  -- `Eq.trans` because `qcohPseudofunctor.obj` is `QuasicoherentSheaf` only up to unfolding, so
+  -- `rw` cannot find them.
   pullHom'_hom_self _ :=
     (pullHom'_qcohHom φ hq q ε _ _ (Category.id_comp q) (Category.id_comp q) D.lift_act
       (pullback.lift_snd _ _ _)).trans
       (ObjectProperty.hom_ext _ ((qcohPseudofunctor_pullHom_hom _ _ _ _ _ _).trans
-        (by rw [qcohHom_hom]; exact φ.unit)))
+        (by rw [qcohHom_hom]; exact φ.unit.trans (InducedCategory.id_hom _).symm)))
   pullHom'_hom_comp _ _ _ := by
     have hμ₁ : (μ[D] ≫ D.act) ≫ q = (chosenPullback₃ D hq).p := by simp
     have hμ₂ : (μ[D] ≫ pr₂) ≫ q = (chosenPullback₃ D hq).p := by simp [hq.w]
@@ -125,7 +129,8 @@ descent datum on `M` along `q`, on the chosen pullbacks given by the action spac
     have e₃ := qcohPseudofunctor_pullHom_hom φ.qcohHom ρ (μ[D] ≫ D.act) (q₂ ≫ pr₂)
       D.act_assoc.symm (pullback.lift_snd _ _ _)
     rw [qcohHom_hom] at e₁ e₂ e₃
-    exact ObjectProperty.hom_ext _ (((congrArg₂ (· ≫ ·) e₁ e₂).trans φ.cocycle).trans e₃.symm)
+    exact ObjectProperty.hom_ext _ ((InducedCategory.comp_hom _ _).trans
+      (((congrArg₂ (· ≫ ·) e₁ e₂).trans φ.cocycle).trans e₃.symm))
 
 /-- The sheaf carrying `descentData' φ hq` is `M`. -/
 @[simp]

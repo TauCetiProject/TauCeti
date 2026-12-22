@@ -160,6 +160,13 @@ lemma chosenPullback₃_p₃ (D : DescentDatum p X) {q : X.left ⟶ T}
     (hq : IsPullback D.act pr₂ q q) : (chosenPullback₃ D hq).p₃ = q₂ ≫ pr₂ :=
   rfl
 
+/-- The projection of `chosenPullback₃ D hq` to the action space for its first and third factors,
+viewed as `X ×_T X`, is `(s₁, (s₂, x)) ↦ (s₁, x)`. -/
+@[simp]
+lemma chosenPullback₃_p₁₃ (D : DescentDatum p X) {q : X.left ⟶ T}
+    (hq : IsPullback D.act pr₂ q q) : (chosenPullback₃ D hq).p₁₃ = ρ :=
+  rfl
+
 /-- The projection of `chosenPullback₃ D hq` to `T` is the image of `s₁ · x` in `T`. -/
 @[simp]
 lemma chosenPullback₃_p (D : DescentDatum p X) {q : X.left ⟶ T}

@@ -68,9 +68,16 @@ theorem ModuleDatum.pullback_mk_eq_mk_of_iso_descentData {D : DescentDatum p X} 
       ((InvertibleSheaf.toQuasicoherent T).obj L') ≅ φ.descentData hq) :
     LineBundleClass.pullback q (LineBundleClass.mk L') = LineBundleClass.mk L := by
   rw [LineBundleClass.pullback_mk, LineBundleClass.mk_eq_mk_iff]
+  -- `isoApp e ()` is an isomorphism of quasi-coherent sheaves from the pullback of `L'` along `q`
+  -- to the sheaf carrying `φ.descentData hq`. Its underlying source and target are identified with
+  -- `q^* L'` and `L` by `qcohPseudofunctor_map_toFunctor_obj_obj` and `descentData_obj_obj`. What
+  -- remains holds by unfolding: `q.op.toLoc.as.unop` is `q`, and `InvertibleSheaf.toQuasicoherent`
+  -- only forgets invertibility, so the underlying sheaf of its value at `L'` is `L'.obj`.
   exact ⟨eqToIso (InvertibleSheaf.pullback_obj_obj q L') ≪≫
+    eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj q.op.toLoc
+      ((InvertibleSheaf.toQuasicoherent T).obj L')).symm ≪≫
     (SheafOfModules.isQuasicoherent X.left.ringCatSheaf).ι.mapIso
-      (Pseudofunctor.DescentData.isoApp e ())⟩
+      (Pseudofunctor.DescentData.isoApp e ()) ≪≫ eqToIso (φ.descentData_obj_obj hq ())⟩
 
 /-- **Polarised descent, with the polarisation.** Along a surjective, flat and quasi-compact
 `p : S' ⟶ S`, let `D` be a descent datum on `X ⟶ S'` and `L` a relatively ample invertible sheaf on
@@ -90,7 +97,7 @@ theorem exists_baseChange_hom_isIso_and_isRelativelyAmple_invertibleSheaf_of_isR
   obtain ⟨Y, g, hg⟩ := exists_baseChange_hom_isIso_of_invertibleSheaf_of_isRelativelyAmple D L φ hL
   obtain ⟨L', ⟨e⟩⟩ := exists_invertibleSheaf_nonempty_iso_of_mem_fpqcTopology _
     (Scheme.Hom.ofArrows_mem_fpqcTopology _) (φ.descentData g.isPullback_act_snd)
-    fun _ ↦ L.property
+    fun i ↦ (φ.descentData_obj_obj _ i).symm ▸ L.property
   refine ⟨Y, g, hg, L', ?_, ⟨e⟩⟩
   rw [← LineBundleClass.isRelativelyAmple_pullback_iff_of_isPullback g.isPullback_hom,
     φ.pullback_mk_eq_mk_of_iso_descentData _ e]
