@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.Basic.Real.Sign
-public import Mathlib.Basic.Sign.Defs
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Set.Card
 
@@ -24,9 +23,7 @@ Multiplying or dividing by a positive number does not change the sign (`Real.sig
 `Real.sign_div_of_pos`).
 For a finite family `w` of nonzero reals, `∑ sign wᵢ` is the number of positive `wᵢ` minus
 the number of negative ones
-(`Real.sum_sign_eq_ncard_pos_sub_ncard_neg`). The same count holds for the `SignType`-valued sign
-of a family in any preorder, cast into any additive commutative group with one
-(`TauCeti.sum_sign_eq_ncard_pos_sub_ncard_neg`).
+(`Real.sum_sign_eq_ncard_pos_sub_ncard_neg`).
 
 The subgradients of `λ |·|` (for `λ ≥ 0`) are computed by
 `Real.forall_mul_sub_le_mul_abs_sub_abs_iff`: at `a ≠ 0` the only one is `λ sign a`, and at `0`
@@ -96,30 +93,6 @@ theorem sum_sign_eq_ncard_pos_sub_ncard_neg {ι : Type*} [Fintype ι] {w : ι �
   rcases (hw i).lt_or_gt with h | h
   · simp [sign_of_neg h, h, h.not_gt]
   · simp [sign_of_pos h, h, h.not_gt]
-
-end Real
-
-namespace TauCeti
-
-/-- For a finite family `w` in a preorder with zero, `∑ sign wᵢ`, cast into an additive
-commutative group with one, is the number of positive `wᵢ` minus the number of negative ones. -/
-theorem sum_sign_eq_ncard_pos_sub_ncard_neg {ι α R : Type*} [Fintype ι] [Zero α] [Preorder α]
-    [DecidableLT α] [AddCommGroupWithOne R] (w : ι → α) :
-    ∑ i, (SignType.sign (w i) : R) = ({i | 0 < w i}.ncard : R) - {i | w i < 0}.ncard := by
-  classical
-  have h (i : ι) : (SignType.sign (w i) : R) =
-      (if 0 < w i then 1 else 0) - (if w i < 0 then 1 else 0) := by
-    by_cases hp : 0 < w i
-    · simp [sign_pos hp, hp, hp.not_gt]
-    · by_cases hn : w i < 0
-      · simp [sign_neg hn, hp, hn]
-      · simp [sign_apply, hp, hn]
-  simp only [h, Finset.sum_sub_distrib, Finset.sum_boole, ncard_eq_toFinset_card',
-    toFinset_ofPred]
-
-end TauCeti
-
-namespace Real
 
 /-- The bound `d t ≤ λ |t|` holds for every real `t` iff `|d| ≤ λ`: the subgradients of `λ |·|`
 at `0` form the interval `[-λ, λ]`. -/

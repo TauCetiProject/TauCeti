@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Oddity
 public import TauCeti.NumberTheory.IntegralLattice.Symbol.RationalExcess
 import Mathlib.LinearAlgebra.QuadraticForm.Signature
-import TauCeti.Basic.Real.Sign
+import TauCeti.Data.SignType.Basic
+import TauCeti.Data.ZMod.Eight
 import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 import TauCeti.LinearAlgebra.BilinearForm.Diagonalization
@@ -103,34 +104,19 @@ open LinearMap (BilinForm)
 open TauCeti
 
 /-- Four times the indicator of `χ₈ = -1`, summed over a family of units modulo eight, is four
-times the indicator of `χ₈ = -1` at their product. -/
+times the indicator of `χ₈ = -1` at their product: the case `f = χ₈ ∘ r` of
+`ZMod.sum_ite_eq_neg_one_eq_ite_prod_eq_neg_one`, guarded by a proposition `q`. -/
 private theorem sum_ite_χ₈_eq_neg_one {ι : Type*} (s : Finset ι) (r : ι → ZMod 8)
     (hr : ∀ j ∈ s, r j * r j = 1) (q : Prop) [Decidable q] :
     ∑ j ∈ s, (if q ∧ χ₈ (r j) = -1 then (4 : ZMod 8) else 0) =
       if q ∧ χ₈ (∏ j ∈ s, r j) = -1 then 4 else 0 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.prod_insert ha,
-      ih fun j hj ↦ hr j (Finset.mem_insert_of_mem hj), map_mul]
-    have h1 := hr a (Finset.mem_insert_self a s)
-    have h2 : (∏ j ∈ s, r j) * ∏ j ∈ s, r j = 1 := by
-      rw [← Finset.prod_mul_distrib]
-      exact Finset.prod_eq_one fun j hj ↦ hr j (Finset.mem_insert_of_mem hj)
-    generalize r a = x at h1 ⊢
-    generalize ∏ j ∈ s, r j = y at h2 ⊢
-    by_cases hq : q
-    · simp only [hq, true_and]
-      revert x y
-      decide
-    · simp [hq]
+  by_cases hq : q
+  · simp only [hq, true_and, map_prod]
+    exact ZMod.sum_ite_eq_neg_one_eq_ite_prod_eq_neg_one s fun j hj ↦
+      (by decide : ∀ x : ZMod 8, x * x = 1 → χ₈ x = 1 ∨ χ₈ x = -1) _ (hr j hj)
+  · simp [hq]
 
 variable {P : Type*} [AddCommGroup P] [Module ℤ_[2] P] {C : BilinForm ℤ_[2] P}
-
-/-- The coercion of `2 : ℤ_[2]` to `ℚ_[2]` is `2`. -/
-private theorem padicInt_coe_two : ((2 : ℤ_[2]) : ℚ_[2]) = 2 := by
-  simpa using PadicInt.coe_natCast (p := 2) 2
 
 /-- **The oddities of an even pair, modulo eight.** With `q` standing for `i` being odd, residues
 `r` and `r D` modulo eight, for `D = 4 r g - 1`, have oddities at the scale `2 ^ (i + 1)` adding
@@ -171,8 +157,8 @@ private theorem IsSymm.exists_padicTwoOddity_add_eq_of_apply_self_eq_two_mul (hC
     ring
   -- Modulo eight, `D ≡ 4 ε c - 1` for `C z z = 2 c`, since the unit `C u z` squares to `1`.
   have hDr : toZModPow 3 D = 2 * toZModPow 3 ε * (2 * toZModPow 3 c) - 1 := by
-    rw [← hD, hu, hc, map_sub, map_mul, map_mul, map_mul, map_mul,
-      isUnit_iff_toZModPow_three_mul_self.mp huz, map_ofNat]
+    rw [← hD, hu, hc]
+    simp only [map_sub, map_mul, map_ofNat, isUnit_iff_toZModPow_three_mul_self.mp huz]
   have hDu : IsUnit D := by
     refine isUnit_iff_toZModPow_three_mul_self.mpr ?_
     rw [hDr]
@@ -184,12 +170,13 @@ private theorem IsSymm.exists_padicTwoOddity_add_eq_of_apply_self_eq_two_mul (hC
   have hε0 : (ε : ℚ_[2]) ≠ 0 := PadicInt.coe_ne_zero.mpr hε.ne_zero
   have hD0 : (D : ℚ_[2]) ≠ 0 := PadicInt.coe_ne_zero.mpr hDu.ne_zero
   have ha : (2 : ℚ_[2]) ^ i * (C u u : ℚ_[2]) = 2 ^ ((i : ℤ) + 1) * (ε : ℚ_[2]) := by
-    rw [hu, PadicInt.coe_mul, padicInt_coe_two, zpow_add₀ h2, zpow_natCast, zpow_one]
+    simp only [hu, ← PadicInt.Coe.ringHom_apply, map_mul, map_ofNat, zpow_add_one₀ h2,
+      zpow_natCast]
     ring
   have hb : (2 : ℚ_[2]) ^ i * (C y y : ℚ_[2]) =
       2 ^ ((i : ℤ) + 1) * ((ε * D : ℤ_[2]) : ℚ_[2]) := by
-    rw [hyy, hu, PadicInt.coe_mul, PadicInt.coe_mul, PadicInt.coe_mul, padicInt_coe_two,
-      zpow_add₀ h2, zpow_natCast, zpow_one]
+    simp only [hyy, hu, ← PadicInt.Coe.ringHom_apply, map_mul, map_ofNat, zpow_add_one₀ h2,
+      zpow_natCast]
     ring
   have hne : (2 : ℚ_[2]) ^ ((i : ℤ) + 1) ≠ 0 := zpow_ne_zero _ h2
   refine ⟨y, Units.mk0 _ (ha ▸ mul_ne_zero hne hε0),
@@ -281,26 +268,22 @@ private theorem IsSymm.exists_iIsOrtho_sum_padicTwoOddity_of_even [C.IsPerfPair]
   choose u y a b huy ha hb hsum using fun t ↦
     (hC.restrict (Q t)).exists_padicTwoOddity_add_eq_of_even (heven _) (heven _)
       (hdet' t ▸ hdet t) i
-  refine ⟨Fin k × Fin 2, inferInstance, fun p ↦ ((![u p.1, y p.1] p.2 : Q p.1) : P),
-    fun p ↦ ![a p.1, b p.1] p.2, ?_, ?_, ?_, ?_⟩
-  · rw [Module.finrank_eq_card_basis (hQ.collectedBasis d)]
-    simp
-  · refine iIsOrtho_def.mpr fun ⟨t, j⟩ ⟨t', j'⟩ hne ↦ ?_
-    by_cases htt : t = t'
-    · subst htt
-      have hjj : j ≠ j' := fun h ↦ hne (by rw [h])
-      have huy' : C (u t) (y t) = 0 := huy t
-      fin_cases j <;> fin_cases j'
-      · exact absurd rfl hjj
-      · simpa using huy'
-      · simpa [hC.eq (y t : P)] using huy'
-      · exact absurd rfl hjj
-    · exact horth t t' htt _ (Submodule.coe_mem _) _ (Submodule.coe_mem _)
+  refine ⟨Σ _ : Fin k, Fin 2, inferInstance, fun p ↦ ((![u p.1, y p.1] p.2 : Q p.1) : P),
+    fun p ↦ ![a p.1, b p.1] p.2, (Module.finrank_eq_card_basis (hQ.collectedBasis d)).symm,
+    ?_, ?_, ?_⟩
+  · refine iIsOrtho_sigma (x := fun t ↦ ![u t, y t])
+      (fun t ↦ iIsOrtho_def.mpr fun j j' hjj ↦ ?_) horth
+    have huy' : C (u t) (y t) = 0 := huy t
+    fin_cases j <;> fin_cases j'
+    · exact absurd rfl hjj
+    · simpa using huy'
+    · simpa [hC.eq (y t : P)] using huy'
+    · exact absurd rfl hjj
   · rintro ⟨t, j⟩
     fin_cases j
     · simpa using ha t
     · simpa using hb t
-  · rw [Fintype.sum_prod_type]
+  · rw [Fintype.sum_sigma]
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hsum]
     rw [sum_ite_χ₈_eq_neg_one _ _ fun t _ ↦ isUnit_iff_toZModPow_three_mul_self.mp
       ((hdet' t ▸ hdet t)), ← map_prod]
@@ -395,14 +378,13 @@ theorem IsJordanSplitting.twoAdicSymbol_totalOddity_eq_sum_padicTwoOddity
   have hB' (i : ℕ) (y z : N i) : B y z = 2 ^ i * h.constituentForm i y z := by
     simpa using (LinearMap.congr_fun₂ (h.pow_smul_constituentForm i) y z).symm
   have hnorm (a : Σ i : s, κ i) : (c' a : ℚ_[2]) = (B (X a) (X a) : ℚ_[2]) := by
-    rw [hc, hB', PadicInt.coe_mul, PadicInt.coe_pow, padicInt_coe_two]
-  have hX : B.iIsOrtho X := by
-    refine iIsOrtho_def.mpr fun ⟨i, j⟩ ⟨i', j'⟩ hne ↦ ?_
-    by_cases hii : i = i'
-    · subst hii
-      have hjj : j ≠ j' := fun h ↦ hne (by rw [h])
-      rw [hB', iIsOrtho_def.mp (hx i) j j' hjj, mul_zero]
-    · exact h.apply_eq_zero i i' (fun h ↦ hii (Subtype.ext h)) _ (x i j).prop _ (x i' j').prop
+    rw [hc, hB']
+    simp only [← PadicInt.Coe.ringHom_apply, map_mul, map_pow, map_ofNat]
+  have hX : B.iIsOrtho X :=
+    iIsOrtho_sigma (N := fun i : s ↦ N i) (x := fun i : s ↦ x i)
+      (fun i ↦ iIsOrtho_def.mpr fun j j' hjj ↦
+        (hB' i _ _).trans (by rw [iIsOrtho_def.mp (hx i) j j' hjj, mul_zero]))
+      fun i i' hii ↦ h.apply_eq_zero i i' fun h ↦ hii (Subtype.ext h)
   have hX0 (a : Σ i : s, κ i) : algebraMap ℤ_[2] ℚ_[2] (B (X a) (X a)) ≠ 0 := fun h0 ↦
     (c' a).ne_zero (by rwa [hnorm, ← PadicInt.algebraMap_apply])
   have hcard' : Fintype.card (Σ i : s, κ i) = finrank ℤ_[2] M := by
