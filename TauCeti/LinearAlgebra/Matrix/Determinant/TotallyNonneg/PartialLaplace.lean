@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyNonneg
 
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.DesnanotJacobi
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 
@@ -16,8 +18,9 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
 # Alternation of the partial Laplace sums of a totally nonnegative matrix
 
 Expanding the determinant of a square matrix `A` along its row `i` writes `det A` as the sum
-`∑ k, A i k * adjugate A k i`. For a totally nonnegative matrix the partial sums of this expansion
-alternate about their final value: with `P l = ∑ k < l, A i k * adjugate A k i`,
+`∑ k, A i k * adjugate A k i`. For a totally nonnegative matrix the partial sums
+`P l = ∑ k < l, A i k * adjugate A k i` of this expansion alternate about `0` for `l ≤ i` and
+about `det A` for `l > i`:
 
 `0 ≤ (-1) ^ (i + 1 + l) * (P l - [i < l] det A)` for every `l`.
 
@@ -96,17 +99,14 @@ private theorem det_sub_det_truncRow {n : ℕ} (A : Matrix (Fin n) (Fin n) R) (i
     convert (updateRow_eq_self A i).symm using 2
     ext k
     by_cases hk : (k : ℕ) < l <;> simp [hk, not_le.mpr, le_of_not_gt]
-  rw [hsplit, add_sub_cancel_left, ← det_submatrix_equiv_self Fin.revPerm]
+  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
+  rw [hsplit, add_sub_cancel_left, ← det_submatrix_equiv_self Fin.revPerm,
+    submatrix_updateRow_equiv, Fin.revPerm_symm, hrev, truncRow]
+  congr 2
+  funext k
+  simp only [submatrix_apply, Fin.rev_rev, Fin.val_rev]
   congr 1
-  ext a b
-  by_cases ha : a = i.rev
-  · subst ha
-    simp only [submatrix_apply, Fin.revPerm_apply, Fin.rev_rev, updateRow_self, truncRow]
-    congr 1
-    simp only [Fin.val_rev]
-    exact propext ⟨fun h ↦ by omega, fun h ↦ by omega⟩
-  · have ha' : a.rev ≠ i := fun h ↦ ha (by rw [← h, Fin.rev_rev])
-    simp [truncRow, updateRow_ne ha, updateRow_ne ha']
+  exact propext ⟨fun h ↦ by omega, fun h ↦ by omega⟩
 
 /-- Deleting a row other than `i` and a column `k` from the truncated matrix gives a truncated
 matrix of the submatrix. -/
@@ -163,12 +163,8 @@ private theorem det_truncRow_mul_det_submatrix {n m : ℕ} (A : Matrix (Fin (n +
   have hX := submatrix_truncRow A i r (Fin.last (n + 1)) (l := m + 1) (l' := m + 1) fun c ↦ by
     simp only [Fin.succAbove_last, Fin.val_castSucc]
   have hY := submatrix_truncRow A i r k (l := m + 1) (l' := m) fun c ↦ by
-    rcases lt_or_ge c.castSucc k with hc | hc
-    · rw [Fin.succAbove_of_castSucc_lt _ _ hc, Fin.val_castSucc]
-      rw [Fin.lt_def, Fin.val_castSucc] at hc
-      omega
-    · rw [Fin.succAbove_of_le_castSucc _ _ hc, Fin.val_succ]
-      omega
+    rw [Fin.val_succAbove]
+    split_ifs <;> omega
   rwa [hrows, hrow, hrow, hX, hY] at hDJ
 
 section Order
@@ -192,13 +188,8 @@ private theorem exists_det_submatrix_succAbove_comp_pos {n : ℕ}
     rw [Fin.succAbove_of_le_castSucc _ _ hle, Fin.succ_last,
       Fin.predAbove_of_le_castSucc _ _ hle] at h₁
     exact h₁.symm
-  obtain ⟨r, hr⟩ : ∃ r : Fin (n + 1), (A.submatrix (i.succAbove ∘ r.succAbove)
-      ((Fin.last (n + 1)).succAbove ∘ (k.castPred (Fin.ne_last_of_lt hk)).succAbove)).det ≠ 0 := by
-    by_contra! h
-    refine hΔ ?_
-    rw [det_succ_column _ (Fin.last n)]
-    refine sum_eq_zero fun r _ ↦ ?_
-    rw [submatrix_submatrix, hcols, h r, mul_zero]
+  obtain ⟨r, hr⟩ := exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero hΔ (Fin.last n)
+  rw [submatrix_submatrix, hcols] at hr
   exact ⟨r, lt_of_le_of_ne' (hA ((Fin.strictMono_succAbove _).comp (Fin.strictMono_succAbove _))
     ((Fin.strictMono_succAbove _).comp (Fin.strictMono_succAbove _))) hr⟩
 

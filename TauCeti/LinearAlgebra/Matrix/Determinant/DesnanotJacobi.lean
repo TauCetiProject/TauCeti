@@ -168,9 +168,7 @@ theorem det_mul_det_submatrix_succAbove_comp_eq {R : Type*} [CommRing R] {n : �
     rw [Fin.succAbove_of_castSucc_lt _ _ h, hDJ]
     ring
   · have h' : i ≤ r.castSucc := not_lt.mp h
-    have hlt : i < i.succAbove r := by
-      rw [Fin.succAbove_of_le_castSucc _ _ h']
-      exact lt_of_le_of_lt h' Fin.castSucc_lt_succ
+    have hlt : i < i.succAbove r := (Fin.lt_succAbove_iff_le_castSucc i r).2 h'
     have hrows : (i.succAbove r).succAbove ∘ (i.castPred (Fin.ne_last_of_lt hlt)).succAbove =
         i.succAbove ∘ r.succAbove := by
       funext k

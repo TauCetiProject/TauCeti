@@ -41,6 +41,8 @@ changes the system matrix to `σ.mapMatrix G * A * G⁻¹`. Its determinant is m
 
 * `Matrix.exists_perm_forall_ne_zero_of_det_ne_zero`: a square matrix with nonzero determinant has
   a permutation diagonal of nonzero entries.
+* `Matrix.exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero`: a square matrix with nonzero
+  determinant has a nonzero cofactor in every column.
 * `Matrix.ne_zero_of_det_ne_zero`, `Matrix.fromBlocks_zero_ne_zero_of_det_ne_zero`: a square
   matrix over a nonempty index type with nonzero determinant, and the degenerate block matrix
   `fromBlocks D 0 0 0` built from one, are nonzero.
@@ -123,6 +125,15 @@ theorem exists_perm_forall_ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [Dec
 theorem ne_zero_of_det_ne_zero {n R : Type*} [Fintype n] [DecidableEq n] [Nonempty n]
     [CommRing R] {A : Matrix n n R} (h : A.det ≠ 0) : A ≠ 0 :=
   fun h0 ↦ h (by rw [h0, det_zero])
+
+/-- **Laplace expansion along a column.** If a square matrix has nonzero determinant, then every
+column `j` has a nonzero cofactor: the minor without some row `i` and the column `j` is nonzero. -/
+theorem exists_det_submatrix_succAbove_ne_zero_of_det_ne_zero {n : ℕ} {R : Type*} [CommRing R]
+    {A : Matrix (Fin (n + 1)) (Fin (n + 1)) R} (h : A.det ≠ 0) (j : Fin (n + 1)) :
+    ∃ i : Fin (n + 1), (A.submatrix i.succAbove j.succAbove).det ≠ 0 := by
+  rw [det_succ_column A j] at h
+  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨i, right_ne_zero_of_mul hi⟩
 
 /-- The degenerate block matrix `fromBlocks D 0 0 0`, with `D` square over a nonempty index type
 and `det D ≠ 0`, is nonzero. -/
