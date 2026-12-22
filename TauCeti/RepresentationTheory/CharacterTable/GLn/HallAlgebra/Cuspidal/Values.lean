@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.LinearAlgebra.Lagrange
 
 /-!
@@ -20,16 +21,17 @@ semisimple. If `f(g)` is nilpotent for a polynomial `f`, every invariant subspac
 semisimple lies in the kernel of `f(g)`, so `C_η(g) = C_η(g|_{ker f(g)})`.
 
 Let `f` be irreducible of degree `d`, so that `g` is *primary*: its characteristic polynomial is a
-power of `f`. On `ker f(g)` the map `g` is multiplication by a root of `f` on a vector space of
+power of the monic associate of `f`. On `ker f(g)` the map `g` is multiplication by a root of `f` on a vector space of
 some dimension `ℓ` over the field `k[X]/(f)` with `q ^ d` elements, where
-`TauCeti.HallAlgebra.greenCuspidal_ofEnd_lsmul` computes `C_η`. This gives Green's formula
+`TauCeti.HallAlgebra.greenCuspidal_ofEnd_lsmul` computes `C_η`. When `V` is nonzero, this gives
+Green's formula
 
 `C_η(g) = -(∏_{1 ≤ i < ℓ} (1 - q ^ (d i))) ∑_α η(α)`, with `ℓ = dim_k ker f(g) / d`,
 
 the sum running over the roots `α` of `f` in `K`, with multiplicity. When `g = s u` is the Jordan
 decomposition of an automorphism, with `f(s) = 0`, the kernel of `f(g)` is the fixed space of the
 unipotent part `u` (`Polynomial.Separable.ker_aeval_mul_eq_ker_sub_one`), and `ℓ` is the number of
-Jordan blocks of `u` in the centraliser `GL_ℓ(𝔽_{q ^ d})` of `s`.
+Jordan blocks of `u` in the centraliser `GL_{n/d}(𝔽_{q ^ d})` of `s`, where `n = dim_k V`.
 
 For Green's cuspidal function `τ_P = TauCeti.HallAlgebra.greenTau T P` of an irreducible `P` of
 degree `n` with a root `x ∈ K`, and `θ = T.thetaChar (q ^ n - 1) x`, this gives the values of `τ_P`
@@ -57,6 +59,9 @@ of `f` in `K` are the `z ^ (q ^ j)`, `j < d`, for any one root `z`
 * P. Deligne and G. Lusztig, *Representations of reductive groups over finite fields*, Ann. of
   Math. 103 (1976), 103–161, for these values as those of `(-1) ^ (n - 1) R_T^G(θ)` for the Coxeter
   torus `T`.
+* The `AEval'`/`AdjoinRoot` construction in `greenCuspidal_ofEnd_of_aeval_eq_zero` adapts that of
+  `Module.End.exists_conj_lmul_eq_of_aeval_eq_zero`, itself from grh-lean's
+  `New.exists_conj_mulLeft_eq`.
 -/
 
 public section
@@ -94,10 +99,9 @@ theorem greenCuspidal_ofEnd_invtRestrict_of_ker_le {g : End k V} {f : k[X]}
   have hs := Module.End.isSemisimple_of_moebius_ne_zero _ (right_ne_zero_of_mul hW)
   have hmaps := (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem g).1 W.prop
   rw [Module.End.invtRestrict_def] at hs
-  obtain ⟨m, hm⟩ := hf
-  have hnil : IsNilpotent (aeval (g.restrict hmaps) f) := ⟨m, by
-    rw [← map_pow, Module.End.aeval_restrict_eq_zero_iff, map_pow, hm, LinearMap.ker_zero]
-    exact le_top⟩
+  have hnil : IsNilpotent (aeval (g.restrict hmaps) f) :=
+    Module.End.isNilpotent_of_comp_eq_comp W.val.injective_subtype
+      (LinearMap.ext fun x ↦ Module.End.coe_aeval_restrict_apply g hmaps f x) hf
   exact (Module.End.aeval_restrict_eq_zero_iff g hmaps f).1
     (Module.End.eq_zero_of_isNilpotent_isSemisimple hnil (hs.aeval f))
 
@@ -109,17 +113,22 @@ private theorem greenCuspidal_ofEnd_of_aeval_eq_zero [Nontrivial V] {g : End k V
     greenCuspidal K η (ofEnd g) =
       -(∏ i ∈ Finset.Ico 1 (finrank k V / f.natDegree),
           (1 - (Nat.card k : ℂ) ^ (f.natDegree * i))) * ((f.aroots K).map η).sum := by
-  -- Make `V` a vector space over `F = k[X]/(f)`, on which `g` is multiplication by the root.
+  -- Make `V` a vector space over `F = k[X]/(f)`, on which `g` is multiplication by the root
+  -- (adapting `Module.End.exists_conj_lmul_eq_of_aeval_eq_zero`).
   let V' : Type _ := AEval' g
   let e₀ : V ≃ₗ[k] V' := AEval'.of g
   have : Fact (Irreducible f) := ⟨hf⟩
-  let _ : Module (AdjoinRoot f) V' := IsTorsionBy.module (LinearMap.congr_fun hg)
+  have htor : IsTorsionBy k[X] V' f := LinearMap.congr_fun hg
+  let _ : Module (AdjoinRoot f) V' := htor.module
   have : IsScalarTower k (AdjoinRoot f) V' := IsTorsionBySet.isScalarTower _
   have : Module.Finite k V' := Module.Finite.equiv e₀
   have : Module.Finite k (AdjoinRoot f) := (AdjoinRoot.powerBasis hf.ne_zero).finite
   have : Module.Finite (AdjoinRoot f) V' := .of_restrictScalars_finite k _ _
   have hclass : ofEnd g = ofEnd (Algebra.lsmul k k V' (AdjoinRoot.root f)) :=
-    ofEnd_eq_of_apply_eq e₀ fun w ↦ (AEval'.X_smul_of g w).symm
+    ofEnd_eq_of_apply_eq e₀ fun w ↦ by
+      -- `root f • v = X • v`, the action of `F` being induced by that of `k[X]`.
+      rw [Algebra.lsmul_apply, ← AdjoinRoot.mk_X]
+      exact ((htor.mk_smul X (e₀ w)).trans (AEval'.X_smul_of g w)).symm
   rw [hclass, greenCuspidal_ofEnd_lsmul (K := K) AdjoinRoot.adjoinRoot_eq_top η,
     AdjoinRoot.minpoly_root hf.ne_zero, mul_comm f, aroots_C_mul _ (inv_ne_zero
       (leadingCoeff_ne_zero.2 hf.ne_zero))]
@@ -127,8 +136,8 @@ private theorem greenCuspidal_ofEnd_of_aeval_eq_zero [Nontrivial V] {g : End k V
   have hdeg : finrank k (AdjoinRoot f) = f.natDegree := by
     rw [(AdjoinRoot.powerBasis hf.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
   have hdim : finrank (AdjoinRoot f) V' = finrank k V / f.natDegree := by
-    rw [e₀.finrank_eq, ← Module.finrank_mul_finrank k (AdjoinRoot f) V', hdeg,
-      Nat.mul_div_cancel_left _ hf.natDegree_pos]
+    rw [e₀.finrank_eq, ← hdeg,
+      Module.finrank_div_finrank_cancel_left_of_nontrivial k (AdjoinRoot f) V']
   have hcard : (Nat.card (AdjoinRoot f) : ℂ) = (Nat.card k : ℂ) ^ f.natDegree := by
     rw [Module.natCard_eq_pow_finrank (K := k), hdeg, Nat.cast_pow]
   have hpos : finrank (AdjoinRoot f) V' ≠ 0 := by
@@ -148,7 +157,7 @@ private theorem greenCuspidal_ofEnd_of_aeval_eq_zero [Nontrivial V] {g : End k V
 
 /-- **Green's formula for the values of a cuspidal function.** Let `f` be irreducible of degree
 `d` and `g` an endomorphism of a nonzero space with `f(g)` nilpotent, so that the characteristic
-polynomial of `g` is a power of `f`. Then
+polynomial of `g` is a power of the monic associate of `f`. Then
 `C_η(g) = -(∏_{1 ≤ i < ℓ} (1 - q ^ (d i))) ∑_α η(α)`, where `ℓ = dim_k ker f(g) / d` and `α` runs
 over the roots of `f` in `K`, with multiplicity. -/
 theorem greenCuspidal_ofEnd_of_isNilpotent [Nontrivial V] {g : End k V} {f : k[X]}
@@ -160,13 +169,8 @@ theorem greenCuspidal_ofEnd_of_isNilpotent [Nontrivial V] {g : End k V} {f : k[X
   have hU : U ∈ g.invtSubmodule :=
     (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem g).2 (Module.End.mapsTo_ker_aeval g f)
   -- `f(g)` is nilpotent on a nonzero space, so its kernel is nonzero.
-  have : Nontrivial U := by
-    refine Submodule.nontrivial_iff_ne_bot.2 fun hbot ↦ ?_
-    obtain ⟨m, hm⟩ := hg
-    have hinj := (LinearMap.ker_eq_bot.1 hbot).iterate m
-    rw [← FunLike.coe_pow_eq_iterate, hm] at hinj
-    obtain ⟨x, hx⟩ := exists_ne (0 : V)
-    exact hx (hinj (by simp))
+  have : Nontrivial U := Submodule.nontrivial_iff_ne_bot.2 fun h ↦
+    hg.not_isUnit ((LinearMap.isUnit_iff_ker_eq_bot _).2 h)
   rw [← greenCuspidal_ofEnd_invtRestrict_of_ker_le K η hg hU le_rfl,
     greenCuspidal_ofEnd_of_aeval_eq_zero K η hf
       (by rw [Module.End.invtRestrict_def]; exact Module.End.aeval_restrict_ker_aeval g f)]
@@ -191,7 +195,7 @@ theorem greenTau_ofEnd_of_isNilpotent (T : MulChar K ℂ) {P : k[X]} (hP : Irred
   rw [hn, Nat.add_sub_cancel, pow_succ]
   ring
 
-/-- **The values of Green's cuspidal character.** Let `P` be irreducible with a root `x ∈ K`, of
+/-- **The values of Green's cuspidal function `τ_P`.** Let `P` be irreducible with a root `x ∈ K`, of
 degree `n = dim_k V`, and `θ = T.thetaChar (q ^ n - 1) x`. Let `s` be an automorphism annihilated by
 an irreducible `f` of degree `d`, and `u` a unipotent endomorphism commuting with `s`. Then
 `τ_P(s u) = (-1) ^ (n - 1) (∏_{1 ≤ i < ℓ} (1 - q ^ (d i))) ∑_α θ(α)`, where
@@ -206,7 +210,7 @@ theorem greenTau_ofEnd_mul (T : MulChar K ℂ) {P : k[X]} (hP : Irreducible P) {
           (1 - (Nat.card k : ℂ) ^ (f.natDegree * i))) *
         ((f.aroots K).map (T.thetaChar (Nat.card k ^ P.natDegree - 1) x)).sum := by
   have hsep : f.Separable := PerfectField.separable_of_irreducible hf
-  rw [greenTau_ofEnd_of_isNilpotent K T hP hx hV hf (hsep.isNilpotent_aeval_mul hsu hs hfs hu),
+  rw [greenTau_ofEnd_of_isNilpotent K T hP hx hV hf (isNilpotent_aeval_mul hsu hfs hu),
     hsep.ker_aeval_mul_eq_ker_sub_one hsu hs hfs hu]
 
 end TauCeti.HallAlgebra
