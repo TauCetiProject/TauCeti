@@ -10,10 +10,13 @@ public import TauCeti.RingTheory.Derivation.PCurvature.Flat
 /-!
 # Nilpotent `p`-curvature connections and the canonical `p`-curvature filtration
 
-Following Katz ([Kat70, Corollary 5.5, Definition 5.6, Proposition 5.7], [Kat72, (3.1.2)–(3.1.3)]),
-a connection `c : ModuleConnection (KaehlerDifferential.D R A) M` in exponential characteristic `p`
-is **nilpotent of exponent `≤ ν`** (`c.IsNilpotentPCurvature p ν`) if every `ν`-fold composition
-`ψ(D₁) ∘ ⋯ ∘ ψ(D_ν)` of its `p`-curvature endomorphisms vanishes.
+This file takes Katz's product-vanishing criterion ([Kat70, Proposition 5.7]; see also
+[Kat72, (3.1.2)–(3.1.3)]) as the definition: a connection
+`c : ModuleConnection (KaehlerDifferential.D R A) M` in exponential characteristic `p` is
+**nilpotent of exponent `≤ ν`** (`c.IsNilpotentPCurvature p ν`) if every `ν`-fold composition
+`ψ(D₁) ∘ ⋯ ∘ ψ(D_ν)` of its `p`-curvature endomorphisms vanishes. Under flatness and a finite
+basis of exact differentials, Katz's filtration definition ([Kat70, Definition 5.6]) is recovered
+by `isNilpotentPCurvature_iff_exists_horizontal_filtration`.
 
 This file develops the basic API for `IsNilpotentPCurvature` and constructs the canonical
 decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodule A M`, defined by
@@ -74,7 +77,10 @@ variable {R A M N : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
 
 /-- A connection `c` has **nilpotent `p`-curvature of exponent `≤ ν`** if every `ν`-fold product
-of `p`-curvature endomorphisms `c.pCurvature p D` vanishes in `Module.End A M`. -/
+of `p`-curvature endomorphisms `c.pCurvature p D` vanishes in `Module.End A M`. This takes Katz's
+product characterization ([Kat70, Proposition 5.7]) as the definition; the horizontal-filtration
+definition of [Kat70, Definition 5.6] is recovered under flatness and a finite basis of exact
+differentials by `isNilpotentPCurvature_iff_exists_horizontal_filtration`. -/
 def IsNilpotentPCurvature (c : ModuleConnection (KaehlerDifferential.D R A) M)
     (p ν : ℕ) [ExpChar A p] : Prop :=
   ∀ l : List (Derivation R A A), l.length = ν → (l.map (c.pCurvature p)).prod = 0
