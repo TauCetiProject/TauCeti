@@ -31,9 +31,8 @@ square of commutative rings and as `IsBaseChange` for the linear map above.
 
 * `TauCeti.AlgebraicGeometry.baseRingToStructurePresheaf_app_comp_appLE`: pulling back sections
   along `g` commutes with the base-ring maps in a commuting square.
-* `TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_comp_eq`,
-  `TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_isPullback`: the same on global
-  sections, for the base-ring maps to global functions, in a commuting and in a pullback square.
+* `TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_isPullback`: the same on global
+  sections, for the base-ring maps to global functions.
 * `TauCeti.AlgebraicGeometry.isPushout_baseRingToStructurePresheaf_app_of_flat`: flat base change
   for sections of the structure sheaf, as a pushout square of commutative rings.
 * `TauCeti.AlgebraicGeometry.sectionsBaseChange`: pulling back sections along `g`, as an `R`-linear
@@ -81,22 +80,6 @@ lemma baseRingToStructurePresheaf_app_comp_appLE
     (Scheme.ΓSpecIso_inv_naturality (CommRingCat.ofHom φ)).symm).trans
       (Category.assoc _ _ _))
 
-/-- Pull-back of global functions is compatible with the base-ring maps in a commuting square over
-affine bases: the morphism `g` over `φ : R → R'` carries the function given by `r : R` to the
-function given by `φ r`. -/
-lemma appTop_baseRingToGlobalSections_of_comp_eq
-    {R R' : Type u} [CommRing R] [CommRing R'] {X Y : Scheme.{u}}
-    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R'))] {g : Y ⟶ X} {φ : R →+* R'}
-    (h : g ≫ X ↘ Spec (.of R) = Y ↘ Spec (.of R') ≫ Spec.map (CommRingCat.ofHom φ)) (r : R) :
-    g.appTop (Scheme.Modules.baseRingToGlobalSections R X r) =
-      Scheme.Modules.baseRingToGlobalSections R' Y (φ r) := by
-  have h := congrArg (fun ψ ↦ ψ.hom r)
-    (baseRingToStructurePresheaf_app_comp_appLE h (W := ⊤) (W' := ⊤) le_top)
-  simp only [Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.comp_apply,
-    CommRingCat.hom_ofHom] at h
-  rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-  exact h
-
 section
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
@@ -110,8 +93,13 @@ include H in
 of `R'`, through `algebraMap R R'`. -/
 lemma appTop_baseRingToGlobalSections_of_isPullback (r : R) :
     g.appTop (Scheme.Modules.baseRingToGlobalSections R X r) =
-      Scheme.Modules.baseRingToGlobalSections R' Y (algebraMap R R' r) :=
-  appTop_baseRingToGlobalSections_of_comp_eq H.w r
+      Scheme.Modules.baseRingToGlobalSections R' Y (algebraMap R R' r) := by
+  have h := congrArg (fun φ ↦ φ.hom r)
+    (baseRingToStructurePresheaf_app_comp_appLE H.w (W := ⊤) (W' := ⊤) le_top)
+  simp only [Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.comp_apply,
+    CommRingCat.hom_ofHom] at h
+  rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
+  exact h
 
 include H in
 /-- **Flat base change for sections of the structure sheaf**, as a pushout square of commutative

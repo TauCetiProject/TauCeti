@@ -57,9 +57,15 @@ variable {R K : Type u} [CommRing R] [CommRing K] {X Y : Scheme.{u}} [X.Over (Sp
 theorem map_base_smul_of_comp_eq (hP : g.IsSectionLift M N P)
     (hg : g ≫ X ↘ Spec (.of R) = Y ↘ Spec (.of K) ≫ Spec.map (CommRingCat.ofHom φ))
     (r : R) (s : Γ(M, ⊤)) : P (r • s) = φ r • P s := by
-  rw [base_smul_globalSections, hP.map_smul,
-    TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_comp_eq hg,
-    base_smul_globalSections]
+  -- `g` carries the function given by `r : R` to the function given by `φ r`
+  have h := congrArg (fun ψ ↦ ψ.hom r)
+    (TauCeti.AlgebraicGeometry.baseRingToStructurePresheaf_app_comp_appLE hg
+      (W := ⊤) (W' := ⊤) le_top)
+  simp only [Scheme.baseRingToStructurePresheaf_app_top, CommRingCat.comp_apply,
+    CommRingCat.hom_ofHom] at h
+  rw [base_smul_globalSections, hP.map_smul, base_smul_globalSections, Scheme.Hom.appTop,
+    Scheme.Hom.app_eq_appLE]
+  exact congrArg (· • P s) h
 
 variable [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible Y N]
 
