@@ -10,15 +10,16 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combi
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.PointMass
 
 /-!
-# Vacuum combinations from functions modulo an ideal
+# Bounded and vacuum combinations from functions modulo an ideal
 
 Let `W` be Weil data for a CM type of a CM field `E`, `S` a set of finite places disjoint from its
 conjugate, `N ≠ ⊥` an ideal of `𝒪_E`, and `Ψ` a complex function on `R_N^n`, where `R_N = Ô / N Ô`.
 By finite Fourier inversion (`TauCeti.WeilData.schrodingerOp_integralBoxResidueLift`), the datum
 named by `Ψ` on the integral vacuum is a finite combination of finite Heisenberg translates of the
 integral vacuum whose coefficients are root-of-unity averages of `Ψ` with denominator `#(R_N^n)`.
-The same holds for any datum `f`, with the translates of the projection `P^S f`: a denominator and
-a size for the values of `Ψ` give a denominator and a size for the combination.
+The same holds for any datum `f`, with the translates of the projection `P^S f`: if `Ψ` has values
+in a subring `R` of `ℂ` containing the roots of unity, `D * #(R_N^n)⁻¹ ∈ R` and
+`∑_a ‖τ_k (Ψ a)‖ ≤ B`, then the combination has denominator `D` and size `B`.
 
 ## Main results
 
