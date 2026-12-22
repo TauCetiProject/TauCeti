@@ -146,10 +146,7 @@ theorem convex_image_fixedPoints {M : Type*} [Monoid M] [MulAction M K]
       ((m • (⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : K) : K) : E) =
         a • ((m • x : K) : E) + b • ((m • y : K) : E)) :
     Convex 𝕜 (Subtype.val '' MulAction.fixedPoints M K) := by
-  have hfix : MulAction.fixedPoints M K = ⋂ m ∈ (univ : Set M), fixedPoints (m • · : K → K) := by
-    ext x
-    simp [MulAction.mem_fixedPoints, IsFixedPt]
-  rw [hfix]
+  rw [MulAction.fixed_eq_iInter_fixedBy, ← biInter_univ]
   exact convex_image_biInter_fixedPoints haff univ
 
 end FixedPoints

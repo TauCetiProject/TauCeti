@@ -228,9 +228,8 @@ theorem exists_forall_smul_eq_of_isSolvable [Group.IsSolvable G] (hK : IsCompact
     induction j with
     | zero =>
       obtain ⟨x, hx⟩ := hne
-      refine ⟨⟨x, hx⟩, fun g ↦ ?_⟩
-      have hg : (g : G) = 1 := by simpa [hn] using g.property
-      rw [Subgroup.smul_def, hg, one_smul]
+      rw [Nat.sub_zero, hn, fixedPoints_bot]
+      exact ⟨⟨x, hx⟩, trivial⟩
     | succ j ih =>
       obtain hj | hj := lt_or_ge j n
       · rw [show n - j = n - (j + 1) + 1 by omega] at ih
@@ -239,7 +238,7 @@ theorem exists_forall_smul_eq_of_isSolvable [Group.IsSolvable G] (hK : IsCompact
           Subgroup.le_normalizer_of_normal le_rfl ih
       · rwa [show n - (j + 1) = n - j by omega]
   obtain ⟨x, hx⟩ := key n
-  rw [Nat.sub_self, Subgroup.derivedSeries_zero] at hx
-  exact ⟨x, fun g ↦ hx ⟨g, Subgroup.mem_top g⟩⟩
+  rw [Nat.sub_self, Subgroup.derivedSeries_zero, fixedPoints_top] at hx
+  exact ⟨x, hx⟩
 
 end TauCeti
