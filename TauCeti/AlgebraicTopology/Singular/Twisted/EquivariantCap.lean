@@ -142,18 +142,18 @@ def coinvariantsTwistedChainMap
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n)) :
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n)) :
     P.twistedChainComplex (hfst.associatedLocalSystem k D) ⟶
       (LocalCoefficientSystem.twistedChainComplex
         (hY.associatedLocalSystem k (D ⊗ Rep.of (Representation.ofLinearCharacter χ)))).extend
-        (ComplexShape.embeddingDownNatAdd n) :=
+        (ComplexShape.embeddingDownAdd n) :=
   haveI := hfst.toContinuousConstSMul
   haveI := hsnd.toContinuousConstSMul
   haveI := hY.toContinuousConstSMul
   (P'.coinvariantsTensorSingularChainsRepIsoTwisted k hfst hsnd hP D).inv ≫
     (((Rep.coinvariantsTensor k G).obj D).mapHomologicalComplex _).map f ≫
-    (HomologicalComplex.mapExtendIso _ _ (ComplexShape.embeddingDownNatAdd n)).hom ≫
-    ((ComplexShape.embeddingDownNatAdd n).extendFunctor _).map
+    (HomologicalComplex.mapExtendIso _ _ (ComplexShape.embeddingDownAdd n)).hom ≫
+    ((ComplexShape.embeddingDownAdd n).extendFunctor _).map
       ((Functor.mapHomologicalComplexCompIso
           (Rep.tensorLeftCompCoinvariantsTensorObjIso D
             (Rep.of (Representation.ofLinearCharacter χ))) _).app
@@ -170,15 +170,15 @@ theorem coinvariantsTwistedChainMap_def
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n)) :
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n)) :
     haveI := hfst.toContinuousConstSMul
     haveI := hsnd.toContinuousConstSMul
     haveI := hY.toContinuousConstSMul
     coinvariantsTwistedChainMap hfst hsnd hP hY χ D f =
       (P'.coinvariantsTensorSingularChainsRepIsoTwisted k hfst hsnd hP D).inv ≫
         (((Rep.coinvariantsTensor k G).obj D).mapHomologicalComplex _).map f ≫
-        (HomologicalComplex.mapExtendIso _ _ (ComplexShape.embeddingDownNatAdd n)).hom ≫
-        ((ComplexShape.embeddingDownNatAdd n).extendFunctor _).map
+        (HomologicalComplex.mapExtendIso _ _ (ComplexShape.embeddingDownAdd n)).hom ≫
+        ((ComplexShape.embeddingDownAdd n).extendFunctor _).map
           ((Functor.mapHomologicalComplexCompIso
               (Rep.tensorLeftCompCoinvariantsTensorObjIso D
                 (Rep.of (Representation.ofLinearCharacter χ))) _).app
@@ -198,7 +198,7 @@ def coinvariantsTwistedChainMapHomotopy
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n)}
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n)}
     (h : _root_.Homotopy f f') :
     _root_.Homotopy (coinvariantsTwistedChainMap hfst hsnd hP hY χ D f)
       (coinvariantsTwistedChainMap hfst hsnd hP hY χ D f') :=
@@ -215,7 +215,7 @@ theorem homotopyEquivalences_coinvariantsTwistedChainMap
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n))
     [QuasiIso f] :
     HomologicalComplex.homotopyEquivalences _ _
       (coinvariantsTwistedChainMap hfst hsnd hP hY χ D f) := by
@@ -240,7 +240,7 @@ def twistedHomologyIsoTwistedHomologyOfQuasiIso
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n))
     [QuasiIso f] (q : ℕ) :
     P.twistedHomology (hfst.associatedLocalSystem k D) (q + n) ≅
       LocalCoefficientSystem.twistedHomology
@@ -250,8 +250,8 @@ def twistedHomologyIsoTwistedHomologyOfQuasiIso
       (homotopyEquivalences_coinvariantsTwistedChainMap hfst hsnd hP hY χ D f)
   asIso (HomologicalComplex.homologyMap (coinvariantsTwistedChainMap hfst hsnd hP hY χ D f)
       (q + n)) ≪≫
-    HomologicalComplex.extendHomologyIso _ (ComplexShape.embeddingDownNatAdd n)
-      (ComplexShape.embeddingDownNatAdd_f n q)
+    HomologicalComplex.extendHomologyIso _ (ComplexShape.embeddingDownAdd n)
+      (ComplexShape.embeddingDownAdd_f n q)
 
 /-- The isomorphism `twistedHomologyIsoTwistedHomologyOfQuasiIso` is the map induced in homology
 by `coinvariantsTwistedChainMap`, followed by the removal of the shift. -/
@@ -261,12 +261,12 @@ theorem twistedHomologyIsoTwistedHomologyOfQuasiIso_hom
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n))
     [QuasiIso f] (q : ℕ) :
     (twistedHomologyIsoTwistedHomologyOfQuasiIso hfst hsnd hP hY χ D f q).hom =
       HomologicalComplex.homologyMap (coinvariantsTwistedChainMap hfst hsnd hP hY χ D f) (q + n) ≫
-        (HomologicalComplex.extendHomologyIso _ (ComplexShape.embeddingDownNatAdd n)
-          (ComplexShape.embeddingDownNatAdd_f n q)).hom :=
+        (HomologicalComplex.extendHomologyIso _ (ComplexShape.embeddingDownAdd n)
+          (ComplexShape.embeddingDownAdd_f n q)).hom :=
   (rfl)
 
 /-- **Homology of a quotient pair from a shifted twisted quasi-isomorphism.** Under the hypotheses
@@ -281,7 +281,7 @@ def singularHomologyIsoTwistedHomologyOfQuasiIso
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n))
     [QuasiIso f] (q : ℕ) :
     P.singularHomology (ModuleCat.of k k) (q + n) ≅
       LocalCoefficientSystem.twistedHomology
@@ -305,7 +305,7 @@ theorem singularHomologyIsoTwistedHomologyOfQuasiIso_def
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n))
     [QuasiIso f] (q : ℕ) :
     singularHomologyIsoTwistedHomologyOfQuasiIso hfst hsnd hP hY χ f q =
       (P.twistedHomologyConstantIso (ModuleCat.of k k) (q + n)).symm ≪≫
@@ -332,7 +332,7 @@ def twistedCohomologyIsoTwistedCohomologyOfQuasiIso
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n))
     [QuasiIso f] (N : ModuleCat.{u} k) (q : ℕ) :
     P.twistedCohomology (hfst.associatedLocalSystem k D) k N (q + n) ≅
       LocalCoefficientSystem.twistedCohomology k N
@@ -344,8 +344,8 @@ def twistedCohomologyIsoTwistedCohomologyOfQuasiIso
         (homotopyEquivalences_coinvariantsTwistedChainMap hfst hsnd hP hY χ D f))
   (asIso (HomologicalComplex.homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k N).map
       (coinvariantsTwistedChainMap hfst hsnd hP hY χ D f).op) (q + n))).symm ≪≫
-    _root_.ChainComplex.linearYonedaObjExtendHomologyIso N _ (ComplexShape.embeddingDownNatAdd n)
-      (ComplexShape.embeddingDownNatAdd_f n q)
+    _root_.ChainComplex.linearYonedaObjExtendHomologyIso N _ (ComplexShape.embeddingDownAdd n)
+      (ComplexShape.embeddingDownAdd_f n q)
 
 /-- The inverse of `twistedCohomologyIsoTwistedCohomologyOfQuasiIso` is the removal of the shift,
 followed by the map induced in cohomology by precomposition with `coinvariantsTwistedChainMap`. -/
@@ -355,11 +355,11 @@ theorem twistedCohomologyIsoTwistedCohomologyOfQuasiIso_inv
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n))
     [QuasiIso f] (N : ModuleCat.{u} k) (q : ℕ) :
     (twistedCohomologyIsoTwistedCohomologyOfQuasiIso hfst hsnd hP hY χ D f N q).inv =
       (_root_.ChainComplex.linearYonedaObjExtendHomologyIso N _
-        (ComplexShape.embeddingDownNatAdd n) (ComplexShape.embeddingDownNatAdd_f n q)).inv ≫
+        (ComplexShape.embeddingDownAdd n) (ComplexShape.embeddingDownAdd_f n q)).inv ≫
         HomologicalComplex.homologyMap ((TauCeti.ChainComplex.linearYonedaFunctor k N).map
           (coinvariantsTwistedChainMap hfst hsnd hP hY χ D f).op) (q + n) :=
   (rfl)
@@ -442,13 +442,13 @@ theorem coinvariantsTwistedChainMap_naturality
       haveI := hY.toContinuousConstSMul
       P'.singularChainsRep k G hP ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n))
     (f' : haveI := hfst'.toContinuousConstSMul
       haveI := hsnd'.toContinuousConstSMul
       haveI := hY'.toContinuousConstSMul
       Q'.singularChainsRep k G hQ ⟶
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-          (TauCeti.singularChainsRep k Y' G)).extend (ComplexShape.embeddingDownNatAdd n))
+          (TauCeti.singularChainsRep k Y' G)).extend (ComplexShape.embeddingDownAdd n))
     (α : haveI := hfst.toContinuousConstSMul
       haveI := hsnd.toContinuousConstSMul
       haveI := hfst'.toContinuousConstSMul
@@ -469,12 +469,12 @@ theorem coinvariantsTwistedChainMap_naturality
       α ≫ f' = f ≫ HomologicalComplex.extendMap
         (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).map
           γ)
-        (ComplexShape.embeddingDownNatAdd n)) :
+        (ComplexShape.embeddingDownAdd n)) :
     coinvariantsTwistedChainMap hfst hsnd hP hY χ D f ≫
         HomologicalComplex.extendMap
           (hY.associatedTwistedChainMap hY' k (φ := MonoidHom.id G) y hy z hz
             (𝟙 (D ⊗ Rep.of (Representation.ofLinearCharacter χ))))
-          (ComplexShape.embeddingDownNatAdd n) =
+          (ComplexShape.embeddingDownAdd n) =
       P.twistedChainComplexCoefficientMap
           (hfst.associatedLocalSystemMapOver k hfst' (φ := MonoidHom.id G) e he (Hom.fst b) hb
             (𝟙 D)) ≫

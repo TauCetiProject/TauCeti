@@ -46,7 +46,7 @@ instance [SMul A Y] [SMul B Y] [SMulCommClass A B Y] :
 @[simp, norm_cast]
 theorem coe_finsetSum {ι : Type*} [AddCommMonoid Y] (s : Finset ι) (f : ι → LocallyConstant X Y) :
     ⇑(∑ i ∈ s, f i) = ∑ i ∈ s, ⇑(f i) :=
-  map_sum (FunLike.coeAddMonoidHom (LocallyConstant X Y) X fun _ => Y) f s
+  map_sum (FunLike.coeAddMonoidHom (LocallyConstant X Y)) f s
 
 theorem finsetSum_apply {ι : Type*} [AddCommMonoid Y] (s : Finset ι) (f : ι → LocallyConstant X Y)
     (x : X) : (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
