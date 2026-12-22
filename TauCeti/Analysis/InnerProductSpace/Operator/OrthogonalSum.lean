@@ -15,7 +15,9 @@ import TauCeti.Algebra.Ring.Idempotent.Basic
 
 Pythagoras bounds the norm of a finite sum of operators with pairwise orthogonal ranges
 by the square root of the sum of their squared operator norms. In particular, a sum of
-`N` such operators of norm at most `C` has norm at most `√N * C`.
+`N` such operators of norm at most `C` has norm at most `√N * C`. Dually, an operator that
+preserves each subspace of an orthogonal decomposition is bounded by the bound on its blocks
+(`ContinuousLinearMap.opNorm_le_of_orthogonalFamily`).
 
 These estimates apply to the orthogonal-range pieces in projection averaging arguments.
 Neither the source nor the target needs to be complete.
@@ -80,6 +82,33 @@ theorem norm_sum_le_sqrt_card_mul_of_orthogonal (T : ι → E →L[𝕜] F) (s :
   calc Real.sqrt (∑ i ∈ s, ‖T i‖ ^ 2)
       ≤ Real.sqrt ((s.card : ℝ) * C ^ 2) := Real.sqrt_le_sqrt hsum
     _ = Real.sqrt s.card * C := by rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hC]
+
+section InvariantDecomposition
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **Operators preserving an orthogonal decomposition.** Let `H` be the sum of an orthogonal
+family of subspaces `W i`, each invariant under `T`. If `‖T v‖ ≤ M * ‖v‖` for every vector `v`
+of every `W i`, then `‖T‖ ≤ M`: a block-diagonal operator is bounded by the bound on its blocks.
+The family may be infinite, and `H` need not be complete. -/
+theorem opNorm_le_of_orthogonalFamily {W : ι → Submodule 𝕜 H}
+    (hW : OrthogonalFamily 𝕜 (fun i ↦ W i) fun i ↦ (W i).subtypeₗᵢ) (htop : ⨆ i, W i = ⊤)
+    {T : H →L[𝕜] H} (hT : ∀ i, ∀ v ∈ W i, T v ∈ W i) {M : ℝ} (hM : 0 ≤ M)
+    (hbound : ∀ i, ∀ v ∈ W i, ‖T v‖ ≤ M * ‖v‖) : ‖T‖ ≤ M := by
+  refine opNorm_le_bound _ hM fun x ↦ ?_
+  have hx : x ∈ ⨆ i, W i := htop ▸ Submodule.mem_top
+  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.1 hx
+  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum W x).1 hs
+  have hT' := hW.norm_sum (fun i ↦ (⟨T (μ i), hT i _ (μ i).property⟩ : W i)) s
+  have hx' := hW.norm_sum μ s
+  simp only [Submodule.coe_subtypeₗᵢ, Submodule.subtype_apply] at hT' hx'
+  have hsq : ‖T (∑ i ∈ s, (μ i : H))‖ ^ 2 ≤ (M * ‖∑ i ∈ s, (μ i : H)‖) ^ 2 := by
+    rw [map_sum, hT', mul_pow, hx', Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ ↦ by
+      simpa [mul_pow] using pow_le_pow_left₀ (norm_nonneg _) (hbound i _ (μ i).property) 2
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
+
+end InvariantDecomposition
 
 section StarProjection
 
