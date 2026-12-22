@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Determinantal.Correlation
 public import TauCeti.Probability.Determinantal.Count
 public import TauCeti.Probability.Determinantal.Kernel.Matrix
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # The kernel of the circular unitary ensemble
@@ -57,6 +59,8 @@ eigenangles then form a determinantal point process with the kernel `K`, by
   `TauCeti.Probability.lintegral_prod_norm_exp_mul_I_sub_sq`: the normalization `(2π) ^ n n!` of
   the squared Vandermonde product. The eigenangle density is a probability density
   (`TauCeti.Probability.isProbabilityMeasure_determinantalEnsemble_cueFunction`).
+* `TauCeti.Probability.isDeterminantal_ofTuple_determinantalEnsemble_cueFunction`: under the
+  eigenangle density, `∑ⱼ δ_{θⱼ}` is a determinantal point process with the CUE kernel.
 * `TauCeti.Probability.integral_pow_particleCount_determinantalEnsemble_cueFunction` and
   `TauCeti.Probability.measureReal_determinantalEnsemble_cueFunction_particleCount_eq_zero`:
   the count generating function and the gap probabilities as Toeplitz determinants.
@@ -397,6 +401,27 @@ theorem determinantalEnsemble_cueFunction (n : ℕ) :
           ∏ i : Fin n, ∏ j ∈ Ioi i, ‖exp (θ j * I) - exp (θ i * I)‖ ^ 2) := by
   rw [determinantalEnsemble_def]
   simp_rw [determinantalDensity_cueFunction]
+
+/-- Under the CUE eigenangle density, almost every tuple has all its angles in `[0, 2π)`. -/
+theorem ae_mem_Ico_determinantalEnsemble_cueFunction (n : ℕ) :
+    ∀ᵐ θ ∂determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
+      (fun k : Fin n ↦ cueFunction k), ∀ i, θ i ∈ Set.Ico 0 (2 * Real.pi) := by
+  rw [determinantalEnsemble_cueFunction]
+  exact (withDensity_absolutelyContinuous _ _).ae_le
+    (Measure.ae_pi_of_ae fun _ ↦ ae_restrict_mem measurableSet_Ico)
+
+/-- **The CUE eigenangle density defines a determinantal point process**: under the density
+`((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²` on `[0, 2π) ^ n`, the point measure `∑ⱼ δ_{θⱼ}` is a
+determinantal point process with the CUE kernel, for Lebesgue measure on `[0, 2π)`. -/
+theorem isDeterminantal_ofTuple_determinantalEnsemble_cueFunction (n : ℕ) :
+    IsDeterminantal (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
+        (fun k : Fin n ↦ cueFunction k)) PointMeasure.ofTuple (cueKernel n)
+      (volume.restrict (Set.Ico 0 (2 * Real.pi))) := by
+  have hk : cueKernel n = finiteRankKernel fun k : Fin n ↦ cueFunction k :=
+    funext₂ (cueKernel_def n)
+  rw [hk]
+  exact isDeterminantal_determinantalEnsemble (fun k ↦ (continuous_cueFunction k).measurable)
+    (fun k ↦ memLp_two_cueFunction k) integral_cueFunction_mul_star
 
 /-- Over a window `B`, the Gram matrix of the normalized characters is the Toeplitz matrix of the
 Fourier coefficients of the indicator of `B ∩ [0, 2π)`. -/

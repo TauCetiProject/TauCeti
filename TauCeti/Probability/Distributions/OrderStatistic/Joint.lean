@@ -9,7 +9,9 @@ public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.MeasureTheory.MeasurableSpace.StrictMono
 public import TauCeti.Probability.Distributions.Uniform.Basic
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Data.Fin.StrictAnti
 import TauCeti.Data.Fin.Tuple.Sort
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
@@ -30,7 +32,9 @@ permutations of the coordinates, a permutation-invariant set, statistic or nonne
 `n!` times its mass, law or integral on any one chamber
 (`TauCeti.Probability.measure_eq_factorial_mul_measure_inter_setOf_strictMono_comp`,
 `TauCeti.Probability.map_eq_nsmul_map_restrict_setOf_strictMono_comp`,
-`TauCeti.Probability.lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp`).
+`TauCeti.Probability.lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp`). For a power
+of an atomless measure, such as Lebesgue measure on `ℝⁿ`, and the strictly decreasing chamber this
+is `TauCeti.Probability.lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti`.
 
 ## References
 
@@ -168,6 +172,20 @@ theorem lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp
   rw [lintegral_sum_measure, tsum_fintype]
   simp_rw [hσ]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
+
+omit [OpensMeasurableSpace α] in
+/-- **Folding a symmetric integral onto the strictly decreasing chamber.** For a power of an
+atomless σ-finite measure, for instance Lebesgue measure on `ℝⁿ`, the integral of a
+permutation-invariant function is `n!` times its integral over the strictly decreasing tuples. The
+function need not be measurable. -/
+theorem lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti [BorelSpace α] [SigmaFinite μ]
+    [NullSingletonClass μ] {F : (Fin n → α) → ℝ≥0∞}
+    (hFσ : ∀ (σ : Equiv.Perm (Fin n)) (x : Fin n → α), F (x ∘ σ) = F x) :
+    ∫⁻ x, F x ∂Measure.pi (fun _ ↦ μ) =
+      n.factorial * ∫⁻ x in {x | StrictAnti x}, F x ∂Measure.pi (fun _ ↦ μ) := by
+  rw [lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp
+    (fun σ ↦ measurePreserving_pi_comp_equiv (fun _ ↦ μ) σ) (ae_injective_pi fun _ ↦ μ) hFσ
+    Fin.revPerm, setOf_strictMono_comp_revPerm]
 
 end Exchangeable
 

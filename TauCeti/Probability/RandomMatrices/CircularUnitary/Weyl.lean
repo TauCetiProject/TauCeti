@@ -11,16 +11,13 @@ public import TauCeti.Probability.RandomMatrices.CircularUnitary.Kernel
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
+import TauCeti.Analysis.Matrix.UnitaryGroup.Cayley
 import TauCeti.Analysis.Matrix.UnitaryGroup.Weyl
-import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Vandermonde
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Unitary
-import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
-import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Weyl's integration formula on `U(n)`
@@ -71,7 +68,7 @@ public section
 
 noncomputable section
 
-open Complex Finset Matrix Matrix.UnitaryGroup MeasureTheory
+open Complex Finset Matrix Matrix.UnitaryGroup MeasureTheory ProbabilityTheory
 open scoped ENNReal Nat TauCeti.SelfAdjointMatrix
 
 namespace TauCeti
@@ -90,25 +87,6 @@ private theorem neg_cayley_selfAdjointDiagonal (x : Fin n → ℝ) :
   refine Subtype.ext ?_
   simp only [Unitary.coe_neg, coe_cayley, coe_selfAdjointDiagonal, coe_unitaryTorusHom, h]
   exact (congrArg _ (cayley_diagonal_ofReal x)).trans (diagonal_neg _)
-
-/-- The Cayley density of a Hermitian matrix with eigenvalues `x` is `∏ⱼ (1 + xⱼ²)`. -/
-private theorem normSq_det_one_sub_I_smul_selfAdjointConj (V : unitaryGroup (Fin n) ℂ)
-    (x : Fin n → ℝ) :
-    normSq (1 - I • (selfAdjointConj V (selfAdjointDiagonal x) :
-      Matrix (Fin n) (Fin n) ℂ)).det = ∏ j, (1 + x j ^ 2) := by
-  have hV : (V : Matrix (Fin n) (Fin n) ℂ) * (V : Matrix (Fin n) (Fin n) ℂ)ᴴ = 1 :=
-    mem_unitaryGroup_iff.1 V.property
-  have h : 1 - I • (selfAdjointConj V (selfAdjointDiagonal x) : Matrix (Fin n) (Fin n) ℂ) =
-      V * diagonal (fun j ↦ 1 - I * (x j : ℂ)) * (V : Matrix (Fin n) (Fin n) ℂ)ᴴ := by
-    have hd : diagonal (fun j ↦ 1 - I * (x j : ℂ)) =
-        (1 : Matrix (Fin n) (Fin n) ℂ) - I • diagonal fun j ↦ (x j : ℂ) := by
-      ext i j
-      by_cases hij : i = j <;> simp [hij]
-    rw [hd, coe_selfAdjointConj_apply, coe_selfAdjointDiagonal, RCLike.ofReal_eq_complex_ofReal,
-      Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hV, Matrix.mul_smul, Matrix.smul_mul]
-  rw [h, det_mul_right_comm, hV, Matrix.one_mul, det_diagonal, map_prod]
-  refine prod_congr rfl fun j _ ↦ ?_
-  simp [normSq_apply, sq]
 
 /-- The CUE eigenangle density at the Cayley angles of `x`, times the Jacobian `∏ⱼ 2 / (1 + xⱼ²)`
 of the Cayley angles, is a constant times `|det V(x)|² ∏ⱼ (1 + xⱼ²)⁻ⁿ`. -/
@@ -133,22 +111,6 @@ private theorem exists_prod_norm_exp_cayleyAngle_sub_sq_mul_prod (n : ℕ) :
   ring
 
 /-! ### The change of variables -/
-
-/-- The product `n`-fold Cayley angle map carries Lebesgue measure on `ℝⁿ` with the density
-`∏ⱼ 2 / (1 + xⱼ²)` to Lebesgue measure on `[0, 2π)ⁿ`. -/
-private theorem measurePreserving_pi_cayleyAngle (n : ℕ) :
-    MeasurePreserving (fun (x : Fin n → ℝ) i ↦ cayleyAngle (x i))
-      ((volume : Measure (Fin n → ℝ)).withDensity fun x ↦
-        ENNReal.ofReal (∏ i, (2 * (1 + x i ^ 2)⁻¹)))
-      (Measure.pi fun _ ↦ volume.restrict (Set.Ico 0 (2 * Real.pi))) := by
-  have h := measurePreserving_pi (fun _ : Fin n ↦ _) (fun _ : Fin n ↦ _)
-    fun _ ↦ measurePreserving_cayleyAngle
-  rw [pi_withDensity _ fun _ ↦ by fun_prop] at h
-  have hd (x : Fin n → ℝ) : ∏ i, ENNReal.ofReal (2 * (1 + x i ^ 2)⁻¹) =
-      ENNReal.ofReal (∏ i, (2 * (1 + x i ^ 2)⁻¹)) :=
-    (ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity).symm
-  simp_rw [hd, Measure.restrict_congr_set Ioo_ae_eq_Ico] at h
-  exact h
 
 /-- The Haar average `∫ f(V diag(e^{iθ}) V⁻¹) dV` over the conjugates of the diagonal unitary
 matrix with eigenangles `θ` does not depend on the order of the angles. -/
@@ -195,21 +157,10 @@ private theorem exists_lintegral_haarProb_eq_setLIntegral_strictAnti (n : ℕ) :
     congr 1
     rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_congr fun V ↦ ?_
-    rw [normSq_det_one_sub_I_smul_selfAdjointConj, cayley_selfAdjointConj,
+    rw [normSq_det_one_sub_I_smul_selfAdjointConj_diagonal, cayley_selfAdjointConj,
       ← neg_cayley_selfAdjointDiagonal, neg_one_mul, ← neg_mul, ← mul_neg, mul_assoc]
   · exact (((Continuous.measurable (by fun_prop)).inv).ennreal_ofReal.mul
       (hf.comp (continuous_const.mul continuous_cayley).measurable)).aemeasurable
-
-/-- Folding a symmetric integral over `ℝⁿ` onto the strictly decreasing chamber. -/
-private theorem lintegral_eq_factorial_mul_setLIntegral_strictAnti {G : (Fin n → ℝ) → ℝ≥0∞}
-    (hGσ : ∀ (σ : Equiv.Perm (Fin n)) x, G (x ∘ σ) = G x) :
-    ∫⁻ x, G x = n ! * ∫⁻ x in {x : Fin n → ℝ | StrictAnti x}, G x := by
-  have hρ (σ : Equiv.Perm (Fin n)) : MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ)
-      volume volume := by
-    rw [volume_pi]
-    exact measurePreserving_pi_comp_equiv (fun _ ↦ volume) σ
-  rw [Probability.lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp hρ
-    (Probability.ae_injective_pi fun _ ↦ volume) hGσ Fin.revPerm, setOf_strictMono_comp_revPerm]
 
 /-- **The change of variables `θⱼ = π + 2 arctan xⱼ`** in integrals against the squared
 Vandermonde product of the points `e^{iθⱼ}` over `[0, 2π)ⁿ`. -/
@@ -222,7 +173,8 @@ private theorem exists_lintegral_prod_norm_exp_sub_sq_mul_eq (n : ℕ) :
             Φ fun i ↦ cayleyAngle (x i) := by
   obtain ⟨c, hc, h⟩ := exists_prod_norm_exp_cayleyAngle_sub_sq_mul_prod n
   refine ⟨c, hc, fun Φ hΦ ↦ ?_⟩
-  have hangle := measurePreserving_pi_cayleyAngle n
+  have hangle := measurePreserving_pi_cayleyAngle (Fin n)
+  simp_rw [Measure.restrict_congr_set Ioo_ae_eq_Ico] at hangle
   let W (θ : Fin n → ℝ) : ℝ≥0∞ :=
     ENNReal.ofReal (∏ i : Fin n, ∏ j ∈ Ioi i, ‖exp (θ j * I) - exp (θ i * I)‖ ^ 2) * Φ θ
   have hW : Measurable W := (Continuous.measurable (by fun_prop)).ennreal_ofReal.mul hΦ
@@ -266,7 +218,8 @@ private theorem exists_lintegral_haarProb_eq_mul_lintegral_pi (n : ℕ) :
     rw [h1, h2, abs_det_vandermonde_comp_perm]
   have hn : (n ! : ℝ≥0∞) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
   have hc0 : ENNReal.ofReal c ≠ 0 := (ENNReal.ofReal_pos.2 hc).ne'
-  rw [hC f hf, hcW Φ hΦ, lintegral_eq_factorial_mul_setLIntegral_strictAnti hGσ, mul_assoc C,
+  rw [hC f hf, hcW Φ hΦ, volume_pi,
+    Probability.lintegral_pi_eq_factorial_mul_setLIntegral_setOf_strictAnti hGσ, mul_assoc C,
     mul_assoc (_⁻¹), ENNReal.inv_mul_cancel_left hc0 ENNReal.ofReal_ne_top,
     ENNReal.inv_mul_cancel_left hn (ENNReal.natCast_ne_top _)]
 
@@ -354,8 +307,7 @@ theorem lintegral_haarProb_unitaryGroup_of_conj_eq {f : unitaryGroup (Fin n) ℂ
             f (unitaryTorusHom (Fin n) fun j ↦ Circle.exp (θ j))
           ∂Measure.pi fun _ ↦ volume.restrict (Set.Ico 0 (2 * Real.pi)) := by
   have hT := aemeasurable_comp_unitaryTorusHom_circleExp hf hfc
-  have h := congrArg (fun ν ↦ ∫⁻ t, t ∂ν) (map_haarProb_unitaryGroup_of_conj_eq hf hfc)
-  simp only [lintegral_map' aemeasurable_id' hf, lintegral_map' aemeasurable_id' hT] at h
+  have h := (IdentDistrib.mk hf hT (map_haarProb_unitaryGroup_of_conj_eq hf hfc)).lintegral_eq
   rw [Probability.determinantalEnsemble_cueFunction] at h hT
   rw [h, lintegral_withDensity_eq_lintegral_mul₀'
     (Continuous.measurable (by fun_prop)).ennreal_ofReal.aemeasurable hT,
@@ -375,16 +327,14 @@ theorem integral_haarProb_unitaryGroup_of_conj_eq {E : Type*} [NormedAddCommGrou
         ∫ θ, (∏ i : Fin n, ∏ j ∈ Ioi i, ‖exp (θ j * I) - exp (θ i * I)‖ ^ 2) •
             f (unitaryTorusHom (Fin n) fun j ↦ Circle.exp (θ j))
           ∂Measure.pi fun _ ↦ volume.restrict (Set.Ico 0 (2 * Real.pi)) := by
-  have hf' := hf
-  rw [haarProb_unitaryGroup_eq_map] at hf'
+  borelize E
+  have hT := aemeasurable_comp_unitaryTorusHom_circleExp hf.aemeasurable hfc
   have hw : Measurable fun θ : Fin n → ℝ ↦ ((2 * Real.pi) ^ n * n !)⁻¹ *
       ∏ i : Fin n, ∏ j ∈ Ioi i, ‖exp (θ j * I) - exp (θ i * I)‖ ^ 2 :=
     Continuous.measurable (by fun_prop)
-  conv_lhs => rw [haarProb_unitaryGroup_eq_map]
-  rw [integral_map measurable_conj_unitaryTorusHom_circleExp.aemeasurable hf']
-  simp only [hfc]
-  rw [integral_fun_fst fun θ : Fin n → ℝ ↦ f (unitaryTorusHom (Fin n) fun j ↦ Circle.exp (θ j)),
-    probReal_univ, one_smul, Probability.determinantalEnsemble_cueFunction,
+  rw [(IdentDistrib.mk hf.aemeasurable hT
+      (map_haarProb_unitaryGroup_of_conj_eq hf.aemeasurable hfc)).integral_eq,
+    Probability.determinantalEnsemble_cueFunction,
     integral_withDensity_eq_integral_toReal_smul hw.ennreal_ofReal
       (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), ← integral_smul]
   refine integral_congr_ae (.of_forall fun θ ↦ ?_)

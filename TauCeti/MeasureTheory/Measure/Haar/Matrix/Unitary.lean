@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Cayley
+public import TauCeti.Analysis.Matrix.UnitaryGroup.Cayley
 public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.UnitaryGroup
@@ -16,10 +16,9 @@ import TauCeti.MeasureTheory.Integral.Dilation
 # Haar probability on `U(n)` in Hermitian Cayley coordinates
 
 The Cayley transform `H ↦ (1 + i H) (1 - i H)⁻¹` maps the Hermitian matrices to the unitary group
-(`Matrix.UnitaryGroup.cayley`), compatibly with unitary conjugation. In these coordinates the Haar
-probability of `U(n)` has the density `(2 ^ n² / vol U(n)) |det (1 - i H)|^(-2 n)` with respect to
-Lebesgue measure on the Hermitian matrices (`TauCeti.hermitianLebesgue`), where
-`vol U(n) = TauCeti.unitaryGroupVolume n`.
+(`Matrix.UnitaryGroup.cayley`). In these coordinates the Haar probability of `U(n)` has the density
+`(2 ^ n² / vol U(n)) |det (1 - i H)|^(-2 n)` with respect to Lebesgue measure on the Hermitian
+matrices (`TauCeti.hermitianLebesgue`), where `vol U(n) = TauCeti.unitaryGroupVolume n`.
 
 This is the case of the identity form of the Cayley measure
 (`Matrix.unitaryGroupOf.cayleyMeasure`), whose total mass is `vol U(n)`, transferred from the
@@ -27,16 +26,8 @@ unitary group `Matrix.unitaryGroupOf 1` inside `GL n ℂ` to `Matrix.unitaryGrou
 chart of that measure at a skew-Hermitian matrix `S` is the Cayley transform of `H = -i S / 2`,
 which gives the factor `2 ^ n²`.
 
-## Main definitions
-
-* `Matrix.UnitaryGroup.cayley`: the Cayley transform of a Hermitian matrix, in the unitary group.
-
 ## Main results
 
-* `Matrix.UnitaryGroup.cayley_injective`, `Matrix.UnitaryGroup.range_cayley`: the Cayley transform
-  is a bijection from the Hermitian matrices onto the unitary matrices `U` with `1 + U` invertible.
-* `Matrix.UnitaryGroup.cayley_selfAdjointConj`: the Cayley transform commutes with conjugation by
-  a unitary matrix.
 * `Matrix.UnitaryGroup.lintegral_haarProb_eq_lintegral_cayley`: integrals for the Haar probability
   of `U(n)` in Cayley coordinates.
 
@@ -55,65 +46,6 @@ open scoped ENNReal TauCeti.SelfAdjointMatrix
 
 namespace Matrix.UnitaryGroup
 
-section Cayley
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- The **Cayley transform** `(1 + i H) (1 - i H)⁻¹` of a Hermitian matrix `H`, as an element of
-the unitary group. -/
-def cayley (H : selfAdjoint.submodule ℝ (Matrix ι ι ℂ)) : unitaryGroup ι ℂ :=
-  ⟨Matrix.cayley H, IsHermitian.cayley_mem_unitaryGroup H.property⟩
-
-/-- As a matrix, `Matrix.UnitaryGroup.cayley H` is the Cayley transform `Matrix.cayley H`. -/
-@[simp]
-theorem coe_cayley (H : selfAdjoint.submodule ℝ (Matrix ι ι ℂ)) :
-    (cayley H : Matrix ι ι ℂ) = Matrix.cayley H := (rfl)
-
-/-- The Cayley transform of the zero matrix is the identity. -/
-@[simp]
-theorem cayley_zero : cayley (0 : selfAdjoint.submodule ℝ (Matrix ι ι ℂ)) = 1 :=
-  Subtype.ext <| by simp
-
-/-- The Cayley transform of Hermitian matrices is continuous. -/
-@[fun_prop]
-theorem continuous_cayley :
-    Continuous (cayley : selfAdjoint.submodule ℝ (Matrix ι ι ℂ) → unitaryGroup ι ℂ) := by
-  refine continuous_induced_rng.2 ?_
-  simp only [Function.comp_def, coe_cayley, cayley_def]
-  exact Continuous.mul (by fun_prop) (Continuous.matrix_inv (by fun_prop) fun H ↦
-    (IsHermitian.isUnit_det_one_sub_I_smul H.property).ne_zero)
-
-/-- **Naturality of the Cayley transform**: conjugating a Hermitian matrix by a unitary matrix `V`
-conjugates its Cayley transform by `V`. -/
-theorem cayley_selfAdjointConj (V : unitaryGroup ι ℂ)
-    (H : selfAdjoint.submodule ℝ (Matrix ι ι ℂ)) :
-    cayley (selfAdjointConj V H) = V * cayley H * V⁻¹ := by
-  refine Subtype.ext ?_
-  have h := Matrix.cayley_conj (mem_unitaryGroup_iff.1 V.property)
-    (mem_unitaryGroup_iff'.1 V.property) (H : Matrix ι ι ℂ)
-  simpa only [coe_cayley, coe_selfAdjointConj_apply, ← star_eq_conjTranspose, ← Unitary.star_eq_inv,
-    Submonoid.coe_mul, Unitary.coe_star] using h
-
-/-- The Cayley transform of Hermitian matrices is injective. -/
-theorem cayley_injective : Function.Injective
-    (cayley : selfAdjoint.submodule ℝ (Matrix ι ι ℂ) → unitaryGroup ι ℂ) := fun H K h ↦ by
-  refine Subtype.ext ?_
-  rw [← IsHermitian.inverseCayley_cayley H.property, ← coe_cayley, h, coe_cayley,
-    IsHermitian.inverseCayley_cayley K.property]
-
-/-- The Cayley transforms of the Hermitian matrices are the unitary matrices `U` with `1 + U`
-invertible, that is, without the eigenvalue `-1`. -/
-theorem range_cayley :
-    range (cayley : selfAdjoint.submodule ℝ (Matrix ι ι ℂ) → unitaryGroup ι ℂ) =
-      {U : unitaryGroup ι ℂ | IsUnit (1 + (U : Matrix ι ι ℂ)).det} := by
-  ext U
-  refine ⟨?_, fun hU ↦ ⟨⟨inverseCayley U, isHermitian_inverseCayley U.property⟩,
-    Subtype.ext (cayley_inverseCayley hU)⟩⟩
-  rintro ⟨H, rfl⟩
-  exact isUnit_det_one_add_cayley _
-
-end Cayley
-
 variable {n : ℕ}
 
 /-- The Cayley chart of the unitary group of the identity form at a skew-Hermitian matrix `S`, with
@@ -129,10 +61,9 @@ private theorem cayleyDensity_one_mul_cayleyChartUnitary_one (F : Matrix (Fin n)
       (2 : ℂ)⁻¹ • ((1 : Matrix (Fin n) (Fin n) ℂ)⁻¹ * (S : Matrix (Fin n) (Fin n) ℂ)) := by
     rw [inv_one, Matrix.one_mul, smul_comm I, Complex.I_smul_neg_I_smul, ← Complex.coe_smul]
     simp
-  have hH : ((2 : ℝ)⁻¹ • (-I • (S : Matrix (Fin n) (Fin n) ℂ))).IsHermitian := by
-    have hS : (S : Matrix (Fin n) (Fin n) ℂ)ᴴ = -S := S.property
-    rw [IsHermitian, conjTranspose_smul, conjTranspose_smul, hS]
-    simp
+  have hH : ((2 : ℝ)⁻¹ • (-I • (S : Matrix (Fin n) (Fin n) ℂ))).IsHermitian :=
+    isHermitian_iff_isSelfAdjoint.2 ((2 : ℝ)⁻¹ • skewAdjoint.negISMul
+      (⟨S.val, S.property⟩ : skewAdjoint (Matrix (Fin n) (Fin n) ℂ))).property
   have hS : S ∈ unitaryGroupOf.cayleyChartSource (1 : Matrix (Fin n) (Fin n) ℂ) := by
     rw [unitaryGroupOf.mem_cayleyChartSource_iff_det_ne_zero, ← hI]
     exact hH.isUnit_det_one_sub_I_smul.ne_zero

@@ -10,15 +10,19 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Poisson integral at `i` as a circle average
 
 The substitution `θ = π + 2 arctan x` (`TauCeti.cayleyAngle`), under which
-`e^{iθ} = (x - i)/(x + i)` and `dθ = 2 dx / (1 + x ^ 2)`, carries the unit circle onto the real
-line; in particular it pushes the measure `2 dx / (1 + x ^ 2)` to Lebesgue measure on `(0, 2π)`
-(`TauCeti.measurePreserving_cayleyAngle`). Under it, the circle average of
+`e^{iθ} = (x - i)/(x + i)` and `dθ = 2 dx / (1 + x ^ 2)`, maps the real line onto `(0, 2π)`, so
+`x ↦ e^{iθ}` parametrizes the unit circle minus the point `1`. It pushes the measure
+`2 dx / (1 + x ^ 2)` to Lebesgue measure on `(0, 2π)` (`TauCeti.measurePreserving_cayleyAngle`),
+and applied to each coordinate it pushes the measure `∏ⱼ 2 / (1 + xⱼ ^ 2) dx` on a finite power of
+the line to Lebesgue measure on the same power of `(0, 2π)`
+(`TauCeti.measurePreserving_pi_cayleyAngle`). Under the substitution, the circle average of
 `h ∘ inverseCayleyCoord` over the unit circle is the Poisson integral `∫ P(i, x) h(x) dx` at `i`
 (`TauCeti.circleAverage_comp_inverseCayleyCoord`), and circle integrability of
 `h ∘ inverseCayleyCoord` gives integrability of `h` for the Poisson measure `dx / (1 + x ^ 2)`
@@ -56,6 +60,21 @@ theorem measurePreserving_cayleyAngle :
   have habs (x : ℝ) : |2 * (1 + x ^ 2)⁻¹| = 2 * (1 + x ^ 2)⁻¹ := abs_of_pos (by positivity)
   simpa only [habs, Pi.one_apply, mul_one, withDensity_one, image_univ, range_cayleyAngle,
     Measure.restrict_univ] using h
+
+/-- **The Cayley angle change of variables in several variables**: applied to each coordinate, the
+map `x ↦ π + 2 arctan x` carries Lebesgue measure on `ℝ^ι` with the density `∏ⱼ 2 / (1 + xⱼ ^ 2)`
+to Lebesgue measure on `(0, 2π)^ι`. -/
+theorem measurePreserving_pi_cayleyAngle (ι : Type*) [Fintype ι] :
+    MeasurePreserving (fun (x : ι → ℝ) i ↦ cayleyAngle (x i))
+      (volume.withDensity fun x ↦ ENNReal.ofReal (∏ i, (2 * (1 + x i ^ 2)⁻¹)))
+      (Measure.pi fun _ ↦ volume.restrict (Ioo 0 (2 * π))) := by
+  have h := measurePreserving_pi (fun _ : ι ↦ _) (fun _ : ι ↦ _)
+    fun _ ↦ measurePreserving_cayleyAngle
+  rw [pi_withDensity _ fun _ ↦ by fun_prop, ← volume_pi] at h
+  have hd (x : ι → ℝ) : ∏ i, ENNReal.ofReal (2 * (1 + x i ^ 2)⁻¹) =
+      ENNReal.ofReal (∏ i, (2 * (1 + x i ^ 2)⁻¹)) :=
+    (ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity).symm
+  simpa only [hd] using h
 
 /-- **The Cayley change of variables.** For `h : ℝ → E`, the circle average of
 `h ∘ inverseCayleyCoord` over the unit circle is the Poisson integral `∫ P(i, x) h(x) dx` at `i`. -/

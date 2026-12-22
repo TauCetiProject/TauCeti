@@ -42,8 +42,10 @@ example {f : unitaryGroup (Fin 1) ℂ → ℝ≥0∞} (hf : Measurable f) :
   have hp : MeasurePreserving (fun θ : Fin 1 → ℝ ↦ θ default)
       (Measure.pi fun _ ↦ volume.restrict (Set.Ico 0 (2 * Real.pi)))
       (volume.restrict (Set.Ico 0 (2 * Real.pi))) := by
-    convert measurePreserving_funUnique (volume.restrict (Set.Ico 0 (2 * Real.pi))) (Fin 1)
-    rfl
+    have h := measurePreserving_funUnique (volume.restrict (Set.Ico 0 (2 * Real.pi))) (Fin 1)
+    simp only [MeasurableEquiv.funUnique_apply] at h
+    -- The two product measures differ only in the `Fintype` instance on `Fin 1`.
+    convert h
   have hfm : Measurable fun θ : ℝ ↦ f (unitaryTorusHom (Fin 1) fun _ ↦ Circle.exp θ) :=
     hf.comp (Continuous.measurable (by fun_prop))
   rw [lintegral_haarProb_unitaryGroup_of_conj_eq hf.aemeasurable
@@ -70,7 +72,7 @@ example {f : unitaryGroup (Fin 2) ℂ → ℂ} (hf : Continuous f)
 example (n : ℕ) : (haarProb (unitaryGroup (Fin n) ℂ)).real
     {U | Disjoint (spectrum ℂ (U : Matrix (Fin n) (Fin n) ℂ)) ∅} = 1 := by
   rw [measureReal_haarProb_disjoint_spectrum n MeasurableSet.empty]
-  have h : (Matrix.of fun _ _ ↦ 0 : Matrix (Fin n) (Fin n) ℂ) = 0 := rfl
+  have h : (Matrix.of fun _ _ ↦ 0 : Matrix (Fin n) (Fin n) ℂ) = 0 := Matrix.of_zero
   simp [h]
 
 /-- The mean number of eigenangles of a Haar unitary matrix in a bounded window `B ⊆ [0, 2π)` is
