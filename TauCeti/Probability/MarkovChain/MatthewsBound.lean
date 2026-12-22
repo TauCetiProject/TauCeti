@@ -301,9 +301,7 @@ theorem iInf_meanCoverTime_dirac_le [IsProbabilityMeasure ν] {A : Finset S} (hn
       _ ≤ ∫⁻ ω in Set.univ ∩ {ω | τ ω ≠ ⊤}, ENat.toENNReal (coverTime A ω) ∂P := by
           refine setLIntegral_mono' (MeasurableSet.univ.inter hτtop.compl) fun ω hω => ?_
           obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hω.2
-          have hθ : stoppedValue (fun n => (shift S)^[n]) τ ω = (shift S)^[n] ω := by
-            simp only [stoppedValue, ← hn, WithTop.untopA, WithTop.untopD_coe]
-          rw [hθ, coverTime_eq_coverTime_shift_iterate_add hne hn.le]
+          rw [stoppedValue_of_eq hn.symm, coverTime_eq_coverTime_shift_iterate_add hne hn.le]
           exact le_self_add.trans_eq (ENat.toENNReal_add _ _).symm
       _ ≤ κ.meanCoverTime ν A :=
           (setLIntegral_le_lintegral _ _).trans_eq (meanCoverTime_def κ ν A).symm

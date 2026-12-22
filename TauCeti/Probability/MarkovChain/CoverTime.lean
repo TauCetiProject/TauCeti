@@ -128,11 +128,9 @@ theorem toENNReal_coverTime_eq_add_indicator [DecidableEq S] {B : Finset S} {y :
   by_cases hlt : coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0
   · rw [Set.indicator_of_mem hlt, hB, max_eq_left hlt.le]
     obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.mp hlt.ne_top
-    have hθ : stoppedValue (fun n => (shift S)^[n]) (coverTime (B.erase y)) ω =
-        (shift S)^[n] ω := by
-      simp only [stoppedValue, ← hn, WithTop.untopA, WithTop.untopD_coe]
     -- Since `y` is not visited before time `n`, its entrance time counts from time `n`.
-    rw [hθ, hittingAfter_eq_hittingAfter_shift_iterate_add (hn.trans_le hlt.le), ← hn, add_comm]
+    rw [stoppedValue_of_eq hn.symm,
+      hittingAfter_eq_hittingAfter_shift_iterate_add (hn.trans_le hlt.le), ← hn, add_comm]
     exact ENat.toENNReal_add _ _
   · rw [Set.indicator_of_notMem hlt, add_zero, hB, max_eq_right (not_lt.mp hlt)]
 
