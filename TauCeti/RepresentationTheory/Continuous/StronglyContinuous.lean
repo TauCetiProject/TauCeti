@@ -29,6 +29,8 @@ continuous representations.
 * `ContRepresentation.continuous_subrepresentation_apply` and
   `ContRepresentation.continuous_quotient_apply`: restriction to an invariant submodule and descent
   to the quotient by it preserve strong continuity.
+* `ContRepresentation.Equiv.continuous_apply`: strong continuity transfers along an equivalence of
+  representations.
 * `ContRepresentation.continuous_apply_of_continuous_apply_prod`: a jointly continuous action is
   strongly continuous.
 * `ContRepresentation.continuous_apply_prod_trivial` and `ContRepresentation.continuous_trivial`:
@@ -92,6 +94,15 @@ theorem continuous_quotient_apply (hπ : ∀ v, Continuous fun g ↦ π g v) (x 
   obtain ⟨v, rfl⟩ := W.mkQ_surjective x
   simp only [Submodule.mkQ_apply, quotient_apply_mk]
   exact W.mkQL.continuous.comp (hπ v)
+
+/-- Strong continuity transfers along an equivalence of continuous representations: if `π` is
+strongly continuous and `e : π.Equiv ρ`, then so is `ρ`. -/
+theorem Equiv.continuous_apply {U : Type*} [AddCommGroup U] [TopologicalSpace U]
+    [IsTopologicalAddGroup U] [Module R U] {ρ : ContRepresentation R G U} (e : π.Equiv ρ)
+    (hπ : ∀ v, Continuous fun g ↦ π g v) (u : U) :
+    Continuous fun g ↦ ρ g u :=
+  (e.toContinuousLinearEquiv.continuous.comp (hπ (e.symm u))).congr fun g ↦
+    (e.toContIntertwiningMap.isIntertwining g (e.symm u)).trans (congrArg _ (e.apply_symm_apply u))
 
 end StrongContinuity
 

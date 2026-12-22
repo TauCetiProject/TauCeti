@@ -126,12 +126,25 @@ theorem blockUnitriangular_iff : M.BlockUnitriangular b ↔
     M.BlockTriangular b ∧ ∀ ⦃i j⦄, b i = b j → M i j = (1 : Matrix m m R) i j :=
   Iff.rfl
 
+/-- Injective coefficient maps preserving zero and one reflect block unitriangularity. -/
+theorem blockUnitriangular_map_iff {S F : Type*} [Zero S] [One S] [FunLike F R S]
+    [ZeroHomClass F R S] [OneHomClass F R S] (f : F) (hf : Function.Injective f) :
+    (M.map f).BlockUnitriangular b ↔ M.BlockUnitriangular b := by
+  simp only [blockUnitriangular_iff, BlockTriangular, map_apply,
+    ← Matrix.map_one f (map_zero _) (map_one _), map_eq_zero_iff f hf, hf.eq_iff]
+
 theorem BlockUnitriangular.blockTriangular (h : M.BlockUnitriangular b) : M.BlockTriangular b :=
   h.1
 
 theorem BlockUnitriangular.apply_of_eq (h : M.BlockUnitriangular b) {i j : m} (hij : b i = b j) :
     M i j = (1 : Matrix m m R) i j :=
   h.2 hij
+
+/-- Each diagonal block of a block unitriangular matrix is the identity matrix. -/
+theorem BlockUnitriangular.toSquareBlock_eq_one (h : M.BlockUnitriangular b) (a : α) :
+    M.toSquareBlock b a = 1 := by
+  rw [← Matrix.toSquareBlock_one b a]
+  exact Matrix.ext fun i j ↦ h.apply_of_eq (i.property.trans j.property.symm)
 
 @[simp]
 theorem blockUnitriangular_one {α : Type*} [Preorder α] {b : m → α} :
@@ -163,6 +176,16 @@ theorem BlockUnitriangular.submatrix {n : Type*} [DecidableEq n] (h : M.BlockUni
     {f : n → m} (hf : Function.Injective f) : (M.submatrix f f).BlockUnitriangular (b ∘ f) :=
   ⟨h.1.submatrix, fun i j hij => by
     rw [submatrix_apply, h.2 hij, ← submatrix_one f hf, submatrix_apply]⟩
+
+/-- Restricting an upper unitriangular `(n + 1) × (n + 1)` matrix along `Fin.castSucc` keeps it
+upper unitriangular for the `ℕ`-valued ranking `Fin.val`. -/
+theorem BlockUnitriangular.submatrix_castSucc {n : ℕ} {M : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (h : M.BlockUnitriangular id) :
+    (M.submatrix Fin.castSucc Fin.castSucc).BlockUnitriangular fun a ↦ (a : ℕ) :=
+  let h' := h.submatrix (Fin.castSucc_injective n)
+  blockUnitriangular_iff.2
+    ⟨fun _ _ hij ↦ h'.blockTriangular (Fin.castSucc_lt_castSucc_iff.2 hij),
+      fun _ _ hij ↦ h'.apply_of_eq (congrArg _ (Fin.ext hij))⟩
 
 /-- Let `f` pick out some indices, ordered by a linear order on its domain. If each column `f b` of
 `A` agrees with the identity matrix outside the rows `f a` with `a < b`, then the block of `A` on
@@ -296,15 +319,7 @@ variable [Fintype m] [CommRing R] [LinearOrder α] {M : Matrix m m R} {b : m →
 /-- A block unitriangular matrix has determinant one. -/
 theorem BlockUnitriangular.det_eq_one (h : M.BlockUnitriangular b) : M.det = 1 := by
   rw [h.1.det]
-  refine Finset.prod_eq_one fun a _ => ?_
-  have : M.toSquareBlock b a = 1 := by
-    ext i j
-    rw [toSquareBlock_def, toBlock_apply, h.2 (i.property.trans j.property.symm)]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · rw [one_apply_ne hij, one_apply_ne fun h => hij (Subtype.ext h)]
-  rw [this, det_one]
+  exact Finset.prod_eq_one fun a _ ↦ by rw [h.toSquareBlock_eq_one a, det_one]
 
 theorem BlockUnitriangular.isUnit_det (h : M.BlockUnitriangular b) : IsUnit M.det :=
   h.det_eq_one ▸ isUnit_one
@@ -527,6 +542,19 @@ theorem IsHermitian.exists_blockLDU [StarRing R] {G : Matrix m m R} (hG : G.IsHe
   obtain ⟨hLU, hDD, _⟩ :=
     eq_of_blockLDU_eq hL hD hD' hU hU_conj hD_conj hD'_conj hL_conj hDdet hconj_eq
   exact ⟨D, U, hD, hD', hDD.symm, hDdet, hU, by rw [hG_eq, hLU]⟩
+
+/-- Changing the source and target by block unitriangular matrices preserves
+block triangularity and the diagonal blocks. -/
+theorem BlockUnitriangular.blockTriangular_and_toSquareBlock_eq_of_mul_eq_mul
+    {A B G H : Matrix m m R} (hG : G.BlockUnitriangular b) (hH : H.BlockUnitriangular b)
+    (hA : A.BlockTriangular b) (he : H * A = B * G) :
+    B.BlockTriangular b ∧ ∀ x, B.toSquareBlock b x = A.toSquareBlock b x := by
+  have hb : B = (H * A) * G⁻¹ := by
+    rw [he, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hG.isUnit_det, Matrix.mul_one]
+  refine ⟨hb ▸ (hH.blockTriangular.mul hA).mul hG.inv.blockTriangular, fun x ↦ ?_⟩
+  rw [hb, (hH.blockTriangular.mul hA).toSquareBlock_mul hG.inv.blockTriangular,
+    hH.blockTriangular.toSquareBlock_mul hA, hH.toSquareBlock_eq_one,
+    hG.inv.toSquareBlock_eq_one, Matrix.one_mul, Matrix.mul_one]
 
 end CommRing
 

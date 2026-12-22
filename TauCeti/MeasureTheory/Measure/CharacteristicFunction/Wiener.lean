@@ -34,7 +34,8 @@ Two ingredients are of independent use.
   (`TauCeti.tendsto_average_cexp_mul_charFun`): for every frequency `a`,
   `T⁻¹ ∫₀ᵀ exp(-iat) charFun ρ t dt → ρ({a})`. By Fubini the average is the integral against
   `ρ` of the kernel `T⁻¹ ∫₀ᵀ exp(it(ξ - a)) dt`, which is bounded by `1` and tends to the
-  indicator of `{a}`.
+  indicator of `{a}`. Hence a bound `‖charFun ρ t‖ ≤ b` for all large `t` bounds every atom by `b`
+  (`TauCeti.measureReal_singleton_le_of_eventually_norm_charFun_le`).
 * The squared modulus `charFun σ t * conj (charFun σ t)` is the characteristic function of the
   law of `ξ - η` under `σ ⊗ σ` (`TauCeti.charFun_map_sub_prod`), whose mass at `0` is the
   mass `∑' ξ, σ({ξ})²` of the diagonal.
@@ -100,6 +101,43 @@ theorem tendsto_average_cexp_mul_charFun (ρ : Measure ℝ) [IsFiniteMeasure ρ]
     refine ae_of_all _ fun ξ ↦ ?_
     rw [norm_mul, norm_inv, norm_real, Real.norm_of_nonneg hT.le, inv_mul_le_one₀ hT]
     exact (norm_integral_cexp_le _ 0 T).trans_eq (by rw [sub_zero, abs_of_pos hT])
+
+/-- **An eventual bound on the characteristic function bounds the atoms.** If the characteristic
+function of a finite measure `ρ` on `ℝ` satisfies `‖charFun ρ t‖ ≤ b` for all large `t`, then every
+atom of `ρ` has mass at most `b`. -/
+theorem measureReal_singleton_le_of_eventually_norm_charFun_le (ρ : Measure ℝ) [IsFiniteMeasure ρ]
+    {b : ℝ} (h : ∀ᶠ t in atTop, ‖charFun ρ t‖ ≤ b) (a : ℝ) : ρ.real {a} ≤ b := by
+  obtain ⟨R, hR⟩ := eventually_atTop.1 (h.and (eventually_ge_atTop 0))
+  have hR0 : 0 ≤ R := (hR R le_rfl).2
+  set g : ℝ → ℂ := fun t ↦ cexp (-(a * t) * I) * charFun ρ t
+  have hg (t : ℝ) : ‖g t‖ = ‖charFun ρ t‖ := by
+    rw [norm_mul, ← ofReal_mul, ← ofReal_neg, norm_exp_ofReal_mul_I, one_mul]
+  have hint (x y : ℝ) : IntervalIntegrable g volume x y :=
+    intervalIntegrable_charFun.continuousOn_mul (by fun_prop)
+  -- Split the average at `R`: the first part is `O(1 / T)`, the second at most `b`.
+  have hbound : ∀ᶠ T : ℝ in atTop, ‖(T : ℂ)⁻¹ * ∫ t in (0 : ℝ)..T, g t‖ ≤
+      T⁻¹ * (ρ.real univ * R) + (1 - T⁻¹ * R) * b := by
+    filter_upwards [eventually_ge_atTop R, eventually_gt_atTop 0] with T hT hT0
+    have h1 : ‖∫ t in (0 : ℝ)..R, g t‖ ≤ ρ.real univ * R := by
+      simpa [abs_of_nonneg hR0] using intervalIntegral.norm_integral_le_of_norm_le_const
+        (a := 0) (b := R) fun t _ ↦ (hg t).trans_le (norm_charFun_le t)
+    have h2 : ‖∫ t in R..T, g t‖ ≤ b * (T - R) := by
+      refine (intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
+        (hg t).trans_le (hR t ?_).1).trans_eq (by rw [abs_of_nonneg (sub_nonneg.2 hT)])
+      rw [uIoc_of_le hT] at ht
+      exact ht.1.le
+    rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 R) (hint R T), norm_mul,
+      norm_inv, norm_real, Real.norm_of_nonneg hT0.le]
+    calc T⁻¹ * ‖(∫ t in (0 : ℝ)..R, g t) + ∫ t in R..T, g t‖
+        ≤ T⁻¹ * (ρ.real univ * R + b * (T - R)) := by
+          gcongr
+          exact (norm_add_le _ _).trans (add_le_add h1 h2)
+      _ = T⁻¹ * (ρ.real univ * R) + (1 - T⁻¹ * R) * b := by field_simp
+  have hlim : Tendsto (fun T : ℝ ↦ T⁻¹ * (ρ.real univ * R) + (1 - T⁻¹ * R) * b) atTop (𝓝 b) := by
+    simpa using (tendsto_inv_atTop_zero.mul_const (ρ.real univ * R)).add
+      (((tendsto_inv_atTop_zero.mul_const R).const_sub 1).mul_const b)
+  have hle := le_of_tendsto_of_tendsto (tendsto_average_cexp_mul_charFun ρ a).norm hlim hbound
+  rwa [norm_real, Real.norm_of_nonneg measureReal_nonneg] at hle
 
 /-- The characteristic function of the law of `x - y` under `μ ⊗ ν` is
 `charFun μ t * conj (charFun ν t)`. For `ν = μ` it is the squared modulus of `charFun μ t`. -/

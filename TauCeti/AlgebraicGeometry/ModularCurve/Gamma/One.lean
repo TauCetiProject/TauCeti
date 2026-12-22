@@ -24,6 +24,11 @@ of exact order `N` pull back to points of exact order `N`
 the only point of exact order one is the zero section, so `[Γ₁(1)]` is the trivial moduli problem
 `[Γ(1)]` (`ModuliProblem.gammaOneOneIso`).
 
+For a unit `a` of `ℤ/Nℤ`, the diamond operator `⟨a⟩` sends `(E, P)` to `(E, aP)`. The operators
+form an action of `(ℤ/Nℤ)ˣ` by automorphisms. The interface follows
+`ModuliProblem.multiplicativeLevelDiamond` in `ModularCurve.MultiplicativeLevel`. The group law
+on points is written multiplicatively, so `aP` is `P ^ m` for any integer lift `m` of `a`.
+
 The problem `[Γ₁(N)]` is relatively representable (`ModuliProblem.gammaOneRelRepData`): for an
 object `(E/S)` and a scheme `T` over `S`, the `[Γ₁(N)]`-structures on the base change `E_T` are the
 morphisms from `T` to the exact-order scheme `E.exactOrderScheme N` over `S`
@@ -37,6 +42,9 @@ has exact order `N`. It lies in `E[N]`, so for `N ≠ 0` the problem `[Γ₁(N)]
   `Ell/B`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneEquiv`: the `[Γ₁(N)]`-structures on an object
   `(E/S)` of `Ell/B` are the `S`-points of `E` of exact order `N`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneDiamondHom`: the endomorphism sending a
+  marked point `P` to `aP` for a unit `a` modulo `N`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneDiamond B N`: the diamond action on `[Γ₁(N)]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneBaseChangeEquiv`: the `[Γ₁(N)]`-structures on
   the base change `E_T` are the morphisms from `T` to the exact-order scheme of `E`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneRelRepData`: `[Γ₁(N)]` is relatively
@@ -46,6 +54,12 @@ has exact order `N`. It lies in `E[N]`, so for `N ≠ 0` the problem `[Γ₁(N)]
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneEquiv_map`: the pull-back of a
   `[Γ₁(N)]`-structure along an arrow of `Ell/B` is the base change of its point.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneEquiv_gammaOneDiamondHom_app`: the diamond
+  operator `⟨a⟩` multiplies the marked point by `a`. The variant
+  `gammaOneEquiv_gammaOneDiamondHom_app_of_intCast_eq` accepts any integer lift of `a`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneDiamondHom_app_gammaOneDiamondHom_app`:
+  applying `⟨b⟩` then `⟨a⟩` to a marking gives `⟨ab⟩`. The inverse of `⟨a⟩` is `⟨a⁻¹⟩`
+  (`inv_gammaOneDiamondHom`).
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneOneIso`: `[Γ₁(1)]` is the trivial moduli
   problem.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneBaseChangeEquiv_map`: the correspondence with
@@ -110,6 +124,117 @@ theorem gammaOneEquiv_map {X Y : EllObj B} (φ : X ⟶ Y) (α : (gammaOne B N).o
     (gammaOneEquiv X ((gammaOne B N).map φ.op α)).val =
       EllipticCurveGeom.pointsPullback φ.isPullback φ.zero_total (gammaOneEquiv Y α).val :=
   (rfl)
+
+/-- Two morphisms into `[Γ₁(N)]` agree if they give the same marked point on every object. -/
+@[ext]
+theorem gammaOne_hom_ext {P : ModuliProblem B} {f g : P ⟶ gammaOne B N}
+    (h : ∀ (X : EllObj B) (α : P.obj (op X)),
+      (gammaOneEquiv X (f.app (op X) α)).val = (gammaOneEquiv X (g.app (op X) α)).val) :
+    f = g := by
+  ext ⟨X⟩ α
+  exact (gammaOneEquiv X).injective (Subtype.ext (h X α))
+
+section Diamond
+
+/-- The diamond operator `⟨a⟩ : (E, P) ↦ (E, aP)` of a unit `a` of `ℤ/Nℤ`, as an endomorphism
+of `[Γ₁(N)]`. -/
+noncomputable def gammaOneDiamondHom (a : (ZMod N)ˣ) : gammaOne B N ⟶ gammaOne B N where
+  app X := TypeCat.ofHom fun α ↦ (gammaOneEquiv X.unop).symm
+    ⟨(gammaOneEquiv X.unop α).val ^ (a.val.cast : ℤ),
+      (gammaOneEquiv X.unop α).property.zpow (by simp)⟩
+  naturality X Y φ := by
+    ext α
+    apply (gammaOneEquiv Y.unop).injective
+    apply Subtype.ext
+    have h := gammaOneEquiv_map (N := N) φ.unop
+    rw [Quiver.Hom.op_unop] at h
+    simp [h]
+
+/-- The diamond operator `⟨a⟩` multiplies the marked point by `a`. -/
+@[simp]
+theorem gammaOneEquiv_gammaOneDiamondHom_app (a : (ZMod N)ˣ) (X : EllObj B)
+    (α : (gammaOne B N).obj (op X)) :
+    (gammaOneEquiv X ((gammaOneDiamondHom a).app (op X) α)).val =
+      (gammaOneEquiv X α).val ^ (a.val.cast : ℤ) := by
+  simp [gammaOneDiamondHom]
+
+/-- Any integer lift of `a` computes the action of `⟨a⟩` on the marked point. -/
+theorem gammaOneEquiv_gammaOneDiamondHom_app_of_intCast_eq {a : (ZMod N)ˣ} {m : ℤ}
+    (hm : (m : ZMod N) = a.val) (X : EllObj B) (α : (gammaOne B N).obj (op X)) :
+    (gammaOneEquiv X ((gammaOneDiamondHom a).app (op X) α)).val =
+      (gammaOneEquiv X α).val ^ m := by
+  rw [gammaOneEquiv_gammaOneDiamondHom_app, ← hm, ZMod.coe_intCast,
+    ← zpow_eq_zpow_emod' m (gammaOneEquiv X α).property.pow_eq_one]
+
+/-- The diamond operators compose by multiplying units: `⟨a⟩ ∘ ⟨b⟩ = ⟨ab⟩`. -/
+@[reassoc (attr := simp ←)]
+theorem gammaOneDiamondHom_mul (a b : (ZMod N)ˣ) :
+    gammaOneDiamondHom (a * b) =
+      gammaOneDiamondHom (B := B) b ≫ gammaOneDiamondHom a := by
+  refine gammaOne_hom_ext fun X α ↦ ?_
+  have h : ((a.val.cast * b.val.cast : ℤ) : ZMod N) = (a * b).val := by
+    simp [Units.val_mul]
+  rw [gammaOneEquiv_gammaOneDiamondHom_app_of_intCast_eq h, zpow_mul']
+  simp
+
+/-- On each object, applying `⟨b⟩` followed by `⟨a⟩` acts by `⟨ab⟩`. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+theorem gammaOneDiamondHom_app_gammaOneDiamondHom_app (a b : (ZMod N)ˣ) (Y : (EllObj B)ᵒᵖ) :
+    (gammaOneDiamondHom b).app Y ≫ (gammaOneDiamondHom a).app Y =
+      (gammaOneDiamondHom (a * b)).app Y := by
+  rw [← NatTrans.comp_app, ← gammaOneDiamondHom_mul]
+
+/-- The diamond operator of the unit `1` is the identity. -/
+@[simp]
+theorem gammaOneDiamondHom_one :
+    gammaOneDiamondHom (B := B) (1 : (ZMod N)ˣ) = 𝟙 _ := by
+  refine gammaOne_hom_ext fun X α ↦ ?_
+  rw [gammaOneEquiv_gammaOneDiamondHom_app_of_intCast_eq (m := 1) (by simp)]
+  simp
+
+variable (B N) in
+/-- **The diamond operators** `⟨a⟩(E, P) = (E, aP)`, for the units `a` of `ℤ/Nℤ`, as an action
+of `(ℤ/Nℤ)ˣ` on `[Γ₁(N)]` by automorphisms. -/
+noncomputable def gammaOneDiamond : (ZMod N)ˣ →* Aut (gammaOne B N) where
+  toFun a := .of
+    { hom := gammaOneDiamondHom a
+      inv := gammaOneDiamondHom a⁻¹
+      hom_inv_id := by simp
+      inv_hom_id := by simp }
+  map_one' := Aut.ext (Iso.ext gammaOneDiamondHom_one)
+  map_mul' a b := Aut.ext (Iso.ext (gammaOneDiamondHom_mul a b))
+
+/-- The automorphism `⟨a⟩` of `[Γ₁(N)]` acts by `gammaOneDiamondHom a`. -/
+@[simp]
+theorem gammaOneDiamond_asIso_hom (a : (ZMod N)ˣ) :
+    (gammaOneDiamond B N a).asIso.hom = gammaOneDiamondHom a :=
+  (rfl)
+
+/-- The inverse of the diamond operator `⟨a⟩` multiplies the marked point by `a⁻¹`. -/
+@[simp]
+theorem gammaOneDiamond_asIso_inv (a : (ZMod N)ˣ) :
+    (gammaOneDiamond B N a).asIso.inv = gammaOneDiamondHom a⁻¹ :=
+  (rfl)
+
+/-- Each diamond endomorphism of `[Γ₁(N)]` is an isomorphism. -/
+instance isIso_gammaOneDiamondHom (a : (ZMod N)ˣ) :
+    IsIso (gammaOneDiamondHom (B := B) a) := by
+  rw [← gammaOneDiamond_asIso_hom]
+  infer_instance
+
+/-- The inverse endomorphism of `⟨a⟩` is the diamond of the inverse unit. -/
+@[simp]
+theorem inv_gammaOneDiamondHom (a : (ZMod N)ˣ) :
+    inv (gammaOneDiamondHom (B := B) a) = gammaOneDiamondHom a⁻¹ :=
+  IsIso.inv_eq_of_hom_inv_id (by simp)
+
+/-- On each object, the inverse of the action of `⟨a⟩` acts by `⟨a⁻¹⟩`. -/
+@[simp]
+theorem inv_gammaOneDiamondHom_app (a : (ZMod N)ˣ) (Y : (EllObj B)ᵒᵖ) :
+    inv ((gammaOneDiamondHom a).app Y) = (gammaOneDiamondHom a⁻¹).app Y := by
+  rw [← NatIso.isIso_inv_app, inv_gammaOneDiamondHom]
+
+end Diamond
 
 /-- An `S`-point of exact order one is the zero section, so an object of `Ell/B` has exactly one
 `[Γ₁(1)]`-structure. -/

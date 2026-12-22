@@ -43,11 +43,13 @@ The construction works over any nontrivially normed field. Its differential only
 * `TauCeti.Lie.mfderiv_mul_left_mfderiv_inv`: translated back to the identity, the derivative of
   inversion at `g` is `-Ad_g`.
 * `TauCeti.Lie.adjointContinuousLinearMap_lie`: the differential preserves the Lie bracket.
-* `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.adjointContinuousLinearMap_apply_of_eq_lie`: the
-  bracket, read as a continuous bilinear map `β`, is skew-symmetric and preserved by `Ad(g)`.
+* `TauCeti.Lie.skew_of_eq_lie`, `TauCeti.Lie.leibniz_of_eq_lie`,
+  `TauCeti.Lie.adjointContinuousLinearMap_apply_of_eq_lie`: the bracket, read as a continuous
+  bilinear map `β`, is skew-symmetric, satisfies the Jacobi identity and is preserved by `Ad(g)`.
 * `TauCeti.Lie.adjointContinuousLinearMap_eq_id_of_mem_center`: the adjoint action of a central
   element is trivial; `TauCeti.Lie.adjointContinuousLinearMap_eq_id` is the case of a commutative
-  Lie group.
+  Lie group, and `TauCeti.Lie.adjointContinuousLinearMap_apply_of_isMulCommutative` its pointwise
+  form.
 * `MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap`: a homomorphism intertwines the
   adjoint actions of its differential at the identity, `dφ (Ad_k ξ) = Ad_{φ k} (dφ ξ)`.
 * `MonoidHom.symm_adjointContinuousLinearMap_of_groupLieAlgebraMap_eq`: when that differential is
@@ -56,6 +58,8 @@ The construction works over any nontrivially normed field. Its differential only
   the differential of `φ` at the identity carries `Ad_g X` to `φ g * dφ X * φ g⁻¹`.
 * `MonoidHom.adjointContinuousLinearMap_eq_id_of_mem_ker`: when that differential is injective,
   the kernel of the homomorphism acts trivially on the Lie algebra.
+* `MonoidHom.adjointContinuousLinearMap_apply_eq_self_of_groupLieAlgebraMap`: when that
+  differential is injective, `Ad_k` fixes `ξ` as soon as `Ad_{φ k}` fixes `dφ ξ`.
 
 ## References
 
@@ -148,6 +152,11 @@ theorem adjointContinuousLinearMap_eq_id [IsMulCommutative G] (g : G) :
     adjointContinuousLinearMap (I := I) g = ContinuousLinearMap.id 𝕜 (GroupLieAlgebra I G) :=
   adjointContinuousLinearMap_eq_id_of_mem_center
     (Subgroup.mem_center_iff.mpr fun x ↦ mul_comm' x g)
+
+/-- The adjoint action of a commutative Lie group fixes every vector of its Lie algebra. -/
+theorem adjointContinuousLinearMap_apply_of_isMulCommutative [IsMulCommutative G] (g : G)
+    (X : GroupLieAlgebra I G) : adjointContinuousLinearMap (I := I) g X = X := by
+  simp
 
 @[simp]
 theorem adjointContinuousLinearMap_mul (g h : G) :
@@ -272,6 +281,18 @@ theorem _root_.MonoidHom.adjointContinuousLinearMap_eq_id_of_mem_ker
   refine ContinuousLinearMap.ext fun ξ ↦ hφ ?_
   rw [φ.groupLieAlgebraMap_adjointContinuousLinearMap, φ.mem_ker.1 hk,
     adjointContinuousLinearMap_one, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply]
+
+/-- **Fixed vectors of the adjoint action, through an injective differential.** Let `φ : K →* G`
+have injective differential `dφ` at the identity. If `Ad_{φ k}` fixes `p = dφ ξ`, then `Ad_k` fixes
+`ξ`. -/
+theorem _root_.MonoidHom.adjointContinuousLinearMap_apply_eq_self_of_groupLieAlgebraMap
+    {F HK : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace HK]
+    {J : ModelWithCorners 𝕜 F HK} {K : Type*} [TopologicalSpace K] [ChartedSpace HK K] [Group K]
+    [LieGroup J 1 K] (φ : K →* G) (hφ : Function.Injective (φ.groupLieAlgebraMap J I)) {k : K}
+    {ξ : GroupLieAlgebra J K} {p : GroupLieAlgebra I G} (hξ : φ.groupLieAlgebraMap J I ξ = p)
+    (hp : adjointContinuousLinearMap (I := I) (φ k) p = p) :
+    adjointContinuousLinearMap (I := J) k ξ = ξ :=
+  hφ (by rw [φ.groupLieAlgebraMap_adjointContinuousLinearMap, hξ, hp])
 
 @[simp]
 private theorem conjDiffeomorph_inv (g : G) :
@@ -491,6 +512,14 @@ theorem skew_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) (a b : GroupLieAlgebra I G) :
     β a b = -β b a :=
   (hβ a b).trans ((lie_skew a b).symm.trans (congrArg Neg.neg (hβ b a).symm))
+
+/-- A bilinear map which is the bracket of the Lie algebra satisfies the Jacobi identity, in its
+Leibniz form `β a (β b c) = β (β a b) c + β b (β a c)`. -/
+theorem leibniz_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}
+    (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆) (a b c : GroupLieAlgebra I G) :
+    β a (β b c) = β (β a b) c + β b (β a c) := by
+  rw [hβ b c, hβ a b, hβ a c, hβ, hβ, hβ]
+  exact leibniz_lie a b c
 
 /-- `Ad(g)` preserves the bracket of the Lie algebra, read as the bilinear map `β`. -/
 theorem adjointContinuousLinearMap_apply_of_eq_lie [CompleteSpace E] {β : E →L[𝕜] E →L[𝕜] E}

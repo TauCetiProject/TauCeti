@@ -18,10 +18,11 @@ import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 Over any field, the Jacobson density theorem identifies the image of the convolution action on a
 finite-dimensional completely reducible comodule, for instance a simple comodule, with the
 commutant of its comodule endomorphisms
-(`TauCeti.Comodule.range_convolutionAction_eq_centralizer`). Over an algebraically closed field
-the endomorphisms of a simple comodule are scalars by Schur's lemma, so the convolution dual acts
-as every linear endomorphism of a simple comodule
-(`TauCeti.Comodule.convolutionAction_surjective`); this is Burnside's theorem for comodules.
+(`TauCeti.Comodule.range_convolutionAction_eq_centralizer`). If the endomorphisms of a
+simple comodule are scalars, the convolution dual therefore acts as every linear endomorphism
+(`TauCeti.Comodule.convolutionAction_surjective_of_forall_exists_eq_smul_id`); this is Burnside's
+theorem for comodules. Over an algebraically closed field the hypothesis holds by Schur's lemma
+(`TauCeti.Comodule.convolutionAction_surjective`).
 
 This uses the full linear dual of the coalgebra, rather than only rational points of
 an affine group. It applies to arbitrary coalgebras and includes nonreduced group schemes.
@@ -71,16 +72,25 @@ theorem range_convolutionAction_eq_centralizer [Module.Finite k M]
     obtain ⟨a, ha⟩ := Module.Finite.toModuleEnd_moduleEnd_surjective h'
     exact ⟨a, LinearMap.ext fun m ↦ LinearMap.congr_fun ha m⟩
 
-/-- Over an algebraically closed field, the convolution dual acts as every endomorphism
-on a simple comodule, which is automatically finite dimensional. -/
-theorem convolutionAction_surjective [IsAlgClosed k] [IsSimpleOrder (Subcomodule k C M)] :
+/-- **Burnside's theorem for a simple comodule with scalar endomorphisms.** Over any field, if
+every comodule endomorphism of a simple comodule is a scalar, then the convolution dual acts as
+every linear endomorphism. A simple comodule is automatically finite dimensional. -/
+theorem convolutionAction_surjective_of_forall_exists_eq_smul_id
+    [IsSimpleOrder (Subcomodule k C M)]
+    (h : ∀ f : Hom k C M M, ∃ c : k, f = c • Hom.id k C M) :
     Function.Surjective (convolutionAction (R := k) (C := C) (M := M)) := by
   have : Module.Finite k M := finite_of_isSimpleOrder (C := C)
   rw [← Set.range_eq_univ,
     range_convolutionAction_eq_centralizer isCompletelyReducible_of_isSimpleOrder,
     Set.eq_univ_iff_forall]
   rintro T _ ⟨f, rfl⟩
-  obtain ⟨c, rfl⟩ := f.exists_eq_smul_id
+  obtain ⟨c, rfl⟩ := h f
   simp [← Module.End.one_eq_id]
+
+/-- Over an algebraically closed field, the convolution dual acts as every endomorphism
+on a simple comodule, which is automatically finite dimensional. -/
+theorem convolutionAction_surjective [IsAlgClosed k] [IsSimpleOrder (Subcomodule k C M)] :
+    Function.Surjective (convolutionAction (R := k) (C := C) (M := M)) :=
+  convolutionAction_surjective_of_forall_exists_eq_smul_id Hom.exists_eq_smul_id
 
 end TauCeti.Comodule

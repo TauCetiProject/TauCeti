@@ -36,7 +36,8 @@ Because `bit x i ^ 2 = bit x i`, the diagonal of `Q` carries linear terms in `qu
 because `spin x i ^ 2 = 1`, the diagonal of `J` contributes only a constant `J.trace` to
 `ising J h`. We establish exact algebraic conversions between `qubo` and `ising`, minimizer and
 infimum equivalences, and exact parameter-invariance criteria (`TauCeti.qubo_eq_qubo_iff` and
-`TauCeti.ising_sub_trace_eq_iff`).
+`TauCeti.ising_sub_trace_eq_iff`). In vector form, the Ising energy is a quadratic form plus
+a linear term, and flipping a bit changes the spin vector by a multiple of one basis vector.
 
 We also establish the existence and uniqueness of the multilinear expansion of any pseudo-Boolean
 function `f : (ι → Bool) → ℝ` over subsets `S : Finset ι` (`TauCeti.existsUnique_sum_prod_bit`) and
@@ -51,6 +52,8 @@ vanish on subsets of cardinality greater than `2` (`TauCeti.exists_qubo_add_cons
 
 ## Main results
 
+* `TauCeti.spin_bitFlip_eq_sub_single`, `TauCeti.ising_eq_dotProduct_mulVec_add_dotProduct`:
+  vector formulas for a single spin flip and for the Ising energy with an external field.
 * `TauCeti.qubo_eq_ising_add_const`, `TauCeti.ising_eq_qubo_add_const`: exact conversions between
   QUBO and Ising forms, with minimizer (`TauCeti.isMinOn_qubo_iff_isMinOn_ising`) and infimum
   (`TauCeti.iInf_qubo_eq_iInf_ising_add`) equivalences.
@@ -247,6 +250,22 @@ theorem prod_spin_bitFlip [DecidableEq ι] (S : Finset ι) (i : ι) (x : ι → 
   · simp only [hi, ↓reduceIte, one_mul]
     exact prod_congr rfl fun j hj ↦ by rw [spin_bitFlip_of_ne (ne_of_mem_of_not_mem hj hi)]
 
+/-- Flipping bit `i` subtracts twice the old spin in coordinate `i` of the spin vector. -/
+theorem spin_bitFlip_eq_sub_single [DecidableEq ι] (i : ι) (x : ι → Bool) :
+    spin (bitFlip i x) = spin x - Pi.single i (2 * spin x i) := by
+  funext j
+  rw [Pi.sub_apply]
+  rcases eq_or_ne j i with rfl | h
+  · rw [spin_bitFlip_self, Pi.single_eq_same]
+    ring
+  · rw [spin_bitFlip_of_ne h, Pi.single_eq_of_ne h, sub_zero]
+
+/-- Flipping bit `i` changes the sum of the spins over `S` by `2 * spin x i` if `i ∈ S`, and
+leaves it unchanged otherwise. -/
+theorem sum_spin_sub_spin_bitFlip [DecidableEq ι] (S : Finset ι) (i : ι) (x : ι → Bool) :
+    ∑ j ∈ S, (spin x j - spin (bitFlip i x) j) = if i ∈ S then 2 * spin x i else 0 := by
+  simp only [spin_bitFlip_eq_sub_single, Pi.sub_apply, sub_sub_cancel, sum_pi_single']
+
 end BitSpin
 
 /-! ### QUBO and Ising objectives -/
@@ -369,6 +388,20 @@ theorem ising_sub_ising_not (J : Matrix ι ι ℝ) (h : ι → ℝ) (x : ι → 
   rw [ising_not]
   simp only [ising_def, Pi.neg_apply, neg_mul, Finset.sum_neg_distrib]
   ring
+
+/-- With no external field, the Ising energy is the quadratic form `spin x ⬝ᵥ (J *ᵥ spin x)`. -/
+theorem ising_zero_eq_dotProduct_mulVec (J : Matrix ι ι ℝ) (x : ι → Bool) :
+    ising J 0 x = spin x ⬝ᵥ (J *ᵥ spin x) := by
+  rw [ising_def, dot_mulVec_eq_sum_sum, sum_comm]
+  simp only [Pi.zero_apply, zero_mul, sum_const_zero, add_zero]
+  exact sum_congr rfl fun j _ ↦ sum_congr rfl fun i _ ↦ by ring
+
+/-- The energy `TauCeti.ising J h x` is the sum of a quadratic form and a linear form in the spins.
+This extends `TauCeti.ising_zero_eq_dotProduct_mulVec` to arbitrary external fields. -/
+theorem ising_eq_dotProduct_mulVec_add_dotProduct (J : Matrix ι ι ℝ)
+    (h : ι → ℝ) (x : ι → Bool) : ising J h x = spin x ⬝ᵥ J *ᵥ spin x + h ⬝ᵥ spin x := by
+  rw [← ising_zero_eq_dotProduct_mulVec]
+  simp [ising_def, dotProduct]
 
 theorem qubo_add_transpose (Q : Matrix ι ι ℝ) (x : ι → Bool) :
     qubo (Q + Qᵀ) x = 2 * qubo Q x := by

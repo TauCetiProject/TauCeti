@@ -460,10 +460,10 @@ theorem isIso_arbitraryBaseSerreSpectralSequenceMapOver (hp : serreFibrations p)
       (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map (f.preimageMap hf {b}))) :
     IsIso (arbitraryBaseSerreSpectralSequenceMapOver R hf) := by
   refine isIso_serreSpectralSequenceMapOver (mem_serreFibrations_pullbackFst hp _)
-    (mem_serreFibrations_pullbackFst hp' _) R _ fun c _ q ↦ ?_
-  -- On the fibre over `c`, the map of pullbacks is the map of fibres of `f` over the image of `c`,
-  -- through the identifications of the fibres of the pullbacks with fibres of `p` and `p'`.
-  have := hfib (sigmaCWApproximationMap B c) q
+    (mem_serreFibrations_pullbackFst hp' _) R _ fun k j q ↦ ?_
+  -- The fibre map of the pullbacks at a cell centre identifies with the fibre map of `f` at
+  -- its image in `B`.
+  have := hfib (sigmaCWApproximationMap B (map k j 0)) q
   rw [TopCat.Hom.preimageMap_pullbackMapOfCompEq, Functor.map_comp, Functor.map_comp]
   infer_instance
 

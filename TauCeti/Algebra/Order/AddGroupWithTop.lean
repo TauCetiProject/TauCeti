@@ -13,13 +13,17 @@ public import Mathlib.Algebra.Order.AddGroupWithTop
 For a linearly ordered additive commutative group `G`, translating an element `x : WithTop G`
 by a finite `c : G` translates its finite lower bounds by the same amount. These are the
 `WithTop` versions of `sub_le_iff_le_add` and `sub_le_sub_iff_right`, which do not apply
-directly since `WithTop G` is not a group.
+directly since `WithTop G` is not a group. It also records that `0 ≠ ⊤` in any nontrivial
+linearly ordered additive commutative monoid with top, generalising the group version
+`LinearOrderedAddCommGroupWithTop.zero_ne_top`.
 
 ## Main results
 
 * `WithTop.coe_le_add_coe_iff`: `k ≤ x + c ↔ k - c ≤ x`.
 * `WithTop.coe_lt_add_coe_iff`: `k < x + c ↔ k - c < x`.
 * `WithTop.coe_sub_le_sub_coe_iff`: `k - c ≤ x - c ↔ k ≤ x`.
+* `LinearOrderedAddCommMonoidWithTop.zero_ne_top`, `LinearOrderedAddCommMonoidWithTop.top_ne_zero`:
+  `0 ≠ ⊤` in a nontrivial linearly ordered additive commutative monoid with top.
 -/
 
 public section
@@ -46,3 +50,21 @@ theorem coe_sub_le_sub_coe_iff : ((k - c : G) : WithTop G) ≤ x - c ↔ (k : Wi
     LinearOrderedAddCommGroupWithTop.sub_le_sub_iff_left_of_ne_top coe_ne_top]
 
 end WithTop
+
+namespace LinearOrderedAddCommMonoidWithTop
+
+variable {Γ : Type*} [LinearOrderedAddCommMonoidWithTop Γ] [Nontrivial Γ]
+
+/-- In a nontrivial linearly ordered additive commutative monoid with top, `0 ≠ ⊤`. -/
+@[simp]
+theorem zero_ne_top : (0 : Γ) ≠ ⊤ := by
+  intro h
+  obtain ⟨x, hx⟩ := exists_ne (⊤ : Γ)
+  exact hx (by rw [← add_zero x, h]; simp)
+
+/-- In a nontrivial linearly ordered additive commutative monoid with top, `⊤ ≠ 0`. -/
+@[simp]
+theorem top_ne_zero : (⊤ : Γ) ≠ 0 :=
+  zero_ne_top.symm
+
+end LinearOrderedAddCommMonoidWithTop

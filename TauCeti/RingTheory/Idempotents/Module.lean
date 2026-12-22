@@ -230,7 +230,7 @@ variable {S M R ι : Type*} [Semiring S] [Semiring R]
 /-- An orthogonal idempotent annihilates the piece cut out by any of the others. -/
 theorem smul_eq_zero_of_ne_of_mem_smul_top (he : OrthogonalIdempotents e)
     {i j : ι} (hij : i ≠ j) {x : M} (hx : x ∈ e j • (⊤ : Submodule S M)) : e i • x = 0 :=
-  smul_eq_zero_of_mul_eq_zero_of_mem_smul_top (he.ortho hij) hx
+  smul_eq_zero_of_mul_eq_zero_of_mem_smul (he.ortho hij) hx
 
 /-- The pieces cut out by an orthogonal family are independent: the piece at `i` meets the
 supremum of the others only in `0`, because `eᵢ` fixes the former and kills the latter. -/
@@ -453,6 +453,12 @@ instance instModuleCornerSmulTop : Module he.Corner ↥(e • (⊤ : Submodule S
   smul_add b x y := Subtype.ext (smul_add b.val x.val y.val)
   add_smul b c x := Subtype.ext (add_smul b.val c.val x.val)
   zero_smul x := Subtype.ext (zero_smul A x.val)
+
+/-- Scalars compatible with the actions of `A` act compatibly with the corner ring on the piece
+`e • M`. -/
+instance instIsScalarTowerCornerSmulTop [SMul S A] [SMulCommClass S A A] [IsScalarTower S A A]
+    [IsScalarTower S A M] : IsScalarTower S he.Corner ↥(e • (⊤ : Submodule S M)) :=
+  ⟨fun c b x ↦ Subtype.ext (smul_assoc c b.val (x : M))⟩
 
 /-- On the piece `e • M`, the scalar `r • e` of the corner ring acts as `r` does on `M`. -/
 theorem coe_algebraMap_corner_smul {R : Type*} [CommSemiring R] [Algebra R A] (r : R)
@@ -689,9 +695,9 @@ def smulTopProdEquiv (he : IsIdempotentElem e) {f : A} (hsum : e + f = 1) :
     ((e • (⊤ : Submodule S M)).subtype.coprod (f • (⊤ : Submodule S M)).subtype)
     (LinearMap.ext ?_) (LinearMap.ext ?_)
   · rintro ⟨x, y⟩
-    have hx : f • (x : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul_top
+    have hx : f • (x : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul
       (hcompl.symm ▸ he.one_sub_mul_self) x.property
-    have hy : e • (y : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul_top
+    have hy : e • (y : M) = 0 := TauCeti.smul_eq_zero_of_mul_eq_zero_of_mem_smul
       (hcompl.symm ▸ he.mul_one_sub_self) y.property
     refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;>
       simp [he.smul_eq_self_of_mem_smul_top x.property, hf.smul_eq_self_of_mem_smul_top y.property,

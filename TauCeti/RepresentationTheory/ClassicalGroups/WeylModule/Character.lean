@@ -13,7 +13,8 @@ public import TauCeti.RepresentationTheory.Symmetric.FrobeniusCharacteristic
 
 The Weyl module `𝕊^μ(kⁿ) = TauCeti.weylModuleOfShape k n μ` is the subrepresentation of
 `(kⁿ)^{⊗|μ|}` cut out by a Young symmetrizer of the shape `μ`, and the classical statement about
-its character is that on the diagonal torus `TauCeti.diagGL` it is the Schur polynomial of `μ`:
+its character is that on the diagonal torus `Matrix.GeneralLinearGroup.diagonal` it is the Schur
+polynomial of `μ`:
 
 `char (𝕊^μ(kⁿ)) (diag t) = s_μ(t₀, …, t_{n-1})`.
 
@@ -80,7 +81,7 @@ When `μ` has more than `n` parts both sides vanish. -/
 @[simp]
 theorem char_weylRepOfShape_ofPartition_diagonal {d : ℕ} (μ : d.Partition) (t : Fin n → kˣ) :
     Representation.character (V := ↥(weylModuleOfShape k n (ofPartition μ)).toSubmodule)
-        (weylRepOfShape k n (ofPartition μ)) (diagGL t) =
+        (weylRepOfShape k n (ofPartition μ)) (GeneralLinearGroup.diagonal t) =
       eval (fun i => (t i : k)) (schurPoly (Fin n) k μ) := by
   have hd : (d.factorial : k) ≠ 0 := Nat.cast_ne_zero.mpr d.factorial_ne_zero
   rw [char_weylRepOfShape_ofPartition_diagonal_eq_sum_spechtChar, sum_spechtChar_smul_psumPart,
@@ -90,7 +91,7 @@ theorem char_weylRepOfShape_ofPartition_diagonal {d : ℕ} (μ : d.Partition) (t
 at the diagonal entries. -/
 @[simp]
 theorem char_weylFDRepOfShape_ofPartition_diagonal {d : ℕ} (μ : d.Partition) (t : Fin n → kˣ) :
-    (weylFDRepOfShape k n (ofPartition μ)).character (diagGL t) =
+    (weylFDRepOfShape k n (ofPartition μ)).character (GeneralLinearGroup.diagonal t) =
       eval (fun i => (t i : k)) (schurPoly (Fin n) k μ) :=
   char_weylRepOfShape_ofPartition_diagonal k n μ t
 
@@ -99,7 +100,7 @@ evaluated at the diagonal entries. -/
 theorem char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly
     (μ : YoungDiagram) (t : Fin n → kˣ) :
     Representation.character (V := ↥(weylModuleOfShape k n μ).toSubmodule)
-        (weylRepOfShape k n μ) (diagGL t) =
+        (weylRepOfShape k n μ) (GeneralLinearGroup.diagonal t) =
       eval (fun i => (t i : k)) (diagramSchurPoly n k μ) := by
   have h := char_weylRepOfShape_ofPartition_diagonal k n (shapePartition μ) t
   rw [ofPartition_shapePartition, schurPoly_fin_shapePartition] at h
@@ -109,7 +110,7 @@ theorem char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly
 evaluated at the diagonal entries. -/
 theorem char_weylFDRepOfShape_diagonal_eq_eval_diagramSchurPoly
     (μ : YoungDiagram) (t : Fin n → kˣ) :
-    (weylFDRepOfShape k n μ).character (diagGL t) =
+    (weylFDRepOfShape k n μ).character (GeneralLinearGroup.diagonal t) =
       eval (fun i => (t i : k)) (diagramSchurPoly n k μ) :=
   char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly k n μ t
 

@@ -83,7 +83,8 @@ by `m`. -/
 theorem coeff_stickelberger (b : (ZMod m)ˣ) :
     (stickelberger m).coeff b = (((b⁻¹ : (ZMod m)ˣ) : ZMod m).val : ℚ) / m := by
   classical
-  simp [stickelberger_def, coeff_sum, coeff_single, Finsupp.single_apply, inv_eq_iff_eq_inv]
+  simp [stickelberger_def, coeff_sum, coeff_single, Finsupp.single_apply, @eq_comm _ b,
+    inv_eq_iff_eq_inv]
 
 /-- At conductor one the unique unit has representative `0`, so `θ_1 = 0`. -/
 @[simp]

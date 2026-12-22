@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing.Basic
 import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
 
 /-!

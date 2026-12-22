@@ -7,6 +7,9 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Rat.Lemmas
 import Mathlib.LinearAlgebra.StdBasis
 
 /-!
@@ -29,10 +32,21 @@ perfect field (`WittVector.isNewtonVector_iff_antitone_and_exists_bijective_hasN
 Newton vector of an isocrystal: the existence half of the classification of isocrystals over an
 algebraically closed residue field by their Newton vectors.
 
+For a finite direct sum of standard blocks `D(sᵢ, rᵢ)`, any tuple of Newton slopes of the sum
+contains each rational `q` as often as the total rank of the blocks of slope `q`. If each
+`sᵢ / rᵢ` is in lowest terms, this is `q.den` times the number of blocks of slope `q`: the multiset
+of slopes with block multiplicities is recovered from the Newton slopes.
+
 ## Main results
 
 * `LinearMap.HasNewtonSlopes.piMap`: Newton slopes of a coordinatewise map on a finite product
   are the concatenation of the Newton slopes of its components.
+* `LinearMap.HasNewtonSlopes.card_filter_eq_sum_of_standardBlockFrobenius`: a tuple of Newton
+  slopes of a direct sum of standard blocks `D(sᵢ, rᵢ)` takes the value `q` as often as the total
+  rank of the blocks of slope `q`.
+* `LinearMap.HasNewtonSlopes.card_filter_eq_den_mul_of_standardBlockFrobenius`: a tuple of Newton
+  slopes of a direct sum of standard blocks `D(sᵢ, rᵢ)` with `sᵢ / rᵢ` in lowest terms takes the
+  value `q` exactly `q.den` times the number of blocks of slope `q`.
 * `TauCeti.exists_bijective_hasNewtonSlopes`: every tuple with `m λ ∈ ℤ` for each slope `λ` of
   multiplicity `m` is the tuple of Newton slopes of a bijective `σ`-semilinear map on `L ^ ι`.
 * `TauCeti.exists_bijective_hasNewtonSlopes_iff`: for a uniformizer `π` of a discrete valuation
@@ -56,16 +70,16 @@ namespace LinearMap
 variable {L : Type*} [Field L] {σ : L →+* L} {π : L} {J : Type*}
   {V : J → Type*} [∀ j, AddCommGroup (V j)] [∀ j, Module L (V j)] {κ : J → Type*}
 
-/-- **Newton slopes of a direct sum.** If `σ` fixes `π ≠ 0` and `Ψ` acts on a finite product
+/-- **Newton slopes of a direct sum.** If `σ` fixes `π` and `Ψ` acts on a finite product
 `∏ j, V j` coordinatewise by maps `Φ j` with Newton slopes `s j`, then `Ψ` has the Newton slopes
 `s j i`, indexed by the pairs `⟨j, i⟩`. -/
-theorem HasNewtonSlopes.piMap [Finite J] (hπ : π ≠ 0) (hσπ : σ π = π) {Φ : ∀ j, V j →ₛₗ[σ] V j}
+theorem HasNewtonSlopes.piMap [Finite J] (hσπ : σ π = π) {Φ : ∀ j, V j →ₛₗ[σ] V j}
     {Ψ : (∀ j, V j) →ₛₗ[σ] (∀ j, V j)} (hΨ : ∀ x j, Ψ x j = Φ j (x j)) {s : ∀ j, κ j → ℚ}
     (hs : ∀ j, (Φ j).HasNewtonSlopes π (s j)) :
     Ψ.HasNewtonSlopes π fun x : Σ j, κ j => s x.1 x.2 := by
   classical
   have := Fintype.ofFinite J
-  choose e r a hr ha he using fun j => (hs j).exists_basis_iterate_mul hπ hσπ
+  choose e r a hr ha he using fun j => (hs j).exists_basis_iterate_mul hσπ
   -- The product `N` of the periods is a common period of all the components.
   set N := ∏ j, r j
   choose m hm using fun j => dvd_prod_of_mem r (mem_univ j)
@@ -133,10 +147,53 @@ theorem exists_bijective_hasNewtonSlopes {σ : L ≃+* L} {π : L} (hπ : π ≠
   have hs' : (fun x : Σ q, Fin (m q) => (x.1 : ℚ)) ∘ ε = s := by
     ext i
     simp [ε, f]
-  have h := ((LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hπ hσπ (fun _ _ => rfl) hΦ).comp_equiv
+  have h := ((LinearMap.HasNewtonSlopes.piMap (Ψ := Ψ) hσπ (fun _ _ => rfl) hΦ).comp_equiv
     ε).of_linearEquiv (Ψ := g.toLinearMap ∘ₛₗ Ψ ∘ₛₗ g.symm.toLinearMap) g fun x => by
       simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   rwa [hs'] at h
+
+/-- **Slope counts of a sum of standard blocks.** Let `σ` fix `π ≠ 0` and preserve a valuation `v`
+with `v π ≠ 1`. Let `Ψ` act coordinatewise on `∏ i, L ^ (r i)` by the standard blocks `D(s i, r i)`.
+Then every tuple `t` of Newton slopes of `Ψ` takes each rational value `q` as often as the total
+rank of the blocks of slope `q`. -/
+theorem _root_.LinearMap.HasNewtonSlopes.card_filter_eq_sum_of_standardBlockFrobenius
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} {σ : L ≃+* L} {π : L}
+    (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π) {I : Type*} [Fintype I]
+    {s : I → ℤ} {r : I → ℕ}
+    {Ψ : (∀ i, Fin (r i) → L) →ₛₗ[(σ : L →+* L)] (∀ i, Fin (r i) → L)}
+    (hΨ : ∀ x i, Ψ x i = standardBlockFrobenius σ π (s i) (r i) (x i)) {κ : Type*} [Fintype κ]
+    {t : κ → ℚ} (ht : Ψ.HasNewtonSlopes π t) (q : ℚ) :
+    #{j | t j = q} = ∑ i with (s i : ℚ) / r i = q, r i := by
+  have hΨs : Ψ.HasNewtonSlopes π fun x : Σ i, Fin (r i) => (s x.1 : ℚ) / r x.1 :=
+    LinearMap.HasNewtonSlopes.piMap (V := fun i => Fin (r i) → L) (κ := fun i => Fin (r i))
+      (s := fun i _ => (s i : ℚ) / r i) (Φ := fun i => standardBlockFrobenius σ π (s i) (r i)) hσπ
+      hΨ fun i => hasNewtonSlopes_standardBlockFrobenius hσπ (s i) (r i)
+  rw [← hΨs.card_filter_eq hv hπ hvπ hσπ ht q, Finset.card_filter, Fintype.sum_sigma,
+    Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  by_cases hi : (s i : ℚ) / r i = q <;> simp [hi]
+
+/-- **Block counts from Newton slopes.** Let `σ` fix `π ≠ 0` and preserve a valuation `v` with
+`v π ≠ 1`. Let `Ψ` act coordinatewise on `∏ i, L ^ (r i)` by the standard blocks `D(s i, r i)`,
+where each fraction `s i / r i` is in lowest terms. Then every tuple `t` of Newton slopes of `Ψ`
+takes each rational value `q` exactly `q.den` times the number of blocks of slope `q`. -/
+theorem _root_.LinearMap.HasNewtonSlopes.card_filter_eq_den_mul_of_standardBlockFrobenius
+    {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} {σ : L ≃+* L} {π : L}
+    (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1) (hσπ : σ π = π) {I : Type*} [Fintype I]
+    {s : I → ℤ} {r : I → ℕ} (hr : ∀ i, 0 < r i) (hsr : ∀ i, (s i).natAbs.Coprime (r i))
+    {Ψ : (∀ i, Fin (r i) → L) →ₛₗ[(σ : L →+* L)] (∀ i, Fin (r i) → L)}
+    (hΨ : ∀ x i, Ψ x i = standardBlockFrobenius σ π (s i) (r i) (x i)) {κ : Type*} [Fintype κ]
+    {t : κ → ℚ} (ht : Ψ.HasNewtonSlopes π t) (q : ℚ) :
+    #{j | t j = q} = q.den * #{i | (s i : ℚ) / r i = q} := by
+  -- A block of slope `q` has rank `q.den`, since its slope is in lowest terms.
+  have hden (i : I) (hi : (s i : ℚ) / r i = q) : r i = q.den := by
+    have h := Rat.den_div_eq_of_coprime (a := s i) (b := (r i : ℤ)) (Int.natCast_pos.2 (hr i))
+      (by simpa using hsr i)
+    rw [Int.cast_natCast, hi] at h
+    exact_mod_cast h.symm
+  rw [ht.card_filter_eq_sum_of_standardBlockFrobenius hv hπ hvπ hσπ hΨ q,
+    Finset.sum_congr rfl fun i hi => hden i (Finset.mem_filter.1 hi).2, Finset.sum_const,
+    smul_eq_mul, mul_comm]
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
   [v.IsRankOneDiscrete] {σ : L ≃+* L} {π : L}

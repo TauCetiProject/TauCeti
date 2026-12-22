@@ -29,6 +29,8 @@ monic polynomial with root multiset `s`. This file records elementary estimates 
 
 * `TauCeti.differentiable_prod_sub`: it is differentiable;
 * `TauCeti.one_le_norm_prod_sub`: `1 ≤ |∏ (w - a)|` when every factor has norm at least one;
+* `TauCeti.norm_prod_sub_le_norm_sub_mul_pow`: `|∏ (w - a)| ≤ |w - a₀| B ^ (card s - 1)` for
+  `a₀ ∈ s` when every factor has norm at most `B`;
 * `TauCeti.sq_norm_prod_sub_le_pow_mul_prod`: `|∏_{a ∈ N} (w - a)|²` is at most
   `(M + C) ^ card (N + F) ∏_{a ∈ N + F} |w - a|² / (|w - a|² + C)` when the points of `N` are at
   distance at most `√M` from `w` and those of `F` at distance at least one;
@@ -73,6 +75,16 @@ variable [NormedField 𝕜] {s : Multiset 𝕜} {z₀ w : 𝕜}
 theorem one_le_norm_prod_sub (h : ∀ a ∈ s, 1 ≤ ‖w - a‖) : 1 ≤ ‖(s.map fun a ↦ w - a).prod‖ := by
   rw [Multiset.norm_prod, Multiset.map_map]
   exact Multiset.one_le_prod_map fun a ha ↦ h a ha
+
+/-- For `a₀ ∈ s`, one factor of `∏_{a ∈ s} (w - a)` is `w - a₀`; if every factor has norm at most
+`B`, then `‖∏_{a ∈ s} (w - a)‖ ≤ ‖w - a₀‖ B ^ (card s - 1)`. -/
+theorem norm_prod_sub_le_norm_sub_mul_pow {a₀ : 𝕜} (ha₀ : a₀ ∈ s) {B : ℝ}
+    (h : ∀ a ∈ s, ‖w - a‖ ≤ B) :
+    ‖(s.map fun a ↦ w - a).prod‖ ≤ ‖w - a₀‖ * B ^ (Multiset.card s - 1) := by
+  obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem ha₀
+  rw [Multiset.map_cons, Multiset.prod_cons, norm_mul, Multiset.card_cons, Nat.add_sub_cancel]
+  exact mul_le_mul_of_nonneg_left
+    (t.norm_prod_map_le_pow_card _ fun a ha ↦ h a (Multiset.mem_cons_of_mem ha)) (norm_nonneg _)
 
 /-- Let `C > 0` and `M ≥ 1`. If the points of `N` are at distance at most `√M` from `w` and those of
 `F` at distance at least one, then

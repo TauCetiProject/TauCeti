@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # The twisted normal operators of a torus in a phase frame
@@ -182,7 +183,7 @@ theorem map_frameMulEquiv_signTwisted_inf_cauchyRiemannKernel (he : Differentiab
   · have h' := mul_mem_signTwisted (inv_mem_signTwisted heχ) h
     have hχ : χ + (χ + χ') = χ' := by
       ext g
-      simp only [AddMonoidHom.add_apply, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
+      simp only [add_apply, ← add_assoc, CharTwo.add_self_eq_zero, zero_add]
     rwa [hχ] at h'
 
 /-- **The change of frame on twisted kernels.** For a real-differentiable, nowhere vanishing `e`
@@ -337,7 +338,7 @@ theorem cexp_add_apply_eq_neg_one_uzpow {c' : ℂ →L[ℝ] ℝ} {χ' : G →+ Z
     (hc' : ∀ g, cexp (2 * π * I * c' (j g)) = (((-1 : ℤˣ) ^ χ' g : ℤˣ) : ℂ)) (g : G) :
     cexp (2 * π * I * (c + c') (j g)) = (((-1 : ℤˣ) ^ (χ + χ') g : ℤˣ) : ℂ) := by
   simp only [add_apply, ofReal_add, mul_add, Complex.exp_add, hc, hc',
-    AddMonoidHom.add_apply, uzpow_add, Units.val_mul, Int.cast_mul]
+    add_apply, uzpow_add, Units.val_mul, Int.cast_mul]
 
 /-- **A twisted kernel in the phase frame.** If `exp (2π i c (j g)) = (-1) ^ χ g` for every `g`,
 multiplication by the phase `e_c` is a linear equivalence from the kernel on maps periodic along
@@ -417,8 +418,8 @@ theorem exists_cexp_eq_neg_one_uzpow (χ : Λ →+ ZMod 2) :
     ring
   have hχ : χ g = (N : ZMod 2) := by
     simp [hg', N]
-  rw [hc, hχ, uzpow_intCast_eq_negOnePow, Int.cast_negOnePow, ← Complex.exp_pi_mul_I,
-    ← Complex.exp_intCast_mul]
+  rw [hc, hχ, uzpow_intCast_eq_negOnePow, Int.cast_negOnePow,
+    Complex.neg_one_zpow_eq_exp_intCast_mul_pi_mul_I]
   congr 1
   push_cast
   ring

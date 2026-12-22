@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.LinearPMap.SmulSub
+public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Basic
+import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
 /-!
 # Point, continuous and residual spectrum of a partial linear map
@@ -31,7 +33,9 @@ The three parts are pairwise disjoint (`LinearPMap.disjoint_pointSpectrum_contin
 lies in the spectrum. The continuous spectrum consists of the `z` whose shift is injective with
 dense range that is not closed (`LinearPMap.mem_continuousSpectrum_iff_not_isClosed_range`). For an
 everywhere defined linear map the point spectrum is the set of eigenvalues of Mathlib's
-`Module.End.HasEigenvalue` (`LinearMap.mem_pointSpectrum_toPMap_top_iff`).
+`Module.End.HasEigenvalue` (`LinearMap.mem_pointSpectrum_toPMap_top_iff`). If `A` is closed and
+approximate eigenvectors for `z` converge to a nonzero vector, then `z` is an eigenvalue
+(`LinearPMap.IsClosed.mem_pointSpectrum_of_tendsto`).
 
 For a closed operator on a Banach space the three parts cover the spectrum; see
 `TauCeti.Analysis.Normed.Operator.Resolvent.Spectrum.Parts`.
@@ -108,33 +112,34 @@ theorem disjoint_continuousSpectrum_residualSpectrum :
   disjoint_left.2 fun _ h h' ↦ h'.2 h.2.1
 
 /-- A point of the resolvent set is not in the point spectrum. -/
-theorem disjoint_resolventSet_pointSpectrum : Disjoint A.resolventSet A.pointSpectrum :=
+theorem disjoint_continuousResolventSet_pointSpectrum :
+    Disjoint A.continuousResolventSet A.pointSpectrum :=
   disjoint_left.2 fun _ h h' ↦ h' (smul_sub_bijective h).1
 
 /-- A point of the resolvent set is not in the continuous spectrum. -/
-theorem disjoint_resolventSet_continuousSpectrum :
-    Disjoint A.resolventSet A.continuousSpectrum :=
+theorem disjoint_continuousResolventSet_continuousSpectrum :
+    Disjoint A.continuousResolventSet A.continuousSpectrum :=
   disjoint_left.2 fun _ h h' ↦ h'.2.2 (smul_sub_bijective h).2
 
 /-- A point of the resolvent set is not in the residual spectrum. -/
-theorem disjoint_resolventSet_residualSpectrum :
-    Disjoint A.resolventSet A.residualSpectrum :=
+theorem disjoint_continuousResolventSet_residualSpectrum :
+    Disjoint A.continuousResolventSet A.residualSpectrum :=
   disjoint_left.2 fun _ h h' ↦ h'.2 (smul_sub_bijective h).2.denseRange
 
 /-- The point spectrum lies in the spectrum. -/
 theorem pointSpectrum_subset_spectrum : A.pointSpectrum ⊆ A.spectrum :=
   fun z h ↦ (A.mem_spectrum_iff z).2 fun h' ↦
-    disjoint_left.1 disjoint_resolventSet_pointSpectrum h' h
+    disjoint_left.1 disjoint_continuousResolventSet_pointSpectrum h' h
 
 /-- The continuous spectrum lies in the spectrum. -/
 theorem continuousSpectrum_subset_spectrum : A.continuousSpectrum ⊆ A.spectrum :=
   fun z h ↦ (A.mem_spectrum_iff z).2 fun h' ↦
-    disjoint_left.1 disjoint_resolventSet_continuousSpectrum h' h
+    disjoint_left.1 disjoint_continuousResolventSet_continuousSpectrum h' h
 
 /-- The residual spectrum lies in the spectrum. -/
 theorem residualSpectrum_subset_spectrum : A.residualSpectrum ⊆ A.spectrum :=
   fun z h ↦ (A.mem_spectrum_iff z).2 fun h' ↦
-    disjoint_left.1 disjoint_resolventSet_residualSpectrum h' h
+    disjoint_left.1 disjoint_continuousResolventSet_residualSpectrum h' h
 
 /-- **The continuous spectrum through the range.** A scalar `z` is in the continuous spectrum
 exactly when the shift `z • I - A` is injective with dense range that is not closed. -/
@@ -179,6 +184,16 @@ theorem eq_zero_of_mem_pointSpectrum_of_ker_eq_top [IsCancelMulZero 𝕜]
   obtain ⟨x, hx0, hx⟩ := mem_pointSpectrum_iff_exists.1 hz
   rw [coe_mem_ker_iff.1 (hker ▸ Submodule.mem_top), eq_comm, smul_eq_zero] at hx
   exact hx.resolve_right hx0
+
+open Filter Topology in
+/-- If `A` is closed and approximate eigenvectors for `z` converge to a nonzero vector, then `z` is
+an eigenvalue. -/
+theorem IsClosed.mem_pointSpectrum_of_tendsto [TopologicalSpace X] [ContinuousAdd X]
+    [ContinuousConstSMul 𝕜 X] (hA : A.IsClosed) {ι : Type*} {l : Filter ι} [l.NeBot]
+    {x : ι → A.domain} {y : X} (hy : y ≠ 0) (hx : Tendsto (fun i ↦ (x i : X)) l (𝓝 y))
+    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : X)) l (𝓝 0)) : z ∈ A.pointSpectrum := by
+  obtain ⟨hyA, hAy⟩ := hA.apply_eq_smul_of_tendsto hx hlim
+  exact mem_pointSpectrum_iff_exists.2 ⟨⟨y, hyA⟩, hy, hAy⟩
 
 end CommRing
 

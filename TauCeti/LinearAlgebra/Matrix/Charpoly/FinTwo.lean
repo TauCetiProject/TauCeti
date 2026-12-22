@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
@@ -61,6 +62,8 @@ Frobenius at `q` are required to have ratio `q`.
   polynomial exactly when they have the same trace and determinant, over any commutative ring.
 * `Matrix.charpolyRev_fin_two`: the reversed characteristic polynomial
   `det (1 - X M) = 1 - trace M X + det M X ^ 2`.
+* `Matrix.mem_aroots_charpoly_iff_fin_two`: `z` is a root of the characteristic polynomial of `M`
+  in a domain exactly when `z ^ 2 - trace M z + det M = 0`.
 * `TauCeti.exists_algebraMap_eq_trace_fin_two`: a `2 × 2` matrix whose characteristic
   polynomial comes from `P` over `A`, where `P` maps to `(X - u) (X - v)` along `f : A →+* F`,
   has trace the image of some `t : A` with `f t = u + v`.
@@ -181,6 +184,17 @@ theorem charpolyRev_fin_two {R : Type*} [CommRing R] (M : Matrix (Fin 2) (Fin 2)
     smul_eq_mul, Matrix.map_apply, one_apply_eq, one_apply_ne zero_ne_one,
     one_apply_ne one_ne_zero, map_add, map_sub, map_mul]
   ring
+
+open Polynomial in
+/-- An element `z` of a domain `S` is a root of the characteristic polynomial of a `2 × 2` matrix
+`A` over `R` exactly when `z ^ 2 - trace A z + det A = 0`. -/
+theorem mem_aroots_charpoly_iff_fin_two {R S : Type*} [CommRing R] [CommRing S] [IsDomain S]
+    [Algebra R S] (A : Matrix (Fin 2) (Fin 2) R) (z : S) :
+    z ∈ A.charpoly.aroots S ↔
+      z ^ 2 - algebraMap R S A.trace * z + algebraMap R S A.det = 0 := by
+  have := (algebraMap R S).domain_nontrivial
+  rw [mem_aroots', and_iff_right ((charpoly_monic A).map _).ne_zero, charpoly_fin_two]
+  simp
 
 end Matrix
 

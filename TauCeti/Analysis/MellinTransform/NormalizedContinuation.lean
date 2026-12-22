@@ -251,7 +251,7 @@ theorem mellin_iteratedDerivWithin_succ (hf : IsSmoothExpDecay f) (n : ℕ) {s :
   have hinfty : Tendsto (fun t : ℝ ↦ (t : ℂ) ^ s * iteratedDerivWithin n f (Ici 0) t) atTop
       (𝓝 0) := by
     obtain ⟨c, hc, hO⟩ := hf.isBigO_exp n
-    have hprod := (isBigO_ofReal_cpow_rpow (eventually_gt_atTop 0) s).mul_isLittleO
+    have hprod := (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) s).isBigO.mul_isLittleO
       (hO.trans_isLittleO (isLittleO_exp_neg_mul_rpow_atTop hc (-s.re)))
     refine (isLittleO_one_iff ℝ).mp (hprod.congr' EventuallyEq.rfl ?_)
     filter_upwards [eventually_gt_atTop 0] with t ht

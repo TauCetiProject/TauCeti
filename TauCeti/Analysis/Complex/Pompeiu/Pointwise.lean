@@ -11,14 +11,15 @@ import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.MeasureTheory.Function.UniformIntegrable
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Data.ENNReal.Holder
 
 /-!
 # Pointwise bounds for the Cauchy transform of supercritical data
 
-For compactly supported `Lᵖ` data with `p > 2`, the Cauchy integral exists at every point,
-not just almost everywhere. On an output disc its norm is bounded by the input `Lᵖ` norm
-times the `L^q` norm of the reciprocal kernel truncated at the sum of the input and output
-radii, where `q` is conjugate to `p`. The latter norm is finite because `q < 2`.
+For compactly supported `Lᵖ` data with `p > 2`, the Cauchy integrand is integrable at every pole
+by `HasCompactSupport.integrable_sub_inv_smul_of_memLp`. On an output disc its norm is bounded
+by the input `Lᵖ` norm times the `L^q` norm of the reciprocal kernel truncated at the sum of
+the input and output radii, where `q` is conjugate to `p`. This norm is finite because `q < 2`.
 These bounds are useful for Cauchy integral equations with rough zeroth-order coefficients.
 The exponent hypotheses are expressed by a Hölder conjugate pair, allowing `p = ∞`, `q = 1`.
 For bounded data the transform is moreover continuous on the whole plane
@@ -60,6 +61,19 @@ theorem integrable_sub_inv_smul_of_memLp [p.HolderConjugate q] (hq : q < 2)
       (ConvolutionExists.of_memLp_memLp (ContinuousLinearMap.lsmul ℝ ℂ) hk hf w).integrable
   have hi' := hi.congr (ae_of_all _ (truncatedCauchyKernel_smul_eq hs hw))
   simpa only [sub_sub_cancel] using hi'.comp_sub_left w
+
+/-- The planar Cauchy integrand of compactly supported `Lᵖ` data is integrable at each pole
+for every `p > 2`, including `p = ∞`. -/
+theorem _root_.HasCompactSupport.integrable_sub_inv_smul_of_memLp
+    (hc : HasCompactSupport f) {p : ℝ≥0∞} (hp : 2 < p)
+    (hf : MemLp f p volume) (z : ℂ) :
+    Integrable (fun x ↦ (z - x)⁻¹ • f x) volume := by
+  let : p.HolderConjugate (ENNReal.conjExponent p) :=
+    ENNReal.HolderConjugate.conjExponent (one_le_two.trans hp.le)
+  obtain ⟨R, hR⟩ := hc.isCompact.isBounded.subset_closedBall (0 : ℂ)
+  exact TauCeti.integrable_sub_inv_smul_of_memLp
+    (ENNReal.HolderConjugate.lt_two (q := ENNReal.conjExponent p) hp)
+    hf ((subset_tsupport f).trans hR) z
 
 /-- The pointwise Cauchy-transform bound on a fixed output disc. Its explicit kernel factor
 is finite for `q < 2`; the constant is independent of the data and of the pole in that disc. -/
@@ -177,7 +191,7 @@ theorem continuous_cauchyTransform_of_memLp [p.HolderConjugate q] (hq : q < 2)
   set fb := {x | M ≤ ‖f x‖₊}.indicator f
   have hfbm : AEStronglyMeasurable fb volume := hf.aestronglyMeasurable.indicator₀
     (nullMeasurableSet_le aemeasurable_const
-      (measurable_subtypeVal.comp_aemeasurable hf.aestronglyMeasurable.nnNorm.aemeasurable))
+      (measurable_coe_nnreal_real.comp_aemeasurable hf.aestronglyMeasurable.nnNorm.aemeasurable))
   have hfb : MemLp fb p volume :=
     hf.of_le hfbm (ae_of_all _ fun x ↦ norm_indicator_le_norm_self f x)
   have hfbs : support fb ⊆ closedBall c r := by

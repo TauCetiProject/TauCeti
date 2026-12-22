@@ -106,6 +106,8 @@ exponential of its eigenvalue.
 * `Matrix.exp_mul_exp_neg`, `Matrix.exp_neg_mul_exp`, `Matrix.exp_mul_exp_neg_mul`,
   `Matrix.exp_neg_mul_exp_mul`: the reciprocal laws for the exponential of an arbitrary matrix,
   in both orientations.
+* `Matrix.exp_mem_unitary_of_mem_skewAdjoint`: the exponential of a skew-adjoint matrix is
+  unitary.
 * `Matrix.trace_exp_neg_mul_mul_exp`, `Matrix.trace_exp_mul_mul_exp_neg`: conjugating by the two
   exponential weights preserves the trace, in both orientations.
 * `Matrix.exp_neg_smul_diagonal_mul_mul_exp_smul_diagonal_apply`: conjugating by the exponential
@@ -596,6 +598,14 @@ theorem exp_mul_exp_neg_mul (A x : Matrix m m 𝔸) :
 theorem exp_neg_mul_exp_mul (A x : Matrix m m 𝔸) :
     NormedSpace.exp (-A) * (NormedSpace.exp A * x) = x := by
   rw [← Matrix.mul_assoc, exp_neg_mul_exp, Matrix.one_mul]
+
+/-- The exponential of a skew-adjoint matrix is unitary. This is
+`NormedSpace.exp_mem_unitary_of_mem_skewAdjoint` for matrices, which need no choice of norm. -/
+theorem exp_mem_unitary_of_mem_skewAdjoint [StarRing 𝔸] [ContinuousStar 𝔸] {A : Matrix m m 𝔸}
+    (hA : A ∈ skewAdjoint (Matrix m m 𝔸)) : NormedSpace.exp A ∈ unitary (Matrix m m 𝔸) := by
+  rw [Unitary.mem_iff, star_eq_conjTranspose, ← exp_conjTranspose, ← star_eq_conjTranspose,
+    skewAdjoint.mem_iff.mp hA]
+  exact ⟨exp_neg_mul_exp A, exp_mul_exp_neg A⟩
 
 end Ring
 
