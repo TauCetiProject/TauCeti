@@ -20,10 +20,10 @@ Lusztig's form on the free algebra, and `f` for the quotient by `J`.
 * Empty `I`: `J = 0` and `f` is the coefficient ring. The remaining part of this check,
   `r(1) = 1 ⊗ 1`, holds because `r` is an algebra map.
 * For the Cartan matrix of type `B₂` with `d = (1, 2)` and `q = 2`, the Gram matrix of Lusztig's
-  form on `θ₁θ₂, θ₂θ₁` has determinant `15/16`. The other parts of this check are in
-  `TauCeti.QuantumGroups.HalfAlgebra.DegreeTwo`: `TauCeti.freePairing_gram_ι_mul_ι` gives the Gram
-  matrix in general, and `TauCeti.smul_ι_mul_ι_add_smul_mem_halfRadical_iff` its kernel, which for
-  `aᵢⱼ = 0` is the line spanned by the commutator.
+  form on `θ₁θ₂, θ₂θ₁` has determinant `15/16`. The Gram matrix in general is
+  `TauCeti.freePairing_gram_ι_mul_ι`.
+* If `i ≠ j` and `aᵢⱼ = 0`, then a combination of `θᵢθⱼ` and `θⱼθᵢ` lies in `J` if and only if it is
+  a multiple of the commutator.
 * The Serre lengths `1 - aᵢⱼ`: in `B₂` they are `3` and `2`, for the parameters `q` and `q²`; in
   `A₁^(1)` both are `3`; for `aᵢⱼ = -4` the length is `5`. For `q` nonzero and not a root of unity,
   the Serre elements of these lengths lie in `J` without a finite-type assumption.
@@ -66,45 +66,53 @@ theorem det_gram_datumB₂ :
   rw [freePairing_gram_ι_mul_ι _ (by decide : (0 : Fin 2) ≠ 1), Matrix.det_fin_two_of]
   norm_num [cartanBraiding_apply]
 
+/-- If `i ≠ j` and `aᵢⱼ = 0`, then `a θᵢθⱼ + b θⱼθᵢ` lies in the radical of Lusztig's form if and
+only if `a + b = 0`, that is, if it is a multiple of the commutator. This holds for every `q`. -/
+example {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq I]
+    (D : CartanDatum I X Y) (q : K) {i j : I} (hij : i ≠ j) (h : D.cartan i j = 0) (a b : K) :
+    a • (ι K i * ι K j) + b • (ι K j * ι K i) ∈ halfRadical (cartanBraiding D q) ↔ a + b = 0 := by
+  rw [smul_ι_mul_ι_add_smul_mem_halfRadical_iff (cartanBraiding_symm D q) hij]
+  simp [cartanBraiding_apply, h]
+
 /-! ### Serre lengths -/
 
 section Serre
 
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 
-/-- If `aᵢⱼ = -n` then the Serre length is `n + 1`. -/
-theorem serreLength_of_cartan_eq_neg (D : CartanDatum I X Y) {i j : I} {n : ℕ}
-    (h : D.cartan i j = -n) : D.serreLength i j = n + 1 := by
-  rw [D.serreLength_def, h]
-  omega
-
-/-- For `i ≠ j`, `aᵢⱼ = -n` and `q` nonzero and not a root of unity, the element
-`∑_(r ≤ n + 1) (-1)^r θᵢ^(r) θⱼ θᵢ^(n + 1 - r)`, with divided powers for `qᵢ = q^(dᵢ)`, lies in the
-radical of Lusztig's form. There is no finite-type assumption. -/
+/-- If `aᵢⱼ = -n` for a natural number `n`, and `q` is nonzero and not a root of unity, then the
+element `∑_(r ≤ n + 1) (-1)^r θᵢ^(r) θⱼ θᵢ^(n + 1 - r)`, with divided powers for `qᵢ = q^(dᵢ)`, lies
+in the radical of Lusztig's form. There is no finite-type assumption. -/
 theorem sum_mem_halfRadical_of_cartan_eq_neg [DecidableEq I] (D : CartanDatum I X Y) {q : K}
-    (hq : IsGenericQuantumParameter q) {i j : I} (hij : i ≠ j) {n : ℕ} (h : D.cartan i j = -n) :
+    (hq : IsGenericQuantumParameter q) {i j : I} {n : ℕ} (h : D.cartan i j = -n) :
     ∑ r ∈ range (n + 2), (-1 : K) ^ r •
         (quantumDividedPower (q ^ D.symmetrizer i) (ι K i) r * ι K j *
           quantumDividedPower (q ^ D.symmetrizer i) (ι K i) (n + 1 - r)) ∈
       halfRadical (cartanBraiding D q) := by
+  have hij : i ≠ j := by
+    rintro rfl
+    rw [D.cartan_apply_self] at h
+    omega
+  have hlen : D.serreLength i j = n + 1 := by
+    rw [D.serreLength_def, h]
+    omega
   have hmem := serreSum_mem_halfRadical D q hij
     (quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i)) _)
-  rwa [QuantizedEnvelopingAlgebra.serreSum_def, serreLength_of_cartan_eq_neg D h] at hmem
+  rwa [QuantizedEnvelopingAlgebra.serreSum_def, hlen] at hmem
 
 /-- In type `B₂` the Serre lengths are `3` and `2`, and the parameters `qᵢ` are `q` and `q²`. -/
 example (q : K) : datumB₂.serreLength 0 1 = 3 ∧ q ^ datumB₂.symmetrizer 0 = q ∧
     datumB₂.serreLength 1 0 = 2 ∧ q ^ datumB₂.symmetrizer 1 = q ^ 2 :=
-  ⟨serreLength_of_cartan_eq_neg _ (n := 2) (by simp), by simp,
-    serreLength_of_cartan_eq_neg _ (n := 1) (by simp), by simp⟩
+  ⟨by simp [CartanDatum.serreLength_def], by simp, by simp [CartanDatum.serreLength_def], by simp⟩
 
 /-- For `aᵢⱼ = -4` the Serre element of length `5` lies in the radical of Lusztig's form. -/
 example [DecidableEq I] (D : CartanDatum I X Y) {q : K} (hq : IsGenericQuantumParameter q)
-    {i j : I} (hij : i ≠ j) (h : D.cartan i j = -4) :
+    {i j : I} (h : D.cartan i j = -4) :
     ∑ r ∈ range 6, (-1 : K) ^ r •
         (quantumDividedPower (q ^ D.symmetrizer i) (ι K i) r * ι K j *
           quantumDividedPower (q ^ D.symmetrizer i) (ι K i) (5 - r)) ∈
       halfRadical (cartanBraiding D q) :=
-  sum_mem_halfRadical_of_cartan_eq_neg D hq hij (n := 4) h
+  sum_mem_halfRadical_of_cartan_eq_neg D hq (n := 4) h
 
 end Serre
 
@@ -142,7 +150,6 @@ noncomputable def datumAffineA₁ : CartanDatum (Fin 2) (Dual ℤ (Fin 3 → ℤ
 
 /-- In type `A₁^(1)` both Serre lengths are `3`. -/
 example : datumAffineA₁.serreLength 0 1 = 3 ∧ datumAffineA₁.serreLength 1 0 = 3 :=
-  ⟨serreLength_of_cartan_eq_neg _ (n := 2) (by simp),
-    serreLength_of_cartan_eq_neg _ (n := 2) (by simp)⟩
+  ⟨by simp [CartanDatum.serreLength_def], by simp [CartanDatum.serreLength_def]⟩
 
 end TauCeti.HalfAlgebraChecks
