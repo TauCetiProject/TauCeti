@@ -60,8 +60,8 @@ to show that a representation vanishes when its coefficients are orthogonal to t
   operators that are skew for `B`.
 * `TauCeti.DiscreteSeries.IsDerivedAction.form_apply_eq`: for a hermitian involution `J`, the
   adjoint of `ρ Z` for `B` is `ρ (J * Zᴴ * J)`.
-* `TauCeti.DiscreteSeries.IsDerivedAction.ker_le_comap`: the kernel of `ι` is stable under `ρ`,
-  so that `ρ` descends to the range of `ι` as `LieHom.onRange`.
+* `TauCeti.DiscreteSeries.IsDerivedAction.ker_le_comap`: for a hermitian involution `J`, the
+  kernel of `ι` is stable under `ρ`, so that `ρ` descends to the range of `ι` as `LieHom.onRange`.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.ker_eq_bot_of_inner_eq`: a linear map `j : X → H` that
   carries `B` to an inner product is injective.
 * `TauCeti.DiscreteSeries.IsUnitaryRep.exists_innerProductSpace`: `B` is the inner product of an
@@ -280,12 +280,13 @@ theorem IsDerivedAction.form_apply_eq (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : I
   ring
 
 /-- Let `ρ` be the derivative along `ι` of a unitary representation `π` of `U(J)` with invariant
-form `B`, for a hermitian involution `J`. Then the kernel of `ι` is stable under every `ρ Y`: if
-`ι w = 0`, then `B (ι (ρ Y w)) (ι (ρ Y w)) = B (ι w) (ι (ρ (J * Yᴴ * J) (ρ Y w))) = 0`, and `B` is
-positive definite. -/
+form `B`, for a hermitian involution `J`. Then the kernel of `ι` is stable under every `ρ Y`, so
+that `ρ` descends to the range of `ι`. -/
 theorem IsDerivedAction.ker_le_comap (hJ : Jᴴ = J) (hJJ : J * J = 1) (hπ : IsUnitaryRep A π B)
     (hd : IsDerivedAction π ι ρ) (Y : Matrix n n ℂ) :
     LinearMap.ker ι ≤ (LinearMap.ker ι).comap (ρ Y) := by
+  -- If `ι w = 0`, then `B (ι (ρ Y w)) (ι (ρ Y w)) = B (ι w) (ι (ρ (J * Yᴴ * J) (ρ Y w))) = 0`,
+  -- and `B` is positive definite.
   intro w hw
   rw [LinearMap.mem_ker] at hw
   rw [Submodule.mem_comap, LinearMap.mem_ker]
