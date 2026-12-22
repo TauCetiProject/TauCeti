@@ -72,7 +72,8 @@ theorem exists_schwartzMap_eq_eval_mul_cexp (hM : M.PosDef) (P : MvPolynomial ι
   obtain ⟨A, hA⟩ : ∃ A : EuclideanSpace ℝ ι ≃L[ℝ] EuclideanSpace ℝ ι,
       ∀ x, A x = toEuclideanCLM (𝕜 := ℝ) B x :=
     ⟨ContinuousLinearEquiv.unitsEquiv ℝ _
-      (Units.map (toEuclideanCLM (n := ι) (𝕜 := ℝ)).toMonoidHom hB.unit), fun _ ↦ rfl⟩
+      (Units.map (toEuclideanCLM (n := ι) (𝕜 := ℝ)).toMonoidHom hB.unit), fun _ ↦ by
+        simp [ContinuousLinearEquiv.unitsEquiv_apply]⟩
   have hP : (fun x : EuclideanSpace ℝ ι ↦ eval (fun i ↦ (x i : ℂ)) P).HasTemperateGrowth := by
     simpa using Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr (𝕜 := ℂ)
       (EuclideanSpace.basisFun ι ℝ).toBasis P
@@ -80,9 +81,8 @@ theorem exists_schwartzMap_eq_eval_mul_cexp (hM : M.PosDef) (P : MvPolynomial ι
     (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ A
       (SchwartzMap.gaussian (b := 1 / 2) (by norm_num))), fun x ↦ ?_⟩
   have hnorm : ‖A x‖ ^ 2 = x.ofLp ⬝ᵥ ((star B * B) *ᵥ x.ofLp) := by
-    rw [hA, ← real_inner_self_eq_norm_sq, inner_toEuclideanCLM, ofLp_toEuclideanCLM,
-      ← mulVec_mulVec, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
-      dotProduct_mulVec x.ofLp, vecMul_transpose]
+    rw [hA, ← real_inner_self_eq_norm_sq, inner_toEuclideanCLM]
+    simp [star_eq_conjTranspose, dotProduct_mulVec, vecMul_transpose, ← vecMul_vecMul]
   rw [SchwartzMap.smulLeftCLM_apply_apply hP, smul_eq_mul,
     SchwartzMap.compCLMOfContinuousLinearEquiv_apply, Function.comp_apply,
     SchwartzMap.gaussian_apply, ← hnorm]
@@ -164,10 +164,9 @@ theorem isBigO_tsum_indicator_eval_mul_cexp_sub_integral {H : Matrix ι ι ℝ} 
   replace hε : 0 < ε := hε
   -- In terms of `h = m √ε`, the radius `ε ^ (-a)` is `m ^ (2a) h ^ (-2a)`.
   have hradius : m ^ (2 * a) * (m * √ε) ^ (-(2 * a)) = ε ^ (-a) := by
-    rw [Real.mul_rpow hm.le (Real.sqrt_nonneg ε), ← mul_assoc, ← Real.rpow_add hm,
-      add_neg_cancel, Real.rpow_zero, one_mul, Real.sqrt_eq_rpow, ← Real.rpow_mul hε.le]
-    congr 1
-    ring
+    rw [Real.mul_rpow hm.le (Real.sqrt_nonneg ε), Real.sqrt_eq_rpow, ← Real.rpow_mul hε.le,
+      Real.rpow_neg hm.le]
+    field_simp
   have hpow : C * (m * √ε) ^ (2 * K) = C * m ^ (2 * K) * ‖ε ^ K‖ := by
     rw [Real.norm_of_nonneg (by positivity), mul_pow, pow_mul √ε, Real.sq_sqrt hε.le, mul_assoc]
   rw [← hpow]

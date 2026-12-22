@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Algebra.Module.ZLattice.Dual
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
+import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 
 /-!
 # Summing Schwartz functions over a lattice
@@ -50,6 +51,12 @@ the plain form for a complete codomain, so that each side can be manipulated on 
   (absolutely) summable over the dual `L^∨` of a full lattice `L`.
 * `ZLattice.summable_norm_poisson_right`, `ZLattice.summable_poisson_right`: the same for a
   complex-valued Schwartz function, with the summand `𝓕 f m * exp (2πi ⟪v, m⟫)`.
+* `SchwartzMap.summable_norm_apply_add_smul`: the samples on a translate `v + h L` of a scaled
+  lattice are absolutely summable; by `SchwartzMap.exists_tsum_norm_apply_add_smul_le` the sums are
+  bounded, uniformly in `v` and in `h ≥ δ > 0`.
+* `SchwartzMap.exists_tsum_indicator_compl_smul_le`: the absolute sum over the points of `v + h L`
+  outside a window that contains the ball of radius `ρ h ^ (-a)` is at most `C h ^ K`, for every
+  `K`.
 -/
 
 public section
@@ -164,6 +171,82 @@ theorem summable_poisson_right (f : 𝓢(E, ℂ)) (v : E) :
 end Right
 
 end ZLattice
+
+namespace SchwartzMap
+
+section ScaledLattice
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The samples of a Schwartz function on a translate `v + h L` of a scaled discrete subgroup,
+`h ≠ 0`, are absolutely summable. -/
+theorem summable_norm_apply_add_smul (f : 𝓢(E, F)) (L : Submodule ℤ E) [DiscreteTopology L]
+    {h : ℝ} (hh : h ≠ 0) (v : E) : Summable fun ℓ : L ↦ ‖f (v + h • (ℓ : E))‖ := by
+  simpa [smul_add, smul_inv_smul₀ hh] using
+    ZLattice.summable_norm_poisson_left L (f.dilate hh) (h⁻¹ • v)
+
+/-- The absolute sums of a Schwartz function over the translates `v + h L` of a scaled discrete
+subgroup are bounded, uniformly in `v` and in `h ≥ δ`, for every `δ > 0`. -/
+theorem exists_tsum_norm_apply_add_smul_le (f : 𝓢(E, F)) (L : Submodule ℤ E) [DiscreteTopology L]
+    {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C, ∀ h : ℝ, δ ≤ h → ∀ v : E, ∑' ℓ : L, ‖f (v + h • (ℓ : E))‖ ≤ C := by
+  set k := finrank ℤ L + 1
+  obtain ⟨C₁, hC₁⟩ := ZLattice.exists_tsum_add_smul_le L (k := k) (by omega)
+  obtain ⟨C₂, hC₂₀, hC₂⟩ := f.exists_norm_le_mul_one_add_norm_pow_inv (E' := E) k
+  refine ⟨C₁ * (C₂ * (min 1 δ ^ k)⁻¹), fun h hh v ↦
+    hC₁ h (hδ.trans_le hh) v (‖f ·‖) _ (fun _ ↦ norm_nonneg _) fun x ↦ ?_⟩
+  calc ‖f x‖ ≤ C₂ * 1 * ((1 + ‖x‖) ^ k)⁻¹ := by simpa using hC₂ 1 x x (by simp)
+    _ ≤ C₂ * ((min 1 δ ^ k)⁻¹ * min 1 h ^ k) * ((1 + ‖x‖) ^ k)⁻¹ := by
+      gcongr
+      rw [one_le_inv_mul₀ (by positivity)]
+      gcongr
+    _ = _ := by ring
+
+/-- **Lattice points outside a growing window contribute negligibly.** Fix `ρ, a > 0` and a
+discrete subgroup `L`. The absolute sum of a Schwartz function over the points of `v + h L` outside
+a window `W` that contains the closed ball of radius `ρ h ^ (-a)` about the origin is at most
+`C h ^ K`, with `C` independent of `h > 0`, `v` and `W`. -/
+theorem exists_tsum_indicator_compl_smul_le (f : 𝓢(E, F)) (L : Submodule ℤ E) [DiscreteTopology L]
+    {ρ a : ℝ} (hρ : 0 < ρ) (ha : 0 < a) (K : ℕ) :
+    ∃ C, ∀ h : ℝ, 0 < h → ∀ v : E, ∀ W : Set E, Metric.closedBall 0 (ρ * h ^ (-a)) ⊆ W →
+      ∑' ℓ : L, Wᶜ.indicator (fun x ↦ ‖f x‖) (v + h • (ℓ : E)) ≤ C * h ^ K := by
+  set k := finrank ℤ L + 1
+  obtain ⟨C₁, hC₁⟩ := ZLattice.exists_tsum_add_smul_le L (k := k) (by omega)
+  obtain ⟨N, hN⟩ := exists_nat_ge ((K + k : ℕ) / a)
+  rw [div_le_iff₀ ha] at hN
+  obtain ⟨C₂, hC₂₀, hC₂⟩ := f.exists_norm_le_mul_one_add_norm_pow_inv (E' := E) (N + k)
+  refine ⟨C₁ * (C₂ * (1 + (ρ ^ N)⁻¹)), fun h hh v W hW ↦ ?_⟩
+  rw [mul_assoc]
+  refine (hC₁ h hh v _ _ (Set.indicator_nonneg fun _ _ ↦ norm_nonneg _)
+    fun x ↦ Set.indicator_apply_le' (fun hx ↦ ?_) fun _ ↦ by positivity)
+  -- Outside the window, `N` of the powers of `1 + ‖x‖` give the factor `h ^ K (min 1 h) ^ k`.
+  have hNle : ((1 + ‖x‖) ^ N)⁻¹ ≤ (1 + (ρ ^ N)⁻¹) * (h ^ K * min 1 h ^ k) := by
+    rcases le_total 1 h with h₁ | h₁
+    · rw [min_eq_left h₁, one_pow, mul_one]
+      calc ((1 + ‖x‖) ^ N)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ (by simp))
+        _ ≤ (1 + (ρ ^ N)⁻¹) * h ^ K := one_le_mul_of_one_le_of_one_le
+          (le_add_of_nonneg_right (by positivity)) (one_le_pow₀ h₁)
+    have hx' : ρ * h ^ (-a) < ‖x‖ := by simpa using fun hx' ↦ hx (hW hx')
+    have hrpow : (h ^ (K + k))⁻¹ ≤ (h ^ (-a)) ^ N := by
+      rw [← Real.rpow_mul_natCast hh.le, ← Real.rpow_natCast, ← Real.rpow_neg hh.le]
+      exact Real.rpow_le_rpow_of_exponent_ge hh h₁ (by linarith)
+    calc ((1 + ‖x‖) ^ N)⁻¹ ≤ (ρ ^ N * (h ^ (K + k))⁻¹)⁻¹ := by
+          refine inv_anti₀ (by positivity) ?_
+          calc ρ ^ N * (h ^ (K + k))⁻¹ ≤ (ρ * h ^ (-a)) ^ N := by rw [mul_pow]; gcongr
+            _ ≤ (1 + ‖x‖) ^ N := by gcongr; linarith
+      _ = (ρ ^ N)⁻¹ * (h ^ K * min 1 h ^ k) := by
+          rw [min_eq_right h₁, mul_inv, inv_inv, pow_add]
+      _ ≤ _ := by gcongr; linarith
+  calc ‖f x‖ ≤ C₂ * 1 ^ (N + k) * ((1 + ‖x‖) ^ (N + k))⁻¹ := hC₂ 1 x x (by simp)
+    _ = C₂ * ((1 + ‖x‖) ^ N)⁻¹ * ((1 + ‖x‖) ^ k)⁻¹ := by
+      rw [one_pow, mul_one, pow_add, mul_inv, mul_assoc]
+    _ ≤ C₂ * ((1 + (ρ ^ N)⁻¹) * (h ^ K * min 1 h ^ k)) * ((1 + ‖x‖) ^ k)⁻¹ := by gcongr
+    _ = _ := by ring
+
+end ScaledLattice
+
+end SchwartzMap
 
 section
 
