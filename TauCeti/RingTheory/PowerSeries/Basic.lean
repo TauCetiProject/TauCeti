@@ -55,6 +55,8 @@ coefficients `map f` acts on the constant coefficient.
   `f₀ * gₙ₊₁ + Σ_{j ≤ n} fₙ₊₁₋ⱼ * gⱼ`.
 * `PowerSeries.coeff_mul_eq_coeff_zero_mul_add_lowerConvolution`: every product coefficient is
   its constant first-factor term plus the strictly lower convolution, over any semiring.
+* `PowerSeries.coeff_mul_of_constantCoeff_eq_zero_right`: if `g` has zero constant term, the
+  degree-`n` coefficient of `f * g` uses only coefficients of `f` below degree `n`.
 * `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
 * `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
   multiplication by constants.
@@ -313,6 +315,14 @@ theorem coeff_mul_eq_coeff_zero_mul_add_lowerConvolution (a f : R⟦X⟧) (n : �
   | succ n => simpa only [lowerConvolution_eq_sum] using coeff_succ_mul_eq_add_sum a f n
 
 end LowerConvolution
+
+/-- If the right factor has zero constant term, the term with `k = n` drops out of the
+Cauchy product. -/
+theorem coeff_mul_of_constantCoeff_eq_zero_right (f : R⟦X⟧) {g : R⟦X⟧}
+    (hg : constantCoeff g = 0) (n : ℕ) :
+    coeff n (f * g) = ∑ k ∈ Finset.range n, coeff k f * coeff (n - k) g := by
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ]
+  simp [hg]
 
 /-- The coefficients of a product `f * mk g` with `g 0 = 0`, indexed by the exponent `j` of the
 factor `mk g`: the term `j = 0` of the convolution vanishes. -/

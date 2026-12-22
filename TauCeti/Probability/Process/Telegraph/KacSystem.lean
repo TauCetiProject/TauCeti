@@ -43,6 +43,8 @@ the motion of the line itself.
   expectation `E g(y + X^c_s)` is jointly continuous in `(s, y)`.
 * `TauCeti.Probability.hasDerivAt_integral_comp_add_telegraphPosition`: for a continuously
   differentiable `f`, `∂_y E f(y + X^c_s) = E f′(y + X^c_s)`.
+* `TauCeti.Probability.hasDerivAt_deriv_integral_comp_add_telegraphPosition`: for a twice
+  continuously differentiable `f`, `∂²_y E f(y + X^c_s) = E f''(y + X^c_s)`.
 * `TauCeti.Probability.hasDerivWithinAt_integral_comp_telegraphPosition`: Kac's first-order
   system.
 
@@ -130,6 +132,15 @@ theorem hasDerivAt_integral_comp_add_telegraphPosition [IsFiniteMeasure P]
     exact hM _ _ ω (by linarith [abs_sub_abs_le_abs_sub z y, abs_nonneg s])
       (by linarith [abs_nonneg y])
   · exact ((hf.differentiable one_ne_zero).differentiableAt.hasDerivAt).comp_add_const _ _
+
+/-- For a finite measure, measurable holding times and a twice continuously differentiable `f`,
+the second derivative of `E f(y + X^c_s)` in the starting point `y` is `E f''(y + X^c_s)`. -/
+theorem hasDerivAt_deriv_integral_comp_add_telegraphPosition [IsFiniteMeasure P]
+    (hT : ∀ n, Measurable (T n)) {f : ℝ → ℝ} (hf : ContDiff ℝ 2 f) (c s y : ℝ) :
+    HasDerivAt (deriv fun z ↦ ∫ ω, f (z + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P)
+      (∫ ω, deriv (deriv f) (y + telegraphPosition c (fun _ ↦ 1) T s ω) ∂P) y := by
+  rw [deriv_eq (hasDerivAt_integral_comp_add_telegraphPosition (P := P) hT hf.of_succ c s)]
+  exact hasDerivAt_integral_comp_add_telegraphPosition hT hf.deriv' c s y
 
 /-- **Kac's equation along the characteristics.** For independent exponential holding times of
 rate `a` and a continuous `f`, along the line `y = x - c (s - t)` the function
