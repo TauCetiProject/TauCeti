@@ -327,7 +327,6 @@ instance Functor.isMonoidal_toKaroubiCompFunctorExtensionIso_hom (F : C ⥤ D) [
     (functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F
   have : NatTrans.IsMonoidal i.hom :=
     isMonoidal_functorExtension₂CompWhiskeringLeftToKaroubiIso_hom_app F
-  have := NatTrans.IsMonoidal.compInverseIso_hom i
   rw [toKaroubiCompFunctorExtensionIso_eq]
   exact inferInstanceAs (NatTrans.IsMonoidal ((Functor.associator (toKaroubi C)
     ((functorExtension₂ C D).obj F) (toKaroubiEquivalence D).inverse).inv ≫
