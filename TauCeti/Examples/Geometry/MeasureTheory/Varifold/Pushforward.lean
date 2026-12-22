@@ -50,7 +50,7 @@ theorem pushforward_projection_eq_zero (μ : Measure W) (P : grassmannian ℝ E 
   have hP : IsIdempotentElem (P : E →L[ℝ] E) :=
     (grassmannian.isStarProjection P.property).isIdempotentElem
   have hm : Measurable fun x : W ↦ (x, P) := measurable_id.prodMk measurable_const
-  refine pushforward_eq_zero_of_not_injOn L.contDiff.contDiffOn (fun _ _ ↦ Opens.mem_top _) ?_
+  refine pushforward_eq_zero_of_not_injOn ?_
   have hL : ¬ InjOn L ((P : E →L[ℝ] E).range : Set E) := by
     obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
       (p := (P : E →L[ℝ] E).range) fun h ↦ by
@@ -59,7 +59,8 @@ theorem pushforward_projection_eq_zero (μ : Measure W) (P : grassmannian ℝ E 
         exact zero_ne_one h1
     obtain ⟨v, rfl⟩ := hw
     refine fun h ↦ hw0 (h ⟨v, rfl⟩ (Submodule.zero_mem _) ?_)
-    have h2 : (P : E →L[ℝ] E) ((P : E →L[ℝ] E) v) = (P : E →L[ℝ] E) v := DFunLike.congr_fun hP v
+    have h2 : (P : E →L[ℝ] E) ((P : E →L[ℝ] E) v) = (P : E →L[ℝ] E) v := by
+      rw [← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.mul_def, hP.eq]
     simp [L, h2]
   have hd (y : E) : fderiv ℝ L y = L := L.fderiv
   have hae : ∀ᵐ p ∂μ.map (fun x : W ↦ (x, P)), p.2 = P :=
@@ -120,7 +121,7 @@ theorem weight_pushforward_sq_univ :
   simp
 
 /-- The only point of `G(ℝ, 0)`. -/
-def point : grassmannian ℝ ℝ 0 := ⟨0, by rw [grassmannian_zero]; rfl⟩
+def point : grassmannian ℝ ℝ 0 := ⟨0, by rw [grassmannian_zero, mem_singleton_iff]⟩
 
 /-- The integers as a `0`-varifold on the line. -/
 def integerVarifold : Measure ((⊤ : Opens ℝ) × grassmannian ℝ ℝ 0) :=

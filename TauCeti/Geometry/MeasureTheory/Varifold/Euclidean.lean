@@ -51,6 +51,8 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
   set.
+* `Euclidean.isEmbedding_prodMap_subtypeVal`, `Euclidean.measurableEmbedding_prodMap_subtypeVal`:
+  the inclusion of `W × G(E, k)` in `E × (E →L[ℝ] E)` is a topological and a measurable embedding.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`, in
   particular on the open balls whose closure lies in `W` (`Euclidean.weight_ball_ne_top`).
   Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
@@ -207,8 +209,7 @@ theorem isCompact_setOf_coe_fst_mem [FiniteDimensional ℝ E] {K : Set E} (hK : 
   have h : IsCompact ((↑) ⁻¹' K : Set W) := by
     rwa [Subtype.isCompact_iff, image_preimage_eq_inter_range, Subtype.range_coe,
       inter_eq_left.mpr hKW]
-  have h' := h.prod (isCompact_univ (X := grassmannian ℝ E k))
-  rwa [prod_univ] at h'
+  exact isProperMap_fst_of_compactSpace.isCompact_preimage h
 
 variable [BorelSpace E]
 
@@ -268,6 +269,18 @@ theorem measurableEmbedding_prodMap_id_subtypeVal [FiniteDimensional ℝ E] :
     MeasurableEmbedding (Prod.map id Subtype.val : W × grassmannian ℝ E k → W × (E →L[ℝ] E)) :=
   MeasurableEmbedding.id.prodMap
     (.subtypeVal Euclidean.isCompact_grassmannian.isClosed.measurableSet)
+
+omit [MeasurableSpace E] [BorelSpace E] in
+/-- The inclusion of `W × G(E, k)` in `E × (E →L[ℝ] E)` is a topological embedding. -/
+theorem isEmbedding_prodMap_subtypeVal :
+    Topology.IsEmbedding fun q : W × grassmannian ℝ E k ↦ ((q.1 : E), (q.2 : E →L[ℝ] E)) :=
+  Topology.IsEmbedding.subtypeVal.prodMap .subtypeVal
+
+/-- The inclusion of `W × G(E, k)` in `E × (E →L[ℝ] E)` is a measurable embedding. -/
+theorem measurableEmbedding_prodMap_subtypeVal [FiniteDimensional ℝ E] :
+    MeasurableEmbedding fun q : W × grassmannian ℝ E k ↦ ((q.1 : E), (q.2 : E →L[ℝ] E)) :=
+  (MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).prodMap
+    (.subtypeVal isClosed_grassmannian.measurableSet)
 
 /-- For open `W' ⊆ W`, the inclusion `W' × G(E, k) → W × G(E, k)` is a measurable embedding. -/
 theorem measurableEmbedding_inclusion_prodMap (h : W' ≤ W) :

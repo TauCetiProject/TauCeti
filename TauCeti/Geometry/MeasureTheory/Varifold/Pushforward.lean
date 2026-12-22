@@ -33,6 +33,9 @@ for every pair, and a point of `W' × G(F, k)` where the Jacobian does not vanis
 
 ## Main declarations
 
+* `Euclidean.pairImage`: the image of a pair. It depends continuously on the pair on the open set
+  where the Jacobian does not vanish (`Euclidean.continuousOn_pairImage`,
+  `Euclidean.isOpen_setOf_jacobian_fderiv_ne_zero`).
 * `Euclidean.pushforward`: the push-forward `f_# V`.
 * `Euclidean.lintegral_pushforward`, `Euclidean.integral_pushforward`: integrals against `f_# V`
   of functions of a position and a projection; `Euclidean.lintegral_pushforward_extend`,
@@ -117,7 +120,7 @@ private theorem coePair_snd (q : W' × grassmannian ℝ F k) : (coePair q).2 = q
 
 private theorem isEmbedding_coePair : IsEmbedding (coePair (W' := W') (k := k)) := by
   rw [coePair_eq]
-  exact IsEmbedding.subtypeVal.prodMap .subtypeVal
+  exact isEmbedding_prodMap_subtypeVal
 
 omit [FiniteDimensional ℝ F] in
 private theorem continuous_comp_coe_fst (hf : ContDiffOn ℝ 1 f W) :
@@ -134,6 +137,12 @@ private theorem continuous_fderiv_prodMk (hf : ContDiffOn ℝ 1 f W) :
 theorem continuous_jacobian_fderiv (hf : ContDiffOn ℝ 1 f W) :
     Continuous fun p : W × grassmannian ℝ E k ↦ grassmannian.jacobian (fderiv ℝ f p.1) p.2 :=
   grassmannian.continuous_jacobian.comp (continuous_fderiv_prodMk hf)
+
+/-- For a `C¹` map `f` on `W`, the pairs `(x, S)` with `J_S f(x) ≠ 0`, for which `df_x(S)` is a
+`k`-plane, form an open set. -/
+theorem isOpen_setOf_jacobian_fderiv_ne_zero (hf : ContDiffOn ℝ 1 f W) :
+    IsOpen {p : W × grassmannian ℝ E k | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0} :=
+  isOpen_ne_fun (continuous_jacobian_fderiv hf) continuous_const
 
 /-- Where the Jacobian does not vanish, the image plane `df_x(range P)` as a point of `G(F, k)`. -/
 private def imagePlaneFDeriv (f : E → F)
@@ -159,7 +168,9 @@ private theorem coePair_mk_imagePlaneFDeriv (hW : MapsTo f W W')
       W' × grassmannian ℝ F k) = pairImage f p.val := by
   rw [coePair_eq, pairImage_def, ← coe_imagePlaneFDeriv]
 
-private theorem continuousOn_pairImage (hf : ContDiffOn ℝ 1 f W) :
+/-- For a `C¹` map `f` on `W`, the image `(f x, P_{df_x(range P)})` of a pair `(x, P)` depends
+continuously on the pair where the Jacobian of `f` along `P` does not vanish. -/
+theorem continuousOn_pairImage (hf : ContDiffOn ℝ 1 f W) :
     ContinuousOn (pairImage (W := W) (k := k) f)
       {p | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0} := by
   refine continuousOn_iff_continuous_domRestrict.2 <|
@@ -201,7 +212,7 @@ private theorem continuous_jacobian_mul_extend (hf : ContDiffOn ℝ 1 f W) (hW :
       grassmannian.jacobian (fderiv ℝ f p.1) p.2 * extend coePair φ 0 (pairImage f p) := by
   have hJ := continuous_jacobian_fderiv (k := k) hf
   let U : Set (W × grassmannian ℝ E k) := {p | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0}
-  have hU : IsOpen U := isOpen_ne_fun hJ continuous_const
+  have hU : IsOpen U := isOpen_setOf_jacobian_fderiv_ne_zero hf
   refine continuous_iff_continuousAt.2 fun p ↦ ?_
   by_cases hp : grassmannian.jacobian (fderiv ℝ f p.1) p.2 = 0
   · -- Near a zero of the Jacobian the product is small because `φ` is bounded.
@@ -271,12 +282,6 @@ theorem pushforward_congr {f₁ f₂ : E → F} (h : EqOn f₁ f₂ W) :
     funext fun p ↦ by rw [pairImage_def, pairImage_def, hd, h p.1.property]
   simp_rw [pushforward_def, hd, hp]
 
-/-- The inclusion of `W' × G(F, k)` in `F × (F →L[ℝ] F)` is a measurable embedding. -/
-theorem measurableEmbedding_prodMap_subtypeVal :
-    MeasurableEmbedding fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) :=
-  (MeasurableEmbedding.subtypeVal W'.isOpen.measurableSet).prodMap
-    (.subtypeVal isClosed_grassmannian.measurableSet)
-
 private theorem measurableEmbedding_coePair :
     MeasurableEmbedding (coePair (W' := W') (k := k)) := by
   rw [coePair_eq]
@@ -292,13 +297,12 @@ private theorem ae_jacobian_ne_zero (hf : ContDiffOn ℝ 1 f W) :
 private theorem aemeasurable_pairImage (hf : ContDiffOn ℝ 1 f W) :
     AEMeasurable (pairImage f)
       (V.withDensity fun p ↦ ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2)) := by
-  have hU : IsOpen {p : W × grassmannian ℝ E k | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0} :=
-    isOpen_ne_fun (continuous_jacobian_fderiv hf) continuous_const
   have h := Measure.restrict_eq_self_of_ae_mem
     (s := {p : W × grassmannian ℝ E k | grassmannian.jacobian (fderiv ℝ f p.1) p.2 ≠ 0})
     (ae_jacobian_ne_zero (V := V) hf)
   rw [← h]
-  exact (continuousOn_pairImage hf).aemeasurable hU.measurableSet
+  exact (continuousOn_pairImage hf).aemeasurable
+    (isOpen_setOf_jacobian_fderiv_ne_zero hf).measurableSet
 
 private theorem map_coePair_pushforward (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W') :
     (pushforward f W' V).map coePair =
@@ -444,15 +448,17 @@ theorem weight_pushforward_apply (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W'
 
 /-! ### Vanishing -/
 
+omit [BorelSpace E] [BorelSpace F] in
 /-- If `df_x` is not injective on `S` for almost every pair `(x, S)`, then `f_# V = 0`. -/
-theorem pushforward_eq_zero_of_not_injOn (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
+theorem pushforward_eq_zero_of_not_injOn
     (h : ∀ᵐ p ∂V, ¬ InjOn (fderiv ℝ f p.1) ((p.2 : E →L[ℝ] E).range : Set E)) :
     pushforward f W' V = 0 := by
-  rw [← Measure.measure_univ_eq_zero, ← weight_univ,
-    weight_pushforward_apply hf hW MeasurableSet.univ]
-  refine (setLIntegral_congr_fun_ae MeasurableSet.univ ?_).trans lintegral_zero
-  filter_upwards [h] with p hp _
-  rw [not_not.1 (mt grassmannian.jacobian_ne_zero_iff.1 hp), ENNReal.ofReal_zero]
+  have h0 : (fun p : W × grassmannian ℝ E k ↦
+      ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2)) =ᵐ[V] 0 := by
+    filter_upwards [h] with p hp
+    rw [grassmannian.jacobian_eq_zero_iff.2 hp, ENNReal.ofReal_zero, Pi.zero_apply]
+  rw [pushforward_def, withDensity_congr_ae h0, withDensity_zero, Measure.map_zero,
+    Measure.comap_zero]
 
 omit [BorelSpace E] [BorelSpace F] in
 /-- A space of dimension less than `k` carries no nonzero `k`-varifold, so every push-forward into

@@ -22,7 +22,8 @@ restriction of `L` to `S`. It vanishes exactly when `L` is not injective on `S`,
 ## Main declarations
 
 * `Euclidean.grassmannian.jacobian`: the Jacobian `J_S L`.
-* `Euclidean.grassmannian.jacobian_ne_zero_iff`: `J_S L ≠ 0` exactly when `L` is injective on `S`.
+* `Euclidean.grassmannian.jacobian_ne_zero_iff`, `Euclidean.grassmannian.jacobian_eq_zero_iff`:
+  `J_S L ≠ 0` exactly when `L` is injective on `S`.
 * `Euclidean.grassmannian.jacobian_comp`: the chain rule.
 * `Euclidean.grassmannian.jacobian_le_norm_pow`: `J_S L ≤ ‖L‖ ^ k`.
 
@@ -72,6 +73,12 @@ theorem jacobian_ne_zero_iff {L : E →L[ℝ] F} {P : grassmannian ℝ E k} :
     ContinuousLinearMap.coe_coe]
 
 omit [FiniteDimensional ℝ F] in
+/-- The Jacobian along a plane vanishes exactly when the map is not injective on the plane. -/
+theorem jacobian_eq_zero_iff {L : E →L[ℝ] F} {P : grassmannian ℝ E k} :
+    jacobian L P = 0 ↔ ¬ InjOn L ((P : E →L[ℝ] E).range : Set E) := by
+  rw [← jacobian_ne_zero_iff, not_not]
+
+omit [FiniteDimensional ℝ F] in
 /-- An injective linear map has positive Jacobian along every plane. -/
 theorem jacobian_pos {L : E →L[ℝ] F} (hL : Function.Injective L) (P : grassmannian ℝ E k) :
     0 < jacobian L P :=
@@ -81,11 +88,8 @@ omit [FiniteDimensional ℝ F] in
 /-- A linear isometry has Jacobian one along every plane. -/
 theorem jacobian_eq_one_of_isometry {L : E →L[ℝ] F} (hL : Isometry L) (P : grassmannian ℝ E k) :
     jacobian L P = 1 := by
-  let U : (P : E →L[ℝ] E).range →ₗᵢ[ℝ] F :=
-    ⟨L.toLinearMap.domRestrict (P : E →L[ℝ] E).range,
-      fun x ↦ (AddMonoidHomClass.isometry_iff_norm L).1 hL x⟩
-  have hU : L.toLinearMap.domRestrict (P : E →L[ℝ] E).range = U.toLinearMap := by ext; rfl
-  rw [jacobian_def, hU, U.normDet_eq_one]
+  rw [jacobian_def, LinearMap.normDet_eq_pow_finrank_of_norm_eq (c := 1) _ fun x ↦ by
+    simpa using (AddMonoidHomClass.isometry_iff_norm L).1 hL x, one_pow]
 
 /-- The identity has Jacobian one along every plane. -/
 @[simp]
@@ -106,13 +110,8 @@ omit [FiniteDimensional ℝ F] in
 /-- The Jacobian along a `k`-plane is at most `‖L‖ ^ k`. -/
 theorem jacobian_le_norm_pow (L : E →L[ℝ] F) (P : grassmannian ℝ E k) :
     jacobian L P ≤ ‖L‖ ^ k := by
-  let A : (P : E →L[ℝ] E).range →L[ℝ] F := L ∘L (P : E →L[ℝ] E).range.subtypeL
-  have hA : ‖A‖ ≤ ‖L‖ := (L.opNorm_comp_le _).trans
-    (mul_le_of_le_one_right (norm_nonneg _) (Submodule.norm_subtypeL_le _))
-  have hLA : L.toLinearMap.domRestrict (P : E →L[ℝ] E).range = A.toLinearMap := by ext; simp [A]
-  calc jacobian L P = A.normDet := by rw [jacobian_def, hLA]
-    _ ≤ ‖A‖ ^ k := by simpa only [finrank_range P.property] using A.normDet_le_norm_pow
-    _ ≤ ‖L‖ ^ k := pow_le_pow_left₀ (norm_nonneg A) hA k
+  rw [jacobian_def]
+  exact (L.normDet_domRestrict_le_norm_pow _).trans_eq (by rw [finrank_range P.property])
 
 omit [FiniteDimensional ℝ G] in
 /-- **Chain rule**: `J_S (M ∘ L) = J_{L S} M · J_S L`, where `Q` is the point of `G(F, k)` with
@@ -133,8 +132,8 @@ omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
 /-- If the Jacobian of `L` along a plane vanishes, so does that of `M ∘ L`. -/
 theorem jacobian_comp_eq_zero (M : F →L[ℝ] G) {L : E →L[ℝ] F} {P : grassmannian ℝ E k}
     (h : jacobian L P = 0) : jacobian (M ∘L L) P = 0 := by
-  by_contra hne
-  exact jacobian_ne_zero_iff.2 (fun x hx y hy hxy ↦
-    jacobian_ne_zero_iff.1 hne hx hy (congrArg M hxy)) h
+  rw [jacobian_eq_zero_iff] at h ⊢
+  rw [ContinuousLinearMap.coe_comp]
+  exact mt InjOn.of_comp h
 
 end Euclidean.grassmannian
