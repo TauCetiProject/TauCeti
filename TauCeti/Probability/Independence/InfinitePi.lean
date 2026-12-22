@@ -18,6 +18,8 @@ import TauCeti.Probability.ProductMeasure.Prod
 
 The coordinates of a product sample are independent, and those of a countable power of one
 probability law are moreover identically distributed: they realize an i.i.d. sequence with that law.
+Mutual independence of a jointly almost everywhere measurable family depends only on its joint law
+(`ProbabilityTheory.iIndepFun.of_identDistrib`).
 
 The restrictions of a product sample to disjoint index sets are independent, and so are its
 selections along maps with disjoint ranges.  The resulting joint-law identities are useful when a
@@ -55,6 +57,20 @@ public section
 open MeasureTheory ProbabilityTheory
 
 namespace ProbabilityTheory
+
+/-- **Independence depends only on the joint law.** If the families `X` and `Y` are
+jointly almost everywhere measurable and have the same joint law, and `X` is independent, then so
+is `Y`. -/
+theorem iIndepFun.of_identDistrib {Ω Ω' ι : Type*} {β : ι → Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [∀ i, MeasurableSpace (β i)] {P : Measure Ω} {Q : Measure Ω'}
+    {X : ∀ i, Ω → β i} {Y : ∀ i, Ω' → β i} (hX : iIndepFun X P)
+    (h : IdentDistrib (fun ω i ↦ X i ω) (fun ω i ↦ Y i ω) P Q) : iIndepFun Y Q := by
+  have := hX.isProbabilityMeasure
+  have : IsProbabilityMeasure Q := ⟨by simpa using (h.measure_mem_eq .univ).symm⟩
+  have hlaw (i : ι) : P.map (X i) = Q.map (Y i) := (h.comp (measurable_pi_apply i)).map_eq
+  rw [iIndepFun_iff_map_fun_eq_infinitePi_map₀ h.aemeasurable_snd, ← h.map_eq,
+    hX.map_fun_eq_infinitePi_map₀ h.aemeasurable_fst]
+  simp_rw [hlaw]
 
 /-- Pushing a product law forward coordinatewise by measurable maps gives the product of the
 pushed-forward marginal laws. -/

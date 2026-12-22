@@ -15,6 +15,7 @@ import Mathlib.Probability.IdentDistribIndep
 import Mathlib.Probability.Process.FiniteDimensionalLaws
 import Mathlib.Data.Finset.Sort
 import TauCeti.Data.Finset.Sort
+import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.Sup
 
 /-!
@@ -30,7 +31,9 @@ increment is independent of the natural filtration at its starting time
 
 The extension from finite vectors uses Mathlib's `IndepFun.process_indepFun`; equality of
 path laws uses `HasIndepIncrements.identDistrib_finset`, `isProjectiveLimit_map` and uniqueness
-of projective limits. `HasIndepIncrements.shift` preserves independent increments, and so do
+of projective limits. Having independent increments is a property of the path law
+(`HasIndepIncrements.of_identDistrib`).
+`HasIndepIncrements.shift` preserves independent increments, and so do
 monotone and antitone changes of time (`HasIndepIncrements.comp_monotone`,
 `HasIndepIncrements.comp_antitone`; the latter reverses time, as in the duality of a Lévy process
 with its reversal). Also
@@ -60,6 +63,16 @@ theorem HasIndepIncrements.isProbabilityMeasure {T Ω E : Type*} [Preorder T] [N
     [MeasurableSpace Ω] [MeasurableSpace E] [Sub E] {P : Measure Ω} {X : T → Ω → E}
     (hX : HasIndepIncrements X P) : IsProbabilityMeasure P :=
   (hX 0 (fun _ ↦ Classical.arbitrary T) monotone_const).isProbabilityMeasure
+
+/-- **Independent increments are a property of the path law.** A process with the path law of a
+process with independent increments has independent increments. -/
+theorem HasIndepIncrements.of_identDistrib {T Ω Ω' E : Type*} [Preorder T] [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] [MeasurableSpace E] [Sub E] [MeasurableSub₂ E] {P : Measure Ω}
+    {Q : Measure Ω'} {X : T → Ω → E} {Y : T → Ω' → E} (hX : HasIndepIncrements X P)
+    (h : IdentDistrib (fun ω t ↦ X t ω) (fun ω t ↦ Y t ω) P Q) : HasIndepIncrements Y Q := by
+  intro n t ht
+  have hu : Measurable fun (x : T → E) (i : Fin n) ↦ x (t i.succ) - x (t i.castSucc) := by fun_prop
+  exact (hX n t ht).of_identDistrib (h.comp hu)
 
 /-- Shifting time and subtracting the value at the shift preserves independent increments. -/
 theorem HasIndepIncrements.shift {T Ω E : Type*} [Preorder T] [Add T] [AddLeftMono T]

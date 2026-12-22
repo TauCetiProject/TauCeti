@@ -12,6 +12,8 @@ import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.LeftLim
 import TauCeti.MeasureTheory.Measure.Update
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Independence.Process.HasIndepIncrements
+import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Lévy processes
@@ -42,6 +44,8 @@ process in law with the same finite-dimensional laws, whose paths are not right-
   gives a Lévy process in law.
 * `TauCeti.IsLevyProcessInLaw.affine`, `TauCeti.IsLevyProcess.affine`: `t ↦ b t + c X t` is again
   a Lévy process (in law).
+* `TauCeti.IsLevyProcessInLaw.shift`, `TauCeti.IsLevyProcess.shift`: restarted at a fixed time
+  `s`, `t ↦ X (s + t) - X s` is again a Lévy process (in law).
 * `TauCeti.IsLevyProcess.zero`, `TauCeti.IsLevyProcess.drift`: the zero process and the
   deterministic drift `t ↦ b t` are Lévy processes.
 * `TauCeti.IsLevyProcessInLaw.of_isPreBrownianReal`, `TauCeti.IsLevyProcess.of_isBrownianReal`: a
@@ -184,6 +188,21 @@ theorem affine (hX : IsLevyProcessInLaw X P) (b c : ℝ) :
     simpa only [smul_eq_mul] using
       hb.tendstoInMeasure_const.add ((hX.tendstoInMeasure t).const_smul c)
 
+/-- **Restarting at a fixed time.** If `X` is a Lévy process in law, so is
+`t ↦ X (s + t) - X s`, for every time `s`. -/
+theorem shift (hX : IsLevyProcessInLaw X P) (s : ℝ≥0) :
+    IsLevyProcessInLaw (fun t ω ↦ X (s + t) ω - X s ω) P where
+  measurable t := (hX.measurable _).sub (hX.measurable s)
+  ae_eval_zero := ae_of_all _ fun ω ↦ by simp
+  hasIndepIncrements := hX.hasIndepIncrements.shift s
+  identDistrib_eval_add_sub u t := by
+    simp only [sub_sub_sub_cancel_right]
+    exact hX.identDistrib_eval_sub_eval_sub (by gcongr; exact le_self_add) le_self_add
+      (by simp [add_tsub_add_eq_tsub_left])
+  tendstoInMeasure t :=
+    ((hX.tendstoInMeasure (s + t)).comp ((continuous_const_add s).tendsto t)).sub
+      (tendstoInMeasure_const (X s))
+
 end IsLevyProcessInLaw
 
 /-- **Affine images.** If `X` is a Lévy process, so is `t ↦ b t + c X t`, for all real `b` and
@@ -194,6 +213,14 @@ theorem IsLevyProcess.affine (hX : IsLevyProcess X P) (b c : ℝ) :
   ae_isCadlag := hX.ae_isCadlag.mono fun _ h ↦
     h.continuous_comp₂ (g := fun t : ℝ≥0 ↦ (t : ℝ)) NNReal.continuous_coe.isCadlag
       (φ := fun x s ↦ b * s + c * x) (by fun_prop)
+
+/-- **Restarting at a fixed time.** If `X` is a Lévy process, so is `t ↦ X (s + t) - X s`, for
+every time `s`. -/
+theorem IsLevyProcess.shift (hX : IsLevyProcess X P) (s : ℝ≥0) :
+    IsLevyProcess (fun t ω ↦ X (s + t) ω - X s ω) P where
+  toIsLevyProcessInLaw := hX.toIsLevyProcessInLaw.shift s
+  ae_isCadlag := hX.ae_isCadlag.mono fun _ h ↦
+    (h.comp_strictMono (add_right_strictMono (a := s)) (continuous_const_add s)).sub .const
 
 /-- **The zero process.** Under a probability measure, the zero process is a Lévy process. -/
 theorem IsLevyProcess.zero [IsProbabilityMeasure P] : IsLevyProcess (0 : ℝ≥0 → Ω → ℝ) P where

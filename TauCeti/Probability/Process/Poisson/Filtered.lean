@@ -42,9 +42,9 @@ The rate may be zero, in which case the process vanishes almost surely at every 
 * `IsFilteredPoissonProcess.hasLaw_eval`, `integral_eval`, `variance_eval`, `memLp_eval`: `N t`
   has the Poisson law of parameter `α * t`, hence every finite moment, mean `α * t` and variance
   `α * t`.
-* `IsFilteredPoissonProcess.measureReal_sub_eq_zero`, `measure_eval_ne_le`, `ae_exists_nat_eq`,
-  `ae_le`: elementary zero-increment probabilities, deviation bounds, integer-valuedness, and
-  pairwise almost-sure monotonicity.
+* `IsFilteredPoissonProcess.measureReal_sub_eq_zero`, `measureReal_one_le_sub`,
+  `measure_eval_ne_le`, `ae_exists_nat_eq`, `ae_le`: elementary increment probabilities, deviation
+  bounds, integer-valuedness, and pairwise almost-sure monotonicity.
 * `IsFilteredPoissonProcess.adapted_nat`, `measurable_eval_nat`, `hasLaw_eval_nat`,
   `hasLaw_sub_nat`: adaptedness and native `ℕ`-valued Poisson laws for counting processes whose
   real cast is a filtered Poisson process.
@@ -164,6 +164,21 @@ theorem measureReal_sub_eq_zero (h : IsFilteredPoissonProcess ℱ α N P) {s t :
     simp
   rw [hpre, poissonMeasure_real_singleton, NNReal.coe_mul, NNReal.coe_sub hst]
   simp
+
+/-- For `s ≤ t`, the increment `N t - N s` is at least `1` with probability
+`1 - exp (-(α * (t - s)))`. -/
+theorem measureReal_one_le_sub (h : IsFilteredPoissonProcess ℱ α N P) {s t : ℝ≥0}
+    (hst : s ≤ t) :
+    P.real {ω | 1 ≤ N t ω - N s ω} = 1 - exp (-(α * (t - s) : ℝ)) := by
+  have := h.isProbabilityMeasure
+  -- The increment is almost surely a natural number, so it is at least `1` unless it is `0`.
+  have hae : {ω | 1 ≤ N t ω - N s ω} =ᵐ[P] {ω | N t ω - N s ω = 0}ᶜ := by
+    refine Filter.eventuallyEqSet_iff.2 ?_
+    filter_upwards [(h.hasLaw_sub hst).ae_exists_nat_eq_of_map_natCast] with ω ⟨n, hn⟩
+    rw [Pi.sub_apply] at hn
+    simp [hn, Nat.one_le_iff_ne_zero]
+  rw [measureReal_congr hae, probReal_compl_eq_one_sub, h.measureReal_sub_eq_zero hst]
+  exact (h.measurable t).sub (h.measurable s) (measurableSet_singleton 0)
 
 /-- The measure of the event `{N t ≠ N s}` for `s ≤ t` is bounded by `α * (t - s)`. -/
 theorem measure_eval_ne_le (h : IsFilteredPoissonProcess ℱ α N P) {s t : ℝ≥0} (hst : s ≤ t) :
