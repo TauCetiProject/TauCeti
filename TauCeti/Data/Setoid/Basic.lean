@@ -32,6 +32,8 @@ This file records small generic additions to Mathlib's `Setoid` API.
   attaches to `t` on `α ⧸ r` relates two points exactly when `t` relates their classes.
 * `Setoid.correspondence_self`, `Setoid.correspondence_top`, `Setoid.correspondence_symm_bot` and
   `Setoid.correspondence_symm_top`: `Setoid.correspondence` matches `r` with `⊥` and `⊤` with `⊤`.
+* `Setoid.surjectiveKerEqEquiv`: the surjections `α → β` with kernel `r` correspond to the
+  bijections `Quotient r ≃ β`.
 * `Quotient.congrRight_mk`, `Quotient.rel_out_congrRight_out`: `Quotient.congrRight` sends the
   class of `a` to the class of `a`, so a representative and the representative of its image are
   related.
@@ -205,6 +207,31 @@ theorem inf_ker_eq_bot_iff {α : Type*} [DecidableEq α] (b : α) (y : Setoid α
       · exact absurd (hb.1 hx) hz
       · exact absurd (hb.2 hz) hx
       · exact hxz
+
+/-- The surjections `α → β` with kernel `r` correspond to the bijections `Quotient r ≃ β`: such a
+surjection factors through the quotient map of `r` by a bijection, and conversely a bijection
+composed with the quotient map is a surjection with kernel `r`. -/
+noncomputable def surjectiveKerEqEquiv {α β : Type*} (r : Setoid α) :
+    {f : α → β // Function.Surjective f ∧ ker f = r} ≃ (Quotient r ≃ β) where
+  toFun f := (Quotient.congrRight (Setoid.ext_iff.1 f.property.2.symm)).trans
+    (quotientKerEquivOfSurjective f.val f.property.1)
+  invFun e := ⟨e ∘ Quotient.mk r, e.surjective.comp Quotient.mk_surjective,
+    Setoid.ext fun a b ↦ by simp [ker_def, Quotient.eq]⟩
+  left_inv _ := rfl
+  right_inv e := Equiv.ext fun q ↦ Quotient.inductionOn q fun _ ↦ rfl
+
+/-- The bijection induced by a surjection `f` sends the class of `a` to `f a`. -/
+@[simp]
+theorem surjectiveKerEqEquiv_apply_mk {α β : Type*} (r : Setoid α)
+    (f : {f : α → β // Function.Surjective f ∧ ker f = r}) (a : α) :
+    surjectiveKerEqEquiv r f (Quotient.mk r a) = f.val a :=
+  (rfl)
+
+/-- The surjection attached to a bijection `e : Quotient r ≃ β` is `e` after the quotient map. -/
+@[simp]
+theorem coe_surjectiveKerEqEquiv_symm_apply {α β : Type*} (r : Setoid α) (e : Quotient r ≃ β) :
+    ((surjectiveKerEqEquiv r).symm e : α → β) = e ∘ Quotient.mk r :=
+  (rfl)
 
 end Setoid
 
