@@ -8,12 +8,17 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
-# Tent spaces: the upper half-space measure
+# Upper half-space measure and square-function measure
 
 On a measurable space `(X, μ)`, the upper half-space `X × (0, ∞)` is realized inside `X × ℝ` with
 the product measure `dμ(y) dt / t` (`TauCeti.upperHalfSpaceMeasure μ = μ.prod multHaar`). For
-`F : X × ℝ → E`, `TauCeti.squareFunctionMeasure μ F` is `‖F p‖ₑ² dμ(y) dt / t`, used in Carleson
-and tent-space theory.
+`F : X × ℝ → E`, `TauCeti.squareFunctionMeasure μ F` is `‖F p‖ₑ² dμ(y) dt / t`, used in BMO,
+Carleson-measure, and tent-space theory.
+
+## Main definitions
+
+* `TauCeti.upperHalfSpaceMeasure`: the product measure `μ.prod multHaar` on `X × ℝ`.
+* `TauCeti.squareFunctionMeasure`: the weighted measure `‖F p‖ₑ² dμ(y) dt / t` on `X × ℝ`.
 
 ## Main results
 
@@ -99,7 +104,8 @@ theorem upperHalfSpaceMeasure_eq_withDensity (μ : Measure X) :
   have hmeas : Measurable ((Ioi (0 : ℝ)).indicator fun t : ℝ => (ENNReal.ofReal t)⁻¹) :=
     ENNReal.measurable_ofReal.inv.indicator measurableSet_Ioi
   rw [upperHalfSpaceMeasure_def, multHaar_eq_withDensity_indicator, prod_withDensity_right hmeas]
-  congr 1
+  refine congrArg _ (funext fun p => ?_)
+  by_cases hp : 0 < p.2 <;> simp [hp]
 
 /-- Single-integral formula for `TauCeti.upperHalfSpaceMeasure` against `μ.prod volume`. -/
 theorem lintegral_upperHalfSpaceMeasure_eq_setLIntegral (μ : Measure X)
