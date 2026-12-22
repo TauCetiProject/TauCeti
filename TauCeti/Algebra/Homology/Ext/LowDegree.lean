@@ -16,6 +16,10 @@ For a short exact sequence `0 → A → B → Q → 0`, finiteness of `Extⁿ(P,
 In degrees zero and one, the dimension difference `dim Hom - dim Ext¹` is additive when
 `Ext¹(P,Q)` vanishes. No finiteness or vanishing in degree two or above is required.
 
+For the contravariant functor `Hom(-,Y)` the dimension is additive on the sequence when `Ext¹(Q,Y)`
+vanishes (`TauCeti.rank_hom_eq_add_of_ext_one_eq_zero`). This is an equality of cardinals and needs
+no finiteness.
+
 This is the algebraic input for the point-twist induction in analytic Riemann–Roch: Q is a
 skyscraper sheaf, its H⁰ is one-dimensional and its H¹ vanishes. It does not prove analytic
 cohomology finiteness; that argument must first establish finiteness for the structure sheaf.
@@ -37,7 +41,25 @@ universe w v u t
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
   (k : Type t) [Field k] [Linear k C] {S : ShortComplex C} (hS : S.ShortExact) (P : C)
 
+omit [HasExt C] in
+/-- Composition with an epimorphism is injective, as a linear map. -/
+private theorem injective_leftComp_of_epi {X Z : C} (g : X ⟶ Z) [Epi g] (Y : C) :
+    Function.Injective (Linear.leftComp k Y g) := fun a b h => by
+  rw [Linear.leftComp_apply, Linear.leftComp_apply] at h
+  exact (cancel_epi g).mp h
+
 include hS
+
+omit [HasExt C] in
+/-- `Hom(S.X₃, Y) → Hom(S.X₂, Y) → Hom(S.X₁, Y)` is exact in the middle. -/
+theorem exact_leftComp (Y : C) :
+    Function.Exact (Linear.leftComp k Y S.g) (Linear.leftComp k Y S.f) := fun a => by
+  have := hS.epi_g
+  simp only [Linear.leftComp_apply, Set.mem_range]
+  constructor
+  · exact fun ha => ⟨hS.exact.desc a ha, hS.exact.g_desc a ha⟩
+  · rintro ⟨b, rfl⟩
+    rw [S.zero_assoc, zero_comp]
 
 /-- Finiteness propagates in both directions across an extension with a finite cohomology
 contribution in degree n and no contribution in degree n+1. No later Ext group is constrained. -/
@@ -83,5 +105,16 @@ theorem finrank_ext_zero_sub_finrank_ext_one_add
   have hdimf₁ := f₁.finrank_range_add_finrank_ker
   rw [LinearMap.range_eq_top.2 hf₁, finrank_top] at hdimf₁
   omega
+
+/-- The dimension of `Hom(-, Y)` is additive on a short exact sequence whose third term has no
+first extensions by `Y`. -/
+theorem rank_hom_eq_add_of_ext_one_eq_zero {Y : C} (h : ∀ x : Ext.{w} S.X₃ Y 1, x = 0) :
+    Module.rank k (S.X₂ ⟶ Y) = Module.rank k (S.X₁ ⟶ Y) + Module.rank k (S.X₃ ⟶ Y) := by
+  have := hS.epi_g
+  have hf : Function.Surjective (Linear.leftComp k Y S.f) := fun a => by
+    simpa only [Linear.leftComp_apply] using hS.exists_f_comp_eq_of_ext_eq_zero h a
+  rw [← LinearMap.rank_range_add_rank_ker (Linear.leftComp k Y S.f), rank_range_of_surjective _ hf,
+    (exact_leftComp k hS Y).linearMap_ker_eq,
+    rank_range_of_injective _ (injective_leftComp_of_epi k S.g Y)]
 
 end TauCeti
