@@ -30,7 +30,7 @@ invertible, and that `x'` is invertible as soon as `x * x'⁻¹` has independent
   coordinate selectors outside the block vanishes.
 * `Matrix.submatrix_mul_nonsing_inv_submatrix`: the rows `e` of `x * x'⁻¹` form the identity
   matrix, entrywise `Matrix.mul_nonsing_inv_submatrix_apply`.
-* `Matrix.isUnit_det_submatrix_of_mulVec_injective`: `x'` is invertible if `x * x'⁻¹` has
+* `Matrix.isUnit_det_of_mul_nonsing_inv_mulVec_injective`: `A` is invertible if `B * A⁻¹` has
   independent columns.
 
 The statement is adapted from `MSSS/Lattice/GaussianMarkov.lean` of
@@ -128,13 +128,14 @@ theorem mul_nonsing_inv_submatrix_apply (h : IsUnit (x.submatrix e id).det) (c b
     (x * (x.submatrix e id)⁻¹) (e c) b = (1 : Matrix r r α) c b :=
   congrFun₂ (submatrix_mul_nonsing_inv_submatrix h) c b
 
-/-- If `x * x'⁻¹`, for the block `x' = x.submatrix e id` of the rows `e` of `x`, has independent
-columns, then `x'` is invertible. -/
-theorem isUnit_det_submatrix_of_mulVec_injective
-    (h : Function.Injective (x * (x.submatrix e id)⁻¹).mulVec) :
-    IsUnit (x.submatrix e id).det := by
-  -- Otherwise `x'⁻¹ = 0`, and the zero matrix has independent columns only for empty `r`, where
-  -- `det x' = 1`.
+end RowSelection
+
+/-- If `B * A⁻¹` has independent columns, then `A` is invertible. -/
+theorem isUnit_det_of_mul_nonsing_inv_mulVec_injective {m r : Type*} [Fintype r] [DecidableEq r]
+    {A : Matrix r r α} {B : Matrix m r α} (h : Function.Injective (B * A⁻¹).mulVec) :
+    IsUnit A.det := by
+  -- Otherwise `A⁻¹ = 0`, and the zero matrix has independent columns only for empty `r`, where
+  -- `det A = 1`.
   cases isEmpty_or_nonempty r
   · simp [det_isEmpty]
   by_contra h0
@@ -143,7 +144,5 @@ theorem isUnit_det_submatrix_of_mulVec_injective
   have h1 : (1 : α) = 0 := by
     simpa using congrFun (h (a₁ := Pi.single a 1) (a₂ := 0) (by simp)) a
   exact h0 (haveI := subsingleton_of_zero_eq_one h1.symm; isUnit_of_subsingleton _)
-
-end RowSelection
 
 end Matrix

@@ -113,8 +113,8 @@ theorem exists_isBesselTriangularFrame (y : G) {P : Matrix (Fin (r + 1)) m ℂ}
       ← Matrix.mul_assoc, ← conjTranspose_mul, nonsing_inv_mul _ hQ, conjTranspose_one,
       Matrix.one_mul]
   have h_gram : ω₀ᴴ * J * ω₀ = -(Wᴴ * W) := by
-    rw [Matrix.mul_assoc, show ω₀ = y.val.val * W from rfl, conjTranspose_mul,
-      Matrix.mul_assoc, unitaryGroupOf.conjTranspose_mul_mul_mul_cancel y W, hW, Matrix.mul_neg]
+    rw [show ω₀ = y.val.val * W from rfl, unitaryGroupOf.conjTranspose_mul_mul_mul_self y W,
+      Matrix.mul_assoc, hW, Matrix.mul_neg]
   -- The columns of `W` are independent, since those of `P` are.
   have hW_inj : Function.Injective W.mulVec := by
     intro x x' hx
@@ -147,8 +147,7 @@ variable {P : Matrix (Fin (r + 1)) m ℂ} {ω : Matrix (BesselIndex r κ) m ℂ}
 theorem conjTranspose_inv_mul_mul_inv_mul_eq_one {y : G} (h : IsBesselTriangularFrame y P ω L) :
     (y⁻¹.val.val * ω)ᴴ * (y⁻¹.val.val * ω) = 1 := by
   have h_gram : (y⁻¹.val.val * ω)ᴴ * (J * (y⁻¹.val.val * ω)) = ωᴴ * J * ω := by
-    rw [conjTranspose_mul, Matrix.mul_assoc, unitaryGroupOf.conjTranspose_mul_mul_mul_cancel y⁻¹ ω,
-      Matrix.mul_assoc]
+    rw [← Matrix.mul_assoc, unitaryGroupOf.conjTranspose_mul_mul_mul_self y⁻¹ ω]
   rw [h.splitGram_mul, Matrix.mul_neg, h.gram_eq_neg_one] at h_gram
   exact neg_inj.1 h_gram
 
@@ -314,7 +313,7 @@ theorem IsBesselTriangularFrame.isBesselNegativeFrame {hi : i ≤ r} {γ y : G}
   set Z := frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val with hZ_def
   set B := Z.submatrix (besselSubframe hi) (besselSubframe hi)
   -- `B` is the block `(Z.submatrix id e).submatrix e id`, by `submatrix_submatrix`.
-  have hB : IsUnit B.det := isUnit_det_submatrix_of_mulVec_injective h.mulVec_injective
+  have hB : IsUnit B.det := isUnit_det_of_mul_nonsing_inv_mulVec_injective h.mulVec_injective
   -- The products of `ω` with the frame, read as rows.
   have h_rows : (ωᴴ * J).submatrix id besselFrame =
       Lᴴ * (B⁻¹)ᴴ * ((Z.submatrix id (besselSubframe hi))ᴴ) := by
@@ -329,7 +328,7 @@ theorem IsBesselTriangularFrame.isBesselNegativeFrame {hi : i ≤ r} {γ y : G}
         rw [hZ_def, frameGram_eq]
         simp [Matrix.mul_assoc]
       rw [hZc, ← mulVec_mulVec, hshare, mulVec_mulVec,
-        conjTranspose_mul_splitGram_mul_mul_besselFrame, frame_selfGram, single_mulVec, hx',
+        unitaryGroupOf.conjTranspose_mul_mul_mul_self, frame_selfGram, single_mulVec, hx',
         mul_zero]
       simp
     have hZsub : (Z.submatrix id (besselSubframe hi))ᴴ *ᵥ x = 0 := by
@@ -364,7 +363,7 @@ theorem IsBesselTriangularFrame.norm_det_mul_le_besselFrameVolumeRatio {hi : i �
   intro B D
   set Z := frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val with hZ_def
   -- `B` is the block `(Z.submatrix id e).submatrix e id`, by `submatrix_submatrix`.
-  have hB : IsUnit B.det := isUnit_det_submatrix_of_mulVec_injective h.mulVec_injective
+  have hB : IsUnit B.det := isUnit_det_of_mul_nonsing_inv_mulVec_injective h.mulVec_injective
   -- `E` selects the subframe, and `V = γ F E` holds the image of the subframe.
   set E : Matrix (Fin (r + 1)) (Fin (i + 1)) ℂ :=
     (1 : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ).submatrix id (besselSubframe hi)
@@ -380,7 +379,7 @@ theorem IsBesselTriangularFrame.norm_det_mul_le_besselFrameVolumeRatio {hi : i �
   have hV_neg : (-(Vᴴ * J * V)).PosSemidef := by
     have h_gram : Vᴴ * J * V = Eᴴ * single (Fin.last r) (Fin.last r) (-1 : ℂ) * E := by
       rw [hV, ← frame_selfGram (r := r) (κ := κ),
-        ← conjTranspose_mul_splitGram_mul_mul_besselFrame γ]
+        ← unitaryGroupOf.conjTranspose_mul_mul_mul_self γ F]
       simp only [conjTranspose_mul, Matrix.mul_assoc]
     rw [h_gram, ← single_neg, Matrix.mul_neg, Matrix.neg_mul, neg_neg, ← diagonal_single]
     exact (PosSemidef.diagonal (Pi.single_nonneg.2 zero_le_one)).conjTranspose_mul_mul_same E

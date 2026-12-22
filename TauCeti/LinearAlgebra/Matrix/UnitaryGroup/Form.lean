@@ -199,6 +199,15 @@ theorem unitaryGroupOf.conjTranspose_mul_mul_mul_cancel (g : unitaryGroupOf A) {
   rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc _ A,
     unitaryGroupOf.conjTranspose_mul_mul_cancel]
 
+/-- An element `g` of `unitaryGroupOf A` preserves the Gram matrix of any family `X` for `A`:
+`(g X)ᴴ A (g X) = Xᴴ A X`. -/
+theorem unitaryGroupOf.conjTranspose_mul_mul_mul_self (g : unitaryGroupOf A) {m : Type*}
+    (X : Matrix n m R) :
+    (((g : GL n R) : Matrix n n R) * X)ᴴ * A * (((g : GL n R) : Matrix n n R) * X) =
+      Xᴴ * A * X := by
+  rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    unitaryGroupOf.conjTranspose_mul_mul_mul_cancel, ← Matrix.mul_assoc]
+
 /-- **The unitary group of the identity form is the unitary subgroup** of `GL n R`: both consist
 of the invertible matrices `g` with `star g * g = 1`, which for an invertible `g` also gives
 `g * star g = 1`. -/
