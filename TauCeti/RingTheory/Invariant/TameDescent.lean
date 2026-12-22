@@ -12,6 +12,9 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Lift
+import TauCeti.Algebra.Algebra.SMulDistribClass
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 import TauCeti.RingTheory.Invariant.Basic
@@ -65,11 +68,6 @@ section Ring
 
 variable (K : Type*) [CommRing K] [Algebra B K]
 
-/-- In `K ⊗[B] N`, the scalar of `g • (a • n)` comes out as the image of `g • a` in `K`. -/
-private theorem one_tmul_smul_smul (g : G) (a : B) (n : N) :
-    (1 : K) ⊗ₜ[B] (g • (a • n)) = algebraMap B K (g • a) • (1 : K) ⊗ₜ[B] (g • n) := by
-  rw [smul_distrib_smul, TensorProduct.tmul_smul, algebraMap_smul]
-
 /-- Let `K` be a commutative ring over `B`. If the invariants of a semilinear action generate
 `K ⊗[B] N`, then the inertia group of the kernel of `B → K` acts trivially on `K ⊗[B] N`. For a
 field `K`, this is a statement on the fibre at a point. -/
@@ -77,14 +75,12 @@ theorem one_tmul_smul_eq_of_span_tmul_fixedPoints_eq_top
     (h : Submodule.span K (TensorProduct.mk B K N 1 '' MulAction.fixedPoints G N) = ⊤)
     {g : G} (hg : g ∈ (RingHom.ker (algebraMap B K)).inertia G) (n : N) :
     (1 : K) ⊗ₜ[B] (g • n) = 1 ⊗ₜ n := by
-  let L : N →ₗ[B] K ⊗[B] N :=
-    { toFun n := 1 ⊗ₜ (g • n)
-      map_add' x y := by rw [smul_add, TensorProduct.tmul_add]
-      map_smul' a x := by
-        have ha : algebraMap B K (g • a) = algebraMap B K a := by
-          simpa [RingHom.mem_ker, sub_eq_zero] using Ideal.mem_inertia.1 hg a
-        rw [one_tmul_smul_smul, ha, algebraMap_smul, RingHom.id_apply] }
-  have hL : L.liftBaseChange K = LinearMap.id := by
+  have ha (a : B) : algebraMap B K (g • a) = algebraMap B K a := by
+    simpa [RingHom.mem_ker, sub_eq_zero] using Ideal.mem_inertia.1 hg a
+  let L : K ⊗[B] N →ₗ[K] K ⊗[B] N :=
+    (TauCeti.DistribMulAction.toSemilinearMap B N g).baseChangeₛₗ (τ := RingHom.id K)
+      fun a ↦ by simp [ha]
+  have hL : L = LinearMap.id := by
     refine LinearMap.ext_on h ?_
     rintro _ ⟨x, hx, rfl⟩
     simp [L, hx g]
@@ -120,13 +116,12 @@ theorem span_tmul_fixedPoints_eq_top [Finite G]
       fun h ↦ smul_sum_smul h (a • n)
     have h0 := hker (Submodule.subset_span ⟨_, hinv, rfl⟩)
     rw [LinearMap.mem_ker, TensorProduct.mk_apply, TensorProduct.tmul_sum, map_sum] at h0
-    rw [Finset.sum_apply, Pi.zero_apply, ← h0,
-      ← Finset.sum_fiberwise_of_maps_to (fun g _ ↦ Finset.mem_image_of_mem χ (Finset.mem_univ g))]
-    refine Finset.sum_congr rfl fun ψ _ ↦ ?_
-    rw [Pi.smul_apply, smul_eq_mul, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun g hg ↦ ?_
-    obtain rfl := (Finset.mem_filter.1 hg).2
-    simp [χ, one_tmul_smul_smul, Algebra.smul_def, mul_comm]
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply]
+    rw [← h0, sum_sum_filter_mul_eq_sum_mul_comp
+      (fun g _ ↦ Finset.mem_image_of_mem χ (Finset.mem_univ g))
+      (fun g ↦ f (1 ⊗ₜ (g • n))) (fun ψ ↦ ψ a)]
+    exact Finset.sum_congr rfl fun g _ ↦ by
+      simp [χ, smul_distrib_smul, TensorProduct.tmul_smul, Algebra.smul_def, mul_comm]
   have h1 := linearIndependent_iff'.1 (linearIndependent_monoidHom B K) _ _ hrel (χ 1)
     (Finset.mem_image_of_mem χ (Finset.mem_univ 1))
   rw [Finset.sum_congr rfl fun g hg ↦ by rw [h g ((hχ g).1 (Finset.mem_filter.1 hg).2) n],
@@ -148,10 +143,12 @@ theorem span_tmul_fixedPoints_eq_top_iff [Finite G]
 end Point
 
 /-- **The generation criterion for a tame action.** Let a finite group `G` act semilinearly on a
-finite `B`-module `N`. Suppose that the order of the inertia group of each maximal ideal `m` is not
-in `m`. Then the invariants of `N` generate `N` if and only if the inertia group of each maximal
+`B`-module `N`. Suppose that the quotient of `N` by the span of its invariants is finite, for
+example because `N` is finite, and that the order of the inertia group of each maximal ideal `m` is
+not in `m`. Then the invariants of `N` generate `N` if and only if the inertia group of each maximal
 ideal `m` acts trivially on the fibre of `N` at `m`. -/
-theorem span_fixedPoints_eq_top_iff [Finite G] [Module.Finite B N]
+theorem span_fixedPoints_eq_top_iff [Finite G]
+    [Module.Finite B (N ⧸ Submodule.span B (MulAction.fixedPoints G N : Set N))]
     (hG : ∀ m : Ideal B, m.IsMaximal → (Nat.card (m.inertia G) : B) ∉ m) :
     Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤ ↔
       ∀ m : Ideal B, m.IsMaximal → ∀ g ∈ m.inertia G, ∀ n : N,
