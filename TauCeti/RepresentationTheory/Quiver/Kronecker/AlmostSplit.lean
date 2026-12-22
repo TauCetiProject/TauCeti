@@ -502,7 +502,7 @@ instance mono_kroneckerARSequence_f : Mono (kroneckerARSequence k A).f := by
   exact (kroneckerSimpleTgtToIndecProjRep_app_tgt_apply _).symm.trans
     ((congr_hom_apply h x).trans (kroneckerSimpleTgtToIndecProjRep_app_tgt_apply _))
 
-/-- **The projection `P₁ ↠ S₁` is an epimorphism**, by `TauCeti.epi_indecProjRepToSimpleRep`. -/
+/-- **The projection `P₁ ↠ S₁` is an epimorphism.** -/
 instance epi_kroneckerARSequence_g : Epi (kroneckerARSequence k A).g :=
   epi_indecProjRepToSimpleRep k src
 

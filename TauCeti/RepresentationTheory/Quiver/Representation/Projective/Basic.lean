@@ -60,8 +60,8 @@ proved here is projectivity, and the universal property that makes `Pᵢ` the re
 category on `Q`, so a module at each vertex and a map along each arrow suffice, and Mathlib
 supplies functoriality along path concatenation. No definition here exposes its body. Downstream
 names an element of `(Pᵢ)_j` through the basis `indecProjRepBasis`, indexed by the paths `i → j`,
-and every public lemma — on the action of a path, on the morphism attached to an element of the
-target, on the universal property — is stated on those basis vectors; anyone who wants the
+and the public lemmas that compute — the action of a path, the morphism attached to an element of
+the target, the universal property — are stated on those basis vectors; anyone who wants the
 underlying free module has the explicit transport `(indecProjRepBasis k i j).repr`. The lemmas that
 name finitely supported functions directly are private to this file.
 

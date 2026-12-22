@@ -36,6 +36,8 @@ of a subquotient back to the ambient object.
 * `CategoryTheory.epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top` says that for an
   epimorphism `p`, the composite `f ≫ p` is epic exactly when
   `kernelSubobject p ⊔ imageSubobject f = ⊤`.
+* `CategoryTheory.ShortComplex.Exact.mk_f_eq_kernelSubobject`: for an exact short complex whose
+  first map is a monomorphism, the subobject represented by that map is the kernel of the second.
 * `CategoryTheory.ShortComplex.Exact.imageSubobject_comp_inv_eq_kernelSubobject_hom_comp`: the
   exactness of a short complex, as an equality of subobjects, transported along an isomorphism
   `A ≅ S.X₂`.
@@ -50,6 +52,12 @@ universe v u
 variable {C : Type u} [Category.{v} C] [Abelian C] {X Y : C}
 
 namespace CategoryTheory.ShortComplex
+
+/-- For an exact short complex `S` whose first map is a monomorphism, the subobject of `S.X₂`
+represented by `S.f` is the kernel of `S.g`. -/
+lemma Exact.mk_f_eq_kernelSubobject {S : ShortComplex C} (hS : S.Exact) [Mono S.f] :
+    Subobject.mk S.f = kernelSubobject S.g :=
+  (imageSubobject_mono _).symm.trans (S.exact_iff_image_eq_kernel.1 hS)
 
 /-- For an exact short complex `S` and an isomorphism `φ : A ≅ S.X₂`, the image of
 `S.f ≫ φ.inv` is the kernel of `φ.hom ≫ S.g`: exactness of `S` at `S.X₂`, transported to `A`. -/

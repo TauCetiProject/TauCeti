@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Abelian.StabilityFunction.HNFiltration
 public import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 public import TauCeti.RepresentationTheory.Quiver.Kronecker.A2.Representation
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.StabilityFunction
 import TauCeti.CategoryTheory.GrothendieckGroup.FiniteDimensionalVectorSpace
 import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction
@@ -253,11 +254,11 @@ private theorem monotone_chainProjSrc : Monotone (chainProjSrc k) := fun i j hij
   unfold chainProjSrc
   split_ifs <;> first | exact bot_le | exact le_top | exact le_rfl | omega
 
-/-- `S₂ ⊂ P₁` is the kernel of the projection `P₁ → S₁`. -/
-private theorem mk_simpleTgtToProjSrc :
-    Subobject.mk (simpleTgtToProjSrc k Unit) = kernelSubobject (projSrcToSimpleSrc k Unit) :=
-  (imageSubobject_mono _).symm.trans
-    ((a2Sequence k Unit).exact_iff_image_eq_kernel.1 (shortExact_a2Sequence k Unit).exact)
+/-- The step `S₂` of the filtration of `P₁` is the kernel of the projection `P₁ → S₁`. -/
+private theorem chainProjSrc_one :
+    chainProjSrc k 1 = kernelSubobject (projSrcToSimpleSrc k Unit) :=
+  -- `chainProjSrc k 1` is the subobject of the first map of `a2Sequence k Unit`, by `rfl`
+  (shortExact_a2Sequence k Unit).exact.mk_f_eq_kernelSubobject
 
 /-- The first factor `S₂ / 0` of `0 ⊂ S₂ ⊂ P₁` is the kernel `S₂` of `P₁ → S₁`. -/
 private def factorZeroIso :
@@ -265,7 +266,7 @@ private def factorZeroIso :
       (monotone_chainProjSrc zero_le_one)) ≅ simpleTgt k Unit :=
   cokernelOfLEKernelSubobjectIso (𝟙 _) (projSrcToSimpleSrc k Unit)
       (by simp [chainProjSrc, eq_comm (a := ⊥), Subobject.mk_eq_bot_iff_zero, kernel.ι_of_mono])
-      (by simp [chainProjSrc, mk_simpleTgtToProjSrc]) _ ≪≫
+      (by rw [Category.id_comp, chainProjSrc_one]) _ ≪≫
     (kernelIsKernel _).conePointUniqueUpToIso (shortExact_a2Sequence k Unit).fIsKernel
 
 /-- The second factor `P₁ / S₂` of `0 ⊂ S₂ ⊂ P₁` is `S₁`, as `S₂` is the kernel of `P₁ → S₁`. -/
@@ -273,7 +274,7 @@ private def factorOneIso :
     cokernel (Subobject.ofLE (chainProjSrc k 1) (chainProjSrc k 2)
       (monotone_chainProjSrc one_le_two)) ≅ simpleSrc k Unit :=
   cokernelOfLEKernelSubobjectIso (projSrcToSimpleSrc k Unit) (0 : _ ⟶ simpleSrc k Unit)
-      (by simp [chainProjSrc, mk_simpleTgtToProjSrc]) (by simp [chainProjSrc]) _ ≪≫
+      chainProjSrc_one (by simp [chainProjSrc]) _ ≪≫
     kernelZeroIsoSource
 
 variable (k) in

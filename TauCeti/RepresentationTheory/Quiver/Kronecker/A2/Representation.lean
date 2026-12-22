@@ -43,7 +43,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits
+open CategoryTheory
 
 namespace TauCeti.Quiver.Kronecker
 
@@ -103,15 +103,19 @@ variable (k A) in
 /-- The sequence `0 → S₂ → P₁ → S₁ → 0` is short exact. -/
 theorem shortExact_a2Sequence : (a2Sequence k A).ShortExact := by
   rw [← ShortExact.shortExact_map_iff (ObjectProperty.ι _)]
-  -- the inclusion into all representations takes the sequence to `kroneckerARSequence k A`
+  -- the inclusion into all representations takes the sequence to `kroneckerARSequence k A`: their
+  -- objects agree by `rfl`, and their maps by the field rules of the two maps of `a2Sequence k A`
   have e : kroneckerARSequence k A ≅ (a2Sequence k A).map (ObjectProperty.ι _) :=
     ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
       ((Category.id_comp _).trans (simpleTgtToProjSrc_hom.trans (Category.comp_id _).symm))
       ((Category.id_comp _).trans (projSrcToSimpleSrc_hom.trans (Category.comp_id _).symm))
   exact ShortComplex.shortExact_of_iso e (shortExact_kroneckerARSequence k A)
 
+instance : Mono (a2Sequence k A).f :=
+  (shortExact_a2Sequence k A).mono_f
+
 instance : Mono (simpleTgtToProjSrc k A) :=
   -- `(a2Sequence k A).f` is `simpleTgtToProjSrc k A` (`a2Sequence_f`)
-  (shortExact_a2Sequence k A).mono_f
+  inferInstanceAs (Mono (a2Sequence k A).f)
 
 end TauCeti.Quiver.Kronecker

@@ -50,6 +50,11 @@ For one arrow, that is for the quiver `1 → 2`, the inclusion `S₂ → P₁` a
 `simpleSrc`, `simpleTgt` and `projSrc` carry `@[expose]`: the *statements* of
 `projSrcToSimpleSrc_hom` here and of `simpleTgtToProjSrc_hom` for one arrow compare morphisms whose
 hom-types agree only once these bodies reduce.
+
+The arrow type `A` is in any universe `w`, and the field in `max w x` for an independent `x`, so in
+any universe above `w`. This is the restriction of
+`TauCeti.RepresentationTheory.Quiver.Representation.Comparison`: the vertex spaces of `P₁` are built
+on paths and those of `S₁` on the field.
 -/
 
 public section
@@ -60,14 +65,14 @@ open CategoryTheory Limits
 
 namespace TauCeti.Quiver.Kronecker
 
-universe u
+universe w x
 
-variable (k : Type u) [Field k] (A : Type)
+variable (k : Type (max w x)) [Field k] (A : Type w)
 
 /-- The finite-dimensional representations of the generalized Kronecker quiver with arrow type `A`,
 which for `[Unique A]` is the quiver `1 → 2`. -/
-abbrev FinDimRep : Type (u + 1) :=
-  ObjectProperty.FullSubcategory (IsFinDim.{u, 0, 0, u} k (Quiver.Kronecker A))
+abbrev FinDimRep : Type (max w x + 1) :=
+  ObjectProperty.FullSubcategory (IsFinDim.{max w x, 0, w, max w x} k (Quiver.Kronecker A))
 
 /-- The simple representation `S₁` at the source. -/
 @[expose] def simpleSrc : FinDimRep k A where
@@ -129,7 +134,7 @@ instance : Projective (projSrc k A) :=
 `TauCeti.indecomposable_indecProjRep_of_isAcyclic`. -/
 theorem indecomposable_projSrc : Indecomposable (projSrc k A) := by
   have := preservesBinaryBiproducts_of_preservesBiproducts
-    (ObjectProperty.ι (IsFinDim.{u, 0, 0, u} k (Quiver.Kronecker A)))
+    (ObjectProperty.ι (IsFinDim.{max w x, 0, w, max w x} k (Quiver.Kronecker A)))
   refine (ObjectProperty.ι _).indecomposable_of_indecomposable_obj_of_reflects_isZero_retract ?_
     fun _ ↦ IsZero.of_full_of_faithful_of_isZero (ObjectProperty.ι _) _
   rw [ObjectProperty.ι_obj, projSrc_obj]
