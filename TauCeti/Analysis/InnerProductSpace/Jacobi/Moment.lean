@@ -160,7 +160,7 @@ theorem jacobiMoment_two : jacobiMoment a b 2 = b 0 ^ 2 + a 0 ^ 2 := by
 /-! ### The moments as inner products -/
 
 /-- `(τ^{j+k} e₀)₀ = ∑ₘ (τʲ e₀)ₘ (τᵏ e₀)ₘ`, the symmetry of the Jacobi expression on the finitely
-supported vectors `τʲ e₀`, through the Green sum. -/
+supported vectors `τʲ e₀`. -/
 theorem jacobiExpr_iterate_add_single_apply_zero (j k : ℕ) :
     (jacobiExpr a b)^[j + k] (Pi.single 0 1) 0 =
       ∑ m ∈ range (j + 1),
@@ -169,14 +169,19 @@ theorem jacobiExpr_iterate_add_single_apply_zero (j k : ℕ) :
   | zero => simp
   | succ j ih =>
     have hz {m : ℕ} (hm : j < m) := jacobiExpr_iterate_single_apply_of_lt a b hm
-    have hG := sum_jacobiExpr_mul_sub a b ((jacobiExpr a b)^[j] (Pi.single 0 1))
-      ((jacobiExpr a b)^[k] (Pi.single 0 1)) (j + 1)
-    simp only [wronskian_def, hz j.lt_succ_self, hz (by omega : j < j + 1 + 1), zero_mul,
-      sub_zero, mul_zero, sum_sub_distrib, sub_eq_zero] at hG
-    rw [sum_range_succ (fun m ↦ _ * jacobiExpr a b _ m), hz j.lt_succ_self, zero_mul,
-      add_zero] at hG
-    rw [add_right_comm, add_assoc, ih, Function.iterate_succ_apply', ← hG]
-    simp only [Function.iterate_succ_apply']
+    -- The Green sum of `τʲ e₀` and `τᵏ e₀` up to `j + 1`: its Wronskian term and the last
+    -- summand on the right vanish, since `τʲ e₀` is zero beyond the index `j`.
+    have hG : ∑ m ∈ range (j + 2), jacobiExpr a b ((jacobiExpr a b)^[j] (Pi.single 0 1)) m *
+          (jacobiExpr a b)^[k] (Pi.single 0 1) m =
+        ∑ m ∈ range (j + 1), (jacobiExpr a b)^[j] (Pi.single 0 1) m *
+          jacobiExpr a b ((jacobiExpr a b)^[k] (Pi.single 0 1)) m := by
+      have h := sum_jacobiExpr_mul_sub a b ((jacobiExpr a b)^[j] (Pi.single 0 1))
+        ((jacobiExpr a b)^[k] (Pi.single 0 1)) (j + 1)
+      rw [sum_sub_distrib, wronskian_def, hz (by omega : j < j + 1 + 1), hz j.lt_succ_self,
+        zero_mul, zero_mul, sub_zero, mul_zero, sub_eq_zero] at h
+      rw [h, sum_range_succ, hz j.lt_succ_self, zero_mul, add_zero]
+    rw [show j + 1 + k = j + (k + 1) by omega, ih]
+    simpa only [Function.iterate_succ_apply'] using hG.symm
 
 /-- The moments are the inner products `s_{j+k} = ⟪τʲ e₀, τᵏ e₀⟫`, a finite sum since `τʲ e₀`
 vanishes beyond the index `j`. -/
@@ -189,8 +194,7 @@ theorem jacobiMoment_add (j k : ℕ) :
     Complex.mul_re]
 
 /-- **The moment bound** (Schmüdgen 2017, (6.11)): `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ`, for all real sequences
-`a` and `b`. It is the last summand of `s₂ₙ = ‖τⁿ e₀‖²`, so no solution of the moment problem is
-needed. -/
+`a` and `b`. -/
 theorem sq_prod_le_jacobiMoment (n : ℕ) :
     (∏ j ∈ range n, a j) ^ 2 ≤ jacobiMoment a b (2 * n) := by
   rw [two_mul, jacobiMoment_add, sum_range_succ, jacobiExpr_iterate_single_apply_self,
@@ -251,22 +255,13 @@ theorem apply_X_pow_mul_firstKind_of_apply_firstKind
     rw [Function.iterate_succ_apply', jacobiExpr_apply]
     cases n with
     | zero =>
-      have e : X ^ (k + 1) * firstKind a b 0 =
-          a 0 • (X ^ k * firstKind a b 1) + b 0 • (X ^ k * firstKind a b 0) := by
-        rw [pow_succ, mul_assoc, X_mul_firstKind_zero (ha 0 (by omega))]
-        simp only [smul_eq_C_mul]
-        ring
-      simp only [e, map_add, map_smul, ih (n := 1) fun j hj ↦ ha j (by omega),
+      simp only [X_pow_succ_mul_firstKind_zero (ha 0 (by omega)), ← smul_eq_C_mul, map_add,
+        map_smul, ih (n := 1) fun j hj ↦ ha j (by omega),
         ih (n := 0) fun j hj ↦ ha j (by omega), jacobiSeq_zero, Complex.add_re,
         Complex.re_ofReal_mul, smul_eq_mul]
     | succ n =>
-      have e : X ^ (k + 1) * firstKind a b (n + 1) =
-          a (n + 1) • (X ^ k * firstKind a b (n + 2)) +
-            b (n + 1) • (X ^ k * firstKind a b (n + 1)) + a n • (X ^ k * firstKind a b n) := by
-        rw [pow_succ, mul_assoc, X_mul_firstKind_succ (ha (n + 1) (by omega))]
-        simp only [smul_eq_C_mul]
-        ring
-      simp only [e, map_add, map_smul, ih (n := n + 2) fun j hj ↦ ha j (by omega),
+      simp only [X_pow_succ_mul_firstKind_succ (ha (n + 1) (by omega)), ← smul_eq_C_mul, map_add,
+        map_smul, ih (n := n + 2) fun j hj ↦ ha j (by omega),
         ih (n := n + 1) fun j hj ↦ ha j (by omega), ih (n := n) fun j hj ↦ ha j (by omega),
         jacobiSeq_succ, Complex.add_re, Complex.re_ofReal_mul, smul_eq_mul]
 
@@ -376,12 +371,13 @@ theorem mem_jacobiMeasures_iff_integral_firstKind (ha : ∀ n, a n ≠ 0)
     forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind ha]
 
 /-- A measure for which the polynomials of the first kind are orthonormal in `L²(μ)` has finite
-moments: no `aₙ` vanishes, since otherwise `pₙ₊₁ = 0`, so every `xᵏ pₙ` lies in `L²(μ)` by the
-three-term relation, and `xᵏ = (xᵏ p₀) p₀`. -/
+moments: every monomial `xᵏ` is `μ`-integrable. -/
 theorem integrable_pow_of_integral_firstKind_mul_firstKind
     (h : ∀ m n : ℕ,
       ∫ x, (firstKind a b m).eval x * (firstKind a b n).eval x ∂μ = if m = n then 1 else 0)
     (k : ℕ) : Integrable (fun x : ℝ ↦ x ^ k) μ := by
+  -- No `aₙ` vanishes, since otherwise `pₙ₊₁ = 0`; so every `xᵏ pₙ` lies in `L²(μ)` by the
+  -- three-term relation, and `xᵏ = (xᵏ p₀) p₀`.
   have ha (n : ℕ) : a n ≠ 0 := fun hn ↦ by
     have h0 : firstKind a b (n + 1) = 0 := by
       rw [firstKind_eq_C_mul_monicThreeTerm, prod_eq_zero (mem_range.2 n.lt_succ_self) hn,
@@ -394,21 +390,15 @@ theorem integrable_pow_of_integral_firstKind_mul_firstKind
     induction k generalizing n with
     | zero => simpa using hp n
     | succ k ih =>
-      rw [pow_succ, mul_assoc]
       cases n with
       | zero =>
-        rw [X_mul_firstKind_zero (ha 0)]
-        convert ((ih 1).const_mul (a 0)).add ((ih 0).const_mul (b 0)) using 1
-        ext x
-        simp only [eval_mul, eval_add, eval_C, Pi.add_apply]
-        ring
+        simp only [X_pow_succ_mul_firstKind_zero (ha 0), eval_add, eval_mul (p := C _), eval_C]
+        exact ((ih 1).const_mul (a 0)).add ((ih 0).const_mul (b 0))
       | succ n =>
-        rw [X_mul_firstKind_succ (ha (n + 1))]
-        convert (((ih (n + 2)).const_mul (a (n + 1))).add ((ih (n + 1)).const_mul (b (n + 1)))).add
-          ((ih n).const_mul (a n)) using 1
-        ext x
-        simp only [eval_mul, eval_add, eval_C, Pi.add_apply]
-        ring
+        simp only [X_pow_succ_mul_firstKind_succ (ha (n + 1)), eval_add, eval_mul (p := C _),
+          eval_C]
+        exact (((ih (n + 2)).const_mul (a (n + 1))).add ((ih (n + 1)).const_mul (b (n + 1)))).add
+          ((ih n).const_mul (a n))
   simpa [Pi.mul_def] using (hX k 0).integrable_mul (hp 0)
 
 /-- **Orthonormality characterization of the solutions** (Schmüdgen 2017, Theorem 5.14): when no

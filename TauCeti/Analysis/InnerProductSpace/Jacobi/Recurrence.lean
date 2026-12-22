@@ -37,6 +37,8 @@ first kind `pₙ` and of the second kind `qₙ` satisfy
 * `TauCeti.JacobiMatrix.natDegree_firstKind_le`: `pₙ` has degree at most `n`.
 * `TauCeti.JacobiMatrix.X_mul_firstKind_zero`, `TauCeti.JacobiMatrix.X_mul_firstKind_succ`: the
   three-term relation `X pₙ = aₙ pₙ₊₁ + bₙ pₙ + aₙ₋₁ pₙ₋₁` (with `a₋₁ p₋₁ = 0`) when `aₙ ≠ 0`.
+  `TauCeti.JacobiMatrix.X_pow_succ_mul_firstKind_zero` and
+  `TauCeti.JacobiMatrix.X_pow_succ_mul_firstKind_succ` multiply it by `Xᵏ`.
 * `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq`: `τ p_z = z p_z` and `τ q_z = e₀ + z q_z`
   when no `aₙ` vanishes; `TauCeti.JacobiMatrix.jacobiExpr_firstKindSeq_apply` and
   `TauCeti.JacobiMatrix.jacobiExpr_secondKindSeq_apply` give them at an index `k` with `aₖ ≠ 0`.
@@ -263,6 +265,24 @@ theorem X_mul_firstKind_succ {a : ℕ → ℝ} {n : ℕ} (h : a (n + 1) ≠ 0) (
       C (a (n + 1)) * firstKind a b (n + 2) + C (b (n + 1)) * firstKind a b (n + 1) +
         C (a n) * firstKind a b n := by
   rw [firstKind_add_two, ← mul_assoc, ← C_mul, mul_inv_cancel₀ h, C_1]
+  ring
+
+/-- The three-term relation of the first kind at the index `0`, multiplied by `Xᵏ`:
+`Xᵏ⁺¹ p₀ = a₀ Xᵏ p₁ + b₀ Xᵏ p₀` when `a₀ ≠ 0`. -/
+theorem X_pow_succ_mul_firstKind_zero {a : ℕ → ℝ} (h : a 0 ≠ 0) (b : ℕ → ℝ) (k : ℕ) :
+    X ^ (k + 1) * firstKind a b 0 =
+      C (a 0) * (X ^ k * firstKind a b 1) + C (b 0) * (X ^ k * firstKind a b 0) := by
+  rw [pow_succ, mul_assoc, X_mul_firstKind_zero h]
+  ring
+
+/-- The three-term relation of the first kind, multiplied by `Xᵏ`:
+`Xᵏ⁺¹ pₙ₊₁ = aₙ₊₁ Xᵏ pₙ₊₂ + bₙ₊₁ Xᵏ pₙ₊₁ + aₙ Xᵏ pₙ` when `aₙ₊₁ ≠ 0`. -/
+theorem X_pow_succ_mul_firstKind_succ {a : ℕ → ℝ} {n : ℕ} (h : a (n + 1) ≠ 0) (b : ℕ → ℝ)
+    (k : ℕ) :
+    X ^ (k + 1) * firstKind a b (n + 1) =
+      C (a (n + 1)) * (X ^ k * firstKind a b (n + 2)) +
+        C (b (n + 1)) * (X ^ k * firstKind a b (n + 1)) + C (a n) * (X ^ k * firstKind a b n) := by
+  rw [pow_succ, mul_assoc, X_mul_firstKind_succ h]
   ring
 
 /-- If the off-diagonal entry at index `m` vanishes, both kinds vanish at every index
