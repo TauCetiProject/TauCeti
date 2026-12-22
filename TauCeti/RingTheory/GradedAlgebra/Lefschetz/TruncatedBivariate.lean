@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.RingTheory.GradedAlgebra.Lefschetz.Basic
 import TauCeti.Combinatorics.NonintersectingPaths.Binomial.Hankel
 import TauCeti.Data.Nat.Choose.Basic
@@ -31,7 +32,8 @@ primitive pieces reduces the Hodge–Riemann relations for their tensor product 
 ## Main definitions
 
 * `TauCeti.TruncatedBivariate K a b`: the algebra `K[x, y] / (x ^ (a + 1), y ^ (b + 1))`.
-* `TauCeti.TruncatedBivariate.grading`: the span of the monomials of total degree `n`.
+* `TauCeti.TruncatedBivariate.grading`: the image of the homogeneous polynomials of total degree
+  `n`.
 * `TauCeti.TruncatedBivariate.basisGrading`: the monomial basis `x ^ i * y ^ (n - i)`,
   `n - b ≤ i ≤ min a n`, of the degree-`n` piece.
 * `TauCeti.TruncatedBivariate.deg`: the coefficient of `x ^ a * y ^ b`.
@@ -162,38 +164,33 @@ variable {K a b}
 
 variable (K a b)
 
-/-- The degree-`n` piece: the span of the monomials `x ^ i * y ^ j` with `i + j = n`. -/
+/-- The degree-`n` piece: the image of the homogeneous polynomials of total degree `n`. -/
 def grading (n : ℕ) : Submodule K (TruncatedBivariate K a b) :=
-  Submodule.span K ((fun p : ℕ × ℕ ↦ x ^ p.1 * y ^ p.2) '' (Finset.antidiagonal n : Set (ℕ × ℕ)))
+  (homogeneousSubmodule (Fin 2) K n).map (Ideal.Quotient.mkₐ K (ideal K a b)).toLinearMap
 
 theorem grading_def (n : ℕ) :
     grading K a b n =
-      Submodule.span K
-        ((fun p : ℕ × ℕ ↦ x ^ p.1 * y ^ p.2) '' (Finset.antidiagonal n : Set (ℕ × ℕ))) :=
+      (homogeneousSubmodule (Fin 2) K n).map (Ideal.Quotient.mkₐ K (ideal K a b)).toLinearMap :=
   (rfl)
 
 variable {K a b}
 
 /-- A monomial lies in the piece of its total degree. -/
 theorem x_pow_mul_y_pow_mem_grading (i j : ℕ) :
-    (x : TruncatedBivariate K a b) ^ i * y ^ j ∈ grading K a b (i + j) :=
-  Submodule.subset_span ⟨(i, j), by simp, rfl⟩
+    (x : TruncatedBivariate K a b) ^ i * y ^ j ∈ grading K a b (i + j) := by
+  rw [x_pow_mul_y_pow_eq_mk_monomial, ← Ideal.Quotient.mkₐ_eq_mk K]
+  exact Submodule.mem_map_of_mem
+    (isHomogeneous_monomial 1 (by rw [map_add, Finsupp.degree_single, Finsupp.degree_single]))
 
 instance : SetLike.GradedMul (grading K a b) where
   mul_mem {i j} u v hu hv := by
     have : grading K a b i * grading K a b j ≤ grading K a b (i + j) := by
-      rw [grading_def, grading_def, Submodule.span_mul_span, Submodule.span_le]
-      rintro _ ⟨_, ⟨p, hp, rfl⟩, _, ⟨p', hp', rfl⟩, rfl⟩
-      rw [Finset.mem_coe, Finset.mem_antidiagonal] at hp hp'
-      dsimp only
-      have he : x ^ p.1 * y ^ p.2 * (x ^ p'.1 * y ^ p'.2) =
-          (x : TruncatedBivariate K a b) ^ (p.1 + p'.1) * y ^ (p.2 + p'.2) := by ring
-      rw [he, ← hp, ← hp', add_add_add_comm]
-      exact x_pow_mul_y_pow_mem_grading _ _
+      rw [grading_def, grading_def, grading_def, ← Submodule.map_mul _ _ (Ideal.Quotient.mkₐ K _)]
+      exact Submodule.map_mono (homogeneousSubmodule_mul i j)
     exact this (Submodule.mul_mem_mul hu hv)
 
 instance (n : ℕ) : Module.Finite K (grading K a b n) :=
-  Module.Finite.span_of_finite K ((Finset.antidiagonal n).finite_toSet.image _)
+  Module.Finite.iff_fg.mpr ((homogeneousSubmodule_fg (Fin 2) K n).map _)
 
 /-- The monomials `x ^ i * y ^ (n - i)` with `n - b ≤ i ≤ min a n` are linearly independent: their
 exponents lie below `(a + 1, b + 1)`, so their coefficients survive in the quotient. -/
@@ -227,10 +224,19 @@ theorem span_x_pow_mul_y_pow (n : ℕ) :
     rintro _ ⟨i, rfl⟩
     have h := x_pow_mul_y_pow_mem_grading (K := K) (a := a) (b := b) i (n - i)
     rwa [show (i : ℕ) + (n - i) = n by have := Finset.mem_Icc.mp i.property; omega] at h
-  rw [grading_def, Submodule.span_le]
-  rintro _ ⟨⟨i, j⟩, hij, rfl⟩
-  rw [Finset.mem_coe, Finset.mem_antidiagonal] at hij
-  dsimp only
+  rw [grading_def, homogeneousSubmodule_eq_finsupp_supported, ← restrictSupport,
+    restrictSupport_eq_span, Submodule.map_span, Submodule.span_le]
+  rintro _ ⟨_, ⟨d, hd, rfl⟩, rfl⟩
+  rw [Set.mem_ofPred_eq, Finsupp.degree_eq_sum, Fin.sum_univ_two] at hd
+  have hm : (Ideal.Quotient.mkₐ K (ideal K a b)).toLinearMap (monomial d 1) =
+      x ^ d 0 * y ^ d 1 := by
+    have hd' : Finsupp.single 0 (d 0) + Finsupp.single 1 (d 1) = d := by
+      ext k
+      fin_cases k <;> simp
+    rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, x_pow_mul_y_pow_eq_mk_monomial, hd']
+  rw [hm]
+  set i := d 0
+  set j := d 1
   by_cases hi : a < i
   · rw [x_pow_eq_zero hi, zero_mul]
     exact zero_mem _
