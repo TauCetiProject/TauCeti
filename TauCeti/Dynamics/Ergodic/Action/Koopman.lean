@@ -49,7 +49,8 @@ and is dominated by `2 ∫₀² g (u +ᵥ x) du`.
   of `A` to the indicator of `(t +ᵥ ·)⁻¹' A`; `TauCeti.koopmanGroup_const`: it fixes constants;
 * `TauCeti.inner_indicatorConstLp_koopmanGroup`: the Koopman correlation of the indicators of `C`
   and `A` is `μ((t +ᵥ ·)⁻¹' A ∩ C)`, which depends continuously on `t`
-  (`TauCeti.continuous_measureReal_preimage_vadd_inter`).
+  (`TauCeti.continuous_measureReal_preimage_vadd_inter`), and even uniformly continuously
+  (`TauCeti.uniformContinuous_measureReal_preimage_vadd_inter`).
 
 The s-finiteness of `μ` cannot be dropped: for the action of `ℝ` on itself by translation with
 counting measure, which is not s-finite, `‖1_{{-t}} - 1_{{0}}‖₂ = √2` for every `t ≠ 0`. Joint
@@ -462,5 +463,37 @@ theorem continuous_measureReal_preimage_vadd_inter {A C : Set X} (hA : Measurabl
   have h' := Complex.continuous_re.comp h
   simpa only [Function.comp_def, inner_indicatorConstLp_koopmanGroup μ hA hC hμA hμC,
     Complex.ofReal_re] using h'
+
+/-- For a jointly measurable action of `ℝ` preserving an s-finite measure `μ`, a measurable set `A`
+of finite measure and any set `C`, the measure `μ((t +ᵥ ·)⁻¹' A ∩ C)` is uniformly continuous in
+`t`: it changes between the times `s` and `t` by at most `μ(((s - t) +ᵥ ·)⁻¹' A ∆ A)`. -/
+theorem uniformContinuous_measureReal_preimage_vadd_inter {A : Set X} (hA : MeasurableSet A)
+    (hμA : μ A ≠ ∞) (C : Set X) :
+    UniformContinuous fun t : ℝ => μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ C) := by
+  have hm (t : ℝ) : MeasurableSet ((fun x => t +ᵥ x) ⁻¹' A) := measurable_const_vadd t hA
+  have hfin (t : ℝ) : μ ((fun x => t +ᵥ x) ⁻¹' A) ≠ ∞ := by
+    rwa [(measurePreserving_vadd t μ).measure_preimage hA.nullMeasurableSet]
+  have hbound (s t : ℝ) : dist (μ.real ((fun x => s +ᵥ x) ⁻¹' A ∩ C))
+      (μ.real ((fun x => t +ᵥ x) ⁻¹' A ∩ C)) ≤ μ.real (((fun x => (s - t) +ᵥ x) ⁻¹' A) ∆ A) := by
+    have hpre : ((fun x => s +ᵥ x) ⁻¹' A) ∆ ((fun x => t +ᵥ x) ⁻¹' A) =
+        (fun x => t +ᵥ x) ⁻¹' (((fun x => (s - t) +ᵥ x) ⁻¹' A) ∆ A) := by
+      rw [preimage_symmDiff, preimage_preimage]
+      simp only [← add_vadd, sub_add_cancel]
+    rw [Real.dist_eq, ← measureReal_restrict_apply (hm s), ← measureReal_restrict_apply (hm t)]
+    refine (abs_measureReal_sub_le_measureReal_symmDiff' (hm s).nullMeasurableSet
+      (hm t).nullMeasurableSet (((Measure.restrict_apply_le _ _).trans_lt (hfin s).lt_top).ne)
+      (((Measure.restrict_apply_le _ _).trans_lt (hfin t).lt_top).ne)).trans ?_
+    rw [← (measurePreserving_vadd t μ).measureReal_preimage
+      ((hm (s - t)).symmDiff hA).nullMeasurableSet, ← hpre]
+    exact ENNReal.toReal_mono (measure_symmDiff_ne_top (hfin s) (hfin t))
+      (Measure.restrict_apply_le _ _)
+  have hlim : Tendsto (fun t : ℝ => μ.real (((t +ᵥ ·) ⁻¹' A) ∆ A)) (𝓝 0) (𝓝 0) := by
+    simpa [measureReal_def, Function.comp_def] using
+      (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
+        (tendsto_measure_preimage_vadd_symmDiff hA hμA)
+  rw [Metric.uniformContinuous_iff]
+  intro ε hε
+  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 (hlim.eventually (gt_mem_nhds hε))
+  exact ⟨δ, hδ, fun {s t} hst => (hbound s t).trans_lt (h (by simpa [Real.dist_eq] using hst))⟩
 
 end TauCeti
