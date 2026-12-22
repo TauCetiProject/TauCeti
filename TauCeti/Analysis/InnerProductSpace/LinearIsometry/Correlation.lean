@@ -19,7 +19,7 @@ of the vectors of `K` have no atoms, then `N⁻¹ ∑_{n < N} ‖⟪g, Uⁿ f⟫
 
 This follows by polarization (`LinearMap.norm_inner_le_add`), which bounds `‖⟪g, A f⟫‖` by a
 quarter of the sum of the correlations of `f ± g` and `f ± i g` with themselves, in the form
-`TauCeti.tendsto_norm_inner_of_forall_mem` for Cesàro means. Here
+`TauCeti.tendsto_average_norm_inner_of_forall_mem` for Cesàro means. Here
 Wiener's lemma (`MeasureTheory.Measure.tendsto_average_norm_integral_pow_sq_zero_iff`) gives the
 Cesàro decay of `‖⟪v, Uⁿ v⟫‖²` for an atomless spectral measure, and the square is removed by the
 Cauchy-Schwarz inequality.
@@ -45,12 +45,10 @@ of its vectors tend to `0` in Cesàro mean. -/
 theorem tendsto_cesaro_norm_inner_pow_of_forall_mem {K : Submodule ℂ H}
     (h : ∀ v ∈ K, ∀ z, U.spectralMeasure v {z} = 0) {f g : H} (hf : f ∈ K) (hg : g ∈ K) :
     Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, ‖⟪g, (U ^ n) f⟫_ℂ‖) atTop (𝓝 0) := by
-  refine TauCeti.tendsto_norm_inner_of_forall_mem (fun n ↦ (U ^ n).toLinearMap)
+  refine TauCeti.tendsto_average_norm_inner_of_forall_mem (fun n ↦ (U ^ n).toLinearMap)
     (l := atTop) (L := fun (N : ℕ) a ↦ (N : ℝ)⁻¹ * ∑ n ∈ Finset.range N, a n)
-    (fun N a ha ↦ mul_nonneg (by positivity) (Finset.sum_nonneg fun n _ ↦ ha n))
     (fun N a b hab ↦ mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun n _ ↦ hab n) (by positivity))
-    (fun N a b ↦ by rw [Finset.sum_add_distrib, mul_add])
-    (fun N a ↦ by rw [← Finset.sum_div, mul_div_assoc]) (fun v hv ↦ ?_) hf hg
+    (fun N a b ↦ by rw [Finset.sum_add_distrib, mul_add]) (fun v hv ↦ ?_) hf hg
   have hW := (Measure.tendsto_average_norm_integral_pow_sq_zero_iff (U.spectralMeasure v)).2
     (h v hv)
   simp only [integral_pow_spectralMeasure] at hW
