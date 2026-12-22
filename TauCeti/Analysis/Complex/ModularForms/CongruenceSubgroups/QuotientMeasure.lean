@@ -44,6 +44,9 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
   its hyperbolic area; in particular compact sets of `ℍ` have images of finite measure.
 * `Subgroup.instIsOpenPosMeasureQuotientVolume`: nonempty open sets of `Γ \ ℍ` have positive
   measure, so continuous functions on `Γ \ ℍ` that agree almost everywhere agree.
+* `Subgroup.instIsLocallyFiniteMeasureQuotientVolume`: the measure is locally finite.
+* `Subgroup.ae_quotientMk_iff`: a property holds almost everywhere on `Γ \ ℍ` exactly when its
+  lift holds almost everywhere on `ℍ`.
 * `Subgroup.quotientVolume_univ_eq_withCenter_index_mul`: for `Γ` of finite index, the total mass is
   `[SL(2, ℤ) : ±Γ] · π / 3`, which is `[SL(2, ℤ) : Γ] · π / 3` when `-I ∈ Γ`
   (`Subgroup.quotientVolume_univ_eq_index_mul_of_neg_one_mem`).
@@ -175,6 +178,36 @@ instance instIsOpenPosMeasureQuotientVolume : Measure.IsOpenPosMeasure Γ.quotie
   rw [hs.measure_eq_tsum V]
   simp only [hinv]
   exact tsum_eq_zero_iff.mpr fun _ ↦ h0
+
+/-- The hyperbolic measure on `Γ \ ℍ` is locally finite: a point has a neighbourhood that is the
+image of a set of finite area in `ℍ`. -/
+instance instIsLocallyFiniteMeasureQuotientVolume : IsLocallyFiniteMeasure Γ.quotientVolume := by
+  refine ⟨fun x ↦ ?_⟩
+  induction x using Quotient.inductionOn with | _ z =>
+  obtain ⟨U, hU, hUfin⟩ := (volume : Measure ℍ).finiteAt_nhds z
+  exact ⟨_, isOpenQuotientMap_quotientMk.isOpenMap.image_mem_nhds hU,
+    (Γ.quotientVolume_image_quotientMk_le U).trans_lt hUfin⟩
+
+/-- The quotient map `ℍ → Γ \ ℍ` pulls null sets back to null sets. -/
+theorem quasiMeasurePreserving_quotientMk :
+    QuasiMeasurePreserving (Quotient.mk (orbitRel Γ ℍ)) volume Γ.quotientVolume := by
+  obtain ⟨s, -, -, hs⟩ := exists_isFundamentalDomain (Γ.map sl2zToPSL2R)
+  refine ⟨measurable_quotient_mk''.aemeasurable, .mk fun U hU h0 ↦ ?_⟩
+  rw [Measure.map_apply measurable_quotient_mk'' hU]
+  rw [Γ.quotientVolume_apply hs hU] at h0
+  refine hs.measure_zero_of_invariant _ (fun g ↦ ?_) h0
+  rw [← preimage_smul_inv]
+  exact Γ.preimage_smul_preimage_quotientMk U g⁻¹
+
+/-- A property holds at almost every point of `Γ \ ℍ` exactly when it holds at the orbit of almost
+every point of `ℍ`. -/
+theorem ae_quotientMk_iff {p : orbitRel.Quotient Γ ℍ → Prop} :
+    (∀ᵐ z : ℍ, p (Quotient.mk (orbitRel Γ ℍ) z)) ↔ ∀ᵐ x ∂Γ.quotientVolume, p x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Γ.quasiMeasurePreserving_quotientMk.ae h⟩
+  rw [ae_iff] at h ⊢
+  refine measure_mono_null (fun x hx ↦ ?_) (nonpos_iff_eq_zero.mp
+    ((Γ.quotientVolume_image_quotientMk_le _).trans_eq h))
+  induction x using Quotient.inductionOn with | _ z => exact ⟨z, hx, rfl⟩
 
 /-- **The area of `Γ \ ℍ`** is the covolume of the effective image of `Γ` in `PSL(2, ℝ)`. -/
 theorem quotientVolume_univ :
