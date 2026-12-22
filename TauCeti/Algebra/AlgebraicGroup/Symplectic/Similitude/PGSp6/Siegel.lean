@@ -267,44 +267,6 @@ theorem jordanRep_siegelVector (p : siegelParabolic R) (l : Fin 3) :
 
 /-! ### The Levi subgroup -/
 
-/-- The entries of `h e hᵀ` for a block diagonal `h`, between the two Lagrangians. -/
-private theorem mul_JAntidiag_mul_transpose_castAdd_addNat {h : Matrix (Fin 6) (Fin 6) R}
-    (hl : ∀ i j : Fin 3, h (i.addNat 3) (j.castAdd 3) = 0)
-    (hu : ∀ i j : Fin 3, h (i.castAdd 3) (j.addNat 3) = 0) (a b : Fin 3) :
-    (h * JAntidiag 3 R * hᵀ) (a.castAdd 3) (b.addNat 3) =
-      ∑ k : Fin 3, h (a.castAdd 3) (k.rev.castAdd 3) * h (b.addNat 3) (k.addNat 3) := by
-  simp only [Matrix.mul_apply, transpose_apply]
-  rw [Fin.sum_univ_add (a := 3) (b := 3)]
-  simp [hl, hu, Fin.sum_univ_add (a := 3) (b := 3), JAntidiag_castAdd_addNat]
-
-/-- A block diagonal matrix `h` is a similitude of `e` with multiplier `r` exactly when its blocks
-`A` and `D` satisfy `∑ₖ A_{a, 2 - k} D_{b, k} = r δ_{a, 2 - b}`. -/
-private theorem mul_JAntidiag_mul_transpose_eq_smul_iff {h : Matrix (Fin 6) (Fin 6) R}
-    (hl : ∀ i j : Fin 3, h (i.addNat 3) (j.castAdd 3) = 0)
-    (hu : ∀ i j : Fin 3, h (i.castAdd 3) (j.addNat 3) = 0) (r : R) :
-    h * JAntidiag 3 R * hᵀ = r • JAntidiag 3 R ↔
-      ∀ a b : Fin 3, ∑ k : Fin 3, h (a.castAdd 3) (k.rev.castAdd 3) * h (b.addNat 3) (k.addNat 3) =
-        r * if a = b.rev then 1 else 0 := by
-  refine ⟨fun H a b ↦ ?_, fun H ↦ ?_⟩
-  · rw [← mul_JAntidiag_mul_transpose_castAdd_addNat hl hu, H, Matrix.smul_apply, smul_eq_mul,
-      JAntidiag_castAdd_addNat]
-  have halt := transpose_mul_mul_transpose_eq_neg h (JAntidiag_transpose (m := 3) (R := R))
-  ext i j
-  refine Fin.addCases (m := 3) (n := 3) (fun a ↦ ?_) (fun a ↦ ?_) i <;>
-    refine Fin.addCases (m := 3) (n := 3) (fun b ↦ ?_) (fun b ↦ ?_) j
-  · simp only [Matrix.mul_apply, transpose_apply]
-    rw [Fin.sum_univ_add (a := 3) (b := 3)]
-    simp [hu, Fin.sum_univ_add (a := 3) (b := 3)]
-  · simp [mul_JAntidiag_mul_transpose_castAdd_addNat hl hu, H, JAntidiag_castAdd_addNat]
-  · have := congr_fun (congr_fun halt (b.castAdd 3)) (a.addNat 3)
-    rw [transpose_apply, Matrix.neg_apply, mul_JAntidiag_mul_transpose_castAdd_addNat hl hu,
-      H] at this
-    rw [Fin.natAdd_eq_addNat, this, Matrix.smul_apply, JAntidiag_addNat_castAdd]
-    simp [eq_comm (a := b), Fin.rev_eq_iff]
-  · simp only [Matrix.mul_apply, transpose_apply]
-    rw [Fin.sum_univ_add (a := 3) (b := 3)]
-    simp [hl, Fin.sum_univ_add (a := 3) (b := 3)]
-
 /-- The sign matrix `σ = diag(1, -1, 1)` is an involution. -/
 private theorem diagonal_sign_inv :
     (diagonal fun i ↦ ((![1, -1, 1] : Fin 3 → Rˣ) i : R))⁻¹ =
