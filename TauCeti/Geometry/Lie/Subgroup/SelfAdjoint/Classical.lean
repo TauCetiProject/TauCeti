@@ -94,16 +94,14 @@ theorem isSelfAdjointLinearGroup_range_toGL :
       Units.val_one]
   refine .of_forall_eval_eq_zero (ι := Unit) (fun _ ↦ (mvPolynomialX m m ℝ).det - 1)
     (fun g ↦ ?_) fun g hg ↦ ?_
-  · have h : MvPolynomial.eval (fun x : m × m ↦ (g : Matrix m m ℝ) x.1 x.2)
-        (mvPolynomialX m m ℝ).det = (g : Matrix m m ℝ).det := by
-      rw [RingHom.map_det]
-      exact congrArg Matrix.det (mvPolynomialX_mapMatrix_eval (g : Matrix m m ℝ))
-    simp only [hmem, map_sub, h, map_one, sub_eq_zero, forall_const]
+  · have h : (Matrix.of fun i j ↦ (g : Matrix m m ℝ) i j) = g := Matrix.ext fun _ _ ↦ rfl
+    simp only [hmem, map_sub, eval_det_mvPolynomialX, h, map_one, sub_eq_zero, forall_const]
   · rw [hmem] at hg ⊢
     rw [Units.coe_star, star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial,
       det_transpose, hg]
 
 /-- The Lie algebra of `SL m ℝ` consists of the matrices of trace zero. -/
+@[simp]
 theorem mem_linearLieAlgebra_range_toGL_iff {X : Matrix m m ℝ} :
     X ∈ (SpecialLinearGroup.toGL (n := m) (R := ℝ)).range.linearLieAlgebra ↔ X.trace = 0 := by
   rw [← LieAlgebra.SpecialLinear.mem_sl_iff, ← forall_det_exp_smul_eq_one_iff_mem_sl,
@@ -112,30 +110,6 @@ theorem mem_linearLieAlgebra_range_toGL_iff {X : Matrix m m ℝ} :
     val_det_apply, expUnit_coe, Units.val_one]
 
 /-! ### Orthogonal groups of bilinear forms and symplectic groups -/
-
-/-- The entries of `gᵀ A g - A`, as polynomials in the entries of `g`. -/
-private def formPolynomial (A : Matrix m m ℝ) (x : m × m) : MvPolynomial (m × m) ℝ :=
-  ∑ l, (∑ k, MvPolynomial.X (k, x.1) * MvPolynomial.C (A k l)) * MvPolynomial.X (l, x.2) -
-    MvPolynomial.C (A x.1 x.2)
-
-omit [DecidableEq m] in
-private theorem eval_formPolynomial (A g : Matrix m m ℝ) (x : m × m) :
-    MvPolynomial.eval (fun x ↦ g x.1 x.2) (formPolynomial A x) = (gᵀ * A * g - A) x.1 x.2 := by
-  simp [formPolynomial, Matrix.mul_apply]
-
-private theorem mem_unitaryGroupOf_iff_eval (A : Matrix m m ℝ) (g : GL m ℝ) :
-    g ∈ unitaryGroupOf A ↔
-      ∀ x, MvPolynomial.eval (fun x ↦ (g : Matrix m m ℝ) x.1 x.2) (formPolynomial A x) = 0 := by
-  simp only [eval_formPolynomial, mem_unitaryGroupOf_iff, star_eq_conjTranspose,
-    conjTranspose_eq_transpose_of_trivial, Prod.forall]
-  rw [← sub_eq_zero, ← Matrix.ext_iff]
-  simp only [Matrix.zero_apply]
-
-/-- The group `{g | gᵀ A g = A}` of isometries of a real bilinear form has finitely many connected
-components. -/
-theorem finite_connectedComponents_unitaryGroupOf (A : Matrix m m ℝ) :
-    Finite (ConnectedComponents (unitaryGroupOf A)) :=
-  finite_connectedComponents_of_forall_eval_eq_zero _ (mem_unitaryGroupOf_iff_eval A)
 
 /-- For `A * A = 1`, the group `{g | gᵀ A g = A}` is a self-adjoint linear group. -/
 theorem isSelfAdjointLinearGroup_unitaryGroupOf {A : Matrix m m ℝ} (hA : A * A = 1) :
@@ -180,8 +154,9 @@ theorem isSelfAdjointLinearGroup_map_realify_unitaryGroupOf {A : Matrix m m ℂ}
       MvPolynomial.eval (fun x ↦ g x.1 x.2) (P x) = (J m ℝ * g - g * J m ℝ) x.1 x.2 := by
     simp only [P, Matrix.sub_apply, Matrix.mul_apply, map_sub, map_sum, map_mul,
       MvPolynomial.eval_C, MvPolynomial.eval_X]
-  refine .of_forall_eval_eq_zero (Sum.elim P (formPolynomial A.realify)) (fun g ↦ ?_) ?_
-  · rw [hmem, mem_unitaryGroupOf_iff_eval, Sum.forall]
+  obtain ⟨Q, hQ⟩ := exists_mvPolynomial_forall_mem_unitaryGroupOf_iff A.realify
+  refine .of_forall_eval_eq_zero (Sum.elim P Q) (fun g ↦ ?_) ?_
+  · rw [hmem, hQ, Sum.forall]
     refine and_congr ?_ Iff.rfl
     simp only [Sum.elim_inl, hP, Prod.forall]
     rw [commute_iff_eq, ← sub_eq_zero, ← Matrix.ext_iff]

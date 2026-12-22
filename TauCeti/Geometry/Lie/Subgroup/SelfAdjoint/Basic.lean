@@ -43,10 +43,11 @@ The hypotheses are used as follows.
 * Finiteness of the set of components is needed for the polar decomposition: every `g ∈ G` is
   uniquely `k * exp X` with `k ∈ K` and `X ∈ 𝔤` symmetric.
 
-The results on `𝔤` that need only some of the three conditions are stated with those conditions as
-hypotheses, and then for self-adjoint linear groups. The homeomorphism `K × 𝔭 ≃ₜ G` behind the
-polar decomposition is `Subgroup.cartanHomeomorphOfIsClosed`. For a symmetric `X ∈ 𝔤`, `ad X` is
-diagonalizable on `𝔤` by `Matrix.IsHermitian.iSup_eigenspace_ad_eq_top`.
+The results that need only some of the three conditions are stated with those conditions as
+hypotheses; the main ones on `𝔤` are restated for self-adjoint linear groups. The homeomorphism
+`K × 𝔭 ≃ₜ G` behind the polar decomposition is `Subgroup.cartanHomeomorphOfIsClosed`. For a
+symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
+`Matrix.IsHermitian.iSup_eigenspace_ad_eq_top`.
 
 ## Main definitions
 
@@ -55,7 +56,7 @@ diagonalizable on `𝔤` by `Matrix.IsHermitian.iSup_eigenspace_ad_eq_top`.
 ## Main results
 
 * `Subgroup.IsSelfAdjointLinearGroup.existsUnique_mul_expUnit`: the polar decomposition.
-* `Subgroup.IsSelfAdjointLinearGroup.isCompact_inf_unitarySubgroup`.
+* `Subgroup.isCompact_inf_unitarySubgroup_of_isClosed`: `K` is compact when `G` is closed.
 * `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_isClosed`: `𝔤 = 𝔭 ⊕ 𝔨`.
 * `Subgroup.hasCentralRadical_linearLieSubalgebra_of_star_mem`: `𝔤` is reductive. For a self-adjoint
   linear group, `Subgroup.IsSelfAdjointLinearGroup.isCompl_center_derivedSeries` and
@@ -98,6 +99,25 @@ structure IsSelfAdjointLinearGroup (G : Subgroup (GL m ℝ)) : Prop where
   finite_connectedComponents : Finite (ConnectedComponents G)
 
 /-! ### Results that do not need all three conditions -/
+
+/-- Transposition maps a transpose-stable subgroup of `GL m ℝ` onto itself. -/
+theorem star_mem_iff_of_star_mem (hG : ∀ g ∈ G, star g ∈ G) {g : GL m ℝ} : star g ∈ G ↔ g ∈ G :=
+  ⟨fun h ↦ star_star g ▸ hG _ h, hG g⟩
+
+/-- A transpose-stable subgroup of `GL m ℝ` is stable under `θ g = (gᵀ)⁻¹`. -/
+theorem inverseTranspose_mem_of_star_mem (hG : ∀ g ∈ G, star g ∈ G) {g : GL m ℝ} (hg : g ∈ G) :
+    inverseTranspose g ∈ G := by
+  have h : inverseTranspose g = (star g)⁻¹ := by
+    rw [← star_inv]
+    refine Units.ext ?_
+    rw [coe_inverseTranspose, Units.coe_star, star_eq_conjTranspose,
+      conjTranspose_eq_transpose_of_trivial]
+  exact h ▸ G.inv_mem (hG g hg)
+
+/-- For a closed subgroup `G` of `GL m ℝ`, `K = G ∩ O(m)` is compact. -/
+theorem isCompact_inf_unitarySubgroup_of_isClosed (hGc : IsClosed (G : Set (GL m ℝ))) :
+    IsCompact ((G ⊓ unitarySubgroup (GL m ℝ) : Subgroup (GL m ℝ)) : Set (GL m ℝ)) :=
+  isCompact_unitarySubgroup.inter_left hGc
 
 /-- The Lie algebra of `K = G ∩ O(m)` is the skew part of the Lie algebra of `G`. -/
 theorem mem_linearLieAlgebra_inf_unitarySubgroup_iff {X : Matrix m m ℝ} :
@@ -158,19 +178,6 @@ variable (hG : G.IsSelfAdjointLinearGroup)
 
 include hG
 
-/-- Transposition maps `G` onto itself. -/
-theorem star_mem_iff {g : GL m ℝ} : star g ∈ G ↔ g ∈ G :=
-  ⟨fun h ↦ star_star g ▸ hG.star_mem _ h, hG.star_mem g⟩
-
-/-- `G` is stable under `θ g = (gᵀ)⁻¹`. -/
-theorem inverseTranspose_mem {g : GL m ℝ} (hg : g ∈ G) : inverseTranspose g ∈ G := by
-  have h : inverseTranspose g = (star g)⁻¹ := by
-    rw [← star_inv]
-    refine Units.ext ?_
-    rw [coe_inverseTranspose, Units.coe_star, star_eq_conjTranspose,
-      conjTranspose_eq_transpose_of_trivial]
-  exact h ▸ G.inv_mem (hG.star_mem g hg)
-
 /-- Being a self-adjoint linear group does not depend on the labelling of the coordinates. -/
 theorem map_reindexGL {n : Type*} [Fintype n] [DecidableEq n] (e : m ≃ n) :
     (G.map (e.reindexGL ℝ : GL m ℝ →* GL n ℝ)).IsSelfAdjointLinearGroup where
@@ -184,11 +191,6 @@ theorem map_reindexGL {n : Type*} [Fintype n] [DecidableEq n] (e : m ≃ n) :
         (e.reindexGL ℝ).injective) :=
       (Equiv.continuous_reindexGL.comp continuous_subtypeVal).subtype_mk _
     exact hc.finite_connectedComponents_of_surjective (MulEquiv.surjective _)
-
-/-- `K = G ∩ O(m)` is compact. -/
-theorem isCompact_inf_unitarySubgroup :
-    IsCompact ((G ⊓ unitarySubgroup (GL m ℝ) : Subgroup (GL m ℝ)) : Set (GL m ℝ)) :=
-  isCompact_unitarySubgroup.inter_left hG.isClosed
 
 /-- `K = G ∩ O(m)` is a maximal compact subgroup of `G`. -/
 theorem maximal_isCompact_unitarySubgroup_subgroupOf :
