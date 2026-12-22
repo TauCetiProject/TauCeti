@@ -688,11 +688,21 @@ theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
 theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
     map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
       CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
-  induction x using TauCeti.KaehlerDeRham.inductionOn with
-  | algebraMap a => simp
-  | ι_D a => simp
-  | mul x y ihx ihy => simp [ihx, ihy]
-  | add x y ihx ihy => simp [ihx, ihy]
+  have h : (RingHomClass.toRingHom (map f) :
+      ExteriorAlgebra A Ω[A⁄R] →+* ExteriorAlgebra B Ω[B⁄R]) =
+      ExteriorAlgebra.semilinearMap (KaehlerDifferential.mapSemilinear f) :=
+    ExteriorAlgebra.ringHom_ext
+      (fun a ↦ by
+        simp only [RingHom.coe_coe, map_algebraMap]
+        exact (ExteriorAlgebra.semilinearMap_algebraMap
+          (KaehlerDifferential.mapSemilinear f) a).symm)
+      (fun ω ↦ by
+        simp only [RingHom.coe_coe, map_ι]
+        exact (ExteriorAlgebra.semilinearMap_ι
+          (KaehlerDifferential.mapSemilinear f) ω).symm)
+  exact (RingHom.congr_fun h _).trans <|
+    (ExteriorAlgebra.semilinearMap_involute (KaehlerDifferential.mapSemilinear f) x).trans <|
+      congrArg _ (RingHom.congr_fun h x).symm
 
 end Functoriality
 
