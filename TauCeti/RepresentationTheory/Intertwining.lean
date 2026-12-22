@@ -88,8 +88,9 @@ taking invariants under it.
   representation acts trivially in each of its quotients.
 * `Representation.IntertwiningMap.ker_le_ker_of_injective`: an element acting trivially in a
   representation acts trivially in each of its subrepresentations.
-* `Representation.IntertwiningMap.eq_zero_of_forall_apply_eq_smul`: there are no nonzero
-  intertwining maps between representations on which some element acts by distinct scalars.
+* `Representation.IntertwiningMap.eq_zero_of_forall_apply_eq_smul`: over a ring with cancellation
+  (for example a field), there are no nonzero intertwining maps into a torsion-free representation
+  on which some element acts by a different scalar than on the source.
 * `Representation.prod_apply`: the direct sum `ρ.prod σ` acts by `(ρ g).prodMap (σ g)`.
 * `Representation.mul_mul_inv_eq_smul_of_mul_eq_smul_mul`: a relation `ρ g * f = c • (f * ρ g)`
   says that conjugation by `ρ g` scales `f` by `c`.
