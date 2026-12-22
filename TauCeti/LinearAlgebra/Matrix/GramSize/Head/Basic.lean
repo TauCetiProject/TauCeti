@@ -47,7 +47,7 @@ with parameters `p`, for `j ≤ ϱ`. Suppose that `s g` and `η w_p⁻¹ g` have
   (`TauCeti.GramSize.IsHead.mem_matsOfSize_of_splitWeylElement`), using that the inverse of an
   isometry of size `i` of the invertible form `J` has size `i + 4`
   (`TauCeti.GramSize.inv_mem_matsOfSize_of_mem_unitaryGroupOf`).
-* The vector `e*_a` is dual to `e_a` along the flag of the `e_b`
+* The frame vector `e_a` has a dual along the flag of the `e_b`, for instance `e*_a`
   (`TauCeti.GramSize.exists_dual_splitFrameVec`).
 
 ## Provenance
@@ -249,8 +249,8 @@ theorem star_splitFrameVec_dotProduct_splitGram_mulVec {b : ℕ} (hb : b < ϱ)
     star (splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ v = v (.inr (.inr ⟨b, hb⟩)) := by
   rw [splitFrameVec_of_lt hb, star_single_inl_dotProduct_splitGram_mulVec]
 
-/-- The vector `e*_a` is dual to the frame vector `e_a`: it is orthogonal to the `e_b` with `b < a`,
-and `⟨e_a, e*_a⟩ = 1`. -/
+/-- The frame vector `e_a` has a dual along the flag of the `e_b`: some vector `ζ`, for instance
+`e*_a`, is orthogonal to the `e_b` with `b < a` and has `⟨e_a, ζ⟩ = 1`. -/
 theorem exists_dual_splitFrameVec (a : Fin ϱ) : ∃ ζ : BesselIndex ϱ κ → A,
     (∀ b < (a : ℕ), star (splitFrameVec A ϱ κ b) ⬝ᵥ splitGram ϱ T *ᵥ ζ = 0) ∧
       star (splitFrameVec A ϱ κ a) ⬝ᵥ splitGram ϱ T *ᵥ ζ = 1 := by
