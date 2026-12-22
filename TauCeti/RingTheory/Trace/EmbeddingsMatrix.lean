@@ -188,11 +188,11 @@ theorem embeddingsMatrix_eq_transpose_mul [Fintype ι] {A B : Type*} (C : Type*)
   conv_lhs => rw [Algebra.embeddingsMatrix_apply, ← b.sum_repr (y a)]
   simp [Matrix.mul_apply, toMatrix_apply, Algebra.smul_def]
 
-open scoped Classical in
 /-- The matrix `(η (b i))` of the values of the embeddings on a basis `b` of `B` has a right
 inverse up to a nonzero scalar of the domain `C`. -/
 theorem exists_ne_zero_sum_algHom_mul_eq_ite [Fintype ι] {A B C : Type*} [CommRing A]
-    [CommRing B] [CommRing C] [Algebra A B] [Algebra A C] [IsDomain C] (b : Basis ι A B) :
+    [CommRing B] [CommRing C] [Algebra A B] [Algebra A C] [IsDomain C]
+    [DecidableEq (B →ₐ[A] C)] (b : Basis ι A B) :
     ∃ c : C, c ≠ 0 ∧ ∃ W : ι → (B →ₐ[A] C) → C,
       ∀ η' η, ∑ i, η' (b i) * W i η = if η' = η then c else 0 := by
   classical
