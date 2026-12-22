@@ -149,33 +149,19 @@ private theorem besselJ_mul_ofReal (m k : ℂ) {r : ℝ} (hr : 0 ≤ r) :
     mul_comm (_ ^ 2)]
   ring
 
-/-- The recurrence `K_m' = (m / r) K_m - c K_{m+1}` of the kernel. -/
+/-- The recurrence `K_m' = (m / r) K_m - c K_{m+1}` of the kernel, from
+`Complex.hasDerivAt_cpow_mul_besselJEntire`. -/
 private theorem hasDerivAt_kernel (m c : ℂ) {r : ℝ} (hr : 0 < r) :
     HasDerivAt (kernel m c) (m / r * kernel m c r - c * kernel (m + 1) c r) r := by
-  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
-  have hpow : HasDerivAt (fun z : ℂ ↦ z ^ m) (m * (r : ℂ) ^ (m - 1) * 1) r :=
-    (hasDerivAt_id' (r : ℂ)).cpow_const (.inl (by simpa using hr))
-  have hsq : HasDerivAt (fun z : ℂ ↦ c * z ^ 2) (c * (2 * r)) r := by
-    simpa using (hasDerivAt_pow 2 (r : ℂ)).const_mul c
-  have h := (hpow.mul ((hasDerivAt_besselJEntire m _).comp (r : ℂ) hsq)).comp_ofReal
-  rw [funext (kernel_def m c), kernel_def]
-  refine h.congr_deriv ?_
-  rw [cpow_sub _ _ hr0, cpow_add _ _ hr0, cpow_one]
-  simp only [Function.comp_apply]
-  field_simp
-  ring
+  rw [kernel_def, kernel_def, funext (kernel_def m c)]
+  exact (hasDerivAt_cpow_mul_besselJEntire m c (ofReal_mem_slitPlane.2 hr)).comp_ofReal
 
-/-- The contiguous relation `r K_m = 2 (m + 1) K_{m+1} - c r K_{m+2}` of the kernel. -/
+/-- The contiguous relation `r K_m = 2 (m + 1) K_{m+1} - c r K_{m+2}` of the kernel, from
+`Complex.mul_cpow_mul_besselJEntire`. -/
 private theorem mul_kernel (m c : ℂ) (r : ℝ) :
     r * kernel m c r = 2 * (m + 1) * kernel (m + 1) c r - c * r * kernel (m + 1 + 1) c r := by
-  rcases eq_or_ne (r : ℂ) 0 with hr0 | hr0
-  · -- at `r = 0` both sides vanish: `K_{m+1}(0) = 0` unless `m + 1 = 0`
-    rcases eq_or_ne (m + 1) 0 with hm | hm
-    · simp [hr0, hm]
-    · simp [hr0, kernel_def, zero_cpow hm]
-  rw [kernel_def, kernel_def, kernel_def, besselJEntire_eq_mul_sub_mul m, cpow_add _ _ hr0,
-    cpow_add _ _ hr0, cpow_add _ _ hr0, cpow_one, add_assoc m 1 1, one_add_one_eq_two]
-  ring
+  rw [kernel_def, kernel_def, kernel_def, add_assoc m 1 1, one_add_one_eq_two]
+  exact mul_cpow_mul_besselJEntire m c r
 
 /-- The entire factor of the kernel is continuous at `0`. -/
 private theorem tendsto_besselJEntire_kernel (m c : ℂ) :
