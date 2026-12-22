@@ -137,7 +137,6 @@ theorem IsReducedGroebnerBasis.eq_empty_iff (hG : m.IsReducedGroebnerBasis G I) 
     simpa [h] using hG.isGroebnerBasis.subset hg
 
 /-- Over a nontrivial ring, `{1}` is a reduced monic Gröbner basis of the unit ideal. -/
-@[simp]
 theorem isReducedGroebnerBasis_singleton_one [Nontrivial R] (m : MonomialOrder σ) :
     m.IsReducedGroebnerBasis ({1} : Set (MvPolynomial σ R)) ⊤ := by
   refine ⟨(isGroebnerBasis_iff_forall_exists_degree_le_degree ?_).2
@@ -146,6 +145,7 @@ theorem isReducedGroebnerBasis_singleton_one [Nontrivial R] (m : MonomialOrder �
 
 /-- Over a nontrivial ring, `{1}` is a reduced monic Gröbner basis of `I` exactly when `I` is the
 unit ideal. -/
+@[simp]
 theorem isReducedGroebnerBasis_singleton_one_iff [Nontrivial R] (m : MonomialOrder σ)
     {I : Ideal (MvPolynomial σ R)} : m.IsReducedGroebnerBasis {1} I ↔ I = ⊤ :=
   ⟨fun h ↦ (Ideal.eq_top_iff_one I).mpr (h.isGroebnerBasis.subset rfl),
