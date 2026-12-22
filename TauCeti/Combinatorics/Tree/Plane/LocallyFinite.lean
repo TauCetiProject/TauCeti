@@ -187,6 +187,12 @@ height `h` of its children. -/
   rw [List.getElem_ofFn, List.getElem_map,
     PlaneTree.child_toLocallyFinite_node a (by simpa using hi)]
 
+/-- The truncation at height `1` is the root with `k` leaves as children exactly when the root of
+`T` has `k` children. -/
+theorem truncate_one_eq_iff {T : LocallyFiniteTree} {k : ℕ} :
+    T.truncate 1 = .node () (List.replicate k (.leaf ())) ↔ T.rootDegree = k := by
+  simp [truncate_succ, List.eq_replicate_iff]
+
 /-- The truncation at height `h` has the degrees of `T` at the addresses of length less than `h`,
 and no children elsewhere. -/
 @[simp] theorem degreeAt_truncate (h : ℕ) (T : LocallyFiniteTree) (u : List ℕ) :

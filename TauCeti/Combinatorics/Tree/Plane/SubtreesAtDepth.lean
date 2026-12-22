@@ -27,6 +27,8 @@ sum over the trees with a given truncation into a sum over forests.
 
 ## Main statements
 
+* `TauCeti.PlaneTree.mem_subtreesAtDepth_iff`: the subtrees at depth `h` are the fringe subtrees
+  `t.fringe? u` at the addresses `u` of length `h`.
 * `TauCeti.PlaneTree.degrees_perm_degreesDepthLT_append`: the two parts together have the degrees
   of `t`, up to order.
 * `TauCeti.PlaneTree.sum_degreesDepthLT_add_one`: the vertices of depth less than `h` have in total
@@ -116,6 +118,25 @@ def subtreesAtDepth : PlaneTree α → ℕ → PlaneForest α
 @[simp] theorem subtreesAtDepth_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
     (node a ts).subtreesAtDepth (h + 1) = ts.flatMap fun t ↦ t.subtreesAtDepth h := by
   rw [subtreesAtDepth]
+
+/-- The subtrees at depth `h` are the fringe subtrees rooted at the addresses of length `h`. -/
+theorem mem_subtreesAtDepth_iff {t s : PlaneTree α} {h : ℕ} :
+    s ∈ t.subtreesAtDepth h ↔ ∃ u : List ℕ, u.length = h ∧ t.fringe? u = some s := by
+  induction h generalizing t with
+  | zero => simp [eq_comm]
+  | succ h ih =>
+    obtain ⟨a, ts⟩ := t
+    simp only [subtreesAtDepth_node_succ, List.mem_flatMap, ih]
+    constructor
+    · rintro ⟨t, ht, u, hu, hs⟩
+      obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 ht
+      exact ⟨(j + 1) :: u, by simp [hu], by simp [hj, hs]⟩
+    · rintro ⟨_ | ⟨_ | j, u⟩, hu, hs⟩
+      · simp at hu
+      · simp at hs
+      · rw [fringe?_node_succ_cons, Option.bind_eq_some_iff] at hs
+        obtain ⟨t, ht, hs⟩ := hs
+        exact ⟨t, List.mem_of_getElem? ht, u, by simpa using hu, hs⟩
 
 /-- There is one subtree at depth `h` for each vertex of depth `h`. -/
 @[simp] theorem length_subtreesAtDepth (t : PlaneTree α) (h : ℕ) :

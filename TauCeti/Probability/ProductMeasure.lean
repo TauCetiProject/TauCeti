@@ -64,8 +64,10 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   the letters `a` of `w` counted with multiplicity.
 * `TauCeti.measurePreserving_infinitePi_comp_of_injective`: reindexing along an injective map
   sends `Measure.infinitePi P` to the product of the reindexed family.
-* `TauCeti.infinitePi_preimage_comp_finVal`: over a countable alphabet, the mass of an event of the
-  first `m` coordinates of a sequence, as a sum over the words of length `m`.
+* `MeasureTheory.Measure.infinitePi_preimage_comp_finVal`: the probability that the first `m`
+  coordinates of a sequence form a word in a countable set, as a sum over these words.
+* `MeasureTheory.Measure.infinitePi_setOf_sum_range_add_eq`: the law of the partial sums of
+  independent natural numbers, as a sum over words.
 * `TauCeti.measurable_reversePrefix`, `TauCeti.measurePreserving_reversePrefix`: reversing the
   first `n` coordinates is measurable and preserves the product of copies of a measure.
 * `TauCeti.measurePreserving_piecewise_infinitePi`: keeping the coordinates of one sample on a set
@@ -260,21 +262,6 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
 
-/-- Over a countable alphabet, an event of the first `m` coordinates of a sequence of independent
-letters of law `P` has the total mass of the words of length `m` in it, where a word `x` has mass
-`∏ i, P {x i}`. -/
-theorem infinitePi_preimage_comp_finVal {α : Type*} [Countable α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] (P : Measure α) [IsProbabilityMeasure P] {m : ℕ}
-    (S : Set (Fin m → α)) :
-    Measure.infinitePi (fun _ : ℕ ↦ P) ((fun x (i : Fin m) ↦ x i) ⁻¹' S) =
-      ∑' x : S, ∏ i, P {x.val i} := by
-  have hS : MeasurableSet S := (Set.to_countable S).measurableSet
-  rw [(measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ P)
-      Fin.val_injective).measure_preimage hS.nullMeasurableSet, Measure.infinitePi_eq_pi,
-    ← Measure.tsum_indicator_apply_singleton _ _ hS]
-  simp only [Measure.pi_singleton]
-  exact (tsum_subtype S fun x ↦ ∏ i, P {x i}).symm
-
 /-- Reversing the first `n` entries of a sequence is measurable. -/
 @[fun_prop]
 theorem measurable_reversePrefix {α : Type*} [MeasurableSpace α] (n : ℕ) :
@@ -451,3 +438,29 @@ theorem infinitePi_uniformOn_univ_setOf_forall_eq_le (s : Finset ι) :
 end UniformCoordinates
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- For a countable set `S` of words of length `m`, the probability that the first `m` coordinates
+of a sequence of independent letters of law `P` form a word in `S` is the total mass of `S`, where
+a word `x` has mass `∏ i, P {x i}`. -/
+theorem infinitePi_preimage_comp_finVal {α : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] (P : Measure α) [IsProbabilityMeasure P] {m : ℕ}
+    {S : Set (Fin m → α)} (hS : S.Countable) :
+    infinitePi (fun _ : ℕ ↦ P) ((fun x (i : Fin m) ↦ x i) ⁻¹' S) =
+      ∑' x : S, ∏ i, P {x.val i} := by
+  rw [(TauCeti.measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ P)
+      Fin.val_injective).measure_preimage hS.measurableSet.nullMeasurableSet, infinitePi_eq_pi]
+  simpa only [Set.preimage_id, pi_singleton] using (tsum_measure_preimage_singleton
+    (μ := Measure.pi fun _ : Fin m ↦ P) hS (f := id) fun x _ ↦ measurableSet_singleton x).symm
+
+/-- For independent variables `x 0, x 1, …` of law `ν` on `ℕ`, the probability that
+`x 0 + ⋯ + x (m - 1) + r = k` is the total mass of the words of length `m` with this sum, where a
+word `x` has mass `∏ i, ν {x i}`. -/
+theorem infinitePi_setOf_sum_range_add_eq (ν : Measure ℕ) [IsProbabilityMeasure ν] (m r k : ℕ) :
+    infinitePi (fun _ : ℕ ↦ ν) {x | ∑ i ∈ Finset.range m, x i + r = k} =
+      ∑' x : {x : Fin m → ℕ // (∑ i, x i) + r = k}, ∏ i, ν {x.val i} := by
+  simp only [Finset.sum_range]
+  exact infinitePi_preimage_comp_finVal ν (Set.to_countable {x : Fin m → ℕ | (∑ i, x i) + r = k})
+
+end MeasureTheory.Measure

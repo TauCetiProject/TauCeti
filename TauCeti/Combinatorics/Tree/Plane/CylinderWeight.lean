@@ -77,7 +77,10 @@ theorem tsum_weight_truncate_eq (w : ℕ → ℝ≥0∞) {t : PlaneTree Unit} {h
   rw [← ENNReal.tsum_mul_left, ← e.tsum_eq]
   refine ((tsum_subtype {s : {s : PlaneTree Unit // s.size = (t.degreesDepthLT h).length + m} |
     s.val.toLocallyFinite.truncate h = t} fun s ↦ s.val.weight w).symm.trans ?_)
-  exact tsum_congr fun s ↦ hweight _ s.property
+  refine tsum_congr fun s ↦ ?_
+  have he : e s = ⟨s.val.val.subtreesAtDepth h, _⟩ := Equiv.ofBijective_apply _ _ s
+  rw [he]
+  exact hweight _ s.property
 
 /-- **Janson's cylinder formula for weights.** Let `ℓ` be the number of vertices of `t` of depth
 less than `h`. The total weight of the plane trees with `ℓ + m` vertices whose truncation at height

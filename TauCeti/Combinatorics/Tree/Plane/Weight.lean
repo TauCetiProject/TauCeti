@@ -10,10 +10,9 @@ public import TauCeti.Combinatorics.Tree.Plane.Mirror
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.List.Permutation
 import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
-import TauCeti.Combinatorics.Enumerative.StarsAndBars
+import TauCeti.Combinatorics.Enumerative.WeightedWords
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Combinatorics.Tree.Plane.Vervaat
 
@@ -150,56 +149,15 @@ theorem partitionFunction_one {n : ℕ} (hn : 1 ≤ n) :
       rw [ENNReal.tsum_one, ENat.card_eq_coe_natCard, ENat.toENNReal_coe]
     _ = _ := by rw [card_planeTree_size hn]
 
-/-- Reindex a sum over admissible degree lists as one over finite degree words. -/
-private theorem tsum_list_eq_tsum_fin (F : List ℕ → ℝ≥0∞) (r n : ℕ) :
-    (∑' x : {x : List ℕ // x.length = n ∧ x.sum + r = n}, F x.val) =
-      ∑' x : {x : Fin n → ℕ // (∑ i, x i) + r = n}, F (List.ofFn x.val) := by
-  rcases le_or_gt r n with h | h
-  · have hsum (a : ℕ) : (a + r = n) = (a = n - r) := propext (eq_tsub_iff_add_eq_of_le h).symm
-    rw [funext fun x : List ℕ ↦ congrArg (x.length = n ∧ ·) (hsum x.sum),
-      funext fun x : Fin n → ℕ ↦ hsum (∑ i, x i)]
-    simpa only [List.lengthSumEquivFinSum_symm_apply] using
-      ((List.lengthSumEquivFinSum n (n - r)).symm.tsum_eq fun x ↦ F x.val).symm
-  · have : IsEmpty {x : List ℕ // x.length = n ∧ x.sum + r = n} := ⟨fun x ↦ by grind⟩
-    have : IsEmpty {x : Fin n → ℕ // (∑ i, x i) + r = n} := ⟨fun x ↦ by grind⟩
-    rw [tsum_empty, tsum_empty]
-
 /-- Summing a function of the degree word rotated by a mark, over the plane trees with `n` vertices
 and the marks `i < n`, gives its sum over all words of `n` numbers adding up to `n - 1`: each such
 word is the rotated degree word of exactly one marked tree. At `n = 0` both sums are empty. -/
 theorem tsum_degrees_rotate_eq_tsum (F : List ℕ → ℝ≥0∞) (n : ℕ) :
     (∑' p : {t : PlaneTree Unit // t.size = n} × Fin n, F (p.1.val.degrees.rotate p.2)) =
       ∑' x : {x : Fin n → ℕ // (∑ i, x i) + 1 = n}, F (List.ofFn x.val) := by
-  rw [← tsum_list_eq_tsum_fin F 1 n]
+  rw [← tsum_list_length_sum_eq_tsum_fin F n 1 n]
   simpa only [markedTreeEquivRotatedDegrees_apply] using
     Equiv.tsum_eq (markedTreeEquivRotatedDegrees n) fun x ↦ F x.val
-
-/-- A sum of product weights over words read off injectively from the elements satisfying `p`,
-grouped by the multiset of letters. -/
-private theorem tsum_prod_map_eq_tsum_natCard_mul {β : Type*} (w : ℕ → ℝ≥0∞) (p : β → Prop)
-    {g : β → List ℕ} (hg : Function.Injective g) :
-    ∑' b : {b // p b}, ((g b.val).map w).prod =
-      ∑' M : Multiset ℕ, Nat.card {b // p b ∧ (g b : Multiset ℕ) = M} * (M.map w).prod := by
-  rw [← tsum_fiberwise _ fun b : {b // p b} ↦ (g b.val : Multiset ℕ)]
-  refine tsum_congr fun M ↦ ?_
-  have hword (b : (fun b : {b // p b} ↦ (g b.val : Multiset ℕ)) ⁻¹' {M}) :
-      ((g b.val.val).map w).prod = (M.map w).prod := by
-    have hb : (g b.val.val : Multiset ℕ) = M := b.property
-    simpa using congrArg (fun N : Multiset ℕ ↦ (N.map w).prod) hb
-  -- There are finitely many orderings of `M`.
-  have hfin : Finite {x : List ℕ // (x : Multiset ℕ) = M} := by
-    induction M using Quotient.inductionOn with
-    | _ l =>
-      exact Finite.of_injective (β := {x // x ∈ l.permutations})
-        (fun x ↦ ⟨x.val, List.mem_permutations.2 (Multiset.coe_eq_coe.1 x.property)⟩)
-        fun x y hxy ↦ Subtype.ext (congrArg (·.val) hxy)
-  have : Finite {b // p b ∧ (g b : Multiset ℕ) = M} :=
-    Finite.of_injective (β := {x : List ℕ // (x : Multiset ℕ) = M})
-      (fun b ↦ ⟨g b.val, b.property.2⟩) fun b c hbc ↦
-        Subtype.ext (hg (congrArg Subtype.val hbc))
-  rw [tsum_congr hword, ENNReal.tsum_const, ← ENat.toENNReal_coe, ← ENat.card_eq_coe_natCard]
-  congr 2
-  exact ENat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter p fun b ↦ (g b : Multiset ℕ) = M)
 
 end TauCeti.PlaneTree
 
@@ -214,19 +172,24 @@ theorem mul_tsum_prod_degrees_eq_mul_tsum_prod (w : ℕ → ℝ≥0∞) (r n : �
     (n : ℝ≥0∞) * ∑' f : {f : PlaneForest Unit // f.length = r ∧ f.size = n},
         (f.val.degrees.map w).prod =
       r * ∑' x : {x : Fin n → ℕ // (∑ i, x i) + r = n}, ∏ i, w (x.val i) := by
-  have hword := PlaneTree.tsum_list_eq_tsum_fin (fun x ↦ (x.map w).prod) r n
+  have hword := tsum_list_length_sum_eq_tsum_fin (fun x ↦ (x.map w).prod) n r n
   simp only [List.map_ofFn, List.prod_ofFn, Function.comp_apply] at hword
-  rw [← hword,
-    PlaneTree.tsum_prod_map_eq_tsum_natCard_mul w _ degrees_injective,
-    show (∑' x : {x : List ℕ // x.length = n ∧ x.sum + r = n}, (x.val.map w).prod) = _ from
-      PlaneTree.tsum_prod_map_eq_tsum_natCard_mul w _ Function.injective_id,
+  have hforest := tsum_prod_map_eq_tsum_natCard_mul w (degrees_injective.comp
+    (Subtype.val_injective (p := fun f : PlaneForest Unit ↦ f.length = r ∧ f.size = n)))
+  simp only [Function.comp_apply] at hforest
+  rw [← hword, hforest,
+    tsum_prod_map_eq_tsum_natCard_mul w Subtype.val_injective,
     ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
   refine tsum_congr fun M ↦ ?_
   -- Being an ordering of `M` is invariant under rotation, so the unweighted count applies.
   have hcard := mul_card_planeForest_size_eq_mul_card_length_sum_of_forall_rotate r n
     (fun x ↦ (x : Multiset ℕ) = M)
     fun x i hx ↦ (Multiset.coe_eq_coe.2 (x.rotate_perm i)).trans hx
-  simp only [← and_assoc, id_eq] at hcard ⊢
+  simp only [← and_assoc] at hcard
+  rw [Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ fun f : PlaneForest Unit ↦
+      (f.degrees : Multiset ℕ) = M),
+    Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ fun x : List ℕ ↦
+      (x : Multiset ℕ) = M)]
   rw [← mul_assoc, ← mul_assoc]
   exact_mod_cast congrArg (fun k : ℕ ↦ (k : ℝ≥0∞) * (M.map w).prod) hcard
 
