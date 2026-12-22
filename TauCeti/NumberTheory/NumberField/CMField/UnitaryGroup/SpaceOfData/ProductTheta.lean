@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ThetaFunctional
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Theta functionals of coordinatewise split spaces are products
@@ -52,19 +53,6 @@ namespace TauCeti.WeilData
 open ReproducingModel
 
 universe u
-
-/-- For a set `k` with one element and `i₀ : n`, the bijection `k ⊕ {j // j ≠ i₀} ≃ n` sending `k`
-to `i₀`. -/
-private theorem exists_equiv_sum_ne {k n : Type*} [Fintype k]
-    (hk : Fintype.card k = 1) (i₀ : n) : ∃ e : k ⊕ {j : n // j ≠ i₀} ≃ n,
-      (∀ a, e (Sum.inl a) = i₀) ∧ ∀ j, e (Sum.inr j) = j.val := by
-  classical
-  obtain ⟨a₀, ha₀⟩ := Fintype.card_eq_one_iff.1 hk
-  let ek : k ≃ {j : n // j = i₀} :=
-    { toFun := fun _ ↦ ⟨i₀, rfl⟩, invFun := fun _ ↦ a₀,
-      left_inv := fun x ↦ (ha₀ x).symm, right_inv := fun x ↦ Subtype.ext x.property.symm }
-  exact ⟨(ek.sumCongr (Equiv.refl _)).trans (Equiv.sumCompl (· = i₀)),
-    fun a ↦ by simp [ek], fun j ↦ by simp⟩
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
   {P : Type*} {sgn : P → ℤˣ}
@@ -115,7 +103,8 @@ theorem exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_of_split
     let n' := {j : n // j ≠ i₀}
     have hcard' : Fintype.card n' = m := by
       simp only [n', ne_eq, Fintype.card_subtype_compl, hm, Fintype.card_unique, Nat.add_sub_cancel]
-    obtain ⟨e, he_inl, he_inr⟩ := exists_equiv_sum_ne hk i₀
+    obtain ⟨e, he_inl, he_inr⟩ :=
+      Equiv.exists_sum_subtype_ne (Fintype.card_eq_one_iff_nonempty_unique.1 hk) i₀
     let t' : n' → P := fun j ↦ t j.val
     have ht : t ∘ e = Sum.elim (fun _ : k ↦ t i₀) t' := by
       funext x

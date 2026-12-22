@@ -41,6 +41,8 @@ carrying `Λ_{Σ_s}` into `Λ_V`. With this normalization:
   `θ_{V · γ}(f) = θ_V(ω_V(γ) f)` for moved frames (`TauCeti.WeilData.canonicalTheta_smul`);
 * `θ_V(ϱ(y) vac) = ∏ i, θ₁ (s i) (ϱ(y_i) vac)` whenever `Λ_{Σ_s} ≤ Λ_V`
   (`TauCeti.WeilData.canonicalTheta_dataHeisenbergRep_dataVacuum_of_le`);
+* `θ_{Σ_ε} = θ₁ ε` on the rank-one signed spaces
+  (`TauCeti.WeilData.canonicalTheta_signed_const`);
 * `θ_V(f₁ ⊠ f₂) = θ_{V₁}(f₁) θ_{V₂}(f₂)` for products of data along a splitting carrying
   `Λ_{V₁} × Λ_{V₂}` into `Λ_V` (`TauCeti.WeilData.canonicalTheta_boxProd`).
 
@@ -58,8 +60,9 @@ carrying `Λ_{Σ_s}` into `Λ_V`. With this normalization:
 * `TauCeti.WeilData.canonicalTheta_apply_eq_canonicalTheta_dataWeilRep`,
   `TauCeti.WeilData.canonicalTheta_smul`,
   `TauCeti.WeilData.canonicalTheta_dataHeisenbergRep_dataVacuum_of_le`,
-  `TauCeti.WeilData.canonicalTheta_boxProd`: transport, moved-frame, vacuum-translate, and product
-  laws for `W.canonicalTheta`.
+  `TauCeti.WeilData.canonicalTheta_signed_const`,
+  `TauCeti.WeilData.canonicalTheta_boxProd`: transport, moved-frame, vacuum-translate, rank-one and
+  product laws for `W.canonicalTheta`.
 
 ## Provenance
 
@@ -190,21 +193,9 @@ theorem existsUnique_isThetaFunctional_normalized {n : Type*} [Fintype n] [Decid
   obtain ⟨θS, hθS, hθS_val⟩ :=
     W.exists_isThetaFunctional_signed_apply_dataHeisenbergRep_dataVacuum hν hk hθ₁ (νs := νS)
   let θ : W.spaceOfData s →L[ℂ] ℂ := θS.comp (W.dataWeilRep s h₄ h₇ g₀⁻¹)
-  have hθ : IsThetaFunctional V.rationalVectors νV θ := by
-    let νM : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸
-        (op g₀⁻¹ • S).rationalVectors.range) := Measure.addHaarMeasure ⊤
-    have : IsProbabilityMeasure νM := ⟨Measure.addHaarMeasure_self⟩
-    have hmoved : IsThetaFunctional (op g₀⁻¹ • S).rationalVectors νM θ :=
-      W.isThetaFunctional_comp_dataWeilRep h₄ h₇ S hθS g₀⁻¹ νM
-    refine hmoved.transport (σ := RingHom.id ℂ) (T := id) (a := AddMonoidHom.id _)
-      (W.isSelfDualLattice_rationalVectors (op g₀⁻¹ • S)) νV continuous_id
-      QuotientAddGroup.mk_surjective ?_ (fun _ _ ↦ rfl)
-      (by simp only [id_eq, innerSL_vacuum, vacuum_apply_zero]) (fun _ ↦ rfl)
-    intro γ
-    obtain ⟨δ, hδ⟩ := FramedHermitianSpace.mapsTo_rationalVectors_inv hg₀ ⟨γ, rfl⟩
-    refine ⟨δ, ?_⟩
-    simp only [AddMonoidHom.id_apply, FramedHermitianSpace.rationalVectors_smul, unop_op, inv_inv]
-    exact (inv_smul_eq_iff.mp hδ.symm).symm
+  have hθ : IsThetaFunctional V.rationalVectors νV θ :=
+    W.isThetaFunctional_comp_dataWeilRep_of_mapsTo h₄ h₇ hθS
+      (FramedHermitianSpace.mapsTo_rationalVectors_inv hg₀) νV
   have hθ_val (y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) :
       θ (W.dataWeilRep s h₄ h₇ g₀ (W.dataHeisenbergRep s y (W.dataVacuum s))) =
         ∏ i : n, θ₁ (s i) (W.dataHeisenbergRep (fun _ : k ↦ s i)
@@ -334,6 +325,22 @@ theorem canonicalTheta_dataHeisenbergRep_dataVacuum_of_le {n : Type*} [Fintype n
     simpa only [one_smul, SetLike.mem_coe] using hsub hx
   simpa only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] using
     W.canonicalTheta_dataWeilRep_dataHeisenbergRep_dataVacuum h₄ h₇ hν hk hθ₁ V h1 y
+
+/-- **`canonicalTheta` recovers its normalizing data**: on the rank-one signed space of sign `ε`
+it is the chosen theta functional `θ₁ ε`. -/
+@[simp]
+theorem canonicalTheta_signed_const (ε : ℤˣ) :
+    W.canonicalTheta h₄ h₇ hν hk hθ₁ (FramedHermitianSpace.signed E ν hν fun _ : k ↦ ε) = θ₁ ε := by
+  symm
+  -- Uniqueness at `g = 1`; the product over `k` has a single factor.
+  refine W.eq_canonicalTheta_of_mapsTo_rationalVectors h₄ h₇ hν hk hθ₁ _ (g := 1)
+    (fun x hx ↦ by simpa only [one_smul] using hx) fun y ↦ ?_
+  obtain ⟨_⟩ := Fintype.card_eq_one_iff_nonempty_unique.1 hk
+  have hy : ((fun _ ↦ y.1 default, fun _ ↦ y.2 default) :
+      (k → InfiniteAdeleRing E) × (k → 𝔸ᶠ[E])) = y := by
+    ext i <;> simp [Subsingleton.elim i default]
+  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
+    Fintype.prod_unique, hy]
 
 /-- **Product law for `canonicalTheta`**: for a splitting `e : n₁ ⊕ n₂ ≃ n` with
 `s ∘ e = Sum.elim s₁ s₂` carrying `Λ_{V₁} × Λ_{V₂}` into `Λ_V`,

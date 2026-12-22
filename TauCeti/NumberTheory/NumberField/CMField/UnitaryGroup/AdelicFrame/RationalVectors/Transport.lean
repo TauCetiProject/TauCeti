@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 
 /-!
 # Elements of the adelic unitary group carrying rational vectors to rational vectors
@@ -58,61 +60,6 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-! ### One component ring at a time
-
-The infinite and the finite component of a frame are matrices over `E_∞` and `𝔸_f`. The three
-lemmas below treat both at once, for a ring homomorphism from the rational coefficients `K` to an
-arbitrary commutative ring `R`. -/
-
-section Component
-
-variable {K R : Type*} [CommRing K] [CommRing R]
-
-/-- If `x_W g x_V⁻¹` is the image of the rational matrix `a`, then `g x_V⁻¹ γ = x_W⁻¹ (a γ)`. -/
-private theorem mulVec_inv_mulVec_comp (f : K →+* R) {x_V x_W g : GL ι R} {a : GL ι K}
-    (h : x_W * g * x_V⁻¹ = GeneralLinearGroup.map f a) (γ : ι → K) :
-    (g : Matrix ι ι R) *ᵥ ((↑x_V⁻¹ : Matrix ι ι R) *ᵥ (f ∘ γ)) =
-      (↑x_W⁻¹ : Matrix ι ι R) *ᵥ (f ∘ ((a : Matrix ι ι K) *ᵥ γ)) := by
-  have hγ : f ∘ ((a : Matrix ι ι K) *ᵥ γ) = (↑(x_W * g * x_V⁻¹) : Matrix ι ι R) *ᵥ (f ∘ γ) := by
-    rw [h, GeneralLinearGroup.val_map_apply]
-    exact funext (f.map_mulVec _ _)
-  simp only [hγ, mulVec_mulVec, ← Units.val_mul, mul_assoc, inv_mul_cancel_left]
-
-/-- If `g x_V⁻¹` sends the `j`-th standard basis vector to `x_W⁻¹` times the `j`-th column of the
-rational matrix `M`, for every `j`, then `x_W g x_V⁻¹` is the image of `M`. -/
-private theorem val_mul_mul_inv_eq_map (f : K →+* R) {x_V x_W g : GL ι R} {M : Matrix ι ι K}
-    (h : ∀ j, (g : Matrix ι ι R) *ᵥ ((↑x_V⁻¹ : Matrix ι ι R) *ᵥ (f ∘ Pi.single j 1)) =
-      (↑x_W⁻¹ : Matrix ι ι R) *ᵥ (f ∘ M.col j)) :
-    (↑(x_W * g * x_V⁻¹) : Matrix ι ι R) = M.map f := by
-  refine ext_col fun j ↦ ?_
-  have hsingle : f ∘ Pi.single j (1 : K) = Pi.single j (1 : R) := by
-    ext k
-    simp [Pi.single_apply, apply_ite f]
-  have hj := congrArg ((x_W : Matrix ι ι R) *ᵥ ·) (h j)
-  simp only [hsingle, mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec,
-    mulVec_single_one] at hj
-  exact hj
-
-/-- If the frames `x_V` and `x_W` carry `J_V` and `J_W` to the same matrix `D`, and the rational
-matrix `a` satisfies `a* J_W a = J_V`, then `x_W⁻¹ a x_V` is in the unitary group of `D`. -/
-private theorem inv_mul_map_mul_mem_unitaryGroupOf [StarRing K] [StarRing R] {f : K →+* R}
-    (hf : ∀ x, f (star x) = star (f x)) {x_V x_W : GL ι R} {a : GL ι K} {J_V J_W : Matrix ι ι K}
-    {D : Matrix ι ι R} (hV : star (x_V : Matrix ι ι R) * J_V.map f * x_V = D)
-    (hW : star (x_W : Matrix ι ι R) * J_W.map f * x_W = D)
-    (ha : star (a : Matrix ι ι K) * J_W * a = J_V) :
-    x_W⁻¹ * GeneralLinearGroup.map f a * x_V ∈ unitaryGroupOf D := by
-  have haV : star (↑(GeneralLinearGroup.map f a * x_V) : Matrix ι ι R) * J_W.map f *
-      (↑(GeneralLinearGroup.map f a * x_V) : Matrix ι ι R) = D := by
-    rw [← hV, ← ha, star_eq_conjTranspose (a : Matrix ι ι K), ← conjTranspose_map_mul_mul hf]
-    simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, star_eq_conjTranspose,
-      conjTranspose_mul, Matrix.mul_assoc]
-  -- `x_W⁻¹ a x_V` is the conjugate by `x_W` of the isometry `a x_V x_W⁻¹` of `J_W`.
-  have h := inv_mul_mul_mem_unitaryGroupOf hW
-    (mem_unitaryGroupOf_iff.mpr (Units.star_mul_inv_mul_eq_of_star_mul_mul_eq haV hW))
-  simpa only [mul_assoc, inv_mul_cancel, mul_one] using h
-
-end Component
-
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {s : ι → ℤˣ}
 
 /-! ### Transport of rational vectors -/
@@ -128,7 +75,8 @@ theorem smul_rationalVectors_of_frame_mul {V W : FramedHermitianSpace E s}
     (γ : ι → E) :
     g • V.rationalVectors γ = W.rationalVectors ((a : Matrix ι ι E) *ᵥ γ) := by
   rw [adelicUnitaryGroup.smul_eq_mulVec, rationalVectors_apply, rationalVectors_apply,
-    mulVec_inv_mulVec_comp _ hg₁, mulVec_inv_mulVec_comp _ hg₂]
+    GeneralLinearGroup.mulVec_inv_mulVec_comp_of_mul_mul_inv_eq_map _ hg₁,
+    GeneralLinearGroup.mulVec_inv_mulVec_comp_of_mul_mul_inv_eq_map _ hg₂]
 
 /-- A rational isometry `a* J_W a = J_V` gives an element `g ∈ G(s)` carrying `Λ_V` into `Λ_W`. -/
 theorem exists_mapsTo_rationalVectors_of_star_mul_gram_mul_eq {V W : FramedHermitianSpace E s}
@@ -167,9 +115,10 @@ theorem exists_star_mul_gram_mul_eq_of_mapsTo_rationalVectors {V W : FramedHermi
   choose col hcol using hcol
   let M : Matrix ι ι E := (Matrix.of col)ᵀ
   simp only [adelicUnitaryGroup.smul_eq_mulVec, rationalVectors_apply, Prod.ext_iff] at hcol
-  have hM₁ := val_mul_mul_inv_eq_map (M := M) (algebraMap E (InfiniteAdeleRing E))
-    fun j ↦ (hcol j).1.symm
-  have hM₂ := val_mul_mul_inv_eq_map (M := M) (algebraMap E 𝔸ᶠ[E]) fun j ↦ (hcol j).2.symm
+  have hM₁ := GeneralLinearGroup.val_mul_mul_inv_eq_map_of_forall_mulVec_single (M := M)
+    (algebraMap E (InfiniteAdeleRing E)) fun j ↦ (hcol j).1.symm
+  have hM₂ := GeneralLinearGroup.val_mul_mul_inv_eq_map_of_forall_mulVec_single (M := M)
+    (algebraMap E 𝔸ᶠ[E]) fun j ↦ (hcol j).2.symm
   -- Step 2: deduce `M* J_W M = J_V` from `g ∈ G(s)` and injectivity of `E → E_∞`, then invert `M`.
   have hgram_inf : (star M * W.gram * M).map (algebraMap E (InfiniteAdeleRing E)) =
       V.gram.map (algebraMap E (InfiniteAdeleRing E)) := by

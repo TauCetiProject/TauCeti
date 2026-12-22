@@ -13,7 +13,8 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.Product
 
 Let `W` be Weil data for a CM type of a CM field `E`, and let `FramedHermitianSpace.standard E n`
 be the standard hermitian space of rank `#n` with signs `1 : n → ℤˣ` and trivial adelic frame.
-Its rational vectors `Λ = E^n` split coordinatewise along any bijection `e : n₁ ⊕ n₂ ≃ n`, so
+Its rational vectors `Λ = E^n` split coordinatewise along any bijection `e : n₁ ⊕ n₂ ≃ n`
+(`TauCeti.FramedHermitianSpace.rationalVectors_standard_split`), so
 `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd` shows that any theta
 functional `θ` of `FramedHermitianSpace.standard E n` factors over `W.boxProd` with a
 unit-modulus constant (`TauCeti.WeilData.exists_norm_eq_one_apply_boxProd_standard`).
@@ -27,8 +28,6 @@ coordinatewise product of any rank-one theta functional `θ₁` of `FramedHermit
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.rationalVectors_standard_split`: the rational vectors of the
-  standard space split coordinatewise.
 * `TauCeti.WeilData.exists_norm_eq_one_apply_boxProd_standard`,
   `TauCeti.WeilData.exists_norm_eq_one_apply_dataHeisenbergRep_dataVacuum_standard_split`: theta
   functionals of the standard space factor over any splitting `n₁ ⊕ n₂ ≃ n` with a unit-modulus
@@ -57,22 +56,6 @@ noncomputable section
 
 open NumberField MeasureTheory
 open scoped NumberField.AdeleRing
-
-/-- **The rational vectors of the standard space split coordinatewise** along any bijection
-`e : n₁ ⊕ n₂ ≃ n`. -/
-theorem TauCeti.FramedHermitianSpace.rationalVectors_standard_split {E : Type*} [Field E]
-    [NumberField E] [IsCMField E] {n n₁ n₂ : Type*} [Fintype n] [DecidableEq n] [Fintype n₁]
-    [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂] (e : n₁ ⊕ n₂ ≃ n)
-    (p : (n₁ → E) × (n₂ → E)) :
-    (standard E n).rationalVectors
-        (((Equiv.sumArrowEquivProdArrow n₁ n₂ E).symm.trans (Equiv.arrowCongr e (Equiv.refl E)))
-          p) =
-      adelicSplitEquiv E e
-        ((standard E n₁).rationalVectors p.1, (standard E n₂).rationalVectors p.2) := by
-  rw [adelicSplitEquiv_apply]
-  ext i <;>
-    · obtain ⟨j, rfl⟩ := e.surjective i
-      cases j <;> simp [rationalVectors_standard, Equiv.sumArrowEquivProdArrow]
 
 namespace TauCeti.WeilData
 
