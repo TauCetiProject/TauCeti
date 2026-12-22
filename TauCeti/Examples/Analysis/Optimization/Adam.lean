@@ -21,12 +21,12 @@ open TauCeti Finset
 
 namespace TauCeti.Examples
 
-/-- On constant gradients, the bias-corrected first moment of Adam is the gradient itself. -/
-public theorem inv_one_sub_pow_smul_adamFirstMoment_const {ι : Type*} {β₁ : ℝ} (h₀ : 0 ≤ β₁)
-    (h₁ : β₁ < 1) (c : ι → ℝ) {t : ℕ} (ht : t ≠ 0) :
+/-- On constant gradients, the bias-corrected first moment of Adam is the gradient itself,
+whenever the bias correction `1 - β₁ ^ t` is invertible. -/
+public theorem inv_one_sub_pow_smul_adamFirstMoment_const {M : Type*} [AddCommMonoid M]
+    [Module ℝ M] {β₁ : ℝ} (c : M) {t : ℕ} (h : 1 - β₁ ^ t ≠ 0) :
     (1 - β₁ ^ t)⁻¹ • adamFirstMoment β₁ (fun _ ↦ c) t = c := by
-  have : 1 - β₁ ^ t ≠ 0 := (sub_pos.2 (pow_lt_one₀ h₀ h₁ ht)).ne'
-  rw [adamFirstMoment_eq_sum, ← sum_smul, ← mul_sum, mul_neg_geom_sum, inv_smul_smul₀ this]
+  rw [adamFirstMoment_eq_sum, ← sum_smul, ← mul_sum, mul_neg_geom_sum, inv_smul_smul₀ h]
 
 /-- Adam with a constant gradient oracle moves by `α * c / (|c| + ε)` at every round. -/
 example {ι : Type*} {α β₁ β₂ ε : ℝ} (h₁₀ : 0 ≤ β₁) (h₁₁ : β₁ < 1) (h₂₀ : 0 ≤ β₂) (h₂₁ : β₂ < 1)
@@ -37,10 +37,10 @@ example {ι : Type*} {α β₁ β₂ ε : ℝ} (h₁₀ : 0 ≤ β₁) (h₁₁ 
   | succ t ih =>
     have hg : adamGradient α β₁ β₂ ε (fun _ _ ↦ c) x₀ = fun _ ↦ c :=
       funext fun _ ↦ adamGradient_apply _
-    have hm := congrFun
-      (inv_one_sub_pow_smul_adamFirstMoment_const h₁₀ h₁₁ c t.succ_ne_zero) i
-    have hv := congrFun
-      (inv_one_sub_pow_smul_adamFirstMoment_const h₂₀ h₂₁ (fun j ↦ c j ^ 2) t.succ_ne_zero) i
+    have hm := congrFun (inv_one_sub_pow_smul_adamFirstMoment_const c
+      (sub_pos.2 (pow_lt_one₀ h₁₀ h₁₁ t.succ_ne_zero)).ne') i
+    have hv := congrFun (inv_one_sub_pow_smul_adamFirstMoment_const (fun j ↦ c j ^ 2)
+      (sub_pos.2 (pow_lt_one₀ h₂₀ h₂₁ t.succ_ne_zero)).ne') i
     rw [Pi.smul_apply, smul_eq_mul, ← div_eq_inv_mul] at hm hv
     rw [adam_point_succ, hg, Pi.sub_apply, ih, adamUpdate_apply, adamSecondMoment_def, hm, hv,
       Real.sqrt_sq_eq_abs]
