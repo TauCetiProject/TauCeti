@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Inversion
 public import TauCeti.NumberTheory.HeckeRing.Representation
@@ -191,8 +192,8 @@ theorem smul_invariants_def (f : 𝕋 Δ H R) (v : invariants (ρ.comp H.subtype
 
 /-- The action of the Hecke ring on the invariants extends the scalar action of `R`. -/
 instance instIsScalarTowerInvariants :
-    IsScalarTower R (𝕋 Δ H R) (invariants (ρ.comp H.subtype)) where
-  smul_assoc c f v := by simp [smul_invariants_def]
+    IsScalarTower R (𝕋 Δ H R) (invariants (ρ.comp H.subtype)) :=
+  (invariantsAction ρ).isScalarTower_compHom
 
 end HeckeCosetModule
 
