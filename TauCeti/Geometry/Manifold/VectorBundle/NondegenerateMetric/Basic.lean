@@ -330,6 +330,16 @@ theorem nondegenerate_inCoordinates
     (g.inCoordinates a x).toBilinForm.Nondegenerate :=
   nondegenerate_tangentBilinFormInCoordinates a hx (g.nondegenerate x)
 
+/-- The metric, as a section of the bundle of bilinear forms read in the preferred trivialization of
+that bundle at `a`, is `inCoordinates`. -/
+theorem snd_trivializationAt_apply (g : ContMDiffNondegenerateMetric (I := I) (M := M) k)
+    (a y : M) :
+    (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
+      (fun y : M ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] ℝ) a ⟨y, g y⟩).2 =
+      g.inCoordinates a y := by
+  rw [hom_trivializationAt_apply, inCoordinates_eq_tangentBilinFormInCoordinates,
+    tangentBilinFormInCoordinates_def]
+
 /-- The metric read in the trivialization at `a` is of class `C^k` at every point of its base
 set, for `k ≤ ∞`: the tangent-bundle trivializations of a smooth manifold are only smoothly
 compatible. -/
@@ -342,6 +352,13 @@ theorem contMDiffAt_inCoordinates [ENat.LEInfty k]
       (IB := I) (n := k) (s := fun y ↦ g y) (by simpa using hx)).1 (g.contMDiff x)
   simp only [hom_trivializationAt_apply] at hsec
   exact hsec
+
+/-- Lowering the regularity of a metric does not change it as read in the trivialization at `a`. -/
+@[simp]
+theorem inCoordinates_ofLE (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) {l : ℕ∞ω}
+    (hlk : l ≤ k) (a : M) : (g.ofLE hlk).inCoordinates a = g.inCoordinates a := by
+  funext y
+  simp only [inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
 
 /-! ### The metric read in a chart -/
 
@@ -423,7 +440,7 @@ theorem chartMetric_extChartAt_self (x₀ : M) :
 theorem chartMetric_ofLE {l : ℕ∞ω} (hlk : l ≤ k) (x₀ : M) :
     (g.ofLE hlk).chartMetric x₀ = g.chartMetric x₀ := by
   funext z
-  simp only [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
+  simp only [chartMetric_def, inCoordinates_ofLE]
 
 /-- At the centre of its chart, the Gram matrix of the chart metric in a basis `b` of the model
 space is the Gram matrix of the metric. -/
