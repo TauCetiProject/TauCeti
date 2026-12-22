@@ -43,7 +43,8 @@ assumed where needed:
 * characteristic API, linearity, complex conjugation, real-valued reduction, translation,
   reflection, and linear rescaling (`TauCeti.isHillSolution_comp_const_mul_iff`);
 * global existence and uniqueness from Cauchy data at any point (`TauCeti.exists_isHillSolution`,
-  `TauCeti.IsHillSolution.eq_of_eq_of_deriv_eq`), and constancy of the Wronskian
+  `TauCeti.IsHillSolution.eq_of_eq_of_deriv_eq`), positivity of `∫ₐᵇ ‖w‖²` for a nonzero
+  solution (`TauCeti.IsHillSolution.integral_norm_sq_pos`), and constancy of the Wronskian
   (`TauCeti.IsHillSolution.wronskian_eq`);
 * the fundamental pair `TauCeti.hillWI Q λ` (`w(0) = 1`, `w'(0) = 0`) and `TauCeti.hillWII Q λ`
   (`w(0) = 0`, `w'(0) = 1`), the basis expansion (`TauCeti.IsHillSolution.eq_add`), and the unit
@@ -339,6 +340,19 @@ theorem IsHillSolution.eq_of_eq_of_deriv_eq (hQ : Continuous Q) (hu : IsHillSolu
 theorem IsHillSolution.eq_zero_of_eq_zero (hQ : Continuous Q) (hw : IsHillSolution Q lam w)
     {x₀ : ℝ} (h₀ : w x₀ = 0) (h₁ : deriv w x₀ = 0) : w = 0 :=
   hw.eq_of_eq_of_deriv_eq hQ (isHillSolution_zero Q lam) h₀ (by simpa using h₁)
+
+/-- For continuous `Q`, a nonzero solution of Hill's equation has `∫ₐᵇ ‖w‖² > 0` whenever
+`a < b`: it cannot vanish on an open interval. -/
+theorem IsHillSolution.integral_norm_sq_pos (hQ : Continuous Q) (hw : IsHillSolution Q lam w)
+    (hw0 : w ≠ 0) {a b : ℝ} (hab : a < b) : 0 < ∫ x in a..b, ‖w x‖ ^ 2 := by
+  obtain ⟨x, hx, hwx⟩ : ∃ x ∈ Ioo a b, w x ≠ 0 := by
+    by_contra! h
+    have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
+    have hev : w =ᶠ[nhds ((a + b) / 2)] 0 :=
+      Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hm) h
+    exact hw0 (hw.eq_zero_of_eq_zero hQ (h _ hm) (by rw [hev.deriv_eq]; simp))
+  exact intervalIntegral.integral_pos hab (hw.continuous.norm.pow 2).continuousOn
+    (fun _ _ ↦ by positivity) ⟨x, Ioo_subset_Icc_self hx, by positivity⟩
 
 /-- **Constancy of the Wronskian.** The Wronskian `u w' - u' w` of two Hill solutions is
 independent of `x`, with no regularity assumption on `Q`. -/
