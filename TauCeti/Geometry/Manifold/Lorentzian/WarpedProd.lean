@@ -422,9 +422,7 @@ theorem robertsonWalkerMetric_apply (p : ℝ × N) (v w : TangentSpace (𝓘(ℝ
 @[simp]
 theorem signature_robertsonWalkerMetric (p : ℝ × N) :
     (robertsonWalkerMetric a ha ha₀ h).val.signature p = (Module.finrank ℝ F, 1) := by
-  rw [robertsonWalkerMetric_eq, LorentzianMetric.val_warpedProdTangentSpace,
-    ContMDiffNondegenerateMetric.signature_warpedProdTangentSpace, signature_timeLineMetric,
-    ContMDiffRiemannianMetric.signature_toNondegenerateMetric, Prod.mk_add_mk, zero_add, add_zero]
+  simp [robertsonWalkerMetric_eq]
 
 /-- The time orientation `[∂_t]` of a Robertson–Walker spacetime: the lift of the time orientation
 `[∂_t]` of the time line, the class of the timelike vector field `∂_t = (1, 0)`. -/

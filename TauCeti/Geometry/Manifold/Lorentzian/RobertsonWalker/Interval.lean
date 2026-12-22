@@ -88,11 +88,7 @@ theorem robertsonWalkerMetricOn_apply (p : U × N) (v w : TangentSpace (𝓘(ℝ
 @[simp]
 theorem signature_robertsonWalkerMetricOn (p : U × N) :
     (robertsonWalkerMetricOn a ha ha₀ h).val.signature p = (Module.finrank ℝ F, 1) := by
-  rw [robertsonWalkerMetricOn_eq, LorentzianMetric.val_warpedProdTangentSpace,
-    ContMDiffNondegenerateMetric.signature_warpedProdTangentSpace,
-    LorentzianMetric.val_restrictOpenTangentSpace,
-    ContMDiffNondegenerateMetric.signature_restrictOpenTangentSpace, signature_timeLineMetric,
-    ContMDiffRiemannianMetric.signature_toNondegenerateMetric, Prod.mk_add_mk, zero_add, add_zero]
+  simp [robertsonWalkerMetricOn_eq]
 
 /-- The time orientation `[∂_t]` of the Robertson–Walker spacetime `U ×_a N`. -/
 def robertsonWalkerTimeOrientationOn : (robertsonWalkerMetricOn a ha ha₀ h).TimeOrientation :=
