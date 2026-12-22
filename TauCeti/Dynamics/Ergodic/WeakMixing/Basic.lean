@@ -56,9 +56,10 @@ theorem weakMixing_iff_weakMixingSMul_iterateMulAct (hT : MeasurePreserving T μ
   rw [weakMixingSMul_iterateMulAct_iff hT.measurable]
   exact ⟨fun h ↦ h.ergodic_prodMap, fun h ↦ ⟨hT, h⟩⟩
 
-/-- **Weak mixing implies ergodicity.** If `s` is invariant under `T` then `s × s` is invariant
-under `T × T`, so `μ(s)² = 0` or `μ(sᶜ)² ≤ (μ × μ)((s × s)ᶜ) = 0`. -/
+/-- **Weak mixing implies ergodicity.** A weakly mixing map of an s-finite measure is ergodic. -/
 theorem WeakMixing.ergodic [SFinite μ] (h : WeakMixing T μ) : Ergodic T μ := by
+  -- If `s` is invariant under `T` then `s × s` is invariant under `T × T`, so `μ(s)² = 0` or
+  -- `μ(sᶜ)² ≤ (μ × μ)((s × s)ᶜ) = 0`.
   refine .of_preimage_eq h.toMeasurePreserving fun s hs hinv ↦ ?_
   have hinv₂ : Prod.map T T ⁻¹' s ×ˢ s = s ×ˢ s := by rw [Set.preimage_prod_map_prod, hinv]
   rw [eventuallyEmptyOrUniv_iff', ae_eq_empty, ae_eq_univ]

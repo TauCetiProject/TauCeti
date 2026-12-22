@@ -31,10 +31,10 @@ open MeasureTheory
 
 namespace TauCeti.Examples.WeakMixingMap
 
-/-- No injective self-map of two points of equal mass is weakly mixing: its square preserves the
-diagonal. -/
+/-- No injective self-map of two points of equal mass is weakly mixing. -/
 theorem not_weakMixing_count_of_injective {T : Bool → Bool} (hT : Function.Injective T) :
     ¬WeakMixing T (Measure.count : Measure Bool) := fun h ↦ by
+  -- The square of `T` preserves the diagonal, which has neither measure zero nor full measure.
   have hinv : Prod.map T T ⁻¹' {p | p.1 = p.2} = {p : Bool × Bool | p.1 = p.2} := by
     ext p
     simp [hT.eq_iff]

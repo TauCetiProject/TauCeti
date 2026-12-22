@@ -273,11 +273,11 @@ theorem mixing_iff_exists_rajchman_spectralMeasure (hT : MeasurePreserving T μ 
     LinearIsometry.integral_pow_spectralMeasure]
   refine ⟨fun h _ ↦ tendsto_inner_pow_of_mixing hT h, fun h ↦ isMixingOfOrder_one_iff.2
     ⟨hT, mixingAlong_iterateMulAct_iff.2 fun A B hA hB ↦ ?_⟩⟩
-  have hlim := LinearIsometry.tendsto_inner_pow_of_forall_mem (H := Lp ℂ 2 μ)
-    (Lp.compMeasurePreservingₗᵢ ℂ T hT)
+  have hlim := LinearMap.tendsto_inner_of_forall_mem (H := Lp ℂ 2 μ) (l := atTop)
+    (fun n : ℕ ↦ ((Lp.compMeasurePreservingₗᵢ ℂ T hT) ^ n).toLinearMap)
     (fun v hv ↦ h v (Measure.mem_meanZeroL2_iff.1 hv))
     (centeredIndicator_mem hB) (centeredIndicator_mem hA)
-  simp only [inner_centeredIndicator hT hA hB] at hlim
+  simp only [LinearIsometry.coe_toLinearMap, inner_centeredIndicator hT hA hB] at hlim
   exact tendsto_sub_nhds_zero_iff.1 (by
     simpa only [Function.comp_def, Complex.ofReal_re, Complex.zero_re] using
       (Complex.continuous_re.tendsto _).comp hlim)

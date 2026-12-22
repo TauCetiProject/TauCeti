@@ -25,7 +25,8 @@ draws the consequences.
   lemma of Koopman and von Neumann (`TauCeti.tendsto_cesaro_iff_exists_density_one`).
 * `TauCeti.WeakMixing.ergodic_prodMap_of_ergodic`: the product of a weakly mixing map with any
   ergodic map of a probability space is ergodic; `TauCeti.weakMixing_iff_forall_ergodic_prodMap`
-  says that this characterizes weak mixing.
+  says that this property, for the probability spaces in the universe of `X`, characterizes weak
+  mixing.
 * `TauCeti.WeakMixing.prodMap`: products of weakly mixing maps are weakly mixing.
 * `TauCeti.WeakMixing.iterate`: `T^[k]` is weakly mixing for every `k ≥ 1`. In contrast, iterates of
   an ergodic map need not be ergodic: the square of the swap of two points is the identity.
@@ -89,7 +90,9 @@ theorem WeakMixing.ergodic_prodMap_of_ergodic (hT : WeakMixing T μ) {Y : Type*}
     ((weakMixing_iff_tendsto_cesaro hT.toMeasurePreserving).1 hT) hS
 
 /-- **Weak mixing and ergodic multipliers.** A map preserving a probability measure is weakly mixing
-exactly when its product with every ergodic map of a probability space is ergodic. -/
+exactly when its product with every ergodic map of a probability space in the universe of `X` is
+ergodic. For the forward direction with spaces in any universe, see
+`WeakMixing.ergodic_prodMap_of_ergodic`. -/
 theorem weakMixing_iff_forall_ergodic_prodMap (hT : MeasurePreserving T μ μ) :
     WeakMixing T μ ↔ ∀ (Y : Type u) [MeasurableSpace Y] (ν : Measure Y) [IsProbabilityMeasure ν]
       (S : Y → Y), Ergodic S ν → Ergodic (Prod.map T S) (μ.prod ν) := by
