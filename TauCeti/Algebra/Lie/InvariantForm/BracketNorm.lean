@@ -140,7 +140,8 @@ theorem lieBracketNorm_toQuadraticMap_eq_iSup_of_isSemisimple [IsSemisimple ℝ 
         (fun X hX Y hY ↦ apply_lie_le_of_mem hpos I (le_ciSup hbdd ⟨I, hs.1⟩) hX hY)
         (ih hs.2)
   -- There are finitely many atoms, and their supremum is `L`.
-  have hfin := WellFoundedGT.finite_of_sSupIndep (IsSemisimple.sSupIndep_isAtom (R := ℝ) (L := L))
+  have hfin : {I : LieIdeal ℝ L | IsAtom I}.Finite :=
+    Set.finite_coe_iff.mp IsSemisimple.finite_atoms
   have htop : hfin.toFinset.sup _root_.id = ⊤ := by
     rw [Finset.sup_id_eq_sSup, Set.Finite.coe_toFinset, IsSemisimple.sSup_atoms_eq_top]
   refine QuadraticMap.lieBracketNorm_le_of_forall_apply_le hpos.nonneg
