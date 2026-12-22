@@ -13,8 +13,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 Multiplying an element of `GL n R` by the scalar matrix `Matrix.GeneralLinearGroup.scalar n u` of
 a unit `u` scales its underlying matrix by `u`: on the left over any semiring, and on the right
 over a commutative semiring. Consequently it rescales the congruate `g M gᵀ` of a matrix `M` by `u²`
-(`Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose`). The scalar matrix of a unit
-squaring to one is an involution.
+(`Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose`), and it does not change the
+conjugate `g⁻¹ M g` (`Matrix.GeneralLinearGroup.mul_scalar_inv_mul_mul_mul_scalar`). The scalar
+matrix of a unit squaring to one is an involution.
 -/
 
 public section
@@ -52,5 +53,13 @@ theorem coe_scalar_mul_mul_mul_transpose [CommSemiring R] (u : Rˣ) (g : GL n R)
       (u : R) ^ 2 • ((g : Matrix n n R) * M * (g : Matrix n n R)ᵀ) := by
   rw [coe_scalar_mul, transpose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
     smul_smul, sq]
+
+/-- Right multiplication of `g` by the scalar matrix of `u` does not change the conjugate
+`g⁻¹ M g`. -/
+theorem mul_scalar_inv_mul_mul_mul_scalar [CommRing R] (g M : GL n R) (u : Rˣ) :
+    (g * scalar n u)⁻¹ * M * (g * scalar n u) = g⁻¹ * M * g := by
+  calc (g * scalar n u)⁻¹ * M * (g * scalar n u)
+      = (scalar n u)⁻¹ * (g⁻¹ * M * g * scalar n u) := by group
+    _ = g⁻¹ * M * g := by rw [← scalar_commute, inv_mul_cancel_left]
 
 end Matrix.GeneralLinearGroup

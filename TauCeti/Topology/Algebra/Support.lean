@@ -83,6 +83,8 @@ function transported along a homeomorphism, next to Mathlib's `mulTSupport_comp_
 * `TauCeti.hasCompactSupport_pi_iff`: a function with values in a finite product is compactly
   supported exactly when every coordinate is, with multiplicative version
   `TauCeti.hasCompactMulSupport_pi_iff`.
+* `TauCeti.tsupport_pi`: the topological support of a function with values in a finite product is
+  the union of those of its coordinates, with multiplicative version `TauCeti.mulTSupport_pi`.
 * `HasCompactSupport.fintype_prod`: a product `x ↦ ∏ᵢ gᵢ (xᵢ)` of compactly supported functions
   of the coordinates is compactly supported on the product space.
 * `TauCeti.sum_eventuallyEq_of_notMem_tsupport`: near a point outside the topological supports
@@ -381,6 +383,18 @@ theorem hasCompactMulSupport_pi_iff {X ι : Type*} [TopologicalSpace X] [Finite 
     {M : ι → Type*} [∀ i, One (M i)] {f : X → ∀ i, M i} :
     HasCompactMulSupport f ↔ ∀ i, HasCompactMulSupport (f · i) := by
   simp [hasCompactMulSupport_iff_eventuallyEq, Filter.EventuallyEq, funext_iff]
+
+/-- The topological multiplicative support of a function with values in a finite product is the
+union of those of its coordinates. -/
+@[to_additive /-- The topological support of a function with values in a finite product is the
+union of those of its coordinates. -/]
+theorem mulTSupport_pi {X ι : Type*} [TopologicalSpace X] [Finite ι] {M : ι → Type*}
+    [∀ i, One (M i)] (f : X → ∀ i, M i) : mulTSupport f = ⋃ i, mulTSupport (f · i) := by
+  simp only [mulTSupport]
+  rw [← closure_iUnion_of_finite]
+  congr 1
+  ext x
+  simp [Function.ne_iff]
 
 open scoped Topology in
 /-- Near a point outside the topological multiplicative supports of all `f j` with `j ∈ s` and

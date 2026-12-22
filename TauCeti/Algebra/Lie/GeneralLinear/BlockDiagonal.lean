@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Matrix
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Algebra.Lie.GeneralLinear.ExteriorPower
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Block-diagonal actions of general linear Lie algebras
@@ -102,8 +103,8 @@ theorem glOneKronecker_single (c d : κ) :
 /-- The images of the block-diagonal map `A ↦ A ⊗ 1` and of `B ↦ 1 ⊗ B` commute. -/
 theorem commute_glBlockDiagonal_glOneKronecker (A : Matrix ι ι R) (B : Matrix κ κ R) :
     Commute (glBlockDiagonal R ι κ A) (glOneKronecker R ι κ B) := by
-  rw [glBlockDiagonal_apply_eq_kronecker, glOneKronecker_apply, Commute, SemiconjBy,
-    ← mul_kronecker_mul, ← mul_kronecker_mul, mul_one, one_mul, mul_one, one_mul]
+  rw [glBlockDiagonal_apply_eq_kronecker, glOneKronecker_apply]
+  exact commute_kronecker_one_one_kronecker A B
 
 variable (R ι κ) in
 /-- The bracket of `gl ι` on an exterior power of `ι × κ → R`, pulled back along the block-diagonal

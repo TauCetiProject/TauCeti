@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Lie.Exponential.Circle
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Lie.MaurerCartan
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
@@ -30,6 +31,9 @@ gauge transformations with values in the circle, or in a central circle of a lar
 ## Main results
 
 * `ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`: `θ (dw (v)) = d(exp)_0 (λ_w (v))`.
+* `ContMDiffMap.mpullback_leftMaurerCartanForm_circle`: as forms, `w^* θ = λ_w ξ` for the
+  generator `ξ = d(exp)_0 (1)`, that is `λ_w` read in the Lie algebra through
+  `TauCeti.circleGroupLieAlgebraEquiv`.
 
 ## References
 
@@ -90,4 +94,50 @@ theorem leftMaurerCartanForm_apply_mfderiv_circle (w : C^∞⟮IM, M; 𝓡 1, Ci
   refine ((congrArg L h₃.symm).trans h₄).trans ?_
   exact (mvfderiv_coe_mfderiv_circleExp_apply _).symm
 
+/-- **The pullback of the Maurer–Cartan form of the circle along a circle-valued map** is
+`w^* θ = λ_w ξ`: the real logarithmic derivative `λ_w` of the smooth map `w : M → U(1)`, where
+`w⁻¹ dw = i λ_w`, times the generator `ξ` of `t ↦ exp (i t)`. -/
+theorem mpullback_leftMaurerCartanForm_circle (w : C^∞⟮IM, M; 𝓡 1, Circle⟯) :
+    SmoothForm.mpullback w w.contMDiff (leftMaurerCartanForm (𝓡 1) Circle) =
+      SmoothForm.mapCoeff
+        (TauCeti.circleGroupLieAlgebraEquiv.symm : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1))
+        w.circleLogDeriv := by
+  refine SmoothBundleForm.ext_eval₁ fun y v ↦ ?_
+  simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply]
+  rw [SmoothForm.mpullback_apply_one, w.leftMaurerCartanForm_apply_mfderiv_circle,
+    ContinuousLinearEquiv.coe_coe, TauCeti.circleGroupLieAlgebraEquiv_symm_apply]
+
 end ContMDiffMap
+
+namespace TauCeti
+
+/-- **The Maurer–Cartan form of the circle along a curve `t ↦ z exp (i φ t)`.** For `φ : ℝ → ℝ`
+differentiable at `u`, the left Maurer–Cartan form of the circle on the velocity `v` at `u` of the
+curve `t ↦ z exp (i φ t)` is the derivative at `0` of `Circle.exp` applied to `dφ_u (v)`. Unlike
+`ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`, this needs `φ` to be differentiable at
+`u` only. -/
+theorem leftMaurerCartanForm_apply_mfderiv_mul_circleExp {φ : ℝ → ℝ} {u : ℝ}
+    (hφ : DifferentiableAt ℝ φ u) (z : Circle) (v : TangentSpace 𝓘(ℝ) u) :
+    (leftMaurerCartanForm (𝓡 1) Circle).val (z * Circle.exp (φ u))
+        ![mfderiv 𝓘(ℝ) (𝓡 1) (fun t ↦ z * Circle.exp (φ t)) u v] =
+      mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (fderiv ℝ φ u v) := by
+  have hexp (x : ℝ) : MDifferentiableAt 𝓘(ℝ) (𝓡 1) Circle.exp x :=
+    (contMDiff_circleExp (m := 1)).mdifferentiableAt one_ne_zero
+  have hφ' : DifferentiableAt ℝ (fun t ↦ φ t - φ u) u := hφ.sub_const _
+  have hc : MDifferentiableAt 𝓘(ℝ) (𝓡 1) (fun t ↦ z * Circle.exp (φ t)) u :=
+    (mdifferentiable_mul_left (I := 𝓡 1) _).comp u ((hexp _).comp u hφ.mdifferentiableAt)
+  -- Left translation by the inverse of the point turns the curve into `exp (i (φ - φ u))`.
+  have hcomp : ((z * Circle.exp (φ u))⁻¹ * ·) ∘ (fun t ↦ z * Circle.exp (φ t)) =
+      Circle.exp ∘ fun t ↦ φ t - φ u := funext fun t ↦ by
+    rw [Function.comp_apply, Function.comp_apply, Circle.exp_sub, mul_inv_rev, mul_assoc,
+      inv_mul_cancel_left, div_eq_inv_mul]
+  rw [leftMaurerCartanForm_apply, ← mfderiv_comp_apply u (mdifferentiable_mul_left _) hc, hcomp,
+    mfderiv_comp_apply u (hexp _) hφ'.mdifferentiableAt, mfderiv_eq_fderiv, fderiv_sub_const]
+  -- The base point `φ u - φ u` of the derivative of `Circle.exp` is `0`; it is generalized
+  -- first because the tangent space at it appears in the type of the argument.
+  generalize hx : φ u - φ u = x
+  rw [sub_self] at hx
+  subst hx
+  exact congrArg (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0) (NormedSpace.fromTangentSpace_symm_apply _ _)
+
+end TauCeti

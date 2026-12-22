@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 
-import TauCeti.Data.Finset.Basic
-
 /-!
 # Lowest `K`-type parameter combinatorics for discrete series
 
@@ -33,6 +31,8 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
 * `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
   `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
   and `lowestKType` under injectivity and parity (`HasGap`).
+* `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
+  sign vector `1`.
 
 ## Provenance
 
@@ -77,16 +77,14 @@ theorem lowestKType_def {α : Type*} [DecidableEq α] (s : n → α) (l : n → 
 theorem two_mul_paramAddRho {l : n → ℤ} (hl : Function.Injective l) (a : n)
     (hpar : Even (l a + Fintype.card n - 1)) :
     2 * paramAddRho l a = l a + twoRhoOn l (fun _ _ ↦ True) a := by
-  classical
-  have hcard : #{b : n | l b < l a} + #{b : n | l a < l b} + 1 = Fintype.card n := by
-    simpa [Finset.filter_image, Finset.card_image_of_injective _ hl] using
-      Finset.card_filter_lt_add_card_filter_gt_add_one
-        (Finset.mem_image_of_mem l (Finset.mem_univ a))
   have heven : Even (l a + twoRhoOn l (fun _ _ ↦ True) a) := by
-    obtain ⟨k, hk⟩ := hpar
-    refine ⟨k - #{b : n | l a < l b}, ?_⟩
-    simp only [twoRhoOn_def, true_and]
-    omega
+    have h := hpar.add (even_twoRhoOn_top_add_card_sub_one hl a)
+    have h2 : Even (2 * ((Fintype.card n : ℤ) - 1)) := even_two_mul _
+    have heq : l a + twoRhoOn l (fun _ _ ↦ True) a =
+        (l a + Fintype.card n - 1 + (twoRhoOn l (fun _ _ ↦ True) a + Fintype.card n - 1)) -
+          2 * ((Fintype.card n : ℤ) - 1) := by omega
+    rw [heq]
+    exact h.sub h2
   rw [paramAddRho_def, Int.mul_ediv_cancel' heven.two_dvd]
 
 /-- Exact doubled identity for `lowestKType s l`: when `l` is injective and
@@ -98,6 +96,13 @@ theorem two_mul_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l : n 
     2 * lowestKType s l a =
       l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a := by
   rw [lowestKType_def, mul_sub, two_mul_paramAddRho hl a hpar]
+
+/-- For the sign vector `1`, for which every root is compact, the lowest `K`-type is `λ - ρ` with
+`λ + ρ = paramAddRho l`. In terms of the negated weights, `-(λ - ρ) = -(λ + ρ) + 2ρ`. -/
+theorem neg_lowestKType_one (l : n → ℤ) :
+    -lowestKType (1 : n → ℤˣ) l = -paramAddRho l + twoRhoOn l fun _ _ ↦ True := by
+  ext a
+  simp [lowestKType_def, sub_eq_neg_add, add_comm]
 
 /-- Exact doubled identity for `lowestKType s l` on any `HasGap` parameter `(s, l)`. -/
 theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} {l : n → ℤ}

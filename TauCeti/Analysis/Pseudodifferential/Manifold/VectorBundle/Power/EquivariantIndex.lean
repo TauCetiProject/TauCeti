@@ -50,7 +50,11 @@ equivariant index of `P`
 
 These are the equivariant forms of the index statements of
 `TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Index`. They do not show that the
-composites are classical pseudodifferential operators.
+composites are classical pseudodifferential operators. For the second normalization
+`P (1 + P' P)^{-1/2} A^τ` this, and its principal symbol, are in
+`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Normalization`
+(`exists_mem_sectionClassicalPseudodifferentialOperators_comp_negPow_id_add_comp_comp_posPow` in
+the namespace `TauCeti.IsSectionClassicalElliptic`).
 
 ## Main results
 
@@ -242,8 +246,8 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_graphFst_
     ∃ T : ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
         hd).posPow hA h τ).graphSpaceRepresentation (Φ.lpSectionRepresentation hμG 2)
           (Φ.lpSectionRepresentation hμG 2)
-          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h hpos hker
-            τ) →ⁱL Ψ.lpSectionRepresentation hμG 2,
+          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h τ)
+            →ⁱL Ψ.lpSectionRepresentation hμG 2,
       (∀ z, ∃ hz : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
           hd).negPow hA h σ (((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b
             hψ hρψ Q hd).posPow hA h τ).graphFst z) ∈
@@ -390,8 +394,8 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
     ∃ T : ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ Q
         hd).posPow hA h τ).graphSpaceRepresentation (Φ.lpSectionRepresentation hμG 2)
           (Φ.lpSectionRepresentation hμG 2)
-          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h hpos hker
-            τ) →ⁱL Ψ.lpSectionRepresentation hμG 2,
+          (hQe.isEquivariant_posPow_sectionChartSobolevRealization Φ hμG hQ hΦ hQG hA h τ)
+            →ⁱL Ψ.lpSectionRepresentation hμG 2,
       (∀ z, ∃ hz : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
           (LinearMap.id + P' ∘ₗ P) (add_nonneg hm hm)).negPow
             (hPe.isSelfAdjoint_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hE hF

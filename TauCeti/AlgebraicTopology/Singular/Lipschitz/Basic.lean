@@ -147,9 +147,9 @@ theorem _root_.LipschitzWith.lipschitzSingularChainMap_eq_chainComplexMap {K : �
 /-- Mapping Lipschitz chains by the identity gives the identity chain map. -/
 @[simp]
 theorem lipschitzSingularChainMap_id :
-    LipschitzWith.lipschitzSingularChainMap (LipschitzWith.id (α := Y)) =
+    LipschitzWith.lipschitzSingularChainMap (LipschitzWith.id (X := Y)) =
       𝟙 (lipschitzSingularChainComplex Y) := by
-  have h : LipschitzWith.lipschitzSingularSubcomplexMap (LipschitzWith.id (α := Y)) = 𝟙 _ := by
+  have h : LipschitzWith.lipschitzSingularSubcomplexMap (LipschitzWith.id (X := Y)) = 𝟙 _ := by
     ext n σ
     rfl
   simp [LipschitzWith.lipschitzSingularChainMap, h]

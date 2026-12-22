@@ -119,8 +119,8 @@ private theorem coe_reflectionRepresentation_simple (i : Fin 10) (x : Fin 10 →
       algebraMap_integralGramMatrix_reyeDiagram (reyeDiagram.toCoxeterSystem.simple i) x) =
       intReflection i x := by
   rw [reflectionRepresentation_simple_apply, Finsupp.linearCombination_apply,
-    Finsupp.sum_fintype _ _ (by simp), intReflection, ← Fin.sum_univ_def, Finsupp.coe_sub,
-    Finsupp.coe_smul, Finsupp.coe_single]
+    Finsupp.sum_fintype _ _ (by simp), intReflection, ← Fin.sum_univ_def, FunLike.coe_sub,
+    FunLike.coe_smul, Finsupp.coe_single]
   simp only [smul_eq_mul, integralGramMatrix_reyeDiagram]
 
 /-- On a power of a word, the integral action is the iterate of the composite of the reflections
@@ -188,7 +188,7 @@ theorem reflectionRepresentation_reyeLongestE8_single {j : Fin 10}
       algebraMap_integralGramMatrix_reyeDiagram reyeLongestE8 (Finsupp.single j 1) =
       -Finsupp.single j 1 := by
   refine DFunLike.coe_injective ?_
-  rw [reyeLongestE8, coe_reflectionRepresentation_wordProd_pow, Finsupp.coe_neg,
+  rw [reyeLongestE8, coe_reflectionRepresentation_wordProd_pow, FunLike.coe_neg,
     Finsupp.coe_single]
   exact reyeLongestE8_aux j (by simpa using hj)
 
@@ -243,7 +243,7 @@ theorem reflectionRepresentation_reyeLongestE7_single {j : Fin 10}
       algebraMap_integralGramMatrix_reyeDiagram reyeLongestE7 (Finsupp.single j 1) =
       -Finsupp.single j 1 := by
   refine DFunLike.coe_injective ?_
-  rw [reyeLongestE7, coe_reflectionRepresentation_wordProd_pow, Finsupp.coe_neg,
+  rw [reyeLongestE7, coe_reflectionRepresentation_wordProd_pow, FunLike.coe_neg,
     Finsupp.coe_single]
   exact reyeLongestE7_aux j (by simpa using hj)
 
@@ -307,7 +307,7 @@ theorem reflectionRepresentation_reyeLongestE7'_single {j : Fin 10}
       algebraMap_integralGramMatrix_reyeDiagram reyeLongestE7' (Finsupp.single j 1) =
       -Finsupp.single j 1 := by
   refine DFunLike.coe_injective ?_
-  rw [reyeLongestE7', coe_reflectionRepresentation_wordProd_pow, Finsupp.coe_neg,
+  rw [reyeLongestE7', coe_reflectionRepresentation_wordProd_pow, FunLike.coe_neg,
     Finsupp.coe_single]
   exact reyeLongestE7'_aux j (by simpa using hj)
 

@@ -24,39 +24,6 @@ open scoped IsMulCommutative
 
 namespace TauCeti
 
-private lemma hecke_antidiagonal_coeff_eq_zero_of_lt {k : ℤ} {n p : ℕ}
-    {a : ℤ → ℂ} (ha : ∀ j < -(p : ℤ), a j = 0) {m : ℤ} (hm : m < -((n * p : ℕ) : ℤ)) :
-    (∑ x ∈ n.divisorsAntidiagonal, if (x.1 : ℤ) ∣ m then
-      (x.1 : ℂ) ^ (k - 1) * a (x.2 * (m / x.1)) else 0) = 0 := by
-  apply Finset.sum_eq_zero
-  intro x hx
-  split_ifs with hd
-  · obtain ⟨q, rfl⟩ := hd
-    have hxprod : x.1 * x.2 = n := (Nat.mem_divisorsAntidiagonal.mp hx).1
-    have hx1 : (0 : ℤ) < x.1 := by
-      exact_mod_cast Nat.pos_of_ne_zero (Nat.left_ne_zero_of_mem_divisorsAntidiagonal hx)
-    have hx2 : (0 : ℤ) < x.2 := by
-      exact_mod_cast Nat.pos_of_ne_zero (Nat.right_ne_zero_of_mem_divisorsAntidiagonal hx)
-    rw [Int.mul_ediv_cancel_left _ hx1.ne']
-    rw [ha]
-    · simp
-    · have hxprodZ : (x.1 : ℤ) * x.2 = n := by exact_mod_cast hxprod
-      have hmul : (x.1 : ℤ) * q < (x.1 : ℤ) * (-((x.2 : ℤ) * p)) := by
-        calc
-          (x.1 : ℤ) * q < -((n : ℤ) * p) := by simpa using hm
-          _ = (x.1 : ℤ) * (-((x.2 : ℤ) * p)) := by rw [← hxprodZ]; ring
-      have hq : q < -((x.2 : ℤ) * p) := lt_of_mul_lt_mul_left hmul hx1.le
-      have hp0 : (0 : ℤ) ≤ p := Int.natCast_nonneg p
-      have hx2one : (1 : ℤ) ≤ x.2 := by omega
-      have hp_le : (p : ℤ) ≤ (x.2 : ℤ) * p := by
-        simpa only [one_mul] using mul_le_mul_of_nonneg_right hx2one hp0
-      have hqp : q < -(p : ℤ) := hq.trans_le (neg_le_neg hp_le)
-      have hq0 : q ≤ 0 := (hqp.trans_le (neg_nonpos.mpr hp0)).le
-      have hle : (x.2 : ℤ) * q ≤ q := by
-        simpa only [one_mul] using mul_le_mul_of_nonpos_right hx2one hq0
-      exact hle.trans_lt hqp
-  · rfl
-
 /-- In weight zero, multiplying the Hecke slash sum by its determinant preserves integral
 Laurent coefficients. -/
 theorem IsWeakForm.natCast_mul_laurentQExpansion_coeff_heckeSlashLevelOne_mem_int

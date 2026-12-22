@@ -316,6 +316,42 @@ theorem IsWeakForm.heckeSlashLevelOne_prime_mul_self {k : ℤ} (p : ℕ) [Fact p
   rw [natDiagGL_one 2, SlashAction.slash_one]
   exact add_right_comm (_ : ℍ → ℂ) _ _
 
+private theorem heckeSlashUpperTri_prime_pow_range_succ {k : ℤ} {p : ℕ} [NeZero p]
+    (r : ℕ) {f : ℍ → ℂ}
+    (hfT : f ∣[k] (mapGL ℚ ModularGroup.T : GL (Fin 2) ℚ) = f) :
+    (∑ x ∈ Finset.range (r + 1 + 1),
+      heckeSlashUpperTri k p
+        (heckeSlashUpperTri k (p ^ (r + 1 - x)) f ∣[k]
+          (scaleRep (p ^ x) : GL (Fin 2) ℚ))) =
+      heckeSlashUpperTri k (p ^ (r + 2)) f +
+        (p : ℂ) ^ (k - 1) •
+          ∑ i ∈ Finset.range (r + 1),
+            heckeSlashUpperTri k (p ^ (r - i)) f ∣[k]
+              (scaleRep (p ^ i) : GL (Fin 2) ℚ) := by
+  have hzero : heckeSlashUpperTri k p
+      (heckeSlashUpperTri k (p ^ (r + 1 - 0)) f ∣[k]
+        (scaleRep (p ^ 0) : GL (Fin 2) ℚ)) =
+      heckeSlashUpperTri k (p ^ (r + 2)) f := by
+    simp [scaleRep_def, pow_succ, mul_comm]
+  have htail :
+      (∑ i ∈ Finset.range (r + 1),
+        heckeSlashUpperTri k p
+          (heckeSlashUpperTri k (p ^ (r + 1 - (i + 1))) f ∣[k]
+            (scaleRep (p ^ (i + 1)) : GL (Fin 2) ℚ))) =
+        (p : ℂ) ^ (k - 1) •
+          ∑ i ∈ Finset.range (r + 1),
+            heckeSlashUpperTri k (p ^ (r - i)) f ∣[k]
+              (scaleRep (p ^ i) : GL (Fin 2) ℚ) := by
+    rw [Finset.smul_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hsub : r + 1 - (i + 1) = r - i := by
+      have := Finset.mem_range.mp hi
+      omega
+    rw [hsub]
+    exact prime_exceptional_range_term i hfT
+  rw [Finset.sum_range_succ', htail, hzero, add_comm]
+
 /-- The prime-power recursion on the full level-one weak space. -/
 theorem IsWeakForm.heckeSlashLevelOne_prime_mul_pow_succ {k : ℤ} (p r : ℕ)
     [Fact p.Prime] {f : ℍ → ℂ} (hf : IsWeakForm ⊤ k f) :
@@ -337,39 +373,7 @@ theorem IsWeakForm.heckeSlashLevelOne_prime_mul_pow_succ {k : ℤ} (p r : ℕ)
   simp only [Finset.mem_singleton, Prod.mk.injEq, hp.ne_one, and_false,
     not_false_eq_true, Finset.sum_insert, natDiagGL_one_one, SlashAction.slash_one,
     Finset.sum_singleton, heckeSlashUpperTri_one]
-  have hfirst :
-      (∑ x ∈ Finset.range (r + 1 + 1),
-        heckeSlashUpperTri k p
-          (heckeSlashUpperTri k (p ^ (r + 1 - x)) f ∣[k]
-            (scaleRep (p ^ x) : GL (Fin 2) ℚ))) =
-        heckeSlashUpperTri k (p ^ (r + 2)) f +
-          (p : ℂ) ^ (k - 1) •
-            ∑ i ∈ Finset.range (r + 1),
-              heckeSlashUpperTri k (p ^ (r - i)) f ∣[k]
-                (scaleRep (p ^ i) : GL (Fin 2) ℚ) := by
-    have hzero : heckeSlashUpperTri k p
-        (heckeSlashUpperTri k (p ^ (r + 1 - 0)) f ∣[k]
-          (scaleRep (p ^ 0) : GL (Fin 2) ℚ)) =
-        heckeSlashUpperTri k (p ^ (r + 2)) f := by
-      simp [scaleRep_def, pow_succ, mul_comm]
-    have htail :
-        (∑ i ∈ Finset.range (r + 1),
-          heckeSlashUpperTri k p
-            (heckeSlashUpperTri k (p ^ (r + 1 - (i + 1))) f ∣[k]
-              (scaleRep (p ^ (i + 1)) : GL (Fin 2) ℚ))) =
-          (p : ℂ) ^ (k - 1) •
-            ∑ i ∈ Finset.range (r + 1),
-              heckeSlashUpperTri k (p ^ (r - i)) f ∣[k]
-                (scaleRep (p ^ i) : GL (Fin 2) ℚ) := by
-      rw [Finset.smul_sum]
-      apply Finset.sum_congr rfl
-      intro i hi
-      have hsub : r + 1 - (i + 1) = r - i := by
-        have := Finset.mem_range.mp hi
-        omega
-      rw [hsub]
-      exact prime_exceptional_range_term i hfT
-    rw [Finset.sum_range_succ', htail, hzero, add_comm]
+  have hfirst := heckeSlashUpperTri_prime_pow_range_succ (k := k) (p := p) r hfT
   have hsecond :
       (∑ x ∈ Finset.range (r + 1 + 1),
         (heckeSlashUpperTri k (p ^ (r + 1 - x)) f ∣[k]
@@ -802,4 +806,3 @@ theorem IsWeakForm.heckeSlashLevelOne_commute {k : ℤ} {m n : ℕ} [NeZero m] [
   exact h
 
 end TauCeti
-

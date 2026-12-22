@@ -31,9 +31,10 @@ Orient `β` along `x₀ → x₁ → x₂ → x₀`. It crosses `α` upwards at 
 `x₂`, so `α · β = 1` and `(α, β)` is a genus-one Heegaard diagram of `S³`. The complement of
 `α ∪ β` consists of the two bigons and a disk `R` with eight corners. Placing `w` in `B_w` and `z`
 in `B_z` gives a doubly pointed diagram of a `(1, 1)`-knot, which is a trefoil. The
-identification of the knot, like that of the region labels below with the complementary regions
-of the curves, is geometric and is not formalized here; the computations below concern the
-recorded incidence data.
+identification of the knot is geometric and is not formalized here; the computations below concern
+the recorded incidence data. The identification of the region labels below with the complementary
+regions of the curves, for the drawing of the diagram on `ℝ²/ℤ²`, is in
+`TauCeti.LowDimTopology.Heegaard.Trefoil.Torus.Region`.
 
 `TauCeti.HeegaardRegionSystem.trefoil b` records this incidence data, with the points indexed by
 `Fin 3`, the regions `R`, `B_w`, `B_z` by `0, 1, 2 : Fin 3`, and a basepoint `t` in the region
@@ -332,10 +333,8 @@ theorem periodicDomains_trefoil [Nonempty B] : (trefoil b).periodicDomains = ⊥
   rw [hP1, ← h, hzt, zero_smul]
 
 /-- Once a basepoint is placed, the diagram `trefoil b` is weakly admissible. -/
-theorem weaklyAdmissible_trefoil [Nonempty B] : (trefoil b).WeaklyAdmissible := by
-  rw [weaklyAdmissible_iff, periodicDomains_trefoil]
-  intro P hP _
-  exact hP
+theorem weaklyAdmissible_trefoil [Nonempty B] : (trefoil b).WeaklyAdmissible :=
+  weaklyAdmissible_of_periodicDomains_eq_bot periodicDomains_trefoil
 
 /-- The periodic Alexander values of `trefoil b` vanish for every pair of basepoints, so its
 Alexander grading is an integer: the whole surface has the same multiplicity at `w` and at `z`. -/
@@ -541,9 +540,8 @@ the homology is the chain group, spanned by the three generators. -/
 theorem finrank_hatHomology_trefoil (χ : Fin 3 → ℤ) :
     Module.finrank (ZMod 2)
       ((trefoil ![1, 2]).hatHomology χ (hatDifferential_trefoil_comp_self_eq_zero χ)) = 3 := by
-  rw [(((trefoil ![1, 2]).hatDifferential χ).homologyEquivOfEqZero _
-      (hatDifferential_trefoil χ)).finrank_eq,
-    Module.finrank_finsupp_self, Fintype.card_congr (trefoilGeneratorEquiv _).symm,
+  rw [finrank_hatHomology_of_hatDifferential_eq_zero (hatDifferential_trefoil χ),
+    Fintype.card_congr (trefoilGeneratorEquiv _).symm,
     Fintype.card_fin]
 
 /-- **The graded Euler characteristic of `HFK̂` of the trefoil diagram is `T - 1 + T⁻¹`.** For the

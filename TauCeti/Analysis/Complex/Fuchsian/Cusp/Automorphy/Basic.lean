@@ -13,7 +13,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.AutomorphyExtension
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.ChangeScaling
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Conj
-import TauCeti.Analysis.Complex.Periodic
+import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.RootsOfUnity.Quotient
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Translation
@@ -693,7 +693,7 @@ theorem eqOn_automorphyDescent_differentialFrame (hs : (s : PSL(2, ℝ)) = D.sca
   have hslash (τ : ℍ) : (differentialFrame D j ∣[(2 * j : ℤ)]
       Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) (s • τ) = c ^ j * coordinate D τ ^ j := by
     rw [Matrix.SpecialLinearGroup.slash_mapGL_inv_apply_smul, hF, automorphyFrame_def]
-    simp [c, zpow_ne_zero, denom_ne_zero]
+    simp [c, denom_ne_zero]
   have hbdd : IsBoundedAtImInfty
       (differentialFrame D j ∣[(2 * j : ℤ)] Matrix.SpecialLinearGroup.mapGL ℝ s⁻¹) := by
     refine isBoundedAtImInfty_iff.mpr ⟨‖c‖ ^ j, 0, fun τ _ ↦ ?_⟩
@@ -1238,7 +1238,7 @@ theorem automorphyDescent_automorphyExtension_mul_linearizingCoordinate_automorp
       denom (Matrix.SpecialLinearGroup.mapGL ℝ g) z' ^ (2 * r' + k) = 1)
     (hr' : r' < Nat.card (stabilizer Γ z'))
     (hprec' : ∀ g ∈ Γ', ∀ σ ∈ ball z' ε', g • σ ∈ ball z' ε' → g • z' = z')
-    {τ : ℍ} (hτ : τ ∈ horodisc D A) {σ : Γ.stabilizerBall z' ε'} {h : SL(2, ℝ)} (hh : h ∈ Γ')
+    {τ : ℍ} (hτ : τ ∈ horodisc D A) {σ : stabilizerBall Γ z' ε'} {h : SL(2, ℝ)} (hh : h ∈ Γ')
     (hσ : (σ : ℍ) = h • τ) :
     automorphyDescent D s k r (Γ'.automorphyExtension (ball z' ε') k fun σ ↦
           ((σ : ℂ) - conj (z' : ℂ)) ^ (-k) * ψ'.toEquiv (UpperHalfPlane.discCoordinate z' σ) ^ r')
@@ -1250,7 +1250,7 @@ theorem automorphyDescent_automorphyExtension_mul_linearizingCoordinate_automorp
     (D.generator : PSL(2, ℝ)) ∈ Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))))
   have hF := automorphyFrame_compatible hΓ hs hk hprec
   have hσb : (σ : ℍ) ∈ ball z' ε' :=
-    mem_ball.mpr ((_root_.Subgroup.mem_stabilizerBall Γ z' ε').1 σ.property)
+    mem_ball.mpr ((_root_.MulAction.mem_stabilizerBall Γ z' ε').1 σ.property)
   -- the coefficient in the chart of `ψ'` of the extension of the frame at the cusp
   have hσA : h⁻¹ • (σ : ℍ) ∈ horodisc D A := by rwa [hσ, inv_smul_smul]
   have hc := ψ'.automorphyFrame_mul_automorphyDescent_automorphyExtension hΓ.ge hk'
@@ -1293,7 +1293,7 @@ theorem automorphyDescent_automorphyExtension_linearizingCoordinate_automorphyFr
   left_ne_zero_of_mul_eq_one
     (automorphyDescent_automorphyExtension_mul_linearizingCoordinate_automorphyDescent_eq_one hs ψ'
       hΓ hk hr hprec hk' hr' hprec' hτ
-      (σ := ⟨h • τ, (_root_.Subgroup.mem_stabilizerBall Γ z' ε').2 (mem_ball.mp hτ')⟩) hh rfl)
+      (σ := ⟨h • τ, (_root_.MulAction.mem_stabilizerBall Γ z' ε').2 (mem_ball.mp hτ')⟩) hh rfl)
 
 end
 

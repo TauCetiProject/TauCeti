@@ -27,7 +27,8 @@ isomorphism of `π` at `x` (`TauCeti.localHomologyMap_comp_localHomologyIsoOfIsL
 For Hausdorff spaces modelled on the same finite-dimensional real normed space these
 isomorphisms intertwine the transport of local homology along paths
 (`TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsLocalHomeomorph_hom`): the local
-homology system of `M` is the pullback along `π` of the local homology system of `N`. On each
+homology system of `M` is the pullback along `π` of the local homology system of `N`
+(`TauCeti.localHomologySystemIsoOfIsLocalHomeomorph`). On each
 open set on which `π` is an open embedding this is the corresponding statement for open embeddings
 (`TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsOpenEmbedding_hom`), and two functors
 out of the fundamental groupoid that agree on the members of an open cover agree
@@ -38,6 +39,8 @@ along a path, so the transport along a long path is not computed in a single cha
 
 * `TauCeti.localHomologyIsoOfIsLocalHomeomorph`: for a local homeomorphism `π`, the isomorphism
   `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})`.
+* `TauCeti.localHomologySystemIsoOfIsLocalHomeomorph`: the local homology system of `M` is the
+  pullback along `π` of the local homology system of `N`, as a natural isomorphism.
 
 ## Main results
 
@@ -350,6 +353,41 @@ theorem localHomologyTransport_comp_localHomologyIsoOfIsLocalHomeomorph_hom
   -- Move the isomorphism at `y` across. `simp` cannot cancel it after `rw [h]`: the objects of
   -- `isoAt` agree with those of the goal only up to unfolding `FundamentalGroupoid.map`.
   exact (Iso.eq_comp_inv (isoAt R hπ k y)).1 (h.trans (Category.assoc _ _ _).symm)
+
+variable (E) in
+/-- **The local homology system along a local homeomorphism.** For a local homeomorphism
+`π : M → N` of Hausdorff spaces modelled on the same finite-dimensional real normed space, the
+local homology system of `M` is the pullback along `π` of the local homology system of `N`: the
+isomorphisms `Hₖ(M, M ∖ {x}) ≅ Hₖ(N, N ∖ {π x})` of `TauCeti.localHomologyIsoOfIsLocalHomeomorph`
+form a natural isomorphism of functors out of the fundamental groupoid of `M`. In top degree with
+integral coefficients this identifies the orientation local system of `M` with the pullback of
+that of `N`; for the inclusion of an open subset `V` of `N` it is the restriction
+`or_N|_V ≅ or_V`, whose components are the excision isomorphisms
+`TauCeti.localHomologyIsoOfIsOpenEmbedding`
+(`TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding`). -/
+def localHomologySystemIsoOfIsLocalHomeomorph (hπ : IsLocalHomeomorph π) (k : ℕ) :
+    localHomologySystem R M E k ≅
+      FundamentalGroupoid.map ⟨π, hπ.continuous⟩ ⋙ localHomologySystem R N E k :=
+  NatIso.ofComponents (fun x ↦ localHomologyIsoOfIsLocalHomeomorph R hπ x.as k)
+    fun f ↦ localHomologyTransport_comp_localHomologyIsoOfIsLocalHomeomorph_hom R hπ k f
+
+/-- The component of `TauCeti.localHomologySystemIsoOfIsLocalHomeomorph` at `x` is the local
+homology isomorphism of `π` at `x`. -/
+@[simp]
+theorem localHomologySystemIsoOfIsLocalHomeomorph_hom_app (hπ : IsLocalHomeomorph π) (k : ℕ)
+    (x : FundamentalGroupoid M) :
+    (localHomologySystemIsoOfIsLocalHomeomorph R E hπ k).hom.app x =
+      (localHomologyIsoOfIsLocalHomeomorph R hπ x.as k).hom :=
+  (rfl)
+
+/-- The inverse component of `TauCeti.localHomologySystemIsoOfIsLocalHomeomorph` at `x` is the
+inverse of the local homology isomorphism of `π` at `x`. -/
+@[simp]
+theorem localHomologySystemIsoOfIsLocalHomeomorph_inv_app (hπ : IsLocalHomeomorph π) (k : ℕ)
+    (x : FundamentalGroupoid M) :
+    (localHomologySystemIsoOfIsLocalHomeomorph R E hπ k).inv.app x =
+      (localHomologyIsoOfIsLocalHomeomorph R hπ x.as k).inv :=
+  (rfl)
 
 end Transport
 

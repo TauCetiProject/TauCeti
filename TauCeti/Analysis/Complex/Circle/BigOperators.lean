@@ -38,6 +38,6 @@ theorem starRingEnd_prod_coe {ι : Type*} (s : Finset ι) (f : ι → Circle) :
 /-- `Circle.exp` turns a finite sum into the product of the exponentials. -/
 theorem exp_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ) :
     exp (∑ i ∈ s, f i) = ∏ i ∈ s, exp (f i) :=
-  map_sum expHom f s
+  map_sum Real.probChar.toAddMonoidHom f s
 
 end Circle

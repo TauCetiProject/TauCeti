@@ -60,6 +60,8 @@ diffeomorphism of the model space read through it has explicit source and forwar
   has the original forward map.
 * `OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`: extend any maximal-atlas chart
   for a boundaryless model to a partial diffeomorphism onto the model vector space.
+* `OpenPartialHomeomorph.centeredPartialDiffeomorph`: the same partial diffeomorphism, translated
+  so that it sends a given point to `0`.
 * `OpenPartialHomeomorph.toPartialDiffeomorph`: any maximal-atlas chart as a partial
   diffeomorphism onto its target in the model space.
 * `TauCeti.extChartPartialDiffeomorph`: an extended chart restricted to the interior of its target,
@@ -112,8 +114,6 @@ diffeomorphism of the model space read through it has explicit source and forwar
   diffeomorphism is itself one.
 * `IsLocalDiffeomorphAt.comp_iff_right`: the resulting characterisation of local
   diffeomorphisms out of the target of a local diffeomorphism.
-* `TauCeti.isLocalDiffeomorph_inclusion`: the inclusion between two open subsets is a local
-  diffeomorphism.
 * `IsLocalDiffeomorphAt.of_comp_left`: a continuous map followed by a local diffeomorphism is a
   local diffeomorphism if the composite is one.
 * `TauCeti.isLocalDiffeomorphAt_of_writtenInExtChartAt`: at an interior point with interior image,
@@ -203,6 +203,63 @@ theorem coe_toPartialDiffeomorphOfMemMaximalAtlas_symm :
     ⇑(e.toPartialDiffeomorphOfMemMaximalAtlas he).symm = (e.extend I).symm :=
   -- The constructor is opaque; its inverse field is the inverse of the extended chart.
   (rfl)
+
+/-- A maximal-atlas chart `e` for a boundaryless model, extended to the model vector space and
+centred at `x`: the extended chart followed by the translation by `-e.extend I x`
+(`Diffeomorph.smulAdd`). It is the partial diffeomorphism `y ↦ e.extend I y - e.extend I x`
+(`OpenPartialHomeomorph.centeredPartialDiffeomorph_apply`) with source `e.source`
+(`OpenPartialHomeomorph.centeredPartialDiffeomorph_source`), and it sends `x` to `0`
+(`OpenPartialHomeomorph.centeredPartialDiffeomorph_self`). -/
+def centeredPartialDiffeomorph (x : M) : PartialDiffeomorph I 𝓘(𝕜, E) M E n :=
+  (e.toPartialDiffeomorphOfMemMaximalAtlas he).trans
+    (Diffeomorph.smulAdd n (1 : 𝕜) (-e.extend I x) one_ne_zero).toPartialDiffeomorph
+
+/-- The centred chart is the extended chart minus its value at the centre. -/
+@[simp]
+theorem centeredPartialDiffeomorph_apply (x y : M) :
+    e.centeredPartialDiffeomorph he x y = e.extend I y - e.extend I x := by
+  simp only [centeredPartialDiffeomorph, PartialDiffeomorph.coe_trans, Function.comp_apply,
+    Diffeomorph.coe_toPartialDiffeomorph, Diffeomorph.smulAdd_apply, one_smul,
+    toPartialDiffeomorphOfMemMaximalAtlas_apply, extend_coe, sub_eq_add_neg]
+
+/-- The centred chart has the source of the chart. -/
+@[simp]
+theorem centeredPartialDiffeomorph_source (x : M) :
+    (e.centeredPartialDiffeomorph he x).source = e.source := by
+  simp only [centeredPartialDiffeomorph, PartialDiffeomorph.trans_source,
+    Diffeomorph.toPartialDiffeomorph_toPartialEquiv, Equiv.toPartialEquiv_source, preimage_univ,
+    inter_univ, toPartialDiffeomorphOfMemMaximalAtlas_source]
+
+/-- The target of the centred chart is the target of the chart, read through the inverse model and
+translated by the value of the extended chart at the centre. -/
+@[simp]
+theorem centeredPartialDiffeomorph_target (x : M) :
+    (e.centeredPartialDiffeomorph he x).target = (· + e.extend I x) ⁻¹' (I.symm ⁻¹' e.target) := by
+  ext v
+  simp only [centeredPartialDiffeomorph, PartialDiffeomorph.trans_toPartialEquiv,
+    trans_toPartialEquiv,
+    PartialDiffeomorph.toOpenPartialHomeomorph_toPartialHomeomorph_toPartialEquiv,
+    Diffeomorph.toPartialDiffeomorph_toPartialEquiv, PartialEquiv.trans_target,
+    Equiv.toPartialEquiv_target, Equiv.toPartialEquiv_symm_apply, Diffeomorph.toEquiv_coe_symm,
+    univ_inter, mem_preimage, Diffeomorph.smulAdd_symm_apply, inv_one, one_smul, sub_neg_eq_add,
+    toPartialDiffeomorphOfMemMaximalAtlas_target]
+
+/-- The inverse of the centred chart undoes the translation, then the model and the chart. -/
+@[simp]
+theorem centeredPartialDiffeomorph_symm_apply (x : M) (v : E) :
+    (e.centeredPartialDiffeomorph he x).toPartialEquiv.symm v =
+      e.symm (I.symm (v + e.extend I x)) := by
+  simp only [centeredPartialDiffeomorph, PartialDiffeomorph.trans_toPartialEquiv,
+    trans_toPartialEquiv,
+    PartialDiffeomorph.toOpenPartialHomeomorph_toPartialHomeomorph_toPartialEquiv,
+    Diffeomorph.toPartialDiffeomorph_toPartialEquiv, PartialEquiv.coe_trans_symm,
+    Function.comp_apply, Equiv.toPartialEquiv_symm_apply, Diffeomorph.toEquiv_coe_symm,
+    Diffeomorph.smulAdd_symm_apply, inv_one, one_smul, sub_neg_eq_add,
+    toPartialDiffeomorphOfMemMaximalAtlas_symm_apply]
+
+/-- The centred chart sends its centre to `0`. -/
+theorem centeredPartialDiffeomorph_self (x : M) : e.centeredPartialDiffeomorph he x x = 0 := by
+  rw [centeredPartialDiffeomorph_apply, sub_self]
 
 end OpenPartialHomeomorph
 
@@ -294,6 +351,12 @@ theorem mem_extChartPartialDiffeomorph_source (x : M) :
   rw [extChartPartialDiffeomorph_source, mem_inter_iff, mem_preimage]
   simp only [mem_extChartAt_source, true_and]
   exact (ModelWithCorners.isInteriorPoint_iff (I := I)).symm
+
+/-- On a boundaryless manifold every point lies in the source of its restricted extended chart. -/
+@[simp high]
+theorem mem_extChartPartialDiffeomorph_source_self [BoundarylessManifold I M] (x : M) :
+    x ∈ (extChartPartialDiffeomorph I n x).source :=
+  (mem_extChartPartialDiffeomorph_source I n x).2 BoundarylessManifold.isInteriorPoint
 
 /-- The target of the restricted extended chart is the interior of the original chart target. -/
 @[simp]
@@ -477,16 +540,26 @@ variable {I : ModelWithCorners 𝕂 E H} {J : ModelWithCorners 𝕂 F G} {n : Wi
   (Φ : PartialDiffeomorph I J M N n)
 
 /-! The inverse `Φ.symm` of a partial diffeomorphism is the inverse of its underlying partial
-equivalence (`PartialDiffeomorph.symm_toPartialEquiv`). The next lemma states its left inverse law
-for `Φ.symm`, for use in `rw` and `simp only` without passing through `Φ.toPartialEquiv`; in term
-position the inherited fields `Φ.left_inv`, `Φ.map_target` and `Φ.right_inv` already apply. It is
-not `@[simp]`: `simp` already proves it by rewriting `Φ.symm` with
-`PartialDiffeomorph.symm_toPartialEquiv` and applying `PartialEquiv.left_inv`. -/
+equivalence (`PartialDiffeomorph.symm_toPartialEquiv`). The next lemmas state its left and right
+inverse laws for `Φ.symm`, for use in `rw` and `simp only` without passing through
+`Φ.toPartialEquiv`; in term position the inherited fields `Φ.left_inv`, `Φ.map_target` and
+`Φ.right_inv` already apply. They are not `@[simp]`: `simp` already proves them by rewriting
+`Φ.symm` with `PartialDiffeomorph.symm_toPartialEquiv` and applying `PartialEquiv.left_inv` and
+`PartialEquiv.right_inv`. -/
 
 /-- The inverse of a partial diffeomorphism undoes it on its source. -/
 theorem _root_.PartialDiffeomorph.symm_apply_apply {x : M} (hx : x ∈ Φ.source) :
     Φ.symm (Φ x) = x :=
   Φ.left_inv hx
+
+/-- A partial diffeomorphism undoes its inverse on its target. -/
+theorem _root_.PartialDiffeomorph.apply_symm_apply {y : N} (hy : y ∈ Φ.target) :
+    Φ (Φ.symm y) = y :=
+  Φ.right_inv hy
+
+/-- A partial diffeomorphism is continuous at every point of its source. -/
+theorem _root_.PartialDiffeomorph.continuousAt {x : M} (hx : x ∈ Φ.source) : ContinuousAt Φ x :=
+  Φ.toOpenPartialHomeomorph.continuousAt hx
 
 end InverseLaws
 
@@ -689,14 +762,6 @@ theorem _root_.IsLocalDiffeomorphAt.of_comp_left {F' : Type*} [NormedAddCommGrou
   · simp [hxΨ, hxt, ← hfeΨ hxΨ, hf.localInverse_mem_source]
   · obtain ⟨⟨hyΨ, hyt⟩, -⟩ : (y ∈ Ψ.source ∧ y ∈ t) ∧ _ := by simpa using hy
     simp [← hfeΨ hyΨ, hf.localInverse_left_inv (hte hyt)]
-
-/-- The inclusion of an open subset `U` into a larger open subset `V`, both charted by the
-restrictions of the charts of `M`, is a `C^n` local diffeomorphism. -/
-theorem isLocalDiffeomorph_inclusion {U V : TopologicalSpace.Opens M} (h : U ≤ V) :
-    IsLocalDiffeomorph I I n (TopologicalSpace.Opens.inclusion h) := fun x ↦
-  IsLocalDiffeomorphAt.of_comp_left (f := (Subtype.val : V → M))
-    (isLocalDiffeomorph_subtype_val x) (isLocalDiffeomorph_subtype_val _)
-    (continuous_inclusion h).continuousAt
 
 /-- The extended chart at `x` is a `C^n` local diffeomorphism to the model vector space at every
 point of its source whose chart image lies in the interior of the chart target. -/

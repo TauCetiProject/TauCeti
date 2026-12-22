@@ -10,9 +10,7 @@ public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Data.SignType.Parity
-import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
-import TauCeti.LinearAlgebra.Matrix.Trace.Basic
-import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
@@ -29,7 +27,8 @@ matrices `A` and `B`, the index is an integer with `(-1) ^ CZ(Ψ) = sign (det (1
 `e^{πi CZ(Ψ)} = (-1)ⁿ sign det (1 - B)` (`TauCeti.GLSymplectic.exp_conleyZehnderIndex_of_one`) and
 `e^{πi CZ(Ψ)} = sign (det (1 - A) det (1 - B))` (`TauCeti.GLSymplectic.exp_conleyZehnderIndex`).
 
-For `n = 1`, the matrices with `det (1 - B) < 0` are the positive hyperbolic ones: their orbits have
+For `n = 1`, `det (1 - B) = 2 - trace B` (`TauCeti.GLSymplectic.det_one_sub_eq_two_sub_trace`), so
+the matrices with `det (1 - B) < 0` are the positive hyperbolic ones: their orbits have
 even index, and the elliptic and negative hyperbolic ones have odd index
 (`TauCeti.GLSymplectic.two_lt_trace_iff_even_conleyZehnderIndex_fin_one`). The sign of `det (1 - B)`
 is also the sign by which a fixed point of a map with linearization `B` counts in the Lefschetz
@@ -322,13 +321,7 @@ theorem two_lt_trace_iff_even_conleyZehnderIndex_fin_one {B : GLSymplectic (Fin 
     {k : ℤ} (hk : conleyZehnderIndex γ = k) :
     2 < ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ).trace ↔
       Even k := by
-  set M := ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)
-  have hdet : M.det = 1 := SymplecticGroup.det_eq_one (mem_iff_mem_symplecticGroup.1 B.property)
-  have h₁ : (1 - M).det = 2 - M.trace := by
-    have h := det_one_sub_reindex finSumFinEquiv M
-    rw [det_one_sub_eq_two_sub_trace_of_det_eq_one
-      (by rw [det_reindex_self, hdet]), trace_reindex_self] at h
-    exact h.symm
+  have h₁ := det_one_sub_eq_two_sub_trace B
   have hs := sign_det_one_sub_eq_negOnePow γ hB hk
   rw [Fintype.card_fin, Nat.cast_one] at hs
   rw [← sub_neg, ← h₁, ← sign_eq_neg_one_iff, SignType.eq_neg_one_iff_odd_of_coe_eq_negOnePow hs]

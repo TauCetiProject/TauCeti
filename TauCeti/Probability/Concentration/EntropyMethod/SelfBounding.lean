@@ -12,7 +12,7 @@ import Mathlib.Probability.Moments.MGFAnalytic
 import TauCeti.Analysis.ODE.ScalarComparison
 import TauCeti.Probability.Concentration.EntropyMethod.Herbst
 import TauCeti.Probability.Moments.IntegrableExpMul
-import TauCeti.Probability.Moments.PoissonChernoff
+import TauCeti.Probability.Moments.Poisson.Chernoff
 
 /-!
 # Self-bounding functions

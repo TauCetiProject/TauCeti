@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
+public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.Topology.Algebra.UniformMulAction
 
@@ -70,6 +71,9 @@ its siblings restate them for the action instance search finds.
   ring-automorphism identities for the action of `σ` on `ℂ_p`, in a form `rw` and `simp` can use.
 * `PadicComplex.algEquiv_smul_coe_intermediateField`: every `g ∈ G_L` fixes the image of `L` in
   `ℂ_p`.
+* `PadicComplex.intermediateFieldEmbedding`: the inclusion of an intermediate field into `ℂ_p`.
+* `PadicComplex.restrictScalarsHom_smul_intermediateFieldEmbedding`: the Galois group over
+  the intermediate field fixes this inclusion pointwise.
 * `TauCeti.PadicComplexInt.galoisEquiv`,
   `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
   induced ring automorphism of `𝓞_ℂ_[p]` and extension of a Frobenius congruence from
@@ -155,6 +159,33 @@ theorem algEquiv_smul_coe_intermediateField {L : IntermediateField ℚ_[p] (Padi
   simpa [IntermediateField.algebraMap_apply] using
     congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
 
+section IntermediateField
+
+variable (K : IntermediateField ℚ_[p] (PadicAlgCl p))
+
+/-- The embedding of an intermediate field into the completion of the algebraic closure. -/
+noncomputable def intermediateFieldEmbedding : K →+* ℂ_[p] :=
+  (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
+
+/-- The embedding first includes the scalar in the algebraic closure. -/
+@[simp] theorem intermediateFieldEmbedding_apply (x : K) :
+    intermediateFieldEmbedding K x = ((x : PadicAlgCl p) : ℂ_[p]) := by
+  rw [intermediateFieldEmbedding, RingHom.comp_apply, IntermediateField.algebraMap_apply,
+    PadicComplex.coe_eq]
+
+variable {K}
+
+/-- The restricted Galois action fixes the embedded intermediate field pointwise. -/
+theorem restrictScalarsHom_smul_intermediateFieldEmbedding
+    (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (x : K) :
+    AlgEquiv.restrictScalarsHom ℚ_[p] g • intermediateFieldEmbedding K x =
+      intermediateFieldEmbedding K x := by
+  rw [intermediateFieldEmbedding_apply, AlgEquiv.restrictScalarsHom_apply,
+    UniformSpace.Completion.algEquiv_restrictScalars_smul,
+    algEquiv_smul_coe_intermediateField]
+
+end IntermediateField
+
 end PadicComplex
 
 namespace TauCeti.PadicComplexInt
@@ -206,6 +237,22 @@ theorem galoisEquiv_apply_eq_pow_of_pow_eq_one (σ : PadicAlgCl p ≃ₐ[K] Padi
   simpa only [j, UniformSpace.Completion.coeRingHom_apply,
     UniformSpace.Completion.algEquiv_smul_coe, AlgEquiv.coe_toRingEquiv] using
     congrArg j (cyclotomicCharacter.spec p σ.toRingEquiv (ζ ^ a) hza)
+
+/-- The Galois action on the Tate module of the units of the integers of `ℂ_p` is
+scalar multiplication by the cyclotomic character. -/
+theorem _root_.AlgEquiv.tateModuleMapLinearMap_galoisEquiv (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    TateModule.mapLinearMap (p := p) (Units.map (galoisEquiv g).toRingHom.toMonoidHom).toAdditive =
+      (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • LinearMap.id := by
+  apply LinearMap.ext
+  intro x
+  rw [TateModule.mapLinearMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
+  apply PadicTateTwist.ext_coe_tateModuleProj
+  intro n
+  simp only [MonoidHom.coe_tateModuleProj_map_unitsMap, RingHom.coe_toMonoidHom,
+    RingEquiv.toRingHom_eq_coe, PadicTateTwist.coe_tateModuleProj_smul]
+  apply PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one
+  rw [← PadicTateTwist.coe_proj]
+  exact (mem_rootsOfUnity' _ _).mp (PadicTateTwist.proj n x).toMul.property
 
 /-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv σ`
 fixes `a` if and only if `σ` fixes `x`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Hecke
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.Data.Nat.Factorization.PrimePowerProd.DivisorTable
 public import TauCeti.Algebra.LinearRecurrence.OrderTwo
 
@@ -122,11 +122,7 @@ private lemma hasSum_laurentQExpansion_of_mdifferentiable {h : ℝ} {f : ℍ →
     (hf : MeromorphicAt (cuspFunction h f) 0) (τ : ℍ) :
     HasSum (fun n : ℤ ↦ (UpperHalfPlane.laurentQExpansion h f).coeff n *
       Periodic.qParam h τ ^ n) (f τ) := by
-  obtain ⟨p, hp⟩ : ∃ p : ℕ,
-      ((-p : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0 := by
-    cases meromorphicOrderAt (cuspFunction h f) 0 using WithTop.recTopCoe with
-    | top => exact ⟨0, le_top⟩
-    | coe m => exact ⟨(-m).toNat, WithTop.coe_le_coe.mpr (by omega)⟩
+  obtain ⟨p, hp⟩ := UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction h f
   set g : ℍ → ℂ := fun z ↦ Periodic.qParam h z ^ p * f z
   have hgper : Periodic (g ∘ ofComplex) h :=
     UpperHalfPlane.periodic_qParam_pow_mul_comp_ofComplex hfper p
@@ -195,7 +191,8 @@ private lemma laurentQExpansion_coeff_unique_of_bound {h : ℝ} {f : ℍ → ℂ
     have hsum' := hsum z
     have hreindexed := (hasSum_int_iff_natCast_sub fun m hm ↦ by
       rw [hc m hm, zero_mul]).mp hsum'
-    exact (hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero z) p).mp hreindexed
+    simpa only [smul_eq_mul, zpow_natCast, mul_comm] using
+      (hasSum_mul_zpow_natCast_sub_iff (Periodic.qParam_ne_zero z) p).mp hreindexed
 
 private lemma laurentQExpansion_coeff_unique_of_support {h : ℝ} {f : ℍ → ℂ}
     (hh : 0 < h) (hf : MeromorphicAt (cuspFunction h f) 0) {c : ℤ → ℂ} (p : ℕ)
@@ -217,11 +214,7 @@ private lemma laurentQExpansion_coeff_unique_of_support {h : ℝ} {f : ℍ → �
 
 private lemma exists_laurentQExpansion_coeff_eq_zero_of_lt {h : ℝ} {f : ℍ → ℂ} :
     ∃ p : ℕ, ∀ j < -(p : ℤ), (UpperHalfPlane.laurentQExpansion h f).coeff j = 0 := by
-  obtain ⟨p, hp⟩ : ∃ p : ℕ,
-      ((-p : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction h f) 0 := by
-    cases meromorphicOrderAt (cuspFunction h f) 0 using WithTop.recTopCoe with
-    | top => exact ⟨0, le_top⟩
-    | coe m => exact ⟨(-m).toNat, WithTop.coe_le_coe.mpr (by omega)⟩
+  obtain ⟨p, hp⟩ := UpperHalfPlane.exists_neg_le_meromorphicOrderAt_cuspFunction h f
   exact ⟨p, fun j hj ↦ UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hp hj⟩
 
 private lemma sum_qParam_zpow_eq_ite {p : ℕ} (hp : 0 < p) (a q : ℂ) (m : ℤ) :
@@ -371,7 +364,10 @@ private lemma hasSum_laurentQExpansion_heckeSlashLevelOne_antidiagonal {k : ℤ}
   refine (hasSum_sum h).congr_fun fun m ↦ ?_
   rw [Finset.sum_mul]
 
-private lemma hecke_antidiagonal_coeff_eq_zero_of_lt {k : ℤ} {n p : ℕ}
+/-- A finitely supported negative Laurent tail remains zero below the determinant-scaled
+bound after applying the factor-pair Hecke coefficient formula. This is used both to identify
+the Laurent coefficients and to transport pole-order bounds. -/
+lemma hecke_antidiagonal_coeff_eq_zero_of_lt {k : ℤ} {n p : ℕ}
     {a : ℤ → ℂ} (ha : ∀ j < -(p : ℤ), a j = 0) {m : ℤ} (hm : m < -((n * p : ℕ) : ℤ)) :
     (∑ x ∈ n.divisorsAntidiagonal, if (x.1 : ℤ) ∣ m then
       (x.1 : ℂ) ^ (k - 1) * a (x.2 * (m / x.1)) else 0) = 0 := by

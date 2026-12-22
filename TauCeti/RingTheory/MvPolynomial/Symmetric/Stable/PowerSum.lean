@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Elementary
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
+import Mathlib.Data.Nat.Factorial.NatCast
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.GradedAlgebra.DirectSum
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -99,16 +101,9 @@ theorem psumAlgHom_weightedHomogeneousComponent (n : ℕ) (p : MvPolynomial ℕ 
     psumAlgHom R (weightedHomogeneousComponent (· + 1) n p) =
       DirectSum.of _ n (psumAlgHom R p n) := by
   classical
-  let := weightedDecomposition R (fun r : ℕ => r + 1)
-  have h := DirectSum.map_decompose_shift (weightedHomogeneousSubmodule R (· + 1))
-    (DirectSum.summand R fun n => stableSymmetricSubmodule R n) (psumAlgHom R).toAddMonoidHom id
-    Function.injective_id
-    (fun _ x hx => (mem_weightedHomogeneousSubmodule _ _ _ _).mp hx |>.aeval_mem
-      fun r => DirectSum.of_mem_summand (r + 1) _) n p
-  have hc : (DirectSum.decompose (weightedHomogeneousSubmodule R (· + 1)) p n : MvPolynomial ℕ R) =
-      weightedHomogeneousComponent (· + 1) n p :=
-    weightedDecomposition.decompose'_apply R _ p n
-  rwa [hc, DirectSum.coe_decompose_summand] at h
+  rw [psumAlgHom, MvPolynomial.aeval_weightedHomogeneousComponent
+    (DirectSum.summand R fun n => stableSymmetricSubmodule R n)
+    (fun r => DirectSum.of_mem_summand (r + 1) _), DirectSum.coe_decompose_summand]
 
 end CommSemiring
 
@@ -176,7 +171,8 @@ variable (R : Type*) [CommRing R] [Algebra ℚ R]
 theorem psumAlgHom_esymmPsumPoly (n : ℕ) :
     psumAlgHom R (esymmPsumPoly R n) = DirectSum.of _ n (stableEsymm R n) :=
   ext_specialization fun d => by
-    rw [specialization_psumAlgHom, aeval_psum_esymmPsumPoly, specialization_of,
+    rw [specialization_psumAlgHom,
+      aeval_psum_esymmPsumPoly _ (IsUnit.natCast_factorial_of_algebra ℚ n), specialization_of,
       coe_stableSymmetricProj_stableEsymm]
 
 /-- The algebra homomorphism `R[X₀, X₁, …] → R[X₀, X₁, …]` sending `X r` to `E_(r + 1)`, the
@@ -199,7 +195,7 @@ private theorem esymmPsumAlgHom_surjective : Function.Surjective (esymmPsumAlgHo
     intro r
     induction r using Nat.strong_induction_on with
     | _ r ih =>
-      have h := mul_esymmPsumPoly_succ R r
+      have h := mul_esymmPsumPoly_succ (isUnit_natCast_of_ne_zero ℚ (A := R) r.succ_ne_zero)
       rw [← add_sum_erase _ _ (by simp : ((0 : ℕ), r) ∈ antidiagonal r), esymmPsumPoly_zero,
         mul_one] at h
       have hrest : ∑ x ∈ (antidiagonal r).erase (0, r),
@@ -279,14 +275,16 @@ theorem psumAlgEquiv_symm_of_stableEsymm (n : ℕ) :
 polynomial of weighted degree `n`, for the weight `X r ↦ r + 1`. -/
 theorem isWeightedHomogeneous_psumAlgEquiv_symm_of {n : ℕ} (f : stableSymmetricSubmodule R n) :
     IsWeightedHomogeneous (· + 1) ((psumAlgEquiv R).symm (DirectSum.of _ n f)) n := by
-  set p := (psumAlgEquiv R).symm (DirectSum.of _ n f)
-  have hp : psumAlgHom R p = DirectSum.of _ n f := (psumAlgEquiv R).apply_symm_apply _
-  have h : weightedHomogeneousComponent (· + 1) n p = p := by
-    refine (psumAlgEquiv R).injective ?_
-    rw [psumAlgEquiv_apply, psumAlgEquiv_apply, psumAlgHom_weightedHomogeneousComponent, hp,
-      DirectSum.of_eq_same]
-  rw [← h]
-  exact weightedHomogeneousComponent_isWeightedHomogeneous n p
+  have hinj := psumAlgHom_injective R
+  have h : psumAlgHom R ((psumAlgEquiv R).symm (DirectSum.of _ n f)) ∈
+      DirectSum.summand R (fun n => stableSymmetricSubmodule R n) n := by
+    rw [psumAlgHom_psumAlgEquiv_symm]
+    exact DirectSum.of_mem_summand (M := fun n => stableSymmetricSubmodule R n) n f
+  -- `psumAlgHom R` is the substitution `X r ↦ p_(r + 1)`, and `p_(r + 1)` has degree `r + 1`
+  rw [psumAlgHom] at hinj h
+  exact isWeightedHomogeneous_of_aeval_mem
+    (DirectSum.summand R fun n => stableSymmetricSubmodule R n)
+    (fun r => DirectSum.of_mem_summand (r + 1) _) hinj h
 
 variable {R} in
 /-- **Over a `ℚ`-algebra, algebra homomorphisms out of the symmetric functions are determined by

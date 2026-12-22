@@ -1,0 +1,101 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
+
+/-!
+# Fibre cohomology on affine charts
+
+The fibre cohomology finranks of the pullback of a quasi-coherent sheaf to the preimage
+of an affine open agree with those of the original family. The chart is the canonical
+`preimageOverAffineOpen`; the comparison uses `IsPullback.fiberCohomologyFinrank_baseChange`.
+The same comparison computes the finrank using the concrete fibre over the ideal residue field.
+For proper families with base-flat coefficients over a locally Noetherian base, the preimage
+of an affine open has a Noetherian chart ring, is compact and separated, has base-flat
+coefficient stalks and has finite cohomology in every degree.
+-/
+
+public section
+
+noncomputable section
+
+open CategoryTheory Limits
+open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+variable {X S : Scheme.{u}} (f : X ⟶ S)
+
+variable {U : S.Opens} (hU : IsAffineOpen U)
+
+variable [QuasiCompact f] [QuasiSeparated f] (M : X.Modules) [M.IsQuasicoherent]
+
+/-- The fibre cohomology finranks of the pullback of `M` over an affine open `U` are those of
+`M` at the corresponding points of `U`. -/
+theorem fiberCohomologyFinrank_pullback_preimageOverAffineOpen (n : ℕ) (q : Spec (.of Γ(S, U))) :
+    letI := f.preimageOverAffineOpen hU
+    Scheme.Modules.fiberCohomologyFinrank ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M)
+        ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) n q =
+      Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec q) := by
+  rw [f.preimageOverAffineOpen_over hU]
+  exact (hU.isPullback_morphismRestrict_isoSpec f).fiberCohomologyFinrank_baseChange M n q
+
+/-- Compute the fibre cohomology finrank at a point of an affine open on the concrete fibre
+over the residue field of the corresponding prime of the chart ring. -/
+theorem fiberCohomologyFinrank_eq_finrank_cohomology_pullback_preimageOverAffineOpen (n : ℕ)
+    (p : PrimeSpectrum Γ(S, U)) :
+    letI := f.preimageOverAffineOpen hU
+    Scheme.Modules.fiberCohomologyFinrank M f n (hU.fromSpec p) =
+      Module.finrank p.asIdeal.ResidueField
+        (Cohomology ((Scheme.Modules.pullback (pullback.fst
+          ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U)))
+          (Spec.map (CommRingCat.ofHom (algebraMap Γ(S, U) p.asIdeal.ResidueField))))).obj
+            ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M)) n) := by
+  let := f.preimageOverAffineOpen hU
+  have : QuasiCompact ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) := by
+    rw [f.preimageOverAffineOpen_over hU]
+    infer_instance
+  have : QuasiSeparated ((f ⁻¹ᵁ U).toScheme ↘ Spec (.of Γ(S, U))) := by
+    rw [f.preimageOverAffineOpen_over hU]
+    infer_instance
+  rw [← fiberCohomologyFinrank_pullback_preimageOverAffineOpen f hU M n p]
+  exact Scheme.Modules.fiberCohomologyFinrank_eq_finrank_cohomology_pullback _ p n
+
+/-- On the preimage of an affine open of a locally Noetherian base, properness and base-flat
+finitely presented coefficients give a Noetherian chart ring, a compact separated scheme,
+flat pulled-back coefficient stalks and finite cohomology in every degree. -/
+theorem isNoetherianRing_compactSpace_isSeparated_flat_finite_cohomology_preimageOverAffineOpen
+    {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [IsLocallyNoetherian S]
+    (M : X.Modules) [M.IsFinitePresentation] {U : S.Opens} (hU : IsAffineOpen U)
+    (hM : ∀ x : X,
+      letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+        Module.compHom _ (f.stalkMap x).hom
+      Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x)) :
+    let R := Γ(S, U)
+    let W := f ⁻¹ᵁ U
+    let := f.preimageOverAffineOpen hU
+    let N := (Scheme.Modules.pullback W.ι).obj M
+    IsNoetherianRing R ∧ CompactSpace W ∧ W.toScheme.IsSeparated ∧
+      (∀ x, Module.Flat R (N.presheaf.stalk x)) ∧
+      ∀ i, Module.Finite R (Cohomology N i) := by
+  dsimp only
+  let := f.preimageOverAffineOpen hU
+  have : IsAffine U.toScheme := hU
+  exact ⟨IsLocallyNoetherian.component_noetherian ⟨U, hU⟩,
+    isCompact_iff_compactSpace.mp (f.isCompact_preimage hU.isCompact),
+    Scheme.IsSeparated.of_isSeparated (f ∣_ U),
+    fun x ↦ (M.flat_stalk_iff_flat_stalk_pullback_preimageOverAffineOpen f hU x).mp (hM _),
+    f.finite_cohomology_preimageOverAffineOpen M hU⟩
+
+end AlgebraicGeometry.Scheme.Hom
