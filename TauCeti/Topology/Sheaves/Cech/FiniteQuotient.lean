@@ -9,6 +9,7 @@ public import TauCeti.Topology.Sheaves.Cech.FiniteFibers
 public import TauCeti.Topology.Sheaves.Cech.Invariants
 public import TauCeti.Topology.Sheaves.Cech.Equivariant
 public import TauCeti.Topology.Sheaves.Cech.Supports.Equivariant
+public import TauCeti.Topology.Sheaves.Equivariant.Pullback
 
 /-!
 # Čech cohomology of a quotient by a finite group
@@ -63,9 +64,16 @@ of isomorphisms
 
 and of its version with compact supports.
 
-The canonical equivariant structure of `π^* F` and the first map are not treated here; the
-statements above hold for every equivariant sheaf, such as orientation sheaves on which `Γ` acts
-with a sign, which are not pulled back from the quotient.
+The statements above hold for every equivariant sheaf, such as orientation sheaves on which `Γ`
+acts with a sign, which are not pulled back from the quotient. For an inverse image `π^* F`, with
+its canonical action (`TauCeti.Topology.pullbackAction`), the first map is the isomorphism
+`F ≅ (π_* π^* F)^Γ` induced by the unit
+(`TauCeti.Topology.isoLimitPushforwardActionPullbackAction`), when `π` is surjective and `Γ` acts
+transitively on its fibres. Composing gives Pardon's chain `Hⁿ(Y; F) ≅ Hⁿ(X; π^* F)^Γ`
+(`TauCeti.Topology.cechCohomologyIsoLimitPullbackAction`), which is pullback along `π` with the
+unit `F ⟶ π_* π^* F` as coefficient morphism
+(`TauCeti.Topology.cechCohomologyIsoLimitPullbackAction_hom_π`), and its version with compact
+supports (`TauCeti.Topology.compactSupportCechCohomologyIsoLimitPullbackAction`).
 
 ## References
 
@@ -228,5 +236,87 @@ theorem compactSupportCechCohomologyLimitPushforwardActionIso_hom_π (X : Single
 end CompactSupport
 
 end Comparison
+
+section Pullback
+
+variable {A : Type v} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
+  [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{u} A FA] [HasColimits A]
+  [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
+  [PreservesFilteredColimits (CategoryTheory.forget A)]
+  [(CategoryTheory.forget A).ReflectsIsomorphisms] [Preadditive A] [CategoryWithHomology A]
+  {k : Type*} [CommRing k] [Linear k A] {Γ : Type*} [Group Γ] [Fintype Γ]
+  [HasLimitsOfShape (SingleObj Γ) A]
+  [PreservesLimitsOfShape (SingleObj Γ) (CategoryTheory.forget A)]
+  (T : SingleObj Γ ⥤ TopCat.{u}) {Y : TopCat.{u}} (π : T.obj (SingleObj.star Γ) ⟶ Y)
+  (hπ : ∀ g, T.map g ≫ π = π) (F : Y.Sheaf A) (n : ℕ) [T2Space (T.obj (SingleObj.star Γ))]
+  (hsurj : Function.Surjective π) (htrans : ∀ x x', π x = π x' → ∃ g, T.map g x = x')
+  (hfin : ∀ y, (π ⁻¹' {y}).Finite) (hΓ : IsUnit (Fintype.card Γ : k))
+
+/-- **Čech cohomology of a quotient by a finite group** (Pardon, Lemma A.4.9). Let a finite group
+`Γ`, whose order is a unit of `k`, act on a Hausdorff space `X`, and let `π : X ⟶ Y` be an
+invariant closed surjection with finite fibres which are the orbits, such as the quotient map
+`X ⟶ X/Γ`. For a sheaf `F` on `Y` with values in a concrete `k`-linear category, such as a
+category of modules, `Hⁿ(Y; F) ≅ Hⁿ(Y; (π_* π^* F)^Γ) ≅ Hⁿ(Y; π_* π^* F)^Γ ≅ Hⁿ(X; π^* F)^Γ` for
+the canonical action of `Γ` on `π^* F`. -/
+def cechCohomologyIsoLimitPullbackAction (hcl : IsClosedMap π) :
+    (cechCohomology Y A n).obj F.presheaf ≅
+      limit (cechCohomologyAction (pullbackAction T π hπ F) n) :=
+  (cechCohomology Y A n).mapIso
+      (isoLimitPushforwardActionPullbackAction T π hπ F hcl hsurj htrans) ≪≫
+    cechCohomologyLimitPushforwardActionIso (pullbackAction T π hπ F) π hπ n hcl hfin
+      ((TopCat.Sheaf.pullback A π).obj F).property hΓ
+
+/-- The isomorphism `Hⁿ(Y; F) ≅ Hⁿ(X; π^* F)^Γ`, followed by the inclusion of the invariants, is
+pullback along `π` with the unit `F ⟶ π_* π^* F` as coefficient morphism. -/
+@[reassoc (attr := simp)]
+theorem cechCohomologyIsoLimitPullbackAction_hom_π (hcl : IsClosedMap π) (j : SingleObj Γ) :
+    (cechCohomologyIsoLimitPullbackAction T π hπ F n (hsurj := hsurj) (htrans := htrans)
+        (hfin := hfin) (hΓ := hΓ) hcl).hom ≫
+        limit.π (cechCohomologyAction (pullbackAction T π hπ F) n) j =
+      TopCat.Hom.cechCohomologyPullback π n
+        ((TopCat.Sheaf.pullbackPushforwardAdjunction A π).unit.app F).hom := by
+  rw [cechCohomologyIsoLimitPullbackAction, Iso.trans_hom, Category.assoc, Functor.mapIso_hom]
+  -- `π` is a map out of `(pullbackAction T π hπ F).obj _` only after unfolding
+  erw [cechCohomologyLimitPushforwardActionIso_hom_π]
+  exact (TopCat.Hom.cechCohomology_map_comp_cechCohomologyPullback π n _ _).trans
+    (congrArg (TopCat.Hom.cechCohomologyPullback π n)
+      (isoLimitPushforwardActionPullbackAction_hom_π T π hπ F hcl hsurj htrans j))
+
+variable [HasKernels A] [T2Space Y]
+
+/-- **Čech cohomology with compact supports of a quotient by a finite group** (Pardon,
+Lemma A.4.9, with compact supports). Let a finite group `Γ`, whose order is a unit of `k`, act on a
+Hausdorff space `X`, and let `π : X ⟶ Y` be an invariant proper surjection to a Hausdorff space
+with finite fibres which are the orbits, such as the quotient map `X ⟶ X/Γ`. For a sheaf `F` on
+`Y` with values in a concrete `k`-linear category, `Hⁿ_c(Y; F) ≅ Hⁿ_c(X; π^* F)^Γ` for the
+canonical action of `Γ` on `π^* F`. -/
+def compactSupportCechCohomologyIsoLimitPullbackAction (hπp : IsProperMap π) :
+    (compactSupportCechCohomology Y A n).obj F.presheaf ≅
+      limit (compactSupportCechCohomologyAction (pullbackAction T π hπ F) n) :=
+  (compactSupportCechCohomology Y A n).mapIso
+      (isoLimitPushforwardActionPullbackAction T π hπ F hπp.isClosedMap hsurj htrans) ≪≫
+    compactSupportCechCohomologyLimitPushforwardActionIso (pullbackAction T π hπ F) π hπ n hfin
+      ((TopCat.Sheaf.pullback A π).obj F).property hπp hΓ
+
+/-- The isomorphism `Hⁿ_c(Y; F) ≅ Hⁿ_c(X; π^* F)^Γ`, followed by the inclusion of the invariants,
+is pullback with compact supports along `π` with the unit `F ⟶ π_* π^* F` as coefficient
+morphism. -/
+@[reassoc (attr := simp)]
+theorem compactSupportCechCohomologyIsoLimitPullbackAction_hom_π (hπp : IsProperMap π)
+    (j : SingleObj Γ) :
+    (compactSupportCechCohomologyIsoLimitPullbackAction T π hπ F n (hsurj := hsurj)
+        (htrans := htrans) (hfin := hfin) (hΓ := hΓ) hπp).hom ≫
+        limit.π (compactSupportCechCohomologyAction (pullbackAction T π hπ F) n) j =
+      TopCat.Hom.compactSupportCechCohomologyPullback π n
+        ((TopCat.Sheaf.pullbackPushforwardAdjunction A π).unit.app F).hom hπp := by
+  rw [compactSupportCechCohomologyIsoLimitPullbackAction, Iso.trans_hom, Category.assoc,
+    Functor.mapIso_hom]
+  -- `π` is a map out of `(pullbackAction T π hπ F).obj _` only after unfolding
+  erw [compactSupportCechCohomologyLimitPushforwardActionIso_hom_π]
+  exact (TopCat.Hom.compactSupportCechCohomology_map_comp_compactSupportCechCohomologyPullback
+    π n _ hπp _).trans (congrArg (fun c ↦ TopCat.Hom.compactSupportCechCohomologyPullback π n c hπp)
+      (isoLimitPushforwardActionPullbackAction_hom_π T π hπ F hπp.isClosedMap hsurj htrans j))
+
+end Pullback
 
 end TauCeti.Topology
