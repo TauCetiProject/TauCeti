@@ -21,17 +21,19 @@ The zeros of `Pₙ^{(α,β)}` for `α, β > -1` give distinct quadrature nodes s
 the endpoints of the Jacobi interval. The general location theorem for monic orthogonal
 polynomials applies because the Jacobi weight is concentrated on `(-1, 1)`.
 
-As `n → ∞`, the zeros of `Pₙ^{(α,β)}` are distributed by the arcsine law
-`dx / (π √(1 - x²))` of `[-1, 1]`, that is `π⁻¹ • Polynomial.Chebyshev.measureT`, whatever the
-parameters: the average of a continuous function over the zeros tends to its integral against
-the arcsine law. This is not the limit of Gauss–Jacobi quadrature, which weights each zero by
-its Christoffel number and converges to the Jacobi weight itself.
+For `α, β ≥ -1` with `α + β > -2`, as `n → ∞` the zeros of `Pₙ^{(α,β)}` are distributed by the
+arcsine law `dx / (π √(1 - x²))` of `[-1, 1]`, that is `π⁻¹ • Polynomial.Chebyshev.measureT`,
+with a limit that does not depend on `α` and `β`: the average of a continuous function over the
+zeros tends to its integral against the arcsine law. This is not the limit of Gauss–Jacobi
+quadrature, which weights each zero by its Christoffel number and converges to the Jacobi weight
+itself.
 
 ## Main results
 
 * `Polynomial.roots_jacobi`: for `α, β > -1`, `Pₙ^{(α,β)}` has `n` simple zeros in `(-1, 1)`.
-* `Polynomial.tendsto_integral_rootMeasure_jacobi`: the root-counting measures of `Pₙ^{(α,β)}`
-  converge to the arcsine law, tested against continuous functions.
+* `Polynomial.tendsto_integral_rootMeasure_jacobi`: for `α, β ≥ -1` with `α + β > -2`, the
+  root-counting measures of `Pₙ^{(α,β)}` converge to the arcsine law, tested against continuous
+  functions.
 
 ## Proof of the limit
 
