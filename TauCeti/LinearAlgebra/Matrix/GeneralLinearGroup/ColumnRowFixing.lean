@@ -173,8 +173,10 @@ theorem inv_mul_mul_mem_columnRowFixingSubgroup {d x : GL ι R}
       (d : Matrix ι ι R) *ᵥ Pi.single j 1 :=
     Matrix.mulVec_eq_self_of_forall fun k hk ↦
       (mem_columnRowFixingSubgroup_iff.mp hx).1 k (by_contra fun h ↦ hk (hv k h))
+  -- Move `x` next to `d e_j`, replace `x (d e_j)` by `d e_j`, and cancel `d⁻¹ d`.
   rw [Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, hfix, mulVec_mulVec,
-    ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+    ← Units.val_mul]
+  simp only [inv_mul_cancel, Units.val_one, one_mulVec]
 
 /-- Adding fixed columns and rows gives a smaller subgroup. -/
 @[gcongr]

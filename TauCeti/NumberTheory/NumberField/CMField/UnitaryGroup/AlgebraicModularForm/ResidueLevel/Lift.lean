@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.WeightSpaceLift
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
+public import TauCeti.RepresentationTheory.WeightSpace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 import TauCeti.RepresentationTheory.Intertwining.Transport
 
@@ -58,13 +59,14 @@ point and conjugation by `φ s` preserves `H` and `χ`, acts on the algebraic mo
 residue level `K_H` with the character `χ ∘ red` by right translation by the integral lifts. -/
 noncomputable def algebraicModularFormsOfLevelResidueLift :
     Representation A S (V.algebraicModularFormsOfLevel ρ K χK) :=
-  ((((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).weightSpaceResidueLift χ χK hKH hχK φ
-    hlift hχ).subrepresentation _ fun t f hf ↦ by
+  ((((coind V.finiteRationalEmbedding (V.coefficientRep ρ)).weightSpaceSubgroupLift
+    (residuePi E ι w) χ χK (hKH.trans (residueLevel_def w H)) hχK φ hlift hχ).subrepresentation _
+      fun t f hf ↦ by
       rw [Submodule.mem_comap, algebraicModularFormsOfLevel_def] at hf ⊢
       obtain ⟨g, hg⟩ := hlift t
       refine Submodule.mem_inf.mpr ⟨?_, SetLike.coe_mem _⟩
-      rw [Submodule.subtype_apply,
-        weightSpaceResidueLift_apply _ χ χK hKH hχK φ hlift hχ t f hg]
+      rw [Submodule.subtype_apply, weightSpaceSubgroupLift_apply _ _ χ χK
+        (hKH.trans (residueLevel_def w H)) hχK φ hlift hχ t f hg]
       exact (V.algebraicModularForms ρ).apply_mem_toSubmodule _
         (Submodule.mem_inf.mp hf).1)).transport
     (Submodule.comapSubtypeEquivOfLe (V.algebraicModularFormsOfLevel_le_weightSpace ρ χK))
@@ -77,7 +79,8 @@ theorem algebraicModularFormsOfLevelResidueLift_apply (t : S)
     (V.algebraicModularFormsOfLevelResidueLift ρ χ χK hKH hχK φ hlift hχ t f).val.val x =
       f.val.val (x * k) := by
   have := (coind V.finiteRationalEmbedding
-    (V.coefficientRep ρ)).weightSpaceResidueLift_apply χ χK hKH hχK φ hlift hχ t
+    (V.coefficientRep ρ)).weightSpaceSubgroupLift_apply (residuePi E ι w) χ χK
+      (hKH.trans (residueLevel_def w H)) hχK φ hlift hχ t
       ⟨f.val, V.algebraicModularFormsOfLevel_le_weightSpace ρ χK f.property⟩ hk
   rw [algebraicModularFormsOfLevelResidueLift, transport_apply]
   exact congrFun (congrArg Subtype.val this) x

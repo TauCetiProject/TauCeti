@@ -25,8 +25,8 @@ The finite group `G_O = ∏_{w ∈ C} GL_r(k_w)` maps to the residue groups by
 with `g_w` on the basis vectors indexed by the image of `r`. Conjugation by `diag(g_w, 1)`
 preserves the matrices fixing those basis vectors, and the character only reads the twist places,
 so `G_O` acts on the forms of the pair by right translation by integral lifts (`chosenAction`).
-The form action of the community proof multiplies this action by the root of unity
-`∏_{w ∈ C} ψ_w(det g_w)`.
+The action of `G_O` on the forms used for the exchange identities is this action multiplied by
+the character `g ↦ ∏_{w ∈ C} ψ_w(det g_w)`, which is not defined here.
 
 ## Main definitions
 
@@ -77,11 +77,13 @@ noncomputable def chosenResidueHom :
     | .inr _ => 1
 
 /-- At a chosen place `w`, `chosenResidueHom g` is `diag(g_w, 1)`. -/
+@[simp]
 theorem chosenResidueHom_apply_inl (g : (w : O.chosen) → GL r (𝔽 w.val)) (w : O.chosen) :
     O.chosenResidueHom g (.inl w) = O.embedding.extendGL _ (g w) :=
   (rfl)
 
 /-- At a twist place, `chosenResidueHom g` is `1`. -/
+@[simp]
 theorem chosenResidueHom_apply_inr (g : (w : O.chosen) → GL r (𝔽 w.val)) (w : O.twist) :
     O.chosenResidueHom g (.inr w) = 1 :=
   (rfl)
@@ -97,7 +99,7 @@ theorem exists_conj_chosenResidueHom (g : (w : O.chosen) → GL r (𝔽 w.val))
     · exact inv_mul_mul_mem_columnRowFixingSubgroup
         (fun i hi j hj ↦ (Function.Embedding.coe_extendGL_apply_of_notMem_left _ hi j).trans
           (Matrix.one_apply_ne (ne_of_mem_of_not_mem hj hi).symm)) (hh.1 w)
-    · simpa [chosenResidueHom_apply_inr] using hh.2 w
+    · simpa using hh.2 w
   refine ⟨⟨_, hmem⟩, rfl, ?_⟩
   rw [residueLevelGroupChar_apply, residueLevelGroupChar_apply]
   refine Finset.prod_congr rfl fun w _ ↦ congrArg (O.residueLevelChar w) (Subtype.ext ?_)

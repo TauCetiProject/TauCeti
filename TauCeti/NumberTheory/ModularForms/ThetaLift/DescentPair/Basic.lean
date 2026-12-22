@@ -318,7 +318,7 @@ theorem levelChar_eq_residueLevelGroupChar (g : integralAdelicUnitaryGroup E (Fi
   -- and `columnFixingPlaces O.chosen O.twist (.inr w)` is `w.val` (`columnFixingPlaces_inr`).
   rfl
 
-/-- A level place is a chosen or a twist place. -/
+/-- Every chosen place and every twist place is a level place. -/
 theorem columnFixingPlaces_mem_levelPlaces (i : O.chosen ⊕ O.twist) :
     columnFixingPlaces O.chosen O.twist i ∈ O.levelPlaces := by
   rcases i with w | w
