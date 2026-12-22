@@ -58,8 +58,9 @@ private theorem eq_zero_of_ord_eq_one (hc : IsSteinbergPairing c)
     field_simp
     ring
   have h₂ : c (π / s) (Units.mk0 _ hd0) = 0 := hd _ _ fun j ↦ by
-    rw [Units.val_div_eq_div_val, Valuation.ord_div _ (Units.ne_zero _) (Units.ne_zero _),
-      Units.val_mk0]
+    have hdiv : (v j).ord ((π / s : Kˣ) : K) = (v j).ord (π : K) - (v j).ord (s : K) := by
+      simp [Valuation.ord_div]
+    rw [hdiv, Units.val_mk0]
     refine or_iff_not_imp_left.2 fun hj ↦ ?_
     have hji : j ≠ i := by rintro rfl; exact hj (by rw [hπ, hs, sub_self])
     rw [sub_eq_add_neg, Valuation.ord_add_eq_min_of_ord_ne _ (by simp) (by simp)
@@ -87,8 +88,10 @@ private theorem eq_zero_of_ord_left_eq_one (hc : IsSteinbergPairing c)
   have hπs := hc.eq_zero_of_ord_eq_one hd hπ₀ hs₀ hπ hs fun j hj ↦
     or_iff_not_imp_left.2 (hsπ j · hj)
   have h : c π (y / s ^ (v i).ord (y : K)) = 0 := hd _ _ fun j ↦ by
-    rw [Units.val_div_eq_div_val, Valuation.ord_div _ (Units.ne_zero _) (Units.ne_zero _),
-      Units.val_zpow_eq_zpow_val, Valuation.ord_zpow]
+    have hdiv : (v j).ord ((y / s ^ (v i).ord (y : K) : Kˣ) : K) =
+        (v j).ord (y : K) - (v i).ord (y : K) * (v j).ord (s : K) := by
+      simp [Valuation.ord_div_zpow]
+    rw [hdiv]
     by_cases hj : j = i
     · subst hj
       simp [hs]
@@ -115,13 +118,14 @@ theorem eq_zero_of_forall_ord_eq_zero_or_ord_eq_zero (hc : IsSteinbergPairing c)
   have h₁ : c (x / ∏ i ∈ hP.toFinset, π i ^ (v i).ord (x : K)) y = 0 := hd _ _ fun j ↦ by
     refine or_iff_not_imp_right.2 fun hj ↦ ?_
     have hjP : j ∈ hP.toFinset := by simp [hj]
-    rw [Units.val_div_eq_div_val, Valuation.ord_div _ (Units.ne_zero _) (Units.ne_zero _),
-      Units.coe_prod, Valuation.ord_prod _ _ (by simp),
-      Finset.sum_eq_single_of_mem j hjP, Units.val_zpow_eq_zpow_val, Valuation.ord_zpow, hπ,
-      mul_one, sub_self]
-    intro i _ hij
-    rw [Units.val_zpow_eq_zpow_val, Valuation.ord_zpow,
-      hπP i j (hP.mem_toFinset.1 hjP) hij.symm, mul_zero]
+    have hdiv : (v j).ord ((x / ∏ i ∈ hP.toFinset, π i ^ (v i).ord (x : K) : Kˣ) : K) =
+        (v j).ord (x : K) - ∑ i ∈ hP.toFinset, (v i).ord (x : K) * (v j).ord (π i : K) := by
+      simp [Valuation.ord_div, Valuation.ord_prod, Finset.prod_ne_zero_iff]
+    -- of the `π i`, only `π j` has a zero at `v j`, and it is simple
+    have hsum : ∑ i ∈ hP.toFinset, (v i).ord (x : K) * (v j).ord (π i : K) = (v j).ord (x : K) := by
+      rw [Finset.sum_eq_single_of_mem j hjP fun i _ hij ↦ by
+        rw [hπP i j (hP.mem_toFinset.1 hjP) hij.symm, mul_zero], hπ, mul_one]
+    rw [hdiv, hsum, sub_self]
   have h₂ : c (∏ i ∈ hP.toFinset, π i ^ (v i).ord (x : K)) y = 0 := by
     refine Finset.prod_induction _ (c · y = 0) (fun a b ha hb ↦ ?_) (hc.map_one_left y)
       fun i _ ↦ ?_

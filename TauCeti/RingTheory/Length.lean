@@ -1164,14 +1164,11 @@ has the same length over `S` as the `a`-torsion has over `A`. -/
 theorem length_torsionBy_algebraMap_of_surjective {S : Type*} [CommRing S] [Algebra A S]
     [Module S M] [IsScalarTower A S M] (hS : Function.Surjective (algebraMap A S)) (a : A) :
     Module.length S (torsionBy S M (algebraMap A S a)) = Module.length A (torsionBy A M a) := by
-  have h (m : M) : m ∈ torsionBy S M (algebraMap A S a) ↔ m ∈ torsionBy A M a := by
-    rw [mem_torsionBy_iff, mem_torsionBy_iff, algebraMap_smul]
-  rw [← Module.length_eq_of_surjective (S := A) (R := S) hS]
-  exact LinearEquiv.length_eq
-    { toFun x := ⟨x, (h x).1 x.property⟩
-      invFun x := ⟨x, (h x).2 x.property⟩
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+  have h : (torsionBy S M (algebraMap A S a)).restrictScalars A = torsionBy A M a := by
+    ext m
+    rw [restrictScalars_mem, mem_torsionBy_iff, mem_torsionBy_iff, algebraMap_smul]
+  rw [← Module.length_eq_of_surjective (S := A) (R := S) hS, ← h]
+  exact ((restrictScalarsEquiv A S M _).restrictScalars A).length_eq.symm
 
 end TorsionBy
 
