@@ -157,7 +157,8 @@ theorem W1p.memBMO_value (hp : (finrank ℝ E : ℝ≥0∞) ≤ p) (u : W1p mu (
     have hgrad := (W1p.memLp_gradient u).eLpNorm_ne_top
     refine memBMO_iff.2 ⟨hmem.locallyIntegrable Fact.out,
       (W1p.bmoSeminorm_value_le hpn.symm u).trans_lt ?_⟩
-    exact ENNReal.mul_lt_top (Measure.two_pow_mul_addHaar_ball_rpow_ne_top mu).lt_top hgrad.lt_top
+    exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (by simp)
+      (mu.addHaar_ball_rpow_ne_top 0 one_pos _).lt_top) hgrad.lt_top
   rcases eq_or_ne p ∞ with rfl | hptop
   · -- `p = ∞`: `u` is essentially bounded.
     exact hmem.memBMO
@@ -229,10 +230,8 @@ theorem W1p.exists_setLIntegral_exp_mul_abs_value_sub_setAverage_ball_le :
   set K : ℝ≥0∞ := 2 ^ (n + 1) * mu (ball (0 : EuclideanSpace ℝ ι) 1) ^ (-(n : ℝ)⁻¹) * N
   have hN : N ≠ ∞ := ((eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans_lt
     (Lp.eLpNorm_lt_top (W1p.gradient u))).ne
-  have hK : K ≠ ∞ := by
-    have hC := Measure.two_pow_mul_addHaar_ball_rpow_ne_top mu
-    rw [finrank_euclideanSpace] at hC
-    exact ENNReal.mul_ne_top hC hN
+  have hK : K ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.mul_ne_top (by simp) (mu.addHaar_ball_rpow_ne_top 0 one_pos _)) hN
   have hint : IntegrableOn (W1p.value u) (ball x₀ R) mu := by
     have : IsFiniteMeasure (mu.restrict (ball x₀ R)) :=
       isFiniteMeasure_restrict.2 measure_ball_lt_top.ne

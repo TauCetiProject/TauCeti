@@ -121,7 +121,7 @@ omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
 `u` has as derivative the mollification of `U`. Only the local integrability of `u` and `U` on
 `Omega`, which is part of weak differentiability, is used. -/
 theorem HasWeakFDerivOn.hasFDerivAt_normed_convolution
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
     (h : HasWeakFDerivOn mu Omega u U)
     (phi : ContDiffBump (0 : E)) {x : E} (hx : Metric.closedBall x phi.rOut ⊆ Omega) :
     HasFDerivAt (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u)

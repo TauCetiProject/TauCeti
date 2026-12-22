@@ -25,6 +25,7 @@ bump `φ` centred at `0` of radius `ε = φ.rOut`:
   and `p < ∞` (`TauCeti.Examples.tendsto_eLpNorm_fderiv_normed_convolution_abs_sub`);
 * they do not converge in `L^∞`: every continuous function is at distance at least `1` from
   `sign x` in `L^∞` of every neighbourhood of `0`
+  (`TauCeti.Examples.one_le_eLpNorm_sub_signForm`), in particular these derivatives are
   (`TauCeti.Examples.one_le_eLpNorm_fderiv_normed_convolution_abs_sub`).
 
 So the restriction `p < ∞` in

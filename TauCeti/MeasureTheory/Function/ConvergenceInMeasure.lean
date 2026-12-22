@@ -65,8 +65,8 @@ with families converging in measure
 
 * `MeasureTheory.TendstoInMeasure.mutuallySingular`: a family converging in measure under two
   measures to limits that differ almost everywhere makes the measures mutually singular.
-* `MeasureTheory.TendstoInMeasure.eLpNorm_sub_const_le`: `Lᵖ` bounds on `f i - c i` pass to the
-  limit when `f i` converges in measure and the constants `c i` converge.
+* `MeasureTheory.TendstoInMeasure.eLpNorm_le`: `Lᵖ` bounds pass to limits in measure along a
+  countably generated filter, with measurability required only eventually.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
@@ -720,19 +720,16 @@ theorem TendstoInMeasure.sub [AddGroup E] [PseudoEMetricSpace E] [IsUniformAddGr
     TendstoInMeasure μ (fun i x ↦ f₁ i x - f₂ i x) l (fun x ↦ g₁ x - g₂ x) :=
   hf₁.uniformContinuous₂_comp uniformContinuous_sub hf₂
 
-/-- **`Lᵖ` bounds pass to limits of maps and of constants.** If `f i → g` in measure and the
-constants `c i` converge to `c₀`, then a bound on the `Lᵖ` seminorms of `f i - c i` holds for
-`g - c₀`. -/
-theorem TendstoInMeasure.eLpNorm_sub_const_le [NormedAddCommGroup E] [l.NeBot]
-    [l.IsCountablyGenerated] {f : ι → α → E} {g : α → E} {c : ι → E} {c₀ : E} {p C : ℝ≥0∞}
-    (hf : TendstoInMeasure μ f l g) (hc : Tendsto c l (𝓝 c₀))
-    (hfm : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ)
-    (hbound : ∀ᶠ i in l, eLpNorm (fun x ↦ f i x - c i) p μ ≤ C) :
-    eLpNorm (fun x ↦ g x - c₀) p μ ≤ C := by
+/-- **`Lᵖ` bounds pass to limits in measure.** If `f i → g` in measure along a countably generated
+filter and eventually `f i` is a.e. strongly measurable with `Lᵖ` seminorm at most `C`, then the
+`Lᵖ` seminorm of `g` is at most `C`. Mathlib's `eLpNorm_le_of_tendstoInMeasure` asks for the
+measurability of every `f i`. -/
+theorem TendstoInMeasure.eLpNorm_le [NormedAddCommGroup E] [l.NeBot] [l.IsCountablyGenerated]
+    {f : ι → α → E} {g : α → E} {p C : ℝ≥0∞} (hf : TendstoInMeasure μ f l g)
+    (hfm : ∀ᶠ i in l, AEStronglyMeasurable (f i) μ) (hbound : ∀ᶠ i in l, eLpNorm (f i) p μ ≤ C) :
+    eLpNorm g p μ ≤ C := by
   obtain ⟨n, hn, hP⟩ := exists_seq_forall_of_frequently (hbound.and hfm).frequently
-  exact eLpNorm_le_of_tendstoInMeasure (.of_forall fun k ↦ (hP k).1)
-    ((hf.sub hc.tendstoInMeasure_const).comp hn)
-    fun k ↦ (hP k).2.sub aestronglyMeasurable_const
+  exact eLpNorm_le_of_tendstoInMeasure (.of_forall fun k ↦ (hP k).1) (hf.comp hn) fun k ↦ (hP k).2
 
 /-- Pointwise multiplication by a fixed scalar preserves convergence in measure whenever
 constant scalar multiplication is uniformly continuous, on any measure space. -/

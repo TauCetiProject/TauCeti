@@ -141,8 +141,9 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_lt (h : HasWeakFDerivOn μ Ω 
       Measure.restrict_restrict_of_subset (ball_subset_ball hst)] using this
   have hsm := h.eventually_contDiffAt_and_hasFDerivAt_normed_convolution hφ hc hcΩ
   -- Apply the `C¹` inequality to the mollifications, and pass to the limit.
-  refine (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hv).eLpNorm_sub_const_le havg
-    (hvm.mono fun k hk ↦ hk.aestronglyMeasurable) ?_
+  refine ((tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hv).sub
+    havg.tendstoInMeasure_const).eLpNorm_le
+      (hvm.mono fun k hk ↦ hk.aestronglyMeasurable.sub aestronglyMeasurable_const) ?_
   filter_upwards [hsm, hφ.eventually (eventually_le_nhds (sub_pos.2 htr))] with k hk hkr
   have hvC : ContDiffOn ℝ 1 (v k) (ball x t) := fun y hy ↦
     ((hk y hy).1.of_le (by exact_mod_cast le_top)).contDiffWithinAt

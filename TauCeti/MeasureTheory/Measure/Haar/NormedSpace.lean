@@ -82,8 +82,8 @@ gives a set of measure one.
   with the exponent `s = n e` of `r` given.
 * `MeasureTheory.Measure.ofReal_mul_addHaar_ball_rpow_neg_inv`: `r μ (ball x r) ^ (-1/q)` is
   `r ^ (1 - n/q) μ (ball 0 1) ^ (-1/q)` in dimension `n`.
-* `MeasureTheory.Measure.two_pow_mul_addHaar_ball_rpow_ne_top`: the constant
-  `2 ^ (n + 1) μ (ball 0 1) ^ (-1/n)` is finite.
+* `MeasureTheory.Measure.addHaar_ball_rpow_ne_top`: `μ (ball x r) ^ q` is finite for `r > 0` and
+  every real `q`.
 * `MeasureTheory.Measure.addHaar_real_ball_div_rpow_le` and
   `MeasureTheory.Measure.addHaar_ball_div_rpow_le`: `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e`
   for `κ ≥ 1` and `e ≥ -1` in dimension `n`.
@@ -358,14 +358,12 @@ theorem ofReal_mul_addHaar_ball_rpow_neg_inv
     ENNReal.ofReal_rpow_of_pos (by positivity)]
   ring
 
-/-- The constant `2 ^ (n + 1) μ (ball 0 1) ^ (-1 / n)` of the scale-invariant Poincaré inequality on
-balls, where `n` is the dimension, is finite. -/
-theorem two_pow_mul_addHaar_ball_rpow_ne_top
+/-- Every real power, of either sign, of the measure of a ball of positive radius is finite. -/
+theorem addHaar_ball_rpow_ne_top
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-    [MeasurableSpace E] (mu : Measure E) [mu.IsAddHaarMeasure] :
-    2 ^ (finrank ℝ E + 1) * mu (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ⊤ :=
-  ENNReal.mul_ne_top (by simp) (ENNReal.rpow_ne_top_of_ne_zero
-    (measure_ball_pos mu 0 one_pos).ne' measure_ball_lt_top.ne)
+    [MeasurableSpace E] (mu : Measure E) [mu.IsAddHaarMeasure] (x : E) {r : ℝ} (hr : 0 < r)
+    (q : ℝ) : mu (ball x r) ^ q ≠ ⊤ :=
+  ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos mu x hr).ne' measure_ball_lt_top.ne
 
 /-- Shrinking the radius of a ball by a factor `κ ≥ 1` divides its real measure by `κⁿ`, where `n`
 is the dimension, so `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e` for every exponent `e ≥ -1`,

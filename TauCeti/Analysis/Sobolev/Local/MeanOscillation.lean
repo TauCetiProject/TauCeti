@@ -54,8 +54,9 @@ it gives `K`-valued maps, the candidates for smooth approximations of `u`.
 
 * `TauCeti.HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_setAverage_ball_le`: the mean
   oscillation on small balls centred in a compact set is uniformly small.
-* `TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le`: for every exponent `p`, the
-  oscillation about a mollification is at most a multiple of `r ^ (1 - d/p) ‖Du‖_{Lᵖ(B)}`.
+* `TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le`: for
+  `1 ≤ p ≤ ∞`, the oscillation about a mollification is at most a multiple of
+  `r ^ (1 - d/p) ‖Du‖_{Lᵖ(B)}`.
 * `TauCeti.HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_normed_convolution_le`: at
   `p = d` it is uniformly small for small balls centred in a compact set.
 * `TauCeti.exists_infEDist_integral_smul_le`: weighted averages over a ball of a map with values
@@ -95,7 +96,8 @@ theorem HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_setAverage_ball_
     ∃ r₀ > 0, ∀ x ∈ S, ∀ r ≤ r₀, ball x r ⊆ Ω ∧
       ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ ≤ ε := by
   obtain ⟨δ, hδ, hδΩ⟩ := hS.exists_forall_closedBall_subset_of_isOpen Ω.isOpen hSΩ
-  have hA := Measure.two_pow_mul_addHaar_ball_rpow_ne_top μ
+  have hA : 2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ :=
+    ENNReal.mul_ne_top (by simp) (μ.addHaar_ball_rpow_ne_top 0 one_pos _)
   obtain ⟨r₁, hr₁, hsmall⟩ := hDu.exists_pos_forall_eLpNorm_finrank_restrict_ball_le Ω.isOpen hS hSΩ
     (ENNReal.div_pos hε.ne' hA)
   refine ⟨min δ r₁, lt_min hδ hr₁, fun x hx r hr ↦ ?_⟩
@@ -154,10 +156,12 @@ theorem exists_infEDist_integral_smul_le :
       (∀ y ∈ ball x r, ‖ρ y‖ ≤ c / μ.real (ball x r)) → ∫ y, ρ y ∂μ = 1 →
       infEDist (∫ y, ρ y • u y ∂μ) K ≤
         (1 + c) * C * eLpNorm D (finrank ℝ E) (μ.restrict (ball x r)) := by
+  have hA : 2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ :=
+    ENNReal.mul_ne_top (by simp) (μ.addHaar_ball_rpow_ne_top 0 one_pos _)
   refine ⟨(2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹)).toNNReal,
     fun {Ω u D K x r ρ c} hB hD huK hρs hρc hρ1 => ?_⟩
   refine (infEDist_integral_smul_le measurableSet_ball huK hρs hρc hρ1).trans ?_
-  rw [ENNReal.coe_toNNReal (Measure.two_pow_mul_addHaar_ball_rpow_ne_top μ), mul_assoc]
+  rw [ENNReal.coe_toNNReal hA, mul_assoc]
   gcongr
   exact hD.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hB
 

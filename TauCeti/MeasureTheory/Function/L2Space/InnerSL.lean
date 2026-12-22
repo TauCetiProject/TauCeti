@@ -36,6 +36,7 @@ public section
 open scoped ENNReal
 
 /-- The covector field `z ↦ ⟪h z, ·⟫` of a function `h` has the same `Lᵖ` seminorm as `h`. -/
+@[simp]
 theorem MeasureTheory.eLpNorm_innerSL_comp {α 𝕜 E : Type*} [MeasurableSpace α] [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] (h : α → E) (p : ℝ≥0∞) (μ : Measure α) :
     eLpNorm (fun z ↦ innerSL 𝕜 (h z)) p μ = eLpNorm h p μ := by
