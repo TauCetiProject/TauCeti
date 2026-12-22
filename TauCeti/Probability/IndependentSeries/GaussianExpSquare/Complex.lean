@@ -10,13 +10,13 @@ public import TauCeti.Probability.IndependentSeries.GaussianExpSquare
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.LinearAlgebra.Complex.Module
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
 import TauCeti.Order.Filter.AtTopBot.Parity
 import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Modulus
 import TauCeti.Probability.Distributions.Gaussian.Series
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Constructions
 
 /-!
 # Exponential square integrability of circular Gaussian series
@@ -59,7 +59,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter Real
 open TauCeti.Probability (partialSum partialSum_apply partialSum_succ
-  aestronglyMeasurable_partialSum
+  aestronglyMeasurable_partialSum tendstoInMeasure_apply_partialSum
   properComplexGaussianScalar map_finTwo_sqrt_two_re_im_properComplexGaussianScalar)
 open scoped ENNReal NNReal Topology
 
@@ -223,16 +223,12 @@ private theorem hasSum_sum_sq_vecReIm (hi : iIndepFun a μ)
       (partialSum (fun i ω ↦ a i ω • x i) n - S) (.ofReal r) μ) atTop (𝓝 0))
     (φ : StrongDual ℝ E) :
     HasSum (fun i ↦ ∑ b, φ (vecReIm (x i) b) ^ 2) (∫ ω, φ (S ω) ^ 2 ∂μ) := by
-  have hm : TendstoInMeasure μ
-      (fun n ω ↦ ∑ j ∈ Finset.range n, φ (realVec x j) * realCoeff a j ω) atTop
-      fun ω ↦ φ (S ω) := by
-    have h := (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero
-      (tendsto_eLpNorm_partialSum_realCoeff_sub hi ha x hr hS).2).uniformContinuous_comp
-        φ.uniformContinuous
-    simpa [partialSum_apply, map_sum, mul_comm] using h
+  have hm := tendstoInMeasure_apply_partialSum (realVec x) two_pos
+    (by simpa only [ENNReal.ofReal_ofNat] using
+      (tendsto_eLpNorm_partialSum_realCoeff_sub hi ha x hr hS).2) φ
   have h := hasSum_sq_of_tendstoInMeasure_sum_mul_gaussianReal (iIndepFun_realCoeff hi ha)
     (hasLaw_realCoeff ha) _ hm
-  have h' := ((Nat.divModEquiv 2).symm.hasSum_iff.2 h).prod_fiberwise fun i ↦ hasSum_fintype _
+  have h' := ((Nat.divModEquiv 2).symm.hasSum_iff.2 h).sum_fiberwise_of_fintype
   simpa only [Function.comp_def, realVec, Equiv.apply_symm_apply] using h'
 
 /-- **The variance of a complex projection.** For a complex functional `f`, the second moment of
