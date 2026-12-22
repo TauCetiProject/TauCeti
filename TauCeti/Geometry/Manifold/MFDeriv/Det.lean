@@ -54,6 +54,18 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {n : Type*} [Fintype n] [DecidableEq n]
 
 open scoped Matrix.Norms.Operator in
+/-- The determinant of a matrix of manifold-differentiable scalar functions is
+manifold-differentiable. -/
+theorem _root_.MDifferentiable.matrix_det {A : M → Matrix n n 𝕜}
+    (hA : ∀ i j, MDifferentiable I 𝓘(𝕜) (fun x ↦ A x i j)) :
+    MDifferentiable I 𝓘(𝕜) (fun x ↦ (A x).det) := by
+  have hentries : MDifferentiable I 𝓘(𝕜, n → n → 𝕜) (fun x i j ↦ A x i j) :=
+    mdifferentiable_pi_space_iff.2 fun i ↦ mdifferentiable_pi_space_iff.2 (hA i)
+  have hmatrix := (Matrix.ofContinuousLinearEquiv 𝕜).differentiable.comp_mdifferentiable hentries
+  rw [Matrix.coe_ofContinuousLinearEquiv] at hmatrix
+  exact Matrix.differentiable_det.comp_mdifferentiable hmatrix
+
+open scoped Matrix.Norms.Operator in
 /-- **Jacobi's formula on a manifold.** If the entries of a matrix-valued function `A` are
 differentiable at `x` and `A x` has invertible determinant, then along a tangent vector `v` the
 derivative of `det A` is `det (A x) * trace ((A x)⁻¹ * dA (v))`, where `dA (v)` is the matrix of

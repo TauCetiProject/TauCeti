@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Det
 
 /-!
 # The modular Wronskian
@@ -125,13 +126,10 @@ theorem modularWronskian_sum_smul {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : �
 /-- The modular Wronskian of a holomorphic family is holomorphic. -/
 theorem mdifferentiable_modularWronskian {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i, MDiff (F i))
     (k : ℤ) : MDiff (modularWronskian k F) := by
-  have h : modularWronskian k F = ∑ σ : Equiv.Perm (Fin s),
-      (fun _ ↦ ((Equiv.Perm.sign σ : ℤ) : ℂ)) * ∏ i : Fin s, serreIter k i (F (σ i)) := by
-    ext τ
-    simp [modularWronskian_apply, det_apply, Finset.sum_apply, Finset.prod_apply, Units.smul_def]
-  rw [h]
-  exact MDifferentiable.sum fun σ _ ↦ mdifferentiable_const.mul
-    (MDifferentiable.prod fun i _ ↦ mdifferentiable_serreIter (hF _) k (i : ℕ))
+  have hW : modularWronskian k F = fun τ ↦ (of fun i j ↦ serreIter k j (F i) τ).det :=
+    funext (modularWronskian_apply k F)
+  rw [hW]
+  exact MDifferentiable.matrix_det fun i j ↦ mdifferentiable_serreIter (hF i) k (j : ℕ)
 
 /-- The transformation law of the modular Wronskian. If the weight-`k` slashes of the holomorphic
 family `F = (f₁, …, f_s)` by `γ` are the linear combinations `f_i ∣[k] γ = ∑ₗ A i l • f_l`, then
