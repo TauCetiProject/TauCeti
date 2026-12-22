@@ -60,6 +60,8 @@ nondegeneracy of the form on primitive vectors in
 * `TauCeti.IsSl2TripleOrZero.map_ad_e_eigenspace_zero`: `⁅e, L(0)⁆ = L(2)` in the adjoint
   grading.
 * `TauCeti.IsSl2TripleOrZero.isCompl_range_toEnd_e_ker_toEnd_f`: `M = e • M ⊕ ker f`.
+* `TauCeti.IsSl2TripleOrZero.toEnd_sl2_relations`: the operators of a zero-inclusive triple on a
+  module satisfy the `sl₂` relations for the ring commutator.
 * `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_e_pow_eigenspace_neg` and
   `TauCeti.IsSl2TripleOrZero.bijOn_toEnd_f_pow_eigenspace`: `eⁿ` maps `M_(-n)` bijectively onto
   `M_n`, and `fⁿ` maps `M_n` bijectively onto `M_(-n)`.
@@ -289,7 +291,7 @@ omit [CharZero K] [FiniteDimensional K M] in
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- The operators of a zero-inclusive triple on a module satisfy the `sl₂` relations for the ring
 commutator. -/
-private theorem toEnd_sl2_relations (t : IsSl2TripleOrZero h e f) :
+theorem toEnd_sl2_relations (t : IsSl2TripleOrZero h e f) :
     toEnd K L M h * toEnd K L M e - toEnd K L M e * toEnd K L M h = 2 • toEnd K L M e ∧
       toEnd K L M h * toEnd K L M f - toEnd K L M f * toEnd K L M h =
         -(2 • toEnd K L M f) ∧

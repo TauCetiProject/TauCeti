@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.KacMoody.Integrable
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 
 /-!
 # Weyl symmetry of the weight multiplicities of integrable Kac–Moody modules
@@ -61,39 +62,6 @@ section SimpleReflection
 
 variable {i : I}
 
-omit [CharZero K] in
-/-- The operators by which `hᵢ`, `eᵢ` and `fᵢ` act on a module satisfy the `sl₂` relations for
-the ring commutator, at every node with diagonal entry `2`. -/
-private theorem sl2_relations_toEnd (hdiag : A i i = 2) :
-    toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i)) *
-          toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) -
-        toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) *
-          toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i)) =
-      2 • toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ∧
-    toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i)) *
-          toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) -
-        toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) *
-          toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i)) =
-      -(2 • toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i)) ∧
-    toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) *
-          toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) -
-        toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) *
-          toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) =
-      toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i)) := by
-  simp only [← LieRing.of_associative_ring_bracket, ← LieHom.map_lie,
-    lie_cartanElement_positiveGenerator, lie_cartanElement_negativeGenerator,
-    lie_positiveGenerator_negativeGenerator_self, R.root_coroot, Matrix.map_apply, hdiag,
-    map_neg, map_nsmul, Int.cast_ofNat, ofNat_smul_eq_nsmul, and_self]
-
-omit [CharZero K] in
-/-- A weight vector of weight `μ` is an eigenvector of `hᵢ` with eigenvalue `μ(hᵢ)`. -/
-private theorem mem_eigenspace_of_mem_weightSpace {μ : Dual K H} {v : M}
-    (hv : v ∈ weightSpace R M μ) :
-    v ∈ (toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace
-      (μ (R.coroot i)) := by
-  rw [End.mem_eigenspace_iff, toEnd_apply_apply]
-  exact mem_weightSpace_iff.mp hv _
-
 /-- **Integrality of weights.** If `eᵢ` and `fᵢ` act locally nilpotently, every weight `μ` of `M`
 takes an integral value on the simple coroot `hᵢ` (compare Kac, §3.6). -/
 theorem exists_apply_coroot_eq_intCast_of_mem_weightSpace (hdiag : A i i = 2)
@@ -125,7 +93,8 @@ private theorem rank_weightSpace_sub_nsmul_root (hdiag : A i i = 2)
     (hf : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
     {μ : Dual K H} {n : ℕ} (hn : μ (R.coroot i) = n) :
     Module.rank K (weightSpace R M (μ - n • R.root i)) = Module.rank K (weightSpace R M μ) := by
-  obtain ⟨hhe, hhf, hef⟩ := sl2_relations_toEnd (M := M) (R := R) hdiag
+  obtain ⟨hhe, hhf, hef⟩ :=
+    (isSl2TripleOrZero_generators (R := R) hdiag).toEnd_sl2_relations (K := K) (M := M)
   have hαi : R.root i (R.coroot i) = 2 := by rw [R.root_coroot, Matrix.map_apply, hdiag]; simp
   -- `fᵢⁿ` maps `M_μ` into `M_(μ - nαᵢ)`, injectively.
   have hF : ∀ v ∈ weightSpace R M μ,
@@ -136,9 +105,9 @@ private theorem rank_weightSpace_sub_nsmul_root (hdiag : A i i = 2)
       ((toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n).restrict hF) := by
     intro x y hxy
     refine Subtype.ext (Sl2.injOn_f_pow_eigenspace_of_forall_exists_pow_apply_eq_zero hhe hhf hef
-      he le_rfl ?_ ?_ (congrArg Subtype.val hxy))
-    · simpa [hn] using mem_eigenspace_of_mem_weightSpace (i := i) x.property
-    · simpa [hn] using mem_eigenspace_of_mem_weightSpace (i := i) y.property
+      (fun v _ ↦ he v) le_rfl ?_ ?_ (congrArg Subtype.val hxy))
+    · simpa [hn] using weightSpace_le_eigenspace μ (R.coroot i) x.property
+    · simpa [hn] using weightSpace_le_eigenspace μ (R.coroot i) y.property
   -- `eᵢⁿ` maps `M_(μ - nαᵢ)` into `M_μ`, injectively.
   have hE : ∀ v ∈ weightSpace R M (μ - n • R.root i),
       (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) v ∈ weightSpace R M μ :=
@@ -150,9 +119,9 @@ private theorem rank_weightSpace_sub_nsmul_root (hdiag : A i i = 2)
       ((toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n).restrict hE) := by
     intro x y hxy
     refine Subtype.ext (Sl2.injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero hhe hhf
-      hef hf le_rfl ?_ ?_ (congrArg Subtype.val hxy))
-    · simpa [hval] using mem_eigenspace_of_mem_weightSpace (i := i) x.property
-    · simpa [hval] using mem_eigenspace_of_mem_weightSpace (i := i) y.property
+      hef (fun v _ ↦ hf v) le_rfl ?_ ?_ (congrArg Subtype.val hxy))
+    · simpa [hval] using weightSpace_le_eigenspace _ (R.coroot i) x.property
+    · simpa [hval] using weightSpace_le_eigenspace _ (R.coroot i) y.property
   exact le_antisymm (LinearMap.rank_le_of_injective _ hEinj)
     (LinearMap.rank_le_of_injective _ hFinj)
 

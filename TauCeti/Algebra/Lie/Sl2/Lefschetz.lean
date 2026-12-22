@@ -29,17 +29,18 @@ Stanley's and Proctor's proofs of the Sperner property.
 No decomposition of `M` into irreducible modules is used, and `H` may be zero. The argument
 rests on the commutation formula `F * E ^ (j + 1) = E ^ (j + 1) * F - (j + 1) • (E ^ j * (H + j))`
 (`TauCeti.Sl2.f_mul_e_pow_succ`). If `v ∈ M_(-k)` and `E ^ (j + 1) v = 0` with `j < k`, applying
-the formula to `v` and then `E` gives `E ^ (j + 2) (F v) = 0`, where `F v ∈ M_(-k-2)`. Since `M` is
-finite-dimensional, `M_(-k)` vanishes for large `k`, so by downward induction on `k` the vector
+the formula to `v` and then `E` gives `E ^ (j + 2) (F v) = 0`, where `F v ∈ M_(-k-2)`. If `F` is
+locally nilpotent on `M_(-k)`, then by induction on the exponent of `F` killing `v` the vector
 `F v` vanishes, and then `(j + 1) (j - k) • E ^ j v = 0` gives `E ^ j v = 0`. Hence `E ^ j` is
 injective on `M_(-k)` for every `j ≤ k`. The triple `(-H, F, E)` satisfies the same relations, so
 `F ^ k` is injective on `M_k`; the two eigenspaces therefore have the same dimension, and the
 injection `E ^ k : M_(-k) → M_k` is a bijection.
 
-Finite dimension enters only to end the induction from `v` to `F v`. The induction can equally run
-on the exponent of `F` killing `v`, so the injectivity statements hold on a module of any size
-as soon as `F` (respectively `E`) is locally nilpotent. This is the form needed for integrable
-modules over Kac–Moody algebras, whose weight spaces need not be finite-dimensional.
+Finite dimension enters only to make `F` nilpotent on `M_(-k)`: the eigenspaces `M_(-n)` vanish
+for large `n`, and `F ^ N` maps `M_(-k)` into `M_(-k-2N)`. Otherwise the injectivity statements
+hold on a module of any size, as soon as `F` (respectively `E`) is locally nilpotent on the
+relevant eigenspace. This is the form needed for integrable modules over Kac–Moody algebras, whose
+weight spaces need not be finite-dimensional.
 
 The eigenspace shifts hold over any commutative ring, and the injectivity statements for a
 torsion-free module over a domain of characteristic zero which is finite or on which the relevant
@@ -55,7 +56,8 @@ quadratic forms `ℤ x² ⊕ ℤ xy ⊕ ℤ y²` with `E = x ∂/∂y` and `F = 
 * `TauCeti.Sl2.injOn_f_pow_eigenspace`: `F ^ j` is injective on `M_k` for `j ≤ k`.
 * `TauCeti.Sl2.injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero` and
   `TauCeti.Sl2.injOn_f_pow_eigenspace_of_forall_exists_pow_apply_eq_zero`: the same injectivity
-  statements on a module of any size, when `F`, respectively `E`, is locally nilpotent.
+  statements on a module of any size, when `F`, respectively `E`, is locally nilpotent on the
+  eigenspace.
 * `TauCeti.Sl2.bijOn_e_pow_eigenspace_neg`: `E ^ k` maps `M_(-k)` bijectively onto `M_k`.
 * `TauCeti.Sl2.bijOn_f_pow_eigenspace`: `F ^ k` maps `M_k` bijectively onto `M_(-k)`.
 
@@ -136,18 +138,19 @@ private theorem eq_zero_of_e_pow_apply_eq_zero_of_f_apply (hhe : H * E - E * H =
     exact ihj (by omega) (hkey.resolve_left hc)
 
 /-- For `j ≤ k`, the power `E ^ j` of the raising operator is injective on the `(-k)`-eigenspace of
-the Cartan element, as soon as the lowering operator `F` is locally nilpotent. No finiteness
-condition is imposed on `M`, so this applies to integrable modules over Kac–Moody algebras. -/
+the Cartan element, as soon as the lowering operator `F` is locally nilpotent on that eigenspace.
+No finiteness condition is imposed on `M`, so this applies to integrable modules over Kac–Moody
+algebras. -/
 theorem injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero
     (hhe : H * E - E * H = 2 • E) (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H)
-    (hF : ∀ v, ∃ n : ℕ, (F ^ n) v = 0) {j k : ℕ} (hjk : j ≤ k) :
+    {j k : ℕ} (hF : ∀ v ∈ H.eigenspace (-(k : R)), ∃ n : ℕ, (F ^ n) v = 0) (hjk : j ≤ k) :
     Set.InjOn (E ^ j) (H.eigenspace (-(k : R))) := by
   -- Induction on the exponent `d` of `F` killing `v`, which drops by one from `v` to `F v`.
   suffices key : ∀ d k : ℕ, ∀ v ∈ H.eigenspace (-(k : R)), (F ^ d) v = 0 →
       (E ^ k) v = 0 → v = 0 by
     rw [← LinearMap.disjoint_ker_iff_injOn, Submodule.disjoint_def]
     intro v hv hv'
-    obtain ⟨d, hd⟩ := hF v
+    obtain ⟨d, hd⟩ := hF v hv
     exact key d k v hv hd (pow_map_zero_of_le hjk hv')
   intro d
   induction d with
@@ -161,15 +164,16 @@ theorem injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero
     rwa [← mul_apply_eq_comp, ← pow_succ]
 
 /-- For `j ≤ k`, the power `F ^ j` of the lowering operator is injective on the `k`-eigenspace of
-the Cartan element, as soon as the raising operator `E` is locally nilpotent. -/
+the Cartan element, as soon as the raising operator `E` is locally nilpotent on that
+eigenspace. -/
 theorem injOn_f_pow_eigenspace_of_forall_exists_pow_apply_eq_zero
     (hhe : H * E - E * H = 2 • E) (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H)
-    (hE : ∀ v, ∃ n : ℕ, (E ^ n) v = 0) {j k : ℕ} (hjk : j ≤ k) :
+    {j k : ℕ} (hE : ∀ v ∈ H.eigenspace (k : R), ∃ n : ℕ, (E ^ n) v = 0) (hjk : j ≤ k) :
     Set.InjOn (F ^ j) (H.eigenspace (k : R)) := by
   rw [show H.eigenspace (k : R) = (-H).eigenspace (-(k : R)) by simp]
   obtain ⟨hhf', hhe', hfe⟩ := neg_swap_sl2_relations hhe hhf hef
   exact injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero (H := -H) (E := F) (F := E)
-    hhf' hhe' hfe hE hjk
+    hhf' hhe' hfe (fun v hv ↦ hE v (by simpa using hv)) hjk
 
 variable [Module.Finite R M]
 
@@ -182,21 +186,12 @@ theorem injOn_e_pow_eigenspace_neg (hhe : H * E - E * H = 2 • E)
   obtain ⟨N, hN⟩ := eventually_atTop.mp <| Nat.cofinite_eq_atTop ▸
     H.eventually_cofinite_eigenspace_eq_bot (μ := fun n : ℕ ↦ -(n : R)) fun a b hab ↦ by
       simpa using hab
-  -- Downward induction on `k`, where `d` bounds the distance from `k` up to `N`.
-  suffices key : ∀ d k : ℕ, N ≤ k + d → ∀ v ∈ H.eigenspace (-(k : R)), (E ^ k) v = 0 → v = 0 by
-    rw [← LinearMap.disjoint_ker_iff_injOn, Submodule.disjoint_def]
-    exact fun v hv hv' ↦ key N k (by omega) v hv (pow_map_zero_of_le hjk hv')
-  intro d
-  induction d with
-  | zero =>
-    intro k hk v hv _
-    rwa [hN k (by omega), Submodule.mem_bot] at hv
-  | succ d ih =>
-    intro k hk v hv hkv
-    have hFv : F v ∈ H.eigenspace (-((k + 2 : ℕ) : R)) := by
-      convert f_pow_apply_mem_eigenspace hhf hv 1 using 2 <;> simp; ring
-    exact eq_zero_of_e_pow_apply_eq_zero_of_f_apply hhe hef hv
-      (ih (k + 2) (by omega) (F v) hFv) le_rfl hkv
+  -- Hence `F ^ N` kills `M_(-k)`, as it maps it into `M_(-(k + 2N)) = 0`.
+  refine injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero hhe hhf hef
+    (fun v hv ↦ ⟨N, ?_⟩) hjk
+  have h := f_pow_apply_mem_eigenspace hhf hv N
+  rwa [show -(k : R) - 2 * N = -((k + 2 * N : ℕ) : R) by push_cast; ring, hN _ (by omega),
+    Submodule.mem_bot] at h
 
 /-- For `j ≤ k`, the power `F ^ j` of the lowering operator is injective on the `k`-eigenspace of
 the Cartan element. -/
