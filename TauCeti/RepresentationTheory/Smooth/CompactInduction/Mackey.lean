@@ -68,26 +68,14 @@ namespace Representation
 
 section Coind
 
-variable {A G V W : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
-  [AddCommMonoid W] [Module A W] {H : Subgroup G}
+variable {A G V : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
+  {H : Subgroup G}
 
 /-- **The orbit representation**: the representation of the Mackey subgroup `Q ∩ s H s⁻¹` on which
 `y` acts by `σ(s⁻¹ y s)`. -/
 abbrev mackeyRep (σ : Representation A H V) (Q : Subgroup G) (s : G) :
     Representation A ((mackeySubgroup s H Q).subgroupOf Q) V :=
   σ.comp (mackeyToH s H Q)
-
-/-- An intertwining map is also one of the orbit representations. -/
-def IntertwiningMap.mackeyRepMap {σ : Representation A H V} {τ : Representation A H W}
-    (φ : σ.IntertwiningMap τ) (Q : Subgroup G) (s : G) :
-    (σ.mackeyRep Q s).IntertwiningMap (τ.mackeyRep Q s) where
-  toLinearMap := φ.toLinearMap
-  isIntertwining' y := φ.isIntertwining' (mackeyToH s H Q y)
-
-@[simp]
-theorem IntertwiningMap.mackeyRepMap_apply {σ : Representation A H V} {τ : Representation A H W}
-    (φ : σ.IntertwiningMap τ) (Q : Subgroup G) (s : G) (v : V) : φ.mackeyRepMap Q s v = φ v :=
-  (rfl)
 
 variable (σ : Representation A H V) (Q : Subgroup G) (s : G)
 
@@ -455,11 +443,11 @@ theorem compactInductionMackeyEquiv_compactInductionMap {τ : Representation A H
     (φ : σ.IntertwiningMap τ) (f : σ.compactInduction.toSubmodule)
     (D : DoubleCoset.Quotient (Q : Set G) (H : Set G)) :
     τ.compactInductionMackeyEquiv hQ r hr (compactInductionMap φ f) D =
-      compactInductionMap (φ.mackeyRepMap Q (r D)) (σ.compactInductionMackeyEquiv hQ r hr f D) := by
+      compactInductionMap (φ.res (mackeyToH (r D) H Q))
+        (σ.compactInductionMackeyEquiv hQ r hr f D) := by
   refine Subtype.ext (Subtype.ext (funext fun q ↦ ?_))
   rw [compactInductionMackeyEquiv_apply, compactInductionMap_apply_apply,
-    compactInductionMap_apply_apply, compactInductionMackeyEquiv_apply,
-    IntertwiningMap.mackeyRepMap_apply]
+    compactInductionMap_apply_apply, compactInductionMackeyEquiv_apply, IntertwiningMap.coe_res]
 
 end Decomposition
 
