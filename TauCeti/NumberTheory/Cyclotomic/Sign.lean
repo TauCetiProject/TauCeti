@@ -9,8 +9,8 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.FieldTheory.Galois.Infinite
-import Mathlib.Tactic.LinearCombination
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 import TauCeti.GroupTheory.Index.Two
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -47,16 +47,8 @@ private theorem exists_cyclotomicQuadraticCharacter :
       σ x = x ^ (δ σ : ℤ) := by
   have hn₀ : 0 < n := by omega
   have : NeZero n := ⟨hn₀.ne'⟩
-  have hζ₀ := hζ.ne_zero hn₀.ne'
-  obtain ⟨t, ht⟩ := htrace
-  have hor (σ : E ≃ₐ[L] E) : σ ζ = ζ ∨ σ ζ = ζ⁻¹ := by
-    have hsum : σ ζ + (σ ζ)⁻¹ = ζ + ζ⁻¹ := by
-      rw [← map_inv₀, ← map_add, ← ht, AlgEquiv.commutes]
-    have hprod := mul_inv_cancel₀ hζ₀
-    have hprodσ := mul_inv_cancel₀ ((map_ne_zero σ).2 hζ₀)
-    have hquad : (σ ζ - ζ) * (σ ζ - ζ⁻¹) = 0 := by
-      linear_combination σ ζ * hsum + hprod - hprodσ
-    simpa only [mul_eq_zero, sub_eq_zero] using hquad
+  have hor (σ : E ≃ₐ[L] E) : σ ζ = ζ ∨ σ ζ = ζ⁻¹ :=
+    TauCeti.IntermediateField.apply_eq_self_or_eq_inv_of_add_inv_mem htrace σ
   have hmem (σ : E ≃ₐ[L] E) : σ ∈ MulAction.stabilizer (E ≃ₐ[L] E) ζ ↔ σ ζ = ζ := by
     rw [MulAction.mem_stabilizer_iff, AlgEquiv.smul_def]
   have hindex : (MulAction.stabilizer (E ≃ₐ[L] E) ζ).index ∣ 2 := by
