@@ -195,9 +195,8 @@ private theorem exists_span_col_mul_eq_of_forall_mem_iff [Fintype ι] {r : ℕ}
   -- finite index, so `S` is spanned by the columns of `X (a₀ u)` for some `u ∈ GL_r(𝔸_f)`.
   have hc : IsUnit (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹) := (inv_ne_zero hβ).isUnit.map _
   let a₀ : GL (Fin r) 𝔸ᶠ[E] := GeneralLinearGroup.scalar (Fin r) hc.unit
-  have ha₀ : algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X = X * (a₀ : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) := by
-    rw [GeneralLinearGroup.coe_scalar, IsUnit.unit_spec, scalar_apply, ← smul_one_eq_diagonal,
-      Matrix.mul_smul, Matrix.mul_one]
+  have ha₀ : algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X = X * (a₀ : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) :=
+    Matrix.smul_eq_mul_diagonal X _
   have hle : S ≤ Submodule.span (integralAdeles (𝓞 E) E)
       (Set.range (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X).col) := fun u hu ↦ by
     obtain ⟨⟨c, rfl⟩, hint⟩ := (hS u).1 hu

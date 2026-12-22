@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
