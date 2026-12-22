@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.LogCosh
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -112,8 +112,10 @@ theorem tendsto_steinSolution_abs_sub_one_atTop :
 there. -/
 theorem tendsto_steinSolution_abs_sub_one_atBot :
     Tendsto (steinSolution fun x => |x - 1|) atBot (𝓝 1) := by
-  refine neg_neg (1 : ℝ) ▸
-    tendsto_steinSolution_of_tendsto_div lipschitzWith_abs_sub_one atBot_le_cocompact ?_
+  suffices hq : Tendsto (fun w => (|w - 1| - ∫ x, |x - 1| ∂gaussianReal 0 1) / w) atBot
+      (𝓝 (-1)) by
+    simpa only [neg_neg] using
+      tendsto_steinSolution_of_tendsto_div lipschitzWith_abs_sub_one atBot_le_cocompact hq
   set c := ∫ x, |x - 1| ∂gaussianReal 0 1
   -- for `w ≤ -1`, `(h(w) - c) / w = (1 - c) / w - 1`
   have h₁ : Tendsto (fun w : ℝ => (1 - c) * w⁻¹ - 1) atBot (𝓝 ((1 - c) * 0 - 1)) :=
