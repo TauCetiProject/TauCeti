@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 
 module
 
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.QExpansion
 
 /-!
@@ -309,7 +309,7 @@ theorem frameDet_transform {d : ℕ} (ρ : SL(2, ℤ) →* GL (Fin d) ℂ) (w : 
   rw [hmat, Matrix.det_smul, Matrix.det_mul]
   simp only [Fintype.card_fin]
   rw [← zpow_natCast, ← _root_.zpow_mul]
-  ring
+  ring_nf
 
 /-- The empty frame has determinant one. -/
 theorem emptyFrame_det (J : Fin 0 → ℍ → Fin 0 → ℂ) (τ : ℍ) : (jetMatrix J τ).det = 1 := by
