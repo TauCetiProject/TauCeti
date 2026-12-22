@@ -41,10 +41,10 @@ the lengths with one part equal to one for each point not listed.
 * `Equiv.Perm.IsCycleNotation.perm`: permuting the order of cycles preserves disjoint cycle
   notation.
 * `Equiv.Perm.IsCycleNotation.inv`: reversing every cycle writes the inverse.
-* `Equiv.Perm.exists_isCycleNotation_iff`: a permutation has a disjoint cycle notation if and only
-  if its support is finite.
 * `Equiv.Perm.exists_isCycleNotation`: every permutation of a finite type has a disjoint cycle
   notation.
+* `Equiv.Perm.exists_isCycleNotation_iff`: a permutation has a disjoint cycle notation if and only
+  if its support is finite.
 * `Equiv.Perm.IsCycleNotation.cycleType_eq`: the cycle type is the multiset of listed lengths.
 * `Equiv.Perm.IsCycleNotation.parts_partition_eq`: the full cycle partition is the listed
   lengths padded by fixed points.
@@ -205,37 +205,32 @@ theorem isCycleNotation_one_iff {p : List (List α)} : (1 : Perm α).IsCycleNota
   obtain ⟨x, hx⟩ := length_pos_iff_exists_mem.mp (zero_lt_two.trans_le (h.two_le_length l hl))
   exact (h.apply_ne_self_iff.mpr (mem_flatten.mpr ⟨l, hl, hx⟩)) rfl
 
+/-- **Every permutation of a finite type has a disjoint cycle notation.** -/
+theorem exists_isCycleNotation [Finite α] (σ : Perm α) :
+    ∃ p : List (List α), σ.IsCycleNotation p := by
+  induction σ using cycle_induction_on with
+  | base_one => exact ⟨[], isCycleNotation_nil_iff.mpr rfl⟩
+  | base_cycles σ hσ =>
+    let := Fintype.ofFinite α
+    obtain ⟨x, hx⟩ := hσ.nonempty_supportFinset
+    refine ⟨[σ.toList x], isCycleNotation_singleton_iff.mpr ⟨nodup_toList σ x,
+      two_le_length_toList_iff_mem_supportFinset.mpr hx, ?_⟩⟩
+    rw [formPerm_toList, hσ.cycleOf_eq (mem_supportFinset_iff.mp hx)]
+  | induction_disjoint σ τ hd _ hσ hτ =>
+    obtain ⟨p, hp⟩ := hσ
+    obtain ⟨q, hq⟩ := hτ
+    exact ⟨p ++ q, hp.mul hq hd⟩
+
 /-- **Existence of disjoint cycle notation:** a permutation has a disjoint cycle notation if and
 only if its support is finite. -/
 theorem exists_isCycleNotation_iff {σ : Perm α} :
     (∃ p : List (List α), σ.IsCycleNotation p) ↔ {x | σ x ≠ x}.Finite := by
   refine ⟨fun ⟨p, hp⟩ ↦ ?_, fun hs ↦ ?_⟩
-  · have hset : {x | σ x ≠ x} = {x | x ∈ p.flatten} := Set.ext fun _ ↦ hp.apply_ne_self_iff
-    exact hset ▸ p.flatten.finite_toSet
+  · exact p.flatten.finite_toSet.subset fun _ hx ↦ hp.apply_ne_self_iff.mp hx
   · have : Finite {x // σ x ≠ x} := hs.to_subtype
-    cases nonempty_fintype {x // σ x ≠ x}
-    have hfin : ∀ τ : Perm {x // σ x ≠ x}, ∃ q : List (List {x // σ x ≠ x}),
-        τ.IsCycleNotation q := by
-      intro τ
-      induction τ using cycle_induction_on with
-      | base_one => exact ⟨[], isCycleNotation_nil_iff.mpr rfl⟩
-      | base_cycles τ hτ =>
-        obtain ⟨x, hx⟩ := hτ.nonempty_supportFinset
-        refine ⟨[τ.toList x], isCycleNotation_singleton_iff.mpr ⟨nodup_toList τ x,
-          by simpa using hx, ?_⟩⟩
-        rw [formPerm_toList, hτ.cycleOf_eq (mem_supportFinset_iff.mp hx)]
-      | induction_disjoint τ₁ τ₂ hd _ h₁ h₂ =>
-        obtain ⟨p, hp⟩ := h₁
-        obtain ⟨q, hq⟩ := h₂
-        exact ⟨p ++ q, hp.mul hq hd⟩
-    obtain ⟨q, hq⟩ := hfin (σ.subtypePerm fun _ ↦ set_support_apply_mem)
+    obtain ⟨q, hq⟩ := exists_isCycleNotation (σ.subtypePerm fun _ ↦ set_support_apply_mem)
     exact ⟨q.map (List.map Subtype.val),
       by simpa only [ofSubtype_subtypePerm _ fun _ ↦ id] using hq.ofSubtype⟩
-
-/-- **Every permutation of a finite type has a disjoint cycle notation.** -/
-theorem exists_isCycleNotation [Finite α] (σ : Perm α) :
-    ∃ p : List (List α), σ.IsCycleNotation p :=
-  exists_isCycleNotation_iff.mpr (Set.toFinite _)
 
 variable [Fintype α] {σ : Perm α} {p : List (List α)}
 
