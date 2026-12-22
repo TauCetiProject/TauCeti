@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.MvPolynomial.KMSHypersurface
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Topology.Algebra.Module.PerfectSpace
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex.NthRoot
+import TauCeti.RingTheory.AdjoinRoot.Lift
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Monic.Prime
 import TauCeti.Topology.Algebra.MvPolynomial.Nonvanishing
 
@@ -32,11 +36,27 @@ to a point of `V` near `p`, by a convergent choice of `n`-th roots of `1 - zⁿ 
 (`TauCeti.exists_tendsto_pow_eq`); hence `c` vanishes near a point of `ℂ²`. Finally, a polynomial
 vanishing on a neighbourhood is zero (`MvPolynomial.eq_C_of_eventually_eval_eq`).
 
+If `g` has coefficients in a subring `A` of `ℂ`, the quotient by the relation also has coefficients
+in `A`, because the relation is monic in `x`. So the identity `g = 0` holds on the hypersurface
+over every ring receiving a homomorphism from `A`, in any characteristic. For
+`A = ℤ[t] ⧸ (Φ_n)`, embedded in `ℂ` by one primitive `n`-th root of unity, this carries an identity
+between polynomials in a root of unity and `x, y, z` from one complex neighbourhood to all roots of
+`Φ_n` in all commutative rings.
+
 ## Main results
 
 * `TauCeti.kmsRelation_dvd_of_eventually_eval_eq_zero`: a polynomial vanishing on the hypersurface
   near one of its points is divisible by the relation, so its class in the coordinate algebra is
   zero.
+* `TauCeti.eval₂_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually`: descent for polynomials
+  over a ring `A` with an injective homomorphism to `ℂ`.
+* `TauCeti.eval₂_aeval_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually`: descent for
+  polynomials over `ℤ[t]`, with `t` specialized to roots of the cyclotomic polynomial `Φ_n`.
+
+## References
+
+* S. Garoufalidis and D. Zagier, *Asymptotics of Nahm sums at roots of unity*, Ramanujan J. 55
+  (2021), 219–238, Appendix A: the generic-locus argument following (56), p. 236.
 -/
 
 public section
@@ -100,5 +120,51 @@ theorem kmsRelation_dvd_of_eventually_eval_eq_zero (hp : eval p (kmsRelation ℂ
     have := Polynomial.eval₂_eq_zero_of_dvd_of_eval₂_eq_zero _ _ hH ((hψ _).trans (hx s))
     simpa [hψ, hs] using this
   exact hc (by simpa using eq_C_of_eventually_eval_eq hc0)
+
+/-- **Descent from one complex neighbourhood.** Let `φ : A → ℂ` be an injective ring homomorphism
+and let `g` be a polynomial over `A` which vanishes, through `φ`, at every point of the complex
+hypersurface near one of its points `p`. Then `g` vanishes at every point of the hypersurface over
+every commutative ring `B` receiving a homomorphism `ψ` from `A`, which need not be injective. -/
+theorem eval₂_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually {A B : Type*} [CommRing A]
+    [CommRing B] {φ : A →+* ℂ} (hφ : Function.Injective φ) (hp : eval p (kmsRelation ℂ n) = 0)
+    {g : MvPolynomial (Fin 3) A}
+    (hg : ∀ᶠ v in 𝓝 p, eval v (kmsRelation ℂ n) = 0 → eval₂ φ v g = 0)
+    (ψ : A →+* B) {v : Fin 3 → B} (hv : eval v (kmsRelation B n) = 0) :
+    eval₂ ψ v g = 0 := by
+  have hdvd : kmsRelation A n ∣ g := (kmsRelation_dvd_map_iff hφ).mp <|
+    kmsRelation_dvd_of_eventually_eval_eq_zero hp <| by simpa only [eval_map] using hg
+  have h := map_dvd (eval v) (map_dvd (MvPolynomial.map ψ) hdvd)
+  rwa [map_kmsRelation, hv, zero_dvd_iff, eval_map] at h
+
+/-- **Integral cyclotomic descent.** Let `g` be a polynomial in `x, y, z` with coefficients in
+`ℤ[t]`. Suppose that for one primitive `n`-th root of unity `ζ₀ ∈ ℂ` the specialization `t = ζ₀` of
+`g` vanishes at every point of the complex hypersurface near one of its points `p`. Then for every
+root `ζ` of the `n`-th cyclotomic polynomial in a commutative ring `B`, the specialization `t = ζ`
+of `g` vanishes at every point of the hypersurface over `B`. -/
+theorem eval₂_aeval_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually {ζ₀ : ℂ}
+    (hζ₀ : IsPrimitiveRoot ζ₀ n) (hp : eval p (kmsRelation ℂ n) = 0)
+    {g : MvPolynomial (Fin 3) (Polynomial ℤ)}
+    (hg : ∀ᶠ v in 𝓝 p, eval v (kmsRelation ℂ n) = 0 →
+      eval₂ (Polynomial.aeval ζ₀ : Polynomial ℤ →ₐ[ℤ] ℂ).toRingHom v g = 0)
+    {B : Type*} [CommRing B] {ζ : B} (hζ : Polynomial.aeval ζ (Polynomial.cyclotomic n ℤ) = 0)
+    {v : Fin 3 → B} (hv : eval v (kmsRelation B n) = 0) :
+    eval₂ (Polynomial.aeval ζ : Polynomial ℤ →ₐ[ℤ] B).toRingHom v g = 0 := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · -- The polynomial `Φ_0 = 1` has a root only in the zero ring.
+    rw [Polynomial.cyclotomic_zero, map_one] at hζ
+    exact eq_zero_of_zero_eq_one hζ.symm _
+  have h₀ : (Polynomial.cyclotomic n ℤ).eval₂ (Int.castRingHom ℂ) ζ₀ = 0 := by
+    rw [← algebraMap_int_eq, ← Polynomial.aeval_def, Polynomial.cyclotomic_eq_minpoly hζ₀ hn,
+      minpoly.aeval]
+  rw [Polynomial.aeval_def, algebraMap_int_eq] at hζ
+  -- Specializing `t` to a root of `Φ_n` factors through `ℤ[t] ⧸ (Φ_n)`.
+  have key := eval₂_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually
+    (Polynomial.lift_adjoinRoot_cyclotomic_injective h₀) hp (g := map (AdjoinRoot.mk _) g)
+    (hg.mono fun w hw hw₀ ↦ by
+      rw [eval₂_map, AdjoinRoot.lift_comp_mk]
+      exact hw hw₀)
+    (AdjoinRoot.lift (Int.castRingHom B) ζ hζ) hv
+  rw [eval₂_map, AdjoinRoot.lift_comp_mk] at key
+  exact key
 
 end TauCeti
