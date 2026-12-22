@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Dimension
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Gamma0Dimension
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Genus
 import TauCeti.Examples.Analysis.Complex.ModularForms.CongruenceSubgroups.Dimension
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
-# Checks for the old and new parts of `S₂(N, 1)` at levels `11` and `22`
+# Checks for the old and new parts of `S₂(N, 1)` at levels `11`, `22`, `27` and `37`
 
 The old part of `S_k(N, χ)` is spanned by the level raises `V_d S_k(M, χ_M)` from the proper
 divisor levels `M` of `N` (`TauCeti.cuspFormsOld_inf_cuspFormCharSpace_eq_iSup`), and `S_k(N, χ)`
@@ -34,6 +37,15 @@ formula gives `dim S₂(11, 1) = dim S₂(Γ₀(11)) = 1` and `dim S₂(22, 1) =
   has dimension `2` (`finrank_cuspFormsOld_inf_cuspFormCharSpace_twentyTwo`), so its new part has
   dimension `0` (`newDimension_twentyTwo`).
 
+* At level `27`, the genus formula gives dimensions `0`, `0` and `1` at levels `3`, `9` and `27`.
+  The second-difference formula at prime powers
+  (`TauCeti.natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two`)
+  then gives `1 - 2 · 0 + 0 = 1` normalized newform of trivial character
+  (`card_newform_twentySeven`).
+
+* At level `37`, both elliptic point counts are two. The genus is two and the old part
+  vanishes, giving two normalized newforms of trivial character (`card_newform_thirtySeven`).
+
 ## References
 
 * Fred Diamond and Jerry Shurman, *A First Course in Modular Forms*, Graduate Texts in
@@ -53,27 +65,20 @@ namespace TauCeti.Examples.Nebentypus
 @[simp]
 theorem finrank_cuspFormCharSpace_one_eleven :
     finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ)) = 1 := by
-  rw [(cuspFormCharSpaceOneEquiv 11 2).finrank_eq,
-    Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two]
+  rw [finrank_cuspFormCharSpace_two_one, genus_compactifiedQuotient_Gamma0_eleven]
 
 /-- **There are no old forms of weight two and trivial nebentypus at level `11`**: the only
 proper divisor level is `1`, and `S₂(1) = 0`. -/
 @[simp]
 theorem cuspFormsOld_inf_cuspFormCharSpace_eleven :
     cuspFormsOld 11 2 ⊓ cuspFormCharSpace 2 (1 : (ZMod 11)ˣ →* ℂˣ) = ⊥ := by
-  refine le_bot_iff.mp (cuspFormsOld_inf_cuspFormCharSpace_le fun M d _ h hM _ _ g _ ↦ ?_)
-  obtain rfl : M = 1 :=
-    ((Nat.dvd_prime (by decide)).1 ((Dvd.intro_left d rfl).trans h)).resolve_right hM
-  rw [CuspForm.eq_zero_of_mul_index_lt_twelve (by simp [Gamma1_index]) g, CuspForm.levelRaise_zero]
-  exact zero_mem _
+  rw [(show Nat.Prime 11 by decide).cuspFormsOld_two_eq_bot, bot_inf_eq]
 
 /-- **The new part of `S₂(11, 1)` has dimension `1`**: it is all of `S₂(11, 1) ≅ S₂(Γ₀(11))`. -/
 @[simp]
 theorem newDimension_eleven : newDimension 11 = 1 := by
-  have h := finrank_cuspFormCharSpace_eq_add 2 (1 : (ZMod 11)ˣ →* ℂˣ)
-  rw [finrank_cuspFormCharSpace_one_eleven, cuspFormsOld_inf_cuspFormCharSpace_eleven,
-    finrank_bot, zero_add] at h
-  rw [newDimension_def, ← h]
+  rw [(show Nat.Prime 11 by decide).newDimension_eq_finrank,
+    Examples.Dimension.finrank_cuspForm_Gamma0_eleven_two]
 
 /-- **Allowing `M = N` would give old dimension `1`**: the sum of the level raises
 `V_d S₂(M, ψ)` over all `d * M ∣ 11`, the term `M = N = 11` included, and over the characters `ψ`
@@ -105,9 +110,7 @@ theorem finrank_iSup_levelRaise_eleven :
 /-- **There is exactly one newform of weight two and trivial nebentypus at level `11`**: these
 newforms are a basis of the new part of `S₂(11, 1)`, which has dimension `1`. -/
 theorem card_newform_eleven : Nat.card {f : Newform 11 2 // f.χ = 1} = 1 := by
-  rw [← Newform.finrank_cuspFormsNew_comap_cuspFormCharSpace,
-    ((cuspFormCharSpace 2 _).equivSubtypeMap _).finrank_eq,
-    Submodule.map_comap_subtype, inf_comm, ← newDimension_def, newDimension_eleven]
+  rw [card_newform_eq_newDimension, newDimension_eleven]
 
 /-! ### Level `22` -/
 
@@ -121,8 +124,8 @@ theorem two_mul_eleven_dvd_twentyTwo : 2 * 11 ∣ 22 := by norm_num
 @[simp]
 theorem finrank_cuspFormCharSpace_one_twentyTwo :
     finrank ℂ (cuspFormCharSpace 2 (1 : (ZMod 22)ˣ →* ℂˣ)) = 2 := by
-  rw [(cuspFormCharSpaceOneEquiv 22 2).finrank_eq,
-    Examples.Dimension.finrank_cuspForm_Gamma0_twentyTwo_two]
+  rw [finrank_cuspFormCharSpace_two_one,
+    Examples.Dimension.genus_compactifiedQuotient_Gamma0_twentyTwo]
 
 section TwentyTwo
 
@@ -204,5 +207,61 @@ theorem newDimension_twentyTwo : newDimension 22 = 0 := by
     finrank_cuspFormsOld_inf_cuspFormCharSpace_twentyTwo] at h
   rw [newDimension_def]
   omega
+
+/-! ### Level `37` -/
+
+/-- The new part of `S₂(37, 1)` has dimension two and is the entire space.
+The two elliptic point counts at level `37` are both two, so the genus formula gives
+`12g + 6 + 8 = 38`. Since the only lower level is one, the entire space is new. -/
+@[simp]
+theorem newDimension_thirtySeven : newDimension 37 = 2 := by
+  have h₂ : Fintype.card {x : ZMod 37 // x ^ 2 + 1 = 0} = 2 := by decide
+  have h₃ : Fintype.card {x : ZMod 37 // x ^ 2 - x + 1 = 0} = 2 := by decide
+  have hg := twelve_mul_genus_compactifiedQuotient_Gamma0_add_of_prime 37 (by decide)
+  rw [h₂, h₃] at hg
+  rw [(show Nat.Prime 37 by decide).newDimension_eq_finrank,
+    Subgroup.finrank_cuspForm_map_mapGL_two]
+  omega
+
+/-- There are two normalized weight-two newforms of trivial character at level `37`.
+The dimension count alone leaves their Galois orbits undetermined. -/
+theorem card_newform_thirtySeven : Nat.card {f : Newform 37 2 // f.χ = 1} = 2 := by
+  rw [card_newform_eq_newDimension, newDimension_thirtySeven]
+
+/-! ### Level `27` -/
+
+
+private theorem finrank_cuspForm_three_pow_of_signature {e g : ℕ}
+    (hg : 12 * g +
+      3 * Fintype.card {x : ZMod (3 ^ (e + 1)) // x ^ 2 + 1 = 0} +
+      4 * Fintype.card {x : ZMod (3 ^ (e + 1)) // x ^ 2 - x + 1 = 0} +
+      6 * ∑ d ∈ (3 ^ (e + 1)).divisors, Nat.totient (d.gcd (3 ^ (e + 1) / d)) =
+        12 + 3 ^ e * 4) :
+    finrank ℂ (CuspForm (Gamma0 (3 ^ (e + 1))) 2) = g := by
+  rw [Subgroup.finrank_cuspForm_map_mapGL_two]
+  have h := twelve_mul_genus_compactifiedQuotient_Gamma0_add (3 ^ (e + 1))
+  rw [Gamma0_prime_power_index 3 Nat.prime_three (e + 1) (Nat.succ_pos _), Nat.add_sub_cancel,
+    Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h
+  omega
+
+/-- The unique weight-two newform of trivial character at level `27` is counted by the
+newspace dimension formula. The levels `3` and `9` have genus zero and `27` has genus one. -/
+theorem card_newform_twentySeven : Nat.card {f : Newform 27 2 // f.χ = 1} = 1 := by
+  have h₃ : finrank ℂ (CuspForm (Gamma0 3) 2) = 0 :=
+    finrank_cuspForm_three_pow_of_signature (e := 0) (by decide)
+  have h₉ : finrank ℂ (CuspForm (Gamma0 9) 2) = 0 :=
+    finrank_cuspForm_three_pow_of_signature (e := 1) (by decide)
+  have h₂₇ : finrank ℂ (CuspForm (Gamma0 27) 2) = 1 :=
+    finrank_cuspForm_three_pow_of_signature (e := 2) (by decide)
+  rw [card_newform_eq_newDimension, newDimension_def]
+  apply Nat.cast_injective (R := ℤ)
+  have h := natCast_finrank_cuspFormsNew_inf_cuspFormCharSpace_one_prime_pow_add_two
+    Nat.prime_three 1 2
+  refine h.trans ?_
+  -- Match the three genus calculations above. The powers reduce to numerals, and the
+  -- subgroup coercion in those calculations unfolds to the explicit map along `mapGL ℝ`.
+  change (finrank ℂ (CuspForm (Gamma0 27) 2) : ℤ) -
+    2 * finrank ℂ (CuspForm (Gamma0 9) 2) + finrank ℂ (CuspForm (Gamma0 3) 2) = _
+  norm_num [h₃, h₉, h₂₇]
 
 end TauCeti.Examples.Nebentypus

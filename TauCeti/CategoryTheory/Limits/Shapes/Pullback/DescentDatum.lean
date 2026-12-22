@@ -132,6 +132,24 @@ theorem act_comp_hom_comp {X : Over S'} (D : DescentDatum p X) :
     D.act ≫ X.hom ≫ p = pullback.snd p (X.hom ≫ p) ≫ X.hom ≫ p := by
   rw [D.act_hom_assoc, pullback.condition]
 
+/-- On `S' ×_S (S' ×_S X)`, the points `s₁` and `s₂ · x` lie over the same point of `S`. This is
+the compatibility defining the face map `(s₁, (s₂, x)) ↦ (s₁, s₂ · x)`. -/
+theorem fst_comp_eq_snd_act_comp {X : Over S'} (D : DescentDatum p X) :
+    pullback.fst p (pullback.fst p (X.hom ≫ p) ≫ p) ≫ p =
+      (pullback.snd p (pullback.fst p (X.hom ≫ p) ≫ p) ≫ D.act) ≫ X.hom ≫ p := by
+  rw [Category.assoc, D.act_hom_assoc]
+  exact pullback.condition
+
+variable (p) in
+/-- On `S' ×_S (S' ×_S X)`, the points `s₁` and `x` lie over the same point of `S`. This is the
+compatibility defining the face map `(s₁, (s₂, x)) ↦ (s₁, x)`. -/
+theorem fst_comp_eq_snd_snd_comp (X : Over S') :
+    pullback.fst p (pullback.fst p (X.hom ≫ p) ≫ p) ≫ p =
+      (pullback.snd p (pullback.fst p (X.hom ≫ p) ≫ p) ≫ pullback.snd p (X.hom ≫ p)) ≫
+        X.hom ≫ p := by
+  rw [Category.assoc, ← pullback.condition (f := p) (g := X.hom ≫ p)]
+  exact pullback.condition
+
 /-- Acting by `π x` undoes the action by `s`: `π x · (s · x) = x`, where `π = X.hom`. So every
 point `x` of `X` is obtained by acting with `π x` on the point `s · x` in the fibre over any `s`
 with the same image in `S`. -/
@@ -621,6 +639,27 @@ theorem Hom.lift_act_comp_fst {X : Over S'} {X₀ : Over S} {D : DescentDatum p 
       y ≫ f.hom.left ≫ pullback.fst X₀.hom p := by
   rw [← f.map_act_assoc, baseChange_act_fst]
   simp
+
+/-- A morphism over `S'` into a base change respects the descent actions if its projection
+to the original object is invariant under the source action. -/
+noncomputable def Hom.toBaseChange {X : Over S'} {Y : Over S} (D : DescentDatum p X)
+    (i : X ⟶ (Over.pullback p).obj Y)
+    (h : D.act ≫ i.left ≫ pullback.fst Y.hom p =
+      pullback.snd p (X.hom ≫ p) ≫ i.left ≫ pullback.fst Y.hom p) :
+    Hom D (baseChange p Y) where
+  hom := i
+  map_act := by
+    apply pullback.hom_ext
+    · simpa only [Category.assoc, baseChange_act_fst, pullback.lift_snd_assoc] using h.symm
+    · simp only [Category.assoc, baseChange_act_snd, pullback.lift_fst, Category.comp_id]
+      have hi : i.left ≫ pullback.snd Y.hom p = X.hom := Over.w i
+      rw [hi, D.act_hom]
+
+/-- The underlying morphism of the comparison into a base change is the given morphism. -/
+@[simp]
+theorem Hom.toBaseChange_hom {X : Over S'} {Y : Over S} (D : DescentDatum p X)
+    (i : X ⟶ (Over.pullback p).obj Y) (h) : (Hom.toBaseChange D i h).hom = i :=
+  (rfl)
 
 variable (p) in
 /-- The morphism of canonical descent data induced by a morphism `f : X ⟶ Y` over `S`: its

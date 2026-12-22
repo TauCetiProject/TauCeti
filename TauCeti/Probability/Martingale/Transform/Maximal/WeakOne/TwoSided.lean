@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.Probability.Martingale.OnCover.Stopping
 import TauCeti.Probability.Martingale.Transform.Cotlar
 import TauCeti.Probability.Martingale.Transform.StartedDistribution
+import TauCeti.Probability.Martingale.Transform.WeakOne.TwoSided
 import TauCeti.Probability.Process.Filtration.Comp
 
 /-!
@@ -41,6 +42,17 @@ vanishing up to time `a` is zero. This is the estimate
 theorem `MeasureTheory.Martingale.eLorentzNorm_iSup_transform_le_of_weak_one`, the
 corresponding statement for martingales indexed by `ℕ`, is derived from this one.
 
+**Theorem** (`TauCeti.MartingaleOnCover.eLorentzNorm_iSup_transform_le`). Let the coefficients
+`v k` be predictable, and suppose that for some `1 ≤ q` the terminal transform satisfies the weak
+`(q, q)` bound `‖T_{b'} g‖_{q, ∞} ≤ K ‖g b'‖_q` on every finite test `g` on every window
+`[a', b']` with `g b' ∈ Lᵠ`. Then every martingale on a cover `f` that is almost everywhere
+constant up to time `a`, with `f b ∈ L¹`, satisfies
+
+`‖T★ f‖_{1, ∞} ≤ C_q K ‖f b‖₁`, with `C₁ = 48` and `C_q = 1632 = 48 · 34` for `q > 1`.
+
+This is the estimate `‖T★‖_{L¹ → L^{1,∞}} ≤ C_q ‖T‖_{Lᵠ → L^{q,∞}}` of Hytönen, van Neerven,
+Veraar and Weis on finite tests.
+
 ## Implementation notes
 
 The estimate is Cotlar's inequality in its weak-type form,
@@ -57,6 +69,14 @@ of level `j'` (`TauCeti.MartingaleOnCover.indicator_sub_min`). This test vanishe
 `[a, b]` is `1_A (T_b f - T_{j'} f)`; its terminal value is `1_A (f b - f j')`, and `f j'` is the
 conditional expectation of `f b` given `ℱ j'`. The global hypothesis of Cotlar's inequality is
 the weak bound for `f` itself.
+
+For `q > 1`, both weak `(1, 1)` hypotheses come from the bound `34 K` of
+`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le`, obtained from the weak `(q, q)` bound by
+Gundy's decomposition. For `q = 1` the hypothesis on finite tests is used directly. A martingale
+on a cover that is only almost everywhere constant up to time `a` is not itself a finite test, but
+it agrees almost everywhere on `[a, b]` with one (`TauCeti.MartingaleOnCover.exists_ae_eq_window`),
+which has almost everywhere the same transform and terminal value
+(`TauCeti.MartingaleOnCover.eLorentzNorm_transform_le_of_ae_eq`).
 
 ## References
 
@@ -233,5 +253,62 @@ theorem eLorentzNorm_iSup_transform_le_of_weak_one {f : ℤ → Ω → E}
         ((ℱ.measurableSet_comp_iff hτ j).1 hA)
   simp only [iSup_eNorm_truncation_clamp f hab] at h
   simpa only [truncation] using h
+
+/-- **Weak type `(1, 1)` of the maximal truncation from a weak `(q, q)` bound on a window of
+`ℤ`.** Let `ℱ` be a filtration indexed by `ℤ` with σ-finite levels, let `f` be a martingale on a
+cover that is almost everywhere constant up to time `a ≤ b`, with `f b ∈ L¹`, and let the
+coefficients be measurable: every orbit `ω ↦ z ω x` is strongly measurable at time `a`, and every
+orbit `ω ↦ v k ω x` at time `k - 1`. Suppose that, for some `1 ≤ q`, on every finite test `g` on a
+window `[a', b']`, a martingale on a cover constant up to time `a'` and from time `b'` on with
+`g b' ∈ Lᵠ`, the transform satisfies
+
+`‖z (g a') + ∑_{a' < k ≤ b'} v k (g k - g (k - 1))‖_{q, ∞} ≤ K ‖g b'‖_q`.
+
+Then the maximal truncation of the transform of `f` satisfies
+
+`‖sup_{j ≤ b} ‖z (f a) + ∑_{a < k ≤ j} v k (f k - f (k - 1))‖‖_{1, ∞} ≤ C_q K ‖f b‖₁`,
+
+with `C₁ = 48` and `C_q = 1632` for `q > 1`. -/
+theorem eLorentzNorm_iSup_transform_le {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ)
+    (hab : a ≤ b) (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) (hfb : Integrable (f b) μ)
+    (hz : ∀ x, StronglyMeasurable[ℱ a] fun ω ↦ z ω x)
+    (hv : ∀ k x, StronglyMeasurable[ℱ (k - 1)] fun ω ↦ v k ω x) {q : ℝ} (hq : 1 ≤ q) {K : ℝ≥0}
+    (hK : ∀ ⦃a' b' : ℤ⦄, a' ≤ b' → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a', g j = g a') → (∀ j, b' ≤ j → g j = g b') → MemLp (g b') (ENNReal.ofReal q) μ →
+      eLorentzNorm (fun ω ↦ z ω (g a' ω) + ∑ k ∈ Ioc a' b', v k ω (g k ω - g (k - 1) ω))
+        (ENNReal.ofReal q) ∞ μ ≤ K * eLpNorm (g b') (ENNReal.ofReal q) μ) :
+    eLorentzNorm
+        (fun ω ↦ ⨆ j ≤ b, ‖z ω (f a ω) + ∑ k ∈ Ioc a j, v k ω (f k ω - f (k - 1) ω)‖ₑ)
+        1 ∞ μ ≤ (if q = 1 then 48 else 1632) * K * eLpNorm (f b) 1 μ := by
+  have hvk (k : ℤ) (_ : k ∈ Ioc a b) (x : E) : StronglyMeasurable[ℱ k] fun ω ↦ v k ω x :=
+    (hv k x).mono (ℱ.mono (sub_le_self k zero_le_one))
+  -- Cotlar's inequality from a weak `(1, 1)` bound `K'` for the transform on `[a, b]` of every
+  -- martingale on a cover that is a.e. constant up to time `a`: a test vanishing up to time `a` has
+  -- initial term `z (g a) = 0`.
+  have hC (K' : ℝ≥0) (hK' : ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
+      (∀ j ≤ a, g j =ᵐ[μ] g a) → Integrable (g b) μ →
+      eLorentzNorm (fun ω ↦ z ω (g a ω) + ∑ k ∈ Ioc a b, v k ω (g k ω - g (k - 1) ω)) 1 ∞ μ ≤
+        K' * eLpNorm (g b) 1 μ) :
+      eLorentzNorm
+          (fun ω ↦ ⨆ j ≤ b, ‖z ω (f a ω) + ∑ k ∈ Ioc a j, v k ω (f k ω - f (k - 1) ω)‖ₑ)
+          1 ∞ μ ≤ 48 * K' * eLpNorm (f b) 1 μ :=
+    eLorentzNorm_iSup_transform_le_of_weak_one hf hab hfb hz hvk (hK' hf hfa hfb)
+      fun g hg hg₀ _ hgi ↦ by
+        have h := hK' hg (fun j hj ↦ by rw [hg₀ j hj, hg₀ a le_rfl]) hgi
+        simpa only [hg₀ a le_rfl, Pi.zero_apply, map_zero, zero_add] using h
+  split_ifs with hq1
+  · -- For `q = 1` the hypothesis is the weak `(1, 1)` bound on finite tests, which extends to
+    -- every martingale on a cover that is a.e. constant up to time `a`.
+    subst hq1
+    refine hC K fun g hg hga hgb ↦ ?_
+    simpa only [ENNReal.ofReal_one] using eLorentzNorm_transform_le_of_ae_eq hg hab hga
+      (by simpa only [ENNReal.ofReal_one] using memLp_one_iff_integrable.2 hgb) (hK hab)
+  · -- For `q > 1`, Gundy's decomposition gives the weak `(1, 1)` bound `34 K`.
+    refine (hC (34 * K) fun g hg hga hgb ↦ ?_).trans_eq ?_
+    · push_cast
+      exact eLorentzNorm_transform_le hg hab hga hgb
+        (fun x ↦ ((hz x).mono (ℱ.le a)).aestronglyMeasurable) hv hq hK
+    · push_cast
+      ring
 
 end TauCeti.MartingaleOnCover

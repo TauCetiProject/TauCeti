@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.MeasureTheory.Group.QuotientGroup
+import TauCeti.MeasureTheory.Function.LusinN.Basic
 
 /-!
 # Fundamental domains in a quotient by a normal subgroup
@@ -129,10 +130,12 @@ theorem IsFundamentalDomain.image_mk (hNΓ : N ≤ Γ) (hs : IsFundamentalDomain
     IsFundamentalDomain (Γ.map (QuotientGroup.mk' N)) ((QuotientGroup.mk : G → G ⧸ N) '' s)
       (μ.map QuotientGroup.mk) where
   nullMeasurableSet := by
-    obtain ⟨h₁, h₂⟩ := ae_eq_set.mp hs.nullMeasurableSet.toMeasurable_ae_eq
-    refine (measurableSet_image_mk (measurableSet_toMeasurable μ s)).nullMeasurableSet.congr
-      (ae_eq_set.mpr ⟨?_, ?_⟩) <;>
-      exact measure_mono_null (subset_image_sdiff _ _ _) (map_mk_image_eq_zero ‹_›)
+    have hn : TauCeti.HasLusinN (QuotientGroup.mk : G → G ⧸ N) (toMeasurable μ s) μ
+        (μ.map QuotientGroup.mk) :=
+      TauCeti.hasLusinN_def.mpr fun _ _ ↦ map_mk_image_eq_zero
+    exact (measurableSet_image_mk (measurableSet_toMeasurable μ s)).nullMeasurableSet.congr
+      (hn.image_ae_eq_image_of_subset (subset_toMeasurable μ s)
+        hs.nullMeasurableSet.toMeasurable_ae_eq.symm).symm
   ae_covers := by
     refine ae_iff.mpr (map_mk_apply_eq_zero (measure_mono_null ?_ (ae_iff.mp hs.ae_covers)))
     intro x hx ⟨γ, hγ⟩

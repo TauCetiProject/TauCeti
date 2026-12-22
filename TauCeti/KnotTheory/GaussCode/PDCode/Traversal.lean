@@ -8,7 +8,7 @@ module
 public import TauCeti.KnotTheory.GaussCode.PDCode.Components
 public import TauCeti.KnotTheory.PDCode.Planar
 public import TauCeti.KnotTheory.PDCode.Visit
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import TauCeti.GroupTheory.Perm.OrbitCount.FinRotate
 import Mathlib.Logic.Equiv.Bool
 

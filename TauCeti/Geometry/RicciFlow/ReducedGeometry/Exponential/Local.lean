@@ -1,0 +1,142 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
+-/
+module
+
+public import TauCeti.Geometry.RicciFlow.ReducedGeometry.Exponential.EndpointCoordinates
+public import TauCeti.Geometry.Manifold.Riemannian.ReducedPhase
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
+
+/-!
+# Local reduced exponential coordinates
+
+The normalized endpoint of the reduced Euler family gives a smooth local coordinate in the
+initial velocity. At nonzero times this determines a local family of reduced Euler curves joining
+the initial point to prescribed nearby endpoints. The inverse stays smooth in square-root time
+through zero when the endpoint is parametrized by its normalized displacement.
+
+## References
+
+* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Chapter 6.
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
+-/
+
+public noncomputable section
+
+open Bundle Filter Set
+open scoped ContDiff Manifold Topology
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+section Inverse
+
+/-- The normalized endpoint displacement, paired with time, has a smooth local inverse around
+`(0, 2 • Z₀)` whenever the smooth phase chart has the prescribed initial velocity. -/
+theorem exists_openPartialHomeomorph_reducedEndpointDisplacement [CompleteSpace E]
+    {β : E → ℝ → E × E} {n : ℕ∞} (hn : 1 ≤ n)
+    {W : Set E} {a b : ℝ} {Z₀ : E} (hW : IsOpen W) (hZ₀ : Z₀ ∈ W) (h0 : 0 ∈ Ioo a b)
+    (hβ : ContDiffOn ℝ n (fun p : E × ℝ ↦ (β p.1 p.2).2) (W ×ˢ Ioo a b))
+    (hvel : ∀ Z ∈ W, (β Z 0).2 = (2 : ℝ) • Z) :
+    ∃ e : OpenPartialHomeomorph (ℝ × E) (ℝ × E),
+      ⇑e = (fun p ↦ (p.1, reducedEndpointDisplacement β p.2 p.1)) ∧
+      (0, Z₀) ∈ e.source ∧ (0, (2 : ℝ) • Z₀) ∈ e.target ∧
+      e.source ⊆ Ioo a b ×ˢ W ∧ ContDiffOn ℝ n e e.source ∧
+      ContDiffOn ℝ n e.symm e.target := by
+  let φ (s : ℝ) (Z : E) := reducedEndpointDisplacement β Z s
+  have hφ : ContDiffOn ℝ n (Function.uncurry φ) (Ioo a b ×ˢ W) :=
+    (contDiffOn_reducedEndpointDisplacement hW h0 hβ).comp
+      (ContinuousLinearEquiv.prodComm ℝ ℝ E).contDiff.contDiffOn (mapsTo_swap_prod _ _)
+  let two : E ≃L[ℝ] E := Units.mk0 (2 : ℝ) (by norm_num) • ContinuousLinearEquiv.refl ℝ E
+  have hd : HasFDerivAt (φ 0) (two : E →L[ℝ] E) Z₀ := by
+    apply (two : E →L[ℝ] E).hasFDerivAt.congr_of_eventuallyEq
+    filter_upwards [hW.mem_nhds hZ₀] with Z hZ
+    simp [φ, two, hvel Z hZ]
+  obtain ⟨e, he, hp, hsub, hreg, hinv⟩ := hφ.exists_openPartialHomeomorph_prodMk
+    (isOpen_Ioo.prod hW) ⟨h0, hZ₀⟩ (by exact_mod_cast hn) hd.fderiv.symm
+  refine ⟨e, funext he, hp, ?_, hsub, hreg, hinv⟩
+  simpa only [he, φ, reducedEndpointDisplacement_zero, hvel Z₀ hZ₀] using e.map_source hp
+
+end Inverse
+
+section Manifold
+
+variable {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [T2Space M]
+  [ChartedSpace H M] [IsManifold I ∞ M]
+
+/-- Smooth local reduced Euler branches can be parametrized by signed square-root time `s`
+and normalized coordinate endpoint displacement `w`. They start at `x`, finish at the inverse
+chart of `extChartAt I x x + s • w`, and solve the native reduced phase equation. The endpoint
+coordinate in initial velocities is a smooth local homeomorphism at `(0,Z₀)`. -/
+theorem exists_reducedEulerEndpointChart
+    [FiniteDimensional ℝ E]
+    (g : ℝ → ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    (T : ℝ) (x : M) (Z₀ : E) (U : Set (ℝ × E)) (hU : IsOpen U)
+    (hchart : ∀ z ∈ U, z.2 ∈ (extChartAt I x).target)
+    (h0 : (0, extChartAt I x x) ∈ U)
+    (hG : ContDiffOn ℝ ∞ (squareTimeChartMetric g T x) U)
+    (hR : ContDiffOn ℝ ∞ (squareTimeChartScalar g T x) U) :
+    ∃ (Γ : E → ℝ → M) (β : E → ℝ → E × E)
+      (e : OpenPartialHomeomorph (ℝ × E) (ℝ × E)) (a b : ℝ),
+      ⇑e = (fun p ↦ (p.1, reducedEndpointDisplacement β p.2 p.1)) ∧
+      (0, Z₀) ∈ e.source ∧ (0, (2 : ℝ) • Z₀) ∈ e.target ∧
+      0 ∈ Ioo a b ∧ MapsTo Prod.fst e.target (Ioo a b) ∧
+      ContDiffOn ℝ ∞ e e.source ∧ ContDiffOn ℝ ∞ e.symm e.target ∧
+      ContMDiffOn 𝓘(ℝ, (ℝ × E) × ℝ) I ∞
+        (fun p : (ℝ × E) × ℝ ↦ Γ (e.symm p.1).2 p.2) (e.target ×ˢ Ioo a b) ∧
+      (∀ q ∈ e.target, (e.symm q).1 = q.1) ∧
+      (∀ q ∈ e.target,
+        let Z := (e.symm q).2
+        let y := extChartAt I x x + q.1 • q.2
+        Γ Z 0 = x ∧ curveVelocity I (Γ Z) 0 = (2 : ℝ) • Z ∧
+          y ∈ (extChartAt I x).target ∧ Γ Z q.1 = (extChartAt I x).symm y ∧
+          β Z 0 = (extChartAt I x x, (2 : ℝ) • Z) ∧
+          (∀ r ∈ uIcc 0 q.1,
+            Γ Z r = (extChartAt I x).symm (β Z r).1 ∧ (r, (β Z r).1) ∈ U ∧
+            HasDerivAt (β Z) (reducedPhase (squareTimeChartMetric g T x)
+              (squareTimeChartScalar g T x) (r, β Z r)) r)) := by
+  obtain ⟨Γ, β, V, hV, hVo, c, d, hcd, hΓ, hβ, hstart, hchartΓ, hβODE⟩ :=
+    exists_contMDiffOn_reducedEulerFamily g T x Z₀ U hU hchart h0 hG hR
+  have hZ : Z₀ ∈ V := mem_of_mem_nhds hV
+  obtain ⟨e, he, he₀, ht₀, hsub, her, hsr⟩ :=
+    exists_openPartialHomeomorph_reducedEndpointDisplacement (n := ⊤) (by exact le_top)
+      hVo hZ hcd hβ.snd
+      (fun Z _ ↦ congrArg Prod.snd (hstart Z).2)
+  have htime q hq : (e.symm q).1 = q.1 := e.fst_symm_of_fst_eq (fun p _ ↦ by rw [he]) hq
+  have hmap : MapsTo Prod.fst e.target (Ioo c d) :=
+    fun q hq ↦ htime q hq ▸ (hsub (e.map_target hq)).1
+  have hZmap := mapsTo_snd_prod.comp (e.mapsTo_symm.mono_right hsub)
+  refine ⟨Γ, β, e, c, d, he, he₀, ht₀, hcd, hmap, her, hsr,
+    hΓ.comp (hsr.snd.prodMap contDiffOn_id).contMDiffOn (hZmap.prodMap (mapsTo_id _)), htime, ?_⟩
+  intro q hq
+  dsimp only
+  have hqtime := htime q hq
+  have hv := hsub (e.map_target hq)
+  have hs := hmap hq
+  obtain ⟨hvel, hode, _⟩ := hβODE (e.symm q).2 hv.2
+  have hseg := ordConnected_Ioo.uIcc_subset hcd hs
+  have hcont := hβ.snd.continuousOn.uncurry_left (f := fun Z r ↦ (β Z r).2) _ hv.2
+  have hend := smul_reducedEndpointDisplacement (hcont.mono hseg).intervalIntegrable
+    (fun r hr ↦ by
+      simpa only [Function.comp_def, ContinuousLinearMap.coe_fst', reducedPhase_fst] using
+        hasFDerivAt_fst.comp_hasDerivAt r (hode r (hseg hr)).2)
+  have hdisp : reducedEndpointDisplacement β (e.symm q).2 q.1 = q.2 := by
+    have hr := congrArg Prod.snd (e.right_inv hq)
+    simpa only [he, hqtime] using hr
+  have hpos : (β (e.symm q).2 q.1).1 = extChartAt I x x + q.1 • q.2 := by
+    rw [hdisp, (hstart _).2] at hend
+    simpa [add_comm] using (eq_sub_iff_add_eq.mp hend).symm
+  refine ⟨(hstart _).1, hvel, hpos ▸ hchart _ (hode q.1 hs).1,
+    by rw [hchartΓ, hpos], (hstart _).2, ?_⟩
+  intro r hr
+  exact ⟨hchartΓ _ _, hode r (hseg hr)⟩
+
+end Manifold
+
+end TauCeti.Manifold

@@ -37,6 +37,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `unstableSet_inter_stableSet_prod`: the intersections of a product of pairs.
 * `IsMorseSmalePair.prod`: the product of two Morse–Smale pairs is a Morse–Smale pair.
 * `IsMorseSmale.prod`: the product of two Morse–Smale pseudo-gradients is Morse–Smale.
+* `exists_flow_upperLevelPoint_prod_neg_eq`: the point of an orbit of the product field `(X, -Y)`
+  on a level is reached by flowing the two components for opposite times.
 
 ## References
 
@@ -102,6 +104,19 @@ theorem IsMorseSmale.prod (hXs : hX₀.IsMorseSmale) (hYs : hY₀.IsMorseSmale) 
     (hX₀.prod hY₀).IsMorseSmale :=
   (isMorseSmalePair_self_iff _).1
     (((isMorseSmalePair_self_iff hX₀).2 hXs).prod ((isMorseSmalePair_self_iff hY₀).2 hYs))
+
+/-- The orbit of `d` under `(X, -Y)` runs through its point on a level: the first component of
+that point flows to `d.1` under `X` in some time `t`, and its second to `d.2` under `Y` in time
+`-t`. -/
+theorem exists_flow_upperLevelPoint_prod_neg_eq {f : M → ℝ} {g : N → ℝ}
+    {X : (z : M) → TangentSpace 𝓘(ℝ, E) z} {Y : (z : N) → TangentSpace 𝓘(ℝ, E') z}
+    (hX : IsAdaptedPseudoGradient f X) (hY : IsAdaptedPseudoGradient g Y)
+    (hg : IsMorse 𝓘(ℝ, E') g) (c : ℝ) (d : M × N) :
+    ∃ t, hX.flow t ((hX.prod (hY.neg hg)).upperLevelPoint c d).1 = d.1 ∧
+      hY.flow (-t) ((hX.prod (hY.neg hg)).upperLevelPoint c d).2 = d.2 := by
+  obtain ⟨t, ht⟩ := (hX.prod (hY.neg hg)).exists_flow_upperLevelPoint_eq c d
+  rw [hX.flow_prod_neg_apply hY hg] at ht
+  exact ⟨t, congrArg Prod.fst ht, congrArg Prod.snd ht⟩
 
 end IsAdaptedPseudoGradient
 

@@ -23,7 +23,9 @@ family is a sum of polynomials in `F` applied to its members.
 
 If `B` is free of finite rank `n` over a commutative ring `R`, then `F` is a root of the
 characteristic polynomial of multiplication by `F`, a monic polynomial of degree `n`
-(Cayley–Hamilton), so `R[F]` is spanned over `R` by `1, F, …, F ^ (n - 1)`.
+(Cayley–Hamilton), so `R[F]` is spanned over `R` by `1, F, …, F ^ (n - 1)`. More generally, a
+root `x` of any monic polynomial `p` has all its powers in the span of
+`1, x, …, x ^ (p.natDegree - 1)` (`Polynomial.Monic.aeval_mem_span_pow`).
 
 Over a field `k`, an integral element `x` has `1, x, …, x ^ (n - 1)` as a basis of `k[x]`, with
 `n` the degree of its minimal polynomial. So `x` generates a finite-dimensional `k`-algebra exactly
@@ -37,6 +39,8 @@ finitely generated over `R`.
 
 * `TauCeti.Algebra.mem_span_range_iff_exists_aeval`: `x` lies in the `R[F]`-span of a finite
   family `v` if and only if `x = ∑ i, u i (F) • v i` for some polynomials `u i`.
+* `Polynomial.Monic.aeval_mem_span_pow`: if `x` is a root of a monic polynomial `p`, every
+  polynomial expression in `x` is a combination of the powers `x ^ i` with `i < p.natDegree`.
 * `TauCeti.Algebra.toSubmodule_adjoin_singleton_eq_span_range_pow`: in an algebra free of finite
   rank `n`, the subalgebra `R[F]` is spanned over `R` by the powers `F ^ i` with `i < n`.
 * `TauCeti.Algebra.finrank_adjoin_singleton_eq_natDegree_minpoly`: over a field, `k[x]` has
@@ -53,6 +57,19 @@ finitely generated over `R`.
 -/
 
 public section
+
+open Polynomial in
+/-- If `x` is a root of a monic polynomial `p`, every polynomial expression in `x` is a combination
+of the powers `x ^ i` with `i < p.natDegree`. This is the membership form of Mathlib's
+`Submodule.span_range_natDegree_eq_adjoin`, indexed by `Fin p.natDegree`. -/
+theorem Polynomial.Monic.aeval_mem_span_pow {R S : Type*} [CommRing R] [Semiring S] [Algebra R S]
+    {p : R[X]} (hp : p.Monic) {x : S} (hx : aeval x p = 0) (f : R[X]) :
+    aeval x f ∈ Submodule.span R (Set.range fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) := by
+  classical
+  have h : aeval x f ∈ Subalgebra.toSubmodule (Algebra.adjoin R {x}) :=
+    aeval_mem_adjoin_singleton R x
+  rwa [← Submodule.span_range_natDegree_eq_adjoin hp hx, Finset.coe_image, Finset.coe_range,
+    ← Fin.range_val, ← Set.range_comp] at h
 
 namespace TauCeti.Algebra
 

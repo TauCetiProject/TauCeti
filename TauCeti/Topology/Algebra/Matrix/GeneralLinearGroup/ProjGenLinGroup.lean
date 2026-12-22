@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.Subgroup
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos
+public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic
 
 /-!
 # The quotient topology on the projective general linear group
@@ -24,9 +24,9 @@ Over `ℝ` the map `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding. Its inver
 by the determinant-one rescaling `Matrix.GLPos.toPSL`, by `(det g) ^ (-1 / n)` in positive
 dimension `n`, of the open subgroup `GLPos n ℝ` of matrices of positive determinant, which is
 continuous (`Matrix.GLPos.continuous_toPSL`, in
-`TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos`). In even dimension the image is the
-subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`), which is open
-because the sign of the determinant is continuous; for `n` nonempty it has index two
+`TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.GLPos.Basic`). In even dimension the image is
+the subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ker_signDet`), which is
+open because the sign of the determinant is continuous; for `n` nonempty it has index two
 (`Matrix.ProjectiveSpecialLinearGroup.index_range_toPGL_eq_two`). Both results are in the algebraic
 module `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.SignDet`. In odd dimension
 the map is a homeomorphism. In dimension two this compares discrete subgroups of the
@@ -52,6 +52,8 @@ of the full isometry group `PGL(2, ℝ)`.
   continuous.
 * `Matrix.ProjectiveSpecialLinearGroup.isOpenEmbedding_toPGL`: over `ℝ`, the map
   `PSL(n, ℝ) → PGL(n, ℝ)` is an open embedding.
+* `Matrix.ProjectiveSpecialLinearGroup.discreteTopology_map_toPGL`: the image of a discrete
+  subgroup under `toPGL` is discrete over `ℝ`.
 
 ## References
 
@@ -166,6 +168,12 @@ the open subgroup of classes of positive determinant (`Matrix.ProjGenLinGroup.ke
 theorem isOpenEmbedding_toPGL :
     IsOpenEmbedding (toPGL : ProjectiveSpecialLinearGroup n ℝ → PGL(n, ℝ)) :=
   .of_continuous_injective_isOpenMap continuous_toPGL toPGL_injective isOpenMap_toPGL
+
+/-- A discrete subgroup of `PSL(n, ℝ)` has discrete image in `PGL(n, ℝ)`. -/
+instance discreteTopology_map_toPGL (Γ : Subgroup (ProjectiveSpecialLinearGroup n ℝ))
+    [DiscreteTopology Γ] : DiscreteTopology (Γ.map toPGL) :=
+  (isOpenEmbedding_toPGL.isEmbedding.homeomorphImage
+    (Γ : Set (ProjectiveSpecialLinearGroup n ℝ))).discreteTopology
 
 end Real
 
