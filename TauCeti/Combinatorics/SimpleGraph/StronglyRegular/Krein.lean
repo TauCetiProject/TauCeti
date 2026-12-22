@@ -38,7 +38,8 @@ both conditions hold directly.
 
 * `SimpleGraph.IsSRGWith.kreinParam_srgClass_one_one_one`,
   `SimpleGraph.IsSRGWith.kreinParam_srgClass_two_two_two`: the Krein parameters `q^1_11` and
-  `q^2_22` in terms of the parameters.
+  `q^2_22` in terms of the multiplicities `f = tr E_r` and `g = tr E_s`, the restricted
+  eigenvalues `r` and `s`, the degree `k` and the number of vertices `n`.
 * `SimpleGraph.IsSRGWith.krein_conditions`: the Krein conditions.
 
 ## References
