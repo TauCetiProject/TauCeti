@@ -38,6 +38,15 @@ pairing (`TopCat.torsionLinkingPairing_symm`). With `j = n - i - 1` the sign is
 `(-1)^((i + 1)(n - i))`: on a `3`-manifold the linking form on `Tors H₁` is symmetric, and on a
 `5`-manifold the linking form on `Tors H₂` is skew-symmetric.
 
+The linking form is **nonsingular** when the integral homology of `M` is finitely generated, as it
+is for `M` of finite CW type (`TauCeti.finite_singularHomology_int_of_finiteCWType`): if `Hⱼ(M; ℤ)`
+is finitely generated, `x ↦ λ(x, -)` is a bijection from `Tors Hᵢ(M; ℤ)` onto the characters
+`Tors Hⱼ(M; ℤ) → ℚ/ℤ` (`TauCeti.HomologicalOrientation.bijective_linkingForm`), and if `Hᵢ(M; ℤ)` is
+finitely generated, `y ↦ λ(-, y)` is a bijection from `Tors Hⱼ(M; ℤ)` onto the characters
+`Tors Hᵢ(M; ℤ) → ℚ/ℤ` (`TauCeti.HomologicalOrientation.bijective_linkingForm_flip`). This follows
+from the nonsingularity of the torsion linking pairing against a class capping bijectively
+(`TopCat.bijective_torsionLinkingPairing`), and, in the second variable, from the symmetry law.
+
 ## Main definitions
 
 * `TauCeti.HomologicalOrientation.linkingForm`: the linking form on the torsion of integral
@@ -49,13 +58,16 @@ pairing (`TopCat.torsionLinkingPairing_symm`). With `j = n - i - 1` the sign is
   Poincaré duals is the torsion linking pairing against `[M]`.
 * `TauCeti.HomologicalOrientation.linkingForm_apply`: its value through a Bockstein lift.
 * `TauCeti.HomologicalOrientation.linkingForm_symm`: the symmetry law.
+* `TauCeti.HomologicalOrientation.bijective_linkingForm` and
+  `TauCeti.HomologicalOrientation.bijective_linkingForm_flip`: nonsingularity.
 
 ## References
 
 * A. Conway, S. Friedl and G. Herrmann, *Linking forms revisited*, Pure Appl. Math. Q. 12 (2016),
-  Section 2, equation (2.2) and Lemma 2.6.
+  Section 2, equation (2.2) and Lemmas 2.5 and 2.6.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
-  Section 3.3, Theorem 3.30 (Poincaré duality), and Section 3.E (Bockstein homomorphisms).
+  Section 3.1, Theorem 3.2 (the universal coefficient theorem), Section 3.3, Theorem 3.30
+  (Poincaré duality), and Section 3.E (Bockstein homomorphisms).
 -/
 
 public section
@@ -133,5 +145,40 @@ theorem linkingForm_symm {i j : ℕ} (h : i + j + 1 = n)
   -- As in `linkingForm_apply`, the fundamental class only matches the homology argument of
   -- `torsionLinkingPairing_symm` up to unfolding, so `exact` replaces `rw`.
   exact TopCat.torsionLinkingPairing_symm _ _ _ _ _ _ _
+
+/-- **Nonsingularity of the linking form**: on a closed oriented manifold of dimension
+`n = i + j + 1` whose integral homology `Hⱼ(M; ℤ)` is finitely generated, for instance one of finite
+CW type (`TauCeti.finite_singularHomology_int_of_finiteCWType`), `x ↦ λ(x, -)` is a bijection from
+`Tors Hᵢ(M; ℤ)` onto the characters `Tors Hⱼ(M; ℤ) → ℚ/ℤ`. -/
+theorem bijective_linkingForm {i j : ℕ} (h : i + j + 1 = n)
+    [Module.Finite ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) j).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of M))] :
+    Function.Bijective (o.linkingForm hn h) := by
+  -- The linking form is the torsion linking pairing against `[M]`, which is nonsingular by
+  -- Poincaré duality, transported along the torsion Poincaré duality isomorphisms.
+  have hL := (TopCat.of M).bijective_torsionLinkingPairing j (i + 1) n (by omega)
+    (o.fundamentalClass hn)
+    (o.bijective_singularCapAddHom_fundamentalClass hn (ModuleCat.of ℤ ℤ) (i + 1) j (by omega))
+  exact ((AddEquiv.addMonoidHomCongrLeft (o.torsionPoincareDualEquiv hn (p := i + 1) (q := j)
+    (by omega))).bijective.comp hL).comp
+      (o.torsionPoincareDualEquiv hn (p := j + 1) (q := i) (by omega)).symm.bijective
+
+/-- **Nonsingularity of the linking form in the second variable**: on a closed oriented manifold of
+dimension `n = i + j + 1` whose integral homology `Hᵢ(M; ℤ)` is finitely generated,
+`y ↦ λ(-, y)` is a bijection from `Tors Hⱼ(M; ℤ)` onto the characters `Tors Hᵢ(M; ℤ) → ℚ/ℤ`. -/
+theorem bijective_linkingForm_flip {i j : ℕ} (h : i + j + 1 = n)
+    [Module.Finite ℤ (((singularHomologyFunctor (ModuleCat.{0} ℤ) i).obj
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).obj (TopCat.of M))] :
+    Function.Bijective (o.linkingForm hn h).flip := by
+  -- By the symmetry law, `λ(-, y) = s λ(y, -)` with `s = (-1)^((i + 1)(j + 1))`, and `s s = 1`.
+  have hs : ((-1 : ℤ) ^ ((i + 1) * (j + 1))) * (-1) ^ ((i + 1) * (j + 1)) = 1 := by
+    rw [← pow_add, Even.neg_one_pow ⟨(i + 1) * (j + 1), rfl⟩]
+  have hflip : ⇑(o.linkingForm hn h).flip =
+      (((-1 : ℤ) ^ ((i + 1) * (j + 1))) • ·) ∘ o.linkingForm hn (by omega : j + i + 1 = n) := by
+    ext y x
+    simp [o.linkingForm_symm hn h x y]
+  rw [hflip]
+  exact (Function.Involutive.bijective fun f ↦ by simp [smul_smul, hs]).comp
+    (o.bijective_linkingForm hn (by omega))
 
 end TauCeti.HomologicalOrientation

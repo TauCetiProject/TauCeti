@@ -61,6 +61,8 @@ the everywhere-integral units together with the principal finite ideles.
   of the finite ideles by `𝒪̂ˣ`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_forall_adicOrd_eq_count`: every invertible fractional
   ideal has a finite-idele representative with the corresponding local orders.
+* `IsDedekindDomain.FiniteAdeleRing.exists_forall_adicOrd_eq`: a finite idele with any prescribed
+  local orders of finite support.
 * `IsDedekindDomain.FiniteAdeleRing.exists_toFractionalIdeal_eq_and_apply_eq_one`: every
   invertible fractional ideal is represented by a finite idele that is `1` at the places where
   the ideal has multiplicity zero.
@@ -243,15 +245,8 @@ theorem toFractionalIdeal_apply (x : 𝔸ᶠ[R, K]ˣ) :
 fractional ideal of a finite idele is its `v`-adic order. -/
 @[simp] theorem count_coe_toFractionalIdeal (x : 𝔸ᶠ[R, K]ˣ) (v : HeightOneSpectrum R) :
     FractionalIdeal.count K v (toFractionalIdeal x : FractionalIdeal R⁰ K) = adicOrd x v := by
-  have hmap : ((∏ᶠ w : HeightOneSpectrum R, w.unitOfPrime K ^ adicOrd x w :
-        (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
-      ∏ᶠ w : HeightOneSpectrum R,
-        ((w.unitOfPrime K ^ adicOrd x w : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) :=
-    MonoidHom.map_finprod (Units.coeHom (FractionalIdeal R⁰ K))
-      (hasFiniteMulSupport_unitOfPrime_zpow_adicOrd x)
-  rw [toFractionalIdeal_apply, hmap]
-  simp only [Units.val_zpow_eq_zpow_val, HeightOneSpectrum.coe_unitOfPrime]
-  exact FractionalIdeal.count_finprod K v _ (eventually_adicOrd_eq_zero x)
+  rw [toFractionalIdeal_apply,
+    FractionalIdeal.count_finprod_unitOfPrime_zpow (eventually_adicOrd_eq_zero x)]
 
 /-- A finite idele defines the trivial fractional ideal exactly when all its orders vanish. -/
 @[simp] theorem toFractionalIdeal_eq_one_iff {x : 𝔸ᶠ[R, K]ˣ} :
@@ -304,6 +299,15 @@ theorem exists_forall_adicOrd_eq_count (I : (FractionalIdeal R⁰ K)ˣ) :
   obtain ⟨x, hx⟩ := toFractionalIdeal_surjective I
   refine ⟨x, fun v ↦ ?_⟩
   rw [← count_coe_toFractionalIdeal x v, hx]
+
+/-- **Finite ideles with prescribed orders.** For every `n` from the height one primes to `ℤ` with
+finite support, some finite idele has `v`-adic order `n v` at every `v`. -/
+theorem exists_forall_adicOrd_eq {n : HeightOneSpectrum R → ℤ} (hn : n.support.Finite) :
+    ∃ x : 𝔸ᶠ[R, K]ˣ, ∀ v, adicOrd x v = n v := by
+  obtain ⟨x, hx⟩ := exists_forall_adicOrd_eq_count (R := R) (K := K)
+    (∏ᶠ v : HeightOneSpectrum R, v.unitOfPrime K ^ n v)
+  refine ⟨x, fun v ↦ ?_⟩
+  rw [hx, FractionalIdeal.count_finprod_unitOfPrime_zpow (Filter.eventually_cofinite.mpr hn)]
 
 /-- Every invertible fractional ideal `I` is represented by a finite idele `t` with `t_v = 1` at
 every place `v` where `I` has multiplicity zero. -/
