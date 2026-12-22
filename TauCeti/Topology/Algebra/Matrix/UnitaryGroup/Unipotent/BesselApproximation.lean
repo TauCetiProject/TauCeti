@@ -47,8 +47,8 @@ variable [TopologicalSpace S] [IsTopologicalRing S] [ContinuousStar S]
 /-- Reading the graded unipotent group in the coordinates of the split form is continuous. -/
 theorem continuous_besselUEquivGradedUnipotent_symm {N : S} (hN : IsUnit N) :
     Continuous (besselUEquivGradedUnipotent (X := κ) ϱ N).symm := by
-  refine Continuous.subtype_mk (((unitaryGroupOf.isInducing_val
-    (isUnit_splitGram ϱ (isUnit_middleGram hN))).continuous_iff).2 ?_) _
+  refine Topology.IsInducing.subtypeVal.continuous_iff.2 (((unitaryGroupOf.isInducing_val
+    (isUnit_splitGram ϱ (isUnit_middleGram hN))).continuous_iff).2 ?_)
   simpa only [Function.comp_def, coe_besselUEquivGradedUnipotent_symm_apply,
     Grading.coe_unitaryGroupEquiv_symm] using
     (unitaryGroupOf.continuous_val.comp continuous_subtypeVal).matrix_submatrix _ _
@@ -65,7 +65,9 @@ theorem denseRange_besselU_map {N : R} (f : R →+* S) (hf : DenseRange f)
     (continuous_besselUEquivGradedUnipotent_symm (hN.map f))
   refine h.mono ?_
   rintro _ ⟨g, rfl⟩
-  refine ⟨(besselUEquivGradedUnipotent ϱ N).symm g, Subtype.ext (unitaryGroupOf.ext ?_)⟩
-  simp [Matrix.submatrix_map]
+  refine ⟨(besselUEquivGradedUnipotent ϱ N).symm g,
+    (besselUEquivGradedUnipotent ϱ (f N)).injective ?_⟩
+  rw [besselUEquivGradedUnipotent_map, MulEquiv.apply_symm_apply, Function.comp_apply,
+    MulEquiv.apply_symm_apply]
 
 end TauCeti

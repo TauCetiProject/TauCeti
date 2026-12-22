@@ -263,7 +263,7 @@ theorem splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff {ϱ : ℕ}
 
 /-- The unipotent Bessel group of the split form of `diag(1_X, -N)` is the unipotent group of the
 grades of the string of length `2ϱ + 1`, through `(splitGramGrading X ϱ N).unitaryGroupEquiv`. -/
-@[expose] def besselUEquivGradedUnipotent (ϱ : ℕ) (N : R) :
+def besselUEquivGradedUnipotent (ϱ : ℕ) (N : R) :
     besselU ϱ (middleGram (κ := X) N) ≃* gradedUnipotent X (2 * ϱ + 1) N where
   toFun u := ⟨(splitGramGrading X ϱ N).unitaryGroupEquiv u,
     splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff.2 u.property⟩
@@ -278,14 +278,14 @@ theorem coe_besselUEquivGradedUnipotent_apply (ϱ : ℕ) (N : R)
     (u : besselU ϱ (middleGram (κ := X) N)) :
     (besselUEquivGradedUnipotent ϱ N u : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) =
       (splitGramGrading X ϱ N).unitaryGroupEquiv u :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem coe_besselUEquivGradedUnipotent_symm_apply (ϱ : ℕ) (N : R)
     (g : gradedUnipotent X (2 * ϱ + 1) N) :
     ((besselUEquivGradedUnipotent ϱ N).symm g : unitaryGroupOf (splitGram ϱ (middleGram N))) =
       (splitGramGrading X ϱ N).unitaryGroupEquiv.symm g :=
-  rfl
+  (rfl)
 
 /-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
 def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
@@ -326,6 +326,15 @@ theorem besselU.val_map_apply {S : Type*} [CommRing S] [StarRing S] {ϱ : ℕ} (
     {T' : Matrix (X ⊕ Unit) (X ⊕ Unit) S} (hT : T.map f = T') (g : besselU ϱ T) :
     ((besselU.map f hf hT g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
   GeneralLinearGroup.val_map_apply _ _
+
+/-- The isomorphism `besselUEquivGradedUnipotent` commutes with change of coefficients. -/
+theorem besselUEquivGradedUnipotent_map {S : Type*} [CommRing S] [StarRing S] {ϱ : ℕ}
+    (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) (N : R)
+    (u : besselU ϱ (middleGram (κ := X) N)) :
+    besselUEquivGradedUnipotent ϱ (f N) (besselU.map f hf (map_middleGram f N) u) =
+      gradedUnipotent.map f hf (besselUEquivGradedUnipotent ϱ N u) := by
+  refine Subtype.ext (unitaryGroupOf.ext ?_)
+  simp [Matrix.submatrix_map]
 
 /-! ### The degree filtration of the unipotent group -/
 
