@@ -116,6 +116,7 @@ theorem mem_sobolevSpace_iff_ae (hF : IsAddFundamentalDomain Λ F volume)
     x ∈ sobolevSpace Λ k ↔
       (∀ a ∈ Λ, (fun y ↦ x (y + a)) =ᵐ[volume] x) ∧ sobolevNormSq F k x < ⊤ :=
   and_congr_right fun h ↦ by
+    have : Countable Λ := countable_of_Lindelof_of_discrete
     rw [(isAddFundamentalDomain_fundamentalDomain Λ).sobolevNormSq_eq hF h]
 
 /-- Elements of `Hᵏ_Λ` that agree almost everywhere are equal. -/
@@ -330,6 +331,7 @@ theorem inner_eq_sum_setIntegral (hF : IsAddFundamentalDomain Λ F volume) {x y 
 /-- **The norm of `Hᵏ_Λ`** is the mixed Sobolev norm over any fundamental domain. -/
 theorem eNorm_sq_eq_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume) (x : sobolevSpace Λ k) :
     ‖x‖ₑ ^ 2 = sobolevNormSq F k (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) := by
+  have : Countable Λ := countable_of_Lindelof_of_discrete
   obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
   rw [(isAddFundamentalDomain_fundamentalDomain Λ).sobolevNormSq_eq hF
     (fun _ ha ↦ ae_periodic x ha) |>.symm, hg.sobolevNormSq_eq, derivativeFamilyNormSq_def,

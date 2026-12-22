@@ -162,6 +162,7 @@ private theorem sobolevNormSq_compMeasurePreserving (hF : IsAddFundamentalDomain
     sobolevNormSq F k ((x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ).compMeasurePreserving (· + a)
       (measurePreserving_add_right volume a)) =
     sobolevNormSq F k (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) := by
+  have : Countable Λ := countable_of_Lindelof_of_discrete
   rw [sobolevNormSq_congr_ae (coeFn_comp_add_right _ a), sobolevNormSq_comp_add_right]
   exact (hF.vadd_of_comm a).sobolevNormSq_eq hF fun _ hb ↦ ae_periodic x hb
 

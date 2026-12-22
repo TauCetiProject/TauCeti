@@ -186,14 +186,14 @@ theorem sobolevNormSq_comp_add_right (F : Set (EuclideanSpace ℝ (Fin n))) (k :
     rintro ⟨g, hg⟩
     exact hu ⟨_, by simpa using hg.comp_add_right (-a)⟩
 
-/-- **The mixed Sobolev norm of a periodic function does not depend on the fundamental domain.** -/
+/-- **The mixed Sobolev norm of a periodic function does not depend on the fundamental domain**, for
+a countable group of periods. -/
 theorem _root_.MeasureTheory.IsAddFundamentalDomain.sobolevNormSq_eq
-    {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTopology Λ]
+    {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [Countable Λ]
     {F F' : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ} {u : EuclideanSpace ℝ (Fin n) → ℝ}
     (hF : IsAddFundamentalDomain Λ F volume) (hF' : IsAddFundamentalDomain Λ F' volume)
     (hu : ∀ a ∈ Λ, (fun x ↦ u (x + a)) =ᵐ[volume] u) :
     sobolevNormSq F k u = sobolevNormSq F' k u := by
-  have : Countable Λ := countable_of_Lindelof_of_discrete
   by_cases h : ∃ g, IsWeakDerivFamily k u g
   · obtain ⟨g, hg⟩ := h
     rw [hg.sobolevNormSq_eq, hg.sobolevNormSq_eq]

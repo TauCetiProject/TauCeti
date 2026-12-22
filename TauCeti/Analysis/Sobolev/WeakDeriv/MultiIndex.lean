@@ -200,21 +200,22 @@ theorem IsWeakDerivFamily.comp_add_right_ae_eq (hg : IsWeakDerivFamily k u g)
   (hg.comp_add_right a).ae_eq_of_ae_eq hg hu α hα
 
 /-- Weak derivative families pass to limits in `L¹` on compact sets: if the entries through order
-`k` of weak derivative families `g m` converge in `L¹` on every compact set to locally integrable
-functions `f α`, then `f` is a weak derivative family of `f 0`. -/
-theorem IsWeakDerivFamily.of_tendsto_lintegral_enorm_sub {u : ℕ → EuclideanSpace ℝ (Fin n) → ℝ}
-    {g : ℕ → (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ} (hg : ∀ m, IsWeakDerivFamily k (u m) (g m))
+`k` of weak derivative families `g m` converge along a nontrivial filter, in `L¹` on every compact
+set, to locally integrable functions `f α`, then `f` is a weak derivative family of `f 0`. -/
+theorem IsWeakDerivFamily.of_tendsto_lintegral_enorm_sub {ι : Type*} {l : Filter ι} [l.NeBot]
+    {u : ι → EuclideanSpace ℝ (Fin n) → ℝ} {g : ι → (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hg : ∀ m, IsWeakDerivFamily k (u m) (g m))
     {f : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
     (hf : ∀ α : Fin n → ℕ, ∑ j, α j ≤ k → LocallyIntegrable (f α))
     (h : ∀ α : Fin n → ℕ, ∑ j, α j ≤ k → ∀ K : Set (EuclideanSpace ℝ (Fin n)), IsCompact K →
-      Tendsto (fun m ↦ ∫⁻ z in K, ‖g m α z - f α z‖ₑ) atTop (𝓝 0)) :
+      Tendsto (fun m ↦ ∫⁻ z in K, ‖g m α z - f α z‖ₑ) l (𝓝 0)) :
     IsWeakDerivFamily k (f 0) f := by
   refine .intro rfl fun α i hα ↦ ?_
   have hα' : ∑ j, (α + Pi.single i 1 : Fin n → ℕ) j ≤ k := by
     simpa [Finset.sum_add_distrib] using hα
   refine hasWeakLineDerivOn_iff_forall_isCompact_closure.2 fun V hV _ ↦ ?_
   have hmono (β : Fin n → ℕ) (hβ : ∑ j, β j ≤ k) :
-      Tendsto (fun m ↦ ∫⁻ z in (V : Set _), ‖g m β z - f β z‖ₑ) atTop (𝓝 0) :=
+      Tendsto (fun m ↦ ∫⁻ z in (V : Set _), ‖g m β z - f β z‖ₑ) l (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h β hβ _ hV) (fun _ ↦ zero_le)
       fun m ↦ lintegral_mono_set subset_closure
   exact hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub ((hf _ hα.le).locallyIntegrableOn _)
