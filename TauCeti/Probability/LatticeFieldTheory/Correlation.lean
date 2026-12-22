@@ -87,9 +87,11 @@ theorem integrable_exp_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ)
       (gibbsMeasure J ρ) := by
   refine hρ.integrable_gibbsMeasure_of_ae_norm_le (by fun_prop) (Real.exp (∑ x, h x ^ 2 / 4))
     (c + 1) (ae_of_all _ fun φ ↦ ?_)
-  rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add, Real.exp_le_exp, add_one_mul,
-    add_left_comm, add_comm (c * _), add_le_add_iff_right, ← sum_add_distrib]
-  exact sum_le_sum fun x _ ↦ by nlinarith [sq_nonneg (φ x - h x / 2)]
+  have hle : ∑ x, h x * φ x ≤ ∑ x, (h x ^ 2 / 4 + φ x ^ 2) :=
+    sum_le_sum fun x _ ↦ by nlinarith [sq_nonneg (φ x - h x / 2)]
+  rw [sum_add_distrib] at hle
+  rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add, Real.exp_le_exp]
+  linarith
 
 /-- For an admissible single-site measure, every Gibbs measure integrates the exponential
 `exp (∑_x h_x φ_x)` of a linear form in the spins. -/
