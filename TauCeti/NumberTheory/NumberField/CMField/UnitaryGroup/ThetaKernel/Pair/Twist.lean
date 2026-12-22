@@ -17,17 +17,17 @@ The theta kernel of the pair with automorphic characters `a`, `b` of `U(1)` cont
 `g`, a twist of `b` by `μ` is the factor `μ(det g)⁻¹`, and in the theta integral over `g`, a
 function of `h`, a twist of `a` by `μ` is the factor `μ(det h)`.
 
-Now let `V` and `V′` be two hermitian spaces that both form a pair with `S`, and compare the theta
-integral over `G(V)` for the pair `(S, V)` with characters `(γ, α)` and the theta integral over
-`G(V′)` for the pair `(V′, S)` with characters `(α′, γ′)`. Both are functions on `G(s)`. An identity
+Now let `T` and `V` be two hermitian spaces that both form a pair with `S`, and compare the theta
+integral over `G(s′)` for the pair `(S, T)` with characters `(γ, α)` and the theta integral over
+`G(t)` for the pair `(V, S)` with characters `(α′, γ′)`. Both are functions on `G(s)`. An identity
 `I = c I′` between them depends on `α` and `α′` only through the product `α α′`
 (`TauCeti.WeilData.thetaIntegral_pairThetaKernel_eq_smul_iff_of_mul_eq`).
 
 ## Main results
 
-* `TauCeti.WeilData.thetaIntegral_pairThetaKernel_mul_right`: the theta integral over `G(s′)` for
+* `TauCeti.WeilData.thetaIntegral_pairThetaKernel_twist_right`: the theta integral over `G(s′)` for
   the characters `a`, `b μ` is `μ(det g)⁻¹` times the one for `a`, `b`.
-* `TauCeti.WeilData.thetaIntegral_swap_pairThetaKernel_mul_left`: the theta integral over `G(s)`
+* `TauCeti.WeilData.thetaIntegral_swap_pairThetaKernel_twist_left`: the theta integral over `G(s)`
   for the characters `a μ`, `b` is `μ(det h)` times the one for `a`, `b`.
 * `TauCeti.WeilData.thetaIntegral_pairThetaKernel_eq_smul_iff_of_mul_eq`: an identity between
   theta integrals over two spaces is the same for all characters with the same product.
@@ -59,7 +59,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 
 /-- **Twisting the character of the first group.** The theta integral over `G(s′)` for the
 characters `a`, `b μ` is, at `g ∈ G(s)`, `μ(det g)⁻¹` times the theta integral for `a`, `b`. -/
-theorem thetaIntegral_pairThetaKernel_mul_right [MeasurableSpace (adelicUnitaryGroup E s')]
+theorem thetaIntegral_pairThetaKernel_twist_right [MeasurableSpace (adelicUnitaryGroup E s')]
     (ν : Measure (adelicUnitaryGroup E s')) (μ : normOneAutomorphicCharacters E)
     (f : W.spaceOfData (pairSigns s' s)) (g : adelicUnitaryGroup E s) :
     (W.pairThetaKernel a (b * μ) h₄ h₇ hθ).thetaIntegral ν f g =
@@ -72,7 +72,7 @@ theorem thetaIntegral_pairThetaKernel_mul_right [MeasurableSpace (adelicUnitaryG
 
 /-- **Twisting the character of the second group.** The theta integral over `G(s)` for the
 characters `a μ`, `b` is, at `h ∈ G(s′)`, `μ(det h)` times the theta integral for `a`, `b`. -/
-theorem thetaIntegral_swap_pairThetaKernel_mul_left [MeasurableSpace (adelicUnitaryGroup E s)]
+theorem thetaIntegral_swap_pairThetaKernel_twist_left [MeasurableSpace (adelicUnitaryGroup E s)]
     (ν : Measure (adelicUnitaryGroup E s)) (μ : normOneAutomorphicCharacters E)
     (f : W.spaceOfData (pairSigns s' s)) (h : adelicUnitaryGroup E s') :
     (W.pairThetaKernel (a * μ) b h₄ h₇ hθ).swap.thetaIntegral ν f h =
@@ -106,11 +106,10 @@ theorem thetaIntegral_pairThetaKernel_eq_smul_iff_of_mul_eq
   obtain rfl : α' = β' * δ⁻¹ := by
     rw [mul_assoc, mul_right_inj] at hαβ
     rw [← hαβ, mul_inv_cancel_comm]
-  simp only [funext_iff, Pi.smul_apply, smul_eq_mul, thetaIntegral_pairThetaKernel_mul_right,
-    thetaIntegral_swap_pairThetaKernel_mul_left]
+  simp only [funext_iff, Pi.smul_apply, smul_eq_mul, thetaIntegral_pairThetaKernel_twist_right,
+    thetaIntegral_swap_pairThetaKernel_twist_left]
   refine forall_congr' fun g ↦ ?_
   -- both sides have the factor `δ(det g)⁻¹`
-  rw [show δ⁻¹.val (adelicUnitaryGroup.det E s g) = (δ.val (adelicUnitaryGroup.det E s g))⁻¹ from
-    rfl, mul_left_comm c, mul_right_inj' (Units.ne_zero _)]
+  rw [Subgroup.coe_inv, inv_apply, mul_left_comm c, mul_right_inj' (Units.ne_zero _)]
 
 end TauCeti.WeilData
