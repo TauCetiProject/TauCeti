@@ -266,9 +266,8 @@ theorem isClosedUnderColimitsOfShape_rightOrthogonal_of_le_isCompactForCoproduct
   have : HasColimit (Discrete.functor (F.obj ∘ Discrete.mk)) :=
     hasColimit_of_iso Discrete.natIsoFunctor.symm
   let e := HasColimit.isoOfNatIso (Discrete.natIsoFunctor (F := F))
-  obtain ⟨a, ha⟩ := (hP G hG).sigmaComparisonAddHom_surjective (F.obj ∘ Discrete.mk) (f ≫ e.hom)
-  have h₀ : a = 0 := DFinsupp.ext fun j ↦ hF ⟨j⟩ (a j) hG
-  rw [← cancel_mono e.hom, ← ha, h₀, _root_.map_zero, zero_comp]
+  rw [← cancel_mono e.hom, zero_comp]
+  exact (hP G hG).eq_zero_of_comp_π fun j ↦ hF ⟨j⟩ _ hG
 
 /-- Let `p` be a morphism from the coproduct of the stages of a sequential diagram `D` that is zero
 after the telescope map. Then a finite sum of morphisms through the stages has the same image under
