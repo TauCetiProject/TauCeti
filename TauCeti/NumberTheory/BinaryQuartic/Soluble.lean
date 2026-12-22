@@ -132,7 +132,7 @@ theorem isSoluble_twistedSMul_iff (g : GL (Fin 2) K) {f : BinaryQuartic K} :
 
 /-- Solubility is invariant under the action of `PGL₂(K)`. -/
 @[simp]
-theorem isSoluble_smul_iff (g : PGL(2, K)) {f : BinaryQuartic K} :
+theorem isSoluble_smul_projGenLinGroup_iff (g : PGL(2, K)) {f : BinaryQuartic K} :
     IsSoluble (g • f) ↔ IsSoluble f := by
   induction g using ProjGenLinGroup.induction_on with
   | mk g => rw [mk_smul, isSoluble_twistedSMul_iff]
@@ -176,10 +176,10 @@ theorem IsSoluble.isEverywhereLocallySoluble {f : BinaryQuartic K} (hf : IsSolub
 
 /-- Everywhere local solubility is invariant under the action of `PGL₂(K)`. -/
 @[simp]
-theorem isEverywhereLocallySoluble_smul_iff (g : PGL(2, K)) {f : BinaryQuartic K} :
+theorem isEverywhereLocallySoluble_smul_projGenLinGroup_iff (g : PGL(2, K)) {f : BinaryQuartic K} :
     IsEverywhereLocallySoluble (g • f) ↔ IsEverywhereLocallySoluble f := by
   simp only [isEverywhereLocallySoluble_iff, ← projGenLinGroup_map_smul_comp,
-    isSoluble_smul_iff]
+    isSoluble_smul_projGenLinGroup_iff]
 
 end NumberField
 
