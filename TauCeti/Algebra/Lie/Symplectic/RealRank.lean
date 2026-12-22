@@ -46,7 +46,7 @@ theorem realRank_sp {l : Type*} [Fintype l] [DecidableEq l] :
   have h𝔞 := isMaximalAbelianInP_diagonalSubalgebra (l := l) h2
   have hθ := isCartanInvolution_cartanInvolution (l := l) (K := ℝ)
   have h𝔪 := restrictedRootSpace_zero_inf_fixedSubalgebra_diagonalSubalgebra (l := l) h2
-  rw [h𝔞.realRank_eq_rank hθ h𝔪, ← (h𝔞.finrank_eq_rank_iff hθ).mpr h𝔪]
+  rw [← h𝔞.finrank_eq_realRank_of_eq_bot hθ h𝔪]
   exact finrank_diagonalSubalgebra
 
 end TauCeti

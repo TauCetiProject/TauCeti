@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Prod
 public import Mathlib.Algebra.Lie.Ideal
 public import Mathlib.Algebra.Lie.Semisimple.Defs
+import TauCeti.Algebra.Lie.SimpleIdeal
 
 /-!
 # Ideals of a product of Lie algebras
@@ -102,18 +103,6 @@ theorem comap_fst_inf_comap_snd_sup_eq_top {A B : LieIdeal R L} {A' B' : LieIdea
   · exact (LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr ha, LieIdeal.mem_comap.mpr ha'⟩
   · exact (LieSubmodule.mem_inf ..).mpr ⟨LieIdeal.mem_comap.mpr hb, LieIdeal.mem_comap.mpr hb'⟩
 
-/-- An ideal `I` of `M` that is a simple Lie algebra and does not lie in `ker f` meets it in
-zero. -/
-private theorem eq_zero_of_not_le_ker {I : LieIdeal R M} [LieAlgebra.IsSimple R I]
-    {f : M →ₗ⁅R⁆ L} (hf : ¬ I ≤ f.ker) {x : M} (hx : x ∈ I) (hfx : f x = 0) : x = 0 := by
-  have h : f.ker.comap I.incl = ⊥ :=
-    (LieAlgebra.IsSimple.eq_bot_or_eq_top _).resolve_right fun h ↦ hf fun y hy ↦
-      LieIdeal.mem_comap.mp (h ▸ LieSubmodule.mem_top (⟨y, hy⟩ : I))
-  have hx' : (⟨x, hx⟩ : I) ∈ f.ker.comap I.incl :=
-    LieIdeal.mem_comap.mpr (LieHom.mem_ker.mpr hfx)
-  rw [h, LieSubmodule.mem_bot] at hx'
-  exact congrArg Subtype.val hx'
-
 /-- An ideal of `L × L'` that is a simple Lie algebra lies in `L × 0` or in `0 × L'`: otherwise it
 meets both in zero, and then it is abelian. -/
 theorem le_ker_snd_or_le_ker_fst (I : LieIdeal R (L × L')) [LieAlgebra.IsSimple R I] :
@@ -127,20 +116,6 @@ theorem le_ker_snd_or_le_ker_fst (I : LieIdeal R (L × L')) [LieAlgebra.IsSimple
   have h₁' : ⁅x.val.1, y.val.1⁆ = 0 := congrArg Prod.fst h₁
   have h₂' : ⁅x.val.2, y.val.2⁆ = 0 := congrArg Prod.snd h₂
   exact Prod.ext h₁' h₂'
-
-/-- A surjection onto a simple Lie algebra that is injective on an ideal which is a simple Lie
-algebra restricts to an isomorphism on that ideal. -/
-private theorem nonempty_equiv_of_surjective [LieAlgebra.IsSimple R L] {I : LieIdeal R M}
-    [LieAlgebra.IsSimple R I] {f : M →ₗ⁅R⁆ L} (hf : Function.Surjective f)
-    (hinj : ∀ x ∈ I, f x = 0 → x = 0) : Nonempty (I ≃ₗ⁅R⁆ L) := by
-  have htop : I.map f = ⊤ :=
-    (LieAlgebra.IsSimple.eq_bot_or_eq_top _).resolve_left fun h ↦
-      LieAlgebra.IsSimple.non_abelian R (L := I) ⟨fun a b ↦ Subtype.ext <|
-        hinj _ ⁅a, b⁆.property <|
-          (LieSubmodule.mem_bot _).mp (h ▸ LieIdeal.mem_map ⁅a, b⁆.property)⟩
-  exact ⟨LieEquiv.ofBijective (f.comp I.incl)
-    ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ Subtype.ext (hinj x x.property hx),
-      fun y ↦ LieIdeal.mem_map_of_surjective hf (htop ▸ LieSubmodule.mem_top y)⟩⟩
 
 /-- If `L` and `L'` are simple, an ideal of `L × L'` that is a simple Lie algebra is isomorphic to
 `L` or to `L'`. -/

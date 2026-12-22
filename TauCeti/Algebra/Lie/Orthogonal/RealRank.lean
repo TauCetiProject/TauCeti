@@ -63,7 +63,6 @@ theorem realRank_so' (hpq : 3 ≤ Fintype.card p + Fintype.card q)
   have h𝔞 := isMaximalAbelianInP_splitCartanSubmodule e.injective
   have hθ := isCartanInvolution_restrictNegConjTranspose_so' hpq
   have h𝔪 := restrictedRootSpace_zero_inf_fixedSubalgebra_splitCartanSubmodule e.injective hc
-  rw [h𝔞.realRank_eq_rank hθ h𝔪, ← (h𝔞.finrank_eq_rank_iff hθ).mpr h𝔪,
-    finrank_splitCartanSubmodule]
+  rw [← h𝔞.finrank_eq_realRank_of_eq_bot hθ h𝔪, finrank_splitCartanSubmodule]
 
 end TauCeti

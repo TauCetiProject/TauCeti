@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.Lie.Classical
 public import Mathlib.Algebra.Lie.Killing
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.GeneralLinear.Basic
 import TauCeti.Algebra.Lie.SpecialLinear.Killing
 import TauCeti.Algebra.Lie.Symplectic.Basic
+import TauCeti.Algebra.Lie.Symplectic.IsSimple
 import TauCeti.Algebra.Lie.Symplectic.Killing
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The symplectic Lie algebra inside the special linear Lie algebra
@@ -37,6 +40,8 @@ Killing form of `𝔰𝔭(4)` is `6 trace (X Y)`, whereas `𝔰𝔩(4)` restrict
 
 * `LieAlgebra.Symplectic.sp_le_sl`: `sp l R` is a Lie subalgebra of `sl (l ⊕ l) R`.
 * `LieAlgebra.Symplectic.sp_eq_sl`: in rank one they are equal.
+* `LieAlgebra.SpecialLinear.isSimple_sl_two`: so `𝔰𝔩(2, K) = 𝔰𝔭(2, K)` is simple over a field of
+  characteristic different from two.
 * `LieAlgebra.Symplectic.killingForm_sl_inclusion_apply`: the Killing form of `sl (l ⊕ l) R`
   restricted to `sp l R`.
 * `LieAlgebra.Symplectic.card_add_one_mul_killingForm_sl_inclusion`: its comparison with the
@@ -141,3 +146,25 @@ theorem killingForm_sl_compl₁₂_inclusion_eq_iff [CharZero K] :
 end Field
 
 end LieAlgebra.Symplectic
+
+namespace LieAlgebra.SpecialLinear
+
+/-- **`𝔰𝔩(2, K)` is simple** over a field of characteristic different from two, being
+`𝔰𝔭(2, K)` (`LieAlgebra.Symplectic.sp_eq_sl`). -/
+instance isSimple_sl_two (K : Type*) [Field K] [NeZero (2 : K)] :
+    IsSimple K (sl (Fin 2) K) := by
+  let e : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) K ≃ₗ⁅K⁆ Matrix (Fin 2) (Fin 2) K :=
+    Matrix.reindexLieEquiv finSumFinEquiv
+  refine (LieEquiv.ofSubalgebras (Symplectic.sp (Fin 1) K) _ e ?_).isSimple_iff.mp inferInstance
+  rw [Symplectic.sp_eq_sl]
+  ext A
+  rw [LieSubalgebra.mem_map]
+  refine ⟨?_, fun hA ↦ ⟨e.symm A, ?_, e.apply_symm_apply A⟩⟩
+  · rintro ⟨B, hB, rfl⟩
+    rw [mem_sl_iff] at hB ⊢
+    exact (Matrix.trace_reindex_self _ _).trans hB
+  · rw [mem_sl_iff] at hA ⊢
+    exact (Matrix.trace_reindex_self finSumFinEquiv (e.symm A)).symm.trans <|
+      (congrArg Matrix.trace (e.apply_symm_apply A)).trans hA
+
+end LieAlgebra.SpecialLinear
