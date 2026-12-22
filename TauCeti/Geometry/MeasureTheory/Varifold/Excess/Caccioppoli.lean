@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 public import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # Tilt Caccioppoli inequality for stationary Euclidean varifolds
@@ -176,10 +178,10 @@ theorem IsStationary.integral_sq_mul_trace_mul_starProjection_orthogonal_le
   let b := stdOrthonormalBasis ℝ Sᗮ
   have hheight (x : E) : ‖Sᗮ.starProjection (x - a)‖ ^ 2 =
       ∑ i, ⟪(b i : E), x - a⟫_ℝ ^ 2 := by
-    rw [Submodule.starProjection_apply, Submodule.norm_coe]
-    rw [← b.sum_sq_inner_right]
-    exact Finset.sum_congr rfl fun i _ ↦ by
-      rw [Submodule.inner_orthogonalProjectionOnto_eq_of_mem_left]
+    simpa only [Function.comp_apply, Submodule.coe_subtypeₗᵢ, Submodule.coe_subtype,
+      Real.norm_eq_abs, sq_abs] using
+      (b.orthonormal.comp_linearIsometry Sᗮ.subtypeₗᵢ).norm_starProjection_sq_eq_sum
+        b.toBasis.span_range_coe (x - a)
   have htrace (P : G) :
       LinearMap.trace ℝ E ((P : E →L[ℝ] E) * Sᗮ.starProjection).toLinearMap =
         ∑ i, ‖(P : E →L[ℝ] E) (b i : E)‖ ^ 2 := by
