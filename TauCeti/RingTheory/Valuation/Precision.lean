@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Valuation.Basic
 Let `v` be a valuation and let `c` be an approximation of `x` with `v (x - c) ≤ γ`. This file bounds
 the error of the approximations obtained from `c` by the field operations: a product is known up to
 `max (v x * δ) (γ * v d)`, an inverse up to `γ / v c ^ 2` when `γ < v c`, and a quotient up to
-the maximum of the errors of numerator and denominator, scaled by the denominator.
+`max (v x * (δ / v d ^ 2)) (γ / v d)` when `δ < v d`. Here `d` approximates `y` up to `δ`.
 
 For a valuation with values in `ℤᵐ⁰`, written additively as `ord`, the statement
 `v (x - c) ≤ WithZero.exp (-N)` says that `x` is known up to absolute precision `N`, that is,
@@ -33,7 +33,7 @@ valuation `0`, which is below every `WithZero.exp (-N)`, so an exact zero has ev
   valuation `s < N`.
 * `Valuation.map_sum_mul_sub_sum_mul_le_exp`: linear combinations with exact coefficients.
 * `Valuation.map_div_sub_div_le_exp`: a quotient by a pivot of minimal valuation `s` has precision
-  `m` when both terms are known to precision `m + s`.
+  `m` when both terms are known to precision `m + s` and the denominator to a precision above `s`.
 -/
 
 public section
