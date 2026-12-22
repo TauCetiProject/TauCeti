@@ -110,8 +110,7 @@ theorem normSq_det_one_sub_I_smul_selfAdjointConj_diagonal {n : ℕ} (V : unitar
     normSq (1 - I • (selfAdjointConj V (selfAdjointDiagonal x) :
       Matrix (Fin n) (Fin n) ℂ)).det = ∏ j, (1 + x j ^ 2) := by
   have hdiag : 1 - I • diagonal (fun j ↦ (x j : ℂ)) = diagonal fun j ↦ 1 - I * x j := by
-    ext i j
-    by_cases h : i = j <;> simp [h]
+    simp only [← diagonal_one, ← diagonal_smul, diagonal_sub, Pi.smul_apply, smul_eq_mul]
   calc
     _ = normSq ((Unitary.toUnits V).val * (1 - I • diagonal fun j ↦ (x j : ℂ)) *
           (Unitary.toUnits V)⁻¹.val).det := by
