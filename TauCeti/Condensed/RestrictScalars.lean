@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Condensed.Discrete.Characterization
 public import Mathlib.Condensed.Module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ChangeOfRings
+public import TauCeti.CategoryTheory.Sites.Preadditive
 
 /-!
 # Restriction of scalars for condensed modules
@@ -125,7 +126,8 @@ lemma restrictScalarsCompForget_inv_app (f : S →+* R) (A : CondensedMod.{u} R)
     (restrictScalarsCompForget f).inv.app A = 𝟙 ((Condensed.forget R).obj A) :=
   (rfl)
 
-instance (f : S →+* R) : (restrictScalars.{u} f).Additive where
+instance (f : S →+* R) : (restrictScalars.{u} f).Additive :=
+  inferInstanceAs (sheafCompose _ (ModuleCat.restrictScalars.{u + 1} f)).Additive
 
 instance (f : S →+* R) : (restrictScalars.{u} f).Faithful :=
   inferInstanceAs (sheafCompose _ (ModuleCat.restrictScalars.{u + 1} f)).Faithful
@@ -140,12 +142,14 @@ instance preservesLimitsOfShape_restrictScalars {J : Type*} [Category* J] [Small
   exact inferInstanceAs
     (PreservesLimitsOfShape J (sheafCompose _ (ModuleCat.restrictScalars.{u + 1} f)))
 
-/-- Restriction of scalars of a discrete condensed module is discrete: discreteness only depends on
-the underlying condensed set, which restriction of scalars does not change. -/
+/-- Restriction of scalars of a discrete condensed module is discrete: restriction of scalars of
+modules is a left adjoint, so postcomposing a sheaf with it preserves constancy. -/
 instance isDiscrete_restrictScalars (f : S →+* R) (A : CondensedMod.{u} R) [A.IsDiscrete] :
-    ((restrictScalars f).obj A).IsDiscrete := by
-  rw [isDiscrete_iff_isDiscrete_forget]
-  have : ((Condensed.forget R).obj A).IsDiscrete := (isDiscrete_iff_isDiscrete_forget R A).1 ‹_›
-  exact Sheaf.isConstant_congr _ ((restrictScalarsCompForget f).app A).symm
+    ((restrictScalars f).obj A).IsDiscrete :=
+  -- Supplied explicitly: instance search cannot solve the universe constraint of Mathlib's
+  -- instance `max u₂ w = u + 1` on its own.
+  have : (ModuleCat.restrictScalars.{u + 1} f).IsLeftAdjoint :=
+    (ModuleCat.restrictCoextendScalarsAdj.{u + 1, u + 1, u + 1} f).isLeftAdjoint
+  inferInstanceAs (((sheafCompose _ (ModuleCat.restrictScalars.{u + 1} f)).obj A).IsConstant _)
 
 end CondensedMod

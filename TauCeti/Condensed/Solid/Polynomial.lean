@@ -17,10 +17,11 @@ import TauCeti.Condensed.Solid.Discrete
 
 Mathlib's predicate `CondensedMod.IsSolid R` asks that precomposition with the solidification
 maps `R[S] ⟶ R[S]^solid`, with `R[S]^solid = lim R[Sᵢ]` over the finite quotients `Sᵢ` of `S`,
-be bijective. As the docstring of `CondensedMod.IsSolid` explains, this is the right notion only
-for a finite type `ℤ`-algebra `R`. For a general ring `R`, Scholze (with Clausen) instead calls a
-condensed `R`-module solid when, for every element `r ∈ R`, it is solid as a module over the
-polynomial ring `ℤ[X]` through the ring homomorphism `ℤ[X] →+* R` sending `X` to `r`.
+be bijective. As the docstring of `CondensedMod.IsSolid` explains, this is the right notion for a
+finite type `ℤ`-algebra `R`, but not for a general ring. For a general ring `R`, Scholze (with
+Clausen) instead calls a condensed `R`-module solid when, for every element `r ∈ R`, it is solid as
+a module over the polynomial ring `ℤ[X]` through the ring homomorphism `ℤ[X] →+* R` sending `X`
+to `r`.
 
 This file defines that predicate, `CondensedMod.IsPolynomialSolid R`, testing every ring
 homomorphism `φ : ℤ[X] →+* R` (these are exactly the evaluations at elements of `R`), and proves
@@ -68,7 +69,7 @@ the action of every element `φ X` of `R`.
 
 This is the notion of a solid module over a general (discrete) ring of Scholze (with Clausen),
 *Lectures on condensed mathematics*, Lecture VII; `CondensedMod.IsSolid R` is the right notion
-only for a finite type `ℤ`-algebra `R`. -/
+for a finite type `ℤ`-algebra `R`, but not for a general ring `R`. -/
 class IsPolynomialSolid (A : CondensedMod.{u} R) : Prop where
   isSolid_restrictScalars (φ : (ULift.{u + 1} ℤ)[X] →+* R) :
     ((restrictScalars φ).obj A).IsSolid
@@ -109,10 +110,6 @@ theorem isPolynomialSolid_iff_forall_isSolid (A : CondensedMod.{u} R) :
   have : (ULift.up n : ULift.{u + 1} ℤ) = (n : ULift ℤ) := by ext; simp
   simp [this]
 
-instance : ObjectProperty.IsClosedUnderIsomorphisms (IsPolynomialSolid.{u} R) := by
-  rw [isPolynomialSolid_eq_iInf]
-  infer_instance
-
 /-- Restriction of scalars along a ring homomorphism `f : S →+* R` preserves polynomial solidity:
 the polynomial test of the restricted module along `φ` is the test of `A` along `f.comp φ`. -/
 instance isPolynomialSolid_restrictScalars {S : Type (u + 1)} [Ring S] (f : S →+* R)
@@ -139,10 +136,10 @@ instance (J : Type*) [Category* J] [Small.{u + 1} J] :
   rw [isPolynomialSolid_eq_iInf]
   infer_instance
 
-instance : ObjectProperty.IsClosedUnderKernels (IsPolynomialSolid.{u} R) where
-  kernels_le := by
-    rintro _ ⟨f, k, hk, hX, hY⟩
-    exact ObjectProperty.prop_of_isLimit _ hk (by rintro (_ | _) <;> assumption)
+/-- Polynomial solidity is closed under kernels, hence also under isomorphisms
+(`CategoryTheory.ObjectProperty.isClosedUnderIsomorphisms_of_isClosedUnderKernels`). -/
+instance : ObjectProperty.IsClosedUnderKernels (IsPolynomialSolid.{u} R) :=
+  ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape _
 
 /-- A limit of polynomially solid condensed modules, indexed by a small category, is
 polynomially solid. -/
