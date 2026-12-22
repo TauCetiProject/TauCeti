@@ -21,10 +21,10 @@ of cocharacter lattices of the central isogeny `SL₂ → PGL₂`.
 
 ## Main definitions
 
-* `TauCeti.CartanDatum.rankOneSimplyConnected`, `TauCeti.CartanDatum.rankOneAdjoint`: the data of
-  `SL₂` and `PGL₂`.
 * `TauCeti.CartanDatum.rankOneOfSimplyConnected`, `TauCeti.CartanDatum.rankOneToAdjoint`: the
-  morphisms from the first and to the second.
+  morphisms from the datum `TauCeti.CartanDatum.rankOneSimplyConnected` of `SL₂` and to the datum
+  `TauCeti.CartanDatum.rankOneAdjoint` of `PGL₂`.
+* `TauCeti.CartanDatum.rankOneIsogeny`: the morphism of the central isogeny `SL₂ → PGL₂`.
 
 ## References
 
@@ -37,16 +37,6 @@ public section
 namespace TauCeti.CartanDatum
 
 open Module
-
-/-- The Cartan datum of `SL₂`: the coweight lattice is `ℤ`, the coroot is `1` and the root is
-multiplication by `2`. -/
-abbrev rankOneSimplyConnected : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
-  rankOne (2 • LinearMap.id) 1 (by simp)
-
-/-- The Cartan datum of `PGL₂`: the coweight lattice is `ℤ`, the coroot is `2` and the root is the
-identity. -/
-abbrev rankOneAdjoint : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
-  rankOne LinearMap.id 2 (by simp)
 
 variable {Y : Type*} [AddCommGroup Y] [IsReflexive ℤ Y] (α : Dual ℤ Y) (h : Y) (hα : α h = 2)
 
@@ -73,10 +63,20 @@ theorem rankOneOfSimplyConnected_toLinearMap :
 @[simp]
 theorem rankOneToAdjoint_toLinearMap : (rankOneToAdjoint α h hα).toLinearMap = α := (rfl)
 
-/-- The composite of the two morphisms through any rank-one datum is multiplication by `2`. -/
-theorem rankOneToAdjoint_comp_rankOneOfSimplyConnected_toLinearMap :
-    ((rankOneToAdjoint α h hα).comp (rankOneOfSimplyConnected α h hα)).toLinearMap =
-      2 • LinearMap.id := by
+/-- The morphism of the central isogeny `SL₂ → PGL₂`, given on coweights by multiplication by
+`2`. -/
+def rankOneIsogeny : Hom rankOneSimplyConnected rankOneAdjoint :=
+  rankOneOfSimplyConnected LinearMap.id 2 (by simp)
+
+@[simp]
+theorem rankOneIsogeny_toLinearMap : rankOneIsogeny.toLinearMap = 2 • LinearMap.id := by
+  ext
+  simp [rankOneIsogeny]
+
+/-- The composite of the two morphisms through any rank-one datum is the morphism of the central
+isogeny `SL₂ → PGL₂`. -/
+theorem rankOneToAdjoint_comp_rankOneOfSimplyConnected :
+    (rankOneToAdjoint α h hα).comp (rankOneOfSimplyConnected α h hα) = rankOneIsogeny := by
   ext
   simp [hα]
 

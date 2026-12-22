@@ -20,8 +20,9 @@ lattice, paired with `Y` by evaluation:
   are independent because `A` is nonsingular; this covers every finite type, and the nonsingular
   indefinite types.
 * `TauCeti.CartanDatum.rankOne α h`: the rank-one datum with a single root `α ∈ Hom(Y, ℤ)` and
-  coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records the simply
-  connected and adjoint forms of `A₁`, and `GL₂` with its central direction.
+  coroot `h ∈ Y` with `α h = 2`, on an arbitrary reflexive lattice `Y`. It records `GL₂`
+  with its central direction, and the simply connected and adjoint forms of `A₁`, which are
+  `TauCeti.CartanDatum.rankOneSimplyConnected` and `TauCeti.CartanDatum.rankOneAdjoint`.
 
 The last section checks the conventions on small examples: the full lattice keeps central and
 isogeny directions, the coreflection is `y ↦ y − ⟨α, y⟩ h` and not `y ↦ y + ⟨α, y⟩ h`, the
@@ -126,6 +127,16 @@ def rankOne (α : Dual ℤ Y) (h : Y) (hα : α h = 2) : CartanDatum Unit (Dual 
   symmetrizer _ := 1
   symmetrizer_pos _ := one_pos
   symmetrizer_mul_pairing _ _ := rfl
+
+/-- The Cartan datum of `SL₂`: the coweight lattice is `ℤ`, the coroot is `1` and the root is
+multiplication by `2`. -/
+abbrev rankOneSimplyConnected : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
+  rankOne (2 • LinearMap.id) 1 (by simp)
+
+/-- The Cartan datum of `PGL₂`: the coweight lattice is `ℤ`, the coroot is `2` and the root is the
+identity. -/
+abbrev rankOneAdjoint : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
+  rankOne LinearMap.id 2 (by simp)
 
 variable (α : Dual ℤ Y) (h : Y) (hα : α h = 2)
 

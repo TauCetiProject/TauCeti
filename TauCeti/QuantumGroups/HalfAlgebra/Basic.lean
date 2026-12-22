@@ -88,6 +88,33 @@ theorem halfMk_ι (i : I) : halfMk χ hχ (ι R i) = halfGenerator χ hχ i := b
 theorem halfMk_surjective : Function.Surjective (halfMk χ hχ) :=
   Ideal.Quotient.mkₐ_surjective R (halfIdeal χ hχ)
 
+/-- The half algebras of two equal braidings are isomorphic, by the identity on representatives. -/
+def halfCongr {χ χ' : I → I → R} (h : χ = χ') (hχ : ∀ i j, χ i j = χ j i)
+    (hχ' : ∀ i j, χ' i j = χ' j i) : Half χ hχ ≃ₐ[R] Half χ' hχ' :=
+  Ideal.quotientEquivAlgOfEq R (by ext; simp [h])
+
+/-- The isomorphism for equal braidings commutes with the free-algebra quotient maps. -/
+@[simp]
+theorem halfCongr_halfMk {χ χ' : I → I → R} (h : χ = χ') (hχ : ∀ i j, χ i j = χ j i)
+    (hχ' : ∀ i j, χ' i j = χ' j i) (x : FreeAlgebra R I) :
+    halfCongr h hχ hχ' (halfMk χ hχ x) = halfMk χ' hχ' x := by
+  simp only [halfCongr, halfMk_def, Ideal.Quotient.mkₐ_eq_mk, Ideal.quotientEquivAlgOfEq_mk]
+
+/-- The isomorphism for equal braidings identifies the simple generators. -/
+@[simp]
+theorem halfCongr_halfGenerator {χ χ' : I → I → R} (h : χ = χ') (hχ : ∀ i j, χ i j = χ j i)
+    (hχ' : ∀ i j, χ' i j = χ' j i) (i : I) :
+    halfCongr h hχ hχ' (halfGenerator χ hχ i) = halfGenerator χ' hχ' i := by
+  rw [← halfMk_ι, halfCongr_halfMk, halfMk_ι]
+
+/-- The inverse of the isomorphism for equal braidings is the one for the reversed equality. -/
+@[simp]
+theorem halfCongr_symm {χ χ' : I → I → R} (h : χ = χ') (hχ : ∀ i j, χ i j = χ j i)
+    (hχ' : ∀ i j, χ' i j = χ' j i) : (halfCongr h hχ hχ').symm = halfCongr h.symm hχ' hχ := by
+  ext x
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ' hχ' x
+  rw [AlgEquiv.symm_apply_eq, halfCongr_halfMk, halfCongr_halfMk]
+
 /-- The simple generators generate the half algebra. -/
 theorem adjoin_range_halfGenerator : Algebra.adjoin R (Set.range (halfGenerator χ hχ)) = ⊤ := by
   have hlift : FreeAlgebra.lift R (halfGenerator χ hχ) = halfMk χ hχ :=
