@@ -243,48 +243,6 @@ variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [Norm
   [ChartedSpace EX X] [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   [ChartedSpace EB B] [T2Space B] [CompactSpace B] [ConnectedSpace B] {n p m : ℕ}
 
-/-- The local class at `x` of the integral fundamental class of a homological orientation is the
-local orientation at `x`, read with chain coefficients `ℤ`. -/
-private lemma singularHomologyπ_intFundamentalClass {M G : Type} [TopologicalSpace M] [T2Space M]
-    [CompactSpace M]
-    [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G] [ChartedSpace G M] {k : ℕ}
-    (o : HomologicalOrientation M G k) (hk : finrank ℝ G = k) (x : M) :
-    (TopPair.ofSubset (X := TopCat.of M) {x}ᶜ).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) k
-        (o.intFundamentalClass hk) =
-      (TopPair.ofSubset (X := TopCat.of M) {x}ᶜ).singularHomologyCoefficientMap uliftIntIso.hom k
-        (o x).val := by
-  refine (singularHomologyToLocalHomology_eq_singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) x
-    (o.intFundamentalClass hk)).symm.trans ?_
-  rw [HomologicalOrientation.intFundamentalClass_def]
-  -- `erw`: the change of coefficients is stated with `singularHomologyFunctor`, and the class it
-  -- is applied to with `SSet.homology`, which agree only after unfolding.
-  erw [singularHomologyToLocalHomology_singularHomologyFunctor_map]
-  rw [HomologicalOrientation.singularHomologyToLocalHomology_fundamentalClass]
-
-/-- Reading a relative class with coefficients `ULift ℤ` in `ℤ` and back gives the class itself. -/
-private lemma singularHomologyCoefficientMap_uliftIntIso_inv_hom (P : TopPair.{0}) (k : ℕ)
-    (z : (P.singularHomology (ModuleCat.of ℤ (ULift.{0} ℤ)) k : ModuleCat.{0} ℤ)) :
-    P.singularHomologyCoefficientMap uliftIntIso.inv k
-        (P.singularHomologyCoefficientMap uliftIntIso.hom k z) = z := by
-  rw [← ConcreteCategory.comp_apply, ← TopPair.singularHomologyCoefficientMap_comp,
-    Iso.hom_inv_id, TopPair.singularHomologyCoefficientMap_id]
-  rfl
-
-/-- The Kronecker map of relative singular cohomology does not depend on how the `ℤ`-linear
-structure of `ModuleCat ℤ` is presented. -/
-private lemma singularKronecker_eqToHom_pair (L₁ L₂ : Linear ℤ (ModuleCat.{0} ℤ)) (h : L₁ = L₂)
-    (P : TopPair.{0}) (k : ℕ)
-    (a : @TopPair.singularCohomology _ _ _ _ P (𝟙_ (ModuleCat.{0} ℤ)) ℤ _ L₁
-      (𝟙_ (ModuleCat.{0} ℤ)) k) :
-    @TopPair.singularKronecker _ _ _ _ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) P ℤ _ L₂ k
-        (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
-          @TopPair.singularCohomology _ _ _ _ P (𝟙_ (ModuleCat.{0} ℤ)) ℤ _ L
-            (𝟙_ (ModuleCat.{0} ℤ)) k) h) a) =
-      @TopPair.singularKronecker _ _ _ _ (𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ)) P ℤ _ L₁ k
-        a := by
-  subst h
-  simp
-
 /-- The Kronecker pairing of a relative cup product of pulled-back integral classes does not depend
 on how the `ℤ`-linear structure of `ModuleCat ℤ` is presented. -/
 private lemma singularKronecker_singularRelativeCupPullback_eqToHom
@@ -363,22 +321,22 @@ theorem tubeShriek_uliftIntCoeffMap_intFundamentalClass_eq_of_singularKronecker
     ((TopPair.ofSubset (X := TopCat.of (TotalSpace F E)) {zeroSection F E b}ᶜ
       ).singularHomologyCoefficientMap uliftIntIso.hom m ζ) ?_ ?_
   · -- `hℓ`: read the integral pairing in `ULift ℤ`.
-    erw [singularKronecker_eqToHom_pair _ _ hL]
-    rw [TopPair.singularKronecker_uliftIntCoeffMap_apply, singularHomologyπ_intFundamentalClass,
-      singularHomologyCoefficientMap_uliftIntIso_inv_hom, hℓ]
+    rw [TopPair.singularKronecker_eqToHom _ _ _ _ hL,
+      TopPair.singularKronecker_uliftIntCoeffMap_apply,
+      HomologicalOrientation.singularHomologyπ_intFundamentalClass,
+      TopPair.singularHomologyCoefficientMap_hom_inv_id_apply, hℓ]
   · -- `hζ`: the tube carries the local class of `ζ` to the local orientation of `X`.
-    rw [singularHomologyπ_intFundamentalClass, ← hζ]
+    rw [HomologicalOrientation.singularHomologyπ_intFundamentalClass, ← hζ]
     -- `erw`: the maps of local homology are stated for the coefficients of `localHomology`, which
     -- the goal reaches through `TopPair.singularHomology`; they agree after unfolding.
     erw [localHomologyMap_def, localHomologyMap_def]
     exact (ConcreteCategory.congr_hom
       (TopPair.singularHomologyMap_singularHomologyCoefficientMap uliftIntIso.hom _ m) ζ).symm
   · -- `hκ`: read the integral relative cup product in `ULift ℤ`.
-    erw [singularKronecker_singularRelativeCupPullback_eqToHom (L := ModuleCat.instLinear)
-      (mL := inferInstance) (hL := hL)]
-    rw [← TopCat.uliftIntCoeffMap_singularRelativeCupPullback,
+    rw [singularKronecker_singularRelativeCupPullback_eqToHom (L := ModuleCat.instLinear)
+      (mL := inferInstance) (hL := hL), ← TopCat.uliftIntCoeffMap_singularRelativeCupPullback,
       TopPair.singularKronecker_uliftIntCoeffMap_apply,
-      singularHomologyCoefficientMap_uliftIntIso_inv_hom, hκ]
+      TopPair.singularHomologyCoefficientMap_hom_inv_id_apply, hκ]
 
 end ULiftSign
 

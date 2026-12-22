@@ -98,6 +98,10 @@ lemma relativeAlexanderWhitneyDiagonal_coefficient_naturality (U V : Set X) (u :
   simp only [SSetPair.chainComplexShortComplexCoefficientMap_τ₂,
     SSetPair.chainComplexShortComplexCoefficientMap_τ₃] at hπU hπV
   rw [← Category.assoc, ← hπ, Category.assoc, chainComplexπ_relativeAlexanderWhitneyDiagonal]
+  -- `erw`: the source of `(TopPair.ofSubset U).singularChainComplexπ R` is the chain complex of
+  -- `(TopPair.toSSetPair.obj (TopPair.ofSubset U)).right`, which is that of `toSSet.obj X` only
+  -- after unfolding `TopPair.ofSubset`, so the goal is not type-correct at the transparency that
+  -- `rw` uses.
   erw [← Category.assoc, alexanderWhitneyDiagonal_coefficient_naturality X u u' a b c hu]
   rw [Category.assoc]
   congr 1
@@ -247,36 +251,6 @@ open TauCeti
 
 attribute [local instance] MonoidalPreadditive.monoidalLinearInt
 
-/-- The diagonal `n ↦ 1 ⊗ n` of `ULift ℤ`, read on `ℤ` through `ℤ ≅ ULift ℤ`, is the inverse of the
-left unitor of `ℤ`. -/
-private lemma uliftIntIso_inv_comp_uliftTensorSelfIso_inv :
-    uliftIntIso.inv ≫ (ModuleCat.uliftTensorSelfIso ℤ).inv =
-      (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv ≫ (uliftIntIso.inv ⊗ₘ uliftIntIso.inv) := by
-  ext1
-  refine LinearMap.ext_ring ?_
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
-    ModuleCat.MonoidalCategory.leftUnitor_inv_apply (M := 𝟙_ (ModuleCat.{0} ℤ)),
-    ModuleCat.MonoidalCategory.tensorHom_tmul]
-  -- `erw`: the lemma is stated for `ModuleCat.Hom.hom`, the goal applies `uliftIntIso.inv` through
-  -- `ConcreteCategory.hom`; the two agree by definition.
-  erw [ModuleCat.uliftTensorSelfIso_inv_apply]
-  exact congrArg (· ⊗ₜ _) (uliftIntIso_inv_apply 1).symm
-
-/-- The multiplication of `ULift ℤ`, read in `ℤ` through `ULift ℤ ≅ ℤ`, is the right unitor of
-`ℤ`. -/
-private lemma tensorHom_uliftIntIso_hom_comp_rightUnitor_hom :
-    (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (ρ_ (𝟙_ (ModuleCat.{0} ℤ))).hom =
-      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
-  refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ ?_
-  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [ModuleCat.MonoidalCategory.tensorHom_tmul, ModuleCat.uliftTensorSelfIso_hom_tmul,
-    ModuleCat.MonoidalCategory.rightUnitor_hom_apply (M := 𝟙_ (ModuleCat.{0} ℤ))]
-  -- `erw`: two of the three applications of `uliftIntIso.hom` go through `ConcreteCategory.hom`,
-  -- which the lemma, stated for `ModuleCat.Hom.hom`, matches only up to unfolding.
-  rw [uliftIntIso_hom_apply]
-  erw [uliftIntIso_hom_apply, uliftIntIso_hom_apply]
-  exact (smul_eq_mul b.down a.down).trans (mul_comm b.down a.down)
-
 variable {Y₁ Y₂ X : TopCat.{0}}
 
 /-- **The relative cup product of pulled-back classes under the change to integral
@@ -297,11 +271,16 @@ theorem uliftIntCoeffMap_singularRelativeCupPullback (f₁ : X ⟶ Y₁) (f₂ :
       singularRelativeCupPullback ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv (ρ_ (𝟙_ (ModuleCat.{0} ℤ))).hom
         f₁ f₂ hA₁ hA₂ hZ p q n h ((TopPair.ofSubset A₁).uliftIntCoeffMap p x)
         ((TopPair.ofSubset A₂).uliftIntCoeffMap q y) := by
+  -- The multiplication of `ULift ℤ` is carried to the left unitor of `ℤ`, which is its right
+  -- unitor since `ℤ` is the tensor unit.
+  have hμ : (uliftIntIso.hom ⊗ₘ uliftIntIso.hom) ≫ (ρ_ (𝟙_ (ModuleCat.{0} ℤ))).hom =
+      (ModuleCat.uliftTensorSelfIso ℤ).hom ≫ uliftIntIso.hom := by
+    rw [← unitors_equal]
+    exact tensorHom_uliftIntIso_hom_comp_leftUnitor_hom
   simp only [TopPair.uliftIntCoeffMap_def, ConcreteCategory.comp_apply]
   rw [← singularRelativeCupPullback_coefficient_naturality ℤ _ _ _ _ _
       uliftIntIso_inv_comp_uliftTensorSelfIso_inv,
-    ← singularRelativeCupPullback_value_naturality ℤ _ _ _ _ _ _
-      tensorHom_uliftIntIso_hom_comp_rightUnitor_hom]
+    ← singularRelativeCupPullback_value_naturality ℤ _ _ _ _ _ _ hμ]
   -- The two sides differ only in writing the chain coefficients `ℤ` as `𝟙_ (ModuleCat ℤ)` or as
   -- `ModuleCat.of ℤ ℤ`, which are equal by definition.
   rfl
