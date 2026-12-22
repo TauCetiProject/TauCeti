@@ -290,27 +290,15 @@ theorem coe_curvature_graphDistribution {A : E × F → E →L[𝕜] F} (hA : Co
   have hAd : Differentiable 𝕜 A := hA.differentiable (zero_lt_one.trans_le hn).ne'
   -- The horizontal vector fields `q ↦ (u, A q u)`, whose base component is constant.
   let V (u : E) : Π q : E × F, TangentSpace 𝓘(𝕜, E × F) q := fun q ↦ (u, A q u)
-  have hVd (u : E) (q : E × F) :
-      HasFDerivAt (V u) ((0 : E × F →L[𝕜] E).prod ((fderiv 𝕜 A q).flip u)) q :=
-    (hasFDerivAt_const u q).prodMk
-      (by simpa using (hAd q).hasFDerivAt.clm_apply (hasFDerivAt_const u q))
+  have hVd (u : E) : Differentiable 𝕜 fun q : E × F ↦ ((u, A q u) : E × F) :=
+    (differentiable_const u).prodMk (hAd.clm_apply (differentiable_const u))
   have hVD (u : E) : ∀ᶠ q in 𝓝 p, V u q ∈ graphDistribution A q :=
     Eventually.of_forall fun q ↦ mem_graphDistribution.2 rfl
   have hfst : mfderiv 𝓘(𝕜, E × F) 𝓘(𝕜, E) Prod.fst p = ContinuousLinearMap.fst 𝕜 E F :=
     (ContinuousLinearMap.fst 𝕜 E F).mfderiv_eq
   have hK := (isEhresmannConnection_graphDistribution hA).coe_curvature_mfderiv_apply hn
-    (mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (hVd v p).differentiableAt)
-    (mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (hVd w p).differentiableAt)
-    (hVD v) (hVD w)
-  -- The bracket of the two fields is vertical, so it is its own vertical part.
-  have hbracket : mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p =
-      ((0, fderiv 𝕜 A p (v, A p v) w - fderiv 𝕜 A p (w, A p w) v) : E × F) := by
-    rw [congrFun mlieBracket_eq_lieBracket p, lieBracket, (hVd w p).fderiv, (hVd v p).fderiv]
-    simp only [ContinuousLinearMap.prod_apply, zero_apply, ContinuousLinearMap.flip_apply,
-      Prod.mk_sub_mk, sub_self]
-    -- The two sides are the same pair, the left one read in `TangentSpace 𝓘(𝕜, E × F) p`, which
-    -- is `E × F` by definition.
-    rfl
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (hVd v p))
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt.2 (hVd w p)) (hVD v) (hVD w)
   have hfv (u : E) : mfderiv 𝓘(𝕜, E × F) 𝓘(𝕜, E) Prod.fst p (V u p) = u := by
     rw [hfst]
     -- `rfl` rather than `simp`: the goal applies `ContinuousLinearMap.fst 𝕜 E F` to a vector of
@@ -318,14 +306,22 @@ theorem coe_curvature_graphDistribution {A : E × F → E →L[𝕜] F} (hA : Co
     -- not rewrite. The goal is the first projection of the pair `(u, A p u)`.
     rfl
   rw [hfv v, hfv w] at hK
-  have hmem : mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p ∈
-      (mfderiv 𝓘(𝕜, E × F) 𝓘(𝕜, E) Prod.fst p).ker := by
-    rw [hbracket, hfst]
-    -- As in `hfv`, the first projection of `(0, _)`, read in `TangentSpace 𝓘(𝕜, E × F) p`, is
-    -- `0` by unfolding.
-    exact LinearMap.mem_ker.2 rfl
-  rw [hK]
-  exact (Submodule.projection_apply_of_mem_left _ hmem).trans hbracket
+  -- The vertical part of the bracket `z` is `z - (z.1, A p z.1)`.
+  refine hK.trans (((isEhresmannConnection_graphDistribution hA).projection_ker_apply p _).trans ?_)
+  refine (congrArg (_ - ·) (horizontalLift_graphDistribution hA p _)).trans ?_
+  rw [hfst]
+  have hz : mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p = lieBracket 𝕜 (V v) (V w) p :=
+    congrFun mlieBracket_eq_lieBracket p
+  -- The second component of the bracket of the graph fields is computed in `Graph.lean`.
+  have hsnd := snd_lieBracket_eq_of_eventually_mem_graphDistribution (hAd p) (hVd v p) (hVd w p)
+    (hVD v) (hVD w)
+  -- Componentwise in `E × F`, which is `TangentSpace 𝓘(𝕜, E × F) p` by definition: the first
+  -- component is `z.1 - z.1`, and the second is `z.2 - A p z.1`.
+  refine Prod.ext (sub_self _) ?_
+  change (mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p).2 -
+    A p (mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p).1 = _
+  rw [hz]
+  exact sub_eq_of_eq_add' hsnd
 
 /-- **The product connection is flat.** -/
 @[simp]
