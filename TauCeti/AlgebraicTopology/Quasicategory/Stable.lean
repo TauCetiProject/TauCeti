@@ -85,6 +85,11 @@ noncomputable def cospan (σ : Δ[1] ⊗ Δ[1] ⟶ X) : (Λ[2, 2] : SSet.{u}) �
 lemma cospan_def (σ : Δ[1] ⊗ Δ[1] ⟶ X) : cospan σ = join.inr _ _ ≫ coneIso.hom ≫ σ := by
   rw [cospan]
 
+/-- The cospan of a monomorphic square is a monomorphism. -/
+instance mono_cospan (σ : Δ[1] ⊗ Δ[1] ⟶ X) [Mono σ] : Mono (cospan σ) := by
+  rw [cospan_def]
+  infer_instance
+
 /-- The edge of the cospan of `σ` from `1` to `2` is the edge of `σ` from `(0, 1)` to `(1, 1)`. -/
 @[reassoc (attr := simp)]
 lemma ι_zero_comp_cospan (σ : Δ[1] ⊗ Δ[1] ⟶ X) :
@@ -117,6 +122,11 @@ noncomputable def span (σ : Δ[1] ⊗ Δ[1] ⟶ X) : (Λ[2, 0] : SSet.{u}) ⟶ 
 /-- The span of a square is its restriction to the base of the cocone `Λ[2, 0] ⋆ Δ[0]`. -/
 lemma span_def (σ : Δ[1] ⊗ Δ[1] ⟶ X) : span σ = join.inl _ _ ≫ coconeIso.hom ≫ σ := by
   rw [span]
+
+/-- The span of a monomorphic square is a monomorphism. -/
+instance mono_span (σ : Δ[1] ⊗ Δ[1] ⟶ X) [Mono σ] : Mono (span σ) := by
+  rw [span_def]
+  infer_instance
 
 /-- The edge of the span of `σ` from `0` to `1` is the edge of `σ` from `(0, 0)` to `(1, 0)`. -/
 @[reassoc (attr := simp)]
@@ -383,8 +393,7 @@ lemma isPushoutSquare_iff_isPullbackSquare_op (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
       (slice.map (opFunctor.map i) (𝟙 _) (by simp [i, span_def, ← Functor.map_comp]) :
         slice (opFunctor.map σ) ⟶ slice (opFunctor.map (span σ))) ≫ b := by
     dsimp [a, b]
-    rw [slice.map_comp, slice.map_comp]
-    congr 1
+    simp only [slice.map_comp, hcomm]
   rw [← cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp (coslice.opSliceIso σ).inv,
     coslice.opSliceIso_inv_comp_map _ _ _ rfl (CategoryTheory.Functor.map_id _ _),
     cancel_right_of_respectsIso (monomorphisms SSet.{u}).rlp, rlp_monomorphisms_opFunctor_map_iff]
@@ -395,25 +404,13 @@ lemma isPushoutSquare_iff_isPullbackSquare_op (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
 lemma isPullbackSquare_comp_iff {D : SSet.{u}} (σ : Δ[1] ⊗ Δ[1] ⟶ C)
     (f : C ⟶ D) [IsIso f] :
     IsPullbackSquare (σ ≫ f) ↔ IsPullbackSquare σ := by
-  have h : 𝟙 _ ≫ cospan σ ≫ f = cospan (σ ≫ f) := by simp [cospan_def]
-  have hc : (slice.map (𝟙 _) f h).app _ (cone σ) = cone (σ ≫ f) := by
-    apply slice.objEquiv.injective
-    apply Subtype.ext
-    rw [slice.objEquiv_map_app_coe, objEquiv_cone, objEquiv_cone, join.map_id,
-      Category.id_comp, Category.assoc]
-  rw [isPullbackSquare_iff, isPullbackSquare_iff, ← hc, slice.isLimit_map_iff_of_isIso]
+  rw [isPullbackSquare_comp_iff_isLimit, slice.isLimit_map_iff_of_isIso, isPullbackSquare_iff]
 
 /-- An isomorphism of simplicial sets preserves and reflects pushout squares. -/
 lemma isPushoutSquare_comp_iff {D : SSet.{u}} (σ : Δ[1] ⊗ Δ[1] ⟶ C)
     (f : C ⟶ D) [IsIso f] :
     IsPushoutSquare (σ ≫ f) ↔ IsPushoutSquare σ := by
-  have h : 𝟙 _ ≫ span σ ≫ f = span (σ ≫ f) := by simp [span_def]
-  have hc : (coslice.map (𝟙 _) f h).app _ (cocone σ) = cocone (σ ≫ f) := by
-    apply coslice.objEquiv.injective
-    apply Subtype.ext
-    rw [coslice.objEquiv_map_app_coe, objEquiv_cocone, objEquiv_cocone, join.map_id,
-      Category.id_comp, Category.assoc]
-  rw [isPushoutSquare_iff, isPushoutSquare_iff, ← hc, coslice.isColimit_map_iff_of_isIso]
+  rw [isPushoutSquare_comp_iff_isColimit, coslice.isColimit_map_iff_of_isIso, isPushoutSquare_iff]
 
 /-- A pullback square becomes a pushout square in the opposite simplicial set. -/
 lemma isPullbackSquare_iff_isPushoutSquare_op (σ : Δ[1] ⊗ Δ[1] ⟶ C) :
