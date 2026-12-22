@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.CrossedProduct.Cohomology
 public import TauCeti.FieldTheory.GaloisCohomology.Cyclic
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Log
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CarryCocycle
 
 /-!
@@ -31,6 +32,11 @@ sending `g` to `1 / orderOf g`, so its cocycle identity is that of the carry
 extension, its class in `H²(Gal(L/K), Lˣ)` is the class `TauCeti.cyclicClass` of `b` at `g`
 (`TauCeti.TwoCocycle.cohomologyClass_cyclic`).
 
+Conversely, let `L/K` be a finite Galois extension of fields, in any universes. In the crossed
+product of any cocycle, `u_g ^ orderOf g` commutes with `u_g` and lies in `L`, so it is some
+`b ∈ Kˣ`, and the cocycle is cohomologous to the cyclic cocycle of `b`
+(`TauCeti.TwoCocycle.exists_cohomologous_cyclic`).
+
 ## Main definitions
 
 * `TauCeti.TwoCocycle.cyclic hg`: the cyclic cocycle of `b ∈ Kˣ` at a generator `g` of
@@ -45,6 +51,10 @@ extension, its class in `H²(Gal(L/K), Lˣ)` is the class `TauCeti.cyclicClass` 
   `TauCeti.CrossedProduct.basis_pow_eq_algebraMap`: for a cocycle with the carry values of `b` at
   `g` below `d`, `u_1 = 1` when `0 < d`, `u_g ^ k = u_{gᵏ}` for `k < d`, and `u_g ^ d = b` when
   `1 < d` and `g ^ d = 1`.
+* `TauCeti.TwoCocycle.cohomologous_cyclic_of_basis_pow_eq`: a cocycle with
+  `u_g ^ orderOf g = b` is cohomologous to the cyclic cocycle of `b`.
+* `TauCeti.TwoCocycle.exists_cohomologous_cyclic`: every cocycle of a finite cyclic Galois
+  extension is cohomologous to a cyclic cocycle.
 
 ## References
 
@@ -140,9 +150,94 @@ theorem basis_pow_eq_algebraMap (hd : 1 < d) (hgd : g ^ d = 1) :
     basis_one_eq_one_of_carry hc (by omega), mul_one]
   simp
 
+omit hc in
+/-- In every crossed product, the power `u_g ^ i` is a unit of `L` times `u_{g ^ i}`. -/
+theorem exists_basis_pow_eq_smul_basis (c : TwoCocycle K L) (g : L ≃ₐ[K] L) (i : ℕ) :
+    ∃ x : Lˣ, basis c g ^ i = (x : L) • basis c (g ^ i) := by
+  induction i with
+  | zero => exact ⟨(c.toFun 1 1)⁻¹, by rw [pow_zero, pow_zero, one_def]⟩
+  | succ i ih =>
+    obtain ⟨x, hx⟩ := ih
+    exact ⟨x * c.toFun (g ^ i) g, by
+      rw [pow_succ, hx, smul_mul_assoc, basis_mul_basis, ← smul_def, smul_smul, ← pow_succ,
+        Units.val_mul]⟩
+
 end CrossedProduct
 
+/-- **A cocycle is determined up to coboundary by `u_g ^ orderOf g`**: if `g` generates the finite
+group `Aut_K(L)` and `u_g ^ orderOf g = b` in the crossed product of `z`, with `b ∈ Kˣ`, then `z` is
+cohomologous to the cyclic cocycle of `b`. -/
+theorem TwoCocycle.cohomologous_cyclic_of_basis_pow_eq [Finite (L ≃ₐ[K] L)] {g : L ≃ₐ[K] L}
+    (hg : ∀ σ, σ ∈ Subgroup.zpowers g) {z : TwoCocycle K L} {b : Kˣ}
+    (hb : CrossedProduct.basis z g ^ orderOf g = algebraMap K (CrossedProduct z) b) :
+    z.Cohomologous (cyclic hg b) := by
+  choose x hx using CrossedProduct.exists_basis_pow_eq_smul_basis z g
+  have hcyclic (σ τ : L ≃ₐ[K] L) : (cyclic hg b).toFun σ τ =
+      if orderOf g ≤ cyclicLog g hg σ + cyclicLog g hg τ then
+        Units.map (algebraMap K L : K →* L) b else 1 := by
+    simpa only [pow_cyclicLog] using
+      cyclic_toFun_pow hg b (cyclicLog_lt g hg σ) (cyclicLog_lt g hg τ)
+  -- the exponents of `σ` and `τ` add up to that of `σ * τ`, up to one factor `u_g ^ orderOf g = b`
+  have hadd (σ τ : L ≃ₐ[K] L) :
+      CrossedProduct.basis z g ^ (cyclicLog g hg σ + cyclicLog g hg τ) =
+        ((cyclic hg b).toFun σ τ : L) • CrossedProduct.basis z g ^ cyclicLog g hg (σ * τ) := by
+    have hσ := cyclicLog_lt g hg σ
+    have hτ := cyclicLog_lt g hg τ
+    rw [cyclicLog_mul, hcyclic, CrossedProduct.smul_def]
+    split_ifs with h
+    · have hb' : CrossedProduct.inc z (Units.map (algebraMap K L : K →* L) b : Lˣ) =
+          CrossedProduct.basis z g ^ orderOf g := by simp [hb]
+      rw [Nat.mod_eq_sub_mod h, Nat.mod_eq_of_lt (by omega), hb', ← pow_add,
+        Nat.add_sub_cancel' h]
+    · rw [Nat.mod_eq_of_lt (by omega), Units.val_one, map_one, one_mul]
+  refine cohomologous_iff.2 ⟨fun σ ↦ x (cyclicLog g hg σ), fun σ τ ↦ ?_⟩
+  -- compare the coefficients of `u_{σ τ}` in `hadd`
+  have h := hadd σ τ
+  rw [pow_add] at h
+  simp only [hx, pow_cyclicLog, CrossedProduct.smul_basis_mul_smul_basis, smul_smul] at h
+  replace h := congrArg (fun a ↦ (CrossedProduct.basis z).repr a (σ * τ)) h
+  simp only [map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same,
+    smul_eq_mul, mul_one] at h
+  rw [← Units.mul_inv_cancel_right ((cyclic hg b).toFun σ τ : L) (x (cyclicLog g hg (σ * τ))), ← h]
+  ring
+
 end Cocycle
+
+section Galois
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+  {g : L ≃ₐ[K] L} (hg : ∀ σ, σ ∈ Subgroup.zpowers g)
+include hg
+
+/-- In the crossed product of any cocycle of a finite cyclic Galois extension with generator `g`,
+the power `u_g ^ orderOf g` is an element of `Kˣ`: it lies in `L` and commutes with `u_g`. -/
+theorem CrossedProduct.exists_basis_pow_orderOf_eq_algebraMap (z : TwoCocycle K L) :
+    ∃ b : Kˣ, basis z g ^ orderOf g = algebraMap K (CrossedProduct z) b := by
+  obtain ⟨x, hx⟩ := exists_basis_pow_eq_smul_basis z g (orderOf g)
+  rw [pow_orderOf_eq_one, basis_one, smul_def, ← map_mul, ← Units.val_mul] at hx
+  generalize x * z.toFun 1 1 = y at hx
+  have hy : g y = y := by
+    refine (inc z).toRingHom.injective ((isUnit_basis z g).mul_right_cancel ?_)
+    calc inc z (g y) * basis z g = basis z g * inc z y := (basis_mul_inc g _).symm
+      _ = inc z y * basis z g := by rw [← hx, ← pow_succ', pow_succ]
+  -- `y` is fixed by the generator `g`, hence by the Galois group
+  obtain ⟨b, hb⟩ := (IsGalois.mem_range_algebraMap_iff_fixed (F := K) (y : L)).2 fun σ ↦
+    MulAction.mem_stabilizer_iff.1 <| Subgroup.zpowers_le.2
+      (MulAction.mem_stabilizer_iff.2 ((AlgEquiv.smul_def g (y : L)).trans hy)) (hg σ)
+  have hb0 : b ≠ 0 := by
+    rintro rfl
+    exact y.ne_zero (by rw [← hb, map_zero])
+  exact ⟨Units.mk0 b hb0, by rw [hx, ← hb, AlgHom.commutes, Units.val_mk0]⟩
+
+/-- **Every `2`-cocycle of a finite cyclic Galois extension is cohomologous to a cyclic cocycle.**
+For `K L : Type` this is the surjectivity `TauCeti.cyclicClass_surjective` of the cyclic class; here
+`K` and `L` are in any universes. -/
+theorem TwoCocycle.exists_cohomologous_cyclic (z : TwoCocycle K L) :
+    ∃ b : Kˣ, z.Cohomologous (cyclic hg b) :=
+  (CrossedProduct.exists_basis_pow_orderOf_eq_algebraMap hg z).imp fun _ hb ↦
+    cohomologous_cyclic_of_basis_pow_eq hg hb
+
+end Galois
 
 section Cohomology
 
