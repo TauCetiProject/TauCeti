@@ -90,7 +90,7 @@ example {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSp
     (F : C(X, ℝ)) {x y : X} {ε K : ℝ} (hxy : ε ≤ dist y x) :
     ¬ HasLowerGibbsProperty (Flow.id ℝ X) F ⟨Measure.dirac y, inferInstance⟩ ε K := by
   intro h
-  have hpos := h.measureReal_metricBall_pos x
+  have hpos := h.measureReal_ball_pos x
   have : y ∉ Metric.ball x ε := by simpa using hxy
   simp [measureReal_def, Measure.dirac_apply' y Metric.isOpen_ball.measurableSet, this] at hpos
 

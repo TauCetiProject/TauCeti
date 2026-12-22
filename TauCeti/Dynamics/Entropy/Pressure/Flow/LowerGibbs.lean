@@ -86,7 +86,7 @@ namespace HasLowerGibbsProperty
 variable {ϕ : Flow ℝ X} {F G : C(X, ℝ)} {μ : ProbabilityMeasure X} {ε ε' K K' : ℝ}
 
 /-- The constant of the lower Gibbs property is positive. -/
-theorem pos (h : HasLowerGibbsProperty ϕ F μ ε K) : 0 < K :=
+theorem const_pos (h : HasLowerGibbsProperty ϕ F μ ε K) : 0 < K :=
   one_pos.trans_le h.one_le
 
 /-- The lower Gibbs property persists when the constant grows. -/
@@ -95,7 +95,7 @@ theorem mono_const (h : HasLowerGibbsProperty ϕ F μ ε K) (hK : K ≤ K') :
   mem_flowInvariantProbabilities := h.mem_flowInvariantProbabilities
   pressure_ne_top := h.pressure_ne_top
   one_le := h.one_le.trans hK
-  inv_le x t ht := (inv_anti₀ h.pos hK).trans (h.inv_le x t ht)
+  inv_le x t ht := (inv_anti₀ h.const_pos hK).trans (h.inv_le x t ht)
 
 /-- The lower Gibbs property passes to larger scales with the same constant. -/
 theorem mono_scale (h : HasLowerGibbsProperty ϕ F μ ε K) (hε : ε ≤ ε') :
@@ -115,21 +115,22 @@ theorem exists_of_forall_exists_lt
   exact ⟨K, mono_scale hK hε'.le⟩
 
 /-- Every Bowen ball at the scale of the lower Gibbs property has positive mass. -/
-theorem measureReal_ball_pos (h : HasLowerGibbsProperty ϕ F μ ε K) (x : X) {t : ℝ}
-    (ht : 0 ≤ t) :
+theorem measureReal_ball_flowBowenEntourage_pos (h : HasLowerGibbsProperty ϕ F μ ε K) (x : X)
+    {t : ℝ} (ht : 0 ≤ t) :
     0 < (μ : Measure X).real
       (SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x) :=
-  pos_of_mul_pos_left ((inv_pos.2 h.pos).trans_le (h.inv_le x t ht)) (Real.exp_pos _).le
+  pos_of_mul_pos_left ((inv_pos.2 h.const_pos).trans_le (h.inv_le x t ht)) (Real.exp_pos _).le
 
 /-- Every metric ball whose radius is the scale of the lower Gibbs property has positive mass. -/
-theorem measureReal_metricBall_pos (h : HasLowerGibbsProperty ϕ F μ ε K) (x : X) :
+theorem measureReal_ball_pos (h : HasLowerGibbsProperty ϕ F μ ε K) (x : X) :
     0 < (μ : Measure X).real (Metric.ball x ε) := by
-  simpa only [ball_flowBowenEntourage_dist_lt_zero] using h.measureReal_ball_pos x le_rfl
+  simpa only [ball_flowBowenEntourage_dist_lt_zero] using
+    h.measureReal_ball_flowBowenEntourage_pos x le_rfl
 
 /-- The scale of the lower Gibbs property is positive. -/
 theorem scale_pos (h : HasLowerGibbsProperty ϕ F μ ε K) : 0 < ε := by
   obtain ⟨x⟩ := (μ : Measure X).nonempty_of_neZero
-  have hx := h.measureReal_metricBall_pos x
+  have hx := h.measureReal_ball_pos x
   by_contra hε
   simp [Metric.ball_eq_empty.2 (not_lt.1 hε)] at hx
 
@@ -141,7 +142,7 @@ theorem intervalIntegral_sub_le_log (h : HasLowerGibbsProperty ϕ F μ ε K) (x 
   have h₁ : K⁻¹ ≤
       Real.exp (t * (flowTopologicalPressure ϕ F).toReal - ∫ s in (0 : ℝ)..t, F (ϕ s x)) :=
     (h.inv_le x t ht).trans (mul_le_of_le_one_left (Real.exp_pos _).le measureReal_le_one)
-  have h₂ := (Real.log_le_iff_le_exp (inv_pos.2 h.pos)).2 h₁
+  have h₂ := (Real.log_le_iff_le_exp (inv_pos.2 h.const_pos)).2 h₁
   rw [Real.log_inv] at h₂
   linarith
 
@@ -209,7 +210,7 @@ theorem isOpenPosMeasure_of_forall_exists_hasLowerGibbsProperty
     obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hU x hx
     obtain ⟨K, hK⟩ := HasLowerGibbsProperty.exists_of_forall_exists_lt h hδ
     exact fun h₀ ↦ (measureReal_ne_zero_iff (by finiteness)).1
-      (hK.measureReal_metricBall_pos x).ne' (measure_mono_null hball h₀)
+      (hK.measureReal_ball_pos x).ne' (measure_mono_null hball h₀)
 
 section Compact
 

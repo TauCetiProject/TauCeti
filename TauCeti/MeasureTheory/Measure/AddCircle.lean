@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
 
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
 
 /-!
 # Densities on the additive circle
@@ -133,45 +134,16 @@ flow differs from `t` times the average of `f` by at most `2 * T * ‖f‖`. -/
 theorem norm_intervalIntegral_translationFlow_sub_le [CompleteSpace E] (f : C(AddCircle T, E))
     (x : AddCircle T) (t : ℝ) :
     ‖(∫ s in (0 : ℝ)..t, f (translationFlow T s x)) - t • T⁻¹ • ∫ y, f y‖ ≤ 2 * T * ‖f‖ := by
-  have hT₀ : 0 < T := hT.out
-  set m : E := T⁻¹ • ∫ y, f y with hm_def
   have hint (a b : ℝ) : IntervalIntegrable (fun s ↦ f (translationFlow T s x)) volume a b :=
     (f.continuous.comp' ((translationFlow T).continuous continuous_id'
       continuous_const)).intervalIntegrable a b
-  have hsub (a b : ℝ) : ∫ s in a..b, (f (translationFlow T s x) - m) =
-      (∫ s in a..b, f (translationFlow T s x)) - (b - a) • m := by
-    rw [intervalIntegral.integral_sub (hint a b) intervalIntegrable_const,
-      intervalIntegral.integral_const]
-  have hm : ‖m‖ ≤ ‖f‖ := by
-    have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := T)
-      fun s _ ↦ f.norm_coe_le_norm (translationFlow T s x)
-    rw [intervalIntegral_translationFlow_period (⇑f), sub_zero, abs_of_pos hT₀, mul_comm] at h
-    rw [hm_def, norm_smul, norm_inv, Real.norm_of_nonneg hT₀.le]
-    exact (inv_mul_le_iff₀ hT₀).2 h
-  -- The integral of `f - m` over the full periods in `[0, t]` vanishes.
-  have hper : Function.Periodic (fun s ↦ f (translationFlow T s x) - m) T := fun s ↦ by
-    simp only [translationFlow_add_period]
-  have hperiod : ∫ s in (0 : ℝ)..T, (f (translationFlow T s x) - m) = 0 := by
-    rw [hsub, intervalIntegral_translationFlow_period (⇑f), sub_zero, hm_def,
-      smul_inv_smul₀ hT₀.ne', sub_self]
-  have hfull : ∫ s in (0 : ℝ)..⌊t / T⌋ * T, (f (translationFlow T s x) - m) = 0 := by
-    have h := hper.intervalIntegral_add_zsmul_eq ⌊t / T⌋ 0
-      fun a b ↦ (hint a b).sub intervalIntegrable_const
-    rwa [zero_add, zero_add, hperiod, smul_zero, zsmul_eq_mul] at h
-  calc ‖(∫ s in (0 : ℝ)..t, f (translationFlow T s x)) - t • m‖
-      = ‖∫ s in (⌊t / T⌋ * T)..t, (f (translationFlow T s x) - m)‖ := by
-        rw [← zero_add (∫ s in (⌊t / T⌋ * T)..t, _), ← hfull,
-          intervalIntegral.integral_add_adjacent_intervals
-            ((hint _ _).sub intervalIntegrable_const) ((hint _ _).sub intervalIntegrable_const),
-          hsub, sub_zero]
-    _ ≤ (‖f‖ + ‖f‖) * |t - ⌊t / T⌋ * T| :=
-        intervalIntegral.norm_integral_le_of_norm_le_const fun s _ ↦
-          (norm_sub_le _ _).trans (add_le_add (f.norm_coe_le_norm _) hm)
-    _ ≤ (‖f‖ + ‖f‖) * T := by
-        gcongr
-        rw [abs_of_nonneg (Int.sub_floor_div_mul_nonneg t hT₀)]
-        exact (Int.sub_floor_div_mul_lt t hT₀).le
-    _ = 2 * T * ‖f‖ := by ring
+  have h := TauCeti.PeriodicAveraging.norm_primitive_le hT.out
+    (fun s ↦ by simp only [translationFlow_add_period]) (hint 0 T)
+    (fun s ↦ f.norm_coe_le_norm _) t
+  rwa [TauCeti.PeriodicAveraging.primitive_def,
+    intervalIntegral.integral_sub (hint 0 t) intervalIntegrable_const,
+    intervalIntegral.integral_const, sub_zero, TauCeti.PeriodicAveraging.mean_eq_smul_integral,
+    intervalIntegral_translationFlow_period] at h
 
 end OrbitIntegral
 
