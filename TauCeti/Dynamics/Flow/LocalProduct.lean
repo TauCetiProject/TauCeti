@@ -163,7 +163,7 @@ variable {Y : Type*} [MetricSpace Y] {g : Flow ℝ Y}
 
 /-- A forward-asymptotic pair that is uniformly close for all time coincides if the
 forward contraction estimate holds at that scale. -/
-private theorem eq_of_dist_le_forall_time_of_contraction {δ κ c : ℝ} (hκ : 0 < κ)
+theorem eq_of_dist_le_forall_time_of_contraction {δ κ c : ℝ} (hκ : 0 < κ)
     (hc : 0 ≤ c)
     (hcon : ∀ ⦃x y : Y⦄, y ∈ g.localStrongStableSet x δ →
       ∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ c * Real.exp (-(κ * t)) * dist x y)
