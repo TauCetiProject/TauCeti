@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.SetAlgebra
 import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
 import Mathlib.Analysis.RCLike.Lemmas
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
 # Finite measures
@@ -162,20 +163,23 @@ theorem FiniteMeasure.tendsto_integral_of_tendstoUniformly [TopologicalSpace α]
   exact mul_lt_mul_of_pos_left hmi hε
 
 /-- **Narrow convergence of measures carried by a closed ball.** Let finite measures `μs i` on a
-proper real normed space converge narrowly to `μ`, all carried by the closed ball `closedBall 0 r`.
-If functions `fs i`, continuous on that ball, converge uniformly on it to a function `f` continuous
-on it, then `∫ fs i dμs i` converges to `∫ f dμ`. Nothing is assumed off the ball: there `fs i`
-and `f` may be unbounded or discontinuous. -/
+proper real normed space converge narrowly to `μ` and eventually be carried by the closed ball
+`closedBall 0 r`. If functions `fs i`, eventually continuous on that ball, converge uniformly on it
+to a function `f`, then `∫ fs i dμs i` converges to `∫ f dμ`. Nothing is assumed off the ball: there
+`fs i` and `f` may be unbounded or discontinuous. -/
 theorem FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall {E 𝕜 ι : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] [MeasurableSpace E] [BorelSpace E]
     [RCLike 𝕜] {l : Filter ι} {μs : ι → FiniteMeasure E} {μ : FiniteMeasure E}
     (hμ : Tendsto μs l (𝓝 μ)) {r : ℝ}
     (hμsr : ∀ᶠ i in l, (μs i : Measure E) (Metric.closedBall 0 r)ᶜ = 0)
-    (hμr : (μ : Measure E) (Metric.closedBall 0 r)ᶜ = 0) {fs : ι → E → 𝕜} {f : E → 𝕜}
-    (hfs : ∀ i, ContinuousOn (fs i) (Metric.closedBall 0 r))
-    (hf : ContinuousOn f (Metric.closedBall 0 r))
+    {fs : ι → E → 𝕜} {f : E → 𝕜}
+    (hfs : ∀ᶠ i in l, ContinuousOn (fs i) (Metric.closedBall 0 r))
     (hfsf : TendstoUniformlyOn fs f l (Metric.closedBall 0 r)) :
     Tendsto (fun i ↦ ∫ x, fs i x ∂(μs i : Measure E)) l (𝓝 (∫ x, f x ∂(μ : Measure E))) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hf : ContinuousOn f (Metric.closedBall 0 r) := hfsf.continuousOn hfs.frequently
+  have hμr := FiniteMeasure.measure_compl_eq_zero_of_tendsto Metric.isClosed_closedBall hμsr hμ
   have hae {ν : Measure E} (hν : ν (Metric.closedBall 0 r)ᶜ = 0) :
       ∀ᵐ x ∂ν, x ∈ Metric.closedBall 0 r :=
     mem_ae_iff.2 hν
@@ -206,7 +210,7 @@ theorem FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall {E 𝕜 
   have hlim := FiniteMeasure.tendsto_integral_of_tendstoUniformly hμ (f := G)
     (fs := fun i ↦ fs i ∘ TauCeti.radialRetraction r)
     (fun u hu ↦ (hfsf u hu).mono fun i hi x ↦ hi _ (hmem x))
-    (Eventually.of_forall fun i ↦ ((hfs i).comp_continuous hρ hmem).aestronglyMeasurable)
+    (hfs.mono fun i hi ↦ (hi.comp_continuous hρ hmem).aestronglyMeasurable)
   rw [← hρeq hμr f]
   exact (tendsto_congr' (hμsr.mono fun i hi ↦ hρeq hi (fs i))).1 hlim
 
