@@ -75,7 +75,7 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   functional is the base change of its kernel.
 * `TauCeti.Module.Dual.distribBaseChange_symm_lTensor_coevaluationTensor`: for a finite
   projective module, the coevaluation tensor of the scalar extension is the scalar extension
-  `1 ⊗ ∑ eᵢ ⊗ eᵢ^∨` of the coevaluation tensor.
+  `1 ⊗ coevaluationTensor R M` of the coevaluation tensor.
 * `TauCeti.Module.Dual.baseChange_contractLeft_tmulBaseChange`: the scalar extension of the
   contraction `φ ⊗ m ↦ φ m` evaluates a product of scalar-extended vectors by
   `baseChangeEvaluation`.
@@ -302,9 +302,10 @@ theorem baseChangeEvaluationEquiv_toLinearMap :
   LinearMap.ext baseChangeEvaluationEquiv_apply
 
 /-- **The coevaluation tensor commutes with scalar extension.** For a finite projective
-`R`-module `M`, the coevaluation tensor `∑ fᵢ ⊗ fᵢ^∨` of `A ⊗[R] M` over `A`, read in
-`A ⊗[R] (M ⊗[R] Module.Dual R M)` through `baseChangeEvaluationEquiv` and `distribBaseChange`, is
-`1 ⊗ ∑ eᵢ ⊗ eᵢ^∨`. -/
+`R`-module `M`, the coevaluation tensor of `A ⊗[R] M` over `A` (the tensor corresponding to the
+identity), read in `A ⊗[R] (M ⊗[R] Module.Dual R M)` through `baseChangeEvaluationEquiv` and
+`distribBaseChange`, is `1 ⊗ coevaluationTensor R M`. When `M` has a basis `eᵢ`, this is
+`1 ⊗ ∑ eᵢ ⊗ eᵢ^∨` (`Module.Basis.coevaluationTensor_eq_sum`). -/
 theorem distribBaseChange_symm_lTensor_coevaluationTensor :
     (TensorProduct.AlgebraTensorModule.distribBaseChange R A M (Module.Dual R M)).symm
         ((baseChangeEvaluationEquiv (R := R) (A := A) (M := M)).symm.toLinearMap.lTensor

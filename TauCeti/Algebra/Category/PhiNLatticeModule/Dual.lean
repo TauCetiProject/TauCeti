@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Rigid.OfEquivalence
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Dual
 public import TauCeti.Algebra.Category.PhiNLatticeModule.Monoidal
 public import TauCeti.LinearAlgebra.Dual.BaseChange
@@ -63,8 +64,10 @@ is `t⁻ᵐ B_dR⁺`.
 
 The `ExactPairing` and rigid structure follow `TauCeti.FiniteIsocrystal.exactPairing` and
 Mathlib's `FGModuleCat.exactPairing`: the evaluation and coevaluation are Mathlib's
-`contractLeft` and `coevaluation`, and the triangle identities are
-`contractLeft_assoc_coevaluation` and `contractLeft_assoc_coevaluation'`.
+`contractLeft` and `coevaluation`. Only the compatibility with the monodromies and the lattices
+is proved here; the triangle identities are transferred from
+`TauCeti.FiniteIsocrystal.exactPairing` along the faithful monoidal forgetful functor
+`TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal` by Mathlib's `ExactPairing.ofFaithful`.
 
 ## References
 
@@ -230,43 +233,38 @@ theorem one_tmul_coevaluation_mem_lattice_tensorObj :
     exact (b.dualLatticeOfIsFullLattice B i).property
 
 /-- The dual `M^∨` is a right dual of `M`: the evaluation `M^∨ ⊗ M ⟶ 𝟙`, `ℓ ⊗ x ↦ ℓ x`, and the
-coevaluation `𝟙 ⟶ M ⊗ M^∨`, `1 ↦ ∑ eᵢ ⊗ eᵢ^∨`, are morphisms and satisfy the triangle
-identities. -/
-noncomputable instance exactPairing : ExactPairing M (dual M) where
-  coevaluation' := ofHom (coevaluation L M)
-    (η_ M.toFiniteIsocrystal M.toFiniteIsocrystal.dual).hom_frobenius
-    (fun a => by
-      have h := congr($(LinearMap.rTensor_comp_coevaluation M.monodromy) a)
-      simp only [LinearMap.comp_apply] at h
-      simp [tensorObj_monodromy, LinearMap.lTensor_neg, h])
-    (fun x hx => by
-      rw [lattice_tensorUnit] at hx
-      obtain ⟨a, rfl⟩ := mem_span_singleton.mp hx
-      rw [LinearMap.map_smul_of_tower, LinearMap.baseChange_tmul]
-      exact smul_mem _ a (one_tmul_coevaluation_mem_lattice_tensorObj M))
-  evaluation' := ofHom (contractLeft L M)
-    (ε_ M.toFiniteIsocrystal M.toFiniteIsocrystal.dual).hom_frobenius
-    (fun t => by
-      induction t using TensorProduct.inductionOn with
-      | tmul ℓ x =>
-        rw [tensorObj_monodromy_tmul, map_add]
-        -- Restate the goal with `ℓ` typed as a functional on `M`, so that `contractLeft_apply`
-        -- applies.
-        have (ℓ : Module.Dual L M) : contractLeft L M ((-M.monodromy.dualMap) ℓ ⊗ₜ[L] x) +
-            contractLeft L M (ℓ ⊗ₜ[L] M.monodromy x) = 0 := by simp
-        exact this ℓ
-      | add t t' ht ht' => simp_all)
-    (fun _ hz => baseChange_contractLeft_mem_lattice_tensorUnit M hz)
-  coevaluation_evaluation' := by
-    ext1
-    simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight, hom_inv_associator,
-      hom_hom_rightUnitor, hom_inv_leftUnitor, LinearMap.comp_assoc]
-    exact contractLeft_assoc_coevaluation L M
-  evaluation_coevaluation' := by
-    ext1
-    simp only [hom_comp, hom_whiskerLeft, hom_whiskerRight, hom_hom_associator,
-      hom_hom_leftUnitor, hom_inv_rightUnitor, LinearMap.comp_assoc]
-    exact contractLeft_assoc_coevaluation' L M
+coevaluation `𝟙 ⟶ M ⊗ M^∨`, `1 ↦ ∑ eᵢ ⊗ eᵢ^∨`, are morphisms. The triangle identities are
+transferred from `TauCeti.FiniteIsocrystal.exactPairing` along the faithful monoidal functor
+`TauCeti.PhiNLatticeModule.forgetToFiniteIsocrystal`. -/
+noncomputable instance exactPairing : ExactPairing M (dual M) :=
+  letI : ExactPairing (forgetToFiniteIsocrystal.obj M) (forgetToFiniteIsocrystal.obj (dual M)) :=
+    FiniteIsocrystal.exactPairing M.toFiniteIsocrystal
+  .ofFaithful forgetToFiniteIsocrystal
+    (ofHom (contractLeft L M)
+      (ε_ M.toFiniteIsocrystal M.toFiniteIsocrystal.dual).hom_frobenius
+      (fun t => by
+        induction t using TensorProduct.inductionOn with
+        | tmul ℓ x =>
+          rw [tensorObj_monodromy_tmul, map_add]
+          -- Restate the goal with `ℓ` typed as a functional on `M`, so that `contractLeft_apply`
+          -- applies.
+          have (ℓ : Module.Dual L M) : contractLeft L M ((-M.monodromy.dualMap) ℓ ⊗ₜ[L] x) +
+              contractLeft L M (ℓ ⊗ₜ[L] M.monodromy x) = 0 := by simp
+          exact this ℓ
+        | add t t' ht ht' => simp_all)
+      (fun _ hz => baseChange_contractLeft_mem_lattice_tensorUnit M hz))
+    (ofHom (coevaluation L M)
+      (η_ M.toFiniteIsocrystal M.toFiniteIsocrystal.dual).hom_frobenius
+      (fun a => by
+        have h := congr($(LinearMap.rTensor_comp_coevaluation M.monodromy) a)
+        simp only [LinearMap.comp_apply] at h
+        simp [tensorObj_monodromy, LinearMap.lTensor_neg, h])
+      (fun x hx => by
+        rw [lattice_tensorUnit] at hx
+        obtain ⟨a, rfl⟩ := mem_span_singleton.mp hx
+        rw [LinearMap.map_smul_of_tower, LinearMap.baseChange_tmul]
+        exact smul_mem _ a (one_tmul_coevaluation_mem_lattice_tensorObj M)))
+    (by ext1; rfl) (by ext1; rfl)
 
 /-- The underlying linear map of the evaluation `ε_ M M^∨` is `ℓ ⊗ x ↦ ℓ x`. -/
 @[simp]
