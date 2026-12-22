@@ -57,6 +57,11 @@ field.
 * `TauCeti.not_isDomain_tensorProduct_of_mul_self_mem_range`: if `A` contains an element `a ∉ K`
   with `a * a ∈ K`, then `A ⊗[K] A` is not a domain, as `(a ⊗ 1 - 1 ⊗ a) * (a ⊗ 1 + 1 ⊗ a) = 0`.
   Both factors are nonzero by `TauCeti.tmul_one_add_smul_one_tmul_ne_zero`.
+* `TauCeti.isDomain_tensorProduct_of_injective_algHom`: if a commutative `K`-algebra `A` embeds in
+  a `K`-algebra `D` and `E ⊗[K] D` has no zero divisors, then `E ⊗[K] A` is a domain. This applies
+  to subfields of division algebras that stay division algebras over `E`.
+* `TauCeti.not_isSquare_algebraMap_of_isDomain_tensorProduct`: if `a ∉ K` satisfies `a * a = d`
+  with `d ∈ K` and `E ⊗[K] A` is a domain, then `d` is not a square in `E`.
 
 ## References
 
@@ -243,5 +248,50 @@ theorem not_isDomain_tensorProduct_of_mul_self_mem_range {A : Type*} [CommRing A
   simp only [sub_mul, mul_add, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul, ← hc,
     Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
   abel
+
+/-- Let `A` be a nontrivial commutative `K`-algebra with an injective `K`-algebra map into `D`,
+and let `E` be a nontrivial commutative `K`-algebra. If `E ⊗[K] D` has no zero divisors, then
+`E ⊗[K] A` is a domain. -/
+theorem isDomain_tensorProduct_of_injective_algHom {A D : Type*} [CommRing A] [Nontrivial A]
+    [Algebra K A] [Ring D] [Algebra K D] (f : A →ₐ[K] D) (hf : Function.Injective f) (E : Type*)
+    [CommRing E] [Nontrivial E] [Algebra K E] [NoZeroDivisors (E ⊗[K] D)] :
+    IsDomain (E ⊗[K] A) := by
+  have : Nontrivial (E ⊗[K] A) :=
+    (Algebra.TensorProduct.includeRight_injective (A := E) (algebraMap K E).injective).nontrivial
+  let g : E ⊗[K] A →ₐ[K] E ⊗[K] D := Algebra.TensorProduct.map (AlgHom.id K E) f
+  have hg : Function.Injective g :=
+    Module.Flat.lTensor_preserves_injective_linearMap (M := E) f.toLinearMap hf
+  have : NoZeroDivisors (E ⊗[K] A) := hg.noZeroDivisors g (map_zero g) (map_mul g)
+  exact NoZeroDivisors.to_isDomain _
+
+/-- Let `a` be an element of a `K`-algebra `A` which is not in the image of `K`, with
+`a * a = d` for some `d : K`, and let `E` be a commutative `K`-algebra with `E ⊗[K] A` a domain.
+Then `d` is not a square in `E`. -/
+theorem not_isSquare_algebraMap_of_isDomain_tensorProduct {A : Type*} [CommRing A] [Algebra K A]
+    {a : A} (ha : a ∉ Set.range (algebraMap K A)) {d : K} (had : a * a = algebraMap K A d)
+    (E : Type*) [CommRing E] [Algebra K E] [IsDomain (E ⊗[K] A)] :
+    ¬IsSquare (algebraMap K E d) := by
+  rintro ⟨e, he⟩
+  have : Nontrivial E :=
+    (Algebra.TensorProduct.includeLeft (R := K) (S := K) (A := E) (B := A)).domain_nontrivial
+  have : Nontrivial A :=
+    (Algebra.TensorProduct.includeRight (R := K) (A := E) (B := A)).domain_nontrivial
+  have hli : LinearIndependent K ![a, 1] :=
+    linearIndependent_fin2.2 ⟨one_ne_zero, fun c hc ↦
+      ha ⟨c, (Algebra.algebraMap_eq_smul_one c).trans hc⟩⟩
+  -- Hence `1 ⊗ a` is not an `E`-multiple of `1 ⊗ 1`.
+  have hpair : LinearIndependent E ![(1 : E) ⊗ₜ[K] a, (1 : E) ⊗ₜ[K] (1 : A)] := by
+    convert Module.Flat.linearIndependent_one_tmul (S := E) hli using 1
+    ext i
+    fin_cases i <;> rfl
+  have hne (c : E) : c • ((1 : E) ⊗ₜ[K] (1 : A)) ≠ (1 : E) ⊗ₜ[K] a := fun hc ↦
+    one_ne_zero (LinearIndependent.pair_iff.1 hpair 1 (-c)
+      (by rw [one_smul, neg_smul, hc, add_neg_cancel])).1
+  have hsq : (1 : E) ⊗ₜ[K] a * (1 : E) ⊗ₜ[K] a = e ⊗ₜ[K] (1 : A) * e ⊗ₜ[K] (1 : A) := by
+    simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, had, ← he,
+      Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+  rcases mul_self_eq_mul_self_iff.1 hsq with h | h
+  · exact hne e (by rw [h, TensorProduct.smul_tmul', smul_eq_mul, mul_one])
+  · exact hne (-e) (by rw [h, neg_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one])
 
 end TauCeti
