@@ -53,8 +53,9 @@ local-finiteness criterion for projected restrictions away from an initial endpo
 
 For any measure `μ` and a countable `ι`, the product `μ ⊗ count` with counting measure is the
 sum of the images of `μ` under the slices `x ↦ (x, i)`
-(`MeasureTheory.Measure.prod_count_eq_sum_map`), and its restriction to `univ ×ˢ {i}` is the
-image under the `i`-th slice (`MeasureTheory.Measure.restrict_prod_count_univ_prod_singleton`).
+(`MeasureTheory.Measure.prod_count_eq_sum_map`), and, when singletons of `ι` are measurable,
+its restriction to `univ ×ˢ {i}` is the image under the `i`-th slice
+(`MeasureTheory.Measure.restrict_prod_count_univ_prod_singleton`).
 Hence each slice is quasi-measure-preserving
 (`MeasureTheory.quasiMeasurePreserving_prodMk_right_count`), a property holds
 `μ ⊗ count`-almost everywhere exactly when it holds on almost every point of every slice

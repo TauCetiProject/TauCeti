@@ -52,11 +52,12 @@ independent identically distributed scalar coefficients multiplies the `Lᵖ` se
 `ℓᵖ` norm by the scalar `p`-th moment (`MeasureTheory.eLpNorm_toLp_smul_pi`).
 
 For a countable type `ι` with counting measure, every slice `x ↦ f (x, i)` of a function in
-`Lᵖ(μ ⊗ count)` is in `Lᵖ(μ)` (`MeasureTheory.MemLp.comp_prodMk_right_count`); for finite `ι` and
-s-finite `μ`, a family `(gᵢ)` in `Lᵖ(μ)` assembles into `(x, i) ↦ gᵢ x` in `Lᵖ(μ ⊗ count)`
-(`MeasureTheory.Lp.memLp_prod_count_uncurry`). For finite `ι` the slices
-identify `Lᵖ(μ ⊗ count)` linear-isometrically with `PiLp p (fun _ : ι ↦ Lᵖ(μ))`
-(`MeasureTheory.Lp.prodCountEquiv`); for `p = 2` this is the unitary `L²(Ω × ι) ≅ L²(Ω)^ι`.
+`Lᵖ(μ ⊗ count)` is in `Lᵖ(μ)` (`MeasureTheory.MemLp.comp_prodMk_right_count`); for finite `ι`
+with measurable singletons and s-finite `μ`, a family `(gᵢ)` in `Lᵖ(μ)` assembles into
+`(x, i) ↦ gᵢ x` in `Lᵖ(μ ⊗ count)` (`MeasureTheory.Lp.memLp_prod_count_uncurry`). Under the
+same hypotheses the slices identify `Lᵖ(μ ⊗ count)` linear-isometrically with
+`PiLp p (fun _ : ι ↦ Lᵖ(μ))` (`MeasureTheory.Lp.prodCountEquiv`); for `p = 2` this is the
+unitary `L²(Ω × ι) ≅ L²(Ω)^ι`.
 
 In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
 rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
