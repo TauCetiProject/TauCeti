@@ -46,6 +46,9 @@ map.
   basis.
 * `ContinuousLinearMap.trace_eq_tsum_of_hasSum_rankOne`: `Tr T = ∑ₖ ⟪uₖ, vₖ⟫` for every such
   series, and `ContinuousLinearMap.trace_rankOne`: `Tr (⟪y, ·⟫ x) = ⟪y, x⟫`.
+* `ContinuousLinearMap.trace_sum_smul_rankOne_comp` and
+  `ContinuousLinearMap.trace_sum_smul_rankOne_self`: for `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ` a finite sum,
+  `Tr (h T) = ∑ᵢ cᵢ ⟪eᵢ, T eᵢ⟫` and `Tr h = ∑ᵢ cᵢ ‖eᵢ‖²`.
 * `ContinuousLinearMap.enorm_trace_le`: `|Tr T| ≤ ∑ₙ aₙ(T)`.
 * `ContinuousLinearMap.trace_comp_comm`: `Tr (A T) = Tr (T A)` for bounded `A`.
 * `ContinuousLinearMap.trace_adjoint_eq_conj_trace`: `Tr T† = conj (Tr T)` (the name
@@ -216,6 +219,11 @@ theorem trace_sum_smul_rankOne_comp {ι : Type*} [Fintype ι] (c : ι → 𝕜) 
   rw [trace_eq_tsum_of_hasSum_rankOne (u := fun i ↦ adjoint T (e i)) (v := fun i ↦ c i • e i)
     .of_finite (h ▸ hasSum_fintype _), tsum_fintype]
   simp [inner_smul_right, adjoint_inner_left]
+
+/-- For `h = ∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ`, the trace of `h` is `∑ᵢ cᵢ ‖eᵢ‖²`. -/
+theorem trace_sum_smul_rankOne_self {ι : Type*} [Fintype ι] (c : ι → 𝕜) (e : ι → E) :
+    (∑ i, c i • rankOne 𝕜 (e i) (e i)).trace = ∑ i, c i * (‖e i‖ : 𝕜) ^ 2 := by
+  simpa [inner_self_eq_norm_sq_to_K] using trace_sum_smul_rankOne_comp c e (.id 𝕜 E)
 
 /-! ### Linearity and the trace-norm bound -/
 

@@ -52,14 +52,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-! ### Finite-rank density operators -/
 
-/-- The trace of `∑ᵢ cᵢ ⟪eᵢ, ·⟫ eᵢ` for unit vectors `eᵢ` is `∑ᵢ cᵢ`. -/
-private theorem trace_sum_smul_rankOne_self {ι : Type*} [Fintype ι] (c : ι → ℝ) {e : ι → H}
-    (he : ∀ i, ‖e i‖ = 1) :
-    (∑ i, (c i : ℂ) • rankOne ℂ (e i) (e i)).trace = ((∑ i, c i : ℝ) : ℂ) := by
-  rw [← ContinuousLinearMap.comp_id (∑ i, (c i : ℂ) • rankOne ℂ (e i) (e i)),
-    ContinuousLinearMap.trace_sum_smul_rankOne_comp]
-  simp [inner_self_eq_norm_sq_to_K, he]
-
 variable (H) in
 /-- The **finite-rank density states** of `B(H)`: the functionals `T ↦ Tr (h T)` with `h` a
 positive operator of finite rank and trace one. -/
@@ -84,7 +76,7 @@ theorem mem_finiteRankDensityStates_of_forall_apply_eq_sum {ι : Type*} [Fintype
   · exact ContinuousLinearMap.isPositive_sum _ fun i _ ↦
       (isPositive_rankOne_self (e i)).smul_of_nonneg (Complex.zero_le_real.2 (hc i))
   · simpa using hasFiniteRange_sum_rankOne (𝕜 := ℂ) (fun i ↦ (c i : ℂ) • e i) e
-  · rw [trace_sum_smul_rankOne_self c he, hsum, Complex.ofReal_one]
+  · simp [ContinuousLinearMap.trace_sum_smul_rankOne_self, he, ← Complex.ofReal_sum, hsum]
   · rw [hφ, ContinuousLinearMap.trace_sum_smul_rankOne_comp]
 
 /-- **Diagonalizing a finite-rank density state.** It is a convex combination
@@ -95,17 +87,18 @@ theorem exists_orthonormal_of_mem_finiteRankDensityStates {φ : WeakDual ℂ (H 
       ∑ i, c i = 1 ∧ ∀ T : H →L[ℂ] H, φ T = ∑ i, (c i : ℂ) * ⟪e i, T (e i)⟫_ℂ := by
   obtain ⟨h, hpos, hfin, htr, hφ⟩ := hφ
   obtain ⟨n, e, c, he, rfl⟩ := hpos.isSymmetric.exists_orthonormal_eq_sum_smul_rankOne hfin
+  -- the spectral theorem is stated with the coercion `RCLike.ofReal`
+  simp only [RCLike.ofReal_eq_complex_ofReal] at hpos htr hφ
   refine ⟨n, e, c, he, fun i ↦ ?_, ?_, fun T ↦ by
-    rw [hφ, ContinuousLinearMap.trace_sum_smul_rankOne_comp]; rfl⟩
+    rw [hφ, ContinuousLinearMap.trace_sum_smul_rankOne_comp]⟩
   · -- `e i` is an eigenvector with eigenvalue `c i`
     have hei : (∑ j, (c j : ℂ) • rankOne ℂ (e j) (e j)) (e i) = (c i : ℂ) • e i := by
       simp [orthonormal_iff_ite.1 he]
-    have : 0 ≤ ⟪e i, (∑ j, (c j : ℂ) • rankOne ℂ (e j) (e j)) (e i)⟫_ℂ :=
-      hpos.inner_nonneg_right (e i)
-    rw [hei, inner_smul_right, inner_self_eq_norm_sq_to_K, he.norm_eq_one i, RCLike.ofReal_one,
-      one_pow, mul_one] at this
-    exact Complex.zero_le_real.1 this
-  · exact_mod_cast (trace_sum_smul_rankOne_self c he.norm_eq_one).symm.trans htr
+    have := hpos.inner_nonneg_right (e i)
+    rw [hei] at this
+    simpa [inner_smul_right, he.norm_eq_one i] using this
+  · simpa [ContinuousLinearMap.trace_sum_smul_rankOne_self, he.norm_eq_one, ← Complex.ofReal_sum]
+      using htr
 
 variable (H) in
 /-- The finite-rank density states are the convex combinations of vector states. -/

@@ -98,9 +98,8 @@ theorem image_pullbackFunctional_vectorStates [DecidableEq n] :
       simp [CStarMatrix.toEuclideanCLM_apply, EuclideanSpace.inner_eq_star_dotProduct,
         dotProduct_comm]
   have hnorm (ξ : EuclideanSpace ℂ n) : ‖ξ‖ = 1 ↔ star ξ.ofLp ⬝ᵥ ξ.ofLp = 1 := by
-    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct, inner_self_eq_norm_sq_to_K,
-      ← RCLike.ofReal_pow, ← RCLike.ofReal_one (K := ℂ), RCLike.ofReal_inj]
-    exact (pow_eq_one_iff_of_nonneg (norm_nonneg ξ) two_ne_zero).symm
+    rw [dotProduct_comm, ← EuclideanSpace.inner_eq_star_dotProduct]
+    simp [← Complex.ofReal_pow, pow_eq_one_iff_of_nonneg]
   ext φ
   constructor
   · rintro ⟨_, hσ, rfl⟩
