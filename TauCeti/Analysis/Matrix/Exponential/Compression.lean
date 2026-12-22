@@ -313,16 +313,6 @@ section Reflection
 
 variable {Q U : Matrix n n ℂ}
 
-private theorem conj_path (hU : U * U = 1) (A : Matrix n n ℂ) (w : ℂ) :
-    U * ((2⁻¹ : ℂ) • (A + U * A * U) + w • (2⁻¹ : ℂ) • (A - U * A * U)) * U =
-      (2⁻¹ : ℂ) • (A + U * A * U) + (-w) • (2⁻¹ : ℂ) • (A - U * A * U) := by
-  have e : U * (U * A * U) * U = A := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hU, Matrix.one_mul, Matrix.mul_assoc, hU,
-      Matrix.mul_one]
-  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
-    Matrix.smul_mul, e]
-  module
-
 private theorem commute_half_add (hU : U * U = 1) (hQ : Q = (2⁻¹ : ℂ) • (U + 1))
     (A : Matrix n n ℂ) : Commute Q ((2⁻¹ : ℂ) • (A + U * A * U)) := by
   have hUD : Commute U ((2⁻¹ : ℂ) • (A + U * A * U)) := by
@@ -373,8 +363,23 @@ private theorem reflPath_one (Q A : Matrix n n ℂ) : reflPath Q A 1 = A := by
   rw [reflPath, one_smul, ← smul_add]
   module
 
+/-- Conjugation by the reflection `2 Q - 1` fixes the part of `A` that commutes with `Q` and negates
+the part that crosses `Q`, so it carries the path at `w` to the path at `-w`. -/
+private theorem reflPath_neg (hQ : IsIdempotentElem Q) (A : Matrix n n ℂ) (w : ℂ) :
+    reflPath Q A (-w) = (2 * Q - 1) * reflPath Q A w * (2 * Q - 1) := by
+  have hU := hQ.two_mul_sub_one_mul_self
+  simp only [reflPath]
+  generalize 2 * Q - 1 = U at hU ⊢
+  have e : U * (U * A * U) * U = A := by
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hU, Matrix.one_mul, Matrix.mul_assoc, hU,
+      Matrix.mul_one]
+  simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul,
+    Matrix.smul_mul, e]
+  module
+
 private theorem norm_reflPath_le (hQ : IsStarProjection Q) (A : Matrix n n ℂ) (w : ℂ) :
     ‖reflPath Q A w‖ ≤ ‖A‖ + ‖w‖ * ‖⁅Q, A⁆‖ := by
+  rw [reflPath]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · exact norm_half_add_le hQ.two_mul_sub_one_mem_unitary A
   · rw [norm_smul, hQ.frobenius_norm_half_smul_sub_conj_eq_norm_lie]
@@ -400,6 +405,7 @@ private theorem differentiable_remFactor (Q : Matrix n n ℂ) (L : List (Matrix 
 /-- `remFactor` is even, by conjugation with the reflection `2 Q - 1`. -/
 private theorem remFactor_neg (hQ : IsIdempotentElem Q) (L : List (Matrix n n ℂ)) (w : ℂ) :
     remFactor Q L (-w) = remFactor Q L w := by
+  have hneg (A : Matrix n n ℂ) := reflPath_neg hQ A w
   set U := 2 * Q - 1
   have hU : U * U = 1 := hQ.two_mul_sub_one_mul_self
   have hQU : Commute Q U :=
@@ -408,8 +414,7 @@ private theorem remFactor_neg (hQ : IsIdempotentElem Q) (L : List (Matrix n n �
   have hinv : U⁻¹ = U := Matrix.inv_eq_left_inv hU
   have hL : (L.map fun A ↦ reflPath Q A (-w)) =
       (L.map fun A ↦ reflPath Q A w).map fun B ↦ U * B * U⁻¹ := by
-    simp only [hinv, List.map_map, Function.comp_def]
-    exact List.map_congr_left fun A _ ↦ (conj_path hU A w).symm
+    simp only [hinv, hneg, List.map_map, Function.comp_def]
   have hc := crossTrace_map_conj hunit hQU (L.map fun A ↦ reflPath Q A w)
   rw [remFactor, remFactor, hL, list_prod_map_exp_conj hunit, list_sum_map_conj, hc,
     det_one_add_mul_conj_sub_one hunit hQU, trace_mul_conj hunit hQU]
@@ -417,15 +422,14 @@ private theorem remFactor_neg (hQ : IsIdempotentElem Q) (L : List (Matrix n n �
 /-- At `w = 0` every matrix of the path commutes with `Q`, and `remFactor` is `1`. -/
 private theorem remFactor_zero (hQ : IsIdempotentElem Q) (L : List (Matrix n n ℂ)) :
     remFactor Q L 0 = 1 := by
-  set U := 2 * Q - 1
-  have hU : U * U = 1 := hQ.two_mul_sub_one_mul_self
-  have hQ2 : Q = (2⁻¹ : ℂ) • (U + 1) := by
+  have hQ2 : Q = (2⁻¹ : ℂ) • (2 * Q - 1 + 1) := by
     rw [sub_add_cancel, two_mul, ← two_smul ℂ Q, smul_smul, inv_mul_cancel₀ two_ne_zero,
       one_smul]
   have hc : ∀ B ∈ L.map fun A ↦ reflPath Q A 0, Commute Q B := by
     simp only [List.mem_map]
     rintro _ ⟨A, -, rfl⟩
-    simpa [reflPath] using commute_half_add hU hQ2 A
+    rw [reflPath, zero_smul, add_zero]
+    exact commute_half_add hQ.two_mul_sub_one_mul_self hQ2 A
   rw [remFactor, det_one_add_mul_list_prod_map_exp_sub_one_of_forall_commute Q hQ hc,
     ← Complex.exp_eq_exp_ℂ,
     crossTrace_eq_zero_of_forall_commute Q hQ hc, add_zero, ← Complex.exp_add, add_neg_cancel,
