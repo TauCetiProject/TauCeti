@@ -208,7 +208,7 @@ theorem mem_standardParabolic_iff_forall_killingForm {x : L} :
   -- `𝔤₀ = 𝔮_J + θ 𝔫_J`.
   have htop : (standardParabolic b J).toSubmodule ⊔ 𝔞.positiveRestrictedRootSpace (-X) = ⊤ := by
     rw [hq, nonnegEigenspaces_ad_sup_positiveRestrictedRootSpace_neg_eq_top
-      (hθ.iSup_restrictedRootSpace_eq_top h𝔞.le_cartanP fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy)]
+      (hθ.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP h𝔞)]
   obtain ⟨q, hqm, m, hm, rfl⟩ := mem_sup.mp (htop ▸ mem_top (x := x))
   have hθm : θ m ∈ standardNilradical b J := by
     rw [hn, ← neg_neg X, ← map_positiveRestrictedRootSpace h𝔞.le_cartanP]

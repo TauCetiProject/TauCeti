@@ -145,6 +145,17 @@ theorem iSup₂_restrictedRootSpace_le {p : Dual R 𝔞 → Prop} {N : Submodule
   · exact hbot.le.trans bot_le
   exact h μ (mem_restrictedRoots.mpr ⟨hμ0, hbot⟩) hμ
 
+/-- If a predicate `p` holds on a restricted root exactly when it lies in `S ⊆ Σ`, the sum of the
+restricted root spaces `𝔤_λ` with `p λ` is the sum over `S`, plus `𝔤_0` when `p 0`. -/
+theorem iSup₂_restrictedRootSpace_eq_sup {p : Dual R 𝔞 → Prop} {S : Set (Dual R 𝔞)}
+    (hS : S ⊆ 𝔞.restrictedRoots) (hp : ∀ μ ∈ 𝔞.restrictedRoots, p μ ↔ μ ∈ S) :
+    ⨆ (μ : Dual R 𝔞) (_ : p μ), 𝔞.restrictedRootSpace μ =
+      (⨆ _ : p 0, 𝔞.restrictedRootSpace 0) ⊔ ⨆ μ ∈ S, 𝔞.restrictedRootSpace μ :=
+  le_antisymm (iSup₂_restrictedRootSpace_le (fun h ↦ le_sup_of_le_left (le_iSup_of_le h le_rfl))
+      fun μ hμ h ↦ le_sup_of_le_right (le_iSup₂_of_le μ ((hp μ hμ).mp h) le_rfl))
+    (sup_le (iSup_le fun h ↦ le_iSup₂_of_le 0 h le_rfl)
+      (iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ ((hp μ (hS hμ)).mpr hμ) le_rfl))
+
 /-- The restricted root space `𝔤_0` is the centralizer of `𝔞`. -/
 theorem mem_restrictedRootSpace_zero :
     x ∈ 𝔞.restrictedRootSpace 0 ↔ ∀ H : 𝔞, ⁅(H : L), x⁆ = 0 := by

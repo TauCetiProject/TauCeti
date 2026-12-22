@@ -39,7 +39,9 @@ sum of the `𝔤_λ` with `λ(H) = c`.
   `Submodule.nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace` are the forms for the centralizer
   of `H` and for the sum of the eigenspaces with nonnegative eigenvalue.
 * `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top`: the restricted root spaces of an
-  abelian subspace of `𝔭` span `𝔤₀`.
+  abelian subspace of `𝔭` span `𝔤₀`;
+  `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP` is the form
+  for a maximal abelian subspace.
 * `LieEquiv.IsCartanInvolution.isNilpotent_ad_of_mem_restrictedRootSpace`: consequently `ad x`
   is nilpotent for `x` in the restricted root space of a nonzero functional.
 * `LieEquiv.IsCartanInvolution.isInternal_restrictedRootSpace`: `𝔤₀` is their internal direct sum.
@@ -128,6 +130,11 @@ theorem iSup_restrictedRootSpace_eq_top (hθ : θ.IsCartanInvolution) (h𝔞 : �
   · exact hχ.le.trans bot_le
   obtain ⟨μ, rfl⟩ := exists_dual_eq_of_iInf_eigenspace_ne_bot hχ
   exact le_iSup_of_le μ restrictedRootSpace_eq_iInf.ge
+
+/-- The restricted root spaces of a maximal abelian subspace `𝔞` of `𝔭` span the Lie algebra. -/
+theorem iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP (hθ : θ.IsCartanInvolution)
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) : ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ :=
+  hθ.iSup_restrictedRootSpace_eq_top h𝔞.le_cartanP fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy
 
 /-- For a Cartan involution `θ` of a real Lie algebra and an abelian subspace `𝔞` of `𝔭`, `ad x`
 is nilpotent for `x` in the restricted root space of a nonzero functional. -/

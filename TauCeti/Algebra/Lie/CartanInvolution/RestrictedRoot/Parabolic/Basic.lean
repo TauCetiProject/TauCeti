@@ -177,23 +177,6 @@ private theorem apply_nonneg_and_mem_simpleRootSpan_of_mem_closure
     obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left hμ.1 hν.1).mp h
     exact add_mem (hμ.2 h₁) (hν.2 h₂)
 
-/-- The restricted root spaces of a maximal abelian subspace `𝔞` of `𝔭` span `𝔤₀`. -/
-private theorem iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP
-    (hθ : θ.IsCartanInvolution) (h𝔞 : θ.IsMaximalAbelianInP 𝔞) :
-    ⨆ μ : Dual ℝ 𝔞, 𝔞.restrictedRootSpace μ = ⊤ :=
-  hθ.iSup_restrictedRootSpace_eq_top h𝔞.le_cartanP fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy
-
-/-- If a predicate `p` holds on a restricted root exactly when it lies in `S ⊆ Σ`, the sum of the
-restricted root spaces `𝔤_μ` with `p μ` is the sum over `S`, plus `𝔤_0` when `p 0`. -/
-private theorem iSup₂_restrictedRootSpace_eq_sup {p : Dual ℝ 𝔞 → Prop} {S : Set (Dual ℝ 𝔞)}
-    (hS : S ⊆ 𝔞.restrictedRoots) (hp : ∀ μ ∈ 𝔞.restrictedRoots, p μ ↔ μ ∈ S) :
-    ⨆ (μ : Dual ℝ 𝔞) (_ : p μ), 𝔞.restrictedRootSpace μ =
-      (⨆ _ : p 0, 𝔞.restrictedRootSpace 0) ⊔ ⨆ μ ∈ S, 𝔞.restrictedRootSpace μ :=
-  le_antisymm (iSup₂_restrictedRootSpace_le (fun h ↦ le_sup_of_le_left (le_iSup_of_le h le_rfl))
-      fun μ hμ h ↦ le_sup_of_le_right (le_iSup₂_of_le μ ((hp μ hμ).mp h) le_rfl))
-    (sup_le (iSup_le fun h ↦ le_iSup₂_of_le 0 h le_rfl)
-      (iSup₂_le fun μ hμ ↦ le_iSup₂_of_le μ ((hp μ (hS hμ)).mpr hμ) le_rfl))
-
 section Chamber
 
 variable (hX : ∀ j : b.support, 0 ≤ (hθ.restrictedRootPairing h𝔞).indivisible.root j X)
@@ -236,7 +219,7 @@ nonnegative eigenvalue. -/
 private theorem nonnegEigenspaces_ad_eq_sup : (ad ℝ L (X : L)).nonnegEigenspaces =
     𝔞.restrictedRootSpace 0 ⊔ ⨆ μ ∈ standardParabolicRoots b J, 𝔞.restrictedRootSpace μ := by
   rw [nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace
-      (iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP hθ h𝔞),
+      (hθ.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP h𝔞),
     iSup₂_restrictedRootSpace_eq_sup (S := standardParabolicRoots b J) (fun _ h ↦ h.1) fun μ hμ ↦
       apply_nonneg_iff_mem_standardParabolicRoots hX hJ hμ,
     iSup_pos (LinearMap.zero_apply X).ge]
@@ -353,7 +336,7 @@ theorem toSubmodule_standardParabolic_eq_iSup : (standardParabolic b J).toSubmod
     ⨆ (μ : Dual ℝ 𝔞) (_ : 0 ≤ μ X), 𝔞.restrictedRootSpace μ := by
   rw [toSubmodule_standardParabolic_eq_nonnegEigenspaces hX hJ,
     nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace
-      (iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP hθ h𝔞)]
+      (hθ.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP h𝔞)]
 
 /-- For `X` in the closed positive chamber, annihilated by exactly the simple roots of `J`, `𝔫_J` is
 the sum of the restricted root spaces of the roots positive at `X`. -/
@@ -372,7 +355,7 @@ theorem toSubmodule_standardLevi_eq_ker_ad :
   · exact LinearMap.mem_ker.mpr (mem_standardLevi_iff.mp hx X
       (coe_mem_splitComponent_iff.mpr fun j hj ↦ (hJ j).mpr hj))
   rw [ker_ad_eq_iSup_restrictedRootSpace
-    (iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP hθ h𝔞)]
+    (hθ.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP h𝔞)]
   refine iSup₂_restrictedRootSpace_le (fun _ x hx ↦ mem_standardLevi_iff.mpr fun H hH ↦
       mem_restrictedRootSpace_zero.mp hx ⟨H, splitComponent_le hH⟩)
     fun μ hμR hμ x hx ↦ mem_standardLevi_iff.mpr fun H hH ↦ ?_
@@ -392,7 +375,7 @@ theorem toSubmodule_standardLevi_eq_sup : (standardLevi b J).toSubmodule =
   obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   rw [toSubmodule_standardLevi_eq_ker_ad (fun j ↦ (hX j).1) fun j ↦ (hX j).2,
     ker_ad_eq_iSup_restrictedRootSpace
-      (iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP hθ h𝔞),
+      (hθ.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP h𝔞),
     iSup₂_restrictedRootSpace_eq_sup inter_subset_left fun μ hμ ↦
       (apply_eq_zero_iff_mem_simpleRootSpan (fun j ↦ (hX j).1) (fun j ↦ (hX j).2) hμ).trans
         (and_iff_right hμ).symm,
@@ -473,7 +456,7 @@ variable (b J) in
 theorem standardParabolic_inf_map_standardParabolic :
     standardParabolic b J ⊓ (standardParabolic b J).map θ.toLieHom = standardLevi b J := by
   obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
-  have hspan := iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP hθ h𝔞
+  have hspan := hθ.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP h𝔞
   have hneg : (-ad ℝ L (X : L)).nonnegEigenspaces =
       (ad ℝ L (X : L)).nonnegEigenspaces.map (θ : L →ₗ[ℝ] L) := by
     have had : -ad ℝ L (X : L) = ad ℝ L ((-X : 𝔞) : L) := by simp
