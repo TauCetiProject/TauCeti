@@ -16,7 +16,6 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.T
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CharacterExtension
 public import TauCeti.RingTheory.Valuation.Discrete.DiscreteLog
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.InertiaSubgroup
 
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Kummer
@@ -25,7 +24,6 @@ import TauCeti.NumberTheory.NumberField.ResidueDegree
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.Unit
-import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Auxiliary primes with a prescribed Frobenius element
