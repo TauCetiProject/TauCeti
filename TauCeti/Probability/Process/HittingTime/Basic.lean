@@ -60,9 +60,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   `MeasureTheory.pairwise_disjoint_firstCrossingSet`, `MeasureTheory.biUnion_firstCrossingSet`:
   the event of first reaching a height at a given time, with its measurability, disjointness and
   covering lemma.
-* `MeasureTheory.hittingAfter_eq_iff`, `MeasureTheory.hittingAfter_eq_natCast_iff`: on
-  well-founded time, the first entrance time equals `j` exactly when `j` is an entrance time
-  preceded by none, with a form for a cast `(n : WithTop ℕ)` on `ℕ` time.
+* `MeasureTheory.hittingAfter_eq_natCast_iff`: on `ℕ` time, the form of
+  `Function.hittingAfter_eq_iff` for a cast `(n : WithTop ℕ)`.
 * `MeasureTheory.hittingAfter_mem_set_int`, `MeasureTheory.hittingAfter_le_iff_int`,
   `MeasureTheory.hittingAfter_eq_iff_int`, `MeasureTheory.isStoppingTime_hittingAfter_int`:
   attainment, sublevel and exact-hit characterizations, and the stopping-time property on integer
@@ -192,40 +191,15 @@ theorem hittingBtwn_succ_of_notMem {n : ℕ} (h : u m ω ∉ s) :
   · exact iff_of_true ((Function.hittingBtwn_le _ _ _ _).trans hi)
       ((Function.hittingBtwn_le _ _ _ _).trans hi)
 
-end DiscreteTime
-
-section WellFoundedTime
-
-variable {ι Ω β : Type*} [ConditionallyCompleteLinearOrder ι] [WellFoundedLT ι] {u : ι → Ω → β}
-  {s : Set β} {m j : ι} {ω : Ω}
-
-/-- On well-founded time, the first entrance time into `s` after time `m` equals `j` exactly when
-the process lies in `s` at a time `j ≥ m` and outside `s` at every time in `[m, j)`. -/
-theorem hittingAfter_eq_iff :
-    Function.hittingAfter (u · ω) s m = (j : WithTop ι) ↔
-      m ≤ j ∧ u j ω ∈ s ∧ ∀ i ∈ Set.Ico m j, u i ω ∉ s := by
-  constructor
-  · intro h
-    have hmem := Function.hittingAfter_mem_of_ne_top (h ▸ WithTop.coe_ne_top :
-      Function.hittingAfter (u · ω) s m ≠ ⊤)
-    rw [h] at hmem
-    refine ⟨by simpa [h] using Function.start_le_hittingAfter (u · ω) s m, hmem,
-      fun i hi ↦ ?_⟩
-    exact Function.notMem_of_lt_hittingAfter (f := (u · ω)) hi.1 (by rw [h]; exact_mod_cast hi.2)
-  · rintro ⟨hm, hj, hbefore⟩
-    refine le_antisymm (Function.hittingAfter_le_of_mem hm hj) (not_lt.1 fun hlt ↦ ?_)
-    obtain ⟨i, hi, his⟩ := Function.hittingAfter_lt_iff.1 hlt
-    exact hbefore i hi his
-
 /-- On `ℕ` time, the first entrance time into `s` after time `m` equals the cast `(n : WithTop ℕ)`
 exactly when the process lies in `s` at a time `n ≥ m` and outside `s` at every time in
 `[m, n)`. -/
-theorem hittingAfter_eq_natCast_iff {u : ℕ → Ω → β} {m n : ℕ} :
+theorem hittingAfter_eq_natCast_iff {n : ℕ} :
     Function.hittingAfter (u · ω) s m = (n : WithTop ℕ) ↔
       m ≤ n ∧ u n ω ∈ s ∧ ∀ i ∈ Set.Ico m n, u i ω ∉ s := by
-  exact_mod_cast hittingAfter_eq_iff (u := u) (s := s) (m := m) (j := n) (ω := ω)
+  exact_mod_cast Function.hittingAfter_eq_iff (f := (u · ω)) (A := s) (t₀ := m) (t := n)
 
-end WellFoundedTime
+end DiscreteTime
 
 section FirstCrossingSet
 
