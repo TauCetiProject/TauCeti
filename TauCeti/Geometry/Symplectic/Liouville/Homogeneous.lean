@@ -57,6 +57,7 @@ as the trajectory stays where the equation holds
   set.
 * `TauCeti.IsHomogeneousAtInfinity.of_forall`: a function with `Z F = α F` everywhere is
   homogeneous at infinity.
+* `TauCeti.isHomogeneousAtInfinity_const`: a constant is homogeneous of degree `0` at infinity.
 * `TauCeti.isHomogeneousAtInfinity_const_iff`: on a noncompact manifold a nonzero constant is
   homogeneous at infinity only of degree `0`.
 * `TauCeti.isHomogeneousAtInfinity_zero`, `TauCeti.IsHomogeneousAtInfinity.const_smul`,
@@ -125,8 +126,14 @@ theorem isHomogeneousAtInfinity_const_iff [NoncompactSpace M] {c : ℝ} (hc : c 
 /-! ### Operations on functions homogeneous at infinity -/
 
 /-- The zero function is homogeneous at infinity of every degree. -/
+@[simp]
 theorem isHomogeneousAtInfinity_zero : IsHomogeneousAtInfinity Z α (0 : M → ℝ) :=
   .of_forall fun _ ↦ by simp
+
+/-- A constant function is homogeneous of degree `0` at infinity. -/
+@[simp]
+theorem isHomogeneousAtInfinity_const (c : ℝ) : IsHomogeneousAtInfinity Z 0 (fun _ : M ↦ c) :=
+  .of_forall fun _ ↦ by simp [mvfderiv_const]
 
 /-- A constant multiple of a function homogeneous of degree `α` at infinity is homogeneous of
 degree `α` at infinity. -/
