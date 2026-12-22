@@ -119,8 +119,7 @@ instance finite_charDefinedOver : Module.Finite K (charDefinedOver K k χ) :=
   Submodule.IsLattice.finite ℂ _
 
 /-- **The `K`-structure on `S_k(N, χ)`.** If `χ` takes its values in `K`, the forms of character `χ`
-defined over `K` span `S_k(N, χ)` over `ℂ`. The proof adapts that of
-`TauCeti.CuspForm.exists_basis_mem_definedOver_bot`. -/
+defined over `K` span `S_k(N, χ)` over `ℂ`. -/
 theorem span_charDefinedOver (hχ : ∀ u, (χ u : ℂ) ∈ K) :
     Submodule.span ℂ (charDefinedOver K k χ : Set (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) =
       cuspFormCharSpace k χ := by
