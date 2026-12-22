@@ -64,6 +64,8 @@ here.
   when its transition maps are locally given by the action of `G`.
 * `TauCeti.exists_smul_eventuallyEq_chartAt`: near each point of its source, a chart of a
   (G, X)-manifold is the preferred chart there followed by the action of an element of `G`.
+* `TauCeti.mem_maximalAtlas_smulGroupoid_iff`: the charts of the maximal atlas are the open partial
+  homeomorphisms with this property.
 * `TauCeti.smulGroupoid_le`: a group whose action is realised by another group's action gives a
   smaller groupoid.
 * `TauCeti.contMDiffOn_of_mem_smulGroupoid`: for an action by `C^n` maps, every member of
@@ -172,18 +174,49 @@ theorem hasGroupoid_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [ChartedSp
   ⟨fun h _ he _ he' ↦ mem_smulGroupoid_iff.1 (h.compatible he he'),
     fun h ↦ ⟨fun he he' ↦ mem_smulGroupoid_iff.2 (h _ he _ he')⟩⟩
 
+/-- Near a point of both sources, one chart of the maximal (G, X)-atlas is another one followed by the
+action of an element of `G`. -/
+theorem exists_smul_eventuallyEq_of_mem_maximalAtlas {M : Type*} [TopologicalSpace M]
+    [ChartedSpace X M] {e e' : OpenPartialHomeomorph M X}
+    (he : e ∈ (smulGroupoid G X).maximalAtlas M) (he' : e' ∈ (smulGroupoid G X).maximalAtlas M)
+    {y : M} (hy : y ∈ e.source) (hy' : y ∈ e'.source) : ∃ g : G, e' =ᶠ[𝓝 y] fun z ↦ g • e z := by
+  obtain ⟨g, hg⟩ := mem_smulGroupoid_iff.1
+    ((smulGroupoid G X).compatible_of_mem_maximalAtlas he he') (e y) (by simp [hy, hy'])
+  refine ⟨g, ?_⟩
+  filter_upwards [(e.continuousAt hy).eventually hg, e.open_source.mem_nhds hy] with z hz hzs
+  simpa [e.left_inv hzs] using hz
+
 /-- Near a point `y` of its source, every chart of a (G, X)-manifold is the preferred chart at `y`
 followed by the action of an element of `G`. -/
 theorem exists_smul_eventuallyEq_chartAt {M : Type*} [TopologicalSpace M] [ChartedSpace X M]
     [HasGroupoid M (smulGroupoid G X)] {e : OpenPartialHomeomorph M X} (he : e ∈ atlas X M)
-    {y : M} (hy : y ∈ e.source) : ∃ g : G, e =ᶠ[𝓝 y] fun z ↦ g • chartAt X y z := by
-  have hmem : chartAt X y y ∈ ((chartAt X y).symm ≫ₕ e).source := by
-    simp [mem_chart_source, hy]
-  obtain ⟨g, hg⟩ := hasGroupoid_smulGroupoid_iff.1 ‹_› _ (chart_mem_atlas X y) _ he _ hmem
-  refine ⟨g, ?_⟩
-  filter_upwards [((chartAt X y).continuousAt (mem_chart_source X y)).eventually hg,
-    (chartAt X y).open_source.mem_nhds (mem_chart_source X y)] with z hz hzs
-  simpa [(chartAt X y).left_inv hzs] using hz
+    {y : M} (hy : y ∈ e.source) : ∃ g : G, e =ᶠ[𝓝 y] fun z ↦ g • chartAt X y z :=
+  exists_smul_eventuallyEq_of_mem_maximalAtlas ((smulGroupoid G X).chart_mem_maximalAtlas y)
+    ((smulGroupoid G X).subset_maximalAtlas he) (mem_chart_source X y) hy
+
+/-- An open partial homeomorphism is a chart of the maximal (G, X)-atlas exactly when, near each
+point `y` of its source, it is the preferred chart at `y` followed by the action of an element
+of `G`. -/
+theorem mem_maximalAtlas_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [ChartedSpace X M]
+    [HasGroupoid M (smulGroupoid G X)] {e : OpenPartialHomeomorph M X} :
+    e ∈ (smulGroupoid G X).maximalAtlas M ↔
+      ∀ y ∈ e.source, ∃ g : G, e =ᶠ[𝓝 y] fun z ↦ g • chartAt X y z := by
+  refine ⟨fun he y ↦ exists_smul_eventuallyEq_of_mem_maximalAtlas
+    ((smulGroupoid G X).chart_mem_maximalAtlas y) he (mem_chart_source X y), fun h e' he' ↦ ?_⟩
+  suffices hmem : e'.symm ≫ₕ e ∈ smulGroupoid G X from
+    ⟨by
+      simpa [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm] using (smulGroupoid G X).symm hmem,
+      hmem⟩
+  refine mem_smulGroupoid_iff.2 fun x hx ↦ ?_
+  have hx' : x ∈ e'.target := hx.1
+  obtain ⟨g, hg⟩ := h _ hx.2
+  obtain ⟨g', hg'⟩ := exists_smul_eventuallyEq_chartAt (G := G) he' (e'.map_target hx')
+  refine ⟨g * g'⁻¹, ?_⟩
+  filter_upwards [(e'.continuousAt_symm hx').eventually (hg.and hg'),
+    e'.open_target.mem_nhds hx'] with z hz hzt
+  have h₁ : g'⁻¹ • z = chartAt X (e'.symm x) (e'.symm z) := by
+    rw [inv_smul_eq_iff, ← hz.2, e'.right_inv hzt]
+  simpa [mul_smul, h₁] using hz.1
 
 /-- The groupoid `smulGroupoid G X` is closed under restriction, so open subsets of a
 (G, X)-manifold inherit the same (G, X)-structure. -/
