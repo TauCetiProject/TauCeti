@@ -106,8 +106,8 @@ theorem isUnit_matchingVector_openingWord (q : Rˣ) (D : PerfectMatching (Fin k)
     spinCup_true_false]
   exact q.isUnit.neg
 
-/-- The word of a perfect matching is the lexicographically greatest one at which its vector does
-not vanish. -/
+/-- The vector of a perfect matching vanishes at every word that is lexicographically greater than
+the word of the matching. -/
 theorem toLex_le_toLex_openingWord {q : Rˣ} {D : PerfectMatching (Fin k)} {s : Fin k → Bool}
     (h : matchingVector q D s ≠ 0) : toLex s ≤ toLex (openingWord D) := by
   by_contra! hlt
