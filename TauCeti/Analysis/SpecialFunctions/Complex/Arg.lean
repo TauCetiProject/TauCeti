@@ -56,6 +56,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.exists_arg_div_add_arg_eq`: in general `arg (x / y) + arg y` is `arg x` up to a multiple
   of `2π`.
 * `Complex.exists_arg_pow_div_pi_eq`: `arg (z ^ n) / π` is `n * (arg z / π)` up to an even integer.
+* `Complex.arg_pow_div_pi_eq_toIocMod`: `arg (z ^ n) / π` is the representative of
+  `n * (arg z / π)` modulo `2` in `(-1, 1]`.
+* `Complex.exists_arg_div_pi_eq_intCast_iff`: `arg z / π` is an integer exactly when `z` is real.
 * `Complex.arg_pos_of_im_pos`: a point of the open upper half-plane has positive argument.
 * `Complex.arg_pos_iff`: a complex number has positive argument exactly when it lies in the open
   upper half-plane or on the negative real axis.
@@ -212,6 +215,27 @@ theorem exists_arg_pow_div_pi_eq (z : ℂ) (n : ℕ) :
     rw [arg_pow_coe_angle, ← nsmul_eq_mul, Real.Angle.coe_nsmul]
   obtain ⟨k, hk⟩ := Real.Angle.angle_eq_iff_two_pi_dvd_sub.mp h
   exact ⟨k, by field_simp; linarith⟩
+
+/-- The argument of a power, in units of `π`: `arg (z ^ n) / π` is the representative of
+`n * (arg z / π)` modulo `2` in `(-1, 1]`. -/
+theorem arg_pow_div_pi_eq_toIocMod (z : ℂ) (n : ℕ) :
+    arg (z ^ n) / π = toIocMod two_pos (-1) (n * (arg z / π)) := by
+  obtain ⟨k, hk⟩ := exists_arg_pow_div_pi_eq z n
+  refine ((toIocMod_eq_iff _).mpr ⟨⟨?_, ?_⟩, -k, ?_⟩).symm
+  · rw [lt_div_iff₀ pi_pos, neg_one_mul]
+    exact neg_pi_lt_arg _
+  · norm_num [div_le_one pi_pos, arg_le_pi]
+  · rw [hk, neg_smul, zsmul_eq_mul]
+    ring
+
+/-- The argument of `z`, in units of `π`, is an integer exactly when `z` is real. -/
+theorem exists_arg_div_pi_eq_intCast_iff (z : ℂ) : (∃ n : ℤ, arg z / π = n) ↔ z.im = 0 := by
+  have h : z.im = 0 ↔ Real.sin (arg z) = 0 := by
+    rcases eq_or_ne z 0 with rfl | hz
+    · simp
+    · rw [← norm_mul_sin_arg z, mul_eq_zero, or_iff_right (norm_ne_zero_iff.mpr hz)]
+  rw [h, Real.sin_eq_zero_iff]
+  exact exists_congr fun n => by rw [div_eq_iff pi_ne_zero, eq_comm]
 
 /-- A point of the open upper half-plane has positive argument. -/
 theorem arg_pos_of_im_pos {z : ℂ} (hz : 0 < z.im) : 0 < arg z :=
