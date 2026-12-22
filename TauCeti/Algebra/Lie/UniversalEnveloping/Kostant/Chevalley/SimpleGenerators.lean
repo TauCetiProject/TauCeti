@@ -39,8 +39,9 @@ root by simple reflections.
 ## References
 
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, §26.
-* G. Lusztig, *Quantum groups at roots of 1*, Geometriae Dedicata 35 (1990), §6.7, for the
-  comparison with the integral form at `v = 1`.
+* G. Lusztig, *Finite dimensional Hopf algebras arising from quantized universal enveloping
+  algebras*, J. Amer. Math. Soc. 3 (1990), §6.7, for the comparison with the integral form at
+  `v = 1`.
 -/
 
 public section
@@ -66,7 +67,7 @@ theorem dividedPower_root_reflectionPerm_mem {S : Subring (_root_.UniversalEnvel
     dividedPower n (ιU e[P.reflectionPerm i j]) ∈ S := by
   have h : dividedPower n (ιU (rootWeylAut c i e[j])) ∈ S := by
     rw [rootWeylAut_def]
-    exact dividedPower_ι_weylAut_mem _ _ _ hi hi' hj
+    exact _root_.UniversalEnvelopingAlgebra.dividedPower_ι_weylAut_mem _ _ _ hi hi' hj
   rcases rootWeylAut_tmul_root_eq_or_eq_neg c i j with hij | hij
   · rwa [hij] at h
   · rw [hij] at h

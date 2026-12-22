@@ -37,8 +37,8 @@ of `e_{-sᵢ j}` by the same scalar. The bracket of the two is `a² • H_{sᵢ 
 * `RootPairing.ChevalleyLieAlgebra.isSl2Triple_tmul_root`: the `sl₂` triple of a root.
 * `RootPairing.ChevalleyLieAlgebra.exists_ad_tmul_root_pow_apply_eq_zero`: root vectors act
   locally nilpotently.
-* `RootPairing.ChevalleyLieAlgebra.eq_smul_tmul_root_of_forall_cartan_lie`: the root spaces are
-  one-dimensional.
+* `RootPairing.ChevalleyLieAlgebra.exists_eq_smul_tmul_root_of_forall_cartan_lie`: the root spaces
+  are one-dimensional.
 * `RootPairing.ChevalleyLieAlgebra.rootWeylAut`: the Weyl automorphism of a root.
 * `RootPairing.ChevalleyLieAlgebra.rootWeylAut_tmul_cartan`,
   `RootPairing.ChevalleyLieAlgebra.rootWeylAut_tmul_root_eq_or_eq_neg`: the two formulas.
@@ -63,19 +63,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
 local notation "Lℚ" => ℚ ⊗[ℤ] ChevalleyLieAlgebra c
 local notation "e[" i "]" => ((1 : ℚ) ⊗ₜ[ℤ] root c i : Lℚ)
 local notation "H[" y "]" => ((1 : ℚ) ⊗ₜ[ℤ] cartan c y : Lℚ)
-
-private theorem tmul_cartan_lie_tmul_root (y : Y) (i : ι) :
-    ⁅H[y], e[i]⁆ = (P.toLinearMap (P.root i) y : ℚ) • e[i] := by
-  rw [Int.cast_smul_eq_zsmul]
-  simp [LieAlgebra.ExtendScalars.bracket_tmul, TensorProduct.tmul_smul]
-
-private theorem tmul_root_ne_zero (i : ι) : e[i] ≠ 0 := fun h ↦ by
-  simpa using congrArg (fun z ↦ (baseChangeEquiv c ℚ z).2 i) h
-
-private theorem tmul_cartan_coroot_ne_zero (i : ι) : H[P.coroot i] ≠ 0 := fun h ↦ by
-  have := tmul_cartan_lie_tmul_root c (P.coroot i) i
-  rw [h, zero_lie, P.root_coroot_eq_pairing, P.pairing_same] at this
-  exact tmul_root_ne_zero c i ((smul_eq_zero_iff_right (by norm_num)).mp this.symm)
 
 /-- **The `sl₂` triple of a root** in the rational Chevalley Lie algebra. -/
 theorem isSl2Triple_tmul_root (i : ι) :
@@ -128,23 +115,22 @@ theorem exists_ad_tmul_root_pow_apply_eq_zero (i : ι) (x : Lℚ) :
   let N := (ad ℚ Lℚ e[i]).maxGenEigenspace 0
   have hN (z : Lℚ) : z ∈ N ↔ ∃ n, (ad ℚ Lℚ e[i] ^ n) z = 0 := by
     simp [N, End.mem_maxGenEigenspace]
-  rw [← hN, ← (baseChangeEquiv c ℚ).symm_apply_apply x, ← Prod.mk.eta (p := baseChangeEquiv c ℚ x),
-    baseChangeEquiv_symm_apply]
-  refine N.add_mem ?_ (N.sum_mem fun j _ ↦ ?_)
-  · induction (baseChangeEquiv c ℚ x).1 with
-    | tmul a y =>
-      rw [LinearMap.baseChange_tmul, ← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul']
-      exact N.smul_mem a ((hN _).mpr ⟨2, ad_tmul_root_pow_two_tmul_cartan c i y⟩)
-    | add y z hy hz => rw [map_add]; exact N.add_mem hy hz
-  · obtain ⟨M, hM⟩ := (finite_range fun k ↦ P.pairing k i).bddAbove
-    have hsmul : (baseChangeEquiv c ℚ x).2 j ⊗ₜ[ℤ] root c j =
-        (baseChangeEquiv c ℚ x).2 j • e[j] := by
-      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    refine (congrArg (· ∈ N) hsmul).mpr <| N.smul_mem _ ((hN _).mpr
-      (exists_ad_pow_apply_tmul_root_eq_zero c i (M - P.pairing j i + 1).toNat j fun k ↦ ?_))
-    have hk := hM (mem_range_self k)
-    have hj := hM (mem_range_self j)
-    omega
+  -- The vectors killed by a power of `ad eᵢ` form a subspace, which contains every `1 ⊗ z`.
+  have h : (N.mkQ.restrictScalars ℤ).comp (TensorProduct.mk ℤ ℚ (ChevalleyLieAlgebra c) 1) = 0 := by
+    refine linearMap_ext (fun y ↦ ?_) fun j ↦ ?_
+    · simpa using (hN _).mpr ⟨2, ad_tmul_root_pow_two_tmul_cartan c i y⟩
+    · obtain ⟨M, hM⟩ := (finite_range fun k ↦ P.pairing k i).bddAbove
+      simpa using (hN _).mpr
+        (exists_ad_pow_apply_tmul_root_eq_zero c i (M - P.pairing j i + 1).toNat j fun k ↦ by
+          have hk := hM (mem_range_self k)
+          have hj := hM (mem_range_self j)
+          omega)
+  rw [← hN]
+  induction x with
+  | tmul a z =>
+    have hz : (1 : ℚ) ⊗ₜ[ℤ] z ∈ N := by simpa using LinearMap.congr_fun h z
+    simpa [TensorProduct.smul_tmul'] using N.smul_mem a hz
+  | add x z hx hz => exact N.add_mem hx hz
 
 /-! ### Root spaces -/
 
@@ -164,11 +150,11 @@ private theorem baseChangeEquiv_tmul_cartan_lie (y : Y) (x : Lℚ) :
   | add x z hx hz =>
     have h : ⁅H[y], x + z⁆ = ⁅H[y], x⁆ + ⁅H[y], z⁆ := map_add (ad ℚ Lℚ H[y]) x z
     refine ⟨by rw [h, map_add, Prod.fst_add, hx.1, hz.1, add_zero], fun i ↦ ?_⟩
-    rw [h, map_add, map_add, Prod.snd_add, Prod.snd_add, add_apply, add_apply, hx.2, hz.2, mul_add]
+    simp [h, hx.2, hz.2, mul_add]
 
 /-- **The root spaces of the rational Chevalley Lie algebra are lines**: a vector on which every
 `H_y` acts by `⟨αᵢ, y⟩` is a multiple of `eᵢ`. -/
-theorem eq_smul_tmul_root_of_forall_cartan_lie {i : ι} {x : Lℚ}
+theorem exists_eq_smul_tmul_root_of_forall_cartan_lie {i : ι} {x : Lℚ}
     (hx : ∀ y, ⁅H[y], x⁆ = (P.toLinearMap (P.root i) y : ℚ) • x) : ∃ a : ℚ, x = a • e[i] := by
   classical
   refine ⟨(baseChangeEquiv c ℚ x).2 i, (baseChangeEquiv c ℚ).injective (Prod.ext ?_ ?_)⟩
@@ -206,25 +192,19 @@ theorem rootWeylAut_def : rootWeylAut c i =
     weylAut (isSl2Triple_tmul_root c i) (exists_ad_tmul_root_pow_apply_eq_zero c i)
       (exists_ad_tmul_root_pow_apply_eq_zero c (P.reflectionPerm i i)) := (rfl)
 
-private theorem tmul_cartan_lie_tmul_root_reflectionPerm (y : Y) :
-    ⁅H[y], e[P.reflectionPerm i i]⁆ =
-      -((P.toLinearMap (P.root i) y : ℚ) • e[P.reflectionPerm i i]) := by
-  rw [tmul_cartan_lie_tmul_root, P.root_reflectionPerm, P.reflection_apply_self, map_neg,
-    LinearMap.neg_apply, Int.cast_neg, neg_smul]
-
 /-- **The Weyl automorphism of a root acts on the Cartan vectors by the coreflection.** -/
 @[simp]
 theorem rootWeylAut_tmul_cartan (y : Y) :
     rootWeylAut c i H[y] = H[P.coreflection i y] := by
   rw [rootWeylAut_def, weylAut_apply_of_lie_eq_smul _ _ _ (tmul_cartan_lie_tmul_root c y i)
-    (tmul_cartan_lie_tmul_root_reflectionPerm c i y), P.coreflection_apply, map_sub, map_zsmul,
+    (tmul_cartan_lie_tmul_root_reflectionPerm c y i), P.coreflection_apply, map_sub, map_zsmul,
     TensorProduct.tmul_sub, TensorProduct.tmul_smul, Int.cast_smul_eq_zsmul]
 
 private theorem exists_rootWeylAut_tmul_root_eq_smul (j : ι) :
     ∃ a : ℚ, rootWeylAut c i e[j] = a • e[P.reflectionPerm i j] := by
-  refine eq_smul_tmul_root_of_forall_cartan_lie c fun y ↦ ?_
+  refine exists_eq_smul_tmul_root_of_forall_cartan_lie c fun y ↦ ?_
   rw [rootWeylAut_def, lie_weylAut_apply _ _ _ (tmul_cartan_lie_tmul_root c y i)
-    (tmul_cartan_lie_tmul_root_reflectionPerm c i y) (tmul_cartan_lie_tmul_root c y j)
+    (tmul_cartan_lie_tmul_root_reflectionPerm c y i) (tmul_cartan_lie_tmul_root c y j)
     (tmul_cartan_lie_tmul_root c (P.coroot i) j), P.root_reflectionPerm, P.reflection_apply_root,
     P.root_coroot_eq_pairing]
   congr 1
@@ -244,10 +224,6 @@ private theorem rootWeylAut_tmul_root_reflectionPerm {j : ι} {a : ℚ}
   rw [h, map_smul, hω, hω, map_neg, smul_neg, neg_inj] at hc
   rw [← hc, P.reflectionPerm_reflectionPerm_self_right]
 
-private theorem smul_lie_smul {L : Type*} [LieRing L] [LieAlgebra ℚ L] (a : ℚ) (x y : L) :
-    ⁅a • x, a • y⁆ = (a * a) • ⁅x, y⁆ := by
-  rw [smul_lie, lie_smul, smul_smul]
-
 /-- **The Weyl automorphism of a root permutes the root vectors up to sign**: it sends `eⱼ` to
 `e_{sᵢ j}` or to `-e_{sᵢ j}`. -/
 theorem rootWeylAut_tmul_root_eq_or_eq_neg (j : ι) :
@@ -257,15 +233,14 @@ theorem rootWeylAut_tmul_root_eq_or_eq_neg (j : ι) :
   have h := congrArg (rootWeylAut c i) (tmul_root_lie_tmul_root_reflectionPerm c j)
   rw [LieEquiv.map_lie, ha, rootWeylAut_tmul_root_reflectionPerm c i ha, rootWeylAut_tmul_cartan,
     P.reflectionPerm_reflectionPerm_self_right, ← P.coroot_reflectionPerm] at h
-  have h' : (a * a) • ⁅e[P.reflectionPerm i j],
+  -- The bracket is bilinear, so the scalar `a` comes out of both arguments.
+  have h' : a • a • ⁅e[P.reflectionPerm i j],
       e[P.reflectionPerm (P.reflectionPerm i j) (P.reflectionPerm i j)]⁆ =
-        H[P.coroot (P.reflectionPerm i j)] := (smul_lie_smul a _ _).symm.trans h
-  rw [tmul_root_lie_tmul_root_reflectionPerm] at h'
-  have ha' : a * a = 1 := by
-    have := sub_eq_zero.mpr h'
-    rw [← one_smul ℚ H[P.coroot (P.reflectionPerm i j)], smul_smul, mul_one, ← sub_smul,
-      smul_eq_zero_iff_left (tmul_cartan_coroot_ne_zero c _)] at this
-    exact sub_eq_zero.mp this
+        H[P.coroot (P.reflectionPerm i j)] := by
+    rw [← h, ← ad_apply ℚ, ← ad_apply ℚ, map_smul, map_smul, LinearMap.smul_apply]
+  rw [tmul_root_lie_tmul_root_reflectionPerm, smul_smul] at h'
+  have ha' : a * a = 1 :=
+    smul_left_injective ℚ (tmul_cartan_coroot_ne_zero c _) (h'.trans (one_smul ℚ _).symm)
   rcases mul_self_eq_one_iff.mp ha' with rfl | rfl
   · exact .inl (by rw [ha, one_smul])
   · exact .inr (by rw [ha, neg_one_smul])
