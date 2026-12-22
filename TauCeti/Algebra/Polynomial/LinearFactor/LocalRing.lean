@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Polynomial.BigOperators
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Products of linear factors over a local ring
@@ -119,14 +119,11 @@ pairwise distinct residues and `∏ᵢ (X - aᵢ) = ∏ᵢ (X - bᵢ)`. Then `b`
 permutation. -/
 theorem existsUnique_perm_of_prod_X_sub_C_eq (ha : Function.Injective (residue R ∘ a))
     (h : ∏ i, (X - C (a i)) = ∏ i, (X - C (b i))) : ∃! σ : Equiv.Perm ι, b = a ∘ σ := by
-  -- The residues of `b` are those of `a`, so a permutation of the indices matches them.
-  have hres : Finset.univ.val.map (residue R ∘ b) = Finset.univ.val.map (residue R ∘ a) := by
-    have hprod : ((Finset.univ.val.map b).map fun x ↦ X - C x).prod =
-        ((Finset.univ.val.map a).map fun x ↦ X - C x).prod := by
-      simpa only [Multiset.map_map, Function.comp_def, Finset.prod_eq_multiset_prod] using h.symm
-    simpa only [Multiset.map_map] using map_eq_of_multiset_prod_X_sub_C_eq (residue R) hprod
-  obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq hres
-  have hb : b = a ∘ σ := eq_comp_of_prod_X_sub_C_eq ha h fun i ↦ (congrFun hσ i).symm
+  -- Reducing to the residue field, a permutation of the indices matches the residues.
+  obtain ⟨σ, hσ⟩ := exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C (F := ResidueField R)
+    (by simpa only [Polynomial.map_prod, Polynomial.map_sub, map_X, map_C] using
+      congrArg (Polynomial.map (residue R)) h)
+  have hb : b = a ∘ σ := eq_comp_of_prod_X_sub_C_eq ha h hσ
   refine ⟨σ, hb, fun σ' hσ' ↦ ?_⟩
   ext i
   exact congrArg (· i) (ha.of_comp.comp_left (hσ'.symm.trans hb))
