@@ -18,9 +18,9 @@ discrete-state diffusion models. Since `J - n • 1 = -n • H` for the idempote
 `H = 1 - n⁻¹ • J`, the propagator of rates proportional to an idempotent
 (`TauCeti.Probability.propagator_smul_of_isIdempotentElem`) gives the closed form
 `P(s, t) = n⁻¹ • J + exp (-n ∫ₛᵗ β) • H`
-(`TauCeti.Probability.propagator_smul_uniformRate`). A row vector `p` of masses therefore
-relaxes exponentially to its mean: the entry `j` of `p ᵥ* P(s, t)` is
-`m + exp (-n ∫ₛᵗ β) (p j - m)`, where `m = n⁻¹ ∑ₖ p k`. With masses `p`, the reversed uniform
+(`TauCeti.Probability.propagator_smul_uniformRate`). For a row vector `p` of masses the entry `j`
+of `p ᵥ* P(s, t)` is therefore `m + exp (-n ∫ₛᵗ β) (p j - m)`, where `m = n⁻¹ ∑ₖ p k`; when
+`β ≥ 0` and `s ≤ t`, `p` relaxes exponentially to its mean. With masses `p`, the reversed uniform
 rates are `β (T - s) * p (T - s) j / p (T - s) i` off the diagonal: the ratios of marginal masses
 that discrete-state diffusion models learn.
 
@@ -63,9 +63,10 @@ theorem propagator_smul_uniformRate {β : ℝ → ℝ} {s t : ℝ} (hβ : Contin
     intervalIntegral.integral_const_mul, centeringMatrix_def, sub_sub_cancel, add_comm]
 
 /-- **Marginals under uniform rates.** If `β` is continuous on the interval between `s` and `t`,
-the uniform rates `β r • uniformRate S` move a row vector `p` towards its mean
-`m = n⁻¹ ∑ₖ p k` exponentially fast: the entry `j` of `p ᵥ* P(s, t)` is
-`m + exp (-n ∫ₛᵗ β) (p j - m)`. -/
+then for the propagator `P(s, t)` of the uniform rates `β r • uniformRate S` and a row vector `p`
+with mean `m = n⁻¹ ∑ₖ p k`, the entry `j` of `p ᵥ* P(s, t)` is `m + exp (-n ∫ₛᵗ β) (p j - m)`.
+When `β ≥ 0` and `s ≤ t`, the factor `exp (-n ∫ₛᵗ β)` lies in `(0, 1]`, so `p` moves towards its
+mean. -/
 theorem vecMul_propagator_smul_uniformRate_apply {β : ℝ → ℝ} {s t : ℝ}
     (hβ : ContinuousOn β (uIcc s t)) (p : S → ℝ) (j : S) :
     (p ᵥ* propagator (fun r ↦ β r • uniformRate S) s t) j =

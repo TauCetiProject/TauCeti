@@ -30,9 +30,10 @@ diffusion models learn. They depend on time although `Q` does not:
 * at `s = 0` the rows are `(-7/5, 4/5, 3/5)`, `(5/4, -2, 3/4)` and `(5/3, 4/3, -3)`;
 * at `s = T` the rows are `(-1, 2/3, 1/3)`, `(3/2, -2, 1/2)` and `(3, 2, -5)`.
 
-Positivity of the masses cannot be dropped. Started from the point mass at `0`, the law at time
-`t` is `((1 + 2 exp (-3 t)) / 3, (1 - exp (-3 t)) / 3, (1 - exp (-3 t)) / 3)`, which vanishes off
-`0` at `t = 0`. The reversed rate from `1` to `0` at reversed time `s` is
+Without positivity of the masses the reversed rates can be unbounded. Started from the point mass
+at `0`, the law at time `t` is
+`((1 + 2 exp (-3 t)) / 3, (1 - exp (-3 t)) / 3, (1 - exp (-3 t)) / 3)`, which vanishes off `0` at
+`t = 0`. The reversed rate from `1` to `0` at reversed time `s` is
 `(1 + 2 exp (-3 (T - s))) / (1 - exp (-3 (T - s)))`, and it tends to infinity as `s` increases
 to `T` (`TauCeti.Examples.UniformNoising.tendsto_reversedRate_pointMarginal_one_zero`).
 
@@ -164,8 +165,9 @@ theorem reversedRate_pointMarginal_one_zero (s : ℝ) :
   field_simp
   ring
 
-/-- **Positivity is needed.** Started at `0`, the law at time `0` vanishes off `0`, and the
-reversed rate from `1` to `0` tends to infinity as the reversed time increases to `T`. -/
+/-- **Unbounded reversed rates.** Started at `0`, the law at time `0` vanishes off `0`, so the
+masses are not positive on all of `[0, T]`, and the reversed rate from `1` to `0` tends to infinity
+as the reversed time increases to `T`. -/
 theorem tendsto_reversedRate_pointMarginal_one_zero :
     Filter.Tendsto (fun s ↦ reversedRate rates pointMarginal horizon s 1 0)
       (nhdsWithin horizon (Iio horizon)) Filter.atTop := by
