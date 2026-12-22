@@ -34,6 +34,9 @@ at most the number of columns of `C`.
   written as a submatrix of the identity matrix times an invertible orthogonal matrix.
 * `Matrix.exists_conjTranspose_mul_self_eq_one_and_mul_eq_zero`: orthonormal vectors in the kernel
   of a matrix of small rank.
+* `Matrix.card_le_card_of_mul_eq_one`: a matrix with a left inverse has at least as many rows as
+  columns, in particular a matrix with orthonormal columns
+  (`Matrix.card_le_card_of_conjTranspose_mul_self_eq_one`).
 
 ## Attribution
 
@@ -104,6 +107,20 @@ theorem exists_orthogonal_mul_eq_mul_submatrix_one {m n : Type*} [Fintype m] [De
     simpa using one_submatrix_mul e (Equiv.refl n) Q
   rw [hsel, hQfac]
 
+omit [DecidableEq n] in
+/-- A matrix with a left inverse has at least as many rows as columns. -/
+theorem card_le_card_of_mul_eq_one {R κ : Type*} [CommRing R] [Nontrivial R] [Fintype κ]
+    [DecidableEq κ] {B : Matrix κ n R} {A : Matrix n κ R} (h : B * A = 1) :
+    Fintype.card κ ≤ Fintype.card n := by
+  have h_rank := (rank_mul_le_right B A).trans A.rank_le_card_height
+  rwa [h, rank_one] at h_rank
+
+omit [DecidableEq n] in
+/-- A matrix with orthonormal columns has at least as many rows as columns. -/
+theorem card_le_card_of_conjTranspose_mul_self_eq_one {κ : Type*} [Fintype κ] [DecidableEq κ]
+    {O : Matrix n κ 𝕜} (hO : Oᴴ * O = 1) : Fintype.card κ ≤ Fintype.card n :=
+  card_le_card_of_mul_eq_one hO
+
 omit [DecidableEq m] [DecidableEq n] in
 /-- **The kernel of a matrix of small rank contains many orthonormal vectors.** If the rank of `C`
 plus the size of `κ` is at most the number of columns of `C`, then there is a matrix `O` with
@@ -130,9 +147,9 @@ theorem exists_conjTranspose_mul_self_eq_one_and_mul_eq_zero {κ : Type*} [Finty
   · rw [← gram_eq_one_iff_orthonormal] at hb
     rw [← hb]
     ext i j
-    simp [gram_apply, Matrix.mul_apply, PiLp.inner_apply, mul_comm]
-  · ext i k
-    have h : C *ᵥ (b k).ofLp = 0 := (stdOrthonormalBasis 𝕜 K (f k)).property
-    simpa [Matrix.mul_apply, mulVec, dotProduct] using congrFun h i
+    simp [gram_apply, Matrix.mul_apply, PiLp.inner_apply, RCLike.inner_apply', -RCLike.inner_apply]
+  · have hK_mem (x : EuclideanSpace 𝕜 n) : x ∈ K ↔ C *ᵥ x.ofLp = 0 := by simp [K]
+    ext i k
+    exact congrFun ((hK_mem _).1 (stdOrthonormalBasis 𝕜 K (f k)).property) i
 
 end Matrix
