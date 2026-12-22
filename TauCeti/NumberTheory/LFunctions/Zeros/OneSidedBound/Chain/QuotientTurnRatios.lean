@@ -21,13 +21,13 @@ nonnegative and `1` at the trivial twist.
 
 ## References
 
-[ShortProof], `TauCetiRoadmap/ShortGRH/DeterminantsOfThetaLiftChains/README.md` §1.1 (d), (f).
 Adapted from `New.Data.quotientRatio` and `New.Data.isRamifiedRatio_quotientRatio` in
 `src/New/Determinant/Chain/Moduli.lean` and from `New.Data.turnRatio` and
 `New.Data.isRamifiedRatio_turnRatio` in `src/New/Determinant/AuxiliaryForms/Turns.lean` of the
 community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
-descends from https://github.com/lsernau/grh-lean).
+descends from the formal proof `[ShortProof]`, grh-lean, https://github.com/lsernau/grh-lean,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -72,8 +72,7 @@ theorem turnRatio_apply {i j : ℕ} (hi : i < 2 ^ D.e) (hj : j < 2 ^ D.e) (ϑ : 
         (ϑ.toTameCharacter ^ (j + 1)) :=
   (rfl)
 
-/-- The quotient ratio `R^quo_{ij}` is a ramified ratio, with the quotient pair of weight
-`-(j - i) Δ`. -/
+/-- The quotient ratio `R^quo_{ij}` is a ramified ratio. -/
 theorem isRamifiedRatio_quotientRatio {i j : ℕ} (hij : i < j) (hj : j ≤ 2 ^ D.e) :
     CriticalPair.IsRamifiedRatio (P.hostCMType (22 * D.e)) D.auxiliaryPrimePlaces
       (5 * 3 ^ D.e') (4 * D.b) ϖ (D.quotientRatio W ϖ hij hj) :=
@@ -81,8 +80,7 @@ theorem isRamifiedRatio_quotientRatio {i j : ℕ} (hij : i < j) (hj : j ≤ 2 ^ 
     ⟨_, D.isRamified_quotientPair W _ _, j - i, by omega, by omega,
       D.quotientRatio_apply W ϖ hij hj⟩
 
-/-- The turn ratio `R^turn_{ij}` is a ramified ratio, with the product pair of weight
-`-(κ_{i+1} + κ_{j+1})`. -/
+/-- The turn ratio `R^turn_{ij}` is a ramified ratio. -/
 theorem isRamifiedRatio_turnRatio {i j : ℕ} (hi : i < 2 ^ D.e) (hj : j < 2 ^ D.e) :
     CriticalPair.IsRamifiedRatio (P.hostCMType (22 * D.e)) D.auxiliaryPrimePlaces
       (5 * 3 ^ D.e') (4 * D.b) ϖ (D.turnRatio W ϖ hi hj) :=
