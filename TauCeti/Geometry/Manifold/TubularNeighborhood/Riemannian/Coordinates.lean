@@ -18,9 +18,11 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Neighborhood
 /-!
 # Smooth normal-exponential coordinates
 
-For `1 ≤ m ≤ ∞`, a `C^(m + 1)` embedding into a manifold with a `C^(m + 2)` atlas and a
+Assume the source is boundaryless and the ambient manifold is Hausdorff and boundaryless.
+For `1 ≤ m ≤ ∞`, a `C^(m + 1)` embedding into an ambient manifold with a `C^(m + 2)` atlas and a
 `C^(m + 1)` metric has a `C^m` normal exponential that is locally invertible at each zero normal
-vector. These local inverses assemble to a single `C^m` inverse on an
+vector. If the source is nonempty and the ambient manifold is second countable,
+the local inverses assemble to a single `C^m` inverse on an
 open neighbourhood of the entire zero section. The ambient neighbourhood can be kept inside
 any prescribed open neighbourhood of the embedded image. Neither compactness nor closedness
 of the image nor a global normal framing is required.

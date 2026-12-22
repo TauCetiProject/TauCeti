@@ -69,7 +69,7 @@ theorem exists_lift_riemannianExp_Icc_from {p : M} {u : TangentSpace I p}
       MapsTo l (Icc a b) (Metric.closedBall 0 (‖u‖ + r)) := by
   have hdom := subset_expDomain_of_injective_mfderiv_riemannianExp hinj
   have hlocal :=
-    Metric.isOpen_ball.isLocalDiffeomorphOn_riemannianExp (I := I) (p := p) hinj
+    isLocalDiffeomorphOn_riemannianExp hinj
   have hKU : Metric.closedBall (0 : TangentSpace I p) (‖u‖ + r) ⊆ Metric.ball 0 R :=
     Metric.closedBall_subset_ball huR
   have htrap : ∀ t ∈ Icc a b, ∀ l : ℝ → TangentSpace I p,

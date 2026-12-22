@@ -22,9 +22,9 @@ Smooth Riemannian isometries preserve `inj(p)` and `inj(M)`; consequently `inj` 
 strictly positive on boundaryless homogeneous Riemannian manifolds. Multiplying a smooth metric
 `g` by `c > 0`
 multiplies both `inj(p)` and `inj(M)` by `ENNReal.ofReal √c` (proved in both `TauCeti.WithMetric`
-and `letI` forms). From a boundaryless source, a local Riemannian isometry carries a normal ball
-to a normal ball if it is injective on the exponential image. At a geodesically complete source
-point, the target injectivity radius is at most the source injectivity radius.
+and `letI` forms). A local Riemannian isometry carries a normal ball
+to a normal ball if it is injective on the exponential image. At a geodesically complete point
+of a boundaryless Hausdorff source, the target injectivity radius is at most the source radius.
 
 ## Main results
 
@@ -120,7 +120,7 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle J ∞ F (fun x : N ↦ TangentSpace J x)]
 
 /-- A normal ball projects to a normal ball if the projection is injective on its image. -/
-theorem isNormalDomain_ball_of_injOn [BoundarylessManifold I M]
+theorem isNormalDomain_ball_of_injOn
     (hf : IsLocalRiemannianIsometry I J f)
     (hM : IsNormalDomain I M p (Metric.ball 0 r))
     (hinj : InjOn f (riemannianExp I M p '' Metric.ball 0 r)) :
@@ -129,9 +129,15 @@ theorem isNormalDomain_ball_of_injOn [BoundarylessManifold I M]
   have hcomm (v : TangentSpace I p) (hv : v ∈ Metric.ball 0 r) :
       riemannianExp J N (f p) (e v) = f (riemannianExp I M p v) := by
     rw [he v, hf.riemannianExp_mfderiv_of_mem (hM.subset_expDomain hv)]
+  have hl : IsLocalDiffeomorphOn I J ∞ f (riemannianExp I M p '' Metric.ball 0 r) := by
+    rintro ⟨_, v, hv, rfl⟩
+    have hi := ((hM.isLocalDiffeomorphOn ⟨v, hv⟩).isInteriorPoint_iff (by simp)).mp
+      BoundarylessManifold.isInteriorPoint
+    obtain ⟨e', he'⟩ := hf.isInvertible_mfderiv (riemannianExp I M p v)
+    exact isLocalDiffeomorphAt_of_mfderiv_eq hf.contMDiff.contMDiffOn isOpen_univ
+      (mem_univ _) hi (by simp) he'
   simpa only [LinearIsometryEquiv.coe_toContinuousLinearEquiv, e.image_ball, map_zero] using
-    hM.image_of_isLocalDiffeomorph f (hf.isLocalDiffeomorph (n := ∞) (by simp) le_rfl)
-      e.toContinuousLinearEquiv hcomm hinj
+    hM.image_of_isLocalDiffeomorphOn f hl e.toContinuousLinearEquiv hcomm hinj
 
 variable [I.Boundaryless] [T2Space M]
 

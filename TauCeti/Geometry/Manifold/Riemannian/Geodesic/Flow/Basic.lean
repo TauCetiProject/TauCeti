@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.SmoothFlow
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 /-!
 # The smooth geodesic flow
@@ -202,13 +203,10 @@ theorem contMDiffAt_maximalGeodesic_comp
     (ht : t ∈ geodesicInterval I M (σ 0).proj (σ 0).snd) :
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ maximalGeodesic I M (σ z.1).proj (σ z.1).snd z.2) (0, t) := by
-  have hfst : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n Prod.fst ((0 : ℝ), t) :=
-    (contMDiff_iff_contDiff.mpr contDiff_fst).contMDiffAt
-  have hsnd : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n Prod.snd ((0 : ℝ), t) :=
-    (contMDiff_iff_contDiff.mpr contDiff_snd).contMDiffAt
-  exact ((contMDiffOn_maximalGeodesic_of_le (I := I) (M := M) (le_max_left 1 n) hm hk).contMDiffAt
-    (isOpen_setOfPred_mem_geodesicInterval.mem_nhds ht)).of_le (by exact_mod_cast le_max_right 1 n)
-      |>.comp (0, t) ((hσ.comp (0, t) hfst).prodMk hsnd)
+  have h := (contMDiffOn_maximalGeodesic_of_le (I := I) (M := M) (le_max_left 1 n) hm hk).of_le
+    (show (n : ℕ∞ω) ≤ (↑(max 1 n : ℕ∞) : ℕ∞ω) by exact_mod_cast le_max_right 1 n)
+  exact (h.contMDiffAt (x := (σ 0, t)) (isOpen_setOfPred_mem_geodesicInterval.mem_nhds ht)).comp
+    (0, t) (contMDiffAt_prod_modelWithCornersSelf_iff.mp (hσ.prodMap contMDiffAt_id))
 
 /-- Around a compact subset of a maximal geodesic interval there is one open time domain
 valid for every nearby initial state, on which the geodesic flow is jointly Cⁿ.
@@ -258,15 +256,8 @@ theorem exists_contMDiffOn_maximalGeodesic_comp_of_isCompact
     fun q hq ↦ (hσW q (interior_subset hq.1)).contMDiffWithinAt
   have hUA : MapsTo σ U A := fun _ hq ↦ (interior_subset (s := σ ⁻¹' A)) hq.2
   refine ⟨U, V, isOpen_interior.inter isOpen_interior, hV, h0, hKV, ?_, ?_⟩
-  · have hfst : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n Prod.fst :=
-      contMDiff_iff_contDiff.mpr contDiff_fst
-    have hsnd : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) n Prod.snd :=
-      contMDiff_iff_contDiff.mpr contDiff_snd
-    have hσfst : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I.tangent n
-        (fun z : ℝ × ℝ ↦ σ z.1) (U ×ˢ V) :=
-      hσU.comp hfst.contMDiffOn (fun _ h ↦ h.1)
-    exact hflow.comp (hσfst.prodMk hsnd.contMDiffOn)
-      (fun z hz ↦ ⟨hUA hz.1, hz.2⟩)
+  · exact hflow.comp (contMDiffOn_prod_modelWithCornersSelf_iff.mp
+      (hσU.prodMap (contMDiffOn_id (s := V)))) (fun z hz ↦ ⟨hUA hz.1, hz.2⟩)
   · intro q hq
     exact (isGeodesicCurveOn_maximalGeodesic (σ q).proj (σ q).snd).mono
       hV.uniqueDiffOn (hdom (σ q) (hUA hq))

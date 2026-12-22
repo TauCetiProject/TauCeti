@@ -525,21 +525,19 @@ theorem timeDependentFlowOf_comp_add_right (θ s t : ℝ) (x : M) :
   · rw [timeDependentFlowOf_of_notMem h, timeDependentFlowOf_of_notMem
       (mt (mem_timeDependentFlowDomain_comp_add_right_iff hX θ).1 h)]
 
-variable [BoundarylessManifold I M]
-
-/-- On a complete normed model space, the domain of the time-dependent flow of a `C¹` field
-is open. -/
-theorem isOpen_timeDependentFlowDomain [CompleteSpace E] :
+/-- On a boundaryless manifold with complete model space, the time-dependent flow of a
+`C¹` field has open domain. -/
+theorem isOpen_timeDependentFlowDomain [BoundarylessManifold I M] [CompleteSpace E] :
     IsOpen (timeDependentFlowDomain X) :=
   (isOpen_flowDomain (contMDiff_timeDependentSuspensionField hX)).preimage (by fun_prop)
 
-/-- **Trajectories of two fields which agree where the trajectories meet.** On a complete normed
-model space, let `X` and `Y` be jointly `C¹` time-dependent fields and `J` a preconnected set of
+/-- **Trajectories of two fields which agree where the trajectories meet.**
+Let `X` and `Y` be jointly `C¹` time-dependent fields and `J` a preconnected set of
 times at all of which the flow of `X` from `(s, x)` and the flow of `Y` from `(s, y)` are defined.
 Suppose that whenever the two trajectories meet at a time `u ∈ J`, the fields `X` and `Y` agree near
 that time and point. If the trajectories meet at one time of `J`, they agree at every time of `J`.
 Nothing is assumed about `X` and `Y` away from the meeting points. -/
-theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq [CompleteSpace E]
+theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq
     {Y : ℝ → (x : M) → TangentSpace I x}
     (hY : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, Y p.1 p.2⟩ : TangentBundle I M)))
@@ -556,11 +554,11 @@ theorem timeDependentFlowOf_eq_timeDependentFlowOf_of_eventuallyEq [CompleteSpac
       (hfg : timeDependentFlowOf X s u x = timeDependentFlowOf Y s u y) :
       (fun v ↦ timeDependentFlowOf X s v x) =ᶠ[𝓝 u] fun v ↦ timeDependentFlowOf Y s v y := by
     have hfd : ∀ᶠ v in 𝓝 u, ((s, v), x) ∈ timeDependentFlowDomain X :=
-      ((isOpen_timeDependentFlowDomain hX).preimage
-        (by fun_prop : Continuous fun v : ℝ ↦ ((s, v), x))).mem_nhds (hx u hu)
+      let ⟨_, _, _, ht, hdom⟩ := exists_Ioo_of_mem_timeDependentFlowDomain (hx u hu)
+      Filter.mem_of_superset (isOpen_Ioo.mem_nhds ht) fun _ ↦ hdom _
     have hgd : ∀ᶠ v in 𝓝 u, ((s, v), y) ∈ timeDependentFlowDomain Y :=
-      ((isOpen_timeDependentFlowDomain hY).preimage
-        (by fun_prop : Continuous fun v : ℝ ↦ ((s, v), y))).mem_nhds (hy u hu)
+      let ⟨_, _, _, ht, hdom⟩ := exists_Ioo_of_mem_timeDependentFlowDomain (hy u hu)
+      Filter.mem_of_superset (isOpen_Ioo.mem_nhds ht) fun _ ↦ hdom _
     have hgXY : ∀ᶠ v in 𝓝 u, X v (timeDependentFlowOf Y s v y) =
         Y v (timeDependentFlowOf Y s v y) := by
       have hc : ContinuousAt (fun v ↦ (v, timeDependentFlowOf Y s v y)) u :=

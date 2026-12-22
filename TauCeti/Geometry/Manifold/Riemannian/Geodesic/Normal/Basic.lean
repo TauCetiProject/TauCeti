@@ -44,8 +44,8 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
 * `TauCeti.Manifold.IsNormalDomain.exists_partialDiffeomorph_riemannianExp_comp`: the
   exponential map precomposed with a linear isomorphism carrying an open set into a normal domain
   is a partial diffeomorphism with that open set as source.
-* `TauCeti.Manifold.IsNormalDomain.image_of_isLocalDiffeomorph`: transport of a normal domain along
-  a local diffeomorphism and a tangent linear equivalence intertwining `exp`.
+* `TauCeti.Manifold.IsNormalDomain.image_of_isLocalDiffeomorphOn`: transport of a normal domain
+  along a local diffeomorphism on the exponential image and a linear equivalence intertwining `exp`.
 * `TauCeti.Manifold.exists_isNormalDomain_ball`: balls of small enough radius are normal domains.
 * `TauCeti.Manifold.IsNormalDomain.ball`: a tangent ball contained in a normal domain is
   itself a normal domain.
@@ -203,15 +203,16 @@ theorem mem_geodesicInterval (h : IsNormalDomain I M p U) (hv : v ∈ U)
     (mem_expDomain_iff.1 (h.subset_expDomain hv)) ⟨ht₀, ht₁⟩
 
 /-- A tangent linear equivalence carries a normal domain to a normal domain when it intertwines
-the exponential maps with a local diffeomorphism
-that is injective on the exponential image of the source domain. -/
-theorem image_of_isLocalDiffeomorph
+the exponential maps with a map that is both injective and a local diffeomorphism
+on the exponential image of the source domain. -/
+theorem image_of_isLocalDiffeomorphOn
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsManifold J 2 N]
     [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-    (h : IsNormalDomain I M p U) (f : M → N) (hf : IsLocalDiffeomorph I J ∞ f)
+    (h : IsNormalDomain I M p U) (f : M → N)
+    (hf : IsLocalDiffeomorphOn I J ∞ f (riemannianExp I M p '' U))
     (L : TangentSpace I p ≃L[ℝ] TangentSpace J (f p))
     (hexp : ∀ v ∈ U, riemannianExp J N (f p) (L v) = f (riemannianExp I M p v))
     (hinj : InjOn f (riemannianExp I M p '' U)) :
@@ -233,7 +234,9 @@ theorem image_of_isLocalDiffeomorph
     have hopen : IsOpen (L '' U) := by
       simpa only [ContinuousLinearEquiv.coe_toHomeomorph] using
         L.toHomeomorph.isOpenMap U h.isOpen
-    refine ((h1.comp (hg := hloc)).comp (hg := hf _)).congr_of_eventuallyEq ?_
+    have hmem : L.symm (L v) ∈ U := by simpa
+    refine ((h1.comp (hg := hloc)).comp
+      (hg := hf ⟨_, mem_image_of_mem _ hmem⟩)).congr_of_eventuallyEq ?_
     filter_upwards [hopen.mem_nhds (mem_image_of_mem L hv)] with w hw
     obtain ⟨u, hu, rfl⟩ := hw
     simpa only [Function.comp_apply, L.symm_apply_apply] using hexp u hu

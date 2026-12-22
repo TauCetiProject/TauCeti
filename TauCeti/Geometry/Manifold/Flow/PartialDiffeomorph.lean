@@ -26,8 +26,9 @@ as long as the trajectory of `Y` stays in the target:
 
 (`PartialDiffeomorph.flowOf_eq_symm_flowOf`). In contrast with a global diffeomorphism
 (`Diffeomorph.apply_flowOf`), the flow of `X` may exist longer than the trajectory of `Y` stays in
-the target, so only this direction holds in general. Since the trajectories of points near `x`
-stay in the target for the same times, the identity holds near `x`
+the target, so only this direction holds in general. For the next two comparisons, assume the
+target manifold is boundaryless with complete model space. The trajectories of points near `x`
+stay in the target for the same times, so the identity holds near `x`
 (`PartialDiffeomorph.eventually_flowOf_eq_symm_flowOf`), and the time-`t` maps have corresponding
 derivatives (`PartialDiffeomorph.hasMFDerivAt_flowOf`).
 
@@ -110,7 +111,8 @@ theorem flowOf_eq_symm_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentB
 variable [BoundarylessManifold I' M'] [CompleteSpace E']
 
 /-- **The flow read through a partial diffeomorphism, near the initial point.** Under the
-hypotheses of `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, the identity
+hypotheses of `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, assume also that the target
+manifold is boundaryless with complete model space. Then the identity
 `flowOf X t z = Φ⁻¹ (flowOf Y t (Φ z))` holds for every `z` near `x`, with the flow of `X` defined
 at `(t, z)`. -/
 theorem eventually_flowOf_eq_symm_flowOf
@@ -127,7 +129,8 @@ theorem eventually_flowOf_eq_symm_flowOf
     Φ.open_source.mem_nhds hx] with z hz hzs
   exact Φ.flowOf_eq_symm_flowOf hn hX hY hXY hzs hz.1 hz.2
 
-/-- **The derivative of the flow read through a partial diffeomorphism.** Under the hypotheses of
+/-- **The derivative of the flow read through a partial diffeomorphism.** Assume the target
+manifold is boundaryless with complete model space. Under the hypotheses of
 `PartialDiffeomorph.flowOf_eq_symm_flowOf` at `x`, if the time-`t` map of `Y` has derivative `L` at
 `Φ x`, then the time-`t` map of `X` has derivative `dΦ⁻¹ ∘ L ∘ dΦ_x` at `x`. -/
 theorem hasMFDerivAt_flowOf (hX : CMDiff 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))

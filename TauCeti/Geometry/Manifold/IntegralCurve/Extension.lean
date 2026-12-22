@@ -32,6 +32,8 @@ read through the extended chart at `y`.
   integral curves of a `C^1` vector field near a point, and
   `exists_mem_nhds_forall_exists_isMIntegralCurveOn_Ioo_of_isInteriorPoint` its form near an
   interior point of a manifold with boundary, whose curves stay in the interior.
+* `exists_isMIntegralCurveOn_Icc_of_uniform_time` constructs a single solution on a prescribed
+  bounded symmetric interval from a common time of local existence at all points.
 * `IsMIntegralCurveOn.exists_gt_isMIntegralCurveOn_Ioo`: the extension criterion at a finite right
   endpoint, and `IsMIntegralCurveOn.exists_lt_isMIntegralCurveOn_Ioo` at a finite left endpoint.
 * `IsMIntegralCurveOn.exists_gt_isMIntegralCurveOn_Ioo_of_tendsto` and
@@ -113,6 +115,65 @@ theorem exists_mem_nhds_forall_exists_isMIntegralCurveOn_Ioo [CompleteSpace E] [
     exists_mem_nhds_forall_exists_isMIntegralCurveOn_Ioo_of_isInteriorPoint
       BoundarylessManifold.isInteriorPoint hv
   exact ⟨w, hw, ε, hε, fun t₀ x hx ↦ (h t₀ x hx).imp fun _ hγ ↦ ⟨hγ.1, hγ.2.1⟩⟩
+
+/-- Extend local solutions in both directions by half-steps, keeping their values at the joins. -/
+private theorem exists_isMIntegralCurveOn_Icc_half_steps
+    {ε : ℝ} (hε : 0 < ε)
+    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε))
+    (x : M) (n : ℕ) :
+    ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Icc (-(n * (ε / 2))) (n * (ε / 2))) := by
+  classical
+  induction n with
+  | zero =>
+    obtain ⟨γ, hx, hγ⟩ := h x
+    exact ⟨γ, hx, hγ.mono (by simp [hε])⟩
+  | succ n ih =>
+    obtain ⟨γ, hx, hγ⟩ := ih
+    let a := (n : ℝ) * (ε / 2)
+    have ha : 0 ≤ a := by positivity
+    obtain ⟨l, hl, hleft⟩ := h (γ (-a))
+    obtain ⟨r, hr, hright⟩ := h (γ a)
+    let δ := fun t ↦ if t < -a then l (t + a) else if a < t then r (t - a) else γ t
+    have heq : EqOn δ γ (Icc (-a) a) :=
+      fun t ht ↦ by simp [δ, not_lt.mpr ht.1, not_lt.mpr ht.2]
+    have hmid := hγ.congr heq
+    have hl' : IsMIntegralCurveOn δ v (Icc (-(a + ε / 2)) (-a)) := by
+      refine ((hleft.comp_add a).mono ?_).congr ?_
+      · rintro t ⟨ht, ht'⟩
+        change t + a ∈ Ioo (-ε) ε
+        constructor <;> linarith
+      · intro t ht
+        rcases ht.2.eq_or_lt with rfl | hlt
+        · simp [δ, hl, not_lt.mpr (neg_le_self ha)]
+        · simp [δ, hlt]
+    have hr' : IsMIntegralCurveOn δ v (Icc a (a + ε / 2)) := by
+      refine ((hright.comp_add (-a)).mono ?_).congr ?_
+      · rintro t ⟨ht, ht'⟩
+        change t + -a ∈ Ioo (-ε) ε
+        constructor <;> linarith
+      · intro t ht
+        have hna := not_lt.mpr ((neg_le_self ha).trans ht.1)
+        rcases ht.1.eq_or_lt with rfl | hlt
+        · simp [δ, hr, hna]
+        · simp [δ, hlt, hna, sub_eq_add_neg]
+    refine ⟨δ, (heq (show (0 : ℝ) ∈ Icc (-a) a from ⟨neg_nonpos.mpr ha, ha⟩)).trans hx, ?_⟩
+    rw [Nat.cast_succ, add_one_mul]
+    have hm := hl'.union_of_isClosed hmid isClosed_Icc isClosed_Icc
+    rw [Icc_union_Icc_eq_Icc (by linarith) (neg_le_self ha)] at hm
+    have hfull := hm.union_of_isClosed hr' isClosed_Icc isClosed_Icc
+    rwa [Icc_union_Icc_eq_Icc (by linarith) (by linarith)] at hfull
+
+/-- Given a common positive time of existence at every point, a single integral curve
+through a prescribed point exists on any bounded symmetric interval. No regularity of
+the vector field or uniqueness of the local solutions is needed. -/
+theorem exists_isMIntegralCurveOn_Icc_of_uniform_time {ε : ℝ} (hε : 0 < ε)
+    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε))
+    (x : M) (T : ℝ) :
+    ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Icc (-T) T) := by
+  obtain ⟨n, hn⟩ := exists_nat_gt (T / (ε / 2))
+  have ht := (div_lt_iff₀ (half_pos hε)).mp hn
+  obtain ⟨γ, hx, hγ⟩ := exists_isMIntegralCurveOn_Icc_half_steps hε h x n
+  exact ⟨γ, hx, hγ.mono (Icc_subset_Icc (neg_le_neg ht.le) ht.le)⟩
 
 namespace IsMIntegralCurveOn
 

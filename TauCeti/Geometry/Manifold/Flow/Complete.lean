@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import TauCeti.Geometry.Manifold.Exhaustion
 import TauCeti.Geometry.Manifold.IntegralCurve.CompactSupport
+import TauCeti.Geometry.Manifold.IntegralCurve.Extension
 import TauCeti.Geometry.Manifold.IntegralCurve.BoundedSpeed
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
@@ -134,53 +135,6 @@ theorem isCompleteVectorField_of_forall_exists_isMIntegralCurve {v : (x : M) →
     let ⟨_, hx, hγ⟩ := h x
     hγ.maximalIntegralCurveInterval_eq_univ hx
 
-/-- Extend local solutions in both directions by half-steps, keeping their values at the joins. -/
-private theorem exists_isMIntegralCurveOn_Icc_half_steps
-    {v : (x : M) → TangentSpace I x} {ε : ℝ} (hε : 0 < ε)
-    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε))
-    (x : M) (n : ℕ) :
-    ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Icc (-(n * (ε / 2))) (n * (ε / 2))) := by
-  classical
-  induction n with
-  | zero =>
-    obtain ⟨γ, hx, hγ⟩ := h x
-    exact ⟨γ, hx, hγ.mono (by simp [hε])⟩
-  | succ n ih =>
-    obtain ⟨γ, hx, hγ⟩ := ih
-    let a := (n : ℝ) * (ε / 2)
-    have ha : 0 ≤ a := by positivity
-    obtain ⟨l, hl, hleft⟩ := h (γ (-a))
-    obtain ⟨r, hr, hright⟩ := h (γ a)
-    let δ := fun t ↦ if t < -a then l (t + a) else if a < t then r (t - a) else γ t
-    have heq : EqOn δ γ (Icc (-a) a) :=
-      fun t ht ↦ by simp [δ, not_lt.mpr ht.1, not_lt.mpr ht.2]
-    have hmid := hγ.congr heq
-    have hl' : IsMIntegralCurveOn δ v (Icc (-(a + ε / 2)) (-a)) := by
-      refine ((hleft.comp_add a).mono ?_).congr ?_
-      · rintro t ⟨ht, ht'⟩
-        change t + a ∈ Ioo (-ε) ε
-        constructor <;> linarith
-      · intro t ht
-        rcases ht.2.eq_or_lt with rfl | hlt
-        · simp [δ, hl, not_lt.mpr (neg_le_self ha)]
-        · simp [δ, hlt]
-    have hr' : IsMIntegralCurveOn δ v (Icc a (a + ε / 2)) := by
-      refine ((hright.comp_add (-a)).mono ?_).congr ?_
-      · rintro t ⟨ht, ht'⟩
-        change t + -a ∈ Ioo (-ε) ε
-        constructor <;> linarith
-      · intro t ht
-        have hna := not_lt.mpr ((neg_le_self ha).trans ht.1)
-        rcases ht.1.eq_or_lt with rfl | hlt
-        · simp [δ, hr, hna]
-        · simp [δ, hlt, hna, sub_eq_add_neg]
-    refine ⟨δ, (heq (show (0 : ℝ) ∈ Icc (-a) a from ⟨neg_nonpos.mpr ha, ha⟩)).trans hx, ?_⟩
-    rw [Nat.cast_succ, add_one_mul]
-    have hm := hl'.union_of_isClosed hmid isClosed_Icc isClosed_Icc
-    rw [Icc_union_Icc_eq_Icc (by linarith) (neg_le_self ha)] at hm
-    have hfull := hm.union_of_isClosed hr' isClosed_Icc isClosed_Icc
-    rwa [Icc_union_Icc_eq_Icc (by linarith) (by linarith)] at hfull
-
 /-- A uniform positive time of existence for local integral curves through every point makes
 a vector field complete. Only existence is required, since a new witness can be joined at each
 endpoint without uniqueness. -/
@@ -192,11 +146,9 @@ theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
   intro x
   apply Set.eq_univ_iff_forall.mpr
   intro t
-  obtain ⟨n, hn⟩ := exists_nat_gt (|t| / (ε / 2))
-  have ht := (div_lt_iff₀ (half_pos hε)).mp hn
-  obtain ⟨γ, hx, hγ⟩ := exists_isMIntegralCurveOn_Icc_half_steps hε h x n
+  obtain ⟨γ, hx, hγ⟩ := exists_isMIntegralCurveOn_Icc_of_uniform_time hε h x (|t| + 1)
   exact (hγ.mono Ioo_subset_Icc_self).subset_maximalIntegralCurveInterval
-    (abs_lt.mp (by simpa using (abs_nonneg t).trans_lt ht)) hx (abs_lt.mp ht)
+    (abs_lt.mp (by rw [abs_zero]; positivity)) hx (abs_lt.mp (lt_add_one _))
 
 variable [T2Space M] [IsManifold I 1 M]
 

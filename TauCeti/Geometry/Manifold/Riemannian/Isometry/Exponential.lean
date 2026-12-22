@@ -285,8 +285,8 @@ theorem isNormalDomain_mfderiv_image [T2Space M]
   let L : TangentSpace I p ≃L[ℝ] TangentSpace J (Φ p) :=
     (Φ.mfderivToLinearIsometryEquiv p).toContinuousLinearEquiv
   have hL : ⇑L = mfderiv I J Φ p := funext (Φ.mfderivToLinearIsometryEquiv_apply p)
-  simpa only [hL, coe_toDiffeomorph] using h.image_of_isLocalDiffeomorph Φ.toDiffeomorph
-    Φ.toDiffeomorph.isLocalDiffeomorph L
+  simpa only [hL, coe_toDiffeomorph] using h.image_of_isLocalDiffeomorphOn Φ.toDiffeomorph
+    (Φ.toDiffeomorph.isLocalDiffeomorph.isLocalDiffeomorphOn _) L
     (fun v _ ↦ by
       simp only [coe_toDiffeomorph]
       rw [hL, Φ.riemannianExp_mfderiv p v])

@@ -33,7 +33,7 @@ length-minimizing curve whose endpoints lie on the boundary of a domain.
 Applying this two-sided extension to the closed subinterval between any two parameters identifies
 every geodesic on a preconnected parameter set — open, closed, half-open, or unbounded — with a
 time-translated restriction of the maximal geodesic determined by its value and velocity at any
-chosen parameter, by translating the maximal geodesic. In
+chosen parameter. In
 particular, already for a `C²` metric on a `C³` Hausdorff manifold without boundary, every geodesic
 on a preconnected parameter set agrees there with a geodesic defined on an open preconnected
 superset. For a smooth metric, near any closed subset of an open preconnected geodesic domain it
@@ -41,9 +41,9 @@ also agrees with a curve smooth on the whole line.
 
 The finite-endpoint and open-superset geodesic extensions need a `C²` metric on a `C³` Hausdorff
 manifold without boundary. The smooth extensions on open preconnected sets require only a smooth
-metric and manifold; the closed-interval and maximal-geodesic smooth extensions and the
-maximal-geodesic identifications also assume a Hausdorff manifold without boundary. No completeness
-assumption is needed.
+metric and manifold. The maximal-geodesic identifications and closed-interval extension assume
+a Hausdorff manifold without boundary. Smooth extension inside a maximal geodesic interval needs
+Hausdorffness but allows boundary. No completeness assumption is needed.
 
 ## Main results
 
@@ -442,6 +442,7 @@ theorem IsGeodesicCurveOn.exists_contMDiff_isGeodesicCurveOn_Icc
     _ = curveVelocityLiftWithin I γ (Icc a b) u := hev.curveVelocityLiftWithin_eq (heq hu)
 
 variable {p : M} {v : TangentSpace I p}
+omit [I.Boundaryless]
 
 /-- **Smooth extension of a geodesic segment.** Near a set `K` closed in `ℝ` and contained in its
 maximal interval, the maximal geodesic from `p` with initial velocity `v` agrees with a curve
@@ -449,7 +450,7 @@ which is smooth on the whole line. -/
 theorem exists_contMDiff_eventuallyEq_maximalGeodesic {K : Set ℝ} (hK : IsClosed K)
     (hKG : K ⊆ geodesicInterval I M p v) :
     ∃ f : ℝ → M, ContMDiff 𝓘(ℝ) I ∞ f ∧ ∀ t ∈ K, f =ᶠ[𝓝 t] maximalGeodesic I M p v := by
-  exact (isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn
+  exact (isGeodesicCurveOn_maximalGeodesic p v)
     |>.exists_contMDiff_eventuallyEq isOpen_geodesicInterval isPreconnected_geodesicInterval
       hK hKG
 
@@ -463,7 +464,7 @@ theorem exists_contMDiff_isGeodesicCurveOn_maximalGeodesic {m k t₀ t₁ : ℝ}
       (∀ u ∈ Icc t₀ t₁, f =ᶠ[𝓝 u] fun x ↦ maximalGeodesic I M p v (m * x + k)) ∧
       IsGeodesicCurveOn I f (Icc t₀ t₁) ∧ ∀ u ∈ Icc t₀ t₁,
         curveVelocity I f u = m • curveVelocity I (maximalGeodesic I M p v) (m * u + k) := by
-  exact (isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn
+  exact (isGeodesicCurveOn_maximalGeodesic p v)
     |>.exists_contMDiff_isGeodesicCurveOn_comp_affine isOpen_geodesicInterval
       isPreconnected_geodesicInterval ht hG
 

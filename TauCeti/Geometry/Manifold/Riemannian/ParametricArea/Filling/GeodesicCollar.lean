@@ -62,8 +62,6 @@ variable [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [NormedSpace ℝ F] [Nontrivial F]
 
-section
-
 variable [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
@@ -94,17 +92,6 @@ theorem geodesicCollar_apply_of_ne_zero (r : ℝ) (u v : sphere (0 : F) 1 → M)
   exact congrArg (fun p : sphere (0 : F) 1 ↦ riemannianExp I M (u p)
     ((2 * ‖x‖ - 1) • riemannianLog I M (u p) (ball 0 r) (v p))) (hdir _)
 
-/-- The outer trace evaluates to the second sphere map at a point in the exponential image. -/
-@[simp]
-theorem geodesicCollar_coe_sphere_of_mem_image {r : ℝ} (u v : sphere (0 : F) 1 → M)
-    (p : sphere (0 : F) 1) (hp : v p ∈ riemannianExp I M (u p) '' ball 0 r) :
-    geodesicCollar I r u v p = v p := by
-  have hnz : (p : F) ≠ 0 := ne_zero_of_mem_unit_sphere p
-  rw [geodesicCollar_apply_of_ne_zero _ _ _ p hnz, sphereDirection_coe,
-    norm_eq_of_mem_sphere p,
-    show 2 * (1 : ℝ) - 1 = 1 by norm_num, one_smul]
-  exact riemannianExp_riemannianLog hp
-
 /-- The inner trace of the geodesic collar is the first sphere map. -/
 @[simp]
 theorem geodesicCollar_half_smul
@@ -118,7 +105,16 @@ theorem geodesicCollar_half_smul
   have htime : 2 * ‖(1 / 2 : ℝ) • (p : F)‖ - 1 = 0 := by rw [hnorm]; norm_num
   rw [htime, riemannianExp_zero_smul]
 
-end
+/-- The outer trace evaluates to the second sphere map at a point in the exponential image. -/
+@[simp]
+theorem geodesicCollar_coe_sphere_of_mem_image {r : ℝ} (u v : sphere (0 : F) 1 → M)
+    (p : sphere (0 : F) 1) (hp : v p ∈ riemannianExp I M (u p) '' ball 0 r) :
+    geodesicCollar I r u v p = v p := by
+  have hnz : (p : F) ≠ 0 := ne_zero_of_mem_unit_sphere p
+  rw [geodesicCollar_apply_of_ne_zero _ _ _ p hnz, sphereDirection_coe,
+    norm_eq_of_mem_sphere p,
+    show 2 * (1 : ℝ) - 1 = 1 by norm_num, one_smul]
+  exact riemannianExp_riemannianLog hp
 
 end Evaluation
 

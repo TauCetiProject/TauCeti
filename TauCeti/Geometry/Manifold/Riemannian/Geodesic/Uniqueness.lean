@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Smoothness
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -17,7 +16,7 @@ On a Hausdorff `C³` manifold with a `C²` metric, possibly with boundary, two g
 preconnected parameter set agree if their position and velocity agree at any one parameter,
 including an endpoint. The comparison identifies their velocity lifts without transporting
 tangent vectors by hand. With the same hypotheses, `IsGeodesicCurveOnFrom.eqOn_of_inter`
-gives uniqueness on overlapping open intervals for prescribed initial data.
+gives uniqueness on a preconnected overlap for prescribed initial data.
 When both curves are differentiable at the initial parameter, equality of their actual
 velocity lifts also suffices, including at the left endpoint of a closed interval.
 
@@ -99,21 +98,18 @@ theorem IsGeodesicCurveOn.eqOn_Icc_of_curveVelocityLift_left_eq
       hγdiff hδdiff heq
   · simp only [Icc_eq_empty hab, eqOn_empty]
 
-/-- Geodesics with the same initial data agree on the overlap of their intervals. -/
+/-- Geodesics with the same initial data agree on a preconnected overlap of their domains. -/
 theorem IsGeodesicCurveOnFrom.eqOn_of_inter
-    {p : M} {v : TangentSpace I p}
-    {γ γ' : ℝ → M} {a b a' b' : ℝ}
-    (hγ : IsGeodesicCurveOnFrom I γ (Ioo a b) p v)
-    (hγ' : IsGeodesicCurveOnFrom I γ' (Ioo a' b') p v) :
-    EqOn γ γ' (Ioo (max a a') (min b b')) := by
-  have h0 : (0 : ℝ) ∈ Ioo a b ∩ Ioo a' b' := ⟨hγ.zero_mem, hγ'.zero_mem⟩
-  rw [Ioo_inter_Ioo] at h0
-  have h := hγ.mono (uniqueDiffOn_Ioo _ _) (Ioo_subset_Ioo (le_max_left _ _) (min_le_left _ _)) h0
-  have h' := hγ'.mono (uniqueDiffOn_Ioo _ _)
-    (Ioo_subset_Ioo (le_max_right _ _) (min_le_right _ _)) h0
-  apply h.isGeodesicCurveOn.eqOn_of_curveVelocityLiftWithin_eq h'.isGeodesicCurveOn
-    isPreconnected_Ioo h0
-  simpa only [curveVelocityLiftWithin_apply] using h.initial_eq.trans h'.initial_eq.symm
+    {p : M} {v : TangentSpace I p} {γ γ' : ℝ → M} {s t : Set ℝ}
+    (hγ : IsGeodesicCurveOnFrom I γ s p v) (hγ' : IsGeodesicCurveOnFrom I γ' t p v)
+    (hst : IsPreconnected (s ∩ t)) : EqOn γ γ' (s ∩ t) := by
+  obtain ⟨h, h0⟩ := hγ.isMIntegralCurveOn_lift
+  obtain ⟨h', h0'⟩ := hγ'.isMIntegralCurveOn_lift
+  have heq := (h.mono inter_subset_left).eqOn_of_isPreconnected (h'.mono inter_subset_right)
+    hst ⟨hγ.zero_mem, hγ'.zero_mem⟩ (fun _ _ ↦ contMDiff_one_geodesicSpray.contMDiffAt)
+    (h0.trans h0'.symm)
+  intro x hx
+  simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj (heq hx)
 
 end FiniteRegularity
 

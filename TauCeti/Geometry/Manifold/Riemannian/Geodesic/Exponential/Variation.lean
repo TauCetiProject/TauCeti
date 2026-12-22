@@ -135,41 +135,6 @@ theorem exponentialVariation_apply (s t : ℝ) :
     exponentialVariation I γ V s t = riemannianExp I M (γ t) (s • V t) :=
   (rfl)
 
-/-- Replacing the field `V` by `-V` reverses the variation parameter of the exponential
-variation. -/
-@[simp]
-theorem exponentialVariation_neg (s : ℝ) :
-    exponentialVariation I γ (-V) s = exponentialVariation I γ V (-s) := by
-  funext t
-  simp only [exponentialVariation_apply, Pi.neg_apply, smul_neg, neg_smul]
-
-/-- **Exponential variation at matching endpoints.** If `γ t₁ = γ t₀` and the fields match after
-transport along this equality (`hV : h ▸ V t₁ = V t₀`), then the exponential variation has equal
-values at `t₁` and `t₀`. -/
-theorem exponentialVariation_apply_eq_of_eq {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
-    {t₀ t₁ : ℝ} (h : γ t₁ = γ t₀) (hV : h ▸ V t₁ = V t₀) (s : ℝ) :
-    exponentialVariation I γ V s t₁ = exponentialVariation I γ V s t₀ := by
-  rw [exponentialVariation_apply, exponentialVariation_apply, ← hV]
-  apply riemannianExp_congr h
-  rw [eqRec_eq_cast]
-  exact congrArg (fun z : TangentBundle I M ↦ (s • z.snd : E)) (TotalSpace.mk_cast h (V t₁)).symm
-
-variable [I.Boundaryless] in
-/-- A `C^k` (`k : ℕ`) section lift `(γ, V)` on `uIcc a b` agrees on `uIcc a b` with a pair
-`(γ', V')` whose tangent-bundle lift is two-sided `C^k` at every point of `uIcc a b`, and whose
-exponential variation agrees with `exponentialVariation I γ V` on `uIcc a b` for every `s`. -/
-theorem exists_contMDiffAt_exponentialVariation_eqOn {k : ℕ} {a b : ℝ}
-    [IsManifold I.tangent k (TangentBundle I M)]
-    (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent k (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (uIcc a b)) :
-    ∃ (γ' : ℝ → M) (V' : ∀ t, TangentSpace I (γ' t)),
-      (∀ t ∈ uIcc a b,
-        ContMDiffAt 𝓘(ℝ, ℝ) I.tangent k (fun r ↦ TotalSpace.mk' E (γ' r) (V' r)) t) ∧
-      (∀ t ∈ uIcc a b, TotalSpace.mk' E (γ' t) (V' t) = TotalSpace.mk' E (γ t) (V t)) ∧
-      ∀ s, EqOn (exponentialVariation I γ' V' s) (exponentialVariation I γ V s) (uIcc a b) := by
-  obtain ⟨σ, hσ, hEq⟩ := hV.exists_contMDiffAt_Icc
-  refine ⟨fun t ↦ (σ t).proj, fun t ↦ (σ t).snd, hσ, fun t ht ↦ hEq ht, fun s t ht ↦ ?_⟩
-  exact congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj (s • z.snd)) (hEq ht)
-
 /-- The central curve of the exponential variation is the original curve. -/
 @[simp]
 theorem exponentialVariation_zero : exponentialVariation I γ V 0 = γ := by
@@ -182,8 +147,8 @@ section
 
 variable [IsManifold I 3 M]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-
-variable [I.Boundaryless] [T2Space M]
+  [I.Boundaryless] [T2Space M]
+  {m k : ℕ∞ω} [IsManifold I m M] [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
 
 /-- The variation field of the exponential variation is the given field. -/
 @[simp]
@@ -196,29 +161,6 @@ theorem variationField_exponentialVariation (t : ℝ) :
 theorem variationField_exponentialVariation_eq :
     variationField I (exponentialVariation I γ V) = V :=
   funext (variationField_exponentialVariation γ V)
-
-/-- At `s = 0`, every transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation has
-zero covariant acceleration. -/
-@[simp]
-theorem acceleration_exponentialVariation_zero (t : ℝ) :
-    acceleration (leviCivitaConnection I M) (fun s ↦ exponentialVariation I γ V s t) 0 = 0 := by
-  unfold exponentialVariation
-  rw [funext (riemannianExp_smul (γ t) (V t))]
-  exact acceleration_maximalGeodesic_eq_zero zero_mem_geodesicInterval
-
-/-- The derivative at `s = 0` of a function `f` along the transverse geodesic
-`s ↦ exp_(γ t) (s • V t)` is the derivative of `f` at `γ t` in the direction `V t`. -/
-theorem hasDerivAt_comp_exponentialVariation_zero {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : M → F} {t : ℝ} (hf : MDifferentiableAt I 𝓘(ℝ, F) f (γ t)) :
-    HasDerivAt (fun s ↦ f (exponentialVariation I γ V s t)) (mvfderiv I f (γ t) (V t)) 0 :=
-  hasDerivAt_comp_riemannianExp_smul hf (V t)
-
-end
-
-variable [IsManifold I 3 M]
-  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-  [I.Boundaryless] [T2Space M]
-  {m k : ℕ∞ω} [IsManifold I m M] [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
 
 /-- The exponential variation is jointly `C^n` at every `(s, t)` with `s • V t` in the domain of
 the exponential map at `γ t`, when the lift of `V` to the tangent bundle is `C^n` at `t`. -/
@@ -247,6 +189,34 @@ theorem contMDiffAt_exponentialVariation_zero {n : ℕ∞} {t : ℝ}
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2) (0, t) :=
   contMDiffAt_exponentialVariation γ V hm hk hV (by simp)
+
+end
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- Replacing the field `V` by `-V` reverses the variation parameter of the exponential
+variation. -/
+@[simp]
+theorem exponentialVariation_neg (s : ℝ) :
+    exponentialVariation I γ (-V) s = exponentialVariation I γ V (-s) := by
+  funext t
+  simp only [exponentialVariation_apply, Pi.neg_apply, smul_neg, neg_smul]
+
+section
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+  [I.Boundaryless] [T2Space M]
+  {m k : ℕ∞ω} [IsManifold I m M] [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
+
+/-- At `s = 0`, every transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation has
+zero covariant acceleration. -/
+@[simp]
+theorem acceleration_exponentialVariation_zero (t : ℝ) :
+    acceleration (leviCivitaConnection I M) (fun s ↦ exponentialVariation I γ V s t) 0 = 0 := by
+  unfold exponentialVariation
+  rw [funext (riemannianExp_smul (γ t) (V t))]
+  exact acceleration_maximalGeodesic_eq_zero zero_mem_geodesicInterval
 
 /-- If `V` vanishes at `a` and `b` and its tangent-bundle lift is `ContMDiffAt` (`C^n`) at every
 point of `uIcc a b`, including both endpoints `a` and `b` (two-sided regularity rather than mere
@@ -294,6 +264,32 @@ theorem isLocalMin_pathELength_exponentialVariation_of_eq_edist
   rw [exponentialVariation_zero, hmin]
   simpa only [F, hsa, hsb, exponentialVariation_zero] using hdist
 
+end
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [I.Boundaryless] in
+/-- A `C^k` (`k : ℕ`) section lift `(γ, V)` on `uIcc a b` agrees on `uIcc a b` with a pair
+`(γ', V')` whose tangent-bundle lift is two-sided `C^k` at every point of `uIcc a b`, and whose
+exponential variation agrees with `exponentialVariation I γ V` on `uIcc a b` for every `s`. -/
+theorem exists_contMDiffAt_exponentialVariation_eqOn {k : ℕ} {a b : ℝ}
+    [IsManifold I.tangent k (TangentBundle I M)]
+    (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent k (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (uIcc a b)) :
+    ∃ (γ' : ℝ → M) (V' : ∀ t, TangentSpace I (γ' t)),
+      (∀ t ∈ uIcc a b,
+        ContMDiffAt 𝓘(ℝ, ℝ) I.tangent k (fun r ↦ TotalSpace.mk' E (γ' r) (V' r)) t) ∧
+      (∀ t ∈ uIcc a b, TotalSpace.mk' E (γ' t) (V' t) = TotalSpace.mk' E (γ t) (V t)) ∧
+      ∀ s, EqOn (exponentialVariation I γ' V' s) (exponentialVariation I γ V s) (uIcc a b) := by
+  obtain ⟨σ, hσ, hEq⟩ := hV.exists_contMDiffAt_Icc
+  refine ⟨fun t ↦ (σ t).proj, fun t ↦ (σ t).snd, hσ, fun t ht ↦ hEq ht, fun s t ht ↦ ?_⟩
+  exact congrArg (fun z : TangentBundle I M ↦ riemannianExp I M z.proj (s • z.snd)) (hEq ht)
+
+section
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+  [I.Boundaryless] [T2Space M]
+  {m k : ℕ∞ω} [IsManifold I m M] [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
+
 /-- If the lift of `V` to the tangent bundle is `C^n` on a set `S` of parameters, the exponential
 variation is jointly `C^n` on the set of pairs `(s, t)` with `t ∈ S` and `s • V t` in the domain of
 the exponential map at `γ t`. -/
@@ -315,6 +311,13 @@ theorem contMDiffOn_exponentialVariation {n : ℕ∞} {S : Set ℝ}
     (contMDiffOn_riemannianExp_tangentBundle_of_le (le_max_left 1 n) hm hk).of_le
       (by exact_mod_cast le_max_right 1 n)
   exact hexp.comp hinput fun _ hz ↦ hz.2
+
+/-- The derivative at `s = 0` of a function `f` along the transverse geodesic
+`s ↦ exp_(γ t) (s • V t)` is the derivative of `f` at `γ t` in the direction `V t`. -/
+theorem hasDerivAt_comp_exponentialVariation_zero {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : M → F} {t : ℝ} (hf : MDifferentiableAt I 𝓘(ℝ, F) f (γ t)) :
+    HasDerivAt (fun s ↦ f (exponentialVariation I γ V s t)) (mvfderiv I f (γ t) (V t)) 0 :=
+  hasDerivAt_comp_riemannianExp_smul hf (V t)
 
 /-- **Transverse geodesics enter a superlevel set at once.** Let `ρ` be a `C¹` function vanishing
 on `γ` near `t`, whose derivative at `γ t` is positive on `V t`, and let the lift of `V` be `C¹` at
@@ -468,6 +471,26 @@ theorem PiecewiseContMDiffSectionAlong.exists_contMDiffOn_variationField_eq
     exact .of_partition τ hτa hτb hτ (fun i ↦
       (hjoint i).comp (contDiff_prodMk_right s).contMDiff.contMDiffOn
         (fun t ht ↦ ⟨hs, ht⟩))
+
+end
+
+variable [IsManifold I 2 M]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
+/-- **Exponential variation at matching endpoints.** If `γ t₁ = γ t₀` and the fields match after
+transport along this equality (`hV : h ▸ V t₁ = V t₀`), then the exponential variation has equal
+values at `t₁` and `t₀`. -/
+theorem exponentialVariation_apply_eq_of_eq {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
+    {t₀ t₁ : ℝ} (h : γ t₁ = γ t₀) (hV : h ▸ V t₁ = V t₀) (s : ℝ) :
+    exponentialVariation I γ V s t₁ = exponentialVariation I γ V s t₀ := by
+  rw [exponentialVariation_apply, exponentialVariation_apply, ← hV]
+  apply riemannianExp_congr h
+  rw [eqRec_eq_cast]
+  exact congrArg (fun z : TangentBundle I M ↦ (s • z.snd : E)) (TotalSpace.mk_cast h (V t₁)).symm
+
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
+  [I.Boundaryless] [T2Space M]
+  {m k : ℕ∞ω} [IsManifold I m M] [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
 
 /-- **Smoothness of a fixed slice of the exponential variation.** If `s • V t` lies in the
 exponential domain for `t ∈ S`, and the lift of `V` is `C^n` on `S`, then

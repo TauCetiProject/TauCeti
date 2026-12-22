@@ -338,14 +338,14 @@ theorem centerCoeff_eq_integral_rationalFrameStabilizer
   refine T.tsum_integral_gramFiber_eq_integral_rationalFrameStabilizer ξ hξ
     (fun Z h ↦ D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g Z h * y h)
     ((D.continuous_thetaTerm T W μ θ θ₀ a b h₄ h₇ f g ξ).measurable.mul hy)
-    (fun γ Z _ h ↦ ?_) (Or.inl ((lintegral_mono fun h ↦ ?_).trans_lt
+    (fun γ h ↦ ?_) (Or.inl ((lintegral_mono fun h ↦ ?_).trans_lt
       ((D.hasIntegrableTerms_iff T W μ θ θ₀ a b h₄ h₇ _ f g y).mp hf)))
   · have hγ : T.rationalEmbedding γ ∈ T.rationalPoints := by
       rw [FramedHermitianSpace.rationalPoints_def]
       exact MonoidHom.mem_range.2 ⟨γ, rfl⟩
     rw [hΓ _ hγ h]
     exact congrArg (· * y h)
-      (D.thetaTerm_mul_rationalEmbedding_mul T W μ a b h₄ h₇ hθ hθ₀ γ f g Z h)
+      (D.thetaTerm_mul_rationalEmbedding_mul T W μ a b h₄ h₇ hθ hθ₀ γ f g ξ h)
   · exact tsum_comp_le_tsum_of_injective Subtype.val_injective fun Z ↦
       ‖D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f g Z h * y h‖ₑ
 

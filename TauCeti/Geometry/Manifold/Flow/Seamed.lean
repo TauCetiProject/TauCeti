@@ -22,15 +22,15 @@ path (`TauCeti.seamedSolutionPath`). For a symplectomorphism `f` and the Hamilto
 vector field `X` of a perturbation, the seamed solutions are the zeros of the action one-form on
 the space of `f`-seamed paths, and they generate the Floer complex of `f`; the seamed paths take
 the place of the free loops of Hamiltonian Floer theory, which are the case `f = id`. For the
-identity seam and a jointly `C¹`, `1`-periodic field the seamed solutions are the periodic solutions
-of period `1`
+identity seam and a jointly `C¹`, `1`-periodic field on a Hausdorff manifold the seamed solutions
+are the `1`-periodic solutions
 (`TauCeti.seamedSolutions_id_eq_periodicSolutions`). Reversing time exchanges `f` with an inverse
 `g`: the curve `t ↦ γ (1 - t)` is a seamed solution of `X` with seam `g` exactly when `γ` is a
 seamed solution of the reversed field `(t, x) ↦ -X (1 - t) x` with seam `f`
 (`TauCeti.comp_one_sub_mem_seamedSolutions_iff`).
 
-Suppose now that `X` is jointly `C¹` and that its suspension is complete, as on a compact
-boundaryless manifold. Every solution is a
+Suppose now that the manifold is Hausdorff and `X` is jointly `C¹` with complete suspension,
+as on a compact boundaryless Hausdorff manifold. Every solution is a
 trajectory of the time-dependent flow `φ_t = timeDependentFlowOf X 0 t`. So evaluation at time `0`
 identifies the seamed solutions with the points at which the time-one map agrees with the seam,
 `φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism these are the fixed
@@ -55,12 +55,14 @@ This is the seamed counterpart of `TauCeti.finite_contractiblePeriodicSolutions`
 * `TauCeti.seamedSolutions X f`: the solutions `γ` of `γ' t = X t (γ t)` with `γ 1 = f (γ 0)`.
 * `TauCeti.seamedSolutionPath`: the restriction of a seamed solution to `[0, 1]`, an `f`-seamed
   path.
-* `TauCeti.seamedSolutionsEquiv`: for a complete suspension, seamed solutions correspond to the
+* `TauCeti.seamedSolutionsEquiv`: on a Hausdorff manifold, for a jointly `C¹` field with
+  complete suspension, seamed solutions correspond to the
   points where the time-one map agrees with the seam.
 
 ## Main results
 
-* `TauCeti.seamedSolutions_id_eq_periodicSolutions`: for the identity seam and a `1`-periodic
+* `TauCeti.seamedSolutions_id_eq_periodicSolutions`: on a Hausdorff manifold, for the identity
+  seam and a jointly `C¹`, `1`-periodic
   field, the seamed solutions are the `1`-periodic solutions.
 * `TauCeti.comp_one_sub_mem_seamedSolutions`, `TauCeti.comp_one_sub_mem_seamedSolutions_iff`:
   reversing time turns the seamed solutions of `X` with seam `f` into those of the reversed field
