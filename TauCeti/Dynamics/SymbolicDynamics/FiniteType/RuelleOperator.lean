@@ -155,22 +155,20 @@ theorem ruelleOperator_apply (x : sftOneSided A) :
 `(L f) x = ∑_{σ y = x} exp (φ y) f y`. -/
 theorem ruelleOperator_apply_eq_sum_preimage (x : sftOneSided A) :
     ruelleOperator A φ f x =
-      ∑ y ∈ (finite_preimage_sftShift_iterate 1 x).toFinset, Real.exp (φ y) * f y := by
+      ∑ y ∈ (finite_preimage_sftShift x).toFinset, Real.exp (φ y) * f y := by
   classical
   rw [ruelleOperator_apply, ← Finset.sum_fiberwise _ (fun y : sftOneSided A ↦ y.val 0)]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   split_ifs with h
   · rw [Finset.sum_eq_single_of_mem (sftCons i x h) (by simp)]
     intro y hy hne
-    simp only [Function.iterate_one, Finset.mem_filter, Finite.mem_toFinset, mem_preimage,
-      mem_singleton_iff] at hy
+    simp only [Finset.mem_filter, Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
     obtain ⟨j, hj, rfl⟩ := sftShift_eq_iff.1 hy.1
     rw [sftCons_zero] at hy
     obtain ⟨-, rfl⟩ := hy
     exact absurd rfl hne
   · refine (Finset.sum_eq_zero fun y hy ↦ ?_).symm
-    simp only [Function.iterate_one, Finset.mem_filter, Finite.mem_toFinset, mem_preimage,
-      mem_singleton_iff] at hy
+    simp only [Finset.mem_filter, Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
     obtain ⟨rfl, rfl⟩ := hy
     exact absurd (rel_apply_zero_sftShift y) h
 
@@ -199,7 +197,7 @@ theorem ruelleOperator_pow_apply (n : ℕ) (x : sftOneSided A) :
     refine Finset.sum_congr ?_ fun z hz ↦ ?_
     · ext z
       simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
-      simp only [Function.iterate_one, Finite.mem_toFinset, mem_preimage, mem_singleton_iff,
+      simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff,
         Finset.mem_filter, Function.iterate_succ_apply]
       exact ⟨fun h ↦ ⟨h ▸ hy, h⟩, fun h ↦ h.2⟩
     · simp only [birkhoffSum_succ', Pi.add_apply, Function.comp_apply, (Finset.mem_filter.1 hz).2,
@@ -259,7 +257,7 @@ theorem ruelleOperator_comp_sftShift_mul :
   ext x
   simp only [mul_apply, ruelleOperator_apply_eq_sum_preimage, Finset.mul_sum]
   refine Finset.sum_congr rfl fun y hy ↦ ?_
-  simp only [Function.iterate_one, Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
+  simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff] at hy
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_mk, hy]
   ring
 

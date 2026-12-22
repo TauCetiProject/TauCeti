@@ -16,7 +16,8 @@ import Mathlib.Topology.Clopen
 The shift `σ` restricts to a map `TauCeti.sftShift A` of the one-sided subshift of finite type
 `sftOneSided A`. A point `x` has one preimage `(i, x 0, x 1, …)` for every symbol `i` that may
 precede `x 0` (`TauCeti.sftCons`, `TauCeti.sftShift_eq_iff`), so over a finite alphabet the fibres
-of every iterate of `σ` are finite (`TauCeti.finite_preimage_sftShift_iterate`).
+of `σ` and of every iterate of `σ` are finite (`TauCeti.finite_preimage_sftShift`,
+`TauCeti.finite_preimage_sftShift_iterate`).
 
 More generally a point `y` and a point `x` with `y n = x 0` can be spliced to the point
 `(y 0, …, y (n - 1), x 0, x 1, …)` (`TauCeti.sftSplice`), which `σ^n` maps to `x`. If `x` and `x'`
@@ -126,6 +127,10 @@ theorem finite_preimage_sftShift_iterate [Finite α] (n : ℕ) (x : sftOneSided 
   refine Set.Finite.of_injOn (f := fun y (k : Fin n) ↦ y.val k) (t := univ) (fun _ _ ↦ mem_univ _)
     (fun y hy z hz hyz ↦ eq_of_sftShift_iterate_eq (fun k hk ↦ congrFun hyz ⟨k, hk⟩)
       ((mem_singleton_iff.1 hy).trans (mem_singleton_iff.1 hz).symm)) (Set.toFinite _)
+
+/-- Over a finite alphabet, every fibre of the shift is finite. -/
+theorem finite_preimage_sftShift [Finite α] (x : sftOneSided A) : (sftShift A ⁻¹' {x}).Finite :=
+  finite_preimage_sftShift_iterate 1 x
 
 /-! ### Splicing -/
 
