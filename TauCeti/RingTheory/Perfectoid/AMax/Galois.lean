@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Padics.Complex.PreTilt
 public import TauCeti.RingTheory.Perfectoid.ACris.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 public import TauCeti.RingTheory.Perfectoid.AMax.Action
@@ -27,8 +28,6 @@ the action of `G_K` preserves the multiples of `t` by units, which is what is ne
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.toRingHom_wittVector_eq_map`: `σ ∈ G_K` acts on `W(𝓞_ℂ_[p]♭)` by the map
-  induced by its action on `𝓞_ℂ_[p]`.
 * `TauCeti.Perfectoid.toAMax_galoisAction`, `TauCeti.Perfectoid.toBMaxPlus_galoisAction`: the maps
   `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toAMax_cyclotomicLogarithm`: `σ t = χ(σ) t` in `A_max`.
@@ -60,17 +59,6 @@ open Perfectoid
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)] {ε : PreTilt 𝓞_ℂ_[p] p}
-
-/-- `σ ∈ Gal(PadicAlgCl p / K)` acts on `W(𝓞_ℂ_[p]♭)` by the map induced by its action
-`galoisEquiv σ` on `𝓞_ℂ_[p]`. -/
-theorem PadicComplexInt.toRingHom_wittVector_eq_map (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
-    MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
-        (WittVector p (PreTilt 𝓞_ℂ_[p] p)) σ =
-      WittVector.map (PreTilt.map p (galoisEquiv σ).toRingHom) := by
-  have h : MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] σ =
-      (galoisEquiv σ).toRingHom := RingHom.ext fun x ↦ smul_eq_galoisEquiv σ x
-  ext1 x
-  rw [MulSemiringAction.toRingHom_apply, WittVector.smul_def, PreTilt.toRingHom_eq_map, h]
 
 namespace Perfectoid
 
