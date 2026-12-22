@@ -301,13 +301,12 @@ theorem exists_toQuotientHomology_knotSurgeryConeTail_bijective
         (h := fun s => Φ ∘ₗ H.knotSurgeryHorizontalMap A s) hn.le p q)) := by
   obtain ⟨m, hm⟩ := (Set.finite_range A).bddBelow
   obtain ⟨M, hM⟩ := (Set.finite_range A).bddAbove
-  refine ⟨m, max M (m + n), by omega,
-    toQuotientHomology_knotSurgeryConeTail_bijective hA hd Φ hΦ hΦb hn (by omega)
-      (fun x => ?_) (fun x => ?_)⟩
-  · have := hM (Set.mem_range_self x)
-    omega
-  · have := hm (Set.mem_range_self x)
-    omega
+  refine exists_toQuotientHomology_surgeryConeTail_bijective _ _ _ _ hn
+    ⟨M, fun s hs => homologyMap_knotSurgeryVerticalMap_bijective hA hd fun x => ?_⟩
+    ⟨m, fun s hs => (homologyMap_comp_knotSurgeryHorizontalMap_bijective_iff hA hd Φ hΦ
+      fun x => ?_).mpr hΦb⟩
+  · exact (hM (Set.mem_range_self x)).trans hs.le
+  · exact hs.le.trans (hm (Set.mem_range_self x))
 
 end Truncation
 

@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Discriminant
+import TauCeti.Data.Fin.Basic
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.RingTheory.GradedAlgebra.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.PDeriv
 
 /-!
@@ -22,6 +25,11 @@ Demazure operators. Its identification with the divided difference of the longes
 that is with any reduced product of simple Demazure operators, is
 `TauCeti.demazurePerm_revPerm_apply` (and `TauCeti.restrictScalars_demazurePerm_revPerm`) in
 `TauCeti.RingTheory.MvPolynomial.Demazure.Symmetrizer`.
+
+In a field over the polynomial ring in which the variables have distinct images, the symmetrizer of
+`p` is the sum of the images of `p / ∏_{i < j} (X i - X j)` under the permutations of the variables
+(`MvPolynomial.algebraMap_symmetrizer`). Over every commutative ring, the symmetrizer lowers the
+degree of a homogeneous polynomial by `n.choose 2` (`MvPolynomial.IsHomogeneous.symmetrizer`).
 
 The denominator is the alternant with exponents `n - 1, …, 0`; this chooses the sign convention
 of differences `X i - X j` for `i < j`.
@@ -82,6 +90,21 @@ theorem antisymmetrization_rename (p : MvPolynomial σ R) (w : Perm σ) :
   simp only [Equiv.coe_mulRight, rename_rename, ← Perm.coe_mul, inv_mul_cancel_right,
     Perm.sign_mul, Perm.sign_inv, mul_smul, smul_sum]
   exact sum_congr rfl fun v _ => smul_comm _ _ _
+
+/-- Antisymmetrization kills every polynomial fixed by a transposition of two variables, over every
+commutative ring. -/
+theorem _root_.TauCeti.antisymmetrization_eq_zero_of_rename_swap {i j : σ} (hij : i ≠ j)
+    {p : MvPolynomial σ R} (hp : rename (swap i j) p = p) : antisymmetrization σ R p = 0 := by
+  rw [antisymmetrization_apply]
+  exact sum_sign_smul_eq_zero_of_mul_swap (fun w ↦ rename w p) i j hij fun w ↦ by
+    rw [Perm.coe_mul, ← rename_rename, hp]
+
+/-- Antisymmetrization preserves homogeneous polynomials of each degree. -/
+theorem IsHomogeneous.antisymmetrization {p : MvPolynomial σ R} {d : ℕ} (hp : p.IsHomogeneous d) :
+    (antisymmetrization σ R p).IsHomogeneous d := by
+  rw [antisymmetrization_apply]
+  exact IsHomogeneous.sum _ _ _ fun w _ ↦
+    (homogeneousSubmodule σ R d).toAddSubgroup.zsmul_mem hp.rename_isHomogeneous _
 
 /-- The Vandermonde product divides antisymmetrization even when `2` is a zero divisor. -/
 theorem vandermonde_dvd_antisymmetrization (p : MvPolynomial (Fin n) R) :
@@ -280,5 +303,49 @@ theorem map_symmetrizer {S : Type*} [CommRing S] (f : R →+* S)
   apply symmetrizer_eq_iff.mpr
   have h := congrArg (map f) (alternant_mul_symmetrizer p)
   simpa only [map_mul, map_alternant, map_antisymmetrization] using h
+
+/-- The symmetrizer lowers the degree of a homogeneous polynomial by `n.choose 2`, the degree of the
+staircase monomial. -/
+theorem IsHomogeneous.symmetrizer {p : MvPolynomial (Fin n) R} {d : ℕ}
+    (hp : p.IsHomogeneous (n.choose 2 + d)) : (symmetrizer n R p).IsHomogeneous d := by
+  let _ := MvPolynomial.gradedAlgebra (σ := Fin n) (R := R)
+  have hdeg : (alternant (Fin n) R fun i ↦ (Fin.rev i).val).IsHomogeneous (n.choose 2) := by
+    have h := isHomogeneous_alternant (R := R) fun i : Fin n ↦ (Fin.rev i).val
+    simp only [← Fin.revPerm_apply] at h ⊢
+    rwa [Equiv.sum_comp Fin.revPerm fun i : Fin n ↦ i.val, Fin.sum_val_eq_choose_two] at h
+  refine (mem_homogeneousSubmodule _ _).1 <|
+    TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft
+    (homogeneousSubmodule (Fin n) R) ((mem_homogeneousSubmodule _ _).2 hdeg)
+    isRegular_alternant_rev_fin_val.left.mem_nonZeroDivisorsLeft ?_
+  rw [alternant_mul_symmetrizer]
+  exact hp.antisymmetrization
+
+/-- **The symmetrizer as a sum of rational functions**: in a field `K` over the polynomial ring in
+which the variables have distinct images, the symmetrizer of `p` is
+`∑_w w(p / ∏_{i < j} (xᵢ - xⱼ))`. This covers both the fields containing the polynomial ring and the
+evaluations at distinct elements of a field. -/
+theorem algebraMap_symmetrizer {K : Type*} [Field K] [Algebra (MvPolynomial (Fin n) R) K]
+    (hX : Function.Injective fun i ↦ algebraMap (MvPolynomial (Fin n) R) K (X i))
+    (p : MvPolynomial (Fin n) R) :
+    algebraMap _ K (symmetrizer n R p) = ∑ w : Perm (Fin n), algebraMap _ K (rename w p) /
+      ∏ i, ∏ j ∈ Ioi i, (algebraMap (MvPolynomial (Fin n) R) K (X (w i)) -
+        algebraMap (MvPolynomial (Fin n) R) K (X (w j))) := by
+  set a := alternant (Fin n) R fun i ↦ (Fin.rev i).val with ha
+  have ha0 : algebraMap _ K a ≠ 0 := by
+    simp only [ha, alternant_rev_fin_val_eq_vandermonde, map_prod, map_sub]
+    exact prod_ne_zero_iff.2 fun i _ ↦ prod_ne_zero_iff.2 fun j hj ↦
+      sub_ne_zero.2 (hX.ne (mem_Ioi.1 hj).ne)
+  have hw (w : Perm (Fin n)) : ∏ i, ∏ j ∈ Ioi i, (algebraMap (MvPolynomial (Fin n) R) K (X (w i)) -
+      algebraMap (MvPolynomial (Fin n) R) K (X (w j))) = Perm.sign w • algebraMap _ K a := by
+    rw [Units.smul_def, ← map_zsmul, ← Units.smul_def, ← rename_alternant,
+      alternant_rev_fin_val_eq_vandermonde]
+    simp only [map_prod, map_sub, rename_X]
+  refine mul_left_cancel₀ ha0 ?_
+  rw [← map_mul, alternant_mul_symmetrizer, antisymmetrization_apply, map_sum, mul_sum]
+  refine sum_congr rfl fun w _ ↦ ?_
+  rw [hw]
+  rcases Int.units_eq_one_or (Perm.sign w) with h | h
+  · simp [h, mul_div_cancel₀ _ ha0]
+  · simp [h, div_neg, mul_div_cancel₀ _ ha0]
 
 end MvPolynomial

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Cotangent
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Cotangent
+public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Cotangent.Etale
 
 /-!
 # Invariant differentials of an exact sequence of finite locally free groups
@@ -18,9 +20,13 @@ Then the conormal modules `ω = cotangentSpaceFunctor R` form a right exact sequ
 
 `ω_{H''} → ω_H → ω_{H'} → 0`.
 
-Only `H' = ker(H → H'')` is used, not the faithful flatness of `H → H''`. The first map is not
-injective in general, so this is not a short exact sequence of modules: over `𝔽_p`, for
-`1 → μ_p → μ_{p²} → μ_p → 1` the map `ω_{μ_p} → ω_{μ_{p²}}` is zero, although `ω_{μ_p} ≅ 𝔽_p`.
+This right exactness uses only `H' = ker(H → H'')`, not the faithful flatness of `H → H''`. The
+first map is not injective in general, so this is not a short exact sequence of modules: over
+`𝔽_p`, for `1 → μ_p → μ_{p²} → μ_p → 1` the map `ω_{μ_p} → ω_{μ_{p²}}` is zero, although
+`ω_{μ_p} ≅ 𝔽_p`.
+When `H'` is étale the first map is injective, so `0 → ω_{H''} → ω_H → ω_{H'} → 0` is exact, with
+`ω_{H'} = 0`. This injectivity does use the faithful flatness of `H → H''`, which makes `H → H''`
+smooth when `H'` is étale.
 
 ## Main results
 
@@ -28,6 +34,8 @@ injective in general, so this is not a short exact sequence of modules: over `�
   of `ω_{H''} → ω_H → ω_{H'}`.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.cotangentSpaceFunctor_map_surjective`:
   surjectivity of `ω_H → ω_{H'}` for a closed immersion `H' → H`.
+* `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.cotangentSpaceFunctor_map_injective_of_etale`:
+  injectivity of `ω_{H''} → ω_H` when `H'` is étale.
 
 ## References
 
@@ -73,5 +81,20 @@ theorem cotangentSpaceFunctor_map_surjective {i : H' ⟶ H}
     Function.Surjective ((cotangentSpaceFunctor R).map i.op).hom := by
   rw [cotangentSpaceFunctor_map_hom]
   exact Bialgebra.cotangentSpaceMap_surjective hi
+
+/-- **Left exactness of the conormal sequence for an étale kernel.** If `i : H' ⟶ H` and
+`π : H ⟶ H''` form a short exact sequence `1 → H' → H → H'' → 1` of finite locally free
+commutative groups over `Spec R` with `H'` étale, then `ω_{H''} → ω_H` is injective. -/
+theorem cotangentSpaceFunctor_map_injective_of_etale {i : H' ⟶ H} {π : H ⟶ H''}
+    (h : CommHopfAlgCat.IsShortExact
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map π.op).hom
+      ((finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat
+        R).rightOp.inverse.map i.op).hom)
+    (hH' : AlgebraicGeometry.Etale H'.obj.obj.X.hom) :
+    Function.Injective ((cotangentSpaceFunctor R).map π.op).hom := by
+  have := (etale_iff_algebraEtale_coordinateHopfAlgebra H').1 hH'
+  rw [cotangentSpaceFunctor_map_hom]
+  exact h.cotangentSpaceMap_injective_of_smooth
 
 end TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat

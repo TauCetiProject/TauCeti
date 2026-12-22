@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.Twisted.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 
 /-!
 # Twisted coefficients along a transport of domains
@@ -22,7 +23,9 @@ general; this file compares their parts among the old generators.
 **Coefficients.** A transport sends periodic domains to periodic domains
 (`TauCeti.HeegaardRegionSystem.DomainTransport.periodicDomainsHom`), and so induces a ring map
 `TauCeti.HeegaardRegionSystem.DomainTransport.twistedRingHom` between the group rings of the
-periodic domains, sending the monomial `t^P` to `t^{T(P)}`.
+periodic domains, sending the monomial `t^P` to `t^{T(P)}`. It is injective, and bijective when
+every periodic domain of `H'` is a transport
+(`TauCeti.HeegaardRegionSystem.DomainTransport.twistedRingHom_bijective`).
 
 **Reference domains.** Reference domains `D_x` of `H` extend to reference domains of `H'`
 (`TauCeti.HeegaardRegionSystem.DomainTransport.referenceDomains`) whose reference domain at an old
@@ -58,6 +61,8 @@ differentials on the coefficients of old generators
 
 ## Main results
 
+* `TauCeti.HeegaardRegionSystem.DomainTransport.twistedRingHom_bijective`: the map of group rings
+  is bijective when the transport is onto the periodic domains.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.label_generator`: labels of transported domains.
 * `TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatCoefficient_generator` and
   `TauCeti.HeegaardRegionSystem.DomainTransport.twistedHatCoefficient_generator_of_hatDomains`:
@@ -99,8 +104,8 @@ variable (H : HeegaardRegionSystem n Point Region Basepoint)
 `H'` and an injective additive transport of domains, such that the domains of `H'` between two old
 generators are exactly the transports of the domains of `H` between them, the transport keeps the
 multiplicities at the basepoints, and it sends periodic domains to periodic domains. Finger moves
-are of this kind (`TauCeti.HeegaardRegionSystem.fingerMoveDomainTransport`), and handle slides have
-the same shape (`TauCeti.HeegaardRegionSystem.isDomainBetween_handleSlide_iff`). -/
+are of this kind (`TauCeti.HeegaardRegionSystem.fingerMoveDomainTransport`), and so are handle
+slides (`TauCeti.HeegaardRegionSystem.handleSlideDomainTransport`). -/
 structure DomainTransport where
   /-- The old generators, as generators of the new diagram. -/
   generator : H.Generator ↪ H'.Generator
@@ -169,6 +174,14 @@ theorem twistedRingHom_single (P : H.periodicDomains) (a : ZMod 2) :
 theorem twistedRingHom_injective : Injective T.twistedRingHom :=
   mapDomain_injective fun _ _ h => Multiplicative.toAdd.injective <| Subtype.ext <|
     T.domain_injective congr(((Multiplicative.toAdd $h : H'.periodicDomains) : Region' → ℤ))
+
+/-- When every periodic domain of the new diagram is the transport of a periodic domain of the old
+one, the map of the group rings of the periodic domains induced by the transport is bijective. -/
+theorem twistedRingHom_bijective (hT : Surjective T.periodicDomainsHom) :
+    Bijective T.twistedRingHom :=
+  ⟨T.twistedRingHom_injective, mapDomain_surjective fun m =>
+    let ⟨Q, hQ⟩ := hT (Multiplicative.toAdd m)
+    ⟨Multiplicative.ofAdd Q, by simp [hQ]⟩⟩
 
 end Domain
 
