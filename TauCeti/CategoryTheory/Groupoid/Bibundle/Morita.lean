@@ -356,6 +356,14 @@ theorem IsPrincipal.coe_isotropyEquiv_apply {B : Type*} {a : X → B} (hP : IsPr
     (x : X) (g : Isotropy C (p x)) : (hP.isotropyEquiv x g : X) = act g.arrow x g.left_eq :=
   (rfl)
 
+/-- The inverse of `TauCeti.GroupoidAction.IsPrincipal.isotropyEquiv` sends a point `y` to the
+arrow carrying `x` to `y`, given by the division map. -/
+@[simp]
+theorem IsPrincipal.arrow_isotropyEquiv_symm_apply {B : Type*} {a : X → B}
+    (hP : IsPrincipal p a) (x : X) (y : {y : X // p y = p x ∧ a y = a x}) :
+    ((hP.isotropyEquiv x).symm y).arrow = hP.div y.property.2.symm :=
+  (rfl)
+
 /-! ### The unit bibundle -/
 
 /-- **The unit bibundle induces the identity of orbit spaces.** For the arrows of a groupoid,

@@ -43,7 +43,8 @@ This file shows that the labels are invariants of the orbifold and its moment ma
   `TauCeti.Geometry.Toric.Delzant.Isotropy`.
 * **The labels are Morita invariants.** Let `m` and `m'` be two labelings of `Δ`, and let `X` be
   a Morita equivalence between presentations of the two toric orbifolds along `σ` and `σ'`, the
-  first meeting every orbit of `N_m`, which covers the identity of `Δ`: the anchors of every point
+  first meeting every orbit of `N_m`, with the anchor `p` to the first presentation surjective,
+  which covers the identity of `Δ`: the anchors of every point
   of `X` have the same value under the reduced moment maps
   (`TauCeti.Toric.DelzantQuotient.reducedMomentMap`). Then `m = m'`
   (`TauCeti.Toric.IsRationalSimple.eq_of_isPrincipal`); the two actions on `X` need only be
@@ -121,7 +122,8 @@ pullbacks of the action groupoids of the kernel tori of the two labeled presenta
 act on `X` along anchors `p` and `q`, each action principal over the anchor of the other, with `p`
 surjective, such that for every point `x` of `X` the points `σ (p x)` and `σ' (q x)` have the
 same value under the reduced moment maps. Then `m = m'`. A Morita equivalence between `C` and `D`
-covering the identity of `Δ` is such an `X`, whose two actions moreover commute.
+with `p` surjective, covering the identity of `Δ`, is such an `X`, whose two actions moreover
+commute.
 
 Over a point of `Δ` lying on the facet `j` alone, the isotropy groups of `C` and `D` have orders
 `m j` and `m' j`, and the two principal actions identify each with the same set of points of
