@@ -50,8 +50,8 @@ compositional inverse.
   implies `p = q`.
 * `Polynomial.Monic.natDegree_comp`, `Polynomial.Monic.leadingCoeff_comp`,
   `Polynomial.Monic.comp_eq_zero_iff`: over any semiring, composition on the right with a monic
-  polynomial multiplies degrees and, in positive degree, keeps the leading coefficient, so it is
-  injective on nonzero polynomials.
+  polynomial multiplies degrees and, in positive degree, keeps the leading coefficient, so
+  `P(q) = 0` only for `P = 0`.
 * `Polynomial.exists_natDegree_eq_one_monic_comp`: over a field, a nonconstant polynomial becomes
   monic with value `0` at `0` after composition on the left with a polynomial of degree one;
   `Polynomial.Monic.comp_eq_self_of_natDegree_le_one` is the uniqueness of the result.
