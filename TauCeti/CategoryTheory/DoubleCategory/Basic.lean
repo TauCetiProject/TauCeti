@@ -289,7 +289,8 @@ theorem Cell.castObj_inj (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
 /-- Two successive transports along equalities of corner objects compose, up to the transport of
 boundary edges along `CategoryTheory.Category.edgeCast_edgeCast`. -/
 @[simp]
-theorem Cell.castObj_castObj (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_castObj
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
     (ha' : a' = a'') (hb' : b' = b'') (hc' : c' = c'') (hd' : d' = d'') (α : D.Cell p q l r) :
     (α.castObj ha hb hc hd).castObj ha' hb' hc' hd' =
       (α.castObj (ha.trans ha') (hb.trans hb') (hc.trans hc') (hd.trans hd')).cast
@@ -301,7 +302,8 @@ theorem Cell.castObj_castObj (ha : a = a') (hb : b = b') (hc : c = c') (hd : d =
 /-- Transport along equalities of corner objects commutes with transport along equalities of
 boundary edges. -/
 @[simp]
-theorem Cell.castObj_cast (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_cast
+    (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
     (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d') (α : D.Cell p q l r) :
     (α.cast hp hq hl hr).castObj ha hb hc hd =
       (α.castObj ha hb hc hd).cast (congrArg (H.edgeCast ha hb) hp)
@@ -312,7 +314,8 @@ theorem Cell.castObj_cast (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r'
 
 /-- Transporting a cell along equalities of corner objects and then along their inverses returns
 the cell, up to transport of its boundary edges. -/
-theorem Cell.castObj_castObj_symm (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.castObj_castObj_symm
+    (ha : a = a') (hb : b = b') (hc : c = c') (hd : d = d')
     (α : D.Cell p q l r) :
     (α.castObj ha hb hc hd).castObj ha.symm hb.symm hc.symm hd.symm =
       α.cast (H.edgeCast_edgeCast ha hb ha.symm hb.symm p).symm
