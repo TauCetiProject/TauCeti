@@ -52,7 +52,8 @@ solved near a hypersurface transverse to the Reeb field.
 ## Main results
 
 * `TauCeti.isMIntegralCurveOn_integralField_iff`: the two component equations on any parameter set.
-* `IsMIntegralCurveOn.integralField`: lift a solution on any interval by integrating along it.
+* `IsMIntegralCurveOn.integralField`: lift a solution on an interval containing zero by
+  integrating an observable continuous along the solution.
 * `TauCeti.mem_flowDomain_integralField_iff`: for continuous `f` the time domains agree.
 * For `C¹` fields on Hausdorff manifolds and continuous `f`, `TauCeti.hasDerivAt_flowIntegral`
   gives the time derivative, `TauCeti.flowIntegral_add` gives additivity along trajectories and

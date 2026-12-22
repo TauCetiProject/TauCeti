@@ -245,7 +245,7 @@ def kerFlowEquiv {t : ℝ} {p q : M} (ht : (t, p) ∈ flowDomain (α.characteris
     α.kerDistribution p ≃ₗ[ℝ] α.kerDistribution q :=
   let hv := contMDiff_one_characteristicVectorField h
   have hneg : (-t, q) ∈ flowDomain (α.characteristicVectorField ω) :=
-    hq ▸ neg_mem_flowDomain_flowOf hv ht
+    hq ▸ neg_mem_flowDomain_flowOf ht
   have hback : flowOf (α.characteristicVectorField ω) (-t) q = p := hq ▸ flowOf_neg_flowOf hv ht
   LinearEquiv.ofLinearMap (h.kerFlowLinearMap ht hq) (h.kerFlowLinearMap hneg hback)
     (LinearMap.ext fun u ↦ Subtype.ext <| by
@@ -289,7 +289,7 @@ theorem coe_kerFlowEquiv_symm_apply {t : ℝ} {p q : M}
   let hv := contMDiff_one_characteristicVectorField h
   unfold kerFlowEquiv
   exact h.coe_kerFlowLinearMap_apply
-    (hq ▸ neg_mem_flowDomain_flowOf hv ht) (hq ▸ flowOf_neg_flowOf hv ht) u
+    (hq ▸ neg_mem_flowDomain_flowOf ht) (hq ▸ flowOf_neg_flowOf hv ht) u
 
 /-- **The local characteristic flow acts on `ξ = ker α` by linear symplectomorphisms of `ω`.** -/
 theorem isSymplectomorphism_kerFlowEquiv {t : ℝ} {p q : M}

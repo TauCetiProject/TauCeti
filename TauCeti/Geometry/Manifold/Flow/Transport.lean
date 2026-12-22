@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorField.Transverse
+public import TauCeti.Geometry.Manifold.Flow.FlowOut
 import Mathlib.Geometry.Manifold.Metrizable
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.Flow.Integral
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Section
 
 /-!
@@ -39,8 +38,6 @@ in which `Z` is a Reeb vector field.
 
 ## Main results
 
-* `TauCeti.isOpen_setOf_notMem_range_mfderiv_of_finrank_add_one_eq`: the points of an immersed
-  hypersurface at which a C¹ vector field is transverse to it form an open set.
 * `TauCeti.exists_contMDiffOn_mvfderiv_eq_of_isTransverseAlong`: a `Cⁿ` solution of `Z h = g`
   on an open neighbourhood of a transverse embedded hypersurface, vanishing on the hypersurface.
 * `TauCeti.exists_contMDiff_mvfderiv_eq_of_isTransverseAlong`: for a closed hypersurface in a
@@ -65,70 +62,6 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [T2Space N] [BoundarylessManifold I N] {Z : (x : N) → TangentSpace I x}
   {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] {ι : S → N}
-
-section FlowOut
-
-variable [IsManifold I 1 N]
-
-/-- At time zero, injectivity of the flow-out differential is exactly transversality. -/
-private theorem injective_mfderiv_flowOf_comp_zero_iff [CompleteSpace E]
-    (hZ : CMDiff 1 (fun x ↦ (⟨x, Z x⟩ : TangentBundle I N))) {s : S}
-    (hι : MDifferentiableAt J I ι s) (himm : Injective (mfderiv J I ι s)) :
-    Injective (mfderiv (𝓘(ℝ).prod J) I (fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) (0, s)) ↔
-      Z (ι s) ∉ (mfderiv J I ι s).range := by
-  rw [← injective_smul_add_mfderiv_iff_notMem_range himm]
-  have heq (w : TangentSpace (𝓘(ℝ).prod J) ((0 : ℝ), s)) :
-      mfderiv (𝓘(ℝ).prod J) I (fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) (0, s) w =
-        w.1 • Z (ι s) + mfderiv J I ι s w.2 := by
-    have h := mfderiv_flowOf_comp_apply hZ (p := ((0 : ℝ), s)) hι
-      (mem_flowDomain_zero (hZ _)) w
-    rw [show flowOf Z 0 = id from funext (flowOf_zero Z), mfderiv_id] at h
-    exact h
-  exact iff_of_eq (congrArg Injective (funext heq))
-
-variable [BoundarylessManifold J S]
-
-/-- The flow-out of a transverse immersion of codimension one is a local diffeomorphism at
-time zero, without a completeness assumption on the field. -/
-private theorem isLocalDiffeomorphAt_flowOf_comp_zero {n : ℕ∞} (hn : 1 ≤ n)
-    [IsManifold I n N] [IsManifold J n S]
-    (hZ : CMDiff n (fun x ↦ (⟨x, Z x⟩ : TangentBundle I N))) (hι : ContMDiff J I n ι) {s : S}
-    (himm : Injective (mfderiv J I ι s)) (htr : Z (ι s) ∉ (mfderiv J I ι s).range)
-    (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
-    IsLocalDiffeomorphAt (𝓘(ℝ).prod J) I n
-      (fun q : ℝ × S ↦ flowOf Z q.1 (ι q.2)) ((0 : ℝ), s) := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  have : FiniteDimensional ℝ E' := by
-    have : FiniteDimensional ℝ (TangentSpace I (ι s)) := inferInstanceAs (FiniteDimensional ℝ E)
-    exact FiniteDimensional.of_injective (mfderiv J I ι s).toLinearMap himm
-  have hn' : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
-  have hZ₁ := hZ.of_le hn'
-  exact isLocalDiffeomorphAt_of_injective_mfderiv
-    (fun q hq ↦ (contMDiffAt_flowOf_comp hn hZ contMDiffAt_fst
-      (hι.contMDiffAt.comp q contMDiffAt_snd) hq).contMDiffWithinAt)
-    (isOpen_setOf_mem_flowDomain hZ₁ continuous_fst (hι.continuous.comp continuous_snd))
-    (mem_flowDomain_zero (hZ₁ _)) BoundarylessManifold.isInteriorPoint hn'
-    ((injective_mfderiv_flowOf_comp_zero_iff hZ₁
-      (hι.mdifferentiableAt (one_pos.trans_le hn').ne') himm).mpr htr)
-    (by rw [Module.finrank_prod, finrank_self, ← hdim, add_comm])
-
-/-- **Transversality to a hypersurface is an open condition.** Let `Z` be a C¹ field on a
-finite-dimensional boundaryless Hausdorff manifold and `ι` a C¹ immersion of a boundaryless
-manifold of one dimension less. The points at which `Z` is transverse to `ι` form an open set. -/
-theorem isOpen_setOf_notMem_range_mfderiv_of_finrank_add_one_eq [IsManifold J 1 S]
-    (hZ : CMDiff 1 (fun x ↦ (⟨x, Z x⟩ : TangentBundle I N))) (hι : ContMDiff J I 1 ι)
-    (himm : ∀ s, Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
-    IsOpen {s | Z (ι s) ∉ (mfderiv J I ι s).range} := by
-  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
-  refine isOpen_iff_mem_nhds.2 fun s hs ↦ ?_
-  have hev := ((continuous_const.prodMk continuous_id).tendsto s).eventually
-    (isLocalDiffeomorphAt_flowOf_comp_zero le_rfl hZ hι (himm s) hs hdim).eventually
-  filter_upwards [hev] with s' hs'
-  exact (injective_mfderiv_flowOf_comp_zero_iff hZ
-    (hι.mdifferentiableAt one_ne_zero) (himm s')).mp
-      (hs'.isInvertible_mfderiv one_ne_zero).injective
-
-end FlowOut
 
 variable [BoundarylessManifold J S]
 
@@ -167,7 +100,8 @@ theorem exists_contMDiffOn_mvfderiv_eq_of_isTransverseAlong
     (s := fun y : S ↦ ((0 : ℝ), y))
     (by
       rintro _ ⟨y, rfl⟩
-      exact ⟨mem_flowDomain_zero (hZ₁ _), isLocalDiffeomorphAt_flowOf_comp_zero hn hZ hι
+      exact ⟨mem_flowDomain_zero (hZ₁ _), isLocalDiffeomorphAt_flowOf_comp_zero hn hZ
+        (Filter.Eventually.of_forall hι) BoundarylessManifold.isInteriorPoint
         (himm y) (isTransverseAlong_iff.1 htr y) hdim⟩)
     (continuous_const.prodMk continuous_id) Prod.snd continuous_snd (fun _ ↦ rfl)
     (by simpa only [Function.comp_def, hF0] using hind)
@@ -201,10 +135,10 @@ theorem exists_contMDiff_mvfderiv_eq_of_isTransverseAlong
   obtain ⟨W, hW, hιW, hWU⟩ := normal_exists_closure_subset hclosed hU hιU
   obtain ⟨χ, hχ, -, hsupp, hone⟩ :=
     isClosed_closure.exists_contMDiff_tsupport_subset_eq_one_iff (I := I) hU hWU
-  refine ⟨W, hW, hιW, fun x ↦ χ x • h x, contMDiff_of_tsupport fun x hx ↦ ?_,
+  refine ⟨W, hW, hιW, fun x ↦ χ x • h x, ?_,
     fun s ↦ by simp [h0], fun x hx ↦ ?_⟩
-  · exact (hχ.of_le (by simp : (n : ℕ∞ω) ≤ ∞)).contMDiffAt.smul
-      (hh.contMDiffAt (hU.mem_nhds (hsupp (tsupport_smul_subset_left _ _ hx))))
+  · exact hh.contMDiff_smul_of_tsupport_subset hU
+      (hχ.of_le (by simp : (n : ℕ∞ω) ≤ ∞)).contMDiffOn hsupp
   · have heq : (fun y ↦ χ y • h y) =ᶠ[𝓝 x] h := by
       filter_upwards [hW.mem_nhds hx] with y hy
       rw [(hone y).1 (subset_closure hy), one_smul]

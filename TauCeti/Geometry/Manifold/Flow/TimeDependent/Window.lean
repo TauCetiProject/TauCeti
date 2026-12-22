@@ -11,8 +11,8 @@ public import TauCeti.Geometry.Manifold.Flow.TimeDependent
 /-!
 # Time-dependent flows across windows of rescaled autonomous fields
 
-Let `Y` be a `C¹` time-dependent vector field on a manifold `M`. Suppose that on an open interval
-of times `(a, b)` it is a time-dependent multiple of an autonomous field `G`,
+Let `Y` be a `C¹` time-dependent vector field on a Hausdorff C¹ manifold `M`. Suppose that on an
+open interval of times `(a, b)` it is a time-dependent multiple of an autonomous field `G`,
 `Y u = ρ u • G` for `u ∈ (a, b)`, and let `A` be an antiderivative of `ρ` there. Then between two
 times `s` and `t` of the interval, the time-dependent flow of `Y` is the flow of `G` for the time
 `A t - A s` (`TauCeti.timeDependentFlowOf_eq_of_eq_smul`): it suffices that a single
@@ -20,7 +20,9 @@ curve `γ` solves `G` at the rescaled times and that the rescaled equation holds
 This gives both domain membership for `Y` and the flow value, and applies in particular to
 `TauCeti.flowOf` in its domain and to the flow of an adapted pseudo-gradient.
 
-Running through finitely many such windows one after the other composes the flows. If the
+Suppose the autonomous flow of each `G i` is defined from every initial point at every time
+`A i w - A i (u (i + 1))` with `w` in its window. Running through finitely many such windows
+one after the other composes these flows. If the
 consecutive windows carry the fields `G (k - 1), …, G 0`, in this order of time, the
 time-dependent flow from the start of the first window to the end of the last one is the ordered
 flow `ψ^(G 0)_(τ 0) ∘ ⋯ ∘ ψ^(G (k-1))_(τ (k-1))` (`TauCeti.orderedFlowOf`), where `τ i` is the

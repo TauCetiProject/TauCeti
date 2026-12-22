@@ -66,8 +66,8 @@ arbitrary initial time is recovered by translating the parameter with
   curve through its initial point.
 * On a Hausdorff C¹ manifold, `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt`
   compares a prescribed solution on a preconnected parameter set through zero with the maximal
-  curve on their common domain. The field must be C¹ on the ambient manifold at each point of
-  that solution.
+  curve on their common domain. The field must be C¹ in the ambient manifold at the points of
+  the prescribed solution in that common domain.
 * `IsMIntegralCurveOn.eqOn_maximalIntegralCurve` and
   `IsMIntegralCurveOn.subset_maximalIntegralCurveInterval`: every integral curve through `x` on an
   open interval around `0` is a restriction of the maximal one. Their `Ioi` forms apply on
@@ -147,6 +147,18 @@ theorem IsMIntegralCurveOn.subset_maximalIntegralCurveInterval
     (hγ : IsMIntegralCurveOn γ v (Ioo a b)) (h0 : (0 : ℝ) ∈ Ioo a b) (hx : γ 0 = x) :
     Ioo a b ⊆ maximalIntegralCurveInterval v x :=
   fun _ ht ↦ ⟨γ, a, b, hγ, hx, h0, ht⟩
+
+/-- If a solution is given on an open interval, one can restart at any time `t` there and reach
+any other time `u` on it. This is a statement about existence, independent of uniqueness. -/
+theorem IsMIntegralCurveOn.sub_mem_maximalIntegralCurveInterval {u : ℝ}
+    (hγ : IsMIntegralCurveOn γ v (Ioo a b)) (ht : t ∈ Ioo a b) (hu : u ∈ Ioo a b) :
+    u - t ∈ maximalIntegralCurveInterval v (γ t) := by
+  have hshift : IsMIntegralCurveOn (γ ∘ (· + t)) v (Ioo (a - t) (b - t)) :=
+    (hγ.comp_add t).mono fun r hr ↦
+      ⟨sub_lt_iff_lt_add.mp hr.1, lt_sub_iff_add_lt.mp hr.2⟩
+  exact hshift.subset_maximalIntegralCurveInterval
+    ⟨sub_neg.mpr ht.1, sub_pos.mpr ht.2⟩ (by simp)
+    ⟨sub_lt_sub_right hu.1 _, sub_lt_sub_right hu.2 _⟩
 
 /-- A curve on an open forward ray containing zero supplies existence on that whole ray. -/
 theorem IsMIntegralCurveOn.Ioi_subset_maximalIntegralCurveInterval
@@ -331,11 +343,12 @@ variable [T2Space M] [IsManifold I 1 M]
 
 /-- On a Hausdorff C¹ manifold, a solution on a preconnected set through zero agrees with
 the maximal curve wherever both are defined, provided the vector field is C¹ in the ambient
-manifold at each point of the solution. The given set may include endpoints outside the
-maximal interval. -/
+manifold at the points of the solution in that common domain. Endpoints outside the maximal
+interval need no regularity. -/
 theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt {s : Set ℝ}
     (hγ : IsMIntegralCurveOn γ v s) (hs : IsPreconnected s)
-    (hv : ∀ t ∈ s, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
+    (hv : ∀ t ∈ s ∩ maximalIntegralCurveInterval v x,
+      CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ t))
     (h0 : (0 : ℝ) ∈ s) (hx : γ 0 = x) :
     EqOn (maximalIntegralCurve v x) γ (s ∩ maximalIntegralCurveInterval v x) := by
   rintro t ⟨ht, hdom⟩
@@ -343,7 +356,8 @@ theorem IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt {s : Set ℝ
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq hdom
   exact heq.trans ((hγ.mono inter_subset_left).eqOn_of_isPreconnected (hδ.mono inter_subset_right)
     (hs.ordConnected.inter (ordConnected_Ioo (a := c) (b := d))).isPreconnected
-    ⟨h0, hc⟩ (fun u hu ↦ hv u hu.1) (hx.trans hδx.symm) ⟨ht, ht'⟩).symm
+    ⟨h0, hc⟩ (fun u hu ↦ hv u ⟨hu.1, hδ.subset_maximalIntegralCurveInterval hc hδx hu.2⟩)
+    (hx.trans hδx.symm) ⟨ht, ht'⟩).symm
 
 /-- **The maximal integral curve extends every integral curve through `x`.** An integral curve of
 `v` on an open interval around `0` taking the value `x` at time `0` is the restriction of

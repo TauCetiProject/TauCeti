@@ -100,14 +100,7 @@ private theorem sub_mem_maximalIntegralCurveInterval
     s - t ∈ maximalIntegralCurveInterval v (maximalIntegralCurve v x t) := by
   obtain ⟨a, b, _, ht', hs', hγ⟩ :=
     exists_common_Ioo_maximalIntegralCurveInterval hv ht hs
-  have hshift : IsMIntegralCurveOn (maximalIntegralCurve v x ∘ (· + t)) v
-      (Ioo (a - t) (b - t)) := by
-    convert hγ.comp_add t using 1
-    ext r
-    simp only [mem_Ioo, mem_ofPred_eq, sub_lt_iff_lt_add, lt_sub_iff_add_lt]
-  exact hshift.subset_maximalIntegralCurveInterval
-    ⟨by linarith [ht'.1], by linarith [ht'.2]⟩ (by simp)
-    ⟨by linarith [hs'.1], by linarith [hs'.2]⟩
+  exact hγ.sub_mem_maximalIntegralCurveInterval ht' hs'
 
 /-- **The flow law for the maximal integral curve.** If both `t` and `t + s` lie in the maximal
 interval through `x`, restarting the curve at time `t` and running it for time `s` gives its value

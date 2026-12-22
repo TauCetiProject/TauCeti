@@ -197,7 +197,7 @@ private theorem exists_isOpen_iff_notMem_range_mfderiv (hι : ContMDiff J I ∞ 
   -- The pairs `(t, s)` at which the vertical Reeb field of `β` is transverse to `id × ι₀` form an
   -- open set.
   refine ⟨_, isOpen_setOf_notMem_range_mfderiv_of_finrank_add_one_eq
-    (Z := verticalField 𝓘(ℝ, ℝ) fun t ↦
+    (v := verticalField 𝓘(ℝ, ℝ) fun t ↦
       (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) β).reebVectorField)
     ((contMDiff_verticalField (contMDiff_reebVectorField_mpullback_prodMk β hcβ)).of_le (by simp))
     ((contMDiff_id.prodMap hι₀).of_le (by simp)) (fun q ↦ ?_)

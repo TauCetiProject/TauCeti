@@ -370,7 +370,7 @@ theorem timeDependentFlowOn_symm_of_mem (h : (t, s, x) ∈ timeDependentFlowDoma
   have h' := mem_timeDependentFlowDomainOn_iff.mp h
   have hpt := flowOf_timeDependentSuspensionFieldOn h
   have hneg : -((t : ℝ) - s) = (s : ℝ) - t := neg_sub _ _
-  have hback := neg_mem_flowDomain_flowOf hW h'
+  have hback := neg_mem_flowDomain_flowOf h'
   have hval := flowOf_neg_flowOf hW h'
   rw [hpt, hneg] at hback hval
   exact ⟨mem_timeDependentFlowDomainOn_iff.mpr hback,

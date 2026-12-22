@@ -13,6 +13,11 @@ public import TauCeti.Geometry.Manifold.VectorField.Transverse
 /-!
 # The flow-out of a transverse hypersurface
 
+At time zero, transversality of the field to an immersion is equivalent to injectivity of
+the differential of its flow-out. At an interior point this gives a local diffeomorphism in
+codimension one. These statements concern local flows on boundaryless Hausdorff manifolds and
+need no completeness of the vector field.
+
 Let `v` be a complete `C^n` vector field, `1 ≤ n`, on a finite-dimensional boundaryless manifold
 `M`, with flow `ψ`, and let `ι : S → M` be a `C^n` immersion of a boundaryless manifold of one
 dimension less, to which `v` is transverse (`TauCeti.IsTransverseAlong`): `v (ι s)` does not lie
@@ -32,6 +37,10 @@ Liouville domain, `v` is the Liouville field, and transversality is the outward-
 
 ## Main results
 
+* `TauCeti.injective_mfderiv_flowOf_comp_zero_iff`: transversality at time zero.
+* `TauCeti.isLocalDiffeomorphAt_flowOf_comp_zero`: a local flow-out chart at time zero.
+* `TauCeti.isOpen_setOf_notMem_range_mfderiv_of_finrank_add_one_eq`: the points of an immersed
+  hypersurface at which a C¹ vector field is transverse to it form an open set.
 * `TauCeti.continuous_flowOf_comp`: the flow-out of a continuous map is continuous.
 * `TauCeti.mfderiv_globalFlow_comp_apply`: the differential of the flow-out.
 * `TauCeti.isLocalDiffeomorph_globalFlow_comp`: the flow-out of a transverse immersed hypersurface
@@ -46,11 +55,11 @@ Liouville domain, `v` is the Liouville field, and transversality is the outward-
 public section
 
 open Function Module Set
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
   [BoundarylessManifold I M] {v : (x : M) → TangentSpace I x}
@@ -58,6 +67,75 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S]
   (hc : IsCompleteVectorField v)
   {ι : S → M}
+
+/-- For a C¹ field on a boundaryless Hausdorff Banach manifold and a map with injective
+differential at `s`, the flow-out differential at `(0, s)` is injective exactly when the field is
+transverse to the map at `s`. The field need not be complete. -/
+theorem injective_mfderiv_flowOf_comp_zero_iff [IsManifold I 1 M] [CompleteSpace E]
+    (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) {s : S}
+    (hι : MDifferentiableAt J I ι s) (himm : Injective (mfderiv J I ι s)) :
+    Injective (mfderiv (𝓘(ℝ).prod J) I (fun q : ℝ × S ↦ flowOf v q.1 (ι q.2)) (0, s)) ↔
+      v (ι s) ∉ (mfderiv J I ι s).range := by
+  rw [← injective_smul_add_mfderiv_iff_notMem_range himm]
+  have heq (w : TangentSpace (𝓘(ℝ).prod J) ((0 : ℝ), s)) :
+      mfderiv (𝓘(ℝ).prod J) I (fun q : ℝ × S ↦ flowOf v q.1 (ι q.2)) (0, s) w =
+        w.1 • v (ι s) + mfderiv J I ι s w.2 := by
+    have h := mfderiv_flowOf_comp_apply hv (p := ((0 : ℝ), s)) hι
+      (mem_flowDomain_zero (hv _)) w
+    rw [show flowOf v 0 = id from funext (flowOf_zero v), mfderiv_id] at h
+    exact h
+  exact iff_of_eq (congrArg Injective (funext heq))
+
+/-- Let `v` be a Cⁿ field, `1 ≤ n ≤ ∞`, on a finite-dimensional boundaryless Hausdorff
+manifold. At an interior point `(0, s)` the flow-out of a map `ι` of class Cⁿ near `s` is a local
+diffeomorphism if `ι` is immersive and transverse to `v` there and the dimensions differ by one.
+The field need not be complete. -/
+theorem isLocalDiffeomorphAt_flowOf_comp_zero {n : ℕ∞} (hn : 1 ≤ n)
+    [IsManifold I n M] [IsManifold J n S]
+    (hv : let _ : IsManifold I 1 M := IsManifold.of_le (n := n) (by exact_mod_cast hn)
+      CMDiff n (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) {s : S}
+    (hι : ∀ᶠ y in 𝓝 s, ContMDiffAt J I n ι y) (hs : (𝓘(ℝ).prod J).IsInteriorPoint ((0 : ℝ), s))
+    (himm : Injective (mfderiv J I ι s)) (htr : v (ι s) ∉ (mfderiv J I ι s).range)
+    (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
+    IsLocalDiffeomorphAt (𝓘(ℝ).prod J) I n
+      (fun q : ℝ × S ↦ flowOf v q.1 (ι q.2)) ((0 : ℝ), s) := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  have : FiniteDimensional ℝ E' := by
+    have : FiniteDimensional ℝ (TangentSpace I (ι s)) := inferInstanceAs (FiniteDimensional ℝ E)
+    exact FiniteDimensional.of_injective (mfderiv J I ι s).toLinearMap himm
+  have hn' : (1 : ℕ∞ω) ≤ n := by exact_mod_cast hn
+  have : IsManifold I 1 M := IsManifold.of_le (n := n) hn'
+  have hv₁ := hv.of_le hn'
+  have hdom : ∀ᶠ q : ℝ × S in 𝓝 ((0 : ℝ), s), (q.1, ι q.2) ∈ flowDomain v :=
+    (continuousAt_fst.prodMk (hι.self_of_nhds.continuousAt.comp continuousAt_snd)).eventually
+      ((isOpen_flowDomain hv₁).eventually_mem (mem_flowDomain_zero (hv₁ _)))
+  obtain ⟨U, hU, ho, h0⟩ := mem_nhds_iff.mp (hdom.and (continuousAt_snd.eventually hι))
+  exact isLocalDiffeomorphAt_of_injective_mfderiv
+    (fun q hq ↦ (contMDiffAt_flowOf_comp hn hv contMDiffAt_fst
+      ((hU hq).2.comp q contMDiffAt_snd) (hU hq).1).contMDiffWithinAt)
+    ho h0 hs hn' ((injective_mfderiv_flowOf_comp_zero_iff hv₁
+      (hι.self_of_nhds.mdifferentiableAt (one_pos.trans_le hn').ne') himm).mpr htr)
+    (by rw [Module.finrank_prod, finrank_self, ← hdim, add_comm])
+
+/-- **Transversality to a hypersurface is an open condition.** Let `v` be a C¹ field on a
+finite-dimensional boundaryless Hausdorff manifold and `ι` a C¹ immersion of a boundaryless
+manifold of one dimension less. The points at which `v` is transverse to `ι` form an open set. -/
+theorem isOpen_setOf_notMem_range_mfderiv_of_finrank_add_one_eq
+    [IsManifold I 1 M] [IsManifold J 1 S] [BoundarylessManifold J S]
+    (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M))) (hι : ContMDiff J I 1 ι)
+    (himm : ∀ s, Injective (mfderiv J I ι s)) (hdim : finrank ℝ E' + 1 = finrank ℝ E) :
+    IsOpen {s | v (ι s) ∉ (mfderiv J I ι s).range} := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
+  refine isOpen_iff_mem_nhds.2 fun s hs ↦ ?_
+  have hev := ((continuous_const.prodMk continuous_id).tendsto s).eventually
+    (isLocalDiffeomorphAt_flowOf_comp_zero le_rfl hv (Filter.Eventually.of_forall hι)
+      BoundarylessManifold.isInteriorPoint (himm s) hs hdim).eventually
+  filter_upwards [hev] with s' hs'
+  exact (injective_mfderiv_flowOf_comp_zero_iff hv
+    (hι.mdifferentiableAt one_ne_zero) (himm s')).mp
+      (hs'.isInvertible_mfderiv one_ne_zero).injective
+
+variable [FiniteDimensional ℝ E]
 
 /-- **The differential of the flow-out.** For a complete `C¹` vector field `v` with flow `ψ` and
 a map `ι : S → M` differentiable at `s`, the map `(t, s) ↦ ψₜ (ι s)` has differential

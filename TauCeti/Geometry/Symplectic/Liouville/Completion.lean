@@ -151,7 +151,7 @@ theorem flowOf_mem_interior_of_mem_flowDomain (h : IsLiouvilleDomain ω α W)
   have hZs : ContMDiff I I.tangent 1 (T% Z) := (h.contMDiff_of_interior_eq hZ).of_le (by simp)
   by_contra hn
   -- Flowing for the positive time `-t` from a point outside the interior returns to `x ∈ W`.
-  refine h.flowOf_notMem hZ hn (neg_pos.2 ht) (neg_mem_flowDomain_flowOf hZs htx) ?_
+  refine h.flowOf_notMem hZ hn (neg_pos.2 ht) (neg_mem_flowDomain_flowOf htx) ?_
   rwa [flowOf_neg_flowOf hZs htx]
 
 /-- **The backward Liouville flow carries a Liouville domain into its interior.** If the Liouville

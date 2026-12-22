@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
@@ -71,23 +72,19 @@ variable {𝕜 E F H : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
 
 /-- Translation by `c` on the normed space factor of `E × M`. -/
 noncomputable def addRightProd (c : E) : (E × M) ≃ₘ^n⟮𝓘(𝕜, E).prod I, 𝓘(𝕜, E).prod I⟯ (E × M) :=
-  let τ : E ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, E)⟯ E :=
-    ⟨Equiv.addRight c, (contDiff_id.add contDiff_const).contMDiff,
-      by
-        rw [Equiv.addRight_symm_apply]
-        exact (contDiff_id.add contDiff_const).contMDiff⟩
-  τ.prodCongr (Diffeomorph.refl I M n)
+  (Diffeomorph.constVAdd 𝓘(𝕜, E) n (AddOpposite.op c)).prodCongr (Diffeomorph.refl I M n)
 
 variable (c : E)
 
 @[simp] theorem addRightProd_apply (p : E × M) :
-    addRightProd I M n c p = (p.1 + c, p.2) := by rfl
+    addRightProd I M n c p = (p.1 + c, p.2) := by
+  obtain ⟨u, x⟩ := p
+  simp [addRightProd]
 
 @[simp] theorem addRightProd_symm_apply (p : E × M) :
     (addRightProd I M n c).symm p = (p.1 - c, p.2) := by
-  -- The inverse equivalence adds the negative of the translation vector.
-  rw [sub_eq_add_neg]
-  rfl
+  obtain ⟨u, x⟩ := p
+  simp [addRightProd, sub_eq_add_neg]
 
 /-- Translating the first factor does not change tangent vectors. -/
 @[simp] theorem mfderiv_addRightProd (p : E × M) :
@@ -95,8 +92,9 @@ variable (c : E)
       ContinuousLinearMap.id 𝕜 (E × F) := by
   have hd : MDifferentiable 𝓘(𝕜, E) 𝓘(𝕜, E) (fun u : E ↦ u + c) :=
     (contDiff_id.add contDiff_const).contMDiff.mdifferentiable one_ne_zero
-  change mfderiv _ _ (Prod.map (fun u : E ↦ u + c) (id : M → M)) p = _
-  rw [mfderiv_prodMap (hd p.1) mdifferentiableAt_id, mfderiv_id,
+  have he : ⇑(addRightProd I M n c) = Prod.map (fun u : E ↦ u + c) (id : M → M) :=
+    funext (addRightProd_apply I M n c)
+  rw [he, mfderiv_prodMap (hd p.1) mdifferentiableAt_id, mfderiv_id,
     mfderiv_eq_fderiv, fderiv_add_const, fderiv_fun_id]
   rfl
 
