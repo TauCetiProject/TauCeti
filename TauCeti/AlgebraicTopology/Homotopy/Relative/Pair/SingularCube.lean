@@ -14,9 +14,11 @@ public import TauCeti.Topology.Homotopy.Cube.SquareSweep
 
 Let `B` be a subspace of a space `Y` and `b ∈ B`. A singular `(n + 2)`-cube `c` of
 `Y` sending the boundary of the cube to `B` is a map of pairs out of `I × Iⁿ⁺¹`, the first
-coordinate being the distinguished one, so it has a class
-`TauCeti.SingularCube.relClass b c` in the quotient of `π_{n+2}(Y, B, b)` by the action of
-`π₁(B, b)` (`TauCeti.RelHomotopyGroup.freeClass`).
+coordinate being the distinguished one. If it is homotopic through maps of pairs to a relative cube
+at `b`, it has the class of that relative cube, `TauCeti.SingularCube.relClass b c`, in the quotient
+of `π_{n+2}(Y, B, b)` by the action of `π₁(B, b)` (`TauCeti.RelHomotopyGroup.freeClass`). When `B`
+is path connected this covers every cube with boundary in `B`. Every other cube, for instance one
+with boundary in another path component of `B`, gets the trivial class by convention.
 
 The group structure of `π_{n+2}(Y, B, b)` is defined by concatenation along the coordinates other
 than the first. This file shows that on classes of cubes the first coordinate plays no special
@@ -39,8 +41,10 @@ concatenation along the second one and inverts classes, so inversion is a homomo
 
 * `TauCeti.SingularCube.relClass`: the class of a singular cube, invariant under homotopies through
   cubes with boundary in `B` (`TauCeti.SingularCube.relClass_congr`).
-* `TauCeti.SingularCube.relClass_comp_reflectMap`, `TauCeti.SingularCube.relClass_comp_swap`,
-  `TauCeti.SingularCube.relClass_comp_sweep`: reflections, transpositions and sweeps invert classes.
+* `TauCeti.SingularCube.relClass_comp_reflectMap`,
+  `TauCeti.SingularCube.relClass_comp_cubeOnSquare_prodSwap`,
+  `TauCeti.SingularCube.relClass_comp_cubeOnSquare_squareSweep`: reflections, transpositions and
+  sweeps invert classes.
 * `TauCeti.SingularCube.relClass_eq_mul`: subdividing a cube.
 * `TauCeti.RelHomotopyGroup.commGroupQuotientActionSubgroup`: the quotient of `π_{n+2}(Y, B, b)`
   by the action of `π₁(B, b)` is commutative.
@@ -67,10 +71,13 @@ open RelHomotopyGroup
 
 variable {Y : TopCat.{u}} {B : Set Y} {b : B} {n : ℕ}
 
-/-- **The relative homotopy class of a singular cube.** If the `(n + 2)`-cube `c` of `Y` sends the
-boundary of the cube to the subspace `B`, this is its class as a map of pairs, in the
-quotient of `π_{n+2}(Y, B, b)` by the action of `π₁(B, b)`. The class of any other cube is trivial
-by convention (`TauCeti.SingularCube.relClass_eq_one_of_not_mapsTo`). -/
+/-- **The relative homotopy class of a singular cube.** If the `(n + 2)`-cube `c` of `Y` is
+homotopic, through cubes with boundary in the subspace `B`, to a relative cube at `b`, this is the
+class of that relative cube in the quotient of `π_{n+2}(Y, B, b)` by the action of `π₁(B, b)`. If
+`B` is path connected, this covers every cube with boundary in `B`. The class of any other cube is
+trivial by convention; this includes the cubes whose boundary does not go to `B`
+(`TauCeti.SingularCube.relClass_eq_one_of_not_mapsTo`) and those whose boundary goes to another
+path component of `B`. -/
 def relClass (b : B) (c : SingularCube Y (n + 2)) :
     RelHomotopyGroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ ⧸
       actionSubgroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ :=
@@ -160,13 +167,13 @@ private lemma cubeOnSquare_squareReflectFst {m : ℕ} {i j : Fin m} (hij : i ≠
   · simp [cubeOnSquare_apply_of_ne hki hkj, reflectMap_apply, hki]
 
 /-- Transposing two coordinates has the same effect on classes as reflecting the first. -/
-private lemma relClass_comp_swap_eq_reflectMap (c : SingularCube Y (n + 2)) {i j : Fin (n + 2)}
-    (hij : i ≠ j) :
+private lemma relClass_comp_cubeOnSquare_prodSwap_eq (c : SingularCube Y (n + 2))
+    {i j : Fin (n + 2)} (hij : i ≠ j) :
     relClass b (c.comp (cubeOnSquare i j .prodSwap)) = relClass b (c.comp (reflectMap i)) := by
   rw [← cubeOnSquare_squareReflectFst hij]
   by_cases hc : MapsTo c (Cube.boundary (Fin (n + 2))) B
   · exact relClass_congr (homotopicWith_comp_cubeOnSquare hc hij
-      (squareSweep_homotopicWith_swap.symm.trans squareSweep_homotopicWith_reflect))
+      (squareSweep_homotopicWith_prodSwap.symm.trans squareSweep_homotopicWith_squareReflectFst))
   · rw [relClass_comp_cubeOnSquare_eq_one hc hij Prod.swap_surjective fun x hx ↦
         ⟨x.swap, by simpa [mem_squareBoundary_iff, or_comm, or_assoc, or_left_comm] using hx,
           x.swap_swap⟩,
@@ -184,20 +191,23 @@ theorem relClass_comp_reflectMap (c : SingularCube Y (n + 2)) (i : Fin (n + 2)) 
       cubeOnSquare (0 : Fin (n + 1)).succ 0 .prodSwap := by
     ext z : 1
     rw [cubeOnSquare_prodSwap_apply, cubeOnSquare_prodSwap_apply, Equiv.swap_comm]
-  rw [← relClass_comp_swap_eq_reflectMap c h, hs, relClass_comp_swap_eq_reflectMap c h.symm,
-    relClass_comp_reflectMap_succ]
+  rw [← relClass_comp_cubeOnSquare_prodSwap_eq c h, hs,
+    relClass_comp_cubeOnSquare_prodSwap_eq c h.symm, relClass_comp_reflectMap_succ]
 
 /-- **Transposing two coordinates inverts the class** of a cube. -/
-theorem relClass_comp_swap (c : SingularCube Y (n + 2)) {i j : Fin (n + 2)} (hij : i ≠ j) :
+theorem relClass_comp_cubeOnSquare_prodSwap (c : SingularCube Y (n + 2)) {i j : Fin (n + 2)}
+    (hij : i ≠ j) :
     relClass b (c.comp (cubeOnSquare i j .prodSwap)) = (relClass b c)⁻¹ := by
-  rw [relClass_comp_swap_eq_reflectMap c hij, relClass_comp_reflectMap]
+  rw [relClass_comp_cubeOnSquare_prodSwap_eq c hij, relClass_comp_reflectMap]
 
 /-- **Sweeping two coordinates inverts the class** of a cube. -/
-theorem relClass_comp_sweep (c : SingularCube Y (n + 2)) {i j : Fin (n + 2)} (hij : i ≠ j) :
+theorem relClass_comp_cubeOnSquare_squareSweep (c : SingularCube Y (n + 2)) {i j : Fin (n + 2)}
+    (hij : i ≠ j) :
     relClass b (c.comp (cubeOnSquare i j squareSweep)) = (relClass b c)⁻¹ := by
   by_cases hc : MapsTo c (Cube.boundary (Fin (n + 2))) B
-  · rw [← relClass_comp_swap c hij]
-    exact relClass_congr (homotopicWith_comp_cubeOnSquare hc hij squareSweep_homotopicWith_swap)
+  · rw [← relClass_comp_cubeOnSquare_prodSwap c hij]
+    exact relClass_congr
+      (homotopicWith_comp_cubeOnSquare hc hij squareSweep_homotopicWith_prodSwap)
   · rw [relClass_comp_cubeOnSquare_eq_one hc hij surjective_squareSweep surjOn_squareSweep,
       relClass_eq_one_of_not_mapsTo hc, inv_one]
 
@@ -286,42 +296,6 @@ private lemma mapsTo_comp_cubeRightHalf (hc : MapsTo c (Cube.boundary (Fin (n + 
     · exact hc ⟨i, .inr (Subtype.ext (by norm_num [hi]))⟩
   · exact hc ⟨i, by rwa [cubeRightHalf_apply_of_ne hik]⟩
 
-private lemma cubeLeftHalf_comp_perm {m : ℕ} (e : Equiv.Perm (Fin m)) (k : Fin m) (z : I^Fin m) :
-    cubeLeftHalf (e k) z ∘ e = cubeLeftHalf k (z ∘ e) := by
-  funext l
-  rcases eq_or_ne l k with rfl | hl
-  · exact Subtype.ext (by simp)
-  · simp [hl]
-
-private lemma cubeRightHalf_comp_perm {m : ℕ} (e : Equiv.Perm (Fin m)) (k : Fin m) (z : I^Fin m) :
-    cubeRightHalf (e k) z ∘ e = cubeRightHalf k (z ∘ e) := by
-  funext l
-  rcases eq_or_ne l k with rfl | hl
-  · exact Subtype.ext (by simp)
-  · simp [hl]
-
-private lemma cubeLeftHalf_cons_update {j : Fin (n + 1)} {u v : I} (h : (u : ℝ) / 2 = v) (s : I)
-    (t : I^Fin (n + 1)) :
-    cubeLeftHalf j.succ (Fin.cons s (Function.update t j u) : I^Fin (n + 2)) =
-      Fin.cons s (Function.update t j v) := by
-  funext k
-  rcases eq_or_ne k j.succ with rfl | hk
-  · exact Subtype.ext (by simp [h])
-  · rw [cubeLeftHalf_apply_of_ne hk]
-    refine k.cases (by simp) (fun k hk ↦ ?_) hk
-    simp [(Fin.succ_injective _).ne_iff.1 hk]
-
-private lemma cubeRightHalf_cons_update {j : Fin (n + 1)} {u v : I} (h : ((u : ℝ) + 1) / 2 = v)
-    (s : I) (t : I^Fin (n + 1)) :
-    cubeRightHalf j.succ (Fin.cons s (Function.update t j u) : I^Fin (n + 2)) =
-      Fin.cons s (Function.update t j v) := by
-  funext k
-  rcases eq_or_ne k j.succ with rfl | hk
-  · exact Subtype.ext (by simp [h])
-  · rw [cubeRightHalf_apply_of_ne hk]
-    refine k.cases (by simp) (fun k hk ↦ ?_) hk
-    simp [(Fin.succ_injective _).ne_iff.1 hk]
-
 private lemma relClass_eq_mul_succ (hc : MapsTo c (Cube.boundary (Fin (n + 2))) B)
     (j : Fin (n + 1)) (hj : ∀ z, (z j.succ : ℝ) = 1 / 2 → c z ∈ B) :
     relClass b c =
@@ -334,9 +308,9 @@ private lemma relClass_eq_mul_succ (hc : MapsTo c (Cube.boundary (Fin (n + 2))) 
           (s, Function.update t j 1) =
         (c.comp (cubeRightHalf j.succ)).comp (cubeSplitHomeomorph (n + 1)).symm.toContinuousMap
           (s, Function.update t j 0) := by
-    simp only [ContinuousMap.comp_apply, he]
-    rw [cubeLeftHalf_cons_update (v := ⟨1 / 2, by norm_num, by norm_num⟩) (by simp),
-      cubeRightHalf_cons_update (v := ⟨1 / 2, by norm_num, by norm_num⟩) (by simp)]
+    simp only [ContinuousMap.comp_apply, he, Fin.cons_update]
+    rw [cubeLeftHalf_update (v := ⟨1 / 2, by norm_num, by norm_num⟩) (by simp),
+      cubeRightHalf_update (v := ⟨1 / 2, by norm_num, by norm_num⟩) (by simp)]
   rw [mul_comm, relClass_def b (c.comp (cubeLeftHalf _)), relClass_def b (c.comp (cubeRightHalf _)),
     ← freeClass_cubeTransAt j (mapsTo_comp_split (mapsTo_comp_cubeLeftHalf hc hj))
       (mapsTo_comp_split (mapsTo_comp_cubeRightHalf hc hj)) h, relClass]
@@ -344,12 +318,12 @@ private lemma relClass_eq_mul_succ (hc : MapsTo c (Cube.boundary (Fin (n + 2))) 
   ext w
   have hw := (w.2 j).property
   rw [cubeTransAt_apply]
-  simp only [ContinuousMap.comp_apply, he]
+  simp only [ContinuousMap.comp_apply, he, Fin.cons_update]
   split_ifs with hj'
-  · rw [cubeLeftHalf_cons_update (v := w.2 j), Function.update_eq_self]
+  · rw [cubeLeftHalf_update (v := w.2 j), ← Fin.cons_update, Function.update_eq_self]
     rw [projIcc_of_mem _ ⟨by linarith [hw.1], by linarith⟩]
     ring
-  · rw [cubeRightHalf_cons_update (v := w.2 j), Function.update_eq_self]
+  · rw [cubeRightHalf_update (v := w.2 j), ← Fin.cons_update, Function.update_eq_self]
     rw [projIcc_of_mem _ ⟨by linarith, by linarith [hw.2]⟩]
     ring
 
@@ -374,13 +348,16 @@ theorem relClass_eq_mul (hc : MapsTo c (Cube.boundary (Fin (n + 2))) B)
     have hl : (c.comp τ).comp (cubeLeftHalf (0 : Fin (n + 1)).succ) =
         (c.comp (cubeLeftHalf 0)).comp τ := by
       ext z
-      simp only [ContinuousMap.comp_apply, hτ, ← cubeLeftHalf_comp_perm, Equiv.swap_apply_left]
+      simp only [ContinuousMap.comp_apply, hτ,
+        ← cubeLeftHalf_comp_of_injective (Equiv.injective _), Equiv.swap_apply_left]
     have hr : (c.comp τ).comp (cubeRightHalf (0 : Fin (n + 1)).succ) =
         (c.comp (cubeRightHalf 0)).comp τ := by
       ext z
-      simp only [ContinuousMap.comp_apply, hτ, ← cubeRightHalf_comp_perm, Equiv.swap_apply_left]
+      simp only [ContinuousMap.comp_apply, hτ,
+        ← cubeRightHalf_comp_of_injective (Equiv.injective _), Equiv.swap_apply_left]
     have := relClass_eq_mul_succ (b := b) hcτ 0 fun z hz ↦ hk _ (by simpa [hτ] using hz)
-    rwa [hl, hr, relClass_comp_swap _ h01, relClass_comp_swap _ h01, relClass_comp_swap _ h01,
+    rwa [hl, hr, relClass_comp_cubeOnSquare_prodSwap _ h01,
+      relClass_comp_cubeOnSquare_prodSwap _ h01, relClass_comp_cubeOnSquare_prodSwap _ h01,
       ← mul_inv, inv_inj] at this
 
 end TauCeti.SingularCube

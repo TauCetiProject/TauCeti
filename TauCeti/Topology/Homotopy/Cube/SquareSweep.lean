@@ -35,8 +35,9 @@ relative homotopy classes.
   square to the coordinates `i` and `j`.
 * `TauCeti.squareSweep`: the sweep of the square, with its values on the four sides. It maps the
   square, and its boundary, onto itself.
-* `TauCeti.squareSweep_homotopicWith_swap`, `TauCeti.squareSweep_homotopicWith_reflect`: the sweep
-  is homotopic to the transposition and to the reflection through self-maps of `(I², ∂I²)`.
+* `TauCeti.squareSweep_homotopicWith_prodSwap`,
+  `TauCeti.squareSweep_homotopicWith_squareReflectFst`: the sweep is homotopic to the transposition
+  and to the reflection through self-maps of `(I², ∂I²)`.
 * `TauCeti.homotopicWith_comp_cubeOnSquare`: such homotopies of the square induce homotopies
   through maps of pairs of maps out of the cube.
 -/
@@ -310,7 +311,7 @@ private theorem squareSweep_homotopicWith_of_segments {S : C(I × I, I × I)} (p
 
 /-- **The sweep is homotopic to the transposition** `(s, t) ↦ (t, s)` through self-maps of the pair
 `(I², ∂I²)`. -/
-theorem squareSweep_homotopicWith_swap :
+theorem squareSweep_homotopicWith_prodSwap :
     squareSweep.HomotopicWith .prodSwap fun f ↦ MapsTo f squareBoundary squareBoundary :=
   squareSweep_homotopicWith_of_segments (fun t ↦ (t, 1 + t)) (by fun_prop)
     (fun s t ↦ by simp [boundarySegment, projIcc_of_le_left, projIcc_of_right_le,
@@ -319,7 +320,7 @@ theorem squareSweep_homotopicWith_swap :
 
 /-- The sweep preserves the boundary of the square. -/
 theorem mapsTo_squareSweep : MapsTo squareSweep squareBoundary squareBoundary := by
-  obtain ⟨F⟩ := squareSweep_homotopicWith_swap
+  obtain ⟨F⟩ := squareSweep_homotopicWith_prodSwap
   simpa using F.prop 0
 
 /-- The reflection `(s, t) ↦ (1 - s, t)` of the square. -/
@@ -332,7 +333,7 @@ theorem squareReflectFst_apply (x : I × I) : squareReflectFst x = (σ x.1, x.2)
 
 /-- **The sweep is homotopic to the reflection** `(s, t) ↦ (1 - s, t)` through self-maps of the pair
 `(I², ∂I²)`. -/
-theorem squareSweep_homotopicWith_reflect :
+theorem squareSweep_homotopicWith_squareReflectFst :
     squareSweep.HomotopicWith squareReflectFst
       fun f ↦ MapsTo f squareBoundary squareBoundary :=
   squareSweep_homotopicWith_of_segments (fun t ↦ (1 + t, t)) (by fun_prop)

@@ -447,6 +447,42 @@ theorem update_cubeRightHalf_self (i : N) (y : I^N) :
   · simp
   · simp [h]
 
+/-- `cubeLeftHalf i` halves the `i`-th coordinate and keeps the others. -/
+theorem cubeLeftHalf_update {i : N} {u v : I} (h : (u : ℝ) / 2 = v) (y : I^N) :
+    cubeLeftHalf i (Function.update y i u) = Function.update y i v := by
+  ext j
+  rcases eq_or_ne j i with rfl | hj
+  · simp [h]
+  · simp [hj]
+
+/-- `cubeRightHalf i` sends the `i`-th coordinate `u` to `(u + 1) / 2` and keeps the others. -/
+theorem cubeRightHalf_update {i : N} {u v : I} (h : ((u : ℝ) + 1) / 2 = v) (y : I^N) :
+    cubeRightHalf i (Function.update y i u) = Function.update y i v := by
+  ext j
+  rcases eq_or_ne j i with rfl | hj
+  · simp [h]
+  · simp [hj]
+
+/-- Reindexing the coordinates along an injective map `f` intertwines `cubeLeftHalf (f k)` with
+`cubeLeftHalf k`. -/
+theorem cubeLeftHalf_comp_of_injective {M : Type*} [DecidableEq M] {f : M → N}
+    (hf : Function.Injective f) (k : M) (y : I^N) :
+    cubeLeftHalf (f k) y ∘ f = cubeLeftHalf k (y ∘ f) := by
+  ext l
+  rcases eq_or_ne l k with rfl | hl
+  · simp
+  · simp [hl, hf.ne hl]
+
+/-- Reindexing the coordinates along an injective map `f` intertwines `cubeRightHalf (f k)` with
+`cubeRightHalf k`. -/
+theorem cubeRightHalf_comp_of_injective {M : Type*} [DecidableEq M] {f : M → N}
+    (hf : Function.Injective f) (k : M) (y : I^N) :
+    cubeRightHalf (f k) y ∘ f = cubeRightHalf k (y ∘ f) := by
+  ext l
+  rcases eq_or_ne l k with rfl | hl
+  · simp
+  · simp [hl, hf.ne hl]
+
 end Halves
 
 /-- The cube `I^N` is path connected: every point is joined to the corner `0` by the pointwise

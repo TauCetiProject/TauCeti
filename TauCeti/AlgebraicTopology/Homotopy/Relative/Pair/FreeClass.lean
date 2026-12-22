@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.FundamentalGroupAction
 public import TauCeti.AlgebraicTopology.Homotopy.Relative.Pair.Class
-import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # The class of a map of pairs modulo the action of the fundamental group
@@ -151,7 +150,7 @@ theorem coe_pairClass [SimplyConnectedSpace B] (hg : MapsTo g (Cube.prodBoundary
 
 /-- A map of pairs homotopic to a relative cube at a point of `B` that is not joined to `b` by a
 path in `B` has the trivial class. -/
-theorem freeClass_eq_one_of_homotopicWith {p : RelGenLoop N ⟨TopPair.ofSubset B, y⟩}
+theorem freeClass_eq_one_of_homotopicWith_of_not_joined {p : RelGenLoop N ⟨TopPair.ofSubset B, y⟩}
     (h : g.HomotopicWith p.val fun f ↦ MapsTo f (Cube.prodBoundary N) B) (hy : ¬ Joined y b) :
     freeClass b g = 1 := by
   refine dite_eq_right fun ⟨q, hq⟩ ↦ hy ?_
@@ -167,10 +166,7 @@ theorem freeClass_eq_one_of_homotopicWith {p : RelGenLoop N ⟨TopPair.ofSubset 
 theorem freeClass_eq_one_of_not_joined {w : I × (I^N)} (h : ¬ Joined (g w) (b : Y)) :
     freeClass b g = 1 := by
   refine dite_eq_right fun ⟨p, ⟨F⟩⟩ ↦ h ?_
-  have hF : Joined (g w) (p.val w) := ⟨F.toHomotopy.evalAt w⟩
-  have hp : Joined (p.val w) (p.val (1, 0)) :=
-    (PathConnectedSpace.joined w (1, 0)).map p.val.continuous
-  exact (hF.trans hp).trans (RelGenLoop.apply_one p 0 ▸ .refl _)
+  exact .trans ⟨F.toHomotopy.evalAt w⟩ (RelGenLoop.joined_apply p w)
 
 /-- A map with values in `B` has the trivial class. -/
 theorem freeClass_eq_one_of_range_subset (h : range g ⊆ B) : freeClass b g = 1 := by
@@ -178,7 +174,7 @@ theorem freeClass_eq_one_of_range_subset (h : range g ⊆ B) : freeClass b g = 1
   by_cases hyb : Joined y b
   · rw [freeClass_eq_coe_transport_mk hy hyb.somePath, ← default_eq,
       transport_default (X := ⟨TopPair.ofSubset B, y⟩), ← one_eq_default, QuotientGroup.mk_one]
-  · exact freeClass_eq_one_of_homotopicWith hy hyb
+  · exact freeClass_eq_one_of_homotopicWith_of_not_joined hy hyb
 
 /-- **The class of a concatenation of maps of pairs** is the product of their classes, in the order
 of `TauCeti.RelHomotopyGroup.mul_spec`. -/
@@ -192,8 +188,9 @@ theorem freeClass_cubeTransAt (j : N) {f : C(I × (I^N), Y)}
     rw [freeClass_eq_coe_transport_mk hpq γ, freeClass_eq_coe_transport_mk hfp γ,
       freeClass_eq_coe_transport_mk hgq γ, ← mul_spec,
       transport_mul (X := ⟨TopPair.ofSubset B, y⟩), QuotientGroup.mk_mul]
-  · rw [freeClass_eq_one_of_homotopicWith hpq hyb, freeClass_eq_one_of_homotopicWith hfp hyb,
-      freeClass_eq_one_of_homotopicWith hgq hyb, one_mul]
+  · rw [freeClass_eq_one_of_homotopicWith_of_not_joined hpq hyb,
+      freeClass_eq_one_of_homotopicWith_of_not_joined hfp hyb,
+      freeClass_eq_one_of_homotopicWith_of_not_joined hgq hyb, one_mul]
 
 /-- **The class of a reversed map of pairs** is the inverse of its class. -/
 theorem freeClass_cubeSymmAt (j : N) (g : C(I × (I^N), Y)) :
@@ -210,7 +207,7 @@ theorem freeClass_cubeSymmAt (j : N) (g : C(I × (I^N), Y)) :
     rw [freeClass_eq_coe_transport_mk hsymm γ, freeClass_eq_coe_transport_mk hgp γ, ← inv_spec,
       ← QuotientGroup.mk_inv]
     simp only [← mulEquivOfPath_apply (X := ⟨TopPair.ofSubset B, y⟩), map_inv]
-  · rw [freeClass_eq_one_of_homotopicWith hsymm hyb, freeClass_eq_one_of_homotopicWith hgp hyb,
-      inv_one]
+  · rw [freeClass_eq_one_of_homotopicWith_of_not_joined hsymm hyb,
+      freeClass_eq_one_of_homotopicWith_of_not_joined hgp hyb, inv_one]
 
 end TauCeti.RelHomotopyGroup

@@ -157,32 +157,6 @@ private def enlarge (B : Set Y) (b : B) : Set Y :=
 private theorem subset_enlarge (b : B) : B ⊆ enlarge B b :=
   fun _ hy _ ↦ hy
 
-/-- If `π₁(Y, B, b)` is trivial, then a point of `B` joined to `b` by a path in `Y` is joined to `b`
-by a path in `B`. -/
-private theorem joined_of_subsingleton {b : B}
-    (h : Subsingleton (RelHomotopyGroup (Fin 0) ⟨TopPair.ofSubset B, b⟩)) {a : B}
-    (hab : Joined (a : Y) b) : Joined a b := by
-  let γ := hab.somePath
-  let p : RelGenLoop (Fin 0) ⟨TopPair.ofSubset B, b⟩ :=
-    RelGenLoop.mk ⟨fun w ↦ γ w.1, by fun_prop⟩ (fun _ ↦ ⟨a, γ.source.symm⟩) fun s t hs ↦ by
-      obtain rfl | ⟨i, -⟩ := hs
-      exacts [γ.target, i.elim0]
-  obtain ⟨q, ⟨F⟩, hq⟩ := subsingleton_iff.1 h p
-  rw [TopPair.range_ofSubset_map] at hq
-  have hF (s : I) (hs : s = 0 ∨ s = 1) : q (s, 0) = γ s := by
-    have := F.eq_fst 1 (Cube.mem_prodBoundary_iff.2 (.inl hs) : (s, (0 : I^Fin 0)) ∈ _)
-    rw [F.apply_one] at this
-    exact this.trans (RelGenLoop.mk_apply _ _ _ _)
-  exact ⟨⟨⟨fun s ↦ ⟨q (s, 0), hq _⟩, by fun_prop⟩, Subtype.ext ((hF 0 (.inl rfl)).trans γ.source),
-    Subtype.ext ((hF 1 (.inr rfl)).trans γ.target)⟩⟩
-
-/-- All values of a relative cube are joined to its basepoint. -/
-private theorem joined_apply {A : Set Y} {k : ℕ} {a : A}
-    (p : RelGenLoop (Fin k) ⟨TopPair.ofSubset A, a⟩) (w : I × (I^Fin k)) :
-    Joined (p.val w) (a : Y) := by
-  have h := (PathConnectedSpace.joined w (1, 0)).map p.val.continuous
-  rwa [show p.val (1, 0) = (a : Y) from RelGenLoop.apply_one p 0] at h
-
 /-- The relative homotopy sets that vanish for `(Y, B)` at `b` vanish for `(Y, enlarge B b)` at
 every base point. -/
 private theorem subsingleton_enlarge {b : B}
@@ -196,17 +170,18 @@ private theorem subsingleton_enlarge {b : B}
     let a' : B := ⟨a, a.property hab⟩
     have hB : Subsingleton (RelHomotopyGroup (Fin k) ⟨TopPair.ofSubset B, a'⟩) :=
       (subsingleton_iff_of_joined (N := Fin k) (X := ⟨TopPair.ofSubset B, b⟩)
-        (joined_of_subsingleton h₁ hab).symm).1 h
+        (joined_of_joined_map_of_subsingleton (X := ⟨TopPair.ofSubset B, b⟩) (a := a')
+          h₁ hab).symm).1 h
     have hp (t : I^Fin k) : p.val (0, t) ∈ B := by
       have := RelGenLoop.apply_zero_mem_range p t
       rw [TopPair.range_ofSubset_map] at this
-      exact this ((joined_apply p _).trans hab)
+      exact this ((RelGenLoop.joined_apply p _).trans hab)
     obtain ⟨q, hpq, hq⟩ := subsingleton_iff.1 hB <| RelGenLoop.mk p.val
       (by rwa [TopPair.range_ofSubset_map]) (RelGenLoop.mem_iff.1 p.property).2
     rw [TopPair.range_ofSubset_map] at hq
     rw [RelGenLoop.coe_mk] at hpq
     exact ⟨q, hpq, fun y ↦ subset_enlarge b (hq y)⟩
-  · exact ⟨p.val, .refl _, fun y hy ↦ absurd ((joined_apply p y).symm.trans hy) hab⟩
+  · exact ⟨p.val, .refl _, fun y hy ↦ absurd ((RelGenLoop.joined_apply p y).symm.trans hy) hab⟩
 
 /-- If `πₖ(Y, B, b)` is trivial for `0 < k < n + 2`, the singular cubes of `Y` deform into
 `enlarge B b` below dimension `n + 2`. -/
@@ -299,9 +274,9 @@ private theorem relClass_eq_one_of_isCubicalRepresentative_zero {b : B}
       (congrArg _ (normalizedCubicalChainComplex_obj_d_apply _ _ w)).symm.trans <|
         hv.symm.trans (normalizedCubicalChainComplex_map_f_apply _ _ v)⟩
   have := congrArg (NormalizedCubicalChain.relClassHom b n ∘ₗ D.endChain ℤ (n + 2)) hv'
-  rwa [LinearMap.comp_apply, D.endChain_ofCube, NormalizedCubicalChain.relClassHom_ofCube,
-    relClass_endCube D hc, map_add, LinearMap.comp_apply, LinearMap.comp_apply,
-    relClassHom_endChain_map D, relClassHom_endChain_boundary D, add_zero, ofMul_eq_zero] at this
+  simpa only [LinearMap.comp_apply, D.endChain_ofCube, NormalizedCubicalChain.relClassHom_ofCube,
+    relClass_endCube D hc, map_add, relClassHom_endChain_map D, relClassHom_endChain_boundary D,
+    add_zero, ofMul_eq_zero] using this
 
 /-- **The kernel of the relative Hurewicz map.** Let `B` be a subset of `Y` and `b ∈ B`. If the
 relative homotopy set `π_{k+1}(Y, B, b)` is trivial for every `k + 1 < n + 2`, then the kernel of

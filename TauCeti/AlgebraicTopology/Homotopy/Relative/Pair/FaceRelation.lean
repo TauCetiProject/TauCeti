@@ -12,11 +12,13 @@ import TauCeti.Data.Fin.Tuple.Basic
 /-!
 # The face relation for relative homotopy classes of singular cubes
 
-Let `B` be a subspace of a space `Y` and `b ∈ B`. A singular `(n + 2)`-cube of `Y`
-with boundary in `B` has a class in the quotient of `π_{n+2}(Y, B, b)` by the action of `π₁(B, b)`
-(`TauCeti.SingularCube.relClass`). Extended by zero to the cubes whose boundary does not go to `B`,
-these classes assemble into a homomorphism `TauCeti.NormalizedCubicalChain.relClassHom` out of the
-normalized integral cubical `(n + 2)`-chains of `Y`.
+Let `B` be a subspace of a space `Y` and `b ∈ B`. A singular `(n + 2)`-cube of `Y` that is
+homotopic, through cubes with boundary in `B`, to a relative cube at `b` has a class in the quotient
+of `π_{n+2}(Y, B, b)` by the action of `π₁(B, b)` (`TauCeti.SingularCube.relClass`). Extended by
+zero to all other cubes, for instance those whose boundary does not go to `B` or goes to another
+path component of `B`, these classes assemble into a homomorphism
+`TauCeti.NormalizedCubicalChain.relClassHom` out of the normalized integral cubical `(n + 2)`-chains
+of `Y`.
 
 The main result is the **face relation**
 (`TauCeti.NormalizedCubicalChain.relClassHom_boundary_ofCube`): if all faces of an `(n + 3)`-cube
@@ -204,10 +206,11 @@ private lemma EdgesMapTo.face_comp_sweepMap_mem (hc : EdgesMapTo B c) {l : Fin m
     (ht : t = 0 ∨ t = 1) {y : I^Fin m} (hy : (y l : ℝ) = 1 / 2) :
     face l.castSucc t (c.comp (sweepMap l)) y ∈ B := by
   have hy' : (y l : ℝ) = (1 : I) / 2 := by simpa using hy
+  have hl : (l.castSucc.insertNth t y : I^Fin (m + 1)) l.succ = y l :=
+    Fin.insertNth_castSucc_apply_succ l t y
   rw [face_apply, ContinuousMap.comp_apply]
   rcases ht with rfl | rfl <;> refine hc (castSucc_ne_succ l) ?_ ?_ <;>
-    simp [sweepMap, cubeOnSquare_apply_left (castSucc_ne_succ l),
-      -Fin.insertNth_castSucc_apply_succ, Fin.insertNth_castSucc_apply_succ l,
+    simp [sweepMap, cubeOnSquare_apply_left (castSucc_ne_succ l), hl,
       squareSweep_zero_left_of_half hy', squareSweep_one_left_of_half hy']
 
 end Sweep
@@ -257,7 +260,7 @@ private lemma sum_relFaceTerm_comp_sweepMap (hc : EdgesMapTo B c) (l : Fin (n + 
       rintro rfl
       exact castSucc_ne_succ l (hi.symm.trans hi')
     simp only [relFaceTerm, face_comp_sweepMap_of_ne hi hi',
-      relClass_comp_sweep _ hii', ofMul_inv]
+      relClass_comp_cubeOnSquare_squareSweep _ hii', ofMul_inv]
     module
 
 /-- If the faces of a cube in every coordinate but the first lie in `B`, then the cube is a
@@ -306,21 +309,20 @@ open SingularCube
 
 /-- The homomorphism from the normalized integral cubical `(n + 2)`-chains of `Y` to the quotient
 of `π_{n+2}(Y, B, b)` by the action of `π₁(B, b)` that sends a cube to its class
-`TauCeti.SingularCube.relClass`; cubes whose boundary does not go to `B` are sent to zero. -/
+`TauCeti.SingularCube.relClass`. Cubes that are not homotopic, through cubes with boundary in `B`,
+to a relative cube at `b` are sent to zero; for instance those whose boundary does not go to `B`, or
+goes to another path component of `B`. -/
 def relClassHom (b : B) (n : ℕ) :
     NormalizedCubicalChain Y ℤ (n + 2) →ₗ[ℤ]
       Additive (RelHomotopyGroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩ ⧸
         actionSubgroup (Fin (n + 1)) ⟨TopPair.ofSubset B, b⟩) :=
-  (CubicalChain.degenerate Y ℤ (n + 2)).liftQ
-    (Finsupp.linearCombination ℤ fun c ↦ Additive.ofMul (relClass b c)) <| by
-      rw [CubicalChain.degenerate_def, Submodule.span_le]
-      rintro _ ⟨c, hc, rfl⟩
-      simp [relClass_eq_one_of_isDegenerate hc]
+  desc (fun c ↦ Additive.ofMul (relClass b c)) fun c hc ↦ by
+    rw [relClass_eq_one_of_isDegenerate hc, ofMul_one]
 
 @[simp]
 theorem relClassHom_ofCube (c : SingularCube Y (n + 2)) :
-    relClassHom b n (ofCube Y ℤ c) = Additive.ofMul (relClass b c) := by
-  simp [relClassHom, ofCube_def]
+    relClassHom b n (ofCube Y ℤ c) = Additive.ofMul (relClass b c) :=
+  desc_ofCube _ _ c
 
 /-- **The face relation.** If all faces of an `(n + 3)`-cube have boundary in `B`, then the
 alternating sum of their classes vanishes in the quotient of `π_{n+2}(Y, B, b)` by the action of

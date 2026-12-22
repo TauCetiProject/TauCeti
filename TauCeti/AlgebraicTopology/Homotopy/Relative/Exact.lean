@@ -59,6 +59,8 @@ Theorem 4.3.
 * `TauCeti.RelHomotopyGroup.mem_range_homotopyGroupMap_iff`: exactness at `π_{n+1}(X, a₀)`.
 * `TauCeti.RelHomotopyGroup.mem_range_ofHomotopyGroup_iff`: exactness at `π_{n+1}(X, A, a₀)`.
 * `TauCeti.RelHomotopyGroup.mem_range_boundary_iff`: exactness at `π_n(A, a₀)`.
+* `TauCeti.RelHomotopyGroup.joined_of_joined_map_of_subsingleton`: exactness at `π₀(A, a₀)` when
+  `π₁(X, A, a₀)` is trivial, in terms of paths.
 * `TauCeti.RelHomotopyGroup.subsingleton_of_injective_of_surjective`: `π_{n+1}(X, A, a₀)` is
   trivial when `π_n(A, a₀) → π_n(X, a₀)` is injective and `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)` is
   surjective, and `TauCeti.RelHomotopyGroup.subsingleton_of_subsingleton_homotopyGroup` in
@@ -389,6 +391,26 @@ theorem mem_range_boundary_iff {b : HomotopyGroup N X.pair.snd X.basepoint} :
   induction b using Quotient.inductionOn with | h β => ?_
   obtain ⟨p, hp⟩ := RelGenLoop.exists_boundary_eq (Quotient.exact h)
   exact ⟨mk p, by rw [boundary_mk, hp]⟩
+
+/-- **Exactness at `π₀(A)`.** If `π₁(X, A, a₀)` is trivial, then a point of `A` that is joined to
+`a₀` by a path in `X` is joined to `a₀` by a path in `A`. -/
+theorem joined_of_joined_map_of_subsingleton [IsEmpty N] (h : Subsingleton (RelHomotopyGroup N X))
+    {a : X.pair.snd} (ha : Joined (X.pair.map a) (X.pair.map X.basepoint)) :
+    Joined a X.basepoint := by
+  let γ := ha.somePath
+  let p : RelGenLoop N X :=
+    RelGenLoop.mk ⟨fun w ↦ γ w.1, by fun_prop⟩ (fun _ ↦ ⟨a, γ.source.symm⟩) fun s t hs ↦ by
+      obtain rfl | ⟨i, -⟩ := hs
+      exacts [γ.target, isEmptyElim i]
+  obtain ⟨q, ⟨F⟩, hq⟩ := subsingleton_iff.1 h p
+  have hF (s : I) (hs : s = 0 ∨ s = 1) : q (s, 0) = γ s := by
+    have := F.eq_fst 1 (Cube.mem_prodBoundary_iff.2 (.inl hs) : (s, (0 : I^N)) ∈ _)
+    rw [F.apply_one] at this
+    exact this.trans (RelGenLoop.mk_apply _ _ _ _)
+  let g : C(I, X.pair.fst) := q.comp ⟨fun s ↦ (s, 0), by fun_prop⟩
+  refine ⟨⟨X.pair.liftSnd g fun s ↦ hq _, ?_, ?_⟩⟩
+  · exact (TopPair.liftSnd_apply_eq_iff _ _ _ _).2 ((hF 0 (.inl rfl)).trans γ.source)
+  · exact (TopPair.liftSnd_apply_eq_iff _ _ _ _).2 ((hF 1 (.inr rfl)).trans γ.target)
 
 /-- If the inclusion `A ↪ X` induces an injection `π_n(A, a₀) → π_n(X, a₀)` and a surjection
 `π_{n+1}(A, a₀) → π_{n+1}(X, a₀)`, then the relative homotopy set `π_{n+1}(X, A, a₀)` is
