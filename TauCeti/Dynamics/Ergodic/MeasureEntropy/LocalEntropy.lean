@@ -9,7 +9,6 @@ public import TauCeti.InformationTheory.ConditionalLabelEntropy
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
-public import Mathlib.Dynamics.TopologicalEntropy.DynamicalEntourage
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import TauCeti.Algebra.Order.Archimedean.Basic
 
@@ -19,7 +18,8 @@ import TauCeti.Algebra.Order.Archimedean.Basic
 Let `ν` be a measure on a pseudometric space `X` and `T : X → X` a map. The Bowen ball
 `B_n(x, ε)` is the set of `y` with `dist (T^[k] x) (T^[k] y) < ε` for all `k < n`, the ball about
 `x` of Mathlib's dynamical entourage `Dynamics.dynEntourage T {p | dist p.1 p.2 < ε} n`
-(`TauCeti.ball_dynEntourage_eq_setOf_forall_dist_lt`). The local
+(`TauCeti.ball_dynEntourage_eq_setOf_forall_dist_lt`, in
+`TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance`). The local
 entropies at `x` are the exponential rates of decay of `ν (B_n(x, ε))`, as `n → ∞` and then
 `ε → 0`:
 
@@ -67,16 +67,6 @@ noncomputable def lowerLocalEntropy (ν : Measure X) (T : X → X) (x : X) : ℝ
 noncomputable def upperLocalEntropy (ν : Measure X) (T : X → X) (x : X) : ℝ≥0∞ :=
   ⨆ (ε : ℝ) (_ : 0 < ε), limsup (fun n : ℕ ↦
     atomInformation (ν {y | ∀ k < n, dist (T^[k] x) (T^[k] y) < ε}) / n) atTop
-
-omit mX in
-/-- The Bowen ball `B_n(x, ε)` is the ball about `x` of the dynamical entourage of the strict
-`ε`-neighbourhood of the diagonal. -/
-theorem ball_dynEntourage_eq_setOf_forall_dist_lt (T : X → X) (x : X) (ε : ℝ) (n : ℕ) :
-    (Dynamics.dynEntourage T {p : X × X | dist p.1 p.2 < ε} n).ball x =
-      {y | ∀ k < n, dist (T^[k] x) (T^[k] y) < ε} := by
-  ext y
-  rw [Dynamics.mem_ball_dynEntourage]
-  simp [dist_comm]
 
 variable (ν : Measure X) (T : X → X) (x : X)
 
