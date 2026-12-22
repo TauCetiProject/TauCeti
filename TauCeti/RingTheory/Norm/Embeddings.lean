@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.PrimitiveElement
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
@@ -59,15 +60,6 @@ theorem apply_norm_eq_finprod_comp_algebraMap_eq {K L E : Type*} [Field K] [Fiel
       left_inv _ := rfl
       right_inv _ := rfl }
   exact finprod_comp_equiv e (f := fun τ ↦ τ.val x)
-
-/-- The product of `σ x` over an infinite set of embeddings `σ` of a field is the junk value `1`:
-for `x ≠ 1` every factor differs from `1`. -/
-private theorem finprod_mem_apply_eq_one_of_infinite {K E : Type*} [Field K] [Field E]
-    {S : Set (K →+* E)} (hS : S.Infinite) (x : K) : ∏ᶠ σ ∈ S, σ x = 1 := by
-  rcases eq_or_ne x 1 with rfl | hx
-  · simp
-  refine finprod_mem_eq_one_of_infinite fun h ↦ hS (h.subset fun σ hσ ↦ ⟨hσ, ?_⟩)
-  rwa [Function.mem_mulSupport, map_ne_one_iff σ σ.injective]
 
 /-- **Products of images of a norm.** For a finite separable `L / K` and a set `S` of embeddings of
 `K` into an algebraically closed field, `∏_{σ ∈ S} σ (N_{L/K} x)` is the product of `τ x` over the
