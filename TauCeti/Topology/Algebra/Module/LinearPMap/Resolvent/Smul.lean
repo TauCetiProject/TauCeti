@@ -87,12 +87,6 @@ private theorem IsResolventAt.smul_of_smul (h : IsResolventAt (c • A) (c * z) 
   · rw [FunLike.coe_smul, Pi.smul_apply, ← R.map_smul, ← smul_smul_sub_smul_apply]
     exact h.apply_smul_sub x
 
-omit [ContinuousConstSMul 𝕜 X] in
-/-- Over the zero module, every continuous linear map inverts every shift. -/
-private theorem isResolventAt_of_subsingleton [Subsingleton X] : IsResolventAt A z R :=
-  ⟨fun y ↦ by rw [Subsingleton.elim (R y) 0]; exact zero_mem _, fun _ ↦ Subsingleton.elim _ _,
-    fun _ ↦ Subsingleton.elim _ _⟩
-
 /-- **Scaling the resolvent.** `R` inverts `c z • I - c • A` exactly when `c • R` inverts
 `z • I - A`. For `c = 0` both sides say that the module is zero. -/
 @[simp]
@@ -104,14 +98,14 @@ theorem isResolventAt_smul_iff :
     · have : Subsingleton X := subsingleton_of_forall_eq 0 fun y ↦ by
         rw [← h.smul_sub_apply y]
         simp only [smul_apply, zero_mul, zero_smul, sub_zero]
-      exact isResolventAt_of_subsingleton
+      exact .of_subsingleton
     · have : Subsingleton X := subsingleton_of_forall_eq 0 fun y ↦ by
         have h0 : (⟨(0 • R : X →L[𝕜] X) y, h.mem_domain y⟩ : A.domain) = 0 :=
           Subtype.ext (by
             simp only [FunLike.coe_smul, Pi.smul_apply, zero_smul, ZeroMemClass.coe_zero])
         rw [← h.smul_sub_apply y, h0, map_zero, FunLike.coe_smul, Pi.smul_apply, zero_smul,
           smul_zero, sub_zero]
-      exact isResolventAt_of_subsingleton
+      exact .of_subsingleton
   refine ⟨IsResolventAt.smul_of_smul, fun h ↦ ?_⟩
   have h' : IsResolventAt (c⁻¹ • c • A) (c⁻¹ * (c * z)) (c • R) := by
     rwa [inv_smul_smul₀ hc, inv_mul_cancel_left₀ hc]
