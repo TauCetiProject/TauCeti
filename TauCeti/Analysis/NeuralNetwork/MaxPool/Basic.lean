@@ -135,6 +135,14 @@ section Lipschitz
 
 variable (S : κ → Finset ι)
 
+/-- If `x i` is the pooled value of the window `S k` containing `i`, the pool at `x` exceeds the
+pool at any `y` by at most `x i - y i`. -/
+theorem maxPool_sub_maxPool_le [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R]
+    {x y : ι → R} {k : κ} {i : ι} (hi : i ∈ S k) (hxi : maxPool S x k = x i) :
+    maxPool S x k - maxPool S y k ≤ x i - y i := by
+  rw [hxi]
+  exact sub_le_sub_left (le_maxPool hi) _
+
 /-- The change of the pooled value of a nonempty window is at most the change of one entry of the
 window. -/
 theorem exists_mem_abs_maxPool_sub_maxPool_le [AddCommGroup R] [LinearOrder R]

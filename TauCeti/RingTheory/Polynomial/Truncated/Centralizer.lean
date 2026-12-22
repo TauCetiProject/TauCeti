@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Cyclic
-public import TauCeti.LinearAlgebra.End.Centralizer
+public import TauCeti.LinearAlgebra.End.Centralizer.Basic
 public import TauCeti.LinearAlgebra.Pi
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 
@@ -53,7 +53,7 @@ theorem finrank_end_pi_cyclic_root_pow {ι : Type*} [Fintype ι] (len : ι → �
   let M (i : ι) := (AdjoinRoot (X ^ n : K[X]))ᵐᵒᵖ ⧸
     Ideal.span {op (AdjoinRoot.root (X ^ n : K[X]) ^ len i)}
   let e (i j : ι) := FGModuleCat.homLinearEquivOfIsScalarTower K
-    (M := M j) (FGModuleCat.cyclicModule (AdjoinRoot.root (X ^ n : K[X]) ^ len i))
+    (FGModuleCat.cyclicModule (AdjoinRoot.root (X ^ n : K[X]) ^ len i)) (FGModuleCat.of _ (M j))
   let _ (i j : ι) : Module.Finite K (M i →ₗ[(AdjoinRoot (X ^ n : K[X]))ᵐᵒᵖ] M j) :=
     LinearEquiv.finiteDimensional ((e i j).symm.trans
       (FGModuleCat.cyclicModuleHomEquiv K (AdjoinRoot.root (X ^ n : K[X]) ^ len i))).symm

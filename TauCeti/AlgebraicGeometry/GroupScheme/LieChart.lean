@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupScheme.InfinitesimalPoints
+public import TauCeti.AlgebraicGeometry.GroupScheme.Infinitesimal.Coordinates
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 
@@ -92,14 +92,14 @@ structure IsLieChart (s : Spec B ⟶ S) (U : G.left.Opens) (z : n → Γ(G.left,
   surjective with square-zero kernel. -/
   unitCoordinates_mul ⦃C C' : CommRingCat.{u}⦄ (φ : B ⟶ C) (ψ : C ⟶ C') :
     Function.Surjective ψ → RingHom.ker ψ.hom ^ 2 = ⊥ →
-      ∀ y ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s),
-        ∀ x ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s),
+      ∀ y ∈ infinitesimalPoints G (Spec.map ψ) (Spec.map φ ≫ s),
+        ∀ x ∈ infinitesimalPoints G (Spec.map ψ) (Spec.map φ ≫ s),
           unitCoordinates z (y * x) = unitCoordinates z y + unitCoordinates z x
   /-- The action of `a : O` on the coordinates of points infinitesimal for `ψ` is the matrix
   `φ (m a)`, for `ψ` surjective with square-zero kernel. -/
   unitCoordinates_comp_asHom ⦃C C' : CommRingCat.{u}⦄ (φ : B ⟶ C) (ψ : C ⟶ C') :
     Function.Surjective ψ → RingHom.ker ψ.hom ^ 2 = ⊥ →
-      ∀ y ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s), ∀ a : O,
+      ∀ y ∈ infinitesimalPoints G (Spec.map ψ) (Spec.map φ ≫ s), ∀ a : O,
         unitCoordinates z (y ≫ (ρ a).asHom.hom.hom.hom) = (m a).map φ *ᵥ unitCoordinates z y
 
 variable {G ρ}

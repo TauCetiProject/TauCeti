@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.EulerClass
+public import TauCeti.Geometry.Manifold.VectorBundle.Holomorphic.PointTwist.Iterate
 
 /-!
 # The affine coordinate as a section of a point twist on the Riemann sphere

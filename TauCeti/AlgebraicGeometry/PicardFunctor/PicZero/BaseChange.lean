@@ -168,6 +168,26 @@ end FiberDegree
 
 section FieldPoint
 
+/-- At the identity point of a field spectrum, the fibre degree is the Euler degree of
+the line bundle on the fibre itself. No finiteness assumption on the fibre is needed. -/
+theorem relativePicardFiberDegree_mk_id_eq_eulerDegree {K : Type u} [Field K]
+    (g : Spec (.of K) ⟶ S) (a : LineBundleClass (pullback g f)) :
+    relativePicardFiberDegree f (T := Opposite.op (Over.mk g)) (𝟙 _) (QuotientGroup.mk a) =
+      letI : (pullback g f).Over (Spec (.of K)) := ⟨pullback.fst g f⟩
+      LineBundleClass.eulerDegree K a := by
+  rw [relativePicardFiberDegree_mk]
+  let γ : pullback (𝟙 (Spec (.of K)) ≫ g) f ⟶ pullback g f :=
+    fiberToBaseChange f (T := Over.mk g) (𝟙 _)
+  have : IsIso γ := by
+    dsimp only [γ]
+    rw [fiberToBaseChange_id]
+    infer_instance
+  let : (pullback g f).Over (Spec (.of K)) := ⟨pullback.fst g f⟩
+  let : (pullback (𝟙 (Spec (.of K)) ≫ g) f).Over (Spec (.of K)) := ⟨pullback.fst _ _⟩
+  have hγ : γ ≫ pullback.fst g f = pullback.fst (𝟙 (Spec (.of K)) ≫ g) f :=
+    (fiberToBaseChange_fst f (T := Over.mk g) (𝟙 _)).trans (Category.comp_id _)
+  exact LineBundleClass.eulerDegree_pullback_of_isIso (k := K) γ hγ a
+
 /-- **At a field-valued point, the fibre degree is the degree on the fibre.** For a point
 `g : Spec L ⟶ S` whose fibre `X_L = Spec L ×_S X` is quasi-compact and quasi-separated, the degree
 of a line-bundle class on `X_L` on the fibre over any point `Spec Ω ⟶ Spec L` is its
@@ -278,6 +298,32 @@ theorem relativePicardFiberDegree_fromSpecResidueField_map {T T' : (Over S)ᵒ�
           ((T'.unop.left.fromSpecResidueField t ≫ φ.unop.left) p)) c :=
         relativePicardFiberDegree_eq_fromSpecResidueField f _ p c
     _ = _ := by rw [hp]
+
+/-- Degree zero can be checked on any jointly surjective family of schemes over the base. -/
+theorem mem_relativePicardDegreeZeroSubfunctor_of_jointlySurjective {T : (Over S)ᵒᵖ}
+    {c : (relativePicardPresheaf f).obj T} {ι : Type*} (U : ι → Over S)
+    (g : ∀ i, U i ⟶ T.unop)
+    (hsurj : ∀ t : T.unop.left, ∃ (i : ι) (y : (U i).left), (g i).left y = t)
+    (hzero : ∀ i, (relativePicardPresheaf f).map (g i).op c ∈
+      (relativePicardDegreeZeroSubfunctor f).obj (Opposite.op (U i))) :
+    c ∈ (relativePicardDegreeZeroSubfunctor f).obj T := by
+  rw [mem_relativePicardDegreeZeroSubfunctor_obj_iff]
+  intro Ω _ _ ξ
+  let t := ξ (IsLocalRing.closedPoint Ω)
+  obtain ⟨i, y, hy⟩ := hsurj t
+  let Y := (U i).left
+  let b := g i
+  have hb := hzero i
+  let K : Type u := Y.residueField y
+  let j : Spec (.of (AlgebraicClosure K)) ⟶ Spec (Y.residueField y) :=
+    Spec.map (CommRingCat.ofHom (algebraMap (Y.residueField y) (AlgebraicClosure K)))
+  have hd := (mem_relativePicardDegreeZeroSubfunctor_obj_iff f).mp hb
+    (AlgebraicClosure K) (j ≫ Y.fromSpecResidueField y)
+  have hd' := (relativePicardFiberDegree_comp f (T := Opposite.op (U i)) (Ω := AlgebraicClosure K)
+    (K := Y.residueField y) j (Y.fromSpecResidueField y)
+    ((relativePicardPresheaf f).map b.op c)).symm.trans hd
+  have hd'' := (relativePicardFiberDegree_fromSpecResidueField_map f b.op y c).symm.trans hd'
+  exact (relativePicardFiberDegree_eq_fromSpecResidueField f ξ _ c).trans (hy ▸ hd'')
 
 end FieldPoint
 

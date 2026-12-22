@@ -262,15 +262,14 @@ theorem nsmul_kummerBrauerClass_pow (a b : Fˣ) :
       rw [CategoryTheory.id_apply, CategoryTheory.id_apply, TopRep.natCast_smul_id_apply,
         nsmul_kummerCupPairing_pow_bil hζ hζk]) 1 1 (kummerClass F hn a) (kummerClass F hn b)
   -- The functor `H²(G_F, ·)` is `ℤ/n`-linear, so it sends `(k : ℤ/n) • 𝟙` to `k • 𝟙`.
-  have hk : TauCeti.ContinuousCohomology.coeffMap ((k : ZMod n) • 𝟙 (muNRep n F)) (1 + 1) =
+  have hk : (continuousCohomologyFunctor _ _ (1 + 1)).map ((k : ZMod n) • 𝟙 (muNRep n F)) =
       k • 𝟙 (continuousCohomology (1 + 1) (muNRep n F)) := by
-    rw [← Nat.cast_smul_eq_nsmul (ZMod n), ← TauCeti.ContinuousCohomology.coeffMap_id]
-    exact (TauCeti.ContinuousCohomology.continuousCohomologyFunctor (ZMod n)
-      (Field.absoluteGaloisGroup F) (1 + 1)).map_smul _ _
-  rw [TauCeti.ContinuousCohomology.coeffMap_id, CategoryTheory.id_apply, CategoryTheory.id_apply,
+    rw [← Nat.cast_smul_eq_nsmul (ZMod n)]
+    exact ContinuousCohomology.coeffMap_smul_id _ _ _
+  rw [CategoryTheory.Functor.map_id, CategoryTheory.id_apply, CategoryTheory.id_apply,
     hk] at hcup
-  simp only [TopModuleCat.hom_nsmul, smul_apply, TopModuleCat.hom_id,
-    ContinuousLinearMap.id_apply] at hcup
+  simp only [TopModuleCat.hom_nsmul, smul_apply, continuousCohomologyFunctor_obj,
+    TopModuleCat.hom_id, ContinuousLinearMap.id_apply] at hcup
   rw [kummerBrauerClass_def, kummerBrauerClass_def, ← map_nsmul, hcup]
 
 /-- **The Kummer-cup Brauer class of `ζ ^ u` is `u⁻¹` times that of `ζ`**: if `l` is an inverse of
