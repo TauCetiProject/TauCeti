@@ -18,8 +18,8 @@ time after which the geodesic stops minimizing; it is `∞` for `v = 0`.
 
 Shorter radial segments of a minimizing segment minimize, so every time before the cut time is
 minimizing. The cut time itself is minimizing when finite and its tangent vector lies in the
-exponential domain. On a complete manifold every tangent vector is in this domain. For a unit vector the cut time is at least the injectivity radius, and every cut time is
-positive.
+exponential domain. On a complete manifold every tangent vector is in this domain.
+For a unit vector the cut time is at least the injectivity radius, and every cut time is positive.
 
 The *tangent cut locus* of `p` is the set of the vectors `cutTime p v • v` with `v` a unit vector
 of finite cut time for which this vector belongs to the exponential domain. The *cut locus*
