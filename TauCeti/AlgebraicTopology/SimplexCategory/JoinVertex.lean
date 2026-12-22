@@ -216,6 +216,40 @@ theorem joinVertexInl_comp_σ_last (m : SimplexCategory) :
   rw [show joinVertexInl m = δ (Fin.last (m.len + 1)) from joinVertexInl_mk m.len]
   exact δ_comp_σ_succ' (Fin.succ_last _).symm
 
+/-- An operator extended by a final vertex has exactly one preimage of the new final vertex. -/
+@[simp]
+theorem joinVertex_map_eq_last_iff {m n : SimplexCategory} (f : m ⟶ n)
+    (i : Fin (m.len + 2)) :
+    (joinVertex.map f).toOrderHom i = Fin.last (n.len + 1) ↔
+      i = Fin.last (m.len + 1) := by
+  cases i using Fin.lastCases with
+  | last =>
+    rw [joinVertex_map_last]
+    exact iff_of_true rfl rfl
+  | cast i =>
+    rw [joinVertex_map_castSucc]
+    exact iff_of_false (Fin.castSucc_ne_last _) (Fin.castSucc_ne_last _)
+
+/-- The codegeneracy collapsing the final vertex commutes with maps that fix that vertex. -/
+theorem joinVertex_map_comp_σ_last {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
+    (hf : f.toOrderHom (Fin.last m) = Fin.last n) :
+    joinVertex.map f ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f := by
+  have hσ (k : ℕ) : ⇑(σ (Fin.last k)).toOrderHom = (Fin.last k).predAbove := coe_σ _
+  let α : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := joinVertex.map f
+  -- Write the objects `joinVertex.obj ⦋m⦌` and `joinVertex.obj ⦋n⦌` as `⦋m + 1⦌` and `⦋n + 1⦌`.
+  change α ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f
+  apply hom_ext_castSucc_last
+  · intro i
+    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
+    rw [show α.toOrderHom i.castSucc = (f.toOrderHom i).castSucc
+      from joinVertex_map_castSucc f i]
+    -- Both codegeneracies restrict to the identity on all earlier vertices.
+    rw [hσ, hσ, Fin.predAbove_last_castSucc, Fin.predAbove_last_castSucc]
+  · simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
+    rw [show α.toOrderHom (Fin.last (m + 1)) = Fin.last (n + 1) from joinVertex_map_last f]
+    -- Both codegeneracies send the final vertex to the old last vertex.
+    rw [hσ, hσ, Fin.predAbove_right_last, Fin.predAbove_right_last, hf]
+
 /-- The inclusion `m ⟶ m ⋆ ⦋0⦌` is a split monomorphism. -/
 instance (m : SimplexCategory) : IsSplitMono (joinVertexInl m) :=
   .mk' ⟨σ (Fin.last m.len), joinVertexInl_comp_σ_last m⟩
@@ -492,44 +526,6 @@ lemma vertexJoinCollapse_const_zero (n : ℕ) :
   change rev.map (const ⦋n + 1⦌ ⦋0⦌ 0 ≫ const ⦋0⦌ ⦋n + 1⦌ (Fin.last (n + 1))) = _
   rw [Functor.map_comp, rev_map_const, rev_map_const, Fin.rev_last]
   rfl
-
-/-- An operator extended by a final vertex has exactly one preimage of the new final vertex. -/
-@[simp]
-theorem joinVertex_map_eq_last_iff {m n : SimplexCategory} (f : m ⟶ n)
-    (i : Fin (m.len + 2)) :
-    (joinVertex.map f).toOrderHom i = Fin.last (n.len + 1) ↔
-      i = Fin.last (m.len + 1) := by
-  cases i using Fin.lastCases with
-  | last =>
-    rw [joinVertex_map_last]
-    exact iff_of_true rfl rfl
-  | cast i =>
-    rw [joinVertex_map_castSucc]
-    exact iff_of_false (Fin.castSucc_ne_last _) (Fin.castSucc_ne_last _)
-
-/-- The codegeneracy collapsing the final vertex commutes with maps that fix that vertex. -/
-theorem joinVertex_map_comp_σ_last {m n : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌)
-    (hf : f.toOrderHom (Fin.last m) = Fin.last n) :
-    joinVertex.map f ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f := by
-  let α : ⦋m + 1⦌ ⟶ ⦋n + 1⦌ := joinVertex.map f
-  -- Write the objects `joinVertex.obj ⦋m⦌` and `joinVertex.obj ⦋n⦌` as `⦋m + 1⦌` and `⦋n + 1⦌`.
-  change α ≫ σ (Fin.last n) = σ (Fin.last m) ≫ f
-  apply hom_ext_castSucc_last
-  · intro i
-    simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
-    rw [show α.toOrderHom i.castSucc = (f.toOrderHom i).castSucc
-      from joinVertex_map_castSucc f i]
-    -- Both codegeneracies restrict to the identity on all earlier vertices.
-    -- The toOrderHom of a codegeneracy is predAbove.
-    change (Fin.last n).predAbove ((f.toOrderHom i).castSucc) =
-      f.toOrderHom ((Fin.last m).predAbove i.castSucc)
-    simp only [Fin.predAbove_last_castSucc]
-  · simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
-    rw [show α.toOrderHom (Fin.last (m + 1)) = Fin.last (n + 1) from joinVertex_map_last f]
-    -- At the last vertex the same predAbove formula gives the old last vertex.
-    change (Fin.last n).predAbove (Fin.last (n + 1)) =
-      f.toOrderHom ((Fin.last m).predAbove (Fin.last (m + 1)))
-    simp only [Fin.predAbove_right_last, hf]
 
 end SimplexCategory
 

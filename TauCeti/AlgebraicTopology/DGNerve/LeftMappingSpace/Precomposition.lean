@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGNerve.LeftMappingSpace.Basic
-public import TauCeti.AlgebraicTopology.DGNerve.Postcomposition
+public import TauCeti.AlgebraicTopology.DGNerve.RightMappingSpace.Postcomposition
 
 /-!
 # Geometric precomposition on dg-nerve left mapping spaces

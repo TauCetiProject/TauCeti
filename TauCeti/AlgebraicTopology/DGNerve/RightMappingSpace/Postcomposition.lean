@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGNerve.RightMappingSpace
+public import TauCeti.AlgebraicTopology.DGNerve.RightMappingSpace.Basic
 public import TauCeti.AlgebraicTopology.DGNerve.Quasicategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Postcomposition
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Associator
@@ -303,8 +303,7 @@ private noncomputable def rightPostcompApp (g : dgCycles R Y Z) (n : ℕ)
         (x := (dgNerveEquiv R C).symm X) (y := (dgNerveEquiv R C).symm Y) σ).1 s.property
       exact (dgNerve_δ R C (Fin.last (n + 1)) σ).symm.trans h.1
     · intro i
-      -- The toOrderHom of a coface is succAbove.
-      exact Fin.succAbove_ne (Fin.last (n + 1)) i
+      exact (congrFun (coe_δ (Fin.last (n + 1))) i).trans_ne (Fin.succAbove_ne _ i)
   · rw [dgNerve_map_apply, dgNerveEquiv_symm_apply]
     apply Simplex.ext_zero
     exact σ.postcompLast_obj_last g'
@@ -387,10 +386,21 @@ universe v u
 variable {R : Type v} [CommRing R] {C : Type u} [DGCategory R C] {n : ℕ}
 variable (x : Simplex R C n) {Z : C}
 
+private theorem σ_last_apply_castSucc (i : Fin (n + 1)) :
+    (σ (Fin.last n)).toOrderHom i.castSucc = i :=
+  (congrFun (coe_σ (Fin.last n)) i.castSucc).trans Fin.predAbove_last_castSucc
+
+private theorem σ_last_apply_last :
+    (σ (Fin.last n)).toOrderHom (Fin.last (n + 1)) = Fin.last n :=
+  (congrFun (coe_σ (Fin.last n)) (Fin.last (n + 1))).trans Fin.predAbove_right_last
+
 private theorem last_obj_map_σ :
     (x.map (σ (Fin.last n)).toOrderHom).obj (Fin.last (n + 1)) = x.obj (Fin.last n) := by
-  rw [map_obj, Function.comp_apply]
-  exact congrArg x.obj Fin.predAbove_right_last
+  rw [map_obj, Function.comp_apply, σ_last_apply_last]
+
+private theorem castSucc_obj_map_σ (i : Fin (n + 1)) :
+    (x.map (σ (Fin.last n)).toOrderHom).obj i.castSucc = x.obj i := by
+  rw [map_obj, Function.comp_apply, σ_last_apply_castSucc]
 
 /-- Append a new final vertex along a closed morphism. The simplex is the last degeneracy
 followed by strict postcomposition at the new vertex. -/
@@ -408,9 +418,7 @@ theorem append_obj_last (g : dgCycles R (x.obj (Fin.last n)) Z) :
 @[simp]
 theorem append_obj_castSucc (g : dgCycles R (x.obj (Fin.last n)) Z) (i : Fin (n + 1)) :
     (x.append g).obj i.castSucc = x.obj i := by
-  rw [append, postcompLast_obj_of_ne _ _ (Fin.castSucc_ne_last i), map_obj, Function.comp_apply]
-  -- The toOrderHom of a codegeneracy is predAbove.
-  exact congrArg x.obj Fin.predAbove_last_castSucc
+  rw [append, postcompLast_obj_of_ne _ _ (Fin.castSucc_ne_last i), castSucc_obj_map_σ]
 
 -- Coherences of the last degeneracy whose interior avoids the repeated vertex.
 private theorem map_σ_last_coh {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d : ℤ}
@@ -421,9 +429,8 @@ private theorem map_σ_last_coh {i : Fin (n + 1)} {S : Finset (Fin (n + 1))} {d 
       (S.map Fin.castSuccEmb) d (Fin.le_last _) hS' hd' ≍
         x.coh i (Fin.last n) S d (Fin.le_last _) hS hd := by
   let α := (σ (Fin.last n)).toOrderHom
-  -- The toOrderHom of a codegeneracy is predAbove.
-  have hα (j : Fin (n + 1)) : α j.castSucc = j := Fin.predAbove_last_castSucc
-  have hl : α (Fin.last (n + 1)) = Fin.last n := Fin.predAbove_right_last
+  have hα (j : Fin (n + 1)) : α j.castSucc = j := σ_last_apply_castSucc j
+  have hl : α (Fin.last (n + 1)) = Fin.last n := σ_last_apply_last
   have himg : (S.map Fin.castSuccEmb).image α = S := by
     rw [map_eq_image, image_image]
     exact (image_congr fun j _ ↦ hα j).trans image_id
@@ -440,7 +447,7 @@ theorem append_coh_last (g : dgCycles R (x.obj (Fin.last n)) Z)
         (by rwa [card_map]) ≍
       dgComp R (x.coh i (Fin.last n) S d (Fin.le_last _) hS hd) g.val (add_zero d) :=
   (postcompLast_coh_last _ _ (Fin.castSucc_lt_last i) _ _).trans
-    (dgComp_heq (congrArg x.obj Fin.predAbove_last_castSucc) x.last_obj_map_σ rfl
+    (dgComp_heq (x.castSucc_obj_map_σ i) x.last_obj_map_σ rfl
       (x.map_σ_last_coh hS hd _ _) (dgNerve.cycleOfEq_val_heq _ g) (add_zero d))
 
 /-- An appended simplex has zero coherence whenever the old last vertex is interior and
@@ -455,7 +462,7 @@ theorem append_coh_eq_zero (g : dgCycles R (x.obj (Fin.last n)) Z)
   have hzero : (x.map α).coh i (Fin.last (n + 1)) S d (Fin.le_last _) hS hd = 0 := by
     rw [map_coh]
     exact x.mapCoh_eq_zero_of_collapse α (Or.inr hmem) (Or.inl rfl) (Or.inl hmem)
-      (Fin.castSucc_ne_last _) (Fin.predAbove_last_castSucc.trans Fin.predAbove_right_last.symm)
+      (Fin.castSucc_ne_last _) ((σ_last_apply_castSucc _).trans σ_last_apply_last.symm)
   -- By definition, append postcomposes the last degeneracy using a linear map.
   change (x.map α).replaceLastCoh _ i (Fin.last (n + 1)) S d (Fin.le_last _) hS hd = 0
   rw [replaceLastCoh, dite_eq_left hi, hzero, map_zero]
@@ -469,8 +476,7 @@ theorem append_map_δ_last (g : dgCycles R (x.obj (Fin.last n)) Z) :
       (Fin.succ_last _).symm]
     exact x.map_id
   · intro i
-    -- The toOrderHom of a coface is succAbove.
-    exact Fin.succAbove_ne (Fin.last (n + 1)) i
+    exact (congrFun (coe_δ (Fin.last (n + 1))) i).trans_ne (Fin.succAbove_ne _ i)
 
 /-- Equality of simplices and of their closed morphisms implies equality of last-column
 postcompositions. -/
@@ -487,7 +493,7 @@ theorem append_map_δ_castSucc_last (g : dgCycles R (x.obj (Fin.last n)) Z) :
   rw [append]
   let α := (δ (Fin.last n).castSucc).toOrderHom
   have hα (i : Fin (n + 1)) : α i = Fin.last (n + 1) ↔ i = Fin.last n := by
-    -- The toOrderHom of a coface is succAbove.
+    rw [show ⇑α = (Fin.last n).castSucc.succAbove from coe_δ _]
     exact Fin.succAbove_eq_last_iff (Fin.castSucc_ne_last (Fin.last n))
   let y := x.map (σ (Fin.last n)).toOrderHom
   have h : y.map α = x := by
