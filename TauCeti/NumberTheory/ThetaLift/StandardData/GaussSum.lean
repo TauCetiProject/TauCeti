@@ -39,7 +39,8 @@ for some integral `k`.
 ## References
 
 Adapted from `New.Exchange.sum_mul_addChar_lift_eq_zero`,
-`New.Exchange.IntegralFrame.stdColDatum_mul_sub_smul` and `New.Exchange.IntegralFrame.match_mem_of_isPrimitiveMatrix_vanishing` in
+`New.Exchange.IntegralFrame.stdColDatum_mul_sub_smul` and
+`New.Exchange.IntegralFrame.match_mem_of_isPrimitiveMatrix_vanishing` in
 `src/New/Determinant/Exchange/StableSpacesStandardData.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There `A` is a finite product of local fields,
