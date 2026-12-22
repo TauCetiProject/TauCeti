@@ -26,11 +26,12 @@ subgroup fixing the image of `L`, and that they agree up to an inner automorphis
   separability. When `j` comes from `σ : L → Kˢ`, the map is the separable-closure model
   conjugated by an element of that subgroup, because the two models identify the separable
   closures of `K` and `L` through `L`-linear isomorphisms, which differ by an automorphism of `Kˢ`
-  fixing `σ(L)`. Consequently the two models send every normal subgroup of `G_L` to the same
-  subgroup of `G_K`.
+  fixing `σ(L)`. Consequently, for `L/K` finite, Mathlib's map and `absoluteGaloisGroupExtend K L σ`
+  send every normal subgroup of `G_L` to the same subgroup of `G_K`.
 
-So statements about normal subgroups of `G_L`, such as its ramification subgroups, can be read in
-`G_K` through either model.
+So for a finite `L/K` and `σ` compatible with the embedding `Kᵃˡᵍ → Lᵃˡᵍ`, statements about normal
+subgroups of `G_L`, such as its ramification subgroups, can be read in `G_K` through either
+model.
 
 ## Main results
 
@@ -45,8 +46,9 @@ So statements about normal subgroups of `G_L`, such as its ramification subgroup
 * `TauCeti.exists_mem_fixingSubgroup_absoluteGaloisGroup_mapOfAlgebra_eq`,
   `TauCeti.exists_mem_range_absoluteGaloisGroup_mapOfAlgebra_eq`: `mapOfAlgebra K L` is the
   separable-closure model conjugated by an element of its image.
-* `TauCeti.map_absoluteGaloisGroup_mapOfAlgebra_eq_of_normal`: both models send a normal subgroup
-  of `G_L` to the same subgroup of `G_K`.
+* `TauCeti.map_absoluteGaloisGroup_mapOfAlgebra_eq_of_normal`: for finite `L/K` and `σ`
+  compatible with the embedding `Kᵃˡᵍ → Lᵃˡᵍ`, both models send a normal subgroup of `G_L` to the
+  same subgroup of `G_K`.
 
 ## References
 
@@ -72,7 +74,7 @@ variable [FiniteDimensional K M]
 
 /-- **The image of `G_M` in `G_K` is the fixing subgroup of `M`**, for a finite subextension `M`
 of `Kᵃˡᵍ/K` embedded into `SeparableClosure K` by a map `σ` that is the inclusion on elements. -/
-theorem range_absoluteGaloisGroupExtend_eq_fixingSubgroup {σ : M →ₐ[K] SeparableClosure K}
+theorem range_absoluteGaloisGroupExtend_eq_fixingSubgroup (σ : M →ₐ[K] SeparableClosure K)
     (hσ : ∀ x : M, (σ x : AlgebraicClosure K) = x) :
     (absoluteGaloisGroupExtend K M σ).range = M.fixingSubgroup := by
   ext g
@@ -128,21 +130,13 @@ theorem range_absoluteGaloisGroup_mapOfAlgebra (j : L →ₐ[K] AlgebraicClosure
     let g' : Gal(AlgebraicClosure L/L) := g
     exact (absoluteGaloisGroup_mapOfAlgebra_commutes K L g (j x)).trans <|
       (congrArg _ (hj x)).trans ((g'.commutes x).trans (hj x).symm)
-  · -- Conjugate `h` by the `K`-isomorphism `E : Kᵃˡᵍ ≃ Lᵃˡᵍ`; the conjugate is `L`-linear
-    -- because `h` fixes `j(L)` and `E` carries `j x` to `x`. As for `g` above, `h` is read as an
+  · refine mem_range_absoluteGaloisGroup_mapOfAlgebra K L h fun x y hy ↦ ?_
+    -- The preimage `y` of `x` is `j x`, which `h` fixes. As for `g` above, `h` is read as an
     -- automorphism of `Kᵃˡᵍ` by hand.
-    let h' : Gal(AlgebraicClosure K/K) := h
-    let E : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure L :=
-      AlgEquiv.ofBijective (IsScalarTower.toAlgHom K _ _) hφ
-    have hE (x : L) : E.symm (algebraMap L (AlgebraicClosure L) x) = j x :=
-      E.symm_apply_eq.2 (hj x).symm
-    have hfix (x : L) : h' (j x) = j x := (mem_fixingSubgroup_iff _ h).1 hh _ ⟨x, rfl⟩
-    let g : Field.absoluteGaloisGroup L :=
-      AlgEquiv.ofCommutes (e := (E.symm.trans (h'.trans E)).toRingEquiv) fun x ↦
-        (congrArg E ((congrArg h' (hE x)).trans (hfix x))).trans (hj x)
-    refine ⟨g, AlgEquiv.ext fun x ↦ hφ.1 ?_⟩
-    exact (absoluteGaloisGroup_mapOfAlgebra_commutes K L g x).trans <|
-      congrArg E (h'.congr_arg (E.symm_apply_apply x))
+    obtain rfl : y = j x := hφ.1 (hy.trans (hj x).symm)
+    have hfix : DFunLike.coe (F := Gal(AlgebraicClosure K/K)) h (j x) = j x :=
+      (mem_fixingSubgroup_iff _ h).1 hh _ ⟨x, rfl⟩
+    exact (congrArg _ hfix).trans hy
 
 /-- **Mathlib's map and the fixing-subgroup model differ by an inner automorphism**: for a
 `K`-embedding `σ : L → Kˢ` with which the embedding `Kᵃˡᵍ → Lᵃˡᵍ` is compatible, there is `c` in
@@ -215,15 +209,14 @@ theorem map_absoluteGaloisGroup_mapOfAlgebra_eq_of_normal
     N.map (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
       Field.absoluteGaloisGroup K) = N.map (absoluteGaloisGroupExtend K L σ) := by
   obtain ⟨_, ⟨m, rfl⟩, hconj⟩ := exists_mem_range_absoluteGaloisGroup_mapOfAlgebra_eq σ hσ
-  -- Both maps agree after conjugating by `m` in `G_L`, which preserves `N`.
-  have hm (g : Field.absoluteGaloisGroup L) : Field.absoluteGaloisGroup.mapOfAlgebra K L g =
-      absoluteGaloisGroupExtend K L σ (m * g * m⁻¹) := by
-    rw [hconj, map_mul, map_mul, map_inv]
-  ext x
-  refine ⟨fun ⟨g, hg, hgx⟩ ↦ ⟨m * g * m⁻¹, Subgroup.Normal.conj_mem g hg m,
-    (hm g).symm.trans hgx⟩, fun ⟨g, hg, hgx⟩ ↦ ⟨m⁻¹ * g * m, ‹N.Normal›.conj_mem' g hg m,
-    ((hm _).trans ?_).trans hgx⟩⟩
-  simp only [mul_assoc, mul_inv_cancel, mul_one, mul_inv_cancel_left]
+  -- Mathlib's map is `absoluteGaloisGroupExtend` after conjugating by `m` in `G_L`, which
+  -- preserves `N`.
+  have hm : (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+      Field.absoluteGaloisGroup K) =
+      (absoluteGaloisGroupExtend K L σ).comp (MulAut.conj m : _ →* _) :=
+    MonoidHom.ext fun g ↦ (hconj g).trans <| by
+      rw [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MulAut.conj_apply, map_mul, map_mul, map_inv]
+  rw [hm, ← Subgroup.map_map, Subgroup.Normal.map_conj_eq]
 
 end Finite
 

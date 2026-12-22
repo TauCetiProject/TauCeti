@@ -72,6 +72,8 @@ which statements about absolute Galois groups transport between isomorphic field
 * `TauCeti.algebraMap_algebraicClosure_bijective`: that embedding is bijective when `L` is
   algebraic over `K`, so that the map is injective
   (`TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra`).
+* `TauCeti.mem_range_absoluteGaloisGroup_mapOfAlgebra`: an element of `G_K` whose conjugate by
+  that embedding fixes `L` is in the image of the map.
 * `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
   inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
   fields.
@@ -278,31 +280,55 @@ theorem injective_absoluteGaloisGroup_mapOfAlgebra [Algebra.IsAlgebraic K L] :
     rw [← absoluteGaloisGroup_mapOfAlgebra_commutes, ← absoluteGaloisGroup_mapOfAlgebra_commutes,
       hg]
 
+/-- **An element of `G_K` whose conjugate fixes `L` comes from `G_L`**: for `L/K` algebraic and
+`φ : Kᵃˡᵍ → Lᵃˡᵍ` the embedding, if `h ∈ G_K` satisfies `φ (h y) = φ y` whenever `φ y` lies in
+the image of `L`, then `h` is in the image of `Field.absoluteGaloisGroup.mapOfAlgebra K L`. The
+preimage of `h` is its conjugate by `φ`, which is onto and over `K`; the hypothesis says that this
+conjugate fixes `L`. -/
+theorem mem_range_absoluteGaloisGroup_mapOfAlgebra [Algebra.IsAlgebraic K L]
+    (h : Field.absoluteGaloisGroup K)
+    (hh : ∀ (x : L) (y : AlgebraicClosure K),
+      algebraMap (AlgebraicClosure K) (AlgebraicClosure L) y = algebraMap L (AlgebraicClosure L) x →
+        algebraMap (AlgebraicClosure K) (AlgebraicClosure L)
+          (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) h y) =
+            algebraMap L (AlgebraicClosure L) x) :
+    h ∈ (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+      Field.absoluteGaloisGroup K).range := by
+  have hφ := algebraMap_algebraicClosure_bijective K L
+  -- `Field.absoluteGaloisGroup K` is a plain definition, so `h` is read as an automorphism of
+  -- `Kᵃˡᵍ` by hand.
+  let h' : Gal(AlgebraicClosure K/K) := h
+  let E : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure L :=
+    AlgEquiv.ofBijective (IsScalarTower.toAlgHom K _ _) hφ
+  let g : Field.absoluteGaloisGroup L :=
+    AlgEquiv.ofCommutes (e := (E.symm.trans (h'.trans E)).toRingEquiv) fun x ↦
+      hh x _ (E.apply_symm_apply _)
+  refine ⟨g, AlgEquiv.ext fun x ↦ hφ.1 ?_⟩
+  -- By construction `g (φ x)` is `E (h (E.symm (E x)))`, and `E` is `φ`.
+  exact (absoluteGaloisGroup_mapOfAlgebra_commutes K L g x).trans <|
+    congrArg E (h'.congr_arg (E.symm_apply_apply x))
+
 /-- **Along a purely inseparable extension the map of absolute Galois groups is bijective**: for
 `L/K` purely inseparable, `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is a bijection,
 so a purely inseparable extension does not change the absolute Galois group. -/
 theorem bijective_absoluteGaloisGroup_mapOfAlgebra [IsPurelyInseparable K L] :
     Function.Bijective (Field.absoluteGaloisGroup.mapOfAlgebra K L) := by
-  let φ := algebraMap (AlgebraicClosure K) (AlgebraicClosure L)
-  have hφ : Function.Bijective φ := algebraMap_algebraicClosure_bijective K L
-  refine ⟨injective_absoluteGaloisGroup_mapOfAlgebra K L, fun τ ↦ ?_⟩
-  · -- `φ` is an isomorphism over `K`, and conjugating `τ` by it gives the preimage of `τ`.
-    let E : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure L :=
-      AlgEquiv.ofBijective (IsScalarTower.toAlgHom K _ _) hφ
-    let e : AlgebraicClosure L ≃ₐ[K] AlgebraicClosure L :=
-      E.symm.trans ((τ : Gal(AlgebraicClosure K/K)).trans E)
-    -- `e` is `L`-linear: composed with `L → Lᵃˡᵍ` it is a `K`-algebra map from the purely
-    -- inseparable `L` to `Lᵃˡᵍ`, and there is only one.
-    have he : (e : AlgebraicClosure L →ₐ[K] AlgebraicClosure L).comp
-        (IsScalarTower.toAlgHom K L (AlgebraicClosure L)) =
-        IsScalarTower.toAlgHom K L (AlgebraicClosure L) :=
-      Subsingleton.elim _ _
-    let g : Field.absoluteGaloisGroup L :=
-      AlgEquiv.ofCommutes (e := e) fun l ↦ DFunLike.congr_fun he l
-    refine ⟨g, AlgEquiv.ext fun x ↦ hφ.1 ?_⟩
-    rw [absoluteGaloisGroup_mapOfAlgebra_commutes]
-    -- By construction `g (φ x)` is `E (τ (E.symm (E x)))`, and `E` is `φ`.
-    exact congrArg E ((τ : Gal(AlgebraicClosure K/K)).congr_arg (E.symm_apply_apply x))
+  refine ⟨injective_absoluteGaloisGroup_mapOfAlgebra K L, fun τ ↦
+    mem_range_absoluteGaloisGroup_mapOfAlgebra K L τ fun x y hy ↦ ?_⟩
+  let E : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure L :=
+    AlgEquiv.ofBijective (IsScalarTower.toAlgHom K _ _)
+      (algebraMap_algebraicClosure_bijective K L)
+  let e : AlgebraicClosure L ≃ₐ[K] AlgebraicClosure L :=
+    E.symm.trans ((τ : Gal(AlgebraicClosure K/K)).trans E)
+  -- `e` is `L`-linear: composed with `L → Lᵃˡᵍ` it is a `K`-algebra map from the purely
+  -- inseparable `L` to `Lᵃˡᵍ`, and there is only one.
+  have he : (e : AlgebraicClosure L →ₐ[K] AlgebraicClosure L).comp
+      (IsScalarTower.toAlgHom K L (AlgebraicClosure L)) =
+      IsScalarTower.toAlgHom K L (AlgebraicClosure L) :=
+    Subsingleton.elim _ _
+  -- `y` is `E.symm x`, so `e x` is the image of `τ y`.
+  exact (congrArg (fun z ↦ E (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) τ z))
+    (E.symm_apply_eq.2 hy.symm)).symm.trans (DFunLike.congr_fun he x)
 
 /-- **A purely inseparable extension does not change the absolute Galois group**: for `L/K` purely
 inseparable, Mathlib's continuous map `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is
