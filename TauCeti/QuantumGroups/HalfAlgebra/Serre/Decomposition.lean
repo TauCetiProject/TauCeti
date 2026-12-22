@@ -30,8 +30,6 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
 
 ## Main definitions
 
-* `TauCeti.halfSerreAd D q i`: the braided adjoint action `x ↦ θᵢ x - σᵢ(x) θᵢ` of `θᵢ` on `H`, a
-  skew derivation for `σᵢ`.
 * `TauCeti.halfSerreDecomposition`: the linear equivalence `(ℕ →₀ Cᵢ) ≃ H`,
   `c ↦ ∑ₙ cₙ θᵢⁿ`.
 
@@ -40,7 +38,6 @@ that every coefficient vanishes, provided these geometric sums are nonzero.
 * `TauCeti.halfSerreAd_iterate_mul_eq_zero`: if `(ad θᵢ)^a` kills `σᵢᵏ x` and `(ad θᵢ)^b` kills
   `σᵢᵏ y` for every `k`, then `(ad θᵢ)^(a + b)` kills `x y`.
 * `TauCeti.halfSerreRemoveRight_halfSerreAd_eq_zero`: `ad θᵢ` preserves `Cᵢ = ker Rᵢ`.
-* `TauCeti.halfSerreRemoveRight_mul_generator_pow_succ`: `Rᵢ (c θᵢⁿ⁺¹) = (n + 1)_t c θᵢⁿ` on `Cᵢ`.
 * `TauCeti.exists_eq_sum_mul_halfSerreGenerator_pow_of_submodule`: for any subspace `C` containing
   `1` and stable under left multiplication by the `θⱼ`, `j ≠ i`, under `ad θᵢ` and under `σᵢ`,
   every element of `H` is a sum `∑ₙ cₙ θᵢⁿ` with `cₙ ∈ C`.
@@ -68,24 +65,6 @@ variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
 variable (D : CartanDatum I X Y) (q : K)
 
 /-! ### The braided adjoint action of a simple generator -/
-
-/-- The braided adjoint action of the simple generator `θᵢ` on the Serre half algebra,
-`ad θᵢ (x) = θᵢ x - σᵢ(x) θᵢ`, where `σᵢ` is the diagonal scaling `θⱼ ↦ χ i j θⱼ`. On a homogeneous
-`x` of degree `β` it is the braided commutator `θᵢ x - χ(αᵢ, β) x θᵢ`. It is a skew derivation for
-`σᵢ`: `ad θᵢ (x y) = σᵢ(x) ad θᵢ (y) + ad θᵢ (x) y`. -/
-def halfSerreAd (i : I) : SigmaDerivation (halfSerreScale D q (cartanBraiding D q i)) where
-  toLinearMap := LinearMap.mulLeft K (halfSerreGenerator D q i) -
-    LinearMap.mulRight K (halfSerreGenerator D q i) ∘ₗ
-      (halfSerreScale D q (cartanBraiding D q i)).toLinearMap
-  leibniz' x y := by
-    simp only [LinearMap.sub_apply, LinearMap.mulLeft_apply, LinearMap.comp_apply,
-      LinearMap.mulRight_apply, AlgHom.toLinearMap_apply, map_mul, mul_sub, sub_mul, mul_assoc]
-    abel
-  map_one' := by simp
-
-theorem halfSerreAd_apply (i : I) (x : HalfSerre D q) :
-    halfSerreAd D q i x = halfSerreGenerator D q i * x -
-      halfSerreScale D q (cartanBraiding D q i) x * halfSerreGenerator D q i := by rfl
 
 /-- The braided adjoint action on a generator: `ad θᵢ (θⱼ) = θᵢ θⱼ - χ i j θⱼ θᵢ`. -/
 @[simp]
@@ -195,19 +174,6 @@ theorem halfSerreRemoveRight_halfSerreAd_eq_zero {i : I} {x : HalfSerre D q}
     halfSerreRemoveRight_halfSerreScale, hx]
   simp
 
-/-- On the kernel of `Rᵢ`, `Rᵢ (c θᵢⁿ⁺¹) = (1 + t + ⋯ + tⁿ) c θᵢⁿ` with `t = χ i i`. -/
-theorem halfSerreRemoveRight_mul_generator_pow_succ {i : I} {c : HalfSerre D q}
-    (hc : halfSerreRemoveRight D q hfac i c = 0) (n : ℕ) :
-    halfSerreRemoveRight D q hfac i (c * halfSerreGenerator D q i ^ (n + 1)) =
-      (∑ m ∈ range (n + 1), cartanBraiding D q i i ^ m) • (c * halfSerreGenerator D q i ^ n) := by
-  induction n with
-  | zero => simp [halfSerreRemoveRight_mul, hc]
-  | succ n ih =>
-    rw [pow_succ _ (n + 1), ← mul_assoc, halfSerreRemoveRight_mul, ih, geom_sum_succ (n := n + 1)]
-    simp only [halfSerreRemoveRight_generator, ↓reduceIte, halfSerreScale_generator,
-      smul_mul_smul_comm, mul_one, mul_assoc, ← pow_succ]
-    module
-
 /-- **The `c θᵢⁿ` span the Serre half algebra**: every element is a finite sum `∑ₙ cₙ θᵢⁿ` with
 each `cₙ` in the kernel of `Rᵢ`. -/
 theorem exists_eq_sum_mul_halfSerreGenerator_pow (i : I) (y : HalfSerre D q) :
@@ -222,31 +188,6 @@ theorem exists_eq_sum_mul_halfSerreGenerator_pow (i : I) (y : HalfSerre D q) :
 
 /-! ### Directness -/
 
-/-- A vanishing finite sum `∑_(n < N) cₙ θᵢⁿ` with each `cₙ` in the kernel of `Rᵢ` has all
-coefficients zero, when the geometric sums `1 + t + ⋯ + tⁿ`, `t = χ i i`, are nonzero. -/
-private theorem eq_zero_of_sum_range_eq_zero {i : I}
-    (hgeom : ∀ n, ∑ m ∈ range (n + 1), cartanBraiding D q i i ^ m ≠ 0) (N : ℕ) :
-    ∀ c : ℕ → HalfSerre D q, (∀ n, halfSerreRemoveRight D q hfac i (c n) = 0) →
-      ∑ n ∈ range N, c n * halfSerreGenerator D q i ^ n = 0 → ∀ n < N, c n = 0 := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    intro c hc hsum
-    have hR := congrArg (halfSerreRemoveRight D q hfac i) hsum
-    rw [map_sum, sum_range_succ', pow_zero, mul_one, hc 0, add_zero, map_zero] at hR
-    simp only [halfSerreRemoveRight_mul_generator_pow_succ hfac (hc _)] at hR
-    have hsucc := ih (fun n => (∑ m ∈ range (n + 1), cartanBraiding D q i i ^ m) • c (n + 1))
-      (fun n => by rw [map_smul, hc, smul_zero]) (by simpa only [smul_mul_assoc] using hR)
-    have hsucc' : ∀ n < N, c (n + 1) = 0 := fun n hn =>
-      (smul_eq_zero.mp (hsucc n hn)).resolve_left (hgeom n)
-    have h0 : c 0 = 0 := by
-      rw [sum_range_succ', pow_zero, mul_one,
-        sum_eq_zero fun n hn => by rw [hsucc' n (mem_range.mp hn), zero_mul], zero_add] at hsum
-      exact hsum
-    rintro (_ | n) hn
-    · exact h0
-    · exact hsucc' n (by omega)
-
 /-- **The sum `∑ₙ Cᵢ θᵢⁿ` is direct.** If `∑ₙ cₙ θᵢⁿ = 0` with each `cₙ` in the kernel of `Rᵢ`, then
 every `cₙ` vanishes, provided the geometric sums `1 + t + ⋯ + tⁿ`, `t = χ i i = qᵢ²`, are nonzero
 (for instance when no `qᵢ` is a root of unity). -/
@@ -258,7 +199,7 @@ theorem eq_zero_of_sum_mul_halfSerreGenerator_pow_eq_zero {i : I}
   rw [Finsupp.sum_of_support_subset c hN _ (by simp)] at hsum
   ext n
   by_cases hn : n < N
-  · exact eq_zero_of_sum_range_eq_zero hfac hgeom N c hc hsum n hn
+  · exact eq_zero_of_sum_range_mul_halfSerreGenerator_pow_eq_zero hfac hgeom hc hsum hn
   · exact Finsupp.notMem_support_iff.mp fun h => hn (mem_range.mp (hN h))
 
 /-! ### The decomposition -/

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.QuantumGroups.HalfAlgebra.Pairing
-public import TauCeti.QuantumGroups.HalfAlgebra.Quotient
+public import TauCeti.QuantumGroups.HalfAlgebra.Quotient.SkewCommutator
 
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 import TauCeti.Algebra.FreeAlgebra
@@ -272,6 +272,18 @@ theorem halfScale_inverse_halfScale {c : I → R} (hc : ∀ j, IsUnit (c j)) (x 
     funext fun j => Ring.inverse_mul_cancel _ (hc j)
   rw [← AlgHom.comp_apply, halfScale_comp_halfScale, h, halfScale_one, AlgHom.id_apply]
 
+/-- The skew commutator with `θᵢ`, `x ↦ θᵢ x - σᵢ(x) θᵢ`, where `σᵢ` is the diagonal scaling
+`θⱼ ↦ χᵢⱼ θⱼ`. It is a skew derivation for `σᵢ`. For the algebra defined by the quantum Serre
+relations this is `halfSerreAd`. -/
+def halfAd (i : I) : SigmaDerivation (halfScale χ hχ (χ i)) :=
+  HalfQuotient.ad (halfIdeal χ hχ) _ (χ i) i
+
+variable {χ hχ} in
+theorem halfAd_apply {i : I} (x : Half χ hχ) :
+    halfAd χ hχ i x =
+      halfGenerator χ hχ i * x - halfScale χ hχ (χ i) x * halfGenerator χ hχ i :=
+  HalfQuotient.ad_apply _ _ _ i x
+
 /-- Diagonal scaling preserves the augmentation. -/
 @[simp]
 theorem halfAugmentation_halfScale (c : I → R) (x : Half χ hχ) :
@@ -379,5 +391,23 @@ theorem halfRemoveRight_halfScale (i : I) (c : I → R) (x : Half χ hχ) :
     halfRemoveRight χ hχ i (halfScale χ hχ c x) =
       c i • halfScale χ hχ c (halfRemoveRight χ hχ i x) :=
   HalfQuotient.removeRight_scale _ _ _ c x
+
+variable {χ hχ} in
+/-- `Rᵢ(x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` if `Rᵢ x = 0`. -/
+theorem halfRemoveRight_mul_halfGenerator_pow_succ {i : I} {x : Half χ hχ}
+    (hx : halfRemoveRight χ hχ i x = 0) (n : ℕ) :
+    halfRemoveRight χ hχ i (x * halfGenerator χ hχ i ^ (n + 1)) =
+      (∑ m ∈ Finset.range (n + 1), χ i i ^ m) • (x * halfGenerator χ hχ i ^ n) :=
+  HalfQuotient.removeRight_mul_ι_pow_succ _ _ hx n
+
+variable {χ hχ} in
+/-- If the geometric sums `1 + χᵢᵢ + ⋯ + χᵢᵢⁿ` are units, the powers of `θᵢ` are left linearly
+independent over the kernel of `Rᵢ`. -/
+theorem eq_zero_of_sum_mul_halfGenerator_pow_eq_zero {i : I}
+    (hc : ∀ n, IsUnit (∑ m ∈ Finset.range (n + 1), χ i i ^ m)) {N : ℕ} {a : ℕ → Half χ hχ}
+    (ha : ∀ n, halfRemoveRight χ hχ i (a n) = 0)
+    (hsum : ∑ n ∈ Finset.range N, a n * halfGenerator χ hχ i ^ n = 0) {n : ℕ} (hn : n < N) :
+    a n = 0 :=
+  HalfQuotient.eq_zero_of_sum_mul_ι_pow_eq_zero _ _ hc ha hsum hn
 
 end TauCeti
