@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Normed.Operator.Extend
-import Mathlib.Analysis.Normed.Operator.Mul
 import Mathlib.Geometry.Manifold.SmoothApprox
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TemperateGrowth
@@ -78,9 +77,11 @@ functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ G�
   a real-linear combination `∑ⱼ Lⱼ ∘ Gⱼ` of Schwartz functions, its derivatives are bounded in `Lᵖ`
   by those of the `Gⱼ`.
 * `ContinuousLinearMap.toSchwartzBilinear`, `ContinuousLinearMap.toSchwartzBilinear_apply`,
-  `ContinuousLinearMap.norm_toSchwartzBilinear_le`: the continuous Schwartz bilinear form
+  `ContinuousLinearMap.norm_toSchwartzBilinear_le`,
+  `ContinuousLinearMap.toSchwartzBilinear_injective`: the continuous Schwartz bilinear form
   `(f, g) ↦ ∫ x, T (f.toLp 2 μ) x * g x ∂μ` induced by an `L²`-bounded linear operator `T`,
-  its Bochner-integral evaluation formula, and its Cauchy–Schwarz bound.
+  its Bochner-integral evaluation formula, its Cauchy–Schwarz bound, and its injectivity on
+  finite-dimensional spaces.
 
 ## References
 
@@ -412,6 +413,8 @@ end SchwartzMap
 
 namespace ContinuousLinearMap
 
+section SchwartzBilinear
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [MeasurableSpace V] [OpensMeasurableSpace V]
   {μ : Measure V} [μ.HasTemperateGrowth]
@@ -433,26 +436,31 @@ theorem toSchwartzBilinear_apply (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (f g : 
   rw [SchwartzMap.toLp_of_ne_zero g two_ne_zero]
   exact lpPairing_mul_toLp_right_eq_integral (T (f.toLp 2 μ)) (g.memLp 2 two_ne_zero μ)
 
+/-- The Schwartz bilinear form of the zero operator is zero. -/
 @[simp]
 theorem toSchwartzBilinear_zero :
     (0 : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ).toSchwartzBilinear = 0 := by
   simp only [toSchwartzBilinear, zero_comp, comp_zero]
 
+/-- `toSchwartzBilinear` preserves addition of operators. -/
 @[simp]
 theorem toSchwartzBilinear_add (T S : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
     (T + S).toSchwartzBilinear = T.toSchwartzBilinear + S.toSchwartzBilinear := by
   simp only [toSchwartzBilinear, add_comp, comp_add]
 
+/-- `toSchwartzBilinear` preserves scalar multiplication of operators. -/
 @[simp]
 theorem toSchwartzBilinear_smul (c : ℂ) (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
     (c • T).toSchwartzBilinear = c • T.toSchwartzBilinear := by
   simp only [toSchwartzBilinear, smul_comp, comp_smul]
 
+/-- `toSchwartzBilinear` preserves negation of operators. -/
 @[simp]
 theorem toSchwartzBilinear_neg (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
     (-T).toSchwartzBilinear = -T.toSchwartzBilinear := by
   simp only [toSchwartzBilinear, neg_comp, comp_neg]
 
+/-- `toSchwartzBilinear` preserves subtraction of operators. -/
 @[simp]
 theorem toSchwartzBilinear_sub (T S : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) :
     (T - S).toSchwartzBilinear = T.toSchwartzBilinear - S.toSchwartzBilinear := by
@@ -472,5 +480,40 @@ theorem norm_toSchwartzBilinear_le (T : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ) (f g 
         · exact opNorm_mul_le ℂ ℂ
         · exact T.le_opNorm _
     _ = ‖T‖ * ‖f.toLp 2 μ‖ * ‖g.toLp 2 μ‖ := by rw [one_mul]
+
+end SchwartzBilinear
+
+section SchwartzBilinearInj
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V]
+  {μ : Measure V} [μ.HasTemperateGrowth]
+
+/-- On a finite-dimensional real normed space with the Borel σ-algebra, the Schwartz bilinear form
+`T.toSchwartzBilinear` uniquely determines the `L²(μ)`-bounded operator `T`. -/
+theorem toSchwartzBilinear_injective :
+    Function.Injective (toSchwartzBilinear (V := V) (μ := μ)) := by
+  intro T S h
+  refine ext_schwartzMap_toLp ENNReal.ofNat_ne_top fun f ↦ ?_
+  have hpair : (mul ℂ ℂ).lpPairing μ 2 2 (T (f.toLp 2 μ)) =
+      (mul ℂ ℂ).lpPairing μ 2 2 (S (f.toLp 2 μ)) := by
+    refine ext_schwartzMap_toLp ENNReal.ofNat_ne_top fun g ↦ ?_
+    simpa only [toSchwartzBilinear, comp_apply, precomp_apply, SchwartzMap.toLpCLM_apply] using
+      congr($h f g)
+  refine ext_inner_left ℂ fun w ↦ ?_
+  have hw : MemLp (fun x ↦ star (w x)) 2 μ := (Lp.memLp w).star
+  rw [L2.inner_def, L2.inner_def]
+  simp only [RCLike.inner_apply, ← RCLike.star_def]
+  rw [← lpPairing_mul_toLp_right_eq_integral (𝕜 := ℂ) _ hw,
+    ← lpPairing_mul_toLp_right_eq_integral (𝕜 := ℂ) _ hw, hpair]
+
+/-- Two `L²(μ)`-bounded operators on a finite-dimensional real normed space with the Borel
+σ-algebra induce the same Schwartz bilinear form if and only if they are equal. -/
+@[simp]
+theorem toSchwartzBilinear_inj {T S : Lp ℂ 2 μ →L[ℂ] Lp ℂ 2 μ} :
+    T.toSchwartzBilinear = S.toSchwartzBilinear ↔ T = S :=
+  toSchwartzBilinear_injective.eq_iff
+
+end SchwartzBilinearInj
 
 end ContinuousLinearMap
