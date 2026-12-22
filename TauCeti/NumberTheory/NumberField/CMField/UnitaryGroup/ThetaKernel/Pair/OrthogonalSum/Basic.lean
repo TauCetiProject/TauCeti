@@ -65,8 +65,7 @@ arbitrary bijection is added here.
 
 The product laws follow the compatibility of the splittings of the Weil representation with
 orthogonal sums in M. Harris, S. S. Kudla and W. J. Sweet, *Theta dichotomy for unitary groups*,
-J. Amer. Math. Soc. 9 (1996), §1, which the roadmap names as the origin of
-`ShortGRH/WeilRepresentationsOnBanachSpacesOfData` §6.7.
+J. Amer. Math. Soc. 9 (1996), §1.
 -/
 
 public section

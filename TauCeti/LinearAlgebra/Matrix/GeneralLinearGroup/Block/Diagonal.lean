@@ -36,7 +36,8 @@ invertible matrices so they act independently on the two summands.
 * `TauCeti.fromBlocksGL_scalar`: a scalar matrix is the block diagonal matrix of two scalar
   matrices.
 * `TauCeti.exists_fromBlocksGL_one_eq` recovers the second unit when the first block is one.
-* `Matrix.GeneralLinearGroup.det_fromBlocksGL` is the same formula for the determinant as a unit.
+* `Matrix.GeneralLinearGroup.det_fromBlocksGL` computes the determinant, as a unit, as the product
+  of the block determinants.
 * `Matrix.GeneralLinearGroup.toLin_fromBlocksGL` gives the induced action on pairs of vectors.
 -/
 
