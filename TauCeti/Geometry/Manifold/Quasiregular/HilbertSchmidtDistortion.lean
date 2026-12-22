@@ -91,6 +91,11 @@ theorem hilbertSchmidtDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMF
     oM.hilbertSchmidtDistortion oN f = ⊤ :=
   weakMFDerivDistortion_eq_top h
 
+/-- The Hilbert–Schmidt distortion of a map that is not Sobolev is infinite. -/
+theorem hilbertSchmidtDistortion_eq_top_of_not_isSobolevMap (hf : ¬ IsSobolevMap I J n f) :
+    oM.hilbertSchmidtDistortion oN f = ⊤ :=
+  weakMFDerivDistortion_eq_top_of_not_isSobolevMap hf
+
 @[simp]
 theorem one_le_hilbertSchmidtDistortion : 1 ≤ oM.hilbertSchmidtDistortion oN f :=
   one_le_weakMFDerivDistortion

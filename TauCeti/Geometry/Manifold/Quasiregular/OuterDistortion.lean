@@ -71,6 +71,11 @@ theorem weakMFDerivDistortion_eq_top
     weakMFDerivDistortion I J n f q = ⊤ := by
   rw [weakMFDerivDistortion, dite_eq_right h]
 
+/-- The distortion of a map that is not Sobolev is infinite. -/
+theorem weakMFDerivDistortion_eq_top_of_not_isSobolevMap (hf : ¬ IsSobolevMap I J n f) :
+    weakMFDerivDistortion I J n f q = ⊤ :=
+  weakMFDerivDistortion_eq_top fun h ↦ hf h.1
+
 @[simp]
 theorem one_le_weakMFDerivDistortion : 1 ≤ weakMFDerivDistortion I J n f q := by
   unfold weakMFDerivDistortion
@@ -144,9 +149,10 @@ theorem outerDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap
     oM.outerDistortion oN f = ⊤ :=
   weakMFDerivDistortion_eq_top h
 
+/-- The outer distortion of a map that is not Sobolev is infinite. -/
 theorem outerDistortion_eq_top_of_not_isSobolevMap (hf : ¬ IsSobolevMap I J n f) :
     oM.outerDistortion oN f = ⊤ :=
-  outerDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap fun h ↦ hf h.1
+  weakMFDerivDistortion_eq_top_of_not_isSobolevMap hf
 
 @[simp]
 theorem one_le_outerDistortion : 1 ≤ oM.outerDistortion oN f :=

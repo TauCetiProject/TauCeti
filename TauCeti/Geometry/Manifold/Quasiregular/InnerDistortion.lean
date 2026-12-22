@@ -97,6 +97,7 @@ def maximalDistortion [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
 
 variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
 
+/-- The inner distortion of a map that is not quasiregular is infinite. -/
 theorem innerDistortion_eq_top_of_not_isQuasiregularMap (hf : ¬ IsQuasiregularMap oM oN f) :
     oM.innerDistortion oN f = ⊤ := by
   rw [innerDistortion, ite_eq_right hf]
@@ -111,6 +112,11 @@ theorem one_le_innerDistortion : 1 ≤ oM.innerDistortion oN f := by
 theorem maximalDistortion_def :
     oM.maximalDistortion oN f = max (oM.outerDistortion oN f) (oM.innerDistortion oN f) :=
   (rfl)
+
+/-- The maximal distortion of a map that is not quasiregular is infinite. -/
+theorem maximalDistortion_eq_top_of_not_isQuasiregularMap (hf : ¬ IsQuasiregularMap oM oN f) :
+    oM.maximalDistortion oN f = ⊤ := by
+  rw [maximalDistortion_def, innerDistortion_eq_top_of_not_isQuasiregularMap hf, max_top_right]
 
 theorem outerDistortion_le_maximalDistortion :
     oM.outerDistortion oN f ≤ oM.maximalDistortion oN f :=
