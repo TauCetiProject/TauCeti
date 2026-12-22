@@ -39,10 +39,11 @@ class of `γ` (`TauCeti.FramedHermitianSpace.orbitalIntegral_eq_of_isConj`).
 Let `γ` have irreducible characteristic polynomial, let `φ` be bounded with compact support, and let
 `|k(z)| ‖z‖ ^ B` be bounded with `B > 4 n³ + 4 n²`. Then the orbital integral converges absolutely,
 and it is the integral over `Γ_V \ G(s)` of the sum of `(k ⊗ φ)(x⁻¹ δ x)` over the rational
-conjugates `δ` of `γ` (`TauCeti.FramedHermitianSpace.integral_partialKernel_conjugatesOf`). The sum
-is bounded in `x`, and `Γ_V \ G(s)` has finite volume, so the sum over the conjugates unfolds. For
-a set of conjugacy classes of such points, the integral of the sum over all points in these classes
-is the sum of the orbital integrals of the classes
+conjugates `δ` of `γ`
+(`TauCeti.FramedHermitianSpace.integral_partialKernel_conjugatesOf_eq_orbitalIntegral`). The sum is
+bounded in `x`, and `Γ_V \ G(s)` has finite volume, so the sum over the conjugates unfolds. For a
+set of conjugacy classes of such points, the integral of the sum over all points in these classes is
+the sum of the orbital integrals of the classes
 (`TauCeti.FramedHermitianSpace.hasSum_orbitalIntegral`).
 
 ## Attribution
@@ -205,7 +206,7 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
 characteristic polynomial, then `x ↦ (k ⊗ φ)(x⁻¹ γ x)` is integrable over `Z_γ \ G(s)`, the sum of
 `(k ⊗ φ)(x⁻¹ δ x)` over the rational conjugates `δ` of `γ` is integrable over `Γ_V \ G(s)`, and the
 integral of this sum is the orbital integral of `k ⊗ φ` at `γ`. -/
-theorem integral_partialKernel_conjugatesOf {B : ℕ}
+theorem integral_partialKernel_conjugatesOf_eq_orbitalIntegral {B : ℕ}
     (hB : Fintype.card ι ≠ 0 → 4 * Fintype.card ι ^ 3 + 4 * Fintype.card ι ^ 2 < B)
     {k : infiniteAdelicUnitaryGroup E s → ℂ} (hk_meas : Measurable k)
     (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * size z ^ B ≤ C)
@@ -305,8 +306,8 @@ theorem hasSum_orbitalIntegral {B : ℕ}
   refine (e.hasSum_iff.2 (h_sum subset_rfl)).sigma fun c ↦ ?_
   simp only [Function.comp_apply, he]
   have h_irr := hC (Quotient.out c.val) ((ConjClasses.mk_out c.val).symm ▸ c.property)
-  rw [← (V.integral_partialKernel_conjugatesOf μ hB hk_meas hk hφ_meas hφc hφb h_irr).2.2,
-    ← h_class]
+  rw [← (V.integral_partialKernel_conjugatesOf_eq_orbitalIntegral μ hB hk_meas hk hφ_meas
+    hφc hφb h_irr).2.2, ← h_class]
   exact h_sum (Set.preimage_mono (Set.singleton_subset_iff.2 c.property))
 
 end Irreducible
