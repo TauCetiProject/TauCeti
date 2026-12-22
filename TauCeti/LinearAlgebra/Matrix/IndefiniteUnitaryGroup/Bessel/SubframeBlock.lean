@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedV
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
+import TauCeti.Logic.Function.Extend
 
 /-!
 # The block of the frame products at a subframe
@@ -74,14 +75,10 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
   have hx'z : x' (Fin.last r) = 1 := by simpa using hx' (Fin.last r) (by simpa using hi)
   -- `x'` vanishes off the subframe, so it is the extension by zero of `c = x' ∘ besselSubframe hi`.
   set c : Fin (i + 1) → ℂ := x' ∘ besselSubframe hi
-  have hc : (besselSubframe hi).extend c 0 = x' := by
-    ext b
-    by_cases hb : b ∈ Set.range (besselSubframe hi)
-    · obtain ⟨l, rfl⟩ := hb
-      exact (besselSubframe_injective hi).extend_apply _ _ _
-    · obtain ⟨hle, hne⟩ := not_or.1 ((mem_range_besselSubframe_iff hi).not.1 hb)
-      rw [Function.extend_apply' _ _ _ hb, hx' b (not_lt.1 hle), Pi.single_eq_of_ne hne,
-        Pi.zero_apply]
+  have hc : (besselSubframe hi).extend c 0 = x' :=
+    Function.extend_comp_eq_of_forall_notMem_range fun b hb ↦ by
+      obtain ⟨hle, hne⟩ := not_or.1 ((mem_range_besselSubframe_iff hi).not.1 hb)
+      rw [hx' b (not_lt.1 hle), Pi.single_eq_of_ne hne, Pi.zero_apply]
   have hγF : γ.val.val.submatrix id besselFrame = γ.val.val * F := by
     simpa using (mul_submatrix_one (Equiv.refl _) besselFrame γ.val.val).symm
   have hγx : F *ᵥ x = γ.val.val *ᵥ F *ᵥ x' := by rw [hxx', hγF, mulVec_mulVec]
