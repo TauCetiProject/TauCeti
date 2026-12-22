@@ -10,8 +10,8 @@ public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Uniform
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Tactic.Module
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
-import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.Algebra.Ring.TruncatedBinomial
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.FiniteGeneration
 
 /-!

@@ -13,7 +13,7 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.RingTheory.Polynomial.Quotient
 import Mathlib.Tactic.Module
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.TruncatedBinomial
 
 /-!
 # The prime `p` divides `(x - 1) ^ p ^ k` when `x ^ p ^ k = 1`
@@ -86,9 +86,11 @@ by `(c p) ^ 2`. -/
 theorem exists_one_add_pow_prime_eq_of_sq_eq_nsmul (hp : p.Prime) (hp3 : 3 < p) {c : ℕ}
     {x y : A} (hxy : x ^ 2 = (c * p) • y) :
     ∃ w, (1 + x) ^ p = 1 + p • x + (c * p ^ 2) • w := by
-  have hv := one_add_pow_eq_sum_add_pow_mul x p 4
-  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one,
-    Nat.choose_zero_right, Nat.choose_one_right, pow_zero, pow_one, Nat.cast_one, mul_one] at hv
+  have hv := (Commute.one_right x).add_pow_eq_sum_add_pow_mul 4 p
+  rw [add_comm x, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_one] at hv
+  simp only [one_pow, mul_one, ← Nat.cast_comm, Nat.choose_zero_right, Nat.choose_one_right,
+    pow_zero, pow_one, Nat.cast_one] at hv
   obtain ⟨m₂, hm₂⟩ := hp.dvd_choose_self (k := 2) two_ne_zero (by omega)
   obtain ⟨m₃, hm₃⟩ := hp.dvd_choose_self (k := 3) three_ne_zero hp3
   refine ⟨m₂ • y + m₃ • (x * y) +

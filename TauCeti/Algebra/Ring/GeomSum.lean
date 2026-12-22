@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.ModEq
+import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
@@ -20,9 +20,9 @@ satisfies a telescoping identity, `x * S + y ^ m = S * y + x ^ m`. In a ring it 
 intertwines `x` and `y` up to the error `x ^ m - y ^ m`, so `S` is an exact intertwiner
 `x * S = S * y` as soon as `x ^ m = y ^ m`.
 
-The file also records the `k`-th order binomial truncation of `(1 + x) ^ r` and the binomial
-expansion and `k`-th order truncation of the geometric sum `∑_{j < r} (1 + x) ^ j` in any
-semiring.
+Evaluating Mathlib's polynomial identity `Polynomial.geom_sum_X_comp_X_add_one_eq_sum` gives
+the binomial expansion of `∑_{j < r} (1 + x) ^ j` in any semiring. We split this expansion at
+degree `k`, with an explicit remainder divisible by `x ^ k`.
 
 In any semiring, vanishing of the `x`-integer `[n]_x = ∑_{i < n} x ^ i` implies `x ^ n = 1`.
 For `x ≠ 1`, right cancellation away from zero (`IsRightCancelMulZero`) gives the converse.
@@ -39,11 +39,6 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
 * `TauCeti.mul_geom_sum₂_add_pow`: `x * S + y ^ m = S * y + x ^ m` in any semiring.
 * `TauCeti.sum_range_pow_mul_sub_mul_pow`: `∑_{i < n} x ^ i (x - y) y ^ (n - 1 - i) = x ^ n - y ^ n`
   in any ring.
-* `TauCeti.one_add_pow_eq_sum_add_pow_mul`: the `k`-th order binomial expansion
-  `(1 + x) ^ r = ∑_{i < k} C(r, i) x ^ i + x ^ k ∑_{k ≤ i ≤ r} C(r, i) x ^ (i - k)` in any
-  semiring, and its second-order case `TauCeti.one_add_pow_eq_one_add_mul_add_sq_mul`.
-* `TauCeti.geom_sum_one_add`: `∑_{j < r} (1 + x) ^ j = ∑_{i < r} C(r, i + 1) x ^ i` in any
-  semiring.
 * `TauCeti.geom_sum_one_add_eq_sum_add_pow_mul`: the `k`-th order truncation of
   `∑_{j < r} (1 + x) ^ j` in any semiring, and its second-order case
   `TauCeti.geom_sum_one_add_eq_add_choose_mul_add_sq_mul`.
@@ -123,47 +118,7 @@ theorem sum_range_pow_mul_sub_mul_pow {R : Type*} [Ring R] (x y : R) (n : ℕ) :
   rw [sum_congr rfl hterm, sum_range_sub (fun i ↦ x ^ i * y ^ (n - i))]
   simp
 
-/-! ### Binomial and geometric-sum expansions of `1 + x` -/
-
-/-- The `k`-th order binomial expansion of `(1 + x) ^ r` in any semiring:
-`(1 + x) ^ r = ∑_{i < k} C(r, i) x ^ i + x ^ k ∑_{k ≤ i ≤ r} C(r, i) x ^ (i - k)`. -/
-theorem one_add_pow_eq_sum_add_pow_mul {A : Type*} [Semiring A] (x : A) (r k : ℕ) :
-    (1 + x) ^ r = (∑ i ∈ range k, (r.choose i : A) * x ^ i) +
-      x ^ k * ∑ i ∈ Ico k (r + 1), (r.choose i : A) * x ^ (i - k) := by
-  have hpow : (1 + x) ^ r = ∑ i ∈ range (r + 1), (r.choose i : A) * x ^ i := by
-    rw [add_comm, (Commute.one_right x).add_pow]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [one_pow, mul_one, Nat.cast_comm]
-  rw [hpow]
-  exact sum_range_mul_pow_eq_sum_add_pow_mul (fun i _ ↦ Nat.cast_commute (r.choose i) (x ^ k))
-    fun i hi ↦ by rw [Nat.choose_eq_zero_of_lt (by have := (mem_Ico.mp hi).1; omega), Nat.cast_zero]
-
-/-- The second-order binomial expansion of `(1 + x) ^ r` in any semiring:
-`(1 + x) ^ r = 1 + r * x + x ^ 2 * ∑_{2 ≤ i ≤ r} C(r, i) x ^ (i - 2)`. -/
-theorem one_add_pow_eq_one_add_mul_add_sq_mul {A : Type*} [Semiring A] (x : A) (r : ℕ) :
-    (1 + x) ^ r = 1 + (r : A) * x +
-      x ^ 2 * ∑ i ∈ Ico 2 (r + 1), (r.choose i : A) * x ^ (i - 2) := by
-  have h := one_add_pow_eq_sum_add_pow_mul x r 2
-  rw [sum_range_succ, sum_range_one, Nat.choose_zero_right, Nat.choose_one_right,
-    pow_zero, pow_one, Nat.cast_one, mul_one] at h
-  exact h
-
-/-- The binomial expansion of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
-`∑_{j < r} (1 + x) ^ j = ∑_{i < r} C(r, i + 1) x ^ i`. -/
-theorem geom_sum_one_add {A : Type*} [Semiring A] (x : A) (r : ℕ) :
-    ∑ j ∈ range r, (1 + x) ^ j = ∑ i ∈ range r, (r.choose (i + 1) : A) * x ^ i := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    have hpow : (1 + x) ^ r = ∑ i ∈ range (r + 1), (r.choose i : A) * x ^ i := by
-      simpa using one_add_pow_eq_sum_add_pow_mul x r (r + 1)
-    have hr : ∑ i ∈ range r, (r.choose (i + 1) : A) * x ^ i =
-        ∑ i ∈ range (r + 1), (r.choose (i + 1) : A) * x ^ i := by
-      rw [sum_range_succ, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self r), Nat.cast_zero,
-        zero_mul, add_zero]
-    rw [sum_range_succ, ih, hpow, hr, ← sum_add_distrib]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← add_mul, ← Nat.cast_add, add_comm, Nat.choose_succ_succ]
+/-! ### Geometric sums of powers of `1 + x` -/
 
 /-- The `k`-th order truncation of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
 `∑_{j < r} (1 + x) ^ j = ∑_{i < k} C(r, i + 1) x ^ i + x ^ k ∑_{k ≤ i < r} C(r, i + 1) x ^ (i - k)`.
@@ -171,9 +126,13 @@ theorem geom_sum_one_add {A : Type*} [Semiring A] (x : A) (r : ℕ) :
 theorem geom_sum_one_add_eq_sum_add_pow_mul {A : Type*} [Semiring A] (x : A) (r k : ℕ) :
     ∑ j ∈ range r, (1 + x) ^ j = (∑ i ∈ range k, (r.choose (i + 1) : A) * x ^ i) +
       x ^ k * ∑ i ∈ Ico k r, (r.choose (i + 1) : A) * x ^ (i - k) := by
-  rw [geom_sum_one_add]
+  trans ∑ i ∈ range r, (r.choose (i + 1) : A) * x ^ i
+  -- Working over ℕ lets us evaluate at x even when A is not commutative.
+  · simpa only [Polynomial.aeval_comp, map_sum, map_pow, Polynomial.aeval_X, map_add, map_one,
+      map_mul, map_natCast, add_comm x] using congrArg (Polynomial.aeval x)
+        (Polynomial.geom_sum_X_comp_X_add_one_eq_sum (R := ℕ) r)
   exact sum_range_mul_pow_eq_sum_add_pow_mul (fun i _ ↦ Nat.cast_commute (r.choose (i + 1)) (x ^ k))
-    fun i hi ↦ by rw [Nat.choose_eq_zero_of_lt (by have := (mem_Ico.mp hi).1; omega), Nat.cast_zero]
+    fun i hi ↦ by rw [Nat.choose_eq_zero_of_lt (Nat.lt_succ_of_le (mem_Ico.mp hi).1), Nat.cast_zero]
 
 /-- The second-order expansion of the geometric sum `∑_{j < r} (1 + x) ^ j` in any semiring:
 `∑_{j < r} (1 + x) ^ j = r + C(r, 2) * x + x ^ 2 * ∑_{2 ≤ i < r} C(r, i + 1) x ^ (i - 2)`. -/
