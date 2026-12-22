@@ -65,14 +65,6 @@ variable {p : ℕ} [Fact p.Prime] {B : Type*} [CommRing B] [UniformSpace B]
   [IsUniformAddGroup B] [IsTopologicalRing B] [IsTateRing B] [CompleteSpace B] [T2Space B]
   [IsUniform B] [Fact (IsTopologicallyNilpotent (p : B))]
 
-/-- If `b - x♯` is topologically nilpotent, then `x♯` and `b` lie in the same rings of integral
-elements. -/
-private theorem coeff_zero_mem_iff_of_isTopologicallyNilpotent_sub {Bplus : Subring B}
-    (h : IsRingOfIntegralElements Bplus) {b : B} {x : uniformTilt p B}
-    (hd : IsTopologicallyNilpotent (b - coeff p B 0 x)) : coeff p B 0 x ∈ Bplus ↔ b ∈ Bplus :=
-  ⟨fun hx ↦ by simpa using add_mem hx (h.mem_of_isTopologicallyNilpotent hd),
-    fun hb ↦ by simpa using sub_mem hb (h.mem_of_isTopologicallyNilpotent hd)⟩
-
 section Order
 
 variable [IsPerfectoidTateRing p B]
@@ -91,6 +83,7 @@ private theorem exists_isTopologicallyNilpotent_sub_coeff_zero (b : powerBounded
 /-- **Tilting preserves and reflects inclusions of rings of integral elements** of a perfectoid
 Tate ring: `B♭⁺ ⊆ C♭⁺` exactly when `B⁺ ⊆ C⁺`. In particular a ring of integral elements is
 determined by its integral tilt. -/
+@[simp]
 theorem plusSubring_le_plusSubring_iff {Bplus Cplus : Subring B}
     (hB : IsRingOfIntegralElements Bplus) (hC : IsRingOfIntegralElements Cplus) :
     plusSubring p hB ≤ plusSubring p hC ↔ Bplus ≤ Cplus := by
@@ -98,8 +91,8 @@ theorem plusSubring_le_plusSubring_iff {Bplus Cplus : Subring B}
   -- `b = x♯ + d` with `x ∈ B♭°` and `d` topologically nilpotent, so `d ∈ B⁺ ∩ C⁺`
   obtain ⟨x, -, hd⟩ := exists_isTopologicallyNilpotent_sub_coeff_zero (p := p)
     ⟨b, hB.le_powerBoundedSubring hb⟩
-  have hxB := (coeff_zero_mem_iff_of_isTopologicallyNilpotent_sub hB hd).mpr hb
-  exact (coeff_zero_mem_iff_of_isTopologicallyNilpotent_sub hC hd).mp
+  have hxB := (hB.mem_iff_of_isTopologicallyNilpotent_sub hd).mpr hb
+  exact (hC.mem_iff_of_isTopologicallyNilpotent_sub hd).mp
     (mem_plusSubring_iff_coeff_zero.mp (hle (mem_plusSubring_iff_coeff_zero.mpr hxB)))
 
 end Order
@@ -119,7 +112,9 @@ private theorem sharpReduction_apply (x : powerBoundedSubring (uniformTilt p B))
     sharpReduction x =
       Ideal.Quotient.mk _ ⟨coeff p B 0 x, coeff_zero_mem_powerBoundedSubring x.property⟩ := by
   rw [sharpReduction, RingHom.comp_apply, sharpQuot_apply]
-  exact congrArg _ (Subtype.ext (coe_plusSharp _ _))
+  congr 1
+  ext
+  rw [coe_plusSharp, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.coe_subringCongr_apply]
 
 /-- The kernel of `B♭° → B° ⧸ B°°` is `B♭°°`, as topological nilpotence in the tilt is detected by
 the sharp. -/
@@ -187,7 +182,7 @@ theorem map_canonicalReductionEquiv_ringOfIntegralElementsOrderIso {Bplus : Subr
       ⟨x, plusSubring_le_powerBoundedSubring _ hx⟩).mpr hd,
     mk_mem_ringOfIntegralElementsOrderIso_iff, mk_mem_ringOfIntegralElementsOrderIso_iff,
     mem_plusSubring_iff_coeff_zero]
-  exact coeff_zero_mem_iff_of_isTopologicallyNilpotent_sub h hd
+  exact h.mem_iff_of_isTopologicallyNilpotent_sub hd
 
 /-- The ring of integral elements of `B` whose image in the canonical reduction corresponds to that
 of a ring of integral elements `C` of the tilt. -/

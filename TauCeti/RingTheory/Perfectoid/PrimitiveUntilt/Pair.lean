@@ -285,8 +285,10 @@ private theorem thetaReduction_mem_map_iff [hξ : Fact ξ.IsPrimitive]
       thetaReductionPre (p := p) (P := P) (ξ := ξ) w :=
     RingHom.liftOfSurjective_comp_apply _ surjective_theta _ w
   rw [hcomp, theta_mem_untiltPlus_iff]
-  dsimp only [thetaReductionPre, RingHom.comp_apply, constantCoeff_apply]
-  exact P.isRingOfIntegralElements.mk_mem_map_comap_iff _
+  dsimp only [thetaReductionPre]
+  rw [RingHom.comp_apply, RingHom.comp_apply, P.isRingOfIntegralElements.mk_mem_map_comap_iff]
+  simp only [RingHom.codRestrict_apply, RingHom.comp_apply, Subring.subtype_apply,
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, constantCoeff_apply]
 
 /-- **`A⁺` is integrally closed in the untilt `A`** for a primitive element `ξ`. -/
 theorem isIntegrallyClosedIn_untiltPlus (hξ : ξ.IsPrimitive) :
