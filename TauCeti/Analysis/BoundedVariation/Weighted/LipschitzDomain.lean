@@ -9,9 +9,9 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Basic
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
 public import Mathlib.Geometry.Euclidean.Volume.Measure
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
+import TauCeti.Analysis.BoundedVariation.Weighted.Frontier
 import TauCeti.Analysis.BoundedVariation.Weighted.ReducedBoundary
 import TauCeti.Analysis.Sobolev.LipschitzDomain.EssentialBoundary
-import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -28,7 +28,8 @@ in every open set `U`, with `∂Ω` the topological frontier
 (`Set.IsLipschitzDomain.weightedPerimeter_top_eq_setLIntegral_frontier`). For the Gaussian weight
 this computes the Gaussian perimeter `P_γ(Ω)`
 (`Set.IsLipschitzDomain.gaussianPerimeter_eq_setLIntegral_frontier`). When `Ω` is bounded the
-weighted perimeter is finite (`Set.IsLipschitzDomain.weightedPerimeter_lt_top`).
+weighted perimeter is finite in every dimension
+(`Set.IsLipschitzDomain.weightedPerimeter_lt_top`).
 
 So for Lipschitz domains the general upper bound of the weighted perimeter by the weighted
 Hausdorff measure of the frontier is an equality. The weight `W = 0` is the Euclidean formula
@@ -89,18 +90,16 @@ theorem gaussianPerimeter_eq_setLIntegral_frontier (hn : 2 ≤ finrank ℝ F)
   rw [gaussianPerimeter_def, hΩ.weightedPerimeter_top_eq_setLIntegral_frontier
     contDiff_gaussianWeight hn]
 
-/-- **A bounded Lipschitz domain has finite weighted perimeter** for every `C¹` weight, in
-dimension `n ≥ 2`: its frontier is compact and has finite `Hⁿ⁻¹`-measure. For an unbounded
-Lipschitz domain this can fail, as for a half-space with the weight `0`. -/
-theorem weightedPerimeter_lt_top (hW : ContDiff ℝ 1 W) (hn : 2 ≤ finrank ℝ F)
-    (hΩ : Ω.IsLipschitzDomain E) (hb : Bornology.IsBounded Ω) :
-    weightedPerimeter W ⊤ Ω < ∞ := by
+/-- **A bounded Lipschitz domain has finite weighted perimeter** for every `C¹` weight, in every
+dimension: `e^{−W}` is bounded on its compact frontier and its Euclidean perimeter is finite. For an
+unbounded Lipschitz domain this can fail, as for a half-space with the weight `0`. -/
+theorem weightedPerimeter_lt_top (hW : ContDiff ℝ 1 W) (hΩ : Ω.IsLipschitzDomain E)
+    (hb : Bornology.IsBounded Ω) : weightedPerimeter W ⊤ Ω < ∞ := by
   have hfr : IsCompact (frontier Ω) :=
     hb.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
   obtain ⟨M, hM⟩ := (hfr.image hW.continuous.neg.rexp).bddAbove
-  rw [hΩ.weightedPerimeter_top_eq_setLIntegral_frontier hW hn]
-  refine setLIntegral_lt_top_of_le_nnreal (hΩ.euclideanHausdorffMeasure_frontier_lt_top hb).ne
-    ⟨M.toNNReal, fun x hx ↦ ?_⟩
-  exact ENNReal.ofReal_le_ofReal (hM (mem_image_of_mem _ hx))
+  exact (weightedPerimeter_le_ofReal_mul_perimeter hW hΩ.isOpen.measurableSet.nullMeasurableSet
+    fun x hx ↦ hM (mem_image_of_mem _ hx.1)).trans_lt
+      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hΩ.perimeter_lt_top hb))
 
 end Set.IsLipschitzDomain
