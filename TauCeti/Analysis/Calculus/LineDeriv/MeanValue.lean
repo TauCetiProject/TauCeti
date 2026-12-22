@@ -8,8 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Analysis.Convex.Basic
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Analysis.Calculus.MeanValue
 
 /-!
 # The mean value inequality for directional derivatives
@@ -50,17 +50,13 @@ theorem Convex.norm_image_sub_sub_le_of_norm_hasLineDerivAt_sub_le {s : Set E}
     ‖f y - f x - φ (y - x)‖ ≤ C * ‖y - x‖ := by
   have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ s := fun t ht ↦
     hs.add_smul_sub_mem hx hy ht
-  -- On the segment, `t ↦ f (x + t (y - x)) - t φ (y - x)` has derivative
-  -- `(f' (x + t (y - x)) - φ) (y - x)`, of norm at most `C ‖y - x‖`.
-  have hderiv : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasDerivWithinAt (fun t : ℝ ↦ f (x + t • (y - x)) - t • φ (y - x))
-        ((f' (x + t • (y - x)) - φ) (y - x)) (Icc 0 1) t := fun t ht ↦
-    (((hf _ (hmem t ht)).hasDerivAt_add_smul.sub
-      ((hasDerivAt_id t).smul_const (φ (y - x)))).congr_deriv (by simp)).hasDerivWithinAt
-  have hbound : ∀ t ∈ Ico (0 : ℝ) 1, ‖(f' (x + t • (y - x)) - φ) (y - x)‖ ≤ C * ‖y - x‖ :=
-    fun t ht ↦ ((f' _ - φ).le_opNorm _).trans
-      (mul_le_mul_of_nonneg_right (bound _ (hmem t (Ico_subset_Icc_self ht))) (norm_nonneg _))
-  simpa [sub_right_comm] using norm_image_sub_le_of_norm_deriv_le_segment_01' hderiv hbound
+  -- On the segment, `t ↦ f (x + t (y - x))` has derivative `f' (x + t (y - x)) (y - x)`, which
+  -- differs from `φ (y - x)` by at most `C ‖y - x‖`.
+  simpa using (convex_Icc (0 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le'
+    (f := fun t : ℝ ↦ f (x + t • (y - x))) (φ := φ (y - x))
+    (fun t ht ↦ (hf _ (hmem t ht)).hasDerivAt_add_smul.hasDerivWithinAt)
+    (fun t ht ↦ by simpa using (f' _ - φ).le_of_opNorm_le (bound _ (hmem t ht)) (y - x))
+    (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one)
 
 namespace TauCeti
 

@@ -8,8 +8,9 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Normed.Operator.Asymptotics
+import Mathlib.Analysis.Normed.Group.Uniform
 import TauCeti.Analysis.Calculus.LineDeriv.MeanValue
 
 /-!
@@ -27,22 +28,26 @@ converge superlinearly.
 
 The characterization is stated with little-o (`TauCeti.superlinear_iff_dennisMore_isLittleO`) and,
 when `x_k ≠ x⋆` for all large `k`, with quotients of norms
-(`TauCeti.superlinear_iff_dennisMore`). The sources assume `E = F = ℝⁿ`; here `E` and `F` are
-arbitrary real normed spaces, neither complete nor finite-dimensional.
+(`TauCeti.superlinear_iff_dennisMore`). The little-o form needs less: only that `f` is strictly
+differentiable at `x⋆` with a derivative `A` bounded below, `‖v‖ ≤ K ‖A v‖` (an antilipschitz `A`).
+The sources assume `E = F = ℝⁿ`; here `E` and `F` are real normed spaces, not necessarily complete
+or finite-dimensional.
 
-Writing `A = f' x⋆`, the step equation gives
-`(B_k - A) s_k = (f(x_(k+1)) - f(x_k) - A s_k) - f(x_(k+1))`. The bracket is `o(s_k)`, because
-continuous directional derivatives make `f` strictly differentiable at `x⋆`
+Writing `A` for the derivative at `x⋆` (`A = f' x⋆` above), the step equation gives
+`(B_k - A) s_k = (f(x_(k+1)) - f(x_k) - A s_k) - f(x_(k+1))`. The bracket is `o(s_k)` by strict
+differentiability, which continuous directional derivatives provide
 (`TauCeti.hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt`). So the Dennis–Moré condition says
-`f(x_(k+1)) = o(s_k)`. Since `A` is invertible, `f(x) - f(x⋆)` and `x - x⋆` have the same order
+`f(x_(k+1)) = o(s_k)`. Since `A` is bounded below, `f(x) - f(x⋆)` and `x - x⋆` have the same order
 near `x⋆`. Finally, as `s_k = (x_(k+1) - x⋆) - (x_k - x⋆)`, the superlinear rate
 `x_(k+1) - x⋆ = o(x_k - x⋆)` is equivalent to `x_(k+1) - x⋆ = o(s_k)`.
 
 ## Main results
 
-* `TauCeti.superlinear_iff_dennisMore_isLittleO`: `x_(k+1) - x⋆ = o(x_k - x⋆)` and `f x⋆ = 0` if
-  and only if `(B_k - f' x⋆) s_k = o(s_k)`.
-* `TauCeti.superlinear_iff_dennisMore`: the same with quotients of norms tending to `0`.
+* `TauCeti.superlinear_iff_dennisMore_isLittleO`: for `f` strictly differentiable at `x⋆` with
+  antilipschitz derivative `A`, `x_(k+1) - x⋆ = o(x_k - x⋆)` and `f x⋆ = 0` if and only if
+  `(B_k - A) s_k = o(s_k)`.
+* `TauCeti.superlinear_iff_dennisMore`: for continuous directional derivatives `f'` with `f' x⋆`
+  invertible, the same with quotients of norms tending to `0`.
 
 ## References
 
@@ -55,7 +60,7 @@ near `x⋆`. Finally, as `s_k = (x_(k+1) - x⋆) - (x_k - x⋆)`, the superlinea
 public section
 
 open Asymptotics Filter
-open scoped Topology
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -65,7 +70,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 
 /-- If `f` is strictly differentiable at `x⋆` with derivative `A`, `x_k → x⋆` and
 `B_k s_k = -f(x_k)` for the steps `s_k = x_(k+1) - x_k`, then `(B_k - A) s_k = o(s_k)` if and only
-if `f(x_(k+1)) = o(s_k)`: the two differ by the linearization error
+if `f(x_(k+1)) = o(s_k)`: their sum is the linearization error
 `f(x_(k+1)) - f(x_k) - A s_k`, which is `o(s_k)`. -/
 private theorem isLittleO_sub_apply_iff_isLittleO_apply {A : E →L[ℝ] F}
     (hstrict : HasStrictFDerivAt f A xStar)
@@ -82,30 +87,28 @@ private theorem isLittleO_sub_apply_iff_isLittleO_apply {A : E →L[ℝ] F}
     rw [sub_apply, hk]
     abel
   rw [isLittleO_congr hdecomp EventuallyEq.rfl]
-  exact ⟨fun h ↦ (hr.sub h).congr_left fun k ↦ by abel, fun h ↦ hr.sub h⟩
+  exact hr.sub_iff_right
 
-/-- **The Dennis–Moré characterization, little-o form.** Let `f` have directional derivatives
-`f' z v` at every `z` near `x⋆`, with `f'` continuous at `x⋆` and `f' x⋆` invertible. Let
-`x_k → x⋆` with `B_k (x_(k+1) - x_k) = -f(x_k)` for all large `k`. Then
-`x_(k+1) - x⋆ = o(x_k - x⋆)` and `f x⋆ = 0` if and only if
-`(B_k - f' x⋆)(x_(k+1) - x_k) = o(x_(k+1) - x_k)`. -/
-theorem superlinear_iff_dennisMore_isLittleO
-    (hf : ∀ᶠ z in 𝓝 xStar, ∀ v, HasLineDerivAt ℝ f (f' z v) z v) (hcont : ContinuousAt f' xStar)
-    (hinv : (f' xStar).IsInvertible) (hstep : ∀ᶠ k in atTop, B k (x (k + 1) - x k) = -f (x k))
+/-- **The Dennis–Moré characterization, little-o form.** Let `f` be strictly differentiable at
+`x⋆` with derivative `A`, where `A` is antilipschitz: `‖v‖ ≤ K ‖A v‖`. Let `x_k → x⋆` with
+`B_k (x_(k+1) - x_k) = -f(x_k)` for all large `k`. Then `x_(k+1) - x⋆ = o(x_k - x⋆)` and
+`f x⋆ = 0` if and only if `(B_k - A)(x_(k+1) - x_k) = o(x_(k+1) - x_k)`. -/
+theorem superlinear_iff_dennisMore_isLittleO {A : E →L[ℝ] F} {K : ℝ≥0}
+    (hstrict : HasStrictFDerivAt f A xStar) (hA : AntilipschitzWith K A)
+    (hstep : ∀ᶠ k in atTop, B k (x (k + 1) - x k) = -f (x k))
     (hlim : Tendsto x atTop (𝓝 xStar)) :
     ((fun k ↦ x (k + 1) - xStar) =o[atTop] (fun k ↦ x k - xStar) ∧ f xStar = 0) ↔
-      (fun k ↦ (B k - f' xStar) (x (k + 1) - x k)) =o[atTop] (fun k ↦ x (k + 1) - x k) := by
-  have hstrict := hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt hf hcont
+      (fun k ↦ (B k - A) (x (k + 1) - x k)) =o[atTop] (fun k ↦ x (k + 1) - x k) := by
   have hlim' : Tendsto (fun k ↦ x (k + 1)) atTop (𝓝 xStar) :=
     hlim.comp (tendsto_add_atTop_nat 1)
   -- The Dennis–Moré condition says `f(x_(k+1)) = o(s_k)`.
   rw [isLittleO_sub_apply_iff_isLittleO_apply hstrict hstep hlim]
-  -- Near `x⋆`, `f x - f x⋆` and `x - x⋆` have the same order, since `A` is invertible.
-  obtain ⟨e, he⟩ := hinv
-  have hfd : HasFDerivAt f (e : E →L[ℝ] F) xStar := he ▸ hstrict.hasFDerivAt
+  -- Near `x⋆`, `f x - f x⋆` and `x - x⋆` have the same order, since `A` is bounded below.
+  have hfd := hstrict.hasFDerivAt
+  have hAO : (fun z ↦ z - xStar) =O[𝓝 xStar] fun z ↦ A (z - xStar) :=
+    .of_bound K (.of_forall fun z ↦ hA.le_mul_norm (map_zero A) _)
   have hO : (fun z ↦ z - xStar) =O[𝓝 xStar] fun z ↦ f z - f xStar :=
-    (e.isBigO_sub_rev (𝓝 xStar) xStar).trans
-      (IsEquivalent.isBigO_symm (hfd.isLittleO.trans_isBigO (e.isBigO_sub_rev _ xStar)))
+    hAO.trans (IsEquivalent.isBigO_symm (hfd.isLittleO.trans_isBigO hAO))
   constructor
   · rintro ⟨hsup, hzero⟩
     -- `f(x_(k+1)) = O(x_(k+1) - x⋆) = o(x_k - x⋆)`, and `x_k - x⋆ = O(s_k)`.
@@ -152,6 +155,11 @@ theorem superlinear_iff_dennisMore
     .of_forall fun k h ↦ by rw [norm_eq_zero.1 h, map_zero, norm_zero]
   rw [← isLittleO_iff_tendsto' h₁, ← isLittleO_iff_tendsto' h₂, isLittleO_norm_norm,
     isLittleO_norm_norm]
-  exact superlinear_iff_dennisMore_isLittleO hf hcont hinv hstep hlim
+  obtain ⟨e, he⟩ := hinv
+  have hA : AntilipschitzWith ‖(e.symm : F →L[ℝ] E)‖₊ (f' xStar) := by
+    rw [← he]
+    exact e.antilipschitzWith
+  exact superlinear_iff_dennisMore_isLittleO
+    (hasStrictFDerivAt_of_hasLineDerivAt_of_continuousAt hf hcont) hA hstep hlim
 
 end TauCeti
