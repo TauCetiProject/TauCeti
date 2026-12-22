@@ -101,6 +101,14 @@ noncomputable def firstPassageWord (r : ℕ) (x : ℕ → ℕ) : Option (List �
   WithTop.recTopCoe (motive := fun _ ↦ Option (List ℕ)) none (fun n ↦ some ((List.range n).map x))
     (Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0)
 
+/-- Unfolding `firstPassageWord`: it is the prefix of `x` read up to the hitting time of `-r` by the
+walk, and `none` when this time is infinite. -/
+theorem firstPassageWord_def (r : ℕ) (x : ℕ → ℕ) :
+    firstPassageWord r x =
+      WithTop.recTopCoe (motive := fun _ ↦ Option (List ℕ)) none
+        (fun n ↦ some ((List.range n).map x))
+        (Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0) := (rfl)
+
 /-- The hitting time of `-r` by the walk is infinite exactly when there is no first-passage
 word. -/
 theorem hittingAfter_forestWalk_eq_top_iff :
