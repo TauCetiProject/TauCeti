@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.TaylorWilesPlaces
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
@@ -21,7 +21,8 @@ representation `ρ` of the archimedean group on a module `W` over a commutative 
 the functions coinduced from `ρ` carry the action of `G_f` by right translation.
 
 *Taylor–Wiles places* of modulus `m` (`TauCeti.GaloisRep.TaylorWilesPlaces`) are Frobenius data
-at places `w j`, no two equal or conjugate, with `m ∣ q_{w j} - 1`. *Base data*
+at split places `w j` (each distinct from its conjugate), no two equal or conjugate, with
+`m ∣ q_{w j} - 1`. *Base data*
 (`TauCeti.FramedHermitianSpace.BaseLevel`) are a finite conjugation-stable set `S` of places, a
 module `D` of forms of a fixed type at `S` (kept by every operator on coinduced functions that
 keeps the algebraic modular forms and commutes with the integral elements supported on `S`, and
@@ -44,7 +45,6 @@ conditions on values, such as the integral forms.
 
 ## Main definitions
 
-* `TauCeti.GaloisRep.TaylorWilesPlaces E J m`: Taylor–Wiles places indexed by `J`.
 * `TauCeti.FramedHermitianSpace.BaseLevel V ρ c`: base data;
   `TauCeti.FramedHermitianSpace.BaseLevel.ofAlgebraicModularForms`: those of all forms.
 * `TauCeti.FramedHermitianSpace.BaseLevel.awayLevel`: the subgroup `K_S`.
@@ -72,8 +72,7 @@ conditions on values, such as the integral forms.
 
 ## Attribution
 
-Adapted from `New.Patching.TaylorWilesPlaces` in `src/Lib/GaloisRep/Main/Defs.lean` and
-`New.Patching.BaseLevel`, `New.Patching.BaseLevel.formsOfLevel`,
+Adapted from `New.Patching.BaseLevel`, `New.Patching.BaseLevel.formsOfLevel`,
 `New.Patching.BaseLevel.residueRep`,
 `New.Patching.BaseLevel.mem_formsOfLevel_empty_iff_residueRep_fixed` and
 `New.Patching.BaseLevel.exists_higman_operator` in `src/Lib/GaloisRep/TaylorWiles.lean` of
@@ -85,7 +84,7 @@ arbitrary, and the operators come from `Representation.quotientToInvariantsInf` 
 `MonoidHom.exists_higman_operator_coind`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -96,26 +95,10 @@ namespace TauCeti
 
 namespace GaloisRep
 
-/-- **Taylor–Wiles places** of modulus `m`, indexed by `J`: Frobenius data at places `w j`, no two
-of them equal or conjugate, with `m` dividing `q_{w j} - 1`. -/
-structure TaylorWilesPlaces (E J : Type*) [Field E] [NumberField E] [IsCMField E] (m : ℕ) where
-  /-- The Frobenius datum at the place `w j`. -/
-  frobeniusDatum : J → FrobeniusDatum E
-  /-- The places `w j` are pairwise distinct. -/
-  injective_place : Function.Injective fun j ↦ (frobeniusDatum j).place
-  /-- No place `w i` is conjugate to a place `w j`. -/
-  conjPlace_ne (i j : J) : (frobeniusDatum i).place.conjPlace ≠ (frobeniusDatum j).place
-  /-- `m` divides `q_{w j} - 1`. -/
-  dvd_natCard_sub_one (j : J) : m ∣ Nat.card (𝓞 E ⧸ (frobeniusDatum j).place.asIdeal) - 1
-
 namespace TaylorWilesPlaces
 
 variable {E J : Type*} [Field E] [NumberField E] [IsCMField E] {m : ℕ}
   (Q : TaylorWilesPlaces E J m)
-
-/-- The place `w j` of Taylor–Wiles places. -/
-abbrev place (j : J) : HeightOneSpectrum (𝓞 E) :=
-  (Q.frobeniusDatum j).place
 
 /-- **Reduction at Taylor–Wiles places is surjective**, already on the integral elements supported
 on the places `w j` and their conjugates. -/
@@ -144,6 +127,22 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
   {R W : Type*} [CommRing R] [AddCommGroup W] [Module R W]
   (ρ : Representation R (infiniteAdelicUnitaryGroup E s) W) (c : ℕ)
+
+/-- An operator on coinduced functions that commutes with right translation by an open subgroup
+keeps the algebraic modular forms. -/
+theorem algebraicModularForms_le_comap_of_commute
+    {T : Module.End R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ))}
+    (L : OpenSubgroup (finiteAdelicUnitaryGroup E ι))
+    (hT : ∀ u ∈ L, Commute (coind V.finiteRationalEmbedding (V.coefficientRep ρ) u) T) :
+    (V.algebraicModularForms ρ).toSubmodule ≤ (V.algebraicModularForms ρ).toSubmodule.comap T := by
+  intro f hf
+  obtain ⟨U, hU⟩ := (V.mem_algebraicModularForms_iff ρ).1 hf
+  refine (V.mem_algebraicModularForms_iff ρ).2 ⟨U ⊓ L, fun u hu g ↦ ?_⟩
+  have hfix : coind V.finiteRationalEmbedding (V.coefficientRep ρ) u f = f :=
+    Subtype.ext (funext fun x ↦ by rw [coe_coind_apply]; exact hU u (OpenSubgroup.mem_inf.1 hu).1 x)
+  have h := LinearMap.congr_fun (hT u (OpenSubgroup.mem_inf.1 hu).2).eq f
+  rw [mul_apply_eq_comp, mul_apply_eq_comp, hfix] at h
+  rw [← coe_coind_apply, h]
 
 /-- **Base data** for the coinduced functions of coefficients `ρ` on `V`: a finite set `places` of
 finite places, stable under conjugation; a module `forms` of algebraic modular forms of a fixed
@@ -197,7 +196,14 @@ def ofAlgebraicModularForms (hc : ∀ g, Nat.card
 theorem forms_ofAlgebraicModularForms (hc : ∀ g, Nat.card
     (mackeySubgroup g (integralAdelicUnitaryGroup E ι) V.finiteRationalPoints) ∣ c) :
     (ofAlgebraicModularForms V ρ c hc).forms = (V.algebraicModularForms ρ).toSubmodule :=
-  rfl
+  (rfl)
+
+/-- `ofAlgebraicModularForms` has no places of a type. -/
+@[simp]
+theorem places_ofAlgebraicModularForms (hc : ∀ g, Nat.card
+    (mackeySubgroup g (integralAdelicUnitaryGroup E ι) V.finiteRationalPoints) ∣ c) :
+    (ofAlgebraicModularForms V ρ c hc).places = ∅ :=
+  (rfl)
 
 variable {V ρ c} (D : BaseLevel V ρ c)
 
@@ -206,6 +212,11 @@ local notation "𝒞" => coind V.finiteRationalEmbedding (V.coefficientRep ρ)
 /-- The subgroup `K_S` of the integral elements supported away from the places of the type. -/
 def awayLevel : Subgroup (finiteAdelicUnitaryGroup E ι) :=
   integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι D.placesᶜ
+
+/-- `K_S` consists of the integral elements supported away from the places of the type. -/
+theorem mem_awayLevel_iff {k : finiteAdelicUnitaryGroup E ι} :
+    k ∈ D.awayLevel ↔ k ∈ integralAdelicUnitaryGroup E ι ∧ k ∈ supportedOn E ι D.placesᶜ :=
+  Subgroup.mem_inf
 
 /-- `K_S` lies in the maximal level. -/
 theorem awayLevel_le : D.awayLevel ≤ integralAdelicUnitaryGroup E ι :=
@@ -218,7 +229,7 @@ theorem apply_mem_forms (k : D.awayLevel)
     𝒞 k f ∈ D.forms :=
   D.forms_le_comap _ (fun _ hf' ↦ (V.algebraicModularForms ρ).apply_mem_toSubmodule _ hf')
     (fun _ hk ↦ (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right
-      hk.2 (Subgroup.mem_inf.1 k.property).2).map 𝒞) hf
+      hk.2 (D.mem_awayLevel_iff.1 k.property).2).map 𝒞) hf
 
 variable {J : Type*} {m : ℕ} (Q : GaloisRep.TaylorWilesPlaces E J m)
 
@@ -229,7 +240,7 @@ def residueHom : D.awayLevel →* ∀ j, GL ι (ResidueField ((Q.place j).adicCo
 /-- `residueHom` is reduction at the places of `Q` of the element of `K₀`. -/
 theorem residueHom_apply (k : D.awayLevel) :
     D.residueHom Q k = residuePi E ι Q.place (Subgroup.inclusion D.awayLevel_le k) :=
-  rfl
+  (rfl)
 
 /-- If no place of `Q` is a place of the type, reduction at `Q` is surjective on `K_S`. -/
 theorem residueHom_surjective (hQ : ∀ j, Q.place j ∉ D.places) :
@@ -251,6 +262,26 @@ def formsOfLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientR
 /-- The **forms of base level**: the forms of the type fixed by `K_S`. -/
 def formsOfBaseLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coefficientRep ρ)) :=
   D.forms ⊓ invariants ((𝒞).comp D.awayLevel.subtype)
+
+/-- A form lies in the forms of principal level when it is a form of the type fixed by the
+elements of `K_S` that reduce to `1` at the places of `Q`. -/
+theorem mem_formsOfLevel_iff {f : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} :
+    f ∈ D.formsOfLevel Q ↔ f ∈ D.forms ∧ ∀ k : D.awayLevel, D.residueHom Q k = 1 → 𝒞 k f = f := by
+  simp only [formsOfLevel, Submodule.mem_inf, mem_invariants, MonoidHom.comp_apply,
+    Subgroup.coe_subtype]
+  exact and_congr_right fun _ ↦ ⟨fun h k hk ↦ h ⟨k, k, hk, rfl⟩,
+    fun h ⟨_, k, hk, hkg⟩ ↦ hkg ▸ h k hk⟩
+
+/-- A form lies in the forms of base level when it is a form of the type fixed by `K_S`. -/
+theorem mem_formsOfBaseLevel_iff {f : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} :
+    f ∈ D.formsOfBaseLevel ↔ f ∈ D.forms ∧ ∀ k : D.awayLevel, 𝒞 k f = f := by
+  simp only [formsOfBaseLevel, Submodule.mem_inf, mem_invariants, MonoidHom.comp_apply,
+    Subgroup.coe_subtype]
+
+/-- The forms of base level are forms of principal level. -/
+theorem formsOfBaseLevel_le_formsOfLevel : D.formsOfBaseLevel ≤ D.formsOfLevel Q := fun _ hf ↦
+  (D.mem_formsOfLevel_iff Q).2 ⟨(D.mem_formsOfBaseLevel_iff.1 hf).1,
+    fun k _ ↦ (D.mem_formsOfBaseLevel_iff.1 hf).2 k⟩
 
 /-- The **action of `∏_j GL_n(k_{w j})`** on the forms of principal level at the places of `Q`:
 an element acts by right translation by any of its lifts to `K_S`. -/
@@ -320,33 +351,26 @@ theorem exists_higman_operator [Finite J] {Δ : Type*} [Group Δ] [Fintype Δ]
   obtain ⟨u, Ψ₀, hΨ₀, hcomm, hsum⟩ :=
     MonoidHom.exists_higman_operator_coind _ (V.coefficientRep ρ) _ h_dvd
   -- `Ψ₀` commutes with the kernel of reduction, an open subgroup, so it keeps smoothness
-  have hamf : (V.algebraicModularForms ρ).toSubmodule ≤
-      (V.algebraicModularForms ρ).toSubmodule.comap Ψ₀ := by
-    intro f hf
-    obtain ⟨U, hU⟩ := (V.mem_algebraicModularForms_iff ρ).1 hf
-    let L : OpenSubgroup (finiteAdelicUnitaryGroup E ι) :=
-      ⟨residueLevel E ι Q.place ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
-    refine (V.mem_algebraicModularForms_iff ρ).2 ⟨U ⊓ L, fun u hu g ↦ ?_⟩
-    obtain ⟨hu₀, hu₁⟩ := mem_residueLevel_iff.1 (OpenSubgroup.mem_inf.1 hu).2
-    have hfix : 𝒞 u f = f := Subtype.ext (funext fun x ↦ by
-      rw [coe_coind_apply]; exact hU u (OpenSubgroup.mem_inf.1 hu).1 x)
-    have h := LinearMap.congr_fun
-      (hcomm ⟨u, hu₀⟩ (MonoidHom.mem_ker.2 (Subgroup.mem_bot.1 hu₁))).eq f
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, hfix] at h
-    rw [← coe_coind_apply, h]
+  have hamf := V.algebraicModularForms_le_comap_of_commute ρ
+    ⟨residueLevel E ι Q.place ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
+    fun u hu ↦ by
+      obtain ⟨hu₀, hu₁⟩ := mem_residueLevel_iff.1 hu
+      exact hcomm ⟨u, hu₀⟩ (MonoidHom.mem_ker.2 (Subgroup.mem_bot.1 hu₁))
   -- and it commutes with the kernel of reduction, so it keeps the forms of principal level
   have hmaps (y) (hy : y ∈ D.formsOfLevel Q) : Ψ₀ y ∈ D.formsOfLevel Q := by
+    rw [mem_formsOfLevel_iff] at hy ⊢
     refine ⟨D.forms_le_comap Ψ₀ hamf (fun k hk ↦ hcomm ⟨k, hk.1⟩ (D.residuePi_eq_one hQ hk)) hy.1,
-      fun ⟨k, hk⟩ ↦ ?_⟩
-    obtain ⟨k, hk', rfl⟩ := hk
-    have := (hcomm _ hk').eq
-    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype]
-    exact (LinearMap.congr_fun this y).trans (congrArg Ψ₀ (hy.2 ⟨_, k, hk', rfl⟩))
+      fun k hk ↦ ?_⟩
+    have h := LinearMap.congr_fun (hcomm (Subgroup.inclusion D.awayLevel_le k)
+      (MonoidHom.mem_ker.2 ((D.residueHom_apply Q k).symm.trans hk))).eq y
+    rw [Subgroup.coe_inclusion, mul_apply_eq_comp, mul_apply_eq_comp, hy.2 k hk] at h
+    exact h
   let Ψ : Module.End R (D.formsOfLevel Q) := Ψ₀.restrict hmaps
   refine ⟨u, Ψ, fun y g ↦ hΨ₀ y g, ?_⟩
   -- lift each `ψ d` to `K_S` and compare with the identity of `Ψ₀`
   choose lift hlift using fun d ↦ D.residueHom_surjective Q hQ (ψ d)
-  have h := hsum (fun d ↦ Subgroup.inclusion D.awayLevel_le (lift d)) hlift
+  have h := hsum (fun d ↦ Subgroup.inclusion D.awayLevel_le (lift d))
+    fun d ↦ (D.residueHom_apply Q _).symm.trans (hlift d)
   refine LinearMap.ext fun y ↦ Subtype.ext ?_
   have hy := LinearMap.congr_fun h (y : coindV _ _)
   rw [LinearMap.sum_apply, natCast_apply_eq_smul] at hy
@@ -354,9 +378,8 @@ theorem exists_higman_operator [Finite J] {Δ : Type*} [Group Δ] [Fintype Δ]
     ← hy]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
   rw [show ψ d⁻¹ = D.residueHom Q (lift d)⁻¹ by rw [map_inv, map_inv, hlift], ← hlift d]
-  simp only [mul_apply_eq_comp, coe_residueRep_residueHom_apply, Ψ, LinearMap.restrict_apply]
-  -- the sides differ only in whether `(lift d)⁻¹` is inverted before or after the inclusion
-  rfl
+  simp only [mul_apply_eq_comp, coe_residueRep_residueHom_apply, Ψ, LinearMap.restrict_apply,
+    Subgroup.coe_inclusion, Subgroup.coe_inv]
 
 end BaseLevel
 
