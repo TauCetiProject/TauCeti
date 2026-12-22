@@ -25,9 +25,8 @@ public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.Topology.Instances.Matrix
 public import Mathlib.Analysis.Normed.Module.Connected
 public import Mathlib.Tactic
+public import TauCeti.Analysis.ODE.Complex.LinearEquation
 import Mathlib.Analysis.Matrix.Normed
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import TauCeti.Analysis.ODE.Complex.LinearSystem
 import TauCeti.Analysis.Calculus.Deriv.Matrix
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 
@@ -299,20 +298,19 @@ theorem deriv_vecMul_const {d : ℕ} (r : ℂ → Row d)
     (hr : ∀ i, DifferentiableAt ℂ (fun w ↦ r w i) z) (j : Fin d) :
     deriv (fun w ↦ (r w ᵥ* P) j) z =
       ((fun i ↦ deriv (fun w ↦ r w i) z) ᵥ* P) j := by
-  simp only [Matrix.vecMul, dotProduct]
-  rw [deriv_fun_sum]
-  · simp only [deriv_mul_const_field]
-  · intro i _
-    exact (hr i).mul_const _
+  have h := (hasDerivAt_pi.2 fun i ↦ (hr i).hasDerivAt).dotProduct
+    (hasDerivAt_const z fun i ↦ P i j)
+  rw [dotProduct_zero, add_zero] at h
+  exact h.deriv
 
 /-- Smooth complex germs remain smooth nearby by local analyticity. -/
 private theorem contDiffAt_eventually_contDiffAt {f : ℂ → ℂ} {z : ℂ}
     (h : ContDiffAt ℂ ∞ f z) : ∀ᶠ w in 𝓝 z, ContDiffAt ℂ ∞ f w := by
-  have h1 : ContDiffAt ℂ 1 f z := h.of_le (by simp)
-  rcases h1.contDiffOn' le_rfl (by simp) with ⟨U, hU, hz, hDiff⟩
   have ha : AnalyticAt ℂ f z :=
-    (hDiff.differentiableOn (by simp)).analyticAt (by simpa using hU.mem_nhds hz)
-  exact ha.eventually_analyticAt.mono fun w hw ↦ hw.contDiffAt
+    Complex.analyticAt_iff_eventually_differentiableAt.mpr
+      (((h.of_le (by simp) : ContDiffAt ℂ 1 f z).eventually (by simp)).mono
+        fun _ hw ↦ hw.differentiableAt one_ne_zero)
+  exact ha.eventually_analyticAt.mono fun _ hw ↦ hw.contDiffAt
 
 /-- The cyclic-row recursion is equivariant using only the germs at the evaluation point. -/
 theorem rowIter_const_coordinate_change {d : ℕ}
@@ -503,19 +501,41 @@ theorem scalarEquationCoeff_const_coordinate_change {d : ℕ}
     Matrix.mul_inv_rev, Matrix.inv_eq_left_inv hPQ]
   rw [Matrix.vecMul_vecMul, ← Matrix.mul_assoc Q P, hQP, Matrix.one_mul]
 
-/-- Companion matrix with superdiagonal ones and last row `-a`.  Writing the positive
-dimension as `d + 1` makes the last-row decomposition canonical. -/
-def companionMatrix {d : ℕ} (a : Row (d + 1)) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
-  Fin.lastCases (-a) (fun i ↦ basisRow (d + 1) (i + 1))
+/-- The scalar-equation coefficients are smooth at every point where the data are smooth and the
+cyclic matrix is nonsingular. -/
+theorem scalarEquationCoeff_contDiffAt {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
+    (ℓ : ℂ → Row d) (z : ℂ) (hB : ∀ i j, ContDiffAt ℂ ∞ (fun w ↦ B w i j) z)
+    (hℓ : ∀ i, ContDiffAt ℂ ∞ (fun w ↦ ℓ w i) z) (hdet : (cyclicMatrix B ℓ z).det ≠ 0)
+    (j : Fin d) : ContDiffAt ℂ ∞ (fun w ↦ scalarEquationCoeff B ℓ w j) z := by
+  simp only [scalarEquationCoeff, Pi.neg_apply, Matrix.vecMul, dotProduct]
+  exact (ContDiffAt.sum fun k _ ↦ (rowIter_contDiffAt B ℓ z hB hℓ d k).mul
+    (ContDiffAt.matrix_inv_apply (M := cyclicMatrix B ℓ)
+      (fun p q ↦ rowIter_contDiffAt B ℓ z hB hℓ p q) hdet k j)).neg
 
-/-- The trace of the companion matrix is its unique nonzero diagonal coefficient. -/
-theorem trace_companionMatrix {d : ℕ} (a : Row (d + 1)) :
-    Matrix.trace (companionMatrix a) = -a (Fin.last d) := by
-  classical
-  simp only [Matrix.trace, Matrix.diag_apply]
-  rw [Fin.sum_univ_castSucc]
-  simp only [companionMatrix, Fin.lastCases_last, Fin.lastCases_castSucc, basisRow]
-  simp
+/-- The monic scalar equation `y⁽ᵈ⁺¹⁾ + ∑ j, aⱼ y⁽ʲ⁾ = 0` with coefficients
+`a = scalarEquationCoeff B ℓ`, bundled as a `LinearEquation` on an open domain where the data are
+smooth and the cyclic matrix is nonsingular. -/
+def scalarEquation {d : ℕ} (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ)
+    (ℓ : ℂ → Row (d + 1)) {V : Set ℂ} (hV : IsOpen V)
+    (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) : LinearEquation ⟨V, hV⟩ (d + 1) where
+  order_pos := d.succ_pos
+  coeff j := HolomorphicFunctions.of _ (fun z ↦ scalarEquationCoeff B ℓ z j) fun z hz ↦
+    ((scalarEquationCoeff_contDiffAt B ℓ z
+      (fun p q ↦ (hB p q z hz).contDiffAt (hV.mem_nhds hz))
+      (fun p ↦ (hℓ p z hz).contDiffAt (hV.mem_nhds hz)) (hdet z hz) j).differentiableAt
+      (by simp)).differentiableWithinAt
+
+/-- On its domain, the coefficients of `scalarEquation` are `scalarEquationCoeff`. -/
+theorem scalarEquation_extend_coeff {d : ℕ} (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ)
+    (ℓ : ℂ → Row (d + 1)) {V : Set ℂ} (hV : IsOpen V)
+    (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) {z : ℂ} (hz : z ∈ V) (j : Fin (d + 1)) :
+    HolomorphicFunctions.extend ((scalarEquation B ℓ hV hB hℓ hdet).coeff j) z =
+      scalarEquationCoeff B ℓ z j :=
+  (HolomorphicFunctions.extend_apply _ ⟨z, hz⟩).trans (HolomorphicFunctions.of_apply _ _ _)
 
 /-- The matrix whose rows are the successors `R₁, ..., R_d`. -/
 def successorMatrix {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
@@ -535,90 +555,103 @@ theorem cyclicMatrixDeriv_add_mul {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) 
   simp [cyclicMatrixDeriv, cyclicMatrix, successorMatrix, rowIter, nextRow,
     Matrix.vecMul, dotProduct, Matrix.mul_apply]
 
-/-- Multiplication by the companion matrix produces precisely the successor rows wherever
-the cyclic matrix is nonsingular. -/
-theorem companionMatrix_mul_cyclicMatrix {d : ℕ}
-    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) (z : ℂ)
-    (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
-    companionMatrix (scalarEquationCoeff B ℓ z) * cyclicMatrix B ℓ z =
+/-- Multiplication by the companion matrix of `scalarEquation` produces precisely the successor
+rows. -/
+theorem companion_scalarEquation_mul_cyclicMatrix {d : ℕ}
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) {V : Set ℂ}
+    (hV : IsOpen V) (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) {z : ℂ} (hz : z ∈ V) :
+    (scalarEquation B ℓ hV hB hℓ hdet).companion z * cyclicMatrix B ℓ z =
       successorMatrix B ℓ z := by
   classical
-  let C := cyclicMatrix B ℓ z
-  have hunit : IsUnit C.det := isUnit_iff_ne_zero.mpr hdet
+  have hunit : IsUnit (cyclicMatrix B ℓ z).det := isUnit_iff_ne_zero.mpr (hdet z hz)
   ext i j
-  induction i using Fin.lastCases with
-  | last =>
-      simp only [companionMatrix, successorMatrix, Matrix.mul_apply, Fin.lastCases_last]
-      change (-scalarEquationCoeff B ℓ z ᵥ* C) j = rowIter B ℓ (d + 1) z j
-      rw [scalarEquationCoeff, neg_neg, Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul C hunit]
-      simp [Matrix.vecMul, dotProduct, Matrix.one_apply]
-  | cast i =>
-      simp only [companionMatrix, successorMatrix, Matrix.mul_apply, Fin.lastCases_castSucc]
-      change (basisRow (d + 1) (i + 1) ᵥ* C) j = rowIter B ℓ (i + 1) z j
-      have hrow : basisRow (d + 1) (i + 1) = Pi.single i.succ 1 := by
-        funext k
-        simp [basisRow, Pi.single_apply, Fin.ext_iff]
-      rw [hrow, Matrix.single_one_vecMul]
-      rfl
+  by_cases hi : i.val + 1 < d + 1
+  · simp only [Matrix.mul_apply, LinearEquation.companion_apply, hi, ↓reduceIte, ite_mul,
+      one_mul, zero_mul]
+    rw [Finset.sum_eq_single ⟨i.val + 1, hi⟩
+      (fun k _ hk ↦ by simp [show k.val ≠ i.val + 1 from fun h ↦ hk (Fin.ext h)]) (by simp)]
+    simp [successorMatrix, cyclicMatrix]
+  · have hil : i = Fin.last d := Fin.ext (by simp only [Fin.val_last]; omega)
+    subst hil
+    simp only [Matrix.mul_apply, LinearEquation.companion_apply, hi, ↓reduceIte,
+      scalarEquation_extend_coeff B ℓ hV hB hℓ hdet hz]
+    change (-scalarEquationCoeff B ℓ z ᵥ* cyclicMatrix B ℓ z) j = rowIter B ℓ (d + 1) z j
+    rw [scalarEquationCoeff, neg_neg, Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul _ hunit,
+      Matrix.vecMul_one]
 
-/-- Exact companion gauge identity `C′ + C B = A_companion C`. -/
+/-- The companion gauge identity `C′ + C B = A C`, with `A` the companion matrix of
+`scalarEquation`. -/
 theorem cyclicMatrix_gauge_identity {d : ℕ}
-    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) (z : ℂ)
-    (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) {V : Set ℂ}
+    (hV : IsOpen V) (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) {z : ℂ} (hz : z ∈ V) :
     cyclicMatrixDeriv B ℓ z + cyclicMatrix B ℓ z * B z =
-      companionMatrix (scalarEquationCoeff B ℓ z) * cyclicMatrix B ℓ z := by
-  rw [cyclicMatrixDeriv_add_mul, companionMatrix_mul_cyclicMatrix B ℓ z hdet]
+      (scalarEquation B ℓ hV hB hℓ hdet).companion z * cyclicMatrix B ℓ z := by
+  rw [cyclicMatrixDeriv_add_mul,
+    companion_scalarEquation_mul_cyclicMatrix B ℓ hV hB hℓ hdet hz]
+
+/-- The trace of the companion matrix of `scalarEquation` is its unique nonzero diagonal
+coefficient. -/
+theorem trace_companion_scalarEquation {d : ℕ}
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) {V : Set ℂ}
+    (hV : IsOpen V) (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) {z : ℂ} (hz : z ∈ V) :
+    Matrix.trace ((scalarEquation B ℓ hV hB hℓ hdet).companion z) =
+      -scalarEquationCoeff B ℓ z (Fin.last d) := by
+  simp only [Matrix.trace, Matrix.diag_apply, LinearEquation.companion_apply]
+  rw [Fin.sum_univ_castSucc]
+  simp [scalarEquation_extend_coeff B ℓ hV hB hℓ hdet hz]
 
 /-- Trace form of the companion gauge identity.  This is the algebraic core of Abel's
 identity; the only remaining analytic input is Jacobi's formula for the derivative of a
 determinant. -/
 theorem cyclicMatrix_logarithmicTrace_identity {d : ℕ}
-    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) (z : ℂ)
-    (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) {V : Set ℂ}
+    (hV : IsOpen V) (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) {z : ℂ} (hz : z ∈ V) :
     Matrix.trace (cyclicMatrixDeriv B ℓ z * (cyclicMatrix B ℓ z)⁻¹) +
         Matrix.trace (B z) =
       -(scalarEquationCoeff B ℓ z) (Fin.last d) := by
-  let C := cyclicMatrix B ℓ z
-  let C' := cyclicMatrixDeriv B ℓ z
-  let A := companionMatrix (scalarEquationCoeff B ℓ z)
-  have hunit : IsUnit C.det := isUnit_iff_ne_zero.mpr hdet
-  have hgauge : C' + C * B z = A * C := by
-    exact cyclicMatrix_gauge_identity B ℓ z hdet
-  have hright : C' * C⁻¹ + C * B z * C⁻¹ = A := by
-    calc
-      C' * C⁻¹ + C * B z * C⁻¹ = (C' + C * B z) * C⁻¹ := by
-        rw [Matrix.add_mul]
-      _ = A * C * C⁻¹ := by rw [hgauge]
-      _ = A := Matrix.mul_nonsing_inv_cancel_right (A := C) A hunit
+  have hunit : IsUnit (cyclicMatrix B ℓ z).det := isUnit_iff_ne_zero.mpr (hdet z hz)
+  have hright : cyclicMatrixDeriv B ℓ z * (cyclicMatrix B ℓ z)⁻¹ +
+      cyclicMatrix B ℓ z * B z * (cyclicMatrix B ℓ z)⁻¹ =
+        (scalarEquation B ℓ hV hB hℓ hdet).companion z := by
+    rw [← Matrix.add_mul, cyclicMatrix_gauge_identity B ℓ hV hB hℓ hdet hz,
+      Matrix.mul_nonsing_inv_cancel_right _ _ hunit]
   have htrace := congrArg Matrix.trace hright
-  rw [Matrix.trace_add, Matrix.trace_mul_cycle, Matrix.nonsing_inv_mul C hunit,
-    Matrix.one_mul, trace_companionMatrix] at htrace
+  rw [Matrix.trace_add, Matrix.trace_mul_cycle, Matrix.nonsing_inv_mul _ hunit,
+    Matrix.one_mul, trace_companion_scalarEquation B ℓ hV hB hℓ hdet hz] at htrace
   exact htrace
 
 /-- Exact Abel identity for the cyclic gauge. -/
 theorem cyclicMatrix_abel_identity {d : ℕ}
-    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) (z : ℂ)
-    (hB : ∀ i j, ContDiffAt ℂ ∞ (fun w ↦ B w i j) z)
-    (hℓ : ∀ i, ContDiffAt ℂ ∞ (fun w ↦ ℓ w i) z)
-    (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) {V : Set ℂ}
+    (hV : IsOpen V) (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) {z : ℂ} (hz : z ∈ V) :
     Matrix.trace (B z) =
       -deriv (fun w ↦ (cyclicMatrix B ℓ w).det) z / (cyclicMatrix B ℓ z).det -
         (scalarEquationCoeff B ℓ z) (Fin.last d) := by
-  have hdiff : ∀ i j, DifferentiableAt ℂ (fun w ↦ cyclicMatrix B ℓ w i j) z := by
-    intro i j
-    exact (rowIter_contDiffAt B ℓ z hB hℓ i j).differentiableAt (by simp)
+  have hdiff : ∀ i j, DifferentiableAt ℂ (fun w ↦ cyclicMatrix B ℓ w i j) z := fun i j ↦
+    (rowIter_contDiffAt B ℓ z (fun p q ↦ (hB p q z hz).contDiffAt (hV.mem_nhds hz))
+      (fun p ↦ (hℓ p z hz).contDiffAt (hV.mem_nhds hz)) i j).differentiableAt (by simp)
   have hj : deriv (fun w ↦ (cyclicMatrix B ℓ w).det) z / (cyclicMatrix B ℓ z).det =
       Matrix.trace (cyclicMatrixDeriv B ℓ z * (cyclicMatrix B ℓ z)⁻¹) := by
     rw [(Matrix.hasDerivAt_det_of_entries (fun i j ↦ (hdiff i j).hasDerivAt)
-      (isUnit_iff_ne_zero.mpr hdet)).deriv, Matrix.trace_mul_comm]
-    field_simp
+      (isUnit_iff_ne_zero.mpr (hdet z hz))).deriv, Matrix.trace_mul_comm]
+    field_simp [hdet z hz]
     rfl
-  have ht := cyclicMatrix_logarithmicTrace_identity B ℓ z hdet
+  have ht := cyclicMatrix_logarithmicTrace_identity B ℓ hV hB hℓ hdet hz
   linear_combination ht + hj
 
 /-- The scalar function obtained by applying the chosen covector to a vector solution. -/
 def scalarize {d : ℕ} (ℓ : ℂ → Row d) (X : ℂ → Fin d → ℂ) (z : ℂ) : ℂ :=
-  ∑ i, ℓ z i * X z i
+  ℓ z ⬝ᵥ X z
 
 /-- Scalarization itself is unchanged by a constant invertible coordinate transport. -/
 theorem scalarize_const_coordinate_change {d : ℕ} (ℓ : ℂ → Row d)
@@ -626,27 +659,17 @@ theorem scalarize_const_coordinate_change {d : ℕ} (ℓ : ℂ → Row d)
     (z : ℂ) :
     scalarize (fun w ↦ ℓ w ᵥ* Q) (fun w ↦ (P.mulVec (X w))) z = scalarize ℓ X z := by
   change (ℓ z ᵥ* Q) ⬝ᵥ (P *ᵥ X z) = ℓ z ⬝ᵥ X z
-  rw [Matrix.dotProduct_mulVec]
-  change (ℓ z ᵥ* Q ᵥ* P) ⬝ᵥ X z = ℓ z ⬝ᵥ X z
-  rw [Matrix.vecMul_vecMul, hQP]
-  rw [Matrix.vecMul_one]
+  rw [Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, hQP, Matrix.vecMul_one]
 
 /-- Differentiating a scalarized system solution advances the cyclic row recursion once. -/
-theorem deriv_scalarize {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
+theorem hasDerivAt_scalarize {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
     (r : ℂ → Row d) (X : ℂ → Fin d → ℂ) (z : ℂ)
     (hr : ∀ i, DifferentiableAt ℂ (fun w ↦ r w i) z)
-    (hXdiff : ∀ i, DifferentiableAt ℂ (fun w ↦ X w i) z)
-    (hX : ∀ i, deriv (fun w ↦ X w i) z = ∑ k, B z i k * X z k) :
-    deriv (scalarize r X) z = scalarize (nextRow B r) X z := by
-  rw [show scalarize r X = fun w ↦ ∑ i, r w i * X w i by rfl]
-  rw [deriv_fun_sum]
-  · simp_rw [deriv_fun_mul (hr _) (hXdiff _), hX]
-    simp only [scalarize, nextRow, Matrix.vecMul, dotProduct, sum_add_distrib, add_mul, sum_mul,
-      mul_sum]
-    rw [sum_comm]
-    ring_nf
-  · intro i _
-    exact (hr i).mul (hXdiff i)
+    (hX : HasDerivAt X (B z *ᵥ X z) z) :
+    HasDerivAt (scalarize r X) (scalarize (nextRow B r) X z) z := by
+  have h := (hasDerivAt_pi.2 fun i ↦ (hr i).hasDerivAt).dotProduct hX
+  rw [Matrix.dotProduct_mulVec, ← add_dotProduct] at h
+  exact h
 
 /-- The iterated derivatives of a scalarized solution are the scalarizations by the cyclic rows;
 the system equation is needed only on an open neighborhood of the evaluation point. -/
@@ -654,8 +677,7 @@ theorem iteratedDeriv_scalarize_on {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d)
     (ℓ : ℂ → Row d) (X : ℂ → Fin d → ℂ) (V : Set ℂ) (hV : IsOpen V)
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
     (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
-    (hXdiff : ∀ z ∈ V, ∀ i, DifferentiableAt ℂ (fun w ↦ X w i) z)
-    (hX : ∀ z ∈ V, ∀ i, deriv (fun w ↦ X w i) z = (B z).mulVec (X z) i)
+    (hX : ∀ z ∈ V, HasDerivAt X (B z *ᵥ X z) z)
     (n : ℕ) (z : ℂ) (hz : z ∈ V) :
     iteratedDeriv n (scalarize ℓ X) z = scalarize (rowIter B ℓ n) X z := by
   induction n generalizing z with
@@ -667,10 +689,9 @@ theorem iteratedDeriv_scalarize_on {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d)
         filter_upwards [hV.mem_nhds hz] with w hw
         exact ih w hw
       rw [heq.deriv_eq]
-      exact deriv_scalarize B (rowIter B ℓ n) X z
+      exact (hasDerivAt_scalarize B (rowIter B ℓ n) X z
         (fun i ↦ (((rowIter_contDiffOn B ℓ V hV hB hℓ n i) z hz).contDiffAt
-          (hV.mem_nhds hz)).differentiableAt (by simp))
-        (hXdiff z hz) (hX z hz)
+          (hV.mem_nhds hz)).differentiableAt (by simp)) (hX z hz)).deriv
 
 /-- Every local system solution scalarizes to the monic scalar equation on the nonsingular open
 set. -/
@@ -679,67 +700,47 @@ theorem scalarize_satisfies_equation_on {d : ℕ}
     (ℓ : ℂ → Row (d + 1)) (X : ℂ → Fin (d + 1) → ℂ) (V : Set ℂ) (hV : IsOpen V)
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
     (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
-    (hXdiff : ∀ z ∈ V, ∀ i, DifferentiableAt ℂ (fun w ↦ X w i) z)
-    (hX : ∀ z ∈ V, ∀ i, deriv (fun w ↦ X w i) z = (B z).mulVec (X z) i)
+    (hX : ∀ z ∈ V, HasDerivAt X (B z *ᵥ X z) z)
     (z : ℂ) (hz : z ∈ V) (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
     iteratedDeriv (d + 1) (scalarize ℓ X) z +
       ∑ j, scalarEquationCoeff B ℓ z j * iteratedDeriv j (scalarize ℓ X) z = 0 := by
-  let C := cyclicMatrix B ℓ z
-  have hunit : IsUnit C.det := isUnit_iff_ne_zero.mpr hdet
-  simp_rw [iteratedDeriv_scalarize_on B ℓ X V hV hB hℓ hXdiff hX _ z hz]
-  change (∑ i, rowIter B ℓ (d + 1) z i * X z i) +
-      ∑ j, scalarEquationCoeff B ℓ z j * (∑ i, C j i * X z i) = 0
-  simp_rw [mul_sum]
-  rw [sum_comm]
-  simp_rw [← mul_assoc, ← sum_mul]
-  change (∑ i, rowIter B ℓ (d + 1) z i * X z i) +
-      ∑ i, (scalarEquationCoeff B ℓ z ᵥ* C) i * X z i = 0
-  rw [scalarEquationCoeff]
-  change (∑ i, rowIter B ℓ (d + 1) z i * X z i) +
-      ∑ i, (-(rowIter B ℓ (d + 1) z ᵥ* C⁻¹) ᵥ* C) i * X z i = 0
-  have hneg : -(rowIter B ℓ (d + 1) z ᵥ* C⁻¹) =
-      (-rowIter B ℓ (d + 1) z ᵥ* C⁻¹) := by
-    funext i
-    simp [Matrix.vecMul, dotProduct]
-  rw [hneg, Matrix.vecMul_vecMul, Matrix.nonsing_inv_mul C hunit]
-  simp [Matrix.vecMul, dotProduct, Matrix.one_apply]
+  have hunit : IsUnit (cyclicMatrix B ℓ z).det := isUnit_iff_ne_zero.mpr hdet
+  simp_rw [iteratedDeriv_scalarize_on B ℓ X V hV hB hℓ hX _ z hz]
+  change rowIter B ℓ (d + 1) z ⬝ᵥ X z +
+    scalarEquationCoeff B ℓ z ⬝ᵥ (cyclicMatrix B ℓ z *ᵥ X z) = 0
+  rw [Matrix.dotProduct_mulVec, scalarEquationCoeff, Matrix.neg_vecMul, Matrix.vecMul_vecMul,
+    Matrix.nonsing_inv_mul _ hunit, Matrix.vecMul_one, neg_dotProduct, add_neg_cancel]
+
+/-- Every local system solution scalarizes to a solution of `scalarEquation`. -/
+theorem scalarize_isSolution {d : ℕ}
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) {V : Set ℂ}
+    (hV : IsOpen V) (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) {X : ℂ → Fin (d + 1) → ℂ}
+    (hX : ∀ z ∈ V, HasDerivAt X (B z *ᵥ X z) z) :
+    (scalarEquation B ℓ hV hB hℓ hdet).IsSolution (scalarize ℓ X) := by
+  refine (LinearEquation.isSolution_iff _ _).mpr
+    ⟨DifferentiableOn.analyticOnNhd (fun z hz ↦ ?_) hV, fun z hz ↦ ?_⟩
+  · exact (hasDerivAt_scalarize B ℓ X z
+      (fun i ↦ ((hℓ i z hz).contDiffAt (hV.mem_nhds hz)).differentiableAt (by simp))
+      (hX z hz)).differentiableAt.differentiableWithinAt
+  · simpa only [scalarEquation_extend_coeff B ℓ hV hB hℓ hdet hz] using
+      scalarize_satisfies_equation_on B ℓ X V hV hB hℓ hX z hz (hdet z hz)
 
 /-- The jet column `(y, y', ..., y⁽ᵈ⁻¹⁾)`. -/
 def scalarJet (d : ℕ) (y : ℂ → ℂ) (z : ℂ) : Fin d → ℂ :=
   fun j ↦ iteratedDeriv j y z
 
-/-- A scalar solution jet satisfies the first-order companion system. -/
-theorem scalarJet_deriv_eq_companion_mulVec {d : ℕ} (a : ℂ → Row (d + 1))
-    (y : ℂ → ℂ) (z : ℂ)
-    (hy : iteratedDeriv (d + 1) y z + ∑ j, a z j * iteratedDeriv j y z = 0)
-    (i : Fin (d + 1)) :
-    deriv (fun w ↦ scalarJet (d + 1) y w i) z =
-      (companionMatrix (a z)).mulVec (scalarJet (d + 1) y z) i := by
-  classical
-  induction i using Fin.lastCases with
-  | last =>
-      simp only [scalarJet, companionMatrix, Fin.lastCases_last, Matrix.mulVec, dotProduct]
-      change deriv (iteratedDeriv d y) z = ∑ i, (-a z) i * iteratedDeriv i y z
-      rw [← congrFun (iteratedDeriv_succ (n := d) (f := y)) z]
-      have hsolve := eq_neg_of_add_eq_zero_left hy
-      simpa only [Pi.neg_apply, neg_mul, sum_neg_distrib] using hsolve
-  | cast i =>
-      simp only [scalarJet, companionMatrix, Fin.lastCases_castSucc, Matrix.mulVec, dotProduct]
-      change deriv (iteratedDeriv i y) z =
-        ∑ j, basisRow (d + 1) (i + 1) j * iteratedDeriv j y z
-      rw [← congrFun (iteratedDeriv_succ (n := i) (f := y)) z]
-      simp only [basisRow]
-      rw [Finset.sum_eq_single ⟨i + 1, by omega⟩]
-      · simp
-      · intro j _ hji
-        have hval : j.val ≠ i.val + 1 := fun h ↦ hji (Fin.ext h)
-        simp [hval]
-      · simp
-
 /-- Reconstruction of a vector from a scalar jet wherever the cyclic matrix is invertible. -/
 def reconstruct {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (ℓ : ℂ → Row d)
     (y : ℂ → ℂ) (z : ℂ) : Fin d → ℂ :=
   (cyclicMatrix B ℓ z)⁻¹.mulVec (scalarJet d y z)
+
+/-- Reconstruction only depends on the germ of the scalar function. -/
+theorem reconstruct_congr {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (ℓ : ℂ → Row d)
+    {y u : ℂ → ℂ} {z : ℂ} (h : y =ᶠ[𝓝 z] u) : reconstruct B ℓ y z = reconstruct B ℓ u z := by
+  unfold reconstruct scalarJet
+  simp_rw [h.iteratedDeriv_eq]
 
 /-- Reconstruction has precisely the prescribed scalar jet. -/
 theorem cyclicMatrix_mulVec_reconstruct {d : ℕ}
@@ -766,91 +767,50 @@ theorem reconstruct_differentiableAt {d : ℕ}
     (hy : ∀ j : Fin d, DifferentiableAt ℂ (iteratedDeriv j y) z)
     (hdet : (cyclicMatrix B ℓ z).det ≠ 0) (i : Fin d) :
     DifferentiableAt ℂ (fun w ↦ reconstruct B ℓ y w i) z := by
-  have hC : ∀ j k, ContDiffAt ℂ ∞ (fun w ↦ cyclicMatrix B ℓ w j k) z :=
-    fun j k ↦ rowIter_contDiffAt B ℓ z hB hℓ j k
-  have hdetDiff : DifferentiableAt ℂ (fun w ↦ (cyclicMatrix B ℓ w).det) z :=
-    (ContDiffAt.matrix_det hC).differentiableAt (by simp)
-  have hCinv : ∀ j k, DifferentiableAt ℂ
-      (fun w ↦ (cyclicMatrix B ℓ w)⁻¹ j k) z := by
-    intro j k
-    rw [show (fun w ↦ (cyclicMatrix B ℓ w)⁻¹ j k) = fun w ↦
-        (cyclicMatrix B ℓ w).det⁻¹ * (cyclicMatrix B ℓ w).adjugate j k by
-      funext w
-      simp [Matrix.inv_def, Ring.inverse_eq_inv]]
-    exact (hdetDiff.inv hdet).mul
-      ((ContDiffAt.matrix_adjugate hC j k).differentiableAt (by simp))
   change DifferentiableAt ℂ (fun w ↦
     ∑ j, (cyclicMatrix B ℓ w)⁻¹ i j * iteratedDeriv j y w) z
-  exact DifferentiableAt.fun_sum fun j _ ↦ (hCinv i j).mul (hy j)
+  exact DifferentiableAt.fun_sum fun j _ ↦
+    ((ContDiffAt.matrix_inv_apply (M := cyclicMatrix B ℓ)
+      (fun p q ↦ rowIter_contDiffAt B ℓ z hB hℓ p q) hdet i j).differentiableAt
+        (by simp)).mul (hy j)
 
-/-- Conversely, a regular scalar solution reconstructs to a solution of the original
-first-order system wherever the cyclic matrix is nonsingular. -/
-theorem reconstruct_satisfies_system {d : ℕ}
-    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ)
-    (ℓ : ℂ → Row (d + 1)) (y : ℂ → ℂ) (V : Set ℂ) (hV : IsOpen V)
-    (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
+/-- Conversely, a solution of `scalarEquation` reconstructs to a solution of the original
+first-order system on the open domain. -/
+theorem reconstruct_hasDerivAt {d : ℕ}
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) {V : Set ℂ}
+    (hV : IsOpen V) (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
     (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
-    (hyDiff : ∀ z ∈ V, ∀ j : Fin (d + 1), DifferentiableAt ℂ (iteratedDeriv j y) z)
-    (hyEq : ∀ z ∈ V, iteratedDeriv (d + 1) y z +
-      ∑ j, scalarEquationCoeff B ℓ z j * iteratedDeriv j y z = 0)
-    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0)
-    (z : ℂ) (hz : z ∈ V) (i : Fin (d + 1)) :
-    deriv (fun w ↦ reconstruct B ℓ y w i) z =
-      (B z).mulVec (reconstruct B ℓ y z) i := by
-  let C : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ := cyclicMatrix B ℓ
-  let X : ℂ → Fin (d + 1) → ℂ := reconstruct B ℓ y
-  let Y : ℂ → Fin (d + 1) → ℂ := scalarJet (d + 1) y
-  let C' : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :=
-    fun p q ↦ deriv (fun w ↦ C w p q) z
-  let X' : Fin (d + 1) → ℂ := fun j ↦ deriv (fun w ↦ X w j) z
-  let A := companionMatrix (scalarEquationCoeff B ℓ z)
+    (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) {y : ℂ → ℂ}
+    (hy : (scalarEquation B ℓ hV hB hℓ hdet).IsSolution y) {z : ℂ} (hz : z ∈ V) :
+    HasDerivAt (reconstruct B ℓ y) (B z *ᵥ reconstruct B ℓ y z) z := by
   have hBz : ∀ p q, ContDiffAt ℂ ∞ (fun w ↦ B w p q) z :=
     fun p q ↦ (hB p q z hz).contDiffAt (hV.mem_nhds hz)
   have hℓz : ∀ p, ContDiffAt ℂ ∞ (fun w ↦ ℓ w p) z :=
     fun p ↦ (hℓ p z hz).contDiffAt (hV.mem_nhds hz)
-  have hCdiff : ∀ p q, DifferentiableAt ℂ (fun w ↦ C w p q) z := fun p q ↦
-    (rowIter_contDiffAt B ℓ z hBz hℓz p q).differentiableAt (by simp)
-  have hXdiff : ∀ j, DifferentiableAt ℂ (fun w ↦ X w j) z := fun j ↦
-    reconstruct_differentiableAt B ℓ y z hBz hℓz (hyDiff z hz) (hdet z hz) j
-  have hCX : ∀ w ∈ V, (C w).mulVec (X w) = Y w := fun w hw ↦
-    cyclicMatrix_mulVec_reconstruct B ℓ y w (hdet w hw)
-  have hproduct (p : Fin (d + 1)) :
-      deriv (fun w ↦ (C w).mulVec (X w) p) z =
-        C'.mulVec (X z) p + (C z).mulVec X' p := by
-    have h := hasDerivAt_mulVec_of_entries (fun p q ↦ (hCdiff p q).hasDerivAt)
-      (hasDerivAt_pi.2 fun j ↦ (hXdiff j).hasDerivAt)
-    exact (hasDerivAt_pi.1 h p).deriv
-  have hjet (p : Fin (d + 1)) :
-      deriv (fun w ↦ Y w p) z = A.mulVec (Y z) p := by
-    exact scalarJet_deriv_eq_companion_mulVec
-      (fun w ↦ scalarEquationCoeff B ℓ w) y z (hyEq z hz) p
-  have hgauge : C' + C z * B z = A * C z := by
-    change cyclicMatrixDeriv B ℓ z + cyclicMatrix B ℓ z * B z =
-      companionMatrix (scalarEquationCoeff B ℓ z) * cyclicMatrix B ℓ z
-    exact cyclicMatrix_gauge_identity B ℓ z (hdet z hz)
-  have hgaugeVec : C'.mulVec (X z) + (C z).mulVec ((B z).mulVec (X z)) =
-      A.mulVec ((C z).mulVec (X z)) := by
-    have h := congrArg (fun M ↦ M.mulVec (X z)) hgauge
-    simpa only [add_mulVec, Matrix.mulVec_mulVec] using h
-  have hcancel : (C z).mulVec X' = (C z).mulVec ((B z).mulVec (X z)) := by
-    funext p
-    have hp := hproduct p
-    have hfun : (fun w ↦ (C w).mulVec (X w) p) =ᶠ[𝓝 z] fun w ↦ Y w p := by
-      filter_upwards [hV.mem_nhds hz] with w hw
-      exact congrFun (hCX w hw) p
-    rw [hfun.deriv_eq, hjet p] at hp
-    have hcomp : A.mulVec (Y z) p =
-        C'.mulVec (X z) p + (C z).mulVec ((B z).mulVec (X z)) p := by
-      rw [← hCX z hz]
-      exact congrFun hgaugeVec.symm p
-    rw [hcomp] at hp
-    exact add_left_cancel hp.symm
-  have hunit : IsUnit (C z).det := isUnit_iff_ne_zero.mpr (hdet z hz)
-  have hinv := congrArg (fun v ↦ (C z)⁻¹.mulVec v) hcancel
-  simp only [Matrix.mulVec_mulVec] at hinv
-  rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul (C z) hunit, one_mul] at hinv
-  simp only [one_mulVec] at hinv
-  simpa [X, X'] using congrFun hinv i
+  have hunit : IsUnit (cyclicMatrix B ℓ z).det := isUnit_iff_ne_zero.mpr (hdet z hz)
+  -- The jet of `y` solves the companion system.
+  have hY : HasDerivAt (scalarJet (d + 1) y)
+      ((scalarEquation B ℓ hV hB hℓ hdet).companion z *ᵥ scalarJet (d + 1) y z) z :=
+    hy.isCompanionSolution.hasDerivAt z hz
+  have hC : ∀ p q, HasDerivAt (fun w ↦ cyclicMatrix B ℓ w p q)
+      (cyclicMatrixDeriv B ℓ z p q) z := fun p q ↦
+    ((rowIter_contDiffAt B ℓ z hBz hℓz p q).differentiableAt (by simp)).hasDerivAt
+  have hX : HasDerivAt (reconstruct B ℓ y)
+      (fun j ↦ deriv (fun w ↦ reconstruct B ℓ y w j) z) z :=
+    hasDerivAt_pi.2 fun j ↦ (reconstruct_differentiableAt B ℓ y z hBz hℓz
+      (fun k ↦ (hasDerivAt_pi.1 hY k).differentiableAt) (hdet z hz) j).hasDerivAt
+  -- Differentiate `C X = Y` and compare with the gauge identity.
+  have hCX : scalarJet (d + 1) y =ᶠ[𝓝 z] fun w ↦ cyclicMatrix B ℓ w *ᵥ reconstruct B ℓ y w := by
+    filter_upwards [hV.mem_nhds hz] with w hw
+    exact (cyclicMatrix_mulVec_reconstruct B ℓ y w (hdet w hw)).symm
+  have huniq := ((Matrix.hasDerivAt_mulVec_of_entries hC hX).congr_of_eventuallyEq hCX).unique hY
+  rw [← cyclicMatrix_mulVec_reconstruct B ℓ y z (hdet z hz), Matrix.mulVec_mulVec,
+    ← cyclicMatrix_gauge_identity B ℓ hV hB hℓ hdet hz, Matrix.add_mulVec,
+    ← Matrix.mulVec_mulVec] at huniq
+  have hX' := congrArg ((cyclicMatrix B ℓ z)⁻¹ *ᵥ ·) (add_left_cancel huniq)
+  simp only [Matrix.mulVec_mulVec, ← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hunit,
+    Matrix.one_mul, Matrix.one_mulVec] at hX'
+  rwa [hX'] at hX
 
 /-- Reconstruction inverts scalarization where the cyclic matrix is nonsingular, requiring the
 system equation only on the open set. -/
@@ -859,18 +819,16 @@ theorem reconstruct_scalarize_on {d : ℕ}
     (X : ℂ → Fin d → ℂ) (V : Set ℂ) (hV : IsOpen V)
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
     (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
-    (hXdiff : ∀ z ∈ V, ∀ i, DifferentiableAt ℂ (fun w ↦ X w i) z)
-    (hX : ∀ z ∈ V, ∀ i, deriv (fun w ↦ X w i) z = (B z).mulVec (X z) i)
+    (hX : ∀ z ∈ V, HasDerivAt X (B z *ᵥ X z) z)
     (z : ℂ) (hz : z ∈ V) (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
     reconstruct B ℓ (scalarize ℓ X) z = X z := by
   have hjet : scalarJet d (scalarize ℓ X) z =
       (cyclicMatrix B ℓ z).mulVec (X z) := by
     funext j
-    rw [scalarJet, iteratedDeriv_scalarize_on B ℓ X V hV hB hℓ hXdiff hX j z hz]
+    rw [scalarJet, iteratedDeriv_scalarize_on B ℓ X V hV hB hℓ hX j z hz]
     rfl
   have hunit : IsUnit (cyclicMatrix B ℓ z).det := isUnit_iff_ne_zero.mpr hdet
   rw [reconstruct, hjet, Matrix.mulVec_mulVec,
     Matrix.nonsing_inv_mul (cyclicMatrix B ℓ z) hunit, one_mulVec]
-
 
 end TauCeti.PolynomialCyclicScalarization
