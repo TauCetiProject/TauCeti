@@ -110,7 +110,7 @@ private theorem cohomology_of_highDegree_closedFibers
       ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u}) [Y.Over (Spec (.of A))]
         {j : Y ⟶ X}
         (hY : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)),
-        Function.Bijective (cohomologyBaseChange hY L.obj 0) := by
+        Function.Bijective (cohomologyBaseChange hY.toCommSq L.obj 0) := by
   have : IsProper (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
   have : Flat (C ↘ Spec (.of k)) := inferInstance
   have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
@@ -154,7 +154,7 @@ theorem InvertibleSheaf.bijective_cohomologyBaseChange_zero_of_curve_baseChange
     (hL : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
       2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 <
         (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
-    Function.Bijective (cohomologyBaseChange hY L.obj 0) :=
+    Function.Bijective (cohomologyBaseChange hY.toCommSq L.obj 0) :=
   (cohomology_of_highDegree_closedFibers hX L hL).2.2.2 A Y hY
 
 /-- If the chosen fibre has nonzero zeroth cohomology, a line bundle of degree greater than

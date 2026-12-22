@@ -307,7 +307,7 @@ theorem exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChan
     (hp : 0 < fiberCohomologyFinrank M (X ↘ Spec (.of R)) 0 p)
     (h : ∀ {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
       {j : Y ⟶ X} (H : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)),
-      Function.Surjective (cohomologyBaseChange H M 0)) :
+      Function.Surjective (cohomologyBaseChange H.toCommSq M 0)) :
     ∃ s : Γ(M, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections M ⊤ s ≠ 0 := by
   let y : Spec (.of R) := p
   let π := X ↘ Spec (.of R)
@@ -321,7 +321,7 @@ theorem exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChan
     exact IsPullback.of_hasPullback _ _
   have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι y)).obj M) 0) :=
     Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def M π 0 y) ▸ hp)
-  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero H M (h H)
+  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero H.toCommSq M (h H)
 
 end Spec
 

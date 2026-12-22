@@ -154,7 +154,7 @@ theorem
       (Cohomology ((Scheme.Modules.pullback ((X ↘ Spec (.of R)).fiberι p)).obj L.obj) 1))
     {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
     {j : Y ⟶ X} (H : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)) :
-    Function.Bijective (cohomologyBaseChange H L.obj 0) :=
+    Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) :=
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
   -- The general criterion; the qualified name avoids the recursive reference to this theorem.
@@ -185,7 +185,7 @@ private theorem surjective_toSpanSingleton_of_forall_ne_zero
   have Hp : IsPullback (pullback.fst f (Spec.algebraMap R K))
     (Limits.pullback f (Spec.algebraMap R K) ↘ Spec (.of K)) f (Spec.algebraMap R K) :=
     IsPullback.of_hasPullback _ _
-  let E := globalSectionsBaseChangeLinearEquiv Hp L.obj
+  let E := globalSectionsBaseChangeLinearEquiv Hp.toCommSq L.obj
     (L.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber hL1 Hp)
   have h1 : finrank K (K ⊗[R] Γ(L.obj, ⊤)) = 1 := by
     rw [E.finrank_eq, ← (cohomologyZeroBaseLinearEquiv K _ _).finrank_eq]
@@ -220,12 +220,12 @@ theorem exists_eq_base_smul_pullbackSections
       a (j.pullbackSections L.obj ⊤ s) := by
   have hL1 (p : Spec (.of R)) :=
     ((L.mem_rankOneNonspecialLocus_iff _ _).mp (hL ▸ Set.mem_univ p)).2
-  let E := globalSectionsBaseChangeLinearEquiv H L.obj
+  let E := globalSectionsBaseChangeLinearEquiv H.toCommSq L.obj
     (L.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber hL1 H)
   obtain ⟨z, rfl⟩ := E.surjective t
   suffices ∃ a : A, z = a ⊗ₜ[R] s by
     obtain ⟨a, rfl⟩ := this
-    exact ⟨a, globalSectionsBaseChangeLinearEquiv_tmul H L.obj _ a s⟩
+    exact ⟨a, globalSectionsBaseChangeLinearEquiv_tmul H.toCommSq L.obj _ a s⟩
   induction z using TensorProduct.inductionOn with
   | tmul a x =>
     obtain ⟨r, rfl⟩ := InvertibleSheaf.surjective_toSpanSingleton_of_forall_ne_zero hL hs x
@@ -266,7 +266,7 @@ theorem zeroIdealSheaf_eq_zeroIdealSheaf_pullbackSections
       IsPullback.of_hasPullback _ _
     have h0 : (pullback.fst f (Spec.algebraMap A K)).pullbackSections L'.obj ⊤ t = 0 := by
       have h1 : algebraMap A K a = 0 := (Ideal.algebraMap_residueField_eq_zero).mpr ham
-      rw [ha, pullbackSections_base_smul_of_isPullback Hq, h1]
+      rw [ha, pullbackSections_base_smul_of_commSq Hq.toCommSq, h1]
       exact zero_smul K (show Γ((Scheme.Modules.pullback _).obj L'.obj, ⊤) from _)
     refine (L'.pullbackSections_fiberι_ne_zero_iff_of_isPullback f Hq t
       (IsLocalRing.closedPoint K)).mpr (ht _) ?_

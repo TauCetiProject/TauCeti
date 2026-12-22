@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Univ
 public import Mathlib.LinearAlgebra.Vandermonde
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.MvPolynomial
 public import Mathlib.Topology.UniformSpace.Matrix
 public import TauCeti.LinearAlgebra.Matrix.TensorProduct
@@ -99,10 +100,13 @@ The matrices whose entries all lie in a dense set are dense (`Dense.matrix`), th
 counterpart of Mathlib's `IsOpen.matrix`.
 
 `Matrix.replicateColHomeomorph` bundles `Matrix.replicateCol` as a homeomorphism from vectors to
-matrices with a single column, whose inverse reads that column. Flattening a family of matrices
-`(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a homeomorphism for the entrywise
-product topologies (`TauCeti.piMatrixHomeomorph`), matching `TauCeti.piMatrixLinearEquiv` as a
-bijection and yielding continuity of `piMatrixLinearEquiv` and its inverse.
+matrices with a single column, whose inverse reads that column. Reading a matrix as the family of
+its columns, and conjugate transposition, are additive homeomorphisms
+(`Matrix.colContinuousAddEquiv`, `Matrix.conjTransposeContinuousAddEquiv`). Flattening a family of
+matrices `(i : ι) → Matrix (κ i) (μ i) α` to `(Σ i, κ i × μ i) → α` is a homeomorphism for the
+entrywise product topologies (`TauCeti.piMatrixHomeomorph`), matching
+`TauCeti.piMatrixLinearEquiv` as a bijection and yielding continuity of
+`piMatrixLinearEquiv` and its inverse.
 
 ## References
 
@@ -199,6 +203,51 @@ def replicateColHomeomorph (m ι α : Type*) [Unique ι] [TopologicalSpace α] :
 /-- The inverse of `Matrix.replicateColHomeomorph` reads the single column of a matrix. -/
 @[simp] theorem replicateColHomeomorph_symm_apply {m ι α : Type*} [Unique ι] [TopologicalSpace α]
     (M : Matrix m ι α) : (replicateColHomeomorph m ι α).symm M = fun i ↦ M i default := (rfl)
+
+/-- A matrix as the family of its columns: `Matrix.colAddEquiv` as an additive homeomorphism. -/
+def colContinuousAddEquiv (m n α : Type*) [TopologicalSpace α] [Add α] :
+    Matrix m n α ≃ₜ+ (n → m → α) where
+  __ := colAddEquiv m n α
+  continuous_toFun := continuous_pi fun j ↦ continuous_pi fun i ↦ by
+    simpa using continuous_id.matrix_elem i j
+  continuous_invFun := continuous_matrix fun i j ↦ by
+    have h_symm (f : n → m → α) : (colEquiv m n α).symm f = (of f)ᵀ :=
+      (Equiv.symm_apply_eq _).2 (by simp)
+    simpa [h_symm] using continuous_apply_apply j i
+
+/-- `Matrix.colContinuousAddEquiv` sends a matrix to the family of its columns. -/
+@[simp]
+theorem colContinuousAddEquiv_apply {m n α : Type*} [TopologicalSpace α] [Add α]
+    (A : Matrix m n α) : colContinuousAddEquiv m n α A = A.col := by
+  simp [colContinuousAddEquiv]
+
+/-- The inverse of `Matrix.colContinuousAddEquiv` sends a family of columns to the matrix with these
+columns. -/
+@[simp]
+theorem colContinuousAddEquiv_symm_apply {m n α : Type*} [TopologicalSpace α] [Add α]
+    (f : n → m → α) : (colContinuousAddEquiv m n α).symm f = (of f)ᵀ :=
+  (colContinuousAddEquiv m n α).symm_apply_eq.2 (by ext; simp)
+
+/-- Conjugate transposition: `Matrix.conjTransposeAddEquiv` as an additive homeomorphism. -/
+def conjTransposeContinuousAddEquiv (m n α : Type*) [TopologicalSpace α] [AddMonoid α]
+    [StarAddMonoid α] [ContinuousStar α] : Matrix m n α ≃ₜ+ Matrix n m α where
+  __ := conjTransposeAddEquiv m n α
+  continuous_toFun := continuous_id.matrix_conjTranspose.congr fun A ↦ by simp
+  continuous_invFun := continuous_id.matrix_conjTranspose.congr fun A ↦ by simp
+
+/-- `Matrix.conjTransposeContinuousAddEquiv` sends `A` to `Aᴴ`. -/
+@[simp]
+theorem conjTransposeContinuousAddEquiv_apply {m n α : Type*} [TopologicalSpace α] [AddMonoid α]
+    [StarAddMonoid α] [ContinuousStar α] (A : Matrix m n α) :
+    conjTransposeContinuousAddEquiv m n α A = Aᴴ := by
+  simp [conjTransposeContinuousAddEquiv]
+
+/-- The inverse of `Matrix.conjTransposeContinuousAddEquiv` sends `A` to `Aᴴ`. -/
+@[simp]
+theorem conjTransposeContinuousAddEquiv_symm_apply {m n α : Type*} [TopologicalSpace α]
+    [AddMonoid α] [StarAddMonoid α] [ContinuousStar α] (A : Matrix n m α) :
+    (conjTransposeContinuousAddEquiv m n α).symm A = Aᴴ :=
+  (conjTransposeContinuousAddEquiv m n α).symm_apply_eq.2 (by simp)
 
 end Matrix
 

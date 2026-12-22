@@ -17,7 +17,6 @@ public import TauCeti.AlgebraicGeometry.Scheme.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Scheme.Opens
-import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
@@ -38,7 +37,7 @@ at the top open.
 Use `pullbackSectionsEquiv` for extension of scalars along the coordinate-ring map, and
 `isBaseChange_pullbackSections` for extension along the original base-ring map `R ⟶ S`. On global
 sections the pullback carries the action of `R` to that of `S` through `algebraMap R S`
-(`TauCeti.AlgebraicGeometry.pullbackSections_base_smul_of_isPullback`).
+(`TauCeti.AlgebraicGeometry.pullbackSections_base_smul_of_commSq`).
 More generally, for affine opens `U` and `V ≤ g⁻¹ U`, pulling back sections and restricting them
 to `V` is a base change along `Γ(X, U) → Γ(Y, V)`, even when `g⁻¹ U` is not affine
 (`isBaseChange_pullbackSectionsLE`); this is the case of the cartesian-square statement below with
@@ -590,8 +589,7 @@ theorem isBaseChange_pullbackSections [M.IsQuasicoherent]
   have := Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g U H.toCommSq
   have := IsScalarTower.to₁₃₄ R S Γ(Y, g ⁻¹ᵁ U) Γ((pullback g).obj M, g ⁻¹ᵁ U)
   have : Algebra.IsPushout R S Γ(X, U) Γ(Y, g ⁻¹ᵁ U) :=
-    CommRingCat.isPushout_iff_isPushout.mp
-      (Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU)
+    Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hU
   have : IsAffineHom g := MorphismProperty.of_isPullback H.flip inferInstance
   let e : Γ(Y, g ⁻¹ᵁ U) ⊗[Γ(X, U)] Γ(M, U) ≃ₗ[Γ(Y, g ⁻¹ᵁ U)]
       Γ((pullback g).obj M, g ⁻¹ᵁ U) := g.pullbackSectionsEquiv M hU (hU.preimage g)
@@ -1415,19 +1413,19 @@ section GlobalSectionsSMul
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
 
-/-- In a Cartesian square over affine bases, pullback of global sections carries the action of the
+/-- In a commuting square over affine bases, pullback of global sections carries the action of the
 base ring `R` to the action of the base ring `A`. The scalar action uses the carrier over `⊤`,
 definitionally the inverse image of `⊤`. -/
-theorem pullbackSections_base_smul_of_isPullback {A : Type u} [CommRing A] [Algebra R A]
+theorem pullbackSections_base_smul_of_commSq {A : Type u} [CommRing A] [Algebra R A]
     {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {j : Y ⟶ X}
-    (H : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A))
+    (H : CommSq j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A))
     (M : X.Modules) (r : R) (s : Γ(M, ⊤)) :
     j.pullbackSections M ⊤ (r • s) =
       HSMul.hSMul (β := Γ((Scheme.Modules.pullback j).obj M, ⊤))
         (algebraMap R A r) (j.pullbackSections M ⊤ s) :=
   ((j.pullbackSections M ⊤).map_smulₛₗ _ s).trans
     (congrArg (fun c : Γ(Y, ⊤) ↦ HSMul.hSMul (β := Γ((Scheme.Modules.pullback j).obj M, ⊤))
-      c (j.pullbackSections M ⊤ s)) (appTop_baseRingToGlobalSections_of_isPullback H r))
+      c (j.pullbackSections M ⊤ s)) (Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq H.w r))
 
 end GlobalSectionsSMul
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.CompactAction
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
+public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
 
 /-!
@@ -28,6 +29,7 @@ sends polynomial vectors to multiples of polynomial vectors.
 ## Main results
 
 * `TauCeti.Fock.continuous_piPairWeil`: the action is jointly continuous.
+* `TauCeti.Fock.HasFiniteMoments.piPairWeil`: it preserves finite moments.
 * `TauCeti.Fock.piPairWeil_piTensor`: it acts on external products factor by factor.
 * `TauCeti.Fock.piPairWeil_polyVector_of_signBlocks`: if no `h_τ` and no `g_τ` mixes its signs,
   the action sends the polynomial vector `v_P` to `c • v_{P′}`, for an explicit scalar `c` and an
@@ -47,6 +49,10 @@ sign and order conventions differ: the source acts by `(x, y) ↦ det y^γ det x
 in `src/Lib/Weil/DualPair/WeilAction.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from `grh-lean` above), stated here for any finite type `T` of places.
+`TauCeti.Fock.HasFiniteMoments.piPairWeil` is adapted from
+`New.Exchange.isSchwartzVector_realPairWeil` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and commit, in the
+same generality.
 -/
 
 public noncomputable section
@@ -120,6 +126,13 @@ theorem continuous_piPairWeil :
     ((continuous_weilRep (ε := blockSign T (pairSigns ε ε'))).comp
       (((continuous_piPairHom ε ε' T).comp continuous_fst).prodMk continuous_snd))
 
+/-- The action of a pair of families preserves finite moments. -/
+theorem HasFiniteMoments.piPairWeil {v : FockSpace (blockSign T (pairSigns ε ε'))}
+    (hv : HasFiniteMoments v) (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
+    HasFiniteMoments (piPairWeil ε ε' T γ γ' p v) := by
+  rw [piPairWeil_def, _root_.smul_apply]
+  exact (hv.weilRep _).smul _
+
 /-- The action of a pair of families on an external product is the external product of the
 actions `TauCeti.Fock.pairWeil` at the single places. -/
 theorem piPairWeil_piTensor (p : (T → unitaryGroup ε) × (T → unitaryGroup ε'))
@@ -138,6 +151,14 @@ open MvPolynomial
 open scoped MatrixGroups
 
 variable {ε ε'}
+
+variable {T} in
+omit [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C] [Fintype T] [DecidableEq T] in
+/-- The sign of the coordinate `(τ, i, c)` is `1` if and only if `i` and `c` have the same sign. -/
+theorem blockSign_pairSigns_eq_one_iff {ε : R → ℤˣ} {ε' : C → ℤˣ} {τ : T} {i : R} {c : C} :
+    blockSign T (pairSigns ε ε') (τ, i, c) = 1 ↔ ε i = ε' c := by
+  rw [show blockSign T (pairSigns ε ε') (τ, i, c) = ε i * ε' c by simp [blockSign, pairSigns_apply],
+    mul_eq_one_iff_eq_inv, Int.units_inv_eq_self]
 
 /-- If no `p.1 τ ∈ U(ε)` and no `p.2 τ ∈ U(ε')` mixes its signs, the block diagonal element
 `(x_τ ↦ p.1 τ x_τ (p.2 τ)⁻¹)_τ` does not mix the signs `(τ, r, c) ↦ ε r * ε' c`. -/
