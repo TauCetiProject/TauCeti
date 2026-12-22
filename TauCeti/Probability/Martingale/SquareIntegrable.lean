@@ -196,7 +196,7 @@ theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_two_apply_t
     [CompleteSpace E] (hX : Martingale X ℱ μ) (hc : ∀ ω, IsCadlag (X · ω)) :
     IsSquareIntegrable X ℱ μ ↔ MemLp (X ⊤) 2 μ :=
   ⟨fun h ↦ h.memLp_two ⊤, fun h ↦ hX.isSquareIntegrable_of_eLpNorm_le hc h.eLpNorm_ne_top
-    fun _ ↦ hX.eLpNorm_mono one_le_two le_top⟩
+    fun _ ↦ hX.eLpNorm_monotone one_le_two le_top⟩
 
 end Preorder
 
@@ -212,7 +212,7 @@ theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_const_min [OrderClose
     IsSquareIntegrable (fun t ↦ X (min T t)) ℱ μ :=
   (hX.const_min T).isSquareIntegrable_of_eLpNorm_le
     (fun ω ↦ by simpa only [min_comm] using (hc ω).comp_min_const T) hT.eLpNorm_ne_top
-    fun _ ↦ hX.eLpNorm_mono one_le_two (min_le_left _ _)
+    fun _ ↦ hX.eLpNorm_monotone one_le_two (min_le_left _ _)
 
 namespace IsSquareIntegrable
 
