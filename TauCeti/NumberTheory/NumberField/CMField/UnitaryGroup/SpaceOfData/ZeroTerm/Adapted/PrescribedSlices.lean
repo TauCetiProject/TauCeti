@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
 import TauCeti.Analysis.HeisenbergModel.Fock.GaussianGrowth
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Integrable
@@ -144,7 +145,7 @@ theorem IsAdapted.mixedModel_slice_zero_eq_integral_smul {τ : (InfinitePlace E 
         ContinuousAddEquiv.symm_apply_apply, (hg.mixedModel W h₄ h₇ hT hT0).slice_vacuum,
         map_smul, _root_.smul_apply, ← projReal_apply,
         hg.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT hT0, map_smul]
-  rw [Fock.integral_cexp_neg_dotProduct_star_self, one_smul,
+  rw [Fock.integral_cexp_neg_star_dotProduct, one_smul,
     (W.realIntegrated s₀ v).integral_comp_comm (hT.integrable_apply W h₄ h₇ ν _)] at h_vac
   rw [hc, hc, h_Λ, map_smul, map_smul, _root_.smul_apply, h_vac, smul_comm r, smul_comm c]
 
@@ -202,11 +203,7 @@ theorem IsBaseAdapted.exists_hasFiniteMoments_homSource_mixedModel_slice_eq
         ((D.swap.homSource U).isMixedLaw_slice W μ hθ hθ₀) hT'0).slice 0 Λ = v ∧
       ∀ a, ((isAdapted_homSource D U hD).mixedModel W h₄ h₇
         ((D.homSource U).isMixedLaw_slice W μ hθ hθ₀) hT0).slice a Λ = τ a • v := by
-  -- `μ` is right invariant on a compact quotient, so it is a Haar measure
-  have : μ.IsAddLeftInvariant := ⟨fun g ↦ by
-    simpa only [add_comm g] using map_add_right_eq_self μ g⟩
-  have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isCompact_nonempty_interior μ Set.univ
-    isCompact_univ (by simp) (by simp) (by simp)
+  have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isAddRightInvariant_of_compactSpace μ
   let ν : Measure ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) := Measure.addHaar
   obtain ⟨𝓕, -, h𝓕⟩ := (FramedHermitianSpace.standard E
     (n' × p)).exists_isAddFundamentalDomain_range_rationalVectors ν

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
 
 /-!
 # Orthogonal sums and reindexing of hermitian spaces with an adelic frame
@@ -53,7 +54,8 @@ such sums.
   `G(Sum.elim s s′)` exactly when `g ∈ G(s)` and `g′ ∈ G(s′)`, and
   `TauCeti.adelicUnitaryGroup.reindexGL_mem_iff`: the reindexing of `g` lies in `G(s ∘ e.symm)`
   exactly when `g ∈ G(s)`.
-* `TauCeti.adelicUnitaryGroup.sumHom_injective`: the block-diagonal embedding is injective.
+* `TauCeti.adelicUnitaryGroup.sumHom_injective`, `TauCeti.adelicUnitaryGroup.continuous_sumHom`:
+  the block-diagonal embedding is injective and continuous.
 * `TauCeti.FramedHermitianSpace.sum_smul`, `TauCeti.FramedHermitianSpace.reindex_smul`: sums and
   reindexing commute with moving spaces.
 * `TauCeti.FramedHermitianSpace.mem_lattice_sum_iff`: `Λ_{V ⊕ V′} = Λ_V × Λ_{V′}`, and
@@ -154,6 +156,16 @@ theorem sumHom_injective : Function.Injective (sumHom E s s') := by
   obtain ⟨h₁₁, h₂₁⟩ := Prod.mk.inj (fromBlocksGL_injective hgh.1)
   obtain ⟨h₁₂, h₂₂⟩ := Prod.mk.inj (fromBlocksGL_injective hgh.2)
   exact Prod.ext (Subtype.ext (Prod.ext h₁₁ h₁₂)) (Subtype.ext (Prod.ext h₂₁ h₂₂))
+
+/-- The block-diagonal embedding `G(s) × G(s′) →* G(Sum.elim s s′)` is continuous. -/
+@[fun_prop]
+theorem continuous_sumHom : Continuous (sumHom E s s') := by
+  have h₁ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.1 : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_fst
+  have h₂ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.2 : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_snd
+  exact continuous_induced_rng.2 (((continuous_fromBlocksGL.comp (h₁.fst.prodMk h₂.fst)).prodMk
+    (continuous_fromBlocksGL.comp (h₁.snd.prodMk h₂.snd))).congr fun p ↦ (coe_sumHom p).symm)
 
 /-- **Reindexed elements of `G(s ∘ e.symm)`.** Reindexing a pair of invertible matrices along
 `e : ι ≃ κ` gives an element of `G(s ∘ e.symm)` exactly when the pair lies in `G(s)`. -/
