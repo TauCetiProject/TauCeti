@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Polynomial.IntegralNormalization
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Analysis.Calculus.IteratedDeriv.PuiseuxBranch
 import TauCeti.Analysis.Polynomial.CauchyBound
 import TauCeti.Analysis.Polynomial.Puiseux.AtTop
 import TauCeti.FieldTheory.Hilbertian.RootFree
