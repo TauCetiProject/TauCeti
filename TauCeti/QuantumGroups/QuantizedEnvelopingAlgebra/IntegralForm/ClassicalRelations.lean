@@ -110,7 +110,7 @@ private theorem coe_evalPow_smul (d : ℕ) (p : ℤ[T;T⁻¹]) (x : integralForm
 variable {B : Type*} [Ring B] [Algebra ℤ[T;T⁻¹] B] [Algebra R B] [IsScalarTower ℤ[T;T⁻¹] R B]
   {φ : integralForm D K →ₐ[ℤ[T;T⁻¹]] B}
 
-/-- A multiple of `x ∈ U_A` by `p(v^d)` is sent to the multiple by `p(1)`. -/
+/-- A multiple of `x ∈ U_A` by `p(v^d)` is sent to the multiple by `p(1)`, when `v = 1` in `R`. -/
 private theorem map_evalPow_smul (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (d : ℕ) (p : ℤ[T;T⁻¹])
     (x : integralForm D K) : φ (evalPow d p • x) = laurentEval (1 : Rˣ) p • φ x := by
   rw [map_smul, ← algebraMap_smul R (evalPow d p), algebraMap_evalPow_eq hR]
@@ -229,7 +229,7 @@ private theorem ad_pow_map_eq_zero (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) {
   rw [map_zsmul, map_mul, map_mul, Subalgebra.coe_val, ha i r, h₁, ha i, ← Int.cast_smul_eq_zsmul K,
     Int.cast_pow, Int.cast_neg, Int.cast_one]
 
-/-- The action of a toral element on the divided powers of `Eⱼ`. -/
+/-- The action of a toral element on the divided powers of `Eⱼ`, when `v = 1` in `R`. -/
 private theorem lie_map_toralBinomial_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
     (hφ : ∀ y, φ ⟨k D v y, k_mem_integralForm y⟩ = 1) {d : ℕ} (hd : 0 < d) {z : Y} {c : ℤ} {j : ι}
     (hc : v ^ D.pairing (D.root j) z = (v ^ d) ^ c) {h : integralForm D K}
@@ -239,7 +239,7 @@ private theorem lie_map_toralBinomial_dividedE (hR : algebraMap ℤ[T;T⁻¹] R 
   refine lie_map_toralBinomial hR hφ hd hh rfl ?_
   rw [k_mul_quantumDividedPower_e, hc, ← zpow_natCast _ n, ← zpow_mul, mul_comm c]
 
-/-- The action of a toral element on the divided powers of `Fⱼ`. -/
+/-- The action of a toral element on the divided powers of `Fⱼ`, when `v = 1` in `R`. -/
 private theorem lie_map_toralBinomial_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
     (hφ : ∀ y, φ ⟨k D v y, k_mem_integralForm y⟩ = 1) {d : ℕ} (hd : 0 < d) {z : Y} {c : ℤ} {j : ι}
     (hc : v ^ D.pairing (D.root j) z = (v ^ d) ^ c) {h : integralForm D K}
@@ -426,59 +426,60 @@ variable (D R) in
 @[simp] theorem toralH_zsmul (n : ℤ) (y : Y) : toralH D R (n • y) = n • toralH D R y :=
   map_zsmul (toralHHom D R) n y
 
-/-- `dᵢ Hᵢ = dᵢ H_(hᵢ)`, for the simple coroot `hᵢ` and the symmetrizer `dᵢ`. -/
+/-- `dᵢ Hᵢ = dᵢ H_(hᵢ)`, for the simple coroot `hᵢ` and the symmetrizer `dᵢ`, when `v = 1` in `R`.
+-/
 theorem symmetrizer_smul_simpleH (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
     D.symmetrizer i • simpleH D R i = D.symmetrizer i • toralH D R (D.coroot i) := by
   rw [← toralHHom_apply, ← map_nsmul, ← D.simpleTorus_def, toralHHom_apply, toralH_eq, simpleH_eq]
   exact smul_map_toralBinomial (B := IntegralFormAtOne D R) hR (D.symmetrizer_pos i)
     (simpleToralBinomial_def D v i 1) rfl
 
-/-- `Hᵢ = H_(hᵢ)`, for the simple coroot `hᵢ`, when the quotient has no additive torsion, for
-instance when `R` contains `ℚ`. -/
+/-- `Hᵢ = H_(hᵢ)`, for the simple coroot `hᵢ`, when `v = 1` in `R` and the quotient has no additive
+torsion, for instance when `R` contains `ℚ`. -/
 theorem simpleH_eq_toralH_coroot [HasUniqueDiv (IntegralFormAtOne D R)]
     (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) :
     simpleH D R i = toralH D R (D.coroot i) :=
   nsmul_right_injective (D.symmetrizer_pos i).ne' (symmetrizer_smul_simpleH hR i)
 
-/-- `[H_y, Eⱼ^(n)] = n ⟨αⱼ, y⟩ Eⱼ^(n)`. -/
+/-- `[H_y, Eⱼ^(n)] = n ⟨αⱼ, y⟩ Eⱼ^(n)`, when `v = 1` in `R`. -/
 theorem lie_toralH_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) (n : ℕ) :
     ⁅toralH D R y, dividedE D R j n⁆ = (n * D.pairing (D.root j) y) • dividedE D R j n := by
   rw [toralH_eq, dividedE_eq]
   exact lie_map_toralBinomial_dividedE hR (ofIntegralForm_k D R) one_pos (by rw [pow_one])
     (by rw [pow_one]) n
 
-/-- `[H_y, Fⱼ^(n)] = -n ⟨αⱼ, y⟩ Fⱼ^(n)`. -/
+/-- `[H_y, Fⱼ^(n)] = -n ⟨αⱼ, y⟩ Fⱼ^(n)`, when `v = 1` in `R`. -/
 theorem lie_toralH_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) (n : ℕ) :
     ⁅toralH D R y, dividedF D R j n⁆ = -((n * D.pairing (D.root j) y) • dividedF D R j n) := by
   rw [toralH_eq, dividedF_eq]
   exact lie_map_toralBinomial_dividedF hR (ofIntegralForm_k D R) one_pos (by rw [pow_one])
     (by rw [pow_one]) n
 
-/-- `[Hᵢ, Eⱼ^(n)] = n aᵢⱼ Eⱼ^(n)`. -/
+/-- `[Hᵢ, Eⱼ^(n)] = n aᵢⱼ Eⱼ^(n)`, when `v = 1` in `R`. -/
 theorem lie_simpleH_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i j : ι) (n : ℕ) :
     ⁅simpleH D R i, dividedE D R j n⁆ = (n * D.cartan i j) • dividedE D R j n := by
   rw [simpleH_eq, dividedE_eq]
   exact lie_map_toralBinomial_dividedE hR (ofIntegralForm_k D R) (D.symmetrizer_pos i)
     (zpow_pairing_simpleTorus D v i j) (simpleToralBinomial_def D v i 1) n
 
-/-- `[Hᵢ, Fⱼ^(n)] = -n aᵢⱼ Fⱼ^(n)`. -/
+/-- `[Hᵢ, Fⱼ^(n)] = -n aᵢⱼ Fⱼ^(n)`, when `v = 1` in `R`. -/
 theorem lie_simpleH_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i j : ι) (n : ℕ) :
     ⁅simpleH D R i, dividedF D R j n⁆ = -((n * D.cartan i j) • dividedF D R j n) := by
   rw [simpleH_eq, dividedF_eq]
   exact lie_map_toralBinomial_dividedF hR (ofIntegralForm_k D R) (D.symmetrizer_pos i)
     (zpow_pairing_simpleTorus D v i j) (simpleToralBinomial_def D v i 1) n
 
-/-- `[H_y, Eⱼ] = ⟨αⱼ, y⟩ Eⱼ`. -/
+/-- `[H_y, Eⱼ] = ⟨αⱼ, y⟩ Eⱼ`, when `v = 1` in `R`. -/
 theorem lie_toralH_dividedE_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) :
     ⁅toralH D R y, dividedE D R j 1⁆ = D.pairing (D.root j) y • dividedE D R j 1 := by
   rw [lie_toralH_dividedE hR, Nat.cast_one, one_mul]
 
-/-- `[H_y, Fⱼ] = -⟨αⱼ, y⟩ Fⱼ`. -/
+/-- `[H_y, Fⱼ] = -⟨αⱼ, y⟩ Fⱼ`, when `v = 1` in `R`. -/
 theorem lie_toralH_dividedF_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) :
     ⁅toralH D R y, dividedF D R j 1⁆ = -(D.pairing (D.root j) y • dividedF D R j 1) := by
   rw [lie_toralH_dividedF hR, Nat.cast_one, one_mul]
 
-/-- `n! Eᵢ^(n) = Eᵢⁿ`. -/
+/-- `n! Eᵢ^(n) = Eᵢⁿ`, when `v = 1` in `R`. -/
 theorem factorial_smul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
     n.factorial • dividedE D R i n = dividedE D R i 1 ^ n := by
   rw [dividedE_eq, dividedE_eq]
@@ -487,7 +488,7 @@ theorem factorial_smul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i :
     (b := ⟨_, quantumDividedPower_e_mem_integralForm i 1⟩) hR (D.symmetrizer_pos i) rfl
       (dividedPower_e_one i)
 
-/-- `n! Fᵢ^(n) = Fᵢⁿ`. -/
+/-- `n! Fᵢ^(n) = Fᵢⁿ`, when `v = 1` in `R`. -/
 theorem factorial_smul_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
     n.factorial • dividedF D R i n = dividedF D R i 1 ^ n := by
   rw [dividedF_eq, dividedF_eq]
@@ -496,7 +497,7 @@ theorem factorial_smul_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i :
     (b := ⟨_, quantumDividedPower_f_mem_integralForm i 1⟩) hR (D.symmetrizer_pos i) rfl
       (dividedPower_f_one i)
 
-/-- `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`. -/
+/-- `Eᵢ^(m) Eᵢ^(n) = (m + n choose m) Eᵢ^(m + n)`, when `v = 1` in `R`. -/
 theorem dividedE_mul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (m n : ℕ) :
     dividedE D R i m * dividedE D R i n = (m + n).choose m • dividedE D R i (m + n) := by
   simp only [dividedE_eq]
@@ -504,7 +505,7 @@ theorem dividedE_mul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : �
     (a := fun n => ⟨_, quantumDividedPower_e_mem_integralForm i n⟩) hR (D.symmetrizer_pos i)
       (fun _ => rfl) m n
 
-/-- `Fᵢ^(m) Fᵢ^(n) = (m + n choose m) Fᵢ^(m + n)`. -/
+/-- `Fᵢ^(m) Fᵢ^(n) = (m + n choose m) Fᵢ^(m + n)`, when `v = 1` in `R`. -/
 theorem dividedF_mul_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (m n : ℕ) :
     dividedF D R i m * dividedF D R i n = (m + n).choose m • dividedF D R i (m + n) := by
   simp only [dividedF_eq]
