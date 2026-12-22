@@ -54,12 +54,13 @@ by `g`, whose inverse is the derivative at `g` of right translation by `g⁻¹`.
 noncomputable def mulRightInvariantVectorFieldEquiv (g : G) :
     GroupLieAlgebra I G ≃L[𝕜] TangentSpace I g :=
   .ofContinuousLinearMap (mfderiv I I (· * g) 1) (mfderiv I I (· * g⁻¹) g)
-    (ContinuousLinearMap.ext fun w ↦ by
-      simpa [mulRightInvariantVectorField_apply] using
-        mulRightInvariantVectorField_mfderiv_mul_right_inv g w)
-    (ContinuousLinearMap.ext fun v ↦ by
-      simpa [mulRightInvariantVectorField_apply] using
-        mfderiv_mul_right_inv_mulRightInvariantVectorField v g)
+    -- The derivatives are typed in the tangent spaces at `1 * g` and `g * g⁻¹`, which are the ones at
+    -- `g` and `1` by definition of `TangentSpace`, so the composites are applied by unfolding.
+    (ContinuousLinearMap.ext fun w ↦ (mulRightInvariantVectorField_apply _ g).symm.trans
+      (mulRightInvariantVectorField_mfderiv_mul_right_inv g w))
+    (ContinuousLinearMap.ext fun v ↦
+      (congrArg (mfderiv I I (· * g⁻¹) g) (mulRightInvariantVectorField_apply v g)).symm.trans
+        (mfderiv_mul_right_inv_mulRightInvariantVectorField v g))
 
 /-- The equivalence `mulRightInvariantVectorFieldEquiv I g` evaluates the right-invariant field
 at `g`. -/
@@ -76,8 +77,6 @@ theorem mulRightInvariantVectorFieldEquiv_symm_apply (g : G) (w : TangentSpace I
 
 end Equiv
 
-variable [ContMDiffMul I ∞ G]
-
 /-- Smooth vector fields `X v`, for `v` in the Lie algebra, whose values at each point are given by
 a linear equivalence with the tangent space, form a global frame when `v` runs over a basis. -/
 private lemma isLocalFrameOn_of_equiv [IsManifold I 1 G]
@@ -93,6 +92,8 @@ private lemma isLocalFrameOn_of_equiv [IsManifold I 1 G]
     { linearIndependent := fun {g} _ ↦ by rw [hb g]; exact Module.Basis.linearIndependent _
       generating := fun {g} _ ↦ by rw [hb g, Module.Basis.span_eq]
       contMDiffOn := fun j ↦ (hX (b j)).contMDiffOn }
+
+variable [ContMDiffMul I ∞ G]
 
 /-- **Invariant vector fields form a global frame.** The invariant vector fields of a basis of
 the Lie algebra are a smooth frame of the tangent bundle on all of `G`. -/
