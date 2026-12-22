@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Product
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence
+public import TauCeti.LinearAlgebra.Matrix.ScalarFactorLift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -26,7 +27,9 @@ Conjugation by a divided lattice divides congruences by `ϖ`: if `k ∈ K₀` an
 pairwise distinct and pairwise non-conjugate, every family of integral matrices `Cᵢ` with
 `Cᵢ Gᵢ = ϖ i • 1` for integral `Gᵢ` and `ϖ i ≠ 0` gives a divided lattice with
 `ϖ i • γ_{wᵢ}⁻¹ = Gᵢ`, the point of `G_f` with components `Cᵢ` at the `wᵢ`
-(`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces`).
+(`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlaces`). Since `𝒪_{wᵢ}` is local, it is enough that
+`Cᵢ Gᵢ ≡ ϖ i • 1` modulo `ϖ i ^ 2` (`Matrix.exists_mul_eq_smul_one_and_map_eq`): then
+`ϖ i • γ_{wᵢ}⁻¹ ≡ Gᵢ` modulo `ϖ i ^ 2`.
 
 ## Main definitions
 
@@ -40,6 +43,8 @@ pairwise distinct and pairwise non-conjugate, every family of integral matrices 
   every `gᵢ` and every `ϖ i • gᵢ⁻¹` is integral.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_isDividedLattice_smul_proj_inv_eq`: integral `Cᵢ`, `Gᵢ`
   with `Cᵢ Gᵢ = ϖ i • 1` and `ϖ i ≠ 0` give a divided lattice `γ` with `ϖ i • γ_{wᵢ}⁻¹ = Gᵢ`.
+* `TauCeti.finiteAdelicUnitaryGroup.exists_isDividedLattice_smul_proj_inv_map_eq`: the same from
+  `cᵢ gᵢ = ϖ i • 1` modulo `ϖ i ^ 2`, with `ϖ i • γ_{wᵢ}⁻¹ ≡ gᵢ` modulo `ϖ i ^ 2`.
 * `TauCeti.finiteAdelicUnitaryGroup.IsDividedLattice.proj_conj_mem_subringCongruenceSubgroup`:
   if `k_{wᵢ} ≡ 1` modulo `ϖ i ^ 2` then `(γ⁻¹ k γ)_{wᵢ} ≡ 1` modulo `ϖ i`, in the sense of
   `TauCeti.subringCongruenceSubgroup`.
@@ -133,6 +138,23 @@ theorem exists_isDividedLattice_smul_proj_inv_eq [Finite σ] (hϖ : ∀ i, ϖ i 
       fun i ↦ by rw [proj_ofSplitPlaces, h_smul_inv]⟩
   rw [h_smul_inv]
   exact Subring.mem_matrix.2 fun a b ↦ (G i a b).property
+
+/-- **Divided lattices from residues modulo `ϖ ^ 2`.** At pairwise distinct, pairwise
+non-conjugate places `wᵢ`, let `ϖ i ≠ 0` and let `cᵢ`, `gᵢ` be matrices over `𝒪_{wᵢ} ⧸ (ϖ i ^ 2)`
+with `cᵢ gᵢ = ϖ i • 1`. Then some divided lattice `γ` for `ϖ` at the `wᵢ` has `ϖ i • γ_{wᵢ}⁻¹ ≡ gᵢ`
+modulo `ϖ i ^ 2` at every `wᵢ`. -/
+theorem exists_isDividedLattice_smul_proj_inv_map_eq [Finite σ] (hϖ : ∀ i, ϖ i ≠ 0)
+    (c g : ∀ i, Matrix ι ι ((w i).adicCompletionIntegers E ⧸ Ideal.span {ϖ i ^ 2}))
+    (hcg : ∀ i, c i * g i = Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2}) (ϖ i) • 1) :
+    ∃ γ : finiteAdelicUnitaryGroup E ι, IsDividedLattice w ϖ γ ∧ ∀ i,
+      ∃ G : Matrix ι ι ((w i).adicCompletionIntegers E),
+        G.map ((w i).adicCompletionIntegers E).subtype = (ϖ i : (w i).adicCompletion E) •
+          (((proj E ι (w i) γ)⁻¹ : GL ι ((w i).adicCompletion E)) : Matrix ι ι _) ∧
+        G.map (Ideal.Quotient.mk (Ideal.span {ϖ i ^ 2})) = g i := by
+  -- Lift each `cᵢ gᵢ = ϖ i • 1` to an exact factorization over `𝒪_{wᵢ}`.
+  choose C G hCG hG using fun i ↦ Matrix.exists_mul_eq_smul_one_and_map_eq (hcg i)
+  obtain ⟨γ, hγ, hγG⟩ := exists_isDividedLattice_smul_proj_inv_eq hw hconj hϖ C G hCG
+  exact ⟨γ, hγ, fun i ↦ ⟨G i, (hγG i).symm, hG i⟩⟩
 
 end SplitPlaces
 
