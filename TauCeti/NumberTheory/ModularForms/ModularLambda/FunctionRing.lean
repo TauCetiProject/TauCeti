@@ -87,6 +87,14 @@ private theorem meromorphicAt {f : ℍ → ℂ} (hf : IsWeakForm (Gamma 2) 0 f) 
     MeromorphicAt (cuspFunction 2 f) 0 := by
   simpa using hf.meromorphicAt_cuspFunction_level
 
+/-- The inverse in `ℂ((t))` of a unit power series with integer coefficients is the image of its
+inverse in `ℤ[[t]]`. -/
+private theorem inv_coe_map_intCast (v : (PowerSeries ℤ)ˣ) :
+    (((v : PowerSeries ℤ).map (Int.castRingHom ℂ) : PowerSeries ℂ) : LaurentSeries ℂ)⁻¹ =
+      ((((v⁻¹ : (PowerSeries ℤ)ˣ) : PowerSeries ℤ).map (Int.castRingHom ℂ) : PowerSeries ℂ) :
+        LaurentSeries ℂ) :=
+  (map_units_inv ((HahnSeries.ofPowerSeries ℤ ℂ).comp (PowerSeries.map (Int.castRingHom ℂ))) v).symm
+
 /-- The expansion of `λ / 16` is the integral formal coordinate `modularLambdaCoordinate`. -/
 private theorem laurentQExpansion_modularLambda_div_sixteen :
     UpperHalfPlane.laurentQExpansion 2 Λ₁₆ =
@@ -111,8 +119,8 @@ private theorem exists_laurentQExpansion_inv_modularLambda_div_sixteen :
   · rw [UpperHalfPlane.laurentQExpansion_inv
       (meromorphicAt isWeakForm_modularLambda_div_sixteen),
       laurentQExpansion_modularLambda_div_sixteen, hv, map_mul, map_mul, mul_inv,
-      PowerSeries.map_X, HahnSeries.ofPowerSeries_X, HahnSeries.inv_single, inv_one,
-      ← RingHom.comp_apply, ← map_units_inv, RingHom.comp_apply]
+      inv_coe_map_intCast, PowerSeries.map_X, HahnSeries.ofPowerSeries_X, HahnSeries.inv_single,
+      inv_one]
 
 private theorem laurentQExpansion_inv_modularLambda_div_sixteen_mem (S : Subring ℂ) :
     UpperHalfPlane.laurentQExpansion 2 (Λ₁₆)⁻¹ ∈ coeffSubring S := by
@@ -141,7 +149,7 @@ private theorem laurentQExpansion_inv_one_sub_modularLambda_mem (S : Subring ℂ
       laurentQExpansion_modularLambda_div_sixteen, hv, ← HahnSeries.C_mul_eq_smul]
     simp only [map_sub, map_one, map_mul, map_ofNat]
   rw [UpperHalfPlane.laurentQExpansion_inv (meromorphicAt isWeakForm_one_sub_modularLambda), h,
-    ← RingHom.comp_apply, ← map_units_inv, RingHom.comp_apply]
+    inv_coe_map_intCast]
   simp
 
 /-! ### Weak forms with a pole only at `∞` -/

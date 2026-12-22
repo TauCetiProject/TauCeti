@@ -50,9 +50,7 @@ variable {f : ℍ → ℂ}
 `0`. -/
 private theorem meromorphicAt_cuspFunction_two_mul (N : ℕ+) (hf : IsWeakForm (Gamma 2) 0 f) :
     MeromorphicAt (cuspFunction (2 * (N : ℕ)) f) 0 := by
-  rw [mul_comm]
-  exact UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul two_pos
-    (by simpa using hf.periodic_level) (by simpa using hf.meromorphicAt_cuspFunction_level) N
+  simpa [mul_comm] using hf.meromorphicAt_cuspFunction_nat_mul_level N
 
 /-- Whether the expansion of a weak form of weight `0` on `Γ(2)` has rational coefficients does not
 depend on the period `2 N`. -/
@@ -60,15 +58,9 @@ private theorem laurentQExpansion_two_mul_mem_coeffSubfield_bot_iff (N : ℕ+)
     (hf : IsWeakForm (Gamma 2) 0 f) :
     UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) f ∈ coeffSubfield ⊥ ↔
       UpperHalfPlane.laurentQExpansion 2 f ∈ coeffSubring (algebraMap ℚ ℂ).range := by
-  have hbot : (⊥ : Subfield ℂ).toSubring = (algebraMap ℚ ℂ).range := by
-    ext z
-    refine ⟨fun hz ↦ (bot_le : (⊥ : Subfield ℂ) ≤ (algebraMap ℚ ℂ).fieldRange) hz, ?_⟩
-    rintro ⟨r, rfl⟩
-    rw [Subfield.mem_toSubring, eq_ratCast]
-    exact SubfieldClass.ratCast_mem _ r
   rw [mul_comm, UpperHalfPlane.laurentQExpansion_pnat_mul (by simpa using hf.periodic_level)
     (by simpa using hf.meromorphicAt_cuspFunction_level) N,
-    mem_coeffSubfield_iff_mem_coeffSubring, expand_mem_coeffSubring_iff, hbot]
+    mem_coeffSubfield_bot_iff, expand_mem_coeffSubring_iff]
 
 /-- **Rational modular functions of level `2` lie in `ℚ(λ)`.** If a weak form of weight `0` on
 `Γ(2)` has rational Laurent coefficients in `t = exp (2 π i τ / (2 N))`, then its expansion lies in

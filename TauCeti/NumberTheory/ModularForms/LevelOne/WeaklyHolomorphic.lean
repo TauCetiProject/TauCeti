@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.ModularForms.LevelOne.JInputs
 public import TauCeti.NumberTheory.ModularForms.LevelOne.Invariant
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.RingTheory.HahnSeries.Map
+import TauCeti.RingTheory.LaurentSeries.PolynomialPart
 
 /-!
 # Weakly holomorphic level-one modular functions are polynomials in `j`
@@ -32,12 +33,12 @@ are: this is the integral `q`-expansion principle in level one. It is the form i
 functions of the values of `j` along finite orbits, such as the coefficients of modular
 polynomials, are recognised as integral polynomials in `j`.
 
-The proof is by induction on the order `N` of the pole at `i∞`. If `N = 0` the cusp function is
-analytic at `0`, so `f` has a limit at `i∞` and is constant
-(`TauCeti.ModularForm.levelOne_eq_of_tendsto_atImInfty`). Otherwise, with `c = a_{-N}` the leading
-coefficient of `f`, the function `f - c jᴺ` is again a weakly holomorphic modular function, with a
-pole of order less than `N`, because `jᴺ` has Laurent expansion `q⁻ᴺ + ⋯`; its principal part and
-constant term stay in the image of `R` because those of `jᴺ` are integers.
+The Laurent expansion of `j` is `q⁻¹ + ⋯` with integer coefficients, so a polynomial `P` over `R`
+can be chosen such that `P(j)` has the same principal part and constant term as `f`
+(`TauCeti.LaurentSeries.exists_natDegree_le_and_coeff_aeval_eq`). Then `f - P(j)` is a weakly
+holomorphic modular function without a pole at `i∞`. Its cusp function is analytic at `0`, so it
+has a limit at `i∞` and is constant (`TauCeti.ModularForm.levelOne_eq_of_tendsto_atImInfty`), and
+the constant is its constant term, which is `0`.
 
 ## Main results
 
@@ -66,6 +67,7 @@ constant term stay in the image of `R` because those of `jᴺ` are integers.
 public section
 
 open Polynomial UpperHalfPlane Filter Topology
+open TauCeti.LaurentSeries
 open scoped Manifold MatrixGroups
 
 local notation "𝕢" => Function.Periodic.qParam
@@ -74,22 +76,13 @@ variable {R : Type*} [CommRing R] [Algebra R ℂ]
 
 namespace TauCeti.ModularForm
 
-private theorem aeval_j_add (p q : R[X]) :
-    (fun τ : ℍ ↦ aeval (j τ) (p + q)) = (fun τ ↦ aeval (j τ) p) + fun τ ↦ aeval (j τ) q := by
-  ext τ
-  simp
-
-private theorem aeval_j_monomial (n : ℕ) (a : R) :
-    (fun τ : ℍ ↦ aeval (j τ) (monomial n a)) = (fun _ ↦ algebraMap R ℂ a) * j ^ n := by
-  ext τ
-  simp [aeval_monomial]
-
-/-- The Laurent `q`-coefficients of the powers of `j` are integers. -/
-private theorem exists_laurentQExpansion_j_pow_coeff_eq_intCast (k : ℕ) (n : ℤ) :
-    ∃ m : ℤ, (UpperHalfPlane.laurentQExpansion 1 j ^ k).coeff n = m := by
-  obtain ⟨m, hm⟩ := HahnSeries.mem_map_rangeS.mp
-    (pow_mem (laurentQExpansion_j_mem_map_rangeS (Int.castRingHom ℂ)) k) n
-  exact ⟨m, hm.symm⟩
+/-- The Laurent `q`-coefficients of `j` lie in every subring of `ℂ`, as they are integers. -/
+private theorem laurentQExpansion_j_mem_coeffSubring (S : Subring ℂ) :
+    UpperHalfPlane.laurentQExpansion 1 j ∈ coeffSubring S :=
+  mem_coeffSubring.mpr fun n ↦ by
+    obtain ⟨m, hm⟩ := HahnSeries.mem_map_rangeS.mp
+      (laurentQExpansion_j_mem_map_rangeS (Int.castRingHom ℂ)) n
+    exact hm ▸ intCast_mem S m
 
 end TauCeti.ModularForm
 
@@ -106,73 +99,30 @@ theorem mdifferentiable_aeval_j (P : R[X]) : MDiff fun τ : ℍ ↦ aeval (j τ)
 /-- The cusp function of a polynomial in `j` is meromorphic at `q = 0`. -/
 theorem meromorphicAt_cuspFunction_aeval_j (P : R[X]) :
     MeromorphicAt (cuspFunction 1 fun τ : ℍ ↦ aeval (j τ) P) 0 := by
-  induction P using Polynomial.induction_on' with
-  | add p q hp hq =>
-    rw [aeval_j_add]
-    exact UpperHalfPlane.meromorphicAt_cuspFunction_add hp hq
-  | monomial n a =>
-    rw [aeval_j_monomial]
-    exact UpperHalfPlane.meromorphicAt_cuspFunction_mul
-      (UpperHalfPlane.meromorphicAt_cuspFunction_const _)
-      (UpperHalfPlane.meromorphicAt_cuspFunction_pow meromorphicAt_cuspFunction_j n)
+  rw [← aeval_pi_apply j P]
+  exact UpperHalfPlane.meromorphicAt_cuspFunction_aeval meromorphicAt_cuspFunction_j P
 
 /-- **The Laurent `q`-expansion of a polynomial in `j`** is the polynomial evaluated at the
 Laurent `q`-expansion of `j`, its coefficients being mapped to constant Laurent series. -/
 theorem laurentQExpansion_aeval_j (P : R[X]) :
     UpperHalfPlane.laurentQExpansion 1 (fun τ ↦ aeval (j τ) P) =
       eval₂ (HahnSeries.C.comp (algebraMap R ℂ)) (UpperHalfPlane.laurentQExpansion 1 j) P := by
-  induction P using Polynomial.induction_on' with
-  | add p q hp hq =>
-    rw [aeval_j_add, UpperHalfPlane.laurentQExpansion_add
-      (meromorphicAt_cuspFunction_aeval_j p) (meromorphicAt_cuspFunction_aeval_j q)]
-    simp [hp, hq]
-  | monomial n a =>
-    rw [aeval_j_monomial, UpperHalfPlane.laurentQExpansion_mul
-      (UpperHalfPlane.meromorphicAt_cuspFunction_const _)
-      (UpperHalfPlane.meromorphicAt_cuspFunction_pow meromorphicAt_cuspFunction_j n),
-      UpperHalfPlane.laurentQExpansion_pow meromorphicAt_cuspFunction_j]
-    simp [UpperHalfPlane.laurentQExpansion_const]
+  rw [← aeval_pi_apply j P, UpperHalfPlane.laurentQExpansion_aeval meromorphicAt_cuspFunction_j,
+    aeval_def, TauCeti.LaurentSeries.algebraMap_eq_C_comp]
 
 /-- **The Laurent `q`-coefficients of a polynomial in `j` over `R` lie in the image of `R`**, as
 those of `j` are integers. -/
 theorem laurentQExpansion_aeval_j_coeff_mem (P : R[X]) (n : ℤ) :
     (UpperHalfPlane.laurentQExpansion 1 (fun τ ↦ aeval (j τ) P)).coeff n ∈
       (algebraMap R ℂ).range := by
-  rw [laurentQExpansion_aeval_j]
-  induction P using Polynomial.induction_on' with
-  | add p q hp hq =>
-    rw [eval₂_add, HahnSeries.coeff_add]
-    exact add_mem hp hq
-  | monomial k a =>
-    obtain ⟨m, hm⟩ := exists_laurentQExpansion_j_pow_coeff_eq_intCast k n
-    refine ⟨a * m, ?_⟩
-    simp [← C_mul_X_pow_eq_monomial, Algebra.smul_def, hm]
+  rw [laurentQExpansion_aeval_j, eval₂_eq_sum_range]
+  refine mem_coeffSubring.mp (sum_mem fun k _ ↦ mul_mem ?_
+    (pow_mem (laurentQExpansion_j_mem_coeffSubring _) k)) n
+  exact C_mem_coeffSubring.mpr ⟨P.coeff k, rfl⟩
 
 end Polynomial
 
 namespace TauCeti.ModularForm
-
-/-! ### The leading term of `jᴺ` -/
-
-/-- The Laurent `q`-expansion of `jᴺ` is `q⁻ᴺ` times a power series with constant term `1`. -/
-private theorem laurentQExpansion_j_pow_coeff (N : ℕ) (n : ℤ) :
-    (UpperHalfPlane.laurentQExpansion 1 j ^ N).coeff n =
-      if n + N < 0 then 0
-      else ((qExpansion 1 fun τ : ℍ ↦ 𝕢 1 τ * j τ) ^ N).coeff (n + N).natAbs := by
-  simp [laurentQExpansion_j, mul_pow, HahnSeries.single_pow, HahnSeries.coeff_single_mul,
-    ← map_pow, PowerSeries.coeff_coe, sub_eq_add_neg]
-
-/-- The Laurent `q`-expansion of `jᴺ` vanishes below `q⁻ᴺ`. -/
-private theorem laurentQExpansion_j_pow_coeff_of_lt (N : ℕ) {n : ℤ} (hn : n < -N) :
-    (UpperHalfPlane.laurentQExpansion 1 j ^ N).coeff n = 0 := by
-  simp [laurentQExpansion_j_pow_coeff, show n + N < 0 by omega]
-
-/-- The leading Laurent `q`-coefficient of `jᴺ` is `1`, the coefficient of `q⁻ᴺ`. -/
-private theorem laurentQExpansion_j_pow_coeff_neg (N : ℕ) :
-    (UpperHalfPlane.laurentQExpansion 1 j ^ N).coeff (-N) = 1 := by
-  have h := qExpansion_qParam_mul_j_coeff_zero
-  rw [PowerSeries.coeff_zero_eq_constantCoeff_apply] at h
-  simp [laurentQExpansion_j_pow_coeff, PowerSeries.coeff_zero_eq_constantCoeff_apply, h]
 
 /-! ### Weakly holomorphic modular functions -/
 
@@ -205,45 +155,30 @@ theorem exists_natDegree_le_and_aeval_j_eq {f : ℍ → ℂ} (hf : MDiff f)
     (hN : ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 f) 0)
     (hR : ∀ n ≤ 0, (UpperHalfPlane.laurentQExpansion 1 f).coeff n ∈ (algebraMap R ℂ).range) :
     ∃ P : R[X], P.natDegree ≤ N ∧ ∀ τ, aeval (j τ) P = f τ := by
-  induction N generalizing f with
-  | zero =>
-    obtain ⟨c, hc⟩ := hR 0 le_rfl
-    refine ⟨C c, by simp, fun τ ↦ ?_⟩
-    rw [aeval_C, hc, eq_laurentQExpansion_coeff_zero hf hinv hmer (by simpa using hN)]
-  | succ N ih =>
-    -- subtract `c jᴺ⁺¹`, where `c` is the coefficient of `q⁻ᴺ⁻¹` in `f`
-    obtain ⟨c, hc⟩ := hR (-(N + 1 : ℕ)) (by omega)
-    set Q : R[X] := C c * X ^ (N + 1)
-    set g : ℍ → ℂ := f - fun τ ↦ aeval (j τ) Q
-    have hgmer : MeromorphicAt (cuspFunction 1 g) 0 :=
-      UpperHalfPlane.meromorphicAt_cuspFunction_sub hmer (meromorphicAt_cuspFunction_aeval_j Q)
-    have hcoeff (n : ℤ) : (UpperHalfPlane.laurentQExpansion 1 g).coeff n =
-        (UpperHalfPlane.laurentQExpansion 1 f).coeff n -
-          algebraMap R ℂ c * (UpperHalfPlane.laurentQExpansion 1 j ^ (N + 1)).coeff n := by
-      rw [UpperHalfPlane.laurentQExpansion_sub hmer (meromorphicAt_cuspFunction_aeval_j Q),
-        laurentQExpansion_aeval_j, HahnSeries.coeff_sub]
-      simp [Q, Algebra.smul_def]
-    have hfN := (HahnSeries.le_orderTop_iff_forall.mp
-      ((UpperHalfPlane.orderTop_laurentQExpansion hmer).symm ▸ hN))
-    have hgN : ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt (cuspFunction 1 g) 0 := by
-      rw [← UpperHalfPlane.orderTop_laurentQExpansion hgmer,
-        HahnSeries.le_orderTop_iff_forall]
-      intro n hn
-      rw [hcoeff]
-      have hn : n < -N := WithTop.coe_lt_coe.mp hn
-      rcases lt_or_eq_of_le (show n ≤ -((N + 1 : ℕ) : ℤ) by omega) with hn | rfl
-      · rw [hfN n (WithTop.coe_lt_coe.mpr hn), laurentQExpansion_j_pow_coeff_of_lt _ hn, mul_zero,
-          sub_zero]
-      · rw [laurentQExpansion_j_pow_coeff_neg, mul_one, hc, sub_self]
-    obtain ⟨P, hPdeg, hP⟩ := ih (hf.sub (mdifferentiable_aeval_j Q))
-      (fun γ τ ↦ by simp only [Pi.sub_apply, hinv, j_smul_SL2Z]) hgmer hgN fun n hn ↦ by
-        obtain ⟨m, hm⟩ := exists_laurentQExpansion_j_pow_coeff_eq_intCast (N + 1) n
-        rw [hcoeff, hm]
-        exact sub_mem (hR n hn) (mul_mem ⟨c, rfl⟩ ⟨m, map_intCast _ m⟩)
-    refine ⟨P + Q, natDegree_add_le_of_degree_le (hPdeg.trans (Nat.le_succ N))
-      (natDegree_C_mul_X_pow_le c (N + 1)), fun τ ↦ ?_⟩
-    rw [map_add, hP]
-    simp
+  have hjcoeff (n : ℤ) : (UpperHalfPlane.laurentQExpansion 1 j).coeff n =
+      (qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ) : LaurentSeries ℂ).coeff (n + 1) := by
+    rw [laurentQExpansion_j, HahnSeries.coeff_single_mul, one_mul, sub_neg_eq_add]
+  obtain ⟨P, hPdeg, hP⟩ := exists_natDegree_le_and_coeff_aeval_eq
+    (laurentQExpansion_j_mem_coeffSubring (algebraMap R ℂ).range)
+    (fun n hn ↦ by rw [hjcoeff, PowerSeries.coeff_coe, ite_eq_left (by omega)])
+    (by simpa [hjcoeff, PowerSeries.coeff_coe] using qExpansion_qParam_mul_j_coeff_zero)
+    (fun n hn ↦ UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hN hn) hR
+  refine ⟨P, hPdeg, fun τ ↦ ?_⟩
+  -- `f - P(j)` has no pole at `i∞` and constant term `0`
+  set g : ℍ → ℂ := f - fun τ ↦ aeval (j τ) P
+  have hgmer : MeromorphicAt (cuspFunction 1 g) 0 :=
+    UpperHalfPlane.meromorphicAt_cuspFunction_sub hmer (meromorphicAt_cuspFunction_aeval_j P)
+  have hz (n : ℤ) (hn : n ≤ 0) : (UpperHalfPlane.laurentQExpansion 1 g).coeff n = 0 := by
+    rw [UpperHalfPlane.laurentQExpansion_sub hmer (meromorphicAt_cuspFunction_aeval_j P),
+      laurentQExpansion_aeval_j, ← TauCeti.LaurentSeries.algebraMap_eq_C_comp, ← aeval_def,
+      HahnSeries.coeff_sub, hP n hn, sub_self]
+  have hg := eq_laurentQExpansion_coeff_zero (hf.sub (mdifferentiable_aeval_j P))
+    (fun γ τ ↦ by simp only [Pi.sub_apply, hinv, j_smul_SL2Z]) hgmer (by
+      rw [← UpperHalfPlane.orderTop_laurentQExpansion hgmer]
+      exact HahnSeries.le_orderTop_iff_forall.mpr fun n hn ↦
+        hz n (WithTop.coe_lt_coe.mp hn).le) τ
+  rw [hz 0 le_rfl] at hg
+  exact (sub_eq_zero.mp hg).symm
 
 /-- **A weakly holomorphic modular function is a polynomial in `j`.** A holomorphic
 `SL₂(ℤ)`-invariant function on the upper half-plane whose cusp function is meromorphic at `0`, and

@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.RingTheory.HahnSeries.Map
 public import TauCeti.RingTheory.LaurentSeries.Ramified
 public import TauCeti.RingTheory.LaurentSeries.Rescale
+import Mathlib.FieldTheory.PrimeField
 
 /-!
 # Laurent series with coefficients in a subfield or a subring
@@ -35,6 +36,8 @@ this expresses, for instance, that a `q`-expansion has algebraic integer coeffic
 * `TauCeti.LaurentSeries.coeffSubfield K`: the Laurent series over a field `L` with coefficients
   in the subfield `K`; as a subring it is `coeffSubring K.toSubring`
   (`TauCeti.LaurentSeries.coeffSubfield_toSubring`), so the lemmas above specialize to it.
+* `TauCeti.LaurentSeries.mem_coeffSubfield_bot_iff`: over a field of characteristic zero, having
+  coefficients in the smallest subfield means having coefficients in the image of `ℚ`.
 -/
 
 public noncomputable section
@@ -151,6 +154,13 @@ theorem coeffSubfield_toSubring : (coeffSubfield K).toSubring = coeffSubring K.t
 theorem mem_coeffSubfield_iff_mem_coeffSubring {F : LaurentSeries L} :
     F ∈ coeffSubfield K ↔ F ∈ coeffSubring K.toSubring := by
   rw [← coeffSubfield_toSubring, Subfield.mem_toSubring]
+
+/-- Over a field of characteristic zero, the Laurent series with coefficients in the smallest
+subfield are those with rational coefficients. -/
+theorem mem_coeffSubfield_bot_iff [CharZero L] {F : LaurentSeries L} :
+    F ∈ coeffSubfield (⊥ : Subfield L) ↔ F ∈ coeffSubring (algebraMap ℚ L).range := by
+  rw [mem_coeffSubfield_iff_mem_coeffSubring, Subfield.bot_eq_of_charZero]
+  rfl
 
 /-- A Laurent series lies in `coeffSubfield K` exactly when all its coefficients lie in `K`. -/
 @[simp]

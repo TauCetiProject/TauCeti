@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
+import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.LaurentSeries.Basic
 
 /-!
@@ -32,29 +33,6 @@ namespace TauCeti.LaurentSeries
 
 variable {R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
 
-/-- If `y = X⁻¹ + ⋯`, then `y ^ N = X⁻ᴺ + ⋯`: the coefficients of `y ^ N` below `X⁻ᴺ` vanish and
-that of `X⁻ᴺ` is `1`. -/
-private theorem coeff_pow_of_simple_pole {y : LaurentSeries K} (hy₀ : ∀ n < -1, y.coeff n = 0)
-    (hy₁ : y.coeff (-1) = 1) (N : ℕ) :
-    (∀ n < -(N : ℤ), (y ^ N).coeff n = 0) ∧ (y ^ N).coeff (-N) = 1 := by
-  obtain ⟨u, hu⟩ : ∃ u : PowerSeries K, y = HahnSeries.single (-1) 1 * (u : LaurentSeries K) := by
-    refine ⟨.mk fun n ↦ y.coeff (n - 1), ?_⟩
-    ext n
-    rw [HahnSeries.coeff_single_mul, PowerSeries.coeff_coe, one_mul]
-    split_ifs with hn
-    · exact hy₀ n (by omega)
-    · rw [PowerSeries.coeff_mk]
-      congr 1
-      omega
-  have hu₀ : PowerSeries.constantCoeff u = 1 := by
-    simpa [hu, HahnSeries.coeff_single_mul, PowerSeries.coeff_coe] using hy₁
-  have hpow (n : ℤ) : (y ^ N).coeff n =
-      if n + N < 0 then 0 else (u ^ N).coeff (n + N).natAbs := by
-    simp [hu, mul_pow, HahnSeries.single_pow, HahnSeries.coeff_single_mul, ← map_pow,
-      PowerSeries.coeff_coe, sub_eq_add_neg]
-  refine ⟨fun n hn ↦ by simp [hpow, show n + N < 0 by omega], ?_⟩
-  simp [hpow, hu₀]
-
 /-- **Matching a principal part by a polynomial.** Let `y = X⁻¹ + ⋯` be a Laurent series whose
 coefficients lie in the image of `R`, and let `F` be a Laurent series with a pole of order at most
 `N` whose coefficients of `X ^ n`, `n ≤ 0`, lie in the image of `R`. Then some polynomial `P` over
@@ -76,7 +54,12 @@ theorem exists_natDegree_le_and_coeff_aeval_eq {y : LaurentSeries K}
   | succ N ih =>
     -- subtract `c y ^ (N + 1)`, where `c` is the coefficient of `X ^ (-N - 1)` in `F`
     obtain ⟨c, hc⟩ := hF (-(N + 1 : ℕ)) (by omega)
-    obtain ⟨hlt, heq⟩ := coeff_pow_of_simple_pole hy₀ hy₁ (N + 1)
+    have hsupp : ∀ n ∈ y.support, -1 ≤ n := fun n hn ↦ not_lt.mp fun h ↦ hn (hy₀ n h)
+    have hlt : ∀ n < -((N + 1 : ℕ) : ℤ), (y ^ (N + 1)).coeff n = 0 := fun n hn ↦ by
+      by_contra h
+      exact hn.not_ge (by simpa using HahnSeries.nsmul_le_of_mem_support_pow hsupp (N + 1) n h)
+    have heq : (y ^ (N + 1)).coeff (-(N + 1 : ℕ)) = 1 := by
+      simpa [hy₁] using HahnSeries.coeff_pow_nsmul_of_forall_le hsupp (N + 1)
     have hcoeff (n : ℤ) : (aeval y (C c * X ^ (N + 1))).coeff n =
         algebraMap R K c * (y ^ (N + 1)).coeff n := by
       rw [map_mul, aeval_C, map_pow, aeval_X, laurentSeries_algebraMap_mul_eq_smul,
