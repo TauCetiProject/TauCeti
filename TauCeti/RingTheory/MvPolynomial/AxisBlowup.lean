@@ -84,11 +84,13 @@ theorem axisBlowupSubst_X (β : ℕ) (i : σ) :
   aeval_X _ _
 
 /-- Without blowups, the substitution is the pullback to the product with a line. -/
+@[simp]
 theorem axisBlowupSubst_zero : axisBlowupSubst (σ := σ) (R := R) 0 = rename some :=
   algHom_ext fun i ↦ by simp
 
 /-- One more point blowup at the origin of the chart of `t` is the chart substitution
 `TauCeti.coordinateBlowupSubst` with centre the origin and pivot `t`. -/
+@[simp]
 theorem coordinateBlowupSubst_axisBlowupSubst (β : ℕ) (p : MvPolynomial σ R) :
     coordinateBlowupSubst Set.univ none (axisBlowupSubst β p) = axisBlowupSubst (β + 1) p := by
   rw [← AlgHom.comp_apply]
@@ -142,26 +144,11 @@ theorem mem_support_axisBlowupSubst_iff {β : ℕ} {p : MvPolynomial σ R} {δ :
   rw [mem_support_iff, coeff_axisBlowupSubst, mem_support_iff]
   split_ifs with h <;> simp [h]
 
-/-- For a nonzero natural number `c`, every exponent in the support of `p` has degree at least
-`n / c` exactly when `n ≤ c ord₀(p)`. -/
-private theorem forall_mem_support_le_mul_degree_iff {c n : ℕ} (hc : c ≠ 0)
-    (p : MvPolynomial σ R) :
-    (∀ γ ∈ p.support, n ≤ c * γ.degree) ↔ (n : ℕ∞) ≤ c * p.orderAt 0 := by
-  rcases eq_or_ne p 0 with rfl | hp
-  · simp [ENat.mul_top (by exact_mod_cast hc : (c : ℕ∞) ≠ 0)]
-  obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp (orderAt_eq_top_iff.not.mpr hp)
-  obtain ⟨⟨γ₀, hγ₀, hdeg⟩, hmin⟩ := orderAt_eq_coe_iff.mp hm.symm
-  rw [taylor_zero] at hγ₀ hmin
-  rw [← hm, ← Nat.cast_mul, Nat.cast_le]
-  refine ⟨fun h ↦ hdeg ▸ h γ₀ (mem_support_iff.mpr hγ₀), fun h γ hγ ↦ ?_⟩
-  refine h.trans (Nat.mul_le_mul_left c (not_lt.mp fun hlt ↦ ?_))
-  exact mem_support_iff.mp hγ (hmin γ hlt)
-
 /-- After `β ≥ 1` point blowups, `t ^ n` divides the pullback of `p` exactly when
 `n ≤ β ord₀(p)`: the exceptional hypersurface `t = 0` has multiplicity `β ord₀(p)`. -/
 theorem X_pow_dvd_axisBlowupSubst_iff {β : ℕ} (hβ : β ≠ 0) {p : MvPolynomial σ R} {n : ℕ} :
     X none ^ n ∣ axisBlowupSubst β p ↔ (n : ℕ∞) ≤ β * p.orderAt 0 := by
-  rw [X_pow_dvd_iff, ← forall_mem_support_le_mul_degree_iff hβ]
+  rw [X_pow_dvd_iff, natCast_le_mul_orderAt_zero_iff hβ]
   refine ⟨fun h γ hγ ↦ ?_, fun h δ hδ ↦ ?_⟩
   · have hmem : γ.optionElim (β * γ.degree) ∈ (axisBlowupSubst β p).support := by
       simpa [mem_support_axisBlowupSubst_iff] using hγ
@@ -170,10 +157,11 @@ theorem X_pow_dvd_axisBlowupSubst_iff {β : ℕ} (hβ : β ≠ 0) {p : MvPolynom
     exact hδ₁ ▸ h _ hδ₂
 
 /-- After `β` point blowups, the pullback of `p` has order `(β + 1) ord₀(p)` at the origin. -/
+@[simp]
 theorem orderAt_axisBlowupSubst (β : ℕ) (p : MvPolynomial σ R) :
     (axisBlowupSubst β p).orderAt 0 = (β + 1 : ℕ) * p.orderAt 0 := by
   refine ENat.eq_of_forall_natCast_le_iff fun n ↦ ?_
-  rw [← forall_mem_support_le_mul_degree_iff (Nat.succ_ne_zero β), le_orderAt_iff, taylor_zero]
+  rw [natCast_le_mul_orderAt_zero_iff (Nat.succ_ne_zero β), le_orderAt_iff, taylor_zero]
   refine ⟨fun h γ hγ ↦ not_lt.mp fun hlt ↦ ?_, fun h δ hδ ↦ ?_⟩
   · refine mem_support_iff.mp hγ ?_
     simpa using h (γ.optionElim (β * γ.degree))
@@ -227,6 +215,14 @@ theorem mem_axisTestSet_def :
       ∀ i, X none ^ d i ∣ g (β + α) i :=
   Iff.rfl
 
+/-- The point-blowup step: if `t ^ m q` is the pullback after `β` point blowups, then `t ^ m` times
+the chart transform of `q` is the pullback after `β + 1` point blowups. -/
+private theorem X_pow_mul_coordinateBlowupSubst_eq {m β : ℕ} {q : MvPolynomial (Option σ) R}
+    {p : MvPolynomial σ R} (h : X none ^ m * q = axisBlowupSubst β p) :
+    X none ^ m * coordinateBlowupSubst Set.univ none q = axisBlowupSubst (β + 1) p := by
+  rw [← coordinateBlowupSubst_X_pivot (R := R) Set.univ none, ← map_pow, ← map_mul, h,
+    coordinateBlowupSubst_axisBlowupSubst]
+
 /-- Along a sequence of transforms of `TauCeti.axisTestSet`, `t ^ (k d i) g k i` is the pullback
 after `min k β` point blowups, for `k ≤ β + α`. -/
 private theorem X_pow_mul_eq_axisBlowupSubst {g : ℕ → ι → MvPolynomial (Option σ) R}
@@ -241,8 +237,8 @@ private theorem X_pow_mul_eq_axisBlowupSubst {g : ℕ → ι → MvPolynomial (O
     have ih := ih (by omega)
     rw [add_mul, one_mul, pow_add, mul_assoc]
     rcases lt_or_ge k β with hkβ | hkβ
-    · rw [hpt k hkβ i, ← coordinateBlowupSubst_X_pivot (R := R) Set.univ none, ← map_pow,
-        ← map_mul, ih, min_eq_left hkβ.le, min_eq_left hkβ, coordinateBlowupSubst_axisBlowupSubst]
+    · rw [hpt k hkβ i, X_pow_mul_coordinateBlowupSubst_eq ih, min_eq_left hkβ.le,
+        min_eq_left hkβ]
     · rw [hcart k hkβ (by omega) i, ih, min_eq_right hkβ, min_eq_right (by omega)]
 
 /-- The admissibility of the point blowups: the origin lies in the cosupport of the quotient of
@@ -304,8 +300,7 @@ private theorem mem_axisTestSet_of_forall_le (hβ : 0 < β)
     refine (isRegular_X_pow (n := none) (k * d i)).left ?_
     beta_reduce
     rw [← mul_assoc, ← pow_add, ← add_one_mul, hmul i (by omega),
-      ← coordinateBlowupSubst_X_pivot (R := R) Set.univ none, ← map_pow, ← map_mul,
-      hmul i (by omega), min_eq_left hk.le, min_eq_left hk, coordinateBlowupSubst_axisBlowupSubst]
+      X_pow_mul_coordinateBlowupSubst_eq (hmul i (by omega)), min_eq_left hk.le, min_eq_left hk]
   · dsimp only at hk hk' ⊢
     refine (isRegular_X_pow (n := none) (k * d i)).left ?_
     beta_reduce
@@ -353,10 +348,11 @@ theorem mem_axisTestSet_iff_normalizedOrder :
   rcases eq_or_ne (d i) 0 with hd | hd
   · simp [hd]
   simp only [hd, not_false_eq_true, forall_const, NNRat.cast_natCast, ENNReal.coe_natCast]
-  rw [div_eq_mul_inv, mul_right_comm, ← div_eq_mul_inv,
-    ENNReal.div_le_iff_le_mul (Or.inl hβ0) (Or.inl (natCast_ne_top β)), mul_comm _ (β : ℝ≥0∞),
-    ← ENat.toENNReal_coe, ← ENat.toENNReal_coe, ← ENat.toENNReal_coe,
-    ← ENat.toENNReal_mul, ← ENat.toENNReal_mul, ENat.toENNReal_le, Nat.cast_mul]
+  -- move the inequality from `ℕ∞` to `ℝ≥0∞`, then clear the denominator `β`
+  rw [← ENat.toENNReal_le, ← ENNReal.mul_div_right_comm,
+    ENNReal.div_le_iff_le_mul (Or.inl hβ0) (Or.inl (natCast_ne_top β))]
+  push_cast
+  rw [mul_comm _ (β : ℝ≥0∞)]
 
 /-- The pairs of `S` are the `(β, α)` with `β ≥ 1` and `(α + 1) / β ≤ μ - 1`. -/
 private theorem mem_axisTestSet_iff_div_le :
@@ -385,14 +381,14 @@ theorem axisTestSet_eq_empty_iff :
     axisTestSet f d a = ∅ ↔ normalizedOrder f (fun i ↦ (d i : ℚ≥0)) (pointToPoint a) ≤ 1 := by
   set μ := normalizedOrder f (fun i ↦ (d i : ℚ≥0)) (pointToPoint a)
   rw [Set.eq_empty_iff_forall_notMem]
-  refine ⟨fun h ↦ not_lt.mp fun hμ ↦ ?_, fun hμ q hq ↦ ?_⟩
+  refine ⟨fun h ↦ not_lt.mp fun hμ ↦ ?_, fun hμ ⟨β, α⟩ hq ↦ ?_⟩
   · -- choose `β` with `1 ≤ β (μ - 1)` and take `α = 0`
     obtain ⟨β, hβ, hlt⟩ := ENNReal.exists_nat_pos_mul_gt (tsub_pos_of_lt hμ).ne' one_ne_top
     refine h (β, 0) (mem_axisTestSet_iff_div_le.mpr ⟨hβ, ?_⟩)
     rw [ENNReal.div_le_iff_le_mul (Or.inl (by exact_mod_cast hβ.ne'))
       (Or.inl (natCast_ne_top β)), mul_comm]
     simpa using hlt.le
-  · obtain ⟨hβ, hle⟩ := mem_axisTestSet_iff_div_le.mp (show (q.1, q.2) ∈ _ from hq)
+  · obtain ⟨hβ, hle⟩ := mem_axisTestSet_iff_div_le.mp hq
     rw [tsub_eq_zero_of_le hμ, ENNReal.div_le_iff_le_mul (Or.inl (by exact_mod_cast hβ.ne'))
       (Or.inl (natCast_ne_top _)), zero_mul] at hle
     simp at hle
@@ -402,8 +398,8 @@ is `μ - 1`. -/
 theorem iSup_axisTestSet_eq_normalizedOrder_sub_one :
     ⨆ q ∈ axisTestSet f d a, ((q.2 : ℝ≥0∞) + 1) / q.1 =
       normalizedOrder f (fun i ↦ (d i : ℚ≥0)) (pointToPoint a) - 1 := by
-  refine le_antisymm (iSup₂_le fun q hq ↦ ?_) (le_of_forall_lt fun y hy ↦ ?_)
-  · exact (mem_axisTestSet_iff_div_le.mp (show (q.1, q.2) ∈ _ from hq)).2
+  refine le_antisymm (iSup₂_le fun ⟨β, α⟩ hq ↦ (mem_axisTestSet_iff_div_le.mp hq).2)
+    (le_of_forall_lt fun y hy ↦ ?_)
   -- a positive rational `(n + 1) / m` strictly between `y` and `μ - 1` gives `(m, n) ∈ S`
   obtain ⟨r, hr0, hyr, hrμ⟩ := ENNReal.lt_iff_exists_rat_btwn.mp hy
   rw [ENNReal.ofNNReal_toNNReal] at hyr hrμ
