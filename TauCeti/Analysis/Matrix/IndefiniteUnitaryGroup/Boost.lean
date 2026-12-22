@@ -43,7 +43,7 @@ transitively, every element of `U(1, q)` is a product `k₁ * exp (t Y_v) * k₂
 ## Main results
 
 * `TauCeti.Matrix.indefiniteUnitaryGroup.ballMap_boost_smul_zero`: the section of the orbit map.
-* `TauCeti.Matrix.indefiniteUnitaryGroup.val_boost_sinh_smul`: the boost of parameter
+* `TauCeti.Matrix.indefiniteUnitaryGroup.val_boost_sinh_smul_eq_exp`: the boost of parameter
   `sinh t • v` is `exp (t Y_v)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.fromBlocksHom_mul_boost_mul_inv`: conjugation of boosts
   by `U(1) × U(q)`.
@@ -306,7 +306,7 @@ theorem val_boost_sinh_smul_eq_fromBlocks {v : EuclideanSpace 𝕜 q} (hv : ‖v
 
 /-- **The boosts along a unit vector are a one-parameter group**: for `‖v‖ = 1`, the boost of
 parameter `sinh t • v` is `exp (t Y_v)`, where `Y_v = [[0, vᴴ], [v, 0]]`. -/
-theorem val_boost_sinh_smul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1) (t : ℝ) :
+theorem val_boost_sinh_smul_eq_exp {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1) (t : ℝ) :
     ((boost ((Real.sinh t : 𝕜) • v) : GL (Fin 1 ⊕ q) 𝕜) : Matrix (Fin 1 ⊕ q) (Fin 1 ⊕ q) 𝕜) =
       NormedSpace.exp ((t : 𝕜) • boostGenerator v) := by
   have hVV : (replicateCol (Fin 1) v.ofLp)ᴴ * replicateCol (Fin 1) v.ofLp = 1 := by
@@ -339,8 +339,8 @@ theorem boost_sinh_add_smul {v : EuclideanSpace 𝕜 q} (hv : ‖v‖ = 1) (s t 
     boost ((Real.sinh (s + t) : 𝕜) • v) =
       boost ((Real.sinh s : 𝕜) • v) * boost ((Real.sinh t : 𝕜) • v) := by
   refine unitaryGroupOf.ext ?_
-  rw [Subgroup.coe_mul, Units.val_mul, val_boost_sinh_smul hv, val_boost_sinh_smul hv,
-    val_boost_sinh_smul hv, RCLike.ofReal_add, add_smul,
+  rw [Subgroup.coe_mul, Units.val_mul, val_boost_sinh_smul_eq_exp hv, val_boost_sinh_smul_eq_exp hv,
+    val_boost_sinh_smul_eq_exp hv, RCLike.ofReal_add, add_smul,
     Matrix.exp_add_of_commute _ _ (((Commute.refl _).smul_left _).smul_right _)]
 
 /-- For a unit vector `v`, the boost of parameter `sinh t • v` moves the origin to `tanh t • v`. -/

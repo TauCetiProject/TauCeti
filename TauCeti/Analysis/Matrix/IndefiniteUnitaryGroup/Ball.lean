@@ -874,13 +874,14 @@ noncomputable instance : MulAction (ProjectiveIndefiniteUnitaryGroup (Fin 1) q �
     (sphere (0 : EuclideanSpace 𝕜 q) 1) :=
   MulAction.compHom _ (sphereHomeomorph 𝕜 q)
 
-theorem smul_def (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
+/-- The action of `PU(1, q)` on the unit sphere is given by `sphereHomeomorph`. -/
+theorem smul_sphere_def (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜)
     (b : sphere (0 : EuclideanSpace 𝕜 q) 1) : γ • b = sphereHomeomorph 𝕜 q γ b :=
   (rfl)
 
 /-- The class of `g ∈ U(1, q)` acts on the sphere as `ballMap g`. -/
 @[simp]
-theorem coe_mk_smul (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
+theorem coe_mk_smul_sphere (g : indefiniteUnitaryGroup (Fin 1) q 𝕜)
     (b : sphere (0 : EuclideanSpace 𝕜 q) 1) :
     (((g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) • b : sphere (0 : EuclideanSpace 𝕜 q) 1) :
       EuclideanSpace 𝕜 q) = ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b :=
@@ -893,15 +894,15 @@ instance : MulAction.IsPretransitive (ProjectiveIndefiniteUnitaryGroup (Fin 1) q
   exists_smul_eq b b' := by
     obtain ⟨g, -, hg⟩ := exists_ballMap_eq_of_norm_eq (𝕜 := 𝕜) (b := (b : EuclideanSpace 𝕜 q))
       (b' := b') (by simp)
-    exact ⟨g, Subtype.ext ((coe_mk_smul g b).trans hg)⟩
+    exact ⟨g, Subtype.ext ((coe_mk_smul_sphere g b).trans hg)⟩
 
 /-- The class of `g ∈ U(1, q)` stabilizes a boundary point `b` exactly when `ballMap g` fixes
 `b`. -/
-theorem mk_mem_stabilizer_iff {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
+theorem mk_mem_stabilizer_sphere_iff {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
     {g : indefiniteUnitaryGroup (Fin 1) q 𝕜} :
     (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ∈
         MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) b ↔
       ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b = b := by
-  rw [MulAction.mem_stabilizer_iff, Subtype.ext_iff, coe_mk_smul]
+  rw [MulAction.mem_stabilizer_iff, Subtype.ext_iff, coe_mk_smul_sphere]
 
 end TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup
