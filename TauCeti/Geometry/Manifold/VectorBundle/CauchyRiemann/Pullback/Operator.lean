@@ -311,10 +311,9 @@ theorem IsRealCauchyRiemannOperator.contMDiffCovariantDerivativeOn_cauchyRiemann
     have hσ' : ContMDiff I (I.prod 𝓘(ℝ, F)) (n + 1) (fun z ↦ TotalSpace.mk' F (E := PB) z (σ z)) :=
       contMDiffOn_univ.1 hσ
     -- The flat operator of the pulled-back frame is regular.
-    have hflat := (contMDiff_totalSpace_zeroOnePart (j := j) (F := F) (V := PB)
-      (le_self_add.trans hn)).contMDiffAt.comp x₀
-        (((Manifold.contMDiffCovariantDerivativeOn_frameCovariantDerivative (I := I) (V := PB)
-          (e := e.pullback φ) b hn hn).contMDiff hσ'.contMDiffOn).contMDiffAt hU)
+    have hflat := ((((Manifold.contMDiffCovariantDerivativeOn_frameCovariantDerivative (I := I)
+      (V := PB) (e := e.pullback φ) b hn hn).zeroOnePart (j := j) (le_self_add.trans hn)).contMDiff
+        hσ'.contMDiffOn).contMDiffAt hU)
     -- So are the zeroth-order terms, as `D` is regular on the frame sections.
     have hterm (i : Fin (finrank ℝ F)) := contMDiffAt_formPullback (f := φ) (x := x₀) hn
       (((hD.contMDiffCovariantDerivativeOn_mono_of_isOpen hDs e.open_baseSet
