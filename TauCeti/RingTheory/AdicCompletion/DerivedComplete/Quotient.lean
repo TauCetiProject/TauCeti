@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.QuotSMulTop
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.LinearAlgebra.Quotient.Map
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Regular.IsSMulRegular
 
 /-!
@@ -27,6 +28,8 @@ import TauCeti.RingTheory.Regular.IsSMulRegular
   map from a finite free module.
 * `TauCeti.IsDerivedComplete.mem_of_forall_mem_sup_span_pow`: a finitely generated ideal `F` of
   a derived `(g)`-complete ring is `g`-adically closed if `g` is a nonzerodivisor on `R ⧸ F`.
+* `TauCeti.IsDerivedComplete.bijective_of_bijective_quotSMulTop_map`: a map `M → N` of derived
+  `(f)`-complete modules which is bijective modulo `f` is bijective if `f` acts injectively on `N`.
 * `TauCeti.IsDerivedComplete.quotSMulTop` and
   `TauCeti.IsDerivedComplete.isAdicComplete_quotSMulTop_of_isSMulRegular` give the
   derived and classical completeness results for `N / gN` in Mathlib's `QuotSMulTop` API.
@@ -72,6 +75,23 @@ theorem isAdicComplete_quotient_range_of_isSMulRegular
     hM.quotient_range hN g
   exact (isAdicComplete_iff_isDerivedComplete_and_isHausdorff (Submodule.fg_span_singleton f)).2
     ⟨hQ, hQ.isHausdorff_span_singleton_of_isSMulRegular hf⟩
+
+/-- **Derived Nakayama for isomorphisms.** Let `u : M → N` be a linear map between derived
+`I`-complete modules and `f ∈ I` an element acting injectively on `N`. If `u` is bijective modulo
+`f`, then it is bijective. Regularity on `N` cannot be dropped: `ℤ₂ → 𝔽₂` is bijective modulo
+`2`. -/
+theorem bijective_of_bijective_quotSMulTop_map {I : Ideal R} (hM : IsDerivedComplete I M)
+    (hN : IsDerivedComplete I N) (hfI : f ∈ I) (hf : IsSMulRegular N f) {u : M →ₗ[R] N}
+    (hu : Function.Bijective (QuotSMulTop.map f u)) : Function.Bijective u := by
+  refine ⟨LinearMap.ker_eq_bot.1 (hM.eq_bot_of_le_pointwise_smul hfI fun x hx ↦ ?_),
+    hM.surjective_of_le_range_sup_smul hN hfI u
+      (QuotSMulTop.map_surjective_iff_range_sup_smul_top_eq_top.1 hu.2).ge⟩
+  -- an element of the kernel is `f • y`, and `y` is in the kernel by regularity
+  obtain ⟨y, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1
+    (QuotSMulTop.map_injective_iff_comap_smul_top_le.1 hu.1
+      (Submodule.mem_comap.2 (by rw [LinearMap.mem_ker.1 hx]; exact zero_mem _)))
+  rw [LinearMap.mem_ker, map_smul] at hx
+  exact Submodule.smul_mem_pointwise_smul _ _ _ (hf.right_eq_zero_of_smul hx)
 
 /-- If `N` is derived `I`-complete, so is the scalar quotient `N / gN`.
 See [Stacks Project, Lemma 15.93.6 (Tag 091U)](https://stacks.math.columbia.edu/tag/091U)
