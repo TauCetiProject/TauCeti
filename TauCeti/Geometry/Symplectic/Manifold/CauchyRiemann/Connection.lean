@@ -10,13 +10,12 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMa
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Operator
-import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
-import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Family
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Hom
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Chart
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Difference
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Frame
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Coordinate.Hom
 
 /-!
 # The linearized Cauchy–Riemann operator through a torsion-free connection
@@ -37,17 +36,20 @@ and `∇J` is taken for the induced connection on endomorphisms, and proves the 
   `∇_t (dΦ_t v) = ∇_v ξ`.
 * **Dependence on the connection.** For two torsion-free connections with difference tensor `Δ`,
   the operators differ by the zeroth-order term `Δ(ξ, ∂bar_J u)`
-  (`TauCeti.covariantCauchyRiemannLinearization_sub`). So where `u` is pseudoholomorphic `D` does
-  not depend on `∇` (`TauCeti.IsPseudoholomorphicAt.covariantCauchyRiemannLinearization_eq`).
+  (`TauCeti.covariantCauchyRiemannLinearization_sub_covariantCauchyRiemannLinearization`). So
+  where `u` is pseudoholomorphic `D` does not depend on `∇`
+  (`TauCeti.IsPseudoholomorphicAt.covariantCauchyRiemannLinearization_eq`).
 * **Comparison with the chart formula.** Where a smooth curve `f` from a Riemann surface is
   pseudoholomorphic, `D` is the linearization
   `TauCeti.normalizedManifoldCauchyRiemannLinearization` defined by the preferred charts
-  (`TauCeti.covariantCauchyRiemannLinearization_apply_eq_normalized`), hence the linearized operator
-  `D_f` on the complex bundle `f^*(TM', J)`
-  (`TauCeti.fiberEquiv_linearizedCauchyRiemannOperator_eq_covariant`). At the centre of the chart,
+  (`covariantCauchyRiemannLinearization_apply_eq_normalizedManifoldCauchyRiemannLinearization`),
+  hence the linearized operator `D_f` on the complex bundle `f^*(TM', J)`
+  (`TauCeti.fiberEquiv_linearizedCauchyRiemannOperator_eq_covariantCauchyRiemannLinearization`).
+  At the centre of the chart, `∇ξ` is `dξ + Γ(ξ, df)`
+  (`CovariantDerivative.alongMap_apply_sub_christoffelForm`) and
   `(∇_v J) w = dJ(v) w + Γ(J w, v) - J Γ(w, v)`
-  (`TauCeti.SmoothAlmostComplexStructure.hom_toEndomorphism_apply_sub_christoffelForm`), and the
-  Christoffel terms of `D` add up to `Γ(ξ, ∂bar_J f)`, which vanishes.
+  (`CovariantDerivative.hom_apply_apply_sub_christoffelForm`), and the Christoffel terms of `D`
+  add up to `Γ(ξ, ∂bar_J f)`, which vanishes.
 
 At a constant map `D` is `ξ ↦ ½ (dξ + J ∘ dξ ∘ j)`, the operator `∂bar` on maps into `T_c M'`
 (`TauCeti.covariantCauchyRiemannLinearization_const_apply`).
@@ -186,7 +188,8 @@ variable {cov cov' : CovariantDerivative I' E' (TangentSpace I' : M' → Type _)
 /-- **Changing the connection.** For two torsion-free connections `∇` and `∇'` on the target, with
 difference tensor `Δ`, the linearizations at any map `u` differ by the zeroth-order term
 `Δ(ξ, ∂bar_J u)`. -/
-theorem covariantCauchyRiemannLinearization_sub (ht : cov.IsTorsionFree) (ht' : cov'.IsTorsionFree)
+theorem covariantCauchyRiemannLinearization_sub_covariantCauchyRiemannLinearization
+    (ht : cov.IsTorsionFree) (ht' : cov'.IsTorsionFree)
     (j : SmoothAlmostComplexStructure I M) (J : SmoothAlmostComplexStructure I' M')
     (u : M → M') (ξ : ∀ y, TangentSpace I' (u y)) (x : M) :
     covariantCauchyRiemannLinearization cov j J u ξ x -
@@ -212,7 +215,8 @@ theorem IsPseudoholomorphicAt.covariantCauchyRiemannLinearization_eq
     (ξ : ∀ y, TangentSpace I' (u y)) :
     covariantCauchyRiemannLinearization cov j J u ξ x =
       covariantCauchyRiemannLinearization cov' j J u ξ x := by
-  rw [← sub_eq_zero, covariantCauchyRiemannLinearization_sub ht ht',
+  rw [← sub_eq_zero,
+    covariantCauchyRiemannLinearization_sub_covariantCauchyRiemannLinearization ht ht',
     hu.cauchyRiemannSection_eq_zero, ContinuousLinearMap.comp_zero]
 
 /-- At a point where `u` is pseudoholomorphic, the linearization is complex antilinear, for every
@@ -270,10 +274,11 @@ theorem alongCurve_cauchyRiemannSection (ht : cov.IsTorsionFree)
   congr 1
   abel
 
-/-- **At a zero the linearization is the derivative in coordinates.** For a `C²` family of maps
-whose member at `t₀` is pseudoholomorphic at `x`, the linearization in the direction of the
-variation field is the ordinary derivative at `t₀` of the Cauchy–Riemann section at `x`, read in the
-tangent trivialization at `Φ t₀ x`. No connection appears on the right. -/
+/-- **At a zero the linearization is the derivative in coordinates.** For a torsion-free connection
+and a family of maps that is `C²` at `(t₀, x)`, with `x` an interior point, whose member at `t₀` is
+pseudoholomorphic at `x`, the linearization in the direction of the variation field is the ordinary
+derivative at `t₀` of the Cauchy–Riemann section at `x`, read in the tangent trivialization at
+`Φ t₀ x`. So all torsion-free connections give the same value there. -/
 theorem covariantCauchyRiemannLinearization_eq_deriv_sectionCoord (ht : cov.IsTorsionFree)
     (hΦ : ContMDiffAt (𝓘(ℝ).prod I) I' 2 (uncurry Φ) (t₀, x)) (hx : I.IsInteriorPoint x)
     (hu : IsPseudoholomorphicAt j J (Φ t₀) x) (v : TangentSpace I x) :
@@ -293,82 +298,6 @@ end Variation
 section Chart
 
 variable [I'.Boundaryless]
-
-omit [IsManifold I ∞ M] [I'.Boundaryless] in
-/-- In the preferred trivialization at `u x`, the covariant derivative at `x` of a field `ξ` along
-`u` is the derivative of the coordinate reading of `ξ` plus the Christoffel form. -/
-private theorem alongMap_apply_sub_christoffelForm [I.Boundaryless]
-    (cov : CovariantDerivative I' E' (TangentSpace I' : M' → Type _)) (u : M → M')
-    (ξ : ∀ y, TangentSpace I' (u y)) (x : M) (v : TangentSpace I x) :
-    cov.alongMap I u ξ x v - christoffelForm (Module.finBasis ℝ E') (cov.isCovariantDerivativeOn
-          (s := (trivializationAt E' (TangentSpace I') (u x)).baseSet)) (u x) (ξ x)
-            (mfderiv I I' u x v) =
-      fderiv ℝ (sectionCoord ℝ (F := E') u ξ (u x) ∘ (extChartAt I x).symm)
-        (extChartAt I x x) v := by
-  rw [CovariantDerivative.alongMap_apply, mvfderiv_eq_fderiv_comp_extChartAt_symm]
-  refine (add_sub_cancel_right _ _).trans ?_
-  exact symmL_trivializationAt_self (I := I') (u x) _
-
-/-- The covariant derivative of an almost complex structure `J` at `y`, read in the chart at `y`:
-`(∇_v J) w - (Γ(J w, v) - J Γ(w, v)) = dJ(v) w`, with `Γ` the Christoffel form of the
-connection. -/
-theorem SmoothAlmostComplexStructure.hom_toEndomorphism_apply_sub_christoffelForm
-    (J : SmoothAlmostComplexStructure I' M')
-    (cov : CovariantDerivative I' E' (TangentSpace I' : M' → Type _)) (y : M')
-    (v w : TangentSpace I' y) :
-    cov.hom cov J.toEndomorphism y v w -
-        (christoffelForm (Module.finBasis ℝ E') (cov.isCovariantDerivativeOn
-          (s := (trivializationAt E' (TangentSpace I') y).baseSet)) y (J y w) v -
-        J y (christoffelForm (Module.finBasis ℝ E') (cov.isCovariantDerivativeOn
-          (s := (trivializationAt E' (TangentSpace I') y).baseSet)) y w v)) =
-      fderiv ℝ (J.inChart y) (extChartAt I' y y) v w := by
-  let e := trivializationAt E' (TangentSpace I') y
-  have hX : MDiffAt (T% (FiberBundle.extend E' w)) y := FiberBundle.mdifferentiableAt_extend I' E' w
-  have hJX := J.mdifferentiableAt_apply hX
-  have hd : DifferentiableAt ℝ (J.inChart y) (extChartAt I' y y) :=
-    (J.contDiffAt_inChart y (mem_extChartAt_target y)).differentiableAt (by simp)
-  -- Near `y`, the two sections read in the chart are `w` and `J' w`.
-  have hnear : ∀ᶠ z in 𝓝 (extChartAt I' y y), (extChartAt I' y).symm z ∈ e.baseSet :=
-    Filter.mem_of_superset (extChartAt_target_mem_nhds y) fun z hz ↦
-      TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
-  obtain ⟨w₀, hw₀⟩ : ∃ w₀ : E', w₀ = w := ⟨w, rfl⟩
-  have hext {z : M'} (hz : z ∈ e.baseSet) : FiberBundle.extend E' w z = e.symmL ℝ z w₀ := by
-    rw [extend_eq_trivializationAt_symm (I := I'), e.symmL_apply hz, hw₀]
-  have hcX : sectionCoord ℝ (F := E') id (FiberBundle.extend E' w) y ∘ (extChartAt I' y).symm
-      =ᶠ[𝓝 (extChartAt I' y y)] fun _ ↦ w₀ := by
-    filter_upwards [hnear] with z hz
-    rw [comp_apply, sectionCoord_apply, hext hz]
-    exact e.continuousLinearMapAt_symmL hz w₀
-  have hcJ : sectionCoord ℝ (F := E') id (fun z ↦ J z (FiberBundle.extend E' w z)) y ∘
-      (extChartAt I' y).symm =ᶠ[𝓝 (extChartAt I' y y)] fun z ↦ J.inChart y z w₀ := by
-    filter_upwards [hnear] with z hz
-    rw [comp_apply, sectionCoord_apply, hext hz, J.inChart_def]
-    rfl
-  have hhom := CovariantDerivative.hom_apply cov cov (J.mdifferentiableAt_toEndomorphism y) hX v
-  let X : ∀ z : M', TangentSpace I' z := FiberBundle.extend E' w
-  have h1 := alongMap_apply_sub_christoffelForm cov id X y v
-  have h2 := alongMap_apply_sub_christoffelForm cov id (fun z ↦ J z (X z)) y v
-  rw [cov.alongMap_id hX, mfderiv_id] at h1
-  rw [cov.alongMap_id hJX, mfderiv_id] at h2
-  erw [hcX.fderiv_eq, fderiv_fun_const] at h1
-  erw [hcJ.fderiv_eq, fderiv_clm_apply hd (by fun_prop), fderiv_fun_const] at h2
-  have hXy : X y = w := FiberBundle.extend_apply_self E' w
-  let Γ : E' →L[ℝ] E' →L[ℝ] E' := christoffelForm (Module.finBasis ℝ E')
-    (cov.isCovariantDerivativeOn (s := e.baseSet)) y
-  have h1' : cov (FiberBundle.extend E' w) y v = Γ w v :=
-    (sub_eq_zero.1 h1).trans (congrArg (fun a : E' ↦ Γ a v) hXy)
-  rw [FiberBundle.extend_apply_self] at hhom
-  rw [hhom]
-  let T : E' →L[ℝ] E' := J.toEndomorphism y
-  let P : E' := cov (fun z ↦ J z (FiberBundle.extend E' w z)) y v
-  replace h2 := (congrArg (fun a : E' ↦ P - Γ (T a) v) hXy).symm.trans h2
-  subst hw₀
-  have key (B : E' →L[ℝ] E') (C : E' →L[ℝ] E' →L[ℝ] E') (a b : E') :
-      (B ∘L (0 : E' →L[ℝ] E') + C.flip b) a = C a b := by simp
-  have hsub (p a b : E') : p - b - (a - b) = p - a := sub_sub_sub_cancel_right p a b
-  exact (congrArg (fun a : E' ↦ P - T a - (Γ (T w₀) v - T (Γ w₀ v))) h1').trans
-    ((hsub P (Γ (T w₀) v) (T (Γ w₀ v))).trans (h2.trans (key _ _ v w₀)))
-
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   (f : C^∞⟮𝓘(ℝ, ℂ), S; I', M'⟯) (J : SmoothAlmostComplexStructure I' M')
   {cov : CovariantDerivative I' E' (TangentSpace I' : M' → Type _)}
@@ -385,7 +314,8 @@ private theorem covariant_eq_chart_aux {F : Type*} [NormedAddCommGroup F] [Norme
 
 /-- **The linearization through a torsion-free connection is the chart linearization** at a point
 where the curve is pseudoholomorphic, for every field `ξ` along the curve. -/
-theorem covariantCauchyRiemannLinearization_apply_eq_normalized (ht : cov.IsTorsionFree) {x : S}
+theorem covariantCauchyRiemannLinearization_apply_eq_normalizedManifoldCauchyRiemannLinearization
+    (ht : cov.IsTorsionFree) {x : S}
     (hf : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x)
     (ξ : ∀ y, TangentSpace I' (f y)) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
     covariantCauchyRiemannLinearization cov (SmoothAlmostComplexStructure.ofComplexManifold ℂ S)
@@ -415,10 +345,14 @@ theorem covariantCauchyRiemannLinearization_apply_eq_normalized (ht : cov.IsTors
     exact h
   have hmap (w : TangentSpace 𝓘(ℝ, ℂ) x) : cov.alongMap 𝓘(ℝ, ℂ) f ξ x w =
       L w + Γ (ξ x) (mfderiv 𝓘(ℝ, ℂ) I' f x w) :=
-    sub_eq_iff_eq_add.1 (alongMap_apply_sub_christoffelForm cov f ξ x w)
+    sub_eq_iff_eq_add.1 (cov.alongMap_apply_sub_christoffelForm f ξ x w)
   have hhom (a : E') : cov.hom cov J.toEndomorphism (f x) (ξ x) a =
-      A (ξ x) a + (Γ (T a) (ξ x) - T (Γ a (ξ x))) :=
-    sub_eq_iff_eq_add.1 (J.hom_toEndomorphism_apply_sub_christoffelForm cov (f x) (ξ x) a)
+      A (ξ x) a + (Γ (T a) (ξ x) - T (Γ a (ξ x))) := by
+    have h := cov.hom_apply_apply_sub_christoffelForm (J.mdifferentiableAt_toEndomorphism (f x))
+      (ξ x) a
+    -- The coordinate reading of `J` in the chart at `f x` is `J.inChart (f x)`.
+    rw [← funext (J.inChart_def (f x))] at h
+    exact sub_eq_iff_eq_add.1 h
   let d : E' := mfderiv 𝓘(ℝ, ℂ) I' f x v
   let z : ℂ := v
   have hl : covariantCauchyRiemannLinearization cov
@@ -445,14 +379,16 @@ the curve `f` is pseudoholomorphic, the linearized operator `D_f` on the section
 read in the real bundle `f *ᵖ TM'`, is
 `D_f ξ = ½ (∇ξ + J(f) ∘ ∇ξ ∘ i + (∇_ξ J)(f) ∘ df ∘ i)` for every torsion-free connection `∇` on the
 target (McDuff–Salamon, Proposition 3.1.1). -/
-theorem fiberEquiv_linearizedCauchyRiemannOperator_eq_covariant (ht : cov.IsTorsionFree) {x : S}
+theorem fiberEquiv_linearizedCauchyRiemannOperator_eq_covariantCauchyRiemannLinearization
+    (ht : cov.IsTorsionFree) {x : S}
     (hf : IsPseudoholomorphicAt (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f x)
     (ξ : ∀ y, (J.pullbackComplexStructure f).Fiber y) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
     (J.pullbackComplexStructure f).fiberEquiv x (linearizedCauchyRiemannOperator f J ξ x v) =
       covariantCauchyRiemannLinearization cov (SmoothAlmostComplexStructure.ofComplexManifold ℂ S)
         J f (fun y ↦ (J.pullbackComplexStructure f).fiberEquiv y (ξ y)) x v := by
   rw [fiberEquiv_linearizedCauchyRiemannOperator_apply]
-  exact (covariantCauchyRiemannLinearization_apply_eq_normalized f J ht hf _ v).symm
+  exact (covariantCauchyRiemannLinearization_apply_eq_normalizedManifoldCauchyRiemannLinearization
+    f J ht hf _ v).symm
 
 end Chart
 
