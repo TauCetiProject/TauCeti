@@ -32,8 +32,7 @@ theorem not_integrableAtFilter_inv_nhdsGT_zero :
 /-- The function `x⁻¹` is not integrable near `∞`. -/
 theorem not_integrableAtFilter_inv_atTop :
     ¬ IntegrableAtFilter (fun x : ℝ ↦ x⁻¹) atTop := by
-  rintro ⟨s, hs, hi⟩
-  obtain ⟨b, hb⟩ := mem_atTop_sets.1 hs
-  exact not_integrableOn_Ici_inv (hi.mono_set fun x hx ↦ hb x hx)
+  rw [integrableAtFilter_atTop_iff]
+  exact fun ⟨_, h⟩ ↦ not_integrableOn_Ici_inv h
 
 end TauCeti

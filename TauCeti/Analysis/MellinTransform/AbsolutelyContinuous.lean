@@ -11,8 +11,11 @@ public import Mathlib.Analysis.MellinTransform
 public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
+import TauCeti.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
@@ -79,8 +82,6 @@ theorem mellin_smul_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
       HasDerivAt (fun y : ℝ => (y : ℂ) ^ s) (s * (x : ℂ) ^ (s - 1)) x := by
     simpa using ((hasDerivAt_id (x : ℂ)).cpow_const (c := s)
       (Complex.ofReal_mem_slitPlane.2 hx)).comp_ofReal
-  have hmul {x : ℝ} (hx : 0 < x) : (x : ℂ) ^ s = (x : ℂ) ^ (s - 1) * x := by
-    conv_rhs => rw [← cpow_add_one_of_ne_zero (ofReal_ne_zero.2 hx.ne'), sub_add_cancel]
   have hzero := integral_Ioi_eq_zero_of_integrableOn_inv_smul
     (g := fun x => (x : ℂ) ^ s • f x)
     (g' := fun x => s • (x : ℂ) ^ (s - 1) • f x + (x : ℂ) ^ (s - 1) • (x : ℂ) • f' x) ?_ ?_ ?_
@@ -96,11 +97,9 @@ theorem mellin_smul_of_ae_hasDerivAt {f f' : ℝ → E} {s : ℂ}
       ofRealCLM.contDiff.contDiffAt).contDiffWithinAt
   · filter_upwards [hd] with x hx hx₀
     convert (hpow hx₀).smul (hx hx₀) using 1
-    rw [hmul hx₀, smul_smul, smul_smul, add_comm]
-  · refine IntegrableOn.congr_fun hf (fun x hx => ?_) measurableSet_Ioi
-    have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 (mem_Ioi.1 hx).ne'
-    rw [hmul hx, ← Complex.coe_smul, smul_smul, ofReal_inv, mul_comm _ (x : ℂ),
-      inv_mul_cancel_left₀ hx₀]
+    rw [← mul_cpow_sub_one (ofReal_ne_zero.2 hx₀.ne') s, mul_comm (x : ℂ), smul_smul, smul_smul,
+      add_comm]
+  · exact integrable_multHaar_iff.mp (integrable_multHaar_cpow_smul_iff.mpr hf)
 
 /-- **Mellin transform of `x f'(x)`** in finite dimension. If `f` is absolutely continuous on every
 compact subinterval of `(0, ∞)`, and the Mellin transforms of `f` and of `x f'(x)` converge
@@ -111,7 +110,12 @@ theorem mellin_smul_deriv_of_absolutelyContinuous [FiniteDimensional ℂ E] {f :
     mellin (fun x => (x : ℂ) • deriv f x) s = -s • mellin f s := by
   have := FiniteDimensional.trans ℝ ℂ E
   refine mellin_smul_of_ae_hasDerivAt hf hf' hac ?_
-  filter_upwards [ae_differentiableAt_of_absolutelyContinuousOnInterval_Ioi hac] with x hx hx₀
+  -- `f` has locally bounded variation on `(0, ∞)`, so it is differentiable almost everywhere there
+  have hbv : LocallyBoundedVariationOn f (Ioi 0) := fun a b ha hb =>
+    (hac _ _ (lt_min ha hb) min_le_max).boundedVariationOn.mono fun x hx => by
+      rw [uIcc_of_le min_le_max]
+      exact Icc_subset_uIcc hx.2
+  filter_upwards [hbv.ae_differentiableAt_of_mem isOpen_Ioi] with x hx hx₀
   exact (hx hx₀).hasDerivAt
 
 /-- **Mellin transform of `x f'(x)`.** If `f` is absolutely continuous on every compact subinterval
@@ -151,13 +155,12 @@ theorem mellin_iteratedDeriv_smul [FiniteDimensional ℂ E] {f : ℝ → E} {n :
       AbsolutelyContinuousOnInterval (iteratedDeriv k f) a b := by
     obtain rfl | hk := (Nat.le_sub_one_of_lt hk).eq_or_lt
     · exact hac a b ha hab
-    · refine ContDiffOn.absolutelyContinuousOnInterval fun x hx => ?_
-      rw [uIcc_of_le hab] at hx
-      have hx₀ := isOpen_Ioi.mem_nhds (mem_Ioi.2 (ha.trans_le hx.1))
-      have h := (hf.contDiffAt hx₀).iteratedFDeriv_right (m := 1) (i := k)
-        (by exact_mod_cast (by omega : 1 + k ≤ n - 1))
-      rw [iteratedDeriv_eq_equiv_comp]
-      exact ((LinearIsometryEquiv.contDiff _).contDiffAt.comp x h).contDiffWithinAt
+    · have hk' : ((1 + k : ℕ) : WithTop ℕ∞) ≤ (n - 1 : ℕ) := by
+        exact_mod_cast (by omega : 1 + k ≤ n - 1)
+      refine ContDiffOn.absolutelyContinuousOnInterval
+        (((hf.of_le hk').iteratedDeriv_of_isOpen (m := 1) isOpen_Ioi).mono ?_)
+      rw [uIcc_of_le hab]
+      exact fun x hx => ha.trans_le hx.1
   have key (k : ℕ) (hk : k ≤ n) : mellin (iteratedDeriv k f) (s - n + k) =
       (∏ j ∈ Finset.range k, -(s - n + j)) • mellin f (s - n) := by
     induction k with

@@ -52,9 +52,6 @@ fundamental-theorem results to curves.
   `TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
   `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop` are its limits for a curve tending to
   `0` at the left end of `(c, x]` or at `∞`.
-* `TauCeti.ae_differentiableAt_of_absolutelyContinuousOnInterval_Ioi`: a curve in finite dimension
-  which is absolutely continuous on every compact subinterval of `(0, ∞)` is differentiable at
-  almost every `x > 0`.
 * `TauCeti.integral_Ioi_eq_zero_of_integrableOn_inv_smul`: if `g` is absolutely continuous on every
   compact subinterval of `(0, ∞)`, with derivative `g' x` at almost every `x > 0`, and `x⁻¹ • g x`
   is integrable on `(0, ∞)`, then `∫ x in Ioi 0, g' x = 0` (by convention if `g'` is not
@@ -263,21 +260,6 @@ theorem eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop {x : ℝ}
   filter_upwards [eventually_ge_atTop x] with b hb
   exact (hγ b hb).eNorm_sub_le_lintegral_deriv.trans
     (lintegral_mono_set ((uIcc_of_le hb).trans_subset Icc_subset_Ici_self))
-
-/-- A curve in a finite-dimensional real normed space which is absolutely continuous on every
-compact subinterval of `(0, ∞)` is differentiable at almost every `x > 0`. -/
-theorem ae_differentiableAt_of_absolutelyContinuousOnInterval_Ioi
-    (hγ : ∀ a b : ℝ, 0 < a → a ≤ b → AbsolutelyContinuousOnInterval γ a b) :
-    ∀ᵐ x, 0 < x → DifferentiableAt ℝ γ x := by
-  -- the intervals `[1 / (n + 1), n + 1]` exhaust `(0, ∞)`
-  have h (n : ℕ) : ∀ᵐ x, x ∈ uIcc ((n + 1 : ℝ)⁻¹) (n + 1) → DifferentiableAt ℝ γ x :=
-    (hγ _ _ (by positivity) ((inv_le_one_of_one_le₀ (by simp)).trans
-      (by simp))).boundedVariationOn.ae_differentiableAt_of_mem_uIcc
-  filter_upwards [ae_all_iff.2 h] with x hx hx₀
-  obtain ⟨n, hn⟩ := exists_nat_ge (max x x⁻¹)
-  have hn' : max x x⁻¹ ≤ n + 1 := hn.trans (by simp)
-  exact hx n (Icc_subset_uIcc ⟨inv_le_of_inv_le₀ hx₀ ((le_max_right _ _).trans hn'),
-    (le_max_left _ _).trans hn'⟩)
 
 end TauCeti
 
