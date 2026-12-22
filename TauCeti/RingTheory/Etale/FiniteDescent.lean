@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Etale.Descent
 public import Mathlib.RingTheory.RingHom.Finite
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 
+import TauCeti.RingTheory.Spectrum.Prime.Rank.BaseChange
+
 /-!
 # Finite étale algebras under faithfully flat base change
 
@@ -63,9 +65,9 @@ theorem finite_and_etale_iff_of_isPushout_of_faithfullyFlat {R S R' S' : CommRin
 
 end CommRingCat
 
-namespace TauCeti.Algebra
-
 open scoped TensorProduct
+
+namespace TauCeti.Algebra
 
 /-- **Faithfully flat descent of split finite étale algebras.** If `T ⊗[R] S ≃ₐ[T] (ι → T)` for a
 faithfully flat `R`-algebra `T`, then `S` is a finite étale `R`-algebra of constant stalk rank
@@ -78,13 +80,13 @@ theorem etale_and_finite_and_rankAtStalk_eq_of_algEquiv_pi {R S T : Type*} [Comm
   have : Module.Finite T (T ⊗[R] S) := .equiv e.symm.toLinearEquiv
   have : Algebra.Etale R S := .of_etale_tensorProduct_of_faithfullyFlat T
   have : Module.Finite R S := .of_finite_tensorProduct_of_faithfullyFlat T
-  refine ⟨inferInstance, inferInstance, funext fun p ↦ ?_⟩
-  -- Every prime of `R` lies under a prime of `T`, where the rank is that of `ι → T`.
-  obtain ⟨q, rfl⟩ := PrimeSpectrum.comap_surjective_of_faithfullyFlat (A := R) (B := T) p
+  -- The rank may be computed after base change to `T`, where it is that of `ι → T`.
+  refine ⟨inferInstance, inferInstance,
+    (Module.rankAtStalk_tensorProduct_eq_iff_of_comap_surjective
+      (PrimeSpectrum.comap_surjective_of_faithfullyFlat (B := T))).mp <| funext fun q ↦ ?_⟩
   have : Nontrivial T := q.nontrivial
-  cases nonempty_fintype ι
-  rw [← Module.rankAtStalk_baseChange, Module.rankAtStalk_eq_of_equiv e.toLinearEquiv,
-    Module.rankAtStalk_eq_finrank_of_free, Module.finrank_fintype_fun_eq_card,
-    Nat.card_eq_fintype_card, Pi.natCast_apply, Pi.natCast_apply]
+  have := Fintype.ofFinite ι
+  rw [Module.rankAtStalk_eq_of_equiv e.toLinearEquiv, Module.rankAtStalk_eq_finrank_of_free]
+  simp [Nat.card_eq_fintype_card]
 
 end TauCeti.Algebra
