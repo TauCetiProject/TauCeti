@@ -57,6 +57,11 @@ when the square is a pullback square, it is the base change over `S` of the clos
 flatness, and finite presentation over the base). If the composite into the base is a closed
 immersion, its image ideal sheaf commutes with pullback by
 `AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_isPullback_of_isClosedImmersion_comp`.
+Viewing `V(I) ⟶ X` as a morphism over `S`, its base change along `T ⟶ S` is a base change of
+`V(I) ⟶ X` along `X ×_S T ⟶ X`
+(`AlgebraicGeometry.Scheme.IdealSheafData.isPullback_overPullback_map_subschemeι`), so it is the
+closed immersion of the inverse image of `I` in `X ×_S T`
+(`AlgebraicGeometry.Scheme.IdealSheafData.ker_overPullback_map_subschemeι`).
 Sections of `V(I)` base-change to sections of `V(I.comap g)` via
 `AlgebraicGeometry.Scheme.IdealSheafData.pullbackSubschemeSection`. If the closed subscheme of `I`
 is finite over a base `S` and `g` is finite, so is the closed subscheme of `I.comap g`
@@ -230,6 +235,25 @@ lemma comap_map_of_isPullback_of_isClosedImmersion_comp {Y X' Y' : Scheme.{u}}
     [IsClosedImmersion (I.subschemeι ≫ j)] : (I.map j).comap q = (I.comap p).map j' :=
   (ker_eq_comap_of_isPullback (I.subschemeι ≫ j)
     (I.isPullback_subschemeMap_comap j h).flip).symm
+
+/-- The base change along `t : T ⟶ S` of the inclusion `V(K) ⟶ X` of a closed subscheme of a
+scheme `X` over `S`, as a morphism over `S`, is a base change of `V(K) ⟶ X` along
+`X ×_S T ⟶ X`. -/
+theorem isPullback_overPullback_map_subschemeι (K : X.IdealSheafData) (p : X ⟶ S) (t : T ⟶ S) :
+    IsPullback ((Over.pullback t).map
+        (Over.homMk K.subschemeι rfl : Over.mk (K.subschemeι ≫ p) ⟶ Over.mk p)).left
+      (pullback.fst (K.subschemeι ≫ p) t) (pullback.fst p t) K.subschemeι := by
+  refine .flip (.of_bot ?_ (by simp) (IsPullback.of_hasPullback p t))
+  simpa using IsPullback.of_hasPullback (K.subschemeι ≫ p) t
+
+/-- The base change along `t : T ⟶ S` of the inclusion `V(K) ⟶ X`, as a morphism over `S`, is
+the closed immersion of the inverse image of `K` in `X ×_S T`. -/
+theorem ker_overPullback_map_subschemeι (K : X.IdealSheafData) (p : X ⟶ S) (t : T ⟶ S) :
+    ((Over.pullback t).map
+        (Over.homMk K.subschemeι rfl : Over.mk (K.subschemeι ≫ p) ⟶ Over.mk p)).left.ker =
+      K.comap (pullback.fst p t) := by
+  rw [ker_eq_comap_of_isPullback K.subschemeι (K.isPullback_overPullback_map_subschemeι p t),
+    ker_subschemeι]
 
 /-- The degree of a finite flat closed subscheme is preserved by base change. More precisely, if
 `X' ⟶ X` is the base change of `X ⟶ S` along `S' ⟶ S`, then the closed subscheme cut out by

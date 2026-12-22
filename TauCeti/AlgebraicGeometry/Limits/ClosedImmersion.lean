@@ -117,27 +117,7 @@ section IdealSheaf
 
 open Scheme.IdealSheafData
 
-variable {X Y : Scheme.{u}} (p : X ⟶ Y)
-
-/-- The base change along `t : T ⟶ Y` of the inclusion `V(K) ⟶ X` of a closed subscheme of a
-scheme `X` over `Y` is a base change of `V(K) ⟶ X` along `X ×_Y T ⟶ X`. -/
-private theorem isPullback_overPullback_map_subschemeι (K : X.IdealSheafData) {T : Scheme.{u}}
-    (t : T ⟶ Y) :
-    IsPullback ((Over.pullback t).map
-        (Over.homMk K.subschemeι rfl : Over.mk (K.subschemeι ≫ p) ⟶ Over.mk p)).left
-      (pullback.fst (K.subschemeι ≫ p) t) (pullback.fst p t) K.subschemeι := by
-  refine .flip (.of_bot ?_ (by simp) (IsPullback.of_hasPullback p t))
-  simpa using IsPullback.of_hasPullback (K.subschemeι ≫ p) t
-
-/-- The base change along `t : T ⟶ Y` of the inclusion `V(K) ⟶ X` is the closed immersion of the
-inverse image of `K` in `X ×_Y T`. -/
-private theorem ker_overPullback_map_subschemeι (K : X.IdealSheafData) {T : Scheme.{u}}
-    (t : T ⟶ Y) :
-    ((Over.pullback t).map
-        (Over.homMk K.subschemeι rfl : Over.mk (K.subschemeι ≫ p) ⟶ Over.mk p)).left.ker =
-      K.comap (pullback.fst p t) := by
-  rw [ker_eq_comap_of_isPullback K.subschemeι
-    (isPullback_overPullback_map_subschemeι p K t), ker_subschemeι]
+variable {X : Scheme.{u}}
 
 variable {I : Type u} [Category.{u} I] {D : I ⥤ Scheme.{u}} {c : Cone D} (hc : IsLimit c) {i : I}
   (p : X ⟶ D.obj i)
@@ -165,7 +145,7 @@ theorem exists_comap_le_comap [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffin
   have : QuasiSeparated (Over.mk (L.subschemeι ≫ p)).hom := ‹QuasiSeparated (L.subschemeι ≫ p)›
   have : IsClosedImmersion ((Over.pullback (c.π.app i)).map ιK).left :=
     MorphismProperty.of_isPullback (P := @IsClosedImmersion)
-      (isPullback_overPullback_map_subschemeι p K _).flip inferInstance
+      (isPullback_overPullback_map_subschemeι K p _).flip inferInstance
   -- Over the limit, the inclusion of `V(L)` factors through that of `V(K)`.
   have hle : ((Over.pullback (c.π.app i)).map ιK).left.ker ≤
       ((Over.pullback (c.π.app i)).map ιL).left.ker := by
@@ -178,7 +158,7 @@ theorem exists_comap_le_comap [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffin
   obtain ⟨j, g, v, hv⟩ := hc.exists_comp_overPullback_map_eq ιL ιK u
     (by ext1; exact IsClosedImmersion.lift_fac _ _ hle)
   refine ⟨j, g, ?_⟩
-  rw [← ker_overPullback_map_subschemeι p K, ← ker_overPullback_map_subschemeι p L, ← hv,
+  rw [← ker_overPullback_map_subschemeι K p, ← ker_overPullback_map_subschemeι L p, ← hv,
     Over.comp_left]
   exact Scheme.Hom.le_ker_comp _ _
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Points
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.DrinfeldBasis.Locus
 public import Mathlib.AlgebraicGeometry.AffineTransitionLimit
-import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Limits.ClosedImmersion
 
 /-!
@@ -129,10 +128,9 @@ theorem exists_isDrinfeldBasis_pointsPullback_baseChange
           ((pointsPullback (E.isPullback_baseChange t) (by simp)).comp φ) ↔
         (E.pointsDivisor φ).comap (pullback.fst E.structureMap t) =
           (E.torsionι N).left.ker.comap (pullback.fst E.structureMap t) := by
-    rw [isDrinfeldBasis_iff, ← ker_torsionι_left, MonoidHom.coe_comp, pointsDivisor_pointsPullback,
-      ker_torsionι_left_of_isPullback _ (E.isPullback_baseChange t) (by simp),
-      Scheme.IdealSheafData.comap_comp, Scheme.IdealSheafData.comap_comp,
-      Scheme.IdealSheafData.comap_inj_of_isIso]
+    rw [isDrinfeldBasis_pointsPullback_iff, drinfeldBasisLocus_def,
+      Scheme.IdealSheafData.equalityLocus_le_ker_iff_of_isPullback _ _
+        (IsPullback.of_hasPullback E.structureMap t)]
   obtain ⟨j, g, hg⟩ := hc.exists_comap_eq_comap E.structureMap ((key _).mp h)
   exact ⟨j, g, (key _).mpr hg⟩
 
