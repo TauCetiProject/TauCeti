@@ -76,7 +76,8 @@ theorem mem_finiteRankDensityStates_of_forall_apply_eq_sum {ι : Type*} [Fintype
   · exact ContinuousLinearMap.isPositive_sum _ fun i _ ↦
       (isPositive_rankOne_self (e i)).smul_of_nonneg (Complex.zero_le_real.2 (hc i))
   · simpa using hasFiniteRange_sum_rankOne (𝕜 := ℂ) (fun i ↦ (c i : ℂ) • e i) e
-  · simp [ContinuousLinearMap.trace_sum_smul_rankOne_self, he, ← Complex.ofReal_sum, hsum]
+  · rw [ContinuousLinearMap.trace_sum_smul_rankOne_self]
+    simp [he, ← Complex.ofReal_sum, hsum]
   · rw [hφ, ContinuousLinearMap.trace_sum_smul_rankOne_comp]
 
 /-- **Diagonalizing a finite-rank density state.** It is a convex combination
@@ -95,10 +96,10 @@ theorem exists_orthonormal_of_mem_finiteRankDensityStates {φ : WeakDual ℂ (H 
     have hei : (∑ j, (c j : ℂ) • rankOne ℂ (e j) (e j)) (e i) = (c i : ℂ) • e i := by
       simp [orthonormal_iff_ite.1 he]
     have := hpos.inner_nonneg_right (e i)
-    rw [hei] at this
-    simpa [inner_smul_right, he.norm_eq_one i] using this
-  · simpa [ContinuousLinearMap.trace_sum_smul_rankOne_self, he.norm_eq_one, ← Complex.ofReal_sum]
-      using htr
+    rw [hei, inner_smul_right, inner_self_eq_norm_sq_to_K, he.norm_eq_one i] at this
+    simpa using this
+  · rw [ContinuousLinearMap.trace_sum_smul_rankOne_self] at htr
+    simpa [he.norm_eq_one, ← Complex.ofReal_sum] using htr
 
 variable (H) in
 /-- The finite-rank density states are the convex combinations of vector states. -/
