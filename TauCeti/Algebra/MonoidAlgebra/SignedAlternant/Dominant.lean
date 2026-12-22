@@ -18,7 +18,7 @@ The strictly dominant exponents represent the regular orbits of the group `fiber
 permutations that preserve the labels:
 
 * the signed alternant of a strictly dominant `κ` has coefficient `1` at `κ` and `0` at every other
-  strictly dominant exponent (`TauCeti.coeff_signedAlternant_of_lt`);
+  strictly dominant exponent (`TauCeti.coeff_signedAlternant_of_forall_lt_imp_lt`);
 * every exponent is, up to a permutation preserving the labels, increasing in `l` on each label
   (`TauCeti.exists_mem_fiberSubgroup_le`);
 * a Weyl antisymmetric function vanishes at the exponents that take a value twice on a label
@@ -68,7 +68,7 @@ theorem IsKDominant.coeff_signedAlternant_add_lowerCount (hl : Injective fun a �
     (hν' : IsKDominant ε (OrderDual.toDual ∘ l) ν') :
     (signedAlternant R ε (ν + lowerCount ε l)).coeff (ν' + lowerCount ε l) =
       if ν' = ν then 1 else 0 := by
-  rw [coeff_signedAlternant_of_lt hl ((isKDominant_toDual_iff_add_lowerCount hl).1 hν)
+  rw [coeff_signedAlternant_of_forall_lt_imp_lt hl ((isKDominant_toDual_iff_add_lowerCount hl).1 hν)
     ((isKDominant_toDual_iff_add_lowerCount hl).1 hν')]
   simp only [add_left_inj]
 

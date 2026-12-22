@@ -34,9 +34,9 @@ symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
 
 * `TauCeti.coeff_signedAlternant`: the coefficient at `γ` is the sum of `sgn(w)` over the
   `w ∈ fiberSubgroup ε` with `κ ∘ w = γ`; if `i ↦ (ε i, κ i)` is injective, it is `1` at `κ`.
-* `TauCeti.coeff_signedAlternant_of_lt`: if `κ` and `κ'` are strictly increasing on each label for
-  the same linear order, the coefficient of the signed alternant of `κ` at `κ'` is `1` if `κ' = κ`,
-  and `0` otherwise.
+* `TauCeti.coeff_signedAlternant_of_forall_lt_imp_lt`: if `l` is injective on each label and `κ`
+  and `κ'` are strictly increasing in `l` on each label, the coefficient of the signed alternant of
+  `κ` at `κ'` is `1` if `κ' = κ`, and `0` otherwise.
 * `TauCeti.exists_of_coeff_signedAlternant_ne_zero`: the exponents of the signed alternant of
   `κ` are contained in the orbit `{κ ∘ w | w ∈ fiberSubgroup ε}`.
 * `TauCeti.signedAlternant_comp_perm`, `TauCeti.isWeylAntisymm_signedAlternant`,
@@ -54,8 +54,9 @@ symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean and
   `coeff_alternant_self`, `eq_smul_of_coeff_eq_of_level_le` in
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/FormalDegree.lean.
-* `TauCeti.coeff_signedAlternant_of_lt` is adapted from `New.Orbital.alternant_coeff_of_isKDominant`
-  in `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+* `TauCeti.coeff_signedAlternant_of_forall_lt_imp_lt` is adapted from
+  `New.Orbital.alternant_coeff_of_isKDominant` in
+  `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
   Copyright 2026 Anthropic, PBC; descended from grh-lean), where the labels are signs, `l` is
   integral and injective, and the coefficients are complex.
@@ -143,11 +144,11 @@ theorem exists_of_coeff_signedAlternant_ne_zero {ε : ι → S} {κ γ : ι → 
   obtain ⟨w, hw, -⟩ := exists_ne_zero_of_sum_ne_zero (by rwa [coeff_signedAlternant] at h)
   exact ⟨w, (mem_filter.1 hw).2⟩
 
-/-- **Coefficients at strictly dominant exponents.** If `κ` and `κ'` are strictly increasing in `l`
-on each label, the coefficient of the signed alternant of `κ` at `κ'` is `1` if `κ' = κ`, and `0`
-otherwise. -/
-theorem coeff_signedAlternant_of_lt {α : Type*} [LinearOrder α] [Preorder A] {ε : ι → S}
-    {l : ι → α} (hl : Injective fun a ↦ (ε a, l a)) {κ κ' : ι → A}
+/-- **Coefficients at strictly dominant exponents.** Let `l` be injective on each label. If `κ` and
+`κ'` are strictly increasing in `l` on each label, the coefficient of the signed alternant of `κ` at
+`κ'` is `1` if `κ' = κ`, and `0` otherwise. -/
+theorem coeff_signedAlternant_of_forall_lt_imp_lt {α : Type*} [LinearOrder α] [Preorder A]
+    {ε : ι → S} {l : ι → α} (hl : Injective fun a ↦ (ε a, l a)) {κ κ' : ι → A}
     (hκ : ∀ a b, ε a = ε b → l a < l b → κ a < κ b)
     (hκ' : ∀ a b, ε a = ε b → l a < l b → κ' a < κ' b) [Decidable (κ' = κ)] :
     (signedAlternant R ε κ).coeff κ' = if κ' = κ then 1 else 0 := by
