@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Group.Action.TotalSpace
 public import TauCeti.Topology.FiberBundle.Principal.Reduction
 public import TauCeti.Topology.FiberBundle.Reduction
+public import TauCeti.Topology.FiberBundle.SubsetFiber
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
 import TauCeti.Algebra.Group.Prod
 import TauCeti.Topology.FiberBundle.Trivialization
@@ -114,7 +115,7 @@ private theorem smul_mem_sameFramePoints_iff {z : TotalSpace (G × G) (FiberProd
 
 /-- The fibre over `x` of the pairs with the same frame. -/
 private abbrev SameFrameFiber (x : X) : Type w :=
-  {z : FiberProd s.P t.P x // t.frameAt z.snd = s.frameAt z.fst}
+  SubsetFiber (sameFramePoints s t) x
 
 variable {s t}
 
@@ -128,34 +129,6 @@ private instance instMulActionSameFrameFiber (x : X) :
 private theorem SameFrameFiber.val_smul {x : X} (k : (sameFrameSubgroup ρ)ᵐᵒᵖ)
     (z : SameFrameFiber s t x) : (k • z).val = op (k.unop : G × G) • z.val :=
   (rfl)
-
-variable (s t)
-
-/-- The total space of the pairs with the same frame is the set `sameFramePoints`. -/
-private def sameFrameTotalSpaceEquiv :
-    TotalSpace (sameFrameSubgroup ρ) (SameFrameFiber s t) ≃ sameFramePoints s t where
-  toFun p := ⟨⟨p.proj, p.snd.val⟩, p.snd.property⟩
-  invFun p := ⟨p.val.proj, ⟨p.val.snd, p.property⟩⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-private instance instTopologicalSpaceSameFrameTotalSpace :
-    TopologicalSpace (TotalSpace (sameFrameSubgroup ρ) (SameFrameFiber s t)) :=
-  .induced (fun p ↦ (⟨p.proj, p.snd.val⟩ : TotalSpace (G × G) (FiberProd s.P t.P)))
-    inferInstance
-
-/-- The total space of the pairs with the same frame is homeomorphic to `sameFramePoints`. -/
-private def sameFrameTotalSpaceHomeomorph :
-    TotalSpace (sameFrameSubgroup ρ) (SameFrameFiber s t) ≃ₜ sameFramePoints s t :=
-  (sameFrameTotalSpaceEquiv s t).toHomeomorphOfIsInducing <|
-    IsInducing.subtypeVal.of_comp_iff.1 (IsInducing.induced _)
-
-private theorem SameFrameFiber.isInducing_totalSpaceMk (x : X) :
-    IsInducing (TotalSpace.mk x : SameFrameFiber s t x →
-      TotalSpace (sameFrameSubgroup ρ) (SameFrameFiber s t)) :=
-  (IsInducing.induced _).of_comp_iff.1
-    ((FiberBundle.totalSpaceMk_isInducing (G × G) (FiberProd s.P t.P) x).comp
-      IsEmbedding.subtypeVal.isInducing)
 
 end SameFrame
 
@@ -186,8 +159,9 @@ private def sameFrameFiberBundle (hS : IsLocallyTrivialReduction
       (TotalSpace.proj : TotalSpace (G × G) (FiberProd s.P t.P) → X)
       (sameFrameSubgroup ρ) (sameFramePoints s t)) :
     FiberBundle (sameFrameSubgroup ρ) (SameFrameFiber s t) :=
-  hS.atlas.fiberBundleOfHomeomorph (sameFrameTotalSpaceHomeomorph s t) (fun _ ↦ rfl)
-    (SameFrameFiber.isInducing_totalSpaceMk s t)
+  hS.atlas.fiberBundleOfHomeomorph
+    (SubsetFiber.totalSpaceHomeomorph (sameFramePoints s t) (sameFrameSubgroup ρ)) (fun _ ↦ rfl)
+    SubsetFiber.isInducing_totalSpaceMk
 
 omit [IsTopologicalGroup G] in
 /-- The pairs with the same frame form a principal `sameFrameSubgroup ρ`-bundle. -/
@@ -200,7 +174,8 @@ private theorem principalBundle_sameFrameFiber (hS : IsLocallyTrivialReduction
     fun _ hz k hk ↦ (smul_mem_sameFramePoints_iff s t hz k).2 hk
   hS.atlas.principalBundle_of_homeomorph _ _ _
     (fun x z k ↦ Subtype.ext
-      (coe_reductionMulAction_smul _ k (sameFrameTotalSpaceHomeomorph s t ⟨x, z⟩)).symm)
+      (coe_reductionMulAction_smul _ k
+        (SubsetFiber.totalSpaceHomeomorph (sameFramePoints s t) (sameFrameSubgroup ρ) ⟨x, z⟩)).symm)
     fun e he z hz k ↦ by
     rw [hS.atlas_charts] at he
     obtain ⟨x, rfl⟩ := he

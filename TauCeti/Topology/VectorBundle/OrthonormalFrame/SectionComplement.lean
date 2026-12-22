@@ -27,8 +27,8 @@ the frames of the manifold adapted to the normal.
 
 When `ι` is continuous on total spaces, the restricted frames depend continuously on the adapted
 frame (`TauCeti.OrthonormalFrameBundle.continuous_complementFrame`): `ι` is an embedding of total
-spaces (`TauCeti.isEmbedding_totalSpaceMk_linearIsometry`), and `ι (ψ v) = φ (v, 0)` is continuous
-in `φ`.
+spaces (`Continuous.isEmbedding_totalSpaceMk_linearIsometry`), and `ι (ψ v) = φ (v, 0)` is
+continuous in `φ`.
 
 ## Main definitions
 
@@ -65,22 +65,18 @@ section Frame
 
 variable (ι) in
 /-- The first `n` coordinates, in the frame `p` of `E` modelled on `ℝⁿ⁺¹`, of the image under `ι`
-of a vector of `W`. -/
+of a vector of `W`: the second component of `EuclideanSpace.snocLinearIsometryEquiv` inverted. -/
 def complementCoord (p : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin (n + 1)))) :
-    W p.proj →ₗ[ℝ] EuclideanSpace ℝ (Fin n) where
-  toFun w := WithLp.toLp 2 fun i ↦ p.frame.symm (ι p.proj w) i.castSucc
-  map_add' _ _ := by
-    ext
-    simp
-  map_smul' _ _ := by
-    ext
-    simp
+    W p.proj →ₗ[ℝ] EuclideanSpace ℝ (Fin n) :=
+  WithLp.sndₗ 2 ℝ ℝ (EuclideanSpace ℝ (Fin n)) ∘ₗ
+    (EuclideanSpace.snocLinearIsometryEquiv n).symm.toLinearIsometry.toLinearMap ∘ₗ
+      p.frame.symm.toLinearIsometry.toLinearMap ∘ₗ (ι p.proj).toLinearMap
 
 @[simp]
 theorem complementCoord_apply (p : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin (n + 1))))
     (w : W p.proj) (i : Fin n) :
-    complementCoord ι p w i = p.frame.symm (ι p.proj w) i.castSucc :=
-  (rfl)
+    complementCoord ι p w i = p.frame.symm (ι p.proj w) i.castSucc := by
+  simp [complementCoord]
 
 variable (hισ : ∀ x w, ⟪ι x w, σ x⟫ = 0)
   {p : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin (n + 1)))}
@@ -100,29 +96,18 @@ include hισ hp in
 theorem toLp_snoc_complementCoord (w : W p.proj) :
     WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) (complementCoord ι p w).ofLp 0) =
       p.frame.symm (ι p.proj w) := by
-  ext i
-  induction i using Fin.lastCases with
-  | last => simp [frame_symm_apply_last hισ hp]
-  | cast i => simp
-
-/-- The vector of `ℝⁿ⁺¹` with first coordinates `v` and last coordinate `0` has the norm of `v`. -/
-private theorem norm_toLp_snoc_zero (v : EuclideanSpace ℝ (Fin n)) :
-    ‖WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) v.ofLp 0)‖ = ‖v‖ := by
-  have h : EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 ((0 : ℝ), v)) =
-      WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) v.ofLp 0) := by
-    ext i
-    induction i using Fin.lastCases <;> simp
-  rw [← h, LinearIsometryEquiv.norm_map, WithLp.prod_norm_eq_of_L2]
-  simp
+  have h : (complementCoord ι p w).ofLp = Fin.init (p.frame.symm (ι p.proj w)).ofLp :=
+    funext (complementCoord_apply p w)
+  rw [h, ← frame_symm_apply_last hισ hp w, Fin.snoc_init_self]
 
 include hισ hp in
 /-- In a frame adapted to `σ`, the coordinates of `ι w` other than the last have the norm of
 `w`. -/
 theorem norm_complementCoord (w : W p.proj) : ‖complementCoord ι p w‖ = ‖w‖ := by
-  rw [← norm_toLp_snoc_zero, toLp_snoc_complementCoord hισ hp, LinearIsometryEquiv.norm_map,
-    LinearIsometry.norm_map]
+  rw [← EuclideanSpace.norm_toLp_snoc_zero, toLp_snoc_complementCoord hισ hp,
+    LinearIsometryEquiv.norm_map, LinearIsometry.norm_map]
 
-variable (hW : ∀ x, finrank ℝ (W x) = n) [NeZero n]
+variable (hW : ∀ x, finrank ℝ (W x) = n)
 
 variable (F') in
 /-- **The frame of the complement of a unit section.** An orthonormal frame `φ : ℝⁿ⁺¹ ≃ E x`
@@ -130,27 +115,32 @@ sending the last coordinate vector to `σ x` restricts to the orthonormal frame 
 `ι (ψ v) = φ (v, 0)` (`TauCeti.OrthonormalFrameBundle.complementFrame_frame_toLp`): the inverse of
 the isometry `w ↦` (first `n` coordinates of `ι w` in `φ`). -/
 @[expose] def complementFrame : OrthonormalFrameBundle ℝ F' W (EuclideanSpace ℝ (Fin n)) :=
-  haveI : FiniteDimensional ℝ (W p.proj) :=
-    Module.finite_of_finrank_pos ((hW p.proj).symm ▸ NeZero.pos n)
-  ⟨p.proj, (LinearIsometry.toLinearIsometryEquiv
+  let c : W p.proj →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n) :=
     ⟨complementCoord ι p, norm_complementCoord hισ hp⟩
-    (by rw [hW, finrank_euclideanSpace_fin])).symm⟩
+  haveI : FiniteDimensional ℝ (W p.proj) := Module.Finite.of_injective _ c.injective
+  ⟨p.proj, (c.toLinearIsometryEquiv (by rw [hW, finrank_euclideanSpace_fin])).symm⟩
 
 /-- The restricted frame lies over the same point of the base. -/
 @[simp]
 theorem proj_complementFrame : (complementFrame F' hισ hp hW).proj = p.proj :=
   (rfl)
 
+/-- The inverse of the restricted frame sends `w` to the first `n` coordinates of `ι w` in the
+frame `p`. -/
+@[simp]
+theorem complementFrame_frame_symm_apply (w : W p.proj) :
+    (complementFrame F' hισ hp hW).frame.symm w = complementCoord ι p w :=
+  (rfl)
+
 /-- **The restricted frame sends `v` to `φ (v, 0)`**, read in `E` through `ι`. -/
+@[simp]
 theorem complementFrame_frame_toLp (v : Fin n → ℝ) :
     ι p.proj ((complementFrame F' hισ hp hW).frame (WithLp.toLp 2 v)) =
       p.frame (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) v 0)) := by
   set w : W p.proj := (complementFrame F' hισ hp hW).frame (WithLp.toLp 2 v)
-  have : FiniteDimensional ℝ (W p.proj) :=
-    Module.finite_of_finrank_pos ((hW p.proj).symm ▸ NeZero.pos n)
   have hw : complementCoord ι p w = WithLp.toLp 2 v :=
-    LinearIsometryEquiv.apply_symm_apply (LinearIsometry.toLinearIsometryEquiv
-      ⟨complementCoord ι p, norm_complementCoord hισ hp⟩ _) _
+    (complementFrame_frame_symm_apply hισ hp hW w).symm.trans
+      ((complementFrame F' hισ hp hW).frame.symm_apply_apply _)
   rw [← p.frame.symm_apply_eq, ← toLp_snoc_complementCoord hισ hp, hw]
 
 end Frame
@@ -160,18 +150,18 @@ section Continuity
 variable [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W] [NeZero n]
+  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
   (hισ : ∀ x w, ⟪ι x w, σ x⟫ = 0) (hW : ∀ x, finrank ℝ (W x) = n)
 
 /-- **The restricted frames depend continuously on the adapted frames**, for fibrewise linear
 isometries `ι` continuous on total spaces: by `ι (ψ v) = φ (v, 0)`, since `ι` is an embedding of
-total spaces (`TauCeti.isEmbedding_totalSpaceMk_linearIsometry`). -/
+total spaces (`Continuous.isEmbedding_totalSpaceMk_linearIsometry`). -/
 theorem continuous_complementFrame
     (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E)) :
     Continuous fun p : sectionFrames F σ (WithLp.toLp 2 (Pi.single (Fin.last n) 1)) ↦
       complementFrame F' hισ p.property hW := by
   refine continuous_iff.2 fun v ↦
-    (isEmbedding_totalSpaceMk_linearIsometry hι).isInducing.continuous_iff.2 ?_
+    hι.isEmbedding_totalSpaceMk_linearIsometry.isInducing.continuous_iff.2 ?_
   refine ((continuous_totalSpaceMk_frame
     (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) v.ofLp 0))).comp continuous_subtypeVal).congr
       fun p ↦ ?_

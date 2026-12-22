@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 
 /-!
 # Fibrewise linear isometries are embeddings of total spaces
@@ -14,7 +15,7 @@ Let `W` and `E` be vector bundles over the same base whose fibres are inner prod
 `𝕜 = ℝ` or `ℂ`, with `W` of finite rank and `E` with a continuous fibre norm
 (`TauCeti.ContinuousFiberNorm`), and let `ι x : W x →ₗᵢ[𝕜] E x` be fibrewise linear isometries,
 continuous as a map of total spaces. Then this map of total spaces is a topological embedding
-(`TauCeti.isEmbedding_totalSpaceMk_linearIsometry`): a family of vectors of `W` is continuous as
+(`Continuous.isEmbedding_totalSpaceMk_linearIsometry`): a family of vectors of `W` is continuous as
 soon as its image under `ι` is.
 
 Near a point of the base, a local orthonormal frame `τ` of `W` reads a vector `w` of `W` through its
@@ -33,7 +34,9 @@ noncomputable section
 open Bundle Filter Topology Module
 open scoped InnerProductSpace
 
-namespace TauCeti
+open TauCeti
+
+namespace Continuous
 
 variable {𝕜 B F F' : Type*} [RCLike 𝕜] [TopologicalSpace B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {E : B → Type*} [∀ x, NormedAddCommGroup (E x)]
@@ -47,7 +50,7 @@ variable {𝕜 B F F' : Type*} [RCLike 𝕜] [TopologicalSpace B]
 /-- A continuous fibrewise linear isometry `ι` has, near the image of each point, a continuous left
 inverse on total spaces: near the base point, it applies a local orthonormal frame `τ` of `W` to the
 inner products of a vector of `E` with the images under `ι` of the frame vectors. -/
-private theorem exists_leftInverse_continuousAt
+private theorem exists_leftInverse_continuousAt_totalSpaceMk_linearIsometry
     (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E))
     (v₀ : TotalSpace F' W) :
     ∃ L : TotalSpace F E → TotalSpace F' W, ContinuousAt L ⟨v₀.proj, ι v₀.proj v₀.snd⟩ ∧
@@ -70,8 +73,7 @@ private theorem exists_leftInverse_continuousAt
     refine congrArg (TotalSpace.mk x) ?_
     simp only [coords, LinearIsometry.inner_map_map]
     rw [← (τ x).eq_symm_apply]
-    conv_rhs => rw [← b.sum_repr' ((τ x).symm w)]
-    simp [LinearIsometryEquiv.inner_map_eq_flip]
+    exact ((τ x).symm_apply_eq_sum_inner b w).symm
   -- Over the base set of `e`, the frame `τ` is continuous and the coordinates are inner products of
   -- continuous families in `E`.
   have hU : TotalSpace.proj ⁻¹' e.baseSet ∈ 𝓝 (⟨v₀.proj, ι v₀.proj v₀.snd⟩ : TotalSpace F E) :=
@@ -104,10 +106,10 @@ theorem isEmbedding_totalSpaceMk_linearIsometry
     IsEmbedding fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E) := by
   refine ⟨Topology.isInducing_iff_nhds.2 fun v₀ ↦ le_antisymm (hι.tendsto v₀).le_comap ?_,
     fun v v' h ↦ ?_⟩
-  · obtain ⟨L, hL, hLT⟩ := exists_leftInverse_continuousAt hι v₀
+  · obtain ⟨L, hL, hLT⟩ := hι.exists_leftInverse_continuousAt_totalSpaceMk_linearIsometry v₀
     intro U hU
     exact ⟨L ⁻¹' U, hL.preimage_mem_nhds (by rwa [hLT]), fun v hv ↦ by simpa [hLT] using hv⟩
-  · obtain ⟨L, -, hLT⟩ := exists_leftInverse_continuousAt hι v
+  · obtain ⟨L, -, hLT⟩ := hι.exists_leftInverse_continuousAt_totalSpaceMk_linearIsometry v
     exact (hLT v).symm.trans ((congrArg L h).trans (hLT v'))
 
-end TauCeti
+end Continuous

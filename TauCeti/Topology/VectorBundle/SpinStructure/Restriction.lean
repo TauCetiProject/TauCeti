@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.Inclusion
+public import TauCeti.Topology.FiberBundle.SubsetFiber
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.SectionComplement
 public import TauCeti.Topology.VectorBundle.SpinStructure.ExtendDeterminant
 public import TauCeti.Topology.VectorBundle.SpinStructure.UnitSection
@@ -23,9 +24,9 @@ bundle of the boundary and `σ` the outward normal.
 
 The points of `P` whose frames send the last coordinate vector to `σ`
 (`TauCeti.SpinCStructure.sectionPoints`) form, fibre by fibre, the fibres
-`TauCeti.SpinCStructure.SectionFiber s σ`, on which `Spinᶜ(n)` acts through the inclusion
-`Spinᶜ(n) → Spinᶜ(n + 1)` (`CliffordAlgebra.realCliffordSpinCInclusion`). They form a principal
-`Spinᶜ(n)`-bundle (`TauCeti.SpinCStructure.sectionFiberBundle`,
+`TauCeti.SpinCStructure.SectionFiber s σ` (a `TauCeti.SubsetFiber`), on which `Spinᶜ(n)` acts
+through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)` (`CliffordAlgebra.realCliffordSpinCInclusion`).
+They form a principal `Spinᶜ(n)`-bundle (`TauCeti.SpinCStructure.sectionFiberBundle`,
 `TauCeti.SpinCStructure.principalBundle_sectionFiber`): the adapted points are a locally trivial
 reduction of `P` to the last-vector stabilizer
 (`TauCeti.SpinCStructure.isLocallyTrivialReduction_sectionPoints`), which the inclusion identifies
@@ -36,14 +37,17 @@ principal bundle, whose frame at an adapted point `p` is the frame `ψ : ℝⁿ 
 `ι (ψ v) = φ (v, 0)` for the frame `φ` of `p` (`TauCeti.OrthonormalFrameBundle.complementFrame`,
 `TauCeti.SpinCStructure.restrict_frameAt_toLp`).
 
-The restriction has the same first Chern class as `s`
-(`TauCeti.SpinCStructure.firstChernClass_restrict`). The adapted points are also a lift of the frame
+The determinant line of `s` is the determinant line of the restriction, by `[p, w] ↦ [p, w]` for
+adapted points `p` (`TauCeti.SpinCStructure.determinantLineRestrictEquiv`), continuously on total
+spaces, so the restriction has the same first Chern class as `s`
+(`TauCeti.SpinCStructure.firstChernClass_restrict`). The adapted points are a lift of the frame
 bundle of `E` along `Spinᶜ(n) → Spinᶜ(n + 1) → SO(n + 1)`
 (`TauCeti.SpinCStructure.sectionLift`), whose induced `Spinᶜ` structure is `s` again
 (`TauCeti.SpinCStructure.sectionLiftEquiv`); so the determinant line of `s` is the line associated
 to the adapted points by `det ∘ (Spinᶜ(n) → Spinᶜ(n + 1))`
-(`TauCeti.OrthonormalFrameLift.firstChernClass_extendSpinC`), which is the determinant character
-of `Spinᶜ(n)` (`CliffordAlgebra.det_realCliffordSpinCInclusion`), that of the restriction.
+(`TauCeti.OrthonormalFrameLift.determinantLineExtendSpinCEquiv`), which is the determinant
+character of `Spinᶜ(n)` (`CliffordAlgebra.det_realCliffordSpinCInclusion`), that of the
+restriction.
 
 ## Main definitions
 
@@ -55,6 +59,8 @@ of `Spinᶜ(n)` (`CliffordAlgebra.det_realCliffordSpinCInclusion`), that of the 
   along `Spinᶜ(n) → SO(n + 1)`.
 * `TauCeti.SpinCStructure.sectionLiftEquiv`: the `Spinᶜ` structure induced by this lift is `s`.
 * `TauCeti.SpinCStructure.restrict`: the restriction of `s` to a `Spinᶜ` structure on `W`.
+* `TauCeti.SpinCStructure.determinantLineRestrictEquiv`: the determinant line of `s` is that of
+  its restriction.
 
 ## Main results
 
@@ -62,6 +68,8 @@ of `Spinᶜ(n)` (`CliffordAlgebra.det_realCliffordSpinCInclusion`), that of the 
   `Spinᶜ(n)`-bundle.
 * `TauCeti.SpinCStructure.restrict_frameAt_toLp`: the frame of the restriction at `p` sends `v` to
   the frame of `p` applied to `(v, 0)`, read in `E` through `ι`.
+* `TauCeti.SpinCStructure.continuous_determinantLineRestrictEquiv`: the identification of
+  determinant lines is continuous on total spaces.
 * `TauCeti.SpinCStructure.firstChernClass_restrict`: the restriction has the same first Chern
   class.
 
@@ -97,87 +105,52 @@ to `σ x`. With the subspace topology of the fibre of `s`, and the right action 
 through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`, they are the fibres of a principal
 `Spinᶜ(n)`-bundle (`TauCeti.SpinCStructure.principalBundle_sectionFiber`). -/
 abbrev SectionFiber (x : X) : Type w :=
-  {p : s.P x // (⟨x, p⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) ∈ s.sectionPoints σ}
+  SubsetFiber (s.sectionPoints σ) x
 
 variable {s σ} [NeZero n]
 
 /-- `Spinᶜ(n)` acts on the adapted points through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`, whose
-image fixes the last coordinate vector. -/
+image is the last-vector stabilizer, which keeps them adapted: the restricted action of the
+stabilizer (`TauCeti.reductionMulAction`) along `Spinᶜ(n) ≃ Stab`. -/
 instance SectionFiber.instMulAction (x : X) :
-    MulAction (realCliffordSpinCGroupZero n)ᵐᵒᵖ (s.SectionFiber σ x) where
-  smul g p := ⟨op (realCliffordSpinCInclusion n g.unop) • p.val,
-    smul_mem_sectionPoints _ p.property _ (realCliffordSpinCInclusion_mem_lastStabilizer n _)⟩
-  one_smul p := Subtype.ext <| by
-    change op (realCliffordSpinCInclusion n (unop 1)) • p.val = p.val
-    rw [unop_one, map_one, op_one, one_smul]
-  mul_smul g h p := Subtype.ext <| by
-    change op (realCliffordSpinCInclusion n (unop (g * h))) • p.val =
-      op (realCliffordSpinCInclusion n g.unop) • op (realCliffordSpinCInclusion n h.unop) • p.val
-    rw [unop_mul, map_mul, op_mul, mul_smul]
+    MulAction (realCliffordSpinCGroupZero n)ᵐᵒᵖ (s.SectionFiber σ x) :=
+  letI := reductionMulAction (H := realCliffordSpinCLastStabilizer n)
+    (S := {p : s.P x | (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ})
+    fun _ hp _ hg ↦ smul_mem_sectionPoints _ hp _ hg
+  MulAction.compHom _ (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom)
 
 /-- `g ∈ Spinᶜ(n)` acts on an adapted point as its image in `Spinᶜ(n + 1)`. -/
 @[simp]
 theorem SectionFiber.val_smul {x : X} (g : (realCliffordSpinCGroupZero n)ᵐᵒᵖ)
     (p : s.SectionFiber σ x) :
     (g • p).val = op (realCliffordSpinCInclusion n g.unop) • p.val :=
-  (rfl)
+  letI := reductionMulAction (H := realCliffordSpinCLastStabilizer n)
+    (S := {p : s.P x | (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ})
+    fun _ hp _ hg ↦ smul_mem_sectionPoints _ hp _ hg
+  (congrArg Subtype.val (show g • p = (MonoidHom.op
+    (realCliffordSpinCEquivLastStabilizer n).toMonoidHom g • (p : {p : s.P x |
+      (⟨x, p⟩ : TotalSpace _ s.P) ∈ s.sectionPoints σ}) : _) from rfl)).trans
+    ((coe_reductionMulAction_smul _ _ _).trans
+      (congrArg (op · • p.val) (coe_realCliffordSpinCEquivLastStabilizer_apply n g.unop)))
 
-/-- The topology on the total space of the adapted points induced from the total space of `s`. -/
-instance : TopologicalSpace (TotalSpace (realCliffordSpinCGroupZero n) (s.SectionFiber σ)) :=
-  .induced (fun p ↦ (⟨p.proj, p.snd.val⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P))
-    inferInstance
-
-/-- The inclusion of the adapted points into the total space of `s` is continuous. -/
-theorem continuous_sectionFiber_val :
-    Continuous fun p : TotalSpace (realCliffordSpinCGroupZero n) (s.SectionFiber σ) ↦
-      (⟨p.proj, p.snd.val⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) :=
-  continuous_induced_dom
-
-variable (s σ) in
-/-- The total space of the adapted points is the set `s.sectionPoints σ`. -/
-def sectionFiberTotalSpaceHomeomorph :
-    TotalSpace (realCliffordSpinCGroupZero n) (s.SectionFiber σ) ≃ₜ s.sectionPoints σ :=
-  Equiv.toHomeomorphOfIsInducing
-    { toFun p := ⟨⟨p.proj, p.snd.val⟩, p.snd.property⟩
-      invFun p := ⟨p.val.proj, ⟨p.val.snd, p.property⟩⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-    (IsInducing.subtypeVal.of_comp_iff.1 (IsInducing.induced _))
-
-@[simp]
-theorem coe_sectionFiberTotalSpaceHomeomorph_apply
-    (p : TotalSpace (realCliffordSpinCGroupZero n) (s.SectionFiber σ)) :
-    (sectionFiberTotalSpaceHomeomorph s σ p :
-        TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) =
-      ⟨p.proj, p.snd.val⟩ :=
-  (rfl)
-
-/-- Each fibre of the adapted points is embedded in their total space, since each fibre of `s` is
-embedded in its total space. -/
-theorem SectionFiber.isInducing_totalSpaceMk (x : X) :
-    IsInducing (TotalSpace.mk x :
-      s.SectionFiber σ x → TotalSpace (realCliffordSpinCGroupZero n) (s.SectionFiber σ)) :=
-  (IsInducing.induced _).of_comp_iff.1
-    ((FiberBundle.totalSpaceMk_isInducing (realCliffordSpinCGroupZero (n + 1)) s.P x).comp
-      (IsEmbedding.subtypeVal (p := fun q : s.P x ↦
-        (⟨x, q⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) ∈
-          s.sectionPoints σ)).isInducing :
-        IsInducing fun p : s.SectionFiber σ x ↦
-        (⟨x, p.val⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P))
-
-/-- `Spinᶜ(n)` acts on `s.sectionPoints σ` through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`. -/
+/-- `Spinᶜ(n)` acts on `s.sectionPoints σ` through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`: the
+restricted action of the last-vector stabilizer along `Spinᶜ(n) ≃ Stab`. -/
 @[instance_reducible]
 private def sectionPointsMulAction :
-    MulAction (realCliffordSpinCGroupZero n)ᵐᵒᵖ (s.sectionPoints σ) where
-  smul g p := ⟨op (realCliffordSpinCInclusion n g.unop) • (p : TotalSpace _ s.P),
-    smul_mem_sectionPoints _ p.property _ (realCliffordSpinCInclusion_mem_lastStabilizer n _)⟩
-  one_smul p := Subtype.ext <| by
-    change op (realCliffordSpinCInclusion n (unop 1)) • p.val = p.val
-    rw [unop_one, map_one, op_one, one_smul]
-  mul_smul g h p := Subtype.ext <| by
-    change op (realCliffordSpinCInclusion n (unop (g * h))) • p.val =
-      op (realCliffordSpinCInclusion n g.unop) • op (realCliffordSpinCInclusion n h.unop) • p.val
-    rw [unop_mul, map_mul, op_mul, mul_smul]
+    MulAction (realCliffordSpinCGroupZero n)ᵐᵒᵖ (s.sectionPoints σ) :=
+  letI := reductionMulAction (smul_mem_sectionPoints (s := s) (σ := σ))
+  MulAction.compHom _ (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom)
+
+/-- `g ∈ Spinᶜ(n)` acts on a point of `s.sectionPoints σ` as its image in `Spinᶜ(n + 1)`. -/
+private theorem coe_sectionPointsMulAction_smul (g : (realCliffordSpinCGroupZero n)ᵐᵒᵖ)
+    (p : s.sectionPoints σ) :
+    letI := sectionPointsMulAction (s := s) (σ := σ)
+    ((g • p : s.sectionPoints σ) : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) =
+      op (realCliffordSpinCInclusion n g.unop) • (p : TotalSpace _ s.P) :=
+  letI := reductionMulAction (smul_mem_sectionPoints (s := s) (σ := σ))
+  (coe_reductionMulAction_smul _
+    (MonoidHom.op (realCliffordSpinCEquivLastStabilizer n).toMonoidHom g) p).trans
+    (congrArg (op · • p.val) (coe_realCliffordSpinCEquivLastStabilizer_apply n g.unop))
 
 variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
   [ContinuousFiberNorm F E] (hσ : Continuous fun y ↦ (⟨y, σ y⟩ : TotalSpace F E))
@@ -209,8 +182,9 @@ variable (s) in
 unit vectors. -/
 @[instance_reducible]
 def sectionFiberBundle : FiberBundle (realCliffordSpinCGroupZero n) (s.SectionFiber σ) :=
-  (sectionAtlas s hσ hσ₁).fiberBundleOfHomeomorph (sectionFiberTotalSpaceHomeomorph s σ)
-    (fun _ ↦ rfl) SectionFiber.isInducing_totalSpaceMk
+  (sectionAtlas s hσ hσ₁).fiberBundleOfHomeomorph
+    (SubsetFiber.totalSpaceHomeomorph (s.sectionPoints σ) (realCliffordSpinCGroupZero n))
+    (fun _ ↦ rfl) SubsetFiber.isInducing_totalSpaceMk
 
 variable (s) in
 /-- **The adapted points form a principal `Spinᶜ(n)`-bundle**, for a continuous section of unit
@@ -221,7 +195,10 @@ theorem principalBundle_sectionFiber :
     letI := s.sectionFiberBundle hσ hσ₁
     PrincipalBundle (realCliffordSpinCGroupZero n) (s.SectionFiber σ) := by
   let := sectionPointsMulAction (s := s) (σ := σ)
-  refine (sectionAtlas s hσ hσ₁).principalBundle_of_homeomorph _ _ _ (fun _ _ _ ↦ rfl)
+  refine (sectionAtlas s hσ hσ₁).principalBundle_of_homeomorph _ _ _
+    (fun x q g ↦ Subtype.ext ((congrArg (TotalSpace.mk x) (SectionFiber.val_smul g q)).trans
+      (coe_sectionPointsMulAction_smul g
+        (SubsetFiber.totalSpaceHomeomorph _ (realCliffordSpinCGroupZero n) ⟨x, q⟩)).symm))
     fun t ht p hp g ↦ ?_
   rw [sectionAtlas_charts] at ht
   obtain ⟨x, rfl⟩ := ht
@@ -230,10 +207,9 @@ theorem principalBundle_sectionFiber :
       (p : TotalSpace _ s.P) ∈ s.sectionPoints σ :=
     smul_mem_sectionPoints _ p.property _ (ψ g).property
   have hsmul : op g • p = ⟨_, hgp⟩ :=
-    Subtype.ext <| by
-      change op (realCliffordSpinCInclusion n g) • p.val =
-        op ((ψ g : realCliffordSpinCLastStabilizer n) : realCliffordSpinCGroupZero (n + 1)) • p.val
-      rw [coe_realCliffordSpinCContinuousMulEquivLastStabilizer_apply]
+    Subtype.ext ((coe_sectionPointsMulAction_smul (op g) p).trans
+      (congrArg (op · • p.val)
+        (coe_realCliffordSpinCContinuousMulEquivLastStabilizer_apply n g).symm))
   simp only [Bundle.Trivialization.transFiberHomeomorph_apply, hsmul,
     (isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).atlas_trivAt_mk_smul x (ψ g) p hgp hp]
   exact (map_mul ψ.symm _ _).trans (congrArg (_ * ·) (ψ.symm_apply_apply g))
@@ -252,16 +228,19 @@ variable (s) in
     OrthonormalFrameLift F E (n + 1) (realCliffordSpinCGroupZero n)
       (((QuadraticMap.specialOrthogonalGroup (realCliffordForm (n + 1) 0)).subtype.comp
         (spinCGroup.toSpecialOrthogonal (realCliffordForm (n + 1) 0) hQ₁)).comp
-          (realCliffordSpinCInclusion n)) where
+          (realCliffordSpinCInclusionContinuousMonoidHom n : realCliffordSpinCGroupZero n →*
+            realCliffordSpinCGroupZero (n + 1))) where
   P := s.SectionFiber σ
   fiberBundle := s.sectionFiberBundle hσ hσ₁
   principal := s.principalBundle_sectionFiber hσ hσ₁
   toFrame p := ⟨p.proj, s.frameAt p.snd.val⟩
   continuous_toFrame :=
-    (s.continuous_toFrame.comp continuous_sectionFiber_val).congr fun _ ↦ s.toFrame_mk _
+    (s.continuous_toFrame.comp SubsetFiber.continuous_totalSpaceMk_val).congr fun _ ↦ s.toFrame_mk _
   proj_toFrame _ := rfl
-  toFrame_smul x p g v :=
-    congrArg (TotalSpace.mk' F x) (s.frameAt_smul p.val (realCliffordSpinCInclusion n g) v)
+  toFrame_smul x p g v := by
+    refine congrArg (TotalSpace.mk' F x) ?_
+    simp only [SectionFiber.val_smul, unop_op]
+    exact s.frameAt_smul p.val (realCliffordSpinCInclusion n g) v
 
 @[simp]
 theorem sectionLift_P : (s.sectionLift hσ hσ₁).P = s.SectionFiber σ :=
@@ -279,7 +258,7 @@ end Fiber
 
 section Equiv
 
-variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : X → Type} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
   [∀ x, InnerProductSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [ContinuousFiberNorm F E]
   {n : ℕ} [NeZero n] (s : SpinCStructure F E (n + 1)) {σ : ∀ x, E x}
@@ -293,7 +272,8 @@ noncomputable def sectionLiftEquiv :
         realCliffordSpinCGroupZero (n + 1))
       (realCliffordSpinCInclusionContinuousMonoidHom n).continuous rfl).Equiv s :=
   (s.sectionLift hσ hσ₁).extendSpinCEquivOfEquivariant _ _ rfl s (fun _ p ↦ p.val)
-    (fun _ _ _ ↦ rfl) continuous_sectionFiber_val fun _ p ↦ s.toFrame_mk p.val
+    (fun _ p g ↦ SectionFiber.val_smul (op g) p) SubsetFiber.continuous_totalSpaceMk_val
+    fun _ p ↦ s.toFrame_mk p.val
 
 /-- The equivalence with `s` sends `[p, h]` to `p • h`. -/
 @[simp]
@@ -348,7 +328,7 @@ with frame `φ` in `s`, is the frame `ψ` of `W` with `ι (ψ v) = φ (v, 0)`
     have : FiniteDimensional ℝ F' := Module.finite_of_finrank_pos (hF' ▸ NeZero.pos n)
     (OrthonormalFrameBundle.continuous_complementFrame hισ
       (fun x ↦ (VectorBundle.finrank_eq ℝ F' W x).trans hF') hι).comp
-      (((s.continuous_toFrame.comp continuous_sectionFiber_val).congr
+      (((s.continuous_toFrame.comp SubsetFiber.continuous_totalSpaceMk_val).congr
         fun _ ↦ s.toFrame_mk _).subtype_mk
           fun p ↦ SectionFiber.mk_frameAt_mem_sectionFrames s p.snd)
   proj_toFrame _ := rfl
@@ -368,6 +348,7 @@ theorem restrict_P : (s.restrict hσ hσ₁ hισ hF' hι).P = s.SectionFiber σ
 
 /-- **The frame of the restriction** at an adapted point `p`, read in `E` through `ι`, sends `v` to
 the frame of `p` in `s` applied to `(v, 0)`. -/
+@[simp]
 theorem restrict_frameAt_toLp {x : X} (p : s.SectionFiber σ x) (v : Fin n → ℝ) :
     ι x ((s.restrict hσ hσ₁ hισ hF' hι).frameAt p (WithLp.toLp 2 v)) =
       s.frameAt p.val (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) v 0)) := by
@@ -395,45 +376,104 @@ variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [Nor
   {ι : ∀ x, W x →ₗᵢ[ℝ] E x} (hισ : ∀ x w, ⟪ι x w, σ x⟫ = 0) (hF' : finrank ℝ F' = n)
   (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E))
 
-/-- The identity of `ℂ`, from the determinant model of `Spinᶜ(n)` to the model of `Spinᶜ(n)` acting
-through the inclusion `Spinᶜ(n) → Spinᶜ(n + 1)`. -/
+/-- The identity of `ℂ`, from the model of `Spinᶜ(n)` acting through the inclusion
+`Spinᶜ(n) → Spinᶜ(n + 1)` to the determinant model of `Spinᶜ(n)`. -/
 private def determinantModelEquiv :
-    DeterminantModel n ≃L[ℂ]
-      LiftDeterminantModel (realCliffordSpinCInclusionContinuousMonoidHom n) :=
-  DeterminantModel.toComplex.toContinuousLinearEquiv.trans
-    LiftDeterminantModel.toComplex.symm.toContinuousLinearEquiv
+    LiftDeterminantModel (realCliffordSpinCInclusionContinuousMonoidHom n) ≃L[ℂ]
+      DeterminantModel n :=
+  LiftDeterminantModel.toComplex.toContinuousLinearEquiv.trans
+    DeterminantModel.toComplex.symm.toContinuousLinearEquiv
 
 /-- The inclusion `Spinᶜ(n) → Spinᶜ(n + 1)` preserves the determinant character, so the identity of
-`ℂ` is `Spinᶜ(n)`-equivariant from the determinant model of `Spinᶜ(n)` to the model of the
-inclusion. -/
+`ℂ` is `Spinᶜ(n)`-equivariant from the model of the inclusion to the determinant model of
+`Spinᶜ(n)`. -/
 private theorem determinantModelEquiv_smul (g : realCliffordSpinCGroupZero n)
-    (w : DeterminantModel n) :
+    (w : LiftDeterminantModel (realCliffordSpinCInclusionContinuousMonoidHom n)) :
     determinantModelEquiv (g • w) = g • determinantModelEquiv w :=
-  LiftDeterminantModel.toComplex.injective (by
+  DeterminantModel.toComplex.injective (by
     simp [determinantModelEquiv, DeterminantModel.toComplex_smul])
 
-/-- **Restriction to the complement of a unit section preserves the first Chern class**:
-`c₁(s.restrict) = c₁(s)`. The determinant line of `s` is the line associated to its adapted points
-by the determinant character of `Spinᶜ(n + 1)` restricted to `Spinᶜ(n)`, which is the determinant
-character of `Spinᶜ(n)`, defining the determinant line of the restriction. -/
-theorem firstChernClass_restrict :
-    (s.restrict hσ hσ₁ hισ hF' hι).firstChernClass = s.firstChernClass := by
+/-- **The determinant line of `s` is the determinant line of its restriction**, at a fibre:
+`[p, w] ↦ [p, w]` for an adapted point `p`
+(`TauCeti.SpinCStructure.determinantLineRestrictEquiv_mk`). The equivalence of `s` with the
+`Spinᶜ` structure induced by the adapted points (`TauCeti.SpinCStructure.sectionLiftEquiv`)
+identifies the determinant line of `s` with the line associated to the adapted points by
+`det ∘ (Spinᶜ(n) → Spinᶜ(n + 1))`
+(`TauCeti.OrthonormalFrameLift.determinantLineExtendSpinCEquiv`), and this character is the
+determinant character of `Spinᶜ(n)` (`CliffordAlgebra.det_realCliffordSpinCInclusion`). -/
+def determinantLineRestrictEquiv (x : X) :
+    s.determinantLine x ≃L[ℂ] (s.restrict hσ hσ₁ hισ hF' hι).determinantLine x :=
+  ((s.sectionLiftEquiv hσ hσ₁).toPrincipalBundleEquiv.associatedContinuousLinearEquiv ℂ
+      (DeterminantModel (n + 1)) x).symm.trans
+    (((s.sectionLift hσ hσ₁).determinantLineExtendSpinCEquiv
+        (realCliffordSpinCInclusionContinuousMonoidHom n) rfl x).trans
+      (AssociatedBundle.continuousLinearEquiv (G := realCliffordSpinCGroupZero n)
+        (P := (s.restrict hσ hσ₁ hισ hF' hι).P) determinantModelEquiv determinantModelEquiv_smul x))
+
+/-- The identification of determinant lines sends `[p, w]` to `[p, w]` for an adapted point
+`p`. -/
+@[simp]
+theorem determinantLineRestrictEquiv_mk {x : X} (p : (s.restrict hσ hσ₁ hισ hF' hι).P x)
+    (w : DeterminantModel (n + 1)) :
+    s.determinantLineRestrictEquiv hσ hσ₁ hισ hF' hι x
+        (AssociatedBundle.mk (realCliffordSpinCGroupZero (n + 1)) p.val w) =
+      AssociatedBundle.mk (realCliffordSpinCGroupZero n) p
+        (DeterminantModel.toComplex.symm (DeterminantModel.toComplex w)) := by
   let incl := realCliffordSpinCInclusionContinuousMonoidHom n
-  rw [← (s.sectionLiftEquiv hσ hσ₁).firstChernClass_eq,
-    OrthonormalFrameLift.firstChernClass_extendSpinC (s.sectionLift hσ hσ₁) incl rfl,
-    firstChernClass_def, lineFirstChernClass_def, lineFirstChernClass_def]
-  refine complexEulerClass_eq_of_fiberwise (LiftDeterminantModel.finrank_eq_one incl)
-    (DeterminantModel.finrank_eq_one n)
-    (φ := AssociatedBundle.continuousLinearEquiv (P := (s.restrict hσ hσ₁ hισ hF' hι).P)
-      determinantModelEquiv determinantModelEquiv_smul) ?_
-  refine (Continuous.associatedBundleContinuousLinearMap (G := realCliffordSpinCGroupZero n)
-    (P := (s.restrict hσ hσ₁ hισ hF' hι).P)
-    (F₂ := LiftDeterminantModel (realCliffordSpinCInclusionContinuousMonoidHom n))
-    (L := (determinantModelEquiv (n := n) : DeterminantModel n →L[ℂ] _))
+  -- The three identifications composing `determinantLineRestrictEquiv`, applied in turn.
+  have h₁ : ((s.sectionLiftEquiv hσ hσ₁).toPrincipalBundleEquiv.associatedContinuousLinearEquiv ℂ
+      (DeterminantModel (n + 1)) x).symm
+        (AssociatedBundle.mk (realCliffordSpinCGroupZero (n + 1)) p.val w) =
+      AssociatedBundle.mk (realCliffordSpinCGroupZero (n + 1))
+        (PrincipalBundle.Extend.inl (incl : realCliffordSpinCGroupZero n →*
+          realCliffordSpinCGroupZero (n + 1)) incl.continuous p) w := by
+    rw [← OrthonormalFrameLift.extendSpinCEquivOfEquivariant_toEquiv_inl (s.sectionLift hσ hσ₁) _ _
+      _ s (fun _ p ↦ p.val) _ _ _ x p]
+    exact PrincipalBundle.Equiv.associatedContinuousLinearEquiv_symm_mk _ _ _
+  have h₂ := (s.sectionLift hσ hσ₁).determinantLineExtendSpinCEquiv_mk_inl incl rfl p w
+  have h₃ := AssociatedBundle.continuousLinearEquiv_mk (G := realCliffordSpinCGroupZero n)
+    (P := (s.restrict hσ hσ₁ hισ hF' hι).P) determinantModelEquiv determinantModelEquiv_smul p
+    (LiftDeterminantModel.ofDeterminantModel incl w)
+  have h₄ : determinantModelEquiv (LiftDeterminantModel.ofDeterminantModel incl w) =
+      DeterminantModel.toComplex.symm (DeterminantModel.toComplex w) :=
+    congrArg DeterminantModel.toComplex.symm (LiftDeterminantModel.toComplex_ofDeterminantModel w)
+  exact (congrArg (fun z ↦
+      AssociatedBundle.continuousLinearEquiv (G := realCliffordSpinCGroupZero n)
+        (P := (s.restrict hσ hσ₁ hισ hF' hι).P) determinantModelEquiv determinantModelEquiv_smul x
+        ((s.sectionLift hσ hσ₁).determinantLineExtendSpinCEquiv incl rfl x z)) h₁).trans
+    ((congrArg _ h₂).trans (h₃.trans (congrArg _ h₄)))
+
+/-- **The identification of determinant lines is continuous** on total spaces, as a composite of
+three identifications of associated bundles that are. -/
+theorem continuous_determinantLineRestrictEquiv :
+    Continuous fun v : TotalSpace (DeterminantModel (n + 1)) s.determinantLine ↦
+      TotalSpace.mk' (DeterminantModel n) v.proj
+        (s.determinantLineRestrictEquiv hσ hσ₁ hισ hF' hι v.proj v.snd) := by
+  have h₁ := PrincipalBundle.Equiv.continuous_associatedContinuousLinearEquiv (𝕜 := ℂ)
+    (F := DeterminantModel (n + 1)) (s.sectionLiftEquiv hσ hσ₁).toPrincipalBundleEquiv.symm
+  simp only [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_symm] at h₁
+  have h₂ := (s.sectionLift hσ hσ₁).continuous_determinantLineExtendSpinCEquiv
+    (realCliffordSpinCInclusionContinuousMonoidHom n) rfl
+  have h₃ := Continuous.associatedBundleContinuousLinearMap (G := realCliffordSpinCGroupZero n)
+    (P := (s.restrict hσ hσ₁ hισ hF' hι).P) (F₂ := DeterminantModel n)
+    (L := (determinantModelEquiv (n := n) :
+      LiftDeterminantModel (realCliffordSpinCInclusionContinuousMonoidHom n) →L[ℂ] _))
     (hL := determinantModelEquiv_smul) (f := TotalSpace.proj) (v := TotalSpace.snd)
-    continuous_id).congr fun v ↦ ?_
+    continuous_id
+  refine (h₃.comp (h₂.comp h₁)).congr fun v ↦ ?_
   simp only [← AssociatedBundle.coe_continuousLinearEquiv, ContinuousLinearEquiv.coe_coe]
   rfl
+
+/-- **Restriction to the complement of a unit section preserves the first Chern class**:
+`c₁(s.restrict) = c₁(s)`, by the continuous identification of determinant lines
+(`TauCeti.SpinCStructure.determinantLineRestrictEquiv`). -/
+theorem firstChernClass_restrict :
+    (s.restrict hσ hσ₁ hισ hF' hι).firstChernClass = s.firstChernClass := by
+  rw [firstChernClass_def, firstChernClass_def, lineFirstChernClass_def, lineFirstChernClass_def]
+  exact (complexEulerClass_eq_of_fiberwise (DeterminantModel.finrank_eq_one n)
+    (DeterminantModel.finrank_eq_one (n + 1))
+    (φ := s.determinantLineRestrictEquiv hσ hσ₁ hισ hF' hι)
+    (s.continuous_determinantLineRestrictEquiv hσ hσ₁ hισ hF' hι)).symm
 
 end FirstChernClass
 
