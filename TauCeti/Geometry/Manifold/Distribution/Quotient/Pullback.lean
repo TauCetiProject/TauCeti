@@ -72,13 +72,14 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {D' : Π y : N, Submodule 𝕜 (TangentSpace K y)}
 
 /-- **Maps of quotient bundles along maps.** Let `D` and `D'` be `C^n` distributions of ranks `k`
-and `k'` on manifolds `M` and `N` of dimensions `k + r` and `k' + r'`, and let `f : Q → M` and
-`g : Q → N` be `C^n`. If maps `C q : T_(f q) M → T_(g q) N` form a `C^n` map
+and `k'` on manifolds `M` and `N` of dimensions `k + r` and `k' + r'`, let `f : Q → M` be `C^n`
+and let `g : Q → N` be continuous. If maps `C q : T_(f q) M → T_(g q) N` form a `C^n` map
 `(q, v) ↦ (g q, C q v)` from the pullback `f^* TM` to `TN` and induce maps
 `c q : T_(f q) M ⧸ D (f q) → T_(g q) N ⧸ D' (g q)`, `[C q v] = c q [v]`, then `c` is a `C^n` map
-`f^* (TM ⧸ D) → g^* (TN ⧸ D')` over `Q`. Neither `C` nor `c` need be linear. -/
+`f^* (TM ⧸ D) → g^* (TN ⧸ D')` over `Q`. Neither `C` nor `c` need be linear, and `g` need not be
+assumed `C^n`: it is the base map of `(q, v) ↦ (g q, C q v)` along the zero section of `f^* TM`. -/
 theorem contMDiff_totalSpace_of_mkQ_apply_eq (hD : IsContMDiffDistribution I n k D)
-    (hD' : IsContMDiffDistribution K n k' D') (hf : ContMDiff J I n f) (hg : ContMDiff J K n g)
+    (hD' : IsContMDiffDistribution K n k' D') (hf : ContMDiff J I n f)
     (hr : k + r = finrank 𝕜 E) (hr' : k' + r' = finrank 𝕜 F)
     (c : ∀ q, (TangentSpace I (f q) ⧸ D (f q)) → TangentSpace K (g q) ⧸ D' (g q))
     {C : ∀ q, TangentSpace I (f q) → TangentSpace K (g q)}
@@ -98,6 +99,9 @@ theorem contMDiff_totalSpace_of_mkQ_apply_eq (hD : IsContMDiffDistribution I n k
   let := (hD.quotientPrebundle hr).toFiberBundle
   let := (hD'.quotientPrebundle hr').totalSpaceTopology
   let := (hD'.quotientPrebundle hr').toFiberBundle
+  -- `g` is the base map of `C` along the zero section of `f^* TM`.
+  have hg : ContMDiff J K n g :=
+    (contMDiff_proj _).comp (hC.comp (contMDiff_zeroSection 𝕜 ((f : Q → M) *ᵖ (TangentSpace I))))
   intro p₀
   obtain ⟨U, hU, hU₀, L, hL, hLn⟩ := hD.exists_contMDiffAt_linearMap_mk_eq hr (f p₀.proj)
   have hproj : ContMDiffAt (J.prod 𝓘(𝕜, Fin r → 𝕜)) J n
