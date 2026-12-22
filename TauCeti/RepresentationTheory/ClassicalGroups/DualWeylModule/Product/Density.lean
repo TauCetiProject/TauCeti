@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import TauCeti.Combinatorics.Additive.FreeIntegers
-public import TauCeti.Combinatorics.Young.BetaNumbers
+public import TauCeti.Combinatorics.Young.BetaNumbers.Free
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Multiplier
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.FieldTheory.IsAlgClosed.InfiniteDegree
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Expansion
@@ -27,14 +25,14 @@ factors through `z` is a uniform limit of linear combinations of matrix coeffici
 are *free*, provided that the entries of `z` lie in a subfield `L` over which `k` has rank at least
 `N`. This holds for a finite extension `L` of `ℚ_[p]` in an algebraically closed `k`.
 
-A Young diagram `μ` with at most `N` rows is free up to `B` when its beta-numbers
-`μ.rowLen j + (N - 1 - j)`, `j < N`, have no small relations: a sum of at most `B` of them, taken
-with multiplicity, together with the number of its terms, determines the multiplicities
-(`TauCeti.HasNoSmallRelations`). The determinant exponents `e` can be prescribed, and so can the
-bound `B`.
+A Young diagram with at most `N` rows is free up to `B` when its beta-numbers have no small
+relations up to `B` (`YoungDiagram.IsFree`). The determinant exponents `e` can be prescribed, and so
+can the bound `B`.
 
-These results approximate a `p`-adic function of one weight by functions whose weights are in
-general position.
+In particular, every matrix coefficient of a continuous representation of `∏ τ : Φ, GL_N(k)`, of any
+highest weight, is along `z` a uniform limit of linear combinations of matrix coefficients of
+representations whose highest weights are free. This is the density input for congruences between
+algebraic modular forms of different weights.
 
 ## Main results
 
@@ -51,8 +49,9 @@ general position.
 
 Adapted from `New.mem_uniformClosure_weylRep_coeff` and `New.mem_uniformClosure_nablaEval` in
 `src/Lib/GaloisRep/WeightCongruence.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0), with
-the bound `(N + 1) ^ 2` made a parameter and the determinant exponents prescribed.
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC), with the bound
+`(N + 1) ^ 2` made a parameter and the determinant exponents prescribed.
 -/
 
 public section
@@ -122,35 +121,12 @@ private theorem add_single_mem_rapidWeights {B : ℕ} [NeZero N] {d : Fin N → 
   · rw [heq hij]
     exact (hd.2 i j hij).trans_le (Nat.add_le_add_right (hle i) _)
 
-/-- The powers `(B * (N + 1) + 1) ^ (N - i)` are row lengths with rapidly decreasing
-beta-numbers. -/
-private theorem rapidWeights_nonempty (B N : ℕ) : (rapidWeights B N).Nonempty := by
-  let c := B * (N + 1) + 1
-  have hc : 1 ≤ c := Nat.le_add_left _ _
-  refine ⟨fun i ↦ c ^ (N - (i : ℕ)), fun i j hij ↦ Nat.pow_le_pow_right hc (by grind),
-    fun i j hij ↦ ?_⟩
-  have hpow : 1 ≤ c ^ (N - (j : ℕ)) := Nat.one_le_pow _ _ hc
-  calc B * (c ^ (N - (j : ℕ)) + (N - 1 - j))
-      ≤ B * (c ^ (N - (j : ℕ)) + N * c ^ (N - (j : ℕ))) := by
-        gcongr
-        exact (by grind : N - 1 - (j : ℕ) ≤ N).trans (Nat.le_mul_of_pos_right N hpow)
-    _ = B * (N + 1) * c ^ (N - (j : ℕ)) := by ring
-    _ < c * c ^ (N - (j : ℕ)) := Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) hpow
-    _ = c ^ (N - (j : ℕ) + 1) := (pow_succ' _ _).symm
-    _ ≤ c ^ (N - (i : ℕ)) := Nat.pow_le_pow_right hc (by grind)
-    _ ≤ c ^ (N - (i : ℕ)) + (N - 1 - i) := Nat.le_add_right _ _
-
 /-- Row lengths with rapidly decreasing beta-numbers are those of a free Young diagram. -/
 private theorem exists_rowLen_eq_of_mem_rapidWeights {B : ℕ} {d : Fin N → ℕ}
     (hd : d ∈ rapidWeights B N) :
-    ∃ μ : YoungDiagram, (μ.colLen 0 ≤ N ∧
-      HasNoSmallRelations B fun j : Fin N ↦ (μ.betaNumber N j : ℤ)) ∧
-        ∀ i : Fin N, μ.rowLen i = d i := by
-  refine ⟨YoungDiagram.ofRowLensFin d hd.1, ⟨YoungDiagram.colLen_zero_ofRowLensFin_le d hd.1,
-    hasNoSmallRelations_of_rapid_decrease (fun _ ↦ Int.natCast_nonneg _) fun i j hij ↦ ?_⟩,
+    ∃ μ : YoungDiagram, μ.IsFree B N ∧ ∀ i : Fin N, μ.rowLen i = d i :=
+  ⟨YoungDiagram.ofRowLensFin d hd.1, YoungDiagram.isFree_ofRowLensFin hd.1 hd.2,
     YoungDiagram.rowLen_ofRowLensFin d hd.1⟩
-  simp only [YoungDiagram.betaNumber_def, YoungDiagram.rowLen_ofRowLensFin]
-  exact_mod_cast hd.2 i j hij
 
 end RapidWeights
 
@@ -164,8 +140,7 @@ private theorem mem_span_prodSchurMatrix_of_factorsThrough
     (z : C(X, Φ → Matrix (Fin 0) (Fin 0) k)) (B : ℕ) {φ : C(X, k)}
     (hφ : Function.FactorsThrough φ z) :
     φ ∈ Submodule.span k {ψ : C(X, k) | ∃ μ : Φ → YoungDiagram,
-      (∀ τ, (μ τ).colLen 0 ≤ 0 ∧
-        HasNoSmallRelations B fun j : Fin 0 ↦ ((μ τ).betaNumber 0 j : ℤ)) ∧
+      (∀ τ, (μ τ).IsFree B 0) ∧
       ∃ T U : ∀ τ, BoundedSSYT 0 (μ τ), ∀ γ, ψ γ = prodSchurMatrix μ (z γ) T U} := by
   classical
   rcases isEmpty_or_nonempty X with hX | ⟨⟨a⟩⟩
@@ -175,9 +150,8 @@ private theorem mem_span_prodSchurMatrix_of_factorsThrough
     ext γ
     simp [hφ (Subsingleton.elim (z γ) (z a))]
   rw [hconst]
-  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨fun _ ↦ ⊥, fun _ ↦ ⟨by simp,
-    hasNoSmallRelations_iff.2 fun _ _ _ _ _ ↦ Subsingleton.elim _ _⟩, default, default,
-    fun γ ↦ ?_⟩)
+  refine Submodule.smul_mem _ _ (Submodule.subset_span ⟨fun _ ↦ ⊥,
+    fun _ ↦ YoungDiagram.isFree_zero_right.2 rfl, default, default, fun γ ↦ ?_⟩)
   rw [Subsingleton.elim (z γ) fun _ ↦ 1, prodSchurMatrix_one, Matrix.one_apply_eq, one_apply]
 
 end Zero
@@ -190,13 +164,12 @@ variable [CompactSpace X] [NormedField k] [IsUltrametricDist k]
 invertible matrices over a compact space, with entries in a subfield `L` of the ultrametric field
 `k` such that `k` has rank at least `N` over `L`. Then every continuous `φ` that factors through
 `z` is a uniform limit of linear combinations of entries of `γ ↦ prodSchurMatrix μ (z γ)`, for
-shapes `μ τ` with at most `N` rows whose beta-numbers have no small relations up to `B`. -/
+shapes `μ τ` that are free up to `B` relative to `N`. -/
 theorem mem_topologicalClosure_span_prodSchurMatrix (z : C(X, Φ → Matrix (Fin N) (Fin N) k))
     (hz : ∀ γ τ, IsUnit (z γ τ)) {L : Subfield k} (hL : ∀ γ τ i j, z γ τ i j ∈ L)
     (hrank : N ≤ Module.rank L k) (B : ℕ) {φ : C(X, k)} (hφ : Function.FactorsThrough φ z) :
     φ ∈ (Submodule.span k {ψ : C(X, k) | ∃ μ : Φ → YoungDiagram,
-      (∀ τ, (μ τ).colLen 0 ≤ N ∧
-        HasNoSmallRelations B fun j : Fin N ↦ ((μ τ).betaNumber N j : ℤ)) ∧
+      (∀ τ, (μ τ).IsFree B N) ∧
       ∃ T U : ∀ τ, BoundedSSYT N (μ τ),
         ∀ γ, ψ γ = prodSchurMatrix μ (z γ) T U}).topologicalClosure := by
   classical
@@ -207,32 +180,35 @@ theorem mem_topologicalClosure_span_prodSchurMatrix (z : C(X, Φ → Matrix (Fin
   -- the lower triangular matrix with the entry `v b` at each place `s ≤ b` of row `b`
   let y : Matrix (Fin N) (Fin N) k := Matrix.of fun b s ↦ if s ≤ b then v b else 0
   have hy : y.IsLowerTriangular := fun b s (hbs : b < s) ↦ by simp [y, hbs]
-  obtain ⟨d, hd⟩ := rapidWeights_nonempty B N
+  obtain ⟨d, hd⟩ : (rapidWeights B N).Nonempty :=
+    YoungDiagram.exists_antitone_forall_mul_lt B N
   obtain ⟨μ, hμ, hμd⟩ := exists_rowLen_eq_of_mem_rapidWeights hd
+  have hμN := hμ.colLen_zero_le
   refine Submodule.topologicalClosure_mono (fun f hf ↦ ?_)
     (mem_topologicalClosure_evalMulLeftSubmodule_of_isUnit z (fun _ ↦ y)
       (D := {d | ∀ τ, d τ ∈ rapidWeights B N}) (fun d hd τ σ ↦ ?_) hL hv
       (fun _ b ↦ by simp [y]) φ (fun _ _ h ↦ hφ h) hz (d := fun _ ↦ d) (fun _ ↦ hd)
       (w := ∏ τ : Φ, rename (Sigma.mk τ)
-        (bideterminant k μ hμ.1 (ssytFilling (BoundedSSYT.highestWeight μ hμ.1)))) ?_ ?_)
+        (bideterminant k μ hμN (ssytFilling (BoundedSSYT.highestWeight μ hμN)))) ?_ ?_)
   · -- the evaluated dual Weyl vectors are combinations of entries of Schur matrices
     obtain ⟨F, hF, rfl⟩ := mem_evalMulLeftSubmodule.1 hf
     refine (iSup₂_le fun d hd G hG ↦ ?_ : _ ≤ (Submodule.span k _).comap
       (z.evalMulLeft fun _ ↦ y).toLinearMap) hF
     choose ν hν hνd using fun τ ↦ exists_rowLen_eq_of_mem_rapidWeights (hd τ)
     obtain rfl : (fun τ (s : Fin N) ↦ (ν τ).rowLen s) = d := funext₂ hνd
-    refine Submodule.span_mono ?_ (evalMulLeft_mem_span_prodSchurMatrix z _ (fun τ ↦ (hν τ).1) hG)
+    refine Submodule.span_mono ?_
+      (evalMulLeft_mem_span_prodSchurMatrix z _ (fun τ ↦ (hν τ).colLen_zero_le) hG)
     rintro ψ ⟨T, U, h⟩
     exact ⟨ν, hν, T, U, h⟩
   · rcases eq_or_ne σ τ with rfl | hστ
     · simpa using add_single_mem_rapidWeights (hd σ)
     · simpa [Pi.single_eq_of_ne hστ] using hd σ
   · simpa only [hμd] using prod_rename_bideterminant_mem_multiDualWeylModule (R := k)
-      (N := fun _ : Φ ↦ N) (n := fun _ ↦ N) (fun _ ↦ μ) (fun _ ↦ hμ.1)
-      fun _ ↦ ssytFilling (BoundedSSYT.highestWeight μ hμ.1)
+      (N := fun _ : Φ ↦ N) (n := fun _ ↦ N) (fun _ ↦ μ) (fun _ ↦ hμN)
+      fun _ ↦ ssytFilling (BoundedSSYT.highestWeight μ hμN)
   · -- the highest-weight bideterminants at `y` are products of powers of the entries of `v`
-    have h : evalVector μ hμ.1 y (BoundedSSYT.highestWeight μ hμ.1) ≠ 0 := by
-      rw [evalVector_apply_highestWeight_of_isLowerTriangular hμ.1 hy]
+    have h : evalVector μ hμN y (BoundedSSYT.highestWeight μ hμN) ≠ 0 := by
+      rw [evalVector_apply_highestWeight_of_isLowerTriangular hμN hy]
       exact Finset.prod_ne_zero_iff.2 fun a _ ↦ pow_ne_zero _ (by simp [y, hv.ne_zero])
     rw [evalVector_apply] at h
     rw [map_prod]
@@ -243,15 +219,14 @@ theorem mem_topologicalClosure_span_prodSchurMatrix (z : C(X, Φ → Matrix (Fin
 of `∏ τ : Φ, GL_N(k)` over a compact space, with entries in a subfield `L` of the ultrametric field
 `k` such that `k` has rank at least `N` over `L`. For all determinant exponents `e` and every bound
 `B`, every continuous `φ` that factors through `z` is a uniform limit of linear combinations of
-matrix coefficients `γ ↦ prodSchurRep μ e (z γ) T U`, for shapes `μ τ` with at most `N` rows whose
-beta-numbers have no small relations up to `B`. -/
+matrix coefficients `γ ↦ prodSchurRep μ e (z γ) T U`, for shapes `μ τ` that are free up
+to `B` relative to `N`. -/
 theorem mem_topologicalClosure_span_prodSchurRep [DecidableEq Φ]
     [∀ ν : YoungDiagram, DecidableEq (BoundedSSYT N ν)] (z : C(X, Φ → Matrix.GeneralLinearGroup
       (Fin N) k)) {L : Subfield k} (hL : ∀ γ τ i j, z γ τ i j ∈ L) (hrank : N ≤ Module.rank L k)
     (B : ℕ) (e : Φ → ℤ) {φ : C(X, k)} (hφ : Function.FactorsThrough φ z) :
     φ ∈ (Submodule.span k {ψ : C(X, k) | ∃ μ : Φ → YoungDiagram,
-      (∀ τ, (μ τ).colLen 0 ≤ N ∧
-        HasNoSmallRelations B fun j : Fin N ↦ ((μ τ).betaNumber N j : ℤ)) ∧
+      (∀ τ, (μ τ).IsFree B N) ∧
       ∃ T U : ∀ τ, BoundedSSYT N (μ τ),
         ∀ γ, ψ γ = (prodSchurRep μ e (z γ)).val T U}).topologicalClosure := by
   let zM : C(X, Φ → Matrix (Fin N) (Fin N) k) := ⟨fun γ τ ↦ (z γ τ).val,
@@ -284,15 +259,14 @@ closed ultrametric field containing `ℚ_[p]`, and `z` a continuous family of el
 `∏ τ : Φ, GL_N(k)` over a compact space, with entries in one finite extension `L` of `ℚ_[p]`. For
 all determinant exponents `e` and every bound `B`, every continuous `φ` that factors through `z` is
 a uniform limit of linear combinations of matrix coefficients `γ ↦ prodSchurRep μ e (z γ) T U`, for
-shapes `μ τ` with at most `N` rows whose beta-numbers have no small relations up to `B`. -/
+shapes `μ τ` that are free up to `B` relative to `N`. -/
 theorem mem_topologicalClosure_span_prodSchurRep_of_isAlgClosed [DecidableEq Φ]
     [∀ ν : YoungDiagram, DecidableEq (BoundedSSYT N ν)] {p : ℕ} [Fact p.Prime] [Algebra ℚ_[p] k]
     [IsAlgClosed k] (z : C(X, Φ → Matrix.GeneralLinearGroup (Fin N) k))
     (L : IntermediateField ℚ_[p] k) [FiniteDimensional ℚ_[p] L] (hL : ∀ γ τ i j, z γ τ i j ∈ L)
     (B : ℕ) (e : Φ → ℤ) {φ : C(X, k)} (hφ : Function.FactorsThrough φ z) :
     φ ∈ (Submodule.span k {ψ : C(X, k) | ∃ μ : Φ → YoungDiagram,
-      (∀ τ, (μ τ).colLen 0 ≤ N ∧
-        HasNoSmallRelations B fun j : Fin N ↦ ((μ τ).betaNumber N j : ℤ)) ∧
+      (∀ τ, (μ τ).IsFree B N) ∧
       ∃ T U : ∀ τ, BoundedSSYT N (μ τ),
         ∀ γ, ψ γ = (prodSchurRep μ e (z γ)).val T U}).topologicalClosure := by
   have hp : (p : ℚ_[p]) ≠ 0 := Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero
