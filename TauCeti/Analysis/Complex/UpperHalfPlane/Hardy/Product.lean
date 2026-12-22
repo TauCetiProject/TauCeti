@@ -21,7 +21,8 @@ boundary functions of `H²(ℂ₋)`.
 
 If `G` is bounded, then `H = G F ∈ H²(ℂ₊)` has boundary function `h = f g ∈ L¹(ℝ)`, and the Cauchy
 formula gives `∫ h(x) / (x + it) dx = 0` for `t > 0`. Multiplying by `it` and letting `t → ∞`
-gives `∫ h = 0` (`TauCeti.integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero`).
+gives `∫ h = 0`
+(`MeasureTheory.Integrable.integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero`).
 In general this applies to the translates `G(· + is)`, whose restrictions to `ℝ` tend to `g` in
 `L²(ℝ)` as `s → 0⁺`.
 -/
@@ -68,9 +69,9 @@ private theorem integral_mul_slice_eq_zero (hF : MemUpperHalfPlaneHardy 2 F)
       (Continuous.tendsto' (by fun_prop) _ _ (by simp)).mono_left nhdsWithin_le_nhds
     rw [mul_comm (f x)]
     exact (hc.tendsto.comp ht).mul hx
-  refine integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero
-    ((hF.memLp_of_ae_tendsto_slice two_ne_zero hf).integrable_mul (hG.memLp_slice two_ne_zero hs))
-    ?_
+  have hint : Integrable fun x : ℝ ↦ f x * G (x + s * I) :=
+    (hF.memLp_of_ae_tendsto_slice two_ne_zero hf).integrable_mul (hG.memLp_slice two_ne_zero hs)
+  refine hint.integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero ?_
   filter_upwards [eventually_gt_atTop 0] with t ht
   have h := hH.integral_div_ofReal_sub_conj_eq_zero hlim (z := t * I)
     (by simpa only [mul_I_im, ofReal_re] using ht)

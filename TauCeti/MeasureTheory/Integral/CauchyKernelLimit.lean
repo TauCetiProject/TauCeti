@@ -15,22 +15,22 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 For an integrable `h : ℝ → ℂ`, the kernels `x ↦ it / (x + it)` are bounded by `1` and tend to `1`
 pointwise as `t → ∞`, so `∫ h(x) · it / (x + it) dx → ∫ h` by dominated convergence
-(`TauCeti.tendsto_integral_mul_mul_I_div_ofReal_add_mul_I`). Consequently, if
+(`MeasureTheory.Integrable.tendsto_integral_mul_mul_I_div_ofReal_add_mul_I`). Consequently, if
 `∫ h(x) / (x + it) dx = 0` for all large `t`, then `∫ h = 0`
-(`TauCeti.integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero`).
+(`MeasureTheory.Integrable.integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero`).
 -/
 
 public section
 
 open Complex Filter MeasureTheory Topology
 
-namespace TauCeti
+namespace MeasureTheory.Integrable
 
 /-- For integrable `h : ℝ → ℂ`, `∫ h(x) · it / (x + it) dx → ∫ h` as `t → ∞`. -/
 theorem tendsto_integral_mul_mul_I_div_ofReal_add_mul_I {h : ℝ → ℂ} (hh : Integrable h) :
     Tendsto (fun t : ℝ ↦ ∫ x : ℝ, h x * (t * I / (x + t * I))) atTop (𝓝 (∫ x, h x)) := by
   have hne {t : ℝ} (ht : 0 < t) (x : ℝ) : (x : ℂ) + t * I ≠ 0 := fun h ↦ by
-    have := congrArg im h
+    have := congrArg Complex.im h
     simp only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_im, zero_add] at this
     exact ht.ne' this
   refine tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖h x‖) ?_ ?_ hh.norm
@@ -62,7 +62,7 @@ theorem tendsto_integral_mul_mul_I_div_ofReal_add_mul_I {h : ℝ → ℂ} (hh : 
 theorem integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero {h : ℝ → ℂ}
     (hh : Integrable h) (h0 : ∀ᶠ t : ℝ in atTop, ∫ x : ℝ, h x / ((x : ℂ) + t * I) = 0) :
     ∫ x, h x = 0 := by
-  refine tendsto_nhds_unique (tendsto_integral_mul_mul_I_div_ofReal_add_mul_I hh)
+  refine tendsto_nhds_unique hh.tendsto_integral_mul_mul_I_div_ofReal_add_mul_I
     (tendsto_const_nhds.congr' ?_)
   filter_upwards [h0] with t ht
   calc (0 : ℂ) = (t * I) * ∫ x : ℝ, h x / ((x : ℂ) + t * I) := by rw [ht, mul_zero]
@@ -70,4 +70,4 @@ theorem integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero {h 
         rw [← integral_const_mul]
         exact integral_congr_ae (.of_forall fun x ↦ by ring)
 
-end TauCeti
+end MeasureTheory.Integrable
