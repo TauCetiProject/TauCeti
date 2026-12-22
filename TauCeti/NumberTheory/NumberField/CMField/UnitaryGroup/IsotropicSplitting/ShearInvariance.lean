@@ -30,8 +30,8 @@ unipotent elements of `A`.
 In both statements `A` is a splitting whose frame is the column `u`, and `F` is shear invariant
 along `u` for `U` at `g`.
 
-* `TauCeti.FramedHermitianSpace.ShearInvariant.apply_adelicUnipotent_mul`: `F(n g) = F(g)` for the
-  adelic unipotent elements `n` of `A` with parameters supported on `U`.
+* `TauCeti.FramedHermitianSpace.ShearInvariant.apply_adelicUnipotent_indicatorOne_smul_mul`:
+  `F(n g) = F(g)` for the adelic unipotent elements `n` of `A` with parameters supported on `U`.
 * `TauCeti.FramedHermitianSpace.ShearInvariant.apply_adelicUnipotent_mul_eq`: `F(n g) = F(g)` for
   every adelic unipotent element `n` of `A`, if `U` is nonempty and `F` is continuous and left
   invariant under the rational points.
@@ -99,7 +99,8 @@ variable {j : Eˣ} (hj : star (j : E) = -j)
 splitting with frame the column `u`. If `F` is shear invariant along `u` for `U` at `g`, then
 `F(n(c, b) g) = F(g)` for the unipotent elements `n(c, b)` of `A` whose parameters vanish at the
 infinite places and are multiples of the indicator `e_U` at the finite places. -/
-theorem ShearInvariant.apply_adelicUnipotent_mul {A : IsotropicSplitting V.gram V₁.gram Unit}
+theorem ShearInvariant.apply_adelicUnipotent_indicatorOne_smul_mul
+    {A : IsotropicSplitting V.gram V₁.gram Unit}
     {U : Set (HeightOneSpectrum (𝓞 E))} {X : Type*} {F : adelicUnitaryGroup E s → X}
     {g : adelicUnitaryGroup E s} (h : V.ShearInvariant A.k U F g)
     (c : Matrix n₁ Unit 𝔸ᶠ[E]) (b : Matrix Unit Unit 𝔸ᶠ[E]) :
@@ -133,7 +134,7 @@ theorem ShearInvariant.apply_adelicUnipotent_mul_eq {A : IsotropicSplitting V.gr
     F (A.adelicUnipotent hj c b * g) = F g :=
   A.apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul hj hU hF
     (fun ξ β ↦ hΓ _ (A.adelicUnipotent_mem_rationalPoints hj ξ β))
-    (h.apply_adelicUnipotent_mul hj) c b
+    (h.apply_adelicUnipotent_indicatorOne_smul_mul hj) c b
 
 end FramedHermitianSpace
 
