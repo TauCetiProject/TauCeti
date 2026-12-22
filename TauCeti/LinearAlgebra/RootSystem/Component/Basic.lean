@@ -54,7 +54,8 @@ root system is irreducible exactly when its graph is connected.
 * `RootPairing.Equiv.componentEquiv_one`, `RootPairing.Equiv.componentEquiv_mul`: automorphisms
   permute the components by a group action, and `RootPairing.Equiv.componentEquiv_pow`: the
   permutation induced by a power is the corresponding power.
-* `RootPairing.componentOf_eq_of_isIrreducible`: an irreducible root pairing has only one component.
+* `RootPairing.componentOf_eq_of_isIrreducible`: an irreducible root pairing has at most one
+  component.
 * `RootPairing.isIrreducible_iff_connected_nonorthogonalGraph`: irreducibility is connectedness of
   the graph.
 
@@ -319,6 +320,16 @@ theorem componentSpace_mem_invtSubmodule (C : P.Component) (i : ι) :
       coroot'_eq_zero_of_mem_componentSpace hi hx, zero_smul, sub_zero]
     exact hx
 
+/-- **An irreducible root pairing has at most one irreducible component**: every root lies in every
+component. An irreducible pairing with no roots has no component. -/
+theorem componentOf_eq_of_isIrreducible [NeZero (2 : R)] [P.IsIrreducible] (C : P.Component)
+    (j : ι) : P.componentOf j = C := by
+  obtain ⟨i, hi⟩ := P.nonempty_supp_component C
+  have htop : P.componentSpace C = ⊤ :=
+    IsIrreducible.eq_top_of_invtSubmodule_reflection _ (componentSpace_mem_invtSubmodule C)
+      fun hbot ↦ P.ne_zero i (by simpa [hbot] using root_mem_componentSpace_of_mem_supp hi)
+  exact root_mem_componentSpace_iff.mp (htop ▸ Submodule.mem_top)
+
 /-- **Different component spaces are orthogonal under every invariant form.** -/
 theorem InvariantForm.apply_eq_zero_of_mem_componentSpace [IsDomain R] [NeZero (2 : R)]
     (B : P.InvariantForm) {C D : P.Component} (hCD : C ≠ D) {x y : M}
@@ -538,13 +549,9 @@ theorem isIrreducible_iff_connected_nonorthogonalGraph [P.IsRootSystem] :
         exact Submodule.mem_top
       rw [Set.range_eq_empty, Submodule.span_empty, Submodule.mem_bot] at htop
       exact hx htop
-    refine { preconnected := fun i j ↦ ?_, nonempty := hne }
-    have htop : P.componentSpace (P.componentOf i) = ⊤ :=
-      IsIrreducible.eq_top_of_invtSubmodule_reflection _
-        (componentSpace_mem_invtSubmodule _) fun hbot ↦ P.ne_zero i (by
-          simpa [hbot] using root_mem_componentSpace (P := P) i)
-    have hj : P.root j ∈ P.componentSpace (P.componentOf i) := htop ▸ Submodule.mem_top
-    exact (SimpleGraph.ConnectedComponent.exact (root_mem_componentSpace_iff.mp hj)).symm
+    exact { preconnected := fun i j ↦
+              SimpleGraph.ConnectedComponent.exact (componentOf_eq_of_isIrreducible _ i)
+            nonempty := hne }
   · intro hc
     obtain ⟨i⟩ := hc.nonempty
     have : Nontrivial M := ⟨P.root i, 0, P.ne_zero i⟩
@@ -563,13 +570,6 @@ theorem isIrreducible_iff_connected_nonorthogonalGraph [P.IsRootSystem] :
     induction w with
     | nil => exact hj
     | cons hadj _ ih => exact ih (step hadj hj)
-
-/-- **An irreducible root pairing has only one irreducible component.** -/
-theorem componentOf_eq_of_isIrreducible [P.IsIrreducible] (C : P.Component) (j : ι) :
-    P.componentOf j = C := by
-  have : Nonempty ι := ⟨j⟩
-  have h := P.isIrreducible_iff_connected_nonorthogonalGraph.mp inferInstance
-  exact h.preconnected.subsingleton_connectedComponent.elim _ _
 
 end Field
 
