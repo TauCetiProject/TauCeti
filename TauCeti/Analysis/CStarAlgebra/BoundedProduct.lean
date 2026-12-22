@@ -246,8 +246,8 @@ variable (A) in
 /-- The quotient map onto `lp.QuotientC0 A`, as a continuous linear map. -/
 noncomputable def mkCLM : lp A ∞ →L[ℂ] QuotientC0 A where
   toLinearMap := (mk A).toLinearMap
-  cont := (NonUnitalStarAlgHom.instContinuousLinearMapClassComplex
-    (F := lp A ∞ →⋆ₐ[ℂ] QuotientC0 A)).map_continuous (mk A)
+  cont := AddMonoidHomClass.continuous_of_bound (mk A) 1 fun a =>
+    (NonUnitalStarAlgHom.norm_apply_le (mk A) a).trans_eq (one_mul _).symm
 
 @[simp]
 theorem mkCLM_apply (a : lp A ∞) : mkCLM A a = mk A a := (rfl)

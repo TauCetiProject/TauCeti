@@ -46,18 +46,18 @@ theorem not_exists_projection_c0Ideal (𝕜 : Type*) [RCLike 𝕜] :
   let φ (n : ℕ) : lp (fun _ : ℕ => 𝕜) ∞ →L[𝕜] 𝕜 := evalCLM 𝕜 (fun _ : ℕ => 𝕜) ∞ n ∘L P
   have hφ (n : ℕ) : ‖φ n‖ ≤ ‖P‖ := ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
     fun a => (norm_apply_le_norm ENNReal.top_ne_zero (P a) n).trans (P.le_opNorm a)
-  have hμ (n : ℕ) (s : Set ℕ) : (φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty s =
+  have hμ (n : ℕ) (s : Set ℕ) : (φ n : _ →ₗ[𝕜] 𝕜).toAddContentLpInfty s =
       P (indicatorOne 𝕜 s) n := by
     simp [φ]
-  have hB (n : ℕ) (s : Set ℕ) : ‖(φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty s‖ ≤ ‖P‖ :=
-    ((φ n).norm_toAddContentℓInfty_le s).trans (hφ n)
+  have hB (n : ℕ) (s : Set ℕ) : ‖(φ n : _ →ₗ[𝕜] 𝕜).toAddContentLpInfty s‖ ≤ ‖P‖ :=
+    ((φ n).norm_toAddContentLpInfty_le s).trans (hφ n)
   have hlim := TauCeti.tendsto_tsum_norm_addContent_singleton
-    (fun n => (φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty) hB fun s => by
+    (fun n => (φ n : _ →ₗ[𝕜] 𝕜).toAddContentLpInfty) hB fun s => by
       have := mem_c0Ideal.mp (hP (indicatorOne 𝕜 s))
       rw [Nat.cofinite_eq_atTop] at this
       simpa only [hμ] using tendsto_zero_iff_norm_tendsto_zero.mpr this
   refine absurd (ge_of_tendsto' hlim fun n => ?_) (by norm_num : ¬ (1 : ℝ) ≤ 0)
-  have h1 : ‖(φ n : _ →ₗ[𝕜] 𝕜).toAddContentℓInfty {n}‖ = 1 := by
+  have h1 : ‖(φ n : _ →ₗ[𝕜] 𝕜).toAddContentLpInfty {n}‖ = 1 := by
     rw [hμ, hPid _ (indicatorOne_mem_c0Ideal_iff.mpr (finite_singleton n))]
     simp
   rw [← h1]
