@@ -6,11 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E6.HighestRoot
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.HighestRoot
-import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.HighestRoot
--- The finite certificates evaluate the coroot tables, and type `D` its simple-root coordinates.
-import all TauCeti.LinearAlgebra.RootSystem.ClassicalTypeD.Basic
+-- The finite certificates evaluate the coroot tables.
 import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E6.Basic
 import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E7.Basic
 import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.G2.Basic
@@ -164,38 +160,45 @@ private theorem forall_abs_coroot_D_iff {n : ℕ} (hn : 4 ≤ n) (k : Fin n) :
     have h01 : (⟨0, by omega⟩ : Fin n) ≠ ⟨1, by omega⟩ := by simp
     have hj := h ((typeDRootEquiv n hn).symm (typeDRootAdd h01))
     rw [coroot_typeDSimplyConnectedRootDatum, typeDSimpleRootCoordinates_apply,
-      Equiv.apply_symm_apply, coe_typeDRootAdd, typeDBourbakiSimpleRootCoordinates,
-      ite_eq_left (by omega)] at hj
+      Equiv.apply_symm_apply, coe_typeDRootAdd,
+      typeDBourbakiSimpleRootCoordinates_of_add_two_lt _ _ (by omega)] at hj
+    have h1 : 1 ≤ (k.rev : ℕ) := by omega
     simp only [Pi.add_apply, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_Iic,
-      Fin.le_def] at hj
-    rw [ite_eq_left (by simp), ite_eq_left (by omega)] at hj
+      Fin.le_def, zero_le, h1, ite_true] at hj
     norm_num at hj
   · intro hk j
     obtain ⟨a, c, hac, hx⟩ :=
       TypeDRoot.exists_eq_single_sub_or_add_or_neg_add (typeDRootEquiv n hn j)
     have hac' : (a : ℕ) ≠ c := Fin.val_ne_of_ne hac
-    rw [coroot_typeDSimplyConnectedRootDatum, typeDSimpleRootCoordinates_apply,
-      typeDBourbakiSimpleRootCoordinates]
-    split_ifs with h1 h2
-    · -- the first node in Bourbaki's numbering: the coordinate is the first entry of the root
-      have h0 : (k.rev : ℕ) = 0 := by omega
+    have hv := even_sum_typeDRoot (typeDRootEquiv n hn j)
+    rw [coroot_typeDSimplyConnectedRootDatum, typeDSimpleRootCoordinates_apply, abs_le]
+    rcases (by omega : (k.rev : ℕ) = 0 ∨ (k.rev : ℕ) + 2 = n ∨ (k.rev : ℕ) + 1 = n) with
+      h0 | h2 | h1
+    · -- Bourbaki's node `1`: the coordinate is the first entry of the root
       have hI : Finset.Iic k.rev = {k.rev} := by
         ext i
         simp only [Finset.mem_Iic, Finset.mem_singleton, Fin.le_def, Fin.ext_iff]
         omega
-      rw [hI, Finset.sum_singleton]
+      rw [typeDBourbakiSimpleRootCoordinates_of_add_two_lt _ _ (by omega), hI,
+        Finset.sum_singleton]
       rcases hx with hx | hx | hx <;> rw [hx] <;>
         simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, Pi.single_apply, Fin.ext_iff] <;>
-        split_ifs <;> first | omega | norm_num
-    · -- the two spin nodes: the coordinate is half of a sum of two signs
-      rcases hx with hx | hx | hx <;> rw [hx, typeDHalfTotal] <;>
+        split_ifs <;> omega
+    · -- Bourbaki's node `n - 1`: half the sum of the entries, minus the last entry
+      have h := two_mul_typeDBourbakiSimpleRootCoordinates_of_add_two_eq (by omega) hv h2
+      rcases hx with hx | hx | hx <;> rw [hx] at h ⊢ <;>
         simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, Finset.sum_sub_distrib,
           Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_pi_single', Finset.mem_univ,
-          ite_true] <;>
-        simp only [Pi.single_apply, Fin.ext_iff] <;>
-        split_ifs <;> first | omega | norm_num
-    · rcases hx with hx | hx | hx <;> rw [hx, typeDHalfTotal] <;>
-        simp [Finset.sum_add_distrib, Finset.sum_pi_single']
+          ite_true] at h <;>
+        simp only [Pi.single_apply, Fin.ext_iff] at h <;>
+        split_ifs at h <;> omega
+    · -- Bourbaki's node `n`: half the sum of the entries
+      have h := two_mul_typeDBourbakiSimpleRootCoordinates_of_add_one_eq (by omega) hv h1
+      rcases hx with hx | hx | hx <;> rw [hx] at h ⊢ <;>
+        simp only [Pi.sub_apply, Pi.add_apply, Pi.neg_apply, Finset.sum_sub_distrib,
+          Finset.sum_add_distrib, Finset.sum_neg_distrib, Finset.sum_pi_single', Finset.mem_univ,
+          ite_true] at h <;>
+        omega
 
 private theorem forall_abs_coroot_E6_iff (k : Fin 6) :
     (∀ j, |e6Coroot j k| ≤ 1) ↔ (k : ℕ) = 0 ∨ (k : ℕ) = 5 := by
@@ -228,31 +231,31 @@ theorem isMinuscule_iff_forall_abs_coroot_le_one {t : DynkinType} (ht : t.Valid)
   cases t with
   | A n =>
     rw [simplyConnectedRootDatum_A]
-    exact iff_of_true trivial fun j ↦ abs_coroot_A_le_one j k
+    exact iff_of_true (isMinuscule_A k) fun j ↦ abs_coroot_A_le_one j k
   | B n =>
     rw [simplyConnectedRootDatum_B]
-    exact (forall_abs_coroot_B_iff k).symm
+    exact isMinuscule_B_iff.trans (forall_abs_coroot_B_iff k).symm
   | C n =>
     rw [simplyConnectedRootDatum_C]
-    exact (forall_abs_coroot_C_iff k).symm
+    exact isMinuscule_C_iff.trans (forall_abs_coroot_C_iff k).symm
   | D n =>
     rw [simplyConnectedRootDatum_D]
-    exact (forall_abs_coroot_D_iff (valid_D.mp ht) k).symm
+    exact isMinuscule_D_iff.trans (forall_abs_coroot_D_iff (valid_D.mp ht) k).symm
   | E6 =>
     simp only [simplyConnectedRootDatum_E6, e6SimplyConnectedRootDatum_coroot]
-    exact (forall_abs_coroot_E6_iff k).symm
+    exact isMinuscule_E6_iff.trans (forall_abs_coroot_E6_iff k).symm
   | E7 =>
     simp only [simplyConnectedRootDatum_E7, e7SimplyConnectedRootDatum_coroot]
-    exact (forall_abs_coroot_E7_iff k).symm
+    exact isMinuscule_E7_iff.trans (forall_abs_coroot_E7_iff k).symm
   | E8 =>
     simp only [simplyConnectedRootDatum_E8, e8SimplyConnectedRootDatum_coroot]
-    exact iff_of_false id (not_forall_abs_coroot_E8 k)
+    exact iff_of_false (not_isMinuscule_E8 k) (not_forall_abs_coroot_E8 k)
   | F4 =>
     simp only [simplyConnectedRootDatum_F4, f4SimplyConnectedRootDatum_coroot]
-    exact iff_of_false id (not_forall_abs_coroot_F4 k)
+    exact iff_of_false (not_isMinuscule_F4 k) (not_forall_abs_coroot_F4 k)
   | G2 =>
     simp only [simplyConnectedRootDatum_G2, g2SimplyConnectedRootDatum_coroot]
-    exact iff_of_false id (not_forall_abs_coroot_G2 k)
+    exact iff_of_false (not_isMinuscule_G2 k) (not_forall_abs_coroot_G2 k)
 
 /-- **The minuscule fundamental weights**: `t.IsMinuscule k` holds exactly when the fundamental
 weight `ωₖ` pairs with every coroot to `-1`, `0` or `1`. -/
