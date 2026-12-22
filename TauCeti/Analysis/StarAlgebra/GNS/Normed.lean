@@ -57,28 +57,6 @@ universe u
 
 namespace TauCeti.StarPositiveFunctional
 
-section ClassMap
-
-variable {B : Type*} [NonUnitalRing B] [Module ℂ B] [StarRing B] [StarModule ℂ B]
-  [IsScalarTower ℂ B B] [TopologicalSpace B] [IsTopologicalAddGroup B] [ContinuousMul B]
-  [ContinuousStar B] (ψ : StarPositiveFunctional B)
-
-/-- For a continuous positive functional on a topological star algebra, the map sending an
-element to its class in the completed GNS space is continuous: the square of the norm of the
-class of `x` is `(ψ (star x * x)).re`. -/
-theorem continuous_hilbertClassMap (hψ : Continuous ψ) : Continuous ψ.hilbertClassMap := by
-  have hnorm : Continuous fun x => ‖ψ.hilbertClassMap x‖ := by
-    have hsq : (fun x => ‖ψ.hilbertClassMap x‖) = fun x => √(ψ (star x * x)).re := by
-      funext x
-      rw [← ψ.norm_hilbertClassMap_sq x, Real.sqrt_sq (norm_nonneg _)]
-    rw [hsq]
-    fun_prop
-  refine continuous_of_continuousAt_zero ψ.hilbertClassMap ?_
-  rw [ContinuousAt, map_zero, tendsto_zero_iff_norm_tendsto_zero]
-  simpa using hnorm.tendsto 0
-
-end ClassMap
-
 section Completion
 
 variable {A : Type u} [NonUnitalSeminormedRing A] [NormedSpace ℂ A] [StarRing A] [ContinuousStar A]
@@ -107,11 +85,19 @@ theorem completion_coe (a : A) : φ.completion hφ a = φ a :=
 theorem continuous_completion : Continuous (φ.completion hφ) :=
   (⟨φ.toLinearMap, hφ⟩ : A →L[ℂ] ℂ).fromCompletion.continuous
 
-/-- Restricting the extension of `φ` along the embedding into the completion gives back `φ`. -/
+/-- Restricting the extension of `φ` along the canonical map into the completion gives
+back `φ`. -/
 @[simp]
 theorem completion_comp_coe :
     (φ.completion hφ).comp (Completion.coeNonUnitalStarAlgHom ℂ (E := A)) = φ :=
   ext fun a => by simp [comp_apply]
+
+/-- **Uniqueness of continuous extensions.** Every continuous positive functional on the
+completion that agrees with `φ` on `A` is the extension of `φ`. -/
+theorem eq_completion_of_continuous (ψ : StarPositiveFunctional (Completion A))
+    (hψ : Continuous ψ) (h : ∀ a : A, ψ a = φ a) : ψ = φ.completion hφ :=
+  ext fun x => congrFun (Completion.denseRange_coe.equalizer hψ
+    (φ.continuous_completion hφ) (funext fun a => by simp [h])) x
 
 end Completion
 
@@ -138,8 +124,7 @@ with `φ` on `A` is the extension of `φ`. No continuity is assumed, since posit
 the Banach star algebra `Completion A` are automatically continuous. -/
 theorem eq_completion (ψ : StarPositiveFunctional (Completion A)) (h : ∀ a : A, ψ a = φ a) :
     ψ = φ.completion hφ :=
-  ext fun x => congrFun (Completion.denseRange_coe.equalizer ψ.continuous
-    (φ.continuous_completion hφ) (funext fun a => by simp [h])) x
+  φ.eq_completion_of_continuous hφ ψ ψ.continuous h
 
 /-- For a continuous positive functional on a unital complex seminormed star algebra with
 continuous involution, left multiplication by any element is continuous on the GNS space. -/
@@ -158,7 +143,7 @@ theorem norm_boundedRepresentation_le_sqrt_of_continuous (a : A) :
   rw [← Complex.ofReal_pow, Real.sq_sqrt (norm_nonneg _)]
   exact φ.apply_star_mul_star_mul_mul_le_of_continuous hφ a b
 
-/-- The GNS representation of the extension of `φ`, restricted to `A` along the embedding into
+/-- The GNS representation of the extension of `φ`, restricted to `A` along the canonical map into
 the completion. Its vector functional at the cyclic vector is `φ`. -/
 private def completionRepresentation :
     A →⋆ₙₐ[ℂ] ((φ.completion hφ).HilbertGNS →L[ℂ] (φ.completion hφ).HilbertGNS) :=
