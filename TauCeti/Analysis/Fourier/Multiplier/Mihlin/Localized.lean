@@ -54,16 +54,6 @@ private def faceTrace (cuts : ℤ → (d → Fin 4) → d → Finset ℝ)
         ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ))
       (fun y ↦ D A (WithLp.toLp 2 y)) (facePoint s k A t)
 
-omit [Fintype d] in
-private theorem facePoint_bounds (s : d → Fin 4) (k : ℤ) (A : Finset d)
-    {t : d → ℝ} (ht : t ∈ Icc 0 1) (i : d) :
-    (dyadicWhitneyPosition s i : ℝ) * 2 ^ k ≤ facePoint s k A t i ∧
-      facePoint s k A t i ≤ (dyadicWhitneyPosition s i + 1) * 2 ^ k := by
-  have hti : 0 ≤ t i ∧ t i ≤ 1 := ⟨ht.1 i, ht.2 i⟩
-  have hl := zpow_pos (two_pos : (0 : ℝ) < 2) k
-  by_cases hi : i ∈ A <;> simp only [facePoint, Finset.piecewise, hi, ↓reduceIte] <;>
-    constructor <;> nlinarith
-
 private theorem ae_face_rectangle (s : d → Fin 4) (k : ℤ) (A : Finset d)
     (ξ : EuclideanSpace ℝ d) :
     ∀ᵐ t ∂volume.restrict (Icc (0 : d → ℝ) 1),
@@ -72,28 +62,25 @@ private theorem ae_face_rectangle (s : d → Fin 4) (k : ℤ) (A : Finset d)
           ∀ i ∈ A, (dyadicWhitneyPosition s i : ℝ) * 2 ^ k + 2 ^ k * t i ≤ ξ i := by
   -- At a fixed frequency, replacing a closed face cutoff by an open rectangle changes
   -- only coordinate hyperplanes in the face parameter.
-  have hne : ∀ᵐ t : d → ℝ ∂volume, ∀ i,
-      t i ≠ (ξ i - (dyadicWhitneyPosition s i : ℝ) * 2 ^ k) / 2 ^ k := by
-    simpa only [volume_pi] using ae_all_iff.mpr fun i ↦
-      Measure.ae_eval_ne (fun _ ↦ volume) i
-        ((ξ i - (dyadicWhitneyPosition s i : ℝ) * 2 ^ k) / 2 ^ k)
-  filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae hne] with t ht hti
-  have hface (i : d) (hi : i ∈ A) : facePoint s k A t i ≠ ξ i := by
-    intro heq
-    apply hti i
-    simp only [facePoint, Finset.piecewise, hi, ↓reduceIte] at heq
-    apply (eq_div_iff (zpow_ne_zero _ (two_ne_zero : (2 : ℝ) ≠ 0))).mpr
-    nlinarith
+  have hregular := ae_piecewise_mem_Icc_and_mem_Ioo_sdiff (c := fun i ↦ {ξ i})
+    (fun i ↦ mul_lt_mul_of_pos_right (lt_add_one (dyadicWhitneyPosition s i : ℝ))
+      (zpow_pos two_pos k)) A
+  have hside (i : d) :
+      ((dyadicWhitneyPosition s i : ℝ) + 1) * 2 ^ k -
+        (dyadicWhitneyPosition s i : ℝ) * 2 ^ k = 2 ^ k := by ring
+  simp_rw [hside] at hregular
+  filter_upwards [hregular] with t ht
   rw [interior_dyadicCube]
   constructor
   · intro h
-    refine ⟨fun i _ ↦ ⟨(facePoint_bounds s k A ht i).1.trans_lt (h i).1, (h i).2⟩, ?_⟩
+    refine ⟨fun i _ ↦ ⟨(ht.1.1 i).trans_lt (h i).1, (h i).2⟩, ?_⟩
     intro i hi
     simpa only [facePoint, Finset.piecewise, hi, ↓reduceIte] using (h i).1.le
   · rintro ⟨hQ, hA⟩ i
     refine ⟨?_, (hQ i (mem_univ i)).2⟩
     by_cases hi : i ∈ A
-    · exact lt_of_le_of_ne (by simpa [facePoint, hi] using hA i hi) (hface i hi)
+    · exact lt_of_le_of_ne (by simpa [facePoint, hi] using hA i hi)
+        (by simpa only [facePoint, Finset.coe_singleton, mem_singleton_iff] using (ht.2 i hi).2)
     · simpa [facePoint, hi] using (hQ i (mem_univ i)).1
 
 variable [CompleteSpace Y]
@@ -326,9 +313,8 @@ theorem MihlinBound.randomized_whitney_cutoff_le
         dyadicCube j (dyadicWhitneyPosition s) := by
       rw [interior_dyadicCube, dyadicCube_eq_pi, volume_pi]
       exact Measure.pi_Ioo_ae_eq_pi_Icc.trans Measure.pi_Ico_ae_eq_pi_Icc.symm
-    filter_upwards [(PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.ae hQ] with ξ hξ
-    simp only [indicator, mem_preimage]
-    rw [hξ]
+    exact indicator_ae_eq_of_ae_eq_set
+      ((PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq hQ)
   have hfourier (i : ι) :
       𝓕⁻ (fun ξ ↦ ((WithLp.ofLp ⁻¹' interior (dyadicCube (k i) (dyadicWhitneyPosition s))).indicator
         (D ∅) ξ) (g i ξ)) =
