@@ -105,6 +105,10 @@ the closure of `H`.
   `IntermediateField.finrank_fixedField_of_isOpen` and
   `IntermediateField.finrank_fixedField_stabilizer_of_isOpen`: an open subgroup is the fixing
   subgroup of its fixed field, whose degree is the index, or the orbit size for a stabilizer
+* `IntermediateField.finrank_fixedField_ker_of_isOpen` and
+  `IntermediateField.finrank_fixedField_ker_eq_prime`: the field cut out by a character with open
+  kernel has degree the order of its image, so `p` for a nontrivial character of exponent `p` into
+  a group with exactly `p` elements killed by `p`
 * `IntermediateField.card_fixingSubgroup_le`
 * `IntermediateField.fixingSubgroup_adjoin_simple`, with
   `IntermediateField.mem_fixedField_stabilizer`,
@@ -138,6 +142,14 @@ the closure of `H`.
   `M ≃ₐ[K] M`
 * `IntermediateField.restrictScalars_fixedField`: the fixed field of a subgroup of `Gal(M/L)`,
   viewed over a smaller base `K`, is the fixed field of its image under restriction of scalars
+
+## Provenance
+
+`IntermediateField.finrank_fixedField_ker_of_isOpen` and
+`IntermediateField.finrank_fixedField_ker_eq_prime` generalise the private `finrank_stepField` in
+`grh/src/Lib/ClassField/Grunwald.lean` of https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC), through
+leanprover-community/riemann-hypothesis at `bc0e48a9c6`.
 -/
 
 public section
@@ -267,6 +279,29 @@ theorem finrank_fixedField_stabilizer_of_isOpen [IsGalois K M] {X : Type*}
     Module.finrank K (fixedField (MulAction.stabilizer (M ≃ₐ[K] M) x)) =
       Nat.card (MulAction.orbit (M ≃ₐ[K] M) x) := by
   rw [finrank_fixedField_of_isOpen hx, MulAction.index_stabilizer, Nat.card_coe_set_eq]
+
+/-- **The degree of the field cut out by a character with open kernel** is the order of its image,
+for a Galois extension `M / K` of any degree. -/
+theorem finrank_fixedField_ker_of_isOpen [IsGalois K M] {C : Type*} [Group C]
+    {ψ : (M ≃ₐ[K] M) →* C} (hψ : IsOpen (ψ.ker : Set (M ≃ₐ[K] M))) :
+    Module.finrank K (fixedField ψ.ker) = Nat.card ψ.range := by
+  rw [finrank_fixedField_of_isOpen hψ, Subgroup.index_ker]
+
+/-- **The field cut out by a character of prime exponent has prime degree.** Let `p` be a prime
+and `ψ ≠ 1` a character with open kernel of the automorphisms of a Galois extension `M / K`, with
+`ψ^p = 1` and values in a commutative group `C` with exactly `p` elements killed by `p`, such as
+`ℂˣ`. Then the field fixed by the kernel of `ψ` has degree `p` over `K`. -/
+theorem finrank_fixedField_ker_eq_prime [IsGalois K M] {C : Type*} [CommGroup C] {p : ℕ}
+    (hp : p.Prime) (hC : Nat.card (powMonoidHom p : C →* C).ker = p) {ψ : (M ≃ₐ[K] M) →* C}
+    (hψ : IsOpen (ψ.ker : Set (M ≃ₐ[K] M))) (hψp : ∀ g, ψ g ^ p = 1) (hψ1 : ψ ≠ 1) :
+    Module.finrank K (fixedField ψ.ker) = p := by
+  rw [finrank_fixedField_ker_of_isOpen hψ]
+  -- The image is a subgroup of the `p` elements killed by `p`, and it is not trivial.
+  have hle : ψ.range ≤ (powMonoidHom p : C →* C).ker := by
+    rintro _ ⟨g, rfl⟩
+    exact hψp g
+  refine ((Nat.dvd_prime hp).mp (hC ▸ Subgroup.card_dvd_of_le hle)).resolve_left fun h ↦ hψ1 ?_
+  rwa [Subgroup.card_eq_one, MonoidHom.range_eq_bot_iff] at h
 
 end IntermediateField
 
