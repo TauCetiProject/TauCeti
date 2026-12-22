@@ -247,7 +247,7 @@ def stem (n : ℕ) (h : History) : Set History :=
 /-- A history lies in the stem of length `n` of `h` when its first `n` entries are those of
 `h`. -/
 @[simp]
-theorem mem_stem : g ∈ stem n h ↔ ∀ k < n, g k = h k := Iff.rfl
+theorem mem_stem : g ∈ stem n h ↔ ∀ k < n, g k = h k := (Iff.rfl)
 
 /-- Every history lies in its own stems. -/
 theorem mem_stem_self (n : ℕ) (h : History) : h ∈ stem n h := fun _ _ ↦ rfl
@@ -273,7 +273,7 @@ theorem stem_succ (n : ℕ) (h : History) : stem (n + 1) h = stem n h ∩ {g | g
     fun ⟨hg, hgn⟩ k hk ↦ hk.elim (hg k) fun hk ↦ hk ▸ hgn⟩
 
 /-- Longer stems are smaller. -/
-theorem stem_anti (h : History) : Antitone fun n ↦ stem n h :=
+theorem stem_antitone (h : History) : Antitone fun n ↦ stem n h :=
   fun _ _ hmn _ hg k hk ↦ hg k (lt_of_lt_of_le hk hmn)
 
 /-- Stems are measurable. -/
@@ -379,17 +379,10 @@ private theorem map_frestrictLe_apply_singleton (μ : Measure History) (g : Hist
     μ.map (fun x ↦ (frestrictLe n x, x (n + 1))) {(frestrictLe n g, g (n + 1))} =
       μ (stem (n + 1 + 1) g) := by
   rw [Measure.map_apply (by fun_prop) (measurableSet_singleton _)]
+  rw [stem_succ]
   congr 1
   ext x
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.mk.injEq,
-    frestrictLe_eq_frestrictLe_iff, mem_stem]
-  constructor
-  · rintro ⟨hx, hn⟩ k hk
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hk | rfl
-    · exact hx k hk
-    · exact hn
-  · intro hx
-    exact ⟨fun k hk ↦ hx k (Nat.lt_succ_of_lt hk), hx _ (Nat.lt_succ_self _)⟩
+  simp [frestrictLe_eq_frestrictLe_iff]
 
 /-- The composition-product of a prefix law with the growth kernel, on a singleton. -/
 private theorem compProd_growthKernel_apply_singleton
