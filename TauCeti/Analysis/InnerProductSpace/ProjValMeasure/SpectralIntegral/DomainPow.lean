@@ -142,7 +142,7 @@ theorem applyWord_replicate_proj_norm_le_eq_some_pow_integral_truncate
     exact hword.trans (congrArg some <| by rw [hact, pow_succ, mul_apply_eq_comp])
 
 /-- The cutoff iterate satisfies `‖Aⁿ P_M x‖ ≤ Mⁿ ‖P_M x‖`. -/
-theorem norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
+theorem norm_wordPMap_replicate_proj_norm_le_le_pow_mul_norm (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) {M : ℝ} (n : ℕ) (x : H) :
     ‖LinearPMap.wordPMap (fun _ : Unit ↦ P.spectralIntegral f hf) (List.replicate n ())
       ⟨P.proj {t | ‖f t‖ ≤ M} (measurableSet_le hf.norm measurable_const) x,
@@ -192,7 +192,7 @@ theorem summable_norm_wordPMap_replicate_proj_norm_le (P : ProjValMeasure X H)
       (List.replicate n ())
       ⟨z, P.proj_norm_le_mem_domain_wordPMap_replicate hf M n x⟩‖ ≤
       |M| ^ n * ‖z‖ :=
-    (P.norm_wordPMap_replicate_proj_norm_le hf n x).trans
+    (P.norm_wordPMap_replicate_proj_norm_le_le_pow_mul_norm hf n x).trans
       (mul_le_mul_of_nonneg_right
         (by simpa only [abs_pow] using le_abs_self (M ^ n)) (norm_nonneg z))
   calc
