@@ -241,6 +241,8 @@ theorem repPullbackComp_assoc (f : ι → κ) (g : κ → μ) (h : μ → ν) :
   simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.whiskerRight_app,
     Functor.associator_inv_app, FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_id,
     repPullback_map_toLinearMap, repPullbackComp_hom_app_toLinearMap]
+  -- Corestriction keeps the carrier, so each component is the identity map of the carrier of `V`,
+  -- and both sides are `LinearMap.id`.
   rfl
 
 /-- Composing with the pullback along the identity on the left is `repPullbackId`. -/
@@ -252,6 +254,8 @@ theorem repPullbackComp_id_left (f : ι → κ) :
   simp only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
     FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_id, repPullback_map_toLinearMap,
     repPullbackId_hom_app_toLinearMap, repPullbackComp_hom_app_toLinearMap]
+  -- Corestriction keeps the carrier, so each component is the identity map of the carrier of `V`,
+  -- and both sides are `LinearMap.id`.
   rfl
 
 /-- Composing with the pullback along the identity on the right is `repPullbackId`. -/
@@ -263,6 +267,8 @@ theorem repPullbackComp_id_right (f : ι → κ) :
   simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app,
     FGComoduleCat.toLinearMap_comp, FGComoduleCat.toLinearMap_id,
     repPullbackId_hom_app_toLinearMap, repPullbackComp_hom_app_toLinearMap]
+  -- Corestriction keeps the carrier, so each component is the identity map of the carrier of `V`,
+  -- and both sides are `LinearMap.id`.
   rfl
 
 end CommHopfAlgCat
