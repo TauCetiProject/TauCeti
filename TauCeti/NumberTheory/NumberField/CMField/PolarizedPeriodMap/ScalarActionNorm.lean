@@ -14,7 +14,7 @@ Let `Y = (β_Y, Q, B)` be a polarized period map onto `V` for PEL data over a CM
 (`TauCeti.PolarizedPeriodMap`). Multiplication by `t ∈ E` on `V`
 (`TauCeti.PolarizedPeriodMap.scalarAction`) is `Q ∘ t ∘ Q⁻¹`, where `t` acts by `φ (t)` in the
 coordinate `φ ∈ Φ` of `Φ → n → ℂ`. So its operator norm is at most a constant times
-`max_φ ‖φ (t)‖`, the constant being `‖Q‖ ‖Q⁻¹‖`
+`max_φ ‖φ (t)‖`, with a constant depending only on `Y`
 (`TauCeti.PolarizedPeriodMap.exists_norm_scalarAction_le`). In particular multiplication by `t⁻¹`
 is close to `0` when all `‖φ (t)‖` are large: the right inverses `t⁻¹` of multiplication by `t`
 that the multiplicative theta norm criterion asks for come from elements of `𝓞_E` that are large at
@@ -50,15 +50,18 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
   (x : PolarizedPeriodMap D g ℓ V)
 
 /-- **Multiplication by `t` is bounded by the sizes of `φ (t)`.** There is a constant `C ≥ 0` such
-that for every `t ∈ E` and `r ≥ 0` with `‖φ (t)‖ ≤ r` for all `φ ∈ Φ`, multiplication by `t` on `V`
+that for every `t ∈ E` and `r` with `‖φ (t)‖ ≤ r` for all `φ ∈ Φ`, multiplication by `t` on `V`
 has operator norm at most `C * r`. -/
-theorem exists_norm_scalarAction_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ (t : E) (r : ℝ), 0 ≤ r →
+theorem exists_norm_scalarAction_le : ∃ C : ℝ, 0 ≤ C ∧ ∀ (t : E) (r : ℝ),
     (∀ φ : Φ, ‖(φ : E →+* ℂ) t‖ ≤ r) → ‖x.scalarAction t‖ ≤ C * r := by
   have := Fintype.ofFinite Φ
   have := x.finiteDimensional
   let Q : (Φ → n → ℂ) ≃L[ℝ] V := x.periodMap.toContinuousLinearEquiv
   refine ⟨‖(Q : (Φ → n → ℂ) →L[ℝ] V)‖ * ‖(Q.symm : V →L[ℝ] Φ → n → ℂ)‖, by positivity,
-    fun t r hr ht ↦ ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_⟩
+    fun t r ht ↦ ?_⟩
+  -- `Φ` contains `φ₀`, so `r ≥ ‖φ₀ (t)‖ ≥ 0`
+  have hr : 0 ≤ r := (norm_nonneg _).trans (ht φ₀)
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
   obtain ⟨y, rfl⟩ := x.periodMap.surjective v
   have hM : ‖Φ.matrixAction (scalar n t) y‖ ≤ r * ‖y‖ := by
     refine (pi_norm_le_iff_of_nonneg (by positivity)).mpr fun φ ↦ ?_
