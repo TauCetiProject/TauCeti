@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
 /-!
 # Limits of sine and cosine at shrinking angles
@@ -29,7 +29,7 @@ On `ℂ`, `n sin (z / n) → z₀` as `n → ∞` and `z → z₀` jointly, sinc
 ## Main results
 
 * `Real.tendsto_cos_div_pow_of_le_mul`: `cos (x / l) ^ m l → 1` when `m l = O(l)`.
-* `Real.isBigO_div_sin_sq_sub`: `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0⁺` for `G`
+* `DifferentiableAt.isBigO_div_sin_sq_sub`: `G t / sin² t - G 0 / t² = O(1 / t)` as `t → 0⁺` for `G`
   differentiable at `0`.
 * `Complex.tendsto_natCast_mul_sin_div_natCast`: `n sin (z / n) → z₀` as `n → ∞`, `z → z₀`.
 -/
@@ -63,55 +63,22 @@ theorem tendsto_cos_div_pow_of_le_mul {m : ℕ → ℕ} {C : ℝ}
     mul_le_mul_of_nonneg_left (by linarith : 1 - Real.cos (x / l) ≤ (x / l) ^ 2 / 2)
       (Nat.cast_nonneg (m l))]
 
-/-- Dividing a function differentiable at `0` by `sin² t` instead of `t²` changes it by
-`O(1 / t)` as `t → 0⁺`, after removing the value at `0`: the first-order term contributes
-`O(t) / sin² t` and `1 / sin² t - 1 / t²` is bounded. -/
-theorem isBigO_div_sin_sq_sub {G : ℝ → ℝ} (hG : DifferentiableAt ℝ G 0) :
-    (fun t ↦ G t / Real.sin t ^ 2 - G 0 / t ^ 2) =O[𝓝[>] 0] fun t ↦ t⁻¹ := by
-  obtain ⟨C, hC, hCb⟩ := hG.isBigO_sub.exists_pos
-  refine IsBigO.of_bound (2 * C + |G 0|) ?_
-  filter_upwards [nhdsWithin_le_nhds hCb.bound, Ioc_mem_nhdsGT one_pos] with t ht ht1
-  obtain ⟨ht0, ht1⟩ := ht1
-  simp only [Real.norm_eq_abs, sub_zero, abs_of_pos ht0] at ht
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_inv, abs_of_pos ht0]
-  have hs1 := Real.sin_gt_sub_cube ht0
-  have ht3 : t ^ 3 ≤ t := by nlinarith [pow_le_one₀ ht0.le ht1 (n := 2)]
-  have hsin : 5 / 6 * t ≤ Real.sin t := by linarith
-  have hsin0 : 0 < Real.sin t := by linarith
-  -- the first-order term, divided by `sin² t ≥ (25 / 36) t²`
-  have key1 : |(G t - G 0) / Real.sin t ^ 2| ≤ 2 * C * t⁻¹ := by
-    rw [abs_div, abs_of_pos (pow_pos hsin0 2), div_le_iff₀ (pow_pos hsin0 2)]
-    have : 2 * C * t⁻¹ * (5 / 6 * t) ^ 2 ≤ 2 * C * t⁻¹ * Real.sin t ^ 2 := by
-      gcongr
-    have h' : 2 * C * t⁻¹ * (5 / 6 * t) ^ 2 = 25 / 18 * C * t := by
-      field_simp
-      norm_num
-    nlinarith
-  -- with `d = 1 / sin t - 1 / t`, `|d| ≤ t / 5` and `1 / sin² t - 1 / t² = d (d + 2 / t)`
-  have key2 : |1 / Real.sin t ^ 2 - 1 / t ^ 2| ≤ t⁻¹ := by
-    have hd := TauCeti.abs_one_div_sin_sub_one_div_le (u := t) (by rw [abs_of_pos ht0]; exact ht1)
-    rw [abs_of_pos ht0] at hd
-    set d := 1 / Real.sin t - 1 / t with hd_def
-    have hfac : 1 / Real.sin t ^ 2 - 1 / t ^ 2 = d * (d + 2 / t) := by
-      rw [hd_def]
-      field_simp
-      ring
-    have h2t : 0 < 2 / t := by positivity
-    rw [hfac, abs_mul]
-    calc |d| * |d + 2 / t| ≤ t / 5 * (t / 5 + 2 / t) := by
-          gcongr
-          exact (abs_add_le _ _).trans (by rw [abs_of_pos h2t]; linarith)
-      _ = t ^ 2 / 25 + 2 / 5 := by field_simp; ring
-      _ ≤ 1 := by nlinarith
-      _ ≤ t⁻¹ := one_le_inv₀ ht0 |>.2 ht1
-  calc |G t / Real.sin t ^ 2 - G 0 / t ^ 2|
-      = |(G t - G 0) / Real.sin t ^ 2 + G 0 * (1 / Real.sin t ^ 2 - 1 / t ^ 2)| := by ring_nf
-    _ ≤ |(G t - G 0) / Real.sin t ^ 2| + |G 0| * |1 / Real.sin t ^ 2 - 1 / t ^ 2| := by
-      rw [← abs_mul]; exact abs_add_le _ _
-    _ ≤ 2 * C * t⁻¹ + |G 0| * t⁻¹ := by gcongr
-    _ = (2 * C + |G 0|) * t⁻¹ := by ring
-
 end Real
+
+/-- Dividing a function differentiable at `0` by `sin² t` instead of `t²` changes it by
+`O(1 / t)` as `t → 0⁺`, after removing the value at `0`: `G t / sin² t = H t / t²` with
+`H = G / sinc²` differentiable at `0` and `H 0 = G 0`, and `H t - H 0 = O(t)`. -/
+theorem DifferentiableAt.isBigO_div_sin_sq_sub {G : ℝ → ℝ} (hG : DifferentiableAt ℝ G 0) :
+    (fun t ↦ G t / Real.sin t ^ 2 - G 0 / t ^ 2) =O[𝓝[>] 0] fun t ↦ t⁻¹ := by
+  have hH : DifferentiableAt ℝ (fun t ↦ G t / Real.sinc t ^ 2) 0 := by
+    fun_prop (disch := simp)
+  refine ((hH.isBigO_sub.mono nhdsWithin_le_nhds).mul
+    (isBigO_refl (fun t : ℝ ↦ (t ^ 2)⁻¹) _)).congr' (.of_forall fun t ↦ ?_) ?_
+  · simp only [← Real.mul_sinc, Real.sinc_zero]
+    ring
+  · filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    rw [sub_zero]
+    field_simp
 
 namespace Complex
 

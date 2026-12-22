@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Systole
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 
 /-!
@@ -25,8 +26,8 @@ in `U(t) = T ^ t` and `L(t) = S T ^ (-t) S⁻¹` lie in `Γ(N)`, have trace `2 N
 by `4 log N + O(1)`. This file shows that they stay hyperbolic after the cusp of the modular
 curve is filled in: their images in the triangle group `Δ(3, 2, N)` under
 `TauCeti.ModularGroup.cuspFilling` are nontrivial for all large `r`, and the deformed
-representation `TauCeti.TriangleDeformation.pslRep` sends them to elements of trace
-`(27 / (4 π²)) N² + O(N)`.
+representation `TauCeti.TriangleDeformation.pslRep` sends them to the classes of matrices of
+trace `(27 / (4 π²)) N² + O(N)`, which are hyperbolic for all large `r`.
 
 The composite `pslRep N ∘ cuspFilling N` sends `S` to `S` and `T` to the deformed matrix
 `U = U (π / N)`, so it sends `L(t)` to `L ^ t` with `L = L (π / N) = S U⁻¹ S⁻¹`. The images of the
@@ -36,16 +37,19 @@ witnesses are therefore the classes of the real matrices
 * `TauCeti.TriangleDeformation.deformedFillingWitnessTwo r =
   L ^ (2 r + 1) U ^ (-3) L ^ (-(r+1)) U L U`,
 
-where `L ^ (-n)` is written `(adjugate L) ^ n`. Their traces are computed from the integer powers
+where `L ^ (-n)` and `U ^ (-n)` are written `(adjugate L) ^ n` and `(adjugate U) ^ n`; for
+`r ≥ 2` the matrices `L` and `U` have determinant `1`, so the adjugates are the inverses. Their
+traces are computed from the integer powers
 `sin θ • L ^ n = (sin θ cos (n θ)) • 1 + sin (n θ) • (L - cos θ • 1)`, `θ = π / N`. The exponents
 satisfy `2 r θ = 2π/3 - 2θ/3` and `(r + 1) θ = π/3 + 2θ/3` at the level `3 r + 1` (and
 `(2 r + 1) θ = 2π/3 - θ/3`, `(r + 1) θ = π/3 + θ/3` at the level `3 r + 2`), so `sin² θ` times
-the trace is a function of `θ` alone, differentiable at `θ = 0`. At `θ = 0` the large powers
-become multiples `±(√3 / 2) E` of `E = !![0, 0; 1, 0]` and the fixed words become `U(±3)` or
-`U(1) L(1) U(1)`, and both traces become `27 / 4`. Dividing by `sin² θ = π² / N² + O(N⁻⁴)` gives
-`(27 / (4 π²)) N² + O(N)`. In particular the traces tend to infinity, so for large `r` they
-exceed `2`, the image in `PSL(2, ℝ)` is not the identity, and neither is the image in the filled
-triangle group.
+the trace is a function of `θ` alone, differentiable at `θ = 0`. At `θ = 0` the normalized large
+powers `sin θ • L ^ n` become multiples `±(√3 / 2) E` of `E = !![0, 0; 1, 0]` and the fixed words
+become `U(±3)` or `U(1) L(1) U(1)`, and both normalized traces `sin² θ · trace` become `27 / 4`.
+Dividing by `sin² θ = π² / N² + O(N⁻⁴)` gives `(27 / (4 π²)) N² + O(N)`. In particular the
+traces tend to infinity, so for large `r` they exceed `2`, the matrices are hyperbolic, their
+classes in `PSL(2, ℝ)` are not the identity, and neither are the images in the filled triangle
+group.
 
 The cusped witness `!![1 - N², N; -N, 1] = U(N) L(-N)` of
 `CongruenceSubgroup.exists_mem_Gamma_dist_smul_I_le` does not have this property: it is a
@@ -65,6 +69,9 @@ product of two parabolic elements, both killed by the filling.
 * `TauCeti.TriangleDeformation.isBigO_trace_deformedFillingWitnessOne_sub`,
   `TauCeti.TriangleDeformation.isBigO_trace_deformedFillingWitnessTwo_sub`: the traces are
   `(27 / (4 π²)) N² + O(N)`.
+* `TauCeti.TriangleDeformation.eventually_isHyperbolic_deformedFillingWitnessOne`,
+  `TauCeti.TriangleDeformation.eventually_isHyperbolic_deformedFillingWitnessTwo`: for all large
+  `r` these matrices are hyperbolic.
 * `TauCeti.ModularGroup.eventually_cuspFilling_fillingWitnessOne_ne_one`,
   `TauCeti.ModularGroup.eventually_cuspFilling_fillingWitnessTwo_ne_one`: for all large `r` the
   witnesses survive the filling of the cusp.
@@ -93,9 +100,10 @@ variable {θ : ℝ}
 
 /-- The image of the witness `CongruenceSubgroup.fillingWitnessOne r = -L(2r) U(3) L(-r-1) U(3)`
 under `T ↦ U (π / N)`, `S ↦ S`, at the level `N = 3 r + 1`: the real matrix
-`-(L ^ (2 r) U ³ L ^ (-(r+1)) U ³)` with `U = U (π / N)` and `L = L (π / N)`. For `r ≥ 2` it has
-determinant `1`, and its class in `PSL(2, ℝ)` is the image of the witness in `Δ(3, 2, N)` under
-`TauCeti.TriangleDeformation.pslRep`
+`-(L ^ (2 r) U ³ (adjugate L) ^ (r + 1) U ³)` with `U = U (π / N)` and `L = L (π / N)`. For
+`r ≥ 2` the matrix `L` has determinant `1`, so this is `-(L ^ (2 r) U ³ L ^ (-(r+1)) U ³)`; it
+has determinant `1`, and its class in `PSL(2, ℝ)` is the image of the witness in `Δ(3, 2, N)`
+under `TauCeti.TriangleDeformation.pslRep`
 (`TauCeti.TriangleDeformation.pslRep_cuspFilling_fillingWitnessOne`). -/
 def deformedFillingWitnessOne (r : ℕ) : Matrix (Fin 2) (Fin 2) ℝ :=
   -(L (π / (3 * r + 1 : ℕ)) ^ (2 * r) * U (π / (3 * r + 1 : ℕ)) ^ 3 *
@@ -104,9 +112,11 @@ def deformedFillingWitnessOne (r : ℕ) : Matrix (Fin 2) (Fin 2) ℝ :=
 /-- The image of the witness
 `CongruenceSubgroup.fillingWitnessTwo r = L(2r+1) U(-3) L(-r-1) U(1) L(1) U(1)` under
 `T ↦ U (π / N)`, `S ↦ S`, at the level `N = 3 r + 2`: the real matrix
-`L ^ (2 r + 1) U ^ (-3) L ^ (-(r+1)) U L U` with `U = U (π / N)` and `L = L (π / N)`. For `r ≥ 2`
-it has determinant `1`, and its class in `PSL(2, ℝ)` is the image of the witness in `Δ(3, 2, N)`
-under `TauCeti.TriangleDeformation.pslRep`
+`L ^ (2 r + 1) (adjugate U) ^ 3 (adjugate L) ^ (r + 1) U L U` with `U = U (π / N)` and
+`L = L (π / N)`. For `r ≥ 2` the matrices `L` and `U` have determinant `1`, so this is
+`L ^ (2 r + 1) U ^ (-3) L ^ (-(r+1)) U L U`; it has determinant `1`, and its class in
+`PSL(2, ℝ)` is the image of the witness in `Δ(3, 2, N)` under
+`TauCeti.TriangleDeformation.pslRep`
 (`TauCeti.TriangleDeformation.pslRep_cuspFilling_fillingWitnessTwo`). -/
 def deformedFillingWitnessTwo (r : ℕ) : Matrix (Fin 2) (Fin 2) ℝ :=
   L (π / (3 * r + 2 : ℕ)) ^ (2 * r + 1) * (U (π / (3 * r + 2 : ℕ))).adjugate ^ 3 *
@@ -154,12 +164,16 @@ private theorem conj_S_zpow_eq_slL_inv_pow (h : 4 * Real.sin θ ^ 2 ≤ 1) (n : 
 
 /-- **The deformed image of the witness at the level `3 r + 1`.** For `r ≥ 2`, filling the cusp
 and applying the deformed representation sends `CongruenceSubgroup.fillingWitnessOne r` to the
-class of any `g : SL(2, ℝ)` with matrix
-`TauCeti.TriangleDeformation.deformedFillingWitnessOne r`. -/
-theorem pslRep_cuspFilling_fillingWitnessOne {r : ℕ} (hr : 2 ≤ r) {g : SL(2, ℝ)}
-    (hg : (g : Matrix (Fin 2) (Fin 2) ℝ) = deformedFillingWitnessOne r) :
+class of the matrix `TauCeti.TriangleDeformation.deformedFillingWitnessOne r`. -/
+@[simp]
+theorem pslRep_cuspFilling_fillingWitnessOne {r : ℕ} (hr : 2 ≤ r) :
     pslRep (3 * r + 1) (by omega)
-        (ModularGroup.cuspFilling (3 * r + 1) (CongruenceSubgroup.fillingWitnessOne r)) = g := by
+        (ModularGroup.cuspFilling (3 * r + 1) (CongruenceSubgroup.fillingWitnessOne r)) =
+      (QuotientGroup.mk ⟨deformedFillingWitnessOne r, det_deformedFillingWitnessOne hr⟩ :
+        PSL(2, ℝ)) := by
+  generalize hg' :
+    (⟨deformedFillingWitnessOne r, det_deformedFillingWitnessOne hr⟩ : SL(2, ℝ)) = g
+  have hg : (g : Matrix (Fin 2) (Fin 2) ℝ) = deformedFillingWitnessOne r := by rw [← hg']
   have h := four_mul_sin_pi_div_sq_le_one (show 6 ≤ 3 * r + 1 by omega)
   -- `g` is the word of the witness with `T` replaced by `U`
   have key : g =
@@ -175,12 +189,16 @@ theorem pslRep_cuspFilling_fillingWitnessOne {r : ℕ} (hr : 2 ≤ r) {g : SL(2,
 
 /-- **The deformed image of the witness at the level `3 r + 2`.** For `r ≥ 2`, filling the cusp
 and applying the deformed representation sends `CongruenceSubgroup.fillingWitnessTwo r` to the
-class of any `g : SL(2, ℝ)` with matrix
-`TauCeti.TriangleDeformation.deformedFillingWitnessTwo r`. -/
-theorem pslRep_cuspFilling_fillingWitnessTwo {r : ℕ} (hr : 2 ≤ r) {g : SL(2, ℝ)}
-    (hg : (g : Matrix (Fin 2) (Fin 2) ℝ) = deformedFillingWitnessTwo r) :
+class of the matrix `TauCeti.TriangleDeformation.deformedFillingWitnessTwo r`. -/
+@[simp]
+theorem pslRep_cuspFilling_fillingWitnessTwo {r : ℕ} (hr : 2 ≤ r) :
     pslRep (3 * r + 2) (by omega)
-        (ModularGroup.cuspFilling (3 * r + 2) (CongruenceSubgroup.fillingWitnessTwo r)) = g := by
+        (ModularGroup.cuspFilling (3 * r + 2) (CongruenceSubgroup.fillingWitnessTwo r)) =
+      (QuotientGroup.mk ⟨deformedFillingWitnessTwo r, det_deformedFillingWitnessTwo hr⟩ :
+        PSL(2, ℝ)) := by
+  generalize hg' :
+    (⟨deformedFillingWitnessTwo r, det_deformedFillingWitnessTwo hr⟩ : SL(2, ℝ)) = g
+  have hg : (g : Matrix (Fin 2) (Fin 2) ℝ) = deformedFillingWitnessTwo r := by rw [← hg']
   have h := four_mul_sin_pi_div_sq_le_one (show 6 ≤ 3 * r + 2 by omega)
   -- `g` is the word of the witness with `T` replaced by `U`
   have key : g =
@@ -253,8 +271,8 @@ private theorem differentiableAt_traceProfileTwo : DifferentiableAt ℝ tracePro
     Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.empty_val', Matrix.cons_val_fin_one]
   fun_prop
 
-/-- At `θ = 0` the large powers are `± (√3 / 2) !![0, 0; 1, 0]` and the trace profile is
-`(3 / 4) · 9`. -/
+/-- At `θ = 0` the normalized large powers `sin θ • L ^ n` are `± (√3 / 2) !![0, 0; 1, 0]` and
+the trace profile, the normalized trace `sin² θ · trace`, is `(3 / 4) · 9`. -/
 private theorem traceProfileOne_zero : traceProfileOne 0 = 27 / 4 := by
   have h1 : Real.sin (2 * π / 3 - 2 * 0 / 3) = √3 / 2 := by
     rw [show 2 * π / 3 - 2 * 0 / 3 = π - π / 3 by ring, sin_pi_sub, sin_pi_div_three]
@@ -322,15 +340,10 @@ private theorem isBigO_sub_of_sin_sq_mul_eq {f : ℕ → ℝ} {G : ℝ → ℝ} 
     (hf : ∀ r, 2 ≤ r → Real.sin (π / (3 * r + c : ℕ)) ^ 2 * f r = G (π / (3 * r + c : ℕ))) :
     (fun r : ℕ ↦ f r - 27 / (4 * π ^ 2) * (3 * r + c : ℝ) ^ 2) =O[atTop]
       fun r : ℕ ↦ (3 * r + c : ℝ) := by
-  have hθ : Tendsto (fun r : ℕ ↦ π / (3 * r + c : ℕ)) atTop (𝓝[>] 0) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨tendsto_const_nhds.div_atTop ?_, ?_⟩
-    · exact tendsto_natCast_atTop_atTop.comp
-        (tendsto_atTop_mono (fun r ↦ show r ≤ 3 * r + c by omega) tendsto_id)
-    · filter_upwards [eventually_gt_atTop 0] with r hr
-      have : (0 : ℝ) < (3 * r + c : ℕ) := by
-        exact_mod_cast (show 0 < 3 * r + c by omega)
-      exact div_pos pi_pos this
-  refine ((Real.isBigO_div_sin_sq_sub hG).comp_tendsto hθ |>.congr' ?_ ?_).trans
+  have hθ : Tendsto (fun r : ℕ ↦ π / (3 * r + c : ℕ)) atTop (𝓝[>] 0) :=
+    (TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat pi_pos).comp
+      (tendsto_atTop_mono (fun r ↦ show r ≤ 3 * r + c by omega) tendsto_id)
+  refine (hG.isBigO_div_sin_sq_sub.comp_tendsto hθ |>.congr' ?_ ?_).trans
     ((isBigO_refl _ _).const_mul_left π⁻¹)
   · filter_upwards [eventually_ge_atTop 2] with r hr
     have hs := (sin_pi_div_pos (x := (3 * r + c : ℕ))
@@ -385,6 +398,24 @@ theorem tendsto_trace_deformedFillingWitnessTwo_atTop :
     Tendsto (fun r ↦ (deformedFillingWitnessTwo r).trace) atTop atTop :=
   tendsto_atTop_of_isBigO_sub isBigO_trace_deformedFillingWitnessTwo_sub
 
+/-- For all large `r` the deformed witness at the level `3 r + 1` is hyperbolic: it has
+determinant `1` and trace `> 2`. -/
+theorem eventually_isHyperbolic_deformedFillingWitnessOne :
+    ∀ᶠ r in atTop, (deformedFillingWitnessOne r).IsHyperbolic := by
+  filter_upwards [tendsto_trace_deformedFillingWitnessOne_atTop.eventually_gt_atTop 2,
+    eventually_ge_atTop 2] with r htr hr
+  rw [Matrix.IsHyperbolic, Matrix.discr_fin_two, det_deformedFillingWitnessOne hr]
+  nlinarith
+
+/-- For all large `r` the deformed witness at the level `3 r + 2` is hyperbolic: it has
+determinant `1` and trace `> 2`. -/
+theorem eventually_isHyperbolic_deformedFillingWitnessTwo :
+    ∀ᶠ r in atTop, (deformedFillingWitnessTwo r).IsHyperbolic := by
+  filter_upwards [tendsto_trace_deformedFillingWitnessTwo_atTop.eventually_gt_atTop 2,
+    eventually_ge_atTop 2] with r htr hr
+  rw [Matrix.IsHyperbolic, Matrix.discr_fin_two, det_deformedFillingWitnessTwo hr]
+  nlinarith
+
 end TauCeti.TriangleDeformation
 
 namespace TauCeti.ModularGroup
@@ -403,7 +434,7 @@ private theorem cuspFilling_ne_one_of_two_lt_trace {N : ℕ} (hN : 6 ≤ N) {a :
 
 /-- **The witness at the level `3 r + 1` survives cusp filling**: for all large `r`, the image of
 `CongruenceSubgroup.fillingWitnessOne r` in the triangle group `Δ(3, 2, 3 r + 1)` is not the
-identity: its image under the deformed representation has trace
+identity: its image under the deformed representation is the class of a matrix of trace
 `(27 / (4 π²)) (3 r + 1)² + O(r)`
 (`TauCeti.TriangleDeformation.isBigO_trace_deformedFillingWitnessOne_sub`), so it is hyperbolic. -/
 theorem eventually_cuspFilling_fillingWitnessOne_ne_one :
@@ -412,12 +443,11 @@ theorem eventually_cuspFilling_fillingWitnessOne_ne_one :
   filter_upwards [tendsto_trace_deformedFillingWitnessOne_atTop.eventually_gt_atTop 2,
     eventually_ge_atTop 2] with r htr hr
   exact cuspFilling_ne_one_of_two_lt_trace (by omega)
-    (pslRep_cuspFilling_fillingWitnessOne hr
-      (g := ⟨deformedFillingWitnessOne r, det_deformedFillingWitnessOne hr⟩) rfl) htr
+    (pslRep_cuspFilling_fillingWitnessOne hr) htr
 
 /-- **The witness at the level `3 r + 2` survives cusp filling**: for all large `r`, the image of
 `CongruenceSubgroup.fillingWitnessTwo r` in the triangle group `Δ(3, 2, 3 r + 2)` is not the
-identity: its image under the deformed representation has trace
+identity: its image under the deformed representation is the class of a matrix of trace
 `(27 / (4 π²)) (3 r + 2)² + O(r)`
 (`TauCeti.TriangleDeformation.isBigO_trace_deformedFillingWitnessTwo_sub`), so it is hyperbolic. -/
 theorem eventually_cuspFilling_fillingWitnessTwo_ne_one :
@@ -426,7 +456,6 @@ theorem eventually_cuspFilling_fillingWitnessTwo_ne_one :
   filter_upwards [tendsto_trace_deformedFillingWitnessTwo_atTop.eventually_gt_atTop 2,
     eventually_ge_atTop 2] with r htr hr
   exact cuspFilling_ne_one_of_two_lt_trace (by omega)
-    (pslRep_cuspFilling_fillingWitnessTwo hr
-      (g := ⟨deformedFillingWitnessTwo r, det_deformedFillingWitnessTwo hr⟩) rfl) htr
+    (pslRep_cuspFilling_fillingWitnessTwo hr) htr
 
 end TauCeti.ModularGroup
