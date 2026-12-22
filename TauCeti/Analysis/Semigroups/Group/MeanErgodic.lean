@@ -44,8 +44,8 @@ the shift invariance of the time averages.
 * `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.tendsto_twistedAverage_starProjection`:
   twisted continuous-time mean ergodic projection onto `eigenspace`.
 * `TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary.exists_eq_smul_of_mem_eigenspace`: if every
-  vector orthogonal to a fixed vector `e` is orthogonal to every common eigenspace, then every
-  common eigenvector is a multiple of `e`.
+  vector orthogonal to a fixed vector `e` is orthogonal to the common eigenspace at `ω`, then every
+  element of that eigenspace is a multiple of `e`.
 
 ## References
 
@@ -281,15 +281,15 @@ theorem tendsto_twistedAverage_starProjection [CompleteSpace H] (hU : U.IsUnitar
   congr 2
   ring
 
-/-- If a unitary group `U` fixes `e`, and every vector orthogonal to `e` is orthogonal to every
-common eigenspace of `U`, then every common eigenvector of `U` is a multiple of `e`. -/
-theorem exists_eq_smul_of_mem_eigenspace (hU : U.IsUnitary) {e : H} (he : ∀ t, U t e = e)
-    (h : ∀ v : H, ⟪e, v⟫_ℂ = 0 → ∀ ω : ℝ, v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ) {ω : ℝ} {u : H}
+/-- If a unitary group `U` fixes `e`, and every vector orthogonal to `e` is orthogonal to the
+common eigenspace of `U` at `ω`, then every element of that eigenspace is a multiple of `e`. -/
+theorem exists_eq_smul_of_mem_eigenspace (hU : U.IsUnitary) {e : H} (he : ∀ t, U t e = e) {ω : ℝ}
+    (h : ∀ v : H, ⟪e, v⟫_ℂ = 0 → v ∈ (U.eigenspace hU.isComplexLinear ω)ᗮ) {u : H}
     (hu : u ∈ U.eigenspace hU.isComplexLinear ω) : ∃ c : ℂ, u = c • e := by
   have hu' := (U.mem_eigenspace_iff hU.isComplexLinear ω u).1 hu
   -- A vector of an eigenspace that is orthogonal to `e` is orthogonal to itself.
   have hself {v : H} (hv : v ∈ U.eigenspace hU.isComplexLinear ω) (hev : ⟪e, v⟫_ℂ = 0) : v = 0 :=
-    inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal (𝕜 := ℂ) hv (h v hev ω))
+    inner_self_eq_zero.1 (Submodule.inner_right_of_mem_orthogonal (𝕜 := ℂ) hv (h v hev))
   rcases eq_or_ne ω 0 with rfl | hω
   · -- For `ω = 0` subtract from `u` its component along `e`.
     refine ⟨⟪e, u⟫_ℂ / ⟪e, e⟫_ℂ, sub_eq_zero.1 (hself ?_ ?_)⟩

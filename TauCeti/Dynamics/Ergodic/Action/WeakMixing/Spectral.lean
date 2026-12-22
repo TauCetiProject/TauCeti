@@ -7,10 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Analysis.Semigroups.Group.SpectralMeasure.Atoms
-public import TauCeti.Dynamics.Ergodic.Action.Eigenfunction
 public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Diagonal
-import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Koopman
-import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
@@ -25,7 +22,10 @@ weakly mixing exactly when `σ_f` vanishes on singletons for every `f` with `∫
 The mass of `σ_f` at `ξ` is the squared norm of the projection of `f` onto the eigenspace of the
 Koopman group `U_t f = f ∘ (t +ᵥ ·)` (`TauCeti.koopmanGroup`) at angular frequency `-2πξ`, whose
 elements satisfy `f (t +ᵥ x) = exp (-2πiξt) f x`. So `σ_f` vanishes on singletons exactly when `f`
-is orthogonal to every eigenfunction. For a weakly mixing flow the eigenfunctions are the constants,
+is orthogonal to every eigenfunction, and the flow is weakly mixing exactly when this holds for
+every `f` of integral `0`
+(`MeasureTheory.Measure.isWeaklyMixing_iff_forall_mem_orthogonal_eigenspace_koopmanGroup`), for the
+following reason. For a weakly mixing flow the eigenfunctions are the constants,
 and functions of integral `0` are orthogonal to them. Conversely, let every function of integral `0`
 be orthogonal to every eigenfunction. An eigenfunction of nonzero frequency is orthogonal to the
 constants, so it is orthogonal to itself, and an invariant function minus its integral is as well;
@@ -46,23 +46,6 @@ namespace TauCeti
 variable {X : Type*} [MeasurableSpace X] [AddAction ℝ X] [MeasurableVAdd₂ ℝ X] {μ : Measure X}
   [IsProbabilityMeasure μ] [VAddInvariantMeasure ℝ X μ]
 
-/-- For a real flow, weak mixing means that every function of integral `0` is orthogonal to every
-eigenspace of the Koopman group. -/
-private theorem weakMixingVAdd_real_iff_forall_mem_orthogonal :
-    WeakMixingVAdd ℝ X μ ↔ ∀ f : Lp ℂ 2 μ, ∫ x, f x ∂μ = 0 → ∀ ω : ℝ,
-      f ∈ ((koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top).eigenspace
-        (koopmanGroup_isUnitary μ ℂ).isComplexLinear ω)ᗮ := by
-  rw [weakMixingVAdd_real_iff_isWeaklyMixing]
-  refine ⟨fun h f hf ω ↦ (Submodule.mem_orthogonal _ _).2 fun u hu ↦ ?_, fun h ↦
-    Measure.isWeaklyMixing_of_forall_mem_eigenspace_koopmanGroup fun ω u hu ↦
-      (koopmanGroup_isUnitary μ ℂ).exists_eq_smul_of_mem_eigenspace
-        (koopmanGroup_const μ ℂ 2 ENNReal.ofNat_ne_top 1)
-        (fun v hv ↦ h v ((L2.inner_const_one v).symm.trans hv)) hu⟩
-  obtain ⟨c, hc⟩ := h.exists_ae_eq_const_of_eigenfunction (Lp.aestronglyMeasurable u)
-    (ae_eq_of_mem_eigenspace_koopmanGroup hu)
-  obtain rfl : u = Lp.const 2 μ c := Lp.ext (hc.trans (Lp.coeFn_const 2 μ c).symm)
-  exact (L2.inner_const_left c f).trans (by rw [hf, inner_zero_right])
-
 /-- **The spectral criterion for weak mixing of real flows.** A jointly measurable action of `ℝ`
 preserving a probability measure is weakly mixing exactly when every `f` in complex `L²(μ)` of
 integral `0` has a spectral measure vanishing on singletons: a finite measure `σ` on `ℝ` with
@@ -75,7 +58,9 @@ theorem weakMixingVAdd_real_iff_exists_spectralMeasure_nullSingletonClass :
           ⟪f, Lp.compMeasurePreservingₗᵢ ℂ (fun x : X ↦ (-t) +ᵥ x)
             (measurePreserving_vadd (-t) μ) f⟫_ℂ) ∧
         NullSingletonClass σ := by
-  refine weakMixingVAdd_real_iff_forall_mem_orthogonal.trans (forall₂_congr fun f _ ↦ ?_)
+  refine weakMixingVAdd_real_iff_isWeaklyMixing.trans
+    (Measure.isWeaklyMixing_iff_forall_mem_orthogonal_eigenspace_koopmanGroup.trans
+      (forall₂_congr fun f _ ↦ ?_))
   refine ((koopmanGroup_isUnitary μ ℂ).exists_nullSingletonClass_iff_forall_mem_orthogonal
     f).symm.trans ?_
   have happly (t : ℝ) : koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top (-t) f =

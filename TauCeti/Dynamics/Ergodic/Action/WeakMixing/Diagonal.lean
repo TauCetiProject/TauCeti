@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Ergodic.Action.Eigenfunction
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
 public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Basic
 public import TauCeti.MeasureTheory.Group.Action
+import TauCeti.Analysis.Semigroups.Group.MeanErgodic
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
-import TauCeti.Dynamics.Ergodic.Action.Koopman
 import TauCeti.Dynamics.Ergodic.Action.Mixing.Eigenfunction
 import TauCeti.Dynamics.Ergodic.Action.TimeMap
 import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Koopman
 import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Product
+import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
@@ -52,6 +55,11 @@ the unit speed flow on `ℝ / ℤ` is the identity.
 * `MeasureTheory.Measure.IsWeaklyMixing.exists_ae_eq_const_of_eigenfunction` and
   `MeasureTheory.Measure.isWeaklyMixing_iff_forall_eigenfunction`: eigenfunctions of a weakly mixing
   flow are almost everywhere constant, and this characterizes weak mixing.
+* `MeasureTheory.Measure.isWeaklyMixing_iff_forall_mem_eigenspace_koopmanGroup` and
+  `MeasureTheory.Measure.isWeaklyMixing_iff_forall_mem_orthogonal_eigenspace_koopmanGroup`: the same
+  criterion in `L²`. The flow is weakly mixing exactly when every eigenvector of the Koopman group
+  is a multiple of `1`, and exactly when every function of integral `0` is orthogonal to every
+  eigenspace of the Koopman group.
 * `MeasureTheory.Measure.IsWeaklyMixing.prod`: products of weakly mixing flows are weakly mixing.
 * `TauCeti.weakMixingVAdd_real_iff_isWeaklyMixing` and
   `TauCeti.weakMixingVAdd_real_iff_tendsto_average`: the equivalence of 1 and 2.
@@ -111,6 +119,47 @@ theorem isWeaklyMixing_iff_forall_eigenfunction :
   ⟨fun h _ hf _ heig => h.exists_ae_eq_const_of_eigenfunction hf heig,
     isWeaklyMixing_of_forall_eigenfunction⟩
 
+/-- **Koopman eigenvectors of a weakly mixing flow are constant.** For a weakly mixing jointly
+measurable action of `ℝ` preserving a finite measure `μ`, every common eigenvector of the Koopman
+group on complex `L²(μ)` is a multiple of the constant function `1`. -/
+theorem IsWeaklyMixing.exists_eq_smul_of_mem_eigenspace_koopmanGroup {X : Type*}
+    [MeasurableSpace X] [AddAction ℝ X] [MeasurableVAdd₂ ℝ X] {μ : Measure X} [IsFiniteMeasure μ]
+    [VAddInvariantMeasure ℝ X μ] (h : IsWeaklyMixing μ) {ω : ℝ} {u : Lp ℂ 2 μ}
+    (hu : u ∈ (TauCeti.koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top).eigenspace
+      (TauCeti.koopmanGroup_isUnitary μ ℂ).isComplexLinear ω) :
+    ∃ c : ℂ, u = c • Lp.const 2 μ (1 : ℂ) := by
+  obtain ⟨c, hc⟩ := h.exists_ae_eq_const_of_eigenfunction (Lp.aestronglyMeasurable u)
+    (TauCeti.ae_eq_of_mem_eigenspace_koopmanGroup hu)
+  refine ⟨c, ?_⟩
+  rw [← Lp.const_smul, smul_eq_mul, mul_one]
+  exact Lp.ext (hc.trans (Lp.coeFn_const 2 μ c).symm)
+
+/-- **The Koopman eigenvector criterion for weak mixing.** A jointly measurable action of `ℝ`
+preserving a probability measure `μ` is weakly mixing exactly when every common eigenvector of the
+Koopman group on complex `L²(μ)` is a multiple of the constant function `1`. -/
+theorem isWeaklyMixing_iff_forall_mem_eigenspace_koopmanGroup :
+    IsWeaklyMixing μ ↔ ∀ ω : ℝ, ∀ u ∈
+      (TauCeti.koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top).eigenspace
+        (TauCeti.koopmanGroup_isUnitary μ ℂ).isComplexLinear ω,
+      ∃ c : ℂ, u = c • Lp.const 2 μ (1 : ℂ) :=
+  ⟨fun h _ _ hu ↦ h.exists_eq_smul_of_mem_eigenspace_koopmanGroup hu,
+    isWeaklyMixing_of_forall_mem_eigenspace_koopmanGroup⟩
+
+/-- **Weak mixing as orthogonality to the Koopman eigenspaces.** A jointly measurable action of `ℝ`
+preserving a probability measure `μ` is weakly mixing exactly when every function in complex `L²(μ)`
+of integral `0` is orthogonal to every eigenspace of the Koopman group. -/
+theorem isWeaklyMixing_iff_forall_mem_orthogonal_eigenspace_koopmanGroup :
+    IsWeaklyMixing μ ↔ ∀ f : Lp ℂ 2 μ, ∫ x, f x ∂μ = 0 → ∀ ω : ℝ,
+      f ∈ ((TauCeti.koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top).eigenspace
+        (TauCeti.koopmanGroup_isUnitary μ ℂ).isComplexLinear ω)ᗮ := by
+  rw [isWeaklyMixing_iff_forall_mem_eigenspace_koopmanGroup]
+  refine ⟨fun h f hf ω ↦ (Submodule.mem_orthogonal _ _).2 fun u hu ↦ ?_, fun h ω u hu ↦
+    (TauCeti.koopmanGroup_isUnitary μ ℂ).exists_eq_smul_of_mem_eigenspace
+      (TauCeti.koopmanGroup_const μ ℂ 2 ENNReal.ofNat_ne_top 1)
+      (fun v hv ↦ h v ((L2.inner_const_one v).symm.trans hv) ω) hu⟩
+  obtain ⟨c, rfl⟩ := h ω u hu
+  exact (inner_smul_left _ _ _).trans (mul_eq_zero_of_right _ ((L2.inner_const_one f).trans hf))
+
 /-! ### Time maps of a weakly mixing flow -/
 
 /-- **Time maps of a weakly mixing flow are ergodic.** For a weakly mixing jointly measurable action
@@ -166,9 +215,9 @@ theorem weakMixingVAdd_real_iff_tendsto_average :
     WeakMixingVAdd ℝ X μ ↔ ∀ A B : Set X, MeasurableSet A → MeasurableSet B →
       Tendsto (fun T : ℝ ↦ T⁻¹ * ∫ t in (0 : ℝ)..T,
         |μ.real (A ∩ (fun x ↦ t +ᵥ x) ⁻¹' B) - μ.real A * μ.real B|) atTop (𝓝 0) := by
-  rw [weakMixingVAdd_real_iff_isWeaklyMixing, isWeaklyMixing_def, forall_comm]
-  simp only [inter_comm, mul_comm (μ.real _) (μ.real _)]
-  exact forall₂_congr fun A B ↦ ⟨fun h hB hA ↦ h hA hB, fun h hB hA ↦ h hA hB⟩
+  rw [weakMixingVAdd_real_iff_isWeaklyMixing, isWeaklyMixing_def]
+  exact ⟨fun h A B hA hB ↦ by simpa only [inter_comm A, mul_comm (μ.real A)] using h B A hB hA,
+    fun h A B hA hB ↦ by simpa only [inter_comm B, mul_comm (μ.real B)] using h B A hB hA⟩
 
 /-- **The eigenfunction criterion for weak mixing of real flows.** For a jointly measurable action
 of `ℝ` preserving a probability measure, the diagonal action on `X × X` is ergodic exactly when

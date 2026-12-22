@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import TauCeti.Analysis.Semigroups.Group.SpectralMeasure.Correlation
 import TauCeti.Analysis.SpecificLimits.Cesaro.Integral
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Const
 
 /-!
 # Weak mixing in `L²`
@@ -48,8 +49,8 @@ polarization (`IsUnitary.tendsto_average_norm_inner_sub_of_forall_mem_eigenspace
 * `MeasureTheory.Measure.isWeaklyMixing_of_forall_eigenfunction`: if every measurable eigenfunction
   is almost everywhere constant, the action is weakly mixing.
 
-The converse of the last statement, and with it the eigenfunction criterion, is in
-`WeakMixing.Diagonal`.
+The converses of the last two statements, and with them the eigenvector and eigenfunction criteria,
+are in `WeakMixing.Diagonal`.
 
 ## References
 
@@ -251,10 +252,8 @@ theorem isWeaklyMixing_of_forall_eigenfunction [IsProbabilityMeasure μ]
     IsWeaklyMixing μ := by
   refine isWeaklyMixing_of_forall_mem_eigenspace_koopmanGroup fun ω u hu => ?_
   obtain ⟨c, hc⟩ := h u (Lp.aestronglyMeasurable u) _ (ae_eq_of_mem_eigenspace_koopmanGroup hu)
-  refine ⟨c, Lp.ext ?_⟩
-  filter_upwards [hc, Lp.coeFn_smul c (Lp.const 2 μ (1 : ℂ)), Lp.coeFn_const 2 μ (1 : ℂ)]
-    with x h₁ h₂ h₃
-  rw [h₁, h₂, Pi.smul_apply, h₃]
-  simp only [Function.const_apply, smul_eq_mul, mul_one]
+  refine ⟨c, ?_⟩
+  rw [← Lp.const_smul, smul_eq_mul, mul_one]
+  exact Lp.ext (hc.trans (Lp.coeFn_const 2 μ c).symm)
 
 end MeasureTheory.Measure
