@@ -12,6 +12,8 @@ public import TauCeti.Dynamics.PeriodicPts.Finite
 public import TauCeti.LinearAlgebra.End.Idempotent
 public import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.LinearAlgebra.End.Prod
+import TauCeti.LinearAlgebra.LinearMap.Ker
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Hida's ordinary projector on a finite module
@@ -296,17 +298,16 @@ theorem ordinaryProjection_prodMap [Finite N] (U₁ : Module.End R M) (U₂ : Mo
 /-- An intertwining map sends ordinary parts into ordinary parts. -/
 theorem map_range_ordinaryProjection_le [Finite N] {U₁ : Module.End R M} {U₂ : Module.End R N}
     {f : M →ₗ[R] N} (h : U₂ ∘ₗ f = f ∘ₗ U₁) :
-    (range U₁.ordinaryProjection).map f ≤ range U₂.ordinaryProjection := by
-  rw [← range_comp, ← ordinaryProjection_comp_eq_comp_ordinaryProjection h]
-  exact range_comp_le_range _ _
+    (range U₁.ordinaryProjection).map f ≤ range U₂.ordinaryProjection :=
+  Submodule.map_le_iff_le_comap.2
+    (range_le_comap_range_of_comp_eq (ordinaryProjection_comp_eq_comp_ordinaryProjection h).symm)
 
 /-- An intertwining map sends non-ordinary parts into non-ordinary parts. -/
 theorem map_ker_ordinaryProjection_le [Finite N] {U₁ : Module.End R M} {U₂ : Module.End R N}
     {f : M →ₗ[R] N} (h : U₂ ∘ₗ f = f ∘ₗ U₁) :
-    (ker U₁.ordinaryProjection).map f ≤ ker U₂.ordinaryProjection := by
-  rintro _ ⟨x, hx, rfl⟩
-  rw [SetLike.mem_coe, mem_ker] at hx
-  rw [mem_ker, ordinaryProjection_apply_comm h, hx, map_zero]
+    (ker U₁.ordinaryProjection).map f ≤ ker U₂.ordinaryProjection :=
+  Submodule.map_le_iff_le_comap.2 fun _ ↦
+    map_mem_ker_of_comp_eq f (ordinaryProjection_comp_eq_comp_ordinaryProjection h).symm
 
 variable {U' : Module.End R N} {U'' : Module.End R P}
 
@@ -321,11 +322,8 @@ theorem map_range_ordinaryProjection_of_exact [Finite N] {f : N →ₗ[R] M} {g 
 /-- A surjection intertwining `U` and `U''` maps the ordinary part of `M` onto that of `P`. -/
 theorem map_range_ordinaryProjection_of_surjective [Finite P] {g : M →ₗ[R] P} (hg : Surjective g)
     (h : U'' ∘ₗ g = g ∘ₗ U) :
-    (range U.ordinaryProjection).map g = range U''.ordinaryProjection := by
-  refine le_antisymm (map_range_ordinaryProjection_le h) ?_
-  rintro _ ⟨z, rfl⟩
-  obtain ⟨y, rfl⟩ := hg z
-  exact ⟨U.ordinaryProjection y, mem_range_self _ y, (ordinaryProjection_apply_comm h y).symm⟩
+    (range U.ordinaryProjection).map g = range U''.ordinaryProjection :=
+  map_range_eq_range_of_comp_eq _ hg (ordinaryProjection_comp_eq_comp_ordinaryProjection h)
 
 end Semiring
 
