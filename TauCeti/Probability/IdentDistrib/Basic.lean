@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.MeasureTheory.Integral.Bochner.TailSum
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -365,14 +366,13 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {f : α → ℝ}
 `2⁻¹ ≤ μ.real {x | f x ≤ 0}`, follows by applying it to `-f`. -/
 theorem inv_two_le_measureReal_nonneg [IsProbabilityMeasure μ]
     (h : IdentDistrib (fun x ↦ -f x) f μ μ) : 2⁻¹ ≤ μ.real {x | 0 ≤ f x} := by
-  have hneg : μ.real {x | 0 ≤ -f x} = μ.real {x | 0 ≤ f x} := by
-    simpa only [measureReal_def, Set.preimage, Set.mem_Ici] using
-      congrArg ENNReal.toReal (h.measure_mem_eq measurableSet_Ici)
-  -- Every point lies in `{0 ≤ f}` or in `{0 ≤ -f}`, and these two events have equal probability.
-  have hcover : μ.real (Set.univ : Set α) ≤ μ.real {x | 0 ≤ f x} + μ.real {x | 0 ≤ -f x} :=
-    (measureReal_mono fun x _ ↦ (le_total 0 (f x)).imp id neg_nonneg.2).trans
-      (measureReal_union_le _ _)
-  rw [probReal_univ, hneg] at hcover
-  linarith
+  -- The law of `f` is a negation-invariant probability measure on `ℝ`.
+  have : (μ.map f).IsNegInvariant := ⟨by
+    rw [Measure.neg_def, measurable_neg.aemeasurable.map_map_of_aemeasurable h.aemeasurable_snd]
+    exact h.map_eq⟩
+  have key := ENNReal.toReal_mono (measure_ne_top _ _) (μ.map f).inv_two_le_measure_Ici_zero
+  rwa [← measureReal_def,
+    map_measureReal_apply_of_aemeasurable h.aemeasurable_snd measurableSet_Ici, ENNReal.toReal_inv,
+    ENNReal.toReal_ofNat] at key
 
 end ProbabilityTheory.IdentDistrib
