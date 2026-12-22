@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Reindex
+import TauCeti.Analysis.Matrix.SkewAdjoint
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Fiber
 import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 

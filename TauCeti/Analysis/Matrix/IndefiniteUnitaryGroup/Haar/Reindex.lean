@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
+import TauCeti.Analysis.Matrix.SkewAdjoint
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Reindex
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -26,7 +27,6 @@ forms with the same index type. Here the index type changes, for instance from a
 
 ## Main results
 
-* `Matrix.continuous_reindexSkewAdjoint`: reindexing skew-Hermitian matrices is continuous.
 * `Matrix.unitaryGroupOf.cayleyDensity_reindexSkewAdjoint`,
   `Matrix.unitaryGroupOf.reindexSkewAdjoint_mem_cayleyChartSource_iff`: the density and the source
   of the chart are preserved.
@@ -41,17 +41,7 @@ public section
 open MeasureTheory
 open scoped ENNReal
 
-namespace Matrix
-
-/-- Reindexing skew-Hermitian matrices is continuous. -/
-@[fun_prop]
-theorem continuous_reindexSkewAdjoint {R α n m : Type*} [Semiring R] [StarMul R] [TrivialStar R]
-    [AddCommGroup α] [StarAddMonoid α] [Module R α] [StarModule R α] [TopologicalSpace α]
-    (e : n ≃ m) : Continuous (reindexSkewAdjoint R (α := α) e) :=
-  continuous_induced_rng.2 <| (continuous_subtypeVal.matrix_submatrix e.symm e.symm).congr
-    fun S ↦ (coe_reindexSkewAdjoint_apply R e S).symm
-
-namespace unitaryGroupOf
+namespace Matrix.unitaryGroupOf
 
 variable {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {A : Matrix n n ℂ}
 
@@ -135,6 +125,4 @@ theorem map_reindexContinuousMulEquiv_cayleyMeasure (hA : A.IsHermitian) (e : n 
     lintegral_map hG hρ]
   simp only [cayleyDensity_reindexSkewAdjoint, cayleyChartUnitary_reindexSkewAdjoint hA]
 
-end unitaryGroupOf
-
-end Matrix
+end Matrix.unitaryGroupOf
