@@ -14,27 +14,27 @@ import Mathlib.Tactic
 /-!
 # The quantum Weyl dimension below Sawin's bound: checks
 
-Let `d_λ(q)` be the quantum Weyl dimension, and let `ℓ` be the order of `q²`. When `ℓ` satisfies
-Sawin's bound, which for a simply-laced type is `ℓ ≥ h^∨`, the dual Coxeter number, Sawin's Lemma 9
-says that `λ ↦ d_λ(q)` is alternating under the dot action of the level-`ℓ` affine Weyl group `W_ℓ`,
-and that `d_λ(q) = 0` when `λ + ρ` lies on a wall of `W_ℓ`.
+Let `d_λ(q)` be the quantum Weyl dimension, and let `ℓ` be the order of `q²` (Sawin's `l′`). Sawin's
+Lemma 9 is the statement that `λ ↦ d_λ(q)` is alternating under the dot action of the level-`ℓ`
+affine Weyl group `W_ℓ`, and that `d_λ(q) = 0` when `λ + ρ` lies on a wall of `W_ℓ`. For a
+simply-laced type its proof divides by the denominators `[⟨ρ, β^∨⟩]_q`. They are nonzero under the
+bound of Sawin's Theorem 2, which for a simply-laced type is `ℓ ≥ h^∨`, the dual Coxeter number.
 
-This file shows that both statements fail below the bound, for `SL₃` at `ℓ = 2`, that is at a
-parameter `q` with `q² = -1`; for type `A₂` the dual Coxeter number is `3`.
+This file shows that the bound is needed, for `SL₃` at `ℓ = 2`, that is at a parameter `q` with
+`q² = -1`. Here `h^∨ = 3`, and the denominator `[2]_q` vanishes.
 
-* The weight `ρ` lies on a wall, since `⟨ρ, θ^∨⟩ = 2 = ℓ` for the highest root `θ`, but
+* The weight `0 + ρ = ρ` lies on a wall, since `⟨ρ, θ^∨⟩ = 2 = ℓ` for the highest root `θ`, but
   `d_0(q) = 1`.
-* The weight `(4, -2) = 0 + 2α₁` is the image of `0` under a translation in `W_ℓ`, which has sign
-  `1`, but `d_(4,-2)(q) = 2`.
+* The weight `(4, -2) = 0 + 2α₁`, which is not dominant, is the image of `0` under a translation in
+  `W_ℓ`, which has sign `1`, but `d_(4,-2)(q) = 2`.
 
-The reason is that the denominator `[2]_v` of the quantum Weyl dimension formula vanishes at `q`, so
-the values of `d_λ(q)` are not determined by those of the numerator, which is alternating. The value
-`d_(4,-2)(q)` is computed from the Laurent polynomial `d_(4,-2)(v) = -[5]_v (v² + v⁻²)`.
+Since `[2]_q = 0`, the value `d_(4,-2)(q)` is computed from the Laurent polynomial
+`d_(4,-2)(v) = -[5]_v (v² + v⁻²)`.
 
 ## References
 
 * S. F. Sawin, *Quantum groups at roots of unity and modularity*, J. Knot Theory Ramifications 15
-  (2006): Theorem 2 (the bound) and Lemma 9 (the statement that fails below it).
+  (2006). The numbers Theorem 2 and Lemma 9 are those of arXiv:math/0308281v2.
 -/
 
 public section
