@@ -327,6 +327,14 @@ lemma coe_evalColor_app (x : (fiber p (FinPointed.mk 1).vertex : SSet) _⦋0⦌)
   rw [obj₀Equiv_apply_hom, ← functorsOver.obj₀Equiv_apply_hom]
   exact functorsOver.coe_evalVertex_app _ x f
 
+/-- The value of a map of `∞`-operads at a color is the vertex of the fiber over `⟨1⟩` given by the
+image of that color. -/
+lemma evalColor_app_eq_basePoint (x : (fiber p (FinPointed.mk 1).vertex : SSet) _⦋0⦌)
+    (f : (functors p q : SSet) _⦋0⦌) :
+    (evalColor p q x).app _ f =
+      fiber.basePoint q (((obj₀Equiv f).app_hom_app x.val).trans (fiber.app_coe_obj₀ p x)) :=
+  Subtype.ext ((coe_evalColor_app x f).trans (fiber.coe_basePoint q _).symm)
+
 /-- Evaluating a composite of maps of `∞`-operads at a color evaluates the second map at the
 value of the first. -/
 @[simp]
