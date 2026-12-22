@@ -30,8 +30,8 @@ family of curves over a locally Noetherian base, the same holds for each degree 
 Over a field `k` the condition on global functions holds for every proper, geometrically reduced
 and geometrically connected scheme. So the Picard scheme of such a scheme, and the components
 `Picᵈ` of a smooth proper geometrically connected curve, are locally of finite presentation as
-soon as they exist, with no rational point. It follows that each `Picᵈ` of the curve is proper
-(`isProper_picardComponent_of_field`).
+soon as they exist, with no rational point. If `Pic⁰` of the curve exists, it follows that each
+`Picᵈ` that exists is proper (`isProper_picardComponent_of_field`).
 
 The proof uses the functor of points. By
 `AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy_of_map` it is enough to show that
@@ -130,10 +130,21 @@ section Descent
 variable (hΓ : ∀ T : Over S, Function.Surjective (pullback.fst T.hom f).appTop)
 
 include hΓ in
-/-- Over a test scheme `T ⟶ X ⟶ S` factoring through `X`, every section of the relative Picard
-fppf sheaf is the class of a line bundle: `T ×_S X ⟶ T` has a section. -/
-theorem relativePicardToFppfSheaf_app_map_surjective_of_surjective_appTop (T : Over X) :
-    Function.Surjective ((relativePicardToFppfSheaf f).app (op ((Over.map f).obj T))) := by
+/-- If `Γ(T, 𝒪) ⟶ Γ(T ×_S X, 𝒪)` is surjective for every `T` over `S`, then over a test scheme
+whose structure morphism factors through `f : X ⟶ S` every section of the relative Picard fppf
+sheaf is the class of a line bundle. -/
+theorem relativePicardToFppfSheaf_app_surjective_of_surjective_appTop {T : Over S}
+    (g : T.left ⟶ X) (hg : g ≫ f = T.hom) :
+    Function.Surjective ((relativePicardToFppfSheaf f).app (op T)) := by
+  -- By naturality we may replace `T` by the isomorphic object `(Over.map f).obj (Over.mk g)`.
+  let u : (Over.map f).obj (Over.mk g) ≅ T := Over.isoMk (Iso.refl _) (by simpa using hg.symm)
+  suffices h : Function.Surjective
+      ((relativePicardToFppfSheaf f).app (op ((Over.map f).obj (Over.mk g)))) by
+    intro σ
+    obtain ⟨a, ha⟩ := h ((relativePicardFppfSheaf f).obj.map u.hom.op σ)
+    refine ⟨(relativePicardAddPresheaf f).map u.inv.op a, ?_⟩
+    rw [NatTrans.naturality_apply, ha, ← Functor.map_comp_apply, ← op_comp, u.inv_hom_id, op_id,
+      Functor.map_id_apply]
   have hΓ' (V : Over X) : Function.Surjective (pullback.fst V.hom (pullback.fst f f)).appTop := by
     let e := (pullbackRightPullbackFstIso f f V.hom).hom
     have : IsIso e.appTop := inferInstanceAs (IsIso (e.app ⊤))
@@ -142,14 +153,17 @@ theorem relativePicardToFppfSheaf_app_map_surjective_of_surjective_appTop (T : O
     obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso e.appTop).surjective x
     obtain ⟨z, rfl⟩ := hΓ ((Over.map f).obj V) y
     exact ⟨z, CategoryTheory.comp_apply _ _ _⟩
+  -- The diagonal is a section of `X ×_S X ⟶ X`, so over schemes over `X` the base change of `f`
+  -- to `X` has sheaf of line bundle classes.
   have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms (pullback.fst f f)
     (pullback.diagonal f) (pullback.diagonal_fst f)
     (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop _ _ _ hΓ')
   intro σ
   let e := (sheafToPresheaf _ _).mapIso (relativePicardFppfSheafBaseChangeIso f f)
-  obtain ⟨τ, rfl⟩ := (ConcreteCategory.bijective_of_isIso (e.hom.app (op T))).surjective σ
+  obtain ⟨τ, rfl⟩ :=
+    (ConcreteCategory.bijective_of_isIso (e.hom.app (op (Over.mk g)))).surjective σ
   obtain ⟨a, rfl⟩ := (ConcreteCategory.bijective_of_isIso
-    ((relativePicardToFppfSheaf (pullback.fst f f)).app (op T))).surjective τ
+    ((relativePicardToFppfSheaf (pullback.fst f f)).app (op (Over.mk g)))).surjective τ
   obtain ⟨a, rfl⟩ := relativePicardAddPresheafMk_surjective _ _ a
   exact ⟨_, (relativePicardFppfSheafBaseChangeIso_hom_app_toFppfSheaf_mk f f a).symm⟩
 
@@ -165,9 +179,9 @@ theorem locallyOfFinitePresentation_of_relativePicardFppfSheaf_representableBy
     [QuasiCompact f] [QuasiSeparated f] {P : Over S}
     (r : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy P) :
     LocallyOfFinitePresentation P.hom :=
-  locallyOfFinitePresentation_of_representableBy_of_map f r fun _ _ _ _ _ hc hD ⟨T, hT⟩ x ↦
+  locallyOfFinitePresentation_of_representableBy_of_map f r fun _ _ _ _ _ hc hD ⟨g, hg⟩ x ↦
     exists_relativePicardFppfSheaf_map_π_app_eq f hc hD
-      (hT ▸ relativePicardToFppfSheaf_app_map_surjective_of_surjective_appTop f hΓ T) x
+      (relativePicardToFppfSheaf_app_surjective_of_surjective_appTop f hΓ g hg) x
 
 end Descent
 
@@ -181,9 +195,9 @@ theorem locallyOfFinitePresentation_of_relativePicardDegreeFppfSubfunctor_repres
     (r : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) :
     LocallyOfFinitePresentation P.hom := by
   have := SmoothOfRelativeDimension.smooth 1 f
-  exact locallyOfFinitePresentation_of_representableBy_of_map f r fun _ _ _ _ _ hc hD ⟨T, hT⟩ x ↦
+  exact locallyOfFinitePresentation_of_representableBy_of_map f r fun _ _ _ _ _ hc hD ⟨g, hg⟩ x ↦
     exists_relativePicardDegreeFppfSubfunctor_map_π_app_eq f d hc hD
-      (hT ▸ relativePicardToFppfSheaf_app_map_surjective_of_surjective_appTop f hΓ T) x
+      (relativePicardToFppfSheaf_app_surjective_of_surjective_appTop f hΓ g hg) x
 
 /-! ### Over a field -/
 
@@ -191,19 +205,15 @@ section Field
 
 variable {k : Type u} [Field k] {C : Scheme.{u}} (p : C ⟶ Spec (.of k)) [IsProper p]
 
-private theorem appTop_pullback_fst_surjective [GeometricallyReduced p] [GeometricallyConnected p]
-    (T : Over (Spec (.of k))) : Function.Surjective (pullback.fst T.hom p).appTop := by
-  have : IsIso (pullback.fst T.hom p).appTop :=
-    p.isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected T.hom ⊤
-  exact (ConcreteCategory.bijective_of_isIso _).surjective
-
 /-- The Picard scheme of a proper, geometrically reduced and geometrically connected scheme over a
 field is locally of finite presentation, whenever it exists. -/
 instance locallyOfFinitePresentation_picardScheme [GeometricallyReduced p]
     [GeometricallyConnected p] [HasPicardScheme p] :
     LocallyOfFinitePresentation (picardScheme p).hom :=
   locallyOfFinitePresentation_of_relativePicardFppfSheaf_representableBy p
-    (appTop_pullback_fst_surjective p) (picardSchemeRepresentableBy p)
+    (fun T ↦
+      p.appTop_pullback_fst_surjective_of_geometricallyReduced_of_geometricallyConnected T.hom)
+    (picardSchemeRepresentableBy p)
 
 variable [SmoothOfRelativeDimension 1 p] [GeometricallyConnected p]
 
@@ -213,7 +223,9 @@ instance locallyOfFinitePresentation_picardComponent (d : ℤ) [HasPicardCompone
     LocallyOfFinitePresentation (picardComponent p d).hom := by
   have := SmoothOfRelativeDimension.smooth 1 p
   exact locallyOfFinitePresentation_of_relativePicardDegreeFppfSubfunctor_representableBy p
-    (appTop_pullback_fst_surjective p) d (picardComponentRepresentableBy p d)
+    (fun T ↦
+      p.appTop_pullback_fst_surjective_of_geometricallyReduced_of_geometricallyConnected T.hom)
+    d (picardComponentRepresentableBy p d)
 
 /-- **`Picᵈ` of a curve over a field is proper.** If `Pic⁰` and `Picᵈ` of a smooth proper
 geometrically connected curve over a field exist, then `Picᵈ` is proper. No finiteness condition

@@ -153,7 +153,7 @@ theorem locallyOfFinitePresentation_of_representableBy_of_map (f : X ⟶ S) [Fla
     (r : F.RepresentableBy P)
     (h : ∀ (I : Type u) [SmallCategory I] [IsCofiltered I] (D : I ⥤ Over S) (c : Cone D),
       IsLimit c → (∀ i, IsAffine (D.obj i).left) →
-        (∃ T : Over X, c.pt = (Over.map f).obj T) → ∀ x : F.obj (op c.pt),
+        (∃ g : c.pt.left ⟶ X, g ≫ f = c.pt.hom) → ∀ x : F.obj (op c.pt),
           ∃ (i : I) (y : F.obj (op (D.obj i))), F.map (c.π.app i).op y = x) :
     LocallyOfFinitePresentation P.hom := by
   refine MorphismProperty.of_pullback_snd_of_descendsAlong
@@ -164,6 +164,6 @@ theorem locallyOfFinitePresentation_of_representableBy_of_map (f : X ⟶ S) [Fla
   have : IsConnected I := IsCofiltered.isConnected I
   have hc' : IsLimit ((Over.map f).mapCone c) :=
     isLimitOfReflects (Over.forget S) (isLimitOfPreserves (Over.forget X) hc)
-  exact h I (D ⋙ Over.map f) _ hc' hD ⟨c.pt, rfl⟩ x
+  exact h I (D ⋙ Over.map f) _ hc' hD ⟨c.pt.hom, (Over.map_obj_hom ..).symm⟩ x
 
 end AlgebraicGeometry
