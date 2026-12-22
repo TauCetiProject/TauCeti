@@ -6,31 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Marking
+import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.Topology.Instances.Shrink
-import TauCeti.Geometry.Diffeomorphism.Composition
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.PullbackGroupoid
-import TauCeti.Geometry.Manifold.SmoothAmbientIsotopic.Composition
 
 /-!
 # Changing the target universe of a marked Riemann surface
 
-The marking makes the target homeomorphic to the reference surface. When the reference surface is
-Lindelöf, in particular when it is compact, a countable holomorphic chart cover makes the target
-small in any universe. Pulling back its holomorphic atlas along the inverse shrink homeomorphism
-gives a biholomorphism to a target in the specified universe. Composing the marking with this
-biholomorphism preserves orientation and transports witnesses of marked equivalence.
+When the reference surface is small in the requested universe, the marking gives smallness of the
+target. A Lindelöf reference surface, in particular a compact one, is small in every universe by
+its countable chart cover. Pulling back the target's holomorphic atlas along the inverse shrink
+homeomorphism gives a biholomorphism to a target in the specified universe. Composing the marking
+with this biholomorphism preserves orientation and transports witnesses of marked equivalence.
 
 ## Main declarations
 
+* `TauCeti.MarkedRiemannSurface.small_reference_of_lindelof` supplies local smallness for
+  retargeting with a Lindelöf reference surface.
 * `TauCeti.MarkedRiemannSurface.retargetUniverse`: the same marked surface in a specified target
   universe.
 * `TauCeti.MarkedRiemannSurface.retargetUniverseDiffeomorph`: the biholomorphism carrying the
   original marking to the transported one.
 * `TauCeti.MarkedRiemannSurface.retargetUniverse_equivalent_iff`: retargeting preserves and
   reflects marked equivalence.
-* `TauCeti.MarkedRiemannSurface.retargetUniverseQuotientEquiv`: the equivalence of the marked
-  quotients in two target universes.
+* `TauCeti.MarkedRiemannSurface.retargetUniverseQuotientEquiv` gives the equivalence of the marked
+  quotients in two target universes, with formulas on representatives in both directions.
 
 ## References
 
@@ -48,22 +49,31 @@ namespace TauCeti.MarkedRiemannSurface
 
 universe v w uE uH uS
 
-variable {E : Type uE} {H : Type uH} {S : Type uS}
+variable {E : Type uE} {H : Type uH}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace H]
+
+/-- A Lindelöf reference surface modeled on a finite-dimensional real vector space is small
+in any universe. This supplies the local smallness instances for retargeting compact surfaces. -/
+theorem small_reference_of_lindelof (I : ModelWithCorners ℝ E H) (S : Type uS)
+    [TopologicalSpace S] [ChartedSpace H S] [LindelofSpace S] : Small.{w} S := by
+  have : Small.{w} E := Module.Finite.small.{w} ℝ E
+  have : Small.{w} H := small_of_injective I.injective
+  exact ChartedSpace.small_of_lindelof H S
+
+variable {I : ModelWithCorners ℝ E H} {S : Type uS}
   [TopologicalSpace S] [ChartedSpace H S] [IsManifold I 1 S]
   {o : Manifold.Orientation I S (Fin 2)}
 
-variable [LindelofSpace S]
+section Retarget
+
+variable [Small.{w} S]
 
 /-- Construct the transported marking and its comparison map using the same pullback atlas. -/
 private def retargetUniverseWithDiffeomorph (X : MarkedRiemannSurface.{v} o) :
     Σ Y : MarkedRiemannSurface.{w} o,
       X.carrier ≃ₘ⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ Y.carrier := by
-  let m := X.marking.toHomeomorph
-  letI : LindelofSpace X.carrier := LindelofSpace.of_continuous_surjective
-    m.continuous m.surjective
-  letI : Small.{w} X.carrier := ChartedSpace.small_of_lindelof.{w} ℂ X.carrier
+  letI : Small.{w} X.carrier := small_of_injective X.marking.symm.injective
   let p : Shrink.{w} X.carrier ≃ₜ X.carrier := (Shrink.homeomorph X.carrier).symm
   letI : ChartedSpace ℂ (Shrink.{w} X.carrier) := p.pullbackChartedSpace
   letI : IsManifold 𝓘(ℂ, ℂ) 1 (Shrink.{w} X.carrier) :=
@@ -104,59 +114,38 @@ theorem retargetUniverseDiffeomorph_marking (X : MarkedRiemannSurface.{v} o) (x 
   change _ = (X.marking.trans (X.retargetUniverseDiffeomorph.{v, w}.restrictScalars ℝ)) x
   simp only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_restrictScalars]
 
-omit [LindelofSpace S] in
-/-- Exact transport of the markings lets a witnessing biholomorphism and isotopy be transported
-to new targets. -/
-private theorem equivalent_of_marking_intertwining
-    {X Y : MarkedRiemannSurface.{v} o} {X' Y' : MarkedRiemannSurface.{w} o}
-    (e : X'.carrier ≃ₘ⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ X.carrier)
-    (d : Y.carrier ≃ₘ⟮𝓘(ℂ, ℂ), 𝓘(ℂ, ℂ)⟯ Y'.carrier)
-    (he : ∀ x, e (X'.marking x) = X.marking x) (hd : ∀ x, d (Y.marking x) = Y'.marking x)
-    (h : X.Equivalent Y) : X'.Equivalent Y' := by
-  obtain ⟨f, hf⟩ := equivalent_iff.mp h
-  refine equivalent_iff.mpr ⟨(e.trans f).trans d, ?_⟩
-  have hX : X'.marking.trans (e.restrictScalars ℝ) = X.marking := by
-    apply Diffeomorph.ext
-    simpa only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_restrictScalars]
-      using he
-  have hY : Y.marking.trans (d.restrictScalars ℝ) = Y'.marking := by
-    apply Diffeomorph.ext
-    simpa only [Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_restrictScalars]
-      using hd
-  rw [Diffeomorph.restrictScalars_trans, Diffeomorph.restrictScalars_trans,
-    ← Diffeomorph.trans_assoc, ← Diffeomorph.trans_assoc, hX, ← hY,
-    Diffeomorph.toContMDiffMap_trans, Diffeomorph.toContMDiffMap_trans]
-  exact hf.postcomp (d.restrictScalars ℝ)
-
 /-- Changing both target universes preserves and reflects smooth marked equivalence. -/
 @[simp]
 theorem retargetUniverse_equivalent_iff (X Y : MarkedRiemannSurface.{v} o) :
     (X.retargetUniverse.{v, w}).Equivalent (Y.retargetUniverse.{v, w}) ↔ X.Equivalent Y := by
   constructor
-  · exact equivalent_of_marking_intertwining (X.retargetUniverseDiffeomorph.{v, w})
-      (Y.retargetUniverseDiffeomorph.{v, w}).symm (X.retargetUniverseDiffeomorph_marking.{v, w})
+  · intro h
+    exact h.of_marking_intertwining X.retargetUniverseDiffeomorph
+      Y.retargetUniverseDiffeomorph.symm X.retargetUniverseDiffeomorph_marking
       (fun x ↦ by
         simp only [← retargetUniverseDiffeomorph_marking, Diffeomorph.symm_apply_apply])
-  · exact equivalent_of_marking_intertwining (X.retargetUniverseDiffeomorph.{v, w}).symm
-      (Y.retargetUniverseDiffeomorph.{v, w})
+  · intro h
+    exact h.of_marking_intertwining X.retargetUniverseDiffeomorph.symm
+      Y.retargetUniverseDiffeomorph
       (fun x ↦ by
         simp only [← retargetUniverseDiffeomorph_marking, Diffeomorph.symm_apply_apply])
-      (Y.retargetUniverseDiffeomorph_marking.{v, w})
+      Y.retargetUniverseDiffeomorph_marking
 
-/-- Returning to the original universe gives an equivalent marking by composing the two target
-biholomorphisms. -/
-private theorem equivalent_retargetUniverse_retargetUniverse (X : MarkedRiemannSurface.{v} o) :
-    X.Equivalent ((X.retargetUniverse.{v, w}).retargetUniverse.{w, v}) := by
-  let e := (X.retargetUniverseDiffeomorph.{v, w}).trans
-    (X.retargetUniverse.{v, w}).retargetUniverseDiffeomorph.{w, v}
-  have he : X.marking.trans (e.restrictScalars ℝ) =
-      ((X.retargetUniverse.{v, w}).retargetUniverse.{w, v}).marking := by
-    apply Diffeomorph.ext
-    intro x
-    simp only [e, Diffeomorph.coe_trans, Function.comp_apply, Diffeomorph.coe_restrictScalars,
-      retargetUniverseDiffeomorph_marking]
-  refine equivalent_iff.mpr ⟨e, ?_⟩
-  rw [he]
+end Retarget
+
+variable [Small.{v} S] [Small.{w} S]
+
+/-- Retargeting back to the original universe recovers the original marked quotient class. -/
+@[simp]
+theorem mk_retargetUniverse_retargetUniverse (X : MarkedRiemannSurface.{v} o) :
+    Quotient.mk (setoid.{v} o) ((X.retargetUniverse.{v, w}).retargetUniverse.{w, v}) =
+      Quotient.mk (setoid.{v} o) X := by
+  let Y := X.retargetUniverse.{v, w}
+  have h : X.Equivalent (Y.retargetUniverse.{w, v}) :=
+    (equivalent_refl Y).of_marking_intertwining X.retargetUniverseDiffeomorph
+      Y.retargetUniverseDiffeomorph.{w, v} X.retargetUniverseDiffeomorph_marking
+      Y.retargetUniverseDiffeomorph_marking.{w, v}
+  exact Quotient.sound (setoid_r_iff.mpr h.symm)
 
 /-- Retargeting in opposite directions gives mutually inverse maps on the marked quotients. -/
 def retargetUniverseQuotientEquiv (o : Manifold.Orientation I S (Fin 2)) :
@@ -165,10 +154,8 @@ def retargetUniverseQuotientEquiv (o : Manifold.Orientation I S (Fin 2)) :
     setoid_r_iff.mpr ((retargetUniverse_equivalent_iff.{v, w} _ _).mpr (setoid_r_iff.mp h))
   invFun := Quotient.map (retargetUniverse.{w, v}) fun {_ _} h ↦
     setoid_r_iff.mpr ((retargetUniverse_equivalent_iff.{w, v} _ _).mpr (setoid_r_iff.mp h))
-  left_inv q := Quotient.inductionOn q fun X ↦ Quotient.sound <|
-    setoid_r_iff.mpr (equivalent_retargetUniverse_retargetUniverse.{v, w} X).symm
-  right_inv q := Quotient.inductionOn q fun X ↦ Quotient.sound <|
-    setoid_r_iff.mpr (equivalent_retargetUniverse_retargetUniverse.{w, v} X).symm
+  left_inv q := Quotient.inductionOn q mk_retargetUniverse_retargetUniverse.{v, w}
+  right_inv q := Quotient.inductionOn q mk_retargetUniverse_retargetUniverse.{w, v}
 
 /-- The quotient equivalence acts on representatives by retargeting their marking. -/
 @[simp]
@@ -182,5 +169,12 @@ theorem retargetUniverseQuotientEquiv_symm (o : Manifold.Orientation I S (Fin 2)
     (retargetUniverseQuotientEquiv.{v, w} o).symm = retargetUniverseQuotientEquiv.{w, v} o := by
   unfold retargetUniverseQuotientEquiv
   rfl
+
+/-- On representatives, the inverse quotient equivalence retargets to the original universe. -/
+@[simp]
+theorem retargetUniverseQuotientEquiv_symm_mk (Y : MarkedRiemannSurface.{w} o) :
+    (retargetUniverseQuotientEquiv.{v, w} o).symm (Quotient.mk (setoid.{w} o) Y) =
+      Quotient.mk (setoid.{v} o) (Y.retargetUniverse.{w, v}) := by
+  rw [retargetUniverseQuotientEquiv_symm, retargetUniverseQuotientEquiv_mk]
 
 end TauCeti.MarkedRiemannSurface
