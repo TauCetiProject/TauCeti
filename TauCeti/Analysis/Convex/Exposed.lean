@@ -38,8 +38,8 @@ These facts allow an exposing functional to serve as an outward conormal.
 Adapted from `Mei/Analysis/Convex/Exposed.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
-The intersection lemma (copyright 2026 Mei contributors, author Codex) is adapted
-from the same file at Mei commit
+The statement of the intersection lemma (copyright 2026 Mei contributors, author Codex)
+is adapted from the same file at Mei commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
 The exposed-direction, equal-dimension, constant-height and supporting-facet lemmas are adapted
 from the same file at Mei commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -48,7 +48,19 @@ at that commit.
 The first segment parameter lemma is adapted from
 `Mei/Geometry/Convex/PolyhedralCochain/Stokes/Endpoint.lean` at that commit.
 Original author: Codex. Original copyright: Mei contributors.
+
+The proof of `IsExposed.inter_inter` adapts `IsExposed.inter` from
+`Mathlib/Analysis/Convex/Exposed.lean` (copyright 2021 Yaël Dillies and Bhavik Mehta,
+Apache 2.0).
 -/
+
+private theorem maximizers_eq_levelSet {E α : Type*} [PartialOrder α]
+    {A : Set E} {g : E → α} {c : α} (hb : ∀ x ∈ A, g x ≤ c)
+    (hne : {x ∈ A | g x = c}.Nonempty) :
+    {x ∈ A | ∀ y ∈ A, g y ≤ g x} = {x ∈ A | g x = c} := by
+  obtain ⟨w, hw, rfl⟩ := hne
+  exact Set.Subset.antisymm (fun x hx => ⟨hx.1, (hb x hx.1).antisymm (hx.2 w hw)⟩)
+    fun x hx => ⟨hx.1, fun y hy => (hb y hy).trans_eq hx.2.symm⟩
 
 public section
 
@@ -60,9 +72,9 @@ theorem ContinuousLinearMap.toExposed_eq_levelSet {𝕜 E α : Type*} [Topologic
     (hw : w ∈ A) (he : g w = c) (hb : ∀ x ∈ A, g x ≤ c)
     (hcmp : ∀ x ∈ A, ∀ y ∈ A, l x ≤ l y ↔ g x ≤ g y) :
     l.toExposed A = {x ∈ A | g x = c} := by
-  refine Set.Subset.antisymm (fun x hx => ⟨hx.1, (hb x hx.1).antisymm ?_⟩) ?_
-  · exact he ▸ (hcmp w hw x hx.1).mp (hx.2 w hw)
-  · exact fun x hx => ⟨hx.1, fun y hy => (hcmp y hy x hx.1).mpr ((hb y hy).trans_eq hx.2.symm)⟩
+  rw [← maximizers_eq_levelSet hb ⟨w, hw, he⟩]
+  ext x
+  exact and_congr_right fun hx => forall₂_congr fun y hy => hcmp y hy x hx
 
 namespace ContinuousAffineMap
 
@@ -75,15 +87,12 @@ theorem isExposed_setOf_forall_le [Preorder 𝕜] [IsOrderedAddMonoid 𝕜]
   rintro -
   have hlin : (g.toAffineMap.linear : V → 𝕜) = fun x => (-g 0) +ᵥ g x := by
     ext x
-    simpa only [ContinuousAffineMap.coe_toAffineMap, Pi.sub_apply, sub_eq_add_neg,
-      vadd_eq_add, add_comm] using congrFun g.toAffineMap.decomp' x
+    simpa only [ContinuousAffineMap.coe_toAffineMap, Pi.sub_apply, sub_eq_neg_add,
+      vadd_eq_add] using congrFun g.toAffineMap.decomp' x
   let l : StrongDual 𝕜 V := ⟨g.toAffineMap.linear, by
     rw [LinearMap.toFun_eq_coe, hlin]
     exact g.continuous.const_vadd (-g 0)⟩
-  have hl : (l : V → 𝕜) = g.toAffineMap.linear := ContinuousLinearMap.coe_mk' _ _
-  have hval (x : V) : g x = l x + g 0 := by
-    rw [congrFun hl, congrFun hlin, vadd_eq_add, add_comm (-g 0), add_assoc, neg_add_cancel,
-      add_zero]
+  have hval (x : V) : g x = l x + g 0 := congrFun g.toAffineMap.decomp x
   refine ⟨l, ?_⟩
   ext x
   simp only [Set.mem_ofPred_eq]
@@ -95,13 +104,10 @@ functional is bounded above by that level. -/
 theorem isExposed_setOf_eq_of_le [PartialOrder 𝕜] [IsOrderedAddMonoid 𝕜]
     {P : Set V} (g : V →ᴬ[𝕜] 𝕜) {c : 𝕜} (hg : ∀ x ∈ P, g x ≤ c) :
     IsExposed 𝕜 P {x ∈ P | g x = c} := by
-  rintro ⟨p, hp, hpc⟩
-  have heq : {x ∈ P | g x = c} = {x ∈ P | ∀ y ∈ P, g y ≤ g x} := by
-    ext x
-    exact ⟨fun ⟨hx, hxc⟩ => ⟨hx, fun y hy => (hg y hy).trans_eq hxc.symm⟩,
-      fun ⟨hx, hmax⟩ => ⟨hx, (hg x hx).antisymm (hpc ▸ hmax p hp)⟩⟩
-  rw [heq]
-  exact g.isExposed_setOf_forall_le P (heq ▸ ⟨p, hp, hpc⟩)
+  intro hne
+  have heq := maximizers_eq_levelSet hg hne
+  rw [← heq] at hne ⊢
+  exact g.isExposed_setOf_forall_le P hne
 
 end ContinuousAffineMap
 
@@ -136,8 +142,7 @@ theorem eq_setOf_apply_eq_of_zero_notMem (hAB : IsExposed 𝕜 A B) (hB : B.None
   obtain ⟨l, rfl⟩ := hAB hB
   obtain ⟨w, hwA, hw⟩ := hB
   refine ⟨l, l w, lt_of_le_of_ne (by simpa using hw 0 h0A) fun h ↦ h0B ⟨h0A, ?_⟩, hw,
-    Set.Subset.antisymm (fun x hx => ⟨hx.1, (hw x hx.1).antisymm (hx.2 w hwA)⟩)
-      (fun x hx => ⟨hx.1, fun y hy => (hw y hy).trans_eq hx.2.symm⟩)⟩
+    maximizers_eq_levelSet (g := l) hw ⟨w, hwA, rfl⟩⟩
   simpa [← h] using hw
 
 end PositiveLevel
@@ -333,12 +338,8 @@ variable {𝕜 V : Type*} [Ring 𝕜] [PartialOrder 𝕜] [TopologicalSpace 𝕜
 
 /-- Given one maximizer, the exposed set consists of the points with the same functional value. -/
 theorem mem_toExposed_iff_of_mem (l : V →L[𝕜] 𝕜) {x y : V} (hy : y ∈ l.toExposed P) :
-    x ∈ l.toExposed P ↔ x ∈ P ∧ l x = l y := by
-  constructor
-  · intro hx
-    exact ⟨hx.1, le_antisymm (hy.2 x hx.1) (hx.2 y hy.1)⟩
-  · rintro ⟨hx, hxy⟩
-    exact ⟨hx, fun z hz => hxy ▸ hy.2 z hz⟩
+    x ∈ l.toExposed P ↔ x ∈ P ∧ l x = l y :=
+  Set.ext_iff.mp (maximizers_eq_levelSet (g := l) hy.2 ⟨y, hy.1, rfl⟩) x
 
 /-- The functional is strictly smaller away from the exposed set. -/
 theorem apply_lt_of_notMem_toExposed (l : V →L[𝕜] 𝕜) {x y : V} (hx : x ∈ P)
