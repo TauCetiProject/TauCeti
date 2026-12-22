@@ -13,7 +13,7 @@ public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 A nonzero matrix entry must join compatible exponent lifts. The resulting full
 sum is of the SAME matrix-transformed actual function. Integer and natural matrix
 hypotheses are explicit and distinct; arbitrary complex gauges need not preserve
-integrality or positivity. 
+integrality or positivity.
 -/
 @[expose] public section
 open scoped BigOperators Matrix
@@ -30,26 +30,23 @@ structure FixedVectorExpansion {X ι : Type*} (F : X → ι → ℂ) (wave : ℂ
   fullSum : ∀ x i, HasSum (fun n : ℤ ↦ coeff i n * wave (exponent i + (n : ℂ)) x) (F x i)
 
 
-/-- Full coefficient matrix action at every integer index. -/
-def matrixCoefficients {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (c : ι → ℤ → ℂ) : κ → ℤ → ℂ := fun j n ↦ (A *ᵥ (fun i ↦ c i n)) j
-
 /-- Finite matrix action preserves a full expansion when all nonzero entries respect exponent
-lifts. -/
+lifts. The coefficient dictionary, read as a matrix with rows `ι` and columns `ℤ`, is
+multiplied on the left by `A`. -/
 def FixedVectorExpansion.matrixTransport {X ι κ : Type*} [Fintype ι]
     {F : X → ι → ℂ} {wave : ℂ → X → ℂ} (s : FixedVectorExpansion F wave)
     (A : Matrix κ ι ℂ) (beta : κ → ℂ)
     (hcompat : ∀ j i, A j i ≠ 0 → s.exponent i = beta j) :
     FixedVectorExpansion (fun x j ↦ ∑ i, A j i * F x i) wave where
   exponent := beta
-  coeff := matrixCoefficients A s.coeff
+  coeff := A * Matrix.of s.coeff
   fullSum := by
     intro x j
     have hs := hasSum_sum (s := Finset.univ) (fun i _ ↦ (s.fullSum x i).mul_left (A j i))
-    have he : (fun n : ℤ ↦ matrixCoefficients A s.coeff j n * wave (beta j + (n : ℂ)) x) =
+    have he : (fun n : ℤ ↦ (A * Matrix.of s.coeff) j n * wave (beta j + (n : ℂ)) x) =
         (fun n : ℤ ↦ ∑ i, A j i * (s.coeff i n * wave (s.exponent i + (n : ℂ)) x)) := by
       funext n
-      rw [matrixCoefficients, Matrix.mulVec, dotProduct, Finset.sum_mul]
+      rw [Matrix.mul_apply, Finset.sum_mul]
       apply Finset.sum_congr rfl
       intro i _
       by_cases hz : A j i = 0
@@ -67,116 +64,74 @@ theorem FixedVectorExpansion.matrixTransport_coeff {X ι κ : Type*} [Fintype ι
     (s.matrixTransport A beta hcompat).coeff j n = ∑ i, A j i * s.coeff i n := rfl
 
 /-- Matrix action transports equality on ANY specified set of integer coefficients. -/
-theorem matrixCoefficients_match {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (c d : ι → ℤ → ℂ) (S : Set ℤ)
+theorem matrix_mul_coeff_match {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
+    (c d : Matrix ι ℤ ℂ) (S : Set ℤ)
     (he : ∀ i n, n ∈ S → c i n = d i n) :
-    ∀ j n, n ∈ S → matrixCoefficients A c j n = matrixCoefficients A d j n := by
+    ∀ j n, n ∈ S → (A * c) j n = (A * d) j n := by
   intro j n hn
-  apply Finset.sum_congr rfl
-  intro i _
-  change A j i * c i n = A j i * d i n
-  rw [he i n hn]
+  simp only [Matrix.mul_apply, he _ n hn]
 
 /-- One lower support bound for all original components is preserved by every finite matrix. -/
-theorem matrixCoefficients_below {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (c : ι → ℤ → ℂ) (L : ℤ) (hl : ∀ i n, n < L → c i n = 0) :
-    ∀ j n, n < L → matrixCoefficients A c j n = 0 := by
+theorem matrix_mul_coeff_below {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
+    (c : Matrix ι ℤ ℂ) (L : ℤ) (hl : ∀ i n, n < L → c i n = 0) :
+    ∀ j n, n < L → (A * c) j n = 0 := by
   intro j n hn
-  simp [matrixCoefficients, Matrix.mulVec, dotProduct, hl _ n hn]
-
-/-- An explicitly supplied left inverse recovers EVERY original coefficient. -/
-theorem matrixCoefficients_left_inverse {ι κ : Type*} [Fintype ι] [Fintype κ]
-    [DecidableEq ι] (A : Matrix κ ι ℂ) (B : Matrix ι κ ℂ) (hBA : B * A = 1)
-    (c : ι → ℤ → ℂ) : matrixCoefficients B (matrixCoefficients A c) = c := by
-  funext i n
-  change (B *ᵥ (A *ᵥ fun k ↦ c k n)) i = c i n
-  rw [Matrix.mulVec_mulVec, hBA, Matrix.one_mulVec]
+  simp [Matrix.mul_apply, hl _ n hn]
 
 /-- With a supplied left inverse, finite matching is equivalent in BOTH directions. -/
-theorem matrixCoefficients_match_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem matrix_mul_coeff_match_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] (A : Matrix κ ι ℂ) (B : Matrix ι κ ℂ) (hBA : B * A = 1)
-    (c d : ι → ℤ → ℂ) (S : Set ℤ) :
-    (∀ j n, n ∈ S → matrixCoefficients A c j n = matrixCoefficients A d j n) ↔
-      ∀ i n, n ∈ S → c i n = d i n := by
+    (c d : Matrix ι ℤ ℂ) (S : Set ℤ) :
+    (∀ j n, n ∈ S → (A * c) j n = (A * d) j n) ↔ ∀ i n, n ∈ S → c i n = d i n := by
   constructor
   · intro he
-    have h := matrixCoefficients_match B (matrixCoefficients A c) (matrixCoefficients A d) S he
-    simpa only [matrixCoefficients_left_inverse A B hBA] using h
-  · exact matrixCoefficients_match A c d S
-
-/-- Explicit finite sums of integer-valued complex coefficients remain integer-valued. -/
-private theorem finiteComplexSumIntegral {ι : Type*} (s : Finset ι) (f : ι → ℂ)
-    (hf : ∀ i ∈ s, ∃ z : ℤ, f i = (z : ℂ)) : ∃ z : ℤ, ∑ i ∈ s, f i = (z : ℂ) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert i s hi ih =>
-    obtain ⟨a, ha⟩ := hf i (Finset.mem_insert_self i s)
-    obtain ⟨b, hb⟩ := ih (fun k hk ↦ hf k (Finset.mem_insert_of_mem hk))
-    exact ⟨a + b, by simp [Finset.sum_insert hi, ha, hb]⟩
-
-/-- Explicit finite sums of natural-valued complex coefficients remain natural-valued. -/
-private theorem finiteComplexSumNatural {ι : Type*} (s : Finset ι) (f : ι → ℂ)
-    (hf : ∀ i ∈ s, ∃ a : ℕ, f i = (a : ℂ)) : ∃ a : ℕ, ∑ i ∈ s, f i = (a : ℂ) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => exact ⟨0, by simp⟩
-  | @insert i s hi ih =>
-    obtain ⟨a, ha⟩ := hf i (Finset.mem_insert_self i s)
-    obtain ⟨b, hb⟩ := ih (fun k hk ↦ hf k (Finset.mem_insert_of_mem hk))
-    exact ⟨a + b, by simp [Finset.sum_insert hi, ha, hb]⟩
+    have h := matrix_mul_coeff_match B (A * c) (A * d) S he
+    simpa only [← Matrix.mul_assoc, hBA, Matrix.one_mul] using h
+  · exact matrix_mul_coeff_match A c d S
 
 /-- ALL-index integrality transports through an explicitly integer-valued matrix. -/
-theorem matrixCoefficients_all_integral {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (c : ι → ℤ → ℂ) (hA : ∀ j i, ∃ z : ℤ, A j i = (z : ℂ))
+theorem matrix_mul_coeff_all_integral {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
+    (c : Matrix ι ℤ ℂ) (hA : ∀ j i, ∃ z : ℤ, A j i = (z : ℂ))
     (hc : ∀ i n, ∃ z : ℤ, c i n = (z : ℂ)) :
-    ∀ j n, ∃ z : ℤ, matrixCoefficients A c j n = (z : ℂ) := by
-  intro j n
-  apply finiteComplexSumIntegral Finset.univ
-  intro i _
-  obtain ⟨a, ha⟩ := hA j i
-  obtain ⟨b, hb⟩ := hc i n
-  exact ⟨a * b, by simp [ha, hb]⟩
+    ∀ j n, ∃ z : ℤ, (A * c) j n = (z : ℂ) := by
+  choose a ha using hA
+  choose b hb using hc
+  exact fun j n ↦ ⟨∑ i, a j i * b i n, by simp [Matrix.mul_apply, ha, hb]⟩
 
 /-- ALL-index natural coefficients transport through an explicitly natural-valued matrix. -/
-theorem matrixCoefficients_all_natural {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (c : ι → ℤ → ℂ) (hA : ∀ j i, ∃ a : ℕ, A j i = (a : ℂ))
+theorem matrix_mul_coeff_all_natural {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
+    (c : Matrix ι ℤ ℂ) (hA : ∀ j i, ∃ a : ℕ, A j i = (a : ℂ))
     (hc : ∀ i n, ∃ a : ℕ, c i n = (a : ℂ)) :
-    ∀ j n, ∃ a : ℕ, matrixCoefficients A c j n = (a : ℂ) := by
-  intro j n
-  apply finiteComplexSumNatural Finset.univ
-  intro i _
-  obtain ⟨a, ha⟩ := hA j i
-  obtain ⟨b, hb⟩ := hc i n
-  exact ⟨a * b, by simp [ha, hb]⟩
+    ∀ j n, ∃ a : ℕ, (A * c) j n = (a : ℂ) := by
+  choose a ha using hA
+  choose b hb using hc
+  exact fun j n ↦ ⟨∑ i, a j i * b i n, by simp [Matrix.mul_apply, ha, hb]⟩
 
 /-- Integer-valued A and its left inverse make ALL-index integrality equivalent in both
 directions. -/
-theorem matrixCoefficients_all_integral_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
+theorem matrix_mul_coeff_all_integral_iff {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq ι] (A : Matrix κ ι ℂ) (B : Matrix ι κ ℂ) (hBA : B * A = 1)
     (hA : ∀ j i, ∃ z : ℤ, A j i = (z : ℂ))
-    (hB : ∀ i j, ∃ z : ℤ, B i j = (z : ℂ)) (c : ι → ℤ → ℂ) :
-    (∀ j n, ∃ z : ℤ, matrixCoefficients A c j n = (z : ℂ)) ↔
-      ∀ i n, ∃ z : ℤ, c i n = (z : ℂ) := by
+    (hB : ∀ i j, ∃ z : ℤ, B i j = (z : ℂ)) (c : Matrix ι ℤ ℂ) :
+    (∀ j n, ∃ z : ℤ, (A * c) j n = (z : ℂ)) ↔ ∀ i n, ∃ z : ℤ, c i n = (z : ℂ) := by
   constructor
   · intro hc
-    simpa only [matrixCoefficients_left_inverse A B hBA] using
-      matrixCoefficients_all_integral B (matrixCoefficients A c) hB hc
-  · exact matrixCoefficients_all_integral A c hA
+    simpa only [← Matrix.mul_assoc, hBA, Matrix.one_mul] using
+      matrix_mul_coeff_all_integral B (A * c) hB hc
+  · exact matrix_mul_coeff_all_integral A c hA
 
 /-- A real nonnegative matrix preserves real nonnegative coefficients at EVERY integer index. -/
-theorem matrixCoefficients_all_nonnegative {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
-    (c : ι → ℤ → ℂ) (hA : ∀ j i, 0 ≤ (A j i).re ∧ (A j i).im = 0)
+theorem matrix_mul_coeff_all_nonnegative {ι κ : Type*} [Fintype ι] (A : Matrix κ ι ℂ)
+    (c : Matrix ι ℤ ℂ) (hA : ∀ j i, 0 ≤ (A j i).re ∧ (A j i).im = 0)
     (hc : ∀ i n, 0 ≤ (c i n).re ∧ (c i n).im = 0) :
-    ∀ j n, 0 ≤ (matrixCoefficients A c j n).re ∧ (matrixCoefficients A c j n).im = 0 := by
+    ∀ j n, 0 ≤ ((A * c) j n).re ∧ ((A * c) j n).im = 0 := by
   intro j n
   constructor
-  · simp only [matrixCoefficients, Matrix.mulVec, dotProduct, Complex.re_sum, Complex.mul_re]
+  · simp only [Matrix.mul_apply, Complex.re_sum, Complex.mul_re]
     apply Finset.sum_nonneg
     intro i _
     simpa only [(hA j i).2, zero_mul, sub_zero] using mul_nonneg (hA j i).1 (hc i n).1
-  · simp [matrixCoefficients, Matrix.mulVec, dotProduct, Complex.im_sum, Complex.mul_im,
-      fun i ↦ (hA j i).2,
+  · simp [Matrix.mul_apply, Complex.im_sum, Complex.mul_im, fun i ↦ (hA j i).2,
       fun i ↦ (hc i n).2]
 
 /-- A supplied left inverse also recovers the SAME original actual function, pointwise. -/
@@ -187,13 +142,6 @@ theorem matrix_actual_function_left_inverse {X ι κ : Type*} [Fintype ι] [Fint
   funext x i
   change (B *ᵥ (A *ᵥ F x)) i = F x i
   rw [Matrix.mulVec_mulVec, hBA, Matrix.one_mulVec]
-
-/-- Integer translation is a genuine bijection of the entire Laurent index carrier. -/
-def integerTranslate (q : ℤ) : ℤ ≃ ℤ where
-  toFun n := n + q
-  invFun n := n - q
-  left_inv n := by dsimp; omega
-  right_inv n := by dsimp; omega
 
 /-- Reordered components with exactly transported integer coefficient indices. -/
 def liftedCoefficients {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
@@ -213,14 +161,14 @@ def liftExpansion {X ι κ : Type*} {F : X → ι → ℂ}
   coeff := liftedCoefficients e q s.coeff
   fullSum := by
     intro x j
-    have hf := (integerTranslate (q j)).hasSum_iff.mpr (s.fullSum x (e j))
+    have hf := (Equiv.addRight (q j)).hasSum_iff.mpr (s.fullSum x (e j))
     have he : (fun n : ℤ ↦ liftedCoefficients e q s.coeff j n *
         wave ((s.exponent (e j) + (q j : ℂ)) + (n : ℂ)) x) =
         (fun n : ℤ ↦ s.coeff (e j) n * wave (s.exponent (e j) + (n : ℂ)) x) ∘
-          integerTranslate (q j) := by
+          Equiv.addRight (q j) := by
       funext n
-      simp only [liftedCoefficients, Function.comp_apply, integerTranslate,
-        Equiv.coe_fn_mk, lifted_exponent_identity]
+      simp only [liftedCoefficients, Function.comp_apply, Equiv.coe_addRight,
+        lifted_exponent_identity]
     rw [he]
     exact hf
 
@@ -229,22 +177,12 @@ theorem liftExpansion_coeff {X ι κ : Type*} {F : X → ι → ℂ}
     {wave : ℂ → X → ℂ} (s : FixedVectorExpansion F wave) (e : κ ≃ ι) (q : κ → ℤ)
     (j : κ) (n : ℤ) : (liftExpansion s e q).coeff j n = s.coeff (e j) (n + q j) := rfl
 
-/-- Full natural-coefficient witnesses are preserved in BOTH directions. -/
-theorem lifted_all_natural_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
-    (c : ι → ℤ → ℂ) :
-    (∀ j n, ∃ a : ℕ, liftedCoefficients e q c j n = (a : ℂ)) ↔
-      ∀ i n, ∃ a : ℕ, c i n = (a : ℂ) := by
-  constructor
-  · intro h i n
-    simpa [liftedCoefficients] using h (e.symm i) (n - q (e.symm i))
-  · intro h j n
-    exact h (e j) (n + q j)
-
-/-- Full integral-coefficient witnesses are preserved in BOTH directions. -/
-theorem lifted_all_integral_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ)
-    (c : ι → ℤ → ℂ) :
-    (∀ j n, ∃ z : ℤ, liftedCoefficients e q c j n = (z : ℂ)) ↔
-      ∀ i n, ∃ z : ℤ, c i n = (z : ℂ) := by
+/-- Any pointwise property of coefficients holds at every lifted index exactly when it holds
+at every original index: `(j, n) ↦ (e j, n + q j)` is a bijection. Natural or integral
+coefficients are the cases `P z = ∃ a : ℕ, z = a` and `P z = ∃ z' : ℤ, z = z'`. -/
+theorem lifted_forall_iff {ι κ : Type*} (e : κ ≃ ι) (q : κ → ℤ) (c : ι → ℤ → ℂ)
+    (P : ℂ → Prop) :
+    (∀ j n, P (liftedCoefficients e q c j n)) ↔ ∀ i n, P (c i n) := by
   constructor
   · intro h i n
     simpa [liftedCoefficients] using h (e.symm i) (n - q (e.symm i))
