@@ -75,25 +75,26 @@ theorem IsPrimitiveRoot.sum_intCast_mul_pow_eq_zero_iff {K : Type*} [CommRing K]
     ∑ i ∈ Finset.range p, (c i : K) * ζ ^ i = 0 ↔ ∀ i < p, c i = c 0 := by
   have hp1 : 1 < p := hp.out.one_lt
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · -- The polynomial `∑_{i < p - 1} (c i - c (p - 1)) X ^ i` vanishes at `ζ` and has degree less
-    -- than that of the minimal polynomial `1 + X + ⋯ + X ^ (p - 1)` of `ζ`.
-    let P : ℤ[X] := ∑ i ∈ Finset.range (p - 1), C (c i - c (p - 1)) * X ^ i
-    have hsum : ∑ i ∈ Finset.range p, ((c i - c (p - 1) : ℤ) : K) * ζ ^ i = 0 := by
+  · -- Write `p = q + 1`. The polynomial `∑_{i < q} (c i - c q) X ^ i` vanishes at `ζ` and has
+    -- degree less than that of the minimal polynomial `1 + X + ⋯ + X ^ q` of `ζ`.
+    obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
+    let P : ℤ[X] := ∑ i ∈ Finset.range q, C (c i - c q) * X ^ i
+    have hsum : ∑ i ∈ Finset.range (q + 1), ((c i - c q : ℤ) : K) * ζ ^ i = 0 := by
       simp only [Int.cast_sub, sub_mul, Finset.sum_sub_distrib, h, ← Finset.mul_sum,
         hζ.geom_sum_eq_zero hp1, mul_zero, sub_zero]
     have hP : aeval ζ P = 0 := by
-      rw [← hsum, ← Nat.sub_add_cancel hp1.le, Finset.sum_range_succ, Nat.sub_add_cancel hp1.le]
+      rw [← hsum, Finset.sum_range_succ]
       simp [P, map_sum]
     have hdeg : P.natDegree < (minpoly ℤ ζ).natDegree := by
       rw [← cyclotomic_eq_minpoly hζ hp.out.pos, natDegree_cyclotomic, Nat.totient_prime hp.out]
-      refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le _ _ (n := p - 2) fun i hi ↦ ?_)
+      refine lt_of_le_of_lt (natDegree_sum_le_of_forall_le _ _ (n := q - 1) fun i hi ↦ ?_)
         (by omega)
       exact (natDegree_C_mul_X_pow_le _ _).trans (by simp at hi; omega)
     have hP0 := eq_zero_of_dvd_of_natDegree_lt
       (minpoly.isIntegrallyClosed_dvd (hζ.isIntegral hp.out.pos) hP) hdeg
-    have hc (i : ℕ) (hi : i < p) : c i = c (p - 1) := by
-      rcases lt_or_eq_of_le (Nat.le_sub_one_of_lt hi) with hi | rfl
-      · have := congrArg (fun q : ℤ[X] ↦ q.coeff i) hP0
+    have hc (i : ℕ) (hi : i < q + 1) : c i = c q := by
+      rcases lt_or_eq_of_le (Nat.le_of_lt_succ hi) with hi | rfl
+      · have := congrArg (fun f : ℤ[X] ↦ f.coeff i) hP0
         simpa only [P, finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq, Finset.mem_range,
           hi, ite_true, coeff_zero, sub_eq_zero] using this
       · rfl

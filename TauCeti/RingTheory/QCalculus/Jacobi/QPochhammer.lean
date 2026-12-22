@@ -25,9 +25,9 @@ exponents, which is the input of the vanishing crank dissections.
 
 ## Main results
 
-* `TauCeti.hasSum_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer`: the
+* `Units.hasSum_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer`: the
   identity above, as a sum in the coefficientwise topology for every topology on `R`.
-* `TauCeti.coeff_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer_eq_zero`: the
+* `Units.coeff_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer_eq_zero`: the
   coefficient of `X ^ n` vanishes if `u ^ (2 m + 1) = 1` whenever `m (m + 1) / 2 = n`.
 
 The identity is the triangular form `Units.exists_hasProd_hasSum_jacobiTripleProduct_triangular`
@@ -44,7 +44,9 @@ public section
 open Finset PowerSeries
 open scoped PowerSeries.WithPiTopology
 
-namespace TauCeti
+namespace Units
+
+open TauCeti
 
 variable {R : Type*} [CommRing R]
 
@@ -62,7 +64,7 @@ theorem hasSum_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer
   obtain ⟨G, hprod, hsum⟩ := (-u).exists_hasProd_hasSum_jacobiTripleProduct_triangular
   have h := ((WithPiTopology.hasProd_one_sub_X_pow R).mul
     (hasProd_formalQPochhammerTail (u : R))).mul (hasProd_formalQPochhammer (↑u⁻¹ : R))
-  rw [inv_neg] at hprod
+  rw [_root_.inv_neg] at hprod
   simp only [Units.val_neg, map_neg, neg_mul, ← sub_eq_add_neg] at hprod
   rwa [hprod.unique h] at hsum
 
@@ -100,4 +102,4 @@ theorem coeff_pentagonalSeries_mul_formalQPochhammerTail_mul_formalQPochhammer_e
   · rw [val_neg_zpow_add_val_neg_zpow_eq_zero u (h m hn.symm)]
   · rfl
 
-end TauCeti
+end Units

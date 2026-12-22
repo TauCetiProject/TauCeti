@@ -27,8 +27,8 @@ root-of-unity specializations of q-products are dissected along residue classes 
 
 ## Main results
 
-* `TauCeti.prod_formalQPochhammerTail_pow_mul`: the displayed identity, with the right-hand side
-  written as `PowerSeries.expand n` of the positive tail at `a ^ n`.
+* `IsPrimitiveRoot.prod_formalQPochhammerTail_pow_mul`: the displayed identity, with the
+  right-hand side written as `PowerSeries.expand n` of the positive tail at `a ^ n`.
 
 ## Reference
 
@@ -41,7 +41,9 @@ public section
 open Finset PowerSeries
 open scoped PowerSeries.WithPiTopology
 
-namespace TauCeti
+namespace IsPrimitiveRoot
+
+open TauCeti
 
 /-- **The positive q-Pochhammer tails at the twists of a parameter by the `n`-th roots of unity
 multiply to a series in `X ^ n`**: `∏_{j < n} (ζ ^ j a X; X)_∞ = (a ^ n X ^ n; X ^ n)_∞` for a
@@ -63,4 +65,4 @@ theorem prod_formalQPochhammerTail_pow_mul {R : Type*} [CommRing R] [IsDomain R]
   rw [h]
   ring
 
-end TauCeti
+end IsPrimitiveRoot
