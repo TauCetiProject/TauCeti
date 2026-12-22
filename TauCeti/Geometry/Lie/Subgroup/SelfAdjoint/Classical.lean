@@ -200,7 +200,8 @@ theorem isSelfAdjointLinearGroup_map_realify_indefiniteUnitaryGroup_inf_ker_det 
       rw [Function.comp_apply, Function.comp_apply,
         ← coe_equivMapOfInjective_apply _ _ he.injective, MulEquiv.apply_symm_apply]
     have := hinv.finite_connectedComponents_of_surjective (MulEquiv.surjective _)
-    have := TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det this
+    have :=
+      TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite this
     have hc : Continuous ((SU(p, q)).equivMapOfInjective _
         he.injective) := (he.continuous.comp continuous_subtypeVal).subtype_mk _
     exact hc.finite_connectedComponents_of_surjective (MulEquiv.surjective _)

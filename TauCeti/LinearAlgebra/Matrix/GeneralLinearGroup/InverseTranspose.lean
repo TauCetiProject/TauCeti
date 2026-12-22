@@ -52,6 +52,8 @@ part of the pinned type-`A` graph automorphism.
   `TauCeti.unop_transposeMulEquiv_transvectionUnit`: the transpose of `e_{i,j}(c)` is `e_{j,i}(c)`.
 * `TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq`: over a commutative star ring, an
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
+* `Subgroup.mem_inf_unitarySubgroup_iff_inverseTranspose_eq`: over a commutative ring with trivial
+  star, `G ∩ U(n)` is the fixed group in `G` of inverse transpose.
 * `Matrix.GeneralLinearGroup.star_inverseTranspose_mul_transpose_mul_eq`: if `x* B x = D`,
   `B K = 1` and `D D′ = 1`, then `y = (x⁻¹)ᵀ` satisfies `y* Kᵀ y = D′ᵀ`.
 * `Matrix.inverseTranspose_mem_unitaryGroupOf`: for `S * K = 1`, `g ∈ unitaryGroupOf S` implies
@@ -265,6 +267,22 @@ theorem mem_unitarySubgroup_GL_iff_inverseTranspose_eq [CommRing A] [StarRing A]
   exact ⟨Units.inv_eq_of_mul_eq_one_right, fun h ↦ h ▸ Units.mul_inv g⟩
 
 end TauCeti
+
+namespace Subgroup
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {A : Type*} [CommRing A] [StarRing A]
+  [TrivialStar A]
+
+/-- Over a commutative ring with trivial star, `G ∩ U(n)` is the fixed group in `G` of the
+involution `θ g = (gᵀ)⁻¹`. -/
+theorem mem_inf_unitarySubgroup_iff_inverseTranspose_eq {G : Subgroup (GL n A)} {g : GL n A} :
+    g ∈ G ⊓ unitarySubgroup (GL n A) ↔
+      g ∈ G ∧ Matrix.GeneralLinearGroup.inverseTranspose g = g := by
+  rw [mem_inf, TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq]
+  have h : Matrix.GeneralLinearGroup.map (starRingEnd A) g = g := by ext; simp
+  rw [h]
+
+end Subgroup
 
 namespace Matrix
 

@@ -85,8 +85,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
   is locally compact and second countable.
-* `TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det`: over `ℝ` or `ℂ`,
-  if `U(p, q)` has finitely many connected components then so does `SU(p, q)`.
+* `TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite`: over
+  `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`.
 * `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: over `ℝ` or `ℂ`, for a sign vector
   `s`, the unitary group `U(diag s)` of the diagonal form is locally compact, so it carries Haar
   measures.
@@ -430,8 +430,8 @@ open _root_.Matrix.GeneralLinearGroup in
 /-- Over `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`,
 the subgroup of elements of determinant `1`: it is a continuous image of `U(p, q)`, by dividing
 one column of a matrix by its determinant. -/
-theorem finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det {𝕜 : Type*} [RCLike 𝕜]
-    (h : Finite (ConnectedComponents (indefiniteUnitaryGroup p q 𝕜))) :
+theorem finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite {𝕜 : Type*}
+    [RCLike 𝕜] (h : Finite (ConnectedComponents (indefiniteUnitaryGroup p q 𝕜))) :
     Finite (ConnectedComponents ↥(indefiniteUnitaryGroup p q 𝕜 ⊓
       MonoidHom.ker (det : GL (p ⊕ q) 𝕜 →* 𝕜ˣ))) := by
   rcases isEmpty_or_nonempty (p ⊕ q) with _ | ⟨⟨i₀⟩⟩

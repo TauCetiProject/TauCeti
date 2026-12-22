@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
 public import TauCeti.Analysis.Matrix.Cartan.Closed.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.Algebra.Lie.CartanInvolution.Decomposition
 import TauCeti.Algebra.Lie.CartanInvolution.Matrix
 import TauCeti.Algebra.Lie.Reductive.Basic
@@ -58,7 +57,7 @@ symmetric `X ∈ 𝔤`, `ad X` is diagonalizable on `𝔤` by
 
 * `Subgroup.IsSelfAdjointLinearGroup.existsUnique_mul_expUnit`: the polar decomposition.
 * `Subgroup.existsUnique_isSymm_add_transpose_eq_neg_of_isClosed`: `𝔤 = 𝔭 ⊕ 𝔨`.
-* `Subgroup.hasCentralRadical_linearLieSubalgebra_l2OpNorm`: `𝔤` is reductive. For a self-adjoint
+* `Subgroup.hasCentralRadical_linearLieSubalgebra_l2_opNorm`: `𝔤` is reductive. For a self-adjoint
   linear group, `Subgroup.IsSelfAdjointLinearGroup.isCompl_center_derivedSeries` and
   `Subgroup.IsSelfAdjointLinearGroup.isSemisimple_derivedSeries` give `𝔤 = Z(𝔤) ⊕ [𝔤, 𝔤]` with
   `[𝔤, 𝔤]` semisimple.
@@ -148,7 +147,7 @@ theorem existsUnique_isSymm_add_transpose_eq_neg_of_isClosed (hGc : IsClosed (G 
 /-- **The Lie algebra of a closed transpose-stable subgroup of `GL m ℝ` is reductive**: its radical
 is its centre. For the `ℓ∞` operator norm on matrices this is
 `Subgroup.hasCentralRadical_linearLieSubalgebra`; here the norm is the `ℓ²` operator norm. -/
-theorem hasCentralRadical_linearLieSubalgebra_l2OpNorm (hGc : IsClosed (G : Set (GL m ℝ)))
+theorem hasCentralRadical_linearLieSubalgebra_l2_opNorm (hGc : IsClosed (G : Set (GL m ℝ)))
     (hG : ∀ g ∈ G, star g ∈ G) : LieAlgebra.HasCentralRadical ℝ G.linearLieSubalgebra :=
   (G.linearLieSubalgebra.isReductiveCartanInvolution_restrictNegConjTranspose
     fun _ ↦ star_mem_linearLieSubalgebra hGc hG).hasCentralRadical
@@ -221,13 +220,13 @@ algebra. -/
 theorem isCompl_center_derivedSeries :
     IsCompl (LieAlgebra.center ℝ G.linearLieSubalgebra)
       (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  have := hasCentralRadical_linearLieSubalgebra_l2OpNorm hG.isClosed hG.star_mem
+  have := hasCentralRadical_linearLieSubalgebra_l2_opNorm hG.isClosed hG.star_mem
   TauCeti.isCompl_center_derivedSeries ℝ G.linearLieSubalgebra
 
 /-- The derived algebra of the Lie algebra of a self-adjoint linear group is semisimple. -/
 theorem isSemisimple_derivedSeries :
     LieAlgebra.IsSemisimple ℝ (LieAlgebra.derivedSeries ℝ G.linearLieSubalgebra 1) :=
-  have := hasCentralRadical_linearLieSubalgebra_l2OpNorm hG.isClosed hG.star_mem
+  have := hasCentralRadical_linearLieSubalgebra_l2_opNorm hG.isClosed hG.star_mem
   inferInstance
 
 end IsSelfAdjointLinearGroup
