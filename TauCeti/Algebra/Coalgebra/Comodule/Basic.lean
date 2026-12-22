@@ -449,7 +449,7 @@ variable [AddCommMonoid W] [Module R W]
 
 /-- Coassociativity of the `D`-comodule `V` on `V ⊗ W`: up to associators, the coaction of `V`
 applied twice is the coaction followed by the comultiplication of `D`. -/
-theorem rTensor_coact_assoc (x : V ⊗[R] W) :
+theorem rTensor_coact_coassoc (x : V ⊗[R] W) :
     (coact (R := R) (C := D) (M := V)).rTensor (D ⊗[R] W)
         (TensorProduct.assoc R V D W ((coact (R := R) (C := D) (M := V)).rTensor W x)) =
       (TensorProduct.assoc R V D (D ⊗[R] W)).symm

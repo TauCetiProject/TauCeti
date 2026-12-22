@@ -90,7 +90,7 @@ private theorem mem_induced_of_lTensor_mapComul
   apply (bijective_lTensor_mapComul hg (V ⊗[R] D)).injective
   rw [LinearMap.lTensor_rTensor_comm, LinearMap.lTensor_tensor]
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  rw [← LinearMap.lTensor_comp_apply, ht, TensorProduct.rTensor_coact_assoc, ← ht,
+  rw [← LinearMap.lTensor_comp_apply, ht, TensorProduct.rTensor_coact_coassoc, ← ht,
     ← LinearMap.lTensor_comp_apply]
   refine congrArg (fun e : C →ₗ[R] D ⊗[R] (D ⊗[R] W) ↦
     (TensorProduct.assoc R V D (D ⊗[R] W)).symm (e.lTensor V t)) ?_
