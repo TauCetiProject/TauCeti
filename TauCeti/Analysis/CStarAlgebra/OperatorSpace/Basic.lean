@@ -115,20 +115,9 @@ private def scalarCol (m : ℕ) (s t : ℂ) : Matrix (Fin m ⊕ Fin m) (Fin m) �
 private theorem norm_scalarRow_sq_le {m : ℕ} (s t : ℂ) :
     ‖ofMatrix (scalarRow m s t)‖ ^ 2 ≤
       ‖s‖ ^ 2 + ‖t‖ ^ 2 := by
-  set r := ofMatrix (scalarRow m s t)
-  have h : r.conjTranspose.conjTranspose * r.conjTranspose =
-      ((‖s‖ ^ 2 + ‖t‖ ^ 2 : ℝ) : ℂ) • (1 : CStarMatrix (Fin m) (Fin m) ℂ) := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij
-      simp [r, scalarRow, CStarMatrix.mul_apply, Matrix.one_apply, Fintype.sum_sum_type,
-        Complex.mul_conj, Complex.normSq_eq_norm_sq, apply_ite norm, apply_ite Complex.ofReal,
-        ite_pow]
-    · simp [r, scalarRow, CStarMatrix.mul_apply, Matrix.one_apply, Fintype.sum_sum_type, hij,
-        Ne.symm hij]
-  rw [← norm_conjTranspose, sq, ← norm_conjTranspose_mul_self, h, norm_smul, Complex.norm_real,
-    Real.norm_of_nonneg (by positivity)]
-  exact mul_le_of_le_one_right (by positivity) CStarRing.norm_one_le
+  refine norm_ofMatrix_sq_le_of_orthogonal_rows (by positivity) (fun i j hij ↦ ?_) fun i ↦ ?_
+  · simp [scalarRow, Matrix.one_apply, Fintype.sum_sum_type, hij, hij.symm]
+  · simp [scalarRow, Matrix.one_apply, Fintype.sum_sum_type, apply_ite norm, ite_pow]
 
 /-- The column `[s, t]` of scalar multiples of the identity matrix has norm at most
 `√(‖s‖² + ‖t‖²)`. -/
@@ -153,20 +142,6 @@ private theorem add_eq_scalarMulMul {m n : ℕ} {s t : ℂ} (hs : s ≠ 0) (ht :
   have ht' : t * t * (t⁻¹ * t⁻¹) = 1 := by field_simp
   simp [scalarRow, scalarCol, Matrix.one_apply, smul_smul, mul_ite, ite_smul,
     Fintype.sum_sum_type, hs', ht']
-
-/-- A nonnegative function `N` on a complex vector space with `N (c • x) ≤ ‖c‖ N x` is absolutely
-homogeneous: apply the bound to `c⁻¹` and `c • x`. -/
-private theorem smul_eq_of_smul_le {X : Type*} [AddCommGroup X] [Module ℂ X] {N : X → ℝ}
-    (hnonneg : ∀ x, 0 ≤ N x) (hle : ∀ (c : ℂ) (x : X), N (c • x) ≤ ‖c‖ * N x) (c : ℂ) (x : X) :
-    N (c • x) = ‖c‖ * N x := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · have h := hle 0 x
-    rw [norm_zero, zero_mul] at h ⊢
-    exact h.antisymm (hnonneg _)
-  refine (hle c x).antisymm ?_
-  have h := hle c⁻¹ (c • x)
-  rwa [smul_smul, inv_mul_cancel₀ hc, one_smul, norm_inv, inv_mul_eq_div,
-    le_div_iff₀' (norm_pos_iff.2 hc)] at h
 
 variable {N : ∀ m n : ℕ, Matrix (Fin m) (Fin n) E → ℝ}
 
@@ -242,9 +217,9 @@ private theorem finMatrixNorm_submatrix_le (x : Matrix (Fin m) (Fin n) E) {e : F
     finMatrixNorm p q (x.submatrix e f) ≤ finMatrixNorm m n x := by
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
   exact (finMatrixNorm_scalarMulMul_le _ _ _).trans <|
-    norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
-    (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
-    (finMatrixNorm_nonneg x)
+    (mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (finMatrixNorm_nonneg x))
+      (norm_ofMatrix_one_id_submatrix_le hf)).trans <|
+        mul_le_of_le_one_left (finMatrixNorm_nonneg x) (norm_ofMatrix_one_submatrix_id_le he)
 
 end Fin
 
@@ -305,9 +280,9 @@ theorem matrixNorm_submatrix_le (x : Matrix m n E) {e : p → m} {f : q → n}
   classical
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
   exact (matrixNorm_scalarMulMul_le _ _ _).trans <|
-    norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
-    (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
-    (matrixNorm_nonneg x)
+    (mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (matrixNorm_nonneg x))
+      (norm_ofMatrix_one_id_submatrix_le hf)).trans <|
+        mul_le_of_le_one_left (matrixNorm_nonneg x) (norm_ofMatrix_one_submatrix_id_le he)
 
 /-- Matrix norms are invariant under reindexing. -/
 @[simp]
@@ -374,7 +349,7 @@ not assume it. -/
 @[simp]
 theorem matrixNorm_smul (c : ℂ) (x : Matrix m n E) :
     matrixNorm (c • x) = ‖c‖ * matrixNorm x :=
-  smul_eq_of_smul_le matrixNorm_nonneg matrixNorm_smul_le c x
+  (Seminorm.ofSMulLE matrixNorm matrixNorm_zero matrixNorm_add_le matrixNorm_smul_le).smul' c x
 
 /-- Matrix norms are definite: only the zero matrix has norm zero, since each entry has norm at
 most the norm of the matrix. -/
@@ -416,9 +391,10 @@ theorem matrixNorm_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : E
   rw [h]
   refine (matrixNorm_scalarMulMul_le _ _ _).trans ?_
   rw [matrixNorm_of_unique, of_apply]
-  exact norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
-    (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
-    (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _)) (norm_nonneg a)
+  exact (mul_le_of_le_one_right (by positivity)
+    (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _))).trans <|
+      mul_le_of_le_one_left (norm_nonneg a)
+        (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
 
 /-- The norm of a matrix is at most the sum of the norms of its entries. -/
 theorem matrixNorm_le_sum_norm_entry (x : Matrix m n E) :
@@ -477,10 +453,12 @@ theorem normedSpaceCore : letI := c.toNorm; NormedSpace.Core ℂ E :=
     have h := hle 0 0
     rw [zero_smul, norm_zero, zero_mul] at h
     exact h.antisymm (c.finMatrixNorm_nonneg _)
+  have hadd (x y : E) : ‖x + y‖ ≤ ‖x‖ + ‖y‖ :=
+    add_le_of_ruan c.finMatrixNorm_scalarMulMul_le c.finMatrixNorm_fromBlocks
+      c.finMatrixNorm_nonneg (of fun _ _ ↦ x) (of fun _ _ ↦ y)
   { norm_nonneg := fun _ ↦ c.finMatrixNorm_nonneg _
-    norm_smul := smul_eq_of_smul_le (fun _ ↦ c.finMatrixNorm_nonneg _) hle
-    norm_triangle := fun x y ↦ add_le_of_ruan c.finMatrixNorm_scalarMulMul_le
-      c.finMatrixNorm_fromBlocks c.finMatrixNorm_nonneg (of fun _ _ ↦ x) (of fun _ _ ↦ y)
+    norm_smul := (Seminorm.ofSMulLE (𝕜 := ℂ) (fun x : E ↦ ‖x‖) hzero hadd hle).smul'
+    norm_triangle := hadd
     norm_eq_zero_iff := fun x ↦ ⟨c.definite x, fun h ↦ h ▸ hzero⟩ }
 
 /-- The normed group underlying a family of Ruan matrix norms, with the norm of level one. -/

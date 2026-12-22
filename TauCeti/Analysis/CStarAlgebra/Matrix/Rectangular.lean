@@ -34,10 +34,10 @@ of a block-diagonal matrix.
   and `β`. The algebra need not have a unit: the products are formed over its unitization.
 * `CStarMatrix.norm_map_toSpanSingleton_le`: the entrywise image of a scalar matrix `x` under
   `z ↦ z • a` has norm at most `‖x‖ ‖a‖`.
-* `CStarMatrix.norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one`: `‖α‖ N ‖β‖ ≤ N` when
-  `‖α‖, ‖β‖ ≤ 1`.
-* `CStarMatrix.norm_ofMatrix_one_submatrix_id_le`: the scalar matrix of an injective map of index
-  types has norm at most `1`.
+* `CStarMatrix.norm_ofMatrix_sq_le_of_orthogonal_rows`: a scalar matrix with pairwise orthogonal
+  rows of squared norm at most `c` has squared norm at most `c`. In particular the scalar matrix of
+  an injective map of index types has norm at most `1`
+  (`CStarMatrix.norm_ofMatrix_one_submatrix_id_le`).
 * `CStarMatrix.norm_ofMatrix_submatrix_le`, `CStarMatrix.norm_ofMatrix_submatrix_equiv`: passing
   to a submatrix does not increase norms, and reindexing preserves them.
 * `CStarMatrix.norm_ofMatrix_kronecker_one_le`: `‖α ⊗ 1‖ ≤ ‖α‖` for a scalar matrix `α`.
@@ -63,7 +63,7 @@ variable {l m n p A : Type*} [Fintype l] [Fintype m] [Fintype n] [Fintype p]
 omit [Fintype l] [PartialOrder A] [StarOrderedRing A] in
 /-- Matrices act on row vectors, so the action of a product `M * N` is the action of `M`
 followed by that of `N`. -/
-theorem toCLM_mul (M : CStarMatrix m n A) (N : CStarMatrix n l A) (v : C⋆ᵐᵒᵈ(A, m → A)) :
+theorem toCLM_mul_apply (M : CStarMatrix m n A) (N : CStarMatrix n l A) (v : C⋆ᵐᵒᵈ(A, m → A)) :
     toCLM (M * N) v = toCLM N (toCLM M v) := by
   ext j
   simp only [toCLM_apply_eq_sum, equiv_symm_pi_apply, mul_apply, Finset.mul_sum, Finset.sum_mul,
@@ -75,7 +75,7 @@ theorem norm_mul_le_rectangular (M : CStarMatrix m n A) (N : CStarMatrix n l A) 
     ‖M * N‖ ≤ ‖M‖ * ‖N‖ := by
   rw [norm_def (M := M * N)]
   refine (toCLM (M * N)).opNorm_le_bound (by positivity) fun v ↦ ?_
-  rw [toCLM_mul]
+  rw [toCLM_mul_apply]
   calc ‖toCLM N (toCLM M v)‖ ≤ ‖N‖ * (‖M‖ * ‖v‖) :=
         ((toCLM N).le_opNorm _).trans (by gcongr; exacts [le_rfl, (toCLM M).le_opNorm v])
     _ = ‖M‖ * ‖N‖ * ‖v‖ := by ring
@@ -108,7 +108,7 @@ theorem norm_conjTranspose_mul_self (M : CStarMatrix m n A) :
   rw [mul_pow, Real.sq_sqrt (norm_nonneg _), norm_sq_eq A]
   have h : ⟪toCLM M.conjTranspose v, toCLM M.conjTranspose v⟫_A =
       ⟪v, toCLM (M.conjTranspose * M) v⟫_A := by
-    rw [toCLM_mul]
+    rw [toCLM_mul_apply]
     exact inner_toCLM_conjTranspose_left (M := M) (v := v) (w := toCLM M.conjTranspose v)
   rw [h]
   calc _ ≤ ‖v‖ * ‖toCLM (M.conjTranspose * M) v‖ := norm_inner_le _
@@ -226,25 +226,32 @@ theorem norm_map_toSpanSingleton_le (a : A) (x : CStarMatrix n n ℂ) :
         exacts [pi_norm_const_le (ι := n) a, CStarRing.norm_one_le]
     _ = _ := mul_one _
 
-/-- Multiplying a nonnegative number `N` on both sides by norms of scalar matrices of norm at most
-`1` does not increase it: `‖α‖ N ‖β‖ ≤ N`. -/
-theorem norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one {α : Matrix l m ℂ} {β : Matrix n p ℂ}
-    {N : ℝ} (hα : ‖ofMatrix α‖ ≤ 1) (hβ : ‖ofMatrix β‖ ≤ 1) (hN : 0 ≤ N) :
-    ‖ofMatrix α‖ * N * ‖ofMatrix β‖ ≤ N :=
-  (mul_le_of_le_one_right (by positivity) hβ).trans (mul_le_of_le_one_left hN hα)
+/-- A scalar matrix whose rows are pairwise orthogonal vectors of squared norm at most `c` has
+squared operator norm at most `c`: its product with its conjugate transpose is the diagonal matrix
+of the squared norms of the rows. -/
+theorem norm_ofMatrix_sq_le_of_orthogonal_rows {α : Matrix l m ℂ} {c : ℝ} (hc : 0 ≤ c)
+    (horth : ∀ i j, i ≠ j → ∑ k, α i k * star (α j k) = 0) (hrow : ∀ i, ∑ k, ‖α i k‖ ^ 2 ≤ c) :
+    ‖ofMatrix α‖ ^ 2 ≤ c := by
+  classical
+  have h : (ofMatrix α).conjTranspose.conjTranspose * (ofMatrix α).conjTranspose =
+      ofMatrix (diagonal fun i ↦ ((∑ k, ‖α i k‖ ^ 2 : ℝ) : ℂ)) := by
+    ext i j
+    rcases eq_or_ne i j with rfl | hij
+    · simp [mul_apply, RCLike.mul_conj]
+    · simpa [mul_apply, hij] using horth i j hij
+  rw [← norm_conjTranspose, sq, ← norm_conjTranspose_mul_self, h, norm_ofMatrix_diagonal]
+  refine (pi_norm_le_iff_of_nonneg hc).2 fun i ↦ ?_
+  rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  exact hrow i
 
 /-- The scalar matrix `[δ (e i) j]` of an injective map `e` of index types has norm at most `1`:
 its rows are distinct standard basis vectors. -/
 theorem norm_ofMatrix_one_submatrix_id_le [DecidableEq m] {e : l → m}
     (he : Function.Injective e) : ‖ofMatrix ((1 : Matrix m m ℂ).submatrix e id)‖ ≤ 1 := by
-  classical
-  have h : (ofMatrix ((1 : Matrix m m ℂ).submatrix e id)).conjTranspose.conjTranspose *
-      (ofMatrix ((1 : Matrix m m ℂ).submatrix e id)).conjTranspose =
-      (1 : CStarMatrix l l ℂ) := by
-    ext i j
-    simp [mul_apply, one_apply, Matrix.one_apply, he.eq_iff, eq_comm]
-  rw [← norm_conjTranspose, ← sq_le_one_iff₀ (norm_nonneg _), sq, ← norm_conjTranspose_mul_self, h]
-  exact CStarRing.norm_one_le
+  refine (sq_le_one_iff₀ (norm_nonneg _)).1 <|
+    norm_ofMatrix_sq_le_of_orthogonal_rows zero_le_one (fun i j hij ↦ ?_) fun i ↦ ?_
+  · simp [Matrix.one_apply, he.ne hij.symm]
+  · simp [Matrix.one_apply, apply_ite norm, ite_pow]
 
 /-- The scalar matrix `[δ i (e j)]` of an injective map `e` of index types has norm at most `1`:
 its columns are distinct standard basis vectors. -/
@@ -263,8 +270,8 @@ theorem norm_ofMatrix_submatrix_le (x : Matrix m n A) {e : l → m} {f : p → n
   classical
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
   exact (norm_ofMatrix_scalarMulMul_le _ _ _).trans <|
-    norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
-    (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf) (norm_nonneg _)
+    (mul_le_of_le_one_right (by positivity) (norm_ofMatrix_one_id_submatrix_le hf)).trans <|
+      mul_le_of_le_one_left (norm_nonneg _) (norm_ofMatrix_one_submatrix_id_le he)
 
 /-- Reindexing a rectangular matrix over a C⋆-algebra preserves its norm. -/
 @[simp]

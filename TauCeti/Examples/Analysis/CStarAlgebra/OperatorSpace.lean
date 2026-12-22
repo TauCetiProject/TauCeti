@@ -75,12 +75,8 @@ section Entrywise
 /-- The all-ones row of length two has operator norm at most `√2`. -/
 private theorem norm_ones_row_sq :
     ‖ofMatrix (of fun _ _ ↦ 1 : Matrix (Fin 1) (Fin 2) ℂ)‖ ^ 2 ≤ 2 := by
-  set r := ofMatrix (of fun _ _ ↦ 1 : Matrix (Fin 1) (Fin 2) ℂ)
-  have h : r.conjTranspose.conjTranspose * r.conjTranspose =
-      (2 : ℂ) • (1 : CStarMatrix (Fin 1) (Fin 1) ℂ) := by
-    ext i j
-    simp [r, CStarMatrix.mul_apply, Subsingleton.elim i j]
-  rw [← norm_conjTranspose, sq, ← norm_conjTranspose_mul_self, h, norm_smul]
+  refine norm_ofMatrix_sq_le_of_orthogonal_rows zero_le_two
+    (fun i j hij ↦ (hij (Subsingleton.elim i j)).elim) fun i ↦ ?_
   simp
 
 /-- The all-ones column of length two has operator norm at most `√2`. -/

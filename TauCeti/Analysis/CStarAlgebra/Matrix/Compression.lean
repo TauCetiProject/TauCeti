@@ -195,26 +195,6 @@ theorem compress_self_nonneg {ι : Type*} [Fintype ι] (e : ι → n → ℂ) {x
     dsimp only [Equiv.coe_fn_mk]
     rw [mul_comm (e _ _)]
 
-omit [PartialOrder A] [StarOrderedRing A] in
-/-- The scalar matrix whose rows are pairwise orthogonal vectors of norm at most `1` has norm at
-most `1`: its product with its conjugate transpose is diagonal with entries at most `1`. -/
-private theorem norm_ofMatrix_of_le_one {ι : Type*} [Fintype ι] {e : ι → m → ℂ}
-    (he : ∀ t t', t ≠ t' → ∑ k, e t k * star (e t' k) = 0) (he₁ : ∀ t, ∑ k, ‖e t k‖ ^ 2 ≤ 1) :
-    ‖ofMatrix (Matrix.of e)‖ ≤ 1 := by
-  classical
-  have h : (ofMatrix (Matrix.of e)).conjTranspose.conjTranspose *
-      (ofMatrix (Matrix.of e)).conjTranspose =
-      ofMatrix (diagonal fun t ↦ ((∑ k, ‖e t k‖ ^ 2 : ℝ) : ℂ)) := by
-    ext t t'
-    rcases eq_or_ne t t' with rfl | htt'
-    · simp [mul_apply, RCLike.mul_conj]
-    · simpa [mul_apply, htt'] using he t t' htt'
-  rw [← norm_conjTranspose, ← sq_le_one_iff₀ (norm_nonneg _), sq, ← norm_conjTranspose_mul_self, h,
-    norm_ofMatrix_diagonal]
-  refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun t ↦ ?_
-  rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-  exact he₁ t
-
 /-- Compressing a matrix over a C⋆-algebra by pairwise orthogonal scalar vectors of norm at most
 `1` does not increase norms: `‖compress e f x‖ ≤ ‖x‖`. This is the case `‖e‖, ‖f⋆‖ ≤ 1` of
 `CStarMatrix.norm_ofMatrix_scalarMulMul_le`. -/
@@ -224,11 +204,15 @@ theorem norm_compress_le {ι ι' : Type*} [Fintype ι] [Fintype ι'] {e : ι →
     (hf₁ : ∀ t, ∑ l, ‖f t l‖ ^ 2 ≤ 1) (x : CStarMatrix m n A) : ‖compress e f x‖ ≤ ‖x‖ := by
   have h := norm_ofMatrix_scalarMulMul_le (Matrix.of e) (ofMatrix.symm x) (Matrix.of f)ᴴ
   rw [Equiv.apply_symm_apply] at h
-  refine h.trans (norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
-    (norm_ofMatrix_of_le_one he he₁) ?_ (norm_nonneg x))
-  rw [← Equiv.symm_apply_apply ofMatrix (Matrix.of f), ← ofMatrix_symm_conjTranspose,
-    Equiv.apply_symm_apply, norm_conjTranspose]
-  exact norm_ofMatrix_of_le_one hf hf₁
+  have he' : ‖ofMatrix (Matrix.of e)‖ ≤ 1 := (sq_le_one_iff₀ (norm_nonneg _)).1 <|
+    norm_ofMatrix_sq_le_of_orthogonal_rows zero_le_one he he₁
+  have hf' : ‖ofMatrix (Matrix.of f)ᴴ‖ ≤ 1 := by
+    rw [← Equiv.symm_apply_apply ofMatrix (Matrix.of f), ← ofMatrix_symm_conjTranspose,
+      Equiv.apply_symm_apply, norm_conjTranspose]
+    exact (sq_le_one_iff₀ (norm_nonneg _)).1 <|
+      norm_ofMatrix_sq_le_of_orthogonal_rows zero_le_one hf hf₁
+  exact h.trans <| (mul_le_of_le_one_right (by positivity) hf').trans <|
+    mul_le_of_le_one_left (norm_nonneg x) he'
 
 end Compression
 
