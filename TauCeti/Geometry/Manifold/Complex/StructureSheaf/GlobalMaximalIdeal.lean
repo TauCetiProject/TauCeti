@@ -35,10 +35,10 @@ point-vanishing ideals is zero (`iInf_globalVanishingIdeal`), and hence the Jaco
 
 On the complex line `ℂ`, the full maximal ideal space of `𝒪(ℂ)` is strictly larger than the set of
 point-vanishing ideals: the entire functions vanishing at all but finitely many integers form a
-proper ideal `cofiniteIntGlobalIdeal` (`cofiniteIntGlobalIdeal_ne_top`) contained in no
-point-vanishing ideal (`not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal`), witnessed by
+proper ideal `cofiniteIntVanishingIdeal` (`cofiniteIntVanishingIdeal_ne_top`) contained in no
+point-vanishing ideal (`not_cofiniteIntVanishingIdeal_le_globalVanishingIdeal`), witnessed by
 `z ↦ sin(π z)` off `ℤ` and by its difference quotient `dslope (z ↦ sin(π z)) n` at `n : ℤ`. Every
-maximal ideal containing `cofiniteIntGlobalIdeal` therefore differs from every point-vanishing
+maximal ideal containing `cofiniteIntVanishingIdeal` therefore differs from every point-vanishing
 maximal ideal (`exists_isMaximal_ne_globalVanishingIdeal_complex`).
 
 ## References
@@ -224,31 +224,31 @@ end Separation
 section ComplexPlane
 
 /-- The ideal of entire functions in `𝒪(ℂ)` vanishing at all but finitely many integers. -/
-def cofiniteIntGlobalIdeal :
+def cofiniteIntVanishingIdeal :
     Ideal ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤)) :=
   RingHom.ker <| (Filter.Germ.coeRingHom Filter.cofinite).comp
     (RingHom.pi fun n : ℤ ↦ (evalTopAlgHom 𝓘(ℂ) ℂ (n : ℂ) : _ →+* ℂ))
 
-/-- Membership in `cofiniteIntGlobalIdeal` means vanishing outside a finite set of integers. -/
+/-- Membership in `cofiniteIntVanishingIdeal` means vanishing outside a finite set of integers. -/
 @[simp]
-theorem mem_cofiniteIntGlobalIdeal_iff
+theorem mem_cofiniteIntVanishingIdeal_iff
     (s : (holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤)) :
-    s ∈ cofiniteIntGlobalIdeal ↔ {n : ℤ | s ⟨(n : ℂ), trivial⟩ ≠ 0}.Finite := by
-  rw [cofiniteIntGlobalIdeal, RingHom.mem_ker, RingHom.comp_apply, Filter.Germ.coe_coeRingHom,
+    s ∈ cofiniteIntVanishingIdeal ↔ {n : ℤ | s ⟨(n : ℂ), trivial⟩ ≠ 0}.Finite := by
+  rw [cofiniteIntVanishingIdeal, RingHom.mem_ker, RingHom.comp_apply, Filter.Germ.coe_coeRingHom,
     ← Filter.Germ.coe_zero, Filter.Germ.coe_eq]
   simp only [Filter.EventuallyEq, Filter.eventually_cofinite, RingHom.pi_apply,
     AlgHom.coe_toRingHom, evalTopAlgHom_apply, Pi.zero_apply]
 
 /-- The ideal of entire functions vanishing at cofinitely many integers is proper, since `ℤ` is
 infinite. -/
-theorem cofiniteIntGlobalIdeal_ne_top :
-    cofiniteIntGlobalIdeal ≠ ⊤ :=
+theorem cofiniteIntVanishingIdeal_ne_top :
+    cofiniteIntVanishingIdeal ≠ ⊤ :=
   RingHom.ker_ne_top _
 
-/-- For every `a : ℂ`, some member of `cofiniteIntGlobalIdeal` is nonzero at `a`, so the ideal is
+/-- For every `a : ℂ`, some member of `cofiniteIntVanishingIdeal` is nonzero at `a`, so the ideal is
 not contained in the point-vanishing ideal at `a`. -/
-theorem not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal (a : ℂ) :
-    ¬ cofiniteIntGlobalIdeal ≤ globalVanishingIdeal 𝓘(ℂ) ℂ a := by
+theorem not_cofiniteIntVanishingIdeal_le_globalVanishingIdeal (a : ℂ) :
+    ¬ cofiniteIntVanishingIdeal ≤ globalVanishingIdeal 𝓘(ℂ) ℂ a := by
   let g : ℂ → ℂ := fun z ↦ Complex.sin (z * Real.pi)
   have hg (z : ℂ) : AnalyticAt ℂ g z :=
     Complex.analyticAt_sin.comp (analyticAt_id.mul analyticAt_const)
@@ -257,8 +257,8 @@ theorem not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal (a : ℂ) :
   · obtain ⟨n, rfl⟩ := ha
     let s := ofAnalyticOnNhd (U := ⊤) (dslope g (n : ℂ)) fun z _ ↦ (hg z).dslope (n : ℂ)
     have hsz (z : ℂ) : s ⟨z, trivial⟩ = dslope g n z := ofAnalyticOnNhd_apply _ _ _
-    have hs : s ∈ cofiniteIntGlobalIdeal := by
-      rw [mem_cofiniteIntGlobalIdeal_iff]
+    have hs : s ∈ cofiniteIntVanishingIdeal := by
+      rw [mem_cofiniteIntVanishingIdeal_iff]
       refine (finite_singleton n).subset fun m hm ↦ mem_singleton_iff.mpr ?_
       by_contra hmn
       refine hm ?_
@@ -272,8 +272,8 @@ theorem not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal (a : ℂ) :
       (zpow_ne_zero n (neg_ne_zero.mpr one_ne_zero)) (hd.deriv.symm.trans hsa)
   · let s := ofAnalyticOnNhd (U := ⊤) g fun z _ ↦ hg z
     have hsz (z : ℂ) : s ⟨z, trivial⟩ = g z := ofAnalyticOnNhd_apply _ _ _
-    have hs : s ∈ cofiniteIntGlobalIdeal := by
-      rw [mem_cofiniteIntGlobalIdeal_iff]
+    have hs : s ∈ cofiniteIntVanishingIdeal := by
+      rw [mem_cofiniteIntVanishingIdeal_iff]
       refine finite_empty.subset fun m hm ↦ False.elim (hm ?_)
       rw [hsz]
       exact Complex.sin_int_mul_pi m
@@ -287,9 +287,9 @@ admits a maximal ideal different from `globalVanishingIdeal 𝓘(ℂ) ℂ a` for
 theorem exists_isMaximal_ne_globalVanishingIdeal_complex :
     ∃ M : Ideal ((holomorphicStructureSheaf 𝓘(ℂ) ℂ).obj.obj (op ⊤)),
       M.IsMaximal ∧ ∀ a : ℂ, M ≠ globalVanishingIdeal 𝓘(ℂ) ℂ a := by
-  obtain ⟨M, hM, hle⟩ := cofiniteIntGlobalIdeal.exists_le_maximal cofiniteIntGlobalIdeal_ne_top
+  obtain ⟨M, hM, hle⟩ := cofiniteIntVanishingIdeal.exists_le_maximal cofiniteIntVanishingIdeal_ne_top
   exact ⟨M, hM, fun a hMa ↦
-    not_cofiniteIntGlobalIdeal_le_globalVanishingIdeal a (hMa ▸ hle)⟩
+    not_cofiniteIntVanishingIdeal_le_globalVanishingIdeal a (hMa ▸ hle)⟩
 
 end ComplexPlane
 
