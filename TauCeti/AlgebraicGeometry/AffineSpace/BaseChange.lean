@@ -124,7 +124,7 @@ def fiberIso (X : Scheme.{u}) (x : X) :
 
 /-- Through `fiberIso`, the projection of the fibre to `Spec κ(x)` is induced by the inclusion of
 the constants `κ(x) → κ(x)[n]`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem fiberIso_hom_comp_SpecMap_C (X : Scheme.{u}) (x : X) :
     (fiberIso n X x).hom ≫ Spec.map (CommRingCat.ofHom C) =
       (𝔸(n; X) ↘ X).fiberToSpecResidueField x := by
@@ -138,7 +138,7 @@ theorem fiberIso_hom_comp_SpecMap_C (X : Scheme.{u}) (x : X) :
 
 /-- Through `fiberIso`, the inclusion of the fibre into `𝔸(n; X)` is the map of affine spaces
 induced by `Spec κ(x) ⟶ X`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem fiberIso_inv_comp_fiberι (X : Scheme.{u}) (x : X) :
     (fiberIso n X x).inv ≫ (𝔸(n; X) ↘ X).fiberι x =
       (SpecIso n (X.residueField x)).inv ≫ map n (X.fromSpecResidueField x) := by

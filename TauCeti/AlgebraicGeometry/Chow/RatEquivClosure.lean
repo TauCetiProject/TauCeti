@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.Basic
+public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
-import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
 
 /-!
@@ -31,8 +30,10 @@ finite type over a field, and `dim {y}⁻` for the inclusion of the fibre over `
 ## Main definitions and results
 
 * `Chow.RatEquivFamily.closure`: the closure in `X` of a family on `U`.
-* `Chow.RatEquivFamily.cycle_closure_apply`: on `U`, the cycle of the closure is the cycle of the
-  family.
+* `Chow.RatEquivFamily.range_i_closure`: the members of the closure are supported on the closures
+  of the members of the family.
+* `Chow.RatEquivFamily.component_closure_apply` and `Chow.RatEquivFamily.cycle_closure_apply`: on
+  `U`, the summands and the cycle of the closure are those of the family.
 * `Chow.RatEquivFamily.support_cycle_closure_subset`: the cycle of the closure is supported on the
   closure of the image of `U`.
 -/
@@ -55,8 +56,9 @@ private lemma range_imageι_comp (b : G.ι) :
 
 /-- The closure in `X` of a family on `U`, for a quasi-compact preimmersion `j : U ⟶ X` which
 increases the dimensions of points by `d`: the scheme-theoretic images of the members, with the same
-rational functions. -/
-noncomputable def closure [QuasiCompact j] {d : ℕ} (hd : ∀ u, height (j u) = height u + d)
+rational functions. It is exposed because the members of the closure are indexed by `G.ι`: the
+lemmas `range_i_closure` and `component_closure_apply` below are stated over `G.ι`. -/
+@[expose] noncomputable def closure [QuasiCompact j] {d : ℕ} (hd : ∀ u, height (j u) = height u + d)
     (hn : n + d = n') : RatEquivFamily X n' where
   ι := G.ι
   W b := (G.i b ≫ j).image
@@ -69,7 +71,6 @@ noncomputable def closure [QuasiCompact j] {d : ℕ} (hd : ∀ u, height (j u) =
       Scheme.Hom.toImage_imageι, Scheme.Hom.comp_apply, hd, Scheme.Hom.height_apply_eq_height, he]
     norm_cast
   r b :=
-    haveI := (G.i b ≫ j).isIso_stalkMap_toImage
     Units.map (inv (G.i b ≫ j).toImage.functionFieldMap).hom.toMonoidHom (G.r b)
   locallyFinite := by
     simp_rw [range_imageι_comp]
@@ -79,16 +80,22 @@ noncomputable def closure [QuasiCompact j] {d : ℕ} (hd : ∀ u, height (j u) =
     simpa only [Set.image_inter_nonempty_iff] using
       G.locallyFinite.finite_nonempty_inter_compact hK
 
+/-- The members of the closure in `X` of a family on `U` are supported on the closures in `X` of the
+members of the family. -/
+lemma range_i_closure [QuasiCompact j] {d : ℕ} (hd : ∀ u, height (j u) = height u + d)
+    (hn : n + d = n') (b : G.ι) :
+    Set.range ((G.closure j hd hn).i b) = _root_.closure (j '' Set.range (G.i b)) :=
+  range_imageι_comp j G b
+
 variable [QuasiCompact j] [IsLocallyNoetherian X] {d : ℕ} (hd : ∀ u, height (j u) = height u + d)
   (hn : n + d = n')
 
 variable {G} in
 /-- On `U`, the summands of the closure of a family are the summands of the family. -/
-private lemma component_closure_apply [IsLocallyNoetherian U] (b : G.ι) (u : U) :
+lemma component_closure_apply [IsLocallyNoetherian U] (b : G.ι) (u : U) :
     (G.closure j hd hn).component b (j u) = G.component b u := by
   by_cases hu : u ∈ Set.range (G.i b)
   · obtain ⟨v, rfl⟩ := hu
-    have := (G.i b ≫ j).isIso_stalkMap_toImage
     have : IsLocallyNoetherian (G.i b ≫ j).image :=
       LocallyOfFiniteType.isLocallyNoetherian (G.i b ≫ j).imageι
     have hv : j (G.i b v) = (G.i b ≫ j).imageι ((G.i b ≫ j).toImage v) := by
@@ -101,10 +108,7 @@ private lemma component_closure_apply [IsLocallyNoetherian U] (b : G.ι) (u : U)
     simp [closure]
   · rw [component_apply_eq_zero_of_notMem_range _ _ hu]
     refine (G.closure j hd hn).component_apply_eq_zero_of_notMem_range b ?_
-    -- the members of `G.closure` are indexed by `G.ι`, but `rw` does not see through the index
-    -- type of the structure, so we restate the goal with the closed immersion it unfolds to
-    change j u ∉ Set.range (G.i b ≫ j).imageι
-    rw [range_imageι_comp, ← Set.mem_preimage,
+    rw [range_i_closure, ← Set.mem_preimage,
       ← j.isEmbedding.isInducing.closure_eq_preimage_closure_image,
       (G.i b).isClosedEmbedding.isClosed_range.closure_eq]
     exact hu
@@ -125,8 +129,8 @@ lemma support_cycle_closure_subset :
   obtain ⟨b, hb⟩ : ∃ b : G.ι, (G.closure j hd hn).component b x ≠ 0 := by
     by_contra! h
     exact hx ((cycle_apply _ x).trans (finsum_eq_zero_of_forall_eq_zero h))
-  have h : x ∈ Set.range (G.i b ≫ j).imageι := (G.closure j hd hn).support_component_subset b hb
-  rw [range_imageι_comp] at h
+  have h := (G.closure j hd hn).support_component_subset b hb
+  rw [range_i_closure] at h
   exact closure_mono (Set.image_subset_range j _) h
 
 end TauCeti.AlgebraicGeometry.Chow.RatEquivFamily
