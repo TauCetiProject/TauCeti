@@ -157,6 +157,11 @@ theorem nullGenerator_def (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u :
       ‖(toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))‖⁻¹) •
         (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))) := (rfl)
 
+/-- The null generator is normalised by `L t = 1`: its time component is `1`. -/
+@[simp]
+theorem nullGenerator_fst (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) :
+    (nullGenerator κ W u p).1 = 1 := (rfl)
+
 /-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the null generator is
 `(1, v - c ‖g‖⁻¹ g)`. -/
 theorem nullGenerator_eq {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E}
