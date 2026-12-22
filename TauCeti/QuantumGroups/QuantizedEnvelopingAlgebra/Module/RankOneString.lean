@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Data.Finsupp.Pointwise
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 
 /-!
 # The rank-one string decomposition
@@ -187,47 +188,32 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul_of_pairing_eq
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m =
       quantumBinomial (q ^ D.symmetrizer i) k a •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b • m := by
-  induction a with
-  | zero => simp
-  | succ a ih =>
-    have h0 : quantumInteger (q ^ D.symmetrizer i) ((b + a : ℕ) + 1) ≠ 0 :=
-      quantumInteger_ne_zero_of_quantumFactorial_ne_zero hfac (by omega) (by omega)
-    have h1 : quantumInteger (q ^ D.symmetrizer i) ((a : ℤ) + 1) ≠ 0 :=
-      quantumInteger_ne_zero_of_quantumFactorial_ne_zero hfac (by omega) (by omega)
-    have hfac' := quantumFactorial_ne_zero_of_le (show b + a ≤ b + (a + 1) by omega) hfac
-    have hpair : D.pairing lam (D.coroot i) - (b + a : ℕ) = k - a := by
-      rw [hp]
-      push_cast
-      ring
-    have hscalar : (quantumFactorial (q ^ D.symmetrizer i) (b + a + 1))⁻¹ *
-        (quantumInteger (q ^ D.symmetrizer i) ((b + a : ℕ) + 1) *
-          quantumInteger (q ^ D.symmetrizer i) ((k : ℤ) - a)) =
-        quantumInteger (q ^ D.symmetrizer i) ((k : ℤ) - a) *
-          (quantumFactorial (q ^ D.symmetrizer i) (b + a))⁻¹ := by
-      rw [quantumFactorial_succ]
-      field_simp
-    have hstep : e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a + 1) • m =
-        quantumInteger (q ^ D.symmetrizer i) ((k : ℤ) - a) •
-          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m := by
-      simp only [quantumDividedPower_def, smul_assoc,
-        smul_comm (M := QuantizedEnvelopingAlgebra D q) (N := K),
-        e_smul_f_pow_succ_smul_of_e_smul_eq_zero i hm he, hpair, smul_smul (M := K), hscalar]
-    refine smul_right_injective M h1 ?_
-    calc quantumInteger (q ^ D.symmetrizer i) ((a : ℤ) + 1) •
-          quantumDividedPower (q ^ D.symmetrizer i) (e D q i) (a + 1) •
-            quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + (a + 1)) • m
-        = quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a • e D q i •
-            quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a + 1) • m := by
-          rw [← smul_assoc, ← quantumDividedPower_mul_self _
-            (quantumFactorial_ne_zero_of_le (by omega) hfac), mul_smul, add_assoc]
-      _ = quantumInteger (q ^ D.symmetrizer i) ((k : ℤ) - a) •
-            quantumBinomial (q ^ D.symmetrizer i) k a •
-              quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b • m := by
-          rw [hstep, smul_comm, ih hfac']
-      _ = quantumInteger (q ^ D.symmetrizer i) ((a : ℤ) + 1) •
-            quantumBinomial (q ^ D.symmetrizer i) k (a + 1) •
-              quantumDividedPower (q ^ D.symmetrizer i) (f D q i) b • m := by
-          rw [smul_smul, smul_smul, mul_comm, ← quantumBinomial_succ_right_eq, mul_comm]
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  have hq : q ^ D.symmetrizer i ≠ 0 := by
+    intro h
+    simpa [h] using sub_inv_ne_zero_of_quantumFactorial_ne_zero (by omega) hfac
+  have hK : QuantizedEnvelopingAlgebra.k D q (D.simpleTorus i) • m =
+      ((Units.mk0 _ hq ^ D.pairing lam (D.coroot i) : Kˣ) : K) • m := by
+    rw [← simpleK_def, simpleK_smul_of_mem_weightSpace hm, Units.val_zpow_eq_zpow_val,
+      Units.val_mk0]
+  rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f i a (b + a)
+      (by rwa [max_eq_right (by omega)]), min_eq_left (by omega), Finset.sum_smul,
+    Finset.sum_eq_single_of_mem a (by simp)]
+  · -- The term with `t = a`: the toral binomial acts on `m` by `[k choose a]`.
+    have h := laurentEval_zpow_toralBinomialPolynomial (Units.mk0 _ hq)
+      (D.pairing lam (D.coroot i)) (2 * (a : ℤ) - a - (b + a : ℕ)) (m := a)
+      (by rw [Units.val_mk0]; exact quantumFactorial_ne_zero_of_le (by omega) hfac)
+    rw [show D.pairing lam (D.coroot i) + (2 * (a : ℤ) - a - (b + a : ℕ)) = (k : ℤ) by
+        rw [hp]; push_cast; ring, signedLaurentQuantumBinomial_natCast,
+      laurentEval_laurentQuantumBinomial, Units.val_mk0] at h
+    rw [Nat.add_sub_cancel, Nat.sub_self, quantumDividedPower_zero, mul_one, mul_smul,
+      toralBinomial_smul_of_k_smul D q hK, h, smul_comm]
+  · -- The other terms contain a positive power of `Eᵢ`, which kills `m`.
+    intro t ht hta
+    obtain ⟨n, hn⟩ : ∃ n, a - t = n + 1 := ⟨a - t - 1, by have := Finset.mem_range.mp ht; omega⟩
+    rw [hn, mul_smul, quantumDividedPower_def _ (e D q i), smul_assoc, pow_succ, mul_smul,
+      mul_smul, he, smul_zero, smul_zero, smul_zero, smul_zero]
 
 /-! ### Existence of a decomposition into powers of `Fᵢ` -/
 

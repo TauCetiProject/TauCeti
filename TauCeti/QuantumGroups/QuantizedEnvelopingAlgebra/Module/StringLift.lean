@@ -109,7 +109,7 @@ theorem stringLift_quantumDividedPower_f_smul {lam : X} {u : M} {n : ℕ}
       G lam n u := by
   classical
   have hlam : lam - n • D.root i + n • D.root i = lam := sub_add_cancel _ _
-  have hv := quantumDividedPower_f_smul_mem_weightSpace hu i n
+  have hv := quantumDividedPower_f_smul_mem_weightSpace hu i n (q ^ D.symmetrizer i)
   have hdec : IsStringDecomposition D q i (f D q i) (lam - n • D.root i)
       (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • u) (Finsupp.single n u) :=
     isStringDecomposition_single (by rwa [hlam]) he fun _ => by rwa [hlam]
@@ -164,7 +164,7 @@ theorem stringReversal_mem_weightSpace {lam : X} {u : M}
   rw [stringReversal_quantumDividedPower_f_smul hM hgen r (hus.mem_weightSpace n)
     (hus.e_smul_eq_zero n) hm.symm]
   convert Submodule.smul_mem _ _
-    (quantumDividedPower_f_smul_mem_weightSpace (hus.mem_weightSpace n) i m) using 2
+    (quantumDividedPower_f_smul_mem_weightSpace (hus.mem_weightSpace n) i m _) using 2
   rw [D.pairing_add_nsmul_root_coroot_self] at hm
   rw [D.reflection_apply, show D.pairing lam (D.coroot i) = (m : ℤ) - n by omega]
   module

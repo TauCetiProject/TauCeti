@@ -273,19 +273,17 @@ theorem f_pow_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q
     rw [pow_succ', mul_smul, succ_nsmul, ← sub_sub]
     exact f_smul_mem_weightSpace ih i
 
-/-- `Eᵢ^(n)` raises weights by `nαᵢ`. -/
+/-- `Eᵢ^(n)` raises weights by `nαᵢ`, for divided powers in any parameter `d`. -/
 theorem quantumDividedPower_e_smul_mem_weightSpace {lam : X} {m : M}
-    (hm : m ∈ weightSpace D q M lam) (i : ι) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (e D q i) n • m ∈
-      weightSpace D q M (lam + n • D.root i) := by
+    (hm : m ∈ weightSpace D q M lam) (i : ι) (n : ℕ) (d : K) :
+    quantumDividedPower d (e D q i) n • m ∈ weightSpace D q M (lam + n • D.root i) := by
   rw [quantumDividedPower_def, smul_assoc]
   exact Submodule.smul_mem _ _ (e_pow_smul_mem_weightSpace hm i n)
 
-/-- `Fᵢ^(n)` lowers weights by `nαᵢ`. -/
+/-- `Fᵢ^(n)` lowers weights by `nαᵢ`, for divided powers in any parameter `d`. -/
 theorem quantumDividedPower_f_smul_mem_weightSpace {lam : X} {m : M}
-    (hm : m ∈ weightSpace D q M lam) (i : ι) (n : ℕ) :
-    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • m ∈
-      weightSpace D q M (lam - n • D.root i) := by
+    (hm : m ∈ weightSpace D q M lam) (i : ι) (n : ℕ) (d : K) :
+    quantumDividedPower d (f D q i) n • m ∈ weightSpace D q M (lam - n • D.root i) := by
   rw [quantumDividedPower_def, smul_assoc]
   exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
 
