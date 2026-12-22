@@ -79,6 +79,17 @@ theorem SuperGeometricDecay.of_summable_norm_mul_zpow
     rw [Int.natAbs_neg, Int.natAbs_natCast]
     nlinarith [mul_nonneg hS₁ (pow_pos hr k).le]
 
+/-- Multiplying a rapidly decaying sequence by a constant preserves the decay. -/
+theorem exists_norm_const_mul_le_mul_pow {E : Type*} [NormedRing E] {a : ℕ → E}
+    (ha : ∀ r : ℝ, 0 < r → ∃ C, ∀ ℓ, ‖a ℓ‖ ≤ C * r ^ ℓ)
+    (κ : E) (r : ℝ) (hr : 0 < r) : ∃ C, ∀ ℓ, ‖κ * a ℓ‖ ≤ C * r ^ ℓ := by
+  obtain ⟨C, hC⟩ := ha r hr
+  refine ⟨‖κ‖ * C, fun ℓ => ?_⟩
+  refine (norm_mul_le _ _).trans ?_
+  rw [mul_assoc]
+  gcongr
+  exact hC ℓ
+
 /-- A bounded sequence `c` decays super-geometrically if, for every `r > 0`, the bound
 `‖c_n‖ ≤ r (‖c_{n-1}‖ + ‖c_{n+1}‖)` holds for all but finitely many `n`. This applies to the bounded
 solutions of three-term recurrences whose middle coefficient dominates. -/

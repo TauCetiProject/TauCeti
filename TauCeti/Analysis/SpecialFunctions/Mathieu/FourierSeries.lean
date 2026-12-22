@@ -106,23 +106,28 @@ private lemma two_mul_natAbs_le_norm_add (ν : ℂ) (n : ℤ) :
   have h := norm_sub_le (ν + 2 * n) ν
   rwa [add_sub_cancel_left, norm_two_mul_intCast] at h
 
+/-- Beyond the indicated threshold the frequency is large, and its square gives a lower
+bound for the diagonal coefficient in the Mathieu and Ince recurrences. -/
+lemma norm_add_two_mul_intCast_bounds {K : ℝ} {n : ℤ}
+    (hn : ⌈‖ν‖ + ‖a‖ + K⌉₊ + 1 ≤ n.natAbs) :
+    ‖a‖ + K + 1 ≤ ‖ν + 2 * n‖ ∧ ‖ν + 2 * n‖ ^ 2 - ‖a‖ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
+  have h1 : ‖ν‖ + ‖a‖ + K + 1 ≤ n.natAbs := by
+    have hc := Nat.le_ceil (‖ν‖ + ‖a‖ + K)
+    have hn' : ((⌈‖ν‖ + ‖a‖ + K⌉₊ + 1 : ℕ) : ℝ) ≤ n.natAbs := by exact_mod_cast hn
+    push_cast at hn'
+    linarith
+  constructor
+  · linarith only [h1, two_mul_natAbs_le_norm_add ν n, Nat.cast_nonneg (α := ℝ) n.natAbs]
+  · rw [norm_sub_rev, ← norm_pow]
+    exact norm_sub_norm_le _ _
+
 /-- For `|n|` large, the coefficient `a - (ν + 2n)²` of the recurrence dominates `2‖q‖ / r`. -/
 private lemma two_mul_norm_le_mul_norm_sub_sq {r : ℝ} (hr : 0 < r) {n : ℤ}
     (hn : ⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1 ≤ n.natAbs) :
     2 * ‖q‖ ≤ r * ‖a - (ν + 2 * n) ^ 2‖ ∧ 0 < ‖a - (ν + 2 * n) ^ 2‖ := by
-  have h1 : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / r + 1 ≤ n.natAbs := by
-    have hc := Nat.le_ceil (‖ν‖ + ‖a‖ + 2 * ‖q‖ / r)
-    have hn' : ((⌈‖ν‖ + ‖a‖ + 2 * ‖q‖ / r⌉₊ + 1 : ℕ) : ℝ) ≤ n.natAbs := by exact_mod_cast hn
-    push_cast at hn'
-    linarith
   have hq : 0 ≤ 2 * ‖q‖ / r := by positivity
-  have h2 := two_mul_natAbs_le_norm_add ν n
-  have h3 : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / r + 1 ≤ ‖ν + 2 * n‖ := by
-    linarith [norm_nonneg ν, norm_nonneg a]
+  obtain ⟨h3, h5⟩ := norm_add_two_mul_intCast_bounds (ν := ν) (a := a) (K := 2 * ‖q‖ / r) hn
   have h4 : ‖ν + 2 * n‖ ≤ ‖ν + 2 * n‖ ^ 2 := by nlinarith [norm_nonneg a]
-  have h5 : ‖ν + 2 * n‖ ^ 2 - ‖a‖ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
-    rw [norm_sub_rev, ← norm_pow]
-    exact norm_sub_norm_le _ _
   have h6 : 2 * ‖q‖ / r + 1 ≤ ‖a - (ν + 2 * n) ^ 2‖ := by linarith [norm_nonneg ν]
   have h7 : r * (2 * ‖q‖ / r) = 2 * ‖q‖ := by field_simp
   refine ⟨?_, by linarith [h6]⟩

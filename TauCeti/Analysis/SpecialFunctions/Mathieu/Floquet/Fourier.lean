@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Topology.Algebra.InfiniteSum.UniformOn
 public import TauCeti.Analysis.Complex.QuasiPeriodic.Fourier
 public import TauCeti.Analysis.SpecialFunctions.Mathieu.Floquet.Basic
+import TauCeti.Analysis.SpecialFunctions.Mathieu.FourierSeries
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 
@@ -284,27 +285,14 @@ private theorem hasSum_mathieu_tsum_mul_cexp
     (summable_mul_factor hc) z
   rw [← hd] at hdd
   have hS := (summable_mul_cexp (ν := ν) hc z).of_norm.hasSum
-  have hP : HasSum (fun n : ℤ => c (n - 1) * e n)
-      (cexp (2 * I * z) * ∑' n : ℤ, c n * e n) := by
-    refine (Equiv.addRight (1 : ℤ)).hasSum_iff.mp ((hS.mul_left (cexp (2 * I * z))).congr_fun
-      fun n => ?_)
-    simp only [Function.comp_apply, Equiv.coe_addRight, add_sub_cancel_right, he]
-    push_cast
-    rw [show I * (ν + 2 * (n + 1)) * z = 2 * I * z + I * (ν + 2 * n) * z by ring,
-      Complex.exp_add]
-    ring
-  have hM : HasSum (fun n : ℤ => c (n + 1) * e n)
-      (cexp (-(2 * I * z)) * ∑' n : ℤ, c n * e n) := by
-    refine (Equiv.subRight (1 : ℤ)).hasSum_iff.mp ((hS.mul_left (cexp (-(2 * I * z)))).congr_fun
-      fun n => ?_)
-    simp only [Function.comp_apply, Equiv.subRight_apply, sub_add_cancel, he]
-    push_cast
-    rw [show I * (ν + 2 * (n - 1)) * z = -(2 * I * z) + I * (ν + 2 * n) * z by ring,
-      Complex.exp_add]
-    ring
+  have freq (n : ℤ) : I * (ν + 2 * n) = I * ν + n * (2 * I) := by ring
+  have hS' : HasSum (fun n : ℤ => c n * cexp ((I * ν + n * (2 * I)) * z))
+      (∑' n : ℤ, c n * e n) := by simpa only [he, ← freq] using hS
+  have hP := hasSum_sub_one_mul_cexp hS'
+  have hM := hasSum_add_one_mul_cexp hS'
+  simp only [← freq] at hP hM
   convert hdd.add ((hS.mul_left a).sub ((hP.add hM).mul_left q)) using 1
   · funext n
-    simp only [he]
     linear_combination (-(c n * (ν + 2 * n) ^ 2 * e n)) * I_mul_I
   · have h2 : 2 * Complex.cos (2 * z) = cexp (2 * I * z) + cexp (-(2 * I * z)) := by
       rw [two_cos]
@@ -377,96 +365,20 @@ theorem mathieuFloquetCoeff_recurrence (hw : IsMathieuSolution a q w)
     hw.deriv_deriv_add] at h
   exact h
 
-/-- One step of the decay estimate: for large `|n|` the recurrence DLMF 28.2.19 bounds `|c_{2n}|`
-by `θ / 2` times the sum of its two neighbours. -/
-private theorem norm_le_of_recurrence {c : ℤ → ℂ}
-    (hrec : ∀ n : ℤ, (a - (ν + 2 * n) ^ 2) * c n - q * (c (n - 1) + c (n + 1)) = 0)
-    {θ : ℝ} (hθ0 : 0 < θ) {K : ℕ} (hK : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / θ + 1 ≤ K) {n : ℤ}
-    (hn : K ≤ n.natAbs) : ‖c n‖ ≤ θ / 2 * (‖c (n - 1)‖ + ‖c (n + 1)‖) := by
-  have hn' : (K : ℝ) ≤ |(n : ℝ)| := by
-    rw [← Int.cast_abs, Int.abs_eq_natAbs]
-    exact_mod_cast hn
-  have h2n : 2 * |(n : ℝ)| - ‖ν‖ ≤ ‖ν + 2 * n‖ := by
-    have h := norm_sub_le (ν + 2 * (n : ℂ)) ν
-    rw [add_sub_cancel_left] at h
-    have h2 : ‖(2 : ℂ) * n‖ = 2 * |(n : ℝ)| := by simp
-    linarith
-  have hqθ : 0 ≤ 2 * ‖q‖ / θ := by positivity
-  have h1 : 1 ≤ ‖ν + 2 * n‖ := by linarith [norm_nonneg a, abs_nonneg (n : ℝ)]
-  have hX2 : ‖ν + 2 * n‖ ≤ ‖ν + 2 * n‖ ^ 2 := le_self_pow₀ h1 two_ne_zero
-  have h3 : ‖(ν + 2 * n) ^ 2‖ - ‖a‖ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by
-    rw [norm_sub_rev]
-    exact norm_sub_norm_le _ _
-  rw [norm_pow] at h3
-  have hA : 2 * ‖q‖ / θ ≤ ‖a - (ν + 2 * n) ^ 2‖ := by linarith
-  have hApos : 0 < ‖a - (ν + 2 * n) ^ 2‖ := by linarith
-  have hq : ‖q‖ ≤ θ / 2 * ‖a - (ν + 2 * n) ^ 2‖ := by
-    rw [div_le_iff₀ hθ0] at hA
-    linarith
-  have h := congrArg norm (sub_eq_zero.mp (hrec n))
-  rw [norm_mul, norm_mul] at h
-  refine le_of_mul_le_mul_left ?_ hApos
-  calc ‖a - (ν + 2 * n) ^ 2‖ * ‖c n‖ = ‖q‖ * ‖c (n - 1) + c (n + 1)‖ := h
-    _ ≤ (θ / 2 * ‖a - (ν + 2 * n) ^ 2‖) * (‖c (n - 1)‖ + ‖c (n + 1)‖) :=
-      mul_le_mul hq (norm_add_le _ _) (norm_nonneg _) (by positivity)
-    _ = _ := by ring
-
-/-- A solution of the recurrence DLMF 28.2.19 bounded by `B` satisfies
-`|c_{2n}| θ^K ≤ B θ^{|n|}` for every `0 < θ ≤ 1`, with `K` depending on `θ`. -/
-private theorem norm_mul_pow_le_of_recurrence {c : ℤ → ℂ}
-    (hrec : ∀ n : ℤ, (a - (ν + 2 * n) ^ 2) * c n - q * (c (n - 1) + c (n + 1)) = 0)
-    {θ B : ℝ} (hθ0 : 0 < θ) (hθ1 : θ ≤ 1) (hB : ∀ n, ‖c n‖ ≤ B) {K : ℕ}
-    (hK : ‖ν‖ + ‖a‖ + 2 * ‖q‖ / θ + 1 ≤ K) (n : ℤ) :
-    ‖c n‖ * θ ^ K ≤ B * θ ^ n.natAbs := by
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
-  have hind : ∀ j : ℕ, ∀ n : ℤ, K + j ≤ n.natAbs → ‖c n‖ ≤ B * θ ^ j := by
-    intro j
-    induction j with
-    | zero => intro n _; simpa using hB n
-    | succ j ih =>
-      intro n hn
-      have h1 := ih (n - 1) (by omega)
-      have h2 := ih (n + 1) (by omega)
-      calc ‖c n‖ ≤ θ / 2 * (‖c (n - 1)‖ + ‖c (n + 1)‖) :=
-            norm_le_of_recurrence hrec hθ0 hK (by omega)
-        _ ≤ θ / 2 * (B * θ ^ j + B * θ ^ j) := by gcongr
-        _ = B * θ ^ (j + 1) := by ring
-  rcases le_or_gt K n.natAbs with h | h
-  · calc ‖c n‖ * θ ^ K ≤ B * θ ^ (n.natAbs - K) * θ ^ K := by
-          gcongr
-          exact hind _ n (by omega)
-      _ = B * θ ^ n.natAbs := by rw [mul_assoc, ← pow_add, Nat.sub_add_cancel h]
-  · calc ‖c n‖ * θ ^ K ≤ B * θ ^ K := by gcongr; exact hB n
-      _ ≤ B * θ ^ n.natAbs :=
-        mul_le_mul_of_nonneg_left (pow_le_pow_of_le_one hθ0.le hθ1 h.le) hB0
-
 /-- A bounded solution of the recurrence DLMF 28.2.19 decays faster than every
 exponential. -/
 theorem summable_norm_mul_exp_of_mathieu_recurrence {c : ℤ → ℂ}
     (hc : ∃ B, ∀ n, ‖c n‖ ≤ B)
     (hrec : ∀ n : ℤ, (a - (ν + 2 * n) ^ 2) * c n - q * (c (n - 1) + c (n + 1)) = 0) (R : ℝ) :
     Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R) := by
-  set θ := Real.exp (-(2 * |R| + 1)) with hθ
-  have hθ0 : 0 < θ := Real.exp_pos _
-  have hθ1 : θ ≤ 1 := Real.exp_le_one_iff.mpr (by linarith [abs_nonneg R])
   obtain ⟨B, hB⟩ := hc
-  have hB0 := (norm_nonneg _).trans (hB 0)
-  obtain ⟨K, hK⟩ := exists_nat_ge (‖ν‖ + ‖a‖ + 2 * ‖q‖ / θ + 1)
-  have hgeo : Summable fun n : ℤ => Real.exp (-1) ^ n.natAbs :=
-    Summable.of_nat_of_neg (by simp) (by simp)
-  have hθK : 0 < θ ^ K := pow_pos hθ0 K
-  refine (hgeo.mul_left (B / θ ^ K)).of_nonneg_of_le (fun _ => by positivity) fun n => ?_
-  have hexp : θ ^ n.natAbs * Real.exp (2 * |(n : ℝ)| * R) ≤ Real.exp (-1) ^ n.natAbs := by
-    rw [hθ, ← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_add, Real.exp_le_exp,
-      Nat.cast_natAbs, Int.cast_abs]
-    nlinarith [mul_nonneg (abs_nonneg (n : ℝ)) (sub_nonneg.mpr (le_abs_self R))]
-  calc ‖c n‖ * Real.exp (2 * |(n : ℝ)| * R) ≤
-        B * θ ^ n.natAbs / θ ^ K * Real.exp (2 * |(n : ℝ)| * R) := by
-        gcongr
-        rw [le_div_iff₀ hθK]
-        exact norm_mul_pow_le_of_recurrence hrec hθ0 hθ1 hB hK n
-    _ = B / θ ^ K * (θ ^ n.natAbs * Real.exp (2 * |(n : ℝ)| * R)) := by ring
-    _ ≤ _ := by gcongr
+  have hd := (isMathieuRecurrence_def.mpr hrec).superGeometricDecay hB
+  have hs (r : ℝ) : Summable fun n : ℤ => ‖c n‖ * Real.exp (2 * n * r) := by
+    simpa [norm_mul, Complex.norm_exp, mul_comm, mul_left_comm, mul_assoc] using
+      hd.summable_norm_mul_cexp 0 2 r
+  apply Summable.of_nat_of_neg
+  · simpa [Function.comp_def] using (hs R).comp_injective Nat.cast_injective
+  · simpa [Function.comp_def] using (hs (-R)).comp_injective (neg_injective.comp Nat.cast_injective)
 
 /-- **Converse to the recurrence** (DLMF 28.2.20). A nontrivial bounded solution `c` of
 the recurrence `(a - (ν + 2n)²) c_{2n} - q (c_{2n-2} + c_{2n+2}) = 0` is the coefficient sequence
