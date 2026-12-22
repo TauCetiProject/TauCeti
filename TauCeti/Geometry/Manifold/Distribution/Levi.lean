@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 public import TauCeti.Geometry.Manifold.Distribution.Quotient
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Related
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -94,6 +95,9 @@ gluing first-order data along isotropic submanifolds of contact manifolds by par
   up to the induced map `T_x M ⧸ D x → T_(f x) M' ⧸ D' (f x)` of quotients.
 * `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv`: a partial diffeomorphism whose
   differentials carry `D` onto `D'` preserves Levi forms.
+* `PartialDiffeomorph.distributionLeviForm_comap_mfderiv_comp_subtypeVal`: on the source of a
+  partial diffeomorphism `Ψ`, the restriction of `D` and the pullback of `D'` along `Ψ` have the
+  same Levi form at each point where `dΨ` carries the first-order data of `D` to those of `D'`.
 * `TauCeti.distributionLeviForm_standardContactDistribution_apply` and
   `TauCeti.distributionLeviForm_standardContactDistribution_ne_zero`: the Levi form of the standard
   contact distribution `ker (dz - x dy)` on `ℝ³` sends its frame `∂_x`, `∂_y + x ∂_z` to
@@ -623,6 +627,70 @@ theorem _root_.PartialDiffeomorph.distributionLeviForm_restrict_mfderiv
     Submodule.mem_comap, ContinuousLinearMap.coe_coe,
     (φ.isInvertible_mfderiv hn0 hz).self_apply_inverse]
   exact hw
+
+/-- **Levi forms on the source of a partial diffeomorphism.** Let `U` be the source of `Ψ`, with
+inclusion `ι`, and let `z ∈ U` be a point at which `D z` is the preimage of `D' (Ψ z)` under
+`dΨ_z` and `dΨ_z` carries the Levi form of `D` to that of `D'`. Then the restriction of `D` to `U`
+and the pullback of `D'` along `Ψ ∘ ι`, which agree at `z`
+(`TauCeti.comap_mfderiv_comp_subtypeVal_eq`), have the same Levi form there, read in the common
+quotient. -/
+theorem _root_.PartialDiffeomorph.distributionLeviForm_comap_mfderiv_comp_subtypeVal
+    (Ψ : PartialDiffeomorph I I' M M' n) (hD : IsContMDiffDistribution I 1 k D)
+    (hD' : IsContMDiffDistribution I' 1 k' D') (hn : 2 ≤ n)
+    {z : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M)}
+    (hz : D z = (D' (Ψ z)).comap (mfderiv I I' Ψ z).toLinearMap)
+    (hΨL : ∀ u v : D z,
+      distributionLeviForm D' (Ψ z) ((mfderiv I I' Ψ z).toLinearMap.restrict hz.le u)
+          ((mfderiv I I' Ψ z).toLinearMap.restrict hz.le v) =
+        (D z).mapQ (D' (Ψ z)) (mfderiv I I' Ψ z).toLinearMap hz.le (distributionLeviForm D z u v))
+    (u v : (D z).comap (mfderiv I I Subtype.val z).toLinearMap) :
+    distributionLeviForm (fun y : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M) ↦
+        (D' ((Ψ ∘ Subtype.val) y)).comap (mfderiv I I' (Ψ ∘ Subtype.val) y).toLinearMap) z
+        (Submodule.inclusion (comap_mfderiv_comp_subtypeVal_eq hz).ge u)
+        (Submodule.inclusion (comap_mfderiv_comp_subtypeVal_eq hz).ge v) =
+      Submodule.factor (comap_mfderiv_comp_subtypeVal_eq hz).ge (distributionLeviForm
+        (fun y : (⟨Ψ.source, Ψ.open_source⟩ : TopologicalSpace.Opens M) ↦
+          (D y).comap (mfderiv I I Subtype.val y).toLinearMap) z u v) := by
+  have hK := comap_mfderiv_comp_subtypeVal_eq hz
+  let U : TopologicalSpace.Opens M := ⟨Ψ.source, Ψ.open_source⟩
+  let D₀ : Π y : U, Submodule 𝕜 (TangentSpace I y) :=
+    fun y ↦ (D y).comap (mfderiv I I Subtype.val y).toLinearMap
+  let D₁ : Π y : U, Submodule 𝕜 (TangentSpace I y) :=
+    fun y ↦ (D' ((Ψ ∘ Subtype.val) y)).comap (mfderiv I I' (Ψ ∘ Subtype.val) y).toLinearMap
+  have hι := isLocalDiffeomorph_subtype_val (I := I) (n := n) (U := U) z
+  have hf := hι.comp (hg := Ψ.isLocalDiffeomorphAt I I' n z.property)
+  have hn0 : n ≠ 0 := (zero_lt_two.trans_le hn).ne'
+  -- Naturality of the Levi form under `Ψ ∘ ι` and under `ι`.
+  have h₁ := distributionLeviForm_mfderivRestrictEquiv hD' le_rfl hf hn (D := D₁)
+    (.of_forall fun _ ↦ rfl) (Submodule.inclusion hK.ge u) (Submodule.inclusion hK.ge v)
+  have h₀ := distributionLeviForm_mfderivRestrictEquiv hD le_rfl hι hn (D := D₀)
+    (.of_forall fun _ ↦ rfl) u v
+  set eι := hι.mfderivRestrictEquiv (D := D₀) (D' := D) hn0 rfl
+  -- Through `ι`, the vectors of the pullback at `z` are those of `D z`, and `d(Ψ ∘ ι)_z` is `dΨ_z`.
+  have he (w : (D z).comap (mfderiv I I Subtype.val z).toLinearMap) :
+      hf.mfderivRestrictEquiv (D := D₁) (D' := D') hn0 rfl (Submodule.inclusion hK.ge w) =
+        (mfderiv I I' Ψ z).toLinearMap.restrict hz.le (eι w) := by
+    refine Subtype.ext ?_
+    rw [IsLocalDiffeomorphAt.coe_mfderivRestrictEquiv_apply, LinearMap.coe_restrict_apply,
+      IsLocalDiffeomorphAt.coe_mfderivRestrictEquiv_apply, ContinuousLinearMap.coe_coe,
+      Manifold.mfderiv_subtype_val_apply, Submodule.coe_inclusion,
+      Manifold.mfderiv_comp_subtype_val_apply]
+  have hq (a : TangentSpace I z ⧸ (D z).comap (mfderiv I I Subtype.val z).toLinearMap) :
+      hf.mfderivQuotientEquiv (D := D₁) (D' := D') hn0 rfl (Submodule.factor hK.ge a) =
+        (D z).mapQ (D' (Ψ z)) (mfderiv I I' Ψ z).toLinearMap hz.le
+          (hι.mfderivQuotientEquiv (D := D₀) (D' := D) hn0 rfl a) := by
+    induction a using Submodule.Quotient.induction_on with
+    | H w =>
+      have h := Submodule.factor_mk hK.ge w
+      rw [Submodule.mkQ_apply, Submodule.mkQ_apply] at h
+      rw [h, IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk,
+        IsLocalDiffeomorphAt.mfderivQuotientEquiv_mk, Submodule.mapQ_apply,
+        ContinuousLinearMap.coe_coe, Manifold.mfderiv_subtype_val_apply,
+        Manifold.mfderiv_comp_subtype_val_apply]
+  refine (hf.mfderivQuotientEquiv (D := D₁) (D' := D') hn0 rfl).injective (h₁.symm.trans ?_)
+  rw [he, he]
+  refine (hΨL (eι u) (eι v)).trans ?_
+  rw [h₀, hq]
 
 end NaturalityInvertible
 

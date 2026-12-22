@@ -194,6 +194,22 @@ theorem unitRoundoff_def (mode : RoundingMode) :
     F.unitRoundoff .nearest = (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) / 2 := by
   simp [unitRoundoff_def]
 
+variable {F} in
+/-- If the operation count times the nearest unit roundoff is below one, the count
+fits in a significand. -/
+theorem natCast_lt_radix_pow_of_mul_unitRoundoff_lt_one {m : ℕ}
+    (hm : (m : ℝ) * F.unitRoundoff .nearest < 1) :
+    (m : ℤ) < (F.radix : ℤ) ^ F.precision := by
+  have hβ := F.radix_pos
+  have h2 : (2 : ℝ) ≤ F.radix := by exact_mod_cast F.two_le_radix
+  have hmul : (m : ℝ) * F.radix < 2 * (F.radix : ℝ) ^ F.precision := by
+    rw [unitRoundoff_nearest, zpow_sub₀ hβ.ne', zpow_one, zpow_natCast] at hm
+    field_simp at hm
+    linarith
+  have : (m : ℝ) < (F.radix : ℝ) ^ F.precision := by
+    linarith [mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg m)]
+  exact_mod_cast this
+
 /-- With at least two digits and radix at least two, the nearest unit roundoff is
 at most one quarter. -/
 theorem unitRoundoff_nearest_le_one_div_four :

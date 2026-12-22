@@ -117,8 +117,9 @@ maximal operators, such as maximal martingale transforms, into `Lᵖ` bounds.
 * `MeasureTheory.Measure.exists_strictMono_ae_tendsto_measure_symmDiff_setOf_lt` — along a
   subsequence of an `L¹`-convergent sequence, the superlevel sets converge in measure at almost
   every level;
-* `MeasureTheory.Measure.measurable_measure_ofReal_lt` — the distribution function
-  `t ↦ m {f > t}` is measurable;
+* `MeasureTheory.Measure.antitone_measure_ofReal_lt`,
+  `MeasureTheory.Measure.measurable_measure_ofReal_lt` — the distribution function
+  `t ↦ m {f > t}` is antitone, hence measurable;
 * `MeasureTheory.Measure.lintegral_min_rpow_eq` — the integral of a truncated power
   `min f k ^ p`, level by level up to the cap `k`;
 * `MeasureTheory.Measure.tendsto_lintegral_mul_min_rpow` — the truncated integrals
@@ -366,11 +367,15 @@ theorem lintegral_min_rpow_eq (m : Measure α) {f : α → ℝ≥0∞} (hf : AEM
       eq_empty_iff_forall_notMem.2 fun x hx => not_lt.2 ((min_le_right _ _).trans hk) hx
     rw [indicator_of_notMem (by simpa using htk), hempty, measure_empty, zero_mul]
 
+/-- The distribution function `t ↦ m {f > t}` is antitone. -/
+theorem antitone_measure_ofReal_lt (m : Measure α) (f : α → ℝ≥0∞) :
+    Antitone fun t : ℝ => m {x | ENNReal.ofReal t < f x} := fun _ _ htt' =>
+  measure_mono fun _ hx => lt_of_le_of_lt (ENNReal.ofReal_le_ofReal htt') hx
+
 /-- The distribution function `t ↦ m {f > t}` is measurable, being antitone. -/
 theorem measurable_measure_ofReal_lt (m : Measure α) (f : α → ℝ≥0∞) :
     Measurable fun t : ℝ => m {x | ENNReal.ofReal t < f x} :=
-  Antitone.measurable fun _ _ htt' =>
-    measure_mono fun _ hx => lt_of_le_of_lt (ENNReal.ofReal_le_ofReal htt') hx
+  (antitone_measure_ofReal_lt m f).measurable
 
 open Filter Topology in
 /-- **Removing a truncation.** As `k → ∞`, the integrals of `g ^ q min(g, k) ^ δ` increase to the

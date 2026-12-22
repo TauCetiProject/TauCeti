@@ -80,8 +80,9 @@ faces at the source and at the target are the closures of their unbroken configu
 configuration is a composite at its first or last break whose second or first factor is then a
 limit of unbroken configurations, and a configuration at an end with both half-trajectories unbroken
 lies in the interior of that end. That the parametrized spaces are the closures of their unbroken
-configurations is a gluing theorem for the parametrized continuation trajectories, which is not
-proved here.
+configurations is a gluing theorem for the parametrized continuation trajectories, proved along a
+smooth Morse–Smale homotopy with Morse–Smale ends in
+`TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized.Dense`.
 
 With the unbroken trajectories, the unbroken continuation configurations and the unbroken
 parametrized configurations as interiors, these facts supply the face hypotheses `hj₀j`, `hj₁j`,

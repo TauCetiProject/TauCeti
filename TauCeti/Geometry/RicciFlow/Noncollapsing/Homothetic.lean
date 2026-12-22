@@ -49,7 +49,7 @@ theorem exists_pos_isKappaNoncollapsedOn_of_rescale_const
   refine ⟨κ, hκ, hκtop, ?_⟩
   apply (isKappaNoncollapsedOn_iff J κ ⊤).2
   intro t x r hr _ hJ hbound
-  have htJ := hJ ⟨sub_lt_self _ (sq_pos_of_pos hr), le_rfl⟩
+  have htJ := hJ (mem_parabolicTime_Ioc hr.ne')
   have hradius : r ≤ Real.sqrt (a t / K) := by
     apply hbound.radius_le_sqrt_div (ha t htJ) hK
     rw [heq t htJ, g₀.riemannCurvatureNorm_rescale_const (ha t htJ)]

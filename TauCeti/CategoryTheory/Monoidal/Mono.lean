@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Functor.EpiMono
 /-!
 # Monomorphisms under monoidal whiskering
 
+Whiskering on either side always preserves split monomorphisms.
 When a tensoring functor preserves monomorphisms, its whiskering notation also inherits the
 corresponding `Mono` instance. These adapters let monomorphism preservation be used directly
 on maps such as `X ◁ f` and `f ▷ X`, rather than only on functorial images.
@@ -34,6 +35,18 @@ open CategoryTheory MonoidalCategory
 namespace TauCeti
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] {Y Z : C}
+
+/-- Left whiskering preserves split monomorphisms. -/
+instance isSplitMono_whiskerLeft (X : C) (f : Y ⟶ Z) [IsSplitMono f] :
+    IsSplitMono (X ◁ f) :=
+  -- The map of tensorLeft X is definitionally left whiskering by X.
+  inferInstanceAs (IsSplitMono ((tensorLeft X).map f))
+
+/-- Right whiskering preserves split monomorphisms. -/
+instance isSplitMono_whiskerRight (f : Y ⟶ Z) (X : C) [IsSplitMono f] :
+    IsSplitMono (f ▷ X) :=
+  -- The map of tensorRight X is definitionally right whiskering by X.
+  inferInstanceAs (IsSplitMono ((tensorRight X).map f))
 
 /-- Left whiskering preserves monomorphisms when the left tensoring functor does. -/
 instance mono_whiskerLeft (X : C) (f : Y ⟶ Z) [(tensorLeft X).PreservesMonomorphisms]
