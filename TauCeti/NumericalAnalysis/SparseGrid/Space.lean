@@ -143,23 +143,17 @@ theorem incrementSpace_le_fullGridSpace {l : Fin d → ℕ} (hl : l ∈ fullLeve
 tuples of length `d` summing to `i`, for `d ≥ 1` and `i < n`. -/
 private theorem card_filter_sparseLevels (hd : 1 ≤ d) {i : ℕ} (hi : i < n) :
     #{l ∈ sparseLevels d n | ∑ j, l j - d = i} = (d - 1 + i).choose (d - 1) := by
-  have hsub {l : Fin d → ℕ} (hl : ∀ j, 1 ≤ l j) : ∑ j, (l j - 1) = ∑ j, l j - d := by
-    rw [sum_tsub_distrib _ fun j _ ↦ hl j]
-    simp
-  -- subtracting `1` from every entry maps these levels onto the tuples summing to `i`
-  have hadd (m : Fin d → ℕ) : ∑ j, (m j + 1) = ∑ j, m j + d := by simp [sum_add_distrib]
-  rw [card_nbij' (fun l j ↦ l j - 1) (fun m j ↦ m j + 1) (t := Nat.antidiagonalTuple d i)
-    (fun l hl ↦ ?_) (fun m hm ↦ ?_) (fun l hl ↦ ?_) (fun m _ ↦ by simp),
-    Nat.card_antidiagonalTuple]
-  · obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
-    simp only [Nat.add_sub_cancel, Nat.add_right_comm e 1 i, Nat.choose_symm_add]
-  · simp only [coe_filter, Set.mem_ofPred_eq, mem_sparseLevels] at hl
-    simp only [mem_coe, Nat.mem_antidiagonalTuple, hsub hl.1.1, hl.2]
-  · simp only [mem_coe, Nat.mem_antidiagonalTuple] at hm
-    simp only [coe_filter, Set.mem_ofPred_eq, mem_sparseLevels, hadd, hm]
-    exact ⟨⟨fun j ↦ Nat.le_add_left 1 (m j), by omega⟩, by omega⟩
-  · simp only [coe_filter, Set.mem_ofPred_eq, mem_sparseLevels] at hl
-    exact funext fun j ↦ Nat.sub_add_cancel (hl.1.1 j)
+  rw [← Nat.card_filter_antidiagonalTuple_one_le hd i]
+  congr 1
+  ext l
+  simp only [mem_filter, mem_sparseLevels, Nat.mem_antidiagonalTuple]
+  constructor
+  · rintro ⟨⟨hl, _⟩, hs⟩
+    have h : ∑ _j : Fin d, 1 ≤ ∑ j, l j := sum_le_sum fun j _ ↦ hl j
+    simp at h
+    exact ⟨by omega, hl⟩
+  · rintro ⟨hs, hl⟩
+    exact ⟨⟨hl, by omega⟩, by omega⟩
 
 /-- **Dimension of the sparse-grid space**: for `d ≥ 1`,
 `dim V_n^{(1)} = ∑_{i < n} 2^i C(d − 1 + i, d − 1)`. -/

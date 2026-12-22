@@ -130,6 +130,7 @@ theorem update_update_sub_one_add_one_mem_antidiagonalTuple {d k : ℕ} {x : Fin
 
 /-- **Stars and bars**: there are `(s + k - 1).choose k` tuples of natural numbers of length `s`
 summing to `k`; for `s = 0` this is `1` if `k = 0` and `0` otherwise. -/
+@[simp]
 theorem card_antidiagonalTuple (s k : ℕ) : #(antidiagonalTuple s k) = (s + k - 1).choose k := by
   classical
   have h := (univ : Finset (Fin s)).card_finsuppAntidiag_nat_eq_choose k
@@ -139,5 +140,29 @@ theorem card_antidiagonalTuple (s k : ℕ) : #(antidiagonalTuple s k) = (s + k -
     (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
   · simpa [mem_finsuppAntidiag, mem_antidiagonalTuple, Finsupp.sum_fintype] using hx
   · simpa [mem_finsuppAntidiag, mem_antidiagonalTuple] using hf
+
+/-- Positive tuples of length `d` summing to `d + i` are exactly the tuples summing to `i`
+with one added to each entry. -/
+theorem filter_antidiagonalTuple_one_le_eq_image (d i : ℕ) :
+    {l ∈ antidiagonalTuple d (d + i) | ∀ j, 1 ≤ l j} =
+      (antidiagonalTuple d i).image (fun m j ↦ m j + 1) := by
+  ext l
+  simp only [mem_filter, mem_antidiagonalTuple, mem_image]
+  constructor
+  · rintro ⟨hs, hl⟩
+    refine ⟨fun j ↦ l j - 1, ?_, funext fun j ↦ Nat.sub_add_cancel (hl j)⟩
+    rw [sum_tsub_distrib _ fun j _ ↦ hl j, hs]
+    simp
+  · rintro ⟨m, hm, rfl⟩
+    exact ⟨by simp [sum_add_distrib, hm, add_comm], fun j ↦ Nat.le_add_left 1 (m j)⟩
+
+/-- There are `(d - 1 + i).choose (d - 1)` positive tuples of length `d ≥ 1` summing to `d + i`. -/
+theorem card_filter_antidiagonalTuple_one_le {d : ℕ} (hd : 1 ≤ d) (i : ℕ) :
+    #{l ∈ antidiagonalTuple d (d + i) | ∀ j, 1 ≤ l j} = (d - 1 + i).choose (d - 1) := by
+  rw [filter_antidiagonalTuple_one_le_eq_image, card_image_of_injective _ (by
+    intro m n h
+    exact funext fun j ↦ Nat.add_right_cancel (congrFun h j)), card_antidiagonalTuple]
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
+  simp only [Nat.add_sub_cancel, Nat.add_right_comm e 1 i, Nat.choose_symm_add]
 
 end Finset.Nat
