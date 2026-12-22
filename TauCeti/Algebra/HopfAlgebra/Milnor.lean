@@ -1,0 +1,472 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.TransferInstance
+public import Mathlib.Algebra.BigOperators.NatAntidiagonal
+public import Mathlib.Algebra.CharP.Defs
+public import Mathlib.Algebra.MvPolynomial.Eval
+public import Mathlib.Algebra.Ring.TransferInstance
+public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.RingTheory.HopfAlgebra.Basic
+import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.RingTheory.Bialgebra.Convolution
+import TauCeti.Algebra.BigOperators.NatAntidiagonal
+import TauCeti.Algebra.CharP.Lemmas
+
+/-!
+# The Milnor Hopf algebra
+
+Let `R` be a commutative ring of exponential characteristic `p` (so `p` is a prime and `R` has
+characteristic `p`, or `p = 1` and `R` has characteristic zero). The polynomial ring
+`R[ξ₁, ξ₂, …]` in countably many variables is a commutative Hopf algebra over `R` for Milnor's
+comultiplication
+
+`Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`,
+
+with the convention `ξ₀ = 1`, and the counit vanishing on `ξₙ` for `n ≥ 1`. This is Milnor's
+description of the dual of the Steenrod algebra: for `R = 𝔽₂` and `p = 2` it is the dual Steenrod
+algebra `A_* = H_*(H𝔽₂; 𝔽₂)`, with `ξₙ` in degree `2ⁿ - 1`; for an odd prime `p` and `R = 𝔽_p`
+it is the sub-Hopf algebra `P_* = 𝔽_p[ξ₁, ξ₂, …]` of the dual Steenrod algebra, with `ξₙ` in
+degree `2(pⁿ - 1)`, the exterior generators `τᵢ` being the rest of it. The construction here is
+purely algebraic; identifying it with the homology of the mod-`p` Eilenberg–MacLane spectrum is
+Milnor's theorem. For `p = 1` the comultiplication `Δ ξₙ = ∑_{i + j = n} ξᵢ ⊗ ξⱼ` is that of
+the coordinate ring of the group of power series `1 + ξ₁ t + ξ₂ t² + ⋯` under multiplication.
+
+Coassociativity reduces, on each `ξₙ`, to the reindexing of the sum over the triples
+`i + j + k = n` together with the additivity of the iterated Frobenius `x ↦ x ^ p ^ k` in
+exponential characteristic `p`: both `(Δ ⊗ id) Δ ξₙ` and `(id ⊗ Δ) Δ ξₙ` are
+`∑_{i + j + k = n} ξᵢ ^ p ^ (j + k) ⊗ ξⱼ ^ p ^ k ⊗ ξₖ`.
+
+The antipode is Milnor's conjugation `χ`. It is determined by the recursion
+`∑_{i + j = n} ξᵢ ^ p ^ j χ(ξⱼ) = 0` for `n ≥ 1`, and it also satisfies the mirrored recursion
+`∑_{i + j = n} χ(ξᵢ) ^ p ^ j ξⱼ = 0`; the two are left and right inverses of the identity for the
+convolution product, hence equal. For instance `χ(ξ₁) = -ξ₁` and `χ(ξ₂) = ξ₁ ^ (p + 1) - ξ₂`.
+
+The number `p` is a parameter of the type `TauCeti.MilnorHopfAlgebra R p`, since the
+comultiplication depends on it; as a commutative `R`-algebra the type is the polynomial ring
+`MvPolynomial ℕ R`, with the variable `X n` corresponding to `ξ (n + 1)`
+(`TauCeti.MilnorHopfAlgebra.mvPolynomialEquiv`).
+
+## Main definitions
+
+* `TauCeti.MilnorHopfAlgebra R p`: the Milnor Hopf algebra over `R`.
+* `TauCeti.MilnorHopfAlgebra.xi`: Milnor's generators `ξ n`, with `ξ 0 = 1`.
+* `TauCeti.MilnorHopfAlgebra.lift`: the algebra homomorphism prescribed on the `ξ (n + 1)`.
+* `TauCeti.MilnorHopfAlgebra.instBialgebra`, `TauCeti.MilnorHopfAlgebra.instHopfAlgebra`: the
+  bialgebra and Hopf algebra structures.
+
+## Main results
+
+* `TauCeti.MilnorHopfAlgebra.comul_xi`: `Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`.
+* `TauCeti.MilnorHopfAlgebra.counit_xi_succ`: the counit vanishes on `ξ (n + 1)`.
+* `TauCeti.MilnorHopfAlgebra.comul_xi_one`: `ξ₁` is primitive.
+* `TauCeti.MilnorHopfAlgebra.sum_xi_pow_mul_antipode_xi`,
+  `TauCeti.MilnorHopfAlgebra.sum_antipode_xi_pow_mul_xi`: the two recursions for the conjugation.
+* `TauCeti.MilnorHopfAlgebra.antipode_xi_succ`: the conjugation of `ξ (n + 1)` in terms of the
+  conjugations of the earlier generators.
+* `TauCeti.MilnorHopfAlgebra.antipode_xi_one`, `TauCeti.MilnorHopfAlgebra.antipode_xi_two`:
+  `χ(ξ₁) = -ξ₁` and `χ(ξ₂) = ξ₁ ^ (p + 1) - ξ₂`.
+
+## References
+
+* J. Milnor, *The Steenrod algebra and its dual*, Ann. of Math. (2) 67 (1958), 150–171.
+* D. C. Ravenel, *Complex cobordism and stable homotopy groups of spheres*, 2nd ed., AMS Chelsea
+  Publishing, 2004, Theorem 3.1.1.
+-/
+
+public section
+
+open Finset TensorProduct
+
+namespace TauCeti
+
+universe u
+
+/-- **The Milnor Hopf algebra** `R[ξ₁, ξ₂, …]` over a commutative ring `R`: the polynomial ring
+on generators `ξ (n + 1)`, with Milnor's comultiplication `Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`
+when `R` has exponential characteristic `p`. As a commutative `R`-algebra it is
+`MvPolynomial ℕ R`; the number `p` only enters the coalgebra structure. -/
+structure MilnorHopfAlgebra (R : Type u) [CommRing R] (p : ℕ) : Type u where
+  /-- The element of the Milnor Hopf algebra given by a polynomial in the generators. -/
+  ofMvPolynomial ::
+  /-- The polynomial in the generators underlying an element of the Milnor Hopf algebra. -/
+  toMvPolynomial : MvPolynomial ℕ R
+
+namespace MilnorHopfAlgebra
+
+variable (R : Type u) [CommRing R] (p : ℕ)
+
+/-- The ring structure of the polynomial ring `MvPolynomial ℕ R`. -/
+noncomputable instance instCommRing : CommRing (MilnorHopfAlgebra R p) :=
+  (⟨toMvPolynomial, ofMvPolynomial, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
+    MilnorHopfAlgebra R p ≃ MvPolynomial ℕ R).commRing
+
+/-- The `R`-algebra structure of the polynomial ring `MvPolynomial ℕ R`. -/
+noncomputable instance instAlgebra : Algebra R (MilnorHopfAlgebra R p) :=
+  (⟨toMvPolynomial, ofMvPolynomial, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
+    MilnorHopfAlgebra R p ≃ MvPolynomial ℕ R).algebra R
+
+/-- **The Milnor Hopf algebra is a polynomial ring**: the `R`-algebra isomorphism from the
+polynomial ring in the variables `X n`, `n : ℕ`, sending `X n` to the generator `ξ (n + 1)`. -/
+noncomputable def mvPolynomialEquiv : MvPolynomial ℕ R ≃ₐ[R] MilnorHopfAlgebra R p where
+  toFun := ofMvPolynomial
+  invFun := toMvPolynomial
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+variable {R p}
+
+/-- **Milnor's generators**: `ξ 0 = 1`, and `ξ (n + 1)` is the generator corresponding to the
+variable `X n` of the polynomial ring. -/
+noncomputable def xi : ℕ → MilnorHopfAlgebra R p
+  | 0 => 1
+  | n + 1 => mvPolynomialEquiv R p (MvPolynomial.X n)
+
+@[simp]
+theorem xi_zero : (xi 0 : MilnorHopfAlgebra R p) = 1 := (rfl)
+
+@[simp]
+theorem mvPolynomialEquiv_X (n : ℕ) :
+    mvPolynomialEquiv R p (MvPolynomial.X n) = xi (n + 1) := (rfl)
+
+@[simp]
+theorem mvPolynomialEquiv_symm_xi_succ (n : ℕ) :
+    (mvPolynomialEquiv R p).symm (xi (n + 1)) = MvPolynomial.X n := by
+  rw [← mvPolynomialEquiv_X, AlgEquiv.symm_apply_apply]
+
+/-- Two algebra homomorphisms out of the Milnor Hopf algebra agree once they agree on every
+generator `ξ (n + 1)`. -/
+@[ext]
+theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : MilnorHopfAlgebra R p →ₐ[R] B}
+    (h : ∀ n, f (xi (n + 1)) = g (xi (n + 1))) : f = g := by
+  have : f.comp (mvPolynomialEquiv R p).toAlgHom = g.comp (mvPolynomialEquiv R p).toAlgHom :=
+    MvPolynomial.algHom_ext fun n ↦ by simpa using h n
+  refine AlgHom.ext fun x ↦ ?_
+  obtain ⟨y, rfl⟩ := (mvPolynomialEquiv R p).surjective x
+  exact AlgHom.congr_fun this y
+
+section Lift
+
+variable {B : Type*} [CommSemiring B] [Algebra R B]
+
+/-- The algebra homomorphism from the Milnor Hopf algebra sending each generator `ξ (n + 1)` to
+`a n`. -/
+noncomputable def lift (a : ℕ → B) : MilnorHopfAlgebra R p →ₐ[R] B :=
+  (MvPolynomial.aeval a).comp (mvPolynomialEquiv R p).symm.toAlgHom
+
+@[simp]
+theorem lift_xi_succ (a : ℕ → B) (n : ℕ) : lift a (xi (n + 1) : MilnorHopfAlgebra R p) = a n := by
+  simp [lift, ← mvPolynomialEquiv_X]
+
+end Lift
+
+/-! ### The bialgebra structure -/
+
+section Bialgebra
+
+/- The comultiplication and the counit are the algebra homomorphisms
+`ξ (n + 1) ↦ ∑_{i + j = n + 1} ξᵢ ^ p ^ j ⊗ ξⱼ` and `ξ (n + 1) ↦ 0`. -/
+
+variable (R p) in
+/-- The comultiplication, as an algebra homomorphism. -/
+private noncomputable def comulAux :
+    MilnorHopfAlgebra R p →ₐ[R] MilnorHopfAlgebra R p ⊗[R] MilnorHopfAlgebra R p :=
+  lift fun n ↦ ∑ q ∈ antidiagonal (n + 1),
+    (xi q.1 ^ p ^ q.2 : MilnorHopfAlgebra R p) ⊗ₜ[R] (xi q.2 : MilnorHopfAlgebra R p)
+
+variable (R p) in
+/-- The counit, as an algebra homomorphism. -/
+private noncomputable def counitAux : MilnorHopfAlgebra R p →ₐ[R] R :=
+  lift fun _ ↦ 0
+
+private theorem comulAux_xi (n : ℕ) :
+    comulAux R p (xi n) = ∑ q ∈ antidiagonal n,
+      (xi q.1 ^ p ^ q.2 : MilnorHopfAlgebra R p) ⊗ₜ[R] (xi q.2 : MilnorHopfAlgebra R p) := by
+  cases n with
+  | zero => simp [comulAux, Algebra.TensorProduct.one_def]
+  | succ n => simp [comulAux]
+
+private theorem counitAux_xi (n : ℕ) :
+    counitAux R p (xi n) = if n = 0 then 1 else 0 := by
+  cases n with
+  | zero => simp
+  | succ n => simp [counitAux]
+
+private theorem lTensor_counit_xi (n : ℕ) :
+    Algebra.TensorProduct.map (.id R (MilnorHopfAlgebra R p)) (counitAux R p)
+        (comulAux R p (xi n)) = xi n ⊗ₜ[R] 1 := by
+  rw [comulAux_xi, map_sum, Finset.sum_eq_single_of_mem (n, 0) (by simp) fun q hq hne ↦ ?_]
+  · simp
+  · have hq2 : q.2 ≠ 0 := fun h ↦ hne (Prod.ext (by simpa [h] using mem_antidiagonal.mp hq) h)
+    simp [counitAux_xi, hq2]
+
+variable [ExpChar R p]
+
+private theorem rTensor_counit_xi (n : ℕ) :
+    Algebra.TensorProduct.map (counitAux R p) (.id R (MilnorHopfAlgebra R p))
+        (comulAux R p (xi n)) = 1 ⊗ₜ[R] xi n := by
+  rw [comulAux_xi, map_sum, Finset.sum_eq_single_of_mem (0, n) (by simp) fun q hq hne ↦ ?_]
+  · simp
+  · have hq1 : q.1 ≠ 0 := fun h ↦ hne (Prod.ext h (by simpa [h] using mem_antidiagonal.mp hq))
+    simp [counitAux_xi, hq1, (expChar_pos R p).ne']
+
+/-- The iterated Frobenius `x ↦ x ^ p ^ k` of the tensor square is additive. -/
+private theorem sum_pow_tmul {ι : Type*} (s : Finset ι) (x y : ι → MilnorHopfAlgebra R p) (k : ℕ)
+    (h : Nontrivial (MilnorHopfAlgebra R p ⊗[R] MilnorHopfAlgebra R p)) :
+    (∑ i ∈ s, x i ⊗ₜ[R] y i) ^ p ^ k = ∑ i ∈ s, (x i ^ p ^ k) ⊗ₜ[R] (y i ^ p ^ k) := by
+  obtain _ | ⟨hp⟩ := ‹ExpChar R p›
+  · simp
+  · -- In prime characteristic `p`, the nontrivial `R`-algebra `A ⊗ A` has characteristic `p`.
+    have : Fact p.Prime := ⟨hp⟩
+    have : CharP (MilnorHopfAlgebra R p ⊗[R] MilnorHopfAlgebra R p) p :=
+      charP_of_ringHom_of_prime (algebraMap R _) p
+    rw [sum_pow_char_pow]
+    simp [Algebra.TensorProduct.tmul_pow]
+
+private theorem coassoc_xi (n : ℕ) :
+    Algebra.TensorProduct.assoc R R R (MilnorHopfAlgebra R p) (MilnorHopfAlgebra R p)
+        (MilnorHopfAlgebra R p)
+      (Algebra.TensorProduct.map (comulAux R p) (.id R (MilnorHopfAlgebra R p))
+        (comulAux R p (xi n))) =
+      Algebra.TensorProduct.map (.id R (MilnorHopfAlgebra R p)) (comulAux R p)
+        (comulAux R p (xi n)) := by
+  rcases subsingleton_or_nontrivial (MilnorHopfAlgebra R p ⊗[R] MilnorHopfAlgebra R p) with h | h
+  · -- Both sides are images of `Δ ξₙ`, which lies in the zero module.
+    rw [Subsingleton.elim (comulAux R p (xi n)) 0]
+    simp
+  simp only [comulAux_xi, map_sum, Algebra.TensorProduct.map_tmul, AlgHom.id_apply, map_pow,
+    sum_pow_tmul _ _ _ _ h, sum_tmul, tmul_sum, Algebra.TensorProduct.assoc_tmul, ← pow_mul,
+    ← pow_add]
+  -- Both sides are now sums over `i + j + k = n` of `ξᵢ ^ p ^ (j + k) ⊗ ξⱼ ^ p ^ k ⊗ ξₖ`.
+  rw [Finset.Nat.sum_antidiagonal_sum_antidiagonal_fst n fun i j k ↦
+    (xi i ^ p ^ (j + k) : MilnorHopfAlgebra R p) ⊗ₜ[R]
+      ((xi j ^ p ^ k : MilnorHopfAlgebra R p) ⊗ₜ[R] (xi k : MilnorHopfAlgebra R p))]
+  refine sum_congr rfl fun P _ ↦ sum_congr rfl fun Q hQ ↦ ?_
+  rw [mem_antidiagonal] at hQ
+  rw [hQ]
+
+/-- **The bialgebra structure of the Milnor Hopf algebra**: the comultiplication sends `ξₙ` to
+`∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`, and the counit vanishes on `ξ (n + 1)`. -/
+noncomputable instance instBialgebra : Bialgebra R (MilnorHopfAlgebra R p) :=
+  -- The data are `comulAux` and `counitAux` written out, as an instance cannot refer to private
+  -- definitions; the laws are checked on the generators.
+  .ofAlgHom
+    (lift fun n ↦ ∑ q ∈ antidiagonal (n + 1),
+      (xi q.1 ^ p ^ q.2 : MilnorHopfAlgebra R p) ⊗ₜ[R] (xi q.2 : MilnorHopfAlgebra R p))
+    (lift fun _ ↦ 0)
+    (algHom_ext fun n ↦ by exact coassoc_xi (n + 1))
+    (algHom_ext fun n ↦ by
+      exact (rTensor_counit_xi (n + 1)).trans (Algebra.TensorProduct.lid_symm_apply R _).symm)
+    (algHom_ext fun n ↦ by
+      exact (lTensor_counit_xi (n + 1)).trans (Algebra.TensorProduct.rid_symm_apply R R _).symm)
+
+/-- **Milnor's coproduct**: `Δ ξₙ = ∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`. -/
+@[simp]
+theorem comul_xi (n : ℕ) :
+    Coalgebra.comul (R := R) (xi n : MilnorHopfAlgebra R p) =
+      ∑ q ∈ antidiagonal n, (xi q.1 ^ p ^ q.2 : MilnorHopfAlgebra R p) ⊗ₜ[R]
+        (xi q.2 : MilnorHopfAlgebra R p) := by
+  -- The comultiplication of the instance is `comulAux` written out.
+  exact comulAux_xi n
+
+/-- The counit vanishes on the generators `ξ (n + 1)`. -/
+@[simp]
+theorem counit_xi_succ (n : ℕ) :
+    Coalgebra.counit (R := R) (xi (n + 1) : MilnorHopfAlgebra R p) = 0 := by
+  -- The counit of the instance is `counitAux` written out.
+  exact counitAux_xi (n + 1)
+
+/-- The first generator is primitive: `Δ ξ₁ = ξ₁ ⊗ 1 + 1 ⊗ ξ₁`. -/
+theorem comul_xi_one :
+    Coalgebra.comul (R := R) (xi 1 : MilnorHopfAlgebra R p) = xi 1 ⊗ₜ[R] 1 + 1 ⊗ₜ[R] xi 1 := by
+  simp [Finset.Nat.antidiagonal_succ, add_comm]
+
+end Bialgebra
+
+/-! ### The antipode -/
+
+section HopfAlgebra
+
+/- The antipode is the algebra homomorphism determined on the generators by Milnor's recursion
+`χ ξ₀ = 1` and `χ ξₙ = -∑_{k < n} ξ_{n - k} ^ p ^ k χ ξₖ` for `n ≥ 1`. The mirrored recursion
+`χ' ξₙ = -∑_{k < n} (χ' ξₖ) ^ p ^ (n - k) ξ_{n - k}` defines a second algebra homomorphism; the two
+are a right and a left inverse of the identity for the convolution product, hence equal. -/
+
+variable (R p) in
+/-- The values of the antipode on the generators, by Milnor's recursion. -/
+private noncomputable def antipodeSeq (n : ℕ) : MilnorHopfAlgebra R p :=
+  Nat.strongRec (motive := fun _ ↦ MilnorHopfAlgebra R p)
+    (fun m ih ↦ if m = 0 then 1 else -∑ k : Fin m, xi (m - k) ^ p ^ (k : ℕ) * ih k k.isLt) n
+
+variable (R p) in
+/-- The values on the generators of the left convolution inverse of the identity. -/
+private noncomputable def antipodeSeq' (n : ℕ) : MilnorHopfAlgebra R p :=
+  Nat.strongRec (motive := fun _ ↦ MilnorHopfAlgebra R p)
+    (fun m ih ↦ if m = 0 then 1 else -∑ k : Fin m, ih k k.isLt ^ p ^ (m - k) * xi (m - k)) n
+
+private theorem antipodeSeq_zero : antipodeSeq R p 0 = 1 := by
+  rw [antipodeSeq, Nat.strongRec_eq, ite_eq_left rfl]
+
+private theorem antipodeSeq_succ (n : ℕ) :
+    antipodeSeq R p (n + 1) =
+      -∑ k ∈ range (n + 1), xi (n + 1 - k) ^ p ^ k * antipodeSeq R p k := by
+  rw [antipodeSeq, Nat.strongRec_eq, ite_eq_right n.succ_ne_zero]
+  exact congrArg Neg.neg
+    (Fin.sum_univ_eq_sum_range (fun k ↦ xi (n + 1 - k) ^ p ^ k * antipodeSeq R p k) (n + 1))
+
+private theorem antipodeSeq'_zero : antipodeSeq' R p 0 = 1 := by
+  rw [antipodeSeq', Nat.strongRec_eq, ite_eq_left rfl]
+
+private theorem antipodeSeq'_succ (n : ℕ) :
+    antipodeSeq' R p (n + 1) =
+      -∑ k ∈ range (n + 1), antipodeSeq' R p k ^ p ^ (n + 1 - k) * xi (n + 1 - k) := by
+  rw [antipodeSeq', Nat.strongRec_eq, ite_eq_right n.succ_ne_zero]
+  exact congrArg Neg.neg
+    (Fin.sum_univ_eq_sum_range (fun k ↦ antipodeSeq' R p k ^ p ^ (n + 1 - k) * xi (n + 1 - k))
+      (n + 1))
+
+/-- Milnor's recursion: `∑_{i + j = n} ξᵢ ^ p ^ j χ ξⱼ` is `1` for `n = 0` and `0` otherwise. -/
+private theorem sum_xi_pow_mul_antipodeSeq (n : ℕ) :
+    ∑ q ∈ antidiagonal n, xi q.1 ^ p ^ q.2 * antipodeSeq R p q.2 = if n = 0 then 1 else 0 := by
+  cases n with
+  | zero => simp [antipodeSeq_zero]
+  | succ n =>
+    rw [← Finset.Nat.sum_antidiagonal_swap]
+    simp only [Prod.fst_swap, Prod.snd_swap]
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ xi j ^ p ^ i * antipodeSeq R p i),
+      sum_range_succ, Nat.sub_self, xi_zero, one_pow, one_mul, antipodeSeq_succ, add_neg_cancel,
+      ite_eq_right n.succ_ne_zero]
+
+/-- The mirrored recursion: `∑_{i + j = n} (χ' ξᵢ) ^ p ^ j ξⱼ` is `1` for `n = 0` and `0`
+otherwise. -/
+private theorem sum_antipodeSeq'_pow_mul_xi (n : ℕ) :
+    ∑ q ∈ antidiagonal n, antipodeSeq' R p q.1 ^ p ^ q.2 * xi q.2 = if n = 0 then 1 else 0 := by
+  cases n with
+  | zero => simp [antipodeSeq'_zero]
+  | succ n =>
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+        (fun i j ↦ antipodeSeq' R p i ^ p ^ j * xi j),
+      sum_range_succ, Nat.sub_self, xi_zero, pow_zero, pow_one, mul_one, antipodeSeq'_succ,
+      add_neg_cancel, ite_eq_right n.succ_ne_zero]
+
+private theorem lift_antipodeSeq_xi (n : ℕ) :
+    lift (fun n ↦ antipodeSeq R p (n + 1)) (xi n : MilnorHopfAlgebra R p) = antipodeSeq R p n := by
+  cases n with
+  | zero => simp [antipodeSeq_zero]
+  | succ n => simp
+
+private theorem lift_antipodeSeq'_xi (n : ℕ) :
+    lift (fun n ↦ antipodeSeq' R p (n + 1)) (xi n : MilnorHopfAlgebra R p) =
+      antipodeSeq' R p n := by
+  cases n with
+  | zero => simp [antipodeSeq'_zero]
+  | succ n => simp
+
+variable [ExpChar R p]
+
+private theorem lift_id_antipodeSeq_comp_comul :
+    (Algebra.TensorProduct.lift (.id R (MilnorHopfAlgebra R p))
+        (lift fun n ↦ antipodeSeq R p (n + 1)) fun _ _ ↦ .all _ _).comp
+          (Bialgebra.comulAlgHom R (MilnorHopfAlgebra R p)) =
+      (Algebra.ofId R (MilnorHopfAlgebra R p)).comp
+        (Bialgebra.counitAlgHom R (MilnorHopfAlgebra R p)) := by
+  refine algHom_ext fun n ↦ ?_
+  simp [lift_antipodeSeq_xi, sum_xi_pow_mul_antipodeSeq]
+
+private theorem lift_antipodeSeq'_id_comp_comul :
+    (Algebra.TensorProduct.lift (lift fun n ↦ antipodeSeq' R p (n + 1))
+        (.id R (MilnorHopfAlgebra R p)) fun _ _ ↦ .all _ _).comp
+          (Bialgebra.comulAlgHom R (MilnorHopfAlgebra R p)) =
+      (Algebra.ofId R (MilnorHopfAlgebra R p)).comp
+        (Bialgebra.counitAlgHom R (MilnorHopfAlgebra R p)) := by
+  refine algHom_ext fun n ↦ ?_
+  simp [lift_antipodeSeq'_xi, sum_antipodeSeq'_pow_mul_xi]
+
+/-- The left and the right convolution inverses of the identity agree. -/
+private theorem lift_antipodeSeq'_eq :
+    (lift fun n ↦ antipodeSeq' R p (n + 1) : MilnorHopfAlgebra R p →ₐ[R] _) =
+      lift fun n ↦ antipodeSeq R p (n + 1) := by
+  open WithConv in
+  -- In the convolution monoid of algebra endomorphisms, `f * g = 1` is the identity
+  -- `μ ∘ (f ⊗ g) ∘ Δ = η ∘ ε` proved above, for `f ⊗ g` either `χ' ⊗ id` or `id ⊗ χ`.
+  have hR : toConv (lift fun n ↦ antipodeSeq' R p (n + 1)) *
+      toConv (AlgHom.id R (MilnorHopfAlgebra R p)) = 1 := by
+    rw [AlgHom.convMul_def, AlgHom.convOne_def, ← AlgHom.comp_assoc,
+      Algebra.TensorProduct.lmul'_comp_map, ofConv_toConv, ofConv_toConv,
+      lift_antipodeSeq'_id_comp_comul]
+  have hL : toConv (AlgHom.id R (MilnorHopfAlgebra R p)) *
+      toConv (lift fun n ↦ antipodeSeq R p (n + 1)) = 1 := by
+    rw [AlgHom.convMul_def, AlgHom.convOne_def, ← AlgHom.comp_assoc,
+      Algebra.TensorProduct.lmul'_comp_map, ofConv_toConv, ofConv_toConv,
+      lift_id_antipodeSeq_comp_comul]
+  exact WithConv.toConv_injective (left_inv_eq_right_inv hR hL)
+
+/-- **The Hopf algebra structure of the Milnor Hopf algebra**: its antipode is Milnor's
+conjugation, determined by `∑_{i + j = n} ξᵢ ^ p ^ j χ(ξⱼ) = 0` for `n ≥ 1`. -/
+noncomputable instance instHopfAlgebra : HopfAlgebra R (MilnorHopfAlgebra R p) :=
+  -- The antipode is `antipodeSeq` written out, as an instance cannot refer to private
+  -- definitions.
+  .ofAlgHom
+    (lift fun n ↦ Nat.strongRec (motive := fun _ ↦ MilnorHopfAlgebra R p)
+      (fun m ih ↦ if m = 0 then 1 else -∑ k : Fin m, xi (m - k) ^ p ^ (k : ℕ) * ih k k.isLt)
+      (n + 1))
+    (by exact lift_antipodeSeq'_eq (R := R) (p := p) ▸ lift_antipodeSeq'_id_comp_comul)
+    (by exact lift_id_antipodeSeq_comp_comul)
+
+private theorem antipode_apply (x : MilnorHopfAlgebra R p) :
+    HopfAlgebra.antipode R x = lift (fun n ↦ antipodeSeq R p (n + 1)) x := by
+  -- The antipode of the instance is the algebra homomorphism prescribed by `antipodeSeq`, written
+  -- out.
+  exact rfl
+
+private theorem antipode_xi (n : ℕ) :
+    HopfAlgebra.antipode R (xi n : MilnorHopfAlgebra R p) = antipodeSeq R p n := by
+  rw [antipode_apply, lift_antipodeSeq_xi]
+
+/-- **Milnor's recursion for the conjugation**: `∑_{i + j = n} ξᵢ ^ p ^ j χ(ξⱼ) = 0` for
+`n ≠ 0`. -/
+theorem sum_xi_pow_mul_antipode_xi {n : ℕ} (hn : n ≠ 0) :
+    ∑ q ∈ antidiagonal n, (xi q.1 ^ p ^ q.2 : MilnorHopfAlgebra R p) *
+      HopfAlgebra.antipode R (xi q.2 : MilnorHopfAlgebra R p) = 0 := by
+  simp only [antipode_xi, sum_xi_pow_mul_antipodeSeq, hn, ↓reduceIte]
+
+/-- **The mirrored recursion for the conjugation**: `∑_{i + j = n} χ(ξᵢ) ^ p ^ j ξⱼ = 0` for
+`n ≠ 0`. -/
+theorem sum_antipode_xi_pow_mul_xi {n : ℕ} (hn : n ≠ 0) :
+    ∑ q ∈ antidiagonal n, HopfAlgebra.antipode R (xi q.1 : MilnorHopfAlgebra R p) ^ p ^ q.2 *
+      (xi q.2 : MilnorHopfAlgebra R p) = 0 := by
+  simp only [antipode_apply, ← lift_antipodeSeq'_eq, lift_antipodeSeq'_xi,
+    sum_antipodeSeq'_pow_mul_xi, hn, ↓reduceIte]
+
+/-- The conjugation of a generator in terms of the conjugations of the earlier generators:
+`χ(ξ (n + 1)) = -∑_{k ≤ n} ξ (n + 1 - k) ^ p ^ k χ(ξₖ)`. -/
+theorem antipode_xi_succ (n : ℕ) :
+    HopfAlgebra.antipode R (xi (n + 1) : MilnorHopfAlgebra R p) =
+      -∑ k ∈ range (n + 1), (xi (n + 1 - k) ^ p ^ k : MilnorHopfAlgebra R p) *
+        HopfAlgebra.antipode R (xi k : MilnorHopfAlgebra R p) := by
+  simp only [antipode_xi, antipodeSeq_succ]
+
+/-- The first generator, being primitive, is negated by the conjugation: `χ(ξ₁) = -ξ₁`. -/
+@[simp]
+theorem antipode_xi_one : HopfAlgebra.antipode R (xi 1 : MilnorHopfAlgebra R p) = -xi 1 := by
+  simp [antipode_xi_succ]
+
+/-- The conjugation of the second generator: `χ(ξ₂) = ξ₁ ^ (p + 1) - ξ₂`. -/
+theorem antipode_xi_two :
+    HopfAlgebra.antipode R (xi 2 : MilnorHopfAlgebra R p) = xi 1 ^ (p + 1) - xi 2 := by
+  rw [antipode_xi_succ]
+  simp [sum_range_succ, pow_succ, sub_eq_add_neg]
+
+end HopfAlgebra
+
+end MilnorHopfAlgebra
+
+end TauCeti
