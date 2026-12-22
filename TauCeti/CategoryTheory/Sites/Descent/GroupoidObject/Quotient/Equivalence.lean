@@ -20,8 +20,9 @@ extreme cases of the quotient stack `[X/R]`.
 * If all arrows of `G` are identities and `X` is a sheaf, then the projection `X ⟶ [X/R]` is an
   equivalence (`TauCeti.Stack.quotient.isEquivalence_π_app`). For example, the quotient stack of
   the action of a trivial group on `X` is `X`.
-* If there is exactly one arrow of `G` between any two sections of `X` and `X` locally has sections,
-  then `[X/R]` is the terminal stack (`TauCeti.Stack.quotient.isEquivalence_terminal_lift_app`).
+* If there is exactly one arrow of `G` between any two sections of `X`, `X` locally has sections
+  and `[X/R]` is a stack, then `[X/R]` is the terminal stack
+  (`TauCeti.Stack.quotient.isEquivalence_terminal_lift_app`).
   Over an object at which `X` has a section this needs no stack condition
   (`TauCeti.Stack.quotient.isEquivalence_terminal_lift_app_of_nonempty`).
   For example, the quotient stack of the action of a group on itself by translation is a point.
