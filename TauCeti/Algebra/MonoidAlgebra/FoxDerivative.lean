@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
+import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
 # Fox derivatives and the augmentation ideal of a free group algebra
@@ -36,7 +37,8 @@ of length one.
 
 ## Main statements
 
-* `TauCeti.MonoidAlgebra.foxDerivative_mul`: the product rule `∂(x y) = (∂x) ε(y) + x ∂y`.
+* `TauCeti.MonoidAlgebra.foxDerivative_mul`: the product rule `∂(x y) = (∂x) ε(y) + x ∂y`, and
+  `TauCeti.MonoidAlgebra.foxDerivative_single_mul` its form `∂(u v) = ∂u + u ∂v` on group elements.
 * `TauCeti.MonoidAlgebra.foxDerivative_single_of`: `∂(s)/∂t = δ_{st}` on the generators.
 * `TauCeti.MonoidAlgebra.foxDerivative_unique`: these two properties characterise `∂/∂t` among
   `R`-linear maps.
@@ -63,15 +65,6 @@ open _root_.MonoidAlgebra
 
 variable (R : Type*) [CommRing R] {ι : Type*}
 
-/-- The left regular representation of `F(ι)` on `R[F(ι)]`, by left multiplication. -/
-private noncomputable abbrev leftMulRep :
-    Representation R (FreeGroup ι) (MonoidAlgebra R (FreeGroup ι)) :=
-  (Algebra.lmul R (MonoidAlgebra R (FreeGroup ι))).toMonoidHom.comp (of R (FreeGroup ι))
-
-private theorem leftMulRep_apply (w : FreeGroup ι) (y : MonoidAlgebra R (FreeGroup ι)) :
-    leftMulRep R w y = single w 1 * y := by
-  simp [leftMulRep]
-
 /-- The **Fox derivative** `∂/∂t` on the group algebra of the free group `F(ι)`, with respect to
 the generator `t`. It is the `R`-linear map sending a group element `w` to the value at `w` of the
 one-cocycle of the left regular action that is `1` on `t` and `0` on the other generators; it is
@@ -81,14 +74,16 @@ characterised by the product rule `TauCeti.MonoidAlgebra.foxDerivative_mul` and 
 noncomputable def foxDerivative (t : ι) :
     MonoidAlgebra R (FreeGroup ι) →ₗ[R] MonoidAlgebra R (FreeGroup ι) :=
   Finsupp.linearCombination R
-      (Representation.freeCocycle (leftMulRep R) (Finsupp.single t 1)) ∘ₗ
+      (Representation.freeCocycle (Representation.leftRegular R (FreeGroup ι))
+        (Finsupp.single t 1)) ∘ₗ
     (coeffLinearEquiv R).toLinearMap
 
 variable {R}
 
 private theorem foxDerivative_single (t : ι) (w : FreeGroup ι) (r : R) :
     foxDerivative R t (single w r) =
-      r • Representation.freeCocycle (leftMulRep R) (Finsupp.single t 1) w := by
+      r • Representation.freeCocycle (Representation.leftRegular R (FreeGroup ι))
+        (Finsupp.single t 1) w := by
   simp [foxDerivative]
 
 /-- The Fox derivative of a generator: `∂(s)/∂t` is `1` if `s = t` and `0` otherwise. -/
@@ -123,9 +118,17 @@ theorem foxDerivative_mul (t : ι) (x y : MonoidAlgebra R (FreeGroup ι)) :
     | single w b =>
       have h : single v a = a • single v (1 : R) := by rw [smul_single', mul_one]
       simp only [single_mul_single, foxDerivative_single, Representation.freeCocycle_mul,
-        leftMulRep_apply, augmentation_single]
+        Representation.leftRegular_apply_eq_single_mul, augmentation_single]
       rw [h, smul_mul_smul_comm]
       module
+
+/-- The product rule for Fox derivatives on group elements, `∂(u v) = ∂u + u ∂v`. -/
+@[simp]
+theorem foxDerivative_single_mul (t : ι) (u v : FreeGroup ι) :
+    foxDerivative R t (single (u * v) 1) =
+      foxDerivative R t (single u 1) + single u 1 * foxDerivative R t (single v 1) := by
+  have h : single (u * v) (1 : R) = single u 1 * single v 1 := by rw [single_mul_single, mul_one]
+  rw [h, foxDerivative_mul, augmentation_single, one_smul]
 
 /-- An `R`-linear map on `R[F(ι)]` satisfying the product rule of Fox derivatives vanishes
 at `1`. -/
@@ -175,44 +178,13 @@ theorem foxDerivative_mul_single_of_sub_one (t s : ι) (c : MonoidAlgebra R (Fre
   simp [foxDerivative_mul, foxDerivative_single_of]
 
 /-- **The inverse rule for Fox derivatives**, `∂(w⁻¹) = -w⁻¹ ∂w` for a group element `w`. -/
+@[simp]
 theorem foxDerivative_single_inv (t : ι) (w : FreeGroup ι) :
     foxDerivative R t (single w⁻¹ 1) = -(single w⁻¹ 1 * foxDerivative R t (single w 1)) := by
   have := foxDerivative_mul (R := R) t (single w⁻¹ 1) (single w 1)
   simp only [single_mul_single, inv_mul_cancel, mul_one, ← one_def, foxDerivative_one,
     augmentation_single, one_smul] at this
   exact eq_neg_of_add_eq_zero_left this.symm
-
-private theorem sum_foxDerivative_single_mul_sub_one [Fintype ι] (w : FreeGroup ι) :
-    ∑ s, foxDerivative R s (single w 1) * (single (FreeGroup.of s) 1 - 1) = single w 1 - 1 := by
-  induction w with
-  | one => simp [← one_def]
-  | of s =>
-    classical
-    simp [foxDerivative_single_of, Finsupp.single_apply]
-  | inv_of s hs =>
-    simp only [foxDerivative_single_inv, neg_mul, Finset.sum_neg_distrib, mul_assoc,
-      ← Finset.mul_sum, hs]
-    simp only [mul_sub, single_mul_single, inv_mul_cancel, mul_one, ← one_def, neg_sub]
-  | mul u v hu hv =>
-    have h : single (u * v) (1 : R) = single u 1 * single v 1 := by rw [single_mul_single, mul_one]
-    simp only [h, foxDerivative_mul, augmentation_single, one_smul, add_mul,
-      Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum, hu, hv]
-    rw [mul_sub, mul_one]
-    abel
-
-/-- **The fundamental formula of Fox calculus**: for finitely many generators,
-`∑ₛ (∂x/∂s) (s - 1) = x - ε(x)`, where `ε` is the augmentation. -/
-theorem sum_foxDerivative_mul_sub_one [Fintype ι] (x : MonoidAlgebra R (FreeGroup ι)) :
-    ∑ s, foxDerivative R s x * (single (FreeGroup.of s) 1 - 1) =
-      x - algebraMap R _ (augmentation R (FreeGroup ι) x) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy => simp only [map_add, add_mul, Finset.sum_add_distrib, hx, hy]; abel
-  | single w r =>
-    have h : single w r = r • single w (1 : R) := by rw [smul_single', mul_one]
-    rw [augmentation_single, Algebra.algebraMap_eq_smul_one, h]
-    simp only [map_smul, smul_mul_assoc, ← Finset.smul_sum,
-      sum_foxDerivative_single_mul_sub_one, smul_sub]
 
 /-- **The elements `s - 1` are linearly independent** in the group algebra of the free group on
 the generators `s`: the Fox derivative `∂/∂t` recovers the coefficient of `t - 1`. -/
@@ -254,5 +226,17 @@ theorem basisKerAugmentationFreeGroup_repr_apply
   conv_rhs => rw [← (basisKerAugmentationFreeGroup R ι).linearCombination_repr x]
   rw [Finsupp.linearCombination_apply, Finsupp.sum, Submodule.coe_sum, map_sum]
   simp [Finsupp.single_apply, foxDerivative_mul_single_of_sub_one]
+
+variable {R ι} in
+/-- **The fundamental formula of Fox calculus**: for finitely many generators,
+`∑ₛ (∂x/∂s) (s - 1) = x - ε(x)`, where `ε` is the augmentation. It is the expansion of
+`x - ε(x)` in the basis `TauCeti.MonoidAlgebra.basisKerAugmentationFreeGroup`. -/
+theorem sum_foxDerivative_mul_sub_one [Fintype ι] (x : MonoidAlgebra R (FreeGroup ι)) :
+    ∑ s, foxDerivative R s x * (single (FreeGroup.of s) 1 - 1) =
+      x - algebraMap R _ (augmentation R (FreeGroup ι) x) := by
+  have hx : x - algebraMap R _ (augmentation R (FreeGroup ι) x) ∈
+      RingHom.ker (augmentation R (FreeGroup ι)) := by simp
+  have := congrArg Subtype.val ((basisKerAugmentationFreeGroup R ι).sum_repr ⟨_, hx⟩)
+  simpa [Submodule.coe_sum, Algebra.algebraMap_eq_smul_one] using this
 
 end TauCeti.MonoidAlgebra
