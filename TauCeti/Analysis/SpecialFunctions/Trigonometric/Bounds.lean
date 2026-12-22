@@ -24,7 +24,10 @@ The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
 `1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
 on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
-`1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
+`1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Where `sin a ≠ 0`, `|cos a| < 1`
+(`TauCeti.abs_cos_lt_one_of_sin_ne_zero`). Where `cos a < 1`, `cos a < cosh x` for every real
+`x` (`TauCeti.cos_lt_cosh_of_cos_lt_one`), in particular where `sin a ≠ 0`
+(`TauCeti.cos_lt_cosh_of_sin_ne_zero`). Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
 `[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
 (`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Mathlib's form `1 - (2 / π) |y| ≤ cos y` of
 Jordan's inequality (`Real.one_sub_mul_le_cos`) gives `L / 2 ≤ ∑ k < L, cos (k x)` for
@@ -303,6 +306,20 @@ theorem sin_pi_mul_ne_zero_of_forall_ne_intCast {x : ℝ} (hx : ∀ m : ℤ, x �
 /-- For `0 < x < 1`, the sine of `π * x` is positive. -/
 theorem sin_pi_mul_pos_of_pos_of_lt_one {x : ℝ} (h₀ : 0 < x) (h₁ : x < 1) : 0 < sin (π * x) :=
   sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [pi_pos])
+
+/-- Where `sin a` does not vanish, `|cos a| < 1`. -/
+theorem abs_cos_lt_one_of_sin_ne_zero {a : ℝ} (ha : sin a ≠ 0) : |cos a| < 1 :=
+  (abs_cos_le_one a).lt_of_ne fun h ↦ ha <| sin_eq_zero_iff_cos_eq.2 <| by
+    rcases abs_eq (zero_le_one' ℝ) |>.1 h with h | h
+    exacts [.inl h, .inr h]
+
+/-- Where `cos a < 1`, `cos a < 1 ≤ cosh x`, so `cos a < cosh x` for every real `x`. -/
+theorem cos_lt_cosh_of_cos_lt_one {a : ℝ} (ha : cos a < 1) (x : ℝ) : cos a < cosh x :=
+  ha.trans_le (one_le_cosh x)
+
+/-- Where `sin a` does not vanish, `cos a < 1`, so `cos a < cosh x` for every real `x`. -/
+theorem cos_lt_cosh_of_sin_ne_zero {a : ℝ} (ha : sin a ≠ 0) (x : ℝ) : cos a < cosh x :=
+  cos_lt_cosh_of_cos_lt_one ((le_abs_self _).trans_lt (abs_cos_lt_one_of_sin_ne_zero ha)) x
 
 /-- For `0 < x < l`, the sine of `x * π / l` is positive. -/
 theorem sin_mul_pi_div_pos {x l : ℝ} (h0 : 0 < x) (hx : x < l) : 0 < sin (x * π / l) := by
