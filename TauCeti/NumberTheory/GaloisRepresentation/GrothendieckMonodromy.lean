@@ -11,7 +11,6 @@ public import TauCeti.RepresentationTheory.Exp.Monodromy
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.GroupTheory.Index.PowRoot
-import TauCeti.LinearAlgebra.End.Exp
 import TauCeti.LinearAlgebra.Eigenspace.ConjugatePow
 import TauCeti.NumberTheory.Padics.SmallHom
 import TauCeti.RepresentationTheory.Exp.PadicInt
@@ -56,7 +55,7 @@ inertia acts through its image in `ℤ_ℓ`, by quasi-unipotent operators, and
 * `Representation.HasExpMonodromy.comp_eq_localCyclotomicCharacter_smul_comp`: the conjugation
   relation with the cyclotomic character.
 * `TauCeti.existsUnique_isNilpotent_forall_apply_eq_sum`: the theorem, with the exponential written
-  as a finite sum (`TauCeti.hasExpMonodromy_inertiaSubgroup_iff`).
+  as a finite sum (`Representation.hasExpMonodromy_iff_exists_isOpen_sum`).
 
 ## References
 
@@ -240,23 +239,6 @@ theorem _root_.Representation.HasExpMonodromy.comp_eq_localCyclotomicCharacter_s
 
 end Unique
 
-/-- For nilpotent `N`, the restriction of `ρ` to inertia has exponential monodromy `N` for the
-`ℓ`-adic tame character `t` if and only if `ρ σ = ∑_{i < dim V} (t σ) ^ i / i! • N ^ i` on an
-open subgroup of inertia. -/
-theorem hasExpMonodromy_inertiaSubgroup_iff {E V : Type*} [Field E] [Algebra ℚ_[ℓ] E]
-    [AddCommGroup V] [Module E V] [FiniteDimensional E V] [Module ℚ V]
-    {ρ : Representation E (Field.absoluteGaloisGroup K) V} {N : Module.End E V}
-    (hN : IsNilpotent N) :
-    Representation.HasExpMonodromy (ρ.comp (inertiaSubgroup K).subtype)
-        (fun σ ↦ algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) N ↔
-      ∃ J : Subgroup (inertiaSubgroup K), IsOpen (J : Set (inertiaSubgroup K)) ∧
-        ∀ σ ∈ J, ρ (σ : Field.absoluteGaloisGroup K) =
-          ∑ i ∈ Finset.range (Module.finrank E V),
-            ((algebraMap ℚ_[ℓ] E (T (inertiaPadicTameCharacter K hℓ σ).toAdd : ℤ_[ℓ])) ^ i /
-              (i.factorial : E)) • N ^ i := by
-  simp only [← hN.exp_smul_eq_sum_range_finrank]
-  exact ⟨fun h ↦ h.exists_isOpen, fun h ↦ ⟨hN, h⟩⟩
-
 /-! ### The monodromy theorem -/
 
 variable {E V : Type*} [NormedField E] [NormedAlgebra ℚ_[ℓ] E] [AddCommGroup V] [Module E V]
@@ -355,8 +337,8 @@ theorem existsUnique_isNilpotent_forall_apply_eq_sum (hρ : ∀ v, Continuous (�
   let _ : Module ℚ V := .compHom V (algebraMap ℚ E)
   obtain ⟨N, hN⟩ := exists_hasExpMonodromy_inertiaSubgroup hℓ T hρ
   refine ⟨N, ⟨hN.isNilpotent, hN.comp_eq_localCyclotomicCharacter_smul_comp hℓ T,
-    (hasExpMonodromy_inertiaSubgroup_iff hℓ T hN.isNilpotent).1 hN⟩, fun N' ⟨hN', _, hJ⟩ ↦ ?_⟩
-  exact ((hasExpMonodromy_inertiaSubgroup_iff hℓ T hN').2 hJ).unique_inertiaPadicTameCharacter hℓ T
-    hN
+    (Representation.hasExpMonodromy_iff_exists_isOpen_sum hN.isNilpotent).1 hN⟩, fun N' ⟨hN', _, hJ⟩ ↦ ?_⟩
+  exact ((Representation.hasExpMonodromy_iff_exists_isOpen_sum
+    (ρ := ρ.comp (inertiaSubgroup K).subtype) hN').2 hJ).unique_inertiaPadicTameCharacter hℓ T hN
 
 end TauCeti
