@@ -36,17 +36,16 @@ integrand is Bochner integrable and the cone integral again has finite moments.
 
 ## Main definitions
 
-* `TauCeti.Fock.coneCharacter`: the character
-  `a ↦ (∏ w, (a w / ‖a w‖) ^ (2 * μ w)) * (∏ w, ‖a w‖ ^ 2) ^ z` of `Φ → ℂˣ`.
+* `TauCeti.Fock.coneCharacter`: the continuous character
+  `a ↦ (∏ w, (a w / ‖a w‖) ^ (2 * μ w)) * (∏ w, ‖a w‖ ^ 2) ^ z` of `Φ → ℂˣ`, with values in `ℂˣ`.
 * `TauCeti.Fock.MixedModel.coneIntegrand`: the cone integrand on `K × (Φ → ℂˣ)`.
 * `TauCeti.Fock.MixedModel.coneIntegral`: the Bochner integral of `coneIntegrand` against
   `ν.prod (Measure.pi fun _ ↦ complexUnitsMultHaar)`.
 
 ## Main results
 
-* `TauCeti.Fock.coneCharacter_eq_prod_mul_rpow`, `TauCeti.Fock.norm_coneCharacter`,
-  `TauCeti.Fock.continuous_coneCharacter`: explicit formula, modulus and continuity of the
-  character.
+* `TauCeti.Fock.coneCharacter_eq_prod_mul_rpow`, `TauCeti.Fock.norm_coneCharacter`: explicit
+  formula and modulus of the character.
 * `TauCeti.Fock.exists_moment_smul_weilRep_le`: the moments of `χ k • ω(u k) v` are bounded
   uniformly over a compact space.
 * `TauCeti.Fock.MixedModel.continuous_coneIntegrand`: continuity of the cone integrand for every
@@ -94,59 +93,43 @@ section ConeCharacter
 variable {Φ : Type*} [Fintype Φ]
 
 /-- The archimedean Tate character `a ↦ ∏ w, |a w| ^ (2 * z) * (a w / |a w|) ^ (2 * μ w)` of
-`Φ → ℂˣ`, the product of the characters `complexUnitsCharacter (2 * z) (2 * μ w)`. -/
-def coneCharacter (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) : ℂ :=
-  ∏ w : Φ, (complexUnitsCharacter ((2 * z : ℝ) : ℂ) (2 * μ w) (a w) : ℂ)
+`Φ → ℂˣ`, the product of the characters `complexUnitsCharacter (2 * z) (2 * μ w)`, as a continuous
+homomorphism to `ℂˣ`. -/
+def coneCharacter (μ : Φ → ℤ) (z : ℝ) : (Φ → ℂˣ) →ₜ* ℂˣ where
+  toFun a := ∏ w : Φ, complexUnitsCharacter ((2 * z : ℝ) : ℂ) (2 * μ w) (a w)
+  map_one' := by simp only [Pi.one_apply, map_one, Finset.prod_const_one]
+  map_mul' a b := by simp only [Pi.mul_apply, map_mul, Finset.prod_mul_distrib]
+  continuous_toFun :=
+    continuous_finsetProd _ fun w _ ↦ (map_continuous _).comp (continuous_apply w)
 
-/-- Unfold `coneCharacter` into its product of characters of `ℂˣ`. -/
+/-- The value of `coneCharacter` in `ℂ` as a product of values of characters of `ℂˣ`. -/
 theorem coneCharacter_def (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
-    coneCharacter μ z a =
+    (coneCharacter μ z a : ℂ) =
       ∏ w : Φ, (complexUnitsCharacter ((2 * z : ℝ) : ℂ) (2 * μ w) (a w) : ℂ) :=
-  (rfl)
-
-/-- `coneCharacter μ z` takes the value `1` at `1`. -/
-@[simp]
-theorem coneCharacter_one (μ : Φ → ℤ) (z : ℝ) : coneCharacter μ z 1 = 1 := by
-  simp [coneCharacter_def, -coe_complexUnitsCharacter_apply]
-
-/-- `coneCharacter μ z` is multiplicative. -/
-theorem coneCharacter_mul (μ : Φ → ℤ) (z : ℝ) (a b : Φ → ℂˣ) :
-    coneCharacter μ z (a * b) = coneCharacter μ z a * coneCharacter μ z b := by
-  simp [coneCharacter_def, Finset.prod_mul_distrib, -coe_complexUnitsCharacter_apply]
-
-private theorem prod_norm_sq_rpow (z : ℝ) (a : Φ → ℂˣ) :
-    (∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z = ∏ w : Φ, ‖(a w : ℂ)‖ ^ (2 * z) := by
-  rw [← Real.finsetProd_rpow _ _ fun _ _ ↦ sq_nonneg _]
-  exact Finset.prod_congr rfl fun w _ ↦ by
-    rw [← Real.rpow_natCast_mul (norm_nonneg _), Nat.cast_ofNat]
+  Units.coe_prod _ _
 
 /-- `coneCharacter μ z a` is the product of the angular factors `(a w / ‖a w‖) ^ (2 * μ w)` and of
 the real power `(∏ w, ‖a w‖ ^ 2) ^ z`. -/
 theorem coneCharacter_eq_prod_mul_rpow (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
-    coneCharacter μ z a = (∏ w : Φ, ((a w : ℂ) / (‖(a w : ℂ)‖ : ℂ)) ^ (2 * μ w)) *
+    (coneCharacter μ z a : ℂ) = (∏ w : Φ, ((a w : ℂ) / (‖(a w : ℂ)‖ : ℂ)) ^ (2 * μ w)) *
       (((∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z : ℝ) : ℂ) := by
-  rw [prod_norm_sq_rpow, ofReal_prod, ← Finset.prod_mul_distrib, coneCharacter_def]
+  rw [Real.finsetProd_sq_rpow _ fun _ _ ↦ norm_nonneg _, ofReal_prod,
+    ← Finset.prod_mul_distrib, coneCharacter_def]
   exact Finset.prod_congr rfl fun w _ ↦ by
     rw [coe_complexUnitsCharacter_apply, ofReal_cpow (norm_nonneg _), mul_comm]
 
 /-- The modulus of `coneCharacter μ z a` is `(∏ w, ‖a w‖ ^ 2) ^ z`. -/
 @[simp]
 theorem norm_coneCharacter (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
-    ‖coneCharacter μ z a‖ = (∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z := by
+    ‖(coneCharacter μ z a : ℂ)‖ = (∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z := by
   simp only [coneCharacter_def, norm_prod, norm_coe_complexUnitsCharacter_apply, ofReal_re,
-    prod_norm_sq_rpow]
+    Real.finsetProd_sq_rpow _ fun _ _ ↦ norm_nonneg _]
 
 /-- The extended norm of `coneCharacter μ z a` is `‖(∏ w, ‖a w‖ ^ 2) ^ z‖ₑ`. -/
 @[simp]
 theorem eNorm_coneCharacter (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
-    ‖coneCharacter μ z a‖ₑ = ‖(∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z‖ₑ := by
+    ‖(coneCharacter μ z a : ℂ)‖ₑ = ‖(∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z‖ₑ := by
   rw [← norm_coneCharacter μ z a, eNorm_norm]
-
-/-- `coneCharacter μ z` is continuous on `Φ → ℂˣ` for every real `z`. -/
-@[fun_prop]
-theorem continuous_coneCharacter (μ : Φ → ℤ) (z : ℝ) : Continuous (coneCharacter μ z) :=
-  continuous_finsetProd _ fun w _ ↦
-    Units.continuous_val.comp ((map_continuous _).comp (continuous_apply w))
 
 end ConeCharacter
 
@@ -200,13 +183,15 @@ variable {ι ι' q Φ K : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι'] [De
 with compact-factor action `k ↦ χ k • ω(u k)`, weight `μ : Φ → ℤ` and exponent `z : ℝ`. -/
 def coneIntegrand (χ : K → ℂ) (u : K → unitaryGroup ε') (μ : Φ → ℤ) (z : ℝ)
     (v : FockSpace ε') (p : K × (Φ → ℂˣ)) : FockSpace ε :=
-  coneCharacter μ z p.2 • h.slice (emb fun w ↦ (p.2 w : ℂ)) (χ p.1 • weilRep ε' (u p.1) v)
+  (coneCharacter μ z p.2 : ℂ) •
+    h.slice (emb fun w ↦ (p.2 w : ℂ)) (χ p.1 • weilRep ε' (u p.1) v)
 
 /-- Unfold `coneIntegrand` into its character, mixed-model slice, and compact-factor action. -/
 theorem coneIntegrand_def (χ : K → ℂ) (u : K → unitaryGroup ε') (μ : Φ → ℤ) (z : ℝ)
     (v : FockSpace ε') (p : K × (Φ → ℂˣ)) :
     h.coneIntegrand emb χ u μ z v p =
-      coneCharacter μ z p.2 • h.slice (emb fun w ↦ (p.2 w : ℂ)) (χ p.1 • weilRep ε' (u p.1) v) :=
+      (coneCharacter μ z p.2 : ℂ) •
+        h.slice (emb fun w ↦ (p.2 w : ℂ)) (χ p.1 • weilRep ε' (u p.1) v) :=
   (rfl)
 
 /-- The cone integrand of the zero vector vanishes. -/
@@ -216,6 +201,7 @@ theorem coneIntegrand_zero (χ : K → ℂ) (u : K → unitaryGroup ε') (μ : �
   simp [coneIntegrand_def]
 
 /-- The cone integrand is additive in the Fock vector. -/
+@[simp]
 theorem coneIntegrand_add (χ : K → ℂ) (u : K → unitaryGroup ε') (μ : Φ → ℤ) (z : ℝ)
     (v w : FockSpace ε') (p : K × (Φ → ℂˣ)) :
     h.coneIntegrand emb χ u μ z (v + w) p =
@@ -293,7 +279,8 @@ theorem continuous_coneIntegrand [TopologicalSpace K] {χ : K → ℂ} {u : K �
   have h_vec : Continuous fun p : K × (Φ → ℂˣ) ↦ χ p.1 • weilRep ε' (u p.1) v :=
     (hχ.comp continuous_fst).smul <|
       continuous_weilRep.comp ((hu.comp continuous_fst).prodMk continuous_const)
-  exact ((continuous_coneCharacter μ z).comp continuous_snd).smul <|
+  exact ((Units.continuous_val.comp (map_continuous (coneCharacter μ z))).comp
+    continuous_snd).smul <|
     h.continuous_slice.comp ((hemb.comp h_val).prodMk h_vec)
 
 /-- For `z > 0`, a compact space `K` with a finite measure `ν`, continuous `χ : K → ℂ` and
@@ -345,9 +332,26 @@ theorem stronglyMeasurable_coneIntegrand [MeasurableSpace K] {χ : K → ℂ}
   have h_vec : StronglyMeasurable fun p : K × (Φ → ℂˣ) ↦ χ p.1 • weilRep ε' (u p.1) v :=
     (hχ.comp_measurable measurable_fst).smul <| continuous_weilRep.comp_stronglyMeasurable <|
       (hu.comp_measurable measurable_fst).prodMk stronglyMeasurable_const
-  exact ((continuous_coneCharacter μ z).comp_stronglyMeasurable
+  exact ((Units.continuous_val.comp (map_continuous (coneCharacter μ z))).comp_stronglyMeasurable
     measurable_snd.stronglyMeasurable).smul <| h.continuous_slice.comp_stronglyMeasurable <|
       (hemb.comp h_val).stronglyMeasurable.prodMk h_vec
+
+/-- `integrable_coneIntegrand` and `hasFiniteMoments_coneIntegral` together: both follow from the
+finiteness of the integrals of all moments of the cone integrand. -/
+private theorem integrable_and_hasFiniteMoments_coneIntegral [TopologicalSpace K] [CompactSpace K]
+    [MeasurableSpace K] [OpensMeasurableSpace K] (ν : Measure K)
+    [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb_cont : Continuous emb)
+    (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
+    (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
+    Integrable (h.coneIntegrand emb χ u μ z v)
+        (ν.prod (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)) ∧
+      HasFiniteMoments (h.coneIntegral emb ν χ u μ z v) := by
+  refine hasFiniteMoments_integral
+    (h.stronglyMeasurable_coneIntegrand emb hemb_cont.measurable hχ.stronglyMeasurable
+      hu.stronglyMeasurable μ z v).aestronglyMeasurable fun N ↦ ?_
+  obtain ⟨φ, hφ, h_le⟩ :=
+    h.exists_integrable_moment_coneIntegrand_le emb ν hemb_norm hχ hu μ hz hv N
+  exact ((lintegral_mono h_le).trans_lt hφ.hasFiniteIntegral).ne
 
 /-- The cone integrand is Bochner integrable against `ν × ∏_w μ_ℂˣ` for `z > 0`, a Fock vector `v`
 with finite moments, a finite measure `ν` on a compact space `K` whose open sets are measurable,
@@ -359,13 +363,8 @@ theorem integrable_coneIntegrand [TopologicalSpace K] [CompactSpace K]
     (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
     (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
     Integrable (h.coneIntegrand emb χ u μ z v)
-      (ν.prod (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)) := by
-  obtain ⟨φ, hφ, h_le⟩ :=
-    h.exists_integrable_moment_coneIntegrand_le emb ν hemb_norm hχ hu μ hz hv 0
-  refine ⟨(h.stronglyMeasurable_coneIntegrand emb hemb_cont.measurable hχ.stronglyMeasurable
-    hu.stronglyMeasurable μ z v).aestronglyMeasurable, hasFiniteIntegral_iff_eNorm.2 ?_⟩
-  exact (lintegral_mono fun p ↦ by simpa only [moment_zero] using h_le p).trans_lt
-    hφ.hasFiniteIntegral
+      (ν.prod (Measure.pi fun _ : Φ ↦ complexUnitsMultHaar)) :=
+  (h.integrable_and_hasFiniteMoments_coneIntegral emb ν hemb_cont hemb_norm hχ hu μ hz hv).1
 
 /-- The cone integral has finite moments for `z > 0`, a Fock vector `v` with finite moments, a
 finite measure `ν` on a compact space `K` whose open sets are measurable, continuous `χ : K → ℂ`
@@ -375,13 +374,8 @@ theorem hasFiniteMoments_coneIntegral [TopologicalSpace K] [CompactSpace K]
     [IsFiniteMeasure ν] {χ : K → ℂ} {u : K → unitaryGroup ε'} (hemb_cont : Continuous emb)
     (hemb_norm : ∀ a : Φ → ℂ, ‖a‖ₑ ≤ ‖emb a‖ₑ) (hχ : Continuous χ) (hu : Continuous u)
     (μ : Φ → ℤ) {z : ℝ} (hz : 0 < z) {v : FockSpace ε'} (hv : HasFiniteMoments v) :
-    HasFiniteMoments (h.coneIntegral emb ν χ u μ z v) := by
-  refine (hasFiniteMoments_integral
-    (h.stronglyMeasurable_coneIntegrand emb hemb_cont.measurable hχ.stronglyMeasurable
-      hu.stronglyMeasurable μ z v).aestronglyMeasurable fun N ↦ ?_).2
-  obtain ⟨φ, hφ, h_le⟩ :=
-    h.exists_integrable_moment_coneIntegrand_le emb ν hemb_norm hχ hu μ hz hv N
-  exact ((lintegral_mono h_le).trans_lt hφ.hasFiniteIntegral).ne
+    HasFiniteMoments (h.coneIntegral emb ν χ u μ z v) :=
+  (h.integrable_and_hasFiniteMoments_coneIntegral emb ν hemb_cont hemb_norm hχ hu μ hz hv).2
 
 end MixedModel
 
