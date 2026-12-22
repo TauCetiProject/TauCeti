@@ -54,8 +54,8 @@ comparisons of quantum divided-power relations at opposite parameters.
 * `TauCeti.coeff_prod_range_one_add_C_mul_X`: Cauchy's binomial theorem in coefficient form, the
   coefficient of `X ^ k` in `∏_{j < n} (1 + q^(2j) X)` is `q^(k(n-1)) [n choose k]_q`.
 * `TauCeti.sum_neg_one_pow_mul_zpow_mul_quantumBinomial_mul_quantumBinomial_add`: the alternating
-  convolution `∑_a (-1)^a q^(a(k+1-n)) [n choose a]_q [a+m choose k]_q`, which vanishes for
-  `k < n`.
+  convolution `∑_a (-1)^a q^(a(k+1-n)) [n choose a]_q [a+m choose k]_q` for `q ≠ 0`, which
+  vanishes for `k < n`.
 * `TauCeti.sum_neg_one_pow_mul_zpow_mul_quantumBinomial` and
   `TauCeti.sum_neg_one_pow_mul_zpow_one_sub_mul_quantumBinomial`: the alternating `q`-binomial
   vanishing `∑_k (-1)^k q^(±k(n-1)) [n choose k]_q = 0` for `n ≠ 0` and `q ≠ 0`, from the case
@@ -376,7 +376,8 @@ theorem add_pow_of_mul_eq_smul_mul {A : Type*} [Semiring A] [Algebra K A] {q : K
         ← pow_mul_quantumBinomial_add_pow_mul_quantumBinomial hq (Nat.lt_succ_iff.mp hk), add_comm]
 
 /-- The Pascal rule applied to the term `a + 1` of
-`sum_neg_one_pow_mul_zpow_mul_quantumBinomial_mul_quantumBinomial_add` at `n + 1`. -/
+`sum_neg_one_pow_mul_zpow_mul_quantumBinomial_mul_quantumBinomial_add` at `n + 1`, for `q ≠ 0` and
+`a ≤ n`. -/
 private lemma alternating_step {q : K} (hq : q ≠ 0) (k m : ℕ) {n a : ℕ}
     (ha : a ≤ n) :
     (-1 : K) ^ (a + 1) * q ^ (((a + 1 : ℕ) : ℤ) * (k + 1 - (n + 1 : ℕ))) *
@@ -398,7 +399,7 @@ private lemma alternating_step {q : K} (hq : q ≠ 0) (k m : ℕ) {n a : ℕ}
   linear_combination (-1 : K) ^ a * -1 * quantumBinomial q (a + 1 + m) k *
     (quantumBinomial q n a * h₁ + quantumBinomial q n (a + 1) * h₂)
 
-/-- An alternating convolution of quantum binomial coefficients:
+/-- An alternating convolution of quantum binomial coefficients. For `q ≠ 0`,
 `∑_(a ≤ n) (-1)^a q^(a(k+1-n)) [n choose a]_q [a+m choose k]_q` is
 `(-1)^n q^(n(m+1)) [m choose k-n]_q` for `n ≤ k`, and `0` for `k < n`. -/
 theorem sum_neg_one_pow_mul_zpow_mul_quantumBinomial_mul_quantumBinomial_add {q : K}

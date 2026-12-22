@@ -124,8 +124,9 @@ section StringReversal
 
 variable (r s : ℕ → ℕ → K)
 
-/-- The linear map sending `Fᵢ^(n) u` to `r n m • Fᵢ^(m) u` for `u ∈ M_λ` with `Eᵢ u = 0` and
-`n + m = ⟨λ, hᵢ⟩` (`stringReversal_quantumDividedPower_f_smul`). -/
+/-- The linear map on a module integrable along `i`, for generic `qᵢ`, sending `Fᵢ^(n) u` to
+`r n m • Fᵢ^(m) u` for `u ∈ M_λ` with `Eᵢ u = 0` and `n + m = ⟨λ, hᵢ⟩`
+(`stringReversal_quantumDividedPower_f_smul`). -/
 noncomputable def stringReversal : M →ₗ[K] M :=
   stringLift (fun lam n => r n (D.pairing lam (D.coroot i) - n).toNat •
     Algebra.lsmul K K M (quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
@@ -142,7 +143,8 @@ theorem stringReversal_quantumDividedPower_f_smul {lam : X} {u : M} {n m : ℕ}
     show (D.pairing lam (D.coroot i) - n).toNat = m by omega, LinearMap.smul_apply,
     Algebra.lsmul_coe]
 
-/-- Reversing strings twice, with inverse coefficients, is the identity. -/
+/-- Reversing strings with coefficients `r` and then with coefficients `s` is the identity, if
+`r n m * s m n = 1` for all `n` and `m`. -/
 theorem stringReversal_comp_stringReversal (hrs : ∀ n m, r n m * s m n = 1) :
     stringReversal hM hgen s ∘ₗ stringReversal hM hgen r = LinearMap.id :=
   hM.linearMap_ext hgen fun lam u n m hu he hnm => by

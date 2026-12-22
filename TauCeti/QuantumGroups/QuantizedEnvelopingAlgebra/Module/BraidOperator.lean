@@ -27,7 +27,7 @@ over `a, b, c ≥ 0` with `a - b + c = -⟨λ, hᵢ⟩`.
 This file constructs `Tᵢ` from the string decomposition, as a `K`-linear automorphism of `M`, and
 proves the second formula, that `Tᵢ` maps `M_λ` onto `M_(sᵢλ)`, and that it commutes with
 `U`-linear maps. Only local nilpotence of `Eᵢ` and `Fᵢ` for the given `i` is used, so for a module
-integrable along a set `S` there is an operator `Tᵢ` for every `i ∈ S` (apply
+integrable along a set `S` there is an operator `Tᵢ` for every `i ∈ S` with `qᵢ` generic (apply
 `IsIntegrableAlong.mono`).
 
 ## Main definitions
@@ -44,7 +44,8 @@ integrable along a set `S` there is an operator `Tᵢ` for every `i ∈ S` (appl
 * `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator_symm_weightSpace`: `Tᵢ` and `Tᵢ⁻¹` map
   `M_λ` onto `M_(sᵢλ)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator`: `Tᵢ` commutes with `U`-linear maps.
+* `TauCeti.QuantizedEnvelopingAlgebra.map_moduleBraidOperator`: `Tᵢ` commutes with `U`-linear maps
+  between modules integrable along `i`.
 
 ## References
 
@@ -151,8 +152,8 @@ private theorem braidTerm_scalar {t : K} (ht : t ≠ 0) {a b c d m : ℕ} (hb : 
     exact congrArg (t ^ ·) (by push_cast; ring)
 
 include hgen in
-/-- The monomial `Eᵢ^(a) Fᵢ^(b) Eᵢ^(c)` on the string vector `Fᵢ^(d + c) u`, where `b + d = a + m`
-and `⟨λ, hᵢ⟩ = d + c + m`. -/
+/-- The monomial `Eᵢ^(a) Fᵢ^(b) Eᵢ^(c)` on the string vector `Fᵢ^(d + c) u`, where `u ∈ M_λ`,
+`Eᵢ u = 0`, `b + d = a + m` and `⟨λ, hᵢ⟩ = d + c + m`, for generic `qᵢ`. -/
 private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
     (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0)
     (hp : D.pairing lam (D.coroot i) = (d + c : ℕ) + m) (hb : b + d = a + m) :
@@ -180,7 +181,7 @@ private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
 
 include hgen in
 /-- The term `(a, c)` of `moduleBraidOperator_eq_sum` on a string vector `Fᵢ^(n) u` is a multiple of
-`Fᵢ^(m) u`, `n + m = ⟨λ, hᵢ⟩`. -/
+`Fᵢ^(m) u`, for `u ∈ M_λ` with `Eᵢ u = 0` and `n + m = ⟨λ, hᵢ⟩`, and generic `qᵢ`. -/
 private theorem braidTerm_smul {lam : X} {u : M} {n m : ℕ} (hu : u ∈ weightSpace D q M lam)
     (he : e D q i • u = 0) (hnm : D.pairing lam (D.coroot i) = n + m) (a c : ℕ) :
     (if 0 ≤ (a : ℤ) + c + (m - n) then
@@ -213,7 +214,8 @@ private theorem braidTerm_smul {lam : X} {u : M} {n m : ℕ} (hu : u ∈ weightS
   congr 1
   ring
 
-/-- The scalars of `braidTerm_smul` add up to the scalar of the string formula. -/
+/-- The scalars of `braidTerm_smul` add up to the scalar of the string formula, for
+`t ≠ 0` and `n < N`. -/
 private theorem sum_braidTerm {t : K} (ht : t ≠ 0) {n m N : ℕ} (hN : n < N) :
     ∑ a ∈ Finset.range N, ∑ c ∈ Finset.range N,
       (if c ≤ n then (-1) ^ (c + m + n) * t ^ ((c : ℤ) + (m - n)) * quantumBinomial t (c + m) c *
@@ -277,7 +279,8 @@ theorem moduleBraidOperator_eq_sum {lam : X} {v : M} (hv : v ∈ weightSpace D q
   rw [sum_braidTerm hgen.ne_zero (hlt hn), moduleBraidOperator_quantumDividedPower_f_smul hM hgen
     (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hm.symm]
 
-/-- **Naturality**: `Tᵢ` commutes with `U`-linear maps. -/
+/-- **Naturality**: `Tᵢ` commutes with `U`-linear maps between modules integrable along `i`, for
+generic `qᵢ`. -/
 theorem map_moduleBraidOperator {N : Type*} [AddCommGroup N] [Module K N]
     [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
     (hN : IsIntegrableAlong D q N {i}) (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (m : M) :
