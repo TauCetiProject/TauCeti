@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.Limit
-import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # Members of the associativity family breaking at an input end are eventually glued solutions
@@ -42,9 +41,9 @@ small kernel elements.
   the estimate at an input end of a sphere with moving input ends applied to the member `τ`, whose
   configuration of centers and scales has nonzero scales, disjoint input discs and centers near `0`
   (`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`). Its
-  hypothesis that the ends of the `w_k` solve the end equations holds beyond the height `2` of
-  every end, where `K_τ` is `H_e(t) dt` in the chart of the end (in the namespace
-  `TauCeti.SymplecticForm`,
+  hypothesis that the ends of the `w_k` solve the end equations holds beyond the height `max R₁ 2`
+  of every end, where `J` is `J_e(t)` and `K_τ` is `H_e(t) dt` in the chart of the end (in the
+  namespace `TauCeti.SymplecticForm`,
   `isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associativity`). The estimate on
   spheres with moving input ends is, in the namespace `TauCeti.SymplecticForm`, `
 eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_movingEnds_of_tendsto
@@ -247,22 +246,6 @@ eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_asso
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  -- The data of the ends, indexed by the ends of the sphere with moving input ends: the output
-  -- end `none`, with the end Hamiltonian `H'_∞(t, y) = -Hout(-t, y)`, and the input ends `some j`.
-  have hHe (e : Option (Fin 3)) :
-      ContDiff ℝ 3 (uncurry (e.elim (fun t y ↦ -Hout (-t) y) H)) ∧
-        Periodic (e.elim (fun t y ↦ -Hout (-t) y) H) 1 := by
-    cases e with
-    | none =>
-      refine ⟨hHouts.uncurry_neg_comp_neg, ?_⟩
-      have h := periodic_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf) hHout
-      rwa [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at h
-    | some j => exact ⟨hHs j, hH j⟩
-  have hXe (e : Option (Fin 3)) : LipschitzWith (e.elim Λout Λ)
-      (ω.timeDependentHamiltonianSuspension (e.elim (fun t y ↦ -Hout (-t) y) H)) := by
-    cases e with
-    | none => exact hXout
-    | some j => exact hX j
   -- The ends other than the broken input end `i` are the output end `none` and the input ends
   -- `some j` with `j ≠ i`.
   have hother {P : Option (Fin 3) → Prop} (h₀ : P none) (h : ∀ j ≠ i, P (some j))
@@ -270,16 +253,15 @@ eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_asso
     cases e with
     | none => exact h₀
     | some j => exact h j fun hj ↦ he (congrArg some hj)
+  -- The data of the ends, indexed by the ends of the sphere with moving input ends: the output
+  -- end `none`, with the end Hamiltonian `H'_∞(t, y) = -Hout(-t, y)`, and the input ends `some j`.
   -- The ends of the `w_k` solve the end equations, so the a priori estimate on the sphere with
   -- moving input ends applies.
   exact
   eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_movingEnds_of_tendsto
     i ha hsep hout (H := fun e ↦ e.elim (fun t y ↦ -Hout (-t) y) H) (J := Je)
-    (fun e ↦ (hHe e).1) (fun e ↦ (hHe e).2) hW hJe hJeper hK hKW hJet hXe
-    (fun e ↦ by
-      cases e with
-      | none => exact hndout
-      | some j => exact hnd j)
+    (contDiff_uncurry_elim_neg_comp_neg hHs hHouts) (periodic_elim_neg_comp_neg hH hHout) hW hJe
+    hJeper hK hKW hJet (L := fun e ↦ e.elim Λout Λ) (Option.rec hXout hX) (Option.rec hndout hnd)
     hx hxper hxK hxp hxpper hxpK (y := fun e ↦ e.elim yout y) (hother hyout hy)
     (hother hyoutper hyper) (hother hyoutK hyK) hu hv hvp hκ₀ hux
     (hother (by rw [movingEndChart_none]; exact huout) huy) hvx hvxp hR hw (R₁ := max R₁ 2)
@@ -861,12 +843,8 @@ exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_preglueAffine
             η = ξ := by
   have hU := isWeight_movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
   -- The associativity datum is of class `C²` off the centers.
-  have hK₂ (a : ℂ) : ContDiffOn ℝ 2 (uncurry fun z y ↦
-      associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y a)
-      ({z : ℝ × ℝ | ∀ j, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j} ×ˢ univ) := fun q hq ↦
-    (contDiffAt_uncurry_associativityPerturbation (n := 2) hH (fun j ↦ (hHs j).of_le (by norm_num))
-      hHout (hHouts.of_le (by norm_num)) hG hGs hG' hG's hL hq.1 q.2 a).contDiffWithinAt
+  have hK₂ := contDiffOn_uncurry_associativityPerturbation (n := 2) hH
+    (fun j ↦ (hHs j).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG hGs hG' hG's hL τ
   -- Beyond the height `2` of the input end `i` the chart misses the centers, where `u` solves the
   -- Floer equation.
   obtain ⟨ha, hsep, hout⟩ :=

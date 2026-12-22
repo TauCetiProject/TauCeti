@@ -73,11 +73,21 @@ namespace `TauCeti.SymplecticForm`, the two surjectivity theorems in its sub-nam
 
 ## Main results
 
+In the namespace `TauCeti.Floer`, facts about the data of the family shared with the input ends
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.InputEnd.Limit`):
+
+* `periodic_elim_neg_comp_neg`, `contDiff_uncurry_elim_neg_comp_neg`: the end Hamiltonians,
+  `H'_∞(t, y) = -Hout(-t, y)` on the output end and `H_i` on the input end `i`, are of period one
+  and jointly `C^n`.
+* `contDiffOn_uncurry_associativityPerturbation`: the components of `K_τ` are `C^n` off the
+  centers.
+
 In the namespace `TauCeti.SymplecticForm`:
 
-* `isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associativity`: beyond the height `2`
-  of every end, the reading of a solution of `K_τ` in the chart of the end solves the Floer
-  equation of the end data. The a priori estimates at the output end here and at the input ends
+* `isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associativity`: beyond the height
+  `max R₁ 2` of every end, where `J` is the end family `J_e(t)`, the reading of a solution of
+  `K_τ` in the chart of the end solves the Floer equation of the end data. The a priori estimates
+  at the output end here and at the input ends
   (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.InputEnd.Limit`) take
   this as their end equations.
 * `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_associativity_of_tendsto`:
@@ -107,6 +117,55 @@ public section
 open Filter Set Topology Function MeasureTheory ContinuousLinearMap TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture TauCeti.ConformalSobolev
 open scoped ENNReal NNReal Manifold
+
+namespace TauCeti.Floer
+
+open Real
+
+section EndData
+
+variable {V : Type*} {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ} {L : ℝ}
+
+/-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
+`none` and `H_i` on the input end `some i`, are of period one when the `H i` and `Hout` are. -/
+theorem periodic_elim_neg_comp_neg (hH : ∀ i, Periodic (H i) 1) (hHout : Periodic Hout 1)
+    (e : Option (Fin 3)) : Periodic (e.elim (fun t y ↦ -Hout (-t) y) H) 1 := by
+  cases e with
+  | none =>
+    have h := periodic_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf) hHout
+    rwa [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at h
+  | some i => exact hH i
+
+variable [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
+`none` and `H_i` on the input end `some i`, are jointly `C^n` when the `H i` and `Hout` are. -/
+theorem contDiff_uncurry_elim_neg_comp_neg {n : WithTop ℕ∞}
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHouts : ContDiff ℝ n (uncurry Hout))
+    (e : Option (Fin 3)) : ContDiff ℝ n (uncurry (e.elim (fun t y ↦ -Hout (-t) y) H)) := by
+  cases e with
+  | none => exact hHouts.uncurry_neg_comp_neg
+  | some i => exact hHs i
+
+/-- Off the three input punctures of the configuration at `τ`, the components of the associativity
+family on a normed space are `C^n` jointly in the domain point, in real coordinates, and the target
+point, for period-one `C^n` Hamiltonians and neck length `L > 4`. This is
+`contDiffAt_uncurry_associativityPerturbation` on the whole product of the plane minus the punctures
+with the target. -/
+theorem contDiffOn_uncurry_associativityPerturbation {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ n (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ n (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContDiff ℝ n (uncurry G')) (hL : 4 < L) (τ : ℝ) (v : ℂ) :
+    ContDiffOn ℝ n (uncurry fun z y ↦
+        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y v)
+      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} ×ˢ univ) := fun q hq ↦
+  (contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq.1 q.2
+    v).contDiffWithinAt
+
+end EndData
+
+end TauCeti.Floer
 
 namespace TauCeti.SymplecticForm
 
@@ -307,37 +366,20 @@ theorem
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L)
       (by linarith) τ
-  -- The data of the ends, indexed by the ends of the sphere with moving input ends: the output
-  -- end `none`, with the end Hamiltonian `H'_∞(t, y) = -Hout(-t, y)`, and the input ends `some i`.
-  have hHe (e : Option (Fin 3)) :
-      ContDiff ℝ 3 (uncurry (e.elim (fun t y ↦ -Hout (-t) y) H)) ∧
-        Periodic (e.elim (fun t y ↦ -Hout (-t) y) H) 1 := by
-    cases e with
-    | none =>
-      refine ⟨hHouts.uncurry_neg_comp_neg, ?_⟩
-      have h := periodic_positiveEndHamiltonian (H := fun _ ↦ Hout) (q := inf) hHout
-      rwa [positiveEndHamiltonian_of_endSign_eq_neg_one _ endSign_inf] at h
-    | some i => exact ⟨hHs i, hH i⟩
-  have hXe (e : Option (Fin 3)) : LipschitzWith (e.elim Λout Λ)
-      (ω.timeDependentHamiltonianSuspension (e.elim (fun t y ↦ -Hout (-t) y) H)) := by
-    cases e with
-    | none => exact hXout
-    | some i => exact hX i
   -- The input ends are the ends other than the output end `none`.
   have hin {P : Option (Fin 3) → Prop} (h : ∀ i, P (some i)) (e : Option (Fin 3))
       (he : e ≠ none) : P e := by
     cases e with
     | none => exact absurd rfl he
     | some i => exact h i
+  -- The data of the ends, indexed by the ends of the sphere with moving input ends: the output
+  -- end `none`, with the end Hamiltonian `H'_∞(t, y) = -Hout(-t, y)`, and the input ends `some i`.
   -- The ends of the `w_k` solve the end equations, so the a priori estimate on the sphere with
   -- moving input ends applies.
   exact eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_movingEnds_of_tendsto
     ha hsep hout (H := fun e ↦ e.elim (fun t y ↦ -Hout (-t) y) H) (J := Je)
-    (fun e ↦ (hHe e).1) (fun e ↦ (hHe e).2) hW hJe hJeper hK hKW hJet hXe
-    (fun e ↦ by
-      cases e with
-      | none => exact hndout
-      | some i => exact hnd i)
+    (contDiff_uncurry_elim_neg_comp_neg hHs hHouts) (periodic_elim_neg_comp_neg hH hHout) hW hJe
+    hJeper hK hKW hJet (L := fun e ↦ e.elim Λout Λ) (Option.rec hXout hX) (Option.rec hndout hnd)
     hx hxper hxK hxp hxpper hxpK (y := fun e ↦ e.elim x y) (hin hy) (hin hyper) (hin hyK) hu hv
     hvp hκ₀ hux (hin huy) hvx hvxp hR hw (R₁ := max R₁ 2)
     (fun e k ζ hζ ↦ hwK e k ζ ((le_max_left _ _).trans hζ))
@@ -845,12 +887,8 @@ theorem exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_pregl
             η = ξ := by
   have hU := isWeight_movingEndsWeight (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
   -- The associativity datum is of class `C²` off the centers.
-  have hK₂ (a : ℂ) : ContDiffOn ℝ 2 (uncurry fun z y ↦
-      associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y a)
-      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} ×ˢ univ) := fun q hq ↦
-    (contDiffAt_uncurry_associativityPerturbation (n := 2) hH (fun i ↦ (hHs i).of_le (by norm_num))
-      hHout (hHouts.of_le (by norm_num)) hG hGs hG' hG's hL hq.1 q.2 a).contDiffWithinAt
+  have hK₂ := contDiffOn_uncurry_associativityPerturbation (n := 2) hH
+    (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG hGs hG' hG's hL τ
   -- Beyond the height `0` of the output end the chart misses the centers, where `u` solves the
   -- Floer equation.
   have hmem {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) : positiveEndChart inf ζ ∈ {z : ℝ × ℝ | ∀ i,
