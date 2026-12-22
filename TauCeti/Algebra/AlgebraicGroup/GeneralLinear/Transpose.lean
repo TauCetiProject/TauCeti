@@ -256,13 +256,14 @@ theorem toConv_rootSubgroupPoints_comp_transposeCoordinateAlgEquiv {A : Type v} 
 
 /-- The point `a ∘ τ` obtained by precomposing a point `a` of `GLₙ` with transposition has the
 transposed matrix. -/
+@[simp]
 theorem pointToGeneralLinear_toConv_comp_transposeCoordinateAlgEquiv {A : Type v} [CommRing A]
     [Algebra R A] (a : WithConv (coordinateHopfAlgebra R n →ₐ[R] A)) :
     (pointToGeneralLinear n (toConv (a.ofConv.comp
         (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _)))).val =
       (pointToGeneralLinear n a).valᵀ := by
-  ext i j
-  simp [pointToGeneralLinear_apply]
+  simpa only [pointsMulEquiv_apply, Matrix.GeneralLinearGroup.coe_unop_transposeMulEquiv]
+    using congrArg Units.val (pointsMulEquiv_toConv_comp_transposeCoordinateAlgEquiv A a)
 
 /-- **Transposition fixes the powers of the determinant.** The coordinate map of transposition
 fixes `det ^ k` for every integer `k`: `det(gᵀ) = det(g)`. -/

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Induced
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Induced.Equivariance
-public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 
 /-!
 # The polynomial model of the modules induced from the lower triangular Borel subgroup
@@ -20,9 +19,9 @@ integer vector `d`. The module induced from `χ_d` is
 ∇(d) = {F ∈ O(GLₙ) | F(b g) = χ_d(b) F(g) for b in B⁻},
 ```
 
-on which `GLₙ` acts by right translation (`GroupLike.leftWeightSubcomodule`). This file identifies
-it, together with this action, with a module of polynomials in the `n × n` matrix of variables `y`,
-over every commutative ring.
+on which `GLₙ` acts by right translation (`GroupLike.leftWeightSubcomodule`). This file gives an
+`R`-linear equivalence with a module of polynomials in the `n × n` matrix of variables `y`,
+intertwining the `GLₙ(R)` actions over every commutative ring `R`.
 
 For a vector `e` of natural numbers and an integer `m` with `eᵢ = dᵢ + m`, the dual Weyl module
 `TauCeti.dualWeylModule R n e` consists of the polynomials homogeneous of degree `eᵢ` in the
@@ -46,7 +45,7 @@ the map reads `p ↦ (g ↦ det(g) ^ m · p(g⁻ᵀ))`.
 
 So the module of polynomial semi-invariants, with its basis of standard bideterminants over every
 commutative ring (`TauCeti.dualWeylLattice.standardBasis`), is the module induced from the lower
-triangular Borel subgroup, as a representation of `GLₙ`.
+triangular Borel subgroup by an `R`-linear equivalence intertwining the `GLₙ(R)` actions.
 
 The equivalence is the composite of `TauCeti.GeneralLinear.UpperTriangular.dualWeylModuleEquiv`,
 which identifies the dual Weyl module with the functions of right weight `χ_d` for the upper
@@ -89,35 +88,6 @@ namespace TauCeti.GeneralLinear
 universe u
 
 variable {R : Type u} [CommRing R] {n : ℕ}
-
-/-! ### Right translation and transposition -/
-
-/-- **Transposition exchanges right and left translations.** For a rational point `a` of `GLₙ`,
-right translation by `a` after the coordinate map of transposition `τ` is `τ` after left
-translation by the point `a ∘ τ`, whose matrix is `aᵀ`: `F(gᵀ)` translated to `F((g a)ᵀ)` is
-`F(aᵀ gᵀ)`. -/
-theorem rightTranslationAlgHom_transposeCoordinateAlgEquiv
-    (a : WithConv (coordinateHopfAlgebra R n →ₐ[R] R)) (F : coordinateHopfAlgebra R n) :
-    HopfAlgebra.rightTranslationAlgHom a (transposeCoordinateAlgEquiv R n F) =
-      transposeCoordinateAlgEquiv R n
-        (HopfAlgebra.leftTranslationAlgEquiv (toConv (a.ofConv.comp
-          (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _))) F) := by
-  -- Both sides are algebra maps in `F`, so it suffices to compare them on the generic entries.
-  have h : (HopfAlgebra.rightTranslationAlgHom a).comp
-        (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _) =
-      (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _).comp
-        (HopfAlgebra.leftTranslationAlgEquiv (toConv (a.ofConv.comp
-          (transposeCoordinateAlgEquiv R n : coordinateHopfAlgebra R n →ₐ[R] _)))).toAlgHom := by
-    refine coordinateHopfAlgebra_algHom_ext R n fun i j ↦ ?_
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.coe_toAlgHom,
-      transposeCoordinateAlgEquiv_X, ← genericMatrix_apply, ← genericMatrix_apply,
-      rightTranslationAlgHom_genericMatrix, leftTranslationAlgEquiv_genericMatrix,
-      Matrix.mul_apply, Matrix.mul_apply, map_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [pointToGeneralLinear_toConv_comp_transposeCoordinateAlgEquiv, Matrix.map_apply,
-      Matrix.map_apply, Matrix.transpose_apply, map_mul, AlgEquiv.commutes, mul_comm]
-    simp only [genericMatrix_apply, transposeCoordinateAlgEquiv_X]
-  exact DFunLike.congr_fun h F
 
 /-! ### The dual Weyl module as the module induced from `B⁻` -/
 
@@ -181,12 +151,13 @@ theorem rightTranslationAlgHom_dualWeylModuleLowerInducedEquiv (hw : StrictMono 
         (dualWeylModuleLowerInducedEquiv R hw h
           (DualWeylModule.mulLeftMap (pointToGeneralLinear n a).valᵀ p) :
             coordinateHopfAlgebra R n) := by
-  rw [dualWeylModuleLowerInducedEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    coe_leftWeightTransposeEquiv_symm_apply, coe_leftWeightTransposeEquiv_symm_apply,
-    rightTranslationAlgHom_transposeCoordinateAlgEquiv,
-    UpperTriangular.leftTranslationAlgEquiv_dualWeylModuleEquiv, map_smul,
-    pointToGeneralLinear_toConv_comp_transposeCoordinateAlgEquiv, ofConv_toConv, AlgHom.comp_apply,
-    AlgEquiv.coe_toAlgHom, transposeCoordinateAlgEquiv_determinantGroupLike_zpow]
+  simp only [dualWeylModuleLowerInducedEquiv, LinearEquiv.trans_apply]
+  rw [coe_leftWeightTransposeEquiv_symm_apply, coe_leftWeightTransposeEquiv_symm_apply]
+  rw [rightTranslationAlgHom_transposeCoordinateAlgEquiv,
+    UpperTriangular.leftTranslationAlgEquiv_dualWeylModuleEquiv]
+  simp only [map_smul, pointToGeneralLinear_toConv_comp_transposeCoordinateAlgEquiv,
+    AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    transposeCoordinateAlgEquiv_determinantGroupLike_zpow]
 
 /-- **The action of rational points on the polynomial model.** On the regular comodule, the
 action of a rational point `a` of `GLₙ` on the image of a dual Weyl polynomial `p` under
@@ -216,10 +187,7 @@ noncomputable def dualWeylLatticeLowerInducedEquiv (hw : StrictMono w) (l : Domi
     dualWeylLattice R l ≃ₗ[R]
       (weightParabolicWeightGroupLike R hw.injective l.val).leftWeightSubcomodule
         (weightParabolicCoordinateMap R w).hom.toCoalgHom :=
-  (LinearEquiv.ofEq _ _ (dualWeylLattice_def R l)).trans
-    (dualWeylModuleLowerInducedEquiv R hw (m := -l.detShift) fun i ↦ by
-      rw [← sub_eq_add_neg, eq_sub_iff_add_eq]
-      exact l.natCast_rowLen_detShiftShape_add_detShift i)
+  (UpperTriangular.dualWeylLatticeEquiv l).trans (leftWeightTransposeEquiv R hw l.val).symm
 
 /-- The equivalence `dualWeylLatticeLowerInducedEquiv` sends a member `p` of the dual Weyl
 lattice of `λ` to the function `g ↦ p(gᵀ) · det(g) ^ λₙ`. -/
@@ -232,7 +200,8 @@ theorem coe_dualWeylLatticeLowerInducedEquiv_apply (hw : StrictMono w) (l : Domi
         ((determinantGroupLike R n ^ l.detShift : GroupLike R (coordinateHopfAlgebra R n)) :
           coordinateHopfAlgebra R n) := by
   rw [dualWeylLatticeLowerInducedEquiv, LinearEquiv.trans_apply,
-    coe_dualWeylModuleLowerInducedEquiv_apply, neg_neg, LinearEquiv.coe_ofEq_apply]
+    coe_leftWeightTransposeEquiv_symm_apply, UpperTriangular.coe_dualWeylLatticeEquiv_apply,
+    map_mul, transposeCoordinateAlgEquiv_determinantGroupLike_zpow]
 
 /-- The inverse of `dualWeylLatticeLowerInducedEquiv` sends a function `F` to the polynomial
 whose function is `g ↦ F(gᵀ) · det(g) ^ (-λₙ)`. -/
@@ -246,8 +215,9 @@ theorem coordinateRingMap_dualWeylLatticeLowerInducedEquiv_symm_apply (hw : Stri
       transposeCoordinateAlgEquiv R n (F : coordinateHopfAlgebra R n) *
         ((determinantGroupLike R n ^ (-l.detShift) : GroupLike R (coordinateHopfAlgebra R n)) :
           coordinateHopfAlgebra R n) := by
-  rw [dualWeylLatticeLowerInducedEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
-    LinearEquiv.coe_ofEq_apply, coordinateRingMap_dualWeylModuleLowerInducedEquiv_symm_apply]
+  rw [dualWeylLatticeLowerInducedEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
+    UpperTriangular.coordinateRingMap_dualWeylLatticeEquiv_symm_apply,
+    coe_leftWeightTransposeEquiv_apply]
 
 variable (R) in
 /-- **The standard basis of the module induced from the lower triangular Borel subgroup.** For a
