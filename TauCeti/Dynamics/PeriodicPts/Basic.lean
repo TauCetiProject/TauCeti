@@ -42,6 +42,11 @@ theorem nodup_map_iterate_range_minimalPeriod {α : Type*} (f : α → α) (a : 
 
 variable {α : Type*} {f : α → α} {x p : α}
 
+/-- A periodic point of `f` is a periodic point of every iterate of `f`. -/
+theorem mem_periodicPts_iterate (hx : x ∈ periodicPts f) (n : ℕ) : x ∈ periodicPts f^[n] := by
+  obtain ⟨P, hP, hx⟩ := hx
+  exact ⟨P, hP, hx.iterate n⟩
+
 /-- **A fixed point does not lie on an orbit of least period greater than `1`.** If `x` has least
 period `> 1` under `f` and `p` is a fixed point of `f`, then no iterate `f^[i] x` is `p`. -/
 theorem iterate_apply_ne_of_isFixedPt (hx : 1 < minimalPeriod f x) (hp : IsFixedPt f p) (i : ℕ) :
