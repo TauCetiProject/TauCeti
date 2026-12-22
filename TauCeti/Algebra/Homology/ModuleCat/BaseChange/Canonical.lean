@@ -138,6 +138,6 @@ theorem homologyBaseChange_surjective_iff (S : Type v) [CommRing S] [Algebra R S
 theorem homologyBaseChange_bijective_of_flat (S : Type v) [CommRing S] [Algebra R S]
     [Module.Flat R S] : Function.Bijective (K.homologyBaseChange hi' hij S) :=
   (K.homologyBaseChange_bijective_iff hi' hij S).2
-    (LinearMap.homologyBaseChange_bijective_of_flat S K.hom_d_comp_hom_d)
+    (LinearMap.homologyBaseChange_bijective_of_flat S)
 
 end HomologicalComplex
