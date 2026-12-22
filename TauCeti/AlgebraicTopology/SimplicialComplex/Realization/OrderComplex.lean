@@ -18,15 +18,15 @@ out of the realization by iterated coning.
 
 ## Main results
 
-* `TauCeti.AbstractSimplicialComplex.Realization.exists_isGreatest_ne_zero`: the greatest vertex
-  with a nonzero coordinate.
-* `TauCeti.AbstractSimplicialComplex.Realization.exists_pairwise_gt_mem_iff_ne_zero`: the vertices
-  with a nonzero coordinate, listed in strictly decreasing order.
+* `AbstractSimplicialComplex.Realization.exists_isGreatest_ne_zero`: the greatest vertex with a
+  nonzero coordinate.
+* `AbstractSimplicialComplex.Realization.exists_pairwise_gt_mem_iff_ne_zero`: the vertices with a
+  nonzero coordinate, listed in strictly decreasing order.
 -/
 
 public section
 
-namespace TauCeti
+open TauCeti.AbstractSimplicialComplex
 
 namespace AbstractSimplicialComplex
 
@@ -50,5 +50,3 @@ theorem Realization.exists_pairwise_gt_mem_iff_ne_zero {P : Type*} [PartialOrder
     fun p hp ↦ (Realization.nonneg _ x p).lt_of_ne' ((hmem p).1 hp)⟩
 
 end AbstractSimplicialComplex
-
-end TauCeti
