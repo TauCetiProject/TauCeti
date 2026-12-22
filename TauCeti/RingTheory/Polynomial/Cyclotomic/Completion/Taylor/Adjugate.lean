@@ -1,0 +1,259 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.Adjugate.Signed
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Graded
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Matrix
+import Mathlib.Data.Nat.Factorial.NatCast
+import TauCeti.Algebra.Regular.Basic
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.Data.Nat.Cast.IsUnit
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+
+/-!
+# The image of the joint Taylor map
+
+Let `M_N` be the integral Taylor matrix, the matrix of the finite Taylor map `ι_{ℤ,N}` in the digit
+and jet bases (`TauCeti.CycloCompletion.taylorMatrix`). It has as many rows as columns, and for any
+bijection between them its determinant is nonzero. Let
+
+`δ_N = |det M_N| > 0` and `M_N^* = sign(det M_N) adj(M_N)`,
+
+which do not depend on the bijection. Then `M_N M_N^* = δ_N` and `M_N^* M_N = δ_N`, over `ℤ` and
+hence over every ring `R`, and `M_N^* = δ_N M_N⁻¹` over `ℚ`. Every prime factor of `δ_N` is less
+than `N`: the finite Taylor map at precision `N` is bijective as soon as `(N - 1)!` is a unit, so
+`δ_N` divides a power of `(N - 1)!`.
+
+These identities describe the image of the Taylor maps by congruences. Let `γ_N(f)` be the vector of
+jet coordinates of a Taylor collection `f` at precision `N`. If `(N - 1)!` is not a zero divisor of
+`R`, then `f` agrees modulo `P_{R,N}` with the Taylor collection of an element of the completion
+exactly when `δ_N` divides every coordinate of `M_N^* γ_N(f)` in `R`. The quotients are then the
+coefficients of the factorial digits of the element. If `R` is torsion-free as a `ℤ`-module, the
+elements found at the various precisions are compatible, as the finite Taylor maps are injective.
+So `f` lies in the image of `ι : R[q]^{>0} → TaylorProduct R` exactly when these congruences hold at
+every precision. Over a `ℚ`-algebra they always hold.
+
+Without a hypothesis on `R` this fails. Over `𝔽_3` and at precision `4` the matrix `M_4` has corank
+`2`, so `M_4^* = 0` and the congruences are empty, but `M_4` is not surjective.
+
+## Main definitions
+
+* `TauCeti.CycloCompletion.taylorAbsDet N`: the absolute determinant `δ_N`, a natural number.
+* `TauCeti.CycloCompletion.taylorAdjugate N`: the signed adjugate `M_N^*`, an integral matrix.
+
+## Main results
+
+* `TauCeti.CycloCompletion.taylorAbsDet_eq`, `TauCeti.CycloCompletion.taylorAdjugate_eq`: both are
+  computed by any bijection between the columns and the rows.
+* `TauCeti.CycloCompletion.taylorMatrix_mul_taylorAdjugate`,
+  `TauCeti.CycloCompletion.taylorAdjugate_mul_taylorMatrix`,
+  `TauCeti.CycloCompletion.taylorAdjugate_eq_smul_inv`: the adjugate identities.
+* `TauCeti.CycloCompletion.taylorAbsDet_pos`,
+  `TauCeti.CycloCompletion.exists_taylorAbsDet_dvd_factorial_pow`: `δ_N` is positive, and divides a
+  power of `(N - 1)!`.
+* `TauCeti.CycloCompletion.taylorAdjugate_mulVec_jet_iota`: `M_N^* γ_N(ι(x))` is `δ_N` times the
+  digit vector of `x`.
+* `TauCeti.CycloCompletion.mem_range_finiteIota_iff`,
+  `TauCeti.CycloCompletion.exists_sub_iota_mem_weightIdeal_iff`: the image at finite precision.
+* `TauCeti.CycloCompletion.mem_range_iota_iff`: the image of the joint Taylor map.
+
+## References
+
+* S. Garoufalidis, P. Scholze, C. Wheeler, D. Zagier, *The Habiro ring of a number field*,
+  arXiv:2412.04241v2, §5.1, Proposition 5.2, (317)–(319), p. 63.
+-/
+
+public section
+
+open Polynomial
+
+open scoped Matrix nonZeroDivisors
+
+namespace TauCeti.CycloCompletion
+
+open PolyFamilyLimit TaylorProduct
+
+variable {R : Type*} [CommRing R]
+
+/-- The Taylor matrix `M_N` has as many rows as columns: over `ℚ` it is the matrix of an
+isomorphism. -/
+theorem nonempty_digitIndex_equiv_jetIndex (N : ℕ) :
+    Nonempty ((Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :=
+  ⟨((factorialDigitBasis ℚ (N - 1)).map (LinearEquiv.ofBijective (finiteIota ℚ N).toLinearMap
+    (finiteIota_bijective (IsUnit.natCast_factorial_of_algebra ℚ (N - 1))))).indexEquiv
+      (jetBasis ℚ N)⟩
+
+/-- **The absolute determinant** `δ_N = |det M_N|` of the integral Taylor matrix, for any bijection
+between its columns and its rows (`taylorAbsDet_eq`). -/
+noncomputable def taylorAbsDet (N : ℕ) : ℕ :=
+  ((taylorMatrix ℤ N).submatrix id
+    (nonempty_digitIndex_equiv_jetIndex N).some.symm).det.natAbs
+
+/-- **The signed adjugate** `M_N^* = sign(det M_N) adj(M_N)` of the integral Taylor matrix, for any
+bijection between its columns and its rows (`taylorAdjugate_eq`). -/
+noncomputable def taylorAdjugate (N : ℕ) :
+    Matrix (Σ n : Fin (N - 1), Fin (n + 1)) (jetIndex N) ℤ :=
+  (taylorMatrix ℤ N).signedAdjugate (nonempty_digitIndex_equiv_jetIndex N).some
+
+/-- `δ_N` is the absolute determinant of `M_N` for every bijection between the columns and the
+rows. -/
+theorem taylorAbsDet_eq {N : ℕ} (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :
+    taylorAbsDet N = ((taylorMatrix ℤ N).submatrix id e.symm).det.natAbs := by
+  rw [taylorAbsDet, ← Nat.cast_inj (R := ℤ), Int.natCast_natAbs, Int.natCast_natAbs,
+    Matrix.abs_det_submatrix_id_symm_eq]
+
+/-- `M_N^*` is the signed adjugate of `M_N` for every bijection between the columns and the
+rows. -/
+theorem taylorAdjugate_eq {N : ℕ} (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :
+    taylorAdjugate N = (taylorMatrix ℤ N).signedAdjugate e := by
+  rw [taylorAdjugate, Matrix.signedAdjugate_eq]
+
+/-- **The first adjugate identity** `M_N M_N^* = δ_N`, over every ring. -/
+@[simp]
+theorem taylorMatrix_mul_taylorAdjugate (N : ℕ) :
+    taylorMatrix R N * (taylorAdjugate N).map Int.cast =
+      (taylorAbsDet N : R) • (1 : Matrix (jetIndex N) (jetIndex N) R) := by
+  obtain ⟨e⟩ := nonempty_digitIndex_equiv_jetIndex N
+  have h := Matrix.map_mul_eq_smul_one (Int.castRingHom R)
+    ((taylorMatrix ℤ N).mul_signedAdjugate e)
+  rw [← taylorAdjugate_eq, map_taylorMatrix, ← Int.natCast_natAbs, ← taylorAbsDet_eq] at h
+  simpa using h
+
+/-- **The second adjugate identity** `M_N^* M_N = δ_N`, over every ring. -/
+@[simp]
+theorem taylorAdjugate_mul_taylorMatrix (N : ℕ) :
+    (taylorAdjugate N).map Int.cast * taylorMatrix R N = (taylorAbsDet N : R) •
+      (1 : Matrix (Σ n : Fin (N - 1), Fin (n + 1)) (Σ n : Fin (N - 1), Fin (n + 1)) R) := by
+  obtain ⟨e⟩ := nonempty_digitIndex_equiv_jetIndex N
+  have h := Matrix.map_mul_eq_smul_one (Int.castRingHom R)
+    ((taylorMatrix ℤ N).signedAdjugate_mul e)
+  rw [← taylorAdjugate_eq, map_taylorMatrix, ← Int.natCast_natAbs, ← taylorAbsDet_eq] at h
+  simpa using h
+
+/-- The Taylor matrix over `R` is invertible when `(N - 1)!` is a unit of `R`, as the finite Taylor
+map over `R` is then bijective. -/
+theorem isUnit_det_taylorMatrix {N : ℕ} (hN : IsUnit ((N - 1).factorial : R))
+    (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :
+    IsUnit ((taylorMatrix R N).submatrix id e.symm).det := by
+  let g := LinearEquiv.ofBijective (finiteIota R N).toLinearMap (finiteIota_bijective hN)
+  have hg : (g : _ →ₗ[R] _) = (finiteIota R N).toLinearMap :=
+    LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply _ x
+  have h := g.isUnit_det ((factorialDigitBasis R (N - 1)).reindex e) (jetBasis R N)
+  rw [hg] at h
+  convert h using 2
+  ext
+  simp [taylorMatrix_def, LinearMap.toMatrix_apply]
+
+/-- `δ_N` is a unit of `R` when `(N - 1)!` is. In particular it is one in every `ℚ`-algebra. -/
+theorem isUnit_taylorAbsDet {N : ℕ} (hN : IsUnit ((N - 1).factorial : R)) :
+    IsUnit (taylorAbsDet N : R) := by
+  obtain ⟨e⟩ := nonempty_digitIndex_equiv_jetIndex N
+  have h := isUnit_det_taylorMatrix hN e
+  rw [← map_intCast_taylorMatrix, ← Int.coe_castRingHom, Matrix.submatrix_map,
+    ← RingHom.mapMatrix_apply, ← RingHom.map_det] at h
+  rw [taylorAbsDet_eq e, ← Int.cast_natCast]
+  exact ((Int.associated_natAbs _).map (Int.castRingHom R)).isUnit h
+
+/-- **The absolute determinant `δ_N` is positive.** -/
+theorem taylorAbsDet_pos (N : ℕ) : 0 < taylorAbsDet N :=
+  Nat.pos_of_ne_zero <| (Nat.cast_ne_zero (R := ℚ)).1 <| IsUnit.ne_zero <|
+    isUnit_taylorAbsDet (IsUnit.natCast_factorial_of_algebra ℚ (N - 1))
+
+/-- `δ_N` divides a power of `(N - 1)!`, so its prime factors are less than `N`. -/
+theorem exists_taylorAbsDet_dvd_factorial_pow (N : ℕ) :
+    ∃ k, taylorAbsDet N ∣ (N - 1).factorial ^ k := by
+  have h : IsUnit (taylorAbsDet N : Localization.Away ((N - 1).factorial : ℤ)) :=
+    isUnit_taylorAbsDet <| by
+      simpa using IsLocalization.Away.algebraMap_isUnit
+        (S := Localization.Away ((N - 1).factorial : ℤ)) ((N - 1).factorial : ℤ)
+  obtain ⟨k, hk⟩ := (IsLocalization.Away.algebraMap_isUnit_iff ((N - 1).factorial : ℤ)
+    (S := Localization.Away ((N - 1).factorial : ℤ)) (y := (taylorAbsDet N : ℤ))).1
+      (by simpa using h)
+  exact ⟨k, by exact_mod_cast hk⟩
+
+/-- `δ_N` is not a zero divisor of `R` when `(N - 1)!` is not. -/
+theorem isLeftRegular_taylorAbsDet {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R)) :
+    IsLeftRegular (taylorAbsDet N : R) := by
+  obtain ⟨k, hk⟩ := exists_taylorAbsDet_dvd_factorial_pow N
+  exact (hN.pow k).of_dvd (by exact_mod_cast Nat.cast_dvd_cast (α := R) hk)
+
+/-- **The third adjugate identity** `M_N^* = δ_N M_N⁻¹`, when `(N - 1)!` is a unit of `R`, for
+instance over `ℚ`. The inverse is taken for any bijection between the columns and the rows. -/
+theorem taylorAdjugate_eq_smul_inv {N : ℕ} (hN : IsUnit ((N - 1).factorial : R))
+    (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :
+    (taylorAdjugate N).map Int.cast =
+      (taylorAbsDet N : R) • ((taylorMatrix R N).submatrix id e.symm)⁻¹.submatrix e id := by
+  -- The reindexed inverse is a right inverse of `M_N`.
+  have h : taylorMatrix R N * ((taylorMatrix R N).submatrix id e.symm)⁻¹.submatrix e id = 1 := by
+    rw [← Matrix.submatrix_id_id (taylorMatrix R N * _), ← Matrix.submatrix_mul_equiv _ _ id e.symm,
+      Matrix.submatrix_submatrix, Equiv.self_comp_symm, Function.comp_id, Matrix.submatrix_id_id,
+      Matrix.mul_nonsing_inv _ (isUnit_det_taylorMatrix hN e)]
+  rw [← Matrix.mul_one ((taylorAdjugate N).map _), ← h, ← Matrix.mul_assoc,
+    taylorAdjugate_mul_taylorMatrix, Matrix.smul_mul, Matrix.one_mul]
+
+/-- **Recovery of the digits.** For an element `x = ∑_n a_n P_n` of the full cyclotomic completion,
+`M_N^*` sends the jet coordinates of `ι(x)` at precision `N` to `δ_N` times the coefficients of the
+digits `a_n`, `n < N - 1`. -/
+theorem taylorAdjugate_mulVec_jet_iota (N : ℕ) (x : CycloCompletion R {n | 0 < n}) :
+    (taylorAdjugate N).map Int.cast *ᵥ jet N (iota R x) =
+      (taylorAbsDet N : R) • fun c ↦ (x.factorialDigit c.1).coeff c.2 := by
+  rw [← taylorMatrix_mulVec_factorialDigit, Matrix.mulVec_mulVec, taylorAdjugate_mul_taylorMatrix,
+    Matrix.smul_mulVec, Matrix.one_mulVec]
+
+/-- **The image criterion in coordinates.** If `(N - 1)!` is not a zero divisor of `R`, a vector `γ`
+of jet coordinates has the form `M_N a` exactly when `δ_N` divides every coordinate of `M_N^* γ`. -/
+theorem exists_taylorMatrix_mulVec_eq_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
+    {γ : jetIndex N → R} :
+    (∃ a, taylorMatrix R N *ᵥ a = γ) ↔
+      ∀ c, (taylorAbsDet N : R) ∣ ((taylorAdjugate N).map Int.cast *ᵥ γ) c :=
+  Matrix.exists_mulVec_eq_iff_forall_dvd (isLeftRegular_taylorAbsDet hN)
+    (taylorMatrix_mul_taylorAdjugate N) (taylorAdjugate_mul_taylorMatrix N)
+
+/-- **The image of the finite Taylor map.** If `(N - 1)!` is not a zero divisor of `R`, a class `z`
+modulo `P_{R,N}` lies in the image of the finite Taylor map exactly when `δ_N` divides every
+coordinate of `M_N^* γ`, where `γ` is the vector of the jet coordinates of `z`. -/
+theorem mem_range_finiteIota_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
+    {z : TaylorProduct R ⧸ weightIdeal R N} :
+    z ∈ Set.range (finiteIota R N) ↔
+      ∀ c, (taylorAbsDet N : R) ∣ ((taylorAdjugate N).map Int.cast *ᵥ (jetBasis R N).repr z) c := by
+  rw [← exists_taylorMatrix_mulVec_eq_iff hN]
+  have h (y) : taylorMatrix R N *ᵥ (factorialDigitBasis R (N - 1)).repr y =
+      (jetBasis R N).repr (finiteIota R N y) := by
+    rw [taylorMatrix_def, LinearMap.toMatrix_mulVec_repr, AlgHom.toLinearMap_apply]
+  refine ⟨?_, fun ⟨a, ha⟩ ↦ ⟨(factorialDigitBasis R (N - 1)).equivFun.symm a, ?_⟩⟩
+  · rintro ⟨y, rfl⟩
+    exact ⟨_, h y⟩
+  · refine (jetBasis R N).repr.injective (DFunLike.coe_injective ?_)
+    rw [← h, ← ha, ← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+
+/-- **The image of the joint Taylor map at finite precision.** If `(N - 1)!` is not a zero divisor
+of `R`, a Taylor collection `f` agrees modulo `P_{R,N}` with the Taylor collection of an element of
+the completion exactly when `δ_N` divides every coordinate of `M_N^* γ_N(f)`. -/
+theorem exists_sub_iota_mem_weightIdeal_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
+    {f : TaylorProduct R} :
+    (∃ x, f - iota R x ∈ weightIdeal R N) ↔
+      ∀ c, (taylorAbsDet N : R) ∣ ((taylorAdjugate N).map Int.cast *ᵥ jet N f) c := by
+  have h : ⇑((jetBasis R N).repr (Ideal.Quotient.mk _ f)) = jet N f :=
+    funext fun i ↦ by rw [jetBasis_repr_mk, jet_apply]
+  rw [← h, ← mem_range_finiteIota_iff hN, Set.mem_range,
+    ((quotientFactorialIdealAlgEquiv R N).surjective.comp Ideal.Quotient.mk_surjective).exists]
+  refine exists_congr fun x ↦ ?_
+  rw [Function.comp_apply, finiteIota_quotientFactorialIdealAlgEquiv_mk, eq_comm, Ideal.Quotient.eq]
+
+/-- **The image of the joint Taylor map.** Let `R` be torsion-free as a `ℤ`-module. A Taylor
+collection `f` is the Taylor collection of an element of the full cyclotomic completion of `R[q]`
+exactly when, for every precision `N`, the integer `δ_N` divides every coordinate of
+`M_N^* γ_N(f)` in `R`. -/
+theorem mem_range_iota_iff [Module.IsTorsionFree ℤ R] {f : TaylorProduct R} :
+    f ∈ Set.range (iota R) ↔
+      ∀ N c, (taylorAbsDet N : R) ∣ ((taylorAdjugate N).map Int.cast *ᵥ jet N f) c := by
+  have : HasUniqueDiv R := .of_isTorsionFree ℤ R
+  rw [mem_range_iota_iff_forall_exists_sub_mem]
+  exact forall_congr' fun N ↦ exists_sub_iota_mem_weightIdeal_iff
+    (isRegular_natCast_of_ne_zero (N - 1).factorial_ne_zero).left
+
+end TauCeti.CycloCompletion

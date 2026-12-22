@@ -85,8 +85,9 @@ finitely many coefficients have weight less than `N`.
 * `TauCeti.TaylorProduct.map_mem_weightIdeal`, `TauCeti.TaylorProduct.weightIdeal_le_comap`:
   coefficient change preserves the filtration, so it passes to the quotients by `P_{R,N}`.
 * `TauCeti.TaylorProduct.finite_jetIndex`, `TauCeti.TaylorProduct.instFiniteJetIndex`,
-  `TauCeti.TaylorProduct.ker_jet`, `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are
-  finitely many, also as a type, cut out exactly `P_{R,N}`, and take every value.
+  `TauCeti.TaylorProduct.instFintypeJetIndex`, `TauCeti.TaylorProduct.ker_jet`,
+  `TauCeti.TaylorProduct.jet_surjective`: the jet coordinates are finitely many, also as a type,
+  cut out exactly `P_{R,N}`, and take every value.
 * `TauCeti.TaylorProduct.mk_eq_mk_iff_coeff_eq`: the class modulo `P_{R,N}` records exactly the
   coefficients of weight less than `N`.
 * `TauCeti.TaylorProduct.isCompleteFiltration_weightIdeal`: the weighted Taylor filtration is
@@ -350,6 +351,10 @@ theorem finite_jetIndex (N : ℕ) : (jetIndex N).Finite := by
 /-- The jet coordinates at each precision form a finite type. -/
 instance instFiniteJetIndex (N : ℕ) : Finite (jetIndex N) :=
   (finite_jetIndex N).to_subtype
+
+/-- The jet coordinates at each precision can be summed over, as in matrix products. -/
+noncomputable instance instFintypeJetIndex (N : ℕ) : Fintype (jetIndex N) :=
+  .ofFinite _
 
 /-- The jet coordinate vector at precision `N`: the reduced coordinates `γ_{m,k+1,j}` of weight
 `m (k + 1) < N`. -/
