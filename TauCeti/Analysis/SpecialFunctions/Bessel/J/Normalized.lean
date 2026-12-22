@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Zonal.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The normalized Bessel function
@@ -99,7 +98,7 @@ theorem hasDerivAt_besselJNormalized (ν z : ℂ) :
     ring
 
 /-- The derivative of the normalized Bessel function, as a function. -/
-theorem deriv_besselJNormalized (ν : ℂ) :
+@[simp] theorem deriv_besselJNormalized (ν : ℂ) :
     deriv (besselJNormalized ν) =
       fun z ↦ -(z / (2 * (ν + 1))) * besselJNormalized (ν + 1) z :=
   funext fun z ↦ (hasDerivAt_besselJNormalized ν z).deriv

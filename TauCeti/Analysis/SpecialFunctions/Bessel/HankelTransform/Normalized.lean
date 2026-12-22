@@ -294,6 +294,14 @@ theorem hankelTriangleKernel_def (ν x y z : ℝ) :
             (√((x + y + z) * (-x + y + z) * (x - y + z) * (x + y - z)) / 4) ^ (2 * ν - 1)
       else 0 := (rfl)
 
+/-- The value of the triangle kernel on the sides of a nondegenerate triangle. -/
+theorem hankelTriangleKernel_of_lt {x y z : ℝ} (ν : ℝ) (h : |x - y| < z ∧ z < x + y) :
+    hankelTriangleKernel ν x y z =
+      2 ^ (3 * ν - 1) * Real.Gamma (ν + 1) ^ 2 / (Real.Gamma (ν + 1 / 2) * √π) *
+        (x * y * z) ^ (-2 * ν) *
+          (√((x + y + z) * (-x + y + z) * (x - y + z) * (x + y - z)) / 4) ^ (2 * ν - 1) := by
+  rw [hankelTriangleKernel_def, ite_eq_left h]
+
 /-- The triangle kernel vanishes unless its arguments are the sides of a nondegenerate triangle. -/
 theorem hankelTriangleKernel_of_not {x y z : ℝ} (ν : ℝ) (h : ¬(|x - y| < z ∧ z < x + y)) :
     hankelTriangleKernel ν x y z = 0 := by
