@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.McKay.Matrix
+public import TauCeti.RepresentationTheory.McKay.FiniteType
 public import TauCeti.RepresentationTheory.SU2.Defining
 import TauCeti.RepresentationTheory.RankTwo
 
@@ -21,6 +21,12 @@ has the vector `δ` of degrees of the irreducible representations as an eigenvec
 eigenvalue `2`, and the McKay form `2 • 1 - M` is positive semidefinite with kernel the line
 spanned by `δ`. These are the inputs from which the McKay graph of `H` is identified with an
 affine Dynkin diagram, `δ` being its vector of marks.
+
+Deleting any vertex `i₀` of the McKay graph leaves a positive-definite McKay form, so the entries
+`Mᵢⱼ` with `i, j ≠ i₀` are `0` or `1`, and the restriction of `2 • 1 - M` to the other vertices has
+off-diagonal entries `0` or `-1`. When `M` has no loops away from `i₀`, this restriction is a
+Cartan matrix of finite type; for `i₀` the trivial representation it is then the finite Dynkin
+diagram obtained by removing the affine node.
 
 ## References
 
@@ -38,6 +44,24 @@ open Module TauCeti TauCeti.SU2
 open scoped Matrix
 
 variable (H : Subgroup SU2)
+
+/-- The defining representation of `H` as an object of `FDRep` is two-dimensional. -/
+private theorem finrank_fdRepOf_su2DefiningRepresentation :
+    finrank ℂ (FDRep.of H.su2DefiningRepresentation) = 2 :=
+  finrank_fin_fun ℂ
+
+/-- The defining representation of `H` as an object of `FDRep` is faithful. -/
+private theorem injective_ρ_fdRepOf_su2DefiningRepresentation :
+    Function.Injective (FDRep.of H.su2DefiningRepresentation).ρ := by
+  simpa only [FDRep.of_ρ'] using H.su2DefiningRepresentation_injective
+
+/-- The character of the defining representation of `H` is invariant under inversion. -/
+private theorem character_inv_fdRepOf_su2DefiningRepresentation (g : H) :
+    (FDRep.of H.su2DefiningRepresentation).character g⁻¹ =
+      (FDRep.of H.su2DefiningRepresentation).character g := by
+  simpa only [← FDRep.character_ρ, FDRep.of_ρ'] using
+    Representation.character_inv_of_finrank_eq_two _ (finrank_fin_fun ℂ)
+      (det_su2DefiningRepresentation g)
 
 variable [Invertible (Nat.card H : ℂ)]
 
@@ -78,5 +102,58 @@ theorem two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation_mulVec_eq_zero_if
     (by simpa only [FDRep.of_ρ'] using H.su2DefiningRepresentation_injective) x
   rw [FDRep.of_ρ'] at h
   simpa using h
+
+/-- **The McKay form of a finite subgroup of `SU(2)` with one vertex deleted is positive
+definite**: the principal submatrix of `2 • 1 - M` on the vertices other than any given `i₀` is
+positive definite over every linearly ordered commutative ring with trivial star, such as `ℤ`,
+`ℚ` or `ℝ`. -/
+theorem posDef_submatrix_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation {K : Type*}
+    [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [StarRing K] [TrivialStar K]
+    (i₀ : Fin (Nat.card (ConjClasses H))) :
+    (((2 : K) • (1 : Matrix _ _ K) -
+      H.su2DefiningRepresentation.mcKayMatrix.map (Nat.cast : ℕ → K)).submatrix
+        (Subtype.val : {i // i ≠ i₀} → _) Subtype.val).PosDef := by
+  have h := FDRep.posDef_submatrix_finrank_smul_one_sub_mcKayMatrix (K := K) _
+    H.injective_ρ_fdRepOf_su2DefiningRepresentation
+    H.character_inv_fdRepOf_su2DefiningRepresentation i₀
+  rwa [FDRep.of_ρ', finrank_fdRepOf_su2DefiningRepresentation, Nat.cast_ofNat] at h
+
+/-- **The McKay multiplicities of a finite subgroup of `SU(2)` away from a deleted vertex are at
+most one**: if neither `i` nor `j` is `i₀`, then `ℂ² ⊗ Zᵢ` contains `Zⱼ` at most once. -/
+theorem mcKayMatrix_su2DefiningRepresentation_le_one {i₀ i j : Fin (Nat.card (ConjClasses H))}
+    (hi : i ≠ i₀) (hj : j ≠ i₀) : H.su2DefiningRepresentation.mcKayMatrix i j ≤ 1 := by
+  have h := FDRep.mcKayMatrix_ρ_lt_finrank _ H.injective_ρ_fdRepOf_su2DefiningRepresentation
+    H.character_inv_fdRepOf_su2DefiningRepresentation hi hj
+  rw [FDRep.of_ρ', finrank_fdRepOf_su2DefiningRepresentation] at h
+  omega
+
+/-- **The McKay matrix of a finite subgroup of `SU(2)` with one vertex deleted is simply laced**:
+the restriction of `2 • 1 - M` to the vertices other than any given `i₀` has all its off-diagonal
+entries equal to `0` or `-1`. -/
+theorem isSimplyLaced_submatrix_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation
+    (i₀ : Fin (Nat.card (ConjClasses H))) :
+    (((2 : ℤ) • (1 : Matrix _ _ ℤ) -
+      H.su2DefiningRepresentation.mcKayMatrix.map (Nat.cast : ℕ → ℤ)).submatrix
+        (Subtype.val : {i // i ≠ i₀} → _) Subtype.val).IsSimplyLaced := by
+  have h := FDRep.isSimplyLaced_submatrix_two_smul_one_sub_mcKayMatrix _
+    H.injective_ρ_fdRepOf_su2DefiningRepresentation
+    H.character_inv_fdRepOf_su2DefiningRepresentation
+    H.finrank_fdRepOf_su2DefiningRepresentation i₀
+  rwa [FDRep.of_ρ'] at h
+
+/-- **The McKay matrix of a finite subgroup of `SU(2)` with one vertex deleted is a Cartan matrix
+of finite type**: if `ℂ² ⊗ Zᵢ` does not contain `Zᵢ` for any vertex `i` other than `i₀`, the
+restriction of `2 • 1 - M` to the vertices other than `i₀` is of finite type. -/
+theorem isFiniteType_submatrix_two_smul_one_sub_mcKayMatrix_su2DefiningRepresentation
+    {i₀ : Fin (Nat.card (ConjClasses H))}
+    (hloop : ∀ i, i ≠ i₀ → H.su2DefiningRepresentation.mcKayMatrix i i = 0) :
+    IsFiniteType (((2 : ℤ) • (1 : Matrix _ _ ℤ) -
+      H.su2DefiningRepresentation.mcKayMatrix.map (Nat.cast : ℕ → ℤ)).submatrix
+        (Subtype.val : {i // i ≠ i₀} → _) Subtype.val) := by
+  have h := FDRep.isFiniteType_submatrix_two_smul_one_sub_mcKayMatrix _
+    H.injective_ρ_fdRepOf_su2DefiningRepresentation
+    H.character_inv_fdRepOf_su2DefiningRepresentation
+    H.finrank_fdRepOf_su2DefiningRepresentation (i₀ := i₀) (by rwa [FDRep.of_ρ'])
+  rwa [FDRep.of_ρ'] at h
 
 end Subgroup
