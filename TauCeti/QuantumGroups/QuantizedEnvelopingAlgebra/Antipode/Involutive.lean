@@ -17,7 +17,7 @@ only if `qᵢ² = 1` for all `i`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.involutive_antipodeLinearEquiv_iff`: for `q ≠ 0`, the antipode
+* `TauCeti.QuantizedEnvelopingAlgebra.antipodeLinearEquiv_involutive_iff`: for `q ≠ 0`, the antipode
   is an involution if and only if `qᵢ² = 1` for all `i`.
 
 ## References
@@ -35,13 +35,13 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 /-- For `q ≠ 0`, the antipode of the quantized enveloping algebra is an involution if and only if
 `qᵢ² = 1` for all `i`, where `qᵢ = q^(dᵢ)`. -/
-theorem involutive_antipodeLinearEquiv_iff (hq : q ≠ 0) :
+theorem antipodeLinearEquiv_involutive_iff (hq : q ≠ 0) :
     Function.Involutive (antipodeLinearEquiv D q) ↔ ∀ i, (q ^ D.symmetrizer i) ^ 2 = 1 := by
   constructor
   · intro h i
     have hi := h (f D q i)
     rw [antipodeLinearEquiv_antipodeLinearEquiv_f] at hi
-    exact smul_left_injective K ((f_eq_zero_iff D q i).not.2 hq) (by simpa using hi)
+    exact smul_left_injective K (f_ne_zero D hq i) (by simpa using hi)
   · intro h x
     have hS : (antipodeSqEquiv D q).toAlgHom = AlgHom.id K _ := by
       apply hom_ext <;> intro a <;> simp [h, inv_pow]

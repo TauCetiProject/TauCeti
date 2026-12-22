@@ -336,16 +336,6 @@ theorem comulAlgHom_f_pow (i : ι) (n : ℕ) :
       mul_comm (n - a) a]
     simp [Algebra.TensorProduct.tmul_pow]
 
-/-- The coproduct of `Eᵢ²`, for every parameter `q`: the middle coefficient is `1 + qᵢ²`. -/
-theorem comulAlgHom_e_sq (i : ι) :
-    comulAlgHom D q (e D q i ^ 2) = (e D q i ^ 2) ⊗ₜ[K] 1 +
-      (1 + (q ^ D.symmetrizer i) ^ 2) • ((e D q i * simpleK D q i) ⊗ₜ[K] e D q i) +
-        (simpleK D q i ^ 2) ⊗ₜ[K] (e D q i ^ 2) := by
-  rw [map_pow, comulAlgHom_e, sq, add_mul, mul_add, mul_add, comulElemE_summand_comm]
-  simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
-  rw [add_smul, one_smul, sq (e D q i), sq (simpleK D q i)]
-  abel
-
 /-! ### Bialgebra, Hopf algebra, and functoriality -/
 
 /-- Coassociativity of `comulAlgHom`: `(Δ ⊗ id) ∘ Δ = (id ⊗ Δ) ∘ Δ`. -/

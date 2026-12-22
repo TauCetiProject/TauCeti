@@ -172,7 +172,7 @@ example (hq : q ≠ 0) (i : ι) (hqi : (q ^ D.symmetrizer i) ^ 2 ≠ 1) :
         ((antipodeLinearEquiv D q).symm.toLinearMap.rTensor _ (comulAlgHom D q (e D q i))) ≠ 0 := by
   refine ⟨antipodeLinearEquiv_symm_e D q i, ?_⟩
   rw [mul'_rTensor_antipodeLinearEquiv_symm_comulAlgHom_e]
-  refine smul_ne_zero (sub_ne_zero.2 hqi.symm) fun h ↦ (e_eq_zero_iff D q i).not.2 hq ?_
+  refine smul_ne_zero (sub_ne_zero.2 hqi.symm) fun h ↦ e_ne_zero D hq i ?_
   simpa using congrArg (simpleK D q i * ·) h
 
 /-- If `ι` is nonempty and `q` is nonzero and not a root of unity, the antipode is not an
@@ -180,7 +180,7 @@ involution. -/
 example [Nonempty ι] (hq : IsGenericQuantumParameter q) :
     ¬ Function.Involutive (antipodeLinearEquiv D q) := by
   obtain ⟨i⟩ := ‹Nonempty ι›
-  rw [involutive_antipodeLinearEquiv_iff D hq.ne_zero]
+  rw [antipodeLinearEquiv_involutive_iff D hq.ne_zero]
   exact fun h ↦ (hq.pow (D.symmetrizer_pos i)).pow_ne_one two_pos (h i)
 
 end TauCeti.QuantizedEnvelopingAlgebraChecks

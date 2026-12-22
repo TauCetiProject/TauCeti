@@ -289,15 +289,23 @@ variable (D q)
 
 variable {q}
 
+/-- For `q ≠ 0`, the generator `Eᵢ` is nonzero. -/
+theorem e_ne_zero (hq : q ≠ 0) (i : ι) : e D q i ≠ 0 :=
+  (e_eq_zero_iff D q i).not.2 hq
+
+/-- For `q ≠ 0`, the generator `Fᵢ` is nonzero. -/
+theorem f_ne_zero (hq : q ≠ 0) (i : ι) : f D q i ≠ 0 :=
+  (f_eq_zero_iff D q i).not.2 hq
+
 /-- For `q ≠ 0`, `K_y Eᵢ K_(-y) = c Eᵢ` if and only if `c = q^⟨αᵢ, y⟩`. -/
 theorem k_mul_e_mul_k_neg_eq_smul_iff (hq : q ≠ 0) (y : Y) (i : ι) (c : K) :
     k D q y * e D q i * k D q (-y) = c • e D q i ↔ c = q ^ D.pairing (D.root i) y := by
-  rw [k_mul_e_mul_k_neg, smul_left_inj ((e_eq_zero_iff D q i).not.2 hq), eq_comm]
+  rw [k_mul_e_mul_k_neg, smul_left_inj (e_ne_zero D hq i), eq_comm]
 
 /-- For `q ≠ 0`, `K_y Fᵢ K_(-y) = c Fᵢ` if and only if `c = q^(-⟨αᵢ, y⟩)`. -/
 theorem k_mul_f_mul_k_neg_eq_smul_iff (hq : q ≠ 0) (y : Y) (i : ι) (c : K) :
     k D q y * f D q i * k D q (-y) = c • f D q i ↔ c = q ^ (-D.pairing (D.root i) y) := by
-  rw [k_mul_f_mul_k_neg, smul_left_inj ((f_eq_zero_iff D q i).not.2 hq), eq_comm]
+  rw [k_mul_f_mul_k_neg, smul_left_inj (f_ne_zero D hq i), eq_comm]
 
 /-- Suppose that `qᵢ - qᵢ⁻¹` is nonzero, where `qᵢ = q^(dᵢ)`. Then the commutator
 `EᵢFᵢ - FᵢEᵢ = (K_(dᵢhᵢ) - K_(-dᵢhᵢ))/(qᵢ - qᵢ⁻¹)` equals `(K_(hᵢ) - K_(-hᵢ))/(q - q⁻¹)` if and
