@@ -38,7 +38,7 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 namespace Subgroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-  {K : Subgroup (Matrix.GeneralLinearGroup ι ℝ)}
+  (K : Subgroup (Matrix.GeneralLinearGroup ι ℝ))
 
 /-- The logarithm condition characterizes a connected closed subgroup
 of unipotent matrices. -/
@@ -63,13 +63,13 @@ theorem isAlgebraicSet_of_isClosed_unipotent_matrix [ConnectedSpace K]
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) :
     IsAlgebraicSet (matrixCoordinates (MonoidHom.id _))
       (K : Set (Matrix.GeneralLinearGroup ι ℝ)) := by
-  rw [coe_eq_setOf_isNilpotent_and_log_mem hK hn]
+  rw [K.coe_eq_setOf_isNilpotent_and_log_mem hK hn]
   exact isAlgebraicSet_unipotent_log_mem _
 
 /-- A connected closed unipotent subgroup of a real linear group is
 algebraic in the coordinates of the closed embedding. -/
 theorem isAlgebraicSet_of_isClosed_unipotent {G : Type*} [Group G] [TopologicalSpace G]
-    {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} {U : Subgroup G} [ConnectedSpace U]
+    {ρ : G →* Matrix.GeneralLinearGroup ι ℝ} (U : Subgroup G) [ConnectedSpace U]
     (hρ : IsClosedEmbedding ρ) (hU : IsClosed (U : Set G))
     (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
     IsAlgebraicSet (matrixCoordinates ρ) (U : Set G) := by
@@ -78,18 +78,12 @@ theorem isAlgebraicSet_of_isClosed_unipotent {G : Type*} [Group G] [TopologicalS
     isConnected_iff_connectedSpace.mp (hc.image ρ hρ.continuous.continuousOn)
   have hk : IsClosed (U.map ρ : Set (Matrix.GeneralLinearGroup ι ℝ)) :=
     hρ.isClosedMap _ hU
-  have ha := isAlgebraicSet_of_isClosed_unipotent_matrix hk (by
+  have ha := (U.map ρ).isAlgebraicSet_of_isClosed_unipotent_matrix hk (by
     rintro _ ⟨u, hu, rfl⟩
     exact hn u hu)
-  apply isAlgebraicSet_iff.mpr
-  intro g hg
-  have h : ρ g ∈ U.map ρ :=
-    isAlgebraicSet_iff.mp ha (ρ g) fun p hp ↦ by
-      simpa only [matrixCoordinates_def, MonoidHom.id_apply] using
-        hg p (fun u hu ↦ by
-          simpa only [matrixCoordinates_def, MonoidHom.id_apply] using hp _ ⟨u, hu, rfl⟩)
-  obtain ⟨u, hu, he⟩ := h
-  rwa [← hρ.injective he]
+  have h := ha.preimage (d := matrixCoordinates ρ) (f := ρ) fun ij ↦
+    ⟨MvPolynomial.X ij, fun _ ↦ by simp [matrixCoordinates_def]⟩
+  rwa [← Subgroup.coe_comap, Subgroup.comap_map_eq_self_of_injective hρ.injective] at h
 
 end Subgroup
 
@@ -108,6 +102,6 @@ theorem exists_invariantTests_of_isClosed_unipotent [TopologicalSpace G] [Connec
     (hρ : Topology.IsClosedEmbedding ρ) (hU : IsClosed (U : Set G))
     (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) (d : ℕ) :
     ∃ k : ℕ, Nonempty (InvariantTests ρ U d k) :=
-  exists_invariantTests (Subgroup.isAlgebraicSet_of_isClosed_unipotent hρ hU hn) hn d
+  exists_invariantTests (U.isAlgebraicSet_of_isClosed_unipotent hρ hU hn) hn d
 
 end TauCeti

@@ -31,34 +31,6 @@ namespace TauCeti
 
 variable {G ι 𝕜 : Type*} [Group G] [Fintype ι] [DecidableEq ι]
 
-section
-
-variable [CommSemiring 𝕜] {ρ : G →* Matrix.GeneralLinearGroup ι 𝕜} {d : ℕ} {f : G → 𝕜}
-
-/-- Left translation preserves the degree bound in matrix coordinates. -/
-theorem leftTranslate_mem_polynomialsDegLEVia
-    (hf : f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d) (a : G) :
-    (fun g ↦ f (a * g)) ∈ polynomialsDegLEVia (matrixCoordinates ρ) d := by
-  simpa only [mul_one] using translate_mem_polynomialsDegLEVia hf a 1
-
-/-- Right translation preserves the degree bound in matrix coordinates. -/
-theorem rightTranslate_mem_polynomialsDegLEVia
-    (hf : f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d) (b : G) :
-    (fun g ↦ f (g * b)) ∈ polynomialsDegLEVia (matrixCoordinates ρ) d := by
-  simpa only [one_mul] using translate_mem_polynomialsDegLEVia hf 1 b
-
-/-- Both left and right translates of the polynomial are polynomial in
-the same matrix coordinates. -/
-theorem exists_polynomial_translate (ρ : G →* Matrix.GeneralLinearGroup ι 𝕜)
-    (p : MvPolynomial (ι × ι) 𝕜) (a b : G) :
-    ∃ q : MvPolynomial (ι × ι) 𝕜, ∀ x : G,
-      eval (matrixCoordinates ρ x) q = eval (matrixCoordinates ρ (a * x * b)) p := by
-  obtain ⟨q, -, hq⟩ := mem_polynomialsDegLEVia_iff.mp
-    (translate_mem_polynomialsDegLEVia (p.eval_mem_polynomialsDegLEVia (matrixCoordinates ρ)) a b)
-  exact ⟨q, hq⟩
-
-end
-
 variable [CommRing 𝕜] [IsNoetherianRing 𝕜] {ρ : G →* Matrix.GeneralLinearGroup ι 𝕜}
 
 /-- There is a finite submodule of functions that vanish on `U`. It is stable under

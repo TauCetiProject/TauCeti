@@ -59,7 +59,8 @@ theorem exists_separating_invariant_polynomial_of_inv_mul_notMem
       eval (matrixCoordinates ρ x) p = 1 ∧ eval (matrixCoordinates ρ y) p = 0 ∧
       ∀ z : G, ∀ u ∈ U, eval (matrixCoordinates ρ (z * u)) p = eval (matrixCoordinates ρ z) p := by
   obtain ⟨p, h1, h0, hp⟩ := exists_separating_invariant_polynomial hU hn hxy
-  obtain ⟨q, hq⟩ := exists_polynomial_translate ρ p x⁻¹ 1
+  obtain ⟨q, -, hq⟩ := mem_polynomialsDegLEVia_iff.mp
+    (translate_mem_polynomialsDegLEVia (p.eval_mem_polynomialsDegLEVia (matrixCoordinates ρ)) x⁻¹ 1)
   simp only [mul_one] at hq
   exact ⟨q, by rw [hq, inv_mul_cancel, h1], by rw [hq, h0],
     fun z u hu ↦ by rw [hq, hq, ← mul_assoc, hp _ _ hu]⟩
@@ -112,13 +113,13 @@ The number d bounds the degrees for which interpolation is required. -/
   /-- Functions dual to the point evaluations. -/
   b : Fin k → G → K
   /-- One interpolation point is the identity. -/
-  one_mem : 1 ∈ range x
+  one_mem_range : 1 ∈ range x
   /-- The matrix of test values at the interpolation points is the identity. -/
   b_apply_x : ∀ i j, b j (x i) = if i = j then 1 else 0
   /-- Each test function is polynomial in the matrix entries. -/
   exists_eval_eq : ∀ j, ∃ p : MvPolynomial (ι × ι) K, ∀ g, b j g = eval (matrixCoordinates ρ g) p
   /-- Each test function is constant on each coset of U. -/
-  b_mul_mem : ∀ j g, ∀ u ∈ U, b j (g * u) = b j g
+  b_mul_of_mem : ∀ j g, ∀ u ∈ U, b j (g * u) = b j g
   /-- The test functions distinguish the cosets gU. -/
   inv_mul_mem_of_forall_b_eq : ∀ g h, (∀ j, b j g = b j h) → g⁻¹ * h ∈ U
   /-- The tests recover each invariant polynomial function of degree at most d. -/
@@ -132,7 +133,7 @@ The number d bounds the degrees for which interpolation is required. -/
 theorem InvariantTests.forall_eq_iff {k : ℕ} (T : InvariantTests ρ U d k) (g h : G) :
     (∀ j, T.b j g = T.b j h) ↔ g⁻¹ * h ∈ U := by
   refine ⟨T.inv_mul_mem_of_forall_b_eq g h, fun hg j ↦ ?_⟩
-  simpa only [mul_inv_cancel_left] using (T.b_mul_mem j g _ hg).symm
+  simpa only [mul_inv_cancel_left] using (T.b_mul_of_mem j g _ hg).symm
 
 private def testSpace (ρ : G →* GeneralLinearGroup ι K) (U : Subgroup G) (d : ℕ) :
     Submodule K (G → K) where

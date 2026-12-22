@@ -29,6 +29,7 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
 
 * `MonoidHom.twistedNorm`: the `p`-th twisted norm of `δ` under `τ : M →* M`.
 * `MonoidHom.twistedNorm_zero` and `MonoidHom.twistedNorm_succ`: defining recurrence.
+* `MonoidHom.twistedNorm_one`: every twisted norm of `1` is `1`.
 * `MonoidHom.twistedNorm_mem`: twisted norms of elements of a `τ`-stable submonoid lie in it.
 * `MonoidHom.iterate_smul_apply_eq_twistedNorm_smul`: the iterates of `c • φ`, for a function `φ`
   that is equivariant along `τ`.
@@ -36,6 +37,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   `v ↦ twistedNorm τ i c * τ^[i] v`.
 * `MonoidHom.map_twistedNorm`: a monoid homomorphism intertwining `τ` and `τ'` carries
   `twistedNorm τ` to `twistedNorm τ'`.
+* `MonoidHom.map_twistedNorm_eq_pow`: a multiplicative map `f` with `f ∘ τ = f` takes
+  `twistedNorm τ r x` to `f x ^ r`.
 * `MonoidHom.twistedNorm_eq_list_prod_iterate`: the ordered product of iterates.
 * `MonoidHom.twistedNorm_succ'`: the recurrence `N_{p+1}(δ) = N_p(δ) * τ^p δ` at the last factor.
 * `MonoidHom.twistedNorm_add`: `N_{m+n}(δ) = N_m(δ) * τ^m (N_n(δ))`.
@@ -85,6 +88,13 @@ theorem twistedNorm_succ (τ : M →* M) (p : ℕ) (δ : M) :
     twistedNorm τ (p + 1) δ = δ * τ (twistedNorm τ p δ) :=
   (rfl)
 
+/-- Every twisted norm of `1` is `1`. -/
+@[simp]
+theorem twistedNorm_one (τ : M →* M) (p : ℕ) : twistedNorm τ p 1 = 1 := by
+  induction p with
+  | zero => rfl
+  | succ p ih => rw [twistedNorm_succ, ih, map_one, one_mul]
+
 /-- If a submonoid `H` is stable under the endomorphism `τ`, then every twisted norm
 `twistedNorm τ p δ` of an element `δ ∈ H` lies in `H`. -/
 theorem twistedNorm_mem (τ : M →* M) {S : Type*} [SetLike S M] [SubmonoidClass S M] {H : S}
@@ -121,6 +131,15 @@ theorem map_twistedNorm (f : M →* N) {τ : M →* M} {τ' : N →* N}
   induction p with
   | zero => simp
   | succ p ih => rw [twistedNorm_succ, twistedNorm_succ, map_mul, h, ih]
+
+/-- A multiplicative map `f` with `f (τ x) = f x` for all `x` takes the `r`-th twisted norm of `x`
+under `τ` to `f x ^ r`. -/
+theorem map_twistedNorm_eq_pow {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (f : F)
+    {τ : M →* M} (h : ∀ x, f (τ x) = f x) (r : ℕ) (x : M) :
+    f (twistedNorm τ r x) = f x ^ r := by
+  induction r with
+  | zero => simp
+  | succ r ih => rw [twistedNorm_succ, _root_.map_mul, h, ih, pow_succ']
 
 /-- The twisted norm is the ordered product of the first `n` iterates. -/
 theorem twistedNorm_eq_list_prod_iterate (τ : M →* M) (n : ℕ) (δ : M) :

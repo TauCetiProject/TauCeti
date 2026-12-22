@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SourceForms
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.SourceFixedSpace
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RowLevel.Scalar
+import TauCeti.NumberTheory.ModularForms.ThetaLift.RamifiedCodimension
 
 /-!
 # The ramified source forms of an admissible datum
@@ -44,11 +46,15 @@ of fixed forms at each `w` bounds the codimension of the ramified source forms.
   it are a share `1 / (N - 1)` of the source forms.
 * `TauCeti.OneSidedBound.AdmissibleData.mem_ramifiedSourceForms_iff`: membership in the
   ramified source forms.
+* `TauCeti.OneSidedBound.AdmissibleData.le_finrank_ramifiedSourceForms`: the ramified source forms
+  keep at least the share `1 - f / (N - 1)` of the source forms, `f` the number of infinite
+  places of the host.
 
 ## Provenance
 
 This follows `New.Data.IsScalingAt`, `New.Data.scalingGenerator`, `New.Data.centralRep`,
-`New.Data.centralRep_scalingGenerator_pow_eq_one` and `New.Data.ramifiedSourceForms` of
+`New.Data.centralRep_scalingGenerator_pow_eq_one`, `New.Data.ramifiedSourceForms` and
+`New.Data.le_finrank_ramifiedSourceForms` of
 `grh/src/New/UpperBound/Size/ShortColumns.lean` in
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) (Apache 2.0, Copyright 2026 Anthropic, PBC)
 at revision `72fead102f663d5c7a407964a13dc0cf9d977207`.
@@ -122,6 +128,19 @@ theorem integralScalar_scalingGenerator_pow_mem_sourceLevel_iff (w : D.levelPrim
       D.N - 1 ∣ n :=
   (D.scalingGenerator_spec w).choose_spec.2 n
 
+/-- The return period of the chosen scalar is independent of the rank and the marked row:
+the scalar has to satisfy the same two principal congruences at every row level. -/
+theorem integralScalar_scalingGenerator_pow_mem_rowUnitaryLevel_iff
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) (w : D.levelPrimePlaces) (n : ℕ) :
+    (integralScalar E ι (D.scalingGenerator w)) ^ n ∈
+      rowUnitaryLevel E (Ideal.span {D.auxiliaryLevelFactor}) (Ideal.span {D.πN}) i ↔
+      D.N - 1 ∣ n := by
+  let : Nonempty ι := ⟨i⟩
+  let : Nonempty (Fin n₀) := ⟨D.sourceRow⟩
+  rw [← D.integralScalar_scalingGenerator_pow_mem_sourceLevel_iff w n, D.sourceLevel_def]
+  simp only [← map_pow, integralScalar_mem_rowUnitaryLevel_iff,
+    integralScalar_mem_principalUnitaryLevel_iff]
+
 /-- The scalar matrix of the chosen scaling at `w`, as an element of the centralizer of the
 source level. -/
 def sourceScaling (w : D.levelPrimePlaces) :
@@ -146,7 +165,6 @@ theorem scalingAction_def (w : D.levelPrimePlaces) : D.scalingAction w =
   (rfl)
 
 /-- On values, the chosen scaling acts by right translation by its scalar matrix. -/
-@[simp]
 theorem scalingAction_apply (w : D.levelPrimePlaces) (f : D.sourceForms)
     (g : finiteAdelicUnitaryGroup E (Fin n₀)) :
     (D.scalingAction w f).val.val g =
@@ -161,7 +179,16 @@ theorem scalingAction_pow_eq_one (w : D.levelPrimePlaces) :
     rw [coe_sourceScaling, integralScalar_scalingGenerator_pow_mem_sourceLevel_iff]
   have h := (X₀).algebraicModularFormsOfLevelCentralizerAction_pow_eq_smul D.sourceWeightRep 1
     (D.sourceScaling w) hz
-  rwa [MonoidHom.one_apply, one_smul] at h
+  rwa [_root_.one_apply, one_smul] at h
+
+/-- The chosen scaling translations commute on source forms. -/
+theorem commute_scalingAction (v w : D.levelPrimePlaces) :
+    Commute (D.scalingAction v) (D.scalingAction w) := by
+  have h : Commute (D.sourceScaling v) (D.sourceScaling w) := by
+    rw [← Submonoid.commute_coe_coe, coe_sourceScaling]
+    exact commute_integralScalar _ _
+  rw [scalingAction_def, scalingAction_def]
+  exact h.map _
 
 /-- The period theorem of a scaling, stated at a level equal to the source level, holds at the
 source level. -/
@@ -209,5 +236,21 @@ theorem mem_ramifiedSourceForms_iff {f : D.sourceForms} :
     f ∈ D.ramifiedSourceForms ↔
       ∀ w : D.levelPrimePlaces, (∑ k ∈ Finset.range (D.N - 1), D.scalingAction w ^ k) f = 0 :=
   Submodule.mem_iInf _
+
+/-! ### The codimension of the ramified source forms -/
+
+/-- **The codimension of the ramified source forms**: they keep at least the share
+`1 - f / (N - 1)` of the source forms, where `f` is the number of infinite places of the host,
+one ramification condition for each place of the selected level factor. -/
+theorem le_finrank_ramifiedSourceForms :
+    (1 - (Fintype.card (InfinitePlace E) : ℝ) / (D.N - 1)) * finrank ℂ D.sourceForms ≤
+      finrank ℂ D.ramifiedSourceForms := by
+  rw [ramifiedSourceForms_def]
+  refine TauCeti.OneSidedBound.le_finrank_ramifiedSourceForms D.scalingAction
+    D.prime_N.one_lt.le ((Fintype.card_coe _).trans D.card_levelPrimePlaces).le
+    D.scalingAction_pow_eq_one fun w ↦ ?_
+  -- The fixed submodule of `z` is the kernel of `z - 1`, which is that of `1 - z`.
+  rw [LinearMap.fixedSubmodule_eq_ker, ← LinearMap.ker_neg, neg_sub, ← Module.End.one_eq_id]
+  exact (D.finrank_ker_one_sub_scalingAction w).le
 
 end TauCeti.OneSidedBound.AdmissibleData

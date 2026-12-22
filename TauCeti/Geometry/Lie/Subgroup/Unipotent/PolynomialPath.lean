@@ -39,7 +39,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- In a connected closed unipotent group, every element is the endpoint
 of a polynomial path in the group that starts at the identity. -/
-theorem exists_polynomial_path_of_isClosed_unipotent [ConnectedSpace K]
+theorem exists_polynomial_path_of_isClosed_unipotent
+    (K : Subgroup (Matrix.GeneralLinearGroup ι ℝ)) [ConnectedSpace K]
     (hK : IsClosed (K : Set (Matrix.GeneralLinearGroup ι ℝ)))
     (hn : ∀ u ∈ K, IsNilpotent (u.val - 1)) (u : K) :
     ∃ (f : ℝ → K) (d : ℕ), Continuous f ∧ f 0 = 1 ∧ f 1 = u ∧
@@ -86,7 +87,7 @@ theorem _root_.TauCeti.IsAlgebraicSet.subset_of_eventually_mem_unipotent [Connec
     (hs : ∀ᶠ u : K in 𝓝 1, u.val ∈ S) : (K : Set (Matrix.GeneralLinearGroup ι ℝ)) ⊆ S := by
   intro u hu
   obtain ⟨f, _, hf, hf₀, hf₁, hp⟩ :=
-    exists_polynomial_path_of_isClosed_unipotent hK hn ⟨u, hu⟩
+    K.exists_polynomial_path_of_isClosed_unipotent hK hn ⟨u, hu⟩
   have ht : Tendsto f (𝓝 0) (𝓝 1) := hf₀ ▸ hf.continuousAt
   have he : (f 1).val ∈ S := by
     refine hS.mem_of_polynomial_path (f := fun t ↦ (f t).val) ?_ ?_ 1

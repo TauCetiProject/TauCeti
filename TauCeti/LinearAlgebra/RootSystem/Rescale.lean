@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Irreducible
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -38,6 +39,8 @@ roots are the coroots `β^∨` scaled by `1/ℓ_β`.
 * `RootPairing.reflection_rescale`, `RootPairing.coreflection_rescale`: rescaling does not change
   the reflections.
 * `RootPairing.instRescaleIsReduced`: a rescaling of a reduced root pairing is reduced.
+* `RootPairing.instRescaleIsIrreducible`: a rescaling of an irreducible root pairing is
+  irreducible.
 -/
 
 public section
@@ -161,6 +164,17 @@ instance instRescaleIsReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsR
   · right
     obtain rfl := (P.root_eq_neg_iff).mp hij
     simp [hc, smul_neg]
+
+/-- **A rescaling of an irreducible root pairing is irreducible**: it has the same reflections
+and coreflections. -/
+instance instRescaleIsIrreducible [P.IsIrreducible] :
+    (P.rescale c hc hroot hcoroot).IsIrreducible where
+  nontrivial := IsIrreducible.nontrivial P
+  nontrivial' := IsIrreducible.nontrivial' P
+  eq_top_of_invtSubmodule_reflection q hq :=
+    IsIrreducible.eq_top_of_invtSubmodule_reflection (P := P) q (by simpa using hq)
+  eq_top_of_invtSubmodule_coreflection q hq :=
+    IsIrreducible.eq_top_of_invtSubmodule_coreflection (P := P) q (by simpa using hq)
 
 /-- For a reduced root pairing over a field of characteristic other than `2`, every
 reflection-invariant family of units keeps distinct roots distinct. -/

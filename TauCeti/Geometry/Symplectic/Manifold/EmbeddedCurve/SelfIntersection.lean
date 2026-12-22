@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.NormalBundle.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Thom.IntersectionPairing
 
 /-!
@@ -28,6 +29,10 @@ shriek map of the tube (`TauCeti.tubeShriek`) and `i^![X]_ℤ = ±[Σ]_ℤ`
 `-t` (`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`), this is the Euler number
 `⟨e(t), [Σ]_ℤ⟩` of `V`. It is the general self-intersection formula of
 `TauCeti.Topology.VectorBundle.Thom.IntersectionPairing`, read on the class of the curve.
+
+For the normal bundle `N_C` with the complex structure induced by `J`, this Euler number is the
+**normal Chern number** `⟨c₁(N_C), [Σ]⟩`
+(`TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`), defined here.
 
 ## References
 
@@ -77,5 +82,48 @@ theorem intersectionForm_homologyClass_self {n : ℕ} (o : HomologicalOrientatio
   intersectionForm_self_eq_singularKronecker_eulerClass_tubeShriek o hE hΦ hΦf _ h hF
     (complexHomologicalOrientation C.carrier) Complex.finrank_real_complex ht
     C.uliftIntHomologyIso_homologyClass
+
+section NormalChernNumber
+
+variable [I.Boundaryless]
+
+/-- The parametrizing Riemann surface of a curve, as a real smooth surface. -/
+local instance (C : EmbeddedPseudoholomorphicCurve J) : IsManifold 𝓘(ℝ, ℂ) ∞ C.carrier :=
+  IsManifold.restrictScalars ℝ C.isManifold
+
+/-- The complex line `ℂ` is the model fibre of the normal bundle of a curve. -/
+local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
+
+/-- The **normal Chern number** `⟨c₁(N_C, J_N), [Σ]⟩` of an embedded pseudoholomorphic curve
+`u : Σ → X` in an almost complex four-manifold: the first Chern number of its normal bundle
+`N_C = u^* TX / TΣ`, with the complex structure `J_N` induced by `J`, on the fundamental class of
+`Σ` for its complex orientation. -/
+def normalChernNumber (hE : finrank ℝ E = 4) : ℤ :=
+  have h0 : (∞ : ℕ∞ω) ≠ 0 := by simp
+  have hdim : finrank ℝ ℂ = finrank ℝ E - finrank ℝ ℂ := by simp [hE]
+  letI := C.toSmoothEmbedding.normalSpaceFiberBundle h0 hdim
+  letI := C.toSmoothEmbedding.normalSpaceVectorBundle h0 hdim
+  ((complexHomologicalOrientation C.carrier).evalFundamentalClass Complex.finrank_real_complex
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id C.carrier)
+      (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure h0 J hdim fun x ↦
+        SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt h0
+          (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)).Fiber)).down
+
+omit [CompactSpace X] in
+/-- The normal Chern number is the first Chern number of the normal bundle of the curve, with its
+complex structure, evaluated on the fundamental class of `Σ`. -/
+theorem normalChernNumber_def (hE : finrank ℝ E = 4) :
+    letI := C.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (by simp) (P := ℂ) (by simp [hE])
+    letI := C.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (by simp) (P := ℂ) (by simp [hE])
+    C.normalChernNumber hE =
+      ((complexHomologicalOrientation C.carrier).evalFundamentalClass Complex.finrank_real_complex
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id C.carrier)
+        (firstChernClass ℂ (C.toSmoothEmbedding.normalComplexStructure (by simp) J (P := ℂ)
+          (by simp [hE]) fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt
+            (by simp) (C.isPseudoholomorphic_toSmoothEmbedding.isPseudoholomorphicAt x)).Fiber)
+        ).down :=
+  (rfl)
+
+end NormalChernNumber
 
 end TauCeti.EmbeddedPseudoholomorphicCurve

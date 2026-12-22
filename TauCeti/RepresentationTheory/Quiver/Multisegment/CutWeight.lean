@@ -64,6 +64,11 @@ namespace TauCeti.Multisegment
 def cutPart (m : Multisegment) (a : ℤ) : Multisegment :=
   m.filter fun s => a ∈ s ∨ a + 1 ∈ s
 
+/-- `cutPart m a` is the filter of `m` by the intervals containing `a` or `a + 1`. -/
+theorem cutPart_eq_filter (m : Multisegment) (a : ℤ) :
+    cutPart m a = m.filter fun s => a ∈ s ∨ a + 1 ∈ s :=
+  (rfl)
+
 /-- An interval occurs in `cutPart m a` if and only if it occurs in `m` and contains `a` or
 `a + 1`. -/
 theorem mem_cutPart_iff {m : Multisegment} {a : ℤ} {s : IntInterval} :

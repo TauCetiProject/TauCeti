@@ -326,6 +326,15 @@ theorem length_mk [DecidableEq X] {n : ℕ} (v : Fin n → X) :
     -- The two filtered sets differ only in their decidability instances.
     by_cases h : v 0 = x₀ <;> simp [h, length_letter_of_ne, Fin.tail] <;> congr 1
 
+/-- The reduced word of a word `v` of length `n` has length `n` exactly when no letter of `v` is
+the basepoint. -/
+@[simp]
+theorem length_mk_eq_iff {n : ℕ} {v : Fin n → X} :
+    length (mk v : JamesReducedProduct X x₀) = n ↔ ∀ i, v i ≠ x₀ := by
+  classical
+  rw [length_mk]
+  simpa using (Finset.card_filter_eq_iff (s := Finset.univ) (p := fun i ↦ v i ≠ x₀))
+
 @[simp]
 theorem length_mk_le {n : ℕ} (v : Fin n → X) : length (mk v : JamesReducedProduct X x₀) ≤ n := by
   classical
