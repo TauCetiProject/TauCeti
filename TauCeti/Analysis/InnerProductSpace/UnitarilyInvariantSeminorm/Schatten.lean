@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frob
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Gauge
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 
-import Mathlib.Analysis.CStarAlgebra.Matrix
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 
 /-!
@@ -278,9 +278,8 @@ variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
 theorem _root_.Matrix.norm_apply_le_schatten (A : Matrix ι κ 𝕜) (i : ι) (j : κ) :
     ‖A i j‖ ≤ schatten 𝕜 _ _ p (Matrix.toEuclideanLin A) := by
   refine le_trans ?_ (opNorm_apply_le_schatten_apply p _)
-  rw [opNorm_apply]
-  open scoped Matrix.Norms.L2Operator in
-  exact (A.norm_apply_le_l2_opNorm i j).trans_eq (Matrix.l2_opNorm_def A)
+  rw [Matrix.opNorm_toEuclideanLin]
+  exact A.norm_apply_le_l2_opNorm i j
 
 open Matrix in
 /-- **Hadamard multiplication is bounded for the Schatten seminorms**: multiplication
