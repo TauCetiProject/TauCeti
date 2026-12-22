@@ -605,6 +605,7 @@ private lemma tendsto_flow_of_mem_dynamicParabolic
   simpa only [inv_conj_conj] using
     tendsto_flow_diagonal ((bddFlow_diagonal_iff _).1 ((bddFlow_iff_diagonal hX _).1 hg.2))
 
+omit [Fintype m] [DecidableEq m] in
 private lemma continuous_diagonalPart (d : m → ℝ) : Continuous (diagonalPart d) := by
   refine continuous_matrix fun i j ↦ ?_
   simp only [diagonalPart, of_apply]

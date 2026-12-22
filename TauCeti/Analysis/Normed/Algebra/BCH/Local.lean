@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Analytic.Constructions
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Naturality
@@ -82,7 +83,7 @@ theorem analyticAt_localBCH_representative :
       ((exp_analytic (𝕂 := 𝕂) 0).comp (x := (0, 0)) analyticAt_snd)) (by simp)
 
 /-- The representative defining `localBCH` has strict derivative `(x, y) ↦ x + y` at the origin. -/
-theorem hasStrictFDerivAt_localBCH_representative :
+theorem hasStrictFDerivAt_localBCH_representative [NormedAlgebra ℚ A] :
     HasStrictFDerivAt (fun p : A × A ↦ log (exp p.1 * exp p.2))
       (.fst 𝕂 A A + .snd 𝕂 A A) (0, 0) := by
   set f := fun p : A × A ↦ log (exp p.1 * exp p.2)
