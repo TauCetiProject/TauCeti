@@ -64,7 +64,10 @@ private theorem exists_lipschitz_re_im {g₁ g₂ : X → ℝ} {L : ℝ≥0} {M 
     rw [Real.dist_eq] at h₁' h₂'
     calc dist (g₁ x + g₂ x * RCLike.I : 𝕜) (g₁ y + g₂ y * RCLike.I)
         = ‖((g₁ x - g₁ y : ℝ) + (g₂ x - g₂ y : ℝ) * RCLike.I : 𝕜)‖ := by
-          rw [dist_eq_norm]; push_cast; ring_nf
+          rw [dist_eq_norm]
+          congr 1
+          push_cast
+          ring
       _ ≤ |g₁ x - g₁ y| + |g₂ x - g₂ y| := hI _ _
       _ ≤ ((2 * L : ℝ≥0) : ℝ) * dist x y := by push_cast; linarith
   have hnorm (x : X) : ‖(g₁ x + g₂ x * RCLike.I : 𝕜)‖ ≤ 2 * M :=
@@ -79,11 +82,13 @@ private theorem exists_lipschitz_re_im {g₁ g₂ : X → ℝ} {L : ℝ≥0} {M 
     rw [happly]
     exact hnorm x
   refine ⟨ofBoundedContinuousFunction φ hφ'.memHolder, happly, hbound, fun x z ↦ ?_, ?_⟩
-  · refine le_of_eq_of_le ?_ (hI _ _)
-    rw [happly]
-    nth_rw 1 [← RCLike.re_add_im z]
-    push_cast
-    ring_nf
+  · calc ‖z - ofBoundedContinuousFunction φ hφ'.memHolder x‖
+        = ‖((RCLike.re z - g₁ x : ℝ) + (RCLike.im z - g₂ x : ℝ) * RCLike.I : 𝕜)‖ := by
+          congr 1
+          rw [happly]
+          push_cast
+          linear_combination -RCLike.re_add_im z
+      _ ≤ _ := hI _ _
   refine (norm_le_of_norm_le_of_holderWith (K := 2 * L) (by positivity) hbound ?_).trans_eq ?_
   · rwa [funext (ofBoundedContinuousFunction_apply φ hφ'.memHolder)]
   · push_cast

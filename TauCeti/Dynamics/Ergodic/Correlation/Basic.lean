@@ -132,6 +132,21 @@ theorem observableCorrelation_const_right [IsProbabilityMeasure μ] (hS : Measur
     rw [← integral_map hS.measurable.aemeasurable (by rwa [hS.map_eq]), hS.map_eq]
   simp [observableCorrelation, integral_mul_const, h]
 
+/-- Every observable has zero correlation with a constant one on a probability space, at every time
+of a measure-preserving action of `ℝ`. -/
+theorem flowCorrelation_const_right [VAdd ℝ X] [MeasurableConstVAdd ℝ X]
+    [VAddInvariantMeasure ℝ X μ] [IsProbabilityMeasure μ] (hf : AEStronglyMeasurable f μ) (c : ℂ)
+    (t : ℝ) : flowCorrelation μ f (fun _ ↦ c) t = 0 := by
+  rw [flowCorrelation_eq_observableCorrelation,
+    observableCorrelation_const_right (measurePreserving_vadd t μ) hf]
+
+/-- Every observable has zero correlation with a constant one on a probability space, at every time
+of a measure-preserving map. -/
+theorem mapCorrelation_const_right [IsProbabilityMeasure μ] {T : X → X}
+    (hT : MeasurePreserving T μ μ) (hf : AEStronglyMeasurable f μ) (c : ℂ) (n : ℕ) :
+    mapCorrelation μ T f (fun _ ↦ c) n = 0 := by
+  rw [mapCorrelation_eq_observableCorrelation, observableCorrelation_const_right (hT.iterate n) hf]
+
 /-- The correlation is additive in the moved observable. -/
 theorem observableCorrelation_add_left (hf : Integrable f μ) (hf' : Integrable f' μ)
     (hfg : Integrable (fun x ↦ f (S x) * conj (g x)) μ)
@@ -288,20 +303,27 @@ theorem mixingAlong_iff_tendsto_observableCorrelation :
       have := (h.tendsto_integral_mul hv hu).sub_const ((∫ x, v x ∂μ) * ∫ x, u x ∂μ)
       rw [sub_self] at this
       rw [← Complex.ofReal_zero]
-      refine (Complex.continuous_ofReal.tendsto 0).comp (this.congr fun m ↦ ?_)
-      simp only [mul_comm]
+      exact (Complex.continuous_ofReal.tendsto 0).comp (this.congr fun m ↦ congrArg₂ (· - ·)
+        (integral_congr_ae (.of_forall fun x ↦ mul_comm _ _)) (mul_comm _ _))
     -- Split both observables into real and imaginary parts.
+    have hre {u : X → ℂ} (hu : MemLp u 2 μ) : MemLp (fun x ↦ (u x).re) 2 μ := hu.re
+    have him {u : X → ℂ} (hu : MemLp u 2 μ) : MemLp (fun x ↦ (u x).im) 2 μ := hu.im
     have hsplit {u : X → ℂ} (hu : MemLp u 2 μ) : hu.toLp u =
-        hu.re.ofReal.toLp (fun x ↦ ((u x).re : ℂ)) +
-          Complex.I • hu.im.ofReal.toLp (fun x ↦ ((u x).im : ℂ)) := by
+        (hre hu).ofReal.toLp (fun x ↦ ((u x).re : ℂ)) +
+          Complex.I • (him hu).ofReal.toLp (fun x ↦ ((u x).im : ℂ)) := by
       rw [← MemLp.toLp_const_smul, ← MemLp.toLp_add]
       refine MemLp.toLp_congr _ _ (.of_forall fun x ↦ ?_)
       simp [mul_comm Complex.I]
-    simp only [observableCorrelation_eq_inner_toLp (hS _) hf hg, hsplit hf, hsplit hg, map_add,
-      map_smul, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right]
-    simpa using ((hreal hf.re hg.re).add ((hreal hf.re hg.im).const_mul (conj Complex.I))).add
-      (((hreal hf.im hg.re).add ((hreal hf.im hg.im).const_mul (conj Complex.I))).const_mul
-        Complex.I)
+    -- The correlation is a combination of the four real ones, each of which tends to `0`.
+    have key := ((hreal (hre hf) (hre hg)).add
+      ((hreal (hre hf) (him hg)).const_mul (conj Complex.I))).add
+        (((hreal (him hf) (hre hg)).add
+          ((hreal (him hf) (him hg)).const_mul (conj Complex.I))).const_mul Complex.I)
+    simp only [mul_zero, add_zero] at key
+    refine key.congr fun m ↦ ?_
+    rw [observableCorrelation_eq_inner_toLp (hS m) hf hg, hsplit hf, hsplit hg]
+    simp only [map_add, map_smul, inner_add_left, inner_add_right, inner_smul_left,
+      inner_smul_right]
   · intro h
     refine mixingAlong_iff_tendsto_integral_mul.2 fun f g hf hg ↦ ?_
     have := ((Complex.continuous_re.tendsto 0).comp (h hg.ofReal hf.ofReal)).add_const
@@ -309,8 +331,8 @@ theorem mixingAlong_iff_tendsto_observableCorrelation :
     simp only [Function.comp_def, RCLike.ofReal_eq_complex_ofReal, observableCorrelation_ofReal,
       Complex.ofReal_re, Complex.zero_re, zero_add] at this
     refine this.congr fun m ↦ ?_
-    simp only [mul_comm]
-    ring
+    rw [mul_comm (∫ x, g x ∂μ), sub_add_cancel]
+    exact integral_congr_ae (.of_forall fun x ↦ mul_comm _ _)
 
 /-- **Testing mixing on a set with dense span.** A measure-preserving action on a probability space
 is mixing along `l` if the correlations of `F` and `G` tend to `0` along `l` for all `F` and `G` in
