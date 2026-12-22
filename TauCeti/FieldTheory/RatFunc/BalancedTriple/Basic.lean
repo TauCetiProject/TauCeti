@@ -105,16 +105,6 @@ private theorem IsLatticePair.iterate_symm_mem_infty (h : IsLatticePair τ Q L M
     (hx : x ∈ M) : τ.symm^[n] x ∈ M :=
   Set.MapsTo.iterate (s := M) (fun x => h.infty x) n hx
 
-private theorem iterate_symm_iterate (n : ℕ) (x : V) : τ.symm^[n] (τ^[n] x) = x :=
-  Function.LeftInverse.iterate τ.symm_apply_apply n x
-
-private theorem iterate_iterate_symm (n : ℕ) (x : V) : τ^[n] (τ.symm^[n] x) = x :=
-  Function.LeftInverse.iterate τ.apply_symm_apply n x
-
-private theorem iterate_symm_add (n : ℕ) (x y : V) :
-    τ.symm^[n] (x + y) = τ.symm^[n] x + τ.symm^[n] y :=
-  iterate_map_add τ.symm n x y
-
 private theorem IsSplit.isBalancedAt (h : IsLatticePair τ Q L M) (hs : IsSplit τ Q L M) :
     IsBalancedAt τ Q L M := by
   refine ⟨fun e heQ _ heM w hw he => ?_, fun x hx => ?_⟩
@@ -139,13 +129,14 @@ private theorem IsBalancedAt.isSplit (h : IsLatticePair τ Q L M) (hb : IsBalanc
   | succ n ih =>
     obtain ⟨e, heQ, _, heM, w, hw, hy⟩ := hb.2 _ hn
     have hx' : x = τ.symm^[n + 1] e + τ.symm^[n] w := by
-      rw [← iterate_symm_iterate (τ := τ) (n + 1) x, hy, iterate_symm_add,
+      rw [← Function.LeftInverse.iterate τ.symm_apply_apply (n + 1) x, hy, iterate_map_add,
         Function.iterate_succ_apply _ _ (τ w), τ.symm_apply_apply]
     have hzQ : τ.symm^[n + 1] e ∈ Q := h.iterate_symm_mem_form _ heQ
     have hwQ : τ.symm^[n] w ∈ Q := by
       rw [show τ.symm^[n] w = x - τ.symm^[n + 1] e by rw [hx']; abel]
       exact Q.sub_mem hx hzQ
-    obtain ⟨a, ha, b, hb', haL, hbM, hab⟩ := ih _ hwQ (by rwa [iterate_iterate_symm])
+    obtain ⟨a, ha, b, hb', haL, hbM, hab⟩ := ih _ hwQ
+      (by rwa [Function.LeftInverse.iterate τ.apply_symm_apply n w])
     refine ⟨a, ha, τ.symm^[n + 1] e + b, Q.add_mem hzQ hb', haL, ?_, by rw [hx', hab]; abel⟩
     rw [map_add, Function.iterate_succ_apply', τ.apply_symm_apply]
     exact M.add_mem (h.iterate_symm_mem_infty n heM) hbM
@@ -180,7 +171,7 @@ private theorem IsBalancedAt.form_le (h : IsLatticePair τ Q L M) (hb : IsBalanc
       obtain ⟨e, heQ, heL, heM, w, hw, rfl⟩ := hb.2 x hxL
       refine S.add_mem (hE e heQ heL heM) (hS w (ih w ?_ hw ?_))
       · simpa using h.form_symm _ ((Q.add_mem_iff_right heQ).1 hx)
-      · rw [iterate_symm_add, Function.iterate_succ_apply _ _ (τ w), τ.symm_apply_apply] at hn
+      · rw [iterate_map_add, Function.iterate_succ_apply _ _ (τ w), τ.symm_apply_apply] at hn
         exact (M.add_mem_iff_right (h.iterate_symm_mem_infty _ heM)).1 hn
   intro x hx
   obtain ⟨a, ha⟩ := h.exists_zero x hx
@@ -188,14 +179,47 @@ private theorem IsBalancedAt.form_le (h : IsLatticePair τ Q L M) (hb : IsBalanc
     simpa using (IsLatticePair.symm h).iterate_symm_mem_form a hx
   obtain ⟨n, hn⟩ := h.exists_infty _ hQ
   have hy := key n _ hQ ha hn
-  rw [← iterate_symm_iterate (τ := τ) a x]
-  generalize τ^[a] x = y at hy
-  clear ha hQ hn
-  induction a with
-  | zero => exact hy
-  | succ a ih => rw [Function.iterate_succ_apply']; exact hS' _ ih
+  rw [← Function.LeftInverse.iterate τ.symm_apply_apply a x]
+  exact Set.MapsTo.iterate (s := S) (fun x => hS' x) a hy
 
 end Core
+
+/-! ### Submodules modulo a uniformizer
+
+The two quotients `L₀ / T L₀` and `L_∞ / T⁻¹ L_∞` are of the form `L / ϖ L`, for a submodule `L`
+over a ring `R` and `ϖ ∈ R`. -/
+
+section Quotient
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {ϖ : R} {L : Submodule R V}
+
+/-- Two elements of `L` agree in `L / ϖ L` when they differ by `ϖ` times an element of `L`. -/
+private theorem quotSMulTop_mk_eq_iff {x y : L} :
+    (Submodule.Quotient.mk x : QuotSMulTop ϖ L) = Submodule.Quotient.mk y ↔
+      ∃ w ∈ L, (x : V) = y + ϖ • w := by
+  rw [Submodule.Quotient.eq, ← Submodule.ideal_span_singleton_smul, Submodule.mem_smul_top_iff,
+    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+  simp only [Submodule.coe_sub, eq_sub_iff_add_eq', eq_comm]
+
+/-- A linear map `E → L / ϖ L` induced by an inclusion `E ⊆ L` is bijective when no nonzero element
+of `E` lies in `ϖ L`, and `L = E + ϖ L`. -/
+private theorem bijective_quotSMulTop_iff {K : Type*} [Field K] [Module K V]
+    [Module K (QuotSMulTop ϖ L)] {E : Submodule K V} {i : E → L} (hi : ∀ e, (i e : V) = e)
+    {f : E →ₗ[K] QuotSMulTop ϖ L} (hf : ∀ e, f e = Submodule.Quotient.mk (i e)) :
+    Function.Bijective f ↔ (∀ e ∈ E, ∀ w ∈ L, e = ϖ • w → e = 0) ∧
+      ∀ x ∈ L, ∃ e ∈ E, ∃ w ∈ L, x = e + ϖ • w := by
+  refine and_congr ?_ ?_
+  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    simp only [hf, ← Submodule.Quotient.mk_zero, quotSMulTop_mk_eq_iff, Subtype.forall, hi,
+      Submodule.coe_zero, zero_add, Submodule.mk_eq_zero, forall_exists_index, and_imp]
+  · simp only [Function.Surjective, (Submodule.Quotient.mk_surjective _).forall, hf,
+      Subtype.forall, Subtype.exists]
+    refine forall₂_congr fun x hx => exists_congr fun e => ?_
+    rw [← exists_prop]
+    refine exists_congr fun he => ?_
+    rw [eq_comm, quotSMulTop_mk_eq_iff, hi]
+
+end Quotient
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module (RatFunc K) V] [Module K V]
   [IsScalarTower K (RatFunc K) V]
@@ -297,15 +321,7 @@ omit [Module K V] [IsScalarTower K (RatFunc K) V] in
 theorem quotSMulTop_zeroUniformizer_mk_eq_iff {x y : L₀} :
     (Submodule.Quotient.mk x : QuotSMulTop (zeroUniformizer K) L₀) = Submodule.Quotient.mk y ↔
       ∃ w ∈ L₀, (x : V) = y + (RatFunc.X : RatFunc K) • w := by
-  rw [Submodule.Quotient.eq, Submodule.mem_smul_pointwise_iff_exists]
-  constructor
-  · rintro ⟨w, -, hw⟩
-    refine ⟨w, w.property, ?_⟩
-    rw [← coe_zeroUniformizer, ← Subring.smul_def, ← Submodule.coe_smul, hw]
-    simp
-  · rintro ⟨w, hw, h⟩
-    refine ⟨⟨w, hw⟩, Submodule.mem_top, Subtype.ext ?_⟩
-    simp [h, Subring.smul_def]
+  simp only [quotSMulTop_mk_eq_iff, zeroUniformizer_smul]
 
 omit [Module K V] [IsScalarTower K (RatFunc K) V] in
 /-- Two elements of `L_∞` agree in `L_∞ / T⁻¹ L_∞` when they differ by `T⁻¹` times an element of
@@ -314,17 +330,7 @@ theorem quotSMulTop_inftyUniformizer_mk_eq_iff {x y : L_inf} :
     (Submodule.Quotient.mk x : QuotSMulTop (inftyUniformizer K) L_inf) =
         Submodule.Quotient.mk y ↔
       ∃ w ∈ L_inf, (x : V) = y + (RatFunc.X : RatFunc K)⁻¹ • w := by
-  have hX (w : V) : inftyUniformizer K • w = (RatFunc.X : RatFunc K)⁻¹ • w := by
-    rw [← algebraMap_smul (RatFunc K), ValuationSubring.algebraMap_apply, coe_inftyUniformizer]
-  rw [Submodule.Quotient.eq, Submodule.mem_smul_pointwise_iff_exists]
-  constructor
-  · rintro ⟨w, -, hw⟩
-    refine ⟨w, w.property, ?_⟩
-    rw [← hX, ← Submodule.coe_smul, hw]
-    simp
-  · rintro ⟨w, hw, h⟩
-    refine ⟨⟨w, hw⟩, Submodule.mem_top, Subtype.ext ?_⟩
-    simp [h, hX]
+  simp only [quotSMulTop_mk_eq_iff, inftyUniformizer_smul]
 
 /-! ### The criteria -/
 
@@ -341,15 +347,12 @@ private theorem mulX_symm_apply (x : V) :
 
 private theorem iterate_mulX (n : ℕ) (x : V) :
     (mulX K V)^[n] x = (RatFunc.X : RatFunc K) ^ n • x := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Function.iterate_succ_apply', ih, mulX_apply, smul_smul, pow_succ']
+  rw [show ⇑(mulX K V) = ((RatFunc.X : RatFunc K) • ·) from funext mulX_apply, smul_iterate_apply]
 
 private theorem iterate_mulX_symm (n : ℕ) (x : V) :
     (mulX K V).symm^[n] x = (RatFunc.X : RatFunc K)⁻¹ ^ n • x := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Function.iterate_succ_apply', ih, mulX_symm_apply, smul_smul, pow_succ']
+  rw [show ⇑(mulX K V).symm = ((RatFunc.X : RatFunc K)⁻¹ • ·) from funext mulX_symm_apply,
+    smul_iterate_apply]
 
 omit [Module K V] [IsScalarTower K (RatFunc K) V] in
 theorem X_smul_mem_form {x : V} (hx : x ∈ Q) : (RatFunc.X : RatFunc K) • x ∈ Q :=
@@ -365,7 +368,7 @@ theorem X_smul_mem_zero {x : V} (hx : x ∈ L₀) : (RatFunc.X : RatFunc K) • 
 
 omit [Module K V] [IsScalarTower K (RatFunc K) V] in
 theorem X_inv_smul_mem_infty {x : V} (hx : x ∈ L_inf) : (RatFunc.X : RatFunc K)⁻¹ • x ∈ L_inf :=
-  L_inf.smul_mem (⟨_, X_inv_mem_integers_infty⟩ : (Place.infty K).integers) hx
+  L_inf.smul_mem (⟨_, Place.inv_X_mem_integers_infty⟩ : (Place.infty K).integers) hx
 
 private theorem isLatticePair (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤)
     (h₀ : Submodule.span (RatFunc K) (L₀ : Set V) = ⊤)
@@ -396,17 +399,8 @@ theorem bijective_latticeSectionsToZero_iff :
       (∀ e ∈ latticeSections Q L₀ L_inf, ∀ w ∈ L₀, e = (RatFunc.X : RatFunc K) • w → e = 0) ∧
         ∀ x ∈ L₀, ∃ e ∈ latticeSections Q L₀ L_inf, ∃ w ∈ L₀,
           x = e + (RatFunc.X : RatFunc K) • w := by
-  refine and_congr ?_ ?_
-  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    simp only [latticeSectionsToZero_apply, ← Submodule.Quotient.mk_zero,
-      quotSMulTop_zeroUniformizer_mk_eq_iff, Subtype.forall, coe_latticeSectionsInclZero,
-      Submodule.coe_zero, zero_add, Submodule.mk_eq_zero, forall_exists_index, and_imp]
-  · simp only [Function.Surjective, (Submodule.Quotient.mk_surjective _).forall,
-      latticeSectionsToZero_apply, Subtype.forall, Subtype.exists]
-    refine forall₂_congr fun x hx => exists_congr fun e => ?_
-    rw [← exists_prop]
-    refine exists_congr fun he => ?_
-    rw [eq_comm, quotSMulTop_zeroUniformizer_mk_eq_iff, coe_latticeSectionsInclZero]
+  simpa only [zeroUniformizer_smul] using bijective_quotSMulTop_iff
+    (coe_latticeSectionsInclZero Q L₀ L_inf) (latticeSectionsToZero_apply Q L₀ L_inf)
 
 /-- The map `E → L_∞ / T⁻¹ L_∞` is bijective when no nonzero element of `E = Q ∩ L₀ ∩ L_∞` lies in
 `T⁻¹ L_∞`, and `L_∞ = E + T⁻¹ L_∞`. -/
@@ -416,17 +410,8 @@ theorem bijective_latticeSectionsToInfty_iff :
         e = (RatFunc.X : RatFunc K)⁻¹ • w → e = 0) ∧
         ∀ x ∈ L_inf, ∃ e ∈ latticeSections Q L₀ L_inf, ∃ w ∈ L_inf,
           x = e + (RatFunc.X : RatFunc K)⁻¹ • w := by
-  refine and_congr ?_ ?_
-  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    simp only [latticeSectionsToInfty_apply, ← Submodule.Quotient.mk_zero,
-      quotSMulTop_inftyUniformizer_mk_eq_iff, Subtype.forall, coe_latticeSectionsInclInfty,
-      Submodule.coe_zero, zero_add, Submodule.mk_eq_zero, forall_exists_index, and_imp]
-  · simp only [Function.Surjective, (Submodule.Quotient.mk_surjective _).forall,
-      latticeSectionsToInfty_apply, Subtype.forall, Subtype.exists]
-    refine forall₂_congr fun x hx => exists_congr fun e => ?_
-    rw [← exists_prop]
-    refine exists_congr fun he => ?_
-    rw [eq_comm, quotSMulTop_inftyUniformizer_mk_eq_iff, coe_latticeSectionsInclInfty]
+  simpa only [inftyUniformizer_smul] using bijective_quotSMulTop_iff
+    (coe_latticeSectionsInclInfty Q L₀ L_inf) (latticeSectionsToInfty_apply Q L₀ L_inf)
 
 private theorem bijective_latticeSectionsToZero_iff_isBalancedAt :
     Function.Bijective (latticeSectionsToZero Q L₀ L_inf) ↔ IsBalancedAt (mulX K V)
@@ -487,10 +472,8 @@ theorem isBalancedTriple_iff_disjoint_and_sup_eq :
           (Q.restrictScalars K ⊓ (RatFunc.X : RatFunc K)⁻¹ • L_inf.restrictScalars K) =
             Q.restrictScalars K := by
   have hM (x : V) : x ∈ (RatFunc.X : RatFunc K)⁻¹ • L_inf.restrictScalars K ↔
-      (RatFunc.X : RatFunc K) • x ∈ L_inf := by
-    rw [Submodule.mem_smul_pointwise_iff_exists]
-    exact ⟨by rintro ⟨y, hy, rfl⟩; rwa [smul_inv_smul₀ RatFunc.X_ne_zero],
-      fun h => ⟨_, h, inv_smul_smul₀ RatFunc.X_ne_zero _⟩⟩
+      (RatFunc.X : RatFunc K) • x ∈ L_inf :=
+    Set.mem_inv_smul_set_iff₀ RatFunc.X_ne_zero (L_inf : Set V) x
   rw [isBalancedTriple_iff_forall_exists_add hQ h₀ h_inf, Submodule.disjoint_def, le_antisymm_iff,
     and_iff_right (sup_le inf_le_left inf_le_left)]
   simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.mem_sup, Submodule.mem_inf, hM,

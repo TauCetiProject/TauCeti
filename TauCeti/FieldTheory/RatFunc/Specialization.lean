@@ -52,6 +52,8 @@ irreducibility of the specializations: `Y² − T` is regular of degree two at e
   on any infinite set, which may contain poles.
 * `TauCeti.RationalSpecialization.mem_regularSubring_iff`: `f ∈ Rₜ` exactly when the reduced
   denominator of `f` does not vanish at `t`.
+* `TauCeti.RationalSpecialization.coe_algebraMap_regularSubring`: the constants are regular at every
+  `t`, and `Rₜ` is a `K`-algebra.
 * `TauCeti.RationalSpecialization.algebraMap_regularEval`: `regularEval t` is the residue map of
   the place `T = t`.
 * `TauCeti.RationalSpecialization.X_sub_C_pow_dvd_of_mem_regularSubring`: if `f` is regular at
@@ -263,6 +265,21 @@ instance (t : K) : IsLocalRing (regularSubring t) :=
 instance (t : K) : IsFractionRing (regularSubring t) (RatFunc K) :=
   inferInstanceAs
     (IsFractionRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers (RatFunc K))
+
+/-- Constants are regular everywhere, so the functions regular at `t` form a `K`-algebra. -/
+noncomputable instance (t : K) : Algebra K (regularSubring t) :=
+  inferInstanceAs (Algebra K (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers)
+
+instance (t : K) : IsScalarTower K (regularSubring t) (RatFunc K) :=
+  inferInstanceAs
+    (IsScalarTower K (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers (RatFunc K))
+
+/-- A constant, viewed as a function regular at `t`, is that constant. -/
+@[simp, norm_cast]
+theorem coe_algebraMap_regularSubring (t a : K) :
+    ((algebraMap K (regularSubring t) a : regularSubring t) : RatFunc K) =
+      algebraMap K (RatFunc K) a := by
+  rfl
 
 /-- The maximal ideal of the local ring `Rₜ` is the kernel of evaluation at `t`. -/
 theorem maximalIdeal_regularSubring (t : K) :

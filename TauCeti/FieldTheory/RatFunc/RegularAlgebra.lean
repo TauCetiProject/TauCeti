@@ -39,52 +39,17 @@ open RationalSpecialization
 as a module over the valuation ring of a place. -/
 instance Place.isScalarTower_integers_module {k F V : Type*} [Field k] [Field F] [Algebra k F]
     (P : Place k F) [AddCommGroup V] [Module F V] [Module k V] [IsScalarTower k F V] :
-    IsScalarTower k P.integers V where
-  smul_assoc a r v := by
-    rw [← algebraMap_smul F (a • r) v, ← algebraMap_smul F r v, ← smul_assoc]
-    congr 1
-    exact map_smul (IsScalarTower.toAlgHom k P.integers F) a r
+    IsScalarTower k P.integers V :=
+  IsScalarTower.to₁₂₄ k P.integers F V
 
 variable {K : Type*} [Field K]
 
-/-- Constants are regular everywhere, so the functions regular at `t` form a `K`-algebra. -/
-noncomputable instance (t : K) : Algebra K (regularSubring t) :=
-  ((algebraMap K (RatFunc K)).codRestrict (regularSubring t) fun a => by
-    simp).toAlgebra
-
-/-- A constant, viewed as a function regular at `t`, is that constant. -/
-@[simp, norm_cast]
-theorem coe_algebraMap_regularSubring (t a : K) :
-    ((algebraMap K (regularSubring t) a : regularSubring t) : RatFunc K) =
-      algebraMap K (RatFunc K) a :=
-  rfl
-
 instance (t : K) {V : Type*} [AddCommGroup V] [Module (RatFunc K) V] [Module K V]
-    [IsScalarTower K (RatFunc K) V] : IsScalarTower K (regularSubring t) V where
-  smul_assoc a r v := by
-    rw [Subring.smul_def, Subring.smul_def, ← smul_assoc, Algebra.smul_def, Subring.coe_mul,
-      coe_algebraMap_regularSubring, ← Algebra.smul_def]
+    [IsScalarTower K (RatFunc K) V] : IsScalarTower K (regularSubring t) V :=
+  IsScalarTower.to₁₂₄ K (regularSubring t) (RatFunc K) V
 
 theorem X_mem_regularSubring_zero : (RatFunc.X : RatFunc K) ∈ regularSubring 0 := by
   simp
-
-theorem X_inv_mem_integers_infty : (RatFunc.X : RatFunc K)⁻¹ ∈ (Place.infty K).integers := by
-  rw [← RatFunc.branchPointAut_swap_zero_two_X,
-    RatFunc.branchPointAut_swap_zero_two_mem_integers_infty_iff]
-  exact X_mem_regularSubring_zero
-
-theorem X_inv_notMem_regularSubring_zero : (RatFunc.X : RatFunc K)⁻¹ ∉ regularSubring 0 := by
-  intro h
-  have h1 := congrArg (regularEval (0 : K)) (show (⟨_, h⟩ : regularSubring (0 : K)) *
-    ⟨_, algebraMap_mem_regularSubring 0 X⟩ = 1 from
-      Subtype.ext (by simp [inv_mul_cancel₀ (RatFunc.X_ne_zero (K := K))]))
-  rw [map_mul, regularEval_algebraMap] at h1
-  simp at h1
-
-theorem X_notMem_integers_infty : (RatFunc.X : RatFunc K) ∉ (Place.infty K).integers := by
-  rw [← RatFunc.branchPointAut_swap_zero_two_mem_regularSubring_zero_iff,
-    RatFunc.branchPointAut_swap_zero_two_X]
-  exact X_inv_notMem_regularSubring_zero
 
 variable (K) in
 /-- `T` as a uniformizer of the ring of functions regular at `T = 0`. -/
@@ -94,7 +59,7 @@ noncomputable def zeroUniformizer : regularSubring (0 : K) :=
 variable (K) in
 /-- `T⁻¹` as a uniformizer of the ring of functions regular at `T = ∞`. -/
 noncomputable def inftyUniformizer : (Place.infty K).integers :=
-  ⟨RatFunc.X⁻¹, X_inv_mem_integers_infty⟩
+  ⟨RatFunc.X⁻¹, Place.inv_X_mem_integers_infty⟩
 
 @[simp]
 theorem coe_zeroUniformizer : (zeroUniformizer K : RatFunc K) = RatFunc.X := by
@@ -103,6 +68,21 @@ theorem coe_zeroUniformizer : (zeroUniformizer K : RatFunc K) = RatFunc.X := by
 @[simp]
 theorem coe_inftyUniformizer : (inftyUniformizer K : RatFunc K) = RatFunc.X⁻¹ := by
   rw [inftyUniformizer]
+
+section SMul
+
+variable {V : Type*} [AddCommGroup V] [Module (RatFunc K) V]
+
+/-- The uniformizer at zero acts as `T`. -/
+theorem zeroUniformizer_smul (x : V) : zeroUniformizer K • x = (RatFunc.X : RatFunc K) • x := by
+  rw [Subring.smul_def, coe_zeroUniformizer]
+
+/-- The uniformizer at infinity acts as `T⁻¹`. -/
+theorem inftyUniformizer_smul (x : V) :
+    inftyUniformizer K • x = (RatFunc.X : RatFunc K)⁻¹ • x := by
+  rw [← algebraMap_smul (RatFunc K), ValuationSubring.algebraMap_apply, coe_inftyUniformizer]
+
+end SMul
 
 /-- **The residue field at zero is `K`.** Every function regular at `T = 0` is a constant plus `T`
 times a function regular at `T = 0`. -/
