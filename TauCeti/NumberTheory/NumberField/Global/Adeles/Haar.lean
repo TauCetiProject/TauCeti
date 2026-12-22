@@ -20,8 +20,10 @@ of its determinant. The formula holds for every number field and every Haar norm
 It is the change of variables used in adelic geometry of numbers.
 
 The infinite and finite components are separated by an additive homeomorphism. The infinite
-component factors over the archimedean completions; the finite component uses the restricted
-product formula `GeneralLinearGroup.distribHaarChar_pi_finiteAdeleRing_eq_distribHaarChar_det`.
+component factors over the archimedean completions
+(`MeasureTheory.distribHaarChar_pi_eq_prod_map_evalRingHom`); the finite component uses the
+restricted product formula
+`GeneralLinearGroup.distribHaarChar_pi_finiteAdeleRing_eq_distribHaarChar_det`.
 
 ## References
 
@@ -53,35 +55,12 @@ theorem distribHaarChar_pi_infiniteAdeleRing (g : GL ι K∞) :
         |>.secondCountableTopology
     · exact (InfinitePlace.Completion.isometryEquivComplexOfIsComplex hw).toHomeomorph
         |>.secondCountableTopology
-  let f (w : InfinitePlace K) : GL ι K∞ →* GL ι w.Completion :=
-    GeneralLinearGroup.map (Pi.evalRingHom (fun w : InfinitePlace K ↦ w.Completion) w)
-  let (w : InfinitePlace K) : DistribMulAction (GL ι K∞) (ι → w.Completion) :=
-    DistribMulAction.compHom _ (f w)
-  let (w : InfinitePlace K) : ContinuousConstSMul (GL ι K∞) (ι → w.Completion) :=
-    ⟨fun h ↦ continuous_const_smul (f w h)⟩
-  -- `K∞` is the product of its completions; transpose the two finite coordinate indices.
-  let e : (ι → K∞) ≃ₜ+ (∀ w : InfinitePlace K, ι → w.Completion) :=
-    { toEquiv := Equiv.piComm (fun (_ : ι) (w : InfinitePlace K) ↦ w.Completion)
-      map_add' := fun _ _ ↦ rfl
-      continuous_toFun := continuous_pi fun w ↦ continuous_pi fun i ↦
-        (continuous_apply w).comp (continuous_apply i)
-      continuous_invFun := continuous_pi fun i ↦ continuous_pi fun w ↦
-        (continuous_apply i).comp (continuous_apply w) }
-  have he (v : ι → K∞) : e (g • v) = g • e v := by
-    ext w i
-    simp only [e, Units.smul_def, Matrix.smul_eq_mulVec]
-    exact (Pi.evalRingHom (fun w : InfinitePlace K ↦ w.Completion) w).map_mulVec
-      (g : Matrix ι ι K∞) v i
-  rw [e.distribHaarChar_eq g g he, distribHaarChar_pi]
+  refine (distribHaarChar_pi_eq_prod_map_evalRingHom
+    (K := fun w : InfinitePlace K ↦ w.Completion) g).trans ?_
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  -- The action pulled back through `f w` is the local matrix action by construction.
-  have hlocal : distribHaarChar (ι → w.Completion) g =
-      distribHaarChar (ι → w.Completion) (f w g) :=
-    distribHaarChar_compHom (f w) g
-  rw [hlocal, distribHaarChar_eq_distribHaarChar_det, InfinitePlace.distribHaarChar_completion]
-  have hdet : (det (f w g) : w.Completion) = (det g : K∞) w :=
-    congrArg Units.val (GeneralLinearGroup.map_det _ g)
-  rw [hdet]
+  rw [distribHaarChar_eq_distribHaarChar_det, InfinitePlace.distribHaarChar_completion,
+    GeneralLinearGroup.map_det]
+  simp
 
 /-- The Haar character of an adelic matrix is the idele norm of its determinant. -/
 @[simp]
