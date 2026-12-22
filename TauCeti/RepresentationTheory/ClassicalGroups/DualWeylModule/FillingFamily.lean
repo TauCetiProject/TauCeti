@@ -173,12 +173,10 @@ private theorem sum_toMatrix_smul [Fintype ι] {ι' : Type*}
     [CommRing R] (h' : IsBideterminantBasis hμ I') (x' : ι') :
     bideterminant R μ hμ (I' x') =
       ∑ x, h.intBasis.toMatrix h'.intBasis x x' • bideterminant R μ hμ (I x) := by
-  have h₀ := congrArg Subtype.val ((h.basis R).sum_repr (h'.basis R x')).symm
-  rw [h'.coe_basis R x', Submodule.coe_sum] at h₀
-  rw [h₀]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [SetLike.val_smul, h.coe_basis R x, basis, basis, IsBaseChange.basis_apply,
-    IsBaseChange.basis_repr_comp_apply, Module.Basis.toMatrix_apply, algebraMap_smul]
+  simpa only [Submodule.coe_sum, AddSubgroupClass.coe_zsmul, coe_baseChangeMap_apply, intBasis,
+    Module.Basis.coe_ofSpanEq, map_bideterminant, Module.Basis.toMatrix_apply] using
+    congrArg Subtype.val (h.intBasis.apply_eq_sum_repr_zsmul
+      (baseChangeMap ℤ R N fun s : Fin n => μ.rowLen s) (h'.intBasis x'))
 
 /-- **Two bideterminant basis families differ by a unimodular integer matrix.** For two
 bideterminant basis families `I` and `I'` there are integer matrices `A` and `B`, inverse to each
