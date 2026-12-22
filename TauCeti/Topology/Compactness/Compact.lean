@@ -45,9 +45,12 @@ for each point `x` of a compact set `K`, a single set `V ∈ l` moves every poin
 member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_tendsto`).
 The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
 eventually contained in every open neighbourhood of the fibre over `w₀`
-(`IsClosed.eventually_preimage_prodMk_subset`). A compact set `K` inside an open set `O ⊆ P × X`,
-with `P` Hausdorff, has one open `V ⊆ X` lying between the fibres of `K` and of `O` over all
-parameters near a given one (`IsCompact.exists_isOpen_eventually_preimage_prodMk_subset`).
+(`IsClosed.eventually_preimage_prodMk_subset`). For compact `X` and a downward directed family of
+closed sets, every open neighbourhood of the fibre over `w₀` of the intersection contains the fibres
+over all `w` near `w₀` of some member of the family
+(`TauCeti.exists_eventually_preimage_prodMk_subset_of_directed`). A compact set `K` inside an open
+set `O ⊆ P × X`, with `P` Hausdorff, has one open `V ⊆ X` lying between the fibres of `K` and of `O`
+over all parameters near a given one (`IsCompact.exists_isOpen_eventually_preimage_prodMk_subset`).
 Swapping the factors of a product exchanges the compactness of `Prod.swap ⁻¹' s ∩ t ×ˢ u` and of
 `s ∩ u ×ˢ t` (`TauCeti.isCompact_preimage_swap_inter_prod_iff`).
 
@@ -705,6 +708,21 @@ theorem _root_.IsClosed.eventually_preimage_prodMk_subset {P : Type*} [Topologic
   filter_upwards [hKC, hev] with w hwK hwU x hx
   by_contra hxU
   exact hwU x ⟨hwK hx, hxU⟩ hx
+
+/-- **Fibres of a directed family of closed sets.** For a downward directed family of closed subsets
+`C i` of `P × X`, with `X` compact, if the fibre over `w₀` of `⋂ i, C i` lies in an open set `U`,
+then for some `i` the fibres of `C i` over all points near `w₀` lie in `U`. -/
+theorem exists_eventually_preimage_prodMk_subset_of_directed [CompactSpace X] {P ι : Type*}
+    [TopologicalSpace P] [Nonempty ι] {C : ι → Set (P × X)} (hdir : Directed (· ⊇ ·) C)
+    (hC : ∀ i, IsClosed (C i)) {U : Set X} (hU : IsOpen U) {w₀ : P}
+    (hCU : Prod.mk w₀ ⁻¹' ⋂ i, C i ⊆ U) :
+    ∃ i, ∀ᶠ w in 𝓝 w₀, Prod.mk w ⁻¹' C i ⊆ U := by
+  obtain ⟨i, hi⟩ := exists_subset_nhds_of_compactSpace (V := fun i ↦ Prod.mk w₀ ⁻¹' C i)
+    (fun i j ↦ (hdir i j).imp fun _ h ↦ h.imp (preimage_mono ·) (preimage_mono ·))
+    (fun i ↦ (hC i).preimage (by fun_prop))
+    (hU.mem_nhdsSet.2 (by simpa only [preimage_iInter] using hCU))
+  exact ⟨i, (hC i).eventually_preimage_prodMk_subset isCompact_univ
+    (.of_forall fun _ ↦ subset_univ _) hU hi⟩
 
 /-- **A tube between the fibres of a compact set and of an open set.** Let `K` be a compact subset
 of an open set `O ⊆ P × X`, with `P` Hausdorff. Then some open set `V ⊆ X` contains the fibre

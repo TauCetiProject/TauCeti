@@ -58,6 +58,8 @@ an algebraic closure of `K` would make `G(x) ≠ 0` a common zero of the forms o
 * `TauCeti.HomogeneousLift.eval_eq_zero_iff`, `TauCeti.HomogeneousLift.eval_ne_zero`:
   `F(x) = 0` exactly when `x = 0` and `d ≠ 0`.
 * `TauCeti.HomogeneousLift.eval_smul`: `F(c x) = cᵈ F(x)`.
+* `TauCeti.HomogeneousLift.eval_ofPolynomial_X_pow`: the lift of `z ↦ z ^ d` sends `x` to
+  `x ^ d`.
 * `TauCeti.HomogeneousLift.isCoprime_aeval_X_one_forms`,
   `TauCeti.HomogeneousLift.max_natDegree_aeval_X_one_forms`: the dehomogenizations `F₀(X, 1)` and
   `F₁(X, 1)` are coprime, and the larger of their degrees is `d`.
@@ -336,6 +338,14 @@ theorem eval_ofPolynomial_one_zero (p : K[X]) :
       ← MvPolynomial.aeval_eq_eval, Polynomial.aeval_homogenize_one_zero]
     simp
   · simp [Polynomial.toTupleMvPolynomial_one_eq]
+
+/-- The lift `(X₀ ^ d, X₁ ^ d)` of the power map `z ↦ z ^ d` sends `x` to `x ^ d`. -/
+@[simp]
+theorem eval_ofPolynomial_X_pow (d : ℕ) (x : Fin 2 → K) :
+    (ofPolynomial (Polynomial.X ^ d : K[X])).eval x = x ^ d := by
+  ext i
+  fin_cases i <;>
+    simp [Polynomial.toTupleMvPolynomial_zero_eq, Polynomial.toTupleMvPolynomial_one_eq]
 
 /-- The constant lift `(c₀, c₁)` of degree zero at a nonzero vector `c`, which defines the
 constant map with value `[c₀ : c₁]`. -/

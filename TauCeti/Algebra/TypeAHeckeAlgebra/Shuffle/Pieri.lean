@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.BaseChange
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Character
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Shuffle.Seminormal
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Character
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Decomposition
 import TauCeti.RepresentationTheory.Symmetric.Specht.Pieri
 
 /-!
@@ -22,7 +23,9 @@ of shape `Λ` when `Λ / ν` is a horizontal strip (`YoungDiagram.InterlacedBy`)
 At `q = 1` this holds over every field of characteristic zero, for all `k` and `l`; for every
 positive real parameter `q` it is proved when the rest block is nonempty, that is for `l ≥ 1`.
 Equivalently, on the fixed regular shuffle carrier the continuous projection `z_Λ(Q) B_t(Q)` has
-rank `f^Λ` on horizontal strips and rank zero otherwise.
+rank `f^Λ` on horizontal strips and rank zero otherwise. Since `f^Λ` is the dimension of the
+seminormal block `S^Λ`, these dimensions give the Pieri rule as an isomorphism of representations,
+`Sh_k(S^ν) ≅ ⊕_(Λ / ν horizontal strip) S^Λ`, with multiplicity one.
 
 ## The argument
 
@@ -43,6 +46,9 @@ rank `f^Λ` on horizontal strips and rank zero otherwise.
   (`TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormalCentralIdempotent_map`), and over
   `ℝ` they are constant in the positive real parameter
   (`TauCeti.TypeAHeckeAlgebra.finrank_range_shuffleRep_seminormal_eq`).
+* **Decomposition.** A finite-dimensional representation of the split Hecke algebra whose Young
+  summands have these dimensions is the product of the corresponding seminormal blocks
+  (`TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_pi_seminormalBlockRep`).
 
 ## Main results
 
@@ -55,6 +61,10 @@ rank `f^Λ` on horizontal strips and rank zero otherwise.
   dimensions over `ℝ` at every positive parameter, for a nonempty rest block.
 * `TauCeti.TypeAHeckeAlgebra.rank_regularShuffleYoungProjector_mul_regularShuffleRightProjector`:
   `rank (z_Λ(Q) B_t(Q))` is `f^Λ` on horizontal strips and `0` otherwise, for every `Q > 0`.
+* `TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_pi_seminormalBlockRep_shuffleRep_one`: the
+  isomorphism `Sh_k(S^ν) ≅ ⊕ S^Λ` at parameter one over every field of characteristic zero.
+* `TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_pi_seminormalBlockRep_shuffleRep`: the same
+  isomorphism over `ℝ` at every positive parameter, for a nonempty rest block.
 
 ## References
 
@@ -127,6 +137,24 @@ theorem finrank_range_shuffleRep_seminormalCentralIdempotent_one {K : Type*} [Fi
   exact (finrank_range_shuffleRep_seminormalCentralIdempotent_map hK ν Λ hℚ).trans
     ((finrank_range_shuffleRep_seminormalCentralIdempotent_map hC ν Λ hℚ).symm.trans hℂ)
 
+open scoped Classical in
+/-- **The parabolic Pieri rule at parameter one, as an isomorphism.** Over a field of
+characteristic zero, the shuffle module `Sh_k(S^ν)` of the seminormal block of a partition `ν` of
+`l` at parameter one is isomorphic, as a representation of `H_(k+l)(1)`, to the product of the
+seminormal blocks `S^Λ` over the partitions `Λ` of `k + l` for which `Λ / ν` is a horizontal strip,
+each occurring once. -/
+theorem exists_linearEquiv_pi_seminormalBlockRep_shuffleRep_one {K : Type*} [Field K]
+    [CharZero K] (ν : l.Partition) :
+    ∃ φ : (Π Λ : {Λ : (k + l).Partition // (ofPartition Λ).InterlacedBy (ofPartition ν)},
+          StandardYoungTableau (ofPartition Λ.val) → K) ≃ₗ[K]
+        (ShuffleMask k l → StandardYoungTableau (ofPartition ν) → K),
+      ∀ a w, φ (fun Λ => seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := K)
+          inv_one.symm) Λ.val a (w Λ)) =
+        shuffleRep k (seminormalBlockRep (additiveContent_sq_ne_zero_of_eq_inv (R := K)
+          inv_one.symm) ν) a (φ w) :=
+  exists_linearEquiv_pi_seminormalBlockRep _ _ _
+    (finrank_range_shuffleRep_seminormalCentralIdempotent_one k ν)
+
 end One
 
 section Real
@@ -167,6 +195,22 @@ theorem rank_regularShuffleYoungProjector_mul_regularShuffleRightProjector {Q : 
     ← finrank_range_shuffleRep_seminormal_eq_rank 1 one_pos Λ t,
     sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent]
   exact finrank_range_shuffleRep_seminormalCentralIdempotent 1 one_pos t.1 Λ
+
+open scoped Classical in
+/-- **The positive-real parabolic Pieri rule.** For a positive real parameter `q` and a partition
+`ν` of `n + 1`, the shuffle module `Sh_k(S^ν)` of the seminormal block of `ν`, which models the
+parabolic induction of `triv_k ⊠ S^ν` to `H_(k+(n+1))(q)`, is isomorphic as a representation to
+the product of the seminormal blocks `S^Λ` over the partitions `Λ` of `k + (n + 1)` for which
+`Λ / ν` is a horizontal strip, each occurring once. -/
+theorem exists_linearEquiv_pi_seminormalBlockRep_shuffleRep (q : ℝˣ) (hq : 0 < (q : ℝ))
+    (ν : (n + 1).Partition) :
+    ∃ φ : (Π Λ : {Λ : (k + (n + 1)).Partition // (ofPartition Λ).InterlacedBy (ofPartition ν)},
+          StandardYoungTableau (ofPartition Λ.val) → ℝ) ≃ₗ[ℝ]
+        (ShuffleMask k (n + 1) → StandardYoungTableau (ofPartition ν) → ℝ),
+      ∀ a w, φ (fun Λ => seminormalBlockRep (additiveContent_sq_ne_zero hq) Λ.val a (w Λ)) =
+        shuffleRep k (seminormalBlockRep (additiveContent_sq_ne_zero hq) ν) a (φ w) :=
+  exists_linearEquiv_pi_seminormalBlockRep _ _ _
+    (finrank_range_shuffleRep_seminormalCentralIdempotent q hq ν)
 
 end Real
 

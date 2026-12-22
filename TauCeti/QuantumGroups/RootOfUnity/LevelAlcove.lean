@@ -39,8 +39,6 @@ second case, and these are the two conditions defining `RootPairing.Base.levelAl
 
 ## Main results
 
-* `RootPairing.forall_isPos_root'_levelPairing_mem_Ioo_iff`: the open alcove of `P_ℓ` in terms of
-  the coroots of `P`, without irreducibility.
 * `RootPairing.mem_fundamentalAlcove_levelPairing_iff`: the fundamental alcove of `P_ℓ` is the set
   of weights `y` with `0 < ⟨y, β^∨⟩ < ℓ_β` for every positive root `β`.
 * `RootPairing.mem_fundamentalAlcove_levelPairing_iff_of_coprime`,
@@ -67,25 +65,15 @@ variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [A
   [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible] {d : ι → ℕ} (hd : P.IsSymmetrizer d)
   (ℓ : ℕ) [NeZero ℓ] (b : P.Base)
 
-omit [Nonempty ι] [P.IsIrreducible] in
-/-- **The open alcove of the level-`ℓ` pairing**, for a root pairing that need not be irreducible:
-every positive root of `P_ℓ` lies strictly between `0` and `1` at `y` exactly when
-`0 < ⟨y, β^∨⟩ < ℓ_β` for every positive root `β`. -/
-theorem forall_isPos_root'_levelPairing_mem_Ioo_iff (y : M) :
-    (∀ j, (b.levelPairing hd ℓ).IsPos j → (P.levelPairing hd ℓ).root' j y ∈ Set.Ioo 0 1) ↔
-      ∀ j, b.IsPos j → 0 < P.coroot' j y ∧ P.coroot' j y < rootLevel d ℓ j := by
-  refine forall_congr' fun j ↦ imp_congr (Base.isPos_levelPairing_iff hd ℓ b j) ?_
-  have hl : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
-  rw [root'_levelPairing, Set.mem_Ioo, mul_pos_iff_of_pos_left (inv_pos.mpr hl),
-    inv_mul_lt_iff₀ hl, mul_one]
-
 /-- **The fundamental alcove of the level-`ℓ` pairing** is the set of weights `y` with
 `0 < ⟨y, β^∨⟩ < ℓ_β` for every positive root `β`. -/
 theorem mem_fundamentalAlcove_levelPairing_iff {y : M} :
     y ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) ↔
       ∀ j, b.IsPos j → 0 < P.coroot' j y ∧ P.coroot' j y < rootLevel d ℓ j := by
   rw [mem_fundamentalAlcove_iff_forall_isPos]
-  exact P.forall_isPos_root'_levelPairing_mem_Ioo_iff hd ℓ b y
+  refine forall_congr' fun j ↦ imp_congr (Base.isPos_levelPairing_iff hd ℓ b j) ?_
+  have hl : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
+  rw [root'_levelPairing, mul_pos_iff_of_pos_left (inv_pos.mpr hl), inv_mul_lt_iff₀ hl, mul_one]
 
 /-- **The walls of the fundamental alcove of the level-`ℓ` pairing when every `d_β` is prime to
 `ℓ`**: the simple coroots and `⟨y, θ_s^∨⟩ = ℓ`. -/
