@@ -26,6 +26,10 @@ along multiples of a point and, when `G` is commutative, on the pairing
 * `LineBundleClass.ParallelogramLaw.pairing_pow_left` and
   `LineBundleClass.ParallelogramLaw.pairing_zpow_left`: `⟨n x, y⟩_c = n⟨x, y⟩_c` for `n ∈ ℕ` and
   `n ∈ ℤ`;
+* `LineBundleClass.ParallelogramLaw.pairing_mul_zpow_left`:
+  `⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`;
+* `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint`: if `1 − f` is adjoint to an
+  endomorphism `f` of `G` for the pairing, then `1 − f − n` is adjoint to `f − n` for `n ∈ ℤ`;
 * `LineBundleClass.ParallelogramLaw.pullback_zpow_point_of_unit_eq_one`,
   `LineBundleClass.ParallelogramLaw.pullback_pow_point_of_unit_eq_one` and
   `LineBundleClass.ParallelogramLaw.pullback_pow_id_of_unit_eq_one`: when `c` is trivial along the
@@ -53,6 +57,11 @@ about the pairing.
   72fead102f663d5c7a407964a13dc0cf9d977207 (`Lib/Shimura/ThetaGroup/SectionLifts.lean`:
   `Pic.ParallelogramLaw.pairing_add_add_pairing_sub`, `Pic.ParallelogramLaw.pairing_nsmul_left`,
   `pull_nsmul_eq_sq_smul`).
+* `LineBundleClass.ParallelogramLaw.pairing_mul_zpow_left` and
+  `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_of_adjoint` are adapted from
+  `New.ThetaObject.pairing_smul_adjoint` in `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean`
+  of https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
+  (Apache 2.0).
 -/
 
 public section
@@ -167,6 +176,59 @@ lemma pairing_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (
     (normPullback_zero c T) n (Additive.ofMul x) (Additive.ofMul y)
   rw [← ofMul_zpow, polar_normPullback, polar_normPullback, ← ofMul_zpow] at h
   exact Additive.ofMul.injective h
+
+/-- The pairing is affine along the powers of a point in its first argument:
+`⟨x yⁿ, z⟩_c = ⟨x, z⟩_c^{1 − n} · ⟨x y, z⟩_cⁿ`, additively
+`⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`. -/
+lemma pairing_mul_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y z : T ⟶ G) (n : ℤ) :
+    pairing c (x * y ^ n) z = pairing c x z ^ (1 - n) * pairing c (x * y) z ^ n := by
+  -- The parallelogram law at `(x yⁿ⁺¹, y)` is a recurrence in `n`; two consecutive values are
+  -- carried through the induction.
+  have hrec (k : ℤ) : pairing c (x * y ^ (k + 1 + 1)) z * pairing c (x * y ^ k) z =
+      pairing c (x * y ^ (k + 1)) z ^ 2 := by
+    have h := hc.pairing_mul_mul_pairing_div (x * y ^ (k + 1)) y z
+    rwa [_root_.mul_assoc, ← zpow_add_one, mul_div_assoc, div_eq_mul_inv, ← zpow_sub_one,
+      add_sub_cancel_right] at h
+  suffices h : pairing c (x * y ^ n) z = pairing c x z ^ (1 - n) * pairing c (x * y) z ^ n ∧
+      pairing c (x * y ^ (n + 1)) z =
+        pairing c x z ^ (1 - (n + 1)) * pairing c (x * y) z ^ (n + 1) from h.1
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+    refine ⟨ih.2, mul_right_cancel ((hrec k).trans ?_)⟩
+    rw [ih.1, ih.2]
+    apply Additive.ofMul.injective
+    simp only [ofMul_mul, ofMul_zpow, ofMul_pow]
+    module
+  | pred k ih =>
+    rw [sub_add_cancel]
+    refine ⟨mul_left_cancel ((hrec (-k - 1)).trans ?_), ih.1⟩
+    rw [sub_add_cancel, ih.1, ih.2]
+    apply Additive.ofMul.injective
+    simp only [ofMul_mul, ofMul_zpow, ofMul_pow]
+    module
+
+/-- **Shifts of adjoint endomorphisms are adjoint.** Let `f` and `g` be endomorphisms of `G` with
+`f · g = 𝟙`, additively `g = 1 − f`, that are adjoint for the pairing of `c` on `T`-points:
+`⟨f x, y⟩_c = ⟨x, g y⟩_c`. Then `f · 𝟙⁻ⁿ` and `g · 𝟙⁻ⁿ` are adjoint for every integer `n`,
+additively `⟨(f − n) x, y⟩_c = ⟨x, (g − n) y⟩_c`. -/
+lemma pairing_comp_div_zpow_of_adjoint (hc : ParallelogramLaw c) {T : Over S} {f g : G ⟶ G}
+    (hfg : f * g = 𝟙 G) (hadj : ∀ x y : T ⟶ G, pairing c (x ≫ f) y = pairing c x (y ≫ g))
+    (n : ℤ) (x y : T ⟶ G) :
+    pairing c (x ≫ (f / 𝟙 G ^ n)) y = pairing c x (y ≫ (g / 𝟙 G ^ n)) := by
+  have hinv (u v : T ⟶ G) : pairing c u⁻¹ v = (pairing c u v)⁻¹ := by
+    simpa using hc.pairing_zpow_left u v (-1)
+  have hmul (u : T ⟶ G) : (u ≫ f) * (u ≫ g) = u := by
+    rw [← MonObj.comp_mul, hfg, Category.comp_id]
+  -- `f · 𝟙⁻¹ = g⁻¹` and `g · 𝟙⁻¹ = f⁻¹`
+  have hf (u : T ⟶ G) : (u ≫ f) * u⁻¹ = (u ≫ g)⁻¹ :=
+    mul_inv_eq_iff_eq_mul.2 (eq_inv_mul_iff_mul_eq.2 ((mul_comm _ _).trans (hmul u)))
+  have hg (u : T ⟶ G) : (u ≫ g) * u⁻¹ = (u ≫ f)⁻¹ :=
+    mul_inv_eq_iff_eq_mul.2 (eq_inv_mul_iff_mul_eq.2 (hmul u))
+  have hdiv (e : G ⟶ G) (u : T ⟶ G) : u ≫ (e / 𝟙 G ^ n) = (u ≫ e) * u⁻¹ ^ n := by
+    rw [GrpObj.comp_div, GrpObj.comp_zpow, Category.comp_id, div_eq_mul_inv, inv_zpow]
+  rw [hdiv, hdiv, pairing_comm c x, hc.pairing_mul_zpow_left, hc.pairing_mul_zpow_left, hf, hg,
+    hinv, hinv, hadj x y, pairing_comm c x, pairing_comm c (x ≫ g), ← hadj y x]
 
 end Group
 
