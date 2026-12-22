@@ -27,8 +27,8 @@ condition makes the morphism affine. Apply finiteness to the graph over the affi
 
 This is the geometric step that turns ampleness of the pullback along a multiplication map of an
 abelian variety into finiteness. See
-[Stacks Project, Tag 0BFG](https://stacks.math.columbia.edu/tag/0BFG) for that application and [Tag 02LS](https://stacks.math.columbia.edu/tag/02LS) for the proper
-finite-fibre criterion.
+[Stacks Project, Tag 0BFG](https://stacks.math.columbia.edu/tag/0BFG) for that application and
+[Tag 02LS](https://stacks.math.columbia.edu/tag/02LS) for the proper finite-fibre criterion.
 -/
 
 public section

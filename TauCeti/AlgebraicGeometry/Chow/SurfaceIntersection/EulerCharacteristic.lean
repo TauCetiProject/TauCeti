@@ -42,9 +42,9 @@ first step of the proof of the Hodge index theorem (Hartshorne, *Algebraic Geome
 
 The definition truncates the Euler characteristic below degree `3`. The difference between the
 truncations below `n ≥ 3` and below `3` is the same for all line-bundle classes: the classes of
-prime divisors generate the Picard group, and the twist by a prime divisor `D` changes the cohomology only through
-that of a line bundle on `D`, which vanishes in degrees at least two. Hence every truncation below
-`n ≥ 3` computes the intersection number as a second mixed difference.
+prime divisors generate the Picard group, and the twist by a prime divisor `D` changes the
+cohomology only through that of a line bundle on `D`, which vanishes in degrees at least two. Hence
+every truncation below `n ≥ 3` computes the intersection number as a second mixed difference.
 
 ## Main declarations
 
