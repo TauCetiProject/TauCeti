@@ -50,7 +50,8 @@ Over a Noetherian ring, prime avoidance characterises the ideals containing a re
   particular for `M` finite (Stacks, Tag 00LL).
 * `Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes`: if `R` is an algebra over
   an infinite field `K`, a `K`-subspace `F` of `R` contains an `M`-regular element if and only if
-  it lies in no associated prime of `M`, since `F` is not a finite union of proper subspaces.
+  it lies in no associated prime of `M`, for `M` with finitely many associated primes, since `F` is
+  not a finite union of proper subspaces.
 
 For a finitely generated ideal over an arbitrary commutative ring, associatedness still admits
 direct annihilator and linear-map characterizations without assuming the ring is Noetherian:

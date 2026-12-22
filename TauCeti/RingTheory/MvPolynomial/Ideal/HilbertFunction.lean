@@ -33,10 +33,10 @@ the dimension of the image of the polynomials of multidegree at most `D` in `K[X
 (`TauCeti.MvPolynomial.multiWeightHilbertFunction`). It is defined with `Module.finrank`, so it is
 `0` by convention when this image is infinite-dimensional; when `σ` is finite and every variable
 has a positive weight for some `k`, the image is finite-dimensional, and the Hilbert function is
-then monotone in `D` and antitone in `I`. Under the same conditions on `σ` and `w`, the main result
-is the exact-sequence bound at the heart of Philippon's upper bound for the degrees of
-intersections: if `P` has multidegree at most `D` and is a nonzerodivisor modulo `I`, then for
-every `T`,
+then monotone in `D` and antitone in `I`. Under the same conditions on `σ` and `w`, the basic
+estimate is the exact-sequence bound at the heart of Philippon's upper bound for the degrees of
+intersections, the main result of this file (stated at the end of this overview): if `P` has
+multidegree at most `D` and is a nonzerodivisor modulo `I`, then for every `T`,
 
 `H(I + (P); D + T) + H(I; T) ≤ H(I; D + T)`
 

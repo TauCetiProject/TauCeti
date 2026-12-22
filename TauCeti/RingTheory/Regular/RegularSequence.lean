@@ -90,10 +90,10 @@ extend sections of `M~` across `V(I)` (Stacks, Lemma 31.5.11 (0E9I)).
 * `RingTheory.Sequence.isWeaklyRegular_quotient_iff`,
   `RingTheory.Sequence.isWeaklyRegular_quotient_cons_iff`: weak regularity on a quotient ring
   `R ⧸ I` read off from regularity on the quotients `R ⧸ (I + (r₁, …, rᵢ₋₁))`.
-* `Submodule.exists_isWeaklyRegular_quotient_sup_span_le_isAssociatedPrime`: over an infinite
-  field, a subspace `F` contains a weakly `R ⧸ I`-regular sequence that cannot be prolonged in `F`:
-  when `I + (F)` is proper, it lies in an associated prime of the quotient by `I` and the sequence
-  (W00, proof of Theorem 8.4).
+* `Submodule.exists_isWeaklyRegular_quotient_sup_span_le_isAssociatedPrime`: for a Noetherian
+  algebra `R` over an infinite field `K`, a subspace `F` contains a weakly `R ⧸ I`-regular
+  sequence that cannot be prolonged in `F`: when `I + (F)` is proper, it lies in an associated
+  prime of the quotient by `I` and the sequence (W00, proof of Theorem 8.4).
 * `TauCeti.exists_isWeaklyRegular_of_le_depth_localizedModule`: if `depth M_p ≥ n` at every prime
   `p ⊇ I`, then `I` contains a weakly `M`-regular sequence of length `n`.
 
@@ -566,7 +566,7 @@ variable {R : Type*} [CommRing R]
 theorem RingTheory.Sequence.isWeaklyRegular_quotient_iff (I : Ideal R) (rs : List R) :
     IsWeaklyRegular (R ⧸ I) rs ↔
       ∀ i (h : i < rs.length), IsSMulRegular (R ⧸ (I ⊔ Ideal.ofList (rs.take i))) rs[i] := by
-  simp_rw [isWeaklyRegular_iff, Ideal.isSMulRegular_quotient_smul_top_iff]
+  simp_rw [isWeaklyRegular_iff, Ideal.isSMulRegular_quotient_smul_top_iff_quotient_sup]
 
 /-- A sequence `r :: rs` is weakly regular on `R ⧸ I` if and only if `r` is regular on `R ⧸ I`
 and `rs` is weakly regular on `R ⧸ (I + (r))`. -/
