@@ -39,8 +39,6 @@ Weber's equation and its oscillatory form.
   `Complex.exp_neg_two_pi_mul_I_div_three_pow_three`: `exp (±2 π i / 3) ^ 3 = 1`;
 * `Complex.exp_pi_mul_I_div_three_pow_three`, `Complex.exp_neg_pi_mul_I_div_three_pow_three`:
   `exp (±π i / 3) ^ 3 = -1`;
-* `Complex.norm_eq_one_of_pow_eq_neg_one`: a complex number with a power equal to `-1` has
-  norm `1`;
 * `Complex.exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three`:
   `exp (2 π i / 3) exp (-2 π i / 3) = 1`;
 * `Complex.exp_two_pi_mul_I_div_three_sq`, `Complex.exp_neg_two_pi_mul_I_div_three_sq`:
@@ -188,14 +186,6 @@ theorem exp_pi_mul_I_div_three_pow_three : cexp (π * I / 3) ^ 3 = -1 := by
 theorem exp_neg_pi_mul_I_div_three_pow_three : cexp (-(π * I / 3)) ^ 3 = -1 := by
   rw [← neg_exp_two_pi_mul_I_div_three, neg_pow, exp_two_pi_mul_I_div_three_pow_three]
   norm_num
-
-/-- A complex number with a power equal to `−1`, such as `e^{±πi/3}`, has norm `1`. No
-hypothesis `n ≠ 0` is needed, since `ζ ^ 0 = 1 ≠ −1`. -/
-theorem norm_eq_one_of_pow_eq_neg_one {ζ : ℂ} {n : ℕ} (h : ζ ^ n = -1) : ‖ζ‖ = 1 := by
-  have hn : n ≠ 0 := by
-    rintro rfl
-    norm_num at h
-  exact norm_eq_one_of_pow_eq_one (by rw [pow_mul', h, neg_one_sq]) (mul_ne_zero two_ne_zero hn)
 
 /-- `ω ω⁻¹ = 1` for `ω = e^{2πi/3}`: `e^{2πi/3} e^{−2πi/3} = 1`. -/
 theorem exp_two_pi_mul_I_div_three_mul_exp_neg_two_pi_mul_I_div_three :

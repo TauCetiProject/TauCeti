@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -112,7 +113,8 @@ private theorem airyRayIntegral_eq_integral_rayIntegrand (x : ℝ) (ζ : ℂ) (�
 /-- On the ray through a cube root `c` of `−1`, `‖r c‖ = r`. -/
 private theorem norm_ofReal_mul_of_pow_three_eq_neg_one {c : ℂ} (hc : c ^ 3 = -1) {r : ℝ}
     (hr : 0 ≤ r) : ‖(r : ℂ) * c‖ = r := by
-  rw [norm_mul, norm_eq_one_of_pow_eq_neg_one hc, mul_one, Complex.norm_of_nonneg hr]
+  rw [norm_mul, norm_eq_one_of_pow_eq_neg_one hc three_ne_zero, mul_one,
+    Complex.norm_of_nonneg hr]
 
 /-- On the ray through a cube root `c` of `−1`, `‖(r c)ⁿ‖ ≤ 1 · (1 + r)ⁿ`. -/
 private theorem norm_ofReal_mul_pow_le {c : ℂ} (hc : c ^ 3 = -1) {r : ℝ} (hr : 0 ≤ r) (n : ℕ) :
@@ -135,7 +137,8 @@ private theorem norm_rayKernel_le {c : ℂ} (hc : c ^ 3 = -1) {x : ℝ} (hx : 0 
     ring
   have hre : (-(ζ * c)).re ≤ ‖ζ‖ := by
     calc (-(ζ * c)).re ≤ ‖-(ζ * c)‖ := re_le_norm _
-      _ = ‖ζ‖ := by rw [norm_neg, norm_mul, norm_eq_one_of_pow_eq_neg_one hc, mul_one]
+      _ = ‖ζ‖ := by
+        rw [norm_neg, norm_mul, norm_eq_one_of_pow_eq_neg_one hc three_ne_zero, mul_one]
   rw [rayKernel, norm_exp, hexp, add_re, ofReal_re, re_ofReal_mul]
   gcongr
   nlinarith [mul_nonneg hx hr]
@@ -180,8 +183,8 @@ private theorem integrableOn_rayIntegrand {c : ℂ} (hc : c ^ 3 = -1) {x : ℝ} 
   · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
     exact (Continuous.continuousOn (by unfold rayKernel; fun_prop)).mul hφc
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r (hr : 0 < r)
-    rw [rayIntegrand, mul_assoc, norm_mul, norm_eq_one_of_pow_eq_neg_one hc, one_mul,
-      Real.rpow_zero, one_mul, Real.rpow_ofNat]
+    rw [rayIntegrand, mul_assoc, norm_mul, norm_eq_one_of_pow_eq_neg_one hc three_ne_zero,
+      one_mul, Real.rpow_zero, one_mul, Real.rpow_ofNat]
     exact norm_rayKernel_mul_le hc hx.le ζ hr.le (hφ r hr.le)
 
 /-- The ray moments: for `x = y³` with `y > 0`, substituting `r = s / y`,
