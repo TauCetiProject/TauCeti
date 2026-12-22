@@ -7,13 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Real
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
-import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Manifold.Immersion.ModelChange
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
-import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Parametrization
 
 /-!
 # The submanifold locus of a subset of a manifold
@@ -34,10 +32,10 @@ embedded submanifolds of `M` disjoint from `C`.
 ## Main declarations
 
 * `TauCeti.submanifoldLocus`, `TauCeti.IsEmbeddedSubmanifold`.
-* `Manifold.IsSmoothEmbedding.exists_euclideanSpace_comp`: a smooth embedding of a `d`-manifold
-  restricts, near any point, to a smooth embedding of `ℝᵈ`.
 * `Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range`: the image of a smooth embedding of a
-  `d`-manifold is an embedded submanifold.
+  `d`-manifold is an embedded submanifold;
+  `Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional` assumes that the
+  ambient manifold, instead of the source, is finite-dimensional.
 * `TauCeti.submanifoldLocus_inter_of_isOpen`: the locus is local in the ambient manifold.
 * `TauCeti.exists_isOpen_submanifoldLocus_eq_inter`: the locus of `S` is open in `S`.
 * `TauCeti.isEmbeddedSubmanifold_submanifoldLocus`: the locus is an embedded submanifold.
@@ -54,36 +52,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N] {d : ℕ}
-
-namespace Manifold.IsSmoothEmbedding
-
-/-- **Euclidean parametrizations of a smooth embedding.** Let `f` be a smooth embedding of a
-`d`-manifold `N` without boundary, and let `s` be a neighbourhood of a point `x` of `N`. There is
-an open embedding `p` of `ℝᵈ` into `N`, a local diffeomorphism whose image contains `x` and lies in
-`s`, for which `f ∘ p` is a smooth embedding of `ℝᵈ`. -/
-theorem exists_euclideanSpace_comp {f : N → M} (hf : IsSmoothEmbedding J I ∞ f)
-    (hd : finrank ℝ E' = d) {x : N} {s : Set N} (hs : s ∈ 𝓝 x) :
-    ∃ p : EuclideanSpace ℝ (Fin d) → N, IsOpenEmbedding p ∧ IsLocalDiffeomorph (𝓡 d) J ∞ p ∧
-      x ∈ range p ∧ range p ⊆ s ∧ IsSmoothEmbedding (𝓡 d) I ∞ (f ∘ p) := by
-  subst hd
-  obtain ⟨U, hxU, hUs, ⟨Φ⟩⟩ := TauCeti.exists_opens_subset_diffeomorph_euclideanSpace (n := ⊤)
-    (BoundarylessManifold.isInteriorPoint (I := J) (x := x)) hs
-  have hp : IsOpenEmbedding (Subtype.val ∘ Φ.symm : _ → N) :=
-    U.isOpen.isOpenEmbedding_subtypeVal.comp Φ.symm.toHomeomorph.isOpenEmbedding
-  have hrange : range (Subtype.val ∘ Φ.symm : _ → N) = U := by
-    rw [EquivLike.range_comp, Subtype.range_coe]
-  have hpJ : IsLocalDiffeomorph (𝓡 (finrank ℝ E')) J ∞ (Subtype.val ∘ Φ.symm : _ → N) :=
-    fun y ↦ (Φ.symm.isLocalDiffeomorph y).comp J N
-      (TauCeti.isLocalDiffeomorph_subtype_val (Φ.symm y))
-  have hfU := (hf.comp_subtypeVal U).isImmersion.isImmersionOfComplement_complement
-  have hfp : IsImmersion (𝓡 (finrank ℝ E')) I ∞ ((f ∘ Subtype.val) ∘ Φ.symm) :=
-    IsImmersionOfComplement.isImmersion fun y ↦
-      TauCeti.isImmersionAtOfComplement_comp_diffeomorph_of_image_range_eq
-        (toEuclidean (E := E')).symm (by simp [J.range_eq_univ]) Φ.symm le_rfl (hfU _)
-  exact ⟨Subtype.val ∘ Φ.symm, hp, hpJ, hrange ▸ hxU, hrange ▸ hUs, hfp,
-    hf.isEmbedding.comp hp.isEmbedding⟩
-
-end Manifold.IsSmoothEmbedding
 
 namespace TauCeti
 
@@ -193,6 +161,21 @@ theorem _root_.Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range {f : N →
     (hP : ∀ y, P (f y) (mfderiv J I f y).range) : IsEmbeddedSubmanifold I d P (range f) := by
   rintro _ ⟨x, rfl⟩
   exact hf.mem_submanifoldLocus hd hP isOpen_univ rfl (mem_univ _)
+
+omit [FiniteDimensional ℝ E'] in
+/-- **The image of a smooth embedding into a finite-dimensional manifold is an embedded
+submanifold.** The model space of the source need not be assumed finite-dimensional, and its
+dimension matters only when the source is nonempty. -/
+theorem _root_.Manifold.IsSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional
+    [FiniteDimensional ℝ E] {f : N → M} (hf : Manifold.IsSmoothEmbedding J I ∞ f)
+    (hd : Nonempty N → finrank ℝ E' = d) (hP : ∀ y, P (f y) (mfderiv J I f y).range) :
+    IsEmbeddedSubmanifold I d P (range f) := by
+  obtain _ | hN := isEmpty_or_nonempty N
+  · rw [range_eq_empty]
+    exact isEmbeddedSubmanifold_empty ..
+  · have : FiniteDimensional ℝ E' :=
+      hf.isImmersion.finiteDimensional_tangentSpace (Classical.arbitrary N) (by simp)
+    exact hf.isEmbeddedSubmanifold_range (hd hN) hP
 
 /-- **The submanifold locus is local.** If `S` and `T` agree on an open set `U`, then so do their
 submanifold loci. -/

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MostlySubmanifold.LowerDimensional
-import Mathlib.Topology.Baire.BaireMeasurable
-import Mathlib.Topology.Baire.CompleteMetrizable
-import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
+import TauCeti.Geometry.Manifold.Baire
 import TauCeti.Geometry.Manifold.Immersion.Differential
 
 /-!
@@ -184,29 +182,19 @@ theorem isMostlySubmanifold_zero_iff [FiniteDimensional ℝ E] [I.Boundaryless] 
     · rw [mfderiv_const, ContinuousLinearMap.toLinearMap_zero, LinearMap.range_zero]
       exact hP x
 
-/-- A nonempty open subset of a finite-dimensional manifold without boundary is not meagre. -/
-private theorem not_isMeagre_of_isOpen_of_boundaryless (I : ModelWithCorners ℝ E H)
-    [I.Boundaryless] [FiniteDimensional ℝ E] {U : Set M} (hU : IsOpen U) (hne : U.Nonempty) :
-    ¬ IsMeagre U := by
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨V, hV, hxV, ⟨e⟩⟩ := exists_isOpen_mem_nonempty_homeomorph_euclideanSpace I x
-  have hp : IsOpenEmbedding (Subtype.val ∘ e.symm) :=
-    hV.isOpenEmbedding_subtypeVal.comp e.symm.isOpenEmbedding
-  intro h
-  exact not_isMeagre_of_isOpen (hU.preimage hp.continuous) ⟨e ⟨x, hxV⟩, by simpa using hx⟩
-    (h.preimage_of_isOpenMap hp.continuous hp.isOpenMap)
-
 /-- **Empty interior.** In a manifold of dimension greater than `d`, a set which is mostly a
 submanifold of dimension `d` has empty interior. -/
 theorem IsMostlySubmanifold.interior_eq_empty [I.Boundaryless] [IsManifold I ∞ M]
     (h : IsMostlySubmanifold I d P A) (hd : d < finrank ℝ E) : interior A = ∅ := by
   have : FiniteDimensional ℝ E := .of_finrank_pos (d.zero_le.trans_lt hd)
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : BaireSpace M := I.baireSpace M
   by_contra hne
   obtain ⟨-, C, -, hC, hCd, hS⟩ := h
   -- The lower-dimensional part is closed and meagre, so `A \ C` contains a nonempty open set.
   have hint : (interior A \ C).Nonempty := by
     by_contra hempty
-    exact not_isMeagre_of_isOpen_of_boundaryless I isOpen_interior (ne_empty_iff_nonempty.1 hne)
+    exact not_isMeagre_of_isOpen isOpen_interior (ne_empty_iff_nonempty.1 hne)
       ((hCd.isMeagre hd.le).mono (sdiff_eq_empty.1 (not_nonempty_iff_eq_empty.1 hempty)))
   obtain ⟨x, hx, hxC⟩ := hint
   obtain ⟨-, U, hU, hxU, f, hf, hfU, -⟩ := mem_submanifoldLocus.1
@@ -214,7 +202,7 @@ theorem IsMostlySubmanifold.interior_eq_empty [I.Boundaryless] [IsManifold I ∞
   -- Near `x` this open set is contained in the image of `ℝᵈ`, which is meagre.
   have hf' : IsMeagre (range f) :=
     (isLowerDimensional_range (d := d + 1) hf.contMDiff (by simp)).isMeagre hd
-  refine not_isMeagre_of_isOpen_of_boundaryless I ((isOpen_interior.sdiff hC).inter hU)
+  refine not_isMeagre_of_isOpen ((isOpen_interior.sdiff hC).inter hU)
     ⟨x, ⟨hx, hxC⟩, hxU⟩ (hf'.mono ?_)
   rw [hfU]
   exact inter_subset_inter_left _ (sdiff_subset_sdiff_left interior_subset)

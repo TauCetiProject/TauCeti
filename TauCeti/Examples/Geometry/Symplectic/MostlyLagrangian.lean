@@ -9,9 +9,9 @@ public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Contact.Legendrian.Mostly
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Lagrangian.Mostly
-import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
-import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
-import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
+import TauCeti.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LagrangianEmbedding
+import TauCeti.Topology.VectorBundle.ZeroSection
 
 /-!
 # Checks: mostly Lagrangian and mostly Legendrian subsets
@@ -87,70 +87,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless] [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M]
 
-/-- The inclusion of a fibre is a Lagrangian embedding into the cotangent bundle. -/
-theorem isLagrangianEmbedding_fiber (q : M) :
-    (CotangentBundle.isSymplectic_symplecticForm
-      (I := I) (M := M)).isNondegenerate.IsLagrangianEmbedding 𝓘(ℝ, E →L[ℝ] ℝ) (fun p : E →L[ℝ] ℝ ↦
-        (TotalSpace.mk' (E →L[ℝ] ℝ) q p : CotangentBundle I M)) := by
-  -- Give the fibres of the cotangent bundle the norm of the model fibre `E →L[ℝ] ℝ`.
-  let (x : M) : NormedAddCommGroup (TangentSpace I x →L[ℝ] ℝ) :=
-    inferInstanceAs (NormedAddCommGroup (E →L[ℝ] ℝ))
-  let (x : M) : NormedSpace ℝ (TangentSpace I x →L[ℝ] ℝ) :=
-    inferInstanceAs (NormedSpace ℝ (E →L[ℝ] ℝ))
-  have hi : IsImmersion 𝓘(ℝ, TangentSpace I q →L[ℝ] ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-      (fun p ↦ (⟨q, p⟩ : CotangentBundle I M)) :=
-    (TauCeti.Manifold.contMDiff_totalSpaceMk (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-      (n := ∞) q).isImmersion_of_injective_mfderiv (by simp)
-      (TauCeti.Manifold.injective_mfderiv_totalSpaceMk
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q)
-  have he : IsEmbedding (fun p ↦ (⟨q, p⟩ : CotangentBundle I M)) :=
-    FiberBundle.totalSpaceMk_isEmbedding (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q
-  have hf := IsSmoothEmbedding.mk hi he
-  have h := (SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_iff_of_isSmoothEmbedding
-    (hσ := (CotangentBundle.isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate) hf).2
-    (SmoothTwoForm.IsNondegenerate.isLagrangianMap_iff_forall.2 fun p ↦ by
-      rw [← TauCeti.Manifold.ker_mfderiv_proj_eq_range_mfderiv_totalSpaceMk
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)]
-      exact CotangentBundle.isLagrangian_ker_mfderiv_proj _)
-  -- `TangentSpace I q →L[ℝ] ℝ` carries here the norm of `E →L[ℝ] ℝ`, by the definitions above.
-  exact h
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The zero section of the cotangent bundle is closed. The base need not be Hausdorff. -/
-theorem isClosed_range_zeroSection :
-    IsClosed (range (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))) := by
-  refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun z hz ↦ ?_)
-  -- In a trivialization `e` around `z`, the zero section is where the fibre coordinate is `0`.
-  let e := trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.proj
-  have hzero {w : CotangentBundle I M} (hw : w ∈ e.source) :
-      w ∈ range (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) ↔
-        (e w).2 = 0 := by
-    have h0 := e.zeroSection ℝ (e.mem_source.1 hw)
-    refine ⟨?_, fun h ↦ ⟨w.proj, e.injOn ?_ hw ?_⟩⟩
-    · rintro ⟨x, rfl⟩
-      exact congrArg Prod.snd h0
-    · exact e.mem_source.2 (e.mem_source.1 hw)
-    · exact h0.trans (Prod.ext (e.coe_fst hw) h).symm
-  have hze : z ∈ e.source := e.mem_source.2 (FiberBundle.mem_baseSet_trivializationAt' z.proj)
-  have hne : ∀ᶠ w in 𝓝 z, (e w).2 ≠ 0 :=
-    (continuous_snd.continuousAt.comp (e.continuousAt hze)).eventually_ne ((hzero hze).not.1 hz)
-  filter_upwards [hne, e.open_source.mem_nhds hze] with w hw hwe
-  exact (hzero hwe).not.2 hw
-
 /-- **The union of the zero section and a fibre of a cotangent bundle is mostly Lagrangian.** -/
 theorem isMostlyLagrangian_zeroSection_union_fiber (q : M) :
     (CotangentBundle.isSymplectic_symplecticForm
       (I := I) (M := M)).isNondegenerate.IsMostlyLagrangian
       (range (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) ∪
         range fun p : E →L[ℝ] ℝ ↦ (TotalSpace.mk' (E →L[ℝ] ℝ) q p : CotangentBundle I M)) := by
-  let hσ := (CotangentBundle.isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
-  have hzero : hσ.IsLagrangianEmbedding I
-      (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :=
-    (SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_iff_of_isSmoothEmbedding
-      (isSmoothEmbedding_zeroSection _ (by simp))).2 CotangentBundle.isLagrangianMap_zeroSection
-  have hclosed := isClosed_range_zeroSection (I := I) (M := M)
+  have hzero := CotangentBundle.isLagrangianEmbedding_zeroSection (I := I) (M := M)
+  have hclosed :
+      IsClosed (range (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))) := by
+    rw [← isOpen_compl_iff, ← zeroSectionCompl_eq_compl_range]
+    exact isOpen_zeroSectionCompl _ _
   have : T1Space M := I.t1Space M
-  have hfiber := isLagrangianEmbedding_fiber (I := I) q
+  have hfiber := CotangentBundle.isLagrangianEmbedding_fiber (I := I) q
   have hclosed' := (FiberBundle.totalSpaceMk_isClosedEmbedding (F := E →L[ℝ] ℝ)
     (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q).isClosed_range
   obtain hE | hE := subsingleton_or_nontrivial E

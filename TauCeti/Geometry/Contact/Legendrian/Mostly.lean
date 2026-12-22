@@ -115,16 +115,10 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
 /-- The image of a Legendrian embedding is an embedded submanifold tangent to the contact
 structure. -/
 theorem IsLegendrianEmbedding.isEmbeddedSubmanifold_range (hf : IsLegendrianEmbedding J D f) :
-    IsEmbeddedSubmanifold I (finrank ℝ E / 2) (fun x L ↦ L ≤ D x) (range f) := by
-  obtain _ | _ := isEmpty_or_nonempty N
-  · rw [range_eq_empty]
-    exact isEmbeddedSubmanifold_empty ..
-  · have : FiniteDimensional ℝ E' := .of_injective
-      (mfderiv J I f (Classical.arbitrary N)).toLinearMap
-      (hf.isImmersion.mfderiv_injective (by simp) _)
-    exact hf.isSmoothEmbedding.isEmbeddedSubmanifold_range
-      (by have := hf.two_mul_finrank_add_one; omega)
-      (isHorizontalMap_iff_range_mfderiv_le.1 hf.isHorizontalMap)
+    IsEmbeddedSubmanifold I (finrank ℝ E / 2) (fun x L ↦ L ≤ D x) (range f) :=
+  hf.isSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional
+    (fun _ ↦ by have := hf.two_mul_finrank_add_one; omega)
+    (isHorizontalMap_iff_range_mfderiv_le.1 hf.isHorizontalMap)
 
 /-- **Closed Legendrian submanifolds are mostly Legendrian.** -/
 theorem IsLegendrianEmbedding.isMostlyLegendrian_range (hf : IsLegendrianEmbedding J D f)
@@ -135,11 +129,11 @@ end Range
 
 /-- A nonempty embedded submanifold tangent to a contact structure on a manifold of dimension
 `2 n + 1` has dimension at most `n`. -/
-theorem IsContactDistribution.le_finrank_div_two (hD : IsContactDistribution I 1 D) {k : ℕ}
-    (h : IsEmbeddedSubmanifold I k (fun x L ↦ L ≤ D x) S) (hS : S.Nonempty) :
-    k ≤ finrank ℝ E / 2 := by
+theorem IsEmbeddedSubmanifold.le_finrank_div_two_of_isContactDistribution {k : ℕ}
+    (h : IsEmbeddedSubmanifold I k (fun x L ↦ L ≤ D x) S) (hD : IsContactDistribution I 1 D)
+    (hS : S.Nonempty) : k ≤ finrank ℝ E / 2 := by
   obtain ⟨x, hx⟩ := hS
-  obtain ⟨-, -, -, -, f, hf, -, hL⟩ := mem_submanifoldLocus.1 (h.mem_submanifoldLocus hx)
+  obtain ⟨-, -, -, -, f, hf, -, hL⟩ := TauCeti.mem_submanifoldLocus.1 (h.mem_submanifoldLocus hx)
   have : IsManifold I (1 + 1) M := .of_le (n := 2) (by norm_num)
   have := (isHorizontalMap_iff_range_mfderiv_le.2 hL).two_mul_finrank_add_one_le hD le_rfl
     ((hf.contMDiff 0).of_le (by simp)) (hf.isImmersion.mfderiv_injective (by simp) 0)
@@ -155,6 +149,7 @@ theorem IsContactDistribution.isMostlyLegendrian_of_isSubmanifoldStratification
     {ι : Type*} [Finite ι] {S : ι → Set M} {dim : ι → ℕ}
     (h : IsSubmanifoldStratification I (fun x L ↦ L ≤ D x) S dim A) (hA : IsClosed A) :
     IsMostlyLegendrian D A :=
-  h.isMostlySubmanifold hA fun i ↦ hD.le_finrank_div_two (h.isEmbeddedSubmanifold i)
+  h.isMostlySubmanifold hA fun i ↦
+    (h.isEmbeddedSubmanifold i).le_finrank_div_two_of_isContactDistribution hD
 
 end TauCeti

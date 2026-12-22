@@ -89,16 +89,12 @@ theorem IsLagrangianEmbedding.isEmbeddedSubmanifold_range {E' H' N : Type*}
     {J : ModelWithCorners ℝ E' H'} [J.Boundaryless] [TopologicalSpace N] [ChartedSpace H' N]
     [IsManifold J ∞ N] {f : N → M} (hf : hσ.IsLagrangianEmbedding J f) :
     IsEmbeddedSubmanifold I (finrank ℝ E / 2)
-      (fun x L ↦ (hσ.symplecticFormAt x).IsLagrangian L) (range f) := by
-  obtain _ | _ := isEmpty_or_nonempty N
-  · rw [range_eq_empty]
-    exact isEmbeddedSubmanifold_empty ..
-  · have : FiniteDimensional ℝ E' := .of_injective
-      (mfderiv J I f (Classical.arbitrary N)).toLinearMap
-      (hf.isImmersion.mfderiv_injective (by simp) _)
-    have := (isLagrangianEmbedding_iff_isIsotropicMap_and_finrank hf.isSmoothEmbedding).1 hf
-    exact hf.isSmoothEmbedding.isEmbeddedSubmanifold_range (by omega)
-      (isLagrangianMap_iff_forall.1 hf.isLagrangianMap)
+      (fun x L ↦ (hσ.symplecticFormAt x).IsLagrangian L) (range f) :=
+  hf.isSmoothEmbedding.isEmbeddedSubmanifold_range_of_finiteDimensional
+    (fun _ ↦ by
+      have := (isLagrangianEmbedding_iff_isIsotropicMap_and_finrank hf.isSmoothEmbedding).1 hf
+      omega)
+    (isLagrangianMap_iff_forall.1 hf.isLagrangianMap)
 
 /-- **Closed Lagrangian submanifolds are mostly Lagrangian.** -/
 theorem IsLagrangianEmbedding.isMostlyLagrangian_range {E' H' N : Type*}
@@ -107,17 +103,6 @@ theorem IsLagrangianEmbedding.isMostlyLagrangian_range {E' H' N : Type*}
     [IsManifold J ∞ N] {f : N → M} (hf : hσ.IsLagrangianEmbedding J f)
     (hclosed : IsClosed (range f)) : hσ.IsMostlyLagrangian (range f) :=
   hf.isEmbeddedSubmanifold_range.isMostlySubmanifold hclosed
-
-/-- A subspace of half the dimension of a tangent space is isotropic exactly when it is
-Lagrangian. -/
-theorem isIsotropic_symplecticFormAt_iff_isLagrangian {L : Submodule ℝ (TangentSpace I x)}
-    (hL : finrank ℝ L = finrank ℝ E / 2) :
-    (hσ.symplecticFormAt x).IsIsotropic L ↔ (hσ.symplecticFormAt x).IsLagrangian L := by
-  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
-  refine ⟨fun h ↦ h.isLagrangian_of_finrank ?_, fun h ↦ h.isIsotropic⟩
-  have hE := (hσ.symplecticFormAt x).even_finrank
-  rw [finrank_tangentSpace] at hE ⊢
-  rw [hL, Nat.two_mul_div_two_of_even hE]
 
 /-- A nonempty embedded submanifold with isotropic tangent spaces has at most half the ambient
 dimension. -/
@@ -138,10 +123,15 @@ Lagrangian. -/
 theorem isMostlyLagrangian_of_isSubmanifoldStratification [SecondCountableTopology M]
     {ι : Type*} [Finite ι] {S : ι → Set M} {dim : ι → ℕ}
     (h : IsSubmanifoldStratification I (fun x L ↦ (hσ.symplecticFormAt x).IsIsotropic L) S dim A)
-    (hA : IsClosed A) : hσ.IsMostlyLagrangian A :=
-  (isMostlySubmanifold_congr fun _ _ ↦ isIsotropic_symplecticFormAt_iff_isLagrangian).1
-    (h.isMostlySubmanifold hA fun i ↦
-      (h.isEmbeddedSubmanifold i).le_finrank_div_two_of_isIsotropic)
+    (hA : IsClosed A) : hσ.IsMostlyLagrangian A := by
+  refine (isMostlySubmanifold_congr fun x L hL ↦ ?_).1 (h.isMostlySubmanifold hA fun i ↦
+    (h.isEmbeddedSubmanifold i).le_finrank_div_two_of_isIsotropic)
+  -- A half-dimensional subspace of a tangent space is isotropic exactly when it is Lagrangian.
+  have : FiniteDimensional ℝ (TangentSpace I x) := inferInstanceAs (FiniteDimensional ℝ E)
+  have hE := (hσ.symplecticFormAt x).even_finrank
+  refine ⟨fun h ↦ h.isLagrangian_of_finrank ?_, fun h ↦ h.isIsotropic⟩
+  rw [finrank_tangentSpace] at hE ⊢
+  rw [hL, Nat.two_mul_div_two_of_even hE]
 
 omit [FiniteDimensional ℝ E] in
 /-- **Invariance under symplectomorphisms.** If a diffeomorphism `ψ` pulls `σ₂` back to `σ`, then
