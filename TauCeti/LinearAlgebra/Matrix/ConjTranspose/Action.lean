@@ -15,7 +15,7 @@ Over a semiring `R` with involution, pairs `(g, a)` of an `m × m` and a `p × p
 `m × p` matrices by `(g, a) • X = g X aᴴ`. The action is additive in `X`. For invertible `g` and `a`
 this is how a Levi subgroup of a unitary group conjugates the off-diagonal coordinate of the
 unipotent radical of its parabolic subgroup. On the hermitian coordinate it acts by `h ↦ a h aᴴ`,
-which is `selfAdjoint.conjAction` for the ring of matrices.
+which is `selfAdjoint.conjugateAction` for the ring of matrices.
 
 The action is a definition and not an instance, because pairs of matrices act on matrices in other
 ways; use it with `attribute [local instance]`.

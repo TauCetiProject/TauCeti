@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Star.SelfAdjoint.SelfAdjointPartAddHom
+import TauCeti.Algebra.Module.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
-import all TauCeti.Algebra.Star.SelfAdjoint.SelfAdjointPartAddHom
 
 /-!
 # Self-adjoint coordinates along a skew-adjoint unit
@@ -46,8 +46,8 @@ theorem selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul
       (t : E) • (selfAdjointPartAddHom S (((t⁻¹ : Eˣ) : E) • x) : A) = x := by
   have h_inv := skewAdjoint.mem_iff.1 (Units.inv_mem_skewAdjoint ht)
   -- Halving commutes with every additive map, so the two actions need not be assumed to commute.
-  have h_half (y : A) : (t : E) • (⅟2 : S) • y = (⅟2 : S) • (t : E) • y := by
-    simpa using map_invOf_two_smul S (DistribSMul.toAddMonoidHom A (t : E)) y
+  have h_half (y : A) : (t : E) • (⅟2 : S) • y = (⅟2 : S) • (t : E) • y :=
+    map_invOf_two_smul (DistribSMul.toAddMonoidHom A (t : E)) S S y
   have h_skew : (t : E) • (((t⁻¹ : Eˣ) : E) • x + star (((t⁻¹ : Eˣ) : E) • x)) = x - star x := by
     simp [star_smul, h_inv, smul_add, ← mul_smul, sub_eq_add_neg]
   rw [selfAdjointPartAddHom_apply_coe, selfAdjointPartAddHom_apply_coe, h_half, h_skew, ← smul_add,

@@ -22,7 +22,7 @@ as multiplication when `A` is commutative with trivial involution; use it with
 
 ## Main definitions
 
-* `selfAdjoint.conjAction`: the action `a • h = a * h * star a` of `A` on `selfAdjoint A`.
+* `selfAdjoint.conjugateAction`: the action `a • h = a * h * star a` of `A` on `selfAdjoint A`.
 -/
 
 public section
@@ -32,7 +32,7 @@ namespace selfAdjoint
 variable {A : Type*} [Ring A] [StarRing A]
 
 /-- A ring with involution acts on its self-adjoint elements by `a • h = a * h * star a`. -/
-abbrev conjAction : DistribMulAction A (selfAdjoint A) where
+abbrev conjugateAction : DistribMulAction A (selfAdjoint A) where
   smul a h := ⟨a * h * star a, h.property.conjugate a⟩
   -- Each law is stated for the underlying elements, by the formula for `smul`.
   one_smul h := Subtype.ext (by simp : 1 * (h : A) * star 1 = h)
@@ -42,10 +42,10 @@ abbrev conjAction : DistribMulAction A (selfAdjoint A) where
   smul_add a h h' := Subtype.ext
     (by simp [mul_add, add_mul] : a * (h + h' : A) * star a = a * h * star a + a * h' * star a)
 
-attribute [local instance] conjAction in
+attribute [local instance] conjugateAction in
 /-- `a` acts on the self-adjoint elements by `h ↦ a * h * star a`. -/
 @[simp]
-theorem coe_conjAction_smul (a : A) (h : selfAdjoint A) :
+theorem coe_conjugateAction_smul (a : A) (h : selfAdjoint A) :
     ((a • h : selfAdjoint A) : A) = a * h * star a :=
   (rfl)
 
