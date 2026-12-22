@@ -540,6 +540,24 @@ theorem k_mul_positiveHalf_mul_k_neg (y : Y)
       simp [conjK_apply, k_mul_e_mul_k_neg]
   exact DFunLike.congr_fun h v
 
+/-- Moving `K_y` to the right of an element `v(E)` of the positive half rescales each generator `θᵢ`
+in `v` by `q^⟨αᵢ, y⟩`. -/
+theorem k_mul_positiveHalf (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    k D q y * positiveHalf D q v =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) y) v) * k D q y := by
+  rw [← k_mul_positiveHalf_mul_k_neg, mul_assoc _ (k D q (-y)), k_neg_mul_k, mul_one]
+
+/-- Moving `K_y` to the left of an element `v(E)` of the positive half rescales each generator `θᵢ`
+in `v` by `q^⟨αᵢ, -y⟩`. -/
+theorem positiveHalf_mul_k (y : Y)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    positiveHalf D q v * k D q y =
+      k D q y * positiveHalf D q (halfScale _ (cartanBraiding_symm D q)
+        (fun i => q ^ D.pairing (D.root i) (-y)) v) := by
+  rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
+
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
 theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)
@@ -1056,6 +1074,49 @@ noncomputable def map (φ : CartanDatum.Hom D D') (q : K) :
     map (CartanDatum.Hom.id D) q = AlgHom.id K (QuantizedEnvelopingAlgebra D q) := by ext <;> simp
 theorem map_comp (ψ : CartanDatum.Hom D' D'') (φ : CartanDatum.Hom D D') (q : K) :
     map (ψ.comp φ) q = (map ψ q).comp (map φ q) := by ext <;> simp
+
+/-- A morphism of Cartan data identifies the half algebras of the two data, by `θᵢ ↦ θᵢ`. -/
+noncomputable def halfMap (φ : CartanDatum.Hom D D') (q : K) :
+    Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[K]
+      Half (cartanBraiding D' q) (cartanBraiding_symm D' q) :=
+  halfLift _ _ (halfMk _ _) fun x hx => (halfMk_eq_zero_iff _ _ x).mpr (by
+    rwa [φ.cartanBraiding_eq])
+
+@[simp] theorem halfMap_halfMk (φ : CartanDatum.Hom D D') (q : K) (x : FreeAlgebra K ι) :
+    halfMap φ q (halfMk _ (cartanBraiding_symm D q) x) = halfMk _ (cartanBraiding_symm D' q) x :=
+  halfLift_halfMk _ _ _ _ x
+@[simp] theorem halfMap_generator (φ : CartanDatum.Hom D D') (q : K) (i : ι) :
+    halfMap φ q (halfGenerator _ (cartanBraiding_symm D q) i) =
+      halfGenerator _ (cartanBraiding_symm D' q) i := by
+  rw [← halfMk_ι, halfMap_halfMk, halfMk_ι]
+
+theorem halfMap_injective (φ : CartanDatum.Hom D D') (q : K) :
+    Function.Injective (halfMap φ q) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx => ?_
+  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
+  rw [halfMap_halfMk, halfMk_eq_zero_iff, φ.cartanBraiding_eq] at hx
+  exact (halfMk_eq_zero_iff _ _ x).mpr hx
+
+/-- The identification of the half algebras commutes with the rescaling of the generators. -/
+@[simp] theorem halfMap_halfScale (φ : CartanDatum.Hom D D') (q : K) (c : ι → K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    halfMap φ q (halfScale _ _ c x) = halfScale _ _ c (halfMap φ q x) := by
+  have h : (halfMap φ q).comp (halfScale _ _ c) = (halfScale _ _ c).comp (halfMap φ q) :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+
+@[simp] theorem map_negativeHalf (φ : CartanDatum.Hom D D') (q : K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    map φ q (negativeHalf D q x) = negativeHalf D' q (halfMap φ q x) := by
+  have h : (map φ q).comp (negativeHalf D q) = (negativeHalf D' q).comp (halfMap φ q) :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
+@[simp] theorem map_positiveHalf (φ : CartanDatum.Hom D D') (q : K)
+    (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    map φ q (positiveHalf D q x) = positiveHalf D' q (halfMap φ q x) := by
+  have h : (map φ q).comp (positiveHalf D q) = (positiveHalf D' q).comp (halfMap φ q) :=
+    half_algHom_ext_generators _ _ fun i => by simp
+  exact DFunLike.congr_fun h x
 
 end Functoriality
 

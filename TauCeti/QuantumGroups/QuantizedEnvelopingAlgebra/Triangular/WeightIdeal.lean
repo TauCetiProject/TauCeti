@@ -21,12 +21,12 @@ follows that `I_μ` is compatible with morphisms of Cartan data.
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.weightIdeal`: the left ideal `I_μ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.halvesMul`: the multiplication map `f ⊗ f → U`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightCoordinates`: the coordinates in `f ⊗ f` of an element
   of `U` modulo `I_μ`.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.weightCoordinates_mul`: the coordinates of `x(F) K_w z(E)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.mem_weightIdeal_iff`: `I_μ` is the kernel of the coordinates.
 * `TauCeti.QuantizedEnvelopingAlgebra.mul_mem_weightIdeal`: `I_(μ + β) x ⊆ I_μ` for `x` of
   degree `β`.
@@ -72,30 +72,20 @@ theorem weightIdeal_le_iff {μ : X} {N : Submodule U U} :
     weightIdeal D q μ ≤ N ↔ ∀ y, k D q y - algebraMap K U (q ^ D.pairing μ y) ∈ N :=
   Submodule.span_le.trans Set.range_subset_iff
 
-/-- The multiplication map `f ⊗ f → U`, `x ⊗ z ↦ x(F) z(E)`. -/
-def halvesMul : H ⊗[K] H →ₗ[K] U :=
-  LinearMap.mul' K U ∘ₗ
-    TensorProduct.map (negativeHalf D q).toLinearMap (positiveHalf D q).toLinearMap
-
-@[simp]
-theorem halvesMul_tmul (x z : H) :
-    halvesMul D q (x ⊗ₜ z) = negativeHalf D q x * positiveHalf D q z := by
-  simp [halvesMul]
-
-/-- The factor `q^⟨αᵢ, w⟩` by which conjugation by `K_w` scales `Eᵢ`. -/
-private abbrev conjScale (w : Y) : H →ₐ[K] H :=
-  halfScale _ (cartanBraiding_symm D q) fun i => q ^ D.pairing (D.root i) w
+/-- Conjugation by `K_w` on the half algebra, which scales `θᵢ` by `q^⟨αᵢ, w⟩`. -/
+local notation "conj[" w "]" => halfScale (cartanBraiding D q) (cartanBraiding_symm D q)
+  fun i => q ^ D.pairing (D.root i) w
 
 /-- Moving `K_w` to the right of `z(E)` and replacing it by the scalar `q^⟨μ, w⟩`. -/
 private def torusEval (μ : X) : AddMonoidAlgebra K Y ⊗[K] H →ₗ[K] H :=
   TensorProduct.lift ((AddMonoidAlgebra.basis Y K).constr K fun w =>
-    q ^ D.pairing μ w • (conjScale D q w).toLinearMap)
+    q ^ D.pairing μ w • (conj[w]).toLinearMap)
 
 private theorem torusEval_single_tmul (μ : X) (w : Y) (z : H) :
     torusEval D q μ (AddMonoidAlgebra.single w 1 ⊗ₜ z) =
-      q ^ D.pairing μ w • conjScale D q w z := by
+      q ^ D.pairing μ w • conj[w] z := by
   have h := (AddMonoidAlgebra.basis Y K).constr_basis K (fun w =>
-    q ^ D.pairing μ w • (conjScale D q w).toLinearMap) w
+    q ^ D.pairing μ w • (conj[w]).toLinearMap) w
   rw [AddMonoidAlgebra.basis_apply] at h
   rw [torusEval, TensorProduct.lift.tmul, h]
   rfl
@@ -109,28 +99,29 @@ def weightCoordinates (hq : q ≠ 0) (μ : X) : U →ₗ[K] H ⊗[K] H :=
 
 variable {D}
 
-private theorem weightCoordinates_mul (hq : q ≠ 0) (μ : X) (x z : H) (w : Y) :
+/-- The coordinates of an ordered product: `x(F) K_w z(E)` has coordinates `q^⟨μ, w⟩ x ⊗ z'`, where
+`z'` is `z` with each `θᵢ` scaled by `q^⟨αᵢ, w⟩`. -/
+@[simp]
+theorem weightCoordinates_mul (hq : q ≠ 0) (μ : X) (x z : H) (w : Y) :
     weightCoordinates D hq μ (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
-      q ^ D.pairing μ w • x ⊗ₜ conjScale D q w z := by
+      q ^ D.pairing μ w • x ⊗ₜ conj[w] z := by
   have h := triangularEquiv_symm_mul hq x z (AddMonoidAlgebra.single w (1 : K))
   rw [torusAlgHom_single, one_smul] at h
   rw [weightCoordinates, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
     LinearMap.lTensor_tmul, torusEval_single_tmul, TensorProduct.tmul_smul]
 
-private theorem conjScale_zero : conjScale D q 0 = AlgHom.id K H := by
-  rw [← halfScale_one]
-  exact congrArg (halfScale _ _) (funext fun i => by simp)
+/-- The product `x(F) z(E)` has coordinates `x ⊗ z` at every weight. -/
+@[simp]
+theorem weightCoordinates_negativeHalf_mul_positiveHalf (hq : q ≠ 0) (μ : X) (x z : H) :
+    weightCoordinates D hq μ (negativeHalf D q x * positiveHalf D q z) = x ⊗ₜ z := by
+  have h : (fun i => q ^ D.pairing (D.root i) (0 : Y)) = 1 := funext fun i => by simp
+  simpa [h, halfScale_one] using weightCoordinates_mul hq μ x z 0
 
-private theorem conjScale_add (hq : q ≠ 0) (y w : Y) (z : H) :
-    conjScale D q (y + w) z = conjScale D q y (conjScale D q w z) := by
+private theorem conj_add_neg (hq : q ≠ 0) (w y : Y) (z : H) :
+    conj[w + y] (conj[-y] z) = conj[w] z := by
   rw [← AlgHom.comp_apply, halfScale_comp_halfScale]
-  exact DFunLike.congr_fun
-    (congrArg (halfScale _ _) (funext fun i => by simp [zpow_add₀ hq])) z
-
-/-- `z(E) K_y = K_y z'(E)`, with `z'` the rescaling of `z` by `K_(-y)`. -/
-private theorem positiveHalf_mul_k (y : Y) (z : H) :
-    positiveHalf D q z * k D q y = k D q y * positiveHalf D q (conjScale D q (-y) z) := by
-  rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
+  exact DFunLike.congr_fun (congrArg (halfScale _ _) (funext fun i => by
+    rw [Pi.mul_apply, ← zpow_add₀ hq, ← map_add, add_neg_cancel_right])) z
 
 /-- An element `x(F) z(E)` of `U⁻U⁺` is its own coordinate vector. -/
 @[simp]
@@ -138,42 +129,20 @@ theorem weightCoordinates_halvesMul (hq : q ≠ 0) (μ : X) (t : H ⊗[K] H) :
     weightCoordinates D hq μ (halvesMul D q t) = t := by
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => rw [map_add, map_add, hs, ht]
-  | tmul x z =>
-    have h := weightCoordinates_mul hq μ x z 0
-    rw [k_zero, one_mul, conjScale_zero] at h
-    simpa using h
-
-/-- Two linear maps out of `U` agree if they agree on the products `x(F) K_w z(E)`. -/
-theorem linearMap_ext_triangular (hq : q ≠ 0) {N : Type*} [AddCommGroup N] [Module K N]
-    {f g : U →ₗ[K] N} (h : ∀ x w z, f (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
-      g (negativeHalf D q x * (k D q w * positiveHalf D q z))) : f = g := by
-  have hfg : f ∘ₗ (triangularEquiv hq).toLinearMap = g ∘ₗ (triangularEquiv hq).toLinearMap := by
-    refine TensorProduct.ext' fun x t => ?_
-    induction t using TensorProduct.inductionOn with
-    | add s t hs ht => rw [TensorProduct.tmul_add, map_add, map_add, hs, ht]
-    | tmul a z =>
-      induction a using AddMonoidAlgebra.induction_linear with
-      | zero => simp
-      | add a b ha hb =>
-        rw [TensorProduct.add_tmul, TensorProduct.tmul_add, map_add, map_add, ha, hb]
-      | single w c => simpa using congrArg (c • ·) (h x w z)
-  refine LinearMap.ext fun u => ?_
-  simpa using LinearMap.congr_fun hfg ((triangularEquiv hq).symm u)
+  | tmul x z => rw [halvesMul_tmul, weightCoordinates_negativeHalf_mul_positiveHalf]
 
 /-- Right multiplication by `K_y` multiplies the coordinates at `μ` by `q^⟨μ, y⟩`. -/
 theorem weightCoordinates_mul_k (hq : q ≠ 0) (μ : X) (u : U) (y : Y) :
     weightCoordinates D hq μ (u * k D q y) = q ^ D.pairing μ y • weightCoordinates D hq μ u := by
   have h : weightCoordinates D hq μ ∘ₗ LinearMap.mulRight K (k D q y) =
       q ^ D.pairing μ y • weightCoordinates D hq μ := by
-    refine linearMap_ext_triangular hq fun x w z => ?_
+    refine linearMap_ext_triangular fun x w z => ?_
     have hcomm : negativeHalf D q x * (k D q w * positiveHalf D q z) * k D q y =
-        negativeHalf D q x * (k D q (w + y) * positiveHalf D q (conjScale D q (-y) z)) := by
-      rw [k_add]
-      simp only [mul_assoc]
-      rw [positiveHalf_mul_k]
-    rw [LinearMap.comp_apply, LinearMap.mulRight_apply, hcomm, weightCoordinates_mul,
-      LinearMap.smul_apply, weightCoordinates_mul, ← conjScale_add hq, add_neg_cancel_right,
-      map_add, zpow_add₀ hq, mul_comm, mul_smul]
+        negativeHalf D q x * (k D q (w + y) * positiveHalf D q (conj[-y] z)) := by
+      simp only [k_add, mul_assoc, positiveHalf_mul_k]
+    simp only [LinearMap.comp_apply, LinearMap.mulRight_apply, LinearMap.smul_apply, hcomm,
+      weightCoordinates_mul, smul_smul]
+    rw [conj_add_neg hq, map_add, zpow_add₀ hq, mul_comm]
   exact LinearMap.congr_fun h u
 
 /-- Every element of `U` is congruent modulo the left ideal of `μ` to the element of `U⁻U⁺` with
@@ -183,16 +152,15 @@ theorem sub_halvesMul_weightCoordinates_mem (hq : q ≠ 0) (μ : X) (u : U) :
   have h : ((weightIdeal D q μ).restrictScalars K).mkQ =
       ((weightIdeal D q μ).restrictScalars K).mkQ ∘ₗ halvesMul D q ∘ₗ
         weightCoordinates D hq μ := by
-    refine linearMap_ext_triangular hq fun x w z => ?_
+    refine linearMap_ext_triangular fun x w z => ?_
     rw [LinearMap.comp_apply, LinearMap.comp_apply, weightCoordinates_mul, map_smul,
       halvesMul_tmul, Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq,
       Submodule.restrictScalars_mem]
-    have hz : k D q w * positiveHalf D q z = positiveHalf D q (conjScale D q w z) * k D q w := by
-      rw [← k_mul_positiveHalf_mul_k_neg, mul_assoc _ (k D q (-w)), k_neg_mul_k, mul_one]
     have := (weightIdeal D q μ).smul_mem
-      (negativeHalf D q x * positiveHalf D q (conjScale D q w z))
+      (negativeHalf D q x * positiveHalf D q (conj[w] z))
       (k_sub_algebraMap_mem_weightIdeal D q μ w)
-    rwa [smul_eq_mul, mul_sub, ← Algebra.commutes, ← Algebra.smul_def, mul_assoc, ← hz] at this
+    rwa [smul_eq_mul, mul_sub, ← Algebra.commutes, ← Algebra.smul_def, mul_assoc,
+      ← k_mul_positiveHalf] at this
   have := LinearMap.congr_fun h u
   rwa [LinearMap.comp_apply, LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.mkQ_apply,
     Submodule.Quotient.eq] at this
@@ -254,40 +222,8 @@ section Functoriality
 variable {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] {D : CartanDatum ι X Y}
   {D' : CartanDatum ι X' Y'} {q : K}
 
-/-- The half algebras of two Cartan data related by a morphism are identified on generators. -/
-private def halfMap (φ : CartanDatum.Hom D D') (q : K) :
-    Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[K]
-      Half (cartanBraiding D' q) (cartanBraiding_symm D' q) :=
-  halfLift _ _ (halfMk _ _) fun x hx => (halfMk_eq_zero_iff _ _ x).mpr (by
-    rwa [φ.cartanBraiding_eq])
-
-private theorem halfMap_injective (φ : CartanDatum.Hom D D') (q : K) :
-    Function.Injective (halfMap φ q) := by
-  refine (injective_iff_map_eq_zero _).mpr fun x hx => ?_
-  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
-  rw [halfMap, halfLift_halfMk, halfMk_eq_zero_iff, φ.cartanBraiding_eq] at hx
-  exact (halfMk_eq_zero_iff _ _ x).mpr hx
-
-private theorem map_negativeHalf (φ : CartanDatum.Hom D D') (x) :
-    map φ q (negativeHalf D q x) = negativeHalf D' q (halfMap φ q x) := by
-  have h : (map φ q).comp (negativeHalf D q) = (negativeHalf D' q).comp (halfMap φ q) :=
-    half_algHom_ext_generators _ _ fun i => by simp [halfMap]
-  exact DFunLike.congr_fun h x
-
-private theorem map_positiveHalf (φ : CartanDatum.Hom D D') (z) :
-    map φ q (positiveHalf D q z) = positiveHalf D' q (halfMap φ q z) := by
-  have h : (map φ q).comp (positiveHalf D q) = (positiveHalf D' q).comp (halfMap φ q) :=
-    half_algHom_ext_generators _ _ fun i => by simp [halfMap]
-  exact DFunLike.congr_fun h z
-
-private theorem halfMap_conjScale (φ : CartanDatum.Hom D D') (w : Y) (z) :
-    halfMap φ q (conjScale D q w z) = conjScale D' q (φ.toLinearMap w) (halfMap φ q z) := by
-  have h : (halfMap φ q).comp (conjScale D q w) =
-      (conjScale D' q (φ.toLinearMap w)).comp (halfMap φ q) :=
-    half_algHom_ext_generators _ _ fun i => by simp [halfMap]
-  exact DFunLike.congr_fun h z
-
-private theorem weightCoordinates_map (φ : CartanDatum.Hom D D') (hq : q ≠ 0) (μ : X')
+/-- The coordinates are compatible with morphisms of Cartan data. -/
+theorem weightCoordinates_map (φ : CartanDatum.Hom D D') (hq : q ≠ 0) (μ : X')
     (u : QuantizedEnvelopingAlgebra D q) :
     weightCoordinates D' hq μ (map φ q u) =
       TensorProduct.map (halfMap φ q).toLinearMap (halfMap φ q).toLinearMap
@@ -295,12 +231,10 @@ private theorem weightCoordinates_map (φ : CartanDatum.Hom D D') (hq : q ≠ 0)
   have h : weightCoordinates D' hq μ ∘ₗ (map φ q).toLinearMap =
       TensorProduct.map (halfMap φ q).toLinearMap (halfMap φ q).toLinearMap ∘ₗ
         weightCoordinates D hq (φ.weightMap μ) := by
-    refine linearMap_ext_triangular hq fun x w z => ?_
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      map_mul (QuantizedEnvelopingAlgebra.map φ q), map_mul (QuantizedEnvelopingAlgebra.map φ q),
-      map_negativeHalf, map_positiveHalf, map_k, weightCoordinates_mul, weightCoordinates_mul,
-      map_smul, TensorProduct.map_tmul, AlgHom.toLinearMap_apply, AlgHom.toLinearMap_apply,
-      halfMap_conjScale, φ.pairing_weightMap]
+    refine linearMap_ext_triangular fun x w z => ?_
+    simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul, map_negativeHalf,
+      map_positiveHalf, map_k, weightCoordinates_mul, map_smul, TensorProduct.map_tmul,
+      halfMap_halfScale, φ.pairing_weightMap, φ.pairing_root_map]
   exact LinearMap.congr_fun h u
 
 /-- **The left ideals of weights are compatible with morphisms of Cartan data.** For a morphism
