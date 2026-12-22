@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Abelian.SerreClass.Basic
 public import Mathlib.CategoryTheory.Subobject.NoetherianObject
 
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
-import TauCeti.CategoryTheory.Abelian.Subobject
+import TauCeti.CategoryTheory.Abelian.Subobject.Basic
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 
 /-!

@@ -14,7 +14,7 @@ import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 import Mathlib.Algebra.Module.ULift
 import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 import TauCeti.Algebra.Module.ProjectiveCover.ModuleCat
-import TauCeti.CategoryTheory.Abelian.Subobject
+import TauCeti.CategoryTheory.Abelian.Subobject.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Products
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Coproduct
 import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Projective

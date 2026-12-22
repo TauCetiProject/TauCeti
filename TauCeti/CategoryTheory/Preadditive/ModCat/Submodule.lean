@@ -15,7 +15,7 @@ public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import Mathlib.Order.Bounds.OrderIso
-import TauCeti.CategoryTheory.Abelian.Subobject
+import TauCeti.CategoryTheory.Abelian.Subobject.Basic
 import TauCeti.CategoryTheory.Abelian.Subobject.Coatom
 import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 import TauCeti.CategoryTheory.Subobject.Limits

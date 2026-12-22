@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Simple
-public import TauCeti.CategoryTheory.Abelian.Subobject
+public import TauCeti.CategoryTheory.Abelian.Subobject.Basic
 public import TauCeti.CategoryTheory.Projective.Cover
 public import TauCeti.Order.Superfluous
 import Mathlib.CategoryTheory.Preadditive.Schur
