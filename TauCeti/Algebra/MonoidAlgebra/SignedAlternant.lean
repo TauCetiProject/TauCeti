@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import Mathlib.GroupTheory.Perm.Sign
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
+import Mathlib.Algebra.Group.Torsion
 import Mathlib.Algebra.MonoidAlgebra.MapDomain
-import Mathlib.Algebra.Ring.CharZero
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Signed Laurent alternants
@@ -34,6 +34,9 @@ symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
 
 * `TauCeti.coeff_signedAlternant`: the coefficient at `γ` is the sum of `sgn(w)` over the
   `w ∈ fiberSubgroup ε` with `κ ∘ w = γ`; if `i ↦ (ε i, κ i)` is injective, it is `1` at `κ`.
+* `TauCeti.coeff_signedAlternant_of_lt`: if `κ` and `κ'` are strictly increasing on each label for
+  the same linear order, the coefficient of the signed alternant of `κ` at `κ'` is `1` if `κ' = κ`,
+  and `0` otherwise.
 * `TauCeti.exists_of_coeff_signedAlternant_ne_zero`: the exponents of the signed alternant of
   `κ` are contained in the orbit `{κ ∘ w | w ∈ fiberSubgroup ε}`.
 * `TauCeti.signedAlternant_comp_perm`, `TauCeti.isWeylAntisymm_signedAlternant`,
@@ -51,6 +54,11 @@ symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean and
   `coeff_alternant_self`, `eq_smul_of_coeff_eq_of_level_le` in
   https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/Character/FormalDegree.lean.
+* `TauCeti.coeff_signedAlternant_of_lt` is adapted from `New.Orbital.alternant_coeff_of_isKDominant`
+  in `src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  Copyright 2026 Anthropic, PBC; descended from grh-lean), where the labels are signs, `l` is
+  integral and injective, and the coefficients are complex.
 -/
 
 public section
@@ -77,9 +85,9 @@ theorem IsWeylAntisymm.apply {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t 
 
 /-- A Weyl antisymmetric function vanishes at an exponent that takes the same value at two indices
 with the same label. -/
-theorem IsWeylAntisymm.apply_eq_zero {R : Type*} [Ring R] [NoZeroDivisors R]
-    [CharZero R] {ε : ι → S} {t : (ι → A) → R} (ht : IsWeylAntisymm ε t) {γ : ι → A} {i j : ι}
-    (hij : i ≠ j) (hε : ε i = ε j) (hγ : γ i = γ j) : t γ = 0 := by
+theorem IsWeylAntisymm.apply_eq_zero {R : Type*} [Ring R] [HasUniqueDiv R] {ε : ι → S}
+    {t : (ι → A) → R} (ht : IsWeylAntisymm ε t) {γ : ι → A} {i j : ι} (hij : i ≠ j)
+    (hε : ε i = ε j) (hγ : γ i = γ j) : t γ = 0 := by
   have h := ht.apply (swap_mem_fiberSubgroup hε) γ
   rw [show γ ∘ swap i j = γ from funext (apply_swap_eq_self hγ), Perm.sign_swap hij] at h
   exact self_eq_neg.1 (by simpa using h)
@@ -134,6 +142,34 @@ theorem exists_of_coeff_signedAlternant_ne_zero {ε : ι → S} {κ γ : ι → 
   classical
   obtain ⟨w, hw, -⟩ := exists_ne_zero_of_sum_ne_zero (by rwa [coeff_signedAlternant] at h)
   exact ⟨w, (mem_filter.1 hw).2⟩
+
+/-- **Coefficients at strictly dominant exponents.** If `κ` and `κ'` are strictly increasing in `l`
+on each label, the coefficient of the signed alternant of `κ` at `κ'` is `1` if `κ' = κ`, and `0`
+otherwise. -/
+theorem coeff_signedAlternant_of_lt {α : Type*} [LinearOrder α] [Preorder A] {ε : ι → S}
+    {l : ι → α} (hl : Injective fun a ↦ (ε a, l a)) {κ κ' : ι → A}
+    (hκ : ∀ a b, ε a = ε b → l a < l b → κ a < κ b)
+    (hκ' : ∀ a b, ε a = ε b → l a < l b → κ' a < κ' b) [Decidable (κ' = κ)] :
+    (signedAlternant R ε κ).coeff κ' = if κ' = κ then 1 else 0 := by
+  split_ifs with h
+  · rw [h, coeff_signedAlternant_self (hl.prodMk_of_forall_lt_imp_lt hκ)]
+  by_contra hne
+  obtain ⟨w, hw, rfl⟩ := exists_of_coeff_signedAlternant_ne_zero hne
+  have hεw := mem_fiberSubgroup.1 hw
+  -- Let `i` be a moved index with the largest `l`, and `w j = i`. Both `w i` and `j` are moved.
+  obtain ⟨i, hi, hmax⟩ := w.supportFinset.exists_max_image l
+    (nonempty_of_ne_empty fun h1 ↦ h (by rw [Perm.supportFinset_eq_empty_iff.1 h1]; simp))
+  obtain ⟨j, rfl⟩ := w.surjective i
+  have hj : w j ≠ j := fun hj ↦ Perm.mem_supportFinset_iff.1 hi (congrArg w hj)
+  have hlt {a : ι} (ha : a ∈ w.supportFinset) (hε : ε a = ε (w j)) (hne : a ≠ w j) :
+      l a < l (w j) :=
+    (hmax a ha).lt_of_ne fun h ↦ hne (hl (Prod.ext hε h))
+  have h1 : κ (w (w j)) < κ (w j) :=
+    hκ _ _ (hεw _)
+      (hlt (Perm.apply_mem_supportFinset.2 hi) (hεw _) (Perm.mem_supportFinset_iff.1 hi))
+  have h2 : κ (w j) < κ (w (w j)) :=
+    hκ' _ _ (hεw j).symm (hlt (Perm.mem_supportFinset_iff.2 hj) (hεw j).symm hj.symm)
+  exact h1.asymm h2
 
 /-- Reindexing `κ` by `w ∈ fiberSubgroup ε` multiplies the signed alternant by `sgn(w)`. -/
 @[simp]

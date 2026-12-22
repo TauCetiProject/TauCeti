@@ -16,9 +16,7 @@ import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
-import Mathlib.Data.Fintype.EquivFin
-import Mathlib.Order.PiLex
-import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.GroupTheory.Perm.AdjacentSwap.Sort
 
 /-!
 # Permutations preserving the fibers of a map
@@ -696,28 +694,25 @@ theorem natCard_fiberSubgroup_eq_factorial_mul [Finite α] (f : α → ι) (y : 
 
 end SplitFiber
 
-/-- **Sorting on each fiber.** Let `l` be a map to a linear order that is injective on each fiber of
-`ε`. For every map `γ` to a linear order, some permutation `w` preserving the fibers of `ε` makes
+/-- **Sorting on each fiber.** Let `l` be a map to a partial order that is injective on each fiber
+of `ε`. For every map `γ` to a linear order, some permutation `w` preserving the fibers of `ε` makes
 `γ ∘ w` increasing in `l` on each fiber. -/
 theorem exists_mem_fiberSubgroup_le {ι S β A : Type*} [Finite ι]
-    [LinearOrder β] [LinearOrder A] {ε : ι → S} {l : ι → β}
+    [PartialOrder β] [LinearOrder A] {ε : ι → S} {l : ι → β}
     (hl : Function.Injective fun a ↦ (ε a, l a)) (γ : ι → A) :
     ∃ w ∈ fiberSubgroup ε, ∀ a b, ε a = ε b → l a ≤ l b → γ (w a) ≤ γ (w b) := by
   classical
-  let := Fintype.ofFinite ι
-  -- Order the indices by `l`, with ties broken by an enumeration, and let `w` make `γ ∘ w`
-  -- lexicographically least. An inversion could be removed by a swap, which makes it smaller.
-  let e := Fintype.equivFin ι
-  let : LinearOrder ι := LinearOrder.lift' (fun a ↦ toLex (l a, e a)) fun a b h ↦
-    e.injective (congrArg Prod.snd (toLex.injective h))
-  obtain ⟨w, hw, hmin⟩ := Finset.exists_min_image {w : Equiv.Perm ι | w ∈ fiberSubgroup ε}
-    (fun w ↦ toLex (γ ∘ w)) ⟨1, by simp⟩
-  simp only [Finset.mem_filter_univ] at hw hmin
-  refine ⟨w, hw, fun a b hε hab ↦ not_lt.1 fun hlt ↦ ?_⟩
-  have hne : a ≠ b := fun h ↦ hlt.ne (by rw [h])
-  have hab' : a ≤ b := Prod.Lex.toLex_le_toLex.2
-    (.inl (hab.lt_of_ne fun h ↦ hne (hl (Prod.ext hε h))))
-  exact (hmin _ (mul_mem hw (swap_mem_fiberSubgroup hε))).not_gt
-    (Pi.lex_desc (f := γ ∘ w) hab' hlt)
+  -- Sort for the partial order in which `a < b` if `a` and `b` have the same label and `l a < l b`.
+  let r (a b : ι) : Prop := ε a = ε b ∧ l a < l b
+  have : IsStrictOrder ι r :=
+    { irrefl := fun _ h ↦ h.2.false
+      trans := fun _ _ _ h h' ↦ ⟨h.1.trans h'.1, h.2.trans h'.2⟩ }
+  let := partialOrderOfSO r
+  obtain ⟨w, hw, hmono⟩ := exists_monotone_of_lt_swap γ (· ∈ fiberSubgroup ε) ⟨1, one_mem _⟩
+    fun σ i j hij _ hσ ↦ mul_mem hσ (swap_mem_fiberSubgroup (show r i j from hij).1)
+  refine ⟨w, hw, fun a b hε hab ↦ ?_⟩
+  rcases hab.eq_or_lt with heq | hlt
+  · rw [hl (Prod.ext hε heq)]
+  · exact hmono (le_of_lt (show a < b from ⟨hε, hlt⟩))
 
 end TauCeti
