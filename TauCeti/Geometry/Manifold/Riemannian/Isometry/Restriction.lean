@@ -34,9 +34,6 @@ differential, so its scalar curvature at `(x, t)` is that of the metric at `(x, 
 
 ## Main results
 
-* `TauCeti.IsLocalRiemannianIsometry.subtype_val` and
-  `TauCeti.IsLocalRiemannianIsometry.inclusion`: the inclusions of open submanifolds equipped
-  with `TauCeti.Manifold.instRiemannianBundleOpen` are local Riemannian isometries.
 * `TauCeti.RiemannianIsometry.inner_mfderiv_liftOpens`: reading a smooth Riemannian isometry
   between open submanifolds as an ambient partial diffeomorphism preserves tangent-space inner
   products on the domain open set.
@@ -83,40 +80,6 @@ open scoped TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The inclusion `(Subtype.val : U → M)` of an open submanifold, equipped with the restricted
-Riemannian bundle `TauCeti.Manifold.instRiemannianBundleOpen U`, is a local Riemannian isometry. -/
-theorem IsLocalRiemannianIsometry.subtype_val
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (U : Opens M) :
-    IsLocalRiemannianIsometry I I (Subtype.val : U → M) where
-  contMDiff := contMDiff_subtypeVal
-  isInvertible_mfderiv x :=
-    ⟨Manifold.tangentSpaceOpenEquiv (I := I) x, (Manifold.mfderiv_subtype_val x).symm⟩
-  inner_mfderiv x v w := by
-    rw [Manifold.inner_tangentSpace_open U x v w, Manifold.mfderiv_subtype_val,
-      ContinuousLinearEquiv.coe_coe]
-    -- `RiemannianBundle` installs `RiemannianBundle.g.inner` as the fibre `Inner.inner`.
-    rfl
-
-/-- The inclusion `Opens.inclusion h : U → V` between nested open submanifolds, each equipped with
-the restricted Riemannian bundle `TauCeti.Manifold.instRiemannianBundleOpen`, is a local
-Riemannian isometry. -/
-theorem IsLocalRiemannianIsometry.inclusion
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {U V : Opens M} (h : U ≤ V) :
-    IsLocalRiemannianIsometry I I (Opens.inclusion h) where
-  contMDiff := contMDiff_inclusion h
-  isInvertible_mfderiv x :=
-    ⟨(Manifold.tangentSpaceOpenEquiv (I := I) x).trans
-      (Manifold.tangentSpaceOpenEquiv (I := I) (Opens.inclusion h x)).symm, by
-      ext v
-      apply (Manifold.tangentSpaceOpenEquiv (I := I) (Opens.inclusion h x)).injective
-      simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
-        ContinuousLinearEquiv.apply_symm_apply] using
-        (Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply h x v).symm⟩
-  inner_mfderiv x v w := by
-    rw [Manifold.inner_tangentSpace_open V, Manifold.inner_tangentSpace_open U,
-      Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply,
-      Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply]
 
 /-- Reading a smooth Riemannian isometry `Ψ : U → V` between open submanifolds as an ambient
 partial diffeomorphism (`PartialDiffeomorph.liftOpens`) preserves tangent-space inner products at

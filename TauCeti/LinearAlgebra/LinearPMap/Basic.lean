@@ -25,6 +25,7 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
 * `LinearPMap.congr_fun`: the value-level part of `LinearPMap.ext_iff`, with the two domain
   memberships as explicit arguments.
 * `LinearPMap.neg_smul` and `LinearPMap.smul_neg`: a negation moves through a scalar multiple.
+* `LinearPMap.ker_smul`: multiplying by a nonzero scalar does not change the kernel.
 * `LinearPMap.apply_eq_neg_smul_of_anticommute`: a linear map preserving `A.domain` and
   anticommuting with `A` negates eigenvalues on eigenvectors.
 * `LinearPMap.eq_of_le_of_smul_sub_surjective_of_injective`: an extension `B` of `A` equals `A`
@@ -117,6 +118,15 @@ theorem neg_smul {M : Type*} [Ring M] [Module M F] [SMulCommClass S M F] (c : M)
 theorem smul_neg {M : Type*} [Monoid M] [DistribMulAction M F] [SMulCommClass S M F] (c : M)
     (A : E →ₛₗ.[σ] F) : c • (-A) = -(c • A) :=
   LinearPMap.ext rfl fun _ _ _ => _root_.smul_neg _ _
+
+/-- Multiplying a partial linear map by a nonzero scalar does not change its kernel. -/
+@[simp]
+theorem ker_smul {M : Type*} [Semiring M] [IsCancelMulZero M] [Module M F]
+    [Module.IsTorsionFree M F] [SMulCommClass S M F] (f : E →ₛₗ.[σ] F) (c : M) (hc : c ≠ 0) :
+    (c • f).ker = f.ker := by
+  ext x
+  simp only [mem_ker_iff]
+  exact exists_congr fun y ↦ and_congr_right fun _ ↦ smul_eq_zero_iff_right hc
 
 /-- If a linear map `γ` preserves the domain of `A` and anticommutes with `A` on `D(A)`, then `γ`
 sends an eigenvector of `A` with eigenvalue `r` to one with eigenvalue `-r`. -/
