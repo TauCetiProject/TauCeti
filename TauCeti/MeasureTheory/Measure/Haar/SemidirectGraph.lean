@@ -27,8 +27,10 @@ along `Subgroup.semidirectGraphHomeomorph` yields:
   `μU.prod μH` is zero by definition when `μH` is not s-finite). Bi-invariance follows when the
   additional hypotheses of `TauCeti.isMulRightInvariant_map_semidirectGraphHomeomorph` hold.
 
-Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*`) are
-provided via `@[to_additive]`.
+Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*`,
+`MeasureTheory.Measure.measurePreserving_prod_apply_neg_neg` and
+`AddSubgroup.measurePreserving_semidirectGraphAction_neg_neg_prod`) are provided via
+`@[to_additive]`.
 
 For s-finite `ν` on `U` and `μ` on `H` invariant under inversion, and a jointly measurable family
 of maps `φ h : U → U` preserving `ν`, the map `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves `ν.prod μ`
@@ -207,6 +209,10 @@ namespace MeasureTheory.Measure
 /-- **Inversion twisted by measure-preserving fibre maps preserves product measures.** Let `ν` on
 `U` and `μ` on `H` be s-finite and invariant under inversion, and let `φ : H → U → U` be jointly
 measurable with every `φ h` preserving `ν`. Then `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves `ν.prod μ`. -/
+@[to_additive measurePreserving_prod_apply_neg_neg
+/-- **Negation twisted by measure-preserving fibre maps preserves product measures.** Let `ν` on
+`U` and `μ` on `H` be s-finite and invariant under negation, and let `φ : H → U → U` be jointly
+measurable with every `φ h` preserving `ν`. Then `(u, h) ↦ (φ h (-u), -h)` preserves `ν.prod μ`. -/]
 theorem measurePreserving_prod_apply_inv_inv {U H : Type*} [MeasurableSpace U]
     [MeasurableSpace H] [InvolutiveInv U] [MeasurableInv U] [InvolutiveInv H] [MeasurableInv H]
     {ν : Measure U} {μ : Measure H} [SFinite ν] [SFinite μ] [ν.IsInvInvariant] [μ.IsInvInvariant]
@@ -236,6 +242,12 @@ on `H` are s-finite, `ν` is invariant under inversion and under every `φ h`, a
 under inversion, then `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, the inversion of the semidirect graph in the
 coordinates `(u, h) ↦ u * ι h`, preserves `ν.prod μ`. In the coordinates `(u, h) ↦ ι h * u`, use
 `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv` with `φ` directly. -/
+@[to_additive AddSubgroup.measurePreserving_semidirectGraphAction_neg_neg_prod
+/-- **Negation in a semidirect graph preserves product measures.** Let `φ` be the action of `H` on
+`U` by conjugation through `ι`, measurable as a function of both arguments. If `ν` on `U` and `μ`
+on `H` are s-finite, `ν` is invariant under negation and under every `φ h`, and `μ` is invariant
+under negation, then `(u, h) ↦ (φ (-h) (-u), -h)`, the negation of the semidirect graph in the
+coordinates `(u, h) ↦ u + ι h`, preserves `ν.prod μ`. -/]
 theorem measurePreserving_semidirectGraphAction_inv_inv_prod
     (hmeas : Measurable fun p : H × U ↦ U.semidirectGraphAction ι hU p.1 p.2)
     (hν : ∀ h, MeasurePreserving (U.semidirectGraphAction ι hU h) ν ν) :
