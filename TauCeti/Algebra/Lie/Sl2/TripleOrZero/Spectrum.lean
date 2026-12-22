@@ -55,8 +55,9 @@ namespace IsSl2TripleOrZero
 
 section LocalNilpotence
 
-variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
-  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+variable {K L M : Type*} [CommRing K] [IsDomain K] [CharZero K]
+  [LieRing L] [LieAlgebra K L] [AddCommGroup M] [Module K M]
+  [LieRingModule L M] [LieModule K L M] [IsTorsionFree K M]
   {h e f : L} {a : K} {v : M}
 
 /-- A nonzero eigenvector of the neutral element has an integer eigenvalue if a power of the
@@ -71,11 +72,8 @@ theorem exists_int_of_lie_h_eq_smul (t : IsSl2TripleOrZero h e f)
     simpa only [Int.cast_zero] using
       (smul_eq_zero.mp (by simpa [hh] using hv.symm)).resolve_right hv0
   · have ht := t.isSl2Triple hh
-    obtain ⟨k, hk, hk'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
-      (by simpa using hv0) he
-    have P : ht.HasPrimitiveVectorWith ((toEnd K L M e ^ k) v) (a + 2 * k) :=
-      ⟨hk, ht.lie_h_pow_toEnd_e hv k,
-        by simpa [pow_succ', mul_apply_eq_comp] using hk'⟩
+    obtain ⟨k, P⟩ :=
+      ht.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_eq_zero hv hv0 he
     obtain ⟨n, hn⟩ := hf ((toEnd K L M e ^ k) v)
     obtain ⟨N, hN⟩ := P.exists_nat_of_pow_toEnd_f_eq_zero hn
     refine ⟨(N : ℤ) - 2 * k, ?_⟩

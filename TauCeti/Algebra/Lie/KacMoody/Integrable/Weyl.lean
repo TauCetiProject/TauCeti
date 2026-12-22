@@ -62,23 +62,15 @@ section SimpleReflection
 
 variable {i : I}
 
-/-- If `eᵢ` and `fᵢ` act locally nilpotently, the eigenvalue of any nonzero `hᵢ`-eigenvector
-is an integer (compare Kac, §3.6). -/
-theorem exists_eq_intCast_of_lie_cartanElement_coroot_eq_smul (hdiag : A i i = 2)
-    (he : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) m = 0)
-    (hf : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
-    {a : K} {v : M} (hv : ⁅cartanElement R (R.coroot i), v⁆ = a • v) (hv0 : v ≠ 0) :
-    ∃ z : ℤ, a = z :=
-  (isSl2TripleOrZero_generators (R := R) hdiag).exists_int_of_lie_h_eq_smul (he v) hf hv hv0
-
-/-- **Integrality of weights.** If `eᵢ` and `fᵢ` act locally nilpotently, every weight `μ` of `M`
-takes an integral value on the simple coroot `hᵢ` (compare Kac, §3.6). -/
+/-- **Integrality of weights.** If a power of `eᵢ` kills a nonzero weight vector and `fᵢ` acts
+locally nilpotently, its weight is integral on the simple coroot `hᵢ` (compare Kac, §3.6). -/
 theorem exists_apply_coroot_eq_intCast_of_mem_weightSpace (hdiag : A i i = 2)
-    (he : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) m = 0)
+    {μ : Dual K H} {v : M}
+    (he : ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) v = 0)
     (hf : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
-    {μ : Dual K H} {v : M} (hv : v ∈ weightSpace R M μ) (hv0 : v ≠ 0) :
+    (hv : v ∈ weightSpace R M μ) (hv0 : v ≠ 0) :
     ∃ z : ℤ, μ (R.coroot i) = z :=
-  exists_eq_intCast_of_lie_cartanElement_coroot_eq_smul hdiag he hf
+  (isSl2TripleOrZero_generators (R := R) hdiag).exists_int_of_lie_h_eq_smul he hf
     (mem_weightSpace_iff.mp hv _) hv0
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
@@ -149,7 +141,7 @@ theorem rank_weightSpace_simpleReflection
   · -- A non-integral value on `hᵢ` forces both weight spaces to vanish.
     have hbot : ∀ ν : Dual K H, (¬∃ z : ℤ, ν (R.coroot i) = z) → weightSpace R M ν = ⊥ :=
       fun ν hν ↦ (Submodule.eq_bot_iff _).mpr fun v hv ↦ by_contra fun hv0 ↦
-        hν (exists_apply_coroot_eq_intCast_of_mem_weightSpace (hdiag i) he hf hv hv0)
+        hν (exists_apply_coroot_eq_intCast_of_mem_weightSpace (hdiag i) (he v) hf hv hv0)
     have hint' : ¬∃ z : ℤ, R.simpleReflection hA i μ (R.coroot i) = z := by
       rintro ⟨z, hz⟩
       refine hint ⟨-z, ?_⟩
