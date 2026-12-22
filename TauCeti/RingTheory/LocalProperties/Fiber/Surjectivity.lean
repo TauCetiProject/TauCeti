@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 public import TauCeti.LinearAlgebra.TensorProduct.TensorKer
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Free
 import TauCeti.Algebra.Module.FinitePresentation
@@ -20,7 +21,8 @@ import TauCeti.RingTheory.Flat.Extensions
 The residue-field base change map for the homology of a complex is surjective precisely on
 the free locus of the cokernel of the outgoing differential. When the relevant terms are
 finite projective, this gives a principal neighbourhood on which homology commutes with
-arbitrary extension of scalars.
+arbitrary extension of scalars. At such a prime, homology is free exactly when the cokernel of
+the incoming differential is, which is the surjectivity condition one degree lower.
 
 ## References
 
@@ -73,6 +75,58 @@ theorem homologyBaseChange_surjective_residueField_iff_mem_freeLocus [Module.Fla
   exact (homologyBaseChange_surjective_iff _ hfg).trans <|
     (surjective_tensorKer_iff _ _ g).symm.trans
       (surjective_tensorKer_residueField_iff_mem_freeLocus g p)
+
+/-- Surjectivity of the homology comparison over a nonzero algebra `K` over the residue field of a
+prime does not depend on `K`: it is equivalent to freeness, at that prime, of the cokernel of the
+outgoing differential. -/
+theorem homologyBaseChange_surjective_iff_mem_freeLocus [Module.Flat R P]
+    (p : PrimeSpectrum R) (K : Type*) [CommRing K] [Nontrivial K] [Algebra R K]
+    [Algebra p.asIdeal.ResidueField K] [IsScalarTower R p.asIdeal.ResidueField K] :
+    Function.Surjective (homologyBaseChange K f g) ↔ p ∈ Module.freeLocus R (P ⧸ range g) := by
+  let k := p.asIdeal.ResidueField
+  rw [← homologyBaseChange_surjective_residueField_iff_mem_freeLocus hfg p,
+    homologyBaseChange_surjective_iff K hfg, homologyBaseChange_surjective_iff k hfg,
+    ← injective_lTensor_baseChange_iff _ k K]
+  exact Module.FaithfullyFlat.lTensor_injective_iff_injective k K _
+
+omit [Module.Finite R P] in
+/-- At a prime where the cokernel of the outgoing differential is free, the homology of a complex
+is free exactly when the cokernel of the incoming differential is. -/
+theorem mem_freeLocus_homology_iff [Module.Flat R P] {p : PrimeSpectrum R}
+    (hp : p ∈ Module.freeLocus R (P ⧸ range g)) :
+    p ∈ Module.freeLocus R ((ker g).map (range f).mkQ) ↔
+      p ∈ Module.freeLocus R (N ⧸ range f) := by
+  let A := Localization.AtPrime p.asIdeal
+  rw [Module.mem_freeLocus_iff_tensor p A] at hp ⊢
+  rw [Module.mem_freeLocus_iff_tensor p A]
+  -- The image of `g` is a free direct summand of the last term, locally at `p`.
+  have hi : Function.Injective ((range g).subtype.baseChange A) :=
+    Module.Flat.lTensor_preserves_injective_linearMap _ (range g).injective_subtype
+  have hq : Function.Surjective ((range g).mkQ.baseChange A) :=
+    lTensor_surjective A (range g).mkQ_surjective
+  have hiq : Function.Exact ((range g).subtype.baseChange A) ((range g).mkQ.baseChange A) :=
+    lTensor_exact A (exact_subtype_mkQ (range g)) (range g).mkQ_surjective
+  have : Module.Flat A (A ⊗[R] range g) := hiq.flat_left_of_injective_of_surjective hi hq
+  have : Module.Free A (A ⊗[R] range g) := Module.free_of_flat_of_isLocalRing
+  -- Hence homology is a direct summand, with free complement, of the cokernel of `f`.
+  let j := ((ker g).map (range f).mkQ).subtype.baseChange A
+  let π := (quotientRangeToRange hfg).baseChange A
+  have hj : Function.Injective j :=
+    Module.Flat.lTensor_preserves_injective_linearMap _ (Submodule.injective_subtype _)
+  have hπ : Function.Surjective π := lTensor_surjective A (quotientRangeToRange_surjective hfg)
+  have hex : Function.Exact j π :=
+    lTensor_exact A (exact_subtype_quotientRangeToRange hfg) (quotientRangeToRange_surjective hfg)
+  constructor <;> intro h
+  · have := hex.flat_of_injective_of_surjective hj hπ
+    exact Module.free_of_flat_of_isLocalRing
+  · have := hex.flat_left_of_injective_of_surjective hj hπ
+    have := Module.finitePresentation_of_projective A (A ⊗[R] range g)
+    have : Module.Finite A (A ⊗[R] (ker g).map (range f).mkQ) := by
+      have hfg' := Module.FinitePresentation.fg_ker π hπ
+      rw [hex.linearMap_ker_eq] at hfg'
+      have := Module.Finite.iff_fg.2 hfg'
+      exact Module.Finite.equiv (LinearEquiv.ofInjective j hj).symm
+    exact Module.free_of_flat_of_isLocalRing
 
 variable [Module.Projective R P]
 

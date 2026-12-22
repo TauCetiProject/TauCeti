@@ -90,12 +90,8 @@ theorem
     isIso_higherDirectImageBaseChange_zero_app_of_subsingletonCohomologyAtChartClosedPoints
     {S' X' : Scheme.{u}} {g : S' ⟶ S} {f' : X' ⟶ S'} {g' : X' ⟶ X}
     (H : IsPullback g' f' f g) : IsIso ((higherDirectImageBaseChange H.w 0).app M) := by
-  let J := {p : S'.Opens × ι // IsAffineOpen p.1 ∧ p.1 ≤ g ⁻¹ᵁ U p.2}
-  refine H.isIso_higherDirectImageBaseChange_app_of_baseAffineCover 0 M (J := J) U hU
-    (fun j ↦ j.val.1) (fun j ↦ j.property.1)
-    (S'.isBasis_affineOpens.isOpenCover_mem_and_le (g.iSup_preimage_eq_top hcov))
-    (fun j ↦ j.val.2) (fun j ↦ j.property.2) ?_
-  rintro ⟨⟨V, i⟩, hV, hVU⟩
+  refine H.isIso_higherDirectImageBaseChange_app_of_forall_affineOpens 0 M U hU
+    (g.iSup_preimage_eq_top hcov) fun i V hV hVU ↦ ?_
   let U₀ := U i
   let hU₀ := hU i
   let := (g.appLE U₀ V hVU).hom.toAlgebra
