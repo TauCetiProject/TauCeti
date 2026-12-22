@@ -12,7 +12,7 @@ public import
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion.ExternalTensor
 import TauCeti.MeasureTheory.Function.LpSection.ExternalTensor.ContMDiff
-import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+import TauCeti.Analysis.Normed.Operator.LinearPMap.Graph.Core
 
 /-!
 # The domain of the even-to-odd block of `D_P ⊗ 1 + Γ ⊗ D_Q` is `H¹(M × N)`
@@ -44,7 +44,7 @@ the bound holds on all of `H¹(M × N)`, and the pairs `(([x], [y]), T (x, y))` 
 subspace of the graph of `K`. This subspace contains the graph of `K` over its core of pairs of
 pointwise external products of smooth sections
 (`TauCeti.IsSectionClassicalElliptic.hasCore_lpSectionExternalProductBlock`), so it is the whole
-graph (`LinearPMap.HasCore.graph_eq_of_isClosed`).
+graph (`LinearPMap.HasCore.mem_graph_iff_of_norm_sq_le`).
 
 ## References
 
@@ -148,73 +148,14 @@ attribute [local instance] prodEuclideanChartedSpace
 variable [∀ x, FiniteDimensional ℂ (E x)] [∀ x, FiniteDimensional ℂ (F x)]
   [∀ y, FiniteDimensional ℂ (E₂ y)] [∀ y, FiniteDimensional ℂ (F₂ y)]
 
-/-- Let `A` be a partial map out of `H₀ × H₁` with `L²` norm, with a core spanned by `s`, and let
-`T` be a bounded map out of `X × Y` with `(([ι₀ x], [ι₁ y]), T (x, y))` in the graph of `A`. If
-`ι₀` and `ι₁` reach every vector of `s`, and the norms of `X` and `Y` are bounded by the graph norm
-of `T` on dense subsets, then the graph of `A` is exactly the set of these pairs. -/
-private theorem mem_graph_iff_of_hasCore_span {X Y H₀ H₁ Z : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
-    [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
-    [NormedAddCommGroup H₀] [NormedSpace ℂ H₀] [NormedAddCommGroup H₁] [NormedSpace ℂ H₁]
-    [NormedAddCommGroup Z] [NormedSpace ℂ Z]
-    {A : WithLp 2 (H₀ × H₁) →ₗ.[ℂ] Z} {s : Set (WithLp 2 (H₀ × H₁))}
-    (hs : A.HasCore (Submodule.span ℂ s)) {ι₀ : X →L[ℂ] H₀} {ι₁ : Y →L[ℂ] H₁}
-    {T : X × Y →L[ℂ] Z} (hT : ∀ x y, (WithLp.toLp 2 (ι₀ x, ι₁ y), T (x, y)) ∈ A.graph)
-    (hsι : ∀ z ∈ s, ∃ x y, WithLp.toLp 2 (ι₀ x, ι₁ y) = z) {s₀ : Submodule ℂ X}
-    {s₁ : Submodule ℂ Y} {C : ℝ}
-    (h : ∀ x ∈ s₀, ∀ y ∈ s₁, ‖x‖ ^ 2 + ‖y‖ ^ 2 ≤ C * (‖ι₀ x‖ ^ 2 + ‖ι₁ y‖ ^ 2 + ‖T (x, y)‖ ^ 2))
-    (hd : Dense (s₀ : Set X) ∧ Dense (s₁ : Set Y))
-    (z : WithLp 2 (H₀ × H₁)) (w : Z) :
-    (z, w) ∈ A.graph ↔ ∃ x y, WithLp.toLp 2 (ι₀ x, ι₁ y) = z ∧ T (x, y) = w := by
-  -- Both sides of the bound are continuous, so it extends from `s₀ × s₁` to `X × Y`.
-  replace h (x : X) (y : Y) :
-      ‖x‖ ^ 2 + ‖y‖ ^ 2 ≤ C * (‖ι₀ x‖ ^ 2 + ‖ι₁ y‖ ^ 2 + ‖T (x, y)‖ ^ 2) :=
-    (hd.1.prod hd.2).induction (P := fun p ↦ ‖p.1‖ ^ 2 + ‖p.2‖ ^ 2 ≤
-        C * (‖ι₀ p.1‖ ^ 2 + ‖ι₁ p.2‖ ^ 2 + ‖T (p.1, p.2)‖ ^ 2))
-      (fun p hp ↦ h p.1 hp.1 p.2 hp.2) (isClosed_le (by fun_prop) (by fun_prop)) (x, y)
-  -- The pairs `([x], [y]) ↦ (([x], [y]), T (x, y))` form the range of a bounded map `L`, which is
-  -- closed since the bound `h` makes `L` antilipschitz.
-  let L : X × Y →L[ℂ] WithLp 2 (H₀ × H₁) × Z :=
-    ((WithLp.prodContinuousLinearEquiv 2 ℂ H₀ H₁).symm.toContinuousLinearMap ∘L
-      ι₀.prodMap ι₁).prod T
-  have hb : ∀ p, ‖p‖ ≤ (2 * max C 0 + 1).toNNReal * ‖L p‖ := fun ⟨x, y⟩ ↦ by
-    have h₁ : ‖WithLp.toLp 2 (ι₀ x, ι₁ y)‖ ≤ ‖L (x, y)‖ := norm_fst_le (L (x, y))
-    have h₂ : ‖T (x, y)‖ ≤ ‖L (x, y)‖ := norm_snd_le (L (x, y))
-    have h₁' := pow_le_pow_left₀ (norm_nonneg _) h₁ 2
-    have h₂' := pow_le_pow_left₀ (norm_nonneg _) h₂ 2
-    rw [WithLp.prod_norm_sq_eq_of_L2, WithLp.toLp_fst, WithLp.toLp_snd] at h₁'
-    have h₃ : ‖x‖ ^ 2 + ‖y‖ ^ 2 ≤ max C 0 * (2 * ‖L (x, y)‖ ^ 2) :=
-      (h x y).trans (by gcongr; exacts [le_max_left _ _, by linarith])
-    rw [Real.coe_toNNReal _ (by positivity), Prod.norm_mk, max_le_iff]
-    constructor <;>
-    · refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
-      nlinarith [norm_nonneg (L (x, y)), le_max_right C 0, sq_nonneg ‖x‖, sq_nonneg ‖y‖]
-  have hcl : IsClosed (LinearMap.range L.toLinearMap : Set (WithLp 2 (H₀ × H₁) × Z)) := by
-    rw [LinearMap.coe_range]
-    exact (L.antilipschitz_of_bound hb).isClosed_range L.uniformContinuous
-  -- By the core property, this closed subspace of the graph of `A` is the whole graph.
-  have hG := hs.graph_eq_of_isClosed hcl (by rintro _ ⟨p, rfl⟩; exact hT p.1 p.2)
-    (Submodule.span_le.2 fun z hz ↦ ?_)
-  · rw [hG, LinearMap.mem_range]
-    exact ⟨fun ⟨p, hp⟩ ↦ ⟨p.1, p.2, congrArg Prod.fst hp, congrArg Prod.snd hp⟩,
-      fun ⟨x, y, hx, hy⟩ ↦ ⟨(x, y), Prod.ext hx hy⟩⟩
-  · obtain ⟨x, y, rfl⟩ := hsι z hz
-    exact ⟨L (x, y), ⟨(x, y), rfl⟩, rfl⟩
-
 omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E] [T2Space N]
-  [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N] [SecondCountableTopology N]
-  [MeasurableSpace N] [BorelSpace N] [VectorBundle ℝ V₂ E₂]
-  [ContMDiffVectorBundle ∞ V₂ E₂ 𝓘(ℝ, CoordinateSpace n₂)] [ContinuousFiberNorm V₂ E₂]
+  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
+  [T2Space N] [IsManifold 𝓘(ℝ, CoordinateSpace n₂) ∞ N] [CompactSpace N]
+  [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N] [ContinuousFiberNorm V₂ E₂]
   [∀ x, FiniteDimensional ℂ (E x)] [∀ y, FiniteDimensional ℂ (E₂ y)] in
 /-- An element of the span of the smooth sections with pure tensor values in a Sobolev space of
 `M × N` is the class of a finite sum of external tensor products of smooth sections. -/
 private theorem exists_eq_toSectionChartSobolevSpace_sum
-    [∀ p, Module ℝ (ExternalTensor ℂ E E₂ p)]
-    [VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)]
-    [ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
-      𝓘(ℝ, CoordinateSpace (n + n₂))]
     {ι₀ κ₀ : Type*} [Fintype ι₀] [Fintype κ₀]
     {c₀ : ι₀ → OpenPartialHomeomorph (M × N) (CoordinateSpace (n + n₂))}
     {hc₀ : ∀ k, c₀ k ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace (n + n₂)) ∞ (M × N)}
@@ -223,27 +164,37 @@ private theorem exists_eq_toSectionChartSobolevSpace_sum
     [∀ k, MemTrivializationAtlas (T₀ k)]
     {ρ₀ : ι₀ → C^∞⟮𝓘(ℝ, CoordinateSpace (n + n₂)), M × N; ℝ⟯}
     {hρ₀ : ∀ k, tsupport (ρ₀ k) ⊆ (T₀ k).baseSet}
-    {b₀ : Module.Basis κ₀ ℂ (ProjectiveTensor ℂ V V₂)} {s : ℝ}
-    {x : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ s}
-    (hx : x ∈ Submodule.span ℂ (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ s ''
-      {σ | ∃ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-          (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
-        ∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ E E₂ p)})) :
+    {b₀ : Module.Basis κ₀ ℂ (ProjectiveTensor ℂ V V₂)} {s : ℝ} :
+    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ Module.complexToReal _
+    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+      VectorBundle.restrictScalars ℝ ℂ _ _
+    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+    ∀ {x : sectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ s},
+      x ∈ Submodule.span ℂ (toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ s ''
+        {σ | ∃ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
+            (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
+          ∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ E E₂ p)}) →
     ∃ (k : ℕ) (f : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
       (g : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
       x = toSectionChartSobolevSpace hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ s
         (∑ a, ((f a).externalTensorComplex (g a)).prodEuclideanChartedSpace) := by
-  -- An element of the span is `∑ₗ cₗ σₗ`, and each `cₗ σₗ = (cₗ uₗ) ⊠ u'ₗ` is again a pure tensor.
-  obtain ⟨k, c, g, rfl⟩ := Submodule.mem_span_set'.1 hx
-  choose σ hσ hσx using fun l ↦ (g l).property
-  choose u u' huu' using hσ
-  refine ⟨k, fun l ↦ c l • u l, u', ?_⟩
-  simp only [map_sum, ← hσx, ← map_smul]
+  let : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ Module.complexToReal _
+  have : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
+    VectorBundle.restrictScalars ℝ ℂ _ _
+  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
+      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
+    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
+  intro x hx
+  obtain ⟨k, σ, u, u', huu', rfl⟩ :=
+    exists_eq_sum_toSectionChartSobolevSpace_of_mem_span hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hx
+  refine ⟨k, u, u', ?_⟩
+  rw [map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ congrArg _ ?_
   ext p
-  rw [ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, huu' l p,
-    ContMDiffSection.prodEuclideanChartedSpace_apply, ContMDiffSection.externalTensorComplex_apply,
-    ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, ExternalTensor.smul_tmul']
+  rw [huu' l p, ContMDiffSection.prodEuclideanChartedSpace_apply,
+    ContMDiffSection.externalTensorComplex_apply]
 
 /-- The class in `L²(M × N)` of a finite sum of external tensor products of smooth sections, read
 in a Sobolev space of nonnegative order, is the sum of the pointwise tensors of their classes. -/
@@ -571,98 +522,6 @@ private theorem exists_pos_forall_mem_span_norm_sq_add_norm_sq_le
     LinearMap.norm_toRangeClosure, LinearMap.norm_toRangeClosure]
   exact h (α := Fin k) (β := Fin k') Finset.univ Finset.univ f₀ g₀ f₁ g₁
 
-omit [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [ContinuousFiberNorm V E]
-  [ContinuousFiberNorm W F] [SecondCountableTopology N] [MeasurableSpace N] [BorelSpace N]
-  [ContinuousFiberNorm V₂ E₂] [ContinuousFiberNorm W₂ F₂] [∀ x, FiniteDimensional ℂ (E x)]
-  [∀ x, FiniteDimensional ℂ (F x)] [∀ y, FiniteDimensional ℂ (E₂ y)]
-  [∀ y, FiniteDimensional ℂ (F₂ y)] in
-/-- The sections with pure tensor values span dense subspaces of `H¹(M × N; E ⊠ E₂)` and of
-`H¹(M × N; F ⊠ F₂)`, read in the product charts
-(`TauCeti.dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul`). -/
-private theorem dense_span_toSectionChartSobolevSpace_externalTensor :
-    letI : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ Module.complexToReal _
-    letI : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ Module.complexToReal _
-    haveI : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
-      VectorBundle.restrictScalars ℝ ℂ _ _
-    haveI : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
-      VectorBundle.restrictScalars ℝ ℂ _ _
-    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
-        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-    haveI : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
-        𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-      ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-    haveI : IsManifold 𝓘(ℝ, CoordinateSpace (n + n₂)) ∞ (M × N) :=
-      isManifold_prodEuclideanChartedSpace ∞
-    Dense (Submodule.span ℂ (toSectionChartSobolevSpace (fun ij : ι × ι₂ ↦
-          prodEuclidean_mem_maximalAtlas (he ij.1) (he₂ ij.2))
-        (fun ij ↦ (e ij.1).prodEuclideanCutoff (e₂ ij.2) (ψ ij.1) (ψ₂ ij.2))
-        (fun ij ↦ (t ij.1).externalTensor ℂ (t₂ ij.2))
-        (fun ij ↦ (ρ ij.1).prodEuclideanMul (ρ₂ ij.2))
-        (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-          (hρ ij.1) (hρ₂ ij.2))
-        (ProjectiveTensor.basis b b₂) 1 ''
-          {σ | ∃ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
-              (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); V₂, E₂⟯),
-            ∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ E E₂ p)}) :
-        Set (sectionChartSobolevSpace (fun ij : ι × ι₂ ↦
-            prodEuclidean_mem_maximalAtlas (he ij.1) (he₂ ij.2))
-          (fun ij ↦ (e ij.1).prodEuclideanCutoff (e₂ ij.2) (ψ ij.1) (ψ₂ ij.2))
-          (fun ij ↦ (t ij.1).externalTensor ℂ (t₂ ij.2))
-          (fun ij ↦ (ρ ij.1).prodEuclideanMul (ρ₂ ij.2))
-          (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-            (hρ ij.1) (hρ₂ ij.2))
-          (ProjectiveTensor.basis b b₂) 1)) ∧
-      Dense (Submodule.span ℂ (toSectionChartSobolevSpace (fun ij : ι' × ι₂' ↦
-          prodEuclidean_mem_maximalAtlas (he' ij.1) (he₂' ij.2))
-        (fun ij ↦ (e' ij.1).prodEuclideanCutoff (e₂' ij.2) (φ ij.1) (φ₂ ij.2))
-        (fun ij ↦ (t' ij.1).externalTensor ℂ (t₂' ij.2))
-        (fun ij ↦ (χ ij.1).prodEuclideanMul (χ₂ ij.2))
-        (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-          (hχ ij.1) (hχ₂ ij.2))
-        (ProjectiveTensor.basis b' b₂') 1 ''
-          {σ | ∃ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-              (u' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n₂); W₂, F₂⟯),
-            ∀ p, σ p = (u p.1 ⊗ₜ[ℂ] u' p.2 : ExternalTensor ℂ F F₂ p)}) :
-        Set (sectionChartSobolevSpace (fun ij : ι' × ι₂' ↦
-            prodEuclidean_mem_maximalAtlas (he' ij.1) (he₂' ij.2))
-          (fun ij ↦ (e' ij.1).prodEuclideanCutoff (e₂' ij.2) (φ ij.1) (φ₂ ij.2))
-          (fun ij ↦ (t' ij.1).externalTensor ℂ (t₂' ij.2))
-          (fun ij ↦ (χ ij.1).prodEuclideanMul (χ₂ ij.2))
-          (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-            (hχ ij.1) (hχ₂ ij.2))
-          (ProjectiveTensor.basis b' b₂') 1)) := by
-  let : ∀ p, Module ℝ (ExternalTensor ℂ E E₂ p) := fun _ ↦ Module.complexToReal _
-  let : ∀ p, Module ℝ (ExternalTensor ℂ F F₂ p) := fun _ ↦ Module.complexToReal _
-  have : VectorBundle ℝ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : VectorBundle ℝ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ V V₂) (ExternalTensor ℂ E E₂)
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have : ContMDiffVectorBundle ∞ (ProjectiveTensor ℂ W W₂) (ExternalTensor ℂ F F₂)
-      𝓘(ℝ, CoordinateSpace (n + n₂)) :=
-    ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
-  have : IsManifold 𝓘(ℝ, CoordinateSpace (n + n₂)) ∞ (M × N) :=
-    isManifold_prodEuclideanChartedSpace ∞
-  exact ⟨dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul (fun ij : ι × ι₂ ↦
-        prodEuclidean_mem_maximalAtlas (he ij.1) (he₂ ij.2))
-      (fun ij ↦ (e ij.1).prodEuclideanCutoff (e₂ ij.2) (ψ ij.1) (ψ₂ ij.2))
-      (fun ij ↦ (t ij.1).externalTensor ℂ (t₂ ij.2))
-      (fun ij ↦ (ρ ij.1).prodEuclideanMul (ρ₂ ij.2))
-      (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρ ij.1) (hρ₂ ij.2))
-      (ProjectiveTensor.basis b b₂) 1,
-    dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul (fun ij : ι' × ι₂' ↦
-        prodEuclidean_mem_maximalAtlas (he' ij.1) (he₂' ij.2))
-      (fun ij ↦ (e' ij.1).prodEuclideanCutoff (e₂' ij.2) (φ ij.1) (φ₂ ij.2))
-      (fun ij ↦ (t' ij.1).externalTensor ℂ (t₂' ij.2))
-      (fun ij ↦ (χ ij.1).prodEuclideanMul (χ₂ ij.2))
-      (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hχ ij.1) (hχ₂ ij.2))
-      (ProjectiveTensor.basis b' b₂') 1⟩
-
 /-- The pairs of pointwise external products of smooth sections spanning the core of the external
 product block lie in the image of `H¹(M × N; E ⊠ E₂) × H¹(M × N; F ⊠ F₂)`. -/
 private theorem exists_toLp_eq_toLp_prodTmul :
@@ -867,12 +726,12 @@ theorem IsSectionClassicalElliptic.mem_graph_lpSectionExternalProductBlock_iff
     hPP' hE₂ hQ hQe hQ' hQ'e hQQ'
   -- The core of `K` lies in the image of `H¹`, and the classes of the sections with pure tensor
   -- values span dense subspaces of the two Sobolev spaces.
-  exact fun T hT ↦ mem_graph_iff_of_hasCore_span
+  exact fun T hT z w' ↦ LinearPMap.HasCore.mem_graph_iff_of_norm_sq_le
     (hPe.hasCore_lpSectionExternalProductBlock hv hw hE hP hP' hP'e hPP' hE₂ hQ hQe hQ' hQ'e hQQ')
     hT (exists_toLp_eq_toLp_prodTmul (hμ := hμ) (he := he) (hρ := hρ) (hψ := hψ) (hρψ := hρψ)
       (he' := he') (hχ := hχ) (hφ := hφ) (hχφ := hχφ) (hν := hν) (he₂ := he₂) (hρ₂ := hρ₂)
-      (hψ₂ := hψ₂) (hρψ₂ := hρψ₂) (he₂' := he₂') (hχ₂ := hχ₂) (hφ₂ := hφ₂) (hχφ₂ := hχφ₂)) (h T hT)
-    (dense_span_toSectionChartSobolevSpace_externalTensor (he := he) (hρ := hρ) (he' := he')
-      (hχ := hχ) (he₂ := he₂) (hρ₂ := hρ₂) (he₂' := he₂') (hχ₂ := hχ₂))
+      (hψ₂ := hψ₂) (hρψ₂ := hρψ₂) (he₂' := he₂') (hχ₂ := hχ₂) (hφ₂ := hφ₂) (hχφ₂ := hχφ₂))
+    (dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul _ _ _ _ _ _ 1)
+    (dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul _ _ _ _ _ _ 1) (h T hT)
 
 end TauCeti
