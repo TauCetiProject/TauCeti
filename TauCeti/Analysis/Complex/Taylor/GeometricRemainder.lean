@@ -50,7 +50,7 @@ which converges to `deriv f z` on the open disc (`Complex.hasSum_deriv_taylorSer
 whose terms are bounded by `(M / ρ) n t ^ (n - 1)`. Summing that majorant bounds the remainder
 after differentiating the first `N` terms by
 `(M / ρ) (N t ^ (N - 1) / (1 - t) + t ^ N / (1 - t) ^ 2)`
-(`DiffContOnCl.norm_deriv_sub_taylorSeries_partialSum_le`).
+(`DiffContOnCl.norm_deriv_sub_deriv_taylorSeries_partialSum_le`).
 
 Consequently, for `f` merely holomorphic on the open disc `ball c ρ`, the Taylor partial sums
 converge uniformly on every closed disc `closedBall c r` with `r < ρ`
@@ -65,8 +65,8 @@ of suprema over `K` of the norms of their terms are summable
 * `DiffContOnCl.norm_taylorSeries_term_le`, `DiffContOnCl.norm_deriv_taylorSeries_term_le`: the
   geometric majorants of the Taylor terms and of their derivatives.
 * `DiffContOnCl.norm_sub_taylorSeries_partialSum_le`: the uniform geometric remainder.
-* `DiffContOnCl.norm_deriv_sub_taylorSeries_partialSum_le`: the remainder of the differentiated
-  series.
+* `DiffContOnCl.norm_deriv_sub_deriv_taylorSeries_partialSum_le`: the remainder of the
+  differentiated series.
 * `DifferentiableOn.tendstoUniformlyOn_taylorSeries_partialSum`,
   `DifferentiableOn.summable_iSup_norm_taylorSeries_term`,
   `DifferentiableOn.summable_iSup_norm_deriv_taylorSeries_term`: uniform and normal convergence.
@@ -150,7 +150,7 @@ terms the remainder of the derivative satisfies, for `‖z - c‖ ≤ r` and `t 
 (M / ρ) (N t ^ (N - 1) / (1 - t) + t ^ N / (1 - t) ^ 2)`.
 For `N = 0` the truncated subtraction `N - 1 = 0` makes the first summand vanish, leaving the
 bound `(M / ρ) / (1 - t) ^ 2` on `‖f' z‖`. -/
-theorem norm_deriv_sub_taylorSeries_partialSum_le (hf : DiffContOnCl ℂ f (ball c ρ))
+theorem norm_deriv_sub_deriv_taylorSeries_partialSum_le (hf : DiffContOnCl ℂ f (ball c ρ))
     (hM : ∀ w ∈ sphere c ρ, ‖f w‖ ≤ M) (hrρ : r < ρ) (N : ℕ) (hz : ‖z - c‖ ≤ r) :
     ‖deriv f z -
         ∑ n ∈ range N, (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c‖ ≤
