@@ -110,7 +110,7 @@ private theorem cohomology_of_highDegree_closedFibers
       ∀ (A : Type u) [CommRing A] [Algebra R A] (Y : Scheme.{u}) [Y.Over (Spec (.of A))]
         {j : Y ⟶ X}
         (hY : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)),
-        Function.Bijective (cohomologyBaseChange hY L.obj 0) := by
+        Function.Bijective (cohomologyBaseChange hY.toCommSq L.obj 0) := by
   have : IsProper (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
   have : Flat (C ↘ Spec (.of k)) := inferInstance
   have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
@@ -154,7 +154,7 @@ theorem InvertibleSheaf.bijective_cohomologyBaseChange_zero_of_curve_baseChange
     (hL : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
       2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 <
         (L.residueFiber p).eulerDegree p.asIdeal.ResidueField) :
-    Function.Bijective (cohomologyBaseChange hY L.obj 0) :=
+    Function.Bijective (cohomologyBaseChange hY.toCommSq L.obj 0) :=
   (cohomology_of_highDegree_closedFibers hX L hL).2.2.2 A Y hY
 
 /-- If the chosen fibre has nonzero zeroth cohomology, a line bundle of degree greater than
@@ -179,7 +179,7 @@ theorem InvertibleSheaf.exists_section_fiberι_ne_zero (L : InvertibleSheaf X)
     exact IsPullback.of_hasPullback _ _
   have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι y)).obj L.obj) 0) :=
     Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def L.obj π 0 y) ▸ hp)
-  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero HF L.obj
+  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero HF.toCommSq L.obj
     (L.bijective_cohomologyBaseChange_zero_of_curve_baseChange hX HF hL).surjective
 
 /-- At a high-degree residue fibre the rank of zeroth cohomology is its degree plus one
