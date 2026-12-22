@@ -264,7 +264,16 @@ noncomputable instance exactPairing : ExactPairing M (dual M) :=
         obtain ⟨a, rfl⟩ := mem_span_singleton.mp hx
         rw [LinearMap.map_smul_of_tower, LinearMap.baseChange_tmul]
         exact smul_mem _ a (one_tmul_coevaluation_mem_lattice_tensorObj M)))
-    (by ext1; rfl) (by ext1; rfl)
+    -- The comparison maps of `forgetToFiniteIsocrystal` are identities, so both side conditions
+    -- reduce to the (co)evaluation of the underlying finite isocrystal.
+    (by
+      ext1
+      simp only [forgetToFiniteIsocrystal_δ, forgetToFiniteIsocrystal_ε]
+      exact FiniteIsocrystal.hom_exactPairing_evaluation _)
+    (by
+      ext1
+      simp only [forgetToFiniteIsocrystal_η, forgetToFiniteIsocrystal_μ]
+      exact FiniteIsocrystal.hom_exactPairing_coevaluation _)
 
 /-- The underlying linear map of the evaluation `ε_ M M^∨` is `ℓ ⊗ x ↦ ℓ x`. -/
 @[simp]
