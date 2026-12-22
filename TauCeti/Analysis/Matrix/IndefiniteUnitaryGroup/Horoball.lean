@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Complex.SiegelDomain
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
-import TauCeti.Analysis.InnerProductSpace.Reflection
+import TauCeti.Analysis.InnerProductSpace.UnitVector
 
 /-!
 # Horoballs of the unit ball
@@ -21,8 +21,9 @@ For a point `b` of the unit sphere of an inner product space over `ℝ` or `ℂ`
 and the **horoball** at `b` of level `c > 0` is the set of points of the open ball of height
 greater than `c`. In the Siegel model of the complex ball, whose Cayley transform sends the pole
 `b₀ = (0, 1)` to infinity, the height at `b₀` is the function `ρ(u, v) = Im v - ‖u‖²`, so the
-horoballs at `b₀` are the sets `{ρ > c}` (`TauCeti.siegelHeight_siegelCayley_eq`). The definition
-here makes no choice of an element sending `b` to `b₀`.
+horoballs at `b₀` are the sets `{ρ > c}`
+(`TauCeti.siegelHeight_siegelCayley_eq_horosphericalHeight`). The definition here makes no choice
+of an element sending `b` to `b₀`.
 
 An element `g` of `U(1, q)` multiplies heights by a constant: the height of `g · w` at `g · b` is
 `‖ballMapDenom g b‖²` times the height of `w` at `b`. So `g` maps the horoballs at `b` onto the
@@ -37,8 +38,8 @@ that element: the level changes by a positive factor.
 
 ## Main results
 
-* `TauCeti.siegelHeight_siegelCayley_eq`, `TauCeti.siegelCayley_image_horoball`: the comparison
-  with the Siegel model.
+* `TauCeti.siegelHeight_siegelCayley_eq_horosphericalHeight`,
+  `TauCeti.siegelCayley_image_horoball`: the comparison with the Siegel model.
 * `TauCeti.horoball_subset_horoball_iff`: horoballs at a point are strictly nested.
 * `TauCeti.iUnion_horoball` and `TauCeti.iInter_horoball`: they exhaust the ball as the level goes
   to `0`, and have empty intersection.
@@ -46,6 +47,8 @@ that element: the level changes by a positive factor.
   the height.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.image_ballMap_horoball`: `U(1, q)` maps horoballs to
   horoballs.
+* `TauCeti.Matrix.ProjectiveIndefiniteUnitaryGroup.exists_image_ballMap_horoball_eq`: the
+  stabilizer of a boundary point permutes the horoballs at that point.
 
 ## References
 
@@ -89,15 +92,6 @@ theorem mem_horoball {b w : V} {c : ℝ} :
   rfl
 
 theorem horoball_subset_ball (b : V) (c : ℝ) : horoball 𝕜 b c ⊆ ball 0 1 := fun _ hw ↦ hw.1
-
-variable (𝕜) in
-/-- `1 - ⟪b, w⟫` does not vanish for `‖b‖ ≤ 1` and `w` in the open ball. -/
-private theorem one_sub_inner_ne_zero {b w : V} (hb : ‖b‖ ≤ 1) (hw : ‖w‖ < 1) :
-    1 - ⟪b, w⟫_𝕜 ≠ 0 := by
-  intro h
-  have h1 : ‖⟪b, w⟫_𝕜‖ = 1 := by rw [← sub_eq_zero.1 h, norm_one]
-  have := norm_inner_le_norm (𝕜 := 𝕜) b w
-  nlinarith [norm_nonneg b, norm_nonneg w]
 
 /-- The height is positive on the open ball. -/
 theorem horosphericalHeight_pos {b w : V} (hb : ‖b‖ ≤ 1) (hw : ‖w‖ < 1) :
@@ -184,7 +178,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 /-- **The height at the pole is the height function of the Siegel domain**: for the pole
 `b₀ = (0, 1)`, which the Cayley transform sends to infinity,
 `ρ(C(w)) = (1 - ‖w‖²) / ‖1 - ⟪b₀, w⟫‖²`. -/
-theorem siegelHeight_siegelCayley_eq (w : WithLp 2 (E × ℂ)) :
+theorem siegelHeight_siegelCayley_eq_horosphericalHeight (w : WithLp 2 (E × ℂ)) :
     siegelHeight (siegelCayley w) = horosphericalHeight ℂ (WithLp.toLp 2 ((0 : E), (1 : ℂ))) w := by
   rw [siegelHeight_siegelCayley, horosphericalHeight_def]
   simp [WithLp.prod_inner_apply]
@@ -193,11 +187,11 @@ theorem siegelHeight_siegelCayley_eq (w : WithLp 2 (E × ℂ)) :
 theorem siegelCayley_image_horoball {c : ℝ} (hc : 0 ≤ c) :
     siegelCayley '' horoball ℂ (WithLp.toLp 2 ((0 : E), (1 : ℂ))) c = {p | c < siegelHeight p} := by
   refine subset_antisymm (image_subset_iff.2 fun w hw ↦ ?_) fun p hp ↦ ?_
-  · rw [mem_preimage, mem_ofPred_eq, siegelHeight_siegelCayley_eq]
+  · rw [mem_preimage, mem_ofPred_eq, siegelHeight_siegelCayley_eq_horosphericalHeight]
     exact hw.2
   · rw [mem_ofPred_eq] at hp
     obtain ⟨w, hw, rfl⟩ := siegelCayley_image_ball.ge (mem_siegelDomain.2 (hc.trans_lt hp))
-    exact ⟨w, ⟨hw, by rwa [← siegelHeight_siegelCayley_eq]⟩, rfl⟩
+    exact ⟨w, ⟨hw, by rwa [← siegelHeight_siegelCayley_eq_horosphericalHeight]⟩, rfl⟩
 
 end Siegel
 
@@ -248,15 +242,28 @@ theorem image_ballMap_horoball_of_ballMap_eq (hg : g ∈ indefiniteUnitaryGroup 
     ballMap g '' horoball 𝕜 b c = horoball 𝕜 b (‖ballMapDenom g b‖ ^ 2 * c) := by
   rw [image_ballMap_horoball hg hb, hgb]
 
-/-- **Any two boundary points are related by the stabilizer of the origin**: there is an element of
-`U(1, q)` fixing the origin and sending `b` to `b'`. -/
-theorem exists_ballMap_eq_of_norm_eq {b b' : EuclideanSpace 𝕜 q} (h : ‖b‖ = ‖b'‖) :
-    ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜,
-      ballMap (g : GL (Fin 1 ⊕ q) 𝕜) 0 = 0 ∧ ballMap (g : GL (Fin 1 ⊕ q) 𝕜) b = b' := by
-  obtain ⟨L, hL⟩ := exists_linearIsometryEquiv_apply_eq_of_norm_eq 𝕜 h
-  obtain ⟨g, hg⟩ := exists_ballMap_eq_linearIsometryEquiv L
-  exact ⟨g, by rw [hg, map_zero], by rw [hg, hL]⟩
-
 end Matrix.indefiniteUnitaryGroup
+
+namespace Matrix.ProjectiveIndefiniteUnitaryGroup
+
+open Matrix.GeneralLinearGroup Matrix.indefiniteUnitaryGroup
+
+variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] [DecidableEq q]
+
+/-- **The stabilizer of a boundary point permutes the horoballs at that point**: an element maps
+the horoball of level `c` onto the horoball of level `k * c`, for a factor `k > 0` independent
+of `c`. -/
+theorem exists_image_ballMap_horoball_eq {b : sphere (0 : EuclideanSpace 𝕜 q) 1}
+    {g : indefiniteUnitaryGroup (Fin 1) q 𝕜}
+    (hg : (g : ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) ∈
+      MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) b) :
+    ∃ k : ℝ, 0 < k ∧ ∀ c, ballMap (g : GL (Fin 1 ⊕ q) 𝕜) '' horoball 𝕜 (b : EuclideanSpace 𝕜 q) c =
+      horoball 𝕜 (b : EuclideanSpace 𝕜 q) (k * c) := by
+  have hb : ‖(b : EuclideanSpace 𝕜 q)‖ ≤ 1 := by simp
+  have := norm_pos_iff.2 (ballMapDenom_ne_zero g.property hb)
+  exact ⟨_, by positivity, image_ballMap_horoball_of_ballMap_eq g.property hb
+    (mk_mem_stabilizer_iff.1 hg)⟩
+
+end Matrix.ProjectiveIndefiniteUnitaryGroup
 
 end TauCeti

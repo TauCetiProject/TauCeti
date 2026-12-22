@@ -19,6 +19,17 @@ the Siegel domain is induced by an element of `U(1, q)`, unique up to a unit sca
 restriction of a homeomorphism of the ambient space, the two maps still correspond on the closed
 ball, where the pole goes to infinity; in particular the element of `U(1, q)` fixes the pole.
 
+A group acting on the Siegel domain by biholomorphisms therefore has a projective unitary
+representation, `TauCeti.Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction`, which is
+injective when the action is faithful.
+
+## Main definitions
+
+* `TauCeti.siegelPole`: the boundary point which the Cayley transform in the coordinates `e` sends
+  to infinity.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction`: the homomorphism to
+  `PU(1, q)` of a group acting on the Siegel domain by biholomorphisms.
+
 ## Main results
 
 * `TauCeti.Matrix.indefiniteUnitaryGroup.exists_siegelCayley_ballMap_eq`: existence.
@@ -26,6 +37,9 @@ ball, where the pole goes to infinity; in particular the element of `U(1, q)` fi
   `PU(1, q)`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.siegelCayleyOnePoint_ballMap_eq`: the extension to the
   closed ball.
+* `TauCeti.Matrix.indefiniteUnitaryGroup.mk_eq_projectiveOfSiegelAction_iff`: the representatives
+  of the image of an element, and
+  `TauCeti.Matrix.indefiniteUnitaryGroup.projectiveOfSiegelAction_injective`: faithfulness.
 -/
 
 public section
@@ -145,4 +159,84 @@ theorem siegelCayleyOnePoint_ballMap_eq {g : indefiniteUnitaryGroup (Fin 1) q �
     (mapsTo_ballMap_closedBall g.property)) (A.continuous.comp_continuousOn hC)
     ball_subset_closedBall (by rw [closure_ball _ one_ne_zero]) hw
 
+section Action
+
+variable {G : Type*} [Group G] [MulAction G (E × ℂ)]
+
+private theorem exists_lift (hd : ∀ g : G, DifferentiableOn ℂ (fun p ↦ g • p) (siegelDomain E))
+    (hm : ∀ g : G, MapsTo (fun p ↦ g • p) (siegelDomain E) (siegelDomain E)) (g : G) :
+    ∃ γ : indefiniteUnitaryGroup (Fin 1) q ℂ, ∀ w ∈ ball 0 1,
+      siegelCayley (e (ballMap (γ : GL (Fin 1 ⊕ q) ℂ) w)) = g • siegelCayley (e w) :=
+  exists_siegelCayley_ballMap_eq e (hd g) (hd g⁻¹) (hm g) (hm g⁻¹)
+    ⟨fun p _ ↦ inv_smul_smul g p, fun p _ ↦ smul_inv_smul g p⟩
+
+/-- **The projective unitary representation of a group of biholomorphisms of the Siegel domain.**
+If `G` acts on `E × ℂ` preserving the Siegel domain and each element acts holomorphically on it,
+each element corresponds under the Cayley transform in the coordinates `e` to an element of
+`U(1, q)` (`exists_siegelCayley_ballMap_eq`), whose class in `PU(1, q)` is unique
+(`mk_eq_projectiveOfSiegelAction_iff`). -/
+noncomputable def projectiveOfSiegelAction
+    (hd : ∀ g : G, DifferentiableOn ℂ (fun p ↦ g • p) (siegelDomain E))
+    (hm : ∀ g : G, MapsTo (fun p ↦ g • p) (siegelDomain E) (siegelDomain E)) :
+    G →* ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ :=
+  MonoidHom.mk' (fun g ↦ ↑(exists_lift e hd hm g).choose) fun g h ↦ by
+    rw [← QuotientGroup.mk_mul]
+    refine mk_eq_mk_of_siegelCayley_ballMap_eq e fun w hw ↦ ?_
+    have hh := (exists_lift e hd hm h).choose.property
+    rw [(exists_lift e hd hm (g * h)).choose_spec w hw, Subgroup.coe_mul,
+      ballMap_mul_of_mem hh (mem_ball_zero_iff.mp hw).le,
+      (exists_lift e hd hm g).choose_spec _ (mapsTo_ballMap_ball hh hw),
+      (exists_lift e hd hm h).choose_spec w hw, mul_smul]
+
+/-- An element of `U(1, q)` represents the image of `g` exactly when its fractional linear map
+corresponds to the action of `g` on the Siegel domain. -/
+theorem mk_eq_projectiveOfSiegelAction_iff
+    (hd : ∀ g : G, DifferentiableOn ℂ (fun p ↦ g • p) (siegelDomain E))
+    (hm : ∀ g : G, MapsTo (fun p ↦ g • p) (siegelDomain E) (siegelDomain E))
+    (γ : indefiniteUnitaryGroup (Fin 1) q ℂ) (g : G) :
+    (γ : ProjectiveIndefiniteUnitaryGroup (Fin 1) q ℂ) = projectiveOfSiegelAction e hd hm g ↔
+      ∀ w ∈ ball 0 1, siegelCayley (e (ballMap (γ : GL (Fin 1 ⊕ q) ℂ) w)) =
+        g • siegelCayley (e w) := by
+  rw [projectiveOfSiegelAction, MonoidHom.mk'_apply]
+  constructor
+  · intro h w hw
+    rw [eqOn_ballMap_ball_iff.2 h hw, (exists_lift e hd hm g).choose_spec w hw]
+  · intro h
+    exact mk_eq_mk_of_siegelCayley_ballMap_eq e fun w hw ↦ by
+      rw [h w hw, (exists_lift e hd hm g).choose_spec w hw]
+
+/-- The projective unitary representation of a group acting faithfully on the Siegel domain is
+injective. -/
+theorem projectiveOfSiegelAction_injective
+    (hd : ∀ g : G, DifferentiableOn ℂ (fun p ↦ g • p) (siegelDomain E))
+    (hm : ∀ g : G, MapsTo (fun p ↦ g • p) (siegelDomain E) (siegelDomain E))
+    (hG : ∀ g : G, (∀ p ∈ siegelDomain E, g • p = p) → g = 1) :
+    Function.Injective (projectiveOfSiegelAction e hd hm) := by
+  rw [injective_iff_map_eq_one]
+  intro g hg
+  refine hG g fun p hp ↦ ?_
+  have h := (mk_eq_projectiveOfSiegelAction_iff e hd hm 1 g).1 (by rw [hg, QuotientGroup.mk_one])
+  obtain ⟨w, hw, rfl⟩ := siegelCayley_image_ball.ge hp
+  simpa [-siegelCayley_apply] using (h (e.symm w) (by simpa using hw)).symm
+
+end Action
+
 end TauCeti.Matrix.indefiniteUnitaryGroup
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+  {q : Type*} [Fintype q] (e : EuclideanSpace ℂ q ≃ₗᵢ[ℂ] WithLp 2 (E × ℂ))
+
+/-- The **pole** of a unitary splitting `e` of the coordinates of the ball: the boundary point
+which the Cayley transform in the coordinates `e` sends to infinity. -/
+noncomputable def siegelPole : sphere (0 : EuclideanSpace ℂ q) 1 :=
+  ⟨e.symm (toLp 2 (0, 1)), by simp⟩
+
+theorem coe_siegelPole : (siegelPole e : EuclideanSpace ℂ q) = e.symm (toLp 2 (0, 1)) := (rfl)
+
+@[simp]
+theorem apply_siegelPole : e (siegelPole e : EuclideanSpace ℂ q) = toLp 2 (0, 1) := by
+  rw [coe_siegelPole, e.apply_symm_apply]
+
+end TauCeti

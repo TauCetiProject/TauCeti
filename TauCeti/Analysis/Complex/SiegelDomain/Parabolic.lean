@@ -33,7 +33,7 @@ and `M` and is multiplied by `s²` by `a_s`, so `P` permutes the horoballs `{ρ 
 ## Main results
 
 * `TauCeti.SiegelParabolic.siegelHeight_smul`: the height is multiplied by `s²`.
-* `TauCeti.SiegelParabolic.smul_image_setOf_lt_siegelHeight`: `P` permutes the sets `{ρ > c}`.
+* `TauCeti.SiegelParabolic.image_smul_setOf_lt_siegelHeight`: `P` permutes the sets `{ρ > c}`.
 * `TauCeti.SiegelParabolic.exists_inl_mul_inr_smul_eq`: `N ⋊ A` is transitive on `𝔖`.
 * `TauCeti.SiegelParabolic.smul_zero_I_eq_iff`: the stabilizer of `(0, i)` in `P` is `M`.
 * `TauCeti.SiegelParabolic.eq_one_of_forall_smul_eq`: `P` acts faithfully on `𝔖`.
@@ -91,12 +91,15 @@ noncomputable def similarity :
   map_one' := MulEquiv.ext similarityFun_one
   map_mul' x y := MulEquiv.ext (similarityFun_mul x y)
 
+private theorem coe_similarity (x : (E ≃ₗᵢ[ℂ] E) × {s : ℝ // 0 < s}) :
+    ⇑(similarity E x) = similarityFun x :=
+  rfl
+
 /-- The automorphism of the Heisenberg group given by a rotation and a dilation. -/
 @[simp]
 theorem similarity_apply_of (x : (E ≃ₗᵢ[ℂ] E) × {s : ℝ // 0 < s}) (a : E) (t : ℝ) :
     similarity E x (of a t) = of (((x.2 : ℝ) : ℂ) • x.1 a) ((x.2 : ℝ) ^ 2 * t) := by
-  change similarityFun x (of a t) = _
-  simp [similarityFun]
+  simp [coe_similarity, similarityFun]
 
 end SiegelHeisenberg
 
@@ -117,6 +120,29 @@ def scale (g : SiegelParabolic E) : ℝ := g.right.2
 theorem scale_def (g : SiegelParabolic E) : g.scale = (g.right.2 : ℝ) := (rfl)
 
 theorem scale_pos (g : SiegelParabolic E) : 0 < g.scale := g.right.2.property
+
+/-- Heisenberg translations have scaling factor `1`. -/
+@[simp]
+theorem scale_inl (n : SiegelHeisenberg E) : scale (E := E) (.inl n) = 1 :=
+  (rfl)
+
+/-- The dilation by `s` has scaling factor `s`. -/
+@[simp]
+theorem scale_inr (U : E ≃ₗᵢ[ℂ] E) (s : {s : ℝ // 0 < s}) :
+    scale (E := E) (.inr (U, s)) = s :=
+  (rfl)
+
+@[simp]
+theorem scale_one : (1 : SiegelParabolic E).scale = 1 :=
+  (rfl)
+
+@[simp]
+theorem scale_mul (g h : SiegelParabolic E) : (g * h).scale = g.scale * h.scale :=
+  (rfl)
+
+@[simp]
+theorem scale_inv (g : SiegelParabolic E) : g⁻¹.scale = g.scale⁻¹ :=
+  (rfl)
 
 /-- **The action of the parabolic group** on the ambient space of the Siegel domain. -/
 noncomputable instance : SMul (SiegelParabolic E) (E × ℂ) where
@@ -139,7 +165,7 @@ private theorem smul_similarity (x : (E ≃ₗᵢ[ℂ] E) × {s : ℝ // 0 < s})
   ring
 
 noncomputable instance : MulAction (SiegelParabolic E) (E × ℂ) where
-  one_smul p := by simp [smul_def, scale_def]
+  one_smul p := by simp [smul_def]
   mul_smul g h p := by
     rw [smul_def, smul_def g, smul_def h, SemidirectProduct.mul_left, mul_smul, scale_def g,
       ← smul_similarity]
@@ -151,14 +177,14 @@ noncomputable instance : MulAction (SiegelParabolic E) (E × ℂ) where
 @[simp]
 theorem inl_smul (n : SiegelHeisenberg E) (p : E × ℂ) :
     (SemidirectProduct.inl n : SiegelParabolic E) • p = n • p := by
-  simp [smul_def, scale_def]
+  simp [smul_def]
 
 /-- Rotations and dilations act linearly. -/
 @[simp]
 theorem inr_smul (U : E ≃ₗᵢ[ℂ] E) (s : {s : ℝ // 0 < s}) (p : E × ℂ) :
     (SemidirectProduct.inr (U, s) : SiegelParabolic E) • p =
       (((s : ℝ) : ℂ) • U p.1, ((s : ℝ) : ℂ) ^ 2 * p.2) := by
-  simp [smul_def, scale_def]
+  simp [smul_def]
 
 /-- **The parabolic group scales the height**: the element `(n, U, s)` multiplies
 `ρ(u, v) = Im v - ‖u‖²` by `s²`. In particular Heisenberg translations and rotations preserve
@@ -173,7 +199,7 @@ theorem siegelHeight_smul (g : SiegelParabolic E) (p : E × ℂ) :
 
 /-- **The parabolic group permutes the horoballs at infinity**: `(n, U, s)` maps `{ρ > c}` onto
 `{ρ > s² c}`. -/
-theorem smul_image_setOf_lt_siegelHeight (g : SiegelParabolic E) (c : ℝ) :
+theorem image_smul_setOf_lt_siegelHeight (g : SiegelParabolic E) (c : ℝ) :
     (fun p ↦ g • p) '' {p : E × ℂ | c < siegelHeight p} =
       {p | g.scale ^ 2 * c < siegelHeight p} := by
   have hs : 0 < g.scale ^ 2 := pow_pos g.scale_pos 2
@@ -203,8 +229,8 @@ instance : ContinuousConstSMul (SiegelParabolic E) (E × ℂ) where
   continuous_const_smul g := continuous_iff_continuousAt.2 fun p ↦
     (g.analyticAt_smul p).continuousAt
 
-/-- **The Siegel domain is homogeneous** already for the subgroup `N ⋊ A`. For `ρ(p) = s²`, the
-dilation by `s` sends `(0, i)` to a point of height `s²`, on which a unique translation acts. -/
+/-- **The Siegel domain is homogeneous** already for the subgroup `N ⋊ A`: every point of the
+Siegel domain is the image of `(0, i)` under a dilation followed by a Heisenberg translation. -/
 theorem exists_inl_mul_inr_smul_eq {p : E × ℂ} (hp : p ∈ siegelDomain E) :
     ∃ (n : SiegelHeisenberg E) (s : {s : ℝ // 0 < s}),
       (.inl n * .inr (1, s) : SiegelParabolic E) • ((0, I) : E × ℂ) = p := by
@@ -212,7 +238,7 @@ theorem exists_inl_mul_inr_smul_eq {p : E × ℂ} (hp : p ∈ siegelDomain E) :
   let s : {s : ℝ // 0 < s} := ⟨√(siegelHeight p), Real.sqrt_pos.2 hp⟩
   have hs : siegelHeight ((.inr (1, s) : SiegelParabolic E) • ((0, I) : E × ℂ)) =
       siegelHeight p := by
-    rw [siegelHeight_smul, scale_def, SemidirectProduct.right_inr, Real.sq_sqrt hp.le]
+    rw [siegelHeight_smul, scale_inr, Real.sq_sqrt hp.le]
     simp
   obtain ⟨n, hn, -⟩ := (existsUnique_smul_eq_iff _ p).2 hs
   exact ⟨n, s, by rw [mul_smul, inl_smul, hn]⟩
