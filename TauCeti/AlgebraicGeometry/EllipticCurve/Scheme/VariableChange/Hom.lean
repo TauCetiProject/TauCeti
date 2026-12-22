@@ -54,16 +54,6 @@ namespace WeierstrassCurve
 variable {R R' R'' : Type u} [CommRing R] [CommRing R'] [CommRing R''] {W : WeierstrassCurve R}
   {V : WeierstrassCurve R'} {U : WeierstrassCurve R''}
 
--- The isomorphism induced by a change of variables is natural in equalities of curves.
-@[reassoc]
-private theorem projModelVariableChangeIso_hom_comp_eqToHom {W₁ W₂ : WeierstrassCurve R}
-    (h : W₁ = W₂) (C : VariableChange R) :
-    (W₁.projModelVariableChangeIso C).hom ≫ eqToHom (congrArg projModel h) =
-      eqToHom (congrArg (fun W ↦ (C • W).projModel) h) ≫
-        (W₂.projModelVariableChangeIso C).hom := by
-  subst h
-  simp
-
 /-- The morphism `projModel V ⟶ projModel W` over `Spec φ` given by a ring homomorphism
 `φ : R →+* R'` and a change of variables `C` over `R'` with `C • W.map φ = V`. -/
 noncomputable def projModelHom (φ : R →+* R') (C : VariableChange R') (h : C • W.map φ = V) :
@@ -125,7 +115,9 @@ private theorem projModelHom_ringHomComp_eq {φ : R →+* R'} {ψ : R' →+* R''
           (W.map φ).projModelBaseChange ψ ≫ W.projModelBaseChange φ := by
   subst h
   rw [projModelHom_def, projModelBaseChange_comp,
-    projModelVariableChangeIso_hom_comp_eqToHom_assoc (W.map_map φ ψ).symm, eqToHom_trans_assoc]
+    eqToHom_iso_hom_naturality_assoc
+      (fun W' : WeierstrassCurve R'' ↦ W'.projModelVariableChangeIso C)
+      (W.map_map φ ψ).symm, eqToHom_trans_assoc]
 
 -- Base change along `ψ` commutes with the isomorphism induced by a change of variables.
 @[reassoc]
@@ -150,7 +142,9 @@ theorem projModelHom_comp {φ : R →+* R'} {C : VariableChange R'} (h : C • W
   simp only [projModelHom_def, eqToHom_refl, Category.id_comp, Category.assoc,
     projModelBaseChange_projModelVariableChangeIso_hom_assoc, projModelVariableChangeIso_mul,
     Iso.trans_hom, eqToIso.hom, eqToHom_trans_assoc,
-    projModelVariableChangeIso_hom_comp_eqToHom_assoc (map_variableChange (W.map φ) C ψ).symm]
+    eqToHom_iso_hom_naturality_assoc
+      (fun W' : WeierstrassCurve R'' ↦ W'.projModelVariableChangeIso C')
+      (map_variableChange (W.map φ) C ψ).symm]
 
 /-- The morphism given by `φ` and a product `C' * C` factors through the projective model of
 `C • W.map φ`, by the morphism over the identity given by `C'`. -/

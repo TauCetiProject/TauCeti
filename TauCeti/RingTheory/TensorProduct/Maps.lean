@@ -83,6 +83,11 @@ ones, so the public `LinearMap.baseChange` API applies.
   `a ⊗ b ↦ x a * y b` for ring homomorphisms with commuting images, and
   `Algebra.TensorProduct.liftRingHom x y h` for a commutative target.
 * `Algebra.TensorProduct.productMap_eq_lift`: the product map is the tensor lift.
+* `Algebra.TensorProduct.lift_comp_includeLeft_comp_includeRight`: an algebra map out of `A ⊗[R] B`
+  is the lift of its restrictions to the two factors, for any target.
+* `Algebra.TensorProduct.lift_includeLeft_includeRight_comp`: the lift of `a ↦ a ⊗ 1` and
+  `b ↦ 1 ⊗ g b` is `id ⊗ g`. In the tensor cube of `S`, this identifies the maps given by the first
+  and second, or first and third, coordinates with the insertions of a tensor factor `1`.
 * `Algebra.TensorProduct.map_productMap_eq_zero_of_comp_eq`: if `p : T → U` equalizes
   `f, g : S → T`, then `p` kills `productMap f g e` (`s ⊗ t ↦ f s * g t`) for every `e` in the
   kernel of multiplication `S ⊗[R] S → S`.
@@ -340,6 +345,29 @@ theorem productMap_eq_lift {R A B S : Type*} [CommSemiring R] [Semiring A] [Semi
     (f : A →ₐ[R] S) (g : B →ₐ[R] S) :
     productMap f g = lift f g (fun _ _ ↦ .all _ _) :=
   (productMap_eq_comp_map f g).trans (lmul'_comp_map f g)
+
+section Lift
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+  [Semiring C] [Algebra R C]
+
+/-- An algebra map out of a tensor product is the lift of its restrictions to the two factors. -/
+@[simp]
+theorem lift_comp_includeLeft_comp_includeRight (φ : A ⊗[R] B →ₐ[R] C)
+    (h : ∀ a b, Commute (φ.comp includeLeft a) (φ.comp includeRight b)) :
+    lift (φ.comp includeLeft) (φ.comp includeRight) h = φ := by
+  ext <;> simp
+
+/-- The lift of the first inclusion and of an algebra map followed by the second inclusion is the
+base change of the algebra map. -/
+@[simp]
+theorem lift_includeLeft_includeRight_comp (g : B →ₐ[R] C)
+    (h : ∀ (a : A) (b : B), Commute ((includeLeft : A →ₐ[R] A ⊗[R] C) a)
+      ((includeRight : C →ₐ[R] A ⊗[R] C).comp g b)) :
+    lift includeLeft (includeRight.comp g) h = map (.id R A) g := by
+  ext <;> simp
+
+end Lift
 
 /-- Specializing the left tensor factor to a scalar evaluates the product map. -/
 theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]

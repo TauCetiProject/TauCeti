@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 
-import TauCeti.RingTheory.TensorProduct.Lift
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!

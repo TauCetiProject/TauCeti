@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.RingTheory.Flat.Amitsur.Basic
 import TauCeti.RingTheory.Flat.Amitsur.Unit
-import TauCeti.RingTheory.TensorProduct.Lift
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -85,11 +84,11 @@ variable {T T' : Type*} [CommRing T] [Algebra R T] [CommRing T'] [Algebra R T']
 /-- The **value** `C(x, y)` of a change of variables `C` over `S ⊗[R] S` at a pair of points `x`,
 `y` of `S` with values in an `R`-algebra `T`: the image of `C` under `a ⊗ b ↦ x a * y b`. -/
 def evalPair (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) : VariableChange T :=
-  C.map (lift x y fun _ _ ↦ .all _ _).toRingHom
+  C.map ((lift x y fun _ _ ↦ .all _ _ : S ⊗[R] S →ₐ[R] T) : S ⊗[R] S →+* T)
 
 /-- The defining equation of the value at a pair of points. -/
 theorem evalPair_def (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) :
-    C.evalPair x y = C.map (lift x y fun _ _ ↦ .all _ _).toRingHom :=
+    C.evalPair x y = C.map ((lift x y fun _ _ ↦ .all _ _ : S ⊗[R] S →ₐ[R] T) : S ⊗[R] S →+* T) :=
   (rfl)
 
 @[simp]
@@ -121,13 +120,13 @@ theorem evalPair_includeLeft_includeRight (C : VariableChange (S ⊗[R] S)) :
   ext <;> simp [this]
 
 /-- Values at pairs of points are compatible with `R`-algebra homomorphisms. -/
+@[simp]
 theorem map_evalPair (C : VariableChange (S ⊗[R] S)) (x y : S →ₐ[R] T) (ψ : T →ₐ[R] T') :
-    (C.evalPair x y).map ψ.toRingHom = C.evalPair (ψ.comp x) (ψ.comp y) := by
+    (C.evalPair x y).map (ψ : T →+* T') = C.evalPair (ψ.comp x) (ψ.comp y) := by
   have : (lift (ψ.comp x) (ψ.comp y) fun _ _ ↦ .all _ _) =
       ψ.comp (lift x y fun _ _ ↦ .all _ _) := by
     simpa only [productMap_eq_lift] using (comp_productMap x y ψ).symm
-  rw [evalPair_def, evalPair_def, map_map, this]
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
+  rw [evalPair_def, evalPair_def, map_map, this, AlgHom.comp_toRingHom]
 
 /-- The value at a pair of points of the trivial change of variables is trivial. -/
 @[simp]
@@ -169,8 +168,7 @@ theorem evalPair_evalPair_comp (C : VariableChange (S ⊗[R] S)) {R' S' : Type*}
     (C.evalPair (((includeLeft : S' →ₐ[R'] S' ⊗[R'] S').restrictScalars R).comp j)
       (((includeRight : S' →ₐ[R'] S' ⊗[R'] S').restrictScalars R).comp j)).evalPair x y =
         C.evalPair ((x.restrictScalars R).comp j) ((y.restrictScalars R).comp j) := by
-  rw [evalPair_def _ x y, AlgHom.toRingHom_eq_coe, ← AlgHom.coe_restrictScalars R,
-    ← AlgHom.toRingHom_eq_coe, map_evalPair]
+  rw [evalPair_def _ x y, ← AlgHom.coe_restrictScalars R, map_evalPair]
   congr 1 <;> ext <;> simp
 
 end EvalPair
@@ -203,7 +201,8 @@ theorem evalPair_mul_evalPair (hC : C.IsDescentCocycle) {T : Type*} [CommRing T]
     rw [← AlgHom.comp_assoc, lift_comp_includeRight', lift_comp_includeLeft]
   have hz : ψ.comp (includeRight.comp includeRight) = z := by
     rw [← AlgHom.comp_assoc, lift_comp_includeRight', lift_comp_includeRight']
-  have h := congrArg (fun C ↦ VariableChange.map C ψ.toRingHom) (isDescentCocycle_iff.mp hC)
+  have h := congrArg (fun C ↦ VariableChange.map C (ψ : S ⊗[R] (S ⊗[R] S) →+* T))
+    (isDescentCocycle_iff.mp hC)
   simpa only [map_mul, map_evalPair, hx, hy, hz] using h
 
 /-- Descent cocycles are stable under base change along a commutative square of rings formed by
@@ -220,10 +219,10 @@ theorem baseChange (hC : C.IsDescentCocycle) {R' S' : Type*} [CommRing R'] [Comm
 over `S` is applied to the curve on which `C` is a descent cocycle, then `C` is replaced by the
 cohomologous cocycle `D₁ * C * D₂⁻¹`, where `D₁` and `D₂` are the pullbacks of `D` to `S ⊗[R] S`. -/
 theorem conj (hC : C.IsDescentCocycle) (D : VariableChange S) :
-    (D.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom * C *
-      (D.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom)⁻¹).IsDescentCocycle := by
-  simp only [isDescentCocycle_iff, evalPair_mul, evalPair_inv, AlgHom.toRingHom_eq_coe,
-    evalPair_map_includeLeft, evalPair_map_includeRight]
+    (D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C *
+      (D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S))⁻¹).IsDescentCocycle := by
+  simp only [isDescentCocycle_iff, evalPair_mul, evalPair_inv, evalPair_map_includeLeft,
+    evalPair_map_includeRight]
   rw [← isDescentCocycle_iff.mp hC]
   group
 
@@ -231,12 +230,12 @@ theorem conj (hC : C.IsDescentCocycle) (D : VariableChange S) :
 
 -- A splitting of the cohomologous cocycle `D₁ * C * D₂⁻¹` gives one of `C`.
 private theorem exists_of_conj (D : VariableChange S)
-    (h : ∃ D' : VariableChange S, D'.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom *
-        (D.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom * C *
-          (D.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom)⁻¹) =
-      D'.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom) :
-    ∃ D : VariableChange S, D.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom * C =
-      D.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom := by
+    (h : ∃ D' : VariableChange S, D'.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) *
+        (D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C *
+          (D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S))⁻¹) =
+      D'.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S)) :
+    ∃ D : VariableChange S, D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
+      D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
   obtain ⟨D', hD'⟩ := h
   exact ⟨D' * D, by rw [map_mul, map_mul, ← hD']; group⟩
 
@@ -244,8 +243,8 @@ variable [Module.FaithfullyFlat R S]
 
 private theorem exists_map_mul_eq_map_of_u_r_s (hC : C.IsDescentCocycle) (hu : C.u = 1)
     (hr : C.r = 0) (hs : C.s = 0) : ∃ D : VariableChange S,
-      D.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom * C =
-        D.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom := by
+      D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
+        D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
   have h := congrArg VariableChange.t (isDescentCocycle_iff.mp hC)
   obtain ⟨b, hb⟩ := TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq (R := R) (c := C.t)
     (by simpa [mul_def, hu, hr, ← Algebra.TensorProduct.one_def] using h)
@@ -255,14 +254,14 @@ private theorem exists_map_mul_eq_map_of_u_r_s (hC : C.IsDescentCocycle) (hu : C
   · simp [mul_def, VariableChange.map, hr]
   · simp [mul_def, VariableChange.map, hs]
   · simp only [mul_def, VariableChange.map, hu, hr, ← hb]
-    simp only [neg_tmul, tmul_neg, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, includeLeft_apply,
+    simp only [neg_tmul, tmul_neg, RingHom.coe_coe, includeLeft_apply,
       includeRight_apply, Units.val_one, one_pow, mul_one, zero_mul,
       _root_.map_zero]
     abel
 
 private theorem exists_map_mul_eq_map_of_u (hC : C.IsDescentCocycle) (hu : C.u = 1) :
-    ∃ D : VariableChange S, D.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom * C =
-      D.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom := by
+    ∃ D : VariableChange S, D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
+      D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
   have h := congrArg VariableChange.r (isDescentCocycle_iff.mp hC)
   have h' := congrArg VariableChange.s (isDescentCocycle_iff.mp hC)
   obtain ⟨b, hb⟩ := TauCeti.Amitsur.exists_tmul_one_sub_one_tmul_eq (R := R) (c := C.r)
@@ -283,8 +282,8 @@ Then there is a change of variables `D` over `S` with `D₁ * C = D₂`, where `
 pullbacks of `D` to `S ⊗[R] S`. -/
 theorem exists_map_mul_eq_map (hC : C.IsDescentCocycle) (m : Sˣ)
     (hm : (C.u : S ⊗[R] S) * (1 ⊗ₜ (m : S)) = (m : S) ⊗ₜ 1) : ∃ D : VariableChange S,
-      D.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom * C =
-        D.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom := by
+      D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
+        D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
   refine exists_of_conj ⟨m⁻¹, 0, 0, 0⟩ (exists_map_mul_eq_map_of_u (hC.conj _) ?_)
   rw [mul_inv_u, mul_inv_eq_one]
   refine Units.ext ?_
@@ -293,7 +292,7 @@ theorem exists_map_mul_eq_map (hC : C.IsDescentCocycle) (m : Sˣ)
   have h₂ : ((1 : S) ⊗ₜ[R] (m : S)) * (1 ⊗ₜ (↑m⁻¹ : S)) = 1 := by
     simp [Algebra.TensorProduct.one_def]
   simp only [mul_def, VariableChange.map, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, includeLeft_apply, includeRight_apply]
+    RingHom.coe_coe, includeLeft_apply, includeRight_apply]
   linear_combination ((↑m⁻¹ : S) ⊗ₜ[R] (1 : S)) * (1 ⊗ₜ (↑m⁻¹ : S)) * hm -
     ((↑m⁻¹ : S) ⊗ₜ[R] (1 : S)) * C.u * h₂ + (1 ⊗ₜ (↑m⁻¹ : S)) * h₁
 
@@ -309,8 +308,8 @@ is faithfully flat over `R` (`Algebra.IsEffective.of_faithfullyFlat`). Then a We
 `S` whose two pullbacks to `S ⊗[R] S` are equal is the base change of a Weierstrass curve over `R`.
 -/
 theorem exists_map_eq_of_map_eq (hRS : Algebra.IsEffective R S) {W : WeierstrassCurve S}
-    (h : W.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom =
-      W.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom) :
+    (h : W.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) =
+      W.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S)) :
     ∃ W₀ : WeierstrassCurve R, W₀.map (algebraMap R S) = W := by
   have key {b : S} (hb : b ⊗ₜ[R] (1 : S) = 1 ⊗ₜ b) : ∃ a, algebraMap R S a = b :=
     (hRS _).mp (sub_eq_zero.mpr hb)
@@ -324,12 +323,12 @@ theorem exists_map_eq_of_map_eq (hRS : Algebra.IsEffective R S) {W : Weierstrass
 -- `exists_notMem_and_smul_map_eq_map` when the unit of the cocycle is a coboundary.
 private theorem exists_smul_eq_map [Module.FaithfullyFlat R S] {C : VariableChange (S ⊗[R] S)}
     (hC : C.IsDescentCocycle) {W : WeierstrassCurve S}
-    (hW : C • W.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom =
-      W.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom) (m : Sˣ)
+    (hW : C • W.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) =
+      W.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S)) (m : Sˣ)
     (hm : (C.u : S ⊗[R] S) * (1 ⊗ₜ (m : S)) = (m : S) ⊗ₜ 1) :
     ∃ (W₀ : WeierstrassCurve R) (D : VariableChange S), D • W = W₀.map (algebraMap R S) ∧
-      D.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom * C =
-        D.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom := by
+      D.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) * C =
+        D.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) := by
   obtain ⟨D, hD⟩ := hC.exists_map_mul_eq_map m hm
   obtain ⟨W₀, hW₀⟩ := exists_map_eq_of_map_eq (.of_faithfullyFlat R S) (W := D • W) (by
     rw [← map_variableChange, ← map_variableChange, ← hW, ← hD, mul_smul])
@@ -339,37 +338,37 @@ private theorem exists_smul_eq_map [Module.FaithfullyFlat R S] {C : VariableChan
 -- the cocycle becomes a coboundary. The rings are kept abstract for the sake of elaboration.
 private theorem exists_smul_map_eq_map {C : VariableChange (S ⊗[R] S)} (hC : C.IsDescentCocycle)
     {W : WeierstrassCurve S}
-    (hW : C • W.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom =
-      W.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom)
+    (hW : C • W.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) =
+      W.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S))
     {R' S' : Type*} [CommRing R'] [CommRing S'] [Algebra R R'] [Algebra R' S'] [Algebra R S']
     [IsScalarTower R R' S'] [Module.FaithfullyFlat R' S'] (j : S →ₐ[R] S') {m : S}
     (hj : IsUnit (j m)) (hm : (C.u : S ⊗[R] S) * (1 ⊗ₜ m) = m ⊗ₜ 1) :
     ∃ (W₀ : WeierstrassCurve R') (D : VariableChange S'),
-      D • W.map j.toRingHom = W₀.map (algebraMap R' S') ∧
+      D • W.map (j : S →+* S') = W₀.map (algebraMap R' S') ∧
         ∀ {T : Type w} [CommRing T] [Algebra R T] [Algebra R' T] [IsScalarTower R R' T]
-          (x y : S' →ₐ[R'] T), D.map x.toRingHom *
+          (x y : S' →ₐ[R'] T), D.map (x : S' →+* T) *
             C.evalPair ((x.restrictScalars R).comp j) ((y.restrictScalars R).comp j) =
-              D.map y.toRingHom := by
+              D.map (y : S' →+* T) := by
   let x₁ := ((includeLeft : S' →ₐ[R'] S' ⊗[R'] S').restrictScalars R).comp j
   let x₂ := ((includeRight : S' →ₐ[R'] S' ⊗[R'] S').restrictScalars R).comp j
   let κ : S ⊗[R] S →ₐ[R] S' ⊗[R'] S' := lift x₁ x₂ fun _ _ ↦ .all _ _
-  have h₁ : κ.toRingHom.comp (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom =
-      (includeLeft : S' →ₐ[R'] S' ⊗[R'] S').toRingHom.comp j.toRingHom := by
-    simp only [AlgHom.toRingHom_eq_coe]
+  have h₁ : (κ : S ⊗[R] S →+* S' ⊗[R'] S').comp
+      ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) =
+      ((includeLeft : S' →ₐ[R'] S' ⊗[R'] S') : S' →+* S' ⊗[R'] S').comp (j : S →+* S') := by
     rw [← AlgHom.comp_toRingHom, lift_comp_includeLeft, AlgHom.comp_toRingHom,
       AlgHom.coe_restrictScalars]
-  have h₂ : κ.toRingHom.comp (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom =
-      (includeRight : S' →ₐ[R'] S' ⊗[R'] S').toRingHom.comp j.toRingHom := by
-    simp only [AlgHom.toRingHom_eq_coe]
+  have h₂ : (κ : S ⊗[R] S →+* S' ⊗[R'] S').comp
+      ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) =
+      ((includeRight : S' →ₐ[R'] S' ⊗[R'] S') : S' →+* S' ⊗[R'] S').comp (j : S →+* S') := by
     rw [← AlgHom.comp_toRingHom, lift_comp_includeRight', AlgHom.comp_toRingHom,
       AlgHom.coe_restrictScalars]
-  obtain ⟨W₀, D, hD, hDC⟩ := exists_smul_eq_map (hC.baseChange j) (W := W.map j.toRingHom) (by
-      have h := congrArg (WeierstrassCurve.map · κ.toRingHom) hW
+  obtain ⟨W₀, D, hD, hDC⟩ := exists_smul_eq_map (hC.baseChange j) (W := W.map (j : S →+* S')) (by
+      have h := congrArg (WeierstrassCurve.map · (κ : S ⊗[R] S →+* S' ⊗[R'] S')) hW
       rwa [← map_variableChange, map_map, map_map, h₁, h₂, ← map_map, ← map_map] at h) hj.unit (by
       simpa [κ, x₁, x₂] using congrArg κ hm)
   refine ⟨W₀, D, hD, fun {T} _ _ _ _ x y ↦ ?_⟩
   simpa only [VariableChange.evalPair_mul, VariableChange.evalPair_evalPair_comp,
-    AlgHom.toRingHom_eq_coe, VariableChange.evalPair_map_includeLeft,
+    VariableChange.evalPair_map_includeLeft,
     VariableChange.evalPair_map_includeRight] using congrArg (fun D ↦ D.evalPair x y) hDC
 
 /-- **Descent of Weierstrass curves, Zariski-locally on the base.** Let `S` be faithfully flat over
@@ -382,16 +381,16 @@ over `R'`, compatibly with `C`: at every pair of points `x`, `y` of `S'` with va
 theorem VariableChange.IsDescentCocycle.exists_notMem_and_smul_map_eq_map
     [Module.FaithfullyFlat R S] {C : VariableChange (S ⊗[R] S)} (hC : C.IsDescentCocycle)
     {W : WeierstrassCurve S}
-    (hW : C • W.map (includeRight : S →ₐ[R] S ⊗[R] S).toRingHom =
-      W.map (includeLeft : S →ₐ[R] S ⊗[R] S).toRingHom) {I : Ideal R} (hI : I ≠ ⊤) :
+    (hW : C • W.map ((includeRight : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S) =
+      W.map ((includeLeft : S →ₐ[R] S ⊗[R] S) : S →+* S ⊗[R] S)) {I : Ideal R} (hI : I ≠ ⊤) :
     ∃ f ∉ I, ∀ (R' : Type v) [CommRing R'] [Algebra R R'] [IsLocalization.Away f R'],
       ∃ (W₀ : WeierstrassCurve R') (D : VariableChange (R' ⊗[R] S)),
-        D • W.map (includeRight : S →ₐ[R] R' ⊗[R] S).toRingHom =
+        D • W.map ((includeRight : S →ₐ[R] R' ⊗[R] S) : S →+* R' ⊗[R] S) =
             W₀.map (algebraMap R' (R' ⊗[R] S)) ∧
           ∀ {T : Type w} [CommRing T] [Algebra R T] [Algebra R' T] [IsScalarTower R R' T]
             (x y : R' ⊗[R] S →ₐ[R'] T),
-            D.map x.toRingHom * C.evalPair ((x.restrictScalars R).comp includeRight)
-              ((y.restrictScalars R).comp includeRight) = D.map y.toRingHom := by
+            D.map (x : R' ⊗[R] S →+* T) * C.evalPair ((x.restrictScalars R).comp includeRight)
+              ((y.restrictScalars R).comp includeRight) = D.map (y : R' ⊗[R] S →+* T) := by
   obtain ⟨f, hf, m, n, hmn, hm⟩ := TauCeti.Amitsur.exists_notMem_and_mul_eq_algebraMap C.u.isUnit
     (by
       have h := congrArg (fun C ↦ (C.u : S ⊗[R] (S ⊗[R] S))) (isDescentCocycle_iff.mp hC)

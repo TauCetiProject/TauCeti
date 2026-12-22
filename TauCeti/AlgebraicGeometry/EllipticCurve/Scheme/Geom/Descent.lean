@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.Basic
-public import TauCeti.CategoryTheory.EffectiveEpi.Descent
+public import TauCeti.CategoryTheory.EffectiveEpi.Descent.Basic
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 
 import TauCeti.AlgebraicGeometry.Descent.Gluing
@@ -15,7 +15,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
-import TauCeti.CategoryTheory.EffectiveEpi.DescentDatum
+import TauCeti.CategoryTheory.EffectiveEpi.Descent.DescentDatum
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.DescentDatum.Points
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.ReflectsIsomorphisms
@@ -78,12 +78,6 @@ namespace TauCeti.DescentDatum
 
 section Cocycle
 
--- The ring homomorphism of a composite of algebra homomorphisms is the composite.
-private theorem toRingHom_comp_toRingHom {A B R R' : Type u} [CommRing A] [CommRing B] [CommRing R]
-    [CommRing R'] [Algebra A B] [Algebra A R] [Algebra A R'] (ψ : R →ₐ[A] R') (x : B →ₐ[A] R) :
-    ψ.toRingHom.comp x.toRingHom = (ψ.comp x).toRingHom := by
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom]
-
 variable {S S' : Scheme.{u}} {p : S' ⟶ S} {X : Over S'} (D : DescentDatum p X)
   {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] {g : Spec (.of A) ⟶ S}
   {t : Spec (.of B) ⟶ S'} (ht : t ≫ p = Spec.map (CommRingCat.ofHom (algebraMap A B)) ≫ g)
@@ -91,18 +85,18 @@ variable {S S' : Scheme.{u}} {p : S' ⟶ S} {X : Over S'} (D : DescentDatum p X)
 
 include ht in
 private theorem specMap_comp_eq {R : Type u} [CommRing R] [Algebra A R] (x y : B →ₐ[A] R) :
-    Spec.map (CommRingCat.ofHom x.toRingHom) ≫ t ≫ p =
-      Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t ≫ p := by
-  have h (x : B →ₐ[A] R) : CommRingCat.ofHom (algebraMap A B) ≫ CommRingCat.ofHom x.toRingHom =
+    Spec.map (CommRingCat.ofHom (x : B →+* R)) ≫ t ≫ p =
+      Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t ≫ p := by
+  have h (x : B →ₐ[A] R) : CommRingCat.ofHom (algebraMap A B) ≫ CommRingCat.ofHom (x : B →+* R) =
       CommRingCat.ofHom (algebraMap A R) := by
-    rw [← CommRingCat.ofHom_comp, AlgHom.toRingHom_eq_coe, x.comp_algebraMap]
+    rw [← CommRingCat.ofHom_comp, x.comp_algebraMap]
   rw [ht, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, h, h]
 
 include ht hκ in
 private theorem point_comp_eq {R : Type u} [CommRing R] [Algebra A R] (x y : B →ₐ[A] R)
-    {V : WeierstrassCurve R} {C : VariableChange R} (hC : C • W.map x.toRingHom = V) :
-    (V.projModelOver ≫ Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t) ≫ p =
-      (projModelHom x.toRingHom C hC ≫ κ) ≫ X.hom ≫ p := by
+    {V : WeierstrassCurve R} {C : VariableChange R} (hC : C • W.map (x : B →+* R) = V) :
+    (V.projModelOver ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t) ≫ p =
+      (projModelHom (x : B →+* R) C hC ≫ κ) ≫ X.hom ≫ p := by
   simp only [Category.assoc, reassoc_of% hκ.w, projModelHom_projModelOver_assoc,
     specMap_comp_eq ht x y]
 
@@ -110,10 +104,10 @@ private theorem point_comp_eq {R : Type u} [CommRing R] [Algebra A R] (x y : B �
 -- over the point `x`.
 private def IsTransition {R : Type u} [CommRing R] [Algebra A R] (x y : B →ₐ[A] R)
     (C : VariableChange R) : Prop :=
-  ∃ h : C • W.map y.toRingHom = W.map x.toRingHom,
-    D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t)
-        (projModelHom x.toRingHom 1 (one_smul _ _) ≫ κ)
-        (point_comp_eq ht hκ x y (one_smul _ _)) = projModelHom y.toRingHom C h ≫ κ
+  ∃ h : C • W.map (y : B →+* R) = W.map (x : B →+* R),
+    D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
+        (projModelHom (x : B →+* R) 1 (one_smul _ _) ≫ κ)
+        (point_comp_eq ht hκ x y (one_smul _ _)) = projModelHom (y : B →+* R) C h ≫ κ
 
 section
 
@@ -129,18 +123,18 @@ private theorem projModelHom_comp_inj {V : WeierstrassCurve R} {y : B →+* R}
 
 private theorem IsTransition.smul_eq {x y : B →ₐ[A] R} {C : VariableChange R}
     (H : IsTransition D ht hκ x y C) {V : WeierstrassCurve R} {C₀ : VariableChange R}
-    (h₀ : C₀ • W.map x.toRingHom = V) :
-    D.smul (V.projModelOver ≫ Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t)
-        (projModelHom x.toRingHom C₀ h₀ ≫ κ) (point_comp_eq ht hκ x y h₀) =
-      projModelHom y.toRingHom (C₀ * C) (by rw [mul_smul, H.choose, h₀]) ≫ κ := by
-  have hid := projModelHom_projModelOver (.id R) C₀ (W := W.map x.toRingHom) (V := V)
+    (h₀ : C₀ • W.map (x : B →+* R) = V) :
+    D.smul (V.projModelOver ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
+        (projModelHom (x : B →+* R) C₀ h₀ ≫ κ) (point_comp_eq ht hκ x y h₀) =
+      projModelHom (y : B →+* R) (C₀ * C) (by rw [mul_smul, H.choose, h₀]) ≫ κ := by
+  have hid := projModelHom_projModelOver (.id R) C₀ (W := W.map (x : B →+* R)) (V := V)
     (by rwa [WeierstrassCurve.map_id])
   rw [CommRingCat.ofHom_id, Spec.map_id] at hid
   obtain ⟨h, hC⟩ := H
   calc
     _ = projModelHom (.id R) C₀ (by rwa [WeierstrassCurve.map_id]) ≫
-        D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t)
-          (projModelHom x.toRingHom 1 (one_smul _ _) ≫ κ)
+        D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
+          (projModelHom (x : B →+* R) 1 (one_smul _ _) ≫ κ)
           (point_comp_eq ht hκ x y (one_smul _ _)) := by
       rw [D.comp_smul]
       refine D.smul_congr ?_ ?_ _
@@ -165,32 +159,32 @@ private theorem IsTransition.mul {x y z : B →ₐ[A] R} {C C' : VariableChange 
 
 private theorem IsTransition.map {x y : B →ₐ[A] R} {C : VariableChange R}
     (H : IsTransition D ht hκ x y C) {R' : Type u} [CommRing R'] [Algebra A R'] (ψ : R →ₐ[A] R') :
-    IsTransition D ht hκ (ψ.comp x) (ψ.comp y) (C.map ψ.toRingHom) := by
+    IsTransition D ht hκ (ψ.comp x) (ψ.comp y) (C.map (ψ : R →+* R')) := by
   obtain ⟨h, hC⟩ := H
   have key {z : B →ₐ[A] R} {V : WeierstrassCurve R} {V' : WeierstrassCurve R'}
-      {C₀ : VariableChange R} (h : C₀ • W.map z.toRingHom = V)
-      (h' : (1 : VariableChange R') • V.map ψ.toRingHom = V') :
-      projModelHom ψ.toRingHom 1 h' ≫ projModelHom z.toRingHom C₀ h =
-        projModelHom (ψ.comp z).toRingHom (C₀.map ψ.toRingHom) (by
-          rw [← toRingHom_comp_toRingHom, ← W.map_map, map_variableChange, h, ← h', one_smul]) := by
+      {C₀ : VariableChange R} (h : C₀ • W.map (z : B →+* R) = V)
+      (h' : (1 : VariableChange R') • V.map (ψ : R →+* R') = V') :
+      projModelHom (ψ : R →+* R') 1 h' ≫ projModelHom (z : B →+* R) C₀ h =
+        projModelHom (ψ.comp z : B →+* R') (C₀.map (ψ : R →+* R')) (by
+          rw [AlgHom.comp_toRingHom, ← W.map_map, map_variableChange, h, ← h', one_smul]) := by
     rw [projModelHom_comp]
-    exact projModelHom_congr (toRingHom_comp_toRingHom ψ z) (one_mul _) _
-  refine ⟨by rw [← toRingHom_comp_toRingHom, ← toRingHom_comp_toRingHom, ← W.map_map, ← W.map_map,
+    exact projModelHom_congr (AlgHom.comp_toRingHom ψ z).symm (one_mul _) _
+  refine ⟨by rw [AlgHom.comp_toRingHom, AlgHom.comp_toRingHom, ← W.map_map, ← W.map_map,
     map_variableChange, h], ?_⟩
   calc
-    _ = projModelHom ψ.toRingHom 1 (one_smul_map_map (toRingHom_comp_toRingHom ψ x)) ≫
-        D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t)
-          (projModelHom x.toRingHom 1 (one_smul _ _) ≫ κ)
+    _ = projModelHom (ψ : R →+* R') 1 (one_smul_map_map (AlgHom.comp_toRingHom ψ x).symm) ≫
+        D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
+          (projModelHom (x : B →+* R) 1 (one_smul _ _) ≫ κ)
           (point_comp_eq ht hκ x y (one_smul _ _)) := by
       rw [D.comp_smul]
       refine D.smul_congr ?_ ?_ _
       · rw [projModelHom_projModelOver_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-          toRingHom_comp_toRingHom]
-      · rw [reassoc_of% (key (one_smul _ (W.map x.toRingHom))
-          (one_smul_map_map (toRingHom_comp_toRingHom ψ x))),
+          ← AlgHom.comp_toRingHom]
+      · rw [reassoc_of% (key (one_smul _ (W.map (x : B →+* R)))
+          (one_smul_map_map (AlgHom.comp_toRingHom ψ x).symm)),
           projModelHom_congr rfl (VariableChange.map_one _)]
     _ = _ := by
-      rw [hC, reassoc_of% (key h (one_smul_map_map (toRingHom_comp_toRingHom ψ x)))]
+      rw [hC, reassoc_of% (key h (one_smul_map_map (AlgHom.comp_toRingHom ψ x).symm))]
 
 -- The action of `y` on the fibre over `x` is a pointed isomorphism, hence a change of variables.
 private theorem exists_isTransition {z : S' ⟶ X.left} (hκz : W.projModelZero ≫ κ = t ≫ z)
@@ -199,22 +193,22 @@ private theorem exists_isTransition {z : S' ⟶ X.left} (hκz : W.projModelZero 
       D.smul s (s' ≫ z) (by rw [Category.assoc, reassoc_of% hz, h]) = s ≫ z)
     (x y : B →ₐ[A] R) : ∃ C, IsTransition D ht hκ x y C := by
   -- the action of `y` transports the fibre over `x` to the fibre over `y`
-  have hG := D.isPullback_smul (s' := Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t)
-    ((isPullback_projModelHom x.toRingHom 1 (one_smul _ (W.map x.toRingHom))).paste_horiz hκ)
+  have hG := D.isPullback_smul (s' := Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
+    ((isPullback_projModelHom (x : B →+* R) 1 (one_smul _ (W.map (x : B →+* R)))).paste_horiz hκ)
     (by simpa only [Category.assoc] using specMap_comp_eq ht y x)
-  let G : (W.map x.toRingHom).projModel ⟶ X.left :=
-    D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t)
-      (projModelHom x.toRingHom 1 (one_smul _ _) ≫ κ) (point_comp_eq ht hκ x y (one_smul _ _))
-  let g' := hκ.lift G (projModelOver _ ≫ Spec.map (CommRingCat.ofHom y.toRingHom))
+  let G : (W.map (x : B →+* R)).projModel ⟶ X.left :=
+    D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
+      (projModelHom (x : B →+* R) 1 (one_smul _ _) ≫ κ) (point_comp_eq ht hκ x y (one_smul _ _))
+  let g' := hκ.lift G (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (y : B →+* R)))
     (by rw [hG.w, Category.assoc])
   have hg' : g' ≫ κ = G := hκ.lift_fst _ _ _
   have hgpb : IsPullback g' (projModelOver _) W.projModelOver
-      (Spec.map (CommRingCat.ofHom y.toRingHom)) :=
+      (Spec.map (CommRingCat.ofHom (y : B →+* R))) :=
     .of_right (by rw [hg']; exact hG) (hκ.lift_snd _ _ _) hκ
   obtain ⟨C, ⟨h, hC⟩, -⟩ := existsUnique_eq_projModelHom hgpb (hκ.hom_ext (by
       rw [Category.assoc, hg', D.comp_smul]
-      refine (D.smul_congr ?_ ?_ _).trans ((hDz (Spec.map (CommRingCat.ofHom y.toRingHom) ≫ t)
-        (Spec.map (CommRingCat.ofHom x.toRingHom) ≫ t)
+      refine (D.smul_congr ?_ ?_ _).trans ((hDz (Spec.map (CommRingCat.ofHom (y : B →+* R)) ≫ t)
+        (Spec.map (CommRingCat.ofHom (x : B →+* R)) ≫ t)
         (by simpa only [Category.assoc] using specMap_comp_eq ht y x)).trans ?_)
       · rw [projModelZero_projModelOver_assoc]
       · rw [projModelZero_projModelHom_assoc, hκz, Category.assoc]
@@ -261,117 +255,100 @@ variable {S S' : Scheme.{u}} {p : S' ⟶ S} {X : Over S'} (D : DescentDatum p X)
   {W : WeierstrassCurve B} {κ : W.projModel ⟶ X.left} (hκ : IsPullback κ W.projModelOver X.hom t)
   {A' B' : Type u} [CommRing A'] [CommRing B'] [Algebra A A'] [Algebra A' B'] [Algebra A B']
   [IsScalarTower A A' B'] (j : B →ₐ[A] B') {W₀ : WeierstrassCurve A'} {C₀ : VariableChange B'}
-  (h₀ : C₀ • W.map j.toRingHom = W₀.map (algebraMap A' B'))
+  (h₀ : C₀ • W.map (j : B →+* B') = W₀.map (algebraMap A' B'))
 
 include ht in
 private theorem specMap_comp_eq_algebraMap :
-    (Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t) ≫ p =
+    (Spec.map (CommRingCat.ofHom (j : B →+* B')) ≫ t) ≫ p =
       Spec.map (CommRingCat.ofHom (algebraMap A' B')) ≫
         Spec.map (CommRingCat.ofHom (algebraMap A A')) ≫ g := by
   rw [Category.assoc, ht, ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp,
-    ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq A A' B', AlgHom.toRingHom_eq_coe,
-    j.comp_algebraMap]
+    ← CommRingCat.ofHom_comp, ← IsScalarTower.algebraMap_eq A A' B', j.comp_algebraMap]
 
 -- The local model `projModel W₀`, extended to `B'`, maps to `X` by the change of variables `C₀`.
 private noncomputable def modelMap : (W₀.map (algebraMap A' B')).projModel ⟶ X.left :=
-  projModelHom j.toRingHom C₀ h₀ ≫ κ
+  projModelHom (j : B →+* B') C₀ h₀ ≫ κ
 
 omit [Algebra A A'] [IsScalarTower A A' B'] in
 include hκ in
 private theorem isPullback_modelMap : IsPullback (modelMap (κ := κ) j h₀) (projModelOver _) X.hom
-    (Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t) :=
+    (Spec.map (CommRingCat.ofHom (j : B →+* B')) ≫ t) :=
   (isPullback_projModelHom _ _ _).paste_horiz hκ
 
 section
 
 variable {R : Type u} [CommRing R] [Algebra A' R] [Algebra A R] [IsScalarTower A A' R]
 
-private theorem toRingHom_comp_toRingHom_restrictScalars (x : B' →ₐ[A'] R) :
-    x.toRingHom.comp j.toRingHom = ((x.restrictScalars A).comp j).toRingHom := by
-  simp only [AlgHom.toRingHom_eq_coe, AlgHom.comp_toRingHom, AlgHom.coe_restrictScalars]
-
 include h₀ in
 private theorem smul_map_comp (x : B' →ₐ[A'] R) :
-    C₀.map x.toRingHom • W.map ((x.restrictScalars A).comp j).toRingHom =
+    C₀.map (x : B' →+* R) • W.map ((x.restrictScalars A).comp j : B →+* R) =
       W₀.map (algebraMap A' R) := by
-  rw [← toRingHom_comp_toRingHom_restrictScalars, ← W.map_map, map_variableChange, h₀, W₀.map_map,
-    AlgHom.toRingHom_eq_coe, x.comp_algebraMap]
+  rw [AlgHom.comp_toRingHom, AlgHom.coe_restrictScalars, ← W.map_map, map_variableChange, h₀,
+    W₀.map_map, x.comp_algebraMap]
 
 private theorem projModelHom_modelMap (x : B' →ₐ[A'] R) :
-    projModelHom x.toRingHom 1 (one_smul_map_map (W := W₀) x.comp_algebraMap) ≫
+    projModelHom (x : B' →+* R) 1 (one_smul_map_map (W := W₀) x.comp_algebraMap) ≫
         modelMap (κ := κ) j h₀ =
-      projModelHom ((x.restrictScalars A).comp j).toRingHom (C₀.map x.toRingHom)
+      projModelHom ((x.restrictScalars A).comp j : B →+* R) (C₀.map (x : B' →+* R))
         (smul_map_comp j h₀ x) ≫ κ := by
-  rw [modelMap, projModelHom_comp_assoc,
-    projModelHom_congr (toRingHom_comp_toRingHom_restrictScalars j x) (one_mul _)]
+  have hx : (x : B' →+* R).comp (j : B →+* B') = ((x.restrictScalars A).comp j : B →+* R) := by
+    rw [AlgHom.comp_toRingHom, AlgHom.coe_restrictScalars]
+  rw [modelMap, projModelHom_comp_assoc, projModelHom_congr hx (one_mul _)]
 
 end
-
--- Let `Spec R` be the product of `Spec B'` with itself over `Spec A'`. Two points of the extension
--- of `projModel W₀` to `B'` with the same image in `projModel W₀` are the two projections of a
--- point of its extension to `R`.
-private theorem exists_comp_projModelHom_eq {R : Type u} [CommRing R] [Algebra A' R]
-    {x y : B' →ₐ[A'] R} (hR : IsKernelPair (Spec.map (CommRingCat.ofHom (algebraMap A' B')))
-      (Spec.map (CommRingCat.ofHom x.toRingHom)) (Spec.map (CommRingCat.ofHom y.toRingHom)))
-    {Z : Scheme.{u}} {a b : Z ⟶ (W₀.map (algebraMap A' B')).projModel}
-    (h : a ≫ W₀.projModelBaseChange _ = b ≫ W₀.projModelBaseChange _) :
-    ∃ c : Z ⟶ (W₀.map (algebraMap A' R)).projModel,
-      c ≫ projModelHom x.toRingHom 1 (one_smul_map_map x.comp_algebraMap) = a ∧
-        c ≫ projModelHom y.toRingHom 1 (one_smul_map_map y.comp_algebraMap) = b :=
-  let c := (W₀.isKernelPair_projModelBaseChange x.comp_algebraMap y.comp_algebraMap hR).lift' a b h
-  ⟨c.val, c.property⟩
 
 -- The map to `X` from the extension of the local model to `B'` is equivariant.
 private theorem smul_modelMap {C : VariableChange (B ⊗[A] B)}
     (hC : ∀ {R : Type u} [CommRing R] [Algebra A R] (x y : B →ₐ[A] R),
       IsTransition D ht hκ x y (C.evalPair x y))
     (hC₀ : ∀ {R : Type u} [CommRing R] [Algebra A R] [Algebra A' R] [IsScalarTower A A' R]
-      (x y : B' →ₐ[A'] R), C₀.map x.toRingHom *
+      (x y : B' →ₐ[A'] R), C₀.map (x : B' →+* R) *
         C.evalPair ((x.restrictScalars A).comp j) ((y.restrictScalars A).comp j) =
-          C₀.map y.toRingHom)
+          C₀.map (y : B' →+* R))
     {Z : Scheme.{u}} {a b : Z ⟶ (W₀.map (algebraMap A' B')).projModel}
     (h : a ≫ W₀.projModelBaseChange _ = b ≫ W₀.projModelBaseChange _)
-    (h' : (b ≫ projModelOver _ ≫ Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t) ≫ p =
+    (h' : (b ≫ projModelOver _ ≫ Spec.map (CommRingCat.ofHom (j : B →+* B')) ≫ t) ≫ p =
       (a ≫ modelMap (κ := κ) j h₀) ≫ X.hom ≫ p) :
-    D.smul (b ≫ projModelOver _ ≫ Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t)
+    D.smul (b ≫ projModelOver _ ≫ Spec.map (CommRingCat.ofHom (j : B →+* B')) ≫ t)
       (a ≫ modelMap (κ := κ) j h₀) h' =
         b ≫ modelMap (κ := κ) j h₀ := by
   -- it suffices to treat the two coordinate points of `B'` in `B' ⊗ B'`
   let x : B' →ₐ[A'] B' ⊗[A'] B' := _root_.Algebra.TensorProduct.includeLeft
   let y : B' →ₐ[A'] B' ⊗[A'] B' := _root_.Algebra.TensorProduct.includeRight
-  obtain ⟨c, ha, hb⟩ := exists_comp_projModelHom_eq (x := x) (y := y)
-    (isPullback_SpecMap_of_isPushout _ _ _ _ (CommRingCat.isPushout_tensorProduct A' B' B')) h
+  obtain ⟨c, ha, hb⟩ := (W₀.isKernelPair_projModelBaseChange x.comp_algebraMap y.comp_algebraMap
+    (isPullback_SpecMap_of_isPushout _ _ _ _
+      (CommRingCat.isPushout_tensorProduct A' B' B'))).exists_lift a b h
   have hT := hC ((x.restrictScalars A).comp j) ((y.restrictScalars A).comp j)
   have hs := hT.smul_eq D ht hκ (smul_map_comp j h₀ x)
   calc
     _ = c ≫ D.smul (projModelOver _ ≫ Spec.map (CommRingCat.ofHom
-          ((y.restrictScalars A).comp j).toRingHom) ≫ t) _
+          ((y.restrictScalars A).comp j : B →+* B' ⊗[A'] B')) ≫ t) _
           (point_comp_eq ht hκ _ _ (smul_map_comp j h₀ x)) := by
       rw [D.comp_smul]
       refine D.smul_congr ?_ (by rw [← projModelHom_modelMap j h₀ x, reassoc_of% ha]) _
       rw [← hb, Category.assoc, projModelHom_projModelOver_assoc, ← Spec.map_comp_assoc,
-        ← CommRingCat.ofHom_comp, toRingHom_comp_toRingHom_restrictScalars]
+        ← CommRingCat.ofHom_comp, AlgHom.comp_toRingHom, AlgHom.coe_restrictScalars]
     _ = _ := by
       rw [hs, projModelHom_congr rfl (hC₀ x y), ← projModelHom_modelMap j h₀ y,
         reassoc_of% hb]
 
 section Descend
 
-variable {g' : Spec (.of A') ⟶ S} (ht' : (Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t) ≫ p =
+variable {g' : Spec (.of A') ⟶ S} (ht' : (Spec.map (CommRingCat.ofHom (j : B →+* B')) ≫ t) ≫ p =
     Spec.map (CommRingCat.ofHom (algebraMap A' B')) ≫ g')
   [Flat (pullback.lift _ _ ht'.symm)] [Surjective (pullback.lift _ _ ht'.symm)]
   [LocallyOfFinitePresentation (pullback.lift _ _ ht'.symm)]
 
 include ht' in
 -- The local model `projModel W₀` presents `D` over `Spec A'`.
-private theorem exists_hom_projModel (h₀ : C₀ • W.map j.toRingHom = W₀.map (algebraMap A' B'))
+private theorem exists_hom_projModel (h₀ : C₀ • W.map (j : B →+* B') = W₀.map (algebraMap A' B'))
     {C : VariableChange (B ⊗[A] B)}
     (hC : ∀ {R : Type u} [CommRing R] [Algebra A R] (x y : B →ₐ[A] R),
       IsTransition D ht hκ x y (C.evalPair x y))
     (hC₀ : ∀ {R : Type u} [CommRing R] [Algebra A R] [Algebra A' R] [IsScalarTower A A' R]
-      (x y : B' →ₐ[A'] R), C₀.map x.toRingHom *
+      (x y : B' →ₐ[A'] R), C₀.map (x : B' →+* R) *
         C.evalPair ((x.restrictScalars A).comp j) ((y.restrictScalars A).comp j) =
-          C₀.map y.toRingHom)
+          C₀.map (y : B' →+* R))
     {z : S' ⟶ X.left} (hκz : W.projModelZero ≫ κ = t ≫ z) :
     ∃ f : Hom (baseChange p (Over.mk (W₀.projModelOver ≫ g'))) D,
       IsPullback f.hom.left (pullback.lift (pullback.fst (W₀.projModelOver ≫ g') p ≫
@@ -395,7 +372,7 @@ private theorem exists_hom_projModel (h₀ : C₀ • W.map j.toRingHom = W₀.m
           (by simp [pullback.condition]) = projModelZero _ ≫
           pullback.lift (f := W₀.projModelOver ≫ g') (g := p)
             (W₀.projModelBaseChange (algebraMap A' B'))
-            (projModelOver _ ≫ Spec.map (CommRingCat.ofHom j.toRingHom) ≫ t)
+            (projModelOver _ ≫ Spec.map (CommRingCat.ofHom (j : B →+* B')) ≫ t)
               (by simp only [ht', hb.w_assoc, Category.assoc]) := by
       apply pullback.hom_ext <;> simp [projModelZero_projModelBaseChange]
     rw [pullback.lift_snd_assoc]

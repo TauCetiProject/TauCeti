@@ -102,9 +102,7 @@ def tensorAlgEquiv : WeilRestriction A B (C ⊗[B] D) ≃ₐ[A]
       rw [homEquiv_comp_toTensor]
       simp only [Algebra.TensorProduct.lift_comp_includeLeft,
         Algebra.TensorProduct.lift_comp_includeRight', homEquiv_map]
-      apply Algebra.TensorProduct.ext'
-      intro c d
-      simp [← map_mul])
+      simp)
 
 /-- The product comparison sends the restricted left inclusion to the left tensor inclusion. -/
 @[simp]
