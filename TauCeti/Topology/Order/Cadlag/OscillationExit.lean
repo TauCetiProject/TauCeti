@@ -24,7 +24,10 @@ exists), and `TauCeti.oscillationExit f ε` iterates this operation from `⊥`. 
 an order topology and `ε > 0`, each finite exit time lies strictly after the previous one and
 attains the `ε`-deviation threshold; between consecutive times the path stays strictly within `ε` of
 the left-endpoint value, and existence of left limits prevents infinitely many `ε`-exits from
-accumulating below any finite horizon (`IsCadlag.tendsto_oscillationExit_top`). In a
+accumulating below any finite horizon (`IsCadlag.tendsto_oscillationExit_top`). An exit may be
+caused by a left limit alone, but if the exit after `u` is at most `T`, then for every `c < ε` some
+value of the path in `(u, T]` is more than `c` away from the value at `u`
+(`IsCadlag.exists_lt_dist_of_oscillationExitAfter_le_coe`). In a
 second-countable order topology with a conditionally complete linear order with bottom, each
 horizon `T` admits a single countable subset characterizing `{oscillationExitAfter ≤ ↑T}` via an
 extended-distance supremum (`TauCeti.exists_countable_subset_Iic_oscillationExitAfter_le_coe_iff`).
@@ -308,6 +311,26 @@ theorem oscillationExitAfter_le_coe_iff {f : X → E} (hf : IsCadlag f) {ε : �
   · rintro ⟨t, htT, hut, hdev⟩
     exact (TauCeti.oscillationExitAfter_le_coe_of_le_dist hut hdev).trans
       (WithTop.coe_le_coe.mpr htT)
+
+/-- If the `ε`-oscillation exit time of a càdlàg path after a time `u` is at most `T`, then for
+every `c < ε` some value of the path in `(u, T]` is more than `c` away from the value at `u`. The
+exit itself may be caused by a left limit only; the values just before it then deviate by more than
+`c`. -/
+theorem exists_lt_dist_of_oscillationExitAfter_le_coe {f : X → E} (hf : IsCadlag f) {ε c : ℝ}
+    (hε : 0 < ε) (hc : c < ε) {u T : X}
+    (h : TauCeti.oscillationExitAfter f ε u ≤ (T : WithTop X)) :
+    ∃ t ∈ Ioc u T, c < dist (f t) (f u) := by
+  obtain ⟨t, htT, hut, hdev⟩ := (hf.oscillationExitAfter_le_coe_iff hε u T).1 h
+  simp only [WithTop.untopA, WithTop.untopD_coe] at hdev
+  rw [WithTop.coe_lt_coe] at hut
+  rcases hdev with hval | hleft
+  · exact ⟨t, ⟨hut, htT⟩, hc.trans_le hval⟩
+  · rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+    · rw [leftLim_eq_of_eq_bot _ hbot] at hleft
+      exact ⟨t, ⟨hut, htT⟩, hc.trans_le hleft⟩
+    obtain ⟨s, hs, hus⟩ := (((hf.tendsto_nhdsLT_leftLim t).dist tendsto_const_nhds).eventually
+      (lt_mem_nhds (hc.trans_le hleft)) |>.and (Ioo_mem_nhdsLT hut)).exists
+    exact ⟨s, ⟨hus.1, hus.2.le.trans htT⟩, hs⟩
 
 end OneStep
 

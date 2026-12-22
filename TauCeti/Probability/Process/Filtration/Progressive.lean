@@ -18,7 +18,9 @@ functions, for example when forming time-product almost-everywhere equivalence c
 
 We prove monotonicity in the filtration, inclusion of the predictable sigma algebra, and
 inclusion in the ambient product sigma algebra when countably many initial intervals cover
-time. Restriction to a finite horizon is characterized by testing only earlier endpoints.
+time. A strongly progressive process in nonnegative real time is therefore jointly strongly
+measurable (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry`).
+Restriction to a finite horizon is characterized by testing only earlier endpoints.
 No measure, completion, or right continuity of the filtration is required.
 
 ## References
@@ -161,3 +163,20 @@ protected theorem measurable (h : IsProgressive F X) : Measurable (Function.uncu
     F.progressive_le_prod le_rfl
 
 end MeasureTheory.IsProgressive
+
+/-- A strongly progressive process in nonnegative real time is jointly strongly measurable for the
+ambient product σ-algebra. No separability of the state space is needed. -/
+theorem MeasureTheory.IsStronglyProgressive.stronglyMeasurable_uncurry {Ω E : Type*}
+    {m : MeasurableSpace Ω} [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E]
+    {F : Filtration ℝ≥0 m} {X : ℝ≥0 → Ω → E} (h : IsStronglyProgressive F X) :
+    StronglyMeasurable (Function.uncurry X) := by
+  -- `X` is the pointwise, eventually constant, limit of the processes frozen after time `n`.
+  refine stronglyMeasurable_of_tendsto Filter.atTop (f := fun (n : ℕ) p ↦ X (min p.1 n) p.2)
+    (fun n ↦ ?_) (tendsto_pi_nhds.2 fun p ↦ ?_)
+  · exact ((h n).mono (MeasurableSpace.prod_mono le_rfl (F.le n))).comp_measurable
+      (((measurable_fst.min measurable_const).subtype_mk
+        (h := fun p ↦ min_le_right p.1 (n : ℝ≥0))).prodMk measurable_snd)
+  · obtain ⟨N, hN⟩ := exists_nat_ge p.1
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [Filter.eventually_ge_atTop N] with n hn
+    rw [min_eq_left (hN.trans (Nat.cast_le.2 hn)), Function.uncurry]

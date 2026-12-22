@@ -25,7 +25,8 @@ stopping time to an event known at that time by setting it to `⊤` outside (`pi
 a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
 either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
 The event that a stopping time is finite is known at that time
-(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`).
+(`MeasureTheory.IsStoppingTime.measurableSet_lt_top`). A stopping time given by a function with
+values in the time axis is measurable (`MeasureTheory.IsStoppingTime.measurable_of_coe`).
 For a right-continuous filtration on a first-countable conditionally complete linear order with a
 bottom element, countable infima of stopping times are stopping times
 (`MeasureTheory.IsStoppingTime.biInf'`, `MeasureTheory.IsStoppingTime.iInf'`). Unlike Mathlib's
@@ -92,6 +93,15 @@ theorem isStoppingTime_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace 
   fun _ ↦ by simp
 
 namespace IsStoppingTime
+
+/-- If a random time with values in `ι` is a stopping time as a function with values in `WithTop ι`,
+then it is measurable. -/
+theorem measurable_of_coe {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι]
+    [SecondCountableTopology ι] [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → ι} (hτ : IsStoppingTime ℱ (fun ω ↦ (τ ω : WithTop ι))) :
+    Measurable τ :=
+  measurable_of_Iic fun t ↦ by
+    simpa only [Set.preimage, Set.mem_Iic, WithTop.coe_le_coe] using ℱ.le t _ (hτ t)
 
 /-- A stopping time for a filtration is also a stopping time for any larger filtration. -/
 theorem mono_filtration {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
