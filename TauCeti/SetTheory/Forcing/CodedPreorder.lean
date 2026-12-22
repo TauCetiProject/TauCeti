@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.SetTheory.Pair
 public import TauCeti.Order.PFilter
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Preorders of forcing conditions coded in a set
@@ -54,6 +55,8 @@ are dense can be decided either inside `M` or in the condition type.
 * `TauCeti.Forcing.CodedPreorder.realize_preorderFormula`: two elements of a transitive set `M`
   satisfy in `M` the formula saying they code a preorder exactly when they are the codes of a
   `TauCeti.Forcing.CodedPreorder M`.
+* `TauCeti.Forcing.CodedPreorder.realize_preorderTopFormula`: absoluteness of the formula saying
+  that a relation is reflexive on a set and transitive, with a greatest element in the set.
 * `TauCeti.Forcing.CodedPreorder.realize_compatibleFormula_cond`: absoluteness of compatibility of
   two conditions.
 * `TauCeti.Forcing.CodedPreorder.realize_denseFormula`,
@@ -257,6 +260,48 @@ theorem realize_preorderFormula (hM : M.IsTransitive) (v : Fin 2 → M) :
   · rintro ⟨P, h₀, h₁⟩
     rw [← h₀, ← h₁]
     exact ⟨P.rel_subset, P.pair_mem_rel_refl, fun p _ q _ r _ ↦ P.pair_mem_rel_trans p q r⟩
+
+/-- The formula saying that `R` (variable `1`) is reflexive on `C` (variable `0`) and transitive,
+and that `t` (variable `2`) is a greatest element of `C`: `t ∈ C` and `⟨x, t⟩ ∈ R` for every
+`x ∈ C`. Unlike `TauCeti.Forcing.CodedPreorder.preorderFormula`, it does not ask `R` to be a
+relation on `C`. -/
+-- Exposed so that `TauCeti.Forcing.CodedPreorder.forces_preorderTopFormula_iff` can unfold it.
+@[expose]
+def preorderTopFormula : Language.set.Formula (Fin 3) :=
+  ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
+      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 0, Sum.inl 1] set.pairMemFormula) ⊓
+    ∀' ∀' ∀' (
+      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 1] set.pairMemFormula ⟹
+      BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 2, Sum.inl 1] set.pairMemFormula ⟹
+      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 2, Sum.inl 1] set.pairMemFormula) ⊓
+    mem.boundedFormula₂ (var (Sum.inl 2)) (var (Sum.inl 0)) ⊓
+    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
+      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inl 2, Sum.inl 1] set.pairMemFormula)
+
+/-- **Absoluteness of `preorderTopFormula`.** In a transitive set `M`, the formula holds of
+`C`, `R` and `t` exactly when `R` is reflexive on `C` and transitive, `t ∈ C`, and `⟨x, t⟩ ∈ R`
+for every `x ∈ C`. -/
+theorem realize_preorderTopFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
+    preorderTopFormula.Realize v ↔
+      (∀ x ∈ (v 0 : ZFSet.{u}), pair x x ∈ (v 1 : ZFSet.{u})) ∧
+      (∀ x y z, pair x y ∈ (v 1 : ZFSet.{u}) → pair y z ∈ (v 1 : ZFSet.{u}) →
+        pair x z ∈ (v 1 : ZFSet.{u})) ∧
+      (v 2 : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) ∧
+      ∀ x ∈ (v 0 : ZFSet.{u}), pair x (v 2 : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) := by
+  rw [preorderTopFormula, Formula.Realize]
+  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_inf,
+    Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula, realize_rel₂,
+    Term.realize_var, Function.comp_apply, Sum.elim_inl, Sum.elim_inr, relMap_mem_coe,
+    Matrix.empty_eq (default : Fin 0 → M), Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Subtype.forall,
+    hM.forall_mem_imp_iff_forall_mem (v 0).prop, and_assoc]
+  -- The variables of the transitivity clause range over `M`; a pair in `v 1` has its entries in
+  -- `M`, by transitivity.
+  refine and_congr_right fun _ ↦ and_congr_left fun _ ↦
+    ⟨fun h x y z hxy hyz ↦ h x ?_ y ?_ z ?_ hxy hyz, fun h x _ y _ z _ ↦ h x y z⟩
+  · exact hM.mem_of_pair_mem_left (hM.mem_trans hxy (v 1).prop)
+  · exact hM.mem_of_pair_mem_right (hM.mem_trans hxy (v 1).prop)
+  · exact hM.mem_of_pair_mem_right (hM.mem_trans hyz (v 1).prop)
 
 /-- The formula saying that the conditions in `X` (variable `2`) are dense: below every condition
 lies a condition in `X`. -/

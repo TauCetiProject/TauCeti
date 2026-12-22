@@ -42,9 +42,6 @@ is compatible with `p`.
 
 ## Main declarations
 
-* `TauCeti.Forcing.CodedPreorder.preorderTopFormula`: the formula saying that a relation is
-  reflexive on a set and transitive, with a greatest element in the set, and its forcing
-  characterization `TauCeti.Forcing.CodedPreorder.forces_preorderTopFormula_iff`.
 * `TauCeti.Forcing.CodedPreorder.PreorderName`: a `P`-name for a preorder with a weakest
   condition.
 * `TauCeti.Forcing.CodedPreorder.iteration`: the two-step iteration `P * Q`, a preorder coded in
@@ -75,89 +72,6 @@ namespace TauCeti.Forcing.CodedPreorder
 open FirstOrder Language ZFSet BoundedFormula
 
 variable {M : ZFSet.{u}} {P : CodedPreorder M}
-
-/-! ### Preorders with a greatest element -/
-
-/-- The formula saying that `R` (variable `1`) is reflexive on `C` (variable `0`) and transitive,
-and that `t` (variable `2`) is a greatest element of `C`: `t ∈ C` and `⟨x, t⟩ ∈ R` for every
-`x ∈ C`. Unlike `TauCeti.Forcing.CodedPreorder.preorderFormula`, it does not ask `R` to be a
-relation on `C`. -/
-def preorderTopFormula : Language.set.Formula (Fin 3) :=
-  ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
-      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 0, Sum.inl 1] set.pairMemFormula) ⊓
-    ∀' ∀' ∀' (
-      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 1, Sum.inl 1] set.pairMemFormula ⟹
-      BoundedFormula.relabel (k := 0) ![Sum.inr 1, Sum.inr 2, Sum.inl 1] set.pairMemFormula ⟹
-      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inr 2, Sum.inl 1] set.pairMemFormula) ⊓
-    mem.boundedFormula₂ (var (Sum.inl 2)) (var (Sum.inl 0)) ⊓
-    ∀' (mem.boundedFormula₂ &0 (var (Sum.inl 0)) ⟹
-      BoundedFormula.relabel (k := 0) ![Sum.inr 0, Sum.inl 2, Sum.inl 1] set.pairMemFormula)
-
-/-- **Absoluteness of `preorderTopFormula`.** In a transitive set `M`, the formula holds of
-`C`, `R` and `t` exactly when `R` is reflexive on `C` and transitive, `t ∈ C`, and `⟨x, t⟩ ∈ R`
-for every `x ∈ C`. -/
-theorem realize_preorderTopFormula (hM : M.IsTransitive) (v : Fin 3 → M) :
-    preorderTopFormula.Realize v ↔
-      (∀ x ∈ (v 0 : ZFSet.{u}), pair x x ∈ (v 1 : ZFSet.{u})) ∧
-      (∀ x y z, pair x y ∈ (v 1 : ZFSet.{u}) → pair y z ∈ (v 1 : ZFSet.{u}) →
-        pair x z ∈ (v 1 : ZFSet.{u})) ∧
-      (v 2 : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) ∧
-      ∀ x ∈ (v 0 : ZFSet.{u}), pair x (v 2 : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) := by
-  rw [preorderTopFormula, Formula.Realize]
-  simp only [BoundedFormula.realize_all, BoundedFormula.realize_imp, BoundedFormula.realize_inf,
-    Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula, realize_rel₂,
-    Term.realize_var, Function.comp_apply, Sum.elim_inl, Sum.elim_inr, relMap_mem_coe,
-    Matrix.empty_eq (default : Fin 0 → M), Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, Subtype.forall,
-    hM.forall_mem_imp_iff_forall_mem (v 0).prop, and_assoc]
-  -- The variables of the transitivity clause range over `M`; a pair in `v 1` has its entries in
-  -- `M`, by transitivity.
-  refine and_congr_right fun _ ↦ and_congr_left fun _ ↦
-    ⟨fun h x y z hxy hyz ↦ h x ?_ y ?_ z ?_ hxy hyz, fun h x _ y _ z _ ↦ h x y z⟩
-  · exact hM.mem_of_pair_mem_left (hM.mem_trans hxy (v 1).prop)
-  · exact hM.mem_of_pair_mem_right (hM.mem_trans hxy (v 1).prop)
-  · exact hM.mem_of_pair_mem_right (hM.mem_trans hyz (v 1).prop)
-
-section Forces
-
-variable {P' : Type v} [Preorder P'] {N : Set (PName.{v, w} P')} {p : P'}
-
-/-- Forcing of `set.pairMemFormula` depends only on the names assigned to its three variables. -/
-private theorem forces_pairMemFormula_congr {f g : Fin 3 → N} {xs ys : Fin 0 → N}
-    (h₀ : f 0 = g 0) (h₁ : f 1 = g 1) (h₂ : f 2 = g 2) :
-    PName.Forces N set.pairMemFormula f xs p ↔ PName.Forces N set.pairMemFormula g ys p := by
-  rw [show f = g from funext <| Fin.cases h₀ <| Fin.cases h₁ <| Fin.cases h₂ fun i ↦ i.elim0,
-    Subsingleton.elim xs ys]
-
-/-- **Forcing `preorderTopFormula`.** A condition `p` forces names `C`, `R` and `T` to satisfy
-`TauCeti.Forcing.CodedPreorder.preorderTopFormula`, the quantifiers ranging over the family `N`,
-exactly when every strengthening of `p` forcing `σ ∈ C` forces `⟨σ, σ⟩ ∈ R` and `⟨σ, T⟩ ∈ R`, a
-strengthening forcing `⟨σ, τ⟩ ∈ R` and `⟨τ, ρ⟩ ∈ R` forces `⟨σ, ρ⟩ ∈ R`, and `p` forces
-`T ∈ C`. Here `⟨σ, τ⟩ ∈ R` is `set.pairMemFormula` at `σ`, `τ` and `R`. -/
-theorem forces_preorderTopFormula_iff {C R T : N} :
-    PName.Forces N preorderTopFormula ![C, R, T] default p ↔
-      (∀ σ : N, ∀ q ≤ p, σ.val.ForcesMem C.val q →
-        PName.Forces N set.pairMemFormula ![σ, σ, R] default q) ∧
-      (∀ σ τ ρ : N, ∀ q ≤ p, PName.Forces N set.pairMemFormula ![σ, τ, R] default q →
-        ∀ r ≤ q, PName.Forces N set.pairMemFormula ![τ, ρ, R] default r →
-          PName.Forces N set.pairMemFormula ![σ, ρ, R] default r) ∧
-      T.val.ForcesMem C.val p ∧
-      (∀ σ : N, ∀ q ≤ p, σ.val.ForcesMem C.val q →
-        PName.Forces N set.pairMemFormula ![σ, T, R] default q) := by
-  simp only [preorderTopFormula, PName.forces_inf, PName.forces_all, PName.forces_imp,
-    PName.forces_mem_boundedFormula₂, PName.forces_relabel, Term.toVar_var, Function.comp_apply,
-    Matrix.empty_eq (default : Fin 0 → N), Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
-    Sum.elim_inl, Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val, and_assoc]
-  refine and_congr ?_ (and_congr ?_ (and_congr Iff.rfl ?_))
-  · refine forall₃_congr fun σ q _ ↦ imp_congr_right fun _ ↦ ?_
-    exact forces_pairMemFormula_congr rfl rfl rfl
-  · refine forall₄_congr fun σ τ ρ q ↦ forall_congr' fun _ ↦ imp_congr ?_ <|
-      forall₂_congr fun r _ ↦ imp_congr ?_ ?_ <;>
-    exact forces_pairMemFormula_congr rfl rfl rfl
-  · refine forall₃_congr fun σ q _ ↦ imp_congr_right fun _ ↦ ?_
-    exact forces_pairMemFormula_congr rfl rfl rfl
-
-end Forces
 
 /-! ### Names for a preorder with a weakest condition -/
 
@@ -400,41 +314,6 @@ private theorem pair_mem_iterationRel_trans {a b c : ZFSet.{u}} (hab : pair a b 
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
 
-/-- Over a transitive model of ZF, forcing `⟨σ, τ⟩ ∈ R` at a condition, where the condition and
-codes of `σ`, `τ` and `R` are entries of a tuple, is definable. -/
-private theorem definable_forces_pairMemFormula {α : Type*} (i j k l : α) :
-    (Set.univ : Set M).Definable Language.set {w : α → M |
-      ∃ (hc : (w i : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})) (hj : P.IsNameCode (w j))
-        (hk : P.IsNameCode (w k)) (hl : P.IsNameCode (w l)),
-        PName.Forces P.groundNames set.pairMemFormula
-          ![P.groundName (w j) hj, P.groundName (w k) hk, P.groundName (w l) hl] default
-          ⟨w i, hc⟩} := by
-  convert (definable_forces (P := P) hM set.pairMemFormula).preimage_comp
-    (fun o : Option (Fin 3 ⊕ Fin 0) ↦ o.elim i (Sum.elim ![j, k, l] Fin.elim0)) using 1
-  ext w
-  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Function.comp_apply, Option.elim]
-  constructor
-  · rintro ⟨hc, hj, hk, hl, hF⟩
-    refine ⟨hc, Sum.elim ![P.groundName (w j) hj, P.groundName (w k) hk,
-      P.groundName (w l) hl] Fin.elim0, ?_, ?_⟩
-    · rintro (i | i)
-      · refine Fin.cases ⟨hj, ?_⟩ (Fin.cases ⟨hk, ?_⟩ (Fin.cases ⟨hl, ?_⟩ fun i ↦ i.elim0)) i <;>
-          simp
-      · exact i.elim0
-    · rwa [Sum.elim_comp_inl, Subsingleton.elim (Sum.elim _ Fin.elim0 ∘ Sum.inr) default]
-  · rintro ⟨hc, τ, hτ, hF⟩
-    have h₀ := hτ (.inl 0)
-    have h₁ := hτ (.inl 1)
-    have h₂ := hτ (.inl 2)
-    simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h₀ h₁ h₂
-    refine ⟨hc, h₀.1, h₁.1, h₂.1, ?_⟩
-    -- The names `τ` are those coded by the entries `j`, `k` and `l` of the tuple.
-    rwa [Subsingleton.elim (τ ∘ Sum.inr) default, show τ ∘ Sum.inl =
-        ![P.groundName (w j) h₀.1, P.groundName (w k) h₁.1, P.groundName (w l) h₂.1] from
-      funext <| Fin.cases (Subtype.ext (h₀.2.symm.trans (coe_groundName _ _).symm)) <|
-        Fin.cases (Subtype.ext (h₁.2.symm.trans (coe_groundName _ _).symm)) <|
-        Fin.cases (Subtype.ext (h₂.2.symm.trans (coe_groundName _ _).symm)) fun i ↦ i.elim0] at hF
-
 private theorem definable_isIterationPair :
     (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | IsIterationPair Q (v 0)} := by
   -- The entries of `w` are `z`, `p`, `σ` and, last, the code `X` of `Q`, which is then fixed.
@@ -556,6 +435,7 @@ theorem iterationMk_inj :
 
 /-- **The order of the two-step iteration.** `⟨p, σ⟩ ≤ ⟨p', σ'⟩` exactly when `p ≤ p'` and `p`
 forces `⟨σ, σ'⟩ ∈ ≤_Q`. -/
+@[simp]
 theorem iterationMk_le_iterationMk_iff :
     iterationMk hM p σ hσ h ≤ iterationMk hM p' σ' hσ' h' ↔ p ≤ p' ∧
       PName.Forces P.groundNames set.pairMemFormula
@@ -616,6 +496,7 @@ theorem iterationFst_toIteration (p : P.Cond) : iterationFst Q hM (toIteration Q
 
 /-- **The conditions below `⟨p, 1_Q⟩`** are the conditions of the two-step iteration whose first
 entry lies below `p`. -/
+@[simp]
 theorem le_toIteration_iff {c : (P.iteration Q hM).Cond} :
     c ≤ toIteration Q hM p ↔ iterationFst Q hM c ≤ p := by
   obtain ⟨p', σ, hσ, h, rfl⟩ := exists_eq_iterationMk hM c
@@ -627,7 +508,6 @@ theorem le_toIteration_iff {c : (P.iteration Q hM).Cond} :
   exact Q.forces_pairMemFormula_one (by rwa [coe_groundName])
 
 /-- The embedding of the first stage reflects the order. -/
-@[simp]
 theorem toIteration_le_toIteration_iff : toIteration Q hM p ≤ toIteration Q hM p' ↔ p ≤ p' := by
   rw [le_toIteration_iff, iterationFst_toIteration]
 

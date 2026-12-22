@@ -46,6 +46,10 @@ finitely many free variables; this is why the free variables are indexed by a fi
 
 * `TauCeti.Forcing.CodedPreorder.definable_forces`: over a transitive model of ZF, forcing a
   fixed formula at names coded in the model is definable over the model.
+* `TauCeti.Forcing.CodedPreorder.definable_forces_pairMemFormula`: in particular, forcing
+  `⟨σ, τ⟩ ∈ R` at names coded in the model is definable over the model.
+* `TauCeti.Forcing.CodedPreorder.forces_preorderTopFormula_iff`: forcing the formula saying that a
+  relation is reflexive on a set and transitive, with a greatest element in the set.
 * `TauCeti.Forcing.CodedPreorder.isCoded_setOf_forces`: the set of conditions forcing a fixed
   formula at ground names is coded in the ground.
 * `TauCeti.Forcing.CodedPreorder.isCoded_setOf_exists_forces`: so is the set of conditions forcing
@@ -67,7 +71,7 @@ finitely many free variables; this is why the free variables are indexed by a fi
 
 public section
 
-universe u
+universe u v w
 
 namespace TauCeti.Forcing.CodedPreorder
 
@@ -148,6 +152,40 @@ private theorem mem_forcesSet_snocIndex_iff {φ : Language.set.BoundedFormula α
         simp
       · rw [hcast]
         simpa using hτ (Sum.inr j)
+
+section Forces
+
+variable {P' : Type v} [Preorder P'] {N : Set (PName.{v, w} P')} {p : P'}
+
+/-- **Forcing `preorderTopFormula`.** A condition `p` forces names `C`, `R` and `T` to satisfy
+`TauCeti.Forcing.CodedPreorder.preorderTopFormula`, the quantifiers ranging over the family `N`,
+exactly when every strengthening of `p` forcing `σ ∈ C` forces `⟨σ, σ⟩ ∈ R` and `⟨σ, T⟩ ∈ R`, a
+strengthening forcing `⟨σ, τ⟩ ∈ R` and `⟨τ, ρ⟩ ∈ R` forces `⟨σ, ρ⟩ ∈ R`, and `p` forces
+`T ∈ C`. Here `⟨σ, τ⟩ ∈ R` is `set.pairMemFormula` at `σ`, `τ` and `R`. -/
+theorem forces_preorderTopFormula_iff {C R T : N} :
+    PName.Forces N preorderTopFormula ![C, R, T] default p ↔
+      (∀ σ : N, ∀ q ≤ p, σ.val.ForcesMem C.val q →
+        PName.Forces N set.pairMemFormula ![σ, σ, R] default q) ∧
+      (∀ σ τ ρ : N, ∀ q ≤ p, PName.Forces N set.pairMemFormula ![σ, τ, R] default q →
+        ∀ r ≤ q, PName.Forces N set.pairMemFormula ![τ, ρ, R] default r →
+          PName.Forces N set.pairMemFormula ![σ, ρ, R] default r) ∧
+      T.val.ForcesMem C.val p ∧
+      (∀ σ : N, ∀ q ≤ p, σ.val.ForcesMem C.val q →
+        PName.Forces N set.pairMemFormula ![σ, T, R] default q) := by
+  simp only [preorderTopFormula, PName.forces_inf, PName.forces_all, PName.forces_imp,
+    PName.forces_mem_boundedFormula₂, PName.forces_relabel, Term.toVar_var, Function.comp_apply,
+    Matrix.empty_eq (default : Fin 0 → N), Matrix.Fin.snoc_vecEmpty, Matrix.Fin.snoc_vecCons,
+    Sum.elim_inl, Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val, and_assoc]
+  refine and_congr ?_ (and_congr ?_ (and_congr Iff.rfl ?_))
+  · refine forall₃_congr fun σ q _ ↦ imp_congr_right fun _ ↦ ?_
+    exact PName.forces_congr fun | 0 | 1 | 2 => rfl
+  · refine forall₄_congr fun σ τ ρ q ↦ forall_congr' fun _ ↦ imp_congr ?_ <|
+      forall₂_congr fun r _ ↦ imp_congr ?_ ?_ <;>
+    exact PName.forces_congr fun | 0 | 1 | 2 => rfl
+  · refine forall₃_congr fun σ q _ ↦ imp_congr_right fun _ ↦ ?_
+    exact PName.forces_congr fun | 0 | 1 | 2 => rfl
+
+end Forces
 
 section Ground
 
@@ -296,6 +334,41 @@ theorem definable_forces [Finite α] (φ : Language.set.BoundedFormula α n) :
         (∀ i, P.IsNameCode (w (some i)) ∧ P.decodeName (w (some i)) = τ i) ∧
           PName.Forces P.groundNames φ (τ ∘ Sum.inl) (τ ∘ Sum.inr) ⟨w none, hc⟩} :=
   definable_forcesSet hM φ
+
+/-- Over a transitive model of ZF, forcing `⟨σ, τ⟩ ∈ R` at a condition, where the condition and
+codes of `σ`, `τ` and `R` are entries of a tuple, is definable. -/
+theorem definable_forces_pairMemFormula (i j k l : α) :
+    (Set.univ : Set M).Definable Language.set {w : α → M |
+      ∃ (hc : (w i : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})) (hj : P.IsNameCode (w j))
+        (hk : P.IsNameCode (w k)) (hl : P.IsNameCode (w l)),
+        PName.Forces P.groundNames set.pairMemFormula
+          ![P.groundName (w j) hj, P.groundName (w k) hk, P.groundName (w l) hl] default
+          ⟨w i, hc⟩} := by
+  convert (definable_forces (P := P) hM set.pairMemFormula).preimage_comp
+    (fun o : Option (Fin 3 ⊕ Fin 0) ↦ o.elim i (Sum.elim ![j, k, l] Fin.elim0)) using 1
+  ext w
+  simp only [Set.mem_ofPred_eq, Set.mem_preimage, Function.comp_apply, Option.elim]
+  constructor
+  · rintro ⟨hc, hj, hk, hl, hF⟩
+    refine ⟨hc, Sum.elim ![P.groundName (w j) hj, P.groundName (w k) hk,
+      P.groundName (w l) hl] Fin.elim0, ?_, ?_⟩
+    · rintro (i | i)
+      · refine Fin.cases ⟨hj, ?_⟩ (Fin.cases ⟨hk, ?_⟩ (Fin.cases ⟨hl, ?_⟩ fun i ↦ i.elim0)) i <;>
+          simp
+      · exact i.elim0
+    · rwa [Sum.elim_comp_inl, Subsingleton.elim (Sum.elim _ Fin.elim0 ∘ Sum.inr) default]
+  · rintro ⟨hc, τ, hτ, hF⟩
+    have h₀ := hτ (.inl 0)
+    have h₁ := hτ (.inl 1)
+    have h₂ := hτ (.inl 2)
+    simp only [Sum.elim_inl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h₀ h₁ h₂
+    refine ⟨hc, h₀.1, h₁.1, h₂.1, ?_⟩
+    -- The names `τ` are those coded by the entries `j`, `k` and `l` of the tuple.
+    rwa [Subsingleton.elim (τ ∘ Sum.inr) default, show τ ∘ Sum.inl =
+        ![P.groundName (w j) h₀.1, P.groundName (w k) h₁.1, P.groundName (w l) h₂.1] from
+      funext <| Fin.cases (Subtype.ext (h₀.2.symm.trans (coe_groundName _ _).symm)) <|
+        Fin.cases (Subtype.ext (h₁.2.symm.trans (coe_groundName _ _).symm)) <|
+        Fin.cases (Subtype.ext (h₂.2.symm.trans (coe_groundName _ _).symm)) fun i ↦ i.elim0] at hF
 
 /-- **Forcing over the ground names is coded in the ground.** Let `P` be a preorder coded in a
 transitive model `M` of ZF, and `φ` a bounded formula of set theory whose free variables are
