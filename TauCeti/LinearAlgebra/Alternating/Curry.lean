@@ -21,11 +21,13 @@ So an alternating map may be defined by giving its value with the first argument
 checking only that it vanishes when the first two arguments agree. This is how the
 Chevalley–Eilenberg differential, defined degree by degree through its interior products, is
 shown to be alternating. The file also records that alternating maps are determined by their
-interior products (`AlternatingMap.curryLeft_injective`) and that interior products anticommute
-(`AlternatingMap.curryLeft_curryLeft_eq_neg`). If `ι_x f = 0`, then `f` vanishes on every family
-with `x` in some slot (`AlternatingMap.map_eq_zero_of_curryLeft_eq_zero`) and does not see the
-components of its arguments along `x` (`AlternatingMap.map_add_smul_of_curryLeft_eq_zero`): this
-is how a form whose contraction with a vector field vanishes descends along that field.
+interior products (`AlternatingMap.curryLeft_injective`), that interior products anticommute
+(`AlternatingMap.curryLeft_curryLeft_eq_neg`), and that they commute with integer multiples
+(`AlternatingMap.curryLeft_zsmul`) and with identifications of `Fin (n + 1)` with `Fin (m + 1)`
+(`AlternatingMap.curryLeft_domDomCongr_finCongr`). If `ι_x f = 0`, then `f` vanishes on every
+family with `x` in some slot (`AlternatingMap.map_eq_zero_of_curryLeft_eq_zero`) and does not see
+the components of its arguments along `x` (`AlternatingMap.map_add_smul_of_curryLeft_eq_zero`):
+this is how a form whose contraction with a vector field vanishes descends along that field.
 
 Fixing the arguments of an alternating map `f` on `ι ⊕ κ` indexed by `ι` leaves an alternating map
 of the arguments indexed by `κ`, and this depends alternatingly on the fixed arguments:
@@ -269,6 +271,16 @@ theorem currySum_compLinearMap {M₂ : Type*} [AddCommMonoid M₂] [Module R M�
 
 end CurrySum
 
+/-- The interior product commutes with identifying `Fin (n + 1)` with `Fin (m + 1)` along an
+equality of the numbers of arguments. -/
+@[simp]
+theorem curryLeft_domDomCongr_finCongr {m : ℕ} (h : n + 1 = m + 1)
+    (f : M [⋀^Fin (n + 1)]→ₗ[R] N) (x : M) :
+    (f.domDomCongr (finCongr h)).curryLeft x =
+      (f.curryLeft x).domDomCongr (finCongr (Nat.succ_injective h)) := by
+  obtain rfl := Nat.succ_injective h
+  rfl
+
 end CommSemiring
 
 section AddCommGroup
@@ -285,6 +297,13 @@ theorem currySum_neg (f : M [⋀^ι ⊕ κ]→ₗ[R] N) : (-f).currySum = -f.cur
 /-- Currying along the sum commutes with subtraction. -/
 @[simp]
 theorem currySum_sub (f g : M [⋀^ι ⊕ κ]→ₗ[R] N) : (f - g).currySum = f.currySum - g.currySum := by
+  ext x v
+  simp
+
+/-- The interior product commutes with integer multiples. -/
+@[simp]
+theorem curryLeft_zsmul (a : ℤ) (f : M [⋀^Fin n.succ]→ₗ[R] N) :
+    curryLeft (a • f) = a • curryLeft f := by
   ext x v
   simp
 
