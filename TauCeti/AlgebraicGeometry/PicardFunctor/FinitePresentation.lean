@@ -34,12 +34,12 @@ soon as they exist, with no rational point. If `Pic⁰` of the curve exists, it 
 `Picᵈ` that exists is proper (`isProper_picardComponent_of_field`).
 
 The proof uses the functor of points. By
-`AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy_of_map` it is enough to show that
-a section of the Picard sheaf over a cofiltered limit `T = lim Tᵢ` of affine schemes comes from some
-`Tᵢ`, when `T` lies over `X`. If `T ×_S X ⟶ T` has a section, then a section of the sheaf is the
-class of a line bundle on `T ×_S X = lim Tᵢ ×_S X`, which descends to some `Tᵢ ×_S X`. When `T`
-lies over `X`, the diagonal of `X ×_S X ⟶ X` gives such a section. That lemma then uses that local
-finite presentation descends along the fppf covering `f`.
+`AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy_of_flat_of_surjective` it is
+enough to show that a section of the Picard sheaf over a cofiltered limit `T = lim Tᵢ` of affine
+schemes comes from some `Tᵢ`, when `T` lies over `X`. If `T ×_S X ⟶ T` has a section, then a section
+of the sheaf is the class of a line bundle on `T ×_S X = lim Tᵢ ×_S X`, which descends to some
+`Tᵢ ×_S X`. When `T` lies over `X`, the diagonal of `X ×_S X ⟶ X` gives such a section. That lemma
+then uses that local finite presentation descends along the fppf covering `f`.
 
 ## References
 
@@ -179,9 +179,10 @@ theorem locallyOfFinitePresentation_of_relativePicardFppfSheaf_representableBy
     [QuasiCompact f] [QuasiSeparated f] {P : Over S}
     (r : ((relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat).RepresentableBy P) :
     LocallyOfFinitePresentation P.hom :=
-  locallyOfFinitePresentation_of_representableBy_of_map f r fun _ _ _ _ _ hc hD ⟨g, hg⟩ x ↦
-    exists_relativePicardFppfSheaf_map_π_app_eq f hc hD
-      (relativePicardToFppfSheaf_app_surjective_of_surjective_appTop f hΓ g hg) x
+  locallyOfFinitePresentation_of_representableBy_of_flat_of_surjective f r
+    fun _ _ _ _ _ hc hD ⟨g, hg⟩ x ↦
+      exists_relativePicardFppfSheaf_map_π_app_eq f hc hD
+        (relativePicardToFppfSheaf_app_surjective_of_surjective_appTop f hΓ g hg) x
 
 end Descent
 
@@ -195,9 +196,10 @@ theorem locallyOfFinitePresentation_of_relativePicardDegreeFppfSubfunctor_repres
     (r : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) :
     LocallyOfFinitePresentation P.hom := by
   have := SmoothOfRelativeDimension.smooth 1 f
-  exact locallyOfFinitePresentation_of_representableBy_of_map f r fun _ _ _ _ _ hc hD ⟨g, hg⟩ x ↦
-    exists_relativePicardDegreeFppfSubfunctor_map_π_app_eq f d hc hD
-      (relativePicardToFppfSheaf_app_surjective_of_surjective_appTop f hΓ g hg) x
+  exact locallyOfFinitePresentation_of_representableBy_of_flat_of_surjective f r
+    fun _ _ _ _ _ hc hD ⟨g, hg⟩ x ↦
+      exists_relativePicardDegreeFppfSubfunctor_map_π_app_eq f d hc hD
+        (relativePicardToFppfSheaf_app_surjective_of_surjective_appTop f hΓ g hg) x
 
 /-! ### Over a field -/
 

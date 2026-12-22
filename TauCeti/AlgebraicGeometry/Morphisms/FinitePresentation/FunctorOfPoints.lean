@@ -34,7 +34,7 @@ of `F` over `lim Tᵢ` comes from some `Tᵢ`
 presentation of a moduli scheme from its moduli functor. Since local finite presentation descends
 along fppf coverings, it is enough to test limits whose limit point lies over a flat surjection
 `X ⟶ S` locally of finite presentation
-(`AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy_of_map`).
+(`AlgebraicGeometry.locallyOfFinitePresentation_of_representableBy_of_flat_of_surjective`).
 
 ## References
 
@@ -148,7 +148,7 @@ theorem locallyOfFinitePresentation_of_representableBy {F : (Over S)ᵒᵖ ⥤ T
 cofiltered limit `c.pt = lim Tᵢ` of affine schemes over `S` whose limit point factors through the
 flat surjection `f : X ⟶ S` locally of finite presentation, every section of `F` over `c.pt` comes
 from some `Tᵢ`. -/
-theorem locallyOfFinitePresentation_of_representableBy_of_map (f : X ⟶ S) [Flat f]
+theorem locallyOfFinitePresentation_of_representableBy_of_flat_of_surjective (f : X ⟶ S) [Flat f]
     [LocallyOfFinitePresentation f] [Surjective f] {F : (Over S)ᵒᵖ ⥤ Type w} {P : Over S}
     (r : F.RepresentableBy P)
     (h : ∀ (I : Type u) [SmallCategory I] [IsCofiltered I] (D : I ⥤ Over S) (c : Cone D),
