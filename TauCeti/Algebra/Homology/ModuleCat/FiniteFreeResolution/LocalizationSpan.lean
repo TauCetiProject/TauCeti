@@ -25,6 +25,7 @@ import Mathlib.Algebra.Homology.HomologicalComplexLimits
 import Mathlib.CategoryTheory.Functor.OfSequence
 import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
+import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Basic
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
 import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
 import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
@@ -405,8 +406,11 @@ private noncomputable def next (S : Stage M b (n + 1)) (G : Gens (mappingCone S.
   P := mappingCone (v S G)
   φ := φ' S G
   le := by have := S.le; lia
-  isZero i hi := (isZero_X_iff _ i).2
-    ⟨isZero_single_obj_X _ _ _ _ (by have := S.le; lia), S.isZero i hi⟩
+  isZero i hi := by
+    have := S.le
+    have : S.P.IsStrictlyLE b := (isStrictlyLE_iff _ _).2 S.isZero
+    have := isStrictlyLE_mappingCone (v S G) (n + 1) b b
+    exact (mappingCone (v S G)).isZero_of_isStrictlyLE b i hi
   free i := (free_finite_X S G i).1
   finite i := (free_finite_X S G i).2
   quasiIsoAt := quasiIsoAt_φ' S G
@@ -461,9 +465,7 @@ private lemma finite_homology_mappingCone_of_quasiIso {R : Type u} [CommRing R]
     obtain ⟨_, _⟩ := hL i
     let f := homotopyCofiber.XEquiv χ (show (ComplexShape.up ℤ).Rel i (i + 1) from rfl)
     exact ⟨Module.Projective.of_equiv f.symm, Module.Finite.equiv f.symm⟩
-  have : (mappingCone χ).IsStrictlyLE (max bP bL) :=
-    (isStrictlyLE_iff _ _).2 fun i hi ↦ (isZero_X_iff χ i).2
-      ⟨P.isZero_of_isStrictlyLE bP _ (by lia), L.isZero_of_isStrictlyLE bL _ (by lia)⟩
+  have := isStrictlyLE_mappingCone χ bP bL (max bP bL)
   have hex (i : ℤ) (hi : n - 1 < i) : (mappingCone χ).ExactAt i := by
     rw [exactAt_iff_isZero_homology]
     exact ((exactAt_iff_isZero_homology _ _).1 (hφ i (by lia))).of_iso (eH i)
@@ -498,8 +500,6 @@ private lemma finite_homology_mappingCone {P M : CochainComplex (ModuleCat.{u} A
   obtain ⟨L, bL, ψ, hL, hψ, hLfin⟩ := hM g.val g.property
   let G := ModuleCat.localizedModuleFunctor.{u} (Submonoid.powers g.val)
   let P' : CochainComplex _ ℤ := (G.mapHomologicalComplex (ComplexShape.up ℤ)).obj P
-  have : P'.IsStrictlyLE bP := (isStrictlyLE_iff _ _).2 fun i hi ↦
-    G.map_isZero (P.isZero_of_isStrictlyLE bP i hi)
   have hP' (i : ℤ) : Module.Projective (Localization.Away g.val) (P'.X i) ∧
       Module.Finite (Localization.Away g.val) (P'.X i) := by
     obtain ⟨_, _⟩ := hP i
