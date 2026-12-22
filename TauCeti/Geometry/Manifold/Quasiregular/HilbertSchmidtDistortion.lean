@@ -77,14 +77,10 @@ def hilbertSchmidtDistortion [_hn : NeZero n]
     [_haar : (volume : Measure E).IsAddHaarMeasure]
     (oM : Manifold.Orientation I M (Fin n)) (oN : Manifold.Orientation J N (Fin n))
     (f : M → N) : ℝ≥0∞ :=
-  open Classical in
-  if hf : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df then
-    max 1 (limsup (fun x ↦
-      letI := oM.fact_finrank_tangentSpace x
-      letI := oN.fact_finrank_tangentSpace (f x)
-      (oM.orientationAt x).hilbertSchmidtDistortion (oN.orientationAt (f x))
-        (hf.2.choose x).toLinearMap) (Manifold.ae I M))
-  else ⊤
+  weakMFDerivDistortion I J n f fun x A ↦
+    letI := oM.fact_finrank_tangentSpace x
+    letI := oN.fact_finrank_tangentSpace (f x)
+    (oM.orientationAt x).hilbertSchmidtDistortion (oN.orientationAt (f x)) A
 
 variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
 
@@ -92,15 +88,12 @@ variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
 differential. -/
 theorem hilbertSchmidtDistortion_eq_top_of_not_isSobolevMap_and_exists_hasWeakMFDerivMap
     (h : ¬ (IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df)) :
-    oM.hilbertSchmidtDistortion oN f = ⊤ := by
-  rw [hilbertSchmidtDistortion, dite_eq_right h]
+    oM.hilbertSchmidtDistortion oN f = ⊤ :=
+  weakMFDerivDistortion_eq_top h
 
 @[simp]
-theorem one_le_hilbertSchmidtDistortion : 1 ≤ oM.hilbertSchmidtDistortion oN f := by
-  unfold hilbertSchmidtDistortion
-  split
-  · exact le_max_left _ _
-  · exact le_top
+theorem one_le_hilbertSchmidtDistortion : 1 ≤ oM.hilbertSchmidtDistortion oN f :=
+  one_le_weakMFDerivDistortion
 
 /-- Any weak differential computes the same essential supremum. -/
 theorem hilbertSchmidtDistortion_eq_max_one_limsup (hf : IsSobolevMap I J n f)
@@ -109,13 +102,8 @@ theorem hilbertSchmidtDistortion_eq_max_one_limsup (hf : IsSobolevMap I J n f)
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).hilbertSchmidtDistortion (oN.orientationAt (f x)) (Df x).toLinearMap)
-        (Manifold.ae I M)) := by
-  have h : IsSobolevMap I J n f ∧ ∃ Df, HasWeakMFDerivMap I J f Df := ⟨hf, Df, hDf⟩
-  rw [hilbertSchmidtDistortion, dite_eq_left h]
-  apply congrArg (max 1)
-  apply limsup_congr
-  filter_upwards [h.2.choose_spec.ae_eq hf.continuous hDf] with x hx
-  rw [hx]
+        (Manifold.ae I M)) :=
+  weakMFDerivDistortion_eq_max_one_limsup hf hDf
 
 /-- The Hilbert–Schmidt distortion in terms of the essential supremum for the Riemannian volume. -/
 theorem hilbertSchmidtDistortion_eq_max_one_essSup [LindelofSpace M]
@@ -126,8 +114,8 @@ theorem hilbertSchmidtDistortion_eq_max_one_essSup [LindelofSpace M]
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).hilbertSchmidtDistortion (oN.orientationAt (f x)) (Df x).toLinearMap)
-        (riemannianVolume I M)) := by
-  rw [hilbertSchmidtDistortion_eq_max_one_limsup hf hDf, essSup, ae_riemannianVolume]
+        (riemannianVolume I M)) :=
+  weakMFDerivDistortion_eq_max_one_essSup hf hDf
 
 /-- Test any extended bound on the Hilbert–Schmidt distortion using a given weak differential. -/
 theorem hilbertSchmidtDistortion_le_iff {C : ℝ≥0∞} (hf : IsSobolevMap I J n f)
@@ -136,10 +124,8 @@ theorem hilbertSchmidtDistortion_le_iff {C : ℝ≥0∞} (hf : IsSobolevMap I J 
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).hilbertSchmidtDistortion (oN.orientationAt (f x))
-        (Df x).toLinearMap ≤ C := by
-  rw [hilbertSchmidtDistortion_eq_max_one_limsup hf hDf, max_le_iff]
-  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ limsup_le_of_le (h := h)⟩
-  exact (ENNReal.eventually_le_limsup _).mono fun _ hx ↦ hx.trans h
+        (Df x).toLinearMap ≤ C :=
+  weakMFDerivDistortion_le_iff hf hDf
 
 /-- For a Sobolev map, `K_S(f) ≤ K` exactly when `1 ≤ K` and `‖Df‖_HSⁿ ≤ n^{n/2} K J(Df)` almost
 everywhere. -/

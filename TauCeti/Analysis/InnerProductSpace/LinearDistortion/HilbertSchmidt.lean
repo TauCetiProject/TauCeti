@@ -61,8 +61,8 @@ The singular-value formula itself uses finite-dimensionality of both spaces.
   `Orientation.hilbertSchmidtDistortion_neg_neg` (reversing both orientations) and
   `Orientation.hilbertSchmidtDistortion_smul_of_pow_neg` (`cⁿ < 0` makes `q_S` infinite for
   nonzero `A` with `J(A) ≥ 0`).
-* `Orientation.hilbertSchmidtDistortion_le_ofReal_iff`: `q_S(A) ≤ K` exactly when
-  `‖A‖_HSⁿ ≤ n^{n/2} K J(A)`.
+* `Orientation.hilbertSchmidtDistortion_le_ofReal_iff`: in positive dimension and for `K ≥ 0`,
+  `q_S(A) ≤ K` exactly when `‖A‖_HSⁿ ≤ n^{n/2} K J(A)`.
 * `Orientation.hilbertSchmidtDistortion_smul_linearIsometry`: a scalar multiple of a linear
   isometry has Hilbert–Schmidt distortion `1` if the multiple has positive Jacobian.
 

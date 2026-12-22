@@ -82,12 +82,11 @@ def innerDistortion [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
     (oM : Manifold.Orientation I M (Fin n)) (oN : Manifold.Orientation J N (Fin n))
     (f : M → N) : ℝ≥0∞ :=
   open Classical in
-  if hf : IsQuasiregularMap oM oN f then
-    max 1 (limsup (fun x ↦
+  if IsQuasiregularMap oM oN f then
+    weakMFDerivDistortion I J n f fun x A ↦
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
-      ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x))
-        (hf.exists_hasWeakMFDerivMap.choose x).toLinearMap)) (Manifold.ae I M))
+      ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x)) A)
   else ⊤
 
 /-- The maximal distortion of a map is the maximum of its outer and inner distortion. -/
@@ -100,13 +99,13 @@ variable [NeZero n] [(volume : Measure E).IsAddHaarMeasure]
 
 theorem innerDistortion_eq_top_of_not_isQuasiregularMap (hf : ¬ IsQuasiregularMap oM oN f) :
     oM.innerDistortion oN f = ⊤ := by
-  rw [innerDistortion, dite_eq_right hf]
+  rw [innerDistortion, ite_eq_right hf]
 
 @[simp]
 theorem one_le_innerDistortion : 1 ≤ oM.innerDistortion oN f := by
   unfold innerDistortion
   split
-  · exact le_max_left _ _
+  · exact one_le_weakMFDerivDistortion
   · exact le_top
 
 theorem maximalDistortion_def :
@@ -141,12 +140,8 @@ theorem IsQuasiregularMap.innerDistortion_eq_max_one_limsup (hf : IsQuasiregular
       letI := oN.fact_finrank_tangentSpace (f x)
       ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x))
         (Df x).toLinearMap)) (Manifold.ae I M)) := by
-  rw [innerDistortion, dite_eq_left hf]
-  apply congrArg (max 1)
-  apply limsup_congr
-  filter_upwards [hf.exists_hasWeakMFDerivMap.choose_spec.ae_eq hf.isSobolevMap.continuous hDf]
-    with x hx
-  rw [hx]
+  rw [innerDistortion, ite_eq_left hf]
+  exact Manifold.weakMFDerivDistortion_eq_max_one_limsup hf.isSobolevMap hDf
 
 /-- The inner distortion of a quasiregular map in terms of the essential supremum for the Riemannian
 volume. -/
@@ -159,7 +154,8 @@ theorem IsQuasiregularMap.innerDistortion_eq_max_one_essSup [LindelofSpace M]
       letI := oN.fact_finrank_tangentSpace (f x)
       ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x))
         (Df x).toLinearMap)) (riemannianVolume I M)) := by
-  rw [hf.innerDistortion_eq_max_one_limsup hDf, essSup, ae_riemannianVolume]
+  rw [innerDistortion, ite_eq_left hf]
+  exact Manifold.weakMFDerivDistortion_eq_max_one_essSup hf.isSobolevMap hDf
 
 /-- Test any extended bound on the inner distortion of a quasiregular map using a given weak
 differential. -/
@@ -170,9 +166,8 @@ theorem IsQuasiregularMap.innerDistortion_le_iff (hf : IsQuasiregularMap oM oN f
       letI := oN.fact_finrank_tangentSpace (f x)
       ENNReal.ofReal ((oM.orientationAt x).innerDistortion (oN.orientationAt (f x))
         (Df x).toLinearMap) ≤ C := by
-  rw [hf.innerDistortion_eq_max_one_limsup hDf, max_le_iff]
-  refine and_congr_right fun _ ↦ ⟨fun h ↦ ?_, fun h ↦ limsup_le_of_le (h := h)⟩
-  exact (ENNReal.eventually_le_limsup _).mono fun _ hx ↦ hx.trans h
+  rw [innerDistortion, ite_eq_left hf]
+  exact Manifold.weakMFDerivDistortion_le_iff hf.isSobolevMap hDf
 
 /-- A quasiregular map has inner distortion at most `K` exactly when `1 ≤ K` and
 `J(Df) ≤ K ℓ(Df)ⁿ` almost everywhere, where `ℓ` is the minimal stretch. -/
