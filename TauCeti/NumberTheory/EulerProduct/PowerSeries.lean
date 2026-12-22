@@ -27,8 +27,8 @@ computes its coefficients and proves the analytic Euler product for it.
   `∑_k [T ^ k] L(p; T) p^(-k s)` converges absolutely and the `L`-series is the product of these
   over all primes.
 * **Removing finitely many factors.** Replacing the local factors at a finite set `S` of primes by
-  `1` keeps the coefficients prime to `S` and kills the others; the old `L`-series is the new one
-  times the local series at the primes of `S`.
+  `1` keeps the coefficients prime to `S` and kills the others. Where the old `L`-series converges
+  absolutely, it is the new one times the local series at the primes of `S`.
 
 The normalization `L(p; 0) = 1` is used throughout. It makes the partial products stabilize at
 every coefficient, and without it the coefficients are not those of the local factors: with
