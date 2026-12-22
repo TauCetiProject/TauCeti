@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
 import TauCeti.Algebra.Algebra.Basic
-import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 import TauCeti.RingTheory.Ideal.Quotient.Defs
@@ -305,10 +304,9 @@ theorem sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot
 /-- For generic `q`, the highest weight space is the line through the highest vector:
 `V(λ)_λ = K u_λ`. -/
 theorem weightSpace_irreducibleIntegrable_self (hq : IsGenericQuantumParameter q) :
-    weightSpace D q (IrreducibleIntegrable D q lam) lam = K ∙ highestVector D q lam := by
-  rw [weightSpace_eq_map_negativeHalfSmul hq highestVector_mem_weightSpace e_smul_highestVector
-    span_highestVector (γ := 0) (by simp), halfGradedPiece_zero,
-    Submodule.map_span, Set.image_singleton, negativeHalfSmul_apply, map_one, one_smul]
+    weightSpace D q (IrreducibleIntegrable D q lam) lam = K ∙ highestVector D q lam :=
+  weightSpace_self_of_span_singleton_eq_top hq highestVector_mem_weightSpace e_smul_highestVector
+    span_highestVector
 
 /-! ### The kernel of `f → V(λ)` -/
 
@@ -457,20 +455,9 @@ variable {mu : X}
 theorem exists_eq_smul (hq : IsGenericQuantumParameter q)
     (g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q]
       IrreducibleIntegrable D q lam) :
-    ∃ c : K, ∀ v, g v = c • v := by
-  have h := map_mem_weightSpace g (highestVector_mem_weightSpace (D := D) (q := q) (lam := lam))
-  rw [weightSpace_irreducibleIntegrable_self hq] at h
-  obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp h
-  have hg : g = c • LinearMap.id :=
-    hom_ext (by rw [LinearMap.smul_apply, LinearMap.id_apply, hc])
-  exact ⟨c, fun v => by rw [hg, LinearMap.smul_apply, LinearMap.id_apply]⟩
-
-/-- A nonzero `U`-linear map out of `V(λ)` does not kill `u_λ`. -/
-theorem map_highestVector_ne_zero {M : Type*} [AddCommGroup M]
-    [Module (QuantizedEnvelopingAlgebra D q) M]
-    {g : IrreducibleIntegrable D q lam →ₗ[QuantizedEnvelopingAlgebra D q] M} (hg : g ≠ 0) :
-    g (highestVector D q lam) ≠ 0 :=
-  fun h => hg (hom_ext (by rw [h, LinearMap.zero_apply]))
+    ∃ c : K, ∀ v, g v = c • v :=
+  exists_eq_smul_of_span_singleton_eq_top hq highestVector_mem_weightSpace e_smul_highestVector
+    span_highestVector g
 
 /-- For generic `q`, a nonzero quotient of both `V(λ)` and `V(μ)` determines the weight:
 `λ = μ`. -/
@@ -481,19 +468,16 @@ theorem eq_of_surjective (hq : IsGenericQuantumParameter q) {M : Type*} [AddComm
     (hg : Function.Surjective g) (hg' : Function.Surjective g') : lam = mu := by
   let : Module K M := Module.compHom M (algebraMap K (QuantizedEnvelopingAlgebra D q))
   have : IsScalarTower K (QuantizedEnvelopingAlgebra D q) M := IsScalarTower.of_compHom K _ M
-  have key {a b : X} {g : IrreducibleIntegrable D q a →ₗ[QuantizedEnvelopingAlgebra D q] M}
-      {g' : IrreducibleIntegrable D q b →ₗ[QuantizedEnvelopingAlgebra D q] M}
-      (hg : Function.Surjective g) (hg' : Function.Surjective g') :
-      b - a ∈ AddSubmonoid.closure (Set.range D.root) := by
-    have hg0 : g ≠ 0 := LinearMap.ne_zero_of_surjective hg
-    obtain ⟨v, hv, hgv⟩ := exists_mem_weightSpace_map_eq
-      isTypeOneWeightModule_irreducibleIntegrable
-      (map_mem_weightSpace g highestVector_mem_weightSpace) (hg' _)
-    refine sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot hq <|
-      (Submodule.ne_bot_iff _).mpr ⟨v, hv, ?_⟩
-    rintro rfl
-    exact map_highestVector_ne_zero hg0 (by rw [← hgv, map_zero])
-  exact D.linearIndependent_root.eq_of_sub_mem_closure_range (key hg hg') (key hg' hg)
+  have he {nu : X} (g : IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M) (i : ι) :
+      e D q i • g (highestVector D q nu) = 0 := by
+    rw [← map_smul, e_smul_highestVector, map_zero]
+  have hspan {nu : X} {g : IrreducibleIntegrable D q nu →ₗ[QuantizedEnvelopingAlgebra D q] M}
+      (hg : Function.Surjective g) :
+      Submodule.span (QuantizedEnvelopingAlgebra D q) {g (highestVector D q nu)} = ⊤ := by
+    rw [← Set.image_singleton, ← Submodule.map_span, span_highestVector, Submodule.map_top,
+      LinearMap.range_eq_top.mpr hg]
+  exact eq_of_span_singleton_eq_top hq (map_mem_weightSpace g highestVector_mem_weightSpace) (he g)
+    (hspan hg) (map_mem_weightSpace g' highestVector_mem_weightSpace) (he g') (hspan hg')
 
 /-- For generic `q` and `λ` dominant, `V(λ) ≅ V(μ)` if and only if `λ = μ`. -/
 theorem nonempty_linearEquiv_iff (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam) :
