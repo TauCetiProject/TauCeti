@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Closure
-public import Mathlib.Order.Filter.Basic
+public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.CategoryTheory.Monoidal.TensorIdeal
 public import TauCeti.CategoryTheory.Triangulated.VerdierLocalization
 
@@ -67,36 +67,6 @@ instance {ι : Sort*} (Q : ι → ObjectProperty C) [∀ i, (Q i).IsThickTensorI
     simp only [iInf_apply, iInf_Prop_eq] at hY ⊢
     exact fun i ↦ prop_tensor_of_tensorLE_top X (hY i)
 
-/-- The union of a nonempty directed family of thick tensor ideals is a thick tensor ideal. -/
-lemma isThickTensorIdeal_sSup {c : Set (ObjectProperty C)} (hc : c.Nonempty)
-    (hdir : DirectedOn (· ≤ ·) c) (h : ∀ Q ∈ c, Q.IsThickTensorIdeal) :
-    (sSup c).IsThickTensorIdeal := by
-  have mem (X : C) : sSup c X ↔ ∃ Q ∈ c, Q X := by simp [sSup_apply]
-  have : (sSup c).IsStableUnderRetracts := ⟨fun r hY ↦ by
-    obtain ⟨Q, hQ, hY⟩ := (mem _).mp hY
-    have := h Q hQ
-    exact (mem _).mpr ⟨Q, hQ, Q.prop_of_retract r hY⟩⟩
-  have : (sSup c).IsTriangulated :=
-    { exists_zero := by
-        obtain ⟨Q, hQ⟩ := hc
-        have := h Q hQ
-        obtain ⟨Z, hZ, hZQ⟩ := Q.exists_prop_of_containsZero
-        exact ⟨Z, hZ, (mem _).mpr ⟨Q, hQ, hZQ⟩⟩
-      isStableUnderShiftBy := fun a ↦ ⟨fun X hX ↦ by
-        obtain ⟨Q, hQ, hX⟩ := (mem _).mp hX
-        have := h Q hQ
-        exact (mem _).mpr ⟨Q, hQ, Q.le_shift a X hX⟩⟩
-      toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ by
-        obtain ⟨Q₁, hQ₁, h₁⟩ := (mem _).mp h₁
-        obtain ⟨Q₃, hQ₃, h₃⟩ := (mem _).mp h₃
-        obtain ⟨Q, hQ, le₁, le₃⟩ := hdir Q₁ hQ₁ Q₃ hQ₃
-        have := h Q hQ
-        exact (mem _).mpr ⟨Q, hQ, Q.ext_of_isTriangulatedClosed₂ T hT (le₁ _ h₁) (le₃ _ h₃)⟩ }
-  refine .mk' _ fun X Y hY ↦ ?_
-  obtain ⟨Q, hQ, hY⟩ := (mem _).mp hY
-  have := h Q hQ
-  exact (mem _).mpr ⟨Q, hQ, prop_tensor_of_tensorLE_top X hY⟩
-
 /-- For a family of thick tensor ideals and a filter on the index type, the objects that belong to
 eventually all members of the family form a thick tensor ideal. -/
 lemma isThickTensorIdeal_eventually {ι : Type*} (Q : ι → ObjectProperty C) (F : Filter ι)
@@ -109,6 +79,19 @@ lemma isThickTensorIdeal_eventually {ι : Type*} (Q : ι → ObjectProperty C) (
     toIsTriangulatedClosed₂ := .mk' fun T hT h₁ h₃ ↦ (h₁.and h₃).mono fun i h ↦
       (Q i).ext_of_isTriangulatedClosed₂ T hT h.1 h.2
     prop_tensor := fun X _ _ h ↦ h.mono fun _ ↦ prop_tensor_of_tensorLE_top X }
+
+/-- The union of a nonempty directed family of thick tensor ideals is a thick tensor ideal. -/
+lemma isThickTensorIdeal_sSup {c : Set (ObjectProperty C)} (hc : c.Nonempty)
+    (hdir : DirectedOn (· ≤ ·) c) (h : ∀ Q ∈ c, Q.IsThickTensorIdeal) :
+    (sSup c).IsThickTensorIdeal := by
+  have := directedOn_iff_isDirectedOrder.mp hdir
+  have := hc.to_subtype
+  have (Q : c) : Q.val.IsThickTensorIdeal := h Q.val Q.property
+  -- The union is the limit of the family along `atTop`.
+  convert isThickTensorIdeal_eventually (fun Q : c ↦ Q.val) Filter.atTop using 1
+  ext X
+  simp only [sSup_apply, iSup_Prop_eq, Filter.eventually_atTop]
+  exact ⟨fun ⟨Q, hX⟩ ↦ ⟨Q, fun _ hQ ↦ hQ X hX⟩, fun ⟨Q, hX⟩ ↦ ⟨Q, hX Q le_rfl⟩⟩
 
 instance : (⊤ : ObjectProperty C).IsThickTensorIdeal where
   toIsTriangulatedClosed₂ := .mk' fun _ _ _ _ ↦ trivial
