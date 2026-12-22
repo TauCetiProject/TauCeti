@@ -350,6 +350,7 @@ theorem charpoly_coxA (n : ℕ) :
 
 /-- **The Coxeter number of `Aₙ` is `n + 1`**: the Coxeter element of `CartanMatrix.A n` has order
 `n + 1`, for every rank `n` (including `n = 0`). -/
+@[simp]
 theorem orderOf_coxA {n : ℕ} : orderOf (coxA n) = n + 1 := by
   have hint := permMatrixHom_finRotate_mul_diffBasis n
   obtain ⟨B, hB⟩ := list_prod_extReflA (List.finRange n)
@@ -379,10 +380,6 @@ theorem orderOf_coxA {n : ℕ} : orderOf (coxA n) = n + 1 := by
     simp only [U, submatrix_apply, id_eq, Function.comp_apply, finSumFinEquiv_apply_left,
       diffBasis, Matrix.of_apply, Fin.ext_iff, Fin.val_castAdd, Fin.val_zero, hval] at h0
     split_ifs at h0 <;> omega
-
-/-- The empty type `A₀` Coxeter element has order `1`. -/
-@[simp]
-theorem orderOf_coxA_zero : orderOf (coxA 0) = 1 := orderOf_coxA
 
 /-! ### Type `B` -/
 

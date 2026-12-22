@@ -245,6 +245,19 @@ theorem roots_charpoly_of_hasCartanType_A_of_actsBy {n : ℕ} (h : HasCartanType
   rw [hmap, roots_sum_range_X_pow (Complex.isPrimitiveRoot_exp (n + 1) (Nat.succ_ne_zero n))]
   simp [aExponents, List.map_map, Function.comp_def, exp_two_pi_I_div_pow]
 
+/-- The complex roots of the characteristic polynomial of the type `Bₙ` Coxeter element, for every
+rank `n`. -/
+private theorem roots_map_charpoly_coxB (n : ℕ) :
+    ((coxB n).charpoly.map (Int.castRingHom ℂ)).roots =
+      Multiset.ofList (bExponents n |>.map fun e : ℕ =>
+        Complex.exp (2 * Real.pi * Complex.I * (e / (2 * n : ℂ)))) := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp [bExponents]
+  have hmap : (coxB n).charpoly.map (Int.castRingHom ℂ) = (X : ℂ[X]) ^ n + 1 := by
+    rw [charpoly_coxB hn]; simp
+  rw [hmap, roots_X_pow_add_one (Complex.isPrimitiveRoot_exp (2 * n) (by omega))]
+  simp [bExponents, List.map_map, Function.comp_def, exp_two_pi_I_div_pow]
+
 /-- **Complex eigenvalue multiset of a Coxeter element of type `Bₙ` on the simple roots**:
 `exp (2πi e / (2n))` for `e ∈ bExponents n = [1, 3, …, 2n - 1]` (none for `n = 0`). -/
 theorem roots_charpoly_of_hasCartanType_B_of_actsBy {n : ℕ} (h : HasCartanType P b (.B n))
@@ -253,16 +266,10 @@ theorem roots_charpoly_of_hasCartanType_B_of_actsBy {n : ℕ} (h : HasCartanType
     (W.map (Int.castRingHom ℂ)).charpoly.roots =
       Multiset.ofList (bExponents n |>.map fun e : ℕ =>
         Complex.exp (2 * Real.pi * Complex.I * (e / (2 * n : ℂ)))) := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · have h1 : W.charpoly = 1 := by
-      rw [charpoly_of_hasCartanType_of_actsBy h hnd hall hW, DynkinType.cartanMatrix_B]
-      exact (congrArg Matrix.charpoly (coxB_def 0).symm).trans charpoly_coxB_zero
-    rw [Matrix.charpoly_map, h1]
-    simp
-  have hmap : (W.map (Int.castRingHom ℂ)).charpoly = (X : ℂ[X]) ^ n + 1 := by
-    rw [Matrix.charpoly_map, charpoly_of_hasCartanType_B_of_actsBy hn h hnd hall hW]; simp
-  rw [hmap, roots_X_pow_add_one (Complex.isPrimitiveRoot_exp (2 * n) (by omega))]
-  simp [bExponents, List.map_map, Function.comp_def, exp_two_pi_I_div_pow]
+  rw [Matrix.charpoly_map, charpoly_of_hasCartanType_of_actsBy h hnd hall hW,
+    DynkinType.cartanMatrix_B]
+  exact (congrArg (fun A : Matrix (Fin n) (Fin n) ℤ =>
+    (A.charpoly.map (Int.castRingHom ℂ)).roots) (coxB_def n).symm).trans (roots_map_charpoly_coxB n)
 
 /-- **Complex eigenvalue multiset of a Coxeter element of type `Cₙ` on the simple roots**:
 `exp (2πi e / (2n))` for `e ∈ cExponents n = [1, 3, …, 2n - 1]` (none for `n = 0`). -/
@@ -272,16 +279,12 @@ theorem roots_charpoly_of_hasCartanType_C_of_actsBy {n : ℕ} (h : HasCartanType
     (W.map (Int.castRingHom ℂ)).charpoly.roots =
       Multiset.ofList (cExponents n |>.map fun e : ℕ =>
         Complex.exp (2 * Real.pi * Complex.I * (e / (2 * n : ℂ)))) := by
-  rcases n.eq_zero_or_pos with rfl | hn
-  · have h1 : W.charpoly = 1 := by
-      rw [charpoly_of_hasCartanType_of_actsBy h hnd hall hW, DynkinType.cartanMatrix_C]
-      exact (congrArg Matrix.charpoly (coxC_def 0).symm).trans charpoly_coxC_zero
-    rw [Matrix.charpoly_map, h1]
-    simp
-  have hmap : (W.map (Int.castRingHom ℂ)).charpoly = (X : ℂ[X]) ^ n + 1 := by
-    rw [Matrix.charpoly_map, charpoly_of_hasCartanType_C_of_actsBy hn h hnd hall hW]; simp
-  rw [hmap, roots_X_pow_add_one (Complex.isPrimitiveRoot_exp (2 * n) (by omega))]
-  simp [cExponents, bExponents, List.map_map, Function.comp_def, exp_two_pi_I_div_pow]
+  rw [Matrix.charpoly_map, charpoly_of_hasCartanType_of_actsBy h hnd hall hW,
+    DynkinType.cartanMatrix_C, cExponents_def]
+  refine (congrArg (fun A : Matrix (Fin n) (Fin n) ℤ =>
+    (A.charpoly.map (Int.castRingHom ℂ)).roots) (coxC_def n).symm).trans ?_
+  rw [charpoly_coxC_eq_charpoly_coxB]
+  exact roots_map_charpoly_coxB n
 
 /-- **Complex eigenvalue multiset of a Coxeter element of type `Dₙ` (`2 ≤ n`) on the simple
 roots**: `exp (2πi e / (2(n - 1)))` for `e ∈ dExponents n = [1, 3, …, 2n - 3, n - 1]`, retaining
