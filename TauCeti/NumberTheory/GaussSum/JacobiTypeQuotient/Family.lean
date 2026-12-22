@@ -216,26 +216,16 @@ theorem isOfFinOrder_prod_jacobiFamily_div [CharZero L] {c : ℕ} {ψ : AddChar 
   simp only [hb, ← AddSubgroup.coe_nsmul, ← map_nsmul, ← ofMul_pow, jacobiFamily_apply]
   exact isOfFinOrder_prod_jacobiTypeQuotient_div hψ hcr χ hηr
 
-/-- The `n`-torsion of `ℚ/ℤ` has `n` elements. -/
-private theorem natCard_torsionBy (n : ℕ) [NeZero n] :
-    Nat.card (AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ)) = n := by
-  rw [← ZMod.toRatAddCircle_range, ← Nat.card_congr
-    (AddMonoidHom.ofInjective (ZMod.toRatAddCircle_injective n)).toEquiv, Nat.card_zmod]
-
 /-- An injective homomorphism `f` from a group with `n` elements to `ℚ/ℤ` is an isomorphism onto
 the `n`-torsion. -/
 private theorem exists_addEquiv_torsionBy_coe_eq {A : Type*} [AddCommGroup A] {n : ℕ} [NeZero n]
     (hA : Nat.card A = n) {f : A →+ AddCircle (1 : ℚ)} (hf : Function.Injective f) :
     ∃ S : A ≃+ AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ),
       ∀ a, (S a : AddCircle (1 : ℚ)) = f a := by
-  have hmem (a : A) : f a ∈ AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ) := by
-    rw [AddSubgroup.torsionBy.nsmul_iff, ← map_nsmul, ← hA, card_nsmul_eq_zero', map_zero]
-  have : Finite (AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ)) :=
-    Nat.finite_of_card_ne_zero (by rw [natCard_torsionBy]; exact NeZero.ne n)
-  have hinj : Function.Injective (f.codRestrict _ hmem) :=
-    fun _ _ h ↦ hf (congrArg Subtype.val h)
-  exact ⟨AddEquiv.ofBijective _ (hinj.bijective_of_nat_card_le (by rw [natCard_torsionBy, hA])),
-    fun _ ↦ rfl⟩
+  have hrange : f.range = AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (n : ℤ) :=
+    AddCircle.eq_torsionBy_of_natCard_eq 1 (Nat.cast_ne_zero.mpr (NeZero.ne n))
+      ((Nat.card_congr (AddMonoidHom.ofInjective hf).toEquiv).symm.trans hA)
+  exact ⟨(AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hrange), fun _ ↦ rfl⟩
 
 /-- The restriction of a valuation `v` of a field `Ω` to a number field `K` along `σ : K →+* Ω` is
 bounded by `1` on `𝓞 K`. If `v n < 1` for a positive integer `n`, it is therefore equivalent to the
