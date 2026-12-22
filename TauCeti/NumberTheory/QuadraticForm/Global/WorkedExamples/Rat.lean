@@ -72,7 +72,8 @@ theorem globalInvariants_weightedSumSquares_neg_one_rat (n : ℕ)
     have hram : QuaternionAlgebra.IsRamifiedAt (-1 : ℚˣ) (-1) v ↔
         (Rat.HeightOneSpectrum.primesEquiv v).val = 2 :=
       (QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff v).symm.trans
-        (QuaternionAlgebra.isRamifiedAtPrime_neg_one_neg_one_iff _)
+        ((QuaternionAlgebra.isRamifiedAtPrime_neg_one_neg_one_iff _).trans
+          (by rw [Rat.HeightOneSpectrum.coe_primesEquiv]))
     split_ifs with hv
     · rw [QuaternionAlgebra.isRamifiedAt_def.mp (hram.mpr hv)]
     · rw [QuaternionAlgebra.not_isRamifiedAt_iff.mp (hram.not.mpr hv), one_pow]
