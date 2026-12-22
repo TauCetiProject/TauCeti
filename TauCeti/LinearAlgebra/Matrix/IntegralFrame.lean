@@ -40,6 +40,8 @@ and `K^∨, I^∨, L^∨` such that `P = (K | I | L)` and `Q = (K^∨; I^∨; L^
   is a unit of `O`.
 * `TauCeti.IntegralFrame.toGL_map_mulVec`: `toGL` acts on a vector `u` as `P` on `u` read in the
   coordinates `p ⊕ (n ⊕ p)`.
+* `TauCeti.IntegralFrame.inv_coe_toGL_apply`: over a commutative ring, the entries of the matrix
+  inverse of `toGL` are those of `Q`.
 
 ## Attribution
 
@@ -271,6 +273,17 @@ theorem exists_unit_eq_det (A : IntegralFrame O (p ⊕ a) n p) (e : a ≃ p ⊕ 
   refine ⟨(isUnit_det_of_right_inverse hPQ).unit, ?_⟩
   rw [IsUnit.unit_spec, ← hP]
   exact RingHom.map_det O.subtype P
+
+/-- Over a commutative ring, the entries of the inverse of the matrix of `toGL` are those of
+`Q = (K^∨; I^∨; L^∨)`, with rows read through `e` and columns through `f`. This is the form that
+`simp` reaches, `Matrix.coe_units_inv` turning the inverse in `GL_κ(O)` into the matrix inverse. -/
+@[simp]
+theorem inv_coe_toGL_apply {m κ : Type*} [Fintype m] [DecidableEq m] [Fintype κ] [DecidableEq κ]
+    (A : IntegralFrame O m n p) (f : κ ≃ m) (e : κ ≃ p ⊕ (n ⊕ p)) (i j : κ) :
+    (((A.toGL f e : Matrix κ κ O)⁻¹ i j : O) : R) =
+      fromRows A.dualK (fromRows A.dualI A.dualL) (e i) (f j) := by
+  rw [← Matrix.coe_units_inv]
+  exact A.coe_inv_toGL_apply f e i j
 
 end Det
 

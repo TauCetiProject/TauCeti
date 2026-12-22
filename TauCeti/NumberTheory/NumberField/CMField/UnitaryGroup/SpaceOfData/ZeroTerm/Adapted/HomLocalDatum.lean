@@ -11,9 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.BaseAdapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Target.Adapted
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.LocalDatum
-import Mathlib.Probability.HasLaw
-import TauCeti.Algebra.Group.AddChar.Basic
-import TauCeti.Analysis.Complex.Circle.BigOperators
 
 /-!
 # Slices of local data standard in an integral frame
@@ -169,11 +166,9 @@ theorem sliceDatum_homTarget_zero_apply (Ψ : (m' × n → 𝔸ᶠ[E]) → ℂ) 
   have := h.isTopologicalRing
   have := h.secondCountableTopology
   borelize F
-  -- `O` is a compact open subring; integrate against the Haar measure giving it mass one.
-  let O' : TopologicalSpace.PositiveCompacts F :=
-    ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
-  set μ := Measure.addHaarMeasure O'
-  have hμ : μ O = 1 := Measure.addHaarMeasure_self
+  -- Integrate against an additive Haar measure giving `O` mass one.
+  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
+  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
   set B : Set (q × n → F) := Set.univ.pi fun _ ↦ (O : Set F)
   have hB : MeasurableSet B := MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet
   rw [sliceDatum_apply_eq_integral_of_comp W μ h hμ
@@ -229,12 +224,8 @@ theorem IsBaseAdapted.apply_localDatum_homSource [DecidableEq (InfinitePlace E)]
   have := h.isTopologicalRing
   let : CommRing F := { ‹Ring F› with mul_comm := fun a b ↦ (h.commute a b).eq }
   borelize F
-  -- `O` is a compact open subring; integrate against the Haar measure giving it mass one.
-  let O' : TopologicalSpace.PositiveCompacts F :=
-    ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
-  set μ := Measure.addHaarMeasure O'
-  -- The carrier of `O'` is `O` by construction.
-  have hμ : μ O = 1 := Measure.addHaarMeasure_self
+  -- Integrate against an additive Haar measure giving `O` mass one.
+  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
   set Z : Matrix n' p F := of fun i c ↦ π (z (i, c))
   set fr := adaptedFrame hD h
   let f : n' × p → F → ℂ := fun q _ ↦ if π (z q) ∈ O then 1 else 0

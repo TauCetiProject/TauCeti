@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.GaussSum.Local
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.HomLocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealLine
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.PlaneDatum.IntegralFrame
+import Mathlib.NumberTheory.MulChar.Lemmas
 
 /-!
 # The term along a line on the plane datum
@@ -175,7 +176,8 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral [MeasurableSpac
     · simp [f, hj, measureReal_def, hμ]
   simp only [h_int]
   rw [← e.symm.prod_comp]
-  simp [c]
+  simp only [Equiv.apply_symm_apply, ReadsAt.addChar_apply, Finset.prod_ite_eq', Finset.mem_univ,
+    ↓reduceIte, ite_mul, one_mul, zero_mul, mul_ite, mul_zero, c]
   split_ifs <;> ring
 
 open scoped Classical in
@@ -205,11 +207,8 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq {R : Type*} [CommRing R] [F
             O.standardRowDatum χ (of fun i j ↦ y i (σX j)) (of fun i j ↦ Y i (σX j)) := by
   have := h.isTopologicalRing
   borelize F
-  -- `O` is a compact open subring; integrate against the Haar measure giving it mass one.
-  let O' : TopologicalSpace.PositiveCompacts F :=
-    ⟨⟨O, h.isCompact⟩, by rw [h.isOpen.interior_eq]; exact ⟨0, O.zero_mem⟩⟩
-  set μ := Measure.addHaarMeasure O'
-  have hμ : μ O = 1 := Measure.addHaarMeasure_self
+  -- Integrate against an additive Haar measure giving `O` mass one.
+  obtain ⟨μ, _, hμ⟩ := h.exists_isAddHaarMeasure_eq_one
   -- The tame Gauss sum on the coordinate of the last line.
   obtain ⟨γ₀, hγ₀, h_gauss⟩ := exists_setIntegral_inv_mulChar_subring_mul_addChar_eq (μ := μ)
     h.isOpen hμ hϖ hπR hker hη hχη (ψ := Circle.coeHom.compAddChar (h.addChar W.selfDualAddChar))
@@ -222,11 +221,9 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq {R : Type*} [CommRing R] [F
     exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral hD hX h σ y χ hχ W μ hμ σX
   -- `χ` takes values of norm one at units, being inflated from a character of a finite ring.
   have hχu : ‖(χ u)⁻¹‖ = 1 := by
-    rw [← MulChar.inv_apply_eq_inv', ← hχη _ u.isUnit]
-    refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) Fintype.card_ne_zero
-      (n := Fintype.card Rˣ)).1 ?_
-    rw [← norm_pow, ← map_pow, ← IsUnit.unit_spec (u.isUnit.map πR), ← Units.val_pow_eq_pow_val,
-      pow_card_eq_one, Units.val_one, map_one, norm_one]
+    rw [← MulChar.inv_apply_eq_inv', ← hχη _ u.isUnit, ← IsUnit.unit_spec (u.isUnit.map πR),
+      ← MulChar.coe_equivToUnitHom]
+    exact Complex.norm_eq_one_of_mem_rootsOfUnity (MulChar.apply_mem_rootsOfUnity _)
   refine ⟨(χ u)⁻¹ * γ₀, by rw [norm_mul, mul_pow, hχu, one_pow, one_mul, hγ₀], ?_⟩
   intro a r Y y' hy'
   -- `Circle.coeHom.compAddChar ψ` is `ψ` followed by the coercion of `Circle` to `ℂ` only up to

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSpl
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.HomLocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.LocalDatum
 public import TauCeti.NumberTheory.ThetaLift.StandardData.Tame
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt.StandardData
 
 /-!
 # Plane data and their constant terms
@@ -36,8 +37,6 @@ multiplicative character of `O` and `y` an integral `b × n` matrix.
 
 ## Main definitions
 
-* `TauCeti.ReadsAt.standardRowSchwartzBruhat`: the standard row datum of an integral matrix as a
-  compactly supported locally constant function, for `π` reading `A`.
 * `TauCeti.IsotropicSplitting.planeRow`: the integral matrix `y I^∨` in the coordinates `σ`.
 * `TauCeti.IsotropicSplitting.planeRowDatum`: the standard row datum composed with the projection
   to the core.
@@ -78,42 +77,6 @@ open scoped NumberField.AdeleRing
 namespace TauCeti
 
 open ReproducingModel
-
-/-! ### The standard row datum read at a set of places -/
-
-namespace ReadsAt
-
-section StandardRow
-
-variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
-  [IsFractionRing R K] {F : Type*} [CommRing F] [TopologicalSpace F] {O : Subring F}
-  {A : Set (HeightOneSpectrum R)} {π : FiniteAdeleRing R K →+* F}
-  [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
-  {a b n : Type*} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
-
-/-- The **standard row datum read at `A`**: for `π` reading `A`, the standard row datum of an
-integral `b × n` matrix `s` and a locally constant character `χ` of `O`, as a compactly supported
-locally constant function on `F^{a × n}`. It sends `x` to `χ(det (s; x))⁻¹` if `x` is integral
-and `(s; x)` is invertible over `O`, and to `0` otherwise, the columns being ordered by
-`σ : b ⊕ a ≃ n`. -/
-def standardRowSchwartzBruhat (h : ReadsAt O A π) (χ : MulChar O ℂ) (hχ : IsLocallyConstant χ)
-    (σ : b ⊕ a ≃ n) (s : Matrix b n O) : LocallyConstant.compactlySupported ℂ (a × n → F) ℂ :=
-  haveI := h.isTopologicalRing
-  O.standardRowSchwartzBruhat h.isOpen h.isCompact χ hχ σ s
-
-/-- The standard row datum read at `A` at `x` is the standard row datum of `s` at `x`, both read
-in the coordinates `σ`. -/
-@[simp]
-theorem standardRowSchwartzBruhat_apply (h : ReadsAt O A π) (χ : MulChar O ℂ)
-    (hχ : IsLocallyConstant χ) (σ : b ⊕ a ≃ n) (s : Matrix b n O) (x : a × n → F) :
-    (h.standardRowSchwartzBruhat χ hχ σ s : LocallyConstant (a × n → F) ℂ) x =
-      O.standardRowDatum χ (s.submatrix id σ) (of fun i j ↦ x (i, σ j)) := by
-  have := h.isTopologicalRing
-  exact Subring.standardRowSchwartzBruhat_apply O h.isOpen h.isCompact χ hχ σ s x
-
-end StandardRow
-
-end ReadsAt
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {F : Type*} [CommRing F]
   [TopologicalSpace F] {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F}

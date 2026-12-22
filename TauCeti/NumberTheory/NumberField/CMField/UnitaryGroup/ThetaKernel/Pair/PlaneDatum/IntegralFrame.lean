@@ -162,8 +162,7 @@ theorem exists_planeRowDatum_homSource_toGL_eq (PX : IntegralFrame O m' m Unit) 
       simp [Fintype.prod_sum_type, Finset.prod_boole, Unique.forall_iff, c₂, v, c₃, hc₃]
   rw [h_pt, hu, h_prod]
   by_cases hr : ∀ j, r j ∈ O <;> by_cases hc₂ : c₂ ∈ O <;> by_cases hv : ∀ i, v i ∈ O <;>
-    simp [hr, hc₂, hv]
-  ring
+    simp [hr, hc₂, hv, mul_assoc, mul_left_comm, mul_comm]
 
 end IsotropicSplitting
 
