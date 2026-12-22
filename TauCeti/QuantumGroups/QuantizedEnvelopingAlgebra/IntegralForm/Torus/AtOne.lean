@@ -56,7 +56,7 @@ quotient, the step of that proof which separates the `e_y` by signs is not neede
   functoriality in the lattice.
 * `TauCeti.ToralAtOne.ext_character`: the characters separate the elements, for free `Y`.
 * `TauCeti.ToralAtOne.binomial_add`: the Vandermonde identity for the binomials, for every `Y`
-  and every `K` in which `v` is not a root of unity.
+  and every `K` in which `v^s ≠ v^(-s)` for `1 ≤ s ≤ m`.
 
 ## References
 
@@ -337,8 +337,9 @@ private theorem laurentEval_zpow_mul_toralBinomialPolynomial {A : Type*} [CommRi
 
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 /-- The quantum Vandermonde identity in the toral part of the integral form. -/
-private theorem toralBinomial_add (hv : IsGenericQuantumParameter (laurentParameter K)) (y z : Y)
-    (c d : ℤ) (m : ℕ) :
+private theorem toralBinomial_add {m : ℕ}
+    (hm : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) - laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0)
+    (y z : Y) (c d : ℤ) :
     (⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra (y + z) (c + d) m⟩ :
       integralToralSubalgebra K Y) = ∑ p ∈ antidiagonal m, (T (c * p.2 - d * p.1) : ℤ[T;T⁻¹]) •
         (⟨_, groupAlgebraEval_toralBinomialPolynomial_mem_integralToralSubalgebra y c p.1⟩ *
@@ -358,8 +359,8 @@ private theorem toralBinomial_add (hv : IsGenericQuantumParameter (laurentParame
     rw [mul_inv, ← groupAlgebraUnit_neg, Units.val_mul, val_groupAlgebraUnit, hw, ← map_inv,
       ← zpow_neg, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def, smul_pow,
       Units.val_zpow_eq_zpow_val, val_laurentParameterUnit, ← zpow_natCast, ← zpow_mul, neg_mul]
-  have hV := laurentEval_mul_toralBinomialPolynomial (m := m)
-    (fun k _ => zpow_sub_zpow_neg_ne_zero hv k) c (groupAlgebraUnit K y) (w * groupAlgebraUnit K z)
+  have hV := laurentEval_mul_toralBinomialPolynomial hm c (groupAlgebraUnit K y)
+    (w * groupAlgebraUnit K z)
   rw [mul_left_comm, hshift, ← groupAlgebraUnit_add] at hV
   refine Subtype.ext (hV.trans ?_)
   rw [AddSubmonoidClass.coe_finsetSum]
@@ -374,13 +375,14 @@ private theorem mul_one_pow_mul_one_pow_mul {M : Type*} [Monoid M] (a b : M) (m 
 
 omit [FaithfulSMul ℤ[T;T⁻¹] K] in
 include hR in
-/-- The Vandermonde identity, when `v = 1` in `R` and `v` is not a root of unity in `K`: the
+/-- The Vandermonde identity, when `v = 1` in `R` and `v^s ≠ v^(-s)` in `K` for `1 ≤ s ≤ m`: the
 binomials at `y + z` are the sums of products of those at `y` and at `z`. For `c = d = 0` and
 `m = 1` it says that `y ↦ [e_y; 0 choose 1]` is additive. -/
-theorem binomial_add (hv : IsGenericQuantumParameter (laurentParameter K)) (y z : Y) (c d : ℤ)
-    (m : ℕ) : binomial K R (y + z) (c + d) m =
+theorem binomial_add {m : ℕ}
+    (hm : ∀ s < m, laurentParameter K ^ ((s : ℤ) + 1) - laurentParameter K ^ (-((s : ℤ) + 1)) ≠ 0)
+    (y z : Y) (c d : ℤ) : binomial K R (y + z) (c + d) m =
       ∑ p ∈ antidiagonal m, binomial K R y c p.1 * binomial K R z d p.2 := by
-  rw [binomial_def, toralBinomial_add hv, map_sum]
+  rw [binomial_def, toralBinomial_add hm, map_sum]
   refine sum_congr rfl fun p _ => ?_
   rw [map_smul, ← algebraMap_smul R (T _ : ℤ[T;T⁻¹]), algebraMap_T_eq_one hR, one_smul]
   simp only [map_mul, map_pow, ofToral_single, ← binomial_def]
