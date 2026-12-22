@@ -12,7 +12,6 @@ import Mathlib.Data.List.Permutation
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
-import TauCeti.RepresentationTheory.LSPath.Concatenation
 import TauCeti.RepresentationTheory.LSPath.PartialInverse
 
 /-!
@@ -83,6 +82,7 @@ theorem endpoint_typeATwoBent (a b v : V) : (typeATwoBent 𝕜 a b v).endpoint =
   module
 
 /-- The least of the three heights at the vertices of the bent path. -/
+@[simp]
 theorem minHeight_typeATwoBent {f : Dual 𝕜 V} (a b v : V) : (typeATwoBent 𝕜 a b v).minHeight f =
     min (min 0 ((f v - f a - 2 * f b) / 2))
       ((f v - f a - 2 * f b) / 2 + min 0 ((f v - f a) / 2)) := by
@@ -103,14 +103,16 @@ variable {f g : Dual 𝕜 V} {a b : V} (ha : f a = 2) (hb : g b = 2) (hab : f b 
 include hba hg in
 /-- If `g a = -1` and `g v = 1`, lowering the straight path along `v - a` gives the bent path. -/
 private theorem lower_straight_sub_edge :
-    lower g b (straight 𝕜 (v - a)) = some (typeATwoBent 𝕜 a b v) :=
-  lower_straight_of_eq_two (by rw [map_sub, hba, hg]; norm_num)
+    lower g b (straight 𝕜 (v - a)) = some (typeATwoBent 𝕜 a b v) := by
+  simpa only [typeATwoBent_def] using
+    lower_straight_of_eq_two (x := b) (v := v - a) (by rw [map_sub, hba, hg]; norm_num)
 
 include hb hba hg in
 /-- If `g b = 2`, `g a = -1` and `g v = 1`, lowering the bent path gives a straight path. -/
 private theorem lower_bent_edge :
-    lower g b (typeATwoBent 𝕜 a b v) = some (straight 𝕜 (v - a - (2 : 𝕜) • b)) :=
-  lower_bent_of_eq_two hb (by rw [map_sub, hba, hg]; norm_num)
+    lower g b (typeATwoBent 𝕜 a b v) = some (straight 𝕜 (v - a - (2 : 𝕜) • b)) := by
+  simpa only [typeATwoBent_def] using
+    lower_bent_of_eq_two (v := v - a) hb (by rw [map_sub, hba, hg]; norm_num)
 
 include ha hab hf in
 /-- If `f a = 2`, `f b = -1` and `f v = 1`, lowering the straight path along `v - a - 2b` gives
@@ -243,7 +245,7 @@ theorem ncard_setOf_lowerWord_straight_of_eq_one (hι : ∀ k, k = i ∨ k = j)
       hvi, hvj]
     norm_num
   rw [hS, Set.ncard_coe_finset, List.toFinset_card_of_nodup hnd]
-  rfl
+  simp [eight]
 
 /-! ### The weight `λ - αᵢ - αⱼ` -/
 
@@ -294,39 +296,6 @@ theorem raise_straight_neg_mul_straight {f : Dual 𝕜 V} {a : V} (ha : f a = 2)
   rw [raise_eq_some_iff ha, lower_straight (by rw [h3]; norm_num), h3, map_smul (preReflection a f),
     preReflection_apply, h3]
   congr 3 <;> module
-
-/-- Suppose `f a = 2` and `p` cannot be raised. Then the paths connected to `p` by raising and
-lowering along `a` are those in the lowering string of `p`. -/
-theorem reflTransGen_iff_exists_lowerIter {f : Dual 𝕜 V} {a : V} (ha : f a = 2) {p q : PLPath 𝕜 V}
-    (hp : raise f a p = none) :
-    Relation.ReflTransGen (fun r s => raise f a r = some s ∨ lower f a r = some s) p q ↔
-      ∃ m, lowerIter f a m p = some q := by
-  constructor
-  · intro h
-    induction h with
-    | refl => exact ⟨0, by simp⟩
-    | tail _ hst ih =>
-      obtain ⟨m, hm⟩ := ih
-      rcases hst with hst | hst
-      · cases m with
-        | zero =>
-          obtain rfl : p = _ := by simpa using hm
-          simp [hp] at hst
-        | succ m =>
-          rw [lowerIter_succ', Option.bind_eq_some_iff] at hm
-          obtain ⟨r, hr, hrs⟩ := hm
-          rw [(lower_eq_some_iff ha).1 hrs, Option.some_inj] at hst
-          exact ⟨m, hst ▸ hr⟩
-      · exact ⟨m + 1, by rw [lowerIter_succ', hm, Option.bind_some, hst]⟩
-  · rintro ⟨m, hm⟩
-    induction m generalizing q with
-    | zero =>
-      obtain rfl : p = q := by simpa using hm
-      exact .refl
-    | succ m ih =>
-      rw [lowerIter_succ', Option.bind_eq_some_iff] at hm
-      obtain ⟨r, hr, hrq⟩ := hm
-      exact (ih hr).tail (.inr hrq)
 
 /-- **The component of a path is not determined by its endpoint.** If `f a = 2`, then the path along
 `-a / 2` followed by `a`, which ends at `a / 2`, has four elements in its component for raising and
