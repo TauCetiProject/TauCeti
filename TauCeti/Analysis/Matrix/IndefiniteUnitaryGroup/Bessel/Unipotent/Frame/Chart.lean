@@ -93,24 +93,11 @@ private theorem measurePreserving_offFrameMulRight
   have hdet : ((besselUFreeMulRightMatrix G).submatrix offFrame offFrame).det = 1 :=
     ((blockUnitriangular_besselUFreeMulRightMatrix hG).submatrix
       ((besselUFreePosEquiv ϱ κ).injective.comp Sum.inr_injective)).det_eq_one
-  have h_lin : MeasurePreserving
-      (fun v ↦ (besselUFreeMulRightMatrix G).submatrix offFrame offFrame *ᵥ v) :=
-    ⟨by fun_prop, by simp [map_mulVec_addHaar_eq_smul, hdet]⟩
-  have h_fst : MeasurePreserving (fun v ↦
-      (besselUFreeMulRightMatrix G).submatrix offFrame offFrame *ᵥ v +
-        (besselUFreeEntries G).1 ∘ offFrame) := by
-    simpa only [Function.comp_def] using (measurePreserving_add_right volume _).comp h_lin
   have h_shear : Measurable (offFrameShear G) := by
     unfold offFrameShear
     fun_prop
-  have h_eq : offFrameMulRight G = fun q ↦
-      ((besselUFreeMulRightMatrix G).submatrix offFrame offFrame *ᵥ q.1 +
-        (besselUFreeEntries G).1 ∘ offFrame, q.2 + offFrameShear G q.1) := by
-    funext q
-    rw [offFrameMulRight]
-  rw [h_eq]
-  exact h_fst.skew_product (g := fun v w ↦ w + offFrameShear G v) (by fun_prop)
-    (.of_forall fun v ↦ map_add_right_eq_self _ _)
+  unfold offFrameMulRight
+  exact measurePreserving_mulVec_add_prod_add (by rw [hdet, norm_one]) _ h_shear
 
 /-- `offFrameMulRight G` gives the free entries of `M G` off the frame, for `M` fixing the frame. -/
 private theorem offFrameMulRight_besselUFreeEntries

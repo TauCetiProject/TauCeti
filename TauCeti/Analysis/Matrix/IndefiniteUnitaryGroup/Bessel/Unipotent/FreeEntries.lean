@@ -283,13 +283,15 @@ theorem det_besselUFreeMulRightMatrix {G : Matrix (BesselIndex ϱ κ) (BesselInd
 block unitriangular for the levels. -/
 theorem measurePreserving_besselUFreeCoordsMulRight
     {G : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ} (hG : G.BlockUnitriangular splitLevel) :
-    MeasurePreserving (besselUFreeCoordsMulRight G) :=
-  MeasurePreserving.skew_product (μa := volume) (μc := volume)
-    (f := (besselUFreeMulRightMatrix G *ᵥ ·))
-    ⟨by fun_prop, by simp [map_mulVec_addHaar_eq_smul, det_besselUFreeMulRightMatrix hG]⟩
-    (g := fun v w ↦ w + fun a ↦
+    MeasurePreserving (besselUFreeCoordsMulRight G) := by
+  have h := measurePreserving_mulVec_add_prod_add (μ := volume) (ν := volume)
+    (u := besselUFreeMulRightMatrix G) (by rw [det_besselUFreeMulRightMatrix hG, norm_one]) 0
+    (f := fun v a ↦
       ((fun y ↦ if y.val.1 = a then (G - 1) y.val.2 (.inr (.inr a)) else 0) ⬝ᵥ v).im)
-    (by fun_prop) (.of_forall fun v ↦ map_add_right_eq_self _ _)
+    (by fun_prop)
+  simp only [add_zero] at h
+  -- the map in `h` is the definition of `besselUFreeCoordsMulRight G`
+  exact h
 
 open Finset in
 /-- For block unitriangular `M` and `G`, the entry of `(M - 1) (G - 1)` in row `e_a` and a column
