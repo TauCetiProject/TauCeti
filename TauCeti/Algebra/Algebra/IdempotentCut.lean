@@ -23,8 +23,9 @@ and `1` on the others.
 
 * `IsIdempotentElem.cut`: the monoid endomorphism `g ↦ e • g + (1 - e) • 1` of `A`.
 * `IsIdempotentElem.cut_apply`: the cut of `g` is `e • g + (1 - e) • 1`.
-* `IsIdempotentElem.cut_eq_one_iff`: the cut of `g` is `1` exactly when `e • g = e • 1`.
-* `IsIdempotentElem.cut_eq_cut_iff`: the cuts of `g` and `h` agree exactly when `e • g = e • h`.
+* `IsIdempotentElem.cut_eq_cut_iff`: the cuts of `g` and `h` agree exactly when `e • g = e • h`;
+  in particular (`IsIdempotentElem.cut_eq_one_iff`) the cut of `g` is `1` exactly when
+  `e • g = e • 1`.
 * `IsIdempotentElem.mul_cut_eq_cut_mul_of_cut_eq`: if `h` and `g` have the same cut and
   `g y = z g`, then `h · cut(y) = cut(z) · h`.
 * `IsIdempotentElem.map_cut`: a ring homomorphism semilinear over `φ` carries the cut along `e` to
@@ -50,17 +51,14 @@ def cut (he : IsIdempotentElem e) : A →* A :=
 theorem cut_apply (he : IsIdempotentElem e) (g : A) : he.cut g = e • g + (1 - e) • 1 := by
   rw [cut, MulHom.unitize_apply, MulHom.coe_mk, sub_smul, one_smul]
 
-/-- The cut of `g` along the idempotent `e` is `1` exactly when `e • g = e • 1`. -/
-theorem cut_eq_one_iff (he : IsIdempotentElem e) {g : A} : he.cut g = 1 ↔ e • g = e • 1 := by
-  have h : e • g + (1 - e) • (1 : A) - 1 = e • g - e • 1 := by
-    rw [sub_smul, one_smul]
-    abel
-  rw [he.cut_apply, ← sub_eq_zero, h, sub_eq_zero]
-
 /-- The cuts of `g` and `h` along the idempotent `e` agree exactly when `e • g = e • h`. -/
 theorem cut_eq_cut_iff (he : IsIdempotentElem e) {g h : A} :
     he.cut g = he.cut h ↔ e • g = e • h := by
   rw [he.cut_apply, he.cut_apply, add_left_inj]
+
+/-- The cut of `g` along the idempotent `e` is `1` exactly when `e • g = e • 1`. -/
+theorem cut_eq_one_iff (he : IsIdempotentElem e) {g : A} : he.cut g = 1 ↔ e • g = e • 1 := by
+  rw [← he.cut_eq_cut_iff, map_one]
 
 /-- **Moving a cut past an element with the same cut.** If `h` and `g` have the same cut along `e`
 and `g y = z g`, then `h · cut(y) = cut(z) · h`. -/
