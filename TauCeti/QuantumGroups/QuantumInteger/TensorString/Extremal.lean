@@ -26,7 +26,8 @@ quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
 ## Main definitions
 
 * `TauCeti.tensorHighestCoeff`, `TauCeti.extremalVector`: the coefficients and the extremal vector.
-* `TauCeti.IsTensorStringLowering`: the action of the raising generator on the family.
+* `TauCeti.IsTensorStringLowering`: the action of the raising generator on the family. It lowers
+  the indices, hence the name.
 
 ## Main results
 
@@ -61,9 +62,21 @@ theorem tensorHighestCoeff_def (Q : K) (l m k b : ℕ) :
       (quantumBinomial Q (l - k + b) b / quantumBinomial Q m b) := by
   rw [tensorHighestCoeff]
 
-/-- The recurrence that makes `Eᵢ` kill the highest-weight vector. -/
+/-- `[a + s + 1, s + 1] [s + 1] = [a + s, s] [a + s + 1]` for quantum binomial coefficients. -/
+theorem quantumBinomial_add_succ_mul {Q : K} (hQ : IsGenericQuantumParameter Q) (a s : ℕ) :
+    quantumBinomial Q (a + (s + 1)) (s + 1) * quantumInteger Q ((s : ℤ) + 1) =
+      quantumBinomial Q (a + s) s * quantumInteger Q ((a : ℤ) + s + 1) := by
+  have hf := quantumFactorial_ne_zero hQ
+  have hi : quantumInteger Q ((s : ℤ) + 1) ≠ 0 := quantumInteger_ne_zero hQ (by omega)
+  rw [quantumBinomial_eq_div (hf _) (by omega), quantumBinomial_eq_div (hf _) (by omega),
+    Nat.add_sub_cancel, Nat.add_sub_cancel, ← add_assoc, quantumFactorial_succ,
+    quantumFactorial_succ Q s]
+  push_cast
+  field_simp [hf, hi]
+
+/-- The recurrence for the coefficients of a vector killed by the raising generator. -/
 theorem tensorHighestCoeff_succ {Q : K} (hQ : IsGenericQuantumParameter Q) {l m k b : ℕ}
-    (hkl : k ≤ l) (hkm : k ≤ m) (hb : b < k) :
+    (hkl : k ≤ l) (hb : b < m) :
     tensorHighestCoeff Q l m k b * quantumInteger Q ((l : ℤ) - (k - b - 1)) +
       tensorHighestCoeff Q l m k (b + 1) * (Q ^ ((l : ℤ) - 2 * (k - b - 1)) *
         quantumInteger Q ((m : ℤ) - b)) = 0 := by
@@ -78,12 +91,8 @@ theorem tensorHighestCoeff_succ {Q : K} (hQ : IsGenericQuantumParameter Q) {l m 
     congr 1
     push_cast
     ring
-  have e1 : quantumBinomial Q (c + (b + 1)) (b + 1) * quantumInteger Q (b + 1) =
-      quantumBinomial Q (c + b) b * quantumInteger Q ((c + b : ℕ) + 1) := by
-    rw [quantumBinomial_eq_div (hf _) (by omega), quantumBinomial_eq_div (hf _) (by omega),
-      Nat.add_sub_cancel, Nat.add_sub_cancel, ← add_assoc, quantumFactorial_succ,
-      quantumFactorial_succ Q b]
-    field_simp [hf, hi]
+  have e1 := quantumBinomial_add_succ_mul hQ c b
+  rw [← Nat.cast_add] at e1
   have e2 := quantumBinomial_succ_right_eq Q (b + 1 + d) b
   have n1 : quantumBinomial Q (b + 1 + d) b ≠ 0 := by
     rw [quantumBinomial_eq_div (hf _) (by omega)]
@@ -117,11 +126,11 @@ theorem extremalVector_def (Q : K) (l m k : ℕ) (p : ℕ → ℕ → P) :
       ∑ b ∈ range (k + 1), tensorHighestCoeff Q l m k b • p (k - b) b := by
   rw [extremalVector]
 
-/-- **Lemma C**, on coefficients. If `Σ_(b < k) (d_b α_b + d_(b+1) β_(b+1)) r_b = 0` with the `r_b`
+/-- If `Σ_(b < k) (d_b α_b + d_(b+1) β_(b+1)) r_b = 0` with the `r_b`
 independent, `d_0 = 0` and all `β_(b+1) ≠ 0`, then every `d_b` with `b ≤ k` is zero. So a vector
-`Σ d_b p (k - b) b` killed by the raising operator is determined by `d_0`. -/
-theorem coeff_eq_zero_of_sum_smul_eq_zero {K P : Type*} [Field K] [AddCommGroup P] [Module K P]
-    {k : ℕ} {r : ℕ → P} (hr : LinearIndepOn K r (range k : Set ℕ)) {d α β : ℕ → K}
+`Σ d_b p (k - b) b` killed by the raising generator is determined by `d_0`. -/
+private theorem coeff_eq_zero_of_sum_smul_eq_zero {K P : Type*} [Field K] [AddCommGroup P]
+    [Module K P] {k : ℕ} {r : ℕ → P} (hr : LinearIndepOn K r (range k : Set ℕ)) {d α β : ℕ → K}
     (h : ∑ b ∈ range k, (d b * α b + d (b + 1) * β (b + 1)) • r b = 0) (h0 : d 0 = 0)
     (hβ : ∀ b < k, β (b + 1) ≠ 0) {b : ℕ} (hb : b ≤ k) : d b = 0 := by
   have hc := linearIndepOn_finset_iff.mp hr _ h
@@ -132,7 +141,8 @@ theorem coeff_eq_zero_of_sum_smul_eq_zero {K P : Type*} [Field K] [AddCommGroup 
     rw [ih (by omega), zero_mul, zero_add] at this
     exact (mul_eq_zero.mp this).resolve_right (hβ b (by omega))
 
-/-- The action of the opposite generator on a tensor product of two strings of lengths `l`, `m`. -/
+/-- The action of the raising generator on a tensor product of two strings of lengths `l`, `m`. It
+raises the weight and lowers one of the indices `a`, `b`; the name refers to the indices. -/
 def IsTensorStringLowering (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) (g : P →ₗ[K] P) : Prop :=
   ∀ a b, g (p a b) =
     (if a = 0 then 0 else quantumInteger Q ((l : ℤ) - a + 1) • p (a - 1) b) +
@@ -145,7 +155,7 @@ theorem isTensorStringLowering_iff : IsTensorStringLowering Q l m p g ↔ ∀ a 
         p a (b - 1) := by
   rw [IsTensorStringLowering]
 
-/-- The opposite generator on a vector of the antidiagonal `a + b = k`. -/
+/-- The raising generator on a vector of the antidiagonal `a + b = k`. -/
 theorem IsTensorStringLowering.apply_sum (h : IsTensorStringLowering Q l m p g) (d : ℕ → K) :
     g (∑ b ∈ range (k + 1), d b • p (k - b) b) =
       ∑ b ∈ range k, (d b * quantumInteger Q ((l : ℤ) - (k - b - 1)) +
@@ -165,15 +175,15 @@ theorem IsTensorStringLowering.apply_sum (h : IsTensorStringLowering Q l m p g) 
     omega
   · congr 2 <;> · push_cast; omega
 
-/-- The opposite generator kills the extremal vector. -/
+/-- The raising generator kills the extremal vector. -/
 theorem IsTensorStringLowering.apply_extremalVector (h : IsTensorStringLowering Q l m p g)
     (hQ : IsGenericQuantumParameter Q) (hkl : k ≤ l) (hkm : k ≤ m) :
     g (extremalVector Q l m k p) = 0 := by
   rw [extremalVector, h.apply_sum]
   exact sum_eq_zero fun b hb => by
-    rw [tensorHighestCoeff_succ hQ hkl hkm (mem_range.mp hb), zero_smul]
+    rw [tensorHighestCoeff_succ hQ hkl ((mem_range.mp hb).trans_le hkm), zero_smul]
 
-/-- **Uniqueness.** A vector of the antidiagonal `a + b = k` killed by the opposite generator is a
+/-- **Uniqueness.** A vector of the antidiagonal `a + b = k` killed by the raising generator is a
 multiple of the extremal vector. -/
 theorem IsTensorStringLowering.eq_smul_extremalVector (h : IsTensorStringLowering Q l m p g)
     (hQ : IsGenericQuantumParameter Q) (hkl : k ≤ l) (hkm : k ≤ m)
