@@ -111,6 +111,8 @@ vanishing on the range is a dot product with such a `z`.
   an algebra.
 * `Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq`: over a field, every subspace `L ≤ m → K`
   admits a left-invertible basis matrix `y : Matrix m (Fin (Module.finrank K L)) K`.
+* `Matrix.exists_col_mem_insert_zero_and_span_range_col_eq`: over a field, every set `S` of
+  vectors in `n → K` contains the nonzero columns of a square matrix with column span `span S`.
 * `Matrix.mul_left_cancel_of_mulVec_injective`, `Matrix.mul_left_cancel_iff_of_mulVec_injective`:
   cancel an injective left factor even for matrices with an empty output-column index type.
 * `Matrix.mulVec_injective_of_mul_eq_one`: a matrix with a left inverse has injective `mulVec`.
@@ -470,6 +472,36 @@ theorem _root_.Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq (L : Submod
   refine ⟨y, l, hl, ?_⟩
   rw [Matrix.range_mulVecLin, hcol, Set.range_comp, Submodule.span_image, b.span_eq,
     Submodule.map_subtype_top]
+
+omit [Fintype m] [Fintype n] in
+/-- Every set `S` of vectors in `n → K` contains the nonzero columns of a square matrix whose
+columns span the same subspace as `S`: a linearly independent subset of `S` spanning `span S` has
+at most `card n` elements, so it can be padded with zero columns. -/
+theorem exists_col_mem_insert_zero_and_span_range_col_eq [Finite n] (S : Set (n → K)) :
+    ∃ X : Matrix n n K, (∀ j, X.col j ∈ insert 0 S) ∧
+      Submodule.span K (Set.range X.col) = Submodule.span K S := by
+  classical
+  have := Fintype.ofFinite n
+  obtain ⟨b, hbS, hspan, hli⟩ := exists_linearIndependent K S
+  have : Fintype b := hli.setFinite.fintype
+  obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le
+    (hli.fintype_card_le_finrank.trans_eq (Module.finrank_fintype_fun_eq_card K))
+  let v : n → n → K := Function.extend f Subtype.val 0
+  have hv (j : n) : v j ∈ insert 0 (b : Set (n → K)) := by
+    by_cases hj : ∃ a, f a = j
+    · obtain ⟨a, rfl⟩ := hj
+      simp [v, f.injective.extend_apply]
+    · simp [v, Function.extend_apply' _ _ _ hj]
+  have hcol : (of fun i j ↦ v j i).col = v := by
+    ext j i
+    rw [col_apply, of_apply]
+  refine ⟨of fun i j ↦ v j i, ?_, ?_⟩
+  · rw [hcol]
+    exact fun j ↦ Set.insert_subset_insert hbS (hv j)
+  rw [hcol, ← hspan]
+  refine le_antisymm ?_ (Submodule.span_mono fun x hx ↦ ⟨f ⟨x, hx⟩, ?_⟩)
+  · exact (Submodule.span_mono (Set.range_subset_iff.2 hv)).trans_eq Submodule.span_insert_zero
+  · exact f.injective.extend_apply Subtype.val 0 ⟨x, hx⟩
 
 end Field
 
