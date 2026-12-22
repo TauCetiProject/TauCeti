@@ -512,12 +512,13 @@ end ClassFunction
 
 namespace ClassFunction
 
-variable {k : Type u} {G : Type v} [Field k] [Group G]
+variable {k : Type u} {G : Type v} [CommRing k] [Group G]
 
-/-- The character of a representation is a class function. -/
+/-- The character of a representation over a commutative ring is a class function.
+The module need not be free or finitely generated. -/
 noncomputable def ofCharacter {V : Type w} [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) : ClassFunction k G :=
-  ⟨ρ.character, fun g h => ρ.char_conj g h⟩
+  ⟨ρ.character, ρ.char_conj⟩
 
 /-- The class function of a representation evaluates to its character. -/
 @[simp]
@@ -525,19 +526,20 @@ theorem ofCharacter_apply {V : Type w} [AddCommGroup V] [Module k V]
     (ρ : Representation k G V) (g : G) : (ofCharacter ρ).val g = ρ.character g :=
   (rfl)
 
+end ClassFunction
+
+namespace ClassFunction
+
+variable {k : Type u} {G : Type v} [Field k] [Group G]
+
 /-- Inverting the group element in a character gives the character of the dual
 representation: `χ_{ρ*}(g) = χ_ρ(g⁻¹)`. For an infinite-dimensional space both sides are `0`, since
 the trace is `0` there. -/
 @[simp]
 theorem invMap_ofCharacter {V : Type w} [AddCommGroup V] [Module k V]
-    (ρ : Representation k G V) : invMap (ofCharacter ρ) = ofCharacter ρ.dual :=
-  Subtype.ext (funext fun g => by
-    rw [invMap_apply, ofCharacter_apply, ofCharacter_apply]
-    by_cases hV : FiniteDimensional k V
-    · exact (Representation.char_dual ρ g).symm
-    · have hVd : ¬ Module.Finite k (Module.Dual k V) := fun h =>
-        hV ((Module.finite_dual_iff k).mp h)
-      simp [ρ.character_eq_zero_of_not_finite hV, ρ.dual.character_eq_zero_of_not_finite hVd])
+    (ρ : Representation k G V) : invMap (ofCharacter ρ) = ofCharacter ρ.dual := by
+  ext g
+  simp only [invMap_apply, ofCharacter_apply, Representation.character_dual]
 
 /-- The character of a finite-dimensional bundled representation is a class function. -/
 noncomputable def ofFDRep (V : FDRep k G) : ClassFunction k G :=

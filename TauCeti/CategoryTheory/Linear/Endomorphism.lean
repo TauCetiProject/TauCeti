@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Hom
+public import Mathlib.Algebra.Group.Submonoid.Basic
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Endomorphism
 
@@ -33,7 +34,9 @@ an integer these apply in every preadditive category, through Mathlib's `ℕ`- a
 structures.
 An endomorphism with a scalar multiple equal to the identity is invertible
 (`CategoryTheory.Linear.isIso_of_smul_eq_id`); in particular so is `n • 𝟙` for a natural number
-`n` that is a unit of the ground semiring (`CategoryTheory.Linear.isIso_nsmul_id`).
+`n` that is a unit of the ground semiring (`CategoryTheory.Linear.isIso_nsmul_id`). The scalars that
+act on an object as isomorphisms are closed under products
+(`CategoryTheory.Linear.isIso_smul_id_of_mem_closure`).
 
 An additive linear functor induces an algebra homomorphism on endomorphisms,
 `Functor.mapEndAlgHom`, which has the same underlying function as Mathlib's monoid homomorphism
@@ -154,6 +157,19 @@ lemma Linear.isIso_nsmul_id {X : C} {n : ℕ} (h : IsUnit (n : R)) : IsIso (n �
   obtain ⟨u, hu⟩ := h
   refine Linear.isIso_of_smul_eq_id (c := (↑u⁻¹ : R)) ?_
   rw [← Nat.cast_smul_eq_nsmul R, smul_smul, ← hu, Units.inv_mul, one_smul]
+
+/-- If multiplication by each scalar in `S` is invertible on `X`, then multiplication by each
+product of elements of `S` is invertible on `X`. -/
+lemma Linear.isIso_smul_id_of_mem_closure {X : C} {S : Set R} (h : ∀ s ∈ S, IsIso (s • 𝟙 X))
+    {r : R} (hr : r ∈ Submonoid.closure S) : IsIso (r • 𝟙 X) := by
+  induction hr using Submonoid.closure_induction with
+  | mem s hs => exact h s hs
+  | one => rw [one_smul]; infer_instance
+  | mul a b _ _ ha hb =>
+    have : (a * b) • 𝟙 X = (b • 𝟙 X) ≫ (a • 𝟙 X) := by
+      rw [Linear.comp_smul, Category.comp_id, smul_smul]
+    rw [this]
+    infer_instance
 
 /-- If multiplication by a scalar `r` is invertible on `X`, then it is invertible on the image of
 `X` under any `R`-linear functor. -/

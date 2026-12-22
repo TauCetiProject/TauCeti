@@ -559,6 +559,13 @@ theorem maslovIndex_apply (χ : Region → ℤ) (x : T.alphaBeta.Generator)
       T.alphaGammaGeneratorPointMeasure w D + T.betaGammaIntersection D D - n / 2 :=
   (rfl)
 
+/-- The Maslov index of a triangle domain does not involve the basepoints. -/
+@[simp]
+theorem maslovIndex_withBasepoints {B : Type*} (b : B → Region) (χ : Region → ℤ)
+    (x : T.alphaBeta.Generator) (w : T.alphaGamma.Generator) :
+    (T.withBasepoints b).maslovIndex χ x w = T.maslovIndex χ x w :=
+  (rfl)
+
 variable {T} {x x' : T.alphaBeta.Generator} {y y' : T.betaGamma.Generator}
   {w w' : T.alphaGamma.Generator} {D E : Region → ℤ}
 
@@ -598,7 +605,7 @@ theorem IsAlphaBetaDomainBetween.maslovIndex_add (χ : Region → ℤ)
     rw [gammaAlphaIntersection_apply_gamma, hDγ]; simp
   have h₂ : ∀ X, T.betaGammaIntersection X D = 0 := fun X => by
     rw [betaGammaIntersection_apply, hDγ]; simp
-  simp only [maslovIndex_apply, map_add, AddMonoidHom.add_apply, h₂]
+  simp only [maslovIndex_apply, map_add, add_apply, h₂]
   linarith
 
 /-- Additivity at the corner `y`: juxtaposing a disk domain `D` from `y` to `y'` in `(Σ, β, γ)` with
@@ -617,7 +624,7 @@ theorem IsBetaGammaDomainBetween.maslovIndex_add (χ : Region → ℤ)
   have h₁ : ∀ X, T.alphaBetaIntersection D X = 0 := fun X => by
     rw [alphaBetaIntersection_apply_alpha, hDα]; simp
   have h₂ : T.gammaAlphaIntersection E D = 0 := by rw [gammaAlphaIntersection_apply, hDα]; simp
-  simp only [maslovIndex_apply, map_add, AddMonoidHom.add_apply]
+  simp only [maslovIndex_apply, map_add, add_apply]
   rw [h₁] at hβ hEβ
   linarith
 
@@ -636,7 +643,7 @@ theorem IsTriangleDomain.maslovIndex_add (χ : Region → ℤ) (hE : T.IsTriangl
   have h₁ : T.alphaBetaIntersection E D = 0 := by rw [alphaBetaIntersection_apply, hDβ]; simp
   have h₂ : ∀ X, T.betaGammaIntersection D X = 0 := fun X => by
     rw [betaGammaIntersection_apply_beta, hDβ]; simp
-  simp only [maslovIndex_apply, map_add, AddMonoidHom.add_apply, h₂]
+  simp only [maslovIndex_apply, map_add, add_apply, h₂]
   linarith
 
 /-- Adding `k` copies of the whole surface to a triangle domain adds `2 k` to its Maslov index,

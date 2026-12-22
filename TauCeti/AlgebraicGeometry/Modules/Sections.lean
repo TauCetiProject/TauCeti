@@ -284,6 +284,13 @@ def sectionsBasePresheafCompForget₂Iso (M : X.Modules) :
     (sectionsBasePresheafFunctor R).obj M ⋙ forget₂ (ModuleCat.{u} R) Ab ≅ M.presheaf :=
   NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ rfl
 
+/-- Forgetting the action of the base ring leaves each underlying section unchanged. -/
+@[simp]
+lemma sectionsBasePresheafCompForget₂Iso_hom_app_apply (M : X.Modules) (W : X.Opensᵒᵖ)
+    (x : ((sectionsBasePresheafFunctor R).obj M).obj W) :
+    (AddCommGrpCat.Hom.hom ((sectionsBasePresheafCompForget₂Iso R M).hom.app W) :
+      ((sectionsBasePresheafFunctor R).obj M).obj W →+ Γ(M, W.unop)) x = x := (rfl)
+
 /-- The presheaf of `R`-modules of sections of a sheaf of modules is a sheaf. -/
 lemma isSheaf_sectionsBasePresheafFunctor_obj (M : X.Modules) :
     Presheaf.IsSheaf (Opens.grothendieckTopology X) ((sectionsBasePresheafFunctor R).obj M) := by

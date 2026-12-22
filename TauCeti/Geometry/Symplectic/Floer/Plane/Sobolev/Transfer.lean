@@ -142,22 +142,13 @@ theorem sq_endLiftScale (ζ : ℝ × ℝ) :
     endLiftScale ζ ^ 2 = (fderiv ℝ (realChart positive.cylindricalEndLift) ζ).det := by
   rw [det_fderiv_realChart_cylindricalEndLift, endLiftScale_eq_mul_norm]
 
-/-- The complex derivative of the end lift of the positive plane at the point `ζ` of the
-cylinder. -/
-private theorem hasDerivAt_cylindricalEndLift_positive (ζ : ℝ × ℝ) :
-    HasDerivAt positive.cylindricalEndLift
-      ((2 * π * positive.endSign : ℝ) *
-        positive.cylindricalEndLift (Complex.equivRealProdCLM.symm ζ))
-      (Complex.equivRealProdCLM.symm ζ) :=
-  positive.hasDerivAt_cylindricalEndLift _
-
 /-- The derivative of the end lift along `(0, 1)` is `dφ(ζ)(1, 0)` turned by a right angle. -/
 theorem fderiv_realChart_positive_zero_one (ζ : ℝ × ℝ) :
     fderiv ℝ (realChart positive.cylindricalEndLift) ζ (0, 1) =
       (-(fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).2,
         (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).1) := by
-  rw [TauCeti.Complex.fderiv_realChart_apply (hasDerivAt_cylindricalEndLift_positive ζ),
-    TauCeti.Complex.fderiv_realChart_apply (hasDerivAt_cylindricalEndLift_positive ζ)]
+  rw [TauCeti.Complex.fderiv_realChart_apply (positive.hasDerivAt_cylindricalEndLift _),
+    TauCeti.Complex.fderiv_realChart_apply (positive.hasDerivAt_cylindricalEndLift _)]
   simp [Complex.equivRealProdCLM_symm_apply, Complex.equivRealProdCLM_apply]
 
 /-- The derivative of the end lift `φ(s, t) = exp (2π (s + i t))` of the positive plane maps the
@@ -176,7 +167,7 @@ theorem sq_endLiftScale_eq_sq_add_sq (ζ : ℝ × ℝ) :
       (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).1 ^ 2 +
         (fderiv ℝ (realChart positive.cylindricalEndLift) ζ (1, 0)).2 ^ 2 := by
   rw [sq_endLiftScale, TauCeti.Complex.sq_add_sq_fderiv_realChart
-    (hasDerivAt_cylindricalEndLift_positive ζ)]
+    (positive.hasDerivAt_cylindricalEndLift _)]
 
 /-- The **end coordinates** of a point `z` of the plane in the end lift of the positive plane:
 `(log ‖w‖ / 2π, arg w / 2π)` for `w` the point `z` read in `ℂ`. Away from the pole the end lift
@@ -194,6 +185,13 @@ theorem measurable_endLiftCoord : Measurable endLiftCoord := by
   unfold endLiftCoord
   simp_rw [re_endCoord, im_endCoord]
   fun_prop
+
+/-- Off the disc `|w| ≤ e^{2π T}`, a point of the plane lies beyond the height `T` of the end. -/
+theorem lt_fst_endLiftCoord_of_exp_lt_norm {T : ℝ} {z : ℝ × ℝ}
+    (hz : exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖) : T < (endLiftCoord z).1 := by
+  rw [endLiftCoord_apply, re_endCoord_positive, lt_div_iff₀ two_pi_pos,
+    lt_log_iff_exp_lt ((exp_pos _).trans hz), mul_comm]
+  exact hz
 
 /-- **Sections of the cylinder in end coordinates are smooth away from the pole.** A `Cⁿ` map of
 period one in the angular coordinate, read in the end coordinates of the positive plane, is `Cⁿ`

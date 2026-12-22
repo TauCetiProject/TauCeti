@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
 
@@ -123,8 +124,8 @@ and a primitive seventh root of unity, let `D` be a complete rational isotropic 
 along `p` (empty core `n₀`), and let `j` be a unit of `E` with `star j = -j`. There is a compact
 set `Ω ⊆ M_p(𝔸) × G(s)` such that for every `g ∈ G(s)` and every rational isometry `γ ∈ U(J)(E⁺)`
 there exist `δ ∈ U(J)(E⁺)`, `x : p → ℤ`, `y ∈ GL_p(E)` and `ν ∈ M_p(𝔸)` with
-`(ν, a_x · n(0, ν)⁻¹ · δ⁻¹ · g) ∈ Ω` and `(δ⁻¹ γ) k = k y`, where
-`a_x = m(diag(2_∞ ^ x i), 1)`. -/
+`(ν, a_x · n(0, ν)⁻¹ · δ⁻¹ · g) ∈ Ω` and `(δ⁻¹ γ) k = k y`, where `a_x = m(δ_x, 1)` and
+`δ_x = diag(2_∞ ^ x i)` is the dyadic diagonal (`TauCeti.dyadicDiagonal`). -/
 theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {j : Eˣ} (hj : star (j : E) = -j) :
     ∃ Ω : Set ((Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) × adelicUnitaryGroup E s),
@@ -132,9 +133,8 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
       ∀ (g : adelicUnitaryGroup E s) (γ : unitaryGroupOf V.gram),
         ∃ (δ : unitaryGroupOf V.gram) (x : p → ℤ) (y : GL p E)
           (ν : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]),
-          (ν, D.adelicLevi (GeneralLinearGroup.prodEquiv p (InfiniteAdeleRing E) 𝔸ᶠ[E]
-                (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i), 1) *
-              (D.adelicUnipotent hj 0 ν)⁻¹ * V.rationalEmbedding δ⁻¹ * g) ∈ Ω ∧
+          (ν, D.adelicLevi (dyadicDiagonal E x, 1) * (D.adelicUnipotent hj 0 ν)⁻¹ *
+              V.rationalEmbedding δ⁻¹ * g) ∈ Ω ∧
           (((δ⁻¹ * γ : unitaryGroupOf V.gram) : GL n E) : Matrix n n E) * D.k =
             D.k * (y : Matrix p p E) := by
   -- Compact covering sets for the additive shift `N` and `GL_p(𝔸)` reduction `M`
@@ -169,18 +169,18 @@ theorem exists_isCompact_parabolic_normal_form [IsEmpty n₀] {ζ₄ ζ₇ : E}
   let δ₀ : unitaryGroupOf V.gram := D.unipotent hj 0 r * D.levi (y⁻¹, 1)
   refine ⟨γ * δ₀⁻¹, x, y⁻¹, ν, ⟨hr, ?_⟩, ?_⟩
   -- Normal-form membership in `(K_max * leviM '' M)⁻¹`
-  · set d := e (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)
-    set m : GL p 𝔸[E] := aA⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸[E]) y *
+  · set m : GL p 𝔸[E] := aA⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸[E]) y *
       (GeneralLinearGroup.diagonal fun i ↦ GlobalNumberFields.twoInf E ^ x i)⁻¹
-    have hlevi : D.adelicLevi (d, 1) * D.adelicLevi (yA * a, 1) = (leviM m)⁻¹ := by
+    have hlevi : D.adelicLevi (dyadicDiagonal E x, 1) * D.adelicLevi (yA * a, 1) =
+        (leviM m)⁻¹ := by
       have hy : e (GeneralLinearGroup.map (algebraMap E 𝔸[E]) y) =
           (GeneralLinearGroup.map (algebraMap E _) y, GeneralLinearGroup.map (algebraMap E _) y) :=
         GeneralLinearGroup.prodEquiv_apply ..
       dsimp only [leviM]
       rw [← map_mul, Prod.mk_mul_mk, one_mul, ← map_inv, Prod.inv_mk, inv_one,
         ← e.apply_symm_apply a]
-      simp only [d, m, yA, aA, e, map_mul, map_inv, hy, _root_.mul_inv_rev, inv_inv,
-        Prod.inv_mk, mul_assoc]
+      simp only [dyadicDiagonal_def, m, yA, aA, e, map_mul, map_inv, hy, _root_.mul_inv_rev,
+        inv_inv, Prod.inv_mk, mul_assoc]
     refine Set.mem_inv.mpr ⟨κ, hκ, leviM m, Set.mem_image_of_mem leviM hm, ?_⟩
     refine (inv_eq_iff_eq_inv.mpr ?_).symm
     rw [_root_.mul_inv_rev κ, ← hlevi, mul_assoc _ _ g,

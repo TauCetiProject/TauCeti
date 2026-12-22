@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.SquareClassGroup.Height
+public import TauCeti.FieldTheory.SquareClassGroup.Height.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Discriminant
 import TauCeti.RingTheory.DedekindDomain.ValuationOfNeZero
 

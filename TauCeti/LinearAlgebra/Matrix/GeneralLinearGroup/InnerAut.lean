@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 -- Non-public: `forall_conj_eq_iff_exists_scalar_mul_eq` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import Mathlib.RingTheory.LocalProperties.Submodule
 
 /-!
 # Inner automorphisms of a matrix algebra
@@ -48,6 +49,8 @@ fppf quotient of `GLₙ` by its center.
 * `AlgHom.exists_innerAut_eq_of_isLocalRing`: every algebra endomorphism of a matrix algebra over
   a local semiring is inner, and in particular bijective
   (`AlgHom.bijective_of_isLocalRing_of_matrix`).
+* `AlgHom.trace_apply_matrix`: over a commutative semiring, algebra endomorphisms of a matrix
+  algebra preserve the trace.
 * `Matrix.GeneralLinearGroup.innerAut_surjective`: surjectivity over a local ring.
 * `Matrix.ProjGenLinGroup.innerAut`: the induced homomorphism on `PGL(n, R)`, with
   `Matrix.ProjGenLinGroup.innerAut_injective` and `Matrix.ProjGenLinGroup.innerAut_bijective`.
@@ -286,6 +289,20 @@ theorem bijective_of_isLocalRing_of_matrix {K : Type*} [CommSemiring K] [IsLocal
   obtain ⟨g, hg⟩ := σ.exists_innerAut_eq_of_isLocalRing
   rw [← hg]
   exact (Matrix.GeneralLinearGroup.innerAut g).bijective
+
+open Matrix.GeneralLinearGroup in
+/-- **The trace is invariant under algebra endomorphisms of a matrix algebra** over a commutative
+semiring: `tr (σ x) = tr x`. Zariski-locally `σ` is conjugation by an invertible matrix
+(`AlgHom.exists_span_eq_top_forall_map_eq_innerAut`), which preserves the trace. -/
+theorem trace_apply_matrix (σ : Matrix n n A →ₐ[A] Matrix n n A) (x : Matrix n n A) :
+    (σ x).trace = x.trace := by
+  obtain ⟨s, hs, h⟩ := σ.exists_span_eq_top_forall_map_eq_innerAut
+  refine Module.eq_of_isLocalized_span (s : Set A) hs (fun c ↦ Localization.Away (c : A))
+    (fun c ↦ Algebra.linearMap A _) _ _ fun c ↦ ?_
+  obtain ⟨g, hg⟩ := h c c.property (algebraMap A (Localization.Away (c : A)))
+    (IsLocalization.Away.algebraMap_isUnit (c : A))
+  rw [Algebra.linearMap_apply, Algebra.linearMap_apply, AddMonoidHom.map_trace,
+    AddMonoidHom.map_trace, hg, trace_innerAut]
 
 end AlgHom
 

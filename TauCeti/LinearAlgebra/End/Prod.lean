@@ -121,9 +121,7 @@ theorem _root_.IsNilpotent.exp_prodMap {f : Module.End K V} {g : Module.End K W}
     IsNilpotent.exp (f.prodMap g) = (IsNilpotent.exp f).prodMap (IsNilpotent.exp g) := by
   have h : IsNilpotent (f, g) := Prod.isNilpotent_iff.2 ⟨hf, hg⟩
   rw [← LinearMap.prodMapRingHom_apply (R := K) (f := (f, g)),
-    ← IsNilpotent.map_exp h, LinearMap.prodMapRingHom_apply]
-  exact congrArg₂ _ (IsNilpotent.map_exp h (RingHom.fst _ _))
-    (IsNilpotent.map_exp h (RingHom.snd _ _))
+    ← IsNilpotent.map_exp h, IsNilpotent.exp_prodMk hf hg, LinearMap.prodMapRingHom_apply]
 
 /-- The finite logarithm of a componentwise product of unipotent endomorphisms is the
 componentwise product of the logarithms. -/
@@ -132,9 +130,7 @@ theorem _root_.IsNilpotent.log_prodMap {f : Module.End K V} {g : Module.End K W}
     IsNilpotent.log (f.prodMap g) = (IsNilpotent.log f).prodMap (IsNilpotent.log g) := by
   have h : IsNilpotent ((f, g) - 1) := Prod.isNilpotent_iff.2 ⟨hf, hg⟩
   rw [← LinearMap.prodMapRingHom_apply (R := K) (f := (f, g)),
-    ← IsNilpotent.map_log h, LinearMap.prodMapRingHom_apply]
-  exact congrArg₂ _ (IsNilpotent.map_log h (RingHom.fst _ _))
-    (IsNilpotent.map_log h (RingHom.snd _ _))
+    ← IsNilpotent.map_log h, IsNilpotent.log_prodMk hf hg, LinearMap.prodMapRingHom_apply]
 
 end ExpLog
 
