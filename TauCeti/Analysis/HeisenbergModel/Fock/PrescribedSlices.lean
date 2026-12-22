@@ -37,8 +37,7 @@ the Gaussian exponents of the coherent states bounds the moments of `Φ`.
   `TauCeti.Fock.norm_heisenbergRep_vacuum_apply_le`: the values of coherent states are exponentials
   of a smooth function homogeneous of degree two, and decay faster than any power
   of `1 + ‖w‖`.
-* `TauCeti.Fock.exists_norm_fourier_heisenbergRep_vacuum_apply_le`,
-  `TauCeti.Fock.exists_norm_fourier_smul_heisenbergRep_vacuum_apply_le`: rapid decay of the Fourier
+* `TauCeti.Fock.exists_norm_fourier_heisenbergRep_vacuum_apply_le`: rapid decay of the Fourier
   transforms of smooth compactly supported families of coherent states.
 * `TauCeti.Fock.lintegral_moment_heisenbergRep_fourier_ne_top`: the superpositions above have finite
   integrated moments.
@@ -191,7 +190,7 @@ omit [DecidableEq ι] in
 compact support and `A x` with smooth entries, evaluated at `w` and weighted by
 `(1 + ‖k b‖) ^ N (1 + ‖w‖) ^ N` for a linear `k`: for all `N`, `r`, `r'` there is `C ≥ 0` with
 bound `C (1 + ‖y‖) ^ m ‖c‖ (1 + ‖b‖) ^ (-r') (1 + ‖w‖) ^ (-r)`, `m = 2 (r' + ⌈‖k‖⌉ N) + r + N`. -/
-theorem exists_norm_fourier_smul_heisenbergRep_vacuum_apply_le {d : EuclideanSpace ℂ p → ℂ}
+private theorem exists_norm_fourier_smul_heisenbergRep_vacuum_apply_le {d : EuclideanSpace ℂ p → ℂ}
     (hd : ContDiff ℝ ∞ d) (hd_supp : HasCompactSupport d) {A : EuclideanSpace ℂ p → Matrix ι' ι ℂ}
     (hA : ∀ i j, ContDiff ℝ ∞ fun x ↦ A x i j) (k : EuclideanSpace ℂ p →L[ℂ] ι' → ℂ)
     (N r r' : ℕ) :
