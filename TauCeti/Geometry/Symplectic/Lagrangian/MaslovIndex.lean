@@ -11,8 +11,6 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Constructions
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Analysis.Matrix.UnitaryGroup.Maslov.Loop
 import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
-import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Topology.Algebra.SymplecticGroup
 
 /-!
 # The Robbin–Salamon index of a pair of paths of Lagrangian subspaces
@@ -80,6 +78,10 @@ Relative to a constant path, the index of a path with regular crossings is the s
 signatures of its crossing forms
 (`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_const_eq_lagrangianCrossingForm_add_finsum`,
 in `TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.Crossing`).
+Naturality under paths of linear symplectic maps and the loop law for a change of symplectic frame
+are `TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath` and
+`TauCeti.SymplecticForm.LagrangianPath.pairMaslovIndex_mapPath_left`, in
+`TauCeti.Geometry.Symplectic.Lagrangian.MaslovIndex.FrameChange`.
 
 ## Main declarations
 
@@ -534,20 +536,10 @@ private theorem exists_continuous_realImage_eq_map_of_euclideanSpace {X : Type*}
       L.map (Φ x : EuclideanSpace ℂ n →ₗ[ℝ] EuclideanSpace ℂ n) := by
   -- A unitary frame of `L`, moved by the symplectic matrices of `Φ x`.
   obtain ⟨U, hU⟩ := exists_realImage_eq_of_isLagrangian hL
-  let B := (EuclideanSpace.basisFun n ℂ).imInnerSymplecticBasis.reindex (Equiv.sumComm n n)
-  have hsymp (x : X) : ContinuousLinearMap.toMatrixCLM B (Φ x) ∈ symplecticGroup n ℝ := by
-    rw [ContinuousLinearMap.toMatrixCLM_apply]
-    exact toMatrix_mem_symplecticGroup_iff_isIsometry.2 (BilinForm.isIsometry_iff.2 (hΦ x))
-  let P : X → GLSymplectic n ℝ := fun x ↦
-    GLSymplectic.symplecticGroupContinuousMulEquiv n ℝ ⟨_, hsymp x⟩
-  have hPc : Continuous P := (GLSymplectic.symplecticGroupContinuousMulEquiv n ℝ).continuous.comp
-    (((ContinuousLinearMap.toMatrixCLM B).continuous.comp hc).subtype_mk _)
-  have hP (x : X) : realCoordLin ((P x : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) = Φ x := by
-    simp only [P, GLSymplectic.coe_symplecticGroupContinuousMulEquiv,
-      GLSymplectic.coe_ofSymplecticGroup, ContinuousLinearMap.toMatrixCLM_apply]
-    exact realCoordLin_toMatrix _
+  obtain ⟨P, hP⟩ := exists_continuous_realCoordLin_eq hc hΦ
   refine ⟨⟨fun x ↦ GLSymplectic.imageUnitaryFrame (P x) U,
-    GLSymplectic.continuous_imageUnitaryFrame.comp (hPc.prodMk continuous_const)⟩, fun x ↦ ?_⟩
+    GLSymplectic.continuous_imageUnitaryFrame.comp (P.continuous.prodMk continuous_const)⟩,
+    fun x ↦ ?_⟩
   rw [ContinuousMap.coe_mk, GLSymplectic.realImage_imageUnitaryFrame, hP, hU]
 
 /-- The images under a symplectomorphism `e` onto `ℂⁿ` of the subspaces `Φ x L`, for a Lagrangian
