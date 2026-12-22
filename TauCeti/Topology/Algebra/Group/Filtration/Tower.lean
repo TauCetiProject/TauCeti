@@ -42,6 +42,8 @@ and both functions vanish at `0`.
 * `TauCeti.GroupFiltration.herbrandPsi_restrict_herbrandPsi`: the tower law
   `ψ^H_{H'}(ψ_H(u)) = ψ_{H'}(u)`, and its form for the order automorphisms,
   `TauCeti.GroupFiltration.herbrandPsiOrderIso_trans_restrict`.
+* `TauCeti.GroupFiltration.herbrandPsiOrderIso_symm_restrict_symm`: the tower law for the inverse
+  Herbrand functions, `φ_H(φ^H_{H'}(w)) = φ_{H'}(w)`.
 * `TauCeti.GroupFiltration.mem_restrict_restrict`: restriction is transitive.
 
 ## References
@@ -86,6 +88,7 @@ theorem finiteIndex_restrict_sup_subgroupOf [∀ t, (F t ⊔ H').FiniteIndex] (h
 /-- **The tower law for Herbrand functions**: for subgroups `H' ≤ H` with every `G(t)·H'` of
 finite index, `ψ_{H'} = ψ^H_{H'} ∘ ψ_H`, where `ψ^H_{H'}` is the Herbrand function of `H'`, read
 in `H`, for the restricted filtration of `H`. -/
+@[simp]
 theorem herbrandPsi_restrict_herbrandPsi [∀ t, (F t ⊔ H').FiniteIndex] (hH : H' ≤ H) (u : ℝ) :
     (F.restrict H).herbrandPsi (H'.subgroupOf H) (F.herbrandPsi H u) = F.herbrandPsi H' u := by
   have := F.finiteIndex_restrict_sup_subgroupOf hH
@@ -131,7 +134,8 @@ theorem herbrandPsi_restrict_comp_herbrandPsi [∀ t, (F t ⊔ H').FiniteIndex] 
   funext (F.herbrandPsi_restrict_herbrandPsi hH)
 
 /-- **The tower law for Herbrand order automorphisms**: `ψ_{H'} = ψ^H_{H'} ∘ ψ_H` as order
-automorphisms of `ℝ`, so also `φ_{H'} = φ_H ∘ φ^H_{H'}`. -/
+automorphisms of `ℝ`. Pointwise, for the inverses `φ`, this is
+`herbrandPsiOrderIso_symm_restrict_symm`. -/
 theorem herbrandPsiOrderIso_trans_restrict [∀ t, (F t ⊔ H').FiniteIndex]
     [∀ w, (F.restrict H w ⊔ H'.subgroupOf H).FiniteIndex] (hH : H' ≤ H) :
     (F.herbrandPsiOrderIso H).trans ((F.restrict H).herbrandPsiOrderIso (H'.subgroupOf H)) =
@@ -139,6 +143,16 @@ theorem herbrandPsiOrderIso_trans_restrict [∀ t, (F t ⊔ H').FiniteIndex]
   OrderIso.ext <| by
     rw [OrderIso.coe_trans, coe_herbrandPsiOrderIso, coe_herbrandPsiOrderIso,
       coe_herbrandPsiOrderIso, herbrandPsi_restrict_comp_herbrandPsi F hH]
+
+/-- **The tower law for the inverse Herbrand functions**: `φ_H(φ^H_{H'}(w)) = φ_{H'}(w)` for
+subgroups `H' ≤ H` with every `G(t)·H'` of finite index, where `φ^H_{H'}` is the inverse of the
+Herbrand function of `H'`, read in `H`, for the restricted filtration of `H`. -/
+@[simp]
+theorem herbrandPsiOrderIso_symm_restrict_symm [∀ t, (F t ⊔ H').FiniteIndex]
+    [∀ w, (F.restrict H w ⊔ H'.subgroupOf H).FiniteIndex] (hH : H' ≤ H) (w : ℝ) :
+    (F.herbrandPsiOrderIso H).symm (((F.restrict H).herbrandPsiOrderIso (H'.subgroupOf H)).symm w) =
+      (F.herbrandPsiOrderIso H').symm w := by
+  rw [← F.herbrandPsiOrderIso_trans_restrict hH, OrderIso.symm_trans_apply]
 
 /-- **Restriction is transitive**: for subgroups `H' ≤ H` with every `G(t)·H'` of finite index,
 an element of `H'`, read in `H`, lies in the step at `w` of the restriction to `H'` of the
@@ -149,8 +163,7 @@ theorem mem_restrict_restrict [∀ t, (F t ⊔ H').FiniteIndex]
     {x : H'.subgroupOf H} :
     x ∈ (F.restrict H).restrict (H'.subgroupOf H) w ↔
       ((x : H) : G) ∈ F ((F.herbrandPsiOrderIso H').symm w) := by
-  rw [mem_restrict, mem_restrict, ← F.herbrandPsiOrderIso_trans_restrict hH,
-    OrderIso.symm_trans_apply]
+  rw [mem_restrict, mem_restrict, F.herbrandPsiOrderIso_symm_restrict_symm hH]
 
 end GroupFiltration
 
