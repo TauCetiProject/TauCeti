@@ -146,9 +146,8 @@ theorem coe_unitSplit_apply_snd (u : unitNormLimit p Ω) :
       u / teichTower p Ω (unitNormLimitResidue p Ω u) := by
   -- The product exchange in the composite projects to the kernel factor.
   change ((principalProdResidue p Ω u).1 : unitNormLimit p Ω) = _
-  simp [principalProdResidue, div_eq_mul_inv]
-  -- Project the monoid homomorphism from its continuous bundle.
-  rfl
+  simp only [principalProdResidue, ContinuousMulEquiv.coe_kerProdOfRightInverse_apply_fst,
+    coe_continuousUnitNormLimitResidue, ContinuousMonoidHom.coe_mk, div_eq_mul_inv]
 
 @[simp]
 theorem unitSplit_symm_apply (x : (ZMod p)ˣ × principalNormCompatibleUnits p Ω) :
