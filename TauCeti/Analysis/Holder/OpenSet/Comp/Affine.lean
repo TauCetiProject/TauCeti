@@ -40,19 +40,13 @@ private theorem iteratedFDeriv_affine (f : CkHolderSpaceOn k α Ω F) {j : ℕ}
     (hj : j ≤ k) (x : Ω') :
     _root_.iteratedFDeriv ℝ j (fun z ↦ f.extend (c + e z)) x =
       pullbackJet e j (_root_.iteratedFDeriv ℝ j f.extend (c + e x)) := by
-  -- Translate first: the translate of `f.extend` is smooth on the translated domain `s`, and
-  -- only the linear part is left to precompose.
-  let s : Set E := (fun y ↦ c + y) ⁻¹' Ω
-  have hs : IsOpen s := Ω.isOpen.preimage (continuous_const.add continuous_id)
-  have hsmooth : ContDiffOn ℝ k (fun y ↦ f.extend (c + y)) s :=
-    f.contDiffOn_extend.comp (contDiff_const.add contDiff_id).contDiffOn (mapsTo_preimage _ _)
-  have hx : e x ∈ s := hmap x.property
-  have h := e.iteratedFDerivWithin_comp_right hsmooth hs.uniqueDiffOn
-    (hs.preimage e.continuous).uniqueDiffOn hx (i := j) (by exact_mod_cast hj)
-  rw [iteratedFDerivWithin_of_isOpen j (hs.preimage e.continuous) hx,
-    iteratedFDerivWithin_of_isOpen j hs hx, iteratedFDeriv_comp_add_left] at h
-  rw [pullbackJet, ContinuousMultilinearMap.compContinuousLinearMapL_apply]
-  exact h
+  let g : E' →ᴬ[ℝ] E := ContinuousAffineMap.const ℝ E' c + e.toContinuousAffineMap
+  have hf : ContDiffAt ℝ k f.extend (g x) :=
+    f.contDiffOn_extend.contDiffAt (Ω.isOpen.mem_nhds (hmap x.property))
+  simpa [g, Function.comp_def, pullbackJet, ContinuousAffineMap.add_contLinear,
+    ContinuousAffineMap.const_contLinear, ContinuousLinearMap.toContinuousAffineMap_contLinear,
+    ContinuousMultilinearMap.compContinuousLinearMapL_apply] using
+    g.iteratedFDeriv_comp_right hf (by exact_mod_cast hj)
 
 include hmap in
 private theorem holderOnWith_affine (f : CkHolderSpaceOn k α Ω F) :
