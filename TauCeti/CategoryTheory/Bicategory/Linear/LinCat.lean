@@ -24,12 +24,13 @@ locally `R`-linear strict bicategory. It is the target of the linear `2`-represe
 linear `2`-categories, such as those of Kac–Moody `2`-categories.
 
 The forgetful strict pseudofunctor `TauCeti.LinCat.forget` to Mathlib's `CategoryTheory.Cat`
-forgets the linear structures. It is injective on `1`-morphisms and fully faithful on
-hom-categories, so `LinCat R` is a locally full sub-`2`-category of `Cat`, with the same
-identities, composition, whiskering and coherence isomorphisms.
+forgets the linear structures. It is injective on the `1`-morphisms between any two objects and
+fully faithful on hom-categories, so `LinCat R` is locally full over `Cat`, with the same
+identities, composition, whiskering and coherence isomorphisms. It is not injective on objects,
+because an underlying category may carry several preadditive and `R`-linear structures.
 
 The bicategory structure follows that of Mathlib's `CategoryTheory.Cat.bicategory`. Tau Ceti's
-`TauCeti.BicategoryInductionData` also describes locally full sub-bicategories, but its
+`TauCeti.BicategoryInductionData` describes locally full sub-bicategories, but its
 hom-categories are those of the ambient bicategory, and the hom-categories of `Cat` carry no
 preadditive structure; here they are induced from the functor categories instead.
 
@@ -47,7 +48,8 @@ preadditive structure; here they are induced from the functor categories instead
 * `TauCeti.LinCat.locallyPreadditive`, `TauCeti.LinCat.locallyLinear`: it is locally
   `R`-linear.
 * `TauCeti.LinCat.forget_map_injective`, and the instances that the hom-functors of `forget` are
-  full and faithful: it is a locally full sub-`2`-category of `Cat`.
+  full and faithful: `forget` is injective on the `1`-morphisms between any two objects and
+  locally fully faithful.
 
 ## References
 
