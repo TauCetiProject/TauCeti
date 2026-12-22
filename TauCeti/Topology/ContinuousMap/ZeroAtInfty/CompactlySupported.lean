@@ -60,11 +60,10 @@ theorem _root_.IsCompact.exists_zeroAtInfty_eqOn_one_norm_le_one {K : Set X} (hK
     ∃ u : C₀(X, R), Set.EqOn u 1 K ∧ ‖u‖ ≤ 1 := by
   obtain ⟨φ, hφK, -, hφc, hφ01⟩ := exists_continuous_one_zero_of_isCompact hK isClosed_empty
     (Set.disjoint_empty K)
-  refine ⟨⟨⟨fun x ↦ φ x • (1 : R), φ.continuous.smul continuous_const⟩,
-    (hφc.smul_right (f' := fun _ ↦ (1 : R))).is_zero_at_infty⟩, fun x hx ↦ ?_,
-    (norm_le zero_le_one).2 fun x ↦ ?_⟩
-  · simp [hφK hx]
-  · simpa [norm_smul, abs_of_nonneg (hφ01 x).1] using (hφ01 x).2
+  let ψ : C₀(X, ℝ) := ⟨⟨φ, φ.continuous⟩, hφc.is_zero_at_infty⟩
+  refine ⟨ψ.smulConst (1 : R), fun x hx ↦ ?_, (norm_le zero_le_one).2 fun x ↦ ?_⟩
+  · simp [ψ, hφK hx]
+  · simpa [ψ, norm_smul, abs_of_nonneg (hφ01 x).1] using (hφ01 x).2
 
 /-- **Urysohn cutoffs near a point.** On a locally compact regular space, every point carries a
 function vanishing at infinity, with values in a real normed space with an element `1` of norm

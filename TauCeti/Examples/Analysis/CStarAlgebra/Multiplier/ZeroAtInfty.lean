@@ -69,23 +69,18 @@ theorem not_tendsto_sinInv : ¬ Tendsto sinInv (cocompact (Set.Ioc (0 : ℝ) 1))
   intro h
   obtain ⟨K, hK, hKs⟩ := mem_cocompact.1 (h.eventually (Metric.ball_mem_nhds 0 one_pos))
   have h0 : (0 : ℝ) ∉ ((↑) '' K : Set ℝ) := fun ⟨t, _, ht⟩ => t.property.1.ne' ht
-  obtain ⟨δ, hδ, hball⟩ :=
-    Metric.isOpen_iff.1 (hK.image continuous_subtypeVal).isClosed.isOpen_compl 0 h0
-  obtain ⟨n, hn⟩ := exists_nat_gt (1 / δ)
-  have hπ : 1 ≤ Real.pi / 2 + n * (2 * Real.pi) := by
+  have hs : Tendsto (fun n : ℕ => (2 * Real.pi * n + Real.pi / 2)⁻¹) atTop (𝓝 0) :=
+    (tendsto_mul_add_inv_atTop_nhds_zero (2 * Real.pi) (Real.pi / 2) (by positivity)).comp
+      tendsto_natCast_atTop_atTop
+  obtain ⟨n, hn⟩ :=
+    (hs.eventually ((hK.image continuous_subtypeVal).isClosed.isOpen_compl.mem_nhds h0)).exists
+  have hπ : 1 ≤ 2 * Real.pi * n + Real.pi / 2 := by
     nlinarith [Real.two_le_pi, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  have hpos : 0 < 1 / (Real.pi / 2 + n * (2 * Real.pi)) := by positivity
-  have hlt : 1 / (Real.pi / 2 + n * (2 * Real.pi)) < δ := by
-    rw [div_lt_iff₀ (by linarith)]
-    rw [div_lt_iff₀ hδ] at hn
-    nlinarith [Real.two_le_pi, (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  let t : Set.Ioc (0 : ℝ) 1 := ⟨_, hpos, (div_le_one (by linarith)).2 hπ⟩
-  have hmem : (t : ℝ) ∈ Metric.ball 0 δ := by
-    rw [Metric.mem_ball, dist_zero_right, Real.norm_of_nonneg t.property.1.le]
-    simpa [t] using hlt
-  have htK : t ∉ K := fun ht => hball hmem ⟨t, ht, rfl⟩
+  let t : Set.Ioc (0 : ℝ) 1 := ⟨_, inv_pos.2 (by linarith), inv_le_one_of_one_le₀ hπ⟩
+  have htK : t ∉ K := fun ht => hn ⟨t, ht, rfl⟩
   have hsin : Real.sin (1 / (t : ℝ)) = 1 := by
-    simp only [t, one_div_one_div, Real.sin_add_nat_mul_two_pi, Real.sin_pi_div_two]
+    simp only [t, one_div, inv_inv]
+    rw [add_comm, mul_comm (2 * Real.pi), Real.sin_add_nat_mul_two_pi, Real.sin_pi_div_two]
   have h1 : dist (sinInv t) 0 < 1 := hKs htK
   rw [sinInv_apply, hsin, Complex.ofReal_one, dist_zero_right, norm_one] at h1
   exact lt_irrefl _ h1
