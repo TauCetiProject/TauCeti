@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.J
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Dual.Pairing
 import TauCeti.LinearAlgebra.Matrix.Symmetric
+import TauCeti.Data.Matrix.Mul
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
 
 /-!
@@ -79,13 +80,7 @@ theorem exists_gramMatrix_mul_eq_hookNumber_compl_smul_one [DecidableEq (Bounded
     dualIsometryMatrix_transpose_mul_gramMatrix_mul hrow hcol
   have hF := gramMatrix_mul_jetPairingMatrix (R := ℤ)
     (colLen_zero_le_of_compl hrow.symm (compl_colLen_symm hrow hcol)) hn
-  have hK : Kᵀ * Jᵀ = 1 := by rw [← transpose_mul, hJK, transpose_one]
-  refine ⟨J * F * Jᵀ, ?_⟩
-  calc gramMatrix ℤ N μ * (J * F * Jᵀ)
-      = Kᵀ * Jᵀ * gramMatrix ℤ N μ * (J * F * Jᵀ) := by rw [hK, Matrix.one_mul]
-    _ = Kᵀ * (Jᵀ * gramMatrix ℤ N μ * J * F) * Jᵀ := by simp only [Matrix.mul_assoc]
-    _ = _ := by
-      rw [hG, hF, Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul, hK]
+  exact ⟨J * F * Jᵀ, Matrix.mul_mul_mul_transpose_eq_smul_one hJK hG hF⟩
 
 /-- **The hook number of the dual diagram clears the denominators of the dual Weyl module.** If the
 column heights of `μ` and `μ'` are complementary in `N`, then over every commutative ring `R` the
@@ -170,12 +165,10 @@ theorem exists_int_dualPairing (hrow : ∀ τ, (μ' τ).rowLen 0 = (μ τ).rowLe
     exact dotProduct_prodGramMatrix_mul_mulVec_prodSchurRep
       (D := fun τ ↦ ((μ' τ).rowLen 0 : ℤ)) (fun τ ↦ by rw [he τ, hrow τ]) g
       (by rw [coe_prodSchurRep_eq_kroneckerPi]; exact hJ R g) v' v
-  · have hF := congrArg transpose (prodGramMatrix_mul_kroneckerPi_jetPairingMatrix (R := ℤ)
-      (fun τ ↦ colLen_zero_le_of_compl (hrow τ).symm (compl_colLen_symm (hrow τ) (hcol τ))) hn)
-    rw [transpose_mul, transpose_prodGramMatrix, transpose_smul, transpose_one] at hF
-    refine ⟨K * (kroneckerPi fun τ ↦ jetPairingMatrix ℤ (N τ) (μ' τ) (hn τ))ᵀ, ?_⟩
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc _ _ J, hF, Matrix.smul_mul, Matrix.one_mul,
-      Matrix.mul_smul, hKJ]
+  · exact ⟨K * (kroneckerPi fun τ ↦ jetPairingMatrix ℤ (N τ) (μ' τ) (hn τ))ᵀ,
+      Matrix.mul_transpose_mul_mul_eq_smul_one (transpose_prodGramMatrix μ') hKJ
+        (prodGramMatrix_mul_kroneckerPi_jetPairingMatrix (R := ℤ)
+          (fun τ ↦ colLen_zero_le_of_compl (hrow τ).symm (compl_colLen_symm (hrow τ) (hcol τ))) hn)⟩
   · simpa only [prodGramMatrix_map] using
       Matrix.exists_star_dotProduct_map_mulVec_eq_and_dotProduct_map_mul_mulVec_eq
         (Int.castRingHom ℂ) (fun x ↦ by simp) (isSymm_prodGramMatrix μ') hG v
