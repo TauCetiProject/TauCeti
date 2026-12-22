@@ -21,7 +21,8 @@ Two orbits that stay uniformly close under a continuous reparametrization fixing
 must differ by a small time shift. This condition is invariant under topological conjugacy
 on compact metric spaces, and under time reversal and constant nonzero time changes
 (`TauCeti.isExpansiveFlow_reverse_iff`, `TauCeti.isExpansiveFlow_timeChange_iff`). A fixed point of
-an expansive flow is an isolated point of the space (`TauCeti.IsExpansiveFlow.isOpen_singleton`).
+an expansive flow is an isolated point of the space
+(`TauCeti.IsExpansiveFlow.isOpen_singleton_of_forall_apply_eq`).
 
 Translation at unit speed on a circle is expansive (`AddCircle.isExpansiveFlow`), while the
 identity flow is not expansive on any space with a non-isolated point
@@ -99,6 +100,7 @@ theorem IsExpansiveFlow.timeChange (h : IsExpansiveFlow f) {a : ℝ} (ha : a ≠
   rwa [abs_div, div_lt_iff₀' (abs_pos.2 ha)]
 
 /-- A flow is expansive iff its time change by a nonzero constant is. -/
+@[simp]
 theorem isExpansiveFlow_timeChange_iff {a : ℝ} (ha : a ≠ 0) :
     IsExpansiveFlow (f.timeChange a) ↔ IsExpansiveFlow f := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.timeChange ha⟩
@@ -114,8 +116,8 @@ theorem isExpansiveFlow_reverse_iff : IsExpansiveFlow f.reverse ↔ IsExpansiveF
   rw [f.reverse_eq_timeChange_neg_one, isExpansiveFlow_timeChange_iff (by simp)]
 
 /-- **Fixed points of an expansive flow are isolated** in the ambient space (Bowen–Walters). -/
-theorem IsExpansiveFlow.isOpen_singleton (h : IsExpansiveFlow f) {x : X} (hx : ∀ t, f t x = x) :
-    IsOpen {x} := by
+theorem IsExpansiveFlow.isOpen_singleton_of_forall_apply_eq (h : IsExpansiveFlow f) {x : X}
+    (hx : ∀ t, f t x = x) : IsOpen {x} := by
   obtain ⟨δ, hδ, hsep⟩ := isExpansiveFlow_iff.1 h 1 one_pos
   refine Metric.isOpen_iff.2 fun z hz ↦ ⟨δ, hδ, fun y hy ↦ ?_⟩
   obtain rfl := mem_singleton_iff.1 hz
@@ -128,7 +130,8 @@ theorem IsExpansiveFlow.isOpen_singleton (h : IsExpansiveFlow f) {x : X} (hx : �
 are fixed. -/
 theorem not_isExpansiveFlow_id (x : X) [hx : (𝓝[≠] x).NeBot] :
     ¬ IsExpansiveFlow (Flow.id ℝ X) := fun h ↦
-  hx.ne <| (isOpen_singleton_iff_punctured_nhds x).1 <| h.isOpen_singleton fun _ ↦ rfl
+  hx.ne <| (isOpen_singleton_iff_punctured_nhds x).1 <|
+    h.isOpen_singleton_of_forall_apply_eq fun _ ↦ rfl
 
 end TauCeti
 

@@ -277,6 +277,7 @@ theorem apply_mem_twoSidedBowenBall_iff (s : ℝ) :
   exact ⟨fun h t ↦ by simpa using h (t - s), fun h t ↦ h (t + s)⟩
 
 /-- Changing time by a nonzero factor does not change two-sided Bowen balls. -/
+@[simp]
 theorem twoSidedBowenBall_timeChange {a : ℝ} (ha : a ≠ 0) (x : X) (ε : ℝ) :
     (g.timeChange a).twoSidedBowenBall x ε = g.twoSidedBowenBall x ε := by
   ext y
