@@ -123,7 +123,7 @@ private theorem frequently_lt_angle {w : ℂ} (hw : w ≠ 0) (h0 : 0 < angle w (
   filter_upwards [hsmall, self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
   have habs : |θ * (1 + t)| = |θ| * (1 + t) := by rw [abs_mul, abs_of_pos (by linarith : 0 < 1 + t)]
   have hlt := abs_lt.1 (habs ▸ ht)
-  rw [angle_ofReal_mul_mul_exp_mul_I u (norm_pos_iff.2 hw) ⟨hlt.1, hlt.2.le⟩, habs]
+  rw [angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero (norm_pos_iff.2 hw) ⟨hlt.1, hlt.2.le⟩, habs]
   nlinarith
 
 namespace IsSectorAt
@@ -136,7 +136,7 @@ private theorem angle_side (h : IsSectorAt K c u α) (h' : IsSectorAt K c v β) 
   have hw : (u : ℂ) * exp (t * I) ≠ 0 := mul_ne_zero u.coe_ne_zero (exp_ne_zero _)
   have hlt : |t| < π := by linarith [hα.2]
   have hangle : angle ((u : ℂ) * exp (t * I)) (u : ℂ) = α / 2 := by
-    have := angle_ofReal_mul_mul_exp_mul_I u one_pos ⟨(abs_lt.1 hlt).1, (abs_lt.1 hlt).2.le⟩
+    have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos ⟨(abs_lt.1 hlt).1, (abs_lt.1 hlt).2.le⟩
     rwa [ofReal_one, one_mul, ht] at this
   refine le_antisymm ((h.angle_le_iff h' hw).1 hangle.le) ?_
   by_contra! hcon
@@ -286,7 +286,7 @@ theorem eq_or_eq_neg_of_frontier (h : IsSectorAt K c u α) (h' : IsSectorAt K' c
       angle ((u : ℂ) * exp (t * I)) (v : ℂ) = β / 2 ∧
         angle ((u : ℂ) * exp (t * I)) (u : ℂ) = α / 2 := by
     have hlt' := abs_lt.1 (ht.trans_lt (hpos ▸ hlt))
-    have := angle_ofReal_mul_mul_exp_mul_I u one_pos ⟨hlt'.1, hlt'.2.le⟩
+    have := angle_ofReal_mul_mul_exp_mul_I u.coe_ne_zero one_pos ⟨hlt'.1, hlt'.2.le⟩
     rw [ofReal_one, one_mul, ht] at this
     exact ⟨hside (mul_ne_zero u.coe_ne_zero (exp_ne_zero _)) this, this⟩
   have h₁ := hdir hpos
@@ -323,7 +323,7 @@ theorem le_pi_of_convex (h : IsSectorAt K c u α) (hK : Convex ℝ K) : α ≤ �
     filter_upwards [h.eventually_add_mul_mem_iff
       (mul_ne_zero (-u).coe_ne_zero (exp_ne_zero (t * I)))] with r hr
     have hlt := abs_lt.1 (by linarith : |t| < π)
-    have := angle_ofReal_mul_mul_exp_mul_I (-u) one_pos ⟨hlt.1, hlt.2.le⟩
+    have := angle_ofReal_mul_mul_exp_mul_I (-u).coe_ne_zero one_pos ⟨hlt.1, hlt.2.le⟩
     rw [ofReal_one, one_mul, ht, Circle.coe_neg u, angle_neg_right] at this
     rw [hr, Circle.coe_neg]
     linarith
@@ -368,7 +368,7 @@ private theorem mem_frontier_of_eventually_angle {m : Circle} {δ : ℝ} (hδ : 
   refine isClosed_frontier.mem_of_tendsto (hT.mono_right nhdsWithin_le_nhds) ?_
   filter_upwards [hT.eventually hf, self_mem_nhdsWithin] with t ht (ht0 : 0 < t)
   rw [ht, add_sub_cancel_left,
-    angle_ofReal_mul_mul_exp_mul_I m ht0 ⟨by linarith [hδ.1, Real.pi_pos], hδ.2.le⟩,
+    angle_ofReal_mul_mul_exp_mul_I m.coe_ne_zero ht0 ⟨by linarith [hδ.1, Real.pi_pos], hδ.2.le⟩,
     abs_of_pos hδ.1]
 
 /-- If in a disc about `c` the set `K` contains the closed sector of half-opening `δ` around `m`
@@ -485,7 +485,7 @@ theorem exists_forall_angle_eq_iff_sameRay {a b : ℂ} (hab : ¬ SameRay ℝ a b
   have hangle {r s : ℝ} (hr : 0 < r) (hs : |s| = |t / 2|) :
       angle ((r : ℂ) * (m * exp (s * I))) (m : ℂ) = |t / 2| := by
     have hlt := abs_lt.1 (by linarith [Real.pi_pos] : |s| < π)
-    rw [angle_ofReal_mul_mul_exp_mul_I m hr ⟨hlt.1, hlt.2.le⟩, hs]
+    rw [angle_ofReal_mul_mul_exp_mul_I m.coe_ne_zero hr ⟨hlt.1, hlt.2.le⟩, hs]
   refine ⟨m, |t / 2|, ⟨abs_pos.2 (by simpa using ht0), hle⟩, ?_, fun w hw => ⟨fun h => ?_, ?_⟩⟩
   · rw [angle_comm, Complex.angle_eq_abs_arg hb ha, abs_div, abs_two]
     ring

@@ -25,7 +25,7 @@ height of a horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
 * `Complex.im_exp_neg_mul_mul_ofReal_mul_exp`: `(exp (-θ I) * (r * exp (θ I))).im = 0`.
 * `Complex.im_exp_neg_mul_mul_sub`: the height of a horizontal step `y - x` (`x.im = y.im`) rotated
   by `exp (-θ * I)` is its signed length `(y - x).re` times `sin (-θ)`.
-* `Complex.angle_ofReal_mul_mul_exp_mul_I`: for a unit vector `u` and `t ∈ (-π, π]`, the angle
+* `Complex.angle_ofReal_mul_mul_exp_mul_I`: for `u ≠ 0` and `t ∈ (-π, π]`, the angle
   between `r * (u * exp (t * I))`, `r > 0`, and `u` is `|t|`.
 * `Complex.norm_mul_mul_exp_arg_div_mul_I`: polar coordinates about a unit direction `u`,
   `‖w‖ * (u * exp (arg (w / u) * I)) = w`.
@@ -68,14 +68,14 @@ lemma im_exp_neg_mul_mul_sub (θ : ℝ) {x y : ℂ} (hxy : x.im = y.im) :
   ring
 
 open scoped Real in
-/-- The angle between a positive multiple of `u * exp (t * I)` and the unit vector `u` is `|t|`, for
+/-- The angle between a positive multiple of `u * exp (t * I)` and a nonzero `u` is `|t|`, for
 `t ∈ (-π, π]`. -/
-theorem angle_ofReal_mul_mul_exp_mul_I (u : Circle) {r t : ℝ} (hr : 0 < r)
+theorem angle_ofReal_mul_mul_exp_mul_I {u : ℂ} (hu : u ≠ 0) {r t : ℝ} (hr : 0 < r)
     (ht : t ∈ Set.Ioc (-π) π) :
-    InnerProductGeometry.angle ((r : ℂ) * (u * Complex.exp (t * Complex.I))) (u : ℂ) = |t| := by
+    InnerProductGeometry.angle ((r : ℂ) * (u * Complex.exp (t * Complex.I))) u = |t| := by
   rw [← Complex.real_smul, InnerProductGeometry.angle_smul_left_of_pos _ _ hr,
-    angle_eq_abs_arg (mul_ne_zero u.coe_ne_zero (Complex.exp_ne_zero _)) u.coe_ne_zero,
-    mul_div_cancel_left₀ _ u.coe_ne_zero, arg_exp_mul_I,
+    angle_eq_abs_arg (mul_ne_zero hu (Complex.exp_ne_zero _)) hu,
+    mul_div_cancel_left₀ _ hu, arg_exp_mul_I,
     (toIocMod_eq_self _).2 (by convert ht using 2; ring)]
 
 /-- **Polar coordinates about a unit direction** `u`: `‖w‖ * (u * exp (arg (w / u) * I)) = w`. -/
