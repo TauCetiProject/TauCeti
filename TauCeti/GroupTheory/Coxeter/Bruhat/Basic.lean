@@ -56,6 +56,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
 * `CoxeterSystem.one_bruhatLE` and `CoxeterSystem.bruhatLE_one_iff`: the identity is the least
   element.
 * `CoxeterSystem.bruhatLE_inv_iff`: the order is invariant under inversion.
+* `CoxeterSystem.bruhatLE_iff_bruhatStep_of_length_eq_add_one`: below an element one longer, the
+  Bruhat order is a single edge of the Bruhat graph.
 * `CoxeterSystem.BruhatLE.exists_sublist_wordProd_eq` and
   `CoxeterSystem.BruhatLE.exists_sublist_wordProd_eq_length_eq`: **an element below `w` is spelled
   by a sublist of every word spelling `w`**, and by a *reduced* such sublist. This is the
@@ -275,6 +277,19 @@ of the Bruhat order and the order is antisymmetric. -/
 theorem bruhatLE_one_iff : cs.BruhatLE w 1 ↔ w = 1 :=
   ⟨fun h => h.antisymm (cs.one_bruhatLE w), fun h => h ▸ Relation.ReflTransGen.refl⟩
 
+/-- Below an element one longer, the Bruhat order is a single step of the Bruhat graph. -/
+theorem bruhatLE_iff_bruhatStep_of_length_eq_add_one {u w : W} (h : ℓ w = ℓ u + 1) :
+    cs.BruhatLE u w ↔ cs.BruhatStep u w := by
+  refine ⟨fun huw ↦ ?_, BruhatStep.bruhatLE⟩
+  rcases ((cs.bruhatLE_iff_reflTransGen).mp huw).cases_tail with rfl | ⟨v, huv, hvw⟩
+  · omega
+  obtain rfl : u = v := by
+    by_contra hne
+    have h₁ := ((cs.bruhatLE_iff_reflTransGen).mpr huv).length_lt_of_ne hne
+    have h₂ := hvw.length_lt
+    omega
+  exact hvw
+
 /-- **The Bruhat order as a partial order** on the Coxeter group. It is stated as data rather than
 as an instance: a Coxeter group carries no order of its own, and a second Coxeter system on the
 same group need not give the same one. -/
@@ -294,6 +309,14 @@ diagonal. -/
 @[simp]
 theorem bruhatPartialOrder_lt : cs.bruhatPartialOrder.lt u w ↔ cs.BruhatLE u w ∧ u ≠ w :=
   @lt_iff_le_and_ne W cs.bruhatPartialOrder u w
+
+/-- Length is strictly increasing for the Bruhat partial order. -/
+theorem bruhatPartialOrder_length_strictMono :
+    letI := cs.bruhatPartialOrder
+    StrictMono cs.length := by
+  intro u v h
+  obtain ⟨huv, hne⟩ := cs.bruhatPartialOrder_lt.mp h
+  exact huv.length_lt_of_ne hne
 
 /-! ### The subword description -/
 
@@ -530,6 +553,12 @@ theorem left_mem_interval_toFinset {u v : W} (huv : cs.BruhatLE u v) :
   simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
   exact ⟨cs.bruhatLE_refl u, huv⟩
 
+/-- The upper endpoint belongs to every nonempty finite Bruhat interval. -/
+theorem right_mem_interval_toFinset {u v : W} (huv : cs.BruhatLE u v) :
+    v ∈ (cs.interval_finite u v).toFinset := by
+  simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  exact ⟨huv, cs.bruhatLE_refl v⟩
+
 variable [DecidableEq W] in
 /-- Removing the lower endpoint of a finite Bruhat interval leaves comparable pairs with
 strictly smaller length difference to the upper endpoint. -/
@@ -553,6 +582,17 @@ noncomputable def bruhatLocallyFiniteOrder :
     LocallyFiniteOrder W := by
   letI := cs.bruhatPartialOrder
   exact LocallyFiniteOrder.ofFiniteIcc (fun u v => cs.interval_finite u v)
+
+/-- Finite intervals of the Bruhat partial order are the native Bruhat intervals. -/
+theorem bruhatLocallyFiniteOrder_Icc (u v : W) :
+    letI := cs.bruhatPartialOrder
+    letI := cs.bruhatLocallyFiniteOrder
+    Finset.Icc u v = (cs.interval_finite u v).toFinset := by
+  let _ := cs.bruhatPartialOrder
+  let _ := cs.bruhatLocallyFiniteOrder
+  ext x
+  simp only [Finset.mem_Icc, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+  rw [← cs.bruhatPartialOrder_le]
 
 section
 

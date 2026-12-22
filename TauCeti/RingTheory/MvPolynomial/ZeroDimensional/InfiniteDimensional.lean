@@ -169,7 +169,7 @@ theorem zeroLocus_span_X_sq_add_X_sq :
     zeroLocus ℝ (Ideal.span {(X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) ℝ)}) = {0} := by
   ext a
   simp [zeroLocus_span, funext_iff, Fin.forall_fin_two,
-    add_eq_zero_iff_of_nonneg (sq_nonneg (a 0)) (sq_nonneg (a 1))]
+    add_eq_zero_iff_of_nonneg_left (sq_nonneg (a 0)) (sq_nonneg (a 1))]
 
 /-- The quotient of `ℝ[X 0, X 1]` by `(X 0 ^ 2 + X 1 ^ 2)` is infinite-dimensional: the class of
 `X 1` is transcendental. -/

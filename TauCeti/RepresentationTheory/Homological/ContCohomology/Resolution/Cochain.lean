@@ -112,7 +112,7 @@ cochain to the inclusion of its image under the induced map of cochains. -/
 theorem gradedResolutionMap_cochainToGradedResolution (f : TopRep.res (φ : H →* G) X ⟶ Y)
     (n : ℕ) (z : (homogeneousCochains X).X n) :
     gradedResolutionMap φ f (X.cochainToGradedResolution n z) =
-      Y.cochainToGradedResolution n (((ContinuousCohomology.cochainsMap φ f).f n).hom z) := by
+      Y.cochainToGradedResolution n (((ContinuousCohomology.cochainsResMap φ f).f n).hom z) := by
   rw [cochainToGradedResolution_apply, cochainToGradedResolution_apply]
   exact gradedResolutionMap_lof φ f n _
 

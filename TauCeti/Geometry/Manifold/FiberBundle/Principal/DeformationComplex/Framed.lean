@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy
 import Mathlib.LinearAlgebra.Isomorphisms
 import Mathlib.RingTheory.Finiteness.Finsupp
 
@@ -50,7 +51,8 @@ framed moduli of flat connections over a surface, in which the framed deformatio
 with the group cocycles `Z¹(π₁Σ; 𝔤_(Ad ρ))` of the holonomy representation `ρ`. Over a preconnected
 base a parallel section is determined by its value at `x₀`, being constant along horizontal paths,
 so `ev(H⁰_A)` is a copy of `H⁰_A`, and the dimension count reads
-`dim T_fr = dim H¹_A + dim 𝔤 - dim H⁰_A`.
+`dim T_fr = dim H¹_A + dim 𝔤 - dim H⁰_A`
+(`TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq`).
 
 ## Main definitions
 
@@ -70,6 +72,8 @@ so `ev(H⁰_A)` is a copy of `H⁰_A`, and the dimension count reads
   from `𝔤` modulo these values is injective.
 * `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_map_eq`: the dimension
   count.
+* `TauCeti.PrincipalBundle.adFramedDeformationSpace.finrank_add_finrank_ker_adCovariantDeriv_eq`:
+  the dimension count `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤` over a connected base.
 
 ## References
 
@@ -341,6 +345,20 @@ theorem finrank_add_finrank_map_eq [FiniteDimensional ℝ (adCohomologyOne hβ h
     ← range_coboundary hβ hA x₀ hF] at hπ
   rw [ker_coboundary] at hδ
   omega
+
+include hF in
+/-- **The dimension of the framed deformation space of a flat connection**, over a connected
+base and for finite-dimensional `H¹_A(B; ad P)`: `dim T_fr + dim H⁰_A = dim H¹_A + dim 𝔤`, where
+`H⁰_A` is the space of parallel sections of the adjoint bundle. So
+`dim T_fr = dim H¹_A + dim 𝔤 - dim H⁰_A`. -/
+theorem finrank_add_finrank_ker_adCovariantDeriv_eq [PreconnectedSpace B] [T2Space G]
+    [FiniteDimensional ℝ (adCohomologyOne hβ hA)] :
+    Module.finrank ℝ (adFramedDeformationSpace hβ hA x₀) +
+        Module.finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) =
+      Module.finrank ℝ (adCohomologyOne hβ hA) + Module.finrank ℝ EG := by
+  have h := finrank_add_finrank_map_eq hβ hA x₀ hF
+  rw [hA.map_evalAdTensorialForms_ker_adCovariantDeriv hβ x₀] at h
+  rwa [hA.finrank_ker_adCovariantDeriv_eq hβ x₀]
 
 end Coboundary
 

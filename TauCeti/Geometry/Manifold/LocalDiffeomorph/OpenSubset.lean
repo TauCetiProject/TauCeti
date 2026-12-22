@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Partial diffeomorphisms and open subsets
@@ -183,8 +184,14 @@ theorem coe_restrOpen (hs : IsOpen s) : ⇑(Φ.restrOpen s hs) = Φ :=
 
 /-- The restriction has the same inverse map. -/
 @[simp]
-theorem coe_restrOpen_symm (hs : IsOpen s) :
+theorem coe_restrOpen_toPartialEquiv_symm (hs : IsOpen s) :
     ⇑(Φ.restrOpen s hs).toPartialEquiv.symm = Φ.toPartialEquiv.symm :=
+  (rfl)
+
+/-- The inverse partial diffeomorphism of the restriction has the inverse map of `Φ`. Not
+`@[simp]`, like `PartialDiffeomorph.coe_toPartialEquiv_symm`: the simp-normal form of an inverse
+is `Φ.toPartialEquiv.symm` (`PartialDiffeomorph.coe_restrOpen_toPartialEquiv_symm`). -/
+theorem coe_restrOpen_symm (hs : IsOpen s) : ⇑(Φ.restrOpen s hs).symm = Φ.symm :=
   (rfl)
 
 /-- The open partial homeomorphism of a partial diffeomorphism has its source. -/
@@ -205,6 +212,14 @@ theorem coe_toOpenPartialHomeomorph_symm :
   (rfl)
 
 end RestrOpen
+
+/-- For a partial diffeomorphism into a product, the second coordinates of the images of
+points in the intersection of its source with an open set form an open set. -/
+theorem isOpen_snd_image_source_inter {P Q : Type*} [TopologicalSpace P] [TopologicalSpace Q]
+    [ChartedSpace G (P × Q)] (e : PartialDiffeomorph I J M (P × Q) n) {s : Set M}
+    (hs : IsOpen s) : IsOpen ((Prod.snd ∘ e) '' (e.source ∩ s)) := by
+  simpa only [e.toOpenPartialHomeomorph_source, e.toFun'_toOpenPartialHomeomorph]
+    using e.toOpenPartialHomeomorph.isOpen_snd_image_source_inter hs
 
 section SubtypeRestr
 

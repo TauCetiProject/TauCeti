@@ -34,10 +34,8 @@ the identity for the generic matrices, whose entries are independent variables o
 
 ## Main results
 
-* `Matrix.IsUpperTriangular.kronecker`: the Kronecker product of two upper triangular matrices is
-  upper triangular for the lexicographic order.
-* `Matrix.charpoly_kronecker_of_isUpperTriangular`: its characteristic polynomial is the product
-  of the `X - A i i * B j j`.
+* `Matrix.charpoly_kronecker_of_isUpperTriangular`: the characteristic polynomial of the Kronecker
+  product `A ⊗ₖ B` of two upper triangular matrices is the product of the `X - A i i * B j j`.
 * `Matrix.charpoly_kronecker_of_splits`, `Matrix.map_charpoly_kronecker`: if the characteristic
   polynomials of `A` and `B` split, possibly after mapping to a field, that of `A ⊗ₖ B` is the
   product of the `X - α * β` over pairs of roots.
@@ -62,17 +60,6 @@ open Polynomial
 open scoped Kronecker
 
 namespace Matrix
-
-/-- The Kronecker product of two upper triangular matrices is upper triangular for the
-lexicographic order on pairs of indices. -/
-theorem IsUpperTriangular.kronecker {α m n : Type*} [MulZeroClass α] [LinearOrder m]
-    [LinearOrder n] {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular)
-    (hB : B.IsUpperTriangular) : (reindex toLex toLex (A ⊗ₖ B)).IsUpperTriangular := by
-  intro i j (hji : j < i)
-  rw [reindex_apply, submatrix_apply, kroneckerMap_apply]
-  rcases Prod.Lex.lt_iff.mp hji with h | ⟨-, h'⟩
-  · exact mul_eq_zero_of_left (hA h) _
-  · exact mul_eq_zero_of_right _ (hB h')
 
 variable {R : Type*} [CommRing R] {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
   [DecidableEq n]

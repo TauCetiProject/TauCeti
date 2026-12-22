@@ -123,6 +123,19 @@ theorem isSplittingField_normalClosure_adjoin_simple {x : E} (hx : IsIntegral F 
   rw [normalClosure_adjoin_simple_eq_adjoin_rootSet hx]
   exact adjoin_rootSet_isSplittingField hsplit
 
+/-- A simple algebraic extension containing every root of its generator's minimal polynomial
+is a splitting field when that polynomial splits in the ambient field. -/
+theorem isSplittingField_minpoly_adjoin_simple_of_splits {x : E} (hx : IsIntegral F x)
+    (hsp : ((minpoly F x).map (algebraMap F E)).Splits)
+    (hroot : (minpoly F x).rootSet E ⊆ (F⟮x⟯ : Set E)) :
+    (minpoly F x).IsSplittingField F F⟮x⟯ := by
+  have heq : F⟮x⟯ = adjoin F ((minpoly F x).rootSet E) := by
+    refine le_antisymm (adjoin_simple_le_iff.mpr ?_) (adjoin_le_iff.mpr hroot)
+    exact subset_adjoin F _ ((Polynomial.mem_rootSet_of_ne (minpoly.ne_zero hx)).mpr
+      (minpoly.aeval F x))
+  rw [heq]
+  exact adjoin_rootSet_isSplittingField hsp
+
 /-- When `x` is integral over `F` and `minpoly F x` splits in `E`, the normal closure of `F⟮x⟯` in
 `E` is normal over `F`. -/
 theorem normal_normalClosure_adjoin_simple {x : E} (hx : IsIntegral F x)

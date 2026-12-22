@@ -38,10 +38,10 @@ equation.
 
 This is the one-dimensional case of the divergence-form Schauder estimate, where the datum may lie
 in `L^q` for every `q > n = 1`, with the exponent `min α (1 - 1 / q)`. The estimates of
-`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled` and the files beside it are proved
-in every dimension `d` for `q ≥ 2`. On balls of the Euclidean line,
-`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line` derives the scaled interior estimate
-from the one here for every `q ≥ 1`, and gives its form with the `L²` norm of `u`. This file gives
+`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled` are interior estimates on balls,
+in every dimension `d`, for data in `L^q` with `q > d`. On balls of the Euclidean line,
+`TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Line.Basic` derives the scaled interior
+estimate with a bound for `|u|` from the one here for every `q ≥ 1`. This file gives
 the version up to the boundary of a real interval, with the endpoint values `|ū x₀| + |ū x₁|` in
 place of a norm of `u`.
 
