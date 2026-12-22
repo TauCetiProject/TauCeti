@@ -52,7 +52,9 @@ A circle of positive perimeter `2πR` has positive radius `R`
 For `|x| ≤ 1` the Taylor polynomials of degree `6` of the cosine and of degree `7` of the sine
 approximate them within `|x| ^ 8 / 35840` and `|x| ^ 9 / 326592` (`TauCeti.cos_bound_six`,
 `TauCeti.sin_bound_seven`); these refine Mathlib's `Real.cos_bound` and `Real.sin_bound` enough to
-locate the roots of trigonometric equations to three decimal places.
+locate the roots of trigonometric equations to three decimal places. On the same interval `|u| ≤ 1`,
+the singular parts of `1 / sin u` and `1 / u` cancel with error at most `|u| / 5`
+(`TauCeti.abs_one_div_sin_sub_one_div_le`).
 
 For complex arguments, `(Complex.sin z).re = Real.sin z.re * Real.cosh z.im` (`Complex.sin_re`),
 which yields the vertical-line lower bound `|Real.sin z.re| * Real.cosh z.im ≤ ‖Complex.sin z‖`
@@ -168,6 +170,25 @@ theorem sin_bound_seven {x : ℝ} (hx : |x| ≤ 1) :
   simp only [Complex.norm_mul, Complex.norm_real, Complex.norm_I, mul_one, Real.norm_eq_abs]
   norm_num [Nat.factorial]
   ring
+
+/-- For `|u| ≤ 1`, the singular parts of `1 / sin u` and `1 / u` cancel with error at most
+`|u| / 5`: `|1 / sin u - 1 / u| ≤ |u| / 5`. -/
+theorem abs_one_div_sin_sub_one_div_le {u : ℝ} (hu : |u| ≤ 1) :
+    |1 / sin u - 1 / u| ≤ |u| / 5 := by
+  -- the left side is even in `u`, so it suffices to treat `v = |u|`
+  have heven : |1 / sin u - 1 / u| = |1 / sin (|u|) - 1 / (|u|)| := by
+    rcases abs_choice u with h | h <;> rw [h]
+    rw [sin_neg, one_div_neg_eq_neg_one_div, one_div_neg_eq_neg_one_div, neg_sub_neg, abs_sub_comm]
+  rw [heven]
+  rcases (abs_nonneg u).eq_or_lt with h0 | hv0
+  · simp [← h0]
+  set v := |u|
+  have hgt : v - v ^ 3 / 6 < sin v := sin_gt_sub_cube hv0
+  have hv3 : v ^ 3 ≤ v := by nlinarith [sq_nonneg v]
+  have hsin0 : 0 < sin v := by linarith
+  rw [abs_of_pos (sub_pos.mpr ((one_div_lt_one_div hv0 hsin0).mpr (sin_lt hv0))),
+    div_sub_div _ _ hsin0.ne' hv0.ne', div_le_iff₀ (mul_pos hsin0 hv0)]
+  nlinarith [sq_nonneg v]
 
 /-- The point `(a + b) / 2 + (b - a) / 2 · sin θ` of the substitution lies in `[a, b]`. -/
 theorem mem_Icc_add_mul_sin {a b : ℝ} (hab : a ≤ b) (θ : ℝ) :

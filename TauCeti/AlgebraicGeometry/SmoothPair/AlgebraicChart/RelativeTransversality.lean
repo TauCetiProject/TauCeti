@@ -62,6 +62,23 @@ theorem isRelativeTransverse_sncData :
   rw [c.comap_modelSNCData, ← Spec.map_comp, ← CommRingCat.ofHom_comp, c.coord_comp_C] at h
   exact h
 
+/-- **The boundary of an algebraic normal crossings chart is a relative strict normal crossings
+divisor** over `Spec K`: it is the étale pullback of the product of the first `r` coordinate
+hyperplanes of affine `n`-space over `Spec K`. -/
+theorem isRelativeStrictNormalCrossings {K : Type u} [Field K] {R : CommRingCat.{u}}
+    {σ : K →+* R} {I : Ideal R} (c : AlgebraicChart K σ I) :
+    (ofIdealTop (I.map (Scheme.ΓSpecIso R).inv.hom)).IsRelativeStrictNormalCrossings
+      (Spec.map (CommRingCat.ofHom σ)) := by
+  have hs : Smooth (Spec.map (CommRingCat.ofHom σ)) := by
+    rw [← c.coord_comp_C, CommRingCat.ofHom_comp, Spec.map_comp]
+    have : Smooth (Spec.map (CommRingCat.ofHom (MvPolynomial.C :
+        K →+* MvPolynomial (Fin c.n) K))) := by
+      exact (AffineSpace.isRelativeStrictNormalCrossings_ofIdealTop_span_prod_X
+        K c.n c.r c.le).smooth
+    infer_instance
+  rw [isRelativeStrictNormalCrossings_iff]
+  exact ⟨hs, c.sncData, c.divisor_sncData.symm, c.isRelativeTransverse_sncData⟩
+
 end AlgebraicChart
 
 end TauCeti.SmoothPair
