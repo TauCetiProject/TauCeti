@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Idempotents.Basic
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule.OfSurjective
 import TauCeti.Algebra.Coalgebra.Comodule.OfSurjective
@@ -29,6 +30,7 @@ again a relative Hopf module.
 
 * `TauCeti.RelativeHopfModuleCat R H A`: the category of relative Hopf modules.
 * `TauCeti.RelativeHopfModuleCat.toModuleCat`: the functor that forgets the coaction.
+* `TauCeti.RelativeHopfModuleCat.Hom.toComoduleHom`: the underlying morphism of comodules.
 
 ## Main results
 
@@ -117,6 +119,20 @@ theorem id_hom (X : RelativeHopfModuleCat.{w} R H A) : (𝟙 X : X ⟶ X).hom = 
 
 @[simp]
 theorem comp_hom (f : X ⟶ Y) (g : Y ⟶ Z) : (f ≫ g).hom = g.hom ∘ₗ f.hom :=
+  (rfl)
+
+/-- The morphism of `H`-comodules that underlies a morphism of relative Hopf modules. -/
+def Hom.toComoduleHom (f : X ⟶ Y) : Comodule.Hom R H X Y where
+  toLinearMap := f.hom.restrictScalars R
+  map_coact := LinearMap.ext fun x ↦ (f.map_coact x).symm
+
+@[simp]
+theorem Hom.toComoduleHom_toLinearMap (f : X ⟶ Y) :
+    (Hom.toComoduleHom f).toLinearMap = f.hom.restrictScalars R :=
+  (rfl)
+
+@[simp]
+theorem Hom.toComoduleHom_apply (f : X ⟶ Y) (x : X) : Hom.toComoduleHom f x = f.hom x :=
   (rfl)
 
 /-- The morphism given by an `A`-linear map that commutes with the coactions. -/
@@ -218,8 +234,8 @@ instance : Module R (X ⟶ Y) :=
   Function.Injective.module R (homAddHom (X := X) (Y := Y)) hom_injective smul_hom
 
 instance : Preadditive (RelativeHopfModuleCat.{w} R H A) where
-  add_comp _ _ _ f g h := hom_ext (LinearMap.comp_add f.hom g.hom h.hom)
-  comp_add _ _ _ f g h := hom_ext (LinearMap.add_comp f.hom h.hom g.hom)
+  add_comp _ _ _ f g h := hom_ext (by simp only [comp_hom, add_hom, LinearMap.comp_add])
+  comp_add _ _ _ f g h := hom_ext (by simp only [comp_hom, add_hom, LinearMap.add_comp])
 
 instance : Linear R (RelativeHopfModuleCat.{w} R H A) where
   smul_comp _ _ _ c f g := hom_ext <| LinearMap.ext fun x ↦ by
@@ -240,6 +256,11 @@ instance : (toModuleCat.{w} R H A).Faithful where
   map_injective h := hom_ext (congrArg ModuleCat.Hom.hom h)
 
 instance : (toModuleCat.{w} R H A).Additive where
+
+open scoped ModuleCat.Algebra in
+/-- The forgetful functor is `R`-linear, where `R` acts on an `A`-module through `A`. -/
+instance : (toModuleCat.{w} R H A).Linear R where
+  map_smul f c := ModuleCat.hom_ext <| LinearMap.ext fun x ↦ (algebraMap_smul A c (f.hom x)).symm
 
 instance : (toModuleCat.{w} R H A).ReflectsIsomorphisms where
   reflects {X Y} f _ := by

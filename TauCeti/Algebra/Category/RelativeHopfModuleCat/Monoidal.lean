@@ -57,10 +57,15 @@ variable {R : Type u} {H : Type v} {A : Type w} [CommSemiring R] [CommSemiring H
 noncomputable def tensorMap {X Y X' Y' : RelativeHopfModuleCat.{w} R H A} (f : X ⟶ X')
     (g : Y ⟶ Y') : of R H A (X ⊗[A] Y) ⟶ of R H A (X' ⊗[A] Y') :=
   homMk (TensorProduct.map f.hom g.hom) <| by
-    exact (baseTensorMap f.hom g.hom
-      ⟨f.hom.restrictScalars R, LinearMap.ext fun x ↦ (f.map_coact x).symm⟩
-      ⟨g.hom.restrictScalars R, LinearMap.ext fun y ↦ (g.map_coact y).symm⟩ rfl
-      rfl).coact_apply_of_toLinearMap_eq (baseTensorMap_toLinearMap ..)
+    exact (baseTensorMap f.hom g.hom (Hom.toComoduleHom f) (Hom.toComoduleHom g)
+      (Hom.toComoduleHom_toLinearMap f)
+      (Hom.toComoduleHom_toLinearMap g)).coact_apply_of_toLinearMap_eq
+        (baseTensorMap_toLinearMap ..)
+
+@[simp]
+theorem tensorMap_hom {X Y X' Y' : RelativeHopfModuleCat.{w} R H A} (f : X ⟶ X') (g : Y ⟶ Y') :
+    (tensorMap f g).hom = TensorProduct.map f.hom g.hom :=
+  (rfl)
 
 noncomputable instance : MonoidalCategoryStruct (RelativeHopfModuleCat.{w} R H A) where
   tensorObj X Y := of R H A (X ⊗[A] Y)
@@ -99,6 +104,10 @@ theorem tensorUnit_coact :
 section Hom
 
 variable {X X' Y Y' Z : RelativeHopfModuleCat.{w} R H A}
+
+/-- The tensor product of morphisms in the monoidal category is `tensorMap`. -/
+theorem tensorHom_eq (f : X ⟶ X') (g : Y ⟶ Y') : f ⊗ₘ g = tensorMap f g :=
+  (rfl)
 
 @[simp]
 theorem tensorHom_hom (f : X ⟶ X') (g : Y ⟶ Y') :
@@ -192,11 +201,21 @@ end Comparison
 instance : MonoidalPreadditive (RelativeHopfModuleCat.{w} R H A) :=
   monoidalPreadditive_of_faithful (toModuleCat R H A)
 
+-- The object `X ⊗ Y` is `of R H A (X ⊗[A] Y)` only up to unfolding, so `simp` cannot use the lemmas
+-- on tensors in the equations of the underlying maps. They are proved for `X ⊗[A] Y` first.
 instance : MonoidalLinear R (RelativeHopfModuleCat.{w} R H A) where
-  whiskerLeft_smul _ _ _ r _ := hom_ext <| TensorProduct.ext' fun x _ ↦
-    TensorProduct.tmul_smul r x _
-  smul_whiskerRight r _ _ _ _ := hom_ext <| TensorProduct.ext' fun _ y ↦
-    (TensorProduct.smul_tmul' r _ y).symm
+  whiskerLeft_smul X _ _ r f := by
+    have h : (r • f.hom).lTensor X = r • f.hom.lTensor X := TensorProduct.ext' fun _ _ ↦ by
+      simp only [LinearMap.lTensor_tmul, LinearMap.smul_apply, TensorProduct.tmul_smul]
+    refine hom_ext ?_
+    simp only [whiskerLeft_hom, smul_hom]
+    exact h
+  smul_whiskerRight r _ _ f Z := by
+    have h : (r • f.hom).rTensor Z = r • f.hom.rTensor Z := TensorProduct.ext' fun _ _ ↦ by
+      simp only [LinearMap.rTensor_tmul, LinearMap.smul_apply, TensorProduct.smul_tmul']
+    refine hom_ext ?_
+    simp only [whiskerRight_hom, smul_hom]
+    exact h
 
 /-- The symmetry of the tensor product, `m ⊗ n ↦ n ⊗ m`. -/
 noncomputable def braiding (X Y : RelativeHopfModuleCat.{w} R H A) : X ⊗ Y ≅ Y ⊗ X :=
