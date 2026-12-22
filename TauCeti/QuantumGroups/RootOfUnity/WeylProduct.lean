@@ -49,7 +49,8 @@ quotient, can fail when `N_q(ρ) = 0`.
 
 * `TauCeti.quantumWeylProduct_eq_mul_prod`: the factor `∏_{β > 0} [d_β]_q`.
 * `TauCeti.quantumWeylProduct_smul`: `N_q(w x) = ε(w) N_q(x)` for `w` in the Weyl group.
-* `TauCeti.quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing`: `N_q(f x) = ε(w) N_q(x)` for `f ∈ W_ℓ`
+* `TauCeti.quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing`:
+  `N_q(f x) = ε(w) N_q(x)` for `f ∈ W_ℓ`
   with linear part `w`.
 * `TauCeti.quantumWeylProduct_eq_zero_iff`: `N_q(x) = 0` if and only if `x` lies on a wall of `W_ℓ`.
 
@@ -277,7 +278,8 @@ variable {ι K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
 /-- **The quantum Weyl product is alternating under the level-`ℓ` affine Weyl group**: if `u²` is a
 primitive `ℓ`-th root of unity and `ℓ ≠ 1`, then `N_u(f x) = ε(w) N_u(x)` for `f ∈ W_ℓ`
 with linear part `w ∈ W`. -/
-theorem quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing (hu : IsPrimitiveRoot (u ^ 2) ℓ)
+theorem quantumWeylProduct_apply_of_mem_affineWeylGroup_levelPairing
+    (hu : IsPrimitiveRoot (u ^ 2) ℓ)
     (hl : ℓ ≠ 1) {f : M ≃ᵃ[K] M}
     (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {w : P.weylGroup}
     (hw : f.linear = Equiv.weightHom P w) {x : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n) :
