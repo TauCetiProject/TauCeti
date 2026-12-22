@@ -53,15 +53,34 @@ codimension one, and zero elsewhere. -/
 private noncomputable def cycleCoeff (D : CartierDivisor X) (x : X) : ℤ :=
   if hx : coheight x = 1 then D.orderAt ⟨x, hx⟩ else 0
 
+private lemma cycleCoeff_of_coheight_eq_one (D : CartierDivisor X) {x : X} (hx : coheight x = 1) :
+    cycleCoeff D x = D.orderAt ⟨x, hx⟩ :=
+  dite_eq_left hx
+
+private lemma cycleCoeff_of_coheight_ne_one (D : CartierDivisor X) {x : X} (hx : coheight x ≠ 1) :
+    cycleCoeff D x = 0 :=
+  dite_eq_right hx
+
+private lemma cycleCoeff_zero (x : X) : cycleCoeff 0 x = 0 := by
+  by_cases hx : coheight x = 1
+  · rw [cycleCoeff_of_coheight_eq_one _ hx, orderAt_zero]
+  · rw [cycleCoeff_of_coheight_ne_one _ hx]
+
+private lemma cycleCoeff_add (D E : CartierDivisor X) (x : X) :
+    cycleCoeff (D + E) x = cycleCoeff D x + cycleCoeff E x := by
+  by_cases hx : coheight x = 1
+  · simp only [cycleCoeff_of_coheight_eq_one _ hx, orderAt_add]
+  · simp only [cycleCoeff_of_coheight_ne_one _ hx, add_zero]
+
 private lemma cycleCoeff_eq_ord {D : CartierDivisor X} {x : X} {f : X.functionFieldˣ}
     (hf : D.IsLocalEquationAt x f) : cycleCoeff D x = X.ord (f : X.functionField) x := by
   by_cases hx : coheight x = 1
   · obtain ⟨V, hxV, hV⟩ := isLocalEquationAt_iff.mp hf
     have : Nonempty V := ⟨⟨x, hxV⟩⟩
-    rw [cycleCoeff, dite_eq_left hx, D.orderAt_eq_of_restrict_eq_rationalUnitClass ⟨x, hx⟩ V hxV
-      (Additive.ofMul f) hV.symm]
+    rw [cycleCoeff_of_coheight_eq_one D hx,
+      D.orderAt_eq_of_restrict_eq_rationalUnitClass ⟨x, hx⟩ V hxV (Additive.ofMul f) hV.symm]
     simp
-  · rw [cycleCoeff, dite_eq_right hx, Scheme.ord_eq_zero_of_coheight_neq_one hx]
+  · rw [cycleCoeff_of_coheight_ne_one D hx, Scheme.ord_eq_zero_of_coheight_neq_one hx]
 
 /-- The cycle `[D] = Σ_x ord_x(f_x) [x]` of a Cartier divisor `D` on a locally Noetherian integral
 scheme, where `f_x` is any local equation of `D` at `x`. -/
@@ -82,33 +101,35 @@ noncomputable def toAlgebraicCycle : CartierDivisor X →+ AlgebraicCycle X ℤ 
           cycleCoeff_eq_ord (isLocalEquationAt_of_rationalUnitClass_eq hV hxV)] at hx }
   map_zero' := by
     ext x
-    exact (cycleCoeff_eq_ord (isLocalEquationAt_zero x)).trans (by simp)
+    exact cycleCoeff_zero x
   map_add' D E := by
     ext x
-    obtain ⟨f, hf⟩ := D.exists_isLocalEquationAt x
-    obtain ⟨g, hg⟩ := E.exists_isLocalEquationAt x
     rw [Function.locallyFinsuppWithin.coe_add, Pi.add_apply]
-    refine (cycleCoeff_eq_ord (hf.mul hg)).trans ?_
-    rw [Units.val_mul, X.ord_mul f.ne_zero g.ne_zero]
-    exact (congrArg₂ (· + ·) (cycleCoeff_eq_ord hf) (cycleCoeff_eq_ord hg)).symm
+    exact cycleCoeff_add D E x
+
+/-- The coefficients of `toAlgebraicCycle D` are `cycleCoeff D`, by definition. -/
+private lemma toAlgebraicCycle_apply_eq_cycleCoeff (D : CartierDivisor X) (x : X) :
+    D.toAlgebraicCycle x = cycleCoeff D x :=
+  rfl
 
 /-- The coefficient of the cycle of a Cartier divisor at a point is the order there of any local
 equation. -/
 theorem toAlgebraicCycle_apply_eq_ord {D : CartierDivisor X} {x : X} {f : X.functionFieldˣ}
-    (hf : D.IsLocalEquationAt x f) : D.toAlgebraicCycle x = X.ord (f : X.functionField) x :=
-  cycleCoeff_eq_ord hf
+    (hf : D.IsLocalEquationAt x f) : D.toAlgebraicCycle x =
+      X.ord (f : X.functionField) x := by
+  rw [toAlgebraicCycle_apply_eq_cycleCoeff, cycleCoeff_eq_ord hf]
 
 /-- The coefficient of the cycle of a Cartier divisor at a point of codimension one is the order of
 the divisor there. -/
 @[simp]
 theorem toAlgebraicCycle_apply (D : CartierDivisor X) (x : CodimensionOnePoint X) :
-    D.toAlgebraicCycle x = D.orderAt x :=
-  dite_eq_left x.property
+    D.toAlgebraicCycle x = D.orderAt x := by
+  rw [toAlgebraicCycle_apply_eq_cycleCoeff, cycleCoeff_of_coheight_eq_one D x.property]
 
 /-- The cycle of a Cartier divisor vanishes at points whose codimension is not one. -/
 theorem toAlgebraicCycle_apply_of_coheight_ne_one (D : CartierDivisor X) {x : X}
-    (hx : coheight x ≠ 1) : D.toAlgebraicCycle x = 0 :=
-  dite_eq_right hx
+    (hx : coheight x ≠ 1) : D.toAlgebraicCycle x = 0 := by
+  rw [toAlgebraicCycle_apply_eq_cycleCoeff, cycleCoeff_of_coheight_ne_one D hx]
 
 /-- The cycle of a Cartier divisor is a Weil divisor in Mathlib's sense: it is supported in
 codimension one. -/

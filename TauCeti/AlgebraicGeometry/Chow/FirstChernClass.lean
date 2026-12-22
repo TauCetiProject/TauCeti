@@ -66,16 +66,8 @@ include κ in
 `k`-cycle. -/
 theorem toAlgebraicCycle_mem_cyclesOfDimension [IsIntegral X] (D : CartierDivisor X) {k : ℤ}
     (hX : genericPoint X ∈ pointsOfDimension X (k + 1)) :
-    D.toAlgebraicCycle ∈ cyclesOfDimension X k := by
-  obtain ⟨m, hm, hmk⟩ := mem_pointsOfDimension.mp hX
-  have hdim : topologicalKrullDim X = m := by
-    rw [← coheight_add_height_eq_topologicalKrullDim κ (genericPoint X),
-      coheight_eq_zero.mpr (Scheme.isMax_iff_eq_genericPoint.mpr rfl), hm]
-    simp
-  obtain rfl : k = m - 1 := by omega
-  exact mem_cyclesOfDimension_iff.mpr fun x hx ↦
-    (coheight_eq_one_iff_mem_pointsOfDimension κ hdim).mp
-      (D.isWeilDivisor_toAlgebraicCycle.coheight_eq_one hx)
+    D.toAlgebraicCycle ∈ cyclesOfDimension X k :=
+  mem_cyclesOfDimension_of_isWeilDivisor κ hX D.isWeilDivisor_toAlgebraicCycle
 
 include κ in
 /-- Over a field, the cycle of a Cartier divisor on the closure of a point of dimension `k + 1` is a
@@ -139,6 +131,7 @@ theorem cartierIntersection_single [DecidableEq X] (v : X) (n : ℤ) :
   Function.locallyFinsupp.linearCombination_single _ _ v n
 
 /-- The intersection with a family of Cartier divisors is additive in the family. -/
+@[simp]
 theorem cartierIntersection_add :
     cartierIntersection (D + E) = cartierIntersection D + cartierIntersection E := by
   rw [cartierIntersection, cartierIntersection, cartierIntersection,
@@ -150,16 +143,35 @@ theorem cartierIntersection_add :
 
 /-- The intersection with a family of Cartier divisors, bundled as an additive map in the
 family. -/
-private noncomputable def cartierIntersectionHom :
+noncomputable def cartierIntersectionHom :
     (∀ v : X, Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme) →+
       AlgebraicCycle X ℤ →+ AlgebraicCycle X ℤ :=
   AddMonoidHom.mk' cartierIntersection cartierIntersection_add
 
+/-- The bundled intersection sends a family `D` to `cartierIntersection D`. -/
+@[simp]
+theorem cartierIntersectionHom_apply : cartierIntersectionHom D = cartierIntersection D :=
+  (rfl)
+
+/-- The intersection with the zero family of Cartier divisors is zero. -/
+@[simp]
+theorem cartierIntersection_zero :
+    cartierIntersection (0 : ∀ v : X,
+      Scheme.CartierDivisor (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme) = 0 := by
+  rw [← cartierIntersectionHom_apply, map_zero]
+
+/-- The intersection with the negative of a family of Cartier divisors is the negative of the
+intersection. -/
+@[simp]
+theorem cartierIntersection_neg : cartierIntersection (-D) = -cartierIntersection D := by
+  simp only [← cartierIntersectionHom_apply, map_neg]
+
 /-- The intersection with a difference of families of Cartier divisors is the difference of the
 intersections. -/
+@[simp]
 theorem cartierIntersection_sub :
-    cartierIntersection (D - E) = cartierIntersection D - cartierIntersection E :=
-  map_sub cartierIntersectionHom D E
+    cartierIntersection (D - E) = cartierIntersection D - cartierIntersection E := by
+  simp only [← cartierIntersectionHom_apply, map_sub]
 
 variable {D E} in
 /-- The intersection of `α` with a family of Cartier divisors depends only on the divisors on the
@@ -354,7 +366,7 @@ theorem cyclesC1_mul (k : ℤ) (a b : LineBundleClass X) :
     ← map_add]
   congr 1
   ext x
-  simp [cartierIntersection_add]
+  simp
 
 /-- The first Chern class on cycles as an additive map from the Picard group. -/
 noncomputable def cyclesC1Hom (k : ℤ) :
@@ -369,13 +381,14 @@ theorem cyclesC1Hom_apply (k : ℤ) (a : Additive (LineBundleClass X)) :
 
 /-- `c₁(𝒪_X) ∩ - = 0`. -/
 @[simp]
-theorem cyclesC1_one (k : ℤ) : cyclesC1 κ k (1 : LineBundleClass X) = 0 :=
-  map_zero (cyclesC1Hom κ k)
+theorem cyclesC1_one (k : ℤ) : cyclesC1 κ k (1 : LineBundleClass X) = 0 := by
+  simpa only [cyclesC1Hom_apply, toMul_zero] using map_zero (cyclesC1Hom (X := X) κ k)
 
 /-- `c₁(L⁻¹) ∩ - = -(c₁(L) ∩ -)`. -/
 @[simp]
-theorem cyclesC1_inv (k : ℤ) (a : LineBundleClass X) : cyclesC1 κ k a⁻¹ = -cyclesC1 κ k a :=
-  map_neg (cyclesC1Hom κ k) (Additive.ofMul a)
+theorem cyclesC1_inv (k : ℤ) (a : LineBundleClass X) : cyclesC1 κ k a⁻¹ = -cyclesC1 κ k a := by
+  simpa only [cyclesC1Hom_apply, toMul_neg, toMul_ofMul] using
+    map_neg (cyclesC1Hom κ k) (Additive.ofMul a)
 
 end Field
 
