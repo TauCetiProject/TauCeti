@@ -151,7 +151,9 @@ theorem exists_int_gramPoly_eq_smul_monomial_of_colLen_le_one {N r : ℕ}
   refine ⟨fun T ↦ (bideterminant ℤ μ hrow (ssytFilling T)).coeff δ, fun K _ _ ↦ ?_,
     fun {R _ g} hg ↦ ?_⟩
   · have hmem : monomial δ (1 : K) ∈ dualWeylModule K N (fun s : Fin 1 ↦ μ.rowLen s) := by
-      have h := monomial_mapDomain_mem_dualWeylModule K e hα
+      have hdeg : (α.mapDomain ι).degree = μ.rowLen 0 := by
+        rw [Finsupp.degree_mapDomain, Finsupp.degree_eq_sum, hα]
+      have h := monomial_mem_dualWeylModule_of_degree_eq (1 : K) hdeg
       have hfun : (fun _ : Fin 1 ↦ μ.rowLen 0) = fun s : Fin 1 ↦ μ.rowLen s :=
         funext fun s ↦ by rw [Subsingleton.elim s 0]; rfl
       exact hfun ▸ h

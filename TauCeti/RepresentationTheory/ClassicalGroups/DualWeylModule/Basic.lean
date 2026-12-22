@@ -67,7 +67,7 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 
 * `TauCeti.mem_dualWeylModule`: the defining conditions, as two statements about the monomials
   and about the column operations.
-* `TauCeti.DualWeylModule.monomial_mapDomain_mem_dualWeylModule`: single-column monomials of
+* `TauCeti.DualWeylModule.monomial_mem_dualWeylModule_of_degree_eq`: single-column monomials of
   degree `d` lie in `dualWeylModule R N (fun _ : Fin 1 ↦ d)` over any commutative semiring `R`.
 * `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval` and
   `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: the conditions specialised to any matrix
@@ -188,22 +188,18 @@ theorem mem_dualWeylModule :
 
 namespace DualWeylModule
 
-/-- For any degree `d : ℕ`, row map `e : Fin r → Fin N`, and exponent `α : Fin r →₀ ℕ` of
-degree `d`, the single-column monomial `monomial (α.mapDomain fun i ↦ (e i, 0)) 1` lies in
-`dualWeylModule R N (fun _ : Fin 1 ↦ d)` over every commutative semiring `R`. -/
-theorem monomial_mapDomain_mem_dualWeylModule (R : Type*) [CommSemiring R]
-    {N r d : ℕ} (e : Fin r → Fin N) {α : Fin r →₀ ℕ} (hα : ∑ i : Fin r, α i = d) :
-    monomial (α.mapDomain fun i : Fin r ↦ (e i, (0 : Fin 1))) (1 : R) ∈
-      dualWeylModule R N (fun _ : Fin 1 ↦ d) := by
+/-- Every monomial of degree `d` in the single-column polynomial ring
+`MvPolynomial (Fin N × Fin 1) R` lies in `dualWeylModule R N (fun _ : Fin 1 ↦ d)`, over every
+commutative semiring `R`. -/
+theorem monomial_mem_dualWeylModule_of_degree_eq {R : Type*} [CommSemiring R] {N d : ℕ}
+    {δ : Fin N × Fin 1 →₀ ℕ} (c : R) (hδ : δ.degree = d) :
+    monomial δ c ∈ dualWeylModule R N (fun _ : Fin 1 ↦ d) := by
   refine mem_dualWeylModule.mpr
     ⟨fun m hm s ↦ ?_, fun s t hst ↦ (hst.ne (Subsingleton.elim s t)).elim⟩
-  obtain rfl : m = α.mapDomain fun i : Fin r ↦ (e i, (0 : Fin 1)) :=
-    Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hm)
+  obtain rfl : m = δ := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hm)
   obtain rfl : s = 0 := Subsingleton.elim s 0
-  have hdeg : (α.mapDomain fun i : Fin r ↦ (e i, (0 : Fin 1))).degree = d := by
-    rw [Finsupp.degree_mapDomain, Finsupp.degree_eq_sum, hα]
   simpa only [Finsupp.degree_eq_sum, Fintype.sum_prod_type, Fintype.sum_unique,
-    Fin.default_eq_zero] using hdeg
+    Fin.default_eq_zero] using hδ
 
 open Matrix in
 /-- The upper triangular semi-invariance identity over commutative algebras in the

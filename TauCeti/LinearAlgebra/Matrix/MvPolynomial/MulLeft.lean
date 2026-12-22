@@ -305,27 +305,32 @@ theorem coeff_mvPolynomialMulLeft_eq_of_support_subset {m n : Type*} [Fintype m]
   classical
   let ι : {p : m × n // p.1 ∈ S} → m × n := Subtype.val
   have hι : Function.Injective ι := Subtype.val_injective
+  -- `killCompl hι` keeps the variables with first coordinate in `S` and kills the others.
+  have hk (p : m × n) :
+      killCompl hι (X p : MvPolynomial (m × n) R) = if hp : p.1 ∈ S then X ⟨p, hp⟩ else 0 := by
+    split_ifs with hp
+    · simpa only [ι, rename_X] using killCompl_rename_app hι (X (⟨p, hp⟩ : {p : m × n // p.1 ∈ S}))
+    · rw [X, killCompl_monomial_eq_zero_of_notMem_range hι 1 (a := p) (by simp)
+        (by rintro ⟨q, rfl⟩; exact hp q.property)]
   have hcomp : (killCompl hι).comp (mvPolynomialMulLeft g) = killCompl hι := by
     apply MvPolynomial.algHom_ext
     rintro ⟨b, j⟩
-    simp only [AlgHom.comp_apply, mvPolynomialMulLeft_X, map_sum, map_mul, killCompl, aeval_X,
-      algHom_C, algebraMap_eq]
-    have hmem (x : m) : (x, j) ∈ Set.range ι ↔ x ∈ S :=
-      ⟨fun ⟨⟨⟨_, _⟩, h⟩, heq⟩ ↦ (Prod.mk.inj heq).1 ▸ h, fun h ↦ ⟨⟨(x, j), h⟩, rfl⟩⟩
+    simp only [AlgHom.comp_apply, mvPolynomialMulLeft_X, map_sum, map_mul, algHom_C,
+      algebraMap_eq, hk]
     by_cases hb : b ∈ S
-    · rw [dite_eq_left ((hmem b).2 hb), Finset.sum_eq_single b]
-      · simp [hg b hb b, (hmem b).2 hb]
+    · rw [dite_eq_left hb, Finset.sum_eq_single b]
+      · simp [hg b hb b, hb]
       · intro c _ hcb
         by_cases hc : c ∈ S
         · simp [hg c hc b, Ne.symm hcb]
-        · simp [mt (hmem c).1 hc]
+        · simp [hc]
       · intro h; exact absurd (Finset.mem_univ b) h
-    · rw [dite_eq_right (mt (hmem b).1 hb)]
+    · rw [dite_eq_right hb]
       refine Finset.sum_eq_zero fun c _ ↦ ?_
       by_cases hc : c ∈ S
       · have hne : b ≠ c := fun h ↦ hb (h ▸ hc)
         simp [hg c hc b, hne]
-      · simp [mt (hmem c).1 hc]
+      · simp [hc]
   have hsub : (δ.support : Set (m × n)) ⊆ Set.range ι := fun p hp ↦ ⟨⟨p, hδ p hp⟩, rfl⟩
   have hmap : (δ.comapDomain ι hι.injOn).mapDomain ι = δ := δ.mapDomain_comapDomain ι hι hsub
   rw [← hmap, ← coeff_killCompl (hf := hι), ← coeff_killCompl (hf := hι)]
