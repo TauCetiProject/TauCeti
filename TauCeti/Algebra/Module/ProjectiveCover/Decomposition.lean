@@ -15,7 +15,7 @@ import TauCeti.CategoryTheory.Preadditive.Projective.Cover
 
 Labelled projective covers generate every finitely generated module by a finite
 biproduct. For projectives we split the epimorphism and apply Krull–Schmidt to
-the retract via `TauCeti.exists_iso_biproduct_of_retract`.
+the retract via `TauCeti.exists_iso_biproduct_comp_of_retract`.
 The simple quotients restrict which labels occur in the decomposition.
 -/
 
@@ -63,17 +63,12 @@ theorem exists_iso_biproduct_of_projective [Projective M] {s : Set I}
   have hY : ∀ k, IsLocalRing (End (Y k)) :=
     fun k ↦ (D.cover (l k)).isEssentialEpi.isLocalRing_end_of_simple
   let r : Retract M (⨁ Y) := ⟨Projective.factorThru (𝟙 M) p, p, Projective.factorThru_comp _ _⟩
-  obtain ⟨n, Q, hQ, ⟨e⟩⟩ := exists_iso_biproduct_of_retract Y hY r
-  have hj (k : Fin n) : ∃ i ∈ s, Nonempty (Q k ≅ D.P i) := by
-    have := hQ k
-    let a := ((biproduct.bicone Q).retract k).trans e.symm.retract
-    obtain ⟨b, hb⟩ := exists_isIso_comp_π_of_retract Y hY (a.trans r)
-    let u : Q k ≅ D.P (l b) := asIso ((a.trans r).i ≫ biproduct.π Y b)
-    refine ⟨l b, h _ (a.r ≫ u.hom ≫ D.projection (l b)) ?_, ⟨u⟩⟩
-    intro hz
-    apply D.projection_ne_zero (l b)
-    simpa using (u.inv ≫ a.i) ≫= hz
-  choose j hj he using hj
-  exact ⟨n, j, hj, ⟨e ≪≫ biproduct.mapIso fun k ↦ (he k).some⟩⟩
+  obtain ⟨n, σ, ⟨e⟩⟩ := exists_iso_biproduct_comp_of_retract Y hY r
+  refine ⟨n, l ∘ σ, fun k ↦ ?_, ⟨e⟩⟩
+  let a := ((biproduct.bicone (Y ∘ σ)).retract k).trans e.symm.retract
+  apply h _ (a.r ≫ D.projection (l (σ k)))
+  intro hz
+  apply D.projection_ne_zero (l (σ k))
+  simpa only [← Category.assoc, a.retract, Category.id_comp, comp_zero] using a.i ≫= hz
 
 end TauCeti.LabelledCovers

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.AdaptedOrder.Decomposition
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Adapted
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Strong.Basic
-import TauCeti.Algebra.Category.FGModuleCat.Exact
-public import TauCeti.Algebra.Module.ProjectiveCover.Decomposition
 import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
 
@@ -21,7 +20,7 @@ give the required standard flags by descending induction on the preorder.
 The labels in a single stratum need not coincide.
 
 This extends the projective presentation in C. M. Ringel,
-[Iyama's finiteness theorem via strongly quasi-hereditary algebras](https://arxiv.org/abs/0912.5001),
+[Iyama's finiteness theorem via strongly quasi-hereditary algebras](https://arxiv.org/abs/0912.5001)
 §4, to trace standards on a preorder without a division condition.
 -/
 
@@ -38,25 +37,6 @@ variable {R : Type u} [Ring R] {I : Type w}
 section Preorder
 
 variable [Preorder I] {D : LabelledCovers.{u, v} R I}
-
-/-- Finite generation of the trace kernels follows from the higher standard flags. -/
-theorem IsPrestandardlyStratified.finite_standardKernel (h : IsPrestandardlyStratified D)
-    (i : I) : Module.Finite R (standardKernel D.P i) := by
-  refine ExactStructure.hasFiniteFlag_le (isExtensionClosed_finiteModules R) ?_ _
-    ((isPrestandardlyStratified_def D).mp h i)
-  intro M hM
-  obtain ⟨j, -, ⟨e⟩⟩ := (standardObjects_iff D.P).mp hM
-  exact Module.Finite.equiv e.symm.toLinearEquiv
-
-/-- Under adaptedness, every finite projective standard kernel is a sum of covers
-from strictly higher strata. -/
-theorem IsAdapted.exists_iso_biproduct_standardKernel (h : IsAdapted D) (i : I)
-    [Module.Finite R (standardKernel D.P i)]
-    [Projective (ModuleCat.of R (standardKernel D.P i))] :
-    ∃ (n : ℕ) (j : Fin n → I), (∀ k, i < j k) ∧
-      Nonempty (ModuleCat.of R (standardKernel D.P i) ≅ ⨁ fun k ↦ D.P (j k)) :=
-  D.exists_iso_biproduct_of_projective _ (s := Set.Ioi i)
-    ((higherKernelHeads_def D).mp h.higherKernelHeads i)
 
 variable (D)
 
@@ -93,7 +73,7 @@ theorem isLeftStronglyPrestandardlyStratified_iff_exists_iso_biproduct :
 
 /-- **Adapted-order criterion** over any ring with labelled covers. The finite
 generation condition is automatic over a left Noetherian ring. -/
-theorem isLeftStronglyPrestandardlyStratified_iff_isAdapted :
+theorem isLeftStronglyPrestandardlyStratified_iff_isAdapted_and_finite_and_projective :
     IsLeftStronglyPrestandardlyStratified D ↔ IsAdapted D ∧
       ∀ i, Module.Finite R (standardKernel D.P i) ∧
         Projective (ModuleCat.of R (standardKernel D.P i)) := by
@@ -112,8 +92,8 @@ theorem isLeftStronglyPrestandardlyStratified_iff_isAdapted_and_projective
     [∀ i, Module.Finite R (standardKernel D.P i)] :
     IsLeftStronglyPrestandardlyStratified D ↔ IsAdapted D ∧
       ∀ i, Projective (ModuleCat.of R (standardKernel D.P i)) := by
-  simp only [isLeftStronglyPrestandardlyStratified_iff_isAdapted, true_and,
-    ‹∀ i, Module.Finite R (standardKernel D.P i)›]
+  simp only [isLeftStronglyPrestandardlyStratified_iff_isAdapted_and_finite_and_projective,
+    true_and, ‹∀ i, Module.Finite R (standardKernel D.P i)›]
 
 end Preorder
 

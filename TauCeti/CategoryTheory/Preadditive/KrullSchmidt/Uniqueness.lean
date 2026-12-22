@@ -284,6 +284,20 @@ theorem exists_iso_biproduct_of_retract {κ : Type w} [Finite κ] (Y : κ → C)
   exact ⟨Fintype.card ι, P ∘ σ.symm, fun i ↦ hP _,
     ⟨e ≪≫ biproduct.whiskerEquiv σ fun i ↦ eqToIso (by simp)⟩⟩
 
+/-- A retract of a finite biproduct of objects with local endomorphism rings is a
+finite biproduct of members of the original family, allowing repeated indices. -/
+theorem exists_iso_biproduct_comp_of_retract {κ : Type w} [Finite κ] (Y : κ → C)
+    (hY : ∀ j, IsLocalRing (End (Y j))) {X : C} (h : Retract X (⨁ Y)) :
+    ∃ (n : ℕ) (σ : Fin n → κ), Nonempty (X ≅ ⨁ fun i ↦ Y (σ i)) := by
+  obtain ⟨n, P, hP, ⟨φ⟩⟩ := exists_iso_biproduct_of_retract Y hY h
+  have (i : Fin n) : ∃ j, Nonempty (P i ≅ Y j) := by
+    have := hP i
+    let s := ((biproduct.bicone P).retract i).trans ((Retract.ofIso φ.symm).trans h)
+    obtain ⟨j, hj⟩ := exists_isIso_comp_π_of_retract Y hY s
+    exact ⟨j, ⟨asIso (s.i ≫ biproduct.π Y j)⟩⟩
+  choose σ hσ using this
+  exact ⟨n, σ, ⟨φ ≪≫ biproduct.mapIso fun i ↦ (hσ i).some⟩⟩
+
 end IsIdempotentComplete
 
 end TauCeti

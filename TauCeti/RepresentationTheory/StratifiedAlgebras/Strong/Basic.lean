@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Basic
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Dimension
 
 /-!
 # Left strong stratification
@@ -18,6 +18,8 @@ projections. Both tests work over arbitrary rings with labelled projective cover
 
 ## References
 
+* V. Dlab and C. M. Ringel, *The module theoretical approach to quasi-hereditary algebras*
+  (1992), Lemma 4.1 and §5.
 * C. M. Ringel, [Iyama's finiteness theorem via strongly
   quasi-hereditary algebras](https://arxiv.org/abs/0912.5001), §4 and Appendix A1.
 -/
@@ -31,35 +33,6 @@ namespace TauCeti.StratifiedAlgebras
 universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w}
-
-/-- Any uniform projective dimension bound on a family of standards is equivalent
-to the same bound on objects filtered by that family. -/
-theorem hasProjectiveDimensionLE_standardQuotient_iff [LE I] (P : I → ModuleCat.{v} R)
-    (s : Set I) (d : ℕ) :
-    (∀ i ∈ s, HasProjectiveDimensionLE (standardQuotient P i) d) ↔
-      ∀ M : ModuleCat.{v} R, (ExactStructure.abelian _).hasFiniteFlag (standardObjects P s) M →
-        HasProjectiveDimensionLE M d := by
-  constructor
-  · intro h M hM
-    let := HasExt.standard (ModuleCat.{v} R)
-    apply (hasProjectiveDimensionLT_iff M (d + 1)).mpr
-    intro n hn N x
-    by_contra hx
-    obtain ⟨i, hi, y, hy⟩ := exists_standardQuotient_ext_ne_zero hM hx
-    have := h i hi
-    exact hy (y.eq_zero_of_hasProjectiveDimensionLT (d + 1) hn)
-  · intro h i hi
-    exact h _ ((ExactStructure.abelian _).le_hasFiniteFlag _ _
-      (standardObjects_standardQuotient P hi))
-
-/-- The projective dimension bound of one for a standard quotient is equivalent
-to projectivity of its trace kernel when the presenting module is projective. -/
-theorem hasProjectiveDimensionLE_one_standardQuotient_iff [LE I] (P : I → ModuleCat.{v} R)
-    (i : I) [Projective (P i)] :
-    HasProjectiveDimensionLE (standardQuotient P i) 1 ↔
-      Projective (ModuleCat.of R (standardKernel P i)) :=
-  ((standardKernel P i).shortExact_quotientShortComplex.hasProjectiveDimensionLT_X₃_iff
-    0 inferInstance).trans projective_iff_hasProjectiveDimensionLT_one.symm
 
 section Preorder
 
@@ -80,8 +53,10 @@ theorem isLeftStronglyPrestandardlyStratified_iff_hasFiniteFlag :
     IsLeftStronglyPrestandardlyStratified D ↔ IsPrestandardlyStratified D ∧
       ∀ M : ModuleCat.{v} R, (ExactStructure.abelian _).hasFiniteFlag
         (standardObjects D.P Set.univ) M → HasProjectiveDimensionLE M 1 := by
-  rw [IsLeftStronglyPrestandardlyStratified, ← hasProjectiveDimensionLE_standardQuotient_iff]
-  simp only [Set.mem_univ, forall_const]
+  rw [IsLeftStronglyPrestandardlyStratified]
+  apply and_congr_right'
+  simpa only [Set.mem_univ, forall_const] using
+    hasProjectiveDimensionLT_standardQuotient_iff D.P Set.univ 2
 
 /-- In a prestandard stratification, the left strong condition is equivalent to
 projectivity of all the standard kernels. -/

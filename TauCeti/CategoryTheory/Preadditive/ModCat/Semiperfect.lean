@@ -124,17 +124,8 @@ theorem proj_eq_isFiniteFree (hC : ∀ X : C, IsLocalRing (End X)) : proj C = is
   have hY (j : Fin m) : IsLocalRing (End ((yoneda C).obj (Y j))) :=
     ((yoneda C).isLocalRing_end_obj_iff (Y j)).2 (hC (Y j))
   let r' := r.trans (Retract.ofIso e)
-  obtain ⟨n, P, hP, ⟨φ⟩⟩ := exists_iso_biproduct_of_retract _ hY r'
-  -- Each summand `P i` is a retract of `⨁ⱼ Hom(-, Yⱼ)` with local endomorphism ring, so it is
-  -- isomorphic to one of the representables `Hom(-, Yⱼ)`.
-  have (i : Fin n) : ∃ j, Nonempty (P i ≅ (yoneda C).obj (Y j)) := by
-    have := hP i
-    let s := ((biproduct.bicone P).retract i).trans ((Retract.ofIso φ.symm).trans r')
-    obtain ⟨j, hj⟩ := exists_isIso_comp_π_of_retract _ hY s
-    exact ⟨j, ⟨asIso (s.i ≫ biproduct.π _ j)⟩⟩
-  choose σ hσ using this
-  exact isFiniteFree_iff_exists_iso_biproduct.2
-    ⟨n, Y ∘ σ, ⟨φ ≪≫ biproduct.mapIso fun i ↦ (hσ i).some⟩⟩
+  obtain ⟨n, σ, e⟩ := exists_iso_biproduct_comp_of_retract _ hY r'
+  exact isFiniteFree_iff_exists_iso_biproduct.2 ⟨n, Y ∘ σ, e⟩
 
 /-- Every simple module over a semiperfect preadditive category has a projective cover. -/
 theorem hasProjectiveCover_of_simple [IsSemiperfectCategory C] (S : ModCat.{v} C) [Simple S] :
