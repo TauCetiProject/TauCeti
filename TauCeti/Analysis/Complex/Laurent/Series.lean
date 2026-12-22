@@ -112,6 +112,19 @@ theorem hasLaurentSeriesOnAnnulus_of_hasSum {f : ℂ → E} {a : ℤ → E} {c :
   r_lt := by simp
   hasSum {w} hw := h w (by simpa using hw.2)
 
+/-- If the nonnegative-degree and the negative-degree halves of a Laurent series converge
+separately at every point of an open annulus, with sums `g` and `h`, then the whole series
+converges there to `g + h`. -/
+theorem hasLaurentSeriesOnAnnulus_of_hasSum_of_hasSum {g h : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ}
+    {R : ℝ≥0∞} (hr : 0 ≤ r) (hrR : ENNReal.ofReal r < R)
+    (hg : ∀ w ∈ eball c R \ closedBall c r, HasSum (fun n : ℕ => (w - c) ^ n • a n) (g w))
+    (hh : ∀ w ∈ eball c R \ closedBall c r,
+      HasSum (fun n : ℕ => (w - c) ^ (-((n : ℤ) + 1)) • a (-((n : ℤ) + 1))) (h w)) :
+    HasLaurentSeriesOnAnnulus (g + h) a c r R :=
+  hasLaurentSeriesOnAnnulus_iff.2 ⟨hr, hrR, fun w hw =>
+    HasSum.of_nat_of_neg_add_one (f := fun n : ℤ => (w - c) ^ n • a n)
+      (by simpa only [zpow_natCast] using hg w hw) (hh w hw)⟩
+
 /-- If all Laurent coefficients vanish, then the function vanishes on the annulus. -/
 theorem HasLaurentSeriesOnAnnulus.eqOn_zero {f : ℂ → E} {a : ℤ → E} {c : ℂ} {r : ℝ} {R : ℝ≥0∞}
     (h : HasLaurentSeriesOnAnnulus f a c r R) (ha : ∀ n, a n = 0) :
@@ -235,6 +248,15 @@ theorem laurentNegPart_eq_zero_of_neg_eq_zero {a : ℤ → E}
     laurentNegPart a c w = 0 := by
   rw [laurentNegPart_def]
   simp_rw [ha, smul_zero, tsum_zero]
+
+/-- When the Laurent coefficients of degree below `-m` vanish, `laurentNegPart` is the finite sum
+of its terms of degrees `-1, …, -m`. -/
+theorem laurentNegPart_eq_sum_range {a : ℤ → E} {m : ℕ} (ha : ∀ n < -(m : ℤ), a n = 0) (c w : ℂ) :
+    laurentNegPart a c w =
+      ∑ k ∈ Finset.range m, (w - c) ^ (-((k : ℤ) + 1)) • a (-((k : ℤ) + 1)) := by
+  rw [laurentNegPart_def]
+  refine tsum_eq_sum fun k hk => ?_
+  rw [ha _ (by simp only [Finset.mem_range] at hk; omega), smul_zero]
 
 namespace HasLaurentSeriesOnAnnulus
 
