@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.InnerProductSpace.Jacobi.Recurrence
+import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 
 /-!
@@ -15,17 +17,19 @@ import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 For real sequences `a b : ℕ → ℝ` with Jacobi expression `τ` and unit vector `e₀`, the moment
 sequence of the Jacobi matrix is `sₙ = (τⁿ e₀)₀`, and its solutions are the probability measures
 `μ` on `ℝ` with finite moments `∫ xⁿ dμ = sₙ`. This file shows that, when no `aₙ` vanishes, a
-measure is a solution exactly when the polynomials of the first kind `pₙ` are orthonormal in
-`L²(μ)`.
+measure (with no integrability assumed) is a solution exactly when the polynomials of the first
+kind `pₙ` are orthonormal in `L²(μ)`.
 
 The argument is algebraic and is carried out for an arbitrary linear functional `L` on `ℝ[X]`,
 specialised at the end to integration against `μ`, which is the Riesz functional of the moments
 of `μ` (`TauCeti.OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment`). If `L` has the
 moments `L(Xᵏ) = sₖ`, then `L(Xᵏ pₙ) = (τᵏ e₀)ₙ` for all `k` and `n`. Since `τᵏ e₀` vanishes
-beyond the index `k`, the polynomial `pₙ` is orthogonal to the polynomials of lower degree; since
-the `k`-th entry of `τᵏ e₀` is `a₀ ⋯ aₖ₋₁`, the inverse of the leading coefficient of `pₖ`, we get
-`L(pₙ²) = 1`. Conversely, if `L(pₙ) = δₙ₀`, the three-term relation of the first kind gives
-`L(Xᵏ pₙ) = (τᵏ e₀)ₙ` by induction on `k`, whence the moments.
+beyond the index `k`, the polynomial `pₙ` is orthogonal to the polynomials of lower degree. When
+`a₀, …, aₖ₋₁` do not vanish, the `k`-th entry `a₀ ⋯ aₖ₋₁` of `τᵏ e₀` is the inverse of the
+leading coefficient of `pₖ`, and we get `L(pₖ²) = 1`. Conversely, when no `aₙ` vanishes and
+`L(pₙ) = δₙ₀`, the three-term relation of the first kind gives `L(Xᵏ pₙ) = (τᵏ e₀)ₙ` by induction
+on `k`, whence the moments. For a measure, orthonormality of the `pₙ` in `L²(μ)` already forces
+finite moments, by the same three-term relation.
 
 ## Main definitions
 
@@ -40,15 +44,17 @@ the `k`-th entry of `τᵏ e₀` is `a₀ ⋯ aₖ₋₁`, the inverse of the le
   `(τᵏ e₀)ₙ = 0` for `n > m` when `aₘ = 0`.
 * `TauCeti.JacobiMatrix.apply_X_pow_mul_firstKind`: `L(Xᵏ pₙ) = (τᵏ e₀)ₙ` for a functional with
   the moments of the Jacobi matrix, for every real sequence `a`.
-* `TauCeti.JacobiMatrix.apply_firstKind_mul_firstKind`: such a functional makes the polynomials
-  of the first kind orthonormal when no `aₙ` vanishes, and
+* `TauCeti.JacobiMatrix.apply_firstKind_mul_firstKind`: such a functional satisfies
+  `L(pₘ pₙ) = δₘₙ` when `aⱼ ≠ 0` for `j < min m n`. When no `aₙ` vanishes,
   `TauCeti.JacobiMatrix.forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind_mul_firstKind`
-  is the converse; `TauCeti.JacobiMatrix.forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind`
-  characterizes it by `L(pₙ) = δₙ₀` alone.
-* `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff`: a measure with finite moments solves the moment
-  problem exactly when `∫ pₘ pₙ dμ = δₘₙ` (Schmüdgen 2017, Theorem 5.14), and
-  `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff_integral_firstKind` exactly when
-  `∫ pₙ dμ = δₙ₀`.
+  is the converse, and `TauCeti.JacobiMatrix.forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind`
+  characterizes such functionals by `L(pₙ) = δₙ₀` alone.
+* `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff`: when no `aₙ` vanishes, a measure solves the moment
+  problem exactly when `∫ pₘ pₙ dμ = δₘₙ` (Schmüdgen 2017, Theorem 5.14); no integrability is
+  assumed, since `TauCeti.JacobiMatrix.integrable_pow_of_integral_firstKind_mul_firstKind`
+  derives finite moments from orthonormality alone.
+  `TauCeti.JacobiMatrix.mem_jacobiMeasures_iff_integral_firstKind`: when no `aₙ` vanishes, a
+  measure with finite moments solves the moment problem exactly when `∫ pₙ dμ = δₙ₀`.
 * `TauCeti.JacobiMatrix.jacobiMoment_add`: `s_{j+k} = ⟪τʲ e₀, τᵏ e₀⟫`, from the Green sum, and
   `TauCeti.JacobiMatrix.sq_prod_le_jacobiMoment`: the moment bound `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ`
   (Schmüdgen 2017, (6.11)), for all real sequences `a` and `b`.
@@ -89,6 +95,7 @@ theorem jacobiMoment_def (n : ℕ) :
 /-! ### The vectors `τᵏ e₀` -/
 
 /-- The entries of `τᵏ e₀` are real. -/
+@[simp]
 theorem jacobiExpr_iterate_single_apply_im (k n : ℕ) :
     ((jacobiExpr a b)^[k] (Pi.single 0 1) n).im = 0 := by
   induction k generalizing n with
@@ -164,9 +171,10 @@ theorem jacobiExpr_iterate_add_single_apply_zero (j k : ℕ) :
     have hz {m : ℕ} (hm : j < m) := jacobiExpr_iterate_single_apply_of_lt a b hm
     have hG := sum_jacobiExpr_mul_sub a b ((jacobiExpr a b)^[j] (Pi.single 0 1))
       ((jacobiExpr a b)^[k] (Pi.single 0 1)) (j + 1)
-    rw [wronskian_def, hz (by omega), hz (by omega), zero_mul, zero_mul, sub_zero, mul_zero,
-      sum_sub_distrib, sub_eq_zero, sum_range_succ (fun m ↦ _ * jacobiExpr a b _ m),
-      hz j.lt_succ_self, zero_mul, add_zero] at hG
+    simp only [wronskian_def, hz j.lt_succ_self, hz (by omega : j < j + 1 + 1), zero_mul,
+      sub_zero, mul_zero, sum_sub_distrib, sub_eq_zero] at hG
+    rw [sum_range_succ (fun m ↦ _ * jacobiExpr a b _ m), hz j.lt_succ_self, zero_mul,
+      add_zero] at hG
     rw [add_right_comm, add_assoc, ih, Function.iterate_succ_apply', ← hG]
     simp only [Function.iterate_succ_apply']
 
@@ -178,7 +186,7 @@ theorem jacobiMoment_add (j k : ℕ) :
         ((jacobiExpr a b)^[j] (Pi.single 0 1) m).re *
           ((jacobiExpr a b)^[k] (Pi.single 0 1) m).re := by
   simp [jacobiMoment_def, jacobiExpr_iterate_add_single_apply_zero, Complex.re_sum,
-    Complex.mul_re, jacobiExpr_iterate_single_apply_im]
+    Complex.mul_re]
 
 /-- **The moment bound** (Schmüdgen 2017, (6.11)): `(a₀ ⋯ aₙ₋₁)² ≤ s₂ₙ`, for all real sequences
 `a` and `b`. It is the last summand of `s₂ₙ = ‖τⁿ e₀‖²`, so no solution of the moment problem is
@@ -197,13 +205,6 @@ section Functional
 
 variable {a b : ℕ → ℝ} {L : ℝ[X] →ₗ[ℝ] ℝ}
 
-/-- `c⁻¹ (c Re z) = Re z` for real `c` and a complex number `z` that vanishes whenever `c`
-does. -/
-private theorem inv_mul_mul_re {c : ℝ} {z : ℂ} (h : c = 0 → z = 0) : c⁻¹ * (c * z.re) = z.re := by
-  rcases eq_or_ne c 0 with hc | hc
-  · simp [h hc]
-  · rw [inv_mul_cancel_left₀ hc]
-
 /-- A linear functional on `ℝ[X]` with the moments `L(Xᵏ) = sₖ` of the Jacobi matrix satisfies
 `L(Xᵏ pₙ) = (τᵏ e₀)ₙ`. This holds for every real sequence `a`. -/
 theorem apply_X_pow_mul_firstKind (hL : ∀ k, L (X ^ k) = jacobiMoment a b k) (k n : ℕ) :
@@ -215,28 +216,30 @@ theorem apply_X_pow_mul_firstKind (hL : ∀ k, L (X ^ k) = jacobiMoment a b k) (
       rw [firstKind_one]
       simp only [smul_eq_C_mul]
       ring
-    rw [e, map_smul, map_sub, map_smul, hL, hL, jacobiMoment_def, jacobiMoment_def,
-      Function.iterate_succ_apply', jacobiExpr_apply, jacobiSeq_zero, Complex.add_re,
-      Complex.re_ofReal_mul, Complex.re_ofReal_mul, smul_eq_mul, smul_eq_mul, add_sub_cancel_right]
-    exact inv_mul_mul_re fun h ↦ jacobiExpr_iterate_single_apply_eq_zero a b h zero_lt_one k
+    simp only [e, map_smul, map_sub, hL, jacobiMoment_def, Function.iterate_succ_apply',
+      jacobiExpr_apply, jacobiSeq_zero, Complex.add_re, Complex.re_ofReal_mul, smul_eq_mul,
+      add_sub_cancel_right]
+    rw [inv_mul_eq_div]
+    exact mul_div_cancel_left_of_imp fun h ↦ by
+      rw [jacobiExpr_iterate_single_apply_eq_zero a b h zero_lt_one k, Complex.zero_re]
   | more n ih₀ ih₁ =>
     have e : X ^ k * firstKind a b (n + 2) = (a (n + 1))⁻¹ • (X ^ (k + 1) * firstKind a b (n + 1)
         - b (n + 1) • (X ^ k * firstKind a b (n + 1)) - a n • (X ^ k * firstKind a b n)) := by
       rw [firstKind_add_two]
       simp only [smul_eq_C_mul]
       ring
-    rw [e, map_smul, map_sub, map_sub, map_smul, map_smul, ih₁, ih₁, ih₀,
-      Function.iterate_succ_apply' (n := k), jacobiExpr_apply, jacobiSeq_succ, Complex.add_re,
-      Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul, Complex.re_ofReal_mul,
-      smul_eq_mul, smul_eq_mul, smul_eq_mul]
-    convert inv_mul_mul_re fun h ↦
-      jacobiExpr_iterate_single_apply_eq_zero a b h (by omega : n + 1 < n + 2) k using 2
-    ring
+    simp only [e, map_smul, map_sub, ih₁, ih₀, Function.iterate_succ_apply', jacobiExpr_apply,
+      jacobiSeq_succ, Complex.add_re, Complex.re_ofReal_mul, smul_eq_mul]
+    rw [show ∀ x y z : ℝ, x + y + z - y - z = x by intros; ring, inv_mul_eq_div]
+    exact mul_div_cancel_left_of_imp fun h ↦ by
+      rw [jacobiExpr_iterate_single_apply_eq_zero a b h (by omega : n + 1 < n + 2) k,
+        Complex.zero_re]
 
-/-- A linear functional on `ℝ[X]` with `L(pₙ) = δₙ₀` satisfies `L(Xᵏ pₙ) = (τᵏ e₀)ₙ`, when no
-`aₙ` vanishes. -/
-theorem apply_X_pow_mul_firstKind_of_apply_firstKind (ha : ∀ n, a n ≠ 0)
-    (hL : ∀ n, L (firstKind a b n) = if n = 0 then 1 else 0) (k n : ℕ) :
+/-- A linear functional on `ℝ[X]` with `L(pₙ) = δₙ₀` satisfies `L(Xᵏ pₙ) = (τᵏ e₀)ₙ`, when
+`a₀, …, aₙ₊ₖ₋₁` do not vanish. -/
+theorem apply_X_pow_mul_firstKind_of_apply_firstKind
+    (hL : ∀ n, L (firstKind a b n) = if n = 0 then 1 else 0) {k n : ℕ}
+    (ha : ∀ j < n + k, a j ≠ 0) :
     L (X ^ k * firstKind a b n) = ((jacobiExpr a b)^[k] (Pi.single 0 1) n).re := by
   induction k generalizing n with
   | zero =>
@@ -250,21 +253,22 @@ theorem apply_X_pow_mul_firstKind_of_apply_firstKind (ha : ∀ n, a n ≠ 0)
     | zero =>
       have e : X ^ (k + 1) * firstKind a b 0 =
           a 0 • (X ^ k * firstKind a b 1) + b 0 • (X ^ k * firstKind a b 0) := by
-        rw [pow_succ, mul_assoc, X_mul_firstKind_zero (ha 0)]
+        rw [pow_succ, mul_assoc, X_mul_firstKind_zero (ha 0 (by omega))]
         simp only [smul_eq_C_mul]
         ring
-      rw [e, map_add, map_smul, map_smul, ih, ih, jacobiSeq_zero, Complex.add_re,
-        Complex.re_ofReal_mul, Complex.re_ofReal_mul, smul_eq_mul, smul_eq_mul]
+      simp only [e, map_add, map_smul, ih (n := 1) fun j hj ↦ ha j (by omega),
+        ih (n := 0) fun j hj ↦ ha j (by omega), jacobiSeq_zero, Complex.add_re,
+        Complex.re_ofReal_mul, smul_eq_mul]
     | succ n =>
       have e : X ^ (k + 1) * firstKind a b (n + 1) =
           a (n + 1) • (X ^ k * firstKind a b (n + 2)) +
             b (n + 1) • (X ^ k * firstKind a b (n + 1)) + a n • (X ^ k * firstKind a b n) := by
-        rw [pow_succ, mul_assoc, X_mul_firstKind_succ (ha (n + 1))]
+        rw [pow_succ, mul_assoc, X_mul_firstKind_succ (ha (n + 1) (by omega))]
         simp only [smul_eq_C_mul]
         ring
-      rw [e, map_add, map_add, map_smul, map_smul, map_smul, ih, ih, ih, jacobiSeq_succ,
-        Complex.add_re, Complex.add_re, Complex.re_ofReal_mul, Complex.re_ofReal_mul,
-        Complex.re_ofReal_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul]
+      simp only [e, map_add, map_smul, ih (n := n + 2) fun j hj ↦ ha j (by omega),
+        ih (n := n + 1) fun j hj ↦ ha j (by omega), ih (n := n) fun j hj ↦ ha j (by omega),
+        jacobiSeq_succ, Complex.add_re, Complex.re_ofReal_mul, smul_eq_mul]
 
 /-- When no `aₙ` vanishes, a linear functional on `ℝ[X]` has the moments of the Jacobi matrix
 exactly when `L(pₙ) = δₙ₀`. -/
@@ -277,8 +281,8 @@ theorem forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind (ha : ∀ n, a n 
     rcases eq_or_ne n 0 with rfl | hn
     · simp
     · simp [hn]
-  · rw [← mul_one (X ^ k), ← firstKind_zero a b, apply_X_pow_mul_firstKind_of_apply_firstKind ha hL,
-      jacobiMoment_def]
+  · rw [← mul_one (X ^ k), ← firstKind_zero a b,
+      apply_X_pow_mul_firstKind_of_apply_firstKind hL fun j _ ↦ ha j, jacobiMoment_def]
 
 /-- A linear functional with the moments of the Jacobi matrix annihilates `f pₙ` for every
 polynomial `f` of degree less than `n`. This holds for every real sequence `a`. -/
@@ -297,33 +301,32 @@ theorem apply_mul_firstKind_of_degree_lt (hL : ∀ k, L (X ^ k) = jacobiMoment a
 `a₀, …, aₙ₋₁` do not vanish. -/
 theorem apply_firstKind_mul_self (hL : ∀ k, L (X ^ k) = jacobiMoment a b k) {n : ℕ}
     (ha : ∀ j < n, a j ≠ 0) : L (firstKind a b n * firstKind a b n) = 1 := by
-  set c := ∏ j ∈ range n, a j with hc_def
+  set c := ∏ j ∈ range n, a j
   have hc : c ≠ 0 := prod_ne_zero_iff.2 fun j hj ↦ ha j (mem_range.1 hj)
   set P := monicThreeTerm b (fun k ↦ a (k - 1) ^ 2) n
   have hP : firstKind a b n = C c⁻¹ * P := firstKind_eq_C_mul_monicThreeTerm a b n
-  have hdeg : (P - X ^ n).degree < (n : WithBot ℕ) := by
-    have hPn : P.degree = n := degree_monicThreeTerm _ _ n
-    rw [← hPn]
-    refine degree_sub_lt_left (by rw [hPn, degree_X_pow]) (monic_monicThreeTerm _ _ n).ne_zero ?_
-    rw [(monic_monicThreeTerm _ _ n).leadingCoeff, leadingCoeff_X_pow]
+  have hdeg : (P - X ^ n).degree < (n : WithBot ℕ) :=
+    IsMonicOfDegree.degree_sub_lt ⟨natDegree_monicThreeTerm _ _ n, monic_monicThreeTerm _ _ n⟩
+      (isMonicOfDegree_X_pow ℝ n)
   have e : firstKind a b n * firstKind a b n =
       c⁻¹ • ((P - X ^ n) * firstKind a b n) + c⁻¹ • (X ^ n * firstKind a b n) := by
     rw [← smul_add, ← add_mul, sub_add_cancel, smul_eq_C_mul, ← mul_assoc, ← hP]
-  rw [e, map_add, map_smul, map_smul, apply_mul_firstKind_of_degree_lt hL hdeg,
+  simp only [e, map_add, map_smul, apply_mul_firstKind_of_degree_lt hL hdeg,
     apply_X_pow_mul_firstKind hL, jacobiExpr_iterate_single_apply_self, ← Complex.ofReal_prod,
-    Complex.ofReal_re, ← hc_def, smul_zero, zero_add, smul_eq_mul, inv_mul_cancel₀ hc]
+    Complex.ofReal_re, smul_eq_mul, mul_zero, zero_add]
+  exact inv_mul_cancel₀ hc
 
 /-- A linear functional with the moments of the Jacobi matrix makes the polynomials of the first
-kind orthonormal, `L(pₘ pₙ) = δₘₙ`, when no `aₙ` vanishes. -/
-theorem apply_firstKind_mul_firstKind (ha : ∀ n, a n ≠ 0)
-    (hL : ∀ k, L (X ^ k) = jacobiMoment a b k) (m n : ℕ) :
+kind orthonormal, `L(pₘ pₙ) = δₘₙ`, when `aⱼ ≠ 0` for `j < min m n`. -/
+theorem apply_firstKind_mul_firstKind (hL : ∀ k, L (X ^ k) = jacobiMoment a b k) {m n : ℕ}
+    (ha : ∀ j < min m n, a j ≠ 0) :
     L (firstKind a b m * firstKind a b n) = if m = n then 1 else 0 := by
   have hlt {m n : ℕ} (h : m < n) : L (firstKind a b m * firstKind a b n) = 0 :=
     apply_mul_firstKind_of_degree_lt hL <| (degree_le_natDegree).trans_lt <| by
       exact_mod_cast (natDegree_firstKind_le a b m).trans_lt h
   rcases lt_trichotomy m n with h | rfl | h
   · simp [hlt h, h.ne]
-  · simp [apply_firstKind_mul_self hL fun j _ ↦ ha j]
+  · simp [apply_firstKind_mul_self hL fun j hj ↦ ha j (by rwa [min_self])]
   · simp [mul_comm (firstKind a b m), hlt h, h.ne']
 
 /-- When no `aₙ` vanishes, a linear functional on `ℝ[X]` has the moments of the Jacobi matrix
@@ -332,7 +335,7 @@ theorem forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind_mul_firstKind
     (ha : ∀ n, a n ≠ 0) :
     (∀ k, L (X ^ k) = jacobiMoment a b k) ↔
       ∀ m n, L (firstKind a b m * firstKind a b n) = if m = n then 1 else 0 := by
-  refine ⟨apply_firstKind_mul_firstKind ha, fun hL ↦ ?_⟩
+  refine ⟨fun hL m n ↦ apply_firstKind_mul_firstKind hL fun j _ ↦ ha j, fun hL ↦ ?_⟩
   rw [forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind ha]
   intro n
   simpa [eq_comm (a := 0)] using hL 0 n
@@ -372,16 +375,54 @@ theorem mem_jacobiMeasures_iff_integral_firstKind (ha : ∀ n, a n ≠ 0)
   rw [mem_jacobiMeasures_iff_rieszFunctional hμ,
     forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind ha]
 
+/-- A measure for which the polynomials of the first kind are orthonormal in `L²(μ)` has finite
+moments: no `aₙ` vanishes, since otherwise `pₙ₊₁ = 0`, so every `xᵏ pₙ` lies in `L²(μ)` by the
+three-term relation, and `xᵏ = (xᵏ p₀) p₀`. -/
+theorem integrable_pow_of_integral_firstKind_mul_firstKind
+    (h : ∀ m n : ℕ,
+      ∫ x, (firstKind a b m).eval x * (firstKind a b n).eval x ∂μ = if m = n then 1 else 0)
+    (k : ℕ) : Integrable (fun x : ℝ ↦ x ^ k) μ := by
+  have ha (n : ℕ) : a n ≠ 0 := fun hn ↦ by
+    have h0 : firstKind a b (n + 1) = 0 := by
+      rw [firstKind_eq_C_mul_monicThreeTerm, prod_eq_zero (mem_range.2 n.lt_succ_self) hn,
+        inv_zero, map_zero, zero_mul]
+    simpa [h0] using h (n + 1) (n + 1)
+  have hp (n : ℕ) : MemLp (fun x ↦ (firstKind a b n).eval x) 2 μ :=
+    (memLp_two_iff_integrable_sq (Polynomial.continuous _).aestronglyMeasurable).2 <|
+      .of_integral_ne_zero <| by simp [sq, h n n]
+  have hX (k n : ℕ) : MemLp (fun x ↦ (X ^ k * firstKind a b n).eval x) 2 μ := by
+    induction k generalizing n with
+    | zero => simpa using hp n
+    | succ k ih =>
+      rw [pow_succ, mul_assoc]
+      cases n with
+      | zero =>
+        rw [X_mul_firstKind_zero (ha 0)]
+        convert ((ih 1).const_mul (a 0)).add ((ih 0).const_mul (b 0)) using 1
+        ext x
+        simp only [eval_mul, eval_add, eval_C, Pi.add_apply]
+        ring
+      | succ n =>
+        rw [X_mul_firstKind_succ (ha (n + 1))]
+        convert (((ih (n + 2)).const_mul (a (n + 1))).add ((ih (n + 1)).const_mul (b (n + 1)))).add
+          ((ih n).const_mul (a n)) using 1
+        ext x
+        simp only [eval_mul, eval_add, eval_C, Pi.add_apply]
+        ring
+  simpa [Pi.mul_def] using (hX k 0).integrable_mul (hp 0)
+
 /-- **Orthonormality characterization of the solutions** (Schmüdgen 2017, Theorem 5.14): when no
-`aₙ` vanishes, a measure with finite moments solves the moment problem of the Jacobi matrix
-exactly when the polynomials of the first kind are orthonormal in `L²(μ)`. -/
-theorem mem_jacobiMeasures_iff (ha : ∀ n, a n ≠ 0)
-    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) :
+`aₙ` vanishes, a measure solves the moment problem of the Jacobi matrix exactly when the
+polynomials of the first kind are orthonormal in `L²(μ)`. -/
+theorem mem_jacobiMeasures_iff (ha : ∀ n, a n ≠ 0) :
     μ ∈ jacobiMeasures a b ↔ ∀ m n : ℕ,
       ∫ x, (firstKind a b m).eval x * (firstKind a b n).eval x ∂μ = if m = n then 1 else 0 := by
-  simp only [← eval_mul, OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment hμ]
-  rw [mem_jacobiMeasures_iff_rieszFunctional hμ,
-    forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind_mul_firstKind ha]
+  by_cases hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ
+  · simp only [← eval_mul, OrthogonalPolynomials.integral_eval_eq_rieszFunctional_moment hμ]
+    rw [mem_jacobiMeasures_iff_rieszFunctional hμ,
+      forall_apply_X_pow_eq_jacobiMoment_iff_apply_firstKind_mul_firstKind ha]
+  · exact ⟨fun h ↦ absurd (fun n ↦ (h.2 n).1) hμ,
+      fun h ↦ absurd (integrable_pow_of_integral_firstKind_mul_firstKind h) hμ⟩
 
 end Measures
 
