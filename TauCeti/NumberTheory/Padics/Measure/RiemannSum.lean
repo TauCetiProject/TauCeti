@@ -10,8 +10,9 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Normed.Operator.RingOpNorm
 public import TauCeti.NumberTheory.Padics.Measure.FiniteProjection
 public import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.Data.ZMod.Count
 import TauCeti.NumberTheory.Padics.Measure.Residue
-import TauCeti.NumberTheory.Padics.Truncation
+import TauCeti.NumberTheory.Padics.PadicInt.Truncation
 
 /-!
 # Measures on `ℤ_p` from their masses on residue classes
@@ -64,6 +65,9 @@ is `a.val ∈ {0, …, pⁿ - 1}`.
   sums of `m`.
 * `AbstractMeasure.exists_forall_apply_fiberIndicator_eq_iff`: over complete ultrametric Tate
   scalars, a family is the family of masses of a measure exactly when it is additive and bounded.
+* `ZMod.sum_inv_pow_succ_filter_cast_eq` and
+  `AbstractMeasure.not_exists_forall_apply_fiberIndicator_eq_inv_pow`: the masses `p⁻ⁿ` of the
+  normalised Haar functional are additive, but they are not the masses of a measure.
 
 ## References
 
@@ -335,6 +339,21 @@ end Ultrametric
 end NormedRing
 
 /-! ### Boundedness is necessary -/
+
+open Finset in
+/-- **Additivity of the masses `p⁻ⁿ`.** Each residue `a` modulo `p ^ n` has `p` lifts modulo
+`p ^ (n + 1)`, so the masses `p⁻⁽ⁿ⁺¹⁾` of the lifts add up to `p⁻ⁿ`. -/
+theorem _root_.ZMod.sum_inv_pow_succ_filter_cast_eq {K : Type*} [DivisionRing K] {p n : ℕ}
+    [NeZero p] [NeZero (p : K)] (a : ZMod (p ^ n)) :
+    ∑ _b : ZMod (p ^ (n + 1)) with (ZMod.cast _b : ZMod (p ^ n)) = a, ((p : K) ^ (n + 1))⁻¹ =
+      ((p : K) ^ n)⁻¹ := by
+  have hcard : #{b : ZMod (p ^ (n + 1)) | (ZMod.cast b : ZMod (p ^ n)) = a} = p := by
+    have h := ZMod.card_filter_castHom_eq (pow_dvd_pow p (Nat.le_add_right n 1)) a
+    rw [Nat.pow_div (Nat.le_add_right n 1) (NeZero.pos p), Nat.add_sub_cancel_left, pow_one] at h
+    -- `ZMod.castHom_apply` is `rfl`; rewriting with it changes the `AddGroupWithOne` instance.
+    exact h
+  rw [sum_const, hcard, nsmul_eq_mul, pow_succ]
+  simp only [mul_inv_rev, mul_inv_cancel_left₀ (NeZero.ne (p : K))]
 
 /-- **Additivity alone does not give a measure.** No `ℚ_p`-valued measure on `ℤ_p` gives the
 residue classes modulo `pⁿ` the additive masses `p⁻ⁿ` (`ZMod.sum_inv_pow_succ_filter_cast_eq`) of

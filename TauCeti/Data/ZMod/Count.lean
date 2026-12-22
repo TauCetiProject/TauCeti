@@ -75,8 +75,6 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
 * `ZMod.card_filter_castHom_eq`: for `m ∣ n`, each fibre of the reduction `ZMod n → ZMod m` has
   `n / m` elements.
-* `ZMod.sum_inv_pow_succ_filter_cast_eq`: the masses `p⁻⁽ⁿ⁺¹⁾` of the lifts of a residue modulo
-  `p ^ n` add up to `p⁻ⁿ`.
 * `ZMod.card_filter_mul_eq_of_isUnit`: a unit modulo `n` has as many factorisations `a c` as there
   are units modulo `n`.
 * `ZMod.card_filter_mul_eq_zero_prime_sq`: zero has `3p² - 2p` factorisations `a c` modulo `p ^ 2`.
@@ -272,20 +270,6 @@ theorem card_filter_castHom_eq [NeZero m] [NeZero n] (hmn : m ∣ n) (y : ZMod m
   simp only [filter_eq', mem_univ, ↓reduceIte, card_singleton, mul_one] at h
   simp only [castHom_apply, cast_eq_val]
   exact Nat.eq_div_of_mul_eq_right (NeZero.ne m) h
-
-/-- **Additivity of the masses `p⁻ⁿ`.** Each residue `a` modulo `p ^ n` has `p` lifts modulo
-`p ^ (n + 1)`, so the masses `p⁻⁽ⁿ⁺¹⁾` of the lifts add up to `p⁻ⁿ`. -/
-theorem sum_inv_pow_succ_filter_cast_eq {K : Type*} [DivisionRing K] {p n : ℕ} [NeZero p]
-    [NeZero (p : K)] (a : ZMod (p ^ n)) :
-    ∑ _b : ZMod (p ^ (n + 1)) with (cast _b : ZMod (p ^ n)) = a, ((p : K) ^ (n + 1))⁻¹ =
-      ((p : K) ^ n)⁻¹ := by
-  have hcard : #{b : ZMod (p ^ (n + 1)) | (cast b : ZMod (p ^ n)) = a} = p := by
-    have h := card_filter_castHom_eq (pow_dvd_pow p (Nat.le_add_right n 1)) a
-    rw [Nat.pow_div (Nat.le_add_right n 1) (NeZero.pos p), Nat.add_sub_cancel_left, pow_one] at h
-    -- `ZMod.castHom_apply` is `rfl`; rewriting with it changes the `AddGroupWithOne` instance.
-    exact h
-  rw [sum_const, hcard, nsmul_eq_mul, pow_succ]
-  simp only [mul_inv_rev, mul_inv_cancel_left₀ (NeZero.ne (p : K))]
 
 /-- **Factorisations of a unit.** A unit `u` modulo `n` is a product `a c` in as many ways as there
 are units modulo `n`: the factor `a` is any unit, and it determines `c = a⁻¹ u`. -/

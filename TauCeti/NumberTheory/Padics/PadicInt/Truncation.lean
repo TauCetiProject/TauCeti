@@ -40,7 +40,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 
 /-- The truncation `x ↦ (toZModPow n x).val` of a `p`-adic integer to its representative
 `x.appr n` in `{0, …, pⁿ - 1}` modulo `pⁿ`, as a (locally constant) continuous map. -/
-@[expose] def truncContinuousMap (n : ℕ) : C(ℤ_[p], ℤ_[p]) where
+def truncContinuousMap (n : ℕ) : C(ℤ_[p], ℤ_[p]) where
   toFun x := ((toZModPow n x).val : ℤ_[p])
   continuous_toFun :=
     (continuous_of_discreteTopology (f := fun a : ZMod (p ^ n) ↦ (a.val : ℤ_[p]))).comp
@@ -49,7 +49,7 @@ variable {p : ℕ} [hp : Fact p.Prime]
 @[simp]
 theorem truncContinuousMap_apply (n : ℕ) (x : ℤ_[p]) :
     truncContinuousMap n x = ((toZModPow n x).val : ℤ_[p]) :=
-  rfl
+  (rfl)
 
 /-- The truncation modulo `pⁿ` moves every `p`-adic integer by at most `p⁻ⁿ`. -/
 theorem dist_truncContinuousMap_le (n : ℕ) (x : ℤ_[p]) :

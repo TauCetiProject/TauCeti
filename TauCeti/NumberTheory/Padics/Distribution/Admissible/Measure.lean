@@ -118,9 +118,9 @@ theorem mem_map_amiceTransform_admissible_zero_iff (F : PowerSeries K) :
   ext ν
   simp
 
-/-- **`C⁰′` is the space of measures.** Under the identification of `C⁰(ℤ_p, K)` with the
-continuous functions, a continuous linear functional on `C⁰` restricts to the distribution of the
-corresponding measure. -/
+/-- **Restricting `C⁰` functionals gives measures.** Under the identification of `C⁰(ℤ_p, K)` with
+the continuous functions, a continuous linear functional on `C⁰` restricts to the distribution of
+the corresponding measure. -/
 theorem ofClassCDual_zero_eq_ofMeasure (L : ClassC p K 0 →L[K] K) :
     ofClassCDual 0 L = ofMeasure (AbstractMeasure.toCLMEquiv.symm
       (L ∘L ((ClassC.zeroLinearIsometryEquiv (p := p) (E := K) K).symm.toContinuousLinearEquiv :
