@@ -42,6 +42,8 @@ degree one preserves every homogeneous submodule.
   map satisfying the Leibniz rule relative to an algebra homomorphism.
 * `TauCeti.SymmetricAlgebra.derivation_mem_homogeneousSubmodule`: a derivation sending generators
   to degree one preserves every homogeneous submodule.
+* `SymmetricAlgebra.exists_mem_homogeneousSubmodule_lift_eq_pow_mul`: homogenization of
+  an element of the symmetric algebra with respect to a generator.
 
 These pieces are the domains of the degreewise PBW comparison maps in
 `TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Homogeneous`.
@@ -243,3 +245,46 @@ theorem derivation_mem_homogeneousSubmodule
       exact SetLike.mul_mem_graded (ι_mem_homogeneousSubmodule R M y) ih
 
 end TauCeti.SymmetricAlgebra
+
+namespace SymmetricAlgebra
+
+open TauCeti.SymmetricAlgebra
+
+variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+
+/-- **Homogenization at a generator.** For `t : M`, every element `x` of `Sym M` has a
+homogeneous companion `y` of some degree `d` such that, for every linear map `w` from `M` to a
+field with `w t ≠ 0`, the value of `y` at `w` is `w(t)ᵈ` times the value of `x` at `w / w(t)`.
+In coordinates with `t` as one of the variables, `y` is a homogenization of `x` with respect to
+`t`. -/
+theorem exists_mem_homogeneousSubmodule_lift_eq_pow_mul {K : Type*} [Field K] [Algebra R K]
+    (t : M) (x : SymmetricAlgebra R M) :
+    ∃ d : ℕ, ∃ y ∈ homogeneousSubmodule R M d, ∀ w : M →ₗ[R] K, w t ≠ 0 →
+      SymmetricAlgebra.lift w y = w t ^ d * SymmetricAlgebra.lift ((w t)⁻¹ • w) x := by
+  induction x using SymmetricAlgebra.induction with
+  | algebraMap r =>
+    refine ⟨0, algebraMap R _ r, ?_, fun w _ ↦ by simp⟩
+    rw [homogeneousSubmodule, pow_zero]
+    exact Submodule.algebraMap_mem r
+  | ι s =>
+    refine ⟨1, _, ι_mem_homogeneousSubmodule R M s, fun w hw ↦ ?_⟩
+    simp [mul_inv_cancel_left₀ hw]
+  | mul a b iha ihb =>
+    obtain ⟨d, y, hy, hyw⟩ := iha
+    obtain ⟨e, z, hz, hzw⟩ := ihb
+    refine ⟨d + e, y * z, SetLike.mul_mem_graded hy hz, fun w hw ↦ ?_⟩
+    rw [map_mul, hyw w hw, hzw w hw, map_mul]
+    ring
+  | add a b iha ihb =>
+    obtain ⟨d, y, hy, hyw⟩ := iha
+    obtain ⟨e, z, hz, hzw⟩ := ihb
+    -- raise both companions to the common degree `d + e` with powers of `t`
+    have ht := ι_mem_homogeneousSubmodule R M t
+    refine ⟨d + e, y * SymmetricAlgebra.ι R M t ^ e + z * SymmetricAlgebra.ι R M t ^ d,
+      add_mem (by simpa using SetLike.mul_mem_graded hy (SetLike.pow_mem_graded e ht))
+        (by simpa [add_comm] using SetLike.mul_mem_graded hz (SetLike.pow_mem_graded d ht)),
+      fun w hw ↦ ?_⟩
+    simp only [map_add, map_mul, map_pow, SymmetricAlgebra.lift_ι_apply, hyw w hw, hzw w hw]
+    ring
+
+end SymmetricAlgebra
