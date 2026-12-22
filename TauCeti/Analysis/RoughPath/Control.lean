@@ -209,7 +209,7 @@ theorem length_toFun (s : Set ℝ) (a b : ℝ) : (length s).toFun a b = Real.toN
 section RVariation
 
 variable {α E : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
-  [PseudoEMetricSpace E]
+  [TopologicalSpace E] [WeakPseudoEMetricSpace E]
 
 /-- The control `(s, t) ↦ (rEVariationOn r X (Icc s t) ^ r.toReal).toNNReal` associated to a
 continuous path `X` of finite `r`-variation on `[a, b]` with `0 < r < ∞` (Friz–Victoir,
@@ -340,7 +340,8 @@ theorem rEVariationOn_inv_le_of_holderOnWith {E : Type*} [PseudoEMetricSpace E] 
 continuous path `X` of finite `p`-variation on `[a, b]`, there is a control `ω` on `[a, b]`
 whose values on `[a, b]` coincide with `rEVariationOn (ENNReal.ofReal p) X (Icc s t) ^ p`. -/
 theorem exists_controlOn_rEVariationOn {α E : Type*} [LinearOrder α] [TopologicalSpace α]
-    [OrderTopology α] [DenselyOrdered α] [PseudoEMetricSpace E] {a b : α} {p : ℝ} (hp : 0 < p)
+    [OrderTopology α] [DenselyOrdered α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+    {a b : α} {p : ℝ} (hp : 0 < p)
     {X : α → E} (hX : ContinuousOn X (Icc a b))
     (hfin : rEVariationOn (ENNReal.ofReal p) X (Icc a b) ≠ ⊤) :
     ∃ ω : ControlOn α (Icc a b), ∀ s ∈ Icc a b, ∀ t ∈ Icc a b,

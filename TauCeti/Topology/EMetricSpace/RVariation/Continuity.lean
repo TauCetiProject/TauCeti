@@ -11,6 +11,7 @@ import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # Continuity of the `r`-variation on closed intervals
@@ -22,7 +23,10 @@ map `(s, t) ↦ rEVariationOn r X (Icc s t) ^ r.toReal` (and hence
 Processes as Rough Paths*, CUP 2010, Proposition 5.8, p. 80).
 
 The proof has three ingredients, all valid for any densely ordered domain with the order topology
-and any pseudo-extended-metric target:
+and any weak extended pseudometric target `E`. A path of finite variation on `[a, b]` takes its
+values in a set of finite diameter, on which the extended distance is continuous, so the increments
+of a continuous path are continuous.
+
 1. **Straddling bounds**: splitting a monotone sequence in `[s, t]` at an intermediate point `u`
    yields exact additivity of `rEVariationOn r X (Icc s t) ^ r.toReal` when `0 < r ≤ 1`, and an
    upper bound with an explicit modulus tending to `0` with the variation on `[u, t]` (or `[s, u]`)
@@ -61,10 +65,12 @@ namespace TauCeti
 
 section Straddling
 
-variable {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E]
+section EDist
 
-/-- Left partial sum up to `k` plus the final step to `u` is bounded by the variation on `[s, u]`.
--/
+variable {α E : Type*} [LinearOrder α] [EDist E]
+
+/-- Left partial sum up to `k` plus the final step to `u` is bounded by the `r`-th power of the
+`r`-variation on `[s, u]`. -/
 private theorem sum_rpow_left_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E)
     {s u : α} (hsu : s ≤ u) (k : ℕ) {v : ℕ → α} (hv : Monotone v) (hvs : ∀ i, s ≤ v i)
     (hku : v k ≤ u) :
@@ -96,7 +102,7 @@ private theorem sum_rpow_left_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ �
   exact rEVariationOn.sum_rpow_le hr hr' f (k + 1) hw hws
 
 /-- Step from `u` to `v (k + 1)` plus the right partial sum from `k + 1` to `n` is bounded by the
-variation on `[u, t]`. -/
+`r`-th power of the `r`-variation on `[u, t]`. -/
 private theorem sum_rpow_right_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E)
     {u t : α} (hut : u ≤ t) {k n : ℕ} (hkn : k < n) {v : ℕ → α} (hv : Monotone v)
     (hvt : ∀ i, v i ≤ t) (huk : u ≤ v (k + 1)) :
@@ -133,8 +139,8 @@ private theorem sum_rpow_right_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ �
 
 /-- Splitting a finite monotone sequence in `[s, t]` at an intermediate point `u ∈ [s, t]`: either
 the whole increment sum lies in `[s, u]` or `[u, t]`, or there is a straddling index `k < n` with
-`v k ≤ u ≤ v (k + 1)` and left/right partial sums bounded by the variations on `[s, u]` and
-`[u, t]`. -/
+`v k ≤ u ≤ v (k + 1)` and left/right partial sums bounded by the `r`-th powers of the
+`r`-variation on `[s, u]` and `[u, t]`. -/
 private theorem sum_rpow_split_at {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E)
     {s u t : α} (hsu : s ≤ u) (hut : u ≤ t) (n : ℕ) {v : ℕ → α} (hv : Monotone v)
     (hvs : ∀ i, v i ∈ Icc s t) :
@@ -192,6 +198,10 @@ private theorem sum_rpow_split_at {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ �
   rw [Finset.range_eq_Ico, ← Finset.sum_Ico_consecutive _ (Nat.zero_le (k + 1)) hkn,
     ← Finset.range_eq_Ico, Finset.sum_range_succ]
 
+end EDist
+
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
+
 /-- For `0 < r ≤ 1`, the `r`-th power of the `r`-variation is additive on adjacent closed
 intervals. -/
 theorem rEVariationOn.rpow_Icc_add_Icc {r : ℝ≥0∞} (hr : r ≠ 0) (hr1 : r ≤ 1) (f : α → E)
@@ -229,8 +239,10 @@ theorem rEVariationOn.rpow_Icc_add_Icc {r : ℝ≥0∞} (hr : r ≠ 0) (hr1 : r 
     _ ≤ _ := add_le_add hL hR
 
 /-- **Right-extension subadditivity bound.** For `1 ≤ r < ∞` and `s ≤ u ≤ t`, extending `[s, u]`
-to `[s, t]` increases `rEVariationOn r f (Icc · ·) ^ r` by at most the variation on `[u, t]` plus a
-first-order error controlled by `rEVariationOn r f (Icc u t)`. -/
+to `[s, t]` increases `rEVariationOn r f (Icc · ·) ^ r` by at most the `r`-th power of the
+`r`-variation on `[u, t]` plus a first-order error term: writing `V x y` for the (unpowered)
+variation `rEVariationOn r f (Icc x y)`, that error term is `r * (V s u + V u t) ^ (r - 1) * V u t`,
+a multiple of `V u t`. -/
 theorem rEVariationOn.rpow_Icc_le_add_right {r : ℝ≥0∞} (hr : 1 ≤ r) (hr' : r ≠ ⊤) (f : α → E)
     {s u t : α} (hsu : s ≤ u) (hut : u ≤ t) :
     rEVariationOn r f (Icc s t) ^ r.toReal ≤
@@ -282,8 +294,10 @@ theorem rEVariationOn.rpow_Icc_le_add_right {r : ℝ≥0∞} (hr : 1 ≤ r) (hr'
     _ ≤ _ := add_le_add_left (add_le_add hL (le_add_self.trans hR)) err
 
 /-- **Left-extension subadditivity bound.** For `1 ≤ r < ∞` and `s ≤ u ≤ t`, extending `[u, t]`
-to `[s, t]` increases `rEVariationOn r f (Icc · ·) ^ r` by at most the variation on `[s, u]` plus a
-first-order error controlled by `rEVariationOn r f (Icc s u)`. -/
+to `[s, t]` increases `rEVariationOn r f (Icc · ·) ^ r` by at most the `r`-th power of the
+`r`-variation on `[s, u]` plus a first-order error term: writing `V x y` for the (unpowered)
+variation `rEVariationOn r f (Icc x y)`, that error term is `r * (V s u + V u t) ^ (r - 1) * V s u`,
+a multiple of `V s u`. -/
 theorem rEVariationOn.rpow_Icc_le_add_left {r : ℝ≥0∞} (hr : 1 ≤ r) (hr' : r ≠ ⊤) (f : α → E)
     {s u t : α} (hsu : s ≤ u) (hut : u ≤ t) :
     rEVariationOn r f (Icc s t) ^ r.toReal ≤
@@ -337,8 +351,9 @@ private theorem rpow_Icc_le_add_extErr_left {r : ℝ≥0∞} (hr : r ≠ 0) (hr'
           gcongr
   · rw [add_comm, rEVariationOn.rpow_Icc_add_Icc hr (le_of_not_ge hr1) f hsu hut]
 
-/-- Two-sided extension bound: for `s₁ ≤ s₂ ≤ t₂ ≤ t₁` inside `[a, b]`, the variation on `[s₁, t₁]`
-exceeds that on `[s₂, t₂]` by at most the sum of the right and left extension moduli. -/
+/-- Two-sided extension bound: for `s₁ ≤ s₂ ≤ t₂ ≤ t₁` inside `[a, b]`, the `r`-th power of the
+`r`-variation on `[s₁, t₁]` exceeds that on `[s₂, t₂]` by at most the sum of the right and left
+extension moduli. -/
 private theorem rpow_Icc_le_of_nested {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤) (f : α → E)
     {a b s₁ s₂ t₂ t₁ : α} (hs₁ : a ≤ s₁) (hs : s₁ ≤ s₂) (hmid : s₂ ≤ t₂) (ht : t₂ ≤ t₁)
     (ht₁ : t₁ ≤ b) :
@@ -357,34 +372,42 @@ end Straddling
 section Continuity
 
 variable {α E : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
-  [PseudoEMetricSpace E]
+  [TopologicalSpace E] [WeakPseudoEMetricSpace E]
 
-/-- On an interval `[s, t]` where `X` is continuous, any strict lower bound for
-`rEVariationOn r X (Icc s t) ^ r.toReal` is already achieved on `[s', t]` for some `s' ∈ (s, t)`.
--/
+/-- On an interval `[s, t]` where `X` is continuous and of finite `r`-variation, any strict lower
+bound for `rEVariationOn r X (Icc s t) ^ r.toReal` is already achieved on `[s', t]` for some
+`s' ∈ (s, t)`. -/
 private theorem exists_lt_rEVariationOn_rpow_Icc_left {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤)
-    {X : α → E} {s t : α} (hst : s < t) (hX : ContinuousOn X (Icc s t)) {c : ℝ≥0∞}
+    {X : α → E} {s t : α} (hst : s < t) (hX : ContinuousOn X (Icc s t))
+    (hfin : rEVariationOn r X (Icc s t) ≠ ⊤) {c : ℝ≥0∞}
     (hc : c < rEVariationOn r X (Icc s t) ^ r.toReal) :
     ∃ s' ∈ Ioo s t, c < rEVariationOn r X (Icc s' t) ^ r.toReal := by
   rw [rEVariationOn_rpow_eq_iSup hr hr', lt_iSup_iff] at hc
   obtain ⟨⟨n, ⟨u, hu, hus⟩⟩, hcu⟩ := hc
   have : (𝓝[Ioo s t] s).NeBot := left_nhdsWithin_Ioo_neBot hst
-  have hlim (j : ℕ) :
-      Tendsto (fun s' ↦ X (max s' (u j))) (𝓝[Ioo s t] s) (𝓝 (X (u j))) := by
-    have hmax : Tendsto (fun s' ↦ max s' (u j)) (𝓝[Ioo s t] s) (𝓝[Icc s t] (u j)) := by
-      refine tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_
-      · have hcont : Continuous (fun s' : α ↦ max s' (u j)) := continuous_id.max continuous_const
-        simpa [max_eq_right (hus j).1] using
-          (hcont.continuousAt (x := s)).tendsto.mono_left (nhdsWithin_le_nhds (s := Ioo s t))
-      · filter_upwards [self_mem_nhdsWithin] with s' hs'
-        exact ⟨le_max_of_le_right (hus j).1, max_le hs'.2.le (hus j).2⟩
-    exact (hX (u j) (hus j)).tendsto.comp hmax
+  have hmem (s' : α) (hs' : s' ∈ Icc s t) (j : ℕ) : max s' (u j) ∈ Icc s t :=
+    ⟨le_max_of_le_right (hus j).1, max_le hs'.2 (hus j).2⟩
+  have hmax (j : ℕ) : ContinuousOn (fun s' : α ↦ X (max s' (u j))) (Icc s t) :=
+    hX.comp' (continuous_max.continuousOn.comp' (continuousOn_id.prodMk continuousOn_const)
+      (fun _ _ ↦ Set.mem_univ _)) (fun s' hs' ↦ hmem s' hs' j)
+  -- The image of `[s, t]` has finite diameter, so `edist` is continuous on its square.
+  have hed : ContinuousOn (fun q : E × E ↦ edist q.1 q.2) ((X '' Icc s t) ×ˢ (X '' Icc s t)) :=
+    continuousOn_edist_of_pairwise_ne_top (by
+      rintro _ ⟨a, hp, rfl⟩ _ ⟨b, hq, rfl⟩ _
+      exact ne_top_of_le_ne_top hfin (rEVariationOn.edist_le hr X hp hq))
+  have hinc (i : ℕ) : Tendsto (fun s' ↦ edist (X (max s' (u (i + 1)))) (X (max s' (u i))))
+      (𝓝[Icc s t] s) (𝓝 (edist (X (u (i + 1))) (X (u i)))) := by
+    have hcomp := (hed.comp' ((hmax (i + 1)).prodMk (hmax i))
+      (fun s' hs' ↦ ⟨⟨max s' (u (i + 1)), hmem s' hs' (i + 1), rfl⟩,
+        ⟨max s' (u i), hmem s' hs' i, rfl⟩⟩)).continuousWithinAt
+      (left_mem_Icc.2 hst.le)
+    simpa only [max_eq_right (hus _).1] using hcomp.tendsto
   have hsum : Tendsto
       (fun s' ↦ ∑ i ∈ Finset.range n, edist (X (max s' (u (i + 1)))) (X (max s' (u i))) ^ r.toReal)
       (𝓝[Ioo s t] s)
       (𝓝 (∑ i ∈ Finset.range n, edist (X (u (i + 1))) (X (u i)) ^ r.toReal)) :=
     tendsto_finsetSum (Finset.range n) fun i _ ↦
-      ((hlim (i + 1)).edist (hlim i)).ennrpow_const r.toReal
+      ((hinc i).mono_left (nhdsWithin_mono s Ioo_subset_Icc_self)).ennrpow_const r.toReal
   have hev := (hsum.eventually (lt_mem_nhds hcu)).and self_mem_nhdsWithin
   obtain ⟨s', hs'lt, hs'mem⟩ := hev.exists
   refine ⟨s', hs'mem, hs'lt.trans_le ?_⟩
@@ -410,7 +433,9 @@ private theorem exists_rEVariationOn_Icc_le {r : ℝ≥0∞} (hr : r ≠ 0) (hr'
   have hstep : ∀ y : Ioc x b, ∃ z : Ioc x b,
       z.val < y.val ∧ δ < rEVariationOn r X (Icc z.val y.val) ^ r.toReal := fun y ↦ by
     obtain ⟨z, hz, hlt⟩ := exists_lt_rEVariationOn_rpow_Icc_left hr hr' y.property.1
-      (hX.mono (Icc_subset_Icc hax y.property.2)) (hδlt y.val y.property)
+      (hX.mono (Icc_subset_Icc hax y.property.2))
+      (ne_top_of_le_ne_top hfin (rEVariationOn.mono r X (Icc_subset_Icc hax y.property.2)))
+      (hδlt y.val y.property)
     exact ⟨⟨z, hz.1, hz.2.le.trans y.property.2⟩, hz.2, hlt⟩
   let seq : ℕ → Ioc x b := Nat.rec ⟨b, hxb, le_rfl⟩ fun _ y ↦ (hstep y).choose
   have hbound : ∀ N : ℕ, (N : ℝ≥0∞) * δ ≤ rEVariationOn r X (Icc (seq N).val b) ^ r.toReal := by
@@ -479,7 +504,7 @@ theorem tendsto_rEVariationOn_Icc_left_zero {r : ℝ≥0∞} (hr : r ≠ 0) (hr'
   simp only [Function.comp_apply, Set.Icc_toDual, rEVariationOn.comp_ofDual]
 
 omit [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
-  [PseudoEMetricSpace E] in
+  [TopologicalSpace E] [WeakPseudoEMetricSpace E] in
 private theorem tendsto_extErr_zero {ι : Type*} {l : Filter ι} {r M : ℝ≥0∞}
     (hr : r ≠ 0) (hr' : r ≠ ⊤) (hM : M ≠ ⊤) {δ : ι → ℝ≥0∞} (hδ : Tendsto δ l (𝓝 0)) :
     Tendsto (fun i ↦ extErr r M (δ i)) l (𝓝 0) := by

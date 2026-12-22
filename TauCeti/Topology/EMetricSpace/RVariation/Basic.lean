@@ -72,9 +72,10 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
 * `TauCeti.rEVariationOn_le_eVariationOn`: for `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`
   and every `1 ≤ r`, including the oscillation case `r = ∞`, the `r`-variation is at most the
   total variation.
-* `TauCeti.rEVariationOn.edist_le`, `TauCeti.rEVariationOn_top_le`: for `r ≠ 0`, the distance
-  between two values of `f` on `s`, and the oscillation of `f` on `s`, are at most the `r`-variation
-  of `f` on `s`.
+* `TauCeti.rEVariationOn.edist_le_of_le`, `TauCeti.rEVariationOn.edist_le`,
+  `TauCeti.rEVariationOn_top_le`: for `r ≠ 0`, the distance between two ordered values of `f` on
+  `s` (between any two values in a weak extended pseudometric space), and the oscillation of `f`
+  on `s`, are at most the `r`-variation of `f` on `s`.
 * `TauCeti.rEVariationOn_le_of_tendsto`: a common variation bound passes to pointwise limits.
 * `TauCeti.rEVariationOn.sub_le`, `TauCeti.rEVariationOn.add_le`: for finite `p ≥ 1`, the
   `p`-variation of a difference and of a sum is bounded by the sum of the two variations.
@@ -87,10 +88,14 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
 
 The definition, `rEVariationOn_zero`, `rEVariationOn_top`, `rEVariationOn_of_ne_zero_of_ne_top`,
 `rEVariationOn.sum_le`, `rEVariationOn_le_iff`, `rEVariationOn_rpow_eq_iSup`, `rEVariationOn.mono`,
-`rEVariationOn_domRestrict`, `rEVariationOn.rpow_add_le_union`, `rEVariationOn.comp_eq_of_monotoneOn`
-and `rEVariationOn_anti` need only an extended distance `[EDist E]` on `E`. The two comparisons
-with `eVariationOn`, `rEVariationOn_one` and `rEVariationOn_le_eVariationOn`, take
-`[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the instances of `eVariationOn`.
+`rEVariationOn_domRestrict`, `rEVariationOn.rpow_add_le_union`,
+`rEVariationOn.comp_eq_of_monotoneOn`, `rEVariationOn_anti` and the bound
+`rEVariationOn.edist_le_of_le` of the distance between two ordered values need only an extended
+distance `[EDist E]` on `E`. The results that use the symmetry of the distance
+(`rEVariationOn.subsingleton`, `rEVariationOn.edist_le`, `rEVariationOn_top_le` and the
+reparametrization by antitone maps) and the two comparisons with `eVariationOn`, `rEVariationOn_one`
+and `rEVariationOn_le_eVariationOn`, take `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the
+instances of `eVariationOn`.
 -/
 
 public section
@@ -365,9 +370,9 @@ theorem rEVariationOn_anti {r r' : ℝ≥0∞} (hr : r ≠ 0) (hrr' : r ≤ r') 
 
 end EDist
 
-section PseudoEMetricSpace
+section WeakPseudoEMetricSpace
 
-variable {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E]
+variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
 
 /-- The `r`-variation on a subsingleton set is `0`. -/
 @[simp]
@@ -514,12 +519,6 @@ theorem rEVariationOn.comp_ofDual (r : ℝ≥0∞) (f : α → E) (s : Set α) :
     rEVariationOn.comp_eq_of_antitoneOn r f OrderDual.ofDual (t := OrderDual.ofDual ⁻¹' s)
       fun _ _ _ _ h ↦ h
 
-end PseudoEMetricSpace
-
-section WeakPseudoEMetricSpace
-
-variable {α E : Type*} [LinearOrder α] [TopologicalSpace E] [WeakPseudoEMetricSpace E]
-
 /-- The `1`-variation is Mathlib's total variation `eVariationOn`. -/
 @[simp]
 theorem rEVariationOn_one (f : α → E) (s : Set α) : rEVariationOn 1 f s = eVariationOn f s := by
@@ -558,24 +557,18 @@ theorem rEVariationOn_zero_fun {α E : Type*} [LinearOrder α] [PseudoEMetricSpa
 
 /-- For `r ≠ 0`, the distance between two values of `f` on `s` is at most the `r`-variation of `f`
 on `s`. -/
-theorem rEVariationOn.edist_le {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] {r : ℝ≥0∞}
+theorem rEVariationOn.edist_le {α E : Type*} [LinearOrder α] [TopologicalSpace E]
+    [WeakPseudoEMetricSpace E] {r : ℝ≥0∞}
     (hr : r ≠ 0) (f : α → E) {s : Set α} {x y : α} (hx : x ∈ s) (hy : y ∈ s) :
     edist (f x) (f y) ≤ rEVariationOn r f s := by
-  rcases eq_or_ne r ⊤ with rfl | hr'
-  · rw [rEVariationOn_top]
-    exact le_iSup_of_le (⟨x, hx⟩, ⟨y, hy⟩) le_rfl
-  wlog hxy : y ≤ x generalizing x y
+  rcases le_total x y with hxy | hyx
   · rw [edist_comm]
-    exact this hy hx (le_of_not_ge hxy)
-  have hr0 : r.toReal ≠ 0 := (ENNReal.toReal_pos hr hr').ne'
-  -- The sequence `y, x, x, …` has one nonzero increment.
-  have h := rEVariationOn.sum_le hr hr' f 1 (u := fun i ↦ if i = 0 then y else x)
-    (fun i j hij ↦ by dsimp only; split_ifs <;> first | exact le_rfl | exact hxy | omega)
-    (fun i ↦ by split_ifs <;> assumption)
-  simpa [ENNReal.rpow_rpow_inv hr0] using h
+    exact rEVariationOn.edist_le_of_le hr f hx hy hxy
+  · exact rEVariationOn.edist_le_of_le hr f hy hx hyx
 
 /-- For `r ≠ 0`, the oscillation (`⊤`-variation) is at most the `r`-variation. -/
-theorem rEVariationOn_top_le {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] {r : ℝ≥0∞}
+theorem rEVariationOn_top_le {α E : Type*} [LinearOrder α] [TopologicalSpace E]
+    [WeakPseudoEMetricSpace E] {r : ℝ≥0∞}
     (hr : r ≠ 0) (f : α → E) (s : Set α) :
     rEVariationOn ⊤ f s ≤ rEVariationOn r f s := by
   rw [rEVariationOn_top]
