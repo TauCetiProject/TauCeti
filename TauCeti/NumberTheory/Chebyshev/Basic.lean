@@ -26,7 +26,8 @@ Together they reduce Selberg's sum `∑_{n ≤ x} ((Λ * Λ)(n) - Λ(n) log n)` 
 
 It also records the differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` for `y ≤ x` as sums over the
 integers, respectively the primes, of the interval `(y, x]`. Bounding each `log p` by `log B` for
-`x ≤ B` turns the latter into a lower bound for the number of primes in `(y, x]`.
+`x ≤ B` bounds `θ(x) - θ(y)` by `log B` times the number of primes in `(y, x]`, and for `1 < B`
+this becomes a lower bound for that number of primes.
 
 ## Main results
 
@@ -37,8 +38,9 @@ integers, respectively the primes, of the interval `(y, x]`. Bounding each `log 
 * `Chebyshev.psi_sub_psi_eq_sum_Ioc`, `Chebyshev.theta_sub_theta_eq_sum_Ioc`: for `y ≤ x`, the
   differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` as sums over the integers and primes of `(y, x]`.
 * `Chebyshev.theta_sub_theta_le_card_mul_log`, `Chebyshev.theta_sub_theta_div_log_le_card`: for
-  `x ≤ B`, the number of primes `y < p ≤ x` is at least `(θ(x) - θ(y)) / log B`, since each such
-  prime contributes `log p ≤ log B`.
+  `x ≤ B`, `θ(x) - θ(y)` is at most `log B` times the number of primes `y < p ≤ x`, since each
+  such prime contributes `log p ≤ log B`; hence for `x ≤ B` and `1 < B` that number of primes is
+  at least `(θ(x) - θ(y)) / log B`.
 * `Chebyshev.theta_eq_sum_Ioc_ite`: `θ(x)` as a sum over all positive integers `n ≤ x` of the
   prime indicator times `log n`.
 * `Chebyshev.theta_ten`: `θ(10) = log 210`.
