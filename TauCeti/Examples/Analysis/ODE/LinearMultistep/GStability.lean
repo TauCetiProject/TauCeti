@@ -112,8 +112,7 @@ theorem bdf_two_isAStable : (bdf 2).IsAStable :=
 unit circle. -/
 theorem not_explicitEuler_isAStable : ¬ explicitEuler.IsAStable := fun h ↦ by
   have hroot := ((mem_stabilityRegion_iff _).mp ((isAStable_iff _).mp h (-2) (by norm_num))).2 (-1)
-  simp [aeval_rho, aeval_sigma, explicitEuler, Fin.sum_univ_two] at hroot
-  norm_num at hroot
+  norm_num [aeval_rho, aeval_sigma, explicitEuler, Fin.sum_univ_succ] at hroot
 
 /-- The method with no steps and vanishing coefficients. -/
 def zeroMethod : LinearMultistepMethod 0 := ⟨0, 0⟩

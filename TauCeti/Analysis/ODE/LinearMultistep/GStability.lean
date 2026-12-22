@@ -16,7 +16,6 @@ import TauCeti.Analysis.Complex.Inner
 import TauCeti.Analysis.InnerProductSpace.Complex.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.QuadraticBounds
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
-import TauCeti.LinearAlgebra.Matrix.OfReal
 
 /-!
 # G-stability of one-leg methods
@@ -169,7 +168,6 @@ theorem gNorm_le_of_isGStableWith {F : Type*} [SeminormedAddCommGroup F]
 section AStability
 
 open Matrix Polynomial
-open scoped ComplexOrder
 
 variable {G : Matrix (Fin k) (Fin k) ℝ}
 
@@ -189,21 +187,11 @@ private theorem IsGStableWith.norm_sq_sub_one_mul_le (hG : m.IsGStableWith G) (�
   linarith
 
 /-- For a positive definite `G` and `0 < k`, the `G`-form of the geometric window
-`(1, ζ, …, ζ ^ (k - 1))` is positive: it is the sum of the forms of its real and imaginary
-parts, and the real part starts with `1`. -/
+`(1, ζ, …, ζ ^ (k - 1))` is positive, since the window starts with `1`. -/
 private theorem sum_mul_inner_pow_pos (hG : G.PosDef) (hk : 0 < k) (ζ : ℂ) :
-    0 < ∑ i : Fin k, ∑ j : Fin k, G i j * ⟪ζ ^ (i : ℕ), ζ ^ (j : ℕ)⟫_ℝ := by
-  set V : Fin k → ℂ := fun i ↦ ζ ^ (i : ℕ)
-  have hV : V ≠ 0 := fun h ↦ by simpa [V] using congrFun h ⟨0, hk⟩
-  have hsum : ∑ i : Fin k, ∑ j : Fin k, G i j * ⟪ζ ^ (i : ℕ), ζ ^ (j : ℕ)⟫_ℝ =
-      (star V ⬝ᵥ (G.map ((↑) : ℝ → ℂ) *ᵥ V)).re := by
-    simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.re_sum,
-      Complex.inner, Complex.star_def, V]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [show (starRingEnd ℂ) (ζ ^ (i : ℕ)) * ((G i j : ℂ) * ζ ^ (j : ℕ)) =
-      (G i j : ℂ) * (ζ ^ (j : ℕ) * (starRingEnd ℂ) (ζ ^ (i : ℕ))) by ring, Complex.re_ofReal_mul]
-  rw [hsum]
-  exact (Complex.pos_iff.mp (hG.map_ofReal.dotProduct_mulVec_pos hV)).1
+    0 < ∑ i : Fin k, ∑ j : Fin k, G i j * ⟪ζ ^ (i : ℕ), ζ ^ (j : ℕ)⟫_ℝ :=
+  hG.sum_mul_inner_pos (V := fun i : Fin k ↦ ζ ^ (i : ℕ)) fun h ↦ by
+    simpa using congrFun h ⟨0, hk⟩
 
 /-- For a method that is G-stable with `G` and has `0 < k` steps, `α k β k > 0`: at
 `y = (0, …, 0, 1)` the scalar inequality reads `G (k - 1) (k - 1) ≤ 2 β k α k`, and the diagonal
@@ -212,7 +200,9 @@ theorem IsGStableWith.α_last_mul_β_last_pos (hG : m.IsGStableWith G) (hk : 0 <
     0 < m.α (Fin.last k) * m.β (Fin.last k) := by
   obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
   have h := hG.sum_mul_sub_le (Pi.single (Fin.last (k + 1)) 1)
-  simp [Pi.single_apply, Fin.castSucc_ne_last] at h
+  simp only [Pi.single_apply, Fin.succ_eq_last_succ, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Fin.castSucc_ne_last,
+    Finset.sum_const_zero, sub_zero] at h
   have := hG.posDef.diag_pos (i := Fin.last k)
   linarith
 
@@ -247,9 +237,10 @@ theorem IsGStableWith.norm_lt_one_of_aeval_rho_eq_zero_of_aeval_sigma_eq_zero
   have hFneg (ε : ℝ) (hε : 0 < ε) : F ε ≤ 0 := by
     have h := hG.norm_sq_sub_one_mul_le (((1 + ε : ℝ) : ℂ) * ζ)
     have hsub : ((1 + ε : ℝ) : ℂ) * ζ - ζ = (ε : ℂ) * ζ := by push_cast; ring
-    rw [hr, hs, hsub, ← smul_eq_mul (a := (ε : ℂ) * ζ), ← smul_eq_mul (a := (ε : ℂ) * ζ),
-      real_inner_smul_smul, norm_mul, norm_mul, hnorm, Complex.norm_real,
-      Complex.norm_real, Real.norm_of_nonneg (by linarith), Real.norm_of_nonneg hε.le] at h
+    rw [hr, hs, hsub] at h
+    simp only [← smul_eq_mul (a := (ε : ℂ) * ζ), real_inner_smul_smul, norm_mul, hnorm,
+      Complex.norm_real, Real.norm_of_nonneg hε.le, Real.norm_of_nonneg (by linarith : 0 ≤ 1 + ε),
+      mul_one] at h
     have hεF : ε * F ε ≤ ε * 0 := by
       simp only [hF]
       nlinarith

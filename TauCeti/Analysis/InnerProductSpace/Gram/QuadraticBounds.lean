@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
@@ -19,6 +20,10 @@ lower bounds, respectively, for the scalar quadratic form of a real matrix `M` g
 bounds on `∑ i, ∑ j, M i j * ⟪u i, u j⟫_ℝ` for families `u` in a real inner product space.
 These bounds transfer matrix conditions on Butcher tableaux to stage differences in
 Runge–Kutta stability estimates.
+
+`Matrix.PosDef.sum_mul_inner_pos` is the strict counterpart for complex families: for a real
+positive definite `G` and a nonzero `V : ι → ℂ`, `∑ i, ∑ j, G i j * ⟪V i, V j⟫_ℝ` is positive,
+since it is the real part of the quadratic form of the complexification of `G` at `V`.
 -/
 
 public section
@@ -72,5 +77,21 @@ theorem weighted_norm_sq_le_sum_inner_of_quadratic_le (M : Matrix ι ι ℝ) {w 
   have hgram := (M - diagonal w).sum_mul_inner_nonneg_of_quadratic_nonneg hquad u
   rw [hsub] at hgram
   simpa only [real_inner_self_eq_norm_sq] using sub_nonneg.mp hgram
+
+open scoped ComplexOrder in
+/-- For a real positive definite matrix `G` and a nonzero complex family `V`, the pairing of `G`
+with the real Gram matrix of `V` is positive: it is the real part of `Vᴴ G V`, with `G` viewed as
+a complex matrix. -/
+theorem PosDef.sum_mul_inner_pos {G : Matrix ι ι ℝ} (hG : G.PosDef) {V : ι → ℂ} (hV : V ≠ 0) :
+    0 < ∑ i, ∑ j, G i j * ⟪V i, V j⟫_ℝ := by
+  have hsum : ∑ i, ∑ j, G i j * ⟪V i, V j⟫_ℝ =
+      (star V ⬝ᵥ (G.map ((↑) : ℝ → ℂ) *ᵥ V)).re := by
+    simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.re_sum,
+      Complex.inner, Complex.star_def]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [show (starRingEnd ℂ) (V i) * ((G i j : ℂ) * V j) =
+      (G i j : ℂ) * (V j * (starRingEnd ℂ) (V i)) by ring, Complex.re_ofReal_mul]
+  rw [hsum]
+  exact (Complex.pos_iff.mp (hG.map_ofReal.dotProduct_mulVec_pos hV)).1
 
 end Matrix

@@ -24,12 +24,13 @@ field coefficient vanishes.
 
 The coefficient and degree formulas include `LinearMultistepMethod.coeff_rho` and
 `LinearMultistepMethod.natDegree_rho_of_ne_zero`. The evaluation formulas
-`LinearMultistepMethod.aeval_rho`, `LinearMultistepMethod.aeval_sigma` and
-`LinearMultistepMethod.aeval_derivative_rho`, in any `ℝ`-algebra, give
-`LinearMultistepMethod.rho_eval` and `LinearMultistepMethod.derivative_rho_eval` over `ℝ`, which
-specialize to
+`LinearMultistepMethod.aeval_rho` and `LinearMultistepMethod.aeval_derivative_rho`, in any
+`ℝ`-algebra, give `LinearMultistepMethod.rho_eval` and `LinearMultistepMethod.derivative_rho_eval`
+over `ℝ`, which specialize to
 `LinearMultistepMethod.rho_eval_one` and `LinearMultistepMethod.derivative_rho_eval_one`,
 which express the value and derivative at `1` as coefficient sums.
+`LinearMultistepMethod.aeval_sigma` evaluates `σ` in any `ℝ`-algebra in the same way; over `ℝ`,
+`LinearMultistepMethod.sigma_eval` gives the value of `σ` directly.
 
 For the residual, `LinearMultistepMethod.residual_eq_of_isExplicit` isolates the newest term of an
 explicit method, `LinearMultistepMethod.residual_eq_smul_add_smul` is linearity in the

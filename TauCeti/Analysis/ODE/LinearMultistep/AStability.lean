@@ -22,10 +22,11 @@ polynomial is the stability polynomial `ρ - μ σ`
 * `TauCeti.LinearMultistepMethod.IsAStable`, A-stability: the open left half-plane lies in the
   region of absolute stability.
 
-The characterisations `TauCeti.LinearMultistepMethod.mem_stabilityRegion_iff` and
-`TauCeti.LinearMultistepMethod.isAStable_iff` state both conditions through the values `ρ(z)` and
-`σ(z)` of the characteristic polynomials, which is the form in which they are proved for
-particular methods.
+The characterisation `TauCeti.LinearMultistepMethod.mem_stabilityRegion_iff` restates membership
+of the region through the values `ρ(z)` and `σ(z)` of the characteristic polynomials: every `z`
+with `ρ(z) = μ σ(z)` lies in the open unit disc. This is the form in which it is proved for
+particular methods. `TauCeti.LinearMultistepMethod.isAStable_iff` unfolds A-stability to
+membership of the region for each `μ` in the open left half-plane.
 
 ## References
 
