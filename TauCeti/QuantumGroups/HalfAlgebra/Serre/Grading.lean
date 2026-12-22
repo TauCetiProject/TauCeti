@@ -44,6 +44,7 @@ commutative ring.
 * Each `TauCeti.SerrePresentation.gradedPiece D c ν` is a finite `R`-module (instance).
 * `TauCeti.halfSerreGradedPiece_zero`, `TauCeti.finrank_halfSerreGradedPiece_zero`: the piece of
   degree `0` is `K · 1`, of dimension one.
+* `TauCeti.serreSum_mem_wordSpan`: the degree of the quantum Serre element of the free algebra.
 
 The finiteness and the degree-`0` piece are instances of the general facts
 `TauCeti.GradedAlgebra.finite_wordSpan_single` and `TauCeti.GradedAlgebra.wordSpan_single_zero`
@@ -146,6 +147,17 @@ theorem halfSerreAugmentation_eq_zero_of_mem {ν : I →₀ ℕ} (hν : ν ≠ 0
     (hx : x ∈ halfSerreGradedPiece D q ν) : halfSerreAugmentation D q x = 0 := by
   exact (halfSerreAugmentation D q).eq_zero_of_mem_wordSpan
     (e := halfSerreGenerator D q) (by simp) hν hx
+
+/-- The quantum Serre element of the free algebra for `(i, j)` has degree `(1 - aᵢⱼ)αᵢ + αⱼ`, where
+`1 - aᵢⱼ` is the natural number `D.serreLength i j`, which is zero for `i = j`. -/
+theorem serreSum_mem_wordSpan (i j : I) :
+    QuantizedEnvelopingAlgebra.serreSum D q (FreeAlgebra.ι K) i j ∈
+      GradedAlgebra.wordSpan K (FreeAlgebra.ι K) (fun i => Finsupp.single i 1)
+        (D.serreLength i j • Finsupp.single i 1 + Finsupp.single j 1) := by
+  rw [QuantizedEnvelopingAlgebra.serreSum_eq_serreSumWithCoefficients]
+  exact QuantizedEnvelopingAlgebra.serreSumWithCoefficients_mem_graded D _
+    (GradedAlgebra.mem_wordSpan_self (FreeAlgebra.ι K) (fun i => Finsupp.single i 1) i)
+    (GradedAlgebra.mem_wordSpan_self (FreeAlgebra.ι K) (fun i => Finsupp.single i 1) j)
 
 /-! ### The pieces form a direct sum -/
 

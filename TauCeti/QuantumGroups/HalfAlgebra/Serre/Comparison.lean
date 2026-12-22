@@ -106,13 +106,9 @@ private theorem halfSerreToHalf_injective_of_generic (hq : IsGenericQuantumParam
   obtain ⟨ν, x, hx, hn, hker, hdeg, _, _, hcartan, hmin⟩ :=
     exists_halfSerreToHalf_eq_zero_of_not_injective hfac hq hf
   have hν : ν ≠ 0 := fun h => by simp [h] at hdeg
-  have hεx := halfSerreAugmentation_eq_zero_of_mem D q hν hx
   have hp := halfSerreCoalgebra_isSkewPrimitiveElem_of_least_kernel D q hfac hq hx
     (by omega) hker hmin
-  let := halfSerreCoalgebra D q hq.ne_zero hfac
-  have hc := halfSerreAntipode_rTensor_comul D q hq.ne_zero hfac x
-  have hc' : x + S x = 0 := by simpa [hp.comul_eq_tmul_add_tmul, hεx] using hc
-  have hs : S x = -x := eq_neg_iff_add_eq_zero.mpr (by simpa only [add_comm] using hc')
+  have hs := halfSerreAntipode_eq_neg_of_isSkewPrimitiveElem D q hq.ne_zero hfac hp
   apply hn (eq_zero_of_halfSerreAntipode_halfSerreAntipode_eq_self D q hq hx hν hcartan ?_)
   rw [hs, map_neg, hs, neg_neg]
 
