@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Entropy.Pressure
 import TauCeti.Analysis.Asymptotics.ExpGrowth
+import TauCeti.Dynamics.BirkhoffSum.Basic
 import TauCeti.Dynamics.TopologicalEntropy.Window
 
 /-!
@@ -16,7 +17,7 @@ If closeness at a coarse scale `V` during a window of times forces closeness at 
 then for a nonnegative potential the pressure sums at the scale `U` are at most those at the scale
 `V` for a slightly longer time. Hence the pressure is computed at the single scale `V`. This
 extends `TauCeti.Dynamics.TopologicalEntropy.Window` from entropy to pressure; the expansive maps
-are treated in `TauCeti.Dynamics.Expansive.Pressure`.
+are treated in `TauCeti.Dynamics.Expansive.Pressure.Basic`.
 
 ## Main results
 
@@ -62,8 +63,8 @@ theorem pressureNetSum_le_pressureNetSum_add_of_window (T : Equiv.Perm X) (hφ :
     simp
   rw [show n + 2 * N = N + (n + N) by ring, birkhoffSum_add_right_apply, hx,
     birkhoffSum_add_right_apply]
-  have hnonneg (m : ℕ) (y : X) : 0 ≤ birkhoffSum T φ m y := Finset.sum_nonneg fun _ _ ↦ hφ _
-  linarith [hnonneg N ((T ^ (-(N : ℤ))) x), hnonneg N (T^[n] x)]
+  linarith [birkhoffSum_nonneg (T := T) hφ N ((T ^ (-(N : ℤ))) x),
+    birkhoffSum_nonneg (T := T) hφ N (T^[n] x)]
 
 /-- **Comparison of pressure sums through a forward window.** Let `T` be a map and `U`, `V`
 relations such that a pair is `U`-related as soon as its images under `T^[i]` are `V`-related
@@ -76,7 +77,7 @@ theorem pressureNetSum_le_pressureNetSum_add_of_forward_window (T : X → X) (h�
     le_trans (Finset.sum_le_sum fun x _ ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_))
       (hs.of_forward_window hwin).sum_le_pressureNetSum
   rw [birkhoffSum_add_right_apply]
-  exact le_add_of_nonneg_right (Finset.sum_nonneg fun _ _ ↦ hφ _)
+  exact le_add_of_nonneg_right (birkhoffSum_nonneg hφ N _)
 
 variable [UniformSpace X]
 
