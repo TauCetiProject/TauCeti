@@ -25,8 +25,8 @@ is moreover smooth, so it is the Néron model of its generic fibre.
   have the Néron mapping property.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.neronModel`: an abelian scheme as the marked Néron model
   of its generic fibre.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.extend_mulBy`: multiplication by `n` on the generic fibre
-  extends to multiplication by `n`.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.neronModel_extend_mulBy`: multiplication by `n` on
+  the generic fibre extends to multiplication by `n`.
 
 ## References
 
@@ -88,10 +88,14 @@ theorem neronModel_genericι (hdim : topologicalKrullDim S ≤ 1) (A : AbelianSc
 /-- Multiplication by `n` on the generic fibre of an abelian scheme `A` extends to multiplication by
 `n` on `A`. -/
 @[simp]
-theorem extend_mulBy (hdim : topologicalKrullDim S ≤ 1) (A : AbelianScheme S) (n : ℤ) :
+theorem neronModel_extend_mulBy (hdim : topologicalKrullDim S ≤ 1) (A : AbelianScheme S) (n : ℤ) :
     (A.neronModel hdim).extend A.toOver A.smooth
       ((A.baseChange (S.fromSpecStalk (genericPoint S))).mulBy n) = A.mulBy n := by
   refine Eq.symm ((A.neronModel hdim).eq_extend_iff.mpr ?_)
+  -- The marking is the identity. `pullback_map_mulBy` identifies the base change of `A` along the
+  -- generic point, as an object over `Spec K(S)`, with `(Over.pullback _).obj A.toOver`, which it is
+  -- by the definition of `AbelianScheme.baseChange`.
+  rw [neronModel_genericIso, Iso.refl_hom]
   exact (Category.comp_id _).trans (A.pullback_map_mulBy _ n)
 
 end AbelianScheme
