@@ -5,33 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TemperleyLieb.Category.BaseChange
-public import TauCeti.Algebra.TemperleyLieb.Category.Dagger
-public import TauCeti.Algebra.TemperleyLieb.Category.MarkovTrace
-public import TauCeti.Algebra.TemperleyLieb.Category.Presentation
+public import TauCeti.Algebra.TemperleyLieb.Category.AlgebraBaseChange
 public import TauCeti.Algebra.TemperleyLieb.Conj
-public import TauCeti.CategoryTheory.Preadditive.Endomorphism
-import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
 # The analytic adjoint on the Temperley–Lieb diagram algebras
 
 The diagram algebra `TauCeti.TLAlg R δ n` carries the vertical reflection `star`, which turns
 diagrams upside down and fixes the coefficients (`TauCeti.TLCat.instDaggerCategory`). It is
-`R`-linear, so for a complex loop value it is not the analytic adjoint `†` of the presented
-algebra (`TauCeti.TemperleyLieb.instStarRing`), which is conjugate-linear. This file supplies the
-missing coefficient conjugation on the diagram side and identifies the composite with `†`.
+`R`-linear, so over `ℂ`, even with a real loop value `δ`, it is not the analytic adjoint `†` of the
+presented algebra (`TauCeti.TemperleyLieb.instStarRing`), which is conjugate-linear. This file
+supplies the missing coefficient conjugation on the diagram side and identifies the composite
+with `†`.
 
-For a ring homomorphism `φ : R →+* S` with `φ δ = δ'`, the base-change functor
-`TauCeti.TLCat.mapRingHom` induces the coefficient change `TauCeti.TLAlg.mapRingHom` of diagram
-algebras, applying `φ` to every coefficient in the diagram basis. It fixes the generators,
-commutes with vertical reflection and with the tower inclusion, and it corresponds to the
-coefficient change `TauCeti.TemperleyLieb.mapRingHom` of the presented algebras under the
-comparison map `TauCeti.TemperleyLieb.toTLAlg` (`TauCeti.TemperleyLieb.toTLAlg_mapRingHom`), and
-it carries the diagrammatic trace at `δ` to its image under `φ` (`TauCeti.TLAlg.trace_mapRingHom`).
-Along `starRingEnd R` it gives **coefficient conjugation** `κ`,
-`TauCeti.TLAlg.conjEquivOfStarEq : TLAlg R δ n ≃+* TLAlg R δ' n` for `star δ = δ'`, which
-conjugates the diagrammatic trace (`TauCeti.TLAlg.trace_conjEquivOfStarEq`).
+Coefficient change `TauCeti.TLAlg.mapRingHom` along `starRingEnd R` gives **coefficient
+conjugation** `κ`, `TauCeti.TLAlg.conjEquivOfStarEq : TLAlg R δ n ≃+* TLAlg R δ' n` for
+`star δ = δ'`, which fixes every basis diagram and conjugates the diagrammatic trace
+(`TauCeti.TLAlg.trace_conjEquivOfStarEq`).
 
 The diagrammatic trace is invariant under vertical reflection (`TauCeti.TLAlg.trace_star`): the
 reflected trace is again tracial, multiplied by `δ` under the tower inclusion and Markov, since
@@ -39,7 +29,8 @@ the generators are reflection invariant (`TauCeti.TLAlg.star_e`) and reflection 
 the tower inclusion (`TauCeti.TLAlg.incl_star`), so `TauCeti.TLAlg.eq_trace` applies.
 
 For a self-adjoint loop value the **diagram adjoint** `TauCeti.TLAlg.adjoint` is
-`x ↦ star (κ x)`, a conjugate-linear, product-reversing involution fixing every generator. By
+`x ↦ star (κ x)`, a conjugate-linear, product-reversing involution fixing every generator and
+vertically reflecting every basis diagram (`TauCeti.TLAlg.adjoint_of_diagBasis`). By
 the uniqueness of the analytic adjoint (`TauCeti.TemperleyLieb.star_unique`), `toTLAlg` carries
 `†` to it (`TauCeti.TemperleyLieb.toTLAlg_star`), so the diagram adjoint is
 `presentedTLEquiv ∘ † ∘ presentedTLEquiv⁻¹` (`TauCeti.TLAlg.adjoint_eq`). The two halves combine
@@ -50,18 +41,17 @@ reflected and conjugated
 
 ## Main definitions
 
-* `TauCeti.TLAlg.mapRingHom`: coefficient change of diagram algebras along `φ : R →+* S`.
 * `TauCeti.TLAlg.conjEquivOfStarEq`: coefficient conjugation `TLAlg R δ n ≃+* TLAlg R δ' n`.
 * `TauCeti.TLAlg.adjoint`: the diagram adjoint, vertical reflection composed with coefficient
   conjugation.
 
 ## Main results
 
-* `TauCeti.TemperleyLieb.toTLAlg_mapRingHom`, `TauCeti.TemperleyLieb.toTLAlg_conjEquivOfStarEq`:
-  the comparison map intertwines the coefficient changes on the two sides.
+* `TauCeti.TemperleyLieb.toTLAlg_conjEquivOfStarEq`: the comparison map intertwines coefficient
+  conjugation on the two sides.
 * `TauCeti.TLAlg.trace_star`: the diagrammatic trace is invariant under vertical reflection.
-* `TauCeti.TLAlg.trace_mapRingHom`, `TauCeti.TLAlg.trace_conjEquivOfStarEq`: coefficient change
-  applies `φ` to the trace, so coefficient conjugation conjugates it.
+* `TauCeti.TLAlg.trace_conjEquivOfStarEq`: coefficient conjugation conjugates the trace.
+* `TauCeti.TLAlg.adjoint_of_diagBasis`: the diagram adjoint vertically reflects basis diagrams.
 * `TauCeti.TemperleyLieb.toTLAlg_star`, `TauCeti.TLAlg.adjoint_eq`: the analytic adjoint of the
   presented algebra is the diagram adjoint.
 * `TauCeti.TLAlg.trace_adjoint`: the trace of the adjoint is the conjugate of the trace.
@@ -82,80 +72,9 @@ open CategoryTheory
 
 namespace TauCeti
 
-universe u v
+universe u
 
 namespace TLAlg
-
-/-! ### Coefficient change -/
-
-section MapRingHom
-
-variable {R : Type u} [CommRing R] {δ : R} {S : Type v} [CommRing S] {δ' : S}
-
-/-- **Coefficient change** of diagram algebras along a ring homomorphism `φ : R →+* S` with
-`φ δ = δ'`: the ring homomorphism `TLAlg R δ n →+* TLAlg S δ' n` applying `φ` to every coefficient
-in the diagram basis, induced by the base-change functor `TauCeti.TLCat.mapRingHom`. -/
-noncomputable def mapRingHom (φ : R →+* S) (hδ : φ δ = δ') (n : ℕ) :
-    TLAlg R δ n →+* TLAlg S δ' n :=
-  (TLCat.mapRingHom φ hδ).mapEndRingHom (TLCat.of n)
-
-@[simp]
-theorem asHom_mapRingHom (φ : R →+* S) (hδ : φ δ = δ') {n : ℕ} (x : TLAlg R δ n) :
-    (mapRingHom φ hδ n x).asHom = (TLCat.mapRingHom φ hδ).map x.asHom :=
-  Functor.mapEndRingHom_apply_asHom _ _ x
-
-/-- Coefficient change sends each basis diagram to the same basis diagram. -/
-@[simp]
-theorem mapRingHom_of_diagBasis (φ : R →+* S) (hδ : φ δ = δ') {n : ℕ}
-    (x : PlanarMatching (n + n)) :
-    mapRingHom φ hδ n (End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) x)) =
-      End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) x) :=
-  End.ext <| (asHom_mapRingHom φ hδ _).trans
-    (TLCat.mapRingHom_map_diagBasis φ hδ (X := TLCat.of n) (Y := TLCat.of n) x)
-
-/-- Coefficient change is `φ`-semilinear. -/
-@[simp]
-theorem mapRingHom_smul (φ : R →+* S) (hδ : φ δ = δ') {n : ℕ} (r : R) (x : TLAlg R δ n) :
-    mapRingHom φ hδ n (r • x) = φ r • mapRingHom φ hδ n x :=
-  End.ext <| by
-    rw [asHom_mapRingHom, End.smul_asHom, End.smul_asHom, asHom_mapRingHom,
-      TLCat.mapRingHom_map_smul]
-
-/-- Coefficient change fixes every generator. -/
-@[simp]
-theorem mapRingHom_e (φ : R →+* S) (hδ : φ δ = δ') {n : ℕ} (i : Fin (n - 1)) :
-    mapRingHom φ hδ n (e R δ i) = e S δ' i :=
-  End.ext <| by rw [asHom_mapRingHom, asHom_e, asHom_e, TLCat.mapRingHom_map_linearize_map]
-
-/-- Coefficient change commutes with vertical reflection. -/
-@[simp]
-theorem mapRingHom_star (φ : R →+* S) (hδ : φ δ = δ') {n : ℕ} (x : TLAlg R δ n) :
-    mapRingHom φ hδ n (star x) = star (mapRingHom φ hδ n x) := by
-  obtain ⟨f⟩ := x
-  refine End.ext ?_
-  simp only [asHom_mapRingHom, End.star_asHom, TLCat.dagger_eq_verticalReflectHom]
-  induction f using TLCat.hom_induction with
-  | zero => simp
-  | add f g hf hg => simp [hf, hg]
-  | smul r f hf => simp [hf]
-  | basis x =>
-    rw [TLCat.verticalReflectHom_diagBasis, TLCat.mapRingHom_map_diagBasis (X := TLCat.of n),
-      TLCat.mapRingHom_map_diagBasis (X := TLCat.of n)]
-    exact (TLCat.verticalReflectHom_diagBasis n n x).symm
-
-/-- Coefficient change commutes with the tower inclusion. -/
-@[simp]
-theorem mapRingHom_incl (φ : R →+* S) (hδ : φ δ = δ') {n : ℕ} (x : TLAlg R δ n) :
-    mapRingHom φ hδ (n + 1) (incl R δ n x) = incl S δ' n (mapRingHom φ hδ n x) := by
-  obtain ⟨f⟩ := x
-  induction f using TLCat.hom_induction with
-  | zero => simp [End.of_zero]
-  | add f g hf hg => simp only [End.of_add, map_add, hf, hg]
-  | smul r f hf => simp only [End.of_smul, map_smul, mapRingHom_smul, hf]
-  | basis x =>
-    rw [incl_diagBasis, mapRingHom_of_diagBasis, mapRingHom_of_diagBasis, incl_diagBasis]
-
-end MapRingHom
 
 /-! ### Vertical reflection and the diagrammatic trace -/
 
@@ -206,57 +125,6 @@ theorem trace_star {n : ℕ} (x : TLAlg R δ n) : trace R δ n (star x) = trace 
 
 end Reflection
 
-end TLAlg
-
-namespace TemperleyLieb
-
-variable {R : Type u} [CommRing R] {δ : R} {S : Type v} [CommRing S] {δ' : S}
-
-/-- The comparison map intertwines the coefficient changes of the presented and of the diagram
-algebras. -/
-@[simp]
-theorem toTLAlg_mapRingHom (φ : R →+* S) (hδ : φ δ = δ') {n : ℕ} (x : TemperleyLieb R δ n) :
-    toTLAlg S δ' n (mapRingHom n φ hδ x) = TLAlg.mapRingHom φ hδ n (toTLAlg R δ n x) := by
-  have h : (toTLAlg S δ' n : TemperleyLieb S δ' n →+* TLAlg S δ' n).comp (mapRingHom n φ hδ) =
-      (TLAlg.mapRingHom φ hδ n).comp (toTLAlg R δ n : TemperleyLieb R δ n →+* TLAlg R δ n) :=
-    ringHom_ext (fun r ↦ by simp [Algebra.algebraMap_eq_smul_one]) fun i ↦ by simp
-  exact RingHom.congr_fun h x
-
-end TemperleyLieb
-
-namespace TLAlg
-
-variable {R : Type u} [CommRing R] {δ : R} {S : Type v} [CommRing S] {δ' : S} in
-/-- **Coefficient change maps the diagrammatic trace to its image under `φ`**: a diagram whose
-closure has `c` circles has trace `δ ^ c`, and `φ (δ ^ c) = δ' ^ c`. -/
-@[simp]
-theorem trace_mapRingHom (φ : R →+* S) (hδ : φ δ = δ') :
-    ∀ {n : ℕ} (x : TLAlg R δ n), trace S δ' n (mapRingHom φ hδ n x) = φ (trace R δ n x)
-  | 0, x | 1, x => by
-    -- On at most one strand every element is a scalar.
-    obtain ⟨a, rfl⟩ := TemperleyLieb.toTLAlg_surjective R δ _ x
-    rw [TemperleyLieb.eq_algebraMap_aug_of_le_one (by decide) a, AlgHom.commutes,
-      Algebra.algebraMap_eq_smul_one, mapRingHom_smul, map_one]
-    simp [hδ]
-  | n + 2, x => by
-    -- By the tower normal form, it suffices to treat included elements and products around the
-    -- last generator, which reduce to `n + 1` strands.
-    obtain ⟨a, rfl⟩ := TemperleyLieb.toTLAlg_surjective R δ (n + 2) x
-    have ha := (TemperleyLieb.span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top
-      (R := R) (δ := δ) n).ge (Submodule.mem_top (x := a))
-    induction ha using Submodule.span_induction with
-    | mem a ha =>
-      rcases ha with ⟨b, rfl⟩ | ⟨⟨b, c⟩, rfl⟩
-      · simp [trace_mapRingHom φ hδ, hδ]
-      · simp only [map_mul, TemperleyLieb.toTLAlg_strandIncl, TemperleyLieb.toTLAlg_e,
-          mapRingHom_incl, mapRingHom_e]
-        rw [← trace_condExp (x := incl S δ' _ _ * _ * _), condExp_incl_mul_e_last_mul_incl,
-          ← trace_condExp (x := incl R δ _ _ * _ * _), condExp_incl_mul_e_last_mul_incl,
-          ← map_mul, trace_mapRingHom φ hδ]
-    | zero => simp
-    | add a b _ _ ha hb => simp only [map_add, ha, hb]
-    | smul r a _ ha => simp only [map_smul, mapRingHom_smul, smul_eq_mul, map_mul, ha]
-
 /-! ### Coefficient conjugation -/
 
 section Conj
@@ -294,6 +162,13 @@ theorem conjEquivOfStarEq_symm (h : star δ = δ') (n : ℕ) :
 theorem conjEquivOfStarEq_apply_self (h : star δ = δ') (h' : star δ' = δ) {n : ℕ}
     (x : TLAlg R δ n) : conjEquivOfStarEq h' n (conjEquivOfStarEq h n x) = x :=
   (conjEquivOfStarEq h n).symm_apply_apply x
+
+/-- Coefficient conjugation fixes every basis diagram. -/
+@[simp]
+theorem conjEquivOfStarEq_of_diagBasis (h : star δ = δ') {n : ℕ} (x : PlanarMatching (n + n)) :
+    conjEquivOfStarEq h n (End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) x)) =
+      End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) x) :=
+  mapRingHom_of_diagBasis _ h x
 
 /-- Coefficient conjugation fixes every generator. -/
 @[simp]
@@ -395,6 +270,16 @@ theorem adjoint_smul (r : R) (x : TLAlg R δ n) : adjoint (r • x) = star r •
 theorem adjoint_adjoint (x : TLAlg R δ n) : adjoint (adjoint x) = x := by
   rw [adjoint_eq_conjEquivOfStarEq_star, adjoint, star_star]
   exact (conjEquivOfStarEq hδ.out.star_eq n).symm_apply_apply x
+
+/-- The diagram adjoint vertically reflects every basis diagram. -/
+@[simp]
+theorem adjoint_of_diagBasis (x : PlanarMatching (n + n)) :
+    adjoint (End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) x) : TLAlg R δ n) =
+      End.of (TLCat.diagBasis (TLCat.of n) (TLCat.of n) (PlanarMatching.reflect (n + n) x)) := by
+  refine End.ext ?_
+  rw [adjoint, conjEquivOfStarEq_of_diagBasis, End.star_asHom, TLCat.dagger_eq_verticalReflectHom,
+    TLCat.verticalReflectHom_diagBasis, PlanarMatching.cast_refl]
+  rfl
 
 /-- The diagram adjoint fixes every generator. -/
 @[simp]
