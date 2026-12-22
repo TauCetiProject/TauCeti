@@ -31,13 +31,17 @@ The quantum plane `K⟨x, y⟩ / (x y - t y x)` is a module algebra over
 * `F (y^j x^k) = [k]_t y^(j + 1) x^(k - 1)`.
 
 For the simply connected datum of `sl₂`, where `α = 2ω`, the weight of `y` is `-ω`. Data with
-central directions are allowed: for `GL₂` the weights of `x` and `y` are those of the vector
-representation. Since the pairing is perfect, such an `ω` exists unless `h` is divisible by `2` in
-`Y`, as it is for the adjoint datum.
+central directions are allowed: for the standard datum of `GL₂` and `ω = (1, 0)`, the weights
+`(1, 0)` of `x` and `(0, 1)` of `y` are those of the vector representation. Since the pairing is
+perfect, such an `ω` exists unless `h` is divisible by `2` in `Y`, as it is for the adjoint datum.
 
 The parameter `q` may be a root of unity. The relations of `U` include the radical of Lusztig's
-form, which then contains powers of the generators; they hold because
-`E^r (y^j x^k) = [r]_t! [j choose r]_t y^(j - r) x^(k + r)` and similarly for `F`.
+form, which can then contain powers of the generators:
+
+* when `t²` has finite order `ℓ > 1`, it contains `E^r` and `F^r` for `r ≥ ℓ`; these act by zero, as
+  `E^r (y^j x^k) = [r]_t! [j choose r]_t y^(j - r) x^(k + r)`, similarly for `F`, and `[r]_t! = 0`;
+* when `t² = 1`, it need not contain any power, and over `ℂ` it contains none. Here `[r]_t = 0` for
+  every `r`, by the convention for division by `t - t⁻¹ = 0`, so `E` and `F` act by zero.
 
 ## Main definitions
 
