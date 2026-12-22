@@ -52,33 +52,6 @@ namespace Subgroup
 variable {G X : Type*} [Group G] [MulAction G X] {S A : Subgroup G} {T : Set X}
   [MeasurableSpace S] [MeasurableMul S] (η : Measure S) [η.IsMulLeftInvariant]
 
-omit [MeasurableSpace S] [MeasurableMul S] in
-/-- The set of `u ∈ S` with `u⁻¹ • t ∈ T` is the union of the classes `r (S ∩ A)` of the `r ∈ S`
-with `r⁻¹ • t ∈ T`, when `T` is stable under `S ∩ A`. -/
-private theorem setOf_inv_smul_mem_eq_biUnion (hT : ∀ g ∈ S ⊓ A, ∀ y ∈ T, g • y ∈ T) (t : X) :
-    {u : S | u⁻¹ • t ∈ T} =
-      ⋃ c ∈ ((↑) : G → G ⧸ A) '' {r | r ∈ S ∧ r⁻¹ • t ∈ T}, {s : S | ((s : G) : G ⧸ A) = c} := by
-  ext u
-  simp only [mem_ofPred_eq, mem_iUnion, exists_prop]
-  constructor
-  · intro hu
-    exact ⟨_, ⟨u, ⟨u.property, by rwa [Subgroup.smul_def, coe_inv] at hu⟩, rfl⟩, rfl⟩
-  · rintro ⟨_, ⟨r, ⟨hr, hrt⟩, rfl⟩, hu⟩
-    -- `u` and `r` lie in the same class of `S ∩ A`, which preserves `T`.
-    have hmem : (u : G)⁻¹ * r ∈ S ⊓ A :=
-      Subgroup.mem_inf.2 ⟨mul_mem (inv_mem u.property) hr, QuotientGroup.eq.1 hu⟩
-    have h := hT _ hmem _ hrt
-    rwa [smul_smul, mul_assoc, mul_inv_cancel, mul_one, ← coe_inv, ← Subgroup.smul_def] at h
-
-omit [MeasurableSpace S] [MeasurableMul S] in
-/-- The class `r (S ∩ A)` of `r ∈ S` is a left translate of `S ∩ A` in `S`. -/
-private theorem setOf_mk_eq_preimage {r : G} (hr : r ∈ S) :
-    {s : S | ((s : G) : G ⧸ A) = r} =
-      (fun s ↦ (⟨r, hr⟩ : S)⁻¹ * s) ⁻¹' (A.subgroupOf S : Set S) := by
-  ext s
-  simp only [mem_ofPred_eq, mem_preimage, SetLike.mem_coe, mem_subgroupOf, coe_mul, coe_inv]
-  rw [eq_comm, QuotientGroup.eq]
-
 /-- Let `T` be stable under `S ∩ A`, with `S ∩ A` measurable in `S`. If the cover multiplicity of
 `t` is not zero, then the set of `u ∈ S` with `u⁻¹ • t ∈ T` is measurable: it is a finite union of
 translates of `S ∩ A`. -/
@@ -90,7 +63,7 @@ theorem measurableSet_setOf_inv_smul_mem (hA : MeasurableSet (A.subgroupOf S : S
   rw [setOf_inv_smul_mem_eq_biUnion hT]
   refine hfin.measurableSet_biUnion fun c hc ↦ ?_
   obtain ⟨r, ⟨hr, -⟩, rfl⟩ := hc
-  rw [setOf_mk_eq_preimage hr]
+  rw [setOf_mk_eq_preimage_subgroupOf hr]
   exact measurable_const_mul _ hA
 
 /-- **The measure of the elements carrying a point into `T`.** Let `T` be stable under `S ∩ A`,
@@ -112,12 +85,12 @@ theorem measure_setOf_inv_smul_mem (hA : MeasurableSet (A.subgroupOf S : Set S))
   have hmeas {c : G ⧸ A} (hc : c ∈ F) : MeasurableSet (fiber c) := by
     obtain ⟨r, ⟨hr, -⟩, rfl⟩ := hc
     simp only [fiber]
-    rw [setOf_mk_eq_preimage hr]
+    rw [setOf_mk_eq_preimage_subgroupOf hr]
     exact measurable_const_mul _ hA
   have hmeasure {c : G ⧸ A} (hc : c ∈ F) : η (fiber c) = η (A.subgroupOf S) := by
     obtain ⟨r, ⟨hr, -⟩, rfl⟩ := hc
     simp only [fiber]
-    rw [setOf_mk_eq_preimage hr, measure_preimage_mul]
+    rw [setOf_mk_eq_preimage_subgroupOf hr, measure_preimage_mul]
   have hdisj : (hFfin.toFinset : Set (G ⧸ A)).PairwiseDisjoint fiber :=
     fun c _ d _ hcd ↦ disjoint_left.2 fun _ hc hd ↦ hcd (hc.symm.trans hd)
   rw [hunion, measure_biUnion_finset hdisj fun c hc ↦ hmeas (hFfin.mem_toFinset.1 hc),

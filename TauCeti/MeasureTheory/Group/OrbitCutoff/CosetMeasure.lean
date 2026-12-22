@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
-import Mathlib.Probability.IdentDistrib
+public import TauCeti.MeasureTheory.Measure.WithDensity.Fibre
 
 /-!
 # Coset measures from orbit cutoffs
@@ -30,6 +30,9 @@ from finite sets of cosets weighted by inverse multiplicities.
 ## Main results
 
 * `MeasureTheory.Measure.measurePreserving_cosetMeasure`: the unfolding `(g, a) ↦ i(a) g`.
+* `MeasureTheory.Measure.identDistrib_withDensity_cosetMeasure`: a left `i(H)`-invariant function
+  has the same law under `μ` weighted by `w` as under the coset measure weighted by the orbit
+  integrals of `w`.
 * `MeasureTheory.Measure.lintegral_withDensity_eq_lintegral_cosetMeasure`: integrating against
   `μ` weighted by `w` is integrating against the coset measure weighted by the orbit integrals of
   `w`.
@@ -126,6 +129,20 @@ variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [μ.IsHaarMeasure] (ν : Measure H) [ν.IsHaarMeasure] [ν.IsMulRightInvariant] {i : H →* G}
   {w : G → ℝ≥0∞} {U : Set G}
 
+/-- **Weighted unfolding.** Let `i : H → G` be a closed embedding, `μ` and `ν` left Haar measures
+with `ν` also right invariant, and `w` a measurable weight on `G`. Then a measurable left
+`i(H)`-invariant `F` has the same distribution under `μ` weighted by `w` as under the coset measure
+weighted by `W(g) = ∫_H w (i(a) g) da`, the integral of `w` along the orbit `i(H) g`. -/
+theorem identDistrib_withDensity_cosetMeasure {E : Type*} [MeasurableSpace E]
+    (hi : IsClosedEmbedding i) (hw : Measurable w) {F : G → E} (hF : Measurable F)
+    (hF_inv : ∀ a g, F (i a * g) = F g) :
+    ProbabilityTheory.IdentDistrib F F (μ.withDensity w)
+      ((μ.cosetMeasure ν i).withDensity fun g ↦ ∫⁻ a, w (i a * g) ∂ν) := by
+  have : LocallyCompactSpace H := hi.locallyCompactSpace
+  have : SecondCountableTopology H := hi.isEmbedding.secondCountableTopology
+  exact (measurePreserving_cosetMeasure μ ν hi).identDistrib_withDensity_of_lintegral hw hF hF
+    (.of_forall fun p ↦ hF_inv p.2 p.1)
+
 /-- **Integrals against a weight.** Let `i : H → G` be a closed embedding, `μ` and `ν` left Haar
 measures with `ν` also right invariant, and `w` a measurable weight on `G`. Then a measurable left
 `i(H)`-invariant `F ≥ 0` has `∫ F w dμ = ∫ W F` for the coset measure, where
@@ -135,13 +152,11 @@ theorem lintegral_withDensity_eq_lintegral_cosetMeasure (hi : IsClosedEmbedding 
     ∫⁻ g, F g ∂μ.withDensity w = ∫⁻ g, (∫⁻ a, w (i a * g) ∂ν) * F g ∂μ.cosetMeasure ν i := by
   have : LocallyCompactSpace H := hi.locallyCompactSpace
   have : SecondCountableTopology H := hi.isEmbedding.secondCountableTopology
-  have hP := measurePreserving_cosetMeasure μ ν hi
-  rw [lintegral_withDensity_eq_lintegral_mul μ hw hF, ← hP.lintegral_comp (hw.mul hF),
-    lintegral_prod (fun p : G × H ↦ (w * F) (i p.2 * p.1))
-      ((hw.mul hF).comp hP.measurable).aemeasurable]
-  refine lintegral_congr fun g ↦ ?_
-  simp only [Pi.mul_apply, hF_inv]
-  exact lintegral_mul_const _ (hw.comp (hi.continuous.measurable.mul_const g))
+  have hW : Measurable fun g ↦ ∫⁻ a, w (i a * g) ∂ν :=
+    (hw.comp ((hi.continuous.measurable.comp measurable_snd).mul measurable_fst)
+      ).lintegral_prod_right' (f := fun p : G × H ↦ w (i p.2 * p.1))
+  rw [(identDistrib_withDensity_cosetMeasure μ ν hi hw hF hF_inv).lintegral_eq]
+  exact lintegral_withDensity_eq_lintegral_mul _ hW hF
 
 /-- **Integrals against a weight with given orbit integrals.** Let `i : H → G` be a closed
 embedding, `μ` and `ν` left Haar measures with `ν` also right invariant, and `w` a measurable
@@ -165,21 +180,9 @@ theorem integral_withDensity_eq_setIntegral_cosetMeasure {V : Type*} [NormedAddC
     (hw : Measurable w) (hU : MeasurableSet U) (hwU : ∀ g, ∫⁻ a, w (i a * g) ∂ν = U.indicator 1 g)
     {F : G → V} (hF : Measurable F) (hF_inv : ∀ a g, F (i a * g) = F g) :
     ∫ g, F g ∂μ.withDensity w = ∫ g in U, F g ∂μ.cosetMeasure ν i := by
-  -- `F` has the same distribution for both measures, since the preimages of measurable sets are
-  -- left `i(H)`-invariant.
-  have h : ProbabilityTheory.IdentDistrib F F (μ.withDensity w)
-      ((μ.cosetMeasure ν i).restrict U) := by
-    refine ⟨hF.aemeasurable, hF.aemeasurable, ext fun B hB ↦ ?_⟩
-    rw [map_apply hF hB, map_apply hF hB, ← lintegral_indicator_one (hF hB),
-      ← lintegral_indicator_one (hF hB)]
-    have hinv (a : H) (g : G) : (F ⁻¹' B).indicator (1 : G → ℝ≥0∞) (i a * g) =
-        (F ⁻¹' B).indicator 1 g := by
-      have hmem : i a * g ∈ F ⁻¹' B ↔ g ∈ F ⁻¹' B := by rw [mem_preimage, mem_preimage, hF_inv]
-      by_cases hg : g ∈ F ⁻¹' B
-      · rw [indicator_of_mem (hmem.2 hg), indicator_of_mem hg, Pi.one_apply, Pi.one_apply]
-      · rw [indicator_of_notMem (mt hmem.1 hg), indicator_of_notMem hg]
-    exact lintegral_withDensity_eq_setLIntegral_cosetMeasure μ ν hi hw hU hwU
-      (measurable_one.indicator (hF hB)) hinv
+  have h := identDistrib_withDensity_cosetMeasure μ ν hi hw hF hF_inv
+  rw [show (fun g ↦ ∫⁻ a, w (i a * g) ∂ν) = U.indicator 1 from funext hwU,
+    withDensity_indicator hU, withDensity_one] at h
   exact h.integral_eq
 
 end Weight

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Coset.CoverMultiplicity
-public import TauCeti.MeasureTheory.Group.OrbitCutoff.CosetMeasure
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Quotient
@@ -31,13 +30,11 @@ The weight `w(g) = ν₂(R₂ ∩ A)⁻¹ α(g₁) 1_T(g₂ J) / mult(g₂ J)`, 
 (`Subgroup.lintegral_indicator_inv_coverMultiplicity`), and the constant is
 `κ = ν₂(R₂ ∩ A)⁻¹ ∫ a α dμ₁`. So the integral over `Λ \ (G₁ × G₂)`,
 unfolded along `R₁ × R₂`, is the integral of the periods against `w`
-(`MeasureTheory.Measure.integral_withDensity_eq_setIntegral_cosetMeasure`), and this factors.
+(`Subgroup.integral_cutoffMeasure_map_eq_integral_withDensity`), and this factors into a finite
+sum over `T` (`MeasureTheory.integral_withDensity_comp_quotientGroup_mk_eq_smul_sum`).
 
 ## Main results
 
-* `Subgroup.integral_cutoffMeasure_map_eq_integral_withDensity`: for a closed embedding `H → G`
-  and a weight whose orbit integrals are `1_U`, the integral over `Λ \ G` of a function whose
-  periods vanish off `U` is the integral of the periods against the weight.
 * `Subgroup.exists_integral_cutoffMeasure_prod_eq_mul_sum_inv_coverMultiplicity_mul`: the statement
   above.
 
@@ -62,72 +59,6 @@ open MeasureTheory Measure Set
 open scoped ENNReal NNReal Pointwise
 
 namespace Subgroup
-
-section Unfolding
-
-variable {G H V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-  [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [MeasurableSpace H] [BorelSpace H]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [BorelSpace V]
-  (Λ : Subgroup H) [DiscreteTopology Λ] (μ : Measure G) [μ.IsHaarMeasure] (ν : Measure H)
-  [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
-
-/-- **Unfolding against a weight.** Let `i : H → G` be a closed embedding, `Λ` a discrete subgroup
-of `H`, and `w` a weight on `G` whose integrals along the orbits `i(H) g` are the indicator of
-`U`. If `F` is measurable, left `i(Λ)`-invariant and integrable over `i(Λ) \ G`, and its periods
-`P(g) = ∫_{Λ\H} F (i(a) g) da` vanish off `U`, then `∫_{i(Λ)\G} F = ∫_G P w dμ`. -/
-theorem integral_cutoffMeasure_map_eq_integral_withDensity [SecondCountableTopology V] {i : H →* G}
-    (hi : Topology.IsClosedEmbedding i)
-    {w : G → ℝ≥0∞} {U : Set G} (hw : Measurable w) (hU : MeasurableSet U)
-    (hwU : ∀ g, ∫⁻ a, w (i a * g) ∂ν = U.indicator 1 g) {F : G → V} (hF : Measurable F)
-    (hF_inv : ∀ γ ∈ Λ, ∀ g, F (i γ * g) = F g) (hF_int : Integrable F ((Λ.map i).cutoffMeasure μ))
-    (hF_supp : ∀ g ∉ U, ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν = 0) :
-    ∫ g, F g ∂(Λ.map i).cutoffMeasure μ =
-      ∫ g, ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν ∂μ.withDensity w := by
-  have : LocallyCompactSpace H := hi.locallyCompactSpace
-  have : SecondCountableTopology H := hi.isEmbedding.secondCountableTopology
-  have : T2Space H := hi.isEmbedding.t2Space
-  -- the periods are measurable and left `i(H)`-invariant
-  have hP : Measurable fun g ↦ ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν :=
-    ((hF.comp ((hi.continuous.measurable.comp measurable_snd).mul
-      measurable_fst)).stronglyMeasurable.integral_prod_right' (f := fun p : G × H ↦
-        F (i p.2 * p.1))).measurable
-  have hP_inv (r : H) (g : G) :
-      ∫ a, F (i a * (i r * g)) ∂Λ.cutoffMeasure ν = ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν := by
-    simp only [← mul_assoc, ← map_mul]
-    exact MeasureTheory.Subgroup.integral_cutoffMeasure_mul_right Λ (μ := ν) r
-      (F := fun x ↦ F (i x * g)) (hF.comp (hi.continuous.measurable.mul_const g)) fun l x ↦ by
-        rw [map_mul, mul_assoc]
-        exact hF_inv _ l.property _
-  rw [(integral_cutoffMeasure_eq_integral_cosetMeasure Λ μ ν hi hF
-      (by rintro γ ⟨l, hl, rfl⟩ g; exact hF_inv l hl g) hF_int).2,
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero hF_supp,
-    integral_withDensity_eq_setIntegral_cosetMeasure μ ν hi hw hU hwU hP hP_inv]
-
-end Unfolding
-
-section FiniteWeight
-
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [SecondCountableTopology G] [MeasurableSpace G] [BorelSpace G] (μ : Measure G)
-  [μ.IsMulLeftInvariant]
-
-/-- For an open subgroup `J`, a weight on `G` that factors through a function `ψ` on `G ⧸ J`
-vanishing off a finite set `T` integrates `b` to `μ(J) ∑_{t ∈ T} ψ(t) b(t)`. -/
-private theorem integral_withDensity_comp_mk_eq_smul_sum {J : Subgroup G}
-    (hJ : IsOpen (J : Set G)) {T : Finset (G ⧸ J)} {ψ : G ⧸ J → ℝ≥0} (hψ : ∀ q ∉ T, ψ q = 0)
-    (b : G ⧸ J → ℂ) :
-    ∫ y, b y ∂μ.withDensity (fun x : G ↦ (ψ x : ℝ≥0∞)) = μ.real J • ∑ t ∈ T, (ψ t : ℂ) * b t := by
-  let _ : MeasurableSpace (G ⧸ J) := ⊤
-  have hψm : Measurable fun x : G ↦ ψ x :=
-    (show Measurable ψ from fun _ _ ↦ MeasurableSpace.measurableSet_top).comp
-      (measurable_quotientGroup_mk_of_isOpen hJ)
-  rw [integral_withDensity_eq_integral_smul hψm,
-    integral_comp_quotientGroup_mk_of_isOpen (f := fun q ↦ ψ q • b q) hJ,
-    tsum_eq_sum (s := T) fun q hq ↦ by simp [hψ q hq]]
-  simp [NNReal.smul_def, Complex.real_smul]
-
-end FiniteWeight
 
 variable {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁] [IsTopologicalGroup G₁]
   [LocallyCompactSpace G₁] [SecondCountableTopology G₁] [T2Space G₁] [MeasurableSpace G₁]
@@ -267,11 +198,11 @@ theorem exists_integral_cutoffMeasure_prod_eq_mul_sum_inv_coverMultiplicity_mul
   -- The weighted integral factors, and its finite part is a sum over `T`.
   have hfin : ∫ y, b y ∂μ₂.withDensity (fun x ↦ (ψ x : ℝ≥0∞)) =
       μ₂.real J • ∑ t ∈ T, (m t : ℂ)⁻¹ * b t := by
-    rw [integral_withDensity_comp_mk_eq_smul_sum μ₂ hJ (T := T) (ψ := ψq)
-      (fun q hq ↦ indicator_of_notMem hq _)]
+    refine (integral_withDensity_comp_quotientGroup_mk_eq_smul_sum (μ := μ₂) hJ (T := T)
+      (ψ := ψq) (fun q hq ↦ indicator_of_notMem hq _) b).trans ?_
     congr 1
     refine Finset.sum_congr rfl fun q hq ↦ ?_
-    simp [ψq, indicator_of_mem (Finset.mem_coe.2 hq)]
+    simp [ψq, indicator_of_mem (Finset.mem_coe.2 hq), NNReal.smul_def, Complex.real_smul]
   have hJ0 : (μ₂.real J : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 <| by
     rw [measureReal_def]
     exact ENNReal.toReal_ne_zero.2
