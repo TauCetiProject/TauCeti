@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 
@@ -17,7 +18,8 @@ The iterated derivative of a slice `x ↦ f (p, x)` is the total iterated deriva
 restricted to directions in the second factor, and likewise for a slice `p ↦ f (p, x)` in the
 first factor. Consequently these partial derivatives vary continuously in both variables when `f`
 is sufficiently differentiable. This gives the joint derivative continuity needed for smooth
-families in function spaces.
+families in function spaces. Likewise, the iterated derivatives of the slices of two maps differ at
+most by their total ones (`ContDiffAt.norm_iteratedFDeriv_prod_right_sub_le`).
 
 The same holds for the iterated derivatives of `x ↦ F (x, p.2)` in the first variable of a `C^n`
 map `F` on an open subset `W` of `E × P`: they are continuous in `p` on `W`
@@ -96,6 +98,14 @@ theorem continuousOn_iteratedFDerivWithin_prod_right (hf : ContDiffOn 𝕜 n f (
   intro z hz
   exact hf.iteratedFDerivWithin_prod_right hst m hm hz.1 hz.2
 
+/-- When the second variable is a scalar and the product has unique derivatives, the iterated
+derivatives `(p, x) ↦ ∂ₓᵐ f (p, x)` in the second variable vary jointly continuously. -/
+theorem continuousOn_iteratedDerivWithin_prod_right {f : P × 𝕜 → F} {t : Set 𝕜}
+    (hf : ContDiffOn 𝕜 n f (s ×ˢ t)) (hst : UniqueDiffOn 𝕜 (s ×ˢ t)) (m : ℕ) (hm : m ≤ n) :
+    ContinuousOn (fun z : P × 𝕜 ↦ iteratedDerivWithin m (fun y ↦ f (z.1, y)) t z.2) (s ×ˢ t) := by
+  simpa only [iteratedDerivWithin_eq_iteratedFDerivWithin] using
+    (hf.continuousOn_iteratedFDerivWithin_prod_right hst m hm).eval_const fun _ ↦ 1
+
 end ContDiffOn
 
 section
@@ -148,6 +158,23 @@ theorem norm_iteratedFDeriv_prod_right_le (hf : ContDiffAt 𝕜 n f (p, x)) (m :
     ‖iteratedFDeriv 𝕜 m (fun y ↦ f (p, y)) x‖ ≤ ‖iteratedFDeriv 𝕜 m f (p, x)‖ := by
   rw [hf.iteratedFDeriv_prod_right m hm]
   exact (iteratedFDeriv 𝕜 m f (p, x)).norm_compContinuous_linearIsometry_le
+    fun _ ↦ LinearIsometry.inr 𝕜 P E
+
+/-- The iterated derivatives in the second variable of two maps `C^n` at `(p, x)` differ at most by
+their total iterated derivatives: `‖Dᵐ (y ↦ f (p, y)) x - Dᵐ (y ↦ g (p, y)) x‖` is at most
+`‖Dᵐ f (p, x) - Dᵐ g (p, x)‖` for `m ≤ n`. -/
+theorem norm_iteratedFDeriv_prod_right_sub_le {g : P × E → F} (hf : ContDiffAt 𝕜 n f (p, x))
+    (hg : ContDiffAt 𝕜 n g (p, x)) (m : ℕ) (hm : m ≤ n) :
+    ‖iteratedFDeriv 𝕜 m (fun y ↦ f (p, y)) x - iteratedFDeriv 𝕜 m (fun y ↦ g (p, y)) x‖ ≤
+      ‖iteratedFDeriv 𝕜 m f (p, x) - iteratedFDeriv 𝕜 m g (p, x)‖ := by
+  have h : iteratedFDeriv 𝕜 m (fun y ↦ f (p, y)) x - iteratedFDeriv 𝕜 m (fun y ↦ g (p, y)) x =
+      (iteratedFDeriv 𝕜 m f (p, x) - iteratedFDeriv 𝕜 m g (p, x)).compContinuousLinearMap
+        (fun _ ↦ ContinuousLinearMap.inr 𝕜 P E) := by
+    rw [hf.iteratedFDeriv_prod_right m hm, hg.iteratedFDeriv_prod_right m hm]
+    ext v
+    simp
+  rw [h]
+  exact ContinuousMultilinearMap.norm_compContinuous_linearIsometry_le _
     fun _ ↦ LinearIsometry.inr 𝕜 P E
 
 /-- An iterated derivative in the first variable is bounded by the total iterated derivative:

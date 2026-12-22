@@ -12,6 +12,7 @@ public import TauCeti.QuantumGroups.UqSl2.Commutator
 public import TauCeti.QuantumGroups.UqSl2.QuantumTrace
 public import TauCeti.QuantumGroups.UqSl2.Weights
 
+
 import Mathlib.Tactic
 
 /-!
@@ -55,9 +56,10 @@ determines a unique module map from `L_m^ε` that sends `v₀` to `v`, and more 
 * `TauCeti.UqSl2.LadderModule.e_pow_smul_vec`, `f_pow_smul_vec`: the action of their powers.
 * `TauCeti.UqSl2.LadderModule.map_smul_of_vec`: commutation of a complex-linear map out of
   `L_m^ε` with an element of `UqSl2 q` can be checked on the ladder vectors.
-* `TauCeti.UqSl2.LadderModule.isSimpleModule`: `L_m^ε` is simple at a generic parameter.
-* `TauCeti.UqSl2.LadderModule.hom_ext`: at a generic parameter, module maps out of `L_m^ε` are
-  determined by their value at `v₀`.
+* `TauCeti.UqSl2.LadderModule.isSimpleModule`: `L_m^ε` is simple when `[1]_q` through `[m]_q`
+  are nonzero.
+* `TauCeti.UqSl2.LadderModule.hom_ext`: under the same finite quantum-integer condition, module
+  maps out of `L_m^ε` are determined by their value at `v₀`.
 * `TauCeti.UqSl2.LadderModule.apply_eq_basis_repr_zero_smul`: at a generic parameter, an
   invariant functional on `L_m^ε` is determined by its value at `v₀`.
 * `TauCeti.UqSl2.LadderModule.lift_vec_zero`: `lift` sends `v₀` to the given vector.
@@ -117,6 +119,14 @@ theorem vec_coe (i : Fin (m + 1)) : vec q m ε i = basis q m ε i := by
   · congr
   · omega
 
+/-- The zeroth ladder vector is the zeroth basis vector. -/
+theorem vec_zero : vec q m ε 0 = basis q m ε 0 := by
+  simpa using (vec_coe (q := q) (m := m) (ε := ε) (0 : Fin (m + 1)))
+
+/-- The first ladder vector is the first basis vector when the ladder has positive weight. -/
+theorem vec_one : vec q (m + 1) ε 1 = basis q (m + 1) ε 1 := by
+  simpa using (vec_coe (q := q) (m := m + 1) (ε := ε) (1 : Fin (m + 2)))
+
 /-- The ladder vectors vanish exactly outside the range `0 ≤ j ≤ m`. -/
 @[simp]
 theorem vec_eq_zero_iff {j : ℤ} : vec q m ε j = 0 ↔ j < 0 ∨ (m : ℤ) < j := by
@@ -146,7 +156,7 @@ theorem basis_repr_vec (j : ℤ) (i : Fin (m + 1)) :
   · obtain ⟨k, rfl⟩ : ∃ k : Fin (m + 1), (k : ℤ) = j := ⟨⟨j.toNat, by omega⟩, by simp; omega⟩
     rw [vec_coe, Basis.repr_self, Finsupp.single_apply]
     exact if_congr (by rw [eq_comm, Fin.ext_iff]; omega) rfl rfl
-  · rw [vec_eq_zero_iff.mpr (by omega), map_zero, Finsupp.coe_zero, Pi.zero_apply,
+  · rw [vec_eq_zero_iff.mpr (by omega), map_zero, FunLike.coe_zero, Pi.zero_apply,
       ite_eq_right (by omega)]
 
 /-- The complex dimension of `L_m^ε` is `m + 1`. -/
@@ -360,7 +370,23 @@ theorem f_pow_smul_vec (n : ℕ) (j : ℤ) :
     rw [pow_succ', mul_smul, ih, smul_comm, f_smul_vec, smul_smul, Finset.prod_range_succ,
       Nat.cast_succ, add_assoc]
 
+/-- The powers of `F` recover each ladder vector from `v₀` with its quantum factorial. -/
+theorem f_pow_smul_vec_zero (n : ℕ) :
+    f q ^ n • vec q m ε 0 = quantumFactorial q n • vec q m ε n := by
+  simpa only [zero_add, quantumFactorial_def] using f_pow_smul_vec (q := q) (m := m) (ε := ε) n 0
+
 /-! ### Simplicity -/
+
+section DegreeZeroSimplicity
+
+variable (q ε)
+
+/-- Every signed degree-zero ladder is simple at every nonzero parameter. -/
+instance isSimpleModule_zero : IsSimpleModule (UqSl2 q) (LadderModule q 0 ε) := by
+  apply (isSimpleModule_iff (UqSl2 q) (LadderModule q 0 ε)).mpr
+  exact is_simple_module_of_finrank_eq_one (K := ℂ)
+    (by simp)
+end DegreeZeroSimplicity
 
 /-- A `UqSl2 q`-submodule of `L_m^ε` containing a nonzero complex multiple of `v_j` contains
 `v_j`. -/
@@ -368,8 +394,9 @@ private theorem vec_mem_of_smul_mem {N : Submodule (UqSl2 q) (LadderModule q m �
     (hc : c ≠ 0) {j : ℤ} (h : c • vec q m ε j ∈ N) : vec q m ε j ∈ N :=
   (Submodule.smul_mem_iff (N.restrictScalars ℂ) hc).mp h
 
-/-- At a generic parameter, every nonzero vector of `L_m^ε` generates the whole module. -/
-private theorem span_singleton_eq_top (hq : IsGenericQuantumParameter q)
+/-- If `quantumFactorial q m ≠ 0`, every nonzero vector of `L_m^ε` generates it. -/
+private theorem span_singleton_eq_top
+    (hq : quantumFactorial q m ≠ 0)
     {x : LadderModule q m ε} (hx : x ≠ 0) : Submodule.span (UqSl2 q) {x} = ⊤ := by
   set N := Submodule.span (UqSl2 q) {x}
   -- Let `j₀` be the largest index of a nonzero coordinate of `x`.
@@ -377,6 +404,7 @@ private theorem span_singleton_eq_top (hq : IsGenericQuantumParameter q)
     rw [Finsupp.support_nonempty_iff, Ne, LinearEquiv.map_eq_zero_iff]
     exact hx
   set j₀ := ((basis q m ε).repr x).support.max' hs
+  have hj₀ : (j₀ : ℕ) ≤ m := Nat.le_of_lt_succ j₀.isLt
   -- Then `E ^ j₀ • x` is a nonzero multiple of `v₀`.
   have hv₀ : vec q m ε 0 ∈ N := by
     have hmem : e q ^ (j₀ : ℕ) • x ∈ N := N.smul_mem _ (Submodule.mem_span_singleton_self x)
@@ -385,8 +413,11 @@ private theorem span_singleton_eq_top (hq : IsGenericQuantumParameter q)
     · rw [smul_comm, ← vec_coe, e_pow_smul_vec, sub_self, smul_smul] at hmem
       refine vec_mem_of_smul_mem (mul_ne_zero ?_ ?_) hmem
       · exact Finsupp.mem_support_iff.mp (Finset.max'_mem _ hs)
-      · exact Finset.prod_ne_zero_iff.mpr fun i hi =>
-          mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero) (quantumInteger_ne_zero hq (by omega))
+      · apply Finset.prod_ne_zero_iff.mpr
+        intro i hi
+        have hi := Finset.mem_range.mp hi
+        exact mul_ne_zero (Int.cast_ne_zero.mpr ε.ne_zero)
+          (quantumInteger_ne_zero_of_quantumFactorial_ne_zero hq (by omega) (by omega))
     · intro i _ hi
       by_cases his : i ∈ ((basis q m ε).repr x).support
       · have hlt : i < j₀ := lt_of_le_of_ne (Finset.le_max' _ i his) hi
@@ -397,17 +428,16 @@ private theorem span_singleton_eq_top (hq : IsGenericQuantumParameter q)
   -- The powers of `F` recover every basis vector from `v₀`.
   have hbasis (i : Fin (m + 1)) : basis q m ε i ∈ N := by
     have hmem : f q ^ (i : ℕ) • vec q m ε 0 ∈ N := N.smul_mem _ hv₀
-    rw [f_pow_smul_vec, zero_add] at hmem
+    rw [f_pow_smul_vec_zero] at hmem
     rw [← vec_coe]
-    exact vec_mem_of_smul_mem (Finset.prod_ne_zero_iff.mpr fun l _ =>
-      quantumInteger_ne_zero hq (by omega)) hmem
+    exact vec_mem_of_smul_mem (quantumFactorial_ne_zero_of_le (by omega) hq) hmem
   rw [Submodule.eq_top_iff']
   intro z
   rw [← (basis q m ε).sum_repr z]
   exact N.sum_mem fun i _ => N.smul_of_tower_mem _ (hbasis i)
 
-/-- At a generic parameter, the signed ladder module `L_m^ε` is a simple `UqSl2 q`-module. -/
-theorem isSimpleModule (hq : IsGenericQuantumParameter q) :
+/-- If `quantumFactorial q m ≠ 0`, the signed ladder module `L_m^ε` is simple. -/
+theorem isSimpleModule (hq : quantumFactorial q m ≠ 0) :
     IsSimpleModule (UqSl2 q) (LadderModule q m ε) := by
   have : Nontrivial (LadderModule q m ε) := nontrivial_of_ne _ _ ((basis q m ε).ne_zero 0)
   refine isSimpleModule_iff_toSpanSingleton_surjective.mpr ⟨this, fun x hx z => ?_⟩
@@ -416,9 +446,10 @@ theorem isSimpleModule (hq : IsGenericQuantumParameter q) :
     exact Submodule.mem_top
   exact Submodule.mem_span_singleton.mp hz
 
-/-- At a generic parameter, a `UqSl2 q`-module map out of `L_m^ε` is determined by its value at
-the highest vector `v₀`. -/
-theorem hom_ext (hq : IsGenericQuantumParameter q) {V : Type*} [AddCommMonoid V]
+/-- If `quantumFactorial q m ≠ 0`, a module map out of `L_m^ε` is determined by
+its value at the highest vector `v₀`. -/
+theorem hom_ext (hq : quantumFactorial q m ≠ 0)
+    {V : Type*} [AddCommMonoid V]
     [Module (UqSl2 q) V] {φ ψ : LadderModule q m ε →ₗ[UqSl2 q] V}
     (h : φ (vec q m ε 0) = ψ (vec q m ε 0)) : φ = ψ := by
   refine LinearMap.ext_on (span_singleton_eq_top hq (x := vec q m ε 0) (by simp)) ?_
@@ -538,6 +569,53 @@ theorem homOfVec_apply (φ : LadderModule q m ε →ₗ[ℂ] V)
     (x : LadderModule q m ε) : homOfVec φ he hf hk x = φ x :=
   (rfl)
 
+/-- Each positive coordinate is read from the preceding coordinate after applying E. -/
+private theorem e_coordinate (x : LadderModule q m ε) (i : Fin (m + 1)) (hi : i ≠ 0) :
+    (basis q m ε).repr (e q • x) ⟨(i : ℕ) - 1, by omega⟩ =
+      (basis q m ε).repr x i * ((ε : ℂ) * quantumInteger q (m - (i : ℤ) + 1)) := by
+  have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+  conv_lhs => rw [← (basis q m ε).sum_repr x, Finset.smul_sum]
+  simp only [smul_comm (e q), e_smul_basis, smul_smul, map_sum, map_smul,
+    FunLike.coe_sum, Finset.sum_apply, smul_apply, basis_repr_vec, smul_eq_mul]
+  rw [Finset.sum_eq_single i]
+  · have h : (((i : ℕ) - 1 : ℕ) : ℤ) = (i : ℤ) - 1 := by omega
+    rw [h, ite_eq_left rfl, mul_one]
+  · intro j _ hji
+    have h : (((i : ℕ) - 1 : ℕ) : ℤ) ≠ (j : ℤ) - 1 := by
+      intro h
+      apply hji
+      apply Fin.ext
+      omega
+    simp only [ite_eq_right h, mul_zero]
+  · simp
+
+/-- Under quantum-factorial nonvanishing, the kernel of E is the highest-weight line. -/
+theorem e_smul_eq_zero_iff
+    (hq : quantumFactorial q m ≠ 0)
+    (x : LadderModule q m ε) :
+    e q • x = 0 ↔ x = (basis q m ε).repr x 0 • vec q m ε 0 := by
+  rw [vec_zero]
+  constructor
+  · intro he
+    have hz (i : Fin (m + 1)) (hi : i ≠ 0) : (basis q m ε).repr x i = 0 := by
+      have hi0 : (i : ℕ) ≠ 0 := fun h => hi (Fin.ext h)
+      have him : (i : ℕ) ≤ m := Nat.le_of_lt_succ i.isLt
+      have h := e_coordinate x i hi
+      rw [he, map_zero] at h
+      simp only [FunLike.coe_zero, Pi.zero_apply] at h
+      exact (mul_eq_zero.mp h.symm).resolve_right
+        (mul_ne_zero (by exact_mod_cast ε.ne_zero)
+          (quantumInteger_ne_zero_of_quantumFactorial_ne_zero hq (by omega) (by omega)))
+    apply (basis q m ε).repr.injective
+    ext i
+    by_cases hi : i = 0
+    · subst i
+      simp
+    · simp [hi, hz i hi]
+  · intro hx
+    rw [hx, smul_comm (e q)]
+    simp
+
 /-- The `UqSl2 q`-module map `L_m^ε → V` determined by a vector `v` of weight `ε q^m` killed by
 `E` and by `F^(m+1)`. It sends `v_j` to `F^j v / ([1]_q ⋯ [j]_q)`. -/
 def lift (hq : IsGenericQuantumParameter q) {v : V} (hv : v ∈ weightSpace q V (ε * q ^ m))
@@ -573,7 +651,8 @@ theorem lift_vec_zero : lift hq hv he hf (vec q m ε 0) = v := by
 include hq in
 /-- The map induced by a nonzero vector is injective. -/
 theorem lift_injective (hv0 : v ≠ 0) : Function.Injective (lift hq hv he hf) :=
-  have := isSimpleModule (m := m) (ε := ε) hq
+  have := isSimpleModule (m := m) (ε := ε)
+    (quantumFactorial_ne_zero hq _)
   LinearMap.injective_of_ne_zero fun h0 => hv0 <| by
     rw [← lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
 
@@ -598,9 +677,10 @@ theorem apply_eq_basis_repr_zero_smul
 
 /-! ### Schur's lemma and pairwise non-isomorphism -/
 
-/-- Schur's lemma for `L_m^ε`: at a generic parameter, every `UqSl2 q`-endomorphism of `L_m^ε`
+/-- If `quantumFactorial q m ≠ 0`, every `UqSl2 q`-endomorphism of `L_m^ε`
 is multiplication by a unique complex scalar. -/
-theorem algebraMap_end_bijective (hq : IsGenericQuantumParameter q) :
+theorem algebraMap_end_bijective
+    (hq : quantumFactorial q m ≠ 0) :
     Function.Bijective (algebraMap ℂ (Module.End (UqSl2 q) (LadderModule q m ε))) :=
   have := isSimpleModule (m := m) (ε := ε) hq
   IsSimpleModule.algebraMap_end_bijective_of_isAlgClosed ℂ

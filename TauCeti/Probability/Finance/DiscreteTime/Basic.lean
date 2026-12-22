@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Function.L1Space.Finite
 public import TauCeti.Probability.Finance.Arbitrage
 
 /-!
@@ -19,6 +20,11 @@ known at the current trading date, and depend only on prices and holdings up to 
 of zero cost. Equivalently, every almost surely nonnegative terminal gain vanishes almost
 surely. The definition uses the null sets of `P`, so zero-mass states do not create arbitrage.
 No finiteness of the sample space or probability assumption is needed for this basic API.
+
+On a finite sample space, the gains of adapted holdings in prices known at their dates are
+integrable under every finite measure (`TauCeti.Finance.integrable_gains`). Martingale measures
+and the pricing of attainable claims are in
+`TauCeti.Probability.Finance.DiscreteTime.MartingaleMeasure`.
 
 ## References
 
@@ -52,6 +58,11 @@ theorem gains_eq_sum (X H : ℕ → Ω → Fin d → ℝ) (t : ℕ) (ω : Ω) :
   rw [gains_def, ← sum_comm]
   exact sum_congr rfl fun i _ ↦
     simpleGains_apply_eq_sum (τ := id) (monotone_id.monotoneOn _) le_rfl _ _
+
+/-- Gains as the sum over dates of the scalar products of holdings with price increments. -/
+theorem gains_eq_sum_dotProduct (X H : ℕ → Ω → Fin d → ℝ) (t : ℕ) (ω : Ω) :
+    gains X H t ω = ∑ s ∈ range t, H s ω ⬝ᵥ (X (s + 1) ω - X s ω) := by
+  simp only [gains_eq_sum, dotProduct, Pi.sub_apply]
 
 /-- No gains have accrued at time zero. -/
 @[simp] theorem gains_zero (X H : ℕ → Ω → Fin d → ℝ) : gains X H 0 = 0 := by
@@ -123,6 +134,11 @@ theorem gains_congr_price {X Y H : ℕ → Ω → Fin d → ℝ} {t : ℕ}
   refine sum_congr rfl fun s hs ↦ ?_
   rw [h (s + 1) (mem_range.mp hs), h s (mem_range.mp hs).le]
 
+/-- Up to a horizon `T`, the gains are those of the prices stopped at `T`. -/
+theorem gains_eq_gains_stopped (X H : ℕ → Ω → Fin d → ℝ) {t T : ℕ} (htT : t ≤ T) :
+    gains X H t = gains (fun s ↦ X (min s T)) H t :=
+  gains_congr_price fun s hs ↦ by rw [min_eq_left (hs.trans htT)]
+
 /-- If prices have no increments almost surely, every strategy has zero gains almost surely.
 The exceptional null set may depend on the date. -/
 theorem gains_ae_eq_zero_of_ae_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω}
@@ -132,6 +148,23 @@ theorem gains_ae_eq_zero_of_ae_eq {mΩ : MeasurableSpace Ω} {P : Measure Ω}
     with ω hω
   rw [gains_eq_sum]
   exact sum_eq_zero fun s hs ↦ by simp [hω s hs]
+
+/-- Up to a horizon `n`, the gains at `t ≤ n` are the elementary integrals of the strategy that
+trades at the dates `0, 1, …, n`, evaluated at `t`. -/
+theorem gains_eq_sum_simpleGains (X H : ℕ → Ω → Fin d → ℝ) {t n : ℕ} (htn : t ≤ n) :
+    gains X H t = ∑ i, simpleGains id n (fun s ω ↦ H s ω i) (fun s ω ↦ X s ω i) t := by
+  ext ω
+  rw [gains_def, Finset.sum_apply]
+  exact sum_congr rfl fun i _ ↦
+    (simpleGains_apply_eq_sum (τ := id) (a := fun s ω ↦ H s ω i) (monotone_id.monotoneOn _)
+      le_rfl _ ω).trans (simpleGains_apply_eq_sum (τ := id) (a := fun s ω ↦ H s ω i)
+        (monotone_id.monotoneOn _) htn (fun s ω ↦ X s ω i) ω).symm
+
+/-- Up to `T`, gains equal the sum of the coordinatewise elementary integrals against
+the stopped prices, evaluated at `t`. -/
+theorem gains_eq_sum_simpleGains_stopped (X H : ℕ → Ω → Fin d → ℝ) {t T : ℕ} (ht : t ≤ T) :
+    gains X H t = (∑ i, simpleGains id T (fun s ω ↦ H s ω i) (fun s ω ↦ X (min s T) ω i)) t := by
+  rw [gains_eq_gains_stopped X H ht, gains_eq_sum_simpleGains _ _ ht, Finset.sum_apply]
 
 section Measurability
 
@@ -151,6 +184,14 @@ theorem stronglyMeasurable_gains (hX : ∀ s ≤ t, StronglyMeasurable[ℱ s] (X
 theorem stronglyAdapted_gains (hX : StronglyAdapted ℱ X) (hH : StronglyAdapted ℱ H) :
     StronglyAdapted ℱ (gains X H) :=
   fun _ ↦ stronglyMeasurable_gains (fun s _ ↦ hX s) (fun s _ ↦ hH s)
+
+/-- On a finite sample space, the gains of adapted holdings in prices known at their dates are
+integrable under every finite measure. -/
+theorem integrable_gains [Finite Ω] {Q : Measure Ω} [IsFiniteMeasure Q]
+    (hX : ∀ s ≤ t, StronglyMeasurable[ℱ s] (X s)) (hH : StronglyAdapted ℱ H) :
+    Integrable (gains X H t) Q :=
+  ((stronglyMeasurable_gains hX fun s _ ↦ hH s).mono (ℱ.le t)).aestronglyMeasurable
+    |>.integrable_of_finite
 
 end Measurability
 

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 
 /-!
 # The determinant morphism of the general linear group
@@ -43,6 +44,9 @@ of the coordinate morphism, and hence injectivity of that morphism.
   group-like element.
 * `TauCeti.GeneralLinear.det_genericMatrix`: the determinant of the generic matrix is that
   group-like element.
+* `TauCeti.GeneralLinear.val_mapGroupLike_determinantGroupLike`: the restriction of the
+  determinant character along a bialgebra map is the determinant of the image of the generic
+  matrix.
 * `TauCeti.GeneralLinear.ringInverse_det_genericMatrix`: the inverse of the generic determinant
   is the antipode of the determinant.
 * `TauCeti.GeneralLinear.antipode_genericMatrix`: the antipode of a generic entry is the inverse
@@ -102,6 +106,14 @@ theorem det_genericMatrix :
     ext i j
     simp [localizedGenericMatrix_apply]
   rw [hmap, ← AlgEquiv.map_det, determinantGroupLike_val]
+
+/-- The restriction of the determinant character along a bialgebra map `f` out of the coordinate
+algebra of `GLₙ` is the determinant of the image of the generic matrix under `f`. -/
+theorem val_mapGroupLike_determinantGroupLike {D : Type*} [CommRing D] [Bialgebra R D]
+    (f : coordinateHopfAlgebra R n →ₐc[R] D) :
+    (f.mapGroupLike (determinantGroupLike R n) : D) = ((genericMatrix R n).map f).det := by
+  rw [BialgHom.val_mapGroupLike, ← det_genericMatrix, ← BialgHom.coe_toAlgHom, AlgHom.map_det,
+    AlgHom.mapMatrix_apply]
 
 /-- The inverse of the generic determinant of `GLₙ` is the antipode `S(det)` of the determinant
 group-like element. -/

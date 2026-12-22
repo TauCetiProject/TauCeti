@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GramSize.Head
+public import TauCeti.LinearAlgebra.Matrix.GramSize.Head.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
 
 /-!
@@ -29,6 +29,11 @@ at `b + 1`, then `σ⁻¹ f_b` has size `i + m + 5`
 Gram matrix of `γ` has size `9r` for every `r ≤ min(j, ϱ + 1)`
 (`TauCeti.GramSize.frameMinor_mem_ofSize_of_mem_partialUnitriangularSubgroup`).
 
+Over a head the dual frame vectors are short: for `m = 1`, if `p` is a head of length `j`
+(`TauCeti.GramSize.IsHead`) with Weyl element `w_p = TauCeti.splitWeylElement j p T`, and `z`,
+`w_p⁻¹ z` are near at `j`, then for `a < j` the vector `e*_a` has length at most `L ^ (8ϱ + 7)`
+at `z` (`TauCeti.GramSize.IsHead.lengthLeAt_eStar_of_isFloorNear`).
+
 ## Provenance
 
 These statements follow the Lean project grh-lean
@@ -40,6 +45,14 @@ port of `New.Floors.FloorGroups.floorGroup_apply_besselFrame` of
 `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`. There the set `K` and its size are fields of a
 place datum and of a gauge, with size `1`; here `K` is an arbitrary set whose elements have
 size `m`.
+
+The bound on dual frame vectors over a head follows the same project, file
+`grh/src/New/Spanning/Frames/Depth.lean`
+(`New.Floors.Gauge.exists_unit_mem_stableProducts_of_isHead`), where `K` comes from a gauge. The
+bound on the column `s e*_a` used there is
+`TauCeti.GramSize.IsHead.mulVec_single_eStar_mem_vecsOfSize`, the port of
+`New.Floors.Size.dual_mem_vecsOfSize` (`src/New/Spanning/Frames/TwoGauges.lean`), credited in
+`TauCeti/LinearAlgebra/Matrix/GramSize/Head/Basic.lean`.
 -/
 
 public section
@@ -120,6 +133,33 @@ theorem inv_mulVec_single_besselFrame_mem_vecsOfSize (hT : IsUnit T)
   split_ifs
   · exact S.zero_mem _
   · exact S.ofSize_monotone (by omega) (S.mem_matsOfSize.1 h_size k _)
+
+variable {S} in
+/-- **Over a head, the dual frame vectors are short.** Let `T` be invertible, let the elements of
+`K` have size `1`, let `p` be a head of length `j`, and let `z` and `w_p⁻¹ z` be near at `j`.
+Then for `a < j` the vector `e*_a` has length at most `L ^ (8ϱ + 7)` at `z`. -/
+theorem IsHead.lengthLeAt_eStar_of_isFloorNear {p : ℕ → Aˣ} (hT : IsUnit T)
+    (hK : ∀ y ∈ K, ⟪y⟫ ∈ S.matsOfSize 1) (hp : S.IsHead j p)
+    {z : unitaryGroupOf (splitGram ϱ T)} (hz : IsFloorNear K j z)
+    (hzp : IsFloorNear K j ((splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹ * z))
+    {a : Fin ϱ} (ha : (a : ℕ) < j) :
+    S.LengthLeAt (z : GL (BesselIndex ϱ κ) A) (8 * ϱ + 7) (Pi.single (.inr (.inr a)) 1) := by
+  obtain ⟨s, hs, hsK⟩ := isFloorNear_iff.1 hz
+  obtain ⟨η, hη, hηK⟩ := isFloorNear_iff.1 hzp
+  have hsz := hK _ hsK
+  have hηz : ⟪η * (splitWeylElement j (fun a : Fin ϱ ↦ p a) T)⁻¹ * z⟫ ∈ S.matsOfSize 1 := by
+    rw [mul_assoc]
+    exact hK _ hηK
+  -- By Cramer's rule and the head, the column `s e*_a` has size `8ϱ + 1`.
+  have h_col := hp.mulVec_single_eStar_mem_vecsOfSize S hT hη hηz hs hsz ha
+  -- Read at `z`, the vector `e*_a` is `(s z)⁻¹ (s e*_a)`, and `(s z)⁻¹` has size `5`.
+  have h_inv : ⟪(s * z)⁻¹⟫ ∈ S.matsOfSize 5 := by
+    rw [Subgroup.coe_inv]
+    exact S.inv_mem_matsOfSize_of_mem_unitaryGroupOf (isUnit_splitGram ϱ hT) (s * z).property hsz
+  have h_eq : ⟪z⁻¹⟫ = ⟪(s * z)⁻¹⟫ * ⟪s⟫ := by
+    rw [← Units.val_mul, ← Subgroup.coe_mul, show (s * z)⁻¹ * s = z⁻¹ by group]
+  rw [lengthLeAt_iff, ← Subgroup.coe_inv, h_eq, ← mulVec_mulVec]
+  exact S.mem_vecsOfSize_of_le (S.mulVec_mem_vecsOfSize h_inv h_col) (by omega)
 
 end GramSize
 

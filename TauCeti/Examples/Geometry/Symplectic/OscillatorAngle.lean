@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.DarbouxChart
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.ActionAngle
 public import TauCeti.Geometry.Symplectic.Manifold.Plane
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Examples: the orientation of the angle of the harmonic oscillator
@@ -115,21 +116,13 @@ theorem hasFDerivAt_clockwiseAngle {y : ℝ × ℝ} (hy : y.1 ≠ 0) :
       (-((y.1 ^ 2 + y.2 ^ 2)⁻¹ • (y.1 • snd ℝ ℝ ℝ - y.2 • fst ℝ ℝ ℝ))) y :=
   (hasFDerivAt_counterclockwiseAngle hy).const_sub (π / 2)
 
-/-- For `q > 0`, `√(1 + (p / q)²) = r / q` with `r = √(q² + p²)`. -/
-private theorem sqrt_one_add_div_sq {y : ℝ × ℝ} (hy : 0 < y.1) :
-    √(1 + (y.2 / y.1) ^ 2) = √(y.1 ^ 2 + y.2 ^ 2) / y.1 := by
-  rw [show 1 + (y.2 / y.1) ^ 2 = (√(y.1 ^ 2 + y.2 ^ 2) / y.1) ^ 2 by
-    rw [div_pow √_, sq_sqrt (by positivity)]
-    field_simp]
-  exact sqrt_sq (by positivity)
-
 /-- On the right half-plane the counterclockwise angle is the angle of Mathlib's polar
 coordinates `polarCoord`, there the argument of `q + i p`. -/
 theorem counterclockwiseAngle_eq_polarCoord_snd {y : ℝ × ℝ} (hy : 0 < y.1) :
     counterclockwiseAngle y = (polarCoord y).2 := by
   have hr0 : √(y.1 ^ 2 + y.2 ^ 2) ≠ 0 := by positivity
-  rw [counterclockwiseAngle_apply, polarCoord_apply, arctan_eq_arcsin, sqrt_one_add_div_sq hy,
-    Complex.arg_of_re_nonneg (by simpa using hy.le)]
+  rw [counterclockwiseAngle_apply, polarCoord_apply, arctan_eq_arcsin,
+    Real.sqrt_one_add_div_sq hy y.2, Complex.arg_of_re_nonneg (by simpa using hy.le)]
   congr 1
   rw [Complex.norm_def, Complex.normSq_apply]
   simp [field, ← sq]
@@ -143,7 +136,7 @@ theorem oscillatorActionAngle_clockwiseAngle {y : ℝ × ℝ} (hy : 0 < y.1) :
     ring_nf
   have hr0 : √(y.1 ^ 2 + y.2 ^ 2) ≠ 0 := by positivity
   rw [oscillatorActionAngle_apply, clockwiseAngle_apply, sin_pi_div_two_sub, cos_pi_div_two_sub,
-    cos_arctan, sin_arctan, sqrt_one_add_div_sq hy, hr]
+    cos_arctan, sin_arctan, Real.sqrt_one_add_div_sq hy y.2, hr]
   ext <;> simp [field]
 
 /-- At a point `(√(2I) sin θ, √(2I) cos θ)` with `θ ∈ (0, π)` and `I > 0`, the clockwise angle is

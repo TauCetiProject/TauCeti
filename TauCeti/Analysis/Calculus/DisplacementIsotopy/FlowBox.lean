@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.DisplacementIsotopy.Suspension
 public import TauCeti.Dynamics.Flow.TimeDependent.FlowBox
+import TauCeti.Analysis.Calculus.DisplacementIsotopy.Bounds
 
 /-!
 # Steering a time-dependent flow across a slab
@@ -35,7 +36,7 @@ So a prescribed endpoint map `h` close to the identity, inserted before the flow
 slab of regular levels, is realized by a modification of `v` supported in that slab. The steered
 field is as regular as its ingredients: `TauCeti.contDiff_timeDependentFlowBoxPushforward` with
 `TauCeti.contDiff_displacementIsotopyGenerator` makes it `C^n` for a `C^(n+1)` field `v`, a `C^n`
-map `h` and a `C^(n+1)` cutoff `ρ`, `1 ≤ n`.
+map `h` and a `C^(n+1)` cutoff `ρ`.
 
 The modification is also small. At a time `τ` it is `v' τ - v τ = G ∘ φ(τ, τ₀)` with
 `G z = Dφ(τ₀, τ)(z) (Z_τ z)`, and the generator `Z_τ` is bounded by `|ρ'(τ)| ε` and
@@ -47,6 +48,20 @@ in a fixed compact set and over the times of a compact set, `v'` is `C¹`-close 
 difference from `v` is at most `C ε`, and the derivative of that difference is at most
 `C (ε + c / (1 - c))`, for a constant `C` depending only on `v`, `ρ` and the two compact sets
 (`TauCeti.exists_forall_norm_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le`).
+
+The same holds in `C^n` for a jointly `C^(n+1)` field `v`, with derivatives taken jointly in the
+time and the point, as the `C^n` size of a modification of a field on the slab requires. Fix
+`c < 1`, a `C^(n+1)` cutoff `ρ` whose derivatives of orders `0` to `n + 1` are bounded, and a
+bound `M`. If the derivatives of `h - id` of orders `0` to `n` are bounded by `ε ≤ M`, those of
+`(τ, y) ↦ v' τ y - v τ y` of orders `0` to `n` are at most `C ε` at the times of a compact set.
+Here `C` depends only on `v`, `ρ`, `n`, `c`, `M` and the two compact sets
+(`exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le`).
+This combines the joint bound `‖D^j Z‖ ≤ K ε` for `j ≤ n` on `ℝ × E`
+(`TauCeti.exists_norm_iteratedFDeriv_displacementIsotopyGenerator_uncurry_le`) with the joint
+`C^n` continuity of the pushforward at the zero field: for any jointly `C^n` field `w` whose
+slices are supported in `B`, the derivatives of `(τ, y) ↦ (Ψ_* w) τ y - v τ y` up to order `n`
+are at most a constant times those of `(τ, z) ↦ w τ z`
+(`TauCeti.exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le`).
 
 ## Main results
 
@@ -60,6 +75,9 @@ difference from `v` is at most `C ε`, and the derivative of that difference is 
   the steered field is a
   `C¹`-small change of `v` when the displacement `h - id` is small, with Lipschitz constant small,
   and supported in a fixed compact set.
+* `exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le`:
+  the steered field is a `C^n`-small change of `v`, jointly in the time and the point, linearly
+  in the `C^n` size of the displacement.
 
 ## References
 
@@ -189,5 +207,40 @@ theorem exists_forall_norm_timeDependentFlowBoxPushforward_displacementIsotopyGe
         gcongr
         linarith
       _ = _ := by ring
+
+/-- **The steered field is a `C^n`-small change of the field, jointly in the time and the point.**
+Let `v` be jointly `C^(n+1)`, let `T` be a compact set of times, `B` a compact subset of `E`,
+`ρ` a `C^(n+1)` function with `|ρ| ≤ 1` whose derivatives of orders `0` to `n + 1` are bounded by
+`R`, `c < 1` and `M` real. There is a constant `C` such that the following holds for every `C^n`
+map `h` whose displacement `h - id` is `c`-Lipschitz, supported in `B`, and has derivatives of
+orders `0` to `n` bounded by `ε ≤ M`. At every time `τ ∈ T` and every point, the derivatives of
+orders `0` to `n` in `(τ, y)` of the difference `v' τ y - v τ y` between the steered field and `v`
+are bounded by `C ε`. -/
+theorem
+    exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le
+    {n : ℕ} (hvs : ContDiff ℝ (n + 1) fun p : ℝ × E ↦ v p.1 p.2) {T : Set ℝ} (hT : IsCompact T)
+    {B : Set E} (hB : IsCompact B) (hρ : ∀ τ, |ρ τ| ≤ 1) (hρc : ContDiff ℝ (n + 1) ρ) {R : ℝ}
+    (hR : ∀ i ≤ n + 1, ∀ τ, ‖iteratedDeriv i ρ τ‖ ≤ R) (hc : c < 1) (M : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ {h : E → E} (hu : LipschitzWith c fun z ↦ h z - z) {ε : ℝ},
+      ContDiff ℝ n h → (support fun z ↦ h z - z) ⊆ B → ε ≤ M →
+      (∀ i ≤ n, ∀ z, ‖iteratedFDeriv ℝ i (fun z ↦ h z - z) z‖ ≤ ε) →
+      ∀ τ ∈ T, ∀ y, ∀ j ≤ n, ‖iteratedFDeriv ℝ j (fun p : ℝ × E ↦ timeDependentFlowBoxPushforward
+        hv τ₀ (displacementIsotopyGenerator hu hc hρ) p.1 p.2 - v p.1 p.2) (τ, y)‖ ≤ C * ε := by
+  obtain ⟨C, hC0, hC⟩ :=
+    exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_sub_le (hv := hv) (τ₀ := τ₀) hvs
+      hT hB
+  obtain ⟨K, hK⟩ := exists_norm_iteratedFDeriv_displacementIsotopyGenerator_uncurry_le (E := E) n
+    hc M R
+  refine ⟨C * |K|, by positivity, ?_⟩
+  intro h hu ε hh hsupp hεM hε τ hτ y j hj
+  have hε0 : 0 ≤ ε := (norm_nonneg _).trans (hε 0 (Nat.zero_le n) 0)
+  -- The generator `(τ, y) ↦ Z_τ y` is jointly `C^n`, with slices supported in `B`.
+  have hZ : ContDiff ℝ n fun p : ℝ × E ↦ displacementIsotopyGenerator hu hc hρ p.1 p.2 :=
+    contDiff_displacementIsotopyGenerator hu hc hρ hh hρc
+  refine (hC (ε := |K| * ε) hZ
+    (fun τ ↦ (support_displacementIsotopyGenerator_subset hu hc hρ τ).trans hsupp)
+    (fun τ' _ z i hi ↦ (hK hu hρ hh hρc hR hεM hε (τ', z) i hi).trans ?_) τ hτ y j hj).trans_eq
+      (by ring)
+  exact mul_le_mul_of_nonneg_right (le_abs_self K) hε0
 
 end TauCeti

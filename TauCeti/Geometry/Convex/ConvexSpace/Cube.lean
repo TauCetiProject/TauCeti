@@ -9,7 +9,9 @@ public import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 public import Mathlib.Topology.Homotopy.HomotopyGroup
 public import TauCeti.Geometry.Convex.ConvexSpace.Defs
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
+import TauCeti.Geometry.Convex.ConvexSpace.PathConnectedSpaceStdSimplex
+import Mathlib.Algebra.BigOperators.Field
 
 /-!
 # Standard simplices as quotients of the cube and the prism
@@ -49,6 +51,9 @@ Mathlib's `HomotopyGroup`, with those of its singular simplicial set.
 * `Convexity.StdSimplex.splitLast`, with `Convexity.StdSimplex.continuous_splitLast`,
   `Convexity.StdSimplex.splitLast_map_succAbove`, `Convexity.StdSimplex.splitLast_ofCube_init` and
   `Convexity.StdSimplex.splitLast_ofCube_init_ofCube_one`.
+
+The barycentric coordinates also exhibit each nonempty finite simplex as a retract
+of the cube indexed by its vertices (`cubeRetraction_cubeCoordinates`).
 
 ## References
 
@@ -370,8 +375,8 @@ private lemma splitLast_weights (c : StdSimplex ℝ (Fin (n + 1))) (w : StdSimpl
       ∑ i : Fin n, if Fin.castAdd (m + 1) i = k then c.weights i.castSucc else 0 := by
   rw [splitLast, iConvexComb, weights_sConvexComb, weights_map,
     Finsupp.sum_mapDomain_index (by simp) (by simp [add_smul]),
-    Finsupp.sum_fintype _ _ (by simp), Finset.sum_apply', Fin.sum_univ_castSucc, add_comm]
-  simp [Finsupp.single_apply]
+    Finsupp.sum_fintype _ _ (by simp), sum_apply, Fin.sum_univ_castSucc, add_comm]
+  simp [Finsupp.single_apply, @eq_comm _ k]
 
 @[simp]
 lemma splitLast_weights_castAdd (c : StdSimplex ℝ (Fin (n + 1))) (w : StdSimplex ℝ (Fin (m + 1)))
@@ -463,5 +468,65 @@ lemma splitLast_ofCube_init_ofCube_one (t : I^(Fin (n + 1))) (a : I) :
       ofCube (n + 1) (Function.update t (Fin.last n) a) := by
   have := splitLast_ofCube_init (Function.update t (Fin.last n) a)
   rwa [Fin.init_update_last, Function.update_self] at this
+
+/-- The barycentric coordinates, regarded as a point of the unit cube. -/
+def cubeCoordinates {ι : Type*} : C(StdSimplex ℝ ι, ι → I) :=
+  ContinuousMap.pi fun i ↦ weightI i
+
+/-- Each cube coordinate is the corresponding barycentric weight. -/
+@[simp]
+lemma coe_cubeCoordinates_apply {ι : Type*} (x : StdSimplex ℝ ι) (i : ι) :
+    (cubeCoordinates x i : ℝ) = x.weights i := coe_weightI_apply i x
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Retract the unit cube onto the simplex. Normalize coordinates if their sum exceeds one,
+and otherwise give the missing mass to a chosen vertex. -/
+def cubeRetraction (a : ι) : C(ι → I, StdSimplex ℝ ι) := by
+  classical
+  let total (t : ι → I) : ℝ := ∑ i, (t i : ℝ)
+  let w (t : ι → I) (i : ι) :=
+    ((t i : ℝ) + if i = a then max 0 (1 - total t) else 0) / max 1 (total t)
+  have pos (t : ι → I) : 0 < max 1 (total t) := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
+  refine ⟨fun t ↦ ⟨Finsupp.equivFunOnFinite.symm (w t), ?_, ?_⟩, ?_⟩
+  · intro i
+    rw [Finsupp.equivFunOnFinite_symm_apply_apply]
+    apply div_nonneg _ (pos t).le
+    apply add_nonneg (t i).property.1
+    split_ifs
+    · exact le_max_left _ _
+    · exact le_rfl
+  · rw [Finsupp.sum_fintype _ _ (by simp)]
+    simp only [Finsupp.equivFunOnFinite_symm_apply_apply, w]
+    rw [← Finset.sum_div, Finset.sum_add_distrib, Finset.sum_ite_eq']
+    simp only [Finset.mem_univ, ite_true]
+    -- Fold the coordinate sum back into the local definition of total.
+    change (total t + max 0 (1 - total t)) / max 1 (total t) = 1
+    rw [div_eq_iff (pos t).ne', one_mul, add_max, add_zero, add_sub_cancel, max_comm]
+  · have c : Continuous total := continuous_finsetSum _ fun i _ ↦
+      continuous_subtypeVal.comp (continuous_apply i)
+    rw [(isEmbedding_toFun_comp_weights ℝ ι).continuous_iff]
+    refine continuous_pi fun i ↦ ?_
+    simp only [Function.comp_apply, Finsupp.equivFunOnFinite_symm_apply_apply, w]
+    apply Continuous.div _ (continuous_const.max c) (fun t ↦ (pos t).ne')
+    apply (continuous_subtypeVal.comp (continuous_apply i)).add
+    split_ifs
+    · exact continuous_const.max (continuous_const.sub c)
+    · exact continuous_const
+
+/-- The chosen vertex receives any missing mass before normalization. -/
+lemma cubeRetraction_weights [DecidableEq ι] (a : ι) (t : ι → I) (i : ι) :
+    (cubeRetraction a t).weights i =
+      ((t i : ℝ) + if i = a then max 0 (1 - ∑ j, (t j : ℝ)) else 0) /
+        max 1 (∑ j, (t j : ℝ)) := by
+  simp only [cubeRetraction, ContinuousMap.coe_mk, Finsupp.equivFunOnFinite_symm_apply_apply]
+
+/-- The retraction fixes the simplex pointwise. -/
+@[simp]
+lemma cubeRetraction_cubeCoordinates (a : ι) (x : StdSimplex ℝ ι) :
+    cubeRetraction a (cubeCoordinates x) = x := by
+  classical
+  ext i
+  simp [cubeRetraction_weights, x.total_of_fintype]
 
 end Convexity.StdSimplex

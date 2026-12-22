@@ -74,7 +74,7 @@ divisible, `f` extends along `n` to an additive map on all of `κ → ℤ`. -/
 private theorem exists_abs_le_mul_norm_of_injective (f : G →+ ℝ) {n : G →+ (κ → ℤ)}
     (hn : Function.Injective n) : ∃ C, 0 ≤ C ∧ ∀ g, |f g| ≤ C * ‖n g‖ := by
   classical
-  obtain ⟨ψ, hψ⟩ := (Module.Baer.of_divisible ℝ).extension_property_addMonoidHom n hn f
+  obtain ⟨ψ, hψ⟩ := (Module.Baer.of_isDivisibleBy ℝ).extension_property_addMonoidHom n hn f
   refine ⟨∑ i, ‖ψ (Pi.single i 1)‖, sum_nonneg fun i _ ↦ norm_nonneg _, fun g ↦ ?_⟩
   rw [← hψ, comp_apply, ← Real.norm_eq_abs]
   exact ψ.toIntLinearMap.norm_pi_apply_le_sum (n g)

@@ -8,8 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Semicircle.PDF
 import TauCeti.Probability.Cdf.Density
 import TauCeti.Probability.Distributions.Beta.Cdf
-import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Semicircle
 
 /-!
 # Cumulative distribution function of the semicircle law
@@ -59,19 +58,11 @@ theorem cdf_semicircleMeasure_zero : cdf semicircleMeasure 0 = 1 / 2 := by
 private lemma hasDerivAt_semicircle_cdf_formula {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
     HasDerivAt (fun y : ℝ ↦ 1 / 2 + (y * √(1 - y ^ 2) + arcsin y) / π)
       (semicirclePDFReal x) x := by
-  have hpos : 0 < 1 - x ^ 2 := by
-    nlinarith [mul_pos (by linarith [hx.1] : 0 < x + 1)
-      (by linarith [hx.2] : 0 < 1 - x)]
-  have hs := ((hasDerivAt_id x).pow 2).const_sub 1 |>.sqrt hpos.ne'
-  convert (((hasDerivAt_id x).mul hs).add
-    (hasDerivAt_arcsin hx.1.ne' hx.2.ne)).div_const π |>.const_add (1 / 2) using 1
-  · rfl
-  · simp only [id_eq, Pi.pow_apply, mul_one, Nat.cast_ofNat, Nat.reduceSub, pow_one]
-    rw [semicirclePDFReal_apply]
-    have hsq := sq_sqrt hpos.le
-    have hne := (sqrt_pos.2 hpos).ne'
-    field_simp
-    nlinarith
+  rw [semicirclePDFReal_apply]
+  convert ((hasDerivAt_mul_sqrt_one_sub_sq_add_arcsin_div_two hx.1.ne' hx.2.ne).const_mul
+    (2 / π)).const_add (1 / 2) using 1
+  ext y
+  ring
 
 /-- The elementary semicircle cdf formula on the closed support interval. -/
 theorem cdf_semicircleMeasure_of_mem_Icc {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) :

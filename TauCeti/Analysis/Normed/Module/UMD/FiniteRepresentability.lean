@@ -49,10 +49,8 @@ theorem UMD.CubeBound.finitelyRepresentable {p : ℝ≥0∞} {C : ℝ≥0}
   have htest := h.paleyWalshProcess_transform_bound n
     (r := finiteWordBits n) (μ := uniformOn Set.univ) .of_discrete c p C
     (fun w ↦ ?_) v
-  · simpa only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
-      Function.comp_def, bitPrefix_finiteWordBits] using htest
-  · simpa only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast,
-      Function.comp_def, bitPrefix_finiteWordBits] using UMD.cubeBound_iff.mp hF n w c hc
+  · simpa only [paleyWalshProcess_finiteWordBits] using htest
+  · simpa only [paleyWalshProcess_finiteWordBits] using UMD.cubeBound_iff.mp hF n w c hc
 
 /-- Finite representability can only decrease the optimal UMD cube constant. -/
 theorem FinitelyRepresentable.beta_le (h : FinitelyRepresentable 𝕜 E F) (p : ℝ≥0∞) :

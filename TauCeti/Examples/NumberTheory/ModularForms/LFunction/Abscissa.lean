@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Meromorphic.Order
 public import Mathlib.NumberTheory.LSeries.RiemannZeta
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 import Mathlib.NumberTheory.LSeries.Linearity
@@ -12,6 +13,7 @@ import TauCeti.NumberTheory.ArithmeticFunction.Sigma.Complex
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.Divisor.PowerSum
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 import TauCeti.NumberTheory.ModularForms.LFunction.Abscissa
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
 
@@ -23,8 +25,8 @@ The `q`-expansion coefficients `240 σ₃(n)` of the Eisenstein series `E₄` gi
 absolute convergence is `4`: the bound `k` of
 `TauCeti.ModularFormClass.abscissaOfAbsConv_qExpansion_coeff_le_of_Gamma1_le` is attained in
 weight `4`. As real `x ↓ 4`, `(x - 4) L(E₄, x) → 240 ζ(4) = 8π⁴/3`, where `L(E₄, x)` is
-Mathlib's `LSeries` of the coefficients. `E₄` is not a cusp form: its constant coefficient
-is `1`.
+Mathlib's `LSeries` of the coefficients. Its zeta product gives a meromorphic continuation
+with a simple pole at `4`. The constant coefficient of `E₄` is `1`, so it is not cuspidal.
 
 * For `Δ` the cusp bound `(k + 1) / 2 = 13 / 2` (`CuspForm.abscissaOfAbsConv_qExpansion_coeff_le`)
   gives the safe bound `7`, and the bound `k = 12` of
@@ -93,6 +95,24 @@ theorem tendsto_sub_four_mul_LSeries_E₄ :
     rw [Function.comp_apply, LSeries_E₄ (by simpa using hx)]
     push_cast
     ring
+
+/-- The zeta product continues the coefficient L-series of `E₄` from `Re s > 4` and has a
+simple pole at `4`. -/
+theorem LSeries_E₄_hasMeromorphicContinuationAt_four :
+    let F := fun s : ℂ ↦ 240 * (riemannZeta s * riemannZeta (s - 3))
+    (∀ s : ℂ, 4 < s.re → LSeries (fun n ↦ (qExpansion 1 E₄).coeff n) s = F s) ∧
+      MeromorphicAt F 4 ∧ meromorphicOrderAt F 4 = -1 := by
+  refine ⟨fun _ hs ↦ LSeries_E₄ hs, ?_, ?_⟩
+  · fun_prop
+  · have hproduct : (fun s : ℂ ↦ 240 * (riemannZeta s * riemannZeta (s - 3))) =
+        (240 : ℂ) • (riemannZeta * (riemannZeta ∘ (· - 3))) := by
+      funext s
+      simp only [Pi.smul_apply, Pi.mul_apply, smul_eq_mul, Function.comp_apply]
+    have hz : riemannZeta 4 ≠ 0 := by rw [riemannZeta_four]; positivity
+    rw [hproduct, meromorphicOrderAt_const_smul_eq_meromorphicOrderAt (by norm_num),
+      meromorphicOrderAt_mul_of_ne_zero (analyticOn_riemannZeta 4 (by norm_num)) hz,
+      meromorphicOrderAt_comp_sub_const_eq_meromorphicOrderAt]
+    norm_num
 
 /-- `E₄` is not a cusp form: its constant coefficient is `1`. -/
 example (f : CuspForm 𝒮ℒ 4) : ⇑f ≠ ⇑E₄ := fun h ↦ by

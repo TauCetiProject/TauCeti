@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.Prod.Diagonal
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Exchangeability.ConditionallyIID.WeakConvergence
+import TauCeti.Topology.Instances.EReal.Affine
 
 /-!
 # Large deviation lower bounds for beta-gas empirical measures
@@ -53,11 +54,17 @@ matching upper bounds are in `TauCeti.Probability.Distributions.BetaGas.LargeDev
 
 ## Main results
 
+* `TauCeti.Probability.le_liminf_setLIntegral_betaGasWeight`: Gibbs' lower bound, in terms of the
+  weighted logarithmic energy of a measure with a bounded density, on sets of configurations of
+  probability tending to one under its product law.
 * `TauCeti.Probability.le_liminf_betaGasWeight_of_mem_nhds`: the local lower bound at a measure
   with a bounded density, in terms of its weighted logarithmic energy.
 * `TauCeti.Probability.le_liminf_betaGasWeight_of_mem_nhds_of_continuous`: the local lower bound
   at every probability measure, for continuous `V`.
 * `TauCeti.Probability.le_liminf_betaGasWeight_of_isOpen`: the open-set lower bound.
+* `TauCeti.Probability.le_liminf_log_betaGasPartitionFunction`: the free-energy lower bound
+  `liminf N⁻² log Z_N ≥ -(β / 2) inf E_V` for a continuous potential whose confinement term tends
+  to infinity, with `exp (-(β / 2) V)` integrable.
 * `TauCeti.Probability.iInf_nhds_liminf_betaGasWeight_eq` and
   `TauCeti.Probability.iInf_nhds_limsup_betaGasWeight_eq`: with the upper bound, the local
   exponential rate at every `μ` is exactly `-(β / 2) E_V(μ)`.
@@ -79,6 +86,30 @@ namespace TauCeti.Probability
 
 variable {V : ℝ → ℝ} {β : ℝ}
 
+/-- **Gibbs' lower bound in energy form.** Let `V` have kernel bounded below and let a probability
+measure `μ ≤ c • volume`, for a finite `c`, integrate `V`. If sets `A_N` of configurations of
+`N = n + 1` particles have probability tending to one under `μ^⊗N`, then under the unnormalized
+beta gas they have liminf rate at speed `N²` at least `-(β / 2) E_V(μ)`. -/
+theorem le_liminf_setLIntegral_betaGasWeight {μ : ProbabilityMeasure ℝ} {c : ℝ≥0∞} (hc : c ≠ ∞)
+    (hμ : (μ : Measure ℝ) ≤ c • volume) {a : ℝ}
+    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (hV : Integrable V μ)
+    {A : ∀ n : ℕ, Set (Fin (n + 1) → ℝ)} (hA : ∀ n, MeasurableSet (A n))
+    (hA1 : Tendsto (fun n : ℕ ↦ Measure.pi (fun _ : Fin (n + 1) ↦ (μ : Measure ℝ)) (A n)) atTop
+      (𝓝 1)) :
+    ((-(β / 2) : ℝ) : EReal) * logarithmicEnergy V μ ≤
+      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+        ENNReal.log (∫⁻ x in A n, ENNReal.ofReal (betaGasWeight (n + 1) β V x))) atTop := by
+  have : NullSingletonClass (μ : Measure ℝ) :=
+    NullSingletonClass.of_absolutelyContinuous (Measure.absolutelyContinuous_of_le_smul hμ)
+  have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
+    rw [ProbabilityMeasure.toMeasure_prod]
+    exact (measure_eq_zero_iff_ae_notMem.mp
+      (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
+  have hlog := integrable_log_abs_sub_of_le_smul_volume hc hμ ha hV
+  rw [logarithmicEnergy_eq_integral_sub μ ha hV hlog hne, ← EReal.coe_mul]
+  rw [ProbabilityMeasure.toMeasure_prod] at hlog ⊢
+  exact le_liminf_coe_inv_sq_mul_log_setLIntegral_betaGasWeight hc hμ hV hlog hA hA1
+
 /-- **Local lower bound at a measure with a bounded density.** Let `V` have kernel bounded below
 and let a probability measure `μ ≤ c • volume`, for a finite `c`, integrate `V`. Then every
 neighbourhood `U` of `μ` has, under the law of the empirical measure of the unnormalized beta gas
@@ -91,21 +122,12 @@ theorem le_liminf_betaGasWeight_of_mem_nhds {μ : ProbabilityMeasure ℝ} {c : �
       liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
         ((volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
           empiricalMeasureOfFintype U)) atTop := by
-  have : NullSingletonClass (μ : Measure ℝ) :=
-    NullSingletonClass.of_absolutelyContinuous (Measure.absolutelyContinuous_of_le_smul hμ)
-  have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
-    rw [ProbabilityMeasure.toMeasure_prod]
-    exact (measure_eq_zero_iff_ae_notMem.mp
-      (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
-  have hlog := integrable_log_abs_sub_of_le_smul_volume hc hμ ha hV
-  rw [logarithmicEnergy_eq_integral_sub μ ha hV hlog hne, ← EReal.coe_mul]
-  rw [ProbabilityMeasure.toMeasure_prod] at hlog ⊢
   set A : ∀ n : ℕ, Set (Fin (n + 1) → ℝ) := fun _ ↦ empiricalMeasureOfFintype ⁻¹' interior U
   have hA (n : ℕ) : MeasurableSet (A n) :=
     (isOpen_interior.preimage continuous_empiricalMeasureOfFintype).measurableSet
   have hA1 := tendsto_pi_empiricalMeasureOfFintype_preimage_nhds μ
     (isOpen_interior.mem_nhds (mem_interior_iff_mem_nhds.mpr hU))
-  refine (le_liminf_coe_inv_sq_mul_log_setLIntegral_betaGasWeight hc hμ hV hlog hA hA1).trans
+  refine (le_liminf_setLIntegral_betaGasWeight hc hμ ha hV hA hA1).trans
     (ENNReal.liminf_coe_mul_log_mono (.of_forall fun n ↦ ?_))
   rw [← withDensity_apply _ (hA n)]
   exact (Measure.le_map_apply measurable_empiricalMeasureOfFintype.aemeasurable _).trans
@@ -243,17 +265,32 @@ theorem le_liminf_betaGasWeight_of_isOpen (hV : Continuous V) {a : ℝ}
       liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
         ((volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
           empiricalMeasureOfFintype U)) atTop := by
-  have hc : -(β / 2) < 0 := by linarith
   -- Multiplying by the negative rate constant turns the infimum over `U` into a supremum.
-  have hanti : Antitone fun x : EReal ↦ ((-(β / 2) : ℝ) : EReal) * x := fun x y hxy ↦ by
-    simpa only [mul_comm] using EReal.mul_le_mul_of_nonpos_right hxy (EReal.coe_nonpos.2 hc.le)
-  have hcont (x : EReal) : ContinuousAt (fun x : EReal ↦ ((-(β / 2) : ℝ) : EReal) * x) x :=
-    (EReal.continuousAt_mul (p := ((-(β / 2) : ℝ), x)) (Or.inl (EReal.coe_ne_zero.2 hc.ne))
-      (Or.inl (EReal.coe_ne_zero.2 hc.ne)) (Or.inl (EReal.coe_ne_bot _))
-      (Or.inl (EReal.coe_ne_top _))).comp (continuous_const.prodMk continuous_id).continuousAt
-  rw [iInf_subtype', hanti.map_iInf_of_continuousAt (hcont _) (EReal.coe_mul_top_of_neg hc)]
+  have h := EReal.coe_mul_iInf_add_coe_of_neg (by linarith : -(β / 2) < 0) 0
+    fun μ : {μ // μ ∈ U} ↦ logarithmicEnergy V μ
+  simp only [EReal.coe_zero, add_zero] at h
+  rw [iInf_subtype', h]
   exact iSup_le fun μ ↦
     le_liminf_betaGasWeight_of_mem_nhds_of_continuous hV ha (hU.mem_nhds μ.property)
+
+/-- **Free-energy lower bound.** For a continuous potential `V` whose confinement term tends to
+infinity, with `exp (-(β / 2) V)` integrable, the partition function of `N` particles is at least
+`exp (-(β / 2) N² inf E_V)` on the exponential scale `N²`:
+`liminf N⁻² log Z_N ≥ -(β / 2) inf E_V`. This is the open-set lower bound of the unnormalized gas
+applied to the whole space. -/
+theorem le_liminf_log_betaGasPartitionFunction (hV : Continuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
+    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) :
+    ((-(β / 2) : ℝ) : EReal) * ⨅ μ, logarithmicEnergy V μ ≤
+      liminf (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) *
+        ENNReal.log (ENNReal.ofReal (betaGasPartitionFunction (n + 1) β V))) atTop := by
+  obtain ⟨a, ha⟩ := exists_le_logarithmicEnergyKernel hV.lowerSemicontinuous hconf
+  have h := le_liminf_betaGasWeight_of_isOpen hV ha
+    (pos_of_integrable_of_le_logarithmicEnergyKernel ha hint) isOpen_univ
+  simp only [mem_univ, iInf_pos] at h
+  refine h.trans_eq (liminf_congr (.of_forall fun n ↦ ?_))
+  rw [map_withDensity_betaGasWeight_univ (integrable_betaGasWeight_of_tendsto_logarithmicConfinement
+    hV.lowerSemicontinuous hconf hint (n + 1))]
 
 /-- **Local rate of the unnormalized beta gas, lower limits.** For a continuous `V` with the
 kernel `(V(x) + V(y)) / 2 - log |x - y|` bounded below and `exp (-(β / 2) V)` integrable, the

@@ -34,8 +34,12 @@ above `p` in the marked-prime estimates (`OneSidedBound/Marked`).
   `𝔯(p) ≤ r ↔ m ≤ p ^ r`.
 * `TauCeti.OneSidedBound.Parameters.o₀_eq_orderOf_unitsMap_placeOfInt`: `o₀(p)` is the order of
   the base class of the label of `-p` at any level `s` of the tower.
+* `TauCeti.OneSidedBound.Parameters.o₀_dvd_orderOf_placeOfInt`: `o₀(p)` divides the order of
+  the label `u(-p)` at every level.
 * `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.two_pow_dvd_orderOf_neg_pow_o₀`: at an
   exceptional prime, `2 ^ D.e` divides the order of `(-p) ^ o₀(p)` modulo `q₁`.
+* `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.two_pow_dvd_orderOf_placeOfInt`: at an
+  exceptional prime, `2 ^ D.e` divides the order of `u(-p)` at level `22 * D.e`.
 
 ## References
 
@@ -66,6 +70,13 @@ theorem o₀_def (p : ℕ) : P.o₀ p = orderOf (Units.unitOrOne ((-p : ℤ) : Z
 theorem o₀_eq_orderOf_unitsMap_placeOfInt (s p : ℕ) :
     P.o₀ p = orderOf (ZMod.unitsMap (P.q₀_dvd_q₁ s) (P.placeOfInt s (-(p : ℤ)))) := by
   rw [o₀_def, P.unitsMap_placeOfInt]
+
+/-- The order `o₀(p)` divides the order of the label `u(-p)` at any level `s`: it is the order of
+the reduction of that label modulo `q₀`. -/
+theorem o₀_dvd_orderOf_placeOfInt (s p : ℕ) :
+    P.o₀ p ∣ orderOf (P.placeOfInt s (-(p : ℤ))) := by
+  rw [P.o₀_eq_orderOf_unitsMap_placeOfInt s]
+  exact orderOf_map_dvd _ _
 
 end Parameters
 
@@ -111,6 +122,16 @@ theorem IsExceptional.two_pow_dvd_orderOf_neg_pow_o₀ {D : AdmissibleData P vac
     {p : ℕ} (h : D.IsExceptional p) :
     2 ^ D.e ∣ orderOf ((-(p : ZMod (P.q₁ (22 * D.e)))) ^ P.o₀ p) :=
   P.two_pow_dvd_orderOf_neg_natCast_pow_q₁ h.not_dvd_sub_one h.not_dvd_add_one h.odd_o₀
+
+/-- At an exceptional prime `p`, the chain length `2 ^ D.e` divides the order of the label
+`u(-p)` at level `22 * D.e`. -/
+theorem IsExceptional.two_pow_dvd_orderOf_placeOfInt {D : AdmissibleData P vacuumBound x}
+    {p : ℕ} (h : D.IsExceptional p) (hp : p.Prime) :
+    2 ^ D.e ∣ orderOf (P.placeOfInt (22 * D.e) (-(p : ℤ))) := by
+  rw [← orderOf_units, P.val_placeOfInt_of_isUnit _ (by
+    simpa using (P.isUnit_natCast_of_legendreSym_ne_one hp h.legendreSym_ne_one).neg)]
+  push_cast
+  exact h.two_pow_dvd_orderOf_neg_pow_o₀.trans (orderOf_pow_dvd _)
 
 end AdmissibleData
 
