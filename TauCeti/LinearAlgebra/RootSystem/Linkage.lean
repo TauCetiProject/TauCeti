@@ -121,8 +121,8 @@ theorem StronglyLinked.add_right {x y χ : M} (h : b.StronglyLinked r ρ y x)
     (hχ : ∀ i, P.coroot' i χ = 0) : b.StronglyLinked r ρ (y + χ) (x + χ) :=
   h.induction_on (.refl _) fun _ _ _ hyz ih ↦ (hyz.add_right hχ).stronglyLinked.trans ih
 
-/-- Strongly linked weights take values on every coroot which differ by integers, when `x + ρ` is
-integral on the coroots. -/
+/-- If `y` is strongly linked to `x` and `x + ρ` is integral on every coroot, then so is `y + ρ`.
+-/
 theorem StronglyLinked.exists_intCast_eq [P.IsCrystallographic] {x y : M}
     (h : b.StronglyLinked r ρ y x) (hx : ∀ i, ∃ m : ℤ, P.coroot' i (x + ρ) = m) (i : ι) :
     ∃ m : ℤ, P.coroot' i (y + ρ) = m := by
@@ -157,8 +157,8 @@ theorem StronglyLinked.antisymm {x y : M} (h : b.StronglyLinked r ρ y x)
     (h' : b.StronglyLinked r ρ x y) : y = x :=
   P.rootConeLE_antisymm b h.rootConeLE h'.rootConeLE
 
-/-- **A weight strongly linked to an integral weight `x` is at most `x` in the integral root
-order**: the difference is a sum of simple roots. -/
+/-- **If `y` is strongly linked to `x` and `x + ρ` is integral on every coroot, then `y` is at most
+`x` in the integral root order**: the difference is a sum of simple roots. -/
 theorem StronglyLinked.rootLE [P.IsCrystallographic] {x y : M} (h : b.StronglyLinked r ρ y x)
     (hx : ∀ i, ∃ m : ℤ, P.coroot' i (x + ρ) = m) : P.rootLE b y x := by
   refine h.induction_on (P.rootLE_refl b x) fun y z hy hyz ih ↦ P.rootLE_trans b ?_ ih
@@ -239,7 +239,9 @@ private theorem down_translate [Archimedean R] {q : ℤ → Prop} {i : ι} (hi :
   gcongr
   exact_mod_cast (by lia : m + 1 ≤ m + n)
 
-/-- **The weights `x - n r_β β`, for `β > 0` and `n ≥ 0`, are strongly linked to `x`.** -/
+/-- **The weights `x - n r_β β`, for `β > 0` and `n ≥ 0`, are strongly linked to `x`**, over an
+Archimedean ring. Over `ℤ[t]` with `t` infinite this fails: in rank one, with `r = 1` and
+`⟨x + ρ, β^∨⟩ = t`, the steps from `x` lead only to the values `2m - t`, `m ∈ ℤ`, and end there. -/
 theorem stronglyLinked_sub_smul_root [Archimedean R] {i : ι} (hi : b.IsPos i) (n : ℕ) (x : M) :
     b.StronglyLinked r ρ (x - ((n : R) * r i) • P.root i) x := by
   refine stronglyLinked_of_down (q := fun _ ↦ True) ?_
@@ -308,10 +310,12 @@ private theorem reflTransGen_down_smul [Archimedean R] [Finite ι] [P.IsCrystall
   | one => exact h
   | mul _ _ _ _ ih ih' => exact ih (ih' h)
 
-/-- **Strong linkage passes to conjugates under the Weyl group.** Let `x + ρ` be dominant, let `w`
-and `w'` be in the Weyl group, and reflect `w (x + ρ)` in a hyperplane `⟨u, β^∨⟩ = n r_β` lying
-between it and its mirror image in the wall of `β`, that is with `0 ≤ n r_β ≤ ⟨w (x + ρ), β^∨⟩`. If
-`y + ρ` is the image under `w'` of the result, then `y` is strongly linked to `x`.
+/-- **Strong linkage passes to conjugates under the Weyl group.** Let the root pairing be reduced
+and crystallographic over an Archimedean ring, and let `r` be constant on the orbits of the Weyl
+group on the roots. Let `x + ρ` be dominant, let `w` and `w'` be in the Weyl group, and reflect
+`w (x + ρ)` in a hyperplane `⟨u, β^∨⟩ = n r_β` lying between it and its mirror image in the wall of
+`β`, that is with `0 ≤ n r_β ≤ ⟨w (x + ρ), β^∨⟩`. If `y + ρ` is the image under `w'` of the result,
+then `y` is strongly linked to `x`.
 
 The case of interest is that of the `w'` for which `y + ρ` is dominant. The hypothesis on `n` cannot
 be dropped: for the root system of rank one, `r = 5` and `⟨x + ρ, β^∨⟩ = 1`, reflecting `-1` at
