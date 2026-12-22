@@ -265,7 +265,8 @@ noncomputable def toH'AddEquiv (hU : IsZero ((freeYonedaSheafFunctor J).obj U)) 
 @[simp]
 lemma toH'AddEquiv_apply (hU : IsZero ((freeYonedaSheafFunctor J).obj U)) {n : ℕ}
     (x : F.relativeH' i n) : toH'AddEquiv F i hU n x = toH' F i n x :=
-  (rfl)
+  congrArg (F.H'AddEquivExt n V).symm
+    (RelativeExt.toExtAddEquiv_apply (freeYonedaSheafFunctor J) F i hU x)
 
 /-- If restriction of sections along `i` is surjective and `H¹(V, F)` vanishes, then so does
 `H¹(V, U; F)`. -/
