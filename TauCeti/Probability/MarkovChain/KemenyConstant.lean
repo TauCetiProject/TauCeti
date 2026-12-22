@@ -49,12 +49,14 @@ irreducible chain on `n` states the `n - 1` roots in the sum all differ from `1`
 parts gives Hunter's lower bound `(n - 1) / 2 ≤ trace Z`, with equality exactly when every
 characteristic root of `P` lies on the unit circle. This happens exactly when the chain moves
 deterministically along a permutation of the states
-(`ProbabilityTheory.Kernel.forall_norm_eq_one_of_mem_aroots_charpoly_transitionMatrix_iff`).
+(`ProbabilityTheory.Kernel.forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff`).
 
 ## Main declarations
 
 * `ProbabilityTheory.Kernel.rootMultiplicity_one_charpoly_transitionMatrix`: for an irreducible
-  chain, `1` is a simple root of `χ_P`.
+  chain, `1` is a simple root of `χ_P`; equivalently
+  (`ProbabilityTheory.Kernel.count_one_aroots_charpoly_transitionMatrix`), `1` appears exactly
+  once among its complex roots.
 * `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_sum_roots_of_isUnit` and
   `ProbabilityTheory.Kernel.trace_fundamentalMatrix_eq_sum_roots`: the eigenvalue formula
   `trace Z = ∑ (1 - λ)⁻¹` for Kemeny's constant.
@@ -96,6 +98,14 @@ theorem rootMultiplicity_one_charpoly_transitionMatrix [IsIrreducible Measure.co
   (isUnit_one_sub_transitionMatrix_add_stationaryMatrix_iff
     (π := Measure.dirac (Classical.arbitrary S))).1
     (isUnit_one_sub_transitionMatrix_add_stationaryMatrix _)
+
+/-- For an irreducible Markov kernel on a nonempty finite state space, `1` appears exactly once
+among the complex characteristic roots of the transition matrix, counted with multiplicity. -/
+theorem count_one_aroots_charpoly_transitionMatrix [IsIrreducible Measure.count κ] [Nonempty S] :
+    (κ.transitionMatrix.charpoly.aroots ℂ).count 1 = 1 := by
+  rw [aroots_def, count_roots, ← map_one (algebraMap ℝ ℂ),
+    ← eq_rootMultiplicity_map (algebraMap ℝ ℂ).injective,
+    rootMultiplicity_one_charpoly_transitionMatrix]
 
 /-- **The eigenvalue formula for Kemeny's constant.** If `1 - P + Π` is invertible, the trace of
 the fundamental matrix `Z = (1 - P + Π)⁻¹ - Π` is `∑ (1 - λ)⁻¹`, the sum running over the complex
@@ -150,10 +160,7 @@ private theorem trace_fundamentalMatrix_eq_sum_re [IsIrreducible Measure.count �
       (((κ.transitionMatrix.charpoly.aroots ℂ).erase 1).card : ℝ) = Fintype.card S - 1 ∧
       1 ∉ (κ.transitionMatrix.charpoly.aroots ℂ).erase 1 := by
   have : Nonempty S := nonempty_of_isProbabilityMeasure π
-  have hcount : (κ.transitionMatrix.charpoly.aroots ℂ).count 1 = 1 := by
-    rw [aroots_def, count_roots, ← map_one (algebraMap ℝ ℂ),
-      ← eq_rootMultiplicity_map (algebraMap ℝ ℂ).injective,
-      rootMultiplicity_one_charpoly_transitionMatrix]
+  have hcount := count_one_aroots_charpoly_transitionMatrix (κ := κ)
   have hmem : (1 : ℂ) ∈ κ.transitionMatrix.charpoly.aroots ℂ :=
     Multiset.count_pos.1 (by rw [hcount]; exact one_pos)
   refine ⟨?_, ?_, ?_⟩
@@ -194,7 +201,7 @@ theorem trace_fundamentalMatrix_eq_card_sub_one_div_two_iff [IsIrreducible Measu
     rw [← hcard, Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul, div_eq_mul_one_div]
   -- Equality holds exactly when every term `re (1 - λ)⁻¹` is `1 / 2`, that is, when every
   -- characteristic root of `P` lies on the unit circle.
-  rw [← forall_norm_eq_one_of_mem_aroots_charpoly_transitionMatrix_iff, htr, hhalf]
+  rw [← forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff, htr, hhalf]
   refine ⟨fun h z hz ↦ ?_, fun h ↦ congrArg Multiset.sum (Multiset.map_congr rfl fun z hz ↦
     (Complex.re_inv_one_sub_eq_one_half_iff (hne z hz)).2 (h z (Multiset.mem_of_mem_erase hz)))⟩
   by_cases hz1 : z = 1
