@@ -92,7 +92,7 @@ instance {𝕜 : Type*} [NormedRing 𝕜] [CompleteSpace 𝕜] : CompleteSpace (
 theorem norm_eq_sSup (v : antiperiodicSections 𝕜) (a : ℝ) :
     ‖v‖ = sSup ((fun t ↦ ‖v.val t‖) '' Set.Icc a (a + 1)) := by
   have hp : Function.Periodic (fun t ↦ ‖v.val t‖) 1 := fun t ↦ by simp
-  rw [hp.image_Icc zero_lt_one]
+  rw [← Submodule.norm_coe, hp.image_Icc zero_lt_one]
   exact BoundedContinuousFunction.norm_eq_iSup_norm v.val
 
 /-- Circle functions act by pointwise multiplication after pullback to the real line. -/
@@ -258,7 +258,7 @@ def complexEquiv : S ≃ₗᵢ[S] antiperiodicSections ℂ where
   norm_map' g := by
     have h (t : ℝ) : ‖(g • phase).val t‖ = ‖g (t : 𝕋)‖ := by
       rw [smul_apply, phase_apply, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
-    change ‖(g • phase).val‖ = ‖g‖
+    rw [← Submodule.norm_coe]
     rw [BoundedContinuousFunction.norm_eq_iSup_norm, ContinuousMap.norm_eq_iSup_norm]
     exact Function.Surjective.iSup_congr _ QuotientAddGroup.mk_surjective fun t ↦ (h t).symm
 
