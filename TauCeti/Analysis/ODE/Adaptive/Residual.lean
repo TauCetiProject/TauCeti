@@ -24,8 +24,9 @@ reconstruction on every interval by an explicitly computable quantity: the *resi
 propagated from interval to interval. On `[t_n, t_(n+1)]` the error is at most
 `gronwallBound (B n) K (ε n) (t - t_n)`, at the node `t_(n+1)` it is at most `B (n + 1)`, and on
 the whole mesh it is at most `B N`. The derivatives of consecutive curves need not agree at the
-nodes. The bound is an a posteriori certificate: it uses only the residuals of the computed
-curves and the Lipschitz constant, never the (unknown) exact solution.
+nodes. The bound is an a posteriori certificate: computing the budget requires only the initial
+error bound `δ`, the steps of the mesh, the residual bounds `ε n` and the Lipschitz constant `K`,
+never values of the (unknown) exact solution after the initial time.
 
 Unrolling the recursion, the budget is the propagated initial error plus the residual
 contributions of the intervals, each propagated from the end of its interval to `t_N`:
@@ -102,20 +103,18 @@ theorem residualBudget_eq_mul_exp_add_sum (δ K : ℝ) (h ε : ℕ → ℝ) (N :
         gronwallBound 0 K (ε j) (h j) =
           exp (K * ∑ i ∈ Ico (j + 1) N, h i) * gronwallBound 0 K (ε j) (h j) * exp (K * h N) :=
       fun j hj ↦ by rw [sum_Ico_succ_top (mem_range.1 hj), mul_add, exp_add]; ring
-    rw [residualBudget_succ, ← zero_add (residualBudget δ K h ε N), gronwallBound_add_δ, ih,
-      sum_range_succ, sum_range_succ _ N, sum_congr rfl hsum, ← sum_mul, Ico_self, sum_empty,
-      mul_zero, exp_zero, one_mul, mul_add K, exp_add]
+    -- One step of the recursion propagates the previous budget over `h N`.
+    rw [residualBudget_succ, ← zero_add (residualBudget δ K h ε N), gronwallBound_add_δ, ih]
+    -- Split off the last step from the sums.
+    rw [sum_range_succ, sum_range_succ _ N, sum_congr rfl hsum, ← sum_mul]
+    simp only [Ico_self, sum_empty, mul_zero, exp_zero, one_mul, mul_add K, exp_add]
     ring
 
 /-- With Lipschitz constant `0`, the residual budget is the initial error plus the residual
 bounds weighted by the lengths of their intervals. -/
 theorem residualBudget_K0 (δ : ℝ) (h ε : ℕ → ℝ) (N : ℕ) :
     residualBudget δ 0 h ε N = δ + ∑ j ∈ range N, ε j * h j := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    simp only [residualBudget_succ, gronwallBound_K0, ih, sum_range_succ]
-    ring
+  simpa [gronwallBound_K0] using residualBudget_eq_mul_exp_add_sum δ 0 h ε N
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {f : ℝ → E → E} {y : ℝ → E} {U U' : ℕ → ℝ → E} {S : ℝ → Set E}
@@ -200,13 +199,12 @@ theorem meshwise_reconstruction_error_le (hh : ∀ n < N, 0 ≤ h n)
 
 /-- **Sharpness of the meshwise certificate.** For the field `f = 0` with solution `y = 0`, the
 reconstruction `U n t = (t - a) • v` has residual `‖v‖` on every interval and no initial error.
-If the steps before `t_n` are nonnegative, its error `‖(t - a) • v‖` at every `t ≥ t_n` equals the
-bound `gronwallBound (B n) 0 ‖v‖ (t - t_n)` of `TauCeti.meshwise_reconstruction_error_le`. -/
-theorem norm_smul_eq_gronwallBound_residualBudget {n : ℕ} (hh : ∀ k < n, 0 ≤ h k) (v : E)
-    {t : ℝ} (ht : meshNode a h n ≤ t) :
+Its error `‖(t - a) • v‖` at every `t ≥ a`, in particular on every interval `[t_n, t_(n+1)]` of a
+mesh with nonnegative steps, equals the bound `gronwallBound (B n) 0 ‖v‖ (t - t_n)` of
+`TauCeti.meshwise_reconstruction_error_le`. -/
+theorem norm_smul_eq_gronwallBound_residualBudget {n : ℕ} (v : E) {t : ℝ} (ha : a ≤ t) :
     ‖(t - a) • v‖ =
       gronwallBound (residualBudget 0 0 h (fun _ ↦ ‖v‖) n) 0 ‖v‖ (t - meshNode a h n) := by
-  have ha : a ≤ t := (self_le_meshNode hh le_rfl).trans ht
   rw [norm_smul, Real.norm_of_nonneg (sub_nonneg.2 ha), residualBudget_K0, gronwallBound_K0,
     ← mul_sum, ← meshNode_sub_self a h n]
   ring
@@ -295,20 +293,13 @@ theorem norm_sub_le_residualBudget_of_mem (hh : ∀ n < N, 0 ≤ h n)
     · rw [← hk', le_antisymm (hk' ▸ hx.2) hx.1]
     · exact gronwallBound_mono (hB k hk) (hε k hk hk') K.coe_nonneg hx.2
   -- The budget does not decrease along the mesh.
-  have hmono : ∀ m ≤ N, ∀ n ≤ m, residualBudget δ K h ε n ≤ residualBudget δ K h ε m := by
-    intro m
-    induction m with
-    | zero => intro _ n hn; rw [Nat.le_zero.1 hn]
-    | succ m ih =>
-      intro hm n hn
-      rcases hn.eq_or_lt with rfl | hn
-      · exact le_rfl
-      · refine (ih (by omega) n (by omega)).trans ?_
-        simpa only [gronwallBound_x0] using
-          hgron m (by omega) 0 ⟨le_rfl, hh m (by omega)⟩
+  have hmono : MonotoneOn (residualBudget δ K h ε) (Set.Iic N) :=
+    monotoneOn_of_le_add_one Set.ordConnected_Iic fun m _ _ hm ↦ by
+      have hm : m < N := Set.mem_Iic.1 hm
+      simpa only [gronwallBound_x0] using hgron m hm 0 ⟨le_rfl, hh m hm⟩
   intro n hn t ht
   refine (hmesh n hn t ht).trans <| (hgron n hn _ ⟨sub_nonneg.2 ht.1, ?_⟩).trans <|
-    hmono N le_rfl (n + 1) hn
+    hmono (Set.mem_Iic.2 hn) (Set.mem_Iic.2 le_rfl) hn
   rw [sub_le_iff_le_add', ← meshNode_succ]
   exact ht.2
 
