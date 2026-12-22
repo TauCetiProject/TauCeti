@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.GridPath.Nodes
 public import TauCeti.Combinatorics.GridPath.TwoGrid
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.Order.Interval.Finset.SuccPred
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # The edges of grid paths
@@ -17,7 +19,7 @@ edge is recorded as the pair of its two nodes, the one with the smaller indices 
 (`TauCeti.GridPath.edges`): the step down from `(a, b + 1)` to `(a, b)` crosses the edge
 `((a, b), (a, b + 1))`, and the step right from `(a, b)` to `(a + 1, b)` the edge
 `((a, b), (a + 1, b))`. So every edge raises one index by one
-(`TauCeti.GridPath.snd_eq_of_mem_edges`), both of its nodes are nodes of the path
+(`TauCeti.GridPath.snd_eq_or_snd_eq_of_mem_edges`), both of its nodes are nodes of the path
 (`TauCeti.GridPath.mem_nodes_of_mem_edges`), and a path from `(a₀, b₀)` to `(a, b)` has
 `(a - a₀) + (b₀ - b)` edges, one fewer than its nodes (`TauCeti.GridPath.card_edges`,
 `TauCeti.GridPath.card_nodes_eq_card_edges_add_one`).
@@ -42,7 +44,8 @@ number of such tuples of matrices.
 
 ## References
 
-* Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6`,
+* Adapted from https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
+  (Apache 2.0, descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC),
   `src/New/Determinant/AuxiliaryForms/PathData.lean` (`New.GridPath.edges`,
   `New.GridPath.edges_append`, `New.GridPath.eq_and_le_of_mem_edges`, `New.GridPath.card_edges`,
   `New.TwoGridPath.edges`, `New.TwoGridPath.card_edges`), with the edge sets of corners from
@@ -97,7 +100,7 @@ theorem edges_append (p : GridPath a₀ b₀ a b) (q : GridPath a b a' b') :
 
 /-- Each edge of a path raises exactly one of the two indices by one. -/
 @[grind →]
-theorem snd_eq_of_mem_edges {p : GridPath a₀ b₀ a b} {e : (ℕ × ℕ) × (ℕ × ℕ)}
+theorem snd_eq_or_snd_eq_of_mem_edges {p : GridPath a₀ b₀ a b} {e : (ℕ × ℕ) × (ℕ × ℕ)}
     (he : e ∈ p.edges) : e.2 = (e.1.1, e.1.2 + 1) ∨ e.2 = (e.1.1 + 1, e.1.2) := by
   induction p with
   | nil => simp at he
@@ -168,11 +171,7 @@ theorem edges_column (hb : b ≤ m) :
   induction hb using Nat.decreasingInduction with
   | self => simp
   | of_succ b hb ih =>
-    have h_Ico : Ico b m = insert b (Ico (b + 1) m) := by
-      ext k
-      simp only [mem_Ico, mem_insert]
-      omega
-    rw [column_of_lt hb, edges_down, ih, h_Ico, image_insert]
+    rw [column_of_lt hb, edges_down, ih, ← Finset.insert_Ico_add_one_left_eq_Ico hb, image_insert]
 
 /-- The path along the row `m` from `(0, m)` to `(a, m)` crosses the edges `((k, m), (k + 1, m))`
 with `k < a`. -/
