@@ -268,14 +268,9 @@ theorem IsBounded.baseChange
     {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)} (hΛ : Λ.IsBounded N) :
     (Λ.baseChange A⟦X⟧ (Submonoid.powers (PowerSeries.X : R⟦X⟧))
       (.finitePow ι (.linearMap R⸨X⸩ A⸨X⸩))).IsBounded N := by
-  have hΛ := isBounded_iff.mp hΛ
-  rw [isBounded_iff, toSubmodule_baseChange]
-  constructor
-  · rw [← span_image_piLattice (R := R) (A := A) (ι := ι) (N : ℤ)]
-    exact Submodule.span_mono (Set.image_mono hΛ.1)
-  · refine Submodule.span_le.mpr ?_
-    rintro _ ⟨v, hv, rfl⟩
-    exact map_mem_piLattice (hΛ.2 hv)
+  rw [isBounded_iff_isBoundedBy] at hΛ ⊢
+  simpa only [RingHom.algebraMap_toAlgebra, map_pow, PowerSeries.map_X] using
+    hΛ.baseChange (B' := A⟦X⟧) _
 
 /-- The bounded-lattice correspondence is natural under arbitrary base change of coefficients:
 its submodule becomes the coefficient-ring span of its image in the new finite window. -/

@@ -6,29 +6,19 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
-public import TauCeti.Analysis.SpecialFunctions.Whittaker.W
+public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.IntegerCompl
-import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.BesselI
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # The modified Bessel function `K_ν` as a confluent hypergeometric function
 
 Macdonald's function `K_ν` (`Complex.besselK`) is Tricomi's function `U(a, b, ·)`
-(`Complex.kummerU`) with `b = 2a`, and Whittaker's function `W_{κ,μ}` (`Complex.whittakerW`) with
-`κ = 0`, at twice the argument:
-
-* `K_ν(z) = √π (2z)^ν e^{−z} U(ν + ½, 2ν + 1, 2z)` (DLMF 10.39.6, 13.6.10);
-* `W_{0,ν}(2z) = (2z/π)^{1/2} K_ν(z)` (DLMF 13.18.9) and
-  `K_ν(z) = (π/(2z))^{1/2} W_{0,ν}(2z)` (DLMF 10.39.8).
-
-They hold for every complex order `ν`. All powers are principal. The first two displayed identities
-and the rearrangement solving for `U` hold for every `z ≠ 0`, including on the cut. The reverse
-Whittaker identity (DLMF 10.39.8) fails on the cut, where
-`(π/(2z))^{1/2}` is not the reciprocal of `(2z/π)^{1/2}`.
+(`Complex.kummerU`) with `b = 2a` at twice the argument. For every complex order `ν`
+and every `z ≠ 0`, including on the cut, the principal power gives
+`K_ν(z) = √π (2z)^ν e^{−z} U(ν + ½, 2ν + 1, 2z)`.
 
 For `2ν ∉ ℤ`, `U(ν + ½, 2ν + 1, 2z)` is `π / sin π(2ν + 1)` times a bracket of two terms. Kummer's
 second transformation turns these into multiples of `I_ν` and `I_{−ν}`, and the duplication and
@@ -40,18 +30,15 @@ orders.
 
 * `Complex.besselK_eq_kummerU`: DLMF 10.39.6.
 * `Complex.kummerU_eq_besselK`: the same identity solved for `U` (DLMF 13.6.10).
-* `Complex.whittakerW_zero_eq_besselK`: DLMF 13.18.9.
-* `Complex.besselK_eq_whittakerW_zero`: DLMF 10.39.8.
 
 ## Provenance
 
 The statements and the proof for `2ν ∉ ℤ` are adapted from B. Braams, `lean-DLMF`
-(`kummerU_besselK` in `DLMF/Confluent/RelationsBessel.lean` and `whittakerW_besselK` in
-`DLMF/Confluent/Relations.lean`), <https://github.com/bjbraams/lean-DLMF>.
+(`kummerU_besselK` in `DLMF/Confluent/RelationsBessel.lean`), <https://github.com/bjbraams/lean-DLMF>.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §§10.39, 13.6(iii), 13.18(iii),
+* NIST Digital Library of Mathematical Functions, §§10.39, 13.6(iii),
   <https://dlmf.nist.gov/13.6>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, A K Peters, 1997, Chapter 7, Ex. 10.1.
 -/
@@ -153,33 +140,5 @@ theorem kummerU_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
   have hpi : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_ne_zero'.2 Real.pi_pos)
   rw [besselK_eq_kummerU ν hz, cpow_neg, exp_neg]
   field_simp [exp_ne_zero]
-
-/-- **Whittaker's function at `κ = 0` through `K_ν`** (DLMF 13.18.9). For every `ν` and every
-`z ≠ 0`, `W_{0,ν}(2z) = (2z/π)^{1/2} K_ν(z)`, with the principal square root. -/
-theorem whittakerW_zero_eq_besselK (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    whittakerW 0 ν (2 * z) = (2 * z / π) ^ (1 / 2 : ℂ) * besselK ν z := by
-  have h2z : 2 * z ≠ 0 := mul_ne_zero two_ne_zero hz
-  rw [whittakerW_def, show 1 / 2 + ν - 0 = ν + 1 / 2 by ring, add_comm 1 (2 * ν),
-    kummerU_eq_besselK ν hz, TauCeti.div_ofReal_cpow Real.pi_pos.le,
-    ← ofReal_sqrt_eq_cpow Real.pi_pos.le, cpow_add _ _ h2z, cpow_neg,
-    show -(2 * z) / 2 = -z by ring, exp_neg]
-  have hpow : (2 * z) ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl h2z)
-  field_simp [exp_ne_zero]
-
-/-- **`K_ν` through Whittaker's function at `κ = 0`** (DLMF 10.39.8). For every `ν` and every `z`
-off the negative real axis, `K_ν(z) = (π/(2z))^{1/2} W_{0,ν}(2z)`, with the principal square root;
-at `z = 0` both sides are `0`. -/
-theorem besselK_eq_whittakerW_zero (ν : ℂ) {z : ℂ} (hz : z.arg ≠ π) :
-    besselK ν z = (π / (2 * z)) ^ (1 / 2 : ℂ) * whittakerW 0 ν (2 * z) := by
-  rcases eq_or_ne z 0 with rfl | hz₀
-  · simp
-  have harg : (2 * z / π).arg ≠ π := by
-    rw [show 2 * z / (π : ℂ) = ((2 / π : ℝ) : ℂ) * z by push_cast; ring,
-      arg_ofReal_mul (by positivity)]
-    exact hz
-  have hne : (2 * z / π) ^ (1 / 2 : ℂ) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl
-    (div_ne_zero (mul_ne_zero two_ne_zero hz₀) (ofReal_ne_zero.2 Real.pi_ne_zero)))
-  rw [whittakerW_zero_eq_besselK ν hz₀, ← inv_div (2 * z) (π : ℂ), inv_cpow _ _ harg,
-    inv_mul_cancel_left₀ hne]
 
 end Complex
