@@ -68,8 +68,8 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- `Kⁿ ∩ g Ôⁿ` spans `Kⁿ` over `ℚ`: every vector has a nonzero integer multiple in it, as it
-spans `Kⁿ` over `K`. -/
+/-- `Kⁿ ∩ g Ôⁿ` spans `Kⁿ` over `ℚ`, so it is a full `ℤ`-lattice of the `ℚ`-vector space `Kⁿ`.
+-/
 theorem span_rat_frameLattice_eq_top (g : GL n (FiniteAdeleRing (𝓞 K) K)) :
     Submodule.span ℚ (g.frameLattice : Set (n → K)) = ⊤ := by
   refine eq_top_iff.mpr fun y _ ↦ ?_
@@ -126,8 +126,7 @@ theorem one_sub_two_mul_smul_mulVec_mem_frameLattice {g : GL n (FiniteAdeleRing 
   exact g.frameLattice.add_mem hy (g.frameLattice.toAddSubgroup.zsmul_mem hzy _)
 
 /-- If `z ∈ M_n(K)` is integral in the frame `g` and `β` is an integer of `K`, then
-`det (1 - 2 β z) ≠ 0`: on `Λ = Kⁿ ∩ g Ôⁿ` the map is `1 - 2 A` with `A` integral, whose
-determinant over `ℤ` is odd. -/
+`det (1 - 2 β z) ≠ 0`. -/
 theorem det_one_sub_two_mul_smul_ne_zero {g : GL n (FiniteAdeleRing (𝓞 K) K)}
     {z : Matrix n n K}
     (hz : ∀ i j, ((↑g⁻¹ : Matrix n n (FiniteAdeleRing (𝓞 K) K)) *

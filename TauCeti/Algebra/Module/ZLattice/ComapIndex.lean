@@ -277,9 +277,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
 /-- **The index of a full lattice in its preimage, over `ℚ`.** If a `ℚ`-linear endomorphism `f` of
 `V` maps a full `ℤ`-lattice `L` into itself, then `L` has index `|det f|` in `f⁻¹ L`. When
-`det f = 0` the index is infinite and both sides are `0`: a nonzero `v ∈ ker f` has all its
-rational multiples in `f⁻¹ L`, while some coordinate of `v` in a basis of `L` is nonzero, so a
-finite index `N` would make the coordinate `1 / 2` of `N • (2 N c)⁻¹ • v` an integer. -/
+`det f = 0` the index is infinite and both sides are `0`. -/
 theorem relIndex_comap_eq_abs_det (L : Submodule ℤ V) [L.IsFullLattice ℚ] {f : V →ₗ[ℚ] V}
     (hf : ∀ y ∈ L, f y ∈ L) :
     (L.toAddSubgroup.relIndex (L.comap (f.restrictScalars ℤ)).toAddSubgroup : ℚ) =
