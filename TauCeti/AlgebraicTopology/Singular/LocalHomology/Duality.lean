@@ -47,8 +47,11 @@ along `Z` with the compact-cover Čech cohomology of the K-sheaf `H^0 F` on `Z�
 
 (`TauCeti.localHomologyIsoCompactCoverCechCohomology`).
 
-The K-sheaf `H^0 F` vanishes at the point `∞`, and its pullback to `Z` is the restriction to `Z` of
-the local homology K-sheaf `𝓗ₙ : K ↦ Hₙ(M, M ∖ K)` of `M`. On a manifold without boundary `𝓗ₙ` is
+The K-sheaf `H^0 F` vanishes at the point `∞`, and its pullback to `Z` is the pullback to `Z` of
+the local homology K-presheaf `𝓗ₙ : K ↦ Hₙ(M, M ∖ K)` of `M` (`TauCeti.localHomologyKPresheaf`),
+which is therefore a K-sheaf on `Z`. When local homology along compact sets vanishes in degree
+`n + 1`, as on an `n`-manifold, `𝓗ₙ` is itself a K-sheaf on `M`
+(`TauCeti.isKSheaf_localHomologyKPresheaf_of_isZero`). On a manifold without boundary `𝓗ₙ` is
 the orientation sheaf `o_M`; on a manifold with boundary it is a model for the orientation sheaf
 relative to the boundary, `o_(M rel ∂)`, but its identification with `j_! o_(M ∖ ∂M)` is not proved
 here. Compact-cover Čech cohomology on the compact space `Z⁺` is open-cover Čech
@@ -58,9 +61,9 @@ closed-subset duality
 
 `H_k(M, M ∖ Z) ≅ H^q_c(Z; 𝓗ₙ|_Z)` for `k + q = n`
 
-(`TauCeti.localHomologyIsoCompactSupportCechCohomology`, Pardon's Lemma A.6.4 without the boundary
-part `N`), where `𝓗ₙ|_Z` is the sheaf on `Z` of the pullback to `Z` of the local homology K-sheaf
-`𝓗ₙ`.
+(`TauCeti.localHomologyIsoCompactSupportCechCohomology`, Pardon's Lemma A.6.4 in the case without
+a boundary submanifold of `∂M`), where `𝓗ₙ|_Z` is the sheaf on `Z` of the pullback to `Z` of the
+local homology K-presheaf `𝓗ₙ`. Here homology and `𝓗ₙ` have coefficients in a module `N`.
 
 ## Main definitions
 
@@ -68,7 +71,7 @@ part `N`), where `𝓗ₙ|_Z` is the sheaf on `Z` of the pullback to `Z` of the 
   compact-cover Čech cohomology on its one-point compactification.
 * `TauCeti.localHomologyIsoCompactSupportCechCohomology`: local homology along a closed set is Čech
   cohomology with compact supports of the set, with coefficients in the pullback to the set of
-  the local homology K-sheaf.
+  the local homology K-presheaf.
 
 ## Main results
 
@@ -268,8 +271,8 @@ private theorem comp_localChainKPresheaf_onePointPreimage (p : ℤ) :
   rw [OrderHom.comp_coe, Function.comp_apply, onePointPreimage_eq_image]
   exact congrArg (Subtype.val '' ·) (OnePoint.coe_injective.preimage_image (K : Set Z))
 
-/-- The pullback to `Z` of the K-sheaf `K ↦ Hₙ(M, M ∖ (K ∩ Z))` on `Z⁺` is the restriction to
-`Z` of the local homology K-sheaf `K ↦ Hₙ(M, M ∖ K)` of `M`. -/
+/-- The pullback to `Z` of the K-presheaf `K ↦ Hₙ(M, M ∖ (K ∩ Z))` on `Z⁺` is the pullback to
+`Z` of the local homology K-presheaf `K ↦ Hₙ(M, M ∖ K)` of `M`. -/
 private noncomputable def pullbackOnePointCoeHomologyIso (n : ℕ) :
     (TopCat.KPresheaf.pullback (onePointCoe Z)).obj
         (localChainKPresheaf N (X := TopCat.of (OnePoint Z)) (onePointPreimage Z) n ⋙
@@ -288,14 +291,15 @@ private noncomputable def pullbackOnePointCoeHomologyIso (n : ℕ) :
 
 variable {Z}
 
-/-- **Closed-subset duality** (Pardon, Lemma A.6.4, the case `N = ∅`). Let `M` be a locally
-compact Hausdorff space, `Z ⊆ M` a closed set, and `n`, `m` natural numbers such that the local
-homology `Hₖ(M, M ∖ {x})` at every point of `Z` vanishes for `k ≠ n` and `Hₖ(M, M ∖ K)` vanishes
-for every compact `K ⊆ M` and every `k > m`, as on a topological `n`-manifold with or without
-boundary (with `m = n`). Then for `k + q = n` the local homology `Hₖ(M, M ∖ Z)` is the degree
-`q` Čech cohomology with compact supports of `Z` with coefficients in the sheaf of the pullback to
-`Z` of the local homology K-sheaf `𝓗ₙ : K ↦ Hₙ(M, M ∖ K)` (on a manifold without boundary, the
-orientation sheaf `o_M`):
+/-- **Closed-subset duality** (Pardon, Lemma A.6.4, the case without a boundary submanifold of
+`∂M`). Let `M` be a locally compact Hausdorff space, `Z ⊆ M` a closed set, and `n`, `m` natural
+numbers such that the local homology `Hₖ(M, M ∖ {x})` with coefficients in the module `N` at every
+point of `Z` vanishes for `k ≠ n` and `Hₖ(M, M ∖ K)` vanishes for every compact `K ⊆ M` and every
+`k > m`, as on a topological `n`-manifold with or without boundary (with `m = n`). Then for
+`k + q = n` the local homology `Hₖ(M, M ∖ Z)` with coefficients in `N` is the degree `q` Čech
+cohomology with compact supports of `Z` with coefficients in the sheaf of the pullback to `Z` of
+the local homology K-presheaf `𝓗ₙ : K ↦ Hₙ(M, M ∖ K)` with coefficients in `N` (this pullback is
+a K-sheaf on `Z`; on a manifold without boundary, `𝓗ₙ` is the orientation sheaf `o_M`):
 
 `Hₖ(M, M ∖ Z) ≅ H^q_c(Z; 𝓗ₙ|_Z)`. -/
 noncomputable def localHomologyIsoCompactSupportCechCohomology [T2Space M]
