@@ -103,9 +103,8 @@ private theorem exists_det_eq_one_forall_diagGL_mul_mul_inv_mem {x : ι → ℤ}
           closedAdeleBox K 1 := by
   -- an integer smaller than `1` at every infinite place is `0`
   have hzero (i j : ι) (hij : x j ≤ x i) : ξ (i, j) = 0 := by
-    have h := hξ (i, j)
-    rw [Int.toNat_of_nonpos (sub_nonpos.2 hij), Nat.cast_zero, neg_zero, _root_.zpow_zero,
-      Units.val_one, one_mul] at h
+    have h : algebraMap K 𝔸[K] (ξ (i, j)) ∈ adeleBox K 1 := by
+      simpa [Int.toNat_of_nonpos (sub_nonpos.2 hij)] using hξ (i, j)
     obtain ⟨h_inf, h_fin⟩ := mem_adeleBox.1 h
     exact eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles
       (by simpa only [NNReal.coe_one] using h_inf) h_fin
@@ -120,8 +119,8 @@ private theorem exists_det_eq_one_forall_diagGL_mul_mul_inv_mem {x : ι → ℤ}
     Units.ext hdet, fun _ _ ↦ rfl, fun i j ↦ ?_⟩
   have hentry : (GeneralLinearGroup.mk'' (1 + Matrix.of fun i j ↦ ξ (i, j)) (by simp [hdet]) :
       GL ι K) i j = (1 : Matrix ι ι K) i j + ξ (i, j) := rfl
-  rw [diagGL_mul_mul_inv_apply, GeneralLinearGroup.map_apply, hentry, mul_right_comm,
-    ← _root_.zpow_neg, ← Units.val_mul, ← _root_.zpow_add, ← sub_eq_add_neg]
+  rw [diagGL_mul_mul_inv_apply, GeneralLinearGroup.map_apply, hentry, mul_right_comm]
+  simp only [← _root_.zpow_neg, ← Units.val_mul, ← _root_.zpow_add, ← sub_eq_add_neg]
   obtain rfl | hne := eq_or_ne i j
   · rw [hzero i i le_rfl, sub_self]
     refine mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩
@@ -159,14 +158,12 @@ theorem exists_isCompact_forall_two_pow_le_mul_encard_profileBases {M : Set (GL 
   have hdet : (ideleNorm (det D) : ℝ≥0) =
       2 ^ (finrank ℚ K * ∑ i, ∑ j, (x i - x j).toNat) := by
     have hsum : ∑ p, e p = ((∑ i, ∑ j, (x i - x j).toNat : ℕ) : ℤ) := by
-      rw [Finset.sum_comm, Fintype.sum_prod_type]
-      push_cast
-      rfl
-    rw [← NNReal.coe_inj, coe_ideleNorm_det_diagGL_twoInf_zpow, hsum, zpow_natCast, ← pow_mul]
-    push_cast
-    rfl
+      simp only [e, Fintype.sum_prod_type, Nat.cast_sum]
+      exact Finset.sum_comm
+    rw [← NNReal.coe_inj, coe_ideleNorm_det_diagGL_twoInf_zpow, hsum, zpow_natCast, ← pow_mul,
+      NNReal.coe_pow, NNReal.coe_ofNat]
   calc (2 : ℝ≥0∞) ^ (finrank ℚ K * ∑ i, ∑ j, (x i - x j).toNat)
-    _ = ((ideleNorm (det D) : ℝ≥0) : ℝ≥0∞) := by rw [hdet]; push_cast; rfl
+    _ = ((ideleNorm (det D) : ℝ≥0) : ℝ≥0∞) := by rw [hdet, ENNReal.coe_pow, ENNReal.coe_ofNat]
     _ ≤ _ := ideleNorm_det_le_mul_encard D
     _ ≤ _ := by
       rw [Fintype.card_prod]
@@ -177,9 +174,7 @@ theorem exists_isCompact_forall_two_pow_le_mul_encard_profileBases {M : Set (GL 
           fun ξ hξ ↦ ?_).trans (Set.encard_image_le _ _)
       obtain ⟨A, hdetA, hA, hbox⟩ := exists_det_eq_one_forall_diagGL_mul_mul_inv_mem (x := x)
         (ξ := ξ) fun p ↦ by
-          have h := mem_univ_pi.1 hξ p
-          rwa [← map_inv, GeneralLinearGroup.coe_diagonal_apply, mulVec_diagonal,
-            Function.comp_apply, Pi.inv_apply, ← _root_.zpow_neg] at h
+          simpa [D, e, ← map_inv, mulVec_diagonal, ← _root_.zpow_neg] using mem_univ_pi.1 hξ p
       refine ⟨Y * A, ?_, funext fun p ↦ by simp [hA]⟩
       rw [mem_profileBases, map_mul, show ∀ a b c d : GL ι 𝔸[K], a * (b * c) * d⁻¹ =
         a * b * d⁻¹ * (d * c * d⁻¹) from fun a b c d ↦ by group]
