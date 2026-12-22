@@ -1,0 +1,340 @@
+/-
+Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Jin-Cheng Guu
+-/
+module
+
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+
+/-!
+# Linear equations through a rectangular diagonal factorization
+
+Let `M` be a matrix over a semiring `R`, and let invertible matrices `U` and `V` bring it to a
+matrix `D = U * M * V`. Then `a ↦ V⁻¹ *ᵥ a` identifies the solutions of `M *ᵥ a = t` with those
+of `D *ᵥ y = U *ᵥ t`. When `D` is rectangular diagonal, the second equation is solved row by row.
+This file records the resulting solvability criterion, the row congruences that obstruct
+solutions, and, over a semiring without zero divisors, the parameterization of the kernel of `D`
+by its free coordinates.
+
+The integer certificates in `TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Certificate` check
+such a factorization for a supplied integer matrix. Existence of diagonalizations over principal
+ideal domains is in `TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Diagonal`.
+
+## Main definitions
+
+* `Matrix.vecResize v`: a vector indexed by `Fin n` resized to `Fin m`, padded by `0`.
+* `Matrix.rectangularDiagonal D`: the entries `D i i` of a rectangular matrix `D`, and `0` on the
+  rows without a diagonal column.
+* `Matrix.IsRectangularDiagonal D`: every entry of `D` off the main diagonal vanishes.
+* `Matrix.GLFactorization M`: invertible matrices `U`, `V` and a matrix `D` with `D = U * M * V`.
+* `Matrix.CongruenceObstruction M t`: a row vector `c` and a modulus `d` such that `d` divides
+  every entry of `c ᵥ* M` but not `c ⬝ᵥ t`.
+
+## Main results
+
+* `Matrix.GLFactorization.solutionEquiv`: the solutions of `M *ᵥ a = t` correspond to the
+  solutions of `D *ᵥ y = U *ᵥ t`.
+* `Matrix.CongruenceObstruction.not_exists_mulVec_eq`: an obstruction excludes every solution.
+* `Matrix.GLFactorization.exists_mulVec_eq_iff`: if `D` is rectangular diagonal, then
+  `M *ᵥ a = t` is solvable iff `rectangularDiagonal D i` divides `(U *ᵥ t) i` for every `i`.
+* `Matrix.GLFactorization.nonempty_congruenceObstruction_iff`: if `D` is rectangular diagonal,
+  then `M *ᵥ a = t` is unsolvable iff it has a congruence obstruction.
+* `Matrix.IsRectangularDiagonal.kerEquiv`: the kernel of a rectangular diagonal matrix `D` is
+  parameterized by the coordinates `j` with `rectangularDiagonal Dᵀ j = 0`.
+-/
+
+public section
+
+namespace Matrix
+
+variable {R : Type*} {m n : ℕ}
+
+section RectangularDiagonal
+
+/-- The vector `v : Fin n → R` resized to `Fin m`: entries at common indices are kept and the
+remaining indices of `Fin m` get `0`. -/
+@[expose] def vecResize [Zero R] (v : Fin n → R) : Fin m → R :=
+  fun i ↦ if h : i.val < n then v ⟨i.val, h⟩ else 0
+
+/-- At an index `i` with `i.val < n`, `vecResize v` takes the entry of `v`. -/
+@[simp]
+theorem vecResize_of_lt [Zero R] (v : Fin n → R) {i : Fin m} (h : i.val < n) :
+    vecResize v i = v ⟨i.val, h⟩ := by
+  simp [vecResize, h]
+
+/-- At an index `i` with `n ≤ i.val`, `vecResize v` is `0`. -/
+@[simp]
+theorem vecResize_of_not_lt [Zero R] (v : Fin n → R) {i : Fin m} (h : ¬i.val < n) :
+    vecResize v i = 0 := by
+  simp [vecResize, h]
+
+/-- The diagonal entries `D i i` of a rectangular matrix `D`, and `0` at the rows `i` that have
+no diagonal column. -/
+@[expose] def rectangularDiagonal [Zero R] (D : Matrix (Fin m) (Fin n) R) : Fin m → R :=
+  fun i ↦ if h : i.val < n then D i ⟨i.val, h⟩ else 0
+
+/-- On a row `i` with `i.val < n`, the diagonal entry is `D i i`. -/
+@[simp]
+theorem rectangularDiagonal_of_lt [Zero R] (D : Matrix (Fin m) (Fin n) R) {i : Fin m}
+    (h : i.val < n) : D.rectangularDiagonal i = D i ⟨i.val, h⟩ := by
+  simp [rectangularDiagonal, h]
+
+/-- On a row `i` with `n ≤ i.val`, which has no diagonal column, the diagonal entry is `0`. -/
+@[simp]
+theorem rectangularDiagonal_of_not_lt [Zero R] (D : Matrix (Fin m) (Fin n) R) {i : Fin m}
+    (h : ¬i.val < n) : D.rectangularDiagonal i = 0 := by
+  simp [rectangularDiagonal, h]
+
+/-- The diagonal entry of row `i` of `D` is the diagonal entry of row `j` of `Dᵀ` when
+`i.val = j.val`. -/
+theorem rectangularDiagonal_eq_transpose [Zero R] (D : Matrix (Fin m) (Fin n) R) {i : Fin m}
+    {j : Fin n} (h : i.val = j.val) : D.rectangularDiagonal i = Dᵀ.rectangularDiagonal j := by
+  rw [rectangularDiagonal_of_lt D (h ▸ j.isLt), rectangularDiagonal_of_lt Dᵀ (h ▸ i.isLt),
+    transpose_apply]
+  congr 1 <;> ext <;> simp [h]
+
+/-- A rectangular matrix is diagonal when all its entries off the main diagonal vanish. -/
+@[expose] def IsRectangularDiagonal [Zero R] (D : Matrix (Fin m) (Fin n) R) : Prop :=
+  ∀ i j, i.val ≠ j.val → D i j = 0
+
+-- The nested finite quantifier needs its inner `DecidablePred` instance supplied explicitly.
+instance [Zero R] [DecidableEq R] (D : Matrix (Fin m) (Fin n) R) :
+    Decidable D.IsRectangularDiagonal :=
+  @Fintype.decidableForallFintype _ _ (fun _ ↦ inferInstance) _
+
+/-- Entry `i` of `D *ᵥ y` for a rectangular diagonal `D` is the diagonal entry of row `i` times
+the entry of `y` in column `i`, and `0` if row `i` has no diagonal column. -/
+theorem IsRectangularDiagonal.mulVec_apply [NonUnitalNonAssocSemiring R]
+    {D : Matrix (Fin m) (Fin n) R} (hD : D.IsRectangularDiagonal) (y : Fin n → R) (i : Fin m) :
+    (D *ᵥ y) i = D.rectangularDiagonal i * vecResize y i := by
+  simp only [mulVec, dotProduct]
+  by_cases hi : i.val < n
+  · rw [rectangularDiagonal_of_lt D hi, vecResize_of_lt y hi,
+      Finset.sum_eq_single ⟨i.val, hi⟩ (fun j _ hj ↦ ?_) (by simp)]
+    rw [hD i j fun h ↦ hj (Fin.ext h.symm), zero_mul]
+  · rw [rectangularDiagonal_of_not_lt D hi, zero_mul]
+    exact Finset.sum_eq_zero fun j _ ↦ by rw [hD i j fun h ↦ hi (h ▸ j.isLt), zero_mul]
+
+/-- A rectangular diagonal `D` maps `vecResize w` to the vector of products of the diagonal
+entries with the entries of `w`. -/
+theorem IsRectangularDiagonal.mulVec_vecResize [NonUnitalNonAssocSemiring R]
+    {D : Matrix (Fin m) (Fin n) R} (hD : D.IsRectangularDiagonal) (w : Fin m → R) :
+    D *ᵥ vecResize w = fun i ↦ D.rectangularDiagonal i * w i := by
+  funext i
+  rw [hD.mulVec_apply]
+  by_cases hi : i.val < n <;> simp [hi]
+
+/-- A rectangular diagonal equation `D *ᵥ y = z` is solvable iff each entry `z i` is divisible by
+the diagonal entry of row `i`; on rows without a diagonal column this says `z i = 0`. -/
+theorem IsRectangularDiagonal.exists_mulVec_eq_iff [NonUnitalSemiring R]
+    {D : Matrix (Fin m) (Fin n) R} (hD : D.IsRectangularDiagonal) (z : Fin m → R) :
+    (∃ y, D *ᵥ y = z) ↔ ∀ i, D.rectangularDiagonal i ∣ z i := by
+  constructor
+  · rintro ⟨y, rfl⟩ i
+    rw [hD.mulVec_apply]
+    exact dvd_mul_right _ _
+  · intro h
+    choose w hw using h
+    exact ⟨vecResize w, by rw [hD.mulVec_vecResize]; exact funext fun i ↦ (hw i).symm⟩
+
+/-- Over a semiring without zero divisors, a vector is in the kernel of a rectangular diagonal
+matrix `D` iff it vanishes at every coordinate `j` with `rectangularDiagonal Dᵀ j ≠ 0`. -/
+theorem IsRectangularDiagonal.mulVec_eq_zero_iff [NonUnitalNonAssocSemiring R] [NoZeroDivisors R]
+    {D : Matrix (Fin m) (Fin n) R} (hD : D.IsRectangularDiagonal) (y : Fin n → R) :
+    D *ᵥ y = 0 ↔ ∀ j, Dᵀ.rectangularDiagonal j ≠ 0 → y j = 0 := by
+  constructor
+  · intro hy j hj
+    have hjm : j.val < m := by
+      by_contra h
+      exact hj (rectangularDiagonal_of_not_lt Dᵀ h)
+    have he := congrFun hy ⟨j.val, hjm⟩
+    rw [hD.mulVec_apply, D.rectangularDiagonal_eq_transpose (j := j) rfl,
+      vecResize_of_lt y (i := ⟨j.val, hjm⟩) j.isLt, Pi.zero_apply, Fin.eta] at he
+    exact (mul_eq_zero.mp he).resolve_left hj
+  · intro hy
+    funext i
+    rw [hD.mulVec_apply, Pi.zero_apply]
+    by_cases hi : i.val < n
+    · by_cases hd : Dᵀ.rectangularDiagonal ⟨i.val, hi⟩ = 0
+      · rw [D.rectangularDiagonal_eq_transpose (j := ⟨i.val, hi⟩) rfl, hd, zero_mul]
+      · rw [vecResize_of_lt y hi, hy _ hd, mul_zero]
+    · rw [rectangularDiagonal_of_not_lt D hi, zero_mul]
+
+/-- Over a semiring without zero divisors, restriction to the free coordinates `j`, those with
+`rectangularDiagonal Dᵀ j = 0`, is a bijection from the kernel of a rectangular diagonal matrix
+`D`. The inverse extends by `0`. -/
+def IsRectangularDiagonal.kerEquiv [NonUnitalNonAssocSemiring R] [NoZeroDivisors R]
+    [DecidableEq R] {D : Matrix (Fin m) (Fin n) R} (hD : D.IsRectangularDiagonal) :
+    {y : Fin n → R // D *ᵥ y = 0} ≃ ({j : Fin n // Dᵀ.rectangularDiagonal j = 0} → R) where
+  toFun y := Subtype.restrict _ y.val
+  invFun p := ⟨fun j ↦ if h : Dᵀ.rectangularDiagonal j = 0 then p ⟨j, h⟩ else 0,
+    (hD.mulVec_eq_zero_iff _).mpr fun _ hj ↦ by simp [hj]⟩
+  left_inv y := by
+    ext j
+    by_cases h : Dᵀ.rectangularDiagonal j = 0
+    · simp [h]
+    · simp [h, (hD.mulVec_eq_zero_iff y.val).mp y.property j h]
+  right_inv p := by
+    funext j
+    simp [j.property]
+
+/-- `kerEquiv` restricts a kernel vector to the free coordinates. -/
+@[simp]
+theorem IsRectangularDiagonal.kerEquiv_apply [NonUnitalNonAssocSemiring R] [NoZeroDivisors R]
+    [DecidableEq R] {D : Matrix (Fin m) (Fin n) R} (hD : D.IsRectangularDiagonal)
+    (y : {y : Fin n → R // D *ᵥ y = 0}) (j : {j : Fin n // Dᵀ.rectangularDiagonal j = 0}) :
+    hD.kerEquiv y j = y.val j := by
+  simp [kerEquiv]
+
+/-- The inverse of `kerEquiv` extends a vector on the free coordinates by `0`. -/
+@[simp]
+theorem IsRectangularDiagonal.coe_kerEquiv_symm_apply [NonUnitalNonAssocSemiring R]
+    [NoZeroDivisors R] [DecidableEq R] {D : Matrix (Fin m) (Fin n) R}
+    (hD : D.IsRectangularDiagonal) (p : {j : Fin n // Dᵀ.rectangularDiagonal j = 0} → R) :
+    (hD.kerEquiv.symm p : Fin n → R) =
+      fun j ↦ if h : Dᵀ.rectangularDiagonal j = 0 then p ⟨j, h⟩ else 0 := by
+  simp [kerEquiv]
+
+end RectangularDiagonal
+
+section Obstruction
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ]
+
+/-- If a modulus `d` divides every entry of `c ᵥ* M`, it divides `c ⬝ᵥ (M *ᵥ a)` for every `a`. -/
+theorem dvd_dotProduct_mulVec_of_dvd_vecMul [NonUnitalSemiring R] (M : Matrix ι κ R)
+    {c : ι → R} {d : R} (hc : ∀ j, d ∣ (c ᵥ* M) j) (a : κ → R) : d ∣ c ⬝ᵥ (M *ᵥ a) := by
+  rw [dotProduct_mulVec, dotProduct]
+  exact Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_left (hc j) (a j)
+
+/-- A congruence obstruction to `M *ᵥ a = t`: a row vector `row` and a `modulus` such that the
+modulus divides every entry of `row ᵥ* M` but not `row ⬝ᵥ t`. A modulus `0` asks for
+`row ᵥ* M = 0` and `row ⬝ᵥ t ≠ 0`. -/
+structure CongruenceObstruction [NonUnitalSemiring R] (M : Matrix ι κ R) (t : ι → R) where
+  /-- The modulus of the congruence. -/
+  modulus : R
+  /-- The row vector paired with the columns of `M` and with `t`. -/
+  row : ι → R
+  /-- The modulus divides the pairing of `row` with every column of `M`. -/
+  dvd_vecMul : ∀ j, modulus ∣ (row ᵥ* M) j
+  /-- The modulus does not divide the pairing of `row` with `t`. -/
+  not_dvd_dotProduct : ¬modulus ∣ row ⬝ᵥ t
+
+/-- A congruence obstruction to `M *ᵥ a = t` excludes every solution. -/
+theorem CongruenceObstruction.not_exists_mulVec_eq [NonUnitalSemiring R] {M : Matrix ι κ R}
+    {t : ι → R} (o : CongruenceObstruction M t) : ¬∃ a, M *ᵥ a = t := by
+  rintro ⟨a, rfl⟩
+  exact o.not_dvd_dotProduct (dvd_dotProduct_mulVec_of_dvd_vecMul M o.dvd_vecMul a)
+
+end Obstruction
+
+section GLFactorization
+
+variable {ρ κ : Type*} [Fintype ρ] [Fintype κ] [DecidableEq ρ] [DecidableEq κ]
+
+/-- A factorization `D = U * M * V` of a matrix `D` through `M` and invertible matrices `U`
+and `V`. -/
+structure GLFactorization [Semiring R] (M : Matrix ρ κ R) where
+  /-- The invertible row transformation. -/
+  U : GeneralLinearGroup ρ R
+  /-- The invertible column transformation. -/
+  V : GeneralLinearGroup κ R
+  /-- The transformed matrix. -/
+  D : Matrix ρ κ R
+  /-- The transformed matrix is `U * M * V`. -/
+  factorization : D = (U : Matrix ρ ρ R) * M * (V : Matrix κ κ R)
+
+namespace GLFactorization
+
+variable [Semiring R] {M : Matrix ρ κ R} (c : GLFactorization M)
+
+/-- `U * M = D * V⁻¹`. -/
+theorem U_mul_eq_D_mul : (c.U : Matrix ρ ρ R) * M = c.D * (↑c.V⁻¹ : Matrix κ κ R) := by
+  rw [c.factorization, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+/-- `M *ᵥ a = t` holds iff `D *ᵥ (V⁻¹ *ᵥ a) = U *ᵥ t`. -/
+theorem mulVec_eq_iff (a : κ → R) (t : ρ → R) :
+    M *ᵥ a = t ↔ c.D *ᵥ ((↑c.V⁻¹ : Matrix κ κ R) *ᵥ a) = (c.U : Matrix ρ ρ R) *ᵥ t := by
+  rw [mulVec_mulVec, ← c.U_mul_eq_D_mul, ← mulVec_mulVec]
+  exact (mulVec_injective_of_isUnit c.U.isUnit).eq_iff.symm
+
+/-- A solution `y` of `D *ᵥ y = U *ᵥ t` gives the solution `V *ᵥ y` of `M *ᵥ a = t`. -/
+theorem mulVec_V_mulVec_of_D_mulVec {y : κ → R} {t : ρ → R}
+    (hy : c.D *ᵥ y = (c.U : Matrix ρ ρ R) *ᵥ t) : M *ᵥ ((c.V : Matrix κ κ R) *ᵥ y) = t := by
+  rwa [c.mulVec_eq_iff, mulVec_mulVec _ (↑c.V⁻¹ : Matrix κ κ R), Units.inv_mul, one_mulVec]
+
+/-- `a ↦ V⁻¹ *ᵥ a` maps the solutions of `M *ᵥ a = t` bijectively onto the solutions of
+`D *ᵥ y = U *ᵥ t`, with inverse `y ↦ V *ᵥ y`. -/
+def solutionEquiv (t : ρ → R) :
+    {a : κ → R // M *ᵥ a = t} ≃ {y : κ → R // c.D *ᵥ y = (c.U : Matrix ρ ρ R) *ᵥ t} where
+  toFun a := ⟨(↑c.V⁻¹ : Matrix κ κ R) *ᵥ a.val, (c.mulVec_eq_iff a.val t).mp a.property⟩
+  invFun y := ⟨(c.V : Matrix κ κ R) *ᵥ y.val, c.mulVec_V_mulVec_of_D_mulVec y.property⟩
+  left_inv a := Subtype.ext <| by simp only [mulVec_mulVec, Units.mul_inv, one_mulVec]
+  right_inv y := Subtype.ext <| by simp only [mulVec_mulVec, Units.inv_mul, one_mulVec]
+
+/-- `solutionEquiv` maps a solution `a` to `V⁻¹ *ᵥ a`. -/
+@[simp]
+theorem coe_solutionEquiv_apply (t : ρ → R) (a : {a : κ → R // M *ᵥ a = t}) :
+    (c.solutionEquiv t a : κ → R) = (↑c.V⁻¹ : Matrix κ κ R) *ᵥ a.val := by
+  simp [solutionEquiv]
+
+/-- The inverse of `solutionEquiv` maps `y` to `V *ᵥ y`. -/
+@[simp]
+theorem coe_solutionEquiv_symm_apply (t : ρ → R)
+    (y : {y : κ → R // c.D *ᵥ y = (c.U : Matrix ρ ρ R) *ᵥ t}) :
+    ((c.solutionEquiv t).symm y : κ → R) = (c.V : Matrix κ κ R) *ᵥ y.val := by
+  simp [solutionEquiv]
+
+end GLFactorization
+
+end GLFactorization
+
+namespace GLFactorization
+
+variable [Semiring R] {M : Matrix (Fin m) (Fin n) R} (c : GLFactorization M)
+
+/-- If `D` is rectangular diagonal, the diagonal entry of row `i` of `D` divides the pairing of
+row `i` of `U` with every column of `M`. -/
+theorem rectangularDiagonal_dvd_vecMul (hD : c.D.IsRectangularDiagonal) (i : Fin m)
+    (j : Fin n) : c.D.rectangularDiagonal i ∣ ((c.U : Matrix (Fin m) (Fin m) R) i ᵥ* M) j := by
+  have he : ((c.U : Matrix (Fin m) (Fin m) R) i ᵥ* M) j =
+      (c.D *ᵥ fun k ↦ (↑c.V⁻¹ : Matrix (Fin n) (Fin n) R) k j) i := by
+    calc ((c.U : Matrix (Fin m) (Fin m) R) i ᵥ* M) j
+        = ((c.U : Matrix (Fin m) (Fin m) R) * M) i j := by simp only [vecMul, mul_apply']
+      _ = (c.D * (↑c.V⁻¹ : Matrix (Fin n) (Fin n) R)) i j := by rw [c.U_mul_eq_D_mul]
+      _ = _ := by simp only [mulVec, mul_apply']
+  rw [he, hD.mulVec_apply]
+  exact dvd_mul_right _ _
+
+/-- If `D` is rectangular diagonal, `M *ᵥ a = t` is solvable iff the diagonal entry of each row
+`i` of `D` divides `(U *ᵥ t) i`. -/
+theorem exists_mulVec_eq_iff (hD : c.D.IsRectangularDiagonal) (t : Fin m → R) :
+    (∃ a, M *ᵥ a = t) ↔
+      ∀ i, c.D.rectangularDiagonal i ∣ ((c.U : Matrix (Fin m) (Fin m) R) *ᵥ t) i := by
+  rw [← hD.exists_mulVec_eq_iff, ← nonempty_subtype, ← nonempty_subtype]
+  exact (c.solutionEquiv t).nonempty_congr
+
+/-- If `D` is rectangular diagonal and the diagonal entry of row `i` does not divide
+`(U *ᵥ t) i`, then row `i` of `U` with this modulus is a congruence obstruction to
+`M *ᵥ a = t`. -/
+def congruenceObstruction (hD : c.D.IsRectangularDiagonal) {t : Fin m → R} (i : Fin m)
+    (hi : ¬c.D.rectangularDiagonal i ∣ ((c.U : Matrix (Fin m) (Fin m) R) *ᵥ t) i) :
+    CongruenceObstruction M t where
+  modulus := c.D.rectangularDiagonal i
+  row := (c.U : Matrix (Fin m) (Fin m) R) i
+  dvd_vecMul := c.rectangularDiagonal_dvd_vecMul hD i
+  not_dvd_dotProduct := by simpa only [mulVec] using hi
+
+/-- If `D` is rectangular diagonal, `M *ᵥ a = t` has no solution iff it has a congruence
+obstruction. -/
+theorem nonempty_congruenceObstruction_iff (hD : c.D.IsRectangularDiagonal) (t : Fin m → R) :
+    Nonempty (CongruenceObstruction M t) ↔ ¬∃ a, M *ᵥ a = t := by
+  refine ⟨fun ⟨o⟩ ↦ o.not_exists_mulVec_eq, fun h ↦ ?_⟩
+  rw [c.exists_mulVec_eq_iff hD, not_forall] at h
+  obtain ⟨i, hi⟩ := h
+  exact ⟨c.congruenceObstruction hD i hi⟩
+
+end GLFactorization
+
+end Matrix
