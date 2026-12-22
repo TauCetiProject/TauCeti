@@ -123,7 +123,7 @@ theorem localEntropy_fairBernoulli (x : ℕ → Bool) :
   have hle := lowerLocalEntropy_le_upperLocalEntropy fairBernoulli (shift Bool) x
   exact ⟨le_antisymm (hle.trans hup) hlow, le_antisymm hup (hlow.trans hle)⟩
 
-/-- **Check.** The local entropies of the fair Bernoulli shift are its entropy, as the Brin–Katok
+/-- **Check.** The lower local entropy of the fair Bernoulli shift is its entropy, as the Brin–Katok
 formula says. -/
 theorem lowerLocalEntropy_fairBernoulli_eq_measureEntropy (x : ℕ → Bool) :
     lowerLocalEntropy fairBernoulli (shift Bool) x =

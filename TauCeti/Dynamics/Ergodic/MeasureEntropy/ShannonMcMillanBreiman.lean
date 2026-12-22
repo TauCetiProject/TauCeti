@@ -252,7 +252,7 @@ theorem tendsto_eLpNorm_neg_log_measureReal_div_sub_partitionEntropyRate [Finite
   filter_upwards [informationRate_ae_eq_partitionEntropyRate hT ha] with x hx
   rw [hx]
 
-/-- If `-log ν(s n) / n` tends to a limit greater than `c`, then `ν (s n) ≤ exp (-c n)` for all
+/-- If `-log μ(s n) / n` tends to a limit greater than `c`, then `μ (s n) ≤ exp (-c n)` for all
 large `n`. -/
 theorem eventually_measure_le_exp_of_tendsto [IsFiniteMeasure μ] {s : ℕ → Set X} {c g : ℝ}
     (h : Tendsto (fun n : ℕ ↦ -log (μ.real (s n)) / n) atTop (𝓝 g)) (hc : c < g) :

@@ -333,9 +333,9 @@ end Ergodic
 namespace TauCeti
 
 /-- **The Brin–Katok local entropy formula.** For an invariant probability `ν` of a map `T` of a
-compact pseudometric space, the lower and upper local entropies agree almost everywhere, are almost
-everywhere invariant, and have integral `h_ν(T)`; if `ν` is ergodic, they are almost everywhere
-equal to `h_ν(T)`. -/
+compact pseudometric space, the lower and upper local entropies agree almost everywhere, and the
+lower local entropy is almost everywhere invariant and has integral `h_ν(T)`; if `ν` is ergodic, it
+is almost everywhere equal to `h_ν(T)`. -/
 theorem brinKatok {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X]
     [BorelSpace X] {T : X → X} {ν : ProbabilityMeasure X} (hν : ν ∈ invariantProbabilities T) :
     (∀ᵐ x ∂(ν : Measure X), lowerLocalEntropy ν T x = upperLocalEntropy ν T x) ∧
