@@ -48,7 +48,7 @@ local notation "𝒜" => homogeneousSubmodule R M
 local notation "ℬ" => homogeneousSubmodule S (S ⊗[R] M)
 local notation "f" => Iso.hom (Proj.symmetricAlgebraScalarTensorIso R S M) ≫
   Proj.baseChangeProjection 𝒜 S
-local notation "H" => (Proj.isPullback_symmetricAlgebra_baseChange R S M :
+local notation "H" => IsPullback.toCommSq (Proj.isPullback_symmetricAlgebra_baseChange R S M :
   CategoryTheory.IsPullback f (Proj ℬ ↘ Spec (CommRingCat.of S))
     (Proj 𝒜 ↘ Spec (CommRingCat.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R S))))
