@@ -6,11 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.LowerBlockTriangular
-public import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Complement
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.FrobeniusReciprocity
-import TauCeti.Algebra.Algebra.Tower
-import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The holomorphic modules of `gl (m ⊕ n)` induced from `𝔨`-modules
@@ -142,6 +139,8 @@ def HolomorphicModule : Type _ :=
 
 namespace HolomorphicModule
 
+open scoped BalancedExtension.LieAction
+
 @[no_expose] noncomputable instance : AddCommGroup (HolomorphicModule R m n W) :=
   inferInstanceAs (AddCommGroup (BalancedExtension Φ W))
 
@@ -149,54 +148,54 @@ namespace HolomorphicModule
   inferInstanceAs (Module U (BalancedExtension Φ W))
 
 @[no_expose] noncomputable instance : Module R (HolomorphicModule R m n W) :=
-  BalancedExtension.moduleBase Φ W R
+  inferInstanceAs (Module R (BalancedExtension Φ W))
 
 instance : IsScalarTower R U (HolomorphicModule R m n W) :=
-  letI := BalancedExtension.moduleBase Φ W R
   inferInstanceAs (IsScalarTower R U (BalancedExtension Φ W))
 
 /-- The action of `U(A)` on the holomorphic module, for a Lie subalgebra `A` of `gl (m ⊕ n)`,
 restricted along the inclusion `U(A) → U(𝔤)`. -/
 @[no_expose] noncomputable instance (A : LieSubalgebra R (Matrix (m ⊕ n) (m ⊕ n) R)) :
     Module (_root_.UniversalEnvelopingAlgebra R A) (HolomorphicModule R m n W) :=
-  Module.compHom _ (UniversalEnvelopingAlgebra.map R A.incl).toRingHom
+  inferInstanceAs (Module (_root_.UniversalEnvelopingAlgebra R A) (BalancedExtension Φ W))
 
 /-- `U(A)` acts on the holomorphic module through the inclusion `U(A) → U(𝔤)`. -/
 @[simp]
 theorem smul_eq_map_incl_smul (A : LieSubalgebra R (Matrix (m ⊕ n) (m ⊕ n) R))
     (a : _root_.UniversalEnvelopingAlgebra R A) (x : HolomorphicModule R m n W) :
     a • x = UniversalEnvelopingAlgebra.map R A.incl a • x :=
-  (rfl)
+  LieSubalgebra.smul_balancedExtension A a x
 
 instance (A : LieSubalgebra R (Matrix (m ⊕ n) (m ⊕ n) R)) :
     IsScalarTower R (_root_.UniversalEnvelopingAlgebra R A) (HolomorphicModule R m n W) :=
-  (UniversalEnvelopingAlgebra.map R A.incl).isScalarTower_compHom (M := HolomorphicModule R m n W)
+  inferInstanceAs (IsScalarTower R (_root_.UniversalEnvelopingAlgebra R A) (BalancedExtension Φ W))
 
 @[no_expose] noncomputable instance :
     LieRingModule (Matrix (m ⊕ n) (m ⊕ n) R) (HolomorphicModule R m n W) :=
-  asLieRingModule R (Matrix (m ⊕ n) (m ⊕ n) R) (HolomorphicModule R m n W)
+  inferInstanceAs (LieRingModule (Matrix (m ⊕ n) (m ⊕ n) R) (BalancedExtension Φ W))
 
 instance : LieModule R (Matrix (m ⊕ n) (m ⊕ n) R) (HolomorphicModule R m n W) :=
-  asLieModule R (Matrix (m ⊕ n) (m ⊕ n) R) (HolomorphicModule R m n W)
+  inferInstanceAs (LieModule R (Matrix (m ⊕ n) (m ⊕ n) R) (BalancedExtension Φ W))
 
 variable {R m n W}
 
 /-- `gl (m ⊕ n)` acts on the holomorphic module through the canonical generators of `U(𝔤)`. -/
 theorem ι_smul (x : Matrix (m ⊕ n) (m ⊕ n) R) (d : HolomorphicModule R m n W) :
     (_root_.UniversalEnvelopingAlgebra.ι R x : U) • d = ⁅x, d⁆ :=
-  (asLieRingModule_bracket R _ (HolomorphicModule R m n W) x d).symm
+  BalancedExtension.LieAction.ι_smul x d
 
-open scoped BalancedExtension.LieAction
-
-attribute [local instance low] BalancedExtension.moduleBase
-
--- `D(W)` is by definition the extension of scalars `U(𝔤) ⊗_{U(𝔮)} W`, with the same module
--- structures. The three private declarations below are the only places where the two are
--- identified; everything else goes through them.
+-- `D(W)` is by definition the extension of scalars `U(𝔤) ⊗_{U(𝔮)} W`, and the instances above are
+-- those of `BalancedExtension Φ W`. The private declarations below identify elements `u ⊗ w` and
+-- homomorphisms out of `D(W)` with those of `BalancedExtension Φ W`; the proofs below that apply
+-- the `BalancedExtension` API to `D(W)` rely on this definitional identification.
 
 /-- The element `u ⊗ w` of `D(W) = U(𝔤) ⊗_{U(𝔮)} W`. -/
 private noncomputable def tmul (u : U) (w : W) : HolomorphicModule R m n W :=
   BalancedExtension.tmul Φ u w
+
+private theorem tmul_eq_balancedExtension_tmul (u : U) (w : W) :
+    tmul (R := R) (m := m) (n := n) u w = BalancedExtension.tmul Φ u w :=
+  (rfl)
 
 private theorem smul_tmul (u u' : U) (w : W) : u • tmul u' w = tmul (u * u') w :=
   BalancedExtension.smul_tmul u u' w
@@ -260,8 +259,9 @@ theorem lie_fromBlocks_zero_zero_zero_of (C : Matrix n m R) (w : W) :
 theorem lieSpan_range_of :
     LieSubmodule.lieSpan R (Matrix (m ⊕ n) (m ⊕ n) R) (Set.range (of R m n W)) = ⊤ := by
   have h : Set.range (of R m n W) = Set.range fun w : W ↦ BalancedExtension.tmul Φ 1 w :=
-    congrArg Set.range (funext fun w ↦ of_eq_tmul w)
+    congrArg Set.range (funext fun w ↦ (of_eq_tmul w).trans (tmul_eq_balancedExtension_tmul 1 w))
   rw [h]
+  -- The Lie module structure of `D(W)` is by definition that of `BalancedExtension Φ W`.
   exact BalancedExtension.LieAction.lieSpan_range_one_tmul_eq_top
 
 /-! ### The universal property -/
@@ -276,7 +276,10 @@ omit [LieModule R (Matrix (m ⊕ n) (m ⊕ n) R) N] in
 @[ext]
 theorem hom_ext {φ ψ : HolomorphicModule R m n W →ₗ⁅R,Matrix (m ⊕ n) (m ⊕ n) R⁆ N}
     (h : ∀ w, φ (of R m n W w) = ψ (of R m n W w)) : φ = ψ :=
-  LieModuleHom.ext_of_lieSpan_eq_top lieSpan_range_of (Set.forall_mem_range.2 h)
+  BalancedExtension.LieAction.hom_ext fun w ↦ by
+    have hw := h w
+    rw [of_eq_tmul, tmul_eq_balancedExtension_tmul] at hw
+    exact hw
 
 /-- A `𝔨`-equivariant linear map killed by `𝔭⁻` is `𝔮`-equivariant from the inflation. -/
 private noncomputable def toLowerBlockTriangularHom (f : W →ₗ[R] N)
@@ -394,7 +397,7 @@ noncomputable def tensorEquiv : Up ⊗[R] W ≃ₗ[Up] HolomorphicModule R m n W
 theorem tensorEquiv_tmul (y : Up) (w : W) :
     tensorEquiv R m n W (y ⊗ₜ w) =
       UniversalEnvelopingAlgebra.map R (upperRightBlockSubalgebra R m n).incl y • of R m n W w := by
-  rw [of_eq_tmul, smul_tmul, mul_one]
+  rw [of_eq_tmul, smul_tmul, mul_one, tmul_eq_balancedExtension_tmul]
   exact LieSubalgebra.tensorEquivBalancedExtension_tmul _ _ _ y w
 
 /-- The inverse of `U(𝔭⁺) ⊗ W ≃ D(W)` sends `of w` to `1 ⊗ w`. -/
@@ -404,16 +407,14 @@ theorem tensorEquiv_symm_of (w : W) : (tensorEquiv R m n W).symm (of R m n W w) 
 
 /-- **The holomorphic module of a free module is free over `U(𝔭⁺)`.** -/
 instance [Module.Free R W] : Module.Free Up (HolomorphicModule R m n W) :=
-  .of_equiv (tensorEquiv R m n W)
+  LieSubalgebra.free_balancedExtension_of_isCompl _ _
+    isCompl_upperRightBlockSubalgebra_lowerBlockTriangularSubalgebra
 
-/-- **`W` embeds in its holomorphic module**: the generating embedding is injective. A left
-inverse is `U(𝔭⁺) ⊗ W → W`, `y ⊗ w ↦ ε(y) w`, after `D(W) ≃ U(𝔭⁺) ⊗ W`, where `ε` is the counit
-of `U(𝔭⁺)`. -/
-theorem of_injective : Function.Injective (of R m n W) := by
-  let ε : Up →ₗ[R] R := (Bialgebra.counitAlgHom R Up).toLinearMap
-  refine Function.LeftInverse.injective (g := fun d ↦ TensorProduct.lid R W
-    (ε.rTensor W ((tensorEquiv R m n W).symm d))) fun w ↦ ?_
-  simp [ε]
+/-- **`W` embeds in its holomorphic module**: the generating embedding is injective. -/
+theorem of_injective : Function.Injective (of R m n W) := fun w w' hw ↦ by
+  rw [of_eq_tmul, of_eq_tmul, tmul_eq_balancedExtension_tmul, tmul_eq_balancedExtension_tmul] at hw
+  exact LieSubalgebra.balancedExtension_one_tmul_injective (upperRightBlockSubalgebra R m n) _
+    isCompl_upperRightBlockSubalgebra_lowerBlockTriangularSubalgebra hw
 
 end PBW
 
