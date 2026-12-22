@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.StrongMonoidal
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Product
 public import TauCeti.CategoryTheory.Monoidal.Subcategory
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+import TauCeti.CategoryTheory.ObjectProperty.Biproducts
 
 /-!
 # Finite projective comodules
@@ -31,7 +33,7 @@ excursion data.
 ## Main definitions
 
 * `TauCeti.FGComoduleCat.isProjective`: the property that the underlying module is projective. It is
-  closed under isomorphisms, and it is monoidal over a bialgebra.
+  closed under isomorphisms, retracts and finite products, and it is monoidal over a bialgebra.
 * `CoalgHom.corestrictProjective`: corestriction of finite projective comodules.
 
 ## Main results
@@ -85,7 +87,31 @@ instance isClosedUnderIsomorphisms_isProjective :
     let e' : M ≃ₗ[R] N := ComoduleCat.isoToLinearEquiv (R := R) (C := C) (incl.mapIso e)
     exact Module.Projective.of_equiv e'
 
+/-- A retract of a finite projective comodule is a finite projective comodule. -/
+instance isStableUnderRetracts_isProjective :
+    (isProjective.{u, v, w} R C).IsStableUnderRetracts where
+  of_retract {M N} r hN := by
+    have : Module.Projective R N := hN
+    exact Module.Projective.of_split r.i.hom.toLinearMap r.r.hom.toLinearMap <| by
+      rw [← toLinearMap_comp, r.retract, toLinearMap_id]
+
 end Coalgebra
+
+/-- Finite projective comodules over a commutative ring are closed under finite products. -/
+instance isClosedUnderFiniteProducts_isProjective {R : Type u} [CommRing R] {C : Type v}
+    [AddCommMonoid C] [Module R C] [Coalgebra R C] :
+    (isProjective.{u, v, w} R C).IsClosedUnderFiniteProducts :=
+  ObjectProperty.isClosedUnderFiniteProducts_of_prop_biproduct _ fun J _ M hM ↦ by
+    have hM' (j : J) : Module.Projective R (M j) := hM j
+    let := Fintype.ofFinite J
+    -- As a module, the biproduct is a retract of the product of the underlying modules.
+    refine Module.Projective.of_split (M := ∀ j, M j)
+      (LinearMap.pi fun j ↦ (Limits.biproduct.π M j).hom.toLinearMap)
+      (∑ j, (Limits.biproduct.ι M j).hom.toLinearMap ∘ₗ LinearMap.proj j) ?_
+    ext m
+    simp only [LinearMap.comp_apply, LinearMap.sum_apply, LinearMap.proj_apply, LinearMap.pi_apply,
+      hom_toLinearMap_apply, LinearMap.id_apply]
+    exact sum_biproduct_ι_π_apply M m
 
 /-- Over a semisimple commutative ring, for example a field, the underlying module of each finitely
 generated comodule is projective. -/

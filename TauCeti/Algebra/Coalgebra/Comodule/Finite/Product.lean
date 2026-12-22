@@ -35,6 +35,8 @@ Mathlib's generic `M ⨯ N` / `M ⊞ N` API.
   by the binary product.
 * `TauCeti.FGComoduleCat.hasBinaryBiproducts`, `hasFiniteBiproducts`: aggregate
   ring/preadditive biproduct infrastructure.
+* `TauCeti.FGComoduleCat.sum_biproduct_ι_π_apply`: an element of a finite biproduct is the sum of
+  the images of its components.
 
 ## References
 
@@ -91,6 +93,14 @@ instance hasBinaryBiproducts : Limits.HasBinaryBiproducts (FGComoduleCat.{u, v, 
 /-- Finitely generated comodules over a commutative ring have finite biproducts. -/
 instance hasFiniteBiproducts : Limits.HasFiniteBiproducts (FGComoduleCat.{u, v, w} R C) :=
   Limits.HasFiniteBiproducts.of_hasFiniteProducts
+
+/-- An element of a finite biproduct is the sum of the images of its components. -/
+theorem sum_biproduct_ι_π_apply {J : Type*} [Fintype J] (M : J → FGComoduleCat.{u, v, w} R C)
+    (m : (⨁ M : FGComoduleCat.{u, v, w} R C)) :
+    ∑ j, Limits.biproduct.ι M j (Limits.biproduct.π M j m) = m := by
+  classical
+  have h := congr($(Limits.biproduct.total (f := M)) m)
+  exact (sum_apply _ _ _).symm.trans h
 
 end Ring
 
