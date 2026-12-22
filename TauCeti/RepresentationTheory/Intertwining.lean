@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
 public import Mathlib.LinearAlgebra.Basis.Defs
+import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
 # Intertwining maps: images, and the action of the monoid algebra
@@ -103,6 +104,21 @@ taking invariants under it.
 public section
 
 namespace Representation.Equiv
+
+section Generator
+
+variable {R G V W : Type*} [Monoid G] [AddCommGroup V] [AddCommGroup W]
+
+/-- An equivalence carries the image of the difference from the identity onto its counterpart. -/
+theorem map_range_sub_one [Semiring R] [Module R V] [Module R W]
+    {ρ : Representation R G V} {σ : Representation R G W} (e : ρ.Equiv σ) (g : G) :
+    (LinearMap.range (ρ g - 1)).map e.toLinearEquiv.toLinearMap = LinearMap.range (σ g - 1) := by
+  apply LinearEquiv.map_range_of_intertwine e.toLinearEquiv e.toLinearEquiv (ρ g - 1) (σ g - 1)
+  intro v
+  simp only [LinearMap.sub_apply, one_apply_eq_self, map_sub, toLinearEquiv_apply,
+    IntertwiningMap.isIntertwining]
+
+end Generator
 
 section Trivial
 

@@ -53,8 +53,7 @@ namespace FullStableAction
 variable {A} (F : FullStableAction A G) {B : Set X} {L : LocalBox G X}
 
 /-- Iteration on the subgroup agrees with the ambient automorphism. -/
-theorem commute_iterate (n : ℕ) (v : V) :
-    F.D^[n] (F.ι v) = F.ι (A.D.symm^[n] v) := by
+theorem commute_iterate (n : ℕ) (v : V) : F.D^[n] (F.ι v) = F.ι (A.D.symm^[n] v) := by
   have h : Function.Semiconj F.ι A.D.symm F.D := fun w ↦ (F.commute w).symm
   exact (h.iterate_right n v).symm
 
@@ -67,13 +66,11 @@ theorem contracting (v : V) : Tendsto (fun n ↦ F.D^[n] (F.ι v)) atTop (𝓝 1
 
 variable {Z : Type*} {p : X → Z}
 
-/-- Equal positive-time observations give the return estimates after
-every positive shift. -/
-theorem tracks_of_future
+/-- Equal positive-time observations give the return estimates after every positive shift. -/
+theorem tracks_of_futureLabel_eq
     (hp : ∀ x y, p y = p x → x ∈ B → y ∈ B ∧
       ∀ j < returnDepth A.T.symm B x, F.D^[j] (L.lift y / L.lift x) ∈ L.U)
-    {x y : X} (he : futureLabel A.T.symm p y = futureLabel A.T.symm p x)
-    {k : ℕ} (hk : 0 < k) :
+    {x y : X} (he : futureLabel A.T.symm p y = futureLabel A.T.symm p x) {k : ℕ} (hk : 0 < k) :
     L.Tracks A.T.symm F.D B (A.T.symm^[k] x) (A.T.symm^[k] y) := by
   apply LocalBox.tracks_iff.mpr
   intro n
@@ -89,7 +86,7 @@ variable [TopologicalSpace X] {x y : X}
 
 /-- One return fixes a compact bound on the entire observable part of
 the leaf, including points outside the support. -/
-theorem bounded_future [IsTopologicalGroup G]
+theorem exists_isCompact_leafSet_subset [IsTopologicalGroup G]
     (hp : ∀ x y, p y = p x → x ∈ B → y ∈ B ∧
       ∀ j < returnDepth A.T.symm B x, F.D^[j] (L.lift y / L.lift x) ∈ L.U)
     (hB : B ⊆ L.domain) (hx : ReturnsOn μ A.T.symm B x) :
@@ -105,7 +102,7 @@ theorem bounded_future [IsTopologicalGroup G]
   refine ⟨A.D.symm^[k] ⁻¹' (F.ι ⁻¹' C),
     (hi k).isCompact_preimage (F.closed.isCompact_preimage hC), ?_⟩
   intro v hv
-  have h := F.tracks_of_future hp (x := x) (y := v • x) (mem_leafSet.mp hv) hk
+  have h := F.tracks_of_futureLabel_eq hp (x := x) (y := v • x) (mem_leafSet.mp hv) hk
   have he : F.ι (A.D.symm^[k] v) • A.T.symm^[k] x = A.T.symm^[k] (v • x) := by
     rw [F.action, iterate_smul_of_equivariant A.equivariant_symm]
   have hrat := h.eq_div_lift_of_tendsto hB hmem (hx.iterate k).often F.equivariant
@@ -116,17 +113,16 @@ theorem bounded_future [IsTopologicalGroup G]
 variable [T2Space X] [ContinuousSMul G X]
 
 /-- On the recurrent set equal observations force a common stable orbit. -/
-theorem orbit_of_future
+theorem mem_orbit_of_futureLabel_eq
     (hp : ∀ x y, p y = p x → x ∈ B → y ∈ B ∧
       ∀ j < returnDepth A.T.symm B x, F.D^[j] (L.lift y / L.lift x) ∈ L.U)
     (hB : B ⊆ L.domain)
     (hconv : ∀ g : G, (∀ n : ℕ, F.D^[n] g ∈ L.U) →
       ∃ c, Tendsto (fun n ↦ F.D^[n] g) atTop (𝓝 c))
     (hx : ReturnsOn μ A.T.symm B x) (hy : ReturnsOn μ A.T.symm B y)
-    (he : futureLabel A.T.symm p y = futureLabel A.T.symm p x) :
-    y ∈ orbit V x := by
+    (he : futureLabel A.T.symm p y = futureLabel A.T.symm p x) : y ∈ orbit V x := by
   obtain ⟨k, hk, hmem⟩ := frequently_atTop.mp hx.often 1
-  have h := F.tracks_of_future hp he hk
+  have h := F.tracks_of_futureLabel_eq hp he hk
   have ht := h.tendsto_one hB hmem (hx.iterate k) (hy.iterate k) F.equivariant
     (hconv _ (h.iterate_div_lift_mem hB hmem (hx.iterate k).often F.equivariant))
   obtain ⟨v, hv⟩ := F.full _ ht
@@ -160,9 +156,9 @@ theorem exists_subordinate_of_tracking (hT : Ergodic A'.T.symm μ)
       conditionalLabelEntropy μ (η.label ∘ A'.T) η.label = TauCeti.measureEntropy μ A'.T.symm := by
   have hr := hT.ae_returnsOn hm hpos
   apply A'.exists_subordinate_of_restricted_future hpm hfin
-    (hr.mono fun _ hx ↦ F'.bounded_future hp hB hx) hopen
+    (hr.mono fun _ hx ↦ F'.exists_isCompact_leafSet_subset hp hB hx) hopen
     (u := {z | ReturnsOn μ A'.T.symm B z}) hr
-  exact fun _ hx _ hy ↦ F'.orbit_of_future hp hB hconv hx hy
+  exact fun _ hx _ hy ↦ F'.mem_orbit_of_futureLabel_eq hp hB hconv hx hy
 
 end FullStableAction
 

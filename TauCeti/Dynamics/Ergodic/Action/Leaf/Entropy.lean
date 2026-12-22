@@ -29,11 +29,10 @@ namespace TauCeti
 variable {X G Y : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
   [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G}
   [MeasurableSpace V] [MeasurableSpace Y] [StandardBorelSpace Y]
-  {μ : Measure X} (A : ExpandingAction μ V) (m : Measure V)
-  (η : SubordinatePartition G μ V Y)
+  {μ : Measure X} (A : ExpandingAction μ V) (m : Measure V) (η : SubordinatePartition G μ V Y)
 
-/-- Conditional probabilities and conditional Haar probabilities have the
-same fine label distribution on almost every coarse atom. -/
+/-- Conditional probabilities and normalized leaf laws for `m` have the same
+fine label distribution on almost every coarse atom. The application uses Haar measure. -/
 def SameFineLaw [IsFiniteMeasure μ] : Prop :=
   ∀ᵐ x ∂μ, (conditionalMeasure μ η.label x).map (η.label ∘ A.T) =
     (normalizedLeaf m η.label x).map (η.label ∘ A.T)
@@ -50,19 +49,19 @@ variable [TopologicalSpace X] [SecondCountableTopology X] [BorelSpace X]
 /-- The conditional entropy is bounded by the logarithm of the Haar modulus.
 Equality holds precisely when the labels have the same conditional laws. -/
 theorem entropy_bound_and_equality_fine [IsProbabilityMeasure μ] [Nonempty Y]
-    (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
-    (hinc : η.Increasing A.T) :
-    conditionalLabelEntropy μ (η.label ∘ A.T) η.label ≤ ENNReal.ofReal (Real.log A.factor.toReal) ∧
+    (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x)) (hinc : η.Increasing A.T) :
+    conditionalLabelEntropy μ (η.label ∘ A.T) η.label ≤
+      ENNReal.ofReal (Real.log A.haarChar.toReal) ∧
     (conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
-      ENNReal.ofReal (Real.log A.factor.toReal) ↔ SameFineLaw A m η) := by
-  have := A.right_invariant m
+      ENNReal.ofReal (Real.log A.haarChar.toReal) ↔ SameFineLaw A m η) := by
+  have := A.isMulRightInvariant m
   have ha := η.measurable_label
   have hb := ha.comp A.T.measurable
   apply conditionalLabelEntropy_le_log_and_eq_iff A.preserving ha hb
     (η.ae_isProbabilityMeasure_normalizedLeaf m hfree) _
     (measurable_normalizedLeaf_preimage_singleton m ha hb) (measurable_leafVolume m ha).aemeasurable
     (η.ae_leafVolume_ne_zero m) (η.ae_leafVolume_ne_top m hfree)
-    A.factor_ne_top
+    A.haarChar_ne_top
   · filter_upwards [SubordinatePartition.increasing_iff.mp hinc] with x hx
       using A.normalizedLeaf_comp_atom m ha hx
   filter_upwards [η.ae_atom_subset_orbit, ae_ae_conditionalMeasure_eq ha μ] with x ho hmem

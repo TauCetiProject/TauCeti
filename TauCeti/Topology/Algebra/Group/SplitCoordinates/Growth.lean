@@ -91,10 +91,19 @@ theorem tendsto_iterate_nhds_one_iff_coord_eq_zero (g : G) :
     · exact C.tendsto_coord_iterate_of_abs_scale_lt_one g hi
     · simp [h i hi]
 
+/-- All stable displacements contract at rate `a` in the split coordinates. -/
+def HasRate (a : ℝ) : Prop :=
+  ∀ g : G, Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) →
+    ∀ n : ℕ, ‖C.coord (D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖
+
+theorem hasRate_iff (a : ℝ) :
+    C.HasRate a ↔
+      ∀ g : G, Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) →
+        ∀ n : ℕ, ‖C.coord (D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖ := Iff.rfl
+
 /-- One exponential rate works for every contracting displacement. -/
 theorem exists_norm_coord_iterate_le_pow :
-    ∃ a : ℝ, 0 < a ∧ a < 1 ∧ ∀ g : G, Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) →
-      ∀ n : ℕ, ‖C.coord (D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖ := by
+    ∃ a : ℝ, 0 < a ∧ a < 1 ∧ C.HasRate a := by
   have h : ∀ᶠ a : ℝ in 𝓝[<] 1, ∀ i : ι, |C.scale i| < 1 → |C.scale i| ≤ a := by
     rw [eventually_all]
     intro i
@@ -104,7 +113,7 @@ theorem exists_norm_coord_iterate_le_pow :
   have hpos : ∀ᶠ a : ℝ in 𝓝[<] 1, 0 < a ∧ a < 1 :=
     ((eventually_gt_nhds zero_lt_one).filter_mono nhdsWithin_le_nhds).and self_mem_nhdsWithin
   obtain ⟨a, ⟨ha, ha1⟩, hall⟩ := (hpos.and h).exists
-  refine ⟨a, ha, ha1, fun g hg n ↦ ?_⟩
+  refine ⟨a, ha, ha1, (C.hasRate_iff a).mpr fun g hg n ↦ ?_⟩
   rw [pi_norm_le_iff_of_nonneg (by positivity)]
   intro i
   rcases lt_or_ge (|C.scale i|) 1 with hi | hi

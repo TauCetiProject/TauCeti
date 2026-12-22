@@ -50,8 +50,7 @@ omit [IsFiniteMeasure μ] in
 /-- The mass gained by translating a set is bounded by the probability
 of leaving the current atom, uniformly over all measurable sets. -/
 theorem _root_.MeasureTheory.Measure.measure_translate_le_add (ha : Measurable a)
-    (he : Measure.leafAverage μ m a = μ)
-    (v : V) {s : Set X} (hs : MeasurableSet s) :
+    (he : Measure.leafAverage μ m a = μ) (v : V) {s : Set X} (hs : MeasurableSet s) :
     μ ((fun y : X ↦ v • y) ⁻¹' s) ≤ μ s + μ {y | a (v • y) ≠ a y} := by
   have hv : Measurable (fun y : X ↦ v • y) := measurable_id.const_smul v
   let E := {y | v • y ∈ s ∧ a (v • y) = a y}
@@ -106,7 +105,7 @@ theorem smulInvariantMeasure_of_leafAverage_eq (he : Measure.leafAverage μ m η
       rw [← (A.preserving_symm.iterate n).measure_preimage (hw hW).nullMeasurableSet]
       congr 1
       ext x
-      change A.T^[n] (A.D.symm^[n] v • A.T.symm^[n] x) ∈ U ↔ v • x ∈ U
+      simp only [W, w, Set.mem_preimage]
       have hinv : Function.LeftInverse A.T A.T.symm := A.T.apply_symm_apply
       rw [← iterate_smul_of_equivariant A.equivariant_symm, hinv.iterate n (v • x)]
     have h := Measure.measure_translate_le_add m η.measurable_label he w hW

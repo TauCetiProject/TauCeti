@@ -7,11 +7,15 @@ module
 
 public import TauCeti.InformationTheory.ConditionalLabelEntropy
 public import TauCeti.Dynamics.Ergodic.Action.Factor.Disintegration
+public import TauCeti.Probability.Kernel.Composition.Invariance
+import TauCeti.Probability.Kernel.Invariance
 
 /-!
 # Conditional measures and masses of labels
 
 * `conditionalMeasure` evaluates the disintegration at the observed label.
+* `MeasurePreserving.conditionalMeasure_equivariant` describes how an invariant partition
+  transports its conditional laws.
 * `conditionalMass` is the probability of the observed atom under this measure.
 * `conditionalLabelEntropy_eq_lintegral_mass` computes conditional entropy as the mean
   information of that mass. It applies to labels with uncountably many values.
@@ -78,6 +82,71 @@ theorem ae_ae_conditionalMeasure_eq [MeasurableEq Y] (ha : Measurable a) (μ : M
   have h : MeasurePreserving a μ (μ.map a) := ⟨ha, rfl⟩
   simp_rw [conditionalMeasure_def]
   exact ae_of_ae_map ha.aemeasurable (ae_ae_factorDisintegration h)
+
+/-- The kernel that samples a point with the observed label preserves the measure. -/
+theorem _root_.Measurable.invariant_factorDisintegration_comap (ha : Measurable a)
+    (μ : Measure X) [IsFiniteMeasure μ] : ((factorDisintegration a μ).comap a ha).Invariant μ := by
+  have heq := Measurable.bind_conditionalMeasure (μ := μ) ha
+  rw [funext (conditionalMeasure_def μ a)] at heq
+  exact heq
+
+section
+
+variable [MeasurableEq Y] {T : X ≃ᵐ X}
+
+/-- A conditional sample has almost surely the same label as the original point. -/
+theorem _root_.Measurable.ae_ae_comap_label_eq (ha : Measurable a)
+    (μ : Measure X) [IsFiniteMeasure μ] :
+    ∀ᵐ x ∂μ, ∀ᵐ y ∂(factorDisintegration a μ).comap a ha x, a y = a x := by
+  simp only [Kernel.comap_apply, ← conditionalMeasure_def]
+  exact ae_ae_conditionalMeasure_eq ha μ
+
+/-- The conditional kernel has the same row at the original point and a conditional sample. -/
+theorem _root_.Measurable.ae_ae_factorDisintegration_comap_eq (ha : Measurable a)
+    (μ : Measure X) [IsFiniteMeasure μ] :
+    ∀ᵐ x ∂μ, ∀ᵐ y ∂(factorDisintegration a μ).comap a ha x,
+      (factorDisintegration a μ).comap a ha y = (factorDisintegration a μ).comap a ha x := by
+  filter_upwards [ha.ae_ae_comap_label_eq μ] with x hx
+  filter_upwards [hx] with y hy using congrArg (factorDisintegration a μ) hy
+
+/-- Conditional laws of an invariant partition commute with the dynamics. -/
+theorem _root_.MeasureTheory.MeasurePreserving.conditionalMeasure_equivariant
+    (hT : MeasurePreserving T μ μ) (ha : Measurable a)
+    (hi : ∀ x y, a (T y) = a (T x) ↔ a y = a x) :
+    ∀ᵐ x ∂μ, (conditionalMeasure μ a x).map T = conditionalMeasure μ a (T x) := by
+  let κ := (factorDisintegration a μ).comap a ha
+  let ρ := (κ.comap T.symm T.symm.measurable).map T
+  have hκ : κ.Invariant μ := ha.invariant_factorDisintegration_comap μ
+  have hr (x : X) : ρ x = (κ (T.symm x)).map T :=
+    Kernel.map_apply _ T.measurable _
+  have hρ : ρ.Invariant μ := by
+    have hinv := Kernel.Invariant.map_of_map_apply (κ := κ) (η := ρ) (μ := μ) T.measurable
+      (fun x ↦ by rw [hr, T.symm_apply_apply]) hκ
+    rw [hT.map_eq] at hinv
+    exact hinv
+  have hmem := ha.ae_ae_comap_label_eq μ
+  have he : κ =ᵐ[μ] ρ := by
+    apply Kernel.ae_eq_of_invariant hκ hρ
+    · filter_upwards [(MeasurePreserving.symm T hT).quasiMeasurePreserving.ae hmem] with x hx
+      rw [hr]
+      rw [T.measurableEmbedding.ae_map_iff]
+      filter_upwards [hx] with y hy
+      apply congrArg (factorDisintegration a μ)
+      simpa only [T.apply_symm_apply] using (hi (T.symm x) y).mpr hy
+    · filter_upwards [hmem] with x hx
+      filter_upwards [hx] with y hy
+      rw [hr, hr]
+      apply congrArg (Measure.map T)
+      apply congrArg (factorDisintegration a μ)
+      apply (hi _ _).mp
+      simpa only [T.apply_symm_apply] using hy
+    · exact ha.ae_ae_factorDisintegration_comap_eq μ
+  filter_upwards [hT.quasiMeasurePreserving.ae he] with x hx
+  rw [hr, T.symm_apply_apply] at hx
+  rw [conditionalMeasure_def, conditionalMeasure_def]
+  exact hx.symm
+
+end
 
 /-- The probability of the observed atom of `b` given `a`. -/
 noncomputable def conditionalMass (μ : Measure X) [IsFiniteMeasure μ] (b : X → Z)

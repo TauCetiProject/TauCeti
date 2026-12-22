@@ -26,8 +26,7 @@ namespace TauCeti
 
 variable {X G H Y : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G}
   [Group H] [TopologicalSpace H] [MulAction H X] {W : Subgroup H}
-  (ι : V →* W) (hi : Topology.IsClosedEmbedding ι)
-  (ha : ∀ (v : V) (x : X), ι v • x = v • x)
+  (ι : V →* W) (hi : Topology.IsClosedEmbedding ι) (ha : ∀ (v : V) (x : X), ι v • x = v • x)
 
 variable [MeasurableSpace X] [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X]
   [SecondCountableTopology X] [BorelSpace X] [StandardBorelSpace X] [Nonempty X]
@@ -41,22 +40,21 @@ include hi ha in
 partition on the smaller group. Its entropy bounds the entropy on the
 smaller leaves and agrees with it under the orbit support condition. -/
 theorem _root_.MonoidHom.contracting_leaf_support_reduction [Nonempty Y]
-    (hfree : ∀ᵐ x ∂μ, Function.Injective (fun w : W ↦ w • x))
-    (hinc : η.Increasing A.T) :
+    (hfree : ∀ᵐ x ∂μ, Function.Injective (fun w : W ↦ w • x)) (hinc : η.Increasing A.T) :
     ∃ ξ : SubordinatePartition G μ V (Y × (ℕ → ℝ≥0∞)),
       ξ.Increasing A.T ∧
       (∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = η.label ⁻¹' {η.label x} ∩ orbit V x) ∧
       conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label ≤
         conditionalLabelEntropy μ (η.label ∘ A.T) η.label ∧
       (conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label ≤
-        ENNReal.ofReal (Real.log A.factor.toReal)) ∧
+        ENNReal.ofReal (Real.log A.haarChar.toReal)) ∧
       (conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label =
-        ENNReal.ofReal (Real.log A.factor.toReal) ↔ SMulInvariantMeasure V X μ) ∧
+        ENNReal.ofReal (Real.log A.haarChar.toReal) ↔ SMulInvariantMeasure V X μ) ∧
       (∀ s : Set X, (∀ᵐ x ∂μ, x ∈ s) →
         (∀ x ∈ s, ∀ y ∈ s, y ∈ orbit W x → y ∈ orbit V x) →
         conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
           conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label) := by
-  have := A.right_invariant Measure.haar
+  have := A.isMulRightInvariant Measure.haar
   have hf : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x) := by
     filter_upwards [hfree] with x hx
     simpa only [Function.comp_def, ha] using hx.comp hi.injective

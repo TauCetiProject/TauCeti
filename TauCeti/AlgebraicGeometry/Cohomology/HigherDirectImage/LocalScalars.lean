@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Opens
+public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
@@ -266,12 +267,10 @@ cohomology of the open subscheme `f⁻¹ V` with coefficients in the restriction
 `cohomologyOnPullbackι_higherDirectImageSectionsAddEquiv_symm_smul` as a linear equivalence. -/
 def higherDirectImageSectionsLinearEquiv [QuasiCompact f] [QuasiSeparated f] (M : X.Modules)
     [M.IsQuasicoherent] (n : ℕ) {V : Y.Opens} (hV : IsAffineOpen V) :
-    letI : (f ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y, V))) :=
-      ⟨f.resLE V (f ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
+    letI := f.preimageOverAffineOpen hV
     Γ((f.higherDirectImage n).obj M, V) ≃ₗ[Γ(Y, V)]
       cohomologyOn ((Modules.pullback (f ⁻¹ᵁ V).ι).obj M) n ⊤ :=
-  letI : (f ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y, V))) :=
-    ⟨f.resLE V (f ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
+  letI := f.preimageOverAffineOpen hV
   ((f.higherDirectImageSectionsAddEquiv M n hV).symm.trans
     (AddEquiv.ofBijective ((f ⁻¹ᵁ V).cohomologyOnPullbackι M n).hom
       ((f ⁻¹ᵁ V).cohomologyOnPullbackι_bijective M n))).toLinearEquiv fun a y ↦ by

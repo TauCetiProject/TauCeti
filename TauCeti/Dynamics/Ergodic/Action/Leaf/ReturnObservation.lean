@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.StableGrid
+public import TauCeti.InformationTheory.PartitionEntropy.MeshLabel
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Future
 import TauCeti.Algebra.Order.Floor.Ring
 
@@ -29,18 +30,9 @@ variable {X V ι : Type*} [MeasurableSpace X] [Group V] [TopologicalSpace V]
   [MulAction V X] {μ : Measure X} (A : ExpandingAction μ V)
   {a : ℝ} {B : Set X} {q : ℕ} [Finite ι] {f : ι → X → ℝ}
 
-private theorem stableCoordinateOn_indicator {g : X → ℝ} (h : StableCoordinateOn A a B g) :
-    StableCoordinateOn A a B (B.indicator g) := by
-  rw [stableCoordinateOn_iff] at h ⊢
-  intro ε hε
-  filter_upwards [h ε hε] with v hv
-  intro j x hx hy
-  simpa only [indicator_of_mem hx, indicator_of_mem hy] using hv j x hx hy
-
 /-- The return label construction at a variable mesh. -/
 theorem exists_return_observation [IsProbabilityMeasure μ]
-    (hq : 1 < q) (ha : 0 < a) (ha1 : a < 1)
-    (hB : MeasurableSet B)
+    (hq : 1 < q) (ha : 0 < a) (ha1 : a < 1) (hB : MeasurableSet B)
     (hstay : ∀ᵐ x ∂μ, ∀ᶠ v : V in 𝓝 1, ∀ j : ℕ,
       A.T.symm^[j] (v • x) ∈ B ↔ A.T.symm^[j] x ∈ B)
     (hm : ∀ i, Measurable (f i)) (hf : ∀ i x, f i x ∈ Icc (0 : ℝ) 1)
@@ -61,7 +53,7 @@ theorem exists_return_observation [IsProbabilityMeasure μ]
     · simp [g, h]
   choose t ht hts using fun i ↦
     exists_stable_floor_shift A hq ha ha1 (hgm i) (hg i)
-      (stableCoordinateOn_indicator A (hreg i)) hd hfin
+      (hreg i).indicator hd hfin
   have hg' (i : ι) (x : X) : g i x ≤ 1 := (hg i x).2
   have ht' (i : ι) : t i < 1 := (ht i).2
   refine ⟨meshLabel hq hg' ht' d, measurable_meshLabel hq hg' ht' d hgm hd,
@@ -77,7 +69,7 @@ theorem exists_return_observation [IsProbabilityMeasure μ]
     simpa only [add_sub_add_right_eq_sub, one_div, g, indicator_of_mem hx,
       indicator_of_mem (hxy.mpr hx)] using h
   · filter_upwards [hstay, ae_all_iff.mpr hts] with x hx htx
-    change ∀ᶠ v : V in 𝓝 1, v ∈ leafSet V (futureLabel A.T.symm (meshLabel hq hg' ht' d)) x
+    rw [← Filter.eventually_mem_set]
     filter_upwards [hx, eventually_all.mpr htx] with v hv htv
     apply mem_leafSet.mpr
     funext n

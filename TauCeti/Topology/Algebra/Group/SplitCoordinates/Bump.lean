@@ -35,7 +35,7 @@ noncomputable def bump (r : ℝ) : X → ℝ :=
 theorem bump_def (r : ℝ) : C.bump L r =
     L.domain.indicator fun x ↦ max (min (2 - ‖C.coord (L.lift x)‖ / r) 1) 0 := (rfl)
 
-theorem bump_mem (r : ℝ) (x : X) : C.bump L r x ∈ Icc (0 : ℝ) 1 := by
+theorem bump_mem_Icc (r : ℝ) (x : X) : C.bump L r x ∈ Icc (0 : ℝ) 1 := by
   by_cases hx : x ∈ L.domain
   · rw [bump, indicator_of_mem hx]
     exact ⟨le_max_right _ _, max_le (min_le_right _ _) zero_le_one⟩

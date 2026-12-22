@@ -12,9 +12,10 @@ public import TauCeti.MeasureTheory.Group.Contracting
 /-!
 # Scaling on a leaf
 
-Here `T` is the inverse of the contracting transformation `s`. The induced
-automorphism `D` expands the leaf group. The finer label is `a ∘ T`.
-The volume factor in the entropy bound is therefore the Haar factor of `D`.
+This file defines `ExpandingAction`. The map `T` expands the leaf and `T.symm` is
+the contracting transformation. The induced automorphism `D` expands the leaf group.
+The finer label is `a ∘ T`. The Haar character `ExpandingAction.haarChar` of `D` gives
+the volume factor in the entropy bound.
 -/
 
 public section
@@ -68,38 +69,35 @@ variable [IsTopologicalGroup V] [LocallyCompactSpace V]
   [MeasurableSpace V] [BorelSpace V] (m : Measure V) [m.IsHaarMeasure] [m.Regular]
 
 /-- Factor by which the expanding automorphism multiplies leaf volumes. -/
-noncomputable def factor : ℝ≥0∞ := mulEquivHaarChar A.D
+noncomputable def haarChar : ℝ≥0∞ := mulEquivHaarChar A.D
 
-theorem factor_def : A.factor = mulEquivHaarChar A.D := (rfl)
+theorem haarChar_def : A.haarChar = mulEquivHaarChar A.D := (rfl)
 
-theorem factor_ne_zero : A.factor ≠ 0 := by
-  unfold factor
+@[simp] theorem haarChar_ne_zero : A.haarChar ≠ 0 := by
+  unfold haarChar
   exact_mod_cast (mulEquivHaarChar_pos A.D).ne'
 
-theorem factor_ne_top : A.factor ≠ ∞ := ENNReal.coe_ne_top
+@[simp] theorem haarChar_ne_top : A.haarChar ≠ ∞ := ENNReal.coe_ne_top
 
-theorem factor_ge_one : 1 ≤ A.factor :=
+theorem one_le_haarChar : 1 ≤ A.haarChar :=
   TauCeti.one_le_mulEquivHaarChar_of_tendsto_iterate_symm (D := A.D) A.contracting
 
 omit [m.Regular] in
 include A in
-theorem right_invariant : m.IsMulRightInvariant :=
+theorem isMulRightInvariant : m.IsMulRightInvariant :=
   Measure.isMulRightInvariant_of_tendsto_iterate_symm m (D := A.D) A.contracting
 
-private theorem measure_preimage_equiv (s : Set V) :
-    m (A.D ⁻¹' s) = m s / A.factor := by
-  have he := mulEquivHaarChar_smul_preimage m (X := s) A.D
-  rw [ENNReal.smul_def, smul_eq_mul] at he
-  rw [← A.factor_def] at he
-  rw [← he, mul_comm, ENNReal.mul_div_cancel_right A.factor_ne_zero A.factor_ne_top]
+/-- The expanding automorphism divides preimage measures by its Haar character. -/
+theorem measure_preimage_D (s : Set V) : m (A.D ⁻¹' s) = m s / A.haarChar := by
+  rw [A.haarChar_def, Measure.measure_preimage_mulEquiv]
 
 /-- The Haar volume of a translated atom. -/
 theorem leafVolume_comp (a : X → Y) (x : X) :
-    leafVolume m (a ∘ A.T) x = leafVolume m a (A.T x) / A.factor := by
+    leafVolume m (a ∘ A.T) x = leafVolume m a (A.T x) / A.haarChar := by
   have he : leafSet V (a ∘ A.T) x = A.D ⁻¹' leafSet V a (A.T x) := by
     ext v
     simp [A.equivariant]
-  rw [leafVolume_def, he, A.measure_preimage_equiv m, leafVolume_def]
+  rw [leafVolume_def, he, A.measure_preimage_D m, leafVolume_def]
 
 variable [MeasurableSMul₂ V X]
 
@@ -111,8 +109,8 @@ theorem normalizedLeaf_comp_preimage (a : X → Y) (x : X) {s : Set X} (hs : Mea
     ext v
     simp [A.equivariant]
   rw [normalizedLeaf_apply m _ _ (A.T.measurable hs), normalizedLeaf_apply m _ _ hs,
-    A.leafVolume_comp, he, A.measure_preimage_equiv m]
-  exact ENNReal.div_div_div_cancel_right A.factor_ne_zero A.factor_ne_top
+    A.leafVolume_comp, he, A.measure_preimage_D m]
+  exact ENNReal.div_div_div_cancel_right A.haarChar_ne_zero A.haarChar_ne_top
 
 variable [MeasurableSpace Y] [MeasurableEq Y] {a : X → Y}
 
@@ -121,10 +119,10 @@ comparison mass at `x` is a ratio of successive leaf volumes. -/
 theorem normalizedLeaf_comp_atom (ha : Measurable a) {x : X}
     (h : (a ∘ A.T) ⁻¹' {(a ∘ A.T) x} ⊆ a ⁻¹' {a x}) :
     normalizedLeaf m a x ((a ∘ A.T) ⁻¹' {(a ∘ A.T) x}) =
-      leafVolume m a (A.T x) / (A.factor * leafVolume m a x) := by
+      leafVolume m a (A.T x) / (A.haarChar * leafVolume m a x) := by
   rw [normalizedLeaf_preimage_singleton m (ha.comp A.T.measurable) h, A.leafVolume_comp,
     div_eq_mul_inv, div_eq_mul_inv, div_eq_mul_inv,
-    ENNReal.mul_inv (Or.inl A.factor_ne_zero) (Or.inl A.factor_ne_top), mul_assoc]
+    ENNReal.mul_inv (Or.inl A.haarChar_ne_zero) (Or.inl A.haarChar_ne_top), mul_assoc]
 
 end ExpandingAction
 

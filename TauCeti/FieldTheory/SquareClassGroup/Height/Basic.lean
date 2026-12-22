@@ -303,13 +303,13 @@ variable [Ring.HasFiniteQuotients R]
 /-- Every square class has positive height. -/
 theorem height_pos (t : SquareClassGroup K) : 0 < height R t := by
   rw [height_eq_prod]
-  exact Finset.prod_pos fun v _ ↦ (NumberField.HeightOneSpectrum.one_lt_absNorm v).trans' one_pos
+  exact Finset.prod_pos fun v _ ↦ (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).trans' one_pos
 
 /-- **The height is submultiplicative**: `H(s + t) ≤ H(s) · H(t)`. -/
 theorem height_add_le (s t : SquareClassGroup K) : height R (s + t) ≤ height R s * height R t := by
   rw [← height_add_mul_sq s t]
   exact Nat.le_mul_of_pos_right _ (pow_pos (one_le_finprod' fun v ↦ one_le_finprod' fun _ ↦
-    (NumberField.HeightOneSpectrum.one_lt_absNorm v).le) 2)
+    (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).le) 2)
 
 /-- The absolute norm of every prime of the odd support is at most the height. -/
 theorem absNorm_le_height {t : SquareClassGroup K} {v : HeightOneSpectrum R}

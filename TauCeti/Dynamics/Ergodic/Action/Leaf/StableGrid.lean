@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.PartitionEntropy.MeshLabel
 public import TauCeti.MeasureTheory.Measure.Lebesgue.MeshShift
 import TauCeti.Analysis.SpecificLimits.GeometricComparison
 public import TauCeti.Dynamics.Ergodic.Action.ExpandingAction
@@ -41,13 +40,22 @@ theorem stableCoordinateOn_iff (a : ℝ) (s : Set X) (f : X → ℝ) :
       ∀ ε : ℝ, 0 < ε → ∀ᶠ v : V in 𝓝 1, ∀ (j : ℕ) (x : X), x ∈ s →
         A.D.symm^[j] v • x ∈ s → |f (A.D.symm^[j] v • x) - f x| < ε * a ^ j := Iff.rfl
 
-variable [IsProbabilityMeasure μ] {a : ℝ} {q : ℕ} {s : Set X} {f : X → ℝ}
+variable {A} in
+/-- Restriction by the indicator of `B` preserves stable variation inside `B`. -/
+theorem StableCoordinateOn.indicator {a : ℝ} {B : Set X} {g : X → ℝ}
+    (h : StableCoordinateOn A a B g) : StableCoordinateOn A a B (B.indicator g) := by
+  rw [stableCoordinateOn_iff] at h ⊢
+  intro ε hε
+  filter_upwards [h ε hε] with v hv
+  intro j x hx hy
+  simpa only [indicator_of_mem hx, indicator_of_mem hy] using hv j x hx hy
+
+variable [SFinite μ] {a : ℝ} {q : ℕ} {s : Set X} {f : X → ℝ}
 
 /-- Choose a shift so that the scalar grid label stays constant along
 a leaf neighborhood at every observation time inside `s`. -/
 theorem exists_stable_floor_shift (hq : 1 < q) (ha : 0 < a) (ha1 : a < 1)
-    (hm : Measurable f) (hf : ∀ x, f x ∈ Icc (0 : ℝ) 1)
-    (hreg : StableCoordinateOn A a s f)
+    (hm : Measurable f) (hf : ∀ x, f x ∈ Icc (0 : ℝ) 1) (hreg : StableCoordinateOn A a s f)
     {d : X → ℕ} (hd : Measurable d) (hfin : (∫⁻ x, (d x : ℝ≥0∞) ∂μ) ≠ ∞) :
     ∃ t ∈ Ioo (0 : ℝ) 1, ∀ᵐ x ∂μ, ∀ᶠ v : V in 𝓝 1, ∀ j : ℕ,
       let y := A.T.symm^[j] x
@@ -88,9 +96,8 @@ theorem exists_stable_floor_shift (hq : 1 < q) (ha : 0 < a) (ha1 : a < 1)
     (fun i ↦ hcx j (d (A.T.symm^[j] x)) ⟨i.val, by rw [← pow_add]; exact i.isLt⟩)
     ((hv j _ hy hz).trans_le (hmar j))
 
-/-- A bump function selects a positive return box with stable visits.
-The box contains all points where the bump equals one and lies in
-the set where it is positive. -/
+/-- A function with values in `[0, 1]` and stable leaf variation selects a return box
+of positive measure with stable visits inside the set where the function is positive. -/
 theorem exists_stable_return_box (ha : 0 < a) (ha1 : a < 1)
     (hm : Measurable f) (hf : ∀ x, f x ∈ Icc (0 : ℝ) 1)
     (hreg : StableCoordinateOn A a univ f) (hpos : μ {x | f x = 1} ≠ 0) :
@@ -105,12 +112,10 @@ theorem exists_stable_return_box (ha : 0 < a) (ha1 : a < 1)
   refine ⟨B, measurableSet_le measurable_const (hm.add measurable_const),
     ne_of_gt (lt_of_lt_of_le (pos_iff_ne_zero.mpr hpos) (measure_mono ?_)), ?_, ?_⟩
   · intro x hx
-    change 1 ≤ f x + t
-    change f x = 1 at hx
+    simp only [B, Set.mem_ofPred_eq] at hx ⊢
     linarith [ht.1]
   · intro x hx
-    change 1 ≤ f x + t at hx
-    change 0 < f x
+    simp only [B, Set.mem_ofPred_eq] at hx ⊢
     linarith [ht.2]
   · filter_upwards [h] with x hx
     filter_upwards [hx] with v hv

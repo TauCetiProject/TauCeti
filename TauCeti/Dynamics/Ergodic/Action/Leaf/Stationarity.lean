@@ -34,8 +34,7 @@ variable {X G Y : Type*} [TopologicalSpace X]
   [ContinuousSMul V X] [MeasurableSpace Y] [StandardBorelSpace Y]
   {μ : Measure X} [IsFiniteMeasure μ]
   (A : ExpandingAction μ V) (m : Measure V) [m.IsHaarMeasure]
-  (η : SubordinatePartition G μ V Y)
-  (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
+  (η : SubordinatePartition G μ V Y) (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
 
 include hfree
 
@@ -45,7 +44,7 @@ theorem ae_average_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
     {s : Set X} (hs : MeasurableSet s) :
     ∀ᵐ x ∂μ, ∫⁻ y, normalizedLeaf m (η.label ∘ A.T) y s ∂conditionalMeasure μ η.label x =
       normalizedLeaf m η.label x s := by
-  have := A.right_invariant m
+  have := A.isMulRightInvariant m
   have ha := η.measurable_label
   have hb := ha.comp A.T.measurable
   rw [SubordinatePartition.increasing_iff] at hinc
@@ -54,7 +53,7 @@ theorem ae_average_fine_eq (hinc : η.Increasing A.T) (he : SameFineLaw A m η)
   have hp : ∀ᵐ x ∂μ, normalizedLeaf m η.label x ((η.label ∘ A.T) ⁻¹' {(η.label ∘ A.T) x}) ≠ 0 := by
     filter_upwards [hinc, hf, A.preserving.quasiMeasurePreserving.ae h0] with x h hx htx
     rw [A.normalizedLeaf_comp_atom m ha h]
-    exact ENNReal.div_ne_zero.mpr ⟨htx, ENNReal.mul_ne_top A.factor_ne_top hx⟩
+    exact ENNReal.div_ne_zero.mpr ⟨htx, ENNReal.mul_ne_top A.haarChar_ne_top hx⟩
   filter_upwards [η.ae_isProbabilityMeasure_normalizedLeaf m hfree, η.ae_atom_subset_orbit,
     (sameFineLaw_iff A m η).mp he, ae_ae_conditionalMeasure_eq ha μ,
     ae_ae_conditionalMeasure_of_ae ha hp,

@@ -30,8 +30,7 @@ variable {X G Z : Type*} [TopologicalSpace X] [T2Space X]
   [LocallyCompactSpace V] [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V]
   [ContinuousSMul V X]
   [MeasurableSpace Z] [Nonempty Z] [Countable Z] [MeasurableSingletonClass Z]
-  {μ : Measure X} [IsProbabilityMeasure μ]
-  (A : ExpandingAction μ V) {b : X → Z}
+  {μ : Measure X} [IsProbabilityMeasure μ] (A : ExpandingAction μ V) {b : X → Z}
 
 /-- A conull orbit condition suffices. Almost every restricted
 atom is bounded even when it contains points outside that conull set. -/
@@ -46,8 +45,8 @@ theorem ExpandingAction.exists_subordinate_of_restricted_future (hb : Measurable
       conditionalLabelEntropy μ (η.label ∘ A.T) η.label = TauCeti.measureEntropy μ A.T.symm := by
   let a := futureLabel A.T.symm b
   have ha : Measurable a := measurable_futureLabel A.T.symm.measurable hb
-  have := A.right_invariant Measure.haar
-  obtain ⟨η, he⟩ := Measure.exists_subordinate_leafOrbitLabel Measure.haar ha hk hopen
+  have := A.isMulRightInvariant Measure.haar
+  obtain ⟨η, he⟩ := Measure.exists_subordinate_inter_orbit Measure.haar ha hk hopen
   refine ⟨η, A.increasing_inter_orbit ?_ he, ?_⟩
   · exact Filter.Eventually.of_forall fun x ↦
       (preimage_futureLabel_comp_symm_singleton A.T.symm b x).trans_subset inter_subset_right

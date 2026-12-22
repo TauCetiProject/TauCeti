@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.BoxCoordinates
-public import TauCeti.Dynamics.Ergodic.Action.Leaf.Coordinates
+public import TauCeti.Dynamics.Ergodic.Action.Leaf.FullStable
+public import TauCeti.Dynamics.Ergodic.Action.Leaf.StableGrid
 
 /-!
 # Geometric variation in local coordinates
@@ -28,16 +29,6 @@ variable {G E ι X V : Type*} [Group G] [TopologicalSpace G]
   [Group V] [TopologicalSpace V] [MulAction V X] [MulAction G X]
   {μ : Measure X} {A : ExpandingAction μ V} {F : FullStableAction A G}
   (C : SplitCoordinates F.D E ι) (L : LocalBox G X) {a : ℝ}
-
-/-- All stable displacements contract at rate `a` in the split coordinates. -/
-def HasRate (a : ℝ) : Prop :=
-  ∀ g : G, Tendsto (fun n ↦ F.D^[n] g) atTop (𝓝 1) →
-    ∀ n : ℕ, ‖C.coord (F.D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖
-
-theorem hasRate_iff (a : ℝ) :
-    C.HasRate a ↔
-      ∀ g : G, Tendsto (fun n ↦ F.D^[n] g) atTop (𝓝 1) →
-        ∀ n : ℕ, ‖C.coord (F.D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖ := Iff.rfl
 
 /-- Small stable displacements stay in the requested neighborhood, and
 the local representative varies geometrically whenever both points

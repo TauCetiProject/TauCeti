@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Average.Basic
 public import TauCeti.Dynamics.Ergodic.Action.Leaf.Entropy
-import TauCeti.Probability.Kernel.Composition.Stationary
 
 /-!
 # Identifying the conditional Haar law
@@ -22,7 +21,9 @@ public section
 open MeasureTheory ProbabilityTheory Set MulAction
 open scoped ENNReal
 
-namespace TauCeti
+open TauCeti
+
+namespace MeasureTheory.Measure
 
 variable {X G Y : Type*} [MeasurableSpace X] [StandardBorelSpace X] [Nonempty X]
   [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G}
@@ -41,6 +42,7 @@ theorem hasNormalizedLeafConditionals_iff :
     HasNormalizedLeafConditionals m η ↔
       ∀ᵐ x ∂μ, conditionalMeasure μ η.label x = normalizedLeaf m η.label x := Iff.rfl
 
+variable {m η} in
 omit [MeasurableMul V] [MeasurableSMul₂ V X] [SFinite m] in
 /-- Normalized leaf conditional laws determine the average measure. -/
 theorem HasNormalizedLeafConditionals.leafAverage_eq (h : HasNormalizedLeafConditionals m η) :
@@ -52,34 +54,29 @@ theorem HasNormalizedLeafConditionals.leafAverage_eq (h : HasNormalizedLeafCondi
 
 /-- If averaging over leaves returns the original measure, the conditional
 laws themselves are normalized leaf laws. -/
-theorem _root_.MeasureTheory.Measure.hasNormalizedLeafConditionals_of_leafAverage_eq
+theorem hasNormalizedLeafConditionals_of_leafAverage_eq
     [m.IsMulRightInvariant]
     (he : Measure.leafAverage μ m η.label = μ) : HasNormalizedLeafConditionals m η := by
   let κ := (factorDisintegration η.label μ).comap η.label η.measurable_label
   let ρ := Measure.leafKernel m η.measurable_label
-  have hκ : μ.bind κ = μ := by
-    have heq := Measurable.bind_conditionalMeasure (μ := μ) η.measurable_label
-    rw [funext (conditionalMeasure_def μ η.label)] at heq
-    exact heq
+  have hκ : κ.Invariant μ := η.measurable_label.invariant_factorDisintegration_comap μ
   have hrow : ⇑ρ = normalizedLeaf m η.label :=
     funext (Measure.leafKernel_apply m η.measurable_label)
-  have hρ : μ.bind ρ = μ := by rwa [hrow, ← Measure.leafAverage_def]
+  have hρ : ρ.Invariant μ := by rwa [Kernel.Invariant, hrow, ← Measure.leafAverage_def]
   rw [hasNormalizedLeafConditionals_iff]
   simp_rw [conditionalMeasure_def, ← hrow]
-  apply ae_eq_of_stationary_kernels hκ hρ
+  apply Kernel.ae_eq_of_invariant hκ hρ
   · simp only [ρ, Measure.leafKernel_apply]
     refine Filter.Eventually.of_forall fun x ↦ ?_
     filter_upwards [ae_normalizedLeaf_eq m η.measurable_label x] with y hy
     exact congrArg (factorDisintegration η.label μ) hy
-  · filter_upwards [η.ae_atom_subset_orbit, ae_ae_conditionalMeasure_eq η.measurable_label μ]
+  · filter_upwards [η.ae_atom_subset_orbit, η.measurable_label.ae_ae_comap_label_eq μ]
       with x ho hmem
-    rw [conditionalMeasure_def] at hmem
     simp only [ρ, Measure.leafKernel_apply]
     filter_upwards [hmem] with y hy using normalizedLeaf_eq_of_mem m hy (ho hy)
-  · filter_upwards [ae_ae_conditionalMeasure_eq η.measurable_label μ] with x hmem
-    rw [conditionalMeasure_def] at hmem
-    filter_upwards [hmem] with y hy using congrArg (factorDisintegration η.label μ) hy
+  · exact η.measurable_label.ae_ae_factorDisintegration_comap_eq μ
 
+variable {m η} in
 omit [MeasurableMul V] [SFinite m] [MeasurableSMul₂ V X] in
 /-- Equality of full conditional laws gives equality on the refined label. -/
 theorem HasNormalizedLeafConditionals.sameFineLaw (A : ExpandingAction μ V)
@@ -88,4 +85,4 @@ theorem HasNormalizedLeafConditionals.sameFineLaw (A : ExpandingAction μ V)
   filter_upwards [(hasNormalizedLeafConditionals_iff m η).mp h] with x hx
   rw [hx]
 
-end TauCeti
+end MeasureTheory.Measure

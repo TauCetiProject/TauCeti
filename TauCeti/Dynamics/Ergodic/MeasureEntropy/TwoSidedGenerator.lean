@@ -180,29 +180,35 @@ theorem measureEntropy_eq_partitionEntropyRate_of_twoSidedGenerator (e : X ≃�
 
 end TauCeti
 
-namespace TauCeti
+namespace MeasurableEquiv
 
-variable {X Z : Type*} [MeasurableSpace X] [mZ : MeasurableSpace Z]
-  (T : X ≃ᵐ X) {b : X → Z}
+variable {X Z : Type*} [MeasurableSpace X] (T : X ≃ᵐ X)
 
-omit [MeasurableSpace Z] in
+/-- The observations at integer times, including the initial time. -/
+def twoSidedLabel (b : X → Z) (x : X) (k : ℤ) : Z := b ((T.toEquiv ^ k) x)
+
+theorem twoSidedLabel_def (b : X → Z) :
+    T.twoSidedLabel b = fun x k ↦ b ((T.toEquiv ^ k) x) := (rfl)
+
+@[simp] theorem twoSidedLabel_apply (b : X → Z) (x : X) (k : ℤ) :
+    T.twoSidedLabel b x k = b ((T.toEquiv ^ k) x) := (rfl)
+
 /-- A shift of the starting point advances each two-sided label by one step. -/
 theorem twoSidedLabel_shift (b : X → Z) (x : X) (k : ℤ) :
-    b ((T.toEquiv ^ k) (T x)) = b ((T.toEquiv ^ (k + 1)) x) := by
-  rw [zpow_add, zpow_one]
-  rfl
+    T.twoSidedLabel b (T x) k = T.twoSidedLabel b x (k + 1) := by
+  simp only [twoSidedLabel_apply, zpow_add, zpow_one, Equiv.Perm.mul_apply,
+    MeasurableEquiv.coe_toEquiv]
+
+/-- Every integer iterate of a measurable equivalence is measurable. -/
+theorem measurable_toEquiv_zpow (k : ℤ) : Measurable (fun x ↦ (T.toEquiv ^ k) x) := by
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg k
+  · simpa [Equiv.Perm.coe_pow] using T.measurable.iterate n
+  · simpa [zpow_neg, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.inv_def] using
+      T.symm.measurable.iterate n
 
 /-- The two-sided itinerary of a measurable label is measurable. -/
-theorem measurable_twoSidedLabel (hb : Measurable b) :
-    Measurable fun x k ↦ b ((T.toEquiv ^ (k : ℤ)) x) := by
-  apply measurable_pi_iff.mpr
-  intro k
-  cases k with
-  | ofNat n =>
-    rw [Int.ofNat_eq_natCast, zpow_natCast, Equiv.Perm.coe_pow]
-    exact hb.comp (T.measurable.iterate n)
-  | negSucc n =>
-    rw [zpow_negSucc, ← inv_pow, Equiv.Perm.coe_pow, Equiv.Perm.coe_inv]
-    exact hb.comp (T.symm.measurable.iterate _)
+theorem measurable_twoSidedLabel [MeasurableSpace Z] {b : X → Z} (hb : Measurable b) :
+    Measurable (T.twoSidedLabel b) :=
+  measurable_pi_iff.mpr fun k ↦ hb.comp (T.measurable_toEquiv_zpow k)
 
-end TauCeti
+end MeasurableEquiv

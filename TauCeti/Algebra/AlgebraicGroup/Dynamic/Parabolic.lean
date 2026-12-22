@@ -50,7 +50,6 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 
 ## Main declarations
 
-* `TauCeti.Cocharacter.conjugate`: conjugation by the generic point `l(T)`.
 * `TauCeti.Cocharacter.parabolic`, `TauCeti.Cocharacter.levi` and
   `TauCeti.Cocharacter.unipotent`: the three dynamic subgroups.
 * `TauCeti.Cocharacter.limit`: the limit homomorphism `P(l)(A) → G(A)`.
@@ -75,9 +74,9 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
 * J. S. Milne, *Algebraic Groups* (2017), Chapter 13.
 
-The polynomial and Laurent point maps are developed for bialgebras in
-`TauCeti.Algebra.AlgebraicGroup.Dynamic.Points`. The subgroup constructions here additionally
-use the antipode, and are formulated for possibly noncommutative Hopf algebras as well.
+The point maps and conjugation by the generic point (`TauCeti.Cocharacter.conjugate`) are
+defined in `TauCeti.Algebra.AlgebraicGroup.Dynamic.Points`. The subgroup constructions here
+apply to possibly noncommutative Hopf algebras as well.
 -/
 
 public section
@@ -94,19 +93,6 @@ variable [CommSemiring A] [Algebra R A] [CommSemiring B] [Algebra R B]
 variable [_root_.HopfAlgebra R H]
 
 /-! ### Conjugation by the generic point -/
-
-variable (A) in
-/-- **Conjugation by the generic point of a cocharacter**: the group homomorphism
-`G(A) → G(A[T;T⁻¹])` sending an `A`-point `g` to `l(T) · g · l(T)⁻¹`. -/
-noncomputable def conjugate (l : H →ₐc[R] LaurentPolynomial R) :
-    WithConv (H →ₐ[R] A) →* WithConv (H →ₐ[R] LaurentPolynomial A) :=
-  (MulAut.conj (genericPoint A l)).toMonoidHom.comp (constPoint A)
-
-/-- Conjugation by the generic point acts as `g ↦ l(T) · g · l(T)⁻¹`. -/
-@[simp]
-theorem conjugate_apply (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] A)) :
-    conjugate A l g = genericPoint A l * constPoint A g * (genericPoint A l)⁻¹ := by
-  rw [conjugate, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
 
 section Naturality
 

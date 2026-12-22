@@ -35,17 +35,14 @@ variable {X G H Y : Type*} [MeasurableSpace X] [CountablyGenerated X]
   [IsTopologicalGroup V] [MeasurableSpace V]
   [BorelSpace V] [SigmaCompactSpace V] [ContinuousSMul V X]
   [MeasurableSMul₂ V X] [MeasurableSpace Y] [StandardBorelSpace Y] {μ : Measure X}
-  (ι : V →* W) (hi : Topology.IsClosedEmbedding ι)
-  (ha : ∀ (v : V) (x : X), ι v • x = v • x)
-  (m : Measure V) [m.IsHaarMeasure] [m.IsMulRightInvariant]
-  (η : SubordinatePartition H μ W Y)
+  (ι : V →* W) (hi : Topology.IsClosedEmbedding ι) (ha : ∀ (v : V) (x : X), ι v • x = v • x)
+  (m : Measure V) [m.IsHaarMeasure] [m.IsMulRightInvariant] (η : SubordinatePartition H μ W Y)
 
 include m in
 /-- Cut measurable atoms down to single orbits when the corresponding
 group subsets are bounded and contain identity neighborhoods. -/
-theorem _root_.MeasureTheory.Measure.exists_subordinate_leafOrbitLabel {a : X → Y}
-    (ha : Measurable a)
-    (hb : ∀ᵐ x ∂μ, ∃ K : Set V, IsCompact K ∧ leafSet V a x ⊆ K)
+theorem _root_.MeasureTheory.Measure.exists_subordinate_inter_orbit {a : X → Y}
+    (ha : Measurable a) (hb : ∀ᵐ x ∂μ, ∃ K : Set V, IsCompact K ∧ leafSet V a x ⊆ K)
     (hopen : ∀ᵐ x ∂μ, leafSet V a x ∈ 𝓝 1) :
     ∃ ξ : SubordinatePartition G μ V (Y × (ℕ → ℝ≥0∞)),
       ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x := by
@@ -110,7 +107,7 @@ theorem _root_.MonoidHom.exists_subordinate_inter_orbit
       hi.continuous.continuousAt.preimage_mem_nhds (by rw [map_one]; exact hn)
     refine Filter.mem_of_superset h fun v hv ↦ ?_
     simpa only [mem_preimage, mem_leafSet, ha] using hv
-  exact Measure.exists_subordinate_leafOrbitLabel m η.measurable_label hb hopen
+  exact Measure.exists_subordinate_inter_orbit m η.measurable_label hb hopen
 
 end Restrict
 
@@ -126,8 +123,7 @@ omit [MeasurableSpace Y] [StandardBorelSpace Y] in
 with the corresponding orbits. -/
 theorem ExpandingAction.increasing_inter_orbit {a : X → Y}
     (h : ∀ᵐ x ∂μ, (a ∘ A.T) ⁻¹' {a (A.T x)} ⊆ a ⁻¹' {a x})
-    (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x) :
-    ξ.Increasing A.T := by
+    (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x) : ξ.Increasing A.T := by
   rw [SubordinatePartition.increasing_iff]
   filter_upwards [h, he, A.preserving.quasiMeasurePreserving.ae he] with x h hx ht
   rw [hx, Set.preimage_comp, ht]
@@ -144,8 +140,7 @@ of the given support if the original labels determine orbits there. -/
 theorem SubordinatePartition.exists_conull_label_eq_iff_of_inter_orbit {a : X → Y}
     (ξ : SubordinatePartition G μ V R)
     (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x)
-    {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s)
-    (h : ∀ x ∈ s, ∀ y ∈ s, a y = a x → y ∈ orbit V x) :
+    {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ x ∈ s, ∀ y ∈ s, a y = a x → y ∈ orbit V x) :
     ∃ u ⊆ s, (∀ᵐ x ∂μ, x ∈ u) ∧ ∀ x ∈ u, ∀ y ∈ u, a y = a x ↔ ξ.label y = ξ.label x := by
   refine ⟨{x | x ∈ s ∧ ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x},
     fun _ hx ↦ hx.1, hs.and he, ?_⟩
@@ -161,22 +156,19 @@ variable [StandardBorelSpace X] [IsProbabilityMeasure μ]
 a conull set. -/
 theorem ExpandingAction.conditionalLabelEntropy_eq_inter_orbit {a : X → Y} (ha : Measurable a)
     (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = a ⁻¹' {a x} ∩ orbit V x)
-    {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s)
-    (h : ∀ x ∈ s, ∀ y ∈ s, a y = a x → y ∈ orbit V x) :
+    {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ x ∈ s, ∀ y ∈ s, a y = a x → y ∈ orbit V x) :
     conditionalLabelEntropy μ (a ∘ A.T) a = conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label := by
   obtain ⟨u, -, hu, heq⟩ := ξ.exists_conull_label_eq_iff_of_inter_orbit he hs h
   exact conditionalLabelEntropy_congr_of_atoms (s := u ∩ A.T ⁻¹' u) ha (ha.comp A.T.measurable)
     ξ.measurable_label (ξ.measurable_label.comp A.T.measurable)
-    (hu.and (A.preserving.quasiMeasurePreserving.ae hu))
-    (fun x hx y hy ↦ heq x hx.1 y hy.1)
+    (hu.and (A.preserving.quasiMeasurePreserving.ae hu)) (fun x hx y hy ↦ heq x hx.1 y hy.1)
     (fun x hx y hy ↦ heq (A.T x) hx.2 (A.T y) hy.2)
 
 /-- If each full orbit in the support lies on one smaller orbit, the entropy
 is unchanged by restriction. -/
 theorem conditionalLabelEntropy_eq_of_support
     (he : ∀ᵐ x ∂μ, ξ.label ⁻¹' {ξ.label x} = η.label ⁻¹' {η.label x} ∩ orbit V x)
-    {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s)
-    (h : ∀ x ∈ s, ∀ y ∈ s, y ∈ orbit W x → y ∈ orbit V x) :
+    {s : Set X} (hs : ∀ᵐ x ∂μ, x ∈ s) (h : ∀ x ∈ s, ∀ y ∈ s, y ∈ orbit W x → y ∈ orbit V x) :
     conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
       conditionalLabelEntropy μ (ξ.label ∘ A.T) ξ.label :=
   A.conditionalLabelEntropy_eq_inter_orbit η.measurable_label he

@@ -36,11 +36,9 @@ variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X
   [StandardBorelSpace X] [Nonempty X]
   [Group G] [TopologicalSpace G] [MulAction G X] {V : Subgroup G} [IsTopologicalGroup V] [T2Space V]
   [LocallyCompactSpace V] [SecondCountableTopology V] [MeasurableSpace V] [BorelSpace V]
-  [ContinuousSMul V X] [MeasurableSpace Y] [StandardBorelSpace Y]
-  {μ : Measure X}
+  [ContinuousSMul V X] [MeasurableSpace Y] [StandardBorelSpace Y] {μ : Measure X}
   (A : ExpandingAction μ V) (m : Measure V) [m.IsHaarMeasure]
-  (η : SubordinatePartition G μ V Y)
-  (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
+  (η : SubordinatePartition G μ V Y) (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
 
 include hfree
 
@@ -48,12 +46,12 @@ omit [LocallyCompactSpace X] [T2Space X] [T2Space V] in
 include A in
 /-- The conditional measures are Haar exactly when the full leaf group
 preserves the measure. The partition need not be increasing here. -/
-theorem haarConditionals_iff_smulInvariantMeasure [IsFiniteMeasure μ] :
-    HasNormalizedLeafConditionals m η ↔ SMulInvariantMeasure V X μ := by
-  have := A.right_invariant m
+theorem hasNormalizedLeafConditionals_iff_smulInvariantMeasure [IsFiniteMeasure μ] :
+    Measure.HasNormalizedLeafConditionals m η ↔ SMulInvariantMeasure V X μ := by
+  have := A.isMulRightInvariant m
   constructor
   · intro h
-    exact smulInvariantMeasure_of_leafAverage_eq η A m (h.leafAverage_eq m η)
+    exact smulInvariantMeasure_of_leafAverage_eq η A m h.leafAverage_eq
   · intro h
     have := Measure.isInvInvariant_of_isMulRightInvariant m
     exact Measure.hasNormalizedLeafConditionals_of_leafAverage_eq m η
@@ -66,17 +64,18 @@ Haar modulus. Equality holds precisely for Haar conditional probabilities,
 or equivalently for probabilities invariant under the leaf group. -/
 theorem leaf_entropy_bound_and_equality [IsProbabilityMeasure μ] [Nonempty Y]
     (hinc : η.Increasing A.T) :
-    conditionalLabelEntropy μ (η.label ∘ A.T) η.label ≤ ENNReal.ofReal (Real.log A.factor.toReal) ∧
+    conditionalLabelEntropy μ (η.label ∘ A.T) η.label ≤
+      ENNReal.ofReal (Real.log A.haarChar.toReal) ∧
     (conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
-      ENNReal.ofReal (Real.log A.factor.toReal) ↔ HasNormalizedLeafConditionals m η) ∧
+      ENNReal.ofReal (Real.log A.haarChar.toReal) ↔ Measure.HasNormalizedLeafConditionals m η) ∧
     (conditionalLabelEntropy μ (η.label ∘ A.T) η.label =
-      ENNReal.ofReal (Real.log A.factor.toReal) ↔ SMulInvariantMeasure V X μ) := by
+      ENNReal.ofReal (Real.log A.haarChar.toReal) ↔ SMulInvariantMeasure V X μ) := by
   obtain ⟨hle, he⟩ := entropy_bound_and_equality_fine A m η hfree hinc
-  have hfull : SameFineLaw A m η ↔ HasNormalizedLeafConditionals m η := by
-    have := A.right_invariant m
+  have hfull : SameFineLaw A m η ↔ Measure.HasNormalizedLeafConditionals m η := by
+    have := A.isMulRightInvariant m
     exact ⟨fun h ↦ Measure.hasNormalizedLeafConditionals_of_leafAverage_eq m η
-      (leafAverage_eq_of_sameFineLaw A m η hfree hinc h), fun h ↦ h.sameFineLaw m η A⟩
+      (leafAverage_eq_of_sameFineLaw A m η hfree hinc h), fun h ↦ h.sameFineLaw A⟩
   exact ⟨hle, he.trans hfull, (he.trans hfull).trans
-    (haarConditionals_iff_smulInvariantMeasure A m η hfree)⟩
+    (hasNormalizedLeafConditionals_iff_smulInvariantMeasure A m η hfree)⟩
 
 end TauCeti

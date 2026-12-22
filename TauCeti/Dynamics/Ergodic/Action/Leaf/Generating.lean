@@ -53,11 +53,11 @@ variable [SecondCountableTopology X] [OpensMeasurableSpace X] [StandardBorelSpac
 
 /-- The law conditioned on an invariant orbit label is a point mass. -/
 theorem ExpandingAction.ae_eq_conditional_of_orbit (ha : Measurable a)
-    (hi : ∀ x y, a (A.T.symm y) = a (A.T.symm x) ↔ a y = a x)
-    {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
+    (hi : ∀ x y, a (A.T.symm y) = a (A.T.symm x) ↔ a y = a x) {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
     (ho : ∀ x ∈ u, ∀ y ∈ u, a y = a x → y ∈ orbit V x) :
     ∀ᵐ x ∂μ, ∀ᵐ y ∂conditionalMeasure μ a x, x = y := by
   have hp := MeasurePreserving.measurePreserving_relativeProduct A.preserving_symm ha hi
+  rw [relativeSelfJoining_eq_compProd ha] at hp
   have hr := Measure.ae_ae_of_ae_compProd hp.conservative.ae_frequently_mem_of_mem_nhds
   simp_rw [conditionalMeasure_def]
   filter_upwards [hr, hu, ae_ae_conditionalMeasure_of_ae ha hu, ae_ae_conditionalMeasure_eq ha μ]
@@ -68,10 +68,8 @@ theorem ExpandingAction.ae_eq_conditional_of_orbit (ha : Measurable a)
 
 /-- Every measurable set is a union of label atoms up to a null set. -/
 theorem ExpandingAction.generating_of_orbit (ha : Measurable a)
-    (hi : ∀ x y, a (A.T.symm y) = a (A.T.symm x) ↔ a y = a x)
-    {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
-    (ho : ∀ x ∈ u, ∀ y ∈ u, a y = a x → y ∈ orbit V x)
-    (s : Set X) (hs : MeasurableSet s) :
+    (hi : ∀ x y, a (A.T.symm y) = a (A.T.symm x) ↔ a y = a x) {u : Set X} (hu : ∀ᵐ x ∂μ, x ∈ u)
+    (ho : ∀ x ∈ u, ∀ y ∈ u, a y = a x → y ∈ orbit V x) (s : Set X) (hs : MeasurableSet s) :
     ∃ t : Set X, MeasurableSet[mY.comap a] t ∧ s =ᵐ[μ] t := by
   let zset := {z | factorDisintegration a μ z s = 1}
   have hzset : MeasurableSet zset := measurableSet_eq_fun

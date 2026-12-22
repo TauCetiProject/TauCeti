@@ -32,8 +32,7 @@ variable {X G Y : Type*} [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X
   [ContinuousSMul V X] [MeasurableSpace Y] [StandardBorelSpace Y]
   {μ : Measure X} [IsFiniteMeasure μ]
   (A : ExpandingAction μ V) (m : Measure V) [m.IsHaarMeasure]
-  (η : SubordinatePartition G μ V Y)
-  (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
+  (η : SubordinatePartition G μ V Y) (hfree : ∀ᵐ x ∂μ, Function.Injective (fun v : V ↦ v • x))
 
 include hfree
 

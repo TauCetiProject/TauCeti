@@ -22,8 +22,7 @@ namespace TauCeti
 
 /-- A sublinear correction still permits a positive uniform comparison constant. -/
 theorem exists_pos_mul_pow_le_mul_pow_of_sublinear {a b r c : ℝ} (ha : 0 < a) (hab : a < b)
-    (hr : 0 < r) (hc : 0 < c) {d : ℕ → ℕ}
-    (hd : ∀ L : ℕ, ∀ᶠ j in atTop, L * d j ≤ j) :
+    (hr : 0 < r) (hc : 0 < c) {d : ℕ → ℕ} (hd : ∀ L : ℕ, ∀ᶠ j in atTop, L * d j ≤ j) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ j, ε * a ^ j ≤ c * b ^ j * r ^ d j := by
   have hb := ha.trans hab
   have hut : a / b < 1 := (div_lt_one hb).mpr hab

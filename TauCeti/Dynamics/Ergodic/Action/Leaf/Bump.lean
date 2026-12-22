@@ -9,12 +9,12 @@ public import TauCeti.Dynamics.Ergodic.Action.Leaf.LeafVariation
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Bump
 
 /-!
-# A return box with stable visits
+# A bump with geometric variation along contracting leaves
 
 A clipped radial function equals one on an inner neighborhood and
 vanishes outside the local box. The gap between the inner and outer
 boundaries controls small translations, including crossings of the
-outer boundary. A suitable level set gives a positive return box.
+outer boundary. The resulting variation decreases geometrically.
 -/
 
 public section
@@ -53,8 +53,8 @@ theorem exists_stable_bump (C : SplitCoordinates F.D E ι) (ha : 0 < a) (ha1 : a
     refine (C.bump_sub_le L hr hxy.1 hxy.2).trans_lt ?_
     rw [div_lt_iff₀ hr, mul_comm _ r, ← mul_assoc]
     exact (hv j).2 x hxy.1 hxy.2
-  · have hx := le_antisymm (le_of_not_gt (not_or.mp hpos).1) (C.bump_mem L r x).1
-    have hy := le_antisymm (le_of_not_gt (not_or.mp hpos).2) (C.bump_mem L r (w • x)).1
+  · have hx := le_antisymm (le_of_not_gt (not_or.mp hpos).1) (C.bump_mem_Icc L r x).1
+    have hy := le_antisymm (le_of_not_gt (not_or.mp hpos).2) (C.bump_mem_Icc L r (w • x)).1
     -- Write the coordinate difference as an absolute value.
     change |C.bump L r (w • x) - C.bump L r x| < _
     rw [hx, hy, sub_zero, abs_zero]
