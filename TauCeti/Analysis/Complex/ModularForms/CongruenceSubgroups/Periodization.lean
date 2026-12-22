@@ -262,8 +262,6 @@ theorem integrable_comp_quotientMk_mul {f : orbitRel.Quotient Γ ℍ → ℂ}
     (hf : LocallyIntegrable f Γ.quotientVolume) (hh : HasCompactSupport h) (hc : Continuous h) :
     Integrable fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z) * h z := by
   obtain ⟨s, -, -, hs⟩ := exists_isFundamentalDomain (Γ.map sl2zToPSL2R)
-  have : SecondCountableTopology (orbitRel.Quotient Γ ℍ) :=
-    isOpenQuotientMap_quotientMk.secondCountableTopology
   have hfm : AEStronglyMeasurable (fun z ↦ f (Quotient.mk (orbitRel Γ ℍ) z)) volume :=
     hf.aestronglyMeasurable.comp_quasiMeasurePreserving Γ.quasiMeasurePreserving_quotientMk
   refine ⟨hfm.mul hc.aestronglyMeasurable, ?_⟩
@@ -290,8 +288,8 @@ theorem integrable_comp_quotientMk_mul {f : orbitRel.Quotient Γ ℍ → ℂ}
       ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) hsum]
     simp only [ofReal_norm]
   have hfin := hfk.2
-  rw [HasFiniteIntegral, Γ.lintegral_quotientVolume hs hfk.1.eNorm] at hfin
-  rw [HasFiniteIntegral, hs.lintegral_eq_tsum'', ← lintegral_tsum]
+  rw [hasFiniteIntegral_def, Γ.lintegral_quotientVolume hs hfk.1.eNorm] at hfin
+  rw [hasFiniteIntegral_def, hs.lintegral_eq_tsum'', ← lintegral_tsum]
   · refine lt_of_eq_of_lt (lintegral_congr fun z ↦ ?_) hfin
     simp only [eNorm_mul, quotientMk_smul, henorm, ENNReal.tsum_mul_left]
   · exact fun g ↦ ((hfm.mul hc.aestronglyMeasurable).comp_quasiMeasurePreserving
@@ -318,8 +316,6 @@ theorem integral_mul_periodize {f : orbitRel.Quotient Γ ℍ → ℂ}
     ∫ x, f x * Γ.periodize h x ∂Γ.quotientVolume =
       ∫ z, f (Quotient.mk (orbitRel Γ ℍ) z) * h z := by
   obtain ⟨s, -, -, hs⟩ := exists_isFundamentalDomain (Γ.map sl2zToPSL2R)
-  have : SecondCountableTopology (orbitRel.Quotient Γ ℍ) :=
-    isOpenQuotientMap_quotientMk.secondCountableTopology
   have hmeas : AEStronglyMeasurable (fun x ↦ f x * Γ.periodize h x) Γ.quotientVolume :=
     hf.aestronglyMeasurable.mul (Γ.memLp_periodize hh hc 2).aestronglyMeasurable
   rw [Γ.integral_quotientVolume hs hmeas,

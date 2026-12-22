@@ -28,7 +28,7 @@ hyperbolic Laplacian `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ`. This file packages
   continuous function on `ℍ`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacianTestFunction`: the hyperbolic Laplacian of a test
   function, as a compactly supported continuous function on `ℍ`.
-* `TauCeti.UpperHalfPlane.ae_eq_zero_of_integral_mul_conj_testFunction_eq_zero`: a locally
+* `TauCeti.UpperHalfPlane.ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero`: a locally
   integrable function `v` on `ℍ` with `∫ v * conj φ = 0` for every test function `φ` vanishes
   almost everywhere.
 * `TauCeti.UpperHalfPlane.exists_testFunction_hyperbolicLaplacian_eq`: near every point `z₀` there
@@ -122,7 +122,7 @@ theorem coe_hyperbolicLaplacianTestFunction (φ : 𝓓(upperHalfPlaneOpens, ℂ)
 /-- **The fundamental lemma of the calculus of variations on `ℍ`.** A locally integrable function
 on `ℍ` that integrates to zero against every smooth compactly supported function vanishes almost
 everywhere. -/
-theorem ae_eq_zero_of_integral_mul_conj_testFunction_eq_zero {v : ℍ → ℂ}
+theorem ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero {v : ℍ → ℂ}
     (hv : LocallyIntegrable v) (h : ∀ φ : 𝓓(upperHalfPlaneOpens, ℂ), ∫ z, v z * conj (φ z) = 0) :
     ∀ᵐ z : ℍ, v z = 0 := by
   have hemb := UpperHalfPlane.measurableEmbedding_coe
@@ -139,7 +139,12 @@ theorem ae_eq_zero_of_integral_mul_conj_testFunction_eq_zero {v : ℍ → ℂ}
     exact hv.integrableOn_isCompact (isOpenEmbedding_coe.isInducing.isCompact_preimage' hK
       fun w hw ↦ ⟨⟨w, hKU hw⟩, rfl⟩)
   have hae := ae_eq_of_forall_integral_inner_eq_rclike (𝕜 := ℂ) hloc locallyIntegrableOn_zero
-    fun φ ↦ by simpa [hemb.integral_map] using h φ
+    fun φ ↦ by
+      -- Pull the integral back to `ℍ`; the inner product of `ℂ` is `⟪z, w⟫ = w * conj z`.
+      rw [hemb.integral_map]
+      simp only [Function.comp_apply, ofComplex_apply, RCLike.inner_apply, zero_mul,
+        integral_zero]
+      exact h φ
   rw [coe_upperHalfPlaneOpens, Filter.EventuallyEq,
     ae_restrict_iff' isOpen_upperHalfPlaneSet.measurableSet, hemb.ae_map_iff] at hae
   filter_upwards [hae] with z hz

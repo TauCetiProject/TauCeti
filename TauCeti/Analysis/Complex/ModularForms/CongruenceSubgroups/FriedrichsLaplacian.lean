@@ -28,7 +28,8 @@ function on `ℍ`, hence vanishes almost everywhere.
 The operator is not zero, whatever `Γ` is (`Subgroup.exists_friedrichsLaplacian_ne_zero`). Around a
 point `z₀` choose a test function `φ` equal to `y²` near `z₀`, with support so small that it meets
 the orbit of `z₀` only in `z₀`. Since `Δ y² = -2 y²`, the periodization of `Δ φ` takes at the orbit
-of `z₀` the value `-2 (im z₀)²` multiplied by the order of the stabilizer of `z₀`.
+of `z₀` the value `-2 (im z₀)²` multiplied by the order of the stabilizer of `z₀` in the image of
+`Γ` in `PSL(2, ℝ)`.
 
 ## Main declarations
 
@@ -37,7 +38,7 @@ of `z₀` the value `-2 (im z₀)²` multiplied by the order of the stabilizer o
 * `Subgroup.friedrichsLaplacian`: the hyperbolic Laplacian of `Γ \ ℍ`, the Friedrichs extension of
   `Subgroup.periodizedLaplacian Γ`, which it extends
   (`Subgroup.periodizedLaplacian_le_friedrichsLaplacian`,
-  `Subgroup.friedrichsLaplacian_periodizeLp`).
+  `Subgroup.friedrichsLaplacian_periodizeLp_restrictTestFunction`).
 * `Subgroup.isSelfAdjoint_friedrichsLaplacian`, `Subgroup.dense_domain_friedrichsLaplacian`,
   `Subgroup.re_inner_friedrichsLaplacian_self_nonneg`: it is self-adjoint, densely defined and
   nonnegative.
@@ -74,7 +75,7 @@ theorem dense_domain_periodizedLaplacian :
   intro u hu
   have hloc : LocallyIntegrable u Γ.quotientVolume := (Lp.memLp u).locallyIntegrable one_le_two
   rw [Lp.eq_zero_iff_ae_eq_zero]
-  refine Γ.ae_quotientMk_iff.mp (ae_eq_zero_of_integral_mul_conj_testFunction_eq_zero
+  refine Γ.ae_quotientMk_iff.mp (ae_eq_zero_of_forall_integral_mul_conj_testFunction_eq_zero
     (Γ.locallyIntegrable_comp_quotientMk hloc) fun φ ↦ ?_)
   have h0 := (Submodule.mem_orthogonal _ _).mp hu _
     (Γ.periodizeLp_restrictTestFunction_mem_domain φ)
@@ -83,8 +84,8 @@ theorem dense_domain_periodizedLaplacian :
     ((restrictTestFunction φ).hasCompactSupport.comp_left (map_zero _))
     (Complex.continuous_conj.comp (restrictTestFunction φ).continuous)
   simp only [restrictTestFunction_apply] at hconj
-  rw [← hconj, ← h0]
-  refine integral_congr_ae ?_
+  rw [← hconj]
+  refine (integral_congr_ae ?_).trans h0
   filter_upwards [Γ.coeFn_periodizeLp (restrictTestFunction φ)] with x hx
   rw [hx, RCLike.inner_apply, ← periodize_conj]
   simp only [restrictTestFunction_apply]
@@ -122,15 +123,17 @@ theorem periodizedLaplacian_le_friedrichsLaplacian :
 
 /-- The periodization of a test function on `ℍ` lies in the domain of the hyperbolic Laplacian of
 `Γ \ ℍ`. -/
-theorem periodizeLp_mem_domain_friedrichsLaplacian (φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)) :
+theorem periodizeLp_restrictTestFunction_mem_domain_friedrichsLaplacian
+    (φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)) :
     Γ.periodizeLp (restrictTestFunction φ) ∈ Γ.friedrichsLaplacian.domain :=
   Γ.periodizedLaplacian_le_friedrichsLaplacian.1 (Γ.periodizeLp_restrictTestFunction_mem_domain φ)
 
 /-- On the periodization of a test function `φ` on `ℍ`, the hyperbolic Laplacian of `Γ \ ℍ` is the
 periodization of `Δ φ = -y² (∂ₓ² + ∂ᵧ²) φ`. -/
 @[simp]
-theorem friedrichsLaplacian_periodizeLp (φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)) :
-    Γ.friedrichsLaplacian ⟨_, Γ.periodizeLp_mem_domain_friedrichsLaplacian φ⟩ =
+theorem friedrichsLaplacian_periodizeLp_restrictTestFunction
+    (φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ)) :
+    Γ.friedrichsLaplacian ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain_friedrichsLaplacian φ⟩ =
       Γ.periodizeLp (hyperbolicLaplacianTestFunction φ) := by
   rw [← periodizedLaplacian_apply]
   exact (Γ.periodizedLaplacian_le_friedrichsLaplacian.2 rfl).symm
@@ -157,13 +160,14 @@ theorem re_inner_friedrichsLaplacian_self_pos_iff {u : Γ.friedrichsLaplacian.do
 test function on `ℍ`. -/
 theorem exists_friedrichsLaplacian_ne_zero :
     ∃ φ : 𝓓(TauCeti.upperHalfPlaneOpens, ℂ),
-      Γ.friedrichsLaplacian ⟨_, Γ.periodizeLp_mem_domain_friedrichsLaplacian φ⟩ ≠ 0 := by
+      Γ.friedrichsLaplacian
+        ⟨_, Γ.periodizeLp_restrictTestFunction_mem_domain_friedrichsLaplacian φ⟩ ≠ 0 := by
   let z₀ : ℍ := UpperHalfPlane.I
   obtain ⟨U, hU, hUs⟩ :=
     ProperlyDiscontinuousSMul.exists_nhds_image_smul_eq_self (Γ.map sl2zToPSL2R) z₀
   obtain ⟨φ, hφU, hφ⟩ := exists_testFunction_hyperbolicLaplacian_eq hU
   refine ⟨φ, fun h0 ↦ ?_⟩
-  rw [friedrichsLaplacian_periodizeLp, periodizeLp_eq_zero_iff] at h0
+  rw [friedrichsLaplacian_periodizeLp_restrictTestFunction, periodizeLp_eq_zero_iff] at h0
   have h1 := congrFun h0 (Quotient.mk (orbitRel Γ ℍ) z₀)
   have hfin := ProperlyDiscontinuousSMul.finite_stabilizer' (Γ.map sl2zToPSL2R) z₀
   -- Only the stabilizer of `z₀` contributes to the orbit sum at `z₀`.

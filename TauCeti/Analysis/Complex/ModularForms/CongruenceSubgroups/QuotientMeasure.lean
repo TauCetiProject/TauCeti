@@ -44,6 +44,7 @@ domain (`Subgroup.lintegral_quotientVolume`, `Subgroup.integral_quotientVolume`)
   its hyperbolic area; in particular compact sets of `ℍ` have images of finite measure.
 * `Subgroup.instIsOpenPosMeasureQuotientVolume`: nonempty open sets of `Γ \ ℍ` have positive
   measure, so continuous functions on `Γ \ ℍ` that agree almost everywhere agree.
+* `Subgroup.instSecondCountableTopologyOrbitRelQuotientSL2Z`: `Γ \ ℍ` is second countable.
 * `Subgroup.instIsLocallyFiniteMeasureQuotientVolume`: the measure is locally finite.
 * `Subgroup.ae_quotientMk_iff`: a property holds almost everywhere on `Γ \ ℍ` exactly when its
   lift holds almost everywhere on `ℍ`.
@@ -178,6 +179,11 @@ instance instIsOpenPosMeasureQuotientVolume : Measure.IsOpenPosMeasure Γ.quotie
   rw [hs.measure_eq_tsum V]
   simp only [hinv]
   exact tsum_eq_zero_iff.mpr fun _ ↦ h0
+
+/-- The quotient `Γ \ ℍ` is second countable, as an open quotient of `ℍ`. -/
+instance instSecondCountableTopologyOrbitRelQuotientSL2Z :
+    SecondCountableTopology (orbitRel.Quotient Γ ℍ) :=
+  Topology.IsOpenQuotientMap.secondCountableTopology isOpenQuotientMap_quotientMk
 
 /-- The hyperbolic measure on `Γ \ ℍ` is locally finite. -/
 instance instIsLocallyFiniteMeasureQuotientVolume : IsLocallyFiniteMeasure Γ.quotientVolume := by
