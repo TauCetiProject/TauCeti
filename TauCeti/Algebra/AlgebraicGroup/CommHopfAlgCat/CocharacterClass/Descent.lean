@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Galois
+public import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Points
 import TauCeti.Algebra.AlgebraicGroup.Borel.Conjugacy.Containment
 import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.Borel.FieldExtension
@@ -37,10 +38,6 @@ coefficients. Hence the stabilizer of the class in the automorphism group of `K`
 although `K` may be transcendental over `k`. This is the openness needed for the field of definition
 of a class over `ℂ`, such as the reflex field of a Shimura datum, to be a number field.
 
-## Main definitions
-
-* `TauCeti.CocharacterClass.baseChangeCocharacter`: the base change of a cocharacter.
-
 ## Main results
 
 * `TauCeti.CocharacterClass.exists_ofHom_baseChangeCocharacter_eq`: over an algebraically closed
@@ -66,38 +63,6 @@ namespace TauCeti.CocharacterClass
 
 universe u
 
-section BaseChange
-
-variable {k K : Type u} [CommRing k] [CommRing K] [Algebra k K] {H G : CommHopfAlgCat.{u} k}
-
-variable (K) in
-/-- The base change to `K` of a cocharacter over `k`, with the base change of the multiplicative
-group identified with the multiplicative group over `K`. -/
-noncomputable def baseChangeCocharacter
-    (μ : H ⟶ CommHopfAlgCat.of k (LaurentPolynomial k)) :
-    baseChange (K := K) H ⟶ CommHopfAlgCat.of K (LaurentPolynomial K) :=
-  baseChangeMap (K := K) μ ≫
-    CommHopfAlgCat.ofHom (AddMonoidAlgebra.scalarTensorBialgEquiv k K (G := ℤ)).toBialgHom
-
-/-- On the original coordinate algebra, the coefficients of the base change of a cocharacter are the
-images of the coefficients of the cocharacter. -/
-@[simp]
-theorem coeff_baseChangeCocharacter_hom_one_tmul
-    (μ : H ⟶ CommHopfAlgCat.of k (LaurentPolynomial k)) (h : H) (n : ℤ) :
-    ((baseChangeCocharacter K μ).hom (1 ⊗ₜ h)).coeff n = algebraMap k K ((μ.hom h).coeff n) := by
-  rw [baseChangeCocharacter, CommHopfAlgCat.comp_apply, baseChangeMap_apply_tmul]
-  simp
-
-/-- The base change of a composite with a group homomorphism is the composite of the base
-changes. -/
-theorem baseChangeCocharacter_comp (f : G ⟶ H)
-    (μ : H ⟶ CommHopfAlgCat.of k (LaurentPolynomial k)) :
-    baseChangeCocharacter K (f ≫ μ) = baseChangeMap (K := K) f ≫ baseChangeCocharacter K μ := by
-  rw [baseChangeCocharacter, baseChangeCocharacter, ← Category.assoc, ← baseChangeFunctor_map,
-    Functor.map_comp, baseChangeFunctor_map, baseChangeFunctor_map]
-
-end BaseChange
-
 section IsAlgClosed
 
 variable {k K : Type u} [Field k] [Field K] [Algebra k K]
@@ -121,16 +86,18 @@ private theorem exists_map_mkQuotient_eq {H : CommHopfAlgCat.{u} k} (J : HopfIde
 private theorem exists_baseChangeCocharacter_eq {T : CommHopfAlgCat.{u} k}
     (hT : Submodule.span k (Set.range (GroupLike.val (R := k) (A := T))) = ⊤)
     (ν : baseChange (K := K) T ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)) :
-    ∃ ν₀, baseChangeCocharacter K ν₀ = ν := by
+    ∃ ν₀ : T →ₐc[k] LaurentPolynomial k,
+      CommHopfAlgCat.ofHom (ν₀.baseChangeCocharacter K) = ν := by
   let e := AddMonoidAlgebra.scalarTensorBialgEquiv k K (G := ℤ)
   obtain ⟨g, hg⟩ := exists_tensorProductMap_eq_of_span_groupLike_eq_top hT
     ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
       ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
         ((splitTorusCommHopfAlgProperty_laurentPolynomial k).groupLikeSpanned k _))))
     (e.symm.toBialgHom.comp ν.hom)
-  refine ⟨CommHopfAlgCat.ofHom g, CommHopfAlgCat.hom_ext (BialgHom.ext fun x ↦ ?_)⟩
-  have hx := congrArg e (DFunLike.congr_fun hg x)
-  simpa [baseChangeCocharacter, e] using hx
+  refine ⟨g, CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective
+    (Algebra.TensorProduct.ext' fun s x ↦ ?_))⟩
+  have hx := congrArg e (DFunLike.congr_fun hg (s ⊗ₜ x))
+  simpa [e] using hx
 
 variable [CharZero k] [IsAlgClosed k] [IsAlgClosed K]
 
@@ -139,7 +106,8 @@ characteristic zero: every conjugacy class of cocharacters of `G_K` contains the
 cocharacter of `G`. -/
 theorem exists_ofHom_baseChangeCocharacter_eq {H : CommHopfAlgCat.{u} k} [Algebra.FiniteType k H]
     (X : CocharacterClass (baseChange (K := K) H)) :
-    ∃ μ₀, ofHom (baseChangeCocharacter K μ₀) = X := by
+    ∃ μ₀ : H →ₐc[k] LaurentPolynomial k,
+      ofHom (CommHopfAlgCat.ofHom (μ₀.baseChangeCocharacter K)) = X := by
   refine CocharacterClass.induction_on X fun μ ↦ ?_
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap k K).injective
   let H' : FiniteTypeCommHopfAlgCat.{u, u} k := ⟨H, (finiteTypeCommHopfAlgProperty_iff H).2 ‹_›⟩
@@ -171,8 +139,10 @@ theorem exists_ofHom_baseChangeCocharacter_eq {H : CommHopfAlgCat.{u} k} [Algebr
       ((HopfIdeal.isMaximalTorus_iff _ _ _).mp hT).1).groupLikeSpanned k _)
   rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at hTspan
   obtain ⟨ρ₀, rfl⟩ := exists_baseChangeCocharacter_eq hTspan ρ
-  refine ⟨CommHopfAlgCat.mkQuotient H B ≫ CommHopfAlgCat.mkQuotient S.obj T ≫ ρ₀, ?_⟩
-  rw [baseChangeCocharacter_comp, baseChangeCocharacter_comp, ← map_ofHom, ← map_ofHom, hρ, hν]
+  refine ⟨(ρ₀.comp (CommHopfAlgCat.mkQuotient S.obj T).hom).comp
+    (CommHopfAlgCat.mkQuotient H B).hom, ?_⟩
+  rw [BialgHom.baseChangeCocharacter_comp, BialgHom.baseChangeCocharacter_comp,
+    CommHopfAlgCat.ofHom_comp, CommHopfAlgCat.ofHom_comp, ← map_ofHom, ← map_ofHom, hρ, hν]
 
 end IsAlgClosed
 
@@ -192,11 +162,10 @@ theorem exists_ofHom_eq_forall_isIntegral_coeff (X : CocharacterClass (baseChang
   let e := baseChangeTowerIso (E := AlgebraicClosure k) k K H
   -- Read the class over the algebraic closure of `k`, where the descent theorem applies.
   obtain ⟨μ, hμ⟩ := exists_ofHom_baseChangeCocharacter_eq (map e.hom X)
-  refine ⟨e.inv ≫ baseChangeCocharacter K μ, ?_, fun h n ↦ ?_⟩
+  refine ⟨e.inv ≫ CommHopfAlgCat.ofHom (μ.baseChangeCocharacter K), ?_, fun h n ↦ ?_⟩
   · rw [← map_ofHom, hμ, ← map_comp, e.inv_hom_id, map_id]
-  · rw [CommHopfAlgCat.comp_apply, baseChangeTowerIso_inv_apply,
-      coeff_baseChangeCocharacter_hom_one_tmul]
-    exact (Algebra.IsIntegral.isIntegral _).algebraMap
+  · rw [CommHopfAlgCat.comp_apply, baseChangeTowerIso_inv_apply]
+    simpa using (Algebra.IsIntegral.isIntegral (R := k) ((μ (1 ⊗ₜ h)).coeff n)).algebraMap
 
 /-- **The stabilizer of a cocharacter class is open** in the automorphism group of an
 algebraically closed extension of a field of characteristic zero, for a group of finite type. The

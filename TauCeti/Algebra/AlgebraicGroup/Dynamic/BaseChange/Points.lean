@@ -52,6 +52,15 @@ theorem baseChangeCocharacter_tmul (l : H →ₐc[R] LaurentPolynomial R) (s : S
       s • _root_.AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S) (l h) := by
   simp [baseChangeCocharacter]
 
+/-- The base change of the composite of a cocharacter with a homomorphism is the composite of the
+base changes. -/
+theorem baseChangeCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
+    (l : H →ₐc[R] LaurentPolynomial R) (f : H' →ₐc[R] H) :
+    (l.comp f).baseChangeCocharacter S =
+      (l.baseChangeCocharacter S).comp
+        (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) f) :=
+  coe_toAlgHom_injective (Algebra.TensorProduct.ext' fun s h ↦ by simp)
+
 end BialgHom
 
 namespace TauCeti.Cocharacter
