@@ -14,6 +14,7 @@ import TauCeti.Probability.BrownianMotion.Integral.Square
 import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.LpLimit
 import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.SecondMoment
 import TauCeti.Probability.Process.AccumulatedEnergy
 
 /-!
