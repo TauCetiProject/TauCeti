@@ -58,16 +58,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {Y : ℝ≥0 → Ω → ℕ}
 
-/-- Stationarity at `s = t = 0` forces the value at time `0` to vanish almost surely. -/
-private lemma ae_eval_zero_eq_zero
-    (hstat : ∀ s t, IdentDistrib (fun ω ↦ Y (s + t) ω - Y s ω) (Y t) P P) :
-    ∀ᵐ ω ∂P, Y 0 ω = 0 := by
-  have h := (hstat 0 0).measure_mem_eq (s := {0}ᶜ) (MeasurableSet.of_discrete)
-  simp only [add_zero, Nat.sub_self, preimage, mem_compl_iff, mem_singleton_iff, not_true_eq_false,
-    ofPred_false, measure_empty] at h
-  rw [ae_iff]
-  exact h.symm
-
 /-- The probability of no occurrence by time `s + t` is the product of those by times `s`
 and `t`. -/
 private lemma measureReal_eq_zero_add
@@ -194,9 +184,9 @@ private lemma measureReal_cells_lt_two
     ext ω
     simp
   simp only [preimage, mem_Iio] at hprod
-  rw [measureReal_def, hprod, ENNReal.toReal_prod,
-    Finset.prod_congr rfl fun k _ ↦ by rw [hcell k], Finset.prod_const, Finset.card_range,
-    ← measureReal_def, hcompl]
+  rw [measureReal_def, hprod]
+  simp only [hcell, Finset.prod_const, Finset.card_range, ENNReal.toReal_pow]
+  rw [← measureReal_def, hcompl]
 
 /-- On almost every path the cell event of `measureReal_cells_lt_two` with `m = ⌊1 / h⌋`
 eventually holds as `h → 0`, so its probability tends to one. -/
@@ -244,8 +234,9 @@ private lemma tendsto_measureReal_two_le_div
       Real.exp_natCast_mul]
     exact pow_le_pow_left₀ (sub_nonneg.2 measureReal_le_one) (Real.one_sub_le_exp_neg _) _
   -- For `0 < h < 1`, `1 / h < m + 1 ≤ 2 m`, so `q / h ≤ 2 m q`.
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
-    (by simpa using hmq.const_mul 2)
+  have hup : Tendsto (fun h : ℝ≥0 ↦ 2 * ((⌊(h : ℝ)⁻¹⌋₊ : ℝ) * q h)) (𝓝[>] 0) (𝓝 0) := by
+    simpa using hmq.const_mul 2
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup
     (Eventually.of_forall fun h ↦ div_nonneg measureReal_nonneg h.coe_nonneg) ?_
   filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with h ⟨hpos, hlt⟩
   have hpos' : (0 : ℝ) < h := hpos
@@ -254,8 +245,9 @@ private lemma tendsto_measureReal_two_le_div
     exact_mod_cast Nat.le_floor (by simpa using (one_le_inv₀ hpos').2 hlt'.le)
   have hm' : (h : ℝ)⁻¹ < ⌊(h : ℝ)⁻¹⌋₊ + 1 := Nat.lt_floor_add_one _
   have hq : 0 ≤ q h := measureReal_nonneg
-  rw [div_eq_mul_inv]
-  nlinarith
+  calc q h / h = (h : ℝ)⁻¹ * q h := by rw [div_eq_inv_mul]
+    _ ≤ (⌊(h : ℝ)⁻¹⌋₊ + 1) * q h := mul_le_mul_of_nonneg_right hm'.le hq
+    _ ≤ 2 * (⌊(h : ℝ)⁻¹⌋₊ * q h) := by nlinarith [mul_le_mul_of_nonneg_right hm hq]
 
 /-- With `P(Y h = 0) = exp (-(r h))` and `P(Y h ≥ 2) = o(h)`, `P(Y h = 1) / h → r`. -/
 private lemma tendsto_measureReal_eq_one_div
@@ -282,9 +274,8 @@ private lemma tendsto_measureReal_eq_one_div
   -- The slope of `x ↦ exp (-(r x))` at `0` from the right is `-r`.
   have hderiv : HasDerivAt (fun x : ℝ ↦ Real.exp (-(r * x))) (-r) 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).const_mul r).neg.exp
-  have hcoe : Tendsto (fun h : ℝ≥0 ↦ (h : ℝ)) (𝓝[>] 0) (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨(NNReal.continuous_coe.tendsto' 0 0 rfl).mono_left
-      nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun h hh ↦ by exact_mod_cast hh⟩
+  have hcoe : Tendsto (fun h : ℝ≥0 ↦ (h : ℝ)) (𝓝[>] 0) (𝓝[>] 0) := by
+    rw [Tendsto, NNReal.map_coe_nhdsGT, NNReal.coe_zero]
   have hslope := (hderiv.tendsto_slope_zero_right.comp hcoe).neg.sub htwo
   rw [neg_neg, sub_zero] at hslope
   refine hslope.congr fun h ↦ ?_
@@ -314,7 +305,7 @@ theorem HasIndepIncrements.exists_hasLaw_sub_poissonMeasure_of_jump_le_one
       HasLaw (fun ω ↦ Y t ω - Y s ω) (poissonMeasure (r * (t - s))) P := by
   have := hY.isProbabilityMeasure
   have hmeas (t : ℝ≥0) : AEMeasurable (Y t) P := (hstat 0 t).aemeasurable_snd
-  have h0 := ae_eval_zero_eq_zero hstat
+  have h0 := eval_zero_ae_eq_zero_of_identDistrib_sub Nat.sub_self hstat
   have hpath : ∀ᵐ ω ∂P, IsSimpleCountingPath (Y · ω) := by
     filter_upwards [h0, hmono, hrc, hjump] with ω h₀ h₁ h₂ h₃ using ⟨h₀, h₁, h₂, h₃⟩
   have hzero := measureReal_eq_zero_eq_exp hY hstat hmono hrc h0
