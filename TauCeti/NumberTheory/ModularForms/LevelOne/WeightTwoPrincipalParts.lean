@@ -265,7 +265,8 @@ theorem laurentQExpansion_weightTwoBasis_coeff_eq_zero_of_lt (r : ℕ) {n : ℤ}
     (TauCeti.UpperHalfPlane.laurentQExpansion 1 (weightTwoBasis r)).coeff n = 0 := by
   exact HahnSeries.coeff_eq_zero_of_lt_orderTop (by
     rw [orderTop_laurentQExpansion_weightTwoBasis]
-    exact_mod_cast hn)
+    simpa using (WithTop.coe_lt_coe.mpr hn :
+      (n : WithTop ℤ) < ((-(r + 1 : ℕ) : ℤ) : WithTop ℤ)))
 
 /-- The coefficient at the leading exponent of a canonical basis element is `1`. -/
 theorem laurentQExpansion_weightTwoBasis_coeff_leading (r : ℕ) :
@@ -276,7 +277,10 @@ theorem laurentQExpansion_weightTwoBasis_coeff_leading (r : ℕ) :
     rw [orderTop_laurentQExpansion_weightTwoBasis]
     exact WithTop.coe_ne_top
   have h := HahnSeries.coeff_untop_eq_leadingCoeff htop
-  simpa only [orderTop_laurentQExpansion_weightTwoBasis, WithTop.untop_coe,
+  have hord : (TauCeti.UpperHalfPlane.laurentQExpansion 1
+      (weightTwoBasis r)).orderTop = ((-(r + 1 : ℕ) : ℤ) : WithTop ℤ) := by
+    simp
+  simpa only [hord, WithTop.untop_coe,
     leadingCoeff_laurentQExpansion_weightTwoBasis] using h
 
 /-- The finite principal-coefficient matrix of the canonical weight-two family. -/
@@ -582,7 +586,8 @@ noncomputable def weightTwoPrincipalFormLinearMap (N : ℕ) :
 
 /-- The bundled construction evaluates to the principal-part construction. -/
 @[simp] theorem weightTwoPrincipalFormLinearMap_apply (N : ℕ) (c : Fin N → ℂ) :
-    weightTwoPrincipalFormLinearMap N c = weightTwoPrincipalForm N c := rfl
+    weightTwoPrincipalFormLinearMap N c = weightTwoPrincipalForm N c := by
+  simp [weightTwoPrincipalFormLinearMap]
 
 /-- The native space of actual level-one weight-two weak forms with pole order at most `N`. -/
 def WeightTwoPoleSpace (N : ℕ) : Submodule ℂ (ℍ → ℂ) :=
@@ -630,7 +635,9 @@ noncomputable def weightTwoPrincipalEquiv (N : ℕ) :
 /-- The forward equivalence is the principal-part construction as an actual function. -/
 @[simp] theorem coe_weightTwoPrincipalEquiv_apply (N : ℕ) (c : Fin N → ℂ) :
     ((weightTwoPrincipalEquiv N c : WeightTwoPoleSpace N) : ℍ → ℂ) =
-      weightTwoPrincipalForm N c := rfl
+      weightTwoPrincipalForm N c := by
+  simp only [weightTwoPrincipalEquiv]
+  exact weightTwoPrincipalFormLinearMap_apply N c
 
 /-- The inverse linear equivalence is the genuine negative-principal-coefficient map. -/
 @[simp] theorem weightTwoPrincipalEquiv_symm_apply (N : ℕ) (f : WeightTwoPoleSpace N)
@@ -674,12 +681,13 @@ private theorem qExpansion_qParam_mul_weightTwoSeed_mul_discriminant :
         qExpansion 1 _root_.ModularForm.discriminant =
       PowerSeries.X * qExpansion 1 _root_.ModularForm.E₄ ^ 2 *
         qExpansion 1 _root_.ModularForm.E₆ := by
+  have h := qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
+    ((_root_.ModularForm.E₄.pow 2).mul _root_.ModularForm.E₆)
+  rw [_root_.ModularForm.qExpansion_mul one_pos one_mem_strictPeriods_SL,
+    _root_.ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL] at h
   simpa only [weightTwoSeed, _root_.ModularForm.coe_mul, _root_.ModularForm.coe_pow,
     Pi.mul_apply, Pi.pow_apply, Pi.inv_apply, div_eq_mul_inv,
-    _root_.ModularForm.qExpansion_mul one_pos one_mem_strictPeriods_SL,
-    _root_.ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL, mul_assoc] using
-    qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant
-      ((_root_.ModularForm.E₄.pow 2).mul _root_.ModularForm.E₆)
+    mul_assoc] using h
 
 private theorem qExpansion_qParam_mul_weightTwoSeed_mem_intRange :
     qExpansion 1 (fun τ : ℍ ↦ Function.Periodic.qParam 1 τ * weightTwoSeed τ) ∈
