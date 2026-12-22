@@ -48,16 +48,14 @@ open AddMonoidAlgebra TauCeti
 
 /-! ### Minuscule weights -/
 
-section Minuscule
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
 
-variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
-
+variable (P) in
 /-- A weight is **minuscule** when it pairs with every coroot to a value between `-1` and `1`. The
 weight `0`, and every weight killed by all coroots, is minuscule. -/
 def IsMinuscule (x : M) : Prop := ∀ i, |P.coroot' i x| ≤ 1
 
-variable {P} {x : M}
+variable {b : P.Base} {x lam : M}
 
 /-- The defining property of a minuscule weight. -/
 theorem isMinuscule_iff : P.IsMinuscule x ↔ ∀ i, |P.coroot' i x| ≤ 1 := Iff.rfl
@@ -73,11 +71,6 @@ theorem IsMinuscule.of_mem_weylWeightOrbit [Finite P.weylGroup] (hx : P.IsMinusc
     (hy : y ∈ P.weylWeightOrbit x) : P.IsMinuscule y := by
   obtain ⟨w, rfl⟩ := mem_weylWeightOrbit.mp hy
   exact hx.smul w
-
-end Minuscule
-
-variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι ℤ M N}
-  {b : P.Base} {x lam : M}
 
 /-- **A dominant weight plus a minuscule weight is dominant, or pairs to `-1` with a simple
 coroot.** -/
