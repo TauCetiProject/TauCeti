@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Bialgebra.IdempotentKernel
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
+import TauCeti.Algebra.Coalgebra.Hom.Section
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
@@ -23,7 +25,7 @@ coaction of `D` and with the counits. Then every finite `D`-comodule is a retrac
 corestriction of a finite `C`-comodule, if `C` is projective over `R`.
 
 The condition holds if `C` and `D` are the functions on affine group schemes `G` and `H`, and `H` is
-an open and closed subgroup of `G`: then `j` is extension by zero, `BialgHom.extendByZero`. So every
+an open and closed subgroup of `G`: then `j` is extension by zero, `AlgHom.extendByZero`. So every
 finite representation of `H` is a direct summand of the restriction of a finite representation of
 `G`. There is no condition on the index of `H` or on the characteristic. An example is the subgroup
 `H` of a semidirect product `H ⋊ Q` with a finite group `Q`.
@@ -55,20 +57,21 @@ variable {R : Type u} {C : Type v} {D : Type w} [CommRing R]
   [AddCommMonoid C] [Module R C] [Coalgebra R C] [AddCommMonoid D] [Module R D] [Coalgebra R D]
   {f : C →ₗc[R] D} {j : D →ₗ[R] C} {M : Type x} [AddCommMonoid M] [Module R M] [Comodule R D M]
 
-/-- Auxiliary. Let `N` be a `C`-subcomodule of `K`. A linear map `M → N` is `D`-colinear if its
-composite with the inclusion into `K` is `D`-colinear. -/
-private theorem rTensor_coact_of_subtype [Module.Flat R C] [Module.Flat R D] {K : Type*}
-    [AddCommMonoid K] [Module R K] [Comodule R C K] (N : Subcomodule R C K) (g : M →ₗ[R] N) (m : M)
-    (h : (SMulMemClass.subtype N ∘ₗ g).rTensor D (coact (R := R) (C := D) m) =
-      (f : C →ₗ[R] D).lTensor K (coact (R := R) (C := C) (g m : K))) :
-    g.rTensor D (coact (R := R) (C := D) m) =
-      (f : C →ₗ[R] D).lTensor N (coact (R := R) (C := C) (g m)) := by
-  apply Module.Flat.rTensor_preserves_injective_linearMap (M := D)
-    (SMulMemClass.subtype N) Subtype.val_injective
-  rw [← LinearMap.comp_apply (LinearMap.rTensor D _) (LinearMap.rTensor D _),
-    ← LinearMap.rTensor_comp, h, ← Subcomodule.subtype_rTensor_coact,
-    ← LinearMap.comp_apply (LinearMap.lTensor K _), LinearMap.lTensor_comp_rTensor,
-    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
+/-- Auxiliary. A map on the last factor commutes with the associator. -/
+private theorem lTensor_assoc_symm {N P Q : Type*} [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q] (g : P →ₗ[R] Q)
+    (x : M ⊗[R] (N ⊗[R] P)) :
+    g.lTensor (M ⊗[R] N) ((TensorProduct.assoc R M N P).symm x) =
+      (TensorProduct.assoc R M N Q).symm ((g.lTensor N).lTensor M x) := by
+  simp [LinearMap.lTensor_tensor]
+
+/-- Auxiliary. A map on the middle factor commutes with the associator. -/
+private theorem rTensor_assoc_symm {N P Q : Type*} [AddCommMonoid N] [Module R N]
+    [AddCommMonoid P] [Module R P] [AddCommMonoid Q] [Module R Q] (g : N →ₗ[R] P)
+    (x : M ⊗[R] (N ⊗[R] Q)) :
+    (g.lTensor M).rTensor Q ((TensorProduct.assoc R M N Q).symm x) =
+      (TensorProduct.assoc R M P Q).symm ((g.rTensor Q).lTensor M x) :=
+  TensorProduct.map_map_assoc_symm .id g .id x
 
 attribute [local instance] cofree
 
@@ -78,55 +81,48 @@ variable (hl : (f : C →ₗ[R] D).rTensor C ∘ₗ Coalgebra.comul ∘ₗ j =
     j.lTensor D ∘ₗ Coalgebra.comul)
   (hr : (f : C →ₗ[R] D).lTensor C ∘ₗ Coalgebra.comul ∘ₗ j = j.rTensor D ∘ₗ Coalgebra.comul)
   (hc : Coalgebra.counit ∘ₗ j = Coalgebra.counit (R := R) (A := D))
-include hl
 
+include hl in
 private theorem lTensor_coact_mem_induced [Module.Flat R C] (m : M) :
     j.lTensor M (coact (R := R) (C := D) m) ∈ induced f M := by
-  rw [mem_induced_iff, ← LinearMap.comp_apply (LinearMap.lTensor M _) (j.lTensor M),
-    ← LinearMap.lTensor_comp, LinearMap.comp_assoc, hl, LinearMap.lTensor_comp,
-    LinearMap.comp_apply, LinearMap.lTensor_def M (j.lTensor D), LinearMap.lTensor_def D j,
-    ← TensorProduct.map_map_assoc_symm, coassoc_symm_apply, TensorProduct.map_id,
-    ← LinearMap.lTensor_def, ← LinearMap.comp_apply (j.lTensor (M ⊗[R] D)),
-    LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
+  rw [mem_induced_iff]
+  calc (coact (R := R) (C := D) (M := M)).rTensor C (j.lTensor M (coact m))
+      = j.lTensor (M ⊗[R] D) ((coact (R := R) (C := D) (M := M)).rTensor D (coact m)) :=
+        LinearMap.congr_fun ((LinearMap.rTensor_comp_lTensor ..).trans
+          (LinearMap.lTensor_comp_rTensor ..).symm) (coact m)
+    _ = (TensorProduct.assoc R M D C).symm
+          ((j.lTensor D ∘ₗ Coalgebra.comul).lTensor M (coact m)) := by
+        rw [← coassoc_symm_apply, lTensor_assoc_symm, LinearMap.lTensor_comp_apply]
+    _ = _ := by rw [← hl, ← LinearMap.comp_assoc, LinearMap.lTensor_comp_apply]
 
-include hc in
-/-- A left colinear map `j : D → C` that commutes with the counits is a section of `f`. -/
-private theorem comp_eq_id_of_counit : (f : C →ₗ[R] D) ∘ₗ j = LinearMap.id := by
-  ext d
-  have h := congrArg (fun t ↦ TensorProduct.rid R D ((Coalgebra.counit (R := R)).lTensor D t))
-    (LinearMap.congr_fun hl d)
-  simp only [LinearMap.comp_apply] at h
-  rw [← LinearMap.comp_apply (LinearMap.lTensor D _) (LinearMap.rTensor C _),
-    LinearMap.lTensor_comp_rTensor, ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply,
-    Coalgebra.lTensor_counit_comul, ← LinearMap.comp_apply (LinearMap.lTensor D _),
-    ← LinearMap.lTensor_comp, hc, Coalgebra.lTensor_counit_comul] at h
-  simpa using h
+include hr in
+private theorem rTensor_lTensor_comp_coact (m : M) :
+    (j.lTensor M ∘ₗ coact (R := R) (C := D)).rTensor D (coact (R := R) (C := D) m) =
+      (f : C →ₗ[R] D).lTensor (M ⊗[R] C)
+        ((TensorProduct.assoc R M C C).symm
+          (Coalgebra.comul.lTensor M (j.lTensor M (coact (R := R) (C := D) m)))) :=
+  calc (j.lTensor M ∘ₗ coact (R := R) (C := D)).rTensor D (coact (R := R) (C := D) m)
+      = (TensorProduct.assoc R M C D).symm
+          ((j.rTensor D ∘ₗ Coalgebra.comul).lTensor M (coact m)) := by
+        rw [LinearMap.rTensor_comp_apply, ← coassoc_symm_apply, rTensor_assoc_symm,
+          LinearMap.lTensor_comp_apply]
+    _ = (TensorProduct.assoc R M C D).symm (((f : C →ₗ[R] D).lTensor C).lTensor M
+          (Coalgebra.comul.lTensor M (j.lTensor M (coact m)))) := by
+        rw [← hr, LinearMap.lTensor_comp_apply, LinearMap.lTensor_comp_apply]
+    _ = _ := (lTensor_assoc_symm ..).symm
+
+/-- Auxiliary. The map `m ↦ ∑ m₀ ⊗ j m₁` into the corestricted cofree comodule. -/
+private noncomputable def lTensorCoactHom :
+    letI := Corestrict (M := M ⊗[R] C) f
+    Hom R D M (M ⊗[R] C) :=
+  letI := Corestrict (M := M ⊗[R] C) f
+  { toLinearMap := j.lTensor M ∘ₗ coact (R := R) (C := D)
+    map_coact := LinearMap.ext fun m ↦ by
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, corestrict_coact_apply,
+        cofree_coact]
+      exact rTensor_lTensor_comp_coact hr m }
 
 variable [Module.Flat R C]
-
-include hr hc in
-private theorem inducedSection_map_coact (s : M →ₗ[R] induced f M)
-    (hs : ∀ m, (s m : M ⊗[R] C) = j.lTensor M (coact (R := R) (C := D) m)) (m : M) :
-    s.rTensor D (coact (R := R) (C := D) m) =
-      (f : C →ₗ[R] D).lTensor _ (coact (R := R) (C := C) (s m)) := by
-  -- `D` is flat, because it is a retract of `C`.
-  have : Module.Flat R D := .of_retract j f (comp_eq_id_of_counit hl hc)
-  have hs' : SMulMemClass.subtype (induced f M) ∘ₗ s =
-      j.lTensor M ∘ₗ coact (R := R) (C := D) (M := M) := LinearMap.ext hs
-  apply rTensor_coact_of_subtype
-  rw [hs', LinearMap.rTensor_comp, LinearMap.comp_apply, ← coassoc_symm_apply, hs, cofree_coact]
-  -- Move both associators to the left; the rest is right colinearity of `j`.
-  have h₁ := TensorProduct.map_map_assoc_symm (LinearMap.id (R := R) (M := M)) j
-    (LinearMap.id (R := R) (M := D))
-    (Coalgebra.comul.lTensor M (coact (R := R) (C := D) m))
-  have h₂ := TensorProduct.map_map_assoc_symm (LinearMap.id (R := R) (M := M))
-    (LinearMap.id (R := R) (M := C)) (f : C →ₗ[R] D)
-    (Coalgebra.comul.lTensor M (j.lTensor M (coact (R := R) (C := D) m)))
-  rw [TensorProduct.map_id] at h₂
-  simp only [LinearMap.lTensor_def, LinearMap.rTensor_def, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap] at h₁ h₂ hr ⊢
-  rw [h₁, h₂]
-  simp only [TensorProduct.map_map, LinearMap.id_comp, hr]
 
 /-- **The section of evaluation.** Let `j : D → C` be a linear map that commutes with the left and
 the right coaction of `D` and with the counits. Then `m ↦ ∑ m₀ ⊗ j m₁` is a morphism of
@@ -135,27 +131,44 @@ noncomputable def inducedSection :
     letI := Corestrict (M := induced f M) f
     Hom R D M (induced f M) :=
   letI := Corestrict (M := induced f M) f
-  let s : M →ₗ[R] induced f M :=
-    (j.lTensor M ∘ₗ coact (R := R) (C := D) (M := M)).codRestrict (induced f M).toSubmodule
-      (lTensor_coact_mem_induced hl)
-  { toLinearMap := s
-    map_coact := LinearMap.ext fun m ↦ by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, corestrict_coact_apply]
-      exact inducedSection_map_coact hl hr hc s (fun _ ↦ rfl) m }
+  letI := Corestrict (M := M ⊗[R] C) f
+  -- `D` is flat, because it is a retract of `C`.
+  haveI : Module.Flat R D :=
+    .of_retract j f (CoalgHom.comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
+  (lTensorCoactHom hr).codRestrictOfInjective (corestrictHom f (Subcomodule.subtype (induced f M)))
+    (Subcomodule.subtype_injective _) fun m ↦
+      ⟨⟨_, lTensor_coact_mem_induced hl m⟩, Subcomodule.subtype_apply ..⟩
 
 @[simp]
 theorem coe_inducedSection_apply (m : M) :
     letI := Corestrict (M := induced f M) f
-    (inducedSection hl hr hc m : M ⊗[R] C) = j.lTensor M (coact (R := R) (C := D) m) :=
-  (rfl)
+    (inducedSection hl hr hc m : M ⊗[R] C) = j.lTensor M (coact (R := R) (C := D) m) := by
+  let _ := Corestrict (M := induced f M) f
+  let _ := Corestrict (M := M ⊗[R] C) f
+  have : Module.Flat R D :=
+    .of_retract j f (CoalgHom.comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
+  exact (Subcomodule.subtype_apply _ _).symm.trans <|
+    (lTensorCoactHom hr).codRestrictOfInjective_comp_apply
+      (corestrictHom f (Subcomodule.subtype (induced f M))) (Subcomodule.subtype_injective _)
+      (fun m ↦ ⟨⟨_, lTensor_coact_mem_induced hl m⟩, Subcomodule.subtype_apply ..⟩) m
 
 /-- Evaluation of the section is the identity. -/
+-- The priority is high, because `inducedEval_apply` also rewrites the left side.
+@[simp high]
 theorem inducedEval_inducedSection (m : M) :
     letI := Corestrict (M := induced f M) f
     inducedEval f (inducedSection hl hr hc m) = m := by
   rw [inducedEval_apply, coe_inducedSection_apply, cofreeCounit_def, LinearMap.comp_apply,
-    ← LinearMap.comp_apply (LinearMap.lTensor M _) (j.lTensor M), ← LinearMap.lTensor_comp, hc]
+    ← LinearMap.lTensor_comp_apply, hc]
   exact rid_lTensor_counit_coact m
+
+/-- The section followed by evaluation is the identity morphism of `D`-comodules. -/
+@[simp]
+theorem inducedEval_comp_inducedSection :
+    letI := Corestrict (M := induced f M) f
+    (inducedEval f).comp (inducedSection hl hr hc) = Hom.id R D M :=
+  letI := Corestrict (M := induced f M) f
+  Hom.ext fun m ↦ (Hom.comp_apply ..).trans (inducedEval_inducedSection hl hr hc m)
 
 end Section
 
@@ -184,6 +197,7 @@ theorem exists_retract_corestrict [Module.Projective R C] (f : C →ₗc[R] D) (
   obtain ⟨N, hN, hMN⟩ := Subcomodule.exists_finite_subcomodule_of_fg (R := R) (C := C)
     (LinearMap.range s.toLinearMap)
     (by rw [LinearMap.range_eq_map]; exact Module.Finite.fg_top.map _)
+  -- The type of elements of `N` is by definition that of the underlying submodule.
   have : Module.Finite R N := hN
   let _ : AddCommGroup N := Module.addCommMonoidToAddCommGroup R
   -- Transport it to the universe of `M`.
@@ -194,15 +208,17 @@ theorem exists_retract_corestrict [Module.Projective R C] (f : C →ₗc[R] D) (
   let Y : FGComoduleCat.{u, v, max u x} R C := ⟨ComoduleCat.transport R C t, Module.Finite.equiv t⟩
   let _ : Comodule R D N := Comodule.Corestrict f
   let _ : Comodule R D Y := Comodule.Corestrict (M := Y) f
-  have : Module.Flat R D := .of_retract j f (Comodule.comp_eq_id_of_counit hl hc)
-  let i₀ : M →ₗ[R] N := s.toLinearMap.codRestrict N.toSubmodule fun m ↦ hMN ⟨m, rfl⟩
+  have : Module.Flat R D := .of_retract j f (comp_eq_id_of_rTensor_comp_comul_comp_eq hl hc)
+  -- The section factors through `N`.
+  have hs (m : M) : s m ∈ LinearMap.range
+      (Comodule.corestrictHom f (Subcomodule.subtype N)).toLinearMap :=
+    ⟨⟨_, hMN ⟨m, rfl⟩⟩, Subcomodule.subtype_apply ..⟩
   let i : Comodule.Hom R D M N :=
-    { toLinearMap := i₀
-      map_coact := LinearMap.ext fun m ↦ by
-        rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.corestrict_coact_apply]
-        refine Comodule.rTensor_coact_of_subtype N i₀ m ?_
-        -- The composite of `i₀` with the inclusion is the section, a morphism of `D`-comodules.
-        exact (LinearMap.congr_fun s.map_coact m).trans (Comodule.corestrict_coact_apply f _) }
+    s.codRestrictOfInjective (Comodule.corestrictHom f (Subcomodule.subtype N))
+      (Subcomodule.subtype_injective _) hs
+  have hi (m : M) : Subcomodule.subtype N (i m) = s m :=
+    s.codRestrictOfInjective_comp_apply (Comodule.corestrictHom f (Subcomodule.subtype N))
+      (Subcomodule.subtype_injective _) hs m
   let p : Comodule.Hom R D N M :=
     (Comodule.inducedEval f).comp (Comodule.corestrictHom f (Subcomodule.subtype N))
   refine ⟨Y, ⟨⟨ObjectProperty.homMk
@@ -212,9 +228,8 @@ theorem exists_retract_corestrict [Module.Projective R C] (f : C →ₗc[R] D) (
   refine ObjectProperty.hom_ext _ (Comodule.Hom.ext fun m ↦ ?_)
   -- Forget the wrappers of the categories. The composite is evaluation after the section.
   change Comodule.inducedEval f (Subcomodule.subtype N
-    (Comodule.transportInvHom t (Comodule.transportToHom t (i₀ m)))) = m
-  rw [Comodule.transportToHom_apply, Comodule.transportInvHom_apply, t.symm_apply_apply,
-    Subcomodule.subtype_apply]
+    (Comodule.transportInvHom t (Comodule.transportToHom t (i m)))) = m
+  rw [Comodule.transportToHom_apply, Comodule.transportInvHom_apply, t.symm_apply_apply, hi]
   exact Comodule.inducedEval_inducedSection hl hr hc m
 
 end CoalgHom
@@ -231,14 +246,13 @@ corestriction along `f` of a finite `C`-comodule. For affine group schemes, `H =
 and closed subgroup of `G = Spec C`, and every finite representation of `H` is a direct summand of
 the restriction of a finite representation of `G`. -/
 theorem exists_retract_corestrict_of_ker_eq_span [Module.Projective R C] (f : C →ₐc[R] D)
-    (hf : Function.Surjective f) {e : C} (he : IsIdempotentElem e)
-    (hker : RingHom.ker (f : C →+* D) = Ideal.span {1 - e})
+    (hf : Function.Surjective (f : C →ₐ[R] D)) {e : C} (he : IsIdempotentElem e)
+    (hker : RingHom.ker ((f : C →ₐ[R] D) : C →+* D) = Ideal.span {1 - e})
     (M : FGComoduleCat.{u, w, max u x} R D) :
     ∃ Y : FGComoduleCat.{u, v, max u x} R C,
-      Nonempty (Retract M ((FGComoduleCat.corestrict f.toCoalgHom).obj Y)) := by
-  refine f.toCoalgHom.exists_retract_corestrict (extendByZero f hf he hker)
+      Nonempty (Retract M ((FGComoduleCat.corestrict f.toCoalgHom).obj Y)) :=
+  f.toCoalgHom.exists_retract_corestrict ((f : C →ₐ[R] D).extendByZero hf he hker)
     (rTensor_comp_comul_comp_extendByZero f hf he hker)
-    (lTensor_comp_comul_comp_extendByZero f hf he hker) (LinearMap.ext fun d ↦ ?_) M
-  rw [LinearMap.comp_apply, ← CoalgHomClass.counit_comp_apply f, apply_extendByZero]
+    (lTensor_comp_comul_comp_extendByZero f hf he hker) (counit_comp_extendByZero f hf he hker) M
 
 end BialgHom
