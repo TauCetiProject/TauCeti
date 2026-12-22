@@ -19,6 +19,8 @@ closed annulus `closedBall z₀ r₂ \ ball z₀ r₁` in `ℂ`. For the centre 
 through the norm, through polar coordinates `(r, θ) ↦ r e^{iθ}` and through log-polar coordinates
 `w ↦ e^w`, which maps the strips `log r₁ ≤ Re w ≤ log r₂` and `log r₁ < Re w < log r₂` into the
 closed and the open annulus; the closure and the frontier are computed for an arbitrary centre.
+The file bounds Laurent weights on closed reciprocal annuli and shows how complex multiplication
+scales the radii of open annuli.
 
 ## Main results
 
@@ -39,6 +41,7 @@ The frontier of the open annulus lies on the two boundary circles, by the metric
 public section
 
 open Complex Set Metric
+open scoped ENNReal
 
 namespace TauCeti.Complex
 
@@ -143,5 +146,40 @@ theorem sphere_subset_closure_ball_diff_closedBall {z₀ : ℂ} {r r₁ r₂ : �
   rw [closure_ball_diff_closedBall hr₁ h, mem_sdiff, mem_closedBall_iff_norm, mem_ball_iff_norm,
     not_lt, hw]
   exact ⟨h₂, h₁⟩
+
+/-- The Laurent weight normalized by the outer radius is bounded by one on the closed annulus
+with reciprocal radii. -/
+theorem norm_zpow_mul_zpow_neg_abs_le_one {ρ' : ℝ} {z : ℂ}
+    (hz : z ∈ closedBall (0 : ℂ) ρ' \ ball (0 : ℂ) ρ'⁻¹) (k : ℤ) :
+    ‖z‖ ^ k * ρ' ^ (-|k|) ≤ 1 := by
+  have hz_le : ‖z‖ ≤ ρ' := mem_closedBall_zero_iff.1 hz.1
+  have hz_ge : ρ'⁻¹ ≤ ‖z‖ := not_lt.1 (by simpa only [mem_ball_zero_iff] using hz.2)
+  rcases (norm_nonneg z |>.trans hz_le).eq_or_lt with hρ' | hρ'_pos
+  · have hz_zero : ‖z‖ = 0 := le_antisymm (hz_le.trans_eq hρ'.symm) (norm_nonneg _)
+    by_cases hk : k = 0
+    · simp [hk]
+    · rw [hz_zero, zero_zpow k hk, zero_mul]
+      exact zero_le_one
+  cases k with
+  | ofNat n =>
+    simp only [Int.ofNat_eq_natCast, abs_of_nonneg (Int.natCast_nonneg n),
+      _root_.zpow_neg, zpow_natCast, ← div_eq_mul_inv]
+    exact (div_le_one (pow_pos hρ'_pos n)).2 (pow_le_pow_left₀ (norm_nonneg _) hz_le n)
+  | negSucc n =>
+    have habs : |Int.negSucc n| = ((n + 1 : ℕ) : ℤ) := by
+      rw [Int.negSucc_eq, abs_neg, Nat.cast_add, Nat.cast_one, abs_of_nonneg (by positivity)]
+    rw [habs, zpow_negSucc, _root_.zpow_neg, zpow_natCast, ← mul_inv, inv_le_one_iff₀]
+    refine Or.inr ?_
+    rw [← mul_pow]
+    exact one_le_pow₀ ((inv_le_iff_one_le_mul₀ hρ'_pos).1 hz_ge)
+
+/-- Multiplication by a nonzero complex number scales both radii of an open annulus by
+its norm. -/
+theorem mapsTo_scaled_annulus {c : ℂ} (hc : c ≠ 0) (a b : ℝ) :
+    MapsTo (c * ·) (ball 0 a \ closedBall 0 b) (ball 0 (‖c‖ * a) \ closedBall 0 (‖c‖ * b)) := by
+  intro z hz
+  simp only [Set.mem_sdiff, mem_ball_zero_iff, mem_closedBall_zero_iff, not_le, norm_mul] at hz ⊢
+  exact ⟨mul_lt_mul_of_pos_left hz.1 (norm_pos_iff.mpr hc),
+    mul_lt_mul_of_pos_left hz.2 (norm_pos_iff.mpr hc)⟩
 
 end TauCeti.Complex

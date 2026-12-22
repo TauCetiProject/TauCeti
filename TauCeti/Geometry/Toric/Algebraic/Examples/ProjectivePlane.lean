@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Geometry.Toric.Algebraic.Surface.BoundaryOrthogonal
+public import TauCeti.Geometry.Toric.Algebraic.Surface.PeriodMap
 
 import Mathlib.Tactic.FinCases
 import TauCeti.Data.ZMod.FinEquiv
@@ -22,11 +23,14 @@ and checks its wall coefficients, boundary intersection degrees, counterclockwis
 area identities, and an example showing that the area sum can depend on the cut when
 `∑ s_j u_j ≠ 0`. Blowing up one point on each side sends `(1, 1, 1) ∈ ker V` to the class
 `h - E₁ - E₂ - E₃` of square `-2` and ordered-form value `2`.
+
+The three-centre period is the negative inverse product and the rational-orbit cokernel vanishes.
 -/
 
 public section
 
 namespace TauCeti.Toric.RayCycle
+open TauCeti.SplitTorus
 
 /-- The ray cycle of `ℙ²`, with primitive rays `u_0 = (1, 0)`, `u_1 = (0, 1)`, `u_2 = (-1, -1)`,
 indexed by `ZMod 3`. -/
@@ -152,5 +156,31 @@ theorem projectivePlane_three_centers_check :
   rw [← hpx,
     projectivePlane.orderedForm_toricCoordEquiv_self (Module.finrank_fin_fun ℤ) j 2 hmono p, hsq]
   norm_num
+
+/-- On `ℙ²` with one centre on each side, `(1, 1, 1) ∈ ker V` has period `-(t₀ t₁ t₂)⁻¹`,
+and the rational-orbit cokernel is trivial over every commutative ring `A`. -/
+theorem projectivePlane_three_centers_periodMap_check {A : Type*} [CommRing A] (t : ZMod 3 → Aˣ) :
+    let x : ZMod 3 → ℤ := fun _ ↦ 1
+    let V := Fintype.linearCombination ℤ (projectivePlane ∘ (id : ZMod 3 → ZMod 3))
+    ∃ hx : x ∈ LinearMap.ker V,
+      periodMap (projectivePlane ∘ id) t (Multiplicative.ofAdd ⟨x, hx⟩) = -(t 0 * t 1 * t 2)⁻¹ ∧
+        Subsingleton (projectivePlane.rationalOrbitCokernel id A) := by
+  intro x V
+  have hx : x ∈ LinearMap.ker V := by
+    have hdeg := projectivePlane.linearCombination_classDegree (Module.finrank_fin_fun ℤ)
+      (projectivePlane.rayDivisorClass 0)
+    have hvec : projectivePlane.classDegree (Module.finrank_fin_fun ℤ)
+        (projectivePlane.rayDivisorClass 0) = x :=
+      funext fun i ↦ projectivePlane_classDegree_rayDivisorClass 0 i
+    rw [LinearMap.mem_ker, ← hvec]
+    exact hdeg
+  have hrange : LinearMap.range V = ⊤ :=
+    LinearMap.range_eq_top.mpr (projectivePlane.linearCombination_surjective
+      (Module.finrank_fin_fun ℤ))
+  have : Module.IsTorsionFree ℤ ((Fin 2 → ℤ) ⧸ LinearMap.range V) := by rw [hrange]; infer_instance
+  refine ⟨hx, ?_, projectivePlane.subsingleton_rationalOrbitCokernel_of_isTorsionFree_quotient
+      (Module.finrank_fin_fun ℤ) id A⟩
+  rw [periodMap_apply, torusCharacter_def, ← (ZMod.finEquiv 3).prod_comp]
+  simp only [Fin.prod_univ_three, x, zpow_one, toAdd_ofAdd]; ext; simp [mul_assoc, mul_comm]
 
 end TauCeti.Toric.RayCycle

@@ -13,6 +13,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
 public import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Operator.WeightedSequence
 import TauCeti.LinearAlgebra.Matrix.Resonance
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -34,7 +35,17 @@ For `q : ℂˣ` and square matrices `A` and `B`, this file solves the single-blo
   contracting `q` and invertible `A, B`, the equation with positive gap `d` and a polynomial
   right-hand side of degree less than `d` forces both the solution and the polynomial to vanish.
 
-The proof expands `Y` in a bilateral Laurent series on `ℂˣ`, represents the `k`-th Laurent
+* `TauCeti.eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul`: when `‖q‖ ≤ 1`, `A` is
+  invertible, and `d > 0`, any holomorphic solution on `ℂˣ` to `X(q * z) * B = z ^ d • (A * X z)`
+  vanishes identically on `ℂˣ`.
+
+The recurrence `a k = q ^ (k + d) • T (a (k + d))` forces every coefficient of a bilateral sequence
+to vanish when `d > 0`, `‖q‖ ≤ 1`, and the weights `‖a n‖ * r ^ n` for `n : ℕ` tend to zero
+at some positive radius with `‖T‖ ≤ r ^ d`.
+Applying `eq_zero_of_tendsto_norm_mul_pow_of_backward_recurrence` to Laurent coefficients gives
+`eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul`.
+
+The solver’s proof expands `Y` in a bilateral Laurent series on `ℂˣ`, represents the `k`-th Laurent
 coefficient operator `X ↦ q^k X B - A X` on `(m → n → ℂ) →L[ℂ] (m → n → ℂ)` via
 `Matrix.mulLeftCLM` and `Matrix.mulRightCLM`, and bounds its operator-norm inverse uniformly as
 `k → +∞` and as `k → -∞`.
@@ -150,25 +161,9 @@ theorem hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft
     HasLaurentSeriesOnAnnulus
       (fun z ↦ B.mulRightCLM p (Xf ((q : ℂ) * z)) - z ^ d • A.mulLeftCLM r (Xf z))
       (fun n ↦ (q : ℂ) ^ n • B.mulRightCLM p (a n) - A.mulLeftCLM r (a (n - d))) 0 0 ⊤ := by
-  refine hasLaurentSeriesOnAnnulus_of_hasSum fun z hz ↦ ?_
-  have hz0 : z ≠ 0 := by simpa using hz
-  have hR : HasSum (fun n ↦ (z - 0) ^ n • (q : ℂ) ^ n • B.mulRightCLM p (a n))
-      (B.mulRightCLM p (Xf ((q : ℂ) * z))) :=
-    ((hX.hasSum (by simp [q.ne_zero, hz0])).map (B.mulRightCLM p) (B.mulRightCLM p).continuous)
-      |>.congr_fun fun n ↦ by
-        ext i j; simp only [Function.comp_apply, sub_zero, map_smul, Pi.smul_apply, smul_eq_mul,
-          mul_zpow]; ring
-  have hL : HasSum (fun n ↦ (z - 0) ^ n • A.mulLeftCLM r (a (n - d)))
-      (z ^ d • A.mulLeftCLM r (Xf z)) :=
-    ((Equiv.subRight (d : ℤ)).hasSum_iff.mpr
-      (((hX.hasSum (by simp [hz0])).map (A.mulLeftCLM r) (A.mulLeftCLM r).continuous).const_smul
-        (z ^ d))).congr_fun fun n ↦ by
-      ext i j; simp only [Function.comp_apply, Equiv.subRight_apply, sub_zero, map_smul,
-        Pi.smul_apply, smul_eq_mul]
-      have hpow : z ^ d * z ^ (n - (d : ℤ)) = z ^ n := by
-        rw [← zpow_natCast, ← zpow_add₀ hz0, show (d : ℤ) + (n - d) = n by ring]
-      linear_combination -(A.mulLeftCLM r (a (n - d)) i j) * hpow
-  exact (hR.sub hL).congr_fun fun _ ↦ by simp [smul_sub]
+  simpa only [sub_zero] using
+    ((hX.map (B.mulRightCLM p)).rescale_mul_zero_top (q : ℂ) q.ne_zero).sub
+      ((hX.map (A.mulLeftCLM r)).sub_pow_smul_series d)
 
 private theorem hasLaurentSeries_rescale_mul_sub_mul
     {m n : Type*} [Fintype m] [Fintype n] (q : ℂˣ) (A : Matrix m m ℂ) (B : Matrix n n ℂ)
@@ -349,5 +344,49 @@ theorem eqOn_zero_and_coeff_eq_zero_of_differentiableOn_rescale_mul_sub_pow_mul
   have hc := congrFun hcoeff (k : ℤ)
   simp only [ha_zero, map_zero, smul_zero, sub_self, hk] at hc
   exact Matrix.ext fun i j ↦ congr_fun₂ hc.symm i j
+
+/-! ### Vanishing for positive slope gaps -/
+
+/-- For `‖q‖ ≤ 1`, invertible `A`, and `d > 0`, every holomorphic matrix solution on `ℂˣ` to
+`X(q * z) * B = z ^ d • (A * X z)` vanishes identically on `ℂˣ`. -/
+theorem eqOn_zero_of_differentiableOn_rescale_mul_eq_pow_smul {m n : Type*} [Fintype m]
+    [Fintype n] [DecidableEq m] {q : ℂˣ} (hq : ‖(q : ℂ)‖ ≤ 1)
+    {A : Matrix m m ℂ} (hA : IsUnit A) (B : Matrix n n ℂ)
+    {d : ℕ} (hd : 0 < d) {X : ℂ → Matrix m n ℂ}
+    (hX : ∀ a b, DifferentiableOn ℂ (fun z ↦ X z a b) {0}ᶜ)
+    (hEq : ∀ z ≠ 0, X ((q : ℂ) * z) * B = z ^ d • (A * X z)) :
+    Set.EqOn X 0 {0}ᶜ := by
+  let Xf : ℂ → (m → n → ℂ) := fun z i j ↦ X z i j
+  have hXf_diff : DifferentiableOn ℂ Xf {0}ᶜ :=
+    differentiableOn_pi.mpr fun a ↦ differentiableOn_pi.mpr fun b ↦ hX a b
+  have hL := hXf_diff.hasLaurentSeriesOnAnnulus_compl_singleton (ρ := 1) zero_lt_one
+  let a := circleLaurentCoeff Xf 0 1
+  have hcoeff :=
+    (hasLaurentSeriesOnAnnulus_rescale_mulRight_sub_pow_mulLeft q d A B Xf a hL).coeff_unique
+      ((HasLaurentSeriesOnAnnulus.zero 0 le_rfl (by simp)).congr
+        fun z hz ↦ Matrix.ext fun i j ↦ by
+          have hXeq (w : ℂ) : Matrix.of (Xf w) = X w := Matrix.ext fun _ _ ↦ rfl
+          simp [hXeq, hEq z (by simpa using hz)])
+  let uL := (Matrix.isUnit_mulLeftCLM hA n).unit
+  let invL : (m → n → ℂ) →L[ℂ] (m → n → ℂ) := ↑uL⁻¹
+  let T := invL.comp (B.mulRightCLM m)
+  have hrec (k : ℤ) : a k = (q : ℂ) ^ (k + d) • T (a (k + d)) := by
+    have hk : (q : ℂ) ^ (k + d) • B.mulRightCLM m (a (k + d)) =
+        A.mulLeftCLM n (a k) := by
+      apply sub_eq_zero.mp
+      simpa only [add_sub_cancel_right] using congrFun hcoeff (k + d)
+    have hmul := congrArg invL hk
+    have hinv : invL (A.mulLeftCLM n (a k)) = a k :=
+      ContinuousLinearMap.units_inv_apply_apply uL _
+    rw [hinv, map_smul] at hmul
+    exact hmul.symm
+  have hzero : ∀ k, circleLaurentCoeff Xf 0 1 k = 0 :=
+    eq_zero_of_tendsto_norm_mul_pow_of_backward_recurrence (q := (q : ℂ)) hq hd
+      (r := max 1 ‖T‖) (zero_lt_one.trans_le (le_max_left _ _))
+      ((le_max_right _ _).trans (le_self_pow₀ (le_max_left _ _) hd.ne'))
+      (hL.summable_norm_mul_pow (zero_lt_one.trans_le (le_max_left _ _))
+        (by simp)).tendsto_atTop_zero hrec
+  exact fun z hz ↦ Matrix.ext fun i j ↦
+    congr_fun₂ (hL.eqOn_zero hzero (by simpa using hz)) i j
 
 end TauCeti

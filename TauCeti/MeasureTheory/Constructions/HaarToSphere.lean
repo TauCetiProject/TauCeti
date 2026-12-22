@@ -75,6 +75,8 @@ Public formalization references:
 * `TauCeti.setIntegral_ball_zero_eq_integral_Ioo`,
   `TauCeti.integral_Ioo_pow_mul_toSphere_real_univ`: integration over a ball about the origin in
   polar coordinates, and the corresponding formula for the measure of the ball.
+  `TauCeti.setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo` is the `ℝ≥0∞` version,
+  requiring measurability only of the ball indicator of the density.
 * `TauCeti.mul_le_setIntegral_ball_zero_of_forall_mul_le_integral_toSphere`,
   `TauCeti.setIntegral_ball_zero_le_mul_of_forall_integral_toSphere_le`: a lower or upper bound on
   the sphere integrals at every smaller radius gives the same bound on the ball integral.
@@ -602,6 +604,28 @@ theorem integral_norm_rpow_neg_finrank_mul_fderiv_apply_self {f : E → ℝ} (hf
   rw [integral_congr_ae (ae_of_all _ hray), integral_const, smul_eq_mul,
     Measure.toSphere_real_apply_univ]
   ring
+
+/-- Polar integration on a Euclidean ball for a density measurable on that ball. -/
+theorem setLIntegral_ball_zero_eq_lintegral_toSphere_lintegral_Ioo {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+    [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
+    {μ : Measure F} [μ.IsAddHaarMeasure] {g : F → ℝ≥0∞} {r : ℝ}
+    (hg : Measurable ((Metric.ball (0 : F) r).indicator g)) :
+    ∫⁻ x in Metric.ball (0 : F) r, g x ∂μ =
+      ∫⁻ u : Metric.sphere (0 : F) 1, (∫⁻ t in Ioo (0 : ℝ) r,
+        ENNReal.ofReal (t ^ (Module.finrank ℝ F - 1)) * g (t • (u : F)))
+          ∂μ.toSphere := by
+  rw [← lintegral_indicator measurableSet_ball, lintegral_eq_lintegral_toSphere_lintegral_Ioi hg]
+  apply lintegral_congr
+  intro u
+  rw [← Ioi_inter_Iio, inter_comm, ← setLIntegral_indicator measurableSet_Iio]
+  apply setLIntegral_congr_fun measurableSet_Ioi
+  intro t ht
+  dsimp only
+  have hnorm : ‖t • (u : F)‖ = t := norm_smul_of_mem_sphere ht.le u
+  rw [Set.indicator_mul_right]
+  simp only [Set.indicator, mem_ball_zero_iff, hnorm, mem_Iio]
+
 
 end TauCeti
 

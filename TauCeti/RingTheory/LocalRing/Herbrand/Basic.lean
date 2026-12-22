@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
-import Mathlib.Analysis.Convex.Slope
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Concavity
 
 /-!
 # The Herbrand function of a group acting on a local ring
@@ -231,18 +231,6 @@ private theorem div_le_herbrandFun_sub {a b : ℝ} (hab : a ≤ b) :
   exact integral_mono_on hab intervalIntegrable_const (intervalIntegrable_herbrandDensity G S a b)
     fun t _ ↦ inv_le_herbrandDensity G S t
 
-private theorem herbrandFun_sub_le_mul {a b : ℝ} (hab : a ≤ b) :
-    herbrandFun G S b - herbrandFun G S a ≤ (b - a) * herbrandDensity G S a := by
-  rw [herbrandFun_sub_herbrandFun, ← smul_eq_mul, ← intervalIntegral.integral_const]
-  exact integral_mono_on hab (intervalIntegrable_herbrandDensity G S a b) intervalIntegrable_const
-    fun t ht ↦ herbrandDensity_antitone G S ht.1
-
-private theorem mul_le_herbrandFun_sub {a b : ℝ} (hab : a ≤ b) :
-    (b - a) * herbrandDensity G S b ≤ herbrandFun G S b - herbrandFun G S a := by
-  rw [herbrandFun_sub_herbrandFun, ← smul_eq_mul, ← intervalIntegral.integral_const]
-  exact integral_mono_on hab intervalIntegrable_const (intervalIntegrable_herbrandDensity G S a b)
-    fun t ht ↦ herbrandDensity_antitone G S ht.2
-
 /-- The Herbrand function of a finite group is strictly increasing. -/
 theorem herbrandFun_strictMono : StrictMono (herbrandFun G S) := fun a b hab ↦ by
   have h := div_le_herbrandFun_sub G S hab.le
@@ -267,12 +255,7 @@ theorem continuous_herbrandFun : Continuous (herbrandFun G S) :=
 /-- The Herbrand function of a finite group is **concave**: the integrand `#G_t / #G_0` is
 antitone. -/
 theorem concaveOn_herbrandFun : ConcaveOn ℝ univ (herbrandFun G S) :=
-  concaveOn_of_slope_anti_adjacent convex_univ fun {u v w} _ _ huv hvw ↦
-    calc (herbrandFun G S w - herbrandFun G S v) / (w - v)
-        ≤ herbrandDensity G S v :=
-          (div_le_iff₀' (sub_pos.2 hvw)).2 (herbrandFun_sub_le_mul G S hvw.le)
-      _ ≤ (herbrandFun G S v - herbrandFun G S u) / (v - u) :=
-          (le_div_iff₀' (sub_pos.2 huv)).2 (mul_le_herbrandFun_sub G S huv.le)
+  ((herbrandDensity_antitone G S).antitoneOn univ).concaveOn_primitive convex_univ (mem_univ 0)
 
 /-- The Herbrand function is the identity on `[-1, 0]`. -/
 theorem herbrandFun_eq_self_of_mem_Icc {u : ℝ} (hu : u ∈ Icc (-1 : ℝ) 0) :

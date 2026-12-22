@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: Codex, The Tau Ceti contributors
 -/
 module
 
@@ -16,7 +16,9 @@ For a cocharacter `λ` of an affine group scheme, its dynamic Levi `Z(λ)` is re
 the quotient by the sum of the defining Hopf ideals of `P(λ)` and `P(−λ)`. Thus it is the
 scheme-theoretic intersection of the two opposite dynamic parabolics. The natural representing
 isomorphism identifies quotient points with their ambient points, over every commutative value
-algebra, including nonreduced ones.
+algebra, including nonreduced ones. Restriction to the Levi identifies each function with
+the constant coefficient of its conjugation family
+(`BialgHom.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_apply`).
 
 No field, smoothness, reductivity, or finite-type hypothesis is needed. When the ambient
 coordinate algebra is of finite type, its Levi quotient is of finite type by the existing
@@ -76,6 +78,47 @@ theorem quotientPointsSubgroup_leviDefiningHopfIdeal (l : H →ₐc[R] LaurentPo
   rw [leviDefiningHopfIdeal_def, CommHopfAlgCat.quotientPointsSubgroup_sup,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal,
     quotientPointsSubgroup_parabolicDefiningHopfIdeal, parabolic_inf_oppositeCocharacter]
+
+/-- Restriction to the dynamic Levi sends the constant Laurent coefficient of a function's
+conjugation family to the restriction of the function itself. -/
+-- Simplify before the quotient morphism and the coefficient reduce separately.
+@[simp↓]
+theorem _root_.BialgHom.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_apply
+    (l : H →ₐc[R] LaurentPolynomial R) (h : H) :
+    (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom
+        (conjugationCoeff l 0 h) =
+      (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom h := by
+  let Z := CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)
+  let A := CommAlgCat.of R Z
+  -- Evaluate the limit at the universal Levi point.
+  have hg := CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup (.of R H)
+    (leviDefiningHopfIdeal l) A (toConv (AlgHom.id R Z))
+  rw [quotientPointsSubgroup_leviDefiningHopfIdeal, CommHopfAlgCat.quotientPointsHom_apply,
+    ofConv_toConv, AlgHom.id_comp] at hg
+  have hc := congrArg (fun p : WithConv (H →ₐ[R] A) ↦ p.ofConv h) (limit_of_mem_levi hg)
+  rw [limit_apply_eq_coeff_conjugate, coeff_conjugate] at hc
+  simpa only [conjugationCoeff_apply, ofConv_toConv, BialgHom.coe_toAlgHom] using hc
+
+/-- The same restriction formula for quotient classes, in the normal form of
+`CommHopfAlgCat.mkQuotient_apply` and `conjugationCoeff_apply`. -/
+@[simp]
+theorem _root_.BialgHom.mk_leviDefiningHopfIdeal_coeff_zero_conjugationAlgHom
+    (l : H →ₐc[R] LaurentPolynomial R) (h : H) :
+    Ideal.Quotient.mk (leviDefiningHopfIdeal l).toIdeal ((conjugationAlgHom l h).coeff 0) =
+      Ideal.Quotient.mk (leviDefiningHopfIdeal l).toIdeal h := by
+  have e := l.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_apply h
+  rw [CommHopfAlgCat.mkQuotient_apply, CommHopfAlgCat.mkQuotient_apply, conjugationCoeff_apply] at e
+  simpa only [Ideal.Quotient.mkₐ_eq_mk] using e
+
+/-- As linear maps, restriction to the Levi absorbs the degree-zero conjugation coefficient. -/
+theorem _root_.BialgHom.mkQuotient_leviDefiningHopfIdeal_comp_conjugationCoeff_zero
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    let q := (CommHopfAlgCat.mkQuotient (.of R H) (leviDefiningHopfIdeal l)).hom.toCoalgHom
+    q.toLinearMap ∘ₗ conjugationCoeff l 0 = q.toLinearMap := by
+  apply LinearMap.ext
+  intro h
+  simpa only [LinearMap.comp_apply, CoalgHom.coe_toLinearMap, BialgHom.coe_toCoalgHom] using
+    l.mkQuotient_leviDefiningHopfIdeal_conjugationCoeff_zero_apply h
 
 /-- The quotient by the Levi defining Hopf ideal represents the dynamic Levi functor. -/
 noncomputable def leviPointsIso (l : H →ₐc[R] LaurentPolynomial R) :

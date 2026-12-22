@@ -6,13 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.Poisson.Integral
-public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic
+public import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.RieszMeasure
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Convolution
 public import TauCeti.Analysis.PDE.GreenFunction.Disk
+public import TauCeti.Analysis.PDE.GreenFunction.Greenian
 import TauCeti.Analysis.Complex.Poisson.Approximation
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Circle
+import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.Isometry
 import TauCeti.Analysis.InnerProductSpace.Harmonic.SemicontinuousSubharmonic.RadialMollification
 import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
 import TauCeti.Analysis.PDE.GreenFunction.Representation.PlanarL1
+import TauCeti.Analysis.PDE.GreenFunction.Representation.Pointwise
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # The Riesz representation of a subharmonic function on a disc
@@ -42,10 +48,32 @@ representation makes the Poisson integrals `P[uₖ](x₀)` converge, so they are
 then the Poisson integrals converge everywhere in the disc
 (`TauCeti.tendsto_planarPoissonIntegral_of_le_of_tendsto`).
 
+The identity then holds at **every** point of the disc. Read on `ℝ² = EuclideanSpace ℝ (Fin 2)`
+through a linear isometry `e : ℝ² ≃ ℂ`, under which `u ∘ e` stays subharmonic
+(`TauCeti.ESubharmonicOn.comp_linearIsometryEquiv`), both `P_{c,R}[u] - u` and the Green potential
+of `ν` are superharmonic on the disc, so the almost-everywhere identity holds everywhere
+(`TauCeti.ESubharmonicOn.eqOn_sub_setLIntegral_greenFunction_ball_two_of_ae_eq`). In this form the
+Green potential is computed with the Green function `TauCeti.greenFunction` of the disc, valued in
+`[0, ∞]` and equal to `⊤` on the diagonal: it is infinite at the atoms of `ν`, and `u = -∞` exactly
+where it is infinite. Where `u` is finite, `ν` has no atom and the real formula with
+`TauCeti.planarGreenKernelDisk` holds.
+
+The real part of `u` is weakly subharmonic on `Ω`, so its distributional Laplacian is the Riesz
+measure `μ_u = TauCeti.rieszMeasure volume Ω (fun y ↦ (u y).toReal)`, and the representation at
+every point holds with `ν = μ_u`.
+
 ## Main declarations
 
 * `TauCeti.ESubharmonicOn.ae_eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk`: the
   Riesz representation of a subharmonic function on a disc of `ℂ`, almost everywhere.
+* `TauCeti.ESubharmonicOn.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two`: the
+  Riesz representation on a disc at every point, with the Green function valued in `[0, ∞]`.
+* `ESubharmonicOn.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two_rieszMeasure`:
+  the same with `ν` the Riesz measure of `u`.
+* `TauCeti.ESubharmonicOn.eq_bot_iff_setLIntegral_greenFunction_ball_two_eq_top`: the polar set
+  `{u = -∞}` in the disc is where the Green potential of `ν` is infinite.
+* `TauCeti.ESubharmonicOn.eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk`: the real
+  Riesz representation at every point of the disc where `u` is finite.
 
 ## References
 
@@ -157,5 +185,189 @@ theorem ESubharmonicOn.ae_eq_planarPoissonIntegral_sub_setIntegral_planarGreenKe
   rw [← EReal.coe_toReal (hu.ne_top x hxΩ) hux, EReal.coe_eq_coe_iff,
     ← tendsto_nhds_unique (hG'.comp hns.tendsto_atTop) hxG]
   ring
+
+/-! ### The Riesz representation at every point -/
+
+section EveryPoint
+
+local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
+
+open InnerProductSpace
+open scoped ENNReal
+
+variable (e : ℝ² ≃ₗᵢ[ℝ] ℂ) {Ω : TopologicalSpace.Opens ℂ} {ν : Measure Ω} {c : ℂ} {R : ℝ}
+
+/-- The map `t ↦ e⁻¹ t` from `Ω` to `ℝ²` is a measurable embedding. -/
+private theorem measurableEmbedding_symm_comp_coe :
+    MeasurableEmbedding fun t : Ω ↦ e.symm t :=
+  e.symm.toHomeomorph.measurableEmbedding.comp
+    (MeasurableEmbedding.subtypeVal Ω.isOpen.measurableSet)
+
+/-- The preimage of the disc `B(e⁻¹ c, R)` of `ℝ²` under `t ↦ e⁻¹ t` is the preimage of `B(c, R)`
+in `Ω`. -/
+private theorem preimage_symm_comp_coe_ball :
+    (fun t : Ω ↦ e.symm t) ⁻¹' ball (e.symm c) R = ((↑) : Ω → ℂ) ⁻¹' ball c R := by
+  ext t
+  simp only [mem_preimage, mem_ball, LinearIsometryEquiv.dist_map]
+
+/-- Integrals over the disc `B(e⁻¹ c, R)` of `ℝ²` against the image of `ν` under `t ↦ e⁻¹ t` are
+integrals over the preimage of `B(c, R)` in `Ω` against `ν`. -/
+private theorem setIntegral_map_symm_comp_coe (k : ℂ → ℝ) :
+    ∫ z in ball (e.symm c) R, k (e z) ∂ν.map (fun t : Ω ↦ e.symm t) =
+      ∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, k t ∂ν := by
+  rw [(measurableEmbedding_symm_comp_coe e).restrict_map,
+    (measurableEmbedding_symm_comp_coe e).integral_map, preimage_symm_comp_coe_ball]
+  simp only [e.apply_symm_apply]
+
+/-- The lower-integral version of `setIntegral_map_symm_comp_coe`. -/
+private theorem setLIntegral_map_symm_comp_coe (k : ℂ → ℝ≥0∞) :
+    ∫⁻ z in ball (e.symm c) R, k (e z) ∂ν.map (fun t : Ω ↦ e.symm t) =
+      ∫⁻ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, k t ∂ν := by
+  rw [(measurableEmbedding_symm_comp_coe e).restrict_map,
+    (measurableEmbedding_symm_comp_coe e).lintegral_map, preimage_symm_comp_coe_ball]
+  simp only [e.apply_symm_apply]
+
+variable [IsFiniteMeasureOnCompacts ν] {u : ℂ → EReal} {x : ℂ}
+
+/-- **The Riesz representation on a disc holds at every point.** Let `u` be subharmonic on an
+open `Ω ⊆ ℂ` containing the closed disc `closedBall c R`, in the sense of functions with values in
+`[-∞, ∞)`, and finite somewhere on each connected component of `Ω`. Let `ν` be a measure on `Ω`,
+finite on compact sets, representing the distributional Laplacian of `u` on `Ω`. Then for every
+`x` in the disc `D = ball c R`,
+
+`u(x) = P_{c,R}[u](x) - ∫_D G_D(x, t) dν(t)`,
+
+in `[-∞, ∞)`, with `P_{c,R}[u]` the Poisson integral of the values of `u` on the circle and
+`G_D = TauCeti.greenFunction` the Green function of the disc, valued in `[0, ∞]` and equal to `⊤`
+on the diagonal, read in coordinates given by any linear isometry `e : ℝ² ≃ ℂ`. Off the diagonal
+`G_D` is the Green kernel `TauCeti.planarGreenKernelDisk c R` (`TauCeti.greenFunction_ball_two`);
+both sides are `⊥` where the Green potential is infinite. -/
+theorem ESubharmonicOn.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two
+    (hu : ESubharmonicOn u Ω) (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : ℂ → ℝ) x • (u x).toReal = ∫ t, (φ : ℂ → ℝ) t ∂ν)
+    (hΩ : closedBall c R ⊆ Ω) (hx : x ∈ ball c R) :
+    u x = (planarPoissonIntegral (fun y ↦ (u y).toReal) c R x : EReal) -
+      ((∫⁻ t in ((↑) : Ω → ℂ) ⁻¹' ball c R,
+        greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t) ∂ν : ℝ≥0∞) : EReal) := by
+  have hR : 0 < R := pos_of_mem_ball hx
+  set P := planarPoissonIntegral (fun y ↦ (u y).toReal) c R with hP_def
+  set ν' : Measure ℝ² := ν.map (fun t : Ω ↦ e.symm t) with hν'_def
+  have hpre : e ⁻¹' ball c R = ball (e.symm c) R := e.preimage_ball c R
+  -- On `ℝ²`, `u ∘ e` is subharmonic and `P ∘ e` harmonic on the disc `B(e⁻¹ c, R)`.
+  have hu' : ESubharmonicOn (u ∘ e) (ball (e.symm c) R) :=
+    hpre ▸ (hu.mono (ball_subset_closedBall.trans hΩ)).comp_linearIsometryEquiv e
+  have hP : HarmonicOnNhd (P ∘ e) (ball (e.symm c) R) := by
+    refine hpre ▸ (harmonicOnNhd_comp_linearIsometryEquiv_right_iff e).2 fun y hy ↦
+      harmonicOnNhd_planarPoissonIntegral (hu.circleIntegrable_toReal Ω.isOpen
+        (hfin c (hΩ (mem_closedBall_self hR.le))) hR hΩ) y ?_
+    rw [abs_of_pos hR]
+    exact Set.disjoint_right.mp sphere_disjoint_ball hy
+  -- The image of `ν` is finite on the disc, `Ω` containing the compact closed disc.
+  have hν' : ν' (ball (e.symm c) R) ≠ ⊤ := by
+    have hK : IsCompact (((↑) : Ω → ℂ) ⁻¹' closedBall c R) := by
+      rw [Subtype.isCompact_iff, image_preimage_eq_of_subset fun y hy ↦ ⟨⟨y, hΩ hy⟩, rfl⟩]
+      exact isCompact_closedBall c R
+    rw [(measurableEmbedding_symm_comp_coe e).map_apply, preimage_symm_comp_coe_ball]
+    exact ((measure_mono (preimage_mono ball_subset_closedBall)).trans_lt hK.measure_lt_top).ne
+  -- The almost-everywhere representation on `ℂ`, read on `ℝ²` through `e`.
+  have hae : ∀ᵐ y, y ∈ ball (e.symm c) R → (u ∘ e) y = (((P ∘ e) y -
+      ∫ z in ball (e.symm c) R, planarGreenKernelDisk (e (e.symm c)) R (e y) (e z) ∂ν' : ℝ) :
+        EReal) := by
+    have h := e.measurePreserving.quasiMeasurePreserving.ae <|
+      (ae_restrict_iff' measurableSet_ball).1
+        (hu.ae_eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk hfin huν hΩ)
+    filter_upwards [h] with y hy hyB
+    rw [← hpre] at hyB
+    rw [Function.comp_apply, hy hyB, e.apply_symm_apply,
+      setIntegral_map_symm_comp_coe e fun t ↦ planarGreenKernelDisk c R (e y) t]
+    simp only [hP_def, Function.comp_apply, planarGreenKernelDisk_comm c R (e y)]
+  -- Every point: `P ∘ e - u ∘ e` and the Green potential are superharmonic on the disc.
+  have hxB : e.symm x ∈ ball (e.symm c) R := by
+    rwa [← hpre, mem_preimage, e.apply_symm_apply]
+  have h := hu'.eqOn_sub_setLIntegral_greenFunction_ball_two_of_ae_eq e hP hν' hae hxB
+  simp only [Function.comp_apply, e.apply_symm_apply] at h
+  rw [h, ← setLIntegral_map_symm_comp_coe e fun t ↦
+    greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t)]
+  simp only [hν'_def, e.symm_apply_apply]
+
+/-- **The polar set of a subharmonic function on a disc.** Under the hypotheses of the Riesz
+representation on a disc
+(`TauCeti.ESubharmonicOn.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two`), a
+point `x` of the disc has `u(x) = -∞` exactly when the Green potential `∫_D G_D(x, t) dν(t)` of
+the Riesz measure is infinite. -/
+theorem ESubharmonicOn.eq_bot_iff_setLIntegral_greenFunction_ball_two_eq_top
+    (hu : ESubharmonicOn u Ω) (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : ℂ → ℝ) x • (u x).toReal = ∫ t, (φ : ℂ → ℝ) t ∂ν)
+    (hΩ : closedBall c R ⊆ Ω) (hx : x ∈ ball c R) :
+    u x = ⊥ ↔ ∫⁻ t in ((↑) : Ω → ℂ) ⁻¹' ball c R,
+      greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t) ∂ν = ⊤ := by
+  rw [hu.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two e hfin huν hΩ hx]
+  rw [sub_eq_add_neg, EReal.add_eq_bot_iff, EReal.neg_eq_bot_iff, EReal.coe_ennreal_eq_top_iff,
+    or_iff_right (EReal.coe_ne_bot _)]
+
+/-- **The real Riesz representation on a disc at every point where the function is finite.**
+Let `u` be subharmonic on an open `Ω ⊆ ℂ` containing the closed disc `closedBall c R`, finite
+somewhere on each connected component of `Ω`, and let `ν` be a measure on `Ω`, finite on compact
+sets, representing the distributional Laplacian of `u` on `Ω`. Then at every point `x` of the disc
+`D = ball c R` with `u(x) ≠ -∞`,
+
+`u(x) = P_{c,R}[u](x) - ∫_D G(t, x) dν(t)`,
+
+with `G = TauCeti.planarGreenKernelDisk c R` the Green kernel of the disc, with pole `t`. This is
+the identity of
+`TauCeti.ESubharmonicOn.ae_eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk`, now at
+each such point rather than almost everywhere. -/
+theorem ESubharmonicOn.eq_planarPoissonIntegral_sub_setIntegral_planarGreenKernelDisk
+    (hu : ESubharmonicOn u Ω) (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
+    (huν : ∀ φ : 𝓓(Ω, ℝ), ∫ x, Δ (φ : ℂ → ℝ) x • (u x).toReal = ∫ t, (φ : ℂ → ℝ) t ∂ν)
+    (hΩ : closedBall c R ⊆ Ω) (hx : x ∈ ball c R) (hux : u x ≠ ⊥) :
+    u x = ((planarPoissonIntegral (fun y ↦ (u y).toReal) c R x -
+      ∫ t in ((↑) : Ω → ℂ) ⁻¹' ball c R, planarGreenKernelDisk c R t x ∂ν : ℝ) : EReal) := by
+  let e : ℝ² ≃ₗᵢ[ℝ] ℂ := Complex.orthonormalBasisOneI.repr.symm
+  have hxB : e.symm x ∈ ball (e.symm c) R := by
+    rwa [← e.preimage_ball, mem_preimage, e.apply_symm_apply]
+  have hk := (hu.eq_bot_iff_setLIntegral_greenFunction_ball_two_eq_top e hfin huν hΩ hx).not.1 hux
+  -- On `ℝ²`, with `ν` pushed forward along `t ↦ e⁻¹ t`: the Green function is `⊤` at the pole,
+  -- so the finite potential forces the image of `ν` to have no atom there.
+  set ν' : Measure ℝ² := ν.map (fun t : Ω ↦ e.symm t)
+  have hpot : ∫⁻ z in ball (e.symm c) R, greenFunction (ball (e.symm c) R) (e.symm x) z ∂ν' =
+      ∫⁻ t in ((↑) : Ω → ℂ) ⁻¹' ball c R,
+        greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t) ∂ν := by
+    simpa only [e.symm_apply_apply] using setLIntegral_map_symm_comp_coe e fun t ↦
+      greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t)
+  have h := setIntegral_planarGreenKernelDisk_eq_toReal_setLIntegral_greenFunction_ball_two e hxB
+    (measure_singleton_eq_zero_of_setLIntegral_ne_top hxB (greenFunction_ball_two_self hxB)
+      (hpot.trans_ne hk))
+  rw [e.apply_symm_apply, e.apply_symm_apply, setIntegral_map_symm_comp_coe e
+    (planarGreenKernelDisk c R x), hpot] at h
+  simp only [planarGreenKernelDisk_comm c R x] at h
+  rw [hu.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two e hfin huν hΩ hx,
+    ← EReal.coe_ennreal_toReal hk, ← EReal.coe_sub, h]
+
+/-- **The Riesz representation on a disc with the Riesz measure, at every point.** Let `u` be
+subharmonic on an open `Ω ⊆ ℂ` containing the closed disc `closedBall c R`, in the sense of
+functions with values in `[-∞, ∞)`, and finite somewhere on each connected component of `Ω` (for
+instance, `Ω` connected and `u ≢ -∞`). Then for every `x` in the disc `D = ball c R`,
+
+`u(x) = P_{c,R}[u](x) - ∫_D G_D(x, t) dμ_u(t)`,
+
+in `[-∞, ∞)`, with `P_{c,R}[u]` the Poisson integral of the values of `u` on the circle,
+`G_D = TauCeti.greenFunction` the Green function of the disc, valued in `[0, ∞]` and read in
+coordinates given by any linear isometry `e : ℝ² ≃ ℂ`, and
+`μ_u = TauCeti.rieszMeasure volume Ω (fun y ↦ (u y).toReal)` the Riesz measure of `u`, its
+distributional Laplacian on `Ω`. -/
+theorem
+    ESubharmonicOn.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two_rieszMeasure
+    (hu : ESubharmonicOn u Ω) (hfin : ∀ x ∈ Ω, ∃ y ∈ connectedComponentIn Ω x, u y ≠ ⊥)
+    (hΩ : closedBall c R ⊆ Ω) (hx : x ∈ ball c R) :
+    u x = (planarPoissonIntegral (fun y ↦ (u y).toReal) c R x : EReal) -
+      ((∫⁻ t in ((↑) : Ω → ℂ) ⁻¹' ball c R,
+        greenFunction (ball (e.symm c) R) (e.symm x) (e.symm t)
+          ∂rieszMeasure volume Ω (fun y ↦ (u y).toReal) : ℝ≥0∞) : EReal) :=
+  hu.eq_planarPoissonIntegral_sub_setLIntegral_greenFunction_ball_two e hfin
+    (fun φ ↦ by simpa only [smul_eq_mul] using
+      hu.weaklySubharmonicOn_toReal.integral_laplacian_mul_eq_integral_rieszMeasure φ) hΩ hx
+
+end EveryPoint
 
 end TauCeti

@@ -9,10 +9,10 @@ public import TauCeti.RingTheory.Henselian.FiniteEtale
 public import TauCeti.RingTheory.Henselization.Henselian
 public import TauCeti.RingTheory.Henselization.Local
 
-import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.Algebra.Category.Ring.FinitePresentation
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Etale.NoetherianDescent
 
 /-!
@@ -144,7 +144,7 @@ theorem exists_neighbourhood_etale_and_finite_and_algEquiv (I : Ideal R)
   have : IsScalarTower R₀ N.obj (algebra I) := .of_algebraMap_eq fun x ↦ congr($hφ x).symm
   have : Small.{u} (N.obj ⊗[R₀] S₀) := Module.Finite.small N.obj _
   let e' := Shrink.algEquiv N.obj (N.obj ⊗[R₀] S₀)
-  exact ⟨N, Shrink.{u} (N.obj ⊗[R₀] S₀), inferInstance, inferInstance, .of_equiv e'.symm,
+  exact ⟨N, Shrink.{u} (N.obj ⊗[R₀] S₀), inferInstance, inferInstance, inferInstance,
     .equiv e'.symm.toLinearEquiv,
     ⟨e.trans <| (Algebra.TensorProduct.cancelBaseChange R₀ N.obj _ _ S₀).symm.trans <|
       Algebra.TensorProduct.congr .refl e'.symm⟩⟩

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.MatrixNormal.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Transforms
 public import TauCeti.LinearAlgebra.Matrix.Vec
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Directional transforms of matrix normal laws

@@ -18,21 +18,14 @@ public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.Index
 -- `Nat.card` occurs in the count below.
 public import Mathlib.SetTheory.Cardinal.Finite
--- Non-public: `Units.mem_nonZeroSubMul` and `Units.natCard_nonZeroSubMul` unfold membership and
--- count the nonzero vectors, and the `SubMulAction.complFixedPoint` API gives faithfulness and
--- transitivity, inside proofs only.
+-- Non-public: `Units.mem_nonZeroSubMul`, `Units.coe_nonZeroSubMul`, `Units.natCard_nonZeroSubMul`,
+-- `SubMulAction.isPretransitive_iff`, and `SubMulAction.orbit_eq_coe`, inside proofs only.
 import TauCeti.GroupTheory.GroupAction.SubMulAction
 -- Non-public: extending an isomorphism of lines to the whole space, inside the transitivity proof.
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 -- Non-public: a right-linear automorphism of coordinate vectors is an invertible matrix, inside the
 -- transitivity proof.
 import TauCeti.LinearAlgebra.Matrix.ToLin
--- Non-public: a dilatransvection corrects the determinant, inside the special linear transitivity
--- proof.
-import Mathlib.LinearAlgebra.Transvection.Basic
--- Non-public: a linear form vanishing on a proper subspace, inside the special linear transitivity
--- proof.
-import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # The general linear group permuting the nonzero vectors
@@ -43,10 +36,12 @@ An invertible matrix carries a nonzero vector to a nonzero vector, because it ha
 `Matrix n n R` acting through the `Matrix.mulVec` action of `Mathlib.LinearAlgebra.Matrix.Action`,
 and the permutation representation it carries is Mathlib's `MulAction.toPermHom`.
 
-That representation is faithful: matrices act faithfully on `n → R`, and a faithful action stays
-faithful on the complement of the fixed point `0` (`SubMulAction.complFixedPoint.faithfulSMul`).
-Over a finite semiring the set being permuted has `|R| ^ |n| - 1` elements, which can make the
-representation surjective in small cases; the two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
+Faithfulness of that representation follows from `Matrix.instFaithfulSMul` (in
+`TauCeti.LinearAlgebra.Matrix.Action`), `Units.instFaithfulSMul`, and
+`Units.nonZeroSubMul.faithfulSMul` (in `TauCeti.GroupTheory.GroupAction.SubMulAction`); import
+those modules to obtain it. Over a finite semiring the set being permuted has
+`|R| ^ |n| - 1` elements, which can make the representation surjective in small cases; the
+two-dimensional worked case, `GL₂(𝔽₂) ≅ S₃`, is in
 `TauCeti/LinearAlgebra/Matrix/GeneralLinearGroup/FieldCardTwo.lean`.
 
 ## Main definitions
@@ -56,13 +51,12 @@ representation surjective in small cases; the two-dimensional worked case, `GL�
 
 ## Main results
 
-* `TauCeti.faithfulSMulNonZeroSubMul`: the action on the nonzero vectors is faithful.
 * `TauCeti.natCard_nonZeroSubMul_fin_two_of_card_eq_two`: in dimension two over a semiring with
   two elements, there are three nonzero vectors. In general there are `|R| ^ |n| - 1` of them, by
   `Units.natCard_nonZeroSubMul` and `Nat.card_fun`.
 * `TauCeti.exists_smul_eq_of_ne_zero` and `TauCeti.isPretransitive_nonZeroSubMul`: over a
   division ring the action on the nonzero vectors is transitive.
-* `TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero`: over a field, in dimension at least two,
+* `TauCeti.exists_specialLinearGroup_smul_eq_of_ne_zero`: over a field, when `Fintype.card n ≠ 1`,
   already the determinant-one matrices act transitively on the nonzero vectors.
 * `TauCeti.orbit_eq_compl_zero`: over a division ring, the `GL n D`-orbit of any nonzero vector is
   `{0}ᶜ`.
@@ -87,17 +81,9 @@ open Matrix
 
 namespace TauCeti
 
-variable {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R]
+section FinTwo
 
-/-- **The action of `GL n R` on the nonzero vectors of `n → R` is faithful.** Over the trivial
-semiring there are no nonzero vectors, but then `GL n R` is trivial as well. -/
-instance faithfulSMulNonZeroSubMul :
-    FaithfulSMul (GL n R) (Units.nonZeroSubMul (Matrix n n R) (n → R)) :=
-  -- Matrices act faithfully on `n → R`, and the nonzero vectors are the complement of the fixed
-  -- point `0`.
-  have : FaithfulSMul (Matrix n n R) (n → R) := ⟨Matrix.ext_iff_smul.2⟩
-  SubMulAction.complFixedPoint_units_zero (Matrix n n R) (n → R) ▸
-    SubMulAction.complFixedPoint.faithfulSMul
+variable {R : Type*} [Semiring R]
 
 /-- **A plane over a semiring with two elements has three nonzero vectors.** -/
 theorem natCard_nonZeroSubMul_fin_two_of_card_eq_two (hR : Nat.card R = 2) :
@@ -111,6 +97,10 @@ noncomputable def nonZeroSubMulEquivFinThree (hR : Nat.card R = 2) :
     Units.nonZeroSubMul (Matrix (Fin 2) (Fin 2) R) (Fin 2 → R) ≃ Fin 3 := by
   have : Finite R := Nat.finite_of_card_ne_zero (by omega)
   exact Finite.equivFinOfCardEq (natCard_nonZeroSubMul_fin_two_of_card_eq_two hR)
+
+end FinTwo
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
 
 section DivisionRing
 
@@ -145,12 +135,8 @@ instance isPretransitive_nonZeroSubMul :
 vectors. -/
 theorem orbit_eq_compl_zero {u : n → D} (hu : u ≠ 0) :
     MulAction.orbit (GL n D) u = {0}ᶜ := by
-  refine Set.Subset.antisymm ?_ fun v hv ↦ ?_
-  · rintro _ ⟨g, rfl⟩
-    exact (smul_ne_zero_iff_ne g).mpr hu
-  · exact MulAction.mem_orbit_iff.mpr
-      (exists_smul_eq_of_ne_zero hu
-        (by simpa only [Set.mem_compl_iff, Set.mem_singleton_iff] using hv))
+  rw [SubMulAction.orbit_eq_coe (p := Units.nonZeroSubMul (Matrix n n D) (n → D))
+    (Units.mem_nonZeroSubMul.2 hu), Units.coe_nonZeroSubMul]
 
 /-- Over a division ring `D`, the stabilizer in `GL n D` of a nonzero vector `u : n → D` has index
 `Nat.card D ^ Fintype.card n - 1`: when `D` is finite this counts the nonzero vectors in `n → D`,
@@ -169,51 +155,37 @@ section Field
 
 variable {K : Type*} [Field K]
 
-/-- **Determinant-one matrices act transitively on the nonzero vectors** over a field in dimension
-at least two: any nonzero vector of `n → K` is carried to any other by some element of
+/-- **Determinant-one matrices act transitively on the nonzero vectors** over a field when
+`Fintype.card n ≠ 1`: any nonzero vector of `n → K` is carried to any other by some element of
 `SpecialLinearGroup n K`. -/
-theorem exists_specialLinearGroup_smul_eq_of_ne_zero (hn : 2 ≤ Fintype.card n) {v w : n → K}
+theorem exists_specialLinearGroup_smul_eq_of_ne_zero (hn : Fintype.card n ≠ 1) {v w : n → K}
     (hv : v ≠ 0) (hw : w ≠ 0) : ∃ g : SpecialLinearGroup n K, g • v = w := by
-  obtain ⟨g, hg⟩ := exists_smul_eq_of_ne_zero hv hw
-  let φ : (n → K) ≃ₗ[K] (n → K) := (Matrix.GeneralLinearGroup.toLin g).toLinearEquiv
-  have hφv : φ v = w := by
-    simpa [φ, Units.smul_def, ← Matrix.mulVecLin_apply, ← Matrix.GeneralLinearGroup.coe_toLin]
-      using hg
-  -- A second direction modulo `K · w` gives a rank-one correction that fixes `w` and has
-  -- determinant inverse to that of `φ`.
-  obtain ⟨f', z, hf'z, hf'ker⟩ :=
-    Submodule.exists_dual_apply_eq_one_of_ne_top
-      (span_lt_top_of_card_lt_finrank (R := K) (s := {w}) (by
-        simp only [Set.toFinset_singleton, Finset.card_singleton, Module.finrank_pi]
-        omega)).ne
-  have hf'w : f' w = 0 := hf'ker (Submodule.mem_span_singleton_self w)
-  let d := LinearEquiv.det φ
-  let z' : n → K := ((↑d⁻¹ : K) - 1) • z
-  have hf'z' : f' z' = (↑d⁻¹ : K) - 1 := by
-    simp [z', hf'z]
-  have hunit : IsUnit (1 + f' z') := by
-    rw [hf'z', add_sub_cancel]
-    exact Units.isUnit _
-  let ψ : (n → K) ≃ₗ[K] (n → K) := LinearEquiv.dilatransvection hunit
-  have hψw : ψ w = w := by
-    rw [LinearEquiv.dilatransvection.apply]
-    simp [hf'w]
-  have hψdet : LinearEquiv.det ψ = d⁻¹ := by
-    apply Units.ext
-    rw [LinearEquiv.coe_det, LinearEquiv.dilatransvection.coe_toLinearMap,
-      LinearMap.transvection.det, hf'z']
-    simp
-  let θ := ψ * φ
-  have hθdet : LinearEquiv.det θ = 1 := by
-    simp [θ, hψdet, d]
-  have hθv : θ v = w := by
-    simp [θ, hφv, hψw]
-  -- Read the corrected equivalence as a determinant-one matrix.
-  refine ⟨SpecialLinearGroup.mk (LinearMap.toMatrix' (θ : (n → K) →ₗ[K] n → K)) ?_, ?_⟩
-  · rw [LinearMap.det_toMatrix', ← LinearEquiv.coe_det, hθdet, Units.val_one]
-  · rw [SpecialLinearGroup.smul_def, SpecialLinearGroup.coe_mk, Matrix.smul_eq_mulVec,
-      ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix']
-    exact hθv
+  -- A nonzero vector gives a coordinate `i`; since `|n| ≠ 1`, there is a second coordinate `j ≠ i`.
+  obtain ⟨i, -⟩ := Function.ne_iff.mp hv
+  have : Nontrivial n := Fintype.one_lt_card_iff_nontrivial.mp <|
+    lt_of_le_of_ne (Fintype.card_pos_iff.mpr ⟨i⟩) hn.symm
+  obtain ⟨j, hji⟩ := exists_ne i
+  -- Move `eᵢ` to `v` and `w` in `GL n K`, then adjust the determinant on coordinate `j` while
+  -- fixing `eᵢ`.
+  have hei : (Pi.single i (1 : K) : n → K) ≠ 0 := Pi.single_ne_zero_iff.mpr one_ne_zero
+  obtain ⟨g₁, hg₁⟩ := exists_smul_eq_of_ne_zero hei hv
+  obtain ⟨g₂, hg₂⟩ := exists_smul_eq_of_ne_zero hei hw
+  let d : K := g₂.val.det⁻¹ * g₁.val.det
+  let D : Matrix n n K := Matrix.diagonal (Function.update 1 j d)
+  have hDdet : D.det = d := by
+    simp [D, Matrix.det_diagonal, Finset.prod_update_of_mem]
+  have hDei : D *ᵥ Pi.single i 1 = Pi.single i 1 := by
+    ext k
+    by_cases hk : k = i <;>
+      simp [D, Matrix.mulVec_diagonal, Function.update_apply, hk, hji.symm]
+  refine ⟨SpecialLinearGroup.mk (g₂.val * D * (g₁⁻¹ : GL n K).val) ?_, ?_⟩
+  · simp [Matrix.det_mul, hDdet, d, mul_assoc, g₁.det_ne_zero, g₂.det_ne_zero]
+  · have hg₁' : (g₁⁻¹ : GL n K).val *ᵥ v = Pi.single i 1 := by
+      simpa only [Units.smul_def, Matrix.smul_eq_mulVec] using
+        (inv_smul_eq_iff.mpr hg₁.symm : g₁⁻¹ • v = Pi.single i 1)
+    rw [SpecialLinearGroup.smul_def, SpecialLinearGroup.coe_mk, Matrix.smul_eq_mulVec,
+      ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hg₁', hDei]
+    simpa only [Units.smul_def, Matrix.smul_eq_mulVec] using hg₂
 
 end Field
 

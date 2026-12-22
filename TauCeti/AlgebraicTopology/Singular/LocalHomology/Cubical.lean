@@ -74,6 +74,8 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
   relative fundamental class of an orientation is a fundamental class relative to the boundary.
 * `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel_congr`: it does not depend on the
   collared map presenting the boundary.
+* `TauCeti.HomologicalOrientation.homologyMap_ofSubsetMap_id_cubicalFundamentalClassRel`: nor is
+  it changed by the identity map of pairs.
 -/
 
 public section
@@ -510,6 +512,18 @@ theorem cubicalFundamentalClassRel_congr {N' : Type*} [TopologicalSpace N'] {f' 
     o.cubicalFundamentalClassRel hn hι hιf' hf' = o.cubicalFundamentalClassRel hn hι hιf hf := by
   rw [cubicalFundamentalClassRel, cubicalFundamentalClassRel,
     o.fundamentalClassRel_congr hn hι hιf hf hιf' hf']
+
+/-- Carried along the identity of `X`, as a map from the pair `(X, ∂X)` to itself, the cubical
+relative fundamental class is unchanged, whichever collared maps `f` and `f'` present the boundary.
+This identifies the classes of the two presentations before a change of coefficients. -/
+theorem homologyMap_ofSubsetMap_id_cubicalFundamentalClassRel {N' : Type*} [TopologicalSpace N']
+    {f' : N' → X} (hιf' : range ι = (range f')ᶜ) (hf' : IsCollared f')
+    (h : MapsTo (𝟙 (TopCat.of X)) ((range ι)ᶜ : Set (TopCat.of X)) (range ι)ᶜ) :
+    (homologyMap (cubicalChainComplexMap ℤ (ofSubsetMap (𝟙 (TopCat.of X)) h)) n).hom
+        (o.cubicalFundamentalClassRel hn hι hιf' hf') =
+      o.cubicalFundamentalClassRel hn hι hιf hf := by
+  rw [ofSubsetMap_id, cubicalChainComplexMap_id, homologyMap_id, ModuleCat.id_apply,
+    o.cubicalFundamentalClassRel_congr hn hι hιf hf hιf' hf']
 
 /-- **The cubical relative fundamental class is a fundamental class relative to the boundary**: its
 image generates the integral local homology at every interior point, since the relative

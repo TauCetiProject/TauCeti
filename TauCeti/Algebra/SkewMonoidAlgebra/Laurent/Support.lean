@@ -13,6 +13,10 @@ public import Mathlib.Algebra.Group.Int.TypeTags
 /-!
 # Support bounds and width of skew Laurent operators
 
+The coefficients at sums of upper or lower support bounds are twisted products.
+If an extreme coefficient of one factor is a left or right non-zero-divisor, a support bound
+on the product descends to the other factor.
+
 The support width `SkewMonoidAlgebra.degWidth P` of a skew Laurent operator `P` is the
 difference between the greatest and least exponents of its support in `ℤ`; it vanishes on zero
 and on monomials. An operator supported in `[0, n)` is the sum of its monomials in that range
@@ -376,7 +380,11 @@ end AddCommMonoid
 
 section Semiring
 
-variable {R : Type*} [Semiring R] [SMulZeroClass (Multiplicative ℤ) R]
+variable {R : Type*} [Semiring R]
+
+section Coefficients
+
+variable [SMulZeroClass (Multiplicative ℤ) R]
 
 /-- If `l₁ + l₂` is attained uniquely among sums of support exponents of `P` and `Q` by
 `(l₁, l₂)`, then the `(l₁ + l₂)`-coefficient of `P * Q` is the twisted product of the
@@ -396,6 +404,25 @@ theorem coeff_mul_ofAdd_add_of_unique {P Q : SkewMonoidAlgebra R (Multiplicative
       toAdd.injective (hb'.trans (toAdd_ofAdd l₂).symm)⟩
   rw [ofAdd_add, coeff_mul_mul_of_uniqueMul h]
 
+/-- The coefficient at the sum of two upper support bounds is a twisted product. -/
+theorem coeff_mul_add_of_upper_bounds {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} {a b : ℤ}
+    (hP : ∀ i : ℤ, a < i → P.coeff (ofAdd i) = 0)
+    (hQ : ∀ i : ℤ, b < i → Q.coeff (ofAdd i) = 0) :
+    (P * Q).coeff (ofAdd (a + b)) = P.coeff (ofAdd a) * (ofAdd a • Q.coeff (ofAdd b)) :=
+  coeff_mul_ofAdd_add_of_unique fun k hk m hm hsum ↦ by
+    have hk' : k ≤ a := by_contra fun h ↦ hk (hP _ (by omega))
+    have hm' : m ≤ b := by_contra fun h ↦ hm (hQ _ (by omega))
+    omega
+
+/-- The coefficient at the sum of two lower support bounds is a twisted product. -/
+theorem coeff_mul_add_of_lower_bounds {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)} {a b : ℤ}
+    (hP : ∀ i : ℤ, i < a → P.coeff (ofAdd i) = 0) (hQ : ∀ i : ℤ, i < b → Q.coeff (ofAdd i) = 0) :
+    (P * Q).coeff (ofAdd (a + b)) = P.coeff (ofAdd a) * (ofAdd a • Q.coeff (ofAdd b)) :=
+  coeff_mul_ofAdd_add_of_unique fun k hk m hm hsum ↦ by
+    have hk' : k ≥ a := by_contra fun h ↦ hk (hP _ (by omega))
+    have hm' : m ≥ b := by_contra fun h ↦ hm (hQ _ (by omega))
+    omega
+
 /-- The two extreme coefficients of a product with a factor supported in `[l,u]`.
 The formula permits zero divisors and vanishing coefficients at either boundary. -/
 theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative ℤ)}
@@ -404,10 +431,90 @@ theorem coeff_mul_extremes_of_window {P Q : SkewMonoidAlgebra R (Multiplicative 
       Q.coeff (ofAdd Q.laurentInfDegree) * ofAdd Q.laurentInfDegree • P.coeff (ofAdd l) ∧
     (Q * P).coeff (ofAdd (Q.laurentSupDegree + u)) =
       Q.coeff (ofAdd Q.laurentSupDegree) * ofAdd Q.laurentSupDegree • P.coeff (ofAdd u) := by
-  constructor <;> apply coeff_mul_ofAdd_add_of_unique <;> intro k hk m hm hsum <;>
-    have := laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hk <;>
-    have hm' : l ≤ m ∧ m ≤ u := Classical.byContradiction fun h ↦ hm (hP m (by omega))
-  all_goals omega
+  exact ⟨coeff_mul_add_of_lower_bounds
+    (fun _ hi ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hi))
+    (fun _ hi ↦ hP _ (.inl hi)), coeff_mul_add_of_upper_bounds
+    (fun _ hi ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hi))
+    (fun _ hi ↦ hP _ (.inr hi))⟩
+
+end Coefficients
+
+
+local notation "D" => SkewMonoidAlgebra R (Multiplicative ℤ)
+
+private theorem laurentInfDegree_witness {P : D} {i : ℤ} (hi : P.coeff (ofAdd i) ≠ 0) :
+    P.laurentInfDegree ≤ i ∧ P.coeff (ofAdd P.laurentInfDegree) ≠ 0 := by
+  have hP : P ≠ 0 := ne_zero_of_coeff_ne_zero hi
+  exact ⟨(laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hi).1,
+    coeff_laurentInfDegree_ne_zero hP⟩
+
+private theorem laurentSupDegree_witness {P : D} {i : ℤ} (hi : P.coeff (ofAdd i) ≠ 0) :
+    i ≤ P.laurentSupDegree ∧ P.coeff (ofAdd P.laurentSupDegree) ≠ 0 := by
+  have hP : P ≠ 0 := ne_zero_of_coeff_ne_zero hi
+  exact ⟨(laurentInfDegree_le_and_le_laurentSupDegree_of_coeff_ne_zero hi).2,
+    coeff_laurentSupDegree_ne_zero hP⟩
+
+variable [MulDistribMulAction (Multiplicative ℤ) R]
+
+/-- A lower product bound descends to the right factor if the left lower coefficient
+is a left non-zero-divisor. -/
+theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsLeft_lower {A B P : D} {d m : ℤ}
+    (hAB : A * B = P)
+    (hAlo : ∀ i < d, A.coeff (ofAdd i) = 0) (hA0 : A.coeff (ofAdd d) ∈ nonZeroDivisorsLeft R)
+    (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) :
+    B.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  obtain ⟨hdeg, hne⟩ := laurentInfDegree_witness h0
+  have hzero := hPlo (d + B.laurentInfDegree) (by omega)
+  rw [← hAB, coeff_mul_add_of_lower_bounds hAlo
+    (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hj))] at hzero
+  exact hne ((smul_eq_zero_iff_eq' (ofAdd d)).mp (hA0 _ hzero))
+
+/-- A lower product bound descends to the left factor if the right lower coefficient
+is a right non-zero-divisor. -/
+theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsRight_lower {A B P : D} {d m : ℤ}
+    (hAB : A * B = P)
+    (hBlo : ∀ i < d, B.coeff (ofAdd i) = 0) (hB0 : B.coeff (ofAdd d) ∈ nonZeroDivisorsRight R)
+    (hPlo : ∀ i < m + d, P.coeff (ofAdd i) = 0) {i : ℤ} (hi : i < m) :
+    A.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  obtain ⟨hdeg, hne⟩ := laurentInfDegree_witness h0
+  have hzero := hPlo (A.laurentInfDegree + d) (by omega)
+  rw [← hAB, coeff_mul_add_of_lower_bounds
+      (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inl hj))
+      hBlo] at hzero
+  have hreg := smul_mem_nonZeroDivisorsRight (ofAdd A.laurentInfDegree) hB0
+  exact hne (hreg _ hzero)
+
+/-- An upper product bound descends to the left factor if the right leading coefficient
+is a right non-zero-divisor. -/
+theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsRight_upper {A B P : D} {d m : ℤ}
+    (hAB : A * B = P)
+    (hBhi : ∀ i, d < i → B.coeff (ofAdd i) = 0) (hBd : B.coeff (ofAdd d) ∈ nonZeroDivisorsRight R)
+    (hPhi : ∀ i, m + d < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
+    A.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  obtain ⟨hdeg, hne⟩ := laurentSupDegree_witness h0
+  have hzero := hPhi (A.laurentSupDegree + d) (by omega)
+  rw [← hAB, coeff_mul_add_of_upper_bounds
+      (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hj))
+      hBhi] at hzero
+  have hreg := smul_mem_nonZeroDivisorsRight (ofAdd A.laurentSupDegree) hBd
+  exact hne (hreg _ hzero)
+
+/-- An upper product bound descends to the right factor if the left leading coefficient
+is a left non-zero-divisor. -/
+theorem coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsLeft_upper {A B P : D} {d m : ℤ}
+    (hAB : A * B = P)
+    (hAhi : ∀ i, d < i → A.coeff (ofAdd i) = 0) (hAd : A.coeff (ofAdd d) ∈ nonZeroDivisorsLeft R)
+    (hPhi : ∀ i, d + m < i → P.coeff (ofAdd i) = 0) {i : ℤ} (hi : m < i) :
+    B.coeff (ofAdd i) = 0 := by
+  by_contra h0
+  obtain ⟨hdeg, hne⟩ := laurentSupDegree_witness h0
+  have hzero := hPhi (d + B.laurentSupDegree) (by omega)
+  rw [← hAB, coeff_mul_add_of_upper_bounds hAhi
+    (fun _ hj ↦ coeff_eq_zero_of_lt_laurentInfDegree_or_laurentSupDegree_lt (.inr hj))] at hzero
+  exact hne ((smul_eq_zero_iff_eq' (ofAdd d)).mp (hAd _ hzero))
 
 end Semiring
 
