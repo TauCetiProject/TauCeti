@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.EulerDuality
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Cartan matrices and dimensions of projective Hom spaces
@@ -92,19 +93,6 @@ theorem cartanMatrix_eq_finrank_linearMap
     finrank_linearMap_projective_eq_cartanMatrix_mul P S hind hPnoniso hPexhaustive
       hSnoniso hSexhaustive k hf, hend, Nat.cast_one, mul_one]
 
-omit [IsArtinianRing A] [Fintype I] [Module.Finite k A] in
-/-- The dimension of `Hom_A(Q, M)` does not depend on the `k`-module structure chosen on `M`
-compatibly with the action of the `k`-algebra `A`. -/
-private theorem finrank_linearMap_congr_module {Q M : Type*} [AddCommGroup Q] [Module A Q]
-    [AddCommGroup M] [Module A M] (i₁ i₂ : Module k M)
-    (h₁ : @IsScalarTower k A M _ _ i₁.toSMul) (h₂ : @IsScalarTower k A M _ _ i₂.toSMul) :
-    (letI := i₁; Module.finrank k (Q →ₗ[A] M)) = (letI := i₂; Module.finrank k (Q →ₗ[A] M)) := by
-  obtain rfl : i₁ = i₂ := Module.ext <| by
-    ext c m
-    exact (@algebraMap_smul k _ A _ _ M _ _ i₁ h₁ c m).symm.trans
-      (@algebraMap_smul k _ A _ _ M _ _ i₂ h₂ c m)
-  rfl
-
 include hSnoniso hSexhaustive in
 /-- **Expansion of projective Hom dimensions over the simples.** For a finitely generated
 projective `A`-module `Q` and a finitely generated `A`-module `M`,
@@ -124,10 +112,13 @@ theorem finrank_linearMap_eq_sum_jordanHolderMultiplicity_mul (Q M : Type u) [Ad
     projectiveExtEuler_of_of, jordanHolderCoordinate_of, smul_eq_mul] at h
   refine Nat.cast_injective (R := ℤ) ?_
   push_cast
-  exact ((congrArg _ (finrank_linearMap_congr_module k _ _ inferInstance
-      (ModuleCat.isScalarTower_of_algebra_moduleCat (ModuleCat.of A M)))).trans h.symm).trans
-    (Finset.sum_congr rfl fun i _ ↦ congrArg _ (congrArg _
-      (finrank_linearMap_congr_module k _ _
-        (ModuleCat.isScalarTower_of_algebra_moduleCat (S i).obj) inferInstance)))
+  refine ((congrArg _ ?_).trans h.symm).trans
+    (Finset.sum_congr rfl fun i _ ↦ congrArg _ (congrArg _ ?_))
+  · congr!
+    exact Module.ext_of_isScalarTower _ _ inferInstance
+      (ModuleCat.isScalarTower_of_algebra_moduleCat (ModuleCat.of A M))
+  · congr!
+    exact Module.ext_of_isScalarTower _ _
+      (ModuleCat.isScalarTower_of_algebra_moduleCat (S i).obj) inferInstance
 
 end TauCeti

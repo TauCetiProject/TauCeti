@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Hom
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMatrix.Basic
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.RepresentationTheory.BaseChange.Intertwiner
 import TauCeti.RepresentationTheory.GroupAlgebra.ProjectiveLift
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.SimpleBasis
@@ -181,9 +182,9 @@ variable {O G : Type*} [CommRing O] [IsDomain O] [IsPrincipalIdealRing O] [Monoi
 
 /-- **Intertwiners out of a projective lattice have the same dimension on every fibre.** For a
 principal ideal domain `O`, representations `ρ` and `σ` of `G` on finitely generated `O`-modules
-with `ρ` projective over `O[G]` and `σ` on a free module, and nonzero commutative `O`-algebras `A` and `B`, the intertwiner
-spaces of the base changes to `A` and to `B` have the same rank. For `O` a discrete valuation ring
-with residue field `k` and fraction field `K` this is
+with `ρ` projective over `O[G]` and `σ` on a free module, and nonzero commutative `O`-algebras `A`
+and `B`, the intertwiner spaces of the base changes to `A` and to `B` have the same rank. For `O`
+a discrete valuation ring with residue field `k` and fraction field `K` this is
 `dim_k Hom_G(k ⊗_O X, k ⊗_O L) = dim_K Hom_G(K ⊗_O X, K ⊗_O L)`. -/
 theorem finrank_intertwiningMap_baseChange_eq_of_projective (A B : Type*) [CommRing A]
     [Nontrivial A] [Algebra O A] [CommRing B] [Nontrivial B] [Algebra O B]
@@ -202,22 +203,6 @@ end Representation
 namespace TauCeti
 
 universe u v w
-
-/-- The dimension of `Hom_A(Q, M)` over `k` only depends on the `A`-module `M` up to
-isomorphism. -/
-private theorem finrank_linearMap_congr_right {k A Q M N : Type*} [Field k] [Ring A] [Algebra k A]
-    [AddCommGroup Q] [Module A Q] [AddCommGroup M] [Module A M] [Module k M] [IsScalarTower k A M]
-    [AddCommGroup N] [Module A N] [Module k N] [IsScalarTower k A N] (e : M ≃ₗ[A] N) :
-    Module.finrank k (Q →ₗ[A] M) = Module.finrank k (Q →ₗ[A] N) :=
-  LinearEquiv.finrank_eq
-    { toFun := fun g ↦ e.toLinearMap ∘ₗ g
-      invFun := fun g ↦ e.symm.toLinearMap ∘ₗ g
-      map_add' := fun g h ↦ LinearMap.comp_add _ _ _
-      map_smul' := fun c g ↦ LinearMap.ext fun x ↦
-        show e (c • g x) = c • e (g x) by
-          rw [← algebraMap_smul A c, map_smul, algebraMap_smul]
-      left_inv := fun g ↦ by ext x; simp
-      right_inv := fun g ↦ by ext x; simp }
 
 /-! ### Decomposition numbers and lifts of projective covers -/
 
@@ -340,8 +325,7 @@ theorem cartanMatrix_eq_transpose_mul_decompositionMatrix
     rw [← _root_.Representation.finrank_intertwiningMap_baseChange_eq_of_projective
       (IsLocalRing.ResidueField O) K (ξ i) (ξ j)]
     rw [(Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq,
-      finrank_linearMap_congr_right (N := (_root_.Representation.baseChange
-        (IsLocalRing.ResidueField O) (ξ j)).asModule) (e' j).symm]
+      (LinearEquiv.homCongrRight (IsLocalRing.ResidueField O) (e' j).symm).finrank_eq]
     exact ((e' i).congrLeft _ (IsLocalRing.ResidueField O)).finrank_eq.symm
   have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
   rw [hij, _root_.Representation.finrank_intertwiningMap_eq_sum_mul _ hρ hcomp hendK]

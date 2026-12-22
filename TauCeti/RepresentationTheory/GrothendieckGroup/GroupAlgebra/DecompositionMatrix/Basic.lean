@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Lattice
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
+import TauCeti.Algebra.Algebra.Tower
 import TauCeti.RepresentationTheory.BrauerCharacter.Multiplicity
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Surjectivity
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
@@ -91,18 +92,6 @@ end Definition
 
 section GrothendieckGroup
 
-/-- The dimension of an `A`-module over `k` does not depend on the `k`-module structure chosen
-compatibly with the action of the `k`-algebra `A`. -/
-private theorem finrank_congr_module {k A M : Type*} [CommRing k] [Ring A] [Algebra k A]
-    [AddCommGroup M] [Module A M] (i₁ i₂ : Module k M)
-    (h₁ : @IsScalarTower k A M _ _ i₁.toSMul) (h₂ : @IsScalarTower k A M _ _ i₂.toSMul) :
-    @Module.finrank k M _ _ i₁ = @Module.finrank k M _ _ i₂ := by
-  obtain rfl : i₁ = i₂ := Module.ext <| by
-    ext c m
-    exact (@algebraMap_smul k _ A _ _ M _ _ i₁ h₁ c m).symm.trans
-      (@algebraMap_smul k _ A _ _ M _ _ i₂ h₂ c m)
-  rfl
-
 variable {O : Type u} [CommRing O] [IsLocalRing O] {G : Type u} [Monoid G] [Finite G]
   {κ : Type v} {L : κ → Type u} [∀ c, AddCommGroup (L c)] [∀ c, Module O (L c)]
   [∀ c, Module.Finite O (L c)] (ρ : ∀ c, Representation O G (L c))
@@ -143,8 +132,9 @@ theorem decompositionMatrix_eq_finrank_of_isPGroup {G : Type u} [Group G] [Finit
     jordanHolderCoordinate_of,
     jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ e.symm, reductionK0_def,
     finrankK0_of, Nat.cast_one, smul_eq_mul, mul_one]
-  exact congrArg _ ((finrank_congr_module (A := (IsLocalRing.ResidueField O)[G]) _ _
-    (ModuleCat.isScalarTower_of_algebra_moduleCat _) inferInstance).trans
+  exact congrArg _ ((congrArg (@Module.finrank _ _ _ _) (Module.ext_of_isScalarTower
+    (S := (IsLocalRing.ResidueField O)[G]) _ _
+    (ModuleCat.isScalarTower_of_algebra_moduleCat _) inferInstance)).trans
     ((Representation.baseChange _ (ρ c)).asModuleEquiv.finrank_eq.trans Module.finrank_baseChange))
 
 omit [∀ i, IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)] in

@@ -44,6 +44,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   `algebraMap S R` is a right inverse of `algebraMap R S`.
 * `Algebra.restrictScalars_eq`: an `R`-algebra structure on `A` compatible with the `S`-algebra
   structure is `Algebra.restrictScalars R S A`.
+* `Module.ext_of_isScalarTower`: two `R`-module structures on an `S`-module `M`, each forming a
+  scalar tower `R → S → M`, are equal.
 * `AlgEquiv.toRingEquiv_algebraMap_of_tower`: an `S`-algebra isomorphism fixes the image of `R`,
   stated as a compatibility of the underlying ring isomorphism along `RingEquiv.refl R`.
 * `AlgHom.isScalarTower_compHom`: restricting a module action along an `R`-algebra homomorphism
@@ -140,6 +142,18 @@ theorem IsScalarTower.of_algebraMap_rightInverse {M : Type*} [SMul R M] [MulActi
 obtained by restricting scalars along `R → S`. -/
 theorem Algebra.restrictScalars_eq : Algebra.restrictScalars R S A = ‹Algebra R A› :=
   Algebra.algebra_ext _ _ fun r ↦ (IsScalarTower.algebraMap_apply R S A r).symm
+
+/-- **A scalar tower determines the module structure over the base.** Two `R`-module structures
+on an `S`-module `M` that each form a scalar tower `R → S → M` are equal, since both make `r` act
+as `algebraMap R S r`. The module analogue of `Algebra.restrictScalars_eq`. -/
+theorem Module.ext_of_isScalarTower {R S M : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
+    [AddCommMonoid M] [Module S M] (i₁ i₂ : Module R M)
+    (h₁ : @IsScalarTower R S M _ _ i₁.toSMul) (h₂ : @IsScalarTower R S M _ _ i₂.toSMul) :
+    i₁ = i₂ :=
+  Module.ext <| by
+    ext r m
+    exact (@algebraMap_smul R _ S _ _ M _ _ i₁ h₁ r m).symm.trans
+      (@algebraMap_smul R _ S _ _ M _ _ i₂ h₂ r m)
 
 /-- **An isomorphism of `S`-algebras fixes the constants** of a scalar tower `R → S`, in the form
 `τ (algebraMap R A c) = algebraMap R B (σ c)` with `τ = e.toRingEquiv` and `σ = RingEquiv.refl R`.
