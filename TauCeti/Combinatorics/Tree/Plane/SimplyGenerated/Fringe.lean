@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Combinatorics.Tree.Plane.Fringe
-public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated
+public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
 
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Integral.IntegrableOn

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.GaltonWatson.TiltedLaw
 public import TauCeti.Probability.GaltonWatson.VertexCount
-public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated
+public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
 public import TauCeti.Combinatorics.Tree.Plane.Vervaat
 public import TauCeti.MeasureTheory.MeasurableSpace.List
 public import Mathlib.Probability.Distributions.Geometric
