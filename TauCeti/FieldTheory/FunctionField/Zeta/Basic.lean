@@ -260,17 +260,11 @@ coefficientwise form of `T Z_F' = Z_F ∑_r N_r T ^ r`. -/
 theorem mul_effectiveDivisorCount_eq_sum (hF : IsFunctionField k F) [Finite k] (r : ℕ) :
     r * effectiveDivisorCount k F r =
       ∑ i ∈ Icc 1 r, pointCount k F i * effectiveDivisorCount k F (r - i) := by
-  rcases r with _ | r
-  · simp
-  have h := congrArg (coeff (r + 1)) (X_mul_derivative_zetaSeries hF)
-  rw [mul_comm (zetaSeries k F), coeff_succ_X_mul, coeff_derivative, coeff_mul,
-    Nat.sum_antidiagonal_eq_sum_range_succ fun i j ↦ coeff i (mk _) * coeff j (zetaSeries k F),
-    sum_range_succ'] at h
-  simp only [coeff_mk, coeff_zetaSeries, pointCount_zero, Nat.cast_zero, zero_mul, add_zero] at h
   rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
   zify
-  rw [mul_comm, h]
-  exact sum_congr rfl fun i _ ↦ by rw [add_comm 1 i]
+  simpa only [coeff_zetaSeries, pointCount_def, Nat.cast_sum, Nat.cast_mul, add_comm 1] using
+    natCast_mul_coeff_eq_sum_of_hasProd (e := fun d ↦ (placeCount k F d : ℤ))
+      (hasProd_expand_invOneSubPow_zpow_placeCount hF) r
 
 /-! ### Möbius inversion -/
 
