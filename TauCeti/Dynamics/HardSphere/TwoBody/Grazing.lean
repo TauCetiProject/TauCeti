@@ -16,9 +16,9 @@ The free relative motion `t ↦ a + t u` of two spheres of diameter `ε` grazes 
 is tangent to the sphere of radius `ε` at a point reached at some time in `[0, s]`
 (`TauCeti.HardSphere.HasGrazingBy`). For `ε ≥ 0` this means that `u ≠ 0`, that the reduced
 discriminant vanishes and that the collision time lies in `[0, s]`
-(`TauCeti.HardSphere.hasGrazingBy_iff_collisionTime`). For `ε > 0` such data form a Borel null set
-(`TauCeti.HardSphere.measurableSet_hasGrazingBy`,
-`TauCeti.HardSphere.addHaar_hasGrazingBy_eq_zero`).
+(`TauCeti.HardSphere.hasGrazingBy_iff_collisionTime`). The pairs `(a, u)` whose motion grazes by
+time `s` form a Borel set (`TauCeti.HardSphere.measurableSet_hasGrazingBy`), which is null when
+`ε ≠ 0` (`TauCeti.HardSphere.addHaar_hasGrazingBy_eq_zero`).
 Grazing collisions are excluded from the dynamics of hard spheres, for which the reflection law is
 not a deflection at a grazing contact.
 -/
@@ -77,9 +77,14 @@ theorem hasGrazingBy_iff_collisionTime {ε s : ℝ} {a u : E} (hε : 0 ≤ ε) :
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- For `ε ≥ 0` the relative states whose motion grazes by time `s` form a Borel set. -/
-theorem measurableSet_hasGrazingBy [SecondCountableTopology E] {ε : ℝ} (hε : 0 ≤ ε) (s : ℝ) :
+/-- The relative states whose motion grazes by time `s` form a Borel set. -/
+theorem measurableSet_hasGrazingBy [SecondCountableTopology E] (ε s : ℝ) :
     MeasurableSet {p : E × E | HasGrazingBy ε s p.1 p.2} := by
+  obtain hε | hε := lt_or_ge ε 0
+  · -- No motion reaches a sphere of negative radius.
+    convert MeasurableSet.empty
+    exact eq_empty_of_forall_notMem fun p ⟨_, t, _, h, _⟩ ↦
+      hε.not_ge (h ▸ norm_nonneg (p.1 + t • p.2))
   have hD : Measurable fun p : E × E ↦ collisionDiscriminant ε p.1 p.2 :=
     (contDiff_collisionDiscriminant (n := 0) ε).continuous.measurable
   have ht : Measurable fun p : E × E ↦ collisionTime ε p.1 p.2 := by

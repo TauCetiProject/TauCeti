@@ -147,9 +147,8 @@ private theorem volume_near_hasGrazingBy_eq_zero {r : ℝ} (hε : 0 < ε)
 
 /-! ### Measurability and the volume of the complement -/
 
-/-- **The set `S_{δ,R}` is Borel**, for `0 ≤ ε`. -/
-theorem measurableSet_shortTimeSet (hε : 0 ≤ ε) :
-    MeasurableSet (shortTimeSet (X := X) d ε δ R N) := by
+/-- **The set `S_{δ,R}` is Borel.** -/
+theorem measurableSet_shortTimeSet : MeasurableSet (shortTimeSet (X := X) d ε δ R N) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
   have hS : shortTimeSet (X := X) d ε δ R N = hardCoreSet ε N ∩
       {Z | ∑ l, ‖(Z l).2‖ ^ 2 ≤ R ^ 2} ∩
@@ -174,7 +173,7 @@ theorem measurableSet_shortTimeSet (hε : 0 ≤ ε) :
       (measurableSet_le (by fun_prop) (by fun_prop))
   · refine .iInter fun i ↦ .iInter fun j ↦ .iInter fun _ ↦ .compl ?_
     rw [ofPred_and]
-    exact (h i j).inter ((measurableSet_hasGrazingBy hε δ).preimage
+    exact (h i j).inter ((measurableSet_hasGrazingBy ε δ).preimage
       (f := fun Z : Fin N → X × _ ↦ (shortLift ((Z i).1 - (Z j).1), (Z i).2 - (Z j).2))
       (by fun_prop))
 
