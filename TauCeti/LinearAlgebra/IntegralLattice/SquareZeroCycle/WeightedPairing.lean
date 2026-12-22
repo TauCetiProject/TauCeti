@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Quotient
 public import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Saturation
 import TauCeti.LinearAlgebra.LinearMap.Cardinality
+import TauCeti.LinearAlgebra.LinearMap.Ker
 import Mathlib.Algebra.Exact.Basic
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Data.ZMod.Cyclic

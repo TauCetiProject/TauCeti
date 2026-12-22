@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Submodule.Relation.Chains
 public import TauCeti.LinearAlgebra.Submodule.Section.Basic
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
-import TauCeti.LinearAlgebra.Submodule.Quotient
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # The regular part of a linear relation
