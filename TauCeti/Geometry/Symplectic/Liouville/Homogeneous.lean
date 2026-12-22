@@ -34,12 +34,13 @@ of such functions. Let `σ` be a two-form with `L_Z σ = σ`, and `X` a Hamilton
 `ι_{[Z, X]} σ = (α - 1) dF`,
 
 so `[Z, X]` is a Hamiltonian vector field of `(α - 1) F` there
-(`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.eval₂_mlieBracket_eq_sub_one_mul`). For a
-nondegenerate form, `[Z, X_F] = (α - 1) X_F`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_sub_one_smul`), and
-for `F` homogeneous of degree `α` at infinity this holds outside a compact set
-(`TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq`). The proof
-evaluates `L_Z σ = σ` on `X` and a vector field `W` by the bracket formula
+(`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.eval₂_mlieBracket_eq_sub_one_mul`). When every
+flat map of `σ` is invertible, as for a nondegenerate form on a finite-dimensional manifold,
+`[Z, X_F] = (α - 1) X_F`
+(`TauCeti.SmoothTwoForm.mlieBracket_hamiltonianVectorField_eq_sub_one_smul_of_isInvertible`), and
+for `F` homogeneous of degree `α` at infinity this holds outside a compact set, by
+`TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq_of_isInvertible`.
+The proof evaluates `L_Z σ = σ` on `X` and a vector field `W` by the bracket formula
 `L_Z σ (X, W) = Z (σ(X, W)) - σ([Z, X], W) - σ(X, [Z, W])`, in which `σ(X, W) = W F` and
 `Z (W F) - [Z, W] F = W (Z F) = α W F`. The identity does not depend on the sign convention for
 Hamiltonian vector fields: with `ι_X σ = -dF` the same computation applies to `-F`.
@@ -66,9 +67,12 @@ as the trajectory stays where the equation holds
   `TauCeti.IsHomogeneousAtInfinity.sub`: for a fixed degree, these functions form a vector space.
 * `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.eval₂_mlieBracket_eq_sub_one_mul`:
   `ι_{[Z, X]} σ = (α - 1) dF` where `Z F = α F` and `L_Z σ = σ`.
-* `TauCeti.SmoothTwoForm.IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_sub_one_smul`:
-  `[Z, X_F] = (α - 1) X_F` for a nondegenerate form.
-* `TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq`: the same
+* `TauCeti.SmoothTwoForm.mlieBracket_hamiltonianVectorField_eq_sub_one_smul_of_isInvertible`,
+  `TauCeti.SmoothTwoForm.IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_sub_one_smul`:
+  `[Z, X_F] = (α - 1) X_F` for a form whose flat maps are invertible, and for a nondegenerate form
+  on a finite-dimensional manifold.
+* `TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq_of_isInvertible`
+  and `TauCeti.IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq`: the same
   identity outside a compact set, for a Liouville field and `F` homogeneous at infinity.
 * `TauCeti.IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq`: `F (φ_t x) = e^(α t) F x`
   along trajectories outside a compact set.
@@ -218,6 +222,24 @@ theorem IsHamiltonianVectorField.eval₂_mlieBracket_eq_sub_one_mul [CompleteSpa
   rw [hσXW, hσZXW, hWx] at h
   linear_combination h
 
+/-- **The bracket of a Liouville field with a Hamiltonian vector field**, for a two-form whose flat
+maps are all invertible, for instance a strongly nondegenerate form on a Banach manifold. If
+`L_Z σ = σ` at `x` and `Z F = α F` near `x`, then `[Z, X_F] = (α - 1) X_F` at `x`. -/
+theorem mlieBracket_hamiltonianVectorField_eq_sub_one_smul_of_isInvertible [CompleteSpace E]
+    (hflat : ∀ y, (σ.flat y).IsInvertible) (hZσ : mlieDerivForm Z σ.val x = σ.val x)
+    (hZF : ∀ᶠ y in 𝓝 x, mvfderiv I F y (Z y) = α * F y) (hF : ContMDiffAt I 𝓘(ℝ) 2 F x)
+    (hZ : MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x)
+    (hX : MDifferentiableAt I I.tangent
+      (fun y ↦ (σ.hamiltonianVectorField F y : TangentBundle I M)) x) :
+    mlieBracket I Z (σ.hamiltonianVectorField F) x =
+      (α - 1) • σ.hamiltonianVectorField F x := by
+  have hXF := isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat F
+  refine sub_eq_zero.1 ((map_eq_zero_iff _ (hflat x).injective).1
+    (ContinuousLinearMap.ext fun v ↦ ?_))
+  rw [zero_apply, flat_apply, SmoothBundleForm.eval₂_sub_left,
+    SmoothBundleForm.eval₂_smul_left, hXF.eval₂_mlieBracket_eq_sub_one_mul hZσ hZF hF hZ hX v,
+    eval₂_hamiltonianVectorField_of_isInvertible (hflat x), smul_eq_mul, sub_self]
+
 /-- **The bracket of a Liouville field with a Hamiltonian vector field**, for a nondegenerate
 form. If `L_Z σ = σ` at `x` and `Z F = α F` near `x`, then `[Z, X_F] = (α - 1) X_F` at `x`. -/
 theorem IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_sub_one_smul [FiniteDimensional ℝ E]
@@ -227,21 +249,20 @@ theorem IsNondegenerate.mlieBracket_hamiltonianVectorField_eq_sub_one_smul [Fini
     (hX : MDifferentiableAt I I.tangent
       (fun y ↦ (σ.hamiltonianVectorField F y : TangentBundle I M)) x) :
     mlieBracket I Z (σ.hamiltonianVectorField F) x =
-      (α - 1) • σ.hamiltonianVectorField F x := by
-  refine sub_eq_zero.1 (isNondegenerate_iff_separatingLeft.1 hσ x _ fun v ↦ ?_)
-  rw [SmoothBundleForm.eval₂_sub_left, SmoothBundleForm.eval₂_smul_left,
-    (hσ.isHamiltonianVectorField_hamiltonianVectorField F).eval₂_mlieBracket_eq_sub_one_mul hZσ
-      hZF hF hZ hX v, hσ.eval₂_hamiltonianVectorField, smul_eq_mul, sub_self]
+      (α - 1) • σ.hamiltonianVectorField F x :=
+  mlieBracket_hamiltonianVectorField_eq_sub_one_smul_of_isInvertible hσ.isInvertible_flat hZσ hZF
+    hF hZ hX
 
 end SmoothTwoForm
 
 /-- **Liouville fields and Hamiltonians homogeneous at infinity.** Let `Z` be a Liouville vector
-field of a nondegenerate two-form `σ` on a Hausdorff manifold, `L_Z σ = σ`, and `F` a function
-homogeneous of degree `α` at infinity for `Z`, with `Z` differentiable and `F` of class `C²`
-outside a compact set. Then `[Z, X_F] = (α - 1) X_F` outside a compact set. -/
-theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq [IsManifold I ∞ M]
-    [FiniteDimensional ℝ E] [T2Space M] {σ : SmoothTwoForm I M}
-    (hσ : σ.IsNondegenerate) (hZσ : IsLiouvilleVectorField σ.val Z)
+field of a two-form `σ` on a Hausdorff manifold, `L_Z σ = σ`, where every flat map of `σ` is
+invertible, and `F` a function homogeneous of degree `α` at infinity for `Z`, with `Z`
+differentiable and `F` of class `C²` outside a compact set. Then `[Z, X_F] = (α - 1) X_F` outside
+a compact set. -/
+theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq_of_isInvertible
+    [IsManifold I ∞ M] [CompleteSpace E] [T2Space M] {σ : SmoothTwoForm I M}
+    (hflat : ∀ y, (σ.flat y).IsInvertible) (hZσ : IsLiouvilleVectorField σ.val Z)
     (hZ : ∀ᶠ x in cocompact M, MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x)
     (hF : ∀ᶠ x in cocompact M, ContMDiffAt I 𝓘(ℝ) 2 F x) (hFZ : IsHomogeneousAtInfinity Z α F) :
     ∀ᶠ x in cocompact M, mlieBracket I Z (σ.hamiltonianVectorField F) x =
@@ -253,12 +274,26 @@ theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq
       (fun y ↦ (σ.hamiltonianVectorField F y : TangentBundle I M)) x := by
     have hF' : ContMDiffAt I 𝓘(ℝ) (1 + 1) F x := by norm_num [hFx]
     simp only [SmoothTwoForm.hamiltonianVectorField_def]
-    exact (((SmoothTwoForm.contMDiffAt_inverse_flat (hσ.isInvertible_flat x)).of_le
+    exact (((SmoothTwoForm.contMDiffAt_inverse_flat (hflat x)).of_le
       (by simp : (1 : WithTop ℕ∞) ≤ ∞)).clm_bundle_apply
         hF'.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
-  exact hσ.mlieBracket_hamiltonianVectorField_eq_sub_one_smul
+  exact SmoothTwoForm.mlieBracket_hamiltonianVectorField_eq_sub_one_smul_of_isInvertible hflat
     (congrFun (isLiouvilleVectorField_iff.1 hZσ) x)
     (eventually_of_mem (hK.isClosed.isOpen_compl.mem_nhds hx) hKF) hFx hZx hX
+
+/-- **Liouville fields and Hamiltonians homogeneous at infinity**, for a nondegenerate form on a
+finite-dimensional Hausdorff manifold. If `L_Z σ = σ` and `F` is homogeneous of degree `α` at
+infinity for `Z`, with `Z` differentiable and `F` of class `C²` outside a compact set, then
+`[Z, X_F] = (α - 1) X_F` outside a compact set. -/
+theorem IsHomogeneousAtInfinity.eventually_mlieBracket_hamiltonianVectorField_eq [IsManifold I ∞ M]
+    [FiniteDimensional ℝ E] [T2Space M] {σ : SmoothTwoForm I M}
+    (hσ : σ.IsNondegenerate) (hZσ : IsLiouvilleVectorField σ.val Z)
+    (hZ : ∀ᶠ x in cocompact M, MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x)
+    (hF : ∀ᶠ x in cocompact M, ContMDiffAt I 𝓘(ℝ) 2 F x) (hFZ : IsHomogeneousAtInfinity Z α F) :
+    ∀ᶠ x in cocompact M, mlieBracket I Z (σ.hamiltonianVectorField F) x =
+      (α - 1) • σ.hamiltonianVectorField F x :=
+  hFZ.eventually_mlieBracket_hamiltonianVectorField_eq_of_isInvertible hσ.isInvertible_flat hZσ hZ
+    hF
 
 /-! ### Homogeneity along the flow -/
 
