@@ -443,8 +443,7 @@ theorem hilbertSamuelPoly_congr {M' : Type*} [AddCommGroup M'] [Module R M'] (e 
     I.hilbertSamuelPoly M = I.hilbertSamuelPoly M' := by
   have hlen (n : ℕ) : Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M))) =
       Module.length R (M' ⧸ (I ^ (n + 1) • (⊤ : Submodule R M'))) :=
-    (Submodule.Quotient.equiv _ _ e (by
-      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).length_eq
+    TauCeti.length_quotient_smul_top_congr e _
   by_cases h : ∃ P : ℚ[X], ∀ᶠ n : ℕ in atTop,
       P.eval (n : ℚ) = (Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M)))).toNat
   · obtain ⟨P, hP⟩ := h
@@ -602,7 +601,7 @@ a quotient of `M` has degree at most that of `M`. -/
 theorem natDegree_hilbertSamuelPoly_quotient_le (hI : I.FG)
     (hM : IsFiniteLength R (M ⧸ (I • (⊤ : Submodule R M)))) :
     (I.hilbertSamuelPoly (M ⧸ N)).natDegree ≤ (I.hilbertSamuelPoly M).natDegree :=
-  Polynomial.natDegree_le_natDegree_of_eventually_eval_natCast_le
+  Polynomial.natDegree_le_of_eventually_eval_le le_rfl
     (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M ⧸ N))
     ((I.eventually_eval_hilbertSamuelPoly_sub N hI hM).mono fun _ hn ↦ by
       rw [Polynomial.eval_sub, sub_eq_iff_eq_add] at hn
@@ -656,7 +655,7 @@ theorem natDegree_hilbertSamuelPoly_submodule_le [IsNoetherianRing R] [Module.Fi
       (tendsto_sub_atTop_nat k).eventually (I.eventually_nonneg_eval_hilbertSamuelPoly (M := N))]
       with n hn hn'
     exact hn ▸ hn'
-  have h := Polynomial.natDegree_le_natDegree_of_eventually_eval_natCast_le hT hk
+  have h := Polynomial.natDegree_le_of_eventually_eval_le le_rfl hT hk
   rw [Polynomial.natDegree_taylor] at h
   exact h.trans ((Polynomial.natDegree_sub_le _ _).trans (max_le le_rfl
     (I.natDegree_hilbertSamuelPoly_quotient_le N (IsNoetherian.noetherian I) hM)))
