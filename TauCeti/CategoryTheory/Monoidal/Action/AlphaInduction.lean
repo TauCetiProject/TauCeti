@@ -230,36 +230,7 @@ braiding. -/
   isLinear := inferInstance
   leftLinear := actionLeftLeftLinear M X
 
-variable {B} in
-/-- The lax lineator of `actionLeftModuleFunctor R M X` is the braiding lineator, by definition
-of `actionLeftLeftLinear` through `Functor.LeftLinear.ofLaxLeftLinear`. -/
-private theorem actionLeftModuleFunctor_μₗ_eq_braidingLineator (X c : B) (m : M) :
-    Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M X).toFunctor c m =
-      braidingLineator X c m :=
-  letI := actionLeftLaxLeftLinear M X
-  haveI := isIso_actionLeftLaxLeftLinear_μₗ M X
-  Functor.LeftLinear.ofLaxLeftLinear_μₗ (C := B) (actionLeft M X) c m
-
-variable {B} in
-/-- For a morphism `f : X ⟶ Y` of a braided monoidal category `B` acting on `M`, the natural
-transformation `f ⊵ₗ -` between the action functors is left-linear for their braided lineators. -/
-theorem isLeftLinear_curriedAction_map {X Y : B} (f : X ⟶ Y) :
-    NatTrans.IsLeftLinear (F₁ := (actionLeftModuleFunctor R M X).toFunctor)
-      (F₂ := (actionLeftModuleFunctor R M Y).toFunctor) ((curriedAction B M).map f) B :=
-  ⟨fun c m => by
-    rw [curriedAction_map_app, curriedAction_map_app,
-      actionLeftModuleFunctor_μₗ_eq_braidingLineator,
-      actionLeftModuleFunctor_μₗ_eq_braidingLineator]
-    exact braidingLineator_comp_actionHomLeft X f c m⟩
-
-/-- The alpha-induction functor `α⁺ : B ⥤ Fun_B(M, M)` of a braided monoidal category `B` acting
-on `M`: it sends `X` to the action functor `X ⊙ₗ -`, made a module functor by moving the acting
-object past `X` with the braiding. -/
-@[expose] noncomputable def alphaInductionPlus : B ⥤ ModuleFunctor R B M M where
-  obj X := actionLeftModuleFunctor R M X
-  map f := ⟨(curriedAction B M).map f, isLeftLinear_curriedAction_map R M f⟩
-  map_id X := ModuleFunctor.hom_ext ((curriedAction B M).map_id X)
-  map_comp f g := ModuleFunctor.hom_ext ((curriedAction B M).map_comp f g)
+section
 
 variable {B M}
 
@@ -281,15 +252,33 @@ with the inverse braiding. -/
       (αₗ X c m).inv ≫ (β_ c X).inv ⊵ₗ m ≫ (αₗ c X m).hom :=
   actionLeftLeftLinear_δₗ X c m
 
+end
+
+variable {B} in
+/-- For a morphism `f : X ⟶ Y` of a braided monoidal category `B` acting on `M`, the natural
+transformation `f ⊵ₗ -` between the action functors is left-linear for their braided lineators. -/
+theorem isLeftLinear_curriedAction_map {X Y : B} (f : X ⟶ Y) :
+    NatTrans.IsLeftLinear (F₁ := (actionLeftModuleFunctor R M X).toFunctor)
+      (F₂ := (actionLeftModuleFunctor R M Y).toFunctor) ((curriedAction B M).map f) B :=
+  ⟨fun c m => by
+    rw [curriedAction_map_app, curriedAction_map_app, actionLeftModuleFunctor_μₗ,
+      actionLeftModuleFunctor_μₗ]
+    exact braidingLineator_comp_actionHomLeft X f c m⟩
+
+/-- The alpha-induction functor `α⁺ : B ⥤ Fun_B(M, M)` of a braided monoidal category `B` acting
+on `M`: it sends `X` to the action functor `X ⊙ₗ -`, made a module functor by moving the acting
+object past `X` with the braiding. -/
+@[expose] noncomputable def alphaInductionPlus : B ⥤ ModuleFunctor R B M M where
+  obj X := actionLeftModuleFunctor R M X
+  map f := ⟨(curriedAction B M).map f, isLeftLinear_curriedAction_map R M f⟩
+  map_id X := ModuleFunctor.hom_ext ((curriedAction B M).map_id X)
+  map_comp f g := ModuleFunctor.hom_ext ((curriedAction B M).map_comp f g)
+
+variable {B M}
+
 /-- Alpha-induction sends `X` to the action functor of `X` with its braided lineators. -/
 @[simp] theorem alphaInductionPlus_obj (X : B) :
     (alphaInductionPlus R B M).obj X = actionLeftModuleFunctor R M X := (rfl)
-
-/-- The lax lineator of `α⁺ X` is the braiding lineator. -/
-private theorem alphaInductionPlus_obj_μₗ_eq_braidingLineator (X c : B) (m : M) :
-    Functor.LaxLeftLinear.μₗ ((alphaInductionPlus R B M).obj X).toFunctor c m =
-      braidingLineator X c m :=
-  actionLeftModuleFunctor_μₗ_eq_braidingLineator R M X c m
 
 /-- Alpha-induction sends a morphism `f` to the natural transformation `f ⊵ₗ -`. -/
 @[simp] theorem alphaInductionPlus_map_val {X Y : B} (f : X ⟶ Y) :
@@ -301,54 +290,59 @@ variable (B M)
 theorem alphaInductionPlus_comp_forget :
     alphaInductionPlus R B M ⋙ ModuleFunctor.forget = curriedAction B M := (rfl)
 
+attribute [local instance] endofunctorMonoidalCategory in
 /-- The monoidal structure of alpha-induction: its tensorator `X ⊙ₗ Y ⊙ₗ m ⟶ (X ⊗ Y) ⊙ₗ m` and
 unit `m ⟶ 𝟙_ B ⊙ₗ m` are the inverse action associator and unitor. -/
 noncomputable def alphaInductionPlusCoreMonoidal : (alphaInductionPlus R B M).CoreMonoidal where
-  /- In every field below, the goal is typed by objects such as `(F ⊗ G).toFunctor.obj m` and
-  `((alphaInductionPlus R B M).obj X).toFunctor.obj m`. These equal the action objects
-  `X ⊙ₗ Y ⊙ₗ m` only after unfolding the non-reducible `alphaInductionPlus` and the
-  `ModuleFunctor` monoidal structure. `simp` and `rw` match at reducible transparency, so on the
-  goal as stated even `Category.id_comp`, `NatIso.ofComponents_hom_app`,
-  `Functor.whiskerLeft_app` and `ModuleFunctor.isoMk_hom_val` fail to apply. Each field therefore
-  first restates its goal with `change` as an identity of the action of `B` on `M`. The
-  structure maps have the action associators and unitors as components, and the identity
-  component of `Functor.associator` appears as `𝟙 _ ≫`. -/
+  /- The goals of the lineator fields of `εIso` and `μIso` are typed by objects such as
+  `(F ⊗ G).toFunctor.obj m` and `((alphaInductionPlus R B M).obj X).toFunctor.obj m`. These equal
+  the action objects `X ⊙ₗ Y ⊙ₗ m` only after unfolding the non-reducible `alphaInductionPlus`
+  and the `ModuleFunctor` monoidal structure. `simp` and `rw` match at reducible transparency,
+  so on the goal as stated even `Category.id_comp` and `alphaInductionPlus_obj` fail to apply.
+  These fields therefore first restate their goal with `change`, in terms of the lineators of
+  `actionLeftModuleFunctor`, and then rewrite with `actionLeftModuleFunctor_μₗ`.
+  The tensorator and unit have the same components as those of Mathlib's
+  `curriedActionMopMonoidal` (the order `F ⊗ G = G ⋙ F` is that of `(M ⥤ M)ᴹᵒᵖ`), so the
+  naturality, associativity and unitality fields are its laws evaluated at `m`. -/
   εIso := ModuleFunctor.isoMk (actionUnitNatIso B M).symm ⟨fun c m => by
-    rw [ModuleFunctor.tensorUnit_μₗ, alphaInductionPlus_obj_μₗ_eq_braidingLineator]
-    change 𝟙 (c ⊙ₗ m) ≫ (λₗ (c ⊙ₗ m)).inv = c ⊴ₗ (λₗ m).inv ≫ braidingLineator (𝟙_ B) c m
-    rw [Category.id_comp]
+    rw [ModuleFunctor.tensorUnit_μₗ]
+    change 𝟙 (c ⊙ₗ m) ≫ (λₗ (c ⊙ₗ m)).inv = c ⊴ₗ (λₗ m).inv ≫
+      Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M (𝟙_ B)).toFunctor c m
+    rw [Category.id_comp, actionLeftModuleFunctor_μₗ]
     exact braidingLineator_tensorUnit c m⟩
   μIso X Y := ModuleFunctor.isoMk
     (NatIso.ofComponents (fun m => (αₗ X Y m).symm) fun {m m'} f => by
       change X ⊴ₗ Y ⊴ₗ f ≫ (αₗ X Y m').inv = (αₗ X Y m).inv ≫ (X ⊗ Y) ⊴ₗ f
       simp) ⟨fun c m => by
-    simp only [ModuleFunctor.tensorObj_μₗ, alphaInductionPlus_obj_μₗ_eq_braidingLineator]
-    change (braidingLineator X c (Y ⊙ₗ m) ≫ X ⊴ₗ braidingLineator Y c m) ≫
-        (αₗ X Y (c ⊙ₗ m)).inv = c ⊴ₗ (αₗ X Y m).inv ≫ braidingLineator (X ⊗ Y) c m
-    rw [Category.assoc]
-    exact braidingLineator_tensor X Y c m⟩
+    rw [ModuleFunctor.tensorObj_μₗ]
+    change (Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M X).toFunctor c (Y ⊙ₗ m) ≫
+        X ⊴ₗ Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M Y).toFunctor c m) ≫
+        (αₗ X Y (c ⊙ₗ m)).inv = c ⊴ₗ (αₗ X Y m).inv ≫
+          Functor.LaxLeftLinear.μₗ (actionLeftModuleFunctor R M (X ⊗ Y)).toFunctor c m
+    simp only [actionLeftModuleFunctor_μₗ]
+    -- `rw [Category.assoc]` fails here: the composites are still typed by the objects
+    -- `(actionLeftModuleFunctor R M X).toFunctor.obj _`, which it does not unfold.
+    exact (Category.assoc _ _ _).trans (braidingLineator_tensor X Y c m)⟩
   μIso_hom_natural_left {X Y} f X' := by
     ext m
-    change f ⊵ₗ (X' ⊙ₗ m) ≫ (αₗ Y X' m).inv = (αₗ X X' m).inv ≫ (f ▷ X') ⊵ₗ m
-    simp
+    exact congrArg (fun t => t.unmop.app m)
+      (Functor.LaxMonoidal.μ_natural_left (curriedActionMop B M) f X')
   μIso_hom_natural_right {X Y} X' f := by
     ext m
-    change X' ⊴ₗ f ⊵ₗ m ≫ (αₗ X' Y m).inv = (αₗ X' X m).inv ≫ (X' ◁ f) ⊵ₗ m
-    simp
+    exact congrArg (fun t => t.unmop.app m)
+      (Functor.LaxMonoidal.μ_natural_right (curriedActionMop B M) X' f)
   associativity X Y Z := by
     ext m
-    change (αₗ X Y (Z ⊙ₗ m)).inv ≫ (αₗ (X ⊗ Y) Z m).inv ≫ (α_ X Y Z).hom ⊵ₗ m =
-      𝟙 (X ⊙ₗ Y ⊙ₗ Z ⊙ₗ m) ≫ X ⊴ₗ (αₗ Y Z m).inv ≫ (αₗ X (Y ⊗ Z) m).inv
-    rw [Category.id_comp, ← cancel_mono (αₗ X (Y ⊗ Z) m).hom]
-    simp [associator_actionHom_hom_inv]
+    exact congrArg (fun t => t.unmop.app m)
+      (Functor.LaxMonoidal.associativity (curriedActionMop B M) X Y Z)
   left_unitality X := by
     ext m
-    change 𝟙 (X ⊙ₗ m) = (λₗ (X ⊙ₗ m)).inv ≫ (αₗ (𝟙_ B) X m).inv ≫ (λ_ X).hom ⊵ₗ m
-    simp
+    exact congrArg (fun t => t.unmop.app m)
+      (Functor.LaxMonoidal.left_unitality (curriedActionMop B M) X)
   right_unitality X := by
     ext m
-    change 𝟙 (X ⊙ₗ m) = X ⊴ₗ (λₗ m).inv ≫ (αₗ X (𝟙_ B) m).inv ≫ (ρ_ X).hom ⊵ₗ m
-    simp
+    exact congrArg (fun t => t.unmop.app m)
+      (Functor.LaxMonoidal.right_unitality (curriedActionMop B M) X)
 
 noncomputable instance instMonoidalAlphaInductionPlus : (alphaInductionPlus R B M).Monoidal :=
   (alphaInductionPlusCoreMonoidal R B M).toMonoidal
