@@ -25,8 +25,6 @@ points whose finite part is block diagonal.
 
 ## Main results
 
-* `TauCeti.exists_mem_integralAdelicUnitaryGroup_toCols₁_eq`: orthonormal integral columns are the
-  first columns of an element of `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_eq_fromBlocksGL_mul_iff`: the criterion in `G_f`.
 * `TauCeti.adelicUnitaryGroup.exists_finitePart_eq_sumHom_mul_iff`: the criterion for the finite
   part of a point of the adelic unitary group `G(s ⊕ s′)` and the block-diagonal embedding of
@@ -52,38 +50,26 @@ namespace TauCeti
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
   [DecidableEq ι] [Fintype κ] [DecidableEq κ] {ζ₄ ζ₇ : E}
 
-/-- **Orthonormal integral columns are first columns of `K₀`.** Let the CM field `E` contain a
-primitive fourth and a primitive seventh root of unity. If `Z` is a matrix of `m` columns over the
-finite adeles with entries in `Ô` and `Zᴴ * Z = 1`, then some `k` in the integral subgroup `K₀` of
-the finite adelic unitary group of rank `m + n` has `Z` as its first block of columns. -/
-theorem exists_mem_integralAdelicUnitaryGroup_toCols₁_eq (h₄ : IsPrimitiveRoot ζ₄ 4)
-    (h₇ : IsPrimitiveRoot ζ₇ 7) {Z : Matrix (ι ⊕ κ) ι 𝔸ᶠ[E]}
-    (hZ : ∀ i j, Z i j ∈ integralAdeles (𝓞 E) E) (hZZ : Zᴴ * Z = 1) :
-    ∃ k ∈ integralAdelicUnitaryGroup E (ι ⊕ κ),
-      (((k : finiteAdelicUnitaryGroup E (ι ⊕ κ)) : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
-        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₁ = Z := by
-  set X : Matrix (ι ⊕ κ) ι 𝔸ᶠ[E] := (1 : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₁ with hX_def
-  have hX (i : ι ⊕ κ) (j : ι) : X i j ∈ integralAdeles (𝓞 E) E := by
-    rw [hX_def, toCols₁_apply, Matrix.one_apply]
-    split_ifs
-    exacts [one_mem _, zero_mem _]
-  have hXX : Xᴴ * X = 1 := by
-    ext i j
-    obtain rfl | hij := eq_or_ne i j
-    · simp [hX_def, Matrix.mul_apply, Matrix.one_apply]
-    · simp [hX_def, Matrix.mul_apply, Matrix.one_apply, hij, hij.symm]
-  obtain ⟨k, hk, hkZ⟩ := exists_mem_integralAdelicUnitaryGroup_mul_eq_of_forall_mem h₄ h₇ hX hZ
-    (fun j i ↦ star_mem_integralAdeles_iff.2 (hX i j))
-    (fun j i ↦ star_mem_integralAdeles_iff.2 (hZ i j)) hXX hZZ (hXX.trans hZZ.symm)
-  exact ⟨k, hk, by rw [← hkZ, hX_def, ← toCols₁_mul, Matrix.mul_one]⟩
+/-- For unitary matrices `g` and `a`, the columns `g⁻¹ (a; 0)` are orthonormal. -/
+private theorem conjTranspose_mul_self_inv_mul_fromRows_eq_one
+    (g : finiteAdelicUnitaryGroup E (ι ⊕ κ)) (a : finiteAdelicUnitaryGroup E ι) :
+    (((g : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹.val : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+        fromRows ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) (0 : Matrix κ ι 𝔸ᶠ[E]))ᴴ *
+      (((g : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹.val : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
+        fromRows ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) (0 : Matrix κ ι 𝔸ᶠ[E])) = 1 := by
+  have hg : ((g : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹.val : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E])ᴴ *
+      ((g : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹.val : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) = 1 :=
+    mem_unitaryGroup_iff'.1 (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 (inv_mem g.property))
+  have ha : ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])ᴴ * ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) = 1 :=
+    mem_unitaryGroup_iff'.1 (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 a.property)
+  rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ (fromRows _ _), hg,
+    Matrix.one_mul]
+  simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows, ha]
 
 /-- **Block-diagonal points modulo `K₀`.** Let the CM field `E` contain a primitive fourth and a
 primitive seventh root of unity. A finite adelic unitary matrix `g` of rank `m + n` is of the form
-`diag(a, d) k` with `d` unitary and `k ∈ K₀` if and only if the columns `g⁻¹ (a; 0)` are integral.
-
-If `g = diag(a, d) k`, these columns are the first `m` columns of `k⁻¹`. Conversely, they are
-orthonormal, so by Witt's theorem over the integral finite adeles they are the first `m` columns of
-some `k ∈ K₀`. Then `diag(a, 1)⁻¹ g k` fixes the first `m` basis vectors, so it is `diag(1, d)`. -/
+`diag(a, d) k` with `d` unitary and `k ∈ K₀` if and only if the columns `g⁻¹ (a; 0)` are
+integral. -/
 theorem finiteAdelicUnitaryGroup.exists_eq_fromBlocksGL_mul_iff (h₄ : IsPrimitiveRoot ζ₄ 4)
     (h₇ : IsPrimitiveRoot ζ₇ 7) (g : finiteAdelicUnitaryGroup E (ι ⊕ κ))
     (a : finiteAdelicUnitaryGroup E ι) :
@@ -101,25 +87,19 @@ theorem finiteAdelicUnitaryGroup.exists_eq_fromBlocksGL_mul_iff (h₄ : IsPrimit
   constructor
   · rintro ⟨d, k, hk, hg⟩ i j
     have h := mem_integralAdelicUnitaryGroup_iff.1 (inv_mem hk) i (Sum.inl j)
-    rw [hg, h_cols d, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc,
-      ← Matrix.mul_assoc _ _ (fromRows 1 0), Units.inv_mul, Matrix.one_mul]
+    -- `g⁻¹ (a; 0)` is the first block of columns of `g⁻¹ diag(a, d) = k⁻¹`.
+    have h_inv : (g : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ * fromBlocksGL ((a : GL ι 𝔸ᶠ[E]), (d : GL κ 𝔸ᶠ[E])) =
+        (k : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ := by
+      rw [hg, _root_.mul_inv_rev, inv_mul_cancel_right]
+    rw [h_cols d, ← Matrix.mul_assoc, ← Units.val_mul, h_inv]
     simpa [Matrix.mul_apply, Matrix.one_apply] using h
   · intro hZ
     set Z : Matrix (ι ⊕ κ) ι 𝔸ᶠ[E] :=
       (((g : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹ : GL (ι ⊕ κ) 𝔸ᶠ[E]) : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) *
         fromRows ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) (0 : Matrix κ ι 𝔸ᶠ[E]) with hZ_def
-    -- The columns `Z` are orthonormal, like the first columns of `1`.
-    have hg : ((g : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹.val : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E])ᴴ *
-        ((g : GL (ι ⊕ κ) 𝔸ᶠ[E])⁻¹.val : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]) = 1 :=
-      mem_unitaryGroup_iff'.1 (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 (inv_mem g.property))
-    have ha : ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])ᴴ * ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) = 1 :=
-      mem_unitaryGroup_iff'.1 (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 a.property)
-    have hZZ : Zᴴ * Z = 1 := by
-      rw [hZ_def, conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ (fromRows _ _),
-        hg, Matrix.one_mul]
-      simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows, ha]
     -- Witt's theorem over `Ô`: some `k ∈ K₀` has first columns `Z`.
-    obtain ⟨k, hk, hkZ⟩ := exists_mem_integralAdelicUnitaryGroup_toCols₁_eq h₄ h₇ hZ hZZ
+    obtain ⟨k, hk, hkZ⟩ := exists_mem_integralAdelicUnitaryGroup_toCols₁_eq h₄ h₇ hZ
+      (conjTranspose_mul_self_inv_mul_fromRows_eq_one g a)
     -- So `u = diag(a, 1)⁻¹ g k` has the first columns of `1`, and is `diag(1, d)`.
     let u : GL (ι ⊕ κ) 𝔸ᶠ[E] :=
       (fromBlocksGL ((a : GL ι 𝔸ᶠ[E]), (1 : GL κ 𝔸ᶠ[E])))⁻¹ *
@@ -129,9 +109,13 @@ theorem finiteAdelicUnitaryGroup.exists_eq_fromBlocksGL_mul_iff (h₄ : IsPrimit
         ⟨unitaryGroupOf_one.ge a.property, one_mem _⟩))
         (by rw [fromBlocks_one]; exact unitaryGroupOf_one.ge (g * k).property)
     have hu_cols : (u : Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₁ = fromRows 1 0 := by
-      rw [Units.val_mul, Units.val_mul, toCols₁_mul, toCols₁_mul, hkZ, hZ_def,
-        ← Matrix.mul_assoc (g : GL (ι ⊕ κ) 𝔸ᶠ[E]).val, Units.mul_inv, Matrix.one_mul, h_cols 1,
-        ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+      -- The first columns of `g k` are `g Z = (a; 0)`, which are also those of `diag(a, 1)`.
+      have h_gk : ((g : GL (ι ⊕ κ) 𝔸ᶠ[E]) * (k : GL (ι ⊕ κ) 𝔸ᶠ[E])).val.toCols₁ =
+          fromRows ((a : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) (0 : Matrix κ ι 𝔸ᶠ[E]) := by
+        simp only [Units.val_mul, toCols₁_mul, hkZ, hZ_def, ← Matrix.mul_assoc, Units.mul_inv,
+          Matrix.one_mul]
+      rw [Units.val_mul, toCols₁_mul, h_gk, h_cols 1]
+      simp only [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
     obtain ⟨d, hd⟩ := (unitaryGroupOf.mem_range_fromBlocksInr_iff isRegular_one.left
       (g := ⟨u, hu⟩)).2 hu_cols
     refine ⟨⟨d, unitaryGroupOf_one.le d.property⟩, k⁻¹, inv_mem hk, ?_⟩
