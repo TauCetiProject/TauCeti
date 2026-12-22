@@ -26,9 +26,10 @@ cell has Gaussian measure `1/q`, and for `q = 3` the total Gaussian perimeter of
 `EuclideanSpace ℝ (Fin 3)` is `3/(2√(2π))`, that of the model cluster of the plane
 `simplexTangent (Fin 3)`.
 
-For two points `p_0 ≠ p_1` of any space the cell of `p_0` is the half-space `{y | ⟪y, ν⟫ < s}` with
-`ν = (p_1 − p_0)/d` and `s = (‖p_1‖² − ‖p_0‖²)/(2d)`, so its measure is `Φ(s)` and the total
-perimeter is `φ(s)`, computed here from the half-space without the model cluster.
+For two points `p_0 ≠ p_1` of any space the cell of `p_0` is the half-space
+`{y | ⟪y, p_1 − p_0⟫ < (‖p_1‖² − ‖p_0‖²)/2}`. So, with `d = ‖p_1 − p_0‖` and
+`s = (‖p_1‖² − ‖p_0‖²)/(2d)`, its measure is `Φ(s)` and the total perimeter is `φ(s)`, computed
+here from the half-space without the model cluster.
 -/
 
 public section
@@ -97,41 +98,31 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {p : Fin 2 → E} {d : ℝ}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- For two points at distance `d > 0` the cell of the first is a half-space. -/
-theorem strictVoronoiCell_two_zero (hd : 0 < d) :
-    strictVoronoiCell p 0 =
-      {y | ⟪y, d⁻¹ • (p 1 - p 0)⟫ < (‖p 1‖ ^ 2 - ‖p 0‖ ^ 2) / (2 * d)} := by
+/-- For two points the cell of the first is a half-space. -/
+theorem strictVoronoiCell_two_zero :
+    strictVoronoiCell p 0 = {y | ⟪y, p 1 - p 0⟫ < (‖p 1‖ ^ 2 - ‖p 0‖ ^ 2) / 2} := by
   ext y
-  have h : dist y (p 0) < dist y (p 1) ↔ ‖y - p 0‖ ^ 2 < ‖y - p 1‖ ^ 2 := by
-    rw [dist_eq_norm, dist_eq_norm, sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)]
-  simp only [mem_strictVoronoiCell, Fin.forall_fin_two, ne_eq, not_true_eq_false,
-    IsEmpty.forall_iff, one_ne_zero, not_false_eq_true, forall_const, true_and, mem_ofPred_eq, h]
-  rw [norm_sub_sq_real, norm_sub_sq_real, real_inner_smul_right, inner_sub_right,
-    lt_div_iff₀ (by positivity), show d⁻¹ * (⟪y, p 1⟫ - ⟪y, p 0⟫) * (2 * d) =
-      2 * (⟪y, p 1⟫ - ⟪y, p 0⟫) by field_simp]
-  constructor <;> intro h <;> linarith
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The unit vector from the first point to the second. -/
-private theorem norm_inv_smul_sub (hd : 0 < d) (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) :
-    ‖d⁻¹ • (p 1 - p 0)‖ = 1 := by
-  rw [norm_smul, hp 1 0 one_ne_zero, norm_inv, Real.norm_of_nonneg hd.le, inv_mul_cancel₀ hd.ne']
+  simp [strictVoronoiCell_eq_iInter_inner_sub_lt p 0 0, Fin.forall_fin_two]
 
 /-- For two points, the measure of the first cell is `Φ(s)`. -/
 theorem measureReal_strictVoronoiCell_two_zero (hd : 0 < d)
     (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) :
     (stdGaussian E).real (strictVoronoiCell p 0) =
       cdf (gaussianReal 0 1) ((‖p 1‖ ^ 2 - ‖p 0‖ ^ 2) / (2 * d)) := by
-  rw [strictVoronoiCell_two_zero hd,
-    Probability.measureReal_stdGaussian_setOf_inner_lt (norm_inv_smul_sub hd hp)]
+  have hν : p 1 - p 0 ≠ 0 := norm_ne_zero_iff.1 (hp 1 0 one_ne_zero ▸ hd.ne')
+  rw [strictVoronoiCell_two_zero, setOf_inner_lt_eq_smul_inv_norm hν,
+    Probability.measureReal_stdGaussian_setOf_inner_lt (ν := ‖p 1 - p 0‖⁻¹ • (p 1 - p 0))
+      (norm_smul_inv_norm hν),
+    hp 1 0 one_ne_zero, div_div]
 
 /-- For two points, the total Gaussian perimeter is `φ(s)`. -/
 theorem perimeter_simplicialCluster_two (hd : 0 < d) (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) :
     (simplicialCluster le_rfl hd hp).perimeter =
       ENNReal.ofReal (gaussianPDFReal 0 1 ((‖p 1‖ ^ 2 - ‖p 0‖ ^ 2) / (2 * d))) := by
+  have hν : p 1 - p 0 ≠ 0 := norm_ne_zero_iff.1 (hp 1 0 one_ne_zero ▸ hd.ne')
   rw [Cluster.perimeter_eq_weightedPerimeter_cell_zero contDiff_gaussianWeight,
-    ← gaussianPerimeter_def, simplicialCluster_cell, strictVoronoiCell_two_zero hd,
-    gaussianPerimeter_setOf_inner_lt (norm_inv_smul_sub hd hp)]
+    ← gaussianPerimeter_def, simplicialCluster_cell, strictVoronoiCell_two_zero,
+    gaussianPerimeter_setOf_inner_lt_of_ne_zero hν, hp 1 0 one_ne_zero, div_div]
 
 end TwoPoints
 

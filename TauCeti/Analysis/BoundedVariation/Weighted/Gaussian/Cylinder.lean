@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.BoundedVariation.Weighted.Isometry
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 import Mathlib.Analysis.Calculus.FDeriv.Basic
@@ -392,15 +393,9 @@ theorem gaussianPerimeter_preimage_adjoint (ι : F →ₗᵢ[ℝ] E) {S : Set F}
   set K := LinearMap.range ι.toLinearMap
   set e : F ≃ₗᵢ[ℝ] K := ι.equivRange
   -- `ι*` is the orthogonal projection onto the range of `ι` followed by the inverse of `ι`.
-  have hadj (y : E) :
-      LinearMap.adjoint ι.toLinearMap y = e.symm (K.orthogonalProjectionOnto y) := by
-    refine ext_inner_right ℝ fun x ↦ ?_
-    rw [LinearMap.adjoint_inner_left, ← e.inner_map_map, e.apply_symm_apply,
-      Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right]
-    rfl
   have hpre : LinearMap.adjoint ι.toLinearMap ⁻¹' S = K.orthogonalProjectionOnto ⁻¹' (e '' S) := by
-    ext y
-    rw [Set.mem_preimage, hadj, e.image_eq_preimage_symm, Set.mem_preimage, Set.mem_preimage]
+    rw [ι.adjoint_eq_orthogonalLeftInverse, ContinuousLinearMap.coe_coe, e.image_eq_preimage_symm]
+    exact congrArg (· ⁻¹' S) (funext ι.orthogonalLeftInverse_apply)
   have hS' : NullMeasurableSet (e '' S) volume := by
     rw [e.image_eq_preimage_symm]
     exact hS.preimage e.symm.measurePreserving.quasiMeasurePreserving

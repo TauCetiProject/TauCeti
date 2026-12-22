@@ -10,8 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Cylinder
 import TauCeti.MeasureTheory.Measure.Haar.Disintegration
-import TauCeti.Probability.Distributions.Gaussian.NullSets
-import TauCeti.Probability.Distributions.Gaussian.Projection
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
 # Cylinders over Gaussian clusters
@@ -44,12 +43,6 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {q : ℕ}
 
-/-- The adjoint of a linear isometric embedding pulls Lebesgue null sets back to null sets. -/
-private theorem quasiMeasurePreserving_adjoint (ι : F →ₗᵢ[ℝ] E) :
-    QuasiMeasurePreserving (LinearMap.adjoint ι.toLinearMap) volume volume :=
-  LinearMap.quasiMeasurePreserving_of_surjective (LinearMap.adjoint ι.toLinearMap)
-    (Function.LeftInverse.surjective (g := ι) (LinearMap.congr_fun ι.adjoint_comp_self')) _ _
-
 /-- The **cylinder** over a Gaussian cluster `Ω` of `F` along a linear isometric embedding
 `ι : F → E`: the Gaussian cluster of `E` whose cells are the preimages `ι(Ω_i) ⊕ (range ι)ᗮ` of the
 cells of `Ω` under the adjoint of `ι`. -/
@@ -57,11 +50,11 @@ def cylinder (ι : F →ₗᵢ[ℝ] E) (Ω : Cluster (gaussianWeight F) q) :
     Cluster (gaussianWeight E) q where
   cell i := LinearMap.adjoint ι.toLinearMap ⁻¹' Ω.cell i
   nullMeasurableSet_cell i :=
-    (Ω.nullMeasurableSet_cell i).preimage (quasiMeasurePreserving_adjoint ι)
+    (Ω.nullMeasurableSet_cell i).preimage (ι.quasiMeasurePreserving_adjoint volume volume)
   pairwise_disjoint _ _ h := (Ω.pairwise_disjoint h).preimage _
   volume_compl_iUnion := by
     rw [← preimage_iUnion, ← preimage_compl]
-    exact (quasiMeasurePreserving_adjoint ι).preimage_null Ω.volume_compl_iUnion
+    exact (ι.quasiMeasurePreserving_adjoint volume volume).preimage_null Ω.volume_compl_iUnion
   weightedPerimeter_lt_top i := by
     rw [← gaussianPerimeter_def, ι.gaussianPerimeter_preimage_adjoint (Ω.nullMeasurableSet_cell i),
       gaussianPerimeter_def]
@@ -76,12 +69,8 @@ theorem cylinder_cell (ι : F →ₗᵢ[ℝ] E) (Ω : Cluster (gaussianWeight F)
 /-- **The cells of the cylinder have the same Gaussian measures**, for the standard Gaussian. -/
 theorem stdGaussian_cylinder_cell (ι : F →ₗᵢ[ℝ] E) (Ω : Cluster (gaussianWeight F) q)
     (i : Fin q) :
-    stdGaussian E ((Ω.cylinder ι).cell i) = stdGaussian F (Ω.cell i) := by
-  have hm : AEMeasurable (LinearMap.adjoint ι.toLinearMap) (stdGaussian E) :=
-    (LinearMap.continuous_of_finiteDimensional _).aemeasurable
-  rw [cylinder_cell, ← ι.map_adjoint_stdGaussian, Measure.map_apply₀ hm]
-  rw [ι.map_adjoint_stdGaussian]
-  exact (Ω.nullMeasurableSet_cell i).mono_ac Probability.stdGaussian_absolutelyContinuous_volume
+    stdGaussian E ((Ω.cylinder ι).cell i) = stdGaussian F (Ω.cell i) :=
+  ι.stdGaussian_preimage_adjoint _
 
 /-- **The cells of the cylinder have the same Gaussian measures**, in terms of the weighted
 measures of clusters. -/

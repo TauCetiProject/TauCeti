@@ -10,7 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.
 public import TauCeti.Geometry.Euclidean.Voronoi.Strict
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
-import TauCeti.Probability.Distributions.Gaussian.Projection
+import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
 /-!
 # Simplicial clusters are cylinders over the canonical model clusters
@@ -123,6 +123,13 @@ theorem coe_simplicialEmbeddingₗᵢ {p : Fin q → E} {d : ℝ} (hd : 0 < d)
     (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) :
     ⇑(simplicialEmbeddingₗᵢ hd hp) = simplicialEmbedding p d :=
   (rfl)
+
+/-- The linear map underlying `simplicialEmbeddingₗᵢ` is `simplicialEmbedding p d`. -/
+@[simp]
+theorem toLinearMap_simplicialEmbeddingₗᵢ {p : Fin q → E} {d : ℝ} (hd : 0 < d)
+    (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) :
+    (simplicialEmbeddingₗᵢ hd hp).toLinearMap = simplicialEmbedding p d :=
+  LinearMap.isometryOfInner_toLinearMap _ _
 
 /-- The apex of the simplicial cluster in the model: the sum-zero vector
 `x_k = ‖p_k‖² / (√2 d) − (1/q) Σ_l ‖p_l‖² / (√2 d)`, with coordinate differences
@@ -258,10 +265,17 @@ theorem strictVoronoiCell_map_add_modelCellRay (ι : simplexTangent (Fin q) →�
     preimage_iInter]
   refine iInter_congr fun j => ?_
   ext y
-  rw [mem_ofPred_eq, mem_preimage, mem_ofPred_eq, ← map_sub, add_sub_add_left_eq_sub,
-    modelCellRay_sub, map_smul, real_inner_smul_right, inner_sub_left, ι.inner_map_map,
-    ← ι.coe_toLinearMap, ← LinearMap.adjoint_inner_left, ← smul_eq_mul,
-    smul_neg_iff_of_pos_left hq, sub_neg]
+  have hsub : ι (x + modelCellRay j) - ι (x + modelCellRay i) =
+      (q : ℝ) • ι (modelCellNormal i j) := by
+    rw [← map_sub, add_sub_add_left_eq_sub, modelCellRay_sub, map_smul]
+  have hadj : ⟪y - ι x, ι (modelCellNormal i j)⟫ =
+      ⟪LinearMap.adjoint ι.toLinearMap y - x, modelCellNormal i j⟫ := by
+    rw [inner_sub_left, inner_sub_left, LinearMap.adjoint_inner_left, ι.coe_toLinearMap,
+      ι.inner_map_map]
+  rw [mem_ofPred_eq, mem_preimage, mem_ofPred_eq, hsub, real_inner_smul_right, hadj,
+    inner_sub_left]
+  exact ⟨fun h => sub_neg.1 (neg_of_mul_neg_right h hq.le),
+    fun h => mul_neg_of_pos_of_neg hq (sub_neg.2 h)⟩
 
 /-! ### Simplicial Gaussian clusters -/
 
@@ -288,7 +302,8 @@ theorem simplicialCluster_eq_cylinder (hq : 2 ≤ q) {p : Fin q → E} {d : ℝ}
 theorem simplicialCluster_cell (hq : 2 ≤ q) {p : Fin q → E} {d : ℝ} (hd : 0 < d)
     (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) (i : Fin q) :
     (simplicialCluster hq hd hp).cell i = strictVoronoiCell p i := by
-  rw [simplicialCluster_eq_cylinder, Cluster.cylinder_cell, modelCluster_cell]
+  rw [simplicialCluster_eq_cylinder, Cluster.cylinder_cell, modelCluster_cell,
+    toLinearMap_simplicialEmbeddingₗᵢ]
   exact (strictVoronoiCell_eq_preimage_translatedModelCell hd i).symm
 
 /-- **The cylinder over a translated model cluster is a simplicial cluster**, with centres
@@ -309,11 +324,9 @@ theorem stdGaussian_strictVoronoiCell {p : Fin q → E} {d : ℝ} (hd : 0 < d)
     (hp : ∀ i j, i ≠ j → ‖p i - p j‖ = d) (i : Fin q) :
     stdGaussian E (strictVoronoiCell p i) =
       stdGaussian (simplexTangent (Fin q)) (translatedModelCell (simplicialApex p d) i) := by
-  rw [← (simplicialEmbeddingₗᵢ hd hp).map_adjoint_stdGaussian,
-    Measure.map_apply (LinearMap.continuous_of_finiteDimensional _).measurable
-      (isOpen_translatedModelCell _ i).measurableSet,
-    strictVoronoiCell_eq_preimage_translatedModelCell hd i]
-  rfl
+  rw [strictVoronoiCell_eq_preimage_translatedModelCell hd i,
+    ← toLinearMap_simplicialEmbeddingₗᵢ hd hp]
+  exact (simplicialEmbeddingₗᵢ hd hp).stdGaussian_preimage_adjoint _
 
 /-- **The total Gaussian perimeter of a simplicial cluster** is that of the translated model
 cluster: `P_γ(Ω) = P_γ(x + Ω^m)`, with `x = simplicialApex p d`. -/
