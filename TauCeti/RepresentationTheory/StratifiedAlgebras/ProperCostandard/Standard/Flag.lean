@@ -1,0 +1,46 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Ext
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
+
+/-!
+# Disjoint labels for standard and proper costandard flags
+-/
+
+public section
+
+open CategoryTheory CategoryTheory.Abelian
+
+namespace TauCeti.StratifiedAlgebras
+
+universe u v w
+
+variable {R : Type u} [Ring R] {I : Type w} {M N : ModuleCat.{v} R}
+  {s r : Set I}
+
+variable {E : I → ModuleCat.{v} R}
+variable [Preorder I] {D : LabelledCovers.{u, v} R I} {ι : ∀ k, D.L k ⟶ E k}
+  [∀ k, Injective (E k)]
+
+/-- A nonzero morphism from a standard flag to a proper costandard flag
+requires a common label, even before imposing the stratification condition. -/
+theorem hom_eq_zero_of_disjoint_of_hasFiniteFlag_standardObjects_properCostandardObjects
+    (hι : ∀ k, IsEssentialMono (ι k)) (hs : Disjoint s r)
+    (hM : (ExactStructure.abelian _).hasFiniteFlag (standardObjects D.P s) M)
+    (hN : (ExactStructure.abelian _).hasFiniteFlag (properCostandardObjects ι r) N)
+    (f : M ⟶ N) : f = 0 := by
+  let := HasExt.standard (ModuleCat.{v} R)
+  apply Ext.addEquiv₀.symm.map_eq_zero_iff.mp
+  refine ext_eq_zero_of_hasFiniteFlag_standardObjects hM hN ?_ _
+  intro i hi j x
+  exact Ext.addEquiv₀.map_eq_zero_iff.mp
+    (hom_standardQuotient_properCostandard_eq_zero hι
+      (fun e : i = j.val ↦ Set.disjoint_left.mp hs hi (e.symm ▸ j.property)) (Ext.addEquiv₀ x))
+
+end TauCeti.StratifiedAlgebras

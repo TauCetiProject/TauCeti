@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Chains
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Ext
 public import TauCeti.CategoryTheory.Exact.ExtOrthogonal
+import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
 /-!
 # Orthogonality of standards and proper costandards
@@ -26,6 +27,9 @@ The proof works with a preorder, including distinct simples in a single stratum.
 * I. Ágoston, D. Happel, E. Lukács and L. Unger, *Standardly Stratified
   Algebras and Tilting*, [preprint](https://agostoni.web.elte.hu/papers/tilting.pdf),
   Lemma 1.2, for the totally ordered case.
+* A. Frisk, *Dlab's theorem and tilting modules for stratified algebras*,
+  J. Algebra 314 (2007), 507–537, §4.1, Theorem 2, for preorders over an
+  algebraically closed field.
 -/
 
 public section
@@ -42,8 +46,8 @@ variable {R : Type u} [Ring R] {I : Type w} [Preorder I]
 
 namespace IsPrestandardlyStratified
 
-/-- Dimension shifting stays inside any upper set of labels. It suffices to
-test first extensions from its individual standards. -/
+/-- If first extensions from all standards in an upper set into `N` vanish, then
+extensions from each of these standards into `N` vanish in every positive degree. -/
 theorem ext_eq_zero_of_isUpperSet (h : IsPrestandardlyStratified D)
     (hs : IsUpperSet s)
     (hN : ∀ k ∈ s, ∀ x : Ext.{t} (standardQuotient D.P k) N 1, x = 0)
@@ -58,7 +62,8 @@ theorem ext_eq_zero_of_isUpperSet (h : IsPrestandardlyStratified D)
 
 /-- The positive right perpendicular of the standard flags on an upper set
 is determined by degree one on the generators. -/
-theorem positiveExtRightOrthogonal_standardFlags_iff (h : IsPrestandardlyStratified D)
+theorem positiveExtRightOrthogonal_hasFiniteFlag_standardObjects_iff
+    (h : IsPrestandardlyStratified D)
     (hs : IsUpperSet s) :
     ((ExactStructure.abelian _).hasFiniteFlag
       (standardObjects D.P s)).positiveExtRightOrthogonal.{t} N ↔

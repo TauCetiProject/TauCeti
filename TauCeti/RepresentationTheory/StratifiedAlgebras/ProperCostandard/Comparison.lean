@@ -30,26 +30,6 @@ variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.
   {ι : ∀ j, L j ⟶ E j} {i : I}
   (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
 
-/-- The comparison inclusion, given that the marked submodule lies in the costandard. -/
-def properCostandardToCostandard : properCostandard ι i ⟶ costandard E i :=
-  costandardLift E i (properCostandardι ι i) fun j hj f ↦
-    properCostandardι_comp_eq_zero ι i (fun hj' ↦ hj hj'.le) f (h j hj f)
-
-@[reassoc (attr := simp)]
-theorem properCostandardToCostandard_ι :
-    properCostandardToCostandard h ≫ costandardι E i = properCostandardι ι i :=
-  costandardLift_ι _ _ _ _
-
-instance : Mono (properCostandardToCostandard h) :=
-  mono_of_mono_fac (properCostandardToCostandard_ι h)
-
-@[reassoc (attr := simp)]
-theorem properCostandardSocle_toCostandard :
-    properCostandardSocle ι i ≫ properCostandardToCostandard h =
-      costandardLift E i (ι i) h := by
-  apply (cancel_mono (costandardι E i)).mp
-  simp
-
 /-- The comparison is invertible if every ambient test for the proper costandard
 vanishes on the ordinary costandard. This direction needs no injectivity. -/
 theorem isIso_properCostandardToCostandard_of_forall_costandardι_comp_eq_zero

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Head
-import TauCeti.CategoryTheory.Abelian.SimpleDetection
+import TauCeti.CategoryTheory.Abelian.Projective.Cover
 
 /-!
 # Maps from standards to proper costandards
@@ -26,6 +26,8 @@ Neither finite length nor a flag condition on the projectives is required.
 * I. Ágoston, D. Happel, E. Lukács and L. Unger, *Standardly Stratified
   Algebras and Tilting*, [preprint](https://agostoni.web.elte.hu/papers/tilting.pdf),
   Lemma 1.2(v), for off-diagonal vanishing in the totally ordered case.
+* A. Frisk, *Dlab's theorem and tilting modules for stratified algebras*,
+  J. Algebra 314 (2007), 507–537, Lemma 4(v), for preorders.
 -/
 
 public section
@@ -38,29 +40,6 @@ universe u v w
 
 variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
   {E : I → ModuleCat.{v} R} {ι : ∀ i, D.L i ⟶ E i} {i j : I}
-
-/-- The cokernel of the socle inclusion in a proper costandard has strict lower
-support, tested on an individual projective cover. -/
-theorem hom_cokernel_properCostandardSocle_eq_zero [LT I] [Injective (E i)]
-    (hi : IsEssentialMono (ι i)) (hij : ¬ i < j)
-    (f : D.P i ⟶ cokernel (properCostandardSocle ι j)) : f = 0 := by
-  by_contra hf
-  obtain ⟨g, hg⟩ :=
-    ((D.cover i).isEssentialEpi.exists_ne_zero_iff_of_isEssentialMono hi).mp ⟨f, hf⟩
-  apply hg
-  apply (comp_eq_zero_iff_of_epi (cokernel.π (properCostandardSocle ι j))).mp
-  exact properCostandard_hom_eq_zero ι j hij _ ((cokernel.condition_assoc _ _).trans zero_comp)
-
-/-- Every map from a quotient of the covering projective at a label outside
-the strict lower set factors through the marked simple of the target. -/
-theorem exists_comp_properCostandardSocle [LT I] [Injective (E i)]
-    (hi : IsEssentialMono (ι i)) [Mono (ι j)] (hij : ¬ i < j)
-    {M : ModuleCat.{v} R} (π : D.P i ⟶ M) [Epi π] (f : M ⟶ properCostandard ι j) :
-    ∃ a : M ⟶ D.L j, a ≫ properCostandardSocle ι j = f := by
-  have hf : f ≫ cokernel.π (properCostandardSocle ι j) = 0 := by
-    apply (comp_eq_zero_iff_of_epi π).mp
-    exact hom_cokernel_properCostandardSocle_eq_zero hi hij _
-  exact ⟨Abelian.monoLift _ _ hf, Abelian.monoLift_comp _ _ hf⟩
 
 variable [Preorder I] (hι : ∀ i, IsEssentialMono (ι i))
 
@@ -107,5 +86,13 @@ theorem standardProperCostandardHomEquiv_symm_apply (a : D.L i ⟶ D.L i) :
     (standardProperCostandardHomEquiv hi).symm a =
       standardHead D i le_rfl ≫ a ≫ properCostandardSocle ι i :=
   by rfl
+
+/-- The induced simple endomorphism recovers the original map via the head and socle. -/
+@[reassoc (attr := simp)]
+theorem standardHead_comp_standardProperCostandardHomEquiv_comp
+    (f : standardQuotient D.P i ⟶ properCostandard ι i) :
+    standardHead D i le_rfl ≫ standardProperCostandardHomEquiv hi f ≫
+      properCostandardSocle ι i = f := by
+  rw [← standardProperCostandardHomEquiv_symm_apply hi, AddEquiv.symm_apply_apply]
 
 end TauCeti.StratifiedAlgebras

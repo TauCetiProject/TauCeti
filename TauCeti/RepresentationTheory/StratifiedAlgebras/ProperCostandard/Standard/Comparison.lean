@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Comparison
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
 import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 
@@ -37,12 +36,6 @@ variable {R : Type u} [Ring R] {I : Type w} {D : LabelledCovers.{u, v} R I}
 section Preorder
 
 variable [Preorder I] {i j : I}
-
-include hι in
-/-- Each labelled socle lies in the costandard submodule of its envelope. -/
-theorem socle_comp_eq_zero_of_not_le (i j : I) (hj : ¬ j ≤ i) (f : E i ⟶ E j) :
-    ι i ≫ f = 0 :=
-  (hι j).hom_eq_zero_of_not_iso (fun e ↦ hj (D.distinct i j e).ge) _
 
 /-- If the standard at a label is proper, every map from it to an essential extension
 of a simple outside its strict lower set factors through the head and the simple socle. -/
@@ -100,5 +93,26 @@ theorem HasDivisionStandardEnds.isIso_properCostandardToCostandard
     IsIso (properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι i)) :=
   isIso_properCostandardToCostandard_of_isIso_properStandardπ hι fun j _ _ ↦
     (hasDivisionStandardEnds_iff_isIso_properStandardπ D).mp hd j
+
+variable [PartialOrder I] [∀ i, Injective (E i)]
+
+namespace HasDivisionStandardEnds
+
+/-- The canonical identification inside the chosen envelope. -/
+noncomputable def properCostandardIsoCostandard (hd : HasDivisionStandardEnds D)
+    (hι : ∀ k, IsEssentialMono (ι k)) (i : I) :
+    properCostandard ι i ≅ costandard E i := by
+  let := hd.isIso_properCostandardToCostandard hι i
+  exact asIso (properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι i))
+
+/-- The identification is the comparison inclusion. -/
+@[simp]
+theorem properCostandardIsoCostandard_hom (hd : HasDivisionStandardEnds D)
+    (hι : ∀ k, IsEssentialMono (ι k)) (i : I) :
+    (hd.properCostandardIsoCostandard hι i).hom =
+      properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι i) :=
+  by rfl
+
+end HasDivisionStandardEnds
 
 end TauCeti.StratifiedAlgebras
