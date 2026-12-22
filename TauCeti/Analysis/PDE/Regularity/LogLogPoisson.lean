@@ -40,8 +40,9 @@ The gradient field `-x / (r² L)` has its classical derivative, of size `O(r⁻�
 across the origin, because `r⁻²` is integrable in dimension `d ≥ 3` and the field is small there in
 mean (`TauCeti.HasWeakFDerivOn.of_diff_singleton`); and `u` lies in `H¹(B)` with this gradient
 (`TauCeti.hasWeakFDerivOn_logLogInterior`). So `u` is a weak solution of `-Δu = f`. It lies in
-`H¹₀(B)` although it is unbounded, because its superlevel sets `{u ≥ k}`, `k > 0`, are closed balls
-inside `B` (`TauCeti.W1p.mem_w1p0Submodule_of_forall_exists_isCompact`). Since
+`H¹₀(B)` although it is unbounded, because it is radial and its profile
+`log log (4 / t) - log log 4` tends to `0` as `t → 1⁻`
+(`TauCeti.W1p.mem_w1p0Submodule_ball_of_tendsto`). Since
 `d / 2 > 2d / (d + 2)`, the datum acts continuously on `H¹₀(B)` and the weak equation holds against
 all of `H¹₀(B)`.
 
