@@ -83,15 +83,12 @@ theorem integral_eq_zero_of_hasDerivAt_mul_right {γ : ℝ → G} (hγ : Measura
     exact intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun t ht ↦ h_deriv g t (by simpa [uIcc_of_le zero_le_one] using ht))
       ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hg)
-  -- Fubini's theorem
-  have h_fubini : ∫ g, (∫ t in Ioc (0 : ℝ) 1, F' (g * γ t)) ∂μ =
-      ∫ _ in Ioc (0 : ℝ) 1, ∫ g, F' g ∂μ :=
-    integral_integral_skew_product (Z := G) (W := ℝ) (μ := μ) (ν := volume.restrict (Ioc 0 1))
-      (S := id) (T := fun t g ↦ g * γ t) (MeasurePreserving.id _)
-      (.of_forall fun t ↦ map_mul_right_eq_self μ (γ t)) (hF'.comp_snd _)
-      (measurable_snd.mul (hγ.comp measurable_fst))
-  calc ∫ g, F' g ∂μ = ∫ _ in Ioc (0 : ℝ) 1, ∫ g, F' g ∂μ := by simp
-    _ = ∫ g, (F (g * γ 1) - F (g * γ 0)) ∂μ := by rw [← h_fubini]; exact integral_congr_ae h_ftc
+  -- averaging over `t ∈ (0, 1]` (`integral_eq_of_probability_mean`)
+  have : IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) := ⟨by simp⟩
+  calc ∫ g, F' g ∂μ = ∫ g, (F (g * γ 1) - F (g * γ 0)) ∂μ :=
+        integral_eq_of_probability_mean (T := fun t g ↦ g * γ t)
+          (measurable_snd.mul (hγ.comp measurable_fst))
+          (.of_forall fun t ↦ map_mul_right_eq_self μ (γ t)) hF' h_ftc
     _ = 0 := by
       rw [integral_sub (hF.comp_mul_right _) (hF.comp_mul_right _), integral_mul_right_eq_self,
         integral_mul_right_eq_self, sub_self]

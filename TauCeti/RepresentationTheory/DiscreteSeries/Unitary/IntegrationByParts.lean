@@ -89,12 +89,9 @@ theorem IsDerivedAction.integral_smul_map_eq_neg_of_mem (hπ : IsUnitaryRep A π
       -∫ g, (rightDeriv hJ hJJ (Y : Matrix n n ℂ) f).val g • π g (ι v) ∂μ := by
   have : SecondCountableTopology (Matrix.unitaryGroupOf J) :=
     TopologicalSpace.Subtype.secondCountableTopology _
-  -- the curves `t ↦ g * expU (t • Y)` are continuous
-  have h_curve (g : Matrix.unitaryGroupOf J) : Continuous fun t : ℝ ↦ g * expU (t • Y) :=
-    continuous_iff_continuousAt.2 fun t ↦
-      (unitaryGroupOf.isClosedEmbedding_val (IsUnit.of_mul_eq_one J hJJ)).isEmbedding
-        |>.continuousAt_iff.2 (hasDerivAt_const_mul_expU_smul_const Y g t).continuousAt
-  have hγ : Measurable fun t : ℝ ↦ expU (t • Y) := by simpa using (h_curve 1).measurable
+  have hγ : Measurable fun t : ℝ ↦ expU (t • Y) :=
+    (continuous_expU.comp ((continuous_id.smul continuous_const).subtype_mk
+      fun t ↦ (t • Y).property)).measurable
   have h_int₁ := hπ.integrable_smul_apply hf (ι (ρ Y v))
   have h_int₂ := hπ.integrable_smul_apply hYf (ι v)
   -- the derivative of `g ↦ f g • π g (ι v)` along the right translations by `expU (t • Y)`
