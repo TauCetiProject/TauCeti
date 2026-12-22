@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Azumaya.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Opposite
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.Algebra.Algebra.CyclicQuotient
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 
 /-!
@@ -22,7 +23,8 @@ Balancing `M ⊗ A` over `Aᵉ` identifies `m ⊗ a` with `m a ⊗ 1` and `m a �
 
 `M ⊗_{Aᵉ} A ≃ M / [A, M]`, `m ⊗ a ↦ [m a]`,
 
-where `[A, M]` is spanned by the commutators `m a - a m`.
+where `[A, M]` is spanned by the commutators `m a - a m`. For `M = A` this is the cyclic quotient
+`A / [A, A]` of `TauCeti.cyclicQuotient`.
 
 ## Main definitions
 
@@ -30,6 +32,13 @@ where `[A, M]` is spanned by the commutators `m a - a m`.
 * `TauCeti.envelopingRightModule`: the right `Aᵉ`-module structure of a bimodule.
 * `TauCeti.bimoduleCommutator`: the submodule `[A, M]`.
 * `TauCeti.balancedTensorEnvelopingEquiv`: the equivalence `M ⊗_{Aᵉ} A ≃ M / [A, M]`.
+
+## Main results
+
+* `TauCeti.envelopingRightModule_smul_def`: the right action of `Aᵉ` is the left action along the
+  swap.
+* `TauCeti.bimoduleCommutator_self`: for `M = A`, the submodule `[A, M]` is
+  `TauCeti.commutatorSubmodule`.
 
 ## References
 
@@ -85,13 +94,21 @@ abbrev envelopingRightModule : Module (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ M :=
 
 variable {A M}
 
+/-- The right action of the enveloping algebra is its left action `TensorProduct.Algebra.module`
+along the swap: `m e` is the swap of `e` acting on `m`. -/
+theorem envelopingRightModule_smul_def (e : (A ⊗[k] Aᵐᵒᵖ)ᵐᵒᵖ) (m : M) :
+    let := envelopingRightModule k A M
+    let : Module (A ⊗[k] Aᵐᵒᵖ) M := TensorProduct.Algebra.module
+    e • m = envelopingOpEquiv k A e • m :=
+  -- Mathlib has no lemma for the scalar action of `Module.compHom`; this unfolds it.
+  (rfl)
+
 /-- The right action of a pure tensor of the enveloping algebra is `m (a ⊗ op b) = b m a`. -/
 theorem envelopingRightModule_op_tmul_smul (a b : A) (m : M) :
     let := envelopingRightModule k A M
     op (a ⊗ₜ[k] op b) • m = b • op a • m := by
-  let : Module (A ⊗[k] Aᵐᵒᵖ) M := TensorProduct.Algebra.module
-  change envelopingOpEquiv k A (op (a ⊗ₜ op b)) • m = _
-  rw [envelopingOpEquiv_op_tmul, TensorProduct.Algebra.smul_def]
+  intro
+  rw [envelopingRightModule_smul_def, envelopingOpEquiv_op_tmul, TensorProduct.Algebra.smul_def]
 
 variable (A M)
 
@@ -106,16 +123,16 @@ theorem isScalarTower_envelopingRightModule :
   induction e using TensorProduct.inductionOn with
   | tmul a b =>
     induction b using MulOpposite.rec' with | _ b
-    rw [← op_smul, TensorProduct.smul_tmul', envelopingRightModule_op_tmul_smul,
-      envelopingRightModule_op_tmul_smul, op_smul, smul_assoc, ← algebraMap_smul A r (op a • m),
-      ← algebraMap_smul A r (b • op a • m), smul_smul, smul_smul, Algebra.commutes]
+    have : SMulCommClass k A M := IsScalarTower.to_smulCommClass
+    rw [← op_smul, TensorProduct.smul_tmul']
+    simp only [envelopingRightModule_op_tmul_smul, op_smul, smul_assoc, smul_comm b r]
   | add e f he hf => rw [op_add, smul_add, add_smul, he, hf, add_smul, smul_add]
 
 end RightModule
 
 section Commutator
 
-variable (k A M : Type*) [CommRing k] [Ring A] [AddCommGroup M] [Module k M]
+variable (k A M : Type*) [Semiring k] [Semiring A] [AddCommGroup M] [Module k M]
   [Module A M] [Module Aᵐᵒᵖ M]
 
 /-- The submodule `[A, M]` of an `A`-bimodule spanned by the commutators `m a - a m`. -/
@@ -130,13 +147,15 @@ theorem bimoduleCommutator_def :
 variable {A M}
 
 /-- The commutators `m a - a m` belong to `[A, M]`. -/
+@[simp]
 theorem op_smul_sub_smul_mem_bimoduleCommutator (a : A) (m : M) :
     op a • m - a • m ∈ bimoduleCommutator k A M :=
   Submodule.subset_span ⟨a, m, rfl⟩
 
 /-- In `M / [A, M]`, `[m a] = [a m]`. -/
-theorem mk_op_smul_eq_mk_smul (a : A) (m : M) :
-    (bimoduleCommutator k A M).mkQ (op a • m) = (bimoduleCommutator k A M).mkQ (a • m) :=
+theorem mk_op_smul_eq_mk_smul (k : Type*) [Ring k] [Module k M] (a : A) (m : M) :
+    (Submodule.Quotient.mk (op a • m) : M ⧸ bimoduleCommutator k A M) =
+      Submodule.Quotient.mk (a • m) :=
   (Submodule.Quotient.eq _).2 (op_smul_sub_smul_mem_bimoduleCommutator k a m)
 
 /-- `[A, M]` is contained in a submodule as soon as all commutators are. -/
@@ -149,6 +168,15 @@ theorem bimoduleCommutator_le_iff {S : Submodule k M} :
 theorem bimoduleCommutator_eq_bot (h : ∀ (a : A) (m : M), op a • m = a • m) :
     bimoduleCommutator k A M = ⊥ :=
   le_bot_iff.1 <| (bimoduleCommutator_le_iff k).2 fun a m ↦ by simp [h a m]
+
+/-- For the regular bimodule, `[A, A]` is the span `TauCeti.commutatorSubmodule` of the additive
+commutators, so `A / [A, A]` is the cyclic quotient `TauCeti.cyclicQuotient`. -/
+@[simp]
+theorem bimoduleCommutator_self (k A : Type*) [Semiring k] [Ring A] [Module k A] :
+    bimoduleCommutator k A A = commutatorSubmodule k A :=
+  le_antisymm ((bimoduleCommutator_le_iff k).2 fun a m ↦ by simp)
+    (commutatorSubmodule_le_iff.2 fun m a ↦ by
+      simpa using op_smul_sub_smul_mem_bimoduleCommutator k a m)
 
 end Commutator
 
@@ -170,16 +198,18 @@ private def mulMk : M →ₗ[k] A →ₗ[k] M ⧸ bimoduleCommutator k A M :=
 variable {k A M} in
 omit [IsScalarTower k A M] [SMulCommClass A Aᵐᵒᵖ M] in
 private theorem mulMk_apply (m : M) (a : A) :
-    mulMk k A M m a = (bimoduleCommutator k A M).mkQ (op a • m) := rfl
+    mulMk k A M m a = Submodule.Quotient.mk (op a • m) := by
+  simp [mulMk]
 
 private theorem mulMk_balanced (e : A ⊗[k] Aᵐᵒᵖ) (m : M) (x : A) :
     mulMk k A M (op e • m) x = mulMk k A M m (e • x) := by
   induction e using TensorProduct.inductionOn with
   | tmul a b =>
     induction b using MulOpposite.rec' with | _ b
+    -- `[(b (m a)) x] = [b ((m a) x)] = [((m a) x) b] = [m (a x b)]`
     rw [envelopingRightModule_op_tmul_smul, TensorProduct.Algebra.smul_def, mulMk_apply,
-      mulMk_apply, ← smul_comm b (op x), ← mk_op_smul_eq_mk_smul, smul_smul, smul_smul, smul_eq_mul,
-      op_smul_eq_mul, ← op_mul, ← op_mul]
+      mulMk_apply, ← smul_comm b (op x), ← mk_op_smul_eq_mk_smul]
+    simp only [smul_smul, op_smul_eq_mul, smul_eq_mul, op_mul, mul_assoc]
   | add e f he hf => rw [op_add, add_smul, map_add, LinearMap.add_apply, he, hf, add_smul, map_add]
 
 private theorem op_smul_tmul_one (a : A) (m : M) :
@@ -197,7 +227,12 @@ private theorem smul_tmul_one (a : A) (m : M) :
     one_smul, op_smul_eq_mul, one_mul] at h
 
 /-- **The tensor product of a bimodule with the algebra over the enveloping algebra**:
-`M ⊗_{Aᵉ} A ≃ M / [A, M]`, `m ⊗ a ↦ [m a]`, with inverse `[m] ↦ m ⊗ 1`. -/
+`M ⊗_{Aᵉ} A ≃ M / [A, M]`, `m ⊗ a ↦ [m a]`, with inverse `[m] ↦ m ⊗ 1`.
+
+Here `M` is a right module over `Aᵉ = A ⊗[k] Aᵐᵒᵖ` by `TauCeti.envelopingRightModule`, and `A` is a
+left `Aᵉ`-module by `instModuleTensorProductMop`. Neither is a global instance, so a file that uses
+this equivalence or its lemmas has to enable both, with
+`attribute [local instance] instModuleTensorProductMop envelopingRightModule`. -/
 def balancedTensorEnvelopingEquiv :
     BalancedTensorProduct k (A ⊗[k] Aᵐᵒᵖ) M A ≃ₗ[k] M ⧸ bimoduleCommutator k A M :=
   .ofLinearMap
@@ -218,7 +253,7 @@ variable {k A M}
 @[simp]
 theorem balancedTensorEnvelopingEquiv_tmul (m : M) (a : A) :
     balancedTensorEnvelopingEquiv k A M (BalancedTensorProduct.tmul k (A ⊗[k] Aᵐᵒᵖ) m a) =
-      (bimoduleCommutator k A M).mkQ (op a • m) := by
+      Submodule.Quotient.mk (op a • m) := by
   simp [balancedTensorEnvelopingEquiv, mulMk_apply]
 
 /-- The inverse of `M ⊗_{Aᵉ} A ≃ M / [A, M]` sends `[m]` to `m ⊗ 1`. -/

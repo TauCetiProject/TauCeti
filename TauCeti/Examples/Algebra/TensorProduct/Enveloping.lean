@@ -45,13 +45,14 @@ example (k : Type*) [CommRing k] :
 
 /-- For a commutative algebra, `[A, A] = 0`. -/
 example (k A : Type*) [CommRing k] [CommRing A] [Algebra k A] : bimoduleCommutator k A A = ⊥ :=
-  bimoduleCommutator_eq_bot k fun a m ↦ by simp [mul_comm]
+  (bimoduleCommutator_self k A).trans (commutatorSubmodule_eq_bot k A)
 
 /-- In `Mat₂(k)` the elementary matrix `E₀₁` is a commutator. -/
 example (k : Type*) [CommRing k] :
     (single 0 1 1 : Matrix (Fin 2) (Fin 2) k) ∈
       bimoduleCommutator k (Matrix (Fin 2) (Fin 2) k) (Matrix (Fin 2) (Fin 2) k) := by
-  simpa using op_smul_sub_smul_mem_bimoduleCommutator k
-    (single 1 1 1 : Matrix (Fin 2) (Fin 2) k) (single 0 1 1 : Matrix (Fin 2) (Fin 2) k)
+  rw [bimoduleCommutator_self]
+  simpa using mul_sub_mul_mem_commutatorSubmodule k (Matrix (Fin 2) (Fin 2) k)
+    (single 0 1 1) (single 1 1 1)
 
 end TauCeti
