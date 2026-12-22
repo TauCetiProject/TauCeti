@@ -9,7 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Quadratic.Transformation
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.JacobiFunction
+import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Jacobi.Function
 
 /-!
 # The quadratic transformation of Jacobi functions and the zonal `SU(1,1)` case

@@ -532,6 +532,19 @@ theorem mem_affineFrameSystem_carrier_iff {p : ℕ} {A : Matrix (m ⊕ Unit) (Fi
       A ∈ unimodularFrames R (m ⊕ Unit) (Fin p) ∧ ∀ j, A (.inr ()) j = 1 :=
   Iff.rfl
 
+/-- Subtracting the first vertex from the remaining vertices of an affine frame
+gives a linear frame on the free coordinates. -/
+theorem sub_first_mem_unimodularFrames {p : ℕ} {A : Matrix (m ⊕ Unit) (Fin (p + 1)) R}
+    (hA : A ∈ (affineFrameSystem R m).carrier (p + 1)) :
+    (of fun i j ↦ A (.inl i) (Fin.succ j) - A (.inl i) 0) ∈
+      unimodularFrames R m (Fin p) := by
+  obtain ⟨⟨B, hB⟩, hlast⟩ := mem_affineFrameSystem_carrier_iff.mp hA
+  refine ⟨B.submatrix Fin.succ Sum.inl, Matrix.ext fun i j ↦ ?_⟩
+  have h (c : Fin (p + 1)) := congrFun₂ hB i.succ c
+  simp only [Matrix.mul_apply, Fintype.sum_sum_type, Fintype.sum_unique, hlast, mul_one] at h
+  simpa [Matrix.mul_apply, mul_sub, Finset.sum_sub_distrib, Matrix.one_apply] using
+    congrArg₂ (· - ·) (h j.succ) (h 0)
+
 /-! ### Exactness in low degrees -/
 
 omit [DecidableEq m] in
