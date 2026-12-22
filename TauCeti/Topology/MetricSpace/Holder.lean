@@ -83,7 +83,8 @@ positive exponent, is equicontinuous on that set
 every compact subset of an open subset of a locally compact space is continuous on that open set
 (`TauCeti.continuousOn_of_forall_isCompact_holderOnWith`). A map with a Hölder bound of positive
 real exponent on a set, stated with `dist` and a real constant, is continuous on that set
-(`TauCeti.continuousOn_of_dist_le_mul_rpow`).
+(`TauCeti.continuousOn_of_dist_le_mul_rpow`, and its norm form for functions on `ℝ`,
+`TauCeti.continuousOn_of_norm_sub_le_mul_rpow`).
 
 ## Main declarations
 
@@ -1266,5 +1267,14 @@ theorem continuousOn_of_dist_le_mul_rpow {X Y : Type*} [PseudoMetricSpace X]
     fun x hx y hy ↦ ?_).continuousOn (Real.toNNReal_pos.2 hα)
   rw [Real.coe_toNNReal _ hα.le]
   exact (hf x hx y hy).trans (by gcongr; exact Real.le_coe_toNNReal C)
+
+/-- A function `f : ℝ → E` with a Hölder bound `‖f t - f s‖ ≤ C * |t - s| ^ α`, `α > 0`, between
+all points of a set `S` is continuous on `S`: the norm form of
+`TauCeti.continuousOn_of_dist_le_mul_rpow`. -/
+theorem continuousOn_of_norm_sub_le_mul_rpow {E : Type*} [SeminormedAddCommGroup E] {f : ℝ → E}
+    {S : Set ℝ} {α C : ℝ} (hα : 0 < α)
+    (hf : ∀ s ∈ S, ∀ t ∈ S, ‖f t - f s‖ ≤ C * |t - s| ^ α) : ContinuousOn f S :=
+  continuousOn_of_dist_le_mul_rpow hα fun x hx y hy ↦ by
+    simpa only [dist_eq_norm, Real.norm_eq_abs] using hf y hy x hx
 
 end TauCeti
