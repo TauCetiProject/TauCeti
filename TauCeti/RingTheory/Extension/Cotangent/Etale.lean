@@ -5,6 +5,7 @@ Authors: Claude, Codex
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.OrzechProperty
 public import Mathlib.RingTheory.Smooth.Basic
@@ -43,19 +44,11 @@ theorem formallyEtale_iff_bijective_cotangentComplex [FormallySmooth A P.Ring] :
     refine ⟨P.cotangentComplex_injective_iff.mpr inferInstance, ?_⟩
     intro x
     exact (P.exact_cotangentComplex_toKaehler x).mp (Subsingleton.elim _ _)
-  have hSmooth : FormallySmooth A C := by
-    rw [P.formallySmooth_iff_split_injection]
-    exact ⟨(LinearEquiv.ofBijective P.cotangentComplex hbij).symm.toLinearMap, by
-      ext x
-      simp⟩
-  have hUnram : FormallyUnramified A C := by
-    constructor
-    have hzero (x : Ω[C⁄A]) : x = 0 := by
-      obtain ⟨y, rfl⟩ := P.toKaehler_surjective x
-      obtain ⟨z, rfl⟩ := hbij.2 y
-      exact P.exact_cotangentComplex_toKaehler.apply_apply_eq_zero z
-    exact ⟨fun x y ↦ (hzero x).trans (hzero y).symm⟩
-  exact FormallyEtale.of_formallyUnramified_and_formallySmooth
+  have hzero (x : Ω[C⁄A]) : x = 0 := by
+    obtain ⟨y, rfl⟩ := P.toKaehler_surjective x
+    obtain ⟨z, rfl⟩ := hbij.2 y
+    exact P.exact_cotangentComplex_toKaehler.apply_apply_eq_zero z
+  exact ⟨⟨fun x y ↦ (hzero x).trans (hzero y).symm⟩, P.cotangentComplex_injective_iff.mp hbij.1⟩
 
 /-- If the differentials of generators of the kernel of a formally smooth extension form
 a basis of its relative cotangent space, the quotient is formally étale. -/
@@ -97,3 +90,38 @@ theorem formallyEtale_of_span_eq_ker_of_span_D_eq_top [FormallySmooth A P.Ring] 
     simp [e, f]
 
 end Algebra.Extension
+
+namespace Module.Basis
+
+/-- **The common zero locus of étale coordinates is étale over the base.** If `W` is smooth over
+`A` and the differentials of `x : ι → W` form a basis of `Ω[W⁄A]`, then `W ⧸ (x)` is étale over
+`A`. This is the finite presentation case of
+`Algebra.Extension.formallyEtale_of_span_eq_ker_of_basis_D`. -/
+theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algebra A W]
+    [Algebra.Smooth A W] {ι : Type*} {x : ι → W}
+    (b : Basis ι W Ω[W⁄A]) (hb : ∀ i, b i = D A W (x i)) :
+    Algebra.Etale A (W ⧸ Ideal.span (Set.range x)) := by
+  let I := Ideal.span (Set.range x)
+  let P := Algebra.Extension.ofSurjective (Ideal.Quotient.mkₐ A I)
+    (Ideal.Quotient.mkₐ_surjective A I)
+  have hker : Ideal.span (Set.range x) = P.ker := by
+    exact (Ideal.mk_ker (I := I)).symm
+  have : Algebra.FormallySmooth A P.Ring :=
+    (inferInstance : Algebra.FormallySmooth A W)
+  have hformally : Algebra.FormallyEtale A (W ⧸ I) := by
+    apply P.formallyEtale_of_span_eq_ker_of_basis_D x hker (b.baseChange (W ⧸ I))
+    intro i
+    change (b.baseChange (W ⧸ I)) i = (1 : W ⧸ I) ⊗ₜ[W] D A W (x i)
+    rw [Basis.baseChange_apply, hb]
+  have hfg : I.FG := by
+    by_cases hW : Subsingleton W
+    · have := hW
+      have : I = ⊤ := Subsingleton.elim _ _
+      rw [this]
+      exact Ideal.fg_top _
+    · have := not_subsingleton_iff_nontrivial.mp hW
+      have : Finite ι := Module.Finite.finite_basis b
+      exact Submodule.fg_span (Set.finite_range x)
+  exact ⟨hformally, Algebra.FinitePresentation.quotient hfg⟩
+
+end Module.Basis
