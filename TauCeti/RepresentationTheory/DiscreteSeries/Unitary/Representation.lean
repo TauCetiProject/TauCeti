@@ -188,8 +188,10 @@ theorem const_smul (hc : IsCoeffMap ρ c) (a : ℂ) : IsCoeffMap ρ (a • c) :=
 coefficient map. -/
 theorem continuousLinearMap_comp (hc : IsCoeffMap ρ c) (φ : X →L[ℂ] X') :
     IsCoeffMap ρ fun g ↦ φ.toLinearMap ∘ₗ c g :=
-  isCoeffMap_iff.2 fun g Y v t ↦
-    (φ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t (isCoeffMap_iff.1 hc g Y v t)
+  isCoeffMap_iff.2 fun g Y v t ↦ by
+    simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.coe_restrictScalars', Function.comp_def] using
+      (φ.restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t (isCoeffMap_iff.1 hc g Y v t)
 
 /-- Precomposing a coefficient map for `σ` with a linear map `f : M → W` that intertwines `ρ`
 with `σ` on `𝔲(J)` gives a coefficient map for `ρ`. -/
