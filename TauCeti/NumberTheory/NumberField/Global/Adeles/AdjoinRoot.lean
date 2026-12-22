@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.GaloisAction
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -32,6 +33,10 @@ and only if `P` divides `q`.
   diagonal image of its value in `E[X]/(P)`.
 * `AdjoinRoot.aeval_finiteAdele_surjective`: every finite adele of `E[X]/(P)` is `q(root)`.
 * `AdjoinRoot.aeval_finiteAdele_eq_zero_iff`: `q(root) = 0` if and only if `P` divides `q`.
+* `AdjoinRoot.aeval_finiteAdele_eq_iff`: `q(root) = r(root)` if and only if `P` divides `q - r`.
+* `AdjoinRoot.finiteAdeleEquiv_aeval_finiteAdele`: a ring isomorphism `g : E[X]/(P) ≃ E[X]/(Q)`
+  over an automorphism `σ` of `E` carries `q(root)` to the value at `g(root)` of `q` with `σ`
+  applied to its coefficients.
 
 ## Provenance
 
@@ -100,5 +105,34 @@ theorem aeval_finiteAdele_eq_zero_iff (q : 𝔸ᶠ[E][X]) :
     aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q = 0 ↔
       P.map (algebraMap E 𝔸ᶠ[E]) ∣ q := by
   rw [← finiteAdeleAlgEquiv_mk, map_eq_zero_iff _ (AlgEquiv.injective _), mk_eq_zero]
+
+/-- Two polynomials over the finite adeles of `E` agree at the diagonal image of the root of `P`
+exactly when the image of `P` divides their difference. -/
+theorem aeval_finiteAdele_eq_iff {q r : 𝔸ᶠ[E][X]} :
+    aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q =
+        aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) r ↔
+      P.map (algebraMap E 𝔸ᶠ[E]) ∣ q - r := by
+  rw [← sub_eq_zero, ← map_sub, aeval_finiteAdele_eq_zero_iff]
+
+/-- **Transport of the adelic presentation.** Let `g : E[X]/(P) ≃+* E[X]/(Q)` be a ring
+isomorphism over an automorphism `σ` of `E`. Transporting the finite adele `q(root P)` along `g`
+gives the value at the image of `g (root P)` of `q` with `σ` applied to its coefficients. -/
+theorem finiteAdeleEquiv_aeval_finiteAdele {Q : E[X]} [Fact (Irreducible Q)] {σ : E ≃+* E}
+    {g : AdjoinRoot P ≃+* AdjoinRoot Q} (hg : ∀ x, g (of P x) = of Q (σ x)) (q : 𝔸ᶠ[E][X]) :
+    TauCeti.GlobalNumberFields.finiteAdeleEquiv _ _ g
+        (aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q) =
+      aeval (algebraMap (AdjoinRoot Q) 𝔸ᶠ[AdjoinRoot Q] (g (root P)))
+        (q.map (TauCeti.GlobalNumberFields.finiteAdeleEquiv E E σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E])) := by
+  have h : (TauCeti.GlobalNumberFields.finiteAdeleEquiv _ _ g : 𝔸ᶠ[AdjoinRoot P] →+*
+      𝔸ᶠ[AdjoinRoot Q]).comp (algebraMap 𝔸ᶠ[E] 𝔸ᶠ[AdjoinRoot P]) =
+      (algebraMap 𝔸ᶠ[E] 𝔸ᶠ[AdjoinRoot Q]).comp
+        (TauCeti.GlobalNumberFields.finiteAdeleEquiv E E σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]) := by
+    refine RingHom.ext fun a ↦ ?_
+    simpa only [RingHom.comp_apply, RingHom.coe_coe, algebraMap_finiteAdeleExtensionAlgebra] using
+      TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension E (AdjoinRoot P)
+        (L' := AdjoinRoot Q) (e := σ) (f := g)
+        (fun x ↦ by rw [algebraMap_eq, algebraMap_eq]; exact hg x) a
+  rw [aeval_def, aeval_def, eval₂_map, ← h, ← RingHom.coe_coe, hom_eval₂, RingHom.coe_coe,
+    TauCeti.GlobalNumberFields.finiteAdeleEquiv_algebraMap]
 
 end AdjoinRoot
