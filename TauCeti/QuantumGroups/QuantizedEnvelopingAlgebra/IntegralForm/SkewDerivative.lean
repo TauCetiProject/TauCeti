@@ -105,7 +105,8 @@ private theorem skew_mem (i : ι) {x : H}
     (fun _ _ hx hy => ?_) hu
   · refine ⟨θ^(j, n), by rw [map_quantumDividedPower, positiveHalf_generator],
       positiveHalf_dividedPower_mem j n, ?_, dividedPower_step i j n⟩
-    rw [halfScale_quantumDividedPower, map_smul, cartanBraiding_apply, ← zpow_natCast, ← zpow_mul]
+    rw [map_quantumDividedPower, halfScale_generator, quantumDividedPower_smul, map_smul,
+      cartanBraiding_apply, ← zpow_natCast, ← zpow_mul]
     exact laurentParameter_pow_zpow_smul_mem _ _ (positiveHalf_dividedPower_mem j n)
   · refine ⟨algebraMap K H (algebraMap ℤ[T;T⁻¹] K a), ?_, ?_, ?_, ?_, ?_⟩
     · rw [AlgHom.commutes, ← IsScalarTower.algebraMap_apply]
@@ -208,13 +209,15 @@ theorem positiveHalf_mem_integralFormPositive_of_sum_mul_mem_left (i : ι) {N : 
     φ (s n) ∈ integralFormPositive D K := by
   refine coeff_mem (δ := (halfRemove χ hχ i).toLinearMap)
     (P := fun n => LinearMap.mulLeft K θ^(i, n))
-    (i := i) (fun x => positiveHalf_halfRemove_mem_integralFormPositive i) (fun n x hx => ?_)
-    (fun x => by simp) (fun n hn x hx => ?_) hs h hn
+    (i := i) (fun x hx => ?_) (fun n x hx => ?_) (fun x => by simp) (fun n hn x hx => ?_)
+    (by simpa only [SigmaDerivation.coe_toLinearMap] using hs) h hn
+  · rw [SigmaDerivation.coe_toLinearMap]
+    exact positiveHalf_halfRemove_mem_integralFormPositive i hx
   · rw [LinearMap.mulLeft_apply, map_mul]
     exact mul_mem (positiveHalf_dividedPower_mem i n) hx
-  · replace hx : halfRemove χ hχ i x = 0 := hx
-    refine (SigmaDerivation.leibniz _ _ _).trans ?_
-    rw [LinearMap.mulLeft_apply, hx, mul_zero, zero_add,
+  · rw [SigmaDerivation.coe_toLinearMap] at hx ⊢
+    rw [LinearMap.mulLeft_apply, LinearMap.mulLeft_apply, SigmaDerivation.leibniz, hx, mul_zero,
+      zero_add,
       halfRemove_quantumDividedPower_succ hχ (cartanBraiding_self D v i)
         (quantumFactorial_ne_zero_of_le (Nat.le_sub_one_of_lt hn) hN), smul_mul_assoc]
 
