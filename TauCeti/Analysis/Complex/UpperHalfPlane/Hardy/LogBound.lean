@@ -25,11 +25,11 @@ limit of `F(x + iy)` as `y → 0⁺`. If `F` is not identically zero, then `f �
 
 * `TauCeti.MemUpperHalfPlaneHardy.ae_ne_zero_of_ae_tendsto_slice`: `f ≠ 0` almost everywhere if
   `F` is nonzero at some point of `ℂ₊`.
-* `TauCeti.MemUpperHalfPlaneHardy.integrable_upperHalfPlanePoissonMeasure_log_norm_of_ae_tendsto_slice`:
+* `MemUpperHalfPlaneHardy.integrable_upperHalfPlanePoissonMeasure_log_norm_of_ae_tendsto_slice`:
   `log |f| ∈ L¹(Π)`. With Lean's convention `log 0 = 0` this needs no hypothesis `F ≢ 0`.
 * `TauCeti.MemUpperHalfPlaneHardy.log_norm_le_integral_of_ae_tendsto_slice`: the **logarithmic
-  bound** `log |F(z)| ≤ ∫ P(z, x) log |f(x)| dx` where `F z ≠ 0`. At a zero of `F` the classical left
-  side is `-∞`, but with Lean's convention `log 0 = 0` the inequality can fail there.
+  bound** `log |F(z)| ≤ ∫ P(z, x) log |f(x)| dx` where `F z ≠ 0`. At a zero of `F` the classical
+  left side is `-∞`, but with Lean's convention `log 0 = 0` the inequality can fail there.
 
 The vertical translates `F(· + iε)` are bounded, so the bound for bounded holomorphic functions
 (`TauCeti.log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm`) applies to them. Their
