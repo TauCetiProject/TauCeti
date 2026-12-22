@@ -16,9 +16,9 @@ public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
 import Mathlib.RingTheory.KrullDimension.Zero
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
-import TauCeti.RingTheory.Nilpotent.NatCast
 import TauCeti.RingTheory.Pullback
 
 /-!
@@ -151,7 +151,10 @@ theorem isOfFinOrder_map_augmentation_iff {A : ArtinLocalAlg Λ k} {m : ℕ} (hm
   have hmA : IsNilpotent (m : A.obj.left) :=
     Ring.KrullDimLE.isNilpotent_iff_mem_maximalIdeal.mpr
       (by rw [← augmentation_eq_zero_iff, map_natCast, hm])
-  have hfin := hX.isOfFinOrder_one_add hm₀ (by simpa using hmA.map (Matrix.scalar n))
+  obtain ⟨s, hs⟩ := hmA.map (Matrix.scalar n)
+  obtain ⟨e, he⟩ := exists_one_add_pow_eq_one_of_natCast_eq_zero (p := m ^ s)
+    (by simpa using hs) hX
+  have hfin := isOfFinOrder_iff_pow_eq_one.mpr ⟨_, by positivity, he⟩
   rw [add_sub_cancel, Units.isOfFinOrder_val] at hfin
   exact hfin.of_pow hr.ne'
 

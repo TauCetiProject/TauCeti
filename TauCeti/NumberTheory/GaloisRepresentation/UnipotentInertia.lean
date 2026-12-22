@@ -124,9 +124,9 @@ variable (h : IsUnipotentInertiaNormalForm ρbar χ δ z)
 include h
 
 /-- The matrix `ρbar(τ) - 1` has square zero. -/
-theorem coe_apply_iwasawaTau_sub_one_sq :
+theorem coe_apply_iwasawaTau_sub_one_sq_eq_zero :
     ((ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1) ^ 2 = 0 := by
-  rw [h.coe_apply_iwasawaTau, upperUnitriangular_sub_one_sq_fin_two]
+  rw [h.coe_apply_iwasawaTau, upperUnitriangular_sub_one_sq_eq_zero_fin_two]
 
 /-- The determinant `q * δ ^ 2` of `ρbar(σ)` is nonzero in `k`; in particular `q` is invertible in
 `k`. -/
@@ -158,7 +158,7 @@ theorem isOfFinOrder_apply (g : IwasawaGroup K) : IsOfFinOrder (ρbar g) :=
 theorem exists_natCast_eq_zero : ∃ m : ℕ, m ≠ 0 ∧ (m : k) = 0 := by
   obtain ⟨m, hm, h1⟩ := isOfFinOrder_iff_pow_eq_one.mp (h.isOfFinOrder_apply (iwasawaTau K))
   refine ⟨m, hm.ne', ?_⟩
-  have hpow := one_add_pow_of_sq_eq_zero h.coe_apply_iwasawaTau_sub_one_sq m
+  have hpow := one_add_pow_of_sq_eq_zero h.coe_apply_iwasawaTau_sub_one_sq_eq_zero m
   rw [add_sub_cancel, ← Units.val_pow_eq_pow_val, h1, h.coe_apply_iwasawaTau] at hpow
   simpa [-nsmul_eq_mul] using congrFun (congrFun hpow.symm 0) 1
 
@@ -168,7 +168,8 @@ end IsUnipotentInertiaNormalForm
 determinant `χ`. -/
 noncomputable def unipotentInertiaProblem (h : IsUnipotentInertiaNormalForm ρbar χ δ z) :
     DeformationProblem Λ ρbar :=
-  .unipotentAt Λ (iwasawaTau K) 2 h.coe_apply_iwasawaTau_sub_one_sq ⊓ .fixedDet χ h.det_residual_eq
+  .unipotentAt Λ (iwasawaTau K) 2 h.coe_apply_iwasawaTau_sub_one_sq_eq_zero ⊓
+    .fixedDet χ h.det_residual_eq
 
 /-- A lift satisfies the unipotent-inertia problem exactly when `(ρ(τ) - 1) ^ 2 = 0` and it has
 determinant `χ`. -/
@@ -527,7 +528,7 @@ theorem exists_isUnipotentInertiaNormalForm [HenselianLocalRing Λ]
   obtain ⟨p, hp⟩ : ∃ p : intertwiningPairsFinTwo (Nat.card 𝓀[K] : k),
       p.val = ((ρbar (iwasawaTau K) : Matrix (Fin 2) (Fin 2) k) - 1,
         (ρbar (iwasawaSigma K) : Matrix (Fin 2) (Fin 2) k)) :=
-    ⟨⟨_, mem_intertwiningPairs ρbar (by rw [hτ, upperUnitriangular_sub_one_sq_fin_two])
+    ⟨⟨_, mem_intertwiningPairs ρbar (by rw [hτ, upperUnitriangular_sub_one_sq_eq_zero_fin_two])
       (by simp [hτ])⟩, rfl⟩
   obtain ⟨⟨a, b, d, c⟩, rfl⟩ := (intertwiningPairsFinTwoEquiv _).symm.surjective p
   rw [coe_intertwiningPairsFinTwoEquiv_symm_apply, hτ, Prod.mk.injEq] at hp
