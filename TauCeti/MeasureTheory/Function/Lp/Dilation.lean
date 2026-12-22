@@ -471,8 +471,9 @@ theorem eLpNorm_comp_add_mul {G : Type*} [TopologicalSpace G] [ContinuousENorm G
 
 /-- An affine change of variables with nonzero slope preserves an `Lᵖ` inequality with
 exactly the same constant, including infinite seminorms and exponents `0` and `∞`. -/
-theorem eLpNorm_comp_add_mul_le_iff {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
-    (F g : ℝ → G) (a : ℝ) {r : ℝ} (hr : r ≠ 0) (p C : ℝ≥0∞) :
+theorem eLpNorm_comp_add_mul_le_iff {G H : Type*}
+    [TopologicalSpace G] [ContinuousENorm G] [TopologicalSpace H] [ContinuousENorm H]
+    (F : ℝ → G) (g : ℝ → H) (a : ℝ) {r : ℝ} (hr : r ≠ 0) (p C : ℝ≥0∞) :
     eLpNorm (fun x ↦ F (a + r * x)) p volume ≤
         C * eLpNorm (fun x ↦ g (a + r * x)) p volume ↔
       eLpNorm F p volume ≤ C * eLpNorm g p volume := by

@@ -40,9 +40,8 @@ theorem haarPiece_comp_add_mul (f : ℝ → E) (a b l : ℝ) {r : ℝ} (hr : 0 <
       haarPiece (a + r * b) (r * l) f (a + r * x) := by
   have hpre (u v : ℝ) :
       (fun t ↦ a + r * t) ⁻¹' Ico (a + r * u) (a + r * v) = Ico u v := by
-    ext t
-    simp only [mem_preimage, mem_Ico, add_le_add_iff_left, add_lt_add_iff_left,
-      mul_le_mul_iff_right₀ hr, mul_lt_mul_iff_right₀ hr]
+    exact (OrderEmbedding.ofStrictMono _
+      ((strictMono_mul_left_of_pos hr).const_add a)).preimage_Ico u v
   have hint (u v : ℝ) :
       ∫ t in Ico u v, f (a + r * t) =
         r⁻¹ • ∫ t in Ico (a + r * u) (a + r * v), f t := by
@@ -54,33 +53,13 @@ theorem haarPiece_comp_add_mul (f : ℝ → E) (a b l : ℝ) {r : ℝ} (hr : 0 <
   have hleft : a + r * x ∈ Ico (a + r * b) (a + r * b + r * l / 2) ↔
       x ∈ Ico b (b + l / 2) := by
     rw [← hmid]
-    simp only [mem_Ico, add_le_add_iff_left, add_lt_add_iff_left,
-      mul_le_mul_iff_right₀ hr, mul_lt_mul_iff_right₀ hr]
+    exact Set.ext_iff.mp (hpre _ _) x
   have hright : a + r * x ∈ Ico (a + r * b + r * l / 2) (a + r * b + r * l) ↔
       x ∈ Ico (b + l / 2) (b + l) := by
     rw [← hmid, ← hend]
-    simp only [mem_Ico, add_le_add_iff_left, add_lt_add_iff_left,
-      mul_le_mul_iff_right₀ hr, mul_lt_mul_iff_right₀ hr]
+    exact Set.ext_iff.mp (hpre _ _) x
   simp only [haarPiece_def, hint, hmid, hend, hleft, hright, ← smul_sub,
     smul_smul, mul_inv_rev]
-
-/-- Positive dyadic dilations and translations preserve compatibility of grid offsets.
-The dilation by `2 ^ m` shifts generation `k + m` to generation `k`. -/
-theorem IsDyadicOffset.affine {b : ℤ → ℝ} (hb : IsDyadicOffset b) (a : ℝ) (m : ℤ) :
-    IsDyadicOffset (fun k ↦ a + (2 : ℝ) ^ m * b (k + m)) := by
-  rw [isDyadicOffset_iff] at hb ⊢
-  intro k
-  obtain ⟨z, hz⟩ := hb (k + m)
-  refine ⟨z, ?_⟩
-  have hpow : (2 : ℝ) ^ m * 2 ^ (-(k + m + 1)) = 2 ^ (-(k + 1)) := by
-    rw [← zpow_add₀ (by norm_num)]
-    congr 1
-    omega
-  rw [hz]
-  have hk : k + m + 1 = k + 1 + m := by omega
-  rw [hk, mul_add, ← mul_assoc, mul_comm ((2 : ℝ) ^ m) (z : ℝ), mul_assoc,
-    ← hk, hpow]
-  ring
 
 /-- Grid points are carried to grid points by the affine dyadic normalization. -/
 @[simp]
@@ -95,6 +74,15 @@ theorem dyadicGridPoint_affine (b : ℤ → ℝ) (a : ℝ) (m k j : ℤ) :
   rw [mul_comm ((2 : ℝ) ^ m) (j : ℝ), mul_assoc, hpow]
   ring
 
+/-- Positive dyadic dilations and translations preserve compatibility of grid offsets.
+The dilation by `2 ^ m` shifts generation `k + m` to generation `k`. -/
+theorem IsDyadicOffset.affine {b : ℤ → ℝ} (hb : IsDyadicOffset b) (a : ℝ) (m : ℤ) :
+    IsDyadicOffset (fun k ↦ a + (2 : ℝ) ^ m * b (k + m)) := by
+  apply isDyadicOffset_iff_exists_dyadicGridPoint_eq.mpr
+  intro k i
+  obtain ⟨i', hi'⟩ := hb.exists_dyadicGridPoint_eq (by omega : k + m ≤ k + 1 + m) i
+  exact ⟨i', by simp only [dyadicGridPoint_affine, hi']⟩
+
 /-- Pulling a cell in the normalized grid back by `x ↦ a + 2 ^ m * x` gives
 the corresponding cell in the original grid. -/
 @[simp]
@@ -102,11 +90,9 @@ theorem preimage_dyadicGridCell_affine (b : ℤ → ℝ) (a : ℝ) (m k j : ℤ)
     (fun x ↦ a + (2 : ℝ) ^ m * x) ⁻¹'
       dyadicGridCell (fun n ↦ a + (2 : ℝ) ^ m * b (n + m)) k j =
         dyadicGridCell b (k + m) j := by
-  ext x
-  simp only [mem_preimage, dyadicGridCell_def, dyadicGridPoint_affine, mem_Ico,
-    add_le_add_iff_left, add_lt_add_iff_left,
-    mul_le_mul_iff_right₀ (by positivity : 0 < (2 : ℝ) ^ m),
-    mul_lt_mul_iff_right₀ (by positivity : 0 < (2 : ℝ) ^ m)]
+  simp only [dyadicGridCell_def, dyadicGridPoint_affine]
+  exact (OrderEmbedding.ofStrictMono _
+    ((strictMono_mul_left_of_pos (by positivity : 0 < (2 : ℝ) ^ m)).const_add a)).preimage_Ico _ _
 
 /-- Haar projections on affinely equivalent dyadic grids commute with pullback.
 This identity does not require the grid offsets to be compatible. -/
