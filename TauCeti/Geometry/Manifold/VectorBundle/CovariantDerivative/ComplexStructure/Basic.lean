@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.ComplexStructure
 
 /-!
 # The complex-linear part of a connection
@@ -66,6 +67,7 @@ the one induced by this Hermitian connection.
 public section
 
 open Bundle FiberBundle
+open ContinuousLinearMap (apply_apply_eq_neg_of_comp_eq_neg_id)
 open scoped ContDiff Manifold
 
 noncomputable section
@@ -101,12 +103,6 @@ theorem complexLinearPart_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I
   simp [complexLinearPart, sub_eq_add_neg]
 
 variable {cov J}
-
-/-- An endomorphism squaring to `-1` sends `T (T w)` to `-w`. -/
-private theorem apply_apply_eq_neg_of_comp_eq_neg_id {W : Type*} [AddCommGroup W] [Module ℝ W]
-    [TopologicalSpace W] [IsTopologicalAddGroup W] {T : W →L[ℝ] W}
-    (h : T.comp T = -ContinuousLinearMap.id ℝ W) (w : W) : T (T w) = -w := by
-  simpa using DFunLike.congr_fun h w
 
 /-- The induced connection on `End(V)` differentiates `J² = -1` to `(∇J) J = -J (∇J)`. -/
 theorem hom_apply_apply_anticomm {x : M}

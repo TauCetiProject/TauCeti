@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.UnitFiltration
 public import TauCeti.NumberTheory.Padics.UnitFiltration
+public import TauCeti.NumberTheory.Cyclotomic.Tower
 import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.ArtinMap
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
+import TauCeti.NumberTheory.LocalField.Herbrand.Bounds
 
 /-!
 # Upper ramification in the cyclotomic tower of ℚₚ
@@ -18,7 +20,9 @@ At integer depth `n`, the absolute upper ramification group acts on the roots of
 This follows from unit-filtration reciprocity and the inverse-unit normalization of the
 cyclotomic character on Artin symbols. On the `p ^ k`-th roots, the resulting exponents form
 the kernel of reduction modulo `p ^ min n k`. For example, on ninth roots over `ℚ₃`,
-depth one gives the exponents `1, 4, 7`, and depth two fixes every root.
+depth one gives the exponents `1, 4, 7`, and depth two fixes every root. For finite
+subextensions of the cyclotomic tower, the principal-unit index gives a uniform bound on the
+upper ramification index and on the integral inverse Herbrand value.
 
 ## References
 
@@ -74,5 +78,66 @@ theorem map_localModularCyclotomicCharacter_localAbsoluteUpperRamificationGroup 
     · rw [min_eq_right h] at ha
       rw [ha]
       exact Subgroup.one_mem _
+
+section FiniteSubextension
+
+open _root_.ValuativeRel _root_.IsLocalRing TauCeti.LocalFieldsRamification _root_.IntermediateField
+
+variable (L : IntermediateField ℚ_[p] (AlgebraicClosure ℚ_[p]))
+  [Module.Finite ℚ_[p] L]
+  [ValuativeRel L] [TopologicalSpace L] [IsNonarchimedeanLocalField L]
+  [ValuativeExtension ℚ_[p] L]
+
+/-- Every finite subextension of the full cyclotomic tower has upper ramification
+index bounded by the principal-unit index, uniformly in the chosen subextension. -/
+theorem index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTower
+    (hL : L ≤ cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p])) (n : ℕ) :
+    haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+    (upperRamificationGroup ℚ_[p] L ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩).index ≤
+      (unitsPrincipal p n).index := by
+  have : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+  let G := Field.absoluteGaloisGroup ℚ_[p]
+  let H := localAbsoluteUpperRamificationGroup ℚ_[p]
+    ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩
+  let χ := localCyclotomicCharacter p ℚ_[p]
+  let ρ : G →* (L ≃ₐ[ℚ_[p]] L) := AlgEquiv.restrictNormalHom L
+  have hχ : Function.Surjective χ := surjective_localCyclotomicCharacter_ratPadic p
+  have hρ : Function.Surjective ρ :=
+    AlgEquiv.restrictNormalHom_surjective (F := ℚ_[p]) (K₁ := L) (AlgebraicClosure ℚ_[p])
+  have hχker : χ.ker = (cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p])).fixingSubgroup := by
+    rw [fixingSubgroup_cyclotomicTower]
+    exact congrArg (fun f : G →* ℤ_[p]ˣ ↦ f.ker)
+      (MonoidHom.ext (localCyclotomicCharacter_apply p ℚ_[p]))
+  have hρker : ρ.ker = L.fixingSubgroup := L.restrictNormalHom_ker
+  have hker : χ.ker ≤ ρ.ker :=
+    hχker.le.trans ((IntermediateField.fixingSubgroup_le hL).trans hρker.symm.le)
+  have hdiv : (H.map ρ).index ∣ (H.map χ).index := by
+    rw [H.index_map ρ, H.index_map χ, ρ.range_eq_top_of_surjective hρ,
+      χ.range_eq_top_of_surjective hχ]
+    simp only [Subgroup.index_top, mul_one]
+    exact Subgroup.index_dvd_of_le (sup_le_sup_left hker H)
+  -- Expose the group and the two maps together so the absolute-filtration rewrites
+  -- match their types, including the underlying absolute Galois group of `ρ`.
+  change ((localAbsoluteUpperRamificationGroup ℚ_[p]
+    ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩).map (AlgEquiv.restrictNormalHom L)).index ∣
+      ((localAbsoluteUpperRamificationGroup ℚ_[p]
+        ⟨n, Nat.cast_mem_ramificationIndexDomain n⟩).map
+        (localCyclotomicCharacter p ℚ_[p])).index at hdiv
+  rw [map_restrictNormalHom_localAbsoluteUpperRamificationGroup,
+    map_localCyclotomicCharacter_localAbsoluteUpperRamificationGroup] at hdiv
+  exact Nat.le_of_dvd (unitsPrincipal p n).index_pos hdiv
+
+/-- At each fixed integral upper depth, the integral inverse Herbrand value of
+every finite cyclotomic subextension is bounded independently of the level. -/
+theorem psiNat_le_mul_index_unitsPrincipal_of_le_cyclotomicTower
+    (hL : L ≤ cyclotomicTower p ℚ_[p] (AlgebraicClosure ℚ_[p])) (n : ℕ) :
+    haveI : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+    psiNat ℚ_[p] L n ≤ n * (unitsPrincipal p n).index := by
+  have : IsAbelianGalois ℚ_[p] L := IsAbelianGalois.of_algHom (IntermediateField.inclusion hL)
+  exact (psiNat_le_mul_index_upperRamificationGroup ℚ_[p] L n).trans
+    (Nat.mul_le_mul_left n
+      (index_upperRamificationGroup_le_index_unitsPrincipal_of_le_cyclotomicTower p L hL n))
+
+end FiniteSubextension
 
 end TauCeti.ClassFieldTheory
