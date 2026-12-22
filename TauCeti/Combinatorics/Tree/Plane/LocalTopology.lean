@@ -18,7 +18,7 @@ This module characterizes convergence of locally finite plane trees by their fin
 proves that every truncation is locally constant and every truncation cylinder is clopen, and
 exhibits the range of the truncation cylinders as a countable topological basis. Consequently
 the truncation cylinders generate the σ-algebra, and finite measures on locally finite plane trees
-are determined by the probabilities of the truncation cylinders. No topology instance is installed
+are determined by the masses of the truncation cylinders. No topology instance is installed
 on finite plane trees.
 
 ## Main statements

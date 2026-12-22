@@ -80,7 +80,7 @@ theorem bgwLaw_truncate (ν : Measure ℕ) [IsProbabilityMeasure ν] {h : ℕ} {
       Set.pi (t.vertices.filter fun u ↦ u.length < h).toFinset fun u ↦ {t.degreeAt u} := by
     ext d
     simp [truncate_prune_eq_iff, ht]
-  rw [bgwLaw, map_apply measurable_prune (isClopen_setOf_truncate_eq h t).isClosed.measurableSet,
+  rw [bgwLaw, map_apply measurable_prune (measurableSet_setOf_truncate_eq h t),
     hpre, infinitePi_pi _ fun _ _ ↦ measurableSet_singleton _,
     List.prod_toFinset _ (t.nodup_vertices.filter _)]
 
