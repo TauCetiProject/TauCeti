@@ -11,20 +11,24 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Finite.GroupLikeLine
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
 
 /-!
 # Tensor powers and determinants generate the representations of `GLₙ`
 
 Let `V` be the standard representation of `GLₙ` over a commutative ring, and `D_a` the line on which
 `GLₙ` acts by `det ^ a`, `a ∈ ℤ`. The matrix coefficients of the representations `V^⊗m ⊗ D_a` span
-the coordinate algebra: those of `V^⊗m ⊗ D_a` are the products with `det ^ a` of the homogeneous
-polynomials of degree `m` in the entries of the generic matrix. So over a field every
-finite-dimensional representation of `GLₙ` is a quotient of a subrepresentation of a finite direct
-sum of representations `V^⊗m ⊗ D_a`.
+the coordinate algebra: the span of those of `V^⊗m ⊗ D_a` consists of the products of `det ^ a`
+with the homogeneous polynomials of degree `m` in the entries of the generic matrix. So over a field
+every finite-dimensional representation of `GLₙ` is a quotient of a subrepresentation of a finite
+direct sum of representations `V^⊗m ⊗ D_a`.
 
 Over a field of characteristic zero every representation is completely reducible, so every
 finite-dimensional representation is a direct summand of such a sum.
+
+The argument for the span of the coefficients follows
+`TauCeti.FGComoduleCat.exists_isTensorGenerator`, where the coefficients of the tensor powers of one
+comodule span a finitely generated Hopf algebra over a field. Here the base is a commutative ring,
+and the powers of the determinant supply the inverse of the determinant.
 
 ## References
 
@@ -49,43 +53,19 @@ attribute [local instance] standardComodule
 local notation "V" => FGComoduleCat.of (R := R) (C := coordinateHopfAlgebra R n) (Fin n → R)
 
 /-- The representation `V^⊗m ⊗ det ^ a` of `GLₙ`, for the standard representation `V`. -/
-@[expose]
 noncomputable def tensorPowDet (p : ℕ × ℤ) :
     FGComoduleCat.{u, u, u} R (coordinateHopfAlgebra R n) :=
-  tensorPow (FGComoduleCat.of (Fin n → R)) p.1 ⊗
-    FGComoduleCat.line (determinantGroupLike R n ^ p.2)
+  tensorPow (FGComoduleCat.of (Fin n → R)) p.1 ⊗ (determinantGroupLike R n ^ p.2).line
 
-private theorem projective_standard : Module.Projective R ↥V :=
+theorem tensorPowDet_def (p : ℕ × ℤ) :
+    tensorPowDet R n p = tensorPow V p.1 ⊗ (determinantGroupLike R n ^ p.2).line := (rfl)
+
+private instance projective_standard : Module.Projective R ↥V :=
   inferInstanceAs (Module.Projective R (Fin n → R))
 
-private theorem projective_tensorPow (m : ℕ) : Module.Projective R ↥(tensorPow V m) := by
-  have h : FGComoduleCat.isProjective R (coordinateHopfAlgebra R n) (tensorPow V m) := by
-    induction m with
-    | zero => exact ObjectProperty.prop_unit _
-    | succ m ih =>
-      exact ObjectProperty.prop_tensor (P₁ := FGComoduleCat.isProjective R _)
-        ((FGComoduleCat.isProjective_iff V).mpr (projective_standard R n)) ih
-  exact (FGComoduleCat.isProjective_iff _).mp h
-
-/-- The coefficients of two tensor powers of `V` multiply into those of the tensor power of the
-summed degree. Over a field this is `FGComoduleCat.mul_matrixCoefficientSubmodule_tensorPow`. -/
-private theorem mul_matrixCoefficientSubmodule_tensorPow (m k : ℕ) :
-    Comodule.matrixCoefficientSubmodule (R := R) (C := coordinateHopfAlgebra R n)
-        (M := ↥(tensorPow V m)) *
-      Comodule.matrixCoefficientSubmodule (R := R) (C := coordinateHopfAlgebra R n)
-        (M := ↥(tensorPow V k)) =
-      Comodule.matrixCoefficientSubmodule (R := R) (C := coordinateHopfAlgebra R n)
-        (M := ↥(tensorPow V (k + m))) := by
-  have := projective_tensorPow R n m
-  rw [← FGComoduleCat.matrixCoefficientSubmodule_tensorObj,
-    FGComoduleCat.matrixCoefficientSubmodule_eq_of_iso (tensorPowAddIso V m k)]
-
-/-- The span of the matrix coefficients of the representations `V^⊗m ⊗ det ^ a`. -/
-private noncomputable def coefficientSpan : Submodule R (coordinateHopfAlgebra R n) :=
-  ⨆ p : ℕ × ℤ, Comodule.matrixCoefficientSubmodule (R := R) (C := coordinateHopfAlgebra R n)
-    (M := tensorPowDet R n p)
-
-private theorem matrixCoefficientSubmodule_tensorPowDet (p : ℕ × ℤ) :
+/-- The matrix coefficients of `V^⊗m ⊗ det ^ a` span the products of the coefficients of `V^⊗m` with
+`det ^ a`. -/
+theorem matrixCoefficientSubmodule_tensorPowDet (p : ℕ × ℤ) :
     Comodule.matrixCoefficientSubmodule (R := R) (C := coordinateHopfAlgebra R n)
         (M := tensorPowDet R n p) =
       Comodule.matrixCoefficientSubmodule (R := R) (C := coordinateHopfAlgebra R n)
@@ -93,9 +73,13 @@ private theorem matrixCoefficientSubmodule_tensorPowDet (p : ℕ × ℤ) :
         Submodule.span R
           {((determinantGroupLike R n ^ p.2 : GroupLike R (coordinateHopfAlgebra R n)) :
             coordinateHopfAlgebra R n)} := by
-  have := projective_tensorPow R n p.1
-  rw [tensorPowDet, FGComoduleCat.matrixCoefficientSubmodule_tensorObj,
-    FGComoduleCat.matrixCoefficientSubmodule_line]
+  rw [tensorPowDet_def, FGComoduleCat.matrixCoefficientSubmodule_tensorObj,
+    GroupLike.matrixCoefficientSubmodule_line]
+
+/-- The span of the matrix coefficients of the representations `V^⊗m ⊗ det ^ a`. -/
+private noncomputable def coefficientSpan : Submodule R (coordinateHopfAlgebra R n) :=
+  ⨆ p : ℕ × ℤ, Comodule.matrixCoefficientSubmodule (R := R) (C := coordinateHopfAlgebra R n)
+    (M := tensorPowDet R n p)
 
 private theorem mul_mem_coefficientSpan {x y : coordinateHopfAlgebra R n}
     (hx : x ∈ coefficientSpan R n) (hy : y ∈ coefficientSpan R n) :
@@ -106,10 +90,10 @@ private theorem mul_mem_coefficientSpan {x y : coordinateHopfAlgebra R n}
     rw [Submodule.mul_iSup]
     refine iSup_le fun q => ?_
     refine le_trans (le_of_eq ?_) (le_iSup _ (q.1 + p.1, p.2 + q.2))
-    rw [matrixCoefficientSubmodule_tensorPowDet, matrixCoefficientSubmodule_tensorPowDet,
-      matrixCoefficientSubmodule_tensorPowDet, mul_mul_mul_comm,
-      mul_matrixCoefficientSubmodule_tensorPow, Submodule.span_mul_span,
-      Set.singleton_mul_singleton, ← GroupLike.val_mul, zpow_add]
+    simp only [matrixCoefficientSubmodule_tensorPowDet]
+    rw [mul_mul_mul_comm]
+    simp only [FGComoduleCat.mul_matrixCoefficientSubmodule_tensorPow, Submodule.span_mul_span,
+      Set.singleton_mul_singleton, zpow_add, GroupLike.val_mul]
   exact h (Submodule.mul_mem_mul hx hy)
 
 private theorem mem_coefficientSpan (p : ℕ × ℤ) {x y : coordinateHopfAlgebra R n}
@@ -141,7 +125,6 @@ private theorem genericMatrix_mem_coefficientSpan (i j : Fin n) :
     genericMatrix R n i j ∈ coefficientSpan R n := by
   rw [← mul_one (genericMatrix R n i j)]
   refine mem_coefficientSpan R n (1, 0) ?_ (by simp)
-  have := projective_standard R n
   rw [tensorPow_succ, FGComoduleCat.matrixCoefficientSubmodule_tensorObj,
     ← mul_one (genericMatrix R n i j)]
   refine Submodule.mul_mem_mul ?_ (one_mem_matrixCoefficientSubmodule_tensorPow_zero R n)

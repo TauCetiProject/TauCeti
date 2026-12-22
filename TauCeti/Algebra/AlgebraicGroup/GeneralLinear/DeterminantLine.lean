@@ -51,24 +51,34 @@ theorem mapGroupLike_specialLinear_determinantGroupLike_zpow (a : ℤ) :
         GroupLike.val_one]
   rw [map_zpow, h, one_zpow]
 
+private theorem coordinateMap_determinantGroupLike_zpow (a : ℤ) :
+    (SpecialLinear.coordinateMap R n).hom.toCoalgHom
+        (determinantGroupLike R n ^ a : GroupLike R (coordinateHopfAlgebra R n)) =
+      (1 : GroupLike R (SpecialLinear.coordinateHopfAlgebra R n)) :=
+  (BialgHom.val_mapGroupLike _ _).symm.trans <|
+    congrArg GroupLike.val (mapGroupLike_specialLinear_determinantGroupLike_zpow R n a)
+
 /-- The restriction to `SLₙ` of the line on which `GLₙ` acts by `det ^ a` is isomorphic to the
 trivial representation. -/
 noncomputable def determinantLineRestrictIso (a : ℤ) :
     (FGComoduleCat.corestrict.{u, u, u, u} (SpecialLinear.coordinateMap R n).hom.toCoalgHom).obj
-        (FGComoduleCat.line (determinantGroupLike R n ^ a)) ≅
+        (determinantGroupLike R n ^ a).line ≅
       𝟙_ (FGComoduleCat.{u, u, u} R (SpecialLinear.coordinateHopfAlgebra R n)) :=
-  FGComoduleCat.corestrictLineIso (SpecialLinear.coordinateMap R n).hom _ ≪≫
-    FGComoduleCat.lineCongr (mapGroupLike_specialLinear_determinantGroupLike_zpow R n a) ≪≫
-      FGComoduleCat.lineOneIso
+  CoalgHom.corestrictLineIso _ (coordinateMap_determinantGroupLike_zpow R n a) ≪≫
+    GroupLike.lineOneIso
+
+-- The element lemmas below are not `@[simp]`: as for `corestrict_ε_apply` and the lemmas beside it
+-- in `Corestrict/StrongMonoidal.lean`, `simp` rewrites the carrier type of the corestriction first.
 
 theorem determinantLineRestrictIso_hom_apply (a : ℤ) (r : R) :
     (determinantLineRestrictIso R n a).hom r = r :=
-  (FGComoduleCat.lineOneIso_hom_apply _).trans <|
-    (FGComoduleCat.lineCongr_hom_apply _ _).trans <| FGComoduleCat.corestrictLineIso_hom_apply _ _ _
+  (GroupLike.lineOneIso_hom_apply (C := SpecialLinear.coordinateHopfAlgebra R n) _).trans <|
+    CoalgHom.corestrictLineIso_hom_apply _ (coordinateMap_determinantGroupLike_zpow R n a) r
 
 theorem determinantLineRestrictIso_inv_apply (a : ℤ) (r : R) :
     (determinantLineRestrictIso R n a).inv r = r :=
-  (FGComoduleCat.corestrictLineIso_inv_apply _ _ _).trans <|
-    (FGComoduleCat.lineCongr_inv_apply _ _).trans <| FGComoduleCat.lineOneIso_inv_apply _
+  (CoalgHom.corestrictLineIso_inv_apply _
+      (coordinateMap_determinantGroupLike_zpow R n a) _).trans <|
+    GroupLike.lineOneIso_inv_apply (C := SpecialLinear.coordinateHopfAlgebra R n) r
 
 end TauCeti.GeneralLinear
