@@ -33,7 +33,8 @@ invariants, and the locally soluble integral quartics count the `2`-Selmer eleme
   the determinant-twisted action of `PGL₂(K)`, and likewise under the ordinary action of
   `GL₂(K)` and scaling by nonzero squares.
 * `TauCeti.BinaryQuartic.isSoluble_real_iff`: over `ℝ` a form is soluble exactly when it is not
-  negative definite, that is, when it takes a nonnegative value away from the origin.
+  negative definite, that is, when it takes a nonnegative value away from the origin;
+  `TauCeti.BinaryQuartic.not_isSoluble_iff_forall_eval_neg` states the insoluble side.
 
 ## References
 
@@ -94,6 +95,13 @@ theorem IsSoluble.map (φ : K →+* L) (h : IsSoluble f) : IsSoluble (φ ∘ f) 
   refine ⟨fun h ↦ ?_, fun h ↦ h.map e.toRingHom⟩
   simpa [Function.comp_def] using h.map e.symm.toRingHom
 
+/-- Two base changes of a form that differ by a field isomorphism are soluble together. -/
+theorem isSoluble_comp_iff_of_comp_eq {M : Type*} [Field M] (e : L ≃+* M) {φ : K →+* L}
+    {ψ : K →+* M} (h : (e : L →+* M).comp φ = ψ) :
+    IsSoluble (φ ∘ f) ↔ IsSoluble (ψ ∘ f) := by
+  subst h
+  exact (isSoluble_comp_ringEquiv_iff e).symm
+
 /-- Scaling a form by a nonzero square does not change its solubility. -/
 @[simp] theorem isSoluble_sq_smul_iff {c : K} (hc : c ≠ 0) :
     IsSoluble (c ^ 2 • f) ↔ IsSoluble f := by
@@ -151,5 +159,10 @@ theorem isSoluble_real_iff {f : BinaryQuartic ℝ} :
     IsSoluble f ↔ ∃ x y : ℝ, (x ≠ 0 ∨ y ≠ 0) ∧ 0 ≤ eval f x y := by
   refine ⟨IsSoluble.exists_nonneg_eval, fun ⟨x, y, hxy, h⟩ ↦ ⟨x, y, √(eval f x y), hxy, ?_⟩⟩
   rw [Real.sq_sqrt h]
+
+/-- A real binary quartic form is insoluble exactly when it is negative definite. -/
+theorem not_isSoluble_iff_forall_eval_neg {f : BinaryQuartic ℝ} :
+    ¬ IsSoluble f ↔ ∀ x y : ℝ, (x ≠ 0 ∨ y ≠ 0) → eval f x y < 0 := by
+  simp only [isSoluble_real_iff, not_exists, not_and, not_le]
 
 end TauCeti.BinaryQuartic
