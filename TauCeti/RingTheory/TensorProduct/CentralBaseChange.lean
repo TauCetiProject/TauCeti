@@ -153,6 +153,14 @@ theorem tmul_smul_tmul (s s' : S) (l : Λ) (m : M) :
     (s ⊗ₜ[A] l) • (s' ⊗ₜ[A] m) = (s * s') ⊗ₜ[A] (l • m) := by
   simp [smul_def, lsmul_tmul, TensorProduct.smul_tmul']
 
+/-- `u • (1 ⊗ m)` is the image of `u` under the scalar extension of `x ↦ x • m`. -/
+theorem smul_one_tmul_eq_lTensor (u : S ⊗[A] Λ) (m : M) :
+    u • ((1 : S) ⊗ₜ[A] m) =
+      ((LinearMap.toSpanSingleton Λ M m).restrictScalars A).lTensor S u := by
+  induction u using TensorProduct.inductionOn with
+  | tmul r x => simp
+  | add u u' h h' => rw [add_smul, h, h', map_add]
+
 /-- The `S`-action on `S ⊗[A] M` is the action of `S ⊗[A] Λ` through `s ↦ s ⊗ 1`. -/
 instance : IsScalarTower S (S ⊗[A] Λ) (S ⊗[A] M) where
   smul_assoc s t x := by simp only [smul_def, map_smul, LinearMap.smul_apply]
