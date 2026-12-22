@@ -54,7 +54,6 @@ theorem orthogonalAd_apply (g : orthogonalGroup n ℝ) (M : Matrix n n ℂ) :
   simp [orthogonalAd, h]
 
 /-- Conjugation fixes the identity matrix. -/
-@[simp]
 theorem orthogonalAd_one (g : orthogonalGroup n ℝ) : orthogonalAd n g 1 = 1 := by
   simp [orthogonalAd]
 
