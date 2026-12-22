@@ -46,11 +46,13 @@ evaluation at `γ`, which is defined since `γ ^ N = 1`.
 
 * `TauCeti.exists_isTwistedRoot_glMapMulAut`: a twisted root function exists for `σ`, and it can
   be chosen with `ρ γ ∈ Algebra.adjoin L {γ}` for every `γ`.
+* `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map`: when the elements of `S` fixed by `σ : G` are
+  exactly those of a subring `R`, the fixed subgroup of `glMapMulAut n S G σ` is the image of
+  `GL n R`; `TauCeti.fixedSubgroupGlMapMulAutEquiv` is the resulting identification of `GL n R`
+  with that fixed subgroup.
 * `TauCeti.fixedSubgroup_glMapMulAut_eq_range_map_of_prime_finrank`: for a field extension `k'/k`
   of prime degree, every non-identity `k`-automorphism of `k'` fixes precisely the image of
   `GL_n(k)`.
-* `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when `σ : G` has fixed field `k₀`, the entrywise map
-  identifies `GL n k₀` with the fixed subgroup of `glMapMulAut n L G σ`.
 * `AlgEquiv.exists_conj_pow_orderOf_eq_map`, `AlgEquiv.exists_isConj_map_shintaniNorm`: every
   element over `σ ∈ Gal(k'/k)` in `GL_n(k') ⋊ Gal(k'/k)` is `GL_n(k')`-conjugate to one whose
   `orderOf σ`-th power lies in `GL_n(k₀)`; in particular `σ.shintaniNorm δ` is conjugate in
@@ -183,6 +185,26 @@ theorem exists_isTwistedRoot_glMapMulAut [Finite L] (σ : G)
     simp [ψ, hc, evalAt_root]
   · simpa using evalAt_mem_adjoin _ _
 
+/-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the fixed
+subgroup of `glMapMulAut n S G σ` is the range of scalar extension `GL n R → GL n S`. -/
+theorem fixedSubgroup_glMapMulAut_eq_range_map {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) :
+    fixedSubgroup (glMapMulAut n S G σ).toMonoidHom =
+      (GeneralLinearGroup.map (n := n) (algebraMap R S)).range := by
+  have hentry (g : GL n S) (hg : glMapMulAut n S G σ g = g) (i j : n) :
+      (g : Matrix n n S) i j ∈ (algebraMap R S).range :=
+    hσ.ge (by simpa [Function.IsFixedPt] using congr($hg i j))
+  ext g
+  rw [mem_fixedSubgroup]
+  refine ⟨fun h ↦ (GeneralLinearGroup.mem_range_map_iff_of_injective
+    (FaithfulSMul.algebraMap_injective R S)).2 ⟨hentry g h, hentry g⁻¹ ?_⟩, ?_⟩
+  · rw [map_inv]
+    exact congrArg _ h
+  · rintro ⟨g, rfl⟩
+    ext i j
+    simpa [Function.IsFixedPt] using hσ.le ⟨g.val i j, rfl⟩
+
 /-- In a field extension `k'/k` of prime degree, the fixed subgroup of the entrywise action of any
 non-identity `k`-automorphism `σ` of `k'` is the range of scalar extension `GL_n(k) → GL_n(k')`. -/
 theorem fixedSubgroup_glMapMulAut_eq_range_map_of_prime_finrank {k k' n : Type*} [Field k]
@@ -195,46 +217,27 @@ theorem fixedSubgroup_glMapMulAut_eq_range_map_of_prime_finrank {k k' n : Type*}
   have hfix : IntermediateField.fixedField (Subgroup.zpowers σ) = ⊥ :=
     (eq_bot_or_eq_top _).resolve_right fun htop ↦ hσ <| AlgEquiv.ext fun x ↦
       (IntermediateField.mem_fixedField_zpowers_iff σ x).1 (htop.ge IntermediateField.mem_top)
-  ext g
-  rw [mem_fixedSubgroup, GeneralLinearGroup.mem_range_map_iff, Units.ext_iff]
-  refine ⟨fun h i j ↦ ?_, fun h ↦ Matrix.ext fun i j ↦ ?_⟩
-  · have hmem : ((g : Matrix n n k') i j) ∈ IntermediateField.fixedField (Subgroup.zpowers σ) :=
-      (IntermediateField.mem_fixedField_zpowers_iff σ _).2
-        (by simpa using congrFun (congrFun h i) j)
-    rw [hfix, IntermediateField.mem_bot] at hmem
-    exact hmem
-  · obtain ⟨a, ha⟩ := h i j
-    simp [← ha]
+  refine fixedSubgroup_glMapMulAut_eq_range_map (Set.ext fun x ↦ ?_)
+  rw [← IntermediateField.mem_bot, ← hfix]
+  exact IntermediateField.mem_fixedField_zpowers_iff σ x
 
-/-- When `σ : G` acts on `L` with fixed field `k₀`, the map `GL n k₀ → GL n L` identifies
-`GL n k₀` with the fixed subgroup of `glMapMulAut n L G σ`. -/
-noncomputable def fixedSubgroupGlMapMulAutEquiv {k₀ : Type*} [Field k₀] [Algebra k₀ L]
-    {σ : G} (hσ : Set.range (algebraMap k₀ L) = Function.fixedPoints (σ • ·)) :
-    GL n k₀ ≃* fixedSubgroup (glMapMulAut n L G σ : GL n L →* GL n L) :=
-  have hbij : Function.Bijective
-      ((GeneralLinearGroup.map (n := n) (algebraMap k₀ L)).codRestrict
-        (fixedSubgroup (glMapMulAut n L G σ : GL n L →* GL n L)) fun g ↦ by
-        rw [mem_fixedSubgroup]
-        ext i j
-        simpa [Function.IsFixedPt] using hσ.le ⟨g.val i j, rfl⟩) :=
-    ⟨fun _ _ h ↦ GeneralLinearGroup.map_injective (algebraMap k₀ L).injective
-        (congrArg Subtype.val h),
-      fun ⟨u, hu⟩ ↦ by
-        have hfix : ∀ i j, u.val i j ∈ Set.range (algebraMap k₀ L) := fun i j ↦
-          hσ.ge (by
-            have h := congrFun (congrFun (congrArg (fun x : GL n L ↦ (x : Matrix n n L))
-              (mem_fixedSubgroup.mp hu)) i) j
-            simpa [Function.IsFixedPt] using h)
-        obtain ⟨g, hg⟩ := GeneralLinearGroup.mem_range_map_iff.mpr hfix
-        exact ⟨g, Subtype.ext hg⟩⟩
-  MulEquiv.ofBijective _ hbij
+/-- When the elements of `S` fixed by `σ : G` are exactly those coming from a subring `R`, the map
+`GL n R → GL n S` identifies `GL n R` with the fixed subgroup of `glMapMulAut n S G σ`. -/
+noncomputable def fixedSubgroupGlMapMulAutEquiv {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) :
+    GL n R ≃* fixedSubgroup (glMapMulAut n S G σ : GL n S →* GL n S) :=
+  (MonoidHom.ofInjective
+      (GeneralLinearGroup.map_injective (FaithfulSMul.algebraMap_injective R S))).trans
+    (MulEquiv.subgroupCongr (fixedSubgroup_glMapMulAut_eq_range_map hσ).symm)
 
-/-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n k₀`. -/
+/-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n R`. -/
 @[simp]
-theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {k₀ : Type*} [Field k₀] [Algebra k₀ L]
-    {σ : G} (hσ : Set.range (algebraMap k₀ L) = Function.fixedPoints (σ • ·)) (g : GL n k₀) :
-    ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n L)) = g.map (algebraMap k₀ L) :=
-  congrArg Subtype.val (MulEquiv.ofBijective_apply _ _ g)
+theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {R S : Type*} [CommRing R] [CommRing S]
+    [MulSemiringAction G S] [Algebra R S] [FaithfulSMul R S] {σ : G}
+    (hσ : Set.range (algebraMap R S) = Function.fixedPoints (σ • ·)) (g : GL n R) :
+    ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n S)) = g.map (algebraMap R S) := by
+  rfl
 
 end TauCeti
 
@@ -258,10 +261,10 @@ theorem exists_conj_pow_orderOf_eq_map {k k' k₀ n : Type*} [Field k] [Field k'
     exists_isTwistedRoot_glMapMulAut (n := n) (L := k') σ (by simp)
   obtain ⟨g, γ₀, hg⟩ := hρ.exists_inl_mul_mul_inv_eq
     (SemidirectProduct.inl δ * SemidirectProduct.inr σ) (by simp)
-  let e := fixedSubgroupGlMapMulAutEquiv (n := n) (L := k') (G := k' ≃ₐ[k] k') (by simpa using hσ)
+  let e := fixedSubgroupGlMapMulAutEquiv (n := n) (S := k') (G := k' ≃ₐ[k] k') (by simpa using hσ)
   let γ : GL n k₀ := e.symm γ₀
   have hγ : γ.map (algebraMap k₀ k') = (γ₀ : GL n k') := by
-    rw [← coe_fixedSubgroupGlMapMulAutEquiv_apply (n := n) (L := k') (G := k' ≃ₐ[k] k')
+    rw [← coe_fixedSubgroupGlMapMulAutEquiv_apply (n := n) (S := k') (G := k' ≃ₐ[k] k')
       (by simpa using hσ) γ]
     exact congrArg Subtype.val (e.apply_symm_apply γ₀)
   have hpow : (SemidirectProduct.inl (ρ γ₀) * SemidirectProduct.inr σ :
