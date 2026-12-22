@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import Mathlib.Topology.UniformSpace.HeineCantor
+import TauCeti.Geometry.Manifold.ExtChartAt
 
 /-!
 # Images of open sets in extended charts
@@ -130,9 +131,9 @@ into the sources of the preferred charts at `x₀` and `y₀`. -/
 theorem symm_mem_chartAt_source_of_mem_chartPreimageDomain {x₀ : M} {y₀ : N} {y : E}
     (hy : y ∈ chartPreimageDomain I J x₀ y₀ u) :
     (extChartAt I x₀).symm y ∈ (chartAt H x₀).source ∧
-      u ((extChartAt I x₀).symm y) ∈ (chartAt H' y₀).source := by
-  rw [← extChartAt_source (I := I), ← extChartAt_source (I := J)]
-  exact ⟨(extChartAt I x₀).map_target hy.1, hy.2⟩
+      u ((extChartAt I x₀).symm y) ∈ (chartAt H' y₀).source :=
+  ⟨extChartAt_symm_mem_chart_source hy.1, by
+    simpa only [extChartAt_source] using (mem_chartPreimageDomain.1 hy).2⟩
 
 /-- For a boundaryless source model and a continuous map `u`, the part of the chart target at `x₀`
 that `u` maps into the chart source at `y₀` is open. -/

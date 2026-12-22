@@ -67,8 +67,8 @@ theorem mfderivNorm_apply (x : M) :
 /-- The norm of a family along `f` is nonnegative. -/
 theorem mfderivNorm_nonneg (x : M) : 0 ≤ mfderivNorm ν ν' f Df x := Seminorm.opNorm_nonneg
 
-/-- For norms given by instances on the tangent spaces, in particular for Riemannian metrics, the
-norm of a family along `f` is the pointwise operator norm. -/
+/-- For the norms of Riemannian metrics on `M` and `N`, the norm of a family along `f` is the
+pointwise operator norm `‖Df x‖`. -/
 @[simp]
 theorem mfderivNorm_normSeminorm
     [RiemannianBundle fun x : M ↦ TangentSpace I x] [RiemannianBundle fun y : N ↦ TangentSpace J y]
@@ -78,7 +78,9 @@ theorem mfderivNorm_normSeminorm
   Seminorm.opNorm_normSeminorm (Df x)
 
 /-- For a map between normed spaces seen as manifolds over themselves, with their own norms on the
-tangent spaces, the norm of a family along `f` is the pointwise operator norm. -/
+tangent spaces, the norm of a family along `f` is the pointwise operator norm. The tangent spaces
+of `E` and `E'` are type synonyms of `E` and `E'`, so `show` reads `Df x` as a map `E →L[ℝ] E'`
+without changing it. -/
 theorem mfderivNorm_modelSpace (f : E → E')
     (Df : (x : E) → TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E') (f x)) (x : E) :
     mfderivNorm (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, E')) (fun _ ↦ normSeminorm ℝ E)
@@ -118,8 +120,20 @@ noncomputable def chartNorm (ν : ∀ x : M, Seminorm ℝ (TangentSpace I x)) (x
   (ν x).comp ((trivializationAt E (TangentSpace I) x₀).symmL ℝ x).toLinearMap
 
 /-- Evaluation of `TauCeti.chartNorm`. -/
+@[simp]
 theorem chartNorm_apply (x₀ x : M) (v : E) :
     chartNorm ν x₀ x v = ν x ((trivializationAt E (TangentSpace I) x₀).symmL ℝ x v) := by rfl
+
+/-- The coordinate expression of a linear map `φ : T_xM →L[ℝ] T_yN` in tangent trivializations
+represents `φ`. -/
+private theorem symmL_inCoordinates_apply {x₀ x : M} {y₀ y : N}
+    (hy : y ∈ (trivializationAt E' (TangentSpace J) y₀).baseSet)
+    (φ : TangentSpace I x →L[ℝ] TangentSpace J y) (v : E) :
+    (trivializationAt E' (TangentSpace J) y₀).symmL ℝ y
+      (ContinuousLinearMap.inCoordinates E (TangentSpace I) E' (TangentSpace J) x₀ x y₀ y φ v) =
+      φ ((trivializationAt E (TangentSpace I) x₀).symmL ℝ x v) := by
+  simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply]
+  exact Trivialization.symmL_continuousLinearMapAt _ hy _
 
 /-- The norm of `Df x` is the operator norm of its expression in tangent trivializations, for the
 norms read in these trivializations. -/
@@ -130,9 +144,10 @@ theorem mfderivNorm_eq_inCoordinates {x₀ x : M} {y₀ : N}
         x₀ x y₀ (f x) (Df x)).toLinearMap := by
   have hx' : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hx
   have hy' : f x ∈ (trivializationAt E' (TangentSpace J) y₀).baseSet := by simpa using hy
+  rw [chartNorm, chartNorm]
   refine (Seminorm.opNorm_comp_comp (fun v ↦ ⟨_, Trivialization.symmL_continuousLinearMapAt
     (R := ℝ) _ hx' v⟩) fun v ↦ ?_).symm
-  exact Trivialization.symmL_continuousLinearMapAt (R := ℝ) _ hy' _
+  exact symmL_inCoordinates_apply hy' (Df x) v
 
 /-- The norm of `Df`, read in a source chart, is the operator norm of the chart expression of
 `Df`. -/
@@ -228,7 +243,7 @@ theorem apply_le_mfderivNorm_mul (x : M) (v : TangentSpace I x) :
   have hv : (trivializationAt E (TangentSpace I) x).symmL ℝ x w = v :=
     Trivialization.symmL_continuousLinearMapAt _ hx v
   have hDv : (trivializationAt E' (TangentSpace J) (f x)).symmL ℝ (f x) (T w) = Df x v :=
-    (Trivialization.symmL_continuousLinearMapAt (R := ℝ) _ hy _).trans (congrArg (Df x) hv)
+    (symmL_inCoordinates_apply hy (Df x) w).trans (congrArg (Df x) hv)
   simpa only [chartNorm_apply, ContinuousLinearMap.coe_coe, hv, hDv] using hb w
 
 /-- **Continuity for `C¹` maps, at a point.** If `f`, possibly between manifolds with boundary, is
@@ -245,6 +260,7 @@ theorem _root_.ContMDiffAt.continuousAt_mfderivNorm {x₀ : M} (hf : ContMDiffAt
     filter_upwards [(chartAt H x₀).open_source.mem_nhds (mem_chart_source H x₀),
       hf.continuousAt.preimage_mem_nhds
         ((chartAt H' (f x₀)).open_source.mem_nhds (mem_chart_source H' (f x₀)))] with x hx hy
+    simp only [inTangentCoordinates, id]
     exact mfderivNorm_eq_inCoordinates hx hy
   rw [ContinuousAt, hev.eq_of_nhds]
   exact key.congr' hev.symm

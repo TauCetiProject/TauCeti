@@ -12,8 +12,9 @@ import TauCeti.Analysis.Normed.Module.Seminorm.Comparison
 /-!
 # The operator norm of a linear map for two given seminorms
 
-For seminorms `ν` on a real vector space `V` and `ν'` on `W`, `ν.opNorm ν' A` is the least constant
-`c ≥ 0` with `ν' (A v) ≤ c * ν v` for all `v`. The seminorms are arguments, not instances, so that
+For seminorms `ν` and `ν'` on vector spaces `V` and `W` over a normed field, and a linear map
+`A : V → W`, `ν.opNorm ν' A` is the least constant `c ≥ 0` with `ν' (A v) ≤ c * ν v` for all `v`.
+The seminorms are arguments, not instances, so that
 one linear map can be measured with varying norms, as is the differential of a map between
 manifolds with the norms of the tangent spaces at `x` and at `f x`. As for
 `ContinuousLinearMap.opNorm`, it is an infimum, and it is `0` when no bound exists.
@@ -29,6 +30,8 @@ manifolds with the norms of the tangent spaces at `x` and at `f x`. As for
   rescaling the seminorms, and comparison of the operator norms for comparable seminorms.
 * `Seminorm.mul_norm_le_opNorm`, `Seminorm.opNorm_le_mul_norm`: comparison with the usual operator
   norm, for seminorms comparable with the given norms.
+* `Seminorm.opNorm_comp_le`, `Seminorm.opNorm_smul`: composites and scalar multiples of linear maps.
+* `Seminorm.abs_opNorm_sub_le`: a quantitative perturbation estimate.
 * `Seminorm.tendsto_opNorm`: joint continuity in the two seminorms, for uniform convergence on the
   unit ball, and in the linear map, for the operator norm.
 -/
@@ -42,13 +45,14 @@ namespace Seminorm
 
 section Algebra
 
-variable {V W V₂ W₂ : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
-  [AddCommGroup V₂] [Module ℝ V₂] [AddCommGroup W₂] [Module ℝ W₂]
-  {ν : Seminorm ℝ V} {ν' : Seminorm ℝ W} {A : V →ₗ[ℝ] W} {c : ℝ}
+variable {𝕜 V W V₂ W₂ : Type*} [NormedField 𝕜] [AddCommGroup V] [Module 𝕜 V]
+  [AddCommGroup W] [Module 𝕜 W]
+  [AddCommGroup V₂] [Module 𝕜 V₂] [AddCommGroup W₂] [Module 𝕜 W₂]
+  {ν : Seminorm 𝕜 V} {ν' : Seminorm 𝕜 W} {A : V →ₗ[𝕜] W} {c : ℝ}
 
 /-- The operator norm of a linear map `A` for the seminorm `ν` on the source and `ν'` on the
 target: the infimum of the `c ≥ 0` with `ν' (A v) ≤ c * ν v` for all `v`. -/
-noncomputable def opNorm (ν : Seminorm ℝ V) (ν' : Seminorm ℝ W) (A : V →ₗ[ℝ] W) : ℝ :=
+noncomputable def opNorm (ν : Seminorm 𝕜 V) (ν' : Seminorm 𝕜 W) (A : V →ₗ[𝕜] W) : ℝ :=
   sInf {c | 0 ≤ c ∧ ∀ v, ν' (A v) ≤ c * ν v}
 
 /-- Unfolding characterization of `Seminorm.opNorm`. -/
@@ -96,13 +100,13 @@ theorem opNorm_eq_of_forall_apply_eq (h : ∀ v, ν' (A v) = c * ν v) (hν : �
 
 /-- The operator norm of the zero map is zero. -/
 @[simp]
-theorem opNorm_zero : ν.opNorm ν' (0 : V →ₗ[ℝ] W) = 0 :=
+theorem opNorm_zero : ν.opNorm ν' (0 : V →ₗ[𝕜] W) = 0 :=
   (opNorm_le_bound le_rfl fun v ↦ by simp).antisymm opNorm_nonneg
 
 /-- **Change of variables.** The operator norm does not change when the source and the target are
 read through linear maps `e` and `e'` intertwining `A'` with `A`, if `e` is surjective. -/
-theorem opNorm_comp_comp {e : V₂ →ₗ[ℝ] V} (he : Function.Surjective e) {e' : W₂ →ₗ[ℝ] W}
-    {A' : V₂ →ₗ[ℝ] W₂} (h : ∀ v, e' (A' v) = A (e v)) :
+theorem opNorm_comp_comp {e : V₂ →ₗ[𝕜] V} (he : Function.Surjective e) {e' : W₂ →ₗ[𝕜] W}
+    {A' : V₂ →ₗ[𝕜] W₂} (h : ∀ v, e' (A' v) = A (e v)) :
     (ν.comp e).opNorm (ν'.comp e') A' = ν.opNorm ν' A := by
   simp only [opNorm_def, Seminorm.comp_apply, h]
   congr! 4 with c
@@ -140,7 +144,7 @@ theorem opNorm_smul_right (r : ℝ≥0) : ν.opNorm (r • ν') A = r * ν.opNor
 /-- **Comparison of operator norms.** If `ν ≤ a • ν₂` on the source and `ν₂' ≤ b • ν'` on the
 target, then a linear map bounded for `ν` and `ν'` has operator norm for `ν₂` and `ν₂'` at most
 `a * b` times that for `ν` and `ν'`. -/
-theorem opNorm_le_mul_opNorm {ν₂ : Seminorm ℝ V} {ν₂' : Seminorm ℝ W} {a b : ℝ≥0}
+theorem opNorm_le_mul_opNorm {ν₂ : Seminorm 𝕜 V} {ν₂' : Seminorm 𝕜 W} {a b : ℝ≥0}
     (hν : ν ≤ a • ν₂) (hν' : ν₂' ≤ b • ν') (h : ∀ v, ν' (A v) ≤ c * ν v) :
     ν₂.opNorm ν₂' A ≤ a * b * ν.opNorm ν' A := by
   have hq : 0 ≤ ν.opNorm ν' A := opNorm_nonneg
@@ -151,21 +155,39 @@ theorem opNorm_le_mul_opNorm {ν₂ : Seminorm ℝ V} {ν₂' : Seminorm ℝ W} 
         exact (apply_le_opNorm_mul h v).trans (mul_le_mul_of_nonneg_left (hν v) hq)
     _ = a * b * ν.opNorm ν' A * ν₂ v := by ring
 
+/-- Multiplying the linear map by a scalar `r` multiplies its operator norm by `‖r‖`. -/
+theorem opNorm_smul (r : 𝕜) : ν.opNorm ν' (r • A) = ‖r‖ * ν.opNorm ν' A := by
+  rw [← coe_nnNorm, ← opNorm_smul_right]
+  simp only [opNorm_def, LinearMap.smul_apply, map_smul_eq_mul, smul_apply,
+    NNReal.smul_def, coe_nnNorm, smul_eq_mul]
+
+/-- **Submultiplicativity.** The operator norm of a composite of bounded linear maps is at most the
+product of their operator norms. -/
+theorem opNorm_comp_le {ν₂ : Seminorm 𝕜 V₂} {B : W →ₗ[𝕜] V₂} {b : ℝ}
+    (hA : ∀ v, ν' (A v) ≤ c * ν v) (hB : ∀ w, ν₂ (B w) ≤ b * ν' w) :
+    ν.opNorm ν₂ (B ∘ₗ A) ≤ ν'.opNorm ν₂ B * ν.opNorm ν' A := by
+  refine opNorm_le_bound (mul_nonneg opNorm_nonneg opNorm_nonneg) fun v ↦ ?_
+  calc ν₂ (B (A v)) ≤ ν'.opNorm ν₂ B * ν' (A v) := apply_le_opNorm_mul hB (A v)
+    _ ≤ ν'.opNorm ν₂ B * (ν.opNorm ν' A * ν v) :=
+        mul_le_mul_of_nonneg_left (apply_le_opNorm_mul hA v) opNorm_nonneg
+    _ = ν'.opNorm ν₂ B * ν.opNorm ν' A * ν v := (mul_assoc _ _ _).symm
+
 end Algebra
 
 section Normed
 
-variable {V W : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] [SeminormedAddCommGroup W]
-  [NormedSpace ℝ W]
+variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup V]
+  [NormedSpace 𝕜 V] [SeminormedAddCommGroup W]
+  [NormedSpace 𝕜 W]
 
 /-- For the norms of two normed spaces, `Seminorm.opNorm` is the usual operator norm. -/
 @[simp]
-theorem opNorm_normSeminorm (A : V →L[ℝ] W) :
-    (normSeminorm ℝ V).opNorm (normSeminorm ℝ W) A.toLinearMap = ‖A‖ := by
+theorem opNorm_normSeminorm (A : V →L[𝕜] W) :
+    (normSeminorm 𝕜 V).opNorm (normSeminorm 𝕜 W) A.toLinearMap = ‖A‖ := by
   simp only [opNorm_def, ContinuousLinearMap.norm_def, coe_normSeminorm,
     ContinuousLinearMap.coe_coe]
 
-variable {ν : Seminorm ℝ V} {ν' : Seminorm ℝ W} {A : V →L[ℝ] W} {c C c' C' : ℝ}
+variable {ν : Seminorm 𝕜 V} {ν' : Seminorm 𝕜 W} {A : V →L[𝕜] W} {c C c' C' : ℝ}
 
 /-- If `ν` is bounded below and `ν'` above by multiples of the norms, then a continuous linear map
 is bounded for `ν` and `ν'`. -/
@@ -202,9 +224,9 @@ theorem mul_norm_le_opNorm (hc : 0 < c) (hC : 0 < C) (hν : ∀ v, c * ‖v‖ �
 
 /-- Perturbation of the operator norm: if `N` and the seminorm `w ↦ P (A w)` move by at most
 `δ * ‖v‖`, and `N₀` is bounded below by `c * ‖v‖`, then the operator norm moves by `O(δ)`. -/
-private theorem abs_opNorm_sub_le {W₁ W₂ : Type*} [AddCommGroup W₁] [Module ℝ W₁] [AddCommGroup W₂]
-    [Module ℝ W₂] {N N₀ : Seminorm ℝ V} {P : Seminorm ℝ W₁} {P₀ : Seminorm ℝ W₂}
-    {A : V →ₗ[ℝ] W₁} {A₀ : V →ₗ[ℝ] W₂} {K δ : ℝ} (hc : 0 < c) (hN₀ : ∀ v, c * ‖v‖ ≤ N₀ v)
+theorem abs_opNorm_sub_le {W₁ W₂ : Type*} [AddCommGroup W₁] [Module 𝕜 W₁] [AddCommGroup W₂]
+    [Module 𝕜 W₂] {N N₀ : Seminorm 𝕜 V} {P : Seminorm 𝕜 W₁} {P₀ : Seminorm 𝕜 W₂}
+    {A : V →ₗ[𝕜] W₁} {A₀ : V →ₗ[𝕜] W₂} {K δ : ℝ} (hc : 0 < c) (hN₀ : ∀ v, c * ‖v‖ ≤ N₀ v)
     (hP₀ : ∀ v, P₀ (A₀ v) ≤ K * N₀ v) (hδ : 0 ≤ δ) (hδc : δ ≤ c / 2)
     (hN : ∀ v, |N v - N₀ v| ≤ δ * ‖v‖) (hP : ∀ v, |P (A v) - P₀ (A₀ v)| ≤ δ * ‖v‖) :
     |N.opNorm P A - N₀.opNorm P₀ A₀| ≤ 2 * δ / c * (N₀.opNorm P₀ A₀ + 1) := by
@@ -248,10 +270,10 @@ private theorem abs_opNorm_sub_le {W₁ W₂ : Type*} [AddCommGroup W₁] [Modul
 
 /-- **Joint continuity of the operator norm.** Let seminorms `N x` on `V` and `P x` on `W` converge
 to `N₀` and `P₀` uniformly on the unit balls, let `N₀` be bounded below and `P₀` above by positive
-multiples of the norms, and let continuous linear maps `T x : V →L[ℝ] W` converge to `T₀`. Then the
+multiples of the norms, and let continuous linear maps `T x : V →L[𝕜] W` converge to `T₀`. Then the
 operator norms of `T x` for `N x` and `P x` converge to that of `T₀` for `N₀` and `P₀`. -/
-theorem tendsto_opNorm {X : Type*} {l : Filter X} {N : X → Seminorm ℝ V} {N₀ : Seminorm ℝ V}
-    {P : X → Seminorm ℝ W} {P₀ : Seminorm ℝ W} {T : X → V →L[ℝ] W} {T₀ : V →L[ℝ] W}
+theorem tendsto_opNorm {X : Type*} {l : Filter X} {N : X → Seminorm 𝕜 V} {N₀ : Seminorm 𝕜 V}
+    {P : X → Seminorm 𝕜 W} {P₀ : Seminorm 𝕜 W} {T : X → V →L[𝕜] W} {T₀ : V →L[𝕜] W}
     (hc : 0 < c) (hN₀ : ∀ v, c * ‖v‖ ≤ N₀ v) (hP₀ : ∀ w, P₀ w ≤ C * ‖w‖)
     (hN : ∀ ε > 0, ∀ᶠ x in l, ∀ v, |N x v - N₀ v| ≤ ε * ‖v‖)
     (hP : ∀ ε > 0, ∀ᶠ x in l, ∀ w, |P x w - P₀ w| ≤ ε * ‖w‖) (hT : Tendsto T l (𝓝 T₀)) :
