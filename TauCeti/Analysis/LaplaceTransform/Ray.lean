@@ -18,6 +18,7 @@ import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 
 /-!
 # Laplace integrals along rotated rays
@@ -553,7 +554,9 @@ private theorem isBigO_cexp_mul_comp_ray_sub_sum {q : ℂ → ℂ} {α₁ α₂ 
     simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
   refine (((hexp δ hδ N).comp_tendsto hray).const_mul_left (cexp (θ * I))).congr' ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-    simp only [Function.comp_apply, ofReal_mul_exp_mul_I_cpow hr.le hθπ]
+    have harg : arg ((r : ℂ) * cexp (θ * I)) = arg (r : ℂ) + θ := by
+      rw [arg_ofReal_mul_exp_mul_I hr hθπ, arg_ofReal_of_nonneg hr.le, zero_add]
+    simp only [Function.comp_apply, mul_exp_mul_I_cpow_of_arg_eq harg]
     rw [mul_sub, Finset.mul_sum]
     congr 1
     refine Finset.sum_congr rfl fun s _ => ?_
@@ -646,7 +649,9 @@ theorem rayLaplace_cpow_sub_one {α ζ : ℂ} {θ : ℝ} (hα : 0 < α.re) (hθ 
         cexp (θ * I * (α - 1)) * (Gamma α * cexp (ζ + θ * I) ^ (-α)) := by
     rw [← integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hα hre, ← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => ?_
-    rw [smul_eq_mul, ofReal_mul_exp_mul_I_cpow hr.le hθ]
+    have harg : arg ((r : ℂ) * cexp (θ * I)) = arg (r : ℂ) + θ := by
+      rw [arg_ofReal_mul_exp_mul_I hr hθ, arg_ofReal_of_nonneg hr.le, zero_add]
+    rw [smul_eq_mul, mul_exp_mul_I_cpow_of_arg_eq harg]
     ring
   rw [rayLaplace_def, hint, exp_cpow (by simp; linarith [Real.pi_pos])
     (by simp; linarith [Real.pi_pos]), smul_eq_mul]
