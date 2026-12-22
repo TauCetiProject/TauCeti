@@ -70,8 +70,6 @@ charts of the sphere directly.
   at `(u, t)` to `f(t) v + a f'(t) u`.
 * `TauCeti.inner_mvfderiv_smul_coe_sphere`: the map `(u, t) ↦ f(t) u` pulls the inner product of
   `V` back to `f(t)² g_(Sⁿ) + f'(t)² dt²`.
-* `TauCeti.one_add_norm_sinh_smul_coe_sphere_sq`: `1 + ‖sinh t • u‖² = cosh² t` on the unit
-  sphere.
 * `TauCeti.mvfderiv_exp_smul_coe_sphere_apply`: the differential of polar coordinates sends
   `(v, a)` at `(u, t)` to `e^t (v + a u)`.
 * `TauCeti.isInvertible_mfderiv_exp_smul_coe_sphere`: polar coordinates have invertible
@@ -451,13 +449,6 @@ theorem inner_mvfderiv_smul_coe_sphere {f : ℝ → ℝ} (p : sphere (0 : V) 1 �
   rw [mvfderiv_smul_coe_sphere_apply p hf, mvfderiv_smul_coe_sphere_apply p hf]
   simp only [real_inner_smul_left, real_inner_smul_right, inner_add_left, inner_add_right, h₁, h₂,
     hu]
-  ring
-
-/-- For `u` in the unit sphere, `1 + ‖sinh t • u‖² = cosh² t`: the identity behind the polar
-coordinates `(u, t) ↦ sinh t • u` of hyperbolic space. -/
-theorem one_add_norm_sinh_smul_coe_sphere_sq (t : ℝ) (u : sphere (0 : V) 1) :
-    1 + ‖Real.sinh t • (u : V)‖ ^ 2 = Real.cosh t ^ 2 := by
-  rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs, sq_abs, Real.cosh_sq]
   ring
 
 /-- The differential of polar coordinates `(u, t) ↦ e^t u`, the map underlying

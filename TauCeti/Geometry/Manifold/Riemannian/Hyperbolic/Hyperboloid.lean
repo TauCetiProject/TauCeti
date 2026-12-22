@@ -13,7 +13,6 @@ import TauCeti.Geometry.Manifold.Instances.Cylinder
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Riemannian.Section
-import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 
 /-!
@@ -150,6 +149,13 @@ theorem hyperboloidGraphMetric_inner_eq_lorentzForm (x : E) (v w : TangentSpace 
 
 section Polar
 
+omit [FiniteDimensional ℝ E] in
+/-- For `u` in the unit sphere, `1 + ‖sinh r • u‖² = cosh² r`. -/
+theorem one_add_norm_sinh_smul_coe_sphere_sq (r : ℝ) (u : Metric.sphere (0 : E) 1) :
+    1 + ‖Real.sinh r • (u : E)‖ ^ 2 = Real.cosh r ^ 2 := by
+  rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs, sq_abs, Real.cosh_sq]
+  ring
+
 variable {n : ℕ} [Fact (Module.finrank ℝ E = n + 1)]
 
 omit [FiniteDimensional ℝ E] in
@@ -191,6 +197,9 @@ theorem hyperboloidGraphMetric_inner_mfderiv_polar (q : ℝ × Metric.sphere (0 
         (fun p : Metric.sphere (0 : E) 1 × ℝ ↦ Real.sinh p.2 • (p.1 : E)) ∘ Prod.swap from rfl,
       mvfderiv_comp_apply q hF (mdifferentiableAt_snd.prodMk mdifferentiableAt_fst),
       TauCeti.mfderiv_swap, tangentSpaceProdEquiv_symm_apply, tangentSpaceProdEquiv_apply]
+    -- `(snd.prod fst) u` is `(u.2, u.1)` by definition. The domain of `snd.prod fst`, the product
+    -- of the coordinate tangent spaces, is the tangent space of the product only by definition,
+    -- so `ContinuousLinearMap.prod_apply`, `coe_fst'` and `coe_snd'` cannot be rewritten here.
     rfl
   have hω : ⟪(q.2 : E), q.2⟫_ℝ = 1 := by
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow]
