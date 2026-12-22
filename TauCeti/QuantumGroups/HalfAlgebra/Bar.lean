@@ -10,7 +10,6 @@ public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Algebra.Hom
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
-import TauCeti.QuantumGroups.QuantumInteger.DividedPowerMap
 
 /-!
 # The bar involution of Lusztig's half algebra
