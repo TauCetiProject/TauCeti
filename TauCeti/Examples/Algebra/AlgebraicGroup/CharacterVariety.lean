@@ -167,9 +167,9 @@ theorem multiplicativeGroupHomeomorph_mk_apply [TopologicalSpace k] [IsTopologic
     (ρ : reductiveHoms Γ (⊤ : Subgroup (WithConv (k[T;T⁻¹] →ₐ[k] k)))) (γ : Γ) :
     multiplicativeGroupHomeomorph k Γ (.mk ρ) γ =
       MultiplicativeGroup.pointsMulEquiv (ρ.val γ : WithConv (k[T;T⁻¹] →ₐ[k] k)) := by
-  have h := congrArg (fun σ ↦ MultiplicativeGroup.pointsMulEquiv (σ γ).val)
-    (CharacterVariety.homeomorphOfIsCocomm_mk ρ)
-  rw [← MultiplicativeGroup.coe_pointsContinuousMulEquiv] at h ⊢
-  exact h
+  rw [multiplicativeGroupHomeomorph, Homeomorph.trans_apply,
+    CharacterVariety.homeomorphOfIsCocomm_mk, Homeomorph.homeomorph_mk_coe, Equiv.coe_fn_mk,
+    MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.coe_ofClass,
+    MultiplicativeGroup.pointsContinuousMulEquiv_apply]
 
 end TauCeti.CharacterVarietyExample

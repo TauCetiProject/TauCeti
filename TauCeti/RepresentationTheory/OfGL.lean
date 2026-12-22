@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # The representation of a homomorphism into `GL_n(A)`
@@ -48,7 +49,8 @@ linear representation `Representation.ofGL ρ` of `Γ` on `n → A`, in which `g
   `TauCeti.adZeroRepresentation_eq_one_of_mem_center`).
 * `TauCeti.adZeroSubrepresentation ρ` and `TauCeti.adZeroRepresentation ρ`: the trace-zero
   matrices, the subspace underlying `LieAlgebra.SpecialLinear.sl n A`, as a subrepresentation of
-  the adjoint representation, and the representation `ad⁰ ρ` of `G` on them.
+  the adjoint representation, and the representation `ad⁰ ρ` of `G` on them, with the inclusion
+  `TauCeti.adZeroSubtype ρ : ad⁰ ρ → ad ρ` as an intertwining map.
 -/
 
 public section
@@ -211,8 +213,7 @@ theorem adRepresentation_eq_one_of_mem_center (ρ : G →* GL n A) {g : G}
 
 /-- The trace-zero matrices form a subrepresentation of the adjoint representation, since
 conjugation preserves traces. -/
-@[expose] def adZeroSubrepresentation (ρ : G →* GL n A) :
-    Subrepresentation (adRepresentation ρ) where
+def adZeroSubrepresentation (ρ : G →* GL n A) : Subrepresentation (adRepresentation ρ) where
   toSubmodule := LinearMap.ker (traceLinearMap n A A)
   apply_mem_toSubmodule g X hX := by
     rw [LinearMap.mem_ker, traceLinearMap_apply] at hX ⊢
@@ -225,7 +226,7 @@ theorem mem_adZeroSubrepresentation_iff (ρ : G →* GL n A) {X : Matrix n n A} 
 
 /-- The trace-zero adjoint representation `ad⁰ ρ` of `G` attached to `ρ : G →* GL n A`: the
 element `g` acts on trace-zero `n × n` matrices by `X ↦ ρ(g) X ρ(g)⁻¹`. -/
-@[expose] def adZeroRepresentation (ρ : G →* GL n A) :
+def adZeroRepresentation (ρ : G →* GL n A) :
     Representation A G (LinearMap.ker (traceLinearMap n A A)) :=
   (adZeroSubrepresentation ρ).toRepresentation
 
@@ -238,6 +239,21 @@ theorem coe_adZeroRepresentation_apply (ρ : G →* GL n A) (g : G)
 theorem adZeroRepresentation_comp (ρ : G →* GL n A) (f : G' →* G) :
     adZeroRepresentation (ρ.comp f) = (adZeroRepresentation ρ).comp f :=
   (rfl)
+
+/-- The inclusion `ad⁰ ρ → ad ρ` of the trace-zero matrices in all matrices, as an intertwining
+map: the inclusion `Subrepresentation.subtype` of `TauCeti.adZeroSubrepresentation ρ`, whose
+representation is `ad⁰ ρ`. -/
+def adZeroSubtype (ρ : G →* GL n A) :
+    (adZeroRepresentation ρ).IntertwiningMap (adRepresentation ρ) :=
+  (adZeroSubrepresentation ρ).subtype
+
+@[simp]
+theorem adZeroSubtype_apply (ρ : G →* GL n A) (X : LinearMap.ker (traceLinearMap n A A)) :
+    adZeroSubtype ρ X = X :=
+  congrFun (adZeroSubrepresentation ρ).coe_subtype X
+
+theorem adZeroSubtype_injective (ρ : G →* GL n A) : Function.Injective (adZeroSubtype ρ) :=
+  (adZeroSubrepresentation ρ).subtype_injective
 
 /-- A trace-zero matrix is fixed by `g` in `ad⁰ ρ` exactly when it commutes with `ρ g`. -/
 theorem adZeroRepresentation_apply_eq_self_iff (ρ : G →* GL n A) (g : G)

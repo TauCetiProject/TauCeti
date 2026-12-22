@@ -81,13 +81,15 @@ noncomputable def adjointRepresentationEquiv :
     (Derivation.adjointRepresentation R (coordinateHopfAlgebra R n) B).Equiv
       (adZeroRepresentation (pointsToGL R n B)) :=
   .mk (tangentLinearEquivKerTrace R B n) fun g ↦ by
-    -- The inverse matrix is written in `SLₙ` on one side and in `GLₙ` on the other.
+    -- The inverse matrix is written in `SLₙ` on one side and in `GLₙ` on the other: `map_inv`
+    -- moves the `GLₙ` inverse into `SLₙ`.
     ext1 d
     apply Subtype.ext
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       coe_tangentLinearEquivKerTrace, coe_adZeroRepresentation_apply, adRepresentation_apply,
-      coe_tangentLinearEquivKerTrace, tangentMatrix_adjointRepresentation_coe, pointsToGL_apply]
-    rfl
+      coe_tangentLinearEquivKerTrace, tangentMatrix_adjointRepresentation_coe, pointsToGL_apply,
+      ← map_inv Matrix.SpecialLinearGroup.toGL, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+      Matrix.SpecialLinearGroup.coe_GL_coe_matrix]
 
 @[simp]
 theorem coe_adjointRepresentationEquiv_apply (d : Derivation R (coordinateHopfAlgebra R n)

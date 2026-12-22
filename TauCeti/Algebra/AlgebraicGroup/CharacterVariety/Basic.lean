@@ -121,8 +121,9 @@ theorem lift_mk (f : reductiveHoms Γ G → X) (hf : ∀ (g : ConjAct G) ρ, f (
   (rfl)
 
 /-- Functions on the character variety agree if they agree on classes. -/
-theorem funext {f g : CharacterVariety Γ G → X} (h : ∀ ρ, f (mk ρ) = g (mk ρ)) : f = g :=
-  mk_surjective.injective_comp_right (_root_.funext h)
+protected theorem funext {f g : CharacterVariety Γ G → X} (h : ∀ ρ, f (mk ρ) = g (mk ρ)) :
+    f = g :=
+  mk_surjective.injective_comp_right (funext h)
 
 end Lift
 
@@ -259,7 +260,7 @@ def liftEquiv (X : Type*) [TopologicalSpace X] :
   toFun f := ⟨lift f.val f.property, continuous_lift_iff.2 f.val.continuous⟩
   invFun f := ⟨f.comp ⟨mk, continuous_mk⟩, fun g ρ ↦ congrArg f (mk_smul g ρ)⟩
   left_inv _ := rfl
-  right_inv _ := ContinuousMap.coe_injective (funext fun _ ↦ rfl)
+  right_inv _ := ContinuousMap.coe_injective (CharacterVariety.funext fun _ ↦ rfl)
 
 @[simp]
 theorem liftEquiv_apply_mk {X : Type*} [TopologicalSpace X]

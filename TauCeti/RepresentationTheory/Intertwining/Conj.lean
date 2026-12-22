@@ -41,7 +41,7 @@ theorem Representation.compConjEquiv_apply (ρ : Representation k K V) (f : G �
 /-- **Conjugating a homomorphism preserves and reflects semisimplicity** of the restriction of a
 representation along it. -/
 theorem MonoidHom.isSemisimpleRepresentation_comp_conj_iff {k G K V : Type*} [Field k] [Monoid G]
-    [Group K] [AddCommGroup V] [Module k V] (ρ : Representation k K V) (f : G →* K) (c : K) :
+    [Group K] [AddCommGroup V] [Module k V] (f : G →* K) (c : K) (ρ : Representation k K V) :
     Representation.IsSemisimpleRepresentation (ρ.comp ((MulAut.conj c).toMonoidHom.comp f)) ↔
       Representation.IsSemisimpleRepresentation (ρ.comp f) :=
   (ρ.compConjEquiv f c).isSemisimpleRepresentation_iff.symm
