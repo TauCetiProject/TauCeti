@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Stirling
 import TauCeti.Analysis.SpecialFunctions.Artanh
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.RpowMul
 
 /-!
 # The normalized exponential partial sums `e^{-nx} e_n(nx)`
@@ -385,25 +386,17 @@ theorem tendsto_exp_neg_mul_pow_div_factorial {x : ℝ} (hx : 0 ≤ x) :
   have hlim : Tendsto (fun n : ℕ => (√(2 * π * n))⁻¹) atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_sqrt_atTop.comp
       (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity)))
-  -- By Stirling's lower bound `√(2πn) (n / e)ⁿ ≤ n!` and `x e^{1 - x} ≤ 1`, the term is at most
-  -- `1 / √(2πn)`.
+  -- The maximum of `yⁿ e^{-y}` over `y ≥ 0` is `(n / e)ⁿ`. By Stirling's lower bound
+  -- `√(2πn) (n / e)ⁿ ≤ n!`, the term is at most `1 / √(2πn)`.
   refine squeeze_zero' (.of_forall fun n => by positivity) ?_ hlim
   filter_upwards [eventually_ge_atTop 1] with n hn
   have : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have hx1 : (x * rexp (1 - x)) ^ n ≤ 1 := by
-    refine pow_le_one₀ (by positivity) ?_
-    rcases eq_or_ne x 1 with rfl | h1
-    · simp
-    · exact (mul_exp_one_sub_lt_one h1).le
-  have hexp : rexp (-(n * x)) = rexp (1 - x) ^ n / rexp 1 ^ n := by
-    rw [← Real.exp_natCast_mul, ← Real.exp_natCast_mul, ← Real.exp_sub]
-    congr 1
-    ring
+  have hmax : ((n : ℝ) * x) ^ n * rexp (-(n * x)) ≤ (n / rexp 1) ^ n := by
+    simpa only [Real.rpow_natCast, one_mul, mul_one] using
+      rpow_mul_exp_neg_mul_le (x := n * x) one_pos n.cast_nonneg (by positivity)
   calc rexp (-(n * x)) * (((n : ℝ) * x) ^ n / n !)
-      = (x * rexp (1 - x)) ^ n * ((n / rexp 1) ^ n / n !) := by
-        rw [hexp]
-        ring
-    _ ≤ 1 * ((n / rexp 1) ^ n / (√(2 * π * n) * (n / rexp 1) ^ n)) := by
+      = ((n : ℝ) * x) ^ n * rexp (-(n * x)) / n ! := by ring
+    _ ≤ (n / rexp 1) ^ n / (√(2 * π * n) * (n / rexp 1) ^ n) := by
         gcongr
         exact Stirling.le_factorial_stirling n
     _ = (√(2 * π * n))⁻¹ := by field_simp

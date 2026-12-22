@@ -254,12 +254,9 @@ theorem map_comp_roots_charpoly_ginibreComplex {X : Type*} [MeasurableSpace X]
     (ginibreComplex n n).map (fun A ↦ G A.charpoly.roots) =
       (determinantalEnsemble volume fun k : Fin n ↦ ginibreFunction k).map
         fun z ↦ G (Finset.univ.val.map z) := by
-  ext s hs
-  have h := lintegral_comp_roots_charpoly_ginibreComplex (n := n)
-    (G := fun m ↦ s.indicator 1 (G m)) ((measurable_one.indicator hs).comp hG)
-  rwa [← lintegral_map (measurable_one.indicator hs) hG.comp_roots_charpoly,
-    ← lintegral_map (measurable_one.indicator hs) hG, lintegral_indicator_one hs,
-    lintegral_indicator_one hs] at h
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  rw [lintegral_map hf hG.comp_roots_charpoly, lintegral_map hf hG]
+  exact lintegral_comp_roots_charpoly_ginibreComplex (G := fun m ↦ f (G m)) (hf.comp hG)
 
 /-- **The complex Ginibre eigenvalue density**, for vector-valued statistics: the mean of a
 statistic of the characteristic roots is its mean for the determinantal ensemble of the Ginibre
@@ -346,17 +343,10 @@ theorem map_comp_perm_ginibreComplex_prod_uniformOn [MeasurableSpace (Equiv.Perm
   have hmeas : Measurable fun p : Matrix (Fin n) (Fin n) ℂ × Equiv.Perm (Fin n) ↦ Λ p.1 ∘ p.2 :=
     measurable_from_prod_countable_left fun σ ↦
       Measurable.of_eval fun i ↦ (measurable_pi_apply (σ i)).comp hΛm
-  ext s hs
-  have h := lintegral_sum_perm_comp_ginibreComplex hΛ (measurable_one.indicator hs)
-  rw [Measure.map_apply hmeas hs, Measure.prod_apply (hmeas hs), ← lintegral_indicator_one hs, ← h]
-  refine lintegral_congr fun A ↦ ?_
-  classical
-  have hcount : (Prod.mk A ⁻¹' ((fun p : Matrix (Fin n) (Fin n) ℂ × Equiv.Perm (Fin n) ↦
-      Λ p.1 ∘ p.2) ⁻¹' s)) = ↑(Finset.univ.filter fun σ : Equiv.Perm (Fin n) ↦ Λ A ∘ σ ∈ s) := by
-    ext σ
-    simp
-  rw [hcount, uniformOn_univ, Measure.count_apply_finset, Fintype.card_perm, Fintype.card_fin,
-    ENNReal.div_eq_inv_mul]
-  simp only [Set.indicator_apply, Pi.one_apply, Finset.sum_boole]
+  refine Measure.ext_of_lintegral _ fun f hf ↦ ?_
+  rw [lintegral_map hf hmeas, lintegral_prod _ (by exact (hf.comp hmeas).aemeasurable),
+    ← lintegral_sum_perm_comp_ginibreComplex hΛ hf]
+  simp only [lintegral_fintype, uniformOn_univ, Measure.count_singleton, Fintype.card_perm,
+    Fintype.card_fin, one_div, Finset.mul_sum, mul_comm]
 
 end TauCeti.Probability

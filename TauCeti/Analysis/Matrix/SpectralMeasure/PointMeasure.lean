@@ -103,7 +103,7 @@ theorem count_univ_eigenvaluePointMeasure (A : Matrix n n ℂ) :
     A.eigenvaluePointMeasure.count Set.univ = Fintype.card n := by
   classical
   rw [count_eigenvaluePointMeasure, Multiset.filter_eq_self.2 fun _ _ ↦ Set.mem_univ _,
-    IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree_eq_dim]
+    card_roots_charpoly_of_isAlgClosed]
 
 /-- The number of eigenvalues in `B` vanishes exactly when no point of the spectrum lies in
 `B`. -/
