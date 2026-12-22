@@ -335,6 +335,15 @@ theorem quotientRangeLinearEquiv_mk (h : Exact (α₀.prod δ) (d.coprod (-α₁
       Submodule.Quotient.mk (α₁ x) := by
   rw [quotientRangeLinearEquiv, LinearEquiv.ofBijective_apply, Submodule.mapQ_apply]
 
+/-- The inverse cokernel equivalence of a two-term complex map with exact cone sends the class of
+`α₁ x` to the class of `x`. -/
+@[simp]
+theorem quotientRangeLinearEquiv_symm_mk (h : Exact (α₀.prod δ) (d.coprod (-α₁)))
+    (hsurj : Function.Surjective (d.coprod (-α₁))) (x : K₁) :
+    (h.quotientRangeLinearEquiv hsurj).symm (Submodule.Quotient.mk (α₁ x)) =
+      Submodule.Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq, quotientRangeLinearEquiv_mk]
+
 end TwoTermComplex
 
 /-- In a short exact sequence `0 ⟶ M ⟶ N ⟶ P ⟶ 0` of vector spaces with `N` finite-dimensional,
