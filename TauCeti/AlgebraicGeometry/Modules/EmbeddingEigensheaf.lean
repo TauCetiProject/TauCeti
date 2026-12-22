@@ -447,14 +447,15 @@ theorem embeddingEigensheafMap_id :
   rw [← cancel_mono (embeddingEigensheafι hK hd act σ)]
   simp
 
-/-- The induced morphisms of eigensheaves compose. -/
+/-- The induced morphisms of eigensheaves compose. The composite is on the left, since the action on
+the middle module cannot be read off from the right side. -/
 @[reassoc (attr := simp)]
-theorem embeddingEigensheafMap_comp (φ : M ⟶ N) (ψ : N ⟶ P)
+theorem embeddingEigensheafMap_comp_embeddingEigensheafMap (φ : M ⟶ N) (ψ : N ⟶ P)
     (hφ : ∀ ℓ, (act ℓ).asHom ≫ φ = φ ≫ (actN ℓ).asHom)
     (hψ : ∀ ℓ, (actN ℓ).asHom ≫ ψ = ψ ≫ (actP ℓ).asHom) :
-    embeddingEigensheafMap hK hd σ (φ ≫ ψ)
-        (fun ℓ ↦ by rw [reassoc_of% (hφ ℓ), hψ, Category.assoc]) =
-      embeddingEigensheafMap hK hd σ φ hφ ≫ embeddingEigensheafMap hK hd σ ψ hψ := by
+    embeddingEigensheafMap hK hd σ φ hφ ≫ embeddingEigensheafMap hK hd σ ψ hψ =
+      embeddingEigensheafMap hK hd σ (φ ≫ ψ)
+        (fun ℓ ↦ by rw [reassoc_of% (hφ ℓ), hψ, Category.assoc]) := by
   rw [← cancel_mono (embeddingEigensheafι hK hd actP σ)]
   simp
 
