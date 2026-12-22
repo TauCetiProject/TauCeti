@@ -89,7 +89,8 @@ theorem tangent_anchor_apply (x : M) (v : TangentSpace I x) : (tangent I M).anch
 /-- The anchor of a smooth vector field, as a section of the tangent Lie algebroid, is the vector
 field itself. -/
 @[simp]
-theorem tangent_anchorField (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
+theorem _root_.ContMDiffSection.tangent_anchorField
+    (X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯) :
     (tangent I M).anchorField X = X :=
   ContMDiffSection.ext fun x ↦ by rw [anchorField_apply, tangent_anchor_apply]
 
