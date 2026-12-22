@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.PositiveHarmonic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.VagueLimit
 import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Limit
 import TauCeti.Examples.Analysis.Complex.HardyChecks
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Cauchy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity

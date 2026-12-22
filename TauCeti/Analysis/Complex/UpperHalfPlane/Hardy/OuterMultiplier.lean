@@ -220,9 +220,10 @@ theorem memUpperHalfPlaneHardy_two_inv_add_I_mul_upperHalfPlaneOuter_iff {h : �
     aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure hh
   have hi : Continuous fun x : ℝ ↦ ((x : ℂ) + I)⁻¹ :=
     Continuous.inv₀ (by fun_prop) fun x ↦ add_I_ne_zero_of_im_nonneg (by simp)
+  have hg : AEStronglyMeasurable fun x : ℝ ↦ ‖((x : ℂ) + I)⁻¹‖ * Real.exp (h x) :=
+    hi.norm.aestronglyMeasurable.mul (Real.continuous_exp.comp_aestronglyMeasurable hm)
   rw [memUpperHalfPlaneHardy_two_inv_add_I.mul_upperHalfPlaneOuter_iff ENNReal.one_lt_two
-    ENNReal.ofNat_ne_top (.of_forall hlim) hh, memLp_two_iff_integrable_sq
-    (hi.norm.aestronglyMeasurable.mul (Real.continuous_exp.comp_aestronglyMeasurable hm)),
+    ENNReal.ofNat_ne_top (.of_forall hlim) hh, memLp_two_iff_integrable_sq hg,
     integrable_upperHalfPlanePoissonMeasure_iff_integrable_smul]
   refine integrable_congr (.of_forall fun x ↦ ?_)
   have hn : ‖(x : ℂ) + I‖ ^ 2 = 1 + x ^ 2 := by

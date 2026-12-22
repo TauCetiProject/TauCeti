@@ -78,7 +78,8 @@ theorem memUpperHalfPlaneHardy_two_inv_sub (hw : w.im < 0) :
     simp_rw [sub_sub_eq_add_sub] at h
     rw [h, him, abs_of_neg hw, abs_of_neg (by linarith)]
     gcongr
-    linarith
+    · exact neg_pos.2 hw
+    · exact sub_le_self _ hy.le
 
 /-- The function `z ↦ 1 / (z + i)` is in `H²(ℂ₊)`. -/
 theorem memUpperHalfPlaneHardy_two_inv_add_I : MemUpperHalfPlaneHardy 2 fun z ↦ (z + I)⁻¹ := by

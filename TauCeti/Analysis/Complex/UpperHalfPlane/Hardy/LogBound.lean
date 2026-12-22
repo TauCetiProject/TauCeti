@@ -126,7 +126,7 @@ private theorem log_bound_aux (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp
   set μ : Measure ℝ := volume.withDensity fun x ↦ ENNReal.ofReal (upperHalfPlanePoissonKernel z x)
   have : IsProbabilityMeasure μ := isProbabilityMeasure_withDensity_upperHalfPlanePoissonKernel hz'
   have hμ : μ ≤ _ • volume := (withDensity_upperHalfPlanePoissonKernel_le hz'.le).trans
-    (smul_le_smul_left upperHalfPlanePoissonMeasure_le_volume _)
+    (_root_.smul_le_smul_left _ upperHalfPlanePoissonMeasure_le_volume)
   have hμv : μ ≪ volume := withDensity_absolutelyContinuous _ _
   have hint (g : ℝ → ℝ) : ∫ x, g x ∂μ = ∫ x, upperHalfPlanePoissonKernel z x * g x :=
     integral_withDensity_upperHalfPlanePoissonKernel hz'.le g
