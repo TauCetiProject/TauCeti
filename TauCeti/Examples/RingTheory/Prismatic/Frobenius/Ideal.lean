@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Algebra.Polynomial.Expand
-import TauCeti.RingTheory.Prismatic.FrobeniusIdeal
+import TauCeti.RingTheory.Prismatic.Frobenius.Ideal
 
 /-!
 # Checks for the Frobenius ideals `I_r`
