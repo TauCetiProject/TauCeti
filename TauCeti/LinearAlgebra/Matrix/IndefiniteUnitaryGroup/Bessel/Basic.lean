@@ -75,7 +75,9 @@ products of the frame with its image under `γ`.
   `TauCeti.vecMul_splitGram_apply_inl` and their `eStar` forms are the same for vectors, and
   `TauCeti.star_single_inl_dotProduct_splitGram_mulVec`,
   `TauCeti.star_single_eStar_dotProduct_splitGram_mulVec` give `h(e_a, w) = w(e*_a)` and
-  `h(e*_a, w) = w(e_a)` for the split form `h`.
+  `h(e*_a, w) = w(e_a)` for the split form `h`;
+  `TauCeti.splitGram_mulVec_apply_of_splitFloor_lt` states the exchange for vectors at any index
+  of floor below `ϱ`, through `TauCeti.oppositeSplitIndex`.
 * `TauCeti.vecMul_splitGram_apply_eq_zero_of_besselFloor_le`,
   `TauCeti.star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor`: for `a < ϱ`, the vectors
   supported on the floors above `a` are orthogonal to those supported on the floors at most `a`.
@@ -607,6 +609,15 @@ form. -/
 theorem splitGram_mulVec_apply_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- Away from the middle block, that is, at an index `i` of floor below `ϱ`, the entry of `J w` is
+the entry of `w` at the opposite index, for the Gram matrix `J` of the split form. -/
+theorem splitGram_mulVec_apply_of_splitFloor_lt {i : SplitIndex ϱ μ} (hi : splitFloor i < ϱ)
+    (w : SplitIndex ϱ μ → R) : (splitGram ϱ T *ᵥ w) i = w (oppositeSplitIndex i) := by
+  rcases i with a | j | a
+  · simp
+  · simp at hi
+  · simp
 
 /-- The entry `e_a` of `x J` is the entry `e*_a` of `x`, for the Gram matrix `J` of the split
 form. -/
