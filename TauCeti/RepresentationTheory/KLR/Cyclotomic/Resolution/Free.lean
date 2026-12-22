@@ -228,12 +228,9 @@ private theorem coordQ_basisVec [Fintype U] (uc : Σ _ : U, I) :
         uc := by
   obtain ⟨u, c⟩ := uc
   rw [basisVec, coordQ_mk, Pi.basis_apply, Pi.basisFun_apply]
-  funext u'
-  rw [show coord P Λ Φ _ u' = LinearMap.pi (coeffMap P Λ n) (Φ.symm _ u') from rfl,
-    LinearEquiv.symm_apply_apply, LinearMap.apply_single (fun _ ↦ LinearMap.pi (coeffMap P Λ n))]
-  congr 1
-  funext c'
-  simp [coeffMap_tmul, colourMap_e, Pi.single_apply]
+  funext u' c'
+  rw [coord_apply, LinearEquiv.symm_apply_apply]
+  by_cases hu : u' = u <;> simp [hu, coeffMap_tmul, colourMap_e, Pi.single_apply]
 
 include hι₁ hι₂ in
 /-- The image of `z ⊗ q(y) e(c)` at a single index `u` is the image of `1 ⊗ e(c)` there,
