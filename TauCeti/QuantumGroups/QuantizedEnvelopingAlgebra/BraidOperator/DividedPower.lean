@@ -11,8 +11,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 /-!
 # Lusztig's braid operators on divided powers and toral binomials
 
-For a symmetrizable Cartan datum `D` and generic `qᵢ`, this file computes Lusztig's braid operator
-`Tᵢ` and its inverse on the divided powers of the generators `Eⱼ`, `Fⱼ` of
+For a symmetrizable Cartan datum `D`, when every `qⱼ` is generic, this file computes Lusztig's braid
+operator `Tᵢ` and its inverse on the divided powers of the generators `Eⱼ`, `Fⱼ` of
 `QuantizedEnvelopingAlgebra D q` for `j ≠ i`, and on toral binomials.
 For `j ≠ i`, `n = -aᵢⱼ` and every `m`,
 
