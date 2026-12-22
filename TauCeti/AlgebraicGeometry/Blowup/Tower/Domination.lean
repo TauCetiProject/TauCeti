@@ -22,7 +22,6 @@ import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 import TauCeti.Topology.KrullDimension.Basic
-import TauCeti.Topology.KrullDimension.Finite
 
 /-!
 # Modifications of regular surfaces are dominated by point blowups
@@ -34,8 +33,9 @@ Then a finite sequence of blowups of `X` in closed points, each regular of dimen
 with `g ≫ p = T.toBase`
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase`). This is the
 elimination of the indeterminacy of the inverse rational map from `X` to `W` by quadratic
-transformations (Zariski). Applied to the projection to `X` of a normal model dominating two
-regular proper models of a curve over a discrete valuation ring, it gives their common resolution
+transformations (Zariski). Applied to the projection to `X` of a normal model dominating a
+regular proper model and an arbitrary proper model of a curve over a discrete valuation ring, it
+gives their common resolution
 (`TauCeti.Model.exists_isProper_isRegular_nonempty_hom`).
 
 ## Implementation notes
@@ -47,7 +47,7 @@ of the closed set `p⁻¹(centre)`, and each has a discrete valuation ring as lo
 normal. One regular point tower `T : Z ⟶ X` separates all of them: the canonical morphism
 `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a centre which is not a closed point
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes`,
-with finiteness from `IsClosed.finite_setOf_coheight_eq_one`).
+with finiteness from `TopologicalSpace.NoetherianSpace.finite_coheight_one_of_closure_ne_univ`).
 
 Over the open `U = T⁻¹(iso locus of p)` the inverse of `p` gives a morphism `U ⟶ W` over `X`, and
 the projection `fst : Γ ⟶ Z` of its graph closure `Γ ⊆ Z ×_X W` is a modification. It remains to
@@ -68,9 +68,6 @@ Zariski's main theorem, as `Z` is normal, so it contains a point `γ` which is n
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Pullback.eq_of_specializes_of_fst_eq_of_snd_eq`: over a closed point
-  `z` of `Z`, with `Z` locally of finite type over `X`, two points of `Z ×_X W` with the same image
-  in `W` are equal as soon as one specializes to the other.
 * `AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase`: a modification of a
   regular Noetherian surface by a normal scheme of dimension at most two is dominated by a regular
   point tower.
@@ -96,28 +93,6 @@ open CategoryTheory Limits IsLocalRing Order TopologicalSpace TauCeti TauCeti.Al
 universe u
 
 namespace AlgebraicGeometry
-
-/-- **Points of a fibre product over two closed points do not specialize to one another.** Let
-`a : Z ⟶ X` be locally of finite type and `z` a closed point of `Z`. Two points of `Z ×_X W` over
-`z` with the same image in `W` are equal as soon as one specializes to the other: the fibre of
-`Z ×_X W` over `z` is locally quasi-finite over `W`
-(`AlgebraicGeometry.Scheme.Hom.locallyQuasiFinite_fiberι_comp_pullbackSnd`), so its fibres over
-the points of `W` are discrete. -/
-theorem Scheme.Pullback.eq_of_specializes_of_fst_eq_of_snd_eq {X Z W : Scheme.{u}} (a : Z ⟶ X)
-    (b : W ⟶ X) [LocallyOfFiniteType a] {z : Z} (hz : IsClosed ({z} : Set Z))
-    {u v : ↥(pullback a b)} (huv : u ⤳ v) (hu : pullback.fst a b u = z)
-    (hv : pullback.fst a b v = z) (hs : pullback.snd a b u = pullback.snd a b v) : u = v := by
-  have := a.locallyQuasiFinite_fiberι_comp_pullbackSnd b hz
-  -- Lift `u` and `v` to the fibre over `z`, where the specialization persists, as the fibre
-  -- embeds; there they lie in a discrete fibre of the locally quasi-finite map to `W`.
-  obtain ⟨u', rfl⟩ : u ∈ Set.range ((pullback.fst a b).fiberι z) := by
-    rw [Scheme.Hom.range_fiberι]; exact hu
-  obtain ⟨v', rfl⟩ : v ∈ Set.range ((pullback.fst a b).fiberι z) := by
-    rw [Scheme.Hom.range_fiberι]; exact hv
-  let φ := (pullback.fst a b).fiberι z ≫ pullback.snd a b
-  exact congrArg _ ((φ.isDiscrete_preimage_singleton (φ v')).eq_of_specializes
-    (((pullback.fst a b).fiberι z).isEmbedding.toIsInducing.specializes_iff.mp huv)
-    (by simpa [φ] using hs) rfl)
 
 /-- In a graph closure over a closed point `z`, a proper specialization `γ ⤳ γ'` over `z` maps to
 a point of `P` which is not closed: two points of `X ×_S P` over `z` and over the same closed
@@ -174,10 +149,11 @@ private theorem exists_comp_eq_of_forall_lift_not_isClosed {X W Z : Scheme.{u}} 
     ∃ g : Z ⟶ W, g ≫ p = q := by
   -- The inverse of `p` over its iso locus, pulled back to `Z`, and its graph closure `Γ`.
   let U : Z.Opens := q ⁻¹ᵁ p.isoLocus
-  let g : U.toScheme ⟶ W := q ∣_ p.isoLocus ≫ inv (p ∣_ p.isoLocus) ≫ (p ⁻¹ᵁ p.isoLocus).ι
-  have hg : g ≫ p = U.ι ≫ q := by
-    simp only [g, Category.assoc]
-    rw [← morphismRestrict_ι, IsIso.inv_hom_id_assoc, morphismRestrict_ι]
+  let g : U.toScheme ⟶ W := p.liftOfRangeSubsetIsoLocus (U.ι ≫ q) (by
+    rintro _ ⟨x, rfl⟩
+    rw [Scheme.Hom.comp_apply]
+    exact x.property)
+  have hg : g ≫ p = U.ι ≫ q := p.liftOfRangeSubsetIsoLocus_comp _ _
   have := isModification_graphClosureFst (f := q) (q := p) (hg := hg)
     (IsModification.dense_preimage inferInstance (IsModification.dense_isoLocus p))
   set fst := graphClosureFst q p U g hg
@@ -237,8 +213,11 @@ theorem Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase {X W : Scheme.{u}} 
   -- many as the generic point of `W` lies over the iso locus.
   have hSfin : {η ∈ p ⁻¹' p.centre | coheight η = 1}.Finite := by
     have : Nonempty p.isoLocus := (IsModification.dense_isoLocus p).nonempty.to_subtype
-    refine (p.isClosed_centre.preimage p.continuous).finite_setOf_coheight_eq_one
-      (p.mem_isoLocus_iff_notMem_centre.mp ?_)
+    have hs := p.isClosed_centre.preimage p.continuous
+    have : QuasiSober (p ⁻¹' p.centre) := hs.isClosedEmbedding_subtypeVal.quasiSober
+    refine NoetherianSpace.finite_coheight_one_of_closure_ne_univ ?_
+    rw [hs.closure_eq]
+    refine fun h ↦ p.mem_isoLocus_iff_notMem_centre.mp ?_ (h ▸ Set.mem_univ (genericPoint W))
     rw [p.genericPoint_eq_of_isDominant]
     exact Scheme.genericPoint_mem p.isoLocus
   -- One regular point tower `T` separates the non-closed ones.

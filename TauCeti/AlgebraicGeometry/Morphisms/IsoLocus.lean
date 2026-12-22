@@ -33,6 +33,8 @@ open neighbourhood of that point.
 * `AlgebraicGeometry.Scheme.Hom.isoLocus f`: the largest open of `Y` over which `f` is an
   isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.centre f`: its complement, a closed subset of `Y`.
+* `AlgebraicGeometry.Scheme.Hom.liftOfRangeSubsetIsoLocus`: the lift through `f` of a morphism
+  with range in the iso locus of `f`.
 
 ## Main results
 
@@ -286,22 +288,39 @@ theorem isIso_stalkMap_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.iso
     (morphismRestrictStalkMap f f.isoLocus ⟨x, hx⟩)).mp
     (((isIso_iff_isIso_stalkMap (f ∣_ f.isoLocus)).mp inferInstance).2 _)
 
+/-- The lift through `f` of a morphism `j : B ⟶ Y` whose range lies in the iso locus of `f`: `j`
+followed by the inverse of `f` over its iso locus. -/
+noncomputable def liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) : B ⟶ X :=
+  IsOpenImmersion.lift f.isoLocus.ι j (by rwa [Scheme.Opens.range_ι]) ≫
+    inv (f ∣_ f.isoLocus) ≫ (f ⁻¹ᵁ f.isoLocus).ι
+
+/-- The lift of `j` through `f` over its iso locus is a lift. -/
+@[reassoc (attr := simp)]
+theorem liftOfRangeSubsetIsoLocus_comp (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    (hj : Set.range j ⊆ f.isoLocus) : f.liftOfRangeSubsetIsoLocus j hj ≫ f = j := by
+  simp [liftOfRangeSubsetIsoLocus, ← morphismRestrict_ι]
+
+/-- The lift of an open immersion through `f` over its iso locus is an open immersion. -/
+instance isOpenImmersion_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} (j : B ⟶ Y)
+    [IsOpenImmersion j] (hj : Set.range j ⊆ f.isoLocus) :
+    IsOpenImmersion (f.liftOfRangeSubsetIsoLocus j hj) := by
+  dsimp only [liftOfRangeSubsetIsoLocus]
+  infer_instance
+
 /-- **Local rings over the iso locus lift.** If `f` is an isomorphism near `f x`, the canonical
 morphism `Spec 𝒪_{Y,f x} ⟶ Y` lifts through `f` to a morphism sending the closed point to `x`. -/
 theorem exists_comp_eq_fromSpecStalk_of_mem_isoLocus (f : X ⟶ Y) {x : X}
     (hx : f x ∈ f.isoLocus) : ∃ ℓ : Spec (Y.presheaf.stalk (f x)) ⟶ X,
       ℓ ≫ f = Y.fromSpecStalk (f x) ∧ ℓ (IsLocalRing.closedPoint _) = x := by
-  let ℓ := f.isoLocus.fromSpecStalkOfMem (f x) hx ≫ inv (f ∣_ f.isoLocus) ≫
-    (f ⁻¹ᵁ f.isoLocus).ι
-  have hℓ : ℓ ≫ f = Y.fromSpecStalk (f x) := by
-    simp [ℓ, ← morphismRestrict_ι]
-  refine ⟨ℓ, hℓ, f.injOn_preimage_isoLocus ?_ hx ?_⟩
-  all_goals
+  let ℓ := f.liftOfRangeSubsetIsoLocus (Y.fromSpecStalk (f x))
+    (by rw [Scheme.range_fromSpecStalk]; exact fun _ h ↦ h.mem_open f.isoLocus.isOpen hx)
+  have hℓ : ℓ ≫ f = Y.fromSpecStalk (f x) := f.liftOfRangeSubsetIsoLocus_comp _ _
+  have h' : f (ℓ (IsLocalRing.closedPoint _)) = f x := by
     have h := congr(($hℓ) (IsLocalRing.closedPoint (Y.presheaf.stalk (f x))))
     rw [Scheme.fromSpecStalk_closedPoint] at h
-    have h' := (Scheme.Hom.comp_apply ℓ f (IsLocalRing.closedPoint _)).symm.trans h
-  · exact Set.mem_preimage.mpr (by rw [h']; exact hx)
-  · exact h'
+    exact (Scheme.Hom.comp_apply ℓ f _).symm.trans h
+  exact ⟨ℓ, hℓ, f.injOn_preimage_isoLocus (by rw [Set.mem_preimage, h']; exact hx) hx h'⟩
 
 /-- A point lying over the iso locus has the same coheight as its image: the stalk map there is
 an isomorphism, and the coheight of a point is the Krull dimension of its local ring. -/
