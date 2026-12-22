@@ -54,9 +54,9 @@ private theorem exists_form_typeA_two : ∃ B : (Fin 2 → ℤ) →ₗ[ℤ] (Fin
   · simp only [LinearMap.mk₂_apply]
     ring
   · obtain ⟨⟨⟨a, b⟩, h⟩, rfl⟩ := (typeAIndexEquiv 2).surjective i
-    rw [LinearMap.mk₂_apply, root_typeAIndexEquiv, root_typeAIndexEquiv, RootPairing.coroot',
-      LinearMap.flip_apply, toLinearMap_typeASimplyConnectedRootDatum,
-      dotProduct, Fin.sum_univ_two, coroot_typeAIndexEquiv, coroot_typeAIndexEquiv]
+    simp only [LinearMap.mk₂_apply, root_typeAIndexEquiv, coroot_typeAIndexEquiv,
+      RootPairing.coroot', LinearMap.flip_apply, toLinearMap_typeASimplyConnectedRootDatum,
+      dotProduct, Fin.sum_univ_two]
     fin_cases a <;> fin_cases b <;> simp at h ⊢ <;> ring
 
 /-- **The numerator of the quantum Weyl dimension formula in type `A₂`** at the weight with
@@ -72,6 +72,15 @@ theorem qWeylNumerator_typeA_two (a b : ℤ) :
     height_flip_typeA2HighestRootIndex, Nat.cast_one, one_mul, Matrix.cons_val_zero,
     Matrix.cons_val_one]
 
+/-- In type `A₂`, the denominator of the quantum Weyl dimension formula, which is its numerator at
+the weight `0`, is `[2]_v`. -/
+private theorem qWeylNumerator_typeA_two_zero :
+    (typeASimplyConnectedRootDatum 2).qWeylNumerator (typeASimplyConnectedBase 2) (fun _ ↦ 1) 0 =
+      laurentQuantumInteger 2 := by
+  have h := qWeylNumerator_typeA_two 0 0
+  rw [show (![0, 0] : Fin 2 → ℤ) = 0 by simp] at h
+  simpa using h
+
 /-- **The quantum Weyl dimension formula in type `A₂`**: for the weight `λ` with fundamental-weight
 coordinates `(a, b)`, `d_λ(v) [2]_v = [a + 1]_v [b + 1]_v [a + b + 2]_v` in `ℤ[v, v⁻¹]`. -/
 theorem qWeylDimension_typeA_two_mul (a b : ℤ) :
@@ -80,11 +89,8 @@ theorem qWeylDimension_typeA_two_mul (a b : ℤ) :
       laurentQuantumInteger (a + 1) * laurentQuantumInteger (b + 1) *
         laurentQuantumInteger (a + b + 2) := by
   obtain ⟨B, hsymm, hB⟩ := exists_form_typeA_two
-  have h := qWeylDimension_mul_qWeylNumerator_zero _ (typeASimplyConnectedBase 2) hsymm hB ![a, b]
-  have h0 := qWeylNumerator_typeA_two 0 0
-  rw [show (![0, 0] : Fin 2 → ℤ) = 0 by ext i; fin_cases i <;> rfl] at h0
-  rw [h0, qWeylNumerator_typeA_two] at h
-  simpa using h
+  rw [← qWeylNumerator_typeA_two_zero, qWeylDimension_mul_qWeylNumerator_zero _ _ hsymm hB,
+    qWeylNumerator_typeA_two]
 
 /-- In type `A₂`, the quantum Weyl dimension of the weight with fundamental-weight coordinates
 `(a, b)` is the only Laurent polynomial `p` with `p [2]_v = [a + 1]_v [b + 1]_v [a + b + 2]_v`. -/
@@ -93,8 +99,8 @@ theorem qWeylDimension_typeA_two_eq_iff {a b : ℤ} {p : ℤ[T;T⁻¹]} :
         ![a, b] = p ↔
       p * laurentQuantumInteger 2 = laurentQuantumInteger (a + 1) * laurentQuantumInteger (b + 1) *
         laurentQuantumInteger (a + b + 2) := by
-  have h2 : laurentQuantumInteger 2 ≠ 0 := fun h ↦ by
-    simpa using congrArg (laurentEval (1 : ℤˣ)) h
-  rw [← qWeylDimension_typeA_two_mul, mul_left_inj' h2, eq_comm]
+  obtain ⟨B, hsymm, hB⟩ := exists_form_typeA_two
+  rw [qWeylDimension_eq_iff _ _ hsymm hB fun _ _ ↦ one_ne_zero, qWeylNumerator_typeA_two_zero,
+    qWeylNumerator_typeA_two]
 
 end TauCeti.DynkinType

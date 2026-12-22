@@ -14,15 +14,27 @@ import Mathlib.Tactic
 /-!
 # The quantum Weyl dimension below Sawin's bound: checks
 
-This is the check from §0.4 of the roadmap QuantumGroupsAtRootsOfUnity, for `SL₃` at `ℓ = 2`, that
-is at a parameter `q` with `q² = -1`. Here `ρ` lies on a wall of the level-`ℓ` affine Weyl group
-`W_ℓ`, since `⟨ρ, θ^∨⟩ = 2 = ℓ` for the highest root `θ`. Nevertheless `d_0(q) = 1`, so `d_λ(q)` can
-be nonzero for `λ + ρ` on a wall. The weight `(4, -2) = 0 + 2α₁` is the image of `0` under a
-translation in `W_ℓ`, but `d_(4,-2)(q) = 2`, so `λ ↦ d_λ(q)` is not alternating under the dot action
-of `W_ℓ`.
+Let `d_λ(q)` be the quantum Weyl dimension, and let `ℓ` be the order of `q²`. When `ℓ` satisfies
+Sawin's bound, which for a simply-laced type is `ℓ ≥ h^∨`, the dual Coxeter number, Sawin's Lemma 9
+says that `λ ↦ d_λ(q)` is alternating under the dot action of the level-`ℓ` affine Weyl group `W_ℓ`,
+and that `d_λ(q) = 0` when `λ + ρ` lies on a wall of `W_ℓ`.
 
-Since `[2]_q = 0`, the value `d_(4,-2)(q)` is computed from the Laurent polynomial
-`d_(4,-2)(v) = -[5]_v (v² + v⁻²)`.
+This file shows that both statements fail below the bound, for `SL₃` at `ℓ = 2`, that is at a
+parameter `q` with `q² = -1`; for type `A₂` the dual Coxeter number is `3`.
+
+* The weight `ρ` lies on a wall, since `⟨ρ, θ^∨⟩ = 2 = ℓ` for the highest root `θ`, but
+  `d_0(q) = 1`.
+* The weight `(4, -2) = 0 + 2α₁` is the image of `0` under a translation in `W_ℓ`, which has sign
+  `1`, but `d_(4,-2)(q) = 2`.
+
+The reason is that the denominator `[2]_v` of the quantum Weyl dimension formula vanishes at `q`, so
+the values of `d_λ(q)` are not determined by those of the numerator, which is alternating. The value
+`d_(4,-2)(q)` is computed from the Laurent polynomial `d_(4,-2)(v) = -[5]_v (v² + v⁻²)`.
+
+## References
+
+* S. F. Sawin, *Quantum groups at roots of unity and modularity*, J. Knot Theory Ramifications 15
+  (2006): Theorem 2 (the bound) and Lemma 9 (the statement that fails below it).
 -/
 
 public section
@@ -48,7 +60,8 @@ example (ht : (DynkinType.A 2).Valid) :
     AffineEquiv.constVAdd ℚ (Fin (DynkinType.A 2).rank → ℚ)
         (fun k ↦ ((![4, -2] : Fin 2 → ℤ) k : ℚ)) ∈
       (((DynkinType.A 2).rationalRootSystem ht).levelPairing
-        (isSymmetrizer_one_rationalRootSystem_A 2 ht) 2).affineWeylGroup := by
+        (isSymmetrizer_one_rationalRootSystem (.A 2) ht (isSimplyLaced_A 2))
+        2).affineWeylGroup := by
   refine (constVAdd_mem_affineWeylGroup_levelPairing_iff ..).mpr
     (Submodule.subset_span ⟨(DynkinType.A 2).simpleIndex ht (0 : Fin 2), funext fun k ↦ ?_⟩)
   have h : ((DynkinType.A 2).rationalRootSystem ht).root
@@ -61,7 +74,8 @@ example (ht : (DynkinType.A 2).Valid) :
   have h2 : ∀ k : Fin 2, ((2 : ℕ) : ℚ) * CartanMatrix.A 2 0 k = (![4, -2] : Fin 2 → ℤ) k := by
     intro k
     fin_cases k <;> norm_num [CartanMatrix.A]
-  exact (congrArg₂ (fun (a : ℕ) (b : ℚ) ↦ (a : ℚ) * b) hl h).trans (h2 k)
+  simp only [Pi.smul_apply, smul_eq_mul, hl, h]
+  exact h2 k
 
 /-- In type `A₂`, `d_(4,-2)(v) = -[5]_v (v² + v⁻²)`. -/
 theorem qWeylDimension_four_neg_two :
