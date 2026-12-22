@@ -54,8 +54,8 @@ by `g`, whose inverse is the derivative at `g` of right translation by `g⁻¹`.
 noncomputable def mulRightInvariantVectorFieldEquiv (g : G) :
     GroupLieAlgebra I G ≃L[𝕜] TangentSpace I g :=
   .ofContinuousLinearMap (mfderiv I I (· * g) 1) (mfderiv I I (· * g⁻¹) g)
-    -- The derivatives are typed in the tangent spaces at `1 * g` and `g * g⁻¹`, which are the ones at
-    -- `g` and `1` by definition of `TangentSpace`, so the composites are applied by unfolding.
+    -- The derivatives are typed in the tangent spaces at `1 * g` and `g * g⁻¹`, which are the ones
+    -- at `g` and `1` by definition of `TangentSpace`, so the composites are applied by unfolding.
     (ContinuousLinearMap.ext fun w ↦ (mulRightInvariantVectorField_apply _ g).symm.trans
       (mulRightInvariantVectorField_mfderiv_mul_right_inv g w))
     (ContinuousLinearMap.ext fun v ↦
