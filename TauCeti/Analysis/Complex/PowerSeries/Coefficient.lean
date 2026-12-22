@@ -17,8 +17,10 @@ Cauchy coefficient is the sum of its values on basis tuples having the prescribe
 multiplicities. This identifies coefficients obtained by contour integration with those of
 native formal multilinear series, without assuming that their multilinear maps are symmetric.
 
-The contour radii may differ but must be positive. The formulas include degree zero and
-zero-dimensional coordinate spaces.
+Coefficient extraction allows unequal nonzero radii of either sign. If the requested total
+degree differs from the degree of the multilinear map, the integral vanishes even for zero
+radii or an incomplete codomain. The formulas include degree zero and zero-dimensional
+coordinate spaces.
 
 ## References
 
@@ -27,19 +29,19 @@ L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, §2.2
 
 public section
 
-open Complex MeasureTheory Metric Set
+open Complex MeasureTheory
 open scoped Real
 
 namespace ContinuousMultilinearMap
 
-variable {ν E : Type*} [Fintype ν] [DecidableEq ν] [NormedAddCommGroup E] [NormedSpace ℂ E]
-  [CompleteSpace E] {n : ℕ}
+variable {ν E : Type*} [Fintype ν] [NormedAddCommGroup E] [NormedSpace ℂ E] {n : ℕ}
 
+variable [DecidableEq ν] [CompleteSpace E] in
 /-- The multivariate Cauchy coefficient of the diagonal of a continuous multilinear map
 is the sum of its basis evaluations over assignments with the specified coordinate counts.
 No symmetry of the multilinear map is required. -/
 theorem torusIntegral_cauchyCoeff (p : ContinuousMultilinearMap ℂ (fun _ : ν => Fin n → ℂ) E)
-    (a : Fin n → ℕ) {R : Fin n → ℝ} (hR : ∀ i, 0 < R i) :
+    (a : Fin n → ℕ) {R : Fin n → ℝ} (hR : ∀ i, R i ≠ 0) :
     ((2 * π * I : ℂ) ^ n)⁻¹ •
         (∯ z in T(0, R), (∏ i, (z i)⁻¹ ^ (a i + 1)) • p (fun _ => z)) =
       ∑ r ∈ Finset.univ.filter (fun r : ν → Fin n =>
@@ -81,9 +83,9 @@ theorem torusIntegral_cauchyCoeff (p : ContinuousMultilinearMap ℂ (fun _ : ν 
     · fun_prop [torusMap]
     · fun_prop [torusMap]
     · intro θ
-      simp [torusMap, (hR i).ne']
+      simp [torusMap, hR i]
   -- Monomial orthogonality retains exactly the assignments with the requested counts.
-  rw [hexpand, TauCeti.torusIntegral_finsetSum _ (fun r _ => hcont r)]
+  rw [hexpand, TauCeti.torusIntegral_finsetSum (fun r _ => hcont r)]
   simp_rw [TauCeti.torusIntegral_smul_const, TauCeti.torusIntegral_prod_pow_div_pow a _ hR]
   rw [Finset.smul_sum, Finset.sum_filter]
   apply Finset.sum_congr rfl
@@ -93,22 +95,27 @@ theorem torusIntegral_cauchyCoeff (p : ContinuousMultilinearMap ℂ (fun _ : ν 
   · simp [h, ← hba, smul_smul, Real.pi_ne_zero, Complex.I_ne_zero]
   · simp [h, ← hba]
 
-omit [DecidableEq ν] in
 /-- A homogeneous term has zero Cauchy coefficient in every other total degree. -/
 theorem torusIntegral_cauchyCoeff_eq_zero
     (p : ContinuousMultilinearMap ℂ (fun _ : ν => Fin n → ℂ) E)
-    (a : Fin n → ℕ) {R : Fin n → ℝ} (hR : ∀ i, 0 < R i)
+    (a : Fin n → ℕ) {R : Fin n → ℝ}
     (ha : ∑ i, a i ≠ Fintype.card ν) :
     ((2 * π * I : ℂ) ^ n)⁻¹ •
         (∯ z in T(0, R), (∏ i, (z i)⁻¹ ^ (a i + 1)) • p (fun _ => z)) = 0 := by
   classical
-  rw [p.torusIntegral_cauchyCoeff a hR]
-  apply Finset.sum_eq_zero
-  intro r hr
-  have hcount := (Finset.mem_filter.1 hr).2
-  exfalso
-  apply ha
-  simp_rw [← hcount]
-  simpa using (Fintype.sum_fiberwise' r (fun _ => (1 : ℕ)))
+  by_cases hE : CompleteSpace E
+  · by_cases hR : ∀ i, R i ≠ 0
+    · rw [p.torusIntegral_cauchyCoeff a hR]
+      apply Finset.sum_eq_zero
+      intro r hr
+      have hcount := (Finset.mem_filter.1 hr).2
+      exfalso
+      apply ha
+      simp_rw [← hcount]
+      simpa using (Fintype.sum_fiberwise' r (fun _ => (1 : ℕ)))
+    · push Not at hR
+      obtain ⟨i, hi⟩ := hR
+      rw [TauCeti.torusIntegral_eq_zero_of_radius_eq_zero hi, smul_zero]
+  · simp only [torusIntegral, integral_of_not_completeSpace hE, smul_zero]
 
 end ContinuousMultilinearMap

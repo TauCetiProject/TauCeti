@@ -7,9 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.RepresentationTheory.Coinduced.Level
 public import TauCeti.RepresentationTheory.Smooth.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
 /-!
 # Algebraic modular forms on a hermitian space with an adelic frame
@@ -67,9 +68,14 @@ compared with automorphic functions on `G(s)`.
   it has some level `K ⊆ K₀` with trivial character.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsOfLevel_one_of_isOpen`: for an open `K`, the
   forms of level `(K, 1)` are all the `K`-invariant coinduced functions.
+* `TauCeti.FramedHermitianSpace.isOfFinOrder_apply_of_mem_algebraicModularFormsOfLevel`: the
+  character of a compact level that carries a nonzero form takes values of finite order.
 * `Representation.adelicFunction_rationalPoint_mul`, `Representation.adelicFunction_mul_ofFinite`,
   `Representation.adelicFunction_mul_ofInfinite`, `Representation.continuous_adelicFunction`,
   `Representation.forall_adelicFunction_eq_iff`: the properties of `φ_L`.
+* `TauCeti.FramedHermitianSpace.isAutomorphicFunction_adelicFunction`: for an algebraic modular
+  form `φ`, the function `φ_L` is automorphic when the matrix coefficients `z ↦ L(ρ(z) w)` are
+  continuous.
 * `TauCeti.FramedHermitianSpace.apply_eq_coefficientRep_classRationalPart`: for a level
   subgroup `J` of `G_f`, as above, a form of level `(J, 1)` satisfies `φ(g) = ρ(γ_∞) φ(c(y))`.
 
@@ -108,6 +114,11 @@ representation `ρ` of `G_∞(s)`: the representation `γ ↦ ρ((x⁻¹ γ x)_�
 `U(J)(E⁺)`, through the archimedean rational embedding. -/
 def coefficientRep : Representation A (unitaryGroupOf V.gram) W :=
   ρ.comp V.infiniteRationalEmbedding
+
+/-- The coefficient representation is the restriction of `ρ` along the archimedean rational
+embedding. -/
+theorem coefficientRep_def : V.coefficientRep ρ = ρ.comp V.infiniteRationalEmbedding :=
+  (rfl)
 
 /-- The coefficient representation is `γ ↦ ρ((x⁻¹ γ x)_∞)`. -/
 @[simp]
@@ -189,6 +200,29 @@ theorem mem_algebraicModularFormsOfLevel_iff {K : Subgroup (finiteAdelicUnitaryG
       φ ∈ V.algebraicModularForms ρ ∧ ∀ (k : K) g, φ.val (g * k) = χ k • φ.val g := by
   simp only [algebraicModularFormsOfLevel, Submodule.mem_inf, Subrepresentation.mem_toSubmodule,
     mem_weightSpace_coind_comp_subtype_iff]
+
+/-- **The character of a compact level that carries a nonzero form has finite order at every
+point.** If `K` is compact and `φ` is a form of level `(K, χ)` with `φ(g) ≠ 0` for some `g`, then
+`χ(k)` has finite order for every `k ∈ K`: the stabilizer of `φ` is open, so it contains a power of
+`k`. -/
+theorem isOfFinOrder_apply_of_mem_algebraicModularFormsOfLevel {R M : Type*} [CommRing R]
+    [IsCancelMulZero R] [AddCommGroup M] [Module R M] [Module.IsTorsionFree R M]
+    {ρ : Representation R (infiniteAdelicUnitaryGroup E s) M}
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))) {χ : K →* R}
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
+    (hφ : φ ∈ V.algebraicModularFormsOfLevel ρ K χ) {g : finiteAdelicUnitaryGroup E ι}
+    (hg : φ.val g ≠ 0) (k : K) : IsOfFinOrder (χ k) := by
+  rw [mem_algebraicModularFormsOfLevel_iff] at hφ
+  have := Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact
+    ((V.mem_algebraicModularForms_iff_isOpen ρ).1 hφ.1) hK
+  have h_index : ((rightTranslationStabilizer φ.val).subgroupOf K).index ≠ 0 :=
+    Subgroup.relIndex_ne_zero
+  obtain ⟨m, hm, -, hkm⟩ := Subgroup.exists_pow_mem_of_index_ne_zero h_index k
+  have h := hφ.2 (k ^ m) g
+  rw [mem_rightTranslationStabilizer.1 (Subgroup.mem_subgroupOf.1 hkm) g, map_pow] at h
+  exact isOfFinOrder_iff_pow_eq_one.2
+    ⟨m, hm, smul_left_injective R hg (h.symm.trans (one_smul R _).symm)⟩
 
 /-- A character level is the intersection of the smooth vectors with the ambient character
 weight space. -/
@@ -400,3 +434,24 @@ theorem forall_adelicFunction_eq_iff [Module.Projective A W]
     congrFun (h L) (adelicUnitaryGroup.ofFinite E s g)
 
 end Representation
+
+namespace TauCeti.FramedHermitianSpace
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+  {A W : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W]
+  {ρ : Representation A (infiniteAdelicUnitaryGroup E s) W}
+
+/-- **The scalar functions of an algebraic modular form are automorphic.** If `φ` is an algebraic
+modular form on `V` and the matrix coefficients `z ↦ L(ρ(z) w)` are continuous, then `φ_L` is
+continuous and left invariant under the rational points. -/
+theorem isAutomorphicFunction_adelicFunction [TopologicalSpace A] {L : W →ₗ[A] A}
+    (hL : ∀ w, Continuous fun z ↦ L (ρ z w))
+    {φ : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)}
+    (hφ : φ ∈ V.algebraicModularForms ρ) :
+    V.IsAutomorphicFunction (adelicFunction ρ L φ.val) where
+  continuous :=
+    continuous_adelicFunction ρ L hL (V.isLocallyConstant_val_of_mem_algebraicModularForms ρ hφ)
+  rationalPoint_mul _ hγ g := adelicFunction_rationalPoint_mul ρ L φ.property hγ g
+
+end TauCeti.FramedHermitianSpace

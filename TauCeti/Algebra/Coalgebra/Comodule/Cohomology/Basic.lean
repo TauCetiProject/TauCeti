@@ -50,6 +50,9 @@ That comparison, which needs the acyclicity of cofree comodules, is not part of 
 
 ## Main results
 
+* `TauCeti.Comodule.Cohomology.isZero_cohomology_succ_iff`: vanishing is equivalent to every
+  positive-degree cocycle being a coboundary.
+
 * `TauCeti.Comodule.Cohomology.hochschildDifferential_comp_cochainsMap`: the maps induced on
   cochains by a comodule morphism commute with the differential.
 * `TauCeti.Comodule.Cohomology.homologyMap_comp_cohomologyZeroIso_hom`: the identification of
@@ -326,6 +329,13 @@ theorem hochschildDifferential_comp_cochainsMap (f : Hom R H M N) (n : ℕ) :
     rw [hochschildDifferential_succ_eq, hochschildDifferential_succ_eq, LinearMap.add_comp,
       LinearMap.comp_add, LinearMap.smul_comp, LinearMap.comp_smul, h₁, h₂]
 
+/-- The Hochschild differential commutes with the map on individual cochains. -/
+theorem hochschildDifferential_cochainsMap_apply (f : Hom R H M N) (n : ℕ)
+    (x : hochschildCochains.{u, v, max v w} R H M n) :
+    hochschildDifferential R H N n (cochainsMap f n x) =
+      cochainsMap f (n + 1) (hochschildDifferential R H M n x) :=
+  LinearMap.congr_fun (hochschildDifferential_comp_cochainsMap f n) x
+
 /-- The cochain map between Hochschild complexes induced by a comodule morphism. -/
 noncomputable def cochainComplexMap (f : Hom R H M N) :
     hochschildComplex.{u, v, max v w} R H M ⟶ hochschildComplex.{u, v, max v w} R H N where
@@ -409,5 +419,21 @@ theorem homologyMap_comp_cohomologyZeroIso_hom (f : Hom R H M N) :
   exact hx
 
 end Functoriality
+
+section Vanishing
+
+variable {R H M}
+
+/-- The cohomology in degree `n + 1` vanishes if and only if each cocycle of degree `n + 1` is a
+coboundary. -/
+theorem isZero_cohomology_succ_iff (n : ℕ) :
+    Limits.IsZero (cohomology.{u, v, w} R H M (n + 1)) ↔
+      ∀ z : hochschildCochains.{u, v, max v w} R H M (n + 1),
+        hochschildDifferential R H M (n + 1) z = 0 →
+          ∃ c : hochschildCochains.{u, v, max v w} R H M n, hochschildDifferential R H M n c = z :=
+  (HomologicalComplex.exactAt_iff_isZero_homology _ _).symm.trans
+    (exactAt_hochschildComplex_succ_iff R H M n)
+
+end Vanishing
 
 end TauCeti.Comodule.Cohomology

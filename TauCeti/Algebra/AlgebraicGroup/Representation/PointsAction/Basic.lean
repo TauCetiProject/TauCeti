@@ -20,7 +20,9 @@ public import Mathlib.LinearAlgebra.Unimodular
 import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RepresentationTheory.Basic
 
 /-!
 # The points action of a comodule, by automorphisms
@@ -46,6 +48,11 @@ action transports across `R ⊗[R] V ≃ₗ[R] V` to a representation on `V` its
   points on the original comodule, computed by contracting the coefficient leg of the coaction.
 * `TauCeti.Comodule.basePointsRepresentation_apply_of_mem_weightSpace`: base-valued points act on
   a weight vector through the value of the point on its weight.
+* `TauCeti.Comodule.ofConv_zpow_matrixCoefficient_of_mem_eigenspace`: a matrix coefficient
+  through an eigenvector of a base-valued point `γ` with eigenvalue `z` takes the value `φ(m) zⁿ`
+  at `γⁿ`.
+* `TauCeti.Comodule.hasEigenvalue_endOfPoint_iff_basePointsRepresentation`: a base-valued point
+  has the same eigenvalues on a comodule and on its scalar extension `R ⊗[R] M`.
 * `TauCeti.Comodule.coact_eq_tmul_one_iff_forall_pointsAction_tmul_eq`: geometric fixed-vector
   detection in terms of the convolution-group action.
 * `TauCeti.Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq`: base-valued points
@@ -236,6 +243,35 @@ theorem basePointsRepresentation_eq_of_coact_eq_tmul_one
   simp
 
 end BasePointsFixed
+
+section BasePointsEigenvector
+
+variable {R : Type u} {H : Type v} {M : Type w}
+variable [CommRing R] [Semiring H] [HopfAlgebra R H]
+variable [AddCommGroup M] [Module R M] [Comodule R H M]
+
+/-- A matrix coefficient through an eigenvector of a base-valued point `γ` with unit eigenvalue
+`z` takes the value `φ(m) zⁿ` at `γⁿ`. -/
+theorem ofConv_zpow_matrixCoefficient_of_mem_eigenspace {γ : WithConv (H →ₐ[R] R)} {z : Rˣ}
+    {m : M} (hm : m ∈ (basePointsRepresentation (R := R) (H := H) M γ).eigenspace (z : R))
+    (φ : Module.Dual R M) (n : ℤ) :
+    (γ ^ n).ofConv (matrixCoefficient (C := H) φ m) = φ m * ((z ^ n : Rˣ) : R) := by
+  rw [apply_matrixCoefficient, Representation.zpow_apply_of_mem_eigenspace _ hm, map_smul,
+    smul_eq_mul, mul_comm]
+
+/-- The action of a base-valued point on the scalar extension `R ⊗[R] M` has the same eigenvalues
+as its action on the original comodule `M`. -/
+theorem hasEigenvalue_endOfPoint_iff_basePointsRepresentation (g : WithConv (H →ₐ[R] R)) (z : R) :
+    Module.End.HasEigenvalue (endOfPoint M g.ofConv) z ↔
+      (basePointsRepresentation (H := H) M g).HasEigenvalue z := by
+  refine hasEigenvalue_iff_of_intertwine (e := TensorProduct.lid R M) (fun x ↦ ?_) z
+  induction x using TensorProduct.inductionOn with
+  | tmul a m =>
+    rw [endOfPoint_tmul, endOfPoint_one_tmul_eq_one_tmul_basePointsRepresentation]
+    simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+end BasePointsEigenvector
 
 section FixedVectorDetection
 

@@ -92,6 +92,9 @@ normed spaces:
   their norms, for instance `‖F‖ ≤ ‖F⁺‖ + ‖F⁻‖` for the self-dual and anti-self-dual parts.
 * `TauCeti.enorm_le_max_enorm_sub_enorm_neg_sub`: on a real seminormed space, a point `c` is at
   extended distance at least `‖x‖ₑ` from `x` or from `-x`.
+* `TauCeti.two_mul_norm_le_norm_add_norm_of_add_eq` and `TauCeti.lt_norm_or_lt_norm_of_add_eq`:
+  on a real seminormed space, if `a + b = v + v` then `2 ‖v‖ ≤ ‖a‖ + ‖b‖`, so one of `‖a‖` and
+  `‖b‖` exceeds any `t < ‖v‖`.
 * `TauCeti.exists_nsmul_eq_and_norm_eq_div`: on a real normed space every `x` is `n • y` with
   `‖y‖ = ‖x‖ / n`, for `n ≠ 0`.
 * `TauCeti.nonneg_of_forall_norm_eq_abs_le`: a bound on the absolute values of a real function on
@@ -514,6 +517,18 @@ theorem eNorm_smul_sub_self_le {R E : Type*} [SeminormedRing R] [NormOneClass R]
     _ ≤ (‖c‖ₑ + 1) * ‖x‖ₑ := by
       gcongr
       exact eNorm_sub_le.trans_eq (by rw [eNorm_one])
+
+/-- On a real seminormed space, if `a + b = v + v` then `2 ‖v‖ ≤ ‖a‖ + ‖b‖`. -/
+theorem two_mul_norm_le_norm_add_norm_of_add_eq {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {a b v : E} (h : a + b = v + v) : 2 * ‖v‖ ≤ ‖a‖ + ‖b‖ := by
+  rw [← Real.norm_two, ← norm_smul, two_smul, ← h]
+  exact norm_add_le a b
+
+/-- On a real seminormed space, if `a + b = v + v` and `t < ‖v‖`, then `t < ‖a‖` or `t < ‖b‖`. -/
+theorem lt_norm_or_lt_norm_of_add_eq {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {a b v : E} {t : ℝ} (h : a + b = v + v) (hv : t < ‖v‖) : t < ‖a‖ ∨ t < ‖b‖ := by
+  by_contra! h'
+  linarith [two_mul_norm_le_norm_add_norm_of_add_eq h, h'.1, h'.2]
 
 /-- On a real normed space every `x` is `n` times `n⁻¹ • x`, a point of norm `‖x‖ / n`, for
 `n ≠ 0`. -/
