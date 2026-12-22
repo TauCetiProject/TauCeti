@@ -76,6 +76,12 @@ For `x ≥ 0`, `log (1 + x)` lies below its cubic Taylor polynomial `x - x² / 2
 `x³ / (1 + x) ≥ 0`. It turns the rate `x - log (1 + x)` of the upper chi-squared tail into the
 polynomial rate `x² / 2 - x³ / 3`.
 
+For `s ≥ 0`, `s² log (s²)` lies below the cubic `2 / 3 (s - 1)² (s + 2) + (s² - 1)`
+(`Real.sq_mul_log_sq_le`). Dividing by `2 s²`, this is `log s ≤ s / 3 + 1 / 2 - 1 / s + 1 / (6 s²)`;
+the difference vanishes at `1` and has derivative `(s - 1)³ / (3 s³)`, so `1` is its minimum.
+The two sides agree to fourth order at `s = 1`. This is the pointwise inequality behind the
+logarithmic Sobolev inequality on the circle.
+
 ## Main results
 
 * `Real.log_two_le_one`: `log 2 ≤ 1`.
@@ -86,6 +92,7 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.log_le_mul_sub_log_sub_one`: `log x ≤ η * x - log η - 1` for `x > 0` and `η > 0`.
 * `Real.mul_log_mul_rpow_neg_le_one`: `ε log x · x ^ (-ε) ≤ 1` for `x ≥ 0` and every real `ε`.
 * `Real.log_one_add_le_cubic`: `log (1 + x) ≤ x - x² / 2 + x³ / 3` for `x ≥ 0`.
+* `Real.sq_mul_log_sq_le`: `s² log (s²) ≤ 2 / 3 (s - 1)² (s + 2) + (s² - 1)` for `s ≥ 0`.
 * `TauCeti.lt_log_three_halves`: `0.4054 < log (3 / 2)`.
 * `TauCeti.lt_log_seven` and `TauCeti.lt_log_ten`: `1.9365 < log 7` and `2.302585 < log 10`.
 * `TauCeti.lt_log_two_hundred_ten`: `5.3459 < log 210`.
@@ -197,6 +204,64 @@ theorem log_one_add_le_cubic {x : ℝ} (hx : 0 ≤ x) :
   have := hmono Set.self_mem_Ici hx hx
   norm_num at this
   linarith
+
+/-- For `t > 0`, `log t ≤ t / 3 + 1 / 2 - t⁻¹ + t⁻¹ ^ 2 / 6`: the gap vanishes at `1` and has
+derivative `(t - 1) ^ 3 / (3 * t ^ 3)`. -/
+private theorem log_le_div_three_add_half_sub_inv_add_inv_sq_div_six {s : ℝ} (hs : 0 < s) :
+    log s ≤ s / 3 + 1 / 2 - s⁻¹ + s⁻¹ ^ 2 / 6 := by
+  set φ : ℝ → ℝ := fun t ↦ t / 3 + 1 / 2 - t⁻¹ + t⁻¹ ^ 2 / 6 - log t with hφ
+  have hd {t : ℝ} (ht : 0 < t) : HasDerivAt φ ((t - 1) ^ 3 / (3 * t ^ 3)) t := by
+    have h := ((((hasDerivAt_id' t).div_const 3).add_const (1 / 2)).sub
+      (hasDerivAt_inv ht.ne')).add (((hasDerivAt_inv ht.ne').pow 2).div_const 6) |>.sub
+      (hasDerivAt_log ht.ne')
+    convert h using 1
+    have := ht.ne'
+    push_cast
+    field_simp
+    ring
+  have hcont : ContinuousOn φ (Set.Ioi 0) := fun t ht ↦
+    (hd (Set.mem_Ioi.1 ht)).continuousAt.continuousWithinAt
+  have hφ1 : φ 1 = 0 := by norm_num [hφ]
+  suffices 0 ≤ φ s by simp only [hφ] at this; linarith
+  rcases le_total 1 s with h1 | h1
+  · have hmono : MonotoneOn φ (Set.Ici 1) := by
+      refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t ↦ (t - 1) ^ 3 / (3 * t ^ 3))
+        (convex_Ici 1) (hcont.mono fun t ht ↦ zero_lt_one.trans_le ht) (fun t ht ↦ ?_)
+        (fun t ht ↦ ?_)
+      · rw [interior_Ici] at ht
+        exact (hd (zero_lt_one.trans ht)).hasDerivWithinAt
+      · rw [interior_Ici] at ht
+        have := Set.mem_Ioi.1 ht
+        have : 0 ≤ t - 1 := by linarith
+        positivity
+    simpa [hφ1] using hmono Set.self_mem_Ici h1 h1
+  · have hanti : AntitoneOn φ (Set.Ioc 0 1) := by
+      refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun t ↦ (t - 1) ^ 3 / (3 * t ^ 3))
+        (convex_Ioc 0 1) (hcont.mono Set.Ioc_subset_Ioi_self) (fun t ht ↦ ?_) (fun t ht ↦ ?_)
+      · rw [interior_Ioc] at ht
+        exact (hd ht.1).hasDerivWithinAt
+      · rw [interior_Ioc] at ht
+        obtain ⟨ht0, ht1⟩ := ht
+        have : (t - 1) ^ 3 ≤ 0 := by
+          have : t - 1 ≤ 0 := by linarith
+          nlinarith [sq_nonneg (t - 1)]
+        exact div_nonpos_of_nonpos_of_nonneg this (by positivity)
+    simpa [hφ1] using hanti ⟨hs, h1⟩ ⟨zero_lt_one, le_rfl⟩ h1
+
+/-- For `s ≥ 0`, `s² log (s²)` is at most the cubic `2 / 3 (s - 1)² (s + 2) + (s² - 1)`. Both
+sides agree to fourth order at `s = 1`. -/
+theorem sq_mul_log_sq_le {s : ℝ} (hs : 0 ≤ s) :
+    s ^ 2 * log (s ^ 2) ≤ 2 / 3 * (s - 1) ^ 2 * (s + 2) + (s ^ 2 - 1) := by
+  rcases hs.eq_or_lt with rfl | hs
+  · norm_num
+  rw [log_pow]
+  calc s ^ 2 * ((2 : ℕ) * log s) = 2 * s ^ 2 * log s := by push_cast; ring
+    _ ≤ 2 * s ^ 2 * (s / 3 + 1 / 2 - s⁻¹ + s⁻¹ ^ 2 / 6) := by
+      gcongr
+      exact log_le_div_three_add_half_sub_inv_add_inv_sq_div_six hs
+    _ = 2 / 3 * (s - 1) ^ 2 * (s + 2) + (s ^ 2 - 1) := by
+      field_simp
+      ring
 
 /-- Near `1` from below the logarithm is controlled by the distance to `1`: for `1 / 2 ≤ x ≤ 1`,
 `|log x| ≤ 2 (1 - x)`. -/
