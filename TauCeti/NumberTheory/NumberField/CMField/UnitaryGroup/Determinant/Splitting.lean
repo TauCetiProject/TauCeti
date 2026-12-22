@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
-import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 
 /-!
 # Splitting characters at the determinants of finite points
