@@ -17,7 +17,8 @@ Let `C` be a preadditive category and let `F t : A t ⥤ C` be a family of funct
 type `T` that may be infinite. The family is an **orthogonal decomposition** of `C`
 (`CategoryTheory.IsOrthogonalDecomposition`) if every `F t` is fully faithful, there are no nonzero
 morphisms from objects in the image of `F s` to objects in the image of `F t` for `s ≠ t`, and every
-object of `C` is a finite direct sum of objects in the images of the `F t`.
+object of `C` is the direct sum of objects `F t (Y t)`, one for each `t`, of which only finitely
+many are nonzero.
 
 If `C` has finite biproducts, then `C` is equivalent to the category of families of objects
 `X t : A t` for which only finitely many `F t (X t)` are nonzero
@@ -133,9 +134,9 @@ variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] {T : Type w} {A : T
 
 /-- An **orthogonal decomposition** of a preadditive category `C`: a family of fully faithful
 functors `F t : A t ⥤ C` such that there are no nonzero morphisms from the image of `F s` to the
-image of `F t` for `s ≠ t`, and such that every object of `C` is a finite direct sum of objects in
-the images. The decomposition of `X` is given by an object `Y t` for every `t`, with maps
-`F t (Y t) ⟶ X ⟶ F t (Y t)`. -/
+image of `F t` for `s ≠ t`, and such that every object `X` of `C` is the direct sum of objects
+`F t (Y t)`, one for each `t`, of which only finitely many are nonzero. The direct sum is given by
+maps `F t (Y t) ⟶ X ⟶ F t (Y t)`. -/
 structure IsOrthogonalDecomposition : Prop where
   full (t : T) : (F t).Full
   faithful (t : T) : (F t).Faithful
