@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The Chevalley twist of a module
@@ -28,8 +29,9 @@ modules into the corresponding one about the `Fᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.smul_chevalleyTwist`: `u` acts on the twist as `ω(u)` on `M`.
 * `TauCeti.QuantizedEnvelopingAlgebra.chevalleyTwist_mem_weightSpace_iff`: the weight space of
   weight `μ` of the twist is `M_(-μ)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.chevalleyTwist`: the twist of an integrable
-  module is integrable.
+* `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_chevalleyTwist_iff`,
+  `TauCeti.QuantizedEnvelopingAlgebra.isIntegrable_chevalleyTwist_iff`: the twist is a type-1
+  weight module, or integrable, exactly when `M` is.
 
 ## References
 
@@ -57,7 +59,7 @@ noncomputable instance : AddCommGroup (ChevalleyTwist D q M) := inferInstanceAs 
 noncomputable instance : Module K (ChevalleyTwist D q M) := inferInstanceAs (Module K M)
 
 noncomputable instance : Module (QuantizedEnvelopingAlgebra D q) (ChevalleyTwist D q M) :=
-  Module.compHom M (RingHomClass.toRingHom (chevalleyInvolution D q))
+  Module.compHom M (chevalleyInvolution D q).toAlgHom.toRingHom
 
 /-- The identity map from `M` to its Chevalley twist. -/
 def chevalleyTwist : M ≃ₗ[K] ChevalleyTwist D q M := LinearEquiv.refl K M
@@ -66,18 +68,21 @@ variable {D q M}
 
 /-- An element `u` acts on the Chevalley twist as its image under the Chevalley involution acts
 on `M`. -/
+@[simp]
 theorem smul_chevalleyTwist (u : QuantizedEnvelopingAlgebra D q) (m : M) :
     u • chevalleyTwist D q M m = chevalleyTwist D q M (chevalleyInvolution D q u • m) := (rfl)
+
+@[simp]
+theorem chevalleyTwist_symm_smul (u : QuantizedEnvelopingAlgebra D q) (x : ChevalleyTwist D q M) :
+    (chevalleyTwist D q M).symm (u • x) =
+      chevalleyInvolution D q u • (chevalleyTwist D q M).symm x := (rfl)
 
 variable (M) in
 /-- **Twisting twice** gives back the module `M`. -/
 noncomputable def chevalleyTwistTwistEquiv :
     M ≃ₗ[QuantizedEnvelopingAlgebra D q] ChevalleyTwist D q (ChevalleyTwist D q M) where
   __ := (chevalleyTwist D q M).toAddEquiv.trans (chevalleyTwist D q _).toAddEquiv
-  map_smul' u m := by
-    change chevalleyTwist D q _ (chevalleyTwist D q M (u • m)) =
-      u • chevalleyTwist D q _ (chevalleyTwist D q M m)
-    rw [smul_chevalleyTwist, smul_chevalleyTwist, chevalleyInvolution_chevalleyInvolution]
+  map_smul' u m := by simp
 
 @[simp]
 theorem chevalleyTwistTwistEquiv_apply (m : M) :
@@ -93,9 +98,7 @@ noncomputable def chevalleyTwistMap (g : M →ₗ[QuantizedEnvelopingAlgebra D q
   toFun m := chevalleyTwist D q N (g ((chevalleyTwist D q M).symm m))
   map_add' m n := by simp only [map_add]
   map_smul' u m := by
-    obtain ⟨m, rfl⟩ := (chevalleyTwist D q M).surjective m
-    rw [smul_chevalleyTwist, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, map_smul,
-      RingHom.id_apply, smul_chevalleyTwist]
+    rw [chevalleyTwist_symm_smul, map_smul, RingHom.id_apply, smul_chevalleyTwist]
 
 @[simp]
 theorem chevalleyTwistMap_chevalleyTwist (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (m : M) :
@@ -106,10 +109,7 @@ end Map
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (ChevalleyTwist D q M) :=
-  ⟨fun c u m => by
-    obtain ⟨m, rfl⟩ := (chevalleyTwist D q M).surjective m
-    rw [smul_chevalleyTwist, smul_chevalleyTwist, map_smul (chevalleyInvolution D q), smul_assoc,
-      LinearEquiv.map_smul]⟩
+  (chevalleyInvolution D q).toAlgHom.isScalarTower_compHom (M := M)
 
 /-- A vector has weight `μ` in the Chevalley twist exactly when it has weight `-μ` in `M`. -/
 theorem chevalleyTwist_mem_weightSpace_iff {mu : X} {m : M} :
@@ -132,6 +132,13 @@ theorem IsTypeOneWeightModule.chevalleyTwist (hM : IsTypeOneWeightModule D q M) 
   refine Submodule.mem_iSup_of_mem (-lam) (chevalleyTwist_mem_weightSpace_iff.mpr ?_)
   rwa [neg_neg]
 
+/-- The Chevalley twist of `M` is a type-1 weight module exactly when `M` is. -/
+@[simp]
+theorem isTypeOneWeightModule_chevalleyTwist_iff :
+    IsTypeOneWeightModule D q (ChevalleyTwist D q M) ↔ IsTypeOneWeightModule D q M :=
+  ⟨fun h => h.chevalleyTwist.of_surjective (chevalleyTwistTwistEquiv M).symm.toLinearMap
+    (chevalleyTwistTwistEquiv M).symm.surjective, .chevalleyTwist⟩
+
 /-- The Chevalley twist of an integrable module is integrable. -/
 theorem IsIntegrable.chevalleyTwist (hM : IsIntegrable D q M) :
     IsIntegrable D q (ChevalleyTwist D q M) := by
@@ -143,5 +150,12 @@ theorem IsIntegrable.chevalleyTwist (hM : IsIntegrable D q M) :
   · obtain ⟨m, rfl⟩ := t.surjective m
     obtain ⟨n, hn⟩ := hM.exists_pow_e_smul_eq_zero i m
     exact ⟨n, by rw [smul_chevalleyTwist, map_pow, chevalleyInvolution_f, hn, map_zero]⟩
+
+/-- The Chevalley twist of `M` is integrable exactly when `M` is. -/
+@[simp]
+theorem isIntegrable_chevalleyTwist_iff :
+    IsIntegrable D q (ChevalleyTwist D q M) ↔ IsIntegrable D q M :=
+  ⟨fun h => h.chevalleyTwist.of_surjective (chevalleyTwistTwistEquiv M).symm.toLinearMap
+    (chevalleyTwistTwistEquiv M).symm.surjective, .chevalleyTwist⟩
 
 end TauCeti.QuantizedEnvelopingAlgebra
