@@ -15,18 +15,18 @@ Let `P` be a root pairing with coweights `N`, and let `Q k`, for `k` in a finite
 pairings with coweights `N' k` on sets `s k` of roots that partition the roots of `P`. A
 **coroot splitting** (`RootPairing.CorootSplitting`) is a family of surjective linear maps
 `N → N' k` which preserve the values of the roots in `s k`, carry the coroots in `s k` to those of
-`Q k`, and kill the other coroots. Given one, the affine Weyl group of `P` is the product of those
-of the `Q k` (`RootPairing.CorootSplitting.affineWeylGroupEquiv`), and an element acts on `N' k`
-through its `k`-th component
-(`RootPairing.CorootSplitting.affineWeylGroupEquiv_apply_proj`). The dot actions correspond as well
-(`RootPairing.CorootSplitting.dotAction_affineWeylGroupEquiv_apply_proj`).
+`Q k`, and kill the other coroots. Suppose that there is one, that `P` has finitely many roots, and
+that `N` has unique division by nonzero integers, as over a field of characteristic zero. Then the
+affine Weyl group of `P` is the product of those of the `Q k`
+(`RootPairing.CorootSplitting.affineWeylGroupEquiv`), and an element acts on `N' k` through its
+`k`-th component (`RootPairing.CorootSplitting.affineWeylGroupEquiv_apply_proj`). The dot actions
+correspond as well (`RootPairing.CorootSplitting.dotAction_affineWeylGroupEquiv_apply_proj`).
 
 The roots of `P` need not span, and the `Q k` need not be the pairings obtained from `P` by
 restriction to the irreducible components. This is what the level-`ℓ` pairings of a root system
 need: there the roots of each simple factor are rescaled separately. For a root datum over `ℤ` the
 projections to the components are not surjective, and
-`RootPairing.affineWeylGroupComponentEquiv` is the corresponding statement; the proofs that
-the map to the product is injective and surjective follow the ones there.
+`RootPairing.affineWeylGroupComponentEquiv` is the corresponding statement.
 
 ## References
 
@@ -59,11 +59,14 @@ structure CorootSplitting (P : RootPairing ι R M N) (s : κ → Set ι)
 
 namespace CorootSplitting
 
+attribute [simp] proj_coroot
+
 variable {P : RootPairing ι R M N} {s : κ → Set ι} {Q : ∀ k, RootPairing (s k) R (M' k) (N' k)}
   (S : P.CorootSplitting s Q)
 
 /-- The projection to a part carries the affine reflections of that part to its affine
 reflections. -/
+@[simp]
 theorem proj_affineCoreflection (k : κ) (i : s k) (c : R) (x : N) :
     S.proj k (P.affineCoreflection i c x) = (Q k).affineCoreflection i c (S.proj k x) := by
   rw [affineCoreflection_apply_eq_sub, affineCoreflection_apply_eq_sub, map_sub, map_smul,
@@ -125,6 +128,7 @@ private theorem toPi_injective [Finite ι] [HasUniqueDiv N] : Injective S.toPi :
     obtain ⟨k, hk, -⟩ := S.existsUnique_mem i
     have h := S.toPi_apply_proj f k x
     rw [hf] at h
+    -- `P.flip.coroot'` is `P.root'` by definition
     change P.root' i (f.val x - x) = 0
     rw [← S.root'_proj k ⟨i, hk⟩, map_sub, ← h]
     simp
@@ -146,29 +150,36 @@ private theorem toPi_affineCoreflection [DecidableEq κ] (k : κ) (i : s k) (c :
 
 private theorem toPi_surjective [Finite κ] : Surjective S.toPi := by
   classical
-  have := Fintype.ofFinite κ
-  refine MonoidHom.range_eq_top.mp (eq_top_iff.mpr fun g _ ↦ ?_)
-  rw [← Finset.noncommProd_mulSingle g]
-  refine Subgroup.noncommProd_mem _ _ fun k _ ↦ ?_
-  generalize g k = gk
-  induction gk using (Q k).affineWeylGroup_induction with
-  | mem i c => exact ⟨_, S.toPi_affineCoreflection k i c⟩
-  | one => simpa only [Pi.mulSingle_one] using one_mem _
-  | mul f g hf hg => simpa only [Pi.mulSingle_mul] using mul_mem hf hg
+  exact surjective_of_mulSingle_affineCoreflection_mem_range fun k i c ↦
+    ⟨_, S.toPi_affineCoreflection k i c⟩
 
 variable [Finite ι] [Finite κ] [HasUniqueDiv N]
 
 /-- **The affine Weyl group of a root pairing with a coroot splitting is the product of the affine
-Weyl groups of the parts.** -/
+Weyl groups of the parts**, if there are finitely many roots and the coweights have unique division
+by nonzero integers. -/
 noncomputable def affineWeylGroupEquiv : P.affineWeylGroup ≃* ∀ k, (Q k).affineWeylGroup :=
   MulEquiv.ofBijective S.toPi ⟨S.toPi_injective, S.toPi_surjective⟩
 
 /-- **The projection to a part intertwines an element of the affine Weyl group with its component.**
-As the projection is surjective, this determines the component. -/
+This determines the component: see
+`RootPairing.CorootSplitting.affineWeylGroupEquiv_apply_eq_iff`. -/
+@[simp]
 theorem affineWeylGroupEquiv_apply_proj (f : P.affineWeylGroup) (k : κ) (x : N) :
     (S.affineWeylGroupEquiv f k : N' k ≃ᵃ[R] N' k) (S.proj k x) =
       S.proj k ((f : N ≃ᵃ[R] N) x) :=
   S.toPi_apply_proj f k x
+
+/-- The `k`-th component of an element `f` of the affine Weyl group is the only element whose action
+is intertwined with that of `f` by the projection. -/
+theorem affineWeylGroupEquiv_apply_eq_iff {f : P.affineWeylGroup} {k : κ}
+    {g : (Q k).affineWeylGroup} :
+    S.affineWeylGroupEquiv f k = g ↔
+      ∀ x, (g : N' k ≃ᵃ[R] N' k) (S.proj k x) = S.proj k ((f : N ≃ᵃ[R] N) x) := by
+  refine ⟨?_, fun h ↦ Subtype.ext (S.ext_proj fun x ↦ ?_)⟩
+  · rintro rfl
+    exact S.affineWeylGroupEquiv_apply_proj f k
+  · rw [affineWeylGroupEquiv_apply_proj, h]
 
 /-- **The projection to a part intertwines the dot actions**, for the vectors `ρ` and its
 projection. -/
@@ -181,9 +192,9 @@ theorem dotAction_affineWeylGroupEquiv_apply_proj (ρ : N) (f : P.affineWeylGrou
 
 /-- The affine reflections of a part correspond to those of the root pairing. -/
 @[simp]
-theorem affineWeylGroupEquiv_affineCoreflection [DecidableEq κ] (k : κ) (i : s k) (c : ℤ)
-    (h : P.affineCoreflection i c ∈ P.affineWeylGroup) :
-    S.affineWeylGroupEquiv ⟨P.affineCoreflection i c, h⟩ =
+theorem affineWeylGroupEquiv_affineCoreflection [DecidableEq κ] (k : κ) (i : s k) (c : ℤ) :
+    S.affineWeylGroupEquiv
+        ⟨P.affineCoreflection i c, P.affineCoreflection_mem_affineWeylGroup i c⟩ =
       Pi.mulSingle k ⟨(Q k).affineCoreflection i c,
         (Q k).affineCoreflection_mem_affineWeylGroup i c⟩ :=
   S.toPi_affineCoreflection k i c
