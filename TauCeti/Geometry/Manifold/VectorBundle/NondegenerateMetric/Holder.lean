@@ -178,9 +178,11 @@ theorem isLocallyCkHolderAt_iff_exists_mem_nhds (hn : (n : ℕ∞ω) ≤ k) :
       g.chartMetric x := by
     funext z
     simp only [chartMetric_def, mfld_simps]
-  rw [isLocallyCkHolderAt_def, contMDiffHolderAt_iff_exists_mem_nhds
-    (g.contMDiffAt_inCoordinates_of_le hn x (mem_baseSet_trivializationAt E (TangentSpace I) x)),
-    hrep]
+  have hreg : ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n (g.inCoordinates x) x :=
+    (g.contMDiffAt_inTrivialization_of_le (trivializationAt E (TangentSpace I) x) hn
+      (mem_baseSet_trivializationAt E (TangentSpace I) x)).congr_of_eventuallyEq
+      (g.inCoordinates_eventuallyEq_inTrivialization x)
+  rw [isLocallyCkHolderAt_def, contMDiffHolderAt_iff_exists_mem_nhds hreg, hrep]
 
 variable (x) in
 /-- **Independence of the trivialization.** For `α ≤ 1`, the metric is `C^{n,α}` near `x` exactly
@@ -204,11 +206,8 @@ theorem isLocallyCkHolderAt_iff_inTrivialization [MemTrivializationAtlas t] (hα
     filter_upwards [t₁.open_baseSet.mem_nhds h₁, t₂.open_baseSet.mem_nhds h₂] with y hy₁ hy₂
     exact g.inTrivialization_eq_bilinearComp t₂ t₁ ⟨hy₁, hy₂⟩
   have hx' := mem_baseSet_trivializationAt E (TangentSpace I) x
-  have hpref : g.inCoordinates x =ᶠ[𝓝 x]
-      g.inTrivialization (trivializationAt E (TangentSpace I) x) := by
-    filter_upwards [(trivializationAt E (TangentSpace I) x).open_baseSet.mem_nhds hx'] with y hy
-    exact (g.inTrivialization_trivializationAt hy).symm
-  rw [isLocallyCkHolderAt_def, contMDiffHolderAt_congr hpref]
+  rw [isLocallyCkHolderAt_def,
+    contMDiffHolderAt_congr (g.inCoordinates_eventuallyEq_inTrivialization x)]
   exact ⟨key t _ hx hx', key _ t hx' hx⟩
 
 /-- **Independence of the chart.** For `n ≤ k` and `α ≤ 1`, the metric is `C^{n,α}` near `x` exactly

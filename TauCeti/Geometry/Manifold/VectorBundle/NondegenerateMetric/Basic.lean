@@ -360,15 +360,6 @@ theorem inCoordinates_ofLE (g : ContMDiffNondegenerateMetric (I := I) (M := M) k
   funext y
   simp only [inCoordinates_eq_tangentBilinFormInCoordinates, ofLE_apply]
 
-/-- A metric of class `C^k`, read in the trivialization at `a`, is of class `C^n` at the points of
-its base set, for every `n ≤ k` with `n ≤ ∞`. -/
-theorem contMDiffAt_inCoordinates_of_le {n : ℕ∞ω} [ENat.LEInfty n]
-    (g : ContMDiffNondegenerateMetric (I := I) (M := M) k) (hn : n ≤ k) (a : M) {x : M}
-    (hx : x ∈ (trivializationAt E (fun y : M ↦ TangentSpace I y) a).baseSet) :
-    ContMDiffAt I 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n (g.inCoordinates a) x := by
-  rw [← g.inCoordinates_ofLE hn]
-  exact (g.ofLE hn).contMDiffAt_inCoordinates a hx
-
 /-! ### The metric read in a chart -/
 
 section Chart

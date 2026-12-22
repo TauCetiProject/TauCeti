@@ -637,9 +637,12 @@ theorem ContMDiffHolderAt.bilinearComp {E₁ E₂ F₁ F₂ : Type*} [NormedAddC
     (ContinuousLinearMap.compL ℝ E₁ F₁ (F₂ →L[ℝ] F)) hα hA₁
   have h₂ := hA₂.continuousLinearMap_comp (G := (F₂ →L[ℝ] F) →L[ℝ] E₂ →L[ℝ] F)
     (ContinuousLinearMap.compL ℝ E₂ F₂ F).flip
-  exact h₂.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₂ →L[ℝ] F)
-    (K := E₁ →L[ℝ] E₂ →L[ℝ] F)
-    (ContinuousLinearMap.compL ℝ E₁ (F₂ →L[ℝ] F) (E₂ →L[ℝ] F)) hα h₁
+  refine (h₂.continuousLinearMap_comp₂ (G := E₁ →L[ℝ] F₂ →L[ℝ] F) (K := E₁ →L[ℝ] E₂ →L[ℝ] F)
+    (ContinuousLinearMap.compL ℝ E₁ (F₂ →L[ℝ] F) (E₂ →L[ℝ] F)) hα h₁).congr_of_eventuallyEq
+      (.of_forall fun y ↦ ?_)
+  ext v w
+  simp only [ContinuousLinearMap.bilinearComp_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, Function.comp_apply]
 
 /-- The congruence of a field of continuous bilinear forms by fields of continuous linear maps, all
 `C^{k,α}` on `s` with `α ≤ 1`, is `C^{k,α}` on `s`. -/

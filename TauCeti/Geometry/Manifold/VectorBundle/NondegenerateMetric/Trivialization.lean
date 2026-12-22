@@ -75,6 +75,13 @@ theorem inTrivialization_trivializationAt {a y : M}
   rw [inTrivialization_apply, inCoordinates_apply g a hy, Trivialization.symmL_apply _ hy,
     Trivialization.symmL_apply _ hy]
 
+/-- Near `a`, reading the metric in the preferred trivialization at `a` is `inCoordinates`. -/
+theorem inCoordinates_eventuallyEq_inTrivialization (a : M) :
+    g.inCoordinates a =ᶠ[𝓝 a] g.inTrivialization (trivializationAt E (TangentSpace I) a) := by
+  filter_upwards [(trivializationAt E (TangentSpace I) a).open_baseSet.mem_nhds
+    (mem_baseSet_trivializationAt E (TangentSpace I) a)] with y hy
+  exact (g.inTrivialization_trivializationAt hy).symm
+
 /-- The metric read in `t'` is the congruence of the metric read in `t` by the coordinate change
 from `t'` to `t`. -/
 theorem inTrivialization_eq_bilinearComp (t' : Trivialization E
