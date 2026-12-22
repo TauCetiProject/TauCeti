@@ -22,7 +22,8 @@ isometries `single A E i`. For an arbitrary family the assembled map need not be
 ## Main declarations
 
 * `TauCeti.hilbertSum.desc`: the assembled adjointable map.
-* `TauCeti.hilbertSum.desc_single_apply`: its restriction to a summand.
+* `TauCeti.hilbertSum.desc_single_apply`, `TauCeti.hilbertSum.desc_comp_single`: its restriction
+  to a summand.
 * `TauCeti.hilbertSum.adjoint_desc_apply`: the coordinates of its adjoint.
 * `TauCeti.hilbertSum.adjointableMap_ext`, `TauCeti.hilbertSum.eq_desc`: an adjointable map out of
   the Hilbert direct sum is determined by its restrictions to the summands, so `desc T` is the
@@ -88,13 +89,19 @@ theorem desc_single_apply {T : ∀ i, AdjointableMap A (E i) F} (hT : Summable f
   · simp
   · simp [Pi.single_eq_of_ne hj]
 
+/-- The assembled map composed with the `i`-th inclusion is `T i`. -/
+@[simp]
+theorem desc_comp_single {T : ∀ i, AdjointableMap A (E i) F} (hT : Summable fun i ↦ ‖T i‖)
+    (i : ι) : (desc T).comp (single A E i) = T i :=
+  AdjointableMap.ext fun x ↦ by simp [hT]
+
 /-- The adjoint of the assembled map has coordinates `(T i)* y`. -/
 @[simp]
 theorem adjoint_desc_apply {T : ∀ i, AdjointableMap A (E i) F} (hT : Summable fun i ↦ ‖T i‖)
     (y : F) (i : ι) : (desc T).adjoint y i = (T i).adjoint y := by
   have h : (single A E i).adjoint.comp (desc T).adjoint = (T i).adjoint := by
     rw [← AdjointableMap.adjoint_comp]
-    exact congrArg _ (AdjointableMap.ext fun x ↦ by simp [hT])
+    exact congrArg _ (desc_comp_single hT i)
   simpa using DFunLike.congr_fun h y
 
 /-- Uniqueness of the assembled map: an adjointable map out of the Hilbert direct sum that restricts
@@ -102,8 +109,6 @@ to `T i` on every summand is `TauCeti.hilbertSum.desc T`. -/
 theorem eq_desc {T : ∀ i, AdjointableMap A (E i) F} (hT : Summable fun i ↦ ‖T i‖)
     {S : AdjointableMap A (hilbertSum A E) F} (h : ∀ i, S.comp (single A E i) = T i) :
     S = desc T :=
-  adjointableMap_ext fun i ↦ by
-    rw [h]
-    exact AdjointableMap.ext fun x ↦ by simp [hT]
+  adjointableMap_ext fun i ↦ (h i).trans (desc_comp_single hT i).symm
 
 end TauCeti.hilbertSum

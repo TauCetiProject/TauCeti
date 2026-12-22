@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Prod
 public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Standard
-import Mathlib.Analysis.SpecificLimits.Normed
+import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.DenseRange
 import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum.Desc
 
@@ -48,7 +48,6 @@ characterizes the countably generated modules
 itself that is not countably generated (`TauCeti.standardModule.isCountablyGenerated_iff`).
 
 For `E = A^n` a unitary `A^n ⊕ H_A ≅ H_A` is the explicit shift
-`((a₁, …, aₙ), (b₀, b₁, …)) ↦ (a₁, …, aₙ, b₀, b₁, …)`,
 `TauCeti.standardModule.shiftUnitary`.
 
 ## Main declarations
@@ -59,7 +58,6 @@ For `E = A^n` a unitary `A^n ⊕ H_A ≅ H_A` is the explicit shift
   generated module embeds in `H_A` by an adjointable isometry.
 * `CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_id_standardModule`: the
   characterization of countably generated modules over a σ-unital C⋆-algebra.
-* `TauCeti.standardModule.shiftUnitary`: the shift `A^n ⊕ H_A ≅ H_A`.
 
 ## References
 
@@ -100,7 +98,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul Aᵐᵒᵖ
 private noncomputable def component (y : ℕ → E) (n : ℕ) :
     AdjointableMap Aᵐᵒᵖ A C⋆ᵐᵒᵈ(Aᵐᵒᵖ, E × standardModule A) :=
   (weight y n : ℂ) • ((AdjointableMap.inl Aᵐᵒᵖ E (standardModule A)).comp
-      (AdjointableMap.toSpanSingleton (y n)) +
+      (AdjointableMap.toSpanSingleton A (y n)) +
     ((1 / 2 : ℂ) ^ n) • (AdjointableMap.inr Aᵐᵒᵖ E (standardModule A)).comp
       (hilbertSum.single Aᵐᵒᵖ (fun _ : ℕ ↦ A) n))
 
@@ -262,79 +260,5 @@ theorem _root_.CStarModule.isCountablyGenerated_iff_exists_adjoint_comp_self_eq_
     V.adjoint.toContinuousLinearMap (Function.Surjective.denseRange fun x ↦ ⟨V x, ?_⟩)
     V.adjoint.map_smul_coeff
   simpa using DFunLike.congr_fun hV x
-
-/-! ### The shift -/
-
-namespace standardModule
-
-/-- The sequence `(a₁, …, aₙ, b₀, b₁, …)`. -/
-private def shiftSeq {A : Type*} (n : ℕ) (a : Fin n → A) (b : ℕ → A) (k : ℕ) : A :=
-  if h : k < n then a ⟨k, h⟩ else b (k - n)
-
-private theorem shiftSeq_add {A : Type*} (n : ℕ) (a : Fin n → A) (b : ℕ → A) (k : ℕ) :
-    shiftSeq n a b (k + n) = b k := by
-  simp [shiftSeq]
-
-private theorem shiftSeq_fin {A : Type*} (n : ℕ) (a : Fin n → A) (b : ℕ → A) (k : Fin n) :
-    shiftSeq n a b k = a k := by
-  simp [shiftSeq]
-
-private theorem shiftSeq_mem (n : ℕ) (a : Fin n → A) (b : standardModule A) :
-    (shiftSeq n a b : HilbertSumCarrier fun _ : ℕ ↦ A) ∈ standardModule A := by
-  refine mem_standardModule_iff.mpr ((summable_nat_add_iff n).mp ?_)
-  simpa only [shiftSeq_add] using summable_star_mul_self b
-
-variable (A) in
-/-- The shift `((a₁, …, aₙ), (b₀, b₁, …)) ↦ (a₁, …, aₙ, b₀, b₁, …)`, a module unitary
-`A^n ⊕ H_A ≅ H_A`. -/
-noncomputable def shiftUnitary (n : ℕ) :
-    CStarModuleUnitary Aᵐᵒᵖ C⋆ᵐᵒᵈ(Aᵐᵒᵖ, C⋆ᵐᵒᵈ(Aᵐᵒᵖ, Fin n → A) × standardModule A)
-      (standardModule A) :=
-  .ofSurjective (fun z ↦ ⟨shiftSeq n (equiv Aᵐᵒᵖ (Fin n → A) z.1) z.2, shiftSeq_mem n _ _⟩)
-    (fun c ↦ by
-      have hc : (fun k ↦ c (k + n) : HilbertSumCarrier fun _ : ℕ ↦ A) ∈ standardModule A :=
-        mem_standardModule_iff.mpr <|
-          (summable_nat_add_iff n).mpr (summable_star_mul_self c)
-      refine ⟨(equiv Aᵐᵒᵖ _).symm ((equiv Aᵐᵒᵖ (Fin n → A)).symm fun k ↦ c k, ⟨_, hc⟩), ?_⟩
-      ext k
-      by_cases hk : k < n
-      · simp [shiftSeq, hk]
-      · simp [shiftSeq, hk, Nat.sub_add_cancel (not_lt.mp hk)])
-    fun z w ↦ by
-      rw [hilbertSum.inner_def, ← (hilbertSum.summable_inner _ _).sum_add_tsum_nat_add n,
-        prod_inner, pi_inner, hilbertSum.inner_def, Finset.sum_range]
-      simp [shiftSeq_add, shiftSeq_fin]
-
-/-- The first `n` coordinates of the shift are those of the vector of `A^n`. -/
-@[simp]
-theorem shiftUnitary_apply_fin (n : ℕ)
-    (z : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, C⋆ᵐᵒᵈ(Aᵐᵒᵖ, Fin n → A) × standardModule A)) (k : Fin n) :
-    shiftUnitary A n z k = z.1 k :=
-  (congrArg (fun c : standardModule A ↦ c k)
-    (CStarModuleUnitary.ofSurjective_apply _ _ _ z)).trans (shiftSeq_fin n _ _ k)
-
-/-- From the coordinate `n` on, the shift is the given sequence. -/
-@[simp]
-theorem shiftUnitary_apply_add (n : ℕ)
-    (z : C⋆ᵐᵒᵈ(Aᵐᵒᵖ, C⋆ᵐᵒᵈ(Aᵐᵒᵖ, Fin n → A) × standardModule A)) (k : ℕ) :
-    shiftUnitary A n z (k + n) = z.2 k :=
-  (congrArg (fun c : standardModule A ↦ c (k + n))
-    (CStarModuleUnitary.ofSurjective_apply _ _ _ z)).trans (shiftSeq_add n _ _ k)
-
-/-- The inverse of the shift reads the vector of `A^n` off the first `n` coordinates. -/
-@[simp]
-theorem shiftUnitary_symm_apply_fst (n : ℕ) (c : standardModule A) (k : Fin n) :
-    ((shiftUnitary A n).symm c).1 k = c k := by
-  conv_rhs => rw [← (shiftUnitary A n).apply_symm_apply c]
-  rw [shiftUnitary_apply_fin]
-
-/-- The inverse of the shift reads the sequence off the coordinates from `n` on. -/
-@[simp]
-theorem shiftUnitary_symm_apply_snd (n : ℕ) (c : standardModule A) (k : ℕ) :
-    ((shiftUnitary A n).symm c).2 k = c (k + n) := by
-  conv_rhs => rw [← (shiftUnitary A n).apply_symm_apply c]
-  rw [shiftUnitary_apply_add]
-
-end standardModule
 
 end TauCeti

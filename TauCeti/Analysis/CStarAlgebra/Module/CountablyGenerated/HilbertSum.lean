@@ -44,12 +44,8 @@ theorem CStarModule.IsCountablyGenerated.hilbertSum [Countable ι]
   refine (hd i).induction (P := fun x ↦ hilbertSum.single A E i x ∈ Submodule.topologicalClosure _)
     (fun z hz ↦ Submodule.le_topologicalClosure _ ?_)
     ((Submodule.isClosed_topologicalClosure _).preimage (hilbertSum.single A E i).continuous) x
-  refine Submodule.span_induction (fun z ⟨a, y, hy, hz⟩ ↦ ?_) ?_ (fun _ _ _ _ h₁ h₂ ↦ ?_)
-    (fun c _ _ h₁ ↦ ?_) hz
-  · refine Submodule.subset_span ⟨a, _, Set.mem_iUnion.mpr ⟨i, y, hy, rfl⟩, ?_⟩
-    rw [← hz, AdjointableMap.map_smul_coeff]
-  · simp
-  · rw [map_add]
-    exact add_mem h₁ h₂
-  · rw [map_smul]
-    exact Submodule.smul_mem _ c h₁
+  refine Submodule.span_le (p := (Submodule.span ℂ _).comap
+    (hilbertSum.single A E i).toContinuousLinearMap.toLinearMap) |>.mpr ?_ hz
+  rintro _ ⟨a, y, hy, rfl⟩
+  exact Submodule.subset_span ⟨a, _, Set.mem_iUnion.mpr ⟨i, y, hy, rfl⟩,
+    (AdjointableMap.map_smul_coeff ..).symm⟩
