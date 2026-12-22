@@ -159,15 +159,12 @@ section Level
 variable {A : Type u} [CommRing A] (a : ℕ → A)
 
 /-- The `n`-th level of the tower `K ←a₀ K ←a₁ K ← ⋯` is `K`. -/
+@[simps! hom_f]
 private def evalSeqSMulIso (n : ℕ) (K : CochainComplex (ModuleCat.{v} A) ℤ) :
     (((evaluation ℕᵒᵖ (ModuleCat.{v} A)).obj (op n)).mapHomologicalComplex _).obj
       (((seqSMul a).mapHomologicalComplex (.up ℤ)).obj K) ≅ K :=
-  HomologicalComplex.Hom.isoOfComponents (fun _ ↦ Iso.refl _) fun i j _ ↦
-    (Category.id_comp (K.d i j)).trans (Category.comp_id (K.d i j)).symm
-
-private theorem evalSeqSMulIso_hom_f (n : ℕ) (K : CochainComplex (ModuleCat.{v} A) ℤ) (i : ℤ) :
-    (evalSeqSMulIso a n K).hom.f i = 𝟙 (K.X i) :=
-  rfl
+  (Functor.mapHomologicalComplexCompIso (H := 𝟭 _) (NatIso.ofComponents fun _ ↦ Iso.refl _) _ ≪≫
+    Functor.mapHomologicalComplexIdIso _ _).app K
 
 private theorem evalSeqSMulIso_comm (n : ℕ) (K : CochainComplex (ModuleCat.{v} A) ℤ) :
     (((evaluation ℕᵒᵖ (ModuleCat.{v} A)).obj (op n)).mapHomologicalComplex _).map

@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Exact
-public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 
 /-!
 # The product functor on towers of modules

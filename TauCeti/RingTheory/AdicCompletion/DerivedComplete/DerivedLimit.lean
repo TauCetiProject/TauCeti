@@ -94,8 +94,7 @@ private theorem localizationEval_app_comp_constLimIso_hom_app (Y : ModuleCat.{u}
 private def ihomComplexIsoLim (K : CochainComplex (ModuleCat.{u} A) ℤ) :
     ((ihom (ModuleCat.of A (Localization S))).mapHomologicalComplex _).obj K ≅
       (limComplexFunctor A).obj (((seqSMul fun n ↦ (a n : A)).mapHomologicalComplex _).obj K) :=
-  HomologicalComplex.Hom.isoOfComponents (fun n ↦ (ihomLocalizationIsoLim a h).app (K.X n))
-    fun i j _ ↦ ((ihomLocalizationIsoLim a h).hom.naturality (K.d i j)).symm
+  ((Functor.mapHomologicalComplexCompIso (ihomLocalizationIsoLim a h).symm _).app K).symm
 
 private theorem ihomComplexIsoLim_comm (K : CochainComplex (ModuleCat.{u} A) ℤ) :
     localizationEvalComplex S K ≫ ((constLimComplexIso A).app K).hom =
@@ -104,6 +103,7 @@ private theorem ihomComplexIsoLim_comm (K : CochainComplex (ModuleCat.{u} A) ℤ
   ext n : 1
   rw [HomologicalComplex.comp_f, localizationEvalComplex_f, Iso.app_hom,
     constLimComplexIso_hom_app_f]
+  -- In degree `n`, `ihomComplexIsoLim` is `ihomLocalizationIsoLim` for `K.X n`, by definition.
   exact localizationEval_app_comp_constLimIso_hom_app a h (K.X n)
 
 /-- The cone of evaluation at `1`, `Hom_A(S⁻¹A, K) ⟶ K`, is the termwise limit of the tower of
