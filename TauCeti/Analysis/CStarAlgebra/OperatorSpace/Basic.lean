@@ -241,7 +241,8 @@ private theorem finMatrixNorm_submatrix_le (x : Matrix (Fin m) (Fin n) E) {e : F
     {f : Fin q → Fin n} (he : Function.Injective e) (hf : Function.Injective f) :
     finMatrixNorm p q (x.submatrix e f) ≤ finMatrixNorm m n x := by
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
-  exact (finMatrixNorm_scalarMulMul_le _ _ _).trans <| norm_ofMatrix_mul_mul_le_of_le_one
+  exact (finMatrixNorm_scalarMulMul_le _ _ _).trans <|
+    norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
     (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
     (finMatrixNorm_nonneg x)
 
@@ -303,7 +304,8 @@ theorem matrixNorm_submatrix_le (x : Matrix m n E) {e : p → m} {f : q → n}
     matrixNorm (x.submatrix e f) ≤ matrixNorm x := by
   classical
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
-  exact (matrixNorm_scalarMulMul_le _ _ _).trans <| norm_ofMatrix_mul_mul_le_of_le_one
+  exact (matrixNorm_scalarMulMul_le _ _ _).trans <|
+    norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
     (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
     (matrixNorm_nonneg x)
 
@@ -414,7 +416,7 @@ theorem matrixNorm_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : E
   rw [h]
   refine (matrixNorm_scalarMulMul_le _ _ _).trans ?_
   rw [matrixNorm_of_unique, of_apply]
-  exact norm_ofMatrix_mul_mul_le_of_le_one
+  exact norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
     (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
     (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _)) (norm_nonneg a)
 
@@ -439,7 +441,7 @@ structure Core (E : Type*) [AddCommGroup E] [Module ℂ E] where
   /-- Matrix norms are nonnegative. -/
   finMatrixNorm_nonneg {m n : ℕ} (x : Matrix (Fin m) (Fin n) E) : 0 ≤ finMatrixNorm m n x
   /-- The norm of level one is definite. -/
-  eq_zero_of_finMatrixNorm (x : E) : finMatrixNorm 1 1 (of fun _ _ ↦ x) = 0 → x = 0
+  definite (x : E) : finMatrixNorm 1 1 (of fun _ _ ↦ x) = 0 → x = 0
   /-- Ruan's first axiom, `‖x ⊕ y‖ = max ‖x‖ ‖y‖`. -/
   finMatrixNorm_fromBlocks {m n p q : ℕ} (x : Matrix (Fin m) (Fin n) E)
     (y : Matrix (Fin p) (Fin q) E) :
@@ -479,7 +481,7 @@ theorem normedSpaceCore : letI := c.toNorm; NormedSpace.Core ℂ E :=
     norm_smul := smul_eq_of_smul_le (fun _ ↦ c.finMatrixNorm_nonneg _) hle
     norm_triangle := fun x y ↦ add_le_of_ruan c.finMatrixNorm_scalarMulMul_le
       c.finMatrixNorm_fromBlocks c.finMatrixNorm_nonneg (of fun _ _ ↦ x) (of fun _ _ ↦ y)
-    norm_eq_zero_iff := fun x ↦ ⟨c.eq_zero_of_finMatrixNorm x, fun h ↦ h ▸ hzero⟩ }
+    norm_eq_zero_iff := fun x ↦ ⟨c.definite x, fun h ↦ h ▸ hzero⟩ }
 
 /-- The normed group underlying a family of Ruan matrix norms, with the norm of level one. -/
 noncomputable abbrev toNormedAddCommGroup : NormedAddCommGroup E :=

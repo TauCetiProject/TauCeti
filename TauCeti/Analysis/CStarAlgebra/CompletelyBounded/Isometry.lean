@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyBounded.Maps
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
-import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
@@ -19,9 +18,6 @@ A C⋆-algebra is an operator space for the C⋆-norms of `CStarMatrix`
 `φₙ : M_n(A) → M_n(B)` is contractive, and a **complete isometry** when every amplification is
 isometric. A complete contraction is the same as a completely bounded map of cb norm at most `1`.
 
-A star homomorphism of C⋆-algebras is a complete contraction, and an injective one is a complete
-isometry: its amplifications are star homomorphisms, injective when it is.
-
 For `E = ℂ`, the map `b ↦ (z ↦ z • b)` is an isometric isomorphism `B ≃ₗᵢ CB(ℂ, B)` for every
 C⋆-algebra `B`, with inverse evaluation at `1`. The amplification of `z ↦ z • b` sends a scalar
 matrix `x` to `[xᵢⱼ • b]`, the product of `x` and the diagonal matrix `diag(b, …, b)`, so its norm
@@ -32,8 +28,6 @@ is at most `‖x‖ ‖b‖` (`CStarMatrix.norm_map_toSpanSingleton_le`).
 * `LinearMap.isCompleteContraction_iff`: complete contractions between C⋆-algebras are the
   completely bounded maps of cb norm at most `1`.
 * `LinearMap.IsCompleteIsometry.isCompletelyBounded`: a complete isometry is completely bounded.
-* `NonUnitalStarAlgHom.isCompleteContraction`, `NonUnitalStarAlgHom.isCompleteIsometry`: a star
-  homomorphism is a complete contraction, and an injective one is a complete isometry.
 * `LinearMap.cbNorm_toSpanSingleton`: `‖z ↦ z • b‖_cb = ‖b‖`.
 * `LinearMap.completelyBounded.toSpanSingletonLIE`: `B ≃ₗᵢ[ℂ] CB(ℂ, B)`, `b ↦ (z ↦ z • b)`.
 
@@ -68,27 +62,6 @@ theorem IsCompleteIsometry.isCompletelyBounded {φ : A →ₗ[ℂ] B} (hφ : IsC
   (isCompleteContraction_iff.1 hφ.isCompleteContraction).1
 
 end LinearMap
-
-namespace NonUnitalStarAlgHom
-
-variable {F A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
-  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
-  [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
-
-/-- A star homomorphism of C⋆-algebras is a complete contraction. -/
-@[grind .]
-theorem isCompleteContraction (π : F) : (π : A →ₗ[ℂ] B).IsCompleteContraction :=
-  LinearMap.isCompleteContraction_iff_norm_map_le.2 fun _ x ↦ by
-    simpa using CStarMatrix.norm_map_le π x
-
-/-- An injective star homomorphism of C⋆-algebras is a complete isometry: its matrix
-amplifications are injective star homomorphisms, hence isometric. -/
-theorem isCompleteIsometry (π : F) (hπ : Function.Injective π) :
-    (π : A →ₗ[ℂ] B).IsCompleteIsometry :=
-  LinearMap.isCompleteIsometry_iff_norm_map.2 fun _ x ↦ by
-    simpa using CStarMatrix.norm_map_of_injective π hπ x
-
-end NonUnitalStarAlgHom
 
 section toSpanSingleton
 

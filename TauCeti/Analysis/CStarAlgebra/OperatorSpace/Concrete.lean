@@ -19,7 +19,8 @@ operator spaces.
 
 The inclusion of a subspace is a complete isometry (`LinearMap.IsCompleteIsometry`). Between
 C⋆-algebras, complete contractions and complete isometries may be tested on square matrices with
-the C⋆-norms of `CStarMatrix`.
+the C⋆-norms of `CStarMatrix`. A star homomorphism of C⋆-algebras is a complete contraction, and
+an injective one is a complete isometry.
 
 ## Main declarations
 
@@ -29,11 +30,13 @@ the C⋆-norms of `CStarMatrix`.
   isometry.
 * `TauCeti.OperatorSpace.instSubmodule`, `TauCeti.OperatorSpace.matrixNorm_submodule`: subspaces
   of operator spaces.
-* `TauCeti.OperatorSpace.isCompleteIsometry_subtype`: the inclusion of a subspace is a complete
-  isometry.
+* `Submodule.isCompleteIsometry_subtype`: the inclusion of a subspace is a complete isometry.
 * `LinearMap.isCompleteContraction_iff_norm_map_le`, `LinearMap.isCompleteIsometry_iff_norm_map`:
   between C⋆-algebras, complete contractions and complete isometries are tested on the C⋆-norms
   of square `CStarMatrix`.
+* `NonUnitalStarAlgHom.isCompleteContraction`, `NonUnitalStarAlgHom.isCompleteIsometry`: a star
+  homomorphism is a complete contraction, and an injective one is a complete isometry, because its
+  amplifications are star homomorphisms, injective when it is.
 
 ## References
 
@@ -125,10 +128,6 @@ section Maps
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [OperatorSpace E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [OperatorSpace F]
 
-/-- The inclusion of a subspace of an operator space is a complete isometry. -/
-theorem isCompleteIsometry_subtype (V : Submodule ℂ E) : V.subtype.IsCompleteIsometry :=
-  LinearMap.isCompleteIsometry_def.2 fun _ _ x ↦ (matrixNorm_submodule x).symm
-
 /-- A linear map is a complete isometry for the operator space structure it pulls back. -/
 theorem isCompleteIsometry_induced {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (u : E →ₗᵢ[ℂ] F) : letI := induced u; u.toLinearMap.IsCompleteIsometry :=
@@ -140,6 +139,16 @@ end Maps
 end OperatorSpace
 
 end TauCeti
+
+namespace Submodule
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TauCeti.OperatorSpace E]
+
+/-- The inclusion of a subspace of an operator space is a complete isometry. -/
+theorem isCompleteIsometry_subtype (V : Submodule ℂ E) : V.subtype.IsCompleteIsometry :=
+  LinearMap.isCompleteIsometry_def.2 fun _ _ x ↦ (TauCeti.OperatorSpace.matrixNorm_submodule x).symm
+
+end Submodule
 
 namespace LinearMap
 
@@ -165,3 +174,24 @@ theorem isCompleteIsometry_iff_norm_map {u : A →ₗ[ℂ] B} :
     fun h n x ↦ by simpa using h n (ofMatrix x)⟩
 
 end LinearMap
+
+namespace NonUnitalStarAlgHom
+
+variable {F A B : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+  [FunLike F A B] [NonUnitalAlgHomClass F ℂ A B] [StarHomClass F A B]
+
+/-- A star homomorphism of C⋆-algebras is a complete contraction. -/
+@[grind .]
+theorem isCompleteContraction (π : F) : (π : A →ₗ[ℂ] B).IsCompleteContraction :=
+  LinearMap.isCompleteContraction_iff_norm_map_le.2 fun _ x ↦ by
+    simpa using CStarMatrix.norm_map_le π x
+
+/-- An injective star homomorphism of C⋆-algebras is a complete isometry: its matrix
+amplifications are injective star homomorphisms, hence isometric. -/
+theorem isCompleteIsometry (π : F) (hπ : Function.Injective π) :
+    (π : A →ₗ[ℂ] B).IsCompleteIsometry :=
+  LinearMap.isCompleteIsometry_iff_norm_map.2 fun _ x ↦ by
+    simpa using CStarMatrix.norm_map_of_injective π hπ x
+
+end NonUnitalStarAlgHom

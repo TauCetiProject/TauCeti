@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
+public import TauCeti.LinearAlgebra.Matrix.ScalarMulMul
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
+import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
 # Scalar compression of C⋆-matrices
@@ -28,7 +31,8 @@ properties.
   `(wⱼ b)ⱼ` of `Aᵐ` and `Aⁿ`, which bounds `‖a z b*‖` for the compression `z`, and takes `a = z*`,
   `b = z* z`; no unit is needed.
 * `CStarMatrix.compress`, `CStarMatrix.norm_compress_le`: compressing `x ∈ M_{m,n}(A)` by pairwise
-  orthogonal scalar vectors of norm at most `1` does not increase norms.
+  orthogonal scalar vectors of norm at most `1` does not increase norms. The compression is the
+  two-sided product `e x f⋆` of `Matrix.scalarMulMul`.
 * `CStarMatrix.compress_self_nonneg`: compressing a positive matrix by the same scalar vectors on
   both sides gives a positive matrix, `0 ≤ e x e⋆`.
 * `CStarMatrix.star_compress_one_mul_self`, `CStarMatrix.compress_one_mul_star_self`: for
@@ -126,16 +130,17 @@ theorem norm_sum_smul_le (x : CStarMatrix m n A) (v : C⋆ᵐᵒᵈ(ℂ, m → �
   nlinarith
 
 /-- The compression `[∑ k l, (e t k * star (f t' l)) • x k l]_{t t'}` of `x ∈ M_{m,n}(A)` to
-`M_{ι,ι'}(A)` by the scalar vectors `e t ∈ ℂᵐ` and `f t' ∈ ℂⁿ`. -/
+`M_{ι,ι'}(A)` by the scalar vectors `e t ∈ ℂᵐ` and `f t' ∈ ℂⁿ`: the two-sided product
+`e x f⋆` of `Matrix.scalarMulMul`. -/
 def compress {ι ι' : Type*} (e : ι → m → ℂ) (f : ι' → n → ℂ) (x : CStarMatrix m n A) :
     CStarMatrix ι ι' A :=
-  ofMatrix (Matrix.of fun t t' => ∑ k, ∑ l, (e t k * star (f t' l)) • x k l)
+  ofMatrix (scalarMulMul (Matrix.of e) (ofMatrix.symm x) (Matrix.of f)ᴴ)
 
 omit [PartialOrder A] [StarOrderedRing A] in
 @[simp]
 theorem compress_apply {ι ι' : Type*} (e : ι → m → ℂ) (f : ι' → n → ℂ) (x : CStarMatrix m n A)
-    (t : ι) (t' : ι') : compress e f x t t' = ∑ k, ∑ l, (e t k * star (f t' l)) • x k l :=
-  (rfl)
+    (t : ι) (t' : ι') : compress e f x t t' = ∑ k, ∑ l, (e t k * star (f t' l)) • x k l := by
+  simp [compress]
 
 omit [PartialOrder A] [StarOrderedRing A] in
 /-- Compressing by the standard basis on the left multiplies by `f⋆` on the right:
@@ -190,34 +195,40 @@ theorem compress_self_nonneg {ι : Type*} [Fintype ι] (e : ι → n → ℂ) {x
     dsimp only [Equiv.coe_fn_mk]
     rw [mul_comm (e _ _)]
 
+omit [PartialOrder A] [StarOrderedRing A] in
+/-- The scalar matrix whose rows are pairwise orthogonal vectors of norm at most `1` has norm at
+most `1`: its product with its conjugate transpose is diagonal with entries at most `1`. -/
+private theorem norm_ofMatrix_of_le_one {ι : Type*} [Fintype ι] {e : ι → m → ℂ}
+    (he : ∀ t t', t ≠ t' → ∑ k, e t k * star (e t' k) = 0) (he₁ : ∀ t, ∑ k, ‖e t k‖ ^ 2 ≤ 1) :
+    ‖ofMatrix (Matrix.of e)‖ ≤ 1 := by
+  classical
+  have h : (ofMatrix (Matrix.of e)).conjTranspose.conjTranspose *
+      (ofMatrix (Matrix.of e)).conjTranspose =
+      ofMatrix (diagonal fun t ↦ ((∑ k, ‖e t k‖ ^ 2 : ℝ) : ℂ)) := by
+    ext t t'
+    rcases eq_or_ne t t' with rfl | htt'
+    · simp [mul_apply, RCLike.mul_conj]
+    · simpa [mul_apply, htt'] using he t t' htt'
+  rw [← norm_conjTranspose, ← sq_le_one_iff₀ (norm_nonneg _), sq, ← norm_conjTranspose_mul_self, h,
+    norm_ofMatrix_diagonal]
+  refine (pi_norm_le_iff_of_nonneg zero_le_one).2 fun t ↦ ?_
+  rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  exact he₁ t
+
 /-- Compressing a matrix over a C⋆-algebra by pairwise orthogonal scalar vectors of norm at most
-`1` does not increase norms: `‖compress e f x‖ ≤ ‖x‖`. -/
+`1` does not increase norms: `‖compress e f x‖ ≤ ‖x‖`. This is the case `‖e‖, ‖f⋆‖ ≤ 1` of
+`CStarMatrix.norm_ofMatrix_scalarMulMul_le`. -/
 theorem norm_compress_le {ι ι' : Type*} [Fintype ι] [Fintype ι'] {e : ι → m → ℂ}
     {f : ι' → n → ℂ} (he : ∀ t t', t ≠ t' → ∑ k, e t k * star (e t' k) = 0)
     (he₁ : ∀ t, ∑ k, ‖e t k‖ ^ 2 ≤ 1) (hf : ∀ t t', t ≠ t' → ∑ l, f t l * star (f t' l) = 0)
     (hf₁ : ∀ t, ∑ l, ‖f t l‖ ^ 2 ≤ 1) (x : CStarMatrix m n A) : ‖compress e f x‖ ≤ ‖x‖ := by
-  refine norm_le_of_forall_inner_le (C := ‖x‖₊) fun a b => ?_
-  let a' : C⋆ᵐᵒᵈ(A, m → A) := (equiv A (m → A)).symm fun k => ∑ t, e t k • a t
-  let b' : C⋆ᵐᵒᵈ(A, n → A) := (equiv A (n → A)).symm fun l => ∑ t, f t l • b t
-  have h : ⟪b, toCLM (compress e f x) a⟫_A = ⟪b', toCLM x a'⟫_A := by
-    simp only [pi_inner, toCLM_apply_eq_sum, equiv_symm_pi_apply, inner_def,
-      compress_apply, a', b', star_sum, star_smul, Finset.sum_mul, Finset.mul_sum, smul_mul_assoc,
-      mul_smul_comm, Finset.smul_sum, smul_smul]
-    simp only [← Fintype.sum_prod_type']
-    -- reindex `(t', t, k, l) ↦ (l, t', k, t)`
-    exact Fintype.sum_equiv
-      ⟨fun p => (p.2.2.2, p.1, p.2.2.1, p.2.1), fun p => (p.2.1, p.2.2.2, p.2.2.1, p.1),
-        fun _ => rfl, fun _ => rfl⟩ _ _ fun _ => by
-      dsimp only [Equiv.coe_fn_mk]
-      rw [mul_comm (e _ _)]
-  rw [h]
-  calc ‖⟪b', toCLM x a'⟫_A‖ ≤ ‖b'‖ * ‖toCLM x a'‖ := norm_inner_le _
-    _ ≤ ‖b‖ * (‖x‖ * ‖a‖) := by
-      gcongr
-      · exact norm_equiv_symm_sum_smul_le hf hf₁ b
-      · exact ((toCLM x).le_opNorm a').trans
-          (mul_le_mul_of_nonneg_left (norm_equiv_symm_sum_smul_le he he₁ a) (norm_nonneg _))
-    _ = _ := by simp only [coe_nnNorm]; ring
+  have h := norm_ofMatrix_scalarMulMul_le (Matrix.of e) (ofMatrix.symm x) (Matrix.of f)ᴴ
+  rw [Equiv.apply_symm_apply] at h
+  refine h.trans (norm_ofMatrix_mul_mul_norm_ofMatrix_le_of_le_one
+    (norm_ofMatrix_of_le_one he he₁) ?_ (norm_nonneg x))
+  rw [← Equiv.symm_apply_apply ofMatrix (Matrix.of f), ← ofMatrix_symm_conjTranspose,
+    Equiv.apply_symm_apply, norm_conjTranspose]
+  exact norm_ofMatrix_of_le_one hf hf₁
 
 end Compression
 
