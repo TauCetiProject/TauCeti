@@ -46,7 +46,7 @@ the Fitting subgroup and the local analysis of the odd order theorem.
 * `Subgroup.IsComplement'.piCore_compl_singleton_eq`: for finite `G`, a normal complement of a
   Sylow `p`-subgroup is `O_{p'}(G)`.
 * `TauCeti.map_piCore_compl_singleton_of_ker_le_center`: for finite `G`, a surjective
-  homomorphism whose kernel is a central `p`-subgroup maps `O_{p'}(G)` onto `O_{p'}` of its target.
+  homomorphism with central kernel maps `O_{p'}(G)` onto `O_{p'}` of its target.
 
 ## References
 
@@ -328,39 +328,51 @@ theorem _root_.Subgroup.IsComplement'.piCore_compl_singleton_eq {p : ℕ} [Fact 
   exact le_sup_left.trans
     (Subgroup.eq_of_le_of_card_ge le_sup_right (Nat.le_of_dvd Nat.card_pos hdvd)).ge
 
-/-- A surjective homomorphism of a finite group whose kernel is a central `p`-subgroup maps
-`O_{p'}(G)` onto `O_{p'}(H)`. In particular, quotienting a finite group by a central
-`p`-subgroup does not enlarge its `p'`-core. Compare `TauCeti.map_piCore_of_isPiGroup_ker`, where
-the kernel is a `p'`-group instead. -/
-theorem map_piCore_compl_singleton_of_ker_le_center {p : ℕ} [Fact p.Prime]
-    (f : G →* H) (hf : Function.Surjective f) (hker : IsPGroup p f.ker)
-    (hc : f.ker ≤ Subgroup.center G) : (piCore {p}ᶜ G).map f = piCore {p}ᶜ H := by
+/-- A surjective homomorphism of a finite group with central kernel maps `O_{p'}(G)` onto
+`O_{p'}(H)`. In particular, quotienting a finite group by a central subgroup does not enlarge its
+`p'`-core. Compare `TauCeti.map_piCore_of_isPiGroup_ker`, where the kernel is a `p'`-group. -/
+theorem map_piCore_compl_singleton_of_ker_le_center {p : ℕ} (f : G →* H)
+    (hf : Function.Surjective f) (hc : f.ker ≤ Subgroup.center G) :
+    (piCore {p}ᶜ G).map f = piCore {p}ᶜ H := by
   have := Finite.of_surjective f hf
+  by_cases hp : p.Prime
+  swap
+  · -- If `p` is not prime, every finite group is a `{p}ᶜ`-group, so both cores are everything.
+    have hπ (q : ℕ) (hq : q.Prime) : q ∈ ({p}ᶜ : Set ℕ) :=
+      Set.mem_compl_singleton_iff.mpr fun h ↦ hp (h ▸ hq)
+    rw [piCore_eq_top_iff.mpr (isPiGroup_iff.mpr fun q hq _ ↦ hπ q hq),
+      piCore_eq_top_iff.mpr (isPiGroup_iff.mpr fun q hq _ ↦ hπ q hq), ← MonoidHom.range_eq_map,
+      MonoidHom.range_eq_top.mpr hf]
+  have : Fact p.Prime := ⟨hp⟩
   refine le_antisymm (map_piCore_le f hf) fun y hy ↦ ?_
-  -- The preimage `X` of `O_{p'}(H)` has the central `p`-subgroup `ker f` as a Sylow subgroup.
+  -- A Sylow `p`-subgroup `P` of the preimage `X` of `O_{p'}(H)` maps to a `p`-subgroup of the
+  -- `p'`-group `O_{p'}(H)`, so it lies in the central subgroup `ker f`.
   set X := (piCore {p}ᶜ H).comap f
-  have hX : X.map f = piCore {p}ᶜ H := Subgroup.map_comap_eq_self_of_surjective hf _
-  have hkX : f.ker ≤ X := MonoidHom.ker_le_comap f _
-  have hidx : ¬ p ∣ (f.ker.subgroupOf X).index := by
-    rw [← Subgroup.relIndex, Subgroup.relIndex_ker, hX]
-    exact not_dvd_card_piCore_compl_singleton Fact.out
-  let P : Sylow p X := (hker.of_equiv (Subgroup.subgroupOfEquivOfLe hkX).symm).toSylow hidx
+  let P := Classical.arbitrary (Sylow p X)
+  have hPker {w : X} (hw : w ∈ P) : f w = 1 := by
+    obtain ⟨k, hk⟩ := IsPGroup.iff_orderOf.mp P.isPGroup ⟨w, hw⟩
+    have hcop : (p ^ k).Coprime (Nat.card (piCore {p}ᶜ H)) :=
+      ((Nat.Prime.coprime_iff_not_dvd Fact.out).mpr
+        (not_dvd_card_piCore_compl_singleton Fact.out)).pow_left k
+    rw [Subgroup.orderOf_mk, ← Subgroup.orderOf_coe] at hk
+    refine orderOf_eq_one_iff.mp (Nat.Coprime.eq_one_of_dvd
+      (hcop.coprime_dvd_left (hk ▸ orderOf_map_dvd f w)) ?_)
+    exact Subgroup.orderOf_dvd_natCard _ (Subgroup.mem_comap.mp w.property)
   have hP : Subgroup.normalizer (P : Subgroup X) ≤ Subgroup.centralizer (P : Set X) := by
     refine le_top.trans (Subgroup.centralizer_eq_top_iff_subset.mpr fun w hw ↦ ?_).ge
-    rw [SetLike.mem_coe, IsPGroup.mem_toSylow, Subgroup.mem_subgroupOf] at hw
     exact Subgroup.mem_center_iff.mpr fun z ↦
-      Subtype.ext (Subgroup.mem_center_iff.mp (hc hw) z)
+      Subtype.ext (Subgroup.mem_center_iff.mp (hc (hPker hw)) z)
   -- By Burnside's transfer theorem `P` has a normal complement, which is `O_{p'}(X)`, and every
-  -- element of `X` is a product of an element of `O_{p'}(X) ≤ O_{p'}(G)` and one of `ker f`.
+  -- element of `X` is a product of an element of `O_{p'}(X) ≤ O_{p'}(G)` and one of `P ≤ ker f`.
   have hK := MonoidHom.ker_transferSylow_isComplement' P hP
-  obtain ⟨x, hxX, rfl⟩ := Subgroup.mem_map.mp (hX ▸ hy : y ∈ X.map f)
+  obtain ⟨x, hxX, rfl⟩ :=
+    Subgroup.mem_map.mp ((Subgroup.map_comap_eq_self_of_surjective hf _).ge hy)
   obtain ⟨k, hk, w, hw, hkw⟩ := Set.mem_mul.mp (hK.mul_eq.ge (Set.mem_univ ⟨x, hxX⟩))
   have hk' : (k : G) ∈ piCore {p}ᶜ G :=
     (Subgroup.mem_inf.mp ((map_subtype_piCore X).le
       (Subgroup.mem_map_of_mem X.subtype (hK.piCore_compl_singleton_eq ▸ hk)))).1
-  have hw' : f w = 1 := Subgroup.mem_subgroupOf.mp ((IsPGroup.mem_toSylow _ _).mp hw)
   refine ⟨k, hk', ?_⟩
-  rw [← show (k * w : G) = x from congrArg Subtype.val hkw, map_mul, hw', mul_one]
+  rw [← show (k * w : G) = x from congrArg Subtype.val hkw, map_mul, hPker hw, mul_one]
 
 end Finite
 
