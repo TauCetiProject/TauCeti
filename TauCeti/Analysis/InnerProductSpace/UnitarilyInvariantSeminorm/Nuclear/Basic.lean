@@ -297,10 +297,8 @@ theorem _root_.LinearMap.traceInner_rankOne_eq_opNorm {A : E →ₗ[𝕜] F} {v 
         (InnerProductSpace.rankOne 𝕜 ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A v) v).toLinearMap A =
       opNorm 𝕜 E F A := by
   rw [LinearMap.traceInner_rankOne_left, inner_smul_left, RCLike.conj_ofReal,
-    inner_self_eq_norm_sq_to_K, hv, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, RCLike.ofReal_re]
-  rcases eq_or_ne (opNorm 𝕜 E F A) 0 with h | h
-  · simp [h]
-  · field_simp
+    inner_self_eq_norm_sq_to_K, hv, ← RCLike.ofReal_pow, ← RCLike.ofReal_mul, RCLike.ofReal_re,
+    sq, ← mul_assoc, inv_mul_mul_self]
 
 /-- The rank-one map `x ↦ ⟪v, x⟫ (‖A‖⁻¹ A v)` has nuclear seminorm at most `1` when `‖v‖ ≤ 1`. -/
 theorem nuclear_rankOne_inv_smul_apply_le_one {A : E →ₗ[𝕜] F} {v : E} (hv : ‖v‖ ≤ 1) :
@@ -308,10 +306,7 @@ theorem nuclear_rankOne_inv_smul_apply_le_one {A : E →ₗ[𝕜] F} {v : E} (hv
         (InnerProductSpace.rankOne 𝕜 ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A v) v).toLinearMap ≤ 1 := by
   have hu : ‖(((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A v‖ ≤ ‖v‖ := by
     rw [norm_smul, RCLike.norm_ofReal, abs_inv, abs_of_nonneg (apply_nonneg _ A)]
-    rcases eq_or_ne (opNorm 𝕜 E F A) 0 with h | h
-    · simp [h]
-    · rw [inv_mul_le_iff₀ ((apply_nonneg _ A).lt_of_ne' h)]
-      exact norm_apply_le_opNorm_mul A v
+    exact inv_mul_le_of_le_mul₀ (apply_nonneg _ A) (norm_nonneg v) (norm_apply_le_opNorm_mul A v)
   rw [nuclear_rankOne]
   calc _ ≤ ‖v‖ * ‖v‖ := mul_le_mul_of_nonneg_right hu (norm_nonneg v)
     _ ≤ 1 * 1 := mul_le_mul hv hv (norm_nonneg v) zero_le_one
@@ -324,19 +319,9 @@ over the nuclear unit ball `‖D‖₁ ≤ 1`. It is attained at the rank-one ma
 theorem _root_.LinearMap.isGreatest_traceInner_nuclear_le_one (A : E →ₗ[𝕜] F) :
     IsGreatest {r : ℝ | ∃ D : E →ₗ[𝕜] F, nuclear 𝕜 E F D ≤ 1 ∧ LinearMap.traceInner D A = r}
       (opNorm 𝕜 E F A) := by
-  -- A vector of norm at most one on which `A` attains its operator norm: the top right singular
-  -- vector, or `0` when `E` is trivial.
-  obtain ⟨v, hv1, hv⟩ : ∃ v : E, ‖v‖ ≤ 1 ∧ ‖A v‖ = opNorm 𝕜 E F A := by
-    rcases (finrank 𝕜 E).eq_zero_or_pos with h0 | hpos
-    · have : Subsingleton E := Module.finrank_zero_iff.mp h0
-      refine ⟨0, by simp, ?_⟩
-      rw [Subsingleton.elim A 0]
-      simp
-    · refine ⟨A.rightSingularBasis ⟨0, hpos⟩, (A.rightSingularBasis.norm_eq_one _).le, ?_⟩
-      rw [A.norm_apply_rightSingularBasis, opNorm_apply,
-        A.norm_toContinuousLinearMap_eq_singularValues_zero]
-  refine ⟨⟨_, nuclear_rankOne_inv_smul_apply_le_one hv1, LinearMap.traceInner_rankOne_eq_opNorm hv⟩,
-    ?_⟩
+  obtain ⟨B, hB, htr⟩ := exists_nuclear_le_one_trace_adjoint_comp_eq_opNorm A
+  refine ⟨⟨B, hB, ?_⟩, ?_⟩
+  · rw [LinearMap.traceInner_comm, LinearMap.traceInner_def, htr, RCLike.ofReal_re]
   rintro r ⟨D, hD, rfl⟩
   calc LinearMap.traceInner D A ≤ |LinearMap.traceInner A D| := by
         rw [LinearMap.traceInner_comm]

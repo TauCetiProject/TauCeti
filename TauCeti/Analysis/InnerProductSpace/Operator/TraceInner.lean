@@ -25,13 +25,14 @@ Over `ℝ`, `LinearMap.traceInner_eq_hilbertSchmidtInner` identifies this pairin
 * `LinearMap.abs_traceInner_le_frobenius_mul_frobenius`: Cauchy–Schwarz,
   `|⟪A, B⟫| ≤ ‖A‖_F ‖B‖_F`.
 * `LinearMap.traceInner_adjoint_adjoint`: `⟪A†, B†⟫ = ⟪A, B⟫`.
-* `LinearMap.traceInner_linearIsometry_comp`, `LinearMap.traceInner_comp_linearIsometryEquiv`:
-  invariance under `A, B ↦ W A V` for a linear isometry `W` and an isometric isomorphism `V`.
+* `LinearMap.traceInner_linearIsometry_comp`, `LinearMap.traceInner_comp_adjoint_linearIsometry`,
+  `LinearMap.traceInner_comp_linearIsometryEquiv`: invariance under `A, B ↦ W A`, `A, B ↦ A W'†`
+  and `A, B ↦ A V` for linear isometries `W`, `W'` and an isometric isomorphism `V`.
 * `LinearMap.traceInner_rankOne_left`, `LinearMap.traceInner_rankOne_right`: pairing with the
   rank-one map `x ↦ ⟪v, x⟫ u` gives `re ⟪u, A v⟫`.
 * `LinearMap.isGreatest_traceInner_frobenius_le_one`, `LinearMap.traceInner_eq_frobenius_iff`:
   **Frobenius self-duality**. `‖A‖_F` is the greatest value of `⟪D, A⟫` over `‖D‖_F ≤ 1`, and
-  for `A ≠ 0` it is attained only at `‖A‖_F⁻¹ A`.
+  for `A ≠ 0` it is attained only at `‖A‖_F⁻¹ A` (`LinearMap.traceInner_frobenius_inv_smul`).
 * `LinearMap.traceInner_eq_trace`: over `ℝ`, `⟪A, B⟫ = tr (A† B)`.
 
 ## References
@@ -137,20 +138,25 @@ variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G] [FiniteDi
 
 /-- Composing both arguments on the left with the same linear isometry leaves the real trace
 pairing unchanged: `⟪W A, W B⟫ = ⟪A, B⟫`. -/
-@[simp] theorem traceInner_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A B : E →ₗ[𝕜] F) :
+@[simp] theorem traceInner_linearIsometry_comp (A B : E →ₗ[𝕜] F) (W : F →ₗᵢ[𝕜] G) :
     traceInner (W.toLinearMap ∘ₗ A) (W.toLinearMap ∘ₗ B) = traceInner A B := by
   rw [traceInner_def, traceInner_def, adjoint_comp, comp_assoc, ← comp_assoc B,
     LinearIsometry.adjoint_comp_self', id_comp]
 
+/-- Composing both arguments on the right with the adjoint of the same linear isometry (a
+coisometry) leaves the real trace pairing unchanged: `⟪A W†, B W†⟫ = ⟪A, B⟫`. -/
+@[simp] theorem traceInner_comp_adjoint_linearIsometry (A B : E →ₗ[𝕜] F) (W : E →ₗᵢ[𝕜] G) :
+    traceInner (A ∘ₗ W.toLinearMap.adjoint) (B ∘ₗ W.toLinearMap.adjoint) = traceInner A B := by
+  rw [← traceInner_adjoint_adjoint, adjoint_comp, adjoint_comp, adjoint_adjoint,
+    traceInner_linearIsometry_comp, traceInner_adjoint_adjoint]
+
 /-- Composing both arguments on the right with the same isometric isomorphism leaves the real
 trace pairing unchanged: `⟪A V, B V⟫ = ⟪A, B⟫`. -/
-@[simp] theorem traceInner_comp_linearIsometryEquiv (V : G ≃ₗᵢ[𝕜] E) (A B : E →ₗ[𝕜] F) :
+@[simp] theorem traceInner_comp_linearIsometryEquiv (A B : E →ₗ[𝕜] F) (V : G ≃ₗᵢ[𝕜] E) :
     traceInner (A ∘ₗ V.toLinearMap) (B ∘ₗ V.toLinearMap) = traceInner A B := by
-  rw [traceInner_def, traceInner_def, adjoint_comp, V.adjoint_toLinearMap_eq_symm, comp_assoc,
-    trace_comp_comm', comp_assoc, comp_assoc]
-  congr 3
-  ext x
-  simp
+  have hV : V.toLinearMap = V.symm.toLinearIsometry.toLinearMap.adjoint :=
+    V.symm.adjoint_toLinearMap_eq_symm.symm
+  rw [hV, traceInner_comp_adjoint_linearIsometry]
 
 end Isometry
 
@@ -160,11 +166,10 @@ end Isometry
     traceInner (InnerProductSpace.rankOne 𝕜 u v).toLinearMap A = RCLike.re ⟪u, A v⟫_𝕜 := by
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.completeSpace 𝕜 F
-  have h : A ∘ₗ (InnerProductSpace.rankOne 𝕜 u v).toLinearMap.adjoint =
-      (InnerProductSpace.rankOne 𝕜 (A v) u).toLinearMap := by
-    ext x
-    simp [ContinuousLinearMap.adjoint_toLinearMap, InnerProductSpace.rankOne_apply]
-  rw [traceInner_def, trace_comp_comm', h, InnerProductSpace.trace_rankOne]
+  rw [traceInner_def, trace_comp_comm', ContinuousLinearMap.adjoint_toLinearMap,
+    InnerProductSpace.adjoint_rankOne, ← coe_toContinuousLinearMap A,
+    ← ContinuousLinearMap.toLinearMap_comp, InnerProductSpace.comp_rankOne,
+    InnerProductSpace.trace_rankOne, ContinuousLinearMap.coe_coe]
 
 /-- The real trace pairing with a rank-one map `x ↦ ⟪v, x⟫ u` on the right:
 `⟪A, u ⊗ v⟫ = re ⟪A v, u⟫`. -/
@@ -174,14 +179,12 @@ end Isometry
 
 /-! ### Frobenius self-duality -/
 
-/-- The Frobenius normalization `‖A‖_F⁻¹ A` pairs with `A` to `‖A‖_F`. -/
-private theorem traceInner_frobenius_inv_smul (A : E →ₗ[𝕜] F) :
+/-- The Frobenius normalization `‖A‖_F⁻¹ A` pairs with `A` to `‖A‖_F`; for `A = 0` both sides
+vanish. -/
+theorem traceInner_frobenius_inv_smul (A : E →ₗ[𝕜] F) :
     traceInner ((((TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A) A =
       TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A := by
-  rw [traceInner_smul_left, traceInner_self_eq_sq_frobenius]
-  rcases eq_or_ne (TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 E F A) 0 with h | h
-  · simp [h]
-  · field_simp
+  rw [traceInner_smul_left, traceInner_self_eq_sq_frobenius, sq, ← mul_assoc, inv_mul_mul_self]
 
 /-- **Frobenius self-duality**: `‖A‖_F` is the greatest value of the real trace pairing
 `⟪D, A⟫` over the Frobenius unit ball `‖D‖_F ≤ 1`. It is attained at `‖A‖_F⁻¹ A`, and only there
