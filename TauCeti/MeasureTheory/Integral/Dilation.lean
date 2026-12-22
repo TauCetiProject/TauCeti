@@ -96,6 +96,17 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul`: for `ε ≠ 0` the dilation `k_ε` has
   the same `L¹` norm as `k`, and `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le`
   bounds its `L¹` norm by that of `k` for every real `ε`.
+* `TauCeti.lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul`: for `ε ≠ 0`,
+  `∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`, and
+  `TauCeti.lintegral_ofReal_inv_pow_finrank_mul_comp_inv_smul` drops the absolute value for `ε > 0`.
+* `MeasureTheory.AEStronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul`: the dilation `k_ε` of
+  an a.e. strongly measurable function is a.e. strongly measurable for every real `ε`.
+* `TauCeti.lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul`: for `ε ≠ 0`, the dilation `k_ε`
+  has the same `L¹` extended-norm integral `∫⁻ y, ‖k y‖ₑ ∂μ` as `k`, and
+  `TauCeti.lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_le` bounds it by that of `k` for
+  every real `ε`.
+* `TauCeti.ae_norm_inv_pow_finrank_smul_comp_inv_smul_le`: an a.e. norm bound `‖k y‖ ≤ M` scales
+  to `‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M` for every real `ε`.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul`: for an integrable real or complex kernel `k` and
   a bounded function `g` continuous at `0`, the averages of `g` against `k_ε` converge to
   `(∫ k) • g 0` as `ε → 0⁺`.
@@ -418,10 +429,10 @@ theorem integral_comp_inv_smul_smul {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (
   simp_rw [h]
   exact integral_inv_pow_finrank_smul_comp_inv_smul hε G
 
-omit [MeasurableSpace E] [BorelSpace E] [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- On a zero-dimensional space every dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of `k` is `k` itself. -/
-private theorem inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero
-    (hd : finrank ℝ E = 0) (k : E → V) (ε : ℝ) (y : E) :
+private theorem inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero {W : Type*} [MulAction ℝ W]
+    (hd : finrank ℝ E = 0) (k : E → W) (ε : ℝ) (y : E) :
     (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y) = k y := by
   have : Subsingleton E := Module.finrank_zero_iff.1 hd
   simp only [hd, pow_zero, inv_one, one_smul, Subsingleton.elim (ε⁻¹ • y) y]
@@ -462,6 +473,76 @@ theorem integral_norm_inv_pow_finrank_smul_comp_inv_smul_le (k : E → V) (ε : 
   rcases eq_or_ne ε 0 with rfl | hε
   · simpa [zero_pow hd] using integral_nonneg fun y ↦ norm_nonneg (k y)
   · exact (integral_norm_inv_pow_finrank_smul_comp_inv_smul k hε).le
+
+/-- For `ε ≠ 0`, `L¹`-normalized dilation preserves the lower Lebesgue integral of `g : E → ℝ≥0∞`
+against an additive Haar measure:
+`∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`. -/
+theorem lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul {ε : ℝ} (hε : ε ≠ 0)
+    (g : E → ℝ≥0∞) :
+    ∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ := by
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    Measure.lintegral_comp_inv_smul μ g hε, ← mul_assoc,
+    ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul,
+    inv_mul_cancel₀ (pow_ne_zero _ hε), abs_one, ENNReal.ofReal_one, one_mul]
+
+/-- For `ε > 0`, `L¹`-normalized dilation preserves the lower Lebesgue integral of `g : E → ℝ≥0∞`
+against an additive Haar measure:
+`∫⁻ x, ENNReal.ofReal (ε ^ finrank ℝ E)⁻¹ * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`. -/
+theorem lintegral_ofReal_inv_pow_finrank_mul_comp_inv_smul {ε : ℝ} (hε : 0 < ε)
+    (g : E → ℝ≥0∞) :
+    ∫⁻ x, ENNReal.ofReal (ε ^ finrank ℝ E)⁻¹ * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ := by
+  simpa [abs_of_pos (inv_pos.2 (pow_pos hε _))] using
+    lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul (μ := μ) hε.ne' g
+
+/-- **Dilations of an a.e. strongly measurable function are a.e. strongly measurable**, at every
+real scale `ε`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul
+    {W : Type*} [TopologicalSpace W] [SMul ℝ W] [ContinuousConstSMul ℝ W]
+    {k : E → W} (hk : AEStronglyMeasurable k μ) (ε : ℝ) :
+    AEStronglyMeasurable (fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) μ := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp only [inv_zero, zero_smul]
+    exact aestronglyMeasurable_const
+  · exact (hk.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_smul μ (inv_ne_zero hε))).const_smul _
+
+/-- For `ε ≠ 0`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has the same `L¹`
+extended-norm integral `∫⁻ y, ‖k y‖ₑ ∂μ` as `k`. -/
+theorem lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    (k : E → W) {ε : ℝ} (hε : ε ≠ 0) :
+    ∫⁻ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ₑ ∂μ = ∫⁻ y, ‖k y‖ₑ ∂μ := by
+  simp_rw [eNorm_smul, Real.eNorm_eq_ofReal_abs]
+  exact lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul hε fun y ↦ ‖k y‖ₑ
+
+/-- At every real scale `ε`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has `L¹`
+extended-norm integral at most `∫⁻ y, ‖k y‖ₑ ∂μ`: with equality for `ε ≠ 0`, while for `ε = 0`
+the dilation is `0` in positive dimension and `k` itself on a zero-dimensional space. -/
+theorem lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_le
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    (k : E → W) (ε : ℝ) :
+    ∫⁻ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ₑ ∂μ ≤ ∫⁻ y, ‖k y‖ₑ ∂μ := by
+  rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+  · simp only [inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd, le_refl]
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp [zero_pow hd]
+  · exact (lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul k hε).le
+
+/-- If `‖k y‖ ≤ M` almost everywhere, then at every real scale `ε`,
+`‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M` almost everywhere. -/
+theorem ae_norm_inv_pow_finrank_smul_comp_inv_smul_le
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    {k : E → W} {M : ℝ} (hk : ∀ᵐ y ∂μ, ‖k y‖ ≤ M) (ε : ℝ) :
+    ∀ᵐ y ∂μ, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+    · filter_upwards [hk] with y hy
+      rw [inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd]
+      simpa [hd] using hy
+    · exact Eventually.of_forall fun y ↦ by simp [zero_pow hd]
+  · filter_upwards [(Measure.quasiMeasurePreserving_smul μ (inv_ne_zero hε)).ae hk] with y hy
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left hy (abs_nonneg _)
 
 /-- **Dilations of an integrable kernel concentrate at the origin.** Let `k` be an integrable
 real or complex kernel and let `g` be an almost everywhere strongly measurable, essentially
