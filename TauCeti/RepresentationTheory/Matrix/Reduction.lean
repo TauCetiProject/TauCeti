@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Reductions of matrix representations
@@ -65,11 +66,10 @@ theorem span_range_smul_single_eq_top (hρ : span O (Set.range ρ) = ⊤) (a : O
     span O (Set.range fun g : G ↦ ρ g • (Pi.single i 1 : n → O ⧸ Ideal.span {a})) = ⊤ := by
   let L : Matrix n n O →ₗ[O] (n → O ⧸ Ideal.span {a}) := LinearMap.id.smulRight (Pi.single i 1)
   have hrange : (Set.range fun g : G ↦ ρ g • (Pi.single i 1 : n → O ⧸ Ideal.span {a})) =
-      L '' Set.range ρ := by
-    rw [← Set.range_comp]
-    simp [L, Function.comp_def]
-  rw [hrange, ← Submodule.map_span, hρ, Submodule.map_top, LinearMap.range_eq_top]
-  intro w
+      L '' Set.range ρ :=
+    Set.range_comp' L ρ
+  rw [hrange]
+  refine span_image_eq_top_of_surjective hρ fun w ↦ ?_
   choose w' hw' using fun j ↦ Ideal.Quotient.mk_surjective (I := Ideal.span {a}) (w j)
   refine ⟨Matrix.of fun j k ↦ if k = i then w' j else 0, funext fun j ↦ ?_⟩
   simp [L, Pi.single_apply, hw', Algebra.smul_def]

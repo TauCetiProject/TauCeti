@@ -168,8 +168,7 @@ theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : 
         have := Representation.IntertwiningMap.isIntertwining _ _ η h (Pi.single i 1)
         rw [hη', map_zero, reductionRepresentation_apply] at this
         simpa using this
-    refine Representation.IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)
-    simpa using LinearMap.congr_fun h w
+    exact Representation.IntertwiningMap.ext h
   have : Finite (W ⧸ (Ideal.span {Δ} • ⊤ : Submodule O W)) :=
     Finite.of_surjective _ (Submodule.mkQ_surjective _)
   calc _ ≤ Module.length O (torsionBy O (CharacterModule W) Δ) :=

@@ -161,20 +161,21 @@ def TauCeti.CharacterModule.discreteEval (hM : I.primaryComponent M = ⊤) :
 theorem CharacterModule.discreteEval_apply (χ : CharacterModule M)
     (hM : I.primaryComponent M = ⊤) (x : M) :
     (discreteEval hM x).val χ = χ x :=
-  (rfl)
+  evalLinearMap_apply_apply R x χ
 
 namespace TauCeti.CharacterModule
 
 /-- Pulling back along discrete evaluation undoes adic evaluation on the full dual. -/
 @[simp]
 theorem dual_discreteEval_comp_adicEval (hM : I.primaryComponent M = ⊤) :
-    dual (discreteEval hM) ∘ₗ adicEval (CharacterModule M) I = LinearMap.id :=
-  (rfl)
+    dual (discreteEval hM) ∘ₗ adicEval (CharacterModule M) I = LinearMap.id := by
+  ext χ x
+  exact CharacterModule.discreteEval_apply χ hM x
 
 /-- Discrete evaluation is injective since all characters are available. -/
 theorem discreteEval_injective (hM : I.primaryComponent M = ⊤) :
     Function.Injective (discreteEval hM) :=
-  (LinearMap.injective_codRestrict_iff _).mpr (eval_injective M)
+  (LinearMap.injective_codRestrict_iff _).mpr (evalLinearMap_injective R M)
 
 /-- The full character module of an ideal-power torsion module is adically separated. -/
 theorem isHausdorff_of_primaryComponent_eq_top (hM : I.primaryComponent M = ⊤) :
@@ -236,6 +237,7 @@ theorem discreteEvalEquiv_toLinearMap (hI : I.FG) (hM : I.primaryComponent M = �
 theorem apply_discreteEvalEquiv_symm (hI : I.FG) (hM : I.primaryComponent M = ⊤)
     (ψ : I.primaryComponent (CharacterModule (CharacterModule M))) (χ : CharacterModule M) :
     χ ((hI.discreteEvalEquiv hM).symm ψ) = ψ.val χ :=
-  DFunLike.congr_fun (congrArg Subtype.val ((hI.discreteEvalEquiv hM).apply_symm_apply ψ)) χ
+  (CharacterModule.discreteEval_apply χ hM _).symm.trans <|
+    DFunLike.congr_fun (congrArg Subtype.val ((hI.discreteEvalEquiv hM).apply_symm_apply ψ)) χ
 
 end Ideal.FG

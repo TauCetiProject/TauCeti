@@ -152,7 +152,7 @@ namespace CharacterModule
 
 /-- Evaluation `m ↦ (y ↦ y m)`, Mathlib's `AddMonoidHom.eval`, as an `A`-linear map from a module
 to its double character module. -/
-@[expose] def evalLinearMap (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M] :
+def evalLinearMap (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M] :
     M →ₗ[A] CharacterModule (CharacterModule M) where
   toFun := AddMonoidHom.eval
   map_add' := map_add AddMonoidHom.eval
@@ -163,6 +163,11 @@ to its double character module. -/
 theorem evalLinearMap_apply_apply (A : Type*) {M : Type*} [CommRing A] [AddCommGroup M]
     [Module A M] (m : M) (y : CharacterModule M) : evalLinearMap A M m y = y m :=
   (rfl)
+
+/-- `CharacterModule.evalLinearMap` is injective: characters separate points. -/
+theorem evalLinearMap_injective (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M] :
+    Function.Injective (evalLinearMap A M) :=
+  TauCeti.CharacterModule.eval_injective M
 
 /-- Evaluation `m ↦ (y ↦ y m)` from a finite module to its double character module, as an
 isomorphism of `A`-modules. -/
@@ -175,6 +180,13 @@ noncomputable def evalLinearEquiv (A M : Type*) [CommRing A] [AddCommGroup M]
 theorem evalLinearEquiv_apply_apply (A : Type*) {M : Type*} [CommRing A]
     [AddCommGroup M] [Module A M] [Finite M] (m : M) (y : CharacterModule M) :
     evalLinearEquiv A M m y = y m :=
+  (rfl)
+
+/-- The underlying linear map of `CharacterModule.evalLinearEquiv` is
+`CharacterModule.evalLinearMap`. -/
+@[simp]
+theorem evalLinearEquiv_toLinearMap (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M]
+    [Finite M] : (evalLinearEquiv A M).toLinearMap = evalLinearMap A M :=
   (rfl)
 
 /-- The inverse of `CharacterModule.evalLinearEquiv` recovers the point at which a character of
