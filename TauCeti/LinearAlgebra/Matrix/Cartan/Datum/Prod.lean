@@ -14,7 +14,8 @@ public import TauCeti.LinearAlgebra.PerfectPairing.Prod
 
 The product of two Cartan data on lattices `(X, Y)` and `(X', Y')` is the datum on
 `(X × X', Y × Y')` whose simple roots and coroots are those of the two factors. Its Cartan matrix is
-block-diagonal, so a datum with several components of its Dynkin diagram is built from smaller ones.
+block-diagonal. Not every datum with a disconnected Dynkin diagram is such a product, since the
+lattices need not split: the datum of `SO₄` is an example.
 
 ## Main definitions
 
