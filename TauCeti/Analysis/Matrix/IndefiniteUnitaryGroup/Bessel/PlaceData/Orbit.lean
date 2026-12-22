@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Pair
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.MeasureTheory.Measure.HermitianPlace.Units
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
+import TauCeti.MeasureTheory.Measure.HermitianPlace.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -67,7 +67,6 @@ private theorem exists_frameOrbitPoint_eq (c : Aˣ)
         (P.quadricChart (T.upperGram ϱ (a + 1)) 0 (c, (c : A) • v, s - β)) 0 := by
   let w : BesselIndex ϱ κ → A := Function.extend Subtype.val v 0
   let h : A := star w ⬝ᵥ splitGram ϱ T *ᵥ w
-  have hw : w (.inl a) = 0 := extend_floor_apply_e a v
   have h_ext : Function.extend Subtype.val ((c : A) • v) (0 : BesselIndex ϱ κ → A) =
       (c : A) • w := by
     simpa using Function.extend_smul (c : A) Subtype.val v (0 : BesselIndex ϱ κ → A)
@@ -81,15 +80,11 @@ private theorem exists_frameOrbitPoint_eq (c : Aˣ)
   rw [Fin.extend_floorPairIncl, quadricChart_inl, quadricChart_inr_inr,
     star_dotProduct_submatrix_mulVec Subtype.val_injective]
   simp only [quadricChart_inr_inl]
-  rw [frameOrbitPoint_def]
-  simp only [_root_.mul_inv_rev, inv_inv, Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec]
-  rw [besselFrame_castSucc, floorWeylElement_mulVec_single_inl, mulVec_smul,
-    floorHeisenbergParam_def, floorHeisenbergElement_inv,
-    floorHeisenbergElement_mulVec_single_eStar, h_ext, h_form]
-  simp only [h_neg, neg_neg, star_neg, neg_dotProduct, mulVec_neg, dotProduct_neg, hw,
-    Pi.neg_apply, neg_zero, star_zero, sub_zero, AddSubgroupClass.coe_sub, ZeroMemClass.coe_zero,
-    mul_zero, zero_sub]
-  rw [smul_add, smul_add, smul_smul]
+  rw [frameOrbitPoint_floorWeylElement_inv_mul, floorSectionPoint_floorHeisenbergParam, h_ext,
+    h_form]
+  simp only [h_neg, star_neg, neg_dotProduct, mulVec_neg, dotProduct_neg, neg_neg, sub_neg_eq_add,
+    AddSubgroupClass.coe_sub, ZeroMemClass.coe_zero, mul_zero, zero_sub]
+  rw [sub_eq_add_neg, ← neg_smul, smul_add, smul_add, smul_smul]
   congr 2
   linear_combination ((c : A) * P.τ * h) * hcc
 
