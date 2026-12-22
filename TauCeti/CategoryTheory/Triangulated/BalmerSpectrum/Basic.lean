@@ -18,9 +18,9 @@ tensor ideals. The support of an object `X` is the set `supp X` of the primes th
 sets of primes disjoint from a class of objects.
 
 The support turns the operations of `C` into operations on closed sets: it takes direct sums to
-unions and tensor products to intersections, and does not see the shift. An object has empty support
-exactly when it is tensor-nilpotent, and full support exactly when it generates `C` as a thick
-tensor ideal.
+unions and does not see the shift. In a braided category it takes tensor products to intersections.
+If moreover each functor `X ⊗ -` is a triangle functor, an object has empty support exactly when it
+is tensor-nilpotent, and full support exactly when it generates `C` as a thick tensor ideal.
 
 In contrast with the prime spectrum of a ring, the closure of a point `P` consists of the primes
 contained in `P`.

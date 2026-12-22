@@ -21,7 +21,7 @@ zero objects. Directed unions of thick tensor ideals, and limits of families of 
 are thick tensor ideals. Inverse images along monoidal triangle functors preserve thick tensor
 ideals. In particular, `CategoryTheory.Functor.kernel` is a thick tensor ideal when left tensoring
 in the target preserves zero morphisms. In a braided category, the ideal quotient of a thick tensor
-ideal by an object is a thick tensor ideal.
+ideal by an object `X` is a thick tensor ideal when `X ⊗ -` is a triangle functor.
 
 ## References
 
