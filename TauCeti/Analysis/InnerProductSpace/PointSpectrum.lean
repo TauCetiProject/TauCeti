@@ -135,8 +135,8 @@ spectrum from that of its orthogonal complement.
 * `LinearMap.IsSymmetric.pointSpectralSubspace_eq_span_singleton`,
   `LinearMap.IsSymmetric.pointSpectralSubspace_Ici_eq_span_singleton`: the point-spectral subspace
   is the line through an eigenvector `θ` with eigenvalue `γ ∈ Ω` when the eigenvalues carried by
-  `θᗮ` avoid `Ω`, in particular, for `Ω = [c, ∞)` with `c ≤ γ`, when the quadratic form on `θᗮ`
-  stays below `c`.
+  `θᗮ` avoid `Ω`, in particular, for `Ω = [c, ∞)` with `c ≤ γ`, when `re ⟪A u, u⟫ ≤ a ‖u‖²` on
+  `θᗮ` for some `a < c`.
 * `LinearMap.IsSymmetric.norm_apply_sub_smul_le_of_pointSpectrumIn`,
   `LinearMap.IsSymmetric.mul_norm_le_norm_apply_sub_smul_of_pointSpectrumIn`: on a
   finite-dimensional invariant subspace, if every eigenvalue lies within `r` of `c` then
