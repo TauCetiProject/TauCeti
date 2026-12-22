@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
-public import TauCeti.Analysis.Normed.Algebra.CayleyChart
+public import TauCeti.Analysis.Normed.Algebra.Cayley.Chart
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Algebra.Algebra.NatCast
@@ -38,7 +38,7 @@ compatible with, a symplectic form, in the Banach algebra of `C^k` tangent endom
 * `TauCeti.IsCayleySlice.coord`: the Cayley coordinate, a global chart.
 * `TauCeti.IsCayleySlice.chartedSpace`: the charted space structure given by this chart.
 * `TauCeti.IsCayleySlice.diffeomorph`: two base points give the same smooth structure.
-* `TauCeti.IsCayleySlice.derivAt`: the derivative of the inclusion.
+* `TauCeti.IsCayleySlice.mfderiv`: the derivative of the inclusion.
 
 ## Main results
 
@@ -49,7 +49,7 @@ compatible with, a symplectic form, in the Banach algebra of `C^k` tangent endom
   inclusion in `A` are analytic.
 * `TauCeti.IsCayleySlice.contMDiff_iff`: a map into a Cayley slice is `C^m` exactly when it is
   `C^m` as a map into `A`.
-* `TauCeti.IsCayleySlice.injective_derivAt`, `TauCeti.IsCayleySlice.range_derivAt`: the tangent
+* `TauCeti.IsCayleySlice.mfderiv_injective`, `TauCeti.IsCayleySlice.range_mfderiv`: the tangent
   space, as a subspace of `A`.
 -/
 
@@ -268,25 +268,26 @@ def diffeomorph (h : IsCayleySlice j W ι) (h₁ : IsCayleySlice j₁ W₁ ι) :
 /-! ### The tangent spaces -/
 
 /-- The derivative of the inclusion `ι` at `t`, read in the Cayley chart. -/
-def derivAt (h : IsCayleySlice j W ι) (t : T) : W →L[ℝ] A :=
+def mfderiv (h : IsCayleySlice j W ι) (t : T) : W →L[ℝ] A :=
   fderiv ℝ (cayleyParam j) (h.coord t : A) ∘L W.subtypeL
 
 /-- The derivative of the inclusion is `ζ ↦ (1 + η)⁻¹ (j ζ - ζ J)`, at the point `J` with
 coordinate `η`. -/
-theorem derivAt_apply (h : IsCayleySlice j W ι) (t : T) (ζ : W) :
-    h.derivAt t ζ = Ring.inverse (1 + (h.coord t : A)) * (j * ζ - ζ * ι t) := by
-  rw [derivAt, ContinuousLinearMap.comp_apply, fderiv_cayleyParam_apply (h.isUnit_one_add_coord t),
-    h.cayleyParam_coord, Submodule.subtypeL_apply]
+theorem mfderiv_apply (h : IsCayleySlice j W ι) (t : T) (ζ : W) :
+    h.mfderiv t ζ = Ring.inverse (1 + (h.coord t : A)) * (j * ζ - ζ * ι t) := by
+  rw [IsCayleySlice.mfderiv, ContinuousLinearMap.comp_apply,
+    fderiv_cayleyParam_apply (h.isUnit_one_add_coord t), h.cayleyParam_coord,
+    Submodule.subtypeL_apply]
 
 private theorem hasFDerivAt_comp_subtypeL (h : IsCayleySlice j W ι) (t : T) :
-    HasFDerivAt (fun η : W ↦ cayleyParam j η) (h.derivAt t) (h.coord t) :=
+    HasFDerivAt (fun η : W ↦ cayleyParam j η) (h.mfderiv t) (h.coord t) :=
   HasFDerivAt.comp (h.coord t) (analyticAt_cayleyParam (𝕜 := ℝ)
     (h.isUnit_one_add_coord t)).differentiableAt.hasFDerivAt W.subtypeL.hasFDerivAt
 
-/-- The manifold derivative of the inclusion is `TauCeti.IsCayleySlice.derivAt`. -/
+/-- The manifold derivative of the inclusion is `TauCeti.IsCayleySlice.mfderiv`. -/
 theorem hasMFDerivAt (h : IsCayleySlice j W ι) (t : T) :
     letI := h.chartedSpace
-    HasMFDerivAt 𝓘(ℝ, W) 𝓘(ℝ, A) ι t (h.derivAt t) := by
+    HasMFDerivAt 𝓘(ℝ, W) 𝓘(ℝ, A) ι t (h.mfderiv t) := by
   let _ := h.chartedSpace
   have := h.nonempty
   refine ⟨h.isEmbedding.continuous.continuousAt, ?_⟩
@@ -299,12 +300,12 @@ theorem hasMFDerivAt (h : IsCayleySlice j W ι) (t : T) :
   have hs := h.isOpenEmbedding_coord.toOpenPartialHomeomorph_left_inv (x := s)
   simp [writtenInExtChartAt, hs, h.cayleyParam_coord, -coe_coord]
 
-/-- **The inclusion is an immersion**: its derivative is injective at every point. -/
-theorem injective_derivAt (h : IsCayleySlice j W ι) (t : T) :
-    Function.Injective (h.derivAt t) := by
-  -- The derivative of the Cayley coordinate is a left inverse of `h.derivAt t` on `W`.
+/-- **The derivative of the inclusion is injective** at every point. -/
+theorem mfderiv_injective (h : IsCayleySlice j W ι) (t : T) :
+    Function.Injective (h.mfderiv t) := by
+  -- The derivative of the Cayley coordinate is a left inverse of `h.mfderiv t` on `W`.
   have h1 : HasFDerivAt (fun η : W ↦ cayleyCoord j (cayleyParam j η))
-      (fderiv ℝ (cayleyCoord j) (ι t) ∘L h.derivAt t) (h.coord t) := by
+      (fderiv ℝ (cayleyCoord j) (ι t) ∘L h.mfderiv t) (h.coord t) := by
     have := (analyticAt_cayleyCoord (𝕜 := ℝ) (h.isUnit_add t)).differentiableAt.hasFDerivAt
     rw [← h.cayleyParam_coord t] at this ⊢
     exact this.comp (h.coord t) (h.hasFDerivAt_comp_subtypeL t)
@@ -313,14 +314,12 @@ theorem injective_derivAt (h : IsCayleySlice j W ι) (t : T) :
     filter_upwards [h.isOpenEmbedding_coord.isOpen_range.mem_nhds (mem_range_self t)] with η hη
     obtain ⟨s, rfl⟩ := hη
     rw [h.cayleyParam_coord, ← h.coe_coord, Submodule.subtypeL_apply]
-  intro ζ ζ' hζ
-  have h3 := h1.unique h2
-  apply Subtype.val_injective
-  simpa [hζ] using (DFunLike.congr_fun h3 ζ).symm.trans
-    ((congrArg (fderiv ℝ (cayleyCoord j) (ι t)) hζ).trans (DFunLike.congr_fun h3 ζ'))
+  refine Function.Injective.of_comp (f := fderiv ℝ (cayleyCoord j) (ι t)) ?_
+  rw [← ContinuousLinearMap.coe_comp, h1.unique h2]
+  exact Subtype.val_injective
 
-private theorem range_derivAt_le (h : IsCayleySlice j W ι) (h₁ : IsCayleySlice j₁ W₁ ι) (t : T) :
-    (h.derivAt t).range ≤ (h₁.derivAt t).range := by
+private theorem range_mfderiv_le (h : IsCayleySlice j W ι) (h₁ : IsCayleySlice j₁ W₁ ι) (t : T) :
+    (h.mfderiv t).range ≤ (h₁.mfderiv t).range := by
   let _ := h.chartedSpace
   -- The coordinate at `j₁` is differentiable for the structure of `j`.
   have hc : MDifferentiableAt 𝓘(ℝ, W) 𝓘(ℝ, W₁) h₁.coord t :=
@@ -335,13 +334,13 @@ private theorem range_derivAt_le (h : IsCayleySlice j W ι) (h₁ : IsCayleySlic
 /-- **The tangent spaces of a Cayley slice.** If the inclusion `ι` is also a Cayley slice at its
 point `ι t`, with a model `W₁` stable under left multiplication by `ι t`, then the image of the
 tangent space at `t` in the algebra is `W₁`. -/
-theorem range_derivAt (h : IsCayleySlice j W ι) {t : T} (h₁ : IsCayleySlice (ι t) W₁ ι)
-    (hW₁ : ∀ ζ ∈ W₁, ι t * ζ ∈ W₁) : (h.derivAt t).range = W₁ := by
+theorem range_mfderiv (h : IsCayleySlice j W ι) {t : T} (h₁ : IsCayleySlice (ι t) W₁ ι)
+    (hW₁ : ∀ ζ ∈ W₁, ι t * ζ ∈ W₁) : (h.mfderiv t).range = W₁ := by
   have h0 : h₁.coord t = 0 := Subtype.ext <| by simp
-  have happ (ζ : W₁) : h₁.derivAt t ζ = 2 • (ι t * ζ) := by
-    rw [h₁.derivAt_apply, h0, h₁.mul_eq_neg_mul ζ.property]
+  have happ (ζ : W₁) : h₁.mfderiv t ζ = 2 • (ι t * ζ) := by
+    rw [h₁.mfderiv_apply, h0, h₁.mul_eq_neg_mul ζ.property]
     simp [two_smul]
-  refine (le_antisymm (h.range_derivAt_le h₁ t) (h₁.range_derivAt_le h t)).trans ?_
+  refine (le_antisymm (h.range_mfderiv_le h₁ t) (h₁.range_mfderiv_le h t)).trans ?_
   ext Y
   refine ⟨?_, fun hY ↦ ⟨⟨-(1 / 2 : ℝ) • (ι t * Y), W₁.smul_mem _ (hW₁ Y hY)⟩, ?_⟩⟩
   · rintro ⟨ζ, rfl⟩

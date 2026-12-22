@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.CayleyManifold
-public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.EndomorphismField
+public import TauCeti.Analysis.Normed.Algebra.Cayley.Manifold
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Field
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.FixedLocus
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Analysis.Normed.Ring.Units
@@ -34,8 +34,8 @@ tame, respectively compatible, base structure `J₀`. So `TauCeti.IsCayleySlice.
 `TauCeti.IsCayleySlice.contMDiff_iff` that a family of structures is smooth exactly when its family
 of endomorphism fields is, and `TauCeti.IsCayleySlice.diffeomorph` that the smooth structure does
 not depend on `J₀`. The image of the tangent space at `J` in the endomorphism fields is the space of
-variations of `J` (`TauCeti.ContMDiffAlmostComplexStructure.range_derivAt_tames`,
-`TauCeti.ContMDiffAlmostComplexStructure.range_derivAt_compatible`).
+variations of `J` (`TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_tames`,
+`TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_compatible`).
 
 Prescribing the values of the structures on a set `S` cuts out the coordinates vanishing on `S`
 (`TauCeti.IsCayleySlice.restrictFixedOn`), so the relative spaces are Banach manifolds as well. For
@@ -47,9 +47,9 @@ The base structures of the tame chart are the tame ones: compatibility of `J₀`
 
 * `TauCeti.ContMDiffAlmostComplexStructure.topology`: the `Cⁿ` topology on `Cⁿ` almost complex
   structures.
-* `TauCeti.ContMDiffAlmostComplexStructure.variations`: the endomorphism fields anticommuting
-  with `J`.
-* `TauCeti.ContMDiffAlmostComplexStructure.compatibleVariations`: those which are moreover
+* `TauCeti.ContMDiffAlmostComplexStructure.tangentSpace`: the variations of `J`, the endomorphism
+  fields anticommuting with `J`.
+* `TauCeti.ContMDiffAlmostComplexStructure.compatibleTangentSpace`: those which are moreover
   skew-adjoint for `σ`.
 
 ## Main results
@@ -60,18 +60,18 @@ The base structures of the tame chart are the tame ones: compatibility of `J₀`
   `TauCeti.ContMDiffAlmostComplexStructure.isCayleySlice_compatible`: so do the tame and the
   compatible structures.
 * `TauCeti.IsCayleySlice.restrictFixedOn`: so do those with prescribed values on a set.
-* `TauCeti.ContMDiffAlmostComplexStructure.range_derivAt_tames`,
-  `TauCeti.ContMDiffAlmostComplexStructure.range_derivAt_compatible`,
-  `TauCeti.ContMDiffAlmostComplexStructure.range_derivAt_restrictFixedOn`: the tangent spaces.
-* `TauCeti.ContMDiffAlmostComplexStructure.mem_compatibleVariations_iff_apply_add_apply_eq_zero`:
+* `TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_tames`,
+  `TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_compatible`,
+  `TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_restrictFixedOn`: the tangent spaces.
+* `TauCeti.ContMDiffAlmostComplexStructure.mem_compatibleTangentSpace_iff_apply_add_apply_eq_zero`:
   for a `J` leaving `σ` invariant, the symmetry condition is equivalent to
   `σ(Y v, J w) + σ(J v, Y w) = 0`.
 
 ## References
 
-* D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 3.2 and
-  Appendix B (the Banach manifolds of almost complex structures of finite regularity and their
-  charts).
+* D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., Section 3.2
+  (the Banach manifolds of almost complex structures of finite regularity and their tangent
+  spaces).
 -/
 
 public section
@@ -89,11 +89,15 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace ContMDiffAlmostComplexStructure
 
-/-- The `Cⁿ` topology on `Cⁿ` almost complex structures, induced from that of the tangent
-endomorphism fields. -/
+/-- The `Cⁿ` topology on `Cⁿ` almost complex structures: the topology
+`TauCeti.ContMDiffAlmostComplexStructure.frameTopology` in the atlas trivializations of `End(TM)`,
+induced from `TauCeti.EndomorphismField.topology`. -/
 @[instance_reducible]
 def topology : TopologicalSpace (ContMDiffAlmostComplexStructure I n M) :=
-  .induced toEndomorphism EndomorphismField.topology
+  frameTopology (n := n) (fun x : M ↦ trivializationAt (E →L[ℝ] E)
+    (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x)
+    (fun x ↦ ⟨_, (trivializationAt (E →L[ℝ] E)
+      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x).open_baseSet⟩) fun _ ↦ subset_rfl
 
 scoped[TauCeti.EndomorphismField] attribute [instance]
   TauCeti.ContMDiffAlmostComplexStructure.topology
@@ -101,8 +105,12 @@ scoped[TauCeti.EndomorphismField] attribute [instance]
 /-- The endomorphism field is an embedding. -/
 theorem isEmbedding_toEndomorphism :
     IsEmbedding
-      (toEndomorphism : ContMDiffAlmostComplexStructure I n M → EndomorphismField I n M) :=
-  ⟨.induced _, toEndomorphism_injective⟩
+      (toEndomorphism : ContMDiffAlmostComplexStructure I n M → EndomorphismField I n M) := by
+  have h := isEmbedding_toEndomorphism_frameTopology (n := n) (fun x : M ↦ trivializationAt
+    (E →L[ℝ] E) (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x)
+    (fun x ↦ ⟨_, (trivializationAt (E →L[ℝ] E)
+      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x).open_baseSet⟩) fun _ ↦ subset_rfl
+  rwa [← EndomorphismField.topology_eq_frameTopology_trivializationAt] at h
 
 /-- The topology of `TauCeti.ContMDiffAlmostComplexStructure.topology` is that of any covering frame
 system. -/
@@ -112,11 +120,9 @@ theorem topology_eq_frameTopology [LocallyCompactSpace E] {ι : Type*}
     [∀ i, MemTrivializationAtlas (e i)]
     (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet) (hcover : ∀ x, ∃ i, x ∈ U i) :
     topology (I := I) (n := n) (M := M) =
-      ContMDiffAlmostComplexStructure.frameTopology e U hU := by
-  rw [topology, EndomorphismField.topology_eq_frameTopology e U hU hcover]
-  let _ := ContMDiffSection.frameTopology (I := I) (n := n) e U hU
-  let _ := ContMDiffAlmostComplexStructure.frameTopology (n := n) e U hU
-  exact (isEmbedding_toEndomorphism_frameTopology e U hU).eq_induced.symm
+      ContMDiffAlmostComplexStructure.frameTopology e U hU :=
+  frameTopology_eq_of_covers _ _ _ (EndomorphismField.exists_mem_baseSet_trivializationAt I) e U hU
+    hcover
 
 /-- `J² = -1` in the ring of endomorphism fields. -/
 @[simp]
@@ -132,59 +138,58 @@ theorem mem_range_toEndomorphism {s : EndomorphismField I n M} :
     exact J.toEndomorphism_mul_toEndomorphism
   · exact congrArg (fun s : EndomorphismField I n M ↦ s x) h
 
-private theorem frame_cover (y : M) :
-    ∃ x : M, y ∈ (⟨(trivializationAt (E →L[ℝ] E)
-      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x).baseSet,
-      (trivializationAt (E →L[ℝ] E) _ x).open_baseSet⟩ : Opens M) :=
-  ⟨y, Opens.mem_mk.mpr (FiberBundle.mem_baseSet_trivializationAt' y)⟩
-
 /-! ### The variations of an almost complex structure -/
 
 /-- **The variations of an almost complex structure `J`**: the `Cⁿ` tangent endomorphism fields `Y`
-with `Y J + J Y = 0`. -/
-def variations (J : ContMDiffAlmostComplexStructure I n M) :
+with `Y J + J Y = 0`. Pointwise they lie in the tangent spaces
+`TauCeti.AlmostComplexStructure.tangentSpace` (`mem_tangentSpace_iff_forall`), and they form the
+tangent space at `J` of the manifolds of tame structures
+(`TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_tames`). -/
+def tangentSpace (J : ContMDiffAlmostComplexStructure I n M) :
     Submodule ℝ (EndomorphismField I n M) :=
   LinearMap.ker (LinearMap.mulRight ℝ J.toEndomorphism + LinearMap.mulLeft ℝ J.toEndomorphism)
 
 /-- The variations of `J` are the endomorphism fields anticommuting with `J`. -/
-theorem mem_variations {J : ContMDiffAlmostComplexStructure I n M} {Y : EndomorphismField I n M} :
-    Y ∈ J.variations ↔ Y * J.toEndomorphism = -(J.toEndomorphism * Y) := by
-  simp [variations, add_eq_zero_iff_eq_neg]
+theorem mem_tangentSpace {J : ContMDiffAlmostComplexStructure I n M} {Y : EndomorphismField I n M} :
+    Y ∈ J.tangentSpace ↔ Y * J.toEndomorphism = -(J.toEndomorphism * Y) := by
+  simp [tangentSpace, add_eq_zero_iff_eq_neg]
 
 /-- The variations of `J` are the endomorphism fields whose values are tangent to the complex
 structures of the tangent spaces. -/
-theorem mem_variations_iff_forall {J : ContMDiffAlmostComplexStructure I n M}
+theorem mem_tangentSpace_iff_forall {J : ContMDiffAlmostComplexStructure I n M}
     {Y : EndomorphismField I n M} :
-    Y ∈ J.variations ↔ ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+    Y ∈ J.tangentSpace ↔ ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
       (J.almostComplexStructureAt x).tangentSpace := by
-  simp only [mem_variations, AlmostComplexStructure.mem_tangentSpace_iff_apply,
+  simp only [mem_tangentSpace, AlmostComplexStructure.mem_tangentSpace_iff_apply,
     almostComplexStructureAt_apply, ContinuousLinearMap.coe_coe]
   refine ⟨fun h x v ↦ ?_, fun h ↦ ContMDiffSection.ext fun x ↦ ContinuousLinearMap.ext (h x)⟩
   exact DFunLike.congr_fun (congrArg (fun s : EndomorphismField I n M ↦ s x) h) v
 
 /-- The variations of `J` are stable under composition with `J`. -/
-theorem mul_mem_variations {J : ContMDiffAlmostComplexStructure I n M}
-    {Y : EndomorphismField I n M} (hY : Y ∈ J.variations) :
-    J.toEndomorphism * Y ∈ J.variations := by
-  rw [mem_variations] at hY ⊢
+theorem mul_mem_tangentSpace {J : ContMDiffAlmostComplexStructure I n M}
+    {Y : EndomorphismField I n M} (hY : Y ∈ J.tangentSpace) :
+    J.toEndomorphism * Y ∈ J.tangentSpace := by
+  rw [mem_tangentSpace] at hY ⊢
   rw [mul_assoc, hY, mul_neg]
 
 /-- The variations of `J` form a closed subspace. -/
-theorem isClosed_variations (J : ContMDiffAlmostComplexStructure I n M) :
-    IsClosed (J.variations : Set (EndomorphismField I n M)) := by
+theorem isClosed_tangentSpace (J : ContMDiffAlmostComplexStructure I n M) :
+    IsClosed (J.tangentSpace : Set (EndomorphismField I n M)) := by
   have h := isClosed_setOf_forall_mem_tangentSpace_contMDiffSection_frameTopology (m := n)
-    _ _ (fun _ ↦ subset_rfl) J frame_cover
+    _ _ (fun _ ↦ subset_rfl) J (EndomorphismField.exists_mem_baseSet_trivializationAt I)
   rw [← EndomorphismField.topology_eq_frameTopology_trivializationAt] at h
   convert h using 1
-  exact Set.ext fun _ ↦ mem_variations_iff_forall
+  exact Set.ext fun _ ↦ mem_tangentSpace_iff_forall
 
 section Form
 
 variable {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
 
 /-- **The variations of `J` among compatible structures**: the `Cⁿ` tangent endomorphism fields
-`Y` with `Y J + J Y = 0` and `σ(Y v, w) + σ(v, Y w) = 0`. -/
-def compatibleVariations (J : ContMDiffAlmostComplexStructure I n M) :
+`Y` with `Y J + J Y = 0` and `σ(Y v, w) + σ(v, Y w) = 0`, the field version of
+`TauCeti.SymplecticForm.compatibleTangentSpace`. They form the tangent space at `J` of the manifolds
+of compatible structures (`TauCeti.ContMDiffAlmostComplexStructure.range_mfderiv_compatible`). -/
+def compatibleTangentSpace (J : ContMDiffAlmostComplexStructure I n M) :
     Submodule ℝ (EndomorphismField I n M) where
   carrier := {Y | ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
     (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)}
@@ -194,89 +199,65 @@ def compatibleVariations (J : ContMDiffAlmostComplexStructure I n M) :
 
 /-- The compatible variations of `J` are the fields whose values lie in the compatible tangent
 spaces of the complex structures of the tangent spaces. -/
-theorem mem_compatibleVariations {J : ContMDiffAlmostComplexStructure I n M}
+theorem mem_compatibleTangentSpace {J : ContMDiffAlmostComplexStructure I n M}
     {Y : EndomorphismField I n M} :
-    Y ∈ compatibleVariations hσ J ↔ ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+    Y ∈ compatibleTangentSpace hσ J ↔ ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
       (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x) := Iff.rfl
 
 /-- A variation among compatible structures is a variation. -/
-theorem compatibleVariations_le (J : ContMDiffAlmostComplexStructure I n M) :
-    compatibleVariations hσ J ≤ J.variations := fun Y hY ↦ by
-  rw [mem_variations_iff_forall]
-  intro x
-  rw [AlmostComplexStructure.mem_tangentSpace_iff_apply]
-  exact (SymplecticForm.mem_compatibleTangentSpace.1 (hY x)).1
+theorem compatibleTangentSpace_le (J : ContMDiffAlmostComplexStructure I n M) :
+    compatibleTangentSpace hσ J ≤ J.tangentSpace := fun _ hY ↦
+  mem_tangentSpace_iff_forall.2 fun x ↦
+    SymplecticForm.compatibleTangentSpace_le_tangentSpace (mem_compatibleTangentSpace hσ |>.1 hY x)
 
 /-- **The symmetry condition in terms of `J`.** For a `J` leaving `σ` invariant,
 in particular for a compatible `J`, a variation `Y` of `J` is a variation among compatible
 structures exactly when `σ(Y v, J w) + σ(J v, Y w) = 0`. -/
-theorem mem_compatibleVariations_iff_apply_add_apply_eq_zero
+theorem mem_compatibleTangentSpace_iff_apply_add_apply_eq_zero
     {J : ContMDiffAlmostComplexStructure I n M}
     (hJ : ∀ x, (hσ.symplecticFormAt x).Invariant (J.almostComplexStructureAt x))
     {Y : EndomorphismField I n M} :
-    Y ∈ compatibleVariations hσ J ↔ Y ∈ J.variations ∧ ∀ x (v w : TangentSpace I x),
+    Y ∈ compatibleTangentSpace hσ J ↔ Y ∈ J.tangentSpace ∧ ∀ x (v w : TangentSpace I x),
       hσ.symplecticFormAt x (Y x v) (J x w) + hσ.symplecticFormAt x (J x v) (Y x w) = 0 := by
-  rw [mem_compatibleVariations, mem_variations_iff_forall, ← forall_and]
+  rw [mem_compatibleTangentSpace, mem_tangentSpace_iff_forall, ← forall_and]
   refine forall_congr' fun x ↦ ?_
-  rw [AlmostComplexStructure.mem_tangentSpace_iff_apply, SymplecticForm.mem_compatibleTangentSpace]
+  rw [← and_iff_right_of_imp fun h ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace h]
   refine and_congr_right fun hY ↦ ?_
-  -- By invariance `σ(J v, Y w) = -σ(v, J Y w) = σ(v, Y J w)`, and every vector is some `J w`.
-  have key (v w : TangentSpace I x) :
-      hσ.symplecticFormAt x (J x v) (Y x w) = hσ.symplecticFormAt x v (Y x (J x w)) := by
-    have h1 := (hJ x).apply_apply_eq_neg v (Y x w)
-    have h2 := hY w
-    simp only [almostComplexStructureAt_apply, ContinuousLinearMap.coe_coe] at h1 h2
-    exact h1.trans ((map_neg _ _).symm.trans (congrArg _ h2.symm))
-  refine forall_congr' fun v ↦ ⟨fun h w ↦ ?_, fun h w ↦ ?_⟩
-  · rw [key]
-    exact h (J x w)
-  · obtain ⟨w, rfl⟩ := J.surjective x w
-    have := h w
-    rwa [key] at this
+  rw [SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint hY]
+  simp only [LinearMap.IsSelfAdjoint, LinearMap.IsAdjointPair,
+    SymplecticForm.associatedBilinForm_apply]
+  refine forall₂_congr fun v w ↦ ?_
+  -- By invariance `σ(J v, Y w) = -σ(v, J Y w)`.
+  have h := (hJ x).apply_apply_eq_neg v (Y x w)
+  simp only [almostComplexStructureAt_toLinearMap, ContinuousLinearMap.coe_coe] at h ⊢
+  rw [h, add_neg_eq_zero]
 
 /-- For a `J` leaving `σ` invariant, the variations among compatible structures are
 stable under composition with `J`. -/
-theorem mul_mem_compatibleVariations {J : ContMDiffAlmostComplexStructure I n M}
+theorem mul_mem_compatibleTangentSpace {J : ContMDiffAlmostComplexStructure I n M}
     (hJ : ∀ x, (hσ.symplecticFormAt x).Invariant (J.almostComplexStructureAt x))
-    {Y : EndomorphismField I n M} (hY : Y ∈ compatibleVariations hσ J) :
-    J.toEndomorphism * Y ∈ compatibleVariations hσ J := by
+    {Y : EndomorphismField I n M} (hY : Y ∈ compatibleTangentSpace hσ J) :
+    J.toEndomorphism * Y ∈ compatibleTangentSpace hσ J := by
+  rw [mem_compatibleTangentSpace] at hY ⊢
   intro x
   have hmul : ((J.toEndomorphism * Y) x : Module.End ℝ (TangentSpace I x)) =
       (J.almostComplexStructureAt x).toLinearMap * (Y x : Module.End ℝ (TangentSpace I x)) := by
-    rw [almostComplexStructureAt_toLinearMap]
-    rfl
+    rw [almostComplexStructureAt_toLinearMap, EndomorphismField.mul_apply,
+      ContinuousLinearMap.mul_def, ContinuousLinearMap.toLinearMap_comp, Module.End.mul_eq_comp]
   obtain ⟨hT, hS⟩ := (hJ x).mul_mem_tangentSpace_and_isSelfAdjoint (hY x)
   rw [hmul]
   exact (SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint hT).2 hS
 
 end Form
 
-/-- The sum of two almost complex structures is a unit of the algebra of endomorphism fields
-exactly when it is invertible at every point. -/
-theorem isUnit_toEndomorphism_add_iff [CompleteSpace E]
-    {J₀ J : ContMDiffAlmostComplexStructure I n M} :
-    IsUnit (J₀.toEndomorphism + J.toEndomorphism) ↔
-      ∀ x, IsUnit (J₀.toEndomorphism x + J.toEndomorphism x) :=
-  EndomorphismField.isUnit_iff
-
-/-- The endomorphism fields vanishing on a set form a closed subspace. -/
-theorem isClosed_vanishingOn (S : Set M) :
-    IsClosed (ContMDiffSection.vanishingOn I (E →L[ℝ] E) n
-      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) S : Set (EndomorphismField I n M)) := by
-  have h := ContMDiffSection.isClosed_vanishingOn (I := I) (n := n)
-    (fun x : M ↦ trivializationAt (E →L[ℝ] E)
-      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x) _
-    (fun _ ↦ subset_rfl) frame_cover S
-  rwa [← EndomorphismField.topology_eq_frameTopology_trivializationAt] at h
-
 /-- The variations of `J` among compatible structures form a closed subspace. -/
-theorem isClosed_compatibleVariations {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
+theorem isClosed_compatibleTangentSpace {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
     (J : ContMDiffAlmostComplexStructure I n M) :
-    IsClosed (compatibleVariations hσ J : Set (EndomorphismField I n M)) := by
+    IsClosed (compatibleTangentSpace hσ J : Set (EndomorphismField I n M)) := by
   have h := hσ.isClosed_setOf_forall_mem_compatibleTangentSpace_contMDiffSection_frameTopology
     (fun x : M ↦ trivializationAt (E →L[ℝ] E)
       (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x) _ (fun _ ↦ subset_rfl) (m := n) J
-    frame_cover
+    (EndomorphismField.exists_mem_baseSet_trivializationAt I)
   rwa [← EndomorphismField.topology_eq_frameTopology_trivializationAt] at h
 
 variable [FiniteDimensional ℝ E] [CompactSpace M]
@@ -288,8 +269,9 @@ theorem isOpen_setOf_tames {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate) :
   have h := hσ.isOpen_setOf_tames_frameTopology
     (fun x : M ↦ trivializationAt (E →L[ℝ] E)
       (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x) _ (fun _ ↦ subset_rfl) (n := n)
-    frame_cover
-  rwa [← topology_eq_frameTopology _ _ _ frame_cover] at h
+    (EndomorphismField.exists_mem_baseSet_trivializationAt I)
+  rwa [← topology_eq_frameTopology _ _ _
+    (EndomorphismField.exists_mem_baseSet_trivializationAt I)] at h
 
 variable {k : ℕ} {J₀ : ContMDiffAlmostComplexStructure I (k : ℕ∞) M}
 
@@ -300,15 +282,15 @@ manifold**: it is a Cayley slice at its member `J₀`, modelled on the variation
 theorem isCayleySlice_of_isOpen {Q : ContMDiffAlmostComplexStructure I k M → Prop}
     (hQ : IsOpen {J | Q J}) (h₀ : Q J₀)
     (hunit : ∀ J, Q J → IsUnit (J₀.toEndomorphism + J.toEndomorphism)) :
-    IsCayleySlice J₀.toEndomorphism J₀.variations
+    IsCayleySlice J₀.toEndomorphism J₀.tangentSpace
       fun J : {J : ContMDiffAlmostComplexStructure I k M // Q J} ↦ J.val.toEndomorphism where
   isEmbedding := isEmbedding_toEndomorphism.comp .subtypeVal
-  isClosed := J₀.isClosed_variations
+  isClosed := J₀.isClosed_tangentSpace
   base_mem := ⟨⟨J₀, h₀⟩, rfl⟩
   mul_self J := J.val.toEndomorphism_mul_toEndomorphism
   isUnit_add J := hunit J J.property
-  mul_eq_neg_mul := mem_variations.1
-  cayleyCoord_mem J := mem_variations.2 <| TauCeti.cayleyCoord_mul_eq_neg_mul
+  mul_eq_neg_mul := mem_tangentSpace.1
+  cayleyCoord_mem J := mem_tangentSpace.2 <| TauCeti.cayleyCoord_mul_eq_neg_mul
     J₀.toEndomorphism_mul_toEndomorphism J.val.toEndomorphism_mul_toEndomorphism
   exists_isOpen := by
     obtain ⟨O, hO, hOQ⟩ := isEmbedding_toEndomorphism.isOpen_iff.1 hQ
@@ -322,16 +304,18 @@ variable (J₀) in
 /-- **The domain of the Cayley chart of `J₀` is a Banach manifold** modelled on the variations of
 `J₀`. -/
 theorem isCayleySlice_isUnit_add :
-    IsCayleySlice J₀.toEndomorphism J₀.variations
+    IsCayleySlice J₀.toEndomorphism J₀.tangentSpace
       fun J : {J : ContMDiffAlmostComplexStructure I k M //
         ∀ x, IsUnit (J₀.toEndomorphism x + J.toEndomorphism x)} ↦ J.val.toEndomorphism := by
-  refine isCayleySlice_of_isOpen ?_ (isUnit_toEndomorphism_add_iff.1 ?_)
-    fun J hJ ↦ isUnit_toEndomorphism_add_iff.2 hJ
-  · simp only [← isUnit_toEndomorphism_add_iff]
-    have hcont : Continuous fun J : ContMDiffAlmostComplexStructure I (k : ℕ∞) M ↦
+  refine isCayleySlice_of_isOpen ?_
+    ((EndomorphismField.isUnit_iff (s := J₀.toEndomorphism + J₀.toEndomorphism)).1 ?_)
+    fun J hJ ↦ EndomorphismField.isUnit_iff.2 hJ
+  · have hcont : Continuous fun J : ContMDiffAlmostComplexStructure I (k : ℕ∞) M ↦
         J₀.toEndomorphism + J.toEndomorphism :=
       continuous_const.add isEmbedding_toEndomorphism.continuous
-    exact (Units.isOpen (R := EndomorphismField I (k : ℕ∞) M)).preimage hcont
+    convert (Units.isOpen (R := EndomorphismField I (k : ℕ∞) M)).preimage hcont using 1
+    exact Set.ext fun J ↦
+      (EndomorphismField.isUnit_iff (s := J₀.toEndomorphism + J.toEndomorphism)).symm
   · have hJ₀ := J₀.toEndomorphism_mul_toEndomorphism
     rw [← two_mul]
     exact (IsUnit.ofNat_of_algebra (K := ℝ) two_ne_zero.isUnit).mul
@@ -346,30 +330,31 @@ variable {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
 chart at any tame `J₀`, modelled on the variations of `J₀`. -/
 theorem isCayleySlice_tames
     (h₀ : ∀ x, (hσ.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) :
-    IsCayleySlice J₀.toEndomorphism J₀.variations
+    IsCayleySlice J₀.toEndomorphism J₀.tangentSpace
       fun J : {J : ContMDiffAlmostComplexStructure I k M //
         ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)} ↦
           J.val.toEndomorphism :=
   isCayleySlice_of_isOpen (isOpen_setOf_tames hσ) h₀ fun _ hJ ↦
-    isUnit_toEndomorphism_add_iff.2 fun x ↦ isUnit_add_of_tames hσ (h₀ x) (hJ x)
+    EndomorphismField.isUnit_iff.2 fun x ↦ isUnit_add_of_tames hσ (h₀ x) (hJ x)
 
 omit [CompactSpace M] in
 /-- **Compatibility is linear in the Cayley chart.** For `J₀` compatible with `σ` and `J` tamed by
 `σ`, the structure `J` is compatible with `σ` exactly when its Cayley coordinate relative to `J₀`
 is a variation of `J₀` among compatible structures. -/
-theorem cayleyCoord_mem_compatibleVariations_iff {J : ContMDiffAlmostComplexStructure I n M}
+theorem cayleyCoord_mem_compatibleTangentSpace_iff {J : ContMDiffAlmostComplexStructure I n M}
     {J₀ : ContMDiffAlmostComplexStructure I n M}
     (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x))
     (hJ : ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)) :
-    TauCeti.cayleyCoord J₀.toEndomorphism J.toEndomorphism ∈ compatibleVariations hσ J₀ ↔
+    TauCeti.cayleyCoord J₀.toEndomorphism J.toEndomorphism ∈ compatibleTangentSpace hσ J₀ ↔
       ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x) := by
+  rw [mem_compatibleTangentSpace]
   refine forall_congr' fun x ↦ ?_
   have hu : IsUnit (J₀.toEndomorphism + J.toEndomorphism) :=
-    isUnit_toEndomorphism_add_iff.2 fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (hJ x)
+    EndomorphismField.isUnit_iff.2 fun x ↦ isUnit_add_of_tames hσ (h₀ x).tames (hJ x)
   have hanti : (J₀.almostComplexStructureAt x).cayley (J.almostComplexStructureAt x) ∈
       (J₀.almostComplexStructureAt x).tangentSpace := by
     rw [cayley_almostComplexStructureAt, ← EndomorphismField.cayleyCoord_apply hu]
-    exact mem_variations_iff_forall.1 (mem_variations.2 <| TauCeti.cayleyCoord_mul_eq_neg_mul
+    exact mem_tangentSpace_iff_forall.1 (mem_tangentSpace.2 <| TauCeti.cayleyCoord_mul_eq_neg_mul
       J₀.toEndomorphism_mul_toEndomorphism J.toEndomorphism_mul_toEndomorphism) x
   rw [EndomorphismField.cayleyCoord_apply hu, ← cayley_almostComplexStructureAt,
     SymplecticForm.mem_compatibleTangentSpace_iff_isSelfAdjoint hanti,
@@ -381,23 +366,24 @@ Cayley chart at any compatible `J₀`, modelled on the variations of `J₀` amon
 structures. -/
 theorem isCayleySlice_compatible
     (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x)) :
-    IsCayleySlice J₀.toEndomorphism (compatibleVariations hσ J₀)
+    IsCayleySlice J₀.toEndomorphism (compatibleTangentSpace hσ J₀)
       fun J : {J : ContMDiffAlmostComplexStructure I k M //
         ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)} ↦
           J.val.toEndomorphism := by
   have h := (isCayleySlice_tames hσ fun x ↦ (h₀ x).tames).restrict
-    (isClosed_compatibleVariations hσ J₀)
+    (isClosed_compatibleTangentSpace hσ J₀)
     (ι' := fun J : {J : ContMDiffAlmostComplexStructure I k M //
         ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)} ↦
           J.val.toEndomorphism) (isEmbedding_toEndomorphism.comp .subtypeVal) ?_
-  · rwa [inf_eq_right.2 (compatibleVariations_le hσ J₀)] at h
+  · rwa [inf_eq_right.2 (compatibleTangentSpace_le hσ J₀)] at h
   · ext a
     constructor
     · rintro ⟨J, rfl⟩
       exact ⟨⟨⟨J, fun x ↦ (J.property x).tames⟩, rfl⟩,
-        (cayleyCoord_mem_compatibleVariations_iff hσ h₀ fun x ↦ (J.property x).tames).2 J.property⟩
+        (cayleyCoord_mem_compatibleTangentSpace_iff hσ h₀ fun x ↦ (J.property x).tames).2
+          J.property⟩
     · rintro ⟨⟨J, rfl⟩, hJ⟩
-      exact ⟨⟨J, (cayleyCoord_mem_compatibleVariations_iff hσ h₀ J.property).1 hJ⟩, rfl⟩
+      exact ⟨⟨J, (cayleyCoord_mem_compatibleTangentSpace_iff hσ h₀ J.property).1 hJ⟩, rfl⟩
 
 end Form
 
@@ -419,8 +405,9 @@ theorem _root_.TauCeti.IsCayleySlice.restrictFixedOn
     simp only [ContMDiffSection.mem_vanishingOn, mem_fixedOn]
     refine forall₂_congr fun x _ ↦ ?_
     rw [EndomorphismField.cayleyCoord_apply hu]
-    exact cayleyCoord_eq_zero_iff (isUnit_toEndomorphism_add_iff.1 hu x)
-  refine h.restrict (isClosed_vanishingOn S) (isEmbedding_toEndomorphism.comp .subtypeVal) ?_
+    exact cayleyCoord_eq_zero_iff (EndomorphismField.isUnit_iff.1 hu x)
+  refine h.restrict (EndomorphismField.isClosed_vanishingOn S)
+    (isEmbedding_toEndomorphism.comp .subtypeVal) ?_
   ext a
   constructor
   · rintro ⟨J, rfl⟩
@@ -436,38 +423,38 @@ variable {σ : SmoothTwoForm I M} (hσ : σ.IsNondegenerate)
 
 /-- **The tangent spaces of the manifold of tame structures**: in the endomorphism fields, the
 tangent space at `J` is the space of variations of `J`. -/
-theorem range_derivAt_tames
+theorem range_mfderiv_tames
     (h₀ : ∀ x, (hσ.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
     (J : {J : ContMDiffAlmostComplexStructure I k M //
       ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x)}) :
-    ((isCayleySlice_tames hσ h₀).derivAt J).range = J.val.variations :=
-  (isCayleySlice_tames hσ h₀).range_derivAt (isCayleySlice_tames hσ J.property)
-    fun _ ↦ mul_mem_variations
+    ((isCayleySlice_tames hσ h₀).mfderiv J).range = J.val.tangentSpace :=
+  (isCayleySlice_tames hσ h₀).range_mfderiv (isCayleySlice_tames hσ J.property)
+    fun _ ↦ mul_mem_tangentSpace
 
 /-- **The tangent spaces of the manifold of compatible structures**: in the endomorphism fields,
 the tangent space at `J` is the space of variations of `J` among compatible structures. -/
-theorem range_derivAt_compatible
+theorem range_mfderiv_compatible
     (h₀ : ∀ x, (hσ.symplecticFormAt x).Compatible (J₀.almostComplexStructureAt x))
     (J : {J : ContMDiffAlmostComplexStructure I k M //
       ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)}) :
-    ((isCayleySlice_compatible hσ h₀).derivAt J).range = compatibleVariations hσ J.val :=
-  (isCayleySlice_compatible hσ h₀).range_derivAt (isCayleySlice_compatible hσ J.property)
-    fun _ ↦ mul_mem_compatibleVariations hσ fun x ↦ (J.property x).invariant
+    ((isCayleySlice_compatible hσ h₀).mfderiv J).range = compatibleTangentSpace hσ J.val :=
+  (isCayleySlice_compatible hσ h₀).range_mfderiv (isCayleySlice_compatible hσ J.property)
+    fun _ ↦ mul_mem_compatibleTangentSpace hσ fun x ↦ (J.property x).invariant
 
 /-- **The tangent spaces with prescribed values on `S`**: the variations `Y ∈ W₁` of `J` that
 vanish on `S`, where `W₁` is the tangent space at `J` without the prescription. -/
-theorem range_derivAt_restrictFixedOn {Q : ContMDiffAlmostComplexStructure I k M → Prop}
+theorem range_mfderiv_restrictFixedOn {Q : ContMDiffAlmostComplexStructure I k M → Prop}
     {W W₁ : Submodule ℝ (EndomorphismField I k M)}
     (h : IsCayleySlice J₀.toEndomorphism W fun J : {J // Q J} ↦ J.val.toEndomorphism)
     {S : Set M} (J : {J // Q J ∧ J ∈ fixedOn J₀ S})
     (h₁ : IsCayleySlice J.val.toEndomorphism W₁ fun J : {J // Q J} ↦ J.val.toEndomorphism)
     (hW₁ : ∀ Y ∈ W₁, J.val.toEndomorphism * Y ∈ W₁) :
-    ((h.restrictFixedOn S).derivAt J).range =
+    ((h.restrictFixedOn S).mfderiv J).range =
       W₁ ⊓ ContMDiffSection.vanishingOn I (E →L[ℝ] E) (k : ℕ∞)
         (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) S := by
   have h₂ := h₁.restrictFixedOn S
   rw [fixedOn_eq_of_mem J.property.2] at h₂
-  refine (h.restrictFixedOn S).range_derivAt h₂ fun Y hY ↦ ⟨hW₁ Y hY.1, ?_⟩
+  refine (h.restrictFixedOn S).range_mfderiv h₂ fun Y hY ↦ ⟨hW₁ Y hY.1, ?_⟩
   refine ContMDiffSection.mem_vanishingOn.2 fun x hx ↦ ?_
   rw [EndomorphismField.mul_apply, ContMDiffSection.mem_vanishingOn.1 hY.2 x hx, mul_zero]
 

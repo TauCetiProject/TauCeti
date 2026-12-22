@@ -85,54 +85,35 @@ private theorem isInducing_lmulAux :
   rw [this]
   exact .id
 
-/-- The operator seminorm of left multiplication on the additive group of a normable topological
-algebra `A`. Its topology is the given one
-(`TauCeti.eq_topologicalSpace_leftMulSeminormedAddCommGroup`), but not definitionally; it is an
+/-- The operator seminorm of left multiplication on a normable topological algebra `A`: the
+seminormed ring structure induced by the left regular representation. Its topology is the given
+one (`TauCeti.eq_topologicalSpace_leftMulSeminormedRing`), but not definitionally; it is an
 intermediate step towards `TauCeti.normedRingOfNormable`, which corrects this. -/
 @[instance_reducible]
-def leftMulSeminormedAddCommGroup : SeminormedAddCommGroup A :=
+def leftMulSeminormedRing : SeminormedRing A :=
   letI : SeminormedAddCommGroup A := IsNormableSpace.toSeminormedAddCommGroup 𝕜 A
   letI : NormedSpace 𝕜 A := IsNormableSpace.toNormedSpace 𝕜 A
-  SeminormedAddCommGroup.induced A (A →L[𝕜] A) (lmulAux 𝕜 A)
+  SeminormedRing.induced A (A →L[𝕜] A) (lmulAux 𝕜 A)
 
 /-- The operator seminorm of left multiplication generates the topology of a normable topological
 algebra. -/
-theorem eq_topologicalSpace_leftMulSeminormedAddCommGroup :
-    ‹TopologicalSpace A› =
-      (leftMulSeminormedAddCommGroup 𝕜 A).toUniformSpace.toTopologicalSpace := by
+theorem eq_topologicalSpace_leftMulSeminormedRing :
+    ‹TopologicalSpace A› = (leftMulSeminormedRing 𝕜 A).toUniformSpace.toTopologicalSpace := by
   let : SeminormedAddCommGroup A := IsNormableSpace.toSeminormedAddCommGroup 𝕜 A
   let : NormedSpace 𝕜 A := IsNormableSpace.toNormedSpace 𝕜 A
   exact (isInducing_lmulAux 𝕜 A).eq_induced
-
-private theorem leftMul_norm_mul_le (a b : A) :
-    letI := leftMulSeminormedAddCommGroup 𝕜 A
-    ‖a * b‖ ≤ ‖a‖ * ‖b‖ := by
-  let : SeminormedAddCommGroup A := IsNormableSpace.toSeminormedAddCommGroup 𝕜 A
-  let : NormedSpace 𝕜 A := IsNormableSpace.toNormedSpace 𝕜 A
-  change ‖lmulAux 𝕜 A (a * b)‖ ≤ ‖lmulAux 𝕜 A a‖ * ‖lmulAux 𝕜 A b‖
-  rw [map_mul]
-  exact norm_mul_le _ _
-
-private theorem leftMul_norm_smul_le (r : 𝕜) (a : A) :
-    letI := leftMulSeminormedAddCommGroup 𝕜 A
-    ‖r • a‖ ≤ ‖r‖ * ‖a‖ := by
-  let : SeminormedAddCommGroup A := IsNormableSpace.toSeminormedAddCommGroup 𝕜 A
-  let : NormedSpace 𝕜 A := IsNormableSpace.toNormedSpace 𝕜 A
-  change ‖lmulAux 𝕜 A (r • a)‖ ≤ ‖r‖ * ‖lmulAux 𝕜 A a‖
-  rw [map_smul]
-  exact norm_smul_le r (lmulAux 𝕜 A a)
 
 /-- **A normable Hausdorff topological algebra is a normed ring.** The norm of `a` is the operator
 norm of left multiplication by `a`, for a chosen seminorm generating the topology of `A`. The ring
 structure and the topology are definitionally the given ones. -/
 @[expose, instance_reducible]
 def normedRingOfNormable [T2Space A] : NormedRing A :=
-  letI m : PseudoMetricSpace A := (leftMulSeminormedAddCommGroup 𝕜 A).toPseudoMetricSpace
-    |>.replaceTopology (eq_topologicalSpace_leftMulSeminormedAddCommGroup 𝕜 A)
+  letI m : PseudoMetricSpace A := (leftMulSeminormedRing 𝕜 A).toPseudoMetricSpace
+    |>.replaceTopology (eq_topologicalSpace_leftMulSeminormedRing 𝕜 A)
   letI : MetricSpace A := @MetricSpace.ofT0PseudoMetricSpace A m inferInstance
-  letI : Norm A := (leftMulSeminormedAddCommGroup 𝕜 A).toNorm
-  { dist_eq := by exact (leftMulSeminormedAddCommGroup 𝕜 A).dist_eq
-    norm_mul_le := by exact leftMul_norm_mul_le 𝕜 A }
+  letI : Norm A := (leftMulSeminormedRing 𝕜 A).toNorm
+  { dist_eq := by exact (leftMulSeminormedRing 𝕜 A).dist_eq
+    norm_mul_le := by exact (leftMulSeminormedRing 𝕜 A).norm_mul_le }
 
 /-- The topology of `TauCeti.normedRingOfNormable` is the given one. -/
 @[simp]
@@ -151,8 +132,10 @@ def normedAlgebraOfNormable [T2Space A] :
     letI := normedRingOfNormable 𝕜 A
     NormedAlgebra 𝕜 A :=
   letI := normedRingOfNormable 𝕜 A
+  letI : SeminormedAddCommGroup A := IsNormableSpace.toSeminormedAddCommGroup 𝕜 A
+  letI : NormedSpace 𝕜 A := IsNormableSpace.toNormedSpace 𝕜 A
   { ‹Algebra 𝕜 A› with
-    norm_smul_le := by exact leftMul_norm_smul_le 𝕜 A }
+    norm_smul_le := by exact (NormedAlgebra.induced 𝕜 A (A →L[𝕜] A) (lmulAux 𝕜 A)).norm_smul_le }
 
 /-- The algebra structure of `TauCeti.normedAlgebraOfNormable` is the given one. -/
 @[simp]

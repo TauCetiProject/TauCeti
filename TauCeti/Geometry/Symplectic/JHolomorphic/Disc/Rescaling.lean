@@ -14,7 +14,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Holder.Evaluation
-import TauCeti.Analysis.Normed.Algebra.CayleyChart
+import TauCeti.Analysis.Normed.Algebra.Cayley.Chart
 import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 

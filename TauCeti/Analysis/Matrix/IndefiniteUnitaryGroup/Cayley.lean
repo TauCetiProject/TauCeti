@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
-public import TauCeti.Analysis.Normed.Algebra.CayleyChart
+public import TauCeti.Analysis.Normed.Algebra.Cayley.Chart
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import Mathlib.Analysis.Calculus.FDeriv.Add

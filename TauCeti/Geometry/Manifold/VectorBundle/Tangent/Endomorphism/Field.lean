@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.CayleyChart
+public import TauCeti.Analysis.Normed.Algebra.Cayley.Chart
 public import TauCeti.Analysis.Normed.Algebra.OfNormable
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Endomorphism
-public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism
+public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Complete
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteAtlas
 
@@ -43,6 +44,8 @@ available after `open scoped TauCeti.EndomorphismField`.
 * `TauCeti.EndomorphismField.isUnit_iff`: invertibility is pointwise.
 * `TauCeti.EndomorphismField.topology_eq_frameTopology`: the topology is that of any covering frame
   system.
+* `TauCeti.EndomorphismField.isClosed_vanishingOn`: the fields vanishing on a set form a closed
+  subspace.
 * `TauCeti.EndomorphismField.instCompleteSpace`: the normed algebra is complete.
 -/
 
@@ -144,20 +147,20 @@ theorem isUnit_iff [CompleteSpace E] {s : EndomorphismField I n M} :
     ContMDiffSection.ext fun x ↦ Ring.inverse_mul_cancel _ (h x)⟩, rfl⟩
 
 /-- The inverse of an invertible endomorphism field is computed pointwise. -/
-theorem inverse_apply {s : EndomorphismField I n M} (hs : IsUnit s) (x : M) :
+theorem ringInverse_apply {s : EndomorphismField I n M} (hs : IsUnit s) (x : M) :
     Ring.inverse s x = Ring.inverse (s x) :=
   hs.map_ringInverse (evalAlgHom n x)
 
 /-- The Cayley parametrization in the algebra of endomorphism fields is computed pointwise. -/
 theorem cayleyParam_apply (s : EndomorphismField I n M) {η : EndomorphismField I n M}
     (hη : IsUnit (1 + η)) (x : M) : cayleyParam s η x = cayleyParam (s x) (η x) := by
-  simp only [cayleyParam_def, mul_apply, inverse_apply hη, ContMDiffSection.coe_add,
+  simp only [cayleyParam_def, mul_apply, ringInverse_apply hη, ContMDiffSection.coe_add,
     Pi.add_apply, one_apply]
 
 /-- The Cayley coordinate in the algebra of endomorphism fields is computed pointwise. -/
 theorem cayleyCoord_apply {s t : EndomorphismField I n M} (h : IsUnit (s + t)) (x : M) :
     cayleyCoord s t x = cayleyCoord (s x) (t x) := by
-  simp only [cayleyCoord_def, mul_apply, inverse_apply h, ContMDiffSection.coe_add,
+  simp only [cayleyCoord_def, mul_apply, ringInverse_apply h, ContMDiffSection.coe_add,
     ContMDiffSection.coe_sub, Pi.add_apply, Pi.sub_apply]
 
 /-! ### The `Cⁿ` topology -/
@@ -177,8 +180,13 @@ def topology : TopologicalSpace (EndomorphismField I n M) :=
 
 scoped[TauCeti.EndomorphismField] attribute [instance] TauCeti.EndomorphismField.topology
 
-private theorem frame_cover (y : M) :
-    ∃ x : M, y ∈ (⟨(frame (I := I) x).baseSet, (frame x).open_baseSet⟩ : Opens M) :=
+variable (I) in
+/-- The base sets of the trivializations of `End(TM)` around the points of `M` cover `M`: the
+covering hypothesis of the frame system defining `TauCeti.EndomorphismField.topology`. -/
+theorem exists_mem_baseSet_trivializationAt (y : M) :
+    ∃ x : M, y ∈ (⟨(trivializationAt (E →L[ℝ] E)
+      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) x).baseSet,
+      (trivializationAt (E →L[ℝ] E) _ x).open_baseSet⟩ : Opens M) :=
   ⟨y, Opens.mem_mk.mpr (FiberBundle.mem_baseSet_trivializationAt' y)⟩
 
 /-- The topology of `TauCeti.EndomorphismField.topology` is that of the frame system of the
@@ -200,7 +208,8 @@ theorem topology_eq_frameTopology [LocallyCompactSpace E] {ι : Type*}
     [∀ i, MemTrivializationAtlas (e i)]
     (U : ι → Opens M) (hU : ∀ i, (U i : Set M) ⊆ (e i).baseSet) (hcover : ∀ x, ∃ i, x ∈ U i) :
     topology (I := I) (n := n) (M := M) = ContMDiffSection.frameTopology e U hU :=
-  ContMDiffSection.frameTopology_eq_of_covers _ _ _ frame_cover e U hU hcover
+  ContMDiffSection.frameTopology_eq_of_covers _ _ _ (exists_mem_baseSet_trivializationAt I) e U hU
+    hcover
 
 /-- Addition of endomorphism fields is continuous. -/
 instance instIsTopologicalAddGroup : IsTopologicalAddGroup (EndomorphismField I n M) :=
@@ -208,21 +217,29 @@ instance instIsTopologicalAddGroup : IsTopologicalAddGroup (EndomorphismField I 
 
 /-- The `Cⁿ` topology on endomorphism fields is Hausdorff. -/
 instance instT2Space : T2Space (EndomorphismField I n M) :=
-  ContMDiffSection.t2Space_frameTopology _ _ _ frame_cover
+  ContMDiffSection.t2Space_frameTopology _ _ _ (exists_mem_baseSet_trivializationAt I)
 
 /-- Multiplication of endomorphism fields is continuous. -/
 instance instContinuousMul [LocallyCompactSpace E] : ContinuousMul (EndomorphismField I n M) where
-  continuous_mul := ContMDiffSection.continuous_frameTopology_of_apply_eq_hom _ _ _ frame_cover
-    (g := fun p : (E →L[ℝ] E) × (E →L[ℝ] E) ↦ p.1 * p.2) isOpen_univ
+  continuous_mul := ContMDiffSection.continuous_frameTopology_of_apply_eq_hom _ _ _
+    (exists_mem_baseSet_trivializationAt I) (g := fun p : (E →L[ℝ] E) × (E →L[ℝ] E) ↦ p.1 * p.2)
+    isOpen_univ
     (contDiff_fst.mul contDiff_snd).contDiffOn continuous_fst continuous_snd
     (fun _ _ _ ↦ mem_univ _) fun p x L ↦ map_mul L.conjContinuousAlgEquiv (p.1 x) (p.2 x)
+
+/-- The endomorphism fields vanishing on a set form a closed subspace. -/
+theorem isClosed_vanishingOn (S : Set M) :
+    IsClosed (ContMDiffSection.vanishingOn I (E →L[ℝ] E) n
+      (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) S : Set (EndomorphismField I n M)) :=
+  ContMDiffSection.isClosed_vanishingOn _ _ _ (exists_mem_baseSet_trivializationAt I) S
 
 variable {k : ℕ} [CompactSpace M] [FiniteDimensional ℝ E]
 
 /-- On a compact manifold the `C^k` topology, `k` finite, is given by a norm. -/
 instance instIsNormableSpace : IsNormableSpace ℝ (EndomorphismField I (k : ℕ∞) M) :=
   have := I.locallyCompactSpace
-  ContMDiffSection.isNormableSpace_frameTopology_of_compactSpace k _ _ _ frame_cover
+  ContMDiffSection.isNormableSpace_frameTopology_of_compactSpace k _ _ _
+    (exists_mem_baseSet_trivializationAt I)
 
 /-- **The Banach algebra of `C^k` tangent endomorphism fields** of a compact manifold: the operator
 norm of left multiplication is a submultiplicative norm for the `C^k` topology. -/
@@ -246,11 +263,16 @@ instance instCompleteSpace : CompleteSpace (EndomorphismField I (k : ℕ∞) M) 
   let u : UniformSpace (EndomorphismField I (k : ℕ∞) M) :=
     ContMDiffSection.frameUniformSpace (I := I) (n := (k : ℕ∞)) (frame (I := I))
       (fun x ↦ ⟨(frame (I := I) x).baseSet, (frame x).open_baseSet⟩) fun _ ↦ subset_rfl
+  have hu : u.toTopologicalSpace = topology :=
+    (ContMDiffSection.frameUniformSpace_toTopologicalSpace _ _ _).trans
+      topology_eq_frameTopology_trivializationAt.symm
   have : @IsUniformAddGroup _ u _ := ContMDiffSection.isUniformAddGroup_frameUniformSpace _ _ _
-  have : @CompleteSpace _ u := ContMDiffSection.completeSpace_frameTopology _ _ _ frame_cover
-  have : @T2Space _ u.toTopologicalSpace := instT2Space
-  have : @ContinuousMul _ u.toTopologicalSpace _ := instContinuousMul
-  have : @IsNormableSpace ℝ _ _ _ _ u.toTopologicalSpace := instIsNormableSpace
+  have : @CompleteSpace _ u :=
+    ContMDiffSection.completeSpace_frameTopology _ _ _ (exists_mem_baseSet_trivializationAt I)
+  have : @T2Space _ u.toTopologicalSpace := hu ▸ instT2Space
+  have : @ContinuousMul _ u.toTopologicalSpace _ := hu ▸ instContinuousMul
+  have : @IsNormableSpace ℝ _ _ _ _ u.toTopologicalSpace := hu ▸ instIsNormableSpace
+  -- Since `u` induces `topology` (`hu`), this is the completeness of `normedRing`.
   exact @completeSpace_normedRingOfNormable ℝ _ _ _ _ u ‹_› ‹_› ‹_› ‹_› ‹_›
 
 end EndomorphismField
