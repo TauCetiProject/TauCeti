@@ -25,7 +25,7 @@ translation invariance and the two ball mass estimates.
 
 public noncomputable section
 
-open MeasureTheory Metric Set
+open Filter MeasureTheory Metric Set
 open scoped ENNReal NNReal Topology
 
 namespace Submodule
@@ -38,7 +38,7 @@ horizontal volume if the original measure is invariant under horizontal translat
 theorem exists_map_restrict_preimage_orthogonalProjectionOnto_eq_smul_volume (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {D : Set Sᗮ} (hD : IsCompact D) :
-    ∃ c : ℝ≥0∞,
+    ∃ c : ℝ≥0,
       (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map S.orthogonalProjectionOnto =
         c • (volume : Measure S) := by
   let p := S.orthogonalProjectionOnto
@@ -99,41 +99,45 @@ theorem volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass (S
     intro z hz
     have hz' := mem_ball.mp hz
     exact ⟨mem_ball.mpr ((hproj S z).trans_lt hz'), hεD (mem_ball.mpr ((hproj Sᗮ z).trans_lt hz'))⟩
-  have hv : (volume : Measure S) (ball (p x) ε) ≤ c * volume (ball (p x) ε) := by
+  have hv : (volume : Measure S) (ball (p x) ε) ≤ (c : ℝ≥0∞) * volume (ball (p x) ε) := by
     calc
       _ = volume (ball (0 : S) ε) := Measure.addHaar_ball_center volume _ _
       _ ≤ μ (ball x ε) := hlower
       _ ≤ μ (p ⁻¹' ball (p x) ε ∩ q ⁻¹' D) := measure_mono hsub
-      _ = c * volume (ball (p x) ε) := by
+      _ = (c : ℝ≥0∞) * volume (ball (p x) ε) := by
         rw [← Measure.restrict_apply (p.continuous.measurable measurableSet_ball),
-          ← Measure.map_apply p.continuous.measurable measurableSet_ball, hc,
-          smul_apply, smul_eq_mul]
-  have hc' : 1 ≤ c := by
-    have hvol : (1 : ℝ≥0∞) * volume (ball (p x) ε) ≤ c * volume (ball (p x) ε) := by
+          ← Measure.map_apply p.continuous.measurable measurableSet_ball, hc, smul_apply]
+        rfl
+  have hc' : (1 : ℝ≥0∞) ≤ (c : ℝ≥0∞) := by
+    have hvol : (1 : ℝ≥0∞) * volume (ball (p x) ε) ≤ (c : ℝ≥0∞) * volume (ball (p x) ε) := by
       simpa only [one_mul] using hv
     exact (ENNReal.mul_le_mul_iff_left (measure_ball_pos volume (p x) hε).ne'
       measure_ball_lt_top.ne).mp hvol
   rw [hc]
   refine Measure.le_iff'.2 fun A ↦ ?_
-  rw [smul_apply, smul_eq_mul]
+  rw [smul_apply]
+  change volume A ≤ (c : ℝ≥0∞) * volume A
   calc
     volume A = 1 * volume A := (one_mul _).symm
-    _ ≤ c * volume A := by gcongr
+    _ ≤ (c : ℝ≥0∞) * volume A := by gcongr
 
 private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : Measure V)
     {D E : Set Sᗮ} (hE : MeasurableSet E) (hdis : Disjoint D E) {B : ℝ} {m : ℝ≥0}
-    (hB : 0 ≤ B) (hDB : D ⊆ closedBall 0 B) (hEB : E ⊆ closedBall 0 B)
+    (hDB : D ⊆ closedBall 0 B) (hEB : E ⊆ closedBall 0 B)
     (hlowD : (volume : Measure S) ≤
       (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' D)).map S.orthogonalProjectionOnto)
     (hlowE : (volume : Measure S) ≤
       (μ.restrict (Sᗮ.orthogonalProjectionOnto ⁻¹' E)).map S.orthogonalProjectionOnto)
     (hm : m < 2)
-    (hupper : ∀ R > 0, μ (ball (0 : V) R) ≤ (m : ℝ≥0∞) * volume (ball (0 : S) R)) :
+    (hupper : ∃ᶠ R in atTop, μ (ball (0 : V) R) ≤ (m : ℝ≥0∞) * volume (ball (0 : S) R)) :
     False := by
   let p := S.orthogonalProjectionOnto
   let q := Sᗮ.orthogonalProjectionOnto
-  obtain ⟨R, hR, hsmall⟩ :=
-    (volume : Measure S).exists_pos_mul_addHaar_ball_add_lt_mul_addHaar_ball 0 hm hB
+  have hshift : Tendsto (fun r : ℝ ↦ r - B) atTop atTop := by
+    simpa only [sub_eq_add_neg, id_eq] using tendsto_atTop_add_const_right atTop (-B) tendsto_id
+  obtain ⟨r, hr, hsmall⟩ := (hupper.and_eventually (hshift.eventually
+    ((volume : Measure S).eventually_mul_addHaar_ball_add_lt_mul_addHaar_ball 0 hm B))).exists
+  let R := r - B
   apply not_le_of_gt hsmall
   let A := p ⁻¹' ball (0 : S) R ∩ q ⁻¹' D
   let C := p ⁻¹' ball (0 : S) R ∩ q ⁻¹' E
@@ -151,16 +155,16 @@ private theorem not_disjoint_of_ball_growth_lt_two (S : Submodule ℝ V) (μ : M
     _ ≤ μ (ball (0 : V) (R + B)) := measure_mono <|
       union_subset (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hDB)
         (S.preimage_orthogonalProjectionOnto_ball_inter_preimage_subset_ball hEB)
-    _ ≤ _ := hupper _ (add_pos_of_pos_of_nonneg hR hB)
+    _ ≤ _ := by simpa only [R, sub_add_cancel] using hr
 
 /-- If an invariant measure has mass at least the plane ball volume at arbitrarily small
-positive radii about each of two points, their normal projections coincide whenever the mass
-of every positive-radius ball about the origin is bounded by a fixed coefficient below two
+positive radii about each of two points, their normal projections coincide if, at arbitrarily
+large radii, the mass of the ball about the origin is bounded by a fixed coefficient below two
 times the plane ball volume. -/
 theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule ℝ V)
     (μ : Measure V) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ v : S, μ.map ((v : V) + ·) = μ) {m : ℝ≥0} (hm : m < 2)
-    (hupper : ∀ R > 0, μ (ball (0 : V) R) ≤ (m : ℝ≥0∞) * volume (ball (0 : S) R))
+    (hupper : ∃ᶠ R in atTop, μ (ball (0 : V) R) ≤ (m : ℝ≥0∞) * volume (ball (0 : S) R))
     {x y : V} (hx : ∃ᶠ ε in 𝓝[>] 0, volume (ball (0 : S) ε) ≤ μ (ball x ε))
     (hy : ∃ᶠ ε in 𝓝[>] 0, volume (ball (0 : S) ε) ≤ μ (ball y ε)) :
     Sᗮ.orthogonalProjectionOnto x = Sᗮ.orthogonalProjectionOnto y := by
@@ -178,7 +182,6 @@ theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule
     dsimp only [ε]
     linarith)
   let B := max ‖q x‖ ‖q y‖ + ε
-  have hB : 0 ≤ B := add_nonneg ((norm_nonneg (q x)).trans (le_max_left ..)) hε.le
   -- Both compact normal strips fit in one bounded normal ball.
   have hfit (z : Sᗮ) (hz : ‖z‖ ≤ max ‖q x‖ ‖q y‖) : closedBall z ε ⊆ closedBall 0 B :=
     closedBall_subset_closedBall' (by
@@ -190,7 +193,7 @@ theorem orthogonalProjectionOnto_eq_of_ball_mass_of_growth_lt_two (S : Submodule
     S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hD hxD hx
   have hlowE :=
     S.volume_le_map_restrict_preimage_orthogonalProjectionOnto_of_ball_mass μ hμ hE hyE hy
-  exact not_disjoint_of_ball_growth_lt_two S μ hE.measurableSet hdis hB
+  exact not_disjoint_of_ball_growth_lt_two S μ hE.measurableSet hdis
     (hfit (q x) (le_max_left ..)) (hfit (q y) (le_max_right ..)) hlowD hlowE hm hupper
 
 end Submodule

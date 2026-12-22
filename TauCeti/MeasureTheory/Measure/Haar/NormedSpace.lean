@@ -248,38 +248,28 @@ theorem addHaar_real_ball_div_addHaar_real_ball
 
 open Filter in
 open scoped ENNReal NNReal Topology in
-/-- Given a fixed nonnegative radius shift `B` and nonnegative coefficients `m < c`, some positive
-radius `R` has weighted mass `m` times the measure of `ball x (R + B)` strictly below
-`c` times the measure of `ball x R`. The fixed shift becomes negligible in the ratio of
-the two radii. -/
-theorem exists_pos_mul_addHaar_ball_add_lt_mul_addHaar_ball
+/-- A fixed radius shift `B` becomes negligible for large radii. For nonnegative coefficients
+`m < c`, the weighted mass of `ball x (R + B)` with coefficient `m` is eventually smaller
+than the mass of `ball x R` with coefficient `c`. -/
+theorem eventually_mul_addHaar_ball_add_lt_mul_addHaar_ball
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
-    (x : E) {m c : ℝ≥0} {B : ℝ} (hm : m < c) (hB : 0 ≤ B) :
-    ∃ R > 0, (m : ℝ≥0∞) * μ (ball x (R + B)) < c * μ (ball x R) := by
-  -- Pick a small positive reciprocal radius on which the normalized growth is below c.
+    (x : E) {m c : ℝ≥0} (hm : m < c) (B : ℝ) :
+    ∀ᶠ R in atTop, (m : ℝ≥0∞) * μ (ball x (R + B)) < c * μ (ball x R) := by
   have hc : Continuous fun t : ℝ ↦ (m : ℝ) * (1 + B * t) ^ finrank ℝ E := by fun_prop
   have he : ∀ᶠ t : ℝ in 𝓝 0, (m : ℝ) * (1 + B * t) ^ finrank ℝ E < (c : ℝ) :=
-    hc.continuousAt.eventually_lt continuousAt_const (by simpa using (NNReal.coe_lt_coe.mpr hm))
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp he
-  let t := ε / 2
-  have ht : 0 < t := by dsimp only [t]; positivity
-  have hsmall : (m : ℝ) * (1 + B * t) ^ finrank ℝ E < (c : ℝ) := by
-    apply hball
-    rw [mem_ball, dist_zero_right, Real.norm_of_nonneg ht.le]
-    dsimp only [t]
-    linarith
-  let R := t⁻¹
-  have hR : 0 < R := inv_pos.mpr ht
-  have hRB := add_pos_of_pos_of_nonneg hR hB
-  have hratio : (R + B) / R = 1 + B * t := by
-    rw [add_div, div_self hR.ne']
-    simp only [R, div_inv_eq_mul]
+    hc.continuousAt.eventually_lt continuousAt_const (by simpa using NNReal.coe_lt_coe.mpr hm)
+  have hinv : Tendsto (fun R : ℝ ↦ R⁻¹) atTop (𝓝 0) := tendsto_inv_atTop_zero
+  filter_upwards [eventually_gt_atTop (max 0 (-B)), hinv.eventually he] with R hR hsmall
+  have hR₀ : 0 < R := (le_max_left 0 (-B)).trans_lt hR
+  have hRB : 0 < R + B := by linarith [(le_max_right 0 (-B)).trans_lt hR]
+  have hratio : (R + B) / R = 1 + B * R⁻¹ := by
+    rw [add_div, div_self hR₀.ne', div_eq_mul_inv]
   have hlt : (m : ℝ) * μ.real (ball x (R + B)) < (c : ℝ) * μ.real (ball x R) := by
-    apply (div_lt_iff₀ (Metric.measureReal_ball_pos μ x hR)).mp
-    rw [mul_div_assoc, μ.addHaar_real_ball_div_addHaar_real_ball x x hR hRB, hratio]
+    apply (div_lt_iff₀ (Metric.measureReal_ball_pos μ x hR₀)).mp
+    rw [mul_div_assoc, μ.addHaar_real_ball_div_addHaar_real_ball x x hR₀ hRB, hratio]
     exact hsmall
-  refine ⟨R, hR, (ENNReal.toReal_lt_toReal ?_ ?_).mp ?_⟩
+  refine (ENNReal.toReal_lt_toReal ?_ ?_).mp ?_
   · exact ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne
   · exact ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne
   · simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, ← measureReal_def] using hlt
