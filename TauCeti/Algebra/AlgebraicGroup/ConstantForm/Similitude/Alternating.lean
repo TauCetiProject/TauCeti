@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Transvection.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Similitude
 import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.Basic
 
 /-!
@@ -70,7 +71,7 @@ private theorem exists_pow_eq_one_of_isIsometry {G' : Matrix (Fin n) (Fin n) k}
     ∃ r : k, r ^ n = 1 ∧ ∀ x y, Matrix.toBilin' G' (f x) (f y) = r * Matrix.toBilin' G' x y := by
   obtain ⟨M, hMf, hM, hker⟩ := exists_le_ker_generalLinearToPoint_of_isIsometry hG hf
   obtain ⟨r, hM'⟩ := (similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint_iff hG' M).mp
-    (le_trans (fun x hx ↦ hle hx) hker)
+    ((HopfIdeal.toIdeal_le_toIdeal.mpr hle).trans hker)
   rw [hMf] at hM hM'
   refine ⟨r, ?_, fun x y ↦ ?_⟩
   · have h1 := congrArg Matrix.det hM'
@@ -98,18 +99,19 @@ private theorem isIsometry_transvection_of_similitudeHopfIdeal_le {G' : Matrix (
       (hf : ∀ x y, Matrix.toBilin' G' (f x) (f y) = r * Matrix.toBilin' G' x y) (m : ℕ)
       (x y : Fin n → k) :
       Matrix.toBilin' G' ((f ^ m) x) ((f ^ m) y) = r ^ m * Matrix.toBilin' G' x y := by
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, hf, ih]
-      ring
+    have h := LinearMap.congr_fun₂ (LinearMap.BilinForm.compl₁₂_pow_self_eq_smul
+      (B := Matrix.toBilin' G') (φ := f) (c := r) (LinearMap.ext₂ fun x y ↦ by
+        rw [LinearMap.compl₁₂_apply, hf, LinearMap.smul_apply, LinearMap.smul_apply,
+          smul_eq_mul]) m) x y
+    rwa [LinearMap.compl₁₂_apply, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul] at h
   have hpowT (a : k) (m : ℕ) : LinearMap.transvection (a • Matrix.toBilin' G v) v ^ m =
       LinearMap.transvection (((m : k) * a) • Matrix.toBilin' G v) v := by
     have h := halt.symplecticTransvection_zpow v a m
     rw [zpow_natCast, Int.cast_natCast] at h
     rw [← halt.coe_symplecticTransvection, ← halt.coe_symplecticTransvection, ← h]
-    exact (map_pow (LinearEquiv.automorphismGroup.toLinearMapMonoidHom (R := k) (M := Fin n → k))
-      (halt.symplecticTransvection v a : (Fin n → k) ≃ₗ[k] (Fin n → k)) m).symm
+    simpa only [LinearEquiv.automorphismGroup.toLinearMapMonoidHom_apply, Subgroup.coe_pow] using
+      (map_pow (LinearEquiv.automorphismGroup.toLinearMapMonoidHom (R := k) (M := Fin n → k))
+        (halt.symplecticTransvection v a : (Fin n → k) ≃ₗ[k] (Fin n → k)) m).symm
   refine BilinForm.isIsometry_iff.mpr fun x y ↦ ?_
   by_cases hn : (n : k) = 0
   · obtain ⟨r, -, hr⟩ :=
@@ -177,7 +179,8 @@ theorem mem_range_scalar_of_centralizerHopfIdeal_le (hG : IsUnit G.det)
       simpa using halt.isIsometry_transvection v 1
     obtain ⟨M, hMf, -, hker⟩ := exists_le_ker_generalLinearToPoint_of_isIsometry hG hf
     have h := (centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix A
-      (generalLinearToPoint (R := k) n M).ofConv).mp (le_trans hA hker)
+      (generalLinearToPoint (R := k) n M).ofConv).mp
+        ((HopfIdeal.toIdeal_le_toIdeal.mpr hA).trans hker)
     simp only [map_genericMatrix_generalLinearToPoint, Algebra.algebraMap_self, RingHom.coe_id,
       Matrix.map_id, hMf] at h
     have hcomp := congrArg Matrix.mulVecLin h.eq

@@ -209,8 +209,9 @@ theorem similitudeHopfIdeal_le_of_forall {G G' : Matrix (Fin n) (Fin n) k} (hG :
         ∃ s : Bˣ, Mᵀ * G'.map (algebraMap k B) * M = (s : B) • G'.map (algebraMap k B)) :
     similitudeHopfIdeal G' ≤ similitudeHopfIdeal G := by
   obtain ⟨r, hr⟩ := exists_transpose_mul_mul_eq_smul_mkₐ hG
-  exact ((similitudeHopfIdeal_toIdeal_le_ker_iff hG' _).mpr (h _ _ r hr)).trans
-    (Ideal.Quotient.mkₐ_ker k _).le
+  exact HopfIdeal.toIdeal_le_toIdeal.mp <|
+    ((similitudeHopfIdeal_toIdeal_le_ker_iff hG' _).mpr (h _ _ r hr)).trans
+      (Ideal.Quotient.mkₐ_ker k _).le
 
 /-- **Scaling the form does not change its group of similitudes.** -/
 theorem similitudeHopfIdeal_smul {G : Matrix (Fin n) (Fin n) k} (hG : IsUnit G.det) {c : k}
@@ -269,8 +270,10 @@ private theorem similitudeHopfIdeal_le_conjugate {G : Matrix (Fin n) (Fin n) k}
           rw [← Matrix.transpose_mul, Q.mul_inv, Matrix.transpose_one, Matrix.one_mul,
             Matrix.mul_one]
   intro x hx
+  have hψx := RingHom.mem_ker.mp (hle (HopfIdeal.mem_toIdeal.mpr hx))
+  simp only [ψ, π, RingHom.coe_coe, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk] at hψx
   rw [HopfIdeal.mem_conjugate, ← HopfIdeal.mem_toIdeal]
-  exact Ideal.Quotient.eq_zero_iff_mem.mp (hle hx)
+  exact Ideal.Quotient.eq_zero_iff_mem.mp hψx
 
 /-- **Change of basis.** For an invertible matrix `P`, conjugation by `P` carries the group of
 similitudes of `Pᵀ G P` onto that of `G`. -/

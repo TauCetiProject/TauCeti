@@ -407,16 +407,16 @@ theorem coordinateMap_inl_genericMatrix_mul_mul_transpose_apply (i j : Fin n) :
   have h := coordinateMap_relationMatrix R n C i j
   rw [relationMatrix_def, Matrix.sub_apply, map_sub, sub_eq_zero, Matrix.smul_apply, smul_eq_mul,
     map_mul] at h
-  have hC := Matrix.map_map_algebraMap
-    ((inl R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] ambientHopfAlgebra R n) C
+  have hC : (C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n))).map (inl R n).hom =
+      C.map (algebraMap R (ambientHopfAlgebra R n)) := by
+    ext a b
+    simp only [Matrix.map_apply, AlgHomClass.commutes]
   have hX : (GeneralLinear.genericMatrix R n *
         C.map (algebraMap R (GeneralLinear.coordinateHopfAlgebra R n)) *
           (GeneralLinear.genericMatrix R n)ᵀ).map (inl R n).hom =
       matrixCoord R n * C.map (algebraMap R _) * (matrixCoord R n)ᵀ := by
-    rw [matrixCoord_def, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map, ← hC]
-    rfl
-  rw [← Matrix.map_apply (f := (inl R n).hom), hX, h, Matrix.map_apply]
-  congr 1
+    rw [matrixCoord_def, Matrix.map_mul, Matrix.map_mul, Matrix.transpose_map, hC]
+  rw [← Matrix.map_apply (f := (inl R n).hom), hX, h, Matrix.map_apply, AlgHomClass.commutes]
 
 /-! ### The group scheme, its closed immersion and the multiplier -/
 
