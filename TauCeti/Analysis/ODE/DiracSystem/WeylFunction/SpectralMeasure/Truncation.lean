@@ -37,6 +37,14 @@ the Herglotz transforms of the circle measures.
 * `TauCeti.coe_mass_toCircle_diracSpectralMeasure`,
   `TauCeti.coe_mass_toCircle_diracDirichletSpectralMeasure`: the total masses are `Im m(i)` and
   `Im(-1 / m(i))`.
+* `TauCeti.diracWeylFunction_indicator_Icc_eq_re_add_I_mul_herglotzTransform`,
+  `TauCeti.neg_inv_diracWeylFunction_indicator_Icc_eq_re_add_I_mul_herglotzTransform`,
+  `TauCeti.coe_mass_toCircle_diracSpectralMeasure_indicator_Icc`,
+  `TauCeti.coe_mass_toCircle_diracDirichletSpectralMeasure_indicator_Icc`: the same for the
+  truncated potentials, whose circle measures have no atom at `1`.
+* `TauCeti.tendsto_coe_mass_toCircle_diracSpectralMeasure_indicator_Icc`,
+  `TauCeti.tendsto_coe_mass_toCircle_diracDirichletSpectralMeasure_indicator_Icc`: the masses of
+  the truncated circle measures converge to `Im m(i)` and `Im(-1 / m(i))`.
 
 ## References
 
@@ -97,6 +105,76 @@ theorem coe_mass_toCircle_diracDirichletSpectralMeasure (hq : LocallyIntegrableO
     (((isPoissonFinite_diracDirichletSpectralMeasure hq).toCircle β).mass : ℝ) =
       (-(diracWeylFunction q I)⁻¹).im := by
   rw [IsPoissonFinite.coe_mass_toCircle, hβ I (by simp), I_im, mul_one]
+
+/-- The Weyl function `m_T` of the potential cut off to `[0, T]` is the Herglotz transform of the
+circle measure `ν_T` of its Neumann spectral measure, which has no atom at `1`:
+`m_T(z) = Re m_T(i) + i H_{ν_T}((z - i) / (z + i))`. -/
+theorem diracWeylFunction_indicator_Icc_eq_re_add_I_mul_herglotzTransform
+    (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ} (hT : 0 ≤ T) {z : ℂ} (hz : 0 < z.im) :
+    diracWeylFunction ((Icc 0 T).indicator q) z =
+      (diracWeylFunction ((Icc 0 T).indicator q) I).re +
+        I * ((isPoissonFinite_diracSpectralMeasure (hq.indicator_Icc T)).toCircle 0 :
+          Measure Circle).herglotzTransform ((z - I) / (z + I)) :=
+  diracWeylFunction_eq_re_add_I_mul_herglotzTransform (hq.indicator_Icc T) (fun w hw ↦ by
+    rw [NNReal.coe_zero, zero_mul, zero_add, im_diracWeylFunction_indicator_Icc hq hT hw]) hz
+
+/-- The function `-1 / m_T` of the potential cut off to `[0, T]` is the Herglotz transform of the
+circle measure `ν~_T` of its Dirichlet spectral measure, which has no atom at `1`:
+`-1 / m_T(z) = Re(-1 / m_T(i)) + i H_{ν~_T}((z - i) / (z + i))`. -/
+theorem neg_inv_diracWeylFunction_indicator_Icc_eq_re_add_I_mul_herglotzTransform
+    (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ} (hT : 0 ≤ T) {z : ℂ} (hz : 0 < z.im) :
+    -(diracWeylFunction ((Icc 0 T).indicator q) z)⁻¹ =
+      (-(diracWeylFunction ((Icc 0 T).indicator q) I)⁻¹).re +
+        I * ((isPoissonFinite_diracDirichletSpectralMeasure (hq.indicator_Icc T)).toCircle 0 :
+          Measure Circle).herglotzTransform ((z - I) / (z + I)) :=
+  neg_inv_diracWeylFunction_eq_re_add_I_mul_herglotzTransform (hq.indicator_Icc T) (fun w hw ↦ by
+    rw [NNReal.coe_zero, zero_mul, zero_add, im_neg_inv_diracWeylFunction_indicator_Icc hq hT hw])
+    hz
+
+/-- The total mass of the circle measure `ν_T` of the Neumann spectral measure of the potential cut
+off to `[0, T]` is `Im m_T(i)`. -/
+theorem coe_mass_toCircle_diracSpectralMeasure_indicator_Icc (hq : LocallyIntegrableOn q (Ici 0))
+    {T : ℝ} (hT : 0 ≤ T) :
+    (((isPoissonFinite_diracSpectralMeasure (hq.indicator_Icc T)).toCircle 0).mass : ℝ) =
+      (diracWeylFunction ((Icc 0 T).indicator q) I).im := by
+  rw [IsPoissonFinite.coe_mass_toCircle, NNReal.coe_zero, zero_add,
+    im_diracWeylFunction_indicator_Icc hq hT (by simp)]
+
+/-- The total mass of the circle measure `ν~_T` of the Dirichlet spectral measure of the potential
+cut off to `[0, T]` is `Im(-1 / m_T(i))`. -/
+theorem coe_mass_toCircle_diracDirichletSpectralMeasure_indicator_Icc
+    (hq : LocallyIntegrableOn q (Ici 0)) {T : ℝ} (hT : 0 ≤ T) :
+    (((isPoissonFinite_diracDirichletSpectralMeasure (hq.indicator_Icc T)).toCircle 0).mass : ℝ) =
+      (-(diracWeylFunction ((Icc 0 T).indicator q) I)⁻¹).im := by
+  rw [IsPoissonFinite.coe_mass_toCircle, NNReal.coe_zero, zero_add,
+    im_neg_inv_diracWeylFunction_indicator_Icc hq hT (by simp)]
+
+/-- The total masses `ν_T(X) = Im m_T(i)` of the truncated Neumann circle measures converge to
+`Im m(i)`, the total mass of the limit measure
+(`TauCeti.coe_mass_toCircle_diracSpectralMeasure`). -/
+theorem tendsto_coe_mass_toCircle_diracSpectralMeasure_indicator_Icc
+    (hq : LocallyIntegrableOn q (Ici 0)) :
+    Tendsto
+      (fun T ↦ (((isPoissonFinite_diracSpectralMeasure (hq.indicator_Icc T)).toCircle 0).mass : ℝ))
+      atTop (𝓝 (diracWeylFunction q I).im) := by
+  refine ((continuous_im.tendsto _).comp
+    (tendsto_diracWeylFunction_indicator_Icc hq (z := I) (by simp))).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  rw [Function.comp_apply, coe_mass_toCircle_diracSpectralMeasure_indicator_Icc hq hT]
+
+/-- The total masses `ν~_T(X) = Im(-1 / m_T(i))` of the truncated Dirichlet circle measures
+converge to `Im(-1 / m(i))`, the total mass of the limit measure
+(`TauCeti.coe_mass_toCircle_diracDirichletSpectralMeasure`). -/
+theorem tendsto_coe_mass_toCircle_diracDirichletSpectralMeasure_indicator_Icc
+    (hq : LocallyIntegrableOn q (Ici 0)) :
+    Tendsto (fun T ↦ (((isPoissonFinite_diracDirichletSpectralMeasure
+        (hq.indicator_Icc T)).toCircle 0).mass : ℝ))
+      atTop (𝓝 (-(diracWeylFunction q I)⁻¹).im) := by
+  refine ((continuous_im.tendsto _).comp
+    ((tendsto_diracWeylFunction_indicator_Icc hq (z := I) (by simp)).inv₀
+      (diracWeylFunction_ne_zero hq (by simp))).neg).congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with T hT
+  rw [Function.comp_apply, coe_mass_toCircle_diracDirichletSpectralMeasure_indicator_Icc hq hT]
 
 /-- **Weak convergence of the truncated Neumann spectral measures.** Let `μ_T` be the Neumann
 spectral measure of the potential cut off to `[0, T]`, and let `Im m = β Im z + P[μ]` with `μ` that
