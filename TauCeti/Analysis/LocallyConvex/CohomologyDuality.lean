@@ -199,7 +199,7 @@ section Equiv
 variable [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [AddCommGroup E₀] [TopologicalSpace E₀] [Module 𝕜 E₀]
   [AddCommGroup E₁] [Module 𝕜 E₁] [UniformSpace E₁] [IsUniformAddGroup E₁] [CompleteSpace E₁]
-  [(𝓝 (0 : E₁)).IsCountablyGenerated] [ContinuousSMul 𝕜 E₁] [PolynormableSpace 𝕜 E₁]
+  [(𝓝 (0 : E₁)).IsCountablyGenerated] [PolynormableSpace 𝕜 E₁]
   [AddCommGroup E₂] [Module 𝕜 E₂] [UniformSpace E₂] [IsUniformAddGroup E₂] [CompleteSpace E₂]
   [(𝓝 (0 : E₂)).IsCountablyGenerated] [PolynormableSpace 𝕜 E₂] [T2Space E₂]
   {d₀ : E₀ →L[𝕜] E₁} {d₁ : E₁ →L[𝕜] E₂}
