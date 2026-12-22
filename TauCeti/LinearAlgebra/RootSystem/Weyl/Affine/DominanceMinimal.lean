@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
@@ -30,6 +31,8 @@ least `2 |(x, t)|`.
 * `RootPairing.corootForm_le_corootForm_apply_of_mem_affineWeylGroup`: `(x, x) ≤ (f x, f x)`.
 * `RootPairing.Base.eq_of_mem_affineWeylGroup_of_sub_mem_hull`: no other dominant point of
   the orbit of `x` is below `x` in the order by the cone of the simple coroots.
+* `RootPairing.eq_of_mem_affineWeylGroup_of_mem_closedFundamentalAlcove`: the case of a point `x` of
+  the closed fundamental alcove of an irreducible reduced crystallographic root pairing.
 
 ## References
 
@@ -46,12 +49,13 @@ variable {ι K M N : Type*} [Fintype ι] [Field K] [LinearOrder K] [IsStrictOrde
   [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] (P : RootPairing ι K M N)
 
 omit [LinearOrder K] [IsStrictOrderedRing K] in
-private theorem corootForm_comm (x y : N) : P.CorootForm x y = P.CorootForm y x := by
-  simp only [corootForm_apply_apply, mul_comm]
+/-- Mathlib's `RootPairing.rootForm_symmetric` for `P.CorootForm = P.flip.RootForm`. -/
+private theorem corootForm_comm (x y : N) : P.CorootForm x y = P.CorootForm y x :=
+  P.flip.rootForm_symmetric.eq x y
 
-private theorem corootForm_self_nonneg (x : N) : 0 ≤ P.CorootForm x x := by
-  rw [corootForm_apply_apply]
-  exact Finset.sum_nonneg fun i _ ↦ mul_self_nonneg _
+/-- Mathlib's `RootPairing.zero_le_rootForm` for `P.CorootForm = P.flip.RootForm`. -/
+private theorem corootForm_self_nonneg (x : N) : 0 ≤ P.CorootForm x x :=
+  P.flip.zero_le_rootForm x
 
 /-- If no two members of a multiset make an obtuse angle, the norm of the sum is at least the sum of
 the norms. -/
@@ -221,5 +225,22 @@ theorem Base.eq_of_mem_affineWeylGroup_of_sub_mem_hull [Finite ι] (b : P.Base)
   have hspan : x - f x ∈ P.corootSpan K :=
     Submodule.span_mono (image_subset_range _ _) (PointedCone.hull_le_span K _ hle)
   exact (sub_eq_zero.mp (P.flip.eq_zero_of_mem_rootSpan_of_rootForm_self_eq_zero hspan h4)).symm
+
+omit [Fintype ι] in
+/-- **A point `x` of the closed fundamental alcove is minimal among the dominant points of its orbit
+under the affine Weyl group**, for an irreducible reduced crystallographic root pairing: if `f x` is
+dominant and `x - f x` is a nonnegative combination of the simple coroots, then `f x = x`. -/
+theorem eq_of_mem_affineWeylGroup_of_mem_closedFundamentalAlcove [Finite ι] [Nonempty ι]
+    [P.IsReduced] [P.IsIrreducible] {b : P.Base} {f : N ≃ᵃ[K] N} (hf : f ∈ P.affineWeylGroup)
+    {x : N} (hx : x ∈ closedFundamentalAlcove P b) (hdom : ∀ i ∈ b.support, 0 ≤ P.root' i (f x))
+    (hle : x - f x ∈ PointedCone.hull K (P.coroot '' (b.support : Set ι))) : f x = x := by
+  let := P.indexNeg
+  obtain ⟨hx0, hxθ⟩ := (mem_closedFundamentalAlcove ..).mp hx
+  have hx1 (i : ι) : P.root' i x ≤ 1 := (root'_le_root'_highestRoot hx0 i).trans hxθ
+  refine Base.eq_of_mem_affineWeylGroup_of_sub_mem_hull P b hf (fun i ↦ abs_le.mpr ⟨?_, hx1 i⟩)
+    hdom hle
+  have h := hx1 (-i)
+  simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h ⊢
+  linarith
 
 end RootPairing
