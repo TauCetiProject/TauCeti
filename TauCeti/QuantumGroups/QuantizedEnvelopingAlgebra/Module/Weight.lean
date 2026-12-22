@@ -396,7 +396,7 @@ theorem map_mem_weightSpace_of_semilinear
     (hτ : τ q = q⁻¹) (hc : ∀ c, σ (algebraMap K _ c) = algebraMap K _ (τ c))
     (hk : ∀ y, σ (k D q y) = k D q (-y)) (g : M →ₛₗ[σ] N) {lam : X} {m : M}
     (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
-  simpa [hk, hτ, LinearMap.map_smul_of_tower_of_map_algebraMap_eq hc] using congrArg g (hm (-y))
+  simpa [hk, hτ, LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap hc] using congrArg g (hm (-y))
 
 omit [Module K M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
 /-- If every word of length `l` in the `Eᵢ` kills `m`, so does every longer word. -/

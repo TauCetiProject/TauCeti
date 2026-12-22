@@ -19,7 +19,7 @@ public section
 
 /-- A `σ`-semilinear map is semilinear along `τ` for the scalars of `F`, if `σ` restricts to `τ`
 on scalars. -/
-theorem LinearMap.map_smul_of_tower_of_map_algebraMap_eq {F F' A B M N : Type*} [CommSemiring F]
+theorem LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap {F F' A B M N : Type*} [CommSemiring F]
     [CommSemiring F'] [Semiring A] [Semiring B] [Algebra F A] [Algebra F' B] [AddCommMonoid M]
     [Module A M] [Module F M] [IsScalarTower F A M] [AddCommMonoid N] [Module B N] [Module F' N]
     [IsScalarTower F' B N] {σ : A →+* B} {τ : F →+* F'}
