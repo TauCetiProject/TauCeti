@@ -1,0 +1,157 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Dynamics.PeriodicPts.Defs
+public import Mathlib.Logic.Relation
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+
+/-!
+# Chains of a map
+
+An `ε`-*chain* of a map `g` of a metric space from `x` to `y` is a finite pseudo-orbit: a sequence
+`x = x₀, x₁, …, x_m = y` with `dist (g (x n)) (x (n + 1)) < ε` for `n < m`. The point `y` is *chain
+reachable* from `x` if there is an `ε`-chain from `x` to `y` for every `ε > 0`. The relation is
+reflexive and transitive. A shadowing lemma turns chains into orbits.
+
+## Main definitions
+
+* `TauCeti.EpsilonChain g ε x y`: there is an `ε`-chain of `g` from `x` to `y`.
+* `TauCeti.ChainReachable g x y`: there are `ε`-chains from `x` to `y` for every `ε > 0`.
+
+## Main results
+
+* `TauCeti.epsilonChain_iff_exists_seq`: chains as sequences.
+* `TauCeti.chainReachable_iterate`, `TauCeti.chainReachable_iterate_self`: the points of the orbit
+  of `x` are chain reachable from `x`, and a periodic point is chain reachable from its iterates.
+* `TauCeti.ChainReachable.map`: a uniformly continuous map commuting with `g` preserves chain
+  reachability.
+* `TauCeti.ChainReachable.of_iterate`: chain reachability for `g^[k]`, `k > 0`, implies it for `g`.
+-/
+
+public section
+
+open Function Relation
+
+namespace TauCeti
+
+variable {X : Type*} [PseudoMetricSpace X] {g : X → X} {ε : ℝ} {x y z : X}
+
+/-! ### Chains of a given precision -/
+
+/-- There is an `ε`-chain of `g` from `x` to `y`: a finite sequence starting at `x` and ending at
+`y` in which each point is `ε`-close to the image under `g` of the previous one. The empty chain
+joins every point to itself. -/
+abbrev EpsilonChain (g : X → X) (ε : ℝ) : X → X → Prop :=
+  ReflTransGen fun a b ↦ dist (g a) b < ε
+
+/-- A chain can be extended by one step. -/
+theorem EpsilonChain.step (h : EpsilonChain g ε x y) (hz : dist (g y) z < ε) :
+    EpsilonChain g ε x z :=
+  h.tail hz
+
+theorem EpsilonChain.mono {ε' : ℝ} (hε : ε ≤ ε') (h : EpsilonChain g ε x y) :
+    EpsilonChain g ε' x y :=
+  ReflTransGen.mono (fun _ _ (hab : dist _ _ < ε) ↦ hab.trans_le hε) _ _ h
+
+/-- An `ε`-chain from `x` to `y` is a finite pseudo-orbit from `x` to `y`. -/
+theorem epsilonChain_iff_exists_seq :
+    EpsilonChain g ε x y ↔ ∃ (m : ℕ) (u : ℕ → X), u 0 = x ∧ u m = y ∧
+      ∀ n < m, dist (g (u n)) (u (n + 1)) < ε := by
+  refine ⟨fun h ↦ ?_, fun ⟨m, u, hu₀, hum, hu⟩ ↦ ?_⟩
+  · induction h with
+    | refl => exact ⟨0, fun _ ↦ x, rfl, rfl, by simp⟩
+    | @tail b c _ hbc ih =>
+      obtain ⟨m, u, hu₀, hum, hu⟩ := ih
+      refine ⟨m + 1, fun n ↦ if n ≤ m then u n else c, by simpa using hu₀, by simp,
+        fun n hn ↦ ?_⟩
+      rcases (Nat.lt_succ_iff.1 hn).lt_or_eq with hn | rfl
+      · simpa [hn.le, Nat.succ_le_iff.2 hn] using hu n hn
+      · simpa [hum] using hbc
+  · have h (k : ℕ) (hk : k ≤ m) : EpsilonChain g ε x (u k) := by
+      induction k with
+      | zero => rw [hu₀]
+      | succ k ih => exact (ih (by omega)).step (hu k hk)
+    exact hum ▸ h m le_rfl
+
+/-- A chain starting at a fixed point of `g` can be delayed: it is a finite pseudo-orbit of every
+sufficiently large length. -/
+theorem EpsilonChain.exists_seq_of_isFixedPt (hε : 0 < ε) (hx : IsFixedPt g x)
+    (h : EpsilonChain g ε x y) :
+    ∃ m, ∀ k ≥ m, ∃ u : ℕ → X, u 0 = x ∧ u k = y ∧ ∀ n < k, dist (g (u n)) (u (n + 1)) < ε := by
+  obtain ⟨m, u, hu₀, hum, hu⟩ := epsilonChain_iff_exists_seq.1 h
+  refine ⟨m, fun k hk ↦ ⟨fun n ↦ u (n - (k - m)), by simpa using hu₀, ?_, fun n hn ↦ ?_⟩⟩
+  · simpa [Nat.sub_sub_self hk] using hum
+  · rcases lt_or_ge n (k - m) with h | h
+    · simp only [Nat.sub_eq_zero_of_le h.le, Nat.sub_eq_zero_of_le (Nat.succ_le_iff.2 h), hu₀,
+        hx.eq, dist_self, hε]
+    · simpa only [Nat.sub_add_comm h] using hu (n - (k - m)) (by omega)
+
+/-! ### Chain reachability -/
+
+/-- The point `y` is chain reachable from `x` under `g`: for every `ε > 0` there is an `ε`-chain of
+`g` from `x` to `y`. -/
+def ChainReachable (g : X → X) (x y : X) : Prop :=
+  ∀ ε > 0, EpsilonChain g ε x y
+
+theorem chainReachable_iff : ChainReachable g x y ↔ ∀ ε > 0, EpsilonChain g ε x y :=
+  Iff.rfl
+
+theorem ChainReachable.epsilonChain (h : ChainReachable g x y) (hε : 0 < ε) :
+    EpsilonChain g ε x y :=
+  h ε hε
+
+@[refl]
+theorem ChainReachable.refl (g : X → X) (x : X) : ChainReachable g x x := fun _ _ ↦ .refl
+
+@[trans]
+theorem ChainReachable.trans (h₁ : ChainReachable g x y) (h₂ : ChainReachable g y z) :
+    ChainReachable g x z := fun ε hε ↦ (h₁ ε hε).trans (h₂ ε hε)
+
+/-- The points of the orbit of `x` are chain reachable from `x`. -/
+theorem chainReachable_iterate (g : X → X) (x : X) (n : ℕ) : ChainReachable g x (g^[n] x) := by
+  intro ε hε
+  induction n with
+  | zero => exact .refl
+  | succ n ih => exact ih.step (by rwa [iterate_succ_apply', dist_self])
+
+/-- A periodic point is chain reachable from its iterates. -/
+theorem chainReachable_iterate_self (hx : x ∈ periodicPts g) (n : ℕ) :
+    ChainReachable g (g^[n] x) x := by
+  obtain ⟨P, hP, hx⟩ := hx
+  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Nat.le_mul_of_pos_right n hP)
+  have h := chainReachable_iterate g (g^[n] x) m
+  rwa [← iterate_add_apply, ← hm, (hx.const_mul n).eq] at h
+
+/-- The point before a periodic point in its cycle is chain reachable from it. -/
+theorem exists_chainReachable_apply_eq (hx : x ∈ periodicPts g) :
+    ∃ a, ChainReachable g x a ∧ g a = x := by
+  obtain ⟨P, hP, hx⟩ := hx
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hP.ne'
+  exact ⟨g^[m] x, chainReachable_iterate g x m, (iterate_succ_apply' g m x).symm.trans hx⟩
+
+/-- A uniformly continuous map commuting with `g` preserves chain reachability under `g`. -/
+theorem ChainReachable.map {h : X → X} (hh : UniformContinuous h) (hgh : Function.Commute h g)
+    (hxy : ChainReachable g x y) : ChainReachable g (h x) (h y) := by
+  intro ε hε
+  obtain ⟨η, hη, hηε⟩ := Metric.uniformContinuous_iff.1 hh ε hε
+  refine (hxy η hη).lift h fun a b hab ↦ ?_
+  simpa only [hgh.eq] using hηε hab
+
+/-- Chain reachability under `g^[k]`, `k > 0`, implies chain reachability under `g`. -/
+theorem ChainReachable.of_iterate {k : ℕ} (hk : 0 < k) (h : ChainReachable g^[k] x y) :
+    ChainReachable g x y := by
+  intro ε hε
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hk
+  have hε' := h ε hε
+  clear h
+  induction hε' with
+  | refl => exact .refl
+  | @tail a b _ hab ih =>
+    refine ih.trans ((chainReachable_iterate g a k ε hε).step ?_)
+    rwa [← iterate_succ_apply' g, ← Nat.zero_add k]
+
+end TauCeti

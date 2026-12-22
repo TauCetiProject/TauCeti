@@ -9,11 +9,13 @@ public import TauCeti.Dynamics.LocalProduct
 public import TauCeti.Dynamics.SpectralDecomposition
 public import Mathlib.Dynamics.PeriodicPts.Defs
 
-import Mathlib.Logic.Relation
 import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Dynamics.LocalProduct.Shadowing
+import TauCeti.Dynamics.PeriodicPts.Basic
+import TauCeti.Dynamics.PseudoOrbit.Chain
+import TauCeti.Logic.Equiv.Quotient
 import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
@@ -26,14 +28,14 @@ the return maps are topologically mixing (`Homeomorph.IsSpectralDecomposition`),
 sets of the periodic points of a piece are dense in that piece.
 
 The proof works with `ε`-chains, finite pseudo-orbits with errors below `ε`. For an iterate
-`g = f^[N]` consider the relation `x ⇝ y`: for every `ε > 0` there is an `ε`-chain of `g` from `x`
-to `y`. If two periodic points `p` and `q` are close, a point of `W^s_δ(p) ∩ W^u_δ(q)` has a
-backward orbit asymptotic to that of `q` and a forward orbit asymptotic to that of `p`, so `q ⇝ p`.
-As the periodic points are dense, all close points are related, at a scale independent of `N`.
-So `⇝` is an equivalence relation with finitely many classes, all open, and the number of classes
-is bounded in `N`. For an `N` with the largest number of classes, passing to a multiple of `N` does
-not change the relation. The classes for this `N` are the pieces, and shadowing the chains gives
-mixing.
+`g = f^[N]` consider the relation `x ⇝ y` of chain reachability (`TauCeti.ChainReachable`): for
+every `ε > 0` there is an `ε`-chain of `g` from `x` to `y`. If two periodic points `p` and `q` are
+close, a point of `W^s_δ(p) ∩ W^u_δ(q)` has a backward orbit asymptotic to that of `q` and a forward
+orbit asymptotic to that of `p`, so `q ⇝ p`. As the periodic points are dense, all close points are
+related, at a scale independent of `N`. So `⇝` is an equivalence relation with finitely many
+classes, all open, and the number of classes is bounded in `N`. For an `N` with the largest number
+of classes, passing to a multiple of `N` does not change the relation. The classes for this `N` are
+the pieces, and shadowing the chains gives mixing.
 
 ## Main results
 
@@ -52,120 +54,27 @@ mixing.
 
 public section
 
-open Filter Function Relation Set TauCeti
+open Filter Function Set TauCeti
 open scoped Topology
 
 namespace Homeomorph
 
 variable {X : Type*} [MetricSpace X]
 
-/-! ### Chains -/
-
-/-- There is an `ε`-chain of `g` from `x` to `y`: a finite sequence starting at `x` and ending at
-`y` in which each point is `ε`-close to the image under `g` of the previous one. -/
-private abbrev ChainAt (g : X → X) (ε : ℝ) : X → X → Prop :=
-  ReflTransGen fun a b ↦ dist (g a) b < ε
-
-/-- For every `ε > 0` there is an `ε`-chain of `g` from `x` to `y`. -/
-private def Chain (g : X → X) (x y : X) : Prop :=
-  ∀ ε > 0, ChainAt g ε x y
-
-private theorem Chain.refl (g : X → X) (x : X) : Chain g x x := fun _ _ ↦ .refl
-
-private theorem Chain.trans {g : X → X} {x y z : X} (h₁ : Chain g x y) (h₂ : Chain g y z) :
-    Chain g x z := fun ε hε ↦ (h₁ ε hε).trans (h₂ ε hε)
-
-/-- A chain can be extended by one step. -/
-private theorem ChainAt.step {g : X → X} {ε : ℝ} {x a b : X} (h : ChainAt g ε x a)
-    (hab : dist (g a) b < ε) : ChainAt g ε x b := ReflTransGen.tail h hab
-
-/-- Orbits are chains. -/
-private theorem chain_iterate (g : X → X) (x : X) (n : ℕ) : Chain g x (g^[n] x) := by
-  intro ε hε
-  induction n with
-  | zero => exact .refl
-  | succ n ih => exact ih.tail (by rwa [iterate_succ_apply', dist_self])
-
-/-- A periodic point is reached from its iterates. -/
-private theorem chain_iterate_self {g : X → X} {p : X} (hp : p ∈ periodicPts g) (n : ℕ) :
-    Chain g (g^[n] p) p := by
-  obtain ⟨P, hP, hp⟩ := hp
-  obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' (Nat.le_mul_of_pos_right n hP)
-  have h := chain_iterate g (g^[n] p) m
-  rwa [← iterate_add_apply, ← hm, (hp.const_mul n).eq] at h
-
-/-- There are chains from a periodic point to the point before it in its cycle. -/
-private theorem exists_chain_apply_eq {g : X → X} {p : X} (hp : p ∈ periodicPts g) :
-    ∃ a, Chain g p a ∧ g a = p := by
-  obtain ⟨P, hP, hp⟩ := hp
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hP.ne'
-  exact ⟨g^[m] p, chain_iterate g p m, (iterate_succ_apply' g m p).symm.trans hp⟩
-
-/-- A uniformly continuous map commuting with `g` carries chains to chains. -/
-private theorem Chain.map {g h : X → X} (hh : UniformContinuous h) (hgh : Function.Commute h g)
-    {x y : X} (hxy : Chain g x y) : Chain g (h x) (h y) := by
-  intro ε hε
-  obtain ⟨η, hη, hηε⟩ := Metric.uniformContinuous_iff.1 hh ε hε
-  refine (hxy η hη).lift h fun a b hab ↦ ?_
-  change dist (g (h a)) (h b) < ε
-  rw [← hgh.eq]
-  exact hηε hab
-
-/-- A chain of `g^[k]`, `k > 0`, refines to a chain of `g`. -/
-private theorem Chain.of_iterate {g : X → X} {k : ℕ} (hk : 0 < k) {x y : X}
-    (h : Chain g^[k] x y) : Chain g x y := by
-  intro ε hε
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hk
-  have hε' := h ε hε
-  clear h
-  induction hε' with
-  | refl => exact .refl
-  | @tail a b _ hab ih =>
-    refine ih.trans ((chain_iterate g a k ε hε).step ?_)
-    rwa [← iterate_succ_apply' g, ← Nat.zero_add k]
-
-/-- A chain starting at a fixed point `p` of `g` is a finite pseudo-orbit, which can be delayed by
-any number of steps. -/
-private theorem ChainAt.exists_seq {g : X → X} {ε : ℝ} (hε : 0 < ε) {p y : X} (hp : g p = p)
-    (h : ChainAt g ε p y) :
-    ∃ m, ∀ k ≥ m, ∃ x : ℕ → X, x 0 = p ∧ x k = y ∧ ∀ n < k, dist (g (x n)) (x (n + 1)) < ε := by
-  obtain ⟨m, x, hx₀, hxm, hx⟩ : ∃ m, ∃ x : ℕ → X, x 0 = p ∧ x m = y ∧
-      ∀ n < m, dist (g (x n)) (x (n + 1)) < ε := by
-    induction h with
-    | refl => exact ⟨0, fun _ ↦ p, rfl, rfl, by simp⟩
-    | @tail b c _ hbc ih =>
-      obtain ⟨m, x, hx₀, hxm, hx⟩ := ih
-      refine ⟨m + 1, fun n ↦ if n ≤ m then x n else c, by simpa using hx₀, by simp,
-        fun n hn ↦ ?_⟩
-      rcases (Nat.lt_succ_iff.1 hn).lt_or_eq with hn | rfl
-      · simpa [hn.le, Nat.succ_le_iff.2 hn] using hx n hn
-      · simpa [hxm] using hbc
-  refine ⟨m, fun k hk ↦ ⟨fun n ↦ x (n - (k - m)), by simpa using hx₀, ?_, fun n hn ↦ ?_⟩⟩
-  · simpa [Nat.sub_sub_self hk] using hxm
-  · rcases lt_or_ge n (k - m) with h | h
-    · simp only [Nat.sub_eq_zero_of_le h.le, Nat.sub_eq_zero_of_le (Nat.succ_le_iff.2 h), hx₀, hp,
-        dist_self, hε]
-    · simpa only [Nat.sub_add_comm h] using hx (n - (k - m)) (by omega)
-
 /-! ### Close points are related by chains -/
 
 variable {f : X ≃ₜ X}
-
-/-- A periodic point of `f` is a periodic point of every iterate of `f`. -/
-private theorem mem_periodicPts_iterate {p : X} (hp : p ∈ periodicPts f) (N : ℕ) :
-    p ∈ periodicPts f^[N] := by
-  obtain ⟨P, hP, hp⟩ := hp
-  exact ⟨P, hP, hp.iterate N⟩
 
 /-- For a homeomorphism with hyperbolic local product structure, there are chains of every iterate
 between any two periodic points that are close to each other, at a scale that does not depend on the
 iterate. -/
 private theorem exists_pos_forall_chain_periodicPts (hf : f.HasHyperbolicLocalProductStructure) :
     ∃ e > 0, ∀ N > 0, ∀ p ∈ periodicPts f, ∀ q ∈ periodicPts f, dist p q < e →
-      Chain f^[N] q p := by
+      ChainReachable f^[N] q p := by
   obtain ⟨δ, hδ, ρ, ⟨hρ₀, hρ₁⟩, c, -, hs, hu⟩ := hf.contraction
   obtain ⟨e, he, hprod⟩ := hf.inter_nonempty δ hδ
-  refine ⟨e, he, fun N hN p ⟨A, hA, hp⟩ q ⟨B, hB, hq⟩ hpq ε hε ↦ ?_⟩
+  refine ⟨e, he, fun N hN p ⟨A, hA, hp⟩ q ⟨B, hB, hq⟩ hpq ↦
+    chainReachable_iff.2 fun ε hε ↦ ?_⟩
   obtain ⟨w, hws, hwu⟩ := hprod hpq
   have hlim (D : ℝ) : ∀ᶠ n : ℕ in atTop, c * ρ ^ n * D < ε := by
     have : Tendsto (fun n : ℕ ↦ c * ρ ^ n * D) atTop (𝓝 0) := by
@@ -180,9 +89,9 @@ private theorem exists_pos_forall_chain_periodicPts (hf : f.HasHyperbolicLocalPr
     exact (hz.mul_const _).eq
   -- from `q` to a point `w'` of the backward orbit of `w`, along the orbit of `w`, and on to `p`
   set w' := f.symm^[N * (B * (K + 1))] w
-  have h₁ : ChainAt f^[N] ε q w' := by
-    obtain ⟨a, ha, haq⟩ := exists_chain_apply_eq (mem_periodicPts_iterate ⟨B, hB, hq⟩ N)
-    refine (ha ε hε).step ?_
+  have h₁ : EpsilonChain f^[N] ε q w' := by
+    obtain ⟨a, ha, haq⟩ := exists_chainReachable_apply_eq (mem_periodicPts_iterate ⟨B, hB, hq⟩ N)
+    refine (ha.epsilonChain hε).step ?_
     rw [haq]
     have hq' : f.symm^[N * (B * (K + 1))] q = q := by
       conv_lhs => rw [← hfix hq]
@@ -190,12 +99,12 @@ private theorem exists_pos_forall_chain_periodicPts (hf : f.HasHyperbolicLocalPr
     calc dist q w' = dist (f.symm^[N * (B * (K + 1))] q) w' := by rw [hq']
       _ ≤ _ := hu hwu _
       _ < ε := (hK _ (hle hB)).2
-  have h₂ : ChainAt f^[N] ε w' w := by
-    have := chain_iterate f^[N] w' (B * (K + 1)) ε hε
+  have h₂ : EpsilonChain f^[N] ε w' w := by
+    have := (chainReachable_iterate f^[N] w' (B * (K + 1))).epsilonChain hε
     rwa [← iterate_mul, (RightInverse.iterate f.apply_symm_apply _ : RightInverse _ _) w] at this
-  have h₃ : ChainAt f^[N] ε w p := by
+  have h₃ : EpsilonChain f^[N] ε w p := by
     obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.mul_pos hA K.succ_pos).ne'
-    refine (chain_iterate f^[N] w m ε hε).step ?_
+    refine ((chainReachable_iterate f^[N] w m).epsilonChain hε).step ?_
     rw [← iterate_succ_apply' f^[N], ← iterate_mul, ← hm, dist_comm]
     calc dist p (f^[N * (A * (K + 1))] w)
         = dist (f^[N * (A * (K + 1))] p) (f^[N * (A * (K + 1))] w) := by rw [hfix hp]
@@ -207,9 +116,9 @@ private theorem exists_pos_forall_chain_periodicPts (hf : f.HasHyperbolicLocalPr
 points that are close to each other. -/
 private theorem exists_pos_forall_chain (hf : f.HasHyperbolicLocalProductStructure)
     (hper : Dense (periodicPts f)) :
-    ∃ e > 0, ∀ N > 0, ∀ x y : X, dist x y < e → Chain f^[N] x y := by
+    ∃ e > 0, ∀ N > 0, ∀ x y : X, dist x y < e → ChainReachable f^[N] x y := by
   obtain ⟨e, he, h⟩ := exists_pos_forall_chain_periodicPts hf
-  refine ⟨e, he, fun N hN x y hxy ε hε ↦ ?_⟩
+  refine ⟨e, he, fun N hN x y hxy ↦ chainReachable_iff.2 fun ε hε ↦ ?_⟩
   have hη : 0 < (e - dist x y) / 2 := by linarith
   obtain ⟨p, ⟨hpx, hpε⟩, hp⟩ := hper.inter_open_nonempty
     (Metric.ball x ((e - dist x y) / 2) ∩ f^[N] ⁻¹' Metric.ball (f^[N] x) ε)
@@ -223,26 +132,28 @@ private theorem exists_pos_forall_chain (hf : f.HasHyperbolicLocalProductStructu
   rw [mem_preimage, Metric.mem_ball'] at hpε
   have hqp : dist q p < e := by
     linarith [dist_triangle4 q y x p, dist_comm x y, dist_comm x p]
-  have h₁ : ChainAt f^[N] ε x p := (ChainAt.step .refl hpε).trans
-    (chain_iterate_self (mem_periodicPts_iterate hp N) 1 ε hε)
+  have h₁ : EpsilonChain f^[N] ε x p := (EpsilonChain.step .refl hpε).trans
+    ((chainReachable_iterate_self (mem_periodicPts_iterate hp N) 1).epsilonChain hε)
   -- the last step goes from the point before `q` in its cycle to `y`
-  obtain ⟨a, ha, haq⟩ := exists_chain_apply_eq (mem_periodicPts_iterate hq N)
-  exact h₁.trans ((h N hN q hq p hp hqp ε hε).trans ((ha ε hε).step (haq.symm ▸ hqε)))
+  obtain ⟨a, ha, haq⟩ := exists_chainReachable_apply_eq (mem_periodicPts_iterate hq N)
+  exact h₁.trans (((h N hN q hq p hp hqp).epsilonChain hε).trans
+    ((ha.epsilonChain hε).step (haq.symm ▸ hqε)))
 
 /-- If close points are joined by chains of `f^[N]`, and the periodic points of `f` are dense, the
 relation of being joined by chains is symmetric. -/
-private theorem Chain.symm (hper : Dense (periodicPts f)) {N : ℕ} {e : ℝ} (he : 0 < e)
-    (h : ∀ x y : X, dist x y < e → Chain f^[N] x y) {x y : X} (hxy : Chain f^[N] x y) :
-    Chain f^[N] y x := by
+private theorem chainReachable_symm (hper : Dense (periodicPts f)) {N : ℕ} {e : ℝ} (he : 0 < e)
+    (h : ∀ x y : X, dist x y < e → ChainReachable f^[N] x y) {x y : X}
+    (hxy : ChainReachable f^[N] x y) :
+    ChainReachable f^[N] y x := by
   -- go back from `f^[N] a` to `a` along the cycle of a nearby periodic point
-  have hback (a : X) : Chain f^[N] (f^[N] a) a := by
+  have hback (a : X) : ChainReachable f^[N] (f^[N] a) a := by
     obtain ⟨p, ⟨hpa, hpe⟩, hp⟩ := hper.inter_open_nonempty
       (Metric.ball a e ∩ f^[N] ⁻¹' Metric.ball (f^[N] a) e)
       (Metric.isOpen_ball.inter (Metric.isOpen_ball.preimage (f.continuous.iterate N)))
       ⟨a, Metric.mem_ball_self he, Metric.mem_ball_self he⟩
     exact (h _ _ (Metric.mem_ball'.1 hpe)).trans
-      ((chain_iterate_self (mem_periodicPts_iterate hp N) 1).trans (h _ _ hpa))
-  have hxy' := hxy e he
+      ((chainReachable_iterate_self (mem_periodicPts_iterate hp N) 1).trans (h _ _ hpa))
+  have hxy' := hxy.epsilonChain he
   clear hxy
   induction hxy' with
   | refl => exact .refl _ _
@@ -258,10 +169,10 @@ many, invariant under `f`, such that equivalent points are joined by chains of e
 private theorem exists_setoid_chain (hf : f.HasHyperbolicLocalProductStructure)
     (hper : Dense (periodicPts f)) :
     ∃ N > 0, ∃ s : Setoid X, Finite (Quotient s) ∧ (∀ x, IsOpen {y | s y x}) ∧
-      (∀ x y, s x y ↔ s (f x) (f y)) ∧ ∀ k > 0, ∀ x y, s x y → Chain f^[N * k] x y := by
+      (∀ x y, s x y ↔ s (f x) (f y)) ∧ ∀ k > 0, ∀ x y, s x y → ChainReachable f^[N * k] x y := by
   obtain ⟨e, he, h⟩ := exists_pos_forall_chain hf hper
   let S (N : ℕ) (hN : 0 < N) : Setoid X :=
-    ⟨Chain f^[N], .refl _, .symm hper he (h N hN), .trans⟩
+    ⟨ChainReachable f^[N], .refl _, chainReachable_symm hper he (h N hN), .trans⟩
   -- the number of classes is bounded by the size of an `e`-net
   obtain ⟨t, -, ht⟩ := (isCompact_univ (X := X)).finite_cover_balls he
   have hsurj (N : ℕ) (hN : 0 < N) :
@@ -281,16 +192,16 @@ private theorem exists_setoid_chain (hf : f.HasHyperbolicLocalProductStructure)
     fun k hk x y hxy ↦ ?_⟩
   · refine Metric.isOpen_iff.2 fun y hy ↦ ⟨e, he, fun z hz ↦ ?_⟩
     exact (h N hN z y hz).trans hy
-  · exact Chain.map (CompactSpace.uniformContinuous_of_continuous f.continuous)
+  · exact ChainReachable.map (CompactSpace.uniformContinuous_of_continuous f.continuous)
       (Function.Commute.iterate_right (.refl _) N) hxy
   · have hcomm : Function.Commute f.symm f := fun z ↦ by simp
-    have := Chain.map (CompactSpace.uniformContinuous_of_continuous f.symm.continuous)
+    have := ChainReachable.map (CompactSpace.uniformContinuous_of_continuous f.symm.continuous)
       (hcomm.iterate_right N) hxy
     rwa [f.symm_apply_apply, f.symm_apply_apply] at this
   · -- `f^[N * k]` has at least as many classes as `f^[N]`, hence the same ones
     have hNk : 0 < N * k := Nat.mul_pos hN hk
     let F : Quotient (S (N * k) hNk) → Quotient (S N hN) :=
-      Quotient.map id fun a b hab ↦ Chain.of_iterate hk (by rwa [← iterate_mul])
+      Quotient.map id fun a b hab ↦ ChainReachable.of_iterate hk (by rwa [← iterate_mul])
     have hF : Surjective F := Quotient.ind fun x ↦ ⟨Quotient.mk _ x, rfl⟩
     have hcard : Nat.card (Quotient (S (N * k) hNk)) ≤ Nat.card (Quotient (S N hN)) :=
       hmax ▸ le_csSup hC ⟨_, hNk, rfl⟩
@@ -305,7 +216,7 @@ are chains of `f^[M]` from `p` to a point `y` with `f^[j] y` in an open set `V`,
 `f^[M * k + j]` maps some point of `U` into `V` for all large `k`. -/
 private theorem eventually_image_iterate_inter_nonempty
     (hf : f.HasHyperbolicLocalProductStructure) {M j : ℕ} (hM : 0 < M) {p y : X}
-    (hp : f^[M] p = p) (hpy : Chain f^[M] p y) {U V : Set X} (hU : IsOpen U) (hpU : p ∈ U)
+    (hp : f^[M] p = p) (hpy : ChainReachable f^[M] p y) {U V : Set X} (hU : IsOpen U) (hpU : p ∈ U)
     (hV : IsOpen V) (hyV : f^[j] y ∈ V) :
     ∀ᶠ k in atTop, (f^[M * k + j] '' U ∩ V).Nonempty := by
   obtain ⟨β₁, hβ₁, hβU⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (hU.mem_nhds hpU)
@@ -316,7 +227,7 @@ private theorem eventually_image_iterate_inter_nonempty
   obtain ⟨α, hα, hshadow⟩ := hfM.exists_forall_dist_iterate_le
     (CompactSpace.uniformContinuous_of_continuous (f ^ M).continuous) (lt_min hβ₁ hβ₂)
   simp only [coe_pow] at hshadow
-  obtain ⟨m, hm⟩ := ChainAt.exists_seq hα hp (hpy α hα)
+  obtain ⟨m, hm⟩ := (hpy.epsilonChain hα).exists_seq_of_isFixedPt hα hp
   filter_upwards [eventually_ge_atTop m] with k hk
   obtain ⟨x, hx₀, hxk, hx⟩ := hm k hk
   obtain ⟨z, hz⟩ := hshadow x k hx
@@ -325,15 +236,6 @@ private theorem eventually_image_iterate_inter_nonempty
   · rw [add_comm, iterate_add_apply, iterate_mul]
     refine hβV (Metric.mem_closedBall.2 ?_)
     simpa only [hxk] using (hz k le_rfl).trans (min_le_right _ _)
-
-omit [MetricSpace X] [CompactSpace X] in
-/-- The powers of the permutation of the classes induced by an equivalence are induced by its
-iterates. -/
-private theorem quotientCongr_pow_mk {s : Setoid X} (g : X ≃ X) (h : ∀ x y, s x y ↔ s (g x) (g y))
-    (r : ℕ) (x : X) : ((Quotient.congr g h) ^ r) (Quotient.mk s x) = Quotient.mk s (g^[r] x) := by
-  induction r with
-  | zero => rfl
-  | succ r ih => rw [pow_succ', Equiv.Perm.mul_apply, ih, iterate_succ_apply']; rfl
 
 namespace HasHyperbolicLocalProductStructure
 
@@ -363,8 +265,7 @@ theorem exists_isSpectralDecomposition (hf : f.HasHyperbolicLocalProductStructur
   · ext x
     obtain ⟨y, rfl⟩ := f.surjective x
     rw [f.injective.mem_set_image, mem_ofPred_eq, mem_ofPred_eq, ← Equiv.apply_eq_iff_eq
-      (Quotient.congr f.toEquiv hfs)]
-    rfl
+      (Quotient.congr f.toEquiv hfs), Quotient.congr_mk, coe_toEquiv]
   -- a periodic point `p` of `U ∩ P i`, fixed by `f^[r * D]` with `D = N * Q`
   obtain ⟨p, ⟨hpU, hpi⟩, Q, hQ, hp⟩ := hper.inter_open_nonempty _ (hU.inter (hPopen i)) hU₀
   have hD : 0 < N * Q := Nat.mul_pos hN hQ
@@ -377,9 +278,9 @@ theorem exists_isSpectralDecomposition (hf : f.HasHyperbolicLocalProductStructur
     obtain ⟨y, hy⟩ := (f.surjective.iterate (r * j)) v
     have hyi : Quotient.mk s y = i := by
       refine ((Quotient.congr f.toEquiv hfs) ^ (r * j)).injective ?_
-      rw [quotientCongr_pow_mk, pow_mul, (IsFixedPt.perm_pow hi j).eq]
+      rw [Quotient.congr_pow_mk, pow_mul, (IsFixedPt.perm_pow hi j).eq]
       exact (congrArg _ hy).trans hvi
-    have hpy : Chain f^[r * (N * Q)] p y := by
+    have hpy : ChainReachable f^[r * (N * Q)] p y := by
       rw [show r * (N * Q) = N * (r * Q) by ring]
       exact hchain _ (Nat.mul_pos hr hQ) p y (Quotient.exact (hpi.trans hyi.symm))
     simpa only [mul_add, mul_assoc] using eventually_image_iterate_inter_nonempty hf

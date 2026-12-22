@@ -38,38 +38,27 @@ theorem isSpectralDecomposition_singleton {X : Type*} [TopologicalSpace X] [Disc
     refine .of_forall fun n ↦ ⟨x, ⟨x, ?_, ?_⟩, ?_⟩
     · obtain ⟨_, hy, rfl⟩ := hU
       exact ⟨hy, rfl⟩
-    · change σ^[r * n] x = x
-      rw [← Equiv.Perm.coe_pow, pow_mul]
+    · rw [Equiv.toHomeomorphOfDiscrete, Equiv.coe_toHomeomorph, ← Equiv.Perm.coe_pow, pow_mul]
       exact (IsFixedPt.perm_pow hx n).eq
     · obtain ⟨_, hy, rfl⟩ := hV
       exact hy
 
-/-- **Check**: the swap of two points permutes its two pieces in a single cycle, so it is
-topologically transitive. -/
-theorem isTopologicallyTransitive_boolNot :
-    IsTopologicallyTransitive (IterateMulAct ⇑Equiv.boolNot.toHomeomorphOfDiscrete) Bool := by
-  refine (isSpectralDecomposition_singleton Equiv.boolNot).isTopologicallyTransitive_iff.2
-    ⟨bijOn_univ.2 Equiv.boolNot.bijective, fun a _ b _ ↦ ?_⟩
-  rcases Bool.eq_or_eq_not b a with rfl | rfl
-  · exact .refl _ _
-  · exact ⟨1, by simp⟩
+/-- **Check**: the swap of two points is topologically transitive, so it permutes its two pieces in
+a single cycle. -/
+example : Equiv.boolNot.IsCycleOn univ :=
+  (isSpectralDecomposition_singleton Equiv.boolNot).isTopologicallyTransitive_iff.1
+    isTopologicallyTransitive_not
 
-/-- **Check**: the swap of two points has two pieces, so it is not topologically mixing. -/
-theorem not_isTopologicallyMixing_boolNot :
-    ¬ IsTopologicallyMixing Equiv.boolNot.toHomeomorphOfDiscrete := by
+/-- **Check**: the swap of two points has more than one piece, so it is not topologically mixing. -/
+example : ¬ IsTopologicallyMixing Equiv.boolNot.toHomeomorphOfDiscrete := by
   rw [(isSpectralDecomposition_singleton Equiv.boolNot).isTopologicallyMixing_iff]
   exact not_subsingleton Bool
 
-/-- **Check**: the identity of a finite discrete space with two points or more fixes every piece,
-so it is not topologically transitive. -/
-theorem not_isTopologicallyTransitive_refl {X : Type*} [TopologicalSpace X] [DiscreteTopology X]
-    [Finite X] [Nontrivial X] :
-    ¬ IsTopologicallyTransitive
-      (IterateMulAct ⇑(Equiv.refl X).toHomeomorphOfDiscrete) X := by
-  rw [(isSpectralDecomposition_singleton (Equiv.refl X)).isTopologicallyTransitive_iff]
-  intro h
-  obtain ⟨x, y, hxy⟩ := exists_pair_ne X
-  obtain ⟨n, hn⟩ := h.2 (mem_univ x) (mem_univ y)
-  exact hxy (by rwa [← Equiv.Perm.one_def, one_zpow, Equiv.Perm.one_apply] at hn)
+/-- **Check**: the identity of a finite discrete space with two points or more is not topologically
+transitive, so it does not permute its pieces in a single cycle. -/
+example {X : Type*} [TopologicalSpace X] [DiscreteTopology X] [Finite X] [Nontrivial X] :
+    ¬ (1 : Equiv.Perm X).IsCycleOn univ := fun h ↦
+  not_isTopologicallyTransitive_id
+    ((isSpectralDecomposition_singleton 1).isTopologicallyTransitive_iff.2 h)
 
 end TauCeti.Examples
