@@ -181,6 +181,29 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
 
+/-! ### The image of `v` in a ring -/
+
+section Ring
+
+variable {R : Type*} [Ring R] [Algebra ℤ[T;T⁻¹] R]
+
+/-- The map `ℤ[v, v⁻¹] → R` is evaluation at the unit given by the image of `v`. -/
+theorem algebraMap_eq_laurentEval (p : ℤ[T;T⁻¹]) : algebraMap ℤ[T;T⁻¹] R p =
+    laurentEval (laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom) p :=
+  (DFunLike.congr_fun (laurentEval_laurentEvalEquiv_symm (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom)
+    p).symm
+
+/-- Evaluation at `T^d` in `ℤ[v, v⁻¹]`, followed by `ℤ[v, v⁻¹] → R`, is evaluation at the `d`-th
+power of the unit given by the image of `v`. -/
+theorem algebraMap_laurentEval_genericUnit_pow_eq (d : ℕ) (p : ℤ[T;T⁻¹]) :
+    algebraMap ℤ[T;T⁻¹] R (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) = laurentEval (R := ℤ)
+      (laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom ^ d) p := by
+  refine (DFunLike.congr_fun (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] R).toIntAlgHom
+    (genericUnit ℤ ^ d)) p).trans (congrArg (fun u => laurentEval (R := ℤ) u p) ?_)
+  exact (map_pow _ _ _).trans (congrArg (· ^ d) (LaurentPolynomial.map_genericUnit ℤ _))
+
+end Ring
+
 /-! ### The image of `v` in a field -/
 
 section Parameter
@@ -223,6 +246,11 @@ theorem mk0_laurentParameter_eq_laurentParameterUnit :
     Units.mk0 (laurentParameter K) (laurentParameter_ne_zero K) = laurentParameterUnit K :=
   (rfl)
 
+/-- Over a field, the unit given by the image of `v` is `laurentParameterUnit K`. -/
+theorem laurentEvalEquiv_symm_algebraMap :
+    laurentEvalEquiv.symm (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom = laurentParameterUnit K :=
+  Units.ext ((laurentEvalEquiv_symm_apply _).trans (laurentParameter_def K).symm)
+
 variable {K}
 
 /-- The map `ℤ[v, v⁻¹] → K` is evaluation at the unit `v = laurentParameter K`. -/
@@ -235,12 +263,7 @@ theorem algebraMap_eq_laurentEval_laurentParameter (p : ℤ[T;T⁻¹]) :
 theorem algebraMap_laurentEval_genericUnit_pow (d : ℕ) (p : ℤ[T;T⁻¹]) :
     algebraMap ℤ[T;T⁻¹] K (laurentEval (R := ℤ) (genericUnit ℤ ^ d) p) =
       laurentEval (R := ℤ) (laurentParameterUnit K ^ d) p := by
-  have h := DFunLike.congr_fun
-    (comp_laurentEval (R := ℤ) (algebraMap ℤ[T;T⁻¹] K).toIntAlgHom (genericUnit ℤ ^ d)) p
-  refine h.trans (congrArg (fun u => laurentEval (R := ℤ) u p) (Units.ext ?_))
-  rw [map_pow, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val, val_laurentParameterUnit,
-    laurentParameter_def]
-  exact congrArg (· ^ d) (congrArg (algebraMap ℤ[T;T⁻¹] K) (genericUnit_val ℤ))
+  rw [algebraMap_laurentEval_genericUnit_pow_eq, laurentEvalEquiv_symm_algebraMap]
 
 /-- Every `ℤ[v, v⁻¹]`-subalgebra of a `K`-algebra is stable under multiplication by `v^n`. -/
 theorem laurentParameter_zpow_smul_mem {B : Type*} [Semiring B] [Algebra K B]

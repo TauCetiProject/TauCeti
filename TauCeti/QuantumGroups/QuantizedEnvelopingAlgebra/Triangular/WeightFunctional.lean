@@ -112,12 +112,16 @@ theorem weightFunctional_laurentEval_mul (y : Y) (p : K[T;T⁻¹]) (u : U) :
     (laurentEval (kUnitsHom D q (.ofAdd y))).toLinearMap
   have hψ (r : K[T;T⁻¹]) :
       ψ r = weightFunctional D hq μ (laurentEval (kUnitsHom D q (.ofAdd y)) r * u) := rfl
+  have hT (r : K[T;T⁻¹]) : laurentEval (kUnitsHom D q (.ofAdd y)) (T 1 * r) * u =
+      k D q y * (laurentEval (kUnitsHom D q (.ofAdd y)) r * u) := by
+    rw [map_mul, laurentEval_T_one, val_kUnitsHom, mul_assoc]
   have h := map_smul_eq_laurentEval_smul (Units.mk0 q hq ^ D.pairing μ y) ψ (fun r => by
-    rw [hψ, hψ, smul_eq_mul, map_mul (laurentEval _), laurentEval_T_one, val_kUnitsHom, mul_assoc,
-      weightFunctional_k_mul, smul_eq_mul, Units.val_zpow_eq_zpow_val, Units.val_mk0]) p 1
-  rwa [smul_eq_mul, mul_one, hψ, hψ, map_one, one_mul, smul_eq_mul] at h
+    rw [hψ, hψ, smul_eq_mul, hT, weightFunctional_k_mul]
+    simp) p 1
+  simpa [hψ] using h
 
 /-- The functional vanishes on `Fᵢ^(n) U` for `n ≠ 0`. -/
+@[simp]
 theorem weightFunctional_quantumDividedPower_f_mul (c : K) (i : ι) {n : ℕ} (hn : n ≠ 0) (u : U) :
     weightFunctional D hq μ (quantumDividedPower c (f D q i) n * u) = 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
@@ -125,6 +129,7 @@ theorem weightFunctional_quantumDividedPower_f_mul (c : K) (i : ι) {n : ℕ} (h
     mul_assoc, weightFunctional_f_mul, smul_zero]
 
 /-- The functional vanishes on `U Eᵢ^(n)` for `n ≠ 0`. -/
+@[simp]
 theorem weightFunctional_mul_quantumDividedPower_e (c : K) (i : ι) {n : ℕ} (hn : n ≠ 0) (u : U) :
     weightFunctional D hq μ (u * quantumDividedPower c (e D q i) n) = 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
