@@ -49,8 +49,10 @@ theorem: the principal points form a dense open `G`-invariant subset of `M`
 
 The second half of the principal orbit type theorem, that on a manifold with connected orbit space
 all principal points have conjugate stabilizers and the principal points have connected orbit
-space, is proved in `TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal.Connected`.
-On a connected set of principal points the stabilizers are all conjugate
+space, is `ProperSMul.exists_stabilizer_smul_eq_of_mem_principalPoints` and
+`ProperSMul.isPreconnected_image_quotientMk_principalPoints`, in
+`TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType.Principal.Connected`. On a connected set of
+principal points the stabilizers are all conjugate
 (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected`).
 
 ## Main results

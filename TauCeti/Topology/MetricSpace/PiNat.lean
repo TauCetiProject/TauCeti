@@ -30,8 +30,9 @@ of Cantor space recover its topology, as in the proof of Sierpiński's character
 rationals.
 
 The file also records that distinct points of a sequence space eventually have distinct initial
-segments, uniformly over an injective finite family (`PiNat.eventually_injective_res`), and that an
-initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_reverse_range`).
+segments, uniformly over an injective finite family (`PiNat.eventually_injective_res`), that an
+initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_reverse_range`),
+and that the cylinders around a point shrink to that point (`PiNat.iInter_cylinder`).
 
 ## Main results
 
@@ -47,6 +48,8 @@ initial segment is the reversed range mapped by the sequence (`PiNat.res_eq_map_
 * `PiNat.eventually_injective_res`: the initial segments of an injective finite family of
   sequences are pairwise distinct from some length on.
 * `PiNat.res_eq_map_reverse_range`: `PiNat.res f m` is the reversed range below `m` mapped by `f`.
+* `PiNat.iInter_cylinder`: the cylinders around a point of a sequence space intersect to that
+  point.
 
 ## References
 
@@ -203,5 +206,11 @@ theorem res_eq_map_reverse_range {α : Type*} (f : ℕ → α) :
   | m + 1 => by
     rw [PiNat.res_succ, res_eq_map_reverse_range f m, List.range_succ, List.reverse_append]
     simp
+
+/-- The cylinders around a point of a sequence space shrink to that point. -/
+theorem iInter_cylinder {E : ℕ → Type*} (x : ∀ n, E n) : ⋂ n, cylinder x n = {x} := by
+  ext y
+  simp only [mem_iInter, mem_cylinder_iff, mem_singleton_iff]
+  exact ⟨fun h ↦ funext fun i ↦ h (i + 1) i i.lt_succ_self, fun h _ _ _ ↦ h ▸ rfl⟩
 
 end PiNat

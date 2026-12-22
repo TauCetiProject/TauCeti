@@ -26,8 +26,9 @@ lattice paths of enumerative combinatorics. The arrows are `TauCeti.LatticeQuive
 
 Each arrow raises the level `x + y` of a point by one, so a path from `u` to `v` has length equal
 to the difference of their levels (`TauCeti.LatticeQuiver.level_eq_add_length`), and both
-coordinates increase weakly along it. Hence there are only finitely many paths between two points,
-and the number of paths with `h` east and `k` north steps is the binomial coefficient
+coordinates increase weakly along it, so every vertex of the path lies between its endpoints
+(`TauCeti.LatticeQuiver.le_of_mem_vertices`). Hence there are only finitely many paths between two
+points, and the number of paths with `h` east and `k` north steps is the binomial coefficient
 `(h + k).choose h` (`TauCeti.LatticeQuiver.card_path`). For arbitrary endpoints the count is
 `TauCeti.latticePathCount` of the two coordinate differences, which is `0` when either is negative
 (`TauCeti.LatticeQuiver.card_path_eq_latticePathCount`).
@@ -144,6 +145,15 @@ theorem le_of_path (p : Path u v) : u.x ≤ v.x ∧ u.y ≤ v.y := by
   | cons _ e ih =>
     have := e.down
     omega
+
+/-- Every vertex of a path lies weakly north-east of its start and weakly south-west of its
+end. -/
+theorem le_of_mem_vertices (p : Path u v) {w : LatticeQuiver} (hw : w ∈ p.vertices) :
+    u.x ≤ w.x ∧ u.y ≤ w.y ∧ w.x ≤ v.x ∧ w.y ≤ v.y := by
+  obtain ⟨p₁, p₂, -⟩ := p.exists_eq_comp_of_mem_vertices hw
+  have := le_of_path p₁
+  have := le_of_path p₂
+  omega
 
 /-- The `k`-th vertex of a path lies on the `k`-th level after its start. -/
 theorem level_getElem_vertices (p : Path u v) (k : ℕ) (hk : k < p.vertices.length) :
