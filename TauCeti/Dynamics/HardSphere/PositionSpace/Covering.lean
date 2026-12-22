@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Covering.Quotient
-public import TauCeti.Dynamics.HardSphere.PositionSpace.Torus
+public import TauCeti.Dynamics.HardSphere.PositionSpace
 
 /-!
 # The Euclidean cover of a flat position space
@@ -17,9 +17,6 @@ evenly it covers. For `r ≤ ρ` the preimage of the ball `B(π a, r)` is the un
 `B(a + k, r)`, `k ∈ ker π`, which are pairwise disjoint, and `π` maps each of them onto
 `B(π a, r)`.
 
-For a lattice torus `ℝ^d / L` the kernel is `L` (`TauCeti.HardSphere.LatticeTorus.ker_mk`), so the
-projection is the quotient covering map for translation by `L`.
-
 ## Main results
 
 * `TauCeti.HardSphere.FlatPositionSpace.isAddQuotientCoveringMap_cover` and
@@ -27,9 +24,6 @@ projection is the quotient covering map for translation by `L`.
 * `TauCeti.HardSphere.FlatPositionSpace.preimage_cover_eball` and
   `TauCeti.HardSphere.FlatPositionSpace.pairwise_disjoint_eball_add_ker`: balls of radius at most
   the injectivity radius are evenly covered by balls.
-* `TauCeti.HardSphere.LatticeTorus.isAddQuotientCoveringMap_mk` and
-  `TauCeti.HardSphere.LatticeTorus.isCoveringMap_mk`: the projection onto a lattice torus is a
-  covering map.
 -/
 
 public section
@@ -110,23 +104,5 @@ theorem pairwise_disjoint_eball_add_ker (a : EuclideanSpace ℝ (Fin d)) {r : �
   simpa using injOn_cover (hmem hbk) (hmem hbl) ((hmap k).trans (hmap l).symm)
 
 end FlatPositionSpace
-
-namespace LatticeTorus
-
-variable {d : ℕ} (L : Submodule ℤ (EuclideanSpace ℝ (Fin d)))
-
-variable [DiscreteTopology L]
-
-/-- **The projection of Euclidean space onto a lattice torus is a covering map**, the quotient by
-the translations in the lattice. -/
-theorem isAddQuotientCoveringMap_mk : IsAddQuotientCoveringMap (mk L) L.toAddSubgroup := by
-  rw [coe_mk]
-  exact L.toAddSubgroup.isAddQuotientCoveringMap_of_comm ⟨‹_›⟩
-
-/-- **The projection of Euclidean space onto a lattice torus is a covering map.** -/
-theorem isCoveringMap_mk : IsCoveringMap (mk L) :=
-  (isAddQuotientCoveringMap_mk L).isCoveringMap
-
-end LatticeTorus
 
 end TauCeti.HardSphere
