@@ -720,60 +720,9 @@ theorem tensorJetFrame_one [MulZeroOneClass R] :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [tensorJetFrame]
 
-/-- The ordinary equations `D² - 1` and `D² - 4` have nonzero cyclicity obstruction `12`. -/
-theorem ordinary_cyclicityDelta : cyclicityDelta (0 : ℤ) (-1) 0 (-4) 0 0 = 12 := by decide
-
-/-- Equal ordinary equations have zero cyclicity obstruction, so the four-dimensional endpoint does
-not apply. -/
-theorem equalEquation_cyclicityDelta : cyclicityDelta (0 : ℤ) (-1) 0 (-1) 0 0 = 0 := by decide
-
-/-- The zero graded derivative used by constant-coefficient ordinary equations. -/
-def zeroRowDerivative [Zero R] : Fin 4 → R → R := fun _ _ ↦ 0
-
-/-- For `D² - 1` and `D² - 4`, the fourth cyclic row is `(41,0,0,20)`. -/
-theorem ordinary_cyclicRowFour : cyclicRowFour zeroRowDerivative (0 : ℚ) (-1) 0 (-4) 0 0 0 0 = ![41,
-    0, 0, 20] := by
-  ext j
-  fin_cases j <;> norm_num [cyclicRowFour_eq, zeroRowDerivative]
-
-/-- The resulting canonical equation is exactly `D⁴ - 10D² + 9`. -/
-theorem ordinary_canonicalCoefficientRow : canonicalCoefficientRow zeroRowDerivative (0 : ℚ) (-1) 0
-    (-4) 0 0 0 0 = ![9, 0, -10, 0] := by
-  symm
-  apply eq_canonicalCoefficientRow_of_vecMul_eq zeroRowDerivative (0 : ℚ) (-1) 0 (-4) 0 0 0 0
-  · norm_num [cyclicityDelta]
-  · ext j
-    fin_cases j <;>
-      norm_num [cyclicRowFour_eq, zeroRowDerivative, cyclicMatrix, cyclicRowZero, cyclicRowOne,
-        cyclicRowTwo, cyclicRowThree, Matrix.vecMul, dotProduct, Fin.sum_univ_four]
-
 /-- The four tensor indicial exponents in the coordinate order used throughout this file. -/
 @[expose] def tensorIndicialSpectrum [Add R] (alpha beta : Fin 2 → R) : Fin 4 → R :=
   ![alpha 0 + beta 0, alpha 1 + beta 0, alpha 0 + beta 1, alpha 1 + beta 1]
-
-/-- The four entries of the tensor indicial spectrum in tensor-coordinate order. -/
-theorem tensorIndicialSpectrum_eq [Add R] (alpha beta : Fin 2 → R) :
-    tensorIndicialSpectrum alpha beta =
-      ![alpha 0 + beta 0, alpha 1 + beta 0, alpha 0 + beta 1, alpha 1 + beta 1] := rfl
-
-/-- The tensor spectrum consists exactly of all pairwise sums, with multiplicity and without a
-distinctness assumption. -/
-theorem range_tensorIndicialSpectrum [AddCommMonoid R] (alpha beta : Fin 2 → R) : Set.range
-    (tensorIndicialSpectrum alpha beta) = {alpha i + beta j | (i : Fin 2) (j : Fin 2)} := by
-  ext x
-  constructor
-  · rintro ⟨m, rfl⟩
-    fin_cases m
-    · exact ⟨0, 0, rfl⟩
-    · exact ⟨1, 0, rfl⟩
-    · exact ⟨0, 1, rfl⟩
-    · exact ⟨1, 1, rfl⟩
-  · rintro ⟨i, j, rfl⟩
-    fin_cases i <;> fin_cases j
-    · exact ⟨0, rfl⟩
-    · exact ⟨2, rfl⟩
-    · exact ⟨1, rfl⟩
-    · exact ⟨3, rfl⟩
 
 /-- The tensor indicial spectrum as an indexed multiset.  Unlike `Set.range`, this retains repeated
 pairwise sums. -/
@@ -786,18 +735,14 @@ theorem tensorIndicialMultiset_eq [Add R] (alpha beta : Fin 2 → R) :
     tensorIndicialMultiset alpha beta =
       [alpha 0 + beta 0, alpha 1 + beta 0, alpha 0 + beta 1, alpha 1 + beta 1] := rfl
 
-/-- The Euler companion matrix of a monic second-order equation. -/
-def secondOrderEulerCompanion [Zero R] [One R] [Neg R] (a₁ a₀ : R) : Matrix (Fin 2) (Fin 2) R :=
-  !![0, 1; -a₀, -a₁]
-
 /-- The ordinary Euler residue of a second-order Serre equation at a cusp where the limiting value
 of `E₂` is `E`. -/
 def secondOrderSerreEulerResidueAt (E k a₁ a₀ : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![k * 12⁻¹ * E, 1; -a₀, (k + 2) * 12⁻¹ * E - a₁]
 
 /-- The ordinary Euler residue of a weight-`k` second-order Serre equation at a cusp where `E₂` has
-constant term one.  In contrast with `secondOrderEulerCompanion`, this matrix includes the two
-changes of derivative from `Dₖ` and `Dₖ₊₂` to the ordinary Euler derivative. -/
+constant term one.  It includes the two changes of derivative from `Dₖ` and `Dₖ₊₂` to the
+ordinary Euler derivative. -/
 @[expose] def secondOrderSerreEulerResidue (k a₁ a₀ : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![k * 12⁻¹, 1; -a₀, (k + 2) * 12⁻¹ - a₁]
 
@@ -989,46 +934,6 @@ theorem tensorSerreEulerResidue_mulVec_tensorJetFrame_col (k l a₁ a₀ b₁ b�
     | (linear_combination G 0 (tensorRightIndex m) * hf₁ + F 1 (tensorLeftIndex m) * hg₀)
     | (linear_combination F 0 (tensorLeftIndex m) * hg₁ + G 1 (tensorRightIndex m) * hf₀)
     | (linear_combination G 1 (tensorRightIndex m) * hf₁ + F 1 (tensorLeftIndex m) * hg₁)
-
-/-- Tensoring eigenvectors of the two supplied Euler companion matrices gives an eigenvector of the
-actual tensor first-order matrix, with eigenvalue the corresponding pairwise sum. -/
-theorem tensorSystemMatrix_mulVec_tensorJetFrame_col [CommRing R] (a₁ a₀ b₁ b₀ : R) (alpha beta :
-    Fin 2 → R) (F G : Matrix (Fin 2) (Fin 2) R) (hF : ∀ i, secondOrderEulerCompanion a₁ a₀ *ᵥ F.col
-    i = alpha i • F.col i) (hG : ∀ j, secondOrderEulerCompanion b₁ b₀ *ᵥ G.col j = beta j • G.col j)
-    (m : Fin 4) : tensorSystemMatrix a₁ a₀ b₁ b₀ *ᵥ (tensorJetFrame F G).col m =
-    tensorIndicialSpectrum alpha beta m • (tensorJetFrame F G).col m := by
-  have hf₀ := congrFun (hF (tensorLeftIndex m)) 0
-  have hf₁ := congrFun (hF (tensorLeftIndex m)) 1
-  have hg₀ := congrFun (hG (tensorRightIndex m)) 0
-  have hg₁ := congrFun (hG (tensorRightIndex m)) 1
-  simp only [tensorJetFrame_col_symbolic, tensorIndicialSpectrum_apply_symbolic]
-  ext i
-  fin_cases i <;>
-    simp only [secondOrderEulerCompanion, tensorSystemMatrix, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_two, Fin.sum_univ_four, Matrix.of_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.vecHead,
-      Matrix.vecTail, Matrix.cons_val_succ, Matrix.cons_val_succ', Fin.zero_eta,
-      Fin.isValue, Function.comp_apply, Pi.smul_apply, col_apply, smul_eq_mul]
-      at hf₀ hf₁ hg₀ hg₁ ⊢
-  all_goals first
-    | (linear_combination G 0 (tensorRightIndex m) * hf₀ + F 0 (tensorLeftIndex m) * hg₀)
-    | (linear_combination G 0 (tensorRightIndex m) * hf₁ + F 1 (tensorLeftIndex m) * hg₀)
-    | (linear_combination F 0 (tensorLeftIndex m) * hg₁ + G 1 (tensorRightIndex m) * hf₀)
-    | (linear_combination G 1 (tensorRightIndex m) * hf₁ + F 1 (tensorLeftIndex m) * hg₁)
-
-/-- Invertible supplied Euler eigenframes give a full eigenbasis of the actual tensor matrix. The
-accompanying spectrum is a multiset, so coincident pairwise sums are retained. -/
-theorem tensorEulerEigenbasis_and_spectrum [Field R] (a₁ a₀ b₁ b₀ : R) (alpha beta : Fin 2 → R) (F G
-    : Matrix (Fin 2) (Fin 2) R) (hF : ∀ i, secondOrderEulerCompanion a₁ a₀ *ᵥ F.col i = alpha i •
-    F.col i) (hG : ∀ j, secondOrderEulerCompanion b₁ b₀ *ᵥ G.col j = beta j • G.col j) (hFdet :
-    F.det ≠ 0) (hGdet : G.det ≠ 0) : (tensorJetFrame F G).Nonsingular ∧ (∀ m, tensorSystemMatrix a₁
-    a₀ b₁ b₀ *ᵥ (tensorJetFrame F G).col m = tensorIndicialSpectrum alpha beta m • (tensorJetFrame F
-    G).col m) ∧ tensorIndicialMultiset alpha beta = [alpha 0 + beta 0, alpha 1 + beta 0, alpha 0 +
-    beta 1, alpha 1 + beta 1] := by
-  refine ⟨Matrix.nonsingular_iff_det_ne_zero.mpr ?_, ?_, tensorIndicialMultiset_eq alpha beta⟩
-  · rw [det_tensorJetFrame]
-    simp [hFdet, hGdet]
-  · exact tensorSystemMatrix_mulVec_tensorJetFrame_col a₁ a₀ b₁ b₀ alpha beta F G hF hG
 
 /-- Invertible eigenframes of the corrected factor residues give a full eigenbasis of the corrected
 tensor residue.  This is the spectral statement used at a modular cusp. -/
