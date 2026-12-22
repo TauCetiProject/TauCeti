@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.ContinuousW1p.Basic
 public import Mathlib.Topology.OpenPartialHomeomorph.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.ContinuousMap.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.GraphStep.ContDiff
@@ -122,16 +123,11 @@ theorem isOpen_mapsToSet {W : Set F} (hW : IsOpen W) :
     hW).preimage (prevL (closureToLp μ p (Ω := Ω) (F := F))).continuous
   simpa [mapsToSet, MapsTo, preimage] using h
 
-omit [CompleteSpace F] [CompleteSpace G] in
-private theorem isOpen_setOf_contDiffAt {n : ℕ∞ω} (hn : n ≠ (∞ : ℕ∞ω)) (f : F → G) :
-    IsOpen {y | ContDiffAt ℝ n f y} :=
-  isOpen_iff_mem_nhds.2 fun _ hy ↦ hy.eventually hn
-
 omit [CompleteSpace G] in
 private theorem eventually_contDiffAt {n : ℕ∞ω} (hn : n ≠ (∞ : ℕ∞ω)) {f : F → G}
     {u : ContinuousW1p μ Ω p F} (hf : ∀ x, ContDiffAt ℝ n f (prev _ u x)) :
     ∀ᶠ v : ContinuousW1p μ Ω p F in 𝓝 u, ∀ x, ContDiffAt ℝ n f (prev _ v x) :=
-  (isOpen_mapsToSet (isOpen_setOf_contDiffAt hn f)).mem_nhds hf
+  (isOpen_mapsToSet (isOpen_setOf_contDiffAt (𝕜 := ℝ) (f := f) hn)).mem_nhds hf
 
 /-- The values of `f` along `u`, as a continuous function. -/
 private def compAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
@@ -171,7 +167,8 @@ private theorem hasWeakFDerivOn_compAlong (f : F → G) (u : ContinuousW1p μ Ω
     HasWeakFDerivOn μ Ω (closureToLp μ p (compAlong f u hf))
       (compFieldL (fderivAlong f u hf) (weakFDeriv _ u)) := by
   have huc := (prev _ u).continuousOn_zeroExtend.mono subset_closure
-  refine (((hasWeakFDerivOn u).contDiffOn_comp huc (isOpen_setOf_contDiffAt (n := 1) (by simp) f)
+  have hW : IsOpen {y | ContDiffAt ℝ 1 f y} := isOpen_setOf_contDiffAt (by simp)
+  refine (((hasWeakFDerivOn u).contDiffOn_comp huc hW
     (fun _ hy ↦ ContDiffAt.contDiffWithinAt hy) fun x hx ↦ ?_).congr_ae ?_).congr_ae_deriv
       (coeFn_compFieldL_fderivAlong f u hf).symm
   · rw [zeroExtend_of_mem _ (subset_closure hx)]
@@ -251,7 +248,7 @@ private theorem contDiffAt_superposition_nat (n : ℕ) {f : F → G} {u : Contin
     (hf : ∀ x, ContDiffAt ℝ (n + 1) f (prev _ u x)) :
     ContDiffAt ℝ n (superposition f : ContinuousW1p μ Ω p F → ContinuousW1p μ Ω p G) u := by
   have hn : (n + 1 : ℕ∞ω) ≠ (∞ : ℕ∞ω) := by exact_mod_cast WithTop.coe_injective.ne (by simp)
-  have hW := isOpen_setOf_contDiffAt hn f
+  have hW := isOpen_setOf_contDiffAt (𝕜 := ℝ) (f := f) hn
   have hfW : ContDiffOn ℝ (n + 1) f {y | ContDiffAt ℝ (n + 1) f y} :=
     fun _ hy ↦ ContDiffAt.contDiffWithinAt hy
   have hf1 : ∀ᶠ v : ContinuousW1p μ Ω p F in 𝓝 u, ∀ x, ContDiffAt ℝ 1 f (prev _ v x) := by
