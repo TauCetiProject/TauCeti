@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Probability.RandomSums.Bochner
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
 /-!
 # Family bounds of pointwise operators on Bochner spaces
@@ -104,7 +105,7 @@ theorem familyBound_Lp_le_of_ae_eq_smul (hν : SymmetricLaw 𝕜 id ν) (hp : p 
       {A : X →L[𝕜] X | ∃ c : 𝕜, ‖c‖ ≤ M ∧ A = c • ContinuousLinearMap.id 𝕜 X} ≤ M := by
     refine familyBound_le_of_forall fun k A hA x ↦ ?_
     choose c hc hAc using hA
-    simp only [hAc]
+    simp only [hAc, smul_apply, ContinuousLinearMap.id_apply]
     exact lawNorm_smul_le_of_forall_norm_le hν Fact.out hc x
   refine (familyBound_Lp_le_of_ae_eq_apply hp fun F hF ↦ ?_).trans hS
   obtain ⟨m, hm, hFm⟩ := hT F hF

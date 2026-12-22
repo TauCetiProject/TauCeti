@@ -11,9 +11,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
-import TauCeti.Probability.RandomSums.Norm.Semicontinuity
 
 /-!
 # Moment comparison for random sums in Bochner spaces
@@ -27,10 +25,9 @@ At the diagonal exponent `p = s = q` the two mixed norms agree: by Fubini's theo
 random `Lˢ` norm of a finite sum in `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the pointwise random
 `Lˢ` norms (`TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm`). For independent coefficients of
 a common law this reads `lawNorm ν s f = ‖t ↦ lawNorm ν s (fun i ↦ f i t)‖_{Lˢ(μ)}`
-(`MeasureTheory.Measure.lawNorm_Lp_eq_eLpNorm_lawNorm`), and the pointwise random norms of
-strongly measurable functions depend measurably on the point
-(`MeasureTheory.Measure.measurable_lawNorm_apply`). Thus an estimate for the random norms of
-the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
+(`MeasureTheory.Measure.lawNorm_Lp_eq_eLpNorm_lawNorm`). Since the pointwise random norms of
+strongly measurable functions depend measurably on the point, an estimate for the random norms
+of the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
 
 The coefficients may have any joint law. The spatial measure is arbitrary, and the fibre
 need not be complete. Localizing the finitely many Bochner functions to their common
@@ -153,7 +150,7 @@ end TauCeti
 namespace TauCeti
 
 variable {Ω T ι 𝕜 E : Type*} [MeasurableSpace Ω] [MeasurableSpace T] [Fintype ι]
-  [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
   {P : Measure Ω} [SFinite P] {μ : Measure T} {a : ι → Ω → 𝕜} {s : ℝ≥0∞} [Fact (1 ≤ s)]
 
 /-- **Fubini's theorem for random sums in a Bochner space.** At a common finite exponent `s`,
@@ -196,14 +193,6 @@ variable {T ι 𝕜 E : Type*} [MeasurableSpace T] [Fintype ι]
   [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
   [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν : Measure 𝕜} {μ : Measure T} {s : ℝ≥0∞}
-
-/-- The random norms of the values of finitely many strongly measurable functions depend
-measurably on the point. -/
-theorem measurable_lawNorm_apply {f : ι → T → E} (hf : ∀ i, StronglyMeasurable (f i)) :
-    Measurable fun t ↦ lawNorm ν s fun i ↦ f i t := by
-  borelize (ι → E)
-  exact (lowerSemicontinuous_lawNorm ν s).measurable.comp
-    (StronglyMeasurable.of_eval hf).measurable
 
 /-- **Fubini's theorem for random norms in a Bochner space.** At a common finite exponent `s`,
 the random norm of finitely many elements of `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the random norms
