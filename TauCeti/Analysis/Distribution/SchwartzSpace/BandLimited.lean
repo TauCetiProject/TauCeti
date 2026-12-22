@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedPlancherel
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
@@ -108,17 +107,18 @@ theorem norm_toLp_two_le_of_support_subset_closedBall (f : 𝓢(V, H)) {t M : �
 vanishes outside `closedBall 0 t`, the root of the sum of their squared `L²` norms is at most
 `√#ι M √|B(0, 1)| t ^ (n/2)`. -/
 private theorem sqrt_sum_norm_toLp_iterate_lineDerivOp_sq_le {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ V) (f : 𝓢(V, H)) (k : ℕ) {t M : ℝ} (ht : 0 ≤ t)
+    (b : OrthonormalBasis ι ℝ V) (f : 𝓢(V, H)) (k : ℕ) {t M : ℝ} (ht : 0 ≤ t) (hM : 0 ≤ M)
     (hf : tsupport f ⊆ closedBall 0 t) (hfM : ∀ i ξ, ‖(∂_{b i})^[k] f ξ‖ ≤ M) :
     √(∑ i, ‖((∂_{b i})^[k] f).toLp 2‖ ^ 2) ≤
       √(Fintype.card ι) * (M * √(volume.real (ball (0 : V) 1)) * t ^ ((finrank ℝ V : ℝ) / 2)) := by
   have hB (i : ι) := norm_toLp_two_le_of_support_subset_closedBall _ ht ((subset_tsupport _).trans
     ((iteratedLineDerivOp_const_eq_iter_lineDerivOp k (b i) f ▸
       tsupport_iteratedLineDerivOp_subset _ f).trans hf)) (hfM i)
-  have h := PiLp.norm_le_sqrt_card_mul_of_forall_norm_le
-    (β := fun _ : ι ↦ Lp H 2 (volume : Measure V))
-    (x := WithLp.toLp 2 fun i ↦ ((∂_{b i})^[k] f).toLp 2) hB
-  rwa [PiLp.norm_eq_of_L2] at h
+  rw [← Real.sqrt_sq (by positivity : 0 ≤ M * √(volume.real (ball (0 : V) 1)) *
+    t ^ ((finrank ℝ V : ℝ) / 2)), ← Real.sqrt_mul (by positivity)]
+  refine Real.sqrt_le_sqrt ((Finset.sum_le_sum fun i _ ↦
+    pow_le_pow_left₀ (norm_nonneg _) (hB i) 2).trans_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
 /-- If `σ` is bounded by `M` and vanishes outside `closedBall 0 t`, then multiplying it by a
 continuous linear functional `L` gives `L²` norm at most `t ‖L‖ M √|B(0, 1)| t ^ (n/2)`. -/
@@ -139,14 +139,14 @@ the orthonormal basis `b` are bounded by `A t ^ (-k)` and `A t ^ (-(k + 1))`, th
 `(k + 1)`-st derivatives of `L σ` along `b` have root sum of squared `L²` norms at most
 `√#ι (k + 2) ‖L‖ A t ^ (-k) √|B(0, 1)| t ^ (n/2)`. -/
 private theorem sqrt_sum_norm_toLp_iterate_lineDerivOp_smulLeftCLM_clm_sq_le {ι : Type*}
-    [Fintype ι] (b : OrthonormalBasis ι ℝ V) (σ : 𝓢(V, H)) {t A : ℝ} (ht : 0 < t)
+    [Fintype ι] (b : OrthonormalBasis ι ℝ V) (σ : 𝓢(V, H)) {t A : ℝ} (ht : 0 < t) (hA : 0 ≤ A)
     (hσ : tsupport σ ⊆ closedBall 0 t) (L : V →L[ℝ] ℝ) (k : ℕ)
     (hσk : ∀ i ξ, ‖(∂_{b i})^[k] σ ξ‖ ≤ A / t ^ k)
     (hσk' : ∀ i ξ, ‖(∂_{b i})^[k + 1] σ ξ‖ ≤ A / t ^ (k + 1)) :
     √(∑ i, ‖((∂_{b i})^[k + 1] (smulLeftCLM H L σ)).toLp 2‖ ^ 2) ≤
       √(Fintype.card ι) * ((k + 2) * ‖L‖ * A / t ^ k * √(volume.real (ball (0 : V) 1)) *
         t ^ ((finrank ℝ V : ℝ) / 2)) := by
-  refine sqrt_sum_norm_toLp_iterate_lineDerivOp_sq_le b _ (k + 1) ht.le
+  refine sqrt_sum_norm_toLp_iterate_lineDerivOp_sq_le b _ (k + 1) ht.le (by positivity)
     ((tsupport_smulLeftCLM_subset _ σ).trans (Set.inter_subset_left.trans hσ)) fun i ξ ↦ ?_
   calc ‖(∂_{b i})^[k + 1] (smulLeftCLM H L σ) ξ‖
       ≤ t * ‖L‖ * ‖(∂_{b i})^[k + 1] σ ξ‖ + (k + 1) * ‖L‖ * ‖(∂_{b i})^[k] σ ξ‖ := by
@@ -182,10 +182,22 @@ theorem exists_setIntegral_norm_fourierInv_le_of_support_subset {ι : Type*} [Fi
   swap
   · refine ⟨0, le_rfl, fun σ _ _ _ _ _ R _ ↦ ?_⟩
     simp [fourierInv_eq_zero_of_not_completeSpace hH]
+  cases isEmpty_or_nonempty ι with
+  | inl _ =>
+    -- `V` is the zero space, so the set `{x | R < ‖x‖}` is empty.
+    refine ⟨0, le_rfl, fun σ _ _ _ _ _ R hR ↦ ?_⟩
+    have := b.subsingleton_of_isEmpty
+    have hs : {x : V | R < ‖x‖} = ∅ := Set.eq_empty_of_forall_notMem fun x hx ↦ by
+      rw [Set.mem_ofPred_eq, Subsingleton.elim x 0, norm_zero] at hx
+      exact absurd hx (not_lt.2 hR.le)
+    simp [hs]
+  | inr _ =>
+  obtain ⟨i₀⟩ : Nonempty ι := inferInstance
   obtain ⟨C₀, hC₀, hC⟩ := exists_setIntegral_norm_fourierInv_le (H := H) b hN
   refine ⟨C₀ * √(Fintype.card ι) * √(volume.real (ball (0 : V) 1)), by positivity,
     fun σ t A ht hσ hσN R hR ↦ ?_⟩
-  have hsum := sqrt_sum_norm_toLp_iterate_lineDerivOp_sq_le b σ N ht.le
+  have hA : 0 ≤ A := TauCeti.nonneg_of_le_div_pow ht (hσN i₀ 0) (norm_nonneg _)
+  have hsum := sqrt_sum_norm_toLp_iterate_lineDerivOp_sq_le b σ N ht.le (by positivity)
     (closure_minimal hσ isClosed_closedBall) hσN
   have hte : t ^ ((finrank ℝ V : ℝ) / 2 - N) = t ^ ((finrank ℝ V : ℝ) / 2) / t ^ N := by
     rw [Real.rpow_sub ht, Real.rpow_natCast]
@@ -211,11 +223,12 @@ theorem exists_integral_norm_fourierInv_le_of_support_subset {ι : Type*} [Finty
   obtain ⟨C₀, hC₀, hC⟩ := exists_integral_norm_fourierInv_le (H := H) b hN
   refine ⟨C₀ * √(volume.real (ball (0 : V) 1)) * (1 + √(Fintype.card ι)), by positivity,
     fun σ t A ht hσ hσA hσN ↦ ?_⟩
+  have hA : 0 ≤ A := (norm_nonneg _).trans (hσA 0)
   -- At `R = t⁻¹`, the `L¹` bound `exists_integral_norm_fourierInv_le` is controlled by the `L²`
   -- norms of `σ` and of its `N`-th derivatives, which the support and the bounds control.
   have h₀ := norm_toLp_two_le_of_support_subset_closedBall σ ht.le hσ hσA
   have hsum := sqrt_sum_norm_toLp_iterate_lineDerivOp_sq_le b σ N ht.le
-    (closure_minimal hσ isClosed_closedBall) hσN
+    (div_nonneg hA (by positivity)) (closure_minimal hσ isClosed_closedBall) hσN
   have h₁ : t⁻¹ ^ ((finrank ℝ V : ℝ) / 2) = (t ^ ((finrank ℝ V : ℝ) / 2))⁻¹ :=
     Real.inv_rpow ht.le _
   have h₂ : t⁻¹ ^ ((finrank ℝ V : ℝ) / 2 - N) = t ^ N / t ^ ((finrank ℝ V : ℝ) / 2) := by
@@ -254,6 +267,7 @@ theorem exists_integral_norm_fourierInv_add_sub_le_of_support_subset {ι : Type*
       le_refl]
   | inr _ =>
   obtain ⟨i₀⟩ : Nonempty ι := inferInstance
+  have hA : 0 ≤ A := TauCeti.nonneg_of_le_div_pow ht (hσk 0 (Nat.zero_le _) i₀ 0) (norm_nonneg _)
   have hσt : tsupport σ ⊆ closedBall 0 t := closure_minimal hσ isClosed_closedBall
   -- The symbol `τ ξ = ⟪h, ξ⟫ σ ξ` of the derivative of the kernel along `h`.
   have hi : (inner ℝ · h : V → ℝ) = ⇑(innerSL ℝ h) := funext fun _ ↦ real_inner_comm _ _
@@ -261,7 +275,7 @@ theorem exists_integral_norm_fourierInv_add_sub_le_of_support_subset {ι : Type*
   -- `τ` is bounded by `A t ‖h‖`, and its `(M + 1)`-st derivatives by `(M + 2) A t ^ (-M) ‖h‖`.
   have hτ := norm_toLp_smulLeftCLM_clm_le σ ht.le hσt (M := A)
     (fun ξ ↦ by simpa using hσk 0 (Nat.zero_le _) i₀ ξ) (innerSL ℝ h)
-  have hsum := sqrt_sum_norm_toLp_iterate_lineDerivOp_smulLeftCLM_clm_sq_le b σ ht hσt
+  have hsum := sqrt_sum_norm_toLp_iterate_lineDerivOp_smulLeftCLM_clm_sq_le b σ ht hA hσt
     (innerSL ℝ h) M (hσk M (by omega)) (hσk (M + 1) le_rfl)
   rw [innerSL_apply_norm] at hτ hsum
   have h₁ : t⁻¹ ^ ((finrank ℝ V : ℝ) / 2) = (t ^ ((finrank ℝ V : ℝ) / 2))⁻¹ :=

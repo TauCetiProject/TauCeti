@@ -17,7 +17,6 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # The kernel of the Kohn–Nirenberg quantization
@@ -722,8 +721,12 @@ theorem one_add_norm_div_pow_mul_norm_quantizationKernel_le (a : Symbol n V W m)
       · exact h
     obtain ⟨j, hj⟩ := Finite.exists_max fun i ↦ |(x - y) i|
     have hnorm : ‖x - y‖ ≤ √n * |(x - y) j| := by
-      simpa using PiLp.norm_le_sqrt_card_mul_of_forall_norm_le (x := x - y) (c := |(x - y) j|)
-        fun i ↦ (Real.norm_eq_abs _).trans_le (hj i)
+      refine ((EuclideanSpace.basisFun (Fin n) ℝ).norm_le_card_mul_iSup_norm_inner
+        (x - y)).trans ?_
+      simp only [Fintype.card_fin, EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left,
+        map_one, one_mul, Real.norm_eq_abs]
+      gcongr
+      exact ciSup_le hj
     calc (‖x - y‖ / R) ^ N * K ≤ (√n * |(x - y) j| / R) ^ N * K := by gcongr
       _ = √n ^ N * (|(x - y) j| ^ N * K) / R ^ N := by rw [div_pow, mul_pow]; ring
       _ ≤ √n ^ N * (c * (A * R ^ N)) / R ^ N := by

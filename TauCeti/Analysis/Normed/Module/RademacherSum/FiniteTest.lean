@@ -87,7 +87,9 @@ theorem exists_nontrivialType_of_typeConstant_lt_sqrt {N : ℕ} (hN : 1 < N)
   · rw [rademacherSecondMoment_of_isEmpty]
     positivity
   have hxnorm : ‖WithLp.toLp 2 x‖ ≤ Real.sqrt n := by
-    simpa using PiLp.norm_le_sqrt_card_mul_of_forall_norm_le (x := WithLp.toLp 2 x) hx
+    have hsup : ‖x‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).mpr hx
+    exact (PiLp.norm_le_sqrt_card_mul_norm_ofLp (WithLp.toLp 2 x)).trans
+      (by simpa using mul_le_mul_of_nonneg_left hsup (Real.sqrt_nonneg (n : ℝ)))
   calc
     rademacherSecondMoment x ≤ rademacherTypeConstant E n * ‖WithLp.toLp 2 x‖ :=
       rademacherSecondMoment_le_typeConstant_mul x
