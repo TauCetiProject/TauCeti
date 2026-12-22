@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
-public import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
+public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
 public import TauCeti.Examples.Analysis.ODE.RungeKutta.Basic
 import Mathlib.Tactic.FieldSimp
 

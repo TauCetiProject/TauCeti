@@ -6,27 +6,28 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-public import TauCeti.Analysis.ODE.RungeKutta.StabilityFunction
+public import TauCeti.Analysis.ODE.RungeKutta.Stability.Function
+import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
 # The numerator and denominator of the stability function
 
-The stability function `R` of a Butcher tableau `(A, b, c)` with `s` stages is a rational function:
-`R = P / Q` with the polynomials
+The stability function `R` of a Butcher tableau `(A, b, c)` with `s` stages satisfies
+`R z = P z / Q z` wherever `Q z ≠ 0`, with the polynomials
 
   `P = det (1 - X A + X 𝟙 bᵀ)`, `Q = det (1 - X A)`
 
 over `ℂ`, where `𝟙` is the vector with all entries `1`. Both have degree at most `s` and value `1`
-at `0`. The quotient `P z / Q z` is the value of `TauCeti.ButcherTableau.stabilityFunction` at
-every `z` with `Q z ≠ 0`; at a zero of `Q` that function is `1` by convention, while the quotient
-is `0` in Lean. For an explicit tableau `Q = 1`, so `R = P` is a polynomial.
+at `0`. At a zero of `Q`, `TauCeti.ButcherTableau.stabilityFunction` is `1` by convention,
+while the quotient is `0` in Lean. For an explicit tableau `Q = 1`, so `R = P` is a polynomial.
 
 With `charpolyRev M = det (1 - X M)`, the polynomials are `P = charpolyRev (A - 𝟙 bᵀ)` and
 `Q = charpolyRev A`.
 
 ## Main definitions
 
+* `TauCeti.ButcherTableau.realStabNum`: the numerator over `ℝ` before extending coefficients.
 * `TauCeti.ButcherTableau.stabNum`: the numerator `P`.
 * `TauCeti.ButcherTableau.stabDen`: the denominator `Q`.
 
@@ -59,19 +60,33 @@ namespace TauCeti.ButcherTableau
 
 variable {s : ℕ} (T : ButcherTableau s)
 
+/-- The real stability numerator, shared with the determinant-preservation argument. -/
+noncomputable def realStabNum : ℝ[X] := (T.A - vecMulVec 1 T.b).charpolyRev
+
+/-- The real numerator as a reversed characteristic polynomial. -/
+theorem realStabNum_def : T.realStabNum = (T.A - vecMulVec 1 T.b).charpolyRev :=
+  (rfl)
+
 /-- The **numerator of the stability function**, the polynomial `det (1 - X A + X 𝟙 bᵀ)` over `ℂ`,
-defined as `det (1 - X M)` for the matrix `M = A - 𝟙 bᵀ`. -/
+obtained by extending the coefficients of `realStabNum`. -/
 noncomputable def stabNum : ℂ[X] :=
-  (T.A.map ((↑) : ℝ → ℂ) - vecMulVec 1 fun j ↦ (T.b j : ℂ)).charpolyRev
+  T.realStabNum.map Complex.ofRealHom
 
 /-- The **denominator of the stability function**, the polynomial `det (1 - X A)` over `ℂ`. -/
 noncomputable def stabDen : ℂ[X] :=
   (T.A.map ((↑) : ℝ → ℂ)).charpolyRev
 
-/-- Unfolding `stabNum`. -/
-theorem stabNum_def :
-    T.stabNum = (T.A.map ((↑) : ℝ → ℂ) - vecMulVec 1 fun j ↦ (T.b j : ℂ)).charpolyRev :=
+/-- The complex numerator is the image of the real numerator. -/
+theorem stabNum_eq_map_realStabNum : T.stabNum = T.realStabNum.map Complex.ofRealHom :=
   (rfl)
+
+/-- The numerator as a reversed characteristic polynomial over `ℂ`. -/
+theorem stabNum_def :
+    T.stabNum = (T.A.map ((↑) : ℝ → ℂ) - vecMulVec 1 fun j ↦ (T.b j : ℂ)).charpolyRev := by
+  rw [stabNum_eq_map_realStabNum, realStabNum_def, ← charpolyRev_map,
+    Matrix.map_sub _ (map_sub Complex.ofRealHom), Matrix.map_vecMulVec Complex.ofRealHom]
+  simp only [Function.comp_def, Pi.one_apply, map_one]
+  rfl
 
 /-- Unfolding `stabDen`. -/
 theorem stabDen_def : T.stabDen = (T.A.map ((↑) : ℝ → ℂ)).charpolyRev :=
@@ -82,10 +97,9 @@ matrix of polynomials. -/
 theorem stabNum_eq_det :
     T.stabNum = (1 - (X : ℂ[X]) • T.A.map (fun a ↦ C (a : ℂ)) +
       (X : ℂ[X]) • vecMulVec (fun _ ↦ 1) fun j ↦ C (T.b j : ℂ)).det := by
-  rw [stabNum_def, charpolyRev]
-  congr 1
-  ext1 i j
-  simp [vecMulVec_apply, mul_sub, sub_add]
+  rw [stabNum_def, charpolyRev, Matrix.map_sub _ (map_sub C),
+    Matrix.map_vecMulVec C, Matrix.map_map, smul_sub, sub_add]
+  simp [Function.comp_def]
 
 /-- The denominator of the stability function is the determinant `det (1 - X A)` of a matrix of
 polynomials. -/
@@ -134,15 +148,33 @@ theorem stabilityFunction_eq_eval_stabNum_div_eval_stabDen {z : ℂ} (hz : T.sta
   rw [eval_stabDen] at hz
   rw [eval_stabNum, eval_stabDen, stabilityFunction_eq_det_div hz]
 
+/-- At a root of the denominator, the stability function takes the value `1`. -/
+theorem stabilityFunction_of_eval_stabDen_eq_zero {z : ℂ} (hz : T.stabDen.eval z = 0) :
+    T.stabilityFunction z = 1 := by
+  rw [eval_stabDen] at hz
+  exact T.stabilityFunction_of_det_eq_zero hz
+
+/-- A nilpotent stage matrix gives the constant denominator `1`. -/
+theorem stabDen_eq_one_of_isNilpotent (hA : IsNilpotent T.A) : T.stabDen = 1 := by
+  have hM : IsNilpotent (T.A.map ((↑) : ℝ → ℂ)) := hA.map Complex.ofRealHom.mapMatrix
+  obtain ⟨c, _, hc⟩ := Polynomial.isUnit_iff.mp (isUnit_charpolyRev_of_isNilpotent hM)
+  have hc1 : c = 1 := by simpa using congrArg (eval 0) hc
+  rw [stabDen_def, ← hc, hc1, map_one]
+
+/-- With constant denominator `1`, the stability function is the polynomial `stabNum`. -/
+theorem stabilityFunction_eq_eval_stabNum_of_stabDen_eq_one (h : T.stabDen = 1) (z : ℂ) :
+    T.stabilityFunction z = T.stabNum.eval z := by
+  have hQ : T.stabDen.eval z = 1 := by rw [h, eval_one]
+  rw [stabilityFunction_eq_eval_stabNum_div_eval_stabDen (hQ ▸ one_ne_zero), hQ, div_one]
+
 /-- For an explicit tableau the denominator of the stability function is the constant `1`. -/
+@[simp]
 theorem stabDen_eq_one_of_isExplicit (hT : T.IsExplicit) : T.stabDen = 1 :=
-  Polynomial.funext fun z ↦ by
-    rw [eval_stabDen, det_one_sub_smul_eq_one_of_isExplicit hT, eval_one]
+  stabDen_eq_one_of_isNilpotent ⟨s, hT.pow_eq_zero⟩
 
 /-- The stability function of an explicit tableau is the polynomial `stabNum`. -/
 theorem stabilityFunction_eq_eval_stabNum_of_isExplicit (hT : T.IsExplicit) (z : ℂ) :
-    T.stabilityFunction z = T.stabNum.eval z := by
-  have hQ : T.stabDen.eval z = 1 := by rw [stabDen_eq_one_of_isExplicit hT, eval_one]
-  rw [stabilityFunction_eq_eval_stabNum_div_eval_stabDen (hQ ▸ one_ne_zero), hQ, div_one]
+    T.stabilityFunction z = T.stabNum.eval z :=
+  stabilityFunction_eq_eval_stabNum_of_stabDen_eq_one (stabDen_eq_one_of_isExplicit hT) z
 
 end TauCeti.ButcherTableau
