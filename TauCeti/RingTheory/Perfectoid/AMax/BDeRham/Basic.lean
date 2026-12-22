@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
 public import TauCeti.RingTheory.Perfectoid.AMax.BDeRham.Plus
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Logarithm
 
-import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
 import TauCeti.RingTheory.Perfectoid.AMax.MuUnit
 
@@ -17,12 +16,15 @@ import TauCeti.RingTheory.Perfectoid.AMax.MuUnit
 # The map from `B_max` to `B_dR`
 
 Let `A` be a `p`-adically complete domain in which `p` is neither zero nor a unit, such that
-Mathlib's `B_dR⁺ = BDeRhamPlus A p` is a discrete valuation ring whose maximal ideal is the kernel
-of `θ`, and let `ε ∈ A♭` be such that `ξ = xi p ε` generates the kernel of Fontaine's map
-`θ : W(A♭) → A`. This holds for the ring of integers `𝒪_C` of a complete nonarchimedean perfectoid
-field `C` of characteristic zero (`TauCeti.maximalIdeal_bDeRhamPlus_integer`), and for a
-`p`-adically complete valuation subring of an algebraically closed field of characteristic zero,
-such as `𝓞_ℂ_[p]` (`TauCeti.maximalIdeal_bDeRhamPlus_of_isAlgClosed`). The period `t = log[ε]` of
+Mathlib's `B_dR⁺ = BDeRhamPlus A p` is a local ring (for injectivity, a discrete valuation ring)
+whose maximal ideal is the kernel of `θ`, and let `ε ∈ A♭` be such that `ξ = xi p ε` generates the
+kernel of Fontaine's map `θ : W(A♭) → A`. The hypotheses on `B_dR⁺` hold for the ring of integers
+`𝒪_C` of a complete nonarchimedean perfectoid field `C` of characteristic zero
+(`TauCeti.maximalIdeal_bDeRhamPlus_integer`), and for a `p`-adically complete valuation subring of
+an algebraically closed field of characteristic zero, such as `𝓞_ℂ_[p]`
+(`TauCeti.maximalIdeal_bDeRhamPlus_of_isAlgClosed`). Over `𝒪_C`, `ξ` generates the kernel of `θ`
+when the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity
+(`PreTilt.ker_fontaineTheta_eq_span_xi`). The period `t = log[ε]` of
 `B⁺_max` becomes a uniformizer of `B_dR⁺`, so `B⁺_max → B_dR⁺` extends to a map from
 `B_max = B⁺_max[1/t]` to `B_dR`. This map is injective, so `B_max` is an integral domain, and
 `B_dR = B_max + B_dR⁺`.
@@ -33,16 +35,13 @@ such as `𝓞_ℂ_[p]` (`TauCeti.maximalIdeal_bDeRhamPlus_of_isAlgClosed`). The 
 
 ## Main results
 
-* `TauCeti.Perfectoid.BMaxPlus.exists_xi_pow_dvd_sub_toBDeRhamPlus`: every element of `B_dR⁺` is
-  congruent modulo `ξ ^ n` to the image of an element of `B⁺_max`.
 * `TauCeti.Perfectoid.BMaxPlus.associated_toBDeRhamPlus_period_xi`,
   `TauCeti.Perfectoid.BMaxPlus.irreducible_toBDeRhamPlus_period`,
   `TauCeti.Perfectoid.BMaxPlus.isUnit_algebraMap_toBDeRhamPlus_period`: the image of `t` in
   `B_dR⁺` is a unit multiple of `ξ`, a uniformizer, and a unit in `B_dR`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.eq_toBDeRham`,
   `TauCeti.Perfectoid.BMaxAwayPeriod.toBDeRham_injective`: uniqueness and injectivity.
-* `TauCeti.Perfectoid.BMaxPlus.isDomain`, `TauCeti.Perfectoid.BMaxAwayPeriod.isDomain`: `B⁺_max` and
-  `B_max` are integral domains.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.isDomain`: `B_max` is an integral domain.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.exists_toBDeRham_sub_eq_algebraMap`: every element of `B_dR` is
   the sum of an element of `B_max` and an element of `B_dR⁺`.
 
@@ -66,53 +65,19 @@ open _root_.WittVector Ideal
 
 namespace TauCeti.Perfectoid
 
-section General
-
-variable (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
-  [IsAdicComplete (span {(p : A)}) A] {ε : PreTilt A p}
-  (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ span {(p : WittVector p (PreTilt A p))})
-    (xi p ε))
-  (hker : RingHom.ker (fontaineTheta A p) = span {xi p ε})
-
-/-- Every element of `B_dR⁺` is congruent modulo `ξ ^ n` to the image of an element of `B⁺_max`. -/
-theorem BMaxPlus.exists_xi_pow_dvd_sub_toBDeRhamPlus (n : ℕ) (b : BDeRhamPlus A p) :
-    ∃ y, TauCeti.toBDeRhamPlus A p (xi p ε) ^ n ∣ b - toBDeRhamPlus p hξ hker y := by
-  have hI := ker_fontaineThetaInvertP_eq_span A p hker
-  obtain ⟨x, hx⟩ := AdicCompletion.exists_sub_algebraMap_mem_map_pow
-    (I := RingHom.ker (fontaineThetaInvertP A p)) (hI ▸ Submodule.fg_span_singleton _) n b
-  have hy : toBDeRhamPlus p hξ hker (ofInvertP p ε x) =
-      AdicCompletion.of (RingHom.ker (fontaineThetaInvertP A p)) _ x :=
-    (bDeRhamPlusEquiv p hξ hker).injective (by
-      rw [bDeRhamPlusEquiv_toBDeRhamPlus, bDeRhamPlusEquiv_of])
-  refine ⟨ofInvertP p ε x, ?_⟩
-  rw [toBDeRhamPlus_eq_of, hy, ← mem_span_singleton]
-  refine Ideal.map_le_iff_le_comap.mpr (fun c hc ↦ ?_) hx
-  rw [hI, span_singleton_pow, mem_span_singleton] at hc
-  have h := map_dvd (algebraMap _ (AdicCompletion (RingHom.ker (fontaineThetaInvertP A p))
-    (Localization.Away (p : WittVector p (PreTilt A p))))) hc
-  rw [map_pow, AdicCompletion.algebraMap_apply _ (algebraMap _ _ (xi p ε)),
-    Algebra.algebraMap_self, RingHom.id_apply] at h
-  exact mem_span_singleton.mpr h
-
-end General
-
 section Domain
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [IsDomain A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] (hp : (p : A) ≠ 0) {ε : PreTilt A p}
   (hker : RingHom.ker (fontaineTheta A p) = span {xi p ε})
 
-include hp hker in
-/-- If `B_dR⁺` is a domain, then `B⁺_max` is an integral domain. -/
-theorem BMaxPlus.isDomain [IsDomain (BDeRhamPlus A p)] : IsDomain (BMaxPlus p ε) :=
-  (toBDeRhamPlus_injective p (PreTilt.isSMulRegular_xi_of_ker hp hker) hker).isDomain _
-
 variable [Algebra ℤ_[p] (WittVector p (PreTilt A p))]
 
 include hp hker in
-/-- If `B_dR⁺` is a domain, then `B_max` is an integral domain. -/
+/-- Let `ξ = xi p ε` generate the kernel of `θ` and let `p ≠ 0` in `A`. If `B_dR⁺` is a domain,
+then `B_max` is an integral domain. -/
 theorem BMaxAwayPeriod.isDomain [IsDomain (BDeRhamPlus A p)] : IsDomain (BMaxAwayPeriod p ε) :=
-  have := BMaxPlus.isDomain hp hker
+  have := BMaxPlus.isDomain p (PreTilt.isSMulRegular_xi_of_ker hp hker) hker
   IsLocalization.isDomain_localization (Submonoid.powers_le.mpr (by
     rw [bCrisPlusPeriod_def]
     exact toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors p ε
@@ -121,8 +86,9 @@ theorem BMaxAwayPeriod.isDomain [IsDomain (BDeRhamPlus A p)] : IsDomain (BMaxAwa
 
 local notation "ι" => BMaxPlus.toBDeRhamPlus p (PreTilt.isSMulRegular_xi_of_ker hp hker) hker
 
-/-- If `B_dR⁺` is a local ring whose maximal ideal is the kernel of `θ`, then the image in `B_dR⁺`
-of the period `t` of `B⁺_max` is a unit multiple of `ξ`. -/
+/-- Let `ξ = xi p ε` generate the kernel of `θ` and let `p ≠ 0` in `A`. If `B_dR⁺` is a local ring
+whose maximal ideal is the kernel of `θ`, then the image in `B_dR⁺` of the period `t` of `B⁺_max`
+is a unit multiple of `ξ`. -/
 theorem BMaxPlus.associated_toBDeRhamPlus_period_xi [IsLocalRing (BDeRhamPlus A p)]
     (hmax : IsLocalRing.maximalIdeal (BDeRhamPlus A p) =
       RingHom.ker (fontaineThetaBDeRhamPlus A p)) :
@@ -141,8 +107,9 @@ variable [IsLocalRing (BDeRhamPlus A p)]
 
 include hp hker hmax
 
-/-- If `B_dR⁺` is a local ring whose maximal ideal is the kernel of `θ`, then the image in `B_dR` of
-the period `t` of `B⁺_max` is a unit. -/
+/-- Let `ξ = xi p ε` generate the kernel of `θ` and let `p ≠ 0` in `A`. If `B_dR⁺` is a local ring
+whose maximal ideal is the kernel of `θ`, then the image in `B_dR` of the period `t` of `B⁺_max`
+is a unit. -/
 theorem BMaxPlus.isUnit_algebraMap_toBDeRhamPlus_period :
     IsUnit (algebraMap (BDeRhamPlus A p) (BDeRham A p)
       (ι (toBMaxPlus p ε (bCrisPlusPeriod p ε)))) :=
@@ -211,8 +178,9 @@ variable [IsDomain (BDeRhamPlus A p)] [IsDiscreteValuationRing (BDeRhamPlus A p)
 
 include hp hker hmax
 
-/-- If `B_dR⁺` is a discrete valuation ring whose maximal ideal is the kernel of `θ`, then the image
-in `B_dR⁺` of the period `t` of `B⁺_max` is a uniformizer. -/
+/-- Let `ξ = xi p ε` generate the kernel of `θ` and let `p ≠ 0` in `A`. If `B_dR⁺` is a discrete
+valuation ring whose maximal ideal is the kernel of `θ`, then the image in `B_dR⁺` of the period `t`
+of `B⁺_max` is a uniformizer. -/
 theorem BMaxPlus.irreducible_toBDeRhamPlus_period :
     Irreducible (ι (toBMaxPlus p ε (bCrisPlusPeriod p ε))) := by
   rw [IsDiscreteValuationRing.irreducible_iff_uniformizer, hmax,
@@ -221,7 +189,8 @@ theorem BMaxPlus.irreducible_toBDeRhamPlus_period :
 
 namespace BMaxAwayPeriod
 
-/-- The map `B_max → B_dR` is injective. -/
+/-- If `B_dR⁺` is a discrete valuation ring whose maximal ideal is the kernel of `θ`, then the map
+`B_max → B_dR` is injective. -/
 theorem toBDeRham_injective : Function.Injective (toBDeRham hp hker hmax) := by
   refine (IsLocalization.lift_injective_iff _).mpr fun x y ↦ ?_
   rw [(algebraMap_injective p ε hker

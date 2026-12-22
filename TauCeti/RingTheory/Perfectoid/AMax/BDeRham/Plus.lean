@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.CompletionEquiv
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 
 import TauCeti.Algebra.Divisibility.Hom
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 
@@ -42,6 +43,9 @@ of `B⁺_max` is divisible by `ξ ^ n` if and only if its image in `B_dR⁺` is.
   `TauCeti.Perfectoid.BMaxPlus.toBDeRhamPlus_xi_pow_dvd_iff`,
   `TauCeti.Perfectoid.BMaxPlus.eq_toBDeRhamPlus`: injectivity, divisibility by powers of `ξ`, and
   uniqueness.
+* `TauCeti.Perfectoid.BMaxPlus.exists_xi_pow_dvd_sub_toBDeRhamPlus`: every element of `B_dR⁺` is
+  congruent modulo `ξ ^ n` to the image of an element of `B⁺_max`.
+* `TauCeti.Perfectoid.BMaxPlus.isDomain`: `B⁺_max` is an integral domain if `B_dR⁺` is.
 * `TauCeti.Perfectoid.BMaxPlus.fontaineThetaBDeRhamPlus_toBDeRhamPlus`,
   `TauCeti.Perfectoid.BMaxPlus.bDeRhamPlusMap_toBDeRhamPlus`: compatibility with `θ` and with the
   maps induced by homomorphisms `A → A'`.
@@ -219,6 +223,27 @@ theorem toBDeRhamPlus_injective : Function.Injective (toBDeRhamPlus p hξ hker) 
   (injective_iff_map_eq_zero _).mpr fun y hy ↦ eq_zero_of_forall_pow_dvd p ε hξ 0 fun n ↦ by
     rw [mul_zero, sub_zero, ← toBDeRhamPlus_xi_pow_dvd_iff p hξ hker, hy]
     exact dvd_zero _
+
+include hξ hker in
+/-- Let `ξ = xi p ε` be regular modulo `p` and generate the kernel of `θ`. If `B_dR⁺` is a domain,
+then so is `B⁺_max`. -/
+theorem isDomain [IsDomain (BDeRhamPlus A p)] : IsDomain (BMaxPlus p ε) :=
+  (toBDeRhamPlus_injective p hξ hker).isDomain _
+
+/-- Every element of `B_dR⁺` is congruent modulo `ξ ^ n` to the image of an element of `B⁺_max`. -/
+theorem exists_xi_pow_dvd_sub_toBDeRhamPlus (n : ℕ) (b : BDeRhamPlus A p) :
+    ∃ y, TauCeti.toBDeRhamPlus A p (xi p ε) ^ n ∣ b - toBDeRhamPlus p hξ hker y := by
+  have hfg : (RingHom.ker (fontaineThetaInvertP A p)).FG :=
+    ker_fontaineThetaInvertP_eq_span A p hker ▸ Submodule.fg_span_singleton _
+  -- `BDeRhamPlus A p` is by definition the completion of `W(A♭)[1/p]` at the kernel of `θ`
+  obtain ⟨x, hx⟩ : ∃ x, b - algebraMap _ (BDeRhamPlus A p) x ∈
+      (RingHom.ker (fontaineThetaInvertP A p) ^ n).map (algebraMap _ (BDeRhamPlus A p)) :=
+    AdicCompletion.exists_sub_algebraMap_mem_map_pow hfg n b
+  refine ⟨ofInvertP p ε x, ?_⟩
+  rw [toBDeRhamPlus_ofInvertP, ← mem_span_singleton, ← span_singleton_pow,
+    ← ker_fontaineThetaBDeRhamPlus_eq_span A p hker,
+    ker_fontaineThetaBDeRhamPlus_pow_eq_map A p hfg]
+  exact hx
 
 include hker in
 /-- `B_dR⁺` is separated for the kernel of `θ`. -/
