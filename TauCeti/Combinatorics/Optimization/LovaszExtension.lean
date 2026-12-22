@@ -17,6 +17,7 @@ import Mathlib.Order.UpperLower.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Data.Fintype.Sort
 
 /-!
@@ -300,26 +301,21 @@ theorem sub_le_lovaszExtension {f : Finset α → ℝ} {m : ℝ} (hm : ∀ S, m 
     simp only [ha]
     split_ifs
     exacts [hw.2 _, zero_le_one]
-  have hanti (c : ℕ) (hc : c + 1 ≤ Fintype.card α) : a (c + 1) ≤ a c := by
-    rcases hc.lt_or_eq with hc | hc
-    · simp only [ha, hc, (Nat.lt_succ_self c).trans hc, dite_true]
-      exact hσ (Fin.mk_le_mk.2 c.le_succ)
-    · simpa only [ha, hc, lt_irrefl, dite_false] using ha₀ c
-  -- summation by parts, as an inequality: each coefficient `a k - a (k + 1)` is nonnegative
-  have key (c : ℕ) (hc : c ≤ Fintype.card α) :
-      a c * (g c - m) - a 0 * (g 0 - m) ≤ ∑ k ∈ range c, a k * (g (k + 1) - g k) := by
-    induction c with
-    | zero => simp
-    | succ c ih =>
-      rw [sum_range_succ]
-      have := mul_le_mul_of_nonneg_right (hanti c hc) (sub_nonneg.2 (hm {i | (σ i : ℕ) < c + 1}))
-      linarith [ih (Nat.le_of_succ_le hc)]
+  have hanti (c : ℕ) (hc : c + 1 < Fintype.card α) : a (c + 1) ≤ a c := by
+    simp only [ha, hc, (Nat.lt_succ_self c).trans hc, dite_true]
+    exact hσ (Fin.mk_le_mk.2 c.le_succ)
+  -- Abel's inequality: the partial sums `g k - g 0` of `g (k + 1) - g k` dominate those of the
+  -- sequence that is `m - g 0` at `0` and zero elsewhere
+  have key := sum_range_smul_le_sum_range_smul (f := fun k ↦ if k = 0 then m - g 0 else 0)
+    (g := fun k ↦ g (k + 1) - g k) (w := a) (N := Fintype.card α) (fun c _ ↦ by
+      rw [sum_range_sub g]
+      rcases c with _ | c
+      · simp
+      · simpa [hg] using hm {i | (σ i : ℕ) < c + 1}) hanti (ha₀ _)
   have hg₀ : g 0 = f ∅ := by simp [hg]
-  have han : a (Fintype.card α) = 0 := by simp [ha]
-  have := key (Fintype.card α) le_rfl
-  rw [han, zero_mul, zero_sub, hg₀] at this
+  simp only [smul_eq_mul, mul_ite, mul_zero, sum_ite_eq', mem_range, hg₀] at key
   rw [hsum]
-  nlinarith [ha₀ 0, ha₁ 0, hm ∅]
+  split_ifs at key <;> nlinarith [ha₀ 0, ha₁ 0, hm ∅]
 
 /-- For a set function `f` with `f ∅ = 0`, the least value of the Lovász extension on the unit
 cube `[0, 1]^α` is the least value of `f`: a real `m` is one exactly when it is the other. The
