@@ -277,8 +277,8 @@ theorem CountablyRectifiable.sigmaFinite_restrict {k : ℕ} {s : Set V}
       ← Set.sdiff_eq, hnull]
     exact ENNReal.zero_lt_top
   · refine (Measure.restrict_apply_le _ _).trans_lt ?_
-    simpa only [finrank_euclideanSpace_fin] using
-      (hK p.1).lipschitzOnWith.euclideanHausdorffMeasure_image_lt_top Metric.isBounded_closedBall
+    simpa only [Measure.euclideanHausdorffMeasure_lt_top_iff, finrank_euclideanSpace_fin] using
+      (hK p.1).lipschitzOnWith.hausdorffMeasure_image_lt_top Metric.isBounded_closedBall
 
 /-- A countably `k`-rectifiable set is cut by countably many pairwise disjoint measurable sets
 covering the space into pieces of finite `μHE[k]` measure. -/

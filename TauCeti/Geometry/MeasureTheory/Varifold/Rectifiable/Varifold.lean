@@ -36,8 +36,9 @@ everywhere on `W`.
 * `Euclidean.rectifiableVarifold_eq_iff`: the almost everywhere uniqueness of the data.
 * `Euclidean.rectifiableVarifold_eq_of_weight_eq`: `v(S, θ)` is determined by its weight.
 * `Euclidean.restrict_rectifiableVarifold`: `v(S, θ)⌞A = v(S ∩ A, θ)`.
-* `Euclidean.rectifiableVarifold_add`: `v(S₁, θ₁) + v(S₂, θ₂) = v(S₁ ∪ S₂, θ₁ + θ₂)`, the
-  multiplicities being extended by zero.
+* `Euclidean.rectifiableVarifold_add_rectifiableVarifold`:
+  `v(S₁, θ₁) + v(S₂, θ₂) = v(S₁ ∪ S₂, θ₁ + θ₂)`, the multiplicities being extended by zero.
+* `Euclidean.rectifiableVarifold_add_left`: `v(S, θ₁ + θ₂) = v(S, θ₁) + v(S, θ₂)`.
 * `Euclidean.eq_rectifiableVarifold_iff`: `V = v(S, θ)` exactly when the weights agree and `V` is
   carried by the tangent planes of `S`.
 * `Euclidean.eq_rectifiableVarifold_of_immersions`: a varifold carried by the tangent planes of
@@ -339,7 +340,7 @@ theorem rectifiableVarifold_add_left (hS : CountablyRectifiable k S)
 
 /-- **Sum law**: `v(S₁, θ₁) + v(S₂, θ₂) = v(S₁ ∪ S₂, θ₁ + θ₂)`, where the multiplicities are
 extended by zero off `S₁` and off `S₂`. -/
-theorem rectifiableVarifold_add (hS₁ : CountablyRectifiable k S₁)
+theorem rectifiableVarifold_add_rectifiableVarifold (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S₁))
     (hS₂ : CountablyRectifiable k S₂) (hS₂m : NullMeasurableSet S₂ μHE[k]) :
     rectifiableVarifold k W S₁ θ₁ + rectifiableVarifold k W S₂ θ₂ =
@@ -359,7 +360,7 @@ theorem rectifiableVarifold_union (hS₁ : CountablyRectifiable k S₁)
       rectifiableVarifold k W S₁ θ + rectifiableVarifold k W S₂ θ := by
   have hθ₁ : AEMeasurable θ (μHE[k].restrict S₁) :=
     hθ.mono_measure (Measure.restrict_mono_set _ subset_union_left)
-  rw [rectifiableVarifold_add hS₁ hS₁m hθ₁ hS₂ hS₂m]
+  rw [rectifiableVarifold_add_rectifiableVarifold hS₁ hS₁m hθ₁ hS₂ hS₂m]
   refine rectifiableVarifold_congr (hS₁.union hS₂) (hS₁m.union hS₂m) hθ .rfl ?_
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx hxS
   rcases hxS.1 with hx₁ | hx₂

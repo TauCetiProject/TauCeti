@@ -20,12 +20,14 @@ when `θ` can be taken with values in `ℕ`. As for every varifold in this libra
 compact sets is the separate hypothesis `IsFiniteMeasureOnCompacts V`; it says that `θ` is locally
 integrable on `S` (`Euclidean.isFiniteMeasureOnCompacts_rectifiableVarifold_iff`).
 
-The data can be normalised: `S` can be taken Borel and contained in `W`, and `θ` Borel, and positive
-and finite on `S` (`Euclidean.IsRectifiable.exists_normalized`), so that these are the rectifiable
-varifolds of the references. The multiplicity is unique almost everywhere, so `v(S, θ)` is integral
-exactly when `θ` is integer-valued almost everywhere on `S ∩ W`
-(`Euclidean.isIntegral_rectifiableVarifold_iff`), and a rectifiable varifold is determined by its
-weight (`Euclidean.IsRectifiable.eq_of_weight_eq`).
+When `V` is finite on compact sets the data can be normalised: `S` can be taken Borel and contained
+in `W`, and `θ` Borel, and positive and finite on `S` (`Euclidean.IsRectifiable.exists_normalized`).
+So the rectifiable varifolds that are finite on compact sets are the rectifiable varifolds of the
+references. Without this hypothesis `θ` may be infinite.
+
+The multiplicity is unique almost everywhere, so `v(S, θ)` is integral exactly when `θ` is
+integer-valued almost everywhere on `S ∩ W` (`Euclidean.isIntegral_rectifiableVarifold_iff`), and a
+rectifiable varifold is determined by its weight (`Euclidean.IsRectifiable.eq_of_weight_eq`).
 
 Both classes contain the varifolds given by countably many immersions `f j` of measurable sets
 `U j ⊆ ℝ^k`, injective or not, and a multiplicity on the union of their images, whose planes are the
@@ -186,7 +188,7 @@ theorem IsRectifiable.add (h₁ : IsRectifiable V₁) (h₂ : IsRectifiable V₂
   obtain ⟨S₁, θ₁, hS₁, hS₁m, hθ₁, rfl⟩ := h₁
   obtain ⟨S₂, θ₂, hS₂, hS₂m, hθ₂, rfl⟩ := h₂
   refine ⟨S₁ ∪ S₂, _, hS₁.union hS₂, hS₁m.union hS₂m, ?_,
-    rectifiableVarifold_add hS₁ hS₁m hθ₁ hS₂ hS₂m⟩
+    rectifiableVarifold_add_rectifiableVarifold hS₁ hS₁m hθ₁ hS₂ hS₂m⟩
   exact (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).add
     ((aemeasurable_indicator_iff₀ hS₂m).2 hθ₂)).restrict
 
@@ -200,7 +202,7 @@ theorem IsIntegral.add (h₁ : IsIntegral V₁) (h₂ : IsIntegral V₂) : IsInt
       ((aemeasurable_indicator_iff₀ hS₂m).2 hθ₂)).restrict, ?_⟩
   have hθ₁' : AEMeasurable (fun x ↦ (θ₁ x : ℝ≥0∞)) (μHE[k].restrict S₁) :=
     measurable_from_nat.comp_aemeasurable hθ₁
-  rw [rectifiableVarifold_add hS₁ hS₁m hθ₁' hS₂ hS₂m]
+  rw [rectifiableVarifold_add_rectifiableVarifold hS₁ hS₁m hθ₁' hS₂ hS₂m]
   congr 1
   ext x
   by_cases hx₁ : x ∈ S₁ <;> by_cases hx₂ : x ∈ S₂ <;> simp [hx₁, hx₂]

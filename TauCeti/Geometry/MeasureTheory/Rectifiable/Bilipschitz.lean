@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
+import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -177,8 +178,9 @@ theorem exists_bilipschitz_cover_of_injective_fderiv (hU : MeasurableSet U)
   · simp_rw [iUnion_prod', ← inter_iUnion, Metric.iUnion_closedBall_nat, inter_univ, hcov]
   · exact (hm p).image_of_continuousOn_injOn (hK p).continuousOn
       ((injOn_iff_injective.2 (hbi p.1).2.injective).mono inter_subset_left)
-  · simpa only [finrank_euclideanSpace_fin] using ((hK p).euclideanHausdorffMeasure_image_lt_top
-      (Metric.isBounded_closedBall.subset inter_subset_right)).ne
+  · rw [← lt_top_iff_ne_top, Measure.euclideanHausdorffMeasure_lt_top_iff]
+    simpa only [finrank_euclideanSpace_fin] using (hK p).hausdorffMeasure_image_lt_top
+      (Metric.isBounded_closedBall.subset inter_subset_right)
 
 /-- The image of a measurable set of parameters under an immersion is countably
 `k`-rectifiable. -/

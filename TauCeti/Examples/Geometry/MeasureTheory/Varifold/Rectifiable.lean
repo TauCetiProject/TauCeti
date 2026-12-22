@@ -9,6 +9,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.IsRectifiable
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Checks for rectifiable and integral varifolds
@@ -76,11 +77,6 @@ private theorem injective_lineMapDeriv (hu₀ : u ≠ 0) : Function.Injective (l
   obtain rfl := Subsingleton.elim i 0
   exact smul_left_injective ℝ hu₀ (by simpa [lineMapDeriv] using hs)
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem isometry_line (a : E) (hu : ‖u‖ = 1) : Isometry fun t : ℝ ↦ a + t • u :=
-  by simpa [Function.comp_def] using
-    (IsometryEquiv.addLeft a).isometry.comp (LinearIsometry.toSpanSingleton ℝ E hu).isometry
-
 /-- **A line with multiplicity one is integral.** -/
 theorem isIntegral_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
     IsIntegral (lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) := by
@@ -97,7 +93,7 @@ theorem isIntegral_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
         (p.1 : E) ∈ range fun t : ℝ ↦ a + t • u := by
       rw [lineVarifold_def]
       refine (ae_map_iff hm.aemeasurable ?_).2 (.of_forall fun t ↦ ⟨t, by simp⟩)
-      exact (isometry_line a hu).isClosedEmbedding.isClosed_range.measurableSet.preimage
+      exact (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.preimage
         (measurable_subtypeVal.comp measurable_fst)
     filter_upwards [hplane, hline] with p hp ⟨t, ht⟩
     exact ⟨(), EuclideanSpace.single 0 t, mem_univ _, by simpa [lineMap] using ht,
@@ -115,7 +111,7 @@ theorem lineVarifold_eq_rectifiableVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0)
       rectifiableVarifold 1 ⊤ (range fun t : ℝ ↦ a + t • u) 1 := by
   have hL := countablyRectifiable_line a hu₀
   have hLm : NullMeasurableSet (range fun t : ℝ ↦ a + t • u) μHE[1] :=
-    (isometry_line a hu).isClosedEmbedding.isClosed_range.measurableSet.nullMeasurableSet
+    (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.nullMeasurableSet
   refine (isIntegral_lineVarifold hu hu₀).isRectifiable.eq_of_weight_eq
     (isRectifiable_rectifiableVarifold hL hLm aemeasurable_const) ?_
   rw [weight_lineVarifold_eq_restrict hu, weight_rectifiableVarifold hL hLm, Opens.coe_top,
@@ -131,7 +127,7 @@ theorem not_isIntegral_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u �
     ¬ IsIntegral ((2⁻¹ : ℝ≥0∞) • lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) := by
   have hL := countablyRectifiable_line a hu₀
   have hLm : NullMeasurableSet (range fun t : ℝ ↦ a + t • u) μHE[1] :=
-    (isometry_line a hu).isClosedEmbedding.isClosed_range.measurableSet.nullMeasurableSet
+    (isClosedEmbedding_add_smul_left a hu₀).isClosed_range.measurableSet.nullMeasurableSet
   rw [lineVarifold_eq_rectifiableVarifold hu hu₀, ← rectifiableVarifold_smul hL hLm (by simp),
     isIntegral_rectifiableVarifold_iff hL hLm (measurable_one.aemeasurable.const_smul _)]
   intro h
