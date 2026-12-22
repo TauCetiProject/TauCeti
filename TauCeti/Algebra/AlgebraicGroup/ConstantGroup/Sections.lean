@@ -36,7 +36,9 @@ namespace TauCeti.ConstantGroup
 
 universe u
 
-variable (R : Type u) [CommRing R] (G : Type u) [Finite G]
+section Eval
+
+variable (R : Type*) [CommRing R] (G : Type*) [Finite G]
 
 /-- The value of the indicator function of `g` at `g` is `1`. -/
 theorem eval_delta_self (g : G) : eval R G g (delta R G g) = 1 := by
@@ -57,6 +59,10 @@ theorem ringHom_eq_of_map_delta_eq_one {A : Type*} [CommRing A] {ψ : coordinate
   ext f
   have hf := mul_delta f g
   simpa [h] using congrArg ψ hf
+
+end Eval
+
+variable (R : Type u) [CommRing R] (G : Type u) [Finite G]
 
 /-- The open of the constant group scheme `Spec (G → R)` where the point is `g`. -/
 noncomputable def deltaOpen (g : G) : (Spec (.of (coordinateRing R G))).Opens :=
@@ -119,13 +125,23 @@ theorem iSup_deltaOpen : ⨆ g, deltaOpen R G g = ⊤ := by
 
 variable [Group G]
 
+/-- The identity of `Spec R`, as a morphism over `Spec R` from the unit object. -/
+private noncomputable def unitHom :
+    𝟙_ (Over (Spec (.of R))) ⟶ (Spec (.of R)).asOver (Spec (.of R)) :=
+  Over.homMk (𝟙 (Spec (.of R))) (by exact (Category.id_comp _).trans (Spec.map_id _))
+
+/-- Precomposition with `unitHom` does not change the underlying morphism of schemes. -/
+private theorem unitHom_comp_left {X : Over (Spec (.of R))}
+    (f : (Spec (.of R)).asOver (Spec (.of R)) ⟶ X) : (unitHom R ≫ f).left = f.left := by
+  rw [Over.comp_left]
+  -- `(unitHom R).left` is the identity of `Spec R`, the scheme underlying both objects.
+  exact Category.id_comp f.left
+
 /-- The section of the constant group scheme of `G` over `Spec R` at an element of `G`, as a group
 homomorphism from `G` to the global sections. -/
 noncomputable def groupSchemeSection :
     G →* (𝟙_ (Over (Spec (.of R))) ⟶ (groupScheme R G).X) :=
-  .mk' (fun g ↦ Over.homMk (V := (Spec (.of R)).asOver (Spec (.of R))) (𝟙 (Spec (.of R)))
-      (by exact (Category.id_comp _).trans (Spec.map_id _)) ≫
-      groupSchemePointMulEquiv R G R (toPoints R G g)) fun g h ↦ by
+  .mk' (fun g ↦ unitHom R ≫ groupSchemePointMulEquiv R G R (toPoints R G g)) fun g h ↦ by
     rw [map_mul, map_mul, MonObj.comp_mul]
 
 /-- The section at `g` is the spectrum of evaluation at `g`. -/
@@ -133,8 +149,8 @@ noncomputable def groupSchemeSection :
 theorem groupSchemeSection_left (g : G) :
     (groupSchemeSection R G g).left ≫ eqToHom (groupScheme_X_left R G) =
       Spec.map (CommRingCat.ofHom (eval R G g).toRingHom) := by
-  change (𝟙 (Spec (.of R)) ≫ (groupSchemePointMulEquiv R G R (toPoints R G g)).left) ≫ _ = _
-  rw [groupSchemePointMulEquiv_apply_left]
+  rw [groupSchemeSection, MonoidHom.mk'_apply, unitHom_comp_left,
+    groupSchemePointMulEquiv_apply_left]
   simp
 
 end TauCeti.ConstantGroup

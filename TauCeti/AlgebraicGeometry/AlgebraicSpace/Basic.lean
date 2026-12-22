@@ -55,6 +55,8 @@ an algebraic space, with no separatedness hypothesis.
   representable presheaf, is an algebraic space.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.of_iso`: being an algebraic space is
   invariant under isomorphism of presheaves.
+* `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.isSheaf_zariskiTopology`: an algebraic space
+  is a Zariski sheaf.
 
 ## References
 
@@ -262,6 +264,14 @@ theorem yoneda_obj (X : Scheme.{u}) : IsAlgebraicSpace (yoneda.obj X) where
 /-- A representable presheaf on schemes is an algebraic space. -/
 theorem of_isRepresentable (F : SchemePresheaf.{u}) [F.IsRepresentable] : IsAlgebraicSpace F :=
   (yoneda_obj F.reprX).of_iso F.reprW
+
+/-- An algebraic space is a Zariski sheaf, since the Zariski topology is coarser than the fppf
+topology. -/
+theorem isSheaf_zariskiTopology {F : SchemePresheaf.{u}} (hF : IsAlgebraicSpace F) :
+    Presheaf.IsSheaf Scheme.zariskiTopology F :=
+  (isSheaf_iff_isSheaf_of_type _ _).2 <| Presieve.isSheaf_of_le _
+    (Precoverage.toGrothendieck_mono Scheme.zariskiPrecoverage_le_fppfPrecoverage)
+    ((isSheaf_iff_isSheaf_of_type _ _).1 hF.isSheaf)
 
 end IsAlgebraicSpace
 

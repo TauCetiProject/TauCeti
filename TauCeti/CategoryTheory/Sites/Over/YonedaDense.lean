@@ -15,9 +15,12 @@ public import TauCeti.CategoryTheory.Sites.Over.Yoneda
 Let `X` be an object of a category `C`. The functor `Over.post yoneda` sends an object `T` over `X`
 to the representable presheaf of `T` over `yoneda.obj X`. It is dense: every presheaf over
 `yoneda.obj X` is the colimit of the representable presheaves over it
-(`TauCeti.isDense_overPost_yoneda`). For a presheaf `F` over `yoneda.obj X` whose underlying
-presheaf is a sheaf, the presheaf `T ↦ (yoneda.obj T ⟶ F)` of morphisms over `yoneda.obj X` is a
-sheaf on `Over X` (`TauCeti.isSheaf_overPost_yoneda_op_comp`).
+(`TauCeti.isDense_overPost_yoneda`).
+
+Suppose that `yoneda.obj X` is a sheaf, for example because the topology is subcanonical. For a
+presheaf `F` over `yoneda.obj X` whose underlying presheaf is a sheaf, the presheaf
+`T ↦ (yoneda.obj T ⟶ F)` of morphisms over `yoneda.obj X` is then a sheaf on `Over X`
+(`TauCeti.isSheaf_overPost_yoneda_op_comp`).
 -/
 
 public section
@@ -35,7 +38,8 @@ instance isDense_overPost_yoneda (X : C) : (Over.post (X := X) yoneda).IsDense :
   rw [← Functor.IsDense.comp_right_iff_of_isEquivalence _ (overYonedaEquivPresheafOver X).functor]
   exact .of_iso (overYonedaEquivPresheafOverYonedaIso X).symm
 
-/-- For a presheaf `F` over `yoneda.obj X` whose underlying presheaf is a sheaf, morphisms over
+/-- Let `X` be an object such that `yoneda.obj X` is a sheaf, and `F` a presheaf over
+`yoneda.obj X` whose underlying presheaf is a sheaf. Then morphisms over
 `yoneda.obj X` from representable presheaves to `F` form a sheaf on `Over X`. -/
 theorem isSheaf_overPost_yoneda_op_comp (J : GrothendieckTopology C) {X : C}
     (hX : Presieve.IsSheaf J (yoneda.obj X)) (F : Over (yoneda.obj X))

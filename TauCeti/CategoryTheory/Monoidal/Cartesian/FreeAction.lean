@@ -22,9 +22,16 @@ monomorphism (`TauCeti.ModObj.isFree_iff_mono_leftSMul`).
 * `TauCeti.ModObj.isFree_iff_mono_leftSMul`: the characterization by a monomorphism.
 * `TauCeti.ModObj.isFree_of_isIso_leftSMul`: the action on a pseudo-torsor is free.
 * `TauCeti.ModObj.isFree_regular`: the action of `G` on itself by left translation is free.
-* `TauCeti.ModObj.uniqueUnitAction`: the trivial group object has exactly one action on `X`.
 * `TauCeti.ModObj.IsFree.pullback`: freeness is stable under base change of the base object, for
   group objects of over categories.
+
+## References
+
+The definition and the characterization are stated there for group algebraic spaces.
+
+* [Stacks Project, Definition 78.8.2](https://stacks.math.columbia.edu/tag/06P8), free actions.
+* [Stacks Project, Lemma 78.8.3](https://stacks.math.columbia.edu/tag/06P9), free actions as
+  monomorphisms.
 -/
 
 public section
@@ -40,16 +47,17 @@ section
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
 
 /-- An action of a monoid object `G` on `X` is *free* if on points with values in any object `T`,
-the equality `g • x = x` implies `g = 1`. -/
+the equality `g • x = x` implies `g = 1` (compare Stacks, Definition 78.8.2 (06P8)). -/
 def IsFree (G X : C) [MonObj G] [ModObj G X] : Prop :=
   ∀ ⦃T : C⦄ (g : T ⟶ G) (x : T ⟶ X), g • x = x → g = 1
 
+/-- Unfolds `IsFree`. -/
 theorem isFree_iff {G X : C} [MonObj G] [ModObj G X] :
     IsFree G X ↔ ∀ ⦃T : C⦄ (g : T ⟶ G) (x : T ⟶ X), g • x = x → g = 1 :=
   Iff.rfl
 
 /-- **Free actions as monomorphisms.** An action of a group object `G` on `X` is free if and only if
-the morphism `(g, x) ↦ (g • x, x)` is a monomorphism. -/
+the morphism `(g, x) ↦ (g • x, x)` is a monomorphism (compare Stacks, Lemma 78.8.3 (06P9)). -/
 theorem isFree_iff_mono_leftSMul {G X : C} [GrpObj G] [ModObj G X] :
     IsFree G X ↔ Mono (ModObj.leftSMul G X) := by
   refine ⟨fun h ↦ ⟨fun {T} a b hab ↦ ?_⟩, fun _ T g x hgx ↦ ?_⟩
@@ -81,15 +89,6 @@ theorem isFree_regular (G : C) [GrpObj G] : IsFree G G := fun T g x h ↦ by
 theorem not_isFree_of_smul_eq {G X : C} [MonObj G] [ModObj G X] {T : C} {g : T ⟶ G} (hg : g ≠ 1)
     {x : T ⟶ X} (h : g • x = x) : ¬ IsFree G X :=
   fun hfree ↦ hg (hfree g x h)
-
-/-- The trivial group object has exactly one action on every object. -/
-instance uniqueUnitAction (X : C) : Unique (ModObj (𝟙_ C) X) where
-  default := inferInstance
-  uniq h := by
-    refine ModObj.ext _ _ ?_
-    -- The unit of the trivial group object is the identity.
-    have h₁ : 𝟙 (𝟙_ C) ▷ X ≫ h.smul = (λ_ X).hom := h.one_smul
-    rwa [id_whiskerRight, Category.id_comp] at h₁
 
 /-- Every action of the trivial group object is free. -/
 theorem isFree_unit (X : C) [ModObj (𝟙_ C) X] : IsFree (𝟙_ C) X :=

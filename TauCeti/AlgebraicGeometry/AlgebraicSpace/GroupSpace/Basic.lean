@@ -25,9 +25,14 @@ products (`TauCeti.AlgebraicGeometry.Groups.GroupSpace.ofGroupScheme`). This is 
 space over a scheme `T` over `S` form the group of points of the group scheme
 (`TauCeti.AlgebraicGeometry.Groups.GroupSpace.ofGroupSchemePointsEquiv`).
 
-The action is *free* if on `T`-points `g • x = x` implies `g = 1`. Equivalently the morphism
-`G ×_S X ⟶ X ×_S X` sending `(g, x)` to `(g • x, x)` is a monomorphism
-(`TauCeti.AlgebraicGeometry.Groups.Action.free_iff_mono`).
+The action is *free* (`TauCeti.AlgebraicGeometry.Groups.Action.IsFree`) if on `T`-points
+`g • x = x` implies `g = 1`. Equivalently the morphism `G ×_S X ⟶ X ×_S X` sending
+`(g, x)` to `(g • x, x)` is a monomorphism
+(`TauCeti.AlgebraicGeometry.Groups.Action.free_iff_mono`). Freeness is that of the action of the
+group object `G.obj`, so the general facts are those of `TauCeti.ModObj.IsFree`: the translation
+action is free (`TauCeti.ModObj.isFree_regular`), an action with a point fixed by a nonidentity
+section is not (`TauCeti.ModObj.not_isFree_of_smul_eq`), and freeness is stable under base change
+(`TauCeti.ModObj.IsFree.pullback`).
 
 ## Main definitions
 
@@ -45,8 +50,8 @@ The action is *free* if on `T`-points `g • x = x` implies `g = 1`. Equivalentl
 
 * [Stacks Project, Definition 78.5.1](https://stacks.math.columbia.edu/tag/043H), group algebraic
   spaces.
-* [Stacks Project, Definition 78.8.1](https://stacks.math.columbia.edu/tag/043Q), actions and free
-  actions.
+* [Stacks Project, Definition 78.8.1](https://stacks.math.columbia.edu/tag/043Q), actions.
+* [Stacks Project, Definition 78.8.2](https://stacks.math.columbia.edu/tag/06P8), free actions.
 * [Stacks Project, Lemma 78.8.3](https://stacks.math.columbia.edu/tag/06P9), free actions as
   monomorphisms.
 -/
@@ -82,45 +87,32 @@ structure GroupSpace (S : Scheme.{u}) where
 attribute [instance] GroupSpace.grp
 
 /-- The action morphism `G × X ⟶ X` of an action of a group algebraic space `G` on a presheaf `X`
-over `h_S` (Stacks, Definition 78.8.1 (043Q)). -/
-@[expose]
-def act {S : Scheme.{u}} (G : GroupSpace S) (X : Over (yoneda.obj S)) [ModObj G.obj X] :
+over `h_S` (Stacks, Definition 78.8.1 (043Q)). It is an abbreviation for Mathlib's `γ[G.obj, X]`,
+and `Hom.smul_def` computes it on points: `lift g x ≫ act G X = g • x`. -/
+abbrev act {S : Scheme.{u}} (G : GroupSpace S) (X : Over (yoneda.obj S)) [ModObj G.obj X] :
     G.obj ⊗ X ⟶ X :=
-  ModObj.smul (M := G.obj) (X := X)
-
-/-- The action morphism evaluated on `T`-points is the action of the group `G(T)` on `X(T)`. -/
-@[simp]
-theorem lift_act {S : Scheme.{u}} (G : GroupSpace S) (X : Over (yoneda.obj S)) [ModObj G.obj X]
-    {T : Over (yoneda.obj S)} (g : T ⟶ G.obj) (x : T ⟶ X) : lift g x ≫ act G X = g • x :=
-  (rfl)
+  γ[G.obj, X]
 
 /-- An action of a group algebraic space is *free* if on `T`-points `g • x = x` implies that `g` is
-the identity section (Stacks, Definition 78.8.1 (043Q)). -/
-@[expose]
-def Action.IsFree {S : Scheme.{u}} (G : GroupSpace S) (X : Over (yoneda.obj S))
+the identity section (Stacks, Definition 78.8.2 (06P8)). It is an abbreviation for freeness of the
+action of the group object `G.obj`, so that the lemmas on `TauCeti.ModObj.IsFree` apply. -/
+abbrev Action.IsFree {S : Scheme.{u}} (G : GroupSpace S) (X : Over (yoneda.obj S))
     [ModObj G.obj X] : Prop :=
-  ∀ (T : Over (yoneda.obj S)) (g : T ⟶ G.obj) (x : T ⟶ X),
-    lift g x ≫ act G X = x → g = toUnit T ≫ MonObj.one
-
-/-- Freeness of an action of a group algebraic space is freeness of the action of the underlying
-group object. -/
-theorem Action.isFree_iff {S : Scheme.{u}} {G : GroupSpace S} {X : Over (yoneda.obj S)}
-    [ModObj G.obj X] : Action.IsFree G X ↔ ModObj.IsFree G.obj X :=
-  ModObj.isFree_iff.symm
+  ModObj.IsFree G.obj X
 
 /-- **Free actions as monomorphisms** (Stacks, Lemma 78.8.3 (06P9)). An action of `G` on `X` is free
 if and only if the morphism `G × X ⟶ X × X` sending `(g, x)` to `(g • x, x)` is a monomorphism. -/
 theorem Action.free_iff_mono {S : Scheme.{u}} (G : GroupSpace S) (X : Over (yoneda.obj S))
-    [ModObj G.obj X] : Action.IsFree G X ↔ Mono (lift (act G X) (snd G.obj X)) :=
-  Action.isFree_iff.trans ModObj.isFree_iff_mono_leftSMul
+    [ModObj G.obj X] : Action.IsFree G X ↔ Mono (lift (act G X) (snd G.obj X)) := by
+  rw [Action.IsFree, act, ModObj.isFree_iff_mono_leftSMul, ModObj.leftSMul]
 
 /-- Freeness can be tested on points with values in schemes over `S`. -/
 theorem Action.isFree_iff_forall_scheme {S : Scheme.{u}} {G : GroupSpace S}
     {X : Over (yoneda.obj S)} [ModObj G.obj X] :
     Action.IsFree G X ↔ ∀ (T : Over S) (g : (Over.post yoneda).obj T ⟶ G.obj)
       (x : (Over.post yoneda).obj T ⟶ X), g • x = x → g = 1 := by
-  refine ⟨fun h T g x ↦ h _ g x, fun h T g x hgx ↦ ?_⟩
-  change g = 1
+  refine ⟨fun h T g x ↦ ModObj.isFree_iff.mp h g x,
+    fun h ↦ ModObj.isFree_iff.mpr fun T g x hgx ↦ ?_⟩
   ext U t
   -- The point `t` of `T` over `U` gives a morphism `h_U ⟶ T` over `h_S`.
   let a : (Over.post yoneda).obj (Over.mk (yonedaEquiv (yonedaEquiv.symm t ≫ T.hom))) ⟶ T :=
@@ -130,18 +122,6 @@ theorem Action.isFree_iff_forall_scheme {S : Scheme.{u}} {G : GroupSpace S}
   have hv := congrArg (fun f ↦ yonedaEquiv f.left) ha
   simp only [a, Over.comp_left, Over.homMk_left, yonedaEquiv_comp, Equiv.apply_symm_apply] at hv
   exact hv
-
-attribute [local instance] ModObj.regular in
-/-- A group algebraic space acts freely on itself by left translation. -/
-theorem Action.isFree_regular {S : Scheme.{u}} (G : GroupSpace S) : Action.IsFree G G.obj :=
-  Action.isFree_iff.mpr (ModObj.isFree_regular G.obj)
-
-/-- An action is not free as soon as a point of the group other than the identity section fixes a
-point. -/
-theorem Action.not_isFree_of_smul_eq {S : Scheme.{u}} {G : GroupSpace S} {X : Over (yoneda.obj S)}
-    [ModObj G.obj X] {T : Over (yoneda.obj S)} {g : T ⟶ G.obj} (hg : g ≠ 1) {x : T ⟶ X}
-    (h : g • x = x) : ¬ Action.IsFree G X :=
-  fun hfree ↦ ModObj.not_isFree_of_smul_eq hg h (Action.isFree_iff.mp hfree)
 
 namespace GroupSpace
 
@@ -161,15 +141,21 @@ noncomputable def ofGroupScheme {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.m
   isSpace := .yoneda_obj G
   grp := Functor.grpObjObj
 
+/-- The underlying presheaf of the group algebraic space of `f : G ⟶ S` is that of `G`. -/
+@[simp]
+theorem obj_ofGroupScheme {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
+    (ofGroupScheme f).obj = (Over.post yoneda).obj (Over.mk f) :=
+  (rfl)
+
 /-- The functor from group schemes over `S` to group objects over `h_S`: the Yoneda embedding, with
 the group law it induces. Its values are the group algebraic spaces `ofGroupScheme`
 (`ofGroupScheme_obj`). -/
-@[expose]
 noncomputable def ofGroupSchemeFunctor (S : Scheme.{u}) :
     Grp (Over S) ⥤ Grp (Over (yoneda.obj S)) :=
   (Over.post yoneda).mapGrp
 
 /-- The functor `ofGroupSchemeFunctor S` sends a group scheme to its group algebraic space. -/
+@[simp]
 theorem ofGroupScheme_obj {S G : Scheme.{u}} (f : G ⟶ S) [GrpObj (Over.mk f)] :
     (ofGroupSchemeFunctor S).obj ⟨Over.mk f⟩ = ⟨(ofGroupScheme f).obj⟩ :=
   (rfl)
@@ -235,16 +221,16 @@ theorem baseChange_obj (G : GroupSpace S) (q : S' ⟶ S) :
 end BaseChange
 
 /-- The *trivial group algebraic space* over `S`, the group algebraic space of the trivial group
-scheme `𝟙 S`. Its underlying object is terminal over `h_S`. -/
-@[expose]
-noncomputable def trivial (S : Scheme.{u}) : GroupSpace S where
+scheme `𝟙 S`. Its underlying object is terminal over `h_S` (`trivial_obj`). It is reducible,
+so that `TauCeti.CategoryTheory.ModObj.uniqueUnit` gives its unique action on every `X`. -/
+noncomputable abbrev trivial (S : Scheme.{u}) : GroupSpace S where
   obj := 𝟙_ (Over (yoneda.obj S))
   isSpace := .yoneda_obj S
 
-/-- The trivial group algebraic space has exactly one action on every presheaf over `h_S`. -/
-noncomputable instance uniqueActionTrivial (S : Scheme.{u}) (X : Over (yoneda.obj S)) :
-    Unique (ModObj (trivial S).obj X) :=
-  inferInstanceAs (Unique (ModObj (𝟙_ (Over (yoneda.obj S))) X))
+/-- The underlying presheaf of the trivial group algebraic space is terminal over `h_S`. -/
+@[simp]
+theorem trivial_obj (S : Scheme.{u}) : (trivial S).obj = 𝟙_ (Over (yoneda.obj S)) :=
+  (rfl)
 
 end GroupSpace
 
@@ -270,14 +256,6 @@ theorem baseChange_smul (G : GroupSpace S) (X : Over (yoneda.obj S)) [ModObj G.o
       ((Over.mapPullbackAdj (yoneda.map q)).homEquiv T G.obj).symm g •
         ((Over.mapPullbackAdj (yoneda.map q)).homEquiv T X).symm x :=
   Over.mapPullbackAdj_homEquiv_symm_smul (yoneda.map q) g x
-
-/-- The base change of a free action is free. -/
-theorem IsFree.baseChange {G : GroupSpace S} {X : Over (yoneda.obj S)} [ModObj G.obj X]
-    (h : IsFree G X) (q : S' ⟶ S) :
-    letI := Action.baseChange G X q
-    IsFree (G.baseChange q) ((Over.pullback (yoneda.map q)).obj X) :=
-  letI := Action.baseChange G X q
-  isFree_iff.mpr (ModObj.IsFree.pullback (yoneda.map q) (isFree_iff.mp h))
 
 end Action
 

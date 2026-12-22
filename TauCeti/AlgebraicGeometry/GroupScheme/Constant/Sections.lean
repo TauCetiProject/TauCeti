@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Sites.BigZariski
 public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Sections
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Basic
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Sections of a constant group scheme over a base
@@ -37,11 +38,14 @@ variable (S : Scheme.{u}) (G : Type u) [Group G] [Finite G]
 /-- The section of the constant group scheme `G_S` at an element of `G`, as a group homomorphism
 from `G` to the global sections. -/
 noncomputable def constantSection : G →* (𝟙_ (Over S) ⟶ (constant S G).X) :=
-  .mk' (fun g ↦ Functor.LaxMonoidal.ε (Over.pullback (specULiftZIsTerminal.from S)) ≫
-      (Over.pullback (specULiftZIsTerminal.from S)).map (groupSchemeSection _ G g)) fun g h ↦ by
-    refine .trans ?_ (MonObj.comp_mul _ _ _)
-    rw [map_mul]
-    exact congrArg _ (map_mul ((Over.pullback (specULiftZIsTerminal.from S)).homMonoidHom) _ _)
+  ((Over.pullback (specULiftZIsTerminal.from S)).mapSection (groupScheme (ULift.{u} ℤ) G).X).comp
+    (groupSchemeSection _ G)
+
+/-- The section of `G_S` at `g` is the base change of the section over `Spec ℤ`. -/
+theorem constantSection_apply (g : G) :
+    constantSection S G g = Functor.LaxMonoidal.ε (Over.pullback (specULiftZIsTerminal.from S)) ≫
+      (Over.pullback (specULiftZIsTerminal.from S)).map (groupSchemeSection _ G g) :=
+  Functor.mapSection_apply _ _ _
 
 variable {S G}
 
@@ -51,6 +55,7 @@ noncomputable def constantPoint {T : Over S} (p : T ⟶ (constant S G).X) :
   p.left ≫ pullback.fst _ _ ≫ eqToHom (groupScheme_X_left _ G)
 
 /-- The morphism underlying a point is natural in the point. -/
+@[simp]
 theorem comp_constantPoint {T T' : Over S} (k : T' ⟶ T) (p : T ⟶ (constant S G).X) :
     constantPoint (k ≫ p) = k.left ≫ constantPoint p := by
   simp [constantPoint]
@@ -68,17 +73,16 @@ theorem constantPoint_injective {T : Over S} :
 theorem constantPoint_toUnit_comp_constantSection (T : Over S) (g : G) :
     constantPoint (toUnit T ≫ constantSection S G g) = specULiftZIsTerminal.from T.left ≫
       Spec.map (CommRingCat.ofHom (eval (ULift.{u} ℤ) G g).toRingHom) := by
-  have h : constantPoint (toUnit T ≫ constantSection S G g) = (toUnit T ≫
-      Functor.LaxMonoidal.ε (Over.pullback (specULiftZIsTerminal.from S))).left ≫
-        pullback.fst _ _ ≫ (groupSchemeSection _ G g).left ≫ eqToHom (groupScheme_X_left _ G) := by
-    have h₁ : ((Over.pullback (specULiftZIsTerminal.from S)).map
-        (groupSchemeSection _ G g)).left ≫ pullback.fst _ _ =
-          pullback.fst _ _ ≫ (groupSchemeSection _ G g).left :=
-      pullback.lift_fst _ _ _
-    exact (Category.assoc _ _ _).trans <| (Category.assoc _ _ _).trans <|
-      (congrArg (_ ≫ _ ≫ ·) ((Category.assoc _ _ _).symm.trans
-        ((congrArg (· ≫ _) h₁).trans (Category.assoc _ _ _)))).trans (Category.assoc _ _ _).symm
-  rw [h, groupSchemeSection_left, ← Category.assoc]
+  -- The projection of the section to `Spec (G → ℤ)`, computed in the base change of `Spec (G → ℤ)`.
+  have h : (constantSection S G g).left ≫ pullback.fst _ _ ≫ eqToHom (groupScheme_X_left _ G) =
+      ((Functor.LaxMonoidal.ε (Over.pullback (specULiftZIsTerminal.from S))).left ≫
+        pullback.fst _ _) ≫ Spec.map (CommRingCat.ofHom (eval (ULift.{u} ℤ) G g).toRingHom) := by
+    refine (congrArg (fun s : 𝟙_ (Over S) ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
+      (groupScheme (ULift.{u} ℤ) G).X ↦ s.left ≫ pullback.fst _ _ ≫
+        eqToHom (groupScheme_X_left _ G)) (constantSection_apply S G g)).trans ?_
+    simp only [Over.comp_left, Category.assoc, Over.pullback_map_left, pullback.lift_fst_assoc,
+      groupSchemeSection_left]
+  rw [constantPoint, Over.comp_left, Category.assoc, h, ← Category.assoc]
   congr 1
   exact specULiftZIsTerminal.hom_ext _ _
 
@@ -100,8 +104,7 @@ theorem isEmpty_of_toUnit_comp_constantSection_eq {T : Over S} {g h : G} (hgh : 
 /-- The opens where a point of `G_S` is the section at `g`, for `g` in `G`, cover. -/
 theorem iSup_constantPoint_preimage {T : Over S} (p : T ⟶ (constant S G).X) :
     ⨆ g, constantPoint p ⁻¹ᵁ deltaOpen (ULift.{u} ℤ) G g = ⊤ := by
-  rw [← Scheme.Hom.preimage_iSup, iSup_deltaOpen]
-  rfl
+  rw [← Scheme.Hom.preimage_iSup, iSup_deltaOpen, Scheme.Hom.preimage_top]
 
 /-- Every point of `G_S` is Zariski locally one of the sections at the elements of `G`. -/
 theorem exists_sieve_constantSection {T : Over S} (p : T ⟶ (constant S G).X) :
@@ -118,7 +121,6 @@ theorem exists_sieve_constantSection {T : Over S} (p : T ⟶ (constant S G).X) :
   rw [comp_constantPoint, ← hg, Category.assoc, Scheme.Hom.comp_preimage]
   have : (𝒰.f g ≫ constantPoint p) ⁻¹ᵁ deltaOpen (ULift.{u} ℤ) G g = ⊤ :=
     (Scheme.Hom.comp_preimage _ _ _).trans (U g).ι_preimage_self
-  rw [this]
-  rfl
+  rw [this, Scheme.Hom.preimage_top]
 
 end TauCeti.GroupScheme

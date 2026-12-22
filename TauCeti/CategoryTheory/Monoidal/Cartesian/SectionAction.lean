@@ -40,7 +40,6 @@ variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {Γ : Type 
 
 /-- The morphism `T ⟶ G ⊗ T` which is constant with value the global section `g` in the first
 component. -/
-@[expose]
 def constLift {G : C} (g : 𝟙_ C ⟶ G) (T : C) : T ⟶ G ⊗ T :=
   lift (toUnit T ≫ g) (𝟙 T)
 
@@ -52,12 +51,23 @@ theorem constLift_fst {G : C} (g : 𝟙_ C ⟶ G) (T : C) : constLift g T ≫ fs
 theorem constLift_snd {G : C} (g : 𝟙_ C ⟶ G) (T : C) : constLift g T ≫ snd G T = 𝟙 T :=
   lift_snd _ _
 
+/-- A point of `G ⊗ T` whose first component is a section factors through that section. -/
+theorem eq_comp_constLift {G T U : C} {g : 𝟙_ C ⟶ G} (p : U ⟶ G ⊗ T)
+    (hp : p ≫ fst G T = toUnit _ ≫ g) : p = (p ≫ snd G T) ≫ constLift g T := by
+  ext
+  · simp [hp]
+  · simp
+
 /-- The global sections `s i` of `G` *cover `G` as seen from `X`* if for every `T`, a morphism
 `G ⊗ T ⟶ X` is the same as a family of morphisms `T ⟶ X` indexed by `Γ`, by restriction along the
 sections. -/
-@[expose]
 def SectionsCover {G : C} (s : Γ → (𝟙_ C ⟶ G)) (X : C) : Prop :=
   ∀ T : C, Function.Bijective fun (f : G ⊗ T ⟶ X) (i : Γ) ↦ constLift (s i) T ≫ f
+
+/-- Unfolds `SectionsCover`. -/
+theorem sectionsCover_iff {G X : C} {s : Γ → (𝟙_ C ⟶ G)} : SectionsCover s X ↔
+    ∀ T : C, Function.Bijective fun (f : G ⊗ T ⟶ X) (i : Γ) ↦ constLift (s i) T ≫ f :=
+  Iff.rfl
 
 namespace SectionsCover
 
@@ -84,7 +94,6 @@ variable {D : Type*} [Category* D] (Y : D ⥤ C) (J : GrothendieckTopology D)
 
 /-- The sieve of morphisms `k` such that a point `g` of `G` is one of the sections `s i` after
 restriction along `k`. -/
-@[expose]
 def sectionsSieve {G : C} (s : Γ → (𝟙_ C ⟶ G)) {U : D} (g : Y.obj U ⟶ G) : Sieve U where
   arrows V k := ∃ i, Y.map k ≫ g = toUnit (Y.obj V) ≫ s i
   downward_closed := by
@@ -93,12 +102,10 @@ def sectionsSieve {G : C} (s : Γ → (𝟙_ C ⟶ G)) {U : D} (g : Y.obj U ⟶ 
 
 variable {Y J}
 
-/-- A point of `G ⊗ T` whose first component is a section factors through that section. -/
-private theorem eq_comp_constLift {G T U : C} {g : 𝟙_ C ⟶ G} (p : U ⟶ G ⊗ T)
-    (hp : p ≫ fst G T = toUnit _ ≫ g) : p = (p ≫ snd G T) ≫ constLift g T := by
-  ext
-  · simp [hp]
-  · simp
+@[simp]
+theorem mem_sectionsSieve_iff {G : C} {s : Γ → (𝟙_ C ⟶ G)} {U V : D} {g : Y.obj U ⟶ G}
+    {k : V ⟶ U} : sectionsSieve Y s g k ↔ ∃ i, Y.map k ≫ g = toUnit (Y.obj V) ≫ s i :=
+  Iff.rfl
 
 /-- For a sheaf `X`, a family of morphisms `φ i : T ⟶ X` determines the image in `X` of every point
 `p` of `G ⊗ T`: it is the unique point which is the image under `φ i` wherever the first component
@@ -129,8 +136,9 @@ private theorem existsUnique_glue {G X T : C} {s : Γ → (𝟙_ C ⟶ G)}
       generalize hk.choose = i, hk.choose_spec = h₁
       rw [Y.map_comp, Category.assoc, h₁, comp_toUnit_assoc]
     refine (hx _ _ _ h₂).trans ?_
-    rw [Y.map_comp, Category.assoc]
-    rfl
+    -- Restriction along `l` in `Y.op ⋙ yoneda.obj X` is precomposition with `Y.map l`.
+    simp only [x, Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, yoneda_obj_map,
+      TypeCat.ofHom_apply, Y.map_comp, Category.assoc]
   obtain ⟨y, hy, hy'⟩ := hR x hcomp
   refine ⟨y, fun V k i hi ↦ (hy k ⟨i, hi⟩).trans (hx k _ i hi), fun z hz ↦ hy' z ?_⟩
   exact fun V k hk ↦ hz k _ hk.choose_spec
@@ -164,21 +172,20 @@ theorem SectionsCover.of_isSheaf [Y.IsDense] {G X : C} {s : Γ → (𝟙_ C ⟶ 
     let F : (Presheaf.restrictedYoneda Y).obj (G ⊗ T) ⟶ (Presheaf.restrictedYoneda Y).obj X :=
       { app U := ↾fun p ↦ x U.unop p
         naturality U V l := by
-          ext p
-          change Y.obj U.unop ⟶ G ⊗ T at p
-          change x V.unop (Y.map l.unop ≫ p) = Y.map l.unop ≫ x U.unop p
-          refine (hx' _ _ _ fun W k i hi ↦ ?_).symm
-          simpa using hx U.unop p (k ≫ l.unop) i (by simpa using hi) }
+          ext (p : Y.obj U.unop ⟶ G ⊗ T)
+          have h : x V.unop (Y.map l.unop ≫ p) = Y.map l.unop ≫ x U.unop p :=
+            (hx' _ _ _ fun W k i hi ↦ by
+              simpa using hx U.unop p (k ≫ l.unop) i (by simpa using hi)).symm
+          simpa using h }
     obtain ⟨f, hf⟩ := (Presheaf.restrictedYoneda Y).map_surjective F
     refine ⟨f, funext fun i ↦ (Presheaf.restrictedYoneda Y).map_injective ?_⟩
-    ext ⟨U⟩ q
-    change Y.obj U ⟶ T at q
-    have h₁ : (q ≫ constLift (s i) T) ≫ f = x U (q ≫ constLift (s i) T) :=
-      congrArg (fun a : (Presheaf.restrictedYoneda Y).obj (G ⊗ T) ⟶ _ ↦
-        a.app (.op U) (q ≫ constLift (s i) T)) hf
+    ext ⟨U⟩ (q : Y.obj U ⟶ T)
+    have h₁ : (q ≫ constLift (s i) T) ≫ f = x U (q ≫ constLift (s i) T) := by
+      simpa only [F, Presheaf.restrictedYoneda_map_app, TypeCat.ofHom_apply] using
+        congrArg (fun a ↦ a.app (.op U) (q ≫ constLift (s i) T)) hf
     have h₂ : x U (q ≫ constLift (s i) T) = q ≫ φ i := by
       simpa using hx U (q ≫ constLift (s i) T) (𝟙 U) i (by simp)
-    exact (Category.assoc _ _ _).symm.trans (h₁.trans h₂)
+    simpa using (Category.assoc _ _ _).symm.trans (h₁.trans h₂)
 
 end Site
 
@@ -186,21 +193,21 @@ variable [Group Γ] {G X : C} [GrpObj G]
 
 /-- The homomorphism `Γ →* Aut X` given by an action of `G` on `X` and a homomorphism from `Γ` to
 the global sections of `G`: it sends `i` to the translation by `s i`. -/
-@[expose]
 noncomputable def monoidHomAut (s : Γ →* (𝟙_ C ⟶ G)) (X : C) [ModObj G X] : Γ →* Aut X :=
   .mk' (fun i ↦ ⟨translation X (s i)⟩) fun i j ↦ by
-    rw [map_mul, translation_mul]
-    rfl
+    rw [map_mul, translation_mul, Aut.ext_iff, Aut.mul_asIso]
 
-/-- The automorphism attached to `i` is `x ↦ s i • x`. -/
-theorem monoidHomAut_apply_hom (s : Γ →* (𝟙_ C ⟶ G)) (X : C) [ModObj G X] (i : Γ) :
-    (monoidHomAut s X i).asIso.hom = constLift (s i) X ≫ γ[G, X] := by
-  have := comp_translation_hom (G := G) (𝟙 X) (s i)
-  rwa [Category.id_comp] at this
-
+/-- The automorphism attached to `i` is `x ↦ s i • x` on points. -/
+@[simp]
 theorem comp_monoidHomAut_apply_hom (s : Γ →* (𝟙_ C ⟶ G)) (X : C) [ModObj G X] (i : Γ) {T : C}
     (x : T ⟶ X) : x ≫ (monoidHomAut s X i).asIso.hom = (toUnit T ≫ s i) • x :=
   comp_translation_hom x (s i)
+
+/-- The automorphism attached to `i` is `x ↦ s i • x`, as a morphism. -/
+theorem monoidHomAut_apply_hom (s : Γ →* (𝟙_ C ⟶ G)) (X : C) [ModObj G X] (i : Γ) :
+    (monoidHomAut s X i).asIso.hom = constLift (s i) X ≫ γ[G, X] := by
+  rw [← Category.id_comp (monoidHomAut s X i).asIso.hom, comp_monoidHomAut_apply_hom, Hom.smul_def,
+    constLift]
 
 variable {s : Γ →* (𝟙_ C ⟶ G)}
 
@@ -250,8 +257,8 @@ private theorem mul_whiskerRight_comp (h : SectionsCover s X)
     · simp [constLift]
     · simp [ha]
   have h₃ := lift_comp_eq_of_constLift ha (i * j) (𝟙 X)
-  rw [reassoc_of% h₁, reassoc_of% h₂, h₃, lift_comp_eq_of_constLift ha, map_mul, Category.id_comp]
-  rfl
+  rw [reassoc_of% h₁, reassoc_of% h₂, h₃, lift_comp_eq_of_constLift ha, map_mul, Category.id_comp,
+    Aut.mul_asIso, Iso.trans_hom]
 
 end OfMonoidHomAut
 
@@ -275,7 +282,6 @@ theorem monoidHomAut_ofMonoidHomAut (h : SectionsCover s X) (ρ : Γ →* Aut X)
 /-- **Actions as homomorphisms to automorphisms.** If the sections `s i` cover `G` as seen from `X`,
 then actions of `G` on `X` correspond to homomorphisms `Γ →* Aut X`, by restriction to the
 sections. -/
-@[expose]
 noncomputable def equivMonoidHomAut (h : SectionsCover s X) : ModObj G X ≃ (Γ →* Aut X) where
   toFun _ := monoidHomAut s X
   invFun ρ := ofMonoidHomAut h ρ
@@ -285,8 +291,14 @@ noncomputable def equivMonoidHomAut (h : SectionsCover s X) : ModObj G X ≃ (Γ
     exact ((h.exists_hom fun i ↦ (monoidHomAut s X i).asIso.hom).choose_spec i).trans h₁
   right_inv ρ := monoidHomAut_ofMonoidHomAut h ρ
 
+@[simp]
 theorem equivMonoidHomAut_apply (h : SectionsCover s X) (m : ModObj G X) :
     equivMonoidHomAut h m = monoidHomAut s X :=
+  (rfl)
+
+@[simp]
+theorem equivMonoidHomAut_symm_apply (h : SectionsCover s X) (ρ : Γ →* Aut X) :
+    (equivMonoidHomAut h).symm ρ = ofMonoidHomAut h ρ :=
   (rfl)
 
 end TauCeti.ModObj
