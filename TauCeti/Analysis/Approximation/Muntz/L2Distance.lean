@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Gram.Projection
 import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.LinearAlgebra.Matrix.Determinant.Cauchy
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 
 /-!
 # The `L²` distance from a power to a span of powers
@@ -22,7 +23,7 @@ For real exponents `q` and distinct `λ₀, …, λₙ₋₁`, all greater than 
 `(2q + 1)⁻¹ ∏ₖ ((q - λₖ) / (q + λₖ + 1)) ^ 2`. The span is dense in `L²[0, 1]` exactly when these
 distances tend to `0` for every natural `q`, which is how the `L²` Müntz theorem is proved.
 
-The powers are square integrable on `(0, 1]`, with `⟪x ^ α, x ^ β⟫ = (α + β + 1)⁻¹`, so their Gram
+The powers are square integrable on `(0, 1)`, with `⟪x ^ α, x ^ β⟫ = (α + β + 1)⁻¹`, so their Gram
 matrix is the Cauchy matrix of the numbers `λₖ + 1/2`. The squared distance is the ratio of two
 Gram determinants (`Matrix.det_gram_sumElim_eq_mul_infDist_sq`), each evaluated by Cauchy's
 determinant formula.
@@ -53,48 +54,47 @@ open scoped InnerProductSpace ENNReal
 
 namespace TauCeti
 
-/-- For `λ > -1/2` the power `x ↦ x ^ λ` is in `L²(0, 1]`. -/
-private theorem memLp_two_rpow_Ioc {r : ℝ} (hr : -1 / 2 < r) :
-    MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioc 0 1)) :=
-  (memLp_rpow_restrict_Ioc_iff zero_lt_one ENNReal.ofNat_ne_top).2
+/-- For `λ > -1/2` the power `x ↦ x ^ λ` is in `L²(0, 1)`. -/
+private theorem memLp_two_rpow_Ioo {r : ℝ} (hr : -1 / 2 < r) :
+    MemLp (fun x : ℝ ↦ x ^ r) 2 (volume.restrict (Ioo 0 1)) :=
+  (memLp_rpow_restrict_Ioo_iff zero_lt_one ENNReal.ofNat_ne_top).2
     (by rw [ENNReal.toReal_ofNat]; linarith)
 
-/-- The `L²(0, 1]` inner product of two powers with exponents greater than `-1/2`. -/
+/-- The `L²(0, 1)` inner product of two powers with exponents greater than `-1/2`. -/
 private theorem inner_toLp_rpow {α β : ℝ} (hα : -1 / 2 < α) (hβ : -1 / 2 < β) :
-    ⟪(memLp_two_rpow_Ioc hα).toLp, (memLp_two_rpow_Ioc hβ).toLp⟫_ℝ = (α + β + 1)⁻¹ := by
-  rw [L2.toLp_inner_of_ae_eq (memLp_two_rpow_Ioc hα) (memLp_two_rpow_Ioc hβ).coeFn_toLp]
+    ⟪(memLp_two_rpow_Ioo hα).toLp, (memLp_two_rpow_Ioo hβ).toLp⟫_ℝ = (α + β + 1)⁻¹ := by
+  rw [L2.toLp_inner_of_ae_eq (memLp_two_rpow_Ioo hα) (memLp_two_rpow_Ioo hβ).coeFn_toLp]
   calc
-    _ = ∫ x in Ioc (0 : ℝ) 1, x ^ (α + β) :=
-      setIntegral_congr_fun measurableSet_Ioc fun x hx ↦ by
-        rw [real_inner_eq_re_inner, RCLike.inner_apply, conj_trivial, RCLike.re_to_real,
-          Real.rpow_add hx.1, mul_comm]
+    _ = ∫ x in Ioo (0 : ℝ) 1, x ^ (α + β) :=
+      setIntegral_congr_fun measurableSet_Ioo fun x hx ↦ by
+        rw [Real.inner_apply, Real.rpow_add hx.1, mul_comm]
     _ = (α + β + 1)⁻¹ := by
-      rw [← intervalIntegral.integral_of_le zero_le_one,
+      rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
         integral_rpow (Or.inl (by linarith)), Real.one_rpow,
         Real.zero_rpow (by linarith), sub_zero, one_div]
 
-/-- The squared `L²(0, 1]` distance from a power to a combination of powers is the integral of
+/-- The squared `L²(0, 1)` distance from a power to a combination of powers is the integral of
 the squared difference over `[0, 1]`. -/
 private theorem dist_toLp_rpow_sum_sq {ι : Type*} [Fintype ι] {q : ℝ} (hq : -1 / 2 < q)
     {lam : ι → ℝ} (hlam : ∀ k, -1 / 2 < lam k) (c : ι → ℝ) :
-    dist (memLp_two_rpow_Ioc hq).toLp (∑ k, c k • (memLp_two_rpow_Ioc (hlam k)).toLp) ^ 2 =
+    dist (memLp_two_rpow_Ioo hq).toLp (∑ k, c k • (memLp_two_rpow_Ioo (hlam k)).toLp) ^ 2 =
       ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k, c k * x ^ lam k) ^ 2 := by
-  rw [dist_eq_norm, ← real_inner_self_eq_norm_sq, L2.inner_def,
-    intervalIntegral.integral_of_le zero_le_one]
-  refine integral_congr_ae ?_
-  filter_upwards [Lp.coeFn_sub (memLp_two_rpow_Ioc hq).toLp
-      (∑ k, c k • (memLp_two_rpow_Ioc (hlam k)).toLp),
-    Lp.coeFn_fun_finsetSum univ fun k ↦ c k • (memLp_two_rpow_Ioc (hlam k)).toLp,
-    (memLp_two_rpow_Ioc hq).coeFn_toLp,
-    ae_all_iff.2 fun k ↦ Lp.coeFn_smul (c k) (memLp_two_rpow_Ioc (hlam k)).toLp,
-    ae_all_iff.2 fun k ↦ (memLp_two_rpow_Ioc (hlam k)).coeFn_toLp] with x hsub hsum hq' hsmul hlam'
-  simp only [hsub, Pi.sub_apply, hsum, hsmul, Pi.smul_apply, hlam', hq', smul_eq_mul,
-    real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
+  have h : (memLp_two_rpow_Ioo hq).toLp - ∑ k, c k • (memLp_two_rpow_Ioo (hlam k)).toLp
+      =ᵐ[volume.restrict (Ioo 0 1)] fun x ↦ x ^ q - ∑ k, c k * x ^ lam k := by
+    filter_upwards [Lp.coeFn_sub (memLp_two_rpow_Ioo hq).toLp
+        (∑ k, c k • (memLp_two_rpow_Ioo (hlam k)).toLp),
+      Lp.coeFn_fun_finsetSum univ fun k ↦ c k • (memLp_two_rpow_Ioo (hlam k)).toLp,
+      (memLp_two_rpow_Ioo hq).coeFn_toLp,
+      ae_all_iff.2 fun k ↦ Lp.coeFn_smul (c k) (memLp_two_rpow_Ioo (hlam k)).toLp,
+      ae_all_iff.2 fun k ↦ (memLp_two_rpow_Ioo (hlam k)).coeFn_toLp] with
+      x hsub hsum hq' hsmul hlam'
+    simp only [hsub, Pi.sub_apply, hsum, hsmul, Pi.smul_apply, hlam', hq', smul_eq_mul]
+  rw [dist_eq_norm, L2.norm_sq_eq_intervalIntegral_sq_of_ae_eq zero_le_one h]
 
-/-- The Gram matrix in `L²(0, 1]` of powers with exponents `λₖ > -1/2` is the Cauchy matrix of
+/-- The Gram matrix in `L²(0, 1)` of powers with exponents `λₖ > -1/2` is the Cauchy matrix of
 the numbers `λₖ + 1/2`. -/
 private theorem gram_toLp_rpow {ι : Type*} {lam : ι → ℝ} (hlam : ∀ k, -1 / 2 < lam k) :
-    gram ℝ (fun k ↦ (memLp_two_rpow_Ioc (hlam k)).toLp) =
+    gram ℝ (fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp) =
       of fun i j ↦ ((lam i + 1 / 2) + (lam j + 1 / 2))⁻¹ := by
   ext i j
   rw [gram_apply, of_apply, inner_toLp_rpow (hlam i) (hlam j)]
@@ -104,9 +104,9 @@ private theorem gram_toLp_rpow {ι : Type*} {lam : ι → ℝ} (hlam : ∀ k, -1
 `(2μ₀ + 1)⁻¹ ∏ᵢ ((μ₀ - μᵢ₊₁) / (μ₀ + μᵢ₊₁ + 1)) ^ 2`. -/
 private theorem det_gram_toLp_rpow_succ {n : ℕ} {μ : Fin (n + 1) → ℝ}
     (hμ : ∀ i, -1 / 2 < μ i) :
-    (gram ℝ fun i ↦ (memLp_two_rpow_Ioc (hμ i)).toLp).det =
+    (gram ℝ fun i ↦ (memLp_two_rpow_Ioo (hμ i)).toLp).det =
       (2 * μ 0 + 1)⁻¹ * (∏ i : Fin n, ((μ 0 - μ i.succ) / (μ 0 + μ i.succ + 1)) ^ 2) *
-        (gram ℝ fun i : Fin n ↦ (memLp_two_rpow_Ioc (hμ i.succ)).toLp).det := by
+        (gram ℝ fun i : Fin n ↦ (memLp_two_rpow_Ioo (hμ i.succ)).toLp).det := by
   rw [gram_toLp_rpow hμ, gram_toLp_rpow (lam := fun i : Fin n ↦ μ i.succ) fun i ↦ hμ i.succ,
     det_cauchy_succ _ _ fun i j ↦ by linarith [hμ i, hμ j]]
   congr 1
@@ -117,19 +117,19 @@ private theorem det_gram_toLp_rpow_succ {n : ℕ} {μ : Fin (n + 1) → ℝ}
     rw [div_mul_div_comm, div_pow]
     congr 1 <;> ring
 
-/-- The infimum of the squared `L²(0, 1]` distances from `x ^ q` to the combinations of the powers
+/-- The infimum of the squared `L²(0, 1)` distances from `x ^ q` to the combinations of the powers
 `x ^ λₖ` is the squared distance from `x ^ q` to their span. -/
 private theorem iInf_integral_sq_rpow_sub_sum_eq_infDist_sq {ι : Type*} [Fintype ι] {q : ℝ}
     (hq : -1 / 2 < q) {lam : ι → ℝ} (hlam : ∀ k, -1 / 2 < lam k) :
     ⨅ c : ι → ℝ, ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k, c k * x ^ lam k) ^ 2 =
-      Metric.infDist (memLp_two_rpow_Ioc hq).toLp
-        (Submodule.span ℝ (range fun k ↦ (memLp_two_rpow_Ioc (hlam k)).toLp) : Set _) ^ 2 := by
-  set K := Submodule.span ℝ (range fun k ↦ (memLp_two_rpow_Ioc (hlam k)).toLp)
+      Metric.infDist (memLp_two_rpow_Ioo hq).toLp
+        (Submodule.span ℝ (range fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp) : Set _) ^ 2 := by
+  set K := Submodule.span ℝ (range fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp)
   have : FiniteDimensional ℝ K := FiniteDimensional.span_of_finite ℝ (finite_range _)
   simp_rw [← dist_toLp_rpow_sum_sq hq hlam]
   -- The infimum is attained at the orthogonal projection onto `K`.
   obtain ⟨c₀, hc₀⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).1
-    (K.starProjection_apply_mem (memLp_two_rpow_Ioc hq).toLp)
+    (K.starProjection_apply_mem (memLp_two_rpow_Ioo hq).toLp)
   refine le_antisymm ((ciInf_le ⟨0, ?_⟩ c₀).trans_eq ?_) (le_ciInf fun c ↦
     pow_le_pow_left₀ Metric.infDist_nonneg (Metric.infDist_le_dist_of_mem (K.sum_mem fun k _ ↦
       K.smul_mem _ (Submodule.subset_span (mem_range_self k)))) 2)
@@ -138,22 +138,22 @@ private theorem iInf_integral_sq_rpow_sub_sum_eq_infDist_sq {ι : Type*} [Fintyp
   · rw [hc₀, K.dist_starProjection_eq_infDist]
 
 /-- Completing the powers `x ^ λₖ`, `λₖ > -1/2`, by `x ^ q`, `q > -1/2`, multiplies their Gram
-determinant in `L²(0, 1]` by `(2q + 1)⁻¹ ∏ₖ ((q - λₖ) / (q + λₖ + 1)) ^ 2`. -/
+determinant in `L²(0, 1)` by `(2q + 1)⁻¹ ∏ₖ ((q - λₖ) / (q + λₖ + 1)) ^ 2`. -/
 private theorem det_gram_sumElim_toLp_rpow {ι : Type*} [Fintype ι] [DecidableEq ι] {q : ℝ}
     (hq : -1 / 2 < q) {lam : ι → ℝ} (hlam : ∀ k, -1 / 2 < lam k) :
-    (gram ℝ (Sum.elim (fun k ↦ (memLp_two_rpow_Ioc (hlam k)).toLp)
-      fun _ : Unit ↦ (memLp_two_rpow_Ioc hq).toLp)).det =
+    (gram ℝ (Sum.elim (fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp)
+      fun _ : Unit ↦ (memLp_two_rpow_Ioo hq).toLp)).det =
       (2 * q + 1)⁻¹ * (∏ k, ((q - lam k) / (q + lam k + 1)) ^ 2) *
-        (gram ℝ fun k ↦ (memLp_two_rpow_Ioc (hlam k)).toLp).det := by
+        (gram ℝ fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp).det := by
   -- List `x ^ q` first and the `x ^ λₖ` after it, as the powers with exponents `μ`.
   set σ := (Fintype.equivFin ι).symm
   set e : Fin (Fintype.card ι + 1) ≃ ι ⊕ Unit :=
     (finSuccEquiv _).trans ((Equiv.optionEquivSumPUnit _).trans (Equiv.sumCongr σ (.refl _)))
   set μ : Fin (Fintype.card ι + 1) → ℝ := Fin.cons q (lam ∘ σ)
   have hμ : ∀ i, -1 / 2 < μ i := Fin.cases hq fun i ↦ hlam (σ i)
-  have he : Sum.elim (fun k ↦ (memLp_two_rpow_Ioc (hlam k)).toLp)
-      (fun _ : Unit ↦ (memLp_two_rpow_Ioc hq).toLp) ∘ e =
-      fun i ↦ (memLp_two_rpow_Ioc (hμ i)).toLp := by
+  have he : Sum.elim (fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp)
+      (fun _ : Unit ↦ (memLp_two_rpow_Ioo hq).toLp) ∘ e =
+      fun i ↦ (memLp_two_rpow_Ioo (hμ i)).toLp := by
     ext1 i
     refine Fin.cases ?_ (fun i ↦ ?_) i <;>
       simp only [e, μ, Function.comp_apply, Equiv.trans_apply, finSuccEquiv_zero,
@@ -162,7 +162,7 @@ private theorem det_gram_sumElim_toLp_rpow {ι : Type*} [Fintype ι] [DecidableE
         Fin.cons_zero, Fin.cons_succ, Equiv.refl_apply]
   rw [← det_submatrix_equiv_self e, submatrix_gram, he, det_gram_toLp_rpow_succ hμ,
     ← det_submatrix_equiv_self σ, submatrix_gram, ← Equiv.prod_comp σ]
-  rfl
+  simp only [μ, Fin.cons_zero, Fin.cons_succ, Function.comp_def]
 
 /-- **The `L²` distance from a power to a span of powers.** For `q > -1/2` and distinct exponents
 `λₖ > -1/2`, the squared `L²[0, 1]` distance from `x ^ q` to the span of the `x ^ λₖ` is
@@ -172,11 +172,11 @@ theorem iInf_integral_sq_rpow_sub_sum {ι : Type*} [Fintype ι] {q : ℝ} (hq : 
     ⨅ c : ι → ℝ, ∫ x in (0 : ℝ)..1, (x ^ q - ∑ k, c k * x ^ lam k) ^ 2 =
       (2 * q + 1)⁻¹ * ∏ k, ((q - lam k) / (q + lam k + 1)) ^ 2 := by
   classical
-  set v := fun k ↦ (memLp_two_rpow_Ioc (hlam k)).toLp
+  set v := fun k ↦ (memLp_two_rpow_Ioo (hlam k)).toLp
   have hdet : (gram ℝ v).det ≠ 0 := by
     rw [gram_toLp_rpow hlam, det_cauchy_ne_zero_iff fun i j ↦ by linarith [hlam i, hlam j]]
     exact ⟨fun i j h ↦ hinj (by simpa using h), fun i j h ↦ hinj (by simpa using h)⟩
-  have hcompl := det_gram_sumElim_eq_mul_infDist_sq (𝕜 := ℝ) v (memLp_two_rpow_Ioc hq).toLp
+  have hcompl := det_gram_sumElim_eq_mul_infDist_sq (𝕜 := ℝ) v (memLp_two_rpow_Ioo hq).toLp
   rw [det_gram_sumElim_toLp_rpow hq hlam, RCLike.ofReal_real_eq_id, id] at hcompl
   rw [iInf_integral_sq_rpow_sub_sum_eq_infDist_sq hq hlam]
   refine mul_left_cancel₀ hdet ?_
