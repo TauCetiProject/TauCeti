@@ -5,16 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Flow.TopologicalMixing
 public import TauCeti.Dynamics.HyperbolicSet.Basic
 public import TauCeti.Dynamics.HyperbolicSet.Flow.Basic
 public import TauCeti.Geometry.Manifold.Diffeomorph.Regularity
 public import TauCeti.Geometry.Manifold.VectorField.MappingTorus
 import TauCeti.Dynamics.HyperbolicSet.Flow.Uniqueness
-import TauCeti.Dynamics.HyperbolicSet.Uniqueness
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorField.MappingTorus.Linearization
-import TauCeti.Topology.Instances.AddCircle.Flow
 import TauCeti.Topology.VectorBundle.DiscSphere
 import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
@@ -24,15 +21,10 @@ import TauCeti.Topology.VectorBundle.Riemannian.Basic
 Let `φ` be a smooth diffeomorphism of a compact manifold `M` that is Anosov for a continuous
 Riemannian metric. Its suspension flow `[t, x] ↦ [t + s, x]` on the smooth mapping torus
 `Y_φ = (ℝ × M) / ((t + 1, x) ∼ (t, φ x))` is an Anosov flow for every continuous Riemannian metric
-on `Y_φ` (`TauCeti.isAnosovFlow_flow_of_isAnosov`). Its generator is the vector field `∂_t`
-(`TauCeti.SmoothMappingTorus.generator_flow`), and its stable and unstable subspaces at `[t, x]` are
-the images of those of `φ` at `x` under the differential of the fibre inclusion `x ↦ [t, x]`
+on `Y_φ` (`TauCeti.isAnosovFlow_flow_of_isAnosov`). Its stable and unstable subspaces at `[t, x]`
+are the images of those of `φ` at `x` under the differential of the fibre inclusion `x ↦ [t, x]`
 (`TauCeti.FlowHyperbolicSplitting.stable_flow_mk`,
 `TauCeti.FlowHyperbolicSplitting.unstable_flow_mk`).
-
-If `M` is nonempty, the suspension flow of any diffeomorphism `φ`, Anosov or not, is not
-topologically mixing (`TauCeti.SmoothMappingTorus.not_isTopologicallyMixing_flow`), since it covers
-the rotation flow of the circle.
 
 ## Proof
 
@@ -64,30 +56,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace SmoothMappingTorus
 
-/-! ### Mixing and the generator -/
-
-/-- **A constant-roof suspension is not mixing.** The suspension flow on the mapping torus of a
-diffeomorphism of a nonempty manifold is not topologically mixing: it covers the rotation flow of
-the circle, whose time-one map is the identity. -/
-theorem not_isTopologicallyMixing_flow {n : ℕ∞ω} [Nonempty M] (φ : M ≃ₘ^n⟮I, I⟯ M) :
-    ¬ (flow φ).IsTopologicallyMixing := fun h ↦ by
-  have hs : Flow.IsSemiconjugacy (proj φ) (flow φ) (AddCircle.translationFlow 1) :=
-    ⟨continuous_proj φ, proj_surjective φ, fun t y ↦ by
-      rw [proj_flow, AddCircle.translationFlow_apply]⟩
-  refine Flow.not_isTopologicallyMixing_of_apply_eq_id one_pos ?_ (h.of_isSemiconjugacy hs)
-  exact (AddCircle.translationFlow_eq_id_iff 1).2 (AddSubgroup.mem_zmultiples 1)
-
-section Generator
-
-variable [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] (φ : M ≃ₘ⟮I, I⟯ M)
-
-omit [IsManifold I ∞ M] in
-/-- The generator of the suspension flow is the vector field `∂_t`. -/
-theorem generator_flow : (flow φ).generator (𝓘(ℝ).prod I) = timeVectorField φ :=
-  funext fun y ↦ by rw [Flow.generator_def, timeVectorField_def]
-
-end Generator
-
 /-! ### Subspaces along the fibres -/
 
 section Subspace
@@ -108,12 +76,9 @@ private theorem fiberImage_add_intCast {P : ∀ x : M, Submodule ℝ (TangentSpa
   -- One step of the seam identity.
   have hone (t : ℝ) (x : M) : fiberImage φ P (t + 1) x = fiberImage φ P t (φ x) := by
     rw [fiberImage, fiberImage, ← hP x]
-    ext w
-    constructor
-    · rintro ⟨v, hv, rfl⟩
-      exact ⟨_, ⟨v, hv, rfl⟩, (mfderiv_mk_add_one φ (by simp) t x v).symm⟩
-    · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-      exact ⟨v, hv, mfderiv_mk_add_one φ (by simp) t x v⟩
+    refine Eq.trans ?_ (Submodule.map_comp _ _ _)
+    congr 1
+    exact LinearMap.ext (mfderiv_mk_add_one φ (by simp) t x)
   induction k using Int.induction_on generalizing x with
   | zero => simp
   | succ k ih =>
@@ -145,9 +110,10 @@ private theorem fiberSubspace_mk {P : ∀ x : M, Submodule ℝ (TangentSpace I x
       (P x).map (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x).toLinearMap := by
   obtain ⟨k, hk, hk'⟩ :=
     (mk_eq_mk_iff φ).1 (uncurry_mk_surjective φ (mk φ t x)).choose_spec
-  change fiberImage φ P _ _ = fiberImage φ P t x
-  rw [hk, hk', fiberImage_add_intCast φ hP, ← Diffeomorph.mul_apply, ← zpow_add, add_neg_cancel,
-    zpow_zero, Diffeomorph.one_apply]
+  rw [fiberSubspace, hk, hk', fiberImage_add_intCast φ hP, ← Diffeomorph.mul_apply, ← zpow_add,
+    add_neg_cancel, zpow_zero, Diffeomorph.one_apply]
+  -- `fiberImage φ P t x` is the right-hand side, read as a subspace of the model space `ℝ × E`.
+  rfl
 
 /-- The linearized suspension flow preserves the family of subspaces of the mapping torus induced
 by an invariant family. -/
@@ -158,13 +124,10 @@ private theorem map_mfderiv_flow_fiberSubspace {P : ∀ x : M, Submodule ℝ (Ta
         (mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (flow φ s) y).toLinearMap =
       fiberSubspace φ P (flow φ s y) := by
   obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ y
-  rw [uncurry_apply_pair, flow_mk, fiberSubspace_mk φ hP, fiberSubspace_mk φ hP]
-  ext w
-  constructor
-  · rintro ⟨_, ⟨v, hv, rfl⟩, rfl⟩
-    exact ⟨v, hv, (mfderiv_flow_mfderiv_mk φ s t x v).symm⟩
-  · rintro ⟨v, hv, rfl⟩
-    exact ⟨_, ⟨v, hv, rfl⟩, mfderiv_flow_mfderiv_mk φ s t x v⟩
+  rw [uncurry_apply_pair, flow_mk, fiberSubspace_mk φ hP, fiberSubspace_mk φ hP,
+    ← Submodule.map_comp]
+  congr 1
+  exact LinearMap.ext (mfderiv_flow_mfderiv_mk φ s t x)
 
 /-- Complementary invariant families `P`, `Q` of subspaces of the tangent spaces of `M` give, with
 the line of `∂_t`, a splitting of the tangent spaces of the mapping torus into three subspaces. -/
@@ -223,9 +186,8 @@ private theorem exists_norm_mfderiv_mk_le : ∃ K : ℝ, 0 < K ∧ ∀ t ∈ Icc
     rintro ⟨t, x, v⟩ ⟨-, hv⟩ h
     have hv0 : v = 0 := injective_mfderiv_mk φ (by simp) t x
       ((norm_eq_zero.1 h).trans (map_zero _).symm)
-    have hv1 : ‖v‖ = 1 := hv
-    rw [hv0, norm_zero] at hv1
-    exact zero_ne_one hv1
+    rw [mem_ofPred_eq, hv0, norm_zero] at hv
+    exact zero_ne_one hv
   obtain ⟨K₁, hK₁⟩ := hS.bddAbove_image hρ.continuousOn
   obtain ⟨K₂, hK₂⟩ := hS.bddAbove_image (hρ.continuousOn.inv₀ hpos)
   refine ⟨max 1 (max K₁ K₂), lt_max_of_lt_left one_pos, fun t ht x v ↦ ?_⟩
@@ -235,11 +197,10 @@ private theorem exists_norm_mfderiv_mk_le : ∃ K : ℝ, 0 < K ∧ ∀ t ∈ Icc
   have hmem : ((t, ⟨x, ‖v‖⁻¹ • v⟩) : ℝ × TangentBundle I M) ∈
       Icc (0 : ℝ) 1 ×ˢ {p : TangentBundle I M | ‖p.snd‖ = 1} := by
     refine ⟨ht, ?_⟩
-    change ‖‖v‖⁻¹ • v‖ = 1
-    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv'.ne']
+    rw [mem_ofPred_eq, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv'.ne']
   have hscale : ρ (t, ⟨x, ‖v‖⁻¹ • v⟩) =
       ‖v‖⁻¹ * ‖mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v‖ := by
-    change ‖mfderiv I (𝓘(ℝ).prod I) (mk φ t) x (‖v‖⁻¹ • v)‖ = _
+    dsimp only [ρ]
     rw [map_smul, norm_smul, norm_inv, norm_norm]
   have hw : 0 < ‖mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v‖ := norm_pos_iff.2 fun h ↦
     hv (injective_mfderiv_mk φ (by simp) t x (h.trans (map_zero _).symm))
@@ -440,17 +401,6 @@ theorem HyperbolicSplitting.isFlowHyperbolicSet_flow
     (fun _ ↦ mapsTo_univ _ _) fun y _ ↦ by
       rw [generator_flow]; exact timeVectorField_ne_zero φ y
 
-variable (φ) in
-/-- **The suspension of an Anosov diffeomorphism is an Anosov flow.** Let `φ` be a smooth
-diffeomorphism of a compact manifold that is Anosov for a continuous Riemannian metric. Then the
-suspension flow `[t, x] ↦ [t + s, x]` is an Anosov flow on the mapping torus of `φ`, for every
-continuous Riemannian metric there. -/
-theorem isAnosovFlow_flow_of_isAnosov (h : IsAnosov I (φ.ofLE (m := 1) (by simp))) :
-    IsAnosovFlow (𝓘(ℝ).prod I) (flow φ) := by
-  have := h.isContinuousRiemannianBundle
-  exact isAnosovFlow_iff.2 ⟨inferInstance,
-    h.isHyperbolicSet.nonempty_hyperbolicSplitting.some.isFlowHyperbolicSet_flow⟩
-
 namespace FlowHyperbolicSplitting
 
 variable [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)]
@@ -476,5 +426,28 @@ theorem unstable_flow_mk : T.unstable (SmoothMappingTorus.mk φ t x) =
 end FlowHyperbolicSplitting
 
 end Anosov
+
+section AnosovFlow
+
+open SmoothMappingTorus
+
+variable [T2Space M] [LocallyCompactSpace M] [IsManifold I ∞ M] [FiniteDimensional ℝ E]
+  [RiemannianBundle (TangentSpace I : M → Type _)] (φ : M ≃ₘ⟮I, I⟯ M)
+  [RiemannianBundle (TangentSpace (𝓘(ℝ).prod I) : SmoothMappingTorus φ → Type _)]
+  [IsContinuousRiemannianBundle (ℝ × E)
+    (TangentSpace (𝓘(ℝ).prod I) : SmoothMappingTorus φ → Type _)]
+
+/-- **The suspension of an Anosov diffeomorphism is an Anosov flow.** Let `φ` be a smooth
+diffeomorphism of a compact manifold that is Anosov for a continuous Riemannian metric. Then the
+suspension flow `[t, x] ↦ [t + s, x]` is an Anosov flow on the mapping torus of `φ`, for every
+continuous Riemannian metric there. -/
+theorem isAnosovFlow_flow_of_isAnosov (h : IsAnosov I (φ.ofLE (m := 1) (by simp))) :
+    IsAnosovFlow (𝓘(ℝ).prod I) (flow φ) := by
+  have := h.compactSpace
+  have := h.isContinuousRiemannianBundle
+  exact isAnosovFlow_iff.2 ⟨inferInstance,
+    h.isHyperbolicSet.nonempty_hyperbolicSplitting.some.isFlowHyperbolicSet_flow⟩
+
+end AnosovFlow
 
 end TauCeti
