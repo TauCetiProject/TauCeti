@@ -334,21 +334,12 @@ theorem cyclotomicZpExtension_unique
     ← map_eq_one_iff f hf]
   simp [f, r, restrictNormalHom_inclusion]
 
-/-- An automorphism of `M` fixes an intermediate field `F` of a normal subextension `E` exactly
-when its restriction to `E` does. -/
-private theorem fixingSubgroup_lift_eq_comap_restrictNormalHom {M : Type*} [Field M]
-    [Algebra K M] {E : IntermediateField K M} [Normal K E] (F : IntermediateField K E) :
-    (lift F).fixingSubgroup = F.fixingSubgroup.comap (AlgEquiv.restrictNormalHom (K₁ := M) E) := by
-  -- `lift` maps along the inclusion; `map_fixingSubgroup` names it via the scalar tower.
-  have hval : E.val = IsScalarTower.toAlgHom K E M := (rfl)
-  rw [lift, hval, IntermediateField.map_fixingSubgroup]
-
 /-- In a common overfield, an automorphism fixes the cyclotomic ℤₚ-extension precisely
 when its cyclotomic character has finite order. -/
 theorem mem_fixingSubgroup_lift_cyclotomicZpExtension_iff {σ : Gal(L/K)} :
     σ ∈ (lift (cyclotomicZpExtension p K L)).fixingSubgroup ↔
       IsOfFinOrder (cyclotomicCharacter L p σ.toRingEquiv) := by
-  rw [fixingSubgroup_lift_eq_comap_restrictNormalHom, Subgroup.mem_comap,
+  rw [fixingSubgroup_lift, Subgroup.mem_comap,
     fixingSubgroup_cyclotomicZpExtension, cyclotomicTorsionSubgroup_def, Subgroup.mem_comap,
     CommGroup.mem_torsion, cyclotomicTowerCharacter_restrictNormalHom]
 
@@ -576,7 +567,7 @@ theorem ZpExtension.fixingSubgroup_lift_layer_eq_comap_cyclotomicPrincipalCharac
   have := hasEnoughRootsOfUnity_of_range_cyclotomicPrincipalCharacter_ne_bot p K L
     (hf ▸ unitsPrincipal_ne_bot p f)
   have hdepth := padicUnitsDepth_le_of_range_cyclotomicPrincipalCharacter_eq hf
-  rw [fixingSubgroup_lift_eq_comap_restrictNormalHom, E.fixingSubgroup_layer]
+  rw [fixingSubgroup_lift, E.fixingSubgroup_layer]
   ext σ
   rw [Subgroup.mem_comap, Subgroup.mem_comap]
   -- Through `cyclotomicZpExtensionEquivRange`, the `pⁿ`-th powers of `Gal(K_∞/K)` correspond to
