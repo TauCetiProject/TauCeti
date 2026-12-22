@@ -11,7 +11,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 /-!
 # Solutions of a `C^n` time-dependent equation are `C^(n + 1)`
 
-Let `X` be a time-dependent vector field on a manifold `M`, jointly `C^n` in the time
+Let `X` be a time-dependent vector field on a boundaryless manifold `M`, jointly `C^n` in the time
 and the point. A curve `γ` with `γ' t = X t (γ t)` at all times lifts, through its clock, to the
 integral curve `t ↦ (t, γ t)` of the autonomous suspension `(t, x) ↦ (1, X t x)` on `ℝ × M`
 (`TauCeti.isMIntegralCurve_timeDependentSuspensionField`). The suspension is a `C^n` vector field,
@@ -40,10 +40,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   {X : ℝ → (x : M) → TangentSpace I x} {γ : ℝ → M}
 
-/-- **Solutions of a `C^n` time-dependent equation are `C^(n + 1)`.** A
+/-- **Solutions of a `C^n` time-dependent equation are `C^(n + 1)`.** On a boundaryless manifold, a
 curve `γ` with `γ' t = X t (γ t)` at all times is `C^(n + 1)` when the time-dependent field `X` is
 jointly `C^n` in the time and the point. -/
-theorem contMDiff_succ_of_forall_hasMFDerivAt_timeDependent (n : ℕ)
+theorem contMDiff_succ_of_forall_hasMFDerivAt_timeDependent [BoundarylessManifold I M] (n : ℕ)
     [IsManifold I (n + 1 : ℕ) M]
     (hX : let _ : IsManifold I 1 M := IsManifold.of_le (n := (n + 1 : ℕ)) (by
       exact_mod_cast Nat.succ_le_succ (Nat.zero_le n));
@@ -58,11 +58,11 @@ theorem contMDiff_succ_of_forall_hasMFDerivAt_timeDependent (n : ℕ)
     (isMIntegralCurve_timeDependentSuspensionField hγ)
     (contMDiff_timeDependentSuspensionField hX))
 
-/-- **Solutions of a `C^n` time-dependent equation are `C^n`.** A
+/-- **Solutions of a `C^n` time-dependent equation are `C^n`.** On a boundaryless manifold, a
 curve `γ` with `γ' u = X u (γ u)` at all times is `C^n` when the time-dependent field `X` is jointly
 `C^n`, for any `n : ℕ∞`. This applies in particular to the periodic solutions of `X`
 (`TauCeti.periodicSolutions`). -/
-theorem contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent
+theorem contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent [BoundarylessManifold I M]
     [IsManifold I 1 M] {n : ℕ∞} [IsManifold I n M]
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))

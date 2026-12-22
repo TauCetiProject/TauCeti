@@ -14,9 +14,8 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 This file turns the maximal-interval description of geodesic existence into a canonical curve.
 The maximal geodesic through `p` with initial velocity `v` is the base projection of the maximal
 integral curve of the geodesic spray through `(p, v)`.  Its integral-curve domain is proved to be
-exactly `geodesicInterval I M p v`, even on a manifold with boundary. On a Hausdorff manifold the
-flow restarts at every time in this interval. When the model is boundaryless, the interval contains
-zero and the projected curve has the prescribed initial data.
+exactly `geodesicInterval I M p v`, so the projected curve is a geodesic with the prescribed
+initial data on the whole of that interval.
 
 The definition is total and takes the value `p` outside its natural domain.  Mathematical uses of
 the curve therefore carry membership in `geodesicInterval`; this is the domain discipline needed
@@ -95,6 +94,8 @@ theorem maximalGeodesic_congr {q p : M} (h : q = p) {w : TangentSpace I q}
   subst h hw
   rfl
 
+variable [I.Boundaryless]
+
 /-- The maximal integral-curve domain of the geodesic spray through `(p, v)` is the maximal
 geodesic interval with initial data `(p, v)`. -/
 theorem maximalIntegralCurveInterval_geodesicSpray (p : M) (v : TangentSpace I p) :
@@ -151,7 +152,7 @@ theorem exists_Ioo_subset_geodesicInterval_of_isGLB {p : M} {v : TangentSpace I 
     rwa [maximalIntegralCurveInterval_geodesicSpray]
   rw [maximalGeodesic, maximalIntegralCurve_eq_of_not_mem ht']
 
-variable [I.Boundaryless] [T2Space M]
+variable [T2Space M]
 
 /-- The maximal geodesic has the prescribed initial data on its maximal interval. -/
 theorem isGeodesicCurveOnFrom_maximalGeodesic (p : M) (v : TangentSpace I p) :
@@ -277,10 +278,6 @@ time belongs to the corresponding maximal interval. -/
       _ = maximalGeodesic I M p v (a * t) :=
         (hγ.eqOn_maximalGeodesic hatbc).symm
 
-section Restart
-
-omit [I.Boundaryless]
-
 /-- At every parameter of its maximal interval, the maximal integral curve of the geodesic spray
 through `(p, v)` is the velocity lift of the maximal geodesic. -/
 theorem maximalIntegralCurve_geodesicSpray {p : M} {v : TangentSpace I p} {t : ℝ}
@@ -329,8 +326,6 @@ velocity it has there, translates the maximal interval by `-t`. -/
       (contMDiff_one_geodesicSpray (I := I) (M := M))
       ((maximalIntegralCurveInterval_geodesicSpray (I := I) (M := M) p v).symm ▸ ht),
     maximalIntegralCurveInterval_geodesicSpray]
-
-end Restart
 
 /-- The unrestricted covariant acceleration of a maximal geodesic vanishes at every point of its
 maximal interval. -/

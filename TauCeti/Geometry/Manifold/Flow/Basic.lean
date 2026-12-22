@@ -51,6 +51,7 @@ compact set.
 * `TauCeti.neg_mem_flowDomain_flowOf`: the trajectory selected at a given time can always
   be run backwards. For a C¹ field on a Hausdorff manifold, `TauCeti.flowOf_neg_flowOf` also
   identifies the value after flowing back.
+* `ContMDiffAt.flowOf_eq_self_of_eq_zero`: the flow fixes a rest point if the field is C¹ there.
 * `TauCeti.mem_flowDomain_of_eq_zero`: the flow exists at a rest point for all time.
 * `TauCeti.mem_flowDomain_smul_iff` and `TauCeti.flowOf_smul`: scaling the vector field scales
   time. For the zero multiple the domain is all times, even if the original field has no solution.
@@ -228,6 +229,13 @@ theorem isLUB_setOf_mem_flowDomain_of_notMem {v : (x : M) → TangentSpace I x} 
     exact (hc (hIoo t ⟨(le_max_left 0 c).trans_lt ht₁, ht₂⟩)).not_gt
       ((le_max_right 0 c).trans_lt ht₁)
 
+/-- The flow fixes a rest point at which the vector field is C¹. -/
+theorem _root_.ContMDiffAt.flowOf_eq_self_of_eq_zero [IsManifold I 1 M]
+    {v : (x : M) → TangentSpace I x} {p : M}
+    (hv : CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) p) (hp : v p = 0) (t : ℝ) :
+    flowOf v t p = p := by
+  rw [flowOf_apply, hv.maximalIntegralCurve_eq_const_of_eq_zero hp]
+
 /-- **The flow is defined at a rest point for all time.** -/
 theorem mem_flowDomain_of_eq_zero {v : (x : M) → TangentSpace I x} {p : M}
     (hp : v p = 0) (t : ℝ) : (t, p) ∈ flowDomain v :=
@@ -269,6 +277,17 @@ zero multiple always admits the constant solution. No regularity or separation i
   simpa only [inv_smul_smul₀ hc] using
     mem_flowDomain_smul (t := t * c) (v := c • v) (inv_ne_zero hc)
       (by rwa [mul_inv_cancel_right₀ hc])
+
+/-- The zero field has a trajectory through every point for every time. -/
+@[simp high] theorem mem_flowDomain_zeroField (t : ℝ) (x : M) :
+    (t, x) ∈ flowDomain (0 : (y : M) → TangentSpace I y) :=
+  mem_flowDomain_of_eq_zero rfl t
+
+/-- Negating the field reverses its time domain. -/
+@[simp high] theorem mem_flowDomain_neg_iff {v : (x : M) → TangentSpace I x} {t : ℝ} {x : M} :
+    (t, x) ∈ flowDomain (-v) ↔ (-t, x) ∈ flowDomain v := by
+  simpa only [neg_one_smul, mul_neg_one, or_iff_right (by norm_num : (-1 : ℝ) ≠ 0)] using
+    (mem_flowDomain_smul_iff (v := v) (c := -1) (t := t) (x := x))
 
 /-! ### Trajectories, group law, and periodicity without completeness -/
 

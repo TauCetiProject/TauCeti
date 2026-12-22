@@ -188,9 +188,9 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [IsManifold I ∞ M] [T2Space M] [BoundarylessManifold I M] {σ : SmoothTwoForm I M}
   {H : ℝ → M → ℝ}
 
-omit [T2Space M] [BoundarylessManifold I M] in
+omit [T2Space M] in
 /-- **Regularity of Hamiltonian trajectories.** Let `σ` be a nondegenerate two-form on a
-manifold modelled on a finite-dimensional space. The solutions of Hamilton's equation
+boundaryless manifold modelled on a finite-dimensional space. The solutions of Hamilton's equation
 `γ' t = X_{H t} (γ t)` for a jointly `C^(n + 1)` time-dependent Hamiltonian `H`, in particular its
 periodic orbits, are `C^(n + 1)`. -/
 theorem contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField (h : σ.IsNondegenerate)

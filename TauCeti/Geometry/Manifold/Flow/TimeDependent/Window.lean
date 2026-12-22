@@ -70,8 +70,9 @@ theorem timeDependentFlowOf_eq_of_eq_smul {G : (x : M) → TangentSpace I x} {γ
       ((1 : ℝ →L[ℝ] ℝ).smulRight (Y u (γ (A u - A s)))) := by
     have heq : (1 : ℝ →L[ℝ] ℝ).smulRight (Y u (γ (A u - A s))) =
         (1 : ℝ →L[ℝ] ℝ).smulRight (G (γ (A u - A s))) ∘L .toSpanSingleton ℝ (ρ u) := by
-      ext
-      simp [hYG u hu]
+      rw [hYG u hu, ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+        ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+        ContinuousLinearMap.toSpanSingleton_comp_toSpanSingleton]
     rw [heq]
     exact (hγ u hu).comp u ((hA u hu).sub_const (A s)).hasFDerivAt.hasMFDerivAt
   simpa only [sub_self] using And.intro (mem_timeDependentFlowDomain_of_hasMFDerivAt hcurve hs ht)

@@ -22,7 +22,7 @@ negative gradient flows `V = -grad (g ∘ f)` on `M` and `W = -grad g` on `N`. F
 `g` on the base of a fibre bundle, `g ∘ f` is the Morse–Bott function whose critical submanifolds
 are the fibres over the critical points of `g`, used to compare Morse–Bott and Morse homology of
 fibre bundles. For Hausdorff `M` and `N`, each trajectory of `V` is determined by its projection,
-a trajectory of `W`, and its value at time `0` in a fibre. Suppose `M` is boundaryless. A trajectory
+a trajectory of `W`, and its initial value. If both spaces are boundaryless, a trajectory
 of `V` over a trajectory of `W` between nondegenerate critical points `x` and `y` of `g` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞` when it stays in a compact set,
 and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
@@ -38,7 +38,7 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
   over `c 0` (`TauCeti.IsRiemannianSubmersion.liftIntegralCurveEquiv`): a trajectory `γ` of `V`
   goes to `(f ∘ γ, γ 0)`, and `(c, z)` to the trajectory of `V` through `z`, which lies over `c`.
-* **Convergence into the critical fibres.** Suppose `M` is boundaryless. If the trajectory of `W`
+* **Convergence into the critical fibres.** Assume no boundary. If the trajectory of `W`
   through `f z` converges to a nondegenerate critical point `x` of `g` and the forward trajectory of
   `V` through `z` stays in a compact set, the latter converges to a point of `f ⁻¹' {x}`
   exponentially fast in the Riemannian distance (`TauCeti.IsRiemannianSubmersion.` +
@@ -274,7 +274,7 @@ section Convergence
 variable [IsManifold I 2 M] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
-  [T2Space M] [T2Space N]
+  [T2Space M] [T2Space N] [BoundarylessManifold J N]
   (h : IsRiemannianSubmersion I J f)
 include h
 

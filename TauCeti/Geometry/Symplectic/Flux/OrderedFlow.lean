@@ -223,8 +223,8 @@ theorem homotopicWith_inf_fixingSubgroup_orderedGlobalFlowDiffeotopy_refl
     exists_mem_diffeomorphStabilizer_coe_eq_orderedFlowOf hσ hY hc fun i ↦ (1 - (r : ℝ)) * A i t
   refine ⟨f, ⟨hf, Diffeomorph.mem_fixingSubgroup_iff.2 fun x hx ↦ ?_⟩, hfeq⟩
   rw [hfeq]
-  exact orderedFlowOf_eq_self_of_forall_eq_zero (fun i ↦ (Y i).contMDiff.of_le (by simp))
-    (hs x hx) _
+  exact orderedFlowOf_eq_self_of_forall_eq_zero
+    (fun i ↦ (Y i).contMDiff.contMDiffAt.of_le (by simp)) (hs x hx) _
 
 /-- **Ordered symplectic flows with vanishing total times contract symplectically.** For a closed
 two-form `σ`, complete smooth symplectic vector fields `Y i` and smooth time functions `A i` with

@@ -32,9 +32,10 @@ time map across the slab where `Ψ' ≠ 0` is the translation by `P w` followed 
 (`TauCeti.transverseShift_eq_add_add`). The field depends linearly on `w` up to the constant `u`,
 and its time maps are smooth jointly in `w`, the time and the point
 (`TauCeti.contDiff_transverseShift_uncurry`), with derivative `(Ψ(ℓ z + t) - Ψ(ℓ z)) • P` in `w`
-(`TauCeti.hasFDerivAt_transverseShift_param`). For a `C²` profile on a Banach model space, any
-field agreeing with the shift field on an open set containing the segment from `z` to
-`φ_t(z)` has the same time-`t` map near `z` (`TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`).
+(`TauCeti.hasFDerivAt_transverseShift_param`). For a `C²` profile, any field
+agreeing with the shift field on an open set containing the trajectory `φ_τ(z)` for every
+`τ ∈ uIcc 0 t` has the same time-`t` map near `z`
+(`TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`).
 
 **Cut-off shifts along an axis segment.** Let `σ > 0` and let `v` on a finite-dimensional space be
 equal to `u` on an open set `U` containing the axis segment `[0, σ] • u`, as in a chart
@@ -69,7 +70,7 @@ return map.
   the parameter, and their joint smoothness.
 * `TauCeti.flowOf_eq_transverseShift_of_eqOn`,
   `TauCeti.flowOf_eventuallyEq_transverseShift_of_eqOn`: for a `C²` profile, agreement of fields
-  near a trajectory segment gives equality of time maps at `z`, and near `z` in a Banach space.
+  near a trajectory segment gives equality of time maps at and near `z`.
 * `TauCeti.exists_contDiff_flowOf_add_apply_eq`: a smooth compactly supported family, linear in
   the parameter `w`, of variations of a field equal to `u` near an axis segment of duration `σ > 0`,
   whose time-`σ` maps near `0` are `z ↦ z + σ • u + (w - ℓ w • u)`.
@@ -267,23 +268,8 @@ theorem isCompleteVectorField_transverseShiftField (hu : ℓ u = 1) (hΨ : ContD
     fun z ↦ ⟨_, transverseShift_time_zero w z,
       isMIntegralCurve_transverseShift hu (hΨ.differentiable two_ne_zero) w z⟩
 
-variable [CompleteSpace E] {W : E → E} {U : Set E}
+variable {W : E → E} {U : Set E}
 
-/-- A field agreeing with the transverse shift field of a `C²` profile on an open set
-containing the trajectory segment of the shift field from `z` to its time-`t` image has, near
-`(t, z)`, the same flow as the transverse shift field. -/
-private theorem eventually_flowOf_eq_transverseShiftField_of_eqOn (hu : ℓ u = 1)
-    (hΨ : ContDiff ℝ 2 Ψ) {w : E}
-    (hU : IsOpen U) (hWU : EqOn W (transverseShiftField u ℓ Ψ w) U) {t : ℝ} {z : E}
-    (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
-    ∀ᶠ y in 𝓝 (t, z), y ∈ flowDomain (I := 𝓘(ℝ, E)) W ∧
-      flowOf (I := 𝓘(ℝ, E)) W y.1 y.2 =
-        flowOf (I := 𝓘(ℝ, E)) (transverseShiftField u ℓ Ψ w) y.1 y.2 :=
-  eventually_flowOf_eq_of_eqOn (contMDiff_transverseShiftField hΨ w) hU hWU
-    ((isCompleteVectorField_transverseShiftField hu hΨ w).mem_flowDomain t z)
-    fun τ hτ ↦ by simpa [flowOf_transverseShiftField hu hΨ] using hzU τ hτ
-
-omit [CompleteSpace E] in
 /-- **Locality at a point.** Let `W` be a field agreeing with the transverse shift field of a
 `C²` profile on an open set `U` containing the trajectory segment of the shift field from `z` to
 its time-`t` image. Then the flow of `W` is defined at `(t, z)` and carries `z` to the same
@@ -307,9 +293,12 @@ theorem flowOf_eventuallyEq_transverseShift_of_eqOn (hu : ℓ u = 1) (hΨ : Cont
     (hU : IsOpen U) (hWU : EqOn W (transverseShiftField u ℓ Ψ w) U) {t : ℝ} {z : E}
     (hzU : ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ z ∈ U) :
     flowOf (I := 𝓘(ℝ, E)) W t =ᶠ[𝓝 z] transverseShift u ℓ Ψ w t := by
-  filter_upwards [((continuous_const.prodMk continuous_id).tendsto z).eventually
-    (eventually_flowOf_eq_transverseShiftField_of_eqOn hu hΨ hU hWU hzU)] with x hx
-  exact hx.2.trans (flowOf_transverseShiftField hu hΨ w t x)
+  have hc : Continuous (fun p : E × ℝ ↦ transverseShift u ℓ Ψ w p.2 p.1) :=
+    (contDiff_transverseShift_uncurry hΨ).continuous.comp (continuous_const.prodMk continuous_swap)
+  have hev : ∀ᶠ x in 𝓝 z, ∀ τ ∈ uIcc 0 t, transverseShift u ℓ Ψ w τ x ∈ U :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun τ hτ ↦
+      (hc.tendsto (z, τ)).eventually (hU.mem_nhds (hzU τ hτ))
+  filter_upwards [hev] with x hx using (flowOf_eq_transverseShift_of_eqOn hu hΨ hU hWU hx).2
 
 end Flow
 

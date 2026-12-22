@@ -299,7 +299,7 @@ theorem range_mfderiv_liouvilleGraph [Nonempty S] (h : IsLiouvilleCompletion ω 
   exact hreg.range_mfderiv_eq_ker_mfderiv
     (Filter.Eventually.of_forall fun s' ↦
       h.liouvilleGraphFunction_liouvilleGraph hZ hιW' hinj (hf1 s'))
-    (injective_mfderiv_liouvilleGraph (hZs.of_le (by simp)) (hc.mem_flowDomain _ _)
+    (injective_mfderiv_liouvilleGraph (hZs.of_le (by simp)) hc
       ((hι s).mdifferentiableAt (by simp)) ((hf s).mdifferentiableAt (by simp)) (hf₀ s) (hιs s)
       (h.isTransverseAlong hZ (hι.mdifferentiable (by simp)) hιW'))
     (by rwa [Module.finrank_self])

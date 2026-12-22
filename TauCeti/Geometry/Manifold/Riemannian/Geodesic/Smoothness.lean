@@ -202,7 +202,7 @@ theorem contMDiff_infty_geodesicSpray [IsManifold I ∞ M]
 /-- **The base curve of an integral curve of the geodesic spray is a geodesic.** The integral
 curve equation supplies `C²` regularity within any parameter set with unique derivatives;
 no regularity of the projection needs to be assumed separately. -/
-theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [IsManifold I 3 M]
+theorem isGeodesicCurveOn_proj_of_isMIntegralCurveOn [I.Boundaryless] [IsManifold I 3 M]
     [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
     {z : ℝ → TangentBundle I M} {s : Set ℝ}
     (hs : UniqueDiffOn ℝ s) (hz : IsMIntegralCurveOn z (geodesicSpray I M) s) :
@@ -252,7 +252,7 @@ theorem IsGeodesicCurveOn.contMDiffOn_curveVelocityLiftWithin_of_le
     let _ : ContMDiffVectorBundle (n + 1 : ℕ) E (TangentSpace I : M → Type _) I :=
       TangentBundle.contMDiffVectorBundle
     have hγ_succ : ContMDiffOn 𝓘(ℝ, ℝ) I (n + 2 : ℕ) γ s :=
-      contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin
+      contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin h.uniqueDiffOn
         h.mdifferentiableOn ih_vel
     let cov := leviCivitaConnection I M
     have hcov (t : ℝ) (_ : t ∈ s) :
@@ -288,7 +288,7 @@ theorem IsGeodesicCurveOn.contMDiffOn_of_le
     (hm : n + 2 ≤ m) (hk : n + 1 ≤ k) :
     ContMDiffOn 𝓘(ℝ, ℝ) I (n + 2) γ s := by
   let _ : IsManifold I ((n + 1 : ℕ) + 1) M := IsManifold.of_le (n := m) (by exact_mod_cast hm)
-  have := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin
+  have := contMDiffOn_succ_of_contMDiffOn_curveVelocityLiftWithin h.uniqueDiffOn
     h.mdifferentiableOn (by exact_mod_cast h.contMDiffOn_curveVelocityLiftWithin_of_le n hm hk)
   exact_mod_cast this
 
@@ -346,7 +346,7 @@ namespace IsMIntegralCurveOn
 
 open TauCeti.Manifold
 
-variable [IsManifold I 3 M]
+variable [I.Boundaryless] [IsManifold I 3 M]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
 /-- The projection of an integral curve of the geodesic spray on a parameter set with unique

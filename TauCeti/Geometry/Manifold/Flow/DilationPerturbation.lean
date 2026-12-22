@@ -205,7 +205,7 @@ fields of the profiles `s ↦ a * Ψ s` of a step `Ψ` from `0` to `1` across `[
 with `Z` vanishing outside the slab `s₀ < ℓ z < s₁`, and let `χ` be a smooth cutoff equal to `1`
 near `[s₀, s₁] • u`. Then `v + a • (χ • Z)` is `C¹`, keeps the axis as a trajectory up to time
 `σ`, and its time-`σ` map has derivative `1 + (exp a - 1) • (1 - ℓ.smulRight u)` at `0`. -/
-private theorem axis_add_smul_cutoff [CompleteSpace E] {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
+private theorem axis_add_smul_cutoff {ℓ : StrongDual ℝ E} (hℓ : ℓ u = 1)
     {Ψ : ℝ → ℝ} (hΨ : ContDiff ℝ ∞ Ψ) {s₀ s₁ σ r : ℝ} (hs₀ : 0 ≤ s₀) (hs₁ : s₁ ≤ σ)
     (hσ : 0 ≤ σ) (hΨ₀ : ∀ s ≤ s₀, Ψ s = 0) (hΨ₁ : ∀ s, s₁ ≤ s → Ψ s = 1) {Z : E → E}
     (hZ : ContDiff ℝ ∞ Z) (hZout : ∀ z, ℓ z ∉ Ioo s₀ s₁ → Z z = 0)
@@ -240,7 +240,12 @@ private theorem axis_add_smul_cutoff [CompleteSpace E] {ℓ : StrongDual ℝ E} 
     · exact Or.inl (hχ1 τ h)
     · exact Or.inr (by simpa [hℓ] using h)
   refine ⟨hw, fun t ht ↦ ?_, ?_⟩
-  · simpa using flowOf_smul_of_eqOn_transverseDilationField hℓ haΨ hU₁ hwU (hseg ht)
+  · have h := flowOf_eq_transverseDilation_of_eqOn hℓ haΨ hU₁ hwU
+      (t := t) (z := (0 : ℝ) • u) fun τ hτ ↦ by
+        rw [transverseDilation_smul hℓ]
+        exact hseg ht τ hτ
+    rw [transverseDilation_smul hℓ, zero_add, zero_smul] at h
+    exact h
   · have h := hasFDerivAt_flowOf_of_eqOn_transverseDilationField hℓ haΨ hU₁ hwU
       (hseg ⟨hσ, le_rfl⟩)
     rwa [zero_add, zero_smul, hΨ₁ σ hs₁, hΨ₀ 0 hs₀, mul_one, mul_zero, sub_zero] at h
