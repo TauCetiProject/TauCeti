@@ -208,11 +208,8 @@ theorem enorm_relativeMotion_fst_lt_radius (hε : 0 ≤ ε) (hs : 0 ≤ s)
   rw [← dist_eq_norm] at ha
   rw [← ofReal_norm]
   refine (ENNReal.ofReal_le_ofReal ?_).trans_lt hZ.2
-  have h := norm_twoBodyMap_fst_sub_le (u := (Z i).2 - (Z j).2) hε
-    (le_norm_shortLift_of_mem_pairMapDomain hs hZ) hs
-  rw [← relativeMotion_def] at h
-  linarith [norm_le_norm_add_norm_sub' (relativeMotion d ε s i j Z).1
-    (shortLift ((Z i).1 - (Z j).1))]
+  rw [relativeMotion_def, ← ha]
+  exact norm_twoBodyMap_fst_le hε (le_norm_shortLift_of_mem_pairMapDomain hs hZ) hs
 
 /-- **The relative position after the pair map** has the short lift given by the two-body map:
 `ℓ(x_i' − x_j') = B_s(a, u)₁`. -/
@@ -360,7 +357,7 @@ theorem pairMap_fst_right_eq_add_integral (hε : 0 ≤ ε) (hs : 0 ≤ s)
 /-- When the relative state has no collision by time `0`, the pair map at time `0` is the identity.
 On the domain of the pair map this means that the pair is not at an incoming contact; off it, an
 overlapping approaching pair has a collision by time `0`. -/
-theorem pairMap_zero (h : ¬ HasCollisionBy ε 0 (shortLift ((Z i).1 - (Z j).1))
+theorem pairMap_zero_of_not_hasCollisionBy (h : ¬ HasCollisionBy ε 0 (shortLift ((Z i).1 - (Z j).1))
     ((Z i).2 - (Z j).2)) : pairMap d ε 0 i j Z = Z := by
   funext k
   by_cases hki : k = i
