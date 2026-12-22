@@ -63,6 +63,11 @@ constructions.
 * `InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_coercive` and
   `InnerProductSpace.mul_norm_le_norm_continuousLinearMapOfBilin`: coercivity yields invertibility
   and a lower norm bound for `continuousLinearMapOfBilin B`.
+* `InnerProductSpace.continuousLinearMapOfBilin_smul`,
+  `InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_re_mul_coercive`, and
+  `InnerProductSpace.mul_norm_le_norm_mul_norm_continuousLinearMapOfBilin`: the same conclusions
+  when only a rotated diagonal `re (w * B u u)` is coercive, as for `q + i ⟪·, ·⟫` with `q`
+  Hermitian.
 * `InnerProductSpace.continuousLinearEquivOfBilin`: the `RCLike` Lax--Milgram equivalence for an
   invertible sesquilinear form.
 * `InnerProductSpace.solutionOfFunctional`: conjugate-linear dual-forcing solution map over
@@ -273,6 +278,41 @@ theorem isUnit_continuousLinearMapOfBilin_of_coercive (B : V →L⋆[𝕜] V →
     IsUnit (continuousLinearMapOfBilin B) :=
   ContinuousLinearMap.isUnit_of_coercive (continuousLinearMapOfBilin B) hc
     fun z => by simpa only [continuousLinearMapOfBilin_apply] using hB z
+
+/-- The Fréchet--Riesz operator of a scalar multiple `w • B` is `conj w • B♯`: both sides pair
+with `v` to `w * B u v`. -/
+@[simp]
+theorem continuousLinearMapOfBilin_smul (w : 𝕜) (B : V →L⋆[𝕜] V →L[𝕜] 𝕜) :
+    continuousLinearMapOfBilin (w • B) = starRingEnd 𝕜 w • continuousLinearMapOfBilin B :=
+  ContinuousLinearMap.ext fun u => ext_inner_right 𝕜 fun v => by
+    change _ = ⟪starRingEnd 𝕜 w • continuousLinearMapOfBilin B u, v⟫_𝕜
+    rw [continuousLinearMapOfBilin_apply, inner_smul_left, RCLike.conj_conj,
+      continuousLinearMapOfBilin_apply]
+    rfl
+
+/-- A lower bound `c * ‖u‖ ^ 2 ≤ re (w * B u u)` on the real part of a rotated diagonal bounds the
+Fréchet--Riesz operator of `B` below: `c * ‖u‖ ≤ ‖w‖ * ‖B♯ u‖`. -/
+theorem mul_norm_le_norm_mul_norm_continuousLinearMapOfBilin (B : V →L⋆[𝕜] V →L[𝕜] 𝕜) {w : 𝕜}
+    {c : ℝ} (hB : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (w * B u u)) (u : V) :
+    c * ‖u‖ ≤ ‖w‖ * ‖continuousLinearMapOfBilin B u‖ := by
+  have h := mul_norm_le_norm_continuousLinearMapOfBilin (w • B) (by simpa using hB) u
+  rw [continuousLinearMapOfBilin_smul] at h
+  change _ ≤ ‖starRingEnd 𝕜 w • continuousLinearMapOfBilin B u‖ at h
+  rwa [norm_smul, RCLike.norm_conj] at h
+
+/-- **Rotated sesquilinear Lax--Milgram invertibility.** If the real part of the rotated diagonal
+`w * B u u` dominates `c * ‖u‖ ^ 2` for some scalar `w` and `0 < c`, then the Fréchet--Riesz
+operator `continuousLinearMapOfBilin B` is a unit. This applies to forms such as
+`q + i ⟪·, ·⟫` with `q` Hermitian, whose diagonal real part need not be coercive. -/
+theorem isUnit_continuousLinearMapOfBilin_of_re_mul_coercive (B : V →L⋆[𝕜] V →L[𝕜] 𝕜) {w : 𝕜}
+    {c : ℝ} (hc : 0 < c) (hB : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (w * B u u)) :
+    IsUnit (continuousLinearMapOfBilin B) := by
+  have h := isUnit_continuousLinearMapOfBilin_of_coercive (w • B) hc (by simpa using hB)
+  rw [continuousLinearMapOfBilin_smul] at h
+  obtain ⟨S, hTS, hST⟩ := isUnit_iff_exists.mp h
+  refine isUnit_iff_exists.mpr ⟨starRingEnd 𝕜 w • S, ?_, ?_⟩
+  · rwa [mul_smul_comm, ← smul_mul_assoc]
+  · rwa [smul_mul_assoc, ← mul_smul_comm]
 
 /-- **The sesquilinear Lax--Milgram equivalence** over an `RCLike` field `𝕜`: an invertible
 Fréchet--Riesz operator `continuousLinearMapOfBilin B` upgrades to a continuous `𝕜`-linear
