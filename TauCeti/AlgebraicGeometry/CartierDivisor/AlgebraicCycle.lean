@@ -127,6 +127,7 @@ theorem toAlgebraicCycle_apply (D : CartierDivisor X) (x : CodimensionOnePoint X
   rw [toAlgebraicCycle_apply_eq_cycleCoeff, cycleCoeff_of_coheight_eq_one D x.property]
 
 /-- The cycle of a Cartier divisor vanishes at points whose codimension is not one. -/
+@[simp]
 theorem toAlgebraicCycle_apply_of_coheight_ne_one (D : CartierDivisor X) {x : X}
     (hx : coheight x ≠ 1) : D.toAlgebraicCycle x = 0 := by
   rw [toAlgebraicCycle_apply_eq_cycleCoeff, cycleCoeff_of_coheight_ne_one D hx]
