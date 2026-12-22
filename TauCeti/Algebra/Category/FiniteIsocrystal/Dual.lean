@@ -20,8 +20,8 @@ coevaluation `L → D ⊗ D^∨`, `1 ↦ ∑ eᵢ ⊗ eᵢ^∨`, intertwine the 
 of `D` in the symmetric monoidal category of finite isocrystals. Hence the category of finite
 isocrystals is rigid.
 
-Over the completion of the maximal unramified extension of a local field, dualizing negates
-slopes; that statement rests on the Dieudonné–Manin classification and is not proved here.
+Dualizing negates the Newton slopes, which is `TauCeti.FiniteIsocrystal.hasNewtonSlopes_dual` in
+`TauCeti.Algebra.Category.FiniteIsocrystal.NewtonSlopes`.
 Together with the tensor product, duals are the tensor calculus of isocrystals that the functor to
 vector bundles on the Fargues–Fontaine curve respects.
 
