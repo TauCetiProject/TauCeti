@@ -226,7 +226,8 @@ theorem jacobiEigenvalues_smul {s : ℝ} (hs : 0 ≤ s) (a : Fin (n + 1) → ℝ
     congrFun (jacobiEigenvalues_eq_of_charpoly_eq
       (fun _ _ hij => mul_le_mul_of_nonneg_left (antitone_jacobiEigenvalues a b hij) hs) hchar) k
 
-/-- The sum of squares of the eigenvalues equals the trace of the square of the Jacobi matrix. -/
+/-- The sum of the squares of the Jacobi eigenvalues is
+`∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2`. -/
 theorem sum_jacobiEigenvalues_sq (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     ∑ k : Fin (n + 1), jacobiEigenvalues a b k ^ 2 = ∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2 := by
   calc

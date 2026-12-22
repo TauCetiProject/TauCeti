@@ -548,34 +548,6 @@ private theorem jacobi_div_spectral_jacobian {n : ℕ} {a : Fin (n + 1) → ℝ}
             ∏ i : Fin (n + 1), ∏ j ∈ Finset.Ioi i,
               (jacobiEigenvalues a b i - jacobiEigenvalues a b j) ^ 4) := by ring
 
-/-- Density on the common image of the spectral moment map, obtained from its chart inverse. -/
-private noncomputable def jacobiSpectralMomentMapDensity (n : ℕ)
-    (h : (Fin (n + 1) → ℝ) ×
-      ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞) :
-    (Fin (2 * n + 1) → ℝ) → ℝ≥0∞ := by
-  classical
-  exact fun z =>
-    if hz : z ∈ jacobiSpectralMomentMap n ''
-        (jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n) then
-      h ((jacobiSpectralCoordEquiv n).symm hz.choose) /
-        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) hz.choose).det|
-    else 0
-
-private theorem jacobiSpectralMomentMapDensity_apply (n : ℕ)
-    (h : (Fin (n + 1) → ℝ) ×
-      ({i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) → ℝ≥0∞)
-    (y : Fin (2 * n + 1) → ℝ)
-    (hy : y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n) :
-    jacobiSpectralMomentMapDensity n h (jacobiSpectralMomentMap n y) =
-      h ((jacobiSpectralCoordEquiv n).symm y) /
-        ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| := by
-  classical
-  have hz : jacobiSpectralMomentMap n y ∈ jacobiSpectralMomentMap n ''
-      (jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n) := ⟨y, hy, rfl⟩
-  have hy' : hz.choose = y :=
-    injOn_jacobiSpectralMomentMap n hz.choose_spec.1 hy hz.choose_spec.2
-  simp only [jacobiSpectralMomentMapDensity, dite_eq_left hz, hy']
-
 private theorem jacobiSpectralMomentMap_abs_det_pos (n : ℕ)
     (y : Fin (2 * n + 1) → ℝ)
     (hy : y ∈ jacobiSpectralCoordEquiv n '' jacobiSpectralDomain n) :
@@ -666,10 +638,15 @@ theorem setLIntegral_jacobiDomain_eq_setLIntegral_jacobiSpectralDomain (n : ℕ)
     (measurableSet_jacobiDomain n)
   have hUS : MeasurableSet US := eS.measurableEmbedding.measurableSet_image.mpr
     (measurableSet_jacobiSpectralDomain n)
-  let g := jacobiSpectralMomentMapDensity n h
+  let g := fun z =>
+    let y := Function.invFunOn (jacobiSpectralMomentMap n) US z
+    h (eS.symm y) / ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det|
   have hgG : ∀ y ∈ US, g (jacobiSpectralMomentMap n y) =
       h (eS.symm y) / ENNReal.ofReal |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| :=
-    jacobiSpectralMomentMapDensity_apply n h
+    by
+      intro y hy
+      dsimp [g]
+      rw [(injOn_jacobiSpectralMomentMap n).leftInvOn_invFunOn hy]
   have hGpos : ∀ y ∈ US, 0 < |(fderiv ℝ (jacobiSpectralMomentMap n) y).det| :=
     jacobiSpectralMomentMap_abs_det_pos n
   have hRHS : ∫⁻ y in US,

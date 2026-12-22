@@ -35,13 +35,17 @@ Jacobi matrices with strictly positive subdiagonal entries:
   The matrix-level triangularity and diagonal formulas are exposed by
   `TauCeti.isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap`,
   `TauCeti.toMatrix'_fderiv_jacobiMomentMap_apply_even`, and
-  `TauCeti.toMatrix'_fderiv_jacobiMomentMap_apply_odd`; they yield injectivity on `b > 0`
-  (`TauCeti.injOn_jacobiMomentMap`) and the determinant
-  `TauCeti.det_fderiv_jacobiMomentMap`.
+  `TauCeti.toMatrix'_fderiv_jacobiMomentMap_apply_odd`; these determinant calculations prove
+  `TauCeti.det_fderiv_jacobiMomentMap`. Injectivity on `b > 0`
+  (`TauCeti.injOn_jacobiMomentMap`) follows by recursively solving each moment for its leading
+  coordinate: it is linear in `a k` and quadratic in `b k`.
 * Combining injectivity of the Jacobi moment map with the spectral reconstruction theorem from
   `TauCeti.Analysis.Matrix.Jacobi.Reconstruction` shows that `TauCeti.jacobiSpectralChart` maps
   `TauCeti.jacobiDomain n` bijectively onto `TauCeti.jacobiSpectralDomain n`, and that
-  `TauCeti.jacobiSpectralMomentMap` is injective on `jacobiSpectralDomain n` with the same image.
+  `TauCeti.jacobiSpectralMomentMap` is injective on
+  `TauCeti.jacobiSpectralCoordEquiv n '' TauCeti.jacobiSpectralDomain n`, with the same moment-map
+  image as `TauCeti.jacobiMomentMap n` on
+  `TauCeti.jacobiCoordEquiv n '' TauCeti.jacobiDomain n`.
 
 This module extracts and adapts the formalization from
 [TauCetiProject/TauCeti#43456](https://github.com/TauCetiProject/TauCeti/pull/43456).
@@ -304,7 +308,8 @@ def jacobiMomentMap (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)
   let p := (jacobiCoordEquiv n).symm x
   (symmJacobi p.1 p.2 ^ (r.val + 1)) 0 0
 
-/-- The `r`-th moment is the `(0, 0)` entry of the indicated power of the reconstructed matrix. -/
+/-- The `r`-th coordinate of the moment map is the `(r + 1)`-st moment, the `(0, 0)` entry of
+`J ^ (r + 1)`. -/
 theorem jacobiMomentMap_apply (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)) :
     jacobiMomentMap n x r =
       (symmJacobi ((jacobiCoordEquiv n).symm x).1 ((jacobiCoordEquiv n).symm x).2 ^
@@ -760,7 +765,8 @@ private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
         omega
 
 /-- **Jacobian determinant of the Jacobi moment map**: at `x = jacobiCoordEquiv n (a, b)`, the
-Fréchet derivative is lower triangular with determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. -/
+Fréchet derivative has determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. Its matrix is lower
+triangular by `isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap`. -/
 theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b))).det =
       2 ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
