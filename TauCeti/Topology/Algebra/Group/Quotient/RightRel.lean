@@ -23,8 +23,10 @@ spaces of group actions to the coset space `G ⧸ K`.
 The composite `g ↦ g⁻¹ K` of the two maps `G → K \ G → G ⧸ K` has the right cosets `K g` as its
 fibres (`QuotientGroup.mk_inv_eq_mk_inv_iff`) and is an open quotient map
 (`QuotientGroup.isOpenQuotientMap_mk_inv`). The preimage of a subset of `G ⧸ K` under it is
-`Subgroup.invCosetPreimage`; it is stable under left multiplication by `K`, and under right
-multiplication by a subgroup `Q` if the subset is stable under `Q`.
+`Subgroup.invCosetPreimage`; the preimage of the base point is `K`
+(`Subgroup.mem_invCosetPreimage_singleton_one_iff`). Every preimage is stable under left
+multiplication by `K`, and under right multiplication by a subgroup `Q` if the subset is stable
+under `Q`.
 -/
 
 public section
@@ -37,6 +39,12 @@ variable {G : Type*} [Group G]
 `K g`. -/
 abbrev invCosetPreimage (K : Subgroup G) (Z : Set (G ⧸ K)) : Set G :=
   (fun g : G ↦ ((g⁻¹ : G) : G ⧸ K)) ⁻¹' Z
+
+-- Not a `simp` lemma: `simp` already proves it from `QuotientGroup.mk_eq_one_iff`.
+/-- The preimage of the base point of `G ⧸ K` under `g ↦ g⁻¹ K` is `K`. -/
+theorem mem_invCosetPreimage_singleton_one_iff {K : Subgroup G} {x : G} :
+    x ∈ K.invCosetPreimage {((1 : G) : G ⧸ K)} ↔ x ∈ K := by
+  simp
 
 /-- The preimage of a subset of `G ⧸ K` is stable under left multiplication by `K`. -/
 theorem coe_mul_mem_invCosetPreimage_iff (K : Subgroup G) (k : K) {x : G} {Z : Set (G ⧸ K)} :

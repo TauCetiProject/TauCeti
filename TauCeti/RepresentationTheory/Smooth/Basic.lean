@@ -314,8 +314,8 @@ theorem exists_mem_nhds_one_forall_apply_eq [SeparatelyContinuousMul G] {H : Sub
     (continuous_const_mul _))).mem_nhds (by simpa using hU1), fun h hh ↦ ?_⟩
   have : h ∈ (Subtype.val ⁻¹' U : Set H) := by
     simpa [mul_assoc] using hh
-  rw [hUv] at this
-  exact this
+  rw [hUv, SetLike.mem_coe] at this
+  exact mem_stabilizer.1 this
 
 end IsSmooth
 

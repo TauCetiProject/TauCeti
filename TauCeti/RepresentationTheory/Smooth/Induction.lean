@@ -88,15 +88,9 @@ theorem exists_mem_smoothVectors_coind_val_one_eq {v : V}
     (hv : IsOpen (σ.stabilizer v : Set H)) :
     ∃ f ∈ (σ.coind H.subtype).smoothVectors, f.val 1 = v := by
   -- An open subgroup `K` of `G` with `H ∩ K` in the stabilizer of `v`.
-  obtain ⟨U, hU, hUv⟩ := isOpen_induced_iff.1 hv
-  have hU1 : (1 : G) ∈ U := by
-    have : (1 : H) ∈ (Subtype.val ⁻¹' U : Set H) := by rw [hUv]; exact (σ.stabilizer v).one_mem
-    simpa using this
-  obtain ⟨K, hKU⟩ := NonarchimedeanGroup.is_nonarchimedean U (hU.mem_nhds hU1)
-  have hK : ∀ h : H, (h : G) ∈ K → σ h v = v := fun h hh ↦ by
-    have : h ∈ (Subtype.val ⁻¹' U : Set H) := hKU hh
-    rw [hUv] at this
-    exact this
+  obtain ⟨U, hU, hUv⟩ := exists_mem_nhds_one_forall_apply_eq hv 1
+  obtain ⟨K, hKU⟩ := NonarchimedeanGroup.is_nonarchimedean U hU
+  have hK : ∀ h : H, (h : G) ∈ K → σ h v = v := fun h hh ↦ hUv h (by simpa using hKU hh)
   obtain ⟨f, hf, h1⟩ := σ.exists_coindV_le_stabilizer_val_one_eq hK
   exact ⟨f, mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, hf⟩, h1⟩
 

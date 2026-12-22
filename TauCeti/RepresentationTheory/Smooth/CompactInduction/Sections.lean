@@ -188,12 +188,6 @@ theorem compactCoindSections_le_coindSections (σ : Representation A H V) (Z : S
     σ.compactCoindSections Z ≤ σ.coindSections Z :=
   fun _ hs ↦ hs.1
 
-omit [TopologicalSpace G] [IsTopologicalGroup G] in
-private theorem coe_mem_of_invCosetPreimage_one
-    (x : H.invCosetPreimage {((1 : G) : G ⧸ H)}) : (x : G) ∈ H := by
-  simpa using QuotientGroup.mk_inv_eq_mk_inv_iff.1
-    ((mem_singleton_iff.1 x.property).trans (congrArg _ inv_one.symm))
-
 /-- **The fibre at the base point is the inducing module.** For a smooth representation `σ` of `H`,
 evaluation at `1` identifies the sections over the point `H` of `G ⧸ H` with `V`. For `H = G`, the
 coset space is this point. -/
@@ -202,13 +196,13 @@ def coindSectionsEvalOneEquiv (σ : Representation A H V) [IsSmooth σ] :
   toFun s := s.val ⟨1, by simp⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-  invFun v := ⟨fun x ↦ σ ⟨x, coe_mem_of_invCosetPreimage_one x⟩ v,
+  invFun v := ⟨fun x ↦ σ ⟨x, Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property⟩ v,
     (σ.isLocallyConstant_orbit v).comp_continuous (continuous_subtypeVal.subtype_mk _),
     fun h x y hxy ↦ by
       rw [← mul_apply_eq_comp, ← map_mul]
       exact congrArg (σ · v) (Subtype.ext hxy)⟩
   left_inv s := Subtype.ext <| funext fun x ↦
-    (s.property.2 ⟨x, coe_mem_of_invCosetPreimage_one x⟩ ⟨1, by simp⟩ x
+    (s.property.2 ⟨x, Subgroup.mem_invCosetPreimage_singleton_one_iff.1 x.property⟩ ⟨1, by simp⟩ x
       (by simp)).symm
   right_inv v := by
     have h : (⟨1, one_mem H⟩ : H) = 1 := rfl
@@ -646,6 +640,10 @@ def compactInductionStratumRepEquiv (σ : Representation A H V) {U W Z : SubMulA
   .mk (σ.compactInductionStratumEquiv hU hW hZ) fun q ↦ LinearMap.ext fun f ↦ by
     induction f using Submodule.Quotient.induction_on with | H f =>
     refine Subtype.ext (funext fun x ↦ ?_)
+    rw [Subrepresentation.quotient, Representation.quotient_apply, LinearMap.comp_apply,
+      LinearMap.comp_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap,
+      compactInductionStratumEquiv_mk, compactInductionStratumEquiv_mk,
+      compactInductionRestrict_apply, compactCoindSectionsRep_apply, compactInductionRestrict_apply]
     exact compactInduction_apply_apply f.val q x
 
 @[simp]
@@ -758,6 +756,12 @@ theorem compactCoindSectionsTopEquiv_apply
     (x : H.invCosetPreimage ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H))) :
     (compactCoindSectionsTopEquiv Q σ s).val.val x = s.val x :=
   compactCoindSectionsExtendByZero_apply _ s x
+
+-- Not a `simp` lemma: `SubMulAction.coe_top` rewrites the type of the left-hand side.
+theorem compactCoindSectionsTopEquiv_symm_apply (f : σ.compactInduction.toSubmodule)
+    (x : H.invCosetPreimage ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H))) :
+    ((compactCoindSectionsTopEquiv Q σ).symm f).val x = f.val.val x := by
+  rw [← compactCoindSectionsTopEquiv_apply, Representation.Equiv.apply_symm_apply]
 
 end ExactSequence
 
