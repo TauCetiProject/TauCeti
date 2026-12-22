@@ -495,7 +495,13 @@ theorem specialization_stableLaplaceBeltrami (α : R) (d : ℕ) (x : SymmetricFu
   -- twice the right-hand side is the image of the sum defining `2 □(α) x`
   rw [stableLaplaceBeltrami_apply α hx, map_smul, ← sub_eq_zero]
   suffices h : (2 : R) • (laplaceBeltrami α (specialization R d x) -
-      ((d : R) - 1) • ∑ i, X i * pderiv i (specialization R d x)) = specialization R d _ by
+      ((d : R) - 1) • ∑ i, X i * pderiv i (specialization R d x)) = specialization R d
+        (α • ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R (r + s) *
+            skew R (psumOrZero R r) (skew R (psumOrZero R s) x) +
+          ∑ r ∈ range N, ∑ s ∈ range N, psumOrZero R r * psumOrZero R s *
+            skew R (psumOrZero R (r + s)) x +
+          (α - 1) • ∑ r ∈ range N, ((r : R) - 1) •
+            (psumOrZero R r * skew R (psumOrZero R r) x)) by
     rw [← h, smul_smul, algebraMap_inv_mul_ofNat two_ne_zero, one_smul, sub_self]
   rw [ofNat_smul_eq_nsmul, smul_sub, laplaceBeltrami_apply, smul_add, smul_comm 2 α,
     two_nsmul_sum_X_sq_mul_hasseDeriv hx, two_nsmul_sum_sum_Ioi_demazure hx, hE, hC]

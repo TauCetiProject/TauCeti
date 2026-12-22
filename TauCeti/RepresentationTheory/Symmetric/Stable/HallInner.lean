@@ -57,6 +57,7 @@ gives the power-sum expansions `hₙ = ∑_μ z_μ⁻¹ p_μ` and `eₙ = ∑_μ
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew`: the commutator
   `p_m^⊥ ∘ p_n - p_n ∘ p_m^⊥` of the skewing operator `p_m^⊥` with multiplication by `p_n` is
   multiplication by `n δ_(mn)`.
+* `TauCeti.SymmetricFunction.skew_of_stablePsum_of_stablePsum`: `p_m^⊥ p_n = n δ_(mn)`.
 * `TauCeti.SymmetricFunction.skew_psumOrZero_of_stablePsum`: `p_r^⊥ p_n = n δ_(rn)`.
 * `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_psumAlgHom`,
   `TauCeti.SymmetricFunction.psumAlgEquiv_symm_skew_of_stablePsum_apply`: `p_n^⊥` is
@@ -218,6 +219,16 @@ theorem skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew {m : ℕ} (hm : m 
   rw [skew_comp_mulLeft_sub_mulLeft_comp_skew (isPrimitiveElem_of_stablePsum R hm)
     (isPrimitiveElem_of_stablePsum R hn), hallInner_of_stablePsum_of_stablePsum]
 
+/-- **Skewing a power sum by a power sum**: `p_m^⊥ p_n = n δ_(mn)` for positive `m` and `n`, over
+every commutative ring. -/
+@[simp]
+theorem skew_of_stablePsum_of_stablePsum {m : ℕ} (hm : m ≠ 0) (hn : n ≠ 0) :
+    skew R (of _ m (stablePsum R hm)) (of _ n (stablePsum R hn)) =
+      if m = n then (n : SymmetricFunction R) else 0 := by
+  rw [skew_apply_of_isPrimitiveElem _ (isPrimitiveElem_of_stablePsum R hn),
+    (isPrimitiveElem_of_stablePsum R hm).counit_eq_zero, hallInner_of_stablePsum_of_stablePsum]
+  split_ifs <;> simp [Algebra.smul_def]
+
 /-- **Skewing a power sum by a power sum**: `p_r^⊥ p_n = n δ_(rn)`, over every commutative ring. -/
 @[simp]
 theorem skew_psumOrZero_of_stablePsum (r : ℕ) (hn : n ≠ 0) :
@@ -225,10 +236,7 @@ theorem skew_psumOrZero_of_stablePsum (r : ℕ) (hn : n ≠ 0) :
       if r = n then (n : SymmetricFunction R) else 0 := by
   obtain rfl | hr := eq_or_ne r 0
   · simp [hn.symm]
-  rw [psumOrZero_of_ne_zero R hr,
-    skew_apply_of_isPrimitiveElem _ (isPrimitiveElem_of_stablePsum R hn),
-    (isPrimitiveElem_of_stablePsum R hr).counit_eq_zero, hallInner_of_stablePsum_of_stablePsum]
-  split_ifs <;> simp [Algebra.smul_def]
+  rw [psumOrZero_of_ne_zero R hr, skew_of_stablePsum_of_stablePsum]
 
 /-- **Skewing by `p_n` differentiates in the power sums**: for `n ≥ 1` and a polynomial `q` in
 the variables `X r`, with `X r` standing for the power sum `p_(r + 1)`,
@@ -242,11 +250,8 @@ theorem skew_of_stablePsum_apply_psumAlgHom (hn : n ≠ 0) (q : MvPolynomial ℕ
     simp [Algebra.algebraMap_eq_smul_one, h1]
   | add p q hp hq => simp [hp, hq]
   | mul_X p r hp =>
-    have hX : skew R (of _ n (stablePsum R hn)) (of _ (r + 1) (stablePsum R r.succ_ne_zero)) =
-        if n = r + 1 then (n : SymmetricFunction R) else 0 := by
-      rw [← psumOrZero_of_ne_zero R hn, skew_psumOrZero_of_stablePsum]
-      split_ifs with h <;> simp [h]
-    rw [map_mul, skew_of_stablePsum_apply_mul, hp, psumAlgHom_X, hX, Derivation.leibniz, pderiv_X,
+    rw [map_mul, skew_of_stablePsum_apply_mul, hp, psumAlgHom_X, skew_of_stablePsum_of_stablePsum,
+      Derivation.leibniz, pderiv_X,
       Pi.single_apply]
     by_cases h : n = r + 1
     · subst h
