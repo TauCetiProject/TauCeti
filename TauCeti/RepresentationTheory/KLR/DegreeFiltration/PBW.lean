@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Basis
 public import TauCeti.RepresentationTheory.KLR.DegreeFiltration.Symbols
 public import TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Basis
+import TauCeti.Algebra.GradedFunLike
 
 /-!
 # The associated graded of the degree filtration is the homogeneous quiver Hecke algebra
@@ -41,6 +42,10 @@ associated graded algebra.
   injective.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toDegreeAssociatedGraded_mem_gradedPiece_iff`: an element is
   homogeneous of degree `d` exactly when its image is.
+
+The injectivity argument and the equivalence API follow the crossing filtration in
+`TauCeti.RepresentationTheory.KLR.PBW`, in particular
+`TauCeti.KLR.QuiverHeckeAlgebra.toCrossingAssociatedGraded_injective`.
 
 ## References
 
@@ -117,9 +122,8 @@ theorem toDegreeAssociatedGraded_injective :
       (span_basisOfReducedWords_eq_degreeFiltration hP ω hω hprod) using 1
     funext x
     exact toDegreeAssociatedGraded_basisOfReducedWords hP ω hω hprod x
-  have h := b.injective_constr_of_linearIndependent (R₂ := k)
-    (v := fun x => (toDegreeAssociatedGraded n hP).toLinearMap (b x)) hli
-  rwa [b.constr_self k (toDegreeAssociatedGraded n hP).toLinearMap] at h
+  exact LinearMap.injective_of_linearIndependent (f := (toDegreeAssociatedGraded n hP).toLinearMap)
+    b.span_eq hli
 
 variable (n) in
 /-- **The associated graded of the degree filtration.** For filtered parameters, the associated
@@ -140,7 +144,7 @@ theorem degreeAssociatedGradedEquiv_apply (x : QuiverHeckeAlgebra P.homogeneousP
 @[simp]
 theorem degreeAssociatedGradedEquiv_toAlgHom :
     (degreeAssociatedGradedEquiv n hP).toAlgHom = toDegreeAssociatedGraded n hP :=
-  (rfl)
+  AlgEquiv.toAlgHom_ofBijective _ _
 
 /-- The inverse isomorphism cancels the comparison map. -/
 @[simp]
@@ -159,33 +163,17 @@ theorem toDegreeAssociatedGraded_degreeAssociatedGradedEquiv_symm
 /-- **The comparison is a graded isomorphism.** An element of the quiver Hecke algebra of the
 homogeneous part has degree `d` exactly when its image in the associated graded algebra lies in
 the degree `d` piece of the symbol grading. -/
+@[simp]
 theorem toDegreeAssociatedGraded_mem_gradedPiece_iff {d : ℤ}
     {x : QuiverHeckeAlgebra P.homogeneousPart n} :
     toDegreeAssociatedGraded n hP x ∈
         laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n)
           (one_mem_degreeFiltration_one P n) d ↔
       x ∈ gradedPiece P.homogeneousPart n d := by
-  refine ⟨fun hx => ?_, fun hx => (laurentCoeffSubalgebra.mem_gradedPiece_iff _).mpr
-    (toDegreeAssociatedGraded_mem_range_symbol hP hx)⟩
-  -- The degree `d` piece is spanned by images of homogeneous normal forms of degree `d`.
-  have hle : laurentCoeffSubalgebra.gradedPiece (degreeFiltration P n)
-      (one_mem_degreeFiltration_one P n) d ≤
-      (gradedPiece P.homogeneousPart n d).map (toDegreeAssociatedGraded n hP).toLinearMap := by
-    rw [degreeAssociatedGraded_gradedPiece_eq_span hP (permCoxeterSystem n).reducedWord
-      (permCoxeterSystem n).isReduced_reducedWord (permCoxeterSystem n).wordProd_reducedWord d,
-      Submodule.span_le]
-    rintro _ ⟨w, a, i, rfl, rfl⟩
-    have hdeg : A.wordDegree ((permCoxeterSystem n).reducedWord w) i =
-        A.permutationDegree w i := by
-      rw [A.wordDegree_eq_permutationDegree _ ((permCoxeterSystem n).isReduced_reducedWord w),
-        (permCoxeterSystem n).wordProd_reducedWord]
-    have hmem := psi_prod_mul_monomial_mul_e_mem_gradedPiece P.homogeneousPart
-      ((permCoxeterSystem n).reducedWord w) a i
-    rw [hdeg] at hmem
-    refine ⟨_, hmem, ?_⟩
-    rw [AlgHom.toLinearMap_apply, toDegreeAssociatedGraded_psi_prod_mul_monomial_mul_e, hdeg]
-  obtain ⟨z, hz, hzx⟩ := hle hx
-  rwa [← toDegreeAssociatedGraded_injective hP hzx]
+  rw [← toDegreeAssociatedGradedHom_apply hP]
+  refine Graded.map_mem_iff_of_injective (toDegreeAssociatedGradedHom n hP) fun x y hxy => ?_
+  rw [toDegreeAssociatedGradedHom_apply, toDegreeAssociatedGradedHom_apply] at hxy
+  exact toDegreeAssociatedGraded_injective hP hxy
 
 variable (n) in
 /-- **The symbol basis of the associated graded algebra.** For any choice of reduced expressions,
