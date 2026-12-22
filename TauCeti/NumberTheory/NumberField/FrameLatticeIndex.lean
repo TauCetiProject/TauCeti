@@ -14,6 +14,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Localization.Module
 import Mathlib.RingTheory.Norm.Transitivity
+import TauCeti.Algebra.Module.Lattice
+import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
 /-!
 # The index of a frame lattice in its preimage under `1 - 2 β z`
@@ -24,15 +27,15 @@ Let `K` be a number field, `g ∈ GL_n(𝔸_f)` and `Λ = Kⁿ ∩ g Ôⁿ` its 
 its determinant over `ℤ` is odd, hence nonzero, and `Λ` has index `|N_{K/ℚ}(det B)|` in `B⁻¹ Λ`.
 
 The index is computed for any finitely generated subgroup `L` spanning a `ℚ`-vector space `V`
-and any `f` preserving `L`: a `ℤ`-basis of `L` is a `ℚ`-basis of `V`, so the determinant of `f`
-on `L` over `ℤ` is its determinant over `ℚ`, and `[f⁻¹ L : L] = [L : f L]` is the absolute value
-of that determinant (`Submodule.natAbs_det_equiv`). Over `Kⁿ` the determinant over `ℚ` of a
-`K`-linear map is the norm of its determinant over `K` (`LinearMap.det_restrictScalars`).
+and any `f` preserving `L`: `[f⁻¹ L : L] = [L : f L]` is the absolute value of the determinant of
+`f` on `L` over `ℤ` (`Submodule.natCard_quotient_comap_eq_index_range_restrict_of_bijective`,
+`LinearMap.index_range_eq_natAbs_det_toMatrix`), which is its determinant over `ℚ`, as `L` is a
+full lattice (`LinearMap.det_eq_algebraMap_det_of_isFullLattice`). Over `Kⁿ` the determinant
+over `ℚ` of a `K`-linear map is the norm of its determinant over `K`
+(`LinearMap.det_restrictScalars`).
 
 ## Main results
 
-* `Submodule.intCast_det_restrict`: the determinant on a spanning lattice over `ℤ` is the
-  determinant over `ℚ`.
 * `Submodule.relIndex_comap_eq_natAbs_det`: a spanning lattice has index `|det f|` in `f⁻¹ L`.
 * `Matrix.GeneralLinearGroup.span_rat_frameLattice_eq_top`: `Kⁿ ∩ g Ôⁿ` spans `Kⁿ` over `ℚ`.
 * `Matrix.GeneralLinearGroup.relIndex_comap_one_sub_two_smul`: `B = 1 - 2 β z` preserves
@@ -60,40 +63,6 @@ namespace Submodule
 
 variable {V : Type*} [AddCommGroup V] [Module ℚ V]
 
-/-- **Determinants on a lattice.** Let `L` be a finitely generated subgroup of a `ℚ`-vector space
-`V` spanning `V`, and `f` a `ℚ`-linear endomorphism of `V` preserving `L`. Then the determinant of
-`f` on `L` over `ℤ` is the determinant of `f` over `ℚ`. -/
-theorem intCast_det_restrict {L : Submodule ℤ V} [Module.Finite ℤ L]
-    (hL : span ℚ (L : Set V) = ⊤) {f : V →ₗ[ℚ] V} (hf : ∀ y ∈ L, f y ∈ L) :
-    ((LinearMap.det ((f.restrictScalars ℤ).restrict hf) : ℤ) : ℚ) = LinearMap.det f := by
-  have := Module.IsTorsionFree.trans_faithfulSMul ℤ ℚ V
-  have : Module.Free ℤ L := Module.free_of_finite_type_torsion_free'
-  let b := Module.Free.chooseBasis ℤ L
-  have hli : LinearIndependent ℚ fun i ↦ (b i : V) :=
-    (LinearIndependent.iff_fractionRing ℤ ℚ).mp (b.linearIndependent.map' L.subtype L.ker_subtype)
-  have hsp : ⊤ ≤ span ℚ (Set.range fun i ↦ (b i : V)) := by
-    rw [← hL, span_le]
-    intro y hy
-    have h := mem_map_of_mem (f := L.subtype) (b.span_eq ▸ mem_top : (⟨y, hy⟩ : L) ∈ span ℤ _)
-    rw [map_span, ← Set.range_comp] at h
-    exact span_le_restrictScalars ℤ ℚ _ h
-  let b' := Basis.mk hli hsp
-  have hrepr : (b'.repr.toLinearMap.restrictScalars ℤ) ∘ₗ L.subtype =
-      Finsupp.mapRange.linearMap (Algebra.linearMap ℤ ℚ) ∘ₗ b.repr.toLinearMap :=
-    b.ext fun j ↦ by
-      have hj : (b j : V) = b' j := (Basis.mk_apply hli hsp j).symm
-      simp [hj]
-  have key (i : _) (x : L) : b'.repr (x : V) i = (b.repr x i : ℚ) := by
-    simpa using congrArg (fun F ↦ F x i) hrepr
-  rw [← LinearMap.det_toMatrix b, ← LinearMap.det_toMatrix b']
-  change Int.castRingHom ℚ _ = _
-  rw [RingHom.map_det]
-  congr 1
-  ext i j
-  rw [RingHom.mapMatrix_apply, Matrix.map_apply, LinearMap.toMatrix_apply,
-    LinearMap.toMatrix_apply, Int.coe_castRingHom, ← key, Basis.mk_apply]
-  rfl
-
 /-- **The index of a lattice in its preimage.** Let `L` be a finitely generated subgroup of a
 `ℚ`-vector space `V` spanning `V`, and `f` a `ℚ`-linear endomorphism of `V` with nonzero
 determinant preserving `L`. Then `L` has index `|det f|` in `f⁻¹ L`, with the determinant taken
@@ -108,27 +77,12 @@ theorem relIndex_comap_eq_natAbs_det {L : Submodule ℤ V} [Module.Finite ℤ L]
   obtain ⟨s, hs⟩ := (Module.Finite.iff_fg (N := L)).mp inferInstance
   have : FiniteDimensional ℚ V :=
     ⟨by rw [← hL, ← hs, span_span_of_tower]; exact ⟨s, rfl⟩⟩
-  let e := LinearMap.equivOfIsUnitDet (isUnit_iff_ne_zero.mpr hdet)
-  have he (y : V) : e y = f y := LinearMap.equivOfIsUnitDet_apply _ y
-  have hinj : Function.Injective f := fun a b h ↦ e.injective (by rw [he, he, h])
-  have hsurj : Function.Surjective f := fun y ↦ ⟨e.symm y, by rw [← he, e.apply_symm_apply]⟩
-  set g := (f.restrictScalars ℤ).restrict hf
-  have hginj : Function.Injective g := fun a b h ↦
-    Subtype.ext (hinj (congrArg Subtype.val h))
-  have hcomap : (L.comap (f.restrictScalars ℤ)).toAddSubgroup =
-      L.toAddSubgroup.comap (f.toAddMonoidHom) := rfl
-  rw [hcomap, ← AddSubgroup.relIndex_map_map_of_injective _ _ (f := f.toAddMonoidHom) hinj,
-    AddSubgroup.map_comap_eq_self_of_surjective (f := f.toAddMonoidHom) hsurj]
-  have hsub : (L.toAddSubgroup.map f.toAddMonoidHom).addSubgroupOf L.toAddSubgroup =
-      (LinearMap.range g).toAddSubgroup := by
-    ext ⟨y, hy⟩
-    simp only [AddSubgroup.mem_addSubgroupOf, AddSubgroup.mem_map, mem_toAddSubgroup,
-      LinearMap.toAddMonoidHom_coe, LinearMap.mem_range, Subtype.ext_iff]
-    exact ⟨fun ⟨x, hx, hxy⟩ ↦ ⟨⟨x, hx⟩, hxy⟩, fun ⟨x, hxy⟩ ↦ ⟨x, x.property, hxy⟩⟩
-  rw [AddSubgroup.relIndex, hsub]
-  calc (LinearMap.range g).toAddSubgroup.index = Nat.card (L ⧸ LinearMap.range g) := rfl
-    _ = _ := (natAbs_det_equiv (LinearMap.range g) (LinearEquiv.ofInjective g hginj)).symm
-    _ = _ := by congr 2
+  let b := Module.Free.chooseBasis ℤ L
+  have h := L.natCard_quotient_comap_eq_index_range_restrict_of_bijective
+    (g := f.restrictScalars ℤ) hf (LinearMap.equivOfDetNeZero f hdet).bijective
+  rw [LinearMap.index_range_eq_natAbs_det_toMatrix b b, LinearMap.det_toMatrix] at h
+  rw [← Submodule.natCard_quotient_submoduleOf]
+  exact h
 
 end Submodule
 
@@ -138,29 +92,15 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
 
 variable {K : Type*} [Field K] [NumberField K] {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- `Kⁿ ∩ g Ôⁿ` spans `Kⁿ` over `ℚ`: its `ℚ`-span is stable under `K`, as every element of `K`
-is an integer of `K` divided by a nonzero integer. -/
+/-- `Kⁿ ∩ g Ôⁿ` spans `Kⁿ` over `ℚ`: every vector has a nonzero integer multiple in it, as it
+spans `Kⁿ` over `K`. -/
 theorem span_rat_frameLattice_eq_top (g : GL n (FiniteAdeleRing (𝓞 K) K)) :
     Submodule.span ℚ (g.frameLattice : Set (n → K)) = ⊤ := by
-  set S := Submodule.span ℚ (g.frameLattice : Set (n → K))
-  have : Algebra.IsAlgebraic ℤ K := .trans ℤ ℚ K
-  have hsmul (k : K) {v : n → K} (hv : v ∈ S) : k • v ∈ S := by
-    obtain ⟨m, hm, hint⟩ := (Algebra.IsAlgebraic.isAlgebraic (R := ℤ) k).exists_integral_multiple
-    let o : 𝓞 K := ⟨m • k, hint⟩
-    have hk : k = (m : ℚ)⁻¹ • (o : K) := by
-      change k = (m : ℚ)⁻¹ • (m • k)
-      rw [← Int.cast_smul_eq_zsmul ℚ, inv_smul_smul₀ (Int.cast_ne_zero.mpr hm)]
-    induction hv using Submodule.span_induction with
-    | mem x hx =>
-      rw [hk, smul_assoc, algebraMap_smul]
-      exact S.smul_mem _ (Submodule.subset_span (g.frameLattice.smul_mem o hx))
-    | zero => simp
-    | add x y _ _ hx hy => rw [smul_add]; exact S.add_mem hx hy
-    | smul q x _ hx => rw [smul_comm]; exact S.smul_mem q hx
-  let S' : Submodule K (n → K) := { S.toAddSubmonoid with smul_mem' := fun k _ hv ↦ hsmul k hv }
-  have hle : Submodule.span K (g.frameLattice : Set (n → K)) ≤ S' :=
-    Submodule.span_le.mpr Submodule.subset_span
-  exact eq_top_iff.mpr fun v _ ↦ hle (g.span_frameLattice_eq_top ▸ Submodule.mem_top)
+  refine eq_top_iff.mpr fun y _ ↦ ?_
+  obtain ⟨m, hm0, hm⟩ := Submodule.exists_zsmul_mem_of_mem_span
+    (g.span_frameLattice_eq_top ▸ Submodule.mem_top : y ∈ Submodule.span K _)
+  rw [← inv_smul_smul₀ (Int.cast_ne_zero.mpr hm0 : (m : ℚ) ≠ 0) y, Int.cast_smul_eq_zsmul]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span hm)
 
 /-- **The index of a frame lattice in its preimage under `1 - 2 β z`.** If `z ∈ M_n(K)` is
 integral in the frame `g` (`g⁻¹ z g` has integral entries) and `β` is an integer of `K`, then
@@ -205,7 +145,13 @@ theorem relIndex_comap_one_sub_two_smul {g : GL n (FiniteAdeleRing (𝓞 K) K)}
     rw [hG, ← LinearMap.det_toMatrix b, map_add, LinearMap.toMatrix_one, map_smul,
       det_one_add_smul]
     omega
-  have hcast := Submodule.intCast_det_restrict (g.span_rat_frameLattice_eq_top) hf
+  have : L.IsFullLattice ℚ :=
+    { toIsLattice := Submodule.IsLattice.of_fg ℚ (Module.Finite.iff_fg.mp ‹_›)
+      span_eq_top := g.span_rat_frameLattice_eq_top }
+  have : Module.Free ℤ L := Submodule.IsLattice.free ℚ L
+  have hcast : ((LinearMap.det ((f.restrictScalars ℤ).restrict hf) : ℤ) : ℚ) = LinearMap.det f :=
+    (LinearMap.det_eq_algebraMap_det_of_isFullLattice f ((f.restrictScalars ℤ).restrict hf)
+      fun _ ↦ rfl).symm
   have hdetQ : LinearMap.det f = Algebra.norm ℚ B.det := by
     rw [LinearMap.det_restrictScalars, Matrix.det_mulVecLin]
   have hfdet : LinearMap.det f ≠ 0 := by
