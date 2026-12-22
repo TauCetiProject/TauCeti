@@ -11,6 +11,7 @@ import TauCeti.FieldTheory.GaloisGroups.Orbits
 import TauCeti.GroupTheory.GroupAction.Burnside
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Polynomial.RootEnumeration
 import TauCeti.RingTheory.Polynomial.ScaleRoots
 
 /-!
@@ -49,32 +50,6 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [NumberField K]
 
-omit [NumberField K] in
-/-- Over the ring of integers of the splitting field `L` of `f` over `K`, a monic `f` is the
-product of the factors `X − α` over its roots `α` in `L`. -/
-private theorem map_eq_prod_X_sub_C_rootSet {f : (𝓞 K)[X]} {g : K[X]} (hf : f.Monic)
-    (hfg : f.map (algebraMap (𝓞 K) K) = g) (hsep : g.Separable)
-    (ι : g.rootSet g.SplittingField → 𝓞 g.SplittingField)
-    (hι : ∀ x, ((ι x : 𝓞 g.SplittingField) : g.SplittingField) = x) :
-    f.map (algebraMap (𝓞 K) (𝓞 g.SplittingField)) = ∏ x, (X - C (ι x)) := by
-  classical
-  apply Polynomial.map_injective (algebraMap (𝓞 g.SplittingField) g.SplittingField)
-    NumberField.RingOfIntegers.coe_injective
-  rw [Polynomial.map_map, ← IsScalarTower.algebraMap_eq, Polynomial.map_prod,
-    IsScalarTower.algebraMap_eq (𝓞 K) K g.SplittingField, ← Polynomial.map_map, hfg]
-  have hm : (g.map (algebraMap K g.SplittingField)).Monic := hfg ▸ (hf.map _).map _
-  have hcard := (SplittingField.splits g).natDegree_eq_card_roots
-  rw [← prod_multiset_X_sub_C_of_monic_of_roots_card_eq hm hcard.symm]
-  have hX (i : g.rootSet g.SplittingField) :
-      (X - C (ι i)).map (algebraMap (𝓞 g.SplittingField) g.SplittingField) =
-        X - C (i : g.SplittingField) := by
-    rw [Polynomial.map_sub, map_X, map_C, ← hι i]
-  simp_rw [hX]
-  rw [← Finset.prod_subtype ((g.aroots g.SplittingField).toFinset)
-      (fun x ↦ by simp [mem_rootSet]) (fun a : g.SplittingField ↦ X - C a),
-    Finset.prod_eq_multiset_prod, Multiset.toFinset_val,
-    Multiset.dedup_eq_self.2 (nodup_roots hsep.map)]
-
 /-- The monic case of `TauCeti.infinite_setOf_forall_eval_notMem`. -/
 private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf : f.Monic)
     (hirr : Irreducible (f.map (algebraMap (𝓞 K) K))) (hdeg : 1 < f.natDegree) :
@@ -86,25 +61,28 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
   have hsep : g.Separable := hirr.separable
   have : IsGalois K L := IsGalois.of_separable_splitting_field hsep
   have := Gal.galActionAux_isPretransitive hirr
+  have hcard : Fintype.card (g.rootSet L) = f.natDegree := by
+    rw [card_rootSet_eq_natDegree hsep (SplittingField.splits g), hg, hf.natDegree_map]
   obtain ⟨σ, hσ⟩ := exists_forall_smul_ne (G := g.Gal) (α := g.rootSet L) (by
-    rw [Nat.card_eq_fintype_card, card_rootSet_eq_natDegree hsep (SplittingField.splits g), hg,
-      hf.natDegree_map]
-    exact hdeg)
-  -- the roots of `f` are integral
-  have hint (x : g.rootSet L) : IsIntegral ℤ (x : L) := by
-    have hx : aeval (x : L) f = 0 := by
-      rw [← aeval_map_algebraMap K, ← hg]
-      exact (mem_rootSet.mp x.property).2
-    exact isIntegral_trans (R := ℤ) (A := 𝓞 K) _ ⟨f, hf, by rwa [← aeval_def]⟩
+    rwa [Nat.card_eq_fintype_card, hcard])
+  -- The roots `ι x` of `f` in `𝓞 L` enumerate its roots, so `f = ∏ (X - ι x)` over `𝓞 L`.
+  have hint (x : g.rootSet L) : IsIntegral ℤ (x : L) :=
+    isIntegral_trans (R := ℤ) (A := 𝓞 K) _ ⟨f, hf, by
+      rw [← aeval_def, ← aeval_map_algebraMap K, ← hg]
+      exact (mem_rootSet.mp x.property).2⟩
   let ι : g.rootSet L → 𝓞 L := fun x ↦ ⟨x, hint x⟩
-  have hprod := map_eq_prod_X_sub_C_rootSet hf hg.symm hsep ι fun _ ↦ rfl
-  -- the product of the differences of distinct roots, and its norm
+  have hprod : f.map (algebraMap (𝓞 K) (𝓞 L)) = ∏ x, (X - C (ι x)) :=
+    ((hf.map _).isRootEnumeration_algebraMap_comp_iff (by rw [hf.natDegree_map, hcard])
+      NumberField.RingOfIntegers.coe_injective).1 <| (isRootEnumeration_map _ _).2 <|
+        (isRootEnumeration_map (S := K) f _).1 <| isRootEnumeration_of_injective
+          Subtype.val_injective (fun x ↦ Multiset.mem_toFinset.1 (Finset.mem_coe.1 x.property))
+          (by rw [natDegree_map, card_rootSet_eq_natDegree hsep (SplittingField.splits g)])
+  -- The product of the differences of distinct roots, and its norm.
   set D : 𝓞 L := ∏ xy ∈ (Finset.univ : Finset (g.rootSet L × g.rootSet L)).filter
     (fun xy ↦ xy.1 ≠ xy.2), (ι xy.1 - ι xy.2)
   have hD : D ≠ 0 := Finset.prod_ne_zero_iff.2 fun xy hxy ↦ sub_ne_zero.2 fun h ↦
     (Finset.mem_filter.1 hxy).2 (Subtype.ext (congrArg (fun y : 𝓞 L ↦ (y : L)) h))
-  set e := Algebra.intNorm (𝓞 K) (𝓞 L) D
-  have he : e ≠ 0 := by simpa [e] using hD
+  have he : Algebra.intNorm (𝓞 K) (𝓞 L) D ≠ 0 := by simpa using hD
   refine Set.Infinite.mono ?_ ((NumberField.Chebotarev.infinite_frobeniusPrimeSet K L
     (ConjClasses.mk σ)).sdiff (finite_setOf_mem_asIdeal he))
   rintro 𝔭 ⟨h𝔭S, h𝔭E⟩ w hw
@@ -120,9 +98,8 @@ private theorem infinite_setOf_forall_eval_notMem_of_monic {f : (𝓞 K)[X]} (hf
     -- `σ` sends `ι x` to `ι (σ • x)` by the definition of the action on the roots.
     rwa [Q.sub_mem_iff_left (Ideal.pow_mem_of_mem Q (by simpa using hx) _ hFrob.card_pos),
       map_sub, AlgHom.commutes] at h
-  have hdiff : ι x - ι (σ • x) ∈ Q := by
-    have := Q.sub_mem hσQ (by simpa using hx)
-    rwa [sub_sub_sub_cancel_left] at this
+  have hdiff : ι x - ι (σ • x) ∈ Q :=
+    sub_sub_sub_cancel_left (ι (σ • x)) (ι x) _ ▸ Q.sub_mem hσQ (by simpa using hx)
   have hDQ : D ∈ Q := Ideal.mem_of_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_filter.2
     ⟨Finset.mem_univ (x, σ • x), (hσ x).symm⟩)) hdiff
   rw [Set.mem_ofPred_eq, hover]

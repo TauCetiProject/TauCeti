@@ -8,9 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.Data.ZMod.Defs
+import Mathlib.Algebra.Field.ZMod
 import TauCeti.NumberTheory.Chebotarev.PrimesWithoutRoots
-import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
-import TauCeti.RingTheory.Jacobson.Int
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 
 /-!
 # Prime divisors of the values of a polynomial
@@ -33,8 +33,14 @@ density theorem.
   exactly when `p ∣ f(n) ≠ 0` for some `n ∈ ℤ`.
 * `Polynomial.mem_primeDivisors_map_iff`: for `0 ≠ f ∈ ℤ[X]`, `p` is a prime divisor exactly when
   `f` has a root modulo `p`.
-* `Polynomial.primeDivisors_intCast`: the prime divisors of a constant integer `c` are the prime
-  factors of `c`; a constant `0` has none.
+* `Polynomial.primeDivisors_intCast`, `Polynomial.primeDivisors_C`: the prime divisors of a
+  constant integer `c` are the prime factors of `c`; a constant `0`, and a constant that is not an
+  integer, have none.
+* `Polynomial.primeDivisors_neg`, `Polynomial.primeDivisors_pow`: negation and nonzero powers do
+  not change the prime divisors.
+* `Polynomial.primeDivisors_map_subset_of_dvd`, `Polynomial.primeDivisors_map_mul`: for nonzero
+  integer polynomials, the prime divisors are monotone under divisibility, and those of a product
+  are those of the factors.
 * `Polynomial.infinite_setOf_notMem_primeDivisors`: an integer polynomial of degree at least two,
   irreducible over `ℚ`, has infinitely many primes that are not prime divisors.
 
@@ -64,6 +70,39 @@ def primeDivisors (f : ℚ[X]) : Set ℕ :=
 theorem mem_primeDivisors {f : ℚ[X]} {p : ℕ} :
     p ∈ primeDivisors f ↔ p.Prime ∧ ∃ n z : ℤ, f.eval (n : ℚ) = z ∧ z ≠ 0 ∧ (p : ℤ) ∣ z :=
   Iff.rfl
+
+/-- A prime divisor is prime. -/
+theorem prime_of_mem_primeDivisors {f : ℚ[X]} {p : ℕ} (hp : p ∈ primeDivisors f) : p.Prime :=
+  hp.1
+
+/-- Negating a polynomial does not change its prime divisors. -/
+@[simp]
+theorem primeDivisors_neg (f : ℚ[X]) : primeDivisors (-f) = primeDivisors f := by
+  ext p
+  simp only [mem_primeDivisors, eval_neg]
+  refine and_congr_right fun _ ↦ ⟨fun ⟨n, z, hz, hz0, hp⟩ ↦ ⟨n, -z, ?_, neg_ne_zero.2 hz0,
+    dvd_neg.2 hp⟩, fun ⟨n, z, hz, hz0, hp⟩ ↦ ⟨n, -z, ?_, neg_ne_zero.2 hz0, dvd_neg.2 hp⟩⟩
+  · rw [Int.cast_neg, ← hz, neg_neg]
+  · rw [Int.cast_neg, hz]
+
+/-- A nonzero power of a polynomial has the same prime divisors: a rational number whose power is
+an integer is an integer. -/
+theorem primeDivisors_pow (f : ℚ[X]) {k : ℕ} (hk : k ≠ 0) :
+    primeDivisors (f ^ k) = primeDivisors f := by
+  ext p
+  simp only [mem_primeDivisors, eval_pow]
+  refine and_congr_right fun hp ↦ ⟨fun ⟨n, z, hz, hz0, hpz⟩ ↦ ?_,
+    fun ⟨n, z, hz, hz0, hpz⟩ ↦ ⟨n, z ^ k, by rw [hz, Int.cast_pow], pow_ne_zero _ hz0,
+      dvd_pow hpz hk⟩⟩
+  have hden : (f.eval (n : ℚ)).den = 1 := by
+    have h := congrArg Rat.den hz
+    rw [Rat.den_pow, Rat.den_intCast] at h
+    exact (Nat.pow_eq_one.1 h).resolve_right hk
+  set m := (f.eval (n : ℚ)).num
+  have hm : f.eval (n : ℚ) = m := (Rat.intCast_num_of_den_eq_one hden).symm
+  have hmz : m ^ k = z := by exact_mod_cast hm ▸ hz
+  refine ⟨n, m, hm, fun h0 ↦ hz0 (by rw [← hmz, h0, zero_pow hk]), ?_⟩
+  exact (Nat.prime_iff_prime_int.1 hp).dvd_of_dvd_pow (hmz ▸ hpz)
 
 /-- For `f ∈ ℤ[X]`, a prime `p` is a prime divisor of `f` exactly when `p ∣ f(n)` for some
 `n ∈ ℤ` with `f(n) ≠ 0`. -/
@@ -103,6 +142,34 @@ theorem mem_primeDivisors_map_iff {f : ℤ[X]} (hf : f ≠ 0) {p : ℕ} :
     refine ⟨(a.val : ℤ) + p * k, by simpa using hk, ?_⟩
     rwa [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← hev, hcast]
 
+/-- For nonzero `f`, `g ∈ ℤ[X]`, a prime divisor of `f` is a prime divisor of every multiple
+`g` of `f`. -/
+theorem primeDivisors_map_subset_of_dvd {f g : ℤ[X]} (hg : g ≠ 0) (hfg : f ∣ g) :
+    primeDivisors (f.map (Int.castRingHom ℚ)) ⊆ primeDivisors (g.map (Int.castRingHom ℚ)) := by
+  intro p hp
+  have hf : f ≠ 0 := by
+    rintro rfl
+    exact hg (zero_dvd_iff.1 hfg)
+  obtain ⟨hp, a, ha⟩ := (mem_primeDivisors_map_iff hf).1 hp
+  refine (mem_primeDivisors_map_iff hg).2 ⟨hp, a, ?_⟩
+  obtain ⟨h, rfl⟩ := hfg
+  simp [IsRoot.def, Polynomial.map_mul, ha.eq_zero]
+
+/-- The prime divisors of a product of nonzero integer polynomials are those of the factors. -/
+theorem primeDivisors_map_mul {f g : ℤ[X]} (hf : f ≠ 0) (hg : g ≠ 0) :
+    primeDivisors (f.map (Int.castRingHom ℚ) * g.map (Int.castRingHom ℚ)) =
+      primeDivisors (f.map (Int.castRingHom ℚ)) ∪ primeDivisors (g.map (Int.castRingHom ℚ)) := by
+  rw [← Polynomial.map_mul]
+  refine subset_antisymm (fun p hp ↦ ?_) (Set.union_subset
+    (primeDivisors_map_subset_of_dvd (mul_ne_zero hf hg) (dvd_mul_right f g))
+    (primeDivisors_map_subset_of_dvd (mul_ne_zero hf hg) (dvd_mul_left g f)))
+  obtain ⟨hp, a, ha⟩ := (mem_primeDivisors_map_iff (mul_ne_zero hf hg)).1 hp
+  have : Fact p.Prime := ⟨hp⟩
+  rw [IsRoot.def, Polynomial.map_mul, eval_mul, mul_eq_zero] at ha
+  rcases ha with ha | ha
+  · exact Or.inl ((mem_primeDivisors_map_iff hf).2 ⟨hp, a, ha⟩)
+  · exact Or.inr ((mem_primeDivisors_map_iff hg).2 ⟨hp, a, ha⟩)
+
 /-- The prime divisors of a constant integer `c` are the prime factors of `c`; in particular a
 constant `0` has no prime divisor. -/
 @[simp]
@@ -133,6 +200,20 @@ theorem primeDivisors_ofNat (n : ℕ) [n.AtLeastTwo] :
     primeDivisors ofNat(n) = (ofNat(n) : ℕ).primeFactors :=
   primeDivisors_natCast n
 
+/-- The prime divisors of a rational constant `q` are the prime factors of `q` if `q` is an
+integer, and there are none otherwise. -/
+theorem primeDivisors_C (q : ℚ) :
+    primeDivisors (C q) = if q.den = 1 then q.num.natAbs.primeFactors else ∅ := by
+  split_ifs with hq
+  · have hC : C q = ((q.num : ℤ) : ℚ[X]) := by
+      rw [← map_intCast (C : ℚ →+* ℚ[X]), Rat.intCast_num_of_den_eq_one hq]
+    rw [hC]
+    exact primeDivisors_intCast q.num
+  · ext p
+    simp only [mem_primeDivisors, eval_C, Finset.coe_empty, Set.mem_empty_iff_false, iff_false]
+    rintro ⟨-, -, z, rfl, -⟩
+    simp at hq
+
 /-- **Primes that are not prime divisors** (Pólya–Szegő, Part VIII, Problem 100, for degree two,
 and the remark in its solution for every degree): an integer polynomial of degree at least two
 that is irreducible over `ℚ` has infinitely many primes that are not prime divisors. -/
@@ -146,19 +227,13 @@ theorem infinite_setOf_notMem_primeDivisors {f : ℤ[X]}
   have hS := infinite_setOf_forall_eval_notMem (f := g) (hg ▸ hirr) (by
     rw [natDegree_map_eq_of_injective Int.cast_injective]
     omega)
-  -- Every height-one prime of `𝓞 ℚ` contains a prime number.
-  have hP (𝔭 : HeightOneSpectrum (𝓞 ℚ)) : ∃ p : ℕ, p.Prime ∧ (p : 𝓞 ℚ) ∈ 𝔭.asIdeal :=
-    have := 𝔭.isMaximal
-    Ideal.exists_prime_natCast_mem_of_isMaximal_of_finiteType_int 𝔭.asIdeal
-  choose P hPp hP𝔭 using hP
-  intro hT
-  have hfin := hT.preimage' (f := P) fun p hp ↦
-    (finite_setOf_mem_asIdeal (x := (p : 𝓞 ℚ)) (Nat.cast_ne_zero.2 hp.1.ne_zero)).subset
-      fun 𝔭 (h𝔭 : P 𝔭 = p) ↦ h𝔭 ▸ hP𝔭 𝔭
-  refine hS (hfin.subset fun 𝔭 h𝔭 ↦ ⟨hPp 𝔭, fun hdiv ↦ ?_⟩)
+  -- A height-one prime `𝔭` of `𝓞 ℚ` is generated by its rational prime, which is injective in `𝔭`.
+  refine Set.infinite_of_injOn_mapsTo (Rat.HeightOneSpectrum.natGenerator_injective
+    (R := 𝓞 ℚ)).injOn (fun 𝔭 h𝔭 ↦ ⟨Rat.HeightOneSpectrum.prime_natGenerator 𝔭, fun hdiv ↦ ?_⟩) hS
   obtain ⟨n, -, k, hk⟩ := (mem_primeDivisors_map_iff_exists_eval.1 hdiv).2
   refine h𝔭 n ?_
-  rw [eval_intCast_map, Int.coe_castRingHom, Int.cast_id, hk, Int.cast_mul, Int.cast_natCast]
-  exact Ideal.mul_mem_right _ _ (hP𝔭 𝔭)
+  rw [Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator, Ideal.mem_span_singleton,
+    eval_intCast_map, Int.coe_castRingHom, Int.cast_id, hk, Int.cast_mul, Int.cast_natCast]
+  exact dvd_mul_right _ _
 
 end Polynomial
