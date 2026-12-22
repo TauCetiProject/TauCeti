@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
-import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
+import TauCeti.Algebra.Module.PrincipalArtinian
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -71,7 +71,7 @@ public section
 
 namespace TauCeti.IsDiscreteValuationRing
 
-open Finset IsLocalRing _root_.Module _root_.Submodule
+open Finset _root_.IsLocalRing _root_.Module _root_.Submodule
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {X M : Type*} [AddCommGroup X] [Module R X] [AddCommGroup M] [Module R M]
@@ -124,7 +124,8 @@ private theorem mem_maximalIdeal_pow_of_smul_map_eq_zero (hg : Function.Surjecti
     (hM : maximalIdeal R ^ e ≤ Module.annihilator R M) (hk : e + a < k) {ρ : R}
     (hρ : ρ • g (1, 0) = 0) : ρ ∈ maximalIdeal R ^ (k - a) := by
   obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible R
-  have := TauCeti.Module.torsionOf_le_maximalIdeal_pow_succ hϖ (pow_smul_map_ne_zero hϖ hg hM hk)
+  have := TauCeti.IsLocalRing.torsionOf_le_maximalIdeal_pow_succ hϖ.maximalIdeal_eq
+    (pow_smul_map_ne_zero hϖ hg hM hk)
     ((Ideal.mem_torsionOf_iff _ _).2 hρ)
   rwa [show k - a - 1 + 1 = k - a by omega] at this
 
