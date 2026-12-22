@@ -107,8 +107,8 @@ theorem offspringMean_tiltedLaw_zero (w : ℕ → ℝ≥0∞) : (tiltedLaw w 0).
   simp [offspringMean_tiltedLaw, h]
 
 /-- The mean of the tilted law at `t` is zero when `w` charges no positive integer. -/
-theorem offspringMean_tiltedLaw_eq_zero (h : ∀ k ≠ 0, w k = 0) (t : ℝ≥0∞) :
-    (tiltedLaw w t).offspringMean = 0 := by
+theorem offspringMean_tiltedLaw_eq_zero_of_forall_ne_zero_apply_eq_zero
+    (h : ∀ k ≠ 0, w k = 0) (t : ℝ≥0∞) : (tiltedLaw w t).offspringMean = 0 := by
   have hk (k : ℕ) : (k : ℝ≥0∞) * w k * t ^ k = 0 := by
     rcases eq_or_ne k 0 with rfl | hk
     · simp
@@ -128,7 +128,7 @@ theorem offspringMean_tiltedLaw_eq_natCast {m : ℕ} (h : ∀ k ≠ m, w k = 0)
     ENNReal.mul_div_cancel_right hΦ hΦ']
 
 /-- Where `Φ(t) = ∞`, the tilted law is the zero measure and its mean is zero. -/
-theorem offspringMean_tiltedLaw_of_tsum_eq_top (h : ∑' k, w k * t ^ k = ∞) :
+theorem offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top (h : ∑' k, w k * t ^ k = ∞) :
     (tiltedLaw w t).offspringMean = 0 := by
   rw [offspringMean_tiltedLaw, h, ENNReal.div_top]
 
@@ -137,10 +137,10 @@ the law is the zero measure. -/
 @[simp]
 theorem offspringMean_tiltedLaw_top (w : ℕ → ℝ≥0∞) : (tiltedLaw w ∞).offspringMean = 0 := by
   by_cases h : ∀ k ≠ 0, w k = 0
-  · exact offspringMean_tiltedLaw_eq_zero h ∞
+  · exact offspringMean_tiltedLaw_eq_zero_of_forall_ne_zero_apply_eq_zero h ∞
   · push Not at h
     obtain ⟨k, hk, hwk⟩ := h
-    exact offspringMean_tiltedLaw_of_tsum_eq_top
+    exact offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top
       (tsum_eq_top_of_eq_top ⟨k, by simp [hk, hwk]⟩)
 
 /-- A tilted law of nonzero mean has a parameter `t ≠ 0` with `0 < Φ(t) < ∞`; in particular it is
@@ -148,7 +148,7 @@ a probability measure. -/
 theorem ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero
     (h : (tiltedLaw w t).offspringMean ≠ 0) :
     t ≠ 0 ∧ ∑' k, w k * t ^ k ≠ 0 ∧ ∑' k, w k * t ^ k ≠ ∞ := by
-  refine ⟨?_, fun h0 ↦ h ?_, fun htop ↦ h (offspringMean_tiltedLaw_of_tsum_eq_top htop)⟩
+  refine ⟨?_, fun h0 ↦ h ?_, fun htop ↦ h (offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top htop)⟩
   · rintro rfl
     exact h (offspringMean_tiltedLaw_zero w)
   · have hk : ∀ k, w k * t ^ k = 0 := by simpa using h0

@@ -75,7 +75,7 @@ conditioned on a size `n ≠ 1`, for instance `n = 3`, is zero. -/
 theorem sizeConditionedLaw_poissonMeasure_zero {n : ℕ} (hn : n ≠ 1) :
     (poissonMeasure 0).sizeConditionedLaw n = 0 := by
   rw [Measure.sizeConditionedLaw_def, PlaneTree.simplyGeneratedLaw_eq_zero_iff]
-  exact Or.inl (PlaneTree.partitionFunction_eq_zero_of_forall_ne_zero
+  exact Or.inl (PlaneTree.partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero
     (fun k hk ↦ by simp [poissonMeasure_singleton, hk]) hn)
 
 /-! ### Constant weights -/

@@ -161,7 +161,8 @@ theorem tendsto_offspringMean_tiltedLaw_nhdsLT (h : ∑' k, w k * T ^ k ≠ ∞)
   rcases eq_or_ne T 0 with rfl | hT
   · simp
   by_cases hw : ∀ k, w k = 0
-  · simpa [offspringMean_tiltedLaw_eq_zero fun k _ ↦ hw k] using tendsto_const_nhds
+  · simpa [offspringMean_tiltedLaw_eq_zero_of_forall_ne_zero_apply_eq_zero fun k _ ↦ hw k] using
+      tendsto_const_nhds
   obtain ⟨k, hk⟩ := not_forall.1 hw
   simp only [offspringMean_tiltedLaw]
   exact ENNReal.Tendsto.div (ENNReal.tendsto_tsum_mul_pow_nhdsLT _ T)
@@ -239,7 +240,7 @@ theorem offspringMean_tiltedLaw_eq_iSup_of_isGreatest
     (tiltedLaw w T).offspringMean = ⨆ t, (tiltedLaw w t).offspringMean := by
   refine le_antisymm (le_iSup (fun t ↦ (tiltedLaw w t).offspringMean) T) (iSup_le fun t ↦ ?_)
   by_cases ht : ∑' k, w k * t ^ k = ∞
-  · simp [offspringMean_tiltedLaw_of_tsum_eq_top ht]
+  · simp [offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top ht]
   · exact monotoneOn_offspringMean_tiltedLaw w ht h.1 (h.2 ht)
 
 /-- If `Φ` is finite on `[0, T)` and infinite at a point `0 < T < ∞`, then the means of the tilted
@@ -342,7 +343,8 @@ theorem iSup_offspringMean_tiltedLaw_eq_zero_iff {w : ℕ → ℝ≥0} :
       obtain ⟨ht, -, htop⟩ := ne_zero_and_tsum_ne_of_offspringMean_tiltedLaw_ne_zero hne
       exact ht (nonpos_iff_eq_zero.1
         (h ▸ ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top htop))
-    · exact offspringMean_tiltedLaw_eq_zero (fun k hk ↦ by simp [h k hk]) t
+    · exact offspringMean_tiltedLaw_eq_zero_of_forall_ne_zero_apply_eq_zero
+        (fun k hk ↦ by simp [h k hk]) t
 
 /-- For finite weights, the supremum of the means of all tilted laws is the supremum over the
 parameters strictly below the radius of convergence of `∑ w_k t^k`. Both are zero when the radius
@@ -361,7 +363,7 @@ theorem iSup_offspringMean_tiltedLaw_eq_iSup_lt_radius (w : ℕ → ℝ≥0) :
   refine le_antisymm (iSup_le fun t ↦ ?_) (iSup₂_le fun t _ ↦
     le_iSup (fun t ↦ (tiltedLaw (fun k ↦ w k) t).offspringMean) t)
   by_cases htop : ∑' k, (w k : ℝ≥0∞) * t ^ k = ∞
-  · simp [offspringMean_tiltedLaw_of_tsum_eq_top htop]
+  · simp [offspringMean_tiltedLaw_eq_zero_of_tsum_eq_top htop]
   rcases (ENNReal.le_radius_of_tsum_coe_mul_pow_ne_top htop).lt_or_eq with ht | ht
   · exact hle t ht
   · rw [← hρ] at ht

@@ -114,8 +114,8 @@ theorem partitionFunction_eq_zero_of_apply_zero_eq_zero {w : ℕ → ℝ≥0∞}
 
 /-- When `w` charges no positive integer, the partition function at every size `n ≠ 1` vanishes,
 since a tree with at least two vertices has a vertex with a child. At `n = 1` it is `w 0`. -/
-theorem partitionFunction_eq_zero_of_forall_ne_zero {w : ℕ → ℝ≥0∞} (h : ∀ k ≠ 0, w k = 0)
-    {n : ℕ} (hn : n ≠ 1) : partitionFunction w n = 0 := by
+theorem partitionFunction_eq_zero_of_forall_ne_zero_apply_eq_zero {w : ℕ → ℝ≥0∞}
+    (h : ∀ k ≠ 0, w k = 0) {n : ℕ} (hn : n ≠ 1) : partitionFunction w n = 0 := by
   rw [partitionFunction_def, tsum_eq_zero_iff]
   rintro ⟨t, ht⟩
   have hsum := t.sum_degrees_add_one
