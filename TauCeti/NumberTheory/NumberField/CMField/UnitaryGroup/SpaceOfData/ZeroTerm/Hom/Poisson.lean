@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Twist
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
+import TauCeti.Topology.Algebra.InfiniteSum.Group
 
 /-!
 # Theta values along a line, and Poisson's formula in an idele variable
@@ -323,7 +324,8 @@ theorem ideleNorm_pow_mul_apply_lineTerm_pairWeilRep_adelicLevi (hn : Even (Fint
             normOneAutomorphicRestriction W.υ)
           (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2) *
             normOneAutomorphicRestriction W.υ) h₄ h₇
-          (A.adelicLevi (ideleScalar E Unit u, g), X.adelicLevi (ideleScalar E Unit x⁻¹, h)) f)) =
+          (A.adelicLevi (ideleScalar (𝓞 E) E Unit u, g),
+           X.adelicLevi (ideleScalar (𝓞 E) E Unit x⁻¹, h)) f)) =
       (ofNormOneHom ν (QuotientGroup.mk (x * u)) : ℂ) *
         ((((ideleNorm (x * u) : ℝ≥0) : ℝ) ^
           ((Fintype.card m : ℝ) - Fintype.card n / 2 + 1) : ℝ) : ℂ) *
@@ -333,9 +335,10 @@ theorem ideleNorm_pow_mul_apply_lineTerm_pairWeilRep_adelicLevi (hn : Even (Fint
           (α * (x * u : IdeleGroup (𝓞 E) E)) := by
   set c := ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)
   have h_levi := A.lineTerm_pairWeilRep_adelicLevi X W h₄ h₇ c c μ μ' hθ hθ₁ hθ₀
-    (ideleScalar E Unit u) g (ideleScalar E Unit x⁻¹) h (scalar Unit α.1, scalar Unit α.2) f
-  have h_inv : ((ideleScalar E Unit x⁻¹).1⁻¹, (ideleScalar E Unit x⁻¹).2⁻¹) =
-      ideleScalar E Unit x := by rw [← Prod.inv_mk, Prod.mk.eta, map_inv, inv_inv]
+    (ideleScalar (𝓞 E) E Unit u) g (ideleScalar (𝓞 E) E Unit x⁻¹) h
+    (scalar Unit α.1, scalar Unit α.2) f
+  have h_inv : ((ideleScalar (𝓞 E) E Unit x⁻¹).1⁻¹, (ideleScalar (𝓞 E) E Unit x⁻¹).2⁻¹) =
+      ideleScalar (𝓞 E) E Unit x := by rw [← Prod.inv_mk, Prod.mk.eta, map_inv, inv_inv]
   obtain ⟨h_inv₁, h_inv₂⟩ := Prod.ext_iff.1 h_inv
   dsimp only at h_inv₁ h_inv₂
   simp only [Fintype.card_unit, pow_one, ← QuotientGroup.mk_mul,
@@ -365,7 +368,8 @@ theorem ideleNorm_pow_mul_apply_dualLineTerm_pairWeilRep_adelicLevi (hn : Even (
               normOneAutomorphicRestriction W.υ)
             (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2) *
               normOneAutomorphicRestriction W.υ) h₄ h₇
-            (A.adelicLevi (ideleScalar E Unit u, g), X.adelicLevi (ideleScalar E Unit x⁻¹, h))
+            (A.adelicLevi (ideleScalar (𝓞 E) E Unit u, g),
+             X.adelicLevi (ideleScalar (𝓞 E) E Unit x⁻¹, h))
             f)) =
       (ofNormOneHom ν (QuotientGroup.mk (x * u)) : ℂ) *
         ((((ideleNorm (x * u) : ℝ≥0) : ℝ) ^
@@ -376,7 +380,8 @@ theorem ideleNorm_pow_mul_apply_dualLineTerm_pairWeilRep_adelicLevi (hn : Even (
           (α * ((complexConj E • (x * u))⁻¹ : IdeleGroup (𝓞 E) E)) := by
   set c := ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (Fintype.card n / 2)
   have h_levi := A.dualLineTerm_pairWeilRep_adelicLevi X W h₄ h₇ c c μ₂ μ₂' hθ hθ₂ hθ₀
-    (ideleScalar E Unit u) g (ideleScalar E Unit x⁻¹) h (scalar Unit α.1, scalar Unit α.2) f
+    (ideleScalar (𝓞 E) E Unit u) g (ideleScalar (𝓞 E) E Unit x⁻¹) h
+    (scalar Unit α.1, scalar Unit α.2) f
   rw [← Prod.fst_inv, ← Prod.snd_inv, ← map_inv] at h_levi
   simp only [Fintype.card_unit, pow_one, ← QuotientGroup.mk_mul,
     ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar,
@@ -424,7 +429,7 @@ theorem ideleNorm_mul_tsum_lineValue (x : IdeleGroup (𝓞 E) E) :
       ∑' ξ : E, A.dualLineValue X W μ₂ μ₂' θ θ₂ θ₀ h₄ h₇ a b f g h
         (algebraMap E _ ξ * ((complexConj E • x)⁻¹ : IdeleGroup (𝓞 E) E)) := by
   have hP := A.ideleNorm_det_pow_mul_tsum_pairTheta_lineTerm X W μ μ' μ₂ μ₂' hθ hθ₁ hθ₂ hθ₀ h₄ h₇
-    a b (ideleScalar E Unit x) 1 g h f
+    a b (ideleScalar (𝓞 E) E Unit x) 1 g h f
   -- Rational `1 × 1` matrices are elements of `E`.
   let e : E ≃ Matrix Unit Unit E := (Matrix.uniqueEquiv (m := Unit) (n := Unit)).symm
   have he₁ (ξ : E) : (e ξ).map (algebraMap E (InfiniteAdeleRing E)) =
@@ -435,7 +440,7 @@ theorem ideleNorm_mul_tsum_lineValue (x : IdeleGroup (𝓞 E) E) :
       scalar Unit (algebraMap E (AdeleRing (𝓞 E) E) ξ).2 := by
     ext
     simp [e]
-  have h_one : (1 : GL Unit (InfiniteAdeleRing E) × GL Unit 𝔸ᶠ[E]) = ideleScalar E Unit 1 :=
+  have h_one : (1 : GL Unit (InfiniteAdeleRing E) × GL Unit 𝔸ᶠ[E]) = ideleScalar (𝓞 E) E Unit 1 :=
     (map_one _).symm
   rw [← e.tsum_eq, ← e.tsum_eq, h_one] at hP
   simp only [← Prod.fst_inv, ← Prod.snd_inv, ← map_inv, he₁, he₂, inv_one] at hP
@@ -464,9 +469,10 @@ theorem ideleNorm_mul_tsum_units_lineValue
   -- A sum over `E` of a function vanishing at `0` is a sum over `Eˣ`.
   have h_units {F : AdeleRing (𝓞 E) E → ℂ} (hF : F 0 = 0) (y : IdeleGroup (𝓞 E) E) :
       ∑' ξ : Eˣ, F (IdeleGroup.unitEmbedding (𝓞 E) E ξ * y : IdeleGroup (𝓞 E) E) =
-        ∑' ξ : E, F (algebraMap E _ ξ * y) :=
-    Units.val_injective.tsum_eq (f := fun ξ : E ↦ F (algebraMap E _ ξ * y)) fun ξ hξ ↦
-      Ne.isUnit fun hξ_zero ↦ hξ (by simp only [hξ_zero, map_zero, zero_mul, hF])
+        ∑' ξ : E, F (algebraMap E _ ξ * y) := by
+    classical
+    refine (tsum_units_eq_tsum_update_zero fun ξ : E ↦ F (algebraMap E _ ξ * y)).trans ?_
+    rw [Function.update_eq_self_iff.2 (by rw [map_zero, zero_mul, hF])]
   rw [h_units h_zero, h_units h_zero']
   exact A.ideleNorm_mul_tsum_lineValue X W μ μ' μ₂ μ₂' h₄ h₇ a b hθ hθ₁ hθ₂ hθ₀ f g h x
 

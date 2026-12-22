@@ -26,7 +26,9 @@ It also defines the finite component `NumberField.IdeleGroup.toFiniteIdele` of a
 the finite adele ring, and the idele `NumberField.IdeleGroup.ofFiniteIdele` with a given finite
 component and trivial infinite components, and its counterpart
 `NumberField.IdeleGroup.ofInfiniteIdele` with a given infinite component and trivial finite
-components.  The finite component is how ideles are handed to and from the
+components. An idele is the product of these two ideles for its own components
+(`NumberField.IdeleGroup.ofInfiniteIdele_mul_ofFiniteIdele_toFiniteIdele`).
+The finite component is how ideles are handed to and from the
 finite-idele theory of fractional ideals: on a principal idele the finite component is the
 principal finite idele of the same element. The infinite component, read in the mixed space
 `ℝ^{r₁} × ℂ^{r₂}`, is the homomorphism `NumberField.IdeleGroup.toMixedUnits`; multiplication by it
@@ -187,6 +189,16 @@ theorem coe_ofInfiniteIdele (a : (InfiniteAdeleRing K)ˣ) :
 theorem toFiniteIdele_ofInfiniteIdele (a : (InfiniteAdeleRing K)ˣ) :
     toFiniteIdele R K (ofInfiniteIdele R K a) = 1 :=
   Units.ext (rfl)
+
+/-- An idele is the product of the idele with its infinite component and trivial finite components
+and the idele with its finite component and trivial infinite components. -/
+theorem ofInfiniteIdele_mul_ofFiniteIdele_toFiniteIdele (x : IdeleGroup R K) :
+    ofInfiniteIdele R K
+        (Units.map (MonoidHom.fst (InfiniteAdeleRing K) (FiniteAdeleRing R K)) x) *
+      ofFiniteIdele R K (toFiniteIdele R K x) = x := by
+  refine Units.ext ?_
+  rw [Units.val_mul, coe_ofInfiniteIdele, coe_ofFiniteIdele, coe_toFiniteIdele]
+  exact Prod.fst_mul_snd (x : AdeleRing R K)
 
 /-- For `x ∈ Kˣ`, the idele with infinite component `x` and finite component `x` is the principal
 idele of `x`. -/

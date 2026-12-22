@@ -133,8 +133,8 @@ variable {p : Type*} [Fintype p] [DecidableEq p]
 /-- The conjugate transpose of the archimedean component of the scalar matrix of an idele `x` is
 that of the scalar matrix of `conj x`. -/
 theorem conjTranspose_coe_ideleScalar_fst (x : IdeleGroup (𝓞 E) E) :
-    ((ideleScalar E p x).1 : Matrix p p (InfiniteAdeleRing E))ᴴ =
-      ((ideleScalar E p (complexConj E • x)).1 : Matrix p p (InfiniteAdeleRing E)) := by
+    ((ideleScalar (𝓞 E) E p x).1 : Matrix p p (InfiniteAdeleRing E))ᴴ =
+      ((ideleScalar (𝓞 E) E p (complexConj E • x)).1 : Matrix p p (InfiniteAdeleRing E)) := by
   simp only [coe_ideleScalar_fst, coe_idele_smul, adeleGaloisAction_fst,
     infiniteAdeleGaloisAction_complexConj_apply, Matrix.scalar_apply,
     Matrix.diagonal_conjTranspose, Pi.star_def]
@@ -142,8 +142,8 @@ theorem conjTranspose_coe_ideleScalar_fst (x : IdeleGroup (𝓞 E) E) :
 /-- The conjugate transpose of the finite component of the scalar matrix of an idele `x` is that of
 the scalar matrix of `conj x`. -/
 theorem conjTranspose_coe_ideleScalar_snd (x : IdeleGroup (𝓞 E) E) :
-    ((ideleScalar E p x).2 : Matrix p p (FiniteAdeleRing (𝓞 E) E))ᴴ =
-      ((ideleScalar E p (complexConj E • x)).2 : Matrix p p (FiniteAdeleRing (𝓞 E) E)) := by
+    ((ideleScalar (𝓞 E) E p x).2 : Matrix p p (FiniteAdeleRing (𝓞 E) E))ᴴ =
+      ((ideleScalar (𝓞 E) E p (complexConj E • x)).2 : Matrix p p (FiniteAdeleRing (𝓞 E) E)) := by
   simp only [coe_ideleScalar_snd, coe_idele_smul, adeleGaloisAction_snd,
     finiteAdeleGaloisAction_complexConj_apply, Matrix.scalar_apply,
     Matrix.diagonal_conjTranspose, Pi.star_def]
@@ -153,10 +153,10 @@ of an adele `α` and the conjugate transpose of the scalar matrix of an idele `y
 matrix of `α conj(x y)`. -/
 theorem conjTranspose_ideleScalar_mul_scalar_mul_conjTranspose_ideleScalar
     (x y : IdeleGroup (𝓞 E) E) (α : AdeleRing (𝓞 E) E) :
-    (((ideleScalar E p x).1 : Matrix p p _)ᴴ * Matrix.scalar p α.1 *
-        ((ideleScalar E p y).1 : Matrix p p _)ᴴ,
-      ((ideleScalar E p x).2 : Matrix p p _)ᴴ * Matrix.scalar p α.2 *
-        ((ideleScalar E p y).2 : Matrix p p _)ᴴ) =
+    (((ideleScalar (𝓞 E) E p x).1 : Matrix p p _)ᴴ * Matrix.scalar p α.1 *
+        ((ideleScalar (𝓞 E) E p y).1 : Matrix p p _)ᴴ,
+      ((ideleScalar (𝓞 E) E p x).2 : Matrix p p _)ᴴ * Matrix.scalar p α.2 *
+        ((ideleScalar (𝓞 E) E p y).2 : Matrix p p _)ᴴ) =
       (Matrix.scalar p (α * (complexConj E • (x * y) : IdeleGroup (𝓞 E) E)).1,
         Matrix.scalar p (α * (complexConj E • (x * y) : IdeleGroup (𝓞 E) E)).2) := by
   simp only [conjTranspose_coe_ideleScalar_fst, conjTranspose_coe_ideleScalar_snd,
