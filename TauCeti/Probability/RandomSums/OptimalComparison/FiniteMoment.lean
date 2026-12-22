@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.RandomSums.OptimalComparison.Upper
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Probability.RandomSums.Norm.Realification
 import TauCeti.Probability.RandomSums.Norm.Map
 import TauCeti.Probability.RandomSums.UnitRandomization
@@ -55,25 +56,23 @@ theorem forall_lawNorm_le_mul_rademacherMeasure_iff (ν : Measure ℂ)
     apply ν.pi_div_two_mul_eLpNorm_top_le_of_forall_lawNorm_le_mul_rademacherMeasure
       hν (zero_lt_one.trans_le hp)
     intro m n x
+    -- Both lifts send each vector to the same ULift.up tuple. The lifted real module
+    -- structure is definitionally the restriction of the lifted complex module structure.
     rw [← LinearIsometry.lawNorm_comp
         (LinearIsometryEquiv.ulift.{_, _, u} ℂ (Fin m → ℂ)).symm.toLinearIsometry,
       ← LinearIsometry.lawNorm_comp
         (LinearIsometryEquiv.ulift.{_, _, u} ℝ (Fin m → ℂ)).symm.toLinearIsometry]
     exact h _ n _
   · intro hK E _ _ n x
-    have hfinite : eLpNorm id ∞ ν ≠ ∞ := by
-      intro ht
-      have hπ : ENNReal.ofReal (π / 2) ≠ 0 := by positivity
-      simp [ht, hπ] at hK
+    have hfin := ENNReal.lt_top_of_mul_ne_top_right
+      (hK.trans_lt ENNReal.coe_lt_top).ne (by positivity)
     let M := (eLpNorm id ∞ ν).toNNReal
-    have hM : (M : ℝ≥0∞) = eLpNorm id ∞ ν := ENNReal.coe_toNNReal hfinite
+    have hM : (M : ℝ≥0∞) = eLpNorm id ∞ ν := ENNReal.coe_toNNReal hfin.ne
     have hb : ∀ᵐ z ∂Measure.pi (fun _ : Fin n ↦ ν), ∀ i, ‖z i‖ ≤ M := by
       apply Measure.ae_pi_of_ae (μ := fun _ : Fin n ↦ ν) (p := fun _ z ↦ ‖z‖ ≤ (M : ℝ))
       intro _
-      have h := ae_le_eLpNormEssSup (f := id) (μ := ν)
-      rw [← eLpNorm_exponent_top aestronglyMeasurable_id, ← hM] at h
-      simpa only [id_eq, ← ofReal_norm, ENNReal.ofReal_le_coe] using h
-    have hp' : (1 : ℝ≥0∞) ≤ .ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
+      exact ae_le_lpNorm_exponent_top (memLp_iff_eLpNorm_of_isFiniteMeasure.mpr hfin)
+    have hp' : (1 : ℝ≥0∞) ≤ .ofReal p := ENNReal.one_le_ofReal.mpr hp
     have hm := measurable_lawNorm_smul (u := phaseLaw) (p := .ofReal p) x
     have hbound : ν.lawNorm (.ofReal p) x ≤ M * phaseLaw.lawNorm (.ofReal p) x := by
       rw [ν.lawNorm_eq_eLpNorm_lawNorm_smul hν isUnitLaw_phaseLaw.ae_norm_eq_one x]
