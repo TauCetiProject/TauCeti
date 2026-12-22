@@ -108,16 +108,13 @@ private theorem scalarExtensionComponent_eq_of_leftInverse (A : Type u) [CommSem
     (hK : E.baseChange A ∘ₗ scalarExtensionComponent k H A η K =
       E.baseChange A ∘ₗ scalarExtensionComponent k H A θ K) :
     scalarExtensionComponent k H A η M = scalarExtensionComponent k H A θ M := by
-  have hid : E.baseChange A ∘ₗ c.hom.toLinearMap.baseChange A = LinearMap.id := by
-    rw [← LinearMap.baseChange_comp, hEc, LinearMap.baseChange_id]
-  calc scalarExtensionComponent k H A η M
-      = (E.baseChange A ∘ₗ scalarExtensionComponent k H A η K) ∘ₗ
+  have key (ζ : Aut (FGComoduleCat.scalarExtensionMonoidalFunctor k H A)) :
+      scalarExtensionComponent k H A ζ M =
+        (E.baseChange A ∘ₗ scalarExtensionComponent k H A ζ K) ∘ₗ
           c.hom.toLinearMap.baseChange A := by
-        rw [LinearMap.comp_assoc, ← scalarExtensionComponent_natural, ← LinearMap.comp_assoc, hid,
-          LinearMap.id_comp]
-    _ = scalarExtensionComponent k H A θ M := by
-        rw [hK, LinearMap.comp_assoc, ← scalarExtensionComponent_natural, ← LinearMap.comp_assoc,
-          hid, LinearMap.id_comp]
+    rw [LinearMap.comp_assoc, ← scalarExtensionComponent_natural, ← LinearMap.comp_assoc,
+      ← LinearMap.baseChange_comp, hEc, LinearMap.baseChange_id, LinearMap.id_comp]
+  rw [key η, key θ, hK]
 
 /-- Read through the counit of the cofree comodule, the component of a tensor automorphism on a
 subcomodule `K` of `M ⊗ H` sends `1 ⊗ (q ⊗ n)` to the local functional at `n` times `1 ⊗ q`. -/
@@ -145,10 +142,12 @@ private theorem cofreeCounit_scalarExtensionComponent_tmulHom (A : Type u) [Comm
       ι.hom.toLinearMap.baseChange A ((1 : A) ⊗ₜ[k] n) := by
     rw [LinearMap.baseChange_tmul]
     exact congrArg _ (Subtype.ext (hι_apply n).symm)
-  rw [h1, ← LinearMap.comp_apply (scalarExtensionComponent k H A η _),
-    ← scalarExtensionComponent_natural, LinearMap.comp_apply, ← LinearMap.comp_apply
-      ((Comodule.cofreeCounit k H M ∘ₗ SMulMemClass.subtype K).baseChange A),
-    ← LinearMap.baseChange_comp, hι, baseChange_smulRight_counit, localFunctional_apply]
+  have hnat := LinearMap.congr_fun (scalarExtensionComponent_natural k H A η ι) ((1 : A) ⊗ₜ[k] n)
+  have hιA := LinearMap.congr_fun (congrArg (LinearMap.baseChange A) hι)
+    (scalarExtensionComponent k H A η (finiteRegularObject k H N) ((1 : A) ⊗ₜ[k] n))
+  rw [LinearMap.baseChange_comp, LinearMap.comp_apply] at hιA
+  rw [LinearMap.comp_apply, LinearMap.comp_apply] at hnat
+  rw [h1, ← hnat, hιA, baseChange_smulRight_counit, localFunctional_apply]
 
 /-- The subcomodule of the cofree comodule `M ⊗ H` spanned by the vectors `q ⊗ n` with `n` in a
 subcomodule `N` of the regular comodule. -/
@@ -165,6 +164,21 @@ private theorem mem_tmulSpan_iff {M : Type u} [AddCommMonoid M] [Module k M]
 private theorem tmulHom_mem_tmulSpan {M : Type u} [AddCommMonoid M] [Module k M]
     (N : Subcomodule k H H) (q : M) (n : N) : tmulHom N q n ∈ tmulSpan M N :=
   mem_tmulSpan_iff.mpr (Submodule.mem_iSup_of_mem q ⟨n, rfl⟩)
+
+/-- Two linear maps out of `tmulSpan M N` agree once they agree on the spanning vectors `q ⊗ n`. -/
+private theorem tmulSpan_linearMap_ext {M : Type u} [AddCommMonoid M] [Module k M]
+    {N : Subcomodule k H H} {P : Type*} [AddCommMonoid P] [Module k P]
+    {f g : tmulSpan M N →ₗ[k] P}
+    (h : ∀ q n, f ⟨tmulHom N q n, tmulHom_mem_tmulSpan N q n⟩ =
+      g ⟨tmulHom N q n, tmulHom_mem_tmulSpan N q n⟩) : f = g := by
+  ext x
+  have hle : ⨆ q : M, LinearMap.range (tmulHom N q).toLinearMap ≤
+      (LinearMap.eqLocus f g).map (SMulMemClass.subtype (tmulSpan M N)) :=
+    iSup_le fun q ↦ by
+      rintro _ ⟨n, rfl⟩
+      exact ⟨⟨tmulHom N q n, tmulHom_mem_tmulSpan N q n⟩, h q n, rfl⟩
+  obtain ⟨y, hy, hyx⟩ := hle (mem_tmulSpan_iff.mp x.property)
+  rwa [← Subtype.ext hyx]
 
 /-- Over a noetherian ring, a finitely generated comodule `M` has a finite subcomodule `N` of the
 regular comodule such that `tmulSpan M N` is finitely generated and contains the coaction of
@@ -211,30 +225,14 @@ private theorem cofreeCounit_comp_scalarExtensionComponent_tmulSpan (A : Type u)
         scalarExtensionComponent k H A θ
           (FGComoduleCat.of (R := k) (C := H) (tmulSpan M N.val)) := by
   apply (LinearMap.liftBaseChangeEquiv A).symm.injective
-  ext ⟨y, hy⟩
+  -- On the spanning vectors `q ⊗ n` both sides are local functionals.
+  refine tmulSpan_linearMap_ext fun q n ↦ ?_
   simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply]
-  -- Induct over the spanning vectors `q ⊗ n`, on which both sides are local functionals.
-  refine Submodule.iSup_induction' (motive := fun y _ ↦ ∀ hy : y ∈ tmulSpan M N.val,
-    (Comodule.cofreeCounit k H M ∘ₗ SMulMemClass.subtype (tmulSpan M N.val)).baseChange A
-        (scalarExtensionComponent k H A η (FGComoduleCat.of (R := k) (C := H) (tmulSpan M N.val))
-          ((1 : A) ⊗ₜ[k] ⟨y, hy⟩)) =
-      (Comodule.cofreeCounit k H M ∘ₗ SMulMemClass.subtype (tmulSpan M N.val)).baseChange A
-        (scalarExtensionComponent k H A θ (FGComoduleCat.of (R := k) (C := H) (tmulSpan M N.val))
-          ((1 : A) ⊗ₜ[k] ⟨y, hy⟩))) _ ?_ ?_ ?_ (mem_tmulSpan_iff.mp hy) hy
-  · rintro q _ ⟨n, rfl⟩ hy
-    exact (cofreeCounit_scalarExtensionComponent_tmulHom A η N _ q
-      (tmulHom_mem_tmulSpan N.val q) n).trans
-        ((congrArg (· • ((1 : A) ⊗ₜ[k] q)) (LinearMap.congr_fun h n)).trans
-          (cofreeCounit_scalarExtensionComponent_tmulHom A θ N _ q
-            (tmulHom_mem_tmulSpan N.val q) n).symm)
-  · intro hy
-    rw [show (⟨0, hy⟩ : tmulSpan M N.val) = 0 from Subtype.ext (ZeroMemClass.coe_zero _).symm,
-      TensorProduct.tmul_zero, map_zero, map_zero, map_zero, map_zero]
-  · intro x z hx hz ihx ihz hy
-    rw [show (⟨x + z, hy⟩ : tmulSpan M N.val) =
-        ⟨x, mem_tmulSpan_iff.mpr hx⟩ + ⟨z, mem_tmulSpan_iff.mpr hz⟩ from
-          Subtype.ext (AddMemClass.coe_add (tmulSpan M N.val) ⟨x, _⟩ ⟨z, _⟩).symm,
-      TensorProduct.tmul_add, map_add, map_add, map_add, map_add, ihx, ihz]
+  exact (cofreeCounit_scalarExtensionComponent_tmulHom A η N _ q
+    (tmulHom_mem_tmulSpan N.val q) n).trans
+      ((congrArg (· • ((1 : A) ⊗ₜ[k] q)) (LinearMap.congr_fun h n)).trans
+        (cofreeCounit_scalarExtensionComponent_tmulHom A θ N _ q
+          (tmulHom_mem_tmulSpan N.val q) n).symm)
 
 /-- **A tensor automorphism is determined by its local functionals.** Over a noetherian ring and
 for a flat bialgebra `H`, two tensor automorphisms of scalar extension on finitely generated
@@ -250,14 +248,14 @@ theorem localFunctional_injective [IsNoetherianRing k] (A : Type u) [CommSemirin
   let c : M ⟶ FGComoduleCat.of (R := k) (C := H) (tmulSpan M N.val) :=
     FGComoduleCat.ofHom (R := k) (C := H)
       ((Comodule.Hom.cofreeUnit (C := H) M).codRestrict (tmulSpan M N.val) hcoact)
-  have hc_apply (m : M) : (c.hom.toLinearMap m : M ⊗[k] H) = Comodule.coact m :=
+  have hc_apply (m : M) :
+      SMulMemClass.subtype (tmulSpan M N.val) (c.hom.toLinearMap m) = Comodule.coact m :=
     Comodule.Hom.codRestrict_apply _ _ hcoact m
   refine scalarExtensionComponent_eq_of_leftInverse A η θ c
     (Comodule.cofreeCounit k H M ∘ₗ SMulMemClass.subtype (tmulSpan M N.val)) ?_
     (cofreeCounit_comp_scalarExtensionComponent_tmulSpan A N (congrFun h N))
   ext m
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, SMulMemClass.subtype_apply, hc_apply,
-    Comodule.cofreeCounit_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+  simp only [LinearMap.comp_apply, hc_apply, Comodule.cofreeCounit_def, LinearEquiv.coe_toLinearMap,
     Comodule.rid_lTensor_counit_coact, LinearMap.id_apply]
 
 end Determination

@@ -15,7 +15,7 @@ Let `H` be a bialgebra over a noetherian commutative ring `k`, flat as a `k`-mod
 be a commutative `k`-algebra. A tensor automorphism of scalar extension on the finitely generated
 `H`-comodules determines a linear functional `H → A`. Tensor compatibility makes this
 functional multiplicative, while compatibility with the tensor unit makes it preserve one.
-It therefore defines an `A`-valued point of the affine group represented by `H`.
+It therefore defines an `A`-valued point of `H`, an element of `H →ₐ[k] A`.
 
 This file packages that reconstructed point and proves that reconstructing the tensor
 automorphism induced by a point returns the original point. The converse equality, that the
