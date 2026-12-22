@@ -153,8 +153,8 @@ theorem relativePicardToFppfSheaf_app_surjective_of_surjective_appTop {T : Over 
     obtain ⟨y, rfl⟩ := (ConcreteCategory.bijective_of_isIso e.appTop).surjective x
     obtain ⟨z, rfl⟩ := hΓ ((Over.map f).obj V) y
     exact ⟨z, CategoryTheory.comp_apply _ _ _⟩
-  -- The diagonal is a section of `X ×_S X ⟶ X`, so over schemes over `X` the base change of `f`
-  -- to `X` has sheaf of line bundle classes.
+  -- The diagonal is a section of `X ×_S X ⟶ X`, so the line bundle classes of the base change of
+  -- `f` to `X` already form a sheaf.
   have := isIso_relativePicardToFppfSheaf_of_hasTrivialRigidifiedAutomorphisms (pullback.fst f f)
     (pullback.diagonal f) (pullback.diagonal_fst f)
     (hasTrivialRigidifiedAutomorphisms_of_surjective_appTop _ _ _ hΓ')
