@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator
 public import TauCeti.Examples.Dynamics.Entropy.FiniteType
+import TauCeti.Examples.LinearAlgebra.Matrix.Irreducible.Period
 
 /-!
 # Worked examples: the Ruelle operator
@@ -58,17 +59,14 @@ theorem vecMul_sftWeightMatrix_goldenMean :
 /-- The right Perron vector of the golden-mean matrix. -/
 theorem sftWeightMatrix_goldenMean_mulVec :
     sftWeightMatrix goldenMean 0 *ᵥ ![φ, 1] = φ • ![φ, 1] := by
-  rw [sftWeightMatrix_zero, sftTransitionMatrix_goldenMean]
-  ext i
-  fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, ← sq, goldenRatio_sq]
+  rw [sftWeightMatrix_zero]
+  exact sftTransitionMatrix_goldenMean_mulVec
 
 /-- The golden-mean matrix is primitive: its square `!![2, 1; 1, 1]` is entrywise positive. -/
 theorem isPrimitive_sftWeightMatrix_goldenMean :
     (sftWeightMatrix goldenMean 0).IsPrimitive := by
-  rw [sftWeightMatrix_zero]
-  refine ⟨sftTransitionMatrix_nonneg _, 2, two_pos, fun i j ↦ ?_⟩
-  rw [sftTransitionMatrix_goldenMean]
-  fin_cases i <;> fin_cases j <;> norm_num [pow_two, Matrix.mul_apply, Fin.sum_univ_two]
+  rw [sftWeightMatrix_zero, sftTransitionMatrix_goldenMean]
+  exact PeriodExamples.isPrimitive_fib
 
 /-- On the golden-mean shift with zero potential, `x ↦ u (x 0)` with `u = (φ, 1)` is an
 eigenfunction of the Ruelle operator, with eigenvalue the golden ratio. -/

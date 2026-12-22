@@ -46,7 +46,7 @@ the *Lasota–Yorke inequality* (`TauCeti.abs_ruelleOperator_pow_sub_le`)
 
 where `C` depends only on `θ` and on the Lipschitz constant of `φ`. For the proof, the fibres of
 `σ^n` over two points with the same first symbol are paired by exchanging the tails
-(`TauCeti.sftFibreEquiv`); paired points agree on `n` more coordinates than their images, so the
+(`TauCeti.sftFiberEquiv`); paired points agree on `n` more coordinates than their images, so the
 Birkhoff sums of `φ` along them differ by a convergent geometric series.
 
 If the potential `φ x = p (x 0) (x 1)` depends on two coordinates, `L` acts on the functions of
@@ -217,11 +217,11 @@ theorem ruelleOperator_nonneg {f : C(sftOneSided A, ℝ)} (hf : 0 ≤ f) :
     0 ≤ ruelleOperator φ f := by
   simpa using ruelleOperator_pow_nonneg φ 1 hf
 
-/-- If every symbol has a predecessor, the Ruelle operator maps strictly positive functions to
-strictly positive functions. -/
-theorem ruelleOperator_pos (hcol : ∀ j, ∃ i, A i j) {f : C(sftOneSided A, ℝ)}
-    (hf : ∀ x, 0 < f x) (x : sftOneSided A) : 0 < ruelleOperator φ f x := by
-  obtain ⟨i, hi⟩ := hcol (x.val 0)
+/-- If the first symbol of `x` has a predecessor, the Ruelle operator maps a strictly positive
+function to a function that is strictly positive at `x`. -/
+theorem ruelleOperator_pos {x : sftOneSided A} (hx : ∃ i, A i (x.val 0)) {f : C(sftOneSided A, ℝ)}
+    (hf : ∀ y, 0 < f y) : 0 < ruelleOperator φ f x := by
+  obtain ⟨i, hi⟩ := hx
   rw [ruelleOperator_apply_eq_sum_preimage]
   exact Finset.sum_pos (fun y _ ↦ mul_pos (Real.exp_pos _) (hf y)) ⟨sftCons i x hi, by simp⟩
 
@@ -263,11 +263,24 @@ theorem ruelleOperator_comp_sftShift_mul :
 
 /-! ### Lipschitz functions and the Lasota–Yorke inequality -/
 
+omit [TopologicalSpace α] [DiscreteTopology α] [Fintype α] in
+/-- For `θ < 0`, a function with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y` agree on the first `m`
+coordinates is constant. -/
+private theorem apply_eq_of_abs_sub_le_mul_pow_of_neg {f : sftOneSided A → ℝ} {θ K : ℝ}
+    (hθ : θ < 0)
+    (hf : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m)
+    (a b : sftOneSided A) : f a = f b := by
+  have hK : K ≤ 0 := nonpos_of_mul_nonneg_left (by simpa using hf 1 a a fun _ _ ↦ rfl) hθ
+  have h := hf 0 a b (by simp)
+  rw [pow_zero, mul_one] at h
+  exact sub_eq_zero.1 (abs_nonpos_iff.1 (h.trans hK))
+
 omit [Fintype α] [DiscreteTopology α] in
 variable (A) in
-/-- The functions on a one-sided subshift of finite type that are Lipschitz for the metric
-`d_θ x y = θ ^ min {k | x k ≠ y k}`: those with `|f x - f y| ≤ K θ ^ m`, for some `K`, whenever `x`
-and `y` agree on the first `m` coordinates. -/
+/-- The functions on a one-sided subshift of finite type with `|f x - f y| ≤ K θ ^ m`, for some `K`,
+whenever `x` and `y` agree on the first `m` coordinates. For `0 ≤ θ < 1` these are the functions
+that are Lipschitz for the metric `d_θ x y = θ ^ min {k | x k ≠ y k}`; for `1 ≤ θ` they are the
+bounded continuous functions, and for `θ < 0` the constant functions. -/
 def sftLipschitz (θ : ℝ) : Submodule ℝ C(sftOneSided A, ℝ) where
   carrier := {f | ∃ K, ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) →
     |f x - f y| ≤ K * θ ^ m}
@@ -297,33 +310,30 @@ theorem sftLipschitz_mono {θ θ' : ℝ} (h : θ ≤ θ') : sftLipschitz A θ �
   rcases lt_or_ge θ 0 with hθ | hθ
   · -- For `θ < 0` only the constants are Lipschitz.
     refine ⟨0, fun m x y _ ↦ ?_⟩
-    have hK₀ : K ≤ 0 := nonpos_of_mul_nonneg_left (by simpa using hK 1 x x fun _ _ ↦ rfl) hθ
-    rw [zero_mul]
-    exact (hK 0 x y (by simp)).trans (by simpa using hK₀)
+    rw [apply_eq_of_abs_sub_le_mul_pow_of_neg hθ hK x y, sub_self, abs_zero, zero_mul]
   refine ⟨|K|, fun m x y hxy ↦ (hK m x y hxy).trans ?_⟩
   gcongr
   exact le_abs_self K
 
 variable {φ f}
 
-omit [Fintype α] [DiscreteTopology α] in
+omit [TopologicalSpace α] [DiscreteTopology α] [Fintype α] in
 /-- Bounded distortion: if `x` and `y` agree on the first `n + m` coordinates, the Birkhoff sums
 over `n` steps of a potential with Lipschitz constant `K` for `d_θ` differ by at most
 `K / (1 - θ) * θ ^ m`. -/
-theorem abs_birkhoffSum_sftShift_sub_le {θ K : ℝ} (hθ₁ : θ < 1)
+theorem abs_birkhoffSum_sftShift_sub_le {φ : sftOneSided A → ℝ} {θ K : ℝ} (hθ₁ : θ < 1)
     (hφ : ∀ (m : ℕ) (x y : sftOneSided A), (∀ k < m, x.val k = y.val k) → |φ x - φ y| ≤ K * θ ^ m)
     (n m : ℕ) {x y : sftOneSided A} (hxy : ∀ k < n + m, x.val k = y.val k) :
     |birkhoffSum (sftShift A) φ n x - birkhoffSum (sftShift A) φ n y| ≤ K / (1 - θ) * θ ^ m := by
   have hK : 0 ≤ K := by simpa using hφ 0 x x fun _ _ ↦ rfl
   rcases lt_or_ge θ 0 with hθ₀ | hθ₀
   · -- For `θ < 0` the potential is constant.
-    obtain rfl : K = 0 := le_antisymm
-      (nonpos_of_mul_nonneg_left (by simpa using hφ 1 x x fun _ _ ↦ rfl) hθ₀) hK
-    have hc (a b : sftOneSided A) : φ a = φ b := by
-      simpa [sub_eq_zero] using hφ 0 a b (by simp)
     have : birkhoffSum (sftShift A) φ n x = birkhoffSum (sftShift A) φ n y :=
-      Finset.sum_congr rfl fun _ _ ↦ hc _ _
-    simp [this]
+      Finset.sum_congr rfl fun _ _ ↦ apply_eq_of_abs_sub_le_mul_pow_of_neg hθ₀ hφ _ _
+    have h := hφ m x x fun _ _ ↦ rfl
+    rw [sub_self, abs_zero] at h
+    rw [this, sub_self, abs_zero, div_mul_eq_mul_div]
+    exact div_nonneg h (sub_nonneg.2 hθ₁.le)
   rw [← Real.dist_eq]
   calc
     _ ≤ ∑ j ∈ Finset.range n, dist (φ ((sftShift A)^[j] x)) (φ ((sftShift A)^[j] y)) :=
@@ -344,30 +354,6 @@ theorem abs_birkhoffSum_sftShift_sub_le {θ K : ℝ} (hθ₁ : θ < 1)
       rwa [← Finset.range_eq_Ico, pow_zero, one_div] at this
     _ = K / (1 - θ) * θ ^ m := by ring
 
-/-- Comparison of two weighted values: if `|a - b| ≤ D t` with `t ≤ 1`, then
-`|exp a * u - exp b * v| ≤ exp a * (|u - v| + D exp D |v| t)`. -/
-private theorem abs_exp_mul_sub_exp_mul_le {a b u v D t : ℝ} (hD : 0 ≤ D) (ht₁ : t ≤ 1)
-    (hab : |a - b| ≤ D * t) :
-    |Real.exp a * u - Real.exp b * v| ≤
-      Real.exp a * (|u - v| + D * Real.exp D * |v| * t) := by
-  have hle : |b - a| ≤ D * t := abs_sub_comm a b ▸ hab
-  have h : |Real.exp (b - a) - 1| ≤ D * t * Real.exp D := by
-    refine (abs_exp_sub_one_le_mul_exp_abs _).trans ?_
-    have := hle.trans (mul_le_of_le_one_right hD ht₁)
-    gcongr
-    exact (abs_nonneg _).trans hle
-  have key : Real.exp a * u - Real.exp b * v =
-      Real.exp a * ((u - v) - (Real.exp (b - a) - 1) * v) := by
-    rw [Real.exp_sub]
-    field_simp
-    ring
-  rw [key, abs_mul, abs_of_pos (Real.exp_pos a)]
-  refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans ?_) (Real.exp_pos a).le
-  rw [abs_mul]
-  refine add_le_add_right ?_ _
-  calc _ ≤ D * t * Real.exp D * |v| := mul_le_mul_of_nonneg_right h (abs_nonneg v)
-    _ = _ := by ring
-
 /-- The Lasota–Yorke estimate for two points with the same first symbol. -/
 private theorem abs_ruelleOperator_pow_sub_le_of_apply_zero_eq {θ K M : ℝ} (hθ₀ : 0 ≤ θ)
     (hθ₁ : θ < 1)
@@ -386,12 +372,12 @@ private theorem abs_ruelleOperator_pow_sub_le_of_apply_zero_eq {θ K M : ℝ} (h
     rw [finsum_set_coe_eq_finsum_mem, finsum_mem_eq_finite_toFinset_sum]
   have := (finite_preimage_sftShift_iterate n x).fintype
   simp only [ruelleOperator_pow_apply, hsum]
-  rw [← finsum_comp_equiv (sftFibreEquiv n h0)]
+  rw [← finsum_comp_equiv (sftFiberEquiv n h0)]
   simp only [finsum_eq_sum_of_fintype, one_apply, mul_one]
   rw [← Finset.sum_sub_distrib, mul_assoc, Finset.sum_mul]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun y _ ↦ ?_)
-  have hy : ∀ k < n + m, y.val.val k = (sftFibreEquiv n h0 y).val.val k := fun k hk ↦
-    (sftFibreEquiv_apply_eq_of_lt_add hx h0 y hk).symm
+  have hy : ∀ k < n + m, y.val.val k = (sftFiberEquiv n h0 y).val.val k := fun k hk ↦
+    (sftFiberEquiv_apply_eq_of_lt_add hx h0 y hk).symm
   refine (abs_exp_mul_sub_exp_mul_le hD (pow_le_one₀ (n := m) hθ₀ hθ₁.le)
     (abs_birkhoffSum_sftShift_sub_le hθ₁ hφ n m hy)).trans ?_
   gcongr
@@ -445,8 +431,9 @@ theorem ruelleOperator_mem_sftLipschitz {θ : ℝ} (hθ : 0 ≤ θ) (hφ : φ �
   rcases lt_or_ge θ 1 with hθ₁ | hθ₁
   · obtain ⟨K, hK⟩ := hφ
     obtain ⟨M, hM⟩ := hf
-    exact ⟨_, fun m x y h ↦ by
-      simpa only [pow_one] using abs_ruelleOperator_pow_sub_le hθ hθ₁ hK hM 1 m h⟩
+    exact ⟨(2 + K / (1 - θ) * Real.exp (K / (1 - θ))) * ‖ruelleOperator φ 1‖ * (θ * M + ‖f‖),
+      fun m x y h ↦ by
+        simpa only [pow_one] using abs_ruelleOperator_pow_sub_le hθ hθ₁ hK hM 1 m h⟩
   · -- For `θ ≥ 1` every bounded function is Lipschitz.
     refine ⟨2 * ‖ruelleOperator φ f‖, fun m x y _ ↦ ?_⟩
     rw [← Real.dist_eq]
@@ -500,7 +487,7 @@ theorem ruelleOperator_sftEvalZero {p : α → α → ℝ} (hφ : ∀ x, φ x = 
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [sftWeightMatrix_apply]
   split_ifs with h
-  · rw [hφ, sftEvalZero_apply, sftCons_zero, show 1 = 0 + 1 from rfl, sftCons_succ, mul_comm]
+  · rw [hφ, sftEvalZero_apply, sftCons_zero, sftCons_one, mul_comm]
   · rw [mul_zero]
 
 variable [DecidableEq α]

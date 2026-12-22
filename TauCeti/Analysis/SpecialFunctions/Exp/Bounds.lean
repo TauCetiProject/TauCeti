@@ -85,6 +85,8 @@ is bounded on `x ≥ 0`.
 * `TauCeti.exists_forall_le_and_mul_sub_eq_mul_exp_sub_exp`: the same, for the values of two
   functions on a set, with the quotient chosen as a function.
 * `TauCeti.abs_exp_sub_one_le_mul_exp`: `|exp t - 1| ≤ a exp b` when `|t| ≤ a` and `|t| ≤ b`.
+* `TauCeti.abs_exp_mul_sub_exp_mul_le`: `|exp a u - exp b v| ≤ exp a (|u - v| + D exp D |v| t)`
+  when `|a - b| ≤ D t`, `0 ≤ D` and `t ≤ 1`.
 * `TauCeti.exp_sub_one_sq_le_two_mul_sq_mul_cosh`: `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real
   `t`.
 * `TauCeti.abs_exp_neg_le_one`: `|exp (-t)| ≤ 1` for `0 ≤ t`, and
@@ -598,6 +600,25 @@ theorem abs_exp_sub_one_le_mul_exp {t a b : ℝ} (hta : |t| ≤ a) (htb : |t| �
     |exp t - 1| ≤ a * exp b :=
   (abs_exp_sub_one_le_mul_exp_abs t).trans <|
     mul_le_mul hta (exp_le_exp.mpr htb) (exp_nonneg _) ((abs_nonneg t).trans hta)
+
+/-- Comparison of two weighted values: if `|a - b| ≤ D t` with `0 ≤ D` and `t ≤ 1`, then
+`|exp a * u - exp b * v| ≤ exp a * (|u - v| + D exp D |v| t)`. -/
+theorem abs_exp_mul_sub_exp_mul_le {a b u v D t : ℝ} (hD : 0 ≤ D) (ht₁ : t ≤ 1)
+    (hab : |a - b| ≤ D * t) :
+    |exp a * u - exp b * v| ≤ exp a * (|u - v| + D * exp D * |v| * t) := by
+  have hle : |b - a| ≤ D * t := abs_sub_comm a b ▸ hab
+  have h : |exp (b - a) - 1| ≤ D * t * exp D :=
+    abs_exp_sub_one_le_mul_exp hle (hle.trans (mul_le_of_le_one_right hD ht₁))
+  have key : exp a * u - exp b * v = exp a * ((u - v) - (exp (b - a) - 1) * v) := by
+    rw [exp_sub]
+    field_simp
+    ring
+  rw [key, abs_mul, abs_of_pos (exp_pos a)]
+  refine mul_le_mul_of_nonneg_left ((abs_sub _ _).trans ?_) (exp_pos a).le
+  rw [abs_mul]
+  refine add_le_add_right ?_ _
+  calc _ ≤ D * t * exp D * |v| := mul_le_mul_of_nonneg_right h (abs_nonneg v)
+    _ = _ := by ring
 
 /-- `(exp t - 1)² ≤ 2 t² cosh (2t)` for every real `t`. The right-hand side is the power series
 `∑ 2 · 4ⁿ t ^ (2n + 2) / (2n)!`, so this bounds `(exp t - 1)²` by a series of even powers. -/

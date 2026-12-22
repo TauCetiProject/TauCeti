@@ -9,6 +9,7 @@ public import Mathlib.Dynamics.SymbolicDynamics.Basic
 public import TauCeti.Dynamics.SymbolicDynamics.Language
 public import TauCeti.LinearAlgebra.Matrix.PathWeight
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.Topology.Compactness.Compact
 import Mathlib.Data.Fintype.Pigeonhole
 
 /-!
@@ -38,6 +39,8 @@ counts of admissible words differ by at most the factor `card α ^ card α` afte
 
 * `TauCeti.pathWeight_sftTransitionMatrix`: the path weight of a word for the transition matrix is
   the indicator of its admissibility.
+* `TauCeti.isClosed_sftOneSided`: over a discrete alphabet `sftOneSided A` is closed, hence compact
+  over a finite discrete alphabet.
 * `TauCeti.sftOneSided_true`: the relation that is always true defines the full shift.
 * `TauCeti.mapsTo_shift_sftOneSided`: the shift maps `sftOneSided A` into itself.
 * `TauCeti.exists_mem_sftOneSided_of_admissible`: if every symbol has a successor, every
@@ -140,6 +143,24 @@ theorem measurableSet_setOf_forall_rel_add_one {ι : Type*} [Countable ι] [Add 
 theorem measurableSet_sftOneSided [MeasurableSpace α] [MeasurableSingletonClass α] [Countable α]
     {A : α → α → Bool} : MeasurableSet (sftOneSided A) :=
   measurableSet_setOf_forall_rel_add_one A
+
+section Topology
+
+variable [TopologicalSpace α] [DiscreteTopology α] {A : α → α → Bool}
+
+/-- A one-sided subshift of finite type over a discrete alphabet is closed. -/
+theorem isClosed_sftOneSided : IsClosed (sftOneSided A) := by
+  have h : sftOneSided A = ⋂ k, (fun x : ℕ → α ↦ (x k, x (k + 1))) ⁻¹' {ab | A ab.1 ab.2} := by
+    ext x
+    simp only [mem_sftOneSided, mem_iInter, mem_preimage, mem_ofPred_eq]
+  rw [h]
+  exact isClosed_iInter fun k ↦ (isClosed_discrete _).preimage (by fun_prop)
+
+/-- A one-sided subshift of finite type over a finite discrete alphabet is compact. -/
+instance instCompactSpaceSftOneSided [Finite α] : CompactSpace (sftOneSided A) :=
+  isCompact_iff_compactSpace.1 isClosed_sftOneSided.isCompact
+
+end Topology
 
 /-- The relation that is always true defines the full shift. -/
 @[simp]

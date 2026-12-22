@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType
 public import Mathlib.Data.Stream.Init
-public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Constructions
-import TauCeti.Dynamics.SymbolicDynamics.Shift
 import Mathlib.Topology.Algebra.Monoid
 
 /-!
@@ -23,7 +21,7 @@ of every iterate of `σ` are finite (`TauCeti.finite_preimage_sftShift_iterate`)
 More generally a point `y` and a point `x` with `y n = x 0` can be spliced to the point
 `(y 0, …, y (n - 1), x 0, x 1, …)` (`TauCeti.sftSplice`), which `σ^n` maps to `x`. If `x` and `x'`
 have the same first symbol, splicing gives a bijection from the fibre of `σ^n` over `x` to the
-fibre over `x'` (`TauCeti.sftFibreEquiv`). It changes no coordinate before `n`, and agrees with
+fibre over `x'` (`TauCeti.sftFiberEquiv`). It changes no coordinate before `n`, and agrees with
 the identity on `n + m` coordinates if `x` and `x'` agree on `m` coordinates. This pairing of
 inverse branches is what makes the distortion estimates for transfer operators work.
 
@@ -32,7 +30,7 @@ inverse branches is what makes the distortion estimates for transfer operators w
 * `TauCeti.sftShift A`: the shift as a map of `sftOneSided A`.
 * `TauCeti.sftCons i x h`: the preimage `(i, x 0, x 1, …)` of `x` under the shift.
 * `TauCeti.sftSplice n y x h`: the point `(y 0, …, y (n - 1), x 0, x 1, …)`.
-* `TauCeti.sftFibreEquiv n h`: the bijection between the fibres of the `n`-th iterate of the shift
+* `TauCeti.sftFiberEquiv n h`: the bijection between the fibres of the `n`-th iterate of the shift
   over two points with the same first symbol.
 -/
 
@@ -82,6 +80,11 @@ theorem sftCons_zero (i : α) (x : sftOneSided A) (h : A i (x.val 0)) : (sftCons
 @[simp]
 theorem sftCons_succ (i : α) (x : sftOneSided A) (h : A i (x.val 0)) (k : ℕ) :
     (sftCons i x h).val (k + 1) = x.val k :=
+  (rfl)
+
+/-- The second symbol of `(i, x 0, x 1, …)` is `x 0`. -/
+theorem sftCons_one (i : α) (x : sftOneSided A) (h : A i (x.val 0)) :
+    (sftCons i x h).val 1 = x.val 0 :=
   (rfl)
 
 @[simp]
@@ -134,10 +137,12 @@ def sftSplice (n : ℕ) (y x : sftOneSided A) (h : y.val n = x.val 0) : sftOneSi
 
 variable {n : ℕ} {x x' y : sftOneSided A}
 
+@[simp]
 theorem sftSplice_apply_of_lt (h : y.val n = x.val 0) {k : ℕ} (hk : k < n) :
     (sftSplice n y x h).val k = y.val k :=
   ite_eq_left hk
 
+@[simp]
 theorem sftSplice_apply_add (h : y.val n = x.val 0) (k : ℕ) :
     (sftSplice n y x h).val (n + k) = x.val k :=
   (ite_eq_right (by omega)).trans (by rw [Nat.add_sub_cancel_left])
@@ -169,7 +174,8 @@ theorem sftSplice_apply_eq_of_lt_add {m : ℕ} (hy : (sftShift A)^[n] y = x)
     rw [sftSplice_apply_add, ← sftShift_iterate_apply, hy, hx j (by omega)]
 
 /-- If the `n`-th iterate of the shift maps `y` to `x`, then `y n = x 0`. -/
-theorem apply_eq_of_mem_preimage (hy : y ∈ (sftShift A)^[n] ⁻¹' {x}) : y.val n = x.val 0 := by
+theorem apply_eq_of_mem_preimage_sftShift_iterate (hy : y ∈ (sftShift A)^[n] ⁻¹' {x}) :
+    y.val n = x.val 0 := by
   rw [← mem_singleton_iff.1 hy, sftShift_iterate_apply, add_zero]
 
 /-- Splicing `y` to `x'` and then back to its own tail `x` gives back `y`. -/
@@ -182,30 +188,39 @@ theorem sftSplice_sftSplice (hy : (sftShift A)^[n] y = x) (h : y.val n = x'.val 
 /-- **Pairing of inverse branches.** If `x` and `x'` have the same first symbol, then replacing the
 tail `x` by `x'` is a bijection from the fibre of the `n`-th iterate of the shift over `x` to the
 fibre over `x'`. -/
-def sftFibreEquiv (n : ℕ) (hx : x.val 0 = x'.val 0) :
+def sftFiberEquiv (n : ℕ) (hx : x.val 0 = x'.val 0) :
     (sftShift A)^[n] ⁻¹' {x} ≃ (sftShift A)^[n] ⁻¹' {x'} where
-  toFun y := ⟨sftSplice n y x' ((apply_eq_of_mem_preimage y.property).trans hx),
+  toFun y := ⟨sftSplice n y x' ((apply_eq_of_mem_preimage_sftShift_iterate y.property).trans hx),
     sftShift_iterate_sftSplice _⟩
-  invFun z := ⟨sftSplice n z x ((apply_eq_of_mem_preimage z.property).trans hx.symm),
-    sftShift_iterate_sftSplice _⟩
+  invFun z :=
+    ⟨sftSplice n z x ((apply_eq_of_mem_preimage_sftShift_iterate z.property).trans hx.symm),
+      sftShift_iterate_sftSplice _⟩
   left_inv y := Subtype.ext <| sftSplice_sftSplice (mem_singleton_iff.1 y.property)
-    ((apply_eq_of_mem_preimage y.property).trans hx)
-    ((apply_eq_of_mem_preimage (sftShift_iterate_sftSplice _)).trans hx.symm)
+    ((apply_eq_of_mem_preimage_sftShift_iterate y.property).trans hx)
+    ((apply_eq_of_mem_preimage_sftShift_iterate (sftShift_iterate_sftSplice _)).trans hx.symm)
   right_inv z := Subtype.ext <| sftSplice_sftSplice (mem_singleton_iff.1 z.property)
-    ((apply_eq_of_mem_preimage z.property).trans hx.symm)
-    ((apply_eq_of_mem_preimage (sftShift_iterate_sftSplice _)).trans hx)
+    ((apply_eq_of_mem_preimage_sftShift_iterate z.property).trans hx.symm)
+    ((apply_eq_of_mem_preimage_sftShift_iterate (sftShift_iterate_sftSplice _)).trans hx)
 
-theorem coe_sftFibreEquiv (hx : x.val 0 = x'.val 0) (y : (sftShift A)^[n] ⁻¹' {x}) :
-    (sftFibreEquiv n hx y : sftOneSided A) =
-      sftSplice n y x' ((apply_eq_of_mem_preimage y.property).trans hx) :=
+@[simp]
+theorem coe_sftFiberEquiv (hx : x.val 0 = x'.val 0) (y : (sftShift A)^[n] ⁻¹' {x}) :
+    (sftFiberEquiv n hx y : sftOneSided A) =
+      sftSplice n y x' ((apply_eq_of_mem_preimage_sftShift_iterate y.property).trans hx) :=
   (rfl)
 
-/-- If `x` and `x'` agree on the first `m ≠ 0` coordinates, paired points of the fibres over `x`
-and `x'` agree on the first `n + m` coordinates. -/
-theorem sftFibreEquiv_apply_eq_of_lt_add {m : ℕ} (hx : ∀ k < m, x.val k = x'.val k)
+/-- The inverse of the pairing of the fibres over `x` and `x'` is the pairing of the fibres over
+`x'` and `x`. -/
+@[simp]
+theorem sftFiberEquiv_symm (hx : x.val 0 = x'.val 0) :
+    (sftFiberEquiv n hx).symm = sftFiberEquiv n hx.symm :=
+  (rfl)
+
+/-- If `x` and `x'` have the same first symbol and agree on the first `m` coordinates, paired points
+of the fibres over `x` and `x'` agree on the first `n + m` coordinates. -/
+theorem sftFiberEquiv_apply_eq_of_lt_add {m : ℕ} (hx : ∀ k < m, x.val k = x'.val k)
     (hx0 : x.val 0 = x'.val 0) (y : (sftShift A)^[n] ⁻¹' {x}) {k : ℕ} (hk : k < n + m) :
-    (sftFibreEquiv n hx0 y).val.val k = y.val.val k := by
-  rw [coe_sftFibreEquiv]
+    (sftFiberEquiv n hx0 y).val.val k = y.val.val k := by
+  rw [coe_sftFiberEquiv]
   exact sftSplice_apply_eq_of_lt_add (mem_singleton_iff.1 y.property) hx _ hk
 
 /-! ### Topology -/
@@ -217,23 +232,9 @@ variable [TopologicalSpace α]
 /-- The shift of a one-sided subshift of finite type is continuous. -/
 @[fun_prop]
 theorem continuous_sftShift : Continuous (sftShift A) :=
-  continuous_induced_rng.2 <| continuous_pi fun k ↦ by
-    simp only [Function.comp_apply, sftShift_apply]
-    exact (continuous_apply (k + 1)).comp continuous_subtypeVal
+  (continuous_shift (1 : ℕ)).restrict (mapsTo_shift_sftOneSided A)
 
 variable [DiscreteTopology α]
-
-/-- A one-sided subshift of finite type over a discrete alphabet is closed. -/
-theorem isClosed_sftOneSided : IsClosed (sftOneSided A) := by
-  have h : sftOneSided A = ⋂ k, (fun x : ℕ → α ↦ (x k, x (k + 1))) ⁻¹' {ab | A ab.1 ab.2} := by
-    ext x
-    simp only [mem_sftOneSided, mem_iInter, mem_preimage, mem_ofPred_eq]
-  rw [h]
-  exact isClosed_iInter fun k ↦ (isClosed_discrete _).preimage (by fun_prop)
-
-/-- A one-sided subshift of finite type over a finite discrete alphabet is compact. -/
-instance instCompactSpaceSftOneSided [Finite α] : CompactSpace (sftOneSided A) :=
-  isCompact_iff_compactSpace.1 isClosed_sftOneSided.isCompact
 
 /-- The set of points of a one-sided subshift of finite type whose first symbol may be preceded by
 `i` is open and closed. -/

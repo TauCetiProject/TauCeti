@@ -63,7 +63,7 @@ theorem not_isPrimitive_swap : ¬swap.IsPrimitive := by
   simp
 
 /-- A matrix with a loop at the first index only. -/
-def fib : Matrix (Fin 2) (Fin 2) ℝ :=
+@[expose] def fib : Matrix (Fin 2) (Fin 2) ℝ :=
   !![1, 1; 1, 0]
 
 /-- The matrix `[[1, 1], [1, 0]]` is primitive, its square `[[2, 1], [1, 1]]` being positive. -/
