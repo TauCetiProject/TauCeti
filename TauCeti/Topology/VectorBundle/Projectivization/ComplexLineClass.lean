@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.HopfLine
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.ComplexProjective
-public import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
-public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
 public import TauCeti.Topology.VectorBundle.Projectivization.Tautological
-import TauCeti.Topology.VectorBundle.Projectivization.NonzeroVector
+import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Tautological
 
 /-!
 # The line class of a complex projective bundle
@@ -35,24 +33,44 @@ The restriction is computed by comparison with the Hopf line `S²ᴺ⁺¹ ×_{U(
 Chern class generates `H²(CPᴺ; ℤ)`
 (`TauCeti.ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top`).
 A complex-linear isomorphism `ψ : ℂᴺ⁺¹ ≃ E_x` identifies `CPᴺ` with the fibre of `P(E)` over `x`,
-`[v] ↦ [ψ v]`. Over `[v]`, for a unit vector `v`, the map `[v, w] ↦ w ψ v` is a complex-linear
-isomorphism from the Hopf line onto the tautological line `ℂ ψ v`, well defined since
-`[u v, w] ↦ w ψ (u v) = (u w) ψ v`, and continuous on total spaces. By naturality of `c₁` under
+`[v] ↦ [ψ v]` (`TauCeti.ProjectiveBundle.complexProjectiveSpaceHomeomorphFiber`). Over `[v]`, for a
+unit vector `v`, the Hopf line is the line `ℂ v` of `ℂᴺ⁺¹`, by `[v, w] ↦ w v`
+(`TauCeti.ComplexProjectiveSpace.hopfLineEquivTautological`), and `ψ` carries `ℂ v` onto the
+tautological line `ℂ ψ v`. The composite `[v, w] ↦ w ψ v` is a complex-linear isomorphism from the
+Hopf line onto the tautological line, continuous on total spaces. By naturality of `c₁` under
 complex-linear bundle maps (`TauCeti.complexEulerClass_eq_singularCohomologyMap_of_fiberwise`) the
-line class pulls back along this identification to the first Chern class of the Hopf line. For a
-bundle of rank zero the fibres are empty and there is nothing to prove.
+line class pulls back along this identification to the first Chern class of the Hopf line itself,
+not its negative
+(`TauCeti.ProjectiveBundle.singularCohomologyMap_complexLineClass_eq_hopfLineFirstChernClass`).
+For a bundle of rank zero the fibres are empty and there is nothing to prove.
 
 For a line bundle `E` the tautological line of every point of `P(E)` is the whole fibre of `E`, so
-`H` is isomorphic to `π^* E` and `a = π^* c₁(E)`
+`H` is isomorphic to `π^* E` (`TauCeti.ProjectiveBundle.tautologicalBundleEquivOfFinrankEqOne`) and
+`a = π^* c₁(E)`
 (`TauCeti.ProjectiveBundle.complexLineClass_eq_singularCohomologyMap_of_finrank_eq_one`): the
 projective relation of a line reads `a - c₁(E) = 0`.
+
+This file is the complex counterpart of the real line class
+`TauCeti.ProjectiveBundle.modTwoLineClass` of
+`TauCeti.Topology.VectorBundle.Projectivization.LineClass`, the model for the line-class API, for
+the Leray–Hirsch specialization and for the rank-zero argument. The comparison with the Hopf line
+is built on the identification of the Hopf line with the tautological line `O(-1)` of `Gr₁(ℂᴺ⁺¹)`
+in `TauCeti.Topology.ComplexProjectiveSpace.Hopf.Tautological`
+(`TauCeti.ComplexProjectiveSpace.hopfLineEquivTautological` and
+`TauCeti.ComplexProjectiveSpace.continuous_hopfLineEquivTautological`), and follows the pattern of
+that file.
 
 ## Main definitions
 
 * `TauCeti.ProjectiveBundle.complexLineClass`: the line class `a = c₁(H) ∈ H²(P(E); ℤ)`.
+* `TauCeti.ProjectiveBundle.complexProjectiveSpaceHomeomorphFiber`: the identification
+  `[v] ↦ [ψ v]` of `CPᴺ` with the fibre of `P(E)` over `x`, for a frame `ψ : ℂᴺ⁺¹ ≃ E_x`.
 
 ## Main results
 
+* `TauCeti.ProjectiveBundle.singularCohomologyMap_complexLineClass_eq_hopfLineFirstChernClass`:
+  the line class restricts on every fibre, identified with `CPᴺ`, to the first Chern class of the
+  Hopf line.
 * `TauCeti.ProjectiveBundle.span_singularCohomologyMap_fiberι_complexLineClass_eq_top`: the line
   class restricts on every fibre to a generator of its second cohomology.
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_complexLineClass_bijective`: over a
@@ -75,7 +93,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory MonoidalCategory Bundle Module MulOpposite
+open CategoryTheory MonoidalCategory Bundle Module
 open scoped LinearAlgebra.Projectivization
 
 namespace TauCeti.ProjectiveBundle
@@ -87,7 +105,7 @@ variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [Norm
   {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [FiniteDimensional ℂ V] [Fact (finrank ℂ V = finrank ℂ F)]
 
-/-! ### The Hopf line over a fibre -/
+/-! ### The fibre of `P(E)` is `CPᴺ` -/
 
 section HopfLine
 
@@ -96,130 +114,96 @@ open ComplexProjectiveSpace
 variable {N : ℕ} (x : B) (ψ : (Fin (N + 1) → ℂ) ≃L[ℂ] E x)
 
 variable (F V) in
-/-- The map `CPᴺ → P(E)`, `[v] ↦ [ψ v]`, onto the fibre over `x`. -/
+/-- **The fibre of `P(E)` is `CPᴺ`.** A complex-linear isomorphism `ψ : ℂᴺ⁺¹ ≃ E_x` identifies
+`CPᴺ` with the fibre of the projectivization `P(E)` over `x`, by `[v] ↦ [ψ v]`
+(`TauCeti.ProjectiveBundle.coe_complexProjectiveSpaceHomeomorphFiber_apply`). -/
+def complexProjectiveSpaceHomeomorphFiber :
+    ComplexProjectiveSpace N ≃ₜ (projHom ℂ F E V).fiber x :=
+  (homeomorphProjectivization N).trans <| ψ.mapProjectivization.trans <|
+    (fiberHomeomorph x).symm.trans <|
+      (FiberBundle.totalSpaceMk_isEmbedding (ℙ ℂ V) (ProjectiveBundle ℂ F E V) x).toHomeomorph.trans
+        (Homeomorph.setCongr (TotalSpace.range_mk x))
+
+/-- The identification of `CPᴺ` with the fibre of `P(E)` over `x` sends a line `b` of `ℂᴺ⁺¹` to
+its image under `ψ`, a line of `E x`, read as a point of `P(E)` over `x`. -/
+theorem coe_complexProjectiveSpaceHomeomorphFiber_apply (b : ComplexProjectiveSpace N) :
+    (complexProjectiveSpaceHomeomorphFiber F V x ψ b).val =
+      ⟨x, (fiberHomeomorph x).symm (ψ.mapProjectivization (homeomorphProjectivization N b))⟩ :=
+  (rfl)
+
+variable (F V) in
+/-- The map `CPᴺ → P(E)`, `[v] ↦ [ψ v]`, onto the fibre over `x`: the identification of `CPᴺ` with
+that fibre, followed by its inclusion. -/
 private def fiberEmbedding :
     C(ComplexProjectiveSpace N, TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V)) where
   toFun b := ⟨x, (fiberHomeomorph x).symm
     (ψ.mapProjectivization (homeomorphProjectivization N b))⟩
   continuous_toFun :=
-    (FiberBundle.continuous_totalSpaceMk (ℙ ℂ V) (ProjectiveBundle ℂ F E V) x).comp
-      ((fiberHomeomorph x).symm.continuous.comp
-        (ψ.mapProjectivization.continuous.comp (homeomorphProjectivization N).continuous))
+    continuous_subtypeVal.comp (complexProjectiveSpaceHomeomorphFiber F V x ψ).continuous
 
-private theorem fiberEmbedding_apply (b : ComplexProjectiveSpace N) :
-    fiberEmbedding F V x ψ b = ⟨x, (fiberHomeomorph x).symm
-      (ψ.mapProjectivization (homeomorphProjectivization N b))⟩ :=
-  (rfl)
+private theorem isoOfHomeo_complexProjectiveSpaceHomeomorphFiber_comp_fiberι :
+    (TopCat.isoOfHomeo (X := TopCat.of (ComplexProjectiveSpace N))
+      (complexProjectiveSpaceHomeomorphFiber F V x ψ)).hom ≫
+      (projHom ℂ F E V).fiberι x = TopCat.ofHom (fiberEmbedding F V x ψ) :=
+  TopCat.ext fun _ ↦ (ConcreteCategory.comp_apply _ _ _).trans (TopCat.Hom.fiberι_apply _ _ _)
 
-/-- For a unit vector `v`, the vector `ψ v` lies on the tautological line over `[ψ v]`. -/
-private theorem hopfVector_mem {b : ComplexProjectiveSpace N} (p : MapFiber (mk N) b) :
-    ψ (WithLp.ofLp (p.val : EuclideanSpace ℂ (Fin (N + 1)))) ∈
+/-! ### The Hopf line over a fibre -/
+
+/-- The tautological line over `[ψ v]` is the image under `ψ` of the line `ℂ v`. -/
+private theorem map_coe_homeomorphFiniteGrassmannian (b : ComplexProjectiveSpace N) :
+    (homeomorphFiniteGrassmannian N b).val.map (ψ : (Fin (N + 1) → ℂ) →ₗ[ℂ] E x) =
       pullbackTautologicalLine ℂ F E V (fiberEmbedding F V x ψ b) := by
-  obtain ⟨v, rfl⟩ := p
-  refine mem_pullbackTautologicalLine_iff.2 (?_ : _ ∈ tautologicalLine
-    (⟨x, (fiberHomeomorph x).symm (ψ.mapProjectivization (homeomorphProjectivization N (mk N v)))⟩ :
-      TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V)))
-  rw [tautologicalLine_fiberHomeomorph_symm, homeomorphProjectivization_mk,
-    ContinuousLinearEquiv.coe_mapProjectivization, Projectivization.map_mk,
-    Projectivization.submodule_mk]
-  exact Submodule.mem_span_singleton_self _
-
-variable (F V) in
-/-- The vector `ψ v` of a point `v` of the Hopf fibre over `b`, as a vector of the tautological line
-over `[ψ v]`. -/
-private def hopfVector {b : ComplexProjectiveSpace N} (p : MapFiber (mk N) b) :
-    TautologicalBundle ℂ F E V (fiberEmbedding F V x ψ b) :=
-  ⟨ψ (WithLp.ofLp (p.val : EuclideanSpace ℂ (Fin (N + 1)))), hopfVector_mem x ψ p⟩
-
-private theorem coe_hopfVector {b : ComplexProjectiveSpace N} (p : MapFiber (mk N) b) :
-    ((hopfVector F V x ψ p).val : E x) =
-      ψ (WithLp.ofLp (p.val : EuclideanSpace ℂ (Fin (N + 1)))) :=
-  (rfl)
-
-/-- Moving a point of the Hopf fibre by `u ∈ U(1)` multiplies its vector by `u`. -/
-private theorem hopfVector_op_smul {b : ComplexProjectiveSpace N} (u : Circle)
-    (p : MapFiber (mk N) b) :
-    hopfVector F V x ψ (op u • p) = (u : ℂ) • hopfVector F V x ψ p := by
-  refine Subtype.ext ?_
-  rw [SetLike.val_smul, coe_hopfVector, coe_hopfVector, MapFiber.coe_smul,
-    hopfRightAction_op_smul, Circle.coe_smul_sphere, WithLp.ofLp_smul, map_smul]
-  -- The two sides are the same vector of `E x`, scaled through the module structures of `E x` and
-  -- of the fibre `(π^* E) [ψ v] = E x` of the pullback, which agree definitionally.
+  have h := coe_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm N
+    (homeomorphProjectivization N b)
+  rw [Homeomorph.symm_apply_apply] at h
+  refine SetLike.ext fun v ↦ Iff.trans ?_
+    (mem_pullbackTautologicalLine_iff (y := fiberEmbedding F V x ψ b)).symm
+  change _ ↔ v ∈ tautologicalLine
+    (⟨x, (fiberHomeomorph x).symm (ψ.mapProjectivization (homeomorphProjectivization N b))⟩ :
+      TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V))
+  rw [h, tautologicalLine_fiberHomeomorph_symm, ContinuousLinearEquiv.coe_mapProjectivization,
+    Projectivization.submodule_map]
   rfl
 
-private theorem hopfVector_ne_zero {b : ComplexProjectiveSpace N} (p : MapFiber (mk N) b) :
-    hopfVector F V x ψ p ≠ 0 := fun h ↦ by
-  have h' : ψ (WithLp.ofLp (p.val : EuclideanSpace ℂ (Fin (N + 1)))) = 0 :=
-    congrArg Subtype.val h
-  rw [map_eq_zero_iff _ ψ.injective, WithLp.ofLp_eq_zero] at h'
-  simpa [h'] using norm_eq_of_mem_sphere p.val
-
 variable (F V) in
-/-- The linear map `[v, w] ↦ w ψ v` from the Hopf line over `b` to the tautological line over
-`[ψ v]`, descended from the equivariant family `w ↦ w ψ v` indexed by the Hopf fibre. -/
-private def hopfLineToTautological (b : ComplexProjectiveSpace N) :
-    AssociatedBundle Circle (MapFiber (mk N)) ℂ b →ₗ[ℂ]
-      TautologicalBundle ℂ F E V (fiberEmbedding F V x ψ b) :=
-  AssociatedBundle.descendLinearMap ℂ Circle (MapFiber (mk N))
-    fun p ↦ LinearMap.toSpanSingleton ℂ _ (hopfVector F V x ψ p)
-
-private theorem hopfLineToTautological_mk {b : ComplexProjectiveSpace N} (p : MapFiber (mk N) b)
-    (w : ℂ) : hopfLineToTautological F V x ψ b (AssociatedBundle.mk Circle p w) =
-      w • hopfVector F V x ψ p :=
-  AssociatedBundle.descendLinearMap_mk (fun p u w ↦ by
-    rw [LinearMap.toSpanSingleton_apply, LinearMap.toSpanSingleton_apply, hopfVector_op_smul,
-      smul_smul, Circle.smul_def, smul_eq_mul, mul_comm]) p w
-
-private theorem injective_hopfLineToTautological (b : ComplexProjectiveSpace N) :
-    Function.Injective (hopfLineToTautological F V x ψ b) :=
-  AssociatedBundle.descendLinearMap_injective fun p ↦ smul_left_injective ℂ
-    (hopfVector_ne_zero (F := F) (V := V) x ψ p)
-
-variable (F V) in
-/-- The complex-linear isomorphism `[v, w] ↦ w ψ v` from the Hopf line over `b` onto the
-tautological line over `[ψ v]`: an injective linear map between lines. -/
-private def hopfLineEquivTautological (b : ComplexProjectiveSpace N) :
+/-- The complex-linear isomorphism `[v, w] ↦ w ψ v` from the Hopf line over `b = [v]` onto the
+tautological line over `[ψ v]`: the Hopf line over `b` is the line `ℂ v` of `ℂᴺ⁺¹`
+(`TauCeti.ComplexProjectiveSpace.hopfLineEquivTautological`), which `ψ` carries onto the
+tautological line `ℂ ψ v`. -/
+private def hopfLineEquivTautologicalBundle (b : ComplexProjectiveSpace N) :
     AssociatedBundle Circle (MapFiber (mk N)) ℂ b ≃L[ℂ]
       TautologicalBundle ℂ F E V (fiberEmbedding F V x ψ b) :=
   LinearEquiv.toContinuousLinearEquivOfIsModuleTopology <|
-    (hopfLineToTautological F V x ψ b).linearEquivOfInjective
-      (injective_hopfLineToTautological (F := F) (V := V) x ψ b) <|
-      (AssociatedBundle.finrank_eq ℂ Circle ℂ (MapFiber (mk N)) b).trans <|
-        (finrank_self ℂ).trans (finrank_tautologicalBundle _).symm
+    (hopfLineEquivTautological b).toLinearEquiv.trans <|
+      (finiteGrassmannian.tautologicalEquiv ℂ 1 (N + 1) _).trans <|
+        ψ.toLinearEquiv.ofSubmodules _ _ (map_coe_homeomorphFiniteGrassmannian x ψ b)
 
-private theorem coe_hopfLineEquivTautological_mk {b : ComplexProjectiveSpace N}
-    (p : MapFiber (mk N) b) (w : ℂ) :
-    (hopfLineEquivTautological F V x ψ b (AssociatedBundle.mk Circle p w)).val =
-      w • ψ (WithLp.ofLp (p.val : EuclideanSpace ℂ (Fin (N + 1)))) := by
-  rw [hopfLineEquivTautological, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
-    LinearMap.linearEquivOfInjective_apply, hopfLineToTautological_mk, SetLike.val_smul,
-    coe_hopfVector]
-  -- As in `hopfVector_op_smul`, the scalar actions on `E x` and on the fibre of the pullback agree
-  -- definitionally.
-  rfl
+private theorem coe_hopfLineEquivTautologicalBundle {b : ComplexProjectiveSpace N}
+    (z : AssociatedBundle Circle (MapFiber (mk N)) ℂ b) :
+    (hopfLineEquivTautologicalBundle F V x ψ b z).val =
+      ψ (WithLp.ofLp (hopfLineEquivTautological b z : EuclideanSpace ℂ (Fin (N + 1)))) := by
+  rw [hopfLineEquivTautologicalBundle, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
+    LinearEquiv.trans_apply]
+  exact congrArg ψ (finiteGrassmannian.tautologicalEquiv_apply ℂ 1 (N + 1) _ _)
 
-/-- The isomorphisms `[v, w] ↦ w ψ v` are continuous on total spaces: the total space of the Hopf
-line is an open quotient of `S²ᴺ⁺¹ × ℂ`, the total space of `H` is a subspace of that of `π^* E`,
-and read in these the map is `(v, w) ↦ ([ψ v], w ψ v)`. -/
-private theorem continuous_hopfLineEquivTautological :
+/-- The isomorphisms `[v, w] ↦ w ψ v` are continuous on total spaces: the total space of `H` is a
+subspace of that of `π^* E`, and read there the map is the continuous identification of the Hopf
+line with the tautological line of `Gr₁(ℂᴺ⁺¹)`
+(`TauCeti.ComplexProjectiveSpace.continuous_hopfLineEquivTautological`) followed by `ψ`. -/
+private theorem continuous_hopfLineEquivTautologicalBundle :
     Continuous fun z : TotalSpace ℂ (AssociatedBundle Circle (MapFiber (mk N)) ℂ) ↦
       TotalSpace.mk' (Fin 1 → ℂ) (E := TautologicalBundle ℂ F E V)
-        (fiberEmbedding F V x ψ z.proj) (hopfLineEquivTautological F V x ψ z.proj z.snd) := by
-  refine (AssociatedBundle.isOpenQuotientMap_totalSpaceMk_mk Circle (MapFiber (mk N))
-    ℂ).continuous_comp_iff.1 ?_
+        (fiberEmbedding F V x ψ z.proj) (hopfLineEquivTautologicalBundle F V x ψ z.proj z.snd) := by
   refine (isEmbedding_totalSpace_subbundle F (Fin 1 → ℂ)
     (pullbackTautologicalLine ℂ F E V)).continuous_iff.2 ?_
   refine (inducing_pullbackTotalSpaceEmbedding F E _).continuous_iff.2 ?_
-  have hv : Continuous fun q : TotalSpace Circle (MapFiber (mk N)) ↦
-      (q.snd.val : EuclideanSpace ℂ (Fin (N + 1))) :=
-    continuous_subtypeVal.comp ((MapFiber.totalSpaceHomeomorph Circle (mk N)).continuous.congr
-      MapFiber.totalSpaceHomeomorph_apply)
   refine ((fiberEmbedding F V x ψ).continuous.comp
-    ((FiberBundle.continuous_proj Circle (MapFiber (mk N))).comp continuous_fst)).prodMk ?_
-  refine ((FiberBundle.continuous_totalSpaceMk F E x).comp (continuous_snd.smul
-    (ψ.continuous.comp ((PiLp.continuous_ofLp 2 _).comp (hv.comp continuous_fst))))).congr
-      fun q ↦ ?_
-  exact TotalSpace.ext rfl (heq_of_eq (coe_hopfLineEquivTautological_mk x ψ q.1.snd q.2).symm)
+    (FiberBundle.continuous_proj ℂ (AssociatedBundle Circle (MapFiber (mk N)) ℂ))).prodMk ?_
+  refine ((FiberBundle.continuous_totalSpaceMk F E x).comp (ψ.continuous.comp
+    ((PiLp.continuous_ofLp 2 _).comp (continuous_snd.comp
+      ((isEmbedding_totalSpace_range (Fin 1 → ℂ) _).continuous.comp
+        (continuous_hopfLineEquivTautological N)))))).congr fun z ↦ ?_
+  exact TotalSpace.ext rfl (heq_of_eq (coe_hopfLineEquivTautologicalBundle x ψ z.snd).symm)
 
 /-- The first Chern class of the Hopf line is the pull-back of `c₁(H)` along `[v] ↦ [ψ v]`. -/
 private theorem hopfLineFirstChernClass_eq_singularCohomologyMap :
@@ -228,68 +212,22 @@ private theorem hopfLineFirstChernClass_eq_singularCohomologyMap :
         (lineFirstChernClass (Fin 1 → ℂ) (TautologicalBundle ℂ F E V) (finrank_fin_fun ℂ)) := by
   rw [hopfLineFirstChernClass_def, lineFirstChernClass_def, lineFirstChernClass_def]
   exact complexEulerClass_eq_singularCohomologyMap_of_fiberwise _ _
-    (continuous_hopfLineEquivTautological x ψ)
-
-/-! ### The fibre of `P(E)` is `CPᴺ` -/
-
-/-- The map `[v] ↦ [ψ v]`, into the fibre of `P(E)` over `x`. -/
-private def toFiber : C(ComplexProjectiveSpace N, (projHom ℂ F E V).fiber x) :=
-  ⟨fun b ↦ ⟨fiberEmbedding F V x ψ b, rfl⟩, (fiberEmbedding F V x ψ).continuous.subtype_mk _⟩
-
-private theorem bijective_toFiber : Function.Bijective (toFiber (F := F) (V := V) x ψ) := by
-  refine ⟨fun b b' h ↦ ?_, fun y ↦ ?_⟩
-  · have h' : fiberEmbedding F V x ψ b = fiberEmbedding F V x ψ b' := congrArg Subtype.val h
-    rw [fiberEmbedding_apply, fiberEmbedding_apply, TotalSpace.mk_inj] at h'
-    exact (homeomorphProjectivization N).injective
-      (ψ.mapProjectivization.injective ((fiberHomeomorph x).symm.injective h'))
-  · obtain ⟨⟨b, z⟩, hb⟩ := y
-    obtain rfl : b = x := hb
-    refine ⟨(homeomorphProjectivization N).symm
-      (ψ.mapProjectivization.symm (fiberHomeomorph b z)), Subtype.ext ?_⟩
-    simp [toFiber, fiberEmbedding_apply]
-
-/-- The fibre of `P(E)` over `x` is Hausdorff: the chart of `P(E)` at `x` identifies it with
-`ℙ ℂ V`. -/
-private theorem t2Space_fiber : T2Space ((projHom ℂ F E V).fiber x) :=
-  ((trivializationAt (ℙ ℂ V) (ProjectiveBundle ℂ F E V) x).preimageSingletonHomeomorph
-    (FiberBundle.mem_baseSet_trivializationAt' x)).isEmbedding.t2Space
-
-/-- The map `[v] ↦ [ψ v]` is a homeomorphism from `CPᴺ` onto the fibre of `P(E)` over `x`: a
-continuous bijection from a compact space to a Hausdorff one. -/
-private def fiberHomeomorphComplexProjectiveSpace :
-    ComplexProjectiveSpace N ≃ₜ (projHom ℂ F E V).fiber x :=
-  haveI := t2Space_fiber (F := F) (E := E) (V := V) x
-  (toFiber x ψ).continuous.homeoOfEquivCompactToT2
-    (f := Equiv.ofBijective _ (bijective_toFiber x ψ))
-
-private theorem fiberHomeomorphComplexProjectiveSpace_comp_fiberι :
-    (TopCat.isoOfHomeo (X := TopCat.of (ComplexProjectiveSpace N))
-      (fiberHomeomorphComplexProjectiveSpace (F := F) (V := V) x ψ)).hom ≫
-      (projHom ℂ F E V).fiberι x = TopCat.ofHom (fiberEmbedding F V x ψ) :=
-  TopCat.ext fun _ ↦ (ConcreteCategory.comp_apply _ _ _).trans (TopCat.Hom.fiberι_apply _ _ _)
+    (continuous_hopfLineEquivTautologicalBundle x ψ)
 
 end HopfLine
 
 /-! ### The tautological line of a line bundle -/
 
-/-- For a line bundle `E`, the tautological line of a point of `P(E)` is the whole fibre of `E`
-over its base point: the inclusion of the tautological line is an isomorphism. -/
-private def tautologicalBundleEquivOfFinrankEqOne (h : finrank ℂ F = 1)
-    (y : TotalSpace (ℙ ℂ V) (ProjectiveBundle ℂ F E V)) :
-    TautologicalBundle ℂ F E V y ≃L[ℂ] E (proj ℂ F E V y) :=
-  LinearEquiv.toContinuousLinearEquiv <| LinearEquiv.ofBijective
-    (pullbackTautologicalLine ℂ F E V y).subtype
-    ⟨Subtype.val_injective, fun v ↦ ⟨⟨v, mem_pullbackTautologicalLine_iff.2 <| by
-      rw [tautologicalLine_eq_top_of_finrank_eq_one h]
-      exact Submodule.mem_top⟩, rfl⟩⟩
-
-/-- For a line bundle `E`, `c₁(H) = π^* c₁(E)`, with values in `ULift ℤ`. -/
+/-- For a line bundle `E`, `c₁(H) = π^* c₁(E)`, with values in `ULift ℤ`: the tautological line
+bundle is `π^* E` (`TauCeti.ProjectiveBundle.tautologicalBundleEquivOfFinrankEqOne`). -/
 private theorem lineFirstChernClass_tautologicalBundle_of_finrank_eq_one (h : finrank ℂ F = 1) :
     lineFirstChernClass (Fin 1 → ℂ) (TautologicalBundle ℂ F E V) (finrank_fin_fun ℂ) =
       TopCat.singularCohomologyMap (projHom ℂ F E V) 2 (lineFirstChernClass F E h) := by
   rw [lineFirstChernClass_def, lineFirstChernClass_def]
   exact complexEulerClass_eq_singularCohomologyMap_of_fiberwise _ _
-    (φ := tautologicalBundleEquivOfFinrankEqOne h) continuous_tautologicalBundle_inclusion
+    (φ := tautologicalBundleEquivOfFinrankEqOne h) <|
+    continuous_tautologicalBundle_inclusion.congr fun p ↦
+      congrArg (TotalSpace.mk _) (tautologicalBundleEquivOfFinrankEqOne_apply h p.snd).symm
 
 /-! ### The line class -/
 
@@ -318,6 +256,23 @@ theorem complexLineClass_def :
       (lineFirstChernClass (Fin 1 → ℂ) (TautologicalBundle ℂ F E V) (finrank_fin_fun ℂ)) :=
   (rfl)
 
+/-- **The line class restricts on a fibre to the Hopf class.** Pulled back to `CPᴺ` along the
+identification `[v] ↦ [ψ v]` of `CPᴺ` with the fibre of `P(E)` over `x`
+(`TauCeti.ProjectiveBundle.complexProjectiveSpaceHomeomorphFiber`), the line class `a = c₁(H)` is
+the first Chern class of the Hopf line `S²ᴺ⁺¹ ×_{U(1)} ℂ`, read in unit coefficients, and not its
+negative. -/
+theorem singularCohomologyMap_complexLineClass_eq_hopfLineFirstChernClass {N : ℕ}
+    (x : B) (ψ : (Fin (N + 1) → ℂ) ≃L[ℂ] E x) :
+    TopCat.singularCohomologyMap
+        ((TopCat.isoOfHomeo (X := TopCat.of (ComplexProjectiveSpace N))
+          (complexProjectiveSpaceHomeomorphFiber F V x ψ)).hom ≫ (projHom ℂ F E V).fiberι x) 2
+        (complexLineClass F E V) =
+      (TopCat.of (ComplexProjectiveSpace N)).uliftIntegralCohomologyEquiv 2
+        (ComplexProjectiveSpace.hopfLineFirstChernClass N) := by
+  rw [isoOfHomeo_complexProjectiveSpaceHomeomorphFiber_comp_fiberι, complexLineClass_def,
+    ← TopCat.uliftIntegralCohomologyEquiv_naturality,
+    ← hopfLineFirstChernClass_eq_singularCohomologyMap]
+
 /-- **The line class generates the cohomology of every fibre**: its restriction to the fibre
 `π⁻¹(x)` of `P(E)`, which is `CPᴺ` for `E` of rank `N + 1`, spans `H²(π⁻¹(x); ℤ)`. -/
 theorem span_singularCohomologyMap_fiberι_complexLineClass_eq_top (x : B) :
@@ -336,16 +291,12 @@ theorem span_singularCohomologyMap_fiberι_complexLineClass_eq_top (x : B) :
   -- Identify the fibre with `CPᴺ` through a complex-linear isomorphism `ψ : ℂᴺ⁺¹ ≃ E x`.
   let ψ : (Fin (N + 1) → ℂ) ≃L[ℂ] E x :=
     (ContinuousLinearEquiv.ofFinrankEq (by rw [finrank_fin_fun, hN])).trans
-      ((trivializationAt F E x).continuousLinearEquivAt ℂ x
-        (FiberBundle.mem_baseSet_trivializationAt' x)).symm
+      (VectorBundle.continuousLinearEquivAt ℂ F E x).symm
   -- Pulled back to `CPᴺ`, the line class is the first Chern class of the Hopf line, a generator.
-  have h : Submodule.span ℤ {(TopCat.singularCohomologyMap
-      (TopCat.ofHom (fiberEmbedding F V x ψ)) 2 (complexLineClass F E V))} = ⊤ := by
-    rw [complexLineClass_def, ← TopCat.uliftIntegralCohomologyEquiv_naturality,
-      ← hopfLineFirstChernClass_eq_singularCohomologyMap]
-    exact ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top
-  rw [← fiberHomeomorphComplexProjectiveSpace_comp_fiberι x ψ, TopCat.singularCohomologyMap_comp,
-    ConcreteCategory.comp_apply] at h
+  have h := ComplexProjectiveSpace.span_uliftIntegralCohomologyEquiv_hopfLineFirstChernClass_eq_top
+    (n := N)
+  rw [← singularCohomologyMap_complexLineClass_eq_hopfLineFirstChernClass (F := F)
+    (V := V) x ψ, TopCat.singularCohomologyMap_comp, ConcreteCategory.comp_apply] at h
   exact (ModuleCat.span_singleton_apply_eq_top_iff _).1 h
 
 /-- **The Leray–Hirsch theorem for the line class.** Let `E` be a complex vector bundle of rank

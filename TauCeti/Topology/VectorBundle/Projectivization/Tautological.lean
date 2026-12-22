@@ -42,11 +42,17 @@ cohomology of a projective bundle over that of its base (the Leray–Hirsch theo
 Stiefel–Whitney and Chern classes of `E` are defined from the relation that the first class
 `a` of `H` satisfies.
 
+For a line bundle `E` the tautological line of every point `y` of `P(E)` is the whole fibre
+`E (π y)`, so the inclusion of `H` is a fibrewise isomorphism with `π^* E`
+(`TauCeti.ProjectiveBundle.tautologicalBundleEquivOfFinrankEqOne`).
+
 ## Main definitions
 
 * `TauCeti.ProjectiveBundle.proj`: the projection of `P(E)` as a continuous map.
 * `TauCeti.ProjectiveBundle.TautologicalBundle`: the tautological line bundle of `P(E)`, a
   topological vector bundle with model fibre `Fin 1 → 𝕜`.
+* `TauCeti.ProjectiveBundle.tautologicalBundleEquivOfFinrankEqOne`: for a line bundle `E`, the
+  isomorphism of the tautological line of a point `y` with the fibre of `E` over `π y`.
 
 ## Main results
 
@@ -304,7 +310,8 @@ instance instFiniteDimensionalTautologicalBundle
   .of_finrank_eq_succ (finrank_tautologicalBundle y)
 
 /-- The fibres of the tautological line bundle are finite-dimensional and Hausdorff, so their
-subspace topology is the module topology. With it, a linear equivalence onto a fibre is continuous
+subspace topology is the module topology. With it, a linear equivalence onto a fibre from another
+module carrying the module topology is a continuous linear equivalence
 (`LinearEquiv.toContinuousLinearEquivOfIsModuleTopology`). -/
 instance instIsModuleTopologyTautologicalBundle
     (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
@@ -318,6 +325,32 @@ theorem continuous_tautologicalBundle_inclusion :
       (⟨p.proj.proj, (p.snd : ((proj 𝕜 F E V : _ → B) *ᵖ E) p.proj)⟩ : TotalSpace F E) :=
   (Pullback.continuous_lift F E (proj 𝕜 F E V)).comp
     (isEmbedding_totalSpace_subbundle F (Fin 1 → 𝕜) (pullbackTautologicalLine 𝕜 F E V)).continuous
+
+/-! ### The tautological line of a line bundle -/
+
+/-- **The tautological line bundle of a line bundle is the pullback.** For a line bundle `E`, the
+tautological line of a point `y` of `P(E)` is the whole fibre of `E` over `π y`
+(`TauCeti.ProjectiveBundle.tautologicalLine_eq_top_of_finrank_eq_one`), so its inclusion is an
+isomorphism `H_y ≃ E (π y)`: the tautological line bundle `H` is `π^* E`. -/
+noncomputable def tautologicalBundleEquivOfFinrankEqOne (h : finrank 𝕜 F = 1)
+    (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
+    TautologicalBundle 𝕜 F E V y ≃L[𝕜] E y.proj :=
+  (LinearEquiv.ofTop (pullbackTautologicalLine 𝕜 F E V y)
+    (tautologicalLine_eq_top_of_finrank_eq_one h y)).toContinuousLinearEquiv
+
+/-- The isomorphism of the tautological line of a line bundle with the fibre is the inclusion. -/
+@[simp]
+theorem tautologicalBundleEquivOfFinrankEqOne_apply (h : finrank 𝕜 F = 1)
+    {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)} (v : TautologicalBundle 𝕜 F E V y) :
+    tautologicalBundleEquivOfFinrankEqOne h y v = v.val :=
+  (rfl)
+
+/-- The inverse isomorphism reads a vector of the fibre as a vector of the tautological line. -/
+@[simp]
+theorem coe_tautologicalBundleEquivOfFinrankEqOne_symm_apply (h : finrank 𝕜 F = 1)
+    {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)} (v : E y.proj) :
+    ((tautologicalBundleEquivOfFinrankEqOne h y).symm v).val = v :=
+  (rfl)
 
 end ProjectiveBundle
 
