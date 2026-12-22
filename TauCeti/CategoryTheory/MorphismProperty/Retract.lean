@@ -27,20 +27,26 @@ section Comma
 
 variable {C : Type u} [Category.{v} C] (W : MorphismProperty C) [W.IsStableUnderRetracts] (X : C)
 
+/-- If `W` is stable under retracts, then so is the class it induces on `Over X`. -/
 instance IsStableUnderRetracts.over : (W.over (X := X)).IsStableUnderRetracts :=
   inferInstanceAs (W.inverseImage (CategoryTheory.Over.forget X)).IsStableUnderRetracts
 
+/-- If `W` is stable under retracts, then so is the class it induces on `Under X`. -/
 instance IsStableUnderRetracts.under : (W.under (X := X)).IsStableUnderRetracts :=
   inferInstanceAs (W.inverseImage (CategoryTheory.Under.forget X)).IsStableUnderRetracts
 
 end Comma
 
+/-- The product of two classes of morphisms which are stable under retracts is stable under
+retracts. -/
 instance IsStableUnderRetracts.prod {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
     (W : MorphismProperty C) (W' : MorphismProperty D) [W.IsStableUnderRetracts]
     [W'.IsStableUnderRetracts] : (W.prod W').IsStableUnderRetracts where
   of_retract h hg :=
     ⟨of_retract (h.map (Prod.fst C D)) hg.1, of_retract (h.map (Prod.snd C D)) hg.2⟩
 
+/-- The product of a family of classes of morphisms which are stable under retracts is stable under
+retracts. -/
 instance IsStableUnderRetracts.pi {J : Type w} {C : J → Type u} [∀ j, Category.{v} (C j)]
     (W : ∀ j, MorphismProperty (C j)) [∀ j, (W j).IsStableUnderRetracts] :
     (MorphismProperty.pi W).IsStableUnderRetracts where

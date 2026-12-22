@@ -22,6 +22,8 @@ universe w v v' u u'
 
 namespace CategoryTheory.MorphismProperty
 
+/-- If morphisms of `C` factor through `L` and `R`, and morphisms of `D` through `L'` and `R'`, then
+morphisms of `C × D` factor through `L.prod L'` and `R.prod R'`. -/
 instance HasFactorization.prod {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
     (L R : MorphismProperty C) (L' R' : MorphismProperty D) [HasFactorization L R]
     [HasFactorization L' R'] : HasFactorization (L.prod L') (R.prod R') where
@@ -31,6 +33,8 @@ instance HasFactorization.prod {C : Type u} [Category.{v} C] {D : Type u'} [Cate
     ⟨{ Z := (h.Z, h'.Z), i := (h.i, h'.i), p := (h.p, h'.p)
        hi := ⟨h.hi, h'.hi⟩, hp := ⟨h.hp, h'.hp⟩ }⟩
 
+/-- If morphisms of `C j` factor through `L j` and `R j` for every `j`, then morphisms of the product
+of the categories `C j` factor through the classes defined componentwise by `L` and `R`. -/
 instance HasFactorization.pi {J : Type w} {C : J → Type u} [∀ j, Category.{v} (C j)]
     (L R : ∀ j, MorphismProperty (C j)) [∀ j, HasFactorization (L j) (R j)] :
     HasFactorization (MorphismProperty.pi L) (MorphismProperty.pi R) where
