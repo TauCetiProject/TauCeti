@@ -47,6 +47,8 @@ functoriality are not taken from that source.
   the full simplicial complex.
 * `TauCeti.AbstractSimplicialComplex.orderComplexMap_id` and
   `TauCeti.AbstractSimplicialComplex.orderComplexMap_comp`: functoriality laws.
+* `TauCeti.AbstractSimplicialComplex.exists_pairwise_gt_of_mem_orderComplex`: a face can be listed
+  in strictly decreasing order.
 * `TauCeti.AbstractSimplicialComplex.orderIsoFinOfMemOrderComplex_unique`: uniqueness of the
   increasing order isomorphism `Fin σ.card ≃o ↥σ`.
 -/
@@ -192,6 +194,19 @@ def orderIsoFinOfMemOrderComplex {σ : Finset α} (hσ : σ ∈ orderComplex α)
     Fin σ.card ≃o ↥σ :=
   letI := linearOrderOfMemOrderComplex hσ
   Fintype.orderIsoFinOfCardEq ↥σ (Fintype.card_coe σ)
+
+omit [DecidableLE α] in
+/-- A face of the order complex of a partial order can be listed in strictly decreasing order. -/
+theorem exists_pairwise_gt_of_mem_orderComplex {σ : Finset α} (hσ : σ ∈ orderComplex α) :
+    ∃ l : List α, l.Pairwise (· > ·) ∧ ∀ a, a ∈ l ↔ a ∈ σ := by
+  classical
+  let e := orderIsoFinOfMemOrderComplex hσ
+  refine ⟨List.ofFn fun i ↦ (e i.rev : α), List.pairwise_ofFn.2 fun i j h ↦
+    e.strictMono (Fin.rev_lt_rev.2 h), fun a ↦ ?_⟩
+  rw [List.mem_ofFn]
+  refine ⟨?_, fun ha ↦ ⟨(e.symm ⟨a, ha⟩).rev, by simp⟩⟩
+  rintro ⟨i, rfl⟩
+  exact (e i.rev).property
 
 /-- Any order isomorphism `Fin σ.card ≃o ↥σ` onto a face `σ` of `orderComplex α` equals
 `orderIsoFinOfMemOrderComplex hσ`. -/
