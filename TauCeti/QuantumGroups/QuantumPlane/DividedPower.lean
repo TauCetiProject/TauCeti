@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import TauCeti.QuantumGroups.QuantumPlane.Grading
 
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -60,34 +59,7 @@ noncomputable section
 
 open Module
 
-namespace TauCeti
-
-/-- The product of Gaussian binomials that governs products of divided powers:
-`[n choose s] [n - s choose r] = [r + s choose r] [n choose r + s]`. -/
-theorem laurentQuantumBinomial_mul_laurentQuantumBinomial_sub (n r s : ℕ) :
-    laurentQuantumBinomial n s * laurentQuantumBinomial (n - s) r =
-      laurentQuantumBinomial (r + s) r * laurentQuantumBinomial n (r + s) := by
-  rcases lt_or_ge n (r + s) with h | h
-  · rw [laurentQuantumBinomial_eq_zero_of_lt h, mul_zero]
-    rcases lt_or_ge n s with hs | hs
-    · rw [laurentQuantumBinomial_eq_zero_of_lt hs, zero_mul]
-    · rw [laurentQuantumBinomial_eq_zero_of_lt (by omega : n - s < r), mul_zero]
-  have h₁ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
-    (show s ≤ n by omega)
-  have h₂ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
-    (show r ≤ n - s by omega)
-  have h₃ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial
-    (show r ≤ r + s by omega)
-  have h₄ := laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial h
-  rw [Nat.add_sub_cancel_left] at h₃
-  rw [show n - s - r = n - (r + s) by omega] at h₂
-  have h0 := mul_ne_zero (mul_ne_zero (laurentQuantumFactorial_ne_zero r)
-    (laurentQuantumFactorial_ne_zero s)) (laurentQuantumFactorial_ne_zero (n - (r + s)))
-  refine mul_right_cancel₀ h0 ?_
-  linear_combination laurentQuantumBinomial n s * laurentQuantumFactorial s * h₂ + h₁ - h₄ -
-    laurentQuantumBinomial n (r + s) * laurentQuantumFactorial (n - (r + s)) * h₃
-
-namespace QuantumPlane
+namespace TauCeti.QuantumPlane
 
 variable {R : Type*} [CommRing R] (v : Rˣ)
 
@@ -295,6 +267,4 @@ theorem map_equivMvPolynomial_homogeneousSubmodule (n : ℕ) :
 
 end One
 
-end QuantumPlane
-
-end TauCeti
+end TauCeti.QuantumPlane
