@@ -5,14 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Order.Group
+public import Mathlib.Topology.Algebra.Order.Field
 
 /-!
-# Displacing points to the right of interval endpoints
+# Sampling intervals away from their endpoints
 
-A sufficiently small positive translation preserves strict upper comparisons with a fixed
-endpoint and avoids that endpoint. Simultaneously applying this to finitely many coordinates
-and endpoints permits sampling half-open rectangles at interior or exterior points.
+Dilations sufficiently close to one from above sample a symmetric open interval through its
+half-open version, excluding both endpoint signs. Applying this to finitely many coordinates
+and endpoints permits sampling symmetric frequency cubes away from their boundaries.
 -/
 
 open Filter Set
@@ -22,19 +22,35 @@ public section
 
 namespace TauCeti
 
-variable {G : Type*} [AddCommGroup G] [LinearOrder G] [IsOrderedAddMonoid G]
-  [TopologicalSpace G] [OrderTopology G]
+variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+  [TopologicalSpace 𝕜] [OrderTopology 𝕜]
 
-/-- Small positive translations preserve a strict upper comparison and avoid its endpoint.
-In particular equality at the original point becomes a strict lower comparison. -/
-theorem eventually_add_lt_iff_and_ne (x a : G) :
-    ∀ᶠ t in 𝓝[>] (0 : G), (x + t < a ↔ x < a) ∧ x + t ≠ a := by
-  by_cases h : x < a
-  · filter_upwards [Ioo_mem_nhdsGT (sub_pos.mpr h)] with t ht
-    have hxt : x + t < a := add_lt_of_lt_sub_left ht.2
-    exact ⟨iff_of_true hxt h, hxt.ne⟩
+/-- Dilations sufficiently close to one from above sample a symmetric open interval through
+its half-open version, avoiding both endpoints. -/
+theorem eventually_mul_mem_Ico_iff_abs_lt (x a : 𝕜) (ha : 0 < a) :
+    ∀ᶠ t in 𝓝[>] (1 : 𝕜),
+      (-a ≤ t * x ∧ t * x < a ↔ |x| < a) ∧ t * x ≠ -a ∧ t * x ≠ a := by
+  by_cases hx : |x| < a
+  · have hcont : Continuous (fun t : 𝕜 ↦ |t * x|) := by fun_prop
+    have hnear : ∀ᶠ t in 𝓝[>] (1 : 𝕜), |t * x| < a :=
+      ((hcont.continuousAt (x := 1)).eventually
+        (gt_mem_nhds (by simpa using hx))).filter_mono nhdsWithin_le_nhds
+    filter_upwards [hnear] with t ht
+    have ht' := abs_lt.mp ht
+    exact ⟨iff_of_true ⟨ht'.1.le, ht'.2⟩ hx, ht'.1.ne', ht'.2.ne⟩
   · filter_upwards [self_mem_nhdsWithin] with t ht
-    have ha : a < x + t := by simpa using lt_add_of_le_of_pos (le_of_not_gt h) ht
-    exact ⟨iff_of_false (not_lt.mpr ha.le) h, ha.ne'⟩
+    have ht0 : 0 < t := zero_lt_one.trans ht
+    have hgt : a < |t * x| := by
+      rw [abs_mul, abs_of_pos ht0]
+      exact (le_of_not_gt hx).trans_lt (lt_mul_of_one_lt_left (ha.trans_le
+        (le_of_not_gt hx)) ht)
+    have hnot : ¬ (-a ≤ t * x ∧ t * x < a) := by
+      intro h
+      exact (not_le_of_gt hgt) (abs_le.mpr ⟨h.1, h.2.le⟩)
+    refine ⟨iff_of_false hnot hx, ?_, ?_⟩
+    · intro heq
+      simp [heq, abs_of_pos ha] at hgt
+    · intro heq
+      simp [heq, abs_of_pos ha] at hgt
 
 end TauCeti

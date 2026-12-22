@@ -11,11 +11,10 @@ import TauCeti.Topology.Order.Interval.Displacement
 /-!
 # Displacing finite frequency sets off dyadic cube boundaries
 
-An arbitrarily small common translation preserves the membership of finitely many points in
-finitely many half-open central dyadic cubes. At the translated points these memberships are
-locally constant. Including both endpoints of each scale interval gives the same conclusion
-for cubic frequency shells. This permits restriction of sharp frequency projections to lattice
-points, including points lying on the original boundaries.
+A dilation arbitrarily close to one from above samples symmetric open cubes through the
+half-open central dyadic cubes. The same dilation works for finitely many real sample points
+and cube scales, and membership is locally constant at every sample. Differences of these
+cube indicators therefore sample symmetric shells, including their boundary frequencies.
 -/
 
 open Filter Set
@@ -51,56 +50,28 @@ theorem dyadicFrequencyCube_eventually_mem_iff [Finite d] (k : ℤ) {x : Euclide
     have hl := (hy i).1.not
     simpa only [not_lt] using hl.and (hy i).2
 
-variable [Fintype d]
-
-/-- Finitely many central half-open dyadic cubes can be sampled after an arbitrarily small
-common translation, with unchanged memberships and locally constant values at every sample.
-The same translation works for every point and scale, including the zero point. -/
-theorem exists_dyadicFrequencyCube_boundary_displacement
+/-- A common dilation arbitrarily close to one from above samples symmetric open cubes
+using the existing half-open Euclidean cubes. Membership is locally constant at every sample,
+including zero; boundary points on both faces are excluded from the symmetric cube. -/
+theorem exists_dyadicFrequencyCube_boundary_dilation [Finite d]
     (s : Finset (EuclideanSpace ℝ d)) (K : Finset ℤ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ b : EuclideanSpace ℝ d, ‖b‖ < ε ∧ ∀ x ∈ s, ∀ k ∈ K,
-      ∀ᶠ y in 𝓝 (x + b), (WithLp.ofLp y ∈ dyadicFrequencyCube k ↔
-        WithLp.ofLp x ∈ dyadicFrequencyCube k) := by
-  have hcoord : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ x ∈ s, ∀ k ∈ K, ∀ i : d,
-      ((x i + t < -(2 : ℝ) ^ k ↔ x i < -(2 : ℝ) ^ k) ∧
-        x i + t ≠ -(2 : ℝ) ^ k) ∧
-      ((x i + t < (2 : ℝ) ^ k ↔ x i < (2 : ℝ) ^ k) ∧ x i + t ≠ (2 : ℝ) ^ k) :=
-    (s.eventually_all.mpr fun x _ ↦ K.eventually_all.mpr fun k _ ↦
-      eventually_all.mpr fun i ↦ (eventually_add_lt_iff_and_ne (x i) _).and
-        (eventually_add_lt_iff_and_ne (x i) _))
-  have hsmall : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-      ‖(WithLp.toLp 2 (fun _ : d ↦ t) : EuclideanSpace ℝ d)‖ < ε := by
-    have hc : Continuous (fun t : ℝ ↦
-        ‖(WithLp.toLp 2 (fun _ : d ↦ t) : EuclideanSpace ℝ d)‖) := by fun_prop
-    have hzero : ‖(WithLp.toLp 2 (fun _ : d ↦ (0 : ℝ)) : EuclideanSpace ℝ d)‖ < ε := by
-      simpa only [← Pi.zero_def, WithLp.toLp_zero, norm_zero] using hε
-    exact (hc.continuousAt.eventually (gt_mem_nhds hzero)).filter_mono nhdsWithin_le_nhds
-  obtain ⟨t, ht, hsmall⟩ := (hcoord.and hsmall).exists
-  refine ⟨WithLp.toLp 2 (fun _ : d ↦ t), hsmall, fun x hx k hk ↦ ?_⟩
-  have heq : WithLp.ofLp (x + WithLp.toLp 2 (fun _ : d ↦ t)) ∈ dyadicFrequencyCube k ↔
-      WithLp.ofLp x ∈ dyadicFrequencyCube k := by
-    simp only [mem_dyadicFrequencyCube, PiLp.add_apply]
-    exact forall_congr' fun i ↦ by
-      have hl := (ht x hx k hk i).1.1.not
-      simpa only [not_lt] using hl.and (ht x hx k hk i).2.1
+    ∃ t : ℝ, 1 < t ∧ t < 1 + ε ∧ ∀ x ∈ s, ∀ k ∈ K,
+      ∀ᶠ y in 𝓝 (t • x), (WithLp.ofLp y ∈ dyadicFrequencyCube k ↔
+        ∀ i, |x i| < (2 : ℝ) ^ k) := by
+  have hcoord : ∀ᶠ t in 𝓝[>] (1 : ℝ), ∀ x ∈ s, ∀ k ∈ K, ∀ i : d,
+      (-(2 : ℝ) ^ k ≤ t * x i ∧ t * x i < (2 : ℝ) ^ k ↔
+        |x i| < (2 : ℝ) ^ k) ∧
+      t * x i ≠ -(2 : ℝ) ^ k ∧ t * x i ≠ (2 : ℝ) ^ k :=
+    s.eventually_all.mpr fun x _ ↦ K.eventually_all.mpr fun k _ ↦
+      eventually_all.mpr fun i ↦ eventually_mul_mem_Ico_iff_abs_lt (x i) _ (by positivity)
+  obtain ⟨t, ht, htε⟩ := (hcoord.and (Ioo_mem_nhdsGT (by linarith : 1 < 1 + ε))).exists
+  refine ⟨t, htε.1, htε.2, fun x hx k hk ↦ ?_⟩
+  have heq : WithLp.ofLp (t • x) ∈ dyadicFrequencyCube k ↔
+      ∀ i, |x i| < (2 : ℝ) ^ k := by
+    simp only [mem_dyadicFrequencyCube, PiLp.smul_apply, smul_eq_mul]
+    exact forall_congr' fun i ↦ (ht x hx k hk i).1
   exact (dyadicFrequencyCube_eventually_mem_iff k (fun i ↦ by
-    simpa only [PiLp.add_apply, PiLp.toLp_apply] using
-      ⟨(ht x hx k hk i).1.2, (ht x hx k hk i).2.2⟩)).mono fun _ hy ↦ hy.trans heq
-
-/-- A common arbitrarily small translation preserves any finite collection of sharp dyadic
-shell memberships and makes each one locally constant at all the sampled frequencies. -/
-theorem exists_dyadicFrequencyShell_boundary_displacement
-    (s : Finset (EuclideanSpace ℝ d)) (K : Finset ℤ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ b : EuclideanSpace ℝ d, ‖b‖ < ε ∧ ∀ x ∈ s, ∀ k ∈ K,
-      ∀ᶠ y in 𝓝 (x + b), (WithLp.ofLp y ∈ dyadicFrequencyShell k ↔
-        WithLp.ofLp x ∈ dyadicFrequencyShell k) := by
-  classical
-  obtain ⟨b, hb, h⟩ := exists_dyadicFrequencyCube_boundary_displacement s
-    (K ∪ K.image (· + 1)) hε
-  refine ⟨b, hb, fun x hx k hk ↦ ?_⟩
-  filter_upwards [h x hx k (Finset.mem_union_left _ hk),
-    h x hx (k + 1) (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hk))] with y hi ho
-  simp only [dyadicFrequencyShell_eq_sdiff, Set.mem_sdiff]
-  exact ho.and hi.not
+    simpa only [PiLp.smul_apply, smul_eq_mul] using (ht x hx k hk i).2)).mono
+      fun _ hy ↦ hy.trans heq
 
 end TauCeti
