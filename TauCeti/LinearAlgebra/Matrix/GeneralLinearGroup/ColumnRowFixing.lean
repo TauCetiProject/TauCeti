@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Affine
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Van der Kallen's subgroups: general linear groups fixing standard columns and rows
@@ -26,6 +27,8 @@ additional row and column conditions, and the square group `G^(T,T)` is the gene
 the coordinates outside `T`. This file proves:
 
 * membership in `G^(P,Q)` entrywise and in terms of the standard basis vectors;
+* conjugation by a matrix with no entries in the rows outside `P` and the columns in `P`, such as
+  `diag(g, 1)` with `g` on `P`, preserves `G^(P,∅)`;
 * the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`, an `ι × k` matrix acted on by
   left multiplication, is `G^(range f, ∅)`, and its stabiliser inside `G^(P,Q)` is
   `G^(P ∪ range f, Q)`: adding the columns `e_(f a)` to `P` intersects `G^(P,Q)` with the
@@ -52,6 +55,9 @@ the coordinates outside `T`. This file proves:
 
 * `TauCeti.mem_columnRowFixingSubgroup_iff`, `TauCeti.mem_columnRowFixingSubgroup_iff_mulVec`:
   membership in terms of the entries and of the standard basis vectors.
+* `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup`: conjugation by a matrix whose entries in the
+  rows outside `P` and the columns in `P` vanish, such as `diag(g, 1)` with `g` on `P`, preserves
+  `G^(P,∅)`.
 * `TauCeti.stabilizer_standardColumns`: the stabiliser in `G^(P,Q)` of a standard frame.
 * `TauCeti.stabilizer_submatrix_one`: the stabiliser in `GL ι R` of a standard frame.
 * `TauCeti.columnRowFixingSubgroup_union_range`: `G^(P ∪ range f, Q)` is the intersection of
@@ -67,6 +73,14 @@ the coordinates outside `T`. This file proves:
 * W. van der Kallen, *Homology stability for linear groups*, Invent. Math. **60** (1980),
   269–295, §3.2 (the groups `G_n(P,Q)`) and Examples 3.5 (their actions on frames and the
   stabilisers of standard frames).
+
+## Attribution
+
+The conjugation lemma `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup` is adapted from
+`New.firstBlockHom_conj_mem_descentResidueLevel` in `src/New/UpperBound/Objects/AuxiliaryPair.lean`
+of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -143,6 +157,26 @@ theorem dvd_one_of_dvd_column {S : Type*} [CommSemiring S] {M : GL ι S}
     rw [hz, Matrix.one_apply_ne hpi, zero_mul]
     exact dvd_zero _
   exact dvd_mul_of_dvd_right (hd i hi) _
+
+/-- Conjugation by a matrix whose entries in the rows outside `P` and the columns in `P` vanish
+preserves the group fixing the standard columns indexed by `P`: such a matrix maps the vectors
+supported on `P` to vectors supported on `P`. -/
+theorem inv_mul_mul_mem_columnRowFixingSubgroup {d x : GL ι R}
+    (hd : ∀ i ∉ P, ∀ j ∈ P, (d : Matrix ι ι R) i j = 0)
+    (hx : x ∈ columnRowFixingSubgroup R P ∅) : d⁻¹ * x * d ∈ columnRowFixingSubgroup R P ∅ := by
+  rw [mem_columnRowFixingSubgroup_iff_mulVec]
+  refine ⟨fun j hj ↦ ?_, by simp⟩
+  have hv : ∀ k ∉ P, ((d : Matrix ι ι R) *ᵥ Pi.single j 1) k = 0 := fun k hk ↦ by
+    rw [mulVec_single_one, col_apply, hd k hk j hj]
+  -- `x` fixes `d e_j`, which is supported on `P`, since its columns indexed by `P` are standard.
+  have hfix : (x : Matrix ι ι R) *ᵥ ((d : Matrix ι ι R) *ᵥ Pi.single j 1) =
+      (d : Matrix ι ι R) *ᵥ Pi.single j 1 :=
+    Matrix.mulVec_eq_self_of_forall fun k hk ↦
+      (mem_columnRowFixingSubgroup_iff.mp hx).1 k (by_contra fun h ↦ hk (hv k h))
+  -- Move `x` next to `d e_j`, replace `x (d e_j)` by `d e_j`, and cancel `d⁻¹ d`.
+  rw [Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec, hfix, mulVec_mulVec,
+    ← Units.val_mul]
+  simp only [inv_mul_cancel, Units.val_one, one_mulVec]
 
 /-- Adding fixed columns and rows gives a smaller subgroup. -/
 @[gcongr]
