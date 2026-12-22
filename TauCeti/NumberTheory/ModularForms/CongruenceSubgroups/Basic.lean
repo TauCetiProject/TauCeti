@@ -168,6 +168,7 @@ infrastructure independent of the diamond operators.
 * `CongruenceSubgroup.Gamma0_zero_index`: `Γ₀(0)` has index `0`, the value recording an infinite
   index.
 * `CongruenceSubgroup.Gamma0_one_top`: `Γ₀(1)` is the whole group.
+* `CongruenceSubgroup.Gamma1_one_top`: `Γ₁(1)` is the whole group.
 * `CongruenceSubgroup.Gamma_gcd_eq_sup`: `Γ(gcd a b) = Γ(a) ⊔ Γ(b)` — Shimura's Lemma 3.28,
   the Chinese remainder theorem for `SL₂`.
 * `CongruenceSubgroup.intCast_mul_apply_one_zero_eq_zero_of_mem_Gamma0_div` and
@@ -1096,6 +1097,13 @@ theorem Gamma1_gcd_eq_sup (a b : ℕ) : Gamma1 (Nat.gcd a b) = Gamma1 a ⊔ Gamm
 theorem Gamma0_one_top : Gamma0 1 = ⊤ :=
   eq_top_iff.mpr fun γ _ ↦ mem_Gamma0_iff_dvd.mpr (by simp)
 
+/-- At level one every matrix lies in `Γ₁(1)`, which contains `Γ(1) = SL(2, ℤ)`.
+
+Not `@[simp]`: rewriting `Γ₁(1)` to `⊤` would take the left-hand side of the simp lemma
+`TauCeti.Gamma1_one_map_eq_SL` out of simp-normal form. -/
+theorem Gamma1_one_top : Gamma1 1 = ⊤ :=
+  top_unique (Gamma_one_top ▸ Gamma_le_Gamma1 1)
+
 /-- The upper-triangular subgroup `Γ₀(0)` has infinite index, represented by zero in `ℕ`. -/
 @[simp]
 theorem Gamma0_zero_index : (Gamma0 0).index = 0 := by
@@ -1219,9 +1227,7 @@ namespace TauCeti
 /-- At level one, the real general-linear image of `Γ₁(1)` is the full modular group. -/
 @[simp]
 theorem Gamma1_one_map_eq_SL : (CongruenceSubgroup.Gamma1 1).map (mapGL ℝ) = 𝒮ℒ := by
-  have h : CongruenceSubgroup.Gamma1 1 = ⊤ :=
-    top_unique (CongruenceSubgroup.Gamma_one_top ▸ CongruenceSubgroup.Gamma_le_Gamma1 1)
-  simp [h, MonoidHom.range_eq_map]
+  simp [CongruenceSubgroup.Gamma1_one_top, MonoidHom.range_eq_map]
 
 /-- Conjugation by `diag(-1, 1)` negates the off-diagonal entries, so it preserves `Γ₀(N)`. -/
 lemma conjJ_mem_Gamma0 {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma0 N) :

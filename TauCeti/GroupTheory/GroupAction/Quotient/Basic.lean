@@ -26,6 +26,9 @@ coset of `g` to `g • f [1]`, so its range is the orbit of `f [1]`. In particul
 `G ⧸ H` commuting with the left action of `G` is determined by where it sends the base coset: if it
 sends `[1]` to `[a]`, it is right multiplication by `a`.
 
+An element of the normal core of `H`, in particular a central element of `H`, acts trivially on
+`G ⧸ H`.
+
 Let `r : G →* H` be a surjective group homomorphism and `M` a `G`-module on which the kernel of `r`
 acts trivially. Then `H` acts on `M` by `r g • m = g • m` (`MonoidHom.distribMulActionOfSurjective`,
 assembled by Mathlib's `Function.Surjective.distribMulActionLeft`): the action of `G` descends to
@@ -53,6 +56,9 @@ subgroups carries `L` into `L'`.
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
+* `QuotientGroup.smul_eq_self_of_mem_normalCore`: an element of the normal core of `H` acts
+  trivially on `G ⧸ H`, so two elements whose quotient lies in the normal core of `H` act alike
+  (`QuotientGroup.smul_eq_smul_of_mul_inv_mem_normalCore`).
 * `MonoidHom.distribMulActionOfSurjective`: the action of `H` on `M` through a surjection
   `r : G →* H` whose kernel acts trivially, characterised by
   `MonoidHom.smul_distribMulActionOfSurjective`: `r g • m = g • m`.
@@ -160,6 +166,31 @@ theorem smul_mk_eq_mk_mul_of_smul_mk_one {M : Type*} [SMul M (G ⧸ H)] [SMulCom
     MulAction.Quotient.smul_mk, smul_eq_mul]
 
 end TauCeti
+
+namespace QuotientGroup
+
+variable {G : Type*} [Group G] {H : Subgroup G}
+
+/-- An element of the normal core of `H`, the kernel of the action of `G` on its left cosets
+(`Subgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/
+@[to_additive /-- An element of the normal core of an additive subgroup `H`, the kernel of the
+action of `G` on its cosets (`AddSubgroup.normalCore_eq_ker`), acts trivially on `G ⧸ H`. -/]
+theorem smul_eq_self_of_mem_normalCore {g : G} (hg : g ∈ H.normalCore) (q : G ⧸ H) :
+    g • q = q := by
+  induction q using QuotientGroup.induction_on with
+  | H x =>
+    simpa [QuotientGroup.eq, mul_assoc] using
+      H.normalCore_le (H.normalCore_normal.conj_mem _ (inv_mem hg) x⁻¹)
+
+/-- Two elements whose quotient `a * b⁻¹` lies in the normal core of `H` act in the same way on
+the left cosets `G ⧸ H`. -/
+@[to_additive /-- Two elements whose difference `a + -b` lies in the normal core of an additive
+subgroup `H` act in the same way on the cosets `G ⧸ H`. -/]
+theorem smul_eq_smul_of_mul_inv_mem_normalCore {a b : G} (hab : a * b⁻¹ ∈ H.normalCore)
+    (q : G ⧸ H) : a • q = b • q := by
+  rw [← smul_eq_self_of_mem_normalCore hab (b • q), smul_smul, inv_mul_cancel_right]
+
+end QuotientGroup
 
 namespace MonoidHom
 
