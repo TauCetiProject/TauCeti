@@ -335,6 +335,13 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq
   rw [← Scheme.Hom.comp_preimage, hw, Scheme.Hom.comp_preimage]
   exact f'.preimage_mono h
 
+/-- Containment on the bases of a commutative square induces containment on inverse images. -/
+lemma _root_.CategoryTheory.CommSq.preimage_le_preimage_of_le
+    {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
+    (H : CommSq g' f' f g) {U : Y.Opens} {V : Y'.Opens} (hVU : V ≤ g ⁻¹ᵁ U) :
+    f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U :=
+  inf_eq_right.mp (Scheme.Hom.preimage_eq_preimage_inf_of_comp_eq H.w hVU).symm
+
 /-- In a commutative square `g' ≫ f = f' ≫ g` of schemes, the two sides of the square have the
 same preimages of opens of the base `S`. -/
 theorem preimage_preimage_eq_of_comp_eq {X' S S' : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S'}
@@ -932,6 +939,14 @@ theorem Scheme.Hom.mem_range_preimage_ι {U : Y.Opens} {x : X} :
     x ∈ Set.range (f ⁻¹ᵁ U).ι.base ↔ f x ∈ Set.range U.ι.base := by
   simp only [Scheme.Opens.range_ι, SetLike.mem_coe, Scheme.Hom.mem_preimage]
 
+/-- Pullback along a restricted morphism commutes with restriction of global sections. -/
+lemma appTop_morphismRestrict_homOfLE_apply {Z S : Scheme.{u}} (q : S ⟶ Z)
+    {U V : Z.Opens} (h : U ≤ V) (x : Γ(V.toScheme, ⊤)) :
+    (q ∣_ U).appTop ((Z.homOfLE h).appTop x) =
+      (S.homOfLE (q.preimage_mono h)).appTop ((q ∣_ V).appTop x) := by
+  rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop,
+    morphismRestrict_homOfLE q U V h, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
+
 end AlgebraicGeometry
 
 namespace CategoryTheory
@@ -1060,5 +1075,16 @@ theorem CommSq.isPullback_app_restrict_iff (h : CommSq i j f g) (U : Z.Opens)
   · rw [image_morphismRestrict_preimage, hV]
   · rw [image_morphismRestrict_preimage, hV]
   · rw [image_morphismRestrict_preimage, image_morphismRestrict_preimage, hV]
+
+/-- A pullback on sections of an open gives a pullback on global sections of the restrictions. -/
+theorem CommSq.isPullback_appTop_restrict (h : CommSq i j f g) (U : Z.Opens)
+    (hp : IsPullback (f.app U) (g.app U) (i.app (f ⁻¹ᵁ U))
+      (j.appLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le)) :
+    IsPullback (f ∣_ U).appTop (g ∣_ U).appTop (i ∣_ f ⁻¹ᵁ U).appTop
+      (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).appTop := by
+  have hs := (h.isPullback_app_restrict_iff U (V := ⊤) (by simp)).mpr hp
+  simp only [Scheme.Hom.preimage_top] at hs
+  convert hs using 1
+  exact (j.resLE (g ⁻¹ᵁ U) (i ⁻¹ᵁ f ⁻¹ᵁ U) (h.preimage_preimage_eq U).le).app_eq_appLE
 
 end CategoryTheory

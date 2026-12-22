@@ -32,8 +32,9 @@ the restricted product of the local Haar measures `d^×x_v` on `K_vˣ` with `d^�
 ## Main results
 
 * `TauCeti.GlobalNumberFields.isHaarMeasure_ideleHaar`: `d^×x` is a Haar measure.
-* `TauCeti.GlobalNumberFields.map_ideleHaar`: carried to `K_∞ˣ × 𝔸_{K,f}ˣ`, `d^×x` is the product
-  measure of `d^×x_∞` and `d^×x_f`.
+* `TauCeti.GlobalNumberFields.map_ideleHaar`,
+  `TauCeti.GlobalNumberFields.measurePreserving_prodUnits_ideleHaar`: carried to
+  `K_∞ˣ × 𝔸_{K,f}ˣ`, `d^×x` is the product measure of `d^×x_∞` and `d^×x_f`.
 * `TauCeti.GlobalNumberFields.ideleHaar_eq_map_prod_restrictedHaar`: its finite factor is the
   restricted product of local Haar measures `d^×x_v` with `d^×x_v(𝒪_vˣ) = 1`.
 * `TauCeti.GlobalNumberFields.ideleHaar_preimage_prod`: the ideles with infinite part in `s` and
@@ -90,6 +91,14 @@ theorem map_ideleHaar :
         (haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K)) := by
   rw [ideleHaar_def, map_map (map_continuous _).measurable (map_continuous _).measurable,
     ContinuousMulEquiv.self_comp_symm, map_id]
+
+/-- The infinite and finite parts of an idele carry `d^×x` to the product of `d^×x_∞` and the Haar
+measure `d^×x_f` giving `Ôˣ` mass one. -/
+theorem measurePreserving_prodUnits_ideleHaar :
+    MeasurePreserving (ContinuousMulEquiv.prodUnits _ _) (ideleHaar K)
+      ((infiniteIdeleHaar K).prod
+        (haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 K) K))) :=
+  ⟨(map_continuous _).measurable, map_ideleHaar K⟩
 
 open RestrictedProduct in
 /-- **The finite factor of `d^×x` is a restricted product.** For local Haar measures `μ v` on

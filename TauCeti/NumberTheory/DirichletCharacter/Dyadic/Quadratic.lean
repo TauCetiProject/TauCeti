@@ -51,7 +51,7 @@ theorem factorsThrough_half_of_sq_eq_one [NeZero N] (χ : DirichletCharacter R N
   have hyunit : IsUnit y := (isUnit_pow_iff two_ne_zero).mp (hy ▸ u.isUnit)
   apply Units.ext
   rw [MulChar.coe_toUnitHom, Units.val_one, hy]
-  exact MulChar.apply_sq_eq_one_of_sq_eq_one hχ hyunit
+  exact MulChar.apply_pow_eq_one_of_pow_eq_one hχ hyunit
 
 /-- A character of order dividing two at level `2 ^ k`, `k ≥ 3`, factors through `8`: every
 unit congruent to `1` modulo `8` is a square. -/
@@ -76,7 +76,7 @@ theorem factorsThrough_eight_of_sq_eq_one {k : ℕ} (hk : 3 ≤ k) (χ : Dirichl
     ring
   apply Units.ext
   rw [MulChar.coe_toUnitHom, Units.val_one, hu']
-  exact MulChar.apply_sq_eq_one_of_sq_eq_one hχ y.isUnit
+  exact MulChar.apply_pow_eq_one_of_pow_eq_one hχ y.isUnit
 
 /-- The dyadic exponent of a primitive character of order dividing two is at most three.
 At level zero this uses the zero convention for `Nat.factorization`. -/

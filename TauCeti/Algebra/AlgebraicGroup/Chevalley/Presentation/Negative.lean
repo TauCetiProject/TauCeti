@@ -108,7 +108,7 @@ variable {t : DynkinType} {ht : t.Valid} {A : Type u} [CommRing A]
 private theorem neg_weightDegree_root_pos_iff (γ : Fin t.numRoots) :
     0 < (-t.weightDegree ht) ((t.simplyConnectedRootDatum ht).root γ) ↔
       γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
-  rw [AddMonoidHom.neg_apply, neg_pos]
+  rw [neg_apply, neg_pos]
   exact t.weightDegree_root_neg_iff ht
 
 /-! ## Collection in the negative subgroup -/
