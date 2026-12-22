@@ -212,11 +212,9 @@ theorem finrank_reflexiveClosure_E :
 theorem finrank_rat_maximalRealSubfield_reflexiveClosure :
     finrank ℚ (NumberField.maximalRealSubfield
       (NumberField.reflexiveClosure E (E.val : E →+* ℂ))) = 4 := by
-  have h := finrank_mul_finrank ℚ (NumberField.maximalRealSubfield
-    (NumberField.reflexiveClosure E (E.val : E →+* ℂ)))
+  have := NumberField.IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield
     (NumberField.reflexiveClosure E (E.val : E →+* ℂ))
-  rw [finrank_reflexiveClosure_E, Algebra.IsQuadraticExtension.finrank_eq_two
-    (NumberField.maximalRealSubfield (NumberField.reflexiveClosure E (E.val : E →+* ℂ)))] at h
+  rw [finrank_reflexiveClosure_E] at this
   omega
 
 /-- **`[E⁺_rflx : E⁺] = 2`**: the maximal real subfield `ℚ(√2, √7)` of the reflexive closure is

@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.LucasSequence.Specializations
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 import TauCeti.FieldTheory.IntermediateField.PrimeDegree
 import TauCeti.FieldTheory.IntermediateField.Quadratic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.IntermediateField
 
@@ -546,8 +547,8 @@ theorem finrank_maximalRealSubfield_E : finrank (NumberField.maximalRealSubfield
 
 /-- `[E⁺ : ℚ] = 2`. -/
 theorem finrank_rat_maximalRealSubfield_E : finrank ℚ (NumberField.maximalRealSubfield E) = 2 := by
-  have h := finrank_mul_finrank ℚ (NumberField.maximalRealSubfield E) E
-  rw [finrank_E, finrank_maximalRealSubfield_E] at h
+  have := NumberField.IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield E
+  rw [finrank_E] at this
   omega
 
 end TauCeti.NonGaloisQuarticCMType

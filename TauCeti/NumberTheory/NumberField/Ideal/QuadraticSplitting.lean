@@ -110,9 +110,11 @@ theorem ncard_primesOver_eq_finrank_of_isSquare_quotientMk (hKL : finrank K L = 
     have hδc := hP (mem_sup_right (mem_span_singleton_self _))
     have hδc' := hQ (mem_sup_right (mem_span_singleton_self _))
     have h : 2 * c ∈ P.under (𝓞 K) := by
-      have h := sub_mem hδc hδc'
-      rwa [map_neg, add_sub_add_left_eq_sub, sub_neg_eq_add, ← two_mul, ← map_ofNat
-        (algebraMap (𝓞 K) (𝓞 L)) 2, ← map_mul] at h
+      have e : algebraMap (𝓞 K) (𝓞 L) (2 * c) =
+          (δ + algebraMap (𝓞 K) (𝓞 L) c) - (δ + algebraMap (𝓞 K) (𝓞 L) (-c)) := by
+        simp only [map_mul, map_neg, map_ofNat]
+        ring
+      exact Ideal.mem_comap.mpr (e ▸ sub_mem hδc hδc')
     exact h2c (hPv.2.over ▸ h)
   have hfin : finrank (𝓞 K) (𝓞 L) = 2 := by
     rw [← IsFractionRing.finrank_eq (𝓞 K) K (𝓞 L) L, hKL]
