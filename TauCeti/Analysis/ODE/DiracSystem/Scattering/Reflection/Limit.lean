@@ -93,6 +93,19 @@ theorem diracScatteringRhoLimit_zero_potential (z : ℂ) :
     diracScatteringRhoLimit 0 z = 0 := by
   simp [diracScatteringRhoLimit_def]
 
+/-- The infinite-time reflection ratio depends only on the almost-everywhere class of the potential
+on the positive half-line. -/
+theorem diracScatteringRhoLimit_congr_ae {p : ℝ → ℂ} (he : q =ᵐ[volume.restrict (Ici 0)] p)
+    (z : ℂ) : diracScatteringRhoLimit q z = diracScatteringRhoLimit p z := by
+  rw [diracScatteringRhoLimit_def, diracScatteringRhoLimit_def]
+  refine setIntegral_congr_ae measurableSet_Ioi ?_
+  have he' := (ae_restrict_iff' measurableSet_Ici).1 he
+  filter_upwards [he'] with t ht ht0
+  have hloc : ∀ᵐ s, s ∈ Ι 0 t → q s = p s := by
+    filter_upwards [he'] with s hs hst
+    exact hs (uIoc_of_le (le_of_lt ht0) ▸ hst).1.le
+  rw [ht (le_of_lt ht0), diracScatteringA_congr_ae hloc z]
+
 /-- If the potential vanishes almost everywhere after time `t ≥ 0`, then in the closed upper
 half-plane the infinite-time reflection ratio is the reflection ratio at time `t`. -/
 theorem diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero
