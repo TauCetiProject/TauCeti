@@ -8,6 +8,9 @@ module
 public import Mathlib.Algebra.Order.Floor.BigOperators
 public import Mathlib.RingTheory.Int.Basic
 import TauCeti.Algebra.BigOperators.ModEq
+import Mathlib.Tactic.LinearCombination
+public import Mathlib.Data.ZMod.Basic
+import TauCeti.Data.ZMod.FinEquiv
 
 /-!
 # Floor differences over rational grids
@@ -66,5 +69,30 @@ theorem sum_floor_sub_floor_mul_div {K : Type*} [Field K] [LinearOrder K]
     _ = ∑ j ∈ range q, (⌊x + j / (q : K)⌋ - ⌊y + j / (q : K)⌋) :=
       hcop.sum_range_mul_mod (fun j : ℕ ↦ ⌊x + j / (q : K)⌋ - ⌊y + j / (q : K)⌋)
     _ = _ := by rw [sum_sub_distrib, Int.sum_floor_add_div, Int.sum_floor_add_div]
+
+/-- Hermite's floor sum for an arithmetic progression of step `a` prime to its length.
+The offset `s` and step may both be negative. -/
+theorem sum_range_add_mul_ediv {m : ℕ} [NeZero m] {a : ℤ} (ha : IsUnit (a : ZMod m))
+    (s : ℤ) :
+    ∑ i ∈ range m, (s + i * a) / (m : ℤ) = s + (a - 1) * (m - 1 : ℤ) / 2 := by
+  let e := ha.unit.mulRight.trans (Equiv.addLeft (s : ZMod m))
+  have hr : ∑ i ∈ range m, (s + i * a) % (m : ℤ) = ∑ i ∈ range m, (i : ℤ) := by
+    rw [← ZMod.sum_val_eq_sum_range (n := m) (fun i ↦ (s + i * a) % (m : ℤ)),
+      ← ZMod.sum_val_eq_sum_range (n := m) (fun i ↦ (i : ℤ))]
+    refine Eq.trans (Finset.sum_congr rfl ?_) (Equiv.sum_comp e (fun j ↦ (j.val : ℤ)))
+    intro i _
+    rw [← ZMod.val_intCast]
+    simp [e]
+  have hm := congrArg (fun x : ℤ ↦ 2 * x) (Finset.sum_congr (s₁ := range m) rfl
+    (fun i _ ↦ Int.mul_ediv_add_emod (s + i * a) (m : ℤ)))
+  simp only [sum_add_distrib, ← mul_sum, hr, ← sum_mul, sum_const, card_range, nsmul_eq_mul] at hm
+  have ht : 2 * ∑ i ∈ range m, (i : ℤ) = m * (m - 1 : ℤ) := by
+    have h := congrArg (Nat.cast : ℕ → ℤ) (Finset.sum_range_id_mul_two m)
+    push_cast [Nat.cast_sub (NeZero.one_le : 1 ≤ m)] at h
+    rwa [mul_comm]
+  have he : 2 * ((∑ i ∈ range m, (s + i * a) / (m : ℤ)) - s) = (a - 1) * (m - 1 : ℤ) := by
+    apply mul_left_cancel₀ (Int.natCast_ne_zero.mpr (NeZero.ne m))
+    linear_combination hm + (a - 1) * ht
+  omega
 
 end Int
