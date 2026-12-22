@@ -319,14 +319,15 @@ noncomputable instance starRingRingOfIntegers : StarRing (𝓞 K) where
   star_add x y := map_add _ x y
 
 variable {K} in
-/-- The star structure on the ring of integers of a CM field is that of the field. -/
-@[simp]
-theorem coe_star_ringOfIntegers (x : 𝓞 K) : ((star x : 𝓞 K) : K) = star (x : K) := (rfl)
-
-variable {K} in
 /-- The star of an integer of a CM field is its complex conjugate. -/
+@[simp]
 theorem star_eq_ringOfIntegersComplexConj (x : 𝓞 K) : star x = ringOfIntegersComplexConj K x :=
   (rfl)
+
+variable {K} in
+/-- The star structure on the ring of integers of a CM field is that of the field. -/
+theorem coe_star_ringOfIntegers (x : 𝓞 K) : ((star x : 𝓞 K) : K) = star (x : K) := by
+  rw [star_eq_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, star_eq_complexConj]
 
 variable {K} in
 /-- The unit map induced by complex conjugation is `unitsComplexConj K`. -/
