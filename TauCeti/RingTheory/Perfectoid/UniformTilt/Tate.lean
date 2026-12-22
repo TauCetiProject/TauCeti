@@ -104,10 +104,12 @@ theorem plusSubring_powerBoundedSubring [IsTateRing (uniformTilt p B)] :
       powerBoundedSubring (uniformTilt p B) :=
   le_antisymm (plusSubring_le_powerBoundedSubring _) powerBoundedSubring_le_plusSubring
 
-/-- If the tilt is Tate, the sharp of a power-bounded element of the tilt is power-bounded. -/
-theorem coeff_zero_mem_powerBoundedSubring [IsTateRing (uniformTilt p B)] {x : uniformTilt p B}
-    (hx : x ∈ powerBoundedSubring (uniformTilt p B)) : coeff p B 0 x ∈ powerBoundedSubring B :=
-  mem_plusSubring_iff_coeff_zero.mp (powerBoundedSubring_le_plusSubring hx)
+/-- If the tilt is Tate, power-boundedness in the tilt is detected by the zeroth coordinate. -/
+@[simp]
+theorem isPowerBounded_iff_coeff_zero [IsTateRing (uniformTilt p B)] {x : uniformTilt p B} :
+    IsPowerBounded x ↔ IsPowerBounded (coeff p B 0 x) := by
+  rw [← mem_powerBoundedSubring, ← plusSubring_powerBoundedSubring, mem_plusSubring_iff_coeff_zero,
+    mem_powerBoundedSubring]
 
 /-- A tilt containing a compatible pseudouniformiser is perfectoid, even if the original complete
 uniform Tate ring is not perfectoid. The zero ring is included. -/

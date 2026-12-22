@@ -121,7 +121,8 @@ private noncomputable def sharpReduction :
 
 private theorem sharpReduction_apply (x : powerBoundedSubring (uniformTilt p B)) :
     sharpReduction x =
-      Ideal.Quotient.mk _ ⟨coeff p B 0 x, coeff_zero_mem_powerBoundedSubring x.property⟩ := by
+      Ideal.Quotient.mk _ ⟨coeff p B 0 x, mem_powerBoundedSubring.mpr
+        (isPowerBounded_iff_coeff_zero.mp (mem_powerBoundedSubring.mp x.property))⟩ := by
   rw [sharpReduction, RingHom.comp_apply, sharpQuot_apply]
   congr 1
   ext
@@ -156,7 +157,8 @@ noncomputable def canonicalReductionEquiv :
 @[simp]
 theorem canonicalReductionEquiv_mk (x : powerBoundedSubring (uniformTilt p B)) :
     canonicalReductionEquiv p (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ ⟨coeff p B 0 x, coeff_zero_mem_powerBoundedSubring x.property⟩ := by
+      Ideal.Quotient.mk _ ⟨coeff p B 0 x, mem_powerBoundedSubring.mpr
+        (isPowerBounded_iff_coeff_zero.mp (mem_powerBoundedSubring.mp x.property))⟩ := by
   rw [canonicalReductionEquiv, RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk,
     RingHom.quotientKerEquivOfSurjective_apply_mk, sharpReduction_apply]
 
