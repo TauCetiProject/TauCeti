@@ -138,6 +138,7 @@ def derivedReductionExtendScalarsIso (M : DerivedCategory (ModuleCat.{u} A)) :
 
 /-- The forward map of `derivedReductionExtendScalarsIso`, through the transitivity isomorphisms
 of derived extension of scalars along `A → B → B/J` and `A → A/I → B/J`. -/
+@[simp]
 lemma derivedReductionExtendScalarsIso_hom (M : DerivedCategory (ModuleCat.{u} A)) :
     (derivedReductionExtendScalarsIso.{w, w', w₁, w₂} f hIJ M).hom =
       (derivedExtendScalarsComp f (Ideal.Quotient.mk J)).inv.app M ≫

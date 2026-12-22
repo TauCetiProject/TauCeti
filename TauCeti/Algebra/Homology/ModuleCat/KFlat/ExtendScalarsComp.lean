@@ -28,6 +28,9 @@ restriction of scalars along `g.comp f`, and the isomorphism is the resulting on
 
 * `TauCeti.homEquiv_derivedExtendScalarsComp_hom_app`: it is compatible with the units of the
   adjunctions, which determines it.
+* `TauCeti.unit_derivedExtendScalarsComp_hom_app` and
+  `TauCeti.derivedExtendScalarsComp_hom_app_counit`: the same compatibility in rewriting form, with
+  the units and with the counits.
 -/
 
 public section
@@ -67,7 +70,7 @@ theorem derivedExtendScalarsCompAdj_homEquiv_apply {M : DerivedCategory (ModuleC
 
 /-- The unit of `derivedExtendScalarsCompAdj` is the unit along `f` followed by the image of the
 unit along `g`, then the comparison of derived restrictions of scalars. -/
-@[reassoc]
+@[simp, reassoc]
 theorem derivedExtendScalarsCompAdj_unit_app (M : DerivedCategory (ModuleCat.{u} R)) :
     (derivedExtendScalarsCompAdj f g).unit.app M =
       (derivedExtendScalarsAdj f).unit.app M ≫
@@ -92,5 +95,25 @@ theorem homEquiv_derivedExtendScalarsComp_hom_app (M : DerivedCategory (ModuleCa
         ((derivedExtendScalarsComp.{w₁, w₂, w₃} f g).hom.app M) =
       (derivedExtendScalarsCompAdj f g).unit.app M :=
   Adjunction.homEquiv_leftAdjointUniq_hom_app ..
+
+/-- The unit along `g.comp f` followed by the image of the transitivity isomorphism is the unit of
+`derivedExtendScalarsCompAdj`. -/
+@[reassoc (attr := simp)]
+theorem unit_derivedExtendScalarsComp_hom_app (M : DerivedCategory (ModuleCat.{u} R)) :
+    (derivedExtendScalarsAdj (g.comp f)).unit.app M ≫
+        (ModuleCat.restrictScalars.{u} (g.comp f)).mapDerivedCategory.map
+          ((derivedExtendScalarsComp.{w₁, w₂, w₃} f g).hom.app M) =
+      (derivedExtendScalarsCompAdj f g).unit.app M :=
+  Adjunction.unit_leftAdjointUniq_hom_app ..
+
+/-- The transitivity isomorphism followed by the counit of `derivedExtendScalarsCompAdj` is the
+counit along `g.comp f`. -/
+@[reassoc (attr := simp)]
+theorem derivedExtendScalarsComp_hom_app_counit (N : DerivedCategory (ModuleCat.{u} T)) :
+    (derivedExtendScalarsComp.{w₁, w₂, w₃} f g).hom.app
+          ((ModuleCat.restrictScalars.{u} (g.comp f)).mapDerivedCategory.obj N) ≫
+        (derivedExtendScalarsCompAdj f g).counit.app N =
+      (derivedExtendScalarsAdj (g.comp f)).counit.app N :=
+  Adjunction.leftAdjointUniq_hom_app_counit ..
 
 end TauCeti
