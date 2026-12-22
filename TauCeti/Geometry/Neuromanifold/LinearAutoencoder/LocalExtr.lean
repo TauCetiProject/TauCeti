@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Topology.Order.LocalExtr
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
-import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Data.Matrix.Basis
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Data.Matrix.Basis
 
 /-!
 # The square loss of a linear autoencoder has no local maximum
@@ -46,24 +47,6 @@ open Matrix Filter Topology
 open scoped Matrix.Norms.Frobenius
 
 variable {n p : ℕ} {ι : Type*} [Fintype ι]
-
-/-- In a real inner product space, if `‖r - s • l‖² ≤ ‖r‖²` for all `s` near `0`, then `l = 0`:
-the values at `s` and `-s` add up to `2 ‖r‖² + 2 s² ‖l‖²`. -/
-private theorem eq_zero_of_eventually_norm_sub_smul_sq_le {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {r l : E} (h : ∀ᶠ s in 𝓝 (0 : ℝ), ‖r - s • l‖ ^ 2 ≤ ‖r‖ ^ 2) :
-    l = 0 := by
-  have hneg : ∀ᶠ s in 𝓝 (0 : ℝ), ‖r - (-s) • l‖ ^ 2 ≤ ‖r‖ ^ 2 :=
-    (continuous_neg.tendsto' (0 : ℝ) 0 neg_zero).eventually h
-  obtain ⟨s, ⟨h₁, h₂⟩, hs⟩ :=
-    (((h.and hneg).filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin : {s : ℝ | s ≠ 0} ∈ 𝓝[≠] 0)).exists
-  simp only [norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-    at h₁ h₂
-  have hs2 : 0 < s ^ 2 := by
-    have hs' : s ≠ 0 := hs
-    positivity
-  have hl : ‖l‖ ^ 2 ≤ 0 := le_of_mul_le_mul_left (a := s ^ 2) (by linarith) hs2
-  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm hl (sq_nonneg _)))
 
 /-- At a local maximum `q = (A, B)` of the loss, the first-order term `(dB A + B dA) X` vanishes
 along every direction `d = (dA, dB)` whose second-order term `dB dA X` vanishes. -/
@@ -105,9 +88,7 @@ private theorem snd_eq_zero_of_isLocalMax {X : Matrix (Fin n) ι ℝ}
   dsimp only at h
   rw [Matrix.zero_mul, zero_add] at h
   have hjt := congr_fun (congr_fun h j) t
-  rw [Matrix.mul_apply, Finset.sum_eq_single l (fun b _ hb => by
-      rw [Matrix.mul_single_apply_of_ne (c := (1 : ℝ)) k l j b hb q.2, zero_mul]) (by simp),
-    Matrix.mul_single_apply_same, mul_one, Matrix.zero_apply] at hjt
+  rw [Matrix.mul_single_mul_apply, mul_one, Matrix.zero_apply] at hjt
   exact (mul_eq_zero.1 hjt).resolve_right hlt
 
 /-- **The square loss of a linear autoencoder has no local maximum.** If the hidden width `p` is
@@ -141,8 +122,7 @@ theorem not_isLocalMax_linearAutoencoderLoss {X : Matrix (Fin n) ι ℝ} (hX : X
   -- At the local maximum `q + s • d` the encoder `A + s E_{k l}` must kill the data, but it sends
   -- the column `t` of `X` to a vector with entry `s X_{l t} ≠ 0` at `k`.
   have h := congr_fun (congr_fun (mul_eq_zero_of_isLocalMax_fst hmax l) k) t
-  rw [Prod.fst_add, Prod.smul_fst, Matrix.add_mul, hA, zero_add, Matrix.smul_mul,
-    Matrix.smul_apply, Matrix.single_mul_apply_same, one_mul, Matrix.zero_apply, smul_eq_mul] at h
-  exact mul_ne_zero hs0 hlt h
+  apply mul_ne_zero hs0 hlt
+  simpa [d, Matrix.add_mul, hA] using h
 
 end TauCeti.Neuromanifold
