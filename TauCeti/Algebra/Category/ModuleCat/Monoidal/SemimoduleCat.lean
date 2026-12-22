@@ -30,32 +30,33 @@ variable {K : Type u} [Ring K] {C : Type v} [Category.{w} C]
 
 /-- The comparison `ι` of module-valued functors read in `ModuleCat K`: the isomorphism whose
 image under the equivalence `ModuleCat.equivalenceSemimoduleCat` is `ι`
-(`isoWhiskerRight_moduleFiberIsoOfIso`). Its components are those of `ι` on underlying linear
-maps. -/
-noncomputable def moduleFiberIsoOfIso :
+(`isoWhiskerRight_preimageEquivalenceSemimoduleCat`). Its components are those of `ι` on
+underlying linear maps. -/
+noncomputable def preimageEquivalenceSemimoduleCat :
     F ≅ ω :=
   (ModuleCat.equivalenceSemimoduleCat.fullyFaithfulFunctor.whiskeringRight C).preimageIso ι
 
-/-- Read in `SemimoduleCat K`, `moduleFiberIsoOfIso ι` is `ι`. -/
-theorem isoWhiskerRight_moduleFiberIsoOfIso :
-    Functor.isoWhiskerRight (moduleFiberIsoOfIso ι) ModuleCat.equivalenceSemimoduleCat.functor =
-      ι :=
+/-- Read in `SemimoduleCat K`, `preimageEquivalenceSemimoduleCat ι` is `ι`. -/
+theorem isoWhiskerRight_preimageEquivalenceSemimoduleCat :
+    Functor.isoWhiskerRight (preimageEquivalenceSemimoduleCat ι)
+      ModuleCat.equivalenceSemimoduleCat.functor = ι :=
   Iso.ext <|
     (ModuleCat.equivalenceSemimoduleCat.fullyFaithfulFunctor.whiskeringRight C).map_preimage
       (X := F) (Y := ω) ι.hom
 
-/-- The components of `moduleFiberIsoOfIso ι` are those of `ι` on underlying linear maps. -/
+/-- The components of `preimageEquivalenceSemimoduleCat ι` are those of `ι` on underlying
+linear maps. -/
 @[simp]
-theorem moduleFiberIsoOfIso_hom_app_hom (X : C) :
-    ((moduleFiberIsoOfIso ι).hom.app X).hom = (ι.hom.app X).hom :=
-  congrArg (fun α ↦ (α.hom.app X).hom) (isoWhiskerRight_moduleFiberIsoOfIso ι)
+theorem preimageEquivalenceSemimoduleCat_hom_app_hom (X : C) :
+    ((preimageEquivalenceSemimoduleCat ι).hom.app X).hom = (ι.hom.app X).hom :=
+  congrArg (fun α ↦ (α.hom.app X).hom) (isoWhiskerRight_preimageEquivalenceSemimoduleCat ι)
 
-/-- The components of the inverse of `moduleFiberIsoOfIso ι` are those of the inverse of `ι` on
-underlying linear maps. -/
+/-- The components of the inverse of `preimageEquivalenceSemimoduleCat ι` are those of the
+inverse of `ι` on underlying linear maps. -/
 @[simp]
-theorem moduleFiberIsoOfIso_inv_app_hom (X : C) :
-    ((moduleFiberIsoOfIso ι).inv.app X).hom = (ι.inv.app X).hom :=
-  congrArg (fun α ↦ (α.inv.app X).hom) (isoWhiskerRight_moduleFiberIsoOfIso ι)
+theorem preimageEquivalenceSemimoduleCat_inv_app_hom (X : C) :
+    ((preimageEquivalenceSemimoduleCat ι).inv.app X).hom = (ι.inv.app X).hom :=
+  congrArg (fun α ↦ (α.inv.app X).hom) (isoWhiskerRight_preimageEquivalenceSemimoduleCat ι)
 
 end Ring
 
@@ -68,13 +69,14 @@ variable {K : Type u} [CommRing K] {C : Type v} [Category.{w} C]
 variable [MonoidalCategory C] [F.LaxMonoidal] [ω.LaxMonoidal]
   [hι : NatTrans.IsMonoidal ι.hom]
 
-/-- The comparison of fibre functors read in `ModuleCat K` is monoidal, since `ι` is and the
+/-- The comparison `ι` read in `ModuleCat K` is monoidal, since `ι` is and the
 equivalence `ModuleCat.equivalenceSemimoduleCat` is faithful and strong monoidal. -/
-instance moduleFiberIsoOfIso_isMonoidal : NatTrans.IsMonoidal (moduleFiberIsoOfIso ι).hom := by
+instance preimageEquivalenceSemimoduleCat_isMonoidal :
+    NatTrans.IsMonoidal (preimageEquivalenceSemimoduleCat ι).hom := by
   have : NatTrans.IsMonoidal
-      (Functor.whiskerRight (moduleFiberIsoOfIso ι).hom
+      (Functor.whiskerRight (preimageEquivalenceSemimoduleCat ι).hom
         ModuleCat.equivalenceSemimoduleCat.functor) := by
-    rw [← Functor.isoWhiskerRight_hom, isoWhiskerRight_moduleFiberIsoOfIso]
+    rw [← Functor.isoWhiskerRight_hom, isoWhiskerRight_preimageEquivalenceSemimoduleCat]
     exact hι
   exact NatTrans.IsMonoidal.of_whiskerRight _ ModuleCat.equivalenceSemimoduleCat.functor
 

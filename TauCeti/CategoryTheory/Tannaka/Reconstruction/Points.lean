@@ -71,6 +71,17 @@ theorem reconstructionPointsFunctorIso_hom_app_apply (R : CommAlgCat.{u} K)
   Equivalence.pointsFunctorIsoTensorAutFunctorOfIso_hom_app_apply ω.reconstructionEquivalence
     ω.reconstructionFiberIso R g (hι := inferInstanceAs ω.reconstructionFiberIso.hom.IsMonoidal)
 
+/-- The inverse components of `reconstructionPointsFunctorIso` recover a point of the
+reconstructed Hopf algebra from its tensor automorphism. -/
+theorem reconstructionPointsFunctorIso_inv_app_apply (R : CommAlgCat.{u} K)
+    (η : Aut (LaxMonoidalFunctor.of (ω.scalarExtension R))) :
+    ω.reconstructionPointsFunctorIso.inv.app R η =
+      ULift.up ((Equivalence.pointsEquivTensorAutOfIso ω.reconstructionEquivalence
+        ω.reconstructionFiberIso R
+        (hι := inferInstanceAs ω.reconstructionFiberIso.hom.IsMonoidal)).symm η) :=
+  Equivalence.pointsFunctorIsoTensorAutFunctorOfIso_inv_app_apply ω.reconstructionEquivalence
+    ω.reconstructionFiberIso R η (hι := inferInstanceAs ω.reconstructionFiberIso.hom.IsMonoidal)
+
 variable {H : Type u} [CommRing H] [HopfAlgebra K H]
   (E : C ≌ FGComoduleCat.{u, u, u} K H) [E.functor.Monoidal]
   (ι : E.functor ⋙ forget₂ (FGComoduleCat.{u, u, u} K H) (SemimoduleCat.{u} K) ≅
@@ -127,6 +138,16 @@ theorem reconstructionCorestrictIso_hom_app_toLinearMap (X : C) :
     ((ω.reconstructionCorestrictIso E ι).hom.app X).hom.toLinearMap =
       (ι.inv.app X).hom ∘ₗ (ω.reconstructionFiberIso.hom.app X).hom :=
   Equivalence.corestrictIsoOfIso_hom_app_toLinearMap ω.reconstructionEquivalence
+    ω.reconstructionFiberIso E ι X
+    (hι₁ := inferInstanceAs ω.reconstructionFiberIso.hom.IsMonoidal)
+
+/-- The components of the inverse of the comparison with the reconstruction equivalence are the
+given fibre comparisons in the other direction. -/
+@[simp]
+theorem reconstructionCorestrictIso_inv_app_toLinearMap (X : C) :
+    ((ω.reconstructionCorestrictIso E ι).inv.app X).hom.toLinearMap =
+      (ω.reconstructionFiberIso.inv.app X).hom ∘ₗ (ι.hom.app X).hom :=
+  Equivalence.corestrictIsoOfIso_inv_app_toLinearMap ω.reconstructionEquivalence
     ω.reconstructionFiberIso E ι X
     (hι₁ := inferInstanceAs ω.reconstructionFiberIso.hom.IsMonoidal)
 
