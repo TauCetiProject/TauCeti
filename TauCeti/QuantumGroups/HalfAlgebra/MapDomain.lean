@@ -48,6 +48,27 @@ section Semiring
 
 variable [CommSemiring R] (χ : L → L → R) {f : I → L}
 
+omit [DecidableEq I] in
+/-- The left skew derivative of a generator outside the image of `f` vanishes on the image of the
+embedding along `f`. -/
+theorem freeRemove_lift_ι_comp_of_ne {l : L} (hl : ∀ i, f i ≠ l) (x : FreeAlgebra R I) :
+    freeRemove χ l (lift R (ι R ∘ f) x) = 0 := by
+  induction x using FreeAlgebra.induction_ι_mul with
+  | one => simp
+  | smul r x hx => simp [hx]
+  | add x y hx hy => simp [hx, hy]
+  | ι_mul i x hx => simp [freeRemove_ι_mul, hx, (hl i).symm]
+
+omit [DecidableEq I] [DecidableEq L] in
+/-- A diagonal scaling fixes the image of the embedding along `f` if its factors on the image of `f`
+are `1`. -/
+theorem diagScale_lift_ι_comp_of_eq_one {c : L → R} (hc : ∀ i, c (f i) = 1)
+    (x : FreeAlgebra R I) : diagScale c (lift R (ι R ∘ f) x) = lift R (ι R ∘ f) x := by
+  have h : (diagScale c).comp (lift R (ι R ∘ f)) = lift R (ι R ∘ f) := by
+    ext i
+    simp [hc]
+  exact DFunLike.congr_fun h x
+
 /-- The projection along `f` intertwines the left skew derivatives of the generators in the image of
 `f`. -/
 theorem freeRemove_project (hf : Function.Injective f) (i : I) (y : FreeAlgebra R L) :

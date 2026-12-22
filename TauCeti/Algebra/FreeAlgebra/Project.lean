@@ -32,8 +32,9 @@ namespace FreeAlgebra
 
 variable {R I L : Type*} [CommSemiring R] {f : I → L}
 
-/-- The projection of the free algebra on `L` to the free algebra on `I` along `f : I → L`, sending
-the generators outside the image of `f` to `0`. -/
+/-- The projection of the free algebra on `L` to the free algebra on `I` along an injection
+`f : I → L`: it sends the generator `f i` to `i`, and the generators outside the image of `f` to
+`0`. -/
 def project (f : I → L) : FreeAlgebra R L →ₐ[R] FreeAlgebra R I :=
   lift R fun l => (Function.partialInv f l).elim 0 (ι R)
 
