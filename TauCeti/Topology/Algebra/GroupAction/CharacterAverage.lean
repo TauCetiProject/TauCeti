@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Compact.Averaging
 public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Topology.Circle.Normalize
+import TauCeti.Topology.ContinuousMap.Extension
 
 /-!
 # Character averages and local triviality of free torus actions
@@ -153,20 +154,14 @@ stabilizer `S` of `x₀` extends from the orbit of `x₀` to the whole normal Ha
 theorem exists_continuousMap_apply_smul_eq {x₀ : X} (h : C(T, Y))
     (hh : ∀ t, ∀ s ∈ stabilizer T x₀, h (t * s) = h t) :
     ∃ f : C(X, Y), ∀ t : T, f (t • x₀) = h t := by
-  let q : C(T, range fun t : T ↦ t • x₀) := ⟨fun t ↦ ⟨t • x₀, t, rfl⟩, by fun_prop⟩
-  have hq : IsQuotientMap q :=
-    .of_surjective_continuous (fun ⟨_, t, ht⟩ ↦ ⟨t, Subtype.ext ht⟩) q.continuous
   -- `h` is constant on the fibres `t S` of the orbit map.
-  have hfac : Function.FactorsThrough h q := fun a b hab ↦ by
-    have hs : b⁻¹ * a ∈ stabilizer T x₀ := by
-      rw [mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
-      exact congr_arg Subtype.val hab
-    simpa using hh b _ hs
-  have hemb : IsClosedEmbedding ((↑) : range (fun t : T ↦ t • x₀) → X) :=
-    (isCompact_range (by fun_prop)).isClosed.isClosedEmbedding_subtypeVal
-  obtain ⟨f, hf⟩ := ContinuousMap.exists_extension hemb (hq.lift h hfac)
-  exact ⟨f, fun t ↦ (DFunLike.congr_fun hf (q t)).trans
-    (DFunLike.congr_fun (hq.lift_comp h hfac) t)⟩
+  obtain ⟨f, hf⟩ := (ContinuousMap.exists_comp_eq_iff_factorsThrough
+    (p := ⟨fun t : T ↦ t • x₀, by fun_prop⟩) (f := h)).2 fun a b hab ↦ by
+      have hs : b⁻¹ * a ∈ stabilizer T x₀ := by
+        rw [mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
+        exact hab
+      simpa using hh b _ hs
+  exact ⟨f, DFunLike.congr_fun hf⟩
 
 end Extension
 
