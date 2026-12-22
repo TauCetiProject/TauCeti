@@ -223,12 +223,11 @@ reduction is invertible and its `inr i`-th row vanishes off the diagonal. -/
 theorem isUnit_apply_inr_of_mem_klingenLevel {f : R →+* K} [IsLocalHom f] {i : l} {M : GSp l R}
     (hM : M ∈ klingenLevel l f i) :
     IsUnit (((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) (Sum.inr i) (Sum.inr i)) := by
-  refine (isUnit_iff_ne_zero.2 fun h ↦ ?_).of_map f
-  refine (GeneralLinearGroup.map f (M : GL (l ⊕ l) R)).det_ne_zero
-    (det_eq_zero_of_row_eq_zero (Sum.inr i) fun e ↦ ?_)
-  obtain rfl | he := eq_or_ne e (Sum.inr i)
-  · simpa using h
-  · simpa using apply_inr_eq_zero_of_mem_klingenParabolic (mem_klingenLevel_iff_map_mem.1 hM) he
+  have hM' : (map l f M : GL (l ⊕ l) K) ∈ hyperplaneStabilizer K (Sum.inr i) :=
+    mem_hyperplaneStabilizer_iff.2 fun _ he ↦
+      apply_inr_eq_zero_of_mem_klingenParabolic (mem_klingenLevel_iff_map_mem.1 hM) he
+  refine (isUnit_iff_ne_zero.2 ?_).of_map f
+  simpa using apply_self_ne_zero_of_mem_hyperplaneStabilizer hM'
 
 namespace klingenLevel
 

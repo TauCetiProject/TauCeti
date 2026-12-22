@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
--- Non-public, used only in the proofs: products of similitudes acting on vectors, the entries of
--- `J`, and the Levi embedding, which gives similitudes permuting the basis vectors.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVec
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
+-- Non-public, used only in the proofs: the entries of `J`.
 import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
@@ -39,8 +36,8 @@ of `h` is not needed, because `h` preserves orthogonality.
 
 ## Main results
 
-* `TauCeti.GSp.map_mul_klingenCocharacter_eq`: similitudes that conjugate `μ_a` to `μ_b`, and
-  `TauCeti.GSp.exists_mulVec_single_eq_single_and_swap`: they exist for `a = inl i` and every `b`.
+* `TauCeti.GSp.map_mul_klingenCocharacter_eq`: similitudes that conjugate `μ_a` to `μ_b`. They
+  exist for all `a` and `b` (`TauCeti.GLSymplectic.exists_mulVec_single_eq_single_and_swap`).
 * `TauCeti.GSp.exists_klingenCocharacter_mul_map_eq_iff`,
   `TauCeti.GSp.exists_map_mul_klingenCocharacter_eq_iff`: the similitudes over `R` whose conjugates
   by `μ_a(π)⁻¹` and by `μ_a(π)` have entries in `R`.
@@ -88,6 +85,7 @@ theorem klingenWeight_swap_right (a : l ⊕ l) : klingenWeight a a.swap = 0 :=
   klingenWeight_eq_zero_iff.2 rfl
 
 /-- The weight of `μ_a` at the indices different from `a` and `a.swap` is `1`. -/
+@[simp]
 theorem klingenWeight_of_ne {a b : l ⊕ l} (h : b ≠ a) (h' : b ≠ a.swap) :
     klingenWeight a b = 1 := by
   simp [klingenWeight, h, h']
@@ -201,34 +199,6 @@ theorem map_mul_klingenCocharacter_eq {S : Type*} [CommRing S] (f : R →+* S) {
   by_cases hde : klingenWeight b d = klingenWeight a e
   · rw [hde, mul_comm]
   · rw [h d e hde, map_zero, zero_mul, mul_zero]
-
-variable (R) in
-/-- **The Weyl group permutes the pairs of basis vectors.** For every index `j` there is a
-similitude over `R` that maps `e_{inl i}` to `e_j`, as in
-`TauCeti.GLSymplectic.exists_mulVec_single_eq_single`, and `e_{inr i}` to a multiple of
-`e_{j.swap}`. By `TauCeti.GSp.map_mul_klingenCocharacter_eq` it conjugates `μ_{inl i}` to `μ_j`. -/
-theorem exists_mulVec_single_eq_single_and_swap (i : l) (j : l ⊕ l) :
-    ∃ w : GSp l R,
-      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl i) 1 =
-        Pi.single j 1 ∧
-      ∃ u : R, ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr i) 1 =
-        Pi.single j.swap u := by
-  have hr (b : l) : (GLSymplectic.leviHom (GeneralLinearGroup.swap R i b)).val.val *ᵥ
-      Pi.single (Sum.inr i) 1 = Pi.single (Sum.inr b) 1 := by
-    rw [mulVec_single_one]
-    ext (k | k)
-    · simp
-    · simp [GeneralLinearGroup.swap, Matrix.swap, Pi.single_apply, Equiv.swap_apply_eq_iff]
-  rcases j with b | b
-  · exact ⟨Subgroup.inclusion (GLSymplectic_le_GSp l R) _,
-      GLSymplectic.leviHom_swap_mulVec_single_inl i b, 1, hr b⟩
-  · refine ⟨Subgroup.inclusion (GLSymplectic_le_GSp l R)
-      (GLSymplectic.symJ l R * GLSymplectic.leviHom (GeneralLinearGroup.swap R i b)), ?_, -1, ?_⟩
-    · rw [Subgroup.coe_inclusion, GeneralLinearGroup.coe_subgroup_mul_mulVec,
-        GLSymplectic.leviHom_swap_mulVec_single_inl, GLSymplectic.coe_symJ, J_mulVec_single_inl]
-    · rw [Subgroup.coe_inclusion, GeneralLinearGroup.coe_subgroup_mul_mulVec, hr,
-        GLSymplectic.coe_symJ, J_mulVec_single_inr]
-      simp [Pi.single_neg]
 
 /-! ### Conjugation by the cocharacters and integrality -/
 

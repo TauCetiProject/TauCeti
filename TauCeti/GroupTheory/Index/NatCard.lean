@@ -41,11 +41,10 @@ variable {G : Type*} [Group G] {J K L : Subgroup G}
 theorem relIndex_eq_natCard_of_surjective {T : Type*} {f : K → T} (hf : Function.Surjective f)
     (h : ∀ a b : K, f a = f b ↔ (a : G)⁻¹ * b ∈ L) : L.relIndex K = Nat.card T := by
   rw [relIndex, index_eq_card]
-  refine Nat.card_congr (Equiv.ofBijective (Quotient.lift f fun a b hab ↦ ?_) ⟨?_, ?_⟩)
-  · exact (h a b).2 (mem_subgroupOf.1 (QuotientGroup.leftRel_apply.1 hab))
-  · rintro ⟨a⟩ ⟨b⟩ hab
-    exact QuotientGroup.eq.2 (mem_subgroupOf.2 ((h a b).1 hab))
-  · exact fun t ↦ (hf t).elim fun a ha ↦ ⟨a, ha⟩
+  refine Nat.card_congr ((Quotient.congrRight fun a b ↦ ?_).trans
+    (Setoid.quotientKerEquivOfSurjective f hf))
+  rw [QuotientGroup.leftRel_apply, mem_subgroupOf]
+  exact (h a b).symm
 
 /-- **The cosets that meet a subgroup.** For `J ≤ K`, the number of left cosets of `L ∩ K` in `K`
 that contain an element of `J` is `[J : L ∩ J]`. -/

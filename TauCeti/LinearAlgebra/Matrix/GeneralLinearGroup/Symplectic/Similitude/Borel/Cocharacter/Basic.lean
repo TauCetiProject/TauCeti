@@ -34,7 +34,8 @@ then `n` can be taken in `B`, so
 The double cosets `B x_j Π` of similitudes `x_j` over `R` with `x_j e_i = e_j` are different for
 different basis vectors `e_j`, and they cover `GSp(l ⊕ l, K)` if `R` is a valuation ring with field
 of fractions `K` (`TauCeti.GSp.bijective_mk_borel_map_klingenLevel`). This file describes the ones
-that meet `x_j Π t`. If `B x_m Π` does, then `e_m` does not come after `e_j` in flag order. If
+that meet `x_j Π t`. If `B x_m Π` does, then `e_m` does not come after `e_j` in flag order. Suppose
+also that `x_j` maps the paired basis vector `f_i` to a multiple of `e_{j.swap}`. If
 `x_j k t ∈ B x_j Π` for some `k ∈ Π`, then `k ∈ (Π ∩ x_j⁻¹ B x_j) · t Π t⁻¹`. These two statements
 are the combinatorial input for the eigenvalues of the double coset `Π t Π` on the `Π`-invariants of
 the representations induced from `B`.
@@ -63,25 +64,12 @@ namespace TauCeti
 
 namespace GSp
 
-variable {l : Type*} [Fintype l] [LinearOrder l] {R : Type*} [CommRing R]
+/-! ### The Klingen parabolic subgroup -/
 
-/-- The Klingen cocharacters take values in the Borel subgroup. -/
-theorem klingenCocharacter_mem_borel (a : l ⊕ l) (c : Rˣ) :
-    klingenCocharacter l R a c ∈ borel l R := by
-  rw [mem_borel_iff_blockTriangular, coe_klingenCocharacter]
-  exact blockTriangular_diagonal _
+section KlingenParabolic
 
-/-- The diagonal of `μ_a(c)`, as an element of the Borel subgroup. -/
-@[simp]
-theorem borelDiag_klingenCocharacter (a : l ⊕ l) (c : Rˣ) :
-    borelDiag l R ⟨klingenCocharacter l R a c, klingenCocharacter_mem_borel a c⟩ =
-      fun b ↦ c ^ klingenWeight a b := by
-  ext b
-  simp
-
-variable {K F : Type*} [Field K] [Algebra R K] [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l}
-
-/-! ### The factorization of the Klingen level -/
+variable {l R K F : Type*} [Fintype l] [DecidableEq l] [CommRing R] [Field K] [Algebra R K]
+  [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l}
 
 /-- `μ_{inl i}(c)` stabilises the line of `e_i`. -/
 theorem klingenCocharacter_mem_klingenParabolic (i : l) (c : Kˣ) :
@@ -110,6 +98,30 @@ theorem exists_mem_klingenLevel_map_mul_klingenCocharacter_eq_of_mem_klingenPara
   refine ⟨g, mem_klingenLevel_iff.2 fun d hd ↦ ?_, hg⟩
   rw [hinj (a₁ := (g : GL (l ⊕ l) R).val d (Sum.inl i)) (a₂ := 0)
     (by simpa using mem_klingenParabolic_iff.1 hgP d hd), map_zero]
+
+end KlingenParabolic
+
+/-! ### The Borel subgroup -/
+
+variable {l : Type*} [Fintype l] [LinearOrder l] {R : Type*} [CommRing R]
+
+/-- The Klingen cocharacters take values in the Borel subgroup. -/
+theorem klingenCocharacter_mem_borel (a : l ⊕ l) (c : Rˣ) :
+    klingenCocharacter l R a c ∈ borel l R := by
+  rw [mem_borel_iff_blockTriangular, coe_klingenCocharacter]
+  exact blockTriangular_diagonal _
+
+/-- The diagonal of `μ_a(c)`, as an element of the Borel subgroup. -/
+@[simp]
+theorem borelDiag_klingenCocharacter (a : l ⊕ l) (c : Rˣ) :
+    borelDiag l R ⟨klingenCocharacter l R a c, klingenCocharacter_mem_borel a c⟩ =
+      fun b ↦ c ^ klingenWeight a b := by
+  ext b
+  simp
+
+variable {K F : Type*} [Field K] [Algebra R K] [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l}
+
+/-! ### The factorization of the Klingen level -/
 
 /-- **A factorization of the Klingen level.** Let `t = μ_{inl i}(π)`. Every `k` in the Klingen level
 is a product `n · t g t⁻¹`, where `n` and `g` lie in the Klingen level and `n` stabilises the line
@@ -231,11 +243,13 @@ theorem flagRank_le_of_mk_eq_mk_mul_klingenCocharacter
   have hu {M : GSp l R} (hM : M ∈ klingenLevel l f i) :
       f ((M : GL (l ⊕ l) R).val (Sum.inl i) (Sum.inl i)) ≠ 0 := by
     simpa using (klingenLevel.character l f i ⟨M, hM⟩).ne_zero
+  have hk'' : GeneralLinearGroup.map f (k' : GL (l ⊕ l) R) ∈ lineStabilizer F (Sum.inl i) :=
+    mem_lineStabilizer_iff.2 (by simpa using mem_klingenLevel_iff.1 hk')
   have hyk : f (((y * k' : GSp l R) : GL (l ⊕ l) R).val m (Sum.inl i)) =
       f ((k' : GL (l ⊕ l) R).val (Sum.inl i) (Sum.inl i)) := by
-    rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_apply, map_sum, Finset.sum_eq_single (Sum.inl i)
-      (fun d _ hd ↦ by rw [map_mul, mem_klingenLevel_iff.1 hk' d hd, mul_zero]) (by simp), hym,
-      one_mul]
+    simpa only [← map_mul, ← Subgroup.coe_mul, GeneralLinearGroup.map_apply, hym, one_mul,
+      map_one] using
+      coe_mul_apply_of_mem_lineStabilizer (GeneralLinearGroup.map f (y : GL (l ⊕ l) R)) hk'' m
   have hw : klingenWeight (Sum.inr i) (Sum.inl i) = 0 := by simp
   have h₄ := congrArg f h₂
   rw [map_sum, Finset.sum_eq_single (Sum.inl i) (fun d _ hd ↦ by

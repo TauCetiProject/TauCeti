@@ -31,9 +31,11 @@ if `H` contains `K ∩ N`, and if `t` commutes with `K ∩ M` and `t⁻¹ (K ∩
 Iwahori subgroup of `GL_m` and the projection to the Jacquet module, the formula is
 `Representation.coinvariantsMk_doubleCosetOperator_diagGL`.
 
-More generally, let `t ∈ G`, `y ∈ G` and `s ∈ H` with `y t K = s y K`. The value of `l` at
-`ρ(y) ([K t K] v)` is the sum of the values `l (ρ(y k t) v)` over `k ∈ K / (K ∩ t K t⁻¹)`. The `k`
-in `(K ∩ y⁻¹ H y) · t K t⁻¹` contribute `σ(s) (l (ρ(y) v))` each, so if the other terms vanish, then
+More generally, let `t ∈ G`, `y ∈ G` and `s ∈ H` with `y t K = s y K`, and suppose that
+`[K : K ∩ t K t⁻¹]` is finite. The value of `l` at `ρ(y) ([K t K] v)` is the sum of the values
+`l (ρ(y k t) v)` over `k ∈ K / (K ∩ t K t⁻¹)`. If `H ∩ y K y⁻¹` fixes `σ(s) (l (ρ(y) v))`, then the
+`k` in `(K ∩ y⁻¹ H y) · t K t⁻¹` contribute `σ(s) (l (ρ(y) v))` each, so if the other terms vanish,
+then
 ```
 l (ρ(y) ([K t K] v)) = [H ∩ y K y⁻¹ : H ∩ y K y⁻¹ ∩ (y t) K (y t)⁻¹] • σ(s) (l (ρ(y) v)).
 ```

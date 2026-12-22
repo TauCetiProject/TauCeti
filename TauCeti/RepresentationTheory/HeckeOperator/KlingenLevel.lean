@@ -11,9 +11,11 @@ public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.Smooth.Induction.KlingenLevel
 -- Non-public, used only in the proofs: the double cosets and the indices for the Klingen level, the
--- Iwasawa decomposition, and the general results on double coset operators and `H`-maps.
+-- Iwasawa decomposition, the symplectic matrices permuting the basis vectors, and the general
+-- results on double coset operators and `H`-maps.
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.Index.NatCard
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Cocharacter.Index
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Iwasawa
 import TauCeti.NumberTheory.Padics.RingHoms
@@ -33,10 +35,11 @@ local homomorphism from `𝒪` to a field (`TauCeti.GSp.klingenLevel`), and let 
 the Klingen cocharacter `μ_{inl i}` (`TauCeti.GSp.klingenCocharacter`). For `GSp₄(ℚ_p)` this is
 `t = diag(p², p, p, 1)`.
 
-Let `χ` be a character of `B` that is trivial on the matrices with entries in `𝒪`. The
-`Π`-invariants of the representation induced from `χ` have a basis indexed by the basis vectors
-`e_j`, which represent the double cosets in `B \ GSp(l ⊕ l, K) / Π`. In flag order the matrix of the
-double coset operator `[Π t Π]` is triangular, and its characteristic polynomial is
+Let `χ` be a character of `B`, with values in the units of a commutative ring, that is trivial on
+the intersection of `B` with the image of `GSp(l ⊕ l, 𝒪)`. The `Π`-invariants of the representation
+induced from `χ` have a basis indexed by the basis vectors `e_j`, which represent the double cosets
+in `B \ GSp(l ⊕ l, K) / Π`. In flag order the matrix of the double coset operator `[Π t Π]` is
+triangular, and its characteristic polynomial is
 ```
 ∏ j, (X - N ^ s_j * χ(μ_j(π))),
 ```
@@ -46,12 +49,13 @@ second half, counting from `0` (`TauCeti.GSp.sum_klingenWeight_inl`,
 `TauCeti.GSp.sum_klingenWeight_inr`). The roots may coincide, and `[Π t Π]` need not be
 diagonalizable. For the unramified principal series of `GSp₄(ℚ_p)` with Hecke parameters `α`, `β`,
 `γ`, `δ`, where `α δ = β γ`, the roots are `p⁻¹ α β`, `p⁻¹ α γ`, `p⁻¹ β δ` and `p⁻¹ γ δ`
-(`TauCeti.Examples.RepresentationTheory.HeckeOperator.KlingenLevel`).
+(`TauCeti.GSp.charpoly_doubleCosetOperator_klingenLevel_heckeParameterCharacter`).
 
 If `i` is the least index, evaluation at `1` is an eigenmap of `[Π t Π]`, whose eigenvalue is the
-root for `j = inl i`. If this root is different from the others, then the projection of this
-isolated root (`Module.End.isolatedRootProjection`) maps the line of the vectors that are invariant
-under `GSp(l ⊕ l, 𝒪)` isomorphically onto the eigenspace. The other roots may coincide.
+root for `j = inl i`. If `χ` has values in a field and this root is different from the others, then
+the projection of this isolated root (`Module.End.isolatedRootProjection`) maps the line of the
+vectors that are invariant under `GSp(l ⊕ l, 𝒪)` isomorphically onto the eigenspace. The other roots
+may coincide.
 
 The theorems are stated for a representation `ρ` with a map `Φ` to the full coinduced
 representation, such as the smooth induction with its inclusion.
@@ -121,7 +125,12 @@ theorem charpoly_doubleCosetOperator_klingenLevel {A V : Type*} [CommRing A] [Ad
       (∑ d with flagRank l d < flagRank l j.swap, klingenWeight j d) *
         (χ ⟨klingenCocharacter l K j π, klingenCocharacter_mem_borel j π⟩ : A))) := by
   have hinj := IsFractionRing.injective 𝒪 K
-  choose w hw u hu using exists_mulVec_single_eq_single_and_swap 𝒪 i
+  choose w₀ hw₀ u hu₀ using
+    GLSymplectic.exists_mulVec_single_eq_single_and_swap (R := 𝒪) (Sum.inl i)
+  let w (j : l ⊕ l) : GSp l 𝒪 := Subgroup.inclusion (GLSymplectic_le_GSp l 𝒪) (w₀ j)
+  have hw (j) : (w j : GL (l ⊕ l) 𝒪).val *ᵥ Pi.single (Sum.inl i) 1 = Pi.single j 1 := hw₀ j
+  have hu (j) : (w j : GL (l ⊕ l) 𝒪).val *ᵥ Pi.single (Sum.inr i) 1 = Pi.single j.swap (u j : 𝒪) :=
+    hu₀ j
   have hbij := bijective_mk_borel_map_klingenLevel (K := K) f hw
   have := isFiniteRelIndex_conjAct_klingenCocharacter (K := K) (f := f) i hinj hπ
   -- Evaluation at the representatives of the double cosets identifies the invariants with the

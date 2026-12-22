@@ -9,9 +9,10 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.Order.Extension.Linear
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 import TauCeti.RepresentationTheory.HeckeOperator.EquivariantMap
 import TauCeti.RepresentationTheory.Intertwining.Subgroup
 
@@ -25,10 +26,11 @@ subgroup. Suppose that the double cosets in `H \ G / K` are represented by a fin
 and that a `K`-invariant vector `v` is determined by the values `l (ρ(x_j) v)`, which can be
 prescribed.
 
-Let `t ∈ G`, and suppose that `x_j t K = s_j x_j K` with `s_j ∈ H`. If the double cosets are ordered
-in such a way that `x_j K t` only meets `H x_m K` for `m ≤ j`, then the matrix of `[K t K]` on the
-`K`-invariants, in the coordinates `l (ρ(x_j) v)`, is triangular. If `x_j k t ∈ H x_j K` for `k ∈ K`
-only when `k ∈ (K ∩ x_j⁻¹ H x_j) · t K t⁻¹`, then its diagonal entries are
+Let `t ∈ G` with `[K : K ∩ t K t⁻¹]` finite, and suppose that `x_j t K = s_j x_j K` with `s_j ∈ H`.
+If the double cosets are partially ordered in such a way that `x_j K t` only meets `H x_m K` for
+`m ≤ j`, then the matrix of `[K t K]` on the `K`-invariants, in the coordinates `l (ρ(x_j) v)`, is
+triangular for every linear extension of this order. If `x_j k t ∈ H x_j K` for `k ∈ K` only when
+`k ∈ (K ∩ x_j⁻¹ H x_j) · t K t⁻¹`, then its diagonal entries are
 ```
 [H ∩ x_j K x_j⁻¹ : H ∩ x_j K x_j⁻¹ ∩ (x_j t) K (x_j t)⁻¹] χ(s_j).
 ```
@@ -57,13 +59,13 @@ open Polynomial in
 `l` be an `H`-map from `ρ` to a character `χ` of `H`, and let `x j` represent the double cosets in
 `H \ G / K`, such that `v ↦ (l (ρ(x_j) v))_j` identifies the `K`-invariants of `ρ` with the
 functions of `j`. Let `t ∈ G` with `[K : K ∩ t K t⁻¹]` finite, and let `s j ∈ H` with
-`s_j x_j K = x_j t K`. Suppose, for an injective function `r` of `j` to a linear order, that
+`s_j x_j K = x_j t K`. Suppose, for an injective function `r` of `j` to a partial order, that
 `x_j K t` meets `H x_m K` only if `r m ≤ r j`, and that `x_j k t ∈ H x_j K` for `k ∈ K` only if
 `k ∈ (K ∩ x_j⁻¹ H x_j) · t K t⁻¹`. Then the characteristic polynomial of `[K t K]` on the
 `K`-invariants is the product over `j` of
 `X - [H ∩ x_j K x_j⁻¹ : H ∩ x_j K x_j⁻¹ ∩ (x_j t) K (x_j t)⁻¹] χ(s_j)`. -/
 theorem IntertwiningMap.charpoly_doubleCosetOperator {A G V ι α : Type*} [CommRing A] [Group G]
-    [AddCommGroup V] [Module A V] [Fintype ι] [LinearOrder α] {H K : Subgroup G}
+    [AddCommGroup V] [Module A V] [Fintype ι] [PartialOrder α] {H K : Subgroup G}
     {ρ : Representation A G V} {χ : H →* Aˣ}
     (l : IntertwiningMap (ρ.comp H.subtype) (ofLinearCharacter χ)) {x : ι → G} {t : G}
     (hl : Function.Bijective fun (v : invariants (ρ.comp K.subtype)) j ↦ l (ρ (x j) v))
@@ -81,6 +83,9 @@ theorem IntertwiningMap.charpoly_doubleCosetOperator {A G V ι α : Type*} [Comm
     U.charpoly = ∏ j, (X - C (((ConjAct.toConjAct (x j * t) • K).relIndex
       (H ⊓ ConjAct.toConjAct (x j) • K) : A) * χ (s j))) := by
   classical
+  -- A linear extension of the partial order has the same properties.
+  let r' : ι → LinearExtension α := toLinearExtension ∘ r
+  have hr' : Function.Injective r' := fun _ _ h ↦ hr h
   let e : invariants (ρ.comp K.subtype) ≃ₗ[A] (ι → A) := LinearEquiv.ofBijective
     (LinearMap.pi fun j ↦ l.toLinearMap ∘ₗ ρ (x j) ∘ₗ Submodule.subtype _) hl
   have he (v j) : e v j = l (ρ (x j) v) := rfl
@@ -101,7 +106,7 @@ theorem IntertwiningMap.charpoly_doubleCosetOperator {A G V ι α : Type*} [Comm
   have hM (j m) : M j m = l (ρ (x j) (ρ.doubleCosetOperator K t (w m))) := by
     rw [← hU, ← he]
     simp [M, w]
-  have hentry (j m) (hjm : r j ≤ r m) : M j m =
+  have hentry (j m) (hjm : r' j ≤ r' m) : M j m =
       ((ConjAct.toConjAct (x j * t) • K).relIndex (H ⊓ ConjAct.toConjAct (x j) • K) : A) *
         χ (s j) * (Pi.single m 1 : ι → A) j := by
     rw [hM, l.apply_apply_doubleCosetOperator_apply
@@ -113,15 +118,15 @@ theorem IntertwiningMap.charpoly_doubleCosetOperator {A G V ι α : Type*} [Comm
           simpa [mul_assoc] using K.inv_mem (Subgroup.mem_conjAct_smul_iff.1 hh)
       rw [ofLinearCharacter_apply] at h₁
       rw [ofLinearCharacter_apply, ofLinearCharacter_apply, mul_left_comm, ← h₁]
-    · obtain rfl := hr (hjm.antisymm (hle j m k hk hmk))
+    · obtain rfl := hr' (hjm.antisymm (toLinearExtension.monotone (hle j m k hk hmk)))
       obtain ⟨b, hb, hbH, hbk⟩ := heq _ k hk hmk
       exact hkt b hb hbH hbk
-  have hT : M.BlockTriangular (OrderDual.toDual ∘ r) := fun j m hjm ↦ by
-    have hjm' : r j < r m := OrderDual.toDual_lt_toDual.1 hjm
+  have hT : M.BlockTriangular (OrderDual.toDual ∘ r') := fun j m hjm ↦ by
+    have hjm' : r' j < r' m := OrderDual.toDual_lt_toDual.1 hjm
     rw [hentry j m hjm'.le, Pi.single_eq_of_ne (by rintro rfl; exact lt_irrefl _ hjm'), mul_zero]
   rw [← LinearEquiv.charpoly_conj e, ← LinearMap.charpoly_toMatrix _ (Pi.basisFun A ι),
-    Matrix.charpoly, hT.charmatrix.det_eq_prod_diag (OrderDual.toDual.injective.comp hr)]
+    hT.charpoly_eq_prod_diag (OrderDual.toDual.injective.comp hr')]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [Matrix.charmatrix_apply_eq, hentry j j le_rfl, Pi.single_eq_same, mul_one]
+  rw [hentry j j le_rfl, Pi.single_eq_same, mul_one]
 
 end Representation

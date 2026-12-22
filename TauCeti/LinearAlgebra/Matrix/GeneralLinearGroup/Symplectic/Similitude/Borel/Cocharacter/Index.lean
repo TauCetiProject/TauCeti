@@ -34,8 +34,9 @@ counting from `0`. For `GSp₄` and `j = e_0, e_1, f_1, f_0` it is `4, 3, 1, 0`.
 
 The elements of the smaller group are the `b` in the larger one for which the column of `b` with
 index `j.swap` is divisible by `ϖ²` at `j` and by `ϖ` at the other indices different from `j.swap`.
-Modulo `ϖ`, this column is arbitrary before `j.swap`. If it vanishes modulo `ϖ` outside `j.swap`,
-then the entry at `j`, divided by `ϖ`, is arbitrary modulo `ϖ`.
+Modulo `ϖ`, this column is arbitrary before `j.swap`. Suppose that it vanishes modulo `ϖ` outside
+`j.swap`. If `j` comes before `j.swap`, then the entry at `j`, divided by `ϖ`, is arbitrary modulo
+`ϖ`. If `j` comes after `j.swap`, then the entry at `j` is `0`, because `b` lies in `B`.
 
 ## Main results
 
@@ -59,6 +60,74 @@ open scoped Pointwise
 namespace TauCeti
 
 namespace GSp
+
+/-! ### Conjugates of the Klingen level -/
+
+section Conj
+
+variable {l R K F : Type*} [Fintype l] [DecidableEq l] [CommRing R] [CommRing K] [Algebra R K]
+  [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l} {j : l ⊕ l}
+
+/-- Let `x` be a similitude over `R` that maps `e_i` to `e_j` and `f_i` to a multiple of
+`e_{j.swap}`, and let `t = μ_{inl i}(π)`. An element `h` of `x Π x⁻¹`, for the Klingen level `Π`,
+lies in `(x t) Π (x t)⁻¹` exactly when the column of `h` with index `j.swap` is divisible by `ϖ²` at
+`j` and by `ϖ` at the other indices different from `j.swap`. -/
+theorem map_mem_conjAct_smul_map_klingenLevel_iff (hinj : Function.Injective (algebraMap R K))
+    (hπ : algebraMap R K ϖ = π) {x h : GSp l R}
+    (hx : ((x : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl i) 1 =
+      Pi.single j 1) {u : R}
+    (hx' : ((x : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr i) 1 =
+      Pi.single j.swap u)
+    (hh : h ∈ ConjAct.toConjAct x • klingenLevel l f i) :
+    map l (algebraMap R K) h ∈ ConjAct.toConjAct
+        (map l (algebraMap R K) x * klingenCocharacter l K (Sum.inl i) π) •
+          (klingenLevel l f i).map (map l (algebraMap R K)) ↔
+      ∀ d, ϖ ^ klingenWeight j d ∣
+        ((h : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) d j.swap := by
+  rw [← exists_klingenCocharacter_mul_map_eq_iff hinj hπ, Subgroup.mem_conjAct_smul_iff,
+    map_mul_klingenCocharacter_eq (algebraMap R K) (a := Sum.inl i) hx hx' π]
+  constructor
+  · rintro ⟨p, -, hp⟩
+    refine ⟨x * p * x⁻¹, ?_⟩
+    rw [map_mul, map_mul, hp, map_inv]
+    group
+  · rintro ⟨g, hg⟩
+    rw [Subgroup.mem_conjAct_smul_iff, inv_mul_mul_mem_klingenLevel_iff hx] at hh
+    refine ⟨x⁻¹ * g * x, (inv_mul_mul_mem_klingenLevel_iff hx).2 fun d hd ↦ by
+      rw [apply_eq_mul_pow_klingenWeight hinj hπ hg, map_mul, hh d hd, zero_mul], ?_⟩
+    rw [map_mul, map_mul, map_inv, eq_inv_mul_of_mul_eq hg]
+    group
+
+variable (i) in
+/-- For the Klingen level `Π` and `t = μ_{inl i}(π)`, the subgroup `Π ∩ t Π t⁻¹` has finite index in
+`Π` if `R ⧸ (ϖ)` is finite: it contains the elements of `Π` that are congruent to `1` modulo
+`ϖ²`. -/
+theorem isFiniteRelIndex_conjAct_klingenCocharacter [Finite (R ⧸ Ideal.span {ϖ})]
+    (hinj : Function.Injective (algebraMap R K)) (hπ : algebraMap R K ϖ = π) :
+    (ConjAct.toConjAct (klingenCocharacter l K (Sum.inl i) π) •
+      (klingenLevel l f i).map (map l (algebraMap R K))).IsFiniteRelIndex
+        ((klingenLevel l f i).map (map l (algebraMap R K))) := by
+  have := Ideal.finite_quotient_pow (Submodule.fg_span_singleton ϖ) 2
+  have := Subgroup.isFiniteRelIndex_of_finiteIndex
+    (H := (map l (Ideal.Quotient.mk (Ideal.span {ϖ} ^ 2))).ker) (K := klingenLevel l f i)
+  have := this.inf (inferInstance : (klingenLevel l f i).IsFiniteRelIndex (klingenLevel l f i))
+  rw [← Subgroup.isFiniteRelIndex_comap_iff]
+  refine Subgroup.isFiniteRelIndex_of_le_left (H := (map l (Ideal.Quotient.mk
+    (Ideal.span {ϖ} ^ 2))).ker ⊓ klingenLevel l f i) _ fun h ⟨hh, hhk⟩ ↦ ?_
+  have h1 (a : l ⊕ l) : ((1 : GSp l R) : GL (l ⊕ l) R).val *ᵥ Pi.single a 1 = Pi.single a 1 := by
+    rw [OneMemClass.coe_one, Units.val_one, one_mulVec]
+  have h₁ := (map_mem_conjAct_smul_map_klingenLevel_iff (f := f) (i := i) (j := Sum.inl i) hinj hπ
+    (h1 _) (h1 _) (h := h) (by simpa using hhk)).2 fun d ↦ ?_
+  · simpa using h₁
+  · have h₂ := congrArg (fun M : GSp l (R ⧸ Ideal.span {ϖ} ^ 2) ↦
+      (M : GL (l ⊕ l) (R ⧸ Ideal.span {ϖ} ^ 2)).val d (Sum.inr i)) (MonoidHom.mem_ker.1 hh)
+    by_cases hd : d = Sum.inr i
+    · simp [hd, klingenWeight_def]
+    · refine (pow_dvd_pow ϖ (klingenWeight_le_two _ d)).trans ?_
+      rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← Ideal.Quotient.eq_zero_iff_mem]
+      simpa [hd] using h₂
+
+end Conj
 
 variable {l R : Type*} [Fintype l] [LinearOrder l] [CommRing R] {j : l ⊕ l}
   {J L : Subgroup (GSp l R)}
@@ -261,68 +330,9 @@ private theorem relIndex_eq_pow_sum_klingenWeight (hϖ : ϖ ∈ nonZeroDivisors 
     · rw [klingenWeight_of_ne hd hd', pow_one, ← Ideal.mem_span_singleton]
       exact mem_lineCongruenceSubgroup_iff.1 hb d hd'
 
-section Conj
+section Borel
 
 variable {K F : Type*} [CommRing K] [Algebra R K] [Field F] {f : R →+* F} {π : Kˣ} {i : l}
-
-/-- Let `x` be a similitude over `R` that maps `e_i` to `e_j` and `f_i` to a multiple of
-`e_{j.swap}`, and let `t = μ_{inl i}(π)`. An element `h` of `x Π x⁻¹`, for the Klingen level `Π`,
-lies in `(x t) Π (x t)⁻¹` exactly when the column of `h` with index `j.swap` is divisible by `ϖ²` at
-`j` and by `ϖ` at the other indices different from `j.swap`. -/
-theorem map_mem_conjAct_smul_map_klingenLevel_iff (hinj : Function.Injective (algebraMap R K))
-    (hπ : algebraMap R K ϖ = π) {x h : GSp l R}
-    (hx : ((x : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl i) 1 =
-      Pi.single j 1) {u : R}
-    (hx' : ((x : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr i) 1 =
-      Pi.single j.swap u)
-    (hh : h ∈ ConjAct.toConjAct x • klingenLevel l f i) :
-    map l (algebraMap R K) h ∈ ConjAct.toConjAct
-        (map l (algebraMap R K) x * klingenCocharacter l K (Sum.inl i) π) •
-          (klingenLevel l f i).map (map l (algebraMap R K)) ↔
-      ∀ d, ϖ ^ klingenWeight j d ∣
-        ((h : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) d j.swap := by
-  rw [← exists_klingenCocharacter_mul_map_eq_iff hinj hπ, Subgroup.mem_conjAct_smul_iff,
-    map_mul_klingenCocharacter_eq (algebraMap R K) (a := Sum.inl i) hx hx' π]
-  constructor
-  · rintro ⟨p, -, hp⟩
-    refine ⟨x * p * x⁻¹, ?_⟩
-    rw [map_mul, map_mul, hp, map_inv]
-    group
-  · rintro ⟨g, hg⟩
-    rw [Subgroup.mem_conjAct_smul_iff, inv_mul_mul_mem_klingenLevel_iff hx] at hh
-    refine ⟨x⁻¹ * g * x, (inv_mul_mul_mem_klingenLevel_iff hx).2 fun d hd ↦ by
-      rw [apply_eq_mul_pow_klingenWeight hinj hπ hg, map_mul, hh d hd, zero_mul], ?_⟩
-    rw [map_mul, map_mul, map_inv, eq_inv_mul_of_mul_eq hg]
-    group
-
-variable (i) in
-/-- For the Klingen level `Π` and `t = μ_{inl i}(π)`, the subgroup `Π ∩ t Π t⁻¹` has finite index in
-`Π` if `R ⧸ (ϖ)` is finite: it contains the elements of `Π` that are congruent to `1` modulo
-`ϖ²`. -/
-theorem isFiniteRelIndex_conjAct_klingenCocharacter [Finite (R ⧸ Ideal.span {ϖ})]
-    (hinj : Function.Injective (algebraMap R K)) (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (klingenCocharacter l K (Sum.inl i) π) •
-      (klingenLevel l f i).map (map l (algebraMap R K))).IsFiniteRelIndex
-        ((klingenLevel l f i).map (map l (algebraMap R K))) := by
-  have := Ideal.finite_quotient_pow (Submodule.fg_span_singleton ϖ) 2
-  have := Subgroup.isFiniteRelIndex_of_finiteIndex
-    (H := (map l (Ideal.Quotient.mk (Ideal.span {ϖ} ^ 2))).ker) (K := klingenLevel l f i)
-  have := this.inf (inferInstance : (klingenLevel l f i).IsFiniteRelIndex (klingenLevel l f i))
-  rw [← Subgroup.isFiniteRelIndex_comap_iff]
-  refine Subgroup.isFiniteRelIndex_of_le_left (H := (map l (Ideal.Quotient.mk
-    (Ideal.span {ϖ} ^ 2))).ker ⊓ klingenLevel l f i) _ fun h ⟨hh, hhk⟩ ↦ ?_
-  have h1 (a : l ⊕ l) : ((1 : GSp l R) : GL (l ⊕ l) R).val *ᵥ Pi.single a 1 = Pi.single a 1 := by
-    rw [OneMemClass.coe_one, Units.val_one, one_mulVec]
-  have h₁ := (map_mem_conjAct_smul_map_klingenLevel_iff (f := f) (i := i) (j := Sum.inl i) hinj hπ
-    (h1 _) (h1 _) (h := h) (by simpa using hhk)).2 fun d ↦ ?_
-  · simpa using h₁
-  · have h₂ := congrArg (fun M : GSp l (R ⧸ Ideal.span {ϖ} ^ 2) ↦
-      (M : GL (l ⊕ l) (R ⧸ Ideal.span {ϖ} ^ 2)).val d (Sum.inr i)) (MonoidHom.mem_ker.1 hh)
-    by_cases hd : d = Sum.inr i
-    · simp [hd, klingenWeight_def]
-    · refine (pow_dvd_pow ϖ (klingenWeight_le_two _ d)).trans ?_
-      rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← Ideal.Quotient.eq_zero_iff_mem]
-      simpa [hd] using h₂
 
 /-- **The index of a conjugate of the Klingen level in the Borel subgroup.** Let `R` be a
 commutative ring that embeds into `K`, let `ϖ : R` have invertible image `π` in `K`, and let `Π` be
@@ -366,7 +376,7 @@ theorem relIndex_conjAct_klingenCocharacter (hinj : Function.Injective (algebraM
     exact fun d hd ↦ by simpa using congrArg f (mem_lineCongruenceSubgroup_iff.1 hb' d hd)
   · rw [Subgroup.mem_comap, map_mem_conjAct_smul_map_klingenLevel_iff hinj hπ hx hx' hb.2]
 
-end Conj
+end Borel
 
 /-! ### The exponents -/
 

@@ -9,9 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similit
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.SymplecticSimilitude
--- Non-public, used only in the proofs: the maximal ideal of `ℤ_p` is open, and reduction modulo `p`
--- is a local homomorphism.
-import Mathlib.Topology.Algebra.Ring.Compact
+-- Non-public, used only in the proofs: reduction modulo `p` is a local homomorphism.
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -39,8 +37,6 @@ the Klingen invariants have dimension `2g`. For `GSp₄(ℚ_p)` the dimension is
   representation coinduced from `σ` have dimension `2g · dim W`.
 * `TauCeti.GSp.finrank_invariants_smoothVectors_coind_borel_klingenLevel`: the same for the smooth
   induction of `σ`.
-* `TauCeti.GSp.isOpen_map_klingenLevel_toZMod`: the Klingen parahoric subgroup is open in
-  `GSp(l ⊕ l, ℚ_p)`.
 * `TauCeti.GSp.finrank_invariants_smoothVectors_coind_borelDiag_klingenLevel_toZMod`: for an
   unramified character of the diagonal torus over `ℚ_p`, the dimension is `2g`.
 
@@ -52,18 +48,18 @@ the Klingen invariants have dimension `2g`. For `GSp₄(ℚ_p)` the dimension is
 
 public section
 
-open Matrix Module Representation Topology
+open Matrix Module Representation
 
 namespace TauCeti
 
 namespace GSp
 
-variable {l : Type*} [Fintype l] [LinearOrder l] {A : Type*} [CommRing A]
+variable {l : Type*} [Fintype l] [LinearOrder l]
 
 section Coinduced
 
-variable {𝒪 K W : Type*} [CommRing 𝒪] [Field K] [Algebra 𝒪 K] [AddCommGroup W] [Module A W]
-  {σ : Representation A (borel l K) W}
+variable {A 𝒪 K W : Type*} [Semiring A] [CommRing 𝒪] [CommRing K] [Algebra 𝒪 K] [AddCommMonoid W]
+  [Module A W] {σ : Representation A (borel l K) W}
 
 /-- If `σ` is trivial on the elements of `B(K)` that come from `GSp(l ⊕ l, 𝒪)`, then it is trivial
 on the elements of `B(K)` whose conjugate by the image of a similitude over `𝒪` comes from a
@@ -79,6 +75,8 @@ theorem apply_eq_one_of_conj_mem_map
     ((Subgroup.mul_mem_cancel_right _ hγ).1 (Subgroup.map_le_range _ _ hb))
 
 end Coinduced
+
+variable {A : Type*} [CommRing A]
 
 section ValuationRing
 
@@ -125,17 +123,6 @@ end ValuationRing
 section Padic
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- The Klingen parahoric subgroup is open in `GSp(l ⊕ l, ℚ_p)`. -/
-theorem isOpen_map_klingenLevel_toZMod (i : l) :
-    IsOpen ((klingenLevel l (PadicInt.toZMod (p := p)) i).map
-      (map l (algebraMap ℤ_[p] ℚ_[p])) : Set (GSp l ℚ_[p])) := by
-  have hcoe : IsOpenEmbedding (algebraMap ℤ_[p] ℚ_[p]) := PadicInt.isOpenEmbedding_coe
-  have hker : IsOpen (RingHom.ker (PadicInt.toZMod (p := p)) : Set ℤ_[p]) := by
-    rw [PadicInt.ker_toZMod]
-    exact IsLocalRing.isOpen_maximalIdeal ℤ_[p]
-  rw [Subgroup.coe_map]
-  exact (isOpenEmbedding_map hcoe).isOpenMap _ (isOpen_klingenLevel hker i)
 
 /-- **Klingen invariants of an unramified principal series.** Let `χ` be a character of
 `l ⊕ l → ℚ_pˣ` with values in the units of a nontrivial commutative ring, trivial on
