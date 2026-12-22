@@ -19,6 +19,7 @@ of unity, `U_A ∩ U⁺ = U_A^+` and `U_A ∩ U⁻ = U_A^-`. So an element of `U
 
 The counit of `U_v` has values in `A` on `U_A`. The map `ε ⊗ ε ⊗ id` on
 `U_v ≃ U⁻ ⊗ U⁰ ⊗ U⁺` is the identity on `U⁺`, and it maps `U_A = U_A^- U_A^0 U_A^+` to `U_A^+`.
+This gives the statement for `U⁺`, and the Chevalley involution carries it to `U⁻`.
 
 ## Main results
 
@@ -61,19 +62,6 @@ private theorem exists_positiveProjection (hv : v ≠ 0) :
   rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   exact (congrArg g h).trans (by simp [g, smul_smul, mul_comm])
 
-/-- The projection `id ⊗ ε ⊗ ε` of `U_v` onto `U⁻`. -/
-private theorem exists_negativeProjection (hv : v ≠ 0) :
-    ∃ π : U →ₗ[K] U, ∀ x ∈ U⁻, ∀ t ∈ U⁰, ∀ y ∈ U⁺,
-      π (x * (t * y)) = (counitAlgHom D v t * counitAlgHom D v y) • x := by
-  let g : U⁻ ⊗[K] (U⁰ ⊗[K] U⁺) →ₗ[K] U := (TensorProduct.rid K U).toLinearMap ∘ₗ
-    TensorProduct.map (U⁻).val.toLinearMap ((TensorProduct.lid K K).toLinearMap ∘ₗ
-      TensorProduct.map ((counitAlgHom D v).comp (U⁰).val).toLinearMap
-        ((counitAlgHom D v).comp (U⁺).val).toLinearMap)
-  refine ⟨g ∘ₗ (triangularPartsEquiv hv).symm.toLinearMap, fun x hx t ht y hy => ?_⟩
-  have h := triangularPartsEquiv_symm_mul (D := D) hv ⟨x, hx⟩ ⟨t, ht⟩ ⟨y, hy⟩
-  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-  exact (congrArg g h).trans (by simp [g])
-
 /-- A subalgebra of `U_v` over `A` is stable under the values of the counit on `U_A`. -/
 private theorem counit_mul_counit_smul_mem {S : Subalgebra ℤ[T;T⁻¹] U} {x y z : U}
     (hx : x ∈ integralForm D K) (hy : y ∈ integralForm D K) (hz : z ∈ S) :
@@ -111,28 +99,24 @@ theorem integralForm_inf_adjoin_e (hv : IsGenericQuantumParameter v) :
   exact counit_mul_counit_smul_mem (integralFormNegative_le_integralForm D K hx)
     (integralFormTorus_le_integralForm D ht) hy
 
-/-- **`U_A ∩ U⁻ = U_A^-`** when `v` is not a root of unity. -/
-theorem integralForm_inf_adjoin_f (hv : IsGenericQuantumParameter v) :
-    integralForm D K ⊓ (U⁻).restrictScalars ℤ[T;T⁻¹] = integralFormNegative D K := by
-  refine le_antisymm (fun u hu => ?_)
-    (le_inf (integralFormNegative_le_integralForm D K) (integralFormNegative_le_adjoin_f D K))
-  obtain ⟨π, hπ⟩ := exists_negativeProjection (D := D) hv.ne_zero
-  have hu' : π u = u := by
-    simpa using hπ u (Algebra.mem_inf.1 hu).2 1 (one_mem _) 1 (one_mem _)
-  rw [← hu']
-  refine map_mem_of_mem_integralForm (S := Subalgebra.toSubmodule (integralFormNegative D K)) hv π
-    (fun x hx t ht y hy => ?_) (Algebra.mem_inf.1 hu).1
-  rw [hπ x (integralFormNegative_le_adjoin_f D K hx) t (integralFormTorus_le_adjoin_k D ht) y
-    (integralFormPositive_le_adjoin_e D K hy)]
-  exact counit_mul_counit_smul_mem (integralFormTorus_le_integralForm D ht)
-    (integralFormPositive_le_integralForm D K hy) hx
-
 /-- The image of `x ∈ f` in `U⁺` is integral in `U_v` exactly when it lies in `U_A^+`. -/
 theorem positiveHalf_mem_integralForm_iff (hv : IsGenericQuantumParameter v)
     {x : Half (cartanBraiding D v) (cartanBraiding_symm D v)} :
     positiveHalf D v x ∈ integralForm D K ↔ positiveHalf D v x ∈ integralFormPositive D K := by
   rw [← integralForm_inf_adjoin_e hv, Algebra.mem_inf, iff_self_and, ← range_positiveHalf]
   exact fun _ => AlgHom.mem_range_self _ x
+
+/-- **`U_A ∩ U⁻ = U_A^-`** when `v` is not a root of unity. -/
+theorem integralForm_inf_adjoin_f (hv : IsGenericQuantumParameter v) :
+    integralForm D K ⊓ (U⁻).restrictScalars ℤ[T;T⁻¹] = integralFormNegative D K := by
+  refine le_antisymm (fun u hu => ?_)
+    (le_inf (integralFormNegative_le_integralForm D K) (integralFormNegative_le_adjoin_f D K))
+  obtain ⟨hu, hu'⟩ := Algebra.mem_inf.1 hu
+  rw [Subalgebra.mem_restrictScalars, ← range_negativeHalf] at hu'
+  obtain ⟨x, rfl⟩ := hu'
+  refine negativeHalf_mem_integralFormNegative_iff.2 ((positiveHalf_mem_integralForm_iff hv).1 ?_)
+  rw [← chevalleyInvolution_negativeHalf]
+  exact chevalleyInvolution_mem_integralForm hu
 
 /-- The image of `x ∈ f` in `U⁻` is integral in `U_v` exactly when it lies in `U_A^-`. -/
 theorem negativeHalf_mem_integralForm_iff (hv : IsGenericQuantumParameter v)

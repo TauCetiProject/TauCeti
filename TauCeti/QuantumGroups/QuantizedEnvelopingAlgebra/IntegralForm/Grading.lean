@@ -19,6 +19,8 @@ vanish outside `Q⁺`, and the piece of degree `0` is `A`.
 ## Main definitions and results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositivePiece`: the piece of degree `β`.
+* `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositivePiece_eq_wordSpan`: it is spanned by the
+  words of degree `β` in the divided powers `Eᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.decompose_mem_integralFormPositivePiece`: the homogeneous
   components of an element of `U_A^+` are in `U_A^+`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveEquiv`: `U_A^+` is the direct sum of its
@@ -110,6 +112,56 @@ private theorem integralFormPositivePiece_eq (β : ι →₀ ℤ) :
   refine le_antisymm (fun x hx => ?_) (dividedWordSpan_le D K β)
   have h := decompose_mem_dividedWordSpan D K (mem_integralFormPositivePiece.1 hx).1 β
   rwa [decompose_of_mem_same _ (mem_integralFormPositivePiece.1 hx).2] at h
+
+/-- The piece of degree `β` is spanned by the words of degree `β` in the divided powers `Eᵢ^(n)`,
+where `Eᵢ^(n)` has degree `n αᵢ`. -/
+theorem integralFormPositivePiece_eq_wordSpan (β : ι →₀ ℤ) :
+    integralFormPositivePiece D K β = GradedAlgebra.wordSpan ℤ[T;T⁻¹]
+      (fun p : ι × ℕ => quantumDividedPower (v ^ D.symmetrizer p.1) (e D v p.1) p.2)
+      (fun p => p.2 • Finsupp.single p.1 (1 : ℤ)) β :=
+  integralFormPositivePiece_eq D K β
+
+variable {D K} in
+/-- A word of degree `β` in the divided powers `Eᵢ^(n)` is in the piece of degree `β`. -/
+theorem prod_mem_integralFormPositivePiece {β : ι →₀ ℤ} {l : List (ι × ℕ)}
+    (hl : (l.map fun p => p.2 • Finsupp.single p.1 (1 : ℤ)).sum = β) :
+    (l.map fun p => quantumDividedPower (v ^ D.symmetrizer p.1) (e D v p.1) p.2).prod ∈
+      integralFormPositivePiece D K β := by
+  rw [integralFormPositivePiece_eq_wordSpan]
+  exact GradedAlgebra.prod_mem_wordSpan_of_eq hl
+
+variable {D K} in
+/-- An `A`-submodule contains the piece of degree `β` exactly when it contains every word of degree
+`β` in the divided powers `Eᵢ^(n)`. -/
+theorem integralFormPositivePiece_le_iff {β : ι →₀ ℤ} {p : Submodule ℤ[T;T⁻¹] U} :
+    integralFormPositivePiece D K β ≤ p ↔
+      ∀ l : List (ι × ℕ), (l.map fun p => p.2 • Finsupp.single p.1 (1 : ℤ)).sum = β →
+        (l.map fun p => quantumDividedPower (v ^ D.symmetrizer p.1) (e D v p.1) p.2).prod ∈ p := by
+  rw [integralFormPositivePiece_eq_wordSpan]
+  exact GradedAlgebra.wordSpan_le_iff β p
+
+variable {D K} in
+/-- Induction on the piece of degree `β`, from the words of degree `β` in the divided powers
+`Eᵢ^(n)`. -/
+@[elab_as_elim]
+theorem integralFormPositivePiece_induction {β : ι →₀ ℤ}
+    {P : (x : U) → x ∈ integralFormPositivePiece D K β → Prop}
+    (word : ∀ l : List (ι × ℕ),
+      (hl : (l.map fun p => p.2 • Finsupp.single p.1 (1 : ℤ)).sum = β) →
+        P _ (prod_mem_integralFormPositivePiece hl))
+    (zero : P 0 (zero_mem _))
+    (add : ∀ x y hx hy, P x hx → P y hy → P (x + y) (add_mem hx hy))
+    (smul : ∀ (a : ℤ[T;T⁻¹]) x hx, P x hx → P (a • x) (Submodule.smul_mem _ a hx))
+    {x : U} (hx : x ∈ integralFormPositivePiece D K β) : P x hx := by
+  revert word zero add smul P
+  rw [integralFormPositivePiece_eq_wordSpan] at hx
+  intro P word zero add smul
+  have h (y : U) (hy : y ∈ GradedAlgebra.wordSpan ℤ[T;T⁻¹]
+      (fun p : ι × ℕ => quantumDividedPower (v ^ D.symmetrizer p.1) (e D v p.1) p.2)
+      (fun p => p.2 • Finsupp.single p.1 (1 : ℤ)) β) : y ∈ integralFormPositivePiece D K β := by
+    rwa [integralFormPositivePiece_eq_wordSpan]
+  exact GradedAlgebra.wordSpan_induction (P := fun y hy => P y (h y hy)) hx word zero
+    (fun x y hx hy => add x y (h x hx) (h y hy)) fun a x hx => smul a x (h x hx)
 
 /-- The component of degree `β` of an element of `U_A^+` is in `U_A^+`. -/
 theorem decompose_mem_integralFormPositivePiece {x : U} (hx : x ∈ integralFormPositive D K)
