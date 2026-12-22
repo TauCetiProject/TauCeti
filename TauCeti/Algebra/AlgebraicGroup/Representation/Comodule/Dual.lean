@@ -34,6 +34,8 @@ differential of inversion at the identity is `-1`.
   fixed-object dictionary.
 * `TauCeti.HopfAlgebra.PointRepresentation.ofComodule_dual_action_evaluation_invariant`:
   same-point invariance of evaluation.
+* `TauCeti.Comodule.basePointsRepresentation_dual_apply`: the dual representation on base-valued
+  points.
 * `TauCeti.Comodule.differential_dual_apply`: the differentiated dual representation.
 
 ## References
@@ -114,6 +116,21 @@ variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [AddCommGroup M] [Module R M] [Comodule R H M] [Module.Finite R M] [Module.Projective R M]
 
 attribute [local instance] dual
+
+/-- **The contragredient representation on base-valued points.** A point acts on the dual comodule
+by the transpose of the action of its inverse: `(g • φ) m = φ (g⁻¹ • m)`. -/
+theorem basePointsRepresentation_dual_apply (g : WithConv (H →ₐ[R] R)) (φ : Module.Dual R M)
+    (m : M) :
+    basePointsRepresentation (H := H) (Module.Dual R M) g φ m =
+      φ (basePointsRepresentation (H := H) M g⁻¹ m) := by
+  -- Contracting the coefficient factor commutes with evaluating the dual factor at `m`.
+  have key (t : Module.Dual R M ⊗[R] H) :
+      LinearMap.tensorComponent g.ofConv.toLinearMap t m = g.ofConv (dualTensorHom R M H t m) := by
+    induction t using TensorProduct.inductionOn with
+    | tmul ψ h => simp [dualTensorHom_apply, mul_comm]
+    | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
+  rw [basePointsRepresentation_apply_eq_tensorComponent, key, dual_coact,
+    dualTensorHom_dualCoact_apply, ← apply_matrixCoefficient, WithConv.algHom_inv_apply]
 
 /-- **The differentiated contragredient representation.** A tangent vector at the identity acts
 on the dual comodule by the negative transpose of its action on the comodule:
