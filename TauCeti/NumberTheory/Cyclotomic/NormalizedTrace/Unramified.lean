@@ -256,9 +256,9 @@ theorem norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer (n : ℕ) {x 
       simpa only [F, IntermediateField.mem_extendScalars, Nat.add_assoc] using hy
     have he : d * r ^ j = ((p : ℝ) ^ (n + j + 1))⁻¹ := by
       rw [show n + j + 1 = n + 1 + j by omega, pow_add]
-      simp [d, r, mul_comm, inv_pow]
-    -- Extending scalars leaves the subfield of L, its norm and its inclusion unchanged.
-    change ‖normalizedTrace (E (n + j)) L y‖ ≤ C j * ‖y‖
+      simp only [d, r, mul_inv, inv_pow]
+    rw [AddSubgroupClass.coe_norm, coe_normalizedTrace_extendScalars,
+      ← AddSubgroupClass.coe_norm]
     simpa only [C, c, he] using
       norm_normalizedTrace_adjoin_pow_eq_one_succ_le_of_isUniformizer p K L hp (n + j) hy'
   obtain ⟨m, hm⟩ := mem_cyclotomicTower_iff.mp hx

@@ -41,6 +41,8 @@ This file collects reusable trace facts for field extensions.
   simple extension when the minimal polynomial lifts to the smaller field.
 * `TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv`: normalized trace equivariance for commuting
   field isomorphisms.
+* `IntermediateField.coe_normalizedTrace_extendScalars`: extending scalars of an intermediate
+  field preserves the normalized trace viewed in the ambient field.
 * `IntermediateField.normalizedTrace_algEquiv_apply_of_map_le`: equivariance for automorphisms
   preserving the target intermediate field.
 * `TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le`: for intermediate fields `E ≤ F` of an
@@ -89,6 +91,15 @@ end TauCeti.Algebra
 namespace IntermediateField
 
 open Algebra
+
+/-- Extending scalars of an intermediate field preserves the normalized trace into the ambient
+field, since the underlying subfield and its inclusion are unchanged. -/
+@[simp]
+theorem coe_normalizedTrace_extendScalars {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [CharZero K] {E F : IntermediateField K L} [Algebra.IsIntegral E L] (h : F ≤ E) (x : L) :
+    letI : Algebra.IsIntegral (extendScalars h) L := inferInstanceAs (Algebra.IsIntegral E L)
+    (normalizedTrace (extendScalars h) L x : L) = (normalizedTrace E L x : L) :=
+  (rfl)
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L]
 
