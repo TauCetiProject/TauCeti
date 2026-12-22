@@ -36,9 +36,10 @@ theorem abs_eval_U_real_le (n : ℤ) {x : ℝ} (hx : |x| ≤ 1) :
   · obtain rfl : n = -1 := by exact_mod_cast eq_neg_of_add_eq_zero_left h
     simp
   have hd := abs_iterate_derivative_T_real_le (n + 1) 1 hx
-  rw [Function.iterate_one, derivative_T_eval_one, T_derivative_eq_U, add_sub_cancel_right,
-    eval_mul, eval_intCast, abs_mul, sq, ← abs_mul_self, abs_mul] at hd
+  simp only [Function.iterate_one, T_derivative_eq_U, add_sub_cancel_right, eval_mul,
+    eval_intCast, U_eval_one, abs_mul] at hd
   push_cast at hd
+  rw [← abs_mul_abs_self] at hd
   exact le_of_mul_le_mul_left hd (abs_pos.2 h)
 
 end Polynomial.Chebyshev

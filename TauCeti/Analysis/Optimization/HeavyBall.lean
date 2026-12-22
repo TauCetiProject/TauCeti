@@ -103,6 +103,7 @@ theorem heavyBall_one (f : E → ℝ) (α β : ℝ) (x₀ : E) :
 
 /-- The two-term recursion of the heavy-ball method: a gradient step plus `β` times the last
 displacement. -/
+@[simp]
 theorem heavyBall_add_two (f : E → ℝ) (α β : ℝ) (x₀ : E) (k : ℕ) :
     heavyBall f α β x₀ (k + 2) = gradientStep f α (heavyBall f α β x₀ (k + 1)) +
       β • (heavyBall f α β x₀ (k + 1) - heavyBall f α β x₀ k) := by
