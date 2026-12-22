@@ -333,9 +333,7 @@ theorem nonempty_homeomorph_cantor_iff_of_orderTopology (K : Set α) :
   refine ⟨fun ⟨hne, hK, hperf, htd⟩ ↦ ⟨hne, hK, hperf, ?_⟩,
     fun ⟨hne, hK, hperf, hint⟩ ↦ ⟨hne, hK, hperf, isTotallyDisconnected_of_interior_eq_empty hint⟩⟩
   -- `K` is perfect and nonempty, so it has two points and the ambient order is nontrivial.
-  obtain ⟨x, hx⟩ := hne
-  obtain ⟨y, -, hyx⟩ := preperfect_iff_nhds.1 hperf.preperfect x hx univ univ_mem
-  have : Nontrivial α := nontrivial_of_ne y x hyx
+  have : Nontrivial α := Set.nontrivial_of_nontrivial (hperf.preperfect.nontrivial hne)
   exact isTotallyDisconnected_iff_interior_eq_empty.1 htd
 
 end Order
