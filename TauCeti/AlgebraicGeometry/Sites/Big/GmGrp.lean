@@ -87,7 +87,11 @@ lemma gmGrpPowHom_hom_app (n : ℕ) (T : (Over S)ᵒᵖ) (g : (GmGrp S J hJ).obj
   obtain ⟨a, rfl⟩ := (GmGrpObjEquiv (hJ := hJ) T.unop).surjective g
   cases T with | op T =>
   rw [← map_pow, GmGrpObjEquiv_apply, GmGrpObjEquiv_apply, gmGrpPowHom,
-    abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv]
+    abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv, ObjectProperty.homMk_hom]
+  -- What remains is `powHom_app_apply` under the group equivalence. It cannot be used to rewrite:
+  -- `Multiplicative.ofAdd` tags the type `Additive Γ(T.left, ⊤)ˣ`, while `Multiplicative.toAdd`
+  -- removes the tag from the sections of `Gm S`, which are that type only after unfolding `Gm`,
+  -- so `toAdd_ofAdd` does not match syntactically.
   exact congrArg (fun x ↦ abelianSheafToGrpSheafObjEquiv
     ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T) (.ofAdd x))
     (powHom_app_apply S n T (Additive.ofMul a))

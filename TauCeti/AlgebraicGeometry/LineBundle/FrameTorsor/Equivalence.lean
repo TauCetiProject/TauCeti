@@ -37,20 +37,16 @@ def frameTorsorFunctor : Core (InvertibleSheaf S) ⥤ Sheaf.Torsor (GmGrp S J hJ
   map {M N} e := (frameTorsorIsoOfIso (M := M.of.obj) (N := N.of.obj) hJ hZ
     ((SheafOfModules.isInvertible S).ι.mapIso e.iso)).hom
   map_id M := by
-    refine Sheaf.Torsor.hom_ext (ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨T⟩ ↦
-      ConcreteCategory.hom_ext _ _ fun p ↦ ?_)))
-    have h : (SheafOfModules.isInvertible S).ι.mapIso (𝟙 M : M ⟶ M).iso = Iso.refl M.of.obj :=
-      Functor.mapIso_refl _ _
-    rw [frameTorsorIsoOfIso_hom_hom_hom_app, h, frameMapOfIso_refl, Sheaf.Torsor.id_hom,
-      ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
+    ext ⟨T⟩ p
+    rw [TypeCat.Fun.toFun_apply, frameTorsorIsoOfIso_hom_hom_hom_app]
+    simp
   map_comp {M N K} e f := by
-    refine Sheaf.Torsor.hom_ext (ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨T⟩ ↦
-      ConcreteCategory.hom_ext _ _ fun p ↦ (frameSheafObjEquiv K.of.obj T).injective ?_)))
-    rw [Sheaf.Torsor.comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      types_comp_apply, frameTorsorIsoOfIso_hom_hom_hom_app, frameTorsorIsoOfIso_hom_hom_hom_app,
+    ext ⟨T⟩ p
+    simp only [Sheaf.Torsor.comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      TypeCat.Fun.toFun_apply, types_comp_apply]
+    rw [frameTorsorIsoOfIso_hom_hom_hom_app, frameTorsorIsoOfIso_hom_hom_hom_app,
       frameTorsorIsoOfIso_hom_hom_hom_app]
-    simp only [frameSheafObjEquiv_frameMapOfIso, coreCategory_comp_iso, Functor.mapIso_trans,
-      Iso.trans_assoc]
+    exact (frameSheafObjEquiv K.of.obj T).injective (by simp)
 
 @[simp]
 lemma frameTorsorFunctor_obj (M : Core (InvertibleSheaf S)) :
@@ -91,12 +87,12 @@ instance : (frameTorsorFunctor (S := S) hJ hZ).Full where
       rw [hφ i.val i.property.some]
       infer_instance
     refine ⟨⟨(SheafOfModules.isInvertible S).isoMk (asIso φ)⟩, ?_⟩
-    refine Sheaf.Torsor.hom_ext (ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨T⟩ ↦
-      ConcreteCategory.hom_ext _ _ fun (p : (frameSheaf M.of.obj hJ).obj.obj (op T)) ↦
-        (frameSheafObjEquiv N.of.obj T).injective (Iso.ext ?_))))
-    rw [frameTorsorFunctor_map_hom_app, frameSheafObjEquiv_frameMapOfIso, Iso.trans_hom,
-      Functor.mapIso_hom, Functor.mapIso_hom, ObjectProperty.ι_map, ObjectProperty.isoMk_hom,
-      ObjectProperty.homMk_hom, asIso_hom]
+    -- The type of `p` is given in terms of `frameSheaf`, so that the lemmas on frames rewrite.
+    ext ⟨T⟩ (p : (frameSheaf M.of.obj hJ).obj.obj (op T))
+    refine (frameTorsorFunctor_map_hom_app hJ hZ _ (op T) p).trans
+      ((frameSheafObjEquiv N.of.obj T).injective (Iso.ext ?_))
+    simp only [frameSheafObjEquiv_frameMapOfIso, Iso.trans_hom, Functor.mapIso_hom,
+      ObjectProperty.ι_map, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom, asIso_hom]
     exact ((Iso.inv_comp_eq _).mp (hφ T p).symm).symm
 
 instance : (frameTorsorFunctor (S := S) hJ hZ).EssSurj where
