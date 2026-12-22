@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.FreeGroup.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness
-import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.PresentedGroup
 import TauCeti.RepresentationTheory.OfMulAction
 
 /-!
@@ -21,7 +21,7 @@ the **Fox derivative** `∂/∂t : R[F] → R[F]` is the `R`-linear map determin
 `∂(s)/∂t = δ_{st}` on the generators (`TauCeti.MonoidAlgebra.foxDerivative`). On group
 elements it is the one-cocycle of the left regular action of `F` on `R[F]` with value `1` on `t`
 and `0` on the other generators, that is the free cocycle `Representation.freeCocycle` of that
-representation.
+representation (`TauCeti.MonoidAlgebra.foxDerivative_single`).
 
 The Fox derivatives detect the coefficients of a combination of the elements `s - 1`:
 `∂(∑ₛ cₛ (s - 1))/∂t = c_t`. So these elements are linearly independent over `R[F]`; since they
@@ -80,7 +80,10 @@ noncomputable def foxDerivative (t : ι) :
 
 variable {R}
 
-private theorem foxDerivative_single (t : ι) (w : FreeGroup ι) (r : R) :
+/-- The Fox derivative `∂/∂t` of `r w`, for a group element `w`, is `r` times the value at `w`
+of the free cocycle `Representation.freeCocycle` of the left regular representation that is `1` on
+`t` and `0` on the other generators. -/
+theorem foxDerivative_single (t : ι) (w : FreeGroup ι) (r : R) :
     foxDerivative R t (single w r) =
       r • Representation.freeCocycle (Representation.leftRegular R (FreeGroup ι))
         (Finsupp.single t 1) w := by
