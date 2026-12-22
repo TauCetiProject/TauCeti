@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.FiberwiseEquivalence
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.SegalCondition
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.LM
 public import TauCeti.AlgebraicTopology.Quasicategory.Monoidal
 import TauCeti.CategoryTheory.CategoryOfOperators.Nerve.Projection
