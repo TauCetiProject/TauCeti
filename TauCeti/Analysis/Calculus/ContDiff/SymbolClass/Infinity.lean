@@ -341,8 +341,9 @@ theorem isBigO_comp_sub_self (hf : IsSymbolAtInfinity 1 ℓ f) (hσ : σ < 1)
   -- For large `x`, `ψ x` lies in the ball of radius `‖x‖ / 2` about `x`, on which the derivative
   -- of `f` is `O(‖x‖ ^ (ℓ - 1))`; the mean value inequality then bounds `f (ψ x) - f x`.
   refine IsBigO.of_bound (C * 2 ^ |ℓ - 1| * D) ?_
-  filter_upwards [eventually_norm_le_half_mul_norm_of_isBigO_norm_rpow hσ hψ, hD.bound,
-    eventually_cobounded_le_norm (2 * R + 1)] with x hsm hDx hxR
+  filter_upwards [(isLittleO_norm_of_isBigO_norm_rpow hσ hψ).def (c := 1 / 2) (by norm_num),
+    hD.bound, eventually_cobounded_le_norm (2 * R + 1)] with x hsm hDx hxR
+  rw [norm_norm] at hsm
   have hx0 : 0 < ‖x‖ := by linarith
   -- On the ball of radius `‖x‖ / 2` about `x`, the norm is comparable to `‖x‖`.
   have hball : ∀ z ∈ Metric.closedBall x (1 / 2 * ‖x‖), 1 / 2 * ‖x‖ ≤ ‖z‖ ∧ ‖z‖ ≤ 2 * ‖x‖ := by
