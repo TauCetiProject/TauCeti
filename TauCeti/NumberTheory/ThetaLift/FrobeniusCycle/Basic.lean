@@ -60,8 +60,7 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
 * `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven`,
   `TauCeti.FrobeniusCycle.letterMatrix_mul_diagonal_mul_letterMatrix_of_not_isEven`: the letter
   matrices of `g` and `β` with `diag(ι_s(d))` between them are the letter map of `g · diag(d) · β`
-  at an even letter, and its transpose for `β⁻¹ · diag(d) · g⁻¹` at an odd letter (for
-  `d = p ^ [deep]`, the depth scaling between letter matrices).
+  at an even letter, and its transpose for `β⁻¹ · diag(d) · g⁻¹` at an odd letter.
 * `TauCeti.FrobeniusCycle.defectWeight_sub_mem_Icc`,
   `TauCeti.FrobeniusCycle.abs_defect_le`: at each letter, the weight at `posIndex` minus the
   weight at `negIndex` lies in `[0, 3 / 2]` (it is `0` when the two indices coincide), and an
@@ -78,7 +77,7 @@ of the letter matrices with the Levi and parahoric subgroups of `GL_k(W)` is in
   `New.FrobeniusCycle.defectWeight_sub_mem_Icc`,
   `New.FrobeniusCycle.abs_weight_defectWeight_le`), and file
   `New/UpperBound/Divisibility/HeckeEdges.lean` (`New.Columns.smul_transpose_map_eq_letterMatrix`,
-  whose letter-map half is the depth scaling between letter matrices here).
+  whose letter-map half is the identity for a diagonal between letter matrices here).
 -/
 
 public section
@@ -463,8 +462,9 @@ theorem depth_single (r : ℕ) (x : Fin k × ZMod N) (m : ℕ) :
   simp [depth, Finsupp.weight_single]
 
 /-- **A diagonal between letter matrices, at an even letter.** The letter matrices of `g` and `β`
-with `diag(ι_s(d))` between them are `ι s` applied to the matrix `g · diag(d) · β` over `W`; for
-`d = p ^ [deep]` this is the depth scaling between letter matrices. -/
+with `diag(ι_s(d))` between them are `ι s` applied to the matrix `g · diag(d) · β` over `W`. For
+`d i = T.p ^ (if T.IsDeep r (i, s) then 1 else 0)`, the exponent of `T.p` in `d i` is the depth
+`T.depth r` of the single variable `x (i, s)`. -/
 theorem letterMatrix_mul_diagonal_mul_letterMatrix_of_isEven {s : ZMod N} (hs : T.isEven s = true)
     (d : Fin k → W) (g β : GL (Fin k) W) :
     T.letterMatrix s g * diagonal (fun i ↦ T.ι s (d i)) * T.letterMatrix s β =
