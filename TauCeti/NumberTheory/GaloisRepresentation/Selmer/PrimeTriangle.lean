@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.OddPart
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Tame.GeneratorFamily
 public import TauCeti.RingTheory.FittingIdeal.TriangleCost
+import TauCeti.Algebra.Ring.Units
 import TauCeti.NumberTheory.Cyclotomic.Inertia
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Cyclotomic
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -161,43 +162,30 @@ theorem IsTameGeneratorFamily.tateTwistChar_algAutCongr_smul (hw : IsTameGenerat
   have hkill : (ℓ : ℤ_[ℓ]) ^ ν • x = 0 := Ideal.Quotient.smul_eq_zero_of_algebraMap_mem (by simp) x
   refine ⟨by simp [hτ], ?_⟩
   -- `cyc(φ j)^{−e} - 1` is a multiple of `ℓ^ν`, which kills `x`
-  obtain ⟨d, hd⟩ := hw.pow_dvd_cyclotomicCharacter_pow_sub_one j e
+  obtain ⟨d, hd⟩ :=
+    Units.dvd_val_inv_sub_one_iff.mpr (hw.pow_dvd_cyclotomicCharacter_pow_sub_one j e)
   set u := cyclotomicCharacter (AlgebraicClosure E) ℓ (φ j).toRingEquiv
-  have hinv : (↑(u⁻¹ ^ e) : ℤ_[ℓ]) - 1 = (ℓ : ℤ_[ℓ]) ^ ν * (-(↑(u⁻¹ ^ e) : ℤ_[ℓ]) * d) := by
-    have h1 : (↑(u⁻¹ ^ e) : ℤ_[ℓ]) * ↑(u ^ e) = 1 := by
-      rw [← Units.val_mul, inv_pow, inv_mul_cancel, Units.val_one]
-    linear_combination (-(↑(u⁻¹ ^ e) : ℤ_[ℓ])) * hd + h1
-  have hsub : (↑(u⁻¹ ^ e) : ℤ_[ℓ]) • x - x = ((↑(u⁻¹ ^ e) : ℤ_[ℓ]) - 1) • x := by
-    rw [sub_smul, one_smul]
-  rw [tateTwistChar_apply, algebraMap_smul, ← sub_eq_zero, hsub, hinv, mul_comm, mul_smul, hkill,
-    smul_zero]
+  have hsub : (↑(u⁻¹ ^ e) : ℤ_[ℓ]) • x - x = (d * (ℓ : ℤ_[ℓ]) ^ ν) • x := by
+    rw [inv_pow, mul_comm d, ← hd, sub_smul, one_smul]
+  rw [tateTwistChar_apply, algebraMap_smul, ← sub_eq_zero, hsub, mul_smul, hkill, smul_zero]
 
 omit [LinearOrder J] in
 /-- **Values at conjugate inverses.** In a tame generator family, a cocycle `z` in `(O/ℓ^ν)(−e)`
 has `z ((τ j^c)⁻¹) = −z (τ j^c)` and `z ((φ j^c)⁻¹) = −z (φ j^c)`. -/
 theorem IsTameGeneratorFamily.apply_inv_algAutCongr_eq_neg (hw : IsTameGeneratorFamily ℓ ν w τ φ)
-    {e : ℕ} {z : Gal(AlgebraicClosure E/E) → O ⧸ Ideal.span {(ℓ : O) ^ ν}}
-    (hz : ∀ g g', z (g * g') = z g + tateTwistChar ℓ E (AlgebraicClosure E) O e g • z g')
+    {e : ℕ} {X : Set Gal(AlgebraicClosure E/E)}
+    {z : Gal(AlgebraicClosure E/E) → O ⧸ Ideal.span {(ℓ : O) ^ ν}}
+    (hz : z ∈ cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν})
+      (tateTwistChar ℓ E (AlgebraicClosure E) O e) X ∅)
     (j : J) :
     z ((complexConj E).toRingEquiv.algAutCongr c hc (τ j))⁻¹ =
         -z ((complexConj E).toRingEquiv.algAutCongr c hc (τ j)) ∧
       z ((complexConj E).toRingEquiv.algAutCongr c hc (φ j))⁻¹ =
-        -z ((complexConj E).toRingEquiv.algAutCongr c hc (φ j)) := by
-  have h1 : z 1 = 0 := by
-    have := hz 1 1
-    rw [mul_one, map_one, one_smul] at this
-    simpa using this
-  -- at an element `g` acting trivially, `0 = z (g⁻¹ g) = z g⁻¹ + z g`
-  have key (g : Gal(AlgebraicClosure E/E))
-      (hg : ∀ x : O ⧸ Ideal.span {(ℓ : O) ^ ν},
-        tateTwistChar ℓ E (AlgebraicClosure E) O e g • x = x) : z g⁻¹ = -z g := by
-    have hg' : tateTwistChar ℓ E (AlgebraicClosure E) O e g⁻¹ • z g = z g := by
-      conv_lhs => rw [← hg (z g), smul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
-    have := hz g⁻¹ g
-    rw [inv_mul_cancel, h1, hg'] at this
-    exact eq_neg_of_add_eq_zero_left this.symm
-  exact ⟨key _ fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j x).1,
-    key _ fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j x).2⟩
+        -z ((complexConj E).toRingEquiv.algAutCongr c hc (φ j)) :=
+  ⟨apply_inv_eq_neg_of_mem_cocycleSelmerModule (map_mul _) (map_one _) hz
+      fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j x).1,
+    apply_inv_eq_neg_of_mem_cocycleSelmerModule (map_mul _) (map_one _) hz
+      fun x ↦ (hw.tateTwistChar_algAutCongr_smul hc e j x).2⟩
 
 omit [LinearOrder J] in
 /-- **Unramified outside `ℓ`.** In a tame generator family, a cocycle in `(O/ℓ^ν)(−e)` unramified
@@ -246,8 +234,7 @@ theorem IsPrimeTriangle.pow_smul_apply_eq [Fintype J]
       z (φ i) = z ((complexConj E).toRingEquiv.algAutCongr c hc (φ i))⁻¹) :
     ((ℓ : O) ^ h) • z (τ j) =
       ((ℓ : O) ^ h) • z ((complexConj E).toRingEquiv.algAutCongr c hc (τ j))⁻¹ := by
-  have hinv (i : J) := htri.isTameGeneratorFamily.apply_inv_algAutCongr_eq_neg hc
-    (mem_cocycleSelmerModule_iff.mp hz).2.1 i
+  have hinv (i : J) := htri.isTameGeneratorFamily.apply_inv_algAutCongr_eq_neg hc hz i
   have hy := add_comp_algAutCongr_mem_evenCocycles hc hcc (S := Set.range w) hz
   have h := htri.pow_smul_eq_zero j _ hy fun i hi ↦ ⟨?_, fun hti ↦ ?_⟩
   · rw [(hinv j).1, smul_neg, eq_neg_iff_add_eq_zero, ← smul_add]
@@ -291,13 +278,10 @@ theorem IsPrimeTriangle.hasTriangleCost [Fintype J]
   -- a member of `Z` vanishing on `A` has all the local conditions of the even cocycles
   have hsel {z} (hz : z ∈ Z ⊓ Submodule.pi A fun _ ↦ ⊥) :
       z ∈ cocycleSelmerModule O (O ⧸ Ideal.span {(ℓ : O) ^ ν})
-        (tateTwistChar ℓ E (AlgebraicClosure E) O e) (X ∪ A) ∅ := by
-    obtain ⟨hlc, hcoc, hX, hL⟩ := mem_cocycleSelmerModule_iff.mp (hZ hz.1)
-    refine mem_cocycleSelmerModule_iff.mpr ⟨hlc, hcoc, fun g hg ↦ ?_, hL⟩
-    rcases hg with hg | hg
-    exacts [hX g hg, by simpa using hz.2 g hg]
+        (tateTwistChar ℓ E (AlgebraicClosure E) O e) (X ∪ A) ∅ :=
+    mem_cocycleSelmerModule_union_iff.mpr ⟨hZ hz.1, fun g hg ↦ by simpa using hz.2 g hg⟩
   have hinv {z} (hz : z ∈ Z) (j : J) := htri.isTameGeneratorFamily.apply_inv_algAutCongr_eq_neg hc
-    (mem_cocycleSelmerModule_iff.mp (hZ hz)).2.1 j
+    (hZ hz) j
   refine Submodule.hasTriangleCost_iff.mpr ⟨A, fun j hj z hz hτ hφ ↦ ?_,
     fun Z₁ hZ₁ hτ₁ hφ₁ ↦ hb.trans' (add_le_add le_rfl ?_)⟩
   · -- the triangle clause, for the even part `z + z ∘ σ`
@@ -320,10 +304,8 @@ theorem IsPrimeTriangle.hasTriangleCost [Fintype J]
         (htri.four_mul_sq_dvd e he₀ he))
     · rw [show ψ g = φ (hread' g hg).choose from dite_eq_left hg]
       exact (hread' g hg).choose_spec.2 y hy
-    · obtain ⟨hlc, hcoc, hX, hL⟩ := mem_cocycleSelmerModule_iff.mp (hunr hz)
-      refine mem_cocycleSelmerModule_iff.mpr ⟨hlc, hcoc, fun g hg ↦ ?_, hL⟩
-      rcases hg with hg | hg
-      exacts [hX g hg, by simpa using (hZ₁ hz).2 g hg]
+    · exact mem_cocycleSelmerModule_union_iff.mpr
+        ⟨hunr hz, fun g hg ↦ by simpa using (hZ₁ hz).2 g hg⟩
     · have hj := (hread' g hg).choose_spec.1
       have := hφ₁ z hz _ (by simpa using hj)
       rw [(hinv (hZ₁ hz).1 _).2] at this
