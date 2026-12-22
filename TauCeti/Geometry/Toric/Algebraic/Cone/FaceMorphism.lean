@@ -47,7 +47,7 @@ noncomputable def rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injec
     fun {ρ} hρ ↦ (h.faceOrderIso_finrank_span hf ρ).trans hρ
 
 @[simp]
-theorem rayEmbedding_apply_toPointedCone (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective F)
+theorem toPointedCone_rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective F)
     (ρ : ToricRay σ) : (h.rayEmbedding hf ρ).toPointedCone = ρ.toPointedCone.map F :=
   h.faceOrderIso_apply hf _
 
@@ -66,7 +66,7 @@ theorem range_rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective
   ext ρ
   constructor
   · rintro ⟨ν, rfl⟩
-    simp only [Set.mem_ofPred_eq, rayEmbedding_apply_toPointedCone]
+    simp only [Set.mem_ofPred_eq, toPointedCone_rayEmbedding]
     exact (ν.val.isFaceOf.map F hf).le
   · intro hρ
     obtain ⟨ν, hν⟩ := e.surjective ⟨ρ.val, PointedCone.Face.toPointedCone_le_toPointedCone.mp hρ⟩
@@ -239,10 +239,10 @@ noncomputable def rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegra
   h.isFaceOf.rayEmbedding (hi.extend_injective hj h.injective)
 
 @[simp]
-theorem rayEmbedding_apply_toPointedCone (h : IsFaceMorphism hi j σ τ f)
+theorem toPointedCone_rayEmbedding (h : IsFaceMorphism hi j σ τ f)
     (hj : IsIntegralLattice j) (ρ : ToricRay σ) :
     (h.rayEmbedding hj ρ).toPointedCone = ρ.toPointedCone.map (hi.extend j f) :=
-  h.isFaceOf.rayEmbedding_apply_toPointedCone (hi.extend_injective hj h.injective) ρ
+  h.isFaceOf.toPointedCone_rayEmbedding (hi.extend_injective hj h.injective) ρ
 
 @[simp]
 theorem mem_rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
