@@ -50,10 +50,9 @@ theorem not_isGerbeOver_classifying {T : Scheme.{u}} [Nontrivial (G.obj.obj (op 
   let A := (Sheaf.MulActionSheaf.point G).actionGroupoid
   let x : (CategoryTheory.GroupoidObject.toPseudofunctor.{u + 1} A).obj (.mk (op T)) :=
     ⟨PUnit.unit⟩
-  have hBG : ∀ y y' : (Stack.classifying Scheme.fppfTopology G).obj (.mk (op T)),
-      Subsingleton (y ⟶ y') := by
+  have hBG : Quiver.IsThin ((Stack.classifying Scheme.fppfTopology G).obj (.mk (op T))) := by
     rw [← classifying_toSchPseudofunctor]
-    exact hp.subsingleton_hom hX
+    exact hp.isThin hX T
   have hx : Subsingleton (x ⟶ x) :=
     ⟨fun _ _ ↦ ((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.map_injective
       ((hBG _ _).elim _ _)⟩

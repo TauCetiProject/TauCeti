@@ -22,9 +22,10 @@ fppf-locally to an isomorphism between `x` and `x'` (Stacks, Definition 101.28.1
 Gerbes are stable under base change and composition, descend along locally essentially surjective
 base changes, and depend on `X` and `Y` only up to equivalence. A gerbe over `Y` which is faithful
 on fibres is an equivalence. In particular a stack in groupoids with thin fibres, such as an fppf
-sheaf, is a gerbe over `Y` only through an equivalence, and then the objects of `Y` have no
-nontrivial automorphisms (`StackInGroupoids.Hom.IsGerbeOver.subsingleton_aut`). For instance, the
-morphism from the base to the classifying stack of a nontrivial group is not a gerbe.
+sheaf, is a gerbe over `Y` only through an equivalence, and then `Y` has thin fibres
+(`StackInGroupoids.Hom.IsGerbeOver.isThin`), so its objects have no nontrivial automorphisms
+(`CategoryTheory.subsingleton_iso`). For instance, the morphism from the base to the classifying
+stack of a nontrivial group is not a gerbe.
 
 Being a gerbe over some stack is weaker than the condition
 `CategoryTheory.Pseudofunctor.IsGerbe` for the fppf topology, which is being a gerbe over the
@@ -44,6 +45,8 @@ latter only if it is terminal (`StackInGroupoids.isGerbe_ofSheaf_iff`).
   `StackInGroupoids.Hom.IsFiberwiseEquiv.isGerbeOver_vcomp_iff_right`: invariance under equivalences
   of the source and of the target.
 * `StackInGroupoids.Hom.IsGerbeOver.isFiberwiseEquiv`: a faithful gerbe is an equivalence.
+* `StackInGroupoids.Hom.IsGerbeOver.isThin`: if the source of a gerbe has thin fibres, so does the
+  target.
 
 ## References
 
@@ -147,20 +150,14 @@ theorem isGerbeOver_iff_isFiberwiseEquiv_of_isThin (p : Hom X Y) :
     IsFiberwiseEquiv.isGerbeOver⟩
 
 /-- If a stack in groupoids with thin fibres, for instance an fppf sheaf, is a gerbe over a stack in
-groupoids `Y`, there is at most one morphism between two objects of `Y` over a scheme. -/
-theorem IsGerbeOver.subsingleton_hom {p : Hom X Y} (hp : p.IsGerbeOver) {T : Scheme.{u}}
-    (y y' : Y.toSchPseudofunctor.obj (.mk (op T))) : Subsingleton (y ⟶ y') := by
+groupoids `Y`, then `Y` has thin fibres. In particular the objects of `Y` have no nontrivial
+automorphisms, so the morphism from the base to the classifying stack of a nontrivial group is not
+a gerbe. -/
+theorem IsGerbeOver.isThin {p : Hom X Y} (hp : p.IsGerbeOver) (T : Scheme.{u}) :
+    Quiver.IsThin (Y.toSchPseudofunctor.obj (.mk (op T))) := fun _ _ ↦ by
   have := (isFiberwiseEquiv_iff p).1 ((isGerbeOver_iff_isFiberwiseEquiv_of_isThin hX p).1 hp) T
   let E := (p.app (.mk (op T))).toFunctor.asEquivalence
   exact ⟨fun _ _ ↦ E.inverse.map_injective ((hX T _ _).elim _ _)⟩
-
-/-- If a stack in groupoids with thin fibres, for instance an fppf sheaf, is a gerbe over a stack in
-groupoids `Y`, the objects of `Y` have no nontrivial automorphisms. So the morphism from the base to
-the classifying stack of a nontrivial group is not a gerbe. -/
-theorem IsGerbeOver.subsingleton_aut {p : Hom X Y} (hp : p.IsGerbeOver) {T : Scheme.{u}}
-    (y : Y.toSchPseudofunctor.obj (.mk (op T))) : Subsingleton (Aut y) :=
-  have := hp.subsingleton_hom hX y y
-  ⟨fun _ _ ↦ Aut.ext (Iso.ext (Subsingleton.elim _ _))⟩
 
 end Thin
 
