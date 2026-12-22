@@ -19,8 +19,8 @@ group: polynomial realizations are what specialization of polynomials in `K(T)[Y
 and field realizations are what the inverse Galois problem asks for.
 
 A polynomial realization need not come from an irreducible polynomial: `(Y² - 2)(Y² - 3)` realizes
-`C₂ × C₂` over `ℚ`. Conversely, the degree of a polynomial says nothing about its group: `ℚ(∛2)/ℚ`
-has degree `3` but is not Galois, so it realizes no group.
+`C₂ × C₂` over `ℚ`. A finite extension need not realize any group: `ℚ(∛2)/ℚ` has degree `3` but is
+not Galois, although its defining polynomial `Y³ - 2` realizes `S₃` through its splitting field.
 
 A realization carries its isomorphism with `G`; it is not merely the statement that one exists.
 Mathlib's `IsGaloisGroup G K L` records instead a specified faithful action of `G` on `L`;
@@ -32,6 +32,7 @@ Mathlib's `IsGaloisGroup G K L` records instead a specified faithful action of `
   `Gal(L/K) ≃* G`.
 * `TauCeti.PolynomialRealization f G`: `f` is separable, with an isomorphism `f.Gal ≃* G`.
 * `TauCeti.HasRealization K G`: `G` is the Galois group of some finite Galois extension of `K`.
+* `TauCeti.InverseGaloisProblem`: every finite group is realized over `ℚ`. This is an open problem.
 
 ## Main results
 
@@ -186,10 +187,16 @@ of `K`. The extension is taken in the universe of `K`. -/
 def HasRealization (K : Type u) [Field K] (G : Type w) [Group G] : Prop :=
   ∃ (L : Type u) (_ : Field L) (_ : Algebra K L), Nonempty (FieldRealization K L G)
 
+/-- Unfolds `TauCeti.HasRealization`: `G` is realized over `K` exactly when some extension `L/K`
+in the universe of `K` is a field realization of `G`. -/
+theorem hasRealization_iff : HasRealization K G ↔
+    ∃ (L : Type u) (_ : Field L) (_ : Algebra K L), Nonempty (FieldRealization K L G) :=
+  Iff.rfl
+
 /-- A field realization of `G` over `K` shows that `G` is realized over `K`. -/
 theorem FieldRealization.hasRealization {L : Type u} [Field L] [Algebra K L]
     (ρ : FieldRealization K L G) : HasRealization K G :=
-  ⟨L, inferInstance, inferInstance, ⟨ρ⟩⟩
+  hasRealization_iff.mpr ⟨L, inferInstance, inferInstance, ⟨ρ⟩⟩
 
 /-- A polynomial realization of `G` over `K` shows that `G` is realized over `K`, by the splitting
 field of the polynomial. -/
@@ -201,16 +208,27 @@ theorem PolynomialRealization.hasRealization {f : K[X]} (ρ : PolynomialRealizat
 separable polynomial over `K`. -/
 theorem hasRealization_iff_exists_polynomialRealization :
     HasRealization K G ↔ ∃ f : K[X], Nonempty (PolynomialRealization f G) :=
-  ⟨fun ⟨_, _, _, ⟨ρ⟩⟩ ↦ ρ.exists_polynomialRealization, fun ⟨_, ⟨ρ⟩⟩ ↦ ρ.hasRealization⟩
+  ⟨fun h ↦ let ⟨_, _, _, ⟨ρ⟩⟩ := hasRealization_iff.mp h; ρ.exists_polynomialRealization,
+    fun ⟨_, ⟨ρ⟩⟩ ↦ ρ.hasRealization⟩
 
 /-- A realized group is finite. -/
 theorem HasRealization.finite (h : HasRealization K G) : Finite G :=
-  let ⟨_, _, _, ⟨ρ⟩⟩ := h
+  let ⟨_, _, _, ⟨ρ⟩⟩ := hasRealization_iff.mp h
   ρ.finite
 
 /-- Realizability over `K` depends only on the isomorphism class of the group. -/
 theorem HasRealization.of_mulEquiv (h : HasRealization K G) (φ : G ≃* G') : HasRealization K G' :=
-  let ⟨_, _, _, ⟨ρ⟩⟩ := h
+  let ⟨_, _, _, ⟨ρ⟩⟩ := hasRealization_iff.mp h
   (ρ.congr AlgEquiv.refl φ).hasRealization
+
+/-- The **inverse Galois problem** over `ℚ`: every finite group is the Galois group of a finite
+Galois extension of `ℚ`. This is an open problem. -/
+def InverseGaloisProblem : Prop :=
+  ∀ (G : Type) [Group G] [Finite G], HasRealization ℚ G
+
+/-- Unfolds `TauCeti.InverseGaloisProblem`: every finite group is realized over `ℚ`. -/
+theorem inverseGaloisProblem_iff :
+    InverseGaloisProblem ↔ ∀ (G : Type) [Group G] [Finite G], HasRealization ℚ G :=
+  Iff.rfl
 
 end TauCeti
