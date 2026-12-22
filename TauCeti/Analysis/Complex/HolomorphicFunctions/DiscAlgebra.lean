@@ -14,7 +14,6 @@ public import Mathlib.Topology.Algebra.Algebra
 public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.Basic
 import Mathlib.Analysis.Analytic.Constructions
-import Mathlib.Analysis.Normed.Affine.AddTorsor
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.Topology.ContinuousMap.Polynomial
 import TauCeti.Analysis.Analytic.ContinuousMap
@@ -611,41 +610,6 @@ theorem norm_aeval_coord_eq_sSup (p : ℂ[X]) :
     ‖Polynomial.aeval (coord c R) p‖ = sSup ((fun z => ‖p.eval z‖) '' closedBall c R) := by
   rw [norm_eq_sSup_extend, Set.image_congr fun z hz => by rw [extend_aeval_coord p hz]]
 
-/-- Every element of `discAlgebra c R` is uniformly approximated on `closedBall c R` by a
-function holomorphic on a strictly larger open disc `ball c R₁` (`R < R₁`). -/
-theorem exists_differentiableOn_ball_norm_sub_lt (f : discAlgebra c R) {ε : ℝ} (hε : 0 < ε) :
-    ∃ R₁ > R, ∃ g : ℂ → ℂ, DifferentiableOn ℂ g (ball c R₁) ∧
-      ∀ z ∈ closedBall c R, ‖extend f z - g z‖ < ε := by
-  rcases lt_trichotomy R 0 with hR | rfl | hR
-  · exact ⟨0, hR, 0, differentiableOn_const 0, by simp [closedBall_eq_empty.2 hR]⟩
-  · exact ⟨1, zero_lt_one, fun _ => extend f c, differentiableOn_const _, by simp [hε]⟩
-  · obtain ⟨δ, hδ, hδ_bound⟩ := Metric.uniformContinuousOn_iff.mp
-      ((isCompact_closedBall c R).uniformContinuousOn_of_continuous (continuousOn_extend f)) ε hε
-    set t : ℝ := min (1 / 2) (δ / (2 * R))
-    have ht_pos : 0 < t := lt_min (by norm_num) (div_pos hδ (by positivity))
-    set r : ℝ := 1 - t
-    have hr_pos : 0 < r := by linarith [min_le_left (1 / 2) (δ / (2 * R))]
-    have hr_norm : ‖(r : ℂ)‖ = r := by rw [Complex.norm_real, Real.norm_of_nonneg hr_pos.le]
-    have ht_norm : ‖1 - (r : ℂ)‖ = t := by
-      simp [r, Complex.norm_real, Real.norm_of_nonneg ht_pos.le]
-    refine ⟨R / r, (lt_div_iff₀ hr_pos).mpr (by nlinarith),
-      fun z => extend f (AffineMap.homothety c (r : ℂ) z), ?_, fun z hz => ?_⟩
-    · refine (differentiableOn_extend f).comp
-        (by simp only [AffineMap.coe_homothety, vsub_eq_sub, vadd_eq_add]; fun_prop :
-          DifferentiableOn ℂ (AffineMap.homothety c (r : ℂ)) (ball c (R / r))) fun z hz => ?_
-      rw [mem_ball, dist_homothety_center, hr_norm, dist_comm]
-      exact (lt_div_iff₀' hr_pos).mp (mem_ball.mp hz)
-    · have hrz_mem : AffineMap.homothety c (r : ℂ) z ∈ closedBall c R := by
-        rw [mem_closedBall, dist_homothety_center, hr_norm, dist_comm]
-        nlinarith [mem_closedBall.mp hz, dist_nonneg (x := z) (y := c)]
-      have hdist_lt : dist z (AffineMap.homothety c (r : ℂ) z) < δ := by
-        rw [dist_comm, dist_homothety_self, ht_norm, dist_comm]
-        calc t * dist z c ≤ (δ / (2 * R)) * R :=
-              mul_le_mul (min_le_right _ _) (mem_closedBall.mp hz) dist_nonneg (by positivity)
-          _ = δ / 2 := by field_simp
-          _ < δ := half_lt_self hδ
-      simpa [dist_eq_norm] using hδ_bound z hz _ hrz_mem hdist_lt
-
 /-- Complex polynomials are dense in the disc algebra `TauCeti.discAlgebra c R` for every centre
 `c : ℂ` and radius `R : ℝ`. -/
 theorem denseRange_aeval_coord (c : ℂ) (R : ℝ) :
@@ -653,7 +617,8 @@ theorem denseRange_aeval_coord (c : ℂ) (R : ℝ) :
   rw [Metric.denseRange_iff]
   intro f ε hε
   obtain ⟨R₁, hR₁, g, hg_diff, hg_close⟩ :=
-    exists_differentiableOn_ball_norm_sub_lt f (half_pos hε)
+    (continuousOn_extend f).exists_differentiableOn_ball_norm_sub_lt
+      (differentiableOn_extend f) (half_pos hε)
   obtain ⟨h, hh_diff, hh_close⟩ :=
     hg_diff.exists_differentiable_norm_sub_lt hR₁ (by positivity : 0 < ε / 4)
   obtain ⟨P, hP_close⟩ :=
