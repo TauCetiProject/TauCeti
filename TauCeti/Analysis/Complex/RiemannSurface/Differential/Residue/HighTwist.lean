@@ -56,8 +56,8 @@ theorem eventually_subsingleton_divisorCechCohomology_one_sigma_add_nsmul
     (hD : ∀ i, 0 < WeilDivisor.degree
       (WeilDivisor.pullback (f := Sigma.mk i) sigma_mk_injective D)) :
     ∀ᶠ n : ℕ in atTop, Subsingleton (divisorCechCohomology (A + n • D) 1) := by
-  have : Finite ι := WeilDivisor.finite_index_of_pullback_sigmaMk_ne_zero (D := D) fun i he ↦
-    (hD i).ne' ((congrArg WeilDivisor.degree he).trans (map_zero _))
+  have : Finite ι := WeilDivisor.finite_index_of_pullback_sigmaMk_ne_zero (D := D) fun i ↦
+    ne_zero_of_map (hD i).ne'
   refine Eventually.mono ?_ fun _ h ↦ subsingleton_divisorCechCohomology_one_sigma_of_degree_gt h
   refine eventually_all.mpr fun i ↦ ?_
   let R := WeilDivisor.pullback (X := X i) (f := Sigma.mk i) sigma_mk_injective

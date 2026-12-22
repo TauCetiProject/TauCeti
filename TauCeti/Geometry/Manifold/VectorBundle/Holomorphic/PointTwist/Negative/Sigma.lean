@@ -57,8 +57,7 @@ theorem eventually_subsingleton_negDivisorTwist_sigma
   have hr (i : ι) : 0 ≤ R i := by
     exact (map_zero (pullback (f := Sigma.mk i) sigma_mk_injective)).symm.le.trans
       (pullback_mono sigma_mk_injective hD)
-  have hne (i : ι) : R i ≠ 0 := fun he ↦
-    (hpos i).ne' ((congrArg degree he).trans (map_zero _))
+  have hne (i : ι) : R i ≠ 0 := ne_zero_of_map (hpos i).ne'
   have : Finite ι := finite_index_of_pullback_sigmaMk_ne_zero (D := D) hne
   let M (i : ι) := Finsupp.toMultiset (nonnegEquivFinsupp ⟨R i, hr i⟩)
   have count (i : ι) (z : X i) : ((M i).count z : ℤ) = coeff (R i) z := by
