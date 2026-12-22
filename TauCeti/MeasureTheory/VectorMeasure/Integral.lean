@@ -23,6 +23,10 @@ Convergence in L¹ of the variation measure gives convergence of set integrals u
 over all sets (`tendstoUniformly_setIntegral_of_L1`). In particular this controls an entire
 indefinite integral, including all its observation times, with one error estimate.
 
+The measure can also vary: if the variation of `ν i - μ` on a set tends to `0`, then the integrals
+over this set of a bounded function against `ν i` converge to its integral against `μ`
+(`tendsto_setIntegral_of_tendsto_variation_sub`).
+
 ## Main declarations
 
 * `MeasureTheory.VectorMeasure.map_integral_comp_eq_integral_mapRangeL`: naturality of the
@@ -36,6 +40,8 @@ indefinite integral, including all its observation times, with one error estimat
   underlying integration of scalar functions.
 * `MeasureTheory.VectorMeasure.tendstoUniformly_setIntegral_of_L1`: uniform convergence of
   set integrals under L¹ convergence for the variation measure.
+* `MeasureTheory.VectorMeasure.tendsto_setIntegral_of_tendsto_variation_sub`: convergence of the
+  integrals of a bounded function against vector measures which converge in variation.
 -/
 
 public section
@@ -173,5 +179,30 @@ theorem tendstoUniformly_setIntegral_of_L1
   simp_rw [eDist_eq_eNorm_sub]
   gcongr
   exact variation_restrict_le.trans Measure.restrict_le_self
+
+/-- **Convergence of integrals against measures converging in variation.** If the variation of
+`ν i - μ` on `s` tends to `0`, then the integrals on `s` against `ν i` of a function bounded on `s`
+converge to its integral against `μ`. -/
+theorem tendsto_setIntegral_of_tendsto_variation_sub
+    {X E F G ι : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {μ : VectorMeasure X F} {ν : ι → VectorMeasure X F} (B : E →L[ℝ] F →L[ℝ] G)
+    {f : X → E} {s : Set X} {C : ℝ} {l : Filter ι} (hC : ∀ x ∈ s, ‖f x‖ ≤ C)
+    (hμ : μ.IntegrableOn f s) (hν : ∀ᶠ i in l, (ν i).IntegrableOn f s)
+    (hlim : Tendsto (fun i ↦ (ν i - μ).variation s) l (𝓝 0)) :
+    Tendsto (fun i ↦ ∫ᵛ x in s, f x ∂[B; ν i]) l (𝓝 (∫ᵛ x in s, f x ∂[B; μ])) := by
+  rw [tendsto_iff_edist_tendsto_0]
+  have hbound := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal C * ‖B‖ₑ) hlim
+    (Or.inr (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (by simp)))
+  rw [mul_zero] at hbound
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hν] with i hi
+  rw [eDist_eq_eNorm_sub, ← integral_sub_vectorMeasure hi hμ, ← restrict_sub]
+  refine eNorm_setIntegral_le_of_eNorm_le_const fun x hx ↦ ?_
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (hC x hx)
 
 end MeasureTheory.VectorMeasure

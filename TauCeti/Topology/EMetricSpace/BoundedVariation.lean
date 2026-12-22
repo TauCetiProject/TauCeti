@@ -44,6 +44,8 @@ by an integer multiple of the period, so it is the same on every interval of per
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
 * `BoundedVariationOn.summable_dist`: along a monotone sequence, the consecutive increments of a
   function of bounded variation are summable.
+* `BoundedVariationOn.leftLim_sub` and `BoundedVariationOn.rightLim_sub`: one-sided limits of a
+  difference of functions of bounded variation.
 * `TauCeti.eVariationOn_le_liminf_of_eventually_le`: an eventual bound on the total variations of
   a family of maps bounds the total variation of a pointwise limit by the `liminf` of the bounds.
 * `eVariationOn.comp_inter_Icc_eq_of_antitoneOn`: the antitone counterpart of Mathlib's
@@ -284,6 +286,19 @@ theorem LocallyBoundedVariationOn.sub
 end AddGroup
 
 end AdditionSubtraction
+
+open scoped Topology in
+/-- The left limit of a difference of functions of bounded variation is the difference of their left
+limits. -/
+@[to_dual /-- The right limit of a difference of functions of bounded variation is the difference of
+their right limits. -/]
+theorem BoundedVariationOn.leftLim_sub {α E : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderTopology α] [EMetricSpace E] [CompleteSpace E] [Sub E] [ContinuousSub E] {f g : α → E}
+    (hf : BoundedVariationOn f univ) (hg : BoundedVariationOn g univ) (x : α) :
+    (f - g).leftLim x = f.leftLim x - g.leftLim x := by
+  obtain hx | hx := (𝓝[<] x).eq_or_neBot
+  · simp [leftLim_eq_of_eq_bot _ hx]
+  · exact leftLim_eq_of_tendsto ((hf.tendsto_leftLim x).sub (hg.tendsto_leftLim x))
 
 namespace eVariationOn
 
