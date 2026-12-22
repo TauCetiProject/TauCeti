@@ -1,0 +1,232 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.MultilinearPow
+public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+
+/-!
+# Evaluating a multilinear map on the wedge powers of a smooth form
+
+Let `φ` be a smooth `m`-form on a manifold with values in a normed space `V` and `f` a continuous
+`k`-linear map `V × ⋯ × V → W`. The form `f(φ ∧ ⋯ ∧ φ)` of degree `m * k`, whose value at a point is
+`ContinuousMultilinearMap.multilinearWedgePow` of the value of `φ`, is smooth
+(`TauCeti.SmoothForm.multilinearWedgePow`), as it is an iterated wedge along the evaluation pairings
+`(V →L[ℝ] W) × V → W` (`TauCeti.SmoothForm.multilinearWedgePow_succ`).
+
+By the Leibniz rule its exterior derivative is a sum of terms in which one factor `φ` is replaced by
+`dφ`. We record the consequence used in Chern–Weil theory: at a point `x`, the derivative
+`d(f(φ ∧ ⋯ ∧ φ))` vanishes on every family of vectors taken from a set on which `dφ` vanishes
+(`TauCeti.SmoothForm.mextDerivₗ_multilinearWedgePow_apply_eq_zero`). For the curvature `φ` of a
+principal connection `dφ` vanishes on horizontal vectors by the Bianchi identity. In particular
+`f(φ ∧ ⋯ ∧ φ)` is closed when `φ` is.
+
+## Main definitions
+
+* `TauCeti.SmoothForm.multilinearWedgePow f φ`: the smooth form `f(φ ∧ ⋯ ∧ φ)`.
+
+## Main results
+
+* `TauCeti.SmoothForm.multilinearWedgePow_succ`: the recursion in the number of arguments of `f`.
+* `TauCeti.SmoothForm.mextDerivₗ_multilinearWedgePow_apply_eq_zero`: vanishing of the derivative on
+  vectors on which `dφ` vanishes.
+* `TauCeti.SmoothForm.IsClosed.multilinearWedgePow`: closed forms have closed wedge powers.
+* `TauCeti.SmoothForm.multilinearWedgePow_mapCoeff`,
+  `TauCeti.SmoothForm.mpullback_multilinearWedgePow`: naturality in the coefficients and pullback.
+
+## References
+
+* Johan L. Dupont, *Fibre Bundles and Chern–Weil Theory*, Lecture Notes Series 69, Aarhus
+  University, 2003, Chapter 9 (characteristic forms `f(F ∧ ⋯ ∧ F)` of a curvature form).
+-/
+
+public section
+
+noncomputable section
+
+open scoped Manifold ContDiff
+
+universe u w
+
+namespace TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+  {V : Type u} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {V' : Type*} [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {W : Type w} [NormedAddCommGroup W] [NormedSpace ℝ W]
+  {k m : ℕ}
+
+/-- The rough form `f(φ ∧ ⋯ ∧ φ)`. -/
+private def roughPow (f : V [×k]→L[ℝ] W) (φ : RoughForm I M V m) : RoughForm I M W (m * k) :=
+  fun x ↦ f.multilinearWedgePow (E := E) (φ x)
+
+private theorem roughPow_zero (f : V [×0]→L[ℝ] W) (φ : RoughForm I M V m) :
+    roughPow f φ = RoughForm.ofFunction I fun _ ↦ f 0 :=
+  funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦
+    (f.multilinearWedgePow_zero_apply (E := E) (φ x) v).trans
+      (RoughForm.ofFunction_apply (I := I) (fun _ : M ↦ f 0) x v).symm
+
+private theorem roughPow_succ (f : V [×(k + 1)]→L[ℝ] W) (φ : RoughForm I M V m) :
+    roughPow f φ = (roughPow (k := k) f.curryRight φ).wedgeWith
+      (ContinuousLinearMap.id ℝ (V →L[ℝ] W)) φ :=
+  funext fun x ↦ (f.multilinearWedgePow_succ (E := E) (φ x)).trans
+    (RoughForm.wedgeWith_apply' (ContinuousLinearMap.id ℝ (V →L[ℝ] W))
+      (roughPow (k := k) f.curryRight φ) φ x).symm
+
+private theorem mapCoeff_ulift_roughPow (f : V [×k]→L[ℝ] W) (φ : RoughForm I M V m) :
+    RoughForm.mapCoeff (ContinuousLinearEquiv.ulift : ULift.{u} W ≃L[ℝ] W).toContinuousLinearMap
+      (roughPow ((ContinuousLinearEquiv.ulift : ULift.{u} W ≃L[ℝ] W).symm.toContinuousLinearMap
+        |>.compContinuousMultilinearMap f) φ) = roughPow f φ := by
+  funext x
+  ext v
+  rw [RoughForm.mapCoeff_apply]
+  exact congrArg (fun η : E [⋀^Fin (m * k)]→L[ℝ] ULift.{u} W ↦ (η v).down)
+    (ContinuousMultilinearMap.multilinearWedgePow_compContinuousMultilinearMap (E := E)
+      (ContinuousLinearEquiv.ulift : ULift.{u} W ≃L[ℝ] W).symm.toContinuousLinearMap f (φ x))
+
+variable [IsManifold I 1 M]
+
+/-- Smoothness of `f(φ ∧ ⋯ ∧ φ)` for coefficients `W` in a universe closed under `V →L[ℝ] ·`, so
+that the induction may pass from `W` to `V →L[ℝ] W`. -/
+private theorem isSmoothForm_roughPow_aux {φ : RoughForm I M V m} (hφ : IsSmoothForm I ∞ φ) :
+    ∀ (k : ℕ) {W : Type (max u w)} [NormedAddCommGroup W] [NormedSpace ℝ W] (f : V [×k]→L[ℝ] W),
+      IsSmoothForm I ∞ (roughPow f φ)
+  | 0, _, _, _, f => roughPow_zero f φ ▸ isSmoothForm_ofFunction_iff.2 contMDiff_const
+  | k + 1, _, _, _, f => roughPow_succ f φ ▸
+      (isSmoothForm_roughPow_aux hφ k f.curryRight).wedgeWith _ hφ
+
+private theorem isSmoothForm_roughPow {φ : RoughForm I M V m} (hφ : IsSmoothForm I ∞ φ)
+    (f : V [×k]→L[ℝ] W) : IsSmoothForm I ∞ (roughPow f φ) :=
+  mapCoeff_ulift_roughPow f φ ▸ (isSmoothForm_roughPow_aux.{u, w} hφ k _).mapCoeff _
+
+namespace SmoothForm
+
+/-- **The value `f(φ ∧ ⋯ ∧ φ)` of a continuous `k`-linear map on the wedge power of a smooth
+form.** For a smooth `V`-valued form `φ` of degree `m` it is a smooth form of degree `m * k`, given
+at each point by `ContinuousMultilinearMap.multilinearWedgePow`. -/
+def multilinearWedgePow (f : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) : SmoothForm I M W (m * k) :=
+  ⟨roughPow f φ.val, (isSmoothForm_roughPow φ.isSmoothForm f).mem_smoothBundleForms⟩
+
+/-- At a point, `f(φ ∧ ⋯ ∧ φ)` is `f` evaluated on the wedge power of the value of `φ`. -/
+theorem multilinearWedgePow_apply (f : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) (x : M) :
+    (multilinearWedgePow f φ).val x = f.multilinearWedgePow (E := E) (φ.val x) := (rfl)
+
+/-- For `k = 0`, the form `f(φ ∧ ⋯ ∧ φ)` is the constant function `f`. -/
+theorem multilinearWedgePow_zero (f : V [×0]→L[ℝ] W) (φ : SmoothForm I M V m) :
+    (multilinearWedgePow f φ).val = RoughForm.ofFunction I fun _ ↦ f 0 := roughPow_zero f φ.val
+
+/-- `f(φ ∧ ⋯ ∧ φ)` is additive in the multilinear map `f`. -/
+theorem add_multilinearWedgePow (f f' : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) :
+    multilinearWedgePow (f + f') φ = multilinearWedgePow f φ + multilinearWedgePow f' φ :=
+  Subtype.ext <| funext fun x ↦ f.add_multilinearWedgePow (E := E) f' (φ.val x)
+
+/-- `f(φ ∧ ⋯ ∧ φ)` is homogeneous in the multilinear map `f`. -/
+theorem smul_multilinearWedgePow (c : ℝ) (f : V [×k]→L[ℝ] W) (φ : SmoothForm I M V m) :
+    multilinearWedgePow (c • f) φ = c • multilinearWedgePow f φ :=
+  Subtype.ext <| funext fun x ↦ f.smul_multilinearWedgePow (E := E) c (φ.val x)
+
+/-- **Recursion for `f(φ ∧ ⋯ ∧ φ)`**: it is the wedge of the form obtained from `f` curried in its
+last argument with `φ`, along the evaluation pairing. -/
+theorem multilinearWedgePow_succ (f : V [×(k + 1)]→L[ℝ] W) (φ : SmoothForm I M V m) :
+    multilinearWedgePow f φ = SmoothForm.wedgeWith (ContinuousLinearMap.id ℝ (V →L[ℝ] W))
+      (multilinearWedgePow (k := k) f.curryRight φ) φ :=
+  Subtype.ext <| (roughPow_succ f φ.val).trans
+    (coe_wedgeWith (ContinuousLinearMap.id ℝ (V →L[ℝ] W))
+      (multilinearWedgePow (k := k) f.curryRight φ) φ).symm
+
+/-- A coefficient map `L` applied to `φ` moves onto the arguments of `f`. -/
+theorem multilinearWedgePow_mapCoeff (f : V [×k]→L[ℝ] W) (L : V' →L[ℝ] V)
+    (φ : SmoothForm I M V' m) :
+    multilinearWedgePow f (mapCoeff L φ) =
+      multilinearWedgePow (f.compContinuousLinearMap fun _ ↦ L) φ :=
+  Subtype.ext <| funext fun x ↦ by
+    have h : (mapCoeff L φ).val x = L.compContinuousAlternatingMap (φ.val x) := by
+      ext v
+      rw [coe_mapCoeff, RoughForm.mapCoeff_apply]
+      rfl
+    rw [multilinearWedgePow_apply, multilinearWedgePow_apply, h]
+    exact f.multilinearWedgePow_compContinuousAlternatingMap (E := E) L (φ.val x)
+
+/-- Pullback of forms commutes with `φ ↦ f(φ ∧ ⋯ ∧ φ)`. -/
+@[simp]
+theorem mpullback_multilinearWedgePow [IsManifold I' 1 M'] (f : V [×k]→L[ℝ] W) (g : M → M')
+    (hg : ContMDiff I I' ∞ g) (φ : SmoothForm I' M' V m) :
+    mpullback g hg (multilinearWedgePow f φ) = multilinearWedgePow f (mpullback g hg φ) :=
+  Subtype.ext <| funext fun x ↦ by
+    ext v
+    rw [mpullback_apply, multilinearWedgePow_apply, multilinearWedgePow_apply]
+    refine (congrArg (· v) (f.compContinuousLinearMap_multilinearWedgePow
+      (E := E') (E' := E) (φ.val (g x)) (mfderiv I I' g x))).trans ?_
+    congr 2
+    ext w
+    exact (mpullback_apply g hg φ x w).symm
+
+variable [IsManifold I 2 M]
+
+private theorem mextDerivₗ_multilinearWedgePow_apply_eq_zero_aux {φ : SmoothForm I M V m} {x : M}
+    {S : Set (TangentSpace I x)} (hφ : ∀ v : Fin (m + 1) → TangentSpace I x, (∀ i, v i ∈ S) →
+      (mextDerivₗ I m φ).val x v = 0) :
+    ∀ (k : ℕ) {W : Type (max u w)} [NormedAddCommGroup W] [NormedSpace ℝ W] (f : V [×k]→L[ℝ] W)
+      {v : Fin (m * k + 1) → TangentSpace I x}, (∀ i, v i ∈ S) →
+        (mextDerivₗ I (m * k) (multilinearWedgePow f φ)).val x v = 0
+  | 0, _, _, _, f, v, _ => by
+    rw [mextDerivₗ_apply, multilinearWedgePow_zero]
+    refine (congrArg (· v) (mextDeriv_ofFunction (I := I) (fun _ : M ↦ f 0) x)).trans ?_
+    rw [mvfderiv_const]
+    rfl
+  | k + 1, _, _, _, f, v, hv => by
+    rw [multilinearWedgePow_succ]
+    refine (congrArg (fun η : SmoothForm I M _ (m * k + m + 1) ↦ η.val x v)
+      (mextDerivₗ_wedgeWith (ContinuousLinearMap.id ℝ (V →L[ℝ] _))
+        (multilinearWedgePow (k := k) f.curryRight φ) φ)).trans ?_
+    rw [Submodule.coe_add, Pi.add_apply, _root_.add_apply, Submodule.coe_smul, Pi.smul_apply,
+      _root_.smul_apply, cast_apply, cast_apply, wedgeWith_apply, wedgeWith_apply,
+      Finset.sum_eq_zero fun σ _ ↦ ?_, Finset.sum_eq_zero fun σ _ ↦ ?_, smul_zero, smul_zero,
+      smul_zero, add_zero]
+    · rw [hφ (fun j ↦ (v ∘ Fin.cast _) (σ (Fin.natAdd (m * k) j))) fun i ↦ hv _, map_zero,
+        smul_zero]
+    · rw [mextDerivₗ_multilinearWedgePow_apply_eq_zero_aux hφ k f.curryRight
+        (v := fun i ↦ (v ∘ Fin.cast _) (σ (Fin.castAdd m i))) fun i ↦ hv _, map_zero, zero_apply,
+        smul_zero]
+
+/-- **The derivative of `f(φ ∧ ⋯ ∧ φ)` vanishes where `dφ` does.** If, at a point `x`, the
+derivative `dφ` vanishes on every family of tangent vectors in a set `S`, then so does
+`d(f(φ ∧ ⋯ ∧ φ))`: by the Leibniz rule it is a sum of terms with a factor `dφ`. -/
+theorem mextDerivₗ_multilinearWedgePow_apply_eq_zero (f : V [×k]→L[ℝ] W)
+    {φ : SmoothForm I M V m} {x : M} {S : Set (TangentSpace I x)}
+    (hφ : ∀ v : Fin (m + 1) → TangentSpace I x, (∀ i, v i ∈ S) →
+      (mextDerivₗ I m φ).val x v = 0)
+    {v : Fin (m * k + 1) → TangentSpace I x} (hv : ∀ i, v i ∈ S) :
+    (mextDerivₗ I (m * k) (multilinearWedgePow f φ)).val x v = 0 := by
+  have h : multilinearWedgePow f φ = mapCoeff
+      (ContinuousLinearEquiv.ulift : ULift.{u} W ≃L[ℝ] W).toContinuousLinearMap
+      (multilinearWedgePow ((ContinuousLinearEquiv.ulift : ULift.{u} W ≃L[ℝ] W).symm
+        |>.toContinuousLinearMap.compContinuousMultilinearMap f) φ) :=
+    Subtype.ext <| (mapCoeff_ulift_roughPow f φ.val).symm.trans (coe_mapCoeff
+      (ContinuousLinearEquiv.ulift : ULift.{u} W ≃L[ℝ] W).toContinuousLinearMap
+      (multilinearWedgePow ((ContinuousLinearEquiv.ulift : ULift.{u} W ≃L[ℝ] W).symm
+        |>.toContinuousLinearMap.compContinuousMultilinearMap f) φ)).symm
+  rw [h, mextDerivₗ_mapCoeff, coe_mapCoeff, RoughForm.mapCoeff_apply,
+    mextDerivₗ_multilinearWedgePow_apply_eq_zero_aux.{u, w} hφ k _ hv, map_zero]
+
+/-- **Wedge powers of a closed form are closed**: if `dφ = 0`, then `d(f(φ ∧ ⋯ ∧ φ)) = 0`. -/
+theorem IsClosed.multilinearWedgePow {φ : SmoothForm I M V m} (hφ : φ.IsClosed)
+    (f : V [×k]→L[ℝ] W) : (SmoothForm.multilinearWedgePow f φ).IsClosed := by
+  rw [isClosed_iff_mextDerivₗ_eq_zero] at hφ ⊢
+  refine SmoothBundleForm.ext fun x v ↦ ?_
+  exact mextDerivₗ_multilinearWedgePow_apply_eq_zero f (S := Set.univ)
+    (fun v _ ↦ by rw [hφ]; rfl) fun _ ↦ Set.mem_univ _
+
+end SmoothForm
+
+end TauCeti

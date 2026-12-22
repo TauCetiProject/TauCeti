@@ -27,7 +27,8 @@ Jacobi identity this file proves:
   `d_A (d_A α) = [F_A ∧ α]` in every degree
   (`TauCeti.gaugeCovariantExtDeriv_gaugeCovariantExtDeriv`), with `F_A = dA + ½ [A ∧ A]`;
 * the **Bianchi identity** `d_A F_A = 0`, that is `dF_A = [F_A ∧ A]`
-  (`TauCeti.gaugeCovariantExtDeriv_gaugeCurvature`).
+  (`TauCeti.gaugeCovariantExtDeriv_gaugeCurvature`). In particular `dF_A` vanishes on vectors on
+  which `A` vanishes (`TauCeti.mextDerivₗ_gaugeCurvature_apply_eq_zero`).
 
 By the square identity `d_A` is a differential, `d_A ∘ d_A = 0`, for a flat connection, which is
 what turns the forms with values in the Lie algebra into the deformation complex of a flat
@@ -162,6 +163,25 @@ theorem gaugeCovariantExtDeriv_gaugeCurvature (hβ : ∀ a b, β a b = -β b a)
     _root_.zero_apply, SmoothForm.wedgeWith_comm_of_antisymm β hβ A (mextDerivₗ I 1 A),
     Function.comp_def, Fin.cast_refl, id]
   module
+
+/-- **The Bianchi identity where the connection vanishes**: `dF_A = -[A ∧ F_A]` vanishes on three
+tangent vectors on which `A` vanishes. For a principal connection these are the horizontal
+vectors. -/
+theorem mextDerivₗ_gaugeCurvature_apply_eq_zero (hβ : ∀ a b, β a b = -β b a)
+    (hJ : ∀ a b c, β a (β b c) = β (β a b) c + β b (β a c)) (A : SmoothForm I M 𝔨 1) {x : M}
+    {v : Fin 3 → TangentSpace I x} (hv : ∀ i, A.val x ![v i] = 0) :
+    (mextDerivₗ I 2 (gaugeCurvature β A)).val x v = 0 := by
+  have h := gaugeCovariantExtDeriv_val_apply β A (gaugeCurvature β A) x v
+  rw [gaugeCovariantExtDeriv_gaugeCurvature β hβ hJ, SmoothForm.wedgeWith_apply,
+    Finset.sum_eq_zero fun σ _ ↦ ?_, smul_zero, add_zero] at h
+  · rw [mextDerivₗ_apply, ← h]
+    rfl
+  · have h0 : (fun i : Fin 1 ↦ (v ∘ Fin.cast (Nat.add_comm 1 2)) (σ (Fin.castAdd 2 i))) =
+        ![v (Fin.cast (Nat.add_comm 1 2) (σ 0))] := by
+      funext i
+      rw [Subsingleton.elim i 0]
+      rfl
+    rw [h0, hv, map_zero, zero_apply, smul_zero]
 
 /-- **The covariant derivative squares to the curvature.** On `𝔨`-valued functions,
 `d_A (d_A η) = [F_A, η]` when the bracket `β` is skew-symmetric and satisfies the Leibniz form
