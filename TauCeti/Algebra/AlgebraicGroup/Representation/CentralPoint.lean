@@ -45,47 +45,6 @@ namespace Comodule
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
   {M : Type*} [AddCommMonoid M] [Module R M] [Comodule R H M]
 
-/-- Coacting after contracting with `φ` contracts the last factor of the iterated coaction. -/
-private theorem coact_tensorComponent_coact (φ : H →ₗ[R] R) (m : M) :
-    coact (R := R) (C := H) (LinearMap.tensorComponent φ (coact (R := R) (C := H) m)) =
-      (LinearMap.tensorComponent φ ∘ₗ Coalgebra.comul).lTensor M (coact (R := R) (C := H) m) := by
-  have h (s : M ⊗[R] H) (c : H) :
-      (LinearMap.tensorComponent φ).lTensor M (TensorProduct.assoc R M H H (s ⊗ₜ[R] c)) =
-        φ c • s := by
-    induction s with
-    | tmul x d => simp
-    | add s s' hs hs' => rw [TensorProduct.add_tmul, map_add, map_add, hs, hs', smul_add]
-  have h' (t : M ⊗[R] H) : coact (R := R) (C := H) (LinearMap.tensorComponent φ t) =
-      (LinearMap.tensorComponent φ).lTensor M (TensorProduct.assoc R M H H
-        ((coact (R := R) (C := H) (M := M)).rTensor H t)) := by
-    induction t with
-    | tmul x c => rw [LinearMap.tensorComponent_tmul, map_smul, LinearMap.rTensor_tmul, h]
-    | add t t' ht ht' => simp only [map_add, ht, ht']
-  rw [h', coassoc_apply, LinearMap.lTensor_comp_apply]
-
-/-- Contracting the comodule factor of a coaction with `φ` contracts the middle factor of the
-iterated coaction. -/
-private theorem rTensor_tensorComponent_coact (φ : H →ₗ[R] R) (m : M) :
-    (LinearMap.tensorComponent φ ∘ₗ coact (R := R) (C := H) (M := M)).rTensor H
-        (coact (R := R) (C := H) m) =
-      ((TensorProduct.lid R H).toLinearMap ∘ₗ φ.rTensor H ∘ₗ Coalgebra.comul).lTensor M
-        (coact (R := R) (C := H) m) := by
-  have h (s : M ⊗[R] H) (c : H) :
-      ((TensorProduct.lid R H).toLinearMap ∘ₗ φ.rTensor H).lTensor M
-          (TensorProduct.assoc R M H H (s ⊗ₜ[R] c)) = LinearMap.tensorComponent φ s ⊗ₜ[R] c := by
-    induction s with
-    | tmul x d => simp [TensorProduct.smul_tmul]
-    | add s s' hs hs' =>
-      rw [TensorProduct.add_tmul, map_add, map_add, hs, hs', map_add, TensorProduct.add_tmul]
-  have h' (t : M ⊗[R] H) :
-      (LinearMap.tensorComponent φ ∘ₗ coact (R := R) (C := H) (M := M)).rTensor H t =
-        ((TensorProduct.lid R H).toLinearMap ∘ₗ φ.rTensor H).lTensor M
-          (TensorProduct.assoc R M H H ((coact (R := R) (C := H) (M := M)).rTensor H t)) := by
-    induction t with
-    | tmul x c => rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, h, LinearMap.comp_apply]
-    | add t t' ht ht' => simp only [map_add, ht, ht']
-  rw [h', coassoc_apply, ← LinearMap.lTensor_comp_apply, LinearMap.comp_assoc]
-
 /-- For a central point `g`, both contractions of the comultiplication with `g` agree. -/
 private theorem lid_rTensor_comul {g : WithConv (H →ₐ[R] R)} (hg : HopfAlgebra.IsCentralPoint g) :
     (TensorProduct.lid R H).toLinearMap ∘ₗ g.ofConv.toLinearMap.rTensor H ∘ₗ Coalgebra.comul =
@@ -109,19 +68,14 @@ private theorem lid_rTensor_comul {g : WithConv (H →ₐ[R] R)} (hg : HopfAlgeb
 variable (M) in
 /-- **The action of a central point is a morphism of comodules.** -/
 noncomputable def basePointsHom (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g) :
-    Hom R H M M where
-  toLinearMap := basePointsRepresentation (H := H) M g
-  map_coact := by
-    have h : basePointsRepresentation (H := H) M g =
-        LinearMap.tensorComponent g.ofConv.toLinearMap ∘ₗ coact (R := R) (C := H) (M := M) :=
-      LinearMap.ext fun m ↦ basePointsRepresentation_apply_eq_tensorComponent g m
-    refine LinearMap.ext fun m ↦ ?_
-    rw [h, LinearMap.comp_apply, ← LinearMap.rTensor_def, rTensor_tensorComponent_coact,
-      lid_rTensor_comul hg, LinearMap.comp_apply, LinearMap.comp_apply, coact_tensorComponent_coact]
+    Hom R H M M :=
+  LinearMap.coactComponentEndOfCentral g.ofConv.toLinearMap (lid_rTensor_comul hg)
 
 @[simp]
 theorem basePointsHom_apply (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g)
-    (m : M) : basePointsHom M g hg m = basePointsRepresentation (H := H) M g m := (rfl)
+    (m : M) : basePointsHom M g hg m = basePointsRepresentation (H := H) M g m :=
+  (LinearMap.coactComponentEndOfCentral_apply _ _ m).trans <| (coactComponent_apply _ m).trans
+    (basePointsRepresentation_apply_eq_tensorComponent g m).symm
 
 end Comodule
 
@@ -139,26 +93,35 @@ noncomputable def centralPointNatIso (g : WithConv (H →ₐ[R] R))
       { hom := ⟨Comodule.basePointsHom M g hg⟩
         inv := ⟨Comodule.basePointsHom M g⁻¹ hg.inv⟩
         hom_inv_id := ConcreteCategory.hom_ext _ _ fun m ↦
-          Representation.inv_self_apply (Comodule.basePointsRepresentation (H := H) M) g m
+          ((Comodule.basePointsHom_apply _ hg.inv _).trans
+            (congrArg _ (Comodule.basePointsHom_apply g hg m))).trans <|
+              Representation.inv_self_apply (Comodule.basePointsRepresentation (H := H) M) g m
         inv_hom_id := ConcreteCategory.hom_ext _ _ fun m ↦
-          Representation.self_inv_apply (Comodule.basePointsRepresentation (H := H) M) g m })
+          ((Comodule.basePointsHom_apply _ hg _).trans
+            (congrArg _ (Comodule.basePointsHom_apply g⁻¹ hg.inv m))).trans <|
+              Representation.self_inv_apply (Comodule.basePointsRepresentation (H := H) M) g m })
     fun f ↦ ConcreteCategory.hom_ext _ _ fun m ↦
-      (Comodule.Hom.map_basePointsRepresentation f.hom g m).symm
+      (Comodule.basePointsHom_apply _ hg _).trans <|
+        (Comodule.Hom.map_basePointsRepresentation f.hom g m).symm.trans
+          (congrArg (⇑f.hom) (Comodule.basePointsHom_apply g hg m).symm)
 
 theorem centralPointNatIso_hom_app_apply (g : WithConv (H →ₐ[R] R))
     (hg : HopfAlgebra.IsCentralPoint g) (M : FGComoduleCat.{u, v, u} R H) (m : M) :
     (centralPointNatIso g hg).hom.app M m =
-      Comodule.basePointsRepresentation (H := H) M g m := (rfl)
+      Comodule.basePointsRepresentation (H := H) M g m :=
+  Comodule.basePointsHom_apply g hg m
 
 /-- The action of a central point is compatible with tensor products. -/
 instance (g : WithConv (H →ₐ[R] R)) (hg : HopfAlgebra.IsCentralPoint g) :
     NatTrans.IsMonoidal (centralPointNatIso g hg).hom where
   unit := ConcreteCategory.hom_ext _ _ fun r ↦ by
     let _ := Comodule.trivial (R := R) (C := H) (M := R)
-    exact Comodule.basePointsRepresentation_eq_of_coact_eq_tmul_one r
-      (Comodule.trivial_coact_apply r) g
+    exact (Comodule.basePointsHom_apply g hg r).trans <|
+      Comodule.basePointsRepresentation_eq_of_coact_eq_tmul_one r (Comodule.trivial_coact_apply r) g
   tensor M N := hom_ext_toLinearMap <| TensorProduct.ext' fun m n ↦
-    Comodule.basePointsRepresentation_tensor_tmul g m n
+    ((centralPointNatIso_hom_app_apply g hg (M ⊗ N) (m ⊗ₜ[R] n)).trans <|
+      Comodule.basePointsRepresentation_tensor_tmul g m n).trans <| congrArg₂ (· ⊗ₜ[R] ·)
+        (Comodule.basePointsHom_apply g hg m).symm (Comodule.basePointsHom_apply g hg n).symm
 
 /-- The unit point acts by the identity. -/
 @[simp]
@@ -177,7 +140,8 @@ theorem centralPointNatIso_mul (g g' : WithConv (H →ₐ[R] R)) (hg : HopfAlgeb
         𝟭 (FGComoduleCat.{u, v, u} R H) ≅ 𝟭 (FGComoduleCat.{u, v, u} R H)) := by
   refine Iso.ext (NatTrans.ext (funext fun M ↦ ConcreteCategory.hom_ext _ _ fun m ↦ ?_))
   rw [centralPointNatIso_hom_app_apply, map_mul]
-  rfl
+  exact ((centralPointNatIso_hom_app_apply g hg M _).trans
+    (congrArg _ (centralPointNatIso_hom_app_apply g' hg' M m))).symm
 
 end FGComoduleCat
 
