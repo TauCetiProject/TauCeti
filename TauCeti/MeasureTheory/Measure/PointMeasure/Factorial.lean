@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.FactorialMeasure
 public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.MeasureTheory.Measure.BooleanPartition
 import TauCeti.MeasureTheory.Measure.PointMeasure.Restrict
 import TauCeti.MeasureTheory.Measure.PointMeasure.Tuple
 
@@ -27,15 +28,15 @@ and hence, on a standard Borel space, a finite sum of point masses; the factoria
 with the restriction to `Wⁿ`, and the injective tuples into disjoint windows are counted cell by
 cell.
 
-The factorial count moments are measurable functions of the point measure, and so, on a
-σ-compact standard Borel space, is the factorial power `ξ ↦ ξ⁽ⁿ⁾` itself, as a map into the
-measures on `Fin n → S` with the Giry σ-algebra. This is what makes `ω ↦ N(ω)⁽ⁿ⁾` a measurable
-family of measures for a measurable point process `N`, so that its mixtures, the factorial moment
-measures, are integrals `B ↦ ∫ N(ω)⁽ⁿ⁾(B) dP(ω)`. The proof restricts `ξ` to an exhaustion of `S`
-by compact sets, on which the factorial powers are finite measures; on a box `∏ᵢ Aᵢ` the factorial
-power of such a restriction splits, over the cells of the finite partition of `S` cut out by the
-sets `Aⱼ`, into factorial count moments, and boxes form a π-system generating the product
-σ-algebra.
+The factorial count moments are measurable functions of the point measure, and so, on a σ-compact
+standard Borel R₁ space whose open sets are measurable, is the factorial power `ξ ↦ ξ⁽ⁿ⁾` itself, as
+a map into the measures on `Fin n → S` with the Giry σ-algebra. This is what makes `ω ↦ N(ω)⁽ⁿ⁾` a
+measurable family of measures for a measurable point process `N`, so that its mixtures, the
+factorial moment measures, are integrals `B ↦ ∫ N(ω)⁽ⁿ⁾(B) dP(ω)`. The proof restricts `ξ` to an
+exhaustion of `S` by compact sets, on which the factorial powers are finite measures; on a box
+`∏ᵢ Aᵢ` the factorial power of such a restriction splits, over the cells of the finite partition of
+`S` cut out by the sets `Aⱼ`, into factorial count moments, and boxes form a π-system generating
+the product σ-algebra.
 
 ## Main statements
 
@@ -111,8 +112,7 @@ private theorem measurable_factorialMeasure_restrict [StandardBorelSpace S] {K :
     replace hA (j : Fin n) : MeasurableSet (A j) := hA j (mem_univ j)
     -- the cell of `x` records which of the sets `A j` contain `x`
     let f : S → Fin n → Bool := fun x j ↦ decide (x ∈ A j)
-    have hf : Measurable f := .of_eval fun j ↦
-      measurable_to_bool (by convert hA j; ext; simp [f])
+    have hf : Measurable f := TauCeti.measurable_pi_decide_mem hA
     have hB (t : Fin n → Bool) : MeasurableSet (f ⁻¹' {t}) := hf (measurableSet_singleton t)
     let F : Finset (Fin n → Fin n → Bool) := {c | ∀ i, c i i = true}
     have hbox : univ.pi A = (fun x i ↦ f (x i)) ⁻¹' F := by
@@ -149,10 +149,8 @@ theorem measurable_factorialMeasure [StandardBorelSpace S] [R1Space S] [SigmaCom
   set K : ℕ → Set S := fun k ↦ closure (compactCovering S k)
   have hKm (k : ℕ) : MeasurableSet (K k) := isClosed_closure.measurableSet
   have hKmono : Monotone K := fun _ _ h ↦ closure_mono (compactCovering_subset S h)
-  have hKcov : ⋃ k, K k = univ :=
-    eq_univ_of_univ_subset (iUnion_compactCovering S ▸ iUnion_mono fun _ ↦ subset_closure)
   have hKU : ⋃ k, univ.pi (fun _ : Fin n ↦ K k) = univ := by
-    rw [iUnion_univ_pi_of_monotone fun _ ↦ hKmono, hKcov, pi_univ]
+    rw [iUnion_univ_pi_of_monotone fun _ ↦ hKmono, iUnion_closure_compactCovering, pi_univ]
   refine Measure.measurable_of_measurable_coe _ fun C hC ↦ ?_
   have heq (ξ : PointMeasure S) : (ξ : Measure S).factorialMeasure n C =
       ⨆ k, ((ξ.restrict (K k) : PointMeasure S) : Measure S).factorialMeasure n C := by
