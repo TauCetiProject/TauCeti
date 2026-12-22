@@ -200,7 +200,7 @@ private theorem sum_kazhdanLusztigMu_smul_basisTw_repr {v : W} {i : B}
     · simp [hμ]
     obtain ⟨k, hk⟩ := odd_length_sub_of_kazhdanLusztigMu_ne_zero hμ
     have hzw := hz.length_le
-    rw [map_zsmul, map_zsmul, LaurentPolynomial.toLaurent_expand_X_pow_mul 2,
+    rw [map_zsmul, map_zsmul, Polynomial.toLaurent_expand_X_pow_mul 2,
       basisTw_repr_kazhdanLusztigBasis, mul_smul_comm, ← mul_assoc, ← T_add]
     congr 3
     omega
