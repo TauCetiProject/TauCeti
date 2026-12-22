@@ -124,7 +124,7 @@ theorem ghpEDist_le_of_isometry [OpensMeasurableSpace Z] {T : X → Z} {S : Y �
     (hT : Isometry T) (hS : Isometry S) {μ : Measure X} {ν : Measure Y}
     (hTm : AEMeasurable T μ) (hSm : AEMeasurable S ν) :
     ghpEDist μ ν ≤ hausdorffEDist (range T) (range S) + levyProkhorovEDist (μ.map T) (ν.map S) :=
-  (ghpEDist_le_ghpCost _ μ ν).trans (ghpCost_of_isometry_le hT hS hTm hSm)
+  (ghpEDist_le_ghpCost _ μ ν).trans_eq (ghpCost_of_isometry hT hS hTm hSm)
 
 /-- On a single space, the distance is at most the Lévy–Prokhorov edistance. -/
 theorem ghpEDist_le_levyProkhorovEDist (μ ν : Measure X) :
