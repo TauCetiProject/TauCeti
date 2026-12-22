@@ -23,7 +23,8 @@ Generic facts about quotients of groups equipped with a topology. The image of a
 its restricted quotient map, and the isomorphism for an open normal subgroup restricted to a
 subgroup need only `[SeparatelyContinuousMul G]`. The open normal subgroup correspondence
 holds for an arbitrary topology on `G`.
-Multiplication on a normal quotient needs `[ContinuousMul G]`. The third isomorphism theorem
+Multiplication on a normal quotient is jointly, respectively separately, continuous if it is so on
+`G`. The third isomorphism theorem
 holds for arbitrary quotient topologies, without continuity assumptions on the group operations.
 The inverse-translation results additionally require `[DiscreteTopology (G ⧸ U)]`.
 The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup `N`, is discrete when
@@ -58,6 +59,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   normalizer of `K` is continuous on `G ⧸ K`.
 * `QuotientGroup.continuous_map`, `QuotientAddGroup.continuous_map`: the homomorphism of quotients
   induced by a continuous homomorphism is continuous.
+* `QuotientGroup.instSeparatelyContinuousMul`: separately continuous multiplication descends to a
+  normal quotient, with an additive counterpart.
 * `Subgroup.continuous_smul_const`: translation of a fixed coset is continuous.
 * `Subgroup.continuous_inv_smul_const`: inverse translation of a fixed coset is
   continuous when the quotient is discrete.
@@ -115,6 +118,20 @@ instance instContinuousMul {G : Type*} [Group G] [TopologicalSpace G] [Continuou
   continuous_mul := by
     rw [← (isOpenQuotientMap_mk.prodMap isOpenQuotientMap_mk).continuous_comp_iff]
     exact continuous_mk.comp continuous_mul
+
+/-- A normal quotient inherits separately continuous multiplication. -/
+@[to_additive /-- An additive quotient inherits separately continuous addition. -/]
+instance instSeparatelyContinuousMul {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] (N : Subgroup G) [N.Normal] :
+    SeparatelyContinuousMul (G ⧸ N) where
+  continuous_const_mul {a} := by
+    obtain ⟨g, rfl⟩ := mk_surjective a
+    rw [← isOpenQuotientMap_mk.continuous_comp_iff]
+    exact continuous_mk.comp (continuous_const_mul g)
+  continuous_mul_const {a} := by
+    obtain ⟨g, rfl⟩ := mk_surjective a
+    rw [← isOpenQuotientMap_mk.continuous_comp_iff]
+    exact continuous_mk.comp (continuous_mul_const g)
 
 open Topology in
 /-- The coset space `G ⧸ K` of a topological group by any subgroup `K`, normal or not, is regular.

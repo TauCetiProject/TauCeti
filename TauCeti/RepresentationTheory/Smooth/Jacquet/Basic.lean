@@ -7,7 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.RepresentationTheory.Smooth.Coinvariants
-public import TauCeti.RepresentationTheory.Smooth.Colimits
+public import TauCeti.RepresentationTheory.Smooth.Res.Exact
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The Jacquet functor
@@ -72,12 +73,14 @@ theorem jacquetMk_hom_hom_apply (V : SmoothRep.{w} A P) (v : V.obj) :
   quotientToCoinvariantsMkQ_hom_hom_apply A N V v
 
 /-- `M` acts on the Jacquet module through representatives. -/
+@[simp]
 theorem jacquetFunctor_obj_obj_ρ_apply_mk (V : SmoothRep.{w} A P) (m : M) (v : V.obj) :
     ((jacquetFunctor A N φ).obj V).obj.ρ m (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) =
       Coinvariants.mk (V.obj.ρ.comp N.subtype) (V.obj.ρ (φ m) v) :=
   (rfl)
 
 /-- The Jacquet functor applies a morphism to representatives. -/
+@[simp]
 theorem jacquetFunctor_map_hom_hom_apply_mk {V W : SmoothRep.{w} A P} (f : V ⟶ W) (v : V.obj) :
     ((jacquetFunctor A N φ).map f).hom.hom (Coinvariants.mk (V.obj.ρ.comp N.subtype) v) =
       Coinvariants.mk (W.obj.ρ.comp N.subtype) (f.hom.hom v) :=
@@ -122,28 +125,24 @@ theorem jacquetFunctor_hom_ext {V : SmoothRep.{w} A P} {W : SmoothRep.{w} A M}
     obtain ⟨v, rfl⟩ := jacquetMk_surjective N φ V x
     exact congrArg (fun k ↦ k.hom.hom v) h
 
-/-- **The Jacquet functor is linear.** -/
-instance additive_jacquetFunctor : (jacquetFunctor.{w} A N φ).Additive where
-  map_add := ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <|
-    Coinvariants.hom_ext <| LinearMap.ext fun _ ↦ rfl
+/-! The remaining results hold for taking coinvariants and for restriction, and `jacquetFunctor` is
+by definition the composite of the two. -/
 
-instance linear_jacquetFunctor : (jacquetFunctor.{w} A N φ).Linear A where
-  map_smul _ _ := ObjectProperty.hom_ext _ <| Rep.hom_ext <| IntertwiningMap.ext <|
-    Coinvariants.hom_ext <| LinearMap.ext fun _ ↦ rfl
+/-- **The Jacquet functor is additive.** -/
+instance additive_jacquetFunctor : (jacquetFunctor.{w} A N φ).Additive :=
+  inferInstanceAs (quotientToCoinvariantsFunctor A N ⋙ resFunctor A _).Additive
 
-variable [SeparatelyContinuousMul M]
+/-- **The Jacquet functor is `A`-linear.** -/
+instance linear_jacquetFunctor : (jacquetFunctor.{w} A N φ).Linear A :=
+  inferInstanceAs ((quotientToCoinvariantsFunctor A N ⋙ resFunctor A _).Linear A)
 
 /-- **The Jacquet functor preserves colimits**, over every commutative ring. -/
 instance preservesColimitsOfSize_jacquetFunctor :
     PreservesColimitsOfSize.{w, w} (jacquetFunctor.{w} A N φ) :=
-  -- The underlying module is the module of coinvariants, whatever the group acting on it.
-  have : PreservesColimitsOfSize.{w, w} (Rep.quotientToCoinvariantsFunctor.{w} A N) :=
-    (Rep.quotientToCoinvariantsAdjunction A N).leftAdjoint_preservesColimits
-  have : PreservesColimitsOfSize.{w, w} (jacquetFunctor.{w} A N φ ⋙ ι A M) :=
-    inferInstanceAs (PreservesColimitsOfSize.{w, w} (ι.{w} A P ⋙
-      Rep.quotientToCoinvariantsFunctor A N ⋙
-        Rep.resFunctor ((QuotientGroup.mk' N).comp (φ : M →* P))))
-  preservesColimits_of_reflects_of_preserves _ (ι A M)
+  have : PreservesColimitsOfSize.{w, w} (quotientToCoinvariantsFunctor.{w} A N) :=
+    (quotientToCoinvariantsAdjunction A N).leftAdjoint_preservesColimits
+  have := preservesColimitsOfSize_resFunctor.{w} A ((QuotientTopGroup.mk N).comp φ)
+  comp_preservesColimits (quotientToCoinvariantsFunctor A N) (resFunctor A _)
 
 /-- **The Jacquet functor is right exact**, over every commutative ring. -/
 instance preservesFiniteColimits_jacquetFunctor :
