@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.Submersion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
 # Fibred charts of submersions
@@ -65,13 +66,8 @@ theorem exists_partialDiffeomorph_fst (h : IsSubmersionAtOfComplement K I J n f 
   refine ⟨φ.trans L, ψ, hsource ▸ h.mem_domChart_source, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
   · simpa [ψ] using h.mapsto_domChart_source_codChart_source (hsource ▸ hy)
   · rw [hsource] at hy
-    have hy' : h.domChart.extend I y ∈ (h.domChart.extend I).target :=
-      (h.domChart.extend I).map_source (by rwa [OpenPartialHomeomorph.extend_source])
-    have := h.writtenInCharts hy'
-    simp only [comp_apply, (h.domChart.extend I).left_inv
-      (by rwa [OpenPartialHomeomorph.extend_source])] at this
     simpa [φ, ψ, L, PartialDiffeomorph.coe_trans, ContinuousLinearEquiv.coe_toPartialDiffeomorph,
-      OpenPartialHomeomorph.extend_coe] using this
+      OpenPartialHomeomorph.extend_coe, projection_apply] using h.codChart_extend_apply hy
 
 end Manifold.IsSubmersionAtOfComplement
 
