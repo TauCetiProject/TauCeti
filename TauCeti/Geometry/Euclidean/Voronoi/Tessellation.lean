@@ -1,0 +1,254 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Convex.Exposed
+public import Mathlib.Topology.DiscreteSubset
+public import Mathlib.Topology.LocallyFinite
+public import TauCeti.Geometry.Euclidean.Voronoi.Cell
+import Mathlib.Analysis.InnerProductSpace.LinearMap
+
+/-!
+# Voronoi cells of a closed discrete set
+
+The Voronoi cells of the points of a closed discrete set `A` of a proper space, for instance a
+locally finite set of points of `ℝ^d`, have the properties that make them the cells of a
+tessellation, beyond the convexity, closedness, covering and disjointness of interiors proved in
+`TauCeti.Geometry.Euclidean.Voronoi.Cell`.
+
+* *Local finiteness.* A point of the cell of `x` is at least as close to `x` as to a fixed point
+  of `A`, so the nuclei of the cells meeting a bounded set lie in a bounded set; only finitely many
+  of them are points of `A`.
+* *Nonempty interiors.* The cell of `x` is a neighbourhood of `x` exactly when `x` is not an
+  accumulation point of `A`, so every cell of a point of a discrete set has nonempty interior.
+* *Face-to-face.* In a real inner product space two cells of points `x, x'` of `A` meet in the
+  points of the cell of `x` that are equidistant from `x` and `x'`. When the cells meet, these are
+  the maximizers on the cell of `x` of the functional `⟪x' - x, ·⟫`, so the intersection is an
+  exposed face of each cell.
+
+The same properties are stated for `TauCeti.voronoiTess A`, the set of the compact cells, which
+covers the space when the convex hull of `A` is the whole space.
+
+## Main results
+
+* `TauCeti.finite_setOf_voronoiCellSet_inter_nonempty`, `TauCeti.locallyFinite_voronoiCellSet`,
+  `TauCeti.locallyFinite_voronoiTess`: for a closed discrete `A` in a proper space, only finitely
+  many cells meet a bounded set.
+* `TauCeti.voronoiCellSet_mem_nhds_of_not_accPt`, `TauCeti.voronoiCellSet_mem_nhds_iff`,
+  `TauCeti.voronoiCellSet_mem_nhds`,
+  `TauCeti.interior_nonempty_of_mem_voronoiTess`: the cell of `x` is a neighbourhood of `x`
+  exactly when `x` is not an accumulation point of `A`; the cells of a discrete set have nonempty
+  interiors.
+* `TauCeti.voronoiCellSet_inter_eq`, `TauCeti.isExposed_voronoiCellSet_inter`,
+  `TauCeti.isExposed_inter_of_mem_voronoiTess`: two cells meet in an exposed face of each.
+* `TauCeti.convex_of_mem_voronoiTess`, `TauCeti.disjoint_interior_of_mem_voronoiTess`: the compact
+  cells are convex, and distinct ones have disjoint interiors in a strictly convex space.
+* `TauCeti.iUnion_voronoiTess_eq_univ`: for a closed `A` whose convex hull is the whole space,
+  the compact cells cover the space.
+
+## References
+
+* R. Schneider, W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, Theorem 10.2.1,
+  p. 471.
+* S. N. Chiu, D. Stoyan, W. S. Kendall, J. Mecke, *Stochastic Geometry and its Applications*,
+  3rd ed., Wiley, 2013, §9.7.1, p. 376.
+-/
+
+public section
+
+noncomputable section
+
+open Metric Set Filter TopologicalSpace
+open scoped RealInnerProductSpace Topology
+
+namespace TauCeti
+
+section PseudoMetric
+
+variable {X : Type*} [PseudoMetricSpace X] {A : Set X} {x x' : X}
+
+/-- Two Voronoi cells of points `x, x'` of `A` meet in the points of the cell of `x` that are
+equidistant from `x` and `x'`. -/
+theorem voronoiCellSet_inter_eq (hx : x ∈ A) (hx' : x' ∈ A) :
+    voronoiCellSet A x ∩ voronoiCellSet A x' =
+      {y | y ∈ voronoiCellSet A x ∧ dist y x = dist y x'} := by
+  ext y
+  simp only [mem_inter_iff, mem_ofPred_eq, mem_voronoiCellSet]
+  refine ⟨fun ⟨h, h'⟩ ↦ ⟨h, le_antisymm (h x' hx') (h' x hx)⟩, fun ⟨h, he⟩ ↦ ⟨h, fun z hz ↦ ?_⟩⟩
+  rw [← he]
+  exact h z hz
+
+/-- For a closed discrete set `A` of a proper space, only finitely many points of `A` have a
+Voronoi cell meeting a given bounded set `K`. -/
+theorem finite_setOf_voronoiCellSet_inter_nonempty [ProperSpace X] (hAd : IsDiscrete A)
+    (hAc : IsClosed A) {K : Set X} (hK : Bornology.IsBounded K) :
+    {x | x ∈ A ∧ (voronoiCellSet A x ∩ K).Nonempty}.Finite := by
+  rcases A.eq_empty_or_nonempty with rfl | ⟨a, ha⟩
+  · simp
+  obtain ⟨R, hR⟩ := (isBounded_iff_subset_closedBall a).1 hK
+  -- the nucleus `x` of a cell meeting `K` at `y` satisfies `dist x a ≤ dist y x + dist y a`,
+  -- and `dist y x ≤ dist y a ≤ R`
+  refine (finite_isBounded_inter_isClosed hAd (isBounded_closedBall (x := a) (r := 2 * R))
+    hAc).subset ?_
+  rintro x ⟨hx, y, hy, hyK⟩
+  refine ⟨?_, hx⟩
+  have hya : dist y a ≤ R := hR hyK
+  rw [mem_closedBall]
+  linarith [dist_triangle_left x a y, mem_voronoiCellSet.1 hy a ha]
+
+/-- The Voronoi cells of the points of a closed discrete set of a proper space form a locally
+finite family. -/
+theorem locallyFinite_voronoiCellSet [ProperSpace X] (hAd : IsDiscrete A) (hAc : IsClosed A) :
+    LocallyFinite fun x : A ↦ voronoiCellSet A x := fun y ↦
+  ⟨ball y 1, ball_mem_nhds y one_pos,
+    (finite_setOf_voronoiCellSet_inter_nonempty hAd hAc isBounded_ball).preimage
+      Subtype.val_injective.injOn |>.subset fun x hx ↦ ⟨x.property, hx⟩⟩
+
+/-- The compact Voronoi cells of the points of a closed discrete set of a proper space form a
+locally finite family. -/
+theorem locallyFinite_voronoiTess [ProperSpace X] (hAd : IsDiscrete A) (hAc : IsClosed A) :
+    LocallyFinite fun K : voronoiTess A ↦ (K : Set X) := by
+  intro y
+  refine ⟨ball y 1, ball_mem_nhds y one_pos, ?_⟩
+  have hfin := (finite_setOf_voronoiCellSet_inter_nonempty hAd hAc (isBounded_ball (x := y)
+    (r := 1))).image (voronoiCellSet A)
+  refine ((hfin.preimage SetLike.coe_injective.injOn).preimage
+    Subtype.val_injective.injOn).subset ?_
+  rintro ⟨K, hKA⟩ hKy
+  obtain ⟨x, hx, hK⟩ := mem_voronoiTess.1 hKA
+  exact ⟨x, ⟨hx, hK ▸ hKy⟩, hK.symm⟩
+
+/-- The Voronoi cell of a point `x` that is not an accumulation point of `A` is a neighbourhood of
+`x`. -/
+theorem voronoiCellSet_mem_nhds_of_not_accPt (h : ¬ AccPt x (𝓟 A)) : voronoiCellSet A x ∈ 𝓝 x := by
+  rw [accPt_iff_nhds] at h
+  push Not at h
+  obtain ⟨U, hU, hUA⟩ := h
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
+  -- a point at distance less than `ε / 2` from `x` is closer to `x` than to any other point of
+  -- `A`, which is at distance at least `ε` from `x`
+  refine Filter.mem_of_superset (ball_mem_nhds x (half_pos hε)) fun y hy ↦
+    mem_voronoiCellSet.2 fun z hz ↦ ?_
+  rw [mem_ball] at hy
+  by_cases hzε : z ∈ ball x ε
+  · rw [hUA z ⟨hεU hzε, hz⟩]
+  · rw [mem_ball, not_lt, dist_comm] at hzε
+    linarith [dist_triangle x y z, dist_comm x y]
+
+/-- The Voronoi cell of a point `x` of a discrete set `A` is a neighbourhood of `x`. -/
+theorem voronoiCellSet_mem_nhds (hA : IsDiscrete A) (hx : x ∈ A) : voronoiCellSet A x ∈ 𝓝 x :=
+  voronoiCellSet_mem_nhds_of_not_accPt <| by
+    rw [AccPt, not_neBot]
+    exact isDiscrete_iff_nhdsNE.1 hA x hx
+
+/-- The compact Voronoi cells of the points of a discrete set have nonempty interiors. -/
+theorem interior_nonempty_of_mem_voronoiTess (hA : IsDiscrete A) {K : NonemptyCompacts X}
+    (hK : K ∈ voronoiTess A) : (interior (K : Set X)).Nonempty := by
+  obtain ⟨x, hx, hKx⟩ := mem_voronoiTess.1 hK
+  rw [hKx]
+  exact ⟨x, mem_interior_iff_mem_nhds.2 (voronoiCellSet_mem_nhds hA hx)⟩
+
+end PseudoMetric
+
+/-- In a metric space, the Voronoi cell of `x` is a neighbourhood of `x` exactly when `x` is not
+an accumulation point of `A`. -/
+theorem voronoiCellSet_mem_nhds_iff {X : Type*} [MetricSpace X] {A : Set X} {x : X} :
+    voronoiCellSet A x ∈ 𝓝 x ↔ ¬ AccPt x (𝓟 A) := by
+  refine ⟨fun h hacc ↦ ?_, voronoiCellSet_mem_nhds_of_not_accPt⟩
+  obtain ⟨z, ⟨hzC, hzA⟩, hzx⟩ := accPt_iff_nhds.1 hacc _ h
+  exact hzx (eq_of_mem_of_mem_voronoiCellSet hzA hzC)
+
+section StrictConvex
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [StrictConvexSpace ℝ E]
+  {A : Set E}
+
+/-- In a strictly convex space, distinct compact Voronoi cells of points of `A` have disjoint
+interiors. -/
+theorem disjoint_interior_of_mem_voronoiTess {K L : NonemptyCompacts E} (hK : K ∈ voronoiTess A)
+    (hL : L ∈ voronoiTess A) (hKL : K ≠ L) :
+    Disjoint (interior (K : Set E)) (interior (L : Set E)) := by
+  obtain ⟨x, hx, hKx⟩ := mem_voronoiTess.1 hK
+  obtain ⟨x', hx', hLx'⟩ := mem_voronoiTess.1 hL
+  have hne : x ≠ x' := by
+    rintro rfl
+    exact hKL (SetLike.coe_injective (hKx.trans hLx'.symm))
+  rw [hKx, hLx']
+  exact (disjoint_interior_voronoiCellSet hx hx' hne).mono_right interior_subset
+
+end StrictConvex
+
+section InnerProduct
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {A : Set E} {x x' : E}
+
+/-- The two Voronoi cells of points `x, x'` of `A` meet in an exposed face of the cell of `x`:
+when they meet at all, their intersection is the set of maximizers on the cell of `x` of the
+functional `⟪x' - x, ·⟫`. -/
+theorem isExposed_voronoiCellSet_inter (hx : x ∈ A) (hx' : x' ∈ A) :
+    IsExposed ℝ (voronoiCellSet A x) (voronoiCellSet A x ∩ voronoiCellSet A x') := by
+  rintro ⟨y₀, hy₀, hy₀'⟩
+  refine ⟨innerSL ℝ (x' - x), ?_⟩
+  simp only [innerSL_apply_apply]
+  -- the difference of the squared distances to `x` and `x'` is affine, with linear part
+  -- `2 ⟪x' - x, ·⟫`
+  have dist_sq_sub_dist_sq (y : E) :
+      dist y x ^ 2 - dist y x' ^ 2 = 2 * ⟪x' - x, y⟫ - (‖x'‖ ^ 2 - ‖x‖ ^ 2) := by
+    rw [dist_eq_norm, dist_eq_norm, norm_sub_sq_real, norm_sub_sq_real, inner_sub_left,
+      real_inner_comm x y, real_inner_comm x' y]
+    ring
+  -- on the cell of `x` the functional is at most `(‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2`, with equality
+  -- exactly on the bisector of `x` and `x'`
+  have hle {y : E} (hy : y ∈ voronoiCellSet A x) : 2 * ⟪x' - x, y⟫ ≤ ‖x'‖ ^ 2 - ‖x‖ ^ 2 := by
+    have := pow_le_pow_left₀ dist_nonneg (mem_voronoiCellSet.1 hy x' hx') 2
+    linarith [dist_sq_sub_dist_sq y]
+  have hy₀e : 2 * ⟪x' - x, y₀⟫ = ‖x'‖ ^ 2 - ‖x‖ ^ 2 := by
+    have := dist_sq_sub_dist_sq y₀
+    rw [le_antisymm (mem_voronoiCellSet.1 hy₀ x' hx') (mem_voronoiCellSet.1 hy₀' x hx),
+      sub_self] at this
+    linarith
+  rw [voronoiCellSet_inter_eq hx hx']
+  ext y
+  refine ⟨fun ⟨hy, he⟩ ↦ ⟨hy, fun w hw ↦ ?_⟩, fun ⟨hy, hmax⟩ ↦ ⟨hy, ?_⟩⟩
+  · have := dist_sq_sub_dist_sq y
+    rw [he, sub_self] at this
+    linarith [hle hw]
+  · have h1 := hmax y₀ hy₀
+    have h2 := dist_sq_sub_dist_sq y
+    have h3 : dist y x ^ 2 = dist y x' ^ 2 := by linarith [hle hy]
+    exact (sq_eq_sq₀ dist_nonneg dist_nonneg).1 h3
+
+/-- Two compact Voronoi cells of points of `A` meet in an exposed face of each: the Voronoi
+cells are face-to-face. -/
+theorem isExposed_inter_of_mem_voronoiTess {K L : NonemptyCompacts E} (hK : K ∈ voronoiTess A)
+    (hL : L ∈ voronoiTess A) : IsExposed ℝ (K : Set E) (K ∩ L) := by
+  obtain ⟨x, hx, hKx⟩ := mem_voronoiTess.1 hK
+  obtain ⟨x', hx', hLx'⟩ := mem_voronoiTess.1 hL
+  rw [hKx, hLx']
+  exact isExposed_voronoiCellSet_inter hx hx'
+
+/-- The compact Voronoi cells of the points of `A` are convex. -/
+theorem convex_of_mem_voronoiTess {K : NonemptyCompacts E} (hK : K ∈ voronoiTess A) :
+    Convex ℝ (K : Set E) := by
+  obtain ⟨x, -, hKx⟩ := mem_voronoiTess.1 hK
+  rw [hKx]
+  exact convex_voronoiCellSet A x
+
+/-- In a proper real inner product space, for instance a finite-dimensional one, the compact
+Voronoi cells of the points of a closed set `A` whose convex hull is the whole space cover the
+space: every cell is then compact. -/
+theorem iUnion_voronoiTess_eq_univ [ProperSpace E] (hAc : IsClosed A)
+    (hconv : convexHull ℝ A = univ) : ⋃ K ∈ voronoiTess A, (K : Set E) = univ := by
+  have hne : A.Nonempty := convexHull_nonempty_iff.1 (hconv ▸ univ_nonempty)
+  refine eq_univ_of_forall fun y ↦ ?_
+  obtain ⟨x, hx, hy⟩ := exists_mem_voronoiCellSet hAc hne y
+  have hc : IsCompact (voronoiCellSet A x) :=
+    isCompact_voronoiCellSet (by rw [hconv, interior_univ]; exact mem_univ x)
+  exact mem_iUnion₂.2 ⟨_, voronoiCellNC_mem_voronoiTess hx hc, (coe_voronoiCellNC hc).symm ▸ hy⟩
+
+end InnerProduct
+
+end TauCeti
