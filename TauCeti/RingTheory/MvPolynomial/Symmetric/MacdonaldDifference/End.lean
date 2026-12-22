@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference
+import TauCeti.RingTheory.MvPolynomial.Symmetric.MacdonaldDifference.Commute
 
 /-!
 # Macdonald's difference operators as endomorphisms of the symmetric polynomials
@@ -27,6 +28,7 @@ diagonalized.
 * `TauCeti.Macdonald.differenceEnd_apply_eq_iff`: this property characterizes the operator.
 * `TauCeti.Macdonald.differenceEnd_apply_eq_smul_iff`: the eigenvectors of `differenceEnd q t r`
   are those of `difference q t r`.
+* `TauCeti.Macdonald.commute_differenceEnd`: the operators `D_N^r` and `D_N^s` commute.
 * `TauCeti.Macdonald.differenceEnd_zero`, `TauCeti.Macdonald.differenceEnd_eq_zero_of_lt`: `D_N^0`
   is the identity and `D_N^r = 0` for `r > N`.
 
@@ -97,6 +99,16 @@ theorem differenceEnd_apply_eq_smul_iff {q t : R} {r : ℕ} {p : symmetricSubalg
       algebraMap R _ e * algebraMap (MvPolynomial (Fin N) R)
         (FractionRing (MvPolynomial (Fin N) R)) p := by
   rw [differenceEnd_apply_eq_iff, algebraMap_coe_smul]
+
+/-- **Macdonald's difference operators commute** as endomorphisms of the symmetric polynomials.
+This is `TauCeti.Macdonald.difference_commutes` restated for `differenceEnd`. -/
+theorem commute_differenceEnd (q t : R) (r s : ℕ) :
+    Commute (differenceEnd q t r : Module.End R (symmetricSubalgebra (Fin N) R))
+      (differenceEnd q t s) :=
+  LinearMap.ext fun f ↦ differenceEnd_apply_eq_iff.2 <| by
+    rw [mul_apply_eq_comp, algebraMap_differenceEnd]
+    exact difference_commutes q t s r ((mem_symmetricSubalgebra _).1 f.property)
+      (algebraMap_differenceEnd q t s f) (algebraMap_differenceEnd q t r f)
 
 /-- The zeroth difference operator is the identity. -/
 @[simp]
