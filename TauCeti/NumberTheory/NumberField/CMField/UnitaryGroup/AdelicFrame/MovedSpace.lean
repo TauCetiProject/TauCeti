@@ -15,11 +15,14 @@ Let `V = (J, x)` be a hermitian space over a CM field `E` with an adelic frame o
 (`TauCeti.FramedHermitianSpace`) and `g ∈ G(s)`. The moved space `V · g = (J, x g)` has frame
 `x g`, so the adelic vector with frame coordinates `w` in `V · g` is `(x g)⁻¹ w = g⁻¹ (x⁻¹ w)`,
 for the action of `G(s)` on `𝔸^ι = E_∞^ι × 𝔸_f^ι` (`TauCeti.adelicUnitaryGroup.smul_def`).
+A rational point `x⁻¹ γ x` of `V` acts in frame coordinates by the matrix `γ`.
 
 ## Main results
 
 * `TauCeti.FramedHermitianSpace.frameCoords_smul_symm_apply`: the coordinates of the moved space
   `V · g` are `g⁻¹ x⁻¹`.
+* `TauCeti.FramedHermitianSpace.rationalEmbedding_smul_frameCoords_symm`: the rational point
+  `x⁻¹ γ x` maps `x⁻¹ a` to `x⁻¹ (γ a)`.
 
 ## Provenance
 
@@ -46,5 +49,27 @@ theorem frameCoords_smul_symm_apply (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (w :
     (g • V).frameCoords.symm w = g.unop⁻¹ • V.frameCoords.symm w := by
   rw [frameCoords_symm_apply, frameCoords_symm_apply, adelicUnitaryGroup.smul_def, frame_smul]
   simp [Subgroup.smul_def, Units.smul_def, mulVec_mulVec, _root_.mul_inv_rev]
+
+/-- The rational embedding takes values in the rational points. -/
+theorem rationalEmbedding_mem_rationalPoints (γ : unitaryGroupOf V.gram) :
+    V.rationalEmbedding γ ∈ V.rationalPoints := by
+  rw [rationalPoints_def]
+  exact ⟨γ, rfl⟩
+
+/-- In frame coordinates the rational point `x⁻¹ γ x` acts by the matrix `γ`:
+`(x⁻¹ γ x) (x⁻¹ a) = x⁻¹ (γ a)`. -/
+theorem rationalEmbedding_smul_frameCoords_symm (γ : unitaryGroupOf V.gram) (a : ι → 𝔸[E]) :
+    V.rationalEmbedding γ • V.frameCoords.symm a =
+      V.frameCoords.symm (γ.val.val.map (algebraMap E 𝔸[E]) *ᵥ a) := by
+  have h₁ : (fun i ↦ ((γ.val.val.map (algebraMap E 𝔸[E]) *ᵥ a) i).1) =
+      γ.val.val.map (algebraMap E (InfiniteAdeleRing E)) *ᵥ fun i ↦ (a i).1 := by
+    ext1 i
+    simp [mulVec, dotProduct]
+  have h₂ : (fun i ↦ ((γ.val.val.map (algebraMap E 𝔸[E]) *ᵥ a) i).2) =
+      γ.val.val.map (algebraMap E 𝔸ᶠ[E]) *ᵥ fun i ↦ (a i).2 := by
+    ext1 i
+    simp [mulVec, dotProduct]
+  rw [adelicUnitaryGroup.smul_eq_mulVec, frameCoords_symm_apply, frameCoords_symm_apply, h₁, h₂]
+  simp [mulVec_mulVec, Matrix.mul_assoc]
 
 end TauCeti.FramedHermitianSpace
