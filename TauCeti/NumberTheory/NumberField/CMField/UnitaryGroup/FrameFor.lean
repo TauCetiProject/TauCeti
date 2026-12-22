@@ -17,10 +17,10 @@ a finite type. Complex conjugation makes `𝔸_f` a star ring
 transpose of a matrix `x` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×` along `ℚ ⊆ E`
 (`NumberField.zhatUnitsMap`).
 
-`x ∈ GL_n(𝔸_f)` is a *frame* for `β ∈ M_n(E)` if `x* β x = ε·1` for some `ε ∈ Ô_ℚ^×`. If
-`c·g*g = ε'·1` with `c ∈ ℚ` and `ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `c β`: this is the
-composition of twisted similitudes (`Matrix.smul_transpose_map_mul_mul_mul_eq`) from the form of
-`β` to the form `1` and then to `1`.
+`x ∈ GL_n(𝔸_f)` is a *frame* for `β ∈ M_n(E)` if `x* β x = ε·1` for some `ε ∈ Ô_ℚ^×`. If `x`
+is a frame for `β`, then `x g` is a frame for `c β` exactly when `g` is a frame for `c·1`, as
+`(x g)* (c β) (x g) = ε·g* (c·1) g`. In particular, if `c·g*g = ε'·1` with `c ∈ ℚ` and
+`ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `c β`, and two frames for `β` differ by a frame for `1`.
 
 The relation with the hermitian spaces with an adelic frame of `TauCeti.FramedHermitianSpace` is
 in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermitianSpace`.
@@ -52,7 +52,8 @@ in `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermiti
   `Lib/Shimura/ThetaModuli/PELThetaTori.lean`).
 * https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, file
   `src/Lib/Shimura/Uniformisation/AdelicFrames.lean` (`IsFrameFor.mul_iff`, stated here for
-  `c ∈ E` in the same form).
+  `c ∈ E` in the same form); Apache 2.0, Copyright 2026 Anthropic, PBC, descended from
+  https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -120,35 +121,6 @@ theorem IsFrameFor.exists_algebraMap_star_dotProduct_mulVec {β : Matrix n n E} 
   rw [RingHom.map_dotProduct, hstar, hmul, hβ]
   simp [dotProduct_mulVec, star_mulVec, vecMul_smul, smul_dotProduct, star_eq_conjTranspose]
 
-/-- **Frames under similitudes**: if `x` is a frame for `β` and `c·g*g = ε'·1` with `c ∈ ℚ` and
-`ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `c β`. -/
-theorem IsFrameFor.mul_of_smul_star_mul_self_eq {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {c : ℚ}
-    {ε' : (integralAdeles ℤ ℚ)ˣ} (hx : IsFrameFor E β x)
-    (hg : algebraMap E 𝔸ᶠ[E] c • (star (g : Matrix n n 𝔸ᶠ[E]) * g) =
-      (zhatUnitsMap E ε' : 𝔸ᶠ[E]) • 1) :
-    IsFrameFor E ((c : E) • β) (x * g) := by
-  obtain ⟨ε, hε⟩ := hx
-  refine ⟨ε * ε', ?_⟩
-  rw [star_eq_transpose_map_finiteAdeleConj, ← one_smul 𝔸ᶠ[E] (_ * _)] at hε
-  rw [star_eq_transpose_map_finiteAdeleConj, ← Matrix.mul_one (Matrix.transpose _)] at hg
-  have h := smul_transpose_map_mul_mul_mul_eq _ hε hg
-  rw [one_mul] at h
-  calc star (↑(x * g) : Matrix n n 𝔸ᶠ[E]) * ((c : E) • β).map (algebraMap E 𝔸ᶠ[E]) * ↑(x * g)
-      = algebraMap E 𝔸ᶠ[E] c • ((((x : Matrix n n 𝔸ᶠ[E]) * g).map
-          (finiteAdeleConj E : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]))ᵀ * β.map (algebraMap E 𝔸ᶠ[E]) *
-            ((x : Matrix n n 𝔸ᶠ[E]) * g)) := by
-        rw [GeneralLinearGroup.coe_mul, star_eq_transpose_map_finiteAdeleConj,
-          Matrix.map_smul' _ _ _ (map_mul _), Matrix.mul_smul, Matrix.smul_mul]
-    _ = _ := by rw [h, map_mul, Units.val_mul]
-
-/-- **Frames are stable under unitary similitudes with factor in `Ô_ℚ^×`**: if `x` is a frame for
-`β` and `g* g = ε'·1` with `ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `β`. -/
-theorem IsFrameFor.mul {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {ε' : (integralAdeles ℤ ℚ)ˣ}
-    (hx : IsFrameFor E β x)
-    (hg : star (g : Matrix n n 𝔸ᶠ[E]) * g = (zhatUnitsMap E ε' : 𝔸ᶠ[E]) • 1) :
-    IsFrameFor E β (x * g) := by
-  simpa using hx.mul_of_smul_star_mul_self_eq (c := 1) (by simpa using hg)
-
 /-- **Frames of a multiple**: if `x` is a frame for `β`, then `x g` is a frame for `c β` exactly
 when `g` is a frame for `c·1`. -/
 theorem IsFrameFor.mul_iff {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {c : E}
@@ -175,6 +147,25 @@ theorem IsFrameFor.mul_iff {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {c : E}
       inv_mul_cancel, map_one, Units.val_one, one_smul]
   · rintro ⟨δ, hδ⟩
     exact ⟨ε * δ, by rw [hδ, smul_smul, ← Units.val_mul, ← map_mul]⟩
+
+/-- **Frames under similitudes**: if `x` is a frame for `β` and `c·g*g = ε'·1` with `c ∈ ℚ` and
+`ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `c β`. -/
+theorem IsFrameFor.mul_of_smul_star_mul_self_eq {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {c : ℚ}
+    {ε' : (integralAdeles ℤ ℚ)ˣ} (hx : IsFrameFor E β x)
+    (hg : algebraMap E 𝔸ᶠ[E] c • (star (g : Matrix n n 𝔸ᶠ[E]) * g) =
+      (zhatUnitsMap E ε' : 𝔸ᶠ[E]) • 1) :
+    IsFrameFor E ((c : E) • β) (x * g) := by
+  refine hx.mul_iff.2 (isFrameFor_iff.2 ⟨ε', ?_⟩)
+  rwa [Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.mul_smul, Matrix.mul_one, Matrix.smul_mul]
+
+/-- **Frames are stable under unitary similitudes with factor in `Ô_ℚ^×`**: if `x` is a frame for
+`β` and `g* g = ε'·1` with `ε' ∈ Ô_ℚ^×`, then `x g` is a frame for `β`. -/
+theorem IsFrameFor.mul {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {ε' : (integralAdeles ℤ ℚ)ˣ}
+    (hx : IsFrameFor E β x)
+    (hg : star (g : Matrix n n 𝔸ᶠ[E]) * g = (zhatUnitsMap E ε' : 𝔸ᶠ[E]) • 1) :
+    IsFrameFor E β (x * g) := by
+  simpa using hx.mul_of_smul_star_mul_self_eq (c := 1) (by simpa using hg)
 
 /-- **Frames for one matrix differ by a frame for `1`**: if `x` and `x'` are frames for `β`, then
 `x⁻¹ x'` is a frame for `1`. -/
