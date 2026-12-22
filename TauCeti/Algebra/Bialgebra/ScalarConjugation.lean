@@ -76,6 +76,20 @@ theorem scalarConj_mul (σ τ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[
     f.scalarConj (σ * τ) = (f.scalarConj τ).scalarConj σ := by
   exact BialgHom.coe_toAlgHom_injective (AlgHom.scalarConj_mul f.toAlgHom σ τ)
 
+/-- A morphism is fixed by scalar conjugation by `σ` exactly when it commutes with the action of
+`σ` on the scalar factors. -/
+theorem scalarConj_eq_self_iff (σ : K ≃ₐ[k] K) (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) :
+    f.scalarConj σ = f ↔ ∀ x, f (σ • x) = σ • f x := by
+  simp only [BialgHom.ext_iff, scalarConj_apply]
+  exact ⟨fun h x ↦ (h (σ • x)).symm.trans (congrArg (fun y ↦ σ • f y) (inv_smul_smul σ x)),
+    fun h x ↦ (h (σ⁻¹ • x)).symm.trans (congrArg f (smul_inv_smul σ x))⟩
+
+/-- Scalar conjugation fixes the identity morphism. -/
+@[simp]
+theorem scalarConj_id (σ : K ≃ₐ[k] K) :
+    (BialgHom.id K (K ⊗[k] A)).scalarConj σ = BialgHom.id K (K ⊗[k] A) :=
+  (scalarConj_eq_self_iff σ _).mpr fun _ ↦ by rw [id_apply, id_apply]
+
 /-- Scalar conjugation commutes with composition of morphisms. -/
 theorem scalarConj_comp (σ : K ≃ₐ[k] K) (g : K ⊗[k] B →ₐc[K] K ⊗[k] C)
     (f : K ⊗[k] A →ₐc[K] K ⊗[k] B) :

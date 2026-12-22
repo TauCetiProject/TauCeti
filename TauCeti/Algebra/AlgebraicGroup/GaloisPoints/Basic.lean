@@ -1,0 +1,225 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+public import TauCeti.FieldTheory.KrullTopology
+public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.Invariant.Defs
+public import Mathlib.Topology.Algebra.ContinuousMonoidHom
+
+/-!
+# Points of an affine group with their Galois action
+
+Let `G` be an affine group over a field `k`, with coordinate Hopf algebra `A`, and let `L/k` be a
+field extension. The group `G(L)` of `L`-valued points, that is, of `k`-algebra homomorphisms
+`A → L`, carries the action of `Gal(L/k)` through the values, `(σ • g) a = σ (g a)`. With the
+discrete topology on `G(L)` this is the coefficient group of the Galois cohomology of `G`.
+
+This file defines `TauCeti.GaloisPoints k A L`, a copy of `G(L)` with the discrete topology and the
+Galois action. It is a separate type because `L` may carry a topology of its own, for instance as
+an algebraic extension of a local field, and `G(L)` then has another topology. The action is
+continuous when `G` is of finite type and `L/k` is algebraic, and over a Galois extension its
+fixed points are the rational points `G(k)`.
+
+## Main definitions
+
+* `TauCeti.GaloisPoints k A L`: the group `G(L)`, discrete, with its Galois action.
+* `TauCeti.GaloisPoints.equiv`: its identification with the convolution group of points.
+* `TauCeti.GaloisPoints.map`: functoriality in the affine group.
+* `TauCeti.GaloisPoints.ofRational`: extension of scalars `G(k) → G(L)`.
+* `TauCeti.GaloisPoints.fixedPointsEquiv`: over a Galois extension, `G(k) ≃* G(L)^{Gal(L/k)}`.
+
+## References
+
+* J.-P. Serre, *Galois Cohomology*, Springer, 1997, II.1 and III.1.
+-/
+
+public section
+
+open WithConv
+
+namespace TauCeti
+
+section Defs
+
+variable (k A L : Type*) [CommSemiring k] [Semiring A] [_root_.HopfAlgebra k A]
+  [CommSemiring L] [Algebra k L]
+
+-- Exposed because the compiler needs the same representation of this type in importing modules.
+/-- The group `G(L)` of `L`-valued points of the affine group `G` with coordinate Hopf algebra `A`
+over `k`, with the discrete topology and the action of `Gal(L/k)` on values. -/
+@[expose] def GaloisPoints : Type _ := WithConv (A →ₐ[k] L)
+
+namespace GaloisPoints
+
+noncomputable instance : Group (GaloisPoints k A L) :=
+  inferInstanceAs (Group (WithConv (A →ₐ[k] L)))
+
+instance : TopologicalSpace (GaloisPoints k A L) := ⊥
+
+instance : DiscreteTopology (GaloisPoints k A L) := ⟨rfl⟩
+
+/-- The identification of the convolution group of algebra homomorphisms `A →ₐ[k] L` with
+`GaloisPoints k A L`. -/
+noncomputable def equiv : WithConv (A →ₐ[k] L) ≃* GaloisPoints k A L := MulEquiv.refl _
+
+variable {k A L}
+
+/-- Two points are equal when they have the same values on the coordinate algebra. -/
+@[ext]
+theorem ext {x y : GaloisPoints k A L}
+    (h : ∀ a, ((equiv k A L).symm x).ofConv a = ((equiv k A L).symm y).ofConv a) : x = y :=
+  (equiv k A L).symm.injective <| WithConv.ext <| AlgHom.ext h
+
+noncomputable instance : SMul (L ≃ₐ[k] L) (GaloisPoints k A L) where
+  smul σ x := equiv k A L (AlgHom.mapValue σ.toAlgHom ((equiv k A L).symm x))
+
+/-- The Galois action on points is postcomposition with the automorphism. -/
+theorem smul_equiv (σ : L ≃ₐ[k] L) (x : WithConv (A →ₐ[k] L)) :
+    σ • equiv k A L x = equiv k A L (AlgHom.mapValue σ.toAlgHom x) :=
+  (rfl)
+
+/-- The Galois action on points is postcomposition with the automorphism. -/
+theorem equiv_symm_smul (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) :
+    (equiv k A L).symm (σ • x) = AlgHom.mapValue σ.toAlgHom ((equiv k A L).symm x) :=
+  (rfl)
+
+/-- The Galois action on points applies the automorphism to the values. -/
+@[simp]
+theorem equiv_symm_smul_apply (σ : L ≃ₐ[k] L) (x : GaloisPoints k A L) (a : A) :
+    ((equiv k A L).symm (σ • x)).ofConv a = σ (((equiv k A L).symm x).ofConv a) := by
+  rw [equiv_symm_smul, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom]
+
+noncomputable instance : MulDistribMulAction (L ≃ₐ[k] L) (GaloisPoints k A L) where
+  one_smul x := by ext; simp
+  mul_smul σ τ x := by ext; simp
+  smul_mul σ x y := by
+    obtain ⟨x, rfl⟩ := (equiv k A L).surjective x
+    obtain ⟨y, rfl⟩ := (equiv k A L).surjective y
+    simp only [smul_equiv, ← map_mul]
+  smul_one σ := by
+    rw [← map_one (equiv k A L), smul_equiv, map_one]
+
+section Map
+
+variable {B : Type*} [Semiring B] [_root_.HopfAlgebra k B]
+
+variable (L) in
+/-- The homomorphism `G(L) → G'(L)` of a homomorphism `G → G'` of affine groups, given by a
+bialgebra homomorphism of the coordinate algebras in the opposite direction. -/
+noncomputable def map (φ : A →ₐc[k] B) : GaloisPoints k B L →ₜ* GaloisPoints k A L where
+  toMonoidHom := (equiv k A L).toMonoidHom.comp <|
+    (BialgHom.mapDomain φ).comp (equiv k B L).symm.toMonoidHom
+  continuous_toFun := continuous_of_discreteTopology
+
+/-- The map on points is precomposition with the map of coordinate algebras. -/
+@[simp]
+theorem map_equiv (φ : A →ₐc[k] B) (x : WithConv (B →ₐ[k] L)) :
+    map L φ (equiv k B L x) = equiv k A L (BialgHom.mapDomain φ x) :=
+  (rfl)
+
+/-- Homomorphisms of affine groups over `k` commute with the Galois action on points. -/
+theorem map_smul (φ : A →ₐc[k] B) (σ : L ≃ₐ[k] L) (x : GaloisPoints k B L) :
+    map L φ (σ • x) = σ • map L φ x := by
+  obtain ⟨x, rfl⟩ := (equiv k B L).surjective x
+  rw [smul_equiv, map_equiv, map_equiv, smul_equiv, BialgHom.mapDomain_mapValue_apply]
+
+end Map
+
+section Rational
+
+variable (k A L) in
+/-- Extension of scalars `G(k) → G(L)` on rational points. -/
+noncomputable def ofRational : WithConv (A →ₐ[k] k) →* GaloisPoints k A L :=
+  (equiv k A L).toMonoidHom.comp (AlgHom.mapValue (Algebra.ofId k L))
+
+/-- The point of `G(L)` defined by a rational point. -/
+theorem ofRational_apply (x : WithConv (A →ₐ[k] k)) :
+    ofRational k A L x = equiv k A L (AlgHom.mapValue (Algebra.ofId k L) x) :=
+  (rfl)
+
+/-- The values of the point of `G(L)` defined by a rational point. -/
+@[simp]
+theorem equiv_symm_ofRational_apply (x : WithConv (A →ₐ[k] k)) (a : A) :
+    ((equiv k A L).symm (ofRational k A L x)).ofConv a = algebraMap k L (x.ofConv a) := by
+  rw [ofRational_apply, MulEquiv.symm_apply_apply, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply, Algebra.ofId_apply]
+
+/-- Rational points are fixed by the Galois action. -/
+@[simp]
+theorem smul_ofRational (σ : L ≃ₐ[k] L) (x : WithConv (A →ₐ[k] k)) :
+    σ • ofRational k A L x = ofRational k A L x := by
+  ext; simp
+
+variable [FaithfulSMul k L]
+
+variable (k A L) in
+/-- Extension of scalars is injective on rational points. -/
+theorem ofRational_injective : Function.Injective (ofRational k A L) := fun x y h ↦
+  WithConv.ext <| AlgHom.ext fun a ↦ FaithfulSMul.algebraMap_injective k L <| by
+    simpa using congrArg (fun z ↦ ((equiv k A L).symm z).ofConv a) h
+
+/-- If `k` is the ring of invariants of `L`, for instance if `L/k` is a Galois extension of fields,
+a point is rational exactly when it is fixed by the Galois action. -/
+theorem mem_range_ofRational_iff [Algebra.IsInvariant k L (L ≃ₐ[k] L)] {x : GaloisPoints k A L} :
+    x ∈ (ofRational k A L).range ↔ ∀ σ : L ≃ₐ[k] L, σ • x = x := by
+  refine ⟨by rintro ⟨y, rfl⟩ σ; exact smul_ofRational σ y, fun hx ↦ ?_⟩
+  have hi : Function.Injective (Algebra.ofId k L) := FaithfulSMul.algebraMap_injective k L
+  have hmem (a : A) : ((equiv k A L).symm x).ofConv a ∈ (Algebra.ofId k L).range :=
+    Algebra.IsInvariant.isInvariant (G := L ≃ₐ[k] L) _ fun σ ↦ by
+      rw [AlgEquiv.smul_def, ← equiv_symm_smul_apply, hx σ]
+  refine ⟨toConv ((AlgEquiv.ofInjective _ hi).symm.toAlgHom.comp
+    (((equiv k A L).symm x).ofConv.codRestrict _ hmem)), ext fun a ↦ ?_⟩
+  rw [equiv_symm_ofRational_apply]
+  exact congrArg Subtype.val ((AlgEquiv.ofInjective _ hi).apply_symm_apply ⟨_, hmem a⟩)
+
+variable (k A L) in
+/-- If `k` is the ring of invariants of `L`, for instance if `L/k` is a Galois extension of fields,
+the rational points `G(k)` are the Galois-fixed points of `G(L)`. -/
+noncomputable def fixedPointsEquiv [Algebra.IsInvariant k L (L ≃ₐ[k] L)] :
+    WithConv (A →ₐ[k] k) ≃* FixedPoints.subgroup (L ≃ₐ[k] L) (GaloisPoints k A L) :=
+  .ofBijective ((ofRational k A L).codRestrict _ fun x σ ↦ smul_ofRational σ x)
+    ⟨fun _ _ h ↦ ofRational_injective k A L (congrArg Subtype.val h), fun ⟨_, hx⟩ ↦
+      (mem_range_ofRational_iff.mpr hx).imp fun _ ↦ Subtype.ext⟩
+
+/-- The Galois-fixed point of a rational point is its extension of scalars. -/
+@[simp]
+theorem coe_fixedPointsEquiv [Algebra.IsInvariant k L (L ≃ₐ[k] L)] (x : WithConv (A →ₐ[k] k)) :
+    (fixedPointsEquiv k A L x : GaloisPoints k A L) = ofRational k A L x :=
+  (rfl)
+
+end Rational
+
+end GaloisPoints
+
+end Defs
+
+namespace GaloisPoints
+
+variable {k A L : Type*} [Field k] [Semiring A] [_root_.HopfAlgebra k A] [Field L] [Algebra k L]
+
+/-- For an affine group of finite type and an algebraic extension `L/k`, the Galois action on the
+discrete group `G(L)` is continuous: a point takes its values in a finite extension of `k`. -/
+instance [Algebra.FiniteType k A] [Algebra.IsIntegral k L] :
+    ContinuousSMul (L ≃ₐ[k] L) (GaloisPoints k A L) := by
+  classical
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := A)
+  refine continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦ ?_
+  have h : IsLocallyConstant fun σ : L ≃ₐ[k] L ↦ σ • x := by
+    refine IsLocallyConstant.of_mul_eq_of_fixes (s.image ((equiv k A L).symm x).ofConv)
+      (fun y _ ↦ Algebra.IsIntegral.isIntegral y) fun σ τ hτ ↦ ?_
+    rw [mul_smul]
+    congr 1
+    refine (equiv k A L).symm.injective <| WithConv.ext <| AlgHom.ext_of_adjoin_eq_top hs
+      fun a ha ↦ ?_
+    rw [equiv_symm_smul_apply, hτ _ (Finset.mem_image_of_mem _ ha)]
+  exact h.isOpen_fiber x
+
+end GaloisPoints
+
+end TauCeti

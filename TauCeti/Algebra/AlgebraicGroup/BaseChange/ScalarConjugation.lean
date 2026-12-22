@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.HomConjugation
+public import TauCeti.Algebra.Bialgebra.GaloisDescent
 public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 
 /-!
@@ -14,6 +15,9 @@ public import TauCeti.Algebra.Bialgebra.ScalarConjugation
 On points over a scalar-extended algebra, scalar conjugation is postcomposition by the
 scalar automorphism after restricting the point to the original coordinate algebra. This
 description preserves the convolution product and hence transports group conjugation.
+
+Over a Galois extension of fields, an isomorphism of scalar extensions fixed by all scalar
+conjugations is defined over the ground field (`TauCeti.CommHopfAlgCat.galoisDescendIso`).
 -/
 
 public section
@@ -111,5 +115,27 @@ theorem scalarConj_innerConjugation (σ : K ≃ₐ[k] K)
     exact HopfAlgebra.comp_pointConjugationAlgHom p (toConv φ.toAlgHom)
   rw [conjugate, conjugate]
   simp only [map_mul, map_inv, scalarConjPoints_mapValue_ofId, ← toConv_scalarConj_toAlgHom]
+
+section GaloisDescent
+
+variable {k K : Type u} [Field k] [Field K] [Algebra k K] [IsGalois k K]
+  {H G : _root_.CommHopfAlgCat.{u} k}
+
+/-- Descent to `k` of an isomorphism between scalar extensions to a Galois extension `K/k` that is
+fixed by all scalar conjugations. -/
+noncomputable def galoisDescendIso (e : baseChange (K := K) H ≅ baseChange (K := K) G)
+    (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) : H ≅ G :=
+  _root_.CommHopfAlgCat.isoMk <| (_root_.CommHopfAlgCat.ofIso e).galoisDescend
+    fun σ x ↦ (BialgHom.scalarConj_eq_self_iff σ e.hom.hom).mp (he σ) x
+
+/-- The scalar extension of a descended isomorphism is the original isomorphism. -/
+@[simp]
+theorem baseChangeMap_galoisDescendIso_hom (e : baseChange (K := K) H ≅ baseChange (K := K) G)
+    (he : ∀ σ : K ≃ₐ[k] K, e.hom.hom.scalarConj σ = e.hom.hom) :
+    baseChangeMap (K := K) (galoisDescendIso e he).hom = e.hom := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  exact (_root_.CommHopfAlgCat.ofIso e).map_galoisDescend _
+
+end GaloisDescent
 
 end TauCeti.CommHopfAlgCat
