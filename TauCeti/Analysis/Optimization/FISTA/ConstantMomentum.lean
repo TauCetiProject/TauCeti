@@ -140,10 +140,10 @@ theorem fistaConstantMomentum_one (T : E → E) (q : ℝ) (x₀ : E) :
 @[simp]
 theorem fistaConstantMomentum_zero_momentum_fst (T : E → E) (x₀ : E) (k : ℕ) :
     (fistaConstantMomentum T 0 x₀ k).1 = T^[k] x₀ := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [fistaConstantMomentum_succ_fst, zero_smul, add_zero, ih, Function.iterate_succ_apply']
+  have h : Function.Semiconj Prod.fst (fistaConstantMomentumStep T 0) T := fun s ↦ by
+    simp [fistaConstantMomentumStep_def]
+  rw [fistaConstantMomentum_def]
+  exact h.iterate_right k (x₀, x₀)
 
 end Iteration
 
