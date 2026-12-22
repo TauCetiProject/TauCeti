@@ -36,7 +36,8 @@ tessellation are those of its cells (`TauCeti.tessFaces`). A tessellation is *fa
 any two cells meet, if at all, in an exposed subset of each (`TauCeti.IsFaceToFace`), and *normal*
 when moreover every `k`-face lies in exactly `d - k + 1` cells, where `d = finrank ℝ E`
 (`TauCeti.IsNormal`). This is meant for finite-dimensional `E`, which is automatic for a
-tessellation since its cells have nonempty interior. The number of
+tessellation of a Hausdorff real topological vector space, such as a normed space: a cell is a
+compact set with nonempty interior, so `E` is locally compact (Riesz). The number of
 `k`-faces incident with a face `F`, those contained in `F` or containing it, is
 `TauCeti.incidence`.
 
@@ -147,8 +148,9 @@ theorem incidence_def (T : Set (NonemptyCompacts E)) (k : ℕ) (F : NonemptyComp
 
 /-- A set of cells is **normal** when it is face-to-face and every `k`-face lies in exactly
 `d - k + 1` cells, where `d = finrank ℝ E`. The condition is meant for finite-dimensional `E`
-(`finrank ℝ E` is `0` otherwise); for a tessellation this is automatic, since its cells have
-nonempty interior. -/
+(`finrank ℝ E` is `0` otherwise); for a tessellation of a Hausdorff real topological vector
+space, such as a normed space, this is automatic, since a cell is a compact set with nonempty
+interior and so `E` is locally compact (Riesz). -/
 structure IsNormal (T : Set (NonemptyCompacts E)) : Prop where
   /-- A normal set of cells is face-to-face. -/
   isFaceToFace : IsFaceToFace T
