@@ -52,6 +52,7 @@ specialization to the adjoint representation.
   generated as a module has finitely many nonzero weight submodules after corestriction.
 * `TauCeti.DiagonalizableGroup.exists_weightSpace_ne_bot`: a nontrivial comodule has a nonzero
   weight submodule after corestriction.
+* `TauCeti.DiagonalizableGroup.eq_of_mem_weightSpace`: a nonzero vector has at most one weight.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
   along `q : X →* Y` sums the weight submodules over the fibres of `q`.
 * `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
@@ -276,6 +277,13 @@ theorem convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne {π : C →ₗc[R
   rw [weightSpace_eq_comoduleWeightSpace] at hv
   rw [convolutionAction_convPrecomp_monoidCoeff]
   exact Comodule.weightProj_of_mem_of_ne hne hv
+
+/-- **A nonzero vector has at most one weight.** -/
+theorem eq_of_mem_weightSpace {π : C →ₗc[R] MonoidAlgebra R X} {x y : X} {v : V} (hv₀ : v ≠ 0)
+    (hx : v ∈ weightSpace V π x) (hy : v ∈ weightSpace V π y) : x = y := by
+  by_contra hxy
+  exact hv₀ ((convolutionAction_convPrecomp_monoidCoeff_of_mem hx).symm.trans
+    (convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne hxy hy))
 
 /-- **Convolution by a functional pulled back along `π` multiplies an `x`-weight vector by the
 value of the functional at `x`.** For the coefficient functionals this gives the two cases

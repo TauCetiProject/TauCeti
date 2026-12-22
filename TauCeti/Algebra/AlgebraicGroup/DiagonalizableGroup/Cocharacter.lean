@@ -25,8 +25,8 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 * `BialgHom.cocharacter_id_single`: evaluation of a cocharacter on a group-algebra monomial.
 * `BialgHom.cocharacter_id_comp`: composition with a diagonalizable-group cocharacter.
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
-* `BialgHom.pointsHom_cocharacter_mul` and `BialgHom.cocharacter_pow`: products and powers of
-  cocharacters of `D(X)`.
+* `BialgHom.pointsHom_cocharacter_mul`, `BialgHom.cocharacter_pow` and `BialgHom.cocharacter_inv`:
+  products, powers and inverses of cocharacters of `D(X)`.
 * `BialgHom.cocharacterWeightSpace_cocharacter`: the weight spaces of a representation for the
   cocharacter of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given
   pairing with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
@@ -164,6 +164,12 @@ theorem cocharacter_pow (ψ : X →* Multiplicative ℤ) (n : ℤ) :
       pow_apply, AddMonoidAlgebra.mapDomain_single,
       toAdd_zpow, smul_eq_mul]
     rw [mul_comm]
+
+/-- The inverse of a cocharacter of `D(X)` gives the opposite cocharacter `t ↦ λ(t⁻¹)`. -/
+@[simp]
+theorem cocharacter_inv (ψ : X →* Multiplicative ℤ) :
+    π.cocharacter ψ⁻¹ = (π.cocharacter ψ).oppositeCocharacter := by
+  rw [← zpow_neg_one, cocharacter_pow, powCocharacter_neg_one]
 
 /-- The weight-`n` space of a representation for the cocharacter of `ψ` is the sum of the
 `D(X)`-weight spaces of the characters `χ` with `⟨χ, ψ⟩ = n`. -/
