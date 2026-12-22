@@ -502,7 +502,6 @@ theorem coe_cutoffAt_eq_comp (y : E) {s : ℝ} (hs : s ≠ 0) :
   simp
 
 /-- `ContDiffBump.cutoffAt` is real-valued. -/
-@[simp]
 theorem im_cutoffAt (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) : (φ.cutoffAt y hs u).im = 0 := by
   simp
 
@@ -522,7 +521,6 @@ theorem re_cutoffAt_le_one (y : E) {s : ℝ} (hs : s ≠ 0) (u : E) :
   simp [φ.le_one]
 
 /-- `φ.cutoffAt y hs` equals `1` at its center `y`. -/
-@[simp]
 theorem cutoffAt_self (y : E) {s : ℝ} (hs : s ≠ 0) : φ.cutoffAt y hs y = 1 := by
   simp [φ.one_of_mem_closedBall (mem_closedBall_self φ.rIn_pos.le)]
 
