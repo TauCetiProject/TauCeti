@@ -51,8 +51,8 @@ determined by its restrictions to the sets of an open cover of `W`
 * `Euclidean.weight_restrict`: `‖V⌞A‖ = ‖V‖⌞A`.
 * `Euclidean.isCompact_setOf_coe_fst_mem`: the pairs over a compact subset of `W` form a compact
   set.
-* `Euclidean.isEmbedding_prodMap_subtypeVal`, `Euclidean.measurableEmbedding_prodMap_subtypeVal`:
-  the inclusion of `W × G(E, k)` in `E × (E →L[ℝ] E)` is a topological and a measurable embedding.
+* `Euclidean.measurableEmbedding_prodMap_subtypeVal`: the inclusion of `W × G(E, k)` in
+  `E × (E →L[ℝ] E)` is a measurable embedding.
 * `Euclidean.weight_lt_top_of_isCompact`: `‖V‖` is finite on the compact subsets of `W`, in
   particular on the open balls whose closure lies in `W` (`Euclidean.weight_ball_ne_top`).
   Read on `W`, as `(Euclidean.weight V).comap (↑)`, it is a Radon measure on `W`
@@ -267,12 +267,6 @@ theorem measurableEmbedding_prodMap_id_subtypeVal [FiniteDimensional ℝ E] :
     MeasurableEmbedding (Prod.map id Subtype.val : W × grassmannian ℝ E k → W × (E →L[ℝ] E)) :=
   MeasurableEmbedding.id.prodMap
     (.subtypeVal Euclidean.isCompact_grassmannian.isClosed.measurableSet)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-/-- The inclusion of `W × G(E, k)` in `E × (E →L[ℝ] E)` is a topological embedding. -/
-theorem isEmbedding_prodMap_subtypeVal :
-    Topology.IsEmbedding fun q : W × grassmannian ℝ E k ↦ ((q.1 : E), (q.2 : E →L[ℝ] E)) :=
-  Topology.IsEmbedding.subtypeVal.prodMap .subtypeVal
 
 /-- The inclusion of `W × G(E, k)` in `E × (E →L[ℝ] E)` is a measurable embedding. -/
 theorem measurableEmbedding_prodMap_subtypeVal [FiniteDimensional ℝ E] :

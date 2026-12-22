@@ -171,7 +171,9 @@ private theorem extend_eq_zero_or {β : Type*} [Zero β] (φ : W' × grassmannia
         extend (fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))) φ 0 z = φ q := by
   by_cases hz : ∃ q : W' × grassmannian ℝ F k, ((q.1 : F), (q.2 : F →L[ℝ] F)) = z
   · obtain ⟨q, rfl⟩ := hz
-    exact .inr ⟨q, rfl, isEmbedding_prodMap_subtypeVal.injective.extend_apply _ _ _⟩
+    have hinj : Injective fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) :=
+      Subtype.val_injective.prodMap Subtype.val_injective
+    exact .inr ⟨q, rfl, hinj.extend_apply _ _ _⟩
   · exact .inl (by rw [extend_apply' _ _ _ hz, Pi.zero_apply])
 
 /-- Where the Jacobian does not vanish, a function of a position and a projection, restricted to
@@ -182,7 +184,9 @@ private theorem extend_comp_pairImage {β : Type*} [Zero β] (hW : MapsTo f W W'
     extend (fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)))
       (fun q ↦ φ (q.1, q.2)) 0 (pairImage f p) = φ (pairImage f p) := by
   obtain ⟨q, hq⟩ := exists_coe_eq_pairImage (W' := W') hW hp
-  rw [← hq, isEmbedding_prodMap_subtypeVal.injective.extend_apply]
+  have hinj : Injective fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) :=
+    Subtype.val_injective.prodMap Subtype.val_injective
+  rw [← hq, hinj.extend_apply]
 
 /-- The product of the Jacobian and a bounded continuous function of the image pair is continuous,
 also at the pairs where the Jacobian vanishes and the image is not a plane. -/
@@ -218,7 +222,9 @@ private theorem continuous_jacobian_mul_extend (hf : ContDiffOn ℝ 1 f W) (hW :
         (continuous_imagePlaneFDeriv hf)
     refine (hφ.comp hq).congr fun p ↦ ?_
     rw [domRestrict_apply, ← mk_imagePlaneFDeriv_eq_pairImage p, comp_apply]
-    exact (isEmbedding_prodMap_subtypeVal.injective.extend_apply φ 0
+    have hinj : Injective fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F)) :=
+      Subtype.val_injective.prodMap Subtype.val_injective
+    exact (hinj.extend_apply φ 0
       (⟨f p.val.1, hW p.val.1.property⟩, imagePlaneFDeriv f p)).symm
 
 /-- If `f` is proper on `C`, then for a compact set `K` of pairs of `W' × G(F, k)` the positions
@@ -537,16 +543,17 @@ theorem pushforward_zero (f : E → F) (W' : Opens F) :
   rw [pushforward, withDensity_zero_left, Measure.map_zero, Measure.comap_zero]
 
 /-- The push-forward is additive in the varifold. -/
-theorem pushforward_add (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W') :
-    pushforward f W' (V₁ + V₂) = pushforward f W' V₁ + pushforward f W' V₂ :=
-  ext_of_lintegral_coe fun φ hφ ↦ by
-    simp only [lintegral_add_measure, lintegral_pushforward hf hW hφ]
+theorem pushforward_add (hf : ContDiffOn ℝ 1 f W) (W' : Opens F) :
+    pushforward f W' (V₁ + V₂) = pushforward f W' V₁ + pushforward f W' V₂ := by
+  rw [pushforward_def, pushforward_def, pushforward_def, withDensity_add_measure,
+    (aemeasurable_pairImage hf).map_add₀ (aemeasurable_pairImage hf),
+    measurableEmbedding_prodMap_subtypeVal.comap_add]
 
 /-- The push-forward commutes with multiplication by a constant. -/
-theorem pushforward_smul (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W') (c : ℝ≥0∞) :
-    pushforward f W' (c • V) = c • pushforward f W' V :=
-  ext_of_lintegral_coe fun φ hφ ↦ by
-    simp only [lintegral_smul_measure, lintegral_pushforward hf hW hφ]
+theorem pushforward_smul (hf : ContDiffOn ℝ 1 f W) (W' : Opens F) (c : ℝ≥0∞) :
+    pushforward f W' (c • V) = c • pushforward f W' V := by
+  rw [pushforward_def, pushforward_def, withDensity_smul_measure,
+    Measure.map_smul c (aemeasurable_pairImage hf), Measure.comap_smul]
 
 private theorem aemeasurable_jacobian_mul_comp_pairImage (hf : ContDiffOn ℝ 1 f W)
     {φ : F × (F →L[ℝ] F) → ℝ≥0∞} (hφ : Measurable φ) :
@@ -564,7 +571,7 @@ theorem pushforward_comp (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     (hg : ContDiffOn ℝ 1 g W') (hW' : MapsTo g W' W'') :
     pushforward (g ∘ f) W'' V = pushforward g W'' (pushforward f W' V) := by
   refine ext_of_lintegral_coe fun φ hφ ↦ ?_
-  have hinj := (isEmbedding_prodMap_subtypeVal (W := W') (k := k)).injective
+  have hinj := (measurableEmbedding_prodMap_subtypeVal (W := W') (k := k)).injective
   rw [lintegral_pushforward (hg.comp hf hW) (hW'.comp hW) hφ, lintegral_pushforward hg hW' hφ,
     lintegral_pushforward_extend hf hW (aemeasurable_jacobian_mul_comp_pairImage hg hφ)]
   refine lintegral_congr fun p ↦ ?_
