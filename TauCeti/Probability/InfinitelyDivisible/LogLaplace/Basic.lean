@@ -206,24 +206,17 @@ private theorem integrable_exp_neg_mul_levyMeasure [IsFiniteMeasure T.levyMeasur
     rw [Real.norm_of_nonneg (Real.exp_pos _).le]
     exact Real.exp_le_one_iff.2 (by nlinarith))
 
-/-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite and carried
-by `[0, ∞)`, the truncation term integrates separately and, for `s ≥ 0`,
-`ψ_T(s) = -(b - ∫ x 1_{|x| ≤ 1} dν) s + σ² s² / 2 + ∫ (e^{-s x} - 1) dν(x)`. -/
-theorem tripletLogLaplace_eq_of_isFiniteMeasure [IsFiniteMeasure T.levyMeasure]
-    (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) :
-    tripletLogLaplace T s = -(T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) * s +
-      T.gaussVar * s ^ 2 / 2 + ∫ x, (Real.exp (-s * x) - 1) ∂T.levyMeasure := by
-  have htrunc : Integrable (Real.truncate 1) T.levyMeasure :=
-    (integrable_const (1 : ℝ)).mono' (Real.measurable_truncate 1).aestronglyMeasurable
-      (ae_of_all _ fun x ↦ by
-        simpa only [Real.norm_eq_abs] using Real.abs_truncate_le zero_le_one x)
-  have hadd := integral_add ((integrable_exp_neg_mul_levyMeasure hν hs).sub (integrable_const 1))
-    (htrunc.const_mul s)
-  simp only [Pi.sub_apply] at hadd
-  rw [tripletLogLaplace_def]
-  simp only [levyLaplaceIntegrand_def]
-  rw [hadd, integral_const_mul]
-  ring
+/-- On `[0, ∞)`, the truncated jump size is the jump size on `(0, 1]`. -/
+private theorem truncate_ae_eq_indicator_Ioc {ν : Measure ℝ} (hν : ∀ᵐ x ∂ν, 0 ≤ x) :
+    Real.truncate 1 =ᵐ[ν] (Ioc 0 1).indicator id :=
+  hν.mono fun x hx ↦ by
+    rcases hx.eq_or_lt with rfl | hx0
+    · simp
+    rcases le_or_gt x 1 with hx1 | hx1
+    · rw [Real.truncate_of_abs_le (by rwa [abs_of_pos hx0]),
+        indicator_of_mem (mem_Ioc.2 ⟨hx0, hx1⟩), id]
+    · rw [Real.truncate_of_lt_abs (by rwa [abs_of_pos hx0]),
+        indicator_of_notMem fun h ↦ hx1.not_ge (mem_Ioc.1 h).2]
 
 /-- **Lévy measures of bounded variation.** When the Lévy measure `ν` of `T = (b, σ², ν)` is
 carried by `[0, ∞)` and integrates `min 1 x`, the truncation term integrates separately and, for
@@ -245,16 +238,6 @@ theorem tripletLogLaplace_eq_of_integrable_min_one (hν : ∀ᵐ x ∂T.levyMeas
         nlinarith [le_max_left s 1]
       · rw [min_eq_left hx1]
         nlinarith [le_max_right s 1, Real.exp_pos (-s * x)])
-  -- On `[0, ∞)`, the truncated jump size is the jump size on `(0, 1]`.
-  have htrunc : Real.truncate 1 =ᵐ[T.levyMeasure] (Ioc 0 1).indicator id :=
-    hν.mono fun x hx ↦ by
-      rcases hx.eq_or_lt with rfl | hx0
-      · simp
-      rcases le_or_gt x 1 with hx1 | hx1
-      · rw [Real.truncate_of_abs_le (by rwa [abs_of_pos hx0]),
-          indicator_of_mem (mem_Ioc.2 ⟨hx0, hx1⟩), id]
-      · rw [Real.truncate_of_lt_abs (by rwa [abs_of_pos hx0]),
-          indicator_of_notMem fun h ↦ hx1.not_ge (mem_Ioc.1 h).2]
   have hind : Integrable ((Ioc 0 1).indicator id) T.levyMeasure :=
     hint.mono' (aestronglyMeasurable_id.indicator measurableSet_Ioc) (hν.mono fun x hx ↦ by
       rw [Real.norm_eq_abs, indicator_apply]
@@ -263,9 +246,25 @@ theorem tripletLogLaplace_eq_of_integrable_min_one (hν : ∀ᵐ x ∂T.levyMeas
       · simp [hx])
   rw [tripletLogLaplace_def, laplaceExponent_apply]
   simp only [levyLaplaceIntegrand_def]
-  rw [integral_congr_ae (htrunc.mono fun x hx ↦ by rw [hx]),
+  rw [integral_congr_ae ((truncate_ae_eq_indicator_Ioc hν).mono fun x hx ↦ by rw [hx]),
     integral_add hexp (hind.const_mul s), integral_const_mul,
     integral_indicator measurableSet_Ioc]
+  simp only [id, neg_mul, ← neg_sub (Real.exp _) 1, integral_neg]
+  ring
+
+/-- **Finite Lévy measures.** When the Lévy measure `ν` of `T = (b, σ², ν)` is finite and carried
+by `[0, ∞)`, the truncation term integrates separately and, for `s ≥ 0`,
+`ψ_T(s) = -(b - ∫ x 1_{|x| ≤ 1} dν) s + σ² s² / 2 + ∫ (e^{-s x} - 1) dν(x)`. -/
+theorem tripletLogLaplace_eq_of_isFiniteMeasure [IsFiniteMeasure T.levyMeasure]
+    (hν : ∀ᵐ x ∂T.levyMeasure, 0 ≤ x) (hs : 0 ≤ s) :
+    tripletLogLaplace T s = -(T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure) * s +
+      T.gaussVar * s ^ 2 / 2 + ∫ x, (Real.exp (-s * x) - 1) ∂T.levyMeasure := by
+  have hint : Integrable (fun x ↦ min 1 x) T.levyMeasure :=
+    (integrable_const (1 : ℝ)).mono' (by fun_prop) (hν.mono fun x hx ↦ by
+      rw [Real.norm_of_nonneg (le_min zero_le_one hx)]
+      exact min_le_left _ _)
+  rw [tripletLogLaplace_eq_of_integrable_min_one hν hint hs, laplaceExponent_apply,
+    integral_congr_ae (truncate_ae_eq_indicator_Ioc hν), integral_indicator measurableSet_Ioc]
   simp only [id, neg_mul, ← neg_sub (Real.exp _) 1, integral_neg]
   ring
 
