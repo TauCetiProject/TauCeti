@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.RationalParabolic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.ConstantTerm.Line
 import TauCeti.Algebra.Group.Units.Countable
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.FrameUnfolding
 
 /-!
@@ -216,7 +217,9 @@ include hθ hθ₁ hθ₀ in
 one line. Suppose that the term `CT_0(ω_{a,b}(g, h) f)` of the zero vector vanishes for every `h`,
 and that the sum of the terms along the line of `X` is integrable over `P_X(E) \ G(t′)`. Then
 `∑_ξ CT_ξ(ω_{a,b}(g, h) f)` is integrable over `Γ_{T′} \ G(t′)`, and its integral is the integral
-over `P_X(E) \ G(t′)` of `∑_{u ∈ Eˣ} θ₀(λ₊(u)(ω_{a,b}(g, h) f))`. The other hypotheses are those of
+over `P_X(E) \ G(t′)` of `lineSum`, the sum over `c ∈ GL_p(E)` of `θ₀(λ₊(c)(ω_{a,b}(g, h) f))`,
+which is the sum over `u ∈ Eˣ` of `θ₀(λ₊(u)(ω_{a,b}(g, h) f))` by
+`TauCeti.IsotropicSplitting.lineSum_of_unique`. The other hypotheses are those of
 `TauCeti.IsotropicSplitting.integral_tsum_radicalThetaTerm_eq_integral_lineSum`. -/
 theorem integral_tsum_radicalThetaTerm_eq_integral_lineSum_of_unique [Unique p]
     {ρ : Measure (adelicUnitaryGroup E t')} [ρ.IsHaarMeasure]
@@ -231,13 +234,11 @@ theorem integral_tsum_radicalThetaTerm_eq_integral_lineSum_of_unique [Unique p]
         ∫ h, A.lineSum X W h₄ h₇ a b μ μ' θ θ₁ θ₀ g f h ∂X.rationalParabolic.cutoffMeasure ρ := by
   refine A.integral_tsum_radicalThetaTerm_eq_integral_lineSum X W h₄ h₇ a b μ μ' g f hθ hθ₁ hθ₀
     (fun ξ hξ h ↦ ?_) h_int
-  -- A matrix with one column has independent columns unless it is zero.
-  rw [mulVec_injective_iff, linearIndependent_unique_iff, not_not] at hξ
-  have h_ξ : ξ = 0 := by
-    ext i j
-    rw [Subsingleton.elim j default]
-    exact congrFun hξ i
-  rw [h_ξ, h_zero h]
+  -- A matrix with one column has independent columns unless it is zero. The lemmas on one-column
+  -- matrices multiply with the instance `Unique.fintype`, which is the `Fintype p` instance.
+  obtain rfl : ‹Fintype p› = Unique.fintype := Subsingleton.elim _ _
+  rw [← replicateCol_col_default ξ, mulVec_replicateCol_injective_iff, not_not] at hξ
+  rw [← replicateCol_col_default ξ, hξ, replicateCol_zero, h_zero h]
 
 end IsotropicSplitting
 
