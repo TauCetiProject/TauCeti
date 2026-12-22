@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Graph.Serre.Basic
 public import TauCeti.LowDimTopology.Plumbing.IntersectionForm
+import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 
 /-!
 # Neumann's plumbing graphs and their intersection matrices
@@ -33,9 +34,10 @@ consists of two darts from `v` to `v` of the same sign, so it contributes twice 
 (`TauCeti.NeumannPlumbingGraph.intersectionMatrix_isSymm`).
 
 Tau Ceti's plumbing graphs `TauCeti.PlumbingGraph` (a simple graph with an integer weight on each
-vertex, the setting of lattice homology) are the Neumann graphs of genus zero, with every sign
-`+` and no arrows (`TauCeti.NeumannPlumbingGraph.ofPlumbingGraph`): the construction is injective
-(`TauCeti.NeumannPlumbingGraph.ofPlumbingGraph_injective`) and preserves the intersection matrix
+vertex, the setting of lattice homology) give Neumann graphs without loops or multiple edges, of
+genus zero, with every sign `+` and no arrows (`TauCeti.NeumannPlumbingGraph.ofPlumbingGraph`):
+the construction is injective (`TauCeti.NeumannPlumbingGraph.ofPlumbingGraph_injective`) and
+preserves the intersection matrix
 (`TauCeti.NeumannPlumbingGraph.intersectionMatrix_ofPlumbingGraph`).
 
 ## Main definitions
@@ -208,10 +210,15 @@ theorem ofPlumbingGraph_graph :
     (ofPlumbingGraph P).graph.tgt e = (e : P.toSimpleGraph.Dart).snd :=
   SimpleGraph.toSerreGraph_tgt P.toSimpleGraph e
 
+/-- A dart of the Neumann graph of `P` is a dart of `P`, reversed as a dart of `P`. -/
+@[simp] theorem ofPlumbingGraph_rev (e : (ofPlumbingGraph P).graph.E) :
+    ((ofPlumbingGraph P).graph.rev e : P.toSimpleGraph.Dart) = (e : P.toSimpleGraph.Dart).symm :=
+  (rfl)
+
 /-- The intersection matrix of the Neumann graph of a plumbing graph is the intersection matrix
 `TauCeti.PlumbingGraph.intersectionMatrix` of the plumbing graph: a simple graph has no loops and
 exactly one dart from `v` to `w` when `v` and `w` are adjacent. -/
-theorem intersectionMatrix_ofPlumbingGraph :
+@[simp] theorem intersectionMatrix_ofPlumbingGraph :
     (ofPlumbingGraph P).intersectionMatrix = P.intersectionMatrix := by
   refine Matrix.ext fun (v w : V) ↦ (intersectionMatrix_apply (ofPlumbingGraph P) v w).trans ?_
   rw [PlumbingGraph.intersectionMatrix_apply]
@@ -219,16 +226,10 @@ theorem intersectionMatrix_ofPlumbingGraph :
   -- The darts of the Neumann graph of `P` are the darts of `P`, each of sign `+1`; the filter
   -- predicate carries its decidability instance, so `simp` cannot rewrite inside it.
   change ∑ e : P.toSimpleGraph.Dart with e.fst = v ∧ e.snd = w, ((1 : ℤˣ) : ℤ) = _
-  simp only [Units.val_one, sum_const, nsmul_eq_mul, mul_one]
-  by_cases h : P.toSimpleGraph.Adj v w
-  · rw [ite_eq_left h, Nat.cast_eq_one, card_eq_one]
-    refine ⟨⟨(v, w), h⟩, ?_⟩
-    ext e
-    simp only [mem_filter, mem_univ, true_and, mem_singleton]
-    exact ⟨fun ⟨h₁, h₂⟩ ↦ SimpleGraph.Dart.ext _ _ (Prod.ext h₁ h₂), fun he ↦ he ▸ ⟨rfl, rfl⟩⟩
-  · rw [ite_eq_right h, Nat.cast_eq_zero, card_eq_zero, filter_eq_empty_iff]
-    rintro e - ⟨rfl, rfl⟩
-    exact h e.adj
+  simpa only [Matrix.mul_apply, Matrix.transpose_apply, SimpleGraph.dartFstMatrix_apply,
+    SimpleGraph.dartSndMatrix_apply, ite_zero_mul_ite_zero, mul_one, sum_boole,
+    SimpleGraph.adjMatrix_apply, Units.val_one, sum_const, nsmul_eq_mul] using
+    congrFun₂ (P.toSimpleGraph.dartFstMatrix_mul_transpose_dartSndMatrix ℤ) v w
 
 /-- The Neumann graph of a plumbing graph determines the plumbing graph. -/
 theorem ofPlumbingGraph_injective :
