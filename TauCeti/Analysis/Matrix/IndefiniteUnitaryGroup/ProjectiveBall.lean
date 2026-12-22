@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projectivization.Action
+public import TauCeti.Algebra.Group.Pi.Sum
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Ball
 public import TauCeti.Data.Fin.Sum
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
@@ -181,12 +182,6 @@ end Sets
 
 /-! ### The map `w ↦ [1 : w]` -/
 
-/-- The vector `(1, w)` is nonzero. -/
-theorem sumElim_one_ne_zero {p R : Type*} [Nonempty p] [Zero R] [One R] [NeZero (1 : R)]
-    (w : q → R) : (Sum.elim 1 w : p ⊕ q → R) ≠ 0 := fun h ↦
-  let ⟨i⟩ := ‹Nonempty p›
-  one_ne_zero (α := R) (by simpa using congrFun h (Sum.inl i))
-
 variable (𝕜 q) in
 /-- The map `w ↦ [1 : w]` from `EuclideanSpace 𝕜 q` to `ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)`, as an open partial
 homeomorphism defined everywhere, with target the affine open `z₀ ≠ 0` and inverse
@@ -194,7 +189,7 @@ homeomorphism defined everywhere, with target the affine open `z₀ ≠ 0` and i
 (`TauCeti.euclideanToProjective_image_ball`). -/
 noncomputable def euclideanToProjective :
     OpenPartialHomeomorph (EuclideanSpace 𝕜 q) (ℙ 𝕜 (Fin 1 ⊕ q → 𝕜)) where
-  toFun w := mk 𝕜 (Sum.elim 1 w.ofLp) (sumElim_one_ne_zero _)
+  toFun w := mk 𝕜 (Sum.elim 1 w.ofLp) (Sum.elim_one_ne_zero _)
   invFun x := WithLp.toLp 2 fun i ↦ normalizedRep (LinearMap.proj (Sum.inl 0)) x (Sum.inr i)
   source := univ
   target := affineOpen (Sum.inl 0)
@@ -213,7 +208,7 @@ noncomputable def euclideanToProjective :
   open_source := isOpen_univ
   open_target := isOpen_affineOpen _
   continuousOn_toFun :=
-    (continuous_mk GeneralLinearGroup.continuous_sumElim_one_ofLp _).continuousOn
+    (continuous_mk continuous_sumElim_one_ofLp _).continuousOn
   continuousOn_invFun := by
     refine (PiLp.continuous_toLp 2 _).comp_continuousOn (continuousOn_pi.2 fun i ↦ ?_)
     have h : affineOpen (Sum.inl 0) = linearProjectionDomain
@@ -227,7 +222,7 @@ noncomputable def euclideanToProjective :
 `simp` can use the lemmas on `euclideanToProjective` such as
 `euclideanToProjective_mem_projectiveBall_iff`. -/
 theorem euclideanToProjective_apply (w : EuclideanSpace 𝕜 q) :
-    euclideanToProjective 𝕜 q w = mk 𝕜 (Sum.elim (1 : Fin 1 → 𝕜) w.ofLp) (sumElim_one_ne_zero _) :=
+    euclideanToProjective 𝕜 q w = mk 𝕜 (Sum.elim (1 : Fin 1 → 𝕜) w.ofLp) (Sum.elim_one_ne_zero _) :=
   (rfl)
 
 /-- The inverse of `euclideanToProjective` reads the coordinates `i ∈ q` of the representative with
@@ -265,33 +260,29 @@ section Ball
 
 variable [Fintype q] [DecidableEq q]
 
-/-- The value of the form of signature `(1, q)` on `(1, w)` is `1 - ‖w‖²`. -/
-private theorem re_form_sumElim_one (w : EuclideanSpace 𝕜 q) :
-    RCLike.re (star (Sum.elim 1 w.ofLp : Fin 1 ⊕ q → 𝕜) ⬝ᵥ
-      indefiniteDiagonal (Fin 1) q 𝕜 *ᵥ Sum.elim 1 w.ofLp) = 1 - ‖w‖ ^ 2 := by
-  rw [star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_sumElim_one, map_sub, RCLike.one_re,
-    inner_self_eq_norm_sq]
-
 /-- The line `[1 : w]` is positive exactly when `‖w‖ < 1`. -/
 @[simp]
 theorem euclideanToProjective_mem_projectiveBall_iff {w : EuclideanSpace 𝕜 q} :
     euclideanToProjective 𝕜 q w ∈ projectiveBall 𝕜 q ↔ ‖w‖ < 1 := by
-  rw [euclideanToProjective_apply, mk_mem_projectiveBall_iff, re_form_sumElim_one, sub_pos,
+  rw [euclideanToProjective_apply, mk_mem_projectiveBall_iff,
+    re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self, sub_pos,
     sq_lt_one_iff₀ (norm_nonneg w)]
 
 /-- The line `[1 : w]` is nonnegative exactly when `‖w‖ ≤ 1`. -/
 @[simp]
 theorem euclideanToProjective_mem_projectiveClosedBall_iff {w : EuclideanSpace 𝕜 q} :
     euclideanToProjective 𝕜 q w ∈ projectiveClosedBall 𝕜 q ↔ ‖w‖ ≤ 1 := by
-  rw [euclideanToProjective_apply, mk_mem_projectiveClosedBall_iff, re_form_sumElim_one, sub_nonneg,
+  rw [euclideanToProjective_apply, mk_mem_projectiveClosedBall_iff,
+    re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self, sub_nonneg,
     sq_le_one_iff₀ (norm_nonneg w)]
 
 /-- The line `[1 : w]` is null exactly when `‖w‖ = 1`. -/
 @[simp]
 theorem euclideanToProjective_mem_projectiveSphere_iff {w : EuclideanSpace 𝕜 q} :
     euclideanToProjective 𝕜 q w ∈ projectiveSphere 𝕜 q ↔ ‖w‖ = 1 := by
-  rw [euclideanToProjective_apply, mk_mem_projectiveSphere_iff, re_form_sumElim_one, sub_eq_zero,
-    eq_comm, pow_eq_one_iff_of_nonneg (norm_nonneg w) two_ne_zero]
+  rw [euclideanToProjective_apply, mk_mem_projectiveSphere_iff,
+    re_star_sumElim_one_dotProduct_indefiniteDiagonal_mulVec_self, sub_eq_zero, eq_comm,
+    pow_eq_one_iff_of_nonneg (norm_nonneg w) two_ne_zero]
 
 /-- A set of nonnegative lines is the image of its preimage under `w ↦ [1 : w]`. -/
 private theorem image_euclideanToProjective_eq {s : Set (EuclideanSpace 𝕜 q)}

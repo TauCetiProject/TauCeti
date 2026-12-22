@@ -17,6 +17,7 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.Analysis.Normed.Group.FiniteSum
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -298,13 +299,6 @@ theorem star_dotProduct_indefiniteDiagonal_mulVec_self {p q 𝕜 : Type*} [Finty
   simp [dotProduct, Fintype.sum_sum_type, indefiniteDiagonal, mulVec_diagonal, RCLike.conj_mul,
     sub_eq_add_neg]
 
-/-- If a finite sum of squared norms is nonpositive, then every term is zero. -/
-private theorem eq_zero_of_sum_norm_sq_nonpos {ι E : Type*} [Fintype ι] [NormedAddCommGroup E]
-    {f : ι → E} (h : ∑ i, ‖f i‖ ^ 2 ≤ 0) (i : ι) : f i = 0 := by
-  have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg ‖f i‖).1
-    (h.antisymm (Finset.sum_nonneg fun i _ ↦ sq_nonneg ‖f i‖)) i (Finset.mem_univ i)
-  exact norm_eq_zero.1 (sq_eq_zero_iff.1 h0)
-
 /-- For the form of signature `(p, q)`, a nonpositive vector with zero negative coordinates
 vanishes. -/
 theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 : Type*}
@@ -313,7 +307,8 @@ theorem eq_zero_of_re_indefiniteDiagonal_nonpos_of_forall_inr_eq_zero {p q 𝕜 
     (hneg : ∀ j : q, x (.inr j) = 0) : x = 0 := by
   rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
   simp only [hneg, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, sub_zero] at hx
-  exact funext (Sum.forall.2 ⟨eq_zero_of_sum_norm_sq_nonpos hx, hneg⟩)
+  exact funext (Sum.forall.2 ⟨fun i ↦
+    (TauCeti.sum_norm_pow_nonpos_iff two_ne_zero).1 hx i (Finset.mem_univ i), hneg⟩)
 
 /-- For the form of signature `(p, q)`, a nonnegative vector with zero positive coordinates
 vanishes. -/
@@ -324,7 +319,8 @@ theorem eq_zero_of_re_indefiniteDiagonal_nonneg_of_forall_inl_eq_zero {p q 𝕜 
   rw [star_dotProduct_indefiniteDiagonal_mulVec_self, RCLike.ofReal_re] at hx
   simp only [hpos, norm_zero, zero_pow two_ne_zero, Finset.sum_const_zero, zero_sub,
     Left.nonneg_neg_iff] at hx
-  exact funext (Sum.forall.2 ⟨hpos, eq_zero_of_sum_norm_sq_nonpos hx⟩)
+  exact funext (Sum.forall.2 ⟨hpos, fun j ↦
+    (TauCeti.sum_norm_pow_nonpos_iff two_ne_zero).1 hx j (Finset.mem_univ j)⟩)
 
 end LieAlgebra.Orthogonal
 

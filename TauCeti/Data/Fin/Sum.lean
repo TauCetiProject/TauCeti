@@ -333,6 +333,11 @@ theorem finSumFinEquivTwoMul_symm_apply_of_le {n : ℕ} (i : Fin (2 * n)) (h : n
 def finOneSumEquivFinSucc (n : ℕ) : Fin 1 ⊕ Fin n ≃ Fin (n + 1) :=
   finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n))
 
+/-- `TauCeti.finOneSumEquivFinSucc` is `finSumFinEquiv` followed by the cast to `Fin (n + 1)`. -/
+theorem finOneSumEquivFinSucc_eq (n : ℕ) :
+    finOneSumEquivFinSucc n = finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n)) :=
+  (rfl)
+
 @[simp]
 theorem finOneSumEquivFinSucc_inl {n : ℕ} (i : Fin 1) :
     finOneSumEquivFinSucc n (.inl i) = 0 := by

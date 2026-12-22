@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Group.Continuity
 import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
-# Norms of finite sums compared through a contraction
+# Norms and finite sums
 
 Let `Q` be an additive map between seminormed groups that does not increase norms,
 `‖Q y‖ ≤ ‖y‖`. If each term `f i` of a finite sum is within `C` of `Q (g i)`, then the sum of the
@@ -23,6 +23,9 @@ In a locally finite linear order, every sum over an interval `(a, b]` inside `[A
 difference of the sums over `(A, b]` and `(A, a]`, so its extended norm is at most twice the largest
 extended norm of a sum over `(A, j]` with `j ≤ B` (`TauCeti.eNorm_sum_Ioc_le_two_mul_iSup`). This
 reduces maximal bounds for all interval sums to maximal bounds for the sums started at `A`.
+
+A finite sum of positive powers of norms is nonpositive only when every term vanishes
+(`TauCeti.sum_norm_pow_nonpos_iff`), as used for sums of squares of coordinates.
 -/
 
 public section
@@ -53,5 +56,13 @@ theorem eNorm_sum_Ioc_le_two_mul_iSup {ι E : Type*} [LinearOrder ι] [LocallyFi
     exact eNorm_sub_le.trans (add_le_add (le_iSup₂_of_le b hB le_rfl)
       (le_iSup₂_of_le a (hab.trans hB) le_rfl))
   · simp [Finset.Ioc_eq_empty_of_le hba]
+
+/-- A finite sum of `n`-th powers of norms, for `n ≠ 0`, is nonpositive exactly when every term is
+zero. -/
+theorem sum_norm_pow_nonpos_iff {ι E : Type*} [NormedAddGroup E] {s : Finset ι} {f : ι → E} {n : ℕ}
+    (hn : n ≠ 0) : ∑ i ∈ s, ‖f i‖ ^ n ≤ 0 ↔ ∀ i ∈ s, f i = 0 := by
+  have h0 : ∀ i ∈ s, 0 ≤ ‖f i‖ ^ n := fun i _ ↦ by positivity
+  rw [(Finset.sum_nonneg h0).ge_iff_eq', Finset.sum_eq_zero_iff_of_nonneg h0]
+  simp [hn]
 
 end TauCeti

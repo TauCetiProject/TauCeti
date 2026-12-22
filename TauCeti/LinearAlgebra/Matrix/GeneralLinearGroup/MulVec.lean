@@ -35,6 +35,7 @@ theorem coe_subgroup_mul_mulVec {H : Subgroup (GL n R)} (g h : H) (v : n → R) 
 
 /-- The action of the linear automorphism `toLin g` on a vector is multiplication by the matrix
 `g`. -/
+@[simp]
 theorem toLin_smul_eq_mulVec {n R : Type*} [DecidableEq n] [Fintype n] [CommRing R] (g : GL n R)
     (v : n → R) : toLin g • v = (g : Matrix n n R) *ᵥ v := by
   rw [Units.smul_def, Module.End.smul_def, toLin_apply, mulVecLin_apply]

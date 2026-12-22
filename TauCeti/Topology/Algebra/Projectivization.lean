@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.Projectivization
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Projectivization.Basic
 public import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
 /-!
 # The quotient topology on projective space
@@ -214,14 +215,6 @@ section Reindex
 
 variable (K : Type*) [DivisionRing K] [TopologicalSpace K] {ι ι' : Type*}
 
-/-- For functions with constant values in `K`, `ContinuousLinearEquiv.piCongrLeft` along `e` is
-precomposition with `e.symm`. -/
-private theorem piCongrLeft_eq_comp (e : ι ≃ ι') (v : ι → K) :
-    ContinuousLinearEquiv.piCongrLeft K (fun _ ↦ K) e v = v ∘ e.symm := by
-  ext j
-  obtain ⟨i, rfl⟩ := e.surjective j
-  simp [ContinuousLinearEquiv.piCongrLeft, Equiv.piCongrLeft_apply_apply]
-
 /-- The homeomorphism `ℙ K (ι → K) ≃ₜ ℙ K (ι' → K)` that relabels the homogeneous coordinates along
 an equivalence `ι ≃ ι'` of index types. -/
 def reindex (e : ι ≃ ι') : ℙ K (ι → K) ≃ₜ ℙ K (ι' → K) :=
@@ -236,16 +229,15 @@ theorem reindex_mk (e : ι ≃ ι') {v : ι → K} (hv : v ≠ 0) :
       mk K (v ∘ e.symm) (fun h ↦ hv (e.symm.surjective.injective_comp_right h)) := by
   rw [reindex, ContinuousLinearEquiv.mapProjectivization_mk]
   congr 1
-  exact piCongrLeft_eq_comp K e v
+  exact funext (ContinuousLinearEquiv.piCongrLeft_const_apply K K e v)
 
 /-- The inverse of the relabelling along `e` is the relabelling along `e.symm`. -/
 @[simp]
 theorem reindex_symm (e : ι ≃ ι') : (reindex K e).symm = reindex K e.symm := by
   rw [reindex, ContinuousLinearEquiv.mapProjectivization_symm, reindex]
   congr 1
-  refine ContinuousLinearEquiv.ext (funext fun v ↦ ?_)
-  rw [ContinuousLinearEquiv.symm_apply_eq, piCongrLeft_eq_comp, piCongrLeft_eq_comp,
-    Equiv.symm_symm, Function.comp_assoc, Equiv.self_comp_symm, Function.comp_id]
+  ext v i
+  simp
 
 end Reindex
 
