@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
-public import TauCeti.QuantumGroups.QuantumInteger.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
+public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.Submodule.ISupRange
 
@@ -49,10 +49,14 @@ direct sums, and under submodules.
   `IsIntegrable.exists_pow_e_smul_eq_zero` and `InOint.exists_list_prod_e_smul_eq_zero`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_mem_weightSpace`,
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_mem_weightSpace`: `Eᵢ M_λ ⊆ M_(λ+αᵢ)` and
-  `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`.
+  `Fᵢ M_λ ⊆ M_(λ-αᵢ)`, with the powers `e_pow_smul_mem_weightSpace`, `f_pow_smul_mem_weightSpace`
+  and the divided powers `quantumDividedPower_e_smul_mem_weightSpace`,
+  `quantumDividedPower_f_smul_mem_weightSpace`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent.
+* `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
+  preserve the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
   `⨆ λ, (S ⊓ M_λ)`, for every `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.of_iSup_range`,
@@ -206,6 +210,25 @@ theorem f_pow_smul_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q
     rw [pow_succ', mul_smul, succ_nsmul, ← sub_sub]
     exact f_smul_mem_weightSpace ih i
 
+/-- `Eᵢ^(n)` raises the weight by `n αᵢ`. -/
+theorem quantumDividedPower_e_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
+    (i : ι) (n : ℕ) (d : K) :
+    quantumDividedPower d (e D q i) n • m ∈ weightSpace D q M (mu + n • D.root i) := by
+  rw [quantumDividedPower_def, smul_assoc]
+  exact Submodule.smul_mem _ _ (e_pow_smul_mem_weightSpace hm i n)
+
+/-- `Fᵢ^(n)` lowers the weight by `n αᵢ`. -/
+theorem quantumDividedPower_f_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)
+    (i : ι) (n : ℕ) (d : K) :
+    quantumDividedPower d (f D q i) n • m ∈ weightSpace D q M (mu - n • D.root i) := by
+  rw [quantumDividedPower_def, smul_assoc]
+  exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
+
+/-- A vector killed by `Eᵢ` is killed by `Eᵢ^(r)` for `r > 0`. -/
+theorem quantumDividedPower_e_succ_smul {i : ι} {m : M} (he : e D q i • m = 0) (r : ℕ) (d : K) :
+    quantumDividedPower d (e D q i) (r + 1) • m = 0 := by
+  rw [quantumDividedPower_def, smul_assoc, pow_succ, mul_smul, he, smul_zero, smul_zero]
+
 /-- `Kᵢ` acts on `M_λ` by `qᵢ^⟨λ, hᵢ⟩`. -/
 theorem simpleK_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)
     (i : ι) : simpleK D q i • m = (q ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) • m := by
@@ -218,6 +241,15 @@ theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightS
     simpleKInv D q i • m = (q ^ D.symmetrizer i) ^ (-D.pairing lam (D.coroot i)) • m := by
   rw [simpleKInv_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_neg, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul, mul_neg]
+
+/-- The toral binomials preserve the weight spaces. -/
+theorem toralBinomial_smul_mem_weightSpace (hq : q ≠ 0) {mu : X} {m : M}
+    (hm : m ∈ weightSpace D q M mu) (u : K) (y : Y) (c : ℤ) (n : ℕ) :
+    toralBinomial D q u y c n • m ∈ weightSpace D q M mu := by
+  have hk : k D q y • m = ((Units.mk0 q hq ^ D.pairing mu y : Kˣ) : K) • m := by
+    simpa using mem_weightSpace.mp hm y
+  rw [toralBinomial_smul_of_k_smul D q hk]
+  exact Submodule.smul_mem _ _ hm
 
 /-- **The commutation of `Eᵢ` with `Fᵢⁿ⁺¹`** on `M_λ`, `p = ⟨λ, hᵢ⟩`:
 `Eᵢ Fᵢⁿ⁺¹ m = Fᵢⁿ⁺¹ Eᵢ m + [n + 1][p - n] Fᵢⁿ m`. -/

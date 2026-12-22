@@ -657,38 +657,21 @@ theorem smul_highestVector_zero (x : QuantizedEnvelopingAlgebra D q) :
 /-! ### Simple-root strings -/
 
 /-- For `λ` dominant, generic `q` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are
-nonzero: `Eᵢʲ Fᵢʲ u_λ` is a nonzero multiple of `u_λ`. -/
+nonzero. -/
 theorem f_pow_smul_highestVector_ne_zero (hq : IsGenericQuantumParameter q)
     (hlam : D.IsDominant lam) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) {j : ℕ} (hj : j ≤ n) :
-    f D q i ^ j • highestVector D q lam ≠ 0 := by
-  intro h
-  have h1 := e_pow_smul_f_pow_smul_self i (highestVector_mem_weightSpace (D := D) (q := q)
-    (lam := lam)) (e_smul_highestVector i) j
-  rw [h, smul_zero, ← D.coweight_def, hn] at h1
-  refine smul_ne_zero (Finset.prod_ne_zero_iff.mpr fun k hk => ?_)
-    (highestVector_ne_zero hq.ne_zero hlam) h1.symm
-  have hk := Finset.mem_range.mp hk
-  have hqi := hq.pow (D.symmetrizer_pos i)
-  exact mul_ne_zero (quantumInteger_ne_zero hqi (by omega)) (quantumInteger_ne_zero hqi (by omega))
+    f D q i ^ j • highestVector D q lam ≠ 0 :=
+  f_pow_smul_ne_zero i (hq.pow (D.symmetrizer_pos i)) highestVector_mem_weightSpace
+    (e_smul_highestVector i) (highestVector_ne_zero hq.ne_zero hlam)
+    (by rw [← D.coweight_def, hn]; exact_mod_cast hj)
 
 /-- For `λ` dominant, generic `q` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are
 linearly independent: they are nonzero, of the distinct weights `λ - jαᵢ`. -/
 theorem linearIndependent_f_pow_smul_highestVector (hq : IsGenericQuantumParameter q)
     (hlam : D.IsDominant lam) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) :
-    LinearIndependent K fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • highestVector D q lam := by
-  have hinj : Function.Injective fun j : Fin (n + 1) => lam - (j : ℕ) • D.root i := by
-    intro a b hab
-    have h : (a : ℕ) • D.root i = (b : ℕ) • D.root i := sub_right_inj.mp hab
-    have := linearIndependent_iff'.mp D.linearIndependent_root {i}
-      (fun _ => ((a : ℕ) : ℤ) - b) (by simp only [Finset.sum_singleton, sub_smul, natCast_zsmul,
-        h, sub_self]) i (Finset.mem_singleton_self i)
-    exact Fin.ext (by omega)
-  refine iSupIndep.linearIndependent _
-    ((iSupIndep_weightSpace (D := D) (M := IrreducibleIntegrable D q lam) hq).comp hinj)
-    (fun j => ?_) fun j => f_pow_smul_highestVector_ne_zero hq hlam hn
-      (Nat.lt_succ_iff.mp j.isLt)
-  simpa using list_prod_f_smul_mem_weightSpace
-    (highestVector_mem_weightSpace (D := D) (q := q) (lam := lam)) (List.replicate (j : ℕ) i)
+    LinearIndependent K fun j : Fin (n + 1) => f D q i ^ (j : ℕ) • highestVector D q lam :=
+  linearIndependent_f_pow_smul i hq highestVector_mem_weightSpace (e_smul_highestVector i)
+    (highestVector_ne_zero hq.ne_zero hlam) (by rw [← D.coweight_def, hn])
 
 /-! ### Rank one -/
 

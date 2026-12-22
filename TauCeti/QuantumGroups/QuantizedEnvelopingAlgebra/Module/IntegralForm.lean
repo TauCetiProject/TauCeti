@@ -12,10 +12,8 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.DividedPowerCommutation
 /-!
 # Divided powers and the integral form on weight vectors
 
-Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` with weight spaces `M_μ`. The divided
-powers `Eᵢ^(n)` and `Fᵢ^(n)`, for any parameter `d`, map `M_μ` to `M_(μ + nαᵢ)` and `M_(μ - nαᵢ)`
-(`quantumDividedPower_e_smul_mem_weightSpace`, `quantumDividedPower_f_smul_mem_weightSpace`), and a
-word in the `Fᵢ^(n)` lowers the weight by the weight of the word
+Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` with weight spaces `M_μ`. A word in
+the divided powers `Fᵢ^(n)` lowers the weight by the weight of the word
 (`list_prod_quantumDividedPower_f_smul_mem_weightSpace`).
 
 For `q = v` the image of `T` in a field `K` over `A = ℤ[v, v⁻¹]`, and Lusztig's integral form `U_A`:
@@ -42,25 +40,13 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
   {K : Type*} [Field K]
 
-/-! ### Divided powers shift weights -/
+/-! ### Words in the divided powers -/
 
 section Weight
 
 variable {q : K} {M : Type*} [AddCommGroup M] [Module K M]
   [Module (QuantizedEnvelopingAlgebra D q) M] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
   {mu : X} {m : M}
-
-/-- `Eᵢ^(n)` raises the weight by `n αᵢ`. -/
-theorem quantumDividedPower_e_smul_mem_weightSpace (hm : m ∈ weightSpace D q M mu) (i : ι) (n : ℕ)
-    (d : K) : quantumDividedPower d (e D q i) n • m ∈ weightSpace D q M (mu + n • D.root i) := by
-  rw [quantumDividedPower_def, smul_assoc]
-  exact Submodule.smul_mem _ _ (e_pow_smul_mem_weightSpace hm i n)
-
-/-- `Fᵢ^(n)` lowers the weight by `n αᵢ`. -/
-theorem quantumDividedPower_f_smul_mem_weightSpace (hm : m ∈ weightSpace D q M mu) (i : ι) (n : ℕ)
-    (d : K) : quantumDividedPower d (f D q i) n • m ∈ weightSpace D q M (mu - n • D.root i) := by
-  rw [quantumDividedPower_def, smul_assoc]
-  exact Submodule.smul_mem _ _ (f_pow_smul_mem_weightSpace hm i n)
 
 /-- The word `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ)` in the divided powers lowers the weight by
 `n₁ α_(i₁) + ⋯ + nₖ α_(iₖ)`. -/
@@ -74,14 +60,6 @@ theorem list_prod_quantumDividedPower_f_smul_mem_weightSpace (hm : m ∈ weightS
     simp only [List.map_cons, List.prod_cons, mul_smul, List.sum_cons]
     rw [add_comm, ← sub_sub]
     exact quantumDividedPower_f_smul_mem_weightSpace ih p.1 p.2 _
-
-/-- The toral binomials preserve the weight spaces. -/
-theorem toralBinomial_smul_mem_weightSpace (hq : q ≠ 0) (hm : m ∈ weightSpace D q M mu) (u : K)
-    (y : Y) (c : ℤ) (n : ℕ) : toralBinomial D q u y c n • m ∈ weightSpace D q M mu := by
-  have hk : k D q y • m = ((Units.mk0 q hq ^ D.pairing mu y : Kˣ) : K) • m := by
-    simpa using mem_weightSpace.mp hm y
-  rw [toralBinomial_smul_of_k_smul D q hk]
-  exact Submodule.smul_mem _ _ hm
 
 end Weight
 
@@ -132,10 +110,7 @@ theorem exists_smul_eq_of_mem_integralFormPositive {m : M} (hm : ∀ i, e D v i 
   rintro _ ⟨⟨i, n⟩, rfl⟩
   rcases n with _ | n
   · exact ⟨1, by simp⟩
-  · refine ⟨0, ?_⟩
-    dsimp only
-    rw [map_zero, zero_smul, quantumDividedPower_def, smul_assoc, pow_succ, mul_smul, hm,
-      smul_zero, smul_zero]
+  · exact ⟨0, by simpa using quantumDividedPower_e_succ_smul (hm i) n _⟩
 
 /-- On a vector `m` of weight `μ` killed by `Eᵢ`,
 `Eᵢ^(r) Fᵢ^(j+r) m = [⟨μ, hᵢ⟩ - j choose r]_(vᵢ) Fᵢ^(j) m` for the divided powers in `vᵢ = v^(dᵢ)`,
@@ -150,20 +125,17 @@ theorem quantumDividedPower_e_smul_quantumDividedPower_f_add_smul {mu : X} {m : 
         quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • m := by
   have hk : k D v (D.simpleTorus i) • m =
       (((laurentParameterUnit K ^ D.symmetrizer i) ^ D.pairing mu (D.coroot i) : Kˣ) : K) • m := by
-    rw [mem_weightSpace.mp hm, D.simpleTorus_def, map_nsmul, nsmul_eq_mul,
-      Units.val_zpow_eq_zpow_val, Units.val_pow_eq_pow_val, val_laurentParameterUnit,
-      ← zpow_natCast, ← zpow_mul]
-  have he' {s : ℕ} (hs : s ≠ 0) :
-      quantumDividedPower (v ^ D.symmetrizer i) (e D v i) s • m = 0 := by
-    obtain ⟨s, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hs
-    rw [quantumDividedPower_def, smul_assoc, pow_succ, mul_smul, he, smul_zero, smul_zero]
+    simpa [simpleK_def] using simpleK_smul_of_mem_weightSpace hm i
   have h := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ D.symmetrizer i)
     (D.pairing mu (D.coroot i)) (-j) (m := r)
     (by simpa using quantumFactorial_ne_zero_of_le (Nat.le_add_left r j) hq)
   rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit, ← sub_eq_add_neg] at h
   -- Only the summand with no divided power of `Eᵢ` on the right survives on `m`.
-  have hlow : ∀ t ∈ Finset.range r, quantumDividedPower (v ^ D.symmetrizer i) (e D v i) (r - t) • m
-      = 0 := fun t ht => he' (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht))
+  have hlow (t : ℕ) (ht : t ∈ Finset.range r) :
+      quantumDividedPower (v ^ D.symmetrizer i) (e D v i) (r - t) • m = 0 := by
+    obtain ⟨s, hs⟩ := Nat.exists_eq_add_one_of_ne_zero
+      (Nat.sub_ne_zero_of_lt (Finset.mem_range.mp ht))
+    rw [hs, quantumDividedPower_e_succ_smul he]
   have hc : 2 * (r : ℤ) - r - ((j + r : ℕ) : ℤ) = -j := by push_cast; ring
   rw [← mul_smul, quantumDividedPower_e_mul_quantumDividedPower_f i r (j + r)
       (by rwa [Nat.max_eq_right (Nat.le_add_left r j)]),
