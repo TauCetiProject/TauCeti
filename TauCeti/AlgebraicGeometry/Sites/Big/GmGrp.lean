@@ -19,7 +19,7 @@ the big fpqc site of a scheme `S`, is a sheaf for every topology `J` coarser tha
 topology. This file records it as a sheaf of groups on the big `J`-site, the form in which it acts
 on torsors (`CategoryTheory.Sheaf.Torsor`), and identifies its sections over an `S`-scheme `T`
 with the units of `Γ(T, 𝒪_T)`, the restriction maps being the maps of units induced by pullback
-of functions.
+of functions. It also defines the `n`-th power endomorphism of this sheaf of groups.
 
 ## Main declarations
 
@@ -27,6 +27,8 @@ of functions.
   the fpqc topology.
 * `AlgebraicGeometry.Scheme.GmGrp S J hJ`: `𝔾_m` as a sheaf of groups on the big `J`-site of `S`.
 * `AlgebraicGeometry.Scheme.GmGrpObjEquiv`: its sections over `T` are the units of `Γ(T, 𝒪_T)`.
+* `AlgebraicGeometry.Scheme.gmGrpPowHom hJ n`: the `n`-th power endomorphism of `𝔾_m` as a sheaf
+  of groups.
 * `AlgebraicGeometry.Scheme.GmULift`: the multiplicative group as an abelian sheaf with coefficients
   in the object universe of the big site.
 -/
@@ -95,20 +97,6 @@ lemma gmGrpPowHom_hom_app (n : ℕ) (T : (Over S)ᵒᵖ) (g : (GmGrp S J hJ).obj
   exact congrArg (fun x ↦ abelianSheafToGrpSheafObjEquiv
     ⟨(Gm S).obj, isSheaf_Gm_of_le S hJ⟩ (op T) (.ofAdd x))
     (powHom_app_apply S n T (Additive.ofMul a))
-
-variable (hJ) in
-/-- The power homomorphism is obtained by restricting the abelian power map to the big
-site with topology `J` and passing to sheaves of groups. -/
-lemma gmGrpPowHom_eq_map_powHom [(𝟭 (Over S)).IsContinuous (J.over S) (fpqcTopology.over S)]
-    (n : ℕ) : gmGrpPowHom hJ n = (abelianSheafToGrpSheaf (J.over S)).map
-      (((𝟭 (Over S)).sheafPushforwardContinuous AddCommGrpCat.{u} (J.over S)
-        (fpqcTopology.over S)).map (powHom S n)) := by
-  rw [gmGrpPowHom]
-  -- Pushforward along `𝟭` is precomposition with `𝟭.op`, so it leaves the values of the sheaf
-  -- `Gm S` and of `powHom S n` unchanged, and both sides agree definitionally. No rewrite applies:
-  -- the sheaves on the two sides are different terms, so the identification changes the type of
-  -- the morphism.
-  rfl
 
 /-- The multiplicative group on the big `J`-site, with coefficients in the object universe. -/
 noncomputable def GmULift (S : Scheme.{u}) (J : GrothendieckTopology Scheme.{u})
