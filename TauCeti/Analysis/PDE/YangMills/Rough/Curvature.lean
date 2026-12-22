@@ -12,7 +12,7 @@ public import TauCeti.Topology.Algebra.Lie.Bracket
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.SobolevEmbedding
-import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
+import TauCeti.Analysis.Sobolev.WeakDeriv.Dilation
 import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.MeasureTheory.Function.Lp.Translation
@@ -253,17 +253,8 @@ theorem dilate {c : ℝ} (h : S.HasCurvatureOn Ω A F μ)
     · ext1 v; simp
     · ext1 v; ext1 w; simp
   obtain ⟨D, hD, hFD⟩ := h
-  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)
-  have he (x : E) : e x = c • x := by
-    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
-  have hD' : HasWeakFDerivOn μ Ω' (fun x => c • A (c • x)) fun x => c ^ 2 • D (c • x) := by
-    have h := (hD.comp_continuousLinearEquiv_of_isAddHaarMeasure (μ := μ) (U := Ω') e
-      fun x hx => by simpa only [he] using hΩ hx).const_smul c
-    convert h using 2 with x
-    · simp only [Pi.smul_apply, Function.comp_apply, he]
-    · ext v
-      simp [he, sq, smul_smul]
-  refine ⟨_, hD', ?_⟩
+  refine ⟨fun x => c ^ 2 • D (c • x), by
+    simpa only [Pi.smul_def, smul_smul, sq] using (hD.comp_smul hc hΩ).const_smul c, ?_⟩
   have hq : QuasiMeasurePreserving (c • · : E → E) (μ.restrict Ω') (μ.restrict Ω) :=
     (Measure.quasiMeasurePreserving_smul μ hc).restrict hΩ
   filter_upwards [hq.ae_eq_comp hFD] with x hx
@@ -338,14 +329,8 @@ theorem dilate {c : ℝ} (hA : S.IsRoughPotential Ω A μ)
   rcases eq_or_ne c 0 with rfl | hc
   · simp only [zero_smul]
     exact memW1pLoc_zero
-  set e : E ≃L[ℝ] E := ContinuousLinearEquiv.smulLeft (Units.mk0 c hc)
-  have he (x : E) : e x = c • x := by
-    rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_def, Units.val_mk0]
-  have hAe : (fun x => c • A (c • x)) = c • (A ∘ e) := funext fun x => by
-    rw [Pi.smul_apply, Function.comp_apply, he]
-  rw [isRoughPotential_iff, hAe]
-  exact (MemW1pLoc.comp_continuousLinearEquiv (μ := μ) (U := Ω') hA e
-    fun x hx => by simpa only [he] using hΩ hx).const_smul c
+  rw [isRoughPotential_iff]
+  simpa only [Pi.smul_def] using (MemW1pLoc.comp_smul hA hc hΩ).const_smul c
 
 end IsRoughPotential
 

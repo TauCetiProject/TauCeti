@@ -34,7 +34,8 @@ invertible derivative is surjective
 (`ContDiffOn.addHaar_preimage_inter_eq_zero_of_surjective_fderiv`,
 `MeasureTheory.AEStronglyMeasurable.comp_contDiffOn_of_surjective_fderiv`).
 
-Translations are the special case `TauCeti.MemW1pLoc.comp_add_right`.
+Translations and dilations are the special cases `TauCeti.MemW1pLoc.comp_add_right` and
+`TauCeti.MemW1pLoc.comp_smul`.
 
 Two examples show that neither bound nor injectivity is needed: the exponential map carries `ℝ`
 into `(0, ∞)` with unbounded derivative (`TauCeti.MemW1pLoc.comp_exp`), and `z ↦ z²` is a
@@ -80,6 +81,16 @@ theorem MemW1pLoc.comp_add_right {Ω Ω' : Opens E} {u : E → F} {h : E}
     MemW1pLoc p Ω' (fun x => u (x + h)) μ :=
   hu.comp_contDiffOn_diffeo (contDiff_id.add contDiff_const).contDiffOn
     (fun x _ => by simp [ContinuousLinearMap.det]) hmaps
+
+/-- **Dilations in `W^{1,p}_loc`.** If `u` is of class `W^{1,p}_loc` on `Ω` and `c ≠ 0`, then
+`x ↦ u (c x)` is of class `W^{1,p}_loc` on every open set mapped into `Ω` by `x ↦ c x`. Its weak
+derivative is given by `TauCeti.HasWeakFDerivOn.comp_smul`. -/
+theorem MemW1pLoc.comp_smul {Ω Ω' : Opens E} {u : E → F} {c : ℝ}
+    (hu : MemW1pLoc p Ω u μ) (hc : c ≠ 0) (hmaps : MapsTo (c • ·) (Ω' : Set E) Ω) :
+    MemW1pLoc p Ω' (fun x => u (c • x)) μ := by
+  refine hu.comp_contDiffOn_diffeo (contDiff_const_smul c).contDiffOn (fun x _ => ?_) hmaps
+  rw [((hasFDerivAt_id x).const_smul c).fderiv]
+  simp [ContinuousLinearMap.det, hc]
 
 /-- **A change of variables with unbounded derivative.** The exponential map carries `ℝ` into
 `(0, ∞)`, so precomposition with it maps `W^{1,p}_loc((0, ∞); F)` into `W^{1,p}_loc(ℝ; F)`, although

@@ -24,9 +24,9 @@ for any orthonormal basis `(eⱼ)` of `E`, that is half the Hilbert–Schmidt en
 
 `ℰ(A) = ∫_Ω |F|²`,
 
-an element of `[0, ∞]` (`TauCeti.CompactMatrixStructureGroup.energy`). In dimension four `|F|²` is
-the pairing `LinearMap.BilinForm.vectorFormInner` of `F` with itself, in which the pointwise
-Bogomol'nyi inequality is stated
+an element of `[0, ∞]` (`TauCeti.CompactMatrixStructureGroup.energy`). The density
+`|F|²` is the pairing `LinearMap.BilinForm.vectorFormInner` of `F` with itself, in which the
+pointwise Bogomol'nyi inequality of dimension four is stated
 (`ContinuousLinearMap.bilinearHilbertSchmidtEnergy_eq_two_mul_vectorFormInner`).
 
 A potential has **finite energy** on `Ω` when it is a rough potential, that is, of class
