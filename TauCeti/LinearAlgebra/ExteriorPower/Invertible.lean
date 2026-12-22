@@ -64,14 +64,17 @@ variable (M) in
 /-- Over a domain, the rank of the `n`th exterior power of a module `M` is the binomial coefficient
 `(rank M).choose n`. For a finite free module over any nontrivial ring this is
 `exteriorPower.finrank_eq`. -/
+@[simp]
 theorem finrank_eq_choose [IsDomain R] (n : ℕ) :
     finrank R (⋀[R]^n M) = (finrank R M).choose n := by
   classical
   let K := FractionRing R
   obtain ⟨I, b⟩ := Module.Free.exists_basis K (K ⊗[R] M)
   let : LinearOrder I := linearOrderOfSTO WellOrderingRel
-  rw [← (isBaseChange R M K).finrank_eq, ← (isBaseChange R (⋀[R]^n M) K).finrank_eq,
-    (baseChangeEquiv R M K n).finrank_eq, finrank_eq_nat_card_basis b,
+  -- both ranks are dimensions over the fraction field, where a basis computes them
+  have hbc : finrank R (⋀[R]^n M) = finrank K (⋀[K]^n (K ⊗[R] M)) := by
+    rw [← (isBaseChange R (⋀[R]^n M) K).finrank_eq, (baseChangeEquiv R M K n).finrank_eq]
+  rw [hbc, ← (isBaseChange R M K).finrank_eq, finrank_eq_nat_card_basis b,
     finrank_eq_nat_card_basis (b.exteriorPower n), Set.powersetCard.card]
 
 /-- The exterior powers of a finite projective module vanish in degrees above its rank at every

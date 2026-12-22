@@ -42,49 +42,10 @@ The proof enlarges `N` by one element `e` which a maximal ideal `𝔭` maps into
 public section
 
 open Module TensorProduct exteriorPower
-open Ideal (quotientEquivOfIsMaximal quotientEquivOfIsMaximal_apply_mk)
+open Ideal (quotientEquivOfIsMaximal nonempty_quotientEquiv_map_mkQ)
 
 variable {R : Type*} [CommRing R]
 variable {E F : Type*} [AddCommGroup E] [Module R E] [AddCommGroup F] [Module R F]
-
-/-- If `A` has rank at most one, `𝔭 A ≤ B` and `A` is not contained in `B`, then the image of `A`
-modulo `B` is `R ⧸ 𝔭`. -/
-private theorem nonempty_quotient_equiv_map_mkQ [IsDomain R] {X : Type*} [AddCommGroup X]
-    [Module R X] (p : Ideal R) [p.IsMaximal] (A B : Submodule R X) [Module.Finite R A]
-    [Module.Projective R A] (hA : finrank R A ≤ 1) (hpA : p • A ≤ B) (hAB : ¬ A ≤ B) :
-    Nonempty ((R ⧸ p) ≃ₗ[R] A.map B.mkQ) := by
-  let := Ideal.Quotient.field p
-  obtain ⟨v, hv⟩ := finrank_le_one_iff.1
-    ((finrank_quotient_tensorProduct_eq_finrank A p).trans_le hA)
-  obtain ⟨g, hg⟩ := Submodule.Quotient.mk_surjective _ (quotTensorEquivQuotSMul A p v)
-  have hgen (a : A) : ∃ r : R, a - r • g ∈ p • (⊤ : Submodule R A) := by
-    obtain ⟨c, hc⟩ := hv (1 ⊗ₜ a)
-    obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective c
-    refine ⟨r, (Submodule.Quotient.eq (p • (⊤ : Submodule R A))).1 ?_⟩
-    have h := congrArg (quotTensorEquivQuotSMul A p) hc
-    rw [← hr, ← Ideal.Quotient.algebraMap_eq, algebraMap_smul, map_smul, ← hg] at h
-    rw [quotTensorEquivQuotSMul_mk_one_tmul] at h
-    exact h.symm
-  have hsmall (z : A) (hz : z ∈ p • (⊤ : Submodule R A)) : (z : X) ∈ B := by
-    refine Submodule.smul_induction_on hz (fun a ha w _ ↦ ?_) fun v w hv hw ↦ ?_
-    · exact hpA (Submodule.smul_mem_smul ha w.property)
-    · exact add_mem hv hw
-  have hsub (a : A) : ∃ r : R, r • B.mkQ g = B.mkQ a := by
-    obtain ⟨r, hr⟩ := hgen a
-    refine ⟨r, ?_⟩
-    rw [← map_smul, Submodule.mkQ_apply, Submodule.mkQ_apply]
-    exact ((Submodule.Quotient.eq B).2
-      (by simpa only [AddSubgroupClass.coe_sub, SetLike.val_smul] using hsmall _ hr)).symm
-  refine ⟨quotientEquivOfIsMaximal p (⟨B.mkQ g, g, g.property, rfl⟩ : A.map B.mkQ)
-    (fun h ↦ hAB fun a ha ↦ ?_) (fun a ha ↦ Subtype.ext ?_) fun ⟨q, a, ha, hq⟩ ↦ ?_⟩
-  · obtain ⟨r, hr⟩ := hsub ⟨a, ha⟩
-    have h0 : B.mkQ g = 0 := by simpa only [ZeroMemClass.coe_zero] using congrArg Subtype.val h
-    rw [h0, smul_zero, eq_comm, Submodule.mkQ_apply] at hr
-    exact (Submodule.Quotient.mk_eq_zero B).1 hr
-  · rw [SetLike.val_smul, ZeroMemClass.coe_zero, ← map_smul, Submodule.mkQ_apply]
-    exact (Submodule.Quotient.mk_eq_zero B).2 (hpA (Submodule.smul_mem_smul ha g.property))
-  · obtain ⟨r, hr⟩ := hsub ⟨a, ha⟩
-    exact ⟨r, Subtype.ext (hr.trans hq)⟩
 
 variable [IsDedekindDomain R]
 
@@ -134,6 +95,7 @@ private theorem smul_range_le_range {p : Ideal R} {n : ℕ} (N : Submodule R F) 
     ⟨ιMulti R n fun i ↦ ⟨z i, hz i⟩, map_apply_ιMulti _ _⟩
   rw [smul_le]
   rintro a ha _ ⟨w, rfl⟩
+  -- it is enough to treat a wedge `x₁ ∧ ⋯ ∧ xₙ` with each `xᵢ` in `N + R e`
   have hw : w ∈ span R (Set.range (ιMulti R n (M := ↥(N ⊔ span R {e})))) := by
     rw [ιMulti_span]; trivial
   induction hw using span_induction with
@@ -147,6 +109,7 @@ private theorem smul_range_le_range {p : Ideal R} {n : ℕ} (N : Submodule R F) 
       obtain ⟨r, rfl⟩ := mem_span_singleton.1 hz
       exact ⟨y, hy, r, h⟩
     choose y hy r hr using hx
+    -- write `xᵢ = rᵢ • e + yᵢ` and expand: one term for each set `s` of places that take `rᵢ • e`
     have : (N ⊔ span R {e}).subtype ∘ x = (fun i ↦ r i • e) + y := by
       funext i; simp [← hr i, add_comm]
     rw [map_apply_ιMulti, this, ← AlternatingMap.coe_multilinearMap,
@@ -159,12 +122,15 @@ private theorem smul_range_le_range {p : Ideal R} {n : ℕ} (N : Submodule R F) 
     refine smul_mem _ _ ?_
     set z := s.piecewise (fun _ ↦ e) y with hzdef
     rcases s.eq_empty_or_nonempty with rfl | ⟨j, hj⟩
+    -- `s = ∅`: all entries lie in `N`
     · exact smul_mem _ a (hN _ fun i ↦ by simp [hzdef, hy])
     have hzj : z j = e := by simp [hzdef, hj]
+    -- two places in `s`: the wedge has the entry `e` twice, so it is zero
     by_cases h : ∃ k ∈ s, k ≠ j
     · obtain ⟨k, hk, hkj⟩ := h
       rw [(ιMulti R n).map_eq_zero_of_eq z (by simp [hzdef, hj, hk]) hkj, smul_zero]
       exact zero_mem _
+    -- `s = {j}`: move `a` to the place `j`, where `a • e ∈ N`
     rw [← Function.update_eq_self j z, ← (ιMulti R n).map_update_smul, hzj]
     refine hN _ fun i ↦ ?_
     rcases eq_or_ne i j with rfl | hij
@@ -264,9 +230,10 @@ private theorem not_range_le_range {p : Ideal R} [p.IsMaximal] {n : ℕ} (hn : f
     rintro rfl
     exact Ideal.IsMaximal.ne_top ‹p.IsMaximal› (p.eq_top_iff_one.2 (by simpa using hr))
   refine range_exteriorPower_map_subtype_ne_bot hn N htor (le_bot_iff.1 fun w hw ↦ ?_)
-  have := invertible_of_finrank_eq hn
-  have hw0 : r • w = 0 := h0 w <| by
-    exact range_map_le_range_map (by simp only [range_subtype, M, le_sup_left]) hw
+  -- cancelling `r ≠ 0` below needs that `⋀ⁿF` is torsion-free; it is even projective
+  have : Module.IsTorsionFree R (⋀[R]^n F) := inferInstance
+  have hw0 : r • w = 0 := h0 w <|
+    range_map_le_range_map (by simp only [range_subtype, M, le_sup_left]) hw
   exact (mem_bot R).2 ((smul_eq_zero.1 hw0).resolve_left hr0)
 
 /-- One step: if `e ∉ N` and a maximal ideal `𝔭` maps `e` into `N`, then enlarging `N` by `e`
@@ -283,10 +250,12 @@ private theorem nonempty_quotient_equiv {p : Ideal R} [p.IsMaximal] {n : ℕ} (h
   set A := LinearMap.range (exteriorPower.map n M.subtype)
   set B := LinearMap.range (exteriorPower.map n N.subtype)
   -- `A` has rank at most one, so it is generated by one element `g` modulo `𝔭 A`
-  have hA : finrank R A ≤ 1 :=
-    A.finrank_le.trans_eq (by rw [finrank_eq_choose, hn, Nat.choose_self])
-  have := invertible_of_finrank_eq hn
-  obtain ⟨eA⟩ := nonempty_quotient_equiv_map_mkQ p A B hA hpA hAB
+  have hA : Module.rank R A ≤ 1 := by
+    rw [← finrank_eq_rank]
+    exact_mod_cast A.finrank_le.trans_eq (by rw [finrank_eq_choose, hn, Nat.choose_self])
+  -- the lemma used next needs `A` flat: `A` is torsion-free over a Dedekind domain
+  have : Module.Flat R A := inferInstance
+  obtain ⟨eA⟩ := nonempty_quotientEquiv_map_mkQ p A B hA hpA hAB
   -- the same for the image of `M` modulo `N`, generated by `e`
   have heM : e ∈ M := mem_sup_right (mem_span_singleton_self e)
   have h0 : (⟨N.mkQ e, mem_map_of_mem heM⟩ : M.map N.mkQ) ≠ 0 := fun h ↦ he <| by
@@ -347,13 +316,20 @@ private theorem cardQuot_and_length {n : ℕ} (hn : finrank R F = n) (N : Submod
     set A := LinearMap.range (exteriorPower.map n (N ⊔ span R {e}).subtype)
     set B := LinearMap.range (exteriorPower.map n N.subtype)
     have hBA : B ≤ A := range_map_le_range_map (by simp only [range_subtype, le_sup_left])
-    constructor
-    · rw [cardQuot_apply, cardQuot_apply, ← card_quotient_mul_card_quotient A B hBA,
-        ← card_quotient_mul_card_quotient _ _ hlt.le, ← cardQuot_apply A,
-        ← cardQuot_apply (N ⊔ span R {e}), hcard, Nat.card_congr φ.toEquiv]
-    · rw [TauCeti.length_quotient_eq_length_map_add_length_quotient_sup A B,
-        TauCeti.length_quotient_eq_length_map_add_length_quotient_sup (N ⊔ span R {e}) N,
-        sup_eq_right.2 hBA, sup_eq_right.2 hlt.le, hlength, φ.length_eq]
+    -- index and length are both multiplicative along `B ≤ A` and along `N ≤ N + R e`
+    have hBcard : B.cardQuot = Nat.card (A.map B.mkQ) * A.cardQuot :=
+      (card_quotient_mul_card_quotient A B hBA).symm
+    have hNcard : N.cardQuot = Nat.card ((N ⊔ span R {e}).map N.mkQ) * (N ⊔ span R {e}).cardQuot :=
+      (card_quotient_mul_card_quotient _ _ hlt.le).symm
+    have hBlength : length R (⋀[R]^n F ⧸ B) =
+        length R (A.map B.mkQ) + length R (⋀[R]^n F ⧸ A) := by
+      rw [TauCeti.length_quotient_eq_length_map_add_length_quotient_sup A B, sup_eq_right.2 hBA]
+    have hNlength : length R (F ⧸ N) =
+        length R ((N ⊔ span R {e}).map N.mkQ) + length R (F ⧸ N ⊔ span R {e}) := by
+      rw [TauCeti.length_quotient_eq_length_map_add_length_quotient_sup (N ⊔ span R {e}) N,
+        sup_eq_right.2 hlt.le]
+    exact ⟨by rw [hBcard, hNcard, hcard, Nat.card_congr φ.toEquiv],
+      by rw [hBlength, hNlength, hlength, φ.length_eq]⟩
 
 /-- Over a Dedekind domain, let `F` be a finite projective module of rank `n` and `N` a submodule
 with torsion quotient. The image of `⋀[R]^n N` in `⋀[R]^n F` has the same index as `N` in `F`. -/
