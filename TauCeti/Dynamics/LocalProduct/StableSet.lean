@@ -145,9 +145,9 @@ theorem localUnstableSetOfBackwardOrbit_eq :
   ext y
   rw [mem_localUnstableSetOfBackwardOrbit_iff, mem_localUnstableSet_iff]
   simp only [dist_comm (f.symm^[_] x)]
-  refine ⟨?_, fun h ↦ ⟨fun n ↦ f.symm^[n] y, isBackwardOrbit_iff_eq.2 rfl, rfl, h⟩⟩
+  refine ⟨?_, fun h ↦ ⟨fun n ↦ f.symm^[n] y, mem_naturalExtensionHistories_iff_eq.2 rfl, rfl, h⟩⟩
   rintro ⟨q, hq, rfl, h⟩ n
   have := h n
-  rwa [isBackwardOrbit_iff_eq.1 hq] at this
+  rwa [mem_naturalExtensionHistories_iff_eq.1 hq] at this
 
 end Homeomorph

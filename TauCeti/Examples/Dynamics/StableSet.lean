@@ -219,7 +219,7 @@ theorem unstableSetOfBackwardOrbit_two_nsmul :
     induction n with
     | zero => simp
     | succ n ih => rw [iterate_succ_apply', hnorm, ih]; push_cast; ring
-  refine ⟨fun n ↦ half^[n] x, isBackwardOrbit_iff.2 fun n ↦ ?_, rfl, ?_⟩
+  refine ⟨fun n ↦ half^[n] x, mem_naturalExtensionHistories.2 fun n ↦ ?_, rfl, ?_⟩
   · simp only [iterate_succ_apply', hhalf]
   · simp only [dist_zero_right, hdist]
     simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)

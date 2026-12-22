@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.ExpGrowth
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+public import TauCeti.Dynamics.Ergodic.NaturalExtension.Histories
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.MetricSpace.Infsep
@@ -31,7 +32,6 @@ one backward orbit, and the unstable set `f.unstableSet x` is the stable set of 
 * `TauCeti.stableSet T x`: the stable set of `x`.
 * `TauCeti.stableSetRateLT T c x`: the points of the stable set approaching at a rate below `c`.
 * `TauCeti.stableSetOfSet T Λ`: the stable set of a set `Λ`.
-* `TauCeti.IsBackwardOrbit T p`: `p` is a backward orbit of `p 0`.
 * `TauCeti.unstableSetOfBackwardOrbit T p`, `TauCeti.localUnstableSetOfBackwardOrbit T p ε`: the
   points having a backward orbit asymptotic to `p`, respectively `ε`-close to `p`.
 * `Homeomorph.unstableSet f x`: the unstable set of `x` for a homeomorphism `f`.
@@ -266,33 +266,24 @@ theorem stableSet_subset_stableSetOfSet (hΛ : MapsTo T Λ Λ) (hx : x ∈ Λ) :
 
 /-! ### Unstable sets of backward orbits -/
 
-/-- The sequence `p` is a backward orbit of the point `p 0` for the map `T`:
-`T (p (n + 1)) = p n` for every `n`. -/
-def IsBackwardOrbit (T : X → X) (p : ℕ → X) : Prop :=
-  ∀ n, T (p (n + 1)) = p n
-
-omit [PseudoMetricSpace X] in
-theorem isBackwardOrbit_iff {p : ℕ → X} : IsBackwardOrbit T p ↔ ∀ n, T (p (n + 1)) = p n :=
-  Iff.rfl
-
 /-- The unstable set of a backward orbit `p` of a map `T`: the points `y` having a backward orbit
 `q` with `dist (q n) (p n) → 0`. -/
 def unstableSetOfBackwardOrbit (T : X → X) (p : ℕ → X) : Set X :=
-  {y | ∃ q, IsBackwardOrbit T q ∧ q 0 = y ∧ Tendsto (fun n ↦ dist (q n) (p n)) atTop (𝓝 0)}
+  {y | ∃ q ∈ naturalExtensionHistories T, q 0 = y ∧ Tendsto (fun n ↦ dist (q n) (p n)) atTop (𝓝 0)}
 
 /-- The local unstable set of radius `ε` of a backward orbit `p` of a map `T`: the points `y` having
 a backward orbit `q` with `dist (q n) (p n) ≤ ε` for every `n`. -/
 def localUnstableSetOfBackwardOrbit (T : X → X) (p : ℕ → X) (ε : ℝ) : Set X :=
-  {y | ∃ q, IsBackwardOrbit T q ∧ q 0 = y ∧ ∀ n, dist (q n) (p n) ≤ ε}
+  {y | ∃ q ∈ naturalExtensionHistories T, q 0 = y ∧ ∀ n, dist (q n) (p n) ≤ ε}
 
 theorem mem_unstableSetOfBackwardOrbit_iff {p : ℕ → X} :
     y ∈ unstableSetOfBackwardOrbit T p ↔
-      ∃ q, IsBackwardOrbit T q ∧ q 0 = y ∧ Tendsto (fun n ↦ dist (q n) (p n)) atTop (𝓝 0) :=
+      ∃ q ∈ naturalExtensionHistories T, q 0 = y ∧ Tendsto (fun n ↦ dist (q n) (p n)) atTop (𝓝 0) :=
   Iff.rfl
 
 theorem mem_localUnstableSetOfBackwardOrbit_iff {p : ℕ → X} {ε : ℝ} :
     y ∈ localUnstableSetOfBackwardOrbit T p ε ↔
-      ∃ q, IsBackwardOrbit T q ∧ q 0 = y ∧ ∀ n, dist (q n) (p n) ≤ ε :=
+      ∃ q ∈ naturalExtensionHistories T, q 0 = y ∧ ∀ n, dist (q n) (p n) ≤ ε :=
   Iff.rfl
 
 end TauCeti
@@ -434,9 +425,9 @@ theorem image_unstableSet : f '' f.unstableSet x = f.unstableSet (f x) := by
 
 /-- A homeomorphism has exactly one backward orbit of each point `x`, the sequence
 `n ↦ f.symm^[n] x`. -/
-theorem isBackwardOrbit_iff_eq {p : ℕ → X} :
-    IsBackwardOrbit f p ↔ p = fun n ↦ f.symm^[n] (p 0) := by
-  rw [isBackwardOrbit_iff]
+theorem mem_naturalExtensionHistories_iff_eq {p : ℕ → X} :
+    p ∈ naturalExtensionHistories f ↔ p = fun n ↦ f.symm^[n] (p 0) := by
+  rw [mem_naturalExtensionHistories]
   refine ⟨fun h ↦ funext fun n ↦ ?_, fun h n ↦ ?_⟩
   · induction n with
     | zero => rfl
@@ -450,8 +441,8 @@ theorem unstableSetOfBackwardOrbit_eq :
     unstableSetOfBackwardOrbit f (fun n ↦ f.symm^[n] x) = f.unstableSet x := by
   ext y
   rw [mem_unstableSetOfBackwardOrbit_iff, mem_unstableSet_iff]
-  refine ⟨?_, fun h ↦ ⟨fun n ↦ f.symm^[n] y, isBackwardOrbit_iff_eq.2 rfl, rfl, h⟩⟩
+  refine ⟨?_, fun h ↦ ⟨fun n ↦ f.symm^[n] y, mem_naturalExtensionHistories_iff_eq.2 rfl, rfl, h⟩⟩
   rintro ⟨q, hq, rfl, h⟩
-  rwa [isBackwardOrbit_iff_eq.1 hq] at h
+  rwa [mem_naturalExtensionHistories_iff_eq.1 hq] at h
 
 end Homeomorph
