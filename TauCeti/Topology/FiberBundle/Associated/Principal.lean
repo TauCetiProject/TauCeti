@@ -37,22 +37,7 @@ namespace TauCeti.AssociatedBundle
 variable {G H B F : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [TopologicalSpace H]
-
-/-- Right multiplication acts on each associated fibre when it commutes with the action of `G`. -/
-instance instMulActionOp [Monoid H] [MulAction G H] [ContinuousSMul G H]
-    [_comm : SMulCommClass G Hᵐᵒᵖ H] (b : B) : MulAction Hᵐᵒᵖ (AssociatedBundle G P H b) :=
-  inferInstanceAs (MulAction Hᵐᵒᵖ H)
-
-/-- Right multiplication by `h'` on `AssociatedBundle G P H` acts by right multiplication on the
-`H`-coordinate: `[p, h] • h' = [p, h * h']`. -/
-@[simp] theorem smul_mk [Monoid H] [MulAction G H] [ContinuousSMul G H]
-    [SMulCommClass G Hᵐᵒᵖ H] {b : B} (p : P b) (h h' : H) :
-    op h' • mk G p h = mk G p (h * h') := by
-  rw [mk_def, mk_def, ← op_smul_eq_mul]
-  exact (smul_comm (trivializationAt G P b ⟨b, p⟩).2 (op h') h).symm
-
-variable [Group H]
+  [Group H] [TopologicalSpace H]
 
 section Principal
 
@@ -70,7 +55,7 @@ theorem division_mk {b : B} (p q : P b) (h₁ h₂ : H) :
     PrincipalBundle.division H (mk G p h₁) (mk G q h₂) =
       h₁⁻¹ * (PrincipalBundle.division G p q • h₂) :=
   PrincipalBundle.division_eq_iff.2 <| by
-    rw [smul_mk, mul_inv_cancel_left, ← mk_smul, PrincipalBundle.smul_division]
+    rw [op_smul_mk, mul_inv_cancel_left, ← mk_smul, PrincipalBundle.smul_division]
 
 /-- On classes with the same `P`-representative, `PrincipalBundle.division H` simplifies to
 `h₁⁻¹ * h₂`. -/
@@ -102,7 +87,7 @@ noncomputable def assocEquiv (b : B) :
   set p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
   set g : G := PrincipalBundle.division G p₀ p
   have hp : p = op g • p₀ := (PrincipalBundle.smul_division p₀ p).symm
-  have hmk : mk G p h = op (g • h) • mk G p₀ (1 : H) := by rw [hp, mk_smul, smul_mk, one_mul]
+  have hmk : mk G p h = op (g • h) • mk G p₀ (1 : H) := by rw [hp, mk_smul, op_smul_mk, one_mul]
   have heval (w : F) : assocEquiv (G := G) (P := P) (H := H) (F := F) b
       (mk H (P := AssociatedBundle G P H) (mk G p₀ (1 : H)) w) = mk G p₀ w := by
     simp [assocEquiv, p₀]

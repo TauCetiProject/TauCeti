@@ -55,7 +55,7 @@ theorem fiber_smul {M : Type*} [SMul M F] {b : B} (m : M) (v : Z.Fiber b) :
   rfl
 
 /-- The opposite scalar action on a fibre is right multiplication in the model fibre. -/
--- Let constructor rules such as `AssociatedBundle.smul_mk` fire before expanding coordinates.
+-- Let constructor rules such as `AssociatedBundle.op_smul_mk` fire before expanding coordinates.
 @[simp low] theorem fiber_op_smul [Mul F] {b : B} (g : Fᵐᵒᵖ) (v : Z.Fiber b) :
     letI := Z.smulFiber Fᵐᵒᵖ b
     g • v = @HMul.hMul F F F _ v g.unop :=

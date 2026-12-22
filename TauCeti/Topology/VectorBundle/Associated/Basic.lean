@@ -47,7 +47,7 @@ variable {𝕜 B G F : Type*} [NontriviallyNormedField 𝕜]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  [DistribMulAction G F] [SMulCommClass G 𝕜 F] [ContinuousSMul G F]
+  [DistribMulAction G F] [ContinuousSMul G F]
 
 -- `AssociatedBundle G P F b` is the core's fibre, a type synonym of `F`.
 -- These instances deliberately reuse the model's addition, zero and scalar multiplication.
@@ -81,6 +81,8 @@ topology. -/
 instance instContinuousSMul (b : B) :
     ContinuousSMul 𝕜 (AssociatedBundle G P F b) :=
   inferInstanceAs (ContinuousSMul 𝕜 F)
+
+variable [SMulCommClass G 𝕜 F]
 
 /-- Associated-bundle charts are linear when the structure-group action is linear. -/
 instance localTriv_isLinear (b : B) :
@@ -129,6 +131,13 @@ theorem mk_add {b : B} (p : P b) (v w : F) :
   -- as specified by `instAddCommGroup`.
   rfl
 
+/-- Classes in a fixed principal frame respect scalar multiplication. For vector bundles,
+simplify outwards as for `mk_add` and the linear frame identification. -/
+@[simp]
+theorem mk_smul_scalar {b : B} (p : P b) (r : 𝕜) (v : F) :
+    mk G p (r • v) = r • mk G p v :=
+  (smul_mk p r v).symm
+
 variable (𝕜 G) in
 /-- Each principal frame identifies the model with the associated fibre by a continuous
 linear equivalence. This uses the existing associated-bundle class map. -/
@@ -143,11 +152,7 @@ def mkContinuousLinearEquiv {b : B} (p : P b) :
     -- View `x` in the model `F`, of which the fibre is a type synonym.
     exact @smul_inv_smul G F _ _ _ x
   map_add' := mk_add p
-  map_smul' r v := by
-    simp only [mk_def]
-    -- The fibre scalar multiplication is the model's by `instModule`; specify `F`
-    -- so instance search uses the given commuting action on the model.
-    exact @SMulCommClass.smul_comm G 𝕜 F _ _ ‹SMulCommClass G 𝕜 F› _ r v
+  map_smul' := mk_smul_scalar p
   continuous_toFun := by
     have h := continuous_const_smul (T := F) (trivializationAt G P b ⟨b, p⟩).2
     exact h.congr fun v ↦ (mk_def p v).symm
@@ -157,13 +162,6 @@ def mkContinuousLinearEquiv {b : B} (p : P b) :
 @[simp]
 theorem mkContinuousLinearEquiv_apply {b : B} (p : P b) (v : F) :
     mkContinuousLinearEquiv 𝕜 G p v = mk G p v := (rfl)
-
-/-- Classes in a fixed principal frame respect scalar multiplication. -/
-@[simp]
-theorem mk_smul_scalar {b : B} (p : P b) (r : 𝕜) (v : F) :
-    mk G p (r • v) = r • mk G p v :=
-  by simpa only [mkContinuousLinearEquiv_apply] using
-    (mkContinuousLinearEquiv 𝕜 G p).map_smul r v
 
 /-- With scalar model fibre, the class of `r` in a fixed principal frame is `r` times the class
 of `1`. -/
