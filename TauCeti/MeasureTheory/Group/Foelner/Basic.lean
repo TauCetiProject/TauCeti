@@ -21,9 +21,9 @@ many terms of a Følner sequence along `atTop`.
 
 ## Main results
 
-* `IsFoelner.congr'` and `isFoelner_congr'`: a family that agrees eventually along `l` with a Følner
-  family is a Følner family, with the additive versions `IsAddFoelner.congr'` and
-  `isAddFoelner_congr'`.
+* `IsFoelner.congr'` and `Filter.EventuallyEq.isFoelner_iff`: a family that agrees eventually
+  along `l` with a Følner family is a Følner family, with the additive versions
+  `IsAddFoelner.congr'` and `Filter.EventuallyEq.isAddFoelner_iff`.
 -/
 
 public section
@@ -41,7 +41,8 @@ theorem IsFoelner.congr' (hF : IsFoelner G μ l F) (h : F =ᶠ[l] F') : IsFoelne
   (isFoelner_iff_tendsto l F').2 (((isFoelner_iff_tendsto l F).1 hF).congr' h)
 
 /-- Two families of sets that agree eventually along `l` are Følner families along `l` together. -/
-@[to_additive isAddFoelner_congr' /-- Two families of sets that agree eventually along `l` are
+@[to_additive isAddFoelner_iff /-- Two families of sets that agree eventually along `l` are
 additive Følner families along `l` together. -/]
-theorem isFoelner_congr' (h : F =ᶠ[l] F') : IsFoelner G μ l F ↔ IsFoelner G μ l F' :=
+theorem Filter.EventuallyEq.isFoelner_iff (h : F =ᶠ[l] F') :
+    IsFoelner G μ l F ↔ IsFoelner G μ l F' :=
   ⟨fun hF ↦ hF.congr' h, fun hF ↦ hF.congr' h.symm⟩
