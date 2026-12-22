@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.ExponentialConvergence
-public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
@@ -36,14 +35,6 @@ bound.
 The comparison with the maximal curve moves the time origin to time `1`, which lies in the
 interior of the prescribed curve's domain. It therefore does not require a two-sided derivative
 of the prescribed curve at its initial endpoint.
-
-Suppose a forward curve for a `C¹` metric on a Hausdorff manifold has a cluster point `p` as
-time tends to infinity. Assume `f` is lower semicontinuous at `p` and `C²` at the critical points
-on the curve. The equilibrium and strict decrease results from
-`TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory` give a dichotomy. Either the curve
-is constant at `p` with zero length, or its energy `f (γ t) - f p` and Riemannian distance
-to `p` are positive at every time in its domain
-(`IsMIntegralCurveOn.forall_eq_or_forall_pos_of_mapClusterPt_neg_mgradient`).
 
 ## References
 
@@ -214,53 +205,3 @@ theorem IsMorse.exists_riemannianEDist_le_mul_exp_of_tendsto_neg_mgradient
 end TauCeti
 
 end Distance
-
-section Equilibrium
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I 2 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-  {f : M → ℝ} {γ : ℝ → M} {p : M}
-
-variable [T2Space M]
-
-/-- **Equilibrium or positive energy.** For a `C¹` metric, let a negative gradient trajectory
-on an upper set of times, such as `[0, ∞)`, have cluster point `p` as time tends to infinity.
-Assume `f` is lower semicontinuous at `p` and `C²` at each critical point reached.
-Either the trajectory is constant at `p`, or at every time in its domain both its energy
-`f (γ t) - f p` and its Riemannian distance to `p` are positive. At the equilibrium the energy,
-the tail length (`IsMIntegralCurveOn.pathELength_eq_zero_of_mem_criticalPoints_neg_mgradient`)
-and the distance to `p` all vanish. -/
-theorem IsMIntegralCurveOn.forall_eq_or_forall_pos_of_mapClusterPt_neg_mgradient {s : Set ℝ}
-    (hγ : IsMIntegralCurveOn γ (-mgradient I f) s) (hs : IsUpperSet s)
-    (hf : ∀ t ∈ s, γ t ∈ criticalPoints I f → ContMDiffAt I 𝓘(ℝ) 2 f (γ t))
-    (hfp : LowerSemicontinuousAt f p) (hp : MapClusterPt p atTop γ) :
-    (∀ t ∈ s, γ t = p) ∨
-      ∀ t ∈ s, 0 < f (γ t) - f p ∧ 0 < Manifold.riemannianEDist I (γ t) p := by
-  by_cases h : ∃ t ∈ s, γ t ∈ criticalPoints I f
-  · obtain ⟨t, ht, hcrit⟩ := h
-    have hconst {u} (hu : u ∈ s) := hγ.apply_eq_of_mem_criticalPoints_neg_mgradient
-      hs.ordConnected.isPreconnected ht (hf t ht hcrit) hcrit hu
-    have heq : p ∈ {γ t} := isClosed_singleton.mem_of_mapClusterPt hp <| by
-      filter_upwards [eventually_ge_atTop t] with u hu using hconst (hs hu ht)
-    exact .inl fun u hu ↦ (hconst hu).trans (mem_singleton_iff.mp heq).symm
-  · refine .inr fun t ht ↦ ?_
-    have hanti := hγ.strictAntiOn_comp_neg_mgradient hs.ordConnected.isPreconnected hf ht
-      fun hcrit ↦ h ⟨t, ht, hcrit⟩
-    have ht1 := hs (lt_add_one t).le ht
-    -- The tail lies below the energy at the later time, hence so does the cluster point.
-    have hle : f p ≤ f (γ (t + 1)) := hfp.frequently _ <| hp.frequently' <|
-      eventually_map.mpr <| (eventually_ge_atTop (t + 1)).mono fun _ hu ↦
-        hanti.antitoneOn ht1 (hs hu ht1) hu
-    have hE : 0 < f (γ t) - f p := sub_pos.mpr (hle.trans_lt (hanti ht ht1 (lt_add_one t)))
-    refine ⟨hE, ?_⟩
-    -- The Riemannian distance is positive between the distinct points `γ t` and `p`.
-    have : IsManifold I 1 M := IsManifold.of_le one_le_two
-    have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 1)
-    have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
-    exact Manifold.riemannianEDist_pos.2 fun h ↦ by rw [h, sub_self] at hE; exact hE.false
-
-end Equilibrium

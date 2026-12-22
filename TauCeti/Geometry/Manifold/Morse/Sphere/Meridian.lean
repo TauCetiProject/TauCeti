@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Topology.Order.IntermediateValue
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Geometry.Manifold.Morse.Trajectory
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 
 /-!
 # Gradient trajectories of functions of the height run along meridians
