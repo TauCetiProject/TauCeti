@@ -14,7 +14,8 @@ import Mathlib.LinearAlgebra.Dimension.Constructions
 # Solution spaces of first-order polynomial recurrences
 
 A solution is determined by its initial value and its values just after the
-natural roots of `p`. Over a field of characteristic zero this gives finite dimensionality
+natural roots of `p`. Over a field of characteristic zero, if `p ≠ 0`, then `p` has only
+finitely many natural roots. This gives finite dimensionality
 (`Polynomial.finiteDimensional_ker_firstOrderRecurrenceMap`) and the dimension bound
 `Polynomial.finrank_ker_firstOrderRecurrenceMap_le`.
 
@@ -128,7 +129,7 @@ theorem finrank_ker_firstOrderRecurrenceMap_le [CharZero K] (hp : p ≠ 0) (q : 
   simpa [finrank_pi, Nat.card_eq_fintype_card] using
     finrank_le_finrank_of_injective (firstOrderRecurrenceData_injective p q)
 
-/-- If the trailing coefficient vanishes at every natural root of the leading coefficient,
+/-- If `q` vanishes at every natural root of `p`,
 the initial value and the values after the singularities contribute one dimension each. -/
 theorem finrank_ker_firstOrderRecurrenceMap_eq [CharZero K] (hp : p ≠ 0)
     (hq : ∀ n : ℕ, p.eval (n : K) = 0 → q.eval (n : K) = 0) :
