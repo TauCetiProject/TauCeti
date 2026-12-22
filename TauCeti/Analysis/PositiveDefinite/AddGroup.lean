@@ -58,6 +58,8 @@ This instantiation is the predicate in which Bochner's theorem is stated, in
 * `TauCeti.abs_sub_le_sqrt_of_isPositiveDefiniteSub`,
   `TauCeti.uniformContinuous_of_isPositiveDefiniteSub`: the continuity estimate and uniform
   continuity for real-valued functions.
+* `TauCeti.continuous_of_isPositiveDefiniteSub`: on any additive group with a topology in which
+  subtraction is continuous, a real positive-definite function continuous at `0` is continuous.
 
 ## References
 
@@ -439,6 +441,19 @@ theorem abs_sub_le_sqrt_of_isPositiveDefiniteSub {C : G → ℝ}
   Real.abs_le_sqrt <| by
     simpa [← Complex.ofReal_sub, Complex.norm_real, sq_abs] using
       hC.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub (s + h) s
+
+/-- A real positive-definite function on an additive commutative group with a topology in which
+subtraction is continuous is continuous as soon as it is continuous at `0`. -/
+theorem continuous_of_isPositiveDefiniteSub [TopologicalSpace G] [ContinuousSub G] {C : G → ℝ}
+    (hC : IsPositiveDefiniteSub fun h => (C h : ℂ)) (h0 : ContinuousAt C 0) : Continuous C := by
+  refine continuous_iff_continuousAt.2 fun s => tendsto_iff_dist_tendsto_zero.2 ?_
+  have hlag : Tendsto (fun t => t - s) (𝓝 s) (𝓝 0) := by
+    simpa using (tendsto_id (x := 𝓝 s)).sub_const s
+  -- The continuity estimate bounds `|C t - C s|` by a quantity that vanishes as `t - s → 0`.
+  have hbound : Tendsto (fun t => √(2 * C 0 * (C 0 - C (t - s)))) (𝓝 s) (𝓝 0) := by
+    simpa using (((h0.tendsto.comp hlag).const_sub (C 0)).const_mul (2 * C 0)).sqrt
+  refine squeeze_zero (fun _ => dist_nonneg) (fun t => ?_) hbound
+  simpa [Real.dist_eq] using abs_sub_le_sqrt_of_isPositiveDefiniteSub hC s (t - s)
 
 /-- A real positive-definite function on a seminormed additive commutative group that is
 continuous at `0` is uniformly continuous. -/

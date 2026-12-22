@@ -8,6 +8,8 @@ module
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.RandomField.CanonicalDist
+public import TauCeti.Probability.RandomField.Stationary
+import TauCeti.Analysis.PositiveDefinite.AddGroup
 
 /-!
 # Mean-square continuity of random fields
@@ -26,6 +28,10 @@ continuous. Continuity of `C` on the diagonal then propagates to joint continuit
 The mean condition cannot be dropped: the deterministic field `Z t = 1{t ≥ 0}` has covariance
 `0` and is not mean-square continuous at `0`.
 
+For a second-order stationary field on an additive group, `E (Z x − Z y)² = 2 (C(0) − C(x − y))`
+for the stationary covariance `C`, so the field is mean-square continuous exactly when `C` is
+continuous at `0`; and then `C`, being positive definite, is continuous everywhere.
+
 ## Main definitions
 
 * `TauCeti.IsMeanSquareContinuous Z P`: `E (Z t − Z s)² → 0` as `t → s`, for every `s`.
@@ -42,13 +48,19 @@ The mean condition cannot be dropped: the deterministic field `Z t = 1{t ≥ 0}`
 * `TauCeti.IsSecondOrderField.isMeanSquareContinuous_iff`: a second-order field is mean-square
   continuous if and only if its covariance kernel is continuous at every diagonal point and its
   mean is continuous.
+* `TauCeti.IsSecondOrderStationary.isMeanSquareContinuous_iff_continuousAt`: a second-order
+  stationary field is mean-square continuous if and only if its stationary covariance is
+  continuous at `0`.
+* `TauCeti.IsSecondOrderStationary.isMeanSquareContinuous_iff`: the stationary case in full, with
+  the mean square `E (Z x − Z y)² = 2 (C(0) − C(x − y))` of the increments, the criterion, and the
+  continuity of `C` everywhere once it is continuous at `0`.
 
 ## References
 
 * C. Gaetan, X. Guyon, *Spatial Statistics and Modeling*, Springer, 2010, Definition 1.7 and
   Proposition 1.3, p. 16.
 * M. L. Stein, *Interpolation of Spatial Data: Some Theory for Kriging*, Springer, 1999, §2.4,
-  p. 20.
+  pp. 20–21.
 -/
 
 public section
@@ -143,5 +155,43 @@ theorem IsSecondOrderField.isMeanSquareContinuous_iff [IsProbabilityMeasure P]
   convert ((hdiag.add tendsto_const_nhds).sub (hoff.const_mul 2)).add
     (((hm.tendsto s).sub tendsto_const_nhds).pow 2) using 2
   ring
+
+/-! ### Stationary fields -/
+
+section Stationary
+
+variable {G : Type*} [AddCommGroup G] [TopologicalSpace G]
+
+/-- Over a finite measure, a second-order stationary field on an additive group with continuous
+subtraction is mean-square continuous if and only if its stationary covariance is continuous at
+`0`. -/
+theorem IsSecondOrderStationary.isMeanSquareContinuous_iff_continuousAt [ContinuousSub G]
+    [IsFiniteMeasure P] {Z : G → Ω → ℝ} (hZ : IsSecondOrderStationary Z P) :
+    IsMeanSquareContinuous Z P ↔ ContinuousAt (stationaryCov Z P) 0 := by
+  simp_rw [isMeanSquareContinuous_def, hZ.integral_sq_sub]
+  refine ⟨fun h ↦ ?_, fun h s ↦ ?_⟩
+  · -- `C h = C 0 - (2 (C 0 - C h)) / 2`, and `2 (C 0 - C h) → 0` as `h → 0`.
+    have h0 := ((h 0).div_const 2).const_sub (stationaryCov Z P 0)
+    simp only [sub_zero, zero_div] at h0
+    exact h0.congr fun t ↦ by ring
+  · have hlag : Tendsto (fun t ↦ t - s) (𝓝 s) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 s)).sub_const s
+    simpa using ((h.tendsto.comp hlag).const_sub (stationaryCov Z P 0)).const_mul 2
+
+/-- **Mean-square continuity of a stationary field.** Over a finite measure, a second-order
+stationary field `Z` on an additive group with continuous subtraction has
+`E (Z x − Z y)² = 2 (C(0) − C(x − y))` for its stationary covariance `C`; so it is mean-square
+continuous if and only if `C` is continuous at `0`, and then `C` is continuous everywhere.
+Stein, §2.4, pp. 20–21. -/
+theorem IsSecondOrderStationary.isMeanSquareContinuous_iff [ContinuousSub G] [IsFiniteMeasure P]
+    {Z : G → Ω → ℝ} (hZ : IsSecondOrderStationary Z P) :
+    (∀ x y, ∫ ω, (Z x ω - Z y ω) ^ 2 ∂P =
+      2 * (stationaryCov Z P 0 - stationaryCov Z P (x - y))) ∧
+    (IsMeanSquareContinuous Z P ↔ ContinuousAt (stationaryCov Z P) 0) ∧
+    (ContinuousAt (stationaryCov Z P) 0 → Continuous (stationaryCov Z P)) :=
+  ⟨hZ.integral_sq_sub, hZ.isMeanSquareContinuous_iff_continuousAt,
+    continuous_of_isPositiveDefiniteSub hZ.isPositiveDefiniteSub_stationaryCov⟩
+
+end Stationary
 
 end TauCeti
