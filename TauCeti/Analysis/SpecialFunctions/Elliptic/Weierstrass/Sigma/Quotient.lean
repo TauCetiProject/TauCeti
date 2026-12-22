@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.AbelTheorem
+import TauCeti.Analysis.Meromorphic.Divisor
+import TauCeti.Analysis.Meromorphic.Multiset
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Liouville
+import TauCeti.Data.Finsupp.Multiset
 
 /-!
 # Elliptic functions as quotients of sigma products
@@ -33,6 +36,10 @@ The two families are given as multisets.
   of an elliptic function by its zeros and poles.
 
 ## References
+
+The finite-indexed quotient theorem in lean-DLMF, `DLMF/Weierstrass/PrescribedDivisors.lean`
+(`periodic_sigmaQuotient`, `meromorphic_sigmaQuotient`), also uses quasi-periodicity.
+The multiset proof here was written independently.
 
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, 4th ed., Cambridge University
   Press, 1927, §20.53, pp. 450–451.
@@ -61,9 +68,10 @@ private theorem prod_map_weierstrassSigma_add {l ε η : ℂ}
   induction s using Multiset.induction_on with
   | empty => simp
   | cons a s ih =>
-    rw [Multiset.map_cons, Multiset.prod_cons, ih, add_sub_right_comm, h, Multiset.map_cons,
-      Multiset.prod_cons, Multiset.card_cons, Multiset.sum_cons, Nat.cast_add_one,
-      show η * ((s.card + 1) * (z + l / 2) - (a + s.sum)) =
+    simp only [Multiset.map_cons, Multiset.prod_cons, Multiset.card_cons, Multiset.sum_cons,
+      Nat.cast_add_one]
+    rw [ih, add_sub_right_comm, h]
+    rw [show η * ((s.card + 1) * (z + l / 2) - (a + s.sum)) =
         η * (z - a + l / 2) + η * (s.card * (z + l / 2) - s.sum) by ring, exp_add]
     ring
 
@@ -74,12 +82,8 @@ theorem isEllipticFunction_prod_weierstrassSigma_div_prod {s t : Multiset ℂ}
     L.IsEllipticFunction fun z ↦ (s.map fun a ↦ L.weierstrassSigma (z - a)).prod /
       (t.map fun b ↦ L.weierstrassSigma (z - b)).prod := by
   have hmer (u : Multiset ℂ) :
-      Meromorphic fun z ↦ (u.map fun a ↦ L.weierstrassSigma (z - a)).prod := fun z ↦ by
-    induction u using Multiset.induction_on with
-    | empty => simp
-    | cons a u ih =>
-      simp only [Multiset.map_cons, Multiset.prod_cons]
-      exact (L.analyticAt_weierstrassSigma_sub a z).meromorphicAt.mul ih
+      Meromorphic fun z ↦ (u.map fun a ↦ L.weierstrassSigma (z - a)).prod :=
+    Meromorphic.fun_multisetProd (fun a _ z ↦ (L.analyticAt_weierstrassSigma_sub a z).meromorphicAt)
   refine ⟨fun z ↦ (hmer s z).div (hmer t z), fun l hl z ↦ ?_⟩
   obtain ⟨ε, hε, h⟩ := L.exists_weierstrassSigma_add_coe ⟨l, hl⟩
   have hε0 : ε ≠ 0 := by
@@ -90,41 +94,8 @@ theorem isEllipticFunction_prod_weierstrassSigma_div_prod {s t : Multiset ℂ}
 
 /-! ### The representation of an elliptic function -/
 
-/-- The multiset of the points where `D` is positive, with multiplicity `D`. -/
-private noncomputable def positivePart (D : ℂ →₀ ℤ) : Multiset ℂ :=
-  (D.mapRange Int.toNat Int.toNat_zero).toMultiset
-
-private theorem mem_positivePart {D : ℂ →₀ ℤ} {w : ℂ} : w ∈ positivePart D ↔ 0 < D w := by
-  simp [positivePart, Finsupp.mem_toMultiset]
-
-/-- A product over the points where `D` is positive, written over the support of `D`. -/
-@[to_additive /-- A sum over the points where `D` is positive, written over the support of `D`. -/]
-private theorem prod_map_positivePart {M : Type*} [CommMonoid M] (D : ℂ →₀ ℤ) (g : ℂ → M) :
-    ((positivePart D).map g).prod = ∏ w ∈ D.support, g w ^ (D w).toNat := by
-  rw [positivePart, Finsupp.toMultiset_map, Finsupp.prod_toMultiset,
-    Finsupp.prod_mapDomain_index (by simp) (by simp [pow_add]),
-    Finsupp.prod_mapRange_index (by simp), Finsupp.prod]
-
-/-- The degree of `D` is the number of its positive points minus the number of its negative
-points. -/
-private theorem card_positivePart_sub (D : ℂ →₀ ℤ) :
-    ((positivePart D).card : ℤ) - (positivePart (-D)).card = D.sum fun _ n ↦ n := by
-  have h (D : ℂ →₀ ℤ) : (positivePart D).card = ∑ w ∈ D.support, (D w).toNat := by
-    simpa using sum_map_positivePart D fun _ ↦ (1 : ℕ)
-  rw [h, h, Finsupp.support_neg, Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun w _ ↦ by simp
-
-/-- The weighted sum of `D` is the sum of its positive points minus the sum of its negative
-points. -/
-private theorem sum_positivePart_sub (D : ℂ →₀ ℤ) :
-    (positivePart D).sum - (positivePart (-D)).sum = D.sum fun w n ↦ (n : ℂ) * w := by
-  have h (D : ℂ →₀ ℤ) : (positivePart D).sum = ∑ w ∈ D.support, ((D w).toNat : ℂ) * w := by
-    simpa using sum_map_positivePart D id
-  rw [h, h, Finsupp.support_neg, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [← sub_mul, neg_apply]
-  congr 1
-  exact_mod_cast Int.toNat_sub_toNat_neg (D w)
+open Finsupp (positivePart mem_positivePart prod_map_positivePart card_positivePart_sub
+  sum_positivePart_sub)
 
 /-- The sigma product of `D` is the quotient of the products over its positive and over its
 negative points. -/
@@ -188,7 +159,7 @@ theorem exists_eventuallyEq_const_mul_exp_mul_sigmaProduct (hf : L.IsEllipticFun
   -- The divisors agree on `P(a)` and are periodic.
   ext z
   obtain ⟨l, hl, -⟩ := L.existsUnique_add_mem_periodParallelogram a z
-  rw [← hf.divisor_add l.property, ← hg.divisor_add l.property,
+  rw [← (hf.periodic _ l.property).divisor z, ← (hg.periodic _ l.property).divisor z,
     L.divisor_exp_mul_sigmaProduct_apply _ hDsupp hl, hD _ hl]
 
 /-- **Every elliptic function is a quotient of sigma products**, up to a nonzero constant. If `f`
@@ -215,7 +186,8 @@ theorem exists_eventuallyEq_const_mul_prod_div_prod (hf : L.IsEllipticFunction f
   have hcard : (positivePart D).card = (positivePart (-D)).card := by
     have := card_positivePart_sub D
     omega
-  have hsum := (sum_positivePart_sub D).trans hS
+  have hsum : (positivePart D).sum - (positivePart (-D)).sum = (S : ℂ) := by
+    simpa only [sum_positivePart_sub, zsmul_eq_mul] using hS
   simp only [L.sigmaProduct_eq_prod_div_prod D] at hfc
   rcases (positivePart (-D)).empty_or_exists_mem with ht | ⟨b, hb⟩
   · -- Without poles there are no zeros either, and `f` is constant.
@@ -231,12 +203,12 @@ theorem exists_eventuallyEq_const_mul_prod_div_prod (hf : L.IsEllipticFunction f
       rw [Multiset.sum_cons]
       linear_combination hsum
     · rcases Multiset.mem_cons.1 hw with rfl | hw
-      · rw [hf.divisor_add S.property]
+      · rw [(hf.periodic _ S.property).divisor b]
         exact hneg b hb
       · exact hneg w (ht ▸ Multiset.mem_cons_of_mem hw)
     · filter_upwards [hfc] with z hz
-      rw [hz, ht, Multiset.map_cons, Multiset.prod_cons, Multiset.map_cons, Multiset.prod_cons,
-        div_eq_mul_inv, div_eq_mul_inv, mul_inv, mul_inv]
+      rw [hz, ht]
+      simp only [Multiset.map_cons, Multiset.prod_cons, div_eq_mul_inv, mul_inv]
       linear_combination c * ((positivePart D).map fun a ↦ L.weierstrassSigma (z - a)).prod *
         ((t.map fun b ↦ L.weierstrassSigma (z - b)).prod)⁻¹ * h z
 

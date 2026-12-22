@@ -73,6 +73,48 @@ theorem sum_map_toMultiset {α A : Type*} [AddCommMonoid A] (s : α →₀ ℕ) 
   simp only [Multiset.map_nsmul, Multiset.map_singleton, Multiset.sum_nsmul, Multiset.sum_singleton,
     Finsupp.sum]
 
+section
+
+variable {α : Type*}
+
+/-- The multiset of the points where `D` is positive, with multiplicity `D`. -/
+noncomputable def positivePart (D : α →₀ ℤ) : Multiset α :=
+  (D.mapRange Int.toNat Int.toNat_zero).toMultiset
+
+/-- Membership in the positive part detects strictly positive coefficients. -/
+@[simp] theorem mem_positivePart {D : α →₀ ℤ} {w : α} : w ∈ positivePart D ↔ 0 < D w := by
+  simp [positivePart, Finsupp.mem_toMultiset]
+
+/-- A product over the points where `D` is positive, written over the support of `D`. -/
+@[to_additive /-- A sum over the points where `D` is positive, written over the support of `D`. -/]
+theorem prod_map_positivePart {M : Type*} [CommMonoid M] (D : α →₀ ℤ) (g : α → M) :
+    ((positivePart D).map g).prod = ∏ w ∈ D.support, g w ^ (D w).toNat := by
+  rw [positivePart, Finsupp.toMultiset_map, Finsupp.prod_toMultiset,
+    Finsupp.prod_mapDomain_index (by simp) (by simp [pow_add]),
+    Finsupp.prod_mapRange_index (by simp), Finsupp.prod]
+
+/-- The degree of `D` is the number of its positive points minus the number of its negative
+points. -/
+theorem card_positivePart_sub (D : α →₀ ℤ) :
+    ((positivePart D).card : ℤ) - (positivePart (-D)).card = D.sum fun _ n ↦ n := by
+  have h (D : α →₀ ℤ) : (positivePart D).card = ∑ w ∈ D.support, (D w).toNat := by
+    simpa using sum_map_positivePart D fun _ ↦ (1 : ℕ)
+  rw [h, h, Finsupp.support_neg, Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun w _ ↦ by rw [neg_apply, Int.toNat_sub_toNat_neg]
+
+/-- The weighted sum of `D` is the sum of its positive points minus the sum of its negative
+points. -/
+theorem sum_positivePart_sub [AddCommGroup α] (D : α →₀ ℤ) :
+    (positivePart D).sum - (positivePart (-D)).sum = D.sum fun w n ↦ n • w := by
+  have h (D : α →₀ ℤ) : (positivePart D).sum = ∑ w ∈ D.support, (D w).toNat • w := by
+    simpa using sum_map_positivePart D id
+  rw [h, h, support_neg, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun w _ ↦ ?_
+  rw [neg_apply, ← natCast_zsmul, ← natCast_zsmul, sub_eq_add_neg, ← sub_zsmul,
+    Int.toNat_sub_toNat_neg]
+
+end
+
 /-- Adding one unit step at `a` to an exponent vector conses `a` onto its multiset. -/
 theorem toMultiset_add_single_one {α : Type*} (e : α →₀ ℕ) (a : α) :
     toMultiset (e + single a 1) = a ::ₘ toMultiset e := by

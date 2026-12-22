@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Parallelogram.Basic
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma.Basic
 public import Mathlib.Analysis.Meromorphic.Divisor
 import Mathlib.Analysis.Meromorphic.RCLike
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Abel
@@ -169,9 +169,7 @@ theorem meromorphicOrderAt_exp_mul_sigmaProduct (s : ℂ) (D : ℂ →₀ ℤ) (
     meromorphicOrderAt (fun w ↦ cexp (s * w) * L.sigmaProduct D w) z =
       meromorphicOrderAt (L.sigmaProduct D) z := by
   have hexp : AnalyticAt ℂ (fun w ↦ cexp (s * w)) z := analyticAt_cexp.comp (by fun_prop)
-  rw [fun_meromorphicOrderAt_mul hexp.meromorphicAt (L.meromorphic_sigmaProduct D z),
-    hexp.meromorphicOrderAt_eq, hexp.analyticOrderAt_eq_zero.2 (exp_ne_zero _)]
-  simp
+  exact meromorphicOrderAt_mul_of_ne_zero hexp (exp_ne_zero _)
 
 /-- **The elliptic function of a divisor.** For a divisor `D` of degree `0` whose weighted sum
 `∑ D(w) w` is the lattice vector `s`, the function `exp(η(s) z) σ_D(z)` is elliptic. -/

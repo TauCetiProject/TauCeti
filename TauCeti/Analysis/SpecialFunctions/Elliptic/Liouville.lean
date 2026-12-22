@@ -140,13 +140,6 @@ theorem exists_eventuallyEq_const_mul_of_divisor_eq
   filter_upwards [hfg] with z hz
   rw [hz, h0, zero_mul, Pi.zero_apply]
 
-/-- The divisor of an elliptic function has every lattice vector as a period. -/
-theorem divisor_add (hf : L.IsEllipticFunction f) {l : ℂ} (hl : l ∈ L.lattice) (z : ℂ) :
-    MeromorphicOn.divisor f univ (z + l) = MeromorphicOn.divisor f univ z := by
-  have hmo : MeromorphicOn f univ := meromorphicOn_univ.2 hf.meromorphic
-  rw [MeromorphicOn.divisor_apply hmo (mem_univ _), MeromorphicOn.divisor_apply hmo (mem_univ _),
-    ← meromorphicOrderAt_fun_comp_add_const_eq_meromorphicOrderAt, funext (hf.periodic l hl)]
-
 /-- **Liouville's second theorem.** The residues of an elliptic function in a period
 parallelogram add up to `0`. -/
 theorem finsum_residue_eq_zero (hf : L.IsEllipticFunction f) (a : ℂ) :
