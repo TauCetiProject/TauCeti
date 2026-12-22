@@ -10,7 +10,6 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Ha
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.HeisenbergConvolution
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.MeasureTheory.Group.Arithmetic
-import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
 /-!
 # The measure of the group splits off the unipotent Bessel group
@@ -21,8 +20,8 @@ with floor measures `θ_l = F.floorMeasure l` and Heisenberg measures `η_l`
 `(η_{ϱ+1} ∗ θ_{ϱ+1}) ∗ ⋯ ∗ (η_0 ∗ θ_0)` of the factors of the floors. Since `θ_l` is carried by the
 fixer of the floors below `l`, which commutes with `η_0 ∗ ⋯ ∗ η_{l-1}`, the Heisenberg measures
 move to the left:
-
-`M = (η_0 ∗ ⋯ ∗ η_{ϱ-1}) ∗ θ_{≥0}`, with `θ_{≥0} = θ_{ϱ+1} ∗ ⋯ ∗ θ_0`.
+`M = (η_0 ∗ ⋯ ∗ η_{ϱ-1}) ∗ θ_{≥0}`, with `θ_{≥0} = θ_{ϱ+1} ∗ ⋯ ∗ θ_0`
+(`TauCeti.PlaceData.groupMeasure_eq_ascConv_mconv_quotientMeasureFrom`).
 
 At the place `ℂ`, for `T = diag(1_κ, -1)`, the convolution of the Heisenberg measures is the
 measure `μ_U` of the unipotent Bessel group `U` (`TauCeti.besselUVolume`), so `M = μ_U ∗ θ_{≥0}`.
@@ -32,10 +31,6 @@ cutoff of `μ_U` (`MeasureTheory.Measure.cutoffMeasure`).
 
 ## Main results
 
-* `TauCeti.PlaceData.partialGroupMeasure_zero_eq_ascConv_mconv_descConv`: the convolution over
-  the floors below `j` is `(η_0 ∗ ⋯ ∗ η_{j-1}) ∗ (θ_{j-1} ∗ ⋯ ∗ θ_0)`.
-* `TauCeti.PlaceData.groupMeasure_eq_ascConv_mconv_quotientMeasureFrom`:
-  `M = (η_0 ∗ ⋯ ∗ η_{ϱ-1}) ∗ θ_{≥0}`.
 * `TauCeti.PlaceData.groupMeasure_eq_map_besselUVolume_mconv`: at `ℂ`, `M = μ_U ∗ θ_{≥0}`.
 * `TauCeti.PlaceData.identDistrib_cutoffMeasure_groupMeasure_quotientMeasureFrom_zero`,
   `TauCeti.PlaceData.lintegral_quotientMeasureFrom_zero_eq`: at `ℂ`, `θ_{≥0}` integrates
@@ -44,9 +39,7 @@ cutoff of `μ_U` (`MeasureTheory.Measure.cutoffMeasure`).
 ## Attribution
 
 Adapted from leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0, descended
-from https://github.com/lsernau/grh-lean), files `src/New/Spanning/Frames/Levels.lean`
-(`New.Floors.PlaceData.partialGroupMeasure_zero_eq`) and
-`src/New/Spanning/Frames/RealPlaceGauge.lean`
+from https://github.com/lsernau/grh-lean), file `src/New/Spanning/Frames/RealPlaceGauge.lean`
 (`New.Floors.RealPlaceSizes.identDistrib_quotientMeasureFrom_haarRatio_smul` and the third clause
 of `New.Floors.RealPlaceSizes.haarRatio_ne_zero_and_groupMeasure_eq_smul`). There the place datum
 at `ℂ` is one explicit datum with numerical hypotheses, and the quotient is taken against
@@ -60,53 +53,6 @@ open MeasureTheory Matrix ProbabilityTheory
 open scoped MeasureTheory ENNReal
 
 namespace TauCeti.PlaceData
-
-section General
-
-variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
-  [LocallyCompactSpace A] [MeasureSpace A] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A} {P : HermitianPlace A} {hT : T.IsHermitian} {ι : Type*}
-  [Fintype ι] [DecidableEq ι] {m : ℕ} (F : PlaceData P ϱ hT ι m)
-  [ContinuousStar A] [PolishSpace A] [BorelSpace A]
-
-/-- The convolution of the factors `η_a ∗ θ_a` of the floors below `j` separates into the
-Heisenberg measures and the floor measures: it is `(η_0 ∗ ⋯ ∗ η_{j-1}) ∗ (θ_{j-1} ∗ ⋯ ∗ θ_0)`. -/
-theorem partialGroupMeasure_zero_eq_ascConv_mconv_descConv (j : ℕ) :
-    F.partialGroupMeasure 0 j =
-      ascConv (P.floorHeisenbergMeasureAt ϱ hT) j ∗ₘ descConv F.floorMeasure 0 j := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    set η := P.floorHeisenbergMeasureAt ϱ hT
-    -- `θ_j` is carried by the fixer of the floors below `j`, which commutes with
-    -- `η_0 ∗ ⋯ ∗ η_{j-1}`
-    have h_comm : F.floorMeasure j ∗ₘ ascConv η j = ascConv η j ∗ₘ F.floorMeasure j :=
-      Measure.mconv_comm_of_ae_dirac_comm ((F.ae_floorMeasure_mem_floorFixingSubgroup j).mono
-        fun _ hs ↦ P.dirac_mconv_ascConv_floorHeisenbergMeasureAt_comm hT F.isUnit_gram j hs)
-    calc F.partialGroupMeasure 0 (j + 1)
-        = (η j ∗ₘ F.floorMeasure j) ∗ₘ (ascConv η j ∗ₘ descConv F.floorMeasure 0 j) := by
-          rw [partialGroupMeasure_def, descConv_succ', ← partialGroupMeasure_def, ih,
-            Nat.zero_add]
-      _ = η j ∗ₘ ((F.floorMeasure j ∗ₘ ascConv η j) ∗ₘ descConv F.floorMeasure 0 j) := by
-          simp only [Measure.mconv_assoc]
-      _ = (η j ∗ₘ ascConv η j) ∗ₘ (F.floorMeasure j ∗ₘ descConv F.floorMeasure 0 j) := by
-          rw [h_comm]
-          simp only [Measure.mconv_assoc]
-      _ = _ := by
-          rw [P.ascConv_floorHeisenbergMeasureAt_succ_comm ϱ hT j, descConv_succ', Nat.zero_add]
-
-/-- The measure of the group is `(η_0 ∗ ⋯ ∗ η_{ϱ-1}) ∗ θ_{≥0}`: the convolution of the Heisenberg
-measures of the floors, followed by the convolution `θ_{≥0} = θ_{ϱ+1} ∗ ⋯ ∗ θ_0` of the floor
-measures. -/
-theorem groupMeasure_eq_ascConv_mconv_quotientMeasureFrom :
-    F.groupMeasure = ascConv (P.floorHeisenbergMeasureAt ϱ hT) ϱ ∗ₘ F.quotientMeasureFrom 0 := by
-  rw [groupMeasure_eq_partialGroupMeasure, partialGroupMeasure_zero_eq_ascConv_mconv_descConv,
-    quotientMeasureFrom_def, Nat.sub_zero, ascConv_succ, ascConv_succ,
-    P.floorHeisenbergMeasureAt_of_ge ϱ hT le_rfl,
-    P.floorHeisenbergMeasureAt_of_ge ϱ hT (Nat.le_succ ϱ), Measure.mconv_dirac_one,
-    Measure.mconv_dirac_one]
-
-end General
 
 section Complex
 
