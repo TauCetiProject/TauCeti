@@ -58,9 +58,9 @@ inside the ball carry no data. The size of the derivatives is measured by the op
   quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
 * `TauCeti.pullbackMetricCoeff_comp_eq_coordinatePullback`: reparametrizing by a differentiable map
   `ψ` pulls back the metric coefficients via `TauCeti.coordinatePullback` (adapted from
-  https://github.com/TauCetiProject/TauCeti/pull/59837).
-* `TauCeti.pullbackMetricCoeff_comp_continuousLinearMap`: precomposing with a continuous linear
-  map `L` from `ℝᵐ` to `ℝⁿ` with matrix `aₖᵢ` turns the coefficients into `Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`.
+  https://github.com/TauCetiProject/TauCeti/pull/59837); entrywise this is
+  `TauCeti.pullbackMetricCoeff_comp_of_differentiableAt`, and
+  `TauCeti.pullbackMetricCoeff_comp_continuousLinearMap` is its case of a continuous linear map.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.isOpen_image_of_subset`: an end maps open subsets of the
   exterior of its ball to open subsets of `M`.
 * `TauCeti.IsAsymptoticallyEuclideanEnd.toPartialDiffeomorph_symm_apply_apply`,
@@ -202,6 +202,21 @@ theorem pullbackMetricCoeff_comp {f : M → N} (hf : IsLocalRiemannianIsometry I
   rw [pullbackMetricCoeff_apply, mfderiv_comp x (hf.mdifferentiableAt (φ x)) hφ]
   exact hf.inner_mfderiv _ _ _
 
+/-- **Pulled-back coefficients in changed coordinates.** For a map `ψ` from `ℝᵐ` to `ℝⁿ`
+differentiable at `x`, the metric coefficients pulled back along `φ ∘ ψ` at `x` are
+`g'ᵢⱼ = Σₖₗ (Dψ(x) eᵢ)ₖ gₖₗ(ψ x) (Dψ(x) eⱼ)ₗ`, where `g` are those pulled back along `φ`, when
+`φ` is differentiable at `ψ x`. -/
+theorem pullbackMetricCoeff_comp_of_differentiableAt {m : ℕ}
+    {ψ : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin n)}
+    {φ : EuclideanSpace ℝ (Fin n) → M} {x : EuclideanSpace ℝ (Fin m)}
+    (hφ : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) I φ (ψ x))
+    (hψ : DifferentiableAt ℝ ψ x) (i j : Fin m) :
+    pullbackMetricCoeff I (φ ∘ ψ) x i j = ∑ k, ∑ l,
+      fderiv ℝ ψ x (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (ψ x) k l *
+        fderiv ℝ ψ x (EuclideanSpace.single j 1) l := by
+  rw [pullbackMetricCoeff_comp_eq_coordinatePullback hφ hψ, coordinatePullback_apply]
+  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+
 /-- **Pulled-back coefficients in linearly changed coordinates.** For a continuous linear map `L`
 from `ℝᵐ` to `ℝⁿ` with matrix `aₖᵢ = (L eᵢ)ₖ`, the metric coefficients pulled back along `φ ∘ L`
 at `x` are `g'ᵢⱼ = Σₖₗ aₖᵢ gₖₗ(L x) aₗⱼ`, where `g` are those pulled back along `φ`, when `φ` is
@@ -213,9 +228,7 @@ theorem pullbackMetricCoeff_comp_continuousLinearMap {m : ℕ}
     pullbackMetricCoeff I (φ ∘ L) x i j = ∑ k, ∑ l,
       L (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (L x) k l *
         L (EuclideanSpace.single j 1) l := by
-  rw [pullbackMetricCoeff_comp_eq_coordinatePullback hφ L.differentiableAt,
-    L.coordinatePullback_apply (pullbackMetricCoeff I φ) x i j]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+  simpa only [L.fderiv] using pullbackMetricCoeff_comp_of_differentiableAt hφ L.differentiableAt i j
 
 /-- The pulled-back metric coefficients at `x` only depend on the parametrization near `x`. -/
 theorem pullbackMetricCoeff_congr_of_eventuallyEq {φ ψ : EuclideanSpace ℝ (Fin n) → M}

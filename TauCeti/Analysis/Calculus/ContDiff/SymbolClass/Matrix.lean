@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Basic
+public import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
 
 /-!
 # Matrix-valued symbols
@@ -18,7 +19,9 @@ regularity `n` along a filter exactly when each of its entries is
 `Matrix.toEuclideanCLM` preserves and reflects the symbol class
 (`TauCeti.isSymbolAlong_toEuclideanCLM_iff`, `TauCeti.isSymbolAlong_toEuclideanCLM_sub_one_iff`).
 This reduces the decay of matrix quantities, such as the inverse of the metric coefficients of an
-asymptotically Euclidean end, to that of their entries.
+asymptotically Euclidean end, to that of their entries. In particular, the Jacobian matrix
+`TauCeti.derivMatrix F` of a symbol `F` on `ℝⁿ` of order `ℓ` and regularity `r + 1` is a symbol of
+order `ℓ - 1` and regularity `r` (`TauCeti.IsSymbolAlong.derivMatrix`).
 -/
 
 public section
@@ -73,5 +76,14 @@ theorem isSymbolAlong_toEuclideanCLM_sub_one_iff [DecidableEq n] {g : E → Matr
     (map_sub (Matrix.toEuclideanCLM (𝕜 := ℝ)) (g x) 1).trans (by rw [map_one])
   rw [← heq, isSymbolAlong_toEuclideanCLM_iff]
   simp_rw [Matrix.sub_apply]
+
+/-- The Jacobian matrix of a symbol on `ℝⁿ` of order `ℓ` and regularity `r + 1` is a symbol of
+order `ℓ - 1` and regularity `r`. -/
+theorem IsSymbolAlong.derivMatrix {d : ℕ} {l : Filter (EuclideanSpace ℝ (Fin d))}
+    {F : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)} (hF : IsSymbolAlong l (r + 1) ℓ F) :
+    IsSymbolAlong l r (ℓ - 1) fun x ↦ Matrix.of (TauCeti.derivMatrix F x) := by
+  refine isSymbolAlong_matrix_iff.2 fun a b ↦ ?_
+  simpa [derivMatrix_apply] using hF.fderiv.continuousLinearMap_comp
+    ((EuclideanSpace.proj a).comp (ContinuousLinearMap.apply ℝ _ (EuclideanSpace.single b 1)))
 
 end TauCeti
