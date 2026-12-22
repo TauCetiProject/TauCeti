@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Extraction
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
+import TauCeti.LinearAlgebra.Matrix.Kronecker.BlockDiagonal
+import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
 # Gauge transformations of fusion bases
@@ -31,6 +33,8 @@ determined by the family and the identification of the unit up to the gauge acti
 ## Main results
 
 * `TauCeti.FusionBasis.smul_basis`: the basis vectors of `g • φ`.
+* `TauCeti.FusionBasis.congrIso_smul`: the action commutes with transport along isomorphisms of
+  the family.
 * `TauCeti.FusionBasis.smul_left`, `TauCeti.FusionBasis.smul_right`: the left and right families
   of `g • φ` are obtained from those of `φ` by the block Kronecker matrices
   `TauCeti.FusionRules.gaugeGroup.left` and `TauCeti.FusionRules.gaugeGroup.right`.
@@ -104,27 +108,22 @@ instance instMulAction : MulAction (N.gaugeGroup R) (FusionBasis R S N) where
   mul_smul g h φ := by
     refine FusionBasis.ext (by simp) (funext fun a ↦ funext fun b ↦ funext fun c ↦
       Basis.eq_of_apply_eq fun i ↦ ?_)
-    simp only [smul_basis, Subgroup.coe_mul, Pi.mul_apply, Units.val_mul, Matrix.mul_apply,
-      Finset.smul_sum, Finset.sum_smul, smul_smul]
-    exact Finset.sum_comm
+    simp only [smul_basis, Subgroup.coe_mul, Pi.mul_apply, Units.val_mul,
+      Matrix.sum_mul_apply_smul]
+
+/-- Transporting a gauged fusion basis along isomorphisms of the family is gauging the transported
+fusion basis. -/
+@[simp]
+theorem congrIso_smul {T : ι → C} (e : ∀ a, S a ≅ T a) :
+    (g • φ).congrIso e = g • φ.congrIso e := by
+  refine FusionBasis.ext (by simp) (funext fun a ↦ funext fun b ↦ funext fun c ↦
+    Basis.eq_of_apply_eq fun i ↦ ?_)
+  simp only [congrIso_basis, smul_basis, Preadditive.sum_comp, Preadditive.comp_sum,
+    Linear.smul_comp, Linear.comp_smul]
 
 section Families
 
 variable [Fintype ι] [DecidableEq ι] [MonoidalPreadditive C] [MonoidalLinear R C]
-
-/-- A block diagonal matrix of Kronecker blocks, applied to a family indexed by
-`Σ e, m e × n e`, only involves the block of the row's internal label `e`. -/
-private theorem sum_blockDiagonal'_kronecker_smul {M : Type*} [AddCommMonoid M] [Module R M]
-    {m n : ι → Type*} [∀ e, Fintype (m e)] [∀ e, Fintype (n e)]
-    (A : ∀ e, Matrix (m e) (m e) R) (B : ∀ e, Matrix (n e) (n e) R)
-    (v : (Σ e, m e × n e) → M) (e : ι) (i : m e) (j : n e) :
-    ∑ x, Matrix.blockDiagonal' (fun e ↦ A e ⊗ₖ B e) ⟨e, i, j⟩ x • v x =
-      ∑ j', ∑ i', (B e j j' * A e i i') • v ⟨e, i', j'⟩ := by
-  rw [Fintype.sum_sigma, Fintype.sum_eq_single e fun e' he' ↦ Finset.sum_eq_zero fun _ _ ↦ by
-    rw [Matrix.blockDiagonal'_apply_ne _ _ _ he'.symm, zero_smul]]
-  simp only [Matrix.blockDiagonal'_apply_eq, Matrix.kroneckerMap_apply, Fintype.sum_prod_type]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
 
 /-- The left family of `g • φ` is the left family of `φ` changed by the block Kronecker matrix
 `TauCeti.FusionRules.gaugeGroup.left`. -/
@@ -132,8 +131,8 @@ theorem smul_left (a b c d : ι) (x : N.Left a b c d) :
     (g • φ).left a b c d x =
       ∑ x', (FusionRules.gaugeGroup.left g a b c d).val x x' • φ.left a b c d x' := by
   obtain ⟨e, i, j⟩ := x
-  simp only [FusionRules.gaugeGroup.left_val, sum_blockDiagonal'_kronecker_smul, left_mk,
-    smul_basis, sum_whiskerRight, MonoidalLinear.smul_whiskerRight, Preadditive.sum_comp,
+  simp only [FusionRules.gaugeGroup.left_val, Matrix.sum_blockDiagonal'_kronecker_smul,
+    left_mk, smul_basis, sum_whiskerRight, MonoidalLinear.smul_whiskerRight, Preadditive.sum_comp,
     Preadditive.comp_sum, Linear.smul_comp, Linear.comp_smul, smul_smul, Finset.smul_sum]
 
 /-- The right family of `g • φ` is the right family of `φ` changed by the block Kronecker matrix
@@ -142,8 +141,8 @@ theorem smul_right (a b c d : ι) (y : N.Right a b c d) :
     (g • φ).right a b c d y =
       ∑ y', (FusionRules.gaugeGroup.right g a b c d).val y y' • φ.right a b c d y' := by
   obtain ⟨f, k, l⟩ := y
-  simp only [FusionRules.gaugeGroup.right_val, sum_blockDiagonal'_kronecker_smul, right_mk,
-    smul_basis, whiskerLeft_sum, MonoidalLinear.whiskerLeft_smul, Preadditive.sum_comp,
+  simp only [FusionRules.gaugeGroup.right_val, Matrix.sum_blockDiagonal'_kronecker_smul,
+    right_mk, smul_basis, whiskerLeft_sum, MonoidalLinear.whiskerLeft_smul, Preadditive.sum_comp,
     Preadditive.comp_sum, Linear.smul_comp, Linear.comp_smul, smul_smul, Finset.smul_sum]
 
 variable [HasFiniteBiproducts C] (hS : IsSplitSimpleFamily R S)
@@ -156,13 +155,8 @@ theorem smul_fSymbols : (g • φ).fSymbols hS = g • φ.fSymbols hS := by
   refine (g • φ).eq_fSymbols_of_left_eq hS fun a b c d x ↦ ?_
   -- Both sides are two successive changes of coordinates of the right family of `φ`, which
   -- compose to a single change by the product matrix.
-  have hcomp {β : Type u'} [Fintype β] (A : Matrix (N.Left a b c d) β R)
-      (B : Matrix β (N.Right a b c d) R) :
-      ∑ y, A x y • ∑ z, B y z • φ.right a b c d z = ∑ z, (A * B) x z • φ.right a b c d z := by
-    simp only [Finset.smul_sum, smul_smul, Matrix.mul_apply, Finset.sum_smul]
-    exact Finset.sum_comm
   simp only [smul_left, φ.left_eq_fSymbols hS, ← Linear.comp_smul, ← Preadditive.comp_sum,
-    hcomp, FusionRules.gaugeGroup.smul_fSymbols_F, smul_right]
+    ← Matrix.sum_mul_apply_smul, FusionRules.gaugeGroup.smul_fSymbols_F, smul_right]
   rw [FusionRules.gaugeGroup.change_def,
     Matrix.mul_assoc _ ((FusionRules.gaugeGroup.right g a b c d)⁻¹).val, ← Units.val_mul,
     inv_mul_cancel, Units.val_one, Matrix.mul_one]
