@@ -240,15 +240,8 @@ theorem unknotDiagramSurfaceClass_apply (n : Fin 2 → ℤ) :
 theorem unknotDiagramSurfaceClass_eq_singularHomologyMap (n : Fin 2 → ℤ) :
     F.unknotDiagramSurfaceClass hE n =
       singularHomologyMap ℤ 1 (F.unknotDiagramSurfaceHomeomorph hE).toContinuousMap
-        ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm n) := by
-  rw [unknotDiagramSurfaceClass_apply, FramedBoundaryTorus.torusCurveClass_def,
-    torusFirstHomologyEquiv_symm_apply, singularHomologyMap_loopClass]
-  refine congrArg _ (loopClass_eq_of_apply_eq _ _ fun t ↦ ?_)
-  rw [Path.map_coe, Path.map_coe, Function.comp_apply, Function.comp_apply]
-  simp only [Homeomorph.coe_toContinuousMap, unknotDiagramSurfaceHomeomorph, Homeomorph.trans_apply,
-    circleProdHomeomorphUnitAddTorus_symm_apply, torusLoop_apply, AddCircle.toCircle_apply_mk,
-    torusCurve_apply, div_one, zsmul_eq_mul, mul_one]
-  congr 3 <;> ring
+        ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm n) :=
+  circleProdFirstHomologyEquiv_symm_apply _ n
 
 /-- **Distinct directions are drawn as distinct classes.** The map `n ↦ [n]` from `ℤ²` to the
 first homology of the Heegaard surface is injective. -/

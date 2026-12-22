@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.FirstHomology
 public import TauCeti.LowDimTopology.Heegaard.DehnFilling.SecondHomology
+import TauCeti.LowDimTopology.Heegaard.Balanced
+import TauCeti.LowDimTopology.Heegaard.Periodic.Lattice
 
 /-!
 # The periodic domains of the diagram of `S¹ × S²` and the second homology of `S¹ × S²`
@@ -105,15 +107,12 @@ theorem circleTimesSpherePeriodicClass_apply (P : (circleTimesSphere r).periodic
 theorem circleTimesSpherePeriodicClass_injective :
     Function.Injective (circleTimesSpherePeriodicClass r) := by
   refine (injective_iff_map_eq_zero _).2 fun P hP ↦ ?_
-  have h := congrFun hP 0
-  obtain ⟨hr, h12⟩ := (mem_periodicDomains_circleTimesSphere_iff r P).1 P.property
-  simp only [circleTimesSpherePeriodicClass_apply, Matrix.cons_val_zero, Pi.zero_apply,
-    sub_eq_zero] at h
-  -- The multiplicities of `P` agree in all three regions, and vanish at the basepoint.
-  have hc (j : Fin 3) : (P : Fin 3 → ℤ) j = (P : Fin 3 → ℤ) 0 := by
-    fin_cases j <;> simp <;> omega
-  refine Subtype.ext (funext fun i ↦ ?_)
-  rw [ZeroMemClass.coe_zero, Pi.zero_apply, hc i, ← hc r, hr]
+  -- The boundary class records the multiplicity of `α` in the boundary of `P`, which detects `P`.
+  have h : (circleTimesSphere r).periodicAlphaMultiplicity (fun _ ↦ 0) 0 P = 0 := by
+    simpa [alphaBoundary_apply] using congrFun hP 0
+  exact eq_zero_of_periodicAlphaMultiplicity_eq_zero
+    (isBalanced_circleTimesSphere r).exists_sameBetaComponent (fun _ ↦ Subsingleton.elim _ _) P
+    (Fin.forall_fin_one.2 h)
 
 /-- **Every multiple of `α` is the boundary class of a periodic domain.** The boundary classes of
 the periodic domains are the multiples of `(1, 0)`, the class of `α`. -/
