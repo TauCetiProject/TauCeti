@@ -241,7 +241,7 @@ theorem map_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Sp
     (weilPower hP r).map (algebraMap R K) = ((P.aroots K).map fun α ↦ X - C (α ^ r)).prod := by
   rw [weilPower_eq_tschirnhausPolynomial, map_tschirnhausPolynomial hP,
     tschirnhausPolynomial_eq_prod_roots (hP.map _) hs, Multiset.map_map, aroots_def]
-  simp [Function.comp_def]
+  simp
 
 /-- If `P` splits over an integral domain `K`, the roots in `K` of the `r`-th Weil
 power of `P` are the `r`-th powers of the roots of `P`, with multiplicity. -/
