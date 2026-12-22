@@ -50,9 +50,10 @@ spread out together with the generator.
 No hypothesis is placed on `N`, and the bases may be nonreduced. The argument above is first run
 for a quasi-separated `Dᵢ`: then the members over `Dᵢ` are quasi-compact and quasi-separated, since
 the transition maps are affine, and the diagram of members over `Dᵢ` has the same limit. In general,
-finitely many affine opens of `Dᵢ` give a surjective flat morphism `U ⟶ Dᵢ` of finite presentation
-from an affine scheme. The base change of the diagram to `U` has affine members, and over its
-members cyclicity descends to `Dⱼ` by fppf descent.
+finitely many affine opens of `Dᵢ` give a surjective flat morphism `U ⟶ Dᵢ` locally of finite
+presentation from an affine scheme. The base change of the diagram to `U` has affine members, and
+over its members cyclicity descends to `Dⱼ` by fppf descent
+(`EllipticCurveGeom.isCyclicSubgroup_comap_iff_of_isPullback`).
 
 ## Main results
 
@@ -210,22 +211,6 @@ private theorem isCyclicSubgroup_of_isGen {T Y : Scheme.{u}} (t : T ⟶ B) (q : 
   obtain ⟨hord, hK⟩ := (isGen_iff τ).mp hτ
   rw [hK]
   exact hord.isCyclicSubgroup_multiplesDivisor
-
-/-- Let `E₂` be a base change of `E` along `v : T₂ ⟶ B`, and let `v` factor through `t : T ⟶ B` by a
-surjective flat morphism `f` locally of finite presentation. Then the inverse image of `K` in `E₂`
-is a cyclic subgroup of order `N` exactly when its inverse image in the base change of `E` along `t`
-is. -/
-private theorem isCyclicSubgroup_comap_iff_of_isPullback {T T₂ : Scheme.{u}} (t : T ⟶ B)
-    {E₂ : EllipticCurveGeom T₂} {g₂ : E₂.carrier ⟶ E.carrier} {v : T₂ ⟶ B}
-    (hg₂ : IsPullback g₂ E₂.structureMap E.structureMap v) (h0₂ : E₂.zero ≫ g₂ = v ≫ E.zero)
-    (f : T₂ ⟶ T) [Surjective f] [Flat f] [LocallyOfFinitePresentation f] (hf : f ≫ t = v) :
-    E₂.IsCyclicSubgroup (K.comap g₂) N ↔
-      (E.baseChange t).IsCyclicSubgroup
-        (K.comap ((E.baseChangeIso t).hom ≫ pullback.fst _ _)) N := by
-  rw [← baseChangeLift_fst (E.isPullback_baseChange t) hg₂.toCommSq hf,
-    Scheme.IdealSheafData.comap_comp]
-  exact isCyclicSubgroup_comap_iff (isPullback_baseChangeLift _ hg₂ hf)
-    (zero_baseChangeLift _ _ hf (by simp) h0₂)
 
 /-- For a morphism `σ : X ⟶ E`, being a generator after base change along `u : T ⟶ X` is a
 statement about the point `P` of the base change `E_X` of `E` defined by `σ`: its base change to
@@ -533,8 +518,8 @@ theorem exists_isCyclicSubgroup_comap_baseChange [CompactSpace (D.obj i)]
       (K.comap ((E.baseChangeIso _).hom ≫ pullback.fst _ _)) N) :
     ∃ (j : I) (g : j ⟶ i), (E.baseChange (D.map g)).IsCyclicSubgroup
       (K.comap ((E.baseChangeIso _).hom ≫ pullback.fst _ _)) N := by
-  -- Finitely many affine opens of `Dᵢ` give a surjective flat morphism `p : U ⟶ Dᵢ` of finite
-  -- presentation with `U` affine.
+  -- Finitely many affine opens of `Dᵢ` give a surjective flat morphism `p : U ⟶ Dᵢ` locally of
+  -- finite presentation with `U` affine.
   have : MorphismProperty.ContainsIdentities @IsLocalIso.{u} :=
     MorphismProperty.IsMultiplicative.toContainsIdentities
   have : MorphismProperty.ContainsIdentities @Flat.{u} :=
