@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Nonneg.Basic
 public import Mathlib.Order.CompleteSublattice
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
 public import TauCeti.Analysis.VonNeumannAlgebra.Factor
@@ -485,6 +486,49 @@ theorem coe_bot : ((⊥ : M.Projection) : H →L[ℂ] H) = 0 := by
 theorem coe_top : ((⊤ : M.Projection) : H →L[ℂ] H) = 1 := by
   rw [coe_eq_starProjection_closedRange]
   simp only [closedRange_top, ClosedSubmodule.toSubmodule_top, Submodule.starProjection_top']
+
+/-- A projection of `M` as a positive element of `M`, the form in which a normal trace
+`VonNeumannAlgebra.NormalTrace` evaluates it. -/
+@[expose]
+def toNonneg (p : M.Projection) : Nonneg M.toStarSubalgebra :=
+  ⟨⟨p, p.coe_mem⟩, p.isStarProjection.nonneg⟩
+
+@[simp]
+theorem coe_toNonneg_val (p : M.Projection) :
+    (p.toNonneg : M.toStarSubalgebra) = ⟨p, p.coe_mem⟩ :=
+  (rfl)
+
+theorem coe_toNonneg (p : M.Projection) :
+    (((p.toNonneg : M.toStarSubalgebra)) : H →L[ℂ] H) = p :=
+  (rfl)
+
+@[simp]
+theorem toNonneg_le_toNonneg_iff {p q : M.Projection} : p.toNonneg ≤ q.toNonneg ↔ p ≤ q :=
+  coe_le_coe
+
+theorem toNonneg_mono : Monotone (toNonneg : M.Projection → Nonneg M.toStarSubalgebra) :=
+  fun _ _ ↦ toNonneg_le_toNonneg_iff.2
+
+@[simp]
+theorem toNonneg_bot : (⊥ : M.Projection).toNonneg = 0 :=
+  Nonneg.ext (Subtype.ext coe_bot)
+
+@[simp]
+theorem toNonneg_top : (⊤ : M.Projection).toNonneg = 1 :=
+  Nonneg.ext (Subtype.ext coe_top)
+
+@[simp]
+theorem toNonneg_inj {p q : M.Projection} : p.toNonneg = q.toNonneg ↔ p = q :=
+  ⟨fun h ↦ le_antisymm (toNonneg_le_toNonneg_iff.1 h.le) (toNonneg_le_toNonneg_iff.1 h.ge),
+    congrArg _⟩
+
+@[simp]
+theorem toNonneg_eq_zero {p : M.Projection} : p.toNonneg = 0 ↔ p = ⊥ := by
+  rw [← toNonneg_bot, toNonneg_inj]
+
+@[simp]
+theorem toNonneg_eq_one {p : M.Projection} : p.toNonneg = 1 ↔ p = ⊤ := by
+  rw [← toNonneg_top, toNonneg_inj]
 
 /-- The meet of two projections in `M` is the orthogonal projection onto the intersection of their
 closed ranges. -/

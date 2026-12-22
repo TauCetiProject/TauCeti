@@ -39,7 +39,6 @@ projection onto its fixed vectors `ker b`. By normality the support of `x` has t
 
 ## Main declarations
 
-* `VonNeumannAlgebra.Projection.toNonneg`: a projection of `M` as a positive element of `M`.
 * `VonNeumannAlgebra.NormalTrace.apply_le_of_projectionSubequivalent`,
   `VonNeumannAlgebra.NormalTrace.apply_eq_of_projectionEquivalent`: the trace of a projection
   only depends on its Murray–von Neumann class and is monotone under subequivalence.
@@ -69,35 +68,6 @@ namespace VonNeumannAlgebra
 variable {H : Type u} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
   {M : VonNeumannAlgebra H}
 
-namespace Projection
-
-/-- A projection of `M` as a positive element of `M`, the form in which a normal trace
-`VonNeumannAlgebra.NormalTrace` evaluates it. -/
-def toNonneg (p : M.Projection) : Nonneg M.toStarSubalgebra :=
-  ⟨⟨p, p.coe_mem⟩, p.isStarProjection.nonneg⟩
-
-@[simp]
-theorem coe_toNonneg (p : M.Projection) :
-    (((p.toNonneg : M.toStarSubalgebra)) : H →L[ℂ] H) = p :=
-  (rfl)
-
-@[simp]
-theorem toNonneg_le_toNonneg_iff {p q : M.Projection} : p.toNonneg ≤ q.toNonneg ↔ p ≤ q :=
-  coe_le_coe
-
-theorem toNonneg_mono : Monotone (toNonneg : M.Projection → Nonneg M.toStarSubalgebra) :=
-  fun _ _ ↦ toNonneg_le_toNonneg_iff.2
-
-@[simp]
-theorem toNonneg_bot : (⊥ : M.Projection).toNonneg = 0 :=
-  Nonneg.ext (Subtype.ext coe_bot)
-
-@[simp]
-theorem toNonneg_top : (⊤ : M.Projection).toNonneg = 1 :=
-  Nonneg.ext (Subtype.ext coe_top)
-
-end Projection
-
 namespace NormalTrace
 
 variable (τ : NormalTrace M)
@@ -125,16 +95,13 @@ theorem apply_eq_of_projectionEquivalent {p q : M.Projection}
 parallelogram law `p ⊔ q - p` is equivalent to `q - p ⊓ q ≤ q`. -/
 theorem apply_sup_le (p q : M.Projection) :
     τ (p ⊔ q).toNonneg ≤ τ p.toNonneg + τ q.toNonneg := by
-  let r : M.Projection := ⟨(p ⊔ q : M.Projection) - p,
-    (p.isStarProjection.le_iff_isStarProjection_sub (p ⊔ q).isStarProjection).1
-      (Projection.coe_le_coe.2 le_sup_left), sub_mem (p ⊔ q).coe_mem p.coe_mem⟩
-  let s : M.Projection := ⟨q - (p ⊓ q : M.Projection),
-    ((p ⊓ q).isStarProjection.le_iff_isStarProjection_sub q.isStarProjection).1
-      (Projection.coe_le_coe.2 inf_le_right), sub_mem q.coe_mem (p ⊓ q).coe_mem⟩
+  have h := parallelogram_projectionEquivalent p q
+  let r : M.Projection := ⟨_, h.isStarProjection_left, h.mem_left⟩
+  let s : M.Projection := ⟨_, h.isStarProjection_right, h.mem_right⟩
   have hpq : (p ⊔ q).toNonneg = p.toNonneg + r.toNonneg :=
     Nonneg.ext (Subtype.ext (by simp [r]))
   have hrs : τ r.toNonneg = τ s.toNonneg :=
-    τ.apply_eq_of_projectionEquivalent (parallelogram_projectionEquivalent p q)
+    τ.apply_eq_of_projectionEquivalent h
   have hsq : τ s.toNonneg ≤ τ q.toNonneg :=
     τ.monotone (sub_le_self _ (p ⊓ q).isStarProjection.nonneg)
   rw [hpq, map_add, hrs]
@@ -148,13 +115,9 @@ theorem apply_sSup_le_tsum (S : Set M.Projection) :
   classical
   let g (t : Finset S) : M.Projection := t.sup Subtype.val
   have hg : Monotone g := fun _ _ hst ↦ Finset.sup_mono hst
-  have hfin (t : Finset S) : τ (g t).toNonneg ≤ ∑ p ∈ t, τ (p : M.Projection).toNonneg := by
-    induction t using Finset.induction_on with
-    | empty => simp [g]
-    | insert a t ha ih =>
-      rw [Finset.sum_insert ha, show g (insert a t) = (a : M.Projection) ⊔ g t from
-        Finset.sup_insert]
-      exact (τ.apply_sup_le _ _).trans (by gcongr)
+  have hfin (t : Finset S) : τ (g t).toNonneg ≤ ∑ p ∈ t, τ (p : M.Projection).toNonneg :=
+    Finset.apply_sup_le_sum (f := fun p : M.Projection ↦ τ p.toNonneg) (s := Subtype.val)
+      (by simp) (fun {_ _} ↦ τ.apply_sup_le _ _) t
   have hsup : ⨆ t, g t = sSup S := by
     rw [sSup_eq_iSup', iSup_eq_iSup_finset fun p : S ↦ (p : M.Projection)]
     simp only [g, Finset.sup_eq_iSup]
@@ -214,35 +177,41 @@ private theorem isCentralProjection_sSup :
   simp only [star_mul, star_star, z.star_coe, ← mul_assoc] at h
   rw [Commute, SemiconjBy, ← key hx, ← mul_assoc, h]
 
+/-- **Operator Bernoulli inequality.** For an operator `0 ≤ c ≤ 1`,
+`1 - (1 - c)ⁿ ≤ n • c`: `n • c - (1 - (1 - c)ⁿ) = ∑_{i < n} c (1 - (1 - c)ⁱ)` is a sum of products
+of commuting positive operators. -/
+private theorem one_sub_one_sub_pow_le_smul {c : H →L[ℂ] H} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) (n : ℕ) :
+    1 - (1 - c) ^ n ≤ (n : ℝ) • c := by
+  set t : H →L[ℂ] H := 1 - c
+  have ht0 : 0 ≤ t := sub_nonneg.2 hc1
+  have ht1 : t ≤ 1 := sub_le_self _ hc0
+  have hgeom : 1 - t ^ n = c * ∑ i ∈ Finset.range n, t ^ i := by
+    rw [← mul_neg_geom_sum, sub_sub_cancel]
+  have hdiff : (n : ℝ) • c - (1 - t ^ n) = ∑ i ∈ Finset.range n, c * (1 - t ^ i) := by
+    simp [hgeom, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, Nat.cast_smul_eq_nsmul,
+      nsmul_eq_mul]
+  rw [← sub_nonneg, hdiff]
+  refine Finset.sum_nonneg fun i _ ↦ Commute.mul_nonneg hc0 ?_ ?_
+  · simpa using sub_nonneg.2 (ContinuousLinearMap.pow_le_pow_of_le_one ht0 ht1 (Nat.zero_le i))
+  · exact (Commute.one_right c).sub_right
+      (((Commute.one_right c).sub_right (Commute.refl c)).pow_right i)
+
 /-- For a positive contraction `b` of `M` of trace zero, the positive elements `1 - (1 - b)ⁿ` have
-trace zero: `n • b - (1 - (1 - b)ⁿ) = ∑_{i < n} b (1 - (1 - b)ⁱ)` is a sum of products of commuting
-positive operators, so `1 - (1 - b)ⁿ ≤ n • b`. -/
+trace zero, as `1 - (1 - b)ⁿ ≤ n • b` (`one_sub_one_sub_pow_le_smul`). -/
 private theorem apply_eq_zero_of_eq_one_sub_pow {b y : Nonneg M.toStarSubalgebra}
     (hb1 : ((b : M.toStarSubalgebra) : H →L[ℂ] H) ≤ 1) (hb : τ b = 0) {n : ℕ}
     (hy : ((y : M.toStarSubalgebra) : H →L[ℂ] H) =
       1 - (1 - ((b : M.toStarSubalgebra) : H →L[ℂ] H)) ^ n) :
     τ y = 0 := by
-  set c : H →L[ℂ] H := ((b : M.toStarSubalgebra) : H →L[ℂ] H)
-  have hc0 : 0 ≤ c := b.val_nonneg
-  set t : H →L[ℂ] H := 1 - c
-  have ht0 : 0 ≤ t := sub_nonneg.2 hb1
-  have ht1 : t ≤ 1 := sub_le_self _ hc0
   have hnb : 0 ≤ ((n : ℝ≥0) : ℝ) • (b : M.toStarSubalgebra) :=
     smul_nonneg (NNReal.coe_nonneg _) b.val_nonneg
   have hle : y ≤ ⟨_, hnb⟩ := by
     -- Positive elements of `M` are ordered as operators on `H`; `change` states the order of
     -- the underlying operators `y` and `n • b`.
-    change ((y : M.toStarSubalgebra) : H →L[ℂ] H) ≤ (n : ℝ) • c
-    have hgeom : 1 - t ^ n = c * ∑ i ∈ Finset.range n, t ^ i := by
-      rw [← mul_neg_geom_sum, sub_sub_cancel]
-    have hdiff : (n : ℝ) • c - (1 - t ^ n) = ∑ i ∈ Finset.range n, c * (1 - t ^ i) := by
-      simp [hgeom, mul_sub, Finset.sum_sub_distrib, Finset.mul_sum, Nat.cast_smul_eq_nsmul,
-        nsmul_eq_mul]
-    rw [hy, ← sub_nonneg, hdiff]
-    refine Finset.sum_nonneg fun i _ ↦ Commute.mul_nonneg hc0 ?_ ?_
-    · simpa using sub_nonneg.2 (ContinuousLinearMap.pow_le_pow_of_le_one ht0 ht1 (Nat.zero_le i))
-    · exact (Commute.one_right c).sub_right
-        (((Commute.one_right c).sub_right (Commute.refl c)).pow_right i)
+    change ((y : M.toStarSubalgebra) : H →L[ℂ] H) ≤
+      (n : ℝ) • ((b : M.toStarSubalgebra) : H →L[ℂ] H)
+    rw [hy]
+    exact one_sub_one_sub_pow_le_smul b.val_nonneg hb1 n
   refine nonpos_iff_eq_zero.1 ((τ.monotone hle).trans_eq ?_)
   rw [τ.map_nnreal_smul, hb, mul_zero]
 
@@ -276,10 +245,9 @@ private theorem apply_eq_zero_of_eq_starProjection_orthogonal_ker {b : Nonneg M.
   have hmono : Monotone y := fun m n hmn ↦
     sub_le_sub_left (ContinuousLinearMap.pow_le_pow_of_le_one ht0 ht1 hmn) 1
   -- Normality along the sequence, indexed in the universe of `H`.
-  have hdown : Tendsto (ULift.down : ULift.{u} ℕ → ℕ) atTop atTop :=
-    tendsto_atTop_atTop_of_monotone (fun _ _ h ↦ h) fun n ↦ ⟨ULift.up n, le_rfl⟩
-  rw [← τ.iSup_eq (x := fun n : ULift.{u} ℕ ↦ y n.down) (fun _ _ h ↦ hmono h)
-    (hlim.comp hdown)]
+  rw [← τ.iSup_eq (x := fun n : ULift.{u} ℕ ↦ y (ULift.orderIso n))
+    (hmono.comp (ULift.orderIso.{u, 0} (α := ℕ)).monotone)
+    (hlim.comp (ULift.orderIso.{u, 0} (α := ℕ)).tendsto_atTop)]
   simp [τ.apply_eq_zero_of_eq_one_sub_pow hb1 hb (y := y _) rfl]
 
 /-- A positive element `x` of trace zero is supported under a projection `e` of trace zero: for a
@@ -344,10 +312,8 @@ theorem exists_isCentralProjection_apply_eq_zero_iff :
       -- Positive elements of `M` are ordered as operators on `H`; `change` states the order of
       -- the underlying operators `x` and `‖x‖ • z`.
       change a ≤ ‖a‖ • (z : H →L[ℂ] H)
-      have h := star_left_conjugate_le_conjugate hsa.le_algebraMap_norm_self (z : H →L[ℂ] H)
-      rw [z.star_coe, mul_assoc, hxz, hzx] at h
-      refine h.trans_eq ?_
-      rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, mul_one, smul_mul_assoc, z.mul_self]
+      simpa only [z.star_coe, hzx, hxz, z.mul_self] using
+        CStarAlgebra.star_left_conjugate_le_norm_smul (z : H →L[ℂ] H) a hsa
     refine nonpos_iff_eq_zero.1 ((τ.monotone hle).trans_eq ?_)
     rw [τ.map_nnreal_smul, hz, mul_zero]
 
