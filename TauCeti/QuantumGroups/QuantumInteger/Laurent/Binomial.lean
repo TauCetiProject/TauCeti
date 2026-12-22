@@ -314,6 +314,41 @@ theorem invert_signedLaurentQuantumBinomial (m : ℤ) (r : ℕ) :
     invert (signedLaurentQuantumBinomial m r) = signedLaurentQuantumBinomial m r := by
   cases m <;> simp [signedLaurentQuantumBinomial]
 
+/-- The absorption identity `[n + 1 choose r + 1] [r + 1] = [n + 1] [n choose r]`. -/
+theorem laurentQuantumBinomial_succ_succ_mul (n r : ℕ) :
+    laurentQuantumBinomial (n + 1) (r + 1) * laurentQuantumInteger (r + 1) =
+      laurentQuantumInteger (n + 1) * laurentQuantumBinomial n r := by
+  refine mul_right_cancel₀ (laurentQuantumFactorial_ne_zero r) ?_
+  have h1 := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial (n + 1 : ℕ) (r + 1)
+  have h2 := signedLaurentQuantumBinomial_mul_laurentQuantumFactorial n r
+  rw [signedLaurentQuantumBinomial_natCast, laurentQuantumFactorial_succ, prod_range_succ'] at h1
+  rw [signedLaurentQuantumBinomial_natCast] at h2
+  rw [mul_assoc, mul_assoc, h2, mul_comm (laurentQuantumInteger _) (laurentQuantumFactorial r), h1,
+    mul_comm]
+  refine congrArg₂ _ (by simp) (prod_congr rfl fun j _ => congrArg _ ?_)
+  push_cast
+  ring
+
+/-- `[m n choose n]_v = [m]_(v^n) [m n - 1 choose n - 1]_v` for `n ≠ 0`. -/
+theorem laurentQuantumBinomial_mul_left (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
+    laurentQuantumBinomial (m * n) n =
+      laurentEval (genericUnit ℤ ^ n) (laurentQuantumInteger m) *
+        laurentQuantumBinomial (m * n - 1) (n - 1) := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rcases m with _ | m
+  · simp
+  obtain ⟨N, hN⟩ : ∃ N, (m + 1) * (r + 1) = N + 1 := ⟨m * (r + 1) + r, by ring⟩
+  have h0 : laurentQuantumInteger ((r : ℤ) + 1) ≠ 0 := fun h =>
+    laurentQuantumFactorial_ne_zero (r + 1) (by rw [laurentQuantumFactorial_succ, h, mul_zero])
+  refine mul_right_cancel₀ h0 ?_
+  have h := laurentQuantumInteger_mul (m + 1 : ℕ) (r + 1)
+  rw [← Nat.cast_mul, hN] at h
+  push_cast at h
+  rw [Nat.succ_eq_add_one, hN, laurentQuantumBinomial_succ_succ_mul, h, Nat.add_sub_cancel,
+    Nat.add_sub_cancel]
+  push_cast
+  ring
+
 /-- The signed Laurent Gaussian specializes at `1` to the integer-valued binomial
 coefficient, also for negative upper arguments. -/
 @[simp]
