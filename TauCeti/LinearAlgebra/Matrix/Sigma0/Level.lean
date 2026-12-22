@@ -9,9 +9,6 @@ public import TauCeti.LinearAlgebra.Matrix.Sigma0.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.DoubleCoset
 public import Mathlib.Algebra.Group.Submonoid.Units
 
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.RingTheory.Jacobson.Basic
-
 /-!
 # The monoids `Σ₀(I)`, `Σ₁(I)` and the congruence levels `K₀(I)`, `K₁(I)`
 
@@ -36,9 +33,9 @@ Jacobson radical.
 
 ## Main results
 
-* `TauCeti.GL2K0.mem_iff_mem_sigma0Submonoid`, `TauCeti.GL2K0.eq_units_sigma0Submonoid`: for `I`
+* `TauCeti.GL2K0.mem_iff_val_mem_sigma0Submonoid`, `TauCeti.GL2K0.eq_units_sigma0Submonoid`: for `I`
   in the Jacobson radical, `K₀(I)` is the group of units of `Σ₀(I)`.
-* `TauCeti.GL2K1.mem_iff_mem_sigma1Submonoid`, `TauCeti.GL2K1.eq_units_sigma1Submonoid`: `K₁(I)`
+* `TauCeti.GL2K1.mem_iff_val_mem_sigma1Submonoid`, `TauCeti.GL2K1.eq_units_sigma1Submonoid`: `K₁(I)`
   is the group of units of `Σ₁(I)`.
 * `TauCeti.GL2K0.lowerRight_eq_sigma0LowerRightChar`: the lower right character of `K₀(I)` is the
   restriction of that of `Σ₀(I)`.
@@ -63,19 +60,18 @@ variable {O : Type*} [CommRing O] {I : Ideal O}
 
 /-- For `I` in the Jacobson radical, an invertible matrix lies in `K₀(I)` exactly when it lies in
 `Σ₀(I)`: the lower right entry of an invertible matrix with lower left entry in `I` is a unit. -/
-theorem GL2K0.mem_iff_mem_sigma0Submonoid (hI : I ≤ Ring.jacobson O) {g : GL (Fin 2) O} :
+theorem GL2K0.mem_iff_val_mem_sigma0Submonoid (hI : I ≤ Ring.jacobson O) {g : GL (Fin 2) O} :
     g ∈ GL2K0 I ↔ (g : Matrix (Fin 2) (Fin 2) O) ∈ sigma0Submonoid I hI := by
   rw [GL2K0.mem_iff, mem_sigma0Submonoid_iff, iff_self_and]
   intro hc
-  -- `a d = det g + b c` is a unit plus an element of the Jacobson radical
-  have had : IsUnit ((g : Matrix (Fin 2) (Fin 2) O) 0 0 * (g : Matrix (Fin 2) (Fin 2) O) 1 1) := by
-    have hdet := Matrix.isUnits_det_units g
-    rw [Matrix.det_fin_two, sub_eq_add_neg] at hdet
-    rwa [Ring.isUnit_add_iff_of_mem_jacobson (hI (I.neg_mem (I.mul_mem_left _ hc)))] at hdet
-  exact isUnit_of_mul_isUnit_right had
+  -- `d` is a unit modulo `I` (the lower right character), and units lift modulo `I ≤ J(O)`
+  have := isLocalHom_of_le_jacobson hI
+  let g₀ : GL2K0 I := ⟨g, GL2K0.mem_iff.mpr hc⟩
+  exact IsUnit.of_map (Ideal.Quotient.mk I) _
+    (GL2K0.val_lowerRight I g₀ ▸ (GL2K0.lowerRight I g₀).isUnit)
 
 /-- An invertible matrix lies in `K₁(I)` exactly when it lies in `Σ₁(I)`. -/
-theorem GL2K1.mem_iff_mem_sigma1Submonoid {g : GL (Fin 2) O} :
+theorem GL2K1.mem_iff_val_mem_sigma1Submonoid {g : GL (Fin 2) O} :
     g ∈ GL2K1 I ↔ (g : Matrix (Fin 2) (Fin 2) O) ∈ sigma1Submonoid I := by
   rw [GL2K1.mem_iff, mem_sigma1Submonoid_iff]
 
@@ -84,21 +80,21 @@ monoid `Σ₀(I)`. -/
 theorem GL2K0.eq_units_sigma0Submonoid (hI : I ≤ Ring.jacobson O) :
     GL2K0 I = (sigma0Submonoid I hI).units := by
   ext g
-  rw [Submonoid.mem_units_iff, ← GL2K0.mem_iff_mem_sigma0Submonoid hI,
-    ← GL2K0.mem_iff_mem_sigma0Submonoid hI, inv_mem_iff, and_self]
+  rw [Submonoid.mem_units_iff, ← GL2K0.mem_iff_val_mem_sigma0Submonoid hI,
+    ← GL2K0.mem_iff_val_mem_sigma0Submonoid hI, inv_mem_iff, and_self]
 
 /-- The congruence level `K₁(I)` is the group of units of the monoid `Σ₁(I)`. -/
 theorem GL2K1.eq_units_sigma1Submonoid : GL2K1 I = (sigma1Submonoid I).units := by
   ext g
-  rw [Submonoid.mem_units_iff, ← GL2K1.mem_iff_mem_sigma1Submonoid,
-    ← GL2K1.mem_iff_mem_sigma1Submonoid, inv_mem_iff, and_self]
+  rw [Submonoid.mem_units_iff, ← GL2K1.mem_iff_val_mem_sigma1Submonoid,
+    ← GL2K1.mem_iff_val_mem_sigma1Submonoid, inv_mem_iff, and_self]
 
 /-- The lower right character of `K₀(I)` is the lower right character of `Σ₀(I)` on its units. -/
 theorem GL2K0.lowerRight_eq_sigma0LowerRightChar (hI : I ≤ Ring.jacobson O) (g : GL2K0 I) :
     GL2K0.lowerRight I g =
       sigma0LowerRightChar I hI
         ⟨((g : GL (Fin 2) O) : Matrix (Fin 2) (Fin 2) O),
-          (GL2K0.mem_iff_mem_sigma0Submonoid hI).mp g.property⟩ :=
+          (GL2K0.mem_iff_val_mem_sigma0Submonoid hI).mp g.property⟩ :=
   Units.ext (by simp)
 
 /-! ### The coset representatives of the double coset of `diag(π, 1)` -/
