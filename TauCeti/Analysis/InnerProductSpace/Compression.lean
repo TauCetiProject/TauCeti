@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.InnerProductSpace.Continuous
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # Compressions of operators
@@ -28,6 +32,8 @@ subspace does not decrease its norm
 the commutant of a star-preserving family `π` whose vectors `π a (X ξ)` span a dense subspace is
 uniquely determined by the compressions `(T ∘L π a).compression X`
 (`TauCeti.eq_of_commute_of_compression_comp_eq`).
+Compression to a complete subspace is contractive in the operator norm. An operator within
+one half of the identity compresses to an invertible operator with inverse norm at most two.
 
 For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
@@ -212,6 +218,60 @@ theorem hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton {A 
 end ContinuousLinearMap
 
 namespace Submodule
+
+section Norm
+
+open ContinuousLinearMap
+
+variable (S : Submodule 𝕜 E) [CompleteSpace S]
+
+/-- Compressing the identity to a complete subspace gives its identity operator. -/
+@[simp]
+theorem compression_one_subtypeL : (1 : E →L[𝕜] E).compression S.subtypeL = 1 := by
+  simpa only [S.subtypeₗᵢ_toContinuousLinearMap] using compression_one S.subtypeₗᵢ
+
+/-- Compressing to a complete subspace does not increase the operator norm. -/
+theorem norm_compression_subtype_le (A : E →L[𝕜] E) :
+    ‖A.compression S.subtypeL‖ ≤ ‖A‖ := by
+  refine opNorm_le_bound _ (norm_nonneg _) fun x ↦ ?_
+  rw [compression_apply, S.adjoint_subtypeL]
+  exact (S.norm_orthogonalProjectionOnto_apply_le _).trans (A.le_opNorm (x : E))
+
+/-- The operator-norm distance to the identity does not increase under compression. -/
+theorem norm_compression_subtype_sub_one_le (A : E →L[𝕜] E) :
+    ‖A.compression S.subtypeL - 1‖ ≤ ‖A - 1‖ := by
+  rw [← S.compression_one_subtypeL, ← compression_sub]
+  exact S.norm_compression_subtype_le _
+
+private theorem isInvertible_and_norm_inverse_compression_subtype_le_two
+    {A : E →L[𝕜] E} (hA : ‖A - 1‖ ≤ 1 / 2) :
+    (A.compression S.subtypeL).IsInvertible ∧ ‖(A.compression S.subtypeL).inverse‖ ≤ 2 := by
+  have hnorm := S.norm_compression_subtype_sub_one_le A
+  have hnear : 1 * ‖A.compression S.subtypeL - 1‖ < 1 := by
+    rw [one_mul]
+    exact (hnorm.trans hA).trans_lt (by norm_num)
+  have hid : (1 : S →L[𝕜] S).IsInvertible := by
+    simpa only [one_def] using (isInvertible_id (R := 𝕜) (M := S))
+  have hnormid : ‖(1 : S →L[𝕜] S).inverse‖ ≤ 1 := by
+    rw [inverse_one, one_def]
+    exact norm_id_le
+  refine ⟨hid.of_mul_norm_sub_lt hnormid hnear, ?_⟩
+  refine (hid.norm_inverse_le_of_mul_norm_sub_lt hnormid hnear).trans ?_
+  rw [one_mul, div_le_iff₀ (by linarith [hnorm.trans hA])]
+  linarith [hnorm.trans hA]
+
+/-- The compression of an operator within `1 / 2` of the identity is invertible. -/
+theorem isInvertible_compression_subtype_of_norm_sub_one_le_half
+    {A : E →L[𝕜] E} (hA : ‖A - 1‖ ≤ 1 / 2) : (A.compression S.subtypeL).IsInvertible :=
+  (S.isInvertible_and_norm_inverse_compression_subtype_le_two hA).1
+
+/-- The inverse of the compression of an operator within `1 / 2` of the identity has norm
+at most `2`. -/
+theorem norm_inverse_compression_subtype_le_two_of_norm_sub_one_le_half
+    {A : E →L[𝕜] E} (hA : ‖A - 1‖ ≤ 1 / 2) : ‖(A.compression S.subtypeL).inverse‖ ≤ 2 :=
+  (S.isInvertible_and_norm_inverse_compression_subtype_le_two hA).2
+
+end Norm
 
 /-- Compression of an ambient operator to `Z` by orthogonal projection. -/
 def orthogonalCompression {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
