@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.CoreDuality
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
+import TauCeti.Analysis.Normed.Module.SteinhausSum.Lp
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.Probability.RandomSums.Duality
 
@@ -25,7 +26,8 @@ Pairing `f = ∑ⱼ 𝓕⁻ aⱼ`, with `aⱼ` supported in the band `Bⱼ`, aga
 `g = 𝓕⁻ v` gives `∫ g (f) = ∑ⱼ ∫ (𝓕⁻ vⱼ) (𝓕⁻ aⱼ)`, where `vⱼ` is the restriction of `v` to
 `-Bⱼ`: the bilinear pairing matches the frequency `ξ` of `g` with the frequency `-ξ` of `f`.
 Pointwise in space, independent uniform phases give
-`|∑ⱼ φⱼ (xⱼ)| ≤ ‖(φⱼ)‖_{Rad^q} ‖(xⱼ)‖_{Rad^p}` (`TauCeti.norm_sum_apply_le_steinhausMoment_mul`),
+`|∑ⱼ φⱼ (xⱼ)| ≤ steinhausMoment q φ * steinhausMoment p x`
+(`TauCeti.norm_sum_apply_le_steinhausMoment_mul`),
 and Hölder's inequality in space together with the dual upper estimate bound the pairing by
 `C ‖g‖_q` times the randomized `Lᵖ` norm of the projections of `f`. Integral pairings with such
 tests norm `Lᵖ(V; X)`
@@ -73,16 +75,6 @@ private theorem integral_fourierInv_apply_eq_indicator {p q : ℝ≥0∞}
   · rw [Set.indicator_of_mem hmem]
   · simp [Set.indicator_of_notMem hmem, hξ (by simpa using hmem)]
 
-/-- A finite randomized `Lᵖ` bound on continuous functions puts each of them in `Lᵖ`. -/
-private theorem memLp_of_eLpNorm_steinhausMoment_lt_top {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℂ E] {p : ℝ} (hp : 1 ≤ p) {n : ℕ} {g : Fin n → V → E}
-    (hg : ∀ j, Continuous (g j))
-    (hfin : eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ g j x)) (.ofReal p) volume < ∞)
-    (j : Fin n) : MemLp (g j) (.ofReal p) volume := by
-  rw [memLp_iff_eLpNorm_of_ne_zero (by simpa using zero_lt_one.trans_le hp)]
-  exact (eLpNorm_mono_real (hg j).aestronglyMeasurable fun x ↦
-    norm_le_steinhausMoment hp (fun i ↦ g i x) j).trans_lt hfin
-
 /-- **Lower Littlewood–Paley estimate by duality.** Let `p, q` be conjugate exponents and
 `B₀, …, Bₙ₋₁` measurable frequency bands. Suppose the upper randomized estimate holds on
 `L^q(V; X⋆)` for the reflected bands `-Bⱼ` with constant `C`, at least on inverse transforms of
@@ -119,9 +111,10 @@ theorem eLpNorm_sum_fourierInv_le_of_dual_randomized_bound {p q : ℝ} (hpq : p.
       (fun x ↦ steinhausMoment q (fun j ↦ 𝓕⁻ ((-B j).indicator v) x)) volume :=
     ((continuous_steinhausMoment hq1 n).comp (continuous_pi fun j ↦
       (hv.indicator (hB j).neg).continuous_fourierInv)).aestronglyMeasurable
-  have hBq := memLp_of_eLpNorm_steinhausMoment_lt_top hq1
-    (fun j ↦ (hv.indicator (hB j).neg).continuous_fourierInv) ((hdual v hv hvi hvq).trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top hvq.eLpNorm_lt_top))
+  have hBq (j : Fin n) : MemLp (𝓕⁻ ((-B j).indicator v)) (.ofReal q) volume :=
+    memLp_of_eLpNorm_steinhausMoment_lt_top hq1 (by simpa using zero_lt_one.trans_le hq1)
+      (hv.indicator (hB j).neg).continuous_fourierInv.aestronglyMeasurable
+      ((hdual v hv hvi hvq).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hvq.eLpNorm_lt_top))
   -- Expand the pairing over the bands and restrict each test to its reflected band.
   have hsplit : ∫ x, 𝓕⁻ v x (∑ j, 𝓕⁻ (a j) x) =
       ∫ x, ∑ j, 𝓕⁻ ((-B j).indicator v) x (𝓕⁻ (a j) x) := by
@@ -143,9 +136,8 @@ theorem eLpNorm_sum_fourierInv_le_of_dual_randomized_bound {p q : ℝ} (hpq : p.
           volume :=
         lintegral_enorm_mul_enorm_le hSv hSa
     _ ≤ C * eLpNorm (𝓕⁻ v) (.ofReal q) volume *
-          eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume := by
-        gcongr
-        exact hdual v hv hvi hvq
+          eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume :=
+        mul_le_mul_left (hdual v hv hvi hvq) _
     _ = C * eLpNorm (fun x ↦ steinhausMoment p (fun j ↦ 𝓕⁻ (a j) x)) (.ofReal p) volume *
           eLpNorm (𝓕⁻ v) (.ofReal q) volume := by
         ring

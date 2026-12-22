@@ -38,7 +38,7 @@ norm attainment by the dual functionals.
 
 A unit probability law is invariant under conjugation, so for it the dual side carries the same
 law (`MeasureTheory.Measure.IsUnitLaw.enorm_sum_apply_le_lawNorm_mul`). For uniform phases this
-is the Steinhaus form `|∑ᵢ fᵢ (xᵢ)| ≤ ‖(fᵢ)‖_{Rad^q} ‖(xᵢ)‖_{Rad^p}`
+is the Steinhaus form `|∑ᵢ fᵢ (xᵢ)| ≤ steinhausMoment q f * steinhausMoment p x`
 (`TauCeti.norm_sum_apply_le_steinhausMoment_mul`), the phase analogue of
 `TauCeti.norm_sum_apply_le_rademacherMoment_mul`.
 

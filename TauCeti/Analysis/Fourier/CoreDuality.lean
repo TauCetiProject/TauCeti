@@ -45,6 +45,19 @@ open scoped ENNReal FourierTransform Topology
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 
+/-- A bound `‖Iₙ‖ₑ ≤ C ‖uₙ‖_r` passes to the limits `Iₙ → I` and `uₙ → g` in `L^r`. -/
+private theorem enorm_le_of_tendsto_of_tendsto_eLpNorm_sub {α E Y : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedAddCommGroup Y] {r : ℝ≥0∞} {I : ℕ → Y}
+    {I₀ : Y} (hI : Tendsto I atTop (𝓝 I₀)) {u : ℕ → α → E} {g : α → E}
+    (hu : Tendsto (fun n ↦ eLpNorm (u n - g) r μ) atTop (𝓝 0)) {C : ℝ≥0∞} (hC : C ≠ ∞)
+    (hle : ∀ n, ‖I n‖ₑ ≤ C * eLpNorm (u n) r μ) :
+    ‖I₀‖ₑ ≤ C * eLpNorm g r μ := by
+  have hnorm : Tendsto (fun n ↦ eLpNorm (u n) r μ) atTop (𝓝 (eLpNorm g r μ)) := by
+    simpa only [sub_zero] using TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub
+      (Y := (0 : α → E)) (by simpa only [eLpNorm_sub_comm] using hu)
+  exact le_of_tendsto_of_tendsto hI.eNorm (ENNReal.Tendsto.const_mul hnorm (.inr hC))
+    (.of_forall hle)
+
 namespace MeasureTheory.AEStronglyMeasurable
 
 /-- Bounded measurable dual-valued functions are normed by the inverse Fourier core. The test
@@ -63,24 +76,12 @@ theorem eLpNorm_le_of_forall_enorm_integral_apply_fourierInv_le
   refine hh.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le (p := p) fun g hg ↦ ?_
   obtain ⟨v, hv, h1, hpv⟩ := hg.exists_integrable_fourierInv_approximation
     ((SimpleFunc.memLp_iff_integrable hp).2 hg) hp
-  have hint : Tendsto (fun n ↦ ∫ x, h x (𝓕⁻ (v n) x)) atTop
-      (𝓝 (∫ x, h x (g x))) := by
-    apply tendsto_integral_clm_apply_of_integral_norm_sub hh hb
-      (.of_forall fun n ↦ (hv n).2.1) hg
-    have ht := (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp h1
-    have heq (n : ℕ) : (∫ x, ‖𝓕⁻ (v n) x - g x‖) =
-        (eLpNorm (𝓕⁻ (v n) - (g : V → X)) 1 volume).toReal := by
-      rw [eLpNorm_one_eq_lintegral_eNorm ((hv n).2.1.sub hg).aestronglyMeasurable]
-      exact integral_norm_eq_lintegral_eNorm ((hv n).2.1.sub hg).aestronglyMeasurable
-    simpa only [Function.comp_def, ENNReal.toReal_zero, ← heq] using ht
-  have hnorm : Tendsto (fun n ↦ eLpNorm (𝓕⁻ (v n)) p volume) atTop (𝓝 (eLpNorm g p volume)) := by
-    have ht : Tendsto (fun n ↦ eLpNorm ((g : V → X) - 𝓕⁻ (v n)) p volume) atTop (𝓝 0) := by
-      simpa only [eLpNorm_sub_comm] using hpv
-    simpa only [sub_zero] using
-      (TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := (0 : V → X)) ht)
-  exact le_of_tendsto_of_tendsto hint.eNorm
-    (ENNReal.Tendsto.const_mul hnorm (.inr hC))
-    (.of_forall fun n ↦ htest (v n) (hv n).1 (hv n).2.1 (hv n).2.2)
+  have hint : Tendsto (fun n ↦ ∫ x, h x (𝓕⁻ (v n) x)) atTop (𝓝 (∫ x, h x (g x))) :=
+    tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub (p := ∞) (q := 1)
+      (memLp_top_of_bound hh B hb) (.of_forall fun n ↦ memLp_one_iff_integrable.2 (hv n).2.1)
+      (memLp_one_iff_integrable.2 hg) h1
+  exact enorm_le_of_tendsto_of_tendsto_eLpNorm_sub hint hpv hC
+    fun n ↦ htest (v n) (hv n).1 (hv n).2.1 (hv n).2.2
 
 end MeasureTheory.AEStronglyMeasurable
 
@@ -106,6 +107,8 @@ theorem eLpNorm_le_of_forall_enorm_integral_fourierInv_apply_le
   have hgq : MemLp g q volume := (SimpleFunc.memLp_iff_integrable hq).2 hg
   obtain ⟨v, hv, -, hqv⟩ := hg.exists_integrable_fourierInv_approximation hgq hq
   let L : X →L[ℂ] StrongDual ℂ X →L[ℂ] ℂ := ContinuousLinearMap.apply ℂ ℂ
+  -- `L.comp_memLp' hf` does not elaborate here: unifying the operator topology on
+  -- `StrongDual ℂ X →L[ℂ] ℂ` with its norm topology exhausts the heartbeat budget.
   have hω : MemLp (fun x ↦ L (f x)) p volume := by
     refine hf.of_le (f := fun x ↦ L (f x))
       (L.continuous.comp_aestronglyMeasurable hf.aestronglyMeasurable)
@@ -115,16 +118,8 @@ theorem eLpNorm_le_of_forall_enorm_integral_fourierInv_apply_le
       (𝓝 (∫ x, g x (f x))) := by
     simpa [L] using tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub hω
       (.of_forall fun n ↦ (hv n).2.2) hgq hqv
-  have hnorm : Tendsto (fun n ↦ eLpNorm (𝓕⁻ (v n)) q volume) atTop
-      (𝓝 (eLpNorm g q volume)) := by
-    have ht : Tendsto (fun n ↦ eLpNorm ((g : V → StrongDual ℂ X) - 𝓕⁻ (v n)) q volume)
-        atTop (𝓝 0) := by
-      simpa only [eLpNorm_sub_comm] using hqv
-    simpa only [sub_zero] using
-      (TauCeti.tendsto_eLpNorm_sub_of_tendsto_eLpNorm_sub (Y := (0 : V → StrongDual ℂ X)) ht)
-  exact le_of_tendsto_of_tendsto hint.eNorm
-    (ENNReal.Tendsto.const_mul hnorm (.inr hC))
-    (.of_forall fun n ↦ htest (v n) (hv n).1 (hv n).2.1 (hv n).2.2)
+  exact enorm_le_of_tendsto_of_tendsto_eLpNorm_sub hint hqv hC
+    fun n ↦ htest (v n) (hv n).1 (hv n).2.1 (hv n).2.2
 
 end MeasureTheory.MemLp
 
@@ -164,29 +159,27 @@ theorem integral_bilin_fourierInv_fourierInv_eq {E F G : Type*}
     ext ξ
     rw [Real.fourierInv_eq_fourier_neg, ← SchwartzMap.fourierInv_coe,
       ← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq]
-  have heq (n : ℕ) : ∫ x, M (𝓕⁻ w x) (𝓕⁻ (s n : V → F) x) = ∫ ξ, M (w ξ) (s n (-ξ)) := by
+  have heq (n : ℕ) : ∫ x, M (𝓕⁻ w x) (𝓕⁻ (s n : V → F) x) = ∫ ξ, M (w (-ξ)) (s n ξ) := by
     rw [hw.integral_bilin_fourierInv_eq (by simpa [SchwartzMap.fourierInv_coe] using
-      (SchwartzMap.integrable (𝓕⁻ (s n)) : Integrable _ volume)) M, hFs]
+      (SchwartzMap.integrable (𝓕⁻ (s n)) : Integrable _ volume)) M, hFs,
+      ← integral_neg_eq_self (fun ξ ↦ M (w (-ξ)) (s n ξ))]
+    simp only [neg_neg]
   have hL : Tendsto (fun n ↦ ∫ x, M (𝓕⁻ w x) (𝓕⁻ (s n : V → F) x)) atTop
       (𝓝 (∫ x, M (𝓕⁻ w x) (𝓕⁻ a x))) :=
     tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub (M.comp_memLp' hwq)
       (.of_forall fun n ↦ by
         simpa [SchwartzMap.fourierInv_coe] using
           SchwartzMap.memLp (𝓕⁻ (s n)) p (zero_lt_one.trans_le Fact.out).ne' volume) hap hsp
-  have hR : Tendsto (fun n ↦ ∫ ξ, M (w ξ) (s n (-ξ))) atTop
-      (𝓝 (∫ ξ, M (w ξ) (a (-ξ)))) := by
-    refine tendsto_integral_clm_apply_of_integral_norm_sub (C := ‖M‖ * B)
-      (M.continuous.comp_aestronglyMeasurable hw.1) (hwb.mono fun ξ hξ ↦ ?_)
-      (.of_forall fun n ↦ (s n).integrable.comp_neg) ha.comp_neg ?_
-    · exact (M.le_opNorm _).trans (mul_le_mul_of_nonneg_left hξ (norm_nonneg M))
-    have h1 (n : ℕ) : ∫ ξ, ‖s n (-ξ) - a (-ξ)‖ =
-        (eLpNorm ((s n : V → F) - a) 1 volume).toReal := by
-      rw [integral_neg_eq_self (fun ξ ↦ ‖s n ξ - a ξ‖),
-        eLpNorm_one_eq_lintegral_eNorm ((s n).integrable.sub ha).aestronglyMeasurable,
-        ← integral_norm_eq_lintegral_eNorm ((s n).integrable.sub ha).aestronglyMeasurable]
-      simp only [Pi.sub_apply]
-    simpa only [h1, Function.comp_def, ENNReal.toReal_zero] using
-      (ENNReal.continuousAt_toReal ENNReal.zero_ne_top).tendsto.comp hs1
-  exact tendsto_nhds_unique (hL.congr fun n ↦ heq n) hR
+  have hneg := (Measure.measurePreserving_neg (volume : Measure V)).quasiMeasurePreserving
+  have hR : Tendsto (fun n ↦ ∫ ξ, M (w (-ξ)) (s n ξ)) atTop
+      (𝓝 (∫ ξ, M (w (-ξ)) (a ξ))) := by
+    refine tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub (p := ∞) (q := 1)
+      (memLp_top_of_bound ((M.continuous.comp_aestronglyMeasurable hw.1).comp_quasiMeasurePreserving
+        hneg) (‖M‖ * B) ?_) (.of_forall fun n ↦ memLp_one_iff_integrable.2 (s n).integrable)
+      (memLp_one_iff_integrable.2 ha) hs1
+    filter_upwards [hneg.ae hwb] with ξ hξ
+    exact (M.le_opNorm _).trans (mul_le_mul_of_nonneg_left hξ (norm_nonneg M))
+  conv_rhs => rw [← integral_neg_eq_self]
+  simpa only [neg_neg] using tendsto_nhds_unique (hL.congr heq) hR
 
 end MeasureTheory.Integrable
