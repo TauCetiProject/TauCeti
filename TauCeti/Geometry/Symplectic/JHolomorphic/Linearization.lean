@@ -228,6 +228,15 @@ theorem _root_.Filter.EventuallyEq.normalizedCauchyRiemannLinearization_eq
   rw [normalizedCauchyRiemannLinearization_def, normalizedCauchyRiemannLinearization_def,
     h.cauchyRiemannLinearization_eq]
 
+/-- The normalized linearization depends only on the germs of the map and of the direction. -/
+theorem normalizedCauchyRiemannLinearization_congr_of_eventuallyEq (j : U →L[ℝ] U)
+    (J : V → V →L[ℝ] V) {u u' ξ η : U → V} {x : U} (hu : u =ᶠ[𝓝 x] u') (hξ : ξ =ᶠ[𝓝 x] η) :
+    normalizedCauchyRiemannLinearization j J u ξ x =
+      normalizedCauchyRiemannLinearization j J u' η x := by
+  ext v
+  simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
+    hu.self_of_nhds, hu.fderiv_eq, hξ.self_of_nhds, hξ.fderiv_eq]
+
 /-- The normalized linearization is `C^n` at a point where the map, the direction, and the
 structure near the image of the point are `C^(n+1)`. -/
 theorem _root_.ContDiffAt.contDiffAt_normalizedCauchyRiemannLinearization {n : WithTop ℕ∞}

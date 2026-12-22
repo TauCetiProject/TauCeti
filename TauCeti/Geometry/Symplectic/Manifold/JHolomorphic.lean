@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Varying
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Basic
+import Mathlib.Geometry.Manifold.LocalDiffeomorph
 import TauCeti.Geometry.Symplectic.JHolomorphic.ComplexDifferentiable
 
 /-!
@@ -45,6 +46,8 @@ model vector space, so the naming records a difference of setting, not of mathem
   immersion is pseudoholomorphic is pseudoholomorphic.
 * `OpenPartialHomeomorph.MDifferentiable.isPseudoholomorphicAt_symm`: the inverse of a
   differentiable open partial homeomorphism that is pseudoholomorphic is pseudoholomorphic.
+* `TauCeti.IsPseudoholomorphic.diffeomorph_symm`: the inverse of a pseudoholomorphic
+  diffeomorphism is pseudoholomorphic.
 * `TauCeti.isPseudoholomorphicAt_neg_neg_iff` and its within-set, setwise, and global analogues:
   reversing both structures changes nothing.
 * `TauCeti.isPseudoholomorphicAt_stdComplexLine_iff`: for a curve out of the standard complex
@@ -479,6 +482,15 @@ theorem IsPseudoholomorphicOn.comp {r : Set M'} (hv : IsPseudoholomorphicOn J K 
 theorem IsPseudoholomorphic.comp (hv : IsPseudoholomorphic J K v)
     (hu : IsPseudoholomorphic j J u) : IsPseudoholomorphic j K (v ∘ u) :=
   fun x ↦ (hv (u x)).comp (hu x)
+
+/-- The inverse of a pseudoholomorphic diffeomorphism is pseudoholomorphic. -/
+theorem IsPseudoholomorphic.diffeomorph_symm {Φ : M ≃ₘ⟮I, I'⟯ M'}
+    (hΦ : IsPseudoholomorphic j J Φ) : IsPseudoholomorphic J j Φ.symm := by
+  refine isPseudoholomorphic_iff.2 fun y ↦ IsPseudoholomorphicAt.of_comp (v := Φ) (K := J) ?_
+    (hΦ.isPseudoholomorphicAt _) (Φ.isInvertible_mfderiv (by simp)).injective
+    (Φ.symm.contMDiff.mdifferentiable (by simp) y)
+  rw [show ⇑Φ ∘ Φ.symm = id from funext Φ.apply_symm_apply]
+  exact (isPseudoholomorphic_id J).isPseudoholomorphicAt y
 
 /-! ### Reversing the structures -/
 

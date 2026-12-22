@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Linearization
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Tangent
 import TauCeti.Geometry.Symplectic.JHolomorphic.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 
@@ -48,43 +49,6 @@ variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(
   [TopologicalSpace N'] [ChartedSpace H' N'] [IsManifold I' ∞ N']
   {J : SmoothAlmostComplexStructure I N} {J' : SmoothAlmostComplexStructure I' N'}
   {g : C^∞⟮I, N; I', N'⟯} {f : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} {x : S}
-
-omit [IsManifold 𝓘(ℂ) ∞ S] [I'.Boundaryless] in
-/-- Near `x`, the reading of `dg ξ` in the chart at `g (f x)` is the derivative of the coordinate
-expression of `g` applied to the reading of `ξ` in the chart at `f x`. -/
-private theorem sectionCoord_mfderiv_comp_eventuallyEq (ξ : ∀ y : S, TangentSpace I (f y)) :
-    sectionCoord ℝ (F := E') (g.comp f) (fun y ↦ mfderiv I I' g (f y) (ξ y)) (g (f x)) =ᶠ[𝓝 x]
-      fun y ↦ fderiv ℝ (writtenInExtChartAt I I' (f x) g) (extChartAt I (f x) (f y))
-        (sectionCoord ℝ (F := E) f ξ (f x) y) := by
-  obtain ⟨hU, -, hw, -⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt g.contMDiff (f x)
-  have hfc : ContinuousAt f x := f.contMDiff.continuous.continuousAt
-  have hgc : ContinuousAt (g ∘ f) x := (g.contMDiff.continuous.comp f.contMDiff.continuous
-    ).continuousAt
-  filter_upwards [hfc.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I) (f x)),
-    hgc.preimage_mem_nhds (extChartAt_source_mem_nhds (I := I') (g (f x)))] with y hy hgy
-  have hy₁ : f y ∈ (trivializationAt E (TangentSpace I) (f x)).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
-  have hgy₀ : g (f y) ∈ (extChartAt I' (g (f x))).source := hgy
-  have hgy₁ : g (f y) ∈ (trivializationAt E' (TangentSpace I') (g (f x))).baseSet := by
-    rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I']
-  have hd : DifferentiableAt ℝ (writtenInExtChartAt I I' (f x) g) (extChartAt I (f x) (f y)) :=
-    (hw.contDiffAt (hU.mem_nhds ⟨(extChartAt I (f x)).map_source hy, by
-      simpa only [mem_preimage, (extChartAt I (f x)).left_inv hy] using hgy₀⟩)).differentiableAt
-        (by simp)
-  have h := (g.contMDiff.mdifferentiableAt (by simp) (x := f y)
-    ).fderiv_writtenInExtChartAt_trivializationAt_snd (x₀ := f x) hy
-      (by rwa [← extChartAt_source I']) hd (ξ y)
-  refine (sectionCoord_apply (𝕜 := ℝ) (F := E') (g.comp f) _ (g (f x)) y).trans ?_
-  rw [sectionCoord_apply, Trivialization.continuousLinearMapAt_apply_of_mem _ _ hy₁, h]
-  exact Trivialization.continuousLinearMapAt_apply_of_mem _ _ hgy₁ _
-
-/-- The coordinate linearization depends only on the germs of the map and of the variation. -/
-private theorem normalizedCauchyRiemannLinearization_congr_of_eventuallyEq (j : ℂ →L[ℝ] ℂ)
-    (K : E → E →L[ℝ] E) {w w' η η' : ℂ → E} {a : ℂ} (hw : w =ᶠ[𝓝 a] w') (hη : η =ᶠ[𝓝 a] η')
-    (v : ℂ) : normalizedCauchyRiemannLinearization j K w η a v =
-      normalizedCauchyRiemannLinearization j K w' η' a v := by
-  simp only [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
-    hw.self_of_nhds, hw.fderiv_eq, hη.self_of_nhds, hη.fderiv_eq]
 
 /-- **Naturality of the linearized Cauchy–Riemann operator in the target.** Let `f` be a smooth
 curve on a Riemann surface, pseudoholomorphic at `x`, and `g` a smooth map between almost complex
@@ -140,10 +104,11 @@ theorem normalizedManifoldCauchyRiemannLinearization_comp
   -- Near `a`, the readings of `g ∘ f` and of `dg ξ` are those in `key`.
   have hsym : Tendsto (extChartAt 𝓘(ℝ, ℂ) x).symm (𝓝 a) (𝓝 x) := by
     simpa only [a, extChartAt_to_inv] using (continuousAt_extChartAt_symm (I := 𝓘(ℝ, ℂ)) x).tendsto
+  have hη' := (sectionCoord_mfderiv_comp_eventuallyEq (V := ξ) (g.contMDiff.of_le (by simp))
+    f.contMDiff.continuous.continuousAt).comp_tendsto hsym
   exact (normalizedManifoldCauchyRiemannLinearization_apply (g.comp f) J' _ x v).trans
-    ((normalizedCauchyRiemannLinearization_congr_of_eventuallyEq (E := E') _ _
-      f.contMDiff.continuous.continuousAt.writtenInExtChartAt_comp
-      ((sectionCoord_mfderiv_comp_eventuallyEq ξ).comp_tendsto hsym) v).trans
+    ((DFunLike.congr_fun (normalizedCauchyRiemannLinearization_congr_of_eventuallyEq _ _
+      f.contMDiff.continuous.continuousAt.writtenInExtChartAt_comp hη') v).trans
       ((key v).trans (congrArg T
         (normalizedManifoldCauchyRiemannLinearization_apply f J ξ x v).symm)))
 

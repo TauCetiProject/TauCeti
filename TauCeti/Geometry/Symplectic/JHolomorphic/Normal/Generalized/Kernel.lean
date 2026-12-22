@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Operator
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.GeneralizedTangent.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.CauchyRiemann.Naturality
 
@@ -24,9 +25,11 @@ a kernel element is the class of a smooth section `ξ` of `u*TN` for which `D_u 
 
 Since the linearization `D_u` is natural under pseudoholomorphic maps `g` of the target
 (`TauCeti.normalizedManifoldCauchyRiemannLinearization_comp`), and `dg` carries `T_u` onto
-`T_(g ∘ u)` when it is injective along `u` (`TauCeti.generalizedTangentSpace_comp_left`), such a
-`g` induces an injective map `ker D_u^N → ker D_(g ∘ u)^N`. In particular a diffeomorphism of the
-target intertwining the almost complex structures preserves the triviality of the kernel.
+`T_(g ∘ u)` when it is injective along `u` (`TauCeti.generalizedTangentSpace_comp_left`), the
+fibrewise maps `N_u → N_(g ∘ u)` induced by such a `g` are injective and carry solutions of the
+normal equation to solutions. Hence if the normal kernel of `g ∘ u` vanishes then so does that of
+`u` (`TauCeti.generalizedNormalKernel_eq_bot_of_comp`). In particular a diffeomorphism of the target
+intertwining the almost complex structures preserves the triviality of the kernel.
 
 ## Main definitions
 
@@ -237,20 +240,13 @@ private theorem targetMap_injective (hinj : ∀ x, Function.Injective (mfderiv I
   obtain ⟨w', hw', hww'⟩ := hw
   exact (Submodule.Quotient.mk_eq_zero _).2 (hinj x hww' ▸ hw')
 
-omit [IsManifold 𝓘(ℂ) ∞ S] [PreconnectedSpace S] [FiniteDimensional ℝ E] [I.Boundaryless]
-  [FiniteDimensional ℝ E'] [I'.Boundaryless] in
-/-- The image `dg ξ` of a smooth section `ξ` of `u*TN` is a smooth section of `(g ∘ u)*TN'`. -/
-private theorem contMDiffAt_mfderiv_comp {ξ : Π y, V y} {y : S}
-    (hξ : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
-      (fun y ↦ TotalSpace.mk' E (E := V) y (ξ y)) y) :
-    ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E')) ∞
-      (fun y ↦ TotalSpace.mk' E' (E := (g.comp u : S → N') *ᵖ (TangentSpace I')) y
-        (mfderiv I I' g (u y) (ξ y))) y := by
-  have hlift := (Bundle.Pullback.contMDiffAt_lift (E := TangentSpace I) u
-    (p := TotalSpace.mk' E (E := V) y (ξ y)) u.contMDiff.contMDiffAt).comp y hξ
-  have hT := ((g.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)).contMDiffAt).comp y hlift
-  exact (Bundle.Pullback.contMDiffAt_iff (g.comp u) (g.comp u).contMDiff.contMDiffAt).2
-    ⟨contMDiffAt_id, hT⟩
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] [IsManifold I' ∞ N'] in
+/-- The induced map `N_u(x) → N_(g ∘ u)(x)` sends the class of `w` to the class of `dg w`. -/
+private theorem targetMap_mk (hinj : ∀ x, Function.Injective (mfderiv I I' g (u x))) (x : S)
+    (w : TangentSpace I (u x)) :
+    targetMap hJu hne hinj x (Submodule.Quotient.mk w) =
+      Submodule.Quotient.mk (mfderiv I I' g (u x) w) :=
+  Submodule.mapQ_apply _ _ _ w
 
 /-- **The kernel of the normal operator and target maps.** Let `g` be a pseudoholomorphic map of
 the target whose derivative is injective along `u`. If the normal operator of `g ∘ u` has trivial
@@ -278,10 +274,11 @@ theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
     refine (mem_generalizedNormalKernel_iff_exists_lift hJgu hgne).2 fun x ↦ ?_
     obtain ⟨ξ, hξ, hξν, hD⟩ := (mem_generalizedNormalKernel_iff_exists_lift hJu hne).1 hν x
     refine ⟨fun y ↦ mfderiv I I' g (u y) (ξ y), hξ.mono fun y hy ↦ ?_, ?_, fun v ↦ ?_⟩
-    · exact contMDiffAt_mfderiv_comp hy
+    · exact hy.contMDiffAt_pullback_mfderiv u.contMDiff.contMDiffAt g.contMDiff (by simp)
+        fun _ ↦ rfl
     · filter_upwards [hξν] with y hy
       rw [hν'x, ← hy]
-      rfl
+      exact (targetMap_mk hJu hne hinj y (ξ y)).symm
     · have hlin := normalizedManifoldCauchyRiemannLinearization_comp
         (.of_forall hg.isPseudoholomorphicAt) (hJu.isPseudoholomorphicAt x)
         (hξ.self_of_nhds.mdifferentiableAt (by simp)) v
@@ -296,16 +293,6 @@ theorem generalizedNormalKernel_eq_bot_of_comp (hg : IsPseudoholomorphic J J' g)
     (targetMap_injective hJu hne hinj x ?_)
   rw [← hν'x, h0, map_zero]
   exact map_zero _
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [FiniteDimensional ℝ E'] [I'.Boundaryless] in
-/-- The inverse of a pseudoholomorphic diffeomorphism is pseudoholomorphic. -/
-theorem IsPseudoholomorphic.diffeomorph_symm {Φ : N ≃ₘ⟮I, I'⟯ N'}
-    (hΦ : IsPseudoholomorphic J J' Φ) : IsPseudoholomorphic J' J Φ.symm := by
-  refine isPseudoholomorphic_iff.2 fun y ↦ IsPseudoholomorphicAt.of_comp (v := Φ) (K := J') ?_
-    (hΦ.isPseudoholomorphicAt _) (Φ.isInvertible_mfderiv (by simp)).injective
-    (Φ.symm.contMDiff.mdifferentiable (by simp) y)
-  rw [show ⇑Φ ∘ Φ.symm = id from funext Φ.apply_symm_apply]
-  exact (isPseudoholomorphic_id J').isPseudoholomorphicAt y
 
 /-- Whether the kernel of the normal operator is trivial depends only on the curve. -/
 theorem generalizedNormalKernel_eq_bot_congr {u' : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} (h : u = u')
