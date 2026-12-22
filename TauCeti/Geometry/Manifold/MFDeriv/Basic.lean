@@ -24,6 +24,8 @@ manifold-derivative API and the derivatives of extended charts.
 * `TauCeti.mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq`: if `f ∘ φ = R ∘ f` near a
   fixed point `x` of `φ`, with `R` continuous linear, then `df_x ∘ dφ_x = R ∘ df_x`.
 * `HasMFDerivAt.iterate`: the chain rule for iterates at a fixed point, `d(f^[n])_x = (df_x) ^ n`.
+* `HasMFDerivAt.iterate_of_mapsTo`: the chain rule for iterates on an invariant set over which
+  the differential is a fixed endomorphism `f'` of the model space, `d(f^[n])_x = f' ^ n`.
 * `TauCeti.mdifferentiableAt_iterate`: if `f` is differentiable at the first `n` points of the
   orbit of `x`, then `f^[n]` is differentiable at `x`.
 * `TauCeti.surjective_mfderiv_id`: the identity map has surjective differential.
@@ -107,6 +109,18 @@ theorem _root_.HasMFDerivAt.iterate {f : M → M} {f' : TangentSpace I x →L[�
     -- Move the derivative of `f^[n]` to the point `f x`, where the chain rule evaluates it.
     have ihn' : HasMFDerivAt I I f^[n] (f x) (f' ^ n) := by rw [hx]; exact ihn
     exact ihn'.comp x hf
+
+/-- **The chain rule for iterates on an invariant set.** If `f` maps `s` into itself and has the
+same differential `f'`, an endomorphism of the model space `E`, at every point of `s`, then `f^[n]`
+has differential `f' ^ n` at every point of `s`. -/
+theorem _root_.HasMFDerivAt.iterate_of_mapsTo {f : M → M} {s : Set M} {f' : E →L[𝕜] E}
+    (hs : Set.MapsTo f s s) (hf : ∀ y ∈ s, HasMFDerivAt I I f y f') (hx : x ∈ s) (n : ℕ) :
+    HasMFDerivAt I I f^[n] x (f' ^ n) := by
+  induction n generalizing x with
+  | zero => exact hasMFDerivAt_id x
+  | succ n ihn =>
+    rw [Function.iterate_succ, pow_succ]
+    exact (ihn (hs hx)).comp x (hf x hx)
 
 /-- **Iterates of a map differentiable along an orbit.** If `f` is differentiable at the points
 `f^[m] x`, `m < n`, of the orbit of `x`, then `f^[n]` is differentiable at `x`. -/

@@ -10,8 +10,8 @@ public import TauCeti.Dynamics.HyperbolicSet.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
 public import TauCeti.LinearAlgebra.Charpoly.SpectralSubspace
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
-import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Dynamics.HyperbolicSet.ConstantDerivative
+import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
 
 /-!
 # Hyperbolic toral automorphisms
@@ -26,13 +26,16 @@ This diffeomorphism is Anosov, for any continuous Riemannian metric, exactly whe
 eigenvalue of `A` has modulus `1` (`TauCeti.isAnosov_constSmul_iff`). In that case its stable and
 unstable subspaces are at every point the same subspaces of `ι → ℝ = T_x(ι → AddCircle p)`: those
 belonging to the eigenvalues of `A` of modulus `< 1` and of modulus `> 1`
-(`TauCeti.stable_eq_of_isAnosov_constSmul`, `TauCeti.unstable_eq_of_isAnosov_constSmul`).
+(`TauCeti.stable_eq_of_isAnosov_constSmul`, `TauCeti.unstable_eq_of_isAnosov_constSmul`). These
+results apply in particular to the flat metric `AddCircle.flatMetric`, which the torus carries by
+instance. On the two-torus the criterion reads `1 + det A < |tr A|`
+(`TauCeti.isAnosov_constSmul_iff_fin_two`).
 
 The tangent spaces of the torus are identified with `ι → ℝ` in its product charts. This is the flat
 trivialisation of the tangent bundle: the covering map `(ι → ℝ) → (ι → AddCircle p)` has derivative
 the identity (`AddCircle.mfderiv_coe_pi`), so the trivialisation is continuous
 (`AddCircle.continuous_tangentBundle_mk_pi`), and `x ↦ A • x` has derivative `A` in it
-(`AddCircle.hasMFDerivAt_generalLinearGroup_smul`). The criterion is then that for a constant
+(`AddCircle.mfderiv_constSmul`). The criterion is then that for a constant
 derivative, `TauCeti.isHyperbolicSet_iff_of_mfderiv_eq`.
 
 The cat map, the shear, the rotation of order four and the torus of dimension zero are treated in
@@ -51,28 +54,6 @@ open Bundle Function Set Module Matrix Polynomial
 open scoped Manifold ContDiff
 
 variable {ι : Type*} [Fintype ι]
-
-/-- **The flat trivialisation of the tangent bundle of a torus is continuous.** Reading the tangent
-spaces of the torus `ι → AddCircle p` as `ι → ℝ` in its product charts, `(x, v) ↦ v ∈ T_x` is
-continuous. -/
-theorem AddCircle.continuous_tangentBundle_mk_pi (p : ℝ) [Fact (0 < p)] :
-    Continuous fun q : (ι → AddCircle p) × (ι → ℝ) ↦
-      (⟨q.1, q.2⟩ : TangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) := by
-  let c : (ι → ℝ) → (ι → AddCircle p) := fun t i ↦ (t i : AddCircle p)
-  -- The covering map is an open quotient map.
-  have hc : IsOpenQuotientMap c :=
-    { surjective := fun x ↦ ⟨fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose,
-        funext fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose_spec⟩
-      continuous := (AddCircle.isCoveringMap_coe_pi p).continuous
-      isOpenMap := (AddCircle.isCoveringMap_coe_pi p).isLocalHomeomorph.isOpenMap }
-  refine (hc.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff.2 ?_
-  -- Upstairs the map is the tangent map of the covering map.
-  have h := (ContMDiff.continuous_tangentMap (AddCircle.contMDiff_coe_pi (fun _ : ι ↦ p) 1)
-      le_rfl).comp
-    (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ι → ℝ)).symm.continuous
-  refine h.congr fun q ↦ ?_
-  refine congrArg (TotalSpace.mk (c q.1)) ?_
-  exact DFunLike.congr_fun (AddCircle.mfderiv_coe_pi (fun _ : ι ↦ p) q.1) q.2
 
 namespace TauCeti
 
@@ -94,16 +75,6 @@ variable {p : ℝ} [Fact (0 < p)]
     (TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) : (ι → AddCircle p) → Type _)]
   {A : GL ι ℤ}
 
-omit [RiemannianBundle
-    (TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) : (ι → AddCircle p) → Type _)] in
-private theorem mfderiv_constSmul_eq (x : ι → AddCircle p) :
-    mfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
-      (Diffeomorph.constSmul (M := ι → AddCircle p)
-        (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 1 A) x =
-      LinearMap.toContinuousLinearMap (Matrix.toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))) := by
-  rw [Diffeomorph.coe_constSmul]
-  exact (AddCircle.hasMFDerivAt_generalLinearGroup_smul p A x).mfderiv
-
 /-- **Hyperbolic toral automorphisms are Anosov.** For any continuous Riemannian metric on the
 torus, the diffeomorphism `x ↦ A • x` of an integer matrix `A` with integer inverse is Anosov
 exactly when no complex eigenvalue of `A` has modulus `1`. -/
@@ -117,7 +88,8 @@ theorem isAnosov_constSmul_iff
   rw [isAnosov_iff, and_iff_right (inferInstance : CompactSpace (ι → AddCircle p)),
     isHyperbolicSet_iff_of_mfderiv_eq isCompact_univ univ_nonempty
       (image_univ_of_surjective (EquivLike.surjective _))
-      (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn fun x _ ↦ mfderiv_constSmul_eq x,
+      (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn
+      fun x _ ↦ AddCircle.mfderiv_constSmul p A x,
     LinearMap.coe_toContinuousLinearMap, toLin'_apply', charpoly_mulVecLin]
 
 section Splitting
@@ -137,7 +109,8 @@ theorem stable_eq_of_isAnosov_constSmul :
     S.stable x = (toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))).spectralSubspace
       {z | ‖z‖ < 1} :=
   h.isHyperbolicSet.stable_eq_spectralSubspace S
-    (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn (fun x _ ↦ mfderiv_constSmul_eq x) x
+    (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn
+    (fun x _ ↦ AddCircle.mfderiv_constSmul p A x) x
 
 /-- **The unstable subspaces of a hyperbolic toral automorphism** are at every point, in the flat
 trivialisation, the real subspace of the eigenvalues of `A` of modulus `> 1`. -/
@@ -145,8 +118,31 @@ theorem unstable_eq_of_isAnosov_constSmul :
     S.unstable x = (toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))).spectralSubspace
       {z | 1 < ‖z‖} :=
   h.isHyperbolicSet.unstable_eq_spectralSubspace S
-    (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn (fun x _ ↦ mfderiv_constSmul_eq x) x
+    (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn
+    (fun x _ ↦ AddCircle.mfderiv_constSmul p A x) x
 
 end Splitting
+
+/-- **The trace criterion on the two-torus.** For any continuous Riemannian metric, the
+diffeomorphism `x ↦ A • x` of the two-torus of an integer matrix `A` with integer inverse is
+Anosov exactly when `1 + det A < |tr A|`. -/
+theorem isAnosov_constSmul_iff_fin_two {A : GL (Fin 2) ℤ}
+    [RiemannianBundle
+      (TangentSpace (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) : (Fin 2 → AddCircle p) → Type _)]
+    [IsContinuousRiemannianBundle (Fin 2 → ℝ)
+      (TangentSpace (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) : (Fin 2 → AddCircle p) → Type _)] :
+    IsAnosov (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ))
+        (Diffeomorph.constSmul (M := Fin 2 → AddCircle p)
+          (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) 1 A) ↔
+      1 + (A : Matrix (Fin 2) (Fin 2) ℤ).det < |(A : Matrix (Fin 2) (Fin 2) ℤ).trace| := by
+  have hdet : ((A : Matrix (Fin 2) (Fin 2) ℤ).map ((↑) : ℤ → ℝ)).det =
+      ((A : Matrix (Fin 2) (Fin 2) ℤ).det : ℝ) := (Int.cast_det _).symm
+  have htr : ((A : Matrix (Fin 2) (Fin 2) ℤ).map ((↑) : ℤ → ℝ)).trace =
+      ((A : Matrix (Fin 2) (Fin 2) ℤ).trace : ℝ) := by simp [Matrix.trace_fin_two]
+  have habs : |((A : Matrix (Fin 2) (Fin 2) ℤ).map ((↑) : ℤ → ℝ)).det| = 1 := by
+    rw [hdet, ← Int.cast_abs, Int.isUnit_iff_abs_eq.1 ((isUnit_iff_isUnit_det _).1 A.isUnit),
+      Int.cast_one]
+  rw [isAnosov_constSmul_iff, forall_mem_aroots_norm_ne_one_iff_fin_two habs, hdet, htr]
+  exact_mod_cast Iff.rfl
 
 end TauCeti

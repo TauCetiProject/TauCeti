@@ -33,13 +33,13 @@ mapped into itself by `A⁻¹`, a vector is unstable exactly when its backward o
 (`ContinuousLinearEquiv.mem_stable_iff_exists_bound_norm_iterate`,
 `ContinuousLinearEquiv.mem_unstable_iff_exists_bound_norm_iterate`).
 
-These are linear instances of the criterion that a fixed point `p` of a diffeomorphism `f` is
-hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`
-(`TauCeti.isHyperbolicSet_singleton_iff`), which for a linear automorphism of a finite-dimensional
-`F` is `ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_iff`: the first produces a
+These are partial linear instances of the criterion that a fixed point `p` of a diffeomorphism
+`f` is hyperbolic exactly when `Df_p` has no eigenvalue of modulus `1`: the first produces a
 hyperbolic set from an invariant splitting with exponential bounds, the second rules out
-hyperbolicity for a real eigenvalue `±1`. More generally, a vector `v ≠ 0` with bounded
-two-sided orbit rules out hyperbolicity
+hyperbolicity for a real eigenvalue `±1`. The full criterion is
+`TauCeti.isHyperbolicSet_singleton_iff`, which for a linear automorphism of a finite-dimensional
+`F` is `ContinuousLinearEquiv.isHyperbolicSet_singleton_zero_iff`. More generally, a vector
+`v ≠ 0` with bounded two-sided orbit rules out hyperbolicity
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_forall_norm_iterate_le`), so
 a linear isometry of a nonzero space has no nonempty hyperbolic set
 (`ContinuousLinearEquiv.not_isHyperbolicSet_toContDiffDiffeomorph_of_norm_map`); this covers the
@@ -175,6 +175,7 @@ theorem isHyperbolicSet_singleton_zero_iff [FiniteDimensional ℝ F] (A : F ≃L
       (A : F →ₗ[ℝ] F) := by
     refine LinearMap.ext fun v ↦ ?_
     rw [fixedPointDerivative_apply, mfderiv_toContDiffDiffeomorph]
+    -- `A` applied as a continuous linear map is `A` applied as a linear map.
     rfl
   exact iff_of_eq (congrArg (fun L : F →ₗ[ℝ] F ↦ ∀ z ∈ L.charpoly.aroots ℂ, ‖z‖ ≠ 1) hA)
 
@@ -204,12 +205,7 @@ theorem not_isHyperbolicSet_toContDiffDiffeomorph_of_apply_eq_rotation (A : F �
     (hu : A u = Real.cos θ • u - Real.sin θ • v) (hv : A v = Real.sin θ • u + Real.cos θ • v) :
     ¬ IsHyperbolicSet 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) Λ := by
   -- `A⁻¹` rotates `u`, `v` by `-θ`.
-  have hu' : A.symm u = Real.cos (-θ) • u - Real.sin (-θ) • v := by
-    rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_sub, map_smul, map_smul, hu, hv]
-    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • u
-  have hv' : A.symm v = Real.sin (-θ) • u + Real.cos (-θ) • v := by
-    rw [A.symm_apply_eq, Real.cos_neg, Real.sin_neg, map_add, map_smul, map_smul, hu, hv]
-    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • v
+  obtain ⟨hu', hv'⟩ := apply_eq_rotation_neg_of_leftInverse A A.symm_apply_apply hu hv
   have hf := norm_iterate_le_of_apply_eq_rotation A hu hv
   have hb := norm_iterate_le_of_apply_eq_rotation A.symm hu' hv'
   rcases huv with h | h

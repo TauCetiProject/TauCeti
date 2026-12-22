@@ -11,6 +11,9 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.Analysis.Normed.Module.RotationIterate
 import TauCeti.Analysis.Normed.Operator.SpectralSubspace
 import TauCeti.Dynamics.HyperbolicSet.Uniqueness
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 
 /-!
 # Hyperbolicity of a diffeomorphism with constant derivative
@@ -55,101 +58,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M}
 
-/-- If `Df_x = A` at every point of a set mapped into itself by `f`, then `D(fⁿ)_x = Aⁿ`. -/
-private theorem mfderiv_iterate_eq_pow {A : E →L[ℝ] E} (hf : MapsTo f Λ Λ)
-    (hA : ∀ x ∈ Λ, mfderiv I I f x = A) (n : ℕ) :
-    ∀ x ∈ Λ, HasMFDerivAt I I (⇑f)^[n] x (A ^ n) := by
-  induction n with
-  | zero => exact fun x _ ↦ hasMFDerivAt_id x
-  | succ n ih =>
-    intro x hx
-    have h := (f.mdifferentiable one_ne_zero x).hasMFDerivAt
-    rw [hA x hx] at h
-    have hc := (ih (f x) (hf hx)).comp x h
-    rw [← iterate_succ] at hc
-    rw [pow_succ]
-    exact hc
-
-/-- If `Df_x = A` at every point of a nonempty set with `f(Λ) = Λ`, then `A` has an inverse `B`, and
-`D(f⁻¹)_x = B` at every point of the set. -/
-private theorem exists_mfderiv_symm_eq [FiniteDimensional ℝ E] {A : E →L[ℝ] E}
-    (hne : Λ.Nonempty) (hf' : MapsTo f.symm Λ Λ) (hA : ∀ x ∈ Λ, mfderiv I I f x = A) :
-    ∃ B : E →L[ℝ] E, A.toLinearMap * B.toLinearMap = 1 ∧ ∀ x ∈ Λ, mfderiv I I f.symm x = B := by
-  -- `D(f⁻¹)` inverts `A` at every point `f x`.
-  have hinv (x : M) (hx : x ∈ Λ) (D : E →L[ℝ] E) (hD : mfderiv I I f.symm (f x) = D) :
-      D.toLinearMap * A.toLinearMap = 1 := by
-    have h := (f.mdifferentiable one_ne_zero x).hasMFDerivAt
-    rw [hA x hx] at h
-    have h' := (f.symm.mdifferentiable one_ne_zero (f x)).hasMFDerivAt
-    rw [hD] at h'
-    have hc := (h'.comp x h).mfderiv
-    rw [show ⇑f.symm ∘ ⇑f = id from funext f.symm_apply_apply, mfderiv_id] at hc
-    exact congrArg ContinuousLinearMap.toLinearMap hc.symm
-  have key (y : M) (hy : y ∈ Λ) (D : E →L[ℝ] E) (hD : mfderiv I I f.symm y = D) :
-      D.toLinearMap * A.toLinearMap = 1 :=
-    hinv (f.symm y) (hf' hy) D (by
-      have : ∀ z, z = y → mfderiv I I f.symm z = D := by rintro z rfl; exact hD
-      exact this _ (f.apply_symm_apply y))
-  obtain ⟨x₀, hx₀⟩ := hne
-  obtain ⟨B, hB⟩ : ∃ B : E →L[ℝ] E, mfderiv I I f.symm x₀ = B := ⟨_, rfl⟩
-  have hAB := mul_eq_one_comm.1 (key x₀ hx₀ B hB)
-  refine ⟨B, hAB, fun x hx ↦ ?_⟩
-  obtain ⟨D, hD⟩ : ∃ D : E →L[ℝ] E, mfderiv I I f.symm x = D := ⟨_, rfl⟩
-  rw [hD, ContinuousLinearMap.coe_injective (left_inv_eq_right_inv (key x hx D hD) hAB)]
-
 variable [RiemannianBundle (TangentSpace I : M → Type _)]
 
-/-- The norm of the metric at `x`, as a function of vectors of `E = T_xM`. -/
-private def metricNorm (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]
-    [ChartedSpace H M] [RiemannianBundle (TangentSpace I : M → Type _)] (x : M)
-    (v : TangentSpace I x) : ℝ :=
-  ‖v‖
-
-/-- If the identifications `T_xM = E` are continuous over a compact set, then a continuous metric
-and the norm of `E` are uniformly equivalent on it. -/
-private theorem exists_norm_tangentSpace_le [IsManifold I 1 M] [FiniteDimensional ℝ E]
-    [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] (hΛ : IsCompact Λ)
-    (hcont : ContinuousOn (fun q : M × E ↦ (⟨q.1, q.2⟩ : TangentBundle I M)) (Λ ×ˢ univ)) :
-    ∃ K : ℝ, 0 < K ∧ ∀ x ∈ Λ, ∀ v : E,
-      metricNorm I x v ≤ K * ‖v‖ ∧ ‖v‖ ≤ K * metricNorm I x v := by
-  let φ : M × E → ℝ := fun q ↦ metricNorm I q.1 q.2
-  have hφ : ContinuousOn φ (Λ ×ˢ univ) := by
-    have h := (hcont.inner_bundle (F := E) (E := (TangentSpace I : M → Type _)) hcont).sqrt
-    refine h.congr fun q _ ↦ ?_
-    exact ((congrArg Real.sqrt (real_inner_self_eq_norm_sq (F := TangentSpace I q.1) q.2)).trans
-      (Real.sqrt_sq (norm_nonneg _))).symm
-  have hS : IsCompact (Λ ×ˢ Metric.sphere (0 : E) 1) := hΛ.prod (isCompact_sphere _ _)
-  have hφS : ContinuousOn φ (Λ ×ˢ Metric.sphere (0 : E) 1) :=
-    hφ.mono (prod_mono_right (subset_univ _))
-  have hpos : ∀ q ∈ Λ ×ˢ Metric.sphere (0 : E) 1, φ q ≠ 0 := by
-    rintro ⟨x, v⟩ ⟨-, hv⟩ h
-    have hv0 : v = 0 := (norm_eq_zero (E := TangentSpace I x)).1 h
-    simp [hv0] at hv
-  obtain ⟨K₁, hK₁⟩ := hS.bddAbove_image hφS
-  obtain ⟨K₂, hK₂⟩ := hS.bddAbove_image (hφS.inv₀ hpos)
-  refine ⟨max 1 (max K₁ K₂), lt_max_of_lt_left one_pos, fun x hx v ↦ ?_⟩
-  rcases eq_or_ne v 0 with rfl | hv
-  · have h0 : metricNorm I x (0 : E) = 0 := norm_zero (E := TangentSpace I x)
-    rw [h0, norm_zero, mul_zero]
-    exact ⟨le_rfl, le_rfl⟩
-  have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have hmem : ((x, ‖v‖⁻¹ • v) : M × E) ∈ Λ ×ˢ Metric.sphere (0 : E) 1 :=
-    ⟨hx, by simp [norm_smul, hv'.ne']⟩
-  have hscale : φ (x, ‖v‖⁻¹ • v) = ‖v‖⁻¹ * metricNorm I x v := by
-    have h : metricNorm I x (‖v‖⁻¹ • v : E) = ‖‖v‖⁻¹‖ * metricNorm I x v :=
-      norm_smul (β := TangentSpace I x) ‖v‖⁻¹ v
-    rwa [norm_inv, norm_norm] at h
-  have hu := hK₁ (mem_image_of_mem φ hmem)
-  have hl := hK₂ (mem_image_of_mem (fun q ↦ (φ q)⁻¹) hmem)
-  have hw : 0 < metricNorm I x v := 
-    norm_pos_iff.2 (show (show TangentSpace I x from v) ≠ 0 from hv)
-  rw [hscale] at hu
-  simp only [hscale, mul_inv, inv_inv] at hl
-  constructor
-  · rw [inv_mul_le_iff₀ hv', mul_comm] at hu
-    exact hu.trans (by gcongr; exact (le_max_left _ _).trans (le_max_right _ _))
-  · rw [mul_inv_le_iff₀ hw] at hl
-    exact hl.trans (by gcongr; exact (le_max_right _ _).trans (le_max_right _ _))
+/-- If `h` maps `Λ` into itself with `Dh_x = L` at every point of `Λ`, and on `Λ` the metric is at
+most `K` times the norm of `E`, then `‖D(hⁿ)_x v‖ ≤ K ‖Lⁿ v‖` for `x ∈ Λ`. -/
+private theorem norm_mfderiv_iterate_le {h : M ≃ₘ^1⟮I, I⟯ M} (hh : MapsTo h Λ Λ)
+    {L : E →L[ℝ] E} (hL : ∀ x ∈ Λ, mfderiv I I h x = L) {K : ℝ}
+    (hK : ∀ x ∈ Λ, ∀ v : E, ‖(show TangentSpace I x from v)‖ ≤ K * ‖v‖) {x : M} (hx : x ∈ Λ)
+    (n : ℕ) (v : E) : ‖mfderiv I I (⇑h)^[n] x v‖ ≤ K * ‖(L ^ n) v‖ := by
+  have hL' (y : M) (hy : y ∈ Λ) : HasMFDerivAt I I h y L := by
+    rw [← hL y hy]
+    exact (h.mdifferentiable one_ne_zero y).hasMFDerivAt
+  rw [(HasMFDerivAt.iterate_of_mapsTo hh hL' hx n).mfderiv]
+  -- `(L ^ n) v` is a tangent vector at `hⁿ x`, normed by the metric there.
+  exact hK _ (hh.iterate n hx) ((L ^ n) v)
 
 variable [FiniteDimensional ℝ E]
 
@@ -168,23 +90,21 @@ theorem exists_hyperbolicSplitting_of_mfderiv_eq [IsManifold I 1 M]
         ∀ x, S.unstable x = A.toLinearMap.spectralSubspace {z | 1 < ‖z‖} := by
   have hf : MapsTo f Λ Λ := mapsTo_iff_image_subset.2 himage.subset
   have hf' : MapsTo f.symm Λ Λ := (f.image_eq_preimage_symm Λ ▸ himage).ge
-  obtain ⟨B, hAB, hB⟩ := exists_mfderiv_symm_eq hne hf' hA
+  obtain ⟨B, hAB, hB⟩ := f.exists_mfderiv_symm_eq one_ne_zero hne hf' hA
   obtain ⟨C, r, hC, hr0, hr1, hs, hu⟩ :=
     LinearMap.exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace hAB
-  obtain ⟨K, hK, hKv⟩ := exists_norm_tangentSpace_le hΛ hcont
+  obtain ⟨K, hK, hKv⟩ := hΛ.exists_norm_tangentSpace_le hcont
   -- An estimate for the norm of `E` gives one for the metric, with constant `K C K`.
   have key {h : M ≃ₘ^1⟮I, I⟯ M} (hh : MapsTo h Λ Λ) {L : E →L[ℝ] E}
       (hL : ∀ x ∈ Λ, mfderiv I I h x = L) {P : Submodule ℝ E}
       (hP : ∀ (k : ℕ), ∀ v ∈ P, ‖(L.toLinearMap ^ k) v‖ ≤ C * r ^ k * ‖v‖)
       (x : M) (hx : x ∈ Λ) (n : ℕ) (v : E) (hv : v ∈ P) :
-      ‖mfderiv I I (⇑h)^[n] x v‖ ≤ K * C * K * r ^ n * metricNorm I x v := by
-    rw [(mfderiv_iterate_eq_pow hh hL n x hx).mfderiv]
-    change metricNorm I ((⇑h)^[n] x) ((L ^ n) v) ≤ _
-    have h₁ := (hKv _ (hh.iterate n hx) ((L ^ n) v)).1
+      ‖mfderiv I I (⇑h)^[n] x v‖ ≤ K * C * K * r ^ n * ‖(show TangentSpace I x from v)‖ := by
     have h₂ := hP n v hv
     rw [← ContinuousLinearMap.toLinearMap_pow] at h₂
-    calc _ ≤ K * ‖(L ^ n) v‖ := h₁
-      _ ≤ K * (C * r ^ n * (K * metricNorm I x v)) := by
+    calc _ ≤ K * ‖(L ^ n) v‖ :=
+          norm_mfderiv_iterate_le hh hL (fun y hy w ↦ (hKv y hy w).1) hx n v
+      _ ≤ K * (C * r ^ n * (K * ‖(show TangentSpace I x from v)‖)) := by
         gcongr
         exact h₂.trans (by gcongr; exact (hKv x hx v).2)
       _ = _ := by ring
@@ -218,8 +138,8 @@ theorem IsHyperbolicSet.norm_ne_one_of_mfderiv_eq [IsManifold I 1 M] (h : IsHype
   intro hz1
   have := h.isContinuousRiemannianBundle
   have hf : MapsTo f Λ Λ := mapsTo_iff_image_subset.2 h.image_eq.subset
-  obtain ⟨B, hAB, hB⟩ := exists_mfderiv_symm_eq hne h.mapsTo_symm hA
-  have hBA (w : E) : B (A w) = w := LinearMap.congr_fun (mul_eq_one_comm.1 hAB) w
+  obtain ⟨B, hAB, hB⟩ := f.exists_mfderiv_symm_eq one_ne_zero hne h.mapsTo_symm hA
+  have hBA : LeftInverse B A.toLinearMap := LinearMap.congr_fun (mul_eq_one_comm.1 hAB)
   obtain ⟨u, v, huv, hu, hv⟩ :=
     A.toLinearMap.exists_apply_eq_re_smul_sub_im_smul_of_mem_aroots hz
   -- `A` rotates `u` and `v` by the argument `θ` of `z`, so `B = A⁻¹` rotates them by `-θ`.
@@ -228,21 +148,10 @@ theorem IsHyperbolicSet.norm_ne_one_of_mfderiv_eq [IsManifold I 1 M] (h : IsHype
     · rw [← Complex.norm_mul_cos_arg z, hz1, one_mul]
     · rw [← Complex.norm_mul_sin_arg z, hz1, one_mul]
   rw [hre, him] at hu hv
-  have hu' : B u = Real.cos (-θ) • u - Real.sin (-θ) • v := by
-    rw [← hBA (Real.cos (-θ) • u - Real.sin (-θ) • v)]
-    congr 1
-    rw [Real.cos_neg, Real.sin_neg, map_sub, map_smul, map_smul]
-    rw [show A u = _ from hu, show A v = _ from hv]
-    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • u
-  have hv' : B v = Real.sin (-θ) • u + Real.cos (-θ) • v := by
-    rw [← hBA (Real.sin (-θ) • u + Real.cos (-θ) • v)]
-    congr 1
-    rw [Real.cos_neg, Real.sin_neg, map_add, map_smul, map_smul]
-    rw [show A u = _ from hu, show A v = _ from hv]
-    linear_combination (norm := module) (Real.cos_sq_add_sin_sq θ).symm • v
+  obtain ⟨hu', hv'⟩ := apply_eq_rotation_neg_of_leftInverse A.toLinearMap hBA hu hv
   obtain ⟨x, hx⟩ := hne
-  obtain ⟨K, hK, hKv⟩ := exists_norm_tangentSpace_le h.isCompact hcont
-  have hfwd := norm_iterate_le_of_apply_eq_rotation A hu hv
+  obtain ⟨K, hK, hKv⟩ := h.isCompact.exists_norm_tangentSpace_le hcont
+  have hfwd := norm_iterate_le_of_apply_eq_rotation A.toLinearMap hu hv
   have hbwd := norm_iterate_le_of_apply_eq_rotation B hu' hv'
   -- Bounds for the norm of `E` along both orbits are bounds for the metric.
   have hzero (w : E) (hw : ∀ n, ‖(⇑A)^[n] w‖ ≤ ‖u‖ + ‖v‖) (hw' : ∀ n, ‖(⇑B)^[n] w‖ ≤ ‖u‖ + ‖v‖) :
@@ -250,9 +159,7 @@ theorem IsHyperbolicSet.norm_ne_one_of_mfderiv_eq [IsManifold I 1 M] (h : IsHype
     have hbound {g : M ≃ₘ^1⟮I, I⟯ M} (hg : MapsTo g Λ Λ) {L : E →L[ℝ] E}
         (hL : ∀ x ∈ Λ, mfderiv I I g x = L) (hw : ∀ n, ‖(⇑L)^[n] w‖ ≤ ‖u‖ + ‖v‖) (n : ℕ) :
         ‖mfderiv I I (⇑g)^[n] x w‖ ≤ K * (‖u‖ + ‖v‖) := by
-      rw [(mfderiv_iterate_eq_pow hg hL n x hx).mfderiv]
-      change metricNorm I ((⇑g)^[n] x) ((L ^ n) w) ≤ _
-      refine ((hKv _ (hg.iterate n hx) ((L ^ n) w)).1).trans ?_
+      refine (norm_mfderiv_iterate_le hg hL (fun y hy w ↦ (hKv y hy w).1) hx n w).trans ?_
       gcongr
       rw [FunLike.coe_pow_eq_iterate]
       exact hw n
@@ -318,15 +225,6 @@ private theorem toLinearMap_mfderiv_eq_fixedPointDerivative (hp : f p = p) :
     (show E →L[ℝ] E from mfderiv I I f p).toLinearMap = fixedPointDerivative I f ⟨p, hp⟩ :=
   LinearMap.ext fun v ↦ (fixedPointDerivative_apply ⟨p, hp⟩ v).symm
 
-omit [RiemannianBundle (TangentSpace I : M → Type _)] [FiniteDimensional ℝ E] in
-private theorem continuousOn_mk_singleton (p : M) :
-    ContinuousOn (fun q : M × E ↦ (⟨q.1, q.2⟩ : TangentBundle I M)) ({p} ×ˢ univ) := by
-  have h : Continuous fun q : M × E ↦ (⟨p, q.2⟩ : TangentBundle I M) :=
-    (FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp continuous_snd
-  refine h.continuousOn.congr ?_
-  rintro ⟨x, v⟩ ⟨rfl, -⟩
-  rfl
-
 /-- **The eigenvalue criterion for a hyperbolic fixed point.** For a continuous metric, a fixed
 point `p` of a `C¹` diffeomorphism `f` is a hyperbolic set `{p}` exactly when no complex
 characteristic root of `Df_p`, that is, no complex eigenvalue, has modulus `1`. -/
@@ -336,7 +234,10 @@ theorem isHyperbolicSet_singleton_iff
       ∀ z ∈ (fixedPointDerivative I f ⟨p, hp⟩).charpoly.aroots ℂ, ‖z‖ ≠ 1 := by
   rw [← toLinearMap_mfderiv_eq_fixedPointDerivative hp]
   exact isHyperbolicSet_iff_of_mfderiv_eq isCompact_singleton (singleton_nonempty p)
-    (by rw [image_singleton, hp]) (continuousOn_mk_singleton p) (by rintro x rfl; rfl)
+    (by rw [image_singleton, hp])
+    (((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp
+      continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl)
+    (by rintro x rfl; rfl)
 
 /-- The stable subspace of a hyperbolic fixed point `p` is the real subspace of the eigenvalues of
 `Df_p` of modulus `< 1`: the vectors in the sum of their generalised eigenspaces. -/
@@ -344,7 +245,10 @@ theorem IsHyperbolicSet.stable_singleton_eq (h : IsHyperbolicSet I f {p}) (hp : 
     (S : HyperbolicSplitting I f {p}) :
     S.stable ⟨p, rfl⟩ = (fixedPointDerivative I f ⟨p, hp⟩).spectralSubspace {z | ‖z‖ < 1} := by
   rw [← toLinearMap_mfderiv_eq_fixedPointDerivative hp]
-  exact h.stable_eq_spectralSubspace S (continuousOn_mk_singleton p) (by rintro x rfl; rfl) ⟨p, rfl⟩
+  exact h.stable_eq_spectralSubspace S
+    (((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp
+      continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl)
+    (by rintro x rfl; rfl) ⟨p, rfl⟩
 
 /-- The unstable subspace of a hyperbolic fixed point `p` is the real subspace of the eigenvalues of
 `Df_p` of modulus `> 1`: the vectors in the sum of their generalised eigenspaces. -/
@@ -352,8 +256,10 @@ theorem IsHyperbolicSet.unstable_singleton_eq (h : IsHyperbolicSet I f {p}) (hp 
     (S : HyperbolicSplitting I f {p}) :
     S.unstable ⟨p, rfl⟩ = (fixedPointDerivative I f ⟨p, hp⟩).spectralSubspace {z | 1 < ‖z‖} := by
   rw [← toLinearMap_mfderiv_eq_fixedPointDerivative hp]
-  exact h.unstable_eq_spectralSubspace S (continuousOn_mk_singleton p) (by rintro x rfl; rfl)
-    ⟨p, rfl⟩
+  exact h.unstable_eq_spectralSubspace S
+    (((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp
+      continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl)
+    (by rintro x rfl; rfl) ⟨p, rfl⟩
 
 end FixedPoint
 

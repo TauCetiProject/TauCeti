@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.HyperbolicSet.Toral
-import Mathlib.NumberTheory.Real.GoldenRatio
-import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
+import TauCeti.Geometry.Manifold.Riemannian.DotProduct
 
 /-!
 # Anosov and non-Anosov toral automorphisms
@@ -26,6 +25,11 @@ For every continuous Riemannian metric on the torus:
 * no automorphism of the circle is Anosov (`TauCeti.Examples.not_isAnosov_fin_one`), and every
   automorphism of the torus of dimension zero, a point, is
   (`TauCeti.Examples.isAnosov_of_isEmpty`).
+
+The three automorphisms of the two-torus are decided by the trace criterion
+`TauCeti.isAnosov_constSmul_iff_fin_two`: `|tr| = 3 > 2`, `|tr| = 2 ≤ 2` and `|tr| = 0 ≤ 2`. Every
+metric here may be the flat metric `AddCircle.flatMetric`, which the torus carries by instance;
+the cat map is checked for it at the end of the file.
 -/
 
 public section
@@ -33,7 +37,7 @@ public section
 noncomputable section
 
 open Bundle Function Set Matrix Real
-open scoped Manifold goldenRatio
+open scoped Manifold
 
 namespace TauCeti.Examples
 
@@ -51,24 +55,7 @@ theorem isAnosov_catMapUnit :
     IsAnosov (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ))
       (Diffeomorph.constSmul (M := Fin 2 → AddCircle p)
         (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) 1 catMapUnit) :=
-  isAnosov_constSmul_iff.2 fun _ hz ↦ norm_ne_one_of_mem_aroots_catMap (by simpa using hz)
-
-/-- An automorphism of the two-torus whose matrix `A` satisfies `|tr A| ≤ 1 + det A` is not
-Anosov. -/
-theorem not_isAnosov_of_abs_trace_le {A : GL (Fin 2) ℤ}
-    (hA : |(A : Matrix (Fin 2) (Fin 2) ℤ).trace| ≤ 1 + (A : Matrix (Fin 2) (Fin 2) ℤ).det) :
-    ¬ IsAnosov (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ))
-      (Diffeomorph.constSmul (M := Fin 2 → AddCircle p)
-        (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) 1 A) := by
-  have hdet : ((A : Matrix (Fin 2) (Fin 2) ℤ).map ((↑) : ℤ → ℝ)).det =
-      ((A : Matrix (Fin 2) (Fin 2) ℤ).det : ℝ) := (Int.cast_det _).symm
-  have htr : ((A : Matrix (Fin 2) (Fin 2) ℤ).map ((↑) : ℤ → ℝ)).trace =
-      ((A : Matrix (Fin 2) (Fin 2) ℤ).trace : ℝ) := by simp [Matrix.trace_fin_two]
-  have habs : |((A : Matrix (Fin 2) (Fin 2) ℤ).map ((↑) : ℤ → ℝ)).det| = 1 := by
-    rw [hdet, ← Int.cast_abs, Int.isUnit_iff_abs_eq.1 ((isUnit_iff_isUnit_det _).1 A.isUnit),
-      Int.cast_one]
-  rw [isAnosov_constSmul_iff, forall_mem_aroots_norm_ne_one_iff_fin_two habs, hdet, htr, not_lt]
-  exact_mod_cast hA
+  isAnosov_constSmul_iff_fin_two.2 (by norm_num [coe_catMapUnit, catMap_def, trace_fin_two])
 
 /-- **The shear is not Anosov**: its only eigenvalue is `1`. -/
 theorem not_isAnosov_shear {A : GL (Fin 2) ℤ}
@@ -76,7 +63,7 @@ theorem not_isAnosov_shear {A : GL (Fin 2) ℤ}
     ¬ IsAnosov (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ))
       (Diffeomorph.constSmul (M := Fin 2 → AddCircle p)
         (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) 1 A) :=
-  not_isAnosov_of_abs_trace_le (by simp [hA, trace_fin_two, det_fin_two])
+  isAnosov_constSmul_iff_fin_two.not.2 (by norm_num [hA, trace_fin_two, det_fin_two])
 
 /-- **The rotation of order four is not Anosov**: its eigenvalues are `± i`. -/
 theorem not_isAnosov_rotation {A : GL (Fin 2) ℤ}
@@ -84,7 +71,7 @@ theorem not_isAnosov_rotation {A : GL (Fin 2) ℤ}
     ¬ IsAnosov (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ))
       (Diffeomorph.constSmul (M := Fin 2 → AddCircle p)
         (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) 1 A) :=
-  not_isAnosov_of_abs_trace_le (by simp [hA, trace_fin_two, det_fin_two])
+  isAnosov_constSmul_iff_fin_two.not.2 (by norm_num [hA, trace_fin_two, det_fin_two])
 
 /-- The two eigenlines of the cat matrix, for the eigenvalues `φ² = (3 + √5) / 2` and
 `ψ² = (3 - √5) / 2`, are its subspaces for the eigenvalues of modulus `> 1` and `< 1`. -/
@@ -178,5 +165,12 @@ theorem isAnosov_of_isEmpty [IsEmpty ι]
       (Diffeomorph.constSmul (M := ι → AddCircle p)
         (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) 1 A) :=
   isAnosov_constSmul_iff.2 fun z hz ↦ by simp [charpoly, Matrix.det_isEmpty] at hz
+
+/-- The cat map is Anosov for the flat metric of the two-torus, found by instance. -/
+example :
+    IsAnosov (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ))
+      (Diffeomorph.constSmul (M := Fin 2 → AddCircle p)
+        (ModelWithCorners.pi fun _ : Fin 2 ↦ 𝓘(ℝ)) 1 catMapUnit) :=
+  isAnosov_catMapUnit
 
 end TauCeti.Examples

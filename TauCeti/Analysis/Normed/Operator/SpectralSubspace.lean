@@ -92,6 +92,7 @@ theorem exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace {f g : End ℝ 
     | zero => simp
     | succ k ih =>
       rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ih, hsymm]
+      -- `e.symm` applied as a linear equivalence is `e.symm` applied as an endomorphism.
       rfl
   refine ⟨max C₁ C₂, max r₁ r₂, lt_max_of_lt_left hC₁, lt_max_of_lt_left hr₁, max_lt hr₁1 hr₂1,
     fun k v hv ↦ ?_, fun k v hv ↦ ?_⟩
