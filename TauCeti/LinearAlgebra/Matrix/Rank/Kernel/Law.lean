@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.Data.Rat.Defs
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Rank.FiniteFieldCount
 import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
@@ -132,7 +133,7 @@ theorem matrixKernelLaw_succ_succ (m : ℕ) (n j : ℕ) :
   let q : ℚ := Nat.card F
   have hq : 1 < q := by unfold q; exact_mod_cast Finite.one_lt_card (α := F)
   have hj : q ^ (j + 1) - 1 ≠ 0 :=
-    sub_ne_zero.mpr (one_lt_pow₀ hq (Nat.succ_ne_zero j)).ne'
+    Nat.cast_pow_sub_one_ne_zero (Finite.one_lt_card (α := F)) (Nat.succ_ne_zero j)
   have hs := prod_pow_succ_sub_pow_mul_pow_sub_one q n (n - j)
   rw [Nat.succ_sub (Nat.sub_le n j), Nat.sub_sub_self h] at hs
   rw [matrixKernelLaw_eq_prod F m (Nat.succ_le_succ h), matrixKernelLaw_eq_prod F m h,
@@ -149,8 +150,8 @@ theorem koymansPaganoRankIdentity {m n : ℕ} (h : m ≤ n) :
     ∑ j ∈ range (n + 1), matrixKernelLaw F m n j /
         ((Nat.card F : ℚ) ^ m * ((Nat.card F : ℚ) ^ (j + 1) - 1)) =
       1 / ((Nat.card F : ℚ) ^ (n + 1) - 1) := by
-  have hq : 1 < (Nat.card F : ℚ) := by exact_mod_cast Finite.one_lt_card (α := F)
-  rw [eq_div_iff (sub_ne_zero.mpr (one_lt_pow₀ hq (Nat.succ_ne_zero n)).ne'), sum_mul]
+  rw [eq_div_iff (Nat.cast_pow_sub_one_ne_zero (Finite.one_lt_card (α := F)) n.succ_ne_zero),
+    sum_mul]
   conv_rhs => rw [← sum_matrixKernelLaw F m (n + 1)]
   rw [sum_range_succ' (matrixKernelLaw F m (n + 1)),
     matrixKernelLaw_eq_zero F (Or.inl (by omega)), add_zero]
