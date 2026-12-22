@@ -102,7 +102,7 @@ theorem exists_nonsplitPlaces_eq_iff (S : Finset (HeightOneSpectrum (𝓞 F)))
     · rw [mem_ramifiedRealPlaces, Finset.mem_subtype]
       refine ⟨fun hr ↦ ?_, fun hw ↦ (hreal w hw).snd⟩
       by_contra hw
-      exact nonempty_algEquiv_matrix_completion_iff.1 ((hT w).2 hw) w.2 hr
+      exact nonempty_algEquiv_matrix_completion_iff.1 ((hT w).2 hw) w.property hr
   · rintro ⟨hTreal, hST⟩
     rw [← hcard hTreal, ← exists_ramifiedPlaces_eq_iff] at hST
     obtain ⟨a, b, hS, hT⟩ := hST
