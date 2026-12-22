@@ -8,10 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.LatticeIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Modulus
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn.RankOne
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -19,25 +17,20 @@ import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 Let `E` be a CM field and `G_f = U(1)(𝔸_f)` the finite adelic unitary group in rank one, written
 with an index type `ι` with one element. For a finite place `w` of `E` let `K_w` be the level at
-`{w, conj w}` (`TauCeti.finiteAdelicUnitaryGroup.integralOn`). This file describes `G_f/K_w` and
-sums over it the moduli `[L : L ∩ g⁻¹L] ^ (-M/2)` of the vacuum coefficients
+`{w, conj w}` (`TauCeti.finiteAdelicUnitaryGroup.integralOn`). This file sums over `G_f/K_w` the
+moduli `[L : L ∩ g⁻¹L] ^ (-M/2)` of the vacuum coefficients
 (`TauCeti.finiteAdelicUnitaryGroup.vacuumCoeffNorm`), where `L = Ô`.
 
-The coset of `g` is determined by the valuation of `det g_w`. By unitarity the valuations of
-`det g_w` and `det g_{conj w}` are inverse to each other. So if `conj w = w` there is one coset. If
+If `conj w = w` there is one coset
+(`TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_top_of_conjPlace_eq`), and the sum is `1`. If
 `conj w ≠ w`, the cosets are represented by the elements `ι_w(ϖ ^ z)`, `z ∈ ℤ`, for a uniformizer
-`ϖ` at `w`, and the lattice index of `ι_w(ϖ ^ z)` is `q_w ^ |z|`
+`ϖ` at `w` (`TauCeti.finiteAdelicUnitaryGroup.mk_ofSplitPlace_scalar_zpow_bijective`), and the
+lattice index of `ι_w(ϖ ^ z)` is `q_w ^ |z|`
 (`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_ofSplitPlace_scalar_zpow`). The sum is then a
 geometric series in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (-M/2)) ^ 2`.
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_valued_det_proj_eq`: in rank one, two elements have
-  the same coset exactly when their determinants at `w` have the same valuation.
-* `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_top_of_conjPlace_eq`: if `conj w = w`,
-  then `K_w = G_f` in rank one.
-* `TauCeti.finiteAdelicUnitaryGroup.mk_ofSplitPlace_scalar_zpow_bijective`: if `conj w ≠ w`, then
-  `z ↦ ι_w(ϖ ^ z) K_w` is a bijection `ℤ → G_f/K_w` in rank one.
 * `TauCeti.finiteAdelicUnitaryGroup.hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_eq` and
   `TauCeti.finiteAdelicUnitaryGroup.hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne`: the sums of
   the moduli over `G_f/K_w`.
@@ -63,63 +56,7 @@ open scoped NumberField.AdeleRing
 namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-  {w : HeightOneSpectrum (𝓞 E)}
-
-/-! ### The cosets in rank one -/
-
-section RankOne
-
-variable [Unique ι]
-
-/-- **The coset of `g` in rank one** is determined by the valuation of `det g_w`. -/
-theorem mk_eq_mk_iff_valued_det_proj_eq {g h : finiteAdelicUnitaryGroup E ι} :
-    (g : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) = h ↔
-      Valued.v (GeneralLinearGroup.det (proj E ι w g) : w.adicCompletion E) =
-        Valued.v (GeneralLinearGroup.det (proj E ι w h) : w.adicCompletion E) := by
-  have h0 (x : GL ι (w.adicCompletion E)) :
-      Valued.v (GeneralLinearGroup.det x : w.adicCompletion E) ≠ 0 :=
-    (Valuation.ne_zero_iff _).2 (Units.ne_zero _)
-  rw [QuotientGroup.eq, integralOn_pair_eq_comap_proj, Subgroup.mem_comap,
-    mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one]
-  simp only [map_mul, map_inv, Units.val_mul, Units.val_inv_eq_inv_val, map_inv₀]
-  exact inv_mul_eq_one₀ (h0 _)
-
-/-- **One coset at a place fixed by conjugation.** In rank one, if `conj w = w`, then every element
-of `G_f` is integral at `w`. -/
-theorem integralOn_pair_eq_top_of_conjPlace_eq (hw : w.conjPlace = w) :
-    integralOn E ι {w, w.conjPlace} = ⊤ := by
-  refine eq_top_iff.2 fun g _ ↦ ?_
-  have h := valued_det_proj_conjPlace_mul_valued_det_proj_eq_one w g
-  rw [hw, ← sq] at h
-  -- The valuation of `det g_w` is `1`, so `g` has the coset of `1`.
-  have h1 : ((1 : finiteAdelicUnitaryGroup E ι) :
-      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) = g := by
-    rw [mk_eq_mk_iff_valued_det_proj_eq, map_one, map_one, Units.val_one, map_one,
-      (pow_eq_one_iff.1 h).resolve_right two_ne_zero]
-  simpa using QuotientGroup.eq.1 h1
-
-/-- **The cosets at a split place in rank one.** Let `conj w ≠ w` and let `ϖ` be a uniformizer at
-`w`. The elements `ι_w(ϖ ^ z)`, `z ∈ ℤ`, represent each coset of the level at `{w, conj w}` once. -/
-theorem mk_ofSplitPlace_scalar_zpow_bijective (hw : w.conjPlace ≠ w) {ϖ : (w.adicCompletion E)ˣ}
-    (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
-    Function.Bijective fun z : ℤ ↦ (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
-      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace}) := by
-  have hdet (z : ℤ) : Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
-      w.adicCompletion E) = WithZero.exp (-z) := by
-    rw [GeneralLinearGroup.det_scalar_of_unique, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ,
-      ← WithZero.exp_zsmul]
-    simp
-  refine ⟨fun a b h ↦ ?_, fun q ↦ ?_⟩
-  · rw [mk_eq_mk_iff_valued_det_proj_eq, proj_ofSplitPlace_self, proj_ofSplitPlace_self,
-      hdet, hdet] at h
-    exact neg_injective (WithZero.exp_injective h)
-  · induction q using QuotientGroup.induction_on with | H g => ?_
-    refine ⟨-WithZero.log
-      (Valued.v (GeneralLinearGroup.det (proj E ι w g) : w.adicCompletion E)), ?_⟩
-    rw [mk_eq_mk_iff_valued_det_proj_eq, proj_ofSplitPlace_self, hdet, neg_neg,
-      WithZero.exp_log ((Valuation.ne_zero_iff _).2 (Units.ne_zero _))]
-
-/-! ### The sum of the moduli -/
+  [Unique ι] {w : HeightOneSpectrum (𝓞 E)}
 
 /-- **The sum of the moduli at a place fixed by conjugation.** In rank one, if `conj w = w`, the
 moduli of the vacuum coefficients have sum `1` over the cosets of the level at `{w, conj w}`: there
@@ -181,7 +118,5 @@ theorem hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne (hw : w.conjPlace ≠ w)
   rw [hvalue]
   convert (summable_pow_natAbs hr0 hr1).hasSum using 1
   exact funext hterm
-
-end RankOne
 
 end TauCeti.finiteAdelicUnitaryGroup

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
@@ -73,7 +74,7 @@ theorem isSaturating_ofSplitPlace (hw : w.conjPlace ≠ w) {g : GL ι (w.adicCom
       (star (ofAdicCompletionGL E w g)) := by
   have hy : (ofAdicCompletionGL E w g : Matrix ι ι 𝔸ᶠ[E]) ∈ (integralAdeles (𝓞 E) E).matrix := by
     rw [coe_ofAdicCompletionGL]
-    exact ofAdicCompletionMatrix_apply_mem_integralAdeles hg
+    exact Subalgebra.mem_matrix.2 (ofAdicCompletionMatrix_apply_mem_integralAdeles hg)
   -- The idempotent adele `e` that is `1` at `conj w` and `0` elsewhere cuts out the place where
   -- `ι_w(g)` is not integral.
   let e : 𝔸ᶠ[E] := indicatorOne {w.conjPlace}
@@ -81,11 +82,12 @@ theorem isSaturating_ofSplitPlace (hw : w.conjPlace ≠ w) {g : GL ι (w.adicCom
   have hsmul {a : 𝔸ᶠ[E]} (ha : a ∈ integralAdeles (𝓞 E) E) :
       a • (1 : Matrix ι ι 𝔸ᶠ[E]) ∈ (integralAdeles (𝓞 E) E).matrix := by
     rw [Matrix.smul_one_eq_diagonal]
-    exact (Matrix.diagonal_mem_matrix_iff (zero_mem (integralAdeles (𝓞 E) E))).2 fun _ ↦ ha
-  refine ⟨fun i j ↦ ?_, ?_, (1 - e) • 1, hsmul (sub_mem (one_mem _) he),
+    exact Subalgebra.mem_matrix.2 <| Set.mem_matrix.1 <|
+      (Matrix.diagonal_mem_matrix_iff (zero_mem (integralAdeles (𝓞 E) E))).2 fun _ ↦ ha
+  refine ⟨Subalgebra.mem_matrix.2 fun i j ↦ ?_, ?_, (1 - e) • 1, hsmul (sub_mem (one_mem _) he),
     e • 1, hsmul he, ?_⟩
   · rw [Units.coe_star, Matrix.star_apply]
-    exact star_mem_integralAdeles_iff.2 (hy j i)
+    exact star_mem_integralAdeles_iff.2 (Subalgebra.mem_matrix.1 hy j i)
   · rwa [← Units.val_mul, coe_ofSplitPlace, inv_mul_cancel_right]
   · -- `(y*)⁻¹ = (1 - e) + e ι_w(g)`, as `y* = 1` away from `conj w` and `y = 1` at `conj w`.
     rw [Matrix.smul_mul, Matrix.one_mul, coe_ofSplitPlace]
@@ -149,8 +151,9 @@ theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
       (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ)) : Matrix ι ι (w.adicCompletion E)) i j ∈
         w.adicCompletionIntegers E := by
     rw [zpow_natCast, coe_scalar, Matrix.scalar_apply, Units.val_pow_eq_pow_val]
-    exact (Matrix.diagonal_mem_matrix_iff (zero_mem (w.adicCompletionIntegers E))).2
-      fun _ ↦ pow_mem hϖ_mem n
+    exact Set.mem_matrix.1 <|
+      (Matrix.diagonal_mem_matrix_iff (zero_mem (w.adicCompletionIntegers E))).2
+        fun _ ↦ pow_mem hϖ_mem n
   have hdet (n : ℕ) :
       Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ))) :
         w.adicCompletion E) = WithZero.exp (-((Fintype.card ι * n : ℕ) : ℤ)) := by
