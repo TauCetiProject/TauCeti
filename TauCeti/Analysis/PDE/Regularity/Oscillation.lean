@@ -737,7 +737,7 @@ Theorem 8.22). Fix a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and `C >
 following property. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let
 `b` be measurable with `‖b‖ ≤ β` on `Ω`, let `w ∈ H¹(Ω)` be a weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = 0`, and let `u` agree with `w` almost everywhere on `Ω` and be continuous
-on `B(x₀, R)`. If `B(x₀, R) ⊆ Ω`, `βR ≤ σλ`, `r ≤ R` and `|u(x) - u(x')| ≤ V` for all
+on `B(x₀, r)`. If `B(x₀, R) ⊆ Ω`, `βR ≤ σλ`, `r ≤ R` and `|u(x) - u(x')| ≤ V` for all
 `x, x' ∈ B(x₀, R)`, then `|u(x) - u(x')| ≤ C (r / R)^α V` for all `x, x' ∈ B(x₀, r)`. -/
 theorem exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak_drift (σ : ℝ) :
     ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
@@ -749,7 +749,7 @@ theorem exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak_drift (σ : ℝ) :
       AEStronglyMeasurable b (mu.restrict Omega) →
       (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a b 0 w (v : W1p mu Omega 2) = 0) →
-      W1p.value w =ᵐ[mu.restrict Omega] u → ContinuousOn u (ball x₀ R) →
+      W1p.value w =ᵐ[mu.restrict Omega] u → ContinuousOn u (ball x₀ r) →
       ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → beta * R ≤ σ * lam → r ≤ R →
       (∀ x ∈ ball x₀ R, ∀ x' ∈ ball x₀ R, |u x - u x'| ≤ V) →
       ∀ x ∈ ball x₀ r, ∀ x' ∈ ball x₀ r, |u x - u x'| ≤ C * (r / R) ^ α * V := by
@@ -783,9 +783,9 @@ theorem exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak_drift (σ : ℝ) :
     rw [← hx']
     convert hx using 3
     ring
-  have hle := (hu.mono hsub).le_of_ae_le (μ := mu) isOpen_ball continuousOn_const
+  have hle := hu.le_of_ae_le (μ := mu) isOpen_ball continuousOn_const
     (hmem.mono fun _ hx => hx.2)
-  have hge := continuousOn_const.le_of_ae_le (μ := mu) isOpen_ball (hu.mono hsub)
+  have hge := continuousOn_const.le_of_ae_le (μ := mu) isOpen_ball hu
     (hmem.mono fun _ hx => hx.1)
   intro x hx x' hx'
   have := hle x hx
@@ -800,7 +800,7 @@ There are `α ∈ (0, 1]` and `C > 0`, depending only on `λ`, `Λ`, the dimensi
 normalization of the additive Haar measure `mu`, with the following property. Let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `w ∈ H¹(Ω)` be a weak
 solution of `-∂ᵢ(aⁱʲ ∂ⱼw) = 0`, and let `u` agree with `w` almost everywhere on `Ω` and be
-continuous on `B(x₀, R)`. If `B(x₀, R) ⊆ Ω`, `r ≤ R` and `|u(x) - u(x')| ≤ V` for all
+continuous on `B(x₀, r)`. If `B(x₀, R) ⊆ Ω`, `r ≤ R` and `|u(x) - u(x')| ≤ V` for all
 `x, x' ∈ B(x₀, R)`, then `|u(x) - u(x')| ≤ C (r / R)^α V` for all `x, x' ∈ B(x₀, r)`. This is the
 case `b = 0` of `TauCeti.PDE.exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak_drift`. -/
 theorem exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak :
@@ -810,7 +810,7 @@ theorem exists_forall_abs_sub_le_mul_rpow_of_ae_eq_of_weak :
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
       AEStronglyMeasurable a (mu.restrict Omega) →
       (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 w (v : W1p mu Omega 2) = 0) →
-      W1p.value w =ᵐ[mu.restrict Omega] u → ContinuousOn u (ball x₀ R) →
+      W1p.value w =ᵐ[mu.restrict Omega] u → ContinuousOn u (ball x₀ r) →
       ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → r ≤ R →
       (∀ x ∈ ball x₀ R, ∀ x' ∈ ball x₀ R, |u x - u x'| ≤ V) →
       ∀ x ∈ ball x₀ r, ∀ x' ∈ ball x₀ r, |u x - u x'| ≤ C * (r / R) ^ α * V := by
