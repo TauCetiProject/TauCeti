@@ -65,8 +65,11 @@ derived from this characterization. Anisotropy is not preserved in general: the 
   coordinate formula for the extension; its coordinate polynomial is that of `Q` with the
   coefficients mapped into `L`, and the extension evaluates the coordinate polynomial of `Q`
   (`QuadraticForm.extendScalars_apply_eq_aeval`).
-* `QuadraticForm.map_extendScalars`: algebra homomorphisms carry values of the extension to `L`
-  to values of the extension to their codomain.
+* `QuadraticForm.map_extendScalars`, `QuadraticForm.map_polar_extendScalars`: algebra
+  homomorphisms carry values and polar pairings of the extension to `L` to those of the extension
+  to their codomain.
+* `QuadraticForm.algebraMap_comp_mem_radical_extendScalars`: the radical of `Q` lies in the radical
+  of every extension.
 * `QuadraticForm.extendScalars_apply_algebraMap_comp`,
   `QuadraticForm.extendScalars_apply_smul_algebraMap_comp`: the extension agrees with `Q` on
   `K`-points and scales by `c²` along scalars.
@@ -76,7 +79,9 @@ derived from this characterization. Anisotropy is not preserved in general: the 
   extension is the image of the Gram matrix of the polar form of `Q`.
 * `QuadraticForm.extendScalars_self`, `QuadraticForm.extendScalars_extendScalars`: extension to
   `K` is the identity, and extensions along a tower `K → L → M` compose.
-* `QuadraticForm.extendScalars_comp`: precomposition with a linear map commutes with extension.
+* `QuadraticForm.extendScalars_comp`: precomposition with a linear map commutes with extension;
+  `QuadraticForm.extendScalars_comp_extendByZero` is the explicit form for extension by zero along
+  a map of coordinates.
 * `QuadraticForm.extendScalars_prod`: the extension of an orthogonal sum is the orthogonal sum of
   the extensions.
 * `QuadraticForm.extendScalars_binaryQuadraticForm`: the extension of `[a, b]` is `[a, b]`; in
@@ -291,6 +296,49 @@ theorem map_extendScalars {M : Type*} [CommRing M] [Algebra K M] (Q : QuadraticF
     (f : L →ₐ[K] M) (x : ι → L) : f (extendScalars L Q x) = extendScalars M Q (f ∘ x) := by
   rw [extendScalars_apply_eq_aeval, extendScalars_apply_eq_aeval, MvPolynomial.comp_aeval_apply]
   rfl
+
+/-- An algebra homomorphism `L →ₐ[K] M` carries polar pairings of the extension to `L` to polar
+pairings of the extension to `M`. -/
+theorem map_polar_extendScalars {M : Type*} [CommRing M] [Algebra K M]
+    (Q : QuadraticForm K (ι → K)) (f : L →ₐ[K] M) (x y : ι → L) :
+    f (polar (extendScalars L Q) x y) = polar (extendScalars M Q) (f ∘ x) (f ∘ y) := by
+  have hadd : f ∘ (x + y) = f ∘ x + f ∘ y := funext fun i ↦ map_add f (x i) (y i)
+  rw [polar, polar, map_sub, map_sub, map_extendScalars, map_extendScalars, map_extendScalars,
+    hadd]
+
+/-- A vector of the radical of `Q` lies in the radical of every extension of `Q`. -/
+theorem algebraMap_comp_mem_radical_extendScalars {Q : QuadraticForm K (ι → K)} {e : ι → K}
+    (he : e ∈ Q.radical) : algebraMap K L ∘ e ∈ (extendScalars L Q).radical := by
+  have he' : polarBilin Q e = 0 := LinearMap.mem_ker.mp (radical_le_ker_polarBilin he)
+  have hpol : polarBilin (extendScalars L Q) (algebraMap K L ∘ e) = 0 := by
+    refine LinearMap.pi_ext fun i c ↦ ?_
+    have hsingle : (Pi.single i c : ι → L) = c • (algebraMap K L ∘ Pi.single i 1) := by
+      rw [← Pi.single_one_eq_algebraMap_comp K i, ← Pi.single_smul, smul_eq_mul, mul_one]
+    rw [LinearMap.zero_apply, polarBilin_apply_apply, hsingle, polar_smul_right,
+      polar_extendScalars_algebraMap_comp, ← polarBilin_apply_apply, he', LinearMap.zero_apply,
+      map_zero, smul_zero]
+  refine mem_radical_iff'.mpr ⟨?_, fun n ↦ ?_⟩
+  · rw [extendScalars_apply_algebraMap_comp, (mem_radical_iff'.mp he).1, map_zero]
+  · rw [QuadraticMap.map_add (extendScalars L Q), extendScalars_apply_algebraMap_comp,
+      (mem_radical_iff'.mp he).1,
+      map_zero, zero_add, ← polarBilin_apply_apply, hpol, LinearMap.zero_apply, add_zero]
+
+/-- Extension by zero along a map `s : κ → ι` commutes with extension: restricting `Q` to the
+vectors supported on the range of `s` and then extending gives the restriction of the
+extension. -/
+theorem extendScalars_comp_extendByZero (Q : QuadraticForm K (ι → K)) (s : κ → ι) :
+    extendScalars L (Q.comp (Function.ExtendByZero.linearMap K K s)) =
+      (extendScalars L Q).comp (Function.ExtendByZero.linearMap L L s) := by
+  refine ((eq_extendScalars_iff L).2 fun v ↦ ?_).symm
+  have hext : Function.ExtendByZero.linearMap L L s (algebraMap K L ∘ v) =
+      algebraMap K L ∘ Function.ExtendByZero.linearMap K K s v := by
+    funext j
+    simp only [Function.ExtendByZero.linearMap_apply, Function.comp_apply,
+      Function.apply_extend (algebraMap K L) s 0 j]
+    congr 1
+    funext j
+    simp
+  rw [QuadraticMap.comp_apply, QuadraticMap.comp_apply, hext, extendScalars_apply_algebraMap_comp]
 
 /-- Extending scalars from `K` to itself does nothing. -/
 @[simp]
