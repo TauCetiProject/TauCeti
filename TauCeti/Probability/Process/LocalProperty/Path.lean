@@ -17,27 +17,29 @@ This file relates the local properties of processes (`ProbabilityTheory.Locally`
 properties of their paths to the almost sure ones.
 
 A property of paths which holds for the zero path and is preserved when a path is stopped at a
-deterministic time gives a stable class of processes, those whose every path has the property
-(`ProbabilityTheory.isStable_forall_path`). Right continuity, the càdlàg property and continuity are
-such properties (`MeasureTheory.Filtration.isStable_isRightContinuous`,
+deterministic positive time gives a stable class of processes, those whose every path has the
+property (`ProbabilityTheory.isStable_forall_path`). Right continuity, the càdlàg property and
+continuity are such properties (`MeasureTheory.Filtration.isStable_isRightContinuous`,
 `MeasureTheory.Filtration.isStable_isCadlag`, `MeasureTheory.Filtration.isStable_continuous`).
 
 On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`). Consequently a property of paths which
 holds almost surely and for the zero path holds locally (`ProbabilityTheory.locally_of_ae`): stop at
 `⊤` on the event where the path has the property and at `⊥` elsewhere. Conversely, a property of
-the path at each time `i` which only depends on the path before some time `k > i` holds almost
-surely as soon as it holds locally (`ProbabilityTheory.Locally.ae`,
-`ProbabilityTheory.Locally.ae_of_ae`), since the localizing times eventually exceed every time. So
-on a complete filtration such a property holds locally iff it holds almost surely
+the path at each time `i` which only depends on the path up to some time `k` holds almost surely as
+soon as it holds locally (`ProbabilityTheory.Locally.ae`, `ProbabilityTheory.Locally.ae_of_ae`),
+since the localizing times eventually exceed every time. So on a complete filtration such a
+property, if it holds for the zero path, holds locally iff it holds almost surely
 (`ProbabilityTheory.locally_iff_ae`), and this holds in particular for right continuity, càdlàg
 paths and continuous paths (`ProbabilityTheory.locally_isRightContinuous_iff`,
 `ProbabilityTheory.locally_isCadlag_iff`, `ProbabilityTheory.locally_continuous_iff`). For the
 property holding almost surely in the localized form, no completeness is needed
-(`ProbabilityTheory.locally_ae_iff_ae`).
+(`ProbabilityTheory.locally_ae_iff_ae`). In particular, on a complete filtration, having càdlàg
+paths locally and having almost surely càdlàg paths locally are equivalent
+(`ProbabilityTheory.locally_isCadlag_iff_locally_ae`).
 
-Finally, a process has locally a property together with a vanishing initial value iff it has the
-property locally and its initial value vanishes almost surely
+Finally, a process has locally a property together with an almost surely vanishing initial value
+iff it has the property locally and its initial value vanishes almost surely
 (`ProbabilityTheory.locally_ae_bot_eq_zero_and_iff`).
 
 ## References
@@ -66,26 +68,33 @@ namespace ProbabilityTheory
 
 variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
-/-- On a complete filtration, random times which are almost surely equal to `⊤` form a localizing
-sequence. -/
-theorem isLocalizingSequence_of_ae_eq_top [Preorder ι] [TopologicalSpace ι] [OrderTopology ι]
-    {𝓕 : Filtration ι mΩ} [𝓕.IsComplete P] {τ : ℕ → Ω → WithTop ι}
-    (hτ : ∀ n, ∀ᵐ ω ∂P, τ n ω = ⊤) : IsLocalizingSequence 𝓕 τ P where
-  isStoppingTime n := ((isLocalizingSequence_const_top 𝓕 P).isStoppingTime n).congr_ae (hτ n)
-  tendsto_top := by
-    filter_upwards [ae_all_iff.2 hτ] with ω hω
-    simp only [hω, tendsto_const_nhds]
-  mono := by
-    filter_upwards [ae_all_iff.2 hτ] with ω hω n m _
-    simp only [hω, le_refl]
+/-- The càdlàg property, as a property of the path at each time. -/
+private theorem isCadlag_iff_forall [Preorder ι] [TopologicalSpace ι] [TopologicalSpace E]
+    {f : ι → E} :
+    IsCadlag f ↔ ∀ i, ContinuousWithinAt f (Ioi i) i ∧ ∃ l, Tendsto f (𝓝[<] i) (𝓝 l) :=
+  ⟨fun hf i ↦ ⟨hf.isRightContinuous i, hf.tendsto_nhdsLT i⟩,
+    fun hf ↦ ⟨fun i ↦ (hf i).1, fun i ↦ (hf i).2⟩⟩
+
+/-- Right continuity and the existence of a left limit at `i` only depend on the path up to some
+time. -/
+private theorem exists_forall_eqOn_Iic_cadlagAt [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [TopologicalSpace E] (i : ι) :
+    ∃ k, ∀ f g : ι → E, EqOn f g (Iic k) →
+      (ContinuousWithinAt f (Ioi i) i ∧ ∃ l, Tendsto f (𝓝[<] i) (𝓝 l)) →
+        ContinuousWithinAt g (Ioi i) i ∧ ∃ l, Tendsto g (𝓝[<] i) (𝓝 l) := by
+  refine (isBounded_le_nhds i).imp fun k hk f g hfg ⟨hr, l, hl⟩ ↦ ?_
+  have h : f =ᶠ[𝓝 i] g := eventuallyEq_of_mem hk hfg
+  exact ⟨hr.congr_of_eventuallyEq (nhdsWithin_le_nhds h.symm) h.symm.eq_of_nhds,
+    l, hl.congr' (nhdsWithin_le_nhds h)⟩
 
 variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ} [Zero E]
 
 /-- A property of paths which holds for the zero path and is preserved by stopping a path at a
-deterministic time gives a stable class of processes: the processes whose every path has the
-property. -/
+deterministic positive time gives a stable class of processes: the processes whose every path has
+the property. Stopping at `⊥` need not preserve the property, since `stopIndicator` replaces the
+paths stopped at `⊥` by the zero path. -/
 theorem isStable_forall_path {p : (ι → E) → Prop} (h0 : p 0)
-    (hstop : ∀ (f : ι → E) (u : ι), p f → p fun t ↦ f (min t u)) :
+    (hstop : ∀ (f : ι → E) (u : ι), ⊥ < u → p f → p fun t ↦ f (min t u)) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, p (X · ω) := by
   refine isStable_iff_stopIndicator.2 fun X hX τ _ ω ↦ ?_
   rcases eq_bot_or_bot_lt (τ ω) with hbot | hbot
@@ -99,7 +108,7 @@ theorem isStable_forall_path {p : (ι → E) → Prop} (h0 : p 0)
     exact stopIndicator_apply_of_lt (by simp [h])
   | coe u =>
     rw [h] at hbot
-    convert hstop _ u (hX ω) using 1
+    convert hstop _ u (WithTop.coe_lt_coe.1 hbot) (hX ω) using 1
     ext t
     rw [stopIndicator_apply, h, ite_eq_left hbot, ← WithTop.coe_min]
     simp only [WithTop.untopA, WithTop.untopD_coe]
@@ -125,46 +134,41 @@ theorem locally_of_ae [𝓕.IsComplete P] {p : (ι → E) → Prop} (hX : ∀ᵐ
     ext t
     exact stopIndicator_apply_of_eq_bot (by simp [G, hω])
 
-/-- If a property `p f i` of a path `f` at a time `i` only depends on `f` before some time `k > i`,
-and if `X` has locally the property that almost every path has `p` at all times, then almost every
+/-- If a property `p f i` of a path `f` at a time `i` only depends on `f` up to some time `k`, and
+if `X` has locally the property that almost every path has `p` at all times, then almost every
 path of `X` has `p` at all times. -/
 theorem Locally.ae_of_ae {p : (ι → E) → ι → Prop}
-    (hp : ∀ f g i k, i < k → EqOn f g (Iio k) → p f i → p g i)
+    (hp : ∀ i, ∃ k, ∀ f g, EqOn f g (Iic k) → p f i → p g i)
     (hX : Locally (fun Y ↦ ∀ᵐ ω ∂P, ∀ i, p (Y · ω) i) 𝓕 X P) :
     ∀ᵐ ω ∂P, ∀ i, p (X · ω) i := by
   obtain ⟨τ, hτ, hpτ⟩ := locally_iff_stopIndicator.1 hX
-  filter_upwards [hτ.tendsto_top, ae_all_iff.2 hpτ] with ω hω hpω i
-  obtain ⟨n, hn⟩ := (hω.eventually (lt_mem_nhds (WithTop.coe_lt_top i))).exists
-  cases h : τ n ω with
-  | top =>
-    have heq : (stopIndicator (τ n) X · ω) = (X · ω) :=
-      funext fun t ↦ stopIndicator_apply_of_lt (by simp [h])
-    simpa only [heq] using hpω n i
-  | coe k =>
-    rw [h, WithTop.coe_lt_coe] at hn
-    exact hp _ _ i k hn (fun t ht ↦ stopIndicator_apply_of_lt (by simpa [h] using ht)) (hpω n i)
+  filter_upwards [hτ.toIsPreLocalizingSequence.ae_eventually_eqOn_stopIndicator (X := X),
+    ae_all_iff.2 hpτ] with ω hω hpω i
+  obtain ⟨k, hk⟩ := hp i
+  obtain ⟨n, hn⟩ := (hω k).exists
+  exact hk _ _ hn (hpω n i)
 
-/-- If a property `p f i` of a path `f` at a time `i` only depends on `f` before some time `k > i`,
-and if `X` has locally the property that every path has `p` at all times, then almost every path of
+/-- If a property `p f i` of a path `f` at a time `i` only depends on `f` up to some time `k`, and
+if `X` has locally the property that every path has `p` at all times, then almost every path of
 `X` has `p` at all times. -/
 theorem Locally.ae {p : (ι → E) → ι → Prop}
-    (hp : ∀ f g i k, i < k → EqOn f g (Iio k) → p f i → p g i)
+    (hp : ∀ i, ∃ k, ∀ f g, EqOn f g (Iic k) → p f i → p g i)
     (hX : Locally (fun Y ↦ ∀ ω i, p (Y · ω) i) 𝓕 X P) :
     ∀ᵐ ω ∂P, ∀ i, p (X · ω) i :=
   (hX.mono fun _ hY ↦ ae_of_all _ hY).ae_of_ae hp
 
-/-- A property `p f i` of a path `f` at a time `i` which only depends on `f` before some time
-`k > i` holds almost surely at all times iff it holds so locally. -/
+/-- A property `p f i` of a path `f` at a time `i` which only depends on `f` up to some time `k`
+holds almost surely at all times iff it holds so locally. -/
 theorem locally_ae_iff_ae {p : (ι → E) → ι → Prop}
-    (hp : ∀ f g i k, i < k → EqOn f g (Iio k) → p f i → p g i) :
+    (hp : ∀ i, ∃ k, ∀ f g, EqOn f g (Iic k) → p f i → p g i) :
     Locally (fun Y ↦ ∀ᵐ ω ∂P, ∀ i, p (Y · ω) i) 𝓕 X P ↔ ∀ᵐ ω ∂P, ∀ i, p (X · ω) i :=
   ⟨Locally.ae_of_ae hp, fun h ↦ .of_prop h⟩
 
 /-- On a complete filtration, a property `p f i` of a path `f` at a time `i`, which holds for the
-zero path and only depends on `f` before some time `k > i`, holds locally for every path at all
+zero path and only depends on `f` up to some time `k`, holds locally for every path at all
 times iff it holds for almost every path at all times. -/
 theorem locally_iff_ae [𝓕.IsComplete P] {p : (ι → E) → ι → Prop}
-    (hp : ∀ f g i k, i < k → EqOn f g (Iio k) → p f i → p g i) (h0 : ∀ i, p 0 i) :
+    (hp : ∀ i, ∃ k, ∀ f g, EqOn f g (Iic k) → p f i → p g i) (h0 : ∀ i, p 0 i) :
     Locally (fun Y ↦ ∀ ω i, p (Y · ω) i) 𝓕 X P ↔ ∀ᵐ ω ∂P, ∀ i, p (X · ω) i :=
   ⟨Locally.ae hp, fun h ↦ locally_of_ae (p := fun f ↦ ∀ i, p f i) h h0⟩
 
@@ -175,7 +179,7 @@ theorem locally_ae_bot_eq_zero_and_iff {p : (ι → Ω → E) → Prop} :
       Locally p 𝓕 X P ∧ ∀ᵐ ω ∂P, X ⊥ ω = 0 := by
   refine ⟨fun h ↦ ⟨h.left, ?_⟩, fun ⟨hp, h0⟩ ↦ ?_⟩
   · have h' := (h.right.mono fun Y hY ↦ hY.mono fun ω hω (_ : ι) ↦ hω).ae_of_ae
-      (p := fun f _ ↦ f ⊥ = 0) fun f g i k hik hfg hf ↦ (hfg (bot_le.trans_lt hik)).symm.trans hf
+      (p := fun f _ ↦ f ⊥ = 0) fun _ ↦ ⟨⊥, fun f g hfg hf ↦ (hfg self_mem_Iic).symm.trans hf⟩
     filter_upwards [h'] with ω hω using hω ⊥
   · have hstable : IsStable 𝓕 fun Y : ι → Ω → E ↦ ∀ᵐ ω ∂P, Y ⊥ ω = 0 :=
       isStable_iff_stopIndicator.2 fun Y hY τ _ ↦ by
@@ -191,9 +195,9 @@ theorem locally_isRightContinuous_iff [𝓕.IsComplete P] :
     Locally (fun Y ↦ ∀ ω, IsRightContinuous (Y · ω)) 𝓕 X P ↔
       ∀ᵐ ω ∂P, IsRightContinuous (X · ω) :=
   locally_iff_ae (p := fun f i ↦ ContinuousWithinAt f (Ioi i) i)
-    (fun _ _ _ _ hik hfg hf ↦ hf.congr_of_eventuallyEq
-      (nhdsWithin_le_nhds (eventuallyEq_of_mem (Iio_mem_nhds hik) hfg.symm))
-      (hfg.symm (mem_Iio.2 hik)))
+    (fun i ↦ (isBounded_le_nhds i).imp fun _ hk _ _ hfg hf ↦
+      have h := eventuallyEq_of_mem hk hfg.symm
+      hf.congr_of_eventuallyEq (nhdsWithin_le_nhds h) h.eq_of_nhds)
     fun _ ↦ continuousWithinAt_const
 
 /-- On a complete filtration, a process has locally continuous paths iff almost all its paths are
@@ -202,25 +206,26 @@ theorem locally_continuous_iff [𝓕.IsComplete P] :
     Locally (fun Y ↦ ∀ ω, Continuous (Y · ω)) 𝓕 X P ↔ ∀ᵐ ω ∂P, Continuous (X · ω) := by
   simp_rw [continuous_iff_continuousAt]
   exact locally_iff_ae (p := fun f i ↦ ContinuousAt f i)
-    (fun _ _ _ _ hik hfg hf ↦ hf.congr (eventuallyEq_of_mem (Iio_mem_nhds hik) hfg))
+    (fun i ↦ (isBounded_le_nhds i).imp fun _ hk _ _ hfg hf ↦
+      hf.congr (eventuallyEq_of_mem hk hfg))
     fun _ ↦ continuousAt_const
 
 /-- On a complete filtration, a process has locally càdlàg paths iff almost all its paths are
 càdlàg. -/
 theorem locally_isCadlag_iff [𝓕.IsComplete P] :
     Locally (fun Y ↦ ∀ ω, IsCadlag (Y · ω)) 𝓕 X P ↔ ∀ᵐ ω ∂P, IsCadlag (X · ω) := by
-  have h (f : ι → E) :
-      IsCadlag f ↔ ∀ i, ContinuousWithinAt f (Ioi i) i ∧ ∃ l, Tendsto f (𝓝[<] i) (𝓝 l) :=
-    ⟨fun hf i ↦ ⟨hf.isRightContinuous i, hf.tendsto_nhdsLT i⟩,
-      fun hf ↦ ⟨fun i ↦ (hf i).1, fun i ↦ (hf i).2⟩⟩
-  simp_rw [h]
-  refine locally_iff_ae (p := fun f i ↦ ContinuousWithinAt f (Ioi i) i ∧
-    ∃ l, Tendsto f (𝓝[<] i) (𝓝 l)) (fun f g i k hik hfg hf ↦ ?_)
+  simp_rw [isCadlag_iff_forall]
+  exact locally_iff_ae exists_forall_eqOn_Iic_cadlagAt
     fun _ ↦ ⟨continuousWithinAt_const, _, tendsto_const_nhds⟩
-  have hfg' : f =ᶠ[𝓝 i] g := eventuallyEq_of_mem (Iio_mem_nhds hik) hfg
-  obtain ⟨l, hl⟩ := hf.2
-  exact ⟨hf.1.congr_of_eventuallyEq (nhdsWithin_le_nhds hfg'.symm) (hfg.symm (mem_Iio.2 hik)),
-    l, hl.congr' (nhdsWithin_le_nhds hfg')⟩
+
+/-- On a complete filtration, a process has locally the property that all paths are càdlàg iff it
+has locally the property that almost all paths are càdlàg. -/
+theorem locally_isCadlag_iff_locally_ae [𝓕.IsComplete P] :
+    Locally (fun Y ↦ ∀ ω, IsCadlag (Y · ω)) 𝓕 X P ↔
+      Locally (fun Y ↦ ∀ᵐ ω ∂P, IsCadlag (Y · ω)) 𝓕 X P := by
+  rw [locally_isCadlag_iff]
+  simp_rw [isCadlag_iff_forall]
+  exact (locally_ae_iff_ae exists_forall_eqOn_Iic_cadlagAt).symm
 
 end Locality
 
@@ -236,18 +241,19 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] 
 /-- The processes whose every path is right-continuous form a stable class. -/
 theorem isStable_isRightContinuous (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, _root_.IsRightContinuous (X · ω) :=
-  isStable_forall_path continuous_const.isRightContinuous fun _ _ hf ↦
+  isStable_forall_path continuous_const.isRightContinuous fun _ _ _ hf ↦
     hf.comp_monotone (monotone_id.min monotone_const)
       (continuous_id.min continuous_const).isRightContinuous
 
 /-- The processes whose every path is càdlàg form a stable class. -/
 theorem isStable_isCadlag (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, IsCadlag (X · ω) :=
-  isStable_forall_path continuous_const.isCadlag fun _ u hf ↦ hf.comp_min_const u
+  isStable_forall_path continuous_const.isCadlag fun _ u _ hf ↦ hf.comp_min_const u
 
 /-- The processes whose every path is continuous form a stable class. -/
 theorem isStable_continuous (𝓕 : Filtration ι mΩ) :
     IsStable 𝓕 fun X : ι → Ω → E ↦ ∀ ω, Continuous (X · ω) :=
-  isStable_forall_path continuous_const fun _ _ hf ↦ hf.comp (continuous_id.min continuous_const)
+  isStable_forall_path continuous_const fun _ _ _ hf ↦
+    hf.comp (continuous_id.min continuous_const)
 
 end MeasureTheory.Filtration

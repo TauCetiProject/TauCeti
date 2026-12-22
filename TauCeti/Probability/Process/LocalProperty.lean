@@ -40,8 +40,12 @@ Cutting localizing times off at the initial time outside increasing, exhausting 
 preserves localization (`ProbabilityTheory.IsLocalizingSequence.piecewise_bot`). The corresponding
 indicator-restricted stopped stages suffice to establish any local property
 (`ProbabilityTheory.IsLocalizingSequence.locally_of_indicator`). In particular, a process
-constant in time with an initially measurable value `f` has locally every property of the bounded
-processes `1_{‖f‖ ≤ n} f` (`ProbabilityTheory.locally_const_of_stronglyMeasurable`).
+constant in time, whose value `f` is strongly measurable with respect to the initial σ-algebra, has
+locally every property which holds for all the bounded processes `1_{‖f‖ ≤ n} f`
+(`ProbabilityTheory.locally_const_of_stronglyMeasurable`).
+
+On a complete filtration, random times almost surely equal to `⊤` form a localizing sequence
+(`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
@@ -132,6 +136,20 @@ theorem IsLocalizingSequence.piecewise_bot {ι Ω : Type*} [Preorder ι] [OrderB
       simpa [Set.piecewise, hn, hm] using hω hnm
     · simp [Set.piecewise, hn]
 
+/-- On a complete filtration, random times which are almost surely equal to `⊤` form a localizing
+sequence. -/
+theorem isLocalizingSequence_of_ae_eq_top {ι Ω : Type*} [Preorder ι]
+    [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {P : Measure Ω} [ℱ.IsComplete P] {τ : ℕ → Ω → WithTop ι}
+    (hτ : ∀ n, ∀ᵐ ω ∂P, τ n ω = ⊤) : IsLocalizingSequence ℱ τ P where
+  isStoppingTime n := ((isLocalizingSequence_const_top ℱ P).isStoppingTime n).congr_ae (hτ n)
+  tendsto_top := by
+    filter_upwards [ae_all_iff.2 hτ] with ω hω
+    simp only [hω, tendsto_const_nhds]
+  mono := by
+    filter_upwards [ae_all_iff.2 hτ] with ω hω n m _
+    simp only [hω, le_refl]
+
 variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
   [TopologicalSpace ι] [OrderTopology ι] {mΩ : MeasurableSpace Ω}
   {ℱ : Filtration ι mΩ} {P : Measure Ω} {τ : ℕ → Ω → WithTop ι}
@@ -161,12 +179,9 @@ theorem locally_const_of_stronglyMeasurable {F : Type*} [SeminormedAddCommGroup 
     Locally p ℱ (fun _ ↦ f) P := by
   refine (isLocalizingSequence_const_top ℱ P).locally_of_indicator
     (A := fun n : ℕ ↦ {ω | ‖f ω‖ ≤ n}) (fun n ↦ hf.norm.measurable measurableSet_Iic)
-    (fun n m hnm ω hω ↦ ?_) (ae_of_all _ fun ω ↦ ?_) fun n ↦ ?_
-  · simp only [Set.mem_ofPred_eq] at hω ⊢
-    exact hω.trans (Nat.cast_le.2 hnm)
-  · filter_upwards [eventually_ge_atTop ⌈‖f ω‖⌉₊] with n hn
-    simpa using (Nat.le_ceil _).trans (Nat.cast_le.2 hn)
-  · simpa using hp n
+    ((Set.monotone_preimage (f := fun ω ↦ ‖f ω‖)).comp Nat.mono_cast.Iic)
+    (ae_of_all _ fun ω ↦ tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖f ω‖) fun n ↦ ?_
+  simpa using hp n
 
 /-- On one common full-measure event, native stopped stages along a localizing sequence
 are eventually equal to the original path on each bounded initial time interval.

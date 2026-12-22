@@ -21,10 +21,13 @@ property is stable when it is preserved by every `stopIndicator τ` with `τ` a 
 Killing the process where `τ = ⊥` lets an unbounded value at the initial time be localized away.
 
 A stable property of `stopIndicator σ X` passes to `stopIndicator τ X` for every stopping time
-`τ ≤ σ` (`ProbabilityTheory.IsStable.stopIndicator_of_le`). Local properties are carried by
-pointwise maps vanishing at `0` (`ProbabilityTheory.Locally.map`), and, when both properties are
-stable, by pointwise operations of two processes vanishing at `(0, 0)`, such as the sum and the
-difference (`ProbabilityTheory.Locally.map₂`).
+`τ ≤ σ` (`ProbabilityTheory.IsStable.stopIndicator_of_le`). If a pointwise map vanishing at `0`
+sends the processes with a property `p` to processes with a property `q`, it sends the processes
+which have `p` locally to processes which have `q` locally (`ProbabilityTheory.Locally.map`).
+Likewise, if a pointwise operation vanishing at `(0, 0)`, such as the sum or the difference, sends
+the pairs of processes with properties `p` and `q` to processes with a property `r`, and `p` and `q`
+are stable, it sends the pairs of processes which have `p` and `q` locally to processes which have
+`r` locally (`ProbabilityTheory.Locally.map₂`).
 
 This file gives the explicit value of `stopIndicator τ X`, its dependence only on `τ ω` and on the
 path up to the current time, its values before `τ`, where `τ = ⊥` and at the initial time, its
