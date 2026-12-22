@@ -19,6 +19,8 @@ relations between the cycle data of `σ` and of `τ`:
 
 * `Function.Semiconj.minimalPeriod_dvd`: the length of the cycle of `f x` divides the length of
   the cycle of `x`.
+* `Function.Semiconj.minimalPeriod_eq_of_injective`: if `f` is injective, the two cycles have the
+  same length.
 * `Function.Semiconj.ncard_sameCycle_and_eq_mul_minimalPeriod`: more precisely, the length of the
   cycle of `x` is the length of the cycle of `f x` times the number of points of the cycle of `x`
   that lie in the fibre of `f` through `x`.
@@ -46,6 +48,13 @@ minimal period of `x` under `fa`. When `x` is not periodic the right side is `0`
 theorem minimalPeriod_dvd (h : Semiconj f fa fb) (x : α) :
     minimalPeriod fb (f x) ∣ minimalPeriod fa x :=
   ((isPeriodicPt_minimalPeriod fa x).map h).minimalPeriod_dvd
+
+/-- If an injective map `f` intertwines `fa` with `fb`, the minimal period of `f x` under `fb` is
+the minimal period of `x` under `fa`. When `x` is not periodic both sides are `0`. -/
+theorem minimalPeriod_eq_of_injective (h : Semiconj f fa fb) (hf : Injective f) (x : α) :
+    minimalPeriod fb (f x) = minimalPeriod fa x :=
+  minimalPeriod_eq_minimalPeriod_iff.mpr fun n ↦
+    ⟨fun hn ↦ hf ((h.iterate_right n x).trans hn), fun hn ↦ hn.map h⟩
 
 variable {σ : Perm α} {τ : Perm β}
 
