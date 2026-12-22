@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.EquivariantLift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Topology
-import TauCeti.MeasureTheory.Integral.LocallyConstant
+import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
 import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
