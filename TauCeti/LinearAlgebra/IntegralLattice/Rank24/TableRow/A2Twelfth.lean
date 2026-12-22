@@ -155,7 +155,9 @@ theorem mem_a2Twelfth_lattice_carrier_iff_ternaryGolay
 
 /-! ### Comparison with `TauCeti.a2TwelfthLattice` and the ternary Golay gluing of `(A₂)¹²` -/
 
-private theorem piGlueAlphabetCongr_eq_a2TwelfthGlueModuleIsometry (w : a2Twelfth.glueModule) :
+/-- Reindexing the table glue words along the component equalities gives the
+constant-family identification for the ternary Golay row. -/
+theorem piGlueAlphabetCongr_eq_a2TwelfthGlueModuleIsometry (w : a2Twelfth.glueModule) :
     piGlueAlphabetCongr a2Twelfth.componentType a2Twelfth.isSimplyLaced_componentType
         (finCongr length_components_a2Twelfth.symm)
         (fun _ ↦ componentType_a2Twelfth _) w =
