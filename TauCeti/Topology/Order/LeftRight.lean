@@ -43,6 +43,8 @@ visits `U` at some point of `D ∩ [a, t]`.
   every `s ∈ 𝓝[>] a` contains a countable `S ⊆ s ∩ Ioi a` with `(𝓝[S] a).NeBot ↔ (𝓝[>] a).NeBot`
   along which convergence of any eventually right-continuous function is equivalent to convergence
   along `𝓝[>] a`.
+* `Dense.frequently_mem_nhdsGE`: a dense set containing `t` if `t` is isolated on the right has
+  points arbitrarily close to `t` in `[t, ∞)`.
 * `Dense.exists_mem_Ioo_apply_mem`: right-continuity at `u` pushes membership in a neighbourhood of
   `f u` onto a point of a dense set `D` in `(u, v)`.
 * `Dense.exists_mem_Icc_apply_mem_iff_of_isOpen`: on a densely ordered space, visiting an open set
@@ -196,6 +198,16 @@ end OrderTopology
 section OpenTarget
 
 open scoped Topology
+
+/-- A dense set which contains the point `t` when `t` is isolated on the right has points
+arbitrarily close to `t` in `[t, ∞)`. -/
+theorem Dense.frequently_mem_nhdsGE {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [ClosedIicTopology ι] {D : Set ι} (hD : Dense D) {t : ι} (ht : 𝓝[>] t = ⊥ → t ∈ D) :
+    ∃ᶠ d in 𝓝[≥] t, d ∈ D := by
+  rcases (𝓝[>] t).eq_or_neBot with h | h
+  · exact (Filter.frequently_pure.2 (ht h)).filter_mono (pure_le_nhdsWithin self_mem_Ici)
+  · exact (hD.frequently_mem_nhdsWithin isOpen_Ioi).filter_mono
+      (nhdsWithin_mono t Ioi_subset_Ici_self)
 
 /-- If `D` is dense, `𝓝[>] u` is nontrivial, `u < v`, and `f` is right-continuous at `u`, then
 every neighbourhood `U` of `f u` contains `f x` for some `x ∈ D` with `x ∈ Ioo u v`. -/

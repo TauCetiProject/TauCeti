@@ -12,6 +12,7 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Order.Interval.Set.Prod
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 
@@ -19,12 +20,12 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 # Elementary predictable sets and predictability of adapted processes
 
 Strongly predictable processes are stable under the pointwise algebraic operations, under
-continuous maps, and under multiplication by the indicator of an event known at the initial time;
-processes constant in time with a value known at the initial time are strongly predictable. The
-sample coordinate is measurable from the predictable sigma-algebra to the initial one. Truncating
-a strongly predictable process where its norm exceeds a level gives strongly predictable processes
-that are bounded and converge pointwise to it, as needed to reduce statements to bounded
-integrands.
+continuous maps, under pointwise upper limits of sequences, and under multiplication by the
+indicator of an event known at the initial time; processes constant in time with a value known at
+the initial time are strongly predictable. The sample coordinate is measurable from the predictable
+sigma-algebra to the initial one. Truncating a strongly predictable process where its norm exceeds
+a level gives strongly predictable processes that are bounded and converge pointwise to it, as
+needed to reduce statements to bounded integrands.
 
 The generators of the predictable sigma-algebra form a pi-system on any linearly ordered index
 with a bottom element. Initial slices and bounded predictable rectangles form a semiring of sets,
@@ -128,6 +129,15 @@ theorem MeasureTheory.IsStronglyPredictable.const_mul [Mul E] [ContinuousMul E]
   -- Uncurrying respects pointwise multiplication; predictability is strong measurability.
   unfold IsStronglyPredictable at *
   exact h.const_mul c
+
+/-- The pointwise upper limit of a sequence of strongly predictable processes is strongly
+predictable. -/
+theorem MeasureTheory.IsStronglyPredictable.limsup [ConditionallyCompleteLinearOrder E]
+    [OrderTopology E] [SecondCountableTopology E] {H : ℕ → ι → Ω → E}
+    (hH : ∀ n, IsStronglyPredictable ℱ (H n)) :
+    IsStronglyPredictable ℱ (fun t ω ↦ Filter.limsup (fun n ↦ H n t ω) Filter.atTop) := by
+  borelize E
+  exact (Measurable.limsup fun n ↦ (hH n).measurable).stronglyMeasurable
 
 /-- A process constant in time and in the sample point is strongly predictable. -/
 theorem MeasureTheory.isStronglyPredictable_const (ℱ : Filtration ι m) (c : E) :

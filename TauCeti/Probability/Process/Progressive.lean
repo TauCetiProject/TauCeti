@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Order.LeftRightNhds
 import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Process.Filtration.Progressive
@@ -20,7 +21,7 @@ space, is strongly progressive on its original filtration. No completeness or ri
 the filtration is required, and no separability is required on the state space. In particular, the
 result applies to adapted càdlàg processes and permits use of the progressive stopped-evaluation
 API. Restricting a strongly progressive process to an event measurable at every time also preserves
-strong progressivity.
+strong progressivity, and so does taking the pointwise upper limit of a sequence.
 
 On each fixed horizon `T`, right-endpoint samples are taken in finite exhaustions of a countable
 dense set augmented with `T` and the right-isolated points below `T`. These approximations are
@@ -60,6 +61,17 @@ theorem MeasureTheory.IsStronglyProgressive.indicator
     (hX : IsStronglyProgressive ℱ X) (hA : ∀ t, MeasurableSet[ℱ t] A) :
     IsStronglyProgressive ℱ (fun t ↦ A.indicator (X t)) :=
   fun T ↦ (hX T).indicator ((hA T).preimage measurable_snd)
+
+/-- The pointwise upper limit of a sequence of strongly progressive processes is strongly
+progressive. No topology on the time index is needed. -/
+theorem MeasureTheory.IsStronglyProgressive.limsup
+    {ι Ω E : Type*} [Preorder ι] {m : MeasurableSpace Ω} [MeasurableSpace ι]
+    [ConditionallyCompleteLinearOrder E] [TopologicalSpace E] [OrderTopology E]
+    [SecondCountableTopology E] {ℱ : Filtration ι m} {X : ℕ → ι → Ω → E}
+    (hX : ∀ n, IsStronglyProgressive ℱ (X n)) :
+    IsStronglyProgressive ℱ (fun t ω ↦ Filter.limsup (fun n ↦ X n t ω) atTop) := by
+  borelize E
+  exact fun T ↦ (Measurable.limsup fun n ↦ (hX n T).measurable).stronglyMeasurable
 
 section RightSample
 
