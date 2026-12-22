@@ -58,9 +58,7 @@ theorem spectrum_opA : spectrum ℝ opA = {0} := by
 /-- The quadratic form of the Jordan block gives a growth rate of `1/2`. -/
 theorem hasGrowthBound_exp_smul_opA :
     HasGrowthBound (fun t s ↦ exp ((t - s) • opA)) 1 (1 / 2) := by
-  refine hasGrowthBound_iff.2 fun s t hst ↦ ?_
-  rw [one_mul]
-  refine opA.norm_exp_smul_le_of_inner_le (fun v ↦ ?_) (sub_nonneg.2 hst)
+  refine opA.hasGrowthBound_exp_smul_of_inner_le fun v ↦ ?_
   rw [real_inner_comm, opA, inner_toEuclideanCLM, EuclideanSpace.real_norm_sq_eq]
   simp [dotProduct, mulVec, Fin.sum_univ_two]
   nlinarith [sq_nonneg (v 0 - v 1)]

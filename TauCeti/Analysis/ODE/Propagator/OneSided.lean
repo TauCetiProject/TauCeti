@@ -20,6 +20,7 @@ No bound on the skew part of `A(t)` is needed.
 
 * `TauCeti.norm_le_exp_mul_norm_of_inner_le` applies Grönwall's inequality to the squared norm.
   It does not require continuity of `A` or completeness of the space.
+* `Continuous.norm_propagator_le_of_inner_le` bounds the propagator norm for continuous `A`.
 * `ContinuousLinearMap.norm_exp_smul_le_of_inner_le` gives the operator norm bound in the
   autonomous case.
 
@@ -61,16 +62,22 @@ theorem norm_le_exp_mul_norm_of_inner_le {A : ℝ → H →L[ℝ] H} {x : ℝ �
 
 variable [CompleteSpace H]
 
+/-- A one-sided quadratic form bound for a continuous coefficient `A` bounds the operator norm
+of its propagator from `s` to `t` by `exp (ω * (t - s))` for `s ≤ t`. -/
+theorem _root_.Continuous.norm_propagator_le_of_inner_le {A : ℝ → H →L[ℝ] H} {s t : ℝ}
+    (hA : Continuous A) (hω : ∀ r v, ⟪A r v, v⟫ ≤ ω * ‖v‖ ^ 2) (hst : s ≤ t) :
+    ‖propagator A t s‖ ≤ Real.exp (ω * (t - s)) := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (Real.exp_pos _).le fun v ↦ ?_
+  have hd (r : ℝ) : HasDerivAt (fun u ↦ propagator A u s v) (A r (propagator A r s v)) r := by
+    simpa using (hasDerivAt_propagator_left hA s r).clm_apply (hasDerivAt_const r v)
+  simpa using norm_le_exp_mul_norm_of_inner_le (x := fun u ↦ propagator A u s v)
+    (fun r _ ↦ hω r) (fun r _ ↦ (hd r).hasDerivWithinAt) t (right_mem_Icc.2 hst)
+
 /-- If `⟪A v, v⟫ ≤ ω ‖v‖²`, then `‖exp (t • A)‖ ≤ exp (ω * t)` for all nonnegative times.
 In particular, the exponential of a dissipative operator is a contraction. -/
 theorem _root_.ContinuousLinearMap.norm_exp_smul_le_of_inner_le (A : H →L[ℝ] H)
     (hA : ∀ v, ⟪A v, v⟫ ≤ ω * ‖v‖ ^ 2) {t : ℝ} (ht : 0 ≤ t) :
     ‖exp (t • A)‖ ≤ Real.exp (ω * t) := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.exp_pos _).le fun v ↦ ?_
-  have hd (r : ℝ) : HasDerivAt (fun u : ℝ ↦ exp (u • A) v) (A (exp (r • A) v)) r := by
-    simpa using (hasDerivAt_propagator_left (continuous_const (y := A)) 0 r).clm_apply
-      (hasDerivAt_const r v)
-  simpa using norm_le_exp_mul_norm_of_inner_le (A := fun _ ↦ A) (x := fun u ↦ exp (u • A) v)
-    (fun _ _ ↦ hA) (fun r _ ↦ (hd r).hasDerivWithinAt) t (right_mem_Icc.2 ht)
+  simpa using (continuous_const (y := A)).norm_propagator_le_of_inner_le (fun _ ↦ hA) ht
 
 end TauCeti

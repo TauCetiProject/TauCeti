@@ -31,7 +31,8 @@ on a Banach space. This file proves:
   equation on `[a, c]` whose forcing `r ↦ b r • F r (x r)` is integrable on `[a, c]` is a mild
   solution there, by the variation-of-constants formula `TauCeti.eq_propagator_apply_add_integral`;
 * constant linear parts: `U t s = exp ((t - s) • A)` is an evolution family with growth bound
-  `(1, ‖A‖)`;
+  `(1, ‖A‖)`, or `(1, ω)` under the one-sided estimate
+  (`ContinuousLinearMap.hasGrowthBound_exp_smul_of_inner_le`);
 * scalar linear parts: for a locally integrable `p : ℝ → ℝ`, `U t s = exp (∫ r in s..t, p r) • 1`
   is an evolution family with growth bound `(1, ω)` whenever `p ≤ ω` almost everywhere, however
   large `|p|` is, and for `p` continuous on `[a, c]` the solutions on `[a, c]` of
@@ -133,14 +134,8 @@ open scoped RealInnerProductSpace in
 theorem _root_.Continuous.hasGrowthBound_propagator_of_inner_le {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ω : ℝ} {A : ℝ → H →L[ℝ] H}
     (hA : Continuous A) (hω : ∀ r v, ⟪A r v, v⟫ ≤ ω * ‖v‖ ^ 2) :
-    HasGrowthBound (propagator A) 1 ω := by
-  refine hasGrowthBound_iff.2 fun s t hst ↦ ?_
-  rw [one_mul]
-  refine ContinuousLinearMap.opNorm_le_bound _ (Real.exp_pos _).le fun v ↦ ?_
-  have hd (r : ℝ) : HasDerivAt (fun u ↦ propagator A u s v) (A r (propagator A r s v)) r := by
-    simpa using (hasDerivAt_propagator_left hA s r).clm_apply (hasDerivAt_const r v)
-  simpa using norm_le_exp_mul_norm_of_inner_le (x := fun u ↦ propagator A u s v)
-    (fun r _ ↦ hω r) (fun r _ ↦ (hd r).hasDerivWithinAt) t (right_mem_Icc.2 hst)
+    HasGrowthBound (propagator A) 1 ω :=
+  hasGrowthBound_iff.2 fun s t hst ↦ by simpa using hA.norm_propagator_le_of_inner_le hω hst
 
 /-- **Solutions are mild solutions.** If `P` is integrable on `[a, c]`, `x` solves
 `x' = P(t) x + b(t) F(t, x)` on `[a, c]` (with one-sided derivatives at the endpoints) and the
@@ -189,6 +184,15 @@ theorem _root_.ContinuousLinearMap.hasGrowthBound_exp_smul (A : E →L[ℝ] E) :
     HasGrowthBound (fun t s ↦ NormedSpace.exp ((t - s) • A)) 1 ‖A‖ :=
   ((continuous_const (y := A)).locallyIntegrable.hasGrowthBound_propagator
     (.of_forall fun _ ↦ le_rfl)).congr fun s t _ ↦ by simp
+
+open scoped RealInnerProductSpace in
+/-- If `⟪A v, v⟫ ≤ ω ‖v‖²`, the family `U t s = exp ((t - s) • A)` has growth bound `(1, ω)`. -/
+theorem _root_.ContinuousLinearMap.hasGrowthBound_exp_smul_of_inner_le {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {ω : ℝ}
+    (A : H →L[ℝ] H) (hA : ∀ v, ⟪A v, v⟫ ≤ ω * ‖v‖ ^ 2) :
+    HasGrowthBound (fun t s ↦ NormedSpace.exp ((t - s) • A)) 1 ω :=
+  ((continuous_const (y := A)).hasGrowthBound_propagator_of_inner_le fun _ ↦ hA).congr
+    fun s t _ ↦ by simp
 
 /-! ### Mild solutions for scalar linear parts -/
 
