@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.StopIndicator
 import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
@@ -56,8 +57,11 @@ semimartingales extend.
   bilinear in the simple process and in the integrator.
 * `TauCeti.SimpleProcess.integral_apply_congr`: `(V ●[B] X) t ω` depends only on the path of `X`
   at `ω` up to time `t`.
-* `TauCeti.SimpleProcess.stoppedProcess_integral`: the elementary integral commutes with
-  stopping at any random time.
+* `TauCeti.SimpleProcess.integral_apply_eq_of_sub_bot`: it depends only on the increments of that
+  path from `⊥`.
+* `TauCeti.SimpleProcess.stoppedProcess_integral`, `TauCeti.SimpleProcess.stopIndicator_integral`:
+  the elementary integral commutes with stopping at any random time `τ`, with or without the
+  indicator of `{⊥ < τ}`.
 * `TauCeti.SimpleProcess.stronglyAdapted_integral`,
   `TauCeti.SimpleProcess.isRightContinuous_integral`: the elementary integral of an adapted
   (resp. right-continuous) process is adapted (resp. right-continuous).
@@ -475,6 +479,13 @@ theorem integral_apply_congr (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} 
     (h : ∀ s ≤ t, X s ω = Y s ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
   simp only [integral_apply, h _ (min_le_right _ t)]
 
+/-- `(V ●[B] X) t ω` depends only on the increments from `⊥` of the path of `X` at `ω` on
+`[⊥, t]`. -/
+theorem integral_apply_eq_of_sub_bot (V : SimpleProcess E 𝓕) {X Y : ι → Ω → F} {t : ι} {ω : Ω}
+    (h : ∀ s ≤ t, X s ω - X ⊥ ω = Y s ω - Y ⊥ ω) : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
+  rw [← integral_sub_const_right V X (X ⊥), ← integral_sub_const_right V Y (Y ⊥)]
+  exact V.integral_apply_congr h
+
 /-- The elementary integral at a fixed time and `ω` is continuous for the pointwise convergence
 of the paths of the integrator. -/
 theorem tendsto_integral_apply (V : SimpleProcess E 𝓕) {α : Type*} {l : Filter α}
@@ -497,6 +508,19 @@ theorem stoppedProcess_integral (V : SimpleProcess E 𝓕) (X : ι → Ω → F)
   | top => simp only [WithTop.untopD_coe, min_top_right]
   | coe s => simp only [← WithTop.coe_min, WithTop.untopD_coe, min_assoc]
 
+/-- The elementary integral commutes with `stopIndicator τ`, for any random time `τ`:
+`1_{τ > ⊥} (V ●[B] X)^τ = V ●[B] (1_{τ > ⊥} X^τ)`. -/
+theorem stopIndicator_integral (V : SimpleProcess E 𝓕) (X : ι → Ω → F) (τ : Ω → WithTop ι) :
+    stopIndicator τ (V ●[B] X) = (V ●[B] stopIndicator τ X) := by
+  ext t ω
+  simp only [stopIndicator_eq_indicator', stoppedProcess_integral]
+  by_cases hω : ω ∈ {ω | ⊥ < τ ω}
+  · rw [Set.indicator_of_mem hω]
+    exact V.integral_apply_congr fun s _ ↦ (Set.indicator_of_mem hω _).symm
+  · rw [Set.indicator_of_notMem hω]
+    simp only [integral_apply, Set.indicator_of_notMem hω, sub_self, map_zero,
+      Finset.sum_const_zero]
+
 /-! #### Measurability and path regularity -/
 
 /-- The elementary integral at time `t`, as a finite sum of random variables. -/
@@ -512,6 +536,14 @@ theorem stronglyMeasurable_integral (V : SimpleProcess E 𝓕) {X : ι → Ω �
   rw [integral_eq_sum]
   exact Finset.stronglyMeasurable_sum _ fun p _ ↦ B.continuous₂.comp_stronglyMeasurable
     (((V.stronglyMeasurable_value p).mono (𝓕.le _)).prodMk ((hX _).sub (hX _)))
+
+/-- If every `X t` is almost everywhere strongly measurable, so is every `(V ●[B] X) t`. -/
+theorem aestronglyMeasurable_integral (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {P : Measure Ω}
+    (hX : ∀ t, AEStronglyMeasurable (X t) P) (t : ι) :
+    AEStronglyMeasurable ((V ●[B] X) t) P := by
+  rw [integral_eq_sum]
+  exact Finset.aestronglyMeasurable_sum _ fun p _ ↦ B.aestronglyMeasurable_comp₂
+    ((V.stronglyMeasurable_value p).mono (𝓕.le _)).aestronglyMeasurable ((hX _).sub (hX _))
 
 /-- The elementary integral of a strongly adapted process is strongly adapted. -/
 theorem stronglyAdapted_integral (V : SimpleProcess E 𝓕) {X : ι → Ω → F}

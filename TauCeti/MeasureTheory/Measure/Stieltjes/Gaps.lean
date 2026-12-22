@@ -42,7 +42,8 @@ not hold here, and the measure is described instead by its values on the interva
   applies directly to the paths of a process. For `f` monotone and right-continuous it is the
   measure `toMeasure` of `StieltjesFunction.ofMonotone`
   (`Monotone.stieltjesMeasureOfMono_eq_toMeasure`). Its API: masses of points, `(a, b]`, `Iic b`,
-  `Ioi a` and of the whole index (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
+  `Ioi a`, `(⊥, u)` with `u` possibly infinite and of the whole index
+  (`Monotone.stieltjesMeasureOfMono_Ioc`, ...), uniqueness
   (`Monotone.eq_stieltjesMeasureOfMono_of_measure_Ioc`), finiteness, and the behaviour under sums,
   positive multiples and constant shifts.
 
@@ -672,6 +673,36 @@ theorem stieltjesMeasureOfMono_Iic [OrderBot R] (hf : Monotone f) (hf_rc : IsRig
     stieltjesMeasureOfMono f (Iic b) = ofReal (f b - f ⊥) := by
   rw [measure_congr (Iic_ae_eq_Ioc_bot_stieltjesMeasureOfMono f b),
     hf.stieltjesMeasureOfMono_Ioc hf_rc]
+
+/-- On an index with a bottom element, the Stieltjes measure of a monotone right-continuous
+function `f` gives mass `sup_{t < u} (f t - f ⊥)` to the times strictly between `⊥` and `u`. The
+bound `u` may be `⊤`, and the mass may be infinite in that case. -/
+theorem stieltjesMeasureOfMono_setOf_bot_lt_coe_lt [OrderBot R] (hf : Monotone f)
+    (hf_rc : IsRightContinuous f) (u : WithTop R) :
+    stieltjesMeasureOfMono f {s | ⊥ < s ∧ (s : WithTop R) < u} =
+      ⨆ (t : R) (_ : (t : WithTop R) < u), ofReal (f t - f ⊥) := by
+  have hIoc {t : R} (ht : (t : WithTop R) < u) : Ioc ⊥ t ⊆ {s | ⊥ < s ∧ (s : WithTop R) < u} :=
+    fun s hs ↦ ⟨hs.1, (WithTop.coe_le_coe.2 hs.2).trans_lt ht⟩
+  refine le_antisymm ?_ (iSup₂_le fun t ht ↦
+    (hf.stieltjesMeasureOfMono_Ioc hf_rc ⊥ t).symm.trans_le (measure_mono (hIoc ht)))
+  let S : Set R := {t | (t : WithTop R) < u}
+  rcases isEmpty_or_nonempty S with hS | hS
+  · have : {s : R | ⊥ < s ∧ (s : WithTop R) < u} = ∅ :=
+      eq_empty_of_forall_notMem fun s hs ↦ hS.false ⟨s, hs.2⟩
+    simp [this]
+  -- the set is the increasing union of the intervals `(⊥, v n]`, for `v` cofinal in `S`
+  have : OrdConnected S := ⟨fun _ _ _ hb _ hs ↦ (WithTop.coe_le_coe.2 hs.2).trans_lt hb⟩
+  obtain ⟨v, hv_mono, hv⟩ := exists_seq_monotone_tendsto_atTop_atTop S
+  have h_union : {s : R | ⊥ < s ∧ (s : WithTop R) < u} ⊆ ⋃ n, Ioc ⊥ (v n : R) := fun s hs ↦ by
+    obtain ⟨n, hn⟩ := (hv.eventually_ge_atTop ⟨s, hs.2⟩).exists
+    exact mem_iUnion.2 ⟨n, hs.1, hn⟩
+  have h_mono : Monotone fun n ↦ Ioc ⊥ (v n : R) := fun _ _ hmn ↦
+    Ioc_subset_Ioc_right (hv_mono hmn)
+  refine (measure_mono h_union).trans ?_
+  rw [h_mono.measure_iUnion]
+  refine iSup_le fun n ↦ ?_
+  rw [hf.stieltjesMeasureOfMono_Ioc hf_rc]
+  exact le_iSup₂_of_le (v n : R) (v n).property le_rfl
 
 /-- On an index with a top element, the Stieltjes measure of a monotone right-continuous
 function `f` gives mass `f ⊤ - f a` to `Ioi a`. -/
