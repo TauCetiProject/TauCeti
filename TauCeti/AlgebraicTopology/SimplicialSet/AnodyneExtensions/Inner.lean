@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Inner.PushoutProduct
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 import Mathlib.CategoryTheory.LiftingProperties.ParametrizedAdjunction
+import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 
 /-!
 # Inner anodyne extensions: factorization and restriction
@@ -27,6 +28,8 @@ analogues of `SSet.rlp_monomorphisms_pullbackObjObjπ` and `SSet.rlp_monomorphis
 * `SSet.hasFunctorialFactorization_innerAnodyneExtensions` and
   `SSet.isWeakFactorizationSystem_innerAnodyneExtensions`: the weak factorization system of inner
   anodyne extensions and inner fibrations.
+* `SSet.innerFibrantReplacement`: a functorial replacement of simplicial sets by quasicategories,
+  with the natural inner anodyne extension `SSet.innerFibrantReplacementι` to it.
 * `SSet.innerAnodyneExtensions.rlp_monomorphisms_pullbackObjObjπ`: the pullback-hom of an inner
   anodyne extension and an inner fibration is a trivial fibration.
 * `SSet.innerAnodyneExtensions.rlp_monomorphisms_pre_app`: restriction of functors to a
@@ -58,6 +61,44 @@ instance isWeakFactorizationSystem_innerAnodyneExtensions :
     IsWeakFactorizationSystem innerAnodyneExtensions.{u} innerFibrations.{u} where
   rlp := rlp_llp_rlp _
   llp := rfl
+
+/-- A functorial replacement of simplicial sets by quasicategories: the middle object of the chosen
+functorial factorization of `X ⟶ ⊤_ SSet` as an inner anodyne extension followed by an inner
+fibration. -/
+noncomputable def innerFibrantReplacement : SSet.{u} ⥤ SSet.{u} where
+  obj X := ((functorialFactorizationData innerAnodyneExtensions.{u}
+    innerFibrations.{u}).factorizationData (terminal.from X)).Z
+  map f := (functorialFactorizationData innerAnodyneExtensions.{u} innerFibrations.{u}).mapZ
+    (Arrow.homMk f (𝟙 (⊤_ SSet.{u})) (terminal.hom_ext _ _))
+  map_id X := by
+    rw [← FunctorialFactorizationData.mapZ_id]
+    congr 1
+  map_comp f g := by
+    rw [← FunctorialFactorizationData.mapZ_comp]
+    congr 1
+
+/-- The natural map from a simplicial set to its functorial replacement by a quasicategory. -/
+noncomputable def innerFibrantReplacementι : 𝟭 SSet.{u} ⟶ innerFibrantReplacement where
+  app X := ((functorialFactorizationData innerAnodyneExtensions.{u}
+    innerFibrations.{u}).factorizationData (terminal.from X)).i
+  naturality _ _ f := ((functorialFactorizationData innerAnodyneExtensions.{u}
+    innerFibrations.{u}).i_mapZ
+      (Arrow.homMk f (𝟙 (⊤_ SSet.{u})) (terminal.hom_ext _ _))).symm
+
+/-- The map from a simplicial set to its functorial replacement is an inner anodyne extension. -/
+lemma innerAnodyneExtensions_innerFibrantReplacementι_app (X : SSet.{u}) :
+    innerAnodyneExtensions (innerFibrantReplacementι.app X) :=
+  ((functorialFactorizationData innerAnodyneExtensions.{u}
+    innerFibrations.{u}).factorizationData (terminal.from X)).hi
+
+instance (X : SSet.{u}) : Mono (innerFibrantReplacementι.app X) :=
+  anodyneExtensions_le_monomorphisms _
+    (innerAnodyneExtensions_le _ (innerAnodyneExtensions_innerFibrantReplacementι_app X))
+
+instance (X : SSet.{u}) : Quasicategory (innerFibrantReplacement.obj X) := by
+  let F := (functorialFactorizationData innerAnodyneExtensions.{u}
+    innerFibrations.{u}).factorizationData (terminal.from X)
+  exact (quasicategory_iff_of_isTerminal F.p terminalIsTerminal).2 ⟨F.hp⟩
 
 namespace innerAnodyneExtensions
 

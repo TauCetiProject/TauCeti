@@ -27,6 +27,8 @@ localizing at the empty marking is equivalent to being a categorical equivalence
   the identity.
 * `SSet.IsLocalization.isCategoricalEquivalence_of_isEquivalence`: a compatible comparison map
   between localizations with quasicategory targets is a categorical equivalence.
+* `SSet.IsLocalization.isCategoricalEquivalence_of_comp_eq`: the same for a comparison map that
+  commutes strictly with the localization maps.
 * `SSet.IsLocalization.exists_isCategoricalEquivalence`: any two such localizations admit a
   compatible categorical equivalence.
 * `SSet.isLocalization_empty_iff`: a map between quasicategories localizes at the empty marking
@@ -102,6 +104,17 @@ theorem isCategoricalEquivalence_of_isEquivalence [Quasicategory D] [Quasicatego
   obtain ⟨ε, hε⟩ := HomotopyCategory.nonempty_iso_mk_iff.1
     (nonempty_iso_comp_id_of_isEquivalence hf' β hβ α hα)
   exact QCat.isCategoricalEquivalence_of_isEquivalence_comp (ObjectProperty.homMk h) hη hε
+
+/-- A comparison map between localizations of the same simplicial set at the same marking,
+with quasicategory targets, is a categorical equivalence if it commutes with the localization
+maps. -/
+theorem isCategoricalEquivalence_of_comp_eq [Quasicategory D] [Quasicategory E]
+    (hf : IsLocalization f W) {f' : C ⟶ E} (hf' : IsLocalization f' W) {g : D ⟶ E}
+    (h : f ≫ g = f') :
+    QCat.IsCategoricalEquivalence (X := ⟨D, inferInstance⟩) (Y := ⟨E, inferInstance⟩)
+      (ObjectProperty.homMk g) := by
+  subst h
+  exact hf.isCategoricalEquivalence_of_isEquivalence hf' g (Edge.id _) (Edge.isEquivalence_id _)
 
 /-- Any two localizations of the same simplicial set at the same marking, with quasicategory
 targets, are related by a categorical equivalence compatible with the localization maps up to
