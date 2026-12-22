@@ -256,7 +256,6 @@ theorem standardRowDatum_one :
 
 omit s in
 /-- The column datum of the standard first rows takes value one on the standard first columns. -/
-@[simp high] -- No simp lemma reduces the product of these two blocks of the identity.
 theorem standardColDatum_one :
     O.standardColDatum χ ((1 : Matrix (b ⊕ a) (b ⊕ a) O).toRows₁)
       (((1 : Matrix (b ⊕ a) (b ⊕ a) O).toCols₁).map Subtype.val) = 1 := by
