@@ -50,6 +50,8 @@ the target of `c.extend I`, and its inverse is `C^n` on the target of `c.extendT
 * `TauCeti.extChartAtDiffeomorph`: on a boundaryless model, the extended chart at a point as a
   native `C^n` diffeomorphism from `TauCeti.chartSourceOpens` onto `TauCeti.extChartTargetOpens`,
   the open target of the chart in the model vector space.
+* `TauCeti.isOpenEmbedding_extChartAt_symm`: on a boundaryless model, the inverse extended chart is
+  an open embedding of `TauCeti.extChartTargetOpens` into the manifold.
 * `TauCeti.extChartAtRestrictDiffeomorph`: the extended chart at a point, restricted to the
   preimage of an open subset `C` of its target, as a native `C^n` diffeomorphism onto `C`; no
   boundarylessness is needed.
@@ -490,6 +492,13 @@ theorem coe_extChartAtDiffeomorph_symm_apply [I.Boundaryless] [IsManifold I n M]
     (z : extChartTargetOpens I x) :
     ((extChartAtDiffeomorph (I := I) n x).symm z : M) = (extChartAt I x).symm z :=
   (rfl)
+
+/-- On a boundaryless model, the inverse of the extended chart at `x` embeds its open target as
+an open subset of the manifold. -/
+theorem isOpenEmbedding_extChartAt_symm [I.Boundaryless] (x : M) :
+    Topology.IsOpenEmbedding (fun z : extChartTargetOpens I x ↦ (extChartAt I x).symm z) :=
+  (chartSourceOpens H x).isOpenEmbedding'.comp
+    (extChartAtDiffeomorph (I := I) 0 x).symm.toHomeomorph.isOpenEmbedding
 
 variable (n) in
 /-- The extended chart at `x` restricts to a native `C^n` diffeomorphism from the open subset

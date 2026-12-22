@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Excision
 public import TauCeti.AlgebraicTopology.Singular.Twisted.LocallyFinite.Tower
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Triple.Excision
 public import TauCeti.Topology.Compactness.SigmaCompact
 
 /-!
@@ -29,9 +30,17 @@ long exact sequence of the triple `(X, X \ Kₙ, A)` the quotient `H_j(X, A; L) 
 is an isomorphism. These isomorphisms are compatible with the transition maps of the tower, which
 are therefore bijective. Hence the `lim¹` term of the Milnor sequence vanishes and the limit is
 `H_j(X, A; L)`. The isomorphism is characterized by its components: composed with the quotient to
-`H_j(X, X \ Kₙ; L)` it is the relative class of a locally finite chain in `H_j(U, U \ Kₙ; L)`,
-followed by excision
-(`TauCeti.LocalCoefficientSystem.twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv`).
+`H_j(X, X \ C; L)`, for any compact set `C ⊆ U`, it is the relative class of a locally finite
+chain in `H_j(U, U \ C; L)`, followed by excision
+(`TauCeti.LocalCoefficientSystem.twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv`). For
+`C = Kₙ` the quotient is an isomorphism; the case of a general `C` follows by naturality of excision
+(`TopPair.twistedChainComplexTotalToOuter_comp_twistedChainComplexMap_excisionMap`).
+
+The hypotheses hold when `X` is compact and regular, `A` is closed, and `A` has open
+neighbourhoods `N₀, N₁, …` with vanishing relative homology `H_*(Nₘ, A; L)` such that every open
+neighbourhood of `A` contains one of them: the complements of suitably chosen `Nₘ`, each
+containing the closure of the next one, form such an exhaustion
+(`TauCeti.LocalCoefficientSystem.borelMooreHomologyComplEquivOfNhds`).
 
 For example, `X = [0, 1]`, `A = {0, 1}` and `Kₙ = [1/(n+3), 1 - 1/(n+3)]` satisfy these hypotheses,
 giving `H₁^{BM}((0, 1)) ≃ H₁([0, 1], {0, 1})`, while the ordinary homology `H₁((0, 1))` vanishes.
@@ -42,6 +51,10 @@ giving `H₁^{BM}((0, 1)) ≃ H₁([0, 1], {0, 1})`, while the ordinary homology
   `H^{BM}_j(X \ A; L) ≃ H_j(X, A; L)`.
 * `TauCeti.LocalCoefficientSystem.twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv`: its
   characterization through the relative classes of locally finite chains and excision.
+* `TauCeti.LocalCoefficientSystem.borelMooreHomologyComplEquivOfNhds`: the same isomorphism for a
+  closed subset of a compact regular space with cofinal open neighbourhoods of vanishing relative
+  homology, and its characterization
+  `TauCeti.LocalCoefficientSystem.twistedHomologyTotalToOuter_borelMooreHomologyComplEquivOfNhds`.
 
 ## References
 
@@ -60,6 +73,8 @@ open CategoryTheory Limits Opposite Topology
 universe u v w
 
 namespace TauCeti.LocalCoefficientSystem
+
+section Exhaustion
 
 variable {R : Type u} [Ring R] {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, max v w} R X)
   {A : Set X} {K : ℕ → Set X} (hK : ∀ n, IsCompact (K n)) (hKc : ∀ n, IsClosed (K n))
@@ -88,15 +103,8 @@ private lemma relativeChainComplexTower_map_comp_excision (n : ℕ) :
       (TopTriple.ofSubset (Set.compl_subset_compl.2 ((hsub n).trans interior_subset))
         ).twistedChainComplexTotalToOuter L := by
   rw [relativeChainComplexTower_map_succ]
-  refine TopPair.twistedChainComplex_hom_ext _ _ ?_
-  -- Both sides are induced by the inclusion `U → X` on ambient chains. The pairs of the tower and
-  -- of the triples agree with `TopPair.ofSubset` and `TopPair.interPair` only up to unfolding, so
-  -- `rw` cannot match them; the final `rfl` identifies the two excision maps' ambient inclusions.
-  erw [TopTriple.twistedChainComplexπ_comp_totalToOuter_assoc,
-    TopPair.twistedChainComplexπ_comp_twistedChainComplexMap,
-    TopPair.twistedChainComplexπ_comp_twistedChainComplexMap_assoc,
-    TopTriple.twistedChainComplexπ_comp_totalToOuter]
-  rfl
+  exact TopPair.twistedChainComplexTotalToOuter_comp_twistedChainComplexMap_excisionMap L Aᶜ
+    (Set.compl_subset_compl.2 ((hsub n).trans interior_subset))
 
 include hzero in
 /-- The quotient `H_j(X, A; L) ⟶ H_j(X, X \ Kₙ; L)` is an isomorphism. -/
@@ -233,10 +241,8 @@ def borelMooreHomologyComplEquiv (j : ℕ) :
   LinearEquiv.ofBijective (toTwistedHomology L hK hKA hsub hcover hzero j)
     (toTwistedHomology_bijective L hK hKc hKA hsub hcover hzero j)
 
-/-- The isomorphism `H^{BM}_j(X \ A; L) ≃ H_j(X, A; L)` followed by the quotient to
-`H_j(X, X \ Kₙ; L)` sends a class to the relative class of its locally finite representatives in
-`H_j(X \ A, X \ (A ∪ Kₙ); L)`, followed by excision. -/
-theorem twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv (j n : ℕ)
+/-- The characterization of `borelMooreHomologyComplEquiv` at the stage `Kₙ` of the exhaustion. -/
+private lemma twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv_stage (j n : ℕ)
     (x : borelMooreHomology
       ((pullback (X := TopCat.of ↥Aᶜ) ⟨Subtype.val, continuous_subtypeVal⟩).obj L) j) :
     ((TopTriple.ofSubset (hKA n)).twistedHomologyTotalToOuter L j).hom
@@ -256,5 +262,161 @@ theorem twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv (j n : ℕ)
   -- at the outer pair of the triple; they agree up to unfolding, which `rw` does not see.
   erw [ModuleCat.hom_comp, LinearMap.comp_apply]
   exact congrArg (fun f ↦ ModuleCat.Hom.hom f _) (outerIso L hKA hzero n j).inv_hom_id
+
+/-- The isomorphism `H^{BM}_j(X \ A; L) ≃ H_j(X, A; L)` followed by the quotient to
+`H_j(X, X \ C; L)`, for any compact set `C` disjoint from `A`, sends a class to the relative class
+of its locally finite representatives in `H_j(X \ A, X \ (A ∪ C); L)`, followed by excision. Since
+the quotient `H_j(X, A; L) ⟶ H_j(X, X \ Kₙ; L)` is an isomorphism, this determines the
+isomorphism. -/
+theorem twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv (j : ℕ) {C : Set X}
+    (hC : IsCompact C) (hCA : A ⊆ Cᶜ)
+    (x : borelMooreHomology
+      ((pullback (X := TopCat.of ↥Aᶜ) ⟨Subtype.val, continuous_subtypeVal⟩).obj L) j) :
+    ((TopTriple.ofSubset hCA).twistedHomologyTotalToOuter L j).hom
+        (borelMooreHomologyComplEquiv L hK hKc hKA hsub hcover hzero j x) =
+      (TopPair.twistedHomologyMap (TopPair.excisionMap Aᶜ Cᶜ) L j).hom
+        ((HomologicalComplex.homologyMap (TopPair.locallyFiniteChainComplexToRelative
+          (TopPair.ofSubset (X := TopCat.of ↥Aᶜ) (Subtype.val ⁻¹' C)ᶜ) _
+          (IsInducing.subtypeVal.isCompact_preimage' hC
+            ((Set.subset_compl_comm.1 hCA).trans_eq Subtype.range_coe.symm)
+            ).compl_range_ofSubset_compl_map) j).hom x) := by
+  have hC' : IsCompact (Subtype.val ⁻¹' C : Set ↥Aᶜ) := IsInducing.subtypeVal.isCompact_preimage'
+    hC ((Set.subset_compl_comm.1 hCA).trans_eq Subtype.range_coe.symm)
+  -- `C` lies in some `Kₙ`, since its preimage in `X \ A` lies in a stage of the exhaustion.
+  obtain ⟨n, hn⟩ := (complExhaustion hK hKA hsub hcover).exists_superset_of_isCompact hC'
+  have hCn : C ⊆ K n := fun x hx ↦ hn (a := ⟨x, Set.subset_compl_comm.1 hCA hx⟩) hx
+  have hB : (K n)ᶜ ⊆ Cᶜ := Set.compl_subset_compl.2 hCn
+  -- Relative classes and excision for `Kₙ` and for `C` are related by the quotients
+  -- `C(X \ A, X \ (A ∪ Kₙ); L) ⟶ C(X \ A, X \ (A ∪ C); L)` and
+  -- `C(X, X \ Kₙ; L) ⟶ C(X, X \ C; L)`.
+  have hchain :=
+    (TopTriple.locallyFiniteChainComplexToRelative_comp_twistedChainComplexTotalToOuter_assoc
+      (TopTriple.ofSubset (X := TopCat.of ↥Aᶜ)
+        (Set.compl_subset_compl.2 (Set.preimage_mono (f := Subtype.val) hCn)))
+      (complSystem L A) (CompactExhaustion.isCompact (complExhaustion hK hKA hsub hcover) n
+        ).compl_range_ofSubset_compl_map hC'.compl_range_ofSubset_compl_map
+      (TopPair.twistedChainComplexMap (TopPair.excisionMap Aᶜ Cᶜ) L)).symm.trans
+    (congrArg (_ ≫ ·)
+      (TopPair.twistedChainComplexTotalToOuter_comp_twistedChainComplexMap_excisionMap L Aᶜ hB))
+  have h := (HomologicalComplex.homologyMap_comp _ _ j).symm.trans
+    ((congrArg (HomologicalComplex.homologyMap · j) hchain).trans
+      ((HomologicalComplex.homologyMap_comp _ _ j).trans
+        (congrArg (_ ≫ ·) (HomologicalComplex.homologyMap_comp _ _ j))))
+  -- The quotient to `H_j(X, X \ C; L)` factors through the quotient to `H_j(X, X \ Kₙ; L)`.
+  -- The pairs of the triples agree only up to unfolding, so the equalities are composed as terms.
+  exact (congrArg (fun f ↦ ModuleCat.Hom.hom f _)
+    (TopTriple.twistedHomologyTotalToOuter_ofSubset_comp (hKA n) hB L j).symm).trans <|
+      (congrArg _ (twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv_stage
+        L hK hKc hKA hsub hcover hzero j n x)).trans
+        (congrArg (fun f ↦ ModuleCat.Hom.hom f x) h.symm)
+
+end Exhaustion
+
+section CofinalNeighbourhoods
+
+/-! ### Cofinal neighbourhoods
+
+In a compact regular space, a closed set `A` whose open neighbourhoods `Nₘ` are cofinal and have
+vanishing relative homology `H_*(Nₘ, A; L)` gives a compact exhaustion of `X \ A` as in
+`borelMooreHomologyComplEquiv`. The exhaustion consists of the complements of suitably chosen
+`Nₘ`, each containing the closure of the next one. -/
+
+variable {R : Type u} [Ring R] {X : TopCat.{v}} (L : LocalCoefficientSystem.{u, v, max v w} R X)
+  [CompactSpace X] [RegularSpace X] {A : Set X} (hA : IsClosed A) {N : ℕ → Set X}
+  (hN : ∀ m, IsOpen (N m)) (hAN : ∀ m, A ⊆ N m)
+  (hcof : ∀ W, IsOpen W → A ⊆ W → ∃ m, N m ⊆ W)
+  (hzero : ∀ m k, IsZero ((TopPair.ofInclusion (hAN m)).twistedHomology
+    ((TopPair.ofSubset (N m)).subspaceSystem L) k))
+
+include hA hN hAN hcof in
+/-- Inside any two of the neighbourhoods lies the closure of a third. -/
+private lemma exists_closure_subset_inter (a b : ℕ) : ∃ m, closure (N m) ⊆ N a ∩ N b := by
+  obtain ⟨V, hV, hAV, hVab⟩ := hA.isCompact.exists_isOpen_closure_subset
+    (((hN a).inter (hN b)).mem_nhdsSet.2 (Set.subset_inter (hAN a) (hAN b)))
+  obtain ⟨m, hm⟩ := hcof V hV hAV
+  exact ⟨m, (closure_mono hm).trans hVab⟩
+
+/-- The indices of the chosen neighbourhoods: the closure of each lies in the previous one and in
+the neighbourhood with the previous index. -/
+private noncomputable def nhdsIndex : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => (exists_closure_subset_inter hA hN hAN hcof (nhdsIndex n) n).choose
+
+private lemma closure_nhdsIndex_succ_subset (n : ℕ) :
+    closure (N (nhdsIndex hA hN hAN hcof (n + 1))) ⊆ N (nhdsIndex hA hN hAN hcof n) ∩ N n :=
+  (exists_closure_subset_inter hA hN hAN hcof (nhdsIndex hA hN hAN hcof n) n).choose_spec
+
+/-- The compact exhaustion of `X \ A` by the complements of the chosen neighbourhoods. -/
+private abbrev nhdsExhaustion (n : ℕ) : Set X := (N (nhdsIndex hA hN hAN hcof n))ᶜ
+
+private lemma isClosed_nhdsExhaustion (n : ℕ) : IsClosed (nhdsExhaustion hA hN hAN hcof n) :=
+  (hN _).isClosed_compl
+
+private lemma subset_compl_nhdsExhaustion (n : ℕ) : A ⊆ (nhdsExhaustion hA hN hAN hcof n)ᶜ := by
+  rw [compl_compl]
+  exact hAN _
+
+private lemma nhdsExhaustion_subset_interior_succ (n : ℕ) :
+    nhdsExhaustion hA hN hAN hcof n ⊆ interior (nhdsExhaustion hA hN hAN hcof (n + 1)) := by
+  rw [interior_compl]
+  exact Set.compl_subset_compl.2 ((closure_nhdsIndex_succ_subset hA hN hAN hcof n).trans
+    Set.inter_subset_left)
+
+private lemma exists_mem_nhdsExhaustion {x : X} (hx : x ∉ A) :
+    ∃ n, x ∈ nhdsExhaustion hA hN hAN hcof n := by
+  -- A closed neighbourhood `t` of `x` misses `A`, and some `Nₘ` misses `t`.
+  obtain ⟨t, ht, htc, htA⟩ := exists_mem_nhds_isClosed_subset (hA.isOpen_compl.mem_nhds hx)
+  obtain ⟨m, hm⟩ := hcof tᶜ htc.isOpen_compl (Set.subset_compl_comm.1 htA)
+  exact ⟨m + 1, fun hxN ↦ hm ((subset_closure.trans
+    (closure_nhdsIndex_succ_subset hA hN hAN hcof m)) hxN).2 (mem_of_mem_nhds ht)⟩
+
+include hzero in
+private lemma isZero_twistedHomology_nhdsExhaustion (n k : ℕ) :
+    IsZero ((TopPair.ofInclusion (subset_compl_nhdsExhaustion hA hN hAN hcof n)).twistedHomology
+      ((TopPair.ofSubset (nhdsExhaustion hA hN hAN hcof n)ᶜ).subspaceSystem L) k) := by
+  -- The complement of the complement of `Nₘ` is `Nₘ` only propositionally.
+  have (U : Set X) (hU : U = N (nhdsIndex hA hN hAN hcof n)) (hAU : A ⊆ U) :
+      IsZero ((TopPair.ofInclusion hAU).twistedHomology
+        ((TopPair.ofSubset U).subspaceSystem L) k) := by
+    subst hU
+    exact hzero _ k
+  exact this _ (compl_compl _) _
+
+/-- **Borel–Moore homology of the complement of a set with cofinal good neighbourhoods.** Let `A`
+be a closed subset of a compact regular space `X`, and let `N₀, N₁, …` be open neighbourhoods of
+`A` such that every open neighbourhood of `A` contains one of them, and such that each relative
+homology `H_*(Nₘ, A; L)` vanishes, for instance because `Nₘ` strong deformation retracts onto `A`.
+Then the Borel–Moore homology of `X \ A`, with coefficients in the restriction of `L`, is the
+relative homology of `(X, A)`: `H^{BM}_j(X \ A; L) ≃ H_j(X, A; L)`. -/
+def borelMooreHomologyComplEquivOfNhds (j : ℕ) :
+    borelMooreHomology
+        ((pullback (X := TopCat.of ↥Aᶜ) ⟨Subtype.val, continuous_subtypeVal⟩).obj L) j ≃ₗ[R]
+      (TopPair.ofSubset A).twistedHomology L j :=
+  borelMooreHomologyComplEquiv L (fun n ↦ (isClosed_nhdsExhaustion hA hN hAN hcof n).isCompact)
+    (isClosed_nhdsExhaustion hA hN hAN hcof) (subset_compl_nhdsExhaustion hA hN hAN hcof)
+    (nhdsExhaustion_subset_interior_succ hA hN hAN hcof)
+    (fun _ hx ↦ exists_mem_nhdsExhaustion hA hN hAN hcof hx)
+    (isZero_twistedHomology_nhdsExhaustion L hA hN hAN hcof hzero) j
+
+/-- The isomorphism `H^{BM}_j(X \ A; L) ≃ H_j(X, A; L)` followed by the quotient to
+`H_j(X, X \ C; L)`, for any compact set `C` disjoint from `A`, sends a class to the relative class
+of its locally finite representatives in `H_j(X \ A, X \ (A ∪ C); L)`, followed by excision.
+Taking for `C` the complement of one of the neighbourhoods `Nₘ`, the quotient is an isomorphism, so
+this determines the isomorphism. -/
+theorem twistedHomologyTotalToOuter_borelMooreHomologyComplEquivOfNhds (j : ℕ) {C : Set X}
+    (hC : IsCompact C) (hCA : A ⊆ Cᶜ)
+    (x : borelMooreHomology
+      ((pullback (X := TopCat.of ↥Aᶜ) ⟨Subtype.val, continuous_subtypeVal⟩).obj L) j) :
+    ((TopTriple.ofSubset hCA).twistedHomologyTotalToOuter L j).hom
+        (borelMooreHomologyComplEquivOfNhds L hA hN hAN hcof hzero j x) =
+      (TopPair.twistedHomologyMap (TopPair.excisionMap Aᶜ Cᶜ) L j).hom
+        ((HomologicalComplex.homologyMap (TopPair.locallyFiniteChainComplexToRelative
+          (TopPair.ofSubset (X := TopCat.of ↥Aᶜ) (Subtype.val ⁻¹' C)ᶜ) _
+          (IsInducing.subtypeVal.isCompact_preimage' hC
+            ((Set.subset_compl_comm.1 hCA).trans_eq Subtype.range_coe.symm)
+            ).compl_range_ofSubset_compl_map) j).hom x) :=
+  twistedHomologyTotalToOuter_borelMooreHomologyComplEquiv L _ _ _ _ _ _ j hC hCA x
+
+end CofinalNeighbourhoods
 
 end TauCeti.LocalCoefficientSystem

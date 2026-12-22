@@ -71,6 +71,12 @@ theorem finFrameVector_def :
     D.finFrameVector g t a w b = (D.adelicFramesAt g t).2 *ᵥ Sum.elim (Sum.elim a b) w :=
   (rfl)
 
+/-- The finite frame vector of sums is the sum of the finite frame vectors. -/
+theorem finFrameVector_add (a' : p → 𝔸ᶠ[E]) (w' : n₀ → 𝔸ᶠ[E]) (b' : p → 𝔸ᶠ[E]) :
+    D.finFrameVector g t (a + a') (w + w') (b + b') =
+      D.finFrameVector g t a w b + D.finFrameVector g t a' w' b' := by
+  simp only [finFrameVector_def, ← mulVec_add, Sum.elim_add_add]
+
 /-- Projecting a finite frame vector to a set of places projects its three parts. -/
 @[simp]
 theorem projectPlaces_finFrameVector (U : Set (HeightOneSpectrum (𝓞 E))) :

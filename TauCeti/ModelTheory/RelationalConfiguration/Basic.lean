@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.SetTheory.Cardinal.Continuum
 public import TauCeti.Algebra.GroupAction.FiniteSupportPerm
+import Mathlib.MeasureTheory.Constructions.Cylinders
 
 /-!
 # Relational configurations
@@ -53,6 +54,8 @@ configuration by deciding its relations (`ofStructure`).
 
 * `TauCeti.RelationalConfiguration.measurable_iff` — a map into configurations is measurable
   exactly when each atom coordinate is;
+* `TauCeti.RelationalConfiguration.exists_countable_mem_iff_of_measurableSet` — a measurable set
+  of configurations is determined by countably many atoms, however many atoms there are;
 * `TauCeti.RelationalConfiguration.mk_eq_two_power` — there are `2 ^ #(Atom L V)`
   configurations;
 * `TauCeti.RelationalConfiguration.mk_le_continuum` and
@@ -145,6 +148,18 @@ theorem Atom.exists_eq_atom_of_isEmpty [IsEmpty V] (a : Atom L V) :
   cases n with
   | zero => exact ⟨R, by rw [Subsingleton.elim x Fin.elim0]; exact (Atom.eta _).symm⟩
   | succ n => exact isEmptyElim (x 0)
+
+/-- In a language whose relation symbols are all unary, every atom is `R(v)` for a unary symbol
+`R` and an element `v`. -/
+theorem Atom.exists_eq_atom_of_unary [IsEmpty (L.Relations 0)]
+    [∀ n, IsEmpty (L.Relations (n + 2))] (a : Atom L V) :
+    ∃ (R : L.Relations 1) (v : V), a = atom R ![v] := by
+  induction a using Atom.induction_atom with
+  | @h n R x =>
+    rcases n with _ | _ | n
+    · exact isEmptyElim R
+    · exact ⟨R, x 0, congrArg (atom R) (funext fun i => by fin_cases i; rfl)⟩
+    · exact isEmptyElim R
 
 /-- Relabel the arguments of an atom along a vertex map. -/
 def Atom.map (f : V → W) (a : Atom L V) : Atom L W := ⟨a.1, a.2.1, f ∘ a.2.2⟩
@@ -241,11 +256,16 @@ theorem eval_mk (c : Atom L V → Bool) (a : Atom L V) : (mk c).eval a = c a := 
 theorem ext {c d : RelationalConfiguration L V} (h : ∀ a, c.eval a = d.eval a) : c = d :=
   funext h
 
+/-- A configuration is rebuilt from its values at atoms. -/
+@[simp]
+theorem mk_eval (c : RelationalConfiguration L V) : mk c.eval = c :=
+  ext fun a => eval_mk _ a
+
 /-- A configuration is its truth-value function on atoms, through `eval` and `mk`. -/
 def equivFun : RelationalConfiguration L V ≃ (Atom L V → Bool) where
   toFun c := c.eval
   invFun := mk
-  left_inv _ := ext fun a => eval_mk _ a
+  left_inv := mk_eval
   right_inv f := funext (eval_mk f)
 
 @[simp]
@@ -324,6 +344,20 @@ theorem measurable_mk : Measurable (mk : (Atom L V → Bool) → RelationalConfi
 theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {F : Ω → RelationalConfiguration L V} :
     Measurable F ↔ ∀ a, Measurable fun ω => (F ω).eval a :=
   measurable_pi_iff (X := fun _ : Atom L V => Bool)
+
+/-- **Measurable sets depend on countably many atoms.** Membership in a measurable set of
+configurations is decided by the values at some countable set of atoms, even when there are
+uncountably many atoms. -/
+theorem exists_countable_mem_iff_of_measurableSet {S : Set (RelationalConfiguration L V)}
+    (hS : MeasurableSet S) :
+    ∃ I : Set (Atom L V), I.Countable ∧
+      ∀ ⦃c d : RelationalConfiguration L V⦄, Set.EqOn c.eval d.eval I → (c ∈ S ↔ d ∈ S) := by
+  obtain ⟨I, t, hI, hSt⟩ := (hS.preimage measurable_mk).eq_preimage_restrict_countable
+  have hmem (c : RelationalConfiguration L V) : c ∈ S ↔ I.domRestrict c.eval ∈ t := by
+    simpa only [Set.mem_preimage, mk_eval] using Set.ext_iff.1 hSt c.eval
+  refine ⟨I, hI, fun c d hcd => ?_⟩
+  rw [hmem, hmem,
+    show I.domRestrict c.eval = I.domRestrict d.eval from funext fun a => hcd a.property]
 
 /-! ### Restriction -/
 

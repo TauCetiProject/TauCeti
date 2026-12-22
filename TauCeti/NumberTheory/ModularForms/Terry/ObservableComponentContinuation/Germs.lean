@@ -71,7 +71,7 @@ theorem upperHalfPlaneComponentGermMap_eq_zero_iff (τ₀ : ℍ) (F : ℍ → V)
       change ((fun τ ↦ a (F τ)) : Filter.Germ (𝓝 τ₀) ℂ) =
         ((0 : ℍ → ℂ) : Filter.Germ (𝓝 τ₀) ℂ) at h
       exact Filter.Germ.coe_eq.mp h
-    apply UpperHalfPlane.eq_zero_of_frequently ha
+    apply UpperHalfPlane.eq_zero_of_frequently ha (τ := τ₀)
     let : NeBot (𝓝[≠] τ₀) := PerfectSpace.not_isolated τ₀
     have hp : ∀ᶠ τ in 𝓝[≠] τ₀, a (F τ) = 0 := by
       filter_upwards [hev.filter_mono inf_le_left] with τ hτ

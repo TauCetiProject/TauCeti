@@ -29,7 +29,9 @@ the composite of `s` with the projection onto `B k` agrees with applying Mathlib
 `Algebra.TensorProduct.piRight` decomposition, projecting to coordinate `k`, and then applying the
 base change of `s` (`AlgHom.sectionBaseChange_comp_evalAlgHom`).
 
-For a finite family the left distribution is `piLeft`.
+For a finite family the left distribution is `piLeft`. In `(∀ i, A i) ⊗[R] (∀ i, A i)`, a
+product with an element of `A j ⊗[R] A j`, placed in the `j`-th components by `Pi.single j` on
+both legs, is computed in `A j ⊗[R] A j`.
 
 ## Main declarations
 
@@ -37,11 +39,22 @@ For a finite family the left distribution is `piLeft`.
 * `Algebra.TensorProduct.piScalarRight_symm_single`: the inverse of Mathlib's
   `Algebra.TensorProduct.piScalarRight` on `Pi.single i x`.
 * `Algebra.TensorProduct.piLeft`: `(∀ i, A i) ⊗[R] B ≃ₐ[R] ∀ i, A i ⊗[R] B` for finite `ι`.
+* `Algebra.TensorProduct.mul_map_single_single`, `Algebra.TensorProduct.map_single_single_mul`:
+  in `(∀ i, A i) ⊗[R] (∀ i, A i)`, a product with an element of `A j ⊗[R] A j` placed in the
+  `j`-th components only sees the `j`-th components of the other factor.
+* `Algebra.TensorProduct.assoc_map_single_tmul_one_mul`,
+  `Algebra.TensorProduct.one_tmul_map_single_mul_assoc`: the analogous computation of the triple
+  products `(x ⊗ 1)(1 ⊗ y)` and `(1 ⊗ y)(x ⊗ 1)` in `(∀ i, A i)^{⊗ 3}`.
 * `TauCeti.isPushout_pi`: pointwise pushouts of finitely many algebras along a common map give a
   pushout of the products, since base change commutes with finite products.
 * `AlgHom.sectionBaseChange_comp_evalAlgHom`: the base change of an `A`-algebra map
   `s : B k →ₐ[A] A`, composed with the projection onto `B k`, through Mathlib's
   `Algebra.TensorProduct.piRight`.
+
+## Implementation notes
+
+Instance search does not find the distributivity laws of the triple tensor power of `∀ i, A i`,
+so the proofs computing products there first record its semiring structure as a local instance.
 -/
 
 public section
@@ -97,6 +110,16 @@ theorem prodLeft_apply_snd (z : (A₁ × A₂) ⊗[R] B) :
   induction z using _root_.TensorProduct.inductionOn with
   | tmul a b => simp
   | add x y hx hy => simp [hx, hy]
+
+/-- Splitting a binary product in the first tensor factor commutes with maps in
+the second factor. -/
+theorem prodLeft_map {C : Type*} [Semiring C] [Algebra R C]
+    (g : B →ₐ[R] C) (x : (A₁ × A₂) ⊗[R] B) :
+    prodLeft R S A₁ A₂ C (map (AlgHom.id S (A₁ × A₂)) g x) =
+      Prod.map (map (AlgHom.id S A₁) g) (map (AlgHom.id S A₂) g) (prodLeft R S A₁ A₂ B x) := by
+  apply Prod.ext <;>
+    simp only [Prod.map_fst, Prod.map_snd, prodLeft_apply_fst, prodLeft_apply_snd,
+      ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
 
 /-- The inverse of `prodLeft` sends `(a₁ ⊗ₜ b, a₂ ⊗ₜ b)` to `(a₁, a₂) ⊗ₜ b`. -/
 @[simp]
@@ -170,7 +193,98 @@ theorem piLeft_symm_single_eq_map (i : ι) (x : A i ⊗[R] B) :
   | tmul a b => simp
   | add x y hx hy => simp [Pi.single_add, hx, hy]
 
+/-- Splitting a finite product in the first tensor factor commutes with maps in
+the second factor. -/
+theorem piLeft_map {C : Type*} [Semiring C] [Algebra R C]
+    (g : B →ₐ[R] C) (x : (∀ i, A i) ⊗[R] B) (i : ι) :
+    piLeft R A C (map (AlgHom.id R (∀ i, A i)) g x) i =
+      map (AlgHom.id R (A i)) g (piLeft R A B x i) := by
+  simp only [piLeft_apply, ← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, AlgHom.id_comp]
+
 end piLeft
+
+section single
+
+variable {R ι : Type*} {A : ι → Type*} [CommSemiring R] [∀ i, Semiring (A i)]
+  [∀ i, Algebra R (A i)] [DecidableEq ι]
+
+/-- In `(∀ i, A i) ⊗[R] (∀ i, A i)`, multiplying on the right by an element of `A j ⊗[R] A j`
+placed in the `j`-th components only sees the `j`-th components of the left factor. -/
+theorem mul_map_single_single (x : (∀ i, A i) ⊗[R] (∀ i, A i)) (j : ι) (y : A j ⊗[R] A j) :
+    x * _root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j) y =
+      _root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j)
+        (_root_.TensorProduct.map (LinearMap.proj j) (LinearMap.proj j) x * y) := by
+  induction x using _root_.TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [add_mul, map_add, hx, hx']
+  | tmul a b =>
+    induction y using _root_.TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [mul_add, map_add, hy, hy']
+    | tmul c d => simp [← Pi.single_mul_right]
+
+/-- In `(∀ i, A i) ⊗[R] (∀ i, A i)`, multiplying on the left by an element of `A j ⊗[R] A j`
+placed in the `j`-th components only sees the `j`-th components of the right factor. -/
+theorem map_single_single_mul (j : ι) (y : A j ⊗[R] A j) (x : (∀ i, A i) ⊗[R] (∀ i, A i)) :
+    _root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j) y * x =
+      _root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j)
+        (y * _root_.TensorProduct.map (LinearMap.proj j) (LinearMap.proj j) x) := by
+  induction x using _root_.TensorProduct.inductionOn with
+  | add x x' hx hx' => simp only [mul_add, map_add, hx, hx']
+  | tmul a b =>
+    induction y using _root_.TensorProduct.inductionOn with
+    | add y y' hy hy' => simp only [add_mul, map_add, hy, hy']
+    | tmul c d => simp [← Pi.single_mul_left]
+
+/-- The `j`-th part of the triple product `(x ⊗ 1)(1 ⊗ y)` in `(∀ i, A i)^{⊗ 3}`, for `x` placed in
+the `i`-th components and `y` in the `j`-th components: it is computed in `A j ⊗[R] A j ⊗[R] A j`
+from the `j`-th components of `x`. -/
+theorem assoc_map_single_tmul_one_mul (i j : ι) (u : A i ⊗[R] A i) (v : A j ⊗[R] A j) :
+    _root_.TensorProduct.assoc R _ _ _
+        (_root_.TensorProduct.map (LinearMap.single R A i) (LinearMap.single R A i) u ⊗ₜ
+          (1 : ∀ i, A i)) *
+        ((1 : ∀ i, A i) ⊗ₜ _root_.TensorProduct.map (LinearMap.single R A j)
+          (LinearMap.single R A j) v) =
+      _root_.TensorProduct.map (LinearMap.single R A j)
+        (_root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j))
+        (_root_.TensorProduct.assoc R _ _ _ (_root_.TensorProduct.map (LinearMap.proj j)
+          (LinearMap.proj j) (_root_.TensorProduct.map (LinearMap.single R A i)
+            (LinearMap.single R A i) u) ⊗ₜ (1 : A j)) * ((1 : A j) ⊗ₜ v)) := by
+  let _ : Semiring ((∀ i, A i) ⊗[R] ((∀ i, A i) ⊗[R] (∀ i, A i))) := inferInstance
+  induction u using _root_.TensorProduct.inductionOn with
+  | add u u' hu hu' => simp only [map_add, _root_.TensorProduct.add_tmul, add_mul, hu, hu']
+  | tmul a b =>
+    induction v using _root_.TensorProduct.inductionOn with
+    | add v v' hv hv' => simp only [map_add, _root_.TensorProduct.tmul_add, mul_add, hv, hv']
+    | tmul c d =>
+      rcases eq_or_ne j i with rfl | h
+      · simp [← Pi.single_mul_right]
+      · simp [← Pi.single_mul_right, Pi.single_eq_of_ne h]
+
+/-- The `j`-th part of the triple product `(1 ⊗ y)(x ⊗ 1)` in `(∀ i, A i)^{⊗ 3}`, for `x` placed in
+the `i`-th components and `y` in the `j`-th components: it is computed in `A j ⊗[R] A j ⊗[R] A j`
+from the `j`-th components of `x`. -/
+theorem one_tmul_map_single_mul_assoc (i j : ι) (u : A i ⊗[R] A i) (v : A j ⊗[R] A j) :
+    ((1 : ∀ i, A i) ⊗ₜ _root_.TensorProduct.map (LinearMap.single R A j)
+        (LinearMap.single R A j) v) *
+        _root_.TensorProduct.assoc R _ _ _
+          (_root_.TensorProduct.map (LinearMap.single R A i) (LinearMap.single R A i) u ⊗ₜ
+            (1 : ∀ i, A i)) =
+      _root_.TensorProduct.map (LinearMap.single R A j)
+        (_root_.TensorProduct.map (LinearMap.single R A j) (LinearMap.single R A j))
+        (((1 : A j) ⊗ₜ v) * _root_.TensorProduct.assoc R _ _ _ (_root_.TensorProduct.map
+          (LinearMap.proj j) (LinearMap.proj j) (_root_.TensorProduct.map
+            (LinearMap.single R A i) (LinearMap.single R A i) u) ⊗ₜ (1 : A j))) := by
+  let _ : Semiring ((∀ i, A i) ⊗[R] ((∀ i, A i) ⊗[R] (∀ i, A i))) := inferInstance
+  induction u using _root_.TensorProduct.inductionOn with
+  | add u u' hu hu' => simp only [map_add, _root_.TensorProduct.add_tmul, mul_add, hu, hu']
+  | tmul a b =>
+    induction v using _root_.TensorProduct.inductionOn with
+    | add v v' hv hv' => simp only [map_add, _root_.TensorProduct.tmul_add, add_mul, hv, hv']
+    | tmul c d =>
+      rcases eq_or_ne j i with rfl | h
+      · simp [← Pi.single_mul_left]
+      · simp [← Pi.single_mul_left, Pi.single_eq_of_ne h]
+
+end single
 
 end Algebra.TensorProduct
 

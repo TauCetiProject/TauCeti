@@ -135,7 +135,7 @@ example (R : Type*) [CommRing R] [Nontrivial R] (Λ : PreLambdaStructure R) :
 /-- In the line-monomial structure on the Laurent polynomials `ℤ[u, u⁻¹]`,
 `λ² (u + u⁻¹) = 1`. -/
 example :
-    (lineMonomial (Multiplicative ℤ)).lambda 2
+    (lineMonomial (binomial ℤ) (Multiplicative ℤ)).lambda 2
         (MonoidAlgebra.of ℤ _ (Multiplicative.ofAdd 1) +
           MonoidAlgebra.of ℤ _ (Multiplicative.ofAdd (-1))) = 1 := by
   simp [lambda_add, Finset.Nat.sum_antidiagonal_succ, Ring.choose_one_of_two_le ℤ le_rfl,
@@ -144,7 +144,7 @@ example :
 /-- For the trivial monoid, the line-monomial structure is the binomial structure on `ℤ`. -/
 example (n : ℕ) (c : ℤ) :
     MonoidAlgebra.uniqueRingEquiv Unit
-        ((lineMonomial Unit).lambda n ((MonoidAlgebra.uniqueRingEquiv Unit).symm c)) =
+        ((lineMonomial (binomial ℤ) Unit).lambda n ((MonoidAlgebra.uniqueRingEquiv Unit).symm c)) =
       (binomial ℤ).lambda n c := by
   rw [MonoidAlgebra.uniqueRingEquiv_symm_apply, lineMonomial_lambda_single]
   simp
@@ -156,9 +156,11 @@ example : (binomial ℤ).adams 2 (-1) = -1 ∧ (-1 : ℤ) ^ 2 = 1 :=
 
 /-- In the line-monomial structure on the Laurent polynomials `ℤ[u, u⁻¹]`, `ψ² u = u²`. -/
 example :
-    (lineMonomial (Multiplicative ℤ)).adams 2 (MonoidAlgebra.of ℤ _ (Multiplicative.ofAdd 1)) =
+    (lineMonomial (binomial ℤ) (Multiplicative ℤ)).adams 2
+        (MonoidAlgebra.of ℤ _ (Multiplicative.ofAdd 1)) =
       MonoidAlgebra.of ℤ _ (Multiplicative.ofAdd 2) := by
-  rw [lineMonomial_adams_of two_ne_zero, ← ofAdd_nsmul, nsmul_eq_mul, mul_one, Nat.cast_ofNat]
+  rw [lineMonomial_adams_of isLine_binomial_one two_ne_zero, ← ofAdd_nsmul, nsmul_eq_mul, mul_one,
+    Nat.cast_ofNat]
 
 /-- The integral formula for `ψ³` in binomial `ℤ`: `ψ³ 2 = 2³ - 3 · 2 · λ² 2 + 3 λ³ 2 = 2`. -/
 example : (binomial ℤ).adams 3 2 = 2 := by

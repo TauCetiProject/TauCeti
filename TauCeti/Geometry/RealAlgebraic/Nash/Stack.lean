@@ -11,7 +11,7 @@ public import TauCeti.Geometry.RealAlgebraic.Stack.Delineation
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Geometry.RealAlgebraic.Semialgebraic.SharedRoots
 import TauCeti.Geometry.RealAlgebraic.Stack.Analytic
-import TauCeti.Geometry.RealAlgebraic.Stack.RootCount
+import TauCeti.Geometry.RealAlgebraic.Stack.Root.Count
 
 /-!
 # Delineations with semialgebraic and Nash coefficients

@@ -86,7 +86,6 @@ theorem exists_isOfExactOrder_pointsPullback_baseChange
     inferInstanceAs (QuasiCompact ((E.multiplesDivisor P N).subschemeι ≫ _))
   have : QuasiSeparated (Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap)).hom :=
     inferInstanceAs (QuasiSeparated ((E.multiplesDivisor P N).subschemeι ≫ _))
-  have : Smooth (Over.mk E.structureMap).hom := SmoothOfRelativeDimension.smooth 1 E.structureMap
   obtain ⟨j, g, _, hg, -⟩ := hc.exists_grpObj_isMonHom_overPullback
     (Over.homMk (E.multiplesDivisor P N).subschemeι rfl :
       Over.mk ((E.multiplesDivisor P N).subschemeι ≫ E.structureMap) ⟶ Over.mk E.structureMap)
