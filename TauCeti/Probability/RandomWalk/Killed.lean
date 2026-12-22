@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Data.Nat.RevPrefix
-public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.MarkovChain.RandomWalk
 public import TauCeti.Probability.Kernel.Composition.Power
@@ -65,9 +64,6 @@ fluctuation identities for ladder variables.
   and after reflecting them.
 * `MeasureTheory.Measure.infinitePi_map_position`: the position process is the Markov chain of
   the additive walk.
-* `TauCeti.Probability.survivalProb_rademacherMeasure_one`,
-  `TauCeti.Probability.survivalProb_rademacherMeasure_two`: the survival probabilities after one
-  and two steps for the fair sign law `TauCeti.Probability.rademacherMeasure`.
 * `MeasureTheory.Measure.survivalProb_pos`: from a nonnegative start, every finite horizon is
   survived with positive probability as soon as positive increments are possible.
 
@@ -149,6 +145,7 @@ theorem Ioi_subset_allowed (strict : Bool) : Ioi (0 : ℝ) ⊆ allowed strict :=
 def survives (strict : Bool) (x : ℝ) (n : ℕ) : Set (ℕ → ℝ) :=
   {w | ∀ j ∈ Icc 1 n, position x j w ∈ allowed strict}
 
+@[simp]
 theorem mem_survives {strict : Bool} {x : ℝ} {n : ℕ} {w : ℕ → ℝ} :
     w ∈ survives strict x n ↔ ∀ j ∈ Icc 1 n, position x j w ∈ allowed strict :=
   Iff.rfl
@@ -199,6 +196,7 @@ def splitWindow (q x y a b : ℝ) (n : ℕ) : Set (ℕ → ℝ) :=
   {w | w ∈ survives false x n ∧ (∀ j : ℕ, q * n < j → j ≤ n → y ≤ position x j w) ∧
     position x n w ∈ Icc (y + a) (y + b)}
 
+@[simp]
 theorem mem_splitWindow {q x y a b : ℝ} {n : ℕ} {w : ℕ → ℝ} :
     w ∈ splitWindow q x y a b n ↔ w ∈ survives false x n ∧
       (∀ j : ℕ, q * n < j → j ≤ n → y ≤ position x j w) ∧
@@ -491,38 +489,3 @@ theorem infinitePi_map_position [IsProbabilityMeasure μ] (x : ℝ) :
   simpa [position_eq_add_sum] using h.map_eq
 
 end MeasureTheory.Measure
-
-namespace TauCeti.Probability
-
-open RandomWalk
-
-/-! ### Fair signs from zero -/
-
-private theorem killedWalk_rademacherMeasure_univ (strict : Bool) (x : ℝ) (n : ℕ) :
-    rademacherMeasure.killedWalk strict x (n + 1) univ =
-      2⁻¹ * (allowed strict).indicator
-          (fun y ↦ rademacherMeasure.killedWalk strict y n univ) (x + -1) +
-        2⁻¹ * (allowed strict).indicator
-          (fun y ↦ rademacherMeasure.killedWalk strict y n univ) (x + 1) := by
-  rw [Measure.killedWalk_succ_apply strict x n MeasurableSet.univ, rademacherMeasure_eq,
-    lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure, lintegral_dirac,
-    lintegral_dirac]
-  norm_num [ENNReal.smul_def]
-
-/-- From zero with fair signs, both tests survive the first step with probability `1 / 2`. -/
-theorem survivalProb_rademacherMeasure_one (strict : Bool) :
-    rademacherMeasure.survivalProb strict 0 1 = 1 / 2 := by
-  rw [Measure.survivalProb_eq_measureReal_killedWalk, measureReal_def,
-    killedWalk_rademacherMeasure_univ]
-  cases strict <;> norm_num [measure_univ]
-
-/-- From zero with fair signs, the closed test survives two steps with probability `1 / 2`, since
-from `1` no step leaves `[0, ∞)`, while the strict test does so with probability `1 / 4`. -/
-theorem survivalProb_rademacherMeasure_two :
-    rademacherMeasure.survivalProb false 0 2 = 1 / 2 ∧
-      rademacherMeasure.survivalProb true 0 2 = 1 / 4 := by
-  simp only [Measure.survivalProb_eq_measureReal_killedWalk, measureReal_def,
-    killedWalk_rademacherMeasure_univ]
-  norm_num [indicator, measure_univ, ENNReal.inv_two_add_inv_two]
-
-end TauCeti.Probability
