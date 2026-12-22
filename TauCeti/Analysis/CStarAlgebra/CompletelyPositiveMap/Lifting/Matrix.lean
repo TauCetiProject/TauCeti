@@ -66,7 +66,7 @@ theorem exists_lift_of_cstarMatrix (φ : CStarMatrix n n ℂ →CP C)
     (choiEquiv φ).property (by simpa [h1] using (CompletelyPositiveMapClass.norm_map_one_le_one_iff φ).2 hφ)
   refine ⟨ofChoiMatrix y hy, (CompletelyPositiveMapClass.norm_map_one_le_one_iff _).1 ?_,
     fun x => ?_⟩
-  · rwa [ofChoiMatrix_one]
+  · simpa using hy1
   · simp [ofChoiMatrix_apply, map_sum, map_smul, hqy, CStarMatrix.map_eq_sum_smul_matrixUnit φ x]
 
 end Lift

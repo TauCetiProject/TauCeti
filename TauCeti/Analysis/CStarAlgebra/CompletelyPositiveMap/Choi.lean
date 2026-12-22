@@ -220,6 +220,7 @@ theorem ofChoiMatrix_matrixUnit (y : CStarMatrix n n B) (hy : 0 ≤ y) (i j : n)
   simp [ofChoiMatrix_apply, matrixUnit_apply, ite_and, ite_smul]
 
 /-- The value at `1` of the completely positive map with Choi matrix `y` is the trace of `y`. -/
+@[simp]
 theorem ofChoiMatrix_one (y : CStarMatrix n n B) (hy : 0 ≤ y) :
     ofChoiMatrix y hy 1 = ∑ i, y i i := by
   simp [ofChoiMatrix_apply, CStarMatrix.one_apply, ite_smul]
