@@ -16,9 +16,10 @@ import TauCeti.FieldTheory.RatFunc.LatticeApproximation
 Let `V` be a vector space over `K(T)`. Let `Q` be a submodule of `V` over the Laurent polynomials
 `K[T, T⁻¹]`, let `L₀` be a submodule over the ring `A₀` of functions regular at `T = 0`, and let
 `L_∞` be a submodule over the ring `A_∞` of functions regular at `T = ∞`. Put
-`E = Q ∩ L₀ ∩ L_∞`, a `K`-vector space. The triple `(Q, L₀, L_∞)` is *balanced* if the map
-`E → L₀ / T L₀` is an isomorphism. Its inverse is the *global basis map*: it lifts a basis at
-`T = 0` to a basis of `E`. If the three submodules span `V`, then `E` generates `Q`.
+`E = Q ∩ L₀ ∩ L_∞`, a `K`-vector space. The triple `(Q, L₀, L_∞)` is *balanced* if each of the
+three spans `V` over `K(T)` and the map `E → L₀ / T L₀` is an isomorphism. The inverse of this map
+is the *global basis map*: it lifts a basis at `T = 0` to a basis of `E`. In a balanced triple `E`
+generates `Q`.
 
 If the three submodules span `V`, then the triple is balanced exactly when `E → L_∞ / T⁻¹ L_∞` is an
 isomorphism, and exactly when `Q` is the direct sum of `Q ∩ L₀` and `Q ∩ T⁻¹ L_∞`. No finiteness or
@@ -275,10 +276,20 @@ theorem latticeSectionsToInfty_apply (x : latticeSections Q L₀ L_inf) :
       Submodule.Quotient.mk (latticeSectionsInclInfty Q L₀ L_inf x) := by
   simp [latticeSectionsToInfty]
 
-/-- **Balanced triples** (Kashiwara). The triple `(Q, L₀, L_∞)` is balanced if the map from
-`Q ∩ L₀ ∩ L_∞` to `L₀ / T L₀` is bijective. -/
-def IsBalancedTriple : Prop :=
-  Function.Bijective (latticeSectionsToZero Q L₀ L_inf)
+/-- **Balanced triples** (Kashiwara). The triple `(Q, L₀, L_∞)` is balanced if each of its members
+spans `V` over `K(T)` and the map from `Q ∩ L₀ ∩ L_∞` to `L₀ / T L₀` is bijective.
+
+The spanning conditions do not follow from the bijectivity: the map is bijective for `Q = 0` and
+`L₀ = 0`, with any `L_∞`. -/
+structure IsBalancedTriple : Prop where
+  /-- `Q` spans `V`. -/
+  span_form : Submodule.span (RatFunc K) (Q : Set V) = ⊤
+  /-- `L₀` spans `V`. -/
+  span_zero : Submodule.span (RatFunc K) (L₀ : Set V) = ⊤
+  /-- `L_∞` spans `V`. -/
+  span_infty : Submodule.span (RatFunc K) (L_inf : Set V) = ⊤
+  /-- The map from `Q ∩ L₀ ∩ L_∞` to `L₀ / T L₀` is bijective. -/
+  bijective_latticeSectionsToZero : Function.Bijective (latticeSectionsToZero Q L₀ L_inf)
 
 end Defs
 
@@ -382,10 +393,10 @@ private theorem isLatticePair (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤
     obtain ⟨a, ha, w, hw, h⟩ := Q.exists_sub_eq_ratFunc_X_zpow_smul_infty L_inf hQ h_inf x (-1)
     exact ⟨a, ha, w, hw, by rw [mulX_symm_apply, ← zpow_neg_one, ← h, add_sub_cancel]⟩
 
-/-- A triple is balanced when no nonzero element of `E = Q ∩ L₀ ∩ L_∞` lies in `T L₀`, and
-`L₀ = E + T L₀`. -/
-theorem isBalancedTriple_iff :
-    IsBalancedTriple Q L₀ L_inf ↔
+/-- The map `E → L₀ / T L₀` is bijective when no nonzero element of `E = Q ∩ L₀ ∩ L_∞` lies in
+`T L₀`, and `L₀ = E + T L₀`. -/
+theorem bijective_latticeSectionsToZero_iff :
+    Function.Bijective (latticeSectionsToZero Q L₀ L_inf) ↔
       (∀ e ∈ latticeSections Q L₀ L_inf, ∀ w ∈ L₀, e = (RatFunc.X : RatFunc K) • w → e = 0) ∧
         ∀ x ∈ L₀, ∃ e ∈ latticeSections Q L₀ L_inf, ∃ w ∈ L₀,
           x = e + (RatFunc.X : RatFunc K) • w := by
@@ -421,10 +432,10 @@ theorem bijective_latticeSectionsToInfty_iff :
     refine exists_congr fun he => ?_
     rw [eq_comm, quotSMulTop_inftyUniformizer_mk_eq_iff, coe_latticeSectionsInclInfty]
 
-private theorem isBalancedTriple_iff_isBalancedAt :
-    IsBalancedTriple Q L₀ L_inf ↔ IsBalancedAt (mulX K V) (Q.restrictScalars K)
-      (L₀.restrictScalars K) (L_inf.restrictScalars K) := by
-  simp [isBalancedTriple_iff, IsBalancedAt, mulX_apply, and_assoc]
+private theorem bijective_latticeSectionsToZero_iff_isBalancedAt :
+    Function.Bijective (latticeSectionsToZero Q L₀ L_inf) ↔ IsBalancedAt (mulX K V)
+      (Q.restrictScalars K) (L₀.restrictScalars K) (L_inf.restrictScalars K) := by
+  simp [bijective_latticeSectionsToZero_iff, IsBalancedAt, mulX_apply, and_assoc]
 
 private theorem bijective_latticeSectionsToInfty_iff_isBalancedAt :
     Function.Bijective (latticeSectionsToInfty Q L₀ L_inf) ↔ IsBalancedAt (mulX K V).symm
@@ -442,11 +453,19 @@ variable (hQ : Submodule.span (RatFunc K) (Q : Set V) = ⊤)
 
 include hQ h₀ h_inf
 
+/-- If `Q`, `L₀` and `L_∞` span `V`, then the triple is balanced exactly when
+`Q ∩ L₀ ∩ L_∞ → L₀ / T L₀` is bijective. -/
+theorem isBalancedTriple_iff_bijective_latticeSectionsToZero :
+    IsBalancedTriple Q L₀ L_inf ↔ Function.Bijective (latticeSectionsToZero Q L₀ L_inf) :=
+  ⟨fun h => h.bijective_latticeSectionsToZero, fun h => ⟨hQ, h₀, h_inf, h⟩⟩
+
 /-- **The criterion at infinity.** If `Q`, `L₀` and `L_∞` span `V`, then the triple is balanced
 exactly when `Q ∩ L₀ ∩ L_∞ → L_∞ / T⁻¹ L_∞` is bijective. -/
 theorem isBalancedTriple_iff_bijective_latticeSectionsToInfty :
     IsBalancedTriple Q L₀ L_inf ↔ Function.Bijective (latticeSectionsToInfty Q L₀ L_inf) := by
-  rw [isBalancedTriple_iff_isBalancedAt, bijective_latticeSectionsToInfty_iff_isBalancedAt,
+  rw [isBalancedTriple_iff_bijective_latticeSectionsToZero hQ h₀ h_inf,
+    bijective_latticeSectionsToZero_iff_isBalancedAt,
+    bijective_latticeSectionsToInfty_iff_isBalancedAt,
     isBalancedAt_symm_iff (isLatticePair hQ h₀ h_inf)]
 
 /-- **The cohomological criterion, on elements.** If `Q`, `L₀` and `L_∞` span `V`, then the triple
@@ -457,7 +476,9 @@ theorem isBalancedTriple_iff_forall_exists_add :
       (∀ x ∈ Q, x ∈ L₀ → (RatFunc.X : RatFunc K) • x ∈ L_inf → x = 0) ∧
         ∀ x ∈ Q, ∃ a ∈ Q, ∃ b ∈ Q,
           a ∈ L₀ ∧ (RatFunc.X : RatFunc K) • b ∈ L_inf ∧ x = a + b := by
-  rw [isBalancedTriple_iff_isBalancedAt, isBalancedAt_iff_isSplit (isLatticePair hQ h₀ h_inf)]
+  rw [isBalancedTriple_iff_bijective_latticeSectionsToZero hQ h₀ h_inf,
+    bijective_latticeSectionsToZero_iff_isBalancedAt,
+    isBalancedAt_iff_isSplit (isLatticePair hQ h₀ h_inf)]
   rfl
 
 /-- **The cohomological criterion.** If `Q`, `L₀` and `L_∞` span `V`, then the triple is balanced
@@ -486,19 +507,21 @@ theorem isBalancedTriple_iff_disjoint_and_sup_eq :
   · rintro ⟨a, ⟨ha, ha'⟩, b, ⟨hb, hb'⟩, rfl⟩
     exact ⟨a, ha, b, hb, ha', hb', rfl⟩
 
-/-- In a balanced triple whose three submodules span `V`, the form `Q` is generated by
-`E = Q ∩ L₀ ∩ L_∞` over the Laurent polynomials. -/
+end Criteria
+
+/-- In a balanced triple, the form `Q` is generated by `E = Q ∩ L₀ ∩ L_∞` over the Laurent
+polynomials. -/
 theorem IsBalancedTriple.span_latticeSections_form (h : IsBalancedTriple Q L₀ L_inf) :
     Submodule.span (laurentToRatFunc K).range (latticeSections Q L₀ L_inf : Set V) = Q := by
   refine le_antisymm (Submodule.span_le.2 fun x hx => (mem_latticeSections.1 hx).1) ?_
-  refine (isBalancedTriple_iff_isBalancedAt.1 h).form_le (isLatticePair hQ h₀ h_inf)
+  refine (bijective_latticeSectionsToZero_iff_isBalancedAt.1
+    h.bijective_latticeSectionsToZero).form_le
+    (isLatticePair h.span_form h.span_zero h.span_infty)
     (S := (Submodule.span (laurentToRatFunc K).range
       (latticeSections Q L₀ L_inf : Set V)).restrictScalars K)
     (fun x hx => X_smul_mem_form hx)
     (fun x hx => by rw [mulX_symm_apply]; exact X_inv_smul_mem_form hx)
     fun x hx hx₀ hx' => Submodule.subset_span (mem_latticeSections.2 ⟨hx, hx₀, hx'⟩)
-
-end Criteria
 
 /-! ### The global basis map -/
 
@@ -506,19 +529,19 @@ end Criteria
 `Q ∩ L₀ ∩ L_∞` to `L₀ / T L₀`. -/
 noncomputable def IsBalancedTriple.globalBasis (h : IsBalancedTriple Q L₀ L_inf) :
     QuotSMulTop (zeroUniformizer K) L₀ ≃ₗ[K] latticeSections Q L₀ L_inf :=
-  (LinearEquiv.ofBijective _ h).symm
+  (LinearEquiv.ofBijective _ h.bijective_latticeSectionsToZero).symm
 
 @[simp]
 theorem IsBalancedTriple.latticeSectionsToZero_globalBasis (h : IsBalancedTriple Q L₀ L_inf)
     (x : QuotSMulTop (zeroUniformizer K) L₀) :
     latticeSectionsToZero Q L₀ L_inf (h.globalBasis x) = x :=
-  (LinearEquiv.ofBijective _ h).apply_symm_apply x
+  (LinearEquiv.ofBijective _ h.bijective_latticeSectionsToZero).apply_symm_apply x
 
 @[simp]
 theorem IsBalancedTriple.globalBasis_latticeSectionsToZero (h : IsBalancedTriple Q L₀ L_inf)
     (x : latticeSections Q L₀ L_inf) :
     h.globalBasis (latticeSectionsToZero Q L₀ L_inf x) = x :=
-  (LinearEquiv.ofBijective _ h).symm_apply_apply x
+  (LinearEquiv.ofBijective _ h.bijective_latticeSectionsToZero).symm_apply_apply x
 
 /-- `G(x)` is the only element of `Q ∩ L₀ ∩ L_∞` whose class in `L₀ / T L₀` is `x`. -/
 theorem IsBalancedTriple.globalBasis_eq_iff (h : IsBalancedTriple Q L₀ L_inf)
