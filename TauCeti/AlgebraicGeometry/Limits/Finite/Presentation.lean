@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Limits.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -30,8 +31,11 @@ functors `Over.pullback` between the over categories of the members and of the l
 structures such as group laws are transported: a morphism between base changes to the limit is,
 up to the identification `Over.pullbackCompIsoOfEq`, the base change of a morphism over some
 member, and two morphisms over a member which agree over the limit agree over some later member.
-Combining the two, a factorization of one base change to the limit through another is the base
-change of a factorization over some member.
+If all stages are quasi-compact and quasi-separated and all transition maps are affine, the two
+results combine to descend the existence of a factorization. For maps `A ⟶ X` and `B ⟶ X` over
+`Dᵢ`, assume that over `Dᵢ` the scheme `A` is quasi-compact and quasi-separated, `B` is locally of
+finite presentation and `X` is locally of finite type. If the first map factors through the
+second over the limit, it does so over some later stage.
 
 Under the hypotheses for morphism descent, a prescribed morphism can be descended with an
 isomorphism-invariant property if stage morphisms between the two models that acquire the
@@ -45,8 +49,9 @@ property hold for the same lift.
 * `CategoryTheory.Limits.IsLimit.exists_pullbackMap_comp_eq_with_property`: descent with an
   isomorphism-invariant property inherited at a later stage, with the base as the first factor.
 * `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation`: a morphism
-  from the limit to a scheme locally of finite presentation over a member factors through a later
-  member.
+  over a member from the limit to a scheme locally of finite presentation over that member
+  factors through a later member if all stages are quasi-compact and quasi-separated and all
+  transition maps are affine.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`: isomorphism inheritance for a
   quasi-compact locally finitely presented morphism to a quasi-compact target.
 * `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`: isomorphism descent for quasi-compact
@@ -64,8 +69,8 @@ property hold for the same lift.
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_eq_map`: descent of equalities of
   morphisms from a quasi-compact source to a locally finite type target over a member.
   Only transitions into that member need to be affine.
-* `CategoryTheory.Limits.IsLimit.exists_comp_overPullback_map_eq`: descent of factorizations for
-  the base change functors of over categories.
+* `CategoryTheory.Limits.IsLimit.exists_comp_overPullback_map_eq`: existence of a factorization
+  descends for diagrams of quasi-compact quasi-separated schemes with affine transition maps.
 
 ## References
 
@@ -344,14 +349,12 @@ private theorem exists_mono_pullback_snd {i : I}
     ext1
     apply (cancel_mono (pullback.snd p (c.π.app i))).mp
     simp [u, v])
-  have he := (Over.pullback_map_eq_map_iff _ u v).mp hj
-  -- A pair with equal second projections factors through the base-changed self-product.
-  refine ⟨j, a, ⟨fun {Z} x y h ↦ pullback.hom_ext ?_ h⟩⟩
-  have hxy : (x ≫ pullback.fst _ _) ≫ p = (y ≫ pullback.fst _ _) ≫ p := by
-    simp only [Category.assoc, pullback.condition, reassoc_of% h]
-  let z := pullback.lift (pullback.lift _ _ hxy) (y ≫ pullback.snd p (D.map a))
-    (f := r) (g := D.map a) (by simp [r, pullback.condition])
-  simpa [z, u, v] using congrArg (z ≫ ·) he
+  -- The underlying maps of the two base-changed projections form a kernel pair.
+  have hk := IsKernelPair.of_isPullback (IsKernelPair.of_hasPullback p)
+    (IsPullback.of_hasPullback p (D.map a))
+    (Over.isPullback_pullback_map_left (D.map a) u).flip
+    (Over.isPullback_pullback_map_left (D.map a) v).w (by simp [u, v])
+  exact ⟨j, a, hk.mono_of_eq_fst_snd (congrArg (fun t ↦ t.left) hj)⟩
 
 omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
@@ -449,26 +452,6 @@ theorem exists_overPullback_map_comp_eq_with_property [IsCofilteredOrEmpty I]
   simp only [Over.comp_left, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso, hg]
 
 omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
-/-- Exchanging the pullback factors transports inheritance at `j` to the over category. -/
-private lemma overPullbackMap_inheritance_of_pullbackMap {j : I}
-    {A B : Over (D.obj j)} {X Y : Scheme.{u}} {p : X ⟶ D.obj j} {q : Y ⟶ D.obj j}
-    (P : MorphismProperty Scheme.{u}) [P.RespectsIso] (eX : A ≅ Over.mk p) (eY : B ≅ Over.mk q)
-    (hP : ∀ (g : X ⟶ Y) (hg : g ≫ q = p),
-      P (pullback.map (c.π.app j) p (c.π.app j) q (𝟙 _) g (𝟙 _) (by simp) (by simp [hg])) →
-        ∃ (k : I) (t : k ⟶ j),
-          P (pullback.map (D.map t) p (D.map t) q (𝟙 _) g (𝟙 _) (by simp) (by simp [hg])))
-    (v : A ⟶ B)
-    (hv : P ((Over.pullback (c.π.app j)).map v).left) :
-    ∃ (k : I) (t : k ⟶ j), P ((Over.pullback (D.map t)).map v).left := by
-  let w := eX.homCongr eY v
-  have hw := Over.w w
-  have h {T : Scheme.{u}} (t : T ⟶ D.obj j) := P.pullbackMap_iff_overPullbackMap t w
-  simp only [w, Iso.homCongr_apply, Over.mk_hom, Functor.map_comp, Over.comp_left,
-    P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso] at h hw
-  obtain ⟨k, t, ht⟩ := hP _ hw ((h (c.π.app j)).mpr hv)
-  exact ⟨k, t, (h (D.map t)).mp ht⟩
-
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] in
 include hc in
 /-- Under the hypotheses of `exists_overPullback_map_comp_eq_with_property`, a morphism
 `a : S ×_{Dᵢ} X ⟶ S ×_{Dᵢ} Y` over the limit `S` with property `P` descends to a morphism
@@ -506,7 +489,7 @@ theorem exists_pullbackMap_comp_eq_with_property [IsCofilteredOrEmpty I]
     simpa only [Over.mk_hom] using ‹LocallyOfFinitePresentation q›
   obtain ⟨j, f, v, hv, he⟩ := hc.exists_overPullback_map_comp_eq_with_property
     (A := Over.mk p) (B := Over.mk q) P
-    (fun f ↦ overPullbackMap_inheritance_of_pullbackMap P (e (D.map f) p) (e (D.map f) q)
+    (fun f ↦ P.exists_overPullbackMap_of_pullbackMap (e (D.map f) p) (e (D.map f) q)
       (hP f)) u (by simp [u, P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso, haP])
   let b := (e (D.map f) p).homCongr (e (D.map f) q) v
   have hb := Over.w b

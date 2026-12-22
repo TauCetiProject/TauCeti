@@ -48,6 +48,9 @@ The arrow comparisons also identify successive base changes and base-changed dia
   has the property exactly when the diagonal of the base-changed morphism does.
 * `CategoryTheory.MorphismProperty.pullbackMap_iff_overPullbackMap`: the two presentations
   of a base-changed morphism satisfy the same isomorphism-invariant properties.
+* `CategoryTheory.MorphismProperty.exists_overPullbackMap_of_pullbackMap`: for a property
+  invariant under isomorphism, inheritance from a cone leg to a transition map transfers from
+  base-first pullbacks to the over category.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp_left`: if `P` is moreover stable under
   composition, `P e` and `P (pullback.snd f k)` imply `P (pullback.snd (e ≫ f) k)`.
 * `CategoryTheory.MorphismProperty.prod_map_left`: if `P` is moreover stable under composition,
@@ -74,6 +77,30 @@ theorem pullbackMap_iff_overPullbackMap (P : MorphismProperty C) [P.RespectsIso]
     P (pullback.map t X.hom t Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp)) ↔
       P ((Over.pullback t).map f).left :=
   P.arrow_mk_iso_iff (Over.pullbackMapIso t f)
+
+/-- Let `c` be a cone over `D` in a category with pullbacks. Suppose that for maps from
+`p` to `q` over `D.obj j`, an isomorphism-invariant property `P` of the base change along
+the cone leg at `j` passes to the base change along some transition into `j`. If this holds
+with the base as the first pullback factor, it also holds for `Over.pullback` applied to
+any `v : A ⟶ B` with `A ≅ Over.mk p` and `B ≅ Over.mk q`. -/
+theorem exists_overPullbackMap_of_pullbackMap [HasPullbacks C]
+    {I : Type*} [Category* I] {D : I ⥤ C} {c : Cone D} {j : I}
+    {A B : Over (D.obj j)} {X Y : C} {p : X ⟶ D.obj j} {q : Y ⟶ D.obj j}
+    (P : MorphismProperty C) [P.RespectsIso] (eX : A ≅ Over.mk p) (eY : B ≅ Over.mk q)
+    (hP : ∀ (g : X ⟶ Y) (hg : g ≫ q = p),
+      P (pullback.map (c.π.app j) p (c.π.app j) q (𝟙 _) g (𝟙 _) (by simp) (by simp [hg])) →
+        ∃ (k : I) (t : k ⟶ j),
+          P (pullback.map (D.map t) p (D.map t) q (𝟙 _) g (𝟙 _) (by simp) (by simp [hg])))
+    (v : A ⟶ B)
+    (hv : P ((Over.pullback (c.π.app j)).map v).left) :
+    ∃ (k : I) (t : k ⟶ j), P ((Over.pullback (D.map t)).map v).left := by
+  let w := eX.homCongr eY v
+  have hw := Over.w w
+  have h {T : C} (t : T ⟶ D.obj j) := P.pullbackMap_iff_overPullbackMap t w
+  simp only [w, Iso.homCongr_apply, Over.mk_hom, Functor.map_comp, Over.comp_left,
+    P.cancel_left_of_respectsIso, P.cancel_right_of_respectsIso] at h hw
+  obtain ⟨k, t, ht⟩ := hP _ hw ((h (c.π.app j)).mpr hv)
+  exact ⟨k, t, (h (D.map t)).mp ht⟩
 
 /-- A property invariant under isomorphism passes from an iterated pullback to the pullback
 along the composite. -/

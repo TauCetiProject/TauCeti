@@ -28,11 +28,12 @@ Both models must be quasi-compact and quasi-separated, with the source locally o
 and the target locally of finite presentation over `Dᵢ`. The starting member `Dᵢ` need be neither
 quasi-compact nor quasi-separated, and only transitions into it need to be affine.
 
-Inclusions and equalities of closed subschemes spread out in the same way. Let `X` be locally of
-finite type over a member `Dᵢ`, and `K`, `L` ideal sheaves on `X`. Inclusion `V(L) ⊆ V(K)` of the
+For inclusions and equalities of ideal sheaves, assume that all stages are quasi-compact and
+quasi-separated and all transition maps are affine. Let `X` be locally of finite type over a
+member `Dᵢ`, and `K`, `L` ideal sheaves on `X`. Inclusion `V(L) ⊆ V(K)` of the
 closed subschemes says that the inclusion of `V(L)` into `X` factors through that of `V(K)`. If
 `V(K)` is locally of finite presentation and `V(L)` is quasi-compact and quasi-separated over `Dᵢ`,
-such a factorization over the limit is the base change of one over some `Dⱼ`
+the existence of such a factorization over the limit implies its existence over some `Dⱼ`
 (`IsLimit.exists_comp_overPullback_map_eq`). Hence an inclusion, or an equality, of the inverse
 images of `K` and `L` in the base change of `X` to the limit already holds in the base change of
 `X` to some `Dⱼ` (`IsLimit.exists_comap_le_comap`, `IsLimit.exists_comap_eq_comap`). These are the
