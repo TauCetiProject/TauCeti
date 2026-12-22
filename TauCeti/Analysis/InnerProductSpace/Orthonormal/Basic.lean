@@ -96,6 +96,11 @@ namespace Orthonormal
 variable {𝕜 : Type*} {E : Type*} {ι : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
   [InnerProductSpace 𝕜 E] {v : ι → E}
 
+/-- The span of an orthonormal `k`-tuple has dimension `k`. -/
+theorem finrank_span_range_fin {k : ℕ} {u : Fin k → E} (hu : Orthonormal 𝕜 u) :
+    Module.finrank 𝕜 (Submodule.span 𝕜 (Set.range u)) = k :=
+  (finrank_span_eq_card hu.linearIndependent).trans (Fintype.card_fin k)
+
 /-- Two distinct vectors of an orthonormal family have `‖v i - v j‖ ^ 2 = 2`. -/
 theorem norm_sub_sq (hv : Orthonormal 𝕜 v) {i j : ι} (hij : i ≠ j) :
     ‖v i - v j‖ ^ 2 = 2 := by

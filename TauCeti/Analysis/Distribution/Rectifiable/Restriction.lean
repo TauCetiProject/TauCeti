@@ -74,6 +74,26 @@ theorem massMeasure_frameCurrent (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ 
   rw [hemb.comap_preimage, withDensity_apply _ (hU.measurableSet.inter hemb.measurableSet_range),
     localMass_frameCurrent hθ hτ hτo hU, Subtype.range_val_subtype, SetLike.setOfPred_mem_eq]
 
+/-- Integrating a test function times an arbitrary real function against frame-current mass
+is integration against the absolute multiplicity and Euclidean Hausdorff measure. -/
+theorem integral_massMeasure_frameCurrent_mul
+    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
+    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (χ : 𝓓(Ω, ℝ)) (F : V → ℝ) :
+    (∫ x : Ω, χ x * F x ∂massMeasure (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ)) =
+      ∫ x, |θ x| * (χ x * F x) ∂μHE[k] := by
+  rw [massMeasure_frameCurrent hθ hτ hτo]
+  calc
+    _ = ∫ x in (Ω : Set V), χ x * F x ∂(μHE[k].withDensity fun x ↦ ‖θ x‖ₑ) :=
+      integral_subtype_comap Ω.isOpen.measurableSet _
+    _ = ∫ x in (Ω : Set V), |θ x| * (χ x * F x) ∂μHE[k] := by
+      rw [setIntegral_withDensity_eq_setIntegral_toReal_smul₀
+        hθ.aestronglyMeasurable.eNorm (ae_of_all _ fun _ ↦ eNorm_lt_top) _
+        Ω.isOpen.measurableSet]
+      simp only [toReal_eNorm, Real.norm_eq_abs, smul_eq_mul]
+    _ = _ := setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+      rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (χ.tsupport_subset h)),
+        zero_mul, mul_zero]
+
 /-- The mass measure of an integer-multiplicity frame current has density the natural
 absolute multiplicity, pulled back to the open domain. -/
 theorem massMeasure_frameCurrent_intCast {θ : V → ℤ} {τ : V → Fin k → V}
