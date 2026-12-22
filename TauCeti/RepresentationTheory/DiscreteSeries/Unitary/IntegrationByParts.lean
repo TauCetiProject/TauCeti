@@ -197,25 +197,13 @@ theorem IsDerivedAction.integral_smul_map_glRelationCasimir (hπ : IsUnitaryRep 
   simp only [glRelationCasimir_apply, map_sum, Finset.smul_sum, Submodule.coe_sum,
     Finset.sum_apply, Finset.sum_smul]
   -- integrate term by term
-  have h_left : ∫ g, ∑ a, ∑ b ∈ Finset.univ.filter (r a),
-      f.val g • π g (ι (ρ (single a b 1) (ρ (single b a 1) v))) ∂μ =
-        ∑ a, ∑ b ∈ Finset.univ.filter (r a),
-          ∫ g, f.val g • π g (ι (ρ (single a b 1) (ρ (single b a 1) v))) ∂μ := by
-    rw [integral_finsetSum _ fun a _ ↦ integrable_finsetSum _ fun b _ ↦
-      hπ.integrable_smul_apply hf _]
-    exact Finset.sum_congr rfl fun a _ ↦ integral_finsetSum _ fun b _ ↦
-      hπ.integrable_smul_apply hf _
-  have h_right : ∫ g, ∑ a, ∑ b ∈ Finset.univ.filter (fun b ↦ r b a),
-      (rightDeriv hJ hJJ (single a b 1) (rightDeriv hJ hJJ (single b a 1) f)).val g •
-        π g (ι v) ∂μ =
-        ∑ a, ∑ b ∈ Finset.univ.filter (fun b ↦ r b a),
-          ∫ g, (rightDeriv hJ hJJ (single a b 1) (rightDeriv hJ hJJ (single b a 1) f)).val g •
-            π g (ι v) ∂μ := by
-    rw [integral_finsetSum _ fun a _ ↦ integrable_finsetSum _ fun b _ ↦
-      hπ.integrable_smul_apply (hf'' _ _) _]
-    exact Finset.sum_congr rfl fun a _ ↦ integral_finsetSum _ fun b _ ↦
-      hπ.integrable_smul_apply (hf'' _ _) _
-  rw [h_left, h_right]
+  have h_swap (s : n → Finset n) (F : n → n → Matrix.unitaryGroupOf J → X)
+      (hF : ∀ a b, Integrable (F a b) μ) :
+      ∫ g, ∑ a, ∑ b ∈ s a, F a b g ∂μ = ∑ a, ∑ b ∈ s a, ∫ g, F a b g ∂μ := by
+    rw [integral_finsetSum _ fun a _ ↦ integrable_finsetSum _ fun b _ ↦ hF a b]
+    exact Finset.sum_congr rfl fun a _ ↦ integral_finsetSum _ fun b _ ↦ hF a b
+  rw [h_swap _ _ fun a b ↦ hπ.integrable_smul_apply hf _,
+    h_swap _ _ fun a b ↦ hπ.integrable_smul_apply (hf'' _ _) _]
   simp only [hd.integral_smul_map_map_eq hJ hJJ hπ f _ _ hf hf' hf'', Finset.sum_filter]
   exact Finset.sum_comm
 
