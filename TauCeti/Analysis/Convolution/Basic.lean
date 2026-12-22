@@ -12,7 +12,9 @@ public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Group.Prod
 
 /-!
@@ -73,6 +75,12 @@ For a continuous compactly supported kernel `ψ` and a locally integrable `f`, w
 integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` and vanishes off
 `closedBall 0 t`, the first is at most `M` times the integral of `‖f x - f w‖ₑ` over
 `w ∈ closedBall x t`.
+
+On a finite-dimensional real normed space `E` of dimension `n` with an additive Haar measure,
+convolving with the dilation `k_ε y = ε⁻ⁿ • k (ε⁻¹ • y)`, `ε > 0`, of a real or complex kernel `k`
+averages `f` at scale `ε`: `(k_ε ⋆ f) x = ∫ k z • f (x - ε • z) dz`, and the convolution exists
+exactly when this integral does. For an even real kernel `ρ` the substitution `z ↦ -z` turns this
+into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
 
 ## Main declarations
 
@@ -151,6 +159,14 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `(ψ ⋆ f) x` is bounded by a `ψ`-weighted integral of the increments `‖f x - f w‖ₑ`.
 * `MeasureTheory.enorm_convolution_lsmul_sub_convolution_lsmul_le`: the increments of `ψ ⋆ f` are
   bounded by a `ψ`-weighted integral of the increments of the translates of `f`.
+* `MeasureTheory.convolution_dilation_eq_integral` and
+  `MeasureTheory.convolutionExistsAt_dilation_iff`: the convolution of `f` with the dilation
+  `k_ε y = ε⁻ⁿ • k (ε⁻¹ • y)` of a kernel `k` is the average `∫ k z • f (x - ε • z) dz`, and exists
+  exactly when that integral does.
+* `Function.Even.convolution_dilation_eq_integral` and
+  `Function.Even.convolutionExistsAt_dilation_iff`: the mollification by the dilation `ρ_ε`
+  of an even kernel is the average `∫ ρ z • f (x + ε z) dz`, and exists exactly when that
+  integral does.
 -/
 
 public section
@@ -980,4 +996,66 @@ theorem AEStronglyMeasurable.convolution_fst (L : E →L[𝕜] E' →L[𝕜] F) 
 
 end Prod
 
+section Dilation
+
+variable {𝕜 E V : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+  [μ.IsAddHaarMeasure] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
+  [IsScalarTower ℝ 𝕜 V]
+
+/-- **Mollifying with a dilated kernel.** For `ε > 0`, the convolution of `f` with the dilation
+`y ↦ ε⁻ⁿ • k (ε⁻¹ • y)` of a kernel `k` is the average of `z ↦ f (x - ε • z)` against `k`. -/
+theorem convolution_dilation_eq_integral {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (f : E → V)
+    (x : E) :
+    ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x =
+      ∫ z, k z • f (x - ε • z) ∂μ := by
+  rw [convolution_lsmul]
+  exact TauCeti.integral_comp_inv_smul_smul hε k fun y ↦ f (x - y)
+
+/-- **Existence of mollifications by a dilated kernel.** For `ε > 0`, the convolution of `f`
+with the dilation `y ↦ ε⁻ⁿ • k (ε⁻¹ • y)` of a kernel `k` exists at `x` exactly when
+`z ↦ k z • f (x - ε • z)` is integrable. -/
+theorem convolutionExistsAt_dilation_iff {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (f : E → V) (x : E) :
+    ConvolutionExistsAt (fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) f x (lsmul 𝕜 𝕜) μ ↔
+      Integrable (fun z ↦ k z • f (x - ε • z)) μ := by
+  -- Substitute `y = ε • z`.
+  rw [ConvolutionExistsAt, ← integrable_comp_smul_iff μ _ hε.ne']
+  simp only [lsmul_apply, inv_smul_smul₀ hε.ne', smul_assoc]
+  exact integrable_smul_iff (inv_ne_zero (pow_ne_zero _ hε.ne')) _
+
+end Dilation
+
 end MeasureTheory
+
+namespace Function.Even
+
+open ContinuousLinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : E → ℝ}
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Mollifying with a dilated even kernel.** For `ε > 0`, the convolution of `f` with the
+dilation `y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` of an even kernel `ρ` is the average of `z ↦ f (x + ε • z)`
+against `ρ`. This is `MeasureTheory.convolution_dilation_eq_integral` after `z ↦ -z`. -/
+theorem convolution_dilation_eq_integral (hρ : ρ.Even) {ε : ℝ} (hε : 0 < ε) (f : E → F)
+    (x : E) :
+    ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) ⋆[lsmul ℝ ℝ, μ] f) x =
+      ∫ z, ρ z • f (x + ε • z) ∂μ := by
+  rw [MeasureTheory.convolution_dilation_eq_integral hε, ← integral_neg_eq_self]
+  simp [hρ _, sub_eq_add_neg]
+
+/-- **Existence of mollifications by a dilated even kernel.** For `ε > 0`, the convolution of `f`
+with the dilation `y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` of an even kernel `ρ` exists at `x` exactly when
+`z ↦ ρ z • f (x + ε • z)` is integrable. This is `MeasureTheory.convolutionExistsAt_dilation_iff`
+after `z ↦ -z`. -/
+theorem convolutionExistsAt_dilation_iff (hρ : ρ.Even) {ε : ℝ} (hε : 0 < ε) (f : E → F)
+    (x : E) :
+    ConvolutionExistsAt (fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) f x (lsmul ℝ ℝ) μ ↔
+      Integrable (fun z ↦ ρ z • f (x + ε • z)) μ := by
+  -- Substitute `z ↦ -z` and use that `ρ` is even.
+  rw [MeasureTheory.convolutionExistsAt_dilation_iff hε, ← integrable_comp_smul_iff μ _
+    (neg_ne_zero.2 one_ne_zero)]
+  simp [hρ _, sub_eq_add_neg]
+
+end Function.Even
