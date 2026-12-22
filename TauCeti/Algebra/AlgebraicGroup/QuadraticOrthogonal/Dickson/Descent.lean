@@ -105,8 +105,8 @@ private theorem localDickson_congr {P P' : GL (Fin (2 * n)) A} (hP : IsSplitting
     group
   set D := BialgHom.mapDomain (A := A) (splitDicksonMap R n).hom
   have hD : D (splitConj hP' p) * D s = D (splitConj hP p) * D s := by
-    rw [← map_mul, hs, map_mul, ConstantGroup.zmodTwo_point_mul_comm]
-  -- the points of `ℤ/2ℤ` form only a monoid here, but `D s` is the image of a unit
+    rw [← map_mul, hs, map_mul, mul_comm]
+  -- instance search finds no cancellation on the points of `ℤ/2ℤ`, but `D s` is the image of a unit
   exact (((Group.isUnit s).map D).mul_right_cancel hD).symm
 
 private theorem mapValue_localDickson {B : Type*} [CommRing B] [Algebra R B]

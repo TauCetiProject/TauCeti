@@ -37,7 +37,6 @@ Constant groups are attached to groups written multiplicatively, so `ℤ/2ℤ` a
 * `TauCeti.ConstantGroup.coe_zmodTwoPointsEquiv_one`: the identity point is the idempotent `0`.
 * `TauCeti.ConstantGroup.zmodTwo_point_eq_one_iff`: a point is the identity exactly when its value
   on `δ` is `0`.
-* `TauCeti.ConstantGroup.zmodTwo_point_mul_comm`: the points of `ℤ/2ℤ` commute.
 
 ## Implementation notes
 
@@ -164,13 +163,5 @@ theorem zmodTwo_point_eq_one_iff
     p = 1 ↔ p.ofConv (delta R (Multiplicative (ZMod 2)) (.ofAdd 1)) = 0 := by
   rw [← (zmodTwoPointsEquiv R).injective.eq_iff, ← Subtype.coe_inj, coe_zmodTwoPointsEquiv_one,
     coe_zmodTwoPointsEquiv_apply]
-
-/-- **The points of `ℤ/2ℤ` commute**: the exclusive or of idempotents is symmetric. -/
-theorem zmodTwo_point_mul_comm
-    (p p' : WithConv (coordinateRing R (Multiplicative (ZMod 2)) →ₐ[R] A)) :
-    p * p' = p' * p := by
-  refine (zmodTwoPointsEquiv R).injective (Subtype.ext ?_)
-  rw [coe_zmodTwoPointsEquiv_mul, coe_zmodTwoPointsEquiv_mul]
-  ring
 
 end TauCeti.ConstantGroup
