@@ -16,7 +16,7 @@ import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Ring.SpectralIdempotent
+import TauCeti.Algebra.Ring.Idempotent.Units
 
 /-!
 # Irreducibility under algebra isomorphisms, evaluation modulo an ideal and faithfulness
@@ -162,10 +162,13 @@ theorem isUnit_aeval_mul_one_sub_of_isIdempotentElem {R A : Type*} [CommSemiring
     (hP0 : IsUnit (P.coeff 0)) (hw₁ : aeval u P * w = 1 - e) (hw₂ : w * aeval u P = 1 - e) :
     IsUnit (aeval (u * (1 - e)) P) := by
   obtain ⟨c, hc⟩ := hP0
-  rw [aeval_mul_one_sub_of_isIdempotentElem he hue, add_comm, ← hc, Algebra.smul_def]
-  refine he.isUnit_mul_add_mul_one_sub (v := algebraMap R A ↑c⁻¹ * e) ?_ ?_ hw₁ hw₂
-  · rw [← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
-  · rw [mul_assoc, ← Algebra.commutes, ← mul_assoc, ← map_mul, Units.inv_mul, map_one, one_mul]
+  let d := Units.map (algebraMap R A : R →* A) c
+  have hde : Commute (d : A) e := Algebra.commutes (c : R) e
+  rw [aeval_mul_one_sub_of_isIdempotentElem he hue, add_comm (aeval u P * (1 - e)), ← hc,
+    Algebra.smul_def]
+  refine he.isUnit_mul_add_mul_one_sub (B := (d : A)) (v := ↑d⁻¹ * e)
+    (d.mul_inv_cancel_left e) ?_ hw₁ hw₂
+  rw [mul_assoc, ← hde.eq, Units.inv_mul_cancel_left]
 
 /-- If a monic polynomial `p` over `A` of positive degree divides every polynomial over `A`
 that vanishes at `f : B`, then `A` acts faithfully on `B`: a nonzero constant is not divisible

@@ -25,6 +25,7 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 
 ## Main results
 
+* `Commute.of_mul_eq`: if `a * b = c` and `b * a = c` in a semigroup, then `Commute a c`.
 * `SemiconjBy.pow_left_pow_pow`: if `F` semiconjugates `T ^ q` to `T`, then `F ^ k`
   semiconjugates `T ^ q ^ k` to `T`.
 * `MonoidHom.semiconjBy_map_inv_of_map_conj_eq_pow`: if `u (φ τ φ⁻¹) = u τ ^ q` for a monoid
@@ -35,6 +36,11 @@ with the `Commute` specialization `Commute.apply_apply`). When the maps also pre
 -/
 
 public section
+
+/-- If `a * b = c` and `b * a = c` in a semigroup, then `a` commutes with `c`. -/
+theorem Commute.of_mul_eq {M : Type*} [Semigroup M] {a b c : M}
+    (h : a * b = c) (h' : b * a = c) : Commute a c := by
+  rw [Commute, SemiconjBy, ← h', ← mul_assoc, h, h']
 
 /-- **Iterated semiconjugation onto a power.** If `F * T ^ q = T * F`, then
 `F ^ k * T ^ q ^ k = T * F ^ k` for every `k`. -/

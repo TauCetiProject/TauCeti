@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Algebra.Ring.Commute
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Commutation with homotopy projectors, `1 - a • u` and finite sums
@@ -53,6 +54,7 @@ Ring elements `r` and `s` with `r + s = 1` commute, since `s = 1 - r`. Scalar mu
 * `TauCeti.pairwise_commute_smul_one`: scalar multiples `g i • 1` of the identity commute
   pairwise.
 * `Commute.of_smul_left` cancels a scalar acting injectively and compatibly with multiplication.
+* `Commute.of_mul_eq_one_sub`: if `C * w = 1 - E` and `w * C = 1 - E`, then `Commute C E`.
 * `Commute.one_sub_smul_left`, `Commute.one_sub_smul_right`: commutation with `1 - a • u`.
 * `Commute.one_sub_pow_left`, `Commute.one_sub_pow_right`: commutation with `1 - u ^ n`.
 * `Commute.pow_succ_mul_eq_pow_mul_of_mul_eq`: `C ^ (h + 1) W_h = C ^ h d_h` when `C` commutes
@@ -83,6 +85,11 @@ theorem of_smul_left {R A : Type*} [Mul A] [SMul R A] [IsScalarTower R A A]
     [SMulCommClass R A A] {r t : A} {c : R} (h : Commute (c • r) t)
     (hc : IsSMulRegular A c) : Commute r t :=
   hc ((smul_mul_assoc c r t).symm.trans (h.eq.trans (mul_smul_comm c t r)))
+
+/-- If `C * w = 1 - E` and `w * C = 1 - E` in a ring, then `C` commutes with `E`. -/
+theorem of_mul_eq_one_sub {A : Type*} [Ring A] {C E w : A}
+    (hw : C * w = 1 - E) (hw' : w * C = 1 - E) : Commute C E := by
+  simpa only [sub_sub_cancel] using (Commute.one_right C).sub_right (Commute.of_mul_eq hw hw')
 
 section OneSubSmul
 

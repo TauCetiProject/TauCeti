@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Algebra.Ring.Idempotent
-import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.Algebra.Ring.Commute
+import TauCeti.Algebra.Ring.Idempotent.Units
 
 /-!
 # Spectral idempotents of an element with a commuting partial inverse
@@ -30,15 +31,11 @@ such that `C` is invertible modulo each of them (`C * wᵢ = wᵢ * C = 1 - Eᵢ
 
 ## Main results
 
-* `Commute.of_mul_eq`: if `a * b = c` and `b * a = c` in a semigroup, then `Commute a c`.
 * `TauCeti.pow_mul_mul_pow_of_pow_succ_mul_eq`: `C ^ h * (C * b) ^ n = C ^ h` for every `n`.
 * `Commute.isIdempotentElem_mul_pow_of_pow_succ_mul_eq`: `(C * b) ^ h` is idempotent.
 * `Commute.mul_mul_mul_pow_of_pow_succ_mul_eq`,
   `Commute.mul_mul_pow_mul_of_pow_succ_mul_eq`: `C * (b * (C * b) ^ h) = (C * b) ^ h` and
   `b * (C * b) ^ h * C = (C * b) ^ h`.
-* `Commute.of_mul_eq_one_sub`: if `C * w = 1 - E` and `w * C = 1 - E`, then `Commute C E`.
-* `IsIdempotentElem.isUnit_mul_add_mul_one_sub`: `B * E + C * (1 - E)` is a unit when
-  `B * v = v * B = E` and `C * w = w * C = 1 - E`.
 * `IsIdempotentElem.isUnit_add_mul_one_sub`: `E + C * (1 - E)` is a unit when
   `C * w = w * C = 1 - E`.
 * `IsIdempotentElem.one_sub_eq_pow_mul_pow`: if `C ^ h * E = 0` and `C * w = w * C = 1 - E` for an
@@ -55,15 +52,6 @@ such that `C` is invertible modulo each of them (`C * wᵢ = wᵢ * C = 1 - Eᵢ
 -/
 
 public section
-
-section Semigroup
-
-/-- If `a * b = c` and `b * a = c` in a semigroup, then `a` commutes with `c`. -/
-theorem Commute.of_mul_eq {M : Type*} [Semigroup M] {a b c : M}
-    (h : a * b = c) (h' : b * a = c) : Commute a c := by
-  rw [Commute, SemiconjBy, ← h', ← mul_assoc, h, h']
-
-end Semigroup
 
 section Monoid
 
@@ -110,37 +98,9 @@ end Commute
 
 end Monoid
 
-section Ring
-
-variable {A : Type*} [Ring A] {C E w : A}
-
-/-- If `C * w = 1 - E` and `w * C = 1 - E` in a ring, then `C` commutes with `E`. -/
-theorem Commute.of_mul_eq_one_sub (hw : C * w = 1 - E) (hw' : w * C = 1 - E) : Commute C E := by
-  simpa only [sub_sub_cancel] using (Commute.one_right C).sub_right (Commute.of_mul_eq hw hw')
-
-end Ring
-
 namespace IsIdempotentElem
 
 variable {A : Type*} [Ring A] {C E w : A}
-
-/-- **Blockwise invertibility along an idempotent.** If `B` is invertible on the `E`-block
-(`B * v = v * B = E`) and `C` is invertible on the complementary `(1 - E)`-block
-(`C * w = w * C = 1 - E`), then `B * E + C * (1 - E)` is a unit with inverse
-`E * v + (1 - E) * w`. -/
-theorem isUnit_mul_add_mul_one_sub (he : IsIdempotentElem E) {B v : A}
-    (hv : B * v = E) (hv' : v * B = E) (hw : C * w = 1 - E) (hw' : w * C = 1 - E) :
-    IsUnit (B * E + C * (1 - E)) := by
-  have hEB : Commute E B := (Commute.of_mul_eq hv hv').symm
-  have hEv : Commute E v := (Commute.of_mul_eq hv' hv).symm
-  have hEC : Commute E C := (Commute.of_mul_eq_one_sub hw hw').symm
-  have hEw : Commute E w := (Commute.of_mul_eq_one_sub hw' hw).symm
-  have hleft : B * E + C * (1 - E) = E * B + (1 - E) * C := by
-    rw [hEB.eq, ((Commute.one_left C).sub_left hEC).eq]
-  rw [hleft, isUnit_iff_exists]
-  refine ⟨E * v + (1 - E) * w, ?_, ?_⟩
-  · rw [he.mul_add_one_sub_mul hEB hEC, hv, hw, he.eq, he.one_sub.eq, add_sub_cancel]
-  · rw [he.mul_add_one_sub_mul hEv hEw, hv', hw', he.eq, he.one_sub.eq, add_sub_cancel]
 
 /-- Replacing one block of a split operator by the identity gives a unit when the
 complementary block is invertible.
@@ -169,21 +129,17 @@ theorem eq_of_pow_mul_eq_zero {E₁ E₂ w₁ w₂ : A} {h₁ h₂ : ℕ} (he₁
     (he₂ : IsIdempotentElem E₂) (hz₁ : C ^ h₁ * E₁ = 0) (hz₂ : C ^ h₂ * E₂ = 0)
     (hw₁ : C * w₁ = 1 - E₁) (hw₁' : w₁ * C = 1 - E₁) (hw₂ : C * w₂ = 1 - E₂)
     (hw₂' : w₂ * C = 1 - E₂) : E₁ = E₂ := by
+  -- A common exponent lets each complementary projector annihilate the opposite summand.
+  have hz₁' := pow_mul_eq_zero_of_le (le_max_left h₁ h₂) hz₁
+  have hz₂' := pow_mul_eq_zero_of_le (le_max_right h₁ h₂) hz₂
   have hCw₁ : Commute C w₁ := hw₁.trans hw₁'.symm
-  have hCw₂ : Commute C w₂ := hw₂.trans hw₂'.symm
-  have hCE₁ : Commute C E₁ := Commute.of_mul_eq_one_sub hw₁ hw₁'
+  have hCE₁ := Commute.of_mul_eq_one_sub hw₁ hw₁'
   have hmul₁ : (1 - E₁) * E₂ = 0 := by
-    cases h₂ with
-    | zero => simp_all
-    | succ k =>
-      rw [← he₁.one_sub.pow_succ_eq k, ← hw₁, hCw₁.mul_pow, (hCw₁.pow_pow _ _).eq,
-        mul_assoc, hz₂, mul_zero]
+    rw [he₁.one_sub_eq_pow_mul_pow hz₁' hw₁ hw₁', (hCw₁.pow_pow _ _).eq, mul_assoc, hz₂',
+      mul_zero]
   have hmul₂ : E₁ * (1 - E₂) = 0 := by
-    cases h₁ with
-    | zero => simp_all
-    | succ k =>
-      rw [← he₂.one_sub.pow_succ_eq k, ← hw₂, hCw₂.mul_pow, ← mul_assoc,
-        ← (hCE₁.pow_left _).eq, hz₁, zero_mul]
+    rw [he₂.one_sub_eq_pow_mul_pow hz₂' hw₂ hw₂', ← mul_assoc, ← (hCE₁.pow_left _).eq, hz₁',
+      zero_mul]
   rw [sub_mul, one_mul, sub_eq_zero] at hmul₁
   rw [mul_sub, mul_one, sub_eq_zero] at hmul₂
   rw [hmul₂, ← hmul₁]
