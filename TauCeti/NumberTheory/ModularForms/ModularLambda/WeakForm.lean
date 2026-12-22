@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Basic
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Two
 
 /-!
 # The modular `λ` function is a weak modular function on `Γ(2)`
