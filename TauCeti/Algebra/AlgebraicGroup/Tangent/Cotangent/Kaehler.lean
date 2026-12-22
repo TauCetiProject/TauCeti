@@ -41,7 +41,8 @@ over `R`. For a finite locally free group `G = Spec H` this is Fargues's identit
   `x ↦ ∑ S(x₍₁₎) d x₍₂₎`.
 * `TauCeti.HopfAlgebra.kaehlerDifferentialEquivTensorCotangentSpace`: the `H`-linear equivalence
   `Ω[H⁄R] ≃ₗ[H] H ⊗[R] ω`.
-* The instance `Module.Finite H Ω[H⁄R]` when `ω` is finite over `R`.
+* The instances `Module.Finite H Ω[H⁄R]` and `Module.Free H Ω[H⁄R]` when `ω` is finite, respectively
+  free, over `R`.
 * `TauCeti.HopfAlgebra.fittingIdeal_kaehlerDifferential`: `Fitt_k(Ω[H⁄R]) = Fitt_k(ω) H`.
 
 ## References
@@ -265,6 +266,11 @@ theorem kaehlerDifferentialEquivTensorCotangentSpace_invariantDifferential (x : 
 finite over `H`. -/
 instance [Module.Finite R (CotangentSpace R H)] : Module.Finite H Ω[H⁄R] :=
   Module.Finite.equiv (kaehlerDifferentialEquivTensorCotangentSpace R H).symm
+
+/-- If the cotangent space at the identity is free over `R`, the Kähler differentials are free
+over `H`. -/
+instance [Module.Free R (CotangentSpace R H)] : Module.Free H Ω[H⁄R] :=
+  .of_equiv (kaehlerDifferentialEquivTensorCotangentSpace R H).symm
 
 variable (R H) in
 /-- **The Fitting ideals of the Kähler differentials of a Hopf algebra.** If the cotangent space
