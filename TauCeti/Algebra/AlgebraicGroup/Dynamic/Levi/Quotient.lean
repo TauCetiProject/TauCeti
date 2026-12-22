@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: Codex, The Tau Ceti contributors
 -/
 module
 
@@ -120,6 +120,19 @@ injective: the limit morphism has the Levi inclusion as a section. -/
 theorem parabolicLimitToLeviCoordinateMap_injective (l : H →ₐc[R] LaurentPolynomial R) :
     Function.Injective (parabolicLimitToLeviCoordinateMap l).hom :=
   Function.LeftInverse.injective (quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply l)
+
+/-- If the dynamic parabolic is flat over the base, so is the dynamic Levi. Its coordinate
+ring is a retract of the parabolic coordinate ring via the limit and the inclusion. -/
+instance flat_levi_of_flat_parabolic (l : H →ₐc[R] LaurentPolynomial R)
+    [Module.Flat R (CommHopfAlgCat.quotient (.of R H) (parabolicDefiningHopfIdeal l))] :
+    Module.Flat R (CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)) := by
+  refine Module.Flat.of_retract l.parabolicLimitToLeviCoordinateMap.hom.toCoalgHom.toLinearMap
+    (CommHopfAlgCat.quotientMapOfLe (.of R H)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom.toCoalgHom.toLinearMap ?_
+  apply LinearMap.ext
+  intro z
+  simp only [LinearMap.comp_apply, LinearMap.id_apply, CoalgHom.coe_toLinearMap,
+    BialgHom.coe_toCoalgHom, l.quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply]
 
 /-- The kernel of the Levi-valued dynamic limit is the dynamic unipotent subgroup,
 with its defining ideal transported into the parabolic coordinate algebra. -/
