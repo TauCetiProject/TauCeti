@@ -20,8 +20,8 @@ import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTrivialit
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
+import TauCeti.AlgebraicGeometry.LineBundle.Affine.Nonvanishing
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
-import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
 # Serre vanishing for ample line bundles, and cohomological criteria for ampleness
@@ -121,29 +121,6 @@ theorem eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple [IsNoethe
     ((L.objTensorPow r).tensorProductObjIso _).symm ≪≫ e'
   exact (Scheme.Modules.subsingleton_cohomology_congr (α_ F _ _ ≪≫ whiskerLeftIso F eTensor) q).mp
     (hm₀ m (by omega) q hq)
-
-/-- On a scheme `V` covered by two disjoint opens `A` and `B`, with `A` affine, a line bundle has a
-global section that does not vanish at a given point of `A` and vanishes on `B`. -/
-private theorem exists_mem_nonvanishingLocus_le_of_sup_eq_top {V : Scheme.{u}} (M : V.Modules)
-    [SheafOfModules.isInvertible V M] {A B : V.Opens} (hA : IsAffineOpen A) (hAB : A ⊔ B = ⊤)
-    (hdisj : A ⊓ B = ⊥) {y : V} (hy : y ∈ A) :
-    ∃ g : Γ(M, ⊤), y ∈ M.nonvanishingLocus g ∧ M.nonvanishingLocus g ≤ A := by
-  obtain ⟨t, ht⟩ := exists_mem_nonvanishingLocus_of_isAffineOpen M hA hy
-  have : Subsingleton Γ(M, A ⊓ B) := by
-    rw [hdisj]
-    exact Module.subsingleton Γ(V, ⊥) _
-  obtain ⟨g, ⟨hgA, hgB⟩, -⟩ := M.isSheaf.existsUnique_gluing_sup t (0 : Γ(M, B))
-    (Subsingleton.elim _ _)
-  -- The nonvanishing locus of the glued section meets `A` in that of `t`, and misses `B`.
-  have hA' := congrArg M.nonvanishingLocus hgA
-  have hB' := congrArg M.nonvanishingLocus hgB
-  rw [nonvanishingLocus_map] at hA' hB'
-  rw [nonvanishingLocus_zero] at hB'
-  refine ⟨M.presheaf.map (homOfLE hAB.ge).op g, ?_, fun z hz ↦ ?_⟩ <;>
-    simp only [nonvanishingLocus_map, top_inf_eq] at *
-  · exact (hA'.ge ht).2
-  · refine (Opens.mem_sup.mp (hAB.ge (Opens.mem_top z))).resolve_right fun hzB ↦ ?_
-    exact hB'.le ⟨hzB, hz⟩
 
 /-- **Sections with small affine nonvanishing locus from the vanishing of `H¹`.** Let `x` be a
 closed point of an affine open `U`, and let `I` be an ideal sheaf whose support is

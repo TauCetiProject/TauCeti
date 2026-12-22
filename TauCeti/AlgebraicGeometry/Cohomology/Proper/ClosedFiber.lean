@@ -32,7 +32,7 @@ import Mathlib.RingTheory.Nakayama
 Let `X` be proper over a Noetherian ring `R`, let `I` be an ideal contained in the Jacobson radical
 of `R`, for instance the maximal ideal of a Noetherian local ring, and let `X₀ = X ×_R R/I`.
 A line bundle `L` on `X` is ample if and only if its restriction to `X₀` is ample
-(`TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_pullback_iff_of_le_jacobson`). No flatness is
+(`AlgebraicGeometry.Scheme.Hom.isAmple_pullback_iff_of_le_jacobson`). No flatness is
 assumed, and `R` need not be complete.
 
 The proof is a dévissage. For a coherent sheaf `F` on `X`, consider the ideals `J` of `R` which
@@ -50,8 +50,15 @@ induction on `q`. Applied to ideal sheaves, this gives the vanishing in the coho
 
 * `AlgebraicGeometry.Scheme.Hom.eventually_subsingleton_cohomology_tensorPow_tensor_of_le_jacobson`:
   Serre vanishing for a line bundle which is ample on `X ×_R R/I`.
-* `TauCeti.AlgebraicGeometry.LineBundleClass.isAmple_pullback_iff_of_le_jacobson`: ampleness on `X`
-  and on `X ×_R R/I` are equivalent.
+* `AlgebraicGeometry.Scheme.Hom.isAmple_pullback_iff_of_le_jacobson`: ampleness on `X` and on
+  `X ×_R R/I` are equivalent.
+
+## References
+
+* A. Grothendieck, *EGA III₁*, 4.7.1. The case of the maximal ideal of a Noetherian local ring is
+  the local step of its proof that ampleness on the fibres is an open condition.
+* R. Hartshorne, *Algebraic Geometry*, Graduate Texts in Mathematics 52, Springer, 1977,
+  Proposition III.5.3, for the cohomological criterion of ampleness.
 -/
 
 public section
@@ -202,12 +209,6 @@ theorem eventually_subsingleton_cohomology_tensorPow_tensor_of_le_jacobson
   exact subsingleton_cohomology_tensor_of_kernel_of_cokernel _ F (hI htI) q
     (hK (q + 1) q.succ_pos (by omega)) (hC q hq)
 
-end AlgebraicGeometry.Scheme.Hom
-
-namespace TauCeti.AlgebraicGeometry.LineBundleClass
-
-variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X X₀ : Scheme.{u}}
-
 /-- **Ampleness is detected on the closed fibre.** Let `X` be proper over a Noetherian ring `R` and
 let `I` be an ideal contained in the Jacobson radical of `R`, for instance the maximal ideal of a
 local ring. A line-bundle class on `X` is ample if and only if its pullback to `X ×_R R/I` is
@@ -215,16 +216,16 @@ ample. The scheme `X` need not be flat over `R`. -/
 theorem isAmple_pullback_iff_of_le_jacobson (f : X ⟶ Spec (.of R)) [IsProper f] {I : Ideal R}
     (hI : I ≤ Ring.jacobson R) {i : X₀ ⟶ X} {f₀ : X₀ ⟶ Spec (.of (R ⧸ I))}
     (H : IsPullback i f₀ f (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))))
-    {a : LineBundleClass X} : (pullback i a).IsAmple ↔ a.IsAmple := by
+    {a : LineBundleClass X} : (LineBundleClass.pullback i a).IsAmple ↔ a.IsAmple := by
   have hq : IsClosedImmersion (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))) :=
     IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
   have : IsClosedImmersion i := MorphismProperty.of_isPullback H.flip hq
   refine ⟨fun h ↦ ?_, fun h ↦ h.pullback i⟩
-  obtain ⟨L, rfl⟩ := mk_surjective a
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
   have : IsNoetherian X := isNoetherian_of_finiteType f
-  refine isAmple_mk_of_subsingleton_cohomology_one L fun J ↦ ?_
+  refine LineBundleClass.isAmple_mk_of_subsingleton_cohomology_one L fun J ↦ ?_
   obtain ⟨n, hn, hn'⟩ := ((f.eventually_subsingleton_cohomology_tensorPow_tensor_of_le_jacobson hI
     H L h J.sheaf).and (eventually_gt_atTop 0)).exists
   exact ⟨n, hn', hn 1 one_pos⟩
 
-end TauCeti.AlgebraicGeometry.LineBundleClass
+end AlgebraicGeometry.Scheme.Hom

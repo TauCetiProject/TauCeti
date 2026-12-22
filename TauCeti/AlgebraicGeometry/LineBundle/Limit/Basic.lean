@@ -21,7 +21,7 @@ import TauCeti.AlgebraicGeometry.RelativeSpec.Approximation
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Filtered.Final
 
-import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
+import TauCeti.AlgebraicGeometry.Limits.SpreadingOut
 import TauCeti.AlgebraicGeometry.Limits.BaseChange
 
 /-!
@@ -89,7 +89,8 @@ Presenting the local scheme `Spec 𝒪_{S,s}` as the limit of the principal open
 spreading out of properness in
 `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_isProper_morphismRestrict`) shows that for a
 quasi-compact quasi-separated `f : X ⟶ S`, two line-bundle classes on `X` which agree on
-`X ×_S Spec 𝒪_{S,s}` agree on `f⁻¹ U` for an affine open neighbourhood `U` of `s` (Stacks,
+`X ×_S Spec 𝒪_{S,s}` agree on `f⁻¹ U` for an affine open neighbourhood `U` of `s`
+(`AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_of_pullback_fst_fromSpecStalk`; Stacks,
 Lemma 32.10.2, 01ZR, and Lemma 32.20.3, 0BQ5, for the limit presentation). So the points at which
 two classes agree over the local scheme form an open subset of `S`. In the proof of the theorem of
 the cube (Stacks, 0BF4), this is the final step in showing that the locus where a line bundle on a
@@ -706,54 +707,6 @@ end CategoryTheory.Limits.IsLimit
 namespace AlgebraicGeometry.Scheme.Hom
 
 open TauCeti.AlgebraicGeometry
-
-/-- A property `P` of schemes over `X` which is invariant under isomorphisms and descends from
-cofiltered limits with affine transitions to finite stages spreads out from `X ×_S Spec 𝒪_{S,s}` to
-`X ×_S V` for an affine open neighbourhood `V ⟶ S` of `s`, by presenting `Spec 𝒪_{S,s}` as the limit
-of the principal open neighbourhoods of `s` in an affine open. -/
-private theorem exists_isOpenImmersion_of_pullback_fst_fromSpecStalk {X S : Scheme.{u}}
-    (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] (s : S)
-    (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop)
-    (hiso : ∀ {Y Z : Scheme.{u}} (e : Y ⟶ Z) [IsIso e] (g : Z ⟶ X), P g → P (e ≫ g))
-    (hlim : ∀ {I : Type u} [SmallCategory I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
-      [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] [∀ i, CompactSpace (F.obj i)]
-      [∀ i, QuasiSeparatedSpace (F.obj i)] {c : Cone F} (_ : IsLimit c) {i : I} (g : F.obj i ⟶ X),
-      P (c.π.app i ≫ g) → ∃ (j : I) (t : j ⟶ i), P (F.map t ≫ g))
-    (hP : P (pullback.fst f (S.fromSpecStalk s))) :
-    ∃ (V : Scheme.{u}) (g : V ⟶ S), IsOpenImmersion g ∧ IsAffine V ∧ s ∈ Set.range g ∧
-      P (pullback.fst f g) := by
-  obtain ⟨A, hA, hsA, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
-    (TopologicalSpace.Opens.mem_top s)
-  have hA : IsAffineOpen A := hA
-  let D := hA.specStalkDiagram hsA
-  let c := hA.specStalkCone hsA
-  have hc : IsLimit c := hA.specStalkConeIsLimit hsA
-  let g := hA.specStalkDiagramι hsA
-  -- Base change the presentation along `X ×_S A ⟶ A`; the limit maps to `X ×_S Spec 𝒪_{S,s}`.
-  let t₀ : (Finset (hA.primeIdealOf ⟨s, hsA⟩).asIdeal.primeCompl)ᵒᵖ := Opposite.op ∅
-  let r := pullback.snd f (g t₀)
-  let φ : (c.pullbackOver r).pt ⟶ pullback f (S.fromSpecStalk s) :=
-    (pullbackSymmetry _ _).hom ≫ (pullbackLeftPullbackSndIso f (g t₀) (c.π.app t₀)).hom ≫
-      (pullback.congrHom rfl (hA.specStalkCone_π_app_specStalkDiagramι hsA t₀)).hom
-  have hφ : (c.pullbackOver r).π.app (Over.mk (𝟙 t₀)) ≫ pullback.snd _ _ ≫
-      pullback.fst f (g t₀) = φ ≫ pullback.fst f (S.fromSpecStalk s) := by
-    rw [Cone.pullbackOver_π_app_snd_assoc]
-    simp only [φ, r, g, c, Category.assoc, pullback.congrHom_hom, pullback.lift_fst,
-      Category.comp_id, pullbackLeftPullbackSndIso_hom_fst, pullbackSymmetry_hom_comp_fst_assoc]
-  obtain ⟨j, e, he⟩ := hlim (hc.pullbackOver r) (i := Over.mk (𝟙 t₀))
-    (pullback.snd _ _ ≫ pullback.fst f (g t₀)) (hφ ▸ hiso φ _ hP)
-  rw [Functor.pullbackOver_map_snd_assoc] at he
-  -- The stage `j`, base changed to `X`, maps to the stage `j` of the base-changed diagram.
-  let ψ : pullback f (g j.left) ⟶ pullback (D.map j.hom) r :=
-    (pullback.congrHom rfl (hA.specStalkDiagram_map_specStalkDiagramι hsA j.hom).symm).hom ≫
-      (pullbackLeftPullbackSndIso f (g t₀) (D.map j.hom)).inv ≫ (pullbackSymmetry _ _).hom
-  have hψ : ψ ≫ pullback.snd _ _ ≫ pullback.fst f (g t₀) = pullback.fst f (g j.left) := by
-    simp only [ψ, r, g, D, Category.assoc, pullbackSymmetry_hom_comp_snd_assoc,
-      pullbackLeftPullbackSndIso_inv_fst, pullback.congrHom_hom, pullback.lift_fst,
-      Category.comp_id]
-  exact ⟨D.obj j.left, g j.left, inferInstance, inferInstance,
-    Scheme.Hom.mem_opensRange.mp (hA.mem_opensRange_specStalkDiagramι hsA j.left),
-    hψ ▸ hiso ψ _ he⟩
 
 /-- **Spreading out equality of line-bundle classes from a local scheme.** Let `f : X ⟶ S` be
 quasi-compact and quasi-separated, and let `s` be a point of `S`. If two line-bundle classes on

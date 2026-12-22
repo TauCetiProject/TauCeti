@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
+import TauCeti.AlgebraicGeometry.Modules.Tensor.GlobalSectionsSmul
 
 /-!
 # The frame torsor of a tensor product
@@ -71,38 +72,6 @@ open Pseudofunctor.LocallyDiscreteOpToCat TauCeti.AlgebraicGeometry
   TauCeti.AlgebraicGeometry.Descent TauCeti.AlgebraicGeometry.SheafOfModules
 open Functor.LaxMonoidal Functor.OplaxMonoidal
 
-section Unitors
-
-variable {X : Scheme.{u}} {P : X.Modules}
-
-/-- On a module `P` isomorphic to `𝒪_X`, multiplying the factor `𝒪_X` of `𝒪_X ⊗ P` by a global
-function is multiplying `P` by it, through the left unitor. The statement holds for every `P`, by
-bilinearity of the tensor product, but the isomorphism `e` makes the proof purely formal. -/
-private lemma leftUnitor_inv_comp_whiskerRight_globalSectionsSmul (e : P ≅ 𝟙_ X.Modules)
-    (r : Γ(X, ⊤)) :
-    (λ_ P).inv ≫ globalSectionsSmul (𝟙_ X.Modules) r ▷ P = globalSectionsSmul P r ≫ (λ_ P).inv := by
-  have hP : (λ_ P).inv = e.hom ≫ (λ_ (𝟙_ X.Modules)).inv ≫ 𝟙_ X.Modules ◁ e.inv := by
-    rw [leftUnitor_inv_naturality_assoc, ← whiskerLeft_comp, e.hom_inv_id, whiskerLeft_id,
-      Category.comp_id]
-  rw [hP, Category.assoc, Category.assoc, whisker_exchange, unitors_inv_equal,
-    ← rightUnitor_inv_naturality_assoc, ← unitors_inv_equal,
-    globalSectionsSmul_naturality_assoc e.hom]
-
-/-- On a module `P` isomorphic to `𝒪_X`, multiplying the factor `𝒪_X` of `P ⊗ 𝒪_X` by a global
-function is multiplying `P` by it, through the right unitor. Like its left counterpart, it is
-stated for `P ≅ 𝒪_X` only so that the proof is purely formal. -/
-private lemma rightUnitor_inv_comp_whiskerLeft_globalSectionsSmul (e : P ≅ 𝟙_ X.Modules)
-    (r : Γ(X, ⊤)) :
-    (ρ_ P).inv ≫ P ◁ globalSectionsSmul (𝟙_ X.Modules) r = globalSectionsSmul P r ≫ (ρ_ P).inv := by
-  have hP : (ρ_ P).inv = e.hom ≫ (ρ_ (𝟙_ X.Modules)).inv ≫ e.inv ▷ 𝟙_ X.Modules := by
-    rw [rightUnitor_inv_naturality_assoc, ← comp_whiskerRight, e.hom_inv_id, id_whiskerRight,
-      Category.comp_id]
-  rw [hP, Category.assoc, Category.assoc, ← whisker_exchange, ← unitors_inv_equal,
-    ← leftUnitor_inv_naturality_assoc, unitors_inv_equal,
-    globalSectionsSmul_naturality_assoc e.hom]
-
-end Unitors
-
 section Tensor
 
 variable {S T : Scheme.{u}} (h : T ⟶ S) {M N : S.Modules}
@@ -128,14 +97,13 @@ lemma frameTensor_globalSectionsSmul_comp_left (r : Γ(T, ⊤))
     (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj M)
     (ψ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj N) :
     frameTensor h (globalSectionsSmul _ r ≫ φ) ψ = globalSectionsSmul _ r ≫ frameTensor h φ ψ := by
-  have e : (pullback h).obj (𝟙_ S.Modules) ≅ 𝟙_ T.Modules := pullbackObjUnitIso h
   have key : (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫
       globalSectionsSmul _ r ▷ _ =
         globalSectionsSmul _ r ≫ (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ := by
     simp only [Functor.Monoidal.map_leftUnitor_inv, Category.assoc, Functor.Monoidal.μ_δ_assoc,
       Functor.Monoidal.μ_δ, Category.comp_id]
     rw [← comp_whiskerRight, ← globalSectionsSmul_naturality, comp_whiskerRight,
-      reassoc_of% leftUnitor_inv_comp_whiskerRight_globalSectionsSmul e]
+      globalSectionsSmul_whiskerRight, ← globalSectionsSmul_naturality_assoc]
   rw [frameTensor, frameTensor, ← Category.id_comp ψ, ← tensorHom_comp_tensorHom, Category.id_comp,
     tensorHom_id, Category.assoc, reassoc_of% key]
 
@@ -144,14 +112,13 @@ lemma frameTensor_globalSectionsSmul_comp_right (r : Γ(T, ⊤))
     (φ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj M)
     (ψ : (pullback h).obj (𝟙_ S.Modules) ⟶ (pullback h).obj N) :
     frameTensor h φ (globalSectionsSmul _ r ≫ ψ) = globalSectionsSmul _ r ≫ frameTensor h φ ψ := by
-  have e : (pullback h).obj (𝟙_ S.Modules) ≅ 𝟙_ T.Modules := pullbackObjUnitIso h
   have key : (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ ≫
       _ ◁ globalSectionsSmul _ r =
         globalSectionsSmul _ r ≫ (pullback h).map (λ_ (𝟙_ S.Modules)).inv ≫ δ (pullback h) _ _ := by
     simp only [unitors_inv_equal, Functor.Monoidal.map_rightUnitor_inv, Category.assoc,
       Functor.Monoidal.μ_δ_assoc, Functor.Monoidal.μ_δ, Category.comp_id]
     rw [← whiskerLeft_comp, ← globalSectionsSmul_naturality, whiskerLeft_comp,
-      reassoc_of% rightUnitor_inv_comp_whiskerLeft_globalSectionsSmul e]
+      whiskerLeft_globalSectionsSmul, ← globalSectionsSmul_naturality_assoc]
   rw [frameTensor, frameTensor, ← Category.id_comp φ, ← tensorHom_comp_tensorHom, Category.id_comp,
     id_tensorHom, Category.assoc, reassoc_of% key]
 
