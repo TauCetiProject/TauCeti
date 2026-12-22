@@ -118,8 +118,8 @@ theorem mfderivNorm_sqrtAbs {t : ℝ} (ht : t ≠ 0) :
       (fun t : ℝ ↦ ‖t‖ ^ (1 / 2 : ℝ)) sqrtAbsDeriv t = 1 / 2 * ‖t‖ ^ (-(1 / 2) : ℝ) := by
   refine (mfderivNorm_modelSpace _ _ t).trans ?_
   have ht' : 0 < ‖t‖ := norm_pos_iff.2 ht
-  rw [congrFun sqrtAbsDeriv_eq t, norm_smul, innerSL_apply_norm, Real.norm_of_nonneg (by positivity),
-    mul_assoc, ← Real.rpow_add_one ht'.ne']
+  rw [congrFun sqrtAbsDeriv_eq t, norm_smul, innerSL_apply_norm,
+    Real.norm_of_nonneg (by positivity), mul_assoc, ← Real.rpow_add_one ht'.ne']
   norm_num
 
 /-- For `1 ≤ p`, the map `t ↦ |t|^{1/2}` of the line is in `W^{1,p}_loc` exactly for `p < 2`. -/
