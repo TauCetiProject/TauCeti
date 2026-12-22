@@ -43,6 +43,10 @@ four-point form is symmetric in the four points, while the original form singles
 
 * C. Drutu and M. Kapovich, *Geometric Group Theory*, Definition 11.24 and Exercises 11.23, 11.25
   and 11.26.
+* Hang Lu Su and Katerina Hristova, *define hyperbolic pseudometric spaces*,
+  [mathlib4#43723](https://github.com/leanprover-community/mathlib4/pull/43723), a proposed Mathlib
+  file `Topology/MetricSpace/Hyperbolic.lean`, for the name, the argument order and the body of
+  `Metric.IsHyperbolicWith`.
 -/
 
 public section
@@ -54,7 +58,9 @@ open Set
 variable {X Y : Type*} [PseudoMetricSpace X] [PseudoMetricSpace Y] {δ δ' : ℝ}
 
 /-- A pseudometric space is *`δ`-hyperbolic* if Gromov's inequality
-`min ((x | y)_w, (y | z)_w) - δ ≤ (x | z)_w` holds for all points `x, y, z, w`. -/
+`min ((x | y)_w, (y | z)_w) - δ ≤ (x | z)_w` holds for all points `x, y, z, w`. The name, the
+argument order and, up to the order of the bound points, the body are those of the definition
+proposed for Mathlib by Hang Lu Su and Katerina Hristova in mathlib4#43723. -/
 def IsHyperbolicWith (X : Type*) [PseudoMetricSpace X] (δ : ℝ) : Prop :=
   ∀ x y z w : X, min (gromovProduct w x y) (gromovProduct w y z) - δ ≤ gromovProduct w x z
 

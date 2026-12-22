@@ -61,7 +61,7 @@ theorem gromovProduct_le_dist_add_gromovProduct (x w y z : X) :
   grind [gromovProduct_eq, dist_triangle x w y, dist_triangle x w z]
 
 /-- The Gromov product is `1`-Lipschitz in the base point. -/
-theorem abs_gromovProduct_sub_gromovProduct_le_dist_left (x w y z : X) :
+theorem abs_gromovProduct_sub_gromovProduct_le_dist_basepoint (x w y z : X) :
     |gromovProduct x y z - gromovProduct w y z| ≤ dist x w := by
   rw [abs_sub_le_iff]
   grind [gromovProduct_le_dist_add_gromovProduct x w y z,
