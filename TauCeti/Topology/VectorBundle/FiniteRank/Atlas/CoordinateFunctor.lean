@@ -229,8 +229,9 @@ theorem chartCLM_mapAtlas (A : FiniteRankAtlas 𝕜 X) {z x : X} (hA : A.rank x 
   rw [chartCLM_of_rank_eq (A := Φ.mapAtlas A) (congrArg Φ.rank hA), chartCLM_of_rank_eq hA,
     Φ.map_comp, coordChange_mapAtlas_charts Φ A hA rfl hA, coe_stratumFiberEquiv_mapAtlas]
 
-/-- The coordinates in the charts of an atlas obtained by applying two coordinate functors in
-succession are obtained by applying both to the coordinates of the original atlas. -/
+/-- Over a point where `A` has the rank it has at `z`, the coordinates in the chart centred at `z`
+of the atlas `Ψ.mapAtlas (Φ.mapAtlas A)`, obtained by applying two coordinate functors in
+succession, are the images under `Φ` and then `Ψ` of the coordinates of `A`. -/
 theorem chartCLM_mapAtlas_mapAtlas {𝕜'' : Type*} [NontriviallyNormedField 𝕜'']
     (Ψ : CoordinateFunctor 𝕜' 𝕜'') (A : FiniteRankAtlas 𝕜 X) {z x : X}
     (hA : A.rank x = A.rank z) :
