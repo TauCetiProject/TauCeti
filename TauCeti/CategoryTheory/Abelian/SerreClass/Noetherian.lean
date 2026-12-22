@@ -31,6 +31,8 @@ nonzero subobject with the property.
 * `CategoryTheory.ShortComplex.ShortExact.isNoetherianObject_X₂`: an extension of Noetherian
   objects is Noetherian.
 * `CategoryTheory.isNoetherianObject` is a Serre class (`ObjectProperty.IsSerreClass`).
+* `CategoryTheory.isNoetherianObject_induction`: **Noetherian induction**, for a statement about
+  Noetherian objects that holds for `X` when it holds for the proper quotients of `X`.
 * `CategoryTheory.ObjectProperty.prop_of_forall_epi_exists_mono` and
   `CategoryTheory.ObjectProperty.prop_of_forall_epi_exists_ne_zero`: dévissage for Noetherian
   objects.
@@ -86,6 +88,30 @@ instance : (isNoetherianObject (C := C)).IsSerreClass where
   prop_X₂_of_shortExact hS h₁ h₃ := by
     rw [← isNoetherianObject.is_iff] at h₁ h₃ ⊢
     exact hS.isNoetherianObject_X₂
+
+/-- **Noetherian induction.** A statement holds for every Noetherian object if it holds for a
+Noetherian object `X` whenever it holds for every proper quotient of `X`. -/
+theorem isNoetherianObject_induction {motive : C → Prop}
+    (quotient : ∀ (X : C) [IsNoetherianObject X],
+      (∀ ⦃Y : C⦄ (q : X ⟶ Y) [Epi q], ¬ IsIso q → motive Y) → motive X)
+    (E : C) [IsNoetherianObject E] : motive E := by
+  -- Induct on the kernel of the quotient map from `E`, which grows along a proper quotient.
+  suffices ∀ (K : Subobject E) ⦃X : C⦄ (p : E ⟶ X) [Epi p], kernelSubobject p = K → motive X from
+    this _ (𝟙 E) rfl
+  intro K
+  induction K using WellFoundedGT.induction with | _ K ih
+  rintro X p _ rfl
+  have := isNoetherianObject_of_epi p
+  refine quotient X fun Y q _ hq ↦ ih (kernelSubobject (p ≫ q)) (lt_of_le_of_ne
+    (kernelSubobject_comp_le p q) fun h ↦ hq ?_) (p ≫ q) rfl
+  -- With equal kernels, `p` factors through `p ≫ q`, which gives an inverse of `q`.
+  have hp : kernel.ι (p ≫ q) ≫ p = 0 := by
+    rw [← kernelSubobject_arrow', ← Subobject.ofLE_arrow h.ge]
+    simp only [Category.assoc, kernelSubobject_arrow_comp, comp_zero]
+  have hq' : q ≫ Abelian.epiDesc (p ≫ q) p hp = 𝟙 X := by
+    rw [← cancel_epi p, ← Category.assoc, Abelian.comp_epiDesc, Category.comp_id]
+  have := mono_of_mono_fac hq'
+  exact isIso_of_mono_of_epi q
 
 namespace ObjectProperty
 
