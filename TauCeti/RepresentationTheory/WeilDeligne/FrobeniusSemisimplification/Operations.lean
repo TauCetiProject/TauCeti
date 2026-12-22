@@ -12,8 +12,9 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Special
 public import TauCeti.RepresentationTheory.WeilDeligne.SymmetricPower.Basic
 public import TauCeti.RepresentationTheory.WeilDeligne.Unramified
 import TauCeti.LinearAlgebra.JordanChevalley.Commuting
-import TauCeti.LinearAlgebra.JordanChevalley.Map
+import TauCeti.LinearAlgebra.JordanChevalley.Dual
 import TauCeti.LinearAlgebra.JordanChevalley.Prod
+import TauCeti.LinearAlgebra.JordanChevalley.SymmetricPower
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
 
 /-!

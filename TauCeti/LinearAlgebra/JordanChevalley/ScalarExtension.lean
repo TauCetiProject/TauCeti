@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.End.ScalarExtension
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
-import TauCeti.LinearAlgebra.JordanChevalley.Map
 
 /-!
 # Scalar extension of multiplicative Jordan decomposition
