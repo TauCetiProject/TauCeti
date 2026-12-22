@@ -173,6 +173,7 @@ def awayLevel : Subgroup (finiteAdelicUnitaryGroup E ι) :=
   integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι D.placesᶜ
 
 /-- `K_S` consists of the integral elements supported away from the places of the type. -/
+@[simp]
 theorem mem_awayLevel_iff {k : finiteAdelicUnitaryGroup E ι} :
     k ∈ D.awayLevel ↔ k ∈ integralAdelicUnitaryGroup E ι ∧ k ∈ supportedOn E ι D.placesᶜ :=
   Subgroup.mem_inf
@@ -231,6 +232,7 @@ def formsOfBaseLevel : Submodule R (coindV V.finiteRationalEmbedding (V.coeffici
 
 /-- A form lies in the forms of principal level when it is a form of the type fixed by the
 elements of `K_S` that reduce to `1` at the places `w j`. -/
+@[simp]
 theorem mem_formsOfLevel_iff {f : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} :
     f ∈ D.formsOfLevel w ↔ f ∈ D.forms ∧ ∀ k : D.awayLevel, D.residueHom w k = 1 → 𝒞 k f = f := by
   simp only [formsOfLevel, Submodule.mem_inf, mem_invariants, MonoidHom.comp_apply,
@@ -239,6 +241,7 @@ theorem mem_formsOfLevel_iff {f : coindV V.finiteRationalEmbedding (V.coefficien
     fun h ⟨_, k, hk, hkg⟩ ↦ hkg ▸ h k hk⟩
 
 /-- A form lies in the forms of base level when it is a form of the type fixed by `K_S`. -/
+@[simp]
 theorem mem_formsOfBaseLevel_iff {f : coindV V.finiteRationalEmbedding (V.coefficientRep ρ)} :
     f ∈ D.formsOfBaseLevel ↔ f ∈ D.forms ∧ ∀ k : D.awayLevel, 𝒞 k f = f := by
   simp only [formsOfBaseLevel, Submodule.mem_inf, mem_invariants, MonoidHom.comp_apply,
@@ -298,17 +301,6 @@ theorem mem_formsOfBaseLevel_iff_forall_residueRep_eq
       ∀ x, D.residueRep w hsurj x y = y :=
   (𝒞).mem_inf_invariants_iff_forall_quotientToInvariantsInf_eq _ _ _ _ y
 
-/-- An integral element supported on the places of the type reduces to `1` at places `w j` that
-are not places of the type. -/
-theorem residuePi_eq_one (hS : ∀ j, w j ∉ D.places) {k : finiteAdelicUnitaryGroup E ι}
-    (hk : k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι D.places) :
-    residuePi E ι w ⟨k, hk.1⟩ = 1 := by
-  have h := inf_supportedOn_compl_le_residueLevel (H := ⊥) (w := w)
-    ⟨hk.1, supportedOn_mono (show D.places ⊆ (Set.range w)ᶜ by
-      rintro v hv ⟨j, rfl⟩
-      exact hS j hv) hk.2⟩
-  exact Subgroup.mem_bot.1 (coe_mem_residueLevel_iff.1 h)
-
 /-- **Higman operator at finitely many places.** Let no place `w j` be a place of the type, let
 reduction map `K_S` onto `∏_j GL_n(k_{w j})`, and let `ψ` be an injective homomorphism from a
 finite group `Δ` into it. Some operator `Ψ` on the forms of principal level at the `w j` has
@@ -342,7 +334,8 @@ theorem exists_higman_operator [Finite J] (hS : ∀ j, w j ∉ D.places)
   -- and it commutes with the kernel of reduction, so it keeps the forms of principal level
   have hmaps (y) (hy : y ∈ D.formsOfLevel w) : Ψ₀ y ∈ D.formsOfLevel w := by
     rw [mem_formsOfLevel_iff] at hy ⊢
-    refine ⟨D.forms_le_comap Ψ₀ hamf (fun k hk ↦ hcomm ⟨k, hk.1⟩ (D.residuePi_eq_one hS hk)) hy.1,
+    refine ⟨D.forms_le_comap Ψ₀ hamf
+      (fun k hk ↦ hcomm ⟨k, hk.1⟩ (residuePi_eq_one_of_mem_supportedOn hS hk.2)) hy.1,
       fun k hk ↦ ?_⟩
     have h := LinearMap.congr_fun (hcomm (Subgroup.inclusion D.awayLevel_le k)
       (MonoidHom.mem_ker.2 ((D.residueHom_apply w k).symm.trans hk))).eq y

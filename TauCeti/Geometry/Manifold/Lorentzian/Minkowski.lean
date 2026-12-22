@@ -95,6 +95,12 @@ theorem minkowskiMetric_apply (p : ℝ × E) (v w : TangentSpace 𝓘(ℝ, ℝ �
   -- The two sides are `lorentzForm v w`, read at `v w : TangentSpace 𝓘(ℝ, ℝ × E) p = ℝ × E`.
   exact (ContinuousLinearMap.toBilinForm_apply lorentzForm v w).symm
 
+/-- The Minkowski metric on tangent vectors given as elements `(t, x)` and `(s, y)` of `ℝ × E`:
+the pairing is `−ts + ⟪x, y⟫`. -/
+theorem minkowskiMetric_apply_eq_inner (p v w : ℝ × E) :
+    minkowskiMetric E k p v w = -(v.1 * w.1) + inner ℝ v.2 w.2 :=
+  (minkowskiMetric_apply p v w).trans (minkowskiForm_apply v w)
+
 /-- At every point, the bilinear form of the Minkowski metric is the Minkowski form. -/
 @[simp]
 theorem toBilinForm_minkowskiMetric (p : ℝ × E) :

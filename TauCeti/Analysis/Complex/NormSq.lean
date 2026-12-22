@@ -48,6 +48,10 @@ integer `D` has norm `√|D|` (`RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast`
   `‖z / (z - 1)‖` is a disc intersected with an Apollonius region.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
 * `Real.norm_div_sub_one_lt_one_of_lt_half`: the same bound for a real argument.
+* `Complex.re_inv_one_sub_sub_one_half`, `Complex.one_half_le_re_inv_one_sub_iff`,
+  `Complex.re_inv_one_sub_eq_one_half_iff`: for `z ≠ 1`, the point `(1 - z)⁻¹` lies in the
+  half-plane `re w ≥ 1 / 2` exactly when `‖z‖ ≤ 1`, and on its boundary line exactly when
+  `‖z‖ = 1`.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
 * `Complex.lt_normSq_sub_of_le_normSq_sub`: if the second of two circles has its centre to the
@@ -179,6 +183,36 @@ theorem norm_div_sub_one_lt_one_of_re_lt_half {z : ℂ} (hz : z.re < 1 / 2) : �
     simpa only [← Complex.sq_norm, sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)] using hsq
   rw [norm_div, div_lt_one (norm_pos_iff.mpr (sub_ne_zero.mpr hne))]
   exact hnorm
+
+/-- The real part of `(1 - z)⁻¹` exceeds `1 / 2` by `(1 - ‖z‖ ^ 2) / (2 ‖1 - z‖ ^ 2)`, away from
+the pole `z = 1`. -/
+theorem re_inv_one_sub_sub_one_half {z : ℂ} (hz : z ≠ 1) :
+    ((1 - z)⁻¹).re - 1 / 2 = (1 - ‖z‖ ^ 2) / (2 * ‖1 - z‖ ^ 2) := by
+  have hN : normSq (1 - z) ≠ 0 := (normSq_pos.2 (sub_ne_zero.2 (Ne.symm hz))).ne'
+  rw [inv_re, ← normSq_eq_norm_sq, ← normSq_eq_norm_sq]
+  field_simp
+  simp only [normSq_apply, sub_re, one_re, sub_im, one_im]
+  ring
+
+/-- The points `z ≠ 1` that `z ↦ (1 - z)⁻¹` sends into the closed half-plane `re w ≥ 1 / 2` are
+exactly those of the closed unit disc: `1 / 2 ≤ re (1 - z)⁻¹` if and only if `‖z‖ ≤ 1`. -/
+theorem one_half_le_re_inv_one_sub_iff {z : ℂ} (hz : z ≠ 1) :
+    1 / 2 ≤ ((1 - z)⁻¹).re ↔ ‖z‖ ≤ 1 := by
+  have hpos : 0 < 2 * ‖1 - z‖ ^ 2 := by
+    have : 0 < ‖1 - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hz))
+    positivity
+  rw [← sub_nonneg, re_inv_one_sub_sub_one_half hz, le_div_iff₀ hpos, zero_mul, sub_nonneg,
+    sq_le_one_iff₀ (norm_nonneg z)]
+
+/-- The points `z ≠ 1` that `z ↦ (1 - z)⁻¹` sends to the line `re w = 1 / 2` are exactly those of
+the unit circle: `re (1 - z)⁻¹ = 1 / 2` if and only if `‖z‖ = 1`. -/
+theorem re_inv_one_sub_eq_one_half_iff {z : ℂ} (hz : z ≠ 1) :
+    ((1 - z)⁻¹).re = 1 / 2 ↔ ‖z‖ = 1 := by
+  have hpos : 0 < 2 * ‖1 - z‖ ^ 2 := by
+    have : 0 < ‖1 - z‖ := norm_pos_iff.2 (sub_ne_zero.2 (Ne.symm hz))
+    positivity
+  rw [← sub_eq_zero, re_inv_one_sub_sub_one_half hz, div_eq_zero_iff, or_iff_left hpos.ne',
+    sub_eq_zero, eq_comm, pow_eq_one_iff_of_nonneg (norm_nonneg z) two_ne_zero]
 
 /-- The "radical line" identity: for real centres `c₁` and `c₂`, the difference of the two power
 functions `|z - c|² - |C - c|²` of `z` is affine in `z.re` and vanishes at `C.re`. -/

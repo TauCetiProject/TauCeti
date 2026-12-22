@@ -13,9 +13,9 @@ import TauCeti.Algebra.Polynomial.Degree.Operations
 /-!
 # Eisenstein binomials and trinomials
 
-For an ideal `𝓟` of a commutative ring, `X ^ n - C ϖ` is Eisenstein at `𝓟` when
-`n` is positive and `ϖ` lies in `𝓟` but not in `𝓟 ^ 2`. Likewise `X ^ n + C a * X + C ϖ` is
-Eisenstein at `𝓟` when moreover `a ∈ 𝓟` and `2 ≤ n`.
+For an ideal `𝓟` of a commutative ring, `X ^ n - C ϖ` is Eisenstein at `𝓟` when `ϖ` lies in `𝓟`
+but not in `𝓟 ^ 2`. Likewise `X ^ n + C a * X + C ϖ` is Eisenstein at `𝓟` when moreover `a ∈ 𝓟`
+and `2 ≤ n`.
 
 ## Main results
 
@@ -35,25 +35,30 @@ namespace TauCeti
 
 open Polynomial
 
-/-- `X ^ n - C ϖ` is Eisenstein at an ideal `𝓟` when `ϖ ∈ 𝓟` but `ϖ ∉ 𝓟 ^ 2`,
-for positive `n`. -/
+/-- `X ^ n - C ϖ` is Eisenstein at an ideal `𝓟` when `ϖ ∈ 𝓟` but `ϖ ∉ 𝓟 ^ 2`. For `n = 0` it is the
+constant polynomial `1 - ϖ`, and `1 - ϖ ∉ 𝓟`. -/
 theorem isEisensteinAt_X_pow_sub_C {R : Type*} [CommRing R] {𝓟 : Ideal R}
     {ϖ : R} (hmem : ϖ ∈ 𝓟) (hnotmem : ϖ ∉ 𝓟 ^ 2)
-    {n : ℕ} (hn : 0 < n) : (X ^ n - C ϖ).IsEisensteinAt 𝓟 := by
+    (n : ℕ) : (X ^ n - C ϖ).IsEisensteinAt 𝓟 := by
   have : Nontrivial R := nontrivial_of_ne ϖ 0 (by
     rintro rfl
     exact hnotmem (Ideal.zero_mem _))
   have h𝓟 : 𝓟 ≠ ⊤ := by
     rintro rfl
     exact hnotmem (by simp [Ideal.top_pow])
-  refine (monic_X_pow_sub_C ϖ hn.ne').isEisensteinAt_of_mem_of_notMem h𝓟 ?_ ?_
+  rcases eq_or_ne n 0 with rfl | hn
+  · have h1 : 1 - ϖ ∉ 𝓟 := fun h ↦ h𝓟 ((Ideal.eq_top_iff_one _).2 (by simpa using 𝓟.add_mem h hmem))
+    rw [pow_zero, ← C_1, ← C_sub]
+    exact ⟨by rwa [leadingCoeff_C], fun h ↦ by simp at h,
+      by simpa using fun h ↦ h1 (Ideal.pow_le_self two_ne_zero h)⟩
+  refine (monic_X_pow_sub_C ϖ hn).isEisensteinAt_of_mem_of_notMem h𝓟 ?_ ?_
   · intro i hi
     rw [natDegree_X_pow_sub_C] at hi
     by_cases hi0 : i = 0
     · subst i
-      simpa [Ne.symm hn.ne'] using 𝓟.neg_mem hmem
+      simpa [hn.symm] using 𝓟.neg_mem hmem
     · simp [coeff_X_pow, coeff_C, hi.ne, hi0]
-  · simpa [coeff_sub, coeff_X_pow, Ne.symm hn.ne', Ideal.neg_mem_iff] using hnotmem
+  · simpa [coeff_sub, coeff_X_pow, hn.symm, Ideal.neg_mem_iff] using hnotmem
 
 /-- `X ^ n + C a * X + C ϖ` is Eisenstein at an ideal `𝓟` when `a ∈ 𝓟`, `ϖ ∈ 𝓟` but
 `ϖ ∉ 𝓟 ^ 2`, for `2 ≤ n`. -/
@@ -91,8 +96,8 @@ theorem irreducible_X_pow_sub_C_of_squarefree {R : Type*} [CommRing R] [IsDomain
   have hnotmem : m ∉ Ideal.span {q} ^ 2 := by
     rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton, sq]
     exact fun h ↦ hq.not_isUnit (hm q h)
-  exact (isEisensteinAt_X_pow_sub_C (Ideal.mem_span_singleton.mpr hqm) hnotmem
-    (Nat.pos_of_ne_zero hn)).irreducible ((Ideal.span_singleton_prime hqp.ne_zero).mpr hqp)
+  exact (isEisensteinAt_X_pow_sub_C (Ideal.mem_span_singleton.mpr hqm) hnotmem n).irreducible
+    ((Ideal.span_singleton_prime hqp.ne_zero).mpr hqp)
     (monic_X_pow_sub_C m hn).isPrimitive (by rw [natDegree_X_pow_sub_C]; omega)
 
 /-- Over `D[z]`, the polynomial `xⁿ - (1 - zⁿ)` is irreducible when `n ≠ 0` in the domain `D`: it
@@ -110,7 +115,7 @@ theorem irreducible_X_pow_sub_C_one_sub_X_pow {D : Type*} [CommRing D] [IsDomain
     rintro ⟨h, hh⟩
     have := congrArg (fun p : D[X] ↦ (derivative p).eval 1) hh
     simp [derivative_mul, derivative_pow, hn] at this
-  exact (isEisensteinAt_X_pow_sub_C hmem hnotmem hn0).irreducible hP
+  exact (isEisensteinAt_X_pow_sub_C hmem hnotmem n).irreducible hP
     (monic_X_pow_sub_C _ hn0.ne').isPrimitive (by rw [natDegree_X_pow_sub_C]; omega)
 
 end TauCeti
