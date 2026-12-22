@@ -17,7 +17,7 @@ Let `P` be a root datum with base `b`, weight lattice `M`, a symmetrizer `d` and
 and let `ℓ_β = ℓ / gcd(ℓ, d_β)`. The lattice `M_ℓ` spanned by the `ℓ_β β`
 (`RootPairing.levelLattice`) is the lattice of translations of the level-`ℓ` affine Weyl group. It
 is spanned by the `ℓ_i α_i` for the simple roots `α_i`
-(`RootPairing.levelLattice_eq_closure_support`).
+(`RootPairing.IsSymmetrizer.levelLattice_eq_closure_support`).
 
 Let `u` have order `ℓ`; for a quantum group at `q`, `u = q²`. Consider a pairing `B` of `M` with a
 monoid `G` of evaluation points, with `B(α_i, g) = u ^ (d_i y_i(g))` for integers `y_i(g)`. The
