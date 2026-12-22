@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Combinatorics.SimpleGraph.Counting
 import TauCeti.Combinatorics.SimpleGraph.Degree
 public import TauCeti.Combinatorics.SimpleGraph.Sum
@@ -187,6 +188,21 @@ theorem adjMatrix_add_two_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRe
   · subst hxy
     simp [ofNat_apply]
   · by_cases ha : G.Adj x y <;> simp [hxy, ha, ofNat_apply]
+
+/-- The casts to a ring of the columns of an integer matrix `C` with `CᵀC = A + 2I` have
+dot products given by the entries of `A + 2I`. -/
+theorem dotProduct_intCast_of_transpose_mul_eq [DecidableEq V] {ι κ : Type*}
+    [Fintype ι] [Fintype κ] {α : Type*} [NonAssocRing α]
+    (C : Matrix ι V ℤ) (ρ : ι ≃ κ) (hC : Cᵀ * C = G.adjMatrix ℤ + 2) (x y : V) :
+    (fun k ↦ (C (ρ.symm k) x : α)) ⬝ᵥ (fun k ↦ (C (ρ.symm k) y : α)) =
+      if x = y then 2 else if G.Adj x y then 1 else 0 := by
+  rw [intCast_dotProduct]
+  have h : (fun k ↦ C (ρ.symm k) x) ⬝ᵥ (fun k ↦ C (ρ.symm k) y) = (Cᵀ * C) x y := by
+    rw [Matrix.mul_apply]
+    simp only [dotProduct, transpose_apply]
+    exact Equiv.sum_comp ρ.symm fun i ↦ C i x * C i y
+  rw [h, hC, adjMatrix_add_two_apply]
+  split_ifs <;> simp
 
 /-- The adjacency matrix is preserved by any map sending `0` to `0` and `1` to `1`. -/
 @[simp]

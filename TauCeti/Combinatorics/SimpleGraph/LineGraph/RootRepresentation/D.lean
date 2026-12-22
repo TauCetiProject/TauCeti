@@ -8,14 +8,13 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Generalized
 public import TauCeti.Combinatorics.SimpleGraph.RootRepresentation
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.CoordinateRoots
-import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Root representations in `Dₙ` are generalized line graphs
 
 A graph `G` has a root representation in some coordinate root system
 `TauCeti.rootsD n = {±eᵢ ± eⱼ : i ≠ j} ⊆ ℚⁿ` exactly when it is isomorphic to a generalized line
-graph `L(H; a)`.
+graph `L(H; a)` of a finite graph `H`.
 
 If `C` is an integer matrix with `CᵀC = A + 2I`, its columns are integral vectors of squared
 length `2`, that is, vectors of `Dₙ`, with the dot products of a root representation
@@ -31,8 +30,8 @@ other coordinate, since their dot product is `0` or `1`. Hence all vectors that 
 mixed coordinate `l` share their second coordinate `p`, which is not mixed: these vectors are the
 two edges `e_p ± e_l` of a petal attached at `p`. The remaining vectors are `e_i + e_j` with `i`
 and `j` not mixed, the edges of a graph `H` on the coordinates that are not mixed. The vectors of
-`r` are then exactly the columns of the signed incidence matrix of `L(H; a)`, where `a p` counts
-the petals attached at `p`, and two root representations with the same vectors represent
+`r` are exactly the columns of the signed incidence matrix of the petal multigraph `H(a)`, where
+`a p` counts the petals attached at `p`. Two root representations with the same vectors represent
 isomorphic graphs.
 
 ## Main results
@@ -44,7 +43,7 @@ isomorphic graphs.
 * `SimpleGraph.RootRepresentation.exists_iso_generalizedLineGraph`: a graph with a root
   representation in `Dₙ` is isomorphic to a generalized line graph.
 * `SimpleGraph.exists_rootRepresentation_rootsD_iff`: a graph has a root representation in some
-  `Dₙ` iff it is isomorphic to a generalized line graph.
+  `Dₙ` iff it is isomorphic to a generalized line graph of a finite graph `H`.
 
 ## References
 
@@ -68,20 +67,6 @@ namespace SimpleGraph
 variable {V : Type*} [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
 namespace RootRepresentation
-
-/-- The casts to `ℚ` of the columns of an integer matrix `C` with `CᵀC = A + 2I` have the dot
-products of a root representation. -/
-private theorem dotProduct_intCast_of_transpose_mul_eq {R : Type*} [Fintype R] {N : ℕ}
-    (C : Matrix R V ℤ) (ρ : R ≃ Fin N) (hC : Cᵀ * C = G.adjMatrix ℤ + 2) (x y : V) :
-    (fun k ↦ (C (ρ.symm k) x : ℚ)) ⬝ᵥ (fun k ↦ (C (ρ.symm k) y : ℚ)) =
-      if x = y then 2 else if G.Adj x y then 1 else 0 := by
-  rw [intCast_dotProduct]
-  have h : (fun k ↦ C (ρ.symm k) x) ⬝ᵥ (fun k ↦ C (ρ.symm k) y) = (Cᵀ * C) x y := by
-    rw [Matrix.mul_apply]
-    simp only [dotProduct, transpose_apply]
-    exact Equiv.sum_comp ρ.symm fun i ↦ C i x * C i y
-  rw [h, hC, adjMatrix_add_two_apply]
-  split_ifs <;> simp
 
 /-- **Integer factorizations of `A + 2I` give root representations in `Dₙ`.** If `CᵀC = A + 2I`
 for an integer matrix `C` whose rows are identified with `Fin N` by `ρ`, then the columns of `C`
@@ -147,7 +132,9 @@ private theorem coe_petal_ne_coe_coord (l : Petal r) (w : Coord r) : (l : Fin n)
 /-- At a coordinate that is not mixed, every nonzero entry is `1`. -/
 private theorem apply_eq_one_of_not_isMixed {k : Fin n} (hk : ¬IsMixed r k) {x : V}
     (hx : r x k ≠ 0) : r x k = 1 := by
-  rcases apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) k with h | h | h
+  have hcoord := apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) k
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hcoord
+  rcases hcoord with h | h | h
   exacts [(hk ⟨x, h⟩).elim, (hx h).elim, h]
 
 /-- Two vectors with opposite nonzero entries at `l` agree away from `l`. -/
@@ -166,7 +153,9 @@ private theorem apply_eq_apply_of_isMixed {l : Fin n} (hl : IsMixed r l) {x y : 
   obtain ⟨zp, hzp⟩ := hN zm l hzm
   -- Compare each vector with the one of opposite sign at `l`.
   have key {u : V} (hu : r u l ≠ 0) : r u k = r zp k := by
-    rcases apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem u) l with h | h | h
+    have hcoord := apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem u) l
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hcoord
+    rcases hcoord with h | h | h
     · exact apply_eq_apply_of_apply_eq_neg (y := zp) (by rw [h, hzp]) (by rw [h]; norm_num) hk
     · exact (hu h).elim
     · exact (apply_eq_apply_of_apply_eq_neg (y := zm) (by rw [h, hzm]; norm_num)
@@ -184,7 +173,9 @@ private theorem not_isMixed_of_isMixed {l : Fin n} (hl : IsMixed r l) {x : V} (h
   obtain ⟨w, hw⟩ : ∃ w, r w p = -r x p := by
     obtain ⟨wm, hwm⟩ := hpm
     obtain ⟨wp, hwp⟩ := hN wm p hwm
-    rcases apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) p with h | h | h
+    have hcoord := apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) p
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hcoord
+    rcases hcoord with h | h | h
     · exact ⟨wp, by rw [hwp, h]; norm_num⟩
     · exact (hp h).elim
     · exact ⟨wm, by rw [hwm, h]⟩
@@ -265,7 +256,8 @@ private noncomputable instance :
     DecidableRel (generalizedLineGraph (coordGraph (r := r)) (petalCount hN)).Adj :=
   Classical.decRel _
 
-/-- The root representation of `L(H; a)` by the columns of its signed incidence matrix. -/
+/-- The root representation of `L(H; a)` by the columns of the signed incidence matrix
+of the petal multigraph `H(a)`. -/
 private noncomputable def glgRep :
     (generalizedLineGraph coordGraph (petalCount hN)).RootRepresentation (rootsD n) :=
   ofTransposeMulEq _ (rowEquiv hN) (glgIncidence_transpose_mul _ _)
@@ -355,12 +347,13 @@ private theorem exists_glgRep_eq_apply (x : V) : ∃ u, glgRep hN u = r x := by
     obtain ⟨l, hl, hxl⟩ := h
     obtain ⟨⟨w, i⟩, hq⟩ := (petalEquiv hN).surjective ⟨l, hl⟩
     refine ⟨_, (apply_eq_glgRep_inr hN (x := x) w i (decide (r x l = 1)) ?_).symm⟩
-    rw [hq]
-    change r x l = _
-    rcases apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) l with h | h | h
+    simp only [hq, Subtype.coe_mk]
+    have hcoord := apply_mem_neg_one_zero_one_of_mem_rootsD (r.coe_mem x) l
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hcoord
+    rcases hcoord with h | h | h
     · norm_num [h]
     · exact (hxl h).elim
-    · simp [show r x l = 1 from h]
+    · simp [h]
   · -- `x` is the edge `e_i + e_j` of `H`.
     simp only [not_exists, not_and, not_not] at h
     obtain ⟨i, j, hij, s, t, hs, ht, hx⟩ := mem_rootsD.mp (r.coe_mem x)
