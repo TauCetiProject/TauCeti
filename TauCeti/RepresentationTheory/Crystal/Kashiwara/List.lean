@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
-public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Sigma
 
 /-!
 # The crystal of lists in a Kashiwara crystal
@@ -23,8 +22,8 @@ with that one element has `εᵢ = -⟨λ, hᵢ⟩`.
 ## Main definitions
 
 * `TauCeti.KashiwaraCrystal.trivial`: the one-element crystal of weight `0` with `εᵢ = φᵢ = 0`.
-* `TauCeti.KashiwaraCrystal.sigma`: the direct sum of a family of crystals.
 * `TauCeti.KashiwaraCrystal.list`: the crystal of lists.
+* `TauCeti.KashiwaraCrystal.Hom.listCons`: the strict embedding `x ⊗ l ↦ x :: l`.
 
 ## Main results
 
@@ -89,59 +88,6 @@ end Trivial
 theorem IsSeminormal.transport {B B' : Type*} {c : KashiwaraCrystal D B} (hc : c.IsSeminormal)
     (σ : B ≃ B') : (c.transport σ).IsSeminormal :=
   isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 hc i (σ.symm x)
-
-/-! ### Direct sums -/
-
-section Sigma
-
-variable {κ : Type*} {B : κ → Type*} (c : ∀ k, KashiwaraCrystal D (B k))
-
-/-- The **direct sum** of a family of crystals: the disjoint union of the underlying types, on which
-the root operators act within each summand. -/
-def sigma : KashiwaraCrystal D (Σ k, B k) where
-  wt x := (c x.1).wt x.2
-  e i x := ((c x.1).e i x.2).map (Sigma.mk x.1)
-  f i x := ((c x.1).f i x.2).map (Sigma.mk x.1)
-  ε i x := (c x.1).ε i x.2
-  φ i x := (c x.1).φ i x.2
-  φ_eq_ε_add i x := (c x.1).φ_eq_ε_add i x.2
-  f_eq_some_iff {i x y} := by
-    obtain ⟨k, x⟩ := x
-    obtain ⟨l, y⟩ := y
-    simp only [Option.map_eq_some_iff]
-    constructor
-    · rintro ⟨z, hz, h⟩
-      cases h
-      exact ⟨x, (c _).f_eq_some_iff.1 hz, rfl⟩
-    · rintro ⟨z, hz, h⟩
-      cases h
-      exact ⟨y, (c _).f_eq_some_iff.2 hz, rfl⟩
-  wt_of_e_eq_some {i x y} h := by
-    obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 h
-    exact (c x.1).wt_of_e_eq_some hz
-  ε_of_e_eq_some {i x y} h := by
-    obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 h
-    exact (c x.1).ε_of_e_eq_some hz
-  e_eq_none_of_ε_eq_bot h := by simp [(c _).e_eq_none_of_ε_eq_bot h]
-
-variable (i : ι) (x : Σ k, B k)
-
-@[simp] theorem sigma_wt : (sigma c).wt x = (c x.1).wt x.2 := (rfl)
-
-@[simp] theorem sigma_e : (sigma c).e i x = ((c x.1).e i x.2).map (Sigma.mk x.1) := (rfl)
-
-@[simp] theorem sigma_f : (sigma c).f i x = ((c x.1).f i x.2).map (Sigma.mk x.1) := (rfl)
-
-@[simp] theorem sigma_ε : (sigma c).ε i x = (c x.1).ε i x.2 := (rfl)
-
-@[simp] theorem sigma_φ : (sigma c).φ i x = (c x.1).φ i x.2 := (rfl)
-
-variable {c} in
-/-- A direct sum of seminormal crystals is seminormal. -/
-theorem IsSeminormal.sigma (hc : ∀ k, (c k).IsSeminormal) : (sigma c).IsSeminormal :=
-  isSeminormal_iff.2 fun i x => by simpa using isSeminormal_iff.1 (hc x.1) i x.2
-
-end Sigma
 
 /-! ### Lists -/
 
@@ -267,6 +213,30 @@ theorem list_f_cons :
   change Option.map _ ((c.vector (l.length + 1)).f i ⟨x :: l, _⟩) = _
   rw [vector_succ, transport_f, consEquiv_symm_cons, tensor_f]
   split_ifs <;> simp only [Option.map_map] <;> rfl
+
+/-- The map `x ⊗ l ↦ x :: l`, as a morphism of crystals. It is a strict embedding. -/
+def Hom.listCons : Hom (c.tensor c.list) c.list where
+  toFun x := some (x.1 :: x.2)
+  wt_of_toFun_eq_some h := by rw [← Option.some_injective _ h, list_wt_cons, tensor_wt]
+  ε_of_toFun_eq_some h := by rw [← Option.some_injective _ h, list_ε_cons]
+  f_of_toFun_eq_some hf h h' := by
+    rw [← Option.some_injective _ h, ← Option.some_injective _ h', list_f_cons, hf, Option.map_some]
+
+@[simp]
+theorem Hom.listCons_apply (x : B × List B) : Hom.listCons c x = some (x.1 :: x.2) := (rfl)
+
+theorem Hom.isStrict_listCons : (Hom.listCons c).IsStrict where
+  map_e i x := by
+    obtain ⟨x, l⟩ := x
+    rw [listCons_apply, Option.bind_some, list_e_cons]
+    cases (c.tensor c.list).e i (x, l) <;> simp
+  map_f i x := by
+    obtain ⟨x, l⟩ := x
+    rw [listCons_apply, Option.bind_some, list_f_cons]
+    cases (c.tensor c.list).f i (x, l) <;> simp
+
+theorem Hom.isEmbedding_listCons : (Hom.listCons c).IsEmbedding :=
+  isEmbedding_iff.2 ⟨fun x => by simp, fun x y h => Prod.ext (by simp_all) (by simp_all)⟩
 
 /-- The weight of a list is the sum of the weights. -/
 theorem list_wt : c.list.wt l = (l.map c.wt).sum := by
