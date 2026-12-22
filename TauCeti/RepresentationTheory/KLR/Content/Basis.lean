@@ -26,7 +26,7 @@ Grouping this basis by crossing word,
 over the invariant fixed-content families. Both this expansion and its all-sequence version
 `TauCeti.KLR.QuiverHeckeAlgebra.crossingPolynomialFamilyEquiv` of
 `TauCeti.RepresentationTheory.KLR.Basis` are read off from their basis theorems by
-`TauCeti.KLR.QuiverHeckeAlgebra.bijective_of_apply_single_monomial`.
+`MvPolynomial.bijective_of_apply_single_monomial`.
 
 ## References
 
@@ -177,7 +177,7 @@ private theorem crossingPolynomialFamilyMap_bijective
     Function.Bijective (crossingPolynomialFamilyMap (P := P) ω) := by
   classical
   rw [← LinearMap.coe_restrictScalars k]
-  refine bijective_of_apply_single_monomial (basisOfReducedWords P ν ω hω hprod) _
+  refine MvPolynomial.bijective_of_apply_single_monomial (basisOfReducedWords P ν ω hω hprod) _
     fun w a i => Subtype.ext ?_
   rw [val_basisOfReducedWords_apply, LinearMap.restrictScalars_apply,
     crossingPolynomialFamilyMap, LinearMap.lsum_piSingle]

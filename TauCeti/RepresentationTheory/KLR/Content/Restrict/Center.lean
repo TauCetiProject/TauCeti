@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Center
 public import TauCeti.RepresentationTheory.KLR.Content.Basis
-public import TauCeti.RepresentationTheory.KLR.Content.Restrict.Scalars
 public import TauCeti.RingTheory.Idempotents.Corner.Central
 
 /-!

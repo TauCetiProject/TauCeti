@@ -98,12 +98,6 @@ instance : Module.Free (contentPolynomialInvariants ν k)
     (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
   .of_equiv (ContentQuiverHeckeAlgebra.linearEquivCorner P ν)
 
-/-- The fixed-content quiver Hecke algebra is a finite module over its centre, the invariant
-fixed-content polynomial families. -/
-instance : Module.Finite (contentPolynomialInvariants ν k)
-    (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner :=
-  .equiv (ContentQuiverHeckeAlgebra.linearEquivCorner P ν)
-
 /-- **The rank of the fixed-content quiver Hecke algebra over its centre** is `(n!)²`, `n` the
 height of `ν`, over every nonzero commutative ring. -/
 @[simp]
