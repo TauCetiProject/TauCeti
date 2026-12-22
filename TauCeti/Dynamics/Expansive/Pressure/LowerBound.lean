@@ -30,10 +30,15 @@ by the Bowen property its weights are at most a constant times those of the span
 (`TauCeti.pressureMeshSum_le_mul_pressureCoverSum`). A maximal net at the scale `ε` spans at the
 scale `2 ε`.
 
+Expansiveness is used only for the finiteness of the entropy and for the pressure at the scale
+`4 ε`, so the bound is first proved for any continuous map with these two properties.
+
 ## Main results
 
+* `TauCeti.exists_le_pressureNetSum_of_forall_eq_netPressureEntourage`: the lower bound for pressure
+  sums of a map whose pressure is the growth rate of its pressure sums at every small scale.
 * `TauCeti.IsExpansive.exists_le_pressureNetSum`,
-  `TauCeti.IsPositivelyExpansive.exists_le_pressureNetSum`: the lower bound for pressure sums.
+  `TauCeti.IsPositivelyExpansive.exists_le_pressureNetSum`: the case of expansive maps.
 * `TauCeti.IsExpansive.exists_le_netMaxcard`, `TauCeti.IsPositivelyExpansive.exists_le_netMaxcard`:
   the case `φ = 0`, a lower bound for the largest cardinality of a net by `exp (n h)`, where `h` is
   the topological entropy.
@@ -52,13 +57,16 @@ namespace TauCeti
 
 variable {X : Type*} [PseudoMetricSpace X] {T : X → X}
 
-/-- **Lower bound for pressure sums at small scales.** Let `T` be a continuous map of a compact
-space with finite entropy and `φ` a continuous potential with the Bowen property. If the pressure
-`P` is the growth rate of the pressure sums at every small scale, as for expansive maps, then at
-small scales the pressure sums over the `(n, ε)`-nets are at least `C⁻¹ exp (n P)`. -/
-private theorem exists_le_pressureNetSum [CompactSpace X] [Nonempty X] (hT : Continuous T)
-    (φ : C(X, ℝ)) (hφ : HasBowenProperty T φ) (hfin : coverEntropy T univ < ⊤) {δ : ℝ}
-    (hδ : 0 < δ)
+/-- **Lower bound for pressure sums at small scales.** Let `T` be a continuous map of a nonempty
+compact space with finite entropy, and `φ` a continuous potential with the Bowen property and
+pressure `P`. If `P` is the growth rate of the pressure sums at every scale `ε ≤ δ`, then at every
+small scale `ε` the pressure sums over the `(n, ε)`-nets are at least `C⁻¹ exp (n P)`, with `C`
+independent of `n` and `ε`. Expansiveness is not assumed; it is one way to obtain `hsingle`, by
+`TauCeti.IsExpansive.topologicalPressure_eq_netPressureEntourage` and
+`TauCeti.IsPositivelyExpansive.topologicalPressure_eq_netPressureEntourage`. -/
+theorem exists_le_pressureNetSum_of_forall_eq_netPressureEntourage [CompactSpace X] [Nonempty X]
+    (hT : Continuous T) (φ : C(X, ℝ)) (hφ : HasBowenProperty T φ)
+    (hfin : coverEntropy T univ < ⊤) {δ : ℝ} (hδ : 0 < δ)
     (hsingle : ∀ ε, 0 < ε → ε ≤ δ →
       topologicalPressure T φ = netPressureEntourage T φ {p | dist p.1 p.2 ≤ ε}) :
     ∃ ε₀ > 0, ∃ C > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ n : ℕ,
@@ -108,7 +116,8 @@ theorem IsExpansive.exists_le_pressureNetSum [CompactSpace X] [Nonempty X] {T : 
     ∃ ε₀ > 0, ∃ C > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ n : ℕ,
       ENNReal.ofReal (Real.exp (n * (topologicalPressure T φ).toReal)) ≤
         ENNReal.ofReal C * pressureNetSum T φ {p | dist p.1 p.2 ≤ ε} n :=
-  TauCeti.exists_le_pressureNetSum hT φ hφ (h.coverEntropy_lt_top hT hT' hδ) hδ
+  exists_le_pressureNetSum_of_forall_eq_netPressureEntourage hT φ hφ
+    (h.coverEntropy_lt_top hT hT' hδ) hδ
     fun _ hε hle ↦ h.topologicalPressure_eq_netPressureEntourage hT hT' φ hε hle
 
 /-- **Lower bound for pressure sums of positively expansive maps.** Let `T` be a positively
@@ -121,7 +130,8 @@ theorem IsPositivelyExpansive.exists_le_pressureNetSum [CompactSpace X] [Nonempt
     ∃ ε₀ > 0, ∃ C > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ∀ n : ℕ,
       ENNReal.ofReal (Real.exp (n * (topologicalPressure T φ).toReal)) ≤
         ENNReal.ofReal C * pressureNetSum T φ {p | dist p.1 p.2 ≤ ε} n :=
-  TauCeti.exists_le_pressureNetSum hT φ hφ (h.coverEntropy_lt_top hT hδ) hδ
+  exists_le_pressureNetSum_of_forall_eq_netPressureEntourage hT φ hφ
+    (h.coverEntropy_lt_top hT hδ) hδ
     fun _ hε hle ↦ h.topologicalPressure_eq_netPressureEntourage hT φ hε hle
 
 /-- **Lower bound for the cardinality of nets.** For an expansive homeomorphism of a nonempty
