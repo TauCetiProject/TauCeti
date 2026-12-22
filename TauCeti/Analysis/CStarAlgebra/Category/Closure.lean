@@ -26,17 +26,10 @@ with an object) and an arrow `g : A ⟶ F.obj Z`. We construct this positive map
 `CategoryTheory.Functor.compression`. It is faithful as soon as `g ≫ F.map k = 0` forces `k = 0`,
 which for the four closures is the bijectivity of transposition along the pairing.
 
-For a standard pairing, where the two closures valued in the endomorphisms of the unit agree, the
-closure is tracial. This also holds for an arbitrary tensor unit. The argument is as follows.
-Transposing the dagger of an endomorphism `b` and taking the dagger again gives the transpose of
-an endomorphism `t`, and sliding along the cups shows that the coevaluation closure takes equal
-values on `a ≫ b` and `t ≫ a`, and the evaluation closure on `b ≫ a` and `a ≫ t`. If the two
-closures agree, put `c = t - b`; then the closures of `c ≫ dagger c` and `dagger c ≫ c` are
-negatives of each other. Both are positive, so they vanish, and `t = b` by faithfulness.
-
 When the unit is nonzero and its endomorphisms are the scalars, composing with `End.scalarPart`
 makes the closures complex-valued: they are faithful positive functionals on `End X` whose values
-at the identity are the squared norms of the cups, and they are tracial for a standard pairing.
+at the identity are the squared norms of the cups. The two closures agree exactly when the pairing
+is standard.
 
 ## Main declarations
 
@@ -46,8 +39,8 @@ at the identity are the squared norms of the cups, and they are tracial for a st
 * `CategoryTheory.ExactPairing.partialCoevaluationClosure`,
   `CategoryTheory.ExactPairing.partialEvaluationClosure`: the partial closures
   `End (A ⊗ X) → End A` and `End (X ⊗ A) → End A`;
-* `CategoryTheory.ExactPairing.IsStandard.coevaluationClosure_mul_comm`: the closure of a
-  standard pairing is tracial;
+* `CategoryTheory.ExactPairing.isStandard_iff_coevaluationClosure_eq`: a pairing is standard
+  exactly when its two closures agree;
 * `CategoryTheory.End.scalarPart`: the identification of the scalar endomorphisms of an object
   with `ℂ`, as a positive functional;
 * `CategoryTheory.ExactPairing.coevaluationFunctional`,
@@ -338,69 +331,6 @@ theorem partialEvaluationClosure_eq_zero_iff {a : End (X ⊗ A)} (ha : 0 ≤ a) 
 
 end Partial
 
-/-! ### Traciality for standard pairings -/
-
-section Tracial
-
-omit [Preadditive C] [Linear ℂ C] [DaggerPreadditive C] [DaggerLinear ℂ C]
-  [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C] [MonoidalPreadditive C] [MonoidalLinear ℂ C] in
-/-- Sliding an endomorphism `b` of `X` around the two closures. The endomorphism `t` is the one
-whose transpose is the dagger of the transpose of `dagger b`. -/
-private theorem exists_slide (P : ExactPairing X Y) (b : X ⟶ X) :
-    ∃ t : X ⟶ X,
-      (∀ a : X ⟶ X, η_ X Y ≫ (a ≫ b) ▷ Y ≫ dagger (η_ X Y) =
-        η_ X Y ≫ (t ≫ a) ▷ Y ≫ dagger (η_ X Y)) ∧
-      ∀ a : X ⟶ X, dagger (ε_ X Y) ≫ Y ◁ (b ≫ a) ≫ ε_ X Y =
-        dagger (ε_ X Y) ≫ Y ◁ (a ≫ t) ≫ ε_ X Y := by
-  let m : Y ⟶ Y := dagger (rightMate P P (dagger b))
-  have hm : rightMate P P (leftMate P P m) = m := rightMate_leftMate P P m
-  have h₁ : η_ X Y ≫ X ◁ m = η_ X Y ≫ leftMate P P m ▷ Y := by
-    rw [← coevaluation_comp_rightMate P P, hm]
-  have h₂ : Y ◁ leftMate P P m ≫ ε_ X Y = m ▷ X ≫ ε_ X Y := by
-    rw [← rightMate_comp_evaluation P P, hm]
-  have h₃ : b ▷ Y ≫ dagger (η_ X Y) = X ◁ m ≫ dagger (η_ X Y) := by
-    simpa [m] using (congrArg dagger (coevaluation_comp_rightMate P P (dagger b))).symm
-  have h₄ : dagger (ε_ X Y) ≫ Y ◁ b = dagger (ε_ X Y) ≫ m ▷ X := by
-    simpa [m] using (congrArg dagger (rightMate_comp_evaluation P P (dagger b))).symm
-  refine ⟨leftMate P P m, fun a => ?_, fun a => ?_⟩
-  · rw [comp_whiskerRight, Category.assoc, h₃, ← whisker_exchange_assoc, reassoc_of% h₁,
-      comp_whiskerRight, Category.assoc]
-  · rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, reassoc_of% h₄,
-      ← whisker_exchange_assoc, ← h₂, MonoidalCategory.whiskerLeft_comp, Category.assoc]
-
-/-- **The closure of a standard pairing is tracial.** The tensor unit is arbitrary, and the trace
-takes values in its endomorphisms. -/
-theorem IsStandard.coevaluationClosure_mul_comm {P : ExactPairing X Y} (hP : P.IsStandard)
-    (a b : End X) : P.coevaluationClosure (a * b) = P.coevaluationClosure (b * a) := by
-  obtain ⟨t, h₁, h₂⟩ := exists_slide P a.asHom
-  have hφ (c : End X) : P.coevaluationClosure (a * c) = P.coevaluationClosure (c * End.of t) := by
-    ext; simpa using h₁ c.asHom
-  have hψ (c : End X) : P.coevaluationClosure (c * a) = P.coevaluationClosure (End.of t * c) := by
-    rw [P.isStandard_iff_coevaluationClosure_eq.1 hP]
-    ext; simpa using h₂ c.asHom
-  -- The closures of `star d * d` and `d * star d` are negatives of each other.
-  let d : End X := End.of t - a
-  have hd : P.coevaluationClosure (star d * d) = -P.coevaluationClosure (d * star d) := by
-    have e₁ := hφ (star d)
-    have e₂ := hψ (star d)
-    simp only [d, mul_sub, sub_mul, map_sub] at e₁ e₂ ⊢
-    rw [← e₁, ← e₂]
-    abel
-  have h0 : P.coevaluationClosure (star d * d) = 0 :=
-    le_antisymm (hd.trans_le (neg_nonpos.2 (map_nonneg _ (mul_star_self_nonneg d))))
-      (map_nonneg _ (star_mul_self_nonneg d))
-  have hta : End.of t = a := sub_eq_zero.1 <| star_mul_self_eq_zero.1 <|
-    (P.coevaluationClosure_eq_zero_iff (star_mul_self_nonneg d)).1 h0
-  rw [hφ b, hta]
-
-/-- The evaluation closure of a standard pairing is tracial. -/
-theorem IsStandard.evaluationClosure_mul_comm {P : ExactPairing X Y} (hP : P.IsStandard)
-    (a b : End X) : P.evaluationClosure (a * b) = P.evaluationClosure (b * a) := by
-  rw [← P.isStandard_iff_coevaluationClosure_eq.1 hP]
-  exact hP.coevaluationClosure_mul_comm a b
-
-end Tracial
-
 end CategoryTheory.ExactPairing
 
 /-! ### Scalar-valued closures -/
@@ -505,10 +435,5 @@ variable {P}
 theorem IsStandard.coevaluationFunctional_eq (hP : P.IsStandard) :
     P.coevaluationFunctional hC = P.evaluationFunctional hC := by
   rw [coevaluationFunctional, P.isStandard_iff_coevaluationClosure_eq.1 hP, evaluationFunctional]
-
-/-- Over a scalar unit, the functional of a standard pairing is a trace on `End X`. -/
-theorem IsStandard.coevaluationFunctional_mul_comm (hP : P.IsStandard) (a b : End X) :
-    P.coevaluationFunctional hC (a * b) = P.coevaluationFunctional hC (b * a) := by
-  rw [coevaluationFunctional_apply, hP.coevaluationClosure_mul_comm, coevaluationFunctional_apply]
 
 end CategoryTheory.ExactPairing
