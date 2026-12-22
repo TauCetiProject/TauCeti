@@ -103,15 +103,14 @@ end Minor
 
 variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] {N N' : ℕ} {ν : Φ → YoungDiagram}
 
-/-- A highest vector, over a larger ring, as an evaluation vector at the columns that it sees. -/
-private theorem comp_highestVector_eq_prodEvalVector {S : Type*} [CommRing S] (φ : R →+* S)
-    (hν : ∀ τ, (ν τ).colLen 0 ≤ N) (l : Φ → Fin N → ℤ) :
-    φ ∘ highestVector (N := fun _ ↦ N) R hν l =
-      prodEvalVector ν (fun _ ↦ le_rfl) fun τ ↦
-        (highestArray S (l τ)).submatrix id (Fin.castLE (hν τ)) := by
-  rw [highestVector_def, ← prodEvalVector_map]
+/-- A highest vector as an evaluation vector at the columns that it sees. -/
+private theorem highestVector_eq_prodEvalVector (hν : ∀ τ, (ν τ).colLen 0 ≤ N)
+    (l : Φ → Fin N → ℤ) :
+    highestVector (N := fun _ ↦ N) R hν l = prodEvalVector ν (fun _ ↦ le_rfl) fun τ ↦
+      (highestArray R (l τ)).submatrix id (Fin.castLE (hν τ)) := by
+  rw [highestVector_def]
   ext T
-  simp only [prodEvalVector_apply, highestArray_map]
+  simp only [prodEvalVector_apply]
   exact prod_congr rfl fun τ _ ↦ by
     rw [evalVector_submatrix_castLE (μ := ν τ) le_rfl (hν τ)]
 
@@ -136,8 +135,9 @@ theorem prodSchurCoeffPoly_highestVector (hν' : ∀ τ, (ν τ).colLen 0 ≤ N'
         (C ∘ highestVector (N := fun _ ↦ N') R hν' l') ᵥ* prodGramMatrix _ (fun _ ↦ N') ν := by
     rw [← prodGramMatrix_map C]
     exact funext fun T ↦ RingHom.map_vecMul C _ _ T
-  rw [prodSchurCoeffPoly_apply, hA, comp_highestVector_eq_prodEvalVector C hν',
-    comp_highestVector_eq_prodEvalVector C hν, genericProdSchurMatrix_def,
+  rw [prodSchurCoeffPoly_apply, hA, highestVector_map, highestVector_map,
+    highestVector_eq_prodEvalVector hν', highestVector_eq_prodEvalVector hν,
+    genericProdSchurMatrix_def,
     prodSchurMatrix_def, prodEvalVector_def ν _ (fun τ ↦ (highestArray _ (l τ)).submatrix id _),
     kroneckerPi_schurMatrix_mulVec_prod_evalVector, ← prodEvalVector_def, ← dotProduct_mulVec,
     ← prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec, prodWeylKernel_def]

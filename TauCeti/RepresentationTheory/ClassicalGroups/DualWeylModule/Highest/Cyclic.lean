@@ -126,6 +126,13 @@ theorem highestVector_def (R : Type*) [CommRing R] (hμ : ∀ τ, (μ τ).colLen
     highestVector R hμ l = prodEvalVector μ hμ fun τ ↦ highestArray R (l τ) :=
   (rfl)
 
+/-- **Base change of the highest vector**: it does not depend on the ring. -/
+@[simp]
+theorem highestVector_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (l : ∀ τ, Fin (N τ) → α) :
+    φ ∘ highestVector R hμ l = highestVector S hμ l := by
+  simp only [highestVector_def, ← prodEvalVector_map, highestArray_map]
+
 /-- For `l τ` with distinct entries, `v⁺_l` is the pure tensor of the evaluation vectors of the
 permutation matrices of `highestPerm (l τ)`. -/
 theorem highestVector_eq_prodEvalVector_permMatrix (R : Type*) [CommRing R]

@@ -24,7 +24,7 @@ of the Schur jet matrix.
 
 ## Main results
 
-* `TauCeti.exists_smul_prodSchurCoeffPoly_eq_jointHarmonic`.
+* `TauCeti.exists_jointHarmonic_eq_smul_prodSchurCoeffPoly`.
 
 ## Attribution
 
@@ -51,7 +51,7 @@ the diagrams `ν w` have at most `n` rows, and let `κ_w p` be the number of col
 and of `(κ_w, e_b w + κ_w n)` in rank `n`, then the joint harmonic for the signs `+1` is a nonzero
 multiple of the Schur coefficient polynomial of the highest vectors of `l'` and `l`, the first one
 paired by the Gram matrix. -/
-theorem exists_smul_prodSchurCoeffPoly_eq_jointHarmonic [DecidableEq (InfinitePlace E)]
+theorem exists_jointHarmonic_eq_smul_prodSchurCoeffPoly [DecidableEq (InfinitePlace E)]
     (hn : n < n') (hν : ∀ w, (ν w).colLen 0 ≤ n)
     (hl' : ∀ w, IsDoubledHCParameter
       (fun p ↦ #{j : Fin ((ν w).rowLen 0) | (ν w).colLen j = p}) (ea w) (l' w))
