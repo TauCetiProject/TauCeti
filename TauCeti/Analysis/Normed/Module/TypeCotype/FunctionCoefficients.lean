@@ -14,8 +14,8 @@ import TauCeti.MeasureTheory.Function.Lorentz.Distribution
 import TauCeti.MeasureTheory.Function.Lorentz.MixedDomination
 import TauCeti.MeasureTheory.Function.Lorentz.JointTail
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.FiniteSum
-import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.Probability.Independence.PhaseContraction
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.Probability.RandomSums.UnitRandomization
 
 /-!
@@ -46,14 +46,16 @@ arbitrary measure space `(Ω, μ)` bounds the moment of the random sum with func
 
 The first bound uses Minkowski's inequality in the level variable, and the second the sharp
 Lorentz embedding under the probability `ρ` on the index set. No integrability of the `fᵢ` is
-assumed, no σ-finiteness of the measure, and no completeness of `E`.
+assumed, no σ-finiteness of the measure, and no completeness of `E`; the second bound needs no
+measurability either.
 
 Conversely, the tail bound characterizes the cotype constant
 (`TauCeti.TypeCotype.cot_le_of_forall_eLpNorm_lawNorm_smul_le`): if `ν` has `q`-th moment one
 and the tail bound holds with a multiplier `A` in place of `q ^ (1 / q) C` for all coefficients
 in the Lorentz class `L^{q,1}(μ)`, on a measure space carrying arbitrarily long families of
-disjoint sets of a common positive finite measure, then `cot E ν q q ≤ A`. Testing indicators of
-`n` such sets, normalized to have tail integral one, recovers the cotype inequality at length `n`.
+disjoint sets of a common positive finite measure, then `cot E ν q q ≤ A`; this direction holds
+over any normed scalar field. Testing unit indicators of `n` such sets of measure `b`, both sides
+carry the factor `b ^ (1 / q)`, and cancelling it recovers the cotype inequality at length `n`.
 
 ## References
 
@@ -71,6 +73,8 @@ open MeasureTheory MeasureTheory.Measure ProbabilityTheory Set
 open scoped ENNReal NNReal
 
 namespace TauCeti.TypeCotype
+
+section Domination
 
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
   {ν : Measure 𝕜} [IsProbabilityMeasure ν] {s : ℝ≥0∞} {q : ℝ} {C : ℝ≥0}
@@ -97,26 +101,9 @@ private theorem norm_le_toReal_lawNorm [TopologicalSpace ι]
     {F : Type*} [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (T : C(ι, 𝕜) →L[𝕜] F)
     (hT : ∀ g, ‖T g‖ₑ = lawNorm ν s (fun i ↦ g i • x i)) :
     ‖T‖ ≤ (lawNorm ν s x).toReal := by
-  borelize E
-  rcases isEmpty_or_nonempty ι with hι | ⟨⟨j⟩⟩
-  · simp [Subsingleton.elim T 0]
-  -- The summands `zᵢ • xᵢ` are independent and invariant under unit scalars under the product
-  -- law, so the contraction principle applies to the coefficients `g i`.
-  have hind : iIndepFun (fun i (z : ι → 𝕜) ↦ z i • x i) (Measure.pi fun _ : ι ↦ ν) :=
-    (iIndepFun_pi (X := fun _ (z : 𝕜) ↦ z) fun _ ↦ aemeasurable_id).comp
-      (fun i (c : 𝕜) ↦ c • x i) fun _ ↦ by fun_prop
-  have hsym (i : ι) (c : 𝕜) (hc : ‖c‖ = 1) : IdentDistrib (fun z : ι → 𝕜 ↦ c • z i • x i)
-      (fun z ↦ z i • x i) (Measure.pi fun _ : ι ↦ ν) (Measure.pi fun _ : ι ↦ ν) := by
-    have hcoord : IdentDistrib (fun z : ι → 𝕜 ↦ z i) id (Measure.pi fun _ : ι ↦ ν) ν :=
-      (measurePreserving_eval _ i).hasLaw.identDistrib (MeasurePreserving.id ν).hasLaw
-    have h := symmetricLaw_iff.1 (SymmetricLaw.of_identDistrib hcoord hsymm) c hc
-    simpa only [Function.comp_def, smul_assoc] using h.comp (measurable_smul_const (x i))
   have h : ‖T‖ₑ ≤ lawNorm ν s x := T.opENorm_le_bound fun g ↦ by
-    rw [hT, mul_comm, lawNorm_def, lawNorm_def]
-    simp_rw [smul_comm _ (g _)]
-    exact hind.eLpNorm_sum_smul_le_of_phase_invariant_except_one
-      (fun i ↦ (by fun_prop : Continuous fun z : ι → 𝕜 ↦ z i • x i).aestronglyMeasurable) j
-      (fun i _ ↦ hsym i) (M := ‖g‖₊) (fun i ↦ g.norm_coe_le_norm i) hs
+    rw [hT, mul_comm]
+    exact lawNorm_smul_le_of_forall_norm_le hsymm hs (M := ‖g‖₊) (fun i ↦ g.norm_coe_le_norm i) x
   simpa only [toReal_eNorm] using ENNReal.toReal_mono hx h
 
 /-- An operator from `C(ι, 𝕜)` to the Bochner space of the product law whose norm at each `g` is
@@ -234,14 +221,14 @@ theorem eLpNorm_lawNorm_smul_le_mul_setLIntegral_iSup (hsymm : SymmetricLaw 𝕜
 
 /-- **Random sums with function coefficients, `L^r` form.** Let the coefficient law `ν` be
 invariant under all scalars of modulus one and supported in the closed unit ball, and let `E` have
-cotype `q` with constant `C` for `ν`, where `1 ≤ q < r < ∞`. For finitely many a.e. strongly
-measurable scalar functions `fᵢ` on an arbitrary measure space,
+cotype `q` with constant `C` for `ν`, where `1 ≤ q < r < ∞`. For finitely many scalar functions
+`fᵢ` on an arbitrary measure space,
 `‖w ↦ H_q((fᵢ(w) xᵢ)ᵢ)‖_r ≤ q ^ (1 / q) L(q, r) C H_q(x) maxᵢ ‖fᵢ‖_r`, where
-`L(q, r) = TauCeti.lorentzEmbeddingConstant q r`. -/
+`L(q, r) = TauCeti.lorentzEmbeddingConstant q r`. No measurability is assumed: a coefficient that
+is not a.e. strongly measurable has infinite `L^r` seminorm. -/
 theorem eLpNorm_lawNorm_smul_le_mul_iSup_eLpNorm (hsymm : SymmetricLaw 𝕜 id ν)
     (hν : ∀ᵐ z ∂ν, ‖z‖ ≤ 1) (hq : 1 ≤ q) {r : ℝ} (hqr : q < r)
-    (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) {f : ι → Ω → 𝕜}
-    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (x : ι → E) :
+    (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) (f : ι → Ω → 𝕜) (x : ι → E) :
     eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ f i w • x i)) (.ofReal r) μ ≤
       ENNReal.ofReal (q ^ (1 / q) * lorentzEmbeddingConstant q r) * C *
         lawNorm ν (.ofReal q) x * ⨆ i, eLpNorm (f i) (.ofReal r) μ := by
@@ -264,6 +251,22 @@ theorem eLpNorm_lawNorm_smul_le_mul_iSup_eLpNorm (hsymm : SymmetricLaw 𝕜 id �
         hq0).symm
     rw [← hΦ] at he
     exact mul_le_mul' le_rfl he
+  suffices h : eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ f i w • x i)) (.ofReal r) μ ≤
+      K * ⨆ i, eLpNorm (f i) (.ofReal r) μ by
+    refine h.trans_eq ?_
+    rw [ENNReal.ofReal_mul (by positivity)]
+    ring
+  -- A zero multiplier makes the random norm vanish; otherwise only finite norms need work, and
+  -- they force the coefficients to be a.e. strongly measurable.
+  rcases eq_or_ne K 0 with hK | hK
+  · have h0 (w : Ω) : lawNorm ν (.ofReal q) (fun i ↦ f i w • x i) = 0 :=
+      nonpos_iff_eq_zero.1 ((hpt w).trans_eq (by rw [hK, zero_mul]))
+    simp [h0]
+  by_cases hsup : ⨆ i, eLpNorm (f i) (.ofReal r) μ = ∞
+  · rw [hsup, ENNReal.mul_top hK]
+    exact le_top
+  have hf (i : ι) : AEStronglyMeasurable (f i) μ := aestronglyMeasurable_of_eLpNorm_ne_top
+    (ne_top_of_le_ne_top hsup (le_iSup (fun j ↦ eLpNorm (f j) (.ofReal r) μ) i))
   calc eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ f i w • x i)) (.ofReal r) μ
       ≤ K * eLpNorm (fun w ↦ eLpNorm (fun i ↦ f i w) (.ofReal r) ρ) (.ofReal r) μ :=
         eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (.ofReal r)
@@ -271,106 +274,60 @@ theorem eLpNorm_lawNorm_smul_le_mul_iSup_eLpNorm (hsymm : SymmetricLaw 𝕜 id �
             (AEMeasurable.of_eval fun i ↦ (hf i).aemeasurable)).aestronglyMeasurable
           (.of_forall fun w ↦ by simpa only [eNorm_eq_self] using hpt w)
     _ ≤ K * ⨆ i, eLpNorm (f i) (.ofReal r) μ :=
-      mul_le_mul' le_rfl (eLpNorm_eLpNorm_le_iSup ρ ENNReal.ofReal_ne_top hf)
-    _ = _ := by
-        rw [ENNReal.ofReal_mul (by positivity)]
-        ring
+      mul_le_mul' le_rfl (eLpNorm_eLpNorm_le_iSup ρ f)
 
 end FunctionCoefficients
+
+end Domination
 
 section DisjointTests
 
 open Function
 
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+variable {𝕜 E Ω : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+  [SecondCountableTopology 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {ν : Measure 𝕜}
+  [IsProbabilityMeasure ν] {q : ℝ} [MeasurableSpace Ω] {μ : Measure Ω}
 
-/-- Indicators of sets of measure `b` with a common value `a` have joint tail integral at most
-`‖a‖ₑ * b ^ (1 / q)`. -/
-private theorem setLIntegral_iSup_measure_indicator_le {n : ℕ} (hq : 0 < q) {b : ℝ≥0∞}
-    {s : Fin n → Set Ω} (hs : ∀ i, μ (s i) = b) (a : 𝕜) :
-    ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^
-      (1 / q) ≤ ‖a‖ₑ * b ^ (1 / q) := by
-  have hpt (t : ℝ) (ht : 0 < t) :
-      (⨆ i, μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^ (1 / q) ≤
-        (Iio ‖a‖).indicator (fun _ ↦ b ^ (1 / q)) t := by
-    by_cases hta : t < ‖a‖
-    · rw [indicator_of_mem hta]
-      refine ENNReal.rpow_le_rpow (iSup_le fun i ↦ (measure_mono fun w hw ↦ ?_).trans (hs i).le)
-        (by positivity)
-      by_contra hwi
-      simp [indicator_of_notMem hwi] at hw
-    · rw [indicator_of_notMem hta]
-      have hzero (i : Fin n) : μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ} = 0 := by
-        refine measure_mono_null (fun w hw ↦ hta ?_) measure_empty
-        by_cases hwi : w ∈ s i
-        · rw [mem_ofPred_eq, indicator_of_mem hwi, ← ofReal_norm] at hw
-          exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht.le).1 hw
-        · simp [indicator_of_notMem hwi] at hw
-      simp [hzero, hq]
-  calc ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t <
-        ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^ (1 / q)
-      ≤ ∫⁻ t in Ioi (0 : ℝ), (Iio ‖a‖).indicator (fun _ ↦ b ^ (1 / q)) t :=
-        setLIntegral_mono' measurableSet_Ioi hpt
-    _ = ‖a‖ₑ * b ^ (1 / q) := by
-        rw [lintegral_indicator_const measurableSet_Iio, Measure.restrict_apply measurableSet_Iio,
-          Iio_inter_Ioi, Real.volume_Ioo, sub_zero, ofReal_norm, mul_comm]
-
-/-- On disjoint sets of measure `b`, a coefficient `a` with `‖a‖ₑ ^ q * b = 1` on the `i`-th set
-turns the random norm of a tuple into a function whose `L^q` norm is the `ℓ^q` norm of the tuple,
-for a law with `q`-th moment one. -/
-private theorem eLpNorm_lawNorm_indicator_smul (hν : eLpNorm id (.ofReal q) ν = 1) (hq : 1 ≤ q)
-    {n : ℕ} {s : Fin n → Set Ω} {b : ℝ≥0∞} (hsm : ∀ i, MeasurableSet (s i))
-    (hsd : Pairwise (Disjoint on s)) (hs : ∀ i, μ (s i) = b) {a : 𝕜} (ha : ‖a‖ₑ ^ q * b = 1)
-    (x : Fin n → E) :
-    eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ a) w • x i))
-      (.ofReal q) μ = ENNReal.ofReal ‖WithLp.toLp (.ofReal q) x‖ := by
-  have hq0 : 0 < q := zero_lt_one.trans_le hq
+/-- On disjoint measurable sets of measure `b`, unit coefficients on the `i`-th set turn the random
+norm of a tuple into a function whose `L^q` norm is `b ^ (1 / q)` times the `ℓ^q` norm of the
+tuple, for a law with `q`-th moment one. -/
+private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q) ν = 1)
+    (hq : 1 ≤ q) {n : ℕ} {s : Fin n → Set Ω} {b : ℝ≥0∞} (hsm : ∀ i, MeasurableSet (s i))
+    (hsd : Pairwise (Disjoint on s)) (hs : ∀ i, μ (s i) = b) (x : Fin n → E) :
+    eLpNorm (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ (1 : 𝕜)) w • x i))
+      (.ofReal q) μ = b ^ (1 / q) * ENNReal.ofReal ‖WithLp.toLp (.ofReal q) x‖ := by
+  classical
   have : Fact (1 ≤ ENNReal.ofReal q) := ⟨by simpa using ENNReal.ofReal_le_ofReal hq⟩
   have hp0 : ENNReal.ofReal q ≠ 0 := by positivity
-  set g : Ω → ℝ≥0∞ := fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ a) w • x i)
-  -- At each point at most one coefficient is nonzero.
-  have hg (w : Ω) : g w ^ q = ∑ i, (s i).indicator (fun _ ↦ (‖a‖ₑ * ‖x i‖ₑ) ^ q) w := by
+  -- At each point at most one coefficient is nonzero, so the random norm is the disjoint
+  -- indicator sum of the norms `‖x i‖ₑ`.
+  have hg : (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ (1 : 𝕜)) w • x i)) =
+      fun w ↦ ∑ i, (s i).indicator (fun _ ↦ ‖x i‖ₑ) w := by
+    funext w
     by_cases h : ∃ i, w ∈ s i
     · obtain ⟨i, hi⟩ := h
       have hj (j : Fin n) (hji : j ≠ i) : w ∉ s j := fun hj ↦ disjoint_left.1 (hsd hji) hj hi
-      have htuple : (fun j ↦ (s j).indicator (fun _ ↦ a) w • x j) = Pi.single i (a • x i) := by
+      have htuple : (fun j ↦ (s j).indicator (fun _ ↦ (1 : 𝕜)) w • x j) = Pi.single i (x i) := by
         funext j
         by_cases hji : j = i
         · subst hji
           simp [indicator_of_mem hi]
         · simp [indicator_of_notMem (hj j hji), hji]
       rw [Finset.sum_eq_single i (fun j _ hji ↦ indicator_of_notMem (hj j hji) _) (by simp),
-        indicator_of_mem hi]
-      simp only [g, htuple, lawNorm_single, hν, one_mul, eNorm_smul]
+        indicator_of_mem hi, htuple, lawNorm_single, hν, one_mul]
     · push Not at h
-      simp only [g, indicator_of_notMem (h _), zero_smul]
-      rw [show (fun _ : Fin n ↦ (0 : E)) = 0 from rfl, lawNorm_zero, Finset.sum_const_zero,
-        ENNReal.zero_rpow_of_pos hq0]
-  have hgm : AEStronglyMeasurable g μ :=
-    ((measurable_lawNorm_smul x).comp
-      (measurable_pi_iff.2 fun i ↦ measurable_const.indicator (hsm i))).aestronglyMeasurable
-  have hL : eLpNorm g (.ofReal q) μ ^ q = ∑ i, ‖x i‖ₑ ^ q := by
-    have h := lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 ENNReal.ofReal_ne_top hgm
-    rw [ENNReal.toReal_ofReal hq0.le] at h
-    simp only [← h, eNorm_eq_self, hg]
-    rw [lintegral_finsetSum _ fun i _ ↦ measurable_const.indicator (hsm i)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [lintegral_indicator_const (hsm i), hs i, ENNReal.mul_rpow_of_nonneg _ _ hq0.le,
-      mul_right_comm, ha, one_mul]
-  have hR : eLpNorm x (.ofReal q) Measure.count ^ q = ∑ i, ‖x i‖ₑ ^ q := by
-    have h := lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 ENNReal.ofReal_ne_top
-      (.of_discrete (f := x) (μ := Measure.count))
-    rw [ENNReal.toReal_ofReal hq0.le] at h
-    rw [← h, lintegral_fintype]
-    simp
-  rw [ofReal_norm, ← eLpNorm_count_eq_enorm_toLp]
-  exact ENNReal.rpow_left_injective hq0.ne' (hL.trans hR.symm)
+      simp only [indicator_of_notMem (h _), zero_smul, Finset.sum_const_zero]
+      rw [← Pi.zero_def, lawNorm_zero]
+  rw [hg, eLpNorm_sum_indicator_const hp0 ENNReal.ofReal_ne_top hsm hsd, ofReal_norm,
+    ← eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_tsum hp0 ENNReal.ofReal_ne_top, tsum_fintype]
+  simp only [hs, ← Finset.mul_sum, ENNReal.toReal_ofReal (zero_le_one.trans hq), one_div]
+  exact ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
 
 /-- **Cotype from disjoint tests.** Let `ν` have `q`-th moment one, and let the measure space carry,
 for every `n`, `n` pairwise disjoint measurable sets of a common positive finite measure. If the
 tail estimate for random sums with function coefficients holds with multiplier `A` for all
-coefficients in the Lorentz class `L^{q,1}(μ)`, then `E` has cotype `q` for `ν` with constant
-`A`. -/
+coefficients in the Lorentz class `L^{q,1}(μ)`, then `cot E ν q q ≤ A`; in particular, `E` has
+cotype `q` for `ν` when `A < ∞`. Unit coefficients on the disjoint sets suffice as tests. -/
 theorem cot_le_of_forall_eLpNorm_lawNorm_smul_le (hν : eLpNorm id (.ofReal q) ν = 1)
     (hq : 1 ≤ q)
     (hμ : ∀ n : ℕ, ∃ (s : Fin n → Set Ω) (b : ℝ≥0∞), b ≠ 0 ∧ b ≠ ∞ ∧
@@ -390,24 +347,16 @@ theorem cot_le_of_forall_eLpNorm_lawNorm_smul_le (hν : eLpNorm id (.ofReal q) �
   obtain ⟨s, b, hb0, hb, hsm, hsd, hs⟩ := hμ n
   have hb0' : b ^ (1 / q) ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hb0) hb).ne'
   have hb' : b ^ (1 / q) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by positivity) hb
-  -- Test with the common coefficient `a = b ^ (-1 / q)` on each set.
-  set a : 𝕜 := (((b ^ (1 / q))⁻¹).toReal : 𝕜)
-  have ha : ‖a‖ₑ = (b ^ (1 / q))⁻¹ := by
-    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg ENNReal.toReal_nonneg,
-      ENNReal.ofReal_toReal (ENNReal.inv_ne_top.2 hb0')]
-  have haq : ‖a‖ₑ ^ q * b = 1 := by
-    rw [ha, ENNReal.inv_rpow, ← ENNReal.rpow_mul, one_div_mul_cancel hq0.ne', ENNReal.rpow_one,
-      ENNReal.inv_mul_cancel hb0 hb]
-  have hf (i : Fin n) : MemLorentz ((s i).indicator fun _ ↦ a) (.ofReal q) 1 μ :=
-    memLorentz_indicator_const (hsm i).nullMeasurableSet a (.inl ENNReal.ofReal_ne_top)
+  -- Test with unit coefficients on the sets: both sides carry the factor `b ^ (1 / q)`.
+  have hf (i : Fin n) : MemLorentz ((s i).indicator fun _ ↦ (1 : 𝕜)) (.ofReal q) 1 μ :=
+    memLorentz_indicator_const (hsm i).nullMeasurableSet 1 (.inl ENNReal.ofReal_ne_top)
       eNorm_ne_top (by rw [hs i]; exact hb)
-  have hJ := setLIntegral_iSup_measure_indicator_le (μ := μ) hq0 hs a
-  rw [ha, ENNReal.inv_mul_cancel hb0' hb'] at hJ
-  calc ENNReal.ofReal ‖WithLp.toLp (.ofReal q) x‖
-      = _ := (eLpNorm_lawNorm_indicator_smul hν hq hsm hsd hs haq x).symm
-    _ ≤ _ := hA n _ hf x
-    _ ≤ A * lawNorm ν (.ofReal q) x * 1 := by gcongr
-    _ = _ := mul_one _
+  have hJ := setLIntegral_iSup_measure_indicator_le (μ := μ) hq0 (fun i ↦ (hs i).le) (1 : 𝕜)
+  rw [eNorm_one, one_mul] at hJ
+  have h := (eLpNorm_lawNorm_indicator_one_smul hν hq hsm hsd hs x).symm.trans_le
+    ((hA n _ hf x).trans (mul_le_mul' le_rfl hJ))
+  rw [mul_comm (b ^ (1 / q))] at h
+  exact (ENNReal.mul_le_mul_iff_left hb0' hb').1 h
 
 end DisjointTests
 

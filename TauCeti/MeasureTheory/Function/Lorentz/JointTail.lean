@@ -19,6 +19,9 @@ for their extended
 norms. Minkowski's inequality on that carrier bounds the spatial `L^q` norm of a tail integral
 under any probability on the countable index set by the joint tail integral. This permits
 function-coefficient estimates without a σ-finiteness assumption on the spatial measure.
+
+Indicators of sets of measure at most `b` with a common value `a` have joint tail integral at most
+`‖a‖ₑ * b ^ (1 / q)` (`TauCeti.setLIntegral_iSup_measure_indicator_le`).
 -/
 
 public noncomputable section
@@ -82,6 +85,37 @@ theorem sigmaFinite_restrict_iSup_eNorm_pos [Countable ι] (hq : 0 < q)
   refine μ.sigmaFinite_restrict_iUnion _ fun p ↦ ?_
   exact lt_of_le_of_lt (le_iSup (fun i ↦ μ {w | ENNReal.ofReal ((p.2 : ℝ) + 1)⁻¹ < ‖g i w‖ₑ}) p.1)
     (hfin ((p.2 : ℝ) + 1)⁻¹ (by positivity)).lt_top
+
+/-- Indicators of sets of measure at most `b` with a common value `a` have joint tail integral at
+most `‖a‖ₑ * b ^ (1 / q)`. The family may be indexed by any type. -/
+theorem setLIntegral_iSup_measure_indicator_le {F : Type*} [SeminormedAddGroup F] (hq : 0 < q)
+    {b : ℝ≥0∞} {s : ι → Set Ω} (hs : ∀ i, μ (s i) ≤ b) (a : F) :
+    ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^
+      (1 / q) ≤ ‖a‖ₑ * b ^ (1 / q) := by
+  have hpt (t : ℝ) (ht : 0 < t) :
+      (⨆ i, μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^ (1 / q) ≤
+        (Iio ‖a‖).indicator (fun _ ↦ b ^ (1 / q)) t := by
+    by_cases hta : t < ‖a‖
+    · rw [indicator_of_mem hta]
+      refine ENNReal.rpow_le_rpow (iSup_le fun i ↦ (measure_mono fun w hw ↦ ?_).trans (hs i))
+        (by positivity)
+      by_contra hwi
+      simp [indicator_of_notMem hwi] at hw
+    · rw [indicator_of_notMem hta]
+      have hzero (i : ι) : μ {w | ENNReal.ofReal t < ‖(s i).indicator (fun _ ↦ a) w‖ₑ} = 0 := by
+        refine measure_mono_null (fun w hw ↦ hta ?_) measure_empty
+        by_cases hwi : w ∈ s i
+        · rw [mem_ofPred_eq, indicator_of_mem hwi, ← ofReal_norm] at hw
+          exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg ht.le).1 hw
+        · simp [indicator_of_notMem hwi] at hw
+      simp [hzero, hq]
+  calc ∫⁻ t in Ioi (0 : ℝ), (⨆ i, μ {w | ENNReal.ofReal t <
+        ‖(s i).indicator (fun _ ↦ a) w‖ₑ}) ^ (1 / q)
+      ≤ ∫⁻ t in Ioi (0 : ℝ), (Iio ‖a‖).indicator (fun _ ↦ b ^ (1 / q)) t :=
+        setLIntegral_mono' measurableSet_Ioi hpt
+    _ = ‖a‖ₑ * b ^ (1 / q) := by
+        rw [lintegral_indicator_const measurableSet_Iio, Measure.restrict_apply measurableSet_Iio,
+          Iio_inter_Ioi, Real.volume_Ioo, sub_zero, ofReal_norm, mul_comm]
 
 end TauCeti
 
