@@ -498,7 +498,7 @@ private theorem integrable_mul_mul_value {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (
       (volume.restrict (unitAnnulus (n := n) : Set E)) := by
     rw [hr]
     exact hc.fun_mul hu
-  exact W1p0.integrable_mul_value_of_memLp volume_unitAnnulus_ne_top hr1 hrn hcu v
+  exact W1p0.integrable_mul_value_of_memLp volume_unitAnnulus_ne_top hr1.le hrn hcu v
 
 /-- **The solution with a nonnegative datum in `L^q + L^{q/2}`.** Fix ellipticity constants and
 an exponent `q > max 2 (n + 1)`. There is `C ≥ 0` such that for coefficients `b`, uniformly
@@ -524,7 +524,7 @@ private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n 
           (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal) := by
   obtain ⟨hr, hr1, hrn⟩ := coe_toNNReal_div_two_and_one_lt_and_finrank_mul_sub_lt hq2 hqn
   have hfin : volume (unitAnnulus (n := n) : Set E) ≠ ⊤ := volume_unitAnnulus_ne_top
-  obtain ⟨CP, hCP, HP⟩ := W1p0.exists_norm_setIntegral_mul_value_le hfin hr1 hrn
+  obtain ⟨CP, hCP, HP⟩ := W1p0.exists_norm_setIntegral_mul_value_le hfin hr1.le hrn
   set μ := volume.restrict (unitAnnulus (n := n) : Set E)
   obtain ⟨V, hV⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le (μ := μ) («E» := ℝ)
     (show q / 2 ≤ q from ENNReal.half_le_self)
@@ -536,7 +536,7 @@ private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n 
     rw [hr]
     exact (hf.mono_exponent ENNReal.half_le_self).add hh
   obtain ⟨χ, hχ, -⟩ := hbD.existsUnique_forall_energyFormH1_eq_setIntegral_of_memLp (c := 0)
-    (gamma := 0) hm aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hfin hr1
+    (gamma := 0) hm aestronglyMeasurable_const (fun _ _ => by simp) (fun _ _ => le_rfl) hfin hr1.le
     (by simpa using hrn) hF.neg
   simp only [Pi.neg_apply, neg_mul, integral_neg] at hχ
   have hcoer := div_ten_mul_norm_sq_le_energyFormH1 hbD hm

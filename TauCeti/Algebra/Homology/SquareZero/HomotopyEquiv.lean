@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.LinearAlgebra.Graded.LinearMap
+public import TauCeti.LinearAlgebra.Graded.Shift
 
 /-!
 # Chain homotopy equivalences of modules with an endomorphism
@@ -31,7 +33,11 @@ For gradings `𝒜` of `M` and `ℬ` of `N` by families of submodules, a chain h
 graded with homotopies of degree `c` (`TauCeti.LinearHomotopyEquiv.IsGraded`) when its chain maps
 have degree zero and its homotopies degree `c`, in the sense of `LinearMap.IsHomogeneous`; when `d`
 and `e` have degree `-c`, these are the homotopy equivalences of graded complexes. The identity,
-inverses and composites of graded equivalences are graded.
+inverses and composites of graded equivalences are graded, as are isomorphisms of complexes of
+degree zero (`TauCeti.LinearHomotopyEquiv.isGraded_ofLinearEquiv`) and tensor products of graded
+equivalences with an internally graded module, for the total gradings
+(`TauCeti.LinearHomotopyEquiv.IsGraded.rTensor`). Shifting both gradings by the same amount does
+not change whether an equivalence is graded (`TauCeti.LinearHomotopyEquiv.isGraded_shift_iff`).
 
 ## Main definitions
 
@@ -253,6 +259,26 @@ theorem isGraded_symm : E.symm.IsGraded ℬ 𝒜 c ↔ E.IsGraded 𝒜 ℬ c :=
 theorem IsGraded.symm (h : E.IsGraded 𝒜 ℬ c) : E.symm.IsGraded ℬ 𝒜 c :=
   E.isGraded_symm.2 h
 
+/-- Shifting both gradings by the same amount `s` does not change whether a chain homotopy
+equivalence is graded. -/
+@[simp]
+theorem isGraded_shift_iff {ι : Type*} [AddCommGroup ι] {𝒜 : ι → Submodule R M}
+    {ℬ : ι → Submodule R N} {c s : ι} :
+    E.IsGraded (Graded.shift 𝒜 s) (Graded.shift ℬ s) c ↔ E.IsGraded 𝒜 ℬ c := by
+  constructor <;> rintro ⟨h₁, h₂, h₃, h₄⟩ <;>
+    exact ⟨by simpa using h₁, by simpa using h₂, by simpa using h₃, by simpa using h₄⟩
+
+/-- An isomorphism of complexes is a graded chain homotopy equivalence when the linear equivalence
+and its inverse have degree zero; its zero homotopies have every degree `c`. -/
+theorem isGraded_ofLinearEquiv {f : M ≃ₗ[R] N} (hf : f.toLinearMap ∘ₗ d = e ∘ₗ f.toLinearMap)
+    (h : LinearMap.IsHomogeneous f.toLinearMap 𝒜 ℬ 0)
+    (h' : LinearMap.IsHomogeneous f.symm.toLinearMap ℬ 𝒜 0) :
+    (ofLinearEquiv f hf).IsGraded 𝒜 ℬ c where
+  hom := h
+  inv := h'
+  homotopyHomInvId := LinearMap.isHomogeneous_zero 𝒜 𝒜 c
+  homotopyInvHomId := LinearMap.isHomogeneous_zero ℬ ℬ c
+
 end Grading
 
 end LinearHomotopyEquiv
@@ -374,6 +400,18 @@ theorem rTensor_homotopyHomInvId :
 theorem rTensor_homotopyInvHomId :
     (E.rTensor Q).homotopyInvHomId = E.homotopyInvHomId.rTensor Q :=
   (rfl)
+
+/-- Tensoring a graded chain homotopy equivalence with an internally graded module `Q` gives a
+graded chain homotopy equivalence for the total gradings of the tensor products. -/
+theorem IsGraded.rTensor {E : LinearHomotopyEquiv d e} {Q : Type*} [AddCommGroup Q] [Module R Q]
+    {ι : Type*} [DecidableEq ι] [AddCommMonoid ι] {G : InternalGrading R M ι}
+    {G' : InternalGrading R N ι} {c : ι} (h : E.IsGraded G.piece G'.piece c)
+    (H : InternalGrading R Q ι) :
+    (E.rTensor Q).IsGraded (G.tensorProduct H).piece (G'.tensorProduct H).piece c where
+  hom := h.hom.rTensor H
+  inv := h.inv.rTensor H
+  homotopyHomInvId := h.homotopyHomInvId.rTensor H
+  homotopyInvHomId := h.homotopyInvHomId.rTensor H
 
 end LinearHomotopyEquiv
 

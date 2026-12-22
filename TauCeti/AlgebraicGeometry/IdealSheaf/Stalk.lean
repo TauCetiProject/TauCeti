@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Localization.Algebra
 import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
+public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.RingTheory.Length
@@ -437,6 +438,20 @@ theorem stalkIdeal_comap {Y : Scheme.{u}} (I : Y.IdealSheafData) (g : X ⟶ Y) (
     stalkIdeal_eq_map I ⟨U, hU⟩ _ hxU]
   simpa only [Ideal.map_map, ← CommRingCat.hom_comp] using
     congrArg (fun f ↦ (I.ideal ⟨U, hU⟩).map f.hom) (g.appLE_germ U V hVU hxV)
+
+/-- Equality of stalk ideals can be checked after pullback along a morphism that induces
+a flat map on stalks at the given point. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.stalkIdeal_eq_of_stalkIdeal_comap_eq
+    {U Y : Scheme.{u}}
+    (j : U ⟶ Y) (q : U) (hf : (j.stalkMap q).hom.Flat) {K : Y.IdealSheafData}
+    {L : Ideal (Y.presheaf.stalk (j q))}
+    (h : (K.comap j).stalkIdeal q = L.map (j.stalkMap q).hom) :
+    K.stalkIdeal (j q) = L := by
+  let _ := (j.stalkMap q).hom.toAlgebra
+  have : Module.FaithfullyFlat (Y.presheaf.stalk (j q)) (U.presheaf.stalk q) :=
+    j.faithfullyFlat_stalkMap q hf
+  exact Ideal.map_injective_of_faithfullyFlat (B := U.presheaf.stalk q)
+    ((K.stalkIdeal_comap j q).symm.trans h)
 
 /-- The local ring of the inverse image of `I` under a closed immersion `f` has the
 length of the ambient local ring modulo the sum of the stalk ideals of `I` and `f.ker`. -/

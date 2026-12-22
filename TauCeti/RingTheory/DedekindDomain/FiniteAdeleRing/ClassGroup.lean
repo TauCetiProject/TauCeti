@@ -33,6 +33,8 @@ the everywhere-integral units together with the principal finite ideles.
   the local integers at every place, that is, the unit group of the integral finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.sIntegralUnits`: the finite ideles whose components are local
   units away from a prescribed set of places.
+* `IsDedekindDomain.FiniteAdeleRing.IsIntegralWithUnitsOn T a`: the finite idele `a` is integral
+  outside `T` and its components at the places of `T` are units of the local integers.
 * `Subgroup.levelUnits`: the base-ring units whose principal finite ideles lie in a given subgroup.
 * `IsDedekindDomain.FiniteAdeleRing.toClassGroup`: the induced homomorphism to `ClassGroup R`.
 
@@ -59,6 +61,8 @@ the everywhere-integral units together with the principal finite ideles.
   of the finite ideles by `𝒪̂ˣ`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_forall_adicOrd_eq_count`: every invertible fractional
   ideal has a finite-idele representative with the corresponding local orders.
+* `IsDedekindDomain.FiniteAdeleRing.exists_forall_adicOrd_eq`: a finite idele with any prescribed
+  local orders of finite support.
 * `IsDedekindDomain.FiniteAdeleRing.exists_toFractionalIdeal_eq_and_apply_eq_one`: every
   invertible fractional ideal is represented by a finite idele that is `1` at the places where
   the ideal has multiplicity zero.
@@ -241,15 +245,8 @@ theorem toFractionalIdeal_apply (x : 𝔸ᶠ[R, K]ˣ) :
 fractional ideal of a finite idele is its `v`-adic order. -/
 @[simp] theorem count_coe_toFractionalIdeal (x : 𝔸ᶠ[R, K]ˣ) (v : HeightOneSpectrum R) :
     FractionalIdeal.count K v (toFractionalIdeal x : FractionalIdeal R⁰ K) = adicOrd x v := by
-  have hmap : ((∏ᶠ w : HeightOneSpectrum R, w.unitOfPrime K ^ adicOrd x w :
-        (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) =
-      ∏ᶠ w : HeightOneSpectrum R,
-        ((w.unitOfPrime K ^ adicOrd x w : (FractionalIdeal R⁰ K)ˣ) : FractionalIdeal R⁰ K) :=
-    MonoidHom.map_finprod (Units.coeHom (FractionalIdeal R⁰ K))
-      (hasFiniteMulSupport_unitOfPrime_zpow_adicOrd x)
-  rw [toFractionalIdeal_apply, hmap]
-  simp only [Units.val_zpow_eq_zpow_val, HeightOneSpectrum.coe_unitOfPrime]
-  exact FractionalIdeal.count_finprod K v _ (eventually_adicOrd_eq_zero x)
+  rw [toFractionalIdeal_apply,
+    FractionalIdeal.count_finprod_unitOfPrime_zpow (eventually_adicOrd_eq_zero x)]
 
 /-- A finite idele defines the trivial fractional ideal exactly when all its orders vanish. -/
 @[simp] theorem toFractionalIdeal_eq_one_iff {x : 𝔸ᶠ[R, K]ˣ} :
@@ -302,6 +299,15 @@ theorem exists_forall_adicOrd_eq_count (I : (FractionalIdeal R⁰ K)ˣ) :
   obtain ⟨x, hx⟩ := toFractionalIdeal_surjective I
   refine ⟨x, fun v ↦ ?_⟩
   rw [← count_coe_toFractionalIdeal x v, hx]
+
+/-- **Finite ideles with prescribed orders.** For every `n` from the height one primes to `ℤ` with
+finite support, some finite idele has `v`-adic order `n v` at every `v`. -/
+theorem exists_forall_adicOrd_eq {n : HeightOneSpectrum R → ℤ} (hn : n.support.Finite) :
+    ∃ x : 𝔸ᶠ[R, K]ˣ, ∀ v, adicOrd x v = n v := by
+  obtain ⟨x, hx⟩ := exists_forall_adicOrd_eq_count (R := R) (K := K)
+    (∏ᶠ v : HeightOneSpectrum R, v.unitOfPrime K ^ n v)
+  refine ⟨x, fun v ↦ ?_⟩
+  rw [hx, FractionalIdeal.count_finprod_unitOfPrime_zpow (Filter.eventually_cofinite.mpr hn)]
 
 /-- Every invertible fractional ideal `I` is represented by a finite idele `t` with `t_v = 1` at
 every place `v` where `I` has multiplicity zero. -/
@@ -472,6 +478,27 @@ theorem mem_integralUnits_iff_val_mem_and_inv_mem {x : 𝔸ᶠ[R, K]ˣ} :
       (x : 𝔸ᶠ[R, K]) ∈ integralAdeles R K ∧ (↑x⁻¹ : 𝔸ᶠ[R, K]) ∈ integralAdeles R K := by
   rw [integralUnits_eq_units_integralAdeles]
   exact Submonoid.mem_units_iff _ _
+
+/-- The finite idele `a` is integral at every place outside `T`, and its components at the places
+of `T` are units of the local integers. -/
+def IsIntegralWithUnitsOn (T : Set (HeightOneSpectrum R)) (a : 𝔸ᶠ[R, K]ˣ) : Prop :=
+  (a : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K T ∧ ∀ v ∈ T, Valued.v ((a : 𝔸ᶠ[R, K]) v) = 1
+
+/-- The defining conditions of `IsIntegralWithUnitsOn T a`: `T`-integrality, and valuation `1` at
+the places of `T`. -/
+theorem isIntegralWithUnitsOn_iff {T : Set (HeightOneSpectrum R)} {a : 𝔸ᶠ[R, K]ˣ} :
+    IsIntegralWithUnitsOn T a ↔
+      (a : 𝔸ᶠ[R, K]) ∈ sIntegralAdeles R K T ∧ ∀ v ∈ T, Valued.v ((a : 𝔸ᶠ[R, K]) v) = 1 :=
+  Iff.rfl
+
+/-- An everywhere-integral finite idele is integral outside `T`, with components at the places of
+`T` units of the local integers. -/
+theorem isIntegralWithUnitsOn_of_mem_integralUnits {T : Set (HeightOneSpectrum R)}
+    {u : 𝔸ᶠ[R, K]ˣ} (hu : u ∈ integralUnits R K) : IsIntegralWithUnitsOn T u :=
+  ⟨sIntegralAdeles_mono R K (Set.empty_subset T) <| by
+      rw [sIntegralAdeles_empty]
+      exact (mem_integralUnits_iff_val_mem_and_inv_mem.1 hu).1,
+    fun v _ ↦ mem_integralUnits_iff.1 hu v⟩
 
 /-- Every finite idele is `S`-integral for some finite set `S` of places. -/
 theorem exists_finset_mem_sIntegralUnits (x : 𝔸ᶠ[R, K]ˣ) :

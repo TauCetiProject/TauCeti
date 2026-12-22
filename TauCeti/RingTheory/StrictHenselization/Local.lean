@@ -46,11 +46,11 @@ public section
 
 open CategoryTheory
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
-variable (R Ω : Type u) [CommRing R] [CommRing Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
 /-- A stage element whose image at the point of its pointed étale neighbourhood is a unit is a
 unit of the colimit: localizing that neighbourhood at the element is a further pointed
@@ -99,7 +99,7 @@ instance isLocalHom_algebraMap [h : IsLocalHom (algebraMap R Ω)] :
 section TargetField
 
 variable (R : Type u) [CommRing R]
-variable (Ω : Type u) [Field Ω] [Algebra R Ω]
+variable (Ω : Type v) [Field Ω] [Algebra R Ω]
 
 /-- When the target is a field, the kernel of the induced map `toTarget` is the maximal ideal of
 the colimit of pointed étale neighbourhoods. -/

@@ -26,8 +26,9 @@ On vertices these operations recover the corresponding operations on
 `SSet.InfinityOperad.Hom`.
 
 Postcomposition with a map of `∞`-operads `F` from `q` to `r` is the simplicial map
-`SSet.InfinityOperad.functors.map p F` from the maps `p ⟶ q` to the maps `p ⟶ r`. It is functorial
-in `F`, compatible with evaluation at colors, and a monomorphism when the map underlying `F` is one.
+`SSet.InfinityOperad.functors.map p F` from the maps `p ⟶ q` to the maps `p ⟶ r`, the case of
+`SSet.InfinityOperad.functorsOver.map` over the commutative `∞`-operad. It is functorial in `F`,
+compatible with evaluation at colors, and a monomorphism when the map underlying `F` is one.
 
 Evaluation at a color `x` of `p`, a vertex of the fiber of `p` over `⟨1⟩`, is the simplicial map
 `SSet.InfinityOperad.functors.evalColor p q x` to the fiber of `q` over `⟨1⟩`, the case of
@@ -246,62 +247,57 @@ section Map
 variable {q r s}
 
 /-- **Postcomposition with a map of `∞`-operads** `F` from `q` to `r`, as a simplicial map from the
-maps of `∞`-operads `p ⟶ q` to the maps of `∞`-operads `p ⟶ r`. For `p` the identity of `N(Fin_*)`
-it is the map `CAlg(C) ⟶ CAlg(D)` induced by a lax symmetric monoidal functor. -/
+maps of `∞`-operads `p ⟶ q` to the maps of `∞`-operads `p ⟶ r`: the case of
+`SSet.InfinityOperad.functorsOver.map` over the commutative `∞`-operad. For `p` the identity of
+`N(Fin_*)` it is the map `CAlg(C) ⟶ CAlg(D)` induced by a lax symmetric monoidal functor. -/
 def map (F : Hom q r) : (functors p q : SSet) ⟶ functors p r :=
-  lift (𝟙 _) (const (obj₀Equiv.symm F)) ≫ comp p q r
+  functorsOver.map ((HomOver.equivHom q r).symm F)
 
 /-- Under the universal property, postcomposition with `F` composes the uncurried universal family
 with the map underlying `F`. -/
 lemma homEquiv_map_ι_coe (F : Hom q r) :
     (ihomOver.homEquiv (map p F ≫ (functors p r).ι)).val =
       (ihomOver.homEquiv (functors p q).ι).val ≫ F.hom := by
-  have h : (functors q r).ι.app _ (obj₀Equiv.symm F) =
-      ihomOver.obj₀Equiv.symm ⟨F.hom, F.hom_comp⟩ := by
-    rw [Subfunctor.ι_app, TypeCat.ofHom_apply, obj₀Equiv_symm_val]
-  rw [map, Category.assoc, comp_ι, lift_map_assoc, Category.id_comp, const_comp, h,
-    ihomOver.lift_comp, ihomOver.homEquiv_compHom_coe, ihomOver.homEquiv_const_coe, lift_fst_assoc]
+  rw [map, functorsOver.homEquiv_map_ι, HomOver.equivHom_symm_apply_hom]
 
 /-- Under the universal property, postcomposition with `F` composes every uncurried family with the
 map underlying `F`. -/
 lemma homEquiv_comp_map_ι_coe {P : SSet.{u}} (f : P ⟶ functors p q) (F : Hom q r) :
     (ihomOver.homEquiv (f ≫ map p F ≫ (functors p r).ι)).val =
       (ihomOver.homEquiv (f ≫ (functors p q).ι)).val ≫ F.hom := by
-  rw [ihomOver.homEquiv_comp_coe, homEquiv_map_ι_coe, ihomOver.homEquiv_comp_coe, Category.assoc]
+  rw [map, functorsOver.homEquiv_comp_map_ι, HomOver.equivHom_symm_apply_hom]
 
 /-- On vertices, postcomposition with `F` is composition of maps of `∞`-operads. -/
 @[simp]
 lemma obj₀Equiv_map_app (F : Hom q r) (f : (functors p q : SSet) _⦋0⦌) :
     dsimp% obj₀Equiv ((map p F).app _ f) = (obj₀Equiv f).comp F := by
-  rw [map, NatTrans.comp_app_apply, lift_id_const_app_zero, obj₀Equiv_comp_app,
-    Equiv.apply_symm_apply]
+  apply Hom.ext
+  rw [obj₀Equiv_apply_hom, ← functorsOver.obj₀Equiv_apply_hom, map, functorsOver.obj₀Equiv_map_app,
+    HomOver.comp_hom, Hom.comp_hom, HomOver.equivHom_symm_apply_hom,
+    functorsOver.obj₀Equiv_apply_hom, obj₀Equiv_apply_hom]
 
 /-- Postcomposition with the identity is the identity. -/
 @[simp]
 lemma map_id : map p (Hom.id q) = 𝟙 _ := by
-  apply (cancel_mono (functors p q).ι).1
-  apply ihomOver.homEquiv.injective
-  apply Subtype.ext
-  rw [homEquiv_map_ι_coe, Hom.id_hom, Category.comp_id, Category.id_comp]
+  have h : (HomOver.equivHom q q).symm (Hom.id q) = HomOver.id (𝟙 _) q :=
+    HomOver.ext (by rw [HomOver.equivHom_symm_apply_hom, Hom.id_hom, HomOver.id_hom])
+  rw [map, h, functorsOver.map_id]
 
 /-- Postcomposition is functorial in the map of `∞`-operads. -/
 @[reassoc]
 lemma map_comp (F : Hom q r) (G : Hom r s) : map p (F.comp G) = map p F ≫ map p G := by
-  apply (cancel_mono (functors p s).ι).1
-  apply ihomOver.homEquiv.injective
-  apply Subtype.ext
-  rw [Category.assoc, homEquiv_comp_map_ι_coe, homEquiv_map_ι_coe, homEquiv_map_ι_coe,
-    Hom.comp_hom, Category.assoc]
+  have h : (HomOver.equivHom q s).symm (F.comp G) =
+      ((HomOver.equivHom q r).symm F).comp ((HomOver.equivHom r s).symm G) :=
+    HomOver.ext (by simp only [HomOver.equivHom_symm_apply_hom, Hom.comp_hom, HomOver.comp_hom])
+  rw [map, h, functorsOver.map_comp, map, map]
 
 /-- Postcomposition with a map of `∞`-operads whose underlying map is a monomorphism is a
 monomorphism. -/
-instance mono_map (F : Hom q r) [Mono F.hom] : Mono (map p F) where
-  right_cancellation f g h := by
-    apply (cancel_mono (functors p q).ι).1
-    apply ihomOver.homEquiv.injective
-    apply Subtype.ext
-    apply (cancel_mono F.hom).1
-    rw [← homEquiv_comp_map_ι_coe, ← homEquiv_comp_map_ι_coe, reassoc_of% h]
+instance mono_map (F : Hom q r) [Mono F.hom] : Mono (map p F) := by
+  have : Mono ((HomOver.equivHom q r).symm F).hom := by
+    rwa [HomOver.equivHom_symm_apply_hom]
+  rw [map]
+  infer_instance
 
 end Map
 
@@ -348,10 +344,9 @@ underlying functor of `F` on colors. -/
 @[reassoc (attr := simp)]
 lemma map_evalColor (F : Hom q r) (x : (fiber p (FinPointed.mk 1).vertex : SSet) _⦋0⦌) :
     map p F ≫ evalColor p r x = evalColor p q x ≫ F.underlying := by
-  rw [← cancel_mono (fiber r _).ι, Category.assoc, Category.assoc, fiber.map_ι,
-    functorsOver.evalVertex_ι, functorsOver.evalVertex_ι_assoc, ← homEquiv_map_ι_coe,
-    ihomOver.homEquiv_comp_coe, lift_whiskerLeft_assoc, comp_lift_assoc, comp_const,
-    Category.comp_id, Category.id_comp]
+  have h : ((HomOver.equivHom q r).symm F).fiberMap (FinPointed.mk 1).vertex = F.underlying := by
+    rw [← cancel_mono (fiber r _).ι, fiber.map_ι, fiber.map_ι, HomOver.equivHom_symm_apply_hom]
+  rw [map, functorsOver.map_evalVertex, h]
 
 end
 

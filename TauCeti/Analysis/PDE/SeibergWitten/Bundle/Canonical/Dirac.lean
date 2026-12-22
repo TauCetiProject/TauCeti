@@ -15,7 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Com
 import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 
 /-!
-# Taubes's identity `D_{A₀} u₀ = 0` on the canonical `Spinᶜ` structure
+# Taubes's identity and the projected Dirac equation on the canonical `Spinᶜ` structure
 
 Let `B` be a Riemannian four-manifold with an orthogonal almost complex structure `J`, Kähler form
 `ω(a, b) = ⟪J a, b⟫`, and canonical `Spinᶜ` structure `s_ω`
@@ -29,6 +29,17 @@ line `ℂ u₀`, that is for which the phase form `⟪i u₀, ∇ u₀⟫` of `u
 Taubes's identity on these bundles: where `∇` is torsion free and `dω = 0`,
 
 `D⁺_{A₀} u₀ = 0`.
+
+**The projected Dirac equation.** Taubes writes a positive spinor as `α u₀ + β`, with `α` a
+complex function, and the circle connection as `A = A₀ + 2 i a` for a real one-form `a`, which
+changes the `Spinᶜ` connection on `W⁺` by `i a`. Since `D⁺_{A₀} u₀ = 0`, the Dirac equation
+`D⁺_A (α u₀ + β) = 0` sees `α` only through the complex-antilinear part `∂bar_a α` of its
+covariant derivative `dα + i a α`, and gives `2 ‖∂bar_a α‖ = ‖D⁺_A β‖` at every point where `∇` is
+torsion free and `dω = 0`. Hence `‖∂bar_a α‖ ≤ |∇_A β|`, the pointwise Dirac bound
+`|∂bar_a α| ≤ c (|∇_A β| + |β|)` of Taubes's large-parameter analysis, with `c = 1`. This is the
+abstract projected Dirac equation
+`TauCeti.SeibergWitten.two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero` with
+`V = W⁺` and `V' = W⁻`, read in the same frame `[p, 1]` as Taubes's identity.
 
 ## Main results
 
@@ -44,6 +55,19 @@ Taubes's identity on these bundles: where `∇` is torsion free and `dω = 0`,
   connection `A'` with phase form `θ` of `u₀` at such a point `x`, the translate
   `A₀ = A' - 2 i θ` has `D⁺_{A₀} u₀ = 0` at `x`. When `θ` is the phase form everywhere, `A₀` is
   Taubes's canonical connection.
+* `TauCeti.OrthonormalFrameBundle.`
+  `phaseForm_covariantDerivative_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_zero`: the
+  translate `A' - 2 i θ` is adapted to `u₀` at `x`.
+* `TauCeti.OrthonormalFrameBundle.`
+  `covariantDerivative_add_mpullback_proj_mapCoeff_two_smul_apply_eq_unitSectionConnection_add`:
+  for `A'` adapted to `u₀` at `x`, the `Spinᶜ` connection of `A' + 2 i a` on `W⁺` is at `x` the
+  connection adapted to `u₀` twisted by `i a`.
+* `TauCeti.OrthonormalFrameBundle.`
+  `two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_add_eq_zero`: for a
+  circle connection `A'` adapted to `u₀` at `x` and `A = A' + 2 i a`, a solution of
+  `D⁺_A (α u₀ + β) = 0` at `x` has `2 ‖∂bar_a α‖ = ‖D⁺_A β‖` there.
+* `TauCeti.OrthonormalFrameBundle.norm_le_sqrt_sum_norm_sq_of_halfSpinorDiracOperator_add_eq_zero`:
+  the resulting bound `‖∂bar_a α‖ ≤ (∑ₖ ‖∇_(A, eₖ) β‖²)^(1/2)` in every orthonormal frame `e`.
 
 The proof reads the bundle data at `x` in a unitary frame `p`, through the frame `[p, 1]` of
 `s_ω`, and applies the identity for an abstract Clifford multiplication
@@ -57,10 +81,11 @@ vectors, `c(J v) u₀ = i c(v) u₀`
 (`TauCeti.OrthonormalFrameBundle.cliffordMul_apply_apply_canonicalSpinor`); and, in the frame
 `[p, 1]`, with half-spinors read as model vectors (`TauCeti.SpinCStructure.halfSpinorFrame`),
 Clifford multiplication by the vector frame
-(`TauCeti.SpinCStructure.halfSpinorFrame_cliffordMul`), which carries `J` to the model complex
+(`TauCeti.SpinCStructure.halfSpinorFrame_cliffordMulL`), which carries `J` to the model complex
 structure
 (`TauCeti.OrthonormalFrameBundle.vectorFrame_canonicalSpinCStructureInl_apply_apply`), and the
-model spinor `u` of `u₀` (`TauCeti.OrthonormalFrameBundle.canonicalSpinor_eq_mk`).
+positive model half-spinor of `u₀`
+(`TauCeti.OrthonormalFrameBundle.halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors`).
 
 ## References
 
@@ -224,15 +249,11 @@ theorem diracOperator_unitSectionConnection_canonicalSpinor_eq_zero
     (τ := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b p')
     (κ := SpinCStructure.halfSpinorFrame o hQ b ρ hρ 1 _ p')
     (κ' := SpinCStructure.halfSpinorFrame o hQ b ρ hρ (-1) _ p')
-    (hκc := fun v ψ ↦ by
-      rw [SpinCStructure.cliffordMulL_apply_apply]
-      exact SpinCStructure.halfSpinorFrame_cliffordMul _ rfl p' v ψ)
+    (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
     (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
     (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
-    (hu₀ := by
-      rw [canonicalSpinor_eq_mk hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu p,
-        SpinCStructure.halfSpinorFrame_mk, positiveHalfSpinors_eq_eigenspace]
-      exact (toEigenspace u).property)
+    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
+      hρ hJV hu p)
 
 include hJV hu in
 /-- **Taubes's identity `D⁺_{A₀} u₀ = 0`.** Under the hypotheses of
@@ -266,6 +287,49 @@ theorem halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero
     ← CovariantDerivative.diracOperator_def]
   exact diracOperator_unitSectionConnection_canonicalSpinor_eq_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
     hρ hJV hu hs A' cov hW he hu₁ hcov hA' htor hJT hφ hφJ hdφ
+
+open SpinCStructure in
+/-- **The canonical connection is adapted to the canonical spinor.** Let `θ` be a one-form whose
+value at `x` is the phase form `⟪i u₀, ∇ u₀⟫` of the canonical spinor `u₀` for the `Spinᶜ`
+connection of `∇` and of a circle connection `A'`. Translating `A'` by `i (-2 θ)`
+(`realToCircleLieAlgebra`), which changes the `Spinᶜ` connection on spinors by `-i θ`, makes the
+phase form of `u₀` vanish at `x`. When `θ` is the phase form at every point, the translate is
+Taubes's canonical connection `A₀`. -/
+theorem phaseForm_covariantDerivative_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_zero
+    (hu₁ : ‖u‖ = 1)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (θ : SmoothForm IB B ℝ 1) {x : B}
+    (hθ : ∀ v : TangentSpace IB x, θ.val x ![v] =
+      (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
+          (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A')).phaseForm
+            (fun y ↦ (Complex.smulIEquiv ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+              ).halfSpinorBundle o hQ b ρ hρ 1 y)).toContinuousLinearMap)
+            (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) x v) :
+    (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
+        (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+        (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+          (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • θ))))).phaseForm
+        (fun y ↦ (Complex.smulIEquiv ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+          ).halfSpinorBundle o hQ b ρ hρ 1 y)).toContinuousLinearMap)
+        (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) x = 0 := by
+  -- The translate changes the phase form of the unit spinor `u₀` by `-θ`.
+  ext v
+  have hθv := hθ v
+  rw [CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ (fun y ψ ↦ by simp) x v] at hθv
+  rw [CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ (fun y ψ ↦ by simp) x v,
+    covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle
+      (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂) hs
+      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' ((-2 : ℝ) • θ)
+      (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) v,
+    inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_canonicalSpinor, hu₁,
+    Complex.add_im, ← hθv]
+  -- What is left is `θ v + Im((-2 θ v) / 2 · i · 1²) = 0`.
+  rw [RCLike.ofReal_one, one_pow, mul_one, Complex.mul_I_im, Complex.div_ofNat_re,
+    Complex.ofReal_re, zero_apply]
+  simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
+  ring
 
 open SpinCStructure in
 include hJV hu in
@@ -305,23 +369,201 @@ theorem halfSpinorDiracOperator_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_z
       (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
         (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • θ))) cov
       rfl hcov (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) x = 0 := by
-  refine halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero hJ hJ₂ hJ₀ hF e h₀ h₂
-    o hQ b ρ hρ hJV hu hs _ cov hW he hu₁ hcov (hA'.add_mpullback_proj _) htor hJT hφ hφJ hdφ ?_
-  -- The translate changes the phase form of the unit spinor `u₀` by `-θ`.
-  ext v
-  have hθv := hθ v
-  rw [CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ (fun y ψ ↦ by simp) x v] at hθv
-  rw [CovariantDerivative.phaseForm_apply_eq_im_inner _ _ _ (fun y ψ ↦ by simp) x v,
-    covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle
+  exact halfSpinorDiracOperator_canonicalSpinor_eq_zero_of_phaseForm_eq_zero hJ hJ₂ hJ₀ hF e h₀ h₂
+    o hQ b ρ hρ hJV hu hs _ cov hW he hu₁ hcov (hA'.add_mpullback_proj _) htor hJT hφ hφJ hdφ
+    (phaseForm_covariantDerivative_add_mpullback_proj_mapCoeff_canonicalSpinor_eq_zero hJ hJ₂ hJ₀
+      hF e h₀ h₂ o hQ b ρ hρ hs A' cov hu₁ hcov θ hθ)
+
+open SpinCStructure in
+/-- **The twisted canonical connection on `W⁺`.** If the circle connection `A'` is adapted to the
+canonical spinor `u₀` at `x`, that is if the phase form `⟪i u₀, ∇ u₀⟫` of `u₀` vanishes at `x`,
+then at `x` the `Spinᶜ` connection on `W⁺` of `A' + 2 i a`, for a real one-form `a`, is the
+connection `∇'` adapted to `u₀` twisted by `i a`: `∇^{A' + 2 i a}_w σ = ∇'_w σ + a(w) i σ`. -/
+theorem covariantDerivative_add_mpullback_proj_mapCoeff_two_smul_apply_eq_unitSectionConnection_add
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    {x : B}
+    (hθ : (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
+        (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A')).phaseForm
+          (fun y ↦ (Complex.smulIEquiv ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+            ).halfSpinorBundle o hQ b ρ hρ 1 y)).toContinuousLinearMap)
+          (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) x = 0)
+    (a : SmoothForm IB B ℝ 1)
+    (σ : ∀ y, (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 y)
+    (w : TangentSpace IB x) :
+    AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
+          (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+          (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+            (SmoothForm.mapCoeff realToCircleLieAlgebra ((2 : ℝ) • a)))) σ x w =
+      (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+        ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
+          (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+            A')).unitSectionConnection
+          (fun y ↦ (Complex.smulIEquiv ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+            ).halfSpinorBundle o hQ b ρ hρ 1 y)).toContinuousLinearMap)
+          (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) σ x w +
+        a.val x ![w] • Complex.I • σ x := by
+  rw [covariantDerivative_connectionForm_add_mpullback_proj_mapCoeff_apply_halfSpinorBundle
       (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂) hs
-      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' ((-2 : ℝ) • θ)
-      (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) v,
-    inner_add_right, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_canonicalSpinor, hu₁,
-    Complex.add_im, ← hθv]
-  -- What is left is `θ v + Im((-2 θ v) / 2 · i · 1²) = 0`.
-  rw [RCLike.ofReal_one, one_pow, mul_one, Complex.mul_I_im, Complex.div_ofNat_re,
-    Complex.ofReal_re, zero_apply]
+      (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A' ((2 : ℝ) • a) σ w,
+    CovariantDerivative.unitSectionConnection_apply_of_phaseForm_eq_zero _ _ _ hθ]
   simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
+  -- The translate by `i (2 a)` acts on spinors by `(2 a(w) / 2) i = a(w) i`.
+  rw [← smul_assoc, Complex.real_smul]
+  congr 2
+  push_cast
   ring
+
+open SpinCStructure in
+include hJV hu in
+/-- **The projected Dirac equation on the canonical `Spinᶜ` structure.** Under the hypotheses of
+`TauCeti.OrthonormalFrameBundle.diracOperator_unitSectionConnection_canonicalSpinor_eq_zero`, let
+the circle connection `A'` be adapted to the canonical spinor `u₀` at `x`, that is let the phase
+form `⟪i u₀, ∇ u₀⟫` of `u₀` vanish at `x`, as for Taubes's canonical connection `A₀`. Twist it by
+a real one-form `a` to `A = A' + 2 i a`, which changes the `Spinᶜ` connection on `W⁺` by `i a`.
+Write a positive spinor as `α u₀ + β`, with `α = f + i g`. If it solves the Dirac equation
+`D⁺_A (α u₀ + β) = 0` at `x`, then the complex-antilinear part `D` of the covariant derivative
+`L = dα + i a α` of `α`, `D w = (L w + i L (J w)) / 2`, satisfies `2 ‖D‖ = ‖D⁺_A β‖` at `x`: this
+is the norm form of Taubes's identity `√2 ∂bar_a α = -D⁺_A β`. -/
+theorem two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_add_eq_zero
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (hA' : IsConnectionForm A') {x : B} (htor : cov.torsion x = 0)
+    (hJT : MDiffAt (fun y ↦ TotalSpace.mk' (EB →L[ℝ] EB)
+      (E := fun z : B ↦ TangentSpace IB z →L[ℝ] TangentSpace IB z) y
+        (J y : TangentSpace IB y →L[ℝ] TangentSpace IB y)) x)
+    {φ : RoughForm IB B ℝ 2}
+    (hφ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, EB [⋀^Fin 2]→L[ℝ] ℝ))
+      (fun y ↦ TotalSpace.mk' (EB [⋀^Fin 2]→L[ℝ] ℝ) y (φ y)) x)
+    (hφJ : ∀ᶠ y in 𝓝 x, ∀ a b, φ y ![a, b] = ⟪J y a, b⟫) (hdφ : mextDeriv φ x = 0)
+    (hθ : (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
+        (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A')).phaseForm
+          (fun y ↦ (Complex.smulIEquiv ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+            ).halfSpinorBundle o hQ b ρ hρ 1 y)).toContinuousLinearMap)
+          (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) x = 0)
+    (a : SmoothForm IB B ℝ 1) {f g : B → ℝ} (hf : MDiffAt f x) (hg : MDiffAt g x)
+    {β : ∀ y, (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 y}
+    (hβ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (β y)) x)
+    (hdirac : (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorDiracOperator o hQ b ρ hρ
+      hs (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra ((2 : ℝ) • a))) cov rfl hcov
+      (f • canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u +
+        g • (fun y ↦ Complex.I • canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u y) + β)
+      x = 0)
+    {L D : TangentSpace IB x →L[ℝ] ℂ}
+    (hL : ∀ w, L w = ⟨mvfderiv IB f x w - a.val x ![w] * g x,
+      mvfderiv IB g x w + a.val x ![w] * f x⟩)
+    (hD : ∀ w, D w = (L w + Complex.I * L (J x w)) / 2) :
+    2 * ‖D‖ = ‖(canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorDiracOperator o hQ b ρ hρ
+      hs (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra ((2 : ℝ) • a))) cov rfl hcov β x‖ := by
+  have := AssociatedBundle.contMDiffVectorBundle (n := 1) (IB := IB) (𝕜 := ℝ) (G := SpinC) IC
+    (P := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).P) (F := o.HalfSpinModel hQ b ρ hρ 1)
+  -- Read the data at `x` in the frame `[p, 1]` of a unitary frame `p`; apply the `W⁺ → W⁻` case.
+  obtain ⟨p⟩ : Nonempty ((unitaryFrameLift hJ hJ₂ hJ₀ hF).P x) := ⟨Classical.arbitrary _⟩
+  set p' := canonicalSpinCStructureInl hJ hJ₂ hJ₀ hF e h₀ h₂ p
+  rw [halfSpinorDiracOperator_def] at hdirac ⊢
+  -- Multiplication by `i` on `W⁺`, as the complex structure of the abstract statement.
+  have hIu : (fun y ↦ Complex.I • canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u y) =
+      fun y ↦ (Complex.smulIEquiv ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+        ).halfSpinorBundle o hQ b ρ hρ 1 y)).toContinuousLinearMap
+          (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u y) :=
+    funext fun y ↦ by simp
+  rw [hIu] at hdirac
+  exact two_mul_norm_eq_norm_diracOperator_of_diracOperator_add_eq_zero (U := V)
+    (e := e.map b.repr.symm) (J₀ := JV) (hQ := hQ)
+    (h₀ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₀])
+    (h₂ := by rw [OrthonormalBasis.map_apply, OrthonormalBasis.map_apply, hJV, h₂])
+    (hρ := hρ) (JT := fun y ↦ (J y : TangentSpace IB y →L[ℝ] TangentSpace IB y))
+    (J' := fun y ↦ (Complex.smulIEquiv _).toContinuousLinearMap)
+    (hJs := (contMDiff_smulIEquiv_bundle (n := 1) x).mdifferentiableAt one_ne_zero)
+    (hJpar := AssociatedBundle.hom_smulIEquiv_eq_zero _ x)
+    (hu := (contMDiff_canonicalSpinor (n := 1) hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu
+      x).mdifferentiableAt one_ne_zero)
+    (hu₁ := (norm_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ x).trans hu₁)
+    (hcan := fun v ↦ by
+      simpa [SpinCStructure.cliffordMulL_apply_apply] using
+        cliffordMul_apply_apply_canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu v)
+    (τ := (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).vectorFrame b p')
+    (κ := SpinCStructure.halfSpinorFrame o hQ b ρ hρ 1 _ p')
+    (κ' := SpinCStructure.halfSpinorFrame o hQ b ρ hρ (-1) _ p')
+    (hκc := SpinCStructure.halfSpinorFrame_cliffordMulL _ rfl p')
+    (hκJ := fun ψ ↦ by simp) (hκJ' := fun ψ ↦ by simp)
+    (hτJ := vectorFrame_canonicalSpinCStructureInl_apply_apply hJ hJ₂ hJ₀ hF e h₀ h₂ b hJV p)
+    (hu₀ := halfSpinorFrame_canonicalSpinor_mem_positiveHalfSpinors hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ
+      hρ hJV hu p)
+    (hD₀ := diracOperator_unitSectionConnection_canonicalSpinor_eq_zero hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ
+      b ρ hρ hJV hu hs A' cov hW he hu₁ hcov hA' htor hJT hφ hφJ hdφ)
+    (b := RoughForm.evalL a.val x)
+    (hcov' := fun σ w ↦ by
+      rw [RoughForm.evalL_apply,
+        covariantDerivative_add_mpullback_proj_mapCoeff_two_smul_apply_eq_unitSectionConnection_add
+          hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hs A' cov hcov hθ a σ w]
+      simp only [ContinuousLinearEquiv.coe_coe, Complex.smulIEquiv_apply])
+    hf hg hβ hdirac (L := L) (D := D) (fun w ↦ by rw [hL, RoughForm.evalL_apply])
+    (fun w ↦ by rw [hD, LinearIsometryEquiv.coe_coe''])
+
+open SpinCStructure in
+include hJV hu in
+/-- **`|∂bar_a α| ≤ |∇_A β|` on the canonical `Spinᶜ` structure.** Under the hypotheses of
+`TauCeti.OrthonormalFrameBundle.`
+`two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_add_eq_zero`, among them
+the Dirac equation `D⁺_A (α u₀ + β) = 0` at `x` for `A = A' + 2 i a` with `A'` adapted to `u₀` at
+`x`, the complex-antilinear part `D` of the covariant derivative `dα + i a α` of `α` is bounded by
+the covariant derivative of `β` for the `Spinᶜ` connection of `A`:
+`‖D‖ ≤ (∑ₖ ‖∇_(A, e'ₖ) β‖²)^(1/2)` for every orthonormal frame `e'` of the tangent space at `x`.
+This is the pointwise Dirac bound `|∂bar_a α| ≤ c (|∇_A β| + |β|)`, with `c = 1`, of Taubes's
+large-parameter analysis. -/
+theorem norm_le_sqrt_sum_norm_sq_of_halfSpinorDiracOperator_add_eq_zero
+    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (he : (e.map b.repr.symm).toBasis.orientation = o) (hu₁ : ‖u‖ = 1)
+    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
+    (hA' : IsConnectionForm A') {x : B} (htor : cov.torsion x = 0)
+    (hJT : MDiffAt (fun y ↦ TotalSpace.mk' (EB →L[ℝ] EB)
+      (E := fun z : B ↦ TangentSpace IB z →L[ℝ] TangentSpace IB z) y
+        (J y : TangentSpace IB y →L[ℝ] TangentSpace IB y)) x)
+    {φ : RoughForm IB B ℝ 2}
+    (hφ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, EB [⋀^Fin 2]→L[ℝ] ℝ))
+      (fun y ↦ TotalSpace.mk' (EB [⋀^Fin 2]→L[ℝ] ℝ) y (φ y)) x)
+    (hφJ : ∀ᶠ y in 𝓝 x, ∀ a b, φ y ![a, b] = ⟪J y a, b⟫) (hdφ : mextDeriv φ x = 0)
+    (hθ : (AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
+        (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov) A')).phaseForm
+          (fun y ↦ (Complex.smulIEquiv ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂
+            ).halfSpinorBundle o hQ b ρ hρ 1 y)).toContinuousLinearMap)
+          (canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u) x = 0)
+    (a : SmoothForm IB B ℝ 1) {f g : B → ℝ} (hf : MDiffAt f x) (hg : MDiffAt g x)
+    {β : ∀ y, (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorBundle o hQ b ρ hρ 1 y}
+    (hβ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, o.HalfSpinModel hQ b ρ hρ 1))
+      (fun y ↦ TotalSpace.mk' (o.HalfSpinModel hQ b ρ hρ 1) y (β y)) x)
+    (hdirac : (canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).halfSpinorDiracOperator o hQ b ρ hρ
+      hs (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+        (SmoothForm.mapCoeff realToCircleLieAlgebra ((2 : ℝ) • a))) cov rfl hcov
+      (f • canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u +
+        g • (fun y ↦ Complex.I • canonicalSpinor hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ u y) + β)
+      x = 0)
+    {L D : TangentSpace IB x →L[ℝ] ℂ}
+    (hL : ∀ w, L w = ⟨mvfderiv IB f x w - a.val x ![w] * g x,
+      mvfderiv IB g x w + a.val x ![w] * f x⟩)
+    (hD : ∀ w, D w = (L w + Complex.I * L (J x w)) / 2)
+    (e' : OrthonormalBasis (Fin 4) ℝ (TangentSpace IB x)) :
+    ‖D‖ ≤ √(∑ k, ‖AssociatedBundle.covariantDerivative (F := o.HalfSpinModel hQ b ρ hρ 1)
+      ((canonicalSpinCStructure hJ hJ₂ hJ₀ hF e h₀ h₂).connectionForm hs
+        (cov.orthonormalFrameConnectionForm (EuclideanSpace ℝ (Fin 4)) hcov)
+        (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+          (SmoothForm.mapCoeff realToCircleLieAlgebra ((2 : ℝ) • a)))) β x (e' k)‖ ^ 2) := by
+  have heq := two_mul_norm_eq_norm_halfSpinorDiracOperator_of_halfSpinorDiracOperator_add_eq_zero
+    hJ hJ₂ hJ₀ hF e h₀ h₂ o hQ b ρ hρ hJV hu hs A' cov hW he hu₁ hcov hA' htor hJT hφ hφJ hdφ hθ a
+    hf hg hβ hdirac hL hD
+  have hle := norm_halfSpinorDiracOperator_le _ hs
+    (A' + SmoothForm.mpullback _ (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
+      (SmoothForm.mapCoeff realToCircleLieAlgebra ((2 : ℝ) • a))) cov rfl hcov β x e'
+  rw [Fintype.card_fin, Nat.cast_ofNat, show (4 : ℝ) = 2 ^ 2 by norm_num,
+    Real.sqrt_sq two_pos.le] at hle
+  linarith
 
 end TauCeti.OrthonormalFrameBundle

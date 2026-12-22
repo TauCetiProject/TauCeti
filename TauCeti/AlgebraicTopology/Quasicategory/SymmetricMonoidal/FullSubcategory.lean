@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.InfinityOperad.Algebras
 public import TauCeti.AlgebraicTopology.Quasicategory.SymmetricMonoidal
-import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Composition
 import TauCeti.AlgebraicTopology.Quasicategory.Cartesian.Equivalence
+import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Comparison
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HornFilling
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Nerve
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Uniqueness
@@ -57,6 +57,11 @@ tensor product. The property `P` is arbitrary, except that the results comparing
   `SSet.SymmetricMonoidal.IsTensorClosed.symmetricMonoidal`: the Segal equivalences restrict to
   `C^⊗_P`, which is a symmetric monoidal quasicategory when `P` is closed under the tensor product.
 * `SSet.SymmetricMonoidal.range_map_fullSubcategoryInclusion` and
+  `SSet.SymmetricMonoidal.isFullyFaithful_map_fullSubcategoryInclusion`: for every map
+  `p : O^⊗ ⟶ N(Fin_*)`, the maps of `∞`-operads from `p` to `C^⊗_P` form the full subcategory of
+  those from `p` to `q` with values in `C^⊗_P`. Families of such maps lift by
+  `SSet.SymmetricMonoidal.functorsLift`.
+* `SSet.SymmetricMonoidal.range_commAlgebras_map_fullSubcategoryInclusion` and
   `SSet.SymmetricMonoidal.commAlgebrasFullSubcategoryIso`: commutative algebras in `C^⊗_P` identify
   with the full subcomplex of those of `q` whose underlying objects lie in `C^⊗_P`, that is, have
   `P` when `P` is closed under equivalences. The identification is compatible with the inclusion
@@ -66,9 +71,8 @@ Closure of `P` under equivalences is assumed for the description of the fibre ov
 (`SSet.SymmetricMonoidal.mem_fullSubcategory_iff_of_isClosedUnderEquivalences`,
 `SSet.SymmetricMonoidal.fiberFullSubcategoryIso`), for the criteria
 `SSet.SymmetricMonoidal.isTensorClosed_of_unit_of_tensor`,
-`SSet.SymmetricMonoidal.mem_fullSubcategory_iff_forall_transport`,
-`SSet.SymmetricMonoidal.range_le_fullSubcategory_iff` and
-`SSet.SymmetricMonoidal.range_family_le_fullSubcategory`, and for
+`SSet.SymmetricMonoidal.mem_fullSubcategory_iff_forall_transport` and
+`SSet.SymmetricMonoidal.range_le_fullSubcategory_iff`, and for
 `SSet.SymmetricMonoidal.commAlgebrasFullSubcategoryIso`. The structural results on `C^⊗_P` do not
 need it, because membership in `C^⊗_P` is always closed under equivalences
 (`SSet.SymmetricMonoidal.isClosedUnderEquivalences_mem_fullSubcategory`) and defines the same full
@@ -558,22 +562,7 @@ private lemma isCoCartesian_map_fullSubcategory_ι_of_exists [InnerFibration q]
     (f.map (fullSubcategory q P).ι).IsCoCartesian q := by
   have := quasicategory_of_innerFibration q
   obtain ⟨y', f', hf', hf'e⟩ := h
-  let r := (fullSubcategory q P).ι ≫ q
-  let t := r.app _ y
-  have hy' : r.app _ y' = t :=
-    (f'.map r).tgt_eq.symm.trans ((congrArg _ hf'e).trans (f.map r).tgt_eq)
-  obtain ⟨g, hg, c, -⟩ := Edge.IsCoCartesian.exists_isEquivalence (p := r)
-    (y := fiber.basePoint r hy') (y' := fiber.basePoint r (rfl : r.app _ y = t))
-    (f := f'.ofEq rfl (fiber.coe_basePoint r hy').symm)
-    (f' := f.ofEq rfl (fiber.coe_basePoint r rfl).symm)
-    ((Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι hf').of_edge_eq rfl)
-    (hf.of_edge_eq rfl) hf'e.symm
-  -- The comparison edge is an equivalence of `C^⊗`, hence `q`-coCartesian.
-  have hg' : ((g.map (fiber r t).ι).map (fullSubcategory q P).ι).IsCoCartesian q :=
-    ((hg.map _).map _).isCoCartesian q
-  have h₁ : ((f'.ofEq rfl (fiber.coe_basePoint r hy').symm).map
-      (fullSubcategory q P).ι).IsCoCartesian q := hf'.of_edge_eq rfl
-  exact (h₁.of_compStruct hg' (c.map (fullSubcategory q P).ι)).of_edge_eq rfl
+  exact hf.map_of_same_base (Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι hf') hf' hf'e
 
 /-- **The coCartesian edges of `C^⊗_P` are the `q`-coCartesian edges** between its vertices, when
 `P` is closed under the tensor product. -/
@@ -960,30 +949,33 @@ section AlgebraComparison
 
 open MonoidalCategory CartesianMonoidalCategory Limits
 
-/-- A family of commutative algebras whose underlying objects satisfy `P` takes values in
-the full subcomplex `C^⊗_P`, in every simplicial degree. -/
-lemma range_family_le_fullSubcategory (hP : IsClosedUnderEquivalences P)
-    {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.commAlgebras q)
-    (hF : ∀ z : Z _⦋0⦌, P ((InfinityOperad.commAlgebras.forget q).app _ (F.app _ z))) :
-    Subcomplex.range (ihomOver.homEquiv (F ≫ (InfinityOperad.commAlgebras q).ι)).val ≤
-      fullSubcategory q P := by
-  refine (range_le_fullSubcategory_iff_forall_mem _).2 ?_
-  rintro ⟨x, z⟩
-  have h := range_le_fullSubcategory hP (F.app _ z) (hF z)
-  rw [InfinityOperad.functors.obj₀Equiv_app_hom] at h
-  exact h _ ⟨x, by rw [NatTrans.comp_app_apply, lift_id_const_app_zero]⟩
+section Functors
 
-/-- A family of commutative algebras of `q` with values in the full subcomplex `C^⊗_P` lifts to a
-family of commutative algebras of `C^⊗_P`. When `P` is closed under equivalences,
-`SSet.SymmetricMonoidal.range_family_le_fullSubcategory` supplies the hypothesis for the families
-whose underlying objects satisfy `P`. -/
-noncomputable def commAlgebrasLift {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.commAlgebras q)
-    (hF : Subcomplex.range (ihomOver.homEquiv (F ≫ (InfinityOperad.commAlgebras q).ι)).val ≤
+variable {X : SSet.{u}} {p : X ⟶ nerve FinPointed.{u}}
+
+/-- A family of maps of `∞`-operads from `p` to `q` takes values in the full subcomplex `C^⊗_P`, in
+every simplicial degree, exactly when each of its vertices is a map with values in `C^⊗_P`. -/
+lemma range_family_le_fullSubcategory_iff {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.functors p q) :
+    Subcomplex.range (ihomOver.homEquiv (F ≫ (InfinityOperad.functors p q).ι)).val ≤
+        fullSubcategory q P ↔
+      ∀ z : Z _⦋0⦌, Subcomplex.range (InfinityOperad.functors.obj₀Equiv (F.app _ z)).hom ≤
+        fullSubcategory q P := by
+  simp only [range_le_fullSubcategory_iff_forall_mem, InfinityOperad.functors.obj₀Equiv_app_hom,
+    NatTrans.comp_app_apply, lift_id_const_app_zero]
+  exact ⟨fun h z x ↦ h (x, z), fun h a ↦ h a.2 a.1⟩
+
+/-- A family of maps of `∞`-operads from `p` to `q` with values in the full subcomplex `C^⊗_P` lifts
+to a family of maps of `∞`-operads from `p` to `C^⊗_P`. The hypothesis can be checked on vertices
+(`SSet.SymmetricMonoidal.range_family_le_fullSubcategory_iff`). For commutative algebras, where `p`
+is the identity of `N(Fin_*)`, and `P` closed under equivalences, it holds as soon as the underlying
+objects satisfy `P` (`SSet.SymmetricMonoidal.range_le_fullSubcategory`). -/
+noncomputable def functorsLift {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.functors p q)
+    (hF : Subcomplex.range (ihomOver.homEquiv (F ≫ (InfinityOperad.functors p q).ι)).val ≤
       fullSubcategory q P) :
-    Z ⟶ InfinityOperad.commAlgebras ((fullSubcategory q P).ι ≫ q) := by
-  let g := ihomOver.homEquiv (F ≫ (InfinityOperad.commAlgebras q).ι)
+    Z ⟶ InfinityOperad.functors p ((fullSubcategory q P).ι ≫ q) := by
+  let g := ihomOver.homEquiv (F ≫ (InfinityOperad.functors p q).ι)
   let k := Subcomplex.lift g.val hF
-  let φ : Z ⟶ ihomOver ((fullSubcategory q P).ι ≫ q) (𝟙 _) :=
+  let φ : Z ⟶ ihomOver ((fullSubcategory q P).ι ≫ q) p :=
     ihomOver.homEquiv.symm ⟨k, by
       rw [← Category.assoc, Subcomplex.lift_ι]; exact g.property⟩
   refine Subcomplex.lift φ ((InfinityOperad.functors.range_le_iff _).2 fun a ↦ ?_)
@@ -1002,50 +994,64 @@ noncomputable def commAlgebrasLift {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.comm
 
 variable [CoCartesianFibration q]
 
-/-- The lift of a family of algebras recovers the original family under the inclusion. -/
+/-- The lift of a family of maps of `∞`-operads recovers the original family under the
+inclusion. -/
 @[reassoc (attr := simp)]
-lemma commAlgebrasLift_comp {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.commAlgebras q)
-    (hF : Subcomplex.range (ihomOver.homEquiv (F ≫ (InfinityOperad.commAlgebras q).ι)).val ≤
+lemma functorsLift_comp {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.functors p q)
+    (hF : Subcomplex.range (ihomOver.homEquiv (F ≫ (InfinityOperad.functors p q).ι)).val ≤
       fullSubcategory q P) :
-    commAlgebrasLift F hF ≫ InfinityOperad.functors.map (𝟙 _) (fullSubcategoryInclusion q P) =
-      F := by
-  apply (cancel_mono (InfinityOperad.commAlgebras q).ι).1
+    functorsLift F hF ≫ InfinityOperad.functors.map p (fullSubcategoryInclusion q P) = F := by
+  apply (cancel_mono (InfinityOperad.functors p q).ι).1
   apply ihomOver.homEquiv.injective
   apply Subtype.ext
-  rw [Category.assoc, InfinityOperad.functors.homEquiv_comp_map_ι_coe, commAlgebrasLift,
+  rw [Category.assoc, InfinityOperad.functors.homEquiv_comp_map_ι_coe, functorsLift,
     Subcomplex.lift_ι, Equiv.apply_symm_apply, fullSubcategoryInclusion_hom, Subcomplex.lift_ι]
+
+variable (p q P) in
+/-- The maps of `∞`-operads from `p` to `C^⊗_P` are the maps of `∞`-operads from `p` to `q` with
+values in `C^⊗_P`, in every simplicial degree. -/
+theorem range_map_fullSubcategoryInclusion :
+    Subcomplex.range (InfinityOperad.functors.map p (fullSubcategoryInclusion q P)) =
+      (InfinityOperad.functors p q : SSet).fullEnhancedSubcategory
+        (fun f : (InfinityOperad.functors p q).obj (op ⦋0⦌) ↦
+          Subcomplex.range (InfinityOperad.functors.obj₀Equiv f).hom ≤ fullSubcategory q P) := by
+  refine le_antisymm ((range_le_fullEnhancedSubcategory_iff _ _).2 fun f ↦ ?_) ?_
+  · rw [InfinityOperad.functors.obj₀Equiv_map_app, InfinityOperad.Hom.comp_hom,
+      fullSubcategoryInclusion_hom]
+    exact (Subfunctor.range_comp_le _ _).trans (Subfunctor.range_ι _).le
+  · refine (Subfunctor.range_ι _).ge.trans ((Subcomplex.exists_comp_eq_iff_range_le _ _).1
+      ⟨functorsLift (Subcomplex.ι _) ?_, functorsLift_comp _ _⟩)
+    exact (range_family_le_fullSubcategory_iff _).2 fun f ↦
+      (mem_fullEnhancedSubcategory_obj_zero_iff _ f.val).1 f.property
+
+/-- The inclusion of the maps of `∞`-operads from `p` to `C^⊗_P` into those from `p` to `q` is fully
+faithful. -/
+instance isFullyFaithful_map_fullSubcategoryInclusion :
+    IsFullyFaithful (InfinityOperad.functors.map p (fullSubcategoryInclusion q P)) := by
+  have : IsFullyFaithful (Subcomplex.range
+      (InfinityOperad.functors.map p (fullSubcategoryInclusion q P))).ι := by
+    rw [range_map_fullSubcategoryInclusion]
+    infer_instance
+  rw [← Subcomplex.toRange_ι (InfinityOperad.functors.map p (fullSubcategoryInclusion q P))]
+  infer_instance
+
+end Functors
+
+variable [CoCartesianFibration q]
 
 variable (q P) in
 /-- The commutative algebras of `C^⊗_P` are the commutative algebras of `q` whose underlying objects
 lie in `C^⊗_P`, in every simplicial degree. -/
-theorem range_map_fullSubcategoryInclusion :
+theorem range_commAlgebras_map_fullSubcategoryInclusion :
     Subcomplex.range (InfinityOperad.functors.map (𝟙 _) (fullSubcategoryInclusion q P)) =
       (InfinityOperad.commAlgebras q : SSet).fullEnhancedSubcategory
         (fun A : (InfinityOperad.commAlgebras q).obj (op ⦋0⦌) ↦
           ((InfinityOperad.commAlgebras.forget q).app _ A).val ∈
             (fullSubcategory q P).obj (op ⦋0⦌)) := by
-  refine le_antisymm ((range_le_fullEnhancedSubcategory_iff _ _).2 fun A ↦ ?_) ?_
-  · rw [← NatTrans.comp_app_apply, InfinityOperad.commAlgebras.map_forget,
-      fullSubcategoryInclusion_underlying, NatTrans.comp_app_apply, fiber.coe_map_app]
-    exact ((InfinityOperad.commAlgebras.forget _).app _ A).val.property
-  · refine (Subfunctor.range_ι _).ge.trans ((Subcomplex.exists_comp_eq_iff_range_le _ _).1
-      ⟨commAlgebrasLift (Subcomplex.ι _) ?_, commAlgebrasLift_comp _ _⟩)
-    -- Replace `P` by membership in `C^⊗_P`, which is closed under equivalences.
-    have h := range_family_le_fullSubcategory (isClosedUnderEquivalences_mem_fullSubcategory q P)
-      (Subcomplex.ι _) fun A ↦ (mem_fullEnhancedSubcategory_obj_zero_iff
-        (fun A ↦ ((InfinityOperad.commAlgebras.forget q).app _ A).val ∈
-          (fullSubcategory q P).obj (op ⦋0⦌)) A.val).1 A.property
-    exact h.trans (fullSubcategory_mem_fullSubcategory q P).le
-
-/-- The inclusion of the commutative algebras of `C^⊗_P` is fully faithful. -/
-instance isFullyFaithful_map_fullSubcategoryInclusion :
-    IsFullyFaithful (InfinityOperad.functors.map (𝟙 _) (fullSubcategoryInclusion q P)) := by
-  have : IsFullyFaithful (Subcomplex.range
-      (InfinityOperad.functors.map (𝟙 _) (fullSubcategoryInclusion q P))).ι := by
-    rw [range_map_fullSubcategoryInclusion]
-    infer_instance
-  rw [← Subcomplex.toRange_ι (InfinityOperad.functors.map (𝟙 _) (fullSubcategoryInclusion q P))]
-  infer_instance
+  -- Replace `P` by membership in `C^⊗_P`, which is closed under equivalences.
+  have h := range_le_fullSubcategory_iff (isClosedUnderEquivalences_mem_fullSubcategory q P)
+  rw [fullSubcategory_mem_fullSubcategory] at h
+  simp only [range_map_fullSubcategoryInclusion, h]
 
 /-- For a property `P` closed under equivalences, the commutative algebra quasicategory of `C^⊗_P`
 is the full subcategory of the ambient commutative algebra quasicategory on the algebras whose
@@ -1057,7 +1063,7 @@ noncomputable def commAlgebrasFullSubcategoryIso (hP : IsClosedUnderEquivalences
           P ((InfinityOperad.commAlgebras.forget q).app _ A)) : SSet) :=
   Subcomplex.isoOfRangeEq (InfinityOperad.functors.map (𝟙 _) (fullSubcategoryInclusion q P))
     (Subcomplex.ι _) (by
-      refine (range_map_fullSubcategoryInclusion q P).trans
+      refine (range_commAlgebras_map_fullSubcategoryInclusion q P).trans
         (Eq.trans ?_ (Subfunctor.range_ι _).symm)
       simp only [mem_fullSubcategory_iff_of_isClosedUnderEquivalences hP])
 

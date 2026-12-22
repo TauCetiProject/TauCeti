@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Distance
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Local
 public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Prod.Icc
 
@@ -41,6 +42,9 @@ pullback along the inclusion, whose differential is invertible also at the bound
 * `Bundle.ContMDiffRiemannianMetric.riemannianBundle_restrictOpenTangentSpace_eq`: restricting the
   ambient `RiemannianBundle` of a bundled metric `g` to an open submanifold agrees with installing
   `g.restrictOpenTangentSpace`.
+* `TauCeti.IsLocalRiemannianIsometry.subtype_val` and
+  `TauCeti.IsLocalRiemannianIsometry.inclusion`: the inclusions of open submanifolds equipped
+  with `TauCeti.Manifold.instRiemannianBundleOpen` are local Riemannian isometries.
 * `TauCeti.Manifold.pathELength_subtypeVal_comp`: the length of a curve in an open submanifold
   equals the length of its composition with the inclusion into the ambient manifold.
 * `TopologicalSpace.Opens.riemannianEDist_le_riemannianEDist_subtype`: restriction to an open
@@ -397,6 +401,41 @@ theorem opNorm_comp_tangentSpaceOpenEquiv_symm
 
 end Manifold
 
+/-- The inclusion `(Subtype.val : U → M)` of an open submanifold, equipped with the restricted
+Riemannian bundle `TauCeti.Manifold.instRiemannianBundleOpen U`, is a local Riemannian isometry. -/
+theorem IsLocalRiemannianIsometry.subtype_val
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (U : Opens M) :
+    IsLocalRiemannianIsometry I I (Subtype.val : U → M) where
+  contMDiff := contMDiff_subtypeVal
+  isInvertible_mfderiv x :=
+    ⟨Manifold.tangentSpaceOpenEquiv (I := I) x, (Manifold.mfderiv_subtype_val x).symm⟩
+  inner_mfderiv x v w := by
+    rw [Manifold.inner_tangentSpace_open U x v w, Manifold.mfderiv_subtype_val,
+      ContinuousLinearEquiv.coe_coe]
+    -- `RiemannianBundle` installs `RiemannianBundle.g.inner` as the fibre `Inner.inner`.
+    rfl
+
+/-- The inclusion `Opens.inclusion h : U → V` between nested open submanifolds, each equipped with
+the restricted Riemannian bundle `TauCeti.Manifold.instRiemannianBundleOpen`, is a local
+Riemannian isometry. -/
+theorem IsLocalRiemannianIsometry.inclusion
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {U V : Opens M} (h : U ≤ V) :
+    IsLocalRiemannianIsometry I I (Opens.inclusion h) where
+  contMDiff := contMDiff_inclusion h
+  isInvertible_mfderiv x :=
+    ⟨(Manifold.tangentSpaceOpenEquiv (I := I) x).trans
+      (Manifold.tangentSpaceOpenEquiv (I := I) (Opens.inclusion h x)).symm, by
+      ext v
+      apply (Manifold.tangentSpaceOpenEquiv (I := I) (Opens.inclusion h x)).injective
+      simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
+        ContinuousLinearEquiv.apply_symm_apply] using
+        (Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply h x v).symm⟩
+  inner_mfderiv x v w := by
+    rw [Manifold.inner_tangentSpace_open V, Manifold.inner_tangentSpace_open U,
+      Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply,
+      Manifold.tangentSpaceOpenEquiv_mfderiv_inclusion_apply]
+
+
 /-- Installing a bundled `C^n` Riemannian metric `g` as the ambient `RiemannianBundle` instance and
 restricting to an open submanifold `U` gives the same `RiemannianBundle` instance on `U` as
 installing `g.restrictOpenTangentSpace U`. -/
@@ -527,5 +566,21 @@ theorem norm_tangentSpace_open_vectorSpace (Ω : Opens E) (x : Ω)
   rw [norm_tangentSpace_open, norm_tangentSpace_vectorSpace, tangentSpaceOpenEquiv_apply]
   -- The model-space tangent is definitionally E; both sides now use its ambient norm.
   rfl
+
+/-- For the flat Riemannian metrics of an open subset `Ω` of `E` and of `F`, the operator norm of a
+map between tangent spaces is its operator norm as a map `E →L[ℝ] F`. -/
+theorem norm_clm_tangentSpace_open_vectorSpace {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {Ω : Opens E} (x : Ω) (y : F) (A : E →L[ℝ] F) :
+    letI := instRiemannianBundleOpen (I := 𝓘(ℝ, E)) Ω
+    norm (E := TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, F) y) A = ‖A‖ := by
+  have hE (v : E) : norm (E := TangentSpace 𝓘(ℝ, E) x) v = ‖v‖ :=
+    norm_tangentSpace_open_vectorSpace Ω x v
+  have hF (w : F) : norm (E := TangentSpace 𝓘(ℝ, F) y) w = ‖w‖ := norm_tangentSpace_vectorSpace
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg A) fun v ↦ ?_)
+    (ContinuousLinearMap.opNorm_le_bound _ (ContinuousLinearMap.opNorm_nonneg _) fun v ↦ ?_)
+  · exact ((hF (A v)).trans_le (A.le_opNorm v)).trans_eq (congrArg (‖A‖ * ·) (hE v).symm)
+  · exact ((hF (A v)).symm.trans_le (ContinuousLinearMap.le_opNorm
+      (E := TangentSpace 𝓘(ℝ, E) x) (F := TangentSpace 𝓘(ℝ, F) y) A v)).trans_eq
+        (congrArg (_ * ·) (hE v))
 
 end TauCeti.Manifold

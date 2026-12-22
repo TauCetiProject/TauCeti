@@ -14,7 +14,8 @@ The holomorphic vector fields on `OnePoint ℂ` form the kernel of the Cauchy–
 `∂bar` on `TS²`. Their real dimension `6` agrees with the value `n χ + 2 c₁ = 1 · 2 + 2 · 2` of the
 Riemann–Roch index formula, with `n = 1`, `χ(S²) = 2` and `c₁(TS²)[S²] = 2`, and rules out the
 variant `n χ + c₁ = 1 · 2 + 2`, which would predict `4`. These examples only use the kernel
-dimension; the vanishing of the cokernel and the value of `c₁` are not formalized here.
+dimension; the identification of the index of `∂bar` with it is
+`OnePoint.index_sobolevL_dbarSection_eq_finrank_holomorphicVectorFields`.
 -/
 
 open OnePoint

@@ -18,6 +18,8 @@ A morphism factors through an immersion if it does so after precomposition with 
 surjective, scheme-theoretically dominant morphism. Surjectivity detects containment in
 the open part of the immersion; schematic dominance detects the equations of its closed
 part. No flatness or reducedness is required.
+When the source is reduced, containment of images already suffices
+(`Scheme.Hom.exists_comp_eq_of_isImmersion_of_range_subset`).
 
 This allows equivariant morphisms to restrict to locally closed scheme-theoretic images,
 including images with nonreduced scheme structure.
@@ -26,7 +28,9 @@ The file also records that immersions are stable under composition with open imm
 on either side (`AlgebraicGeometry.IsImmersion.respectsLeft_isOpenImmersion`,
 `AlgebraicGeometry.IsImmersion.respectsRight_isOpenImmersion`). The second one is the
 hypothesis of Mathlib's `AlgebraicGeometry.IsZariskiLocalAtTarget.of_range_subset_iSup`, which
-checks that a morphism is an immersion over opens covering its range.
+checks that a morphism is an immersion over opens covering its range. With it, a morphism is an
+immersion if the target has opens with affine preimages covering the source, on which the maps
+of functions are surjective (`AlgebraicGeometry.IsImmersion.of_surjective_appLE`).
 
 The construction uses Mathlib's `Scheme.Hom.liftCoborder`, `IsOpenImmersion.lift`,
 `IsClosedImmersion.lift`, and the ideal-sheaf formula `Scheme.Hom.ker_comp`, through
@@ -85,6 +89,21 @@ theorem existsUnique_lift_of_surjective_of_isSchemeTheoreticallyDominant
       _ = gU ≫ i.coborderRange.ι := by rw [← Category.assoc, IsClosedImmersion.lift_fac]
       _ = g := hgU
   exact ⟨l, hl, fun l' hl' ↦ (cancel_mono i).mp (hl'.trans hl.symm)⟩
+
+open Limits in
+/-- A morphism from a reduced scheme whose image lies in the image of an immersion factors through
+the immersion. -/
+theorem exists_comp_eq_of_isImmersion_of_range_subset [IsReduced Y] (g : Y ⟶ X) (i : Z ⟶ X)
+    [IsImmersion i] (h : Set.range g ⊆ Set.range i) : ∃ k : Y ⟶ Z, k ≫ i = g := by
+  have hrange : Set.range (pullback.fst g i) = Set.univ := by
+    rw [Pullback.range_fst, Set.eq_univ_iff_forall]
+    exact fun y ↦ h ⟨y, rfl⟩
+  have : IsClosedImmersion (pullback.fst g i) :=
+    .of_isPreimmersion _ (hrange ▸ isClosed_univ)
+  have : Surjective (pullback.fst g i) := ⟨Set.range_eq_univ.1 hrange⟩
+  have : IsIso (pullback.fst g i) := isIso_of_isClosedImmersion_of_surjective _
+  exact ⟨inv (pullback.fst g i) ≫ pullback.snd g i, by
+    rw [Category.assoc, ← pullback.condition, IsIso.inv_hom_id_assoc]⟩
 
 /-- For a quasi-compact immersion `i : Z ⟶ Y`, the ideal sheaf of the closed immersion
 `i.liftCoborder` of `Z` into the open `i.coborderRange` is the restriction of `ker i` to that open.
@@ -204,6 +223,33 @@ instance IsImmersion.respectsLeft_isOpenImmersion :
 instance IsImmersion.respectsRight_isOpenImmersion :
     MorphismProperty.RespectsRight @IsImmersion @IsOpenImmersion where
   postcomp _ hi _ hf := by have := hi; have := hf; infer_instance
+
+/-- **An immersion from affine preimages with surjective maps on functions.** Let `f : X ⟶ Y`
+and let `V i` be opens of `Y` whose preimages are affine and cover `X`. If every map
+`Γ(Y, V i) ⟶ Γ(X, f⁻¹ V i)` is surjective, then `f` is an immersion: over each `V i`, composing
+with `V i ⟶ Spec Γ(Y, V i)` gives the closed immersion
+`f⁻¹ V i ≅ Spec Γ(X, f⁻¹ V i) ⟶ Spec Γ(Y, V i)`. The opens `V i` need not be affine. -/
+theorem IsImmersion.of_surjective_appLE {X Y : Scheme} {f : X ⟶ Y} {ι : Type*}
+    (V : ι → Y.Opens) (hfV : ∀ i, IsAffineOpen (f ⁻¹ᵁ V i)) (hcover : ⨆ i, f ⁻¹ᵁ V i = ⊤)
+    (hsurj : ∀ i, Function.Surjective (f.appLE (V i) (f ⁻¹ᵁ V i) le_rfl)) : IsImmersion f := by
+  refine IsZariskiLocalAtTarget.of_range_subset_iSup V ?_ fun i ↦ ?_
+  · rintro _ ⟨x, rfl⟩
+    obtain ⟨i, hi⟩ := TopologicalSpace.Opens.mem_iSup.mp
+      (hcover.ge (TopologicalSpace.Opens.mem_top x))
+    exact TopologicalSpace.Opens.mem_iSup.mpr ⟨i, hi⟩
+  · rw [← Scheme.Hom.resLE_eq_morphismRestrict]
+    let g := f.resLE (V i) (f ⁻¹ᵁ V i) le_rfl
+    have : IsAffine (f ⁻¹ᵁ V i).toScheme := hfV i
+    -- the map on global functions of the restriction is `f.appLE (V i) (f⁻¹ V i)`
+    have hg : Function.Surjective g.appTop := by
+      rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE, Scheme.Hom.resLE_appLE]
+      exact (Scheme.Hom.appLE_congr f _ (Scheme.Opens.ι_image_top _)
+        (Scheme.Opens.ι_image_top _) (fun φ ↦ Function.Surjective φ)).mpr (hsurj i)
+    have : IsClosedImmersion (Spec.map g.appTop) := IsClosedImmersion.spec_of_surjective _ hg
+    have : IsImmersion (g ≫ (V i).toScheme.toSpecΓ) := by
+      rw [Scheme.toSpecΓ_naturality]
+      infer_instance
+    exact IsImmersion.of_comp g (V i).toScheme.toSpecΓ
 
 end AlgebraicGeometry
 

@@ -144,6 +144,17 @@ theorem ord_infty (f : RatFunc k) : (infty k).ord f = -f.intDegree := by
   · simp
   · rw [Place.ord_def, valuation_infty_apply hf, WithZero.log_exp]
 
+/-- The order of a polynomial at the place at infinity is minus its degree. -/
+theorem ord_infty_algebraMap (f : k[X]) :
+    (infty k).ord (algebraMap k[X] (RatFunc k) f) = -f.natDegree := by
+  rw [ord_infty, RatFunc.intDegree_polynomial]
+
+/-- The order of a polynomial at the place at infinity is prime to `n` when its degree is. -/
+theorem gcd_ord_infty_algebraMap_eq_one_of_coprime {n : ℕ} {f : k[X]}
+    (hc : n.Coprime f.natDegree) :
+    Int.gcd n ((infty k).ord (algebraMap k[X] (RatFunc k) f)) = 1 := by
+  rwa [ord_infty_algebraMap, Int.gcd_neg, Int.gcd_natCast_natCast]
+
 /-- `x⁻¹` is a prime element for the place at infinity (Stichtenoth, Proposition 1.2.1(c)). -/
 theorem isUniformizer_infty : (infty k).valuation.IsUniformizer (RatFunc.X : RatFunc k)⁻¹ := by
   rw [isUniformizer_iff_ord_eq_one, ord_inv, ord_infty, RatFunc.intDegree_X, neg_neg]
