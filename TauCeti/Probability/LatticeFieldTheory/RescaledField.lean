@@ -71,11 +71,11 @@ theorem latticePoint_apply (L : ℝ) (x : Fin d → ℤ) (i : Fin d) :
 
 /-- At a positive scale `L`, the rescaled lattice points in the cube `[-1, 1]^d` are those of the
 block `[-L, L]^d ∩ ℤ^d`, which is the box of radius `⌊L⌋`. -/
-theorem abs_latticePoint_le_one_iff_mem_box {L : ℝ} (hL : 0 < L) {x : Fin d → ℤ} :
-    (∀ i, |latticePoint L x i| ≤ 1) ↔ x ∈ box d ⌊L⌋₊ := by
-  rw [mem_box]
+theorem abs_latticePoint_le_one_iff_mem_Icc {L : ℝ} (hL : 0 < L) {x : Fin d → ℤ} :
+    (∀ i, |latticePoint L x i| ≤ 1) ↔ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊ := by
+  rw [mem_Icc_neg_iff_forall_abs_le]
   refine forall_congr' fun i ↦ ?_
-  rw [latticePoint_apply, abs_div, abs_of_pos hL, div_le_one hL, ← Int.cast_abs,
+  rw [Pi.natCast_apply, latticePoint_apply, abs_div, abs_of_pos hL, div_le_one hL, ← Int.cast_abs,
     Int.natCast_floor_eq_floor hL.le, Int.le_floor]
 
 /-! ### The rescaled field -/
@@ -84,13 +84,14 @@ theorem abs_latticePoint_le_one_iff_mem_box {L : ℝ} (hL : 0 < L) {x : Fin d �
 `f : ℝ^d → ℝ` at the scale `L` in the box `V_R`, evaluated on a configuration `ω` of `ℤ^d`. -/
 def rescaledField (L : ℝ) (R : ℕ) (s : ℝ) (f : EuclideanSpace ℝ (Fin d) → ℝ)
     (ω : (Fin d → ℤ) → ℝ) : ℝ :=
-  (√s)⁻¹ * ∑ x ∈ box d R, f (latticePoint L x) * ω x
+  (√s)⁻¹ * ∑ x ∈ Icc (-(R : Fin d → ℤ)) R, f (latticePoint L x) * ω x
 
 variable (L : ℝ) (R : ℕ) (s : ℝ) (f g : EuclideanSpace ℝ (Fin d) → ℝ) (ω η : (Fin d → ℤ) → ℝ)
 
 /-- The rescaled field as a normalised sum over the box. -/
 theorem rescaledField_def :
-    rescaledField L R s f ω = (√s)⁻¹ * ∑ x ∈ box d R, f (latticePoint L x) * ω x := by
+    rescaledField L R s f ω =
+      (√s)⁻¹ * ∑ x ∈ Icc (-(R : Fin d → ℤ)) R, f (latticePoint L x) * ω x := by
   rw [rescaledField]
 
 /-- With normalisation `0`, the rescaled field vanishes. -/
@@ -132,8 +133,9 @@ theorem rescaledField_smul_right (c : ℝ) :
 variable {f g ω η} in
 /-- The rescaled field depends only on the values of the function on `L⁻¹ V_R` and on the spins in
 `V_R`. -/
-theorem rescaledField_congr (hf : ∀ x ∈ box d R, f (latticePoint L x) = g (latticePoint L x))
-    (hω : ∀ x ∈ box d R, ω x = η x) :
+theorem rescaledField_congr
+    (hf : ∀ x ∈ Icc (-(R : Fin d → ℤ)) R, f (latticePoint L x) = g (latticePoint L x))
+    (hω : ∀ x ∈ Icc (-(R : Fin d → ℤ)) R, ω x = η x) :
     rescaledField L R s f ω = rescaledField L R s g η := by
   rw [rescaledField, rescaledField]
   congr 1
@@ -152,9 +154,10 @@ theorem measurable_rescaledField : Measurable (rescaledField L R s f) :=
 
 /-- **Equivariance.** Let a permutation `e` of `ℤ^d` preserve the box `V_R`, and let `G` be a map of
 `ℝ^d` with `G (x / L) = (e x) / L` for `x` in the box. Then `T_{f ∘ G}(ω) = T_f(ω ∘ e⁻¹)`. -/
-theorem rescaledField_comp (e : Equiv.Perm (Fin d → ℤ)) (he : ∀ x, e x ∈ box d R ↔ x ∈ box d R)
+theorem rescaledField_comp (e : Equiv.Perm (Fin d → ℤ))
+    (he : ∀ x, e x ∈ Icc (-(R : Fin d → ℤ)) R ↔ x ∈ Icc (-(R : Fin d → ℤ)) R)
     {G : EuclideanSpace ℝ (Fin d) → EuclideanSpace ℝ (Fin d)}
-    (hG : ∀ x ∈ box d R, G (latticePoint L x) = latticePoint L (e x)) :
+    (hG : ∀ x ∈ Icc (-(R : Fin d → ℤ)) R, G (latticePoint L x) = latticePoint L (e x)) :
     rescaledField L R s (f ∘ G) ω = rescaledField L R s f (ω ∘ e.symm) := by
   rw [rescaledField, rescaledField]
   congr 1
@@ -173,8 +176,8 @@ theorem rescaledField_comp_signedPerm (σ : Equiv.Perm (Fin d)) (ε : Fin d → 
       left_inv := fun x ↦ by ext i; simp [← mul_assoc, ← Units.val_mul]
       right_inv := fun x ↦ by ext i; simp [← mul_assoc, ← Units.val_mul] }
   refine rescaledField_comp L R s f ω e (fun x ↦ ?_) fun x _ ↦ ?_
-  · simp only [mem_box, e, Equiv.coe_fn_mk, abs_mul, Int.abs_eq_natAbs (ε _ : ℤ),
-      Int.units_natAbs, Nat.cast_one, one_mul]
+  · simp only [mem_Icc_neg_iff_forall_abs_le, Pi.natCast_apply, e, Equiv.coe_fn_mk, abs_mul,
+      Int.abs_eq_natAbs (ε _ : ℤ), Int.units_natAbs, Nat.cast_one, one_mul]
     exact σ.forall_congr_right (q := fun i ↦ |x i| ≤ R)
   · ext i
     simp [e, mul_div_assoc]
@@ -186,13 +189,14 @@ measure on the box `V_R`. For `L ≥ 0` the block `Λ_L = [-L, L]^d ∩ ℤ^d` i
 `⌊L⌋`. It is the variance of the block spin when `ρ` is even. The value is meaningful when the
 spins are square integrable. -/
 def blockSecondMoment (d : ℕ) (J : Sym2 (Fin d → ℤ) → ℝ) (ρ : Measure ℝ) (L : ℝ) (R : ℕ) : ℝ :=
-  ∫ ω, (∑ x ∈ box d ⌊L⌋₊, ω x) ^ 2 ∂boxGibbs d J ρ R
+  ∫ ω, (∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, ω x) ^ 2 ∂boxGibbs d J ρ R
 
 variable (J : Sym2 (Fin d → ℤ) → ℝ) (ρ : Measure ℝ)
 
 /-- The block second moment as an expectation. -/
 theorem blockSecondMoment_def :
-    blockSecondMoment d J ρ L R = ∫ ω, (∑ x ∈ box d ⌊L⌋₊, ω x) ^ 2 ∂boxGibbs d J ρ R := by
+    blockSecondMoment d J ρ L R =
+      ∫ ω, (∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, ω x) ^ 2 ∂boxGibbs d J ρ R := by
   rw [blockSecondMoment]
 
 /-- The block second moment is nonnegative. -/
@@ -204,7 +208,8 @@ variable {J ρ R}
 /-- The block second moment is the sum of the two-point functions over the block. -/
 theorem blockSecondMoment_eq_sum (h2 : ∀ x, MemLp (fun ω ↦ ω x) 2 (boxGibbs d J ρ R)) :
     blockSecondMoment d J ρ L R =
-      ∑ x ∈ box d ⌊L⌋₊, ∑ y ∈ box d ⌊L⌋₊, ∫ ω, ω x * ω y ∂boxGibbs d J ρ R := by
+      ∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, ∑ y ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊,
+        ∫ ω, ω x * ω y ∂boxGibbs d J ρ R := by
   have hint (x y : Fin d → ℤ) : Integrable (fun ω ↦ ω x * ω y) (boxGibbs d J ρ R) :=
     (h2 x).integrable_mul (h2 y)
   simp_rw [blockSecondMoment, sq, sum_mul_sum]
@@ -218,13 +223,13 @@ of the rescaled field. -/
 theorem integral_rescaledField_mul (h2 : ∀ x, MemLp (fun ω ↦ ω x) 2 (boxGibbs d J ρ R))
     (hs : 0 ≤ s) :
     ∫ ω, rescaledField L R s f ω * rescaledField L R s g ω ∂boxGibbs d J ρ R =
-      s⁻¹ * ∑ x ∈ box d R, ∑ y ∈ box d R,
+      s⁻¹ * ∑ x ∈ Icc (-(R : Fin d → ℤ)) R, ∑ y ∈ Icc (-(R : Fin d → ℤ)) R,
         f (latticePoint L x) * g (latticePoint L y) * ∫ ω, ω x * ω y ∂boxGibbs d J ρ R := by
   have hint (x y : Fin d → ℤ) : Integrable
       (fun ω ↦ f (latticePoint L x) * g (latticePoint L y) * (ω x * ω y)) (boxGibbs d J ρ R) :=
     ((h2 x).integrable_mul (h2 y)).const_mul _
   have h (ω : (Fin d → ℤ) → ℝ) : rescaledField L R s f ω * rescaledField L R s g ω =
-      s⁻¹ * ∑ x ∈ box d R, ∑ y ∈ box d R,
+      s⁻¹ * ∑ x ∈ Icc (-(R : Fin d → ℤ)) R, ∑ y ∈ Icc (-(R : Fin d → ℤ)) R,
         f (latticePoint L x) * g (latticePoint L y) * (ω x * ω y) := by
     rw [rescaledField, rescaledField, mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt hs,
       sum_mul_sum]
@@ -238,11 +243,16 @@ theorem integral_rescaledField_mul (h2 : ∀ x, MemLp (fun ω ↦ ω x) 2 (boxGi
 the whole block when `L ≤ R`. -/
 theorem rescaledField_indicator (hL : 0 < L) :
     rescaledField L R s ({y | ∀ i, |y i| ≤ 1}.indicator 1) ω =
-      (√s)⁻¹ * ∑ x ∈ box d (min ⌊L⌋₊ R), ω x := by
-  rw [rescaledField, ← box_inter_box, inter_comm, ← filter_mem_eq_inter, sum_filter]
+      (√s)⁻¹ * ∑ x ∈ Icc (-((min ⌊L⌋₊ R : ℕ) : Fin d → ℤ)) (min ⌊L⌋₊ R : ℕ), ω x := by
+  have hinter : Icc (-(R : Fin d → ℤ)) R ∩ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊ =
+      Icc (-((min ⌊L⌋₊ R : ℕ) : Fin d → ℤ)) (min ⌊L⌋₊ R : ℕ) := by
+    ext x
+    simp only [mem_inter, mem_Icc_neg_iff_forall_abs_le, Pi.natCast_apply, Nat.cast_min,
+      le_min_iff, forall_and, and_comm]
+  rw [rescaledField, ← hinter, ← filter_mem_eq_inter, sum_filter]
   congr 1
   refine sum_congr rfl fun x _ ↦ ?_
-  simp_rw [← abs_latticePoint_le_one_iff_mem_box hL]
+  simp_rw [← abs_latticePoint_le_one_iff_mem_Icc hL]
   simp [Set.indicator]
 
 /-- **Normalisation.** For `0 < L`, normalised by the block second moment when this is not zero,
@@ -251,11 +261,11 @@ theorem integral_rescaledField_indicator_sq (hL : 0 < L)
     (h : blockSecondMoment d J ρ L R ≠ 0) :
     ∫ ω, rescaledField L R (blockSecondMoment d J ρ L R)
       ({y | ∀ i, |y i| ≤ 1}.indicator 1) ω ^ 2 ∂boxGibbs d J ρ R = 1 := by
-  have hblock : ∫ ω, (∑ x ∈ box d (min ⌊L⌋₊ R), ω x) ^ 2 ∂boxGibbs d J ρ R =
-      blockSecondMoment d J ρ L R := by
+  have hblock : ∫ ω, (∑ x ∈ Icc (-((min ⌊L⌋₊ R : ℕ) : Fin d → ℤ)) (min ⌊L⌋₊ R : ℕ), ω x) ^ 2
+      ∂boxGibbs d J ρ R = blockSecondMoment d J ρ L R := by
     rw [blockSecondMoment]
     refine integral_congr_ae ?_
-    filter_upwards [ae_boxGibbs_sum_box_eq J ρ ⌊L⌋₊] with ω hω
+    filter_upwards [ae_boxGibbs_sum_Icc_eq J ρ ⌊L⌋₊] with ω hω
     rw [hω]
   simp_rw [rescaledField_indicator L _ _ hL, mul_pow, integral_const_mul, inv_pow,
     Real.sq_sqrt (blockSecondMoment_nonneg L R J ρ), hblock]
@@ -264,18 +274,22 @@ theorem integral_rescaledField_indicator_sq (hL : 0 < L)
 /-- For a stable triple with square integrable spins, the block second moment vanishes exactly for
 the single-site measure `δ₀`. -/
 theorem blockSecondMoment_eq_zero_iff [IsProbabilityMeasure ρ]
-    (hZ : partitionFunction (J ∘ Sym2.map ((↑) : box d R → Fin d → ℤ)) ρ ≠ ∞)
+    (hZ : partitionFunction (J ∘ Sym2.map ((↑) : Icc (-(R : Fin d → ℤ)) R → Fin d → ℤ)) ρ ≠ ∞)
     (h2 : ∀ x, MemLp (fun ω ↦ ω x) 2 (boxGibbs d J ρ R)) :
     blockSecondMoment d J ρ L R = 0 ↔ ρ = Measure.dirac 0 := by
   have hZ' := partitionFunction_ne_top_iff.mp hZ
-  have hsq : Integrable (fun ω ↦ (∑ x ∈ box d ⌊L⌋₊, ω x) ^ 2) (boxGibbs d J ρ R) :=
+  have hsq :
+      Integrable (fun ω ↦ (∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, ω x) ^ 2) (boxGibbs d J ρ R) :=
     (memLp_finsetSum _ fun x _ ↦ h2 x).integrable_sq
-  have hmeas : MeasurableSet {ω : (Fin d → ℤ) → ℝ | ∑ x ∈ box d ⌊L⌋₊, ω x = 0} :=
+  have hmeas :
+      MeasurableSet {ω : (Fin d → ℤ) → ℝ | ∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, ω x = 0} :=
     measurableSet_eq_fun (by fun_prop) (by fun_prop)
   -- The Gibbs measure and the product measure have the same null sets, so the block second moment
   -- vanishes exactly when the block spin vanishes almost surely for the product measure.
   have hiff : blockSecondMoment d J ρ L R = 0 ↔
-      ∀ᵐ φ ∂Measure.pi fun _ : box d R ↦ ρ, ∑ x ∈ box d ⌊L⌋₊, extendBox d R φ x = 0 := by
+      ∀ᵐ φ ∂Measure.pi fun _ : Icc (-(R : Fin d → ℤ)) R ↦ ρ,
+        ∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊,
+          Function.extend Subtype.val φ (0 : (Fin d → ℤ) → ℝ) x = 0 := by
     rw [blockSecondMoment, integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _) hsq]
     simp only [Filter.EventuallyEq, Pi.zero_apply, sq_eq_zero_iff]
     rw [boxGibbs_def, ae_map_iff (by fun_prop) hmeas, gibbsMeasure_def]
@@ -286,19 +300,23 @@ theorem blockSecondMoment_eq_zero_iff [IsProbabilityMeasure ρ]
   · intro h
     -- An open half-line at `0` is `ρ`-null: otherwise all spins lie in it with positive
     -- probability, and then the block spin is not zero.
-    have hnull (s : Set ℝ) (hs : ∀ φ : box d R → ℝ, (∀ x, φ x ∈ s) →
-        ∑ x ∈ box d ⌊L⌋₊, extendBox d R φ x ≠ 0) : ρ s = 0 := by
-      have h0 : Measure.pi (fun _ : box d R ↦ ρ) (Set.univ.pi fun _ ↦ s) = 0 :=
+    have hnull (s : Set ℝ) (hs : ∀ φ : Icc (-(R : Fin d → ℤ)) R → ℝ, (∀ x, φ x ∈ s) →
+        ∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊,
+          Function.extend Subtype.val φ (0 : (Fin d → ℤ) → ℝ) x ≠ 0) : ρ s = 0 := by
+      have h0 : Measure.pi (fun _ : Icc (-(R : Fin d → ℤ)) R ↦ ρ) (Set.univ.pi fun _ ↦ s) = 0 :=
         measure_mono_null (fun φ hφ ↦ hs φ fun x ↦ hφ x trivial) (ae_iff.mp h)
       rw [Measure.pi_pi, prod_const] at h0
       exact eq_zero_of_pow_eq_zero h0
     have hsign (c : ℝ) : ρ {t | 0 < c * t} = 0 := hnull _ fun φ hφ h0 ↦ by
-      have hpos : 0 < ∑ x ∈ box d ⌊L⌋₊, c * extendBox d R φ x := by
-        refine sum_pos' (fun x _ ↦ ?_) ⟨0, zero_mem_box d _, ?_⟩
-        · by_cases hx : x ∈ box d R
-          · exact (extendBox_coe φ ⟨x, hx⟩).symm ▸ (hφ _).le
-          · rw [extendBox_of_notMem φ hx, mul_zero]
-        · exact (extendBox_coe φ ⟨0, zero_mem_box d R⟩).symm ▸ hφ _
+      have h0R (n : ℕ) : (0 : Fin d → ℤ) ∈ Icc (-(n : Fin d → ℤ)) n :=
+        mem_Icc_neg_iff_forall_abs_le.mpr fun _ ↦ by simp
+      have hpos :
+          0 < ∑ x ∈ Icc (-(⌊L⌋₊ : Fin d → ℤ)) ⌊L⌋₊, c * Function.extend Subtype.val φ 0 x := by
+        refine sum_pos' (fun x _ ↦ ?_) ⟨0, h0R _, ?_⟩
+        · by_cases hx : x ∈ Icc (-(R : Fin d → ℤ)) R
+          · exact (Function.extend_val_apply hx).symm ▸ (hφ _).le
+          · rw [Function.extend_val_apply' hx, Pi.zero_apply, mul_zero]
+        · exact (Function.extend_val_apply (h0R R)).symm ▸ hφ _
       rw [← mul_sum, h0, mul_zero] at hpos
       exact hpos.false
     have hae : (id : ℝ → ℝ) =ᵐ[ρ] fun _ ↦ 0 := by
@@ -308,13 +326,15 @@ theorem blockSecondMoment_eq_zero_iff [IsProbabilityMeasure ρ]
     rw [← Measure.map_id (μ := ρ), Measure.map_congr hae, Measure.map_const, measure_univ,
       one_smul]
   · rintro rfl
-    have h : ∀ x : box d R, ∀ᵐ φ ∂Measure.pi fun _ : box d R ↦ Measure.dirac (0 : ℝ), φ x = 0 :=
-      fun x ↦ (Measure.tendsto_eval_ae_ae (μ := fun _ : box d R ↦ Measure.dirac (0 : ℝ))
+    have h : ∀ x : Icc (-(R : Fin d → ℤ)) R,
+        ∀ᵐ φ ∂Measure.pi fun _ : Icc (-(R : Fin d → ℤ)) R ↦ Measure.dirac (0 : ℝ), φ x = 0 :=
+      fun x ↦ (Measure.tendsto_eval_ae_ae
+        (μ := fun _ : Icc (-(R : Fin d → ℤ)) R ↦ Measure.dirac (0 : ℝ))
         (i := x)).eventually (p := fun t ↦ t = 0) (by simp [ae_dirac_eq])
     filter_upwards [ae_all_iff.mpr h] with φ hφ
     refine sum_eq_zero fun x _ ↦ ?_
-    by_cases hx : x ∈ box d R
-    · rw [extendBox_coe φ ⟨x, hx⟩, hφ]
-    · exact extendBox_of_notMem φ hx
+    by_cases hx : x ∈ Icc (-(R : Fin d → ℤ)) R
+    · rw [Function.extend_val_apply hx, hφ]
+    · exact Function.extend_val_apply' hx
 
 end TauCeti.LatticeFieldTheory
