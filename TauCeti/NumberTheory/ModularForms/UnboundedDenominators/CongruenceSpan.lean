@@ -171,6 +171,12 @@ def congruenceSpan (N : ℕ) : Submodule (lambdaField N) (LaurentSeries ℂ) :=
   Submodule.span (lambdaField N)
     (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) '' {f | IsCongruenceGenerator N f})
 
+/-- `M₂N` is the `ℚ(λ)`-span of the expansions of the generators. -/
+theorem congruenceSpan_def (N : ℕ) :
+    congruenceSpan N = Submodule.span (lambdaField N)
+      (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) '' {f | IsCongruenceGenerator N f}) :=
+  (rfl)
+
 /-- The expansion of a generator lies in `M₂N`. -/
 theorem laurentQExpansion_mem_congruenceSpan {N : ℕ} {f : ℍ → ℂ}
     (hf : IsCongruenceGenerator N f) :
@@ -394,11 +400,11 @@ instance finiteDimensional_congruenceField (N : ℕ+) :
   -- `M₂N` is the image, under the expansion at `∞`, of the functions with rational expansion
   have hrange : congruenceField N =
       Subfield.extendScalars (lambdaField_le_fieldRange_expansionHom N) := by
-    ext x
-    rw [mem_congruenceField, mem_congruenceSpan_iff, Subfield.mem_extendScalars,
-      RingHom.mem_fieldRange]
-    exact ⟨fun ⟨F, hF, hx⟩ ↦ ⟨⟨F, mem_coeffIntermediateField.mpr hF⟩, hx⟩,
-      fun ⟨F, hx⟩ ↦ ⟨F, mem_coeffIntermediateField.mp F.property, hx⟩⟩
+    refine IntermediateField.toSubfield_injective ?_
+    rw [Subfield.extendScalars_toSubfield]
+    change (coeffSubfield (cuspDatumInftyGamma (2 * N)) ⊥).map _ = (RingHom.comp _
+      (coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥).toSubfield.subtype).fieldRange
+    rw [← RingHom.map_fieldRange, Subfield.fieldRange_subtype, toSubfield_coeffIntermediateField]
   -- so its degree over `ℚ(λ)` is the degree of that field of functions
   refine FiniteDimensional.of_finrank_pos ?_
   rw [hrange, ← Subfield.relfinrank_eq_finrank_of_le, ← Subfield.finrank_comap,

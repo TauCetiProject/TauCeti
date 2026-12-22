@@ -56,7 +56,6 @@ theorem IsWeakForm.hasBoundedDenominators_laurentQExpansion
       (LaurentSeries.C_mem_coeffSubfield.mp hrat)
   have : NeZero N := ⟨hN₀⟩
   obtain ⟨m, F, hF⟩ := isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow.mp hf
-  have hΔ (n : ℤ) := ModularForm.laurentQExpansion_discriminant_zpow_mem_range (N := N) n
   have hmer (n : ℤ) : MeromorphicAt
       (cuspFunction N fun τ ↦ ModularForm.discriminant τ ^ n) 0 :=
     ((isWeakForm_discriminant_zpow n).mono (le_top : Gamma N ≤ ⊤)).meromorphicAt_cuspFunction_level
@@ -64,7 +63,7 @@ theorem IsWeakForm.hasBoundedDenominators_laurentQExpansion
     simpa using ModularFormClass.analyticAt_cuspFunction_slash F 1
   have hint (n : ℤ) (R : Subring ℂ) : UpperHalfPlane.laurentQExpansion N
       (fun τ ↦ ModularForm.discriminant τ ^ n) ∈ LaurentSeries.coeffSubring R := by
-    obtain ⟨w, hw⟩ := hΔ n
+    obtain ⟨w, hw⟩ := ModularForm.laurentQExpansion_discriminant_zpow_mem_range (N := N) n
     simp [← hw]
   -- the expansion of `F = f Δ ^ m` is rational, so it has bounded denominators
   have hFrat : (qExpansion N F : LaurentSeries ℂ) ∈ LaurentSeries.coeffSubfield ⊥ := by
@@ -89,8 +88,7 @@ theorem IsWeakForm.hasBoundedDenominators_laurentQExpansion
     simp [hF, ModularForm.discriminant_ne_zero τ]
   rw [hfF, UpperHalfPlane.laurentQExpansion_mul hFan.meromorphicAt (hmer _),
     UpperHalfPlane.laurentQExpansion_of_analyticAt hFan]
-  refine hFbd.mul (.of_isInteger fun n ↦ ?_)
-  obtain ⟨w, hw⟩ := hΔ (-m)
-  exact ⟨w.coeff n, by rw [← hw, HahnSeries.coeff_mapRingHom, algebraMap_int_eq]⟩
+  exact hFbd.mul (.of_isInteger (LaurentSeries.mem_coeffSubring.mp
+    (hint (-m) (algebraMap ℤ ℂ).range)))
 
 end TauCeti
