@@ -55,9 +55,11 @@ homomorphism.
   `1`-cocycles in either order are cohomologous.
 * `TauCeti.CrossedModule.H1.mk_mul_eq_mk_mul`, `TauCeti.CrossedModule.H1.mk_inv_eq_mk_inv`: the
   class of a product and of an inverse only depends on the classes of the `1`-cocycles involved.
-* `TauCeti.CrossedModule.H1.mk_mul`, `TauCeti.CrossedModule.H1.mk_inv`: the product and inverse of
-  classes in `H¹(G, T → H)`.
-* `TauCeti.CrossedModule.H1.map_mul`: functoriality of the group structure.
+* `TauCeti.CrossedModule.H1.mk_mul`, `TauCeti.CrossedModule.H1.mk_inv`,
+  `TauCeti.CrossedModule.H1.one_eq_mk_one`: the product, inverse and identity of classes in
+  `H¹(G, T → H)`.
+* `TauCeti.CrossedModule.H1.map_mul`, `TauCeti.CrossedModule.H1.mapHom`: functoriality of the group
+  structure.
 
 ## Implementation notes
 
@@ -91,7 +93,12 @@ namespace Braiding
 
 variable (B : M.Braiding)
 
-/-- The first reduction in the coherence of the product of `1`-cocycles. -/
+/-- The first reduction in the coherence of the product of `1`-cocycles `(p, u)` and `(q, w)`, at
+`g, k, l`. The variables stand for `P = p g`, `x = q g`, `a = g • p k`, `y = g • q k`,
+`b = (g * k) • p l`, `Pkl = g • p (k * l)`, `P'' = p (g * k * l)`, `U1 = g • u k l`,
+`U2 = u g (k * l)`, `W1 = g • w k l` and `W2 = w g (k * l)`, and `hU1` is the boundary of
+`g • u k l`. The left side is the left side of the coherence of the product; the right side
+isolates `P • U1 * U2`, the left side of the coherence of `u`. -/
 private theorem coherence_left_aux (P x a b y Pkl P'' : H) (U1 U2 W1 W2 : T)
     (hU1 : M.boundary U1 * Pkl = a * b) :
     M.act (P * x) (M.act a (B y b) * U1 * M.act Pkl W1) *
@@ -108,7 +115,13 @@ private theorem coherence_left_aux (P x a b y Pkl P'' : H) (U1 U2 W1 W2 : T)
   simp only [map_mul, map_inv, MulAut.mul_apply]
   group
 
-/-- The second reduction in the coherence of the product of `1`-cocycles. -/
+/-- The second reduction in the coherence of the product of `1`-cocycles `(p, u)` and `(q, w)`,
+at `g, k, l`. The variables stand for `P = p g`, `x = q g`, `a = g • p k`, `b = (g * k) • p l`,
+`c = q (g * k)`, `P' = p (g * k)`, `P'' = p (g * k * l)`, `U3 = u g k`, `U4 = u (g * k) l`,
+`W1 = g • w k l`, `W2 = w g (k * l)`, `W3 = w g k` and `W4 = w (g * k) l`; `hU3` and `hU4` are the
+boundaries of `u g k` and `u (g * k) l`, and `hW` is the coherence of `w`. The left side is the
+right side of the coherence of the product; the right side isolates `U3 * U4`, the right side of
+the coherence of `u`. -/
 private theorem coherence_right_aux (P x a b c P' P'' : H) (U3 U4 W1 W2 W3 W4 : T)
     (hU3 : M.boundary U3 * P' = P * a) (hU4 : M.boundary U4 * P'' = P' * b)
     (hW : M.act x W1 * W2 = W3 * W4) :
@@ -135,7 +148,9 @@ private theorem coherence_right_aux (P x a b c P' P'' : H) (U3 U4 W1 W2 W3 W4 : 
         group
 
 /-- The braiding identity identifying the two reductions in the coherence of the product of
-`1`-cocycles. -/
+`1`-cocycles: with the variables of `coherence_left_aux` and `coherence_right_aux`
+(`x = q g`, `a = g • p k`, `b = (g * k) • p l`, `y = g • q k`, `c = q (g * k)`, `W1 = g • w k l`,
+`W3 = w g k`, and `hW3` the boundary of `w g k`), the factors acted on by `P = p g` agree. -/
 private theorem coherence_braiding_aux (x a b y c : H) (W1 W3 : T)
     (hW3 : M.boundary W3 * c = x * y) :
     M.act (x * a) (B y b) * M.act (x * a * b) W1 * B x a * M.act a (B x b) =
@@ -227,6 +242,7 @@ private theorem mulDefect_mul_iff (B : M.Braiding) [M.IsEquivariant G] [B.IsEqui
     rw [IsEquivariant.boundary_smul, ← smul_mul', hu, smul_mul', smul_smul]
   simp only [mulDefect, smul_mul', IsEquivariant.smul_act, Braiding.IsEquivariant.smul_apply,
     smul_smul]
+  -- The variables of the three helpers are spelled out in their docstrings.
   rw [show g * (k * l) = g * k * l from (mul_assoc g k l).symm,
     B.coherence_left_aux _ _ _ _ _ _ _ _ _ _ _ hU1,
     B.coherence_right_aux _ _ _ _ _ _ _ _ _ _ _ _ _ (hu g k) (hu (g * k) l) (hw' g k l),
@@ -359,12 +375,11 @@ private theorem mk_mul_eq_mk_mul_of_gauge {z z' : OneCocycle G M} (v : C(G, T))
     (hu : ∀ g k, z'.defect g k = v g * M.act (z.cochain g) (g • v k) * z.defect g k *
       (v (g * k))⁻¹) (w : OneCocycle G M) :
     mk (z.mul B w) = mk (z'.mul B w) := by
-  refine mk_eq_mk_iff.mpr ⟨1, v, fun g ↦ ?_, fun g k ↦ ?_⟩
+  refine mk_eq_mk_of_gauge v (fun g ↦ ?_) (fun g k ↦ ?_)
   · simp [hp, mul_assoc]
-  · simp only [OneCocycle.mul_defect, OneCocycle.mul_cochain, hp, hu, inv_one, one_mul, smul_one,
-      mul_one, smul_mul', ← IsEquivariant.boundary_smul, B.apply_boundary_mul_right,
-      act_boundary_mul]
-    simp only [M.act.map_one, MulAut.one_apply, map_mul, map_inv, MulAut.mul_apply]
+  · simp only [OneCocycle.mul_defect, OneCocycle.mul_cochain, hp, hu, smul_mul',
+      ← IsEquivariant.boundary_smul, B.apply_boundary_mul_right, act_boundary_mul]
+    simp only [map_mul, map_inv, MulAut.mul_apply]
     group
 
 /-- **Twisting is multiplying by a twisted trivial `1`-cocycle**: the twist of `(p, u)` by `a` is
@@ -396,13 +411,19 @@ private theorem twist_eq_gauge_mul (z : OneCocycle G M) (a : H) :
       MulAut.apply_inv_self]
     group
 
+/-- The product of a twist of `z` by `a` and of `w` has the class of the product of `z`, the twist
+of the trivial `1`-cocycle by `a`, and `w`. -/
+private theorem mk_twist_mul (z : OneCocycle G M) (a : H) (w : OneCocycle G M) :
+    mk ((z.twist a).mul B w) = mk ((z.mul B ((1 : OneCocycle G M).twist a)).mul B w) :=
+  (mk_mul_eq_mk_mul_of_gauge B ⟨fun g ↦ B a⁻¹ (z.cochain g),
+    continuous_of_discreteTopology.comp z.continuous_cochain⟩
+    (twist_eq_gauge_mul B z a).1 (twist_eq_gauge_mul B z a).2 w).symm
+
 /-- A twist of a `1`-cocycle by `a` has the class of its product with the twist of the trivial
 `1`-cocycle by `a`. -/
 private theorem mk_mul_twist_one (z : OneCocycle G M) (a : H) :
-    mk (z.mul B ((1 : OneCocycle G M).twist a)) = mk (z.twist a) :=
-  mk_eq_mk_of_gauge ⟨fun g ↦ B a⁻¹ (z.cochain g),
-    continuous_of_discreteTopology.comp z.continuous_cochain⟩
-    (twist_eq_gauge_mul B z a).1 (twist_eq_gauge_mul B z a).2
+    mk (z.mul B ((1 : OneCocycle G M).twist a)) = mk (z.twist a) := by
+  simpa using (mk_twist_mul B z a 1).symm
 
 variable [B.IsSymmetric]
 
@@ -410,11 +431,10 @@ variable [B.IsSymmetric]
 product of `(q, w)` and `(p, u)` is the gauge of the product of `(p, u)` and `(q, w)` by
 `g ↦ {q g, p g}`, so the products in either order have the same class. -/
 theorem mk_mul_comm (z w : OneCocycle G M) : mk (z.mul B w) = mk (w.mul B z) := by
-  refine mk_eq_mk_iff.mpr ⟨1, ⟨fun g ↦ B (w.cochain g) (z.cochain g),
+  refine mk_eq_mk_of_gauge ⟨fun g ↦ B (w.cochain g) (z.cochain g),
     (continuous_of_discreteTopology (f := fun y : H × H ↦ B y.1 y.2)).comp
-      (w.continuous_cochain.prodMk z.continuous_cochain)⟩, fun g ↦ ?_, fun g k ↦ ?_⟩
-  · simp only [OneCocycle.mul_cochain, ContinuousMap.coe_mk, Braiding.boundary_apply, inv_one,
-      one_mul, smul_one]
+      (w.continuous_cochain.prodMk z.continuous_cochain)⟩ (fun g ↦ ?_) (fun g k ↦ ?_)
+  · simp only [OneCocycle.mul_cochain, ContinuousMap.coe_mk, Braiding.boundary_apply]
     group
   · -- Express `{p (g * k), q (g * k)}` through `{p g * g • p k, q g * g • q k}`.
     have h := B.apply_boundary_mul_boundary_mul (z.defect g k) (w.defect g k)
@@ -423,9 +443,9 @@ theorem mk_mul_comm (z w : OneCocycle G M) : mk (z.mul B w) = mk (w.mul B z) := 
     have h' := B.mul_comm_aux (z.cochain g) (w.cochain g) (g • z.cochain k) (g • w.cochain k)
     simp only [OneCocycle.mul_defect, OneCocycle.mul_cochain, ContinuousMap.coe_mk,
       Braiding.IsEquivariant.smul_apply, Braiding.IsSymmetric.apply_swap B (z.cochain (g * k)),
-      inv_inv, inv_one, one_mul, smul_one, mul_one]
+      inv_inv]
     rw [← h', h]
-    simp only [M.act.map_one, MulAut.one_apply, map_mul, map_inv, MulAut.mul_apply]
+    simp only [map_mul, map_inv, MulAut.mul_apply]
     group
 
 /-- The class of a product of `1`-cocycles only depends on the class of its first factor. -/
@@ -438,10 +458,7 @@ private theorem mk_mul_eq_mk_mul_left {z z' : OneCocycle G M} (h : mk z = mk z')
   -- `z * t * w`, `w * z * t` and `w * z` are cohomologous.
   set t := (1 : OneCocycle G M).twist a
   symm
-  calc mk ((z.twist a).mul B w) = mk ((z.mul B t).mul B w) :=
-        (mk_mul_eq_mk_mul_of_gauge B ⟨fun g ↦ B a⁻¹ (z.cochain g),
-          continuous_of_discreteTopology.comp z.continuous_cochain⟩
-          (twist_eq_gauge_mul B z a).1 (twist_eq_gauge_mul B z a).2 w).symm
+  calc mk ((z.twist a).mul B w) = mk ((z.mul B t).mul B w) := mk_twist_mul B z a w
     _ = mk ((w.mul B z).mul B t) := by rw [mk_mul_comm, OneCocycle.mul_assoc]
     _ = mk ((w.mul B z).twist a) := by rw [mk_mul_twist_one]
     _ = mk (z.mul B w) := by rw [mk_twist, mk_mul_comm]
@@ -464,11 +481,11 @@ theorem mk_inv_eq_mk_inv {z z' : OneCocycle G M} (h : mk z = mk z') :
 /-- The product of classes in `H¹(G, T → H)`, descended from the product of `1`-cocycles. -/
 private def mulAux (x y : H1 G M) : H1 G M :=
   lift (fun z ↦ lift (fun w ↦ mk (z.mul B w)) (fun _ _ h ↦
-      mk_mul_eq_mk_mul B rfl (mk_eq_mk_iff.mpr (OneCocycle.equiv_iff.mp h))) y)
+      mk_mul_eq_mk_mul B rfl (mk_eq_mk_iff.mpr h)) y)
     (fun z z' h ↦ by
       induction y using induction_on with | mk w =>
       rw [lift_mk, lift_mk]
-      exact mk_mul_eq_mk_mul B (mk_eq_mk_iff.mpr (OneCocycle.equiv_iff.mp h)) rfl) x
+      exact mk_mul_eq_mk_mul B (mk_eq_mk_iff.mpr h) rfl) x
 
 private theorem mulAux_mk (z w : OneCocycle G M) : mulAux B (mk z) (mk w) = mk (z.mul B w) := by
   rw [mulAux, lift_mk, lift_mk]
@@ -476,7 +493,7 @@ private theorem mulAux_mk (z w : OneCocycle G M) : mulAux B (mk z) (mk w) = mk (
 /-- The inverse of classes in `H¹(G, T → H)`, descended from the inverse of `1`-cocycles. -/
 private def invAux (x : H1 G M) : H1 G M :=
   lift (fun z ↦ mk (z.inv B))
-    (fun _ _ h ↦ mk_inv_eq_mk_inv B (mk_eq_mk_iff.mpr (OneCocycle.equiv_iff.mp h))) x
+    (fun _ _ h ↦ mk_inv_eq_mk_inv B (mk_eq_mk_iff.mpr h)) x
 
 private theorem invAux_mk (z : OneCocycle G M) : invAux B (mk z) = mk (z.inv B) :=
   lift_mk _ _ z
@@ -515,6 +532,13 @@ def commGroupOfBraiding : CommGroup (H1 G M) where
   mul_one x := (mulAux_comm B x 1).trans (one_mulAux B x)
   inv_mul_cancel := invAux_mulAux B
   mul_comm := mulAux_comm B
+
+/-- The identity of the group structure on `H¹(G, T → H)` is the base point, the class of the
+trivial `1`-cocycle. The instance is given explicitly because, under
+`letI := commGroupOfBraiding B`, the literal `(1 : H1 G M)` elaborates to the base point. -/
+theorem one_eq_mk_one :
+    @OfNat.ofNat (H1 G M) 1 (@One.toOfNat1 _ (commGroupOfBraiding (G := G) B).toOne) = mk 1 :=
+  (rfl)
 
 /-- The class of the product of two `1`-cocycles is the product of their classes in
 `H¹(G, T → H)`. -/
@@ -562,6 +586,28 @@ theorem H1.map_mul (hB : ∀ x y, f.left (B x y) = B' (f.right x) (f.right y)) (
   induction x using H1.induction_on with | mk z =>
   induction y using H1.induction_on with | mk w =>
   simp only [← H1.mk_mul, H1.map_mk, OneCocycle.map_mul B B' ψ f hl hr hc hB]
+
+/-- The map `H¹(G, T → H) → H¹(G', T' → H')` induced by a compatible pair whose morphism of
+crossed modules carries the symmetric braiding `B` to the symmetric braiding `B'`, bundled as a
+homomorphism for the group structures they define. -/
+def H1.mapHom (hB : ∀ x y, f.left (B x y) = B' (f.right x) (f.right y)) :
+    letI := H1.commGroupOfBraiding (G := G) B
+    letI := H1.commGroupOfBraiding (G := G') B'
+    H1 G M →* H1 G' M' :=
+  letI := H1.commGroupOfBraiding (G := G) B
+  letI := H1.commGroupOfBraiding (G := G') B'
+  { toFun := H1.map ψ f hl hr hc
+    map_one' := H1.map_one ψ f hl hr hc
+    map_mul' := H1.map_mul B B' ψ f hl hr hc hB }
+
+/-- The bundled homomorphism `TauCeti.CrossedModule.H1.mapHom` is the induced map
+`TauCeti.CrossedModule.H1.map`. -/
+@[simp]
+theorem H1.coe_mapHom (hB : ∀ x y, f.left (B x y) = B' (f.right x) (f.right y)) :
+    letI := H1.commGroupOfBraiding (G := G) B
+    letI := H1.commGroupOfBraiding (G := G') B'
+    ⇑(H1.mapHom B B' ψ f hl hr hc hB) = H1.map ψ f hl hr hc :=
+  (rfl)
 
 end Functoriality
 
