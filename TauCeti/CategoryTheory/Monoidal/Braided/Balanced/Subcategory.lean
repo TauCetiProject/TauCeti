@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
 public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.FullyFaithful
-public import TauCeti.CategoryTheory.Monoidal.Rigid.ClosedUnderDuals
 
 /-!
-# Full monoidal subcategories of balanced and ribbon categories
+# Full monoidal subcategories of balanced categories
 
-Let `P` be a property of the objects of a braided monoidal category `C` that holds for the unit and
-is closed under tensor products. If `C` is balanced, then the full subcategory on `P` is balanced,
-with the twists of `C`. If `C` is ribbon and `P` is closed under duals, then the full subcategory is
-ribbon, with the duals of `C`.
+Let `P` be a property of the objects of a balanced monoidal category `C` that holds for the unit and
+is closed under tensor products. Then the full subcategory on `P` is balanced, with the twists of
+`C`, and its inclusion is a balanced functor.
 
 ## Main definitions
 
@@ -22,8 +21,7 @@ ribbon, with the duals of `C`.
 
 ## Main results
 
-* `CategoryTheory.ObjectProperty.ribbonFullSubcategory`: a full monoidal subcategory of a ribbon
-  category is ribbon, if it is closed under duals.
+* `CategoryTheory.ObjectProperty.isBalanced_ι`: the inclusion is balanced.
 -/
 
 public section
@@ -54,10 +52,5 @@ theorem twist_hom_app_hom (X : P.FullSubcategory) :
 theorem twist_inv_app_hom (X : P.FullSubcategory) :
     (BalancedCategory.twist.inv.app X).hom = BalancedCategory.twist.inv.app X.obj :=
   P.ι.map_twist_inv_app X
-
-/-- **A full monoidal subcategory of a ribbon category closed under duals is ribbon.** -/
-instance ribbonFullSubcategory [RigidCategory C] [RibbonCategory C] [P.IsClosedUnderRightDuals]
-    [P.IsClosedUnderLeftDuals] : RibbonCategory P.FullSubcategory :=
-  P.ι.ribbonCategory_of_faithful
 
 end CategoryTheory.ObjectProperty

@@ -110,22 +110,23 @@ theorem coevaluation_leftDual_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDual
 @[simp]
 theorem rightAdjointMate_hom [RightRigidCategory C] [P.IsClosedUnderRightDuals]
     {X Y : P.FullSubcategory} (f : X ⟶ Y) : (fᘁ).hom = f.homᘁ := by
-  -- Composition, whiskering and the structure maps of the full subcategory are by definition the
-  -- ambient ones on underlying morphisms.
-  change (ρ_ Y.objᘁ).inv ≫ Y.objᘁ ◁ (η_ X Xᘁ).hom ≫ Y.objᘁ ◁ f.hom ▷ X.objᘁ ≫
-    (α_ Y.objᘁ Y.obj X.objᘁ).inv ≫ (ε_ Y Yᘁ).hom ▷ X.objᘁ ≫ (λ_ X.objᘁ).hom = _
-  rw [evaluation_rightDual_hom, coevaluation_rightDual_hom]
+  simp only [rightAdjointMate, rightUnitor_def, isoMk_inv, tensorObj_obj, tensorUnit_obj,
+    whiskerLeft_def, whiskerRight_def, homMk_hom, associator_def, leftUnitor_def, isoMk_hom,
+    FullSubcategory.comp_hom, exactPairingFullSubcategory_coevaluation_hom,
+    exactPairingFullSubcategory_evaluation_hom]
+  -- The two sides differ by `rightDual_obj`, which holds by definition; the exact pairings depend
+  -- on the objects, so it cannot be used for rewriting.
   rfl
 
 /-- The left dual of a morphism in a full monoidal subcategory is the ambient one. -/
 @[simp]
 theorem leftAdjointMate_hom [LeftRigidCategory C] [P.IsClosedUnderLeftDuals]
     {X Y : P.FullSubcategory} (f : X ⟶ Y) : (ᘁf).hom = ᘁf.hom := by
-  -- Composition, whiskering and the structure maps of the full subcategory are by definition the
-  -- ambient ones on underlying morphisms.
-  change (λ_ (ᘁY.obj)).inv ≫ (η_ (ᘁX) X).hom ▷ (ᘁY.obj) ≫ ((ᘁX.obj) ◁ f.hom) ▷ (ᘁY.obj) ≫
-    (α_ (ᘁX.obj) Y.obj (ᘁY.obj)).hom ≫ (ᘁX.obj) ◁ (ε_ (ᘁY) Y).hom ≫ (ρ_ (ᘁX.obj)).hom = _
-  rw [evaluation_leftDual_hom, coevaluation_leftDual_hom]
+  simp only [leftAdjointMate, leftUnitor_def, isoMk_inv, tensorObj_obj, tensorUnit_obj,
+    whiskerRight_def, whiskerLeft_def, homMk_hom, associator_def, isoMk_hom, rightUnitor_def,
+    FullSubcategory.comp_hom, exactPairingFullSubcategory_coevaluation_hom,
+    exactPairingFullSubcategory_evaluation_hom]
+  -- As above, the two sides differ by `leftDual_obj`.
   rfl
 
 end CategoryTheory.ObjectProperty
