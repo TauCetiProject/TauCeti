@@ -9,23 +9,25 @@ public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Basis.Polynomial
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
-# The μ-coefficients and the descent recurrence of Kazhdan–Lusztig polynomials
+# The descent recurrence of Kazhdan–Lusztig polynomials
 
 Let `cs : CoxeterSystem M W` be a Coxeter system with Kazhdan–Lusztig polynomials `P(u, w)`
 (`CoxeterSystem.pPolynomial`). For `u, w : W` the integer `μ(u, w)`
 (`CoxeterSystem.kazhdanLusztigMu`) is the coefficient of `q ^ ((ℓ(w) - ℓ(u) - 1) / 2)` in
-`P(u, w)` when `ℓ(w) - ℓ(u)` is odd, and zero otherwise. By the degree bound
-`2 deg P(u, w) < ℓ(w) - ℓ(u)` it is the coefficient of the largest power of `q` that `P(u, w)`
-may contain.
+`P(u, w)` when `ℓ(w) - ℓ(u)` is odd, and zero otherwise. For comparable `u ≤ w` with
+`ℓ(w) - ℓ(u)` odd, the degree bound `2 deg P(u, w) < ℓ(w) - ℓ(u)` makes it the coefficient of the
+largest power of `q` that `P(u, w)` may contain.
 
 In the Hecke algebra over `ℤ[v, v⁻¹]` with `T_s ^ 2 = (v - v⁻¹) T_s + 1`, the coordinate of the
 Kazhdan–Lusztig basis element `C_w` at `T_x` is `v ^ (ℓ(x) - ℓ(w)) P(x, w)(v ^ 2)`, so `μ(x, w)` is
 its coefficient of `v⁻¹`. This is what makes `μ` appear in the product of `C_w` with
 `C_s = T_s + v⁻¹`: if `s` is not a right descent of `w`, then
 `C_w C_s = C_(ws) + Σ_(z ≤ w, zs < z) μ(z, w) C_z`.
-The right-hand side is the unique correction of `C_w C_s` that is bar-invariant and has every
-coordinate other than the top one in `v⁻¹ ℤ[v⁻¹]`, the coordinates `v ^ 0` of `C_w C_s` being
-exactly the coefficients `μ(z, w)` at the `z < w` with `zs < z`.
+Indeed, the corrected element `C_w C_s - Σ_(z ≤ w, zs < z) μ(z, w) C_z` is bar-invariant, has
+coordinate `1` at `T_(ws)`, and has every other coordinate in `v⁻¹ ℤ[v⁻¹]`, so it is `C_(ws)`:
+away from `T_(ws)`, the only coefficients of `v ^ n` with `n ≥ 0` in the coordinates of `C_w C_s`
+that can be nonzero are the constant coefficients at the `T_z` with `zs < z`, and these are
+exactly the `μ(z, w)` subtracted.
 
 Comparing coordinates gives the recurrence of Kazhdan–Lusztig polynomials along a right descent
 `s` of `v`: with `c = 1` if `s` is a right descent of `u` and `c = 0` otherwise,
@@ -36,15 +38,12 @@ Comparing coordinates gives the recurrence of Kazhdan–Lusztig polynomials alon
 Every `z` with `μ(z, vs) ≠ 0` has `ℓ(vs) - ℓ(z)` odd, so `ℓ(v) - ℓ(z)` is even and the exponent
 `(ℓ(v) - ℓ(z)) / 2` is exact.
 
-## Main definitions
-
-* `CoxeterSystem.kazhdanLusztigMu`: the coefficient `μ(u, w)`.
+The coefficients `μ` and their basic API live in
+`TauCeti.GroupTheory.Coxeter.KazhdanLusztig.PPolynomial`, and their description as coefficients of
+the Kazhdan–Lusztig basis in `TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Basis.Polynomial`.
 
 ## Main results
 
-* `CoxeterSystem.kazhdanLusztigMu_eq_one`: `μ(u, w) = 1` on Bruhat covers.
-* `CoxeterSystem.coeff_neg_one_basisTw_repr_kazhdanLusztigBasis`: `μ(x, w)` is the coefficient of
-  `v⁻¹` in the coordinate of `C_w` at `T_x`.
 * `CoxeterSystem.kazhdanLusztigBasis_mul_kazhdanLusztigBasis_simple`: the product formula for
   `C_w C_s` when `s` is not a right descent of `w`.
 * `CoxeterSystem.pPolynomial_eq_of_isRightDescent`: **the descent recurrence of Kazhdan–Lusztig
@@ -69,93 +68,6 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} {cs : CoxeterSystem M W}
 
 /-- The basis `T_w` of the Hecke algebra over `ℤ[v, v⁻¹]` with parameter `v - v⁻¹`. -/
 local notation "𝒯" => basisTw (T 1 - T (-1) : ℤ[T;T⁻¹])
-
-/-- The bar involution of the Hecke algebra over `ℤ[v, v⁻¹]` with parameter `v - v⁻¹`, over the
-inversion `v ↦ v⁻¹`. -/
-local notation "barKL" =>
-  bar (invert (R := ℤ) : ℤ[T;T⁻¹] →+* ℤ[T;T⁻¹]) invert_T_one_sub_T_neg_one
-
-/-! ### The coefficients `μ` -/
-
-variable (cs) in
-/-- The Kazhdan–Lusztig coefficient `μ(u, w)`: the coefficient of `q ^ ((ℓ(w) - ℓ(u) - 1) / 2)` in
-the Kazhdan–Lusztig polynomial `P(u, w)` when `ℓ(w) - ℓ(u)` is odd, and zero otherwise. -/
-noncomputable def kazhdanLusztigMu (u w : W) : ℤ :=
-  if Odd (cs.length w - cs.length u) then
-    (cs.pPolynomial u w).coeff ((cs.length w - cs.length u) / 2)
-  else 0
-
-/-- When `ℓ(w) - ℓ(u)` is odd, `μ(u, w)` is the coefficient of `q ^ ((ℓ(w) - ℓ(u) - 1) / 2)`
-in `P(u, w)`. -/
-theorem kazhdanLusztigMu_of_odd {u w : W} (h : Odd (cs.length w - cs.length u)) :
-    cs.kazhdanLusztigMu u w = (cs.pPolynomial u w).coeff ((cs.length w - cs.length u) / 2) :=
-  ite_eq_left h
-
-/-- When `ℓ(w) - ℓ(u)` is even, `μ(u, w)` vanishes. -/
-theorem kazhdanLusztigMu_of_even {u w : W} (h : Even (cs.length w - cs.length u)) :
-    cs.kazhdanLusztigMu u w = 0 :=
-  ite_eq_right (Nat.not_odd_iff_even.mpr h)
-
-/-- `μ(w, w) = 0`. -/
-@[simp]
-theorem kazhdanLusztigMu_self (w : W) : cs.kazhdanLusztigMu w w = 0 :=
-  kazhdanLusztigMu_of_even (by simp)
-
-/-- `μ(u, w)` vanishes unless `u ≤ w` in Bruhat order. -/
-theorem kazhdanLusztigMu_eq_zero_of_not_bruhatLE {u w : W} (h : ¬cs.BruhatLE u w) :
-    cs.kazhdanLusztigMu u w = 0 := by
-  simp [kazhdanLusztigMu, cs.pPolynomial_eq_zero_of_not_bruhatLE h]
-
-/-- A nonzero `μ(u, w)` forces `u ≤ w` in Bruhat order. -/
-theorem bruhatLE_of_kazhdanLusztigMu_ne_zero {u w : W} (h : cs.kazhdanLusztigMu u w ≠ 0) :
-    cs.BruhatLE u w := by
-  by_contra h'
-  exact h (kazhdanLusztigMu_eq_zero_of_not_bruhatLE h')
-
-/-- A nonzero `μ(u, w)` forces `ℓ(w) - ℓ(u)` to be odd. -/
-theorem odd_length_sub_of_kazhdanLusztigMu_ne_zero {u w : W}
-    (h : cs.kazhdanLusztigMu u w ≠ 0) : Odd (cs.length w - cs.length u) := by
-  by_contra h'
-  exact h (ite_eq_right h')
-
-/-- On a Bruhat cover, that is `u ≤ w` with `ℓ(w) = ℓ(u) + 1`, `μ(u, w) = 1`: it is the constant
-coefficient of `P(u, w)`. -/
-theorem kazhdanLusztigMu_eq_one {u w : W} (h : cs.BruhatLE u w)
-    (hlen : cs.length w = cs.length u + 1) : cs.kazhdanLusztigMu u w = 1 := by
-  rw [kazhdanLusztigMu_of_odd (by rw [hlen, Nat.add_sub_cancel_left]; exact odd_one),
-    show (cs.length w - cs.length u) / 2 = 0 by omega, cs.pPolynomial_coeff_zero h]
-
-/-- **`μ` as a coefficient of the Kazhdan–Lusztig basis**: `μ(x, w)` is the coefficient of `v⁻¹`
-in the coordinate of `C_w` at `T_x`. -/
-theorem coeff_neg_one_basisTw_repr_kazhdanLusztigBasis (x w : W) :
-    ((𝒯 cs).repr (cs.kazhdanLusztigBasis w) x).coeff (-1) = cs.kazhdanLusztigMu x w := by
-  rw [basisTw_repr_kazhdanLusztigBasis, mul_comm, coeff_mul_T]
-  rcases le_or_gt (cs.length w) (cs.length x) with h | h
-  · rw [coeff_toLaurent_eq_zero_of_neg _ (by omega),
-      kazhdanLusztigMu_of_even (by simp [Nat.sub_eq_zero_of_le h])]
-  · rw [show (-1 - ((cs.length x : ℤ) - cs.length w)) =
-        ((cs.length w - cs.length x - 1 : ℕ) : ℤ) by omega,
-      coeff_toLaurent_natCast, coeff_expand two_pos, kazhdanLusztigMu]
-    by_cases hd : 2 ∣ cs.length w - cs.length x - 1
-    · rw [ite_eq_left hd, ite_eq_left (Nat.odd_iff.mpr (by omega))]
-      congr 1
-      omega
-    · rw [ite_eq_right hd, ite_eq_right fun h' ↦ hd (by have := Nat.odd_iff.mp h'; omega)]
-
-/-! ### Right multiplication by `C_s` -/
-
-open scoped Classical in
-/-- The coordinates of a product `x C_s` with `C_s = T_s + v⁻¹`: the coordinate at `T_u` is
-`v` or `v⁻¹` times that of `x` at `T_u`, according as `s` is or is not a right descent of `u`,
-plus the coordinate of `x` at `T_(us)`. -/
-theorem basisTw_repr_mul_kazhdanLusztigBasis_simple
-    (x : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) (i : B) (u : W) :
-    (𝒯 cs).repr (x * cs.kazhdanLusztigBasis (cs.simple i)) u =
-      (if cs.IsRightDescent u i then T 1 else T (-1)) * (𝒯 cs).repr x u +
-        (𝒯 cs).repr x (u * cs.simple i) := by
-  rw [kazhdanLusztigBasis_simple, mul_add, ← Algebra.commutes, ← Algebra.smul_def, map_add,
-    add_apply, basisTw_repr_mul_T, map_smul, smul_apply, smul_eq_mul]
-  split_ifs <;> ring
 
 open scoped Classical in
 /-- The coordinates of `C_w C_s - Σ_(z ∈ S) μ(z, w) C_z`. -/
@@ -204,15 +116,10 @@ private theorem coeff_basisTw_repr_mul_simple_sub_sum {w : W} {i : B}
       coeff_basisTw_repr_kazhdanLusztigBasis_eq_zero_of_ne (Ne.symm hzx) hn, smul_zero]
   have h3 : (∑ z ∈ S, cs.kazhdanLusztigMu z w • p x z).coeff n =
       if x ∈ S ∧ n = 0 then cs.kazhdanLusztigMu x w else 0 := by
-    rw [AddMonoidAlgebra.coeff_sum, sum_apply]
-    by_cases hxS : x ∈ S
-    · rw [Finset.sum_eq_single_of_mem x hxS fun z _ hzx ↦ hterm z hzx,
-        AddMonoidAlgebra.coeff_smul, smul_apply]
-      simp only [hp]
-      rw [basisTw_repr_kazhdanLusztigBasis_self, LaurentPolynomial.coeff_one]
-      split_ifs <;> simp_all
-    · rw [Finset.sum_eq_zero fun z hz ↦ hterm z (by rintro rfl; exact hxS hz)]
-      simp [hxS]
+    rw [AddMonoidAlgebra.coeff_sum, sum_apply, Finset.sum_eq_ite x fun z _ hzx ↦ hterm z hzx,
+      AddMonoidAlgebra.coeff_smul, smul_apply]
+    simp only [hp, basisTw_repr_kazhdanLusztigBasis_self, LaurentPolynomial.coeff_one]
+    split_ifs <;> simp_all
   rw [basisTw_repr_mul_simple_sub_sum, AddMonoidAlgebra.coeff_sub, sub_apply,
     AddMonoidAlgebra.coeff_add, add_apply, h1, h2, h3, add_zero]
   simp only [hS]
@@ -267,6 +174,20 @@ theorem kazhdanLusztigBasis_mul_kazhdanLusztigBasis_simple {w : W} {i : B}
 
 /-! ### The descent recurrence -/
 
+/-- Under the substitution `q = v ^ 2`, multiplication by `q ^ k` becomes multiplication by
+`v ^ (2 k)`. -/
+private theorem toLaurent_expand_X_pow_mul (k : ℕ) (p : ℤ[X]) :
+    toLaurent (expand ℤ 2 (X ^ k * p)) =
+      LaurentPolynomial.T (2 * k) * toLaurent (expand ℤ 2 p) := by
+  rw [map_mul, map_mul, map_pow, expand_X, ← pow_mul, toLaurent_X_pow]
+  push_cast
+  rfl
+
+/-- Under the substitution `q = v ^ 2`, multiplication by `q` becomes multiplication by `v ^ 2`. -/
+private theorem toLaurent_expand_X_mul (p : ℤ[X]) :
+    toLaurent (expand ℤ 2 (X * p)) = T 2 * toLaurent (expand ℤ 2 p) := by
+  simp
+
 open scoped Classical in
 /-- If `s` is a right descent of `v`, the `μ`-sum in the coordinate at `T_u` of the product
 formula for `C_(vs) C_s` is `v ^ (ℓ(u) - ℓ(v))` times the image under `q ↦ v ^ 2` of the `μ`-sum
@@ -292,11 +213,9 @@ private theorem sum_kazhdanLusztigMu_smul_basisTw_repr {v : W} {i : B}
     · simp [hμ]
     obtain ⟨k, hk⟩ := odd_length_sub_of_kazhdanLusztigMu_ne_zero hμ
     have hzw := hz.length_le
-    rw [show (cs.length v - cs.length z) / 2 = k + 1 by omega, map_zsmul, map_zsmul, map_mul,
-      map_mul, map_pow, map_pow, expand_X, toLaurent_X_pow, T_pow,
-      basisTw_repr_kazhdanLusztigBasis, mul_smul_comm, ← mul_assoc, ← T_add]
+    rw [map_zsmul, map_zsmul, toLaurent_expand_X_pow_mul, basisTw_repr_kazhdanLusztigBasis,
+      mul_smul_comm, ← mul_assoc, ← T_add]
     congr 3
-    push_cast
     omega
   simp only [map_sum, Finset.mul_sum]
   rw [Finset.sum_congr rfl fun z hz ↦ (hterm z ?_).symm]
@@ -328,7 +247,6 @@ theorem pPolynomial_eq_of_isRightDescent {v : W} {i : B} (hv : cs.IsRightDescent
   have hw : ¬cs.IsRightDescent w i := cs.isRightDescent_iff_not_isRightDescent_mul.mp hv
   have hwv : w * cs.simple i = v := cs.simple_mul_simple_cancel_right i
   have hlen : cs.length v = cs.length w + 1 := (cs.isRightDescent_iff.mp hv).symm
-  have hLX : toLaurent (expand ℤ 2 X) = T 2 := by simp [toLaurent_X_pow]
   -- Compare the coordinates at `T_u` of the product formula for `C_w C_s`, after multiplying
   -- them by `v ^ (ℓ(v) - ℓ(u))` and substituting `q = v ^ 2`.
   have key := congrArg (fun x ↦ (𝒯 cs).repr x u)
@@ -345,14 +263,12 @@ theorem pPolynomial_eq_of_isRightDescent {v : W} {i : B} (hv : cs.IsRightDescent
   simp only [basisTw_repr_kazhdanLusztigBasis]
   split_ifs with hu
   · have hus : cs.length (u * cs.simple i) + 1 = cs.length u := cs.isRightDescent_iff.mp hu
-    rw [map_add, map_add, map_mul, map_mul, hLX, mul_add, ← mul_assoc, ← mul_assoc, ← T_add,
-      ← T_add, add_comm, show (cs.length (u * cs.simple i) : ℤ) - cs.length w =
-        cs.length u - cs.length v by omega,
-      show (1 : ℤ) + (cs.length u - cs.length w) = cs.length u - cs.length v + 2 by omega]
+    simp only [map_add, toLaurent_expand_X_mul, mul_add, ← mul_assoc, ← T_add]
+    rw [add_comm]
+    congr 3 <;> omega
   · have hus : cs.length (u * cs.simple i) = cs.length u + 1 := cs.not_isRightDescent_iff.mp hu
-    rw [map_add, map_add, map_mul, map_mul, hLX, mul_add, ← mul_assoc, ← mul_assoc, ← T_add,
-      ← T_add, add_comm, show (cs.length (u * cs.simple i) : ℤ) - cs.length w =
-        cs.length u - cs.length v + 2 by omega,
-      show (-1 : ℤ) + (cs.length u - cs.length w) = cs.length u - cs.length v by omega]
+    simp only [map_add, toLaurent_expand_X_mul, mul_add, ← mul_assoc, ← T_add]
+    rw [add_comm]
+    congr 3 <;> omega
 
 end CoxeterSystem
