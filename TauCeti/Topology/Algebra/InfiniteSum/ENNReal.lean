@@ -6,16 +6,19 @@ Authors: Codex
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Data.Int.Interval
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 
 /-!
 # Sums of extended nonnegative series
@@ -68,6 +71,9 @@ plus the sum of its increments.
 Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the partial sums of
 `u` (summation by parts in `ℝ≥0∞`, with no finiteness assumption).
 
+Summing the residue-class sums `∑' q, f (k + q M)` over the `M + 1` representatives `k` of a
+closed interval counts every integer at most twice.
+
 ## Main declarations
 
 * `HasSum.toReal`: a series in `ℝ≥0∞` with finite sum has the termwise `toReal` sum.
@@ -76,6 +82,7 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
   sum.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
+* `ENNReal.tsum_ite_eq_div` factors a common divisor out of a sum omitting one index.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
 * `ENNReal.le_tsum_ite_natCast_mul_lt`: `y ≤ ∑ⱼ a 1{j a < y}` for every step `a ≠ 0`.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
@@ -108,6 +115,8 @@ Pairing a sequence `u` with the tails of a sequence `a` is pairing `a` with the 
   `1, …, n` sum to at most its sum over all integers up to `n`.
 * `ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul`: summation by parts for tails,
   `∑ₙ uₙ ∑_{k ≥ n} aₖ = ∑ₘ (∑_{n ≤ m} uₙ) aₘ`.
+* `TauCeti.sum_Icc_tsum_add_mul_le`: the residue-class sums of `f : ℤ → ℝ≥0∞` modulo `M` over the
+  representatives in `[a, a + M]` add up to at most `2 ∑' n, f n`.
 
 ## Provenance
 
@@ -177,6 +186,18 @@ theorem Filter.EventuallyLE.ennreal_tsum_lt_top {ι : Type*} {f b : ι → ℝ�
 theorem ENNReal.tsum_indicator_one {β : Type*} (s : Set β) :
     ∑' b, s.indicator (fun _ => (1 : ℝ≥0∞)) b = s.encard := by
   rw [← ENNReal.tsum_set_one, tsum_subtype _ fun _ => (1 : ℝ≥0∞)]
+
+/-- If `f j = g j / r` away from `i`, the sum of `f` away from `i` is the corresponding
+sum of `g` divided by `r`. This holds also for `r = 0` and `r = ∞`. -/
+theorem ENNReal.tsum_ite_eq_div {ι : Type*} [DecidableEq ι] {f : ι → ℝ≥0∞}
+    (i : ι) (g : ι → ℝ≥0∞) (r : ℝ≥0∞)
+    (h : ∀ j, j ≠ i → f j = g j / r) :
+    (∑' j, if j = i then 0 else f j) = (∑' j, if j = i then 0 else g j) / r := by
+  rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
+  refine tsum_congr fun j ↦ ?_
+  split_ifs with hj
+  · rw [zero_mul]
+  · rw [h j hj, div_eq_mul_inv]
 
 /-- A nonnegative extended real is at most `1 + ∑ₖ 2^k 1{2^k < y}`, with equality when `y` is a
 power of two. -/
@@ -622,3 +643,24 @@ theorem ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul (u a : ℕ → ℝ≥0�
     simp only [Finset.mem_range, not_lt] at hn
     exact ite_eq_right (by omega), Finset.sum_mul]
   exact Finset.sum_congr rfl fun n hn ↦ by simp [Nat.lt_succ_iff.1 (Finset.mem_range.1 hn)]
+
+namespace TauCeti
+
+/-- Summing residue-class sums in `ℝ≥0∞` over the closed interval `[a, a + M]` for a positive
+`M` counts every integer at most twice. -/
+theorem sum_Icc_tsum_add_mul_le (f : ℤ → ℝ≥0∞) (a : ℤ) (M : ℕ) [NeZero M] :
+    ∑ k ∈ Finset.Icc a (a + M), ∑' q : ℤ, f (k + q * M) ≤ 2 * ∑' n, f n := by
+  have hM : (0 : ℤ) < M := by exact_mod_cast Nat.pos_of_neZero M
+  have hIco : ∑ k ∈ Finset.Ico a (a + M), ∑' q : ℤ, f (k + q * M) = ∑' n, f n := by
+    rw [← (Equiv.addLeft a).tsum_eq f,
+      tsum_int_eq_sum_fin_tsum (M := M) fun _ ↦ CompleteLattice.summable,
+      Finset.sum_Ico_int_add_eq_sum_range, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun r _ ↦ tsum_congr fun q ↦ ?_
+    simp only [Equiv.coe_addLeft]
+    ring_nf
+  rw [Finset.Icc_eq_cons_Ico (by omega), Finset.sum_cons, hIco, two_mul]
+  refine add_le_add_left (tsum_comp_le_tsum_of_injective
+    (f := fun q : ℤ ↦ a + M + q * M) (fun q r hqr ↦ ?_) f) _
+  simpa [NeZero.ne M] using hqr
+
+end TauCeti

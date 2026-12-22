@@ -17,7 +17,8 @@ columns as rows whose columns have the Gram matrix `splitGram 1 (splitGram m 1)`
 hyperbolic pair, `m` more pairs and an orthonormal part indexed by `ι`. Its columns give frames
 with the Gram relations of a `TauCeti.IsotropicSplitting T 1 (Fin 1 ⊕ Fin m)`, but in the order of
 `TauCeti.splitGram`, the one in which the Gram matrix of `floorBasis` below comes out. An
-`IsotropicSplitting` moreover assumes `T` hermitian and its core invertible; here `T` is arbitrary.
+`IsotropicSplitting` moreover assumes `T` hermitian and its core invertible; here `T` is arbitrary,
+and it is then hermitian (`TauCeti.HyperbolicBasis.isHermitian`).
 
 On `A^{SplitIndex ϱ μ}` with the split form `splitGram ϱ T`, let `V_b`, for `b ≤ ϱ`, be the span of
 the middle block and the pairs `e_a`, `e*_a` with `b ≤ a`. The matrix `F.floorBasis ϱ b` has as
@@ -35,6 +36,8 @@ here.
 * `TauCeti.HyperbolicBasis.middleVector`: a vector of `F`, extended by zero.
 * `TauCeti.HyperbolicBasis.floorBasis`: the matrix of the vectors of `F` and the pairs `e_a`,
   `e*_a` with `b ≤ a`.
+* `Fin.floorPairIncl`: the indices of `V_a`, as the pair `e_a`, `e*_a` around those of `V_{a+1}`.
+* `Matrix.upperGram`: the Gram matrix of the basis vectors of floor at least `l`.
 
 ## Main results
 
@@ -44,6 +47,12 @@ here.
   `TauCeti.HyperbolicBasis.floorBasis_mulVec_apply_eq_zero`: for `b ≤ ϱ` these columns and their
   linear combinations lie in `V_b`.
 * `TauCeti.HyperbolicBasis.gram_floorBasis`: the Gram matrix of `F.floorBasis ϱ b`.
+* `TauCeti.HyperbolicBasis.isHermitian`: a matrix with a hyperbolic basis is hermitian.
+* `Fin.floorPairIncl_injective`, `Fin.mem_range_floorPairIncl`: `a.floorPairIncl` enumerates the
+  indices of `V_a` without repetition.
+* `Fin.extend_floorPairIncl`: extension by zero along `a.floorPairIncl`, coordinate by coordinate.
+* `Matrix.splitGram_submatrix_floorPairIncl`: in the order `a.floorPairIncl`, the split form on
+  `V_a` is a hyperbolic plane plus the form on `V_{a+1}`.
 
 ## Attribution
 
@@ -57,7 +66,9 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 definitions of grh-lean's `floorBasis`. The first pair
 of a hyperbolic basis is indexed as in `TauCeti.splitGram 1`, grh-lean's `inclMatrix A f` is
 `(1 : Matrix _ _ A).submatrix id f`, and the field `modulus_det`, which concerns only volumes,
-is left to the statements that need it.
+is left to the statements that need it. `Fin.floorPairIncl` and `Matrix.upperGram` are adapted from
+`New.Floors.PlaceData.floorIndexEnum` and `New.Floors.PlaceData.upperGram` in
+`grh/src/New/Spanning/Frames/Levels.lean`.
 -/
 
 public section
@@ -350,6 +361,122 @@ theorem gram_floorBasis :
   ext (a | ((c | a) | i | c | a) | a) (a' | ((c' | a') | i' | c' | a') | a') <;>
     simp [Matrix.one_apply, Subtype.ext_iff]
 
+omit [DecidableEq μ] in
+/-- A matrix that has a hyperbolic basis is hermitian: the Gram matrix `G` of the basis squares to
+`1`, which exhibits `T⁻¹` as `B G Bᴴ` for the basis matrix `B`. -/
+theorem isHermitian (F : HyperbolicBasis T ι m) : T.IsHermitian := by
+  classical
+  let G₀ : Matrix (SplitIndex m ι) (SplitIndex m ι) A := splitGram m (1 : Matrix ι ι A)
+  have hG : (splitGram 1 G₀).IsHermitian :=
+    isHermitian_hyperbolicGram (isHermitian_hyperbolicGram isHermitian_one)
+  have hsq : splitGram 1 G₀ * splitGram 1 G₀ = 1 := by
+    simp [G₀, splitGram_mul_splitGram, fromBlocks_one]
+  set B := F.basisMatrix
+  have h1 : Bᴴ * (T * (B * splitGram 1 G₀)) = 1 := by
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, F.gram_eq, hsq]
+  have h2 : T * (B * splitGram 1 G₀ * Bᴴ) = 1 := by
+    have := (mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq F.card_eq.symm)).mp h1
+    simpa only [Matrix.mul_assoc] using this
+  have hH : (B * splitGram 1 G₀ * Bᴴ).IsHermitian := by
+    simpa using isHermitian_conjTranspose_mul_mul Bᴴ hG
+  rw [← Matrix.inv_eq_left_inv h2]
+  exact hH.inv
+
 end HyperbolicBasis
 
 end TauCeti
+
+namespace Fin
+
+open TauCeti
+
+variable {μ : Type*} {ϱ : ℕ}
+
+/-- The basis indices of `V_a`: the pair `e_a`, `e*_a` around the indices of `V_{a+1}`. -/
+def floorPairIncl (a : Fin ϱ) :
+    SplitIndex 1 {i : SplitIndex ϱ μ // (a : ℕ) + 1 ≤ splitFloor i} → SplitIndex ϱ μ :=
+  Sum.elim (fun _ ↦ .inl a) (Sum.elim Subtype.val fun _ ↦ .inr (.inr a))
+
+@[simp]
+theorem floorPairIncl_inl (a : Fin ϱ) (c : Fin 1) : a.floorPairIncl (μ := μ) (.inl c) = .inl a :=
+  (rfl)
+
+@[simp]
+theorem floorPairIncl_inr_inl (a : Fin ϱ)
+    (i : {i : SplitIndex ϱ μ // (a : ℕ) + 1 ≤ splitFloor i}) :
+    a.floorPairIncl (.inr (.inl i)) = i := (rfl)
+
+@[simp]
+theorem floorPairIncl_inr_inr (a : Fin ϱ) (c : Fin 1) :
+    a.floorPairIncl (μ := μ) (.inr (.inr c)) = .inr (.inr a) := (rfl)
+
+/-- `a.floorPairIncl` is injective: the indices of `V_{a+1}` have floor above `a`, so they are
+neither `e_a` nor `e*_a`. -/
+theorem floorPairIncl_injective (a : Fin ϱ) : Injective (a.floorPairIncl (μ := μ)) := by
+  refine Sum.elim_injective.mpr ⟨injective_of_subsingleton _,
+    Sum.elim_injective.mpr ⟨Subtype.val_injective, injective_of_subsingleton _, ?_⟩, ?_⟩
+  · -- an index of `V_{a+1}` is not `e*_a`
+    rintro ⟨i, hi⟩ _ rfl
+    simp at hi
+  · -- `e_a` is neither an index of `V_{a+1}` nor `e*_a`
+    rintro _ (⟨i, hi⟩ | _) h
+    · simp only [Sum.elim_inl] at h
+      subst h
+      simp at hi
+    · simp at h
+
+/-- The indices in the range of `a.floorPairIncl` are those of the basis vectors of `V_a`. -/
+theorem mem_range_floorPairIncl (a : Fin ϱ) (i : SplitIndex ϱ μ) :
+    i ∈ Set.range a.floorPairIncl ↔ (a : ℕ) ≤ splitFloor i := by
+  rcases i with c | j | c <;> simp [floorPairIncl, Fin.ext_iff] <;> omega
+
+/-- Extension by zero along `a.floorPairIncl`: the coordinate at `e*_a`, the extension of the
+coordinates of `V_{a+1}`, and the coordinate at `e_a`. -/
+theorem extend_floorPairIncl {A : Type*} [Semiring A] [DecidableEq μ] (a : Fin ϱ)
+    (x : SplitIndex 1 {i : SplitIndex ϱ μ // (a : ℕ) + 1 ≤ splitFloor i} → A) :
+    Function.extend a.floorPairIncl x 0 = x (.inr (.inr 0)) • Pi.single (.inr (.inr a)) 1 +
+      Function.extend Subtype.val (fun i ↦ x (.inr (.inl i))) 0 +
+        x (.inl 0) • Pi.single (.inl a) 1 := by
+  ext i
+  by_cases hi : i ∈ Set.range a.floorPairIncl
+  · obtain ⟨k, rfl⟩ := hi
+    rw [a.floorPairIncl_injective.extend_apply]
+    rcases k with c | ⟨j, hj⟩ | c
+    · rw [Subsingleton.elim c 0]
+      simp
+    · rw [floorPairIncl_inr_inl, Pi.add_apply, Pi.add_apply,
+        Subtype.val_injective.extend_apply _ _ ⟨j, hj⟩]
+      have h1 : (Pi.single (.inr (.inr a)) 1 : SplitIndex ϱ μ → A) j = 0 :=
+        Pi.single_eq_of_ne (by rintro rfl; simp at hj) _
+      have h2 : (Pi.single (.inl a) 1 : SplitIndex ϱ μ → A) j = 0 :=
+        Pi.single_eq_of_ne (by rintro rfl; simp at hj) _
+      simp [h1, h2]
+    · rw [Subsingleton.elim c 0]
+      simp
+  · rw [Function.extend_apply' _ _ _ hi]
+    rw [mem_range_floorPairIncl] at hi
+    rw [Pi.add_apply, Pi.add_apply,
+      Function.extend_val_apply' (p := fun j ↦ (a : ℕ) + 1 ≤ splitFloor j) (by omega)]
+    rcases i with c | j | c <;> simp_all [Pi.single_apply, Fin.ext_iff] <;> omega
+
+end Fin
+
+namespace Matrix
+
+open TauCeti
+
+variable {A : Type*} [Zero A] [One A] {μ : Type*} (T : Matrix μ μ A)
+
+/-- The Gram matrix of the basis vectors of floor at least `l`. -/
+abbrev upperGram (ϱ l : ℕ) :
+    Matrix {i : SplitIndex ϱ μ // l ≤ splitFloor i} {i : SplitIndex ϱ μ // l ≤ splitFloor i} A :=
+  (splitGram ϱ T).submatrix Subtype.val Subtype.val
+
+/-- In the order `a.floorPairIncl`, the split form on `V_a` is a hyperbolic plane plus the form on
+`V_{a+1}`. -/
+theorem splitGram_submatrix_floorPairIncl {ϱ : ℕ} (a : Fin ϱ) :
+    (splitGram ϱ T).submatrix a.floorPairIncl a.floorPairIncl =
+      splitGram 1 (T.upperGram ϱ (a + 1)) := by
+  simp [Fin.floorPairIncl, ← ext_iff, Matrix.one_apply]
+
+end Matrix

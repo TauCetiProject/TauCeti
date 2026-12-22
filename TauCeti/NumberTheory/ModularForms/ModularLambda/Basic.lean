@@ -55,6 +55,7 @@ the law under `τ ↦ τ + 1` follows in the same way from the action of `T` on 
 
 * `TauCeti.ModularForm.modularLambda`: the modular `λ` function.
 * `TauCeti.ModularForm.differentiableAt_modularLambda`,
+  `TauCeti.ModularForm.analyticAt_modularLambda`,
   `TauCeti.ModularForm.mdifferentiable_modularLambda`: `λ` is holomorphic on `ℍ`.
 * `TauCeti.ModularForm.modularLambda_ne_zero`, `TauCeti.ModularForm.modularLambda_ne_one`: `λ`
   omits `0` and `1` on `ℍ`.
@@ -62,7 +63,8 @@ the law under `τ ↦ τ + 1` follows in the same way from the action of `T` on 
   `TauCeti.ModularForm.modularLambda_eq_mul_tprod_div_tprod`: the two product formulas.
 * `TauCeti.ModularForm.tendsto_modularLambda_div_exp`,
   `TauCeti.ModularForm.tendsto_modularLambda`: the behaviour at the cusp `i∞`.
-* `TauCeti.ModularForm.modularLambda_add_two`, `TauCeti.ModularForm.modularLambda_add_one`,
+* `TauCeti.ModularForm.periodic_modularLambda`,
+  `TauCeti.ModularForm.modularLambda_add_two`, `TauCeti.ModularForm.modularLambda_add_one`,
   `TauCeti.ModularForm.modularLambda_neg_one_div`, `TauCeti.ModularForm.modularLambda_I`: the
   transformation laws and `λ(i) = 1/2`.
 * `TauCeti.ModularForm.modularLambda_smul`, `TauCeti.ModularForm.modularLambda_slash`:
@@ -127,6 +129,12 @@ theorem differentiableAt_modularLambda {τ : ℂ} (hτ : 0 < τ.im) :
   rw [funext modularLambda_def]
   exact (((h₁.mul (h₂.pow 2)).div (h₃.pow 3)
     (pow_ne_zero _ (_root_.ModularForm.eta_ne_zero hτ))).pow 8).const_mul 16
+
+/-- The modular lambda function is analytic on the upper half-plane. -/
+theorem analyticAt_modularLambda {τ : ℂ} (hτ : 0 < τ.im) : AnalyticAt ℂ modularLambda τ :=
+  DifferentiableOn.analyticAt
+    (fun _ hz ↦ (differentiableAt_modularLambda hz).differentiableWithinAt)
+    (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hτ)
 
 /-- `λ` is holomorphic on the upper half-plane. -/
 theorem mdifferentiable_modularLambda :
@@ -246,6 +254,10 @@ theorem modularLambda_add_two (τ : ℂ) : modularLambda (τ + 2) = modularLambd
       = (cexp (π * I / 12) ^ 24) ^ 3 * ((cexp (π * I / 12) ^ 24) ^ 2)⁻¹ *
           (16 * (η (τ / 2) * η (2 * τ) ^ 2 / η τ ^ 3) ^ 8) := by ring
     _ = _ := by rw [hζ]; ring
+
+/-- The modular lambda function has period two. -/
+theorem periodic_modularLambda : Function.Periodic modularLambda 2 :=
+  modularLambda_add_two
 
 /-- `λ(-1/τ)` is the eta quotient `(η(τ/2)² η(2τ) / η(τ)³)⁸`, by the inversion law of `η`. -/
 private theorem modularLambda_neg_one_div_eq_eta {τ : ℂ} (hτ : 0 < τ.im) :

@@ -18,8 +18,8 @@ approximate units):
   norm continuity of the projection to `(A →L[𝕜] A) × (A →L[𝕜] A)`.
 * `DoubleCentralizer.coe_zero`, `coe_add`, `coe_mul`, `coe_neg`, `coe_sub`, `coe_smul`,
   `coe_star`, `coe_one`: algebraic compatibility of the canonical inclusion `A → 𝓜(𝕜, A)`.
-* `DoubleCentralizer.ofUnitalAlgEquiv`, `DoubleCentralizer.ofUnitalStarAlgEquiv`,
-  `DoubleCentralizer.coeStarAlgEquiv`: for unital normed (`⋆`-)algebras, `A ≃ 𝓜(𝕜, A)`.
+* `DoubleCentralizer.ofUnitalAlgEquiv`, `DoubleCentralizer.coeStarAlgEquiv`: for unital normed
+  (`⋆`-)algebras, `A ≃ 𝓜(𝕜, A)`.
 * `DoubleCentralizer.fst_mul`, `DoubleCentralizer.snd_mul`, `DoubleCentralizer.coe_injective`,
   `DoubleCentralizer.ext_fst`: module laws, injectivity, and left-centralizer extensionality under
   `FaithfulSMul`.
@@ -172,21 +172,6 @@ theorem coe_surjective : Function.Surjective (DoubleCentralizer.coe 𝕜 : A →
 
 theorem coe_bijective : Function.Bijective (DoubleCentralizer.coe 𝕜 : A → 𝓜(𝕜, A)) :=
   (ofUnitalAlgEquiv 𝕜 A).bijective
-
-variable (𝕜 A) in
-/-- For a unital normed `⋆`-algebra `A`, the canonical inclusion `A → 𝓜(𝕜, A)` is a unital
-`⋆`-algebra isomorphism with inverse `m ↦ m.fst 1`. -/
-def ofUnitalStarAlgEquiv [StarRing 𝕜] [StarRing A] [StarModule 𝕜 A] [NormedStarGroup A] :
-    A ≃⋆ₐ[𝕜] 𝓜(𝕜, A) where
-  __ := ofUnitalAlgEquiv 𝕜 A
-  map_smul' := coe_smul
-  map_star' := coe_star
-
-@[simp] theorem ofUnitalStarAlgEquiv_apply [StarRing 𝕜] [StarRing A] [StarModule 𝕜 A]
-    [NormedStarGroup A] (a : A) : ofUnitalStarAlgEquiv 𝕜 A a = a := (rfl)
-
-@[simp] theorem ofUnitalStarAlgEquiv_symm_apply [StarRing 𝕜] [StarRing A] [StarModule 𝕜 A]
-    [NormedStarGroup A] (m : 𝓜(𝕜, A)) : (ofUnitalStarAlgEquiv 𝕜 A).symm m = m.fst 1 := (rfl)
 
 end Unital
 
