@@ -169,7 +169,7 @@ def generalizedNormalKernel :
       · filter_upwards [hξ] with y hy using contMDiffAt_const.smul_section hy
       · filter_upwards [hξν] with y hy
         rw [Pi.smul_apply, Pi.smul_apply, map_smul, ← hy]
-        exact Submodule.Quotient.mk_smul _ c _
+        exact Submodule.Quotient.mk_smul (M := TangentSpace I (u y)) _ c _
       · rw [normalizedManifoldCauchyRiemannLinearization_smul]
         exact Submodule.smul_mem _ c (hD v) }
 
