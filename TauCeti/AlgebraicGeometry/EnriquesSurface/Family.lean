@@ -361,10 +361,11 @@ def forget : EnriquesFamily.{u} ⥤ Scheme.{u} where
 /-- An arrow of families lies over a morphism of schemes exactly when that morphism is its morphism
 of bases. -/
 @[simp]
-theorem isHomLift_forget_iff {φ : X ⟶ Y} {h : X.base ⟶ Y.base} :
-    forget.IsHomLift h φ ↔ φ.base = h :=
-  ⟨fun _ ↦ (IsHomLift.eq_of_isHomLift forget h φ).symm,
-    fun hφ ↦ .of_fac' forget h φ rfl rfl (by simp [hφ])⟩
+theorem isHomLift_forget_iff {φ : X ⟶ Y} {h : forget.obj X ⟶ forget.obj Y} :
+    forget.IsHomLift h φ ↔ φ.base = h := by
+  refine ⟨fun _ ↦ (IsHomLift.eq_of_isHomLift forget h φ).symm, fun hφ ↦ ?_⟩
+  obtain rfl : forget.map φ = h := (forget_map φ).trans hφ
+  infer_instance
 
 /-- **Every arrow of families is strongly cartesian**: it exhibits its source as a base change of
 its target. -/
@@ -404,11 +405,12 @@ theorem baseChangeHom_base : (X.baseChangeHom h).base = h :=
 theorem baseChangeHom_total : (X.baseChangeHom h).total = pullback.fst X.hom h :=
   (rfl)
 
-/-- The arrow from the base change of `X` along `h` lies over `h`. -/
-instance isHomLift_baseChangeHom : forget.IsHomLift h (X.baseChangeHom h) :=
-  isHomLift_forget_iff.2 (X.baseChangeHom_base h)
-
 end BaseChangeHom
+
+/-- The arrow from the base change of `X` along `h` lies over `h`. -/
+instance isHomLift_baseChangeHom (X : EnriquesFamily.{u}) {T : Scheme.{u}} (h : T ⟶ forget.obj X) :
+    forget.IsHomLift h (X.baseChangeHom h) :=
+  isHomLift_forget_iff.2 (X.baseChangeHom_base h)
 
 /-- **Families of Enriques surfaces form a category fibred in groupoids over schemes**: every
 morphism `T ⟶ S` has a lift with target a given family over `S`, namely its base change, and every
@@ -419,8 +421,9 @@ instance isFiberedInGroupoids_forget : forget.{u}.IsFiberedInGroupoids where
 
 /-- An arrow of families of Enriques surfaces is an isomorphism exactly when its morphism of bases
 is. In particular an arrow over the identity of its base is an isomorphism. -/
-theorem isIso_iff_isIso_base (φ : X ⟶ Y) : IsIso φ ↔ IsIso φ.base := by
-  rw [← forget_map, isIso_iff_of_reflects_iso]
+theorem isIso_iff_isIso_base (φ : X ⟶ Y) : IsIso φ ↔ IsIso φ.base :=
+  -- `forget.map φ` is `φ.base` by `forget_map`
+  (isIso_iff_of_reflects_iso φ forget).symm
 
 section Over
 
@@ -436,7 +439,9 @@ noncomputable def homOverIdEquivIsoOver :
     {φ : EnriquesFamily.mk S Y₁ f₁ ⟶ EnriquesFamily.mk S Y₂ f₂ // φ.base = 𝟙 S} ≃
       (Over.mk f₁ ≅ Over.mk f₂) where
   toFun φ :=
-    have : IsIso φ.val.base := φ.property ▸ IsIso.id S
+    have : IsIso φ.val.base := by
+      rw [φ.property]
+      infer_instance
     have : IsIso φ.val.total := φ.val.isPullback.isIso_fst_of_isIso
     Over.isoMk (asIso φ.val.total) (by simpa [φ.property] using total_hom φ.val)
   invFun e := ⟨⟨𝟙 S, e.hom.left, .of_horiz_isIso ⟨by simpa using Over.w e.hom⟩⟩, rfl⟩
