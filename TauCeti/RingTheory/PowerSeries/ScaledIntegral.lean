@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.PowerSeries.Rescale
 public import TauCeti.RingTheory.PowerSeries.SubringCoeff
 public import TauCeti.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Subst.Inv
 
 /-!
@@ -54,6 +55,9 @@ algebraization theorems of Calegari, Dimitrov and Tang.
 
 ## Main results
 
+* `PowerSeries.isIntegral_pow_mul_coeff_of_eq_X_mul_aeval`: if `u = X * R(X, u)` and
+  `M ^ (i + 1)` times each coefficient of `X ^ i` in `R` is integral over `A`, then so is
+  `Mⁿ * coeff n u`.
 * `TauCeti.mem_scaledIntegralSeries_iff`: membership means integrality of every `Mⁿ aₙ`.
 * `TauCeti.mem_scaledIntegralSeries_iff_rescale_mem_range_map`: membership means that
   `f(M X)` is the coefficientwise image of a power series over `A`.
@@ -91,6 +95,45 @@ algebraization theorems of Calegari, Dimitrov and Tang.
 -/
 
 public section
+
+namespace PowerSeries
+
+/-- If `u = X * R(X, u)` and `M ^ (i + 1)` times every coefficient of `X ^ i` in `R` is integral
+over `A`, then `Mⁿ * coeff n u` is integral over `A` for all `n`. -/
+theorem isIntegral_pow_mul_coeff_of_eq_X_mul_aeval {A K : Type*} [CommRing A] [CommRing K]
+    [Algebra A K] {u : K⟦X⟧}
+    {R : Polynomial (Polynomial K)} (hu : u = X * Polynomial.aeval u R) (M : K)
+    (hRM : ∀ j i, IsIntegral A (M ^ (i + 1) * (R.coeff j).coeff i)) (n : ℕ) :
+    IsIntegral A (M ^ n * coeff n u) := by
+  let R' : Polynomial (Polynomial K) := Polynomial.C (Polynomial.C (M : K)) *
+    R.map (Polynomial.compRingHom (Polynomial.C (M : K) * Polynomial.X))
+  have hrescale_coe (p : Polynomial K) :
+      rescale (M : K) (p : K⟦X⟧) =
+        ((p.comp (Polynomial.C (M : K) * Polynomial.X) : Polynomial K) : K⟦X⟧) := by
+    ext k
+    rw [coeff_rescale, Polynomial.coeff_coe, Polynomial.coeff_coe,
+      Polynomial.comp_C_mul_X_coeff, mul_comm]
+  have huM : rescale (M : K) u = X * Polynomial.aeval (rescale (M : K) u) R' := by
+    have h := congrArg (rescale (M : K)) hu
+    rw [map_mul, rescale_X, mul_assoc, mul_left_comm (C (M : K)) X] at h
+    have heq : (rescale (M : K)).comp (algebraMap (Polynomial K) K⟦X⟧) =
+        (algebraMap (Polynomial K) K⟦X⟧).comp
+          (Polynomial.compRingHom (Polynomial.C (M : K) * Polynomial.X)) :=
+      RingHom.ext fun p ↦ by simpa [algebraMap_polynomial_powerSeries] using hrescale_coe p
+    conv_lhs => rw [h]
+    rw [map_mul, Polynomial.aeval_C, algebraMap_polynomial_powerSeries, Polynomial.coe_C,
+      Polynomial.aeval_def, Polynomial.aeval_def, Polynomial.eval₂_map, ← heq,
+      ← Polynomial.hom_eval₂]
+  have hR' : ∀ j i, (R'.coeff j).coeff i ∈ (integralClosure A K).toSubring := by
+    intro j i
+    rw [Subalgebra.mem_toSubring, mem_integralClosure_iff, Polynomial.coeff_C_mul,
+      Polynomial.coeff_map, Polynomial.coe_compRingHom_apply, Polynomial.coeff_C_mul,
+      Polynomial.comp_C_mul_X_coeff, mul_comm ((R.coeff j).coeff i), ← mul_assoc, ← pow_succ']
+    exact hRM j i
+  have hmem := coeff_mem_subring_of_eq_X_mul_aeval (R := (integralClosure A K).toSubring) huM hR' n
+  rwa [Subalgebra.mem_toSubring, mem_integralClosure_iff, coeff_rescale] at hmem
+
+end PowerSeries
 
 namespace TauCeti
 
