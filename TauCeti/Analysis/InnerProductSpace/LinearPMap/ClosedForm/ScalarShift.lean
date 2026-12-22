@@ -16,10 +16,12 @@ domain, for instance `H¹`) into an inner-product space `H` (for instance `L²`)
 
 `q_z(u, v) = q u v + ⟪z • j u, j v⟫_𝕜` (`ContinuousLinearMap.scalarShiftedForm`)
 
-is the form of `A + z`, where `A` is the operator represented by `q`
-(`ContinuousLinearMap.closedFormOperator`): `x = j u` lies in the domain of `A` with `(A + z) x = h`
-exactly when `q_z(u, v) = ⟪h, j v⟫_𝕜` for every `v`. At real `z = α` it is the real shift
-`ContinuousLinearMap.shiftedForm j q α` (`ContinuousLinearMap.scalarShiftedForm_ofReal`).
+is, when `H` is complete and `j` is injective with dense range, the form of `A + z`, where `A` is
+the operator represented by `q` (`ContinuousLinearMap.closedFormOperator`): `x = j u` lies in the
+domain of `A` with `(A + z) x = h` exactly when `q_z(u, v) = ⟪h, j v⟫_𝕜` for every `v`. The
+weak-solvability results below need neither injectivity nor dense range of `j`. At real `z = α`,
+`q_z` is the real shift `ContinuousLinearMap.shiftedForm j q α`
+(`ContinuousLinearMap.scalarShiftedForm_ofReal`).
 
 Suppose that `q` has real diagonal, `im (q u u) = 0` (for instance, `q` Hermitian), and satisfies
 **Gårding's inequality** `c * ‖u‖ ^ 2 ≤ re (q u u) + ω * ‖j u‖ ^ 2` with `0 < c`. The real shifts
@@ -37,7 +39,7 @@ Fréchet--Riesz operator of `q_z` itself invertible
 the weak equation `q_z(u, ·) = ⟪h, j ·⟫_𝕜` has a unique solution `u : V`
 (`ContinuousLinearMap.existsUnique_forall_scalarShiftedForm_apply_eq_inner`), with
 `‖u‖ ≤ ‖1 - t i‖ c⁻¹ ‖j‖ ‖h‖`
-(`ContinuousLinearMap.norm_formSolutionMap_scalarShiftedForm_le`).
+(`ContinuousLinearMap.norm_formSolutionMap_scalarShiftedForm_apply_le`).
 
 This is the complex-coefficient step of the Hodge-theoretic construction of the self-adjoint
 realization of a nonnegative Laplace-type operator `P` on a Hermitian bundle, with `q` its energy
@@ -50,13 +52,16 @@ directly, rather than through the realification of `V` and the real Lax--Milgram
 
 ## Main declarations
 
-* `ContinuousLinearMap.scalarShiftedForm`: the form `q + ⟪z • j ·, j ·⟫_𝕜` of `A + z`.
+* `ContinuousLinearMap.scalarShiftedForm`: the form `q + ⟪z • j ·, j ·⟫_𝕜` (the form of `A + z`
+  when `j` is injective with dense range), with `ContinuousLinearMap.scalarShiftedForm_zero`,
+  `ContinuousLinearMap.scalarShiftedForm_scalarShiftedForm`, and
+  `ContinuousLinearMap.scalarShiftedForm_ofReal`.
 * `ContinuousLinearMap.re_mul_scalarShiftedForm_self` and
   `ContinuousLinearMap.mul_norm_sq_le_re_mul_scalarShiftedForm_self`: the rotation identity and
   rotated coercivity at nonreal shifts.
 * `ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm`,
   `ContinuousLinearMap.existsUnique_forall_scalarShiftedForm_apply_eq_inner`, and
-  `ContinuousLinearMap.norm_formSolutionMap_scalarShiftedForm_le`: unique weak solvability at
+  `ContinuousLinearMap.norm_formSolutionMap_scalarShiftedForm_apply_le`: unique weak solvability at
   nonreal shifts, with a bound in the form-domain norm.
 
 ## References
@@ -81,8 +86,8 @@ variable {𝕜 V H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [NormedSpac
   [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
 /-- The shift `q_z(u, v) = q u v + ⟪z • j u, j v⟫_𝕜` of a sesquilinear form `q` by a scalar
-`z : 𝕜`, the form of `A + z` for the operator `A` represented by `q`. At real `z` it is
-`shiftedForm` (`scalarShiftedForm_ofReal`). -/
+`z : 𝕜`. When `j` is injective with dense range, it is the form of `A + z` for the operator `A`
+represented by `q`. At real `z` it is `shiftedForm` (`scalarShiftedForm_ofReal`). -/
 def scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) :
     V →L⋆[𝕜] V →L[𝕜] 𝕜 :=
   q + (innerSL 𝕜).bilinearComp (z • j) j
@@ -90,8 +95,22 @@ def scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] �
 /-- Pointwise evaluation of `scalarShiftedForm`. -/
 @[simp]
 theorem scalarShiftedForm_apply (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z : 𝕜) (u v : V) :
-    scalarShiftedForm j q z u v = q u v + ⟪z • j u, j v⟫_𝕜 :=
-  (rfl)
+    scalarShiftedForm j q z u v = q u v + ⟪z • j u, j v⟫_𝕜 := by
+  simp only [scalarShiftedForm, add_apply, bilinearComp_apply, smul_apply, innerSL_apply_apply]
+
+/-- Shifting `q` by `0` leaves `q` unchanged. -/
+@[simp]
+theorem scalarShiftedForm_zero (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) :
+    scalarShiftedForm j q 0 = q := by
+  ext u v
+  simp
+
+/-- Successive scalar shifts of `q` add their shift parameters. -/
+@[simp]
+theorem scalarShiftedForm_scalarShiftedForm (j : V →L[𝕜] H) (q : V →L⋆[𝕜] V →L[𝕜] 𝕜) (z w : 𝕜) :
+    scalarShiftedForm j (scalarShiftedForm j q z) w = scalarShiftedForm j q (z + w) := by
+  ext u v
+  simp [add_smul, inner_add_left, add_assoc]
 
 /-- At a real scalar, `scalarShiftedForm` is the real shift `shiftedForm`. -/
 @[simp]
@@ -106,9 +125,11 @@ theorem re_mul_scalarShiftedForm_self (j : V →L[𝕜] H) {q : V →L⋆[𝕜] 
     (hq : RCLike.im (q u u) = 0) (z : 𝕜) (t : ℝ) :
     RCLike.re ((1 - (t : 𝕜) * RCLike.I) * scalarShiftedForm j q z u u) =
       RCLike.re (q u u) + (RCLike.re z - t * RCLike.im z) * ‖j u‖ ^ 2 := by
-  rw [scalarShiftedForm_apply, inner_smul_left, inner_self_eq_norm_sq_to_K, sub_mul, one_mul,
-    mul_assoc, map_sub, RCLike.re_ofReal_mul, RCLike.I_mul_re, map_add, map_add, hq,
-    ← RCLike.ofReal_pow, RCLike.re_mul_ofReal, RCLike.im_mul_ofReal, RCLike.conj_re,
+  have hform : scalarShiftedForm j q z u u =
+      q u u + starRingEnd 𝕜 z * ((‖j u‖ ^ 2 : ℝ) : 𝕜) := by
+    rw [scalarShiftedForm_apply, inner_smul_left, inner_self_eq_norm_sq_to_K, RCLike.ofReal_pow]
+  rw [hform, sub_mul, one_mul, mul_assoc, map_sub, RCLike.re_ofReal_mul, RCLike.I_mul_re]
+  simp only [map_add, hq, RCLike.re_mul_ofReal, RCLike.im_mul_ofReal, RCLike.conj_re,
     RCLike.conj_im]
   ring
 
@@ -153,14 +174,13 @@ theorem existsUnique_forall_scalarShiftedForm_apply_eq_inner (j : V →L[𝕜] H
     (h : H) :
     ∃! u : V, ∀ v : V, q u v + ⟪z • j u, j v⟫_𝕜 = ⟪h, j v⟫_𝕜 := by
   have hunit := isUnit_continuousLinearMapOfBilin_scalarShiftedForm j hc hq hz hcoercive
-  exact ⟨InnerProductSpace.formSolutionMap _ hunit j h,
-    InnerProductSpace.apply_formSolutionMap _ hunit j h,
-    fun _ hu => InnerProductSpace.eq_formSolutionMap _ hunit j hu⟩
+  simpa only [scalarShiftedForm_apply, toSesqForm_apply_coe, comp_apply, innerSL_apply_apply] using
+    InnerProductSpace.existsUnique_forall_apply_eq _ hunit (toSesqForm j h)
 
 /-- **Form-domain bound at a nonreal shift.** Under the hypotheses of
 `isUnit_continuousLinearMapOfBilin_scalarShiftedForm`, with `t = (re z - ω) / im z`, the weak
 solution `u` of `q_z(u, ·) = ⟪h, j ·⟫_𝕜` satisfies `‖u‖ ≤ ‖1 - t i‖ * c⁻¹ * ‖j‖ * ‖h‖`. -/
-theorem norm_formSolutionMap_scalarShiftedForm_le (j : V →L[𝕜] H)
+theorem norm_formSolutionMap_scalarShiftedForm_apply_le (j : V →L[𝕜] H)
     {q : V →L⋆[𝕜] V →L[𝕜] 𝕜} {z : 𝕜} {ω c : ℝ} (hc : 0 < c) (hq : ∀ u, RCLike.im (q u u) = 0)
     (hz : RCLike.im z ≠ 0) (hcoercive : ∀ u, c * ‖u‖ ^ 2 ≤ RCLike.re (q u u) + ω * ‖j u‖ ^ 2)
     (h : H) :
@@ -169,10 +189,8 @@ theorem norm_formSolutionMap_scalarShiftedForm_le (j : V →L[𝕜] H)
       ‖1 - (((RCLike.re z - ω) / RCLike.im z : ℝ) : 𝕜) * RCLike.I‖ * c⁻¹ * ‖j‖ * ‖h‖ := by
   set w : 𝕜 := 1 - (((RCLike.re z - ω) / RCLike.im z : ℝ) : 𝕜) * RCLike.I
   have hw : w ≠ 0 := fun hw => by
-    have hre := congrArg RCLike.re hw
-    rw [show w = 1 - (((RCLike.re z - ω) / RCLike.im z : ℝ) : 𝕜) * RCLike.I from rfl, map_sub,
-      RCLike.re_ofReal_mul, RCLike.I_re, mul_zero, sub_zero, RCLike.one_re, map_zero] at hre
-    exact one_ne_zero hre
+    simpa only [w, map_sub, RCLike.one_re, RCLike.re_ofReal_mul, RCLike.I_re, mul_zero, sub_zero,
+      map_zero, one_ne_zero] using congrArg RCLike.re hw
   have hc' : 0 < c / ‖w‖ := div_pos hc (norm_pos_iff.mpr hw)
   have hle : ∀ u, c / ‖w‖ * ‖u‖ ≤
       ‖InnerProductSpace.continuousLinearMapOfBilin (scalarShiftedForm j q z) u‖ := fun u => by
