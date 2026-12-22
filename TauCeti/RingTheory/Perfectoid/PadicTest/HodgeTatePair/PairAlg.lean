@@ -153,6 +153,14 @@ variable [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
   (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
   (hτ : IsUnit (algebraMap R (Localization.Away (p : R)) (fontaineTheta R p τ)))
 
+/-- `f(b) + ι(m)` projects to `f(θ(b))`: the first component of `pairRingMap` lies over the map
+of generic rings. -/
+private theorem thickeningProj_thickeningMap_add_thickeningι {P Q : HodgeTatePair p R}
+    (f : P ⟶ Q) (b : P.test.Thickening) (m : Q.GenericRing) :
+    Q.test.thickeningProj (thickeningMap f.testHom b + Q.test.thickeningι hker hτ m) =
+      genericRingMap (c := P.test) f.testHom (P.test.thickeningProj b) := by
+  rw [map_add, thickeningProj_thickeningι, add_zero, thickeningProj_thickeningMap]
+
 /-- The first component `(b, (s, m)) ↦ f(b) + ι(φ₀ m)` of the map `B_{S,M} → B_{S',M'}` of a map
 of pairs `(f, (φ₀, φ₁))`. -/
 private def pairRingMapFst {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
@@ -189,9 +197,9 @@ def pairRingMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.pairRing →+* Q.pai
     ((pairRingMapFst hker hτ f).prod
       ((sqZeroMap f).comp (RingHom.pullbackSnd _ _)))
     Q.pairRing fun x ↦ by
-      rw [mem_pairRing, RingHom.prod_apply, RingHom.comp_apply, pairRingMapFst_apply, map_add,
-        thickeningProj_thickeningι, add_zero, thickeningProj_thickeningMap, thickeningProj_pairRing,
-        fst_sqZeroMap, RingHom.comp_apply, Subring.coe_subtype, RingHom.coe_snd]
+      rw [mem_pairRing, RingHom.prod_apply, RingHom.comp_apply, pairRingMapFst_apply,
+        thickeningProj_thickeningMap_add_thickeningι, thickeningProj_pairRing, fst_sqZeroMap,
+        RingHom.comp_apply, Subring.coe_subtype, RingHom.coe_snd]
 
 /-- The `B_{S'}` component of `pairRingMap f (b, (s, m))` is `f(b) + ι(φ₀ m)`. -/
 @[simp]
@@ -240,8 +248,8 @@ theorem pairRingMap_comp_apply {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q 
 theorem pairRingToGeneric_pairRingMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.pairRing) :
     Q.pairRingToGeneric (pairRingMap hker hτ f x) =
       genericRingMap (c := P.test) f.testHom (P.pairRingToGeneric x) := by
-  rw [pairRingToGeneric_apply, pairRingToGeneric_apply, pairRingMap_apply_val_fst, map_add,
-    thickeningProj_thickeningι, add_zero, thickeningProj_thickeningMap]
+  rw [pairRingToGeneric_apply, pairRingToGeneric_apply, pairRingMap_apply_val_fst,
+    thickeningProj_thickeningMap_add_thickeningι]
 
 /-! ### The functor to `k`-algebras -/
 
