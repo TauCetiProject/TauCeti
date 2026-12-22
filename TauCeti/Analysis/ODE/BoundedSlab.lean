@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.ExistUnique
 
 /-!
@@ -13,10 +15,10 @@ import Mathlib.Analysis.ODE.ExistUnique
 
 A bounded velocity field on a closed time slab `[a, b]`, continuous in time and Lipschitz in space
 on each closed ball uniformly in time, has material curves `x' = v (t, x)` defined on the whole
-slab through every state at every time of the slab, including both endpoints. The special case of
-a locally Lipschitz field on a proper space is the form used to propagate quantities transported
-by a flow, such as the entropy of a classical solution of the full compressible Euler system,
-which is constant along material curves running back to the initial slice.
+slab through every state at every time of the slab, including both endpoints. The special cases of
+a locally Lipschitz or a `C¹` field on a proper space are the forms used to propagate quantities
+transported by a flow, such as the entropy of a classical solution of the full compressible Euler
+system, which is constant along material curves running back to the initial slice.
 
 ## References
 
@@ -82,3 +84,18 @@ theorem exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded {E : Type*}
     rwa [mul_one] at h
 
 end LocallyLipschitzOn
+
+namespace ContDiffOn
+
+/-- A bounded `C¹` field on a closed time slab of a proper space has a material curve on the entire
+slab through any state at any prescribed time of the slab. -/
+theorem exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
+    {v : ℝ × E → E} {a b t₀ : ℝ}
+    (hv : ContDiffOn ℝ 1 v (Icc a b ×ˢ (univ : Set E))) (ht₀ : t₀ ∈ Icc a b) (M : ℝ≥0)
+    (hM : ∀ t ∈ Icc a b, ∀ x, ‖v (t, x)‖ ≤ M) (x₀ : E) :
+    ∃ x : ℝ → E, x t₀ = x₀ ∧ ∀ t ∈ Icc a b, HasDerivWithinAt x (v (t, x t)) (Icc a b) t :=
+  (hv.locallyLipschitzOn ((convex_Icc a b).prod convex_univ))
+    |>.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded ht₀ M hM x₀
+
+end ContDiffOn
