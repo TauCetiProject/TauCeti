@@ -16,14 +16,15 @@ Let `f : Z ⟶ B` be a representable morphism of presheaves on a category `C`.
   `(a, b)` of a point `a` of `B(T)` and a morphism `b : T ×_B Z ⟶ X` over `B`.
 * For `z : X ⟶ Z`, the Weil restriction `Res_{Z/B}(X)` has as `T`-points the pairs `(a, b)` of a
   point `a` of `B(T)` and a morphism `b : T ×_B Z ⟶ X` over `Z`, that is, a section over the
-  fibre `T ×_B Z`.
+  fiber `T ×_B Z`.
 
 Both are cases of `CategoryTheory.Functor.relativelyRepresentable.homOver`, so restriction,
 evaluation of points, functoriality in `X` and the Yoneda evaluation formula are available from
 there. This file states the universal properties in the usual form, proves that both constructions
-commute with base change on `B`, and shows that `Res_{Z/B}(X)` is the fibre of
+commute with base change on `B`, and shows that `Res_{Z/B}(X)` is the fiber of
 `Mor_B(Z, X) ⟶ Mor_B(Z, Z)` over the identity section of `Z`. For schemes, or fppf sheaves on
-them, this last square is how algebraicity of Weil restrictions follows from that of `Mor_B(Z, X)`.
+them, this square gives algebraicity of `Res_{Z/B}(X)` once `B`, `Mor_B(Z, X)` and `Mor_B(Z, Z)`
+are algebraic spaces, since these are closed under fiber products.
 
 ## Main declarations
 
@@ -37,6 +38,8 @@ All declarations are in the namespace `CategoryTheory.Functor.relativelyRepresen
 * `isPullback_relativeHom`, `isPullback_weilRestriction`: compatibility with base change.
 * `weilRestrictionToRelativeHom`, `relativeHomIdentity`, `isPullback_weilRestrictionToRelativeHom`:
   the cartesian square relating the two constructions.
+* `weilRestrictionToRelativeHom_transfer`, `relativeHomIdentity_transfer`: the maps of that square
+  commute with base change.
 * `weilRestrictionIdIso`: `Res_{B/B}(X)` is `X`.
 
 ## References
@@ -73,8 +76,8 @@ variable {x}
 /-- The morphism `b : T ×_B Z ⟶ X` of a point `(a, b)` of `Mor_B(Z, X)` lies over `B`, where
 `T ×_B Z` maps to `B` through `a`. -/
 theorem app_hom_relativeHom {T : C} (Q : hf.HomOverPoint f x T) :
-    x.app _ Q.hom = B.map (hf.fibreSnd Q.base).op Q.base :=
-  Q.app_hom.trans (hf.app_fibreFst _)
+    x.app _ Q.hom = B.map (hf.fiberSnd Q.base).op Q.base :=
+  Q.app_hom.trans (hf.app_fiberFst _)
 
 /-- **The universal property of relative morphisms.** For a pullback `P = V ×_B Z`, morphisms
 `V ⟶ Mor_B(Z, X)` over `B` correspond to morphisms `V ×_B Z ⟶ X` over `B`. -/
@@ -124,7 +127,7 @@ variable {z}
 /-- The morphism `b : T ×_B Z ⟶ X` of a point `(a, b)` of `Res_{Z/B}(X)` is a section over
 `T ×_B Z`: its composite with `z` is the projection to `Z`. -/
 theorem app_hom_weilRestriction {T : C} (Q : hf.HomOverPoint (𝟙 Z) z T) :
-    z.app _ Q.hom = hf.fibreFst Q.base := by
+    z.app _ Q.hom = hf.fiberFst Q.base := by
   simpa using Q.app_hom
 
 /-- **The universal property of Weil restriction.** For a pullback `P = V ×_B Z`, morphisms
@@ -161,7 +164,26 @@ theorem weilRestrictionAdjunction_homEquiv_apply_left (V : Over B) (X : Over Z)
         ((Over.w c).trans (Category.comp_id _).symm) := by
   rw [weilRestrictionAdjunction, Adjunction.homEquiv_ofNatIsoLeft_apply]
   refine (hf.homOverAdjunction_homEquiv_apply_left (𝟙 Z) V X _).trans ?_
-  congr 1
+  -- The left isomorphism of the adjunction is the identity on underlying presheaves.
+  have h : (((Over.pullback f).isoWhiskerLeft (Over.mapId Z) ≪≫
+      (Over.pullback f).rightUnitor).hom.app V ≫ c).left = c.left := by
+    simp only [Over.comp_left, Iso.trans_hom, NatTrans.comp_app, Functor.isoWhiskerLeft_hom,
+      Functor.whiskerLeft_app, Functor.rightUnitor_hom_app, Over.mapId_hom_app_left, Over.id_left]
+    exact (congrArg (· ≫ c.left) (Category.comp_id _)).trans (Category.id_comp _)
+  simp only [h]
+  rfl
+
+/-- The inverse of the adjunction sends a morphism into `Res_{Z/B}(X)` to its uncurried form. -/
+theorem weilRestrictionAdjunction_homEquiv_symm_apply_left (V : Over B) (X : Over Z)
+    (u : V ⟶ (hf.homOverFunctor (𝟙 Z)).obj X) :
+    ((hf.weilRestrictionAdjunction.homEquiv V X).symm u).left =
+      hf.homOverUncurry (IsPullback.of_hasPullback V.hom f).flip.w u.left (Over.w u) := by
+  rw [weilRestrictionAdjunction, Adjunction.homEquiv_ofNatIsoLeft_symm_apply, Over.comp_left,
+    hf.homOverAdjunction_homEquiv_symm_apply_left (𝟙 Z)]
+  -- The left isomorphism of the adjunction is the identity on underlying presheaves.
+  simp only [Iso.trans_inv, NatTrans.comp_app, Functor.isoWhiskerLeft_inv, Over.comp_left,
+    Functor.whiskerLeft_app, Functor.rightUnitor_inv_app, Over.mapId_inv_app_left, Over.id_left]
+  exact (congrArg (· ≫ _) (Category.comp_id _)).trans (Category.id_comp _)
 
 /-- **Base change of Weil restriction.** If `Z' = B' ×_B Z` and `X' = Z' ×_Z X`, then
 `Res_{Z'/B'}(X') = B' ×_B Res_{Z/B}(X)`. -/
@@ -178,6 +200,13 @@ noncomputable def weilRestrictionIdIso (h : yoneda.relativelyRepresentable (𝟙
   haveI := (h.isPullback_homOver_id (𝟙 B) x).isIso_fst_of_isIso
   asIso (h.homOverUncurry (IsPullback.id_vert (h.weilRestrictionπ x)).w (𝟙 _) (Category.id_comp _))
 
+/-- The isomorphism `Res_{B/B}(X) ≅ X` is evaluation: it uncurries the identity of
+`Res_{B/B}(X)`. -/
+theorem weilRestrictionIdIso_hom (h : yoneda.relativelyRepresentable (𝟙 B)) (x : X ⟶ B) :
+    (h.weilRestrictionIdIso x).hom =
+      h.homOverUncurry (IsPullback.id_vert (h.weilRestrictionπ x)).w (𝟙 _)
+        (Category.id_comp _) := (rfl)
+
 /-- The isomorphism `Res_{B/B}(X) ≅ X` lies over `B`. -/
 @[reassoc (attr := simp)]
 theorem weilRestrictionIdIso_hom_comp (h : yoneda.relativelyRepresentable (𝟙 B)) (x : X ⟶ B) :
@@ -190,7 +219,7 @@ section Cartesian
 
 variable (z : X ⟶ Z)
 
-/-- The inclusion `Res_{Z/B}(X) ⟶ Mor_B(Z, X)`, regarding a section over the fibre `T ×_B Z` as a
+/-- The inclusion `Res_{Z/B}(X) ⟶ Mor_B(Z, X)`, regarding a section over the fiber `T ×_B Z` as a
 morphism over `B`. -/
 noncomputable def weilRestrictionToRelativeHom :
     hf.weilRestriction z ⟶ hf.relativeHom (z ≫ f) :=
@@ -227,7 +256,7 @@ theorem homOverUncurry_relativeHomIdentity (w : q₁ ≫ f = q₂ ≫ b) :
     hf.relativeHomIdentity_π]
   exact (congrArg (q₁ ≫ ·) (hf.homOverUncurry_curry _ _ _)).trans (Category.comp_id _)
 
-/-- The Weil restriction is the fibre of `Mor_B(Z, X) ⟶ Mor_B(Z, Z)`, postcomposition with
+/-- The Weil restriction is the fiber of `Mor_B(Z, X) ⟶ Mor_B(Z, Z)`, postcomposition with
 `z : X ⟶ Z`, over the identity section of `Z`. -/
 theorem isPullback_weilRestrictionToRelativeHom :
     IsPullback (hf.weilRestrictionToRelativeHom z) (hf.weilRestrictionπ z)
@@ -257,6 +286,48 @@ theorem isPullback_weilRestrictionToRelativeHom :
   · refine hf.homOverUncurry_injective (H s.snd) h₂ (homOverCurry_π ..) ?_
     rw [homOverUncurry_curry, ← homOverUncurry_weilRestrictionToRelativeHom]
     simp only [h₁]
+
+section BaseChange
+
+variable {f' : Z' ⟶ B'} (hf' : yoneda.relativelyRepresentable f') {g : Z' ⟶ Z} {β : B' ⟶ B}
+  (H : IsPullback g f' f β) {z' : X' ⟶ Z'} {r : X' ⟶ X}
+
+/-- The inclusion `Res_{Z/B}(X) ⟶ Mor_B(Z, X)` commutes with base change. -/
+@[reassoc]
+theorem weilRestrictionToRelativeHom_transfer (hr : r ≫ z = z' ≫ g) :
+    hf'.weilRestrictionToRelativeHom z' ≫
+        hf.homOverTransfer hf' H (p := f) (x := z ≫ f) (p' := f') (x' := z' ≫ f') (q := β) (r := r)
+          H.w.symm (by rw [reassoc_of% hr, H.w, Category.assoc]) =
+      hf.homOverTransfer hf' H (p := 𝟙 Z) (x := z) (p' := 𝟙 Z') (x' := z') (q := g) (r := r)
+          (by simp) hr ≫
+        hf.weilRestrictionToRelativeHom z := by
+  have H' := (IsPullback.of_hasPullback (hf'.weilRestrictionπ z') f').flip
+  refine hf.homOverUncurry_injective (H'.paste_horiz H) (by simp) (by simp) ?_
+  have e₁ := hf.homOverUncurry_transfer hf' H (p := f) (x := z ≫ f) (p' := f') (x' := z' ≫ f')
+    (q := β) (r := r) H.w.symm (by rw [reassoc_of% hr, H.w, Category.assoc]) H'.w
+    (hf'.weilRestrictionToRelativeHom z') (by simp)
+  have e₂ := hf.homOverUncurry_transfer hf' H (p := 𝟙 Z) (x := z) (p' := 𝟙 Z') (x' := z')
+    (q := g) (r := r) (by simp) hr H'.w (𝟙 _) (Category.id_comp _)
+  have e₃ := hf'.homOverUncurry_weilRestrictionToRelativeHom z' H'.w (𝟙 _) (Category.id_comp _)
+  simp only [Category.id_comp] at e₂ e₃
+  rw [e₁, e₃, ← e₂, homOverUncurry_weilRestrictionToRelativeHom _ _ _ _
+    (hf.homOverTransfer_π hf' H _ hr)]
+
+/-- The identity section of `Mor_B(Z, Z)` commutes with base change. -/
+@[reassoc]
+theorem relativeHomIdentity_transfer :
+    hf'.relativeHomIdentity ≫
+        hf.homOverTransfer hf' H (p := f) (x := f) (p' := f') (x' := f') (q := β) (r := g)
+          H.w.symm H.w =
+      β ≫ hf.relativeHomIdentity := by
+  refine hf.homOverUncurry_injective H (by simp) (by simp) ?_
+  have e := hf.homOverUncurry_transfer hf' H (p := f) (x := f) (p' := f') (x' := f') (q := β)
+    (r := g) H.w.symm H.w (IsPullback.id_vert f').flip.w hf'.relativeHomIdentity (by simp)
+  have e' := hf'.homOverUncurry_relativeHomIdentity (IsPullback.id_vert f').flip.w
+  simp only [Category.id_comp] at e e'
+  rw [e, e', Category.id_comp, homOverUncurry_relativeHomIdentity]
+
+end BaseChange
 
 end Cartesian
 
