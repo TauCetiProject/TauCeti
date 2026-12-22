@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
+
+import Mathlib.Data.Fin.Tuple.Basic
+import Mathlib.Logic.Equiv.Fin.Basic
+import Mathlib.Logic.Equiv.Sum
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Refinement
 import TauCeti.Geometry.ScatteringDiagram.Path.WallCover
@@ -29,7 +33,10 @@ refined loop with the same transport. Consequently, refinement preserves consist
 every cutoff and globally (`DirectedDiagram.Refinement.isLevelConsistent_iff`,
 `DirectedDiagram.Refinement.isConsistent_iff`), and consistent diagrams are transport
 equivalent to their refinements (`DirectedDiagram.Refinement.levelTransportEquiv`,
-`DirectedDiagram.Refinement.transportEquiv`).
+`DirectedDiagram.Refinement.transportEquiv`). Reindexing the right summand of a disjoint
+union along an equivalence preserves and reflects consistency
+(`DirectedDiagram.isLevelConsistent_sum_equiv_iff`), as does flattening two finite initial
+segments by `Fin.append` (`DirectedDiagram.isLevelConsistent_sum_ofFinite_append_iff`).
 
 ## Attribution
 
@@ -241,5 +248,48 @@ theorem isConsistent_iff : D.IsConsistent ↔ E.IsConsistent := by
 end Transport
 
 end Refinement
+
+/-- Reindexing the right summand along an equivalence preserves and reflects consistency at a
+cutoff. `Fintype.equivFin` is the case that replaces a finite index by an initial segment. -/
+theorem isLevelConsistent_sum_equiv_iff {κ κ' ιL : Type*} [Finite κ'] {k : ℕ} (e : κ ≃ κ')
+    (L : DirectedDiagram (d := d) h H ιL) (E : DirectedDiagram (d := d) h H κ) :
+    (L.sum E).IsLevelConsistent k ↔
+      (L.sum (ofFinite fun j : κ' => E.wall (e.symm j))).IsLevelConsistent k := by
+  let σ := Equiv.sumCongr (Equiv.refl ιL) e
+  have hwall (j : ιL ⊕ κ) :
+      (L.sum (ofFinite fun i => E.wall (e.symm i))).wall (σ j) = (L.sum E).wall j := by
+    cases j with
+    | inl j => simp [σ, sum_wall_inl]
+    | inr j =>
+      have hσ : σ (Sum.inr j) = Sum.inr (e j) := by simp [σ, Equiv.sumCongr_apply]
+      rw [hσ]
+      simp only [sum_wall_inr, ofFinite_wall]
+      exact congrArg E.wall (e.symm_apply_apply j)
+  exact ((Refinement.ofEquiv σ (fun j => (hwall j).symm)).isLevelConsistent_iff k).symm
+
+/-- Flattening `(ι ⊕ Fin n) ⊕ Fin m` onto `ι ⊕ Fin (n + m)` by `Fin.append` preserves and
+reflects consistency at a cutoff. -/
+theorem isLevelConsistent_sum_ofFinite_append_iff {ι : Type*}
+    (D : DirectedDiagram (d := d) h H ι) {n m k : ℕ}
+    {f : Fin n → DirectedWall (d := d) h H} {g : Fin m → DirectedWall (d := d) h H} :
+    ((D.sum (ofFinite f)).sum (ofFinite g)).IsLevelConsistent k ↔
+      (D.sum (ofFinite (Fin.append f g))).IsLevelConsistent k := by
+  let σ : (ι ⊕ Fin n) ⊕ Fin m ≃ ι ⊕ Fin (n + m) :=
+    (Equiv.sumAssoc ι (Fin n) (Fin m)).trans (Equiv.sumCongr (Equiv.refl ι) finSumFinEquiv)
+  have hwall (j : (ι ⊕ Fin n) ⊕ Fin m) :
+      (D.sum (ofFinite (Fin.append f g))).wall (σ j) =
+        ((D.sum (ofFinite f)).sum (ofFinite g)).wall j := by
+    cases j with
+    | inl j =>
+      cases j with
+      | inl j =>
+        simp [σ, Equiv.sumAssoc_apply_inl_inl, Equiv.sumCongr_apply, sum_wall_inl]
+      | inr j =>
+        simp [σ, Equiv.sumAssoc_apply_inl_inr, Equiv.sumCongr_apply, finSumFinEquiv_apply_left,
+          Fin.append_left, ofFinite_wall, sum_wall_inr]
+    | inr j =>
+      simp [σ, Equiv.sumAssoc_apply_inr, Equiv.sumCongr_apply, finSumFinEquiv_apply_right,
+        Fin.append_right, ofFinite_wall, sum_wall_inr]
+  exact ((Refinement.ofEquiv σ (fun j => (hwall j).symm)).isLevelConsistent_iff k).symm
 
 end TauCeti.DirectedDiagram
