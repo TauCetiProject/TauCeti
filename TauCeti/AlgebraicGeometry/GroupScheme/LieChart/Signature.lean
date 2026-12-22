@@ -37,7 +37,8 @@ line, not the chart.
 ## Main results
 
 * `TauCeti.GroupScheme.dualNumberScale`: the substitution `ε ↦ c ε`, an endomorphism of
-  `Spec B[ε]` over `S`, with `dualNumberScale_one`, `dualNumberScale_comp_dualNumberScale`,
+  `Spec B[ε]` over `S`, with `dualNumberScale_one`, `dualNumberScale_zero` (it factors through
+  `Spec B`), `dualNumberScale_comp_dualNumberScale`,
   `dualNumberScale_comp_homMk_specMap_inlHom` (it fixes `Spec B`),
   `specMap_fstHom_comp_dualNumberScale_left` (it is compatible with the reduction) and
   `dualNumberScale_comp_mem_infinitesimalPoints`.
@@ -66,8 +67,8 @@ universal property of the kernel.
 public section
 
 open CategoryTheory AlgebraicGeometry TrivSqZeroExt
-open TauCeti.AlgebraicGeometry (tangentTestMap tangentTestMap_left tangentTestMap_id
-  tangentTestMap_comp tangentTestReduction_comp tangentTestReduction_left)
+open TauCeti.AlgebraicGeometry (tangentTestMap tangentTestMap_left
+  tangentTestMap_comp tangentTestMap_zero tangentTestReduction_comp tangentTestReduction_left)
 open scoped Matrix CategoryTheory.MonObj
 
 universe u
@@ -80,6 +81,9 @@ variable {S : Scheme.{u}} {G : Over S} [GrpObj G] [IsCommMonObj G] {O : Type*} [
 /-- The substitution `ε ↦ c ε` of `B[ε]`, as an endomorphism of `Spec B[ε]` over `S` through
 `s : Spec B ⟶ S`: the map `TauCeti.AlgebraicGeometry.tangentTestMap` of `c • id` over `Spec B`,
 moved along `s`. -/
+-- `(Over.map s).obj (tangentTest B B)` is `Over.mk (Spec.map ε ≫ s)` by the definition of
+-- `Over.map`, since `algebraMap B B[ε]` is `inlHom B B` by definition
+-- (`TrivSqZeroExt.algebraMap_eq_inlHom`); the lemmas below rewrite with that lemma instead.
 noncomputable def dualNumberScale (s : Spec B ⟶ S) (c : B) :
     Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶
       Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) :=
@@ -91,14 +95,33 @@ theorem dualNumberScale_left (s : Spec B ⟶ S) (c : B) :
     (dualNumberScale s c).left = Spec.map (CommRingCat.ofHom
       (TrivSqZeroExt.map (c • LinearMap.id : B →ₗ[B] B) :
         TrivSqZeroExt B B →+* TrivSqZeroExt B B)) := by
-  rw [dualNumberScale, Over.map_map_left, tangentTestMap_left]
-  rfl
+  rw [dualNumberScale, Over.map_map_left, tangentTestMap_left, AlgHom.toRingHom_eq_coe]
 
 /-- The substitution `ε ↦ ε` is the identity. -/
 @[simp]
 theorem dualNumberScale_one (s : Spec B ⟶ S) : dualNumberScale s 1 = 𝟙 _ := by
-  rw [dualNumberScale, one_smul, tangentTestMap_id, CategoryTheory.Functor.map_id]
+  ext : 1
+  rw [dualNumberScale_left, Over.id_left, one_smul, TrivSqZeroExt.map_id,
+    AlgHom.id_toRingHom, CommRingCat.ofHom_id, Spec.map_id]
+  -- the underlying scheme of `Over.mk f` is the source of `f`, by definition
   rfl
+
+/-- The substitution `ε ↦ 0` factors through the reduction `Spec B ⟶ Spec B[ε]`. -/
+@[simp, reassoc]
+theorem dualNumberScale_zero (s : Spec B ⟶ S) :
+    dualNumberScale s 0 =
+      (Over.homMk (V := Over.mk s) (Spec.map (CommRingCat.ofHom (inlHom B B))) :
+        Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶ Over.mk s) ≫
+      Over.homMk (V := Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s))
+        (Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B))) (by
+          simp only [Over.mk_hom]
+          rw [← Category.assoc, ← algebraMap_eq_inlHom,
+            Spec.map_algHom_comp_map_algebraMap_self]
+          exact Category.id_comp s) := by
+  ext : 1
+  simpa only [Over.comp_left, Over.toUnit_left, tangentTestReduction_left, tangentTestMap_left,
+    AlgHom.toRingHom_eq_coe, Over.mk_hom, algebraMap_eq_inlHom, zero_smul, dualNumberScale_left,
+    Over.homMk_left] using congrArg Over.Hom.left (tangentTestMap_zero (K := B) (M := B) (N := B))
 
 /-- Substituting `ε ↦ c ε` and then `ε ↦ d ε` is substituting `ε ↦ (c * d) ε`. -/
 @[reassoc (attr := simp)]
@@ -112,8 +135,11 @@ theorem dualNumberScale_comp_dualNumberScale (s : Spec B ⟶ S) (c d : B) :
 theorem dualNumberScale_comp_homMk_specMap_inlHom (s : Spec B ⟶ S) (c : B) :
     dualNumberScale s c ≫ (Over.homMk (V := Over.mk s) (Spec.map (CommRingCat.ofHom (inlHom B B))) :
       Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶ Over.mk s) =
-        Over.homMk (Spec.map (CommRingCat.ofHom (inlHom B B))) :=
-  Over.OverMorphism.ext (Over.w (tangentTestMap (c • LinearMap.id : B →ₗ[B] B)))
+        Over.homMk (Spec.map (CommRingCat.ofHom (inlHom B B))) := by
+  ext : 1
+  simp only [Over.comp_left, dualNumberScale_left, Over.homMk_left]
+  rw [← algebraMap_eq_inlHom]
+  exact Spec.map_algHom_comp_map_algebraMap (TrivSqZeroExt.map (c • LinearMap.id : B →ₗ[B] B))
 
 /-- The substitution `ε ↦ c ε` is compatible with the reduction `Spec B ⟶ Spec B[ε]`. -/
 @[reassoc]
@@ -258,8 +284,9 @@ theorem IsTangentLine.exists_forall_tangent_eq_comp {s : Spec B ⟶ S} {χ : O �
   let ε := CommRingCat.ofHom (inlHom B B)
   let π := CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)
   -- `π` is a `B`-algebra retraction of `ε`
-  have hπε : Spec.map π ≫ Spec.map ε = 𝟙 _ :=
-    Spec.map_algHom_comp_map_algebraMap_self (TrivSqZeroExt.fstHom B B B)
+  have hπε : Spec.map π ≫ Spec.map ε = 𝟙 _ := by
+    simp only [π, ε, ← algebraMap_eq_inlHom]
+    exact Spec.map_algHom_comp_map_algebraMap_self (TrivSqZeroExt.fstHom B B B)
   -- `p` is the constant tangent vector at `o`, and `v₀` lifts its translate by `L 1`.
   let p : Over.mk (Spec.map ε ≫ s) ⟶ G :=
     Over.homMk (U := Over.mk (Spec.map ε ≫ s)) (V := Over.mk s) (Spec.map ε) ≫ o ≫ j
