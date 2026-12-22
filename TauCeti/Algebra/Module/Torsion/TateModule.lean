@@ -389,7 +389,8 @@ theorem mapLinearMap_id : mapLinearMap (p := p) (AddMonoidHom.id A) = LinearMap.
 
 /-- Composition of additive homomorphisms induces composition of linear maps on Tate modules. -/
 @[simp]
-theorem mapLinearMap_comp {C : Type*} [AddCommGroup C] (g : B →+ C) (f : A →+ B) :
+theorem _root_.AddMonoidHom.tateModuleMapLinearMap_comp {C : Type*} [AddCommGroup C]
+    (g : B →+ C) (f : A →+ B) :
     mapLinearMap (p := p) (g.comp f) = (mapLinearMap g).comp (mapLinearMap f) :=
   LinearMap.ext fun _ ↦ by simp
 
