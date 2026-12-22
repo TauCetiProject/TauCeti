@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.FieldTheory.FunctionField.GeometricDegree
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 public import TauCeti.FieldTheory.RatFunc.Map
+import TauCeti.FieldTheory.FunctionField.ConstantExtension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 
 /-!
@@ -243,10 +244,8 @@ theorem sq_X_sub_C_mul_cubic :
     (X - C (cubeRoot K)) ^ 2 * cubic K = quintic.map (algebraMap (RatFunc (ZMod 3)) K) := by
   have := charP_three K
   have := Nat.fact_prime_three
-  rw [cubic_def, quintic_def, ← mul_assoc, ← pow_succ, show 2 + 1 = 3 from rfl, sub_pow_char,
-    ← C_pow, cubeRoot_pow_three, Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_sub,
-    Polynomial.map_pow, Polynomial.map_pow, map_X, map_C, map_C,
-    map_one (algebraMap (RatFunc (ZMod 3)) K)]
+  rw [cubic_def, ← mul_assoc, ← pow_succ, sub_pow_char, ← C_pow, cubeRoot_pow_three]
+  simp [quintic_def, Polynomial.map_sub, Polynomial.map_mul]
 
 /-- The element `(x - τ) u` of `F'`, the image of `y`. -/
 def imageY : ExtField K :=
@@ -303,35 +302,27 @@ instance : IsScalarTower (RatFunc (ZMod 3)) CurveField (ExtField K) :=
 /-- **`F' = F · K`**: the field `F'` is the constant field extension of `F` by `K`. -/
 theorem constantCompositum_eq_top : constantCompositum CurveField K (ExtField K) = ⊤ := by
   set E := constantCompositum CurveField K (ExtField K)
-  -- `E` contains the constants `K` and `x`, hence the image of `K(x)`
-  let EK := E.toSubfield.toIntermediateField (algebraMap_mem_constantCompositum _ _ _)
-  have hx : algebraMap (RatFunc K) (ExtField K) RatFunc.X ∈ EK := by
-    rw [← IntermediateField.mem_toSubfield, Subfield.toIntermediateField_toSubfield,
-      IntermediateField.mem_toSubfield, ← ratFuncMapRingHom_X (RatFunc (ZMod 3)) K,
-      ← algebraMap_algebraMap_ratFunc]
+  -- `E` contains `x`, the image of `X ∈ k(x)`
+  have hx : algebraMap (RatFunc K) (ExtField K) RatFunc.X ∈ E := by
+    rw [← ratFuncMapRingHom_X (RatFunc (ZMod 3)) K, ← algebraMap_algebraMap_ratFunc]
     exact E.algebraMap_mem _
-  have hle := IntermediateField.adjoin_simple_le_iff.mpr hx
-  have hK (r : RatFunc K) : algebraMap (RatFunc K) (ExtField K) r ∈ E.toSubfield := by
-    have hr := (IntermediateField.mem_toSubfield EK _).mpr <|
-      hle <| coe_algEquivOfTranscendental_algebraMap_X_apply (F := ExtField K) r ▸ SetLike.coe_mem _
-    rwa [Subfield.toIntermediateField_toSubfield] at hr
-  -- `E` contains `u = y / (x - τ)`
-  have hne : algebraMap (RatFunc K) (ExtField K) (algebraMap K[X] (RatFunc K)
-      (X - C (cubeRoot K))) ≠ 0 :=
-    (_root_.map_ne_zero _).mpr (RatFunc.algebraMap_ne_zero (X_sub_C_ne_zero _))
-  have hu : genU K ∈ E.toSubfield.toIntermediateField hK := by
-    have hy : imageY K ∈ E.toSubfield :=
-      (IntermediateField.mem_toSubfield E _).mpr (algebraMap_genY K ▸ E.algebraMap_mem genY)
-    rw [← IntermediateField.mem_toSubfield, Subfield.toIntermediateField_toSubfield,
-      show genU K = imageY K / algebraMap (RatFunc K) (ExtField K)
-        (algebraMap K[X] (RatFunc K) (X - C (cubeRoot K))) by
+  -- and `u = y / (x - τ)`, since it contains `y` and the constant `τ`
+  have hu : genU K ∈ E := by
+    have hne : algebraMap (RatFunc K) (ExtField K) (algebraMap K[X] (RatFunc K)
+        (X - C (cubeRoot K))) ≠ 0 :=
+      (_root_.map_ne_zero _).mpr (RatFunc.algebraMap_ne_zero (X_sub_C_ne_zero _))
+    have hy : imageY K ∈ E := by
+      rw [← algebraMap_genY]
+      exact E.algebraMap_mem _
+    rw [show genU K = imageY K / algebraMap (RatFunc K) (ExtField K)
+      (algebraMap K[X] (RatFunc K) (X - C (cubeRoot K))) by
       rw [imageY_def, mul_div_cancel_left₀ _ hne]]
-    exact div_mem hy (hK _)
-  -- and `F' = K(x)(u)`
-  have htop := (adjoin_genU_eq_top K).symm.le.trans (IntermediateField.adjoin_simple_le_iff.mpr hu)
-  refine eq_top_iff.mpr fun z _ ↦ ?_
-  have hz := (IntermediateField.mem_toSubfield _ z).mpr (htop IntermediateField.mem_top)
-  rwa [Subfield.toIntermediateField_toSubfield, IntermediateField.mem_toSubfield] at hz
+    refine div_mem hy ?_
+    rw [map_sub, map_sub, RatFunc.algebraMap_X, RatFunc.algebraMap_C, ← RatFunc.algebraMap_eq_C,
+      ← IsScalarTower.algebraMap_apply]
+    exact sub_mem hx (algebraMap_mem_constantCompositum _ _ _ _)
+  -- and `u` generates `F'` over `K(x)`
+  exact constantCompositum_eq_top_of_algebraMap_X_mem hx hu (adjoin_genU_eq_top K)
 
 /-- **The genus drops from two to one** under the extension of constants from `𝔽₃(t)` to the
 algebraically closed field `K`. -/
