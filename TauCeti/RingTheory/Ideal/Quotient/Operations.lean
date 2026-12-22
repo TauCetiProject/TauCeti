@@ -40,7 +40,8 @@ In the principal quotient `R ⧸ (1 - e)`, the image of `e` is `1`
 the component of `R` cut out by `e`. For any `R`-algebra `A` over a commutative semiring `R` and
 two-sided ideal `I` of `A`, `R`-algebra homomorphisms `A →ₐ[R] B` whose kernel contains `I`
 correspond bijectively to `R`-algebra homomorphisms `A ⧸ I →ₐ[R] B`
-(`Ideal.Quotient.liftₐEquiv`).
+(`Ideal.Quotient.liftₐEquiv`). If every `A →ₐ[R] B` kills `I`, then this identifies
+`A ⧸ I →ₐ[R] B` with `A →ₐ[R] B` (`Ideal.Quotient.algHomEquivOfLeKer`).
 
 If `R / I → B / IB` is surjective, algebra maps from `B` to an algebra annihilated by `I`
 are unique. This quotient extensionality lemma is used to construct compatible residue maps.
@@ -485,5 +486,27 @@ theorem liftₐEquiv_symm_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring
     [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided] (φ : A ⧸ I →ₐ[R] B) :
     ((liftₐEquiv R I).symm φ).val = φ.comp (Ideal.Quotient.mkₐ R I) := by
   rfl
+
+/-- If every `R`-algebra homomorphism `A →ₐ[R] B` kills the two-sided ideal `I`, then `A ⧸ I` and
+`A` have the same `R`-algebra homomorphisms to `B`. -/
+def algHomEquivOfLeKer (R : Type*) {A B : Type*} [CommSemiring R] [Ring A] [Algebra R A]
+    [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided]
+    (h : ∀ f : A →ₐ[R] B, I ≤ RingHom.ker (f : A →+* B)) :
+    (A ⧸ I →ₐ[R] B) ≃ (A →ₐ[R] B) :=
+  (liftₐEquiv R I).symm.trans (Equiv.subtypeUnivEquiv h)
+
+@[simp]
+theorem algHomEquivOfLeKer_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided]
+    (h : ∀ f : A →ₐ[R] B, I ≤ RingHom.ker (f : A →+* B)) (g : A ⧸ I →ₐ[R] B) :
+    algHomEquivOfLeKer R I h g = g.comp (Ideal.Quotient.mkₐ R I) := by
+  simp [algHomEquivOfLeKer]
+
+@[simp]
+theorem algHomEquivOfLeKer_symm_apply_mk (R : Type*) {A B : Type*} [CommSemiring R] [Ring A]
+    [Algebra R A] [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided]
+    (h : ∀ f : A →ₐ[R] B, I ≤ RingHom.ker (f : A →+* B)) (f : A →ₐ[R] B) (x : A) :
+    (algHomEquivOfLeKer R I h).symm f (Ideal.Quotient.mk I x) = f x := by
+  simp [algHomEquivOfLeKer]
 
 end Ideal.Quotient
