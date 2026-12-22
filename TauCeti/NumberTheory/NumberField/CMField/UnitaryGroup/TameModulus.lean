@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Res
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TamePart
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Weight
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 
 /-!
@@ -33,8 +34,6 @@ components of `k` at `Q`. The restriction `υ_1` of a splitting character `υ` t
 
 ## Main results
 
-* `TauCeti.CMType.normOneWeightCharacter_detNormOne`: the weight characters are `1` at `det g` for
-  every `g ∈ G_f`.
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne_eq_semilocalCharacter`:
   `ν(det k) = χ_Q(det k_Q)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.normOneAutomorphicRestriction_detNormOne`:
@@ -71,13 +70,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 local notation "U" => MonoidHom.ker
   (ContinuousMonoidHom.toMonoidHom (ideleNormMap (maximalRealSubfield E) E))
-
-/-- The weight characters are trivial at the determinants of points of `G_f`, whose infinite
-components are `1`. -/
-theorem normOneWeightCharacter_detNormOne (Φ : CMType E) (e : InfinitePlace E → ℤ)
-    (g : finiteAdelicUnitaryGroup E ι) : Φ.normOneWeightCharacter e (detNormOne E ι g) = 1 :=
-  Φ.normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one e fun w ↦ by
-    rw [coe_detNormOne, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele]
 
 /-- **Characters on determinants of `K₀`.** If `ν` has weight `e` and tame part `ψ` on `Q`, then
 for `k ∈ K₀`, `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`. -/
