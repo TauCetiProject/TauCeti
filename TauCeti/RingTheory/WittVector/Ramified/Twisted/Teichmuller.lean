@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 public import TauCeti.RingTheory.WittVector.Ramified.Twisted.Basic
 
+import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Polynomial.AdicEvaluation

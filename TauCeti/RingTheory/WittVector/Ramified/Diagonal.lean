@@ -31,13 +31,13 @@ The same specialization proves the identities of the diagonal from their ghost c
 `π`-torsion-free algebras:
 
 * `F ∘ Δ = W(F) ∘ Δ = Δ ∘ F`, since all three have ghost components `F^(n + 1)`;
-* `Δ([a]) = [[a]]` for the Teichmüller representative `[a]`, since both have ghost components
-  `[a ^ (q ^ n)]`;
 * `W(w_0) ∘ Δ = id`, where `w_0 : W_π(A) → A` is the zeroth coordinate;
 * `W(Δ) ∘ Δ = Δ ∘ Δ`.
 
 The last two are the counit and coassociativity laws of the comonad `A ↦ W_π(A)` on
-`O`-algebras, with comultiplication `Δ`.
+`O`-algebras, with comultiplication `Δ`. Similarly, `Δ([a]) = [[a]]` for the Teichmüller
+representative `[a]`: over `O[X]` both sides have ghost components `[X ^ (q ^ n)]`, and the
+identity is specialized from there along `X ↦ a`.
 
 ## Main definitions
 
@@ -172,7 +172,9 @@ theorem eq_diagonal_of_ghostComponent (h : algebraMap O A π ∈ nonZeroDivisors
 /-! ### Frobenius, Teichmüller representatives, counit and coassociativity
 
 Each identity is checked by ghost components over a `π`-torsion-free algebra, and then
-specialized from the universal vector over `O[X_0, X_1, …]` with `eq_of_mk_X`. -/
+specialized. The Frobenius, counit and coassociativity identities are specialized from the
+universal vector over `O[X_0, X_1, …]` with `eq_of_mk_X`; `Δ([a]) = [[a]]` is specialized from
+`O[X]` along `X ↦ a`. -/
 
 /-- Specialization from the universal algebra: `Φ (Δ x) = Ψ x` holds once the corresponding identity
 holds over `O[X_0, X_1, …]`, provided both sides carry the coefficient map `X_n ↦ x_n` to a common

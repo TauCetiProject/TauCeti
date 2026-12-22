@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Ring.NonZeroDivisors
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
 
+import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 
 /-!
