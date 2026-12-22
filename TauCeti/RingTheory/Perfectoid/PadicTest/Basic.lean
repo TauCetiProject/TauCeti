@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
+public import Mathlib.RingTheory.Flat.Localization
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.Integral.AbsolutelyIntegrallyClosed
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
 public import TauCeti.RingTheory.TestRing
 
 import Mathlib.Algebra.Regular.Pi
+import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.CharZero.NatCast
 import TauCeti.RingTheory.AdicCompletion.Principal
 
 /-!
@@ -35,6 +38,8 @@ Three functors describe the rings attached to a test.
   ring by `TauCeti.IsTestRing.localization`. Since `p` is regular on `S`, the localization maps
   form a natural transformation `TauCeti.PadicTest.algToGeneric` with injective components.
   The base map extends to `R[1/p] → S[1/p]` via `TauCeti.PadicTest.genericStructureMap`.
+  A cell has characteristic zero (`TauCeti.IsCell.charZero`), so the generic ring is flat
+  over `ℤ` (`TauCeti.PadicTest.flat_int_genericRing`).
 
 ## References
 
@@ -87,6 +92,13 @@ theorem not_isUnit_p : ¬IsUnit (p : V) :=
 
 /-- `p` is not a unit in a cell, as a `Fact`. -/
 instance fact_not_isUnit_p : Fact ¬IsUnit (p : V) := ⟨not_isUnit_p⟩
+
+/-- A cell at `p` has characteristic zero, by `TauCeti.charZero_of_natCast_ne_zero_of_not_isUnit`:
+it is a domain in which the image of `p` is neither zero nor a unit. -/
+theorem charZero {p : ℕ} [Fact p.Prime] {V : Type*} [CommRing V] [IsCell p V] : CharZero V :=
+  have : IsDomain V := IsCell.toIsDomain (p := p)
+  charZero_of_natCast_ne_zero_of_not_isUnit (IsCell.p_ne_zero (p := p))
+    (IsCell.not_isUnit_p (p := p))
 
 /-- A cell is integral perfectoid: it is a domain, absolutely integrally closed and
 `p`-adically complete, so
@@ -349,6 +361,13 @@ theorem algebraMap_genericRing_injective :
     Function.Injective (algebraMap c.ProdRing c.GenericRing) :=
   IsLocalization.injective c.GenericRing
     (Submonoid.powers_le.mpr c.natCast_mem_nonZeroDivisors_prodRing)
+
+/-- The generic ring `S[1/p]` of a `p`-adic test is flat over `ℤ`: its cells are domains of
+characteristic zero, so `S` is torsion-free, and `S[1/p]` is a localization of `S`. -/
+instance flat_int_genericRing : Module.Flat ℤ c.GenericRing := by
+  have (i : c.Index) : IsDomain (c.Cell i) := IsCell.toIsDomain (p := p)
+  have (i : c.Index) : CharZero (c.Cell i) := IsCell.charZero (p := p)
+  exact Module.Flat.trans ℤ c.ProdRing c.GenericRing
 
 /-- A map of tests sends `p` to `p`, so the generic ring of the target is also the
 localization of its ring away from the image of `p`. -/
