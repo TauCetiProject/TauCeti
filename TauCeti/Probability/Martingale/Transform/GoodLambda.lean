@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.Transform.StartedDistribution
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.Int.Interval
+import TauCeti.Probability.Martingale.OnCover.OperatorField
 
 /-!
 # The good-λ inequality for martingale transforms

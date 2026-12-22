@@ -65,7 +65,7 @@ variable {F : Type*} [TopologicalSpace F]
 @[simp] theorem monodromyPerm_fst_eq_one (hp : IsCoveringMap (Prod.fst : X × F → X)) (x : X) :
     hp.monodromyPerm x = 1 := by
   refine MonoidHom.ext fun γ ↦ Equiv.ext fun e ↦ Subtype.ext ?_
-  rw [coe_monodromyPerm, hp.coe_monodromy_fst, MonoidHom.one_apply, Equiv.Perm.coe_one, id_eq]
+  rw [coe_monodromyPerm, hp.coe_monodromy_fst, one_apply, Equiv.Perm.coe_one, id_eq]
   exact Prod.ext e.property.symm rfl
 
 end IsCoveringMap
