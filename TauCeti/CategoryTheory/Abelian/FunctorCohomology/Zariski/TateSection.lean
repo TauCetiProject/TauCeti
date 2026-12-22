@@ -112,9 +112,11 @@ variable [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
   (hn : ∀ (c : C) (m : Ideal (ι.obj c)) [m.IsMaximal], (n : Localization.AtPrime m) ≠ 0)
 
 include hdom hn in
-/-- Let `M` be killed by `n`, with Zariski descent for `ι`. There is a unique morphism
-`μ : M ⊗ 𝕋 ⟶ M` whose composite with `s ↦ s ⊗ₜ ε` is the identity of `M`, for the cyclotomic
-section `ε` of the Tate module `𝕋`: the action of `𝕋` on `M`. -/
+/-- Let `ε` be a compatible family of cyclotomic systems of roots of unity of order `n` along
+`ι`, such that every localization of every `ι.obj c` at a maximal ideal is a domain in which `n` is
+nonzero. If `M` is killed by `n` and has Zariski descent for `ι`, there is a unique morphism
+`μ : M ⊗ 𝕋 ⟶ M` whose composite with `s ↦ s ⊗ₜ ε` is the identity of `M`: the action of the Tate
+module `𝕋` on `M`. -/
 theorem existsUnique_tensorSectionNatTrans_app_comp_eq_id {M : C ⥤ AddCommGrpCat.{max u v w}}
     (hM : HasZariskiDescent.{t} ι M) (hMn : ∀ (c : C) (s : M.obj c), n • s = 0) :
     ∃! μ : ((objectwiseTensor C).flip.obj (ι ⋙ CommRingCat.additiveUnits).tateFunctor).obj M ⟶ M,
@@ -125,8 +127,10 @@ theorem existsUnique_tensorSectionNatTrans_app_comp_eq_id {M : C ⥤ AddCommGrpC
   exact h.bijective_precomp.existsUnique (𝟙 M)
 
 include hdom hn in
-/-- Every class `T ∈ Extᵏ(K, M)`, from a functor `K` killed by `n` to a functor `M` with Zariski
-descent for `ι`, commutes with actions `μ_K`, `μ_M` of the Tate module `𝕋` (morphisms whose
+/-- Let `ε` be a compatible family of cyclotomic systems of roots of unity of order `n` along
+`ι`, such that every localization of every `ι.obj c` at a maximal ideal is a domain in which `n` is
+nonzero. Every class `T ∈ Extᵏ(K, M)`, from a functor `K` killed by `n` to a functor `M` with
+Zariski descent for `ι`, commutes with actions `μ_K`, `μ_M` of the Tate module `𝕋` (morphisms whose
 composites with `s ↦ s ⊗ₜ ε` are the identities): `μ_K` followed by `T` is `T ⊗ 𝕋` followed by
 `μ_M`. -/
 theorem mk₀_comp_eq_mapExactFunctor_comp_mk₀_of_tateSectionOfCyclotomic
