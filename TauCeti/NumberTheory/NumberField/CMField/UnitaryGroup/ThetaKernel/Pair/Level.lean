@@ -30,7 +30,9 @@ needed. Here `x ↦ [k′]⁻¹ x [k]` is the Kronecker matrix `[k′]⁻¹ ⊗ 
 
 ## Main results
 
-* `TauCeti.WeilData.pairWeilRep_ofFinite_modDatum`: `K₀` acts on the datum modulo `𝔪` through `Ψ`.
+* `TauCeti.WeilData.pairWeilRep_ofFinite_modDatum`: `K₀` acts on the datum modulo `𝔪` through `Ψ`,
+  with `TauCeti.WeilData.pairWeilRep_ofFinite_left_modDatum` and
+  `TauCeti.WeilData.pairWeilRep_ofFinite_right_modDatum` for one of the two groups alone.
 * `TauCeti.WeilData.modKernel_mul_ofFinite_left`, `TauCeti.WeilData.modKernel_mul_ofFinite_right`:
   right translation by `K₀` in either variable.
 
@@ -39,7 +41,12 @@ needed. Here `x ↦ [k′]⁻¹ x [k]` is the Kronecker matrix `[k′]⁻¹ ⊗ 
 Adapted from `New.pairWeil_modDatum_stdLevel`, `New.modKernel_mul_stdLevel_left` and
 `New.modKernel_mul_stdLevel_right` in `grh/src/Lib/Weil/DualPair/KernelLaws.lean` of grh-lean
 (https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
-Apache 2.0, Copyright 2026 Anthropic, PBC).
+Apache 2.0, Copyright 2026 Anthropic, PBC). `pairWeilRep_ofFinite_left_modDatum` and
+`pairWeilRep_ofFinite_right_modDatum` generalise `New.Exchange.pairWeil_modDatum_single_mul_right`
+and `New.Exchange.pairWeil_modDatum_single_mul_left` in
+`src/New/Determinant/Exchange/OneSquare.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0) from
+point masses to all functions of residues.
 -/
 
 public noncomputable section
@@ -166,6 +173,43 @@ theorem pairWeilRep_ofFinite_modDatum {k : finiteAdelicUnitaryGroup E n}
     hname _ (W.mem_range_schrodingerCombination hc
       (isSchwartzBruhatAbove_integralBoxResidueLift _ 𝔪.finitePart_ne_bot _)) (funext hlift)]
 
+/-- **Integral finite points of the first group act on the datum modulo `𝔪` through `Ψ`**: for
+`k ∈ K₀(n)`, `ω_{a,b}((1, k), 1)(v ⊗ (lift Ψ · vac))` is `b(det k)⁻¹` times `v ⊗ (lift Ψ′ · vac)`,
+with `Ψ′(x) = Ψ((1 ⊗ [k]ᵀ) x)`, that is `Ψ(x [k])`. -/
+theorem pairWeilRep_ofFinite_left_modDatum {k : finiteAdelicUnitaryGroup E n}
+    (hk : k ∈ integralAdelicUnitaryGroup E n)
+    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))) :
+    W.pairWeilRep s s' a b h₄ h₇ (ofFinite E s k, 1) (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ v) =
+      (b.val (det E s (ofFinite E s k)) : ℂ)⁻¹ •
+        W.modDatum (ε := pairSigns s' s) h𝔪 (fun r ↦ Ψ
+          (((1 : Matrix n' n' _) ⊗ₖ
+            ((integralAdelicUnitaryReduction E n 𝔪.finitePart ⟨k, hk⟩ : GL n _) :
+              Matrix n n _)ᵀ) *ᵥ r)) v := by
+  rw [← map_one (ofFinite E s'), W.pairWeilRep_ofFinite_modDatum a b h₄ h₇ h𝔪 hk (one_mem _),
+    (Subgroup.mk_eq_one _).2 rfl, map_one (integralAdelicUnitaryReduction E n' 𝔪.finitePart),
+    inv_one, pairCharacter_apply]
+  -- The trivial factor contributes `a(det 1) = 1` and `[1] = 1`.
+  simp only [map_one, Units.val_one, one_mul, Units.val_inv_eq_inv_val]
+
+/-- **Integral finite points of the second group act on the datum modulo `𝔪` through `Ψ`**: for
+`k ∈ K₀(n′)`, `ω_{a,b}(1, (1, k))(v ⊗ (lift Ψ · vac))` is `a(det k)` times `v ⊗ (lift Ψ′ · vac)`,
+with `Ψ′(x) = Ψ(([k]⁻¹ ⊗ 1) x)`, that is `Ψ([k]⁻¹ x)`. -/
+theorem pairWeilRep_ofFinite_right_modDatum {k : finiteAdelicUnitaryGroup E n'}
+    (hk : k ∈ integralAdelicUnitaryGroup E n')
+    (Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s))) :
+    W.pairWeilRep s s' a b h₄ h₇ (1, ofFinite E s' k) (W.modDatum (ε := pairSigns s' s) h𝔪 Ψ v) =
+      (a.val (det E s' (ofFinite E s' k)) : ℂ) •
+        W.modDatum (ε := pairSigns s' s) h𝔪 (fun r ↦ Ψ
+          ((((integralAdelicUnitaryReduction E n' 𝔪.finitePart ⟨k, hk⟩)⁻¹ : GL n' _) :
+            Matrix n' n' _) ⊗ₖ (1 : Matrix n n _) *ᵥ r)) v := by
+  rw [← map_one (ofFinite E s), W.pairWeilRep_ofFinite_modDatum a b h₄ h₇ h𝔪 (one_mem _) hk,
+    (Subgroup.mk_eq_one _).2 rfl, map_one (integralAdelicUnitaryReduction E n 𝔪.finitePart),
+    pairCharacter_apply]
+  -- The trivial factor contributes `b(det 1) = 1` and `[1] = 1`.
+  simp only [map_one, Units.val_one, inv_one, mul_one, transpose_one]
+
 variable (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ)
 
 /-- **Right translation by `K₀` in the first variable**: for `k ∈ K₀(n)`,
@@ -181,12 +225,8 @@ theorem modKernel_mul_ofFinite_left {k : finiteAdelicUnitaryGroup E n}
         (((1 : Matrix n' n' _) ⊗ₖ
           ((integralAdelicUnitaryReduction E n 𝔪.finitePart ⟨k, hk⟩ : GL n _) : Matrix n n _)ᵀ) *ᵥ
             r)) P p := by
-  rw [← map_one (ofFinite E s'), modKernel_mul,
-    W.pairWeilRep_ofFinite_modDatum a b h₄ h₇ h𝔪 hk (one_mem _), pairTheta_smul,
-    ← modKernel_apply, modKernel_smul_left, (Subgroup.mk_eq_one _).2 rfl,
-    map_one (integralAdelicUnitaryReduction E n' 𝔪.finitePart), inv_one, pairCharacter_apply]
-  -- The trivial factor contributes `a(det 1) = 1`, `b(det 1) = 1` and `[1] = 1`.
-  simp only [map_one, Units.val_one, one_mul, Units.val_inv_eq_inv_val]
+  rw [modKernel_mul, W.pairWeilRep_ofFinite_left_modDatum a b h₄ h₇ h𝔪 hk, pairTheta_smul,
+    ← modKernel_apply, modKernel_smul_left]
 
 /-- **Right translation by `K₀` in the second variable**: for `k ∈ K₀(n′)`,
 `θ^{a,b}[Ψ, P](p · (1, (1, k))) = θ^{a,b}[a(det k) Ψ′, P](p)` with `Ψ′(x) = Ψ(([k]⁻¹ ⊗ 1) x)`,
@@ -200,12 +240,8 @@ theorem modKernel_mul_ofFinite_right {k : finiteAdelicUnitaryGroup E n'}
       W.modKernel a b h₄ h₇ θ h𝔪 ((a.val (det E s' (ofFinite E s' k)) : ℂ) • fun r ↦ Ψ
         ((((integralAdelicUnitaryReduction E n' 𝔪.finitePart ⟨k, hk⟩)⁻¹ : GL n' _) :
           Matrix n' n' _) ⊗ₖ (1 : Matrix n n _) *ᵥ r)) P p := by
-  rw [← map_one (ofFinite E s), modKernel_mul,
-    W.pairWeilRep_ofFinite_modDatum a b h₄ h₇ h𝔪 (one_mem _) hk, pairTheta_smul,
-    ← modKernel_apply, modKernel_smul_left, (Subgroup.mk_eq_one _).2 rfl,
-    map_one (integralAdelicUnitaryReduction E n 𝔪.finitePart), pairCharacter_apply]
-  -- The trivial factor contributes `a(det 1) = 1`, `b(det 1) = 1` and `[1] = 1`.
-  simp only [map_one, Units.val_one, inv_one, mul_one, transpose_one]
+  rw [modKernel_mul, W.pairWeilRep_ofFinite_right_modDatum a b h₄ h₇ h𝔪 hk, pairTheta_smul,
+    ← modKernel_apply, modKernel_smul_left]
 
 end WeilData
 

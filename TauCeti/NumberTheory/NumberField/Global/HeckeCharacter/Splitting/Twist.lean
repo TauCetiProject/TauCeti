@@ -28,7 +28,9 @@ The rank twists satisfy the identities
 * `(ν υ_1^l)_{k+2l} = ν_k`;
 * `(υ_1^m)_{n+m} = υ^{m−n}`, the case of `n` signs `+1` and `m` signs `−1`;
 * `(ν υ_1^{⌊n/2⌋})_n` is the base change of `ν` for `n` even and the base change times `υ⁻¹` for
-  `n` odd.
+  `n` odd;
+* for `k + l` even, `ν_k ν′_l` is the inverse of the base change of `μ` exactly when
+  `νν′ = μ⁻¹ υ_1^{(k+l)/2}`.
 
 They are instances of the group identities of `TauCeti.Algebra.Group.Hom.SplittingTwist`.
 
@@ -39,6 +41,11 @@ Copyright 2026 Anthropic, PBC), `grh/src/Lib/ClassField/HeckeCharacter/Splitting
 `New.AutChar.spaceChar_mul`, `New.AutChar.spaceChar_inv_mul_upsilonU1_pow`,
 `New.AutChar.spaceChar_add_two_mul`, `New.AutChar.spaceChar_stdChar`,
 `New.AutChar.spaceChar_rankTwist_eq_ite` and `New.AutChar.inv_spaceChar_rankTwist_inv`.
+The criterion for `ν_k ν′_l` to be the inverse of a base change is adapted from
+`New.Exchange.spaceChar_mul_spaceChar_eq_iff` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
 
 ## References
 
@@ -115,6 +122,15 @@ theorem inv_ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_i
       if Even n then ofNormOneHom ν else ofNormOneHom ν * υ :=
   MonoidHom.inv_map_inv_mul_pow_div_two_mul_inv_pow_eq_ite _
     (ofNormOneHom_normOneAutomorphicRestriction hυ) ν n
+
+/-- **Complementary rank twists.** If `k + l` is even, then `ν_k ν′_l` is the inverse of the base
+change of an automorphic character `μ` of `U(1)` exactly when `ν ν′ = μ⁻¹ υ_1^{(k+l)/2}`. -/
+theorem ofNormOneHom_mul_inv_pow_mul_ofNormOneHom_mul_inv_pow_eq_inv_iff
+    (ν ν' μ : normOneAutomorphicCharacters E) {k l : ℕ} (hkl : Even (k + l)) :
+    (ofNormOneHom ν * υ⁻¹ ^ k) * (ofNormOneHom ν' * υ⁻¹ ^ l) = (ofNormOneHom μ)⁻¹ ↔
+      ν * ν' = μ⁻¹ * normOneAutomorphicRestriction υ ^ ((k + l) / 2) :=
+  MonoidHom.map_mul_inv_pow_mul_map_mul_inv_pow_eq_inv_iff _ ofNormOneHom_injective
+    (ofNormOneHom_normOneAutomorphicRestriction hυ) ν ν' μ hkl
 
 end Conj
 
