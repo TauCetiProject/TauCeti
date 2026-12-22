@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar.Radial
 import TauCeti.Analysis.SpecialFunctions.Pow.LogSqWeight
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # The real cone integral of a Fock vector
@@ -93,18 +94,15 @@ variable {Φ : Type*} [Fintype Φ]
 /-- The archimedean Tate character `a ↦ ∏ w, |a w| ^ (2 * z) * (a w / |a w|) ^ (2 * μ w)` of
 `Φ → ℂˣ`, the product of the characters `complexUnitsCharacter (2 * z) (2 * μ w)`, as a continuous
 homomorphism to `ℂˣ`. -/
-def coneCharacter (μ : Φ → ℤ) (z : ℝ) : (Φ → ℂˣ) →ₜ* ℂˣ where
-  toFun a := ∏ w : Φ, complexUnitsCharacter ((2 * z : ℝ) : ℂ) (2 * μ w) (a w)
-  map_one' := by simp only [Pi.one_apply, map_one, Finset.prod_const_one]
-  map_mul' a b := by simp only [Pi.mul_apply, map_mul, Finset.prod_mul_distrib]
-  continuous_toFun :=
-    continuous_finsetProd _ fun w _ ↦ (map_continuous _).comp (continuous_apply w)
+def coneCharacter (μ : Φ → ℤ) (z : ℝ) : (Φ → ℂˣ) →ₜ* ℂˣ :=
+  ∏ w : Φ, (complexUnitsCharacter ((2 * z : ℝ) : ℂ) (2 * μ w)).comp (ContinuousMonoidHom.proj w)
 
 /-- The value of `coneCharacter` in `ℂ` as a product of values of characters of `ℂˣ`. -/
 theorem coe_coneCharacter_apply (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
     (coneCharacter μ z a : ℂ) =
-      ∏ w : Φ, (complexUnitsCharacter ((2 * z : ℝ) : ℂ) (2 * μ w) (a w) : ℂ) :=
-  Units.coe_prod _ _
+      ∏ w : Φ, (complexUnitsCharacter ((2 * z : ℝ) : ℂ) (2 * μ w) (a w) : ℂ) := by
+  simp only [coneCharacter, _root_.prod_apply, ContinuousMonoidHom.coe_comp, Function.comp_apply,
+    ContinuousMonoidHom.proj_apply, Units.coe_prod]
 
 /-- `coneCharacter μ z a` is the product of the angular factors `(a w / ‖a w‖) ^ (2 * μ w)` and of
 the real power `(∏ w, ‖a w‖ ^ 2) ^ z`. -/
