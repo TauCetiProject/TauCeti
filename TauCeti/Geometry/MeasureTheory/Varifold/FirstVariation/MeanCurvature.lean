@@ -15,7 +15,7 @@ import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
-import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # The generalized mean curvature and boundary measure of a varifold
@@ -327,9 +327,9 @@ private theorem firstVariationMeasure_eq_and_ae_eq_of_eq [IsFiniteMeasureOnCompa
   have hζm : AEStronglyMeasurable ζ ρ :=
     (((hH.aestronglyMeasurable.norm.aemeasurable.inv.aestronglyMeasurable.smul
       hH.aestronglyMeasurable).neg.congr
-      ((ae_piecewise_eq_of_measure_compl_eq_zero hμZ).mono fun x hx ↦ hx.symm)).mono_ac
+      ((TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero hμZ).mono fun x hx ↦ hx.symm)).mono_ac
         (withDensity_absolutelyContinuous _ _)).add_measure
-      (hηm.congr ((ae_piecewise_eq_of_measure_eq_zero hσZ).mono fun x hx ↦ hx.symm))
+      (hηm.congr ((TauCeti.ae_piecewise_eq_of_measure_eq_zero hσZ).mono fun x hx ↦ hx.symm))
   have hζ1 : ∀ᵐ x ∂ρ, ‖ζ x‖ = 1 := ae_norm_piecewise_withDensity_add_eq_one hσZ hμZ hf hη1
   have hζi : LocallyIntegrable ζ ρ :=
     (memLp_top_of_bound hζm 1 (hζ1.mono fun x hx ↦ hx.le)).locallyIntegrable le_top

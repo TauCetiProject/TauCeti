@@ -191,7 +191,8 @@ theorem ae_norm_firstVariationVector_eq_one {V : Measure (G k)} :
 /-! ### The Riesz representation of the first variation -/
 
 /-- The `C¹` fields of compact support, as a submodule. -/
-local notation "𝒳" => compactlySupportedContMDiffSections I E (fun x : M ↦ TangentSpace I x) 1
+local notation "𝒳" =>
+  ContMDiffSection.compactlySupported I E (1 : ℕ∞) (fun x : M ↦ TangentSpace I x)
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] in
@@ -203,28 +204,44 @@ private theorem tsupport_eq_tsupport_norm (X : (x : M) → TangentSpace I x) :
     tsupport (α := E) X = tsupport fun x ↦ ‖X x‖ :=
   (tsupport_norm_eq_closure_setOf_ne_zero X).symm
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+omit [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] in
-/-- A tangent field, read as a map `M → E`, has compact support iff its fibre norm does. -/
-private theorem hasCompactSupport_iff_norm {X : (x : M) → TangentSpace I x} :
-    HasCompactSupport (β := E) X ↔ HasCompactSupport fun x ↦ ‖X x‖ :=
-  iff_of_eq (congrArg IsCompact (tsupport_eq_tsupport_norm X))
+/-- The closed support of a `C¹` section of the tangent bundle, read as a map `M → E`, is its
+closed support as a section. -/
+private theorem tsupport_coe (s : Cₛ^(1 : ℕ∞)⟮I; E, (TangentSpace I : M → Type _)⟯) :
+    tsupport (α := E) s = s.tsupport :=
+  (tsupport_eq_tsupport_norm s).trans
+    ((tsupport_norm_eq_closure_setOf_ne_zero s).trans s.tsupport_def.symm)
 
 omit [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] in
-private theorem mem_iff {X : (x : M) → TangentSpace I x} : X ∈ 𝒳 ↔
-    ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)) ∧
-      HasCompactSupport (β := E) X := by
-  rw [hasCompactSupport_iff_norm, mem_compactlySupportedContMDiffSections_iff]
-  rfl
+/-- A compactly supported `C¹` section of the tangent bundle is a `C¹` field of compact support,
+read as a map `M → E`. -/
+private theorem contMDiff_and_hasCompactSupport (X : 𝒳) :
+    ContMDiff I I.tangent 1
+        (fun x ↦ (⟨x, (X : (x : M) → TangentSpace I x) x⟩ : TangentBundle I M)) ∧
+      HasCompactSupport (β := E) (X : (x : M) → TangentSpace I x) :=
+  ⟨(X : Cₛ^(1 : ℕ∞)⟮I; E, (TangentSpace I : M → Type _)⟯).contMDiff, (congrArg IsCompact
+    (tsupport_coe _)).mpr (ContMDiffSection.mem_compactlySupported.1 X.property)⟩
+
+omit [FiniteDimensional ℝ E]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M] in
+/-- A `C¹` field of compact support, read as a map `M → E`, is a compactly supported `C¹` section
+of the tangent bundle. -/
+private theorem mk_mem {X : (x : M) → TangentSpace I x}
+    (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
+    (hXc : HasCompactSupport (β := E) X) :
+    (⟨X, hX⟩ : Cₛ^(1 : ℕ∞)⟮I; E, (TangentSpace I : M → Type _)⟯) ∈ 𝒳 :=
+  ContMDiffSection.mem_compactlySupported.2 ((congrArg IsCompact (tsupport_coe ⟨X, hX⟩)).mp hXc)
 
 /-- The first variation as a linear functional on the `C¹` fields of compact support. -/
 private def firstVariationₗ (V : Measure (G k)) [IsFiniteMeasureOnCompacts V] : 𝒳 →ₗ[ℝ] ℝ where
   toFun X := firstVariation I V X
-  map_add' X Y := firstVariation_add I V (mem_iff.1 X.property).1 (mem_iff.1 Y.property).1
-    (mem_iff.1 X.property).2 (mem_iff.1 Y.property).2
-  map_smul' c X :=
-    firstVariation_const_smul I V c ((mem_iff.1 X.property).1.mdifferentiable one_ne_zero)
+  map_add' X Y := firstVariation_add I V (contMDiff_and_hasCompactSupport X).1
+    (contMDiff_and_hasCompactSupport Y).1 (contMDiff_and_hasCompactSupport X).2
+    (contMDiff_and_hasCompactSupport Y).2
+  map_smul' c X := firstVariation_const_smul I V c
+    ((contMDiff_and_hasCompactSupport X).1.mdifferentiable one_ne_zero)
 
 variable [I.Boundaryless] [T2Space M] [SecondCountableTopology M] [BorelSpace M]
 
@@ -232,18 +249,17 @@ private theorem represents {V : Measure (G k)} [IsFiniteMeasureOnCompacts V]
     (hV : HasLocallyBoundedFirstVariation I V) :
     Represents I V (firstVariationMeasure I V) (firstVariationVector I V) := by
   obtain ⟨μ, η, hμ, hηm, hη, hrep, hsup⟩ := exists_apply_eq_integral_inner_contMDiffSection
-    (T := firstVariationₗ V) fun K hK ↦ (hV K hK).imp fun C hC X hXK hX ↦
-      (le_abs_self _).trans (hC X (mem_iff.1 X.property).1
-        ((tsupport_eq_tsupport_norm _).trans_subset hXK) hX)
-  refine represents_of_exists ⟨(μ, η), hμ, hηm, hη, fun X hX hXc ↦ hrep ⟨X, mem_iff.2 ⟨hX, hXc⟩⟩,
+    (F := E) (E := fun x : M ↦ TangentSpace I x) (n := 1) (T := firstVariationₗ V)
+    fun K hK ↦ (hV K hK).imp fun C hC X hXK hX ↦ (le_abs_self _).trans
+      (hC X (contMDiff_and_hasCompactSupport X).1 ((tsupport_coe _).trans_subset hXK) hX)
+  refine represents_of_exists ⟨(μ, η), hμ, hηm, hη, fun X hX hXc ↦ hrep ⟨⟨X, hX⟩, mk_mem hX hXc⟩,
     fun U hU ↦ (hsup U hU).trans (le_antisymm (iSup_le fun X ↦ iSup₂_le fun hXU hX ↦ ?_)
       (iSup_le fun X ↦ iSup₂_le fun hX hXc ↦ iSup₂_le fun hXU hX1 ↦ ?_))⟩
-  · exact le_iSup_of_le (X : (x : M) → TangentSpace I x) (le_iSup₂_of_le (mem_iff.1 X.property).1
-      (mem_iff.1 X.property).2 (le_iSup₂_of_le
-        ((tsupport_eq_tsupport_norm _).trans_subset hXU) hX
-        le_rfl))
-  · exact le_iSup_of_le ⟨X, mem_iff.2 ⟨hX, hXc⟩⟩
-      (le_iSup₂_of_le ((tsupport_eq_tsupport_norm _).symm.trans_subset hXU) hX1 le_rfl)
+  · exact le_iSup_of_le (X : (x : M) → TangentSpace I x)
+      (le_iSup₂_of_le (contMDiff_and_hasCompactSupport X).1 (contMDiff_and_hasCompactSupport X).2
+        (le_iSup₂_of_le ((tsupport_coe _).trans_subset hXU) hX le_rfl))
+  · exact le_iSup_of_le ⟨⟨X, hX⟩, mk_mem hX hXc⟩
+      (le_iSup₂_of_le ((tsupport_coe ⟨X, hX⟩).symm.trans_subset hXU) hX1 le_rfl)
 
 /-- **The Riesz representation of the first variation.** If `V` has locally bounded first variation,
 then `δV(X) = ∫ ⟪η, X⟫ d‖δV‖` for every compactly supported `C¹` vector field `X`. -/
@@ -314,8 +330,8 @@ theorem firstVariationMeasure_eq_and_ae_eq_firstVariationVector
     (T := firstVariationₗ V) aestronglyMeasurableSection_firstVariationVector hηm
     ae_norm_firstVariationVector_eq_one hη
     (fun X ↦ firstVariation_eq_integral_inner (hasLocallyBoundedFirstVariation_of_eq hη h)
-      (mem_iff.1 X.property).1 (mem_iff.1 X.property).2)
-    fun X ↦ h X (mem_iff.1 X.property).1 (mem_iff.1 X.property).2
+      (contMDiff_and_hasCompactSupport X).1 (contMDiff_and_hasCompactSupport X).2)
+    fun X ↦ h X (contMDiff_and_hasCompactSupport X).1 (contMDiff_and_hasCompactSupport X).2
 
 /-! ### Stationary varifolds -/
 

@@ -22,7 +22,10 @@ everywhere.
 
 A property holding almost everywhere holds at every point of positive mass
 (`Filter.Eventually.self_of_ae_of_measure_singleton_ne_zero`), and almost every point lies in
-none of the null sets of a countable family (`TauCeti.ae_forall_notMem_of_measure_eq_zero`).
+none of the null sets of a countable family (`TauCeti.ae_forall_notMem_of_measure_eq_zero`). A
+function defined piecewise on `Z` agrees almost everywhere with its first branch for a measure
+vanishing off `Z`, and with its second branch for a measure vanishing on `Z`
+(`TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero`, `TauCeti.ae_piecewise_eq_of_measure_eq_zero`).
 -/
 
 public section
@@ -49,6 +52,22 @@ theorem ae_forall_notMem_of_measure_eq_zero {κ : Type*} [Countable κ] (B : κ 
   by_cases h : μ (B i) = 0
   · filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with a ha _ using ha
   · exact .of_forall fun a h' ↦ absurd h' h
+
+/-- A piecewise function equals its first branch almost everywhere for a measure vanishing off the
+piece. -/
+theorem ae_piecewise_eq_of_measure_compl_eq_zero {Z : Set α} [DecidablePred (· ∈ Z)]
+    {β : α → Type*} {f g : (x : α) → β x} (hZ : μ Zᶜ = 0) :
+    ∀ᵐ x ∂μ, Z.piecewise f g x = f x := by
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hZ] with x hx
+  exact Set.piecewise_eq_of_mem _ _ _ (not_not.1 hx)
+
+/-- A piecewise function equals its second branch almost everywhere for a measure vanishing on the
+piece. -/
+theorem ae_piecewise_eq_of_measure_eq_zero {Z : Set α} [DecidablePred (· ∈ Z)]
+    {β : α → Type*} {f g : (x : α) → β x} (hZ : μ Z = 0) :
+    ∀ᵐ x ∂μ, Z.piecewise f g x = g x := by
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hZ] with x hx
+  exact Set.piecewise_eq_of_notMem _ _ _ hx
 
 /-- Almost everywhere inequalities between two families of functions pass to their almost
 everywhere limits along a countably generated filter when the order relation is closed.

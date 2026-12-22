@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # Pairings with a unit field along a Lebesgue decomposition
@@ -67,22 +68,6 @@ section Piecewise
 
 variable {Z : Set α} [DecidablePred (· ∈ Z)] {h η' : (x : α) → F x}
 
-/-- A piecewise function equals its first branch almost everywhere for a measure vanishing off the
-piece. -/
-theorem ae_piecewise_eq_of_measure_compl_eq_zero {β : α → Type*} {f g : (x : α) → β x}
-    (hZ : μ Zᶜ = 0) :
-    ∀ᵐ x ∂μ, Z.piecewise f g x = f x := by
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hZ] with x hx
-  exact piecewise_eq_of_mem _ _ _ (not_not.1 hx)
-
-/-- A piecewise function equals its second branch almost everywhere for a measure vanishing on the
-piece. -/
-theorem ae_piecewise_eq_of_measure_eq_zero {β : α → Type*} {f g : (x : α) → β x}
-    (hZ : σ Z = 0) :
-    ∀ᵐ x ∂σ, Z.piecewise f g x = g x := by
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hZ] with x hx
-  exact piecewise_eq_of_notMem _ _ _ hx
-
 /-- The field equal to `-h/|h|` on `Z` and to a unit field `η'` off `Z` has norm one almost
 everywhere for `|h| μ + σ`, if `μ` vanishes off `Z` and `σ` on `Z`. -/
 theorem ae_norm_piecewise_withDensity_add_eq_one (hσZ : σ Z = 0) (hμZ : μ Zᶜ = 0)
@@ -91,9 +76,9 @@ theorem ae_norm_piecewise_withDensity_add_eq_one (hσZ : σ Z = 0) (hμZ : μ Z�
       ‖Z.piecewise (fun x ↦ -(‖h x‖⁻¹ • h x)) η' x‖ = 1 := by
   rw [ae_add_measure_iff]
   refine ⟨(ae_withDensity_iff' hf).2 ?_, ?_⟩
-  · filter_upwards [ae_piecewise_eq_of_measure_compl_eq_zero hμZ] with x hx hx0
+  · filter_upwards [TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero hμZ] with x hx hx0
     rw [hx, norm_neg, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ (by simpa using hx0)]
-  · filter_upwards [ae_piecewise_eq_of_measure_eq_zero hσZ, hη1] with x hx hx1
+  · filter_upwards [TauCeti.ae_piecewise_eq_of_measure_eq_zero hσZ, hη1] with x hx hx1
     rw [hx, hx1]
 
 /-- If `μ` vanishes off `Z` and `σ` on `Z`, then `-∫ ⟪h, f⟫ dμ + ∫ ⟪η', f⟫ dσ` is the integral of
@@ -105,8 +90,10 @@ theorem integral_inner_piecewise_withDensity_add (hσZ : σ Z = 0) (hμZ : μ Z�
     ∫ x, ⟪Z.piecewise (fun x ↦ -(‖h x‖⁻¹ • h x)) η' x, f x⟫
         ∂(μ.withDensity (fun x ↦ ‖h x‖ₑ) + σ) =
       -∫ x, ⟪h x, f x⟫ ∂μ + ∫ x, ⟪η' x, f x⟫ ∂σ := by
-  have hζμ := ae_piecewise_eq_of_measure_compl_eq_zero (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hμZ
-  have hζσ := ae_piecewise_eq_of_measure_eq_zero (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hσZ
+  have hζμ := TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero
+    (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hμZ
+  have hζσ := TauCeti.ae_piecewise_eq_of_measure_eq_zero
+    (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hσZ
   rw [TauCeti.MeasureTheory.integral_withDensity_add hf (ae_of_all _ fun _ ↦ eNorm_lt_top) hi,
     ← integral_neg]
   congr 1
@@ -134,7 +121,7 @@ theorem ae_eq_neg_toReal_rnDeriv_smul_of_eq_withDensity_add [SigmaFinite ν] (h�
       (Measure.eq_withDensity_rnDeriv₀ hf hσ (hν.trans (add_comm _ _)))
   have hη' := (ae_withDensity_iff' hf).1
     (Measure.absolutelyContinuous_of_le (hν ▸ Measure.le_add_right le_rfl) hη)
-  filter_upwards [hr, hη', ae_piecewise_eq_of_measure_compl_eq_zero
+  filter_upwards [hr, hη', TauCeti.ae_piecewise_eq_of_measure_compl_eq_zero
     (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hμZ] with x hr hη hZ
   rw [← hr, toReal_eNorm]
   rcases eq_or_ne (h x) 0 with h0 | h0
@@ -150,7 +137,7 @@ theorem ae_eq_of_eq_withDensity_add_of_ae_eq_piecewise (hσZ : σ Z = 0)
     (hη : ∀ᵐ x ∂ν, η x = Z.piecewise (fun x ↦ -(‖h x‖⁻¹ • h x)) η' x) :
     ∀ᵐ x ∂σ, η' x = η x := by
   filter_upwards [Measure.absolutelyContinuous_of_le (hν ▸ Measure.le_add_left le_rfl) hη,
-    ae_piecewise_eq_of_measure_eq_zero (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hσZ]
+    TauCeti.ae_piecewise_eq_of_measure_eq_zero (f := fun x ↦ -(‖h x‖⁻¹ • h x)) (g := η') hσZ]
     with x hη hZ
   rw [hη, hZ]
 

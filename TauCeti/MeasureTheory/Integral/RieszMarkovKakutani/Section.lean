@@ -259,6 +259,29 @@ end Bundle.Trivialization
 
 namespace TauCeti
 
+section Bound
+
+variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E] [MeasurableSpace B]
+  {L : compactlySupportedSections F E →ₗ[ℝ] ℝ}
+
+/-- A functional represented by a measure finite on compact sets and a section of norm at most one
+almost everywhere is bounded on the sections of norm at most one supported in each compact set. -/
+theorem exists_le_of_apply_eq_integral_inner_section {μ : Measure B} [IsFiniteMeasureOnCompacts μ]
+    {η : ∀ x, E x} (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1)
+    (h : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ)
+    (K : Set B) (hK : IsCompact K) :
+    ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
+      tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C := by
+  refine ⟨μ.real K, fun X hXK hX ↦ ?_⟩
+  rw [h X]
+  refine (le_abs_self _).trans ?_
+  rw [← Real.norm_eq_abs, ← toReal_eNorm]
+  exact ENNReal.toReal_mono hK.measure_lt_top.ne (eNorm_integral_inner_le_measure hη hX hXK)
+
+end Bound
+
 section Global
 
 variable {B F : Type*} [TopologicalSpace B] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -583,22 +606,6 @@ private theorem exists_apply_eq_integral_inner_section_aux
     (supOn_le_of_apply_eq_integral (hrep 0).norm hrepX W)⟩
   rw [hW.measure_eq_iSup_isCompact μ]
   exact iSup₂_le fun K hKW ↦ iSup_le fun hK ↦ measure_le_supOn hVo hVu hrep hsup hrepX hW hK hKW
-
-omit [FiniteDimensional ℝ H] [ChartedSpace H B] [IsContinuousRiemannianBundle F E]
-  [FiniteDimensional ℝ F] [SecondCountableTopology B] [T2Space B] [BorelSpace B] in
-/-- A functional represented by a measure finite on compact sets and a section of norm at most one
-almost everywhere is bounded on the sections of norm at most one supported in each compact set. -/
-theorem exists_le_of_apply_eq_integral_inner_section {μ : Measure B} [IsFiniteMeasureOnCompacts μ]
-    {η : ∀ x, E x} (hη : ∀ᵐ x ∂μ, ‖η x‖ ≤ 1)
-    (h : ∀ X : compactlySupportedSections F E, L X = ∫ x, ⟪η x, (X : ∀ x, E x) x⟫ ∂μ)
-    (K : Set B) (hK : IsCompact K) :
-    ∃ C : ℝ, ∀ X : compactlySupportedSections F E,
-      tsupport (fun x ↦ ‖(X : ∀ x, E x) x‖) ⊆ K → (∀ x, ‖(X : ∀ x, E x) x‖ ≤ 1) → L X ≤ C := by
-  refine ⟨μ.real K, fun X hXK hX ↦ ?_⟩
-  rw [h X]
-  refine (le_abs_self _).trans ?_
-  rw [← Real.norm_eq_abs, ← toReal_eNorm]
-  exact ENNReal.toReal_mono hK.measure_lt_top.ne (eNorm_integral_inner_le_measure hη hX hXK)
 
 include H in
 /-- `TauCeti.measure_eq_and_ae_eq_of_apply_eq_integral_inner_section` when the model fibre is an

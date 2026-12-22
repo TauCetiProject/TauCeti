@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Integral.InnerSection
 import TauCeti.MeasureTheory.Integral.LebesgueDecomposition
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # The generalized mean curvature and boundary measure on a Riemannian manifold
