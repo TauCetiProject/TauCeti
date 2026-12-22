@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.AdicCompletion.Pi
-import TauCeti.RingTheory.Perfectoid.AMax.FrobeniusTwist
+import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 
 /-!
 # Frobenius equations on `A_max` and `B⁺_max`
