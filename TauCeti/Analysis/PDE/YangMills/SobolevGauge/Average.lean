@@ -48,8 +48,8 @@ open scoped ENNReal NNReal Matrix.Norms.Frobenius
 namespace ClosedSubgroup
 
 variable {n 𝕜 E : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
-  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E]
-  [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+  [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  {μ : Measure E} [μ.IsAddHaarMeasure] {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
   {Ω : Opens E} {O : E → Matrix n n 𝕜}
 
 /-- **Averages of a critical gauge transformation over small balls lie near `G`.** Let

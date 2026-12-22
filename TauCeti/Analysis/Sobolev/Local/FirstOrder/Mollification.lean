@@ -13,7 +13,8 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.Sobolev.Mollification.Interior
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.MemLpLoc.Convolution
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Mollification in the first-order local Sobolev class
@@ -34,7 +35,7 @@ radii tend to `0`:
   (`TauCeti.MemW1pLoc.tendsto_eLpNorm_normed_convolution_sub`,
   `TauCeti.MemW1pLoc.tendsto_eLpNorm_fderiv_normed_convolution_sub`);
 * if `u` is continuous on `Ω`, then `φ i ⋆ u → u` uniformly on `s`
-  (`TauCeti.tendstoUniformlyOn_normed_convolution_of_isCompact_closure`).
+  (`ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn`, with no weak derivative).
 
 In particular `u` is the limit in `W^{1,p}(s)` of functions that are smooth on all of `E`, and also
 the uniform limit on `s` if `u` is continuous (`TauCeti.MemW1pLoc.exists_seq_contDiff_tendsto`).
@@ -91,18 +92,7 @@ theorem HasWeakFDerivOn.hasFDerivAt_normed_convolution (h : HasWeakFDerivOn μ �
 
 section Eventually
 
-variable {ι : Type*} {l : Filter ι} {φ : ι → ContDiffBump (0 : E)} {r : ι → ℝ}
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- For radii tending to `0`, the closed balls of these radii about the points of a
-set with compact closure in `Ω` eventually lie in `Ω`. -/
-private theorem eventually_forall_closedBall_subset
-    (hr : Tendsto r l (𝓝 0)) (hs : IsCompact (closure s))
-    (hsΩ : closure s ⊆ Ω) : ∀ᶠ i in l, ∀ x ∈ s, closedBall x (r i) ⊆ Ω := by
-  obtain ⟨δ, hδ, hδΩ⟩ := hs.exists_cthickening_subset_open Ω.isOpen hsΩ
-  filter_upwards [hr.eventually (eventually_le_nhds hδ)] with i hi x hx
-  exact (closedBall_subset_closedBall hi).trans
-    ((closedBall_subset_cthickening (subset_closure hx) δ).trans hδΩ)
+variable {ι : Type*} {l : Filter ι} {φ : ι → ContDiffBump (0 : E)}
 
 /-- **Smoothness of the mollifications.** Let `Du` be a weak derivative of `u` on `Ω` and `s` a set
 with compact closure in `Ω`. For bumps `φ i` whose outer radii tend to `0`, the mollification of `u`
@@ -113,61 +103,15 @@ theorem HasWeakFDerivOn.eventually_contDiffAt_and_hasFDerivAt_normed_convolution
     ∀ᶠ i in l, ∀ x ∈ s, ContDiffAt ℝ (⊤ : ℕ∞) ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] u) x ∧
       HasFDerivAt ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] u)
         (((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] Du) x) x := by
-  filter_upwards [eventually_forall_closedBall_subset hφ hs hsΩ] with i hi x hx
+  obtain ⟨V, -, δ, hδ, -, hVΩ, hδV⟩ := hs.exists_isOpen_closedBall_subset Ω.isOpen hsΩ
+  filter_upwards [hφ.eventually (eventually_le_nhds hδ)] with i hi x hx
+  have hB : closedBall x (φ i).rOut ⊆ Ω :=
+    (hδV x (subset_closure hx) _ hi).trans (subset_closure.trans hVΩ)
   refine ⟨(φ i).contDiff_normed.contDiffAt_convolution_left_of_locallyIntegrableOn ?_ Ω.isOpen
-    h.locallyIntegrableOn (hi x hx), h.hasFDerivAt_normed_convolution (φ i) (hi x hx)⟩
+    h.locallyIntegrableOn hB, h.hasFDerivAt_normed_convolution (φ i) hB⟩
   rw [(φ i).support_normed_eq]
   exact ball_subset_closedBall
 
-variable [CompleteSpace F]
-
-/-- **Local `Lᵖ` convergence of mollifications.** For `1 ≤ p < ∞` and `f` locally `Lᵖ` on `Ω`, the
-mollifications of `f` by bumps whose outer radii tend to `0` converge to `f` in `Lᵖ(s)`, for every
-set `s` with compact closure in `Ω`. -/
-theorem MemLpLoc.tendsto_eLpNorm_normed_convolution_sub {f : E → F} (hf : MemLpLoc p Ω f μ)
-    (hp : 1 ≤ p) (hp' : p ≠ ∞) (hφ : Tendsto (fun i ↦ (φ i).rOut) l (𝓝 0))
-    (hs : IsCompact (closure s)) (hsΩ : closure s ⊆ Ω) :
-    Tendsto (fun i ↦ eLpNorm ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] f - f) p (μ.restrict s)) l
-      (𝓝 0) := by
-  have : Fact (1 ≤ p) := ⟨hp⟩
-  obtain ⟨δ, hδ, hδΩ⟩ := hs.exists_cthickening_subset_open Ω.isOpen hsΩ
-  refine tendsto_eLpNorm_normed_convolution_sub_restrict hp' hφ hδ
-    ((memLpLoc_iff.1 hf _ hδΩ hs.cthickening).mono_measure (Measure.restrict_mono ?_ le_rfl))
-  exact (thickening_closure (s := s) ▸ thickening_subset_cthickening δ (closure s) :)
-
-/-- **Local uniform convergence of mollifications.** If `f` is continuous on `Ω`, its mollifications
-by bumps whose outer radii tend to `0` converge to `f` uniformly on every set with compact closure
-in `Ω`. -/
-theorem tendstoUniformlyOn_normed_convolution_of_isCompact_closure {f : E → F}
-    (hf : ContinuousOn f Ω) (hφ : Tendsto (fun i ↦ (φ i).rOut) l (𝓝 0))
-    (hs : IsCompact (closure s)) (hsΩ : closure s ⊆ Ω) :
-    TendstoUniformlyOn (fun i ↦ (φ i).normed μ ⋆[lsmul ℝ ℝ, μ] f) f l s :=
-  (ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn hφ hs
-    (Ω.isOpen.mem_nhdsSet.2 hsΩ) hf).mono subset_closure
-
-/-- On a set of finite measure, convergence to `0` in `L¹` implies convergence to `0` in `Lᵖ` for
-`p ≤ 1`. -/
-private theorem tendsto_eLpNorm_restrict_zero_of_le_one {X G : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup G] {ν : Measure X} {t : Set X} {g : ι → X → G} (hp : p ≤ 1) (ht : ν t ≠ ∞)
-    (h : Tendsto (fun i ↦ eLpNorm (g i) 1 (ν.restrict t)) l (𝓝 0)) :
-    Tendsto (fun i ↦ eLpNorm (g i) p (ν.restrict t)) l (𝓝 0) := by
-  rcases eq_or_ne p 0 with rfl | hp0
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [h.eventually_ne ENNReal.zero_ne_top] with i hi
-    have hm : AEStronglyMeasurable (g i) (ν.restrict t) := by
-      by_contra hm
-      exact hi (eLpNorm_of_not_aestronglyMeasurable hm)
-    exact (eLpNorm_exponent_zero hm).symm
-  · have hp1 : 1 ≤ p.toReal⁻¹ := (one_le_inv₀
-      (ENNReal.toReal_pos hp0 (hp.trans_lt ENNReal.one_lt_top).ne)).2
-        (by simpa using ENNReal.toReal_mono ENNReal.one_ne_top hp)
-    have hc : ν t ^ (p.toReal⁻¹ - 1) ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (by linarith) ht
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa using ENNReal.Tendsto.mul_const h (Or.inr hc)) (fun _ ↦ zero_le) fun i ↦ ?_
-    simpa using eLpNorm_le_eLpNorm_mul_rpow_measure_univ_of_pos (f := g i) (μ := ν.restrict t) hp
-      hp0.pos
-
-omit [CompleteSpace F] in
 /-- **Mollifications converge in `Lᵖ(s)`.** For `p < ∞` and `u ∈ W^{1,p}_loc(Ω; F)`, the
 mollifications of `u` converge to `u` in `Lᵖ(s)`, for every set `s` with compact closure in `Ω`. -/
 theorem MemW1pLoc.tendsto_eLpNorm_normed_convolution_sub (hu : MemW1pLoc p Ω u μ) (hp : p ≠ ∞)
@@ -176,15 +120,9 @@ theorem MemW1pLoc.tendsto_eLpNorm_normed_convolution_sub (hu : MemW1pLoc p Ω u 
     Tendsto (fun i ↦ eLpNorm ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] u - u) p (μ.restrict s)) l
       (𝓝 0) := by
   have := hu.completeSpace
-  rcases le_total 1 p with hp1 | hp1
-  · exact hu.memLpLoc.tendsto_eLpNorm_normed_convolution_sub hp1 hp hφ hs hsΩ
-  · have hu1 : MemLpLoc 1 Ω u μ :=
-      (memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed).2 hu.locallyIntegrableOn
-    exact tendsto_eLpNorm_restrict_zero_of_le_one hp1
-      ((measure_mono subset_closure).trans_lt hs.measure_lt_top).ne
-      (hu1.tendsto_eLpNorm_normed_convolution_sub le_rfl ENNReal.one_ne_top hφ hs hsΩ)
+  exact hu.memLpLoc.tendsto_eLpNorm_normed_convolution_sub hu.locallyIntegrableOn hp Ω.isOpen hφ hs
+    hsΩ
 
-omit [CompleteSpace F] in
 /-- **The derivatives of the mollifications converge in `Lᵖ(s)`.** For `p < ∞` and
 `u ∈ W^{1,p}_loc(Ω; F)` with weak derivative `Du`, the derivatives of the mollifications of `u`
 converge to `Du` in `Lᵖ(s)`, for every set `s` with compact closure in `Ω`. -/
@@ -204,15 +142,9 @@ theorem MemW1pLoc.tendsto_eLpNorm_fderiv_normed_convolution_sub (hu : MemW1pLoc 
     tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h (fun _ ↦ zero_le) fun _ ↦
       eLpNorm_mono_measure _ (Measure.restrict_mono hst le_rfl)
   have key : Tendsto (fun i ↦ eLpNorm ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] Du - Du) p (μ.restrict t)) l
-      (𝓝 0) := by
-    rcases le_total 1 p with hp1 | hp1
-    · exact (hu.memLpLoc_of_hasWeakFDerivOn hDu).tendsto_eLpNorm_normed_convolution_sub hp1 hp hφ
-        htc htΩ
-    · have hD1 : MemLpLoc 1 Ω Du μ := (memLpLoc_one_iff_locallyIntegrableOn
-        Ω.isOpen.isLocallyClosed).2 hDu.locallyIntegrableOn_deriv
-      exact tendsto_eLpNorm_restrict_zero_of_le_one hp1 hs.measure_lt_top.ne
-        (hD1.tendsto_eLpNorm_normed_convolution_sub le_rfl ENNReal.one_ne_top hφ htc
-          htΩ)
+      (𝓝 0) :=
+    (hu.memLpLoc_of_hasWeakFDerivOn hDu).tendsto_eLpNorm_normed_convolution_sub
+      hDu.locallyIntegrableOn_deriv hp Ω.isOpen hφ htc htΩ
   refine key.congr' ?_
   filter_upwards [hDu.eventually_contDiffAt_and_hasFDerivAt_normed_convolution hφ htc
     htΩ] with i hi
@@ -256,7 +188,7 @@ theorem MemW1pLoc.exists_seq_contDiff_tendsto (hu : MemW1pLoc p Ω u μ)
       eLpNorm_congr_ae (hsW'.mono fun x hx ↦ ?_),
     hw.tendsto_eLpNorm_fderiv_normed_convolution_sub hDw hp hφ hs hsW, fun hc ↦ ?_⟩
   · rw [Pi.sub_apply, Pi.sub_apply, hWu hx]
-  · exact (tendstoUniformlyOn_normed_convolution_of_isCompact_closure (Ω := ⟨W, hWo⟩)
-      ((hc.mono hle).congr hWu) hφ hs hsW).congr_right hsu
+  · exact ((ContDiffBump.tendstoUniformlyOn_normed_convolution_of_continuousOn hφ hs
+      (hWo.mem_nhdsSet.2 hsW) ((hc.mono hle).congr hWu)).mono subset_closure).congr_right hsu
 
 end TauCeti

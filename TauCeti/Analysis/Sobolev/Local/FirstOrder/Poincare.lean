@@ -11,12 +11,16 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Convolution
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
+import TauCeti.Analysis.Calculus.BumpFunction.MeanOscillation
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompactExhaustion
 import TauCeti.MeasureTheory.Function.MemLpLoc.Ball
+import TauCeti.MeasureTheory.Function.MemLpLoc.Convolution
+import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -32,7 +36,9 @@ not be. For `1 ≤ p ≤ ∞`:
   for `C¹` functions, `TauCeti.eLpNorm_sub_setAverage_le_of_convex`, and does not depend on `F`. It
   is not sharp.
 * `⨍_B ‖u - u_B‖ ≤ C r ^ (1 - n/p) ‖Du‖_{Lᵖ(B)}`, with `C` depending on `n`, `p` and the
-  normalization of `μ` (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le`).
+  normalization of `μ` (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le`). At
+  `p = n` the power of the radius disappears
+  (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_finrank`).
 * If `φ` is a smooth bump centred at `0` with outer radius `r ≤ K φ.rIn`, the same bound holds with
   `u_B` replaced by the value `(φ ⋆ u) x` of the mollification at the centre of `B`, and the
   constant multiplied by `1 + K ^ n`
@@ -79,37 +85,18 @@ private theorem ofReal_wirtinger_const {s : ℝ} (hs : 0 < s) :
   congr 1
   field_simp
 
-/-- Functions converging in `L¹` of a set to an integrable function are eventually integrable. -/
-private theorem eventually_integrableOn_of_tendsto_eLpNorm_sub {X G : Type*} [MeasurableSpace X]
-    [NormedAddCommGroup G] {ν : Measure X} {w : X → G} {v : ℕ → X → G} {t : Set X}
-    (hw : IntegrableOn w t ν)
-    (hv : Tendsto (fun k ↦ eLpNorm (v k - w) 1 (ν.restrict t)) atTop (𝓝 0)) :
-    ∀ᶠ k in atTop, IntegrableOn (v k) t ν := by
-  filter_upwards [hv.eventually_ne ENNReal.zero_ne_top] with k hk
-  have hd : MemLp (v k - w) 1 (ν.restrict t) :=
-    (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hk.lt_top
-  exact ((memLp_one_iff_integrable.1 hd).add hw).congr (.of_forall fun y ↦ by simp)
-
-/-- The averages of an integrable function over balls of radii increasing to `r` converge to its
-average over the ball of radius `r`. -/
-private theorem tendsto_setAverage_ball (hr : 0 < r) (hu : IntegrableOn u (ball x r) μ) {s : ℕ → ℝ}
-    (hsm : StrictMono s) (hsr : ∀ k, s k ∈ Ioo 0 r) (hs : Tendsto s atTop (𝓝 r)) :
-    Tendsto (fun k ↦ ⨍ z in ball x (s k), u z ∂μ) atTop (𝓝 (⨍ z in ball x r, u z ∂μ)) := by
-  have hU : ⋃ k, ball x (s k) = ball x r := by
-    refine Subset.antisymm (iUnion_subset fun k ↦ ball_subset_ball (hsr k).2.le) fun y hy ↦ ?_
-    obtain ⟨k, hk⟩ := (hs.eventually (eventually_gt_nhds (mem_ball.1 hy))).exists
-    exact mem_iUnion.2 ⟨k, hk⟩
-  have hvol : Tendsto (fun k ↦ μ.real (ball x (s k))) atTop (𝓝 (μ.real (ball x r))) := by
-    simp_rw [Measure.addHaar_real_ball_of_pos μ x hr,
-      fun k ↦ Measure.addHaar_real_ball_of_pos μ x (hsr k).1]
-    exact (hs.pow _).mul_const _
-  simp_rw [setAverage_eq]
-  refine (hvol.inv₀ ?_).smul ?_
-  · exact (ENNReal.toReal_pos (measure_ball_pos μ x hr).ne' measure_ball_lt_top.ne).ne'
-  · have := tendsto_setIntegral_of_monotone (μ := μ) (f := u)
-      (fun k ↦ measurableSet_ball (x := x) (ε := s k))
-      (fun i j hij ↦ ball_subset_ball (hsm.monotone hij)) (by rwa [hU])
-    rwa [hU] at this
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The constants of the Poincaré–Wirtinger inequality on a ball of radius `r`, for averages over
+concentric balls of radii tending to `r`, tend to the constant `2 ^ (n + 1) r`. -/
+private theorem tendsto_ofReal_wirtinger_const (hr : 0 < r) {s : ℕ → ℝ}
+    (hs : Tendsto s atTop (𝓝 r)) :
+    Tendsto (fun k ↦ ENNReal.ofReal ((2 * r) ^ (finrank ℝ E + 1) / s k ^ finrank ℝ E)) atTop
+      (𝓝 (ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r))) := by
+  have : 2 ^ (finrank ℝ E + 1) * r = (2 * r) ^ (finrank ℝ E + 1) / r ^ finrank ℝ E := by
+    rw [eq_div_iff (by positivity)]
+    ring
+  rw [this]
+  exact ENNReal.tendsto_ofReal (tendsto_const_nhds.div (hs.pow _) (by positivity))
 
 /-- If the derivative of `φ ⋆ u` on `B_t` is `φ ⋆ Du`, and `φ` has radius at most `r - t`, then the
 derivative of `φ ⋆ u` on `B_t` is bounded in `Lᵖ` by `Du` on `B_r`. -/
@@ -152,9 +139,12 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_lt (h : HasWeakFDerivOn μ Ω 
     (h.locallyIntegrableOn.integrableOn_compact_subset hcΩ hc).mono_set subset_closure
   have hv : Tendsto (fun k ↦ eLpNorm (v k - u) 1 (μ.restrict (ball x t))) atTop (𝓝 0) :=
     ((memLpLoc_one_iff_locallyIntegrableOn Ω.isOpen.isLocallyClosed).2
-      h.locallyIntegrableOn).tendsto_eLpNorm_normed_convolution_sub le_rfl ENNReal.one_ne_top hφ hc
-        hcΩ
-  have hvm := eventually_integrableOn_of_tendsto_eLpNorm_sub huint hv
+      h.locallyIntegrableOn).tendsto_eLpNorm_normed_convolution_sub h.locallyIntegrableOn
+        ENNReal.one_ne_top Ω.isOpen hφ hc hcΩ
+  have hvm : ∀ᶠ k in atTop, IntegrableOn (v k) (ball x t) μ := by
+    filter_upwards [hv.eventually_ne ENNReal.zero_ne_top] with k hk
+    have hd := memLp_one_iff_integrable.1 ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 hk.lt_top)
+    exact (hd.add huint).congr (.of_forall fun y ↦ by simp)
   have havg : Tendsto (fun k ↦ ⨍ z in ball x s, v k z ∂μ) atTop (𝓝 (⨍ z in ball x s, u z ∂μ)) := by
     have := (tendsto_setIntegral_of_L1' u hvm hv (ball x s)).const_smul (μ.real (ball x s))⁻¹
     simpa only [setAverage_eq,
@@ -219,16 +209,17 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_ne_top (h : HasWeakFDerivOn μ
     exact ((hmem.integrable hp).add (integrable_const (⨍ z in ball x (r / 2), u z ∂μ))).congr
       (.of_forall fun y ↦ by simp)
   obtain ⟨s, hsm, hsr, hs⟩ := exists_seq_strictMono_tendsto' hr
-  have havg := tendsto_setAverage_ball hr huint hsm hsr hs
+  have hU : ball x r ⊆ ⋃ k, ball x (s k) := fun y hy ↦
+    mem_iUnion.2 (hs.eventually (eventually_gt_nhds (mem_ball.1 hy))).exists
+  have havg : Tendsto (fun k ↦ ⨍ z in ball x (s k), u z ∂μ) atTop
+      (𝓝 (⨍ z in ball x r, u z ∂μ)) := by
+    simpa only [fun k ↦ inter_eq_right.2 (ball_subset_ball (x := x) (hsr k).2.le)] using
+      tendsto_setAverage_inter_of_monotone (fun i j hij ↦ ball_subset_ball (hsm.monotone hij)) hU
+        (fun k ↦ (measurableSet_ball.inter measurableSet_ball).nullMeasurableSet)
+        measure_ball_lt_top.ne huint
   -- Pass to the limit in the averages and in the constant.
-  have hconst : Tendsto (fun k ↦ ENNReal.ofReal ((2 * r) ^ (finrank ℝ E + 1) /
-      s k ^ finrank ℝ E) * N) atTop (𝓝 (ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * N)) := by
-    refine ENNReal.Tendsto.mul_const (ENNReal.tendsto_ofReal ?_) (Or.inr hN)
-    have : 2 ^ (finrank ℝ E + 1) * r = (2 * r) ^ (finrank ℝ E + 1) / r ^ finrank ℝ E := by
-      rw [eq_div_iff (by positivity)]
-      ring
-    rw [this]
-    exact tendsto_const_nhds.div (hs.pow _) (by positivity)
+  have hconst := ENNReal.Tendsto.mul_const (tendsto_ofReal_wirtinger_const (E := E) hr hs)
+    (Or.inr hN)
   refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun k ↦ hum.sub aestronglyMeasurable_const) _
     (hum.sub aestronglyMeasurable_const)
     (.of_forall fun y ↦ tendsto_const_nhds.sub havg)).trans ?_
@@ -255,50 +246,85 @@ theorem HasWeakFDerivOn.eLpNorm_sub_setAverage_ball_le (h : HasWeakFDerivOn μ �
   filter_upwards [eventually_ge_atTop (1 : ℝ≥0)] with q hq
   exact eLpNorm_sub_setAverage_ball_le_of_ne_top h hB (by exact_mod_cast hq) ENNReal.coe_ne_top hr
 
+/-- **Mean oscillation on balls, in terms of the measure of the ball.** If `u` has a weak derivative
+`Du` on `Ω ⊇ B = B(x, r)`, then for `1 ≤ p ≤ ∞` the mean oscillation of `u` on `B` is at most
+`2 ^ (n + 1) r μ(B) ^ (-1/p) ‖Du‖_{Lᵖ(B)}`, where `n` is the dimension of the source. -/
+theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow
+    (h : HasWeakFDerivOn μ Ω u Du) (hB : ball x r ⊆ Ω) (hp : 1 ≤ p) :
+    ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ ≤
+      ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * μ (ball x r) ^ (-p.toReal⁻¹) *
+        eLpNorm Du p (μ.restrict (ball x r)) := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  set B := ball x r
+  have hB0 : μ B ≠ 0 := (measure_ball_pos μ x hr).ne'
+  have hum : AEStronglyMeasurable u (μ.restrict B) :=
+    h.locallyIntegrableOn.aestronglyMeasurable.mono_measure (Measure.restrict_mono hB le_rfl)
+  have hDm : AEStronglyMeasurable Du (μ.restrict B) :=
+    h.locallyIntegrableOn_deriv.aestronglyMeasurable.mono_measure (Measure.restrict_mono hB le_rfl)
+  have hPW : ∫⁻ y in B, ‖u y - ⨍ z in B, u z ∂μ‖ₑ ∂μ ≤
+      ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * eLpNorm Du 1 (μ.restrict B) := by
+    rw [← eLpNorm_one_eq_lintegral_eNorm (f := fun y ↦ u y - ⨍ z in B, u z ∂μ)
+      (hum.sub aestronglyMeasurable_const)]
+    exact h.eLpNorm_sub_setAverage_ball_le hB le_rfl
+  have hH : eLpNorm Du 1 (μ.restrict B) ≤
+      eLpNorm Du p (μ.restrict B) * μ B ^ (1 - p.toReal⁻¹) := by
+    simpa [Measure.restrict_apply_univ] using eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hDm
+  have hpow : μ B ^ (1 - p.toReal⁻¹) / μ B = μ B ^ (-p.toReal⁻¹) := by
+    rw [div_eq_mul_inv, ← ENNReal.rpow_neg_one, ← ENNReal.rpow_add _ _
+      hB0 measure_ball_lt_top.ne]
+    ring_nf
+  rw [setLAverage_eq, mul_right_comm, mul_assoc, ← hpow, ← mul_div_assoc, ← mul_div_assoc]
+  gcongr
+  exact hPW.trans (by gcongr)
+
+/-- The factor `r μ(B(x, r)) ^ (-q)` scales as `r ^ (1 - n q)`. -/
+private theorem ofReal_mul_measure_ball_rpow (hr : 0 < r) (q : ℝ) :
+    ENNReal.ofReal r * μ (ball x r) ^ (-q) =
+      μ (ball (0 : E) 1) ^ (-q) * ENNReal.ofReal (r ^ (1 - finrank ℝ E * q)) := by
+  have hexp : r ^ (1 - finrank ℝ E * q) = r * (r ^ finrank ℝ E) ^ (-q) := by
+    rw [sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one, neg_mul_eq_mul_neg, Real.rpow_mul hr.le,
+      Real.rpow_natCast]
+  rw [Measure.addHaar_ball_of_pos μ x hr, hexp, ENNReal.ofReal_mul hr.le,
+    ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne,
+    ENNReal.ofReal_rpow_of_pos (by positivity)]
+  ring
+
 /-- **Mean oscillation on balls.** If `u` has a weak derivative `Du` on `Ω ⊇ B(x, r)`, then for
 `1 ≤ p ≤ ∞` the mean oscillation of `u` on `B(x, r)` is at most
 `2 ^ (n + 1) μ(B(0, 1)) ^ (-1/p) r ^ (1 - n/p) ‖Du‖_{Lᵖ(B(x, r))}`, where `n` is the dimension of
 the source and `n/p = 0` for `p = ∞`. -/
 theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le (h : HasWeakFDerivOn μ Ω u Du)
-    (hB : ball x r ⊆ Ω) (hr : 0 < r) (hp : 1 ≤ p) :
+    (hB : ball x r ⊆ Ω) (hp : 1 ≤ p) :
     ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ ≤
       2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-p.toReal⁻¹) *
         ENNReal.ofReal (r ^ (1 - finrank ℝ E / p.toReal)) *
           eLpNorm Du p (μ.restrict (ball x r)) := by
-  have hum : AEStronglyMeasurable u (μ.restrict (ball x r)) :=
-    h.locallyIntegrableOn.aestronglyMeasurable.mono_measure (Measure.restrict_mono hB le_rfl)
-  have hDm : AEStronglyMeasurable Du (μ.restrict (ball x r)) :=
-    h.locallyIntegrableOn_deriv.aestronglyMeasurable.mono_measure (Measure.restrict_mono hB le_rfl)
-  have h1 := h.eLpNorm_sub_setAverage_ball_le hB (p := 1) le_rfl
-  rw [eLpNorm_one_eq_lintegral_eNorm (f := fun y ↦ u y - ⨍ z in ball x r, u z ∂μ)
-    (hum.sub aestronglyMeasurable_const)] at h1
-  have h2 := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hDm
-  rw [Measure.restrict_apply_univ, ENNReal.toReal_one, one_div_one, one_div] at h2
-  set m := μ (ball x r) with hm
-  have hm0 : m ≠ 0 := (measure_ball_pos μ x hr).ne'
-  have hmt : m ≠ ∞ := measure_ball_lt_top.ne
-  have hm1 : m ^ (-p.toReal⁻¹) = ENNReal.ofReal (r ^ (-(finrank ℝ E / p.toReal))) *
-      μ (ball (0 : E) 1) ^ (-p.toReal⁻¹) := by
-    rw [hm, Measure.addHaar_ball_of_pos μ x hr, ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top
-      measure_ball_lt_top.ne, ENNReal.ofReal_rpow_of_pos (by positivity), ← Real.rpow_natCast,
-      ← Real.rpow_mul hr.le, mul_neg, div_eq_mul_inv]
-  have hexp : m ^ (1 - p.toReal⁻¹) / m = m ^ (-p.toReal⁻¹) := by
-    rw [sub_eq_add_neg, add_comm, ENNReal.rpow_add _ _ hm0 hmt, ENNReal.rpow_one, mul_div_assoc,
-      ENNReal.div_self hm0 hmt, mul_one]
-  set N := eLpNorm Du p (μ.restrict (ball x r))
-  rw [setLAverage_eq]
-  calc (∫⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ) / m
-      ≤ ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * (N * m ^ (1 - p.toReal⁻¹)) / m := by
-        gcongr
-        exact h1.trans (by gcongr)
-    _ = ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * N * m ^ (-p.toReal⁻¹) := by
-        rw [← mul_assoc, mul_div_assoc, hexp]
-    _ = _ := by
-        have hr1 : r ^ (1 - finrank ℝ E / p.toReal) = r * r ^ (-(finrank ℝ E / p.toReal)) := by
-          rw [sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one]
-        rw [hm1, hr1, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hr.le,
-          ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
-        ring
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  refine (h.setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow hB hp).trans_eq ?_
+  rw [ENNReal.ofReal_mul (by positivity), mul_assoc (ENNReal.ofReal _),
+    ofReal_mul_measure_ball_rpow hr, ← div_eq_mul_inv, ← mul_assoc,
+    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+
+/-- **Mean oscillation at the critical exponent.** If `u` has a weak derivative `Du` on
+`Ω ⊇ B(x, r)`, then the mean oscillation of `u` on `B(x, r)` is at most
+`2 ^ (n + 1) μ(B(0, 1)) ^ (-1/n) ‖Du‖_{Lⁿ(B(x, r))}`, where `n` is the dimension of the source. The
+constant does not depend on the radius: the bound is invariant under dilations. -/
+theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_finrank
+    (h : HasWeakFDerivOn μ Ω u Du) (hB : ball x r ⊆ Ω) :
+    ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ ≤
+      2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
+        eLpNorm Du (finrank ℝ E) (μ.restrict (ball x r)) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · -- In dimension zero the derivative vanishes.
+    obtain rfl : Du = 0 := Subsingleton.elim _ _
+    refine (h.setLAverage_enorm_sub_setAverage_ball_le hB le_rfl).trans ?_
+    rw [eLpNorm_zero (ε := E →L[ℝ] F), eLpNorm_zero (ε := E →L[ℝ] F), mul_zero]
+    exact zero_le
+  · have hn : (finrank ℝ E : ℝ) ≠ 0 := Nat.cast_ne_zero.2 finrank_pos.ne'
+    simpa [div_self hn] using h.setLAverage_enorm_sub_setAverage_ball_le (p := finrank ℝ E) hB
+      (by exact_mod_cast finrank_pos)
 
 /-- If `u` has a weak derivative on `Ω ⊇ B(x, r)` which is `L¹` on `B(x, r)`, then `u` is integrable
 on `B(x, r)`, although the closed ball need not lie in `Ω`. -/
@@ -313,61 +339,6 @@ theorem HasWeakFDerivOn.integrableOn_ball (h : HasWeakFDerivOn μ Ω u Du) (hB :
   exact ((memLp_one_iff_integrable.1 hmem).add (integrable_const (⨍ z in ball x r, u z ∂μ))).congr
     (.of_forall fun y ↦ by simp)
 
-/-- The mollification at `x` is a weighted average of `u` over the ball `B` of radius `φ.rOut` about
-`x`, with weight at most `K ^ n` times the uniform one. Hence it differs from the average of `u`
-over `B` by at most `K ^ n` times the mean oscillation of `u` on `B`. -/
-private theorem enorm_setAverage_sub_normed_convolution_le [CompleteSpace F]
-    (φ : ContDiffBump (0 : E)) {K : ℝ} (hK : φ.rOut ≤ K * φ.rIn)
-    (hu : IntegrableOn u (ball x φ.rOut) μ) :
-    ‖(⨍ z in ball x φ.rOut, u z ∂μ) - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ≤
-      ENNReal.ofReal (K ^ finrank ℝ E) *
-        ⨍⁻ y in ball x φ.rOut, ‖u y - ⨍ z in ball x φ.rOut, u z ∂μ‖ₑ ∂μ := by
-  have hr := φ.rOut_pos
-  have hm0 : μ (ball x φ.rOut) ≠ 0 := (measure_ball_pos μ x hr).ne'
-  have hmt : μ (ball x φ.rOut) ≠ ∞ := measure_ball_lt_top.ne
-  set c := ⨍ z in ball x φ.rOut, u z ∂μ
-  set b := K ^ finrank ℝ E / μ.real (ball x φ.rOut) with hb
-  let w : E → ℝ := fun z ↦ φ.normed μ (x - z)
-  have hw : Continuous w := φ.continuous_normed.comp (by fun_prop)
-  have hwb (z : E) : ‖w z‖ ≤ b := by
-    have hball : μ.real (ball x φ.rOut) = μ.real (closedBall (0 : E) φ.rOut) := by
-      rw [measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos μ x hr,
-        Measure.addHaar_closedBall μ 0 hr.le]
-    rw [Real.norm_of_nonneg (φ.nonneg_normed _), hb, hball]
-    exact φ.normed_le_div_measure_closedBall_rOut μ K hK _
-  have hw0 (z : E) (hz : z ∉ ball x φ.rOut) : w z = 0 := by
-    refine notMem_support.1 fun hzs ↦ hz ?_
-    replace hzs : x - z ∈ support (φ.normed μ) := hzs
-    rw [φ.support_normed_eq, mem_ball_zero_iff, ← dist_eq_norm, dist_comm] at hzs
-    exact hzs
-  have hw1 : ∫ z in ball x φ.rOut, w z ∂μ = 1 := by
-    rw [setIntegral_eq_integral_of_forall_compl_eq_zero hw0,
-      integral_sub_left_eq_self (φ.normed μ) μ x, φ.integral_normed]
-  have hwi : IntegrableOn w (ball x φ.rOut) μ :=
-    (hw.continuousOn.integrableOn_compact (isCompact_closedBall x φ.rOut)).mono_set
-      ball_subset_closedBall
-  have hconv : (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x - c = ∫ z in ball x φ.rOut, w z • (u z - c) ∂μ := by
-    have hwu : Integrable (fun z ↦ w z • u z) (μ.restrict (ball x φ.rOut)) :=
-      hu.bdd_smul b hw.aestronglyMeasurable (.of_forall hwb)
-    simp_rw [smul_sub]
-    rw [integral_sub hwu (hwi.smul_const c),
-      integral_smul_const, hw1, one_smul, convolution_lsmul_swap,
-      setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by rw [hw0 z hz, zero_smul]]
-  rw [eNorm_sub_rev, hconv, setLAverage_eq]
-  calc ‖∫ z in ball x φ.rOut, w z • (u z - c) ∂μ‖ₑ
-      ≤ ∫⁻ z in ball x φ.rOut, ‖w z • (u z - c)‖ₑ ∂μ := eNorm_integral_le_lintegral_eNorm _
-    _ ≤ ∫⁻ z in ball x φ.rOut, ENNReal.ofReal b * ‖u z - c‖ₑ ∂μ := by
-        refine lintegral_mono fun z ↦ ?_
-        rw [eNorm_smul]
-        gcongr
-        rw [← ofReal_norm]
-        exact ENNReal.ofReal_le_ofReal (hwb z)
-    _ = _ := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hb, measureReal_def,
-          ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos hm0 hmt), ENNReal.ofReal_toReal hmt]
-        simp only [div_eq_mul_inv]
-        ring
-
 /-- **Oscillation about the mollification.** Let `φ` be a smooth bump centred at `0` with outer
 radius `ε = φ.rOut ≤ K φ.rIn`, and let `u` have a weak derivative `Du` on an open set containing the
 ball `B = B(x, ε)`. For `1 ≤ p ≤ ∞` the mean over `B` of the distance from `u` to `(φ ⋆ u) x` is at
@@ -381,43 +352,26 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le
         μ (ball (0 : E) 1) ^ (-p.toReal⁻¹) *
           ENNReal.ofReal (φ.rOut ^ (1 - finrank ℝ E / p.toReal)) *
             eLpNorm Du p (μ.restrict (ball x φ.rOut)) := by
-  have := h.completeSpace
-  have hr := φ.rOut_pos
-  have hK0 : 0 < K := pos_of_mul_pos_left (hr.trans_le hK) φ.rIn_pos.le
-  have hm0 : μ (ball x φ.rOut) ≠ 0 := (measure_ball_pos μ x hr).ne'
-  have : Fact (μ (ball x φ.rOut) < ∞) := ⟨measure_ball_lt_top⟩
-  rcases eq_or_ne (eLpNorm Du p (μ.restrict (ball x φ.rOut))) ∞ with hN | hN
-  · rw [hN, ENNReal.mul_top]
-    · exact le_top
-    · have h1 : μ (ball (0 : E) 1) ^ (-p.toReal⁻¹) ≠ 0 := by
-        simp [ENNReal.rpow_eq_zero_iff, (measure_ball_pos μ (0 : E) one_pos).ne',
-          (measure_ball_lt_top (μ := μ) (x := (0 : E)) (r := 1)).ne]
-      have h2 : 0 < φ.rOut ^ (1 - finrank ℝ E / p.toReal) := by positivity
-      have h3 : 0 < 1 + K ^ finrank ℝ E := by positivity
-      simp [h1, h2.not_ge, h3.not_ge]
-  have hui : IntegrableOn u (ball x φ.rOut) μ := h.integrableOn_ball hB <|
-    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le hp).ne').2 hN.lt_top).integrable hp
+  have hK0 : 0 < K := pos_of_mul_pos_left (φ.rOut_pos.trans_le hK) φ.rIn_pos.le
   set c := ⨍ z in ball x φ.rOut, u z ∂μ
   set M := ⨍⁻ y in ball x φ.rOut, ‖u y - c‖ₑ ∂μ
-  -- The mollification at `x` is a weighted average of `u` over the ball, with weight at most
-  -- `K ^ n` times the uniform one, so it is within `K ^ n` mean oscillations of the average.
-  have hconv : ‖c - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ≤ ENNReal.ofReal (K ^ finrank ℝ E) * M :=
-    enorm_setAverage_sub_normed_convolution_le φ hK hui
-  calc ⨍⁻ y in ball x φ.rOut, ‖u y - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ∂μ
-      ≤ ⨍⁻ y in ball x φ.rOut, (‖u y - c‖ₑ + ‖c - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ) ∂μ := by
+  set v := (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x
+  calc ⨍⁻ y in ball x φ.rOut, ‖u y - v‖ₑ ∂μ
+      ≤ ⨍⁻ y in ball x φ.rOut, (‖u y - c‖ₑ + ‖v - c‖ₑ) ∂μ := by
         refine laverage_mono_ae (.of_forall fun y ↦ ?_)
-        exact (congrArg _ (sub_add_sub_cancel _ _ _).symm).trans_le (eNorm_add_le _ _)
-    _ = M + ‖c - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ := by
-        rw [setLAverage_eq, lintegral_add_right _ measurable_const, ENNReal.add_div,
-          ← setLAverage_eq, setLIntegral_const, mul_div_assoc, ENNReal.div_self hm0
-          measure_ball_lt_top.ne, mul_one]
-    _ ≤ ENNReal.ofReal (1 + K ^ finrank ℝ E) * M := by
-        rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one, add_mul, one_mul]
+        simp only [← eDist_eq_eNorm_sub]
+        exact edist_triangle_right _ _ _
+    _ = M + ‖v - c‖ₑ := setLAverage_add_const (measure_ball_pos μ x φ.rOut_pos).ne'
+        measure_ball_lt_top.ne _ _
+    _ ≤ M + ENNReal.ofReal (K ^ finrank ℝ E) * M := by
         gcongr
+        exact φ.enorm_normed_convolution_sub_setAverage_le hK u x
+    _ = ENNReal.ofReal (1 + K ^ finrank ℝ E) * M := by
+        rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one, add_mul, one_mul]
     _ ≤ _ := by
         rw [mul_assoc, mul_assoc, mul_assoc]
         gcongr
-        simpa only [mul_assoc] using h.setLAverage_enorm_sub_setAverage_ball_le hB hr hp
+        simpa only [mul_assoc] using h.setLAverage_enorm_sub_setAverage_ball_le hB hp
 
 /-- **Vanishing mean oscillation at the critical exponent.** For `u ∈ W^{1,n}_loc(Ω; F)`, where `n`
 is the dimension of the source, the mean oscillation of `u` about its mollifications tends to `0`
