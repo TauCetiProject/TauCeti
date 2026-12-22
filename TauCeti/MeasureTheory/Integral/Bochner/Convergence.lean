@@ -109,7 +109,7 @@ theorem tendsto_lintegral_enorm_of_tendsto_integral_norm {α E ι : Type*} {m : 
 integrable, and let `W i` be countably many almost everywhere strongly measurable functions with
 `∑ i, ‖W i x‖` convergent and at most `C` for almost all `x`. Then `∑ i, ∫ f • W i` converges to
 `∫ f • ∑ i, W i`. -/
-theorem hasSum_integral_smul_of_tsum_norm_le {α 𝕜 F J : Type*} [MeasurableSpace α] [RCLike 𝕜]
+theorem hasSum_integral_smul_of_tsum_norm_le {α 𝕜 F J : Type*} [MeasurableSpace α] [NormedField 𝕜]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedSpace ℝ F] [Countable J] {μ : Measure α}
     {f : α → 𝕜} (hf : Integrable f μ) {W : J → α → F} {C : ℝ}
     (hW : ∀ i, AEStronglyMeasurable (W i) μ) (hs : ∀ᵐ x ∂μ, Summable fun i ↦ ‖W i x‖)
