@@ -434,11 +434,7 @@ theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M} (x : M)
     (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (φ u x))
     (hφ : IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) :
     φ t x = maximalIntegralCurve v x t := by
-  have h0 : φ 0 x = x := Flow.map_zero_apply _ _
-  symm
-  apply (hφ.isMIntegralCurveOn univ).eqOn_maximalIntegralCurve_of_contMDiffAt
-    isPreconnected_univ (fun u _ ↦ hv u) (mem_univ 0) h0
-  simp [hφ.maximalIntegralCurveInterval_eq_univ h0]
+  simpa only [Flow.map_zero_apply] using (hφ.maximalIntegralCurve_eq hv t).symm
 
 omit [T2Space M] in
 /-- A flow fixes a zero of a vector field if the field is C¹ there and the orbit of that

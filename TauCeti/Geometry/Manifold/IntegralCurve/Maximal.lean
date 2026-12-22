@@ -62,8 +62,8 @@ arbitrary initial time is recovered by translating the parameter with
   (`TauCeti.isMIntegralCurve_maximalIntegralCurve_of_eq_univ`).
 * `ContMDiffAt.maximalIntegralCurve_eq_const_of_eq_zero`: the maximal curve through a zero of the
   field is constant if the field is C¹ there, even without separation or boundary assumptions.
-* `IsMIntegralCurve.maximalIntegralCurve_eq`: a global integral curve is the maximal integral
-  curve through its initial point.
+* `IsMIntegralCurve.maximalIntegralCurve_eq`: if the field is C¹ at points of a global solution,
+  the solution agrees with the maximal curve through its initial point.
 * On a Hausdorff C¹ manifold, `IsMIntegralCurveOn.eqOn_maximalIntegralCurve_of_contMDiffAt`
   compares a prescribed solution on a preconnected parameter set through zero with the maximal
   curve on their common domain. The field must be C¹ in the ambient manifold at the points of
@@ -441,12 +441,14 @@ theorem isMIntegralCurve_maximalIntegralCurve_of_eq_univ
 
 end TauCeti
 
-/-- **A global integral curve is the maximal integral curve through its initial point.** -/
+/-- A global solution agrees with the maximal integral curve through its initial point if the
+field is C¹ at every point of this trajectory. -/
 theorem IsMIntegralCurve.maximalIntegralCurve_eq
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (hγ : IsMIntegralCurve γ v)
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
+    (hγ : IsMIntegralCurve γ v)
     (t : ℝ) : maximalIntegralCurve v (γ 0) t = γ t := by
   apply (hγ.isMIntegralCurveOn univ).eqOn_maximalIntegralCurve_of_contMDiffAt
-    isPreconnected_univ (fun _ _ ↦ hv.contMDiffAt) (mem_univ 0) rfl
+    isPreconnected_univ (fun u _ ↦ hv u) (mem_univ 0) rfl
   simp [hγ.maximalIntegralCurveInterval_eq_univ rfl]
 
 variable [BoundarylessManifold I M]

@@ -57,10 +57,12 @@ solved near a hypersurface transverse to the Reeb field.
 * `IsMIntegralCurveOn.integralField`: lift a solution from any time in an interval by
   integrating an observable continuous along the solution.
 * `TauCeti.mem_flowDomain_integralField_iff`: for continuous `f` the time domains agree.
-* `TauCeti.hasDerivAt_flowIntegral`: the time derivative under continuity along the trajectory.
-* For `C¹` fields on Hausdorff manifolds and `f` continuous along the trajectory,
-  `TauCeti.flowIntegral_add` gives additivity and `TauCeti.flowOf_integralField` describes
-  both components of the augmented flow.
+* `TauCeti.hasDerivAt_flowIntegral`: the time derivative assuming continuity on the integration
+  segment and a neighbourhood of its moving endpoint.
+* For `C¹` fields on Hausdorff manifolds, `TauCeti.flowIntegral_add` gives additivity for
+  integrable observables. Under continuity along the trajectory near the segment,
+  `TauCeti.mem_flowDomain_integralField` gives existence and `TauCeti.flowOf_integralField`
+  describes both components of the augmented flow.
 * `TauCeti.contMDiffOn_flowIntegral`: joint `C^n` regularity on the domain of the flow.
 * `TauCeti.exists_mvfderiv_apply_eq_of_flowOut`: the transport equation `dh(v) = f`, with zero
   values on a hypersurface, has a `C^n` solution on the image of a flow-out chart.
@@ -76,7 +78,7 @@ public section
 
 noncomputable section
 
-open Function Manifold Set
+open Function Manifold Set MeasureTheory
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
@@ -109,23 +111,23 @@ variable {v : (x : M) → TangentSpace I x} {f : M → F}
 
 variable [CompleteSpace F] in
 /-- **The time derivative of the trajectory integral** is the value of `f` at the current point:
-`∂ₜ ∫₀ᵗ f(φₛ x) ds = f(φₜ x)`, assuming continuity along the trajectory. -/
-theorem hasDerivAt_flowIntegral {t : ℝ} {x : M}
-    (hf : ContinuousOn (fun s ↦ f (flowOf v s x)) {s | (s, x) ∈ flowDomain v})
-    (ht : (t, x) ∈ flowDomain v) :
+`∂ₜ ∫₀ᵗ f(φₛ x) ds = f(φₜ x)`, assuming continuity on the integration segment
+and near its moving endpoint. This holds even for the totalized flow outside its domain. -/
+theorem hasDerivAt_flowIntegral {t : ℝ} {x : M} {U : Set ℝ}
+    (hf : ContinuousOn (fun s ↦ f (flowOf v s x)) U) (ht : U ∈ 𝓝 t) (hU : uIcc 0 t ⊆ U) :
     HasDerivAt (fun s ↦ flowIntegral v f s x) (f (flowOf v t x)) t :=
-  intervalIntegral.hasDerivAt_primitive hf
-    ((isOpen_setOf_mem_flowDomain_left v x).mem_nhds ht) (uIcc_subset_setOf_mem_flowDomain ht)
+  intervalIntegral.hasDerivAt_primitive hf ht hU
 
 variable [T2Space M] [IsManifold I 1 M]
 
-/-- **Additivity of the trajectory integral.** If time `s` is defined at `x` and time `t` is
-defined at `φₛ x`, then `∫₀^(s+t) f(φᵤ x) du = ∫₀ˢ f(φᵤ x) du + ∫₀ᵗ f(φᵤ(φₛ x)) du`. -/
+/-- **Additivity of the trajectory integral.** If the observable is integrable over the two
+successive trajectory segments and both flow times are defined, then
+`∫₀^(s+t) f(φᵤ x) du = ∫₀ˢ f(φᵤ x) du + ∫₀ᵗ f(φᵤ(φₛ x)) du`. -/
 theorem flowIntegral_add (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {s t : ℝ} {x : M} (hcont : ContinuousOn (fun u ↦ f (flowOf v u x)) {u | (u, x) ∈ flowDomain v})
+    {s t : ℝ} {x : M} (h₁ : IntervalIntegrable (fun u ↦ f (flowOf v u x)) volume 0 s)
+    (h₂ : IntervalIntegrable (fun u ↦ f (flowOf v u x)) volume s (s + t))
     (hs : (s, x) ∈ flowDomain v) (ht : (t, flowOf v s x) ∈ flowDomain v) :
     flowIntegral v f (s + t) x = flowIntegral v f s x + flowIntegral v f t (flowOf v s x) := by
-  have hst := (flowOf_add hv hs ht).1
   -- The integral from `s` to `s + t` along the trajectory through `x` is the integral from `0`
   -- to `t` along the trajectory through `φₛ x`.
   have hshift : ∫ u in s..s + t, f (flowOf v u x) = flowIntegral v f t (flowOf v s x) := by
@@ -135,10 +137,8 @@ theorem flowIntegral_add (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle
     rw [← h, flowIntegral_def]
     refine intervalIntegral.integral_congr fun u hu ↦ ?_
     rw [(flowOf_add hv hs (uIcc_subset_setOf_mem_flowDomain ht hu)).2]
-  rw [flowIntegral_def, flowIntegral_def, ← intervalIntegral.integral_add_adjacent_intervals
-    ((hcont.mono (uIcc_subset_setOf_mem_flowDomain hs)).intervalIntegrable)
-    ((hcont.mono
-      ((ordConnected_setOf_mem_flowDomain v x).uIcc_subset hs hst)).intervalIntegrable), hshift]
+  rw [flowIntegral_def, flowIntegral_def,
+    ← intervalIntegral.integral_add_adjacent_intervals h₁ h₂, hshift]
 
 end Trajectory
 
@@ -218,21 +218,32 @@ every initial point, without any uniqueness or regularity assumption on `v`. -/
 
 variable [T2Space M] [IsManifold I 1 M]
 
-/-- **The flow of the field `(f, v)`.** For a `C¹` field `v` on a Hausdorff manifold and `f`
-continuous along the base trajectory, the augmented flow is `(r, x) ↦ (r + I(t, x), φₜ x)`
-on the base flow domain. -/
+/-- The augmented flow exists whenever the base flow exists and the observable is continuous
+along the base trajectory on a neighbourhood of the segment between `0` and `t`. -/
+theorem mem_flowDomain_integralField
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M} {U : Set ℝ}
+    (hf : ContinuousOn (fun s ↦ f (flowOf v s x)) U) (hU : U ∈ 𝓝ˢ (uIcc 0 t))
+    (ht : (t, x) ∈ flowDomain v) {r : F} :
+    (t, (r, x)) ∈ flowDomain (integralField v f) := by
+  have h := (isOpen_setOf_mem_flowDomain_left v x).mem_nhdsSet.mpr
+    (uIcc_subset_setOf_mem_flowDomain ht)
+  obtain ⟨W, ho, hseg, hw⟩ := mem_nhdsSet_iff_exists.mp (Filter.inter_mem h hU)
+  obtain ⟨l, u, hsub, hl⟩ := ho.exists_Ioo_subset_of_uIcc_subset hseg
+  have hγ := (isMIntegralCurveOn_flowOf hv x).mono (hl.trans (hw.trans inter_subset_left))
+  have hlift := hγ.integralField (f := f) ordConnected_Ioo (hsub left_mem_uIcc)
+    (hf.mono (hl.trans (hw.trans inter_subset_right))) r
+  exact mem_flowDomain.mpr (hlift.subset_maximalIntegralCurveInterval
+    (hsub left_mem_uIcc) (by simp) (hsub right_mem_uIcc))
+
+/-- **The flow of the field `(f, v)`.** If `v` is C¹ and `f` is continuous along the base
+trajectory near the integration segment, the augmented flow adds the trajectory integral to
+the first coordinate and transports the second coordinate by the base flow. -/
 theorem flowOf_integralField
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M}
-    (hf : ContinuousOn (fun s ↦ f (flowOf v s x)) {s | (s, x) ∈ flowDomain v})
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {t : ℝ} {x : M} {U : Set ℝ}
+    (hf : ContinuousOn (fun s ↦ f (flowOf v s x)) U) (hU : U ∈ 𝓝ˢ (uIcc 0 t))
     (ht : (t, x) ∈ flowDomain v) (r : F) :
     flowOf (integralField v f) t (r, x) = (r + flowIntegral v f t x, flowOf v t x) := by
-  obtain ⟨l, u, hseg, hu⟩ := (isOpen_setOf_mem_flowDomain_left v x).exists_Ioo_subset_of_uIcc_subset
-    (uIcc_subset_setOf_mem_flowDomain ht)
-  have hdom : (t, (r, x)) ∈ flowDomain (integralField v f) := by
-    have hlift := (isMIntegralCurveOn_flowOf hv x).integralField (f := f)
-      (ordConnected_setOf_mem_flowDomain v x) (mem_flowDomain_zero_of_mem ht) hf r
-    exact mem_flowDomain.mpr ((hlift.mono hu).subset_maximalIntegralCurveInterval
-      (hseg left_mem_uIcc) (by simp) (hseg right_mem_uIcc))
+  have hdom := mem_flowDomain_integralField hv hf hU ht (r := r)
   obtain ⟨γ, a, b, hγ, hγ0, h0, ht', heq⟩ :=
     exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp hdom)
   -- Base uniqueness identifies the second coordinate even when the augmented field is only C⁰.
@@ -245,7 +256,7 @@ theorem flowOf_integralField
     have hs' := ordConnected_Ioo.uIcc_subset h0 ht' hs
     rw [flowOf_apply, hproj hs']
     exact (hfst s hs').hasDerivAt (isOpen_Ioo.mem_nhds hs')
-  have hc := hf.mono (uIcc_subset_setOf_mem_flowDomain ht)
+  have hc := hf.mono (subset_of_mem_nhdsSet hU)
   rw [flowIntegral_def, intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hc.intervalIntegrable,
     comp_apply, comp_apply, hγ0, add_sub_cancel]
 
@@ -270,8 +281,9 @@ theorem contMDiffOn_flowIntegral {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
   refine (hflow.congr_of_eventuallyEq ?_).contMDiffWithinAt
   filter_upwards [(isOpen_flowDomain hv₁).mem_nhds hp] with q hq
   rw [flowOf_integralField hv₁
-    (hf.continuous.comp_continuousOn (isMIntegralCurveOn_flowOf hv₁ q.2).continuousOn) hq 0,
-    zero_add]
+    (hf.continuous.comp_continuousOn (isMIntegralCurveOn_flowOf hv₁ q.2).continuousOn)
+    ((isOpen_setOf_mem_flowDomain_left _ _).mem_nhdsSet.mpr
+      (uIcc_subset_setOf_mem_flowDomain hq)) hq 0, zero_add]
 
 /-! ### The transport equation -/
 
@@ -302,8 +314,7 @@ theorem exists_mvfderiv_apply_eq_of_flowOut {n : ℕ∞} (hn : 1 ≤ n) [IsManif
       (hneg.contMDiffOn.prodMk e.contMDiffOn_toFun) ?_).congr ?_
     · intro p hp
       simpa only [mem_preimage, (he p hp).2] using neg_mem_flowDomain_flowOf (he p hp).1
-    · intro p hp
-      simp only [comp_apply, (he p hp).2, flowOf_neg_flowOf hv₁ (he p hp).1]
+    · exact fun p hp ↦ by simp only [comp_apply, (he p hp).2, flowOf_neg_flowOf hv₁ (he p hp).1]
   have hGsmooth : ContMDiffOn (𝓘(ℝ, ℝ).prod J) 𝓘(ℝ, F) n G e.source :=
     (contMDiffOn_flowIntegral hn hv hf).comp
       (contMDiff_fst.contMDiffOn.prodMk hι) fun q hq ↦ (he q hq).1
@@ -331,11 +342,15 @@ theorem exists_mvfderiv_apply_eq_of_flowOut {n : ℕ∞} (hn : 1 ≤ n) [IsManif
       change (σ, x) ∈ flowDomain v at hσ₂
       rw [← hxp, hpe] at hσ₂ ⊢
       rw [(flowOf_add hv₁ hpdom hσ₂).2, ← (he _ hσ₁).2, comp_apply, hGe _ hσ₁, hG]
-      exact flowIntegral_add hv₁ (hc _) hpdom hσ₂
+      exact flowIntegral_add hv₁
+        ((hc _).mono (uIcc_subset_setOf_mem_flowDomain hpdom)).intervalIntegrable
+        ((hc _).mono ((ordConnected_setOf_mem_flowDomain v _).uIcc_subset
+          hpdom (flowOf_add hv₁ hpdom hσ₂).1)).intervalIntegrable hpdom hσ₂
     have hmd := (hsmooth.contMDiffAt (e.open_target.mem_nhds hx)).mdifferentiableAt
       (by simpa using (lt_of_lt_of_le zero_lt_one hn).ne')
     have hcomp := hasDerivAt_comp_flowOf hv₁ hx0 (by rwa [flowOf_zero v])
-    have h := (hasDerivAt_flowIntegral (hc x) hx0).const_add (G p)
+    have h := (hasDerivAt_flowIntegral (hc x) ((isOpen_setOf_mem_flowDomain_left v x).mem_nhds hx0)
+      (uIcc_subset_setOf_mem_flowDomain hx0)).const_add (G p)
     rw [flowOf_zero] at hcomp h
     exact hcomp.unique (h.congr_of_eventuallyEq hev)
 

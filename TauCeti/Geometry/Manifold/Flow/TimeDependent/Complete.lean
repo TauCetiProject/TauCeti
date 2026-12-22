@@ -186,7 +186,7 @@ theorem isCompleteVectorField_timeDependentSuspensionField {K : Set M} (hK : IsC
   refine eq_univ_of_forall fun τ ↦ ?_
   -- Every solution stays in the compact set `insert x K`, so the escape criterion applies.
   have h := mem_timeDependentFlowDomain_of_isCompact_of_mapsTo hX (s := s) (t := s + τ)
-    (hK.insert x) fun u _ ↦ timeDependentFlowOf_mem_insert hX hXK s u x
+    (hK.insert x) fun u _ ↦ timeDependentFlowOf_mem_insert hX (fun r _ ↦ hXK r) x
   rwa [mem_timeDependentFlowDomain, add_sub_cancel_left, mem_flowDomain] at h
 
 /-- **On a compact boundaryless manifold every `C¹` time-dependent field has a complete

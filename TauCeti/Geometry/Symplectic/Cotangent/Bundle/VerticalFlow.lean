@@ -122,8 +122,9 @@ theorem flowOf_hamiltonianVectorField_comp_proj {g : M → ℝ} (hg : ContMDiff 
     hg.comp (Bundle.contMDiff_proj (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
   have hγ := isMIntegralCurve_hamiltonianVectorField_comp_proj
     ((hg z.proj).mdifferentiableAt (by simp)) z.snd
-  have h := flowOf_eq_of_isMIntegralCurve
-    (hσ.contMDiff_hamiltonianVectorField (by simp) (by rw [one_add_one_eq_two]; exact hgπ)) hγ t
+  have hv := hσ.contMDiff_hamiltonianVectorField (n := 1) (by simp)
+    (by rw [one_add_one_eq_two]; exact hgπ)
+  have h := flowOf_eq_of_isMIntegralCurve (fun _ ↦ hv.contMDiffAt) hγ t
   simpa using h
 
 /-- **The time-one map of `g ∘ π` carries the zero section to the graph of `d(-g)`.** For a `C²`

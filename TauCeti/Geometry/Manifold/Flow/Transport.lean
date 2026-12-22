@@ -13,8 +13,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.Flow.Integral
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Section
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
 /-!
 # The transport equation near a transverse hypersurface
@@ -87,18 +86,11 @@ private theorem mvfderiv_apply_eq_of_eventuallyEq_flowOf {p : ℝ × N} {t : ℝ
     mvfderiv I h (flowOf (integralField Z g) t p).2 (Z (flowOf (integralField Z g) t p).2) =
       g (flowOf (integralField Z g) t p).2 := by
   have hZg := (contMDiff_integralField hZ hg).of_le (show (1 : WithTop ℕ∞) ≤ ∞ by simp)
-  -- Both functions of `u` have a derivative at `t`, computed along the field `(g, Z)`.
-  have H1 := hasDerivAt_comp_flowOf hZg ht (g := Prod.fst) mdifferentiableAt_fst
-  have H2 := (hasDerivAt_comp_flowOf hZg ht (g := h ∘ Prod.snd)
-    (hh.comp _ mdifferentiableAt_snd)).congr_of_eventuallyEq heq.symm
-  have H := H2.unique H1
-  rw [mvfderiv_comp_snd_apply, show (Prod.fst : ℝ × N → ℝ) = id ∘ Prod.fst from rfl,
-    mvfderiv_comp_fst_apply] at H
-  have hid (y : ℝ) (v : TangentSpace 𝓘(ℝ) y) : mvfderiv 𝓘(ℝ) id y v = v := by
-    rw [mvfderiv_eq_fderiv_apply, fderiv_id]
-    rfl
-  -- The components of `integralField Z g` at a point `(y, x)` are `g x` and `Z x` by definition.
-  simpa only [integralField_apply] using H.trans (hid _ _)
+  obtain ⟨hbase, hfst⟩ := isMIntegralCurveOn_integralField_iff.mp
+    (isMIntegralCurveOn_flowOf hZg p)
+  have hdom := (isOpen_setOf_mem_flowDomain_left (integralField Z g) p).mem_nhds ht
+  have hcomp := (Manifold.hasDerivWithinAt_comp_curve hh (hbase t ht)).hasDerivAt hdom
+  exact (hcomp.congr_of_eventuallyEq heq.symm).unique ((hfst t ht).hasDerivAt hdom)
 
 variable {E' H' S : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace S] [ChartedSpace H' S] {ι : S → N}

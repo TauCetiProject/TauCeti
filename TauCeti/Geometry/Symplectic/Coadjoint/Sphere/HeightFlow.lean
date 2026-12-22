@@ -183,7 +183,7 @@ theorem ofLp_coe_flowOf_hamiltonianVectorField_mul_sphereHeight (a : ℝ) (v x :
       rodriguesRotation (ofLp (v : ℝ³)) (a * t) (ofLp (x : ℝ³)) := by
   conv_lhs => rw [← codRestrict_rotationCurve_zero a v x]
   rw [flowOf_eq_of_isMIntegralCurve (I := 𝓡 2)
-    (contMDiff_hamiltonianVectorField_mul_sphereHeight a v)
+    (fun _ ↦ (contMDiff_hamiltonianVectorField_mul_sphereHeight a v).contMDiffAt)
     (isMIntegralCurve_rotationCurve a v x) t,
     val_codRestrict_apply, ofLp_rotationCurve]
 

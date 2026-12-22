@@ -369,12 +369,6 @@ theorem mem_flowDomain_of_flowOf_eq_of_ne_zero {v : (x : M) → TangentSpace I x
     (t, x) ∈ flowDomain v :=
   mem_flowDomain_of_mem_iff_flowOf hs hs0 (fun _ ↦ by rw [hx]) t
 
-/-- Strict increase in the direction of a tangent vector forces differentiability. -/
-private theorem mdifferentiableAt_of_pos_mvfderiv {f : M → ℝ} {x : M} {w : TangentSpace I x}
-    (h : 0 < mvfderiv I f x w) : MDifferentiableAt I 𝓘(ℝ) f x := by
-  by_contra hn
-  exact h.ne (by rw [mvfderiv_zero_of_not_mdifferentiableAt hn, zero_apply])
-
 /-- **Trajectories cross a level only upwards.** If a continuous function `f` has `df(v) > 0`
 on the level `f⁻¹(c)` and `c ≤ f x`, then `c < f (φₜ x)` at every positive time `t` in the flow
 domain. This only needs a solution attaining the selected endpoint, without uniqueness. -/
@@ -388,7 +382,8 @@ theorem lt_apply_flowOf_of_le_apply {v : (x : M) → TangentSpace I x} {f : M �
   rw [flowOf_apply, heq]
   exact hγ.lt_apply_of_le_apply isOpen_Ioo hIcc (hf.comp_continuousOn
     (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
-      ⟨mdifferentiableAt_of_pos_mvfderiv (hfc _ hτ), hfc _ hτ⟩) (by rwa [hxγ]) ⟨ht, le_rfl⟩
+      ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero (hfc _ hτ).ne', hfc _ hτ⟩)
+    (by rwa [hxγ]) ⟨ht, le_rfl⟩
 
 /-- **Backward trajectories cross a level downwards.** If `df(v) > 0` on the level `f⁻¹(c)`
 and `f x ≤ c`, then `f (φₜ x) < c` at every negative time in the flow domain. Neither uniqueness
@@ -403,7 +398,8 @@ theorem apply_flowOf_lt_of_apply_le_of_neg {v : (x : M) → TangentSpace I x}
   rw [flowOf_apply, heq]
   exact hγ.apply_lt_of_apply_le isOpen_Ioo hIcc (hf.comp_continuousOn
     (hγ.continuousOn.mono hIcc)) (fun τ _ hτ ↦
-      ⟨mdifferentiableAt_of_pos_mvfderiv (hfc _ hτ), hfc _ hτ⟩) (by rwa [hxγ]) ⟨le_rfl, ht⟩
+      ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero (hfc _ hτ).ne', hfc _ hτ⟩)
+    (by rwa [hxγ]) ⟨le_rfl, ht⟩
 
 /-- **Trajectories cross a level only downwards when the field decreases the function.** If a
 continuous function `f` has `df(v) < 0` on the level `f⁻¹(c)` and `f x ≤ c`, then `f (φₜ x) < c`
@@ -446,14 +442,13 @@ theorem isMIntegralCurveAt_flowOf
       isOpen_maximalIntegralCurveInterval.mem_nhds (mem_flowDomain.mp ht)
   exact (isMIntegralCurveOn_flowOf hv x).isMIntegralCurveAt hdom
 
-/-- A global integral curve of a `C¹` field is the maximal flow through its initial value.
-No completeness hypothesis is needed on the field or the model space. -/
-theorem flowOf_eq_of_isMIntegralCurve
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    {γ : ℝ → M} (hγ : IsMIntegralCurve γ v) (t : ℝ) :
-    flowOf v t (γ 0) = γ t := by
-  rw [flowOf_apply]
-  exact hγ.maximalIntegralCurve_eq hv t
+/-- A global solution agrees with the maximal flow through its initial value if the field is
+C¹ along this solution. -/
+theorem flowOf_eq_of_isMIntegralCurve {γ : ℝ → M}
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (γ u))
+    (hγ : IsMIntegralCurve γ v) (t : ℝ) :
+    flowOf v t (γ 0) = γ t :=
+  hγ.maximalIntegralCurve_eq hv t
 
 /-- Scaling a C¹ vector field on a Hausdorff manifold scales time in its flow, for every
 real scalar. For a nonzero scalar the off-domain values agree by the domain equivalence. -/
@@ -463,7 +458,7 @@ theorem flowOf_smul (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)
   have hcv := ContMDiff.const_smul_section (a := c) hv
   by_cases hc : c = 0
   · rw [hc, mul_zero, flowOf_zero]
-    exact flowOf_eq_of_isMIntegralCurve (hc ▸ hcv)
+    exact flowOf_eq_of_isMIntegralCurve (fun _ ↦ hc ▸ hcv.contMDiffAt)
       (isMIntegralCurve_const (x := x) (by simp)) t
   by_cases ht : (t * c, x) ∈ flowDomain v
   · obtain ⟨γ, a, b, hγ, hx, h0, hta, heq⟩ :=

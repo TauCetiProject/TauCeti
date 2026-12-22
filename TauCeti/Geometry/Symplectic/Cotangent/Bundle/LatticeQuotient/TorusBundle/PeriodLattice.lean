@@ -106,8 +106,8 @@ theorem flowOf_hamiltonianVectorField_comp_proj_mk {g : B → ℝ} (hg : ContMDi
       rw [← he]
       exact e.surjective)
     (fun s ↦ ((hgπ _).mdifferentiableAt (by simp))) hγ
-  have h := flowOf_eq_of_isMIntegralCurve
-    ((isLagrangianTorusFibration_proj hΛ hc).contMDiff_hamiltonianVectorField_comp hg) hγ' t
+  have hv := (isLagrangianTorusFibration_proj hΛ hc).contMDiff_hamiltonianVectorField_comp hg
+  have h := flowOf_eq_of_isMIntegralCurve (fun _ ↦ hv.contMDiffAt) hγ' t
   simpa using h
 
 /-- **The action of `T*_b B` on a fibre of `T*B/Λ`.** A covector `β` at `b` acts on the fibre of
