@@ -45,6 +45,8 @@ cycle of digits is compared with the same construction for a rotated cycle.
   permutation formed by `T ++ V` on the entries of `V`, and on the last entry of `T`.
 * `List.formPerm_concat_apply_last`: the permutation formed by `l ++ [x]` sends `x` to the head
   of `l`, or to `x` itself if `l` is empty.
+* `List.Nodup.isChain_iff_forall_formPerm_inv`: a list without repetitions is a chain exactly
+  when the cyclic predecessor of each nonfirst entry is related to that entry.
 * `List.IsRotated.filter`: filtering preserves cyclic rotation of lists.
 * `List.IsRotated.apply_prod_eq`: a function `φ` with `φ (x * y) = φ (y * x)`, such as a trace,
   takes the same value on the products of cyclically rotated lists.
@@ -213,6 +215,25 @@ empty. -/
 theorem formPerm_concat_apply_last {α : Type*} [DecidableEq α] (l : List α) (x : α) :
     (l ++ [x]).formPerm x = l.headD x := by
   cases l <;> simp
+
+/-- In a list without repetitions, consecutive entries are related exactly when the
+predecessor of each nonfirst entry in the associated cyclic permutation is related to that entry
+by `r`. -/
+theorem Nodup.isChain_iff_forall_formPerm_inv {α : Type*} [DecidableEq α]
+    {r : α → α → Prop} {a : α} {l : List α} (hl : (a :: l).Nodup) :
+    (a :: l).IsChain r ↔ ∀ x ∈ a :: l, x ≠ a → r ((a :: l).formPerm⁻¹ x) x := by
+  rw [isChain_iff_getElem]
+  constructor
+  · intro h x hx hxa
+    obtain ⟨i, hi, rfl⟩ := getElem_of_mem hx
+    cases i with
+    | zero => simp at hxa
+    | succ i =>
+      simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using h i hi
+  · intro h i hi
+    have hne : (a :: l)[i + 1] ≠ a := fun heq ↦ (nodup_cons.mp hl).1 (heq ▸ getElem_mem _)
+    simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using
+      h (a :: l)[i + 1] (getElem_mem _) hne
 
 /-- Filtering cyclically rotated lists by the same Boolean predicate preserves their cyclic
 rotation. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Concrete
 import TauCeti.Data.List.Rotate
+import TauCeti.GroupTheory.Perm.Cycle.Factors
 
 /-!
 # Disjoint cycle notation
@@ -32,13 +33,9 @@ the lengths with one part equal to one for each point not listed.
 
 ## Main results
 
-* `List.Nodup.isChain_iff_forall_formPerm_inv`: a list without repetitions is a chain exactly
-  when the cyclic predecessor of each nonfirst entry is related to that entry.
-* `Equiv.Perm.cycleOf_eq_self_iff`: the cycle of `k` in `σ` equals `σ` exactly when every moved
-  point lies in the cycle of `k`.
-* `Equiv.Perm.IsCycleOn.cycleOf_eq` and `Equiv.Perm.IsCycleOn.formPerm_toList`: for a permutation
-  cyclic on a set containing its support, the cycle and formed cycle-list permutation of any point
-  in the set recover the permutation itself.
+* `Equiv.Perm.IsCycleOn.formPerm_toList`: for a permutation cyclic on a set containing its
+  support, forming a permutation from the cycle list of any point in that set recovers the
+  permutation.
 * `Equiv.Perm.IsCycleNotation.mul`: concatenating disjoint cycle notations of disjoint permutations
   writes their product.
 * `Equiv.Perm.IsCycleNotation.perm`: permuting the order of cycles preserves disjoint cycle
@@ -61,53 +58,7 @@ construction half of Mathlib's `Equiv.Perm.exists_with_cycleType_iff`
 
 public section
 
-namespace List
-
-variable {α : Type*} [DecidableEq α]
-
-/-- In a list without repetitions, consecutive entries are related exactly when the
-predecessor of each nonfirst entry in the associated cyclic permutation is related to that entry
-by `r`. -/
-theorem Nodup.isChain_iff_forall_formPerm_inv {r : α → α → Prop} {a : α} {l : List α}
-    (hl : (a :: l).Nodup) :
-    (a :: l).IsChain r ↔ ∀ x ∈ a :: l, x ≠ a → r ((a :: l).formPerm⁻¹ x) x := by
-  rw [isChain_iff_getElem]
-  constructor
-  · intro h x hx hxa
-    obtain ⟨i, hi, rfl⟩ := getElem_of_mem hx
-    cases i with
-    | zero => simp at hxa
-    | succ i =>
-      simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using h i hi
-  · intro h i hi
-    have hne : (a :: l)[i + 1] ≠ a := fun heq ↦ (nodup_cons.mp hl).1 (heq ▸ getElem_mem _)
-    simpa [← formPerm_apply_lt_getElem (a :: l) hl i hi] using
-      h (a :: l)[i + 1] (getElem_mem _) hne
-
-end List
-
 namespace Equiv.Perm
-
-section CycleOf
-
-/-- The cycle of `k` in `σ` equals `σ` itself if and only if every point moved by `σ` lies in the
-cycle of `k`. -/
-theorem cycleOf_eq_self_iff {α : Type*} {σ : Perm α} [DecidableRel σ.SameCycle] {k : α} :
-    σ.cycleOf k = σ ↔ ∀ x, σ x ≠ x → σ.SameCycle k x := by
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ Equiv.ext fun x ↦ ?_⟩
-  · by_contra hsc
-    exact hx (h ▸ cycleOf_apply_of_not_sameCycle hsc)
-  · by_cases hx : σ x = x
-    · rw [cycleOf_apply, hx, ite_self]
-    · exact (h x hx).cycleOf_apply
-
-/-- For a permutation cyclic on a set containing all of its moved points, the cycle of any point in
-the set is the permutation itself. This also holds when the set is a singleton, where both sides
-are the identity. -/
-theorem IsCycleOn.cycleOf_eq {α : Type*} {σ : Perm α} [DecidableRel σ.SameCycle] {s : _root_.Set α}
-    (hσ : σ.IsCycleOn s) (hs : {x | σ x ≠ x} ⊆ s) {k : α} (hk : k ∈ s) :
-    σ.cycleOf k = σ :=
-  cycleOf_eq_self_iff.mpr fun _ hx ↦ hσ.2 hk (hs hx)
 
 /-- For a permutation cyclic on a set containing all of its moved points, forming a permutation from
 the cycle list of any point in the set recovers the original permutation. This also holds when the
@@ -117,8 +68,6 @@ theorem IsCycleOn.formPerm_toList {α : Type*} [Fintype α] [DecidableEq α] {σ
     (σ.toList k).formPerm = σ := by
   rw [Perm.formPerm_toList]
   exact hσ.cycleOf_eq hs hk
-
-end CycleOf
 
 open List
 

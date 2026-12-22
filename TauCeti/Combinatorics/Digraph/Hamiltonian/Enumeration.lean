@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Digraph.Hamiltonian.Basic
 public import TauCeti.Combinatorics.Digraph.AdjMatrix
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+import TauCeti.Data.List.Rotate
 import TauCeti.GroupTheory.Perm.Cycle.Notation
 
 /-!
