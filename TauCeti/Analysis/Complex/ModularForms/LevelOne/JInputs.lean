@@ -324,25 +324,47 @@ theorem hasSum_qExpansion_qParam_mul_j (τ : ℍ) :
   hasSum_qExpansion one_pos periodic_qParam_mul_j_comp_ofComplex mdifferentiable_qParam_mul_j
     isBoundedAtImInfty_qParam_mul_j τ
 
+/-- Multiplying the expansion of `q G / Δ` by that of `Δ` gives `X` times that of
+the level-one modular form `G`, for every weight. -/
+theorem qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant {k : ℤ}
+    (G : _root_.ModularForm 𝒮ℒ k) :
+    qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * G τ / discriminant τ) *
+        qExpansion 1 discriminant = PowerSeries.X * qExpansion 1 G := by
+  let F : ℍ → ℂ := fun τ ↦ 𝕢 1 τ * G τ / discriminant τ
+  have hper : Periodic (F ∘ ofComplex) 1 :=
+    (TauCeti.UpperHalfPlane.periodic_qParam_comp_ofComplex.mul
+      (SlashInvariantFormClass.periodic_comp_ofComplex G one_mem_strictPeriods_SL)).div
+      (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant
+        one_mem_strictPeriods_SL)
+  have hF : MDiff F :=
+    ((Function.Periodic.differentiable_qParam.mdifferentiable.comp mdifferentiable_coe).mul
+      (ModularFormClass.holo G)).div CuspForm.discriminant.holo' discriminant_ne_zero
+  have ht := (ModularForm.tendsto_atImInfty G one_pos one_mem_strictPeriods_SL).div
+    tendsto_discriminant_div_qParam_atImInfty one_ne_zero
+  have hbdd : IsBoundedAtImInfty F := ht.isBigO_one ℝ |>.congr_left fun τ ↦ by
+    dsimp [F]
+    field_simp [Function.Periodic.qParam_ne_zero, discriminant_ne_zero]
+    <;> ring
+  have hA := analyticAt_cuspFunction_zero one_pos hper hF hbdd
+  have hΔ := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
+    one_mem_strictPeriods_SL
+  have hG := ModularFormClass.analyticAt_cuspFunction_zero G one_pos
+    one_mem_strictPeriods_SL
+  have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1
+  have hfun : F * ⇑CuspForm.discriminant = (fun τ : ℍ ↦ 𝕢 1 τ) * ⇑G := by
+    funext τ
+    simp [F, discriminant_ne_zero]
+  rw [← CuspForm.coe_discriminant, ← qExpansion_mul hA hΔ, hfun,
+    qExpansion_mul hq hG, TauCeti.UpperHalfPlane.qExpansion_qParam one_pos]
+
 /-- The `q`-expansion of `q j` is determined by `q j · Δ = q E₄³`: its product with the
 expansion of `Δ` is `X` times the cube of the expansion of `E₄`. -/
 theorem qExpansion_qParam_mul_j_mul_qExpansion_discriminant :
     qExpansion 1 (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * qExpansion 1 discriminant =
       PowerSeries.X * qExpansion 1 E₄ ^ 3 := by
-  have hΔ := ModularFormClass.analyticAt_cuspFunction_zero CuspForm.discriminant one_pos
-    one_mem_strictPeriods_SL
-  have hE := ModularFormClass.analyticAt_cuspFunction_zero (E₄.pow 3) one_pos
-    one_mem_strictPeriods_SL
-  have hq := TauCeti.UpperHalfPlane.analyticAt_cuspFunction_qParam 1
-  have hfun : (fun τ : ℍ ↦ 𝕢 1 τ * j τ) * ⇑CuspForm.discriminant =
-      (fun τ : ℍ ↦ 𝕢 1 τ) * ⇑(E₄.pow 3) := by
-    rw [ModularForm.coe_pow]
-    funext τ
-    simp only [Pi.mul_apply, Pi.pow_apply, CuspForm.coe_discriminant, j_apply]
-    field_simp [discriminant_ne_zero]
-  rw [← CuspForm.coe_discriminant, ← qExpansion_mul analyticAt_cuspFunction_qParam_mul_j hΔ,
-    hfun, qExpansion_mul hq hE, TauCeti.UpperHalfPlane.qExpansion_qParam one_pos,
-    ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL]
+  simpa only [j_apply, _root_.ModularForm.coe_pow, Pi.pow_apply,
+    _root_.ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL, mul_div_assoc] using
+    qExpansion_qParam_mul_div_discriminant_mul_qExpansion_discriminant (E₄.pow 3)
 
 /-- The coefficient of `qⁿ⁺¹` in `q j · Δ = q E₄³`, as an identity of power-series
 coefficients. -/

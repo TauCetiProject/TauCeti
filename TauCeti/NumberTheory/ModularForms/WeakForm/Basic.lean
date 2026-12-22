@@ -331,6 +331,18 @@ theorem _root_.ModularFormClass.isWeakForm {F : Type*} [FunLike F ℍ ℂ]
   exists_isBigO_exp g :=
     ⟨0, (ModularFormClass.bdd_at_infty_slash f g).trans (isBigO_of_le _ fun _ ↦ by simp)⟩
 
+/-- Every level-one modular form is a weak form of the same weight. -/
+theorem _root_.ModularForm.isWeakForm_levelOne {k : ℤ} (f : _root_.ModularForm 𝒮ℒ k) :
+    _root_.TauCeti.IsWeakForm ⊤ k ⇑f := by
+  have hmap : Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ)
+      (⊤ : Subgroup (SL(2, ℤ))) = 𝒮ℒ := Subgroup.map_top _
+  let hclass : ModularFormClass (_root_.ModularForm 𝒮ℒ k)
+      (Subgroup.map (Matrix.SpecialLinearGroup.mapGL ℝ) ⊤) k := by
+    rw [hmap]
+    infer_instance
+  exact @ModularFormClass.isWeakForm (⊤ : Subgroup (SL(2, ℤ))) k
+    (_root_.ModularForm 𝒮ℒ k) inferInstance hclass inferInstance f
+
 /-- On a finite-index subgroup `Γ`, every translate `f ∣[k] g`, `g ∈ SL₂(ℤ)`, of a modular form
 `f` has a cusp function in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, analytic at
 `0`. -/
