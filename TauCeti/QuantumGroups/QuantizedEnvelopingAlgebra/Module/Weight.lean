@@ -434,7 +434,8 @@ theorem exists_mem_weightSpace_map_eq (hN : IsTypeOneWeightModule D q N)
     (· = fun y => q ^ D.pairing lam y)
   simp only [iSup_iSup_eq_left, ← Submodule.map_iSup, htop, Submodule.map_top] at h
   rw [weightSpace_eq_iInf_eigenspace] at hm ⊢
-  exact Submodule.mem_map.mp (h.le ⟨hm, hmg⟩)
+  rw [← Submodule.restrictScalars_mem K, ← LinearMap.range_restrictScalars] at hmg
+  exact Submodule.mem_map.mp (h.le (Submodule.mem_inf.mpr ⟨hm, hmg⟩))
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]

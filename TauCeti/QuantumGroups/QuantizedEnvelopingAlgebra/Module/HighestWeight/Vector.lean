@@ -133,7 +133,7 @@ theorem exists_surjective_irreducibleIntegrable_hom (hf : ∀ i, ∃ n : ℕ, f 
   obtain ⟨g, hg, -⟩ := existsUnique_irreducibleIntegrable_hom hgen hm he hf
   refine ⟨g, hg, LinearMap.range_eq_top.mp (top_le_iff.mp ?_)⟩
   rw [← hspan, Submodule.span_singleton_le_iff_mem]
-  exact ⟨_, hg⟩
+  exact LinearMap.mem_range.mpr ⟨_, hg⟩
 
 /-- For generic `qᵢ`, **the weight of a nonzero highest-weight vector of an integrable module is
 dominant**. -/

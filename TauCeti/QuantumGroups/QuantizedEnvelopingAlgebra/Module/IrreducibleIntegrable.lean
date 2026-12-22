@@ -76,7 +76,7 @@ particular `u_λ ≠ 0`.
   simple module of `U_q(sl₂)`.
 
 The statements on spanning and weights are the general ones for highest-weight modules, in
-`Module/HighestWeight.lean`. Dominance (`CartanDatum.IsDominant`), the weight lemmas
+`Module/HighestWeight/Basic.lean`. Dominance (`CartanDatum.IsDominant`), the weight lemmas
 `list_prod_f_smul_mem_weightSpace`, `positiveHalf_smul_of_forall_e_smul_eq_zero` and
 `e_smul_f_pow_succ_smul_eq_zero`, and `triangular_induction` live with the Cartan datum, the weight
 spaces and the triangular decomposition.
@@ -461,7 +461,8 @@ theorem exists_eq_smul (hq : IsGenericQuantumParameter q)
   have h := map_mem_weightSpace g (highestVector_mem_weightSpace (D := D) (q := q) (lam := lam))
   rw [weightSpace_irreducibleIntegrable_self hq] at h
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp h
-  have hg : g = c • LinearMap.id := hom_ext hc.symm
+  have hg : g = c • LinearMap.id :=
+    hom_ext (by rw [LinearMap.smul_apply, LinearMap.id_apply, hc])
   exact ⟨c, fun v => by rw [hg, LinearMap.smul_apply, LinearMap.id_apply]⟩
 
 /-- A nonzero `U`-linear map out of `V(λ)` does not kill `u_λ`. -/
