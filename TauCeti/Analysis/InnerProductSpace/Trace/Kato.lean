@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Bilinear
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 public import Mathlib.Analysis.InnerProductSpace.Spectrum
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Star.Module
+import TauCeti.Algebra.BigOperators.Finset.TraceFreeCubic
 import Mathlib.Data.Finset.CastCard
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -28,7 +29,7 @@ applying Cauchy–Schwarz gives
 (`OrthonormalBasis.kato_le_of_codazzi`), where `|D|²` is the Hilbert–Schmidt energy of `D` as a
 bilinear map. The endomorphism `S` need be neither symmetric nor trace-free. For the second
 fundamental form `S = A` of a minimal hypersurface of dimension `n` in a space form and its
-covariant derivative `D = ∇A`, this is the refined Kato inequality
+covariant derivative `D = ∇A`, wherever `A ≠ 0` this is the refined Kato inequality
 `|∇|A||² ≤ n / (n + 2) |∇A|²` of Schoen, Simon and Yau. In dimension `2`, for symmetric
 trace-free `S`, equality holds: `OrthonormalBasis.planar_kato_identity_of_codazzi`.
 
@@ -47,138 +48,7 @@ namespace OrthonormalBasis
 
 variable {ι : Type*} [Fintype ι]
 
-/-- Trace-freeness bounds the completely diagonal coefficients by the remaining diagonal ones. -/
-private theorem sum_sq_diagonal_le_of_sum_eq_zero (t : ι → ι → ι → ℝ)
-    (htrace : ∀ k, ∑ i, t k i i = 0) :
-    (∑ k, t k k k ^ 2) ≤ ((Fintype.card ι : ℝ) - 1) *
-      ((∑ k, ∑ i, t k i i ^ 2) - ∑ k, t k k k ^ 2) := by
-  classical
-  have hrow (k : ι) : t k k k ^ 2 ≤ ((Fintype.card ι : ℝ) - 1) *
-      ((∑ i, t k i i ^ 2) - t k k k ^ 2) := by
-    have hs : (∑ i ∈ Finset.univ.erase k, t k i i) = -t k k k := by
-      have heq := Finset.add_sum_erase Finset.univ (fun i ↦ t k i i) (Finset.mem_univ k)
-      rw [htrace k] at heq
-      exact eq_neg_of_add_eq_zero_right heq
-    have hsq : (∑ i ∈ Finset.univ.erase k, t k i i ^ 2) =
-        (∑ i, t k i i ^ 2) - t k k k ^ 2 := by
-      have heq := Finset.add_sum_erase Finset.univ (fun i ↦ t k i i ^ 2)
-        (Finset.mem_univ k)
-      linarith only [heq]
-    have h := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ.erase k)
-      (fun _ ↦ (1 : ℝ)) (fun i ↦ t k i i)
-    simpa only [one_mul, one_pow, Finset.sum_const, nsmul_eq_mul, mul_one,
-      Finset.cast_card_erase_of_mem (Finset.mem_univ k), Finset.card_univ, hs, neg_sq, hsq]
-      using h
-  have hsum := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) ↦ hrow k
-  simpa only [← Finset.mul_sum, Finset.sum_sub_distrib] using hsum
-
-omit [Fintype ι] in
-private theorem pair_indicator_sq_le [DecidableEq ι] (t : ι → ι → ι → ℝ) (k i j : ι) :
-    (if i = j then t k i j ^ 2 else 0) + (if k = j then t k i j ^ 2 else 0) +
-      (if k = i then t k i j ^ 2 else 0) ≤
-      t k i j ^ 2 + 2 * (if k = i ∧ i = j then t k i j ^ 2 else 0) := by
-  by_cases hki : k = i <;> by_cases hij : i = j <;> by_cases hkj : k = j <;>
-    simp_all <;> nlinarith [sq_nonneg (t k i j)]
-
-/-- For a totally symmetric cubic, each coefficient with a repeated index is counted three times
-and the completely diagonal ones once. -/
-private theorem three_mul_sum_sq_diagonal_le (t : ι → ι → ι → ℝ)
-    (hfirst : ∀ k i j, t k i j = t i k j) (hlast : ∀ k i j, t k i j = t k j i) :
-    3 * (∑ k, ∑ i, t k i i ^ 2) ≤
-      (∑ k, ∑ i, ∑ j, t k i j ^ 2) + 2 * ∑ k, t k k k ^ 2 := by
-  classical
-  have hsum := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) ↦
-    Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) ↦
-      Finset.sum_le_sum fun j (_ : j ∈ Finset.univ) ↦ pair_indicator_sq_le t k i j
-  have hdiag : (∑ k, ∑ i, ∑ j, if k = i ∧ i = j then t k i j ^ 2 else 0) =
-      ∑ k, t k k k ^ 2 := by
-    simp only [ite_and]
-    simp
-  have hp₁ : (∑ k, ∑ i, ∑ j, if i = j then t k i j ^ 2 else 0) =
-      ∑ k, ∑ i, t k i i ^ 2 := by simp
-  have hp₂ : (∑ k, ∑ i, ∑ j, if k = j then t k i j ^ 2 else 0) =
-      ∑ k, ∑ i, t k i i ^ 2 := by
-    calc
-      _ = ∑ k, ∑ i, t k i k ^ 2 := by simp
-      _ = ∑ k, ∑ i, t i k k ^ 2 :=
-        Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun i _ ↦
-          congrArg (fun r : ℝ ↦ r ^ 2) (hfirst k i k)
-      _ = _ := Finset.sum_comm
-  have hp₃ : (∑ k, ∑ i, ∑ j, if k = i then t k i j ^ 2 else 0) =
-      ∑ k, ∑ i, t k i i ^ 2 := by
-    calc
-      _ = ∑ k, ∑ j, t k k j ^ 2 := by
-        refine Finset.sum_congr rfl fun k _ ↦ ?_
-        rw [Finset.sum_comm]
-        simp
-      _ = ∑ k, ∑ j, t j k k ^ 2 :=
-        Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦
-          congrArg (fun r : ℝ ↦ r ^ 2) ((hlast k k j).trans (hfirst k j k))
-      _ = _ := Finset.sum_comm
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
-  rw [hp₁, hp₂, hp₃, hdiag] at hsum
-  linarith only [hsum]
-
-/-- The diagonal energy of a trace-free totally symmetric cubic is at most `n / (n + 2)` times
-its full energy. -/
-private theorem card_add_two_mul_sum_sq_diagonal_le (t : ι → ι → ι → ℝ)
-    (hfirst : ∀ k i j, t k i j = t i k j) (hlast : ∀ k i j, t k i j = t k j i)
-    (htrace : ∀ k, ∑ i, t k i i = 0) :
-    ((Fintype.card ι : ℝ) + 2) * (∑ k, ∑ i, t k i i ^ 2) ≤
-      (Fintype.card ι : ℝ) * (∑ k, ∑ i, ∑ j, t k i j ^ 2) := by
-  have ht := sum_sq_diagonal_le_of_sum_eq_zero t htrace
-  have hp := mul_le_mul_of_nonneg_left (three_mul_sum_sq_diagonal_le t hfirst hlast)
-    (Nat.cast_nonneg (α := ℝ) (Fintype.card ι))
-  nlinarith only [ht, hp]
-
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- The sum of the squared Hilbert–Schmidt pairings `⟪S, D eᵢ⟫_HS` does not depend on the
-orthonormal basis. -/
-private theorem sum_sq_hilbertSchmidtInner_eq {κ : Type*} [Fintype κ]
-    (b : OrthonormalBasis ι ℝ V) (e : OrthonormalBasis κ ℝ V)
-    (S : V →L[ℝ] V) (D : V →L[ℝ] (V →L[ℝ] V)) :
-    (∑ i, S.hilbertSchmidtInner (D (b i)) ^ 2) = ∑ j, S.hilbertSchmidtInner (D (e j)) ^ 2 := by
-  let x := (InnerProductSpace.toDual ℝ V).symm (S.hilbertSchmidtInnerL ∘L D)
-  have h (v : V) : S.hilbertSchmidtInner (D v) = ⟪x, v⟫_ℝ := by
-    rw [InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.hilbertSchmidtInnerL_apply]
-  simp only [h, b.sum_sq_inner_left, e.sum_sq_inner_left]
-
-/-- Pairing with a symmetric endomorphism does not see the difference between an endomorphism
-and its adjoint. -/
-private theorem hilbertSchmidtInner_adjoint_left_of_isSymmetric (S T : V →L[ℝ] V)
-    (hT : T.toLinearMap.IsSymmetric) :
-    (ContinuousLinearMap.adjoint S).hilbertSchmidtInner T = S.hilbertSchmidtInner T := by
-  have hT' : ContinuousLinearMap.adjoint T = T :=
-    (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric.2 hT).adjoint_eq
-  have h : S.hilbertSchmidtInner T = S.hilbertSchmidtInner (ContinuousLinearMap.adjoint T) := by
-    rw [hT']
-  rw [h, ContinuousLinearMap.hilbertSchmidtInner_comm,
-    ContinuousLinearMap.hilbertSchmidtInner_adjoint_right,
-    ContinuousLinearMap.hilbertSchmidtInner_adjoint_right]
-  exact LinearMap.trace_comp_comm' (T : V →ₗ[ℝ] V) S
-
-/-- The symmetric part of an endomorphism has at most its Hilbert–Schmidt norm. -/
-private theorem hilbertSchmidtInner_symmetricPart_le (S : V →L[ℝ] V) :
-    ((2 : ℝ)⁻¹ • (S + ContinuousLinearMap.adjoint S)).hilbertSchmidtInner
-      ((2 : ℝ)⁻¹ • (S + ContinuousLinearMap.adjoint S)) ≤ S.hilbertSchmidtInner S := by
-  set S' := ContinuousLinearMap.adjoint S
-  have h₁ : S'.hilbertSchmidtInner S' = S.hilbertSchmidtInner S := by
-    have h : S.hilbertSchmidtInner S = S.hilbertSchmidtInner (ContinuousLinearMap.adjoint S') := by
-      rw [ContinuousLinearMap.adjoint_adjoint]
-    rw [h, ContinuousLinearMap.hilbertSchmidtInner_adjoint_right,
-      ContinuousLinearMap.hilbertSchmidtInner_adjoint_right]
-    exact LinearMap.trace_comp_comm' (S' : V →ₗ[ℝ] V) S
-  have h₂ := (S - S').hilbertSchmidtInner_self_nonneg
-  have h₃ := S'.hilbertSchmidtInner_comm S
-  simp only [ContinuousLinearMap.hilbertSchmidtInner_add_left,
-    ContinuousLinearMap.hilbertSchmidtInner_add_right,
-    ContinuousLinearMap.hilbertSchmidtInner_sub_left,
-    ContinuousLinearMap.hilbertSchmidtInner_sub_right,
-    ContinuousLinearMap.hilbertSchmidtInner_smul_left,
-    ContinuousLinearMap.hilbertSchmidtInner_smul_right] at h₂ ⊢
-  linarith only [h₁, h₂, h₃]
 
 private theorem kato_le_of_codazzi_of_isSymmetric (b : OrthonormalBasis ι ℝ V)
     (S : V →L[ℝ] V) (D : V →L[ℝ] (V →L[ℝ] V))
@@ -196,7 +66,7 @@ private theorem kato_le_of_codazzi_of_isSymmetric (b : OrthonormalBasis ι ℝ V
     exact Finset.sum_congr rfl fun i _ ↦ real_inner_comm _ _
   have hcore : ((finrank ℝ V : ℝ) + 2) * (∑ k, ∑ i, t k i i ^ 2) ≤
       finrank ℝ V * D.bilinearHilbertSchmidtEnergy := by
-    have h := card_add_two_mul_sum_sq_diagonal_le t
+    have h := Finset.card_add_two_mul_sum_sq_diagonal_le_of_traceFree t
       (fun k i j ↦ congrArg (⟪·, e j⟫_ℝ) (hCodazzi (e k) (e i)))
       (fun k i j ↦ (hD (e k) (e i) (e j)).trans (real_inner_comm _ _)) htrace
     rw [Fintype.card_fin] at h
@@ -214,7 +84,12 @@ private theorem kato_le_of_codazzi_of_isSymmetric (b : OrthonormalBasis ι ℝ V
     rw [hnorm, Finset.mul_sum]
     exact Finset.sum_le_sum fun k _ ↦ hpair k ▸
       Finset.sum_mul_sq_le_sq_mul_sq Finset.univ lam fun i ↦ t k i i
-  rw [sum_sq_hilbertSchmidtInner_eq b e]
+  have hsum : (∑ i, S.hilbertSchmidtInner (D (b i)) ^ 2) =
+      ∑ i, S.hilbertSchmidtInner (D (e i)) ^ 2 := by
+    simpa only [Real.norm_eq_abs, sq_abs, ContinuousLinearMap.coe_coe,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.hilbertSchmidtInnerL_apply] using
+      (S.hilbertSchmidtInnerL ∘L D).toLinearMap.sum_norm_apply_sq_eq_sum_norm_apply_sq b e
+  rw [hsum]
   calc
     _ ≤ ((finrank ℝ V : ℝ) + 2) * (S.hilbertSchmidtInner S * ∑ k, ∑ i, t k i i ^ 2) :=
       mul_le_mul_of_nonneg_left hcs (by positivity)
@@ -233,20 +108,22 @@ theorem kato_le_of_codazzi (b : OrthonormalBasis ι ℝ V)
     (hCodazzi : ∀ u v, D u v = D v u) :
     ((finrank ℝ V : ℝ) + 2) * ∑ i, S.hilbertSchmidtInner (D (b i)) ^ 2 ≤
       finrank ℝ V * S.hilbertSchmidtInner S * D.bilinearHilbertSchmidtEnergy := by
-  set T := (2 : ℝ)⁻¹ • (S + ContinuousLinearMap.adjoint S)
-  have hT : T.toLinearMap.IsSymmetric := fun x y ↦ by
-    simp [T, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-      ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right, add_comm]
+  let T : V →L[ℝ] V := selfAdjointPart ℝ S
+  have hT : T.toLinearMap.IsSymmetric :=
+    (show IsSelfAdjoint T from (selfAdjointPart ℝ S).property).isSymmetric
+  have hTform : T = (2 : ℝ)⁻¹ • (S + ContinuousLinearMap.adjoint S) := by
+    simp only [T, selfAdjointPart_apply_coe, invOf_eq_inv, ContinuousLinearMap.star_eq_adjoint]
   have hpair (w : V) : T.hilbertSchmidtInner (D w) = S.hilbertSchmidtInner (D w) := by
-    simp only [T, ContinuousLinearMap.hilbertSchmidtInner_smul_left,
+    simp only [hTform, ContinuousLinearMap.hilbertSchmidtInner_smul_left,
       ContinuousLinearMap.hilbertSchmidtInner_add_left,
-      hilbertSchmidtInner_adjoint_left_of_isSymmetric S _ (hD w)]
+      ContinuousLinearMap.hilbertSchmidtInner_adjoint_left_of_isSymmetric S _ (hD w)]
     ring
   have h := kato_le_of_codazzi_of_isSymmetric b T D hT hD hDtrace hCodazzi
   simp only [hpair] at h
-  refine h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-    (hilbertSchmidtInner_symmetricPart_le S) (Nat.cast_nonneg _)) ?_)
-  rw [D.bilinearHilbertSchmidtEnergy_eq_sum (stdOrthonormalBasis ℝ V) (stdOrthonormalBasis ℝ V)]
-  positivity
+  have hnorm : T.hilbertSchmidtInner T ≤ S.hilbertSchmidtInner S := by
+    rw [hTform]
+    exact S.hilbertSchmidtInner_symmetricPart_le
+  exact h.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hnorm (Nat.cast_nonneg _))
+    D.bilinearHilbertSchmidtEnergy_nonneg)
 
 end OrthonormalBasis
