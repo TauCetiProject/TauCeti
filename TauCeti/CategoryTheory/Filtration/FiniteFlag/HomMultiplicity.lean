@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
-public import Mathlib.RingTheory.Finiteness.Defs
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Multiplicity
 import TauCeti.Algebra.Homology.Ext.LowDegree
 import TauCeti.CategoryTheory.Limits.Shapes.Kernels
@@ -36,6 +36,8 @@ costandard object `∇(i)`. Then `dim Hom(X, ∇(i))` is the multiplicity `(X : 
   `TauCeti.ExactStructure.FiniteFlag.IsLabeling.finrank_hom_eq_card_mul` and
   `TauCeti.ExactStructure.hasFiniteFlag.finrank_hom_eq_multiplicities_mul`: the case where only one
   label contributes.
+* `TauCeti.ExactStructure.hasFiniteFlag.finite_hom`: over a Noetherian ring, `Hom(X, Y)` is finitely
+  generated if every `Hom(Θ j, Y)` is.
 * `TauCeti.ExactStructure.hasFiniteFlag.multiplicities_apply_eq_card_of_finrank_hom`: every labeled
   flag computes the chosen multiplicity.
 
@@ -144,17 +146,19 @@ variable (hX : (abelian C).hasFiniteFlag (ObjectProperty.ofObj Θ).isoClosure X)
 
 include hX
 
-/-- If `X` has a finite flag with factors `Θ j` and every `Hom(Θ j, Y)` is finite-dimensional, then
-`Hom(X, Y)` is finite-dimensional. -/
-theorem finite_hom [∀ j, Module.Finite k (Θ j ⟶ Y)] : Module.Finite k (X ⟶ Y) := by
-  refine hX.induction_on (motive := fun Z => Module.Finite k (Z ⟶ Y)) (fun {Z} hZ => ?_)
+/-- Let `C` be linear over a Noetherian ring `R`. If `X` has a finite flag with factors `Θ j` and
+every `Hom(Θ j, Y)` is finitely generated over `R`, then `Hom(X, Y)` is finitely generated over
+`R`. -/
+theorem finite_hom (R : Type*) [Ring R] [IsNoetherianRing R] [Linear R C]
+    [∀ j, Module.Finite R (Θ j ⟶ Y)] : Module.Finite R (X ⟶ Y) := by
+  refine hX.induction_on (motive := fun Z => Module.Finite R (Z ⟶ Y)) (fun {Z} hZ => ?_)
     fun {S} hS ih => ?_
   · have : Subsingleton (Z ⟶ Y) := ⟨fun f g => hZ.eq_of_src f g⟩
     infer_instance
   · rintro ⟨_, ⟨j⟩, ⟨e⟩⟩
-    have : Module.Finite k (S.X₃ ⟶ Y) :=
-      Module.Finite.equiv (Linear.homCongr k e.symm (Iso.refl Y))
-    have hex : Function.Exact (Linear.leftComp k Y S.g) (Linear.leftComp k Y S.f) :=
+    have : Module.Finite R (S.X₃ ⟶ Y) :=
+      Module.Finite.equiv (Linear.homCongr R e.symm (Iso.refl Y))
+    have hex : Function.Exact (Linear.leftComp R Y S.g) (Linear.leftComp R Y S.f) :=
       ((abelian_conflation S).mp hS).gIsCokernel.exact_precomp Y
     exact hex.moduleFinite
 
