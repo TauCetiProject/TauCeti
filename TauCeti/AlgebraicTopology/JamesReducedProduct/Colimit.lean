@@ -14,9 +14,10 @@ public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 
 Let `(X, x₀)` be a pointed space and `J_0 X ⊆ J_1 X ⊆ ⋯` the word-length filtration of the James
 reduced product `J X` (`TauCeti.JamesReducedProduct.filtration`). The topology of `J X` is the
-final topology of the reductions of words `Xⁿ → J X`, and the reductions of words of length `n`
-land in `J_n X`. So a set of reduced words is closed as soon as it meets every stage in a
-relatively closed set: `J X` carries the topology coherent with its stages
+final topology of the reductions of words `k(Xⁿ) → J X`, with `k(Xⁿ)` the compactly generated
+power, and the reductions of words of length `n` land in `J_n X`. So a set of reduced words is
+closed as soon as it meets every stage in a relatively closed set: `J X` carries the topology
+coherent with its stages
 (`TauCeti.JamesReducedProduct.isCoherentWith_filtration`), and it is the colimit in `TopCat` of
 the stages along their inclusions
 (`TauCeti.JamesReducedProduct.isColimitSubspaceCoconeFiltration`). No separation or cell
