@@ -122,6 +122,7 @@ theorem isOpenPosMeasure (h : IsGibbsMeasure T φ μ) : μ.IsOpenPosMeasure wher
     obtain ⟨K, hK, h⟩ := h (min δ ε₀) (lt_min hδ hε₀) (min_le_right _ _)
     have hpos : 0 < μ.real ((dynEntourage T {p | dist p.1 p.2 < min δ ε₀} 1).ball x) :=
       (mul_pos (inv_pos.2 (one_pos.trans_le hK)) (Real.exp_pos _)).trans_le (h x 1 le_rfl).1
+    rw [measureReal_def] at hpos
     refine ((ENNReal.toReal_pos_iff.1 hpos).1.trans_le (measure_mono fun y hy ↦ hball ?_)).ne'
     rw [dynEntourage_one, SetRel.mem_ball, mem_ofPred_eq] at hy
     exact hy.trans_le (min_le_left _ _)
@@ -142,8 +143,10 @@ theorem hasBowenProperty (h : IsGibbsMeasure T φ μ) : HasBowenProperty T φ :=
     · simpa using hC
     have hx := (h₁ x n hn).1
     have hy := h₂ y n hn
-    have hfin : μ ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball y) ≠ ⊤ :=
-      (ENNReal.toReal_pos_iff.1 ((mul_pos (inv_pos.2 hK₂') (Real.exp_pos _)).trans_le hy.1)).2.ne
+    have hfin : μ ((dynEntourage T {p | dist p.1 p.2 < ε} n).ball y) ≠ ⊤ := by
+      have hpos := (mul_pos (inv_pos.2 hK₂') (Real.exp_pos _)).trans_le hy.1
+      rw [measureReal_def] at hpos
+      exact (ENNReal.toReal_pos_iff.1 hpos).2.ne
     have hsub : (dynEntourage T {p | dist p.1 p.2 < ε / 2} n).ball x ⊆
         (dynEntourage T {p | dist p.1 p.2 < ε} n).ball y := fun z hz ↦ by
       simp only [SetRel.mem_ball, mem_dynEntourage, mem_ofPred_eq] at hz ⊢

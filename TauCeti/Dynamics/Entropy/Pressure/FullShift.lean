@@ -197,7 +197,9 @@ theorem topologicalPressure_shift_piNat_comp_eval_zero [TopologicalSpace α]
       Real.log (∑ a, Real.exp (f a)) := by
   obtain rfl := DiscreteTopology.eq_bot (X := α)
   let : UniformSpace α := ⊥
-  have : DiscreteUniformity α := ⟨rfl⟩
+  -- Both uniformities induce the product topology by construction: `PiNat.metricSpace` is built
+  -- with `MetricSpace.ofDistTopology` from the product topology, and `Pi.uniformSpace` with
+  -- `UniformSpace.ofCoreEq` from `Pi.topologicalSpace`.
   have h : (PiNat.metricSpace (E := fun _ : ℕ ↦ α)).toUniformSpace = Pi.uniformSpace _ :=
     unique_uniformity_of_compact rfl rfl
   rw [h]
