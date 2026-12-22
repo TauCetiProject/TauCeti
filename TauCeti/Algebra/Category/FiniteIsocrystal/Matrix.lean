@@ -41,6 +41,8 @@ When `L` is the completion of the maximal unramified extension of a nonarchimede
 * `TauCeti.FiniteIsocrystal.nonempty_iso_iff_mk_frobeniusMatrix_eq`: two finite isocrystals with
   bases indexed by the same type are isomorphic exactly when the matrices of their Frobenii are
   `σ`-conjugate.
+* `TauCeti.FiniteIsocrystal.mk_frobeniusMatrix_eq_mk`: the `σ`-conjugacy class of the matrix of the
+  Frobenius does not depend on the basis.
 * `TauCeti.FiniteIsocrystal.nonempty_ofMatrix_iso_ofMatrix_iff`: `b` and `c` define isomorphic
   isocrystals exactly when they are `σ`-conjugate.
 
@@ -72,6 +74,12 @@ column holds the coordinates of `Φ (e i)`. -/
 def frobeniusMatrix (D : FiniteIsocrystal.{u} σ) (e : Basis ι L D) : GL ι L :=
   D.frobeniusEquiv.toMatrixGLₛₗ e
 
+/-- The matrix of the Frobenius is the matrix of the semilinear automorphism
+`FiniteIsocrystal.frobeniusEquiv`. -/
+theorem frobeniusMatrix_eq_toMatrixGLₛₗ (e : Basis ι L D) :
+    D.frobeniusMatrix e = D.frobeniusEquiv.toMatrixGLₛₗ e :=
+  (rfl)
+
 @[simp]
 theorem coe_frobeniusMatrix (e : Basis ι L D) :
     (D.frobeniusMatrix e : Matrix ι ι L) = e.toMatrix (D.frobenius ∘ e) := by
@@ -86,6 +94,13 @@ theorem frobeniusMatrix_mulVec_repr (e : Basis ι L D) (x : D) :
   rw [← frobeniusEquiv_apply]
   exact D.frobeniusEquiv.toMatrixGLₛₗ_mulVec_repr e x
 
+/-- The `σ`-conjugacy class of the matrix of the Frobenius does not depend on the basis. -/
+theorem mk_frobeniusMatrix_eq_mk (e e' : Basis ι L D) :
+    TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map (σ : L →+* L)) (D.frobeniusMatrix e) =
+      TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map (σ : L →+* L))
+        (D.frobeniusMatrix e') :=
+  D.frobeniusEquiv.mk_toMatrixGLₛₗ_eq_mk e e'
+
 /-- Let `A` and `B` be the matrices of the Frobenii of `D` and `D'` in bases with the same index
 type. The isomorphisms `D ≅ D'` correspond to the invertible matrices `G` with `G A σ(G)⁻¹ = B`. -/
 def isoEquivGL (e : Basis ι L D) (e' : Basis ι L D') :
@@ -99,9 +114,7 @@ def isoEquivGL (e : Basis ι L D) (e' : Basis ι L D') :
 @[simp]
 theorem coe_isoEquivGL_apply (e : Basis ι L D) (e' : Basis ι L D') (i : D ≅ D') :
     ((isoEquivGL e e' i : GL ι L) : Matrix ι ι L) = LinearMap.toMatrix e e' i.hom.hom := by
-  have h : (isoEquivLinearEquiv i).val.toLinearMap = i.hom.hom :=
-    LinearMap.ext (isoEquivLinearEquiv_apply_coe_apply i)
-  rw [← h]
+  rw [← toLinearMap_isoEquivLinearEquiv_coe]
   -- `isoEquivGL` is by definition `isoEquivLinearEquiv` followed by `intertwiningEquivGL`.
   exact (congrArg Units.val (LinearEquiv.coe_intertwiningEquivGL_apply e e' _)).trans
     (LinearEquiv.coe_toMatrixGL e e' _)
@@ -157,6 +170,7 @@ theorem finrank_ofMatrix (b : GL ι L) : finrank L (ofMatrix σ b) = Fintype.car
 variable {σ}
 
 /-- Two matrices define isomorphic finite isocrystals exactly when they are `σ`-conjugate. -/
+@[simp]
 theorem nonempty_ofMatrix_iso_ofMatrix_iff {b c : GL ι L} :
     Nonempty (ofMatrix σ b ≅ ofMatrix σ c) ↔
       TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map (σ : L →+* L)) b =

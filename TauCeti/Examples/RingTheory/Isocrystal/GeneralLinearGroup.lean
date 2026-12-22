@@ -22,7 +22,7 @@ isocrystals over the fraction field `K(p, k)` of the Witt vectors:
 * for the identity in place of the Frobenius, twisted conjugacy is ordinary conjugacy.
 -/
 
-open Module MonoidHom WittVector
+open Module MonoidHom WittVector TauCeti.WittVector
 open scoped Isocrystal MatrixGroups
 
 section RankOne

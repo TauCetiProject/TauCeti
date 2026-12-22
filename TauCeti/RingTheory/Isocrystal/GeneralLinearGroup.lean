@@ -13,18 +13,19 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semilinear
 
 Let `k` be a perfect ring of characteristic `p`, `K(p, k)` the fraction ring of its Witt vectors
 and `φ(p, k)` the Frobenius of `K(p, k)`. An invertible `n × n` matrix `b` over `K(p, k)` defines
-the isocrystal `WittVector.MatrixIsocrystal p k b`, the space `K(p, k)^n` with Frobenius
+the isocrystal `TauCeti.WittVector.MatrixIsocrystal p k b`, the space `K(p, k)^n` with Frobenius
 `x ↦ b φ(x)`. The matrices `b` and `c` define isomorphic isocrystals exactly when they are
-`φ`-conjugate, that is `c = g b φ(g)⁻¹` for some invertible `g`, and every isocrystal of dimension
-`n` arises in this way. So the isomorphism classes of `n`-dimensional isocrystals form the set
-`B(GL_n)` of `φ`-twisted conjugacy classes of `GL_n(K(p, k))`, here
+`φ`-conjugate, that is `c = g b φ(g)⁻¹` for some invertible `g`. If moreover `k` is a domain, so
+that `K(p, k)` is a field, then every finite-dimensional isocrystal of dimension `n` arises in this
+way. So over a perfect domain the isomorphism classes of finite-dimensional isocrystals of dimension
+`n` form the set `B(GL_n)` of `φ`-twisted conjugacy classes of `GL_n(K(p, k))`, here
 `MonoidHom.TwistedConjClasses (Matrix.GeneralLinearGroup.map φ(p, k))`.
 
 ## Main definitions
 
 * `WittVector.Isocrystal.frobeniusMatrix`: the invertible matrix of the Frobenius of an isocrystal
   in a basis.
-* `WittVector.MatrixIsocrystal p k b`: the isocrystal on `ι → K(p, k)` with Frobenius
+* `TauCeti.WittVector.MatrixIsocrystal p k b`: the isocrystal on `ι → K(p, k)` with Frobenius
   `x ↦ b φ(x)`. It is a type synonym, so that isocrystals defined by different matrices can be
   compared.
 
@@ -33,10 +34,13 @@ the isocrystal `WittVector.MatrixIsocrystal p k b`, the space `K(p, k)^n` with F
 * `WittVector.Isocrystal.nonempty_equiv_iff_mk_frobeniusMatrix_eq`: isocrystals with finite bases
   indexed by the same type are isomorphic exactly when the matrices of their Frobenii are
   `φ`-conjugate.
-* `WittVector.nonempty_matrixIsocrystal_equiv_matrixIsocrystal_iff`: `b` and `c` define isomorphic
-  isocrystals exactly when they are `φ`-conjugate.
-* `WittVector.existsUnique_twistedConjClasses_forall_nonempty_equiv_iff`: over a perfect domain,
-  the matrices defining a given `n`-dimensional isocrystal form exactly one `φ`-conjugacy class.
+* `WittVector.Isocrystal.mk_frobeniusMatrix_eq_mk`: the `φ`-conjugacy class of the matrix of the
+  Frobenius does not depend on the basis.
+* `TauCeti.WittVector.nonempty_matrixIsocrystal_equiv_matrixIsocrystal_iff`: `b` and `c` define
+  isomorphic isocrystals exactly when they are `φ`-conjugate.
+* `TauCeti.WittVector.existsUnique_twistedConjClasses_forall_nonempty_equiv_iff`: over a perfect
+  domain, the matrices defining a given finite-dimensional isocrystal of dimension `n` form exactly
+  one `φ`-conjugacy class.
 
 ## References
 
@@ -47,14 +51,12 @@ public section
 
 noncomputable section
 
-open Module MonoidHom
+open Module MonoidHom WittVector
 open scoped Isocrystal MatrixGroups
-
-namespace WittVector
 
 variable (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-namespace Isocrystal
+namespace WittVector.Isocrystal
 
 variable {p k} [CharP k p] [PerfectRing k p] {V : Type*} [AddCommGroup V] [Isocrystal p k V]
 
@@ -62,6 +64,11 @@ variable {p k} [CharP k p] [PerfectRing k p] {V : Type*} [AddCommGroup V] [Isocr
 holds the coordinates of `Φ (e i)`. -/
 def frobeniusMatrix (e : Basis ι K(p, k) V) : GL ι K(p, k) :=
   Φ(p, k).toMatrixGLₛₗ e
+
+/-- The matrix of the Frobenius is the matrix of `Φ(p, k)` as a semilinear automorphism. -/
+theorem frobeniusMatrix_eq_toMatrixGLₛₗ (e : Basis ι K(p, k) V) :
+    frobeniusMatrix e = Φ(p, k).toMatrixGLₛₗ e :=
+  (rfl)
 
 @[simp]
 theorem coe_frobeniusMatrix (e : Basis ι K(p, k) V) :
@@ -74,6 +81,12 @@ then multiplying by its matrix. -/
 theorem frobeniusMatrix_mulVec_repr (e : Basis ι K(p, k) V) (x : V) :
     (frobeniusMatrix e : Matrix ι ι K(p, k)) *ᵥ (φ(p, k) ∘ e.repr x) = e.repr (Φ(p, k) x) :=
   LinearEquiv.toMatrixGLₛₗ_mulVec_repr _ e x
+
+/-- The `φ`-conjugacy class of the matrix of the Frobenius does not depend on the basis. -/
+theorem mk_frobeniusMatrix_eq_mk (e e' : Basis ι K(p, k) V) :
+    TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k)) (frobeniusMatrix e) =
+      TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k)) (frobeniusMatrix e') :=
+  LinearEquiv.mk_toMatrixGLₛₗ_eq_mk _ e e'
 
 /-- Two isocrystals with finite bases indexed by the same type are isomorphic exactly when the
 matrices of their Frobenii in these bases are `φ`-conjugate. -/
@@ -89,7 +102,9 @@ theorem nonempty_equiv_iff_mk_frobeniusMatrix_eq {W : Type*} [AddCommGroup W]
     fun ⟨g, hg⟩ ↦ ⟨⟨g, fun x ↦ (hg x).symm⟩⟩⟩
     (LinearEquiv.exists_forall_apply_eq_iff_mk_toMatrixGLₛₗ_eq e f)
 
-end Isocrystal
+end WittVector.Isocrystal
+
+namespace TauCeti.WittVector
 
 /-- The type synonym of `ι → K(p, k)` carrying the isocrystal structure with Frobenius
 `x ↦ b φ(x)`, for an invertible matrix `b` over `K(p, k)`. -/
@@ -183,10 +198,10 @@ theorem nonempty_matrixIsocrystal_equiv_matrixIsocrystal_iff {b c : GL ι K(p, k
   rw [nonempty_matrixIsocrystal_equiv_iff_mk_eq b (MatrixIsocrystal.basisFun c),
     MatrixIsocrystal.frobeniusMatrix_basisFun]
 
-/-- **Isocrystals and `σ`-conjugacy classes.** Every `n`-dimensional isocrystal over the fraction
-field of the Witt vectors of a perfect domain determines exactly one `φ`-conjugacy class in
-`GL_n(K(p, k))`: the matrices `b` for which `K(p, k)^n` with Frobenius `x ↦ b φ(x)` is isomorphic
-to it. -/
+/-- **Isocrystals and `σ`-conjugacy classes.** Every finite-dimensional isocrystal of dimension `n`
+over the fraction field of the Witt vectors of a perfect domain determines exactly one
+`φ`-conjugacy class in `GL_n(K(p, k))`: the matrices `b` for which `K(p, k)^n` with Frobenius
+`x ↦ b φ(x)` is isomorphic to it. -/
 theorem existsUnique_twistedConjClasses_forall_nonempty_equiv_iff [IsDomain k]
     [Module.Finite K(p, k) V] (hV : finrank K(p, k) V = Fintype.card ι) :
     ∃! c : (Matrix.GeneralLinearGroup.map (n := ι) φ(p, k)).TwistedConjClasses,
@@ -199,4 +214,4 @@ theorem existsUnique_twistedConjClasses_forall_nonempty_equiv_iff [IsDomain k]
 
 end Classification
 
-end WittVector
+end TauCeti.WittVector

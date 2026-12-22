@@ -301,6 +301,13 @@ theorem isoEquivLinearEquiv_apply_coe_apply (i : D ≅ D') (x : D) :
     (isoEquivLinearEquiv i).val x = i.hom.hom x :=
   (rfl)
 
+/-- The linear map underlying the linear equivalence attached to an isomorphism `i` is the
+underlying map of `i`. -/
+@[simp]
+theorem toLinearMap_isoEquivLinearEquiv_coe (i : D ≅ D') :
+    (isoEquivLinearEquiv i).val.toLinearMap = i.hom.hom :=
+  (rfl)
+
 @[simp]
 theorem isoEquivLinearEquiv_symm_apply
     (g : {g : D ≃ₗ[L] D' // ∀ x, g (D.frobenius x) = D'.frobenius (g x)}) :
