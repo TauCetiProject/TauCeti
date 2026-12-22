@@ -98,9 +98,9 @@ private theorem sub_le_log_add_log {K₁ K₂ a b : ℝ} (h₁ : 1 ≤ K₁) (h�
 
 namespace IsGibbsMeasure
 
-/-- The lower bound for the mass of Bowen balls holds at every scale, not only at small ones. The
-upper bound need not hold at large scales: above the diameter the Bowen balls are the whole
-space. -/
+/-- For a finite measure, the lower bound for the mass of Bowen balls holds at every scale, not only
+at small ones. The upper bound need not hold at large scales: above the diameter the Bowen balls
+are the whole space. -/
 theorem exists_inv_mul_exp_le_measureReal_dynEntourage_ball [IsFiniteMeasure μ]
     (h : IsGibbsMeasure T φ μ) {ε : ℝ} (hε : 0 < ε) :
     ∃ K ≥ 1, ∀ x, ∀ n : ℕ, 1 ≤ n →
