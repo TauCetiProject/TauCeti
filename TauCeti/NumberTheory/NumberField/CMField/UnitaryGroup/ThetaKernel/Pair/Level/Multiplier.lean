@@ -20,9 +20,10 @@ invariant under the rational vectors of `Hom(S, T)`, for instance a theta functi
 
 For fixed `h ∈ G(s′)`, the function `g ↦ θ^{a,b}[Ψ, P](g, h)` is automorphic on `G(s)` and has
 moderate growth. It is right invariant under the `k` in the principal level `K(𝔪)` with
-`b(det k) = 1`, which is all of `K(𝔪)` when `b` has a weight and a tame part trivial off `𝔪`.
-So multiplication by it preserves the rapidly decreasing automorphic functions of level `K(N)`
-(`TauCeti.FramedHermitianSpace.rapidDecayAutomorphicFunctionsOfLevel`) for every ideal `N ⊆ 𝔪`.
+`b(det k) = 1`, for instance under `K(N)` for an ideal `N ⊆ 𝔪` when `b` has a weight and a tame
+part trivial at the places not dividing `N`. In that case multiplication by it preserves the rapidly
+decreasing automorphic functions of level `K(N)`
+(`TauCeti.FramedHermitianSpace.rapidDecayAutomorphicFunctionsOfLevel`).
 
 ## Main results
 
@@ -34,7 +35,7 @@ So multiplication by it preserves the rapidly decreasing automorphic functions o
   `b(det k) = 1` for `k ∈ K`.
 * `TauCeti.WeilData.mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel_of_hasWeightTamePart`:
   the case of the level `K(N)` with `N ⊆ 𝔪`, for a character `b` with a weight and a tame part
-  trivial off `𝔪`.
+  trivial at the places not dividing `N`.
 
 ## Attribution
 
@@ -104,17 +105,17 @@ theorem mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel
     W.modKernel_mul_ofFinite_left_of_mem_principalUnitaryLevel a b h₄ h₇ h𝔪 θ (hK hk) (hb k hk) Ψ P
       (g, h)
 
-/-- **Level multipliers for a tame character.** Let `ν` be a circle-valued automorphic character of
-`U(1)` with a weight and a tame part that is trivial off `𝔪`, and take `b = ν`. If `F` is a rapidly
-decreasing automorphic function of level `K(N)` on `G(s)`, with `N ⊆ 𝔪`, then so is
-`g ↦ F(g) θ^{a,ν}[Ψ, P](g, h)`, for every `Ψ`, `P` and `h`. -/
+/-- **Level multipliers for a tame character.** Let `N ⊆ 𝔪`, let `ν` be a circle-valued automorphic
+character of `U(1)` with a weight and a tame part that is trivial at the places not dividing `N`,
+and take `b = ν`. If `F` is a rapidly decreasing automorphic function of level `K(N)` on `G(s)`,
+then so is `g ↦ F(g) θ^{a,ν}[Ψ, P](g, h)`, for every `Ψ`, `P` and `h`. -/
 theorem mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel_of_hasWeightTamePart
     {Q : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
     {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
     {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} (hν : Φ.HasWeightTamePart e ψ ν)
     (hν' : ∀ x : normOneIdeles (maximalRealSubfield E) E,
       x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → ν x = 1)
-    (hQ : ∀ v : Q, ψ v ≠ 1 → 𝔪.finitePart ≤ v.val.asIdeal) {N : Ideal (𝓞 E)} (hN : N ≤ 𝔪.finitePart)
+    {N : Ideal (𝓞 E)} (hQ : ∀ v : Q, ψ v ≠ 1 → N ≤ v.val.asIdeal) (hN : N ≤ 𝔪.finitePart)
     {F : adelicUnitaryGroup E s → ℂ}
     (hF : F ∈ S.rapidDecayAutomorphicFunctionsOfLevel (principalUnitaryLevel E n N))
     (h : adelicUnitaryGroup E s') :
@@ -122,8 +123,7 @@ theorem mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel_of_hasWeightTame
       S.rapidDecayAutomorphicFunctionsOfLevel (principalUnitaryLevel E n N) := by
   refine W.mul_modKernel_mem_rapidDecayAutomorphicFunctionsOfLevel a _ h₄ h₇ hθ h𝔪 Ψ P
     (principalUnitaryLevel_mono E n hN) (fun k hk ↦ ?_) hF h
-  have hk' := hν.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel s
-    (fun v hv ↦ hN.trans (hQ v hv)) hk
+  have hk' := hν.apply_det_ofFinite_eq_one_of_mem_principalUnitaryLevel s hQ hk
   rw [circleNormOneAutomorphicCharacter_apply, hk', map_one]
 
 end WeilData
