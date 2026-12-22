@@ -113,6 +113,25 @@ private theorem cosetCompatible_coindV
     _ = φ.val (q * q'⁻¹ * q') := (φ.property y q').symm
     _ = φ.val q := by rw [inv_mul_cancel_right]
 
+/-- Extension along `(h, q) ↦ h s⁻¹ q` commutes with right translation by `Q`. -/
+private theorem cosetExtension_coind_apply
+    (φ : (σ.mackeyRep Q s).coindV ((mackeySubgroup s H Q).subgroupOf Q).subtype) (q : Q) :
+    σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥
+        ((σ.mackeyRep Q s).coind ((mackeySubgroup s H Q).subgroupOf Q).subtype q φ).val =
+      fun g ↦ σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val (g * q) := by
+  -- The right side has the characteristic properties of the extension on the left.
+  have hφ := cosetCompatible_coindV φ
+  refine (σ.eq_cosetExtension H.subtype _ ⊥ _ (fun q' ↦ ?_) (fun g k hk ↦ ?_) (fun h g ↦ ?_)
+    fun g hg ↦ ?_).symm
+  · simpa [mul_assoc] using σ.cosetExtension_apply_map H.subtype _ ⊥ φ.val hφ (q' * q)
+  · rw [Subgroup.mem_bot.1 hk, mul_one]
+  · rw [mul_assoc, σ.cosetExtension_mul_left H.subtype _ ⊥ φ.val hφ]
+  · refine σ.cosetExtension_eq_zero_of_not_exists H.subtype _ ⊥ φ.val fun ⟨h, q', e⟩ ↦
+      hg ⟨h, q' * q⁻¹, ?_⟩
+    rw [QuotientGroup.eq, Subgroup.mem_bot, inv_mul_eq_one] at e ⊢
+    rw [Subgroup.coe_mul, ← mul_assoc, ← mul_assoc, mul_assoc _ s⁻¹, e, Subgroup.coe_inv,
+      mul_inv_cancel_right]
+
 variable (σ Q s)
 
 /-- **Extension by zero from a double coset**: the map sending a covariant function `φ` on `Q` to
@@ -124,21 +143,7 @@ def coindMackeyExtend :
     (σ.cosetExtension_mul_left H.subtype _ ⊥ φ.val (cosetCompatible_coindV φ))⟩
   map_add' φ ψ := Subtype.ext <| funext <| σ.cosetExtension_add H.subtype _ ⊥ φ.val ψ.val
   map_smul' c φ := Subtype.ext <| funext <| σ.cosetExtension_smul H.subtype _ ⊥ c φ.val
-  isIntertwining' q := LinearMap.ext fun φ ↦ Subtype.ext <| Eq.symm <| by
-    -- The right translate by `q` of the extension of `φ` has the characteristic properties of the
-    -- extension of the right translate of `φ`.
-    have hφ := cosetCompatible_coindV φ
-    refine σ.eq_cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥
-      (φ := fun g ↦ σ.cosetExtension H.subtype (fun q : Q ↦ s⁻¹ * (q : G)) ⊥ φ.val (g * q)) _
-      (fun q' ↦ ?_) (fun g k hk ↦ ?_) (fun h g ↦ ?_) fun g hg ↦ ?_
-    · simpa [mul_assoc] using σ.cosetExtension_apply_map H.subtype _ ⊥ φ.val hφ (q' * q)
-    · rw [Subgroup.mem_bot.1 hk, mul_one]
-    · rw [mul_assoc, σ.cosetExtension_mul_left H.subtype _ ⊥ φ.val hφ]
-    · refine σ.cosetExtension_eq_zero_of_not_exists H.subtype _ ⊥ φ.val fun ⟨h, q', e⟩ ↦
-        hg ⟨h, q' * q⁻¹, ?_⟩
-      rw [QuotientGroup.eq, Subgroup.mem_bot, inv_mul_eq_one] at e ⊢
-      rw [Subgroup.coe_mul, ← mul_assoc, ← mul_assoc, mul_assoc _ s⁻¹, e, Subgroup.coe_inv,
-        mul_inv_cancel_right]
+  isIntertwining' q := LinearMap.ext fun φ ↦ Subtype.ext (cosetExtension_coind_apply φ q)
 
 variable {σ Q s}
 
