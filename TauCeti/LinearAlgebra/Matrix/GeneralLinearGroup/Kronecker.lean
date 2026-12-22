@@ -19,7 +19,9 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 The Kronecker product gives the homomorphism from a product of general linear groups to the
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
-coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
+coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`), where
+`(g, 1)` acts as left multiplication by `g` on `m × n` matrices
+(`Matrix.GeneralLinearGroup.of_curry_kroneckerHom_one_right_smul`). It
 expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
@@ -68,6 +70,15 @@ def kroneckerHom : GL m R × GL n R →* GL (m × n) R :=
 theorem coe_kroneckerHom (g : GL m R × GL n R) :
     (kroneckerHom g : Matrix (m × n) (m × n) R) =
       (g.1 : Matrix m m R) ⊗ₖ (g.2 : Matrix n n R) := (rfl)
+
+/-- The action of `(g, 1)` on families indexed by `m × n` is left multiplication by `g` on the
+`m × n` matrices. -/
+theorem of_curry_kroneckerHom_one_right_smul (g : GL m R) (y : m × n → R) :
+    of (Function.curry (kroneckerHom (g, (1 : GL n R)) • y)) =
+      (g : Matrix m m R) * of (Function.curry y) := by
+  ext i j
+  simp [Units.smul_def, Matrix.smul_eq_mulVec, mulVec, dotProduct, Matrix.mul_apply,
+    kroneckerMap_apply, Fintype.sum_prod_type, Matrix.one_apply]
 
 /-- The distributive action of a monoid `G` on `m × n → R` induced by a pair of matrix
 representations `σ : G →* GL m R` and `ρ : G →* GL n R` via `kroneckerHom`. -/
