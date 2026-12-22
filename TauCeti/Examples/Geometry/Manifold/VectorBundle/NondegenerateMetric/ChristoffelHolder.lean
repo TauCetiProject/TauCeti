@@ -14,11 +14,13 @@ import TauCeti.Topology.MetricSpace.Holder
 # Christoffel symbols of a metric of class `C^{1,α}`: checks
 
 For `0 < α ≤ 1`, the Lorentzian metric `−dt² + (1 + t |t|^α) dx²` on the strip
-`(−1/2, 1/2) × ℝ` is of class `C^{1,α}_loc` and, for `α < 1`, not of class `C²`
-(`TauCeti.Examples.HolderMetric.isLocallyCkHolder_strip`). Its Christoffel symbols in every chart
-are `α`-Hölder near every point (`exists_holderOnWith_christoffelSecondKindWithin_strip`). For
-`α = 1` the metric `−dt² + (1 + t |t|) dx²` is of class `C^{1,1}_loc`, so its Christoffel symbols
-are locally Lipschitz on the target of every chart
+`(−1/2, 1/2) × ℝ` is of class `C^{1,α}_loc`
+(`TauCeti.Examples.HolderMetric.isLocallyCkHolder_strip`) and, for `α < 1`, not of class `C²` at
+any point with `t = 0` (`TauCeti.Examples.HolderMetric.not_contMDiffAt_two_strip`). Its
+Christoffel symbols in every chart are `α`-Hölder near every point
+(`exists_holderOnWith_christoffelSecondKindWithin_strip`). For `α = 1` the metric
+`−dt² + (1 + t |t|) dx²` is of class `C^{1,1}_loc`, so its Christoffel symbols are locally
+Lipschitz on the target of every chart
 (`locallyLipschitzOn_christoffelSecondKindWithin_strip_one`).
 
 The exponent is sharp. The Christoffel symbol `Γ^t_xx` at `(t, x)` is `(1 + α) |t|^α / 2`, that is
@@ -104,15 +106,11 @@ theorem not_holderOnWith_christoffelSecondKindWithin_strip {α β : ℝ≥0} (h�
   intro h
   -- Restrict to the line `t ↦ (t, x)` through `z` and read off `Γ^t_xx`.
   set ℓ : ℝ → ℝ × ℝ := fun t ↦ (t, z.2)
-  -- The `t`-component of `A(∂ₓ, ∂ₓ)` is a `1`-Lipschitz function of `A`.
-  have hP : LipschitzWith 1 fun A : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ × ℝ ↦ (A (0, 1) (0, 1)).1 :=
-    LipschitzWith.of_dist_le_mul fun A B ↦ by
-      have h₁ := (A - B).le_opNorm₂ ((0, 1) : ℝ × ℝ) (0, 1)
-      have h₂ := norm_fst_le ((A - B) ((0, 1) : ℝ × ℝ) (0, 1))
-      have h₃ : ‖((0, 1) : ℝ × ℝ)‖ = 1 := by simp [Prod.norm_def]
-      rw [h₃, mul_one, mul_one] at h₁
-      rw [NNReal.coe_one, one_mul, dist_eq_norm, dist_eq_norm]
-      simpa using h₂.trans h₁
+  -- The `t`-component of `A(∂ₓ, ∂ₓ)` is a continuous linear function of `A`.
+  let P : ((ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ × ℝ) →L[ℝ] ℝ :=
+    (ContinuousLinearMap.fst ℝ ℝ ℝ).comp
+      ((ContinuousLinearMap.apply ℝ (ℝ × ℝ) ((0, 1) : ℝ × ℝ)).comp
+        (ContinuousLinearMap.apply ℝ ((ℝ × ℝ) →L[ℝ] ℝ × ℝ) ((0, 1) : ℝ × ℝ)))
   have hℓ0 : ℓ 0 = z := Prod.ext hz0.symm rfl
   have hℓ : LipschitzWith 1 ℓ := by
     simpa using (LipschitzWith.id).prodMk (LipschitzWith.const z.2)
@@ -120,12 +118,16 @@ theorem not_holderOnWith_christoffelSecondKindWithin_strip {α β : ℝ≥0} (h�
   have hS : ℓ ⁻¹' (u ∩ stripDomain) ∈ 𝓝 0 := hℓc.preimage_mem_nhds <| by
     rw [hℓ0]
     exact inter_mem hu (stripDomain.isOpen.mem_nhds hz)
-  have hH := hP.comp_holderOnWith
-    (h.comp (hℓ.holderWith.holderOnWith (ℓ ⁻¹' (u ∩ stripDomain))) fun _ ht ↦ ht.1)
+  -- The normed spaces of `ContinuousLinearMap.lipschitzWith` are given explicitly: unification
+  -- cannot recover their instances from the strong topology on the type of `P`.
+  have hH := (ContinuousLinearMap.lipschitzWith (σ₁₂ := RingHom.id ℝ)
+    (E := (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] ℝ × ℝ) (F := ℝ) P).comp_holderOnWith
+      (h.comp (hℓ.holderWith.holderOnWith (ℓ ⁻¹' (u ∩ stripDomain))) fun _ ht ↦ ht.1)
   rw [mul_one] at hH
   refine not_holderOnWith_of_eqOn_add_mul_norm_rpow (NNReal.coe_pos.2 hα0).ne'
     (NNReal.coe_lt_coe.2 hαβ) hS 0 ((1 + α) / 2) (by positivity) (fun t ht ↦ ?_) _ hH
-  simp only [Function.comp_apply, Real.norm_eq_abs, zero_add]
+  simp only [P, Function.comp_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.apply_apply, ContinuousLinearMap.coe_fst', Real.norm_eq_abs, zero_add]
   rw [christoffelSecondKindWithin_strip_fst α a ht.2]
   ring
 
