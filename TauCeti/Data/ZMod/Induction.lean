@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.ZMod.Defs
-import Mathlib.Data.ZMod.Basic
 import TauCeti.Data.Int.Recursion
 import TauCeti.Data.ZMod.Torsor
 

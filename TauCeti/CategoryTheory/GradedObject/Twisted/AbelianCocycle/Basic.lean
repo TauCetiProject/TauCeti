@@ -174,6 +174,17 @@ lemma comap_comap (c : AbelianThreeCocycle K R) (f : J →+ K) (g : I →+ J) :
     (c.comap f).comap g = c.comap (f.comp g) := by
   ext <;> simp
 
+/-- Pulling back the trivial abelian `3`-cocycle gives the trivial abelian `3`-cocycle. -/
+@[simp]
+lemma one_comap (f : I →+ J) : (1 : AbelianThreeCocycle J R).comap f = 1 := by
+  ext <;> simp
+
+/-- Pulling back a quotient of abelian `3`-cocycles is the quotient of the pullbacks. -/
+@[simp]
+lemma div_comap (c d : AbelianThreeCocycle J R) (f : I →+ J) :
+    (c / d).comap f = c.comap f / d.comap f := by
+  ext <;> simp
+
 end Comap
 
 /-- A gauge equivalence of abelian `3`-cocycles: a gauge of the underlying twisting cocycles whose
@@ -204,9 +215,11 @@ def symm (g : Gauge c d) : Gauge d c where
 def trans {e : AbelianThreeCocycle I R} (g : Gauge c d) (h : Gauge d e) : Gauge c e where
   toGauge := g.toGauge.trans h.toGauge
   braid_comm i j := by
-    rw [TwistingCocycle.Gauge.trans_u, TwistingCocycle.Gauge.trans_u, mul_right_comm,
-      g.braid_comm, mul_right_comm, mul_comm (d.braid i j), h.braid_comm, mul_assoc,
-      mul_comm (h.u j i)]
+    simp only [TwistingCocycle.Gauge.trans_u]
+    calc
+      _ = h.u i j * (g.u i j * c.braid i j) := by ac_rfl
+      _ = h.u i j * d.braid i j * g.u j i := by rw [g.braid_comm]; ac_rfl
+      _ = _ := by rw [h.braid_comm]; ac_rfl
 
 /-- The pullback of a gauge along an additive monoid homomorphism. -/
 def comap {J : Type*} [AddCommMonoid J] {c d : AbelianThreeCocycle J R} (g : Gauge c d)

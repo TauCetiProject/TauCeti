@@ -87,7 +87,8 @@ private lemma nonempty_gauge_one (c : AbelianThreeCocycle (ZMod n) R) (h : c.bra
     Nonempty (Gauge c 1) := by
   have hu (i : ZMod n) : ∃ u : ZMod n → Rˣ, u 0 = 1 ∧ ∀ j, u (j + 1) = u j * c.ω i j 1 :=
     ZMod.exists_forall_add_one_eq_add (M := Additive Rˣ) (fun j ↦ .ofMul (c.ω i j 1))
-      (congrArg Additive.ofMul (c.prod_ω_one h i))
+      (fun [NeZero n] ↦ by
+        simpa only [ofMul_prod, ofMul_one] using congrArg Additive.ofMul (c.prod_ω_one h i))
   choose u u_zero u_succ using hu
   have coherence := coherence_of_recursion c.toTwistingCocycle u_zero u_succ
   let b (i j : ZMod n) : Rˣ := u i j * c.braid i j / u j i
@@ -116,12 +117,9 @@ private lemma nonempty_gauge_one (c : AbelianThreeCocycle (ZMod n) R) (h : c.bra
     ZMod.induction_on_iff (P := fun j ↦ b i j = 1) j (by simpa using b_add_right i 0 0)
       fun j ↦ by rw [b_add_right, b_one, mul_one]
   exact ⟨{
-    u := u
-    u_zero_left j := ZMod.induction_on_iff (P := fun j ↦ u 0 j = 1) j (u_zero 0) fun j ↦ by
-      simp [u_succ]
-    u_zero_right := u_zero
-    coherence := by simpa using coherence
-    braid_comm i j := by simpa [b, div_eq_one] using b_eq i j }⟩
+    toGauge := TwistingCocycle.Gauge.ofCochain _ _ u (by simpa using coherence)
+    braid_comm i j := by
+      simpa [TwistingCocycle.Gauge.ofCochain_u, u_zero, b, div_eq_one] using b_eq i j }⟩
 
 /-- Abelian `3`-cocycles on a cyclic group are gauge equivalent exactly when a generator has the
 same self-braiding for both. -/
@@ -133,8 +131,8 @@ theorem nonempty_gauge_iff_braid_self_eq {c d : AbelianThreeCocycle I R} {g : I}
   obtain ⟨a⟩ := nonempty_gauge_one (c.comap e.toAddMonoidHom / d.comap e.toAddMonoidHom)
     (by simp [e, h])
   have b := (Gauge.ofDiv a).comap e.symm.toAddMonoidHom
-  have he : e.toAddMonoidHom.comp e.symm.toAddMonoidHom = .id I := by ext; simp
-  rw [comap_comap, comap_comap, he, comap_id, comap_id] at b
+  simp only [comap_comap, AddEquiv.toAddMonoidHom_eq_coe,
+    AddEquiv.toAddMonoidHom_comp_toAddMonoidHom_symm, comap_id] at b
   exact ⟨b⟩
 
 /-- Abelian `3`-cocycles on a cyclic group are gauge equivalent exactly when they have the same
