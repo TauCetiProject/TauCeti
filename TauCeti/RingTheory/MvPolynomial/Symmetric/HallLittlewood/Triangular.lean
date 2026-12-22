@@ -10,6 +10,10 @@ public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.HallLittlewood
 import Mathlib.Data.Finsupp.MonomialOrder
 import Mathlib.RingTheory.MvPolynomial.MonomialOrder
+import TauCeti.Algebra.BigOperators.Finset.Pairs.Meeting
+import TauCeti.Order.WellFounded.Injective
+import TauCeti.RingTheory.MvPolynomial.Basic
+import TauCeti.RingTheory.MvPolynomial.MonomialOrder
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.AlternantQuotient
 
 /-!
@@ -60,15 +64,10 @@ section Numerator
 
 variable (t : R) (lam : Fin N → ℕ)
 
-/-- The polynomial `x^λ ∏_{i < j, λᵢ = λⱼ} xᵢ ∏_{i < j, λᵢ ≠ λⱼ} (xᵢ - t xⱼ)` whose symmetrization
-is `P_λ(x; t)`. -/
-private noncomputable def numerator : MvPolynomial (Fin N) R :=
-  (∏ i, X i ^ lam i) * ∏ i, ∏ j ∈ Ioi i, if lam i = lam j then X i else X i - C t * X j
-
 /-- Every monomial `x^d` of `x^λ ∏_{i < j} (xᵢ or xᵢ - t xⱼ)` has `∑_{i ∈ A} dᵢ` at most
 `∑_{i ∈ A} λᵢ` plus one for each factor that can contribute a variable indexed by `A`. -/
 private theorem sum_le_of_mem_support_numerator (A : Finset (Fin N)) {d : Fin N →₀ ℕ}
-    (hd : d ∈ (numerator t lam).support) :
+    (hd : d ∈ (hallLittlewoodNumerator t lam).support) :
     ∑ i ∈ A, d i ≤ ∑ i ∈ A, lam i + ∑ i, ∑ j ∈ Ioi i,
       if lam i = lam j then (if i ∈ A then 1 else 0) else (if i ∈ A ∨ j ∈ A then 1 else 0) := by
   classical
@@ -78,7 +77,7 @@ private theorem sum_le_of_mem_support_numerator (A : Finset (Fin N)) {d : Fin N 
   have hDsingle (i : Fin N) (e : ℕ) : D (Finsupp.single i e) = if i ∈ A then e else 0 := by
     simp [D, Finsupp.single_apply]
   refine (le_sup (f := D) hd).trans ?_
-  rw [numerator, ← finsupp_support_eq_support]
+  rw [hallLittlewoodNumerator_def, ← finsupp_support_eq_support]
   refine (AddMonoidAlgebra.sup_support_coeff_mul_le hDadd _ _).trans (add_le_add ?_ ?_)
   · -- The factor `x^λ` contributes `∑_{i ∈ A} λᵢ`.
     refine (AddMonoidAlgebra.sup_support_coeff_finsetProd_le hD0 hDadd _ _).trans
@@ -107,24 +106,21 @@ private theorem sum_le_of_mem_support_numerator (A : Finset (Fin N)) {d : Fin N 
 /-- Every monomial `x^d` of `x^λ ∏_{i < j} (xᵢ or xᵢ - t xⱼ)` has total degree
 `∑ᵢ (λᵢ + N - 1 - i)`. -/
 private theorem sum_eq_of_mem_support_numerator {d : Fin N →₀ ℕ}
-    (hd : d ∈ (numerator t lam).support) :
+    (hd : d ∈ (hallLittlewoodNumerator t lam).support) :
     ∑ i, d i = ∑ i : Fin N, (lam i + (N - 1 - i)) := by
-  have hp : (numerator t lam).IsHomogeneous (∑ i, lam i + ∑ i : Fin N, ∑ _j ∈ Ioi i, 1) := by
-    refine (IsHomogeneous.prod _ _ _ fun i _ ↦ isHomogeneous_X_pow i _).mul
-      (IsHomogeneous.prod _ _ _ fun i _ ↦ IsHomogeneous.prod _ _ _ fun j _ ↦ ?_)
-    split_ifs
-    · exact isHomogeneous_X R i
-    · exact (isHomogeneous_X R i).sub ((isHomogeneous_X R j).C_mul t)
-  have hdeg : d.degree = ∑ i, lam i + ∑ i : Fin N, ∑ _j ∈ Ioi i, 1 :=
-    by_contra fun h ↦ mem_support_iff.mp hd (hp.coeff_eq_zero h)
-  rw [← Finsupp.degree_eq_sum, hdeg, sum_add_distrib]
-  simp [Fin.card_Ioi]
+  have hstair : ∑ i : Fin N, (N - 1 - (i : ℕ)) = N.choose 2 := by
+    rw [Fin.sum_univ_eq_sum_range fun i ↦ N - 1 - i, sum_range_reflect (fun i ↦ i), sum_range_id,
+      Nat.choose_two_right]
+  rw [sum_add_distrib, hstair, add_comm,
+    (isHomogeneous_hallLittlewoodNumerator t lam).degree_eq_sum_deg_support hd]
+  exact (sum_subset (subset_univ _) fun i _ hi ↦ Finsupp.notMem_support_iff.mp hi).symm
 
 /-- The monomial `x^{λ + δ}`, for `δ = (N - 1, …, 1, 0)`, occurs in
 `x^λ ∏_{i < j} (xᵢ or xᵢ - t xⱼ)` with coefficient `1`: it is the leading monomial for the
 lexicographic order, coming from the choice of `xᵢ` in every factor. -/
 private theorem coeff_numerator :
-    (numerator t lam).coeff (Finsupp.equivFunOnFinite.symm fun j ↦ lam j + (N - 1 - j)) = 1 := by
+    (hallLittlewoodNumerator t lam).coeff
+      (Finsupp.equivFunOnFinite.symm fun j ↦ lam j + (N - 1 - j)) = 1 := by
   classical
   nontriviality R
   let m : MonomialOrder (Fin N) := MonomialOrder.lex
@@ -133,16 +129,13 @@ private theorem coeff_numerator :
       m.Monic (if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R) ∧
         m.degree (if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R) =
           Finsupp.single i 1 := by
-    have hlt : m.toSyn (m.degree (C t * X j : MvPolynomial (Fin N) R)) <
-        m.toSyn (m.degree (X i : MvPolynomial (Fin N) R)) := by
-      rw [m.degree_X, C_mul_X_eq_monomial]
-      exact lt_of_le_of_lt (m.degree_monomial_le t)
-        (MonomialOrder.lex_lt_iff.mpr (Finsupp.Lex.single_lt_iff.mpr (mem_Ioi.mp hj)))
     split_ifs
     · exact ⟨m.monic_X, m.degree_X⟩
-    · refine ⟨?_, (m.degree_sub_of_lt hlt).trans m.degree_X⟩
-      rw [MonomialOrder.Monic, m.leadingCoeff_sub_of_lt hlt]
-      exact m.monic_X
+    · have hq : (C t * X j : MvPolynomial (Fin N) R) =
+          (Polynomial.C t * Polynomial.X).toMvPolynomial j := by simp
+      rw [hq]
+      exact ⟨MonomialOrder.lex_monic_X_sub_toMvPolynomial (mem_Ioi.mp hj) _,
+        MonomialOrder.lex_degree_X_sub_toMvPolynomial (mem_Ioi.mp hj) _⟩
   have hinner (i : Fin N) : m.Monic (∏ j ∈ Ioi i,
       if lam i = lam j then X i else X i - C t * X j : MvPolynomial (Fin N) R) :=
     MonomialOrder.Monic.prod fun j hj ↦ (hfac i j hj).1
@@ -154,9 +147,10 @@ private theorem coeff_numerator :
       monomial (Finsupp.equivFunOnFinite.symm lam) 1 := by
     rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _]
     simp
-  have hdeg : m.degree (numerator t lam) =
+  have hdeg : m.degree (hallLittlewoodNumerator t lam) =
       Finsupp.equivFunOnFinite.symm fun j ↦ lam j + (N - 1 - j) := by
-    rw [numerator, hX, m.degree_mul_of_isRegular_left (by simpa using isRegular_one) hQ.ne_zero,
+    rw [hallLittlewoodNumerator_def, hX,
+      m.degree_mul_of_isRegular_left (by simpa using isRegular_one) hQ.ne_zero,
       m.degree_monomial, m.degree_prod_of_regular fun i _ ↦ by
         simpa [(hinner i).leadingCoeff_eq_one] using isRegular_one]
     rw [Finset.sum_congr rfl fun i _ ↦ m.degree_prod_of_regular fun j hj ↦ by
@@ -166,67 +160,10 @@ private theorem coeff_numerator :
     simp only [one_ne_zero, ↓reduceIte, sum_const, Fin.card_Ioi, Finsupp.smul_single, smul_eq_mul,
       mul_one, add_apply, Finsupp.equivFunOnFinite_symm_apply_apply, sum_apply,
       Finsupp.single_apply, sum_ite_eq, mem_univ]
-  rw [← hdeg, numerator, hX]
+  rw [← hdeg, hallLittlewoodNumerator_def, hX]
   exact (m.monic_monomial_one.mul hQ).coeff_degree
 
 end Numerator
-
-/-! ### Counting pairs -/
-
-/-- The number of pairs `i < j` of indices in `Fin N` meeting a set `A` of `k` indices is
-`(N - 1) + (N - 2) + ⋯ + (N - k)`. -/
-private theorem sum_sum_ite_or_eq_prefixSum (A : Finset (Fin N)) :
-    (∑ i, ∑ j ∈ Ioi i, if i ∈ A ∨ j ∈ A then 1 else 0) =
-      prefixSum #A fun j : Fin N ↦ N - 1 - (j : ℕ) := by
-  classical
-  -- The pairs meeting `B` and the pairs inside its complement are all the pairs.
-  have hpairs (B : Finset (Fin N)) :
-      (∑ i, ∑ j ∈ Ioi i, if i ∈ B ∨ j ∈ B then 1 else 0) + (#Bᶜ).choose 2 = N.choose 2 := by
-    have hN : #{p : Fin N × Fin N | p.1 < p.2} = N.choose 2 := by
-      simpa using Fintype.card_product_filter_lt (α := Fin N)
-    rw [← sum_finset_product' {p : Fin N × Fin N | p.1 < p.2} univ Ioi (by simp)
-      (f := fun i j ↦ if i ∈ B ∨ j ∈ B then 1 else 0), sum_boole, Nat.cast_id,
-      ← card_product_filter_lt, ← hN, ← card_filter_add_card_filter_not
-        (s := ({p : Fin N × Fin N | p.1 < p.2} : Finset _)) (fun p ↦ p.1 ∈ B ∨ p.2 ∈ B)]
-    congr 2
-    ext p
-    simp only [mem_filter, mem_univ, true_and, mem_product, mem_compl, not_or]
-    tauto
-  set P := univ.filter fun j : Fin N ↦ (j : ℕ) < #A
-  have hP : #P = #A := by
-    rw [Fin.card_filter_val_lt, min_eq_right (by simpa using card_le_univ A)]
-  have hA := hpairs A
-  rw [← hpairs P, card_compl, card_compl, hP, add_left_inj] at hA
-  rw [hA, prefixSum_def, sum_filter]
-  refine sum_congr rfl fun i _ ↦ ?_
-  split_ifs with hi
-  · rw [sum_congr rfl fun j _ ↦ (by simp [P, hi] : (if i ∈ P ∨ j ∈ P then 1 else 0) = 1)]
-    simp [Fin.card_Ioi]
-  · refine sum_eq_zero fun j hj ↦ ?_
-    have hij : (i : ℕ) < j := Fin.lt_def.mp (mem_Ioi.mp hj)
-    simp only [P, mem_filter, mem_univ, true_and]
-    split_ifs with h
-    · omega
-    · rfl
-
-/-- The pairs `i < j` that can contribute a variable indexed by `A` to a monomial of
-`TauCeti.numerator` meet `A`. -/
-private theorem sum_sum_ite_le (lam : Fin N → ℕ) (A : Finset (Fin N)) :
-    (∑ i, ∑ j ∈ Ioi i,
-      if lam i = lam j then (if i ∈ A then 1 else 0) else (if i ∈ A ∨ j ∈ A then 1 else 0)) ≤
-      ∑ i, ∑ j ∈ Ioi i, if i ∈ A ∨ j ∈ A then 1 else 0 :=
-  sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ by split_ifs <;> simp_all
-
-/-- A pair `i < j` with `λᵢ = λⱼ`, `i ∉ A` and `j ∈ A` makes the bound of
-`TauCeti.sum_sum_ite_le` strict. -/
-private theorem sum_sum_ite_lt (lam : Fin N → ℕ) (A : Finset (Fin N)) {i j : Fin N} (hij : i < j)
-    (hlam : lam i = lam j) (hi : i ∉ A) (hj : j ∈ A) :
-    (∑ i, ∑ j ∈ Ioi i,
-      if lam i = lam j then (if i ∈ A then 1 else 0) else (if i ∈ A ∨ j ∈ A then 1 else 0)) <
-      ∑ i, ∑ j ∈ Ioi i, if i ∈ A ∨ j ∈ A then 1 else 0 :=
-  sum_lt_sum (fun i _ ↦ sum_le_sum fun j _ ↦ by split_ifs <;> simp_all)
-    ⟨i, mem_univ i, sum_lt_sum (fun j _ ↦ by split_ifs <;> simp_all)
-      ⟨j, mem_Ioi.mpr hij, by simp [hlam, hi, hj]⟩⟩
 
 /-! ### Majorization by the beta-numbers -/
 
@@ -237,7 +174,7 @@ variable (t : R) {lam : Fin N → ℕ}
 /-- For decreasing `λ`, every exponent vector `d` of a monomial of
 `x^λ ∏_{i < j} (xᵢ or xᵢ - t xⱼ)` is majorized by `λ + δ`. -/
 private theorem majorizes_of_mem_support_numerator (hlam : Antitone lam) {d : Fin N →₀ ℕ}
-    (hd : d ∈ (numerator t lam).support) :
+    (hd : d ∈ (hallLittlewoodNumerator t lam).support) :
     Majorizes ⇑d fun j : Fin N ↦ lam j + (N - 1 - j) := by
   have hδ : Antitone fun j : Fin N ↦ N - 1 - (j : ℕ) :=
     fun i j hij ↦ Nat.sub_le_sub_left (Fin.le_def.mp hij) _
@@ -246,13 +183,14 @@ private theorem majorizes_of_mem_support_numerator (hlam : Antitone lam) {d : Fi
   calc ∑ i ∈ A, d i ≤ _ := sum_le_of_mem_support_numerator t lam A hd
     _ ≤ prefixSum #A lam + prefixSum #A fun j : Fin N ↦ N - 1 - (j : ℕ) :=
         add_le_add (hlam.sum_le_prefixSum A)
-          ((sum_sum_ite_le lam A).trans_eq (sum_sum_ite_or_eq_prefixSum A))
+          ((sum_sum_Ioi_ite_mem_le_sum_sum_Ioi_mem_or_mem A _).trans_eq
+            (sum_sum_Ioi_mem_or_mem_eq_prefixSum A))
     _ = _ := (prefixSum_add _ _ _).symm
 
 /-- For decreasing `λ`, the only monomial `x^d` of `x^λ ∏_{i < j} (xᵢ or xᵢ - t xⱼ)` whose
 exponents rearrange those of `x^{λ + δ}` is `x^{λ + δ}` itself. -/
 private theorem eq_one_of_mem_support_numerator (hlam : Antitone lam) {d : Fin N →₀ ℕ}
-    (hd : d ∈ (numerator t lam).support)
+    (hd : d ∈ (hallLittlewoodNumerator t lam).support)
     {w : Perm (Fin N)} (hw : ⇑d ∘ w = fun j : Fin N ↦ lam j + (N - 1 - j)) : w = 1 := by
   -- First, `w` maps the first `k` indices to the first `k` indices, for every `k`.
   have hk (k : ℕ) (m : Fin N) (hm : (m : ℕ) < k) : (w m : ℕ) < k := by
@@ -277,35 +215,35 @@ private theorem eq_one_of_mem_support_numerator (hlam : Antitone lam) {d : Fin N
       rw [sum_map, ← prefixSum_add, prefixSum_def]
       exact sum_congr rfl fun i _ ↦ congrFun hw i
     have hle := sum_le_of_mem_support_numerator t lam A hd
-    have hT := sum_sum_ite_or_eq_prefixSum (N := N) A
+    have hT := sum_sum_Ioi_mem_or_mem_eq_prefixSum A
     rw [hAk] at hT
     have hsum := hlam.sum_le_prefixSum A
     rw [hAk] at hsum
     -- So `∑_{i ∈ A} λᵢ` is the largest sum of `k` entries of `λ`, and `λⱼ ≤ λ_{w m}`.
     have hmax : ∑ i ∈ A, lam i = maxSubsetSum ⟨k, by simpa using hkN⟩ lam := by
       rw [hlam.maxSubsetSum_eq_prefixSum]
-      have := sum_sum_ite_le lam A
+      have := sum_sum_Ioi_ite_mem_le_sum_sum_Ioi_mem_or_mem A fun i j ↦ lam i = lam j
       dsimp only
       omega
     have hlamj := le_of_sum_eq_maxSubsetSum hAk hmax hjA hiA
     -- Then `λⱼ = λ_{w m}` and the pair `j < w m` makes the bound on `∑_{i ∈ A} dᵢ` strict.
-    have := sum_sum_ite_lt lam A hji (le_antisymm hlamj (hlam hji.le)) hjA hiA
+    have := sum_sum_Ioi_ite_mem_lt_sum_sum_Ioi_mem_or_mem A (fun i j ↦ lam i = lam j) hji
+      (le_antisymm hlamj (hlam hji.le)) hjA hiA
     omega
-  -- Hence `w m ≤ m` for every `m`, and comparing the sums gives `w = 1`.
-  have hwle (m : Fin N) : (w m : ℕ) ≤ m := Nat.lt_succ_iff.mp (hk _ m (Nat.lt_succ_self _))
-  have hsum := Equiv.sum_comp w fun m : Fin N ↦ (m : ℕ)
-  exact Equiv.ext fun m ↦ Fin.ext
-    ((sum_eq_sum_iff_of_le fun m _ ↦ hwle m).mp hsum m (mem_univ m))
+  -- Hence `w m ≤ m` for every `m`, and `w` is injective.
+  exact Equiv.ext <| congrFun <| w.injective.eq_id_of_le_id fun m ↦
+    Fin.le_def.mpr (Nat.lt_succ_iff.mp (hk _ m (Nat.lt_succ_self _)))
 
 end Numerator
 
 /-! ### Triangularity -/
 
-/-- Each monomial `x^d` of `TauCeti.numerator t λ` symmetrizes to a dominance-triangular
-combination of the `m_μ` whose coefficient on `m_λ` is `1` for `d = λ + δ` and `0` otherwise. -/
+/-- Each monomial `x^d` of `TauCeti.hallLittlewoodNumerator t λ` symmetrizes to a
+dominance-triangular combination of the `m_μ` whose coefficient on `m_λ` is `1` for `d = λ + δ`
+and `0` otherwise. -/
 private theorem exists_symmetrizer_monomial_eq_sum_zsmul_msymm (t : R) {lam : n.Partition}
     (hlam : lam.parts.card ≤ N) {d : Fin N →₀ ℕ}
-    (hd : d ∈ (numerator t fun i : Fin N ↦ (ofPartition lam).rowLen i).support) :
+    (hd : d ∈ (hallLittlewoodNumerator t fun i : Fin N ↦ (ofPartition lam).rowLen i).support) :
     ∃ c : n.Partition → ℤ, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
       c lam = (if d = Finsupp.equivFunOnFinite.symm fun j : Fin N ↦
         (ofPartition lam).rowLen j + (N - 1 - j) then 1 else 0) ∧
@@ -316,7 +254,7 @@ private theorem exists_symmetrizer_monomial_eq_sum_zsmul_msymm (t : R) {lam : n.
       ⇑(Finsupp.equivFunOnFinite.symm fun j : Fin N ↦ (ofPartition lam).rowLen j + (N - 1 - j)) :=
     funext fun j ↦ by simp [betaNumber_def]
   have hmaj : Majorizes ⇑d fun j : Fin N ↦ (ofPartition lam).betaNumber N j := by
-    rw [hρ]
+    rw [hρ, Finsupp.coe_equivFunOnFinite_symm]
     exact majorizes_of_mem_support_numerator t hanti hd
   obtain ⟨c, hc, hcne, hcw, halt⟩ :=
     exists_alternant_eq_sum_zsmul_msymm_mul_of_majorizes (R := R) hlam hmaj
@@ -327,7 +265,8 @@ private theorem exists_symmetrizer_monomial_eq_sum_zsmul_msymm (t : R) {lam : n.
       by_contra hne
       obtain ⟨w, hw⟩ := hcne hne
       rw [hρ] at hw
-      obtain rfl := eq_one_of_mem_support_numerator t hanti hd hw
+      obtain rfl := eq_one_of_mem_support_numerator t hanti hd
+        (hw.trans (Finsupp.coe_equivFunOnFinite_symm _))
       exact hdρ (DFunLike.coe_injective hw)
   · rw [symmetrizer_eq_iff, antisymmetrization_monomial, C_1, one_mul, halt, mul_comm]
     congr 2
@@ -347,8 +286,8 @@ theorem exists_hallLittlewood_eq_sum_smul_msymm (t : R) {lam : n.Partition}
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨0, fun μ h ↦ absurd (Subsingleton.elim _ _) h, Subsingleton.elim _ _,
       Subsingleton.elim _ _⟩
-  set p : MvPolynomial (Fin N) R := numerator t fun i : Fin N ↦ (ofPartition lam).rowLen i
-    with hp
+  set p : MvPolynomial (Fin N) R :=
+    hallLittlewoodNumerator t fun i : Fin N ↦ (ofPartition lam).rowLen i with hp
   set ρ : Fin N →₀ ℕ :=
     Finsupp.equivFunOnFinite.symm fun j : Fin N ↦ (ofPartition lam).rowLen j + (N - 1 - j) with hρ
   have hρp : ρ ∈ p.support := mem_support_iff.mpr <| by
@@ -366,14 +305,12 @@ theorem exists_hallLittlewood_eq_sum_smul_msymm (t : R) {lam : n.Partition}
         rw [(hc d hd).2.1, ← hρ]; simp [hdρ],
       (hc ρ hρp).2.1, hp, hρ, coeff_numerator]
     simp
-  · rw [hallLittlewood_def, ← numerator, ← hp]
-    conv_lhs => rw [p.as_sum, map_sum]
+  · rw [hallLittlewood_def, ← hallLittlewoodNumerator_def, ← hp,
+      p.linearMap_apply_eq_sum_coeff_smul (symmetrizer N R)]
     simp_rw [sum_smul, mul_smul]
     rw [sum_comm]
     refine sum_congr rfl fun d hd ↦ ?_
-    have hmon : monomial d (p.coeff d) = p.coeff d • monomial d (1 : R) := by
-      rw [smul_monomial, smul_eq_mul, mul_one]
-    rw [hmon, map_smul, (hc d hd).2.2, smul_sum]
+    rw [(hc d hd).2.2, smul_sum]
     simp only [Int.cast_smul_eq_zsmul]
 
 end TauCeti

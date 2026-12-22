@@ -28,9 +28,8 @@ largest coordinates `TauCeti.dominates_of_add_comp_eq_add`, and the equality cas
 
 ## Main results
 
-* `Nat.Partition.exists_betaNumber_eq_of_injective`: when the shifted exponents `dᵢ + (N - 1 - i)`
-  of a vector `d` of total `n` are distinct, they rearrange the beta-numbers of a partition of
-  `n`.
+* `Nat.Partition.exists_betaNumber_eq_of_injective`: sorting distinct exponents of total
+  `n + ∑ⱼ (N - 1 - j)` gives the beta-numbers of a partition of `n`.
 * `Nat.Partition.dominates_of_betaNumber_eq`: if the beta-numbers of `μ` rearrange
   `dᵢ + (N - 1 - i)` for a rearrangement `d` of the parts of `λ`, then `λ` dominates `μ`.
 * `Nat.Partition.eq_rowLen_of_betaNumber_eq`: if moreover `μ = λ`, then `d` is the decreasing
@@ -53,21 +52,19 @@ namespace Nat.Partition
 
 variable {n N : ℕ}
 
-/-- **Sorting shifted exponents into beta-numbers.** Let `d : Fin N → ℕ` have total `n`. If the
-shifted exponents `dᵢ + (N - 1 - i)` are distinct, a permutation `w` sorts them into the
-beta-numbers `μᵢ + (N - 1 - i)` of a partition `μ` of `n` with at most `N` parts. -/
-theorem exists_betaNumber_eq_of_injective {d : Fin N → ℕ} (hsum : ∑ j, d j = n)
-    (hinj : Function.Injective fun j : Fin N ↦ d j + (N - 1 - j)) :
-    ∃ (μ : n.Partition) (w : Equiv.Perm (Fin N)), μ.parts.card ≤ N ∧
-      ∀ i : Fin N, (ofPartition μ).betaNumber N i = d (w i) + (N - 1 - w i) := by
+/-- **Sorting distinct exponents into beta-numbers.** Let `β : Fin N → ℕ` have distinct entries
+with total `n + ∑ⱼ (N - 1 - j)`. Sorting `β` into decreasing order gives the beta-numbers
+`μᵢ + (N - 1 - i)` of a partition `μ` of `n` with at most `N` parts. -/
+theorem exists_betaNumber_eq_of_injective {β : Fin N → ℕ} (hinj : Function.Injective β)
+    (hsum : ∑ j, β j = n + ∑ j : Fin N, (N - 1 - (j : ℕ))) :
+    ∃ μ : n.Partition, μ.parts.card ≤ N ∧
+      ∀ i : Fin N, (ofPartition μ).betaNumber N i = β (Tuple.sortDesc β i) := by
   obtain ⟨ν, hνN, hνβ⟩ := exists_eq_betaNumber_of_strictAnti hinj.strictAnti_sortDesc
-  -- The beta-numbers of `ν` and the shifted exponents have the same total.
+  -- The beta-numbers of `ν` and the exponents have the same total.
   have hcard : ν.card = n := by
     have h := sum_betaNumber ν hνN
-    rwa [(Fintype.sum_congr _ _ hνβ).trans (Equiv.sum_comp _ fun j : Fin N ↦ d j + (N - 1 - j)),
-      sum_add_distrib, add_left_inj, hsum, eq_comm] at h
-  refine ⟨ν.toPartition hcard, Tuple.sortDesc fun j : Fin N ↦ d j + (N - 1 - j), ?_,
-    fun i ↦ ?_⟩
+    rwa [(Fintype.sum_congr _ _ hνβ).trans (Equiv.sum_comp _ β), hsum, add_left_inj, eq_comm] at h
+  refine ⟨ν.toPartition hcard, ?_, fun i ↦ ?_⟩
   · rwa [← colLen_zero_ofPartition, ofPartition_toPartition]
   · rw [ofPartition_toPartition, hνβ, Function.comp_apply]
 
@@ -107,8 +104,10 @@ theorem exists_betaNumber_eq_of_majorizes {lam : n.Partition} (hlam : lam.parts.
     (hβ : TauCeti.Majorizes β fun j : Fin N ↦ (ofPartition lam).betaNumber N j) :
     ∃ ν : n.Partition, ν.parts.card ≤ N ∧ lam.Dominates ν ∧
       ∀ i : Fin N, (ofPartition ν).betaNumber N i = β (Tuple.sortDesc β i) := by
-  have hlam0 : (ofPartition lam).colLen 0 ≤ N := (colLen_zero_ofPartition lam).trans_le hlam
-  obtain ⟨ν, hνN, hνβ⟩ := exists_eq_betaNumber_of_strictAnti hinj.strictAnti_sortDesc
+  have hsum : ∑ j, β j = n + ∑ j : Fin N, (N - 1 - (j : ℕ)) := by
+    rw [hβ.sum, sum_betaNumber _ ((colLen_zero_ofPartition lam).trans_le hlam), card_ofPartition]
+  obtain ⟨ν, hνN, hνβ⟩ := exists_betaNumber_eq_of_injective hinj hsum
+  refine ⟨ν, hνN, ?_, hνβ⟩
   -- The sorted vector `β ∘ sortDesc β` lies below the beta-numbers of `λ` in the dominance order.
   have hdom : TauCeti.Dominates (β ∘ Tuple.sortDesc β)
       fun j : Fin N ↦ (ofPartition lam).betaNumber N j := by
@@ -116,19 +115,8 @@ theorem exists_betaNumber_eq_of_majorizes {lam : n.Partition} (hlam : lam.parts.
       TauCeti.majorizes_iff_prefixSum_of_antitone (Tuple.antitone_sortDesc β)
         (strictAnti_betaNumber _ N).antitone] at hβ
     exact TauCeti.dominates_iff_forall_prefixSum_le.2 ⟨hβ.2.symm, hβ.1⟩
-  -- Comparing totals, `ν` has `n` cells.
-  have hcard : ν.card = n := by
-    have hs : ∑ j : Fin N, ν.betaNumber N j = ∑ j : Fin N, (ofPartition lam).betaNumber N j := by
-      rw [← hβ.sum, ← Equiv.sum_comp (Tuple.sortDesc β) β]
-      exact Fintype.sum_congr _ _ hνβ
-    have h := sum_betaNumber (ofPartition lam) hlam0
-    rw [card_ofPartition, ← hs, sum_betaNumber ν hνN] at h
-    exact add_right_cancel h
-  have hν : ofPartition (ν.toPartition hcard) = ν := ofPartition_toPartition hcard
-  have hνN' : (ν.toPartition hcard).parts.card ≤ N := by rwa [← colLen_zero_ofPartition, hν]
-  refine ⟨ν.toPartition hcard, hνN', ?_, fun i ↦ by rw [hν, hνβ, Function.comp_apply]⟩
   -- Cancelling the staircase from the beta-numbers compares the row lengths.
-  rw [dominates_iff_dominates_rowLen hlam hνN', hν]
+  rw [dominates_iff_dominates_rowLen hlam hνN]
   refine TauCeti.Dominates.of_add_right (f := fun j : Fin N ↦ N - 1 - (j : ℕ)) ?_
   convert hdom using 1
   · exact funext fun j ↦ (betaNumber_def _ _ _).symm.trans (hνβ j)
