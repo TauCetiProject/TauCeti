@@ -10,13 +10,16 @@ public import Mathlib.Data.ZMod.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Order.Lattice.Nat
+import Mathlib.Tactic.ComputeDegree
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
 
 /-!
 # The `p`-rank of an integer polynomial and ordinary Weil polynomials
 
 The `p`-rank of `P : ℤ[X]` is its degree minus the least index of a coefficient that `p` does not
 divide. It is used to define ordinary and almost ordinary Weil polynomials over `𝔽_q`, with `p`
-the smallest prime factor of `q`, and to test ordinarity on the middle coefficient.
+the smallest prime factor of `q`, and to test both properties on the middle coefficients.
 
 ## Main definitions
 
@@ -35,6 +38,9 @@ the smallest prime factor of `q`, and to test ordinarity on the middle coefficie
   `p`-rank is at most `g`, with equality if and only if `p` does not divide `P.coeff g`.
 * `TauCeti.IsWeilSymmetric.isOrdinary_iff_not_dvd_coeff`: a monic symmetric polynomial is
   ordinary if and only if `p` does not divide its middle coefficient.
+* `TauCeti.IsWeilSymmetric.isAlmostOrdinary_iff_dvd_coeff_and_not_dvd_coeff`: a symmetric
+  polynomial is almost ordinary if and only if `p` divides `P.coeff g` and does not divide
+  `P.coeff (g + 1)`.
 
 ## References
 
@@ -162,6 +168,30 @@ theorem IsWeilSymmetric.pRank_eq_iff_not_dvd_coeff (hP : IsWeilSymmetric q g P) 
   · have := natTrailingDegree_le_of_ne_zero h
     omega
 
+/-- For `0 < q`, `p ∣ q` and a `q`-symmetric polynomial `P` of genus `g`, one has
+`pRank p P + 1 = g` if and only if `p` divides `P.coeff g` and does not divide `P.coeff (g + 1)`. -/
+theorem IsWeilSymmetric.pRank_add_one_eq_iff_dvd_coeff_and_not_dvd_coeff
+    (hP : IsWeilSymmetric q g P) (hq : 0 < q) (hpq : p ∣ q) :
+    pRank p P + 1 = g ↔ (p : ℤ) ∣ P.coeff g ∧ ¬(p : ℤ) ∣ P.coeff (g + 1) := by
+  have hcoeff (j : ℕ) : (P.map (Int.castRingHom (ZMod p))).coeff j = 0 ↔ (p : ℤ) ∣ P.coeff j := by
+    rw [coeff_map, eq_intCast, ZMod.intCast_zmod_eq_zero_iff_dvd]
+  -- If `p` divides all coefficients, both sides are false.
+  by_cases h0 : P.map (Int.castRingHom (ZMod p)) = 0
+  · rw [pRank_eq_natDegree_sub_natTrailingDegree, h0, hP.natDegree_eq, natTrailingDegree_zero]
+    refine iff_of_false (by omega) fun h ↦ h.2 ?_
+    rw [← hcoeff, h0, coeff_zero]
+  have hge := hP.le_natTrailingDegree_map hq hpq h0
+  have hle : (P.map (Int.castRingHom (ZMod p))).natTrailingDegree ≤ 2 * g :=
+    hP.natDegree_eq ▸ (natTrailingDegree_le_natDegree _).trans natDegree_map_le
+  have hne := mem_support_iff.1 (natTrailingDegree_mem_support_of_ne_zero h0)
+  rw [pRank_eq_natDegree_sub_natTrailingDegree, hP.natDegree_eq, ← hcoeff, ← hcoeff]
+  refine ⟨fun h ↦ ?_, fun ⟨h1, h2⟩ ↦ ?_⟩
+  · have ht : (P.map (Int.castRingHom (ZMod p))).natTrailingDegree = g + 1 := by omega
+    exact ⟨coeff_eq_zero_of_lt_natTrailingDegree (by omega), ht ▸ hne⟩
+  · have := natTrailingDegree_le_of_ne_zero h2
+    have : (P.map (Int.castRingHom (ZMod p))).natTrailingDegree ≠ g := fun ht ↦ hne (by rwa [ht])
+    omega
+
 /-- **Ordinarity is read off the middle coefficient**: for `0 < q` with `q ≠ 1`, a monic
 `q`-symmetric polynomial of genus `g` is ordinary if and only if the smallest prime factor of `q`
 does not divide its coefficient of degree `g`. -/
@@ -170,5 +200,27 @@ theorem IsWeilSymmetric.isOrdinary_iff_not_dvd_coeff (hP : IsWeilSymmetric q g P
   have : Fact q.minFac.Prime := ⟨Nat.minFac_prime hq1⟩
   rw [isOrdinary_iff]
   exact hP.pRank_eq_iff_not_dvd_coeff hq q.minFac_dvd (hm.map _).ne_zero
+
+/-- **Almost ordinarity is read off two coefficients**: for `0 < q`, a `q`-symmetric polynomial of
+genus `g` is almost ordinary if and only if the smallest prime factor of `q` divides its
+coefficient of degree `g` and does not divide its coefficient of degree
+`g + 1`. -/
+theorem IsWeilSymmetric.isAlmostOrdinary_iff_dvd_coeff_and_not_dvd_coeff
+    (hP : IsWeilSymmetric q g P) (hq : 0 < q) :
+    IsAlmostOrdinary q g P ↔
+      (q.minFac : ℤ) ∣ P.coeff g ∧ ¬(q.minFac : ℤ) ∣ P.coeff (g + 1) := by
+  rw [isAlmostOrdinary_iff]
+  exact hP.pRank_add_one_eq_iff_dvd_coeff_and_not_dvd_coeff hq q.minFac_dvd
+
+/-- The polynomial `X ^ 4 - X ^ 3 - 2 * X + 4` is almost ordinary and not ordinary at `(2, 2)`. -/
+example : IsAlmostOrdinary 2 2 (X ^ 4 - X ^ 3 - 2 * X + 4) ∧
+    ¬IsOrdinary 2 2 (X ^ 4 - X ^ 3 - 2 * X + 4) := by
+  have hm : (X ^ 4 - X ^ 3 - 2 * X + 4 : ℤ[X]).Monic := by monicity!
+  have hP : IsWeilSymmetric 2 2 (X ^ 4 - X ^ 3 - 2 * X + 4) := by
+    refine isWeilSymmetric_iff.2 ⟨by compute_degree!, fun j hj ↦ ?_⟩
+    interval_cases j <;> norm_num [coeff_X, coeff_X_pow]
+  rw [hP.isAlmostOrdinary_iff_dvd_coeff_and_not_dvd_coeff two_pos,
+    hP.isOrdinary_iff_not_dvd_coeff hm two_pos (by norm_num)]
+  norm_num [Nat.minFac_two, coeff_X, coeff_X_pow]
 
 end TauCeti
