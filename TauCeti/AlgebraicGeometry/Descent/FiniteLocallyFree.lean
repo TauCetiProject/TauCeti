@@ -30,7 +30,7 @@ A finite scheme is affine over its base, so effective descent for schemes affine
 (`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso`) supplies the
 descended scheme. Finiteness, flatness and local finite presentation each satisfy fpqc descent
 and are local on the target, so they pass to it
-(`TauCeti.DescentDatum.Hom.mem_of_descendsAlong_of_isFpqcCover`), and the rank of a base change is
+(`TauCeti.DescentDatum.Hom.mem_of_descendsAlong`), and the rank of a base change is
 the pulled-back rank (`AlgebraicGeometry.Scheme.Hom.finrank_pullback_snd`).
 
 ## References
@@ -66,10 +66,10 @@ theorem exists_finiteLocallyFree_baseChange_hom_isIso {X : Over S'} [IsFinite X.
     HasRingHomProperty.instIsZariskiLocalAtTarget @Flat
   have : IsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFinitePresentation
-  have : IsFinite X₀.hom := f.mem_of_descendsAlong_of_isFpqcCover (P := @IsFinite) ‹_›
-  have : Flat X₀.hom := f.mem_of_descendsAlong_of_isFpqcCover (P := @Flat) ‹_›
+  have : IsFinite X₀.hom := f.mem_of_descendsAlong (P := @IsFinite) ‹_›
+  have : Flat X₀.hom := f.mem_of_descendsAlong (P := @Flat) ‹_›
   have : LocallyOfFinitePresentation X₀.hom :=
-    f.mem_of_descendsAlong_of_isFpqcCover (P := @LocallyOfFinitePresentation) ‹_›
+    f.mem_of_descendsAlong (P := @LocallyOfFinitePresentation) ‹_›
   refine ⟨X₀, inferInstance, inferInstance, inferInstance, f, hf, ?_⟩
   -- The comparison is over `S'`, and finite-flat rank is invariant under this isomorphism.
   have : IsIso f.hom.left := (Over.forget _).map_isIso f.hom

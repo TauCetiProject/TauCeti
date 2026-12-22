@@ -103,10 +103,10 @@ theorem Hom.exists_finiteLocallyFree_grp_baseChange_hom_isIso_of_isClosedImmersi
     HasRingHomProperty.instIsZariskiLocalAtTarget @Flat
   have : IsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFinitePresentation
-  have : IsFinite K.X.hom := e.mem_of_descendsAlong_of_isFpqcCover (P := @IsFinite) ‹_›
-  have : Flat K.X.hom := e.mem_of_descendsAlong_of_isFpqcCover (P := @Flat) ‹_›
+  have : IsFinite K.X.hom := e.mem_of_descendsAlong (P := @IsFinite) ‹_›
+  have : Flat K.X.hom := e.mem_of_descendsAlong (P := @Flat) ‹_›
   have : LocallyOfFinitePresentation K.X.hom :=
-    e.mem_of_descendsAlong_of_isFpqcCover (P := @LocallyOfFinitePresentation) ‹_›
+    e.mem_of_descendsAlong (P := @LocallyOfFinitePresentation) ‹_›
   refine ⟨K, j, e, hj, he, hehom, hfac, inferInstance, inferInstance, inferInstance, ?_⟩
   funext s
   have hw := e.hom.w

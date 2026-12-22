@@ -115,8 +115,8 @@ theorem exists_baseChange_hom_isIso_of_locallyQuasiFinite [Flat p] [Surjective p
   -- Instance search does not apply Mathlib's locality of `LocallyOfFiniteType`.
   have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
     HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
-  exact ⟨X₀, f.mem_of_descendsAlong_of_isFpqcCover (P := @IsSeparated) ‹_›,
-    f.mem_of_descendsAlong_of_isFpqcCover (P := @LocallyOfFiniteType) ‹_›,
+  exact ⟨X₀, f.mem_of_descendsAlong (P := @IsSeparated) ‹_›,
+    f.mem_of_descendsAlong (P := @LocallyOfFiniteType) ‹_›,
     .of_isPullback_of_surjective f.isPullback_hom, f, hf⟩
 
 end TauCeti.DescentDatum

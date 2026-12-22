@@ -41,7 +41,7 @@ from the case of surjective flat morphisms of affine schemes
 
 For schemes affine over the cover, the affine case is the one above. The model is affine over `S`,
 and it inherits every property of `X ⟶ S'` local on the target and satisfying fpqc descent
-(`TauCeti.DescentDatum.Hom.mem_of_descendsAlong_of_isFpqcCover`): a descent datum on a closed
+(`TauCeti.DescentDatum.Hom.mem_of_descendsAlong`): a descent datum on a closed
 subscheme of `S'`, on a scheme finite over `S'`, or on a scheme finite étale over `S'` descends to a
 closed subscheme of `S`, to a scheme finite over `S`, or to a scheme finite étale over `S`.
 
@@ -171,7 +171,7 @@ theorem exists_isAffineHom_baseChange_hom_isIso [IsAffineHom X.hom] :
       have := hX
       have ⟨X₀, _, f, hf⟩ := exists_isAffine_baseChange_hom_isIso_of_quasiCompact D
       ⟨X₀, f, hf⟩) D trivial ‹_›
-  exact ⟨X₀, f.mem_of_descendsAlong_of_isFpqcCover (P := @IsAffineHom) ‹_›, f, hf⟩
+  exact ⟨X₀, f.mem_of_descendsAlong (P := @IsAffineHom) ‹_›, f, hf⟩
 
 /-- **Effective descent for closed subschemes.** For `p : S' ⟶ S` an fpqc cover, a descent datum
 relative to `p` on a closed subscheme of `S'` is isomorphic to the canonical descent datum on the
@@ -179,7 +179,7 @@ base change of a closed subscheme of `S`. -/
 theorem exists_isClosedImmersion_baseChange_hom_isIso [IsClosedImmersion X.hom] :
     ∃ X₀ : Over S, IsClosedImmersion X₀.hom ∧ ∃ f : Hom (baseChange p X₀) D, IsIso f.hom := by
   obtain ⟨X₀, -, f, hf⟩ := D.exists_isAffineHom_baseChange_hom_isIso
-  exact ⟨X₀, f.mem_of_descendsAlong_of_isFpqcCover (P := @IsClosedImmersion) ‹_›, f, hf⟩
+  exact ⟨X₀, f.mem_of_descendsAlong (P := @IsClosedImmersion) ‹_›, f, hf⟩
 
 /-- **Effective descent for finite schemes.** For `p : S' ⟶ S` an fpqc cover, a descent datum
 relative to `p` on a scheme finite over `S'` is isomorphic to the canonical descent datum on the
@@ -187,7 +187,7 @@ base change of a scheme finite over `S`. -/
 theorem exists_isFinite_baseChange_hom_isIso [IsFinite X.hom] :
     ∃ X₀ : Over S, IsFinite X₀.hom ∧ ∃ f : Hom (baseChange p X₀) D, IsIso f.hom := by
   obtain ⟨X₀, -, f, hf⟩ := D.exists_isAffineHom_baseChange_hom_isIso
-  exact ⟨X₀, f.mem_of_descendsAlong_of_isFpqcCover (P := @IsFinite) ‹_›, f, hf⟩
+  exact ⟨X₀, f.mem_of_descendsAlong (P := @IsFinite) ‹_›, f, hf⟩
 
 /-- **Effective descent for finite étale schemes.** For `p : S' ⟶ S` an fpqc cover, a descent
 datum relative to `p` on a scheme finite étale over `S'` is isomorphic to the canonical descent
@@ -196,7 +196,7 @@ theorem exists_isFinite_etale_baseChange_hom_isIso [IsFinite X.hom] [Etale X.hom
     ∃ X₀ : Over S, IsFinite X₀.hom ∧ Etale X₀.hom ∧
       ∃ f : Hom (baseChange p X₀) D, IsIso f.hom := by
   obtain ⟨X₀, hfin, f, hf⟩ := D.exists_isFinite_baseChange_hom_isIso
-  exact ⟨X₀, hfin, f.mem_of_descendsAlong_of_isFpqcCover (P := @Etale) ‹_›, f, hf⟩
+  exact ⟨X₀, hfin, f.mem_of_descendsAlong (P := @Etale) ‹_›, f, hf⟩
 
 /-- **Effective descent for schemes quasi-affine over the cover** (Stacks, Tag 0247). Let
 `p : S' ⟶ S` be an fpqc cover, over an arbitrary base `S`, and let `X ⟶ S'` be such that the

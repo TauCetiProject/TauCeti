@@ -27,7 +27,7 @@ arbitrary base (`TauCeti.DescentDatum.isIso_toBaseChangeDescended_hom`) applies 
 an fpqc cover, effective descent for schemes affine over an fpqc cover
 (`TauCeti.DescentDatum.exists_isAffineHom_baseChange_hom_isIso`) applies, and the
 descended morphism `W ⟶ X₀` inherits every property of `f` which is local on the target and
-satisfies fpqc descent (`TauCeti.DescentDatum.Hom.mem_of_descendsAlong_of_isFpqcCover`). In both
+satisfies fpqc descent (`TauCeti.DescentDatum.Hom.mem_of_descendsAlong`). In both
 cases `TauCeti.DescentDatum.Hom.ofOverBaseChange` translates the result back to a statement relative
 to `p`. In particular a stable closed subscheme of `X₀ ×_S S'` descends to a closed subscheme of
 `X₀`, and a finite locally free scheme over `X₀ ×_S S'` descends, with its rank, to a finite
@@ -98,7 +98,7 @@ theorem Hom.exists_baseChange_hom_isIso_of_mem [IsFpqcCover p]
   obtain ⟨W, -, h, hh⟩ :=
     (D.overBaseChange f).exists_isAffineHom_baseChange_hom_isIso
   exact ⟨W, Hom.ofOverBaseChange h, inferInstance, Hom.comp_ofOverBaseChange h,
-    h.mem_of_descendsAlong_of_isFpqcCover (P := P) hf⟩
+    h.mem_of_descendsAlong (P := P) hf⟩
 
 /-- **Descent of stable closed subschemes.** Let `p : S' ⟶ S` be an fpqc cover,
 and let `f : Z ⟶ X₀ ×_S S'` be a closed immersion which is a morphism of descent
