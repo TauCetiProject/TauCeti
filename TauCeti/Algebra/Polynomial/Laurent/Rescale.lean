@@ -43,12 +43,9 @@ differ by the rescaling `T ↦ c T`. -/
 theorem algHom_rescale_of_map_T_eq_smul {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
     {φ ψ : R[T;T⁻¹] →ₐ[R] A} {c : Rˣ} (h : φ (T 1) = (c : R) • ψ (T 1)) (a : R[T;T⁻¹]) :
     φ a = ψ (rescale R c a) := by
-  let u : Aˣ := Units.map (φ : R[T;T⁻¹] →* A) (isUnit_T (R := R) 1).unit
-  have h1 := DFunLike.congr_fun (laurentEval_unique (R := R) u φ rfl) a
-  have h2 := DFunLike.congr_fun (laurentEval_unique (R := R) u (ψ.comp (rescale R c)) (by
-    change ψ (rescale R c (T 1)) = φ (T 1)
-    rw [rescale_T, zpow_one, ← smul_eq_C_mul, map_smul, h])) a
-  exact h1.trans h2.symm
+  refine DFunLike.congr_fun (LaurentPolynomial.algHom_ext (f := φ) (g := ψ.comp (rescale R c)) ?_) a
+  change φ (T 1) = ψ (rescale R c (T 1))
+  rw [rescale_T, zpow_one, ← smul_eq_C_mul, map_smul, h]
 
 /-- Two ring homomorphisms out of `ℤ[T;T⁻¹]` whose values at `T` differ by a sign differ by the
 substitution `T ↦ -T`. -/

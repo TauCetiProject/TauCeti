@@ -62,10 +62,6 @@ namespace TauCeti
 
 /-! ### Gaussian binomials -/
 
-private theorem laurentQuantumInteger_succ_ne_zero (r : ℕ) :
-    laurentQuantumInteger ((r : ℤ) + 1) ≠ 0 := fun h =>
-  laurentQuantumFactorial_ne_zero (r + 1) (by rw [laurentQuantumFactorial_succ, h, mul_zero])
-
 /-- The Gaussian binomial `[m choose r]` goes to `(-1)^(r(m+1)) [m choose r]` under `v ↦ -v`, for
 every integer `m`. -/
 @[simp] theorem rescale_neg_one_signedLaurentQuantumBinomial (m : ℤ) (r : ℕ) :
@@ -79,7 +75,7 @@ every integer `m`. -/
       rescale_neg_one_laurentQuantumInteger,
       smul_mul_smul_comm, ← signedLaurentQuantumBinomial_succ_right_eq, mul_smul_comm,
       ← Units.val_mul, ← Int.negOnePow_add] at h
-    refine mul_right_cancel₀ (laurentQuantumInteger_succ_ne_zero r) ?_
+    refine mul_right_cancel₀ (laurentQuantumInteger_ne_zero (n := r + 1) (by omega)) ?_
     have h2 := congrArg (((r : ℤ) + 1 + 1).negOnePow.val • ·) h
     simp only [smul_smul, ← Units.val_mul, ← Int.negOnePow_add] at h2
     rw [Int.negOnePow_even _ (Even.add_self _), Units.val_one, one_smul] at h2
