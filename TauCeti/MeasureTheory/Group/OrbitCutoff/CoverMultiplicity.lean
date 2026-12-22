@@ -163,8 +163,8 @@ private theorem lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity [SFini
     (g := fun r : R₂ ↦ ((T.indicator (fun q ↦ (m q : ℝ≥0)⁻¹) (((r : G₂) * g.2 : G₂) : G₂ ⧸ J) :
       ℝ≥0) : ℝ≥0∞)) (hα₁.const_mul _).aemeasurable
     (hψ.coe_nnreal_ennreal.comp (measurable_subtypeVal.mul_const g.2)).aemeasurable,
-    lintegral_const_mul _ hα₁, show ∫⁻ r : R₁, α ((r : G₁) * g.1) ∂ν₁ = 1 from
-      hα.lintegral_smul g.1, mul_one]
+    lintegral_const_mul _ hα₁, show ∫⁻ r : R₁, α ((r : G₁) * g.1) ∂ν₁ = 1 by
+      simpa only [Subgroup.smul_def, smul_eq_mul] using hα.lintegral_smul g.1, mul_one]
   -- the inverse multiplicity integrates over `R₂` to `c` where the multiplicity is not `0`
   have h2 : ∫⁻ r : R₂, ((T.indicator (fun q ↦ (m q : ℝ≥0)⁻¹)
       (((r : G₂) * g.2 : G₂) : G₂ ⧸ J) : ℝ≥0) : ℝ≥0∞) ∂ν₂ =
