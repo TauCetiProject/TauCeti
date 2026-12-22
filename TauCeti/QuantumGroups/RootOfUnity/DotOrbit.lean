@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Basic
 public import TauCeti.QuantumGroups.RootOfUnity.LevelAlcove
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Dominant
 import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl.Product
 
 /-!
@@ -78,21 +77,6 @@ variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] [Finite ι]
   {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced] {d : ι → ℕ}
   (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ]
-
-/-- At an integral weight `x` the root `β^∨ / ℓ_β` of `P_ℓ` is bounded below by the integer
-`-|⟨x, β^∨⟩| - 1`. -/
-private theorem exists_intCast_lt_root'_levelPairing {x : M} {j : ι}
-    (hx : ∃ m : ℤ, P.coroot' j x = m) :
-    ∃ n : ℤ, (n : K) < (P.levelPairing hd ℓ).root' j x := by
-  obtain ⟨m, hm⟩ := hx
-  have h1 : |(rootLevel d ℓ j : K)⁻¹ * m| ≤ |(m : K)| := by
-    rw [abs_mul, abs_inv, Nat.abs_cast]
-    exact mul_le_of_le_one_left (abs_nonneg _)
-      (inv_le_one_of_one_le₀ (Nat.one_le_cast.mpr (rootLevel_pos j)))
-  refine ⟨-|m| - 1, ?_⟩
-  rw [root'_levelPairing, hm]
-  push_cast
-  linarith [neg_abs_le ((rootLevel d ℓ j : K)⁻¹ * m)]
 
 /-- For an irreducible root pairing `Q`, a point at which every root is bounded below by an integer,
 and which lies on no affine root hyperplane, is carried into the fundamental alcove. -/
@@ -181,7 +165,7 @@ theorem existsUnique_dotAction_forall_coroot'_add_weylVector_lt {x : M}
     rw [root'_levelPairing, inv_mul_eq_iff_eq_mul₀ (rootLevel_cast_ne_zero j), mul_comm] at h
     exact hreg j k h
   obtain ⟨f, hf, hfA⟩ := b.exists_mem_affineWeylGroup_levelPairing_forall_coroot'_lt hd
-    (fun j ↦ exists_intCast_lt_root'_levelPairing hd (hint j)) hreg'
+    (fun j ↦ exists_intCast_lt_root'_levelPairing ℓ hd (hint j)) hreg'
   refine ⟨f (x + ρ) - ρ, ⟨⟨fun i hi ↦ ?_, fun j hj ↦ by
     rw [sub_add_cancel]; exact (hfA j hj).2⟩, f, hf, (AffineEquiv.dotAction_apply ρ f x).symm⟩, ?_⟩
   · -- `⟨f (x + ρ), αᵢ^∨⟩` is a positive integer, so `⟨f (x + ρ) - ρ, αᵢ^∨⟩` is a natural number.

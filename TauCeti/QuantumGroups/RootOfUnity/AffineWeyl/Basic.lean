@@ -41,6 +41,8 @@ every root `β` (`RootPairing.apply_add_of_mem_affineWeylGroup_levelPairing`,
 
 * `RootPairing.dotAction_affineCoreflection_levelPairing`: the generators of the dot action.
 * `RootPairing.mem_affineWeylGroup_levelPairing_iff`: `W_ℓ = W ⋉ M_ℓ`.
+* `RootPairing.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing`: `W_ℓ` moves a weight
+  that is integral on every coroot by an element of the root lattice.
 * `RootPairing.exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing`: `W_ℓ`
   preserves the weights that are integral on every coroot.
 * `RootPairing.dotAction_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing`: the dot action of
@@ -115,23 +117,23 @@ theorem dotAction_apply_add_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K]
   (P.levelPairing hd ℓ).dotAction_apply_add_of_mem_affineWeylGroup hf ρ
     (by rw [corootKer_flip_levelPairing]; exact hχ) x
 
-/-- **The level-`ℓ` affine Weyl group preserves integrality**: if every coroot takes an integer
-value at `x`, then so does every coroot at `f x` for `f ∈ W_ℓ`. The weights integral on every
-coroot form the coweight lattice of the flipped pairing, which the reflections of `P` preserve and
-which contains the translations by the `ℓ_β β`. -/
-theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
+/-- **`W_ℓ` moves an integral weight by an element of the root lattice**: if every coroot takes an
+integer value at `x`, then `f x - x` lies in the root lattice for `f ∈ W_ℓ`. The Weyl group has this
+property, and the translations by the `ℓ_β β` lie in the root lattice. -/
+theorem apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
     (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {x : M}
-    (hx : ∀ j, ∃ n : ℤ, P.coroot' j x = n) (j : ι) : ∃ n : ℤ, P.coroot' j (f x) = n := by
+    (hx : ∀ j, ∃ n : ℤ, P.coroot' j x = n) : f x - x ∈ P.rootSpan ℤ := by
   obtain ⟨hlin, htr⟩ := (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf
-  have h0 : f 0 ∈ P.flip.coweightLattice := span_le.mpr (by
+  have h0 : f 0 ∈ P.rootSpan ℤ := span_le.mpr (by
     rintro _ ⟨i, rfl⟩
     dsimp only
     rw [SetLike.mem_coe, Nat.cast_smul_eq_nsmul]
-    exact nsmul_mem (P.flip.coroot_mem_coweightLattice i) _) htr
-  rw [AffineEquiv.apply_eq_linear_add f x]
-  have hlx := P.flip.mem_coweightLattice_of_mem_closure_range_coreflection hlin
-    (P.flip.mem_coweightLattice.mpr hx)
-  exact P.flip.mem_coweightLattice.mp (add_mem hlx h0) j
+    have hi : P.root i ∈ P.rootSpan ℤ := subset_span (mem_range_self i)
+    exact nsmul_mem hi _) htr
+  have hx' : x ∈ P.flip.coweightLattice := by simpa only [mem_coweightLattice, flip_root'] using hx
+  rw [AffineEquiv.apply_eq_linear_add f x, add_sub_right_comm]
+  -- `P.flip.corootSpan ℤ` is `P.rootSpan ℤ` by definition.
+  exact add_mem (P.flip.sub_mem_corootSpan_of_mem_closure_range_coreflection hlin hx') h0
 
 /-- **The dot action of `W_ℓ` moves a weight by an element of the root lattice**: if `x + ρ` is
 integral on every coroot, then `f ⬝ x - x` lies in the root lattice for `f ∈ W_ℓ`. For the Weyl
@@ -141,17 +143,20 @@ theorem dotAction_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing {f : M �
     (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {ρ x : M}
     (hx : ∀ j, ∃ n : ℤ, P.coroot' j (x + ρ) = n) :
     AffineEquiv.dotAction ρ f x - x ∈ P.rootSpan ℤ := by
-  obtain ⟨hlin, htr⟩ := (P.mem_affineWeylGroup_levelPairing_iff hd ℓ).mp hf
-  have h0 : f 0 ∈ P.rootSpan ℤ := span_le.mpr (by
-    rintro _ ⟨i, rfl⟩
-    dsimp only
-    rw [SetLike.mem_coe, Nat.cast_smul_eq_nsmul]
-    have hi : P.root i ∈ P.rootSpan ℤ := subset_span (mem_range_self i)
-    exact nsmul_mem hi _) htr
-  have h1 := P.flip.sub_mem_corootSpan_of_mem_closure_range_coreflection hlin
-    (P.flip.mem_coweightLattice.mpr hx)
-  rw [AffineEquiv.dotAction_apply, AffineEquiv.apply_eq_linear_add f, sub_sub, add_comm ρ x,
-    add_sub_right_comm]
-  exact add_mem h1 h0
+  rw [AffineEquiv.dotAction_apply, sub_sub, add_comm ρ x]
+  exact P.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing hd ℓ hf hx
+
+/-- **The level-`ℓ` affine Weyl group preserves integrality**: if every coroot takes an integer
+value at `x`, then so does every coroot at `f x` for `f ∈ W_ℓ`, since `f x - x` lies in the root
+lattice. -/
+theorem exists_intCast_eq_coroot'_apply_of_mem_affineWeylGroup_levelPairing {f : M ≃ᵃ[K] M}
+    (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {x : M}
+    (hx : ∀ j, ∃ n : ℤ, P.coroot' j x = n) (j : ι) : ∃ n : ℤ, P.coroot' j (f x) = n := by
+  obtain ⟨m, hm⟩ := hx j
+  -- `P.flip.corootSpan ℤ` is `P.rootSpan ℤ` by definition.
+  obtain ⟨n, hn⟩ := P.flip.mem_coweightLattice.mp (P.flip.corootSpan_le_coweightLattice
+    (P.apply_sub_mem_rootSpan_of_mem_affineWeylGroup_levelPairing hd ℓ hf hx)) j
+  rw [flip_root', map_sub, hm, sub_eq_iff_eq_add] at hn
+  exact ⟨n + m, by rw [hn, Int.cast_add]⟩
 
 end RootPairing

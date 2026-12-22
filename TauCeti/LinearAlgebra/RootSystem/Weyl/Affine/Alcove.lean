@@ -23,8 +23,8 @@ into the closed fundamental alcove every point at which every root is bounded be
 Only the corollaries about every point need the ring to be archimedean: over an archimedean ring
 the affine Weyl group `W_aff` (`RootPairing.affineWeylGroup`) moves every point into the closed
 fundamental alcove, and so permutes the alcoves transitively: every alcove is `f⁻¹(A)` for some
-`f ∈ W_aff`. The file then proves, over any linearly ordered ring, that `W_aff` acts freely on the
-translates of `A`, so that this `f` is unique.
+`f ∈ W_aff`. The file then proves, over any linearly ordered ring, that only the identity of `W_aff`
+carries a point of `A` into `A`, so that this `f` is unique.
 
 The proof is the classical descent of Bourbaki and Humphreys, made purely combinatorial. An affine
 root is a pair `(j, k)` of a root index and an integer, standing for the affine function `αⱼ - k`;
@@ -50,7 +50,7 @@ For the wall `θ = 1` it is a computation with heights: reflecting in `θ` chang
 root by a multiple of the height of `θ`, and every root other than `±θ` has height strictly between
 `-ht(θ)` and `ht(θ)`.
 
-Freeness on the translates of `A` needs no archimedean hypothesis. Write an element of `W_aff`
+The uniqueness needs no archimedean hypothesis. Write an element of `W_aff`
 as `f = t_v ∘ w`, with `w` in the coweight image of the Weyl group and `v` in the coroot lattice
 `Q∨` (`RootPairing.mem_affineWeylGroup_iff`). Every root takes its values in `(-1, 1)` on `A`, so
 if `f` carries a point of `A` into `A`, every root takes a value in `(-2, 2)` at `v`. A minuscule
@@ -85,9 +85,9 @@ Coxeter generators by the free action of the finite Weyl group on the chambers.
   is transitive on the alcoves**: the alcove of a point lying on no affine root hyperplane, the set
   of points lying on no such hyperplane and on the same side of each of them, is the preimage of
   the fundamental alcove under an element of the affine Weyl group.
-* `RootPairing.eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove`: **the affine Weyl
-  group acts freely on the translates of the fundamental alcove**: an element carrying a point of
-  the fundamental alcove into the fundamental alcove is the identity.
+* `RootPairing.eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove`: **an element
+  of the affine Weyl group carrying a point of the fundamental alcove into the fundamental alcove is
+  the identity**.
 * `RootPairing.exists_wallWord_eq_inv_of_mem_affineWeylGroup`: the inverse of an element `f` of the
   affine Weyl group is a word in the wall reflections with one letter for each affine root
   separating a point of the fundamental alcove from its image under `f`.
@@ -568,9 +568,9 @@ theorem eq_zero_of_mem_corootSpan_of_mem_closedFundamentalAlcove {v : N}
 
 /-! ### Freeness and simple transitivity -/
 
-/-- **The affine Weyl group acts freely on the translates of the fundamental alcove**: an element
-of the affine Weyl group carrying a point of the fundamental alcove into the fundamental alcove is
-the identity. -/
+/-- **An element of the affine Weyl group carrying a point of the fundamental alcove into the
+fundamental alcove is the identity.** So the group acts freely on the translates of the fundamental
+alcove whenever the alcove has a point, as it does over a field. -/
 theorem eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove {f : N ≃ᵃ[R] N}
     (hf : f ∈ P.affineWeylGroup) {x : N} (hx : x ∈ fundamentalAlcove P b)
     (hfx : f x ∈ fundamentalAlcove P b) : f = 1 := by

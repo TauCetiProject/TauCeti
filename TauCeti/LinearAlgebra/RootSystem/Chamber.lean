@@ -66,6 +66,8 @@ Weyl-invariant.
   of the open dominant chamber, and moves it out of the closed chamber.
 * `RootPairing.mem_dominantChamber_of_forall_toLinearMap_smul_apply_le`: a weight that maximizes,
   over its Weyl orbit, the pairing with a coweight positive on the simple roots is dominant.
+* `RootPairing.mem_dominantChamber_of_forall_exists_natCast`: a weight with natural number values on
+  the simple coroots is dominant.
 * `RootPairing.toLinearMap_sum_smul_coroot_nonpos` and
   `RootPairing.toLinearMap_sum_smul_coroot_nonneg_iff`: an antidominant weight, one whose negative
   is dominant, is nonpositive on every combination of the simple coroots with nonnegative
@@ -337,6 +339,14 @@ lemma mem_openDominantChamber_of_isRegularWeight {x : M} (hx : x ∈ dominantCha
     (hreg : IsRegularWeight P x) : x ∈ openDominantChamber P b :=
   (mem_openDominantChamber P b x).mpr fun i hi ↦
     lt_of_le_of_ne ((mem_dominantChamber P b x).mp hx i hi) (Ne.symm (hreg i))
+
+variable {P b} in
+/-- A weight that takes natural number values on the simple coroots is dominant. -/
+theorem mem_dominantChamber_of_forall_exists_natCast [IsOrderedRing R] {x : M}
+    (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) : x ∈ dominantChamber P b :=
+  (mem_dominantChamber P b x).mpr fun i hi ↦ by
+    obtain ⟨n, hn⟩ := hx i hi
+    exact hn ▸ n.cast_nonneg
 
 variable {P b} in
 /-- **An antidominant weight is nonpositive on a nonnegative combination of simple coroots.** -/

@@ -360,4 +360,18 @@ theorem isPos_levelPairing_iff (b : P.Base) (i : ι) : (b.levelPairing hd ℓ).I
 
 end Base
 
+/-- If a coroot takes an integer value at `x`, then the corresponding root of the level-`ℓ` pairing
+is bounded below by an integer at `x`. This is trivial over an archimedean field. -/
+theorem exists_intCast_lt_root'_levelPairing {K M N : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced] (hd : P.IsSymmetrizer d)
+    {i : ι} {x : M} (hx : ∃ n : ℤ, P.coroot' i x = n) :
+    ∃ n : ℤ, (n : K) < (P.levelPairing hd ℓ).root' i x := by
+  obtain ⟨m, hm⟩ := hx
+  have hl : (1 : K) ≤ rootLevel d ℓ i := by exact_mod_cast rootLevel_pos i
+  refine ⟨-(|m| + 1), ?_⟩
+  rw [root'_levelPairing, inv_mul_eq_div, hm, lt_div_iff₀ (by linarith)]
+  push_cast
+  nlinarith [abs_nonneg (m : K), neg_abs_le (m : K)]
+
 end RootPairing
