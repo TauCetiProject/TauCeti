@@ -8,10 +8,13 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Idempotent
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Annihilator
 import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
 import TauCeti.RepresentationTheory.GroupAlgebra.Split
+import TauCeti.RepresentationTheory.GroupAlgebra.Block.SimpleModules
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible.CentralIdempotent
 import TauCeti.RepresentationTheory.Semisimple
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
@@ -136,22 +139,18 @@ theorem character_mem_blockCharacters_iff [CharZero K] {V : Type*} [AddCommGroup
 @[simp]
 theorem mem_blockCharacters_domCongr_iff {G' : Type*} [Group G'] (σ : G ≃* G') {χ : G' → K} :
     χ ∈ blockCharacters K (domCongr O O σ b) ↔ χ ∘ σ ∈ blockCharacters K b := by
-  have hmap (τ : G ≃* G') (b : O[G]) : mapRingHom G' (algebraMap O K) (domCongr O O τ b) =
-      domCongr K K τ (mapRingHom G (algebraMap O K) b) := by
-    ext g
-    simp
   constructor
   · rintro ⟨n, ρ, hρ, rfl, hb⟩
     refine ⟨n, ρ.comp σ.toMonoidHom, ?_, rfl, ?_⟩
     · exact (MonoidHom.isIrreducible_comp_surjective_iff σ.toMonoidHom σ.surjective ρ).mpr hρ
-    · rwa [hmap, Representation.asAlgebraHom_domCongr] at hb
+    · rwa [mapRingHom_domCongr, Representation.asAlgebraHom_domCongr] at hb
   · rintro ⟨n, ρ, hρ, hχ, hb⟩
     refine ⟨n, ρ.comp σ.symm.toMonoidHom, ?_, ?_, ?_⟩
     · exact (MonoidHom.isIrreducible_comp_surjective_iff σ.symm.toMonoidHom
         σ.symm.surjective ρ).mpr hρ
     · ext g
       simpa [Representation.character_comp] using congrFun hχ (σ.symm g)
-    · rw [hmap, Representation.asAlgebraHom_domCongr]
+    · rw [mapRingHom_domCongr, Representation.asAlgebraHom_domCongr]
       have hcomp : (ρ.comp σ.symm.toMonoidHom).comp σ.toMonoidHom = ρ :=
         MonoidHom.ext fun g ↦ congrArg ρ (σ.symm_apply_apply g)
       rwa [hcomp]
@@ -330,7 +329,7 @@ variable {O G : Type*} [CommRing O] [Group G] {K : Type*} [Field K] [Algebra O K
 
 section Nonempty
 
-variable [Finite G] [NeZero (Nat.card G : K)]
+variable [Finite G]
 
 /-- **A central idempotent has a character exactly when it is nonzero over `K`**: it then acts as
 the identity on some irreducible representation over `K`. -/
@@ -339,11 +338,17 @@ theorem blockCharacters_nonempty_iff (hb : IsIdempotentElem b) :
   refine ⟨fun ⟨_, n, ρ, hρ, _, h⟩ h0 ↦ ?_, fun h0 ↦ ?_⟩
   · have := hρ.nontrivial
     simp [h0] at h
-  · by_contra hempty
-    refine h0 (eq_of_forall_asAlgebraHom_eq fun n ρ hρ ↦ ?_)
-    rw [map_zero]
-    exact (asAlgebraHom_mapRingHom_eq_zero_or_eq_one hb hρ).resolve_right
-      fun h ↦ hempty ⟨ρ.character, n, ρ, hρ, rfl, h⟩
+  · -- The image of `b` in `K[G]` acts as the identity on some simple representation `X`, which we
+    -- move onto a coordinate space.
+    obtain ⟨c, hc⟩ := blockSimpleClasses_nonempty (hb.map (centerMapRingHom G (algebraMap O K)))
+      fun h ↦ h0 (by simpa using congrArg Subtype.val h)
+    rw [blockSimpleClasses_centerMapRingHom] at hc
+    induction c using SimpleFDRepClasses.ind with
+    | h X hX =>
+      rw [mk_mem_blockSimpleClasses_iff] at hc
+      let φ := Representation.transportEquiv X.ρ (Module.finBasis K X).equivFun
+      exact ⟨_, _, _, φ.isIrreducible (FDRep.isIrreducible_of_simple X), rfl, by
+        rw [← φ.conjAlgEquiv_asAlgebraHom, hc, map_one]⟩
 
 variable (K) in
 /-- **Every block has an ordinary character.** If `O` embeds in `K`, every nonzero central
@@ -410,7 +415,6 @@ theorem blockCharacters_partition :
         (blockCharacters K (b : O[G])).Nonempty) ∧
       ∀ χ ∈ irreducibleCharacters K G,
         ∃! b : Subalgebra.center O O[G], IsBlockIdempotent b ∧ χ ∈ blockCharacters K (b : O[G]) :=
-  have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
   ⟨fun _ hb ↦ blockCharacters_nonempty K hb.isIdempotentElem hb.ne_zero,
     fun _ hχ ↦ existsUnique_isBlockIdempotent_mem_blockCharacters hχ⟩
 
