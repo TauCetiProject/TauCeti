@@ -152,7 +152,7 @@ theorem exists_height_pow_finrank_le :
   have hT : {v : HeightOneSpectrum (𝓞 ℚ) | Ideal.absNorm v.asIdeal ∈ ramifiedPrimes K}.Finite :=
     (finite_ramifiedPrimes (K := K)).preimage absNorm_asIdeal_injective.injOn
   refine ⟨∏ v ∈ hT.toFinset, Ideal.absNorm v.asIdeal,
-    Finset.one_le_prod fun v _ ↦ (NumberField.HeightOneSpectrum.one_lt_absNorm v).le,
+    Finset.one_le_prod fun v _ ↦ (Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top).le,
     height_pow_finrank_le_mul_height_squareClassMap _ fun w hw ↦ ?_⟩
   rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hw
   exact ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes _ hw w.asIdeal

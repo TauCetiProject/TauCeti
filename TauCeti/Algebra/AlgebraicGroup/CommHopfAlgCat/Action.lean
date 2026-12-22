@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommHopfAlgCat
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 
 /-!
 # Monoid actions on commutative Hopf algebras from categorical endomorphisms
@@ -13,13 +14,19 @@ public import Mathlib.Algebra.Category.CommHopfAlgCat
 For `H : CommHopfAlgCat R` and `ρ : Θ →* CategoryTheory.End H`, multiplication in
 `CategoryTheory.End H` agrees with function composition (`(f * g) h = f (g h)` rather than diagram
 order `f ≫ g`), so `θ • h = (ρ θ).asHom.hom h` defines a left `MulSemiringAction Θ H` commuting
-with the base `R`-action. Declarations live in root `CommHopfAlgCat` for dot notation on `H`.
+with the base `R`-action. These declarations live in the root namespace `CommHopfAlgCat`.
+
+For an action by automorphisms, `TauCeti.CommHopfAlgCat` also defines the induced action on
+`A`-points. A point is an algebra map from `H` to `A`. Precomposition with the inverse
+automorphism gives a left action that commutes with changes of the coefficient algebra.
 
 ## Main declarations
 
 * `CommHopfAlgCat.mulSemiringActionOfEnd`: the left `MulSemiringAction Θ H` from `ρ`.
 * `CommHopfAlgCat.smul_mulSemiringActionOfEnd` and
   `CommHopfAlgCat.smulCommClass_mulSemiringActionOfEnd`: evaluation and `R`-linearity.
+* `TauCeti.CommHopfAlgCat.pointsAction`: the induced action on `A`-points.
+* `TauCeti.CommHopfAlgCat.mapValue_pointsAction`: naturality in the coefficient algebra.
 -/
 
 public section
@@ -58,3 +65,69 @@ theorem smulCommClass_mulSemiringActionOfEnd {Θ : Type w} [Monoid Θ]
   exact ⟨fun θ r h ↦ (ρ θ).asHom.hom.toAlgHom.map_smul_of_tower r h⟩
 
 end CommHopfAlgCat
+
+open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom CategoryTheory WithConv
+
+namespace TauCeti.CommHopfAlgCat
+
+universe w' w''
+
+variable {R : Type u} [CommRing R]
+
+section PointsAction
+
+variable {H : _root_.CommHopfAlgCat.{v} R} {Θ : Type w} [Monoid Θ]
+
+/-- An action of `Θ` on the coordinate ring `H` gives an action of `Θ` on the group of `A`-points:
+`θ` sends a point `x` to `x` pre-composed with the inverse of `ρ θ`. -/
+noncomputable def pointsAction (ρ : Θ →* Aut H) (A : Type w') [CommRing A] [Algebra R A] :
+    Θ →* MulAut (WithConv (H →ₐ[R] A)) where
+  toFun θ := BialgEquiv.mapDomainMulEquiv (ofIso ((ρ θ)⁻¹).asIso)
+  map_one' := by
+    ext x h
+    simp [ofIso_apply]
+  map_mul' s t := by
+    ext x h
+    simp [ofIso_apply]
+
+/-- The action on points is the composition with the inverse on the coordinate ring. -/
+@[simp]
+theorem pointsAction_apply_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A] (θ : Θ)
+    (x : WithConv (H →ₐ[R] A)) (h : H) :
+    (pointsAction ρ A θ x).ofConv h = x.ofConv (((ρ θ)⁻¹).asIso.hom.hom h) := by
+  simp [pointsAction, ofIso_apply]
+
+/-- The inverse point action is pre-composition with the coordinate automorphism. -/
+@[simp]
+theorem pointsAction_symm_apply_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
+    (θ : Θ) (x : WithConv (H →ₐ[R] A)) (h : H) :
+    ((pointsAction ρ A θ).symm x).ofConv h = x.ofConv ((ρ θ).asIso.hom.hom h) := by
+  have hpt := congrArg (fun y : WithConv (H →ₐ[R] A) ↦
+    y.ofConv ((ρ θ).asIso.hom.hom h)) ((pointsAction ρ A θ).apply_symm_apply x)
+  simpa only [pointsAction_apply_apply, Aut.inv_asIso, Iso.symm_hom,
+    _root_.CommHopfAlgCat.inv_hom_apply] using hpt
+
+/-- The action on points is the map induced by the inverse coordinate automorphism. -/
+theorem pointsAction_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
+    (θ : Θ) (x : WithConv (H →ₐ[R] A)) :
+    pointsAction ρ A θ x = BialgHom.mapDomain ((ρ θ)⁻¹).asIso.hom.hom x := by
+  ext h
+  rw [pointsAction_apply_apply, BialgHom.mapDomain_apply_apply]
+
+/-- The inverse action on points is the map induced by the coordinate automorphism. -/
+theorem pointsAction_symm_apply (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
+    (θ : Θ) (x : WithConv (H →ₐ[R] A)) :
+    (pointsAction ρ A θ).symm x = BialgHom.mapDomain (ρ θ).asIso.hom.hom x := by
+  ext h
+  rw [pointsAction_symm_apply_apply, BialgHom.mapDomain_apply_apply]
+
+/-- The action on points is natural in the algebra of values. -/
+theorem mapValue_pointsAction (ρ : Θ →* Aut H) {A : Type w'} [CommRing A] [Algebra R A]
+    {B : Type w''} [CommRing B] [Algebra R B] (f : A →ₐ[R] B) (θ : Θ) (x : WithConv (H →ₐ[R] A)) :
+    AlgHom.mapValue f (pointsAction ρ A θ x) = pointsAction ρ B θ (AlgHom.mapValue f x) := by
+  ext h
+  simp
+
+end PointsAction
+
+end TauCeti.CommHopfAlgCat

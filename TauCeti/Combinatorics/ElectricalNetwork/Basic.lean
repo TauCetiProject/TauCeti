@@ -39,6 +39,7 @@ function alone, which is what the random walk and the voltage problem depend on.
 
 ## Main results
 
+* `TauCeti.ElectricalNetwork.graph_reweight_of_pos`: positive factors on edges preserve the graph.
 * `TauCeti.ElectricalNetwork.weight_eq_zero_iff`: a vertex has weight zero exactly when it carries
   no edge and no loop.
 * `TauCeti.ElectricalNetwork.weight_pos_of_preconnected`: on a preconnected, in particular on a
@@ -154,6 +155,15 @@ theorem graph_reweight_le (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0) :
   intro x y h
   rw [graph_adj, reweight_cond] at h
   exact N.graph_adj.mpr ⟨h.1, pos_of_mul_pos_right h.2 (w s(x, y)).coe_nonneg⟩
+
+/-- Reweighting preserves the graph if the factor is positive on every edge. -/
+theorem graph_reweight_of_pos (N : ElectricalNetwork V) (w : Sym2 V → ℝ≥0)
+    (hw : ∀ e ∈ N.graph.edgeSet, 0 < w e) : (N.reweight w).graph = N.graph := by
+  refine le_antisymm (N.graph_reweight_le w) ?_
+  intro x y h
+  rw [graph_adj, reweight_cond]
+  exact ⟨h.ne, mul_pos (NNReal.coe_pos.mpr (hw _ (N.graph.mem_edgeSet.mpr h)))
+    (N.cond_pos_of_adj h)⟩
 
 variable [Fintype V]
 

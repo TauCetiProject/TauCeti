@@ -108,6 +108,14 @@ theorem direction_affineSpan_preimage {K V V' : Type*} [Ring K] [AddCommGroup V]
   rw [direction_affineSpan, direction_affineSpan, vectorSpan_def, vectorSpan_def, hvsub,
     Submodule.span_preimage_eq (hS.vsub hS) (by simp [LinearMap.range_eq_top.mpr hA])]
 
+/-- A linear map vanishing on a set kills its vector span. -/
+theorem vectorSpan_le_ker_of_forall_eq_zero {R V W : Type*} [Ring R]
+    [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
+    (f : V →ₗ[R] W) {S : Set V} (h : ∀ x ∈ S, f x = 0) : vectorSpan R S ≤ LinearMap.ker f := by
+  rw [vectorSpan_def, Submodule.span_le]
+  rintro _ ⟨x, hx, y, hy, rfl⟩
+  simp [h x hx, h y hy]
+
 end LinearMap
 
 namespace TauCeti

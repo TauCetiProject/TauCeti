@@ -64,6 +64,12 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   `SimpleGraph.sum_filter_le_le_eq_sum_Icc_edgeFinset` — a product (sum) over the graphs between
   `F` and `H` of a function of their edge finsets is the product (sum) of that function over
   `Finset.Icc F.edgeFinset H.edgeFinset`.
+* `SimpleGraph.vertexBoundary` — the vertex boundary (open exterior neighbourhood) of a finset
+  of vertices, with `SimpleGraph.mem_vertexBoundary`, `SimpleGraph.disjoint_vertexBoundary`,
+  `SimpleGraph.mem_or_mem_vertexBoundary`, `SimpleGraph.Iso.vertexBoundary_image`,
+  `SimpleGraph.degree_add_one_le_card_add_card_vertexBoundary`,
+  `SimpleGraph.vertexBoundary_compl_union_vertexBoundary_subset`, and
+  `SimpleGraph.subset_compl_compl_union_vertexBoundary`.
 -/
 
 public section
@@ -245,6 +251,87 @@ theorem sum_ncard_edgeSet_induce_compl_singleton [Fintype V] (G : SimpleGraph V)
     G.sum_degrees_eq_twice_card_edges]
   simp only [Finset.sum_const, Finset.card_univ, Nat.nsmul_eq_mul, Nat.sub_mul]
 
+section VertexBoundary
+
+/-- The vertex boundary (open exterior neighbourhood) of a finset `S` of vertices: the vertices
+outside `S` that have a neighbour in `S`. -/
+def vertexBoundary (G : SimpleGraph V) [DecidableEq V] [G.LocallyFinite] (S : Finset V) :
+    Finset V :=
+  S.biUnion (fun x ↦ G.neighborFinset x) \ S
+
+/-- Unfolding lemma for `SimpleGraph.vertexBoundary`. -/
+theorem vertexBoundary_def (G : SimpleGraph V) [DecidableEq V] [G.LocallyFinite] (S : Finset V) :
+    G.vertexBoundary S = S.biUnion (fun x ↦ G.neighborFinset x) \ S := (rfl)
+
+@[simp]
+theorem mem_vertexBoundary [DecidableEq V] {G : SimpleGraph V} [G.LocallyFinite]
+    {S : Finset V} {y : V} :
+    y ∈ G.vertexBoundary S ↔ y ∉ S ∧ ∃ x ∈ S, G.Adj x y := by
+  simp only [vertexBoundary, mem_sdiff, mem_biUnion, mem_neighborFinset, and_comm]
+
+/-- A finset of vertices is disjoint from its vertex boundary. -/
+theorem disjoint_vertexBoundary [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite]
+    (S : Finset V) : Disjoint S (G.vertexBoundary S) :=
+  disjoint_sdiff
+
+/-- Every neighbour of a vertex in `S` lies either in `S` or in the vertex boundary of `S`. -/
+theorem mem_or_mem_vertexBoundary [DecidableEq V] {G : SimpleGraph V} [G.LocallyFinite]
+    {S : Finset V} {x y : V} (hx : x ∈ S) (hxy : G.Adj x y) :
+    y ∈ S ∨ y ∈ G.vertexBoundary S := by
+  by_cases hy : y ∈ S
+  · exact .inl hy
+  · exact .inr (mem_vertexBoundary.2 ⟨hy, x, hx, hxy⟩)
+
+/-- A graph isomorphism commutes with taking the vertex boundary of a finset of vertices. -/
+theorem Iso.vertexBoundary_image {W : Type*} [DecidableEq V] [DecidableEq W]
+    {G : SimpleGraph V} {H : SimpleGraph W} [G.LocallyFinite] [H.LocallyFinite]
+    (φ : G ≃g H) (S : Finset V) :
+    H.vertexBoundary (S.image φ) = (G.vertexBoundary S).image φ := by
+  ext y
+  obtain ⟨y, rfl⟩ := φ.surjective y
+  simp only [φ.injective.mem_finset_image, mem_vertexBoundary, mem_image]
+  constructor
+  · rintro ⟨h, _, ⟨x, hx, rfl⟩, hxy⟩
+    exact ⟨h, x, hx, φ.map_adj_iff.1 hxy⟩
+  · rintro ⟨h, x, hx, hxy⟩
+    exact ⟨h, φ x, ⟨x, hx, rfl⟩, φ.map_adj_iff.2 hxy⟩
+
+/-- Every neighbour of a vertex `x ∈ S` lies in `S \ {x}` or in `G.vertexBoundary S`, so
+`G.degree x + 1 ≤ #S + #(G.vertexBoundary S)`. -/
+theorem degree_add_one_le_card_add_card_vertexBoundary [DecidableEq V]
+    {G : SimpleGraph V} [G.LocallyFinite] {S : Finset V} {x : V} (hx : x ∈ S) :
+    G.degree x + 1 ≤ #S + #(G.vertexBoundary S) := by
+  have hsub : G.neighborFinset x ⊆ S.erase x ∪ G.vertexBoundary S := fun y hy ↦ by
+    rw [mem_neighborFinset] at hy
+    rcases mem_or_mem_vertexBoundary hx hy with h | h
+    · exact mem_union_left _ (mem_erase.2 ⟨hy.ne', h⟩)
+    · exact mem_union_right _ h
+  have h1 := (card_le_card hsub).trans (card_union_le _ _)
+  rw [card_neighborFinset_eq_degree, card_erase_of_mem hx] at h1
+  have := card_pos.2 ⟨x, hx⟩
+  omega
+
+/-- The vertex boundary of the empty set is empty. -/
+@[simp]
+theorem vertexBoundary_empty [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite] :
+    G.vertexBoundary ∅ = ∅ := by
+  ext; simp [mem_vertexBoundary]
+
+/-- The vertex boundary of a singleton `{v}` is the neighbourhood of `v`. -/
+@[simp]
+theorem vertexBoundary_singleton [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite] (v : V) :
+    G.vertexBoundary {v} = G.neighborFinset v := by
+  ext y
+  simp only [mem_vertexBoundary, mem_singleton, exists_eq_left, mem_neighborFinset]
+  exact ⟨And.right, fun h ↦ ⟨(G.ne_of_adj h).symm, h⟩⟩
+
+/-- The vertex boundary of a singleton `{v}` has `G.degree v` elements. -/
+theorem card_vertexBoundary_singleton [DecidableEq V] (G : SimpleGraph V) [G.LocallyFinite]
+    (v : V) : #(G.vertexBoundary {v}) = G.degree v := by
+  rw [vertexBoundary_singleton, card_neighborFinset_eq_degree]
+
+end VertexBoundary
+
 variable [Fintype V] [DecidableEq V]
 
 /-- Deleting a vertex `v` lowers the degree of each other vertex `x` by one when `x` is adjacent
@@ -299,5 +386,30 @@ theorem prod_filter_le_le_eq_prod_Icc_edgeFinset (F H : SimpleGraph V)
     rw [← edgeFinset_subset_edgeFinset, ← edgeFinset_subset_edgeFinset, hset s hs]
     exact mem_Icc.1 hs
   · rw [coe_edgeFinset, fromEdgeSet_edgeSet]
+
+/-- The vertex boundary of the exterior `(S ∪ G.vertexBoundary S)ᶜ` lies in
+`G.vertexBoundary S`. -/
+theorem vertexBoundary_compl_union_vertexBoundary_subset (G : SimpleGraph V) [G.LocallyFinite]
+    (S : Finset V) : G.vertexBoundary (S ∪ G.vertexBoundary S)ᶜ ⊆ G.vertexBoundary S := by
+  intro y hy
+  obtain ⟨hy, z, hz, hzy⟩ := mem_vertexBoundary.1 hy
+  simp only [mem_compl, mem_union, not_or] at hy hz
+  by_contra hyN
+  exact hy ⟨fun hyS ↦ hz.2 (mem_vertexBoundary.2 ⟨hz.1, y, hyS, hzy.symm⟩), hyN⟩
+
+/-- Every vertex of `S` lies in the exterior of the exterior `(S ∪ G.vertexBoundary S)ᶜ`. -/
+theorem subset_compl_compl_union_vertexBoundary (G : SimpleGraph V) [G.LocallyFinite]
+    (S : Finset V) :
+    S ⊆ ((S ∪ G.vertexBoundary S)ᶜ ∪ G.vertexBoundary (S ∪ G.vertexBoundary S)ᶜ)ᶜ := fun x hx ↦ by
+  simp only [mem_compl, mem_union, not_or]
+  exact ⟨fun h ↦ h.1 hx, fun h ↦
+    Finset.disjoint_left.1 (G.disjoint_vertexBoundary S) hx
+      (G.vertexBoundary_compl_union_vertexBoundary_subset S h)⟩
+
+/-- The vertex boundary of the whole vertex set is empty. -/
+@[simp]
+theorem vertexBoundary_univ (G : SimpleGraph V) [G.LocallyFinite] :
+    G.vertexBoundary univ = ∅ := by
+  ext; simp [mem_vertexBoundary]
 
 end SimpleGraph
