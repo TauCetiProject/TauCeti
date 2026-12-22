@@ -50,7 +50,7 @@ theorem isSolution_boost_expandingFlow (w : EuclideanSpace ℝ (Fin n)) (hD : Un
     e.IsSolution (galileanEquiv (.refl ℝ _) w 0 '' D)
       (fun q ↦ (ρ₀ / (1 + q.1) ^ n, (1 + q.1)⁻¹ • (q.2 - q.1 • w) + w)) := by
   have hr (x : EuclideanSpace ℝ (Fin n)) : (LinearIsometryEquiv.refl ℝ _).symm x = x := rfl
-  simpa [galileanEquiv_symm_apply_eq, hr] using
+  simpa [hr] using
     (BarotropicEquationOfState.isSolution_galilean_iff (.refl ℝ _) w 0).2
       (BarotropicEquationOfState.isSolution_expandingFlow hD hmem)
 

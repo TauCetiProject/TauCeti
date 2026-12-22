@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.Galilean
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 
 /-!
 # The barotropic compressible Euler equations
@@ -21,10 +20,11 @@ densities satisfying these equations on `D`, all derivatives being taken within 
 
 The barotropic solutions are the solutions of constant entropy of the full system: `(ρ, v)` is a
 solution for `p` exactly when `(ρ, v, s₀)` is a solution of the full system for the law
-`P(ρ, s) = p(ρ)`, and a field `(ρ, v, s)` with `s = s₀` on `D` is a solution of the full system for
-an equation of state `P` exactly when `(ρ, v)` is a barotropic solution for `ρ ↦ P(ρ, s₀)`. The
-conservative form, Galilean invariance and the explicit solutions follow from those of the full
-system.
+`P(ρ, s) = p(ρ)`. Conversely, let a field `(ρ, v, s)` have `s = s₀` on `D` and densities in an
+open interval `J` such that every `(ρ, s₀)`, `ρ ∈ J`, is admissible for an equation of state `P`.
+Then it is a solution of the full system for `P` exactly when `(ρ, v)` is a barotropic solution for
+the slice `ρ ↦ P(ρ, s₀)` on `J`. The conservative form, Galilean invariance and the explicit
+solutions follow from those of the full system.
 
 ## Main declarations
 
@@ -92,7 +92,7 @@ private theorem fderivWithin_constEntropy_apply {q : ℝ × EuclideanSpace ℝ (
       ((fderivWithin ℝ U D q y).1, (fderivWithin ℝ U D q y).2, 0) := by
   have h := hU.hasFDerivWithinAt
   rw [(h.fst.prodMk (h.snd.prodMk (hasFDerivWithinAt_const s₀ q D))).fderivWithin hq]
-  rfl
+  simp
 
 /-- **Barotropic solutions are full solutions of constant entropy.** For a barotropic law `p` and
 a constant `s₀`, the field `(ρ, v, s₀)` is a classical solution of the full Euler system for the
@@ -208,21 +208,21 @@ theorem isSolution_galilean_iff
   rw [← isSolution_toEquationOfState_iff 0, ← isSolution_toEquationOfState_iff (U := U) 0]
   exact EquationOfState.isSolution_galilean_iff (U := fun q ↦ ((U q).1, (U q).2, 0)) R w a
 
+/-- The Galilean transform of a classical barotropic solution on `D` is a classical barotropic
+solution on the image of `D`. -/
+theorem IsSolution.galilean (h : e.IsSolution D U)
+    (R : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
+    (w : EuclideanSpace ℝ (Fin n)) (a : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.IsSolution (galileanEquiv R w a '' D) (fun q ↦
+      ((U ((galileanEquiv R w a).symm q)).1, R (U ((galileanEquiv R w a).symm q)).2 + w)) :=
+  (isSolution_galilean_iff R w a).2 h
+
 end BarotropicEquationOfState
 
 namespace EquationOfState
 
-variable {e e' : EquationOfState}
+variable {e : EquationOfState}
   {U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ}
-
-/-- The Euler system sees an equation of state only through the states of the field: a classical
-solution for `e` whose states are admissible for `e'`, with the same pressure, is one for `e'`. -/
-theorem IsSolution.of_pressure_eq (h : e.IsSolution D U)
-    (hmem : ∀ q ∈ D, ((U q).1, (U q).2.2) ∈ e'.domain)
-    (hP : ∀ q ∈ D, e'.pressure ((U q).1, (U q).2.2) = e.pressure ((U q).1, (U q).2.2)) :
-    e'.IsSolution D U := by
-  refine ⟨h.uniqueDiffOn, h.contDiffOn, hmem, h.mass, fun q hq w ↦ ?_, h.entropy⟩
-  rw [h.momentum q hq w, fderivWithin_congr' (𝕜 := ℝ) hP hq]
 
 /-- **The constant-entropy reduction.** Let `(ρ, v, s)` have constant entropy `s = s₀` on `D`, and
 let `J` be an open interval containing the densities of the field on `D`, with every `(ρ, s₀)`,
