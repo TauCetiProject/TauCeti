@@ -57,7 +57,7 @@ def picardComponentZeroBaseChangeIso :
 
 /-- A degree-zero Picard component locally of finite type stays locally of finite type after
 base change, since it is the pullback of the original one. -/
-instance locallyOfFiniteType_picardComponent_zero_fst_pullback
+instance locallyOfFiniteType_picardComponent_pullback_fst
     [LocallyOfFiniteType (picardComponent f 0).hom] :
     LocallyOfFiniteType (picardComponent (pullback.fst g f) 0).hom := by
   rw [← Over.w (picardComponentZeroBaseChangeIso f g).hom]

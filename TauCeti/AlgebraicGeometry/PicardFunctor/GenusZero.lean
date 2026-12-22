@@ -478,7 +478,7 @@ theorem isIso_picardComponent_hom_of_genus_eq_zero
   let e := (picardComponentRepresentableBy (X ↘ Spec (.of k)) d).uniqueUpToIso
     (X.relativePicardDegreeFppfSubfunctorRepresentableByOfGenusEqZero hg d)
   rw [← Over.w e.hom]
-  have : IsIso e.hom.left := inferInstanceAs (IsIso ((Over.forget _).mapIso e).hom)
-  exact IsIso.comp_isIso' this (inferInstanceAs (IsIso (𝟙 (Spec (.of k)))))
+  -- The target of `e` is `Over.mk (𝟙 (Spec k))`, whose structure morphism is the identity.
+  exact IsIso.comp_isIso' inferInstance (IsIso.id _)
 
 end AlgebraicGeometry.Scheme

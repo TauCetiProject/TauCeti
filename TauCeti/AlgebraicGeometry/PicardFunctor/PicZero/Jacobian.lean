@@ -7,11 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Iso
 public import TauCeti.AlgebraicGeometry.Cohomology.Genus
+public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Proper
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.ComponentBaseChange
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.Curves.Picard.Smooth
 import TauCeti.AlgebraicGeometry.PicardFunctor.GenusZero
-import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Curve
 
 /-!
 # The Jacobian of a curve over a field
@@ -21,7 +21,7 @@ without a rational point, and suppose that the degree-zero component `Pic⁰_{X/
 Picard fppf sheaf is represented by a scheme `picardComponent f 0` locally of finite type over `k`.
 That scheme is a commutative group scheme under tensor product of line-bundle classes, and it is
 
-* proper over `k` (`isProper_picardComponent_zero_of_field`), since it is separated as a group
+* proper over `k` (`isProper_picardComponent_of_field`), since it is separated as a group
   scheme over a field and universally closed because Abel–Jacobi maps from powers of the curve
   cover it after a base change where the curve acquires a point;
 * geometrically integral over `k` (`geometricallyIntegral_picardComponent_zero_of_field`), since it
@@ -76,18 +76,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} (f : X ⟶ Spec (.of k))
   [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
   [HasPicardComponent f 0]
 
-/-- **`Pic⁰` of a curve over a field is proper.** If the degree-zero Picard component of a smooth
-proper geometrically connected curve `f : X ⟶ Spec k` is represented by a scheme locally of finite
-type over `k`, that scheme is proper over `k`. No rational point of the curve is assumed. -/
-theorem isProper_picardComponent_zero_of_field [LocallyOfFiniteType (picardComponent f 0).hom] :
-    IsProper (picardComponent f 0).hom := by
-  -- `isProper_picZero_of_field` is stated for a scheme with a chosen structure morphism: take `f`.
-  let : X.Over (Spec (.of k)) := ⟨f⟩
-  have : IsProper (X ↘ Spec (.of k)) := ‹IsProper f›
-  have : SmoothOfRelativeDimension 1 (X ↘ Spec (.of k)) := ‹SmoothOfRelativeDimension 1 f›
-  have : GeometricallyConnected (X ↘ Spec (.of k)) := ‹GeometricallyConnected f›
-  exact isProper_picZero_of_field k (picardComponentZeroRepresentableBy f)
-
 /-- **`Pic⁰` of a curve over a field is geometrically integral.** If the degree-zero Picard
 component of a smooth proper geometrically connected curve `f : X ⟶ Spec k` is represented by a
 scheme locally of finite type over `k`, that scheme is geometrically integral over `k`. No rational
@@ -108,9 +96,11 @@ variable [LocallyOfFiniteType (picardComponent f 0).hom]
 representing scheme `picardComponent f 0`, with the group law given by tensor product of
 line-bundle classes, as an abelian variety over `k`. -/
 def jacobian : AbelianVariety k where
+  -- Not `AbelianVariety.ofGeometricallyIntegral`: its body is not exposed, so the group law of the
+  -- result would not be definitionally that of `Pic⁰`, as `commGrpMk_jacobian_toOver` states.
   toOver := picardComponent f 0
   grpObj := inferInstance
-  isProper := isProper_picardComponent_zero_of_field f
+  isProper := isProper_picardComponent_of_field f 0
   geometricallyIntegral := geometricallyIntegral_picardComponent_zero_of_field f
 
 /-- The group scheme underlying the Jacobian is the degree-zero Picard component `Pic⁰_{X/k}`. -/
@@ -169,7 +159,7 @@ theorem isoToOver_jacobianBaseChangeIso :
     eqToIso ((jacobian f).commGrpMk_baseChange_toOver K).symm)).hom = _
   rw [Functor.mapIso_trans, Functor.mapIso_trans, Functor.mapIso_trans,
     picardComponentZeroBaseChangeCommGrpIso_forget]
-  simp [eqToIso_map]
+  simp only [eqToIso_map, eqToIso_trans, Iso.trans_hom, eqToIso.hom]
   -- The middle object is `CommGrp.forget` of `mapCommGrp` on one side and `Over.pullback` of
   -- `Pic⁰` on the other, equal only after unfolding `Functor.mapCommGrp`, so `Iso.trans_hom` does
   -- not fire; the two remaining transports agree by proof irrelevance.
