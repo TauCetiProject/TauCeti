@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Algebraic.Surface.PeriodMap
+public import TauCeti.Geometry.Toric.Algebraic.Surface.Period.Map
 public import Mathlib.LinearAlgebra.Matrix.Dual
+import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 
 /-!
@@ -47,14 +49,16 @@ theorem exists_periodMap_zpow_mul_eq_translation
       periodMap v ((fun i ↦ periodMap v t (ofAdd d) ^ h i) * t) (ofAdd x) =
         periodMap v t (ofAdd (x + f (Submodule.Quotient.mk x) • d)) := by
   classical
-  have : Module.IsTorsionFree ℤ ((ι → ℤ) ⧸ LinearMap.ker V) :=
-    Function.Injective.moduleIsTorsionFree (V).quotKerEquivRange (V).quotKerEquivRange.injective
-      (map_smul (V).quotKerEquivRange)
-  obtain ⟨Q, hQ⟩ := (LinearMap.ker V).exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
-  let r := (LinearMap.ker V).projectionOnto Q hQ
-  obtain ⟨h, hh⟩ := (dotProductEquiv ℤ ι).surjective (-(f.comp ((ℤ ∙ d).mkQ.comp r)))
+  -- Adapt the extension argument of relationCharHom_surjective to integral functionals.
+  have : Module.IsTorsionFree ℤ ((ι → ℤ) ⧸ LinearMap.ker V) := by
+    rw [← LinearMap.ker_rangeRestrict (V)]
+    exact
+      LinearMap.isTorsionFree_quotient_ker (V).rangeRestrict
+  have hc := (LinearMap.ker V).exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
+  obtain ⟨h, hh⟩ := ((Submodule.dualRestrict_surjective_of_isComplemented hc).comp
+    (dotProductEquiv ℤ ι).surjective) (-(f.comp (ℤ ∙ d).mkQ))
   have hp (x : LinearMap.ker V) : h ⬝ᵥ x.val = -f (Submodule.Quotient.mk x) := by
-    simpa [r] using LinearMap.congr_fun hh x.val
+    exact LinearMap.congr_fun hh x
   refine ⟨h, ?_, fun t x ↦ ?_⟩
   · rw [hp, (Submodule.Quotient.mk_eq_zero (ℤ ∙ d)).mpr (Submodule.mem_span_singleton_self d),
       map_zero, neg_zero]
