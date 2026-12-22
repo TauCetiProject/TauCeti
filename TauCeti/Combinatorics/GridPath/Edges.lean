@@ -1,0 +1,251 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.GridPath.Nodes
+public import TauCeti.Combinatorics.GridPath.TwoGrid
+public import Mathlib.Order.Interval.Finset.Nat
+
+/-!
+# The edges of grid paths
+
+Each step of a monotone grid path (`TauCeti.GridPath`) crosses one edge of the grid `ℕ × ℕ`. An
+edge is recorded as the pair of its two nodes, the one with the smaller indices first
+(`TauCeti.GridPath.edges`): the step down from `(a, b + 1)` to `(a, b)` crosses the edge
+`((a, b), (a, b + 1))`, and the step right from `(a, b)` to `(a + 1, b)` the edge
+`((a, b), (a + 1, b))`. So every edge raises one index by one
+(`TauCeti.GridPath.snd_eq_of_mem_edges`), both of its nodes are nodes of the path
+(`TauCeti.GridPath.mem_nodes_of_mem_edges`), and a path from `(a₀, b₀)` to `(a, b)` has
+`(a - a₀) + (b₀ - b)` edges, one fewer than its nodes (`TauCeti.GridPath.card_edges`,
+`TauCeti.GridPath.card_nodes_eq_card_edges_add_one`).
+
+A path through two grids (`TauCeti.TwoGridPath`) has the edges of its two halves, each tagged by
+its grid (`TauCeti.TwoGridPath.edges`); there are `2 * m` of them, whatever the diagonal node
+(`TauCeti.TwoGridPath.card_edges`). Replacing a corner of a half, as a turn does, exchanges two
+edges for two others (`TauCeti.GridPath.edges_down_right_append`,
+`TauCeti.GridPath.edges_right_down_append`).
+
+In the application a matrix is attached to each edge of a path, and the theta lift (or transposed
+lift) along the edge is taken with that matrix as finite datum; the count of edges bounds the
+number of such tuples of matrices.
+
+## Main declarations
+
+* `TauCeti.GridPath.edges`, `TauCeti.GridPath.edges_append`, `TauCeti.GridPath.card_edges`.
+* `TauCeti.GridPath.edges_column`, `TauCeti.GridPath.edges_row`: the edges of the first column and
+  of a row.
+* `TauCeti.TwoGridPath.edges`, `TauCeti.TwoGridPath.mem_edges`, `TauCeti.TwoGridPath.card_edges`,
+  `TauCeti.TwoGridPath.edges_first`, `TauCeti.TwoGridPath.edges_last`.
+
+## References
+
+* Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6`,
+  `src/New/Determinant/AuxiliaryForms/PathData.lean` (`New.GridPath.edges`,
+  `New.GridPath.edges_append`, `New.GridPath.eq_and_le_of_mem_edges`, `New.GridPath.card_edges`,
+  `New.TwoGridPath.edges`, `New.TwoGridPath.card_edges`), with the edge sets of corners from
+  `src/New/Determinant/AuxiliaryForms/Turns.lean` (`New.Data.edges_eq_oldEdges_innerCorner`,
+  `New.Data.edges_update_eq_newEdges_innerCorner`). Here an edge is a pair of nodes of `ℕ × ℕ`,
+  and only the edges of a path through two grids carry the grid as a tag.
+-/
+
+public section
+
+namespace TauCeti
+
+open Finset
+
+namespace GridPath
+
+variable {a₀ b₀ a b a' b' m : ℕ}
+
+/-- The edges crossed by the steps of a path, each recorded as the pair of its nodes with the node
+of smaller indices first: the step down from `(a, b + 1)` to `(a, b)` crosses `((a, b), (a, b + 1))`
+and the step right from `(a, b)` to `(a + 1, b)` crosses `((a, b), (a + 1, b))`. -/
+def edges : ∀ {a b : ℕ}, GridPath a₀ b₀ a b → Finset ((ℕ × ℕ) × (ℕ × ℕ))
+  | _, _, nil => ∅
+  | a, b, down p => insert ((a, b), (a, b + 1)) p.edges
+  | _, _, @right _ _ a b p => insert ((a, b), (a + 1, b)) p.edges
+
+/-- The path without steps has no edges. -/
+@[simp]
+theorem edges_nil : (nil : GridPath a₀ b₀ a₀ b₀).edges = ∅ := by
+  simp [edges]
+
+/-- A step down from `(a, b + 1)` to `(a, b)` adds the edge `((a, b), (a, b + 1))`. -/
+@[simp]
+theorem edges_down (p : GridPath a₀ b₀ a (b + 1)) :
+    p.down.edges = insert ((a, b), (a, b + 1)) p.edges := by
+  simp [edges]
+
+/-- A step right from `(a, b)` to `(a + 1, b)` adds the edge `((a, b), (a + 1, b))`. -/
+@[simp]
+theorem edges_right (p : GridPath a₀ b₀ a b) :
+    p.right.edges = insert ((a, b), (a + 1, b)) p.edges := by
+  simp [edges]
+
+/-- The edges of `p` followed by `q` are those of `p` and those of `q`. -/
+@[simp]
+theorem edges_append (p : GridPath a₀ b₀ a b) (q : GridPath a b a' b') :
+    (p.append q).edges = p.edges ∪ q.edges := by
+  induction q with
+  | nil => simp
+  | down q ih => simp [ih]
+  | right q ih => simp [ih]
+
+/-- Each edge of a path raises exactly one of the two indices by one. -/
+@[grind →]
+theorem snd_eq_of_mem_edges {p : GridPath a₀ b₀ a b} {e : (ℕ × ℕ) × (ℕ × ℕ)}
+    (he : e ∈ p.edges) : e.2 = (e.1.1, e.1.2 + 1) ∨ e.2 = (e.1.1 + 1, e.1.2) := by
+  induction p with
+  | nil => simp at he
+  | down p ih =>
+    rw [edges_down, mem_insert] at he
+    rcases he with rfl | he
+    · exact .inl rfl
+    · exact ih he
+  | right p ih =>
+    rw [edges_right, mem_insert] at he
+    rcases he with rfl | he
+    · exact .inr rfl
+    · exact ih he
+
+/-- Both nodes of an edge of a path are nodes of the path. -/
+@[grind →]
+theorem mem_nodes_of_mem_edges {p : GridPath a₀ b₀ a b} {e : (ℕ × ℕ) × (ℕ × ℕ)}
+    (he : e ∈ p.edges) : e.1 ∈ p.nodes ∧ e.2 ∈ p.nodes := by
+  induction p with
+  | nil => simp at he
+  | down p ih =>
+    rw [edges_down, mem_insert] at he
+    rcases he with rfl | he
+    · simp
+    · simp only [nodes_down]
+      exact (ih he).imp (mem_insert_of_mem ·) (mem_insert_of_mem ·)
+  | right p ih =>
+    rw [edges_right, mem_insert] at he
+    rcases he with rfl | he
+    · simp
+    · simp only [nodes_right]
+      exact (ih he).imp (mem_insert_of_mem ·) (mem_insert_of_mem ·)
+
+/-- A path from `(a₀, b₀)` to `(a, b)` has `(a - a₀) + (b₀ - b)` edges, stated without
+subtraction. -/
+theorem card_edges (p : GridPath a₀ b₀ a b) : #p.edges + a₀ + b = a + b₀ := by
+  induction p with
+  | nil => simp
+  | @down a b p ih =>
+    -- The new edge starts at `(a, b)`, below every node of `p`.
+    have h_new : ((a, b), (a, b + 1)) ∉ p.edges := fun he ↦ by
+      have h_bounds := bounds_of_mem_nodes (mem_nodes_of_mem_edges he).1
+      dsimp only at h_bounds
+      omega
+    rw [edges_down, card_insert_of_notMem h_new]
+    omega
+  | @right a b p ih =>
+    -- The new edge ends at `(a + 1, b)`, to the right of every node of `p`.
+    have h_new : ((a, b), (a + 1, b)) ∉ p.edges := fun he ↦ by
+      have h_bounds := bounds_of_mem_nodes (mem_nodes_of_mem_edges he).2
+      dsimp only at h_bounds
+      omega
+    rw [edges_right, card_insert_of_notMem h_new]
+    omega
+
+/-- A path visits one more node than it crosses edges. -/
+theorem card_nodes_eq_card_edges_add_one (p : GridPath a₀ b₀ a b) :
+    #p.nodes = #p.edges + 1 := by
+  have h_nodes := p.card_nodes
+  have h_edges := p.card_edges
+  omega
+
+/-- The path down the first column from `(0, m)` to `(0, b)` crosses the edges
+`((0, k), (0, k + 1))` with `b ≤ k < m`. -/
+@[simp]
+theorem edges_column (hb : b ≤ m) :
+    (column hb).edges = (Ico b m).image fun k ↦ ((0, k), (0, k + 1)) := by
+  induction hb using Nat.decreasingInduction with
+  | self => simp
+  | of_succ b hb ih =>
+    have h_Ico : Ico b m = insert b (Ico (b + 1) m) := by
+      ext k
+      simp only [mem_Ico, mem_insert]
+      omega
+    rw [column_of_lt hb, edges_down, ih, h_Ico, image_insert]
+
+/-- The path along the row `m` from `(0, m)` to `(a, m)` crosses the edges `((k, m), (k + 1, m))`
+with `k < a`. -/
+@[simp]
+theorem edges_row (m a : ℕ) : (row m a).edges = (range a).image fun k ↦ ((k, m), (k + 1, m)) := by
+  induction a with
+  | zero => simp
+  | succ a ih => rw [row_succ, edges_right, ih, range_add_one, image_insert]
+
+/-- Let a path follow `q` to `(i, j + 1)`, step down to `(i, j)`, step right to `(i + 1, j)` and
+follow `r`. Its edges are those of `q` and `r` and the two sides `((i, j), (i, j + 1))` and
+`((i, j), (i + 1, j))` of the square at `(i, j)`. -/
+theorem edges_down_right_append {i j : ℕ} (q : GridPath a₀ b₀ i (j + 1))
+    (r : GridPath (i + 1) j a b) :
+    (q.down.right.append r).edges =
+      insert ((i, j), (i + 1, j)) (insert ((i, j), (i, j + 1)) (q.edges ∪ r.edges)) := by
+  simp [insert_union]
+
+/-- Let a path follow `q` to `(i, j + 1)`, step right to `(i + 1, j + 1)`, step down to
+`(i + 1, j)` and follow `r`. Its edges are those of `q` and `r` and the two sides
+`((i, j + 1), (i + 1, j + 1))` and `((i + 1, j), (i + 1, j + 1))` of the square at `(i, j)`. -/
+theorem edges_right_down_append {i j : ℕ} (q : GridPath a₀ b₀ i (j + 1))
+    (r : GridPath (i + 1) j a b) :
+    (q.right.down.append r).edges =
+      insert ((i + 1, j), (i + 1, j + 1))
+        (insert ((i, j + 1), (i + 1, j + 1)) (q.edges ∪ r.edges)) := by
+  simp [insert_union]
+
+end GridPath
+
+namespace TwoGridPath
+
+variable {m : ℕ}
+
+/-- The edges of a path through the two grids: the edges of each half `Γ.half z`, tagged by the
+grid `z` of that half. -/
+def edges (Γ : TwoGridPath m) : Finset (Bool × (ℕ × ℕ) × (ℕ × ℕ)) :=
+  {false} ×ˢ (Γ.half false).edges ∪ {true} ×ˢ (Γ.half true).edges
+
+/-- An edge tagged by the grid `z` is an edge of the path through the two grids exactly when it is
+an edge of its half in that grid. -/
+@[simp]
+theorem mem_edges {Γ : TwoGridPath m} {z : Bool} {e : (ℕ × ℕ) × (ℕ × ℕ)} :
+    (z, e) ∈ Γ.edges ↔ e ∈ (Γ.half z).edges := by
+  cases z <;> simp [edges]
+
+/-- Each half of a path through the two grids has `m` edges, whatever its diagonal node, so the
+path has `2 * m` edges. -/
+theorem card_edges (Γ : TwoGridPath m) : #Γ.edges = 2 * m := by
+  have h_half (z : Bool) : #(Γ.half z).edges = m := by
+    have h_card := (Γ.half z).card_edges
+    omega
+  rw [edges, card_union_of_disjoint (disjoint_product.2 (.inl (by simp))), card_product,
+    card_product, h_half, h_half]
+  simp only [card_singleton]
+  omega
+
+/-- The first path, through `(0, 0)`, has in each grid the edges `((0, k), (0, k + 1))` of the
+first column, `k < m`. -/
+@[simp]
+theorem edges_first :
+    (first m).edges = univ ×ˢ (range m).image fun k ↦ ((0, k), (0, k + 1)) := by
+  ext ⟨z, e⟩
+  simp
+
+/-- The last path, through `(m, m)`, has in each grid the edges `((k, m), (k + 1, m))` of the row
+`m`, `k < m`. -/
+@[simp]
+theorem edges_last :
+    (last m).edges = univ ×ˢ (range m).image fun k ↦ ((k, m), (k + 1, m)) := by
+  ext ⟨z, e⟩
+  simp
+
+end TwoGridPath
+
+end TauCeti
