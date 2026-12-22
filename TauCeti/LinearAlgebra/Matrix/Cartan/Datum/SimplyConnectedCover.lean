@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Central
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Hom
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 /-!
 # The simply connected cover of a Cartan datum times a torus
@@ -64,26 +62,8 @@ section Fintype
 
 variable [Fintype ι] [DecidableEq ι]
 
-/-- **`det A` times a coweight is the sum of a combination of coroots and a central coweight.** -/
-theorem exists_det_smul_eq_sum_smul_coroot_add (y : Y) :
-    ∃ c : ι → ℤ, ∃ z ∈ D.centralCoweights, D.cartan.det • y = ∑ i, c i • D.coroot i + z := by
-  let c : ι → ℤ := D.cartanᵀ.adjugate *ᵥ fun i ↦ D.pairing (D.root i) y
-  refine ⟨c, D.cartan.det • y - ∑ i, c i • D.coroot i,
-    D.mem_centralCoweights.mpr fun j ↦ ?_, by abel⟩
-  rw [map_sub, pairing_root_sum_smul_coroot, Matrix.mulVec_mulVec, Matrix.mul_adjugate,
-    Matrix.det_transpose, Matrix.smul_mulVec, Matrix.one_mulVec]
-  simp
-
 variable (hdet : D.cartan.det ≠ 0)
 include hdet
-
-/-- If the Cartan matrix is nonsingular, a combination of the simple coroots on which every root
-vanishes is trivial. -/
-theorem eq_zero_of_sum_smul_coroot_mem_centralCoweights {c : ι → ℤ}
-    (hc : ∑ i, c i • D.coroot i ∈ D.centralCoweights) : c = 0 :=
-  Matrix.eq_zero_of_mulVec_eq_zero (M := D.cartanᵀ) (by rwa [Matrix.det_transpose])
-    (funext fun j ↦ by
-      rw [← pairing_root_sum_smul_coroot]; exact D.mem_centralCoweights.mp hc j)
 
 /-! ### The simply connected cover times a torus -/
 
@@ -92,8 +72,11 @@ Cartan matrix `A`: the product of the simply connected datum of `A` with the tor
 cocharacters are the central coweights of `D`. -/
 noncomputable def simplyConnectedProdTorus :
     CartanDatum ι (Dual ℤ (ι → ℤ) × Dual ℤ D.centralCoweights) ((ι → ℤ) × D.centralCoweights) :=
-  (simplyConnected D.cartan D.symmetrizer D.cartan_apply_self (fun _ _ ↦ D.cartan_nonpos)
-    D.symmetrizer_pos D.symmetrizer_mul_cartan hdet).prodTorus .id
+  (D.toSymmetrizableDatum.simplyConnectedCartanDatum (by simpa using hdet)).prodTorus .id
+
+theorem simplyConnectedProdTorus_def : D.simplyConnectedProdTorus hdet =
+    (D.toSymmetrizableDatum.simplyConnectedCartanDatum (by simpa using hdet)).prodTorus .id :=
+  (rfl)
 
 @[simp]
 lemma simplyConnectedProdTorus_pairing_apply (x : Dual ℤ (ι → ℤ) × Dual ℤ D.centralCoweights)

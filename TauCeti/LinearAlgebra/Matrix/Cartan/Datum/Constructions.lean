@@ -157,6 +157,10 @@ noncomputable def glTwo : CartanDatum Unit (Dual ℤ (Fin 2 → ℤ)) (Fin 2 →
   rankOne (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1)
     (Pi.single 0 1 - Pi.single 1 1) (by simp)
 
+theorem glTwo_def : glTwo =
+    rankOne (LinearMap.proj (R := ℤ) (φ := fun _ : Fin 2 ↦ ℤ) 0 - LinearMap.proj 1)
+      (Pi.single 0 1 - Pi.single 1 1) (by simp) := (rfl)
+
 @[simp]
 lemma glTwo_pairing_apply (x : Dual ℤ (Fin 2 → ℤ)) (y : Fin 2 → ℤ) :
     glTwo.pairing x y = x y := by
@@ -173,9 +177,6 @@ lemma glTwo_coroot (i : Unit) : glTwo.coroot i = Pi.single 0 1 - Pi.single 1 1 :
 @[simp]
 lemma glTwo_symmetrizer (i : Unit) : glTwo.symmetrizer i = 1 := by
   simp [glTwo]
-
-lemma det_cartan_glTwo : glTwo.cartan.det = 2 := by
-  simp [Matrix.det_unique]
 
 end RankOne
 

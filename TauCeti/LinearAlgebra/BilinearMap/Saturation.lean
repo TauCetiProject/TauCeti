@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Submodule.Bilinear
-public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Span.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
@@ -26,7 +24,7 @@ public section
 namespace LinearMap
 
 variable {R M N ι : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N] {p : M →ₗ[R] N →ₗ[R] R} {v : ι → M}
+  [AddCommGroup N] [Module R N] (p : M →ₗ[R] N →ₗ[R] R) {v : ι → M}
 
 /-- If `x` vanishes wherever `v i` vanishes for all `i` in a finite set `s`, then a nonzero multiple
 of `x` is in the span of these `v i`. -/
@@ -66,7 +64,7 @@ theorem exists_smul_mem_span_range_of_forall_eq_zero [Finite ι] (hp : Function.
     (hx : ∀ y, (∀ i, p (v i) y = 0) → p x y = 0) :
     ∃ m : R, m ≠ 0 ∧ m • x ∈ Submodule.span R (Set.range v) := by
   have := Fintype.ofFinite ι
-  simpa using exists_smul_mem_span_image_of_forall_eq_zero hp Finset.univ (x := x) (v := v)
+  simpa using p.exists_smul_mem_span_image_of_forall_eq_zero hp Finset.univ (x := x) (v := v)
     fun y hy ↦ hx y fun i ↦ hy i (Finset.mem_univ i)
 
 end LinearMap

@@ -5,22 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.FreeModule.PID
+public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
-import TauCeti.LinearAlgebra.PerfectPairing.Saturation
+import TauCeti.LinearAlgebra.BilinearMap.Saturation
+import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Exact
 
 /-!
 # The central coweights of a Cartan datum
 
 Let `D` be a Cartan datum on lattices `(X, Y)`. The **central coweights** of `D` are the `y ∈ Y`
-with `⟨αᵢ, y⟩ = 0` for every `i`. They form a lattice `Z`, the cocharacter lattice of the connected
-centre of the corresponding reductive group.
+with `⟨αᵢ, y⟩ = 0` for every `i`. They form a subgroup `Z` of `Y`. If the Cartan matrix is of finite
+type and `X` and `Y` are free of finite rank, then `D` comes from a reductive group, and `Z` is the
+cocharacter lattice of the connected centre of that group.
 
 Suppose that there are finitely many simple roots. Then `Z` is a direct summand of `Y`, because the
 values of the roots embed `Y / Z` in `ℤ^ι`; no finiteness of `X` or `Y` is needed. So the
 restriction `X → Z^∨ = Hom(Z, ℤ)` is surjective, and its kernel consists of the weights with a
-nonzero multiple in the root lattice. The Cartan matrix may be singular.
+nonzero multiple in the root lattice. The Cartan matrix `A` may be singular. For every coweight `y`,
+`det A • y` is the sum of a combination of the simple coroots and a central coweight; if
+`det A ≠ 0`, then no nonzero combination of the simple coroots is central.
 
 ## Main definitions
 
@@ -31,6 +36,10 @@ nonzero multiple in the root lattice. The Cartan matrix may be singular.
 
 * `TauCeti.CartanDatum.restrictCentral_surjective` and
   `TauCeti.CartanDatum.restrictCentral_eq_zero_iff`: the image and the kernel of `X → Z^∨`.
+* `TauCeti.CartanDatum.exists_det_smul_eq_sum_smul_coroot_add` and
+  `TauCeti.CartanDatum.eq_zero_of_sum_smul_coroot_mem_centralCoweights`: the coroot lattice and the
+  central coweights span a subgroup of `Y` whose quotient is killed by `det A`, and they are
+  independent if `det A ≠ 0`.
 
 ## References
 
@@ -40,6 +49,7 @@ nonzero multiple in the root lattice. The Cartan matrix may be singular.
 public section
 
 open Function Module
+open scoped Matrix
 
 namespace TauCeti.CartanDatum
 
@@ -77,17 +87,9 @@ the values of the simple roots, so it is free. -/
 theorem exists_comp_subtype_centralCoweights_eq_id :
     ∃ s : Y →ₗ[ℤ] D.centralCoweights, s ∘ₗ D.centralCoweights.subtype = .id := by
   let f : Y →ₗ[ℤ] ι → ℤ := LinearMap.pi fun i ↦ D.pairing (D.root i)
-  obtain ⟨g, hg⟩ := f.rangeRestrict.exists_rightInverse_of_surjective f.range_rangeRestrict
-  have hg' (y : Y) : f (g (f.rangeRestrict y)) = f y :=
-    congrArg Subtype.val (LinearMap.congr_fun hg (f.rangeRestrict y))
-  refine ⟨(LinearMap.id - g ∘ₗ f.rangeRestrict).codRestrict _ fun y ↦
-    D.mem_centralCoweights.mpr fun i ↦ ?_, LinearMap.ext fun z ↦ Subtype.ext ?_⟩
-  · have h : f.rangeRestrict (z : Y) = 0 :=
-      Subtype.ext (funext (D.mem_centralCoweights.mp z.property))
-    simp [h]
-  · have h : D.pairing (D.root i) (g (f.rangeRestrict y)) = D.pairing (D.root i) y :=
-      congrFun (hg' y) i
-    simp [h]
+  have hf : D.centralCoweights = LinearMap.ker f := (LinearMap.ker_pi _).symm
+  rw [hf]
+  exact f.exists_leftInverse_subtype_ker_of_projective_range
 
 /-- **The lattice of central coweights is reflexive**, as a direct summand of `Y`. -/
 instance isReflexive_centralCoweights : IsReflexive ℤ D.centralCoweights :=
@@ -96,12 +98,12 @@ instance isReflexive_centralCoweights : IsReflexive ℤ D.centralCoweights :=
   .of_split _ _ hs
 
 /-- **Every functional on the central coweights is the restriction of a weight.** -/
-theorem restrictCentral_surjective : Surjective D.restrictCentral := fun φ ↦ by
+theorem restrictCentral_surjective : Surjective D.restrictCentral := by
   obtain ⟨s, hs⟩ := D.exists_comp_subtype_centralCoweights_eq_id
-  obtain ⟨x, hx⟩ := (LinearMap.IsPerfPair.bijective_left D.pairing).surjective (φ ∘ₗ s)
-  refine ⟨x, LinearMap.ext fun z ↦ ?_⟩
-  rw [restrictCentral_apply, hx]
-  exact congrArg φ (LinearMap.congr_fun hs z)
+  have hc : IsComplemented D.centralCoweights :=
+    ⟨_, LinearMap.isCompl_of_proj (LinearMap.congr_fun hs)⟩
+  exact (Submodule.dualRestrict_surjective_of_isComplemented hc).comp
+    (LinearMap.IsPerfPair.bijective_left D.pairing).surjective
 
 /-- **The kernel of `X → Z^∨`**: a weight vanishes on the central coweights exactly when a nonzero
 multiple of it is in the root lattice. The Cartan matrix may be singular. -/
@@ -109,7 +111,7 @@ theorem restrictCentral_eq_zero_iff {x : X} :
     D.restrictCentral x = 0 ↔ ∃ m : ℤ, m ≠ 0 ∧ m • x ∈ Submodule.span ℤ (Set.range D.root) := by
   constructor
   · intro hx
-    exact LinearMap.exists_smul_mem_span_range_of_forall_eq_zero
+    exact D.pairing.exists_smul_mem_span_range_of_forall_eq_zero
       (LinearMap.IsPerfPair.bijective_left D.pairing).injective fun y hy ↦
         LinearMap.congr_fun hx ⟨y, D.mem_centralCoweights.mpr hy⟩
   · rintro ⟨m, hm, hmx⟩
@@ -121,5 +123,29 @@ theorem restrictCentral_eq_zero_iff {x : X} :
     exact (smul_eq_zero.mp h).resolve_left hm
 
 end Finite
+
+section Fintype
+
+variable [Fintype ι] [DecidableEq ι]
+
+/-- **`det A` times a coweight is the sum of a combination of coroots and a central coweight.** -/
+theorem exists_det_smul_eq_sum_smul_coroot_add (y : Y) :
+    ∃ c : ι → ℤ, ∃ z ∈ D.centralCoweights, D.cartan.det • y = ∑ i, c i • D.coroot i + z := by
+  obtain ⟨c, hc⟩ : ∃ c, D.cartanᵀ *ᵥ c = D.cartan.det • fun i ↦ D.pairing (D.root i) y :=
+    ⟨_, by rw [Matrix.mulVec_cramer, Matrix.det_transpose]⟩
+  refine ⟨c, D.cartan.det • y - ∑ i, c i • D.coroot i,
+    D.mem_centralCoweights.mpr fun j ↦ ?_, by abel⟩
+  rw [map_sub, pairing_root_sum_smul_coroot, hc]
+  simp
+
+/-- If the Cartan matrix is nonsingular, a combination of the simple coroots on which every root
+vanishes is trivial. -/
+theorem eq_zero_of_sum_smul_coroot_mem_centralCoweights (hdet : D.cartan.det ≠ 0) {c : ι → ℤ}
+    (hc : ∑ i, c i • D.coroot i ∈ D.centralCoweights) : c = 0 :=
+  Matrix.eq_zero_of_mulVec_eq_zero (M := D.cartanᵀ) (by rwa [Matrix.det_transpose])
+    (funext fun j ↦ by
+      rw [← pairing_root_sum_smul_coroot]; exact D.mem_centralCoweights.mp hc j)
+
+end Fintype
 
 end TauCeti.CartanDatum
