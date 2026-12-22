@@ -12,9 +12,9 @@ public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.RingTheory.Extension.Presentation.Submersive
 public import TauCeti.Topology.Algebra.PointTopology.Localization
 public import TauCeti.Topology.Algebra.PointTopology.Presentation
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Implicit
 import TauCeti.LinearAlgebra.Matrix.MaximalMinor
-import TauCeti.RingTheory.MvPolynomial.DualNumber
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 
@@ -174,11 +174,13 @@ private theorem isCompl_ker [Fintype ι] (x : S →ₐ[K] K) :
 
 /-- **Smoothness gives a nonvanishing partial derivative.** At every point `x` of a submersive
 presentation of positive dimension, a variable `i` outside `Set.range P.map` has nonzero
-differential: some point with values in the dual numbers over `x` has `ε`-part `1` at `P.val i`. -/
-private theorem exists_snd_ne_zero [Nontrivial K] [Finite ι] (hP : P.dimension ≠ 0)
+differential: a dual-number point over `x` has nonzero `ε`-part at `P.val i`. -/
+private theorem exists_snd_ne_zero [Nontrivial K] (hP : P.dimension ≠ 0)
     (x : S →ₐ[K] K) :
     ∃ (i : ι) (y : S →ₐ[K] K[ε]), (fstHom K K K).comp y = x ∧ (y (P.val i)).snd ≠ 0 := by
   classical
+  have : Finite ι := Nat.finite_of_card_ne_zero fun h ↦
+    hP (by rw [Presentation.dimension, h, Nat.zero_sub])
   let := Fintype.ofFinite ι
   obtain ⟨i, hi⟩ : ∃ i, i ∉ Set.range P.map := by
     by_contra! h
@@ -194,12 +196,11 @@ private theorem exists_snd_ne_zero [Nontrivial K] [Finite ι] (hP : P.dimension 
   -- the point `Xⱼ ↦ xⱼ + aⱼ ε`, a solution since `a` is in the kernel of the Jacobian
   have hz (r : σ) :
       aeval (fun j ↦ inl (x (P.val j)) + inr (a j) : ι → K[ε]) (P.relation r) = 0 := by
-    rw [MvPolynomial.aeval_inl_add_inr, MvPolynomial.aeval_eq_eval, ← P.apply_aeval_val,
-      P.aeval_val_relation, map_zero, inl_zero, zero_add]
-    refine (congrArg inr ?_).trans (inr_zero K)
-    have h := congr_fun (LinearMap.mem_ker.mp ha) r
-    simpa only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
-      TauCeti.jacobiMatrixAt_apply, Pi.zero_apply, MvPolynomial.aeval_eq_eval, smul_eq_mul] using h
+    apply TrivSqZeroExt.ext
+    · rw [MvPolynomial.aeval_inl_add_inr, fst_add, fst_inl, fst_inr, add_zero, fst_zero,
+        MvPolynomial.aeval_eq_eval, ← P.apply_aeval_val, P.aeval_val_relation, map_zero]
+    · rw [snd_zero, ← TauCeti.jacobiMatrixAt_mulVec_apply_eq_snd_aeval]
+      exact congr_fun (LinearMap.mem_ker.mp ha) r
   refine ⟨i, P.toPresentation.lift _ hz, AlgHom.ext fun s ↦ ?_, by simp [hai]⟩
   rw [← P.aeval_val_σ s, AlgHom.comp_apply, MvPolynomial.comp_aeval_apply,
     MvPolynomial.comp_aeval_apply, MvPolynomial.comp_aeval_apply]

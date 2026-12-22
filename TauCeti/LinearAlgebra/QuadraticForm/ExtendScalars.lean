@@ -20,11 +20,11 @@ import Mathlib.LinearAlgebra.QuadraticForm.Basis
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.FreeBaseChange
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
-import TauCeti.RingTheory.MvPolynomial.DualNumber
 
 /-!
 # Coordinate scalar extension of quadratic forms
