@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Basic
 
 /-!
 # The weighted norm of the Mellin spaces `X_c`
@@ -26,8 +27,7 @@ Applications*, Birkhäuser, 2025, Definition 6.1 and Remark 6.2, p. 125, and Lem
 * `TauCeti.mellinWeightedENorm`: the norm `‖f‖_{X_c} = ∫₀^∞ x^{c-1} ‖f(x)‖ dx` in `ℝ≥0∞`.
 * `TauCeti.mellinWeightedENorm_eq_lintegral_eNorm`: `‖f‖_{X_{Re s}}` is the lower integral of the
   extended norm of the Mellin integrand at `s`.
-* `TauCeti.aestronglyMeasurable_cpow_smul`: multiplication by a power of `x` preserves
-  a.e.-strong measurability.
+* `MellinConvergent.mellinWeightedENorm_lt_top`: a function in `X_{Re s}` has finite norm.
 * `TauCeti.mellinConvergent_iff_mellinWeightedENorm_lt_top`: for a.e.-strongly measurable `f`,
   `f ∈ X_{Re s}` iff the norm is finite.
 * `TauCeti.eNorm_mellin_le_mellinWeightedENorm`: `‖𝓜f(s)‖ ≤ ‖f‖_{X_{Re s}}` for all `f` and `s`.
@@ -63,19 +63,20 @@ theorem mellinWeightedENorm_eq_lintegral_eNorm (f : ℝ → E) (s : ℂ) :
   rw [eNorm_smul, ← ofReal_norm ((x : ℂ) ^ (s - 1)), norm_cpow_eq_rpow_re_of_pos hx, sub_re,
     one_re]
 
-/-- If `g` is a.e.-strongly measurable, so is `x ↦ x^z • g x`, for every complex exponent `z` and
-every measure on `ℝ`. -/
-theorem aestronglyMeasurable_cpow_smul {g : ℝ → E} {μ : Measure ℝ} (hg : AEStronglyMeasurable g μ)
-    (z : ℂ) : AEStronglyMeasurable (fun x : ℝ ↦ (x : ℂ) ^ z • g x) μ :=
-  (by fun_prop : Measurable fun x : ℝ ↦ (x : ℂ) ^ z).aestronglyMeasurable.smul hg
+/-- A function in `X_{Re s}` has finite weighted norm `‖f‖_{X_{Re s}}`. No measurability
+hypothesis is needed. -/
+theorem _root_.MellinConvergent.mellinWeightedENorm_lt_top {f : ℝ → E} {s : ℂ}
+    (h : MellinConvergent f s) : mellinWeightedENorm s.re f < ⊤ :=
+  mellinWeightedENorm_eq_lintegral_eNorm f s ▸ h.hasFiniteIntegral
 
 /-- For a.e.-strongly measurable `f`, the Mellin transform converges absolutely at `s` exactly
 when the weighted norm `‖f‖_{X_{Re s}}` is finite. -/
 theorem mellinConvergent_iff_mellinWeightedENorm_lt_top {f : ℝ → E}
     (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))) (s : ℂ) :
     MellinConvergent f s ↔ mellinWeightedENorm s.re f < ⊤ := by
-  rw [mellinWeightedENorm_eq_lintegral_eNorm]
-  exact ⟨fun h ↦ h.hasFiniteIntegral, fun h ↦ ⟨aestronglyMeasurable_cpow_smul hf _, h⟩⟩
+  refine ⟨MellinConvergent.mellinWeightedENorm_lt_top, fun h ↦ ?_⟩
+  rw [mellinWeightedENorm_eq_lintegral_eNorm] at h
+  exact ⟨aestronglyMeasurable_cpow_smul hf _, h⟩
 
 /-- The Mellin transform is bounded by the weighted norm on its line:
 `‖𝓜f(s)‖ ≤ ‖f‖_{X_{Re s}}`. No convergence hypothesis is needed: off `X_{Re s}` the transform

@@ -113,6 +113,8 @@ substitution rescales the parameter, and multiplying the kernel by a complex pow
   `t ↦ conj (f t)` at `s` is the conjugate of that of `f` at `conj s`, with the same convergence.
 * `TauCeti.intervalIntegral_mul_exp_comp_exp`: logarithmic coordinates turn a finite real Mellin
   integral into an exponentially weighted integral.
+* `TauCeti.aestronglyMeasurable_cpow_smul`: multiplication by a power of `x` preserves
+  a.e.-strong measurability.
 -/
 
 public section
@@ -733,6 +735,12 @@ theorem intervalIntegral_mul_exp_comp_exp (f : ℝ → ℝ) (a b θ : ℝ) :
   simp only [Function.comp_apply, smul_eq_mul, ← Real.exp_mul, mul_left_comm (Real.exp u),
     ← Real.exp_add]
   ring_nf
+
+/-- If `g` is a.e.-strongly measurable, so is `x ↦ x^z • g x`, for every complex exponent `z` and
+every measure on `ℝ`. -/
+theorem aestronglyMeasurable_cpow_smul {g : ℝ → E} {μ : Measure ℝ} (hg : AEStronglyMeasurable g μ)
+    (z : ℂ) : AEStronglyMeasurable (fun x : ℝ ↦ (x : ℂ) ^ z • g x) μ :=
+  (by fun_prop : Measurable fun x : ℝ ↦ (x : ℂ) ^ z).aestronglyMeasurable.smul hg
 
 end TauCeti
 
