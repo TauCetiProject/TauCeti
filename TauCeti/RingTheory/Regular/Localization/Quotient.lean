@@ -26,9 +26,9 @@ This file shows that these properties let weakly regular sequences pass from `M 
   surjectively on `X`, with every element of `X` killed by a power of `r`, and let `f : K → X` be
   injective with image the elements killed by `r`. Then weakly regular sequences on `K` are weakly
   regular on `X`.
-* `RingTheory.Sequence.IsWeaklyRegular.quotient_range_of_cons`: if `r :: rs` is weakly regular on
-  `M` and `g : M → M'` is a localization away from `r`, then `rs` is weakly regular on
-  `M' ⧸ range g`.
+* `RingTheory.Sequence.IsWeaklyRegular.quotient_range_of_cons_of_isLocalizedModule_away`: if
+  `r :: rs` is weakly regular on `M` and `g : M → M'` is a localization away from `r`, then `rs` is
+  weakly regular on `M' ⧸ range g`.
 
 ## References
 
@@ -124,9 +124,10 @@ theorem of_injective_of_range_eq_torsionBy {rs : List R} {K X : Type*} [AddCommG
 
 /-- Let `g : M → M'` be a localization away from `r`. If `r :: rs` is weakly regular on `M`, then
 `rs` is weakly regular on `M' ⧸ range g`, the module `M[1/r] / M`. -/
-theorem quotient_range_of_cons {M M' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M']
-    [Module R M'] {r : R} {rs : List R} (h : IsWeaklyRegular M (r :: rs)) (g : M →ₗ[R] M')
-    [IsLocalizedModule.Away r g] : IsWeaklyRegular (M' ⧸ LinearMap.range g) rs := by
+theorem quotient_range_of_cons_of_isLocalizedModule_away {M M' : Type*} [AddCommGroup M]
+    [Module R M] [AddCommGroup M'] [Module R M'] {r : R} {rs : List R}
+    (h : IsWeaklyRegular M (r :: rs)) (g : M →ₗ[R] M') [IsLocalizedModule.Away r g] :
+    IsWeaklyRegular (M' ⧸ LinearMap.range g) rs := by
   obtain ⟨hr, hrs⟩ := (isWeaklyRegular_cons_iff M r rs).1 h
   -- `r` acts bijectively on `M'`; write `e` for this action.
   let e : M' ≃ₗ[R] M' := LinearEquiv.ofBijective _
