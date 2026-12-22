@@ -17,13 +17,13 @@ import Mathlib.RingTheory.Adjoin.PowerBasis
 
 This file records three structural facts about augmented `k`-algebras `z : B →ₐ[k] k`:
 
-* `Algebra.adjoin_eq_top_of_nilpotent_dvd_ker`: over any commutative ring `k`, if a nilpotent
+* `AlgHom.adjoin_eq_top_of_nilpotent_dvd_ker`: over any commutative ring `k`, if a nilpotent
   element `τ` of a `k`-algebra `B` divides every element of `ker z`, then `τ` generates `B` as a
   `k`-algebra (`Algebra.adjoin k {τ} = ⊤`).
-* `Algebra.exists_algHom_eq_smul_of_nilpotent_dvd_ker`: over a field `k`, under the same
+* `AlgHom.exists_algHom_eq_smul_of_nilpotent_dvd_ker`: over a field `k`, under the same
   hypotheses on a commutative `k`-algebra `B`, every scaling `τ ↦ a • τ` extends to a `k`-algebra
   endomorphism of `B`.
-* `IsLocalRing.exists_dual_mul_eq`: in a local `k`-algebra `B` over a field `k` with an
+* `AlgHom.exists_dual_mul_eq`: in a local `k`-algebra `B` over a field `k` with an
   augmentation `z : B →ₐ[k] k`, for every `t ≠ 0` the functional `z` factors through left
   multiplication by `t`: there exists `γ : Module.Dual k B` such that `γ (t * b) = z b` for all
   `b : B`.
@@ -33,7 +33,7 @@ public section
 
 open Algebra Polynomial Submodule
 
-namespace Algebra
+namespace AlgHom
 
 /-- If a nilpotent element `τ` of an augmented `k`-algebra `(B, z)` divides every element of the
 augmentation ideal `ker z`, then `τ` generates `B` as a `k`-algebra.
@@ -82,9 +82,9 @@ theorem exists_algHom_eq_smul_of_nilpotent_dvd_ker {k B : Type*} [Field k] [Comm
   have h_aeval : aeval (a • τ) (X ^ m : k[X]) = 0 := by simp [smul_pow, hτ]
   exact ⟨pb.lift (a • τ) (aeval_eq_zero_of_dvd_aeval_eq_zero hm.dvd' h_aeval), pb.lift_gen _ _⟩
 
-end Algebra
+end AlgHom
 
-namespace IsLocalRing
+namespace AlgHom
 
 /-- In a local `k`-algebra `B` over a field `k` with an augmentation `z : B →ₐ[k] k`, for every
 nonzero `t : B` there exists a `k`-linear functional `γ` on `B` satisfying `γ (t * b) = z b` for
@@ -111,4 +111,4 @@ theorem exists_dual_mul_eq {k B : Type*} [Field k] [Ring B] [Algebra k B] [IsLoc
   obtain ⟨γ, hγ⟩ := h_mem
   exact ⟨γ, fun b ↦ DFunLike.congr_fun hγ b⟩
 
-end IsLocalRing
+end AlgHom
