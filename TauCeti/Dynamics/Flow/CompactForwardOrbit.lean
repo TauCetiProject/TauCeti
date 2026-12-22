@@ -96,37 +96,6 @@ section Group
 variable [AddGroup τ] [Preorder τ] [AddLeftMono τ] [AddRightMono τ] [IsDirectedOrder τ]
   (ϕ : Flow τ X) {W : Set X}
 
-/-- If `W` is backward-invariant and its interior meets every orbit through a compact set `K`,
-then `K` is carried into `interior W` by a single nonpositive time map. -/
-theorem exists_mapsTo_neg_interior_of_isCompact
-    (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
-    {K : Set X} (hcover : ∀ x ∈ K, ∃ t : τ, ϕ (-t) x ∈ interior W) (hK : IsCompact K) :
-    ∃ t : τ, 0 ≤ t ∧ MapsTo (ϕ (-t)) K (interior W) := by
-  let U : τ → Set X := fun t ↦ ϕ (-t) ⁻¹' interior W
-  have hmono : Monotone U := by
-    intro a b hab x hx
-    have hback : IsForwardInvariant (fun t ↦ ϕ (-t)) (interior W) :=
-      fun t ht ↦ (ϕ.toHomeomorph (-t)).isOpenMap.mapsTo_interior (hW ht)
-    simp only [U, mem_preimage] at hx ⊢
-    exact ϕ.apply_mem_of_le_of_apply_mem hback (neg_le_neg_iff.mpr hab) hx
-  obtain ⟨t, ht⟩ := hK.elim_directed_cover U
-    (fun t ↦ isOpen_interior.preimage (ϕ.continuous_toFun (-t)))
-    (fun x hx ↦ mem_iUnion.mpr (hcover x hx)) hmono.directed_le
-  obtain ⟨u, hu, htu⟩ := exists_ge_ge (0 : τ) t
-  exact ⟨u, hu, ht.trans (hmono htu)⟩
-
-/-- If `W` is backward-invariant and its interior meets every orbit through a compact set `K`,
-then a trajectory in `K` sufficiently far after time `s` must already be in `W` at time `s`. -/
-theorem exists_apply_mem_of_add_le_of_isCompact
-    (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
-    {K : Set X} (hcover : ∀ x ∈ K, ∃ t : τ, ϕ (-t) x ∈ interior W) (hK : IsCompact K) :
-    ∃ T : τ, 0 ≤ T ∧ ∀ (s t : τ) (x : X), T + s ≤ t → ϕ t x ∈ K → ϕ s x ∈ W := by
-  obtain ⟨T, hT₀, hT⟩ := ϕ.exists_mapsTo_neg_interior_of_isCompact hW hcover hK
-  refine ⟨T, hT₀, fun s t x hst hx ↦ ?_⟩
-  have h := interior_subset (hT hx)
-  rw [← ϕ.map_add] at h
-  exact ϕ.apply_mem_of_le_of_apply_mem hW (le_neg_add_iff_add_le.mpr hst) h
-
 /-- If a compact backward-invariant set `W` meets every orbit in its interior, then the points
 with forward orbits contained in compact sets are exactly those whose entire orbit stays in `W`.
 In particular this description is independent of the choice of such a set. -/

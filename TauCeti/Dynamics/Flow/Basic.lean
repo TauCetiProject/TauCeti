@@ -55,6 +55,10 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   invariant under its reversal and under its time changes.
 * `Flow.exists_forall_exists_mem_Ioo_apply_mem`: if the forward orbits of the points of a compact
   set all meet an open set, they all meet it before a common time.
+* `Flow.exists_mapsTo_neg_interior_of_isCompact`: if the interior of a backward-invariant set
+  meets every orbit through a compact set, one nonpositive time map carries the compact set into it.
+* `Flow.exists_apply_mem_of_add_le_of_isCompact`: under the same hypotheses, a trajectory in the
+  compact set sufficiently long after time `s` is in the backward-invariant set at time `s`.
 * `Flow.tendsto_abs_atTop_of_forall_apply_ne`: times between points converging to two points that
   no time joins tend to infinity in absolute value.
 * `Flow.homotopic_of_eq_apply`: maps sending each point to two times of its flow line are homotopic.
@@ -289,6 +293,40 @@ theorem exists_forall_exists_mem_Ioo_apply_mem [AddZero τ] [Preorder τ] [IsDir
   obtain ⟨σ, hσ, hσW⟩ := h x hx
   obtain ⟨T, hT⟩ := exists_gt σ
   exact Set.mem_iUnion.2 ⟨T, σ, ⟨hσ, hT⟩, hσW⟩
+
+/-- If `W` is backward-invariant and its interior meets every orbit through a compact set `K`,
+then `K` is carried into `interior W` by a single nonpositive time map. -/
+theorem exists_mapsTo_neg_interior_of_isCompact [AddGroup τ] [Preorder τ] [AddLeftMono τ]
+    [IsDirectedOrder τ] (ϕ : Flow τ α) {W : Set α} (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
+    {K : Set α} (hcover : ∀ x ∈ K, ∃ t : τ, ϕ (-t) x ∈ interior W) (hK : IsCompact K) :
+    ∃ t : τ, 0 ≤ t ∧ Set.MapsTo (ϕ (-t)) K (interior W) := by
+  let U : τ → Set α := fun t ↦ ϕ (-t) ⁻¹' interior W
+  have hmono : Monotone U := by
+    intro a b hab x hx
+    have hback : IsForwardInvariant (fun t ↦ ϕ (-t)) (interior W) :=
+      fun t ht ↦ (ϕ.toHomeomorph (-t)).isOpenMap.mapsTo_interior (hW ht)
+    simp only [U, Set.mem_preimage] at hx ⊢
+    have h := hback (le_neg_add_iff_le.mpr hab) hx
+    dsimp only at h
+    rwa [← ϕ.map_add, neg_add_rev, neg_neg, add_neg_cancel_right] at h
+  obtain ⟨t, ht⟩ := hK.elim_directed_cover U
+    (fun t ↦ isOpen_interior.preimage (ϕ.continuous_toFun (-t)))
+    (fun x hx ↦ Set.mem_iUnion.mpr (hcover x hx)) hmono.directed_le
+  obtain ⟨u, hu, htu⟩ := exists_ge_ge (0 : τ) t
+  exact ⟨u, hu, ht.trans (hmono htu)⟩
+
+/-- If `W` is backward-invariant and its interior meets every orbit through a compact set `K`,
+then a trajectory in `K` sufficiently far after time `s` must already be in `W` at time `s`. -/
+theorem exists_apply_mem_of_add_le_of_isCompact [AddGroup τ] [Preorder τ] [AddLeftMono τ]
+    [AddRightMono τ] [IsDirectedOrder τ] (ϕ : Flow τ α) {W : Set α}
+    (hW : IsForwardInvariant (fun t ↦ ϕ (-t)) W)
+    {K : Set α} (hcover : ∀ x ∈ K, ∃ t : τ, ϕ (-t) x ∈ interior W) (hK : IsCompact K) :
+    ∃ T : τ, 0 ≤ T ∧ ∀ (s t : τ) (x : α), T + s ≤ t → ϕ t x ∈ K → ϕ s x ∈ W := by
+  obtain ⟨T, hT₀, hT⟩ := ϕ.exists_mapsTo_neg_interior_of_isCompact hW hcover hK
+  refine ⟨T, hT₀, fun s t x hst hx ↦ ?_⟩
+  have h := interior_subset (hT hx)
+  rw [← ϕ.map_add] at h
+  exact ϕ.apply_mem_of_le_of_apply_mem hW (le_neg_add_iff_add_le.mpr hst) h
 
 /-- **Times between converging points diverge when no time joins the limits.** Let `y n → y₀` and
 `ϕ (t n) (y n) → z₀` along a filter. If no time carries `y₀` to `z₀`, then `|t n| → ∞`. Indeed, the
