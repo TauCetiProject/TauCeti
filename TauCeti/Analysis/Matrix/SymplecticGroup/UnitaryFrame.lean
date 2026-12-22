@@ -162,6 +162,12 @@ theorem realCoordCLM_one : realCoordCLM (1 : GLSymplectic n ℝ) = 1 := by
   ext v
   simp
 
+@[simp]
+theorem realCoordCLM_mul (M N : GLSymplectic n ℝ) :
+    realCoordCLM (M * N) = realCoordCLM M * realCoordCLM N := by
+  ext v
+  simp [realCoordLin_mul]
+
 end TauCeti.GLSymplectic
 
 namespace Matrix
