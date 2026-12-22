@@ -166,18 +166,18 @@ private theorem isDerivCurve_ι (X : GroupLieAlgebra I G) (y : 𝔤) :
     have _ : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
     let b := Module.finBasis ℝ (GroupLieAlgebra I G)
     have hb (Z : GroupLieAlgebra I G) : UniversalEnvelopingAlgebra.ι 𝕜 (φ Z) =
-        ∑ i, (algebraMap ℝ 𝕜 (b.coord i Z)) • UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i)) := by
+        ∑ i, (b.coord i Z : 𝕜) • UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i)) := by
       conv_lhs => rw [← b.sum_repr Z]
       simp only [map_sum, map_smul, ← algebraMap_smul 𝕜 (_ : ℝ) (_ : 𝔤)]
-      simp only [Module.Basis.coord_apply]
+      simp only [Module.Basis.coord_apply, RCLike.algebraMap_eq_ofReal]
     convert IsDerivCurve.sum Finset.univ fun i ↦ IsDerivCurve.smul
       (fun t ↦ (RCLike.ofRealCLM (K := 𝕜)).hasFDerivAt.comp_hasDerivAt t
         (hasDerivAt_dual_tangentAd X Y (b.coord i) t))
       (UniversalEnvelopingAlgebra.ι 𝕜 (φ (b i))) using 2
     · rw [hA, hb]
-      rfl
+      simp only [Function.comp_apply, RCLike.ofRealCLM_apply]
     · rw [← LieHom.map_lie, hA, hb]
-      rfl
+      simp only [RCLike.ofRealCLM_apply]
   | zero => simpa using IsDerivCurve.const (𝕜 := 𝕜) (0 : UniversalEnvelopingAlgebra 𝕜 𝔤)
   | add y z _ _ hy hz => simpa only [lie_add, map_add] using hy.add hz
   | smul r y _ hy => simpa only [lie_smul, map_smul] using hy.const_smul r
@@ -225,10 +225,8 @@ private theorem comp_eq_of_apply_eq (hspan : Submodule.span 𝕜 (Set.range φ) 
     LieHom.ext <| LinearMap.congr_fun <|
       LinearMap.ext_on_range (f := f.toLinearMap) (g := f'.toLinearMap) hspan h
   refine ⟨key fun Y ↦ ?_, fun g h ↦ key fun Y ↦ ?_⟩
-  · rw [hA, map_one, LieHom.id_apply]
-    rfl
-  · rw [LieHom.comp_apply, hA, hA, hA, map_mul]
-    rfl
+  · rw [hA, map_one, LieHom.id_apply, one_apply_eq_self]
+  · rw [LieHom.comp_apply, hA, hA, hA, map_mul, mul_apply_eq_comp]
 
 /-- **A central element of `U(𝔤)` is fixed by the identity component.** Let `𝔤` be a Lie algebra
 over `ℝ` or `ℂ` spanned by the image of a homomorphism `φ : Lie G → 𝔤`, and let `G` act on `𝔤` by
@@ -310,7 +308,7 @@ theorem mem_center_iff_forall_map_tangentAd_eq [PreconnectedSpace G]
     u ∈ Subalgebra.center ℝ (UniversalEnvelopingAlgebra ℝ (GroupLieAlgebra I G)) ↔
       ∀ g : G, map ℝ (tangentAd (I := I) g).toLieHom u = u :=
   mem_center_iff_forall_map_eq (φ := LieHom.id) (A := fun g ↦ (tangentAd (I := I) g).toLieHom)
-    (by simp) fun _ _ ↦ rfl
+    (by simp) fun _ _ ↦ by rw [LieEquiv.coe_toLieHom, LieHom.id_apply, LieHom.id_apply]
 
 /-- **In a connected Lie group, `Z(U(𝔤₀))` is the algebra of `Ad`-invariants**, for the Lie algebra
 `𝔤₀` of left-invariant derivations. -/
@@ -323,30 +321,14 @@ theorem mem_center_iff_forall_map_Ad_eq [PreconnectedSpace G]
   refine mem_center_iff_forall_map_eq (φ := e.toLieHom)
     (A := fun g ↦ (Ad (I := I) g).toLieHom) ?_ fun g Y ↦ ?_
   · exact (congrArg _ e.surjective.range_eq).trans Submodule.span_univ
-  · exact (Ad_apply g (e Y)).trans (by rw [LieEquiv.apply_symm_apply]; rfl)
+  · exact (Ad_apply g (e Y)).trans (by simp [e])
 
 /-! ### The complexified Lie algebra -/
 
-variable (I G) in
-/-- The inclusion `X ↦ 1 ⊗ X` of a real Lie algebra in its complexification. -/
-private def toComplexification : GroupLieAlgebra I G →ₗ⁅ℝ⁆ ℂ ⊗[ℝ] GroupLieAlgebra I G where
-  toLinearMap := TensorProduct.mk ℝ ℂ (GroupLieAlgebra I G) 1
-  map_lie' {X Y} := by simp
-
-private theorem toComplexification_apply (X : GroupLieAlgebra I G) :
-    toComplexification I G X = 1 ⊗ₜ X := rfl
-
-private theorem span_range_toComplexification :
-    Submodule.span ℂ (Set.range (toComplexification I G)) = ⊤ := by
-  have h := Submodule.baseChange_span (R := ℝ) (M := GroupLieAlgebra I G) ℂ Set.univ
-  rw [Submodule.span_univ, Submodule.baseChange_top, Set.image_univ] at h
-  exact h.symm
-
-private theorem toLieHom_complexAd_toComplexification (g : G) (Y : GroupLieAlgebra I G) :
-    (complexAd I G).toLieHom g (toComplexification I G Y) =
-      toComplexification I G (tangentAd (I := I) g Y) := by
-  rw [Representation.toLieHom_apply, toComplexification_apply, complexAd_tmul,
-    toComplexification_apply]
+private theorem toLieHom_complexAd_mkBaseChange (g : G) (Y : GroupLieAlgebra I G) :
+    (complexAd I G).toLieHom g (LieHom.mkBaseChange ℝ (GroupLieAlgebra I G) ℂ Y) =
+      LieHom.mkBaseChange ℝ (GroupLieAlgebra I G) ℂ (tangentAd (I := I) g Y) := by
+  simp only [Representation.toLieHom_apply, LieHom.mkBaseChange_apply, complexAd_tmul]
 
 /-- **The identity component of `G` fixes the centre of `U(ℂ ⊗ 𝔤₀)`** under the complexified adjoint
 action. -/
@@ -354,8 +336,9 @@ theorem map_complexAd_eq_self_of_mem_center {g : G} (hg : g ∈ connectedCompone
     {u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)}
     (hu : u ∈ Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G))) :
     map ℂ ((complexAd I G).toLieHom g) u = u :=
-  map_eq_self_of_mem_center (φ := toComplexification I G) (A := (complexAd I G).toLieHom)
-    span_range_toComplexification toLieHom_complexAd_toComplexification hg hu
+  map_eq_self_of_mem_center (φ := LieHom.mkBaseChange ℝ (GroupLieAlgebra I G) ℂ)
+    (A := (complexAd I G).toLieHom) (LieHom.span_range_mkBaseChange ℝ _ ℂ)
+    toLieHom_complexAd_mkBaseChange hg hu
 
 /-- **In a connected Lie group, `Z(U(ℂ ⊗ 𝔤₀))` is the algebra of invariants of the complexified
 adjoint action.** -/
@@ -363,7 +346,8 @@ theorem mem_center_iff_forall_map_complexAd_eq [PreconnectedSpace G]
     {u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)} :
     u ∈ Subalgebra.center ℂ (UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) ↔
       ∀ g : G, map ℂ ((complexAd I G).toLieHom g) u = u :=
-  mem_center_iff_forall_map_eq (φ := toComplexification I G) (A := (complexAd I G).toLieHom)
-    span_range_toComplexification toLieHom_complexAd_toComplexification
+  mem_center_iff_forall_map_eq (φ := LieHom.mkBaseChange ℝ (GroupLieAlgebra I G) ℂ)
+    (A := (complexAd I G).toLieHom) (LieHom.span_range_mkBaseChange ℝ _ ℂ)
+    toLieHom_complexAd_mkBaseChange
 
 end TauCeti.Lie
