@@ -162,11 +162,19 @@ theorem le_of_surjective_prod_quotient_pow (hg : Function.Surjective g)
 variable {f : X →ₗ[R] (R ⧸ maximalIdeal R ^ k) × M}
 
 /-- **(iii) The exponent of `X`.** In an exact sequence
-`0 → X → R ⧸ 𝔪 ^ k × M → R ⧸ 𝔪 ^ (k - a) × R ⧸ 𝔪 ^ b → 0` in which `𝔪 ^ e` kills `M` and
-`e + a < k`, the ideal `𝔪 ^ (e + a)` kills `X`. -/
+`0 → X → R ⧸ 𝔪 ^ k × M → R ⧸ 𝔪 ^ (k - a) × R ⧸ 𝔪 ^ b → 0` in which `𝔪 ^ e` kills `M`, the
+ideal `𝔪 ^ (e + a)` kills `X`. When `k ≤ e + a` this already holds for `R ⧸ 𝔪 ^ k × M`. -/
 theorem pow_add_le_annihilator_of_exact (hf : Function.Injective f) (hg : Function.Surjective g)
-    (hfg : Function.Exact f g) (hM : maximalIdeal R ^ e ≤ Module.annihilator R M)
-    (hk : e + a < k) : maximalIdeal R ^ (e + a) ≤ Module.annihilator R X := by
+    (hfg : Function.Exact f g) (hM : maximalIdeal R ^ e ≤ Module.annihilator R M) :
+    maximalIdeal R ^ (e + a) ≤ Module.annihilator R X := by
+  rcases le_or_gt k (e + a) with hk | hk
+  · -- `𝔪 ^ (e + a)` kills `R ⧸ 𝔪 ^ k × M`
+    intro r hr
+    refine Module.mem_annihilator.2 fun x ↦ hf ?_
+    rw [map_smul, map_zero]
+    refine Module.mem_annihilator.1 ?_ (f x)
+    rw [Module.annihilator_prod, Ideal.annihilator_quotient]
+    exact ⟨Ideal.pow_le_pow_right hk hr, hM (Ideal.pow_le_pow_right (by omega) hr)⟩
   obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible R
   have hϖm : ϖ ∈ maximalIdeal R := (mem_maximalIdeal ϖ).2 hϖ.not_isUnit
   rw [← hϖ.span_pow_eq_maximalIdeal_pow, Ideal.span_le, Set.singleton_subset_iff,
@@ -409,7 +417,7 @@ theorem spanFinrank_pow_maximalIdeal_smul_top_le_add_two_of_exact {M' : Type*} [
   -- `X` embeds in `R ⧸ 𝔪 ^ (e + a) × M'`, so `𝔪 ^ j X` needs at most one more generator than
   -- `𝔪 ^ j M'`
   obtain ⟨h, hh⟩ := exists_injective_quotient_pow_prod_of_injective hM' hf'
-    (pow_add_le_annihilator_of_exact hf hg hfg hMe hk)
+    (pow_add_le_annihilator_of_exact hf hg hfg hMe)
   have hX := spanFinrank_pow_maximalIdeal_smul_top_le_of_injective hh
     ((isFiniteLength_quotient_maximalIdeal_pow _).prod hM') j
   rw [spanFinrank_pow_maximalIdeal_smul_top_prod (isFiniteLength_quotient_maximalIdeal_pow _) hM',
