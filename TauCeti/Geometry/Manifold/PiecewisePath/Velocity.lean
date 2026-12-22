@@ -198,7 +198,7 @@ theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
   refine isPiecewiseC1CurveWithVelocityIn_iff_Icc.2 ⟨h.isPiecewiseContMDiffOn.comp_strictMonoOn
       hφ.isPiecewiseContMDiffOn hφ.strictMonoOn,
     fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-  · have ht' := hφ.apply_mem_Ico ht
+  · have ht' := hφ.strictMonoOn.mapsTo_Ico ht
     have hmem := h.right_mem _ ht'
     rw [curveVelocityLiftWithin_apply] at hmem
     rw [curveVelocityLiftWithin_apply, curveVelocityWithin_comp
@@ -207,7 +207,7 @@ theorem comp (h : IsPiecewiseC1CurveWithVelocityIn C γ (φ c) (φ d))
       (h.isPiecewiseContMDiffOn.mdifferentiableWithinAt_Ici one_ne_zero ht')
       (uniqueDiffOn_Icc ht.2 t (left_mem_Icc.2 ht.2.le))]
     exact hC _ _ _ (hφ.derivWithin_Ici_pos t ht) hmem
-  · have ht' := hφ.apply_mem_Ioc ht
+  · have ht' := hφ.strictMonoOn.mapsTo_Ioc ht
     have hmem := h.left_mem _ ht'
     rw [curveVelocityLiftWithin_apply] at hmem
     rw [curveVelocityLiftWithin_apply, curveVelocityWithin_comp

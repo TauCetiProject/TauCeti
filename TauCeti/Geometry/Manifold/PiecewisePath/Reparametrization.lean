@@ -204,18 +204,6 @@ theorem bijOn (h : IsPiecewiseC1Reparam φ c d) : BijOn φ (Icc c d) (Icc (φ c)
   ⟨h.strictMonoOn.monotoneOn.mapsTo_Icc, h.strictMonoOn.injOn,
     intermediate_value_Icc h.lt.le h.continuousOn⟩
 
-/-- A change of parameter maps `[c, d)` into `[φ c, φ d)`. -/
-theorem apply_mem_Ico (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Ico c d) :
-    φ t ∈ Ico (φ c) (φ d) :=
-  ⟨(h.bijOn.mapsTo (Ico_subset_Icc_self ht)).1,
-    h.strictMonoOn (Ico_subset_Icc_self ht) (right_mem_Icc.2 h.lt.le) ht.2⟩
-
-/-- A change of parameter maps `(c, d]` into `(φ c, φ d]`. -/
-theorem apply_mem_Ioc (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Ioc c d) :
-    φ t ∈ Ioc (φ c) (φ d) :=
-  ⟨h.strictMonoOn (left_mem_Icc.2 h.lt.le) (Ioc_subset_Icc_self ht) ht.1,
-    (h.bijOn.mapsTo (Ioc_subset_Icc_self ht)).2⟩
-
 /-- A change of parameter maps the part `[t, d]` of its domain to the right of `t` into
 `[φ t, ∞)`. -/
 theorem mapsTo_Icc_Ici (h : IsPiecewiseC1Reparam φ c d) (ht : t ∈ Icc c d) :
@@ -234,7 +222,7 @@ theorem comp (hψ : IsPiecewiseC1Reparam ψ (φ c) (φ d)) (hφ : IsPiecewiseC1R
   isPiecewiseContMDiffOn :=
     hψ.isPiecewiseContMDiffOn.comp_strictMonoOn hφ.isPiecewiseContMDiffOn hφ.strictMonoOn
   derivWithin_Ici_pos t ht := by
-    have hmem := hφ.apply_mem_Ico ht
+    have hmem := hφ.strictMonoOn.mapsTo_Ico ht
     have hcomp := (hψ.hasDerivWithinAt_Ici hmem).comp t
       ((hφ.hasDerivWithinAt_Ici ht).mono Icc_subset_Ici_self)
       (hφ.mapsTo_Icc_Ici (Ico_subset_Icc_self ht))
@@ -242,7 +230,7 @@ theorem comp (hψ : IsPiecewiseC1Reparam ψ (φ c) (φ d)) (hφ : IsPiecewiseC1R
       (uniqueDiffWithinAt_Ici t)]
     exact mul_pos (hψ.derivWithin_Ici_pos _ hmem) (hφ.derivWithin_Ici_pos t ht)
   derivWithin_Iic_pos t ht := by
-    have hmem := hφ.apply_mem_Ioc ht
+    have hmem := hφ.strictMonoOn.mapsTo_Ioc ht
     have hcomp := (hψ.hasDerivWithinAt_Iic hmem).comp t
       ((hφ.hasDerivWithinAt_Iic ht).mono Icc_subset_Iic_self)
       (hφ.mapsTo_Icc_Iic (Ioc_subset_Icc_self ht))
