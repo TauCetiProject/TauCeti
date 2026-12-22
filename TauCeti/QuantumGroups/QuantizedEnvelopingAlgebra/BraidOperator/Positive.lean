@@ -52,6 +52,16 @@ section Abstract
 variable {ι K A : Type*} [Field K] [Ring A] [Algebra K A] {R : Subalgebra K A}
   {T : ι → A ≃ₐ[K] A} {g : ι → A} {i j : ι}
 
+private theorem prod_map_alternatingWord_zero (i j : ι) (z : A) :
+    ((alternatingWord i j 0).map T).prod z = z := by
+  simp [alternatingWord]
+
+/-- The rightmost letter of an alternating word acts first. -/
+private theorem prod_map_alternatingWord_succ (i j : ι) (k : ℕ) (z : A) :
+    ((alternatingWord i j (k + 1)).map T).prod z =
+      ((alternatingWord j i k).map T).prod (T j z) := by
+  simp [CoxeterSystem.alternatingWord_succ, AlgEquiv.mul_apply]
+
 /-- The rank-two positivity argument: `x t` is the string of `g i` over `g j`, `x' t` its reversal,
 and `n = -aᵢⱼ`, `aⱼᵢ = -1`. -/
 private theorem word_mem_of_string {x x' : ℕ → A} {n m : ℕ}
@@ -60,8 +70,8 @@ private theorem word_mem_of_string {x x' : ℕ → A} {n m : ℕ}
     (hi : ∀ t u, t + u = n → ∃ c : K, T i (x' t) = c • x u) (hij : ∃ c : K, T i (g j) = c • x n)
     (hji : ∃ c : K, T j (g i) = c • x' 1) (h1 : ∃ c : K, T j (x 1) = c • g i)
     (h2 : ∃ c : K, T j (x 2) = c • x' 2)
-    (h3 : ∃ a b : K, x 3 = a • (g i * x 2) + b • (x 2 * g i))
-    (h6 : n = 3 → T i (T j (T i (T j (T i (g j))))) = g j) {k : ℕ} (hk : k < m) :
+    (h3 : ∃ a b : K, x 3 = a • (g i * x 2 - b • (x 2 * g i)))
+    (h6 : n = 3 → ((alternatingWord j i 5).map T).prod (g j) = g j) {k : ℕ} (hk : k < m) :
     ((alternatingWord i j k).map T).prod (g i) ∈ R ∧
       ((alternatingWord j i k).map T).prod (g j) ∈ R := by
   have hgj : g j ∈ R := h0 ▸ hx 0
@@ -72,41 +82,24 @@ private theorem word_mem_of_string {x x' : ℕ → A} {n m : ℕ}
   obtain ⟨a, b, h3⟩ := h3
   rcases hnm with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · obtain ⟨d, hd⟩ := hi 1 0 rfl
-    interval_cases k <;> simp only [alternatingWord, List.concat_eq_append, List.nil_append,
-      List.cons_append, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-      AlgEquiv.mul_apply, AlgEquiv.one_apply, hij, hji, h1, hd, map_smul]
-    all_goals refine ⟨?_, ?_⟩ <;> repeat' first
-      | exact hgi | exact hgj | exact hx _ | exact hx' _
-      | refine Subalgebra.smul_mem _ ?_ _
+    interval_cases k <;>
+      simp (maxDischargeDepth := 8) [prod_map_alternatingWord_zero, prod_map_alternatingWord_succ,
+        Subalgebra.smul_mem, *]
   · obtain ⟨d, hd⟩ := hi 1 1 rfl
     obtain ⟨d', hd'⟩ := hi 2 0 rfl
-    interval_cases k <;> simp only [alternatingWord, List.concat_eq_append, List.nil_append,
-      List.cons_append, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-      AlgEquiv.mul_apply, AlgEquiv.one_apply, hij, hji, h1, h2, hd, hd', map_smul]
-    all_goals refine ⟨?_, ?_⟩ <;> repeat' first
-      | exact hgi | exact hgj | exact hx _ | exact hx' _
-      | refine Subalgebra.smul_mem _ ?_ _
+    interval_cases k <;>
+      simp (maxDischargeDepth := 8) [prod_map_alternatingWord_zero, prod_map_alternatingWord_succ,
+        Subalgebra.smul_mem, *]
   · obtain ⟨d, hd⟩ := hi 1 2 rfl
     obtain ⟨d', hd'⟩ := hi 2 1 rfl
-    have h6 := h6 rfl
-    interval_cases k
-    case «5» =>
-      simp only [alternatingWord, List.concat_eq_append, List.nil_append,
-        List.cons_append, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-        AlgEquiv.mul_apply, h6]
-      simp only [hji, hd, h2, hd', h1, map_smul]
-      refine ⟨?_, ?_⟩ <;> repeat' first
-        | exact hgi | exact hgj
-        | refine Subalgebra.smul_mem _ ?_ _
-    all_goals
-      simp only [alternatingWord, List.concat_eq_append, List.nil_append,
-        List.cons_append, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one,
-        AlgEquiv.mul_apply, AlgEquiv.one_apply, hij, hji, h1, h2, h3, hd, hd', map_smul, map_add,
-        map_mul]
-      refine ⟨?_, ?_⟩ <;> repeat' first
-        | exact hgi | exact hgj | exact hx _ | exact hx' _
-        | refine Subalgebra.smul_mem _ ?_ _ | refine Subalgebra.mul_mem _ ?_ ?_
-        | refine Subalgebra.add_mem _ ?_ ?_
+    obtain rfl | hk : k = 5 ∨ k < 5 := by omega
+    · refine ⟨?_, (h6 rfl).symm ▸ hgj⟩
+      simp (maxDischargeDepth := 8) [prod_map_alternatingWord_zero, prod_map_alternatingWord_succ,
+        Subalgebra.smul_mem, hji, hd, h2, hd', h1, hgi]
+    · interval_cases k <;>
+        simp (maxDischargeDepth := 12) [prod_map_alternatingWord_zero,
+          prod_map_alternatingWord_succ, Subalgebra.smul_mem, Subalgebra.sub_mem,
+          Subalgebra.mul_mem, *]
 
 /-- Positivity of the words on the other generators, from positivity on `g i` and `g j`. -/
 private theorem word_mem_of_ne {m : ℕ}
@@ -129,9 +122,7 @@ private theorem word_mem_of_ne {m : ℕ}
         · exact ha
         · exact hl'
       exact hle hz
-    simp only [CoxeterSystem.alternatingWord_succ, List.concat_eq_append, List.map_append,
-      List.map_cons, List.map_nil, List.prod_append, List.prod_cons, List.prod_nil, mul_one,
-      AlgEquiv.mul_apply]
+    simp only [prod_map_alternatingWord_succ]
     exact ⟨key _ j _ h4 h2 hj, key _ i _ h3 h1 hi⟩
 
 end Abstract
@@ -139,20 +130,37 @@ end Abstract
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K}
 
-/-- Word reversal preserves the subalgebra generated by a family of elements that it fixes. -/
-private theorem reverse_mem_adjoin {s : Set (QuantizedEnvelopingAlgebra D q)}
-    (hs : ∀ x ∈ s, reverse D q x = x) {x : QuantizedEnvelopingAlgebra D q}
-    (hx : x ∈ Algebra.adjoin K s) : reverse D q x ∈ Algebra.adjoin K s := by
-  induction hx using Algebra.adjoin_induction with
-  | mem x hx =>
-    rw [hs x hx]
-    exact Algebra.subset_adjoin hx
-  | algebraMap c => rw [reverse_algebraMap]; exact Subalgebra.algebraMap_mem _ c
-  | add x y _ _ hx hy => rw [map_add]; exact Subalgebra.add_mem _ hx hy
-  | mul x y _ _ hx hy => rw [reverse_mul]; exact Subalgebra.mul_mem _ hy hx
-
 variable (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
 include hgen
+
+/-- The common part of `word_e_mem_of_eq_neg_one` and `word_f_mem_of_eq_neg_one`: here `g` is the
+family of the `Eₖ` or of the `Fₖ`, and `x` is the string of `g i` over `g j`. -/
+private theorem word_mem_adjoin_of_string {g : ι → QuantizedEnvelopingAlgebra D q}
+    (hg : ∀ l, reverse D q (g l) = g l) {i j : ι} {x : ℕ → QuantizedEnvelopingAlgebra D q}
+    (hx : ∀ t, x t = qCommString (q ^ D.symmetrizer i) (D.cartan i j) (g i) (g j) t) {n m : ℕ}
+    (hnm : n = 1 ∧ m = 3 ∨ n = 2 ∧ m = 4 ∨ n = 3 ∧ m = 6)
+    (hi : ∀ t ≤ n, ∃ c : K, braidOperator hgen i (reverse D q (x t)) = c • x (n - t))
+    (hij : ∃ c : K, braidOperator hgen i (g j) = c • x n)
+    (hji : ∃ c : K, braidOperator hgen j (g i) = c • reverse D q (x 1))
+    (h1 : ∃ c : K, braidOperator hgen j (x 1) = c • g i)
+    (h2 : ∃ c : K, braidOperator hgen j (x 2) = c • reverse D q (x 2))
+    (h6 : n = 3 → ((alternatingWord j i 5).map (braidOperator hgen)).prod (g j) = g j)
+    {k : ℕ} (hk : k < m) :
+    ((alternatingWord i j k).map (braidOperator hgen)).prod (g i) ∈
+        Algebra.adjoin K {g i, g j} ∧
+      ((alternatingWord j i k).map (braidOperator hgen)).prod (g j) ∈
+        Algebra.adjoin K {g i, g j} := by
+  have hgi : g i ∈ Algebra.adjoin K {g i, g j} := Algebra.subset_adjoin (by simp)
+  have hgj : g j ∈ Algebra.adjoin K {g i, g j} := Algebra.subset_adjoin (by simp)
+  have hmem (t : ℕ) : x t ∈ Algebra.adjoin K {g i, g j} := by
+    rw [hx]
+    exact Subalgebra.qCommString_mem _ hgi hgj _ _ _
+  refine word_mem_of_string hnm hgi hmem (fun t => reverse_mem_adjoin (by simp [hg]) (hmem t))
+    (by simp [hx]) (fun t u htu => ?_) hij hji h1 h2 ?_ h6 hk
+  · obtain rfl : u = n - t := by omega
+    exact hi t (by omega)
+  · rw [hx, hx]
+    exact ⟨_, _, qCommString_succ _ _ (quantumFactorial_ne_zero (hgen i) _)⟩
 
 private theorem word_e_mem_of_eq_neg_one {i j : ι} {n m : ℕ} (hn : (n : ℤ) = -D.cartan i j)
     (hji : D.cartan j i = -1) (hnm : n = 1 ∧ m = 3 ∨ n = 2 ∧ m = 4 ∨ n = 3 ∧ m = 6)
@@ -162,32 +170,15 @@ private theorem word_e_mem_of_eq_neg_one {i j : ι} {n m : ℕ} (hn : (n : ℤ) 
       ((alternatingWord j i k).map (braidOperator hgen)).prod (e D q j) ∈
         Algebra.adjoin K {e D q i, e D q j} := by
   have hij : i ≠ j := (D.ne_of_cartan_ne_two (by omega)).symm
-  have hi₀ : e D q i ∈ Algebra.adjoin K {e D q i, e D q j} := Algebra.subset_adjoin (by simp)
-  have hj₀ : e D q j ∈ Algebra.adjoin K {e D q i, e D q j} := Algebra.subset_adjoin (by simp)
-  have hx (t : ℕ) : adStringE D q i j t ∈ Algebra.adjoin K {e D q i, e D q j} := by
-    rw [adStringE_def]; exact Subalgebra.qCommString_mem _ hi₀ hj₀ _ _ _
-  have h3 : quantumInteger (q ^ D.symmetrizer i) ((2 : ℕ) + 1) ≠ 0 :=
-    quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (quantumFactorial_ne_zero (hgen i) _)
-  have hraise := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j)
-    (quantumFactorial_ne_zero (hgen i) (2 + 1))
-  rw [← adStringE_def, ← adStringE_def] at hraise
-  refine word_mem_of_string (g := e D q) (x := adStringE D q i j)
-    (x' := fun t => reverse D q (adStringE D q i j t)) hnm hi₀ hx
-    (fun t => reverse_mem_adjoin (by simp) (hx t)) (adStringE_zero D q i j)
-    (fun t u htu => ⟨1, ?_⟩) ⟨1, ?_⟩ ⟨1, ?_⟩ ⟨1, ?_⟩ ⟨1, ?_⟩
-    ⟨(quantumInteger (q ^ D.symmetrizer i) ((2 : ℕ) + 1))⁻¹,
-      -((quantumInteger (q ^ D.symmetrizer i) ((2 : ℕ) + 1))⁻¹ *
-        (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * (2 : ℕ))), ?_⟩ (fun h => ?_) hk
-  · rw [braidOperator_reverse_adStringE hgen hn (by omega), one_smul, show n - t = u by omega]
+  refine word_mem_adjoin_of_string hgen (reverse_e D q) (adStringE_def D q i j) hnm
+    (fun t ht => ⟨1, ?_⟩) ⟨1, ?_⟩ ⟨1, ?_⟩ ⟨1, ?_⟩ ⟨1, ?_⟩ (fun h => ?_) hk
+  · rw [braidOperator_reverse_adStringE hgen hn ht, one_smul]
   · rw [braidOperator_e_of_ne hgen hij, ← hn, Int.toNat_natCast, one_smul]
   · rw [braidOperator_e_eq_reverse_adStringE hgen hji, one_smul]
   · rw [braidOperator_adStringE_one hgen hji, one_smul]
   · rw [braidOperator_adStringE_two hgen hji, one_smul]
-  · rw [neg_smul, mul_smul, ← sub_eq_add_neg, ← smul_sub, hraise, smul_smul, inv_mul_cancel₀ h3,
-      one_smul]
-  · simpa [alternatingWord, AlgEquiv.mul_apply] using
-      (prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one hgen (i := i) (j := j)
-        (by omega) hji).1
+  · exact (prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one hgen
+      (by omega) hji).1
 
 private theorem word_f_mem_of_eq_neg_one {i j : ι} {n m : ℕ} (hn : (n : ℤ) = -D.cartan i j)
     (hji : D.cartan j i = -1) (hnm : n = 1 ∧ m = 3 ∨ n = 2 ∧ m = 4 ∨ n = 3 ∧ m = 6)
@@ -197,39 +188,20 @@ private theorem word_f_mem_of_eq_neg_one {i j : ι} {n m : ℕ} (hn : (n : ℤ) 
       ((alternatingWord j i k).map (braidOperator hgen)).prod (f D q j) ∈
         Algebra.adjoin K {f D q i, f D q j} := by
   have hij : i ≠ j := (D.ne_of_cartan_ne_two (by omega)).symm
-  have hi₀ : f D q i ∈ Algebra.adjoin K {f D q i, f D q j} := Algebra.subset_adjoin (by simp)
-  have hj₀ : f D q j ∈ Algebra.adjoin K {f D q i, f D q j} := Algebra.subset_adjoin (by simp)
-  have hx (t : ℕ) : adStringF D q i j t ∈ Algebra.adjoin K {f D q i, f D q j} := by
-    rw [adStringF_def]; exact Subalgebra.qCommString_mem _ hi₀ hj₀ _ _ _
-  have h3 : quantumInteger (q ^ D.symmetrizer i) ((2 : ℕ) + 1) ≠ 0 :=
-    quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero (quantumFactorial_ne_zero (hgen i) _)
-  have hraise := mul_qCommString_sub (a := D.cartan i j) (f D q i) (f D q j)
-    (quantumFactorial_ne_zero (hgen i) (2 + 1))
-  rw [← adStringF_def, ← adStringF_def] at hraise
-  have hi (t u : ℕ) (htu : t + u = n) : ∃ c : K,
-      braidOperator hgen i (reverse D q (adStringF D q i j t)) = c • adStringF D q i j u := by
-    obtain rfl : u = n - t := by omega
-    exact ⟨_, braidOperator_reverse_adStringF hgen hn (by omega)⟩
-  have hi' : ∃ c : K, braidOperator hgen i (f D q j) = c • adStringF D q i j n := by
-    rw [braidOperator_f_of_ne hgen hij, ← hn, Int.toNat_natCast]
+  refine word_mem_adjoin_of_string hgen (reverse_f D q) (adStringF_def D q i j) hnm
+    (fun t ht => ⟨_, braidOperator_reverse_adStringF hgen hn ht⟩) ?_
+    ⟨_, braidOperator_f_eq_reverse_adStringF hgen hji⟩ ⟨_, braidOperator_adStringF_one hgen hji⟩
+    ⟨1, ?_⟩ (fun h => ?_) hk
+  · rw [braidOperator_f_of_ne hgen hij, ← hn, Int.toNat_natCast]
     exact ⟨_, rfl⟩
-  refine word_mem_of_string (g := f D q) (x := adStringF D q i j)
-    (x' := fun t => reverse D q (adStringF D q i j t)) hnm hi₀ hx
-    (fun t => reverse_mem_adjoin (by simp) (hx t)) (adStringF_zero D q i j)
-    hi hi' ⟨_, braidOperator_f_eq_reverse_adStringF hgen hji⟩
-    ⟨_, braidOperator_adStringF_one hgen hji⟩
-    ⟨1, by rw [braidOperator_adStringF_two hgen hji, one_smul]⟩
-    ⟨(quantumInteger (q ^ D.symmetrizer i) ((2 : ℕ) + 1))⁻¹,
-      -((quantumInteger (q ^ D.symmetrizer i) ((2 : ℕ) + 1))⁻¹ *
-        (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * (2 : ℕ))), ?_⟩ (fun h => ?_) hk
-  · rw [neg_smul, mul_smul, ← sub_eq_add_neg, ← smul_sub, hraise, smul_smul, inv_mul_cancel₀ h3,
-      one_smul]
-  · simpa [alternatingWord, AlgEquiv.mul_apply] using
-      (prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one hgen (i := i) (j := j)
-        (by omega) hji).2
+  · rw [braidOperator_adStringF_two hgen hji, one_smul]
+  · exact (prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one hgen
+      (by omega) hji).2
 
 /-- An alternating word in `Tᵢ`, `Tⱼ` of length less than `mᵢⱼ`, ending in `Tⱼ`, sends `Eᵢ` into the
-subalgebra generated by `Eᵢ`, `Eⱼ`, and `Fᵢ` into the one generated by `Fᵢ`, `Fⱼ`. -/
+subalgebra generated by `Eᵢ`, `Eⱼ`, and `Fᵢ` into the one generated by `Fᵢ`, `Fⱼ`. Here `mᵢⱼ` is the
+entry `D.coxeterMatrix i j`, which is `0` when `Tᵢ` and `Tⱼ` satisfy no braid relation (`mᵢⱼ = ∞`);
+the statement is then vacuous. -/
 theorem prod_map_alternatingWord_mem_adjoin {i j : ι} {k : ℕ}
     (hk : k < D.coxeterMatrix i j) :
     ((alternatingWord i j k).map (braidOperator hgen)).prod (e D q i) ∈
@@ -275,7 +247,9 @@ theorem prod_map_alternatingWord_mem_adjoin {i j : ι} {k : ℕ}
   · exact right 3 (by omega) ha (.inr (.inr ⟨rfl, hm⟩))
 
 /-- For `l ≠ i, j`, an alternating word in `Tᵢ`, `Tⱼ` of length at most `mᵢⱼ` sends `Eₗ` into the
-subalgebra generated by `Eᵢ`, `Eⱼ`, `Eₗ`, and `Fₗ` into the one generated by `Fᵢ`, `Fⱼ`, `Fₗ`. -/
+subalgebra generated by `Eᵢ`, `Eⱼ`, `Eₗ`, and `Fₗ` into the one generated by `Fᵢ`, `Fⱼ`, `Fₗ`.
+Here `mᵢⱼ` is the entry `D.coxeterMatrix i j`, which is `0` when `mᵢⱼ = ∞`; the statement then
+covers only the empty word. -/
 theorem prod_map_alternatingWord_mem_adjoin_of_ne {i j l : ι} (hli : i ≠ l) (hlj : j ≠ l)
     {k : ℕ} (hk : k ≤ D.coxeterMatrix i j) :
     ((alternatingWord i j k).map (braidOperator hgen)).prod (e D q l) ∈
