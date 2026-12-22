@@ -78,6 +78,11 @@ theorem mapDegree_C (c : k) : (C c : RatFunc k).mapDegree = 0 :=
 theorem mapDegree_zero : (0 : RatFunc k).mapDegree = 0 :=
   mapDegree_eq_zero_iff.2 ⟨0, (map_zero C).symm⟩
 
+/-- The rational function one has map degree zero. -/
+@[simp]
+theorem mapDegree_one : (1 : RatFunc k).mapDegree = 0 :=
+  mapDegree_eq_zero_iff.2 ⟨1, (map_one C).symm⟩
+
 /-- The variable has map degree one: it defines the identity of `ℙ¹`. -/
 @[simp]
 theorem mapDegree_X : (X : RatFunc k).mapDegree = 1 := by

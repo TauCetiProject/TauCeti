@@ -29,8 +29,8 @@ they are again the reflections at these bounds: `Δ'(s) = s^(12d) Δ(1/s)`
 (`WeierstrassCurve.HasWeightAtMost.reflect_Δ`), and likewise for `b₂, …, c₆`. The proof embeds
 `R[t]` in the Laurent polynomials `R[t, t⁻¹]`, where the passage to the second chart is the
 substitution `t ↦ t⁻¹` followed by the change of variables of Weierstrass equations with
-`u = t^(-d)` and `r = s = t = 0`, under which a quantity of weight `i` is multiplied by
-`u⁻ⁱ = t^(i·d)`.
+`u = t^(-d)` and the translation parameters `r`, `s`, `t` of `VariableChange` all zero, under
+which a quantity of weight `i` is multiplied by `u⁻ⁱ = t^(i·d)`.
 
 Over a field `K`, the functional `j`-invariant `c₄³ / Δ ∈ K(t)` therefore has map degree at most
 `12d` (`WeierstrassCurve.HasWeightAtMost.mapDegree_c₄_pow_div_Δ_le`), whether or not `Δ`
