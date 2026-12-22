@@ -39,6 +39,10 @@ realization of independently specified `p`-adic units at different primes is the
 statement, since `(Additive zHat)ˣ` is the product of the groups `ℤ_[p]ˣ`
 (`TauCeti.zHat.unitsEquivPiPadicInt`).
 
+Over a number field the image contains `1 + p^f` for some `f ≥ 1`, which is not a root of unity,
+so some value of the character has no nonzero power equal to `1`
+(`TauCeti.exists_localCyclotomicCharacter_zpow_ne_one`).
+
 ## References
 
 * T. Szamuely, *Galois Groups and Fundamental Groups*, Example 4.7.4.
@@ -91,6 +95,26 @@ theorem isOpen_range_localCyclotomicCharacter_of_numberField (p : ℕ) [Fact p.P
     simp [Subgroup.finiteIndex_iff,
       MonoidHom.range_eq_top.mpr (surjective_localCyclotomicCharacter_rat p)]
   exact isOpen_range_localCyclotomicCharacter_of_finiteIndex p ℚ K
+
+/-- Over a number field `K`, for every `i ≠ 0` some element of the absolute Galois group has
+`p`-adic cyclotomic character whose `i`-th power is not `1`. -/
+theorem exists_localCyclotomicCharacter_zpow_ne_one (p : ℕ) [Fact p.Prime]
+    (K : Type*) [Field K] [NumberField K] {i : ℤ} (hi : i ≠ 0) :
+    ∃ σ : Field.absoluteGaloisGroup K, localCyclotomicCharacter p K σ ^ i ≠ 1 := by
+  obtain ⟨f, hf⟩ := exists_unitsPrincipal_le_of_isOpen
+    (isOpen_range_localCyclotomicCharacter_of_numberField p K)
+  have hv : (p : ℤ_[p]) ^ (f + 1) ∣ (1 + (p : ℤ_[p]) ^ (f + 1)) - 1 := by simp
+  set u := unitsPrincipalMk f.succ_ne_zero hv
+  obtain ⟨σ, hσ⟩ := hf (unitsPrincipal_antitone p f.le_succ u.property)
+  refine ⟨σ, fun h ↦ ?_⟩
+  rw [hσ] at h
+  have h' := congrArg (fun u : ℤ_[p]ˣ ↦ (u : ℤ_[p])) (pow_natAbs_eq_one.mpr h)
+  simp only [Units.val_pow_eq_pow_val, coe_unitsPrincipalMk, u, Units.val_one] at h'
+  have h'' : (1 + p ^ (f + 1)) ^ i.natAbs = 1 := by exact_mod_cast h'
+  have : 1 < p ^ (f + 1) := Nat.one_lt_pow f.succ_ne_zero (Fact.out : p.Prime).one_lt
+  rcases Nat.pow_eq_one.mp h'' with h | h
+  · omega
+  · exact hi (Int.natAbs_eq_zero.mp h)
 
 /-- Mathlib's `p`-adic cyclotomic character on ring automorphisms of `AlgebraicClosure ℚ`
 is surjective for every prime `p`. -/
