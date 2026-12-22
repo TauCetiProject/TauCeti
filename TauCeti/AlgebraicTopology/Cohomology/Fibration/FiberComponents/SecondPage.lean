@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.HomologicalComplex.HomologyIsoOfScMap
 public import TauCeti.AlgebraicTopology.Cohomology.Fibration.FiberComponents.Cells
+public import TauCeti.AlgebraicTopology.Cohomology.Fibration.SkeletonPair
 
 /-!
 # The row `t = 0` of the second page of the cohomological Serre spectral sequence
@@ -41,8 +41,9 @@ connected and `C = B`, the row `t = 0` is `Hⁿ(B; M)`
 * **The second page.** Taking cohomology, `E₂^{n,0}` is the cohomology in degree `n` of the
   cellular cochain complex of `(C, D)` with values in `H⁰(F)`. In degree `0` the differential
   arriving at `E₁^{0,0}` leaves the column `s = -1` of the first page, which vanishes, so the
-  comparison of the short complexes of differentials induces an isomorphism on cohomology
-  (`HomologicalComplex.homologyIsoOfScMap`).
+  comparison of the short complexes of differentials induces an isomorphism on cohomology. This step
+  does not depend on `t = 0`
+  (`TauCeti.TopCat.serreCohomologySpectralSequenceSecondPageXIsoOfSkeletonPairIso`).
 
 This is the cohomological counterpart of
 `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedCellularHomology`. The cellular cohomology
@@ -89,6 +90,28 @@ variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] (C : Set B) {D : Se
 
 /-! ### The first page -/
 
+/-- The inverse of the fibre-evaluation map, with a total degree `m = n + 0`. -/
+private def evaluationIso (n m : ℕ) (hm : n + 0 = m) :
+    (preimageSkeletonPair p C n).singularCohomology (ModuleCat.of R R) R M m ≅
+      directCellularCochainGroup C (serreFiberCohomologyLocalSystemOn C R hp M 0) n :=
+  -- The `match` on `rfl` makes `evaluationIso C hp M n n rfl` reduce to the inverse of the
+  -- fibre-evaluation map. The term proofs below rely on this.
+  match m, hm with
+  | _, rfl =>
+    have := isIso_serreFiberEvaluationMap hp M (C := C) n
+    (asIso (serreFiberEvaluationMap p hp M C n)).symm
+
+/-- The isomorphisms `evaluationIso` carry the connecting maps of the triples of skeleta to the
+cellular coboundaries. -/
+private lemma singularCohomologyδ_comp_evaluationIso_hom (n m : ℕ) (hm : n + 0 = m) :
+    (preimageSkeletonTriple p C n).singularCohomologyδ (ModuleCat.of R R) R M m (m + 1) ≫
+        (evaluationIso C hp M (n + 1) (m + 1) (by lia)).hom =
+      (evaluationIso C hp M n m hm).hom ≫
+        directCellularCoboundary C (serreFiberCohomologyLocalSystemOn C R hp M 0) n := by
+  subst hm
+  rw [← Iso.inv_comp_eq, ← Category.assoc, ← Iso.eq_comp_inv]
+  exact serreFiberEvaluationMap_comp_singularCohomologyδ hp M C n
+
 /-- **The row `t = 0` of the first page.** For a Serre fibration `p` over a relative CW complex
 `C`, the object `E₁^{n,0}` of the first page of the cohomological Serre spectral sequence, at
 `st = (s, t)` with `s = n` and `t = 0`, is the cellular cochain group `Hⁿ(Xⁿ, Xⁿ⁻¹; H⁰(F))` of `C`
@@ -101,13 +124,8 @@ coboundary (`TauCeti.TopCat.serreFiberEvaluationFirstPageXIso_inv_comp_d`). -/
 def serreFiberEvaluationFirstPageXIso (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
     ((serreCohomologySpectralSequence C p R R M).page 1).X st ≅
       directCellularCochainGroup C (serreFiberCohomologyLocalSystemOn C R hp M 0) n :=
-  have := isIso_serreFiberEvaluationMap hp M (C := C) n
-  filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) R M
-      (monotone_preimageSkeleton p) st.1 st.2 (st.1 - 1) (st.1 - 1 + 1) rfl (sub_add_cancel _ 1) n
-      (by rw [hs, ht, add_zero]) ≪≫
-    eqToIso (congrArg (fun P : TopPair.{u} ↦ P.singularCohomology (ModuleCat.of R R) R M n)
-      (ofInclusion_preimageSkeleton_eq_preimageSkeletonPair n (st.1 - 1) (by lia))) ≪≫
-    (asIso (serreFiberEvaluationMap p hp M C n)).symm
+  serreCohomologySpectralSequenceFirstPageXIsoOfSkeletonPairIso C (evaluationIso C hp M) n n rfl st
+    hs ht
 
 /-- The inverse of `TauCeti.TopCat.serreFiberEvaluationFirstPageXIso` is the fibre-evaluation map,
 followed by the identification of `Hⁿ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹); R, M)` with the first page. -/
@@ -120,7 +138,9 @@ lemma serreFiberEvaluationFirstPageXIso_inv (n : ℕ) (st : ℤ × ℤ) (hs : st
         (filteredSpaceCohomologySpectralSequenceFirstPageXIso (ModuleCat.of R R) R M
           (monotone_preimageSkeleton p) st.1 st.2 (st.1 - 1) (st.1 - 1 + 1) rfl
           (sub_add_cancel _ 1) n (by rw [hs, ht, add_zero])).inv :=
-  (rfl)
+  (serreCohomologySpectralSequenceFirstPageXIsoOfSkeletonPairIso_inv C (evaluationIso C hp M) n n
+    rfl st hs ht).trans (congrArg (serreFiberEvaluationMap p hp M C n ≫ ·)
+      (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_inv C R R M n n st hs _))
 
 /-- **The first differential on the row `t = 0` is the cellular coboundary.** Under the
 identifications `TauCeti.TopCat.serreFiberEvaluationFirstPageXIso` of the row `t = 0` of the first
@@ -132,121 +152,11 @@ theorem serreFiberEvaluationFirstPageXIso_inv_comp_d (n : ℕ) (st st' : ℤ × 
     (serreFiberEvaluationFirstPageXIso C hp M n st hs ht).inv ≫
         ((serreCohomologySpectralSequence C p R R M).page 1).d st st' =
       directCellularCoboundary C (serreFiberCohomologyLocalSystemOn C R hp M 0) n ≫
-        (serreFiberEvaluationFirstPageXIso C hp M (n + 1) st' hs' ht').inv := by
-  obtain ⟨s, t⟩ := st
-  obtain ⟨s', t'⟩ := st'
-  dsimp only at hs ht hs' ht'
-  subst hs ht ht'
-  obtain rfl : s' = (n : ℤ) + 1 := by rw [hs']; push_cast; rfl
-  -- The first differential is the connecting morphism of the triple of stages of the filtration,
-  -- between the identifications of the first page; these are rewritten to the presentations used
-  -- by `serreFiberEvaluationFirstPageXIso`, the triple is read as the triple of consecutive
-  -- preimages of skeleta, and the fibre-evaluation maps commute with its connecting morphism.
-  rw [filteredSpaceCohomologySpectralSequence_first_page_d_eq (ModuleCat.of R R) R M
-      (monotone_preimageSkeleton p) n 0 n (by simp),
-    filteredSpaceCohomologySpectralSequenceFirstPageXIso_inv_congr (ModuleCat.of R R) R M
-      (monotone_preimageSkeleton p) ((n : ℤ) + 1) 0 n ((n : ℤ) + 1) ((n : ℤ) + 1 - 1)
-      ((n : ℤ) + 1 - 1 + 1) (by lia) rfl rfl (sub_add_cancel _ 1) (n + 1),
-    serreFiberEvaluationFirstPageXIso_inv, serreFiberEvaluationFirstPageXIso_inv,
-    filteredSpaceCohomologySpectralSequenceFirstPageXIso_inv_congr (ModuleCat.of R R) R M
-      (monotone_preimageSkeleton p) (n : ℤ) 0 ((n : ℤ) - 1) ((n : ℤ) - 1 + 1) ((n : ℤ) - 1)
-      (n : ℤ) rfl (sub_add_cancel _ 1) rfl rfl n]
-  simp only [Category.assoc, Iso.inv_hom_id_assoc, eqToHom_trans_assoc]
-  rw [TopTriple.singularCohomologyδ_ofInclusions_congr_assoc (ModuleCat.of R R) R M _ _
-    (Set.preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C n))
-    (Set.preimage_mono (f := p) (skeletonLT_subset_skeletonLT_succ C (n + 1)))
-    (preimageSkeleton_eq_preimage_skeletonLT p n _ (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT p (n + 1) _ (by lia))
-    (preimageSkeleton_eq_preimage_skeletonLT p (n + 1 + 1) _ (by lia)) n _ rfl, eqToHom_refl,
-    Category.id_comp, reassoc_of% serreFiberEvaluationMap_comp_singularCohomologyδ hp M C n]
-  simp only [eqToHom_trans_assoc]
+        (serreFiberEvaluationFirstPageXIso C hp M (n + 1) st' hs' ht').inv :=
+  serreCohomologySpectralSequenceFirstPageXIsoOfSkeletonPairIso_inv_comp_d C _
+    (singularCohomologyδ_comp_evaluationIso_hom C hp M) n n (n + 1) rfl rfl st st' hs ht hs' ht'
 
 /-! ### The second page -/
-
-/-- The identification of the term of degree `n` of the cellular cochain complex of `C` with values
-in `H⁰(F)` with `E₁^{n,0}`. -/
-private def rowXIso (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
-    (directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).X n ≅
-      ((serreCohomologySpectralSequence C p R R M).page 1).X st :=
-  eqToIso (directCellularCochainComplex_X C _ n) ≪≫
-    (serreFiberEvaluationFirstPageXIso C hp M n st hs ht).symm
-
-/-- Under `rowXIso`, the differential of the cellular cochain complex is the first differential. -/
-@[reassoc]
-private lemma rowXIso_hom_comp_d (n : ℕ) (st st' : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0)
-    (hs' : st'.1 = (n + 1 : ℕ)) (ht' : st'.2 = 0) :
-    (rowXIso C hp M n st hs ht).hom ≫
-        ((serreCohomologySpectralSequence C p R R M).page 1).d st st' =
-      (directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).d n (n + 1) ≫
-        (rowXIso C hp M (n + 1) st' hs' ht').hom := by
-  simp [rowXIso, directCellularCochainComplex_d,
-    serreFiberEvaluationFirstPageXIso_inv_comp_d C hp M n st st' hs ht hs' ht']
-
-/-- The comparison of the cellular cochains in degree `n - 1` with the source `(s - 1, 0)` of the
-differential arriving at `E₁^{n,0}`: zero for `n = 0`, where that source lies in the column
-`s = -1` and vanishes, and otherwise the identification of `E₁^{n-1,0}`. -/
-private def firstMap : (n : ℕ) → (st : ℤ × ℤ) → st.1 = n → st.2 = 0 →
-    ((directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).X (n - 1) ⟶
-      ((serreCohomologySpectralSequence C p R R M).page 1).X (st.1 - 1, st.2))
-  | 0, _, _, _ => 0
-  | m + 1, st, hs, ht =>
-    ((directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).XIsoOfEq
-      (by lia : m + 1 - 1 = m)).hom ≫
-      (rowXIso C hp M m (st.1 - 1, st.2) (by dsimp only; lia) (by dsimp only; lia)).hom
-
-/-- The comparison `firstMap` is an epimorphism: its target is zero for `n = 0`, and it is an
-isomorphism otherwise. -/
-private lemma epi_firstMap (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
-    Epi (firstMap C hp M n st hs ht) := by
-  cases n with
-  | zero => exact ⟨fun _ _ _ ↦ (isZero_serreCohomologySpectralSequence_page_one_X_of_neg R R M C
-      (st.1 - 1) st.2 (by lia)).eq_of_src _ _⟩
-  | succ m => exact inferInstanceAs (Epi (Iso.hom _ ≫ Iso.hom _))
-
-/-- The differential arriving at degree `n` of the cellular cochain complex, transported along
-`firstMap` and `rowXIso`, is the first differential arriving at `E₁^{n,0}`. -/
-private lemma firstMap_comp_d (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
-    firstMap C hp M n st hs ht ≫
-        ((serreCohomologySpectralSequence C p R R M).page 1).d (st.1 - 1, st.2) st =
-      (directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).d (n - 1) n ≫
-        (rowXIso C hp M n st hs ht).hom := by
-  cases n with
-  | zero =>
-    simp only [firstMap, zero_comp]
-    rw [HomologicalComplex.shape _ (0 - 1) 0 (by simp), zero_comp]
-  | succ m =>
-    simp only [firstMap, Category.assoc]
-    rw [rowXIso_hom_comp_d C hp M m (st.1 - 1, st.2) st (by dsimp only; lia) (by dsimp only; lia)
-      hs ht, HomologicalComplex.XIsoOfEq_hom_comp_d_assoc]
-
-/-- The morphism from the short complex of the cellular cochains of `C` with values in `H⁰(F)`
-around degree `n` to the short complex of the first page around `E₁^{n,0}`. Its first component is
-an epimorphism (`epi_firstMap`) and its last two are isomorphisms. -/
-private def shortComplexHom (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
-    (directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).sc'
-        (n - 1) n (n + 1) ⟶
-      ((serreCohomologySpectralSequence C p R R M).page 1).sc' (st.1 - 1, st.2) st
-        (st.1 + 1, st.2) where
-  τ₁ := firstMap C hp M n st hs ht
-  τ₂ := (rowXIso C hp M n st hs ht).hom
-  τ₃ := (rowXIso C hp M (n + 1) (st.1 + 1, st.2) (by dsimp only; lia) ht).hom
-  comm₁₂ := firstMap_comp_d C hp M n st hs ht
-  comm₂₃ := rowXIso_hom_comp_d C hp M n st (st.1 + 1, st.2) hs ht (by dsimp only; lia) ht
-
-/-- The first component of `shortComplexHom` is an epimorphism. -/
-private instance (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
-    Epi (shortComplexHom C hp M n st hs ht).τ₁ :=
-  epi_firstMap C hp M n st hs ht
-
-/-- The middle component of `shortComplexHom` is an isomorphism. -/
-private instance (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
-    IsIso (shortComplexHom C hp M n st hs ht).τ₂ :=
-  inferInstanceAs (IsIso (Iso.hom _))
-
-/-- The last component of `shortComplexHom` is a monomorphism. -/
-private instance (n : ℕ) (st : ℤ × ℤ) (hs : st.1 = n) (ht : st.2 = 0) :
-    Mono (shortComplexHom C hp M n st hs ht).τ₃ :=
-  inferInstanceAs (Mono (Iso.hom _))
 
 /-- **The fibre-evaluation image of a cellular cocycle is a cycle of the first page.** A cellular
 cocycle of `C` with values in `H⁰(F)`, sent to `E₁^{n,0}` through the fibre-evaluation map, is
@@ -257,9 +167,9 @@ lemma iCycles_comp_serreFiberEvaluationFirstPageXIso_inv_comp_d (n : ℕ) (st : 
     (directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).iCycles n ≫
         eqToHom (directCellularCochainComplex_X C _ n) ≫
         (serreFiberEvaluationFirstPageXIso C hp M n st hs ht).inv ≫
-        ((serreCohomologySpectralSequence C p R R M).page 1).d st (st.1 + 1, st.2) = 0 := by
-  simpa [shortComplexHom, rowXIso] using
-    HomologicalComplex.iCycles_comp_τ₂_comp_d _ _ (shortComplexHom C hp M n st hs ht)
+        ((serreCohomologySpectralSequence C p R R M).page 1).d st (st.1 + 1, st.2) = 0 :=
+  iCycles_comp_serreCohomologySpectralSequenceFirstPageXIsoOfSkeletonPairIso_inv_comp_d C _
+    (singularCohomologyδ_comp_evaluationIso_hom C hp M) n n rfl st hs ht
 
 /-- **The row `t = 0` of the second page is cellular cohomology with values in `H⁰(F)`.** For a
 Serre fibration `p` over a relative CW complex `C`, the object `E₂^{n,0}` of the second page of the
@@ -270,11 +180,8 @@ def serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology (n : �
     (hs : st.1 = n) (ht : st.2 = 0) :
     ((serreCohomologySpectralSequence C p R R M).page 2).X st ≅
       (directCellularCochainComplex C (serreFiberCohomologyLocalSystemOn C R hp M 0)).homology n :=
-  ((serreCohomologySpectralSequence C p R R M).iso 1 2 st rfl le_rfl).symm ≪≫
-    (HomologicalComplex.homologyIsoOfScMap _ _ (by cases n <;> simp) (by simp)
-      ((ComplexShape.up' _).prev_eq' (Prod.ext (by simp) (by simp)))
-      ((ComplexShape.up' _).next_eq' (Prod.ext (by simp) (by simp)))
-      (shortComplexHom C hp M n st hs ht)).symm
+  serreCohomologySpectralSequenceSecondPageXIsoOfSkeletonPairIso C (evaluationIso C hp M)
+    (singularCohomologyδ_comp_evaluationIso_hom C hp M) n st hs ht
 
 /-- **The second-page identification on classes of cocycles.** The class of a cellular cocycle of
 `C` with values in `H⁰(F)` is sent by the inverse of
@@ -295,9 +202,8 @@ lemma homologyπ_comp_serreCohomologySpectralSequenceSecondPageXIsoDirectCellula
           (by simp only [Category.assoc,
             iCycles_comp_serreFiberEvaluationFirstPageXIso_inv_comp_d]) ≫
         ((serreCohomologySpectralSequence C p R R M).page 1).homologyπ st ≫
-        ((serreCohomologySpectralSequence C p R R M).iso 1 2 st rfl le_rfl).hom := by
-  rw [serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology, Iso.trans_inv,
-    Iso.symm_inv, Iso.symm_inv]
-  exact HomologicalComplex.homologyπ_comp_homologyIsoOfScMap_hom_assoc _ _ _ _ _ _ _ _
+        ((serreCohomologySpectralSequence C p R R M).iso 1 2 st rfl le_rfl).hom :=
+  homologyπ_comp_serreCohomologySpectralSequenceSecondPageXIsoOfSkeletonPairIso_inv C _
+    (singularCohomologyδ_comp_evaluationIso_hom C hp M) n st hs ht
 
 end TauCeti.TopCat
