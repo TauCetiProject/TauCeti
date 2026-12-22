@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Fin.Basic
-public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+public import TauCeti.Probability.Kernel.Posterior
+public import TauCeti.Probability.MarkovChain.ChainPath
 public import TauCeti.Probability.MarkovChain.Invariant
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.Occupation
@@ -20,6 +21,7 @@ import TauCeti.Probability.Kernel.Invariance
 `cycleKernel n` moves from `x : Fin n` to `x + 1`, with addition modulo the positive
 integer `n`. Its transition powers are point masses at `x + k`, every state reaches every
 other state, its period is exactly `n`, and the uniform probability is invariant.
+Under this law, the reversed chain steps to the predecessor (`posterior_cycleKernel_apply`).
 The worst-case mixing distances are computed by `cycleKernel_tvToStationary_uniformOn`
 and `cycleKernel_tvBetweenStarts`.
 
@@ -28,7 +30,8 @@ for `n ≤ 2` it holds exactly for the invariant measures, but for `n ≥ 3` it 
 measure, because the flux from `x` to `x + 1` is never returned in one step. So for `n ≥ 3` the
 uniform law is stationary without being reversible.
 
-Started at `x`, the path law is the point mass on the periodic trajectory `k ↦ x + k`.
+Started at `x`, the path law is the point mass on the periodic trajectory `k ↦ x + k`, both
+on infinite paths and up to any finite horizon (`chainPath_dirac_cycleKernel`).
 Consequently the first entrance time to `y` is almost surely `(y - x).val` (in particular `0`
 when `y = x`), while the first positive return time to `x` is almost surely `n` (and the first
 positive passage time to `y ≠ x` is `(y - x).val`). At `n = 1`, the recurrent one-state chain
@@ -161,6 +164,13 @@ theorem cycleKernel_invariant_uniformOn :
     (cycleKernel n).Invariant (uniformOn (Set.univ : Set (Fin n))) :=
   (cycleKernel_invariant_iff n _).2 fun x => by simp [uniformOn_univ]
 
+/-- Under the uniform law the reversed cycle steps from each state to its predecessor. -/
+@[simp] theorem posterior_cycleKernel_apply (x : Fin n) :
+    ((cycleKernel n)†(uniformOn Set.univ)) x = Measure.dirac (x - 1) := by
+  refine Measure.ext_of_singleton fun y ↦ ?_
+  rw [(cycleKernel_invariant_uniformOn n).posterior_uniformOn_apply_singleton]
+  simp [Pi.single_apply, sub_eq_iff_eq_add.trans eq_comm]
+
 /-- **Detailed balance for the finite cycle.** For `n ≤ 2` the step `x ↦ x + 1` is an
 involution and a measure is reversible exactly when every state has the mass of the next one; for
 `n ≥ 3` a measure is reversible exactly when every state has mass zero. -/
@@ -260,6 +270,12 @@ theorem cycleKernel_tendsto_tvDist_uniformOn_iff (x : Fin n) :
     congr!
   rw [hlaw, markovChainLaw_dirac_deterministic]
   simp [add_right_iterate, nsmul_one]
+
+/-- Starting from `x`, the cycle follows the path `i ↦ x + i` up to any horizon `T`. -/
+@[simp] theorem chainPath_dirac_cycleKernel (x : Fin n) (T : ℕ) :
+    chainPath (Measure.dirac x) (fun _ ↦ cycleKernel n) T =
+      Measure.dirac (fun i ↦ x + (i.val : Fin n)) := by
+  simp [chainPath_const, dirac_eq_dirac_iff, funext_iff, Preorder.frestrictLe_apply]
 
 /-- The path-law kernel of `cycleKernel n` sends each initial state `x` deterministically to its
 periodic trajectory `k ↦ x + k`. -/

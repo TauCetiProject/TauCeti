@@ -230,6 +230,14 @@ theorem mapsTo_sub_sq_Icc {T b : ℝ} (hb : 0 ≤ b) :
   rw [mapsTo_iff_image_subset, image_sub_sq_Icc hb]
 
 open Set in
+/-- The map `s ↦ T - s ^ 2` takes values in `(T - b², T)` on `(0, b)`. -/
+theorem mapsTo_sub_sq_Ioo {T b : ℝ} :
+    MapsTo (fun s : ℝ ↦ T - s ^ 2) (Ioo 0 b) (Ioo (T - b ^ 2) T) := by
+  intro s hs
+  exact ⟨sub_lt_sub_left (pow_lt_pow_left₀ hs.2 hs.1.le (by decide : 2 ≠ 0)) _,
+    sub_lt_self _ (sq_pos_of_pos hs.1)⟩
+
+open Set in
 /-- A predicate on the backward interval `[T - τ, T]` holds at each interior square time. -/
 theorem forall_Ioo_sub_sq_of_forall_Icc {T τ : ℝ} {P : ℝ → Prop}
     (h : ∀ t ∈ Icc (T - τ) T, P t) : ∀ s ∈ Ioo 0 (√τ), P (T - s ^ 2) := by
