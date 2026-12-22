@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Curve.Expansion
 public import TauCeti.RingTheory.FormalGroup.Typical
+import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Algebra.NatCast
 
 /-!
 # Expansions of curves in the degrees `p ^ i`
@@ -32,6 +34,16 @@ In terms of the full formal-group expansion `γ = ∑^F_{n ≥ 1} c_n X ^ n`
 `c_n = 0` for every `n` that is not a power of `p`, and then `t_i = c_(p ^ i)`. This is the
 form in which Ravenel proves Lemma A2.1.26.
 
+If `p` is nonzero and not prime, the typicality tests include every prime. Over an additively
+torsion-free ring, a `p`-typical curve on a commutative `p`-typical law then equals its first
+monomial.
+
+For `p ≠ 0` over a `ℚ`-algebra, write `ℓ_n(F)` for the coefficient of `X ^ (p ^ n)` in `log_F`.
+If `e : F ≅ G` is a strict isomorphism of commutative `p`-typical laws and `t_j` are the expansion
+coefficients of `e⁻¹` in `F`, then `t_0 = 1` and
+`ℓ_n(G) = ∑_{j = 0}^n ℓ_(n-j)(F) t_j ^ (p ^ (n-j))`. In particular, `ℓ_1(G) = ℓ_1(F) + t_1`.
+For prime `p` this is Ravenel's right-unit formula evaluated on a strict isomorphism.
+
 ## Main definitions
 
 * `FormalGroup.Curve.pTypicalCoeff`: the `p`-typical expansion coefficients of a curve.
@@ -45,6 +57,8 @@ form in which Ravenel proves Lemma A2.1.26.
   `FormalGroup.Curve.isPTypical_of_coeff_eq_coeff_sum` and
   `FormalGroup.Curve.isPTypical_iff_exists_coeff_eq_coeff_sum`: a curve on a `p`-typical law is
   `p`-typical exactly when it has a `p`-typical expansion.
+* `FormalGroup.Curve.IsPTypical.eq_sum_pTypicalCoeff_of_not_prime`: in the nonprime case above,
+  every nonempty partial sum equals the curve.
 * `TauCeti.FormalGroupIso.isPTypical_iff_exists_coeff_invHom_eq_coeff_sum` and
   `TauCeti.FormalGroupIso.isPTypical_iff_exists_coeff_invHom_eq_coeff_sum_of_isStrict`:
   Ravenel's Lemma A2.1.26 for isomorphisms out of a `p`-typical law.
@@ -52,6 +66,12 @@ form in which Ravenel proves Lemma A2.1.26.
   `FormalGroup.Curve.IsPTypical.pTypicalCoeff_eq_expansionCoeff` and
   `TauCeti.FormalGroupIso.isPTypical_iff_forall_expansionCoeff_eq_zero`: the same through the
   full formal-group expansion.
+* `FormalGroup.Curve.IsPTypical.coeff_subst_log_eq_sum_pTypicalCoeff` computes the degree-`p ^ n`
+  coefficient of `log_F(γ(X))` for a `p`-typical curve on a commutative `p`-typical law over a
+  `ℚ`-algebra for `p ≠ 0`.
+* `TauCeti.FormalGroupHom.coeff_one_mul_coeff_log_eq_sum_pTypicalCoeff` applies this formula to
+  homomorphisms of such laws. `TauCeti.FormalGroupIso.coeff_log_eq_sum_pTypicalCoeff` gives the
+  strict isomorphism formula above.
 
 ## References
 
@@ -59,7 +79,7 @@ form in which Ravenel proves Lemma A2.1.26.
   Paris Sér. A-B 265 (1967), A129–A132.
 * [M. Hazewinkel, *Formal Groups and Applications*][hazewinkel1978], Chapter III, §16.
 * D. C. Ravenel, *Complex Cobordism and Stable Homotopy Groups of Spheres*, Academic Press (1986),
-  Appendix A2, Lemma A2.1.26 and its proof.
+  Appendix A2, Lemma A2.1.26 and its proof, Theorem A2.1.27(iv) (right unit).
 -/
 
 public section
@@ -165,6 +185,68 @@ theorem IsPTypical.coeff_eq_coeff_sum_pTypicalCoeff (hF : F.IsPTypical p) (hp : 
   simp only [pTypicalCoeff]
   exact coeff_eq_coeff_sum_expansionCoeffAlong (d := (p ^ ·))
     (coeff_sub_expansionPartialSumAlong_pow_eq_zero hF hp hunit hγ n) hk
+
+/-- For nonzero nonprime `p` over an additively torsion-free ring, a `p`-typical curve on a
+commutative `p`-typical law equals every nonempty partial sum of its `p`-typical expansion,
+even for `p = 1`. -/
+theorem IsPTypical.eq_sum_pTypicalCoeff_of_not_prime [HasUniqueDiv R] {γ : F.Curve}
+    (hγ : γ.IsPTypical p) (hF : F.IsPTypical p) (hp : p ≠ 0) (hprime : ¬ p.Prime) (n : ℕ) :
+    γ = ∑ j ∈ range (n + 1), F.monomialCurve (p ^ j) (pow_ne_zero j hp)
+      (γ.pTypicalCoeff hp j) := by
+  induction n with
+  | zero =>
+    rw [sum_range_one]
+    -- After rationalization, both logarithms are linear since every prime differs from p.
+    let φ := (Algebra.TensorProduct.includeRight (R := ℤ) (A := ℚ) (B := R)).toRingHom
+    apply Curve.map_injective (φ := φ)
+      (Algebra.TensorProduct.includeRight_injective (IsFractionRing.injective ℤ ℚ))
+    rw [map_monomialCurve, map_pTypicalCoeff, pTypicalCoeff_zero]
+    apply eq_of_coeff_subst_log_eq
+    intro k hk
+    rw [toPowerSeries_monomialCurve, pow_zero, pow_one, ← PowerSeries.rescale_eq_subst,
+      PowerSeries.coeff_rescale]
+    rcases eq_or_ne k 1 with rfl | hk1
+    · rw [PowerSeries.coeff_one_subst (Curve.map φ γ).constantCoeff_toPowerSeries]
+      simp
+    obtain ⟨q, hq, hqk⟩ := Nat.exists_prime_and_dvd hk1
+    have hqp : q ≠ p := fun h ↦ hprime (h ▸ hq)
+    rw [(isPTypical_iff_coeff_subst_log_eq_zero p _).mp (hγ.map φ) q hq hqp k hk hqk,
+      ((F.map φ).isPTypical_iff_coeff_log_eq_zero p).mp (hF.map φ) q hq hqp k hk hqk, mul_zero]
+  | succ n ih =>
+    rw [sum_range_succ, γ.pTypicalCoeff_eq_coeff_sub_sum hp (n + 1), ← ih]
+    simp
+
+open TauCeti in
+/-- For `p ≠ 0` and a `p`-typical curve `γ` on a commutative `p`-typical law `F` over a
+`ℚ`-algebra, the term `t_j X ^ (p ^ j)` of the expansion of `γ` contributes
+`ℓ_(n-j)(F) t_j ^ (p ^ (n-j))` to the degree-`p ^ n` coefficient of `log_F(γ(X))` for `j ≤ n`. -/
+theorem IsPTypical.coeff_subst_log_eq_sum_pTypicalCoeff [Algebra ℚ R] {γ : F.Curve}
+    (hγ : γ.IsPTypical p) (hF : F.IsPTypical p) (hp : p ≠ 0) (n : ℕ) :
+    coeff (p ^ n) (PowerSeries.subst γ.toPowerSeries F.log) =
+      ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) F.log *
+        γ.pTypicalCoeff hp j ^ (p ^ (n - j)) := by
+  -- Truncating after index n preserves the logarithm coefficient in degree p ^ n.
+  have h : coeff (p ^ n) (F.logHom.mapCurve γ).toPowerSeries = coeff (p ^ n)
+      (F.logHom.mapCurve (∑ j ∈ range (n + 1), F.monomialCurve (p ^ j) (pow_ne_zero j hp)
+        (γ.pTypicalCoeff hp j))).toPowerSeries := by
+    apply FormalGroupHom.coeff_mapCurve_congr
+    by_cases hprime : p.Prime
+    · intro i hi
+      exact hγ.coeff_eq_coeff_sum_pTypicalCoeff hF hprime
+        (fun _ hq _ ↦ isUnit_natCast_of_ne_zero ℚ hq.ne_zero)
+        (hi.trans_lt (Nat.pow_lt_pow_right hprime.one_lt (Nat.lt_succ_self n)))
+    have : HasUniqueDiv R := .of_module_rat R
+    exact fun i _ ↦ congrArg (fun δ : F.Curve ↦ coeff i δ.toPowerSeries)
+      (hγ.eq_sum_pTypicalCoeff_of_not_prime hF hp hprime n)
+  rw [FormalGroupHom.toPowerSeries_mapCurve, logHom_toPowerSeries,
+    ← Curve.additiveToPowerSeriesHom_apply] at h
+  -- Applying the logarithm to a curve commutes with both changes of parameter,
+  -- X ↦ X ^ (p ^ j) and X ↦ t_j X.
+  simp only [map_sum, monomialCurve_eq_verschiebungCurve_homothetyCurve,
+    FormalGroupHom.mapCurve_verschiebungCurve, FormalGroupHom.mapCurve_homothetyCurve] at h
+  refine h.trans (sum_congr rfl fun j hj ↦ ?_)
+  rw [← pow_mul_pow_sub p (Nat.lt_succ_iff.mp (mem_range.mp hj))]
+  simp [PowerSeries.coeff_rescale, mul_comm]
 
 /-- **Sums of `p`-power monomials are `p`-typical.** On a `p`-typical law, a curve that agrees
 below degree `p ^ n` with `∑^F_{j < n} t_j X ^ (p ^ j)` for every `n` is `p`-typical. -/
@@ -288,11 +370,25 @@ end Curve
 
 end FormalGroup
 
-namespace TauCeti.FormalGroupIso
+namespace TauCeti
 
 open FormalGroup
 
 variable {R : Type*} [CommRing R] {F G : FormalGroup R} [F.IsComm] [G.IsComm] {p : ℕ}
+
+/-- For a homomorphism `f : F → G` of commutative `p`-typical laws over a `ℚ`-algebra with
+`p ≠ 0`, the expansion coefficients of `f` in `G` express `f'(0) ℓ_n(F)` in terms of the
+logarithm coefficients of `G`. -/
+theorem FormalGroupHom.coeff_one_mul_coeff_log_eq_sum_pTypicalCoeff [Algebra ℚ R]
+    (f : FormalGroupHom F G) (hp : p ≠ 0) (hF : F.IsPTypical p) (hG : G.IsPTypical p) (n : ℕ) :
+    coeff 1 f.toPowerSeries * coeff (p ^ n) F.log =
+      ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) G.log *
+        (f.mapCurve F.tautologicalCurve).pTypicalCoeff hp j ^ (p ^ (n - j)) := by
+  simpa only [FormalGroupHom.toPowerSeries_mapCurve, toPowerSeries_tautologicalCurve,
+    PowerSeries.X_subst, f.subst_log, PowerSeries.coeff_smul, smul_eq_mul] using
+    (hF.tautologicalCurve.mapCurve f).coeff_subst_log_eq_sum_pTypicalCoeff hG hp n
+
+namespace FormalGroupIso
 
 /-- **Ravenel's Lemma A2.1.26.** Let `e : F ≅ G` be an isomorphism out of a `p`-typical law `F`
 over a ring in which every prime `q ≠ p` is invertible. Then `G` is `p`-typical if and only if
@@ -328,6 +424,21 @@ theorem isPTypical_iff_exists_coeff_invHom_eq_coeff_sum_of_isStrict (e : FormalG
   rw [γ.eq_pTypicalCoeff_of_coeff_eq_coeff_sum hp.one_lt h, Curve.pTypicalCoeff_zero]
   simpa [γ] using IsStrict.coeff_one (f := e.symm)
 
+/-- For `p ≠ 0` and a strict isomorphism `e : F ≅ G` of commutative `p`-typical laws over a
+`ℚ`-algebra, the degree-`p ^ n` coefficient of `log_G` is the sum of
+`ℓ_(n-j)(F) t_j ^ (p ^ (n-j))` over `j ≤ n`, where `t_j` are the expansion coefficients of
+`e⁻¹` in the law `F`. -/
+theorem coeff_log_eq_sum_pTypicalCoeff [Algebra ℚ R]
+    (e : FormalGroupIso F G) [e.IsStrict] (hp : p ≠ 0)
+    (hF : F.IsPTypical p) (hG : G.IsPTypical p) (n : ℕ) :
+    coeff (p ^ n) G.log =
+      ∑ j ∈ range (n + 1), coeff (p ^ (n - j)) F.log *
+        (e.invHom.mapCurve G.tautologicalCurve).pTypicalCoeff hp j ^ (p ^ (n - j)) := by
+  have hinv : coeff 1 e.invHom.toPowerSeries = 1 := by
+    simpa only [symm_toHom] using IsStrict.coeff_one (f := e.symm)
+  simpa only [hinv, one_mul] using
+    e.invHom.coeff_one_mul_coeff_log_eq_sum_pTypicalCoeff hp hG hF n
+
 /-- **Ravenel's Lemma A2.1.26, expansion form.** Let `e : F ≅ G` be an isomorphism out of a
 `p`-typical law `F` over a ring in which every prime `q ≠ p` is invertible. Then `G` is
 `p`-typical if and only if the formal-group expansion `e⁻¹(X) = ∑^F_{n ≥ 1} c_n X ^ n` of the
@@ -339,4 +450,6 @@ theorem isPTypical_iff_forall_expansionCoeff_eq_zero (e : FormalGroupIso F G)
   rw [isPTypical_def, ← Curve.isPTypical_invHom_mapCurve_iff e,
     Curve.isPTypical_iff_forall_expansionCoeff_eq_zero hF hp hunit]
 
-end TauCeti.FormalGroupIso
+end FormalGroupIso
+
+end TauCeti

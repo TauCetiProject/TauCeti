@@ -32,6 +32,16 @@ public section
 
 open Set MeasureTheory
 
+/-- Equality on a product is measurable if equality on each factor is measurable. -/
+instance Prod.instMeasurableEq {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableEq α] [MeasurableEq β] : MeasurableEq (α × β) where
+  measurableSet_diagonal := by
+    have h₁ : MeasurableSet {p : (α × β) × (α × β) | p.1.1 = p.2.1} :=
+      measurableSet_eq_fun measurable_fst.fst measurable_snd.fst
+    have h₂ : MeasurableSet {p : (α × β) × (α × β) | p.1.2 = p.2.2} :=
+      measurableSet_eq_fun measurable_fst.snd measurable_snd.snd
+    simpa only [diagonal, Prod.ext_iff, ofPred_and] using h₁.inter h₂
+
 namespace TauCeti.MeasureTheory
 
 section Rectangle

@@ -245,6 +245,13 @@ theorem act_eq_act_iff (a : Quiver.Total C) [IsIso a.hom] {x y : X} (hx : a.left
 
 /-! ### The action of the isotropy groups on the fibres -/
 
+/-- Acting by the product `g * h` of two isotropy arrows is acting by `h` and then by `g`. -/
+theorem act_arrow_mul {ξ : C} (g h : Isotropy C ξ) (x : X) (hx : (g * h).arrow.left = p x)
+    (hx' : h.arrow.left = p x) (hx'' : g.arrow.left = p (act h.arrow x hx')) :
+    act (g * h).arrow x hx = act g.arrow (act h.arrow x hx') hx'' :=
+  (act_congr (Isotropy.arrow_mul g h) rfl _ ((Quiver.Total.comp_left _ _ _).trans hx')).trans
+    (act_comp _ _ _ _ _)
+
 /-- The isotropy group `Isotropy C ξ`, the arrows `ξ ⟶ ξ` with product `g * h = h ≫ g`, acts on
 the fibre of `p` over `ξ` by restricting the action. The product law makes this an ordinary left
 action: `(g * h) • x = g • (h • x)`. -/
@@ -253,9 +260,7 @@ instance instMulActionIsotropy (ξ : C) : MulAction (Isotropy C ξ) {x : X // p 
   one_smul x := by
     obtain ⟨x, rfl⟩ := x
     exact Subtype.ext (act_unit x)
-  mul_smul g h x := Subtype.ext <| (act_congr (Isotropy.arrow_mul g h) rfl _
-    ((Quiver.Total.comp_left _ _ _).trans (h.left_eq.trans x.property.symm))).trans
-    (act_comp _ _ _ _ _)
+  mul_smul g h x := Subtype.ext <| act_arrow_mul g h x.val _ _ _
 
 /-- The isotropy group acts on the fibre through the action of its arrows. -/
 @[simp]

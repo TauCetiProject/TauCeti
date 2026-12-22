@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.Topology.Algebra.Group.Profinite.Sylow.Basic
 public import TauCeti.NumberTheory.LocalField.TamelyRamified.NormalClosure
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.FieldTheory.Galois.FiniteLevel
 import TauCeti.NumberTheory.LocalField.UnitFiltration.Pow.Basic
 import TauCeti.NumberTheory.LocalField.UnitFiltration.RamificationGroup
@@ -92,6 +93,8 @@ finite quotients of `G_K` through which `⁅P_K, P_K⁆` dies by tuples of a fix
 * `TauCeti.le_wildInertiaSubgroup_of_isProP`: every pro-`p` subgroup of `I_K` lies in `P_K`.
 * `TauCeti.LocalFieldsRamification.wildInertiaSubgroup_le_ker_of_coprime_card`: a continuous
   homomorphism to a discrete group of order prime to the residue characteristic kills `P_K`.
+* `TauCeti.wildInertiaSubgroup_smul_eq_self`: wild inertia fixes a point whose stabilizer on
+  inertia is open and whose `I_K`-action has exponent prime to the residue characteristic.
 * `TauCeti.isProPSylow_wildInertiaSubgroup` and
   `TauCeti.eq_subgroupOf_wildInertiaSubgroup_of_isProPSylow`: `P_K` is the unique Sylow pro-`p`
   subgroup of `I_K`.
@@ -122,6 +125,7 @@ public section
 noncomputable section
 
 open ValuativeRel Polynomial IntermediateField
+open scoped Topology
 
 namespace TauCeti
 
@@ -590,6 +594,45 @@ theorem LocalFieldsRamification.wildInertiaSubgroup_le_ker_of_coprime_card
     (isProP_wildInertiaSubgroup K (ringChar 𝓀[K])).ker_eq_top_of_coprime_card
       (hf.comp continuous_subtypeVal) hA
   rwa [← Subgroup.subgroupOf_eq_top, ← MonoidHom.ker_domRestrict]
+
+variable {K} in
+/-- **Wild inertia fixes points with open inertia stabilizer and prime-to-`p` inertia exponent.**
+If `i ^ m • x = x` for all `i ∈ I_K` with `p ∤ m` (`p = ringChar 𝓀[K]`) and the inertia action
+fixes `x` on a neighbourhood of `1`, then `wildInertiaSubgroup K` fixes `x`. -/
+theorem wildInertiaSubgroup_smul_eq_self {M : Type*} [MulAction (Field.absoluteGaloisGroup K) M]
+    {m : ℕ} (hm : ¬ ringChar 𝓀[K] ∣ m) {x : M}
+    (hexp : ∀ i ∈ inertiaSubgroup K, i ^ m • x = x)
+    (hopen : ∀ᶠ g : Field.absoluteGaloisGroup K in 𝓝 1, g ∈ inertiaSubgroup K → g • x = x)
+    {g : Field.absoluteGaloisGroup K} (hg : g ∈ wildInertiaSubgroup K) : g • x = x := by
+  let S : Subgroup (wildInertiaSubgroup K) :=
+    (MulAction.stabilizer (Field.absoluteGaloisGroup K) x).subgroupOf (wildInertiaSubgroup K)
+  have hS_open : IsOpen (S : Set (wildInertiaSubgroup K)) := by
+    refine Subgroup.isOpen_of_mem_nhds (H := S) (g := 1) ?_
+    have hmem : ∀ᶠ u : wildInertiaSubgroup K in 𝓝 1,
+        (u : Field.absoluteGaloisGroup K) ∈ inertiaSubgroup K →
+          (u : Field.absoluteGaloisGroup K) • x = x :=
+      (continuous_subtypeVal.tendsto (1 : wildInertiaSubgroup K)).eventually hopen
+    filter_upwards [hmem] with u hu
+    simpa only [S, SetLike.mem_coe, Subgroup.mem_subgroupOf, MulAction.mem_stabilizer_iff] using
+      hu (wildInertiaSubgroup_le_inertiaSubgroup K u.property)
+  have : CompactSpace (wildInertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_wildInertiaSubgroup K).isCompact
+  obtain ⟨U, hUS⟩ := IsTopologicalGroup.exist_openNormalSubgroup_sub_clopen_nhds_of_one
+    ⟨S.isClosed_of_isOpen hS_open, hS_open⟩ S.one_mem
+  obtain ⟨k, hk⟩ := (isProP_iff.mp (isProP_wildInertiaSubgroup K (ringChar 𝓀[K])) U)
+    (QuotientGroup.mk ⟨g, hg⟩)
+  have hpk : g ^ ringChar 𝓀[K] ^ k ∈ MulAction.stabilizer (Field.absoluteGaloisGroup K) x := by
+    have hmemU : (⟨g, hg⟩ : wildInertiaSubgroup K) ^ ringChar 𝓀[K] ^ k ∈ U.toSubgroup := by
+      rwa [← QuotientGroup.eq_one_iff, QuotientGroup.mk_pow]
+    simpa [S] using hUS hmemU
+  have hm_mem : g ^ m ∈ MulAction.stabilizer (Field.absoluteGaloisGroup K) x :=
+    MulAction.mem_stabilizer_iff.mpr (hexp g (wildInertiaSubgroup_le_inertiaSubgroup K hg))
+  have hcop : Nat.Coprime (ringChar 𝓀[K] ^ k) m :=
+    ((CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.mpr hm).pow_left k
+  obtain ⟨a, b, hab⟩ :=
+    TauCeti.exists_zpow_mul_zpow_eq_of_coprime (G := Field.absoluteGaloisGroup K) hcop
+  rw [← MulAction.mem_stabilizer_iff, ← hab g]
+  exact mul_mem (zpow_mem hpk a) (zpow_mem hm_mem b)
 
 /-- **Wild inertia is the pro-`p` Sylow subgroup of inertia**: `P_K`, viewed as a subgroup of the
 inertia subgroup `I_K`, is a Sylow pro-`p` subgroup of `I_K`, for `p` the residue

@@ -123,15 +123,8 @@ theorem criticalHessian_hamiltonianVectorField_eq_zero {f g : M → ℝ}
     (hfg : σ.poissonBracket f g =ᶠ[𝓝 x] 0) (v : TangentSpace I x) :
     criticalHessian I f x v (σ.hamiltonianVectorField g x) = 0 := by
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  have hg' : ContMDiffAt I 𝓘(ℝ) (1 + 1) g x := by norm_num [hg]
-  -- The Hamiltonian vector field of a `C²` function is `C¹`.
-  have hX : MDifferentiableAt I I.tangent
-      (fun y ↦ (σ.hamiltonianVectorField g y : TangentBundle I M)) x := by
-    simp only [hamiltonianVectorField_def]
-    exact (((contMDiffAt_inverse_flat (hσ.isInvertible_flat x)).of_le
-      (by simp : (1 : WithTop ℕ∞) ≤ ∞)).clm_bundle_apply
-        hg'.contMDiffAt_totalSpaceMk_mvfderiv).mdifferentiableAt one_ne_zero
-  rw [criticalHessian_apply_eq_mvfderiv hf hfx hX v]
+  rw [criticalHessian_apply_eq_mvfderiv hf hfx
+    (mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hσ.isInvertible_flat x) hg) v]
   -- The function `df(X_g) = {f, g}` vanishes near `x`.
   have h0 : (fun y ↦ mvfderiv I f y (σ.hamiltonianVectorField g y)) =ᶠ[𝓝 x]
       fun _ ↦ (0 : ℝ) := by

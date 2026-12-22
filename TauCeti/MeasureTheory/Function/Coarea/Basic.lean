@@ -9,10 +9,10 @@ public import Mathlib.MeasureTheory.Function.Jacobian
 public import TauCeti.MeasureTheory.Function.Coarea.Linear
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 import TauCeti.MeasureTheory.Function.Coarea.Measurability
+import TauCeti.MeasureTheory.Function.LusinN.MeasurableImage
 import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -157,19 +157,8 @@ theorem ofReal_normDet_adjoint_mul_volume_le
   set h : E → E := fun x ↦ x + M (f x - L x)
   set k := finrank ℝ E - finrank ℝ F
   have hlip := hf.lipschitzOnWith_id_add_comp_sub M
-  -- `h '' s` is Lebesgue measurable: `h` is a continuous injection on a Borel subset of `s` of
-  -- full measure, and Lipschitz on the null remainder.
-  have hmeas : NullMeasurableSet (h '' s) := by
-    obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
-    have hnull : volume (h '' (s \ t)) = 0 := by
-      rw [← InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
-      refine nonpos_iff_eq_zero.1 (((hlip.mono sdiff_subset).euclideanHausdorffMeasure_image_le
-        _).trans_eq ?_)
-      rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume, (ae_eq_set.1 hst).2, mul_zero]
-    rw [← union_sdiff_cancel hts, image_union]
-    exact (ht.image_of_continuousOn_injOn (hlip.continuousOn.mono hts)
-      ((hf.injOn_id_add_comp_sub hδ).mono hts)).nullMeasurableSet.union
-      (NullMeasurableSet.of_null hnull)
+  have hmeas : NullMeasurableSet (h '' s) :=
+    hlip.hasLusinN.nullMeasurableSet_image hs (hlip.continuousOn.aemeasurable₀ hs)
   have hvol : volume s ≤ ((1 - δ * ‖M‖₊)⁻¹ ^ finrank ℝ E : ℝ≥0) * volume (h '' s) := by
     simpa only [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] using
       euclideanHausdorffMeasure_le_image_straighten hf hδ subset_rfl (finrank ℝ E)

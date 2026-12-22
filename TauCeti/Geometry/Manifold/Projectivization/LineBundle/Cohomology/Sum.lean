@@ -282,4 +282,40 @@ theorem isZero_holomorphicSectionCechCohomology_one_twistSumCore_of_neg_one_le
   isZero_holomorphicSectionCechCohomology_twistSumCore fun l ↦
     isZero_holomorphicSectionCechCohomology_one_twistCore_of_neg_one_le (k l) (hk l)
 
+variable (k)
+
+/-- Projection onto the summands of degree at most `-2` identifies their biproduct
+in first cohomology with the entire first cohomology of the split bundle. -/
+def twistSumCechOneIso :
+    holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) (κ → ℂ)
+        (twistSumCore (𝕜 := ℂ) (n := 1) k).Fiber 1 ≅
+      ⨁ Subtype.restrict (fun i ↦ k i < -1) (fun i ↦
+        holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) ℂ
+          (twistCore (𝕜 := ℂ) (n := 1) (k i)).Fiber 1) := by
+  classical
+  refine twistSumCechIso 1 k 1 ≪≫ ?_
+  exact (biproductSubtypeIsoOfIsZero _ (fun i ↦ k i < -1) fun i hi ↦
+    isZero_holomorphicSectionCechCohomology_one_twistCore_of_neg_one_le _ (le_of_not_gt hi)).symm
+
+/-- The component in a surviving summand is the cohomology map induced by projection
+onto that summand. -/
+@[reassoc (attr := simp)]
+theorem twistSumCechOneIso_hom_π (i : {i // k i < -1}) :
+    (twistSumCechOneIso k).hom ≫ biproduct.π _ i =
+        (Topology.cechCohomology _ (ModuleCat.{0} ℂ) 1).map
+          (twistSumSectionProj (n := 1) k i.val).hom := by
+  classical
+  simp [twistSumCechOneIso]
+
+open Classical in
+/-- Inclusion of a surviving summand followed by the inverse splitting is induced by
+its inclusion into the split bundle. -/
+@[reassoc (attr := simp)]
+theorem ι_twistSumCechOneIso_inv (i : {i // k i < -1}) :
+    biproduct.ι _ i ≫ (twistSumCechOneIso k).inv =
+      (Topology.cechCohomology _ (ModuleCat.{0} ℂ) 1).map
+        (twistSumSectionSingle (n := 1) k i.val).hom := by
+  classical
+  simp [twistSumCechOneIso]
+
 end Projectivization

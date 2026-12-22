@@ -39,6 +39,8 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
   constant `C` is admissible iff `1 ≤ C`.
 * `TauCeti.Probability.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_stdGaussian`:
   Gaussian concentration of Lipschitz functions about their mean.
+* `ProbabilityTheory.HasLaw.toLp_stdGaussian`: an array with independent standard Gaussian
+  coordinates, viewed in Euclidean space, has the standard Gaussian law.
 * `ProbabilityTheory.HasLaw.measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi`:
   the same concentration for a Lipschitz function of an array with independent standard Gaussian
   coordinates (a `HasLaw` to `Measure.pi fun _ ↦ gaussianReal 0 1`), transported along
@@ -49,6 +51,8 @@ marginal, which is the one-dimensional standard Gaussian, so it is at least `1` 
   the standard Gaussian under `x ↦ m + √S x`, and `‖√S‖² ≤ ‖S‖`. When `S` is positive
   semidefinite this is the equality `‖√S‖² = ‖S‖` given by the C⋆-identity; otherwise `√S = 0`,
   the law is the Dirac mass at `m`, and `‖√S‖² = 0`.
+* `TauCeti.Probability.logSobolevInequality_multivariateGaussian_smul_one`: in particular the
+  isotropic Gaussian with covariance `v I`, `v ≥ 0`, satisfies the inequality with constant `v`.
 
 ## References
 
@@ -105,6 +109,13 @@ namespace ProbabilityTheory.HasLaw
 
 open TauCeti.Probability
 
+/-- An array `G` of independent standard Gaussian coordinates, viewed in the Euclidean space of
+its index type, has the standard Gaussian law. -/
+theorem toLp_stdGaussian {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω}
+    {G : Ω → ι → ℝ} (hG : HasLaw G (Measure.pi fun _ ↦ gaussianReal 0 1) P) :
+    HasLaw (fun ω ↦ WithLp.toLp 2 (G ω)) (stdGaussian (EuclideanSpace ℝ ι)) P :=
+  HasLaw.comp ⟨by fun_prop, map_pi_eq_stdGaussian⟩ hG
+
 /-- **Gaussian concentration for an array of independent standard Gaussians.** If `G` has
 independent standard Gaussian coordinates indexed by a finite type `ι`, then a function `F` that
 is `K`-Lipschitz for the Euclidean norm, evaluated at `G`, deviates from its mean by at least
@@ -115,9 +126,7 @@ theorem measureReal_abs_sub_integral_ge_le_of_lipschitzWith_pi {ι Ω : Type*}
     {K : ℝ≥0} (hF : LipschitzWith K F) {t : ℝ} (ht : 0 ≤ t) :
     P.real {ω | t ≤ |F (WithLp.toLp 2 (G ω)) - ∫ ω', F (WithLp.toLp 2 (G ω')) ∂P|} ≤
       2 * Real.exp (-t ^ 2 / (2 * (K : ℝ) ^ 2)) := by
-  have hY : HasLaw (fun ω ↦ WithLp.toLp 2 (G ω)) (stdGaussian (EuclideanSpace ℝ ι)) P := by
-    rw [← map_pi_eq_stdGaussian]
-    exact HasLaw.comp ⟨by fun_prop, rfl⟩ hG
+  have hY := hG.toLp_stdGaussian
   have hmean : ∫ ω, F (WithLp.toLp 2 (G ω)) ∂P = ∫ x, F x ∂stdGaussian (EuclideanSpace ℝ ι) :=
     hY.integral_comp hF.continuous.aestronglyMeasurable
   have hS : MeasurableSet
@@ -163,6 +172,14 @@ theorem logSobolevInequality_multivariateGaussian (m : EuclideanSpace ℝ ι)
     exact add_comm _ _
   rw [hmap, mul_one] at h
   exact h.mono hL
+
+/-- **The log-Sobolev inequality for an isotropic Gaussian.** For `v ≥ 0`, the Gaussian with mean
+`m` and covariance `v I` satisfies the logarithmic Sobolev inequality with constant `v`. -/
+theorem logSobolevInequality_multivariateGaussian_smul_one (m : EuclideanSpace ℝ ι) {v : ℝ}
+    (hv : 0 ≤ v) : (multivariateGaussian m (v • 1)).LogSobolevInequality v := by
+  refine (logSobolevInequality_multivariateGaussian m _).mono ?_
+  rw [Matrix.smul_one_eq_diagonal, Matrix.l2_opNorm_diagonal]
+  exact (pi_norm_const_le v).trans_eq (Real.norm_of_nonneg hv)
 
 end multivariateGaussian
 

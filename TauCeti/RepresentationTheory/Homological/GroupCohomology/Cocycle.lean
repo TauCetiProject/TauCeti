@@ -316,6 +316,22 @@ theorem cocycles₁.coe_smul (r : k) (f : cocycles₁ A) : ((r • f : cocycles�
 theorem cocycles₁_map_mul (f : cocycles₁ A) (g h : G) : f (g * h) = A.ρ g (f h) + f g :=
   (mem_cocycles₁_iff (f : G → A)).1 f.property g h
 
+/-- If `f` satisfies the cocycle identity for `ρ`, then
+`f (g ^ n) = (1 + ρ g + ⋯ + ρ g ^ (n - 1)) (f g)`. -/
+theorem _root_.Representation.apply_pow_of_apply_mul {k G V : Type*} [Semiring k] [Monoid G]
+    [AddCommGroup V] [Module k V] (ρ : Representation k G V) {f : G → V}
+    (hf : ∀ g h, f (g * h) = ρ g (f h) + f g) (g : G) (n : ℕ) :
+    f (g ^ n) = (∑ i ∈ Finset.range n, ρ g ^ i) (f g) := by
+  induction n with
+  | zero => simpa using hf 1 1
+  | succ n ih =>
+    rw [pow_succ, hf, ih, Finset.sum_range_succ, LinearMap.add_apply, map_pow, add_comm]
+
+/-- The value of a one-cocycle at a power: `f (g ^ n) = (1 + g + ⋯ + g ^ (n - 1)) (f g)`. -/
+theorem cocycles₁_map_pow (f : cocycles₁ A) (g : G) (n : ℕ) :
+    f (g ^ n) = (∑ i ∈ Finset.range n, A.ρ g ^ i) (f g) :=
+  A.ρ.apply_pow_of_apply_mul (cocycles₁_map_mul f) g n
+
 /-- Conjugating the argument of a one-cocycle by `k` and then acting by `k` adds
 `ρ m (f k) - f k` to the value at `m`: `ρ k (f (k⁻¹ * m * k)) = ρ m (f k) - f k + f m`. -/
 theorem cocycles₁_map_inv_mul_mul (f : cocycles₁ A) (k m : G) :
@@ -400,11 +416,16 @@ instance [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] : Module.Finite k
   exact Module.Finite.of_injective ev fun f f' h ↦
     cocycles₁_ext_of_closure_eq_top hS fun g hg ↦ congrFun h ⟨g, hg⟩
 
+/-- Every class in `H¹(G, A)` is the class of a one-cocycle: the projection
+`Z¹(G, A) → H¹(G, A)` is surjective. -/
+theorem H1π_surjective (A : Rep.{u} k G) : Function.Surjective (H1π A).hom :=
+  (ModuleCat.epi_iff_surjective _).1 inferInstance
+
 /-- **The first cohomology of a finitely generated group is finite.** For a finite module `A`
 over a Noetherian ring, `H¹(G, A)` is a quotient of the finite module `Z¹(G, A)`. -/
 instance {A : Rep.{u} k G} [IsNoetherianRing k] [Group.FG G] [Module.Finite k A] :
     Module.Finite k (H1 A) :=
-  Module.Finite.of_surjective (H1π A).hom <| (ModuleCat.epi_iff_surjective _).1 inferInstance
+  Module.Finite.of_surjective (H1π A).hom (H1π_surjective A)
 
 /-- A one-cocycle vanishing at every element of a list vanishes at its product. -/
 theorem cocycles₁_list_prod_eq_zero (f : cocycles₁ A) {l : List G} (hl : ∀ x ∈ l, f x = 0) :
