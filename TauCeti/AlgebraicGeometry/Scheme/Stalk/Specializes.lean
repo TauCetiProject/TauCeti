@@ -231,8 +231,9 @@ theorem specializes_of_comap_stalkSpecializes_maximalIdeal_le {x' : X} (h : x �
   have hsp := ((PrimeSpectrum.le_iff_specializes _ _).mp hle').map hU.fromSpec.continuous
   rwa [hU.fromSpec_primeIdealOf, hU.fromSpec_primeIdealOf] at hsp
 
-/-- The image in `X` of a point `q` of `Spec 𝒪_{X,x}` is a generization of `x`, and the prime of
-`𝒪_{X,x}` lying under the maximal ideal of its local ring is `q`. -/
+/-- For a point `q` of `Spec 𝒪_{X,x}`, whose image in `X` generizes `x`
+(`Scheme.range_fromSpecStalk`), the prime of `𝒪_{X,x}` lying under the maximal ideal of the local
+ring at that image is `q` itself. -/
 theorem comap_stalkSpecializes_maximalIdeal_fromSpecStalk {x : X} (q : Spec (X.presheaf.stalk x))
     (h : X.fromSpecStalk x q ⤳ x) :
     (maximalIdeal (X.presheaf.stalk (X.fromSpecStalk x q))).comap
