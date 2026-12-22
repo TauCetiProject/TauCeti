@@ -102,8 +102,8 @@ theorem fractionFrequency_eq_zero_of_not_monic (hmon : ¬ h₂.Monic) :
   funext r
   simp [fractionFrequency_apply, divByMonic_eq_of_not_monic _ hmon]
 
-/-- The numerator `T^L α` of the fraction frequency is `(T^L h₁) /ₘ h₂`: the polynomial part of
-`T^L h₁ / h₂` when `h₂` is monic, and `0` otherwise. -/
+/-- For `deg h₁ < deg h₂`, the numerator `T^L α` of the fraction frequency is `(T^L h₁) /ₘ h₂`:
+the polynomial part of `T^L h₁ / h₂` when `h₂` is monic, and `0` otherwise. -/
 theorem frequencyNumerator_fractionFrequency (hdeg : h₁.degree < h₂.natDegree) :
     frequencyNumerator (fractionFrequency L h₁ h₂) = (X ^ L * h₁) /ₘ h₂ := by
   refine frequencyNumerator_eq_of_degree_lt ?_
@@ -113,8 +113,9 @@ theorem frequencyNumerator_fractionFrequency (hdeg : h₁.degree < h₂.natDegre
     exact WithBot.add_lt_add_left WithBot.coe_ne_bot hdeg
   · simp [divByMonic_eq_of_not_monic _ hmon]
 
-/-- The polynomial form of the fraction frequency: `b` is the fraction frequency of `h₁ / h₂`
-exactly when the error `h₂ · T^L α - T^L h₁` has degree `< deg h₂`. -/
+/-- The polynomial form of the fraction frequency: for monic `h₂` with `deg h₁ < deg h₂`, `b` is
+the fraction frequency of `h₁ / h₂` exactly when the error `h₂ · T^L α - T^L h₁` has degree
+`< deg h₂`. -/
 theorem fractionFrequency_eq_iff_degree_lt (hmon : h₂.Monic) (hdeg : h₁.degree < h₂.natDegree) :
     fractionFrequency L h₁ h₂ = b ↔
       (h₂ * frequencyNumerator b - X ^ L * h₁).degree < (h₂.natDegree : WithBot ℕ) := by
@@ -134,8 +135,8 @@ theorem fractionFrequency_eq_iff_degree_lt (hmon : h₂.Monic) (hdeg : h₁.degr
     funext r
     rw [fractionFrequency_apply, hq, coeff_frequencyNumerator]
 
-/-- A fraction whose denominator is monic of degree exactly `m` is a Padé approximant of level
-`m` of `b` exactly when `b` is its fraction frequency. -/
+/-- A fraction `h₁ / h₂` with `h₂` monic of degree exactly `m` and `deg h₁ < m` is a Padé
+approximant of level `m` of `b` exactly when `b` is its fraction frequency. -/
 theorem isFrequencyPadeApproximant_iff_fractionFrequency_eq [DecidableEq (RatFunc K)]
     (hmon : h₂.Monic) (hdeg : h₂.natDegree = m) (h₁deg : h₁.degree < m) :
     IsFrequencyPadeApproximant m b h₁ h₂ ↔ fractionFrequency L h₁ h₂ = b := by
@@ -423,8 +424,10 @@ theorem exactDenominatorArc_zero : exactDenominatorArc K L 0 = {0} := by
     exact ⟨0, 1, monic_one, natDegree_one, by simp, fractionFrequency_zero_left L 1⟩
 
 variable (L) in
-/-- The fraction frequency of `c / (T - a)` is the geometric progression `b_r = c a^r`, the
-expansion `c / (T - a) = ∑_{r ≥ 0} c a^r T^(-(r+1))`. -/
+/-- The fraction frequency of `c / (T - a)` is the geometric progression with zero-based entry
+`r` (the coefficient of `T^(-(r+1))`) equal to `c a^r`, from the expansion
+`c / (T - a) = ∑_{r ≥ 0} c a^r T^(-(r+1))`; in the one-based indexing of the module docstring,
+`b_r = c a^(r-1)`. -/
 theorem fractionFrequency_C_X_sub_C (c a : K) :
     fractionFrequency L (C c) (X - C a) = fun r : Fin L => c * a ^ (r : ℕ) := by
   funext r
@@ -440,8 +443,10 @@ theorem fractionFrequency_C_X_sub_C (c a : K) :
   simp only [mul_comm (X ^ L), coeff_C_mul_X_pow, ↓reduceIte]
   exact mul_comm _ _
 
-/-- For `L ≠ 0`, the exact-denominator arc `U_1` consists of the geometric progressions
-`b_r = c a^r` with `c ≠ 0`, the frequencies of the reduced fractions `c / (T - a)`. -/
+/-- For `L ≠ 0`, the exact-denominator arc `U_1` consists of the geometric progressions whose
+zero-based entry `r` (the coefficient of `T^(-(r+1))`) is `c a^r` with `c ≠ 0`, that is
+`b_r = c a^(r-1)` in the one-based indexing of the module docstring. These are the frequencies
+of the reduced fractions `c / (T - a)`. -/
 theorem exactDenominatorArc_one (hL : L ≠ 0) :
     exactDenominatorArc K L 1 = {b | ∃ c ≠ 0, ∃ a : K, b = fun r : Fin L => c * a ^ (r : ℕ)} := by
   rw [← image_fractionFrequency_reducedFractionPairs (by omega)]
