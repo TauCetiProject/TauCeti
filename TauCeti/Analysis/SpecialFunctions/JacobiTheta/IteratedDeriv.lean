@@ -143,9 +143,9 @@ private lemma odd_index_pair (n k : ℕ) (z a b : ℂ) :
         (b * cexp ((2 * ((-((n : ℤ) + 1) : ℤ) : ℂ) + 1) * I * z)) =
     (2 * n + 1) ^ k * (a * (I ^ k * cexp ((2 * n + 1) * z * I)) +
       b * ((-I) ^ k * cexp (-((2 * n + 1) * z) * I))) := by
-  obtain ⟨e₁, e₂, -⟩ := cexp_odd_index n z 0
   have h : (2 * ((-((n : ℤ) + 1) : ℤ) : ℂ) + 1) * I = (2 * n + 1) * -I := by push_cast; ring
-  rw [e₁, e₂, h, Int.cast_natCast, mul_pow _ I, mul_pow _ (-I)]
+  rw [cexp_two_mul_natCast_add_one_mul_I_mul, cexp_two_mul_neg_succ_add_one_mul_I_mul, h,
+    Int.cast_natCast, mul_pow _ I, mul_pow _ (-I)]
   ring
 
 /-- The Fourier series of `θ₁` over `ℕ`, differentiated `k` times termwise:
@@ -160,7 +160,7 @@ theorem hasSum_iteratedDeriv_jacobiThetaOne (k : ℕ) (z : ℂ) (hτ : 0 < τ.im
   have hs : (-1 : ℂ) ^ (-((n : ℤ) + 1)) = -(-1) ^ n := by
     rw [← inv_zpow', inv_neg_one, zpow_add_one₀ (neg_ne_zero.2 one_ne_zero), zpow_natCast,
       mul_neg_one]
-  rw [odd_index_pair, (cexp_odd_index n z τ).2.2, hs, zpow_natCast, Int.cast_natCast]
+  rw [odd_index_pair, cexp_pi_mul_I_mul_neg_succ_add_half_sq, hs, zpow_natCast, Int.cast_natCast]
   linear_combination (I * (-1) ^ n * cexp (π * I * τ * ((n : ℂ) + 1 / 2) ^ 2) * (2 * n + 1) ^ k) *
       I_pow_mul_exp_sub_neg_I_pow_mul_exp ((2 * n + 1) * z) k +
     (2 * (-1) ^ n * cexp (π * I * τ * ((n : ℂ) + 1 / 2) ^ 2) * (2 * n + 1) ^ k *
@@ -173,7 +173,7 @@ theorem hasSum_iteratedDeriv_jacobiThetaTwo (k : ℕ) (z : ℂ) (hτ : 0 < τ.im
       Complex.cos ((2 * n + 1) * z + k * π / 2)) (iteratedDeriv k (jacobiThetaTwo · τ) z) := by
   refine (hasSum_int_iteratedDeriv_jacobiThetaTwo k z hτ).nat_add_neg_add_one.congr_fun
     fun n ↦ ?_
-  rw [odd_index_pair, (cexp_odd_index n z τ).2.2, Int.cast_natCast]
+  rw [odd_index_pair, cexp_pi_mul_I_mul_neg_succ_add_half_sq, Int.cast_natCast]
   linear_combination (-(cexp (π * I * τ * ((n : ℂ) + 1 / 2) ^ 2) * (2 * n + 1) ^ k)) *
     I_pow_mul_exp_add_neg_I_pow_mul_exp ((2 * n + 1) * z) k
 
@@ -186,10 +186,10 @@ private lemma even_index_pair (n k : ℕ) (z a b : ℂ) :
         (b * cexp (2 * ((-((n + 1 : ℕ) : ℤ) : ℤ) : ℂ) * I * z)) =
     (2 * ((n : ℂ) + 1)) ^ k * (a * (I ^ k * cexp (2 * ((n : ℂ) + 1) * z * I)) +
       b * ((-I) ^ k * cexp (-(2 * ((n : ℂ) + 1) * z) * I))) := by
-  obtain ⟨e₁, e₂, -⟩ := cexp_even_index n z 0
   have h₁ : 2 * (((n + 1 : ℕ) : ℤ) : ℂ) * I = 2 * ((n : ℂ) + 1) * I := by push_cast; ring
   have h₂ : 2 * ((-((n + 1 : ℕ) : ℤ) : ℤ) : ℂ) * I = 2 * ((n : ℂ) + 1) * -I := by push_cast; ring
-  rw [e₁, e₂, h₁, h₂, mul_pow _ I, mul_pow _ (-I)]
+  rw [cexp_two_mul_succ_mul_I_mul, cexp_two_mul_neg_succ_mul_I_mul, h₁, h₂, mul_pow _ I,
+    mul_pow _ (-I)]
   ring
 
 /-- The Fourier series of `θ₃` over `ℕ`, differentiated `k ≠ 0` times termwise:
@@ -202,7 +202,7 @@ theorem hasSum_iteratedDeriv_jacobiThetaThree {k : ℕ} (hk : k ≠ 0) (z : ℂ)
   rw [← hasSum_nat_add_iff' 1] at h
   convert h using 1
   · funext n
-    rw [even_index_pair, (cexp_even_index n z τ).2.2, Int.cast_natCast, Nat.cast_succ]
+    rw [even_index_pair, cexp_pi_mul_I_mul_neg_succ_sq, Int.cast_natCast, Nat.cast_succ]
     linear_combination (-(cexp (π * I * τ * ((n : ℂ) + 1) ^ 2) * (2 * ((n : ℂ) + 1)) ^ k)) *
       I_pow_mul_exp_add_neg_I_pow_mul_exp (2 * ((n : ℂ) + 1) * z) k
   · simp [hk]
@@ -217,7 +217,7 @@ theorem hasSum_iteratedDeriv_jacobiThetaFour {k : ℕ} (hk : k ≠ 0) (z : ℂ) 
   rw [← hasSum_nat_add_iff' 1] at h
   convert h using 1
   · funext n
-    rw [even_index_pair, (cexp_even_index n z τ).2.2, ← inv_zpow', inv_neg_one, zpow_natCast,
+    rw [even_index_pair, cexp_pi_mul_I_mul_neg_succ_sq, ← inv_zpow', inv_neg_one, zpow_natCast,
       Int.cast_natCast, Nat.cast_succ]
     linear_combination (-((-1) ^ (n + 1) * cexp (π * I * τ * ((n : ℂ) + 1) ^ 2) *
       (2 * ((n : ℂ) + 1)) ^ k)) *

@@ -38,6 +38,8 @@ It also gives a signed exponential form of the sine addition formula, and writes
 * `Complex.hasSum_four_mul_pow_mul_sin`: for `‖x‖ e^{2|Im z|} < 1`, the Fourier series
   `4x sin 2z / (1 − 2x cos 2z + x²) = 4 ∑_{m ≥ 1} xᵐ sin 2mz`, from the geometric series in
   `x e^{±2iz}`.
+* `Complex.I_pow_mul_exp_mul_I`, `Complex.neg_I_pow_mul_exp_neg_mul_I`:
+  `iᵏ e^{ix} = e^{i(x + kπ/2)}` and `(-i)ᵏ e^{-ix} = e^{-i(x + kπ/2)}`.
 * `Complex.I_pow_mul_exp_add_neg_I_pow_mul_exp`, `Complex.I_pow_mul_exp_sub_neg_I_pow_mul_exp`:
   `iᵏ e^{ix} + (-i)ᵏ e^{-ix} = 2 cos(x + kπ/2)` and `iᵏ e^{ix} - (-i)ᵏ e^{-ix} = 2i sin(x + kπ/2)`.
 
@@ -225,16 +227,15 @@ theorem hasSum_four_mul_pow_mul_sin {x z : ℂ} (h : ‖x‖ * Real.exp (2 * |z.
     field_simp
     ring
 
-
 /-- `iᵏ e^{ix} = e^{i(x + kπ/2)}`. -/
-private lemma I_pow_mul_exp_mul_I (x : ℂ) (k : ℕ) :
+theorem I_pow_mul_exp_mul_I (x : ℂ) (k : ℕ) :
     I ^ k * exp (x * I) = exp ((x + k * π / 2) * I) := by
   rw [← congrArg (· ^ k) exp_pi_div_two_mul_I, ← exp_natCast_mul, ← exp_add]
   congr 1
   ring
 
 /-- `(-i)ᵏ e^{-ix} = e^{-i(x + kπ/2)}`. -/
-private lemma neg_I_pow_mul_exp_neg_mul_I (x : ℂ) (k : ℕ) :
+theorem neg_I_pow_mul_exp_neg_mul_I (x : ℂ) (k : ℕ) :
     (-I) ^ k * exp (-x * I) = exp (-(x + k * π / 2) * I) := by
   rw [← inv_I, inv_pow, ← congrArg (· ^ k) exp_pi_div_two_mul_I, ← exp_natCast_mul, ← exp_neg,
     ← exp_add]
