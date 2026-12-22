@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 public import TauCeti.LinearAlgebra.Matrix.Metzler
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Reversal of rate matrices
@@ -143,9 +144,7 @@ vanishes, then `Q.reversedRate p = D⁻¹ Qᵀ D`, where `D` is the diagonal mat
 theorem reversedRate_eq_inv_diagonal_mul_transpose_mul (Q : Matrix S S R) {p : S → R}
     (hp : ∀ i, p i ≠ 0) (hstat : p ᵥ* Q = 0) :
     Q.reversedRate p = (diagonal p)⁻¹ * Qᵀ * diagonal p := by
-  have hD : IsUnit (diagonal p).det := by
-    rw [det_diagonal]
-    exact (prod_ne_zero_iff.mpr fun i _ ↦ hp i).isUnit
+  have hD : IsUnit (diagonal p).det := isUnit_det_diagonal_iff.mpr fun i ↦ (hp i).isUnit
   have h := diagonal_mul_reversedRate Q hp
   rw [hstat, diagonal_zero', sub_zero] at h
   rw [Matrix.mul_assoc, ← h]

@@ -42,10 +42,10 @@ For constant rates `Q` and constant masses `π`, the reversed transition functio
 has entries `π j * exp ((v - u) • Q) j i / π i`. Suppose further that no entry of `π` vanishes.
 When `π` is also stationary, the reversed transition function is the propagator of
 the constant rates `Q.reversedRate π = D⁻¹ Qᵀ D`
-(`reversedTransition_const_eq_propagator_reversedRate`). It is the forward transition function
-at all times exactly when `Q` satisfies detailed balance for `π`
-(`reversedTransition_const_eq_propagator_iff`): the reversed chain then has the transition
-function of the forward one.
+(`reversedTransition_const_eq_propagator_reversedRate`). Without assuming stationarity, it is
+the forward transition function at all times `u ≤ v` exactly when `Q` satisfies detailed balance
+for `π` (`reversedTransition_const_eq_propagator_iff`): the reversed chain then has the
+transition function of the forward one.
 
 ## References
 
