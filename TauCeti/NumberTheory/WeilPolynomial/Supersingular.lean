@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilPolynomial.FrobeniusAngle
-public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 import TauCeti.RingTheory.Polynomial.SqrtScaleRoots
 import TauCeti.NumberTheory.WeilNumber.Integral
+import TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Data.Nat.Factorization.PrimePow
+import Mathlib.NumberTheory.MahlerMeasure
 import Mathlib.Tactic.WLOG
 
 /-!
@@ -152,24 +152,18 @@ theorem IsWeilPolynomial.exists_pow_eq_of_isIntegral {q : ℕ} {P : ℤ[X]}
   rcases eq_or_ne q 0 with rfl | hq
   · have hz0 : z = 0 := by simpa using hP.norm_eq_of_mem_aroots hz
     exact ⟨1, one_pos, by simp [hz0]⟩
-  -- `z ^ 2 / q` is a Weil number of weight `0`; for `q = 1` use the auxiliary base `2`.
+  rcases (Nat.one_le_iff_ne_zero.mpr hq).eq_or_lt with rfl | h1
+  · obtain ⟨m, hm, h⟩ := pow_eq_one_of_mahlerMeasure_eq_one (by simpa using hP.mahlerMeasure_map)
+      (hP.ne_zero_of_mem_aroots le_rfl hz) hz
+    exact ⟨m, hm, by rw [mul_comm, pow_mul, h]; simp⟩
+  -- `z ^ 2 / q` is a Weil number of weight `0`.
   have hfin : IsOfFinOrder (z ^ 2 / (q : ℂ)) := by
-    rcases (Nat.one_le_iff_ne_zero.mpr hq).eq_or_lt with rfl | h1
-    · have hw : IsWeilNumber (2 : ℝ) 0 z := by
-        refine IsWeilNumber.of_aeval_eq_zero (P := P.map (algebraMap ℤ ℚ)) one_lt_two
-          (hP.monic.map _).ne_zero ?_ fun w hw => ?_
-        · rw [aeval_map_algebraMap]
-          exact (mem_aroots.mp hz).2
-        · rw [aroots_map] at hw
-          simp [hP.norm_eq_of_mem_aroots hw]
-      have hw2 : IsWeilNumber (2 : ℝ) 0 (z ^ 2) := by simpa using hw.pow 2
-      simpa using hw2.isOfFinOrder_of_isIntegral (by simpa using hint)
-    · have hw := ((isWeilPolynomial_iff_isWeilNumber_of_one_lt h1).mp hP).2 z hz
-      have hr := isWeilNumber_ratCast (K := ℂ) (q := (q : ℚ)) (Nat.one_lt_cast.mpr h1)
-      rw [Rat.cast_natCast, Rat.cast_natCast] at hr
-      have h0 : IsWeilNumber (q : ℝ) 0 (z ^ 2 / (q : ℂ)) := by
-        simpa [div_eq_mul_inv] using (hw.pow 2).mul hr.inv
-      exact h0.isOfFinOrder_of_isIntegral hint
+    have hw := ((isWeilPolynomial_iff_isWeilNumber_of_one_lt h1).mp hP).2 z hz
+    have hr := isWeilNumber_ratCast (K := ℂ) (q := (q : ℚ)) (Nat.one_lt_cast.mpr h1)
+    rw [Rat.cast_natCast, Rat.cast_natCast] at hr
+    have h0 : IsWeilNumber (q : ℝ) 0 (z ^ 2 / (q : ℂ)) := by
+      simpa [div_eq_mul_inv] using (hw.pow 2).mul hr.inv
+    exact h0.isOfFinOrder_of_isIntegral hint
   obtain ⟨m, hm, h1⟩ := isOfFinOrder_iff_pow_eq_one.mp hfin
   refine ⟨m, hm, ?_⟩
   rw [div_pow, ← pow_mul] at h1
