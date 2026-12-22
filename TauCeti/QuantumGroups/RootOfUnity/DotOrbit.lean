@@ -7,9 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
 public import TauCeti.QuantumGroups.RootOfUnity.LevelAlcove
-import TauCeti.LinearAlgebra.RootSystem.Chamber
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.ReducibleAlcove
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Dominant
 
 /-!
 # Regular dot orbits of the level-`ℓ` affine Weyl group meet the alcove once
@@ -129,7 +128,8 @@ theorem existsUnique_dotAction_forall_coroot'_add_weylVector_lt {x : M}
       Int.toNat_of_nonneg (by omega : (0 : ℤ) ≤ n - 1), Int.cast_sub, Int.cast_one]
   · rintro y ⟨⟨hy, hyA⟩, g, hg, rfl⟩
     -- `y + ρ` is strictly dominant, so it lies in the open alcove, and `g = f` by freeness.
-    have hyA' := (hmem _).mpr fun j hj ↦ ⟨coroot'_add_weylVector_pos_of_integral hy hj, hyA j hj⟩
+    have hyA' := (hmem _).mpr fun j hj ↦
+      ⟨coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hy) hj, hyA j hj⟩
     rw [AffineEquiv.dotAction_apply, sub_add_cancel] at hyA'
     have hgf : g * f⁻¹ = 1 :=
       (b.levelPairing hd ℓ).eq_one_of_mem_affineWeylGroup_of_forall_isPos
@@ -158,7 +158,8 @@ theorem existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing
       y + weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) ↔
         ∀ j, b.IsPos j → P.coroot' j (y + weylVector P b) < rootLevel d ℓ j := by
     rw [mem_fundamentalAlcove_levelPairing_iff]
-    exact forall₂_congr fun j hj ↦ and_iff_right (coroot'_add_weylVector_pos_of_integral hy hj)
+    exact forall₂_congr fun j hj ↦ and_iff_right
+      (coroot'_add_weylVector_pos (mem_dominantChamber_of_forall_exists_natCast hy) hj)
   simpa only [and_congr_right (h _)] using
     b.existsUnique_dotAction_forall_coroot'_add_weylVector_lt hd hx hreg
 

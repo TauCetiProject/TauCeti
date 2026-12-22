@@ -7,33 +7,33 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 import Mathlib.Data.Int.Interval
-import TauCeti.LinearAlgebra.RootSystem.Chamber
+import TauCeti.LinearAlgebra.RootSystem.BoundedValues
 import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
+import TauCeti.LinearAlgebra.RootSystem.Finite.CanonicalBilinear
 import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 
 /-!
 # The fundamental alcove without irreducibility
 
-Let `P` be a finite, reduced, crystallographic root pairing over a linearly ordered field, with a
-base `b`. Call the set of points `x` of the coweight space with `0 < α(x) < 1` for every positive
-root `α` the open alcove. This file proves, without assuming that `P` is irreducible or that its
-roots span:
+Let `P` be a finite, crystallographic root pairing over a linearly ordered field, with a base `b`.
+Call the set of points `x` of the coweight space with `0 < α(x) < 1` for every positive root `α` the
+open alcove. This file proves, without assuming that `P` is irreducible or that its roots span:
 
 * a point at which every root is bounded below by an integer is carried by the affine Weyl group to
   a point with `0 ≤ α ≤ 1` for every positive root `α`
   (`RootPairing.Base.exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc`), and to a point of the
   open alcove if it lies on no affine root hyperplane
   (`RootPairing.Base.exists_mem_affineWeylGroup_forall_isPos_root'_mem_Ioo`);
-* only the identity carries a point of the open alcove into the open alcove
+* only the identity carries a point of the open alcove into the open alcove, if `P` is reduced
   (`RootPairing.Base.eq_one_of_mem_affineWeylGroup_of_forall_isPos`);
 * the open alcove has a point (`RootPairing.Base.exists_forall_isPos_root'_mem_Ioo`).
 
-So the open alcove is a fundamental domain for the affine Weyl group on the points which lie on no
-affine root hyperplane and at which every root is bounded below by an integer. Over an archimedean
-field the bound holds at every point. Over a non-archimedean field it cannot be dropped: the affine
-Weyl group changes the value of a root to that of another root plus an integer, so a point at which
-every root is infinitely large in absolute value is not carried into the closed alcove.
+So for reduced `P` the open alcove is a fundamental domain for the affine Weyl group on the points
+which lie on no affine root hyperplane and at which every root is bounded below by an integer. Over
+an archimedean field the bound holds at every point. Over a non-archimedean field it cannot be
+dropped: the affine Weyl group changes the value of a root to that of another root plus an integer,
+so a point at which every root is infinitely large in absolute value is not carried into the closed
+alcove.
 
 For an irreducible root pairing these points are the fundamental alcove
 `RootPairing.fundamentalAlcove`, and the statements are those of
@@ -131,14 +131,11 @@ private theorem corootForm_affineCoreflection_sub_lt {i : ι} {c : K} {y p : N}
       P.CorootForm (y - p) (y - p) := by
   set a := P.root' i y - c with ha
   set B := P.CorootForm (P.coroot i) (P.coroot i) with hB
-  have hpos : 0 < B := by
-    rw [hB, corootForm_apply_apply]
-    refine Finset.sum_pos' (fun j _ ↦ mul_self_nonneg _) ⟨i, Finset.mem_univ i, ?_⟩
-    rw [root'_coroot_eq_pairing, pairing_same]
-    norm_num
+  have hpos : 0 < B :=
+    P.flip.rootForm_pos_of_ne_zero (Submodule.subset_span (Set.mem_range_self i)) (P.flip.ne_zero i)
   have h1 := P.two_mul_corootForm_coroot_apply i (y - p)
-  have h2 : P.CorootForm (y - p) (P.coroot i) = P.CorootForm (P.coroot i) (y - p) := by
-    simp only [corootForm_apply_apply, mul_comm]
+  have h2 : P.CorootForm (y - p) (P.coroot i) = P.CorootForm (P.coroot i) (y - p) :=
+    P.flip.rootForm_symmetric.eq _ _
   have h3 : P.root' i (y - p) = a - (P.root' i p - c) := by rw [map_sub, ha]; ring
   have key : P.CorootForm (P.affineCoreflection i c y - p) (P.affineCoreflection i c y - p) =
       P.CorootForm (y - p) (y - p) + B * (a * (P.root' i p - c)) := by
@@ -151,14 +148,13 @@ private theorem corootForm_affineCoreflection_sub_lt {i : ι} {c : K} {y p : N}
 
 end Form
 
+omit [P.IsCrystallographic] in
 /-- There is a point at which every positive root lies strictly between `0` and `1`. -/
-theorem exists_forall_isPos_root'_mem_Ioo [P.IsReduced] (b : P.Base) :
+theorem exists_forall_isPos_root'_mem_Ioo (b : P.Base) :
     ∃ p : N, ∀ j, b.IsPos j → P.root' j p ∈ Ioo 0 1 := by
   have := Fintype.ofFinite ι
-  have : P.flip.IsReduced := P.instFlipIsReduced
-  have : P.flip.flip.IsReduced := ‹P.IsReduced›
-  obtain ⟨q, hq⟩ := openDominantChamber_nonempty P.flip b.flip
-  have hq' : ∀ i ∈ b.support, 0 < P.root' i q := (mem_openDominantChamber _ _ _).mp hq
+  obtain ⟨q, hq⟩ := b.exists_forall_root'_eq fun _ ↦ 1
+  have hq' : ∀ i ∈ b.support, 0 < P.root' i q := fun i hi ↦ (hq i hi).symm ▸ one_pos
   have hS : 0 < 1 + ∑ j, |P.root' j q| :=
     add_pos_of_pos_of_nonneg one_pos (Finset.sum_nonneg fun _ _ ↦ abs_nonneg _)
   refine ⟨(1 + ∑ j, |P.root' j q|)⁻¹ • q, fun j hj ↦ ?_⟩
@@ -168,57 +164,6 @@ theorem exists_forall_isPos_root'_mem_Ioo [P.IsReduced] (b : P.Base) :
   have := Finset.single_le_sum (f := fun j ↦ |P.root' j q|) (fun _ _ ↦ abs_nonneg _)
     (Finset.mem_univ j)
   linarith [le_abs_self (P.root' j q)]
-
-omit [P.IsCrystallographic] in
-/-- If every root is bounded below by an integer at `x`, then one natural number bounds the absolute
-values of all roots at `x`. -/
-private theorem exists_forall_abs_root'_le {x : N} (hx : ∀ j, ∃ n : ℤ, (n : K) < P.root' j x) :
-    ∃ D : ℕ, ∀ j, |P.root' j x| ≤ D := by
-  have := Fintype.ofFinite ι
-  let := P.indexNeg
-  choose n hn using hx
-  have hle (j : ι) : -(n j : K) ≤ (∑ i, (n i).natAbs : ℕ) := by
-    have h1 := Finset.single_le_sum (f := fun i ↦ (n i).natAbs) (fun _ _ ↦ Nat.zero_le _)
-      (Finset.mem_univ j)
-    have h2 : -n j ≤ ((∑ i, (n i).natAbs : ℕ) : ℤ) := by omega
-    have h3 := Int.cast_le (R := K).mpr h2
-    rwa [Int.cast_neg, Int.cast_natCast] at h3
-  refine ⟨∑ i, (n i).natAbs, fun j ↦ abs_le.mpr ⟨by linarith [hn j, hle j], ?_⟩⟩
-  have h := hn (-j)
-  simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h
-  linarith [hle (-j)]
-
-omit [Finite ι] [P.IsCrystallographic] in
-/-- If `y` is at least as near to `p` as `x` for the canonical form, then every root takes nearly
-the same value at `y` as at `p`: the difference is at most `|Φ| (D + 1)`, where `D` bounds the roots
-at `x` and `1` bounds them at `p`. -/
-private theorem abs_root'_sub_le_of_corootForm_sub_le [Fintype ι] {p x y : N} {D : ℕ}
-    (hp : ∀ j, |P.root' j p| ≤ 1) (hD : ∀ j, |P.root' j x| ≤ D)
-    (h : P.CorootForm (y - p) (y - p) ≤ P.CorootForm (x - p) (x - p)) (j : ι) :
-    |P.root' j y - P.root' j p| ≤ (Fintype.card ι * (D + 1) : ℕ) := by
-  rw [corootForm_apply_apply, corootForm_apply_apply] at h
-  simp only [map_sub] at h
-  -- Each of the `|Φ|` squares in the form at `x - p` is at most `(D + 1)²`.
-  have hx : ∑ i, (P.root' i x - P.root' i p) * (P.root' i x - P.root' i p) ≤
-      Fintype.card ι * ((D : K) + 1) ^ 2 := by
-    refine (Finset.sum_le_card_nsmul _ _ (((D : K) + 1) ^ 2) fun i _ ↦ ?_).trans_eq
-      (by rw [nsmul_eq_mul, Finset.card_univ])
-    rw [← pow_two]
-    refine sq_le_sq' ?_ ?_ <;> linarith [abs_le.mp (hD i), abs_le.mp (hp i)]
-  have hcard : (1 : K) ≤ Fintype.card ι := by
-    exact_mod_cast Fintype.card_pos_iff.mpr ⟨j⟩
-  refine abs_le_of_sq_le_sq ?_ (Nat.cast_nonneg _)
-  -- One square is at most the form at `y - p`, hence at most the form at `x - p`.
-  calc (P.root' j y - P.root' j p) ^ 2
-      ≤ ∑ i, (P.root' i y - P.root' i p) * (P.root' i y - P.root' i p) := by
-        rw [pow_two]
-        exact Finset.single_le_sum
-          (f := fun i ↦ (P.root' i y - P.root' i p) * (P.root' i y - P.root' i p))
-          (fun _ _ ↦ mul_self_nonneg _) (Finset.mem_univ j)
-    _ ≤ Fintype.card ι * ((D : K) + 1) ^ 2 := h.trans hx
-    _ ≤ Fintype.card ι * (Fintype.card ι * ((D : K) + 1) ^ 2) :=
-        le_mul_of_one_le_left (by positivity) hcard
-    _ = ((Fintype.card ι * (D + 1) : ℕ) : K) ^ 2 := by push_cast; ring
 
 omit [Finite ι] in
 /-- Among the points of an orbit of the affine Weyl group on which every root is bounded below by an
@@ -246,8 +191,11 @@ private theorem exists_forall_corootForm_sub_le [Fintype ι] {p : N} (hp : ∀ j
     rw [← hform, ← hform] at hle
     obtain ⟨j', m, hm⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf j
     refine Set.mem_iUnion.mpr ⟨j', m, ?_, (hm x).symm⟩
-    have h2 : |P.root' j (f x) - P.root' j p| ≤ (R : K) :=
-      abs_root'_sub_le_of_corootForm_sub_le hp hD hle j
+    have h2 : |P.root' j (f x) - P.root' j p| ≤ (R : K) := by
+      have h := P.abs_root'_le_of_corootForm_le (C := (D : K) + 1) (fun i ↦ ?_) hle j
+      · simpa [R] using h
+      · rw [map_sub]
+        exact (abs_sub _ _).trans (add_le_add (hD i) (hp i))
     have h3 := abs_le.mp (hD j')
     have h4 := abs_le.mp (hp j)
     rw [hm x, abs_le] at h2
@@ -266,7 +214,7 @@ private theorem exists_forall_corootForm_sub_le [Fintype ι] {p : N} (hp : ∀ j
 `0 ≤ α ≤ 1`**, without irreducibility: some element of the affine Weyl group carries it to a point
 at which every positive root takes a value in `[0, 1]`. Over an archimedean field the hypothesis
 holds at every point. -/
-theorem exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc [P.IsReduced] (b : P.Base) {x : N}
+theorem exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc (b : P.Base) {x : N}
     (hx : ∀ j, ∃ n : ℤ, (n : K) < P.root' j x) :
     ∃ f ∈ P.affineWeylGroup, ∀ j, b.IsPos j → P.root' j (f x) ∈ Icc 0 1 := by
   have := Fintype.ofFinite ι
@@ -289,7 +237,7 @@ theorem exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc [P.IsReduced] (b :
 /-- **A point lying on no affine root hyperplane, at which every root is bounded below by an
 integer, is carried into the open alcove `0 < α < 1`**, without irreducibility. Over an archimedean
 field the bound holds at every point. -/
-theorem exists_mem_affineWeylGroup_forall_isPos_root'_mem_Ioo [P.IsReduced] (b : P.Base) {x : N}
+theorem exists_mem_affineWeylGroup_forall_isPos_root'_mem_Ioo (b : P.Base) {x : N}
     (hx : ∀ j, ∃ n : ℤ, (n : K) < P.root' j x) (hreg : ∀ j (k : ℤ), P.root' j x ≠ k) :
     ∃ f ∈ P.affineWeylGroup, ∀ j, b.IsPos j → P.root' j (f x) ∈ Ioo 0 1 := by
   obtain ⟨f, hf, h⟩ := b.exists_mem_affineWeylGroup_forall_isPos_root'_mem_Icc hx
