@@ -89,8 +89,9 @@ theorem apply_toRows₂_eq_mul_adjugate {A C a b : Type*} [CommRing A] [CommMono
     {M : Matrix (b ⊕ a) (b ⊕ a) O} (hM : IsUnit M.det) :
     Φ (M.toRows₂.map Subtype.val) = Ring.inverse (χ M.det) *
       (χ (M.det ^ Fintype.card b) * Ψ (M.adjugate.toCols₁.map Subtype.val)) := by
-  let g : GL (b ⊕ a) O := (nonsingInvUnit M hM)⁻¹
-  have hg : g⁻¹.val = M := by simp [g, nonsingInvUnit]
+  let g : GL (b ⊕ a) O := (GeneralLinearGroup.mk'' M hM)⁻¹
+  have hg : g⁻¹.val = M := by
+    rw [inv_inv, GeneralLinearGroup.val_mk'']
   have hMg : M * g.val = 1 := by rw [← hg, Units.inv_mul]
   -- The scalar matrix of `det M` is a change of basis taking the first columns of `M⁻¹` to those
   -- of the adjugate.

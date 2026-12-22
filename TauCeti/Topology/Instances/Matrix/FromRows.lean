@@ -22,4 +22,7 @@ public section
 theorem Continuous.matrix_fromRows {X R m₁ m₂ n : Type*} [TopologicalSpace X] [TopologicalSpace R]
     {A : X → Matrix m₁ n R} {B : X → Matrix m₂ n R} (hA : Continuous A) (hB : Continuous B) :
     Continuous fun x ↦ Matrix.fromRows (A x) (B x) :=
-  continuous_matrix <| by rintro (i | i) j <;> simpa using Continuous.matrix_elem ‹_› i j
+  continuous_matrix <| by
+    rintro (i | i) j
+    · simpa using hA.matrix_elem i j
+    · simpa using hB.matrix_elem i j

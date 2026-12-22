@@ -117,7 +117,8 @@ theorem isClopen_setOf_exists_toRows₂_inv_eq {R a b : Type*} [CommRing R] [Top
       refine ⟨(g⁻¹.val.toRows₂, g⁻¹.val.toRows₁), ?_, rfl⟩
       simpa only [S, Set.mem_ofPred_eq, fromRows_toRows] using isUnits_det_units g⁻¹
     · rintro ⟨⟨X, Y⟩, hp, rfl⟩
-      exact ⟨(nonsingInvUnit _ hp)⁻¹, by simp [nonsingInvUnit]⟩
+      exact ⟨(GeneralLinearGroup.mk'' _ hp)⁻¹, by
+        rw [inv_inv, GeneralLinearGroup.val_mk'', toRows₂_fromRows]⟩
   rw [h]
   exact ⟨isClosedMap_fst_of_compactSpace _ hS.isClosed, isOpenMap_fst _ hS.isOpen⟩
 

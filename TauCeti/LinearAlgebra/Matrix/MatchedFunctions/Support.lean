@@ -66,6 +66,6 @@ theorem exists_mem_unimodularFrames_of_col_ne_zero (h : O.AreMatrixPartners χ �
     ∃ U ∈ unimodularFrames O (b ⊕ a) b, U.map O.subtype = Z := by
   obtain ⟨g, hg⟩ := h.col_support Z hZ
   exact ⟨g.val.toCols₁, mem_unimodularFrames_iff.mpr
-    ⟨g⁻¹.val.toRows₁, g.toRows₁_coe_inv_mul_toCols₁⟩, hg⟩
+    ⟨g⁻¹.val.toRows₁, g.toRows₁_coe_inv_mul_toCols₁⟩, by simpa only [Subring.coe_subtype] using hg⟩
 
 end Subring.AreMatrixPartners
