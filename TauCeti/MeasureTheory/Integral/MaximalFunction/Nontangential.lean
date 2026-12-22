@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction
--- Proof-only: `TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction` and
--- `TauCeti.lintegral_le_measure_univ_mul_maximalFunction`.
+-- Proof-only: `TauCeti.lintegral_eNorm_dilation_mul_le_lintegral_mul_maximalFunction`.
 import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 -- Proof-only: additive Haar measures on finite-dimensional real spaces are negation-invariant.
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -26,8 +25,9 @@ nontangential cone `dist y x ≤ α * ε`:
 `∫⁻ z, ‖k_ε z‖ₑ * ‖f (y - z)‖ₑ ∂μ ≤ (∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ) * M f x`
 
 (`AntitoneOn.lintegral_eNorm_dilation_mul_le_of_dist_le`), where `M f` is the centred maximal
-function `TauCeti.maximalFunction`. Finiteness of the shifted-profile constant
-`∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ` is established in `TauCeti.MeasureTheory.Integral.Radial.Shift`.
+function `TauCeti.maximalFunction`. When `ρ 0 ≠ ∞` and `∫⁻ z, ρ ‖z‖ ∂μ ≠ ∞`, finiteness of
+the shifted-profile constant `∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ` is established in
+`TauCeti.MeasureTheory.Integral.Radial.Shift`.
 
 ## Main declarations
 
@@ -67,14 +67,9 @@ theorem lintegral_eNorm_dilation_mul_le_of_dist_le (hρ : AntitoneOn ρ (Ici 0))
   by_cases hmass : ∫⁻ z, ρ (max (‖z‖ - α) 0) ∂μ = ∞
   · rw [hmass]
     by_cases hM : TauCeti.maximalFunction μ f x = 0
-    · have hf0 : ∀ᵐ z ∂μ, ‖f z‖ₑ = 0 :=
-        (lintegral_eq_zero_iff' hf).1 <| le_antisymm
-          ((TauCeti.lintegral_le_measure_univ_mul_maximalFunction x).trans (by simp [hM]))
-          zero_le
-      have hf0' : ∀ᵐ z ∂μ, ‖f (y - z)‖ₑ = 0 := by
-        simpa [sub_eq_add_neg] using
-          ((measurePreserving_add_left μ y).comp
-            (Measure.measurePreserving_neg μ)).quasiMeasurePreserving.ae hf0
+    · have hf0' : ∀ᵐ z ∂μ, ‖f (y - z)‖ₑ = 0 :=
+        (Measure.measurePreserving_sub_left μ y).quasiMeasurePreserving.ae
+          (TauCeti.ae_enorm_eq_zero_of_maximalFunction_eq_zero hf hM)
       rw [lintegral_congr_ae (g := fun _ => 0) (hf0'.mono fun _ hz => by simp [hz]), lintegral_zero]
       exact zero_le
     · rw [ENNReal.top_mul hM]; exact le_top
@@ -87,9 +82,7 @@ theorem lintegral_eNorm_dilation_mul_le_of_dist_le (hρ : AntitoneOn ρ (Ici 0))
     have h1 : ‖ε⁻¹ • (y - x)‖ ≤ α := by
       rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hε.le), inv_mul_le_iff₀ hε, ← dist_eq_norm]
       linarith
-    have h2 := norm_add_le (ε⁻¹ • (y - x) + u) (-(ε⁻¹ • (y - x)))
-    simp only [add_neg_cancel_comm, norm_neg] at h2
-    linarith
+    linarith [norm_le_add_norm_add' (ε⁻¹ • (y - x)) u]
   have hfin : ∀ᵐ u ∂μ, ‖k (ε⁻¹ • (y - x) + u)‖ₑ ≠ ∞ := by
     filter_upwards [hk', ae_lt_top (hρ'_anti.measurable.comp measurable_norm) hmass] with u hu hlt
     exact (hu.trans_lt hlt).ne
