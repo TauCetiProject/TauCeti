@@ -90,23 +90,17 @@ theorem metricProj_Icc {a b : ℝ} (hab : a ≤ b) (x : ℝ) :
 
 /-- The metric projection of `ℝ` onto the half-line `Set.Ici a` is `max a x`. -/
 @[simp]
-theorem metricProj_Ici (a x : ℝ) : metricProj (Ici a) x = max a x := by
-  refine metricProj_eq_of_forall_inner_sub_sub_nonpos (le_max_left a x) fun z hz ↦ ?_
-  rw [Real.inner_apply]
-  rcases le_total x a with h | h
-  · rw [max_eq_left h]
-    exact mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 h) (sub_nonneg.2 hz)
-  · rw [max_eq_right h, sub_self, zero_mul]
+theorem metricProj_Ici (a x : ℝ) : metricProj (Ici a) x = max a x :=
+  metricProj_eq_of_forall_inner_sub_sub_nonpos (le_max_left a x) fun z hz ↦ by
+    simpa only [Real.inner_apply, mul_comm, min_eq_right (max_le_max_right x hz)] using
+      sub_min_max_mul_sub_min_max_nonpos hz (le_max_left z x) x
 
 /-- The metric projection of `ℝ` onto the half-line `Set.Iic b` is `min b x`. -/
 @[simp]
-theorem metricProj_Iic (b x : ℝ) : metricProj (Iic b) x = min b x := by
-  refine metricProj_eq_of_forall_inner_sub_sub_nonpos (min_le_left b x) fun z hz ↦ ?_
-  rw [Real.inner_apply]
-  rcases le_total b x with h | h
-  · rw [min_eq_left h]
-    exact mul_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 h) (sub_nonpos.2 hz)
-  · rw [min_eq_right h, sub_self, zero_mul]
+theorem metricProj_Iic (b x : ℝ) : metricProj (Iic b) x = min b x :=
+  metricProj_eq_of_forall_inner_sub_sub_nonpos (min_le_left b x) fun z hz ↦ by
+    simpa only [Real.inner_apply, mul_comm, max_eq_right (min_le_right z x)] using
+      sub_min_max_mul_sub_min_max_nonpos (min_le_left z x) hz x
 
 end Real
 

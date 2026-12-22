@@ -22,13 +22,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- The metric projection onto the closed unit ball is `x / max 1 ‖x‖`. -/
 example (x : E) : metricProj (closedBall (0 : E) 1) x = (max 1 ‖x‖)⁻¹ • x := by
-  rw [metricProj_closedBall 0 zero_le_one, centeredRadialRetraction_zero, radialRetraction_def]
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp
-  have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
-  rcases le_total ‖x‖ 1 with h | h
-  · rw [max_eq_left h, inv_one, min_eq_left (one_le_one_div hx' h)]
-  · rw [max_eq_right h, min_eq_right ((div_le_one hx').2 h), one_div]
+  rw [metricProj_closedBall 0 zero_le_one, centeredRadialRetraction_zero, max_comm]
+  exact (eq_inv_smul_iff₀ (by positivity)).2 (max_norm_one_smul_radialRetraction_one x)
 
 /-- The metric projection onto the nonnegative orthant of `EuclideanSpace ℝ ι` is the
 coordinatewise positive part `max (x i) 0`. -/
