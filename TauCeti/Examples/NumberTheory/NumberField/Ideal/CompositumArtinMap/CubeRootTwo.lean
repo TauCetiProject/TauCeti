@@ -17,7 +17,9 @@ import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -74,7 +76,6 @@ include hK hx hw
 `(x + 1)³ = 3 (x² + x + 1)` with `x² + x + 1` a unit, so `3 ∈ 𝔓³`. -/
 private lemma ramificationIdx_eq_three_and_inertiaDeg_eq_one :
     w.asIdeal.ramificationIdx (𝓞 ℚ) = 3 ∧ w.asIdeal.inertiaDeg (𝓞 ℚ) = 1 := by
-  have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   have hw3 := TauCeti.Examples.RestrictedRamification.three_mem_pow_three_of_pow_three_eq_two hx
     w.isPrime hw
   -- `3 ∈ 𝔓 ^ 3`, so the ramification index over `ℤ` is at least `3`.
@@ -83,8 +84,9 @@ private lemma ramificationIdx_eq_three_and_inertiaDeg_eq_one :
   have he : 3 ≤ w.asIdeal.ramificationIdx (𝓞 ℚ) := by
     have hv := (w.intValuation_le_pow_iff_mem ((3 : ℕ) : 𝓞 K) 3).mpr <| by
       rwa [Nat.cast_ofNat]
-    rwa [w.intValuation_natCast_eq_exp_neg_ramificationIdx, WithZero.exp_le_exp, neg_le_neg_iff,
-      Int.ofNat_le, ← Ideal.ramificationIdx_ringOfIntegers_rat_eq_int] at hv
+    rwa [w.intValuation_natCast_eq_exp_neg_ramificationIdx (Nat.cast_ne_zero.mpr three_ne_zero),
+      WithZero.exp_le_exp, neg_le_neg_iff, Int.ofNat_le,
+      ← Ideal.ramificationIdx_ringOfIntegers_rat_eq_int] at hv
   -- The contribution `e f` of `𝔓` is at most the degree `3`.
   have hef := TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank (𝓞 ℚ) w.asIdeal
   rw [← IsFractionRing.finrank_eq (𝓞 ℚ) ℚ (𝓞 K) K, hK] at hef
