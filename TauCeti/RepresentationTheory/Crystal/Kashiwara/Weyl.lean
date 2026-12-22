@@ -24,8 +24,8 @@ positive and `wt x = w λ`, then `w λ + αᵢ` and `w λ - αᵢ` would be weig
 not in `λ - Q₊`.
 
 The converse fails: in the crystal of type `A₂` with highest weight `2ω₁ + ω₂` and highest weight
-element `b`, the element `f₂ f₂ f₁ b` is at an end of each of its strings, but its weight `2ω₁ - 2ω₂`
-is not in the Weyl orbit of `2ω₁ + ω₂`.
+element `b`, the element `f₂ f₂ f₁ b` is at an end of each of its strings, but its weight
+`2ω₁ - 2ω₂` is not in the Weyl orbit of `2ω₁ + ω₂`.
 
 ## Main results
 
