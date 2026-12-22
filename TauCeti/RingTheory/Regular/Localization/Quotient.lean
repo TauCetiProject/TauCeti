@@ -19,10 +19,10 @@ This file shows that these properties let weakly regular sequences pass from `M 
 
 ## Main results
 
-* `IsSMulRegular.of_injective_of_smul_eq_zero_iff`: let every element of `X` be killed by a power
-  of `r`, and let `f : K → X` be injective with image the elements killed by `r`. Then elements
-  regular on `K` are regular on `X`.
-* `RingTheory.Sequence.IsWeaklyRegular.of_injective_of_smul_eq_zero_iff`: let `r` act
+* `IsSMulRegular.of_injective_of_torsionBy_le_range`: let every element of `X` be killed by a
+  power of `r`, and let `f : K → X` be injective, with the elements killed by `r` in its image.
+  Then elements regular on `K` are regular on `X`.
+* `RingTheory.Sequence.IsWeaklyRegular.of_injective_of_range_eq_torsionBy`: let `r` act
   surjectively on `X`, with every element of `X` killed by a power of `r`, and let `f : K → X` be
   injective with image the elements killed by `r`. Then weakly regular sequences on `K` are weakly
   regular on `X`.
@@ -46,11 +46,11 @@ open Function RingTheory.Sequence
 
 variable {R : Type*} [CommRing R]
 
-/-- Let every element of `X` be killed by a power of `r`, and let `f : K → X` be injective with
-image the elements killed by `r`. Then an element regular on `K` is regular on `X`. -/
-theorem IsSMulRegular.of_injective_of_smul_eq_zero_iff {K X : Type*} [AddCommGroup K]
+/-- Let every element of `X` be killed by a power of `r`, and let `f : K → X` be injective, with
+the elements killed by `r` in its image. Then an element regular on `K` is regular on `X`. -/
+theorem IsSMulRegular.of_injective_of_torsionBy_le_range {K X : Type*} [AddCommGroup K]
     [Module R K] [AddCommGroup X] [Module R X] {a : R} (ha : IsSMulRegular K a) {r : R}
-    (f : K →ₗ[R] X) (hf : Injective f) (hr : ∀ x : X, r • x = 0 ↔ ∃ z, f z = x)
+    (f : K →ₗ[R] X) (hf : Injective f) (hr : Submodule.torsionBy R X r ≤ LinearMap.range f)
     (htors : ∀ x : X, ∃ n : ℕ, r ^ n • x = 0) : IsSMulRegular X a := by
   -- An element killed by `a` and by `r ^ n` is zero: induction on `n`, through `r • x`, which
   -- comes from `K`, where `a` is regular.
@@ -58,8 +58,8 @@ theorem IsSMulRegular.of_injective_of_smul_eq_zero_iff {K X : Type*} [AddCommGro
     induction n generalizing x with
     | zero => simpa using hn
     | succ n ihn =>
-      obtain ⟨z, rfl⟩ := (hr x).1 <| ihn (r • x) (by rwa [← mul_smul, ← pow_succ])
-        (by rw [smul_comm, hx, smul_zero])
+      obtain ⟨z, rfl⟩ := hr <| (Submodule.mem_torsionBy_iff r x).2 <|
+        ihn (r • x) (by rwa [← mul_smul, ← pow_succ]) (by rw [smul_comm, hx, smul_zero])
       rw [← map_smul, map_eq_zero_iff f hf] at hx
       rw [ha.right_eq_zero_of_smul hx, map_zero]
   exact isSMulRegular_iff_right_eq_zero_of_smul.2 fun x hx ↦
@@ -70,38 +70,41 @@ namespace RingTheory.Sequence.IsWeaklyRegular
 /-- Let `X` be a module on which `r` acts surjectively and every element is killed by a power of
 `r`, and let `f : K → X` be injective with image the elements killed by `r`. Then a weakly regular
 sequence on `K` is weakly regular on `X`. -/
-theorem of_injective_of_smul_eq_zero_iff {rs : List R} {K X : Type*} [AddCommGroup K] [Module R K]
-    [AddCommGroup X] [Module R X] (h : IsWeaklyRegular K rs) {r : R} (f : K →ₗ[R] X)
-    (hf : Injective f) (hr : ∀ x : X, r • x = 0 ↔ ∃ z, f z = x)
+theorem of_injective_of_range_eq_torsionBy {rs : List R} {K X : Type*} [AddCommGroup K]
+    [Module R K] [AddCommGroup X] [Module R X] (h : IsWeaklyRegular K rs) {r : R}
+    (f : K →ₗ[R] X) (hf : Injective f) (hr : LinearMap.range f = Submodule.torsionBy R X r)
     (hsurj : ∀ x : X, ∃ y : X, r • y = x) (htors : ∀ x : X, ∃ n : ℕ, r ^ n • x = 0) :
     IsWeaklyRegular X rs := by
   induction rs generalizing K X with
   | nil => exact .nil R X
   | cons a rs ih =>
     obtain ⟨ha, hrs⟩ := (isWeaklyRegular_cons_iff K a rs).1 h
-    have haX : IsSMulRegular X a := ha.of_injective_of_smul_eq_zero_iff f hf hr htors
-    refine (isWeaklyRegular_cons_iff X a rs).2 ⟨haX, ih hrs (QuotSMulTop.map a f) ?_ ?_ ?_ ?_⟩
+    have haX : IsSMulRegular X a := ha.of_injective_of_torsionBy_le_range f hf hr.ge htors
+    have hr' (x : X) : r • x = 0 ↔ ∃ z, f z = x := by
+      rw [← Submodule.mem_torsionBy_iff, ← hr, LinearMap.mem_range]
+    refine (isWeaklyRegular_cons_iff X a rs).2
+      ⟨haX, ih hrs (QuotSMulTop.map a f) ?_ (Submodule.ext fun x ↦ ?_) ?_ ?_⟩
     · -- If `f z = a • x`, then `a • r • x = 0`, so `r • x = 0` and `x = f w` with `z = a • w`.
       refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
       obtain ⟨z, rfl⟩ := Submodule.mkQ_surjective _ z
       rw [Submodule.mkQ_apply, QuotSMulTop.map_apply_mk, Submodule.Quotient.mk_eq_zero,
         Submodule.mem_smul_pointwise_iff_exists] at hz
       obtain ⟨x, -, hx⟩ := hz
-      obtain ⟨w, rfl⟩ := (hr x).1 <| haX.right_eq_zero_of_smul <| by
+      obtain ⟨w, rfl⟩ := (hr' x).1 <| haX.right_eq_zero_of_smul <| by
         rw [smul_comm, hx]
-        exact (hr _).2 ⟨z, rfl⟩
+        exact (hr' _).2 ⟨z, rfl⟩
       rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
       exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).2
         ⟨w, trivial, hf (by rw [map_smul, hx])⟩
     · -- If `r • x = a • r • y`, then `x - a • y` is killed by `r`, so it is some `f z`.
-      intro x
+      rw [LinearMap.mem_range, Submodule.mem_torsionBy_iff, iff_comm]
       obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
       refine ⟨fun hx ↦ ?_, ?_⟩
       · rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
           Submodule.mem_smul_pointwise_iff_exists] at hx
         obtain ⟨y, -, hy⟩ := hx
         obtain ⟨y, rfl⟩ := hsurj y
-        obtain ⟨z, hz⟩ := (hr (x - a • y)).1 (by rw [smul_sub, smul_comm r a y, hy, sub_self])
+        obtain ⟨z, hz⟩ := (hr' (x - a • y)).1 (by rw [smul_sub, smul_comm r a y, hy, sub_self])
         refine ⟨Submodule.mkQ _ z, ?_⟩
         rw [Submodule.mkQ_apply, QuotSMulTop.map_apply_mk, hz, Submodule.mkQ_apply,
           Submodule.Quotient.mk_sub, sub_eq_self, Submodule.Quotient.mk_eq_zero]
@@ -109,7 +112,7 @@ theorem of_injective_of_smul_eq_zero_iff {rs : List R} {K X : Type*} [AddCommGro
       · rintro ⟨z, hz⟩
         obtain ⟨z, rfl⟩ := Submodule.mkQ_surjective _ z
         rw [← hz, Submodule.mkQ_apply, QuotSMulTop.map_apply_mk, ← Submodule.Quotient.mk_smul,
-          (hr _).2 ⟨z, rfl⟩, Submodule.Quotient.mk_zero]
+          (hr' _).2 ⟨z, rfl⟩, Submodule.Quotient.mk_zero]
     · intro x
       obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
       obtain ⟨y, rfl⟩ := hsurj x
@@ -139,7 +142,8 @@ theorem quotient_range_of_cons {M M' : Type*} [AddCommGroup M] [Module R M] [Add
         LinearEquiv.coe_toLinearMap, map_smul, he']
       exact (Submodule.Quotient.mk_eq_zero _).2 ⟨m, rfl⟩
   have hf (m : M) : f (Submodule.Quotient.mk m) = q (e.symm (g m)) := rfl
-  refine hrs.of_injective_of_smul_eq_zero_iff (r := r) f ?_ (fun x ↦ ?_) (fun x ↦ ?_) (fun x ↦ ?_)
+  refine hrs.of_injective_of_range_eq_torsionBy (r := r) f ?_ (Submodule.ext fun x ↦ ?_)
+    (fun x ↦ ?_) (fun x ↦ ?_)
   · refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
     obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ z
     rw [hf, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hz
@@ -149,7 +153,8 @@ theorem quotient_range_of_cons {M M' : Type*} [AddCommGroup M] [Module R M] [Add
       rw [map_smul, hm', he]
     rw [Submodule.Quotient.mk_eq_zero, (hr.pow n) hn]
     exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
-  · obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
+  · rw [LinearMap.mem_range, Submodule.mem_torsionBy_iff, iff_comm]
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ x
     rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
     constructor
     · rintro ⟨m, hm⟩
