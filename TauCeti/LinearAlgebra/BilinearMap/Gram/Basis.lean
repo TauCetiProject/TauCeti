@@ -7,9 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dimension.Free
-public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
-import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
+import TauCeti.LinearAlgebra.Determinant.Dual
 
 /-!
 # Bases detected by a matrix of pairings of unit determinant
@@ -22,22 +21,26 @@ the standard symplectic form on `ℤ²` with basis `a, b`, the family `2a, b` is
 of the right size but spans a sublattice of index two, and its matrix of pairings against itself
 has determinant `4`.
 
-The proof expands `v` in any basis `b` of `M` indexed by `ι`: the matrix of pairings of `v` with `w`
-is `Pᵀ` times the matrix of pairings of `b` with `w`, where `P = b.toMatrix v`
-(`LinearMap.basis_toMatrix_transpose_mul_toMatrix₂Aux`). Taking determinants,
-`det G = b.det v * det (B (b i) (w j))`, so `b.det v` is a unit, and Mathlib's criterion
+For the proof, let `b` be any basis of `M` indexed by `ι`. The determinant of `G` is `b.det v` times
+the determinant of the functionals `B · (w j)` in the dual basis of `b`
+(`Module.Basis.dualBasis_det_mul_det`), so `b.det v` is a unit, and Mathlib's criterion
 `Module.Basis.is_basis_iff_det` makes `v` a basis.
 
 This is the integrality test for a marking of an integral lattice by explicit classes: `2m`
-classes in the first homology of a closed oriented surface of genus `m` whose intersection matrix
-is the standard symplectic matrix form an integral basis, not merely a rational one. A sublattice
-of index `d` spanned by them would have intersection determinant divisible by `d²`.
+classes `aᵢ, bᵢ` in the first homology of a closed oriented surface of genus `m` with
+`⟨aᵢ, bⱼ⟩ = δᵢⱼ` and `⟨aᵢ, aⱼ⟩ = ⟨bᵢ, bⱼ⟩ = 0` form an integral basis, not merely a rational one.
+With the `a`s first, their intersection matrix is `-Matrix.J`. A sublattice of index `d` spanned by
+them would have intersection determinant divisible by `d²`.
+
+If moreover a group `G` acts on `M` and permutes the family `v` freely, then the basis given here
+makes `M` a free representation, by `Representation.freeEquivOfBasis`. For the surface above with an
+action of a cyclic group of order `m` that translates the index of the classes `aᵢ, bᵢ`, the first
+homology is therefore free of rank two over the integral group ring, with no inversion of `m`. Only
+the classes need to be freely permuted: the action on the surface may have fixed points, as for the
+deck group of an `m`-sheeted cyclic cover of a torus totally ramified over two points.
 
 ## Main results
 
-* `LinearMap.det_toMatrix₂Aux_eq_basis_det_mul`: the determinant form of the one-sided change of
-  basis `LinearMap.basis_toMatrix_transpose_mul_toMatrix₂Aux`,
-  `det (B (v i) (w j)) = b.det v * det (B (b i) (w j))`.
 * `LinearMap.isUnit_basis_det_of_isUnit_det`: a unit determinant of pairings makes `b.det v` a
   unit.
 * `LinearMap.basisOfIsUnitDet`: the basis of a free module of rank `card ι` given by a family
@@ -48,8 +51,8 @@ of index `d` spanned by them would have intersection determinant divisible by `d
 
 * OpenAI, [*Modularity of elliptic curves over imaginary quadratic fields*](
   https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/Modularity-of-elliptic-curves-over-imaginary-quadratic-fields-October-4-2026/paper.pdf),
-  Proposition 4.2, p. 9, for the marking of the homology of a surface by classes with unimodular
-  intersection matrix.
+  Lemma 4.1 and Proposition 4.2, pp. 8–9, for the marking of the homology of a cyclic cover by
+  freely permuted classes with unimodular intersection matrix.
 -/
 
 public section
@@ -59,28 +62,19 @@ open Matrix Module
 namespace LinearMap
 
 variable {R M N ι : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommMonoid N]
-  [Module R N] [Fintype ι] [DecidableEq ι] (B : M →ₗ[R] N →ₗ[R] R)
-
-/-- **The determinant of a matrix of pairings factors through any basis.** For a basis `b` of `M`
-indexed by `ι` and families `v` in `M` and `w` in `N` indexed by `ι`,
-`det (B (v i) (w j)) = b.det v * det (B (b i) (w j))`. -/
-theorem det_toMatrix₂Aux_eq_basis_det_mul (b : Basis ι R M) (v : ι → M) (w : ι → N) :
-    (toMatrix₂Aux R v w B).det = b.det v * (toMatrix₂Aux R (b : ι → M) w B).det := by
-  rw [← basis_toMatrix_transpose_mul_toMatrix₂Aux B b v w, det_mul, det_transpose,
-    Basis.det_apply]
-
-variable {B} {v : ι → M} {w : ι → N} {G : Matrix ι ι R}
+  [Module R N] [Fintype ι] [DecidableEq ι] {B : M →ₗ[R] N →ₗ[R] R}
+  {v : ι → M} {w : ι → N} {G : Matrix ι ι R}
 
 /-- **A matrix of pairings of unit determinant makes the basis determinant a unit.** If the
 pairings `B (v i) (w j)` form a matrix `G` of unit determinant, then `b.det v` is a unit for every
 basis `b` of `M` indexed by `ι`. -/
 theorem isUnit_basis_det_of_isUnit_det (hG : ∀ i j, B (v i) (w j) = G i j) (hdet : IsUnit G.det)
     (b : Basis ι R M) : IsUnit (b.det v) := by
-  have hmat : toMatrix₂Aux R v w B = G := by
+  have h : (Matrix.of fun i j ↦ B.flip (w i) (v j)) = Gᵀ := by
     ext i j
-    rw [toMatrix₂Aux_apply, hG]
-  rw [← hmat, det_toMatrix₂Aux_eq_basis_det_mul B b] at hdet
-  exact isUnit_of_mul_isUnit_left hdet
+    exact hG j i
+  rw [← det_transpose, ← h, ← b.dualBasis_det_mul_det (fun i ↦ B.flip (w i)) v] at hdet
+  exact isUnit_of_mul_isUnit_right hdet
 
 variable [Module.Free R M] [Module.Finite R M]
 

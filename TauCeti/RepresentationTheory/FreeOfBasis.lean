@@ -9,7 +9,6 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RepresentationTheory.Equiv
-public import TauCeti.LinearAlgebra.BilinearMap.Gram.Basis
 
 /-!
 # Representations with a freely permuted or monomial basis
@@ -29,14 +28,6 @@ permuted by `G` without scalars, so `ρ` is still equivalent to the free represe
 the generator `single i (single h 1)` corresponding to `ρ h (b ⟨i, 1⟩)`
 (`Representation.freeEquivOfMonomialBasis`).
 
-The basis need not be given in advance. If `ρ` acts on a free module of rank `card X` and permutes
-a family `v : X → M` freely as above, and the pairings of `v` against some family under a pairing
-into `k` form a matrix of unit determinant, then `v` is a basis (`LinearMap.basisOfIsUnitDet`), so
-`ρ` is again the free representation on the labels (`Representation.freeEquivOfIsUnitDet`). Over
-`ℤ` this is how an explicit family of homology classes with unimodular intersection matrix, permuted
-freely by a group of deck transformations, identifies the integral homology with a free module over
-the integral group ring.
-
 ## Main definitions
 
 * `Representation.freeEquivOfBasis`: a basis freely permuted by the action identifies the
@@ -47,16 +38,6 @@ the integral group ring.
   that the group permutes the rescaled basis without scalars.
 * `Representation.freeEquivOfMonomialBasis`: a basis on which a group acts monomially and freely on
   the index set identifies the representation with the free representation on the labels.
-* `Representation.freeEquivOfIsUnitDet`: a freely permuted family of the right size whose matrix
-  of pairings against some family has unit determinant identifies the representation with the free
-  representation on the labels.
-
-## References
-
-* OpenAI, [*Modularity of elliptic curves over imaginary quadratic fields*](
-  https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/Modularity-of-elliptic-curves-over-imaginary-quadratic-fields-October-4-2026/paper.pdf),
-  Lemma 4.1 and Proposition 4.2, pp. 8–9, for the marking of the homology of a cyclic cover by
-  freely permuted classes with unimodular intersection matrix.
 -/
 
 public section
@@ -261,62 +242,5 @@ theorem freeEquivOfMonomialBasis_symm_basis (i : ι) (h : G) :
   rw [← hinv, ρ.self_inv_apply]
 
 end Monomial
-
-section Pairing
-
-variable {k G M N X ι : Type*} [CommRing k] [Monoid G] [AddCommGroup M] [Module k M]
-  [Module.Free k M] [Module.Finite k M] [AddCommMonoid N] [Module k N] [Fintype X]
-  [DecidableEq X] (ρ : Representation k G M) {B : M →ₗ[k] N →ₗ[k] k} {v : X → M} {w : X → N}
-  {A : Matrix X X k} (hA : ∀ x y, B (v x) (w y) = A x y) (hdet : IsUnit A.det)
-  (hM : Module.finrank k M = Fintype.card X) (e : (Σ _ : ι, G) ≃ X)
-  (hv : ∀ (g h : G) (i : ι), ρ g (v (e ⟨i, h⟩)) = v (e ⟨i, g * h⟩))
-
-/-- **A freely permuted family with a unit determinant of pairings makes a representation free.**
-Let `ρ` act on a free module `M` of rank `card X`, and let `v : X → M` be a family indexed, through
-`e`, by `Σ _ : ι, G`, on which `ρ g` acts by `v (e ⟨i, h⟩) ↦ v (e ⟨i, g * h⟩)`. If the pairings of
-`v` against some family `w` under a pairing `B` form a matrix of unit determinant, then `v` is a
-basis of `M` (`LinearMap.basisOfIsUnitDet`), and `ρ` is equivalent to the free representation on
-`ι`: the generator `single i (single h 1)` corresponds to `v (e ⟨i, h⟩)`.
-
-For instance, take `k = ℤ`, `M` the first homology of a closed oriented surface of genus `m` on
-which a cyclic group `G` of order `m` acts, `ι` two labels, and `v` a family of `2m` classes
-`aₕ, bₕ` for `h ∈ G`, which `G` permutes freely by translating the index `h`, and whose
-intersection matrix is the standard symplectic matrix `Matrix.J`. Then `M` is free of rank two over
-the integral group ring `ℤ[G]`, with no inversion of `m`. Only the classes need to be freely
-permuted; the action on the surface may have fixed points, as for the deck group of an `m`-sheeted
-cyclic cover of a torus totally ramified over two points. This example is Lemma 4.1 and
-Proposition 4.2, pp. 8–9, of the OpenAI preprint cited in the module docstring. -/
-noncomputable def freeEquivOfIsUnitDet : (free k G ι).Equiv ρ :=
-  ρ.freeEquivOfBasis (LinearMap.basisOfIsUnitDet hA hdet hM) e (by
-    simpa only [LinearMap.coe_basisOfIsUnitDet] using hv)
-
-/-- The generator `single i (single h r)` of the free representation corresponds to
-`r • v (e ⟨i, h⟩)`. -/
-@[simp]
-theorem freeEquivOfIsUnitDet_single (i : ι) (h : G) (r : k) :
-    ρ.freeEquivOfIsUnitDet hA hdet hM e hv (Finsupp.single i (MonoidAlgebra.single h r)) =
-      r • v (e ⟨i, h⟩) := by
-  rw [freeEquivOfIsUnitDet, freeEquivOfBasis_single, LinearMap.coe_basisOfIsUnitDet]
-
-/-- The vector `v (e ⟨i, h⟩)` corresponds to the generator `single i (single h 1)` of the free
-representation. -/
-@[simp]
-theorem freeEquivOfIsUnitDet_symm_apply (i : ι) (h : G) :
-    (ρ.freeEquivOfIsUnitDet hA hdet hM e hv).symm (v (e ⟨i, h⟩)) =
-      Finsupp.single i (MonoidAlgebra.single h 1) := by
-  simpa only [freeEquivOfIsUnitDet, LinearMap.coe_basisOfIsUnitDet] using
-    ρ.freeEquivOfBasis_symm_basis (LinearMap.basisOfIsUnitDet hA hdet hM) e
-      (by simpa only [LinearMap.coe_basisOfIsUnitDet] using hv) i h
-
-/-- The coefficient of `h` in the `i`-th component of the image of a vector `x` in the free
-representation is the coordinate of `x` at the basis vector `v (e ⟨i, h⟩)` of the basis
-`LinearMap.basisOfIsUnitDet`. -/
-@[simp]
-theorem coeff_freeEquivOfIsUnitDet_symm_apply (x : M) (i : ι) (h : G) :
-    ((ρ.freeEquivOfIsUnitDet hA hdet hM e hv).symm x i).coeff h =
-      (LinearMap.basisOfIsUnitDet hA hdet hM).repr x (e ⟨i, h⟩) := by
-  rw [freeEquivOfIsUnitDet, coeff_freeEquivOfBasis_symm_apply]
-
-end Pairing
 
 end Representation
