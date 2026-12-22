@@ -31,8 +31,8 @@ of `K` given by `v`. Let `O ⊆ K` be the valuation subring of that point.
 
 Over `C` the bound is a linear independence statement. Given distinct points `w₁, …, wₙ` of
 `Spv C` over the same point of `K`, it suffices to find `e₁, …, eₙ ∈ C` such that each `eᵢ` is
-strictly the largest of them for `wᵢ` (`linearIndependent_of_valuation`, an instance of
-`Valuation.linearIndependent_of_map_lt`). The supports of
+nonzero at `wᵢ` and strictly the largest of them there (`linearIndependent_of_valuation`, an
+instance of `Valuation.linearIndependent_of_map_lt`). The supports of
 the `wᵢ` are maximal ideals of the artinian ring `C`, so an element in all of them but one picks
 out a support. For points with a common support `Q`, the valuation subrings of the field `κ(Q)`
 attached to them all lie over `O`, and `κ(Q)` is a finite extension of `K`; those subrings are
@@ -41,8 +41,9 @@ lift along the surjection `C → κ(Q)`.
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.linearIndependent_of_valuation`: elements separating points of
-  `Spv C` over a common point of `Spv K` are linearly independent over the field `K`.
+* `TauCeti.ValuationSpectrum.linearIndependent_of_valuation`: given points `wᵢ` of `Spv C` over a
+  common point of `Spv K`, elements `eᵢ` with `eᵢ` nonzero at `wᵢ` and strictly larger there than
+  every other `eⱼ` are linearly independent over the field `K`.
 * `TauCeti.ValuationSpectrum.finite_preimage_comap_singleton`: for a finite `A`-algebra `B`, only
   finitely many points of `Spv B` lie over a given point of `Spv A`.
 * `TauCeti.ValuationSpectrum.ncard_preimage_comap_singleton_le`: their number is at most the
@@ -82,9 +83,7 @@ theorem linearIndependent_of_valuation (vK : Spv K) {ι : Type*} (w : ι → Spv
   refine Valuation.linearIndependent_of_map_lt (O := vK.valuation.valuationSubring)
     (fun i ↦ (w i).valuation) (fun i a ha ↦ ?_) he hlt
   -- the `wᵢ` are at most `1` on the valuation subring of `vK`
-  rw [← map_one (w i).valuation, ← map_one (algebraMap K C), valuation_le_iff, ← comap_vle,
-    hw i, ← valuation_le_iff, map_one]
-  exact ha
+  exact (valuation_map_le_one_iff (hw i) a).mpr ((vK.valuation.mem_valuationSubring_iff a).mp ha)
 
 variable [Module.Finite K C]
 
