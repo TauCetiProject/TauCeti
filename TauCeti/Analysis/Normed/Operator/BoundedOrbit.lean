@@ -43,8 +43,6 @@ of `W`, and the two subspaces are complementary
   has no nonzero bounded backward orbits.
 * `LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic`: a hyperbolic invertible map has
   no nonzero bounded two-sided orbits.
-* `LinearMap.tendsto_pow_apply_of_one_lt_aroots_restrict`: a right inverse of a map that expands
-  an invariant subspace contracts the orbits of that subspace to `0`.
 * `LinearMap.exists_isCompl_tendsto_pow_apply_iff_of_hyperbolic`: the stable and unstable
   subspaces of a hyperbolic invertible map are complementary.
 -/
@@ -144,31 +142,6 @@ theorem eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic {f g : End ℝ E} (hfg
           Subtype.ext (by rw [End.pow_restrict, coe_restrict_apply, ← hcomm hUW hU hW, hfg_pow])⟩
     exact congrArg Subtype.val hu
   rw [← Submodule.projection_add_projection_eq_self hUW v, hPv, hQv, add_zero]
-
-/-- **Contraction by a right inverse.** If `g` is a right inverse of `f`, `f * g = 1`, and the
-restriction of `f` to an invariant subspace `W` has only expanding complex characteristic roots,
-then the orbit `gᵏ x` of every `x ∈ W` converges to `0`: on `W`, `g` is the inverse of the
-restriction of `f`. -/
-theorem tendsto_pow_apply_of_one_lt_aroots_restrict {f g : End ℝ E} (hfg : f * g = 1)
-    {W : Submodule ℝ E} (hW : ∀ x ∈ W, f x ∈ W)
-    (hf : ∀ z ∈ (f.restrict hW).charpoly.aroots ℂ, 1 < ‖z‖) {x : E} (hx : x ∈ W) :
-    Tendsto (fun k ↦ (g ^ k) x) atTop (𝓝 0) := by
-  obtain ⟨e, he, C, r, -, hr0, hr1, hdecay⟩ :=
-    (f.restrict hW).exists_equiv_norm_inv_pow_apply_le_mul_pow_of_one_lt_aroots hf
-  have hg (y : W) : g y = ((e.symm : End ℝ W) y : E) := by
-    have hy : (y : E) = f ((e.symm y : W) : E) := by
-      rw [← coe_restrict_apply hW, ← he]
-      simp
-    rw [hy, ← mul_apply_eq_comp, mul_eq_one_comm.1 hfg, one_apply_eq_self]
-    simp
-  have hgk (k : ℕ) (y : W) : (g ^ k) y = (((e.symm : End ℝ W) ^ k) y : E) := by
-    induction k generalizing y with
-    | zero => simp
-    | succ k ih => rw [pow_succ, mul_apply_eq_comp, hg, ih, pow_succ, mul_apply_eq_comp]
-  refine squeeze_zero_norm (fun k ↦ ?_) (by
-    simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hr0.le hr1).const_mul C).mul_const ‖x‖)
-  have := hdecay k ⟨x, hx⟩
-  rwa [← Submodule.norm_coe, ← hgk] at this
 
 /-- **The stable and unstable subspaces of a hyperbolic linear map.** If no complex characteristic
 root of `f` has modulus `1` and `f * g = 1`, the vectors whose forward orbits `fᵏ x` tend to `0`

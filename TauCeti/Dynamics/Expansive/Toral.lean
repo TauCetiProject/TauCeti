@@ -128,7 +128,9 @@ theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit
   set f := (A.map ((↑) : ℤ → ℝ)).toLin'
   set g := (A⁻¹.map ((↑) : ℤ → ℝ)).toLin'
   -- For `det A = ±1`, the real matrices of `A` and `A⁻¹` give mutually inverse linear maps.
-  have hfg : f * g = 1 := Matrix.mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv hA
+  have hfg : f * g = 1 := by
+    simpa only [f, g, Matrix.toLin'_apply'] using
+      Matrix.mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv hA
   obtain ⟨δ, hδ, hδA, hδB⟩ := exists_pos_mul_lt_half
     (norm_nonneg (LinearMap.toContinuousLinearMap (f ^ 1)))
     (norm_nonneg (LinearMap.toContinuousLinearMap (g ^ 1)))

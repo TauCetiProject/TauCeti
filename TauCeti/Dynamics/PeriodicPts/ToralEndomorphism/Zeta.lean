@@ -12,6 +12,7 @@ public import TauCeti.Dynamics.PeriodicPts.ArtinMazurZeta
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Dynamics.PeriodicPts.ToralEndomorphism
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinTwo
 import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
@@ -130,7 +131,7 @@ theorem artinMazurZeta_toralEndomorphism_mul {A : Matrix (Fin 2) (Fin 2) ℤ}
     rw [← AddMonoidHom.map_trace, eq_intCast]
   have hlt := (Matrix.forall_mem_aroots_norm_ne_one_iff_fin_two (A := A.map (Int.castRingHom ℝ))
     (by rw [hd]; exact_mod_cast Int.isUnit_iff_abs_eq.1 hdet)).1 (by
-      rwa [Matrix.charpoly_map, ← algebraMap_int_eq, Polynomial.aroots_map])
+      rwa [Int.coe_castRingHom, Matrix.aroots_charpoly_map_intCast])
   rw [hd, ht] at hlt
   have hlt' : 1 + A.det < |A.trace| := by exact_mod_cast hlt
   -- `det A ≥ -1`, so `|trace A| > 0`.
