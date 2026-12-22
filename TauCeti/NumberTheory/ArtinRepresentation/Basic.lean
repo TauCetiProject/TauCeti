@@ -351,6 +351,13 @@ theorem ofLinearCharacter_apply (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ)
     (g : Field.absoluteGaloisGroup F) (z : ℂ) : ofLinearCharacter χ g z = χ g * z :=
   (ofContinuousRep_apply _ g z).trans (ContinuousRep.ofCharacter_apply χ g z)
 
+/-- The one-dimensional Artin representation of the trivial character is the trivial
+representation on `ℂ`. -/
+@[simp]
+theorem ofLinearCharacter_one : ofLinearCharacter (1 : Field.absoluteGaloisGroup F →ₜ* ℂˣ) =
+    trivial F ℂ :=
+  congrArg ofContinuousRep ContinuousRep.ofCharacter_one
+
 /-- The one-dimensional Artin representation of `χ` is the jointly continuous representation
 `TauCeti.ContinuousRep.ofCharacter χ`. -/
 @[simp]

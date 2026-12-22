@@ -310,6 +310,12 @@ theorem dual_twist : (ρ.twist ψ).dual = ρ.dual.twist ψ⁻¹ :=
 theorem trivial_twist : (trivial F ℂ).twist ψ = ofLinearCharacter ψ :=
   ext fun g ↦ ContinuousLinearMap.ext fun z ↦ by simp
 
+/-- Twisting the one-dimensional representation of `χ` by `ψ` gives that of `ψ * χ`. -/
+@[simp]
+theorem twist_ofLinearCharacter (χ : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
+    (ofLinearCharacter χ).twist ψ = ofLinearCharacter (ψ * χ) :=
+  ext fun g ↦ ContinuousLinearMap.ext fun z ↦ by simp [mul_assoc]
+
 end twist
 
 /-! ### The determinant character -/
