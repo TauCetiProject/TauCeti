@@ -72,36 +72,14 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 namespace IsotropicSplitting
 
-variable (D : IsotropicSplitting V.gram V₀.gram p)
-
-/-- The frame `(ι u, k)` has a left inverse. -/
-private theorem exists_mul_fromCols_eq_one {u : Matrix n₀ Unit E}
-    {A : IsotropicSplitting V.gram V₁.gram Unit} (hA : A.k = D.ι * u) :
-    ∃ L : Matrix (Unit ⊕ p) n E, L * fromCols (D.ι * u) D.k = 1 := by
-  have h : A.kCoord * (D.ι * u) = 1 := hA ▸ A.kCoord_mul_k
-  -- correct the coordinate along `ι u` so that it vanishes on `k`
-  refine ⟨fromRows (A.kCoord - A.kCoord * D.k * D.kCoord) D.kCoord, ?_⟩
-  rw [fromRows_mul_fromCols, ← fromBlocks_one]
-  congr 1 <;> simp [Matrix.sub_mul, Matrix.mul_assoc, h]
-
-/-- The frame `(ι u, k)` is isotropic. -/
-private theorem conjTranspose_fromCols_mul_gram_mul_eq_zero {u : Matrix n₀ Unit E}
-    {A : IsotropicSplitting V.gram V₁.gram Unit} (hA : A.k = D.ι * u) :
-    (fromCols (D.ι * u) D.k)ᴴ * V.gram * fromCols (D.ι * u) D.k = 0 := by
-  have h₁ : (D.ι * u)ᴴ * V.gram * (D.ι * u) = 0 := hA ▸ A.gram_kk
-  have h₂ : (D.ι * u)ᴴ * V.gram * D.k = 0 := by
-    simpa only [lCoord_def, hA] using D.lCoord_mul_k_of_k_eq hA
-  have h₃ : D.kᴴ * V.gram * (D.ι * u) = 0 := by rw [← Matrix.mul_assoc, D.gram_kι, Matrix.zero_mul]
-  rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols, h₁, h₂,
-    h₃, D.gram_kk, fromBlocks_zero]
-
 /-! ### Invariance of the partial means -/
 
 section Invariance
 
 open GlobalNumberFields FramedHermitianSpace
 
-variable {D} {j : Eˣ} (hj : star (j : E) = -j) {u : Matrix n₀ Unit E}
+variable {D : IsotropicSplitting V.gram V₀.gram p} {j : Eˣ}
+  (hj : star (j : E) = -j) {u : Matrix n₀ Unit E}
   {A : IsotropicSplitting V.gram V₁.gram Unit} {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)}
   (hA : A.k = D.ι * u) (hC : C.k = fromCols (D.ι * u) D.k)
 
@@ -158,26 +136,6 @@ theorem centerCoeff_fromBlocks_eq_partialMean_of_shearInvariant {g : adelicUnita
     partialMean_adelicCenter_mul_of_shearInvariant hj hA hΓ hf hU h,
     AddSubgroup.quotientMean_const]
 
-omit hU in
-/-- The coefficient along the frame `(ι u, k)` at `0 ⊕ T` is left invariant under the rational
-unipotent elements of `A`, which act on that frame by unipotent matrices fixing `0 ⊕ T`. -/
-private theorem centerCoeff_fromBlocks_rational_adelicUnipotent_mul (ξ : Matrix n₁ Unit E)
-    (β : Matrix Unit Unit E) (g : adelicUnitaryGroup E s) :
-    C.centerCoeff (fromBlocks 0 0 0 T) f (A.adelicUnipotent hj
-      ((V₁.frame.1 : Matrix n₁ n₁ (InfiniteAdeleRing E))⁻¹ * ξ.map (algebraMap E _),
-        (V₁.frame.2 : Matrix n₁ n₁ 𝔸ᶠ[E])⁻¹ * ξ.map (algebraMap E _))
-      (β.map (algebraMap E _), β.map (algebraMap E _)) * g) =
-        C.centerCoeff (fromBlocks 0 0 0 T) f g := by
-  have hl := D.lCoord_mul_k_of_k_eq hA
-  have hk : ((A.unipotent hj ξ β : GL n E) : Matrix n n E) * C.k =
-      C.k * fromBlocks 1 (ξᴴ * V₁.gram * (A.ιCoord * D.k)) 0 1 := by
-    rw [hC, ← hA, mul_fromCols, unipotent_mul_k, fromCols_mul_fromBlocks]
-    congr 1
-    · simp
-    · simp [val_unipotent, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_assoc, hl, add_comm]
-  rw [A.adelicUnipotent_eq_rationalEmbedding, C.centerCoeff_rationalEmbedding_mul hΓ hf hk]
-  simp [fromBlocks_conjTranspose, fromBlocks_multiply]
-
 /-- **Invariance of the coefficient under the radical.** Let `A` and `C` be splittings with frames
 `ι u` and `(ι u, k)`, and `f` continuous and left invariant under the rational points. Suppose that
 for a nonempty set of finite places the partial mean `f⁺` along `u` is shear invariant along `ι u`
@@ -191,7 +149,7 @@ theorem centerCoeff_fromBlocks_adelicUnipotent_mul_of_shearInvariant {g : adelic
       C.centerCoeff (fromBlocks 0 0 0 T) f g := by
   refine A.apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul hj hU
     (C.continuous_centerCoeff hΓ hf _)
-    (centerCoeff_fromBlocks_rational_adelicUnipotent_mul hj hA hC hΓ hf) (fun c b ↦ ?_) c b
+    (D.centerCoeff_fromBlocks_adelicUnipotent_map_mul hj hA hC hΓ hf T) (fun c b ↦ ?_) c b
   -- an element supported on `U` is a shear, and commutes with the centre
   simp only [D.centerCoeff_fromBlocks_eq_quotientMean_partialMean hj hA hC hΓ hf]
   congr with z
@@ -236,7 +194,7 @@ theorem partialMean_adelicUnipotent_mul_of_shearInvariant_of_isPrimitiveRoot {ζ
     (hng : A.adelicUnipotent hj c b * g ∈ D.frameStabilizer e) :
     D.partialMean hj u T f (A.adelicUnipotent hj c b * g) = D.partialMean hj u T f g := by
   obtain ⟨_, _, _, C, hC⟩ := V.exists_isotropicSplitting_k_eq h₄ h₇
-    (D.exists_mul_fromCols_eq_one hA) (D.conjTranspose_fromCols_mul_gram_mul_eq_zero hA)
+    (D.exists_mul_fromCols_eq_one_of_k_eq hA) (D.conjTranspose_fromCols_mul_mul_eq_zero_of_k_eq hA)
   exact partialMean_adelicUnipotent_mul_of_shearInvariant hj hA hC hΓ hf hU h hg hng
 
 end Invariance
