@@ -1,0 +1,128 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.Enumerative.DyckWord
+import Mathlib.Data.Bool.Count
+
+/-!
+# Dyck words as words in `true` and `false`, and their peaks
+
+Writing `true` for an up step and `false` for a down step, a Dyck word is a list of booleans
+(`DyckWord.boolWord`). The lists that arise are those with as many `true` as `false`, each of whose
+prefixes contains at least as many `true` as `false` (`DyckWord.exists_boolWord_eq`).
+
+Every nonempty Dyck word has a peak, an up step followed immediately by a down step, and removing a
+peak leaves a Dyck word (`DyckWord.exists_boolWord_eq_append_true_false`). This is an induction
+principle for Dyck words that removes one innermost pair of parentheses at a time.
+
+## Main definitions
+
+* `DyckWord.boolWord`: the list of booleans of a Dyck word.
+
+## Main results
+
+* `DyckWord.boolWord_injective`: a Dyck word is determined by its list of booleans.
+* `DyckWord.exists_boolWord_eq`: the characterization of the lists that arise.
+* `DyckWord.exists_boolWord_eq_append_true_false`: a nonempty Dyck word is obtained from a shorter
+  one by inserting a peak.
+-/
+
+public section
+
+namespace DyckWord
+
+/-- The list of booleans of a Dyck word, with `true` for each up step and `false` for each down
+step. -/
+def boolWord (p : DyckWord) : List Bool := p.toList.map fun s ↦ decide (s = DyckStep.U)
+
+/-- The definition of `DyckWord.boolWord`. -/
+theorem boolWord_def (p : DyckWord) : p.boolWord = p.toList.map fun s ↦ decide (s = DyckStep.U) := (rfl)
+
+/-- A Dyck word is determined by its list of booleans. -/
+theorem boolWord_injective : Function.Injective boolWord := fun p p' h ↦
+  DyckWord.ext <| List.map_injective_iff.2
+    (fun s t hst ↦ by cases s <;> cases t <;> simp_all) h
+
+/-- The list of booleans of a Dyck word has twice its semilength as length. -/
+@[simp]
+theorem length_boolWord (p : DyckWord) : p.boolWord.length = 2 * p.semilength := by
+  rw [p.two_mul_semilength_eq_length]
+  exact List.length_map _
+
+private theorem count_map_eq_U (l : List DyckStep) :
+    (l.map (fun s ↦ decide (s = DyckStep.U))).count true = l.count .U ∧
+      (l.map (fun s ↦ decide (s = DyckStep.U))).count false = l.count .D := by
+  induction l with
+  | nil => simp
+  | cons s l ih => cases s <;> simp [ih]
+
+/-- A Dyck word has as many letters `true` as letters `false`. -/
+theorem count_true_boolWord (p : DyckWord) : p.boolWord.count true = p.boolWord.count false := by
+  rw [boolWord_def, (count_map_eq_U _).1, (count_map_eq_U _).2, p.count_U_eq_count_D]
+
+/-- Each prefix of a Dyck word has at least as many letters `true` as letters `false`. -/
+theorem count_false_le_count_true_of_prefix (p : DyckWord) {l : List Bool}
+    (h : l <+: p.boolWord) : l.count false ≤ l.count true := by
+  rw [List.prefix_iff_eq_take.1 h, boolWord_def, ← List.map_take, (count_map_eq_U _).1,
+    (count_map_eq_U _).2]
+  exact p.count_D_le_count_U _
+
+/-- A list with as many `true` as `false`, each of whose prefixes has at least as many `true` as
+`false`, comes from a Dyck word. -/
+theorem exists_boolWord_eq {l : List Bool} (h : l.count true = l.count false)
+    (hl : ∀ r, r <+: l → r.count false ≤ r.count true) : ∃ p : DyckWord, p.boolWord = l := by
+  let f : Bool → DyckStep := fun b ↦ if b then .U else .D
+  have hf (l : List Bool) : (l.map f).map (fun s ↦ decide (s = DyckStep.U)) = l := by
+    rw [List.map_map]
+    exact (List.map_congr_left fun b _ ↦ by cases b <;> rfl).trans (List.map_id l)
+  have hc (l : List Bool) : (l.map f).count .U = l.count true ∧
+      (l.map f).count .D = l.count false := by
+    have := count_map_eq_U (l.map f)
+    rw [hf] at this
+    exact ⟨this.1.symm, this.2.symm⟩
+  refine ⟨⟨l.map f, by rw [(hc l).1, (hc l).2, h], fun i ↦ ?_⟩, hf l⟩
+  rw [← List.map_take, (hc _).1, (hc _).2]
+  exact hl _ (List.take_prefix i l)
+
+/-- A list that starts with `true` and contains `false` has a `true` followed immediately by a
+`false`. -/
+private theorem exists_eq_append_true_false :
+    ∀ l : List Bool, false ∈ l → ∃ a c, true :: l = a ++ true :: false :: c
+  | false :: l, _ => ⟨[], l, rfl⟩
+  | true :: l, h => by
+    obtain ⟨a, c, hac⟩ := exists_eq_append_true_false l (by simpa using h)
+    exact ⟨true :: a, c, by rw [hac]; rfl⟩
+
+/-- **A nonempty Dyck word has a peak**, and removing it leaves a Dyck word. -/
+theorem exists_boolWord_eq_append_true_false {p : DyckWord} (hp : p ≠ 0) :
+    ∃ (q : DyckWord) (a c : List Bool),
+      p.boolWord = a ++ true :: false :: c ∧ q.boolWord = a ++ c := by
+  obtain ⟨a, c, h⟩ : ∃ a c, p.boolWord = a ++ true :: false :: c := by
+    have hc := p.count_true_boolWord
+    have hpre {l : List Bool} := p.count_false_le_count_true_of_prefix (l := l)
+    match hl : p.boolWord with
+    | [] => exact absurd (toList_eq_nil.1 (List.map_eq_nil_iff.1 hl)) hp
+    | false :: l =>
+      rw [hl] at hpre
+      simpa using hpre (l := [false]) (by simp)
+    | true :: l =>
+      rw [hl] at hc
+      refine exists_eq_append_true_false l (List.count_pos_iff.1 ?_)
+      simp at hc
+      omega
+  have hc := p.count_true_boolWord
+  have hpre {l : List Bool} := p.count_false_le_count_true_of_prefix (l := l)
+  rw [h] at hc hpre
+  obtain ⟨q, hq⟩ := exists_boolWord_eq (l := a ++ c) (by simp at hc ⊢; omega) fun r hr ↦ by
+    rcases List.prefix_or_prefix_of_prefix hr (List.prefix_append a c) with hr' | ⟨r, rfl⟩
+    · exact hpre (hr'.trans (List.prefix_append _ _))
+    · have := hpre (l := a ++ true :: false :: r) (by simpa using hr)
+      simp at this ⊢
+      omega
+  exact ⟨q, a, c, h, hq⟩
+
+end DyckWord
