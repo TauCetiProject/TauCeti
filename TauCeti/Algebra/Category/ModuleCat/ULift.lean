@@ -135,15 +135,16 @@ instance uliftFunctor_preservesFilteredColimitsOfSize :
 /-- The forward map of `ModuleCat.uliftFunctorCompIso` lowers both lifts and lifts once. -/
 @[simp]
 theorem uliftFunctorCompIso_hom_app_apply (X : ModuleCat.{u} R)
-    (x : (uliftFunctor.{w, u} R ⋙ uliftFunctor.{w', max u w} R).obj X) :
-    (uliftFunctorCompIso (R := R)).hom.app X x = ULift.up x.down.down :=
+    (x : (uliftFunctor.{w', max u w} R).obj ((uliftFunctor.{w, u} R).obj X)) :
+    dsimp% (uliftFunctorCompIso (R := R)).hom.app X x = ULift.up x.down.down :=
   (rfl)
 
 /-- The inverse map of `ModuleCat.uliftFunctorCompIso` lowers the lift and lifts twice. -/
 @[simp]
 theorem uliftFunctorCompIso_inv_app_apply (X : ModuleCat.{u} R)
     (x : (uliftFunctor.{max w w', u} R).obj X) :
-    (uliftFunctorCompIso.{u, v, w, w'} (R := R)).inv.app X x = ULift.up (ULift.up x.down) :=
+    dsimp% (uliftFunctorCompIso.{u, v, w, w'} (R := R)).inv.app X x =
+      ULift.up (ULift.up x.down) :=
   (rfl)
 
 end ModuleCat
