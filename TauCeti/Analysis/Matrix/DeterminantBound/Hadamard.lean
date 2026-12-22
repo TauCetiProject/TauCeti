@@ -49,11 +49,8 @@ variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype n]
 `d`, then every row of `X`, as a vector of `PiLp 2`, has norm at most `√n * d`. -/
 theorem norm_toLp_row_le_sqrt_card_mul {E : Type*} [SeminormedAddCommGroup E] {X : Matrix m n E}
     {d : ℝ} (hX : ∀ i j, ‖X i j‖ ≤ d) (i : m) :
-    ‖WithLp.toLp 2 (X i)‖ ≤ √(Fintype.card n : ℝ) * d := by
-  rcases isEmpty_or_nonempty n with hn | ⟨⟨j⟩⟩
-  · simp [Subsingleton.elim (WithLp.toLp 2 (X i)) 0]
-  exact (PiLp.norm_le_sqrt_card_mul_norm_ofLp _).trans (mul_le_mul_of_nonneg_left
-    ((pi_norm_le_iff_of_nonneg ((norm_nonneg _).trans (hX i j))).2 (hX i)) (Real.sqrt_nonneg _))
+    ‖WithLp.toLp 2 (X i)‖ ≤ √(Fintype.card n : ℝ) * d :=
+  PiLp.norm_le_sqrt_card_mul_of_forall_norm_le (hX i)
 
 variable [DecidableEq n]
 

@@ -196,9 +196,8 @@ theorem gridStretch_mem_Icc {z : ℤ} (hr : 0 < r) (hrε : r ≤ ε / 2)
     gridStretch ε r t ∈ Icc (ε * z) (ε * (z + 1)) := by
   have : 0 < ε := by linarith
   rw [gridStretch_eq hr hrε ht]
-  -- The clamp in `TauCeti.gridStretch` is the projection to `[-1, 1]`.
   obtain ⟨h1, h2⟩ : max (-1) (min 1 ((t - (ε * z + ε / 2)) / r)) ∈ Icc (-1 : ℝ) 1 :=
-    (projIcc (-1) 1 (by norm_num) _).property
+    ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
   constructor <;> nlinarith
 
 /-- The stretch of the largest radius `ε / 2` is the identity. -/
@@ -247,7 +246,7 @@ theorem abs_gridStretch_sub_self_le (hε : 0 < ε) (hr : 0 ≤ r) (t : ℝ) :
   have hu' : |u| ≤ ε / 2 := abs_le.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
   have key : |ε / 2 * max (-1) (min 1 (u / r)) - u| ≤ ε / 2 := by
     obtain ⟨h1, h2⟩ : max (-1) (min 1 (u / r)) ∈ Icc (-1 : ℝ) 1 :=
-      (projIcc (-1) 1 (by norm_num) _).property
+      ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
     obtain ⟨h3, h4⟩ := abs_le.1 hu'
     rcases le_total 0 u with h | h
     · have : 0 ≤ max (-1) (min 1 (u / r)) := le_max_of_le_right (le_min zero_le_one (by positivity))
