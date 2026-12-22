@@ -7,7 +7,6 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Determinant
-public import Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.Tactic.LinearCombination
@@ -162,14 +161,13 @@ theorem IsAlt.apply_apply_apply_eq_zero_of_mem_skewAdjoint {R M : Type*} [CommRi
   exact neg_eq_zero.mp h.symm
 
 /-- A bilinear form on a free module of rank one over a commutative semiring is symmetric. -/
-theorem isSymm_of_finrank_eq_one {R M : Type*} [CommSemiring R] [StrongRankCondition R]
-    [AddCommMonoid M] [Module R M] [Module.Free R M] (B : LinearMap.BilinForm R M)
+theorem isSymm_of_finrank_eq_one {R M : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Module.Free R M] (B : LinearMap.BilinForm R M)
     (h : Module.finrank R M = 1) : B.IsSymm := by
-  let b := Module.basisUnique (Fin 1) h
-  refine ⟨fun x y ↦ ?_⟩
-  rw [← b.sum_repr x, ← b.sum_repr y]
-  simp only [Fin.sum_univ_one, map_smul, LinearMap.smul_apply, smul_eq_mul]
-  ring
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact ⟨fun _ _ ↦ Subsingleton.elim _ _⟩
+  · exact (isSymm_iff_basis (Module.basisUnique (Fin 1) h)).2 fun i j ↦ by
+      rw [Subsingleton.elim i j]
 
 /-- An alternating bilinear form is skew-symmetric, `B + B.flip = 0`, over any commutative
 semiring (Mathlib's `LinearMap.IsAlt.neg` needs additive inverses). -/
