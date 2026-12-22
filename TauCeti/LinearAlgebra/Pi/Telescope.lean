@@ -44,6 +44,8 @@ bijective on `M` are closed under multiples `r * f` and sums `f + g`.
   invariant under linear equivalences.
 * `TauCeti.subsingleton_of_injective_seqTelescope`: a module with injective telescope map on which
   every `aₖ` acts surjectively is zero.
+* `Function.Bijective.bijective_smul_of_dvd_add_one`: if the telescope map of `a` is bijective on
+  `M`, then every divisor of all the `aₖ + 1` acts bijectively on `M`.
 * `Function.Bijective.bijective_one_sub_smul_of_seqTelescope`: if the telescope map of the
   constant sequence `f` is bijective on `M`, then `1 - f • W` is bijective for every
   `W : Module.End R M`.
@@ -147,6 +149,31 @@ theorem subsingleton_of_injective_seqTelescope {a : ℕ → R} (h : Injective (s
     ext k
     simp [x, hs]
   exact congrFun (h hx) 0
+
+/-- If the telescope map of `a` is bijective on `M` and `x` divides every `aₖ + 1`, then `x` acts
+bijectively on `M`. Indeed every `aₖ` acts as `-1` on the kernel and the cokernel of `x`. -/
+theorem _root_.Function.Bijective.bijective_smul_of_dvd_add_one {a : ℕ → R}
+    (h : Bijective (seqTelescope M a)) {x : R} (hx : ∀ k, x ∣ a k + 1) :
+    Bijective fun y : M ↦ x • y := by
+  choose b hb using hx
+  -- The telescope map sends the alternating sequence of `y` to a multiple of `x`.
+  have halt (y : M) : seqTelescope M a (fun k ↦ (-1 : ℤ) ^ k • y) =
+      x • fun k ↦ (-1 : ℤ) ^ k • b k • y := by
+    ext k
+    simp only [seqTelescope_apply, Pi.smul_apply, pow_succ, mul_neg_one, neg_smul, smul_neg,
+      sub_neg_eq_add, smul_comm _ ((-1 : ℤ) ^ k), ← smul_add, smul_smul, ← hb]
+    rw [add_smul, one_smul, add_comm]
+  refine ⟨(injective_iff_map_eq_zero (DistribSMul.toAddMonoidHom M x)).2 fun y hy ↦ ?_,
+    fun y ↦ ?_⟩
+  · have h0 : (fun k ↦ (-1 : ℤ) ^ k • y) = (0 : ℕ → M) := (map_eq_zero_iff _ h.1).1 <| by
+      rw [halt]
+      ext k
+      have hy' : x • y = 0 := hy
+      simp [smul_comm x, hy']
+    simpa using congrFun h0 0
+  · obtain ⟨v, hv⟩ := h.2 fun k ↦ (-1 : ℤ) ^ k • b k • y
+    have hxv : x • v = fun k ↦ (-1 : ℤ) ^ k • y := h.1 (by rw [map_smul, hv, halt])
+    exact ⟨v 0, by simpa using congrFun hxv 0⟩
 
 /-- **Neumann invertibility from a bijective telescope.** If the telescope map
 `(xₖ) ↦ (xₖ - f • xₖ₊₁)` is bijective on `M`, then `1 - f • W` is bijective for every `R`-linear

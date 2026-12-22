@@ -143,20 +143,6 @@ lemma ihom_map_localizationEval_app (Y : ModuleCat.{u} A) :
   exact ModuleCat.hom_ext (LinearMap.ext fun x ↦
     (apply_apply_eq S Y Φ x 1).trans (congrArg _ (mul_one x)))
 
-/-- Evaluation at `1` is an isomorphism on `Hom_A(S⁻¹A, Y)`: `Hom_A(S⁻¹A, Hom_A(S⁻¹A, Y))` is
-`Hom_A(S⁻¹A, Y)`. -/
-instance isIso_localizationEval_app_ihom (Y : ModuleCat.{u} A) :
-    IsIso ((localizationEval S).app ((ihom (ModuleCat.of A (Localization S))).obj Y)) := by
-  rw [ConcreteCategory.isIso_iff_bijective]
-  refine ⟨fun Φ Ψ h ↦ ?_, fun φ ↦ ?_⟩
-  · simp only [Functor.id_obj, localizationEval_app_apply] at h
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ModuleCat.hom_ext (LinearMap.ext fun y ↦ ?_))
-    rw [apply_apply_eq S Y Φ, apply_apply_eq S Y Ψ, h]
-  · -- `φ` is the evaluation at `1` of `x ↦ (y ↦ φ (x * y))`.
-    refine ⟨ModuleCat.ofHom ((ModuleCat.homLinearEquiv (S := A)).symm.toLinearMap.comp
-      ((LinearMap.mul A (Localization S)).compr₂ φ.hom)),
-      ModuleCat.hom_ext (LinearMap.ext fun y ↦ congrArg φ.hom (one_mul y))⟩
-
 /-- Evaluation at `1` is an isomorphism `Hom_A(S⁻¹A, Y) ≅ Y` when every element of `S` acts
 bijectively on `Y`: linear maps out of `S⁻¹A` into `Y` are determined by their value at `1`, and
 every value occurs. -/
@@ -176,6 +162,26 @@ theorem isIso_localizationEval_app_of_bijective_smul {Y : ModuleCat.{u} A}
       simpa [φ] using LinearMap.congr_fun (IsLocalizedModule.lift_comp S
         (Algebra.linearMap A (Localization S)) (LinearMap.toSpanSingleton A Y y) hu) 1
     exact ⟨φ, hφ⟩
+
+/-- Every element of `S` acts bijectively on `Hom_A(S⁻¹A, Y)`. -/
+theorem bijective_smul_ihom_localization (Y : ModuleCat.{u} A) {s : A} (hs : s ∈ S) :
+    Function.Bijective fun φ : (ihom (ModuleCat.of A (Localization S))).obj Y ↦ s • φ := by
+  -- Multiplication by `s` is a linear automorphism of `S⁻¹A`; composing it with `φ` gives `s • φ`.
+  let e : Localization S ≃ₗ[A] Localization S :=
+    LinearEquiv.ofBijective (algebraMap A (Module.End A (Localization S)) s)
+      ((Module.End.isUnit_iff _).1
+        (IsLocalizedModule.map_units (Algebra.linearMap A (Localization S)) ⟨s, hs⟩))
+  have he (φ : (ihom (ModuleCat.of A (Localization S))).obj Y) :
+      s • φ = e.toModuleIso.symm.homFromEquiv φ :=
+    ModuleCat.hom_ext (LinearMap.ext fun x ↦ (map_smul φ.hom s x).symm)
+  rw [funext he]
+  exact Equiv.bijective _
+
+/-- Evaluation at `1` is an isomorphism on `Hom_A(S⁻¹A, Y)`: `Hom_A(S⁻¹A, Hom_A(S⁻¹A, Y))` is
+`Hom_A(S⁻¹A, Y)`, since `S` acts bijectively on the latter. -/
+instance isIso_localizationEval_app_ihom (Y : ModuleCat.{u} A) :
+    IsIso ((localizationEval S).app ((ihom (ModuleCat.of A (Localization S))).obj Y)) :=
+  isIso_localizationEval_app_of_bijective_smul S fun _ ↦ bijective_smul_ihom_localization S Y
 
 end Module
 
