@@ -98,6 +98,14 @@ theorem restrictLevel_apply (hJ : J.toSubmonoid ≤ Δ) (u : Jᵐᵒᵖ) :
     restrictLevel ρ hJ u = ρ (op ⟨(unop u : J), hJ (unop u).property⟩) :=
   (rfl)
 
+/-- Restricting the right action of `Δ` to `J` and then to `J' ≤ J` is restricting it to `J'`, so
+the level-change API (`levelFormsRes`, `levelFormsTrace`) applies to `restrictLevel`. -/
+@[simp]
+theorem restrictLevel_comp_inclusion (hJ : J.toSubmonoid ≤ Δ) {J' : Subgroup G} (h : J' ≤ J) :
+    (restrictLevel ρ hJ).comp (MonoidHom.op (Subgroup.inclusion h)) =
+      restrictLevel ρ (J := J') fun _ hu ↦ hJ (h hu) :=
+  (rfl)
+
 /-- **The slash operators.** For a right action `m ∣ δ = ρ (op δ) m` of a submonoid `Δ` of `G`, the
 right action of `Δ` on functions `f : G → M` given by `(f ∣ δ) g = f (g * δ⁻¹) ∣ δ`. As a
 representation of `Δᵐᵒᵖ` it composes as `(f ∣ δ) ∣ ε = f ∣ (δ * ε)` (`apply_op_apply_op`). -/
@@ -126,6 +134,13 @@ theorem levelSlash_apply (δ : Δᵐᵒᵖ) (f : G → M) (g : G) :
 theorem levelSlash_apply_mul_left {f : G → M} {γ : G} (hf : ∀ g, f (γ * g) = f g) (δ : Δᵐᵒᵖ)
     (g : G) : levelSlash ρ δ f (γ * g) = levelSlash ρ δ f g := by
   simp [mul_assoc, hf]
+
+/-- On an element `u` of the level `J`, the slash operator is the action of `u⁻¹` under
+`levelAction` of the restricted action: `f ∣ u = u⁻¹ • f`. -/
+theorem levelSlash_op_eq_levelAction_inv (hJ : J.toSubmonoid ≤ Δ) (u : J) :
+    levelSlash ρ (op ⟨u, hJ u.property⟩) = levelAction (restrictLevel ρ hJ) u⁻¹ := by
+  ext f g
+  simp
 
 /-- **Level forms through the slash operators.** For `J ≤ Δ`, a function is a level form for the
 restriction of `ρ` to `J` exactly when it is invariant under left multiplication by `Γ` and fixed
