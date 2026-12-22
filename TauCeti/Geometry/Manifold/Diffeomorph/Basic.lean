@@ -43,7 +43,8 @@ partial coordinates, and pulling back a `C^m` maximal-atlas chart along a `C^n` 
 The linear map underlying the differential of a diffeomorphism viewed as a linear equivalence
 (`Diffeomorph.mfderivToContinuousLinearEquiv_toLinearMap`) is the differential. A diffeomorphism
 that is the `k`-th iterate of `f` has the `k`-th iterate of `f⁻¹` as its inverse
-(`Diffeomorph.coe_symm_eq_iterate`).
+(`Diffeomorph.coe_symm_eq_iterate`), and the tangent map of `fᵏ⁺¹` is that of `fᵏ` after that of
+`f` (`Diffeomorph.tangentMap_iterate_succ`).
 -/
 
 public section
@@ -74,6 +75,15 @@ theorem coe_symm_eq_iterate {f g : M ≃ₘ^n⟮I, I⟯ M} {k : ℕ} (hg : ⇑g 
   funext x
   rw [← g.symm_apply_apply ((⇑f.symm)^[k] x), hg,
     Function.RightInverse.iterate (fun y ↦ f.apply_symm_apply y) k x]
+
+/-- **The chain rule for iterates.** For a `C^n` diffeomorphism `f`, `n ≠ 0`, the tangent map of
+`fᵏ⁺¹ = fᵏ ∘ f` is the tangent map of `fᵏ` after that of `f`. -/
+theorem tangentMap_iterate_succ (f : M ≃ₘ^n⟮I, I⟯ M) (hn : n ≠ 0) (k : ℕ)
+    (v : TangentBundle I M) :
+    tangentMap I I (⇑f)^[k + 1] v = tangentMap I I (⇑f)^[k] (tangentMap I I f v) := by
+  rw [Function.iterate_succ]
+  exact tangentMap_comp_at v ((f.contMDiff.iterate k).mdifferentiableAt hn)
+    (f.contMDiff.mdifferentiableAt hn)
 
 /-- The partial equivalence underlying a diffeomorphism viewed as a partial diffeomorphism
 is its everywhere-defined equivalence. -/

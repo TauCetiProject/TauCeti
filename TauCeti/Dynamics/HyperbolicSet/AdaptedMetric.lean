@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Dynamics.HyperbolicSet.Closed
 public import Mathlib.Topology.Compactness.SigmaCompact
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Topology.VectorBundle.Complementary.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.Extension
 import TauCeti.Topology.VectorBundle.Bilinear
@@ -59,21 +61,6 @@ namespace HyperbolicSplitting
 variable {f : M ≃ₘ^1⟮I, I⟯ M} {Λ : Set M}
 
 omit [RiemannianBundle (TangentSpace I : M → Type _)] in
-/-- The chain rule for `fⁿ⁺¹ = fⁿ ∘ f`, for a function `ν` of tangent vectors. The two derivatives
-take values in the fibres over `fⁿ⁺¹ x` and `fⁿ (f x)`, so they are compared through `ν`. -/
-private theorem apply_mfderiv_iterate_succ (f : M ≃ₘ^1⟮I, I⟯ M)
-    (ν : ∀ y : M, TangentSpace I y → ℝ) (n : ℕ) (x : M) (v : TangentSpace I x) :
-    ν ((⇑f)^[n + 1] x) (mfderiv I I (⇑f)^[n + 1] x v) =
-      ν ((⇑f)^[n] (f x)) (mfderiv I I (⇑f)^[n] (f x) (mfderiv I I f x v)) := by
-  have hn : MDifferentiableAt I I (⇑f)^[n] (f x) := by
-    rw [← Diffeomorph.coe_pow]
-    exact (f ^ n).mdifferentiable one_ne_zero _
-  have h := tangentMap_comp_at (I' := I) (⟨x, v⟩ : TangentBundle I M) hn
-    (f.mdifferentiable one_ne_zero x)
-  rw [← iterate_succ] at h
-  exact congrArg (fun p : TangentBundle I M ↦ ν p.proj p.snd) h
-
-omit [RiemannianBundle (TangentSpace I : M → Type _)] in
 /-- If `|D(fⁿ⁺¹) v|_g ≤ r|D(fⁿ) v|_g` along the forward orbit of a vector `v` of an invariant family
 of subspaces, then `|D(fⁿ) v|_g ≤ rⁿ|v|_g`. -/
 private theorem sqrt_inner_mfderiv_iterate_le (hf : MapsTo f Λ Λ)
@@ -88,14 +75,16 @@ private theorem sqrt_inner_mfderiv_iterate_le (hf : MapsTo f Λ Λ)
   induction n with
   | zero =>
     intro x v _
-    rw [iterate_zero, mfderiv_id, pow_zero, one_mul]
-    rfl
+    rw [iterate_zero, mfderiv_id, ContinuousLinearMap.id_apply, pow_zero, one_mul]
+    exact le_rfl
   | succ n ih =>
     intro x v hv
     have hmem : mfderiv I I f x v ∈ P ⟨f x, hf x.property⟩ :=
       hP x ▸ Submodule.mem_map_of_mem hv
-    rw [apply_mfderiv_iterate_succ f (fun y w ↦ Real.sqrt (g.inner y w w))]
-    refine (ih ⟨f x, hf x.property⟩ _ hmem).trans ?_
+    -- The chain rule `D(fⁿ⁺¹)_x v = D(fⁿ)_{f x} (Df_x v)`, read through the metric.
+    refine (congrArg (fun p : TangentBundle I M ↦ Real.sqrt (g.inner p.proj p.snd p.snd))
+      (f.tangentMap_iterate_succ one_ne_zero n ⟨x, v⟩)).trans_le
+      ((ih ⟨f x, hf x.property⟩ _ hmem).trans ?_)
     rw [pow_succ, mul_assoc]
     exact mul_le_mul_of_nonneg_left (h x v hv) (pow_nonneg hr n)
 
@@ -200,24 +189,9 @@ private theorem norm_sq_le_orbitForm (f : M ≃ₘ^1⟮I, I⟯ M) {c : ℝ} (hc 
   have h := Finset.single_le_sum (f := fun n ↦ c ^ n * ‖mfderiv I I (⇑f)^[n] x (P v)‖ ^ 2)
     (fun n _ ↦ mul_nonneg (pow_nonneg hc n) (sq_nonneg _)) (Finset.mem_range.2 hN)
   have h0 : mfderiv I I (⇑f)^[0] x (P v) = P v := by
-    rw [iterate_zero, mfderiv_id]
-    rfl
+    rw [iterate_zero, mfderiv_id, ContinuousLinearMap.id_apply]
   rw [pow_zero, one_mul, h0] at h
   exact h
-
-/-- Shifting a weighted sum by one term: if the entering term is dominated by the leaving one,
-`cᴺ a_N ≤ a_0`, then `∑_{n < N} cⁿ a_{n+1} ≤ c⁻¹ ∑_{n < N} cⁿ a_n`. -/
-private theorem sum_shift_le {c : ℝ} (hc : 0 < c) (a : ℕ → ℝ) {N : ℕ} (h : c ^ N * a N ≤ a 0) :
-    ∑ n ∈ Finset.range N, c ^ n * a (n + 1) ≤ c⁻¹ * ∑ n ∈ Finset.range N, c ^ n * a n := by
-  have hshift := Finset.sum_range_succ' (fun n ↦ c ^ n * a n) N
-  rw [Finset.sum_range_succ] at hshift
-  have hmul : ∑ n ∈ Finset.range N, c ^ (n + 1) * a (n + 1) =
-      c * ∑ n ∈ Finset.range N, c ^ n * a (n + 1) := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun n _ ↦ by ring
-  rw [hmul, pow_zero, one_mul] at hshift
-  rw [← div_eq_inv_mul, le_div_iff₀ hc]
-  linarith
 
 /-- The one-step contraction of the averaged form: with `c = r⁻²`, if `|D(fᴺ) v| ≤ rᴺ|v|`, then the
 form at `f x` of `Df v` is at most `r²` times the form at `x` of `v`. -/
@@ -229,13 +203,13 @@ private theorem orbitForm_mfderiv_le (f : M ≃ₘ^1⟮I, I⟯ M) {r : ℝ} (hr 
     orbitForm f (r ^ 2)⁻¹ N (f x) Q (mfderiv I I f x v) (mfderiv I I f x v) ≤
       r ^ 2 * orbitForm f (r ^ 2)⁻¹ N x P v v := by
   rw [orbitForm_self, orbitForm_self, hP, hQ]
-  have h := sum_shift_le (inv_pos.2 (pow_pos hr 2)) (N := N)
+  have h := Finset.sum_range_pow_mul_succ_le_inv_mul (inv_pos.2 (pow_pos hr 2)) (N := N)
     (fun n ↦ ‖mfderiv I I (⇑f)^[n] x v‖ ^ 2) ?_
   · refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans_le (h.trans_eq (by rw [inv_inv]))
-    exact congrArg (_ * ·) (apply_mfderiv_iterate_succ f (fun y w ↦ ‖w‖ ^ 2) n x v).symm
+    exact congrArg (_ * ·) (congrArg (fun p : TangentBundle I M ↦ ‖p.snd‖ ^ 2)
+      (f.tangentMap_iterate_succ one_ne_zero n ⟨x, v⟩)).symm
   · have h0 : mfderiv I I (⇑f)^[0] x v = v := by
-      rw [iterate_zero, mfderiv_id]
-      rfl
+      rw [iterate_zero, mfderiv_id, ContinuousLinearMap.id_apply]
     simp only [h0]
     rw [inv_pow, inv_mul_le_iff₀ (by positivity)]
     calc _ ≤ (r ^ N * ‖v‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hle 2
@@ -304,12 +278,17 @@ private theorem averagedInner_of_mem_stable {x : Λ} {v : TangentSpace I (x : M)
   simp [Submodule.projection_apply_of_mem_right _ hv]
 
 omit [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] in
-private theorem averagedInner_of_mem_unstable {x : Λ} {v : TangentSpace I (x : M)}
-    (hv : v ∈ S.unstable x) (w : TangentSpace I (x : M)) :
-    S.averagedInner c N x v w = orbitForm f.symm c N x
-      (BundleSubspace.projection E S.unstable S.stable (fun x ↦ (S.isCompl x).symm) x) v w := by
-  rw [averagedInner_apply, orbitForm_apply f]
-  simp [Submodule.projection_apply_of_mem_right _ hv]
+/-- The averaged inner product of `f` is that of `f⁻¹`, whose splitting `S.symm` swaps the stable
+and unstable subspaces. -/
+private theorem averagedInner_symm (hf : MapsTo f.symm Λ Λ) :
+    S.averagedInner c N = (S.symm hf).averagedInner c N := by
+  funext x
+  ext v w
+  rw [averagedInner_apply, averagedInner_apply, Diffeomorph.symm_symm, add_comm]
+  -- `(S.symm hf).stable` is `S.unstable` and vice versa by definition (`symm_stable`,
+  -- `symm_unstable`); they cannot be rewritten, as the complement proofs in the projections
+  -- depend on them.
+  rfl
 
 omit [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] in
 private theorem averagedInner_comm (x : Λ) (v w : TangentSpace I (x : M)) :
@@ -348,31 +327,13 @@ private theorem sqrt_averagedInner_mfderiv_le {r : ℝ} (hr : 0 < r)
       r * Real.sqrt (S.averagedInner (r ^ 2)⁻¹ N x v v) := by
   have hv' : mfderiv I I f x v ∈ S.stable ⟨f x, S.mapsTo x.property⟩ :=
     S.map_stable x ▸ Submodule.mem_map_of_mem hv
-  rw [S.averagedInner_of_mem_stable _ N hv, S.averagedInner_of_mem_stable _ N hv',
-    ← Real.sqrt_sq hr.le, ← Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr.le]
-  refine Real.sqrt_le_sqrt (orbitForm_mfderiv_le f hr
-    ((S.norm_stable_le x N v hv).trans (mul_le_mul_of_nonneg_right hN (norm_nonneg _))) ?_ ?_)
+  rw [S.averagedInner_of_mem_stable _ N hv, S.averagedInner_of_mem_stable _ N hv']
+  refine (Real.sqrt_le_sqrt (orbitForm_mfderiv_le f hr
+    ((S.norm_stable_le x N v hv).trans (mul_le_mul_of_nonneg_right hN (norm_nonneg _)))
+    (P := BundleSubspace.projection E S.stable S.unstable S.isCompl x) ?_ ?_)).trans_eq ?_
   · rw [BundleSubspace.projection_apply, Submodule.projection_apply_of_mem_left _ hv]
   · rw [BundleSubspace.projection_apply, Submodule.projection_apply_of_mem_left _ hv']
-
-omit [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] in
-variable {N} in
-/-- With `c = r⁻²` and `Cλᴺ ≤ rᴺ`, one step of `Df⁻¹` contracts the averaged norm on `E^u` by
-`r`. -/
-private theorem sqrt_averagedInner_mfderiv_symm_le (hf : MapsTo f.symm Λ Λ) {r : ℝ} (hr : 0 < r)
-    (hN : S.C * S.rate ^ N ≤ r ^ N) {x : Λ} {v : TangentSpace I (x : M)}
-    (hv : v ∈ S.unstable x) :
-    Real.sqrt (S.averagedInner (r ^ 2)⁻¹ N ⟨f.symm x, hf x.property⟩ (mfderiv I I f.symm x v)
-        (mfderiv I I f.symm x v)) ≤
-      r * Real.sqrt (S.averagedInner (r ^ 2)⁻¹ N x v v) := by
-  have hv' : mfderiv I I f.symm x v ∈ S.unstable ⟨f.symm x, hf x.property⟩ :=
-    S.map_unstable_symm hf x ▸ Submodule.mem_map_of_mem hv
-  rw [S.averagedInner_of_mem_unstable _ N hv, S.averagedInner_of_mem_unstable _ N hv',
-    ← Real.sqrt_sq hr.le, ← Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr.le]
-  refine Real.sqrt_le_sqrt (orbitForm_mfderiv_le f.symm hr
-    ((S.norm_unstable_le x N v hv).trans (mul_le_mul_of_nonneg_right hN (norm_nonneg _))) ?_ ?_)
-  · rw [BundleSubspace.projection_apply, Submodule.projection_apply_of_mem_left _ hv]
-  · rw [BundleSubspace.projection_apply, Submodule.projection_apply_of_mem_left _ hv']
+  · rw [Real.sqrt_mul (sq_nonneg r), Real.sqrt_sq hr.le]
 
 private theorem continuous_averagedInner (hΛ : IsClosed Λ) (hf : MapsTo f.symm Λ Λ) :
     Continuous fun x : Λ ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
@@ -434,8 +395,10 @@ theorem exists_adaptedMetric (hΛ : IsClosed Λ) (hf : MapsTo f.symm Λ Λ) {r :
   refine ⟨g, fun x v hv ↦ ?_, fun x v hv ↦ ?_, fun x v hv w hw ↦ ?_⟩
   · rw [hgA x, hgA ⟨f x, S.mapsTo x.property⟩]
     exact S.sqrt_averagedInner_mfderiv_le hr0 hN hv
-  · rw [hgA x, hgA ⟨f.symm x, hf x.property⟩]
-    exact S.sqrt_averagedInner_mfderiv_symm_le hf hr0 hN hv
+  · -- The unstable case is the stable case for `f⁻¹`.
+    rw [hgA x, hgA ⟨f.symm x, hf x.property⟩, S.averagedInner_symm _ N hf]
+    exact (S.symm hf).sqrt_averagedInner_mfderiv_le hr0 (by rwa [symm_C, symm_rate])
+      (by rwa [symm_stable])
   · rw [hgA x, S.averagedInner_of_mem_stable _ N hv, orbitForm_apply]
     simp [Submodule.projection_apply_of_mem_right _ hw]
 

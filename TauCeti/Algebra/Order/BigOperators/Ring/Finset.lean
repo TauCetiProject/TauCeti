@@ -67,6 +67,11 @@ formula: if the products of the `2 × 2` minors `u₁ i * u₂ j - u₁ j * u₂
 coefficients, it is the step by which the coefficients of a product of normal polynomials
 inherit log-concavity.
 
+`Finset.sum_range_pow_mul_succ_le_inv_mul` shifts a weighted sum `∑_{n < N} cⁿ a_n` by one term:
+if the entering term `cᴺ a_N` is at most the leaving term `a_0`, the shifted sum
+`∑_{n < N} cⁿ a_{n+1}` is at most `c⁻¹` times the original. This is the one-step contraction of
+the averaged norms that build adapted metrics on hyperbolic sets.
+
 `Finset.sum_mul_div_sum_nonneg` shows that a weighted mean of nonnegative values with
 nonnegative weights is nonnegative, even when the weights sum to zero. The proof of the
 weighted Hardy inequality uses this bound.
@@ -277,6 +282,22 @@ theorem sum_mul_sum_le_sum_mul_sum_of_nonneg_minors {ι R : Type*} [CommRing R] 
   have h0 : 0 ≤ 2 * ∑ i ∈ s, ∑ j ∈ s, G i j :=
     hsum ▸ sum_nonneg fun i hi ↦ sum_nonneg fun j hj ↦ h i hi j hj
   exact sub_nonneg.1 (hG ▸ nonneg_of_mul_nonneg_right h0 two_pos)
+
+/-- **Shifting a weighted sum by one term.** If the entering term is dominated by the leaving one,
+`cᴺ a_N ≤ a_0`, then `∑_{n < N} cⁿ a_{n+1} ≤ c⁻¹ ∑_{n < N} cⁿ a_n` for `c > 0`. -/
+theorem sum_range_pow_mul_succ_le_inv_mul {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {c : K} (hc : 0 < c) (a : ℕ → K) {N : ℕ} (h : c ^ N * a N ≤ a 0) :
+    ∑ n ∈ range N, c ^ n * a (n + 1) ≤ c⁻¹ * ∑ n ∈ range N, c ^ n * a n := by
+  have hshift := sum_range_succ' (fun n ↦ c ^ n * a n) N
+  rw [sum_range_succ] at hshift
+  have hmul : ∑ n ∈ range N, c ^ (n + 1) * a (n + 1) = c * ∑ n ∈ range N, c ^ n * a (n + 1) := by
+    rw [mul_sum]
+    exact sum_congr rfl fun n _ ↦ by ring
+  rw [hmul, pow_zero, one_mul] at hshift
+  rw [← div_eq_inv_mul, le_div_iff₀ hc, mul_comm]
+  have hle := add_le_add_right h (∑ n ∈ range N, c ^ n * a n)
+  rw [hshift] at hle
+  exact le_of_add_le_add_right hle
 
 end Finset
 
