@@ -144,6 +144,14 @@ theorem isGriffithsTransversal_iff (c : ModuleConnection d M) (F : ℤ → Submo
   Iff.rfl
 
 omit [IsScalarTower R A Ω] in
+/-- Every connection is transversal to the constant filtration `F j = M`, whose filtered de Rham
+complex is the whole de Rham complex `M ⊗ ⋀•Ω`. -/
+theorem isGriffithsTransversal_top (c : ModuleConnection d M) :
+    c.IsGriffithsTransversal fun _ ↦ ⊤ :=
+  fun _ m _ ↦ LinearMap.rTensor_surjective Ω (g := (⊤ : Submodule A M).subtype)
+    (fun x ↦ ⟨⟨x, Submodule.mem_top⟩, rfl⟩) (c m)
+
+omit [IsScalarTower R A Ω] in
 /-- Every connection is transversal to the filtration that is `M` up to `k` and `0` above `k`,
 the filtration of the twist `O(-k)` of a module with connection. -/
 theorem isGriffithsTransversal_ite (c : ModuleConnection d M) (k : ℤ) :
