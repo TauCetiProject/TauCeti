@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Hodge.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Dominant
 
 /-!
 # Shimura axiom SV1
 
 Shimura axiom SV1 requires the adjoint Hodge components of a Deligne torus homomorphism
 to vanish outside `{(-1, 1), (0, 0), (1, -1)}`. This condition is invariant under real
-conjugation, gives a Hodge decomposition of weight zero and holds for commutative targets.
+conjugation, passes to quotient groups, gives a Hodge decomposition of weight zero and holds for
+commutative targets.
 
 See J. S. Milne, *Introduction to Shimura varieties*, Definition 5.5.
 -/
@@ -47,6 +49,19 @@ theorem HasShimuraAdjointHodgeTypes.innerConjugationIso_iff
       HasShimuraAdjointHodgeTypes h := by
   simp only [hasShimuraAdjointHodgeTypes_iff, ← map_adjointHodgeComponent_innerConjugationIso,
     Submodule.map_eq_bot_iff]
+
+/-- Shimura axiom SV1 passes to the composite with a schematically dominant homomorphism, that
+is, one with injective coordinate map `f`: its differential is surjective in characteristic zero.
+In particular SV1 passes to quotient groups. -/
+theorem HasShimuraAdjointHodgeTypes.comp_of_injective {K : CommHopfAlgCat ℝ}
+    [Module.Finite ℝ (Bialgebra.CotangentSpace ℝ K)] {h : H ⟶ CommHopfAlgCat.of ℝ S}
+    (hh : HasShimuraAdjointHodgeTypes h) (f : K ⟶ H) (hf : Function.Injective f.hom) :
+    HasShimuraAdjointHodgeTypes (f ≫ h) := by
+  rw [hasShimuraAdjointHodgeTypes_iff] at hh ⊢
+  intro p q hpq
+  rw [← map_baseChange_dualCotangentMap_adjointHodgeComponent f
+    (f.dualCotangentMap_surjective_of_injective hf) h, hh p q hpq,
+    Submodule.map_bot]
 
 /-- Under SV1 the adjoint Hodge components give a real Hodge decomposition of weight zero. -/
 theorem HasShimuraAdjointHodgeTypes.isHodgeDecomposition
