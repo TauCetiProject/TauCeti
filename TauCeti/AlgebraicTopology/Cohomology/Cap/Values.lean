@@ -17,7 +17,8 @@ cap product along the unitors in these terms: capping a singular `(p + q)`-simpl
 `p`-cochain `φ` gives the back `q`-face of `σ` with coefficient the value of `φ` on its front
 `p`-face,
 the cap product `σ ⌢ φ = φ(σ|[v₀, …, v_p]) σ|[v_p, …, v_{p+q}]` of Hatcher, Section 3.3. It is
-the counterpart for cap products of `TopCat.cochainValuesEquiv_cupCochain`.
+the counterpart for cap products of
+`TopCat.cochainValuesEquiv_cupCochain_alexanderWhitneyDiagonal`.
 
 The tensor unit `𝟙_ (ModuleCat k)` is `ModuleCat.of k k` by definition, and the cochains are given
 directly to `cochainValuesEquiv k (ModuleCat.of k k)`, as for cup products.
