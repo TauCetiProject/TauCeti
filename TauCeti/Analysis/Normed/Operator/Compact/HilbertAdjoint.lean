@@ -31,8 +31,8 @@ approximation numbers.
 * `IsCompactOperator.star`: on a Hilbert space, `star T` is compact when `T` is.
 * `ContinuousLinearMap.isCompactOperator_star_iff`: `star T` is compact exactly when `T` is.
 * `IsCompactOperator.conjStarAlgEquiv`: conjugating by a unitary preserves compactness.
-* `IsCompactOperator.cornerEmbedding`: for an isometry `V` and a compact `T`, the operator `V T V†`
-  is compact.
+* `IsCompactOperator.compression`: for a compact `T` and a bounded `X`, the compression `X† T X` is
+  compact.
 -/
 
 public section
@@ -65,12 +65,10 @@ theorem conjStarAlgEquiv {T : E →L[𝕜] E} (hT : IsCompactOperator T) (U : E 
     ContinuousLinearMap.coe_comp]
   exact (hT.comp_clm _).clm_comp _
 
-/-- Extending a compact operator `T` by zero along an isometry `V : E → F` gives a compact operator
-`V T V†`. -/
-theorem cornerEmbedding {T : E →L[𝕜] E} (hT : IsCompactOperator T) (V : E →ₗᵢ[𝕜] F) :
-    IsCompactOperator (V.cornerEmbedding T) := by
-  rw [LinearIsometry.cornerEmbedding_apply, ContinuousLinearMap.compression_def,
-    ContinuousLinearMap.adjoint_adjoint, ContinuousLinearMap.coe_comp,
+/-- The compression `X† T X` of a compact operator `T` along a bounded operator `X` is compact. -/
+theorem compression {T : E →L[𝕜] E} (hT : IsCompactOperator T) (X : F →L[𝕜] E) :
+    IsCompactOperator (T.compression X) := by
+  rw [ContinuousLinearMap.compression_def, ContinuousLinearMap.coe_comp,
     ContinuousLinearMap.coe_comp]
   exact (hT.comp_clm _).clm_comp _
 

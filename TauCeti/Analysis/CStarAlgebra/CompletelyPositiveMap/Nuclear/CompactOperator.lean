@@ -11,10 +11,11 @@ public import TauCeti.Analysis.Normed.Operator.Compact.Calkin
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Matrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.SubtypeIsometry
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 import TauCeti.Analysis.Normed.Operator.Compact.HilbertAdjoint
 import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.Compact
+import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
 # The compact operators form a nuclear C⋆-algebra
@@ -49,8 +50,9 @@ private noncomputable def conjIsometry {n : ℕ} (V : EuclideanSpace ℂ (Fin n)
       (V.cornerNonUnitalStarAlgHom.comp CStarMatrix.toEuclideanCLM.toNonUnitalStarAlgHom)
       (compactOperatorIdeal ℂ H).toNonUnitalStarSubalgebra fun x ↦
         (compactOperatorIdeal ℂ H).mem_toNonUnitalStarSubalgebra.2
-          (by simpa using (isCompactOperator_of_locallyCompactSpace_dom
-            (CStarMatrix.toEuclideanCLM x)).cornerEmbedding V)
+          (by simpa [LinearIsometry.cornerEmbedding_apply] using
+            (isCompactOperator_of_locallyCompactSpace_dom
+              (CStarMatrix.toEuclideanCLM x)).compression V.toContinuousLinearMap.adjoint)
 
 private theorem coe_conjIsometry_apply {n : ℕ} (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] H)
     (x : CStarMatrix (Fin n) (Fin n) ℂ) :
@@ -74,8 +76,11 @@ is the point-norm limit of the compressions `a ↦ P a P` to finite-dimensional 
 factor through matrix algebras. -/
 instance isNuclear_compactOperatorIdeal [PartialOrder (compactOperatorIdeal ℂ H)]
     [StarOrderedRing (compactOperatorIdeal ℂ H)] : IsNuclear (compactOperatorIdeal ℂ H) := by
-  -- an isometry from `ℂⁿ` onto the span of each finite set
-  let V (s : Finset H) := (stdOrthonormalBasis ℂ (Submodule.span ℂ (s : Set H))).subtypeIsometry
+  -- an isometry from `ℂⁿ` onto the span of each finite set, given by an orthonormal basis
+  let b (s : Finset H) := stdOrthonormalBasis ℂ (Submodule.span ℂ (s : Set H))
+  have hb (s : Finset H) : Orthonormal ℂ fun i ↦ (b s i : H) :=
+    (b s).orthonormal.comp_linearIsometry (Submodule.span ℂ (s : Set H)).subtypeₗᵢ
+  let V (s : Finset H) := (hb s).synthesisMapIsometry
   have he (s : Finset H) : Orthonormal ℂ fun i ↦ V s (EuclideanSpace.single i 1) :=
     EuclideanSpace.orthonormal_single.comp_linearIsometry (V s)
   let φ (s : Finset H) := (CompletelyPositiveMap.compression fun i ↦
@@ -93,7 +98,8 @@ instance isNuclear_compactOperatorIdeal [PartialOrder (compactOperatorIdeal ℂ 
     tendsto_starProjection_span_finset_atTop tendsto_starProjection_span_finset_atTop).congr
       fun s ↦ ?_
   rw [hφ, CompletelyPositiveMap.coe_ofClass, coe_conjIsometry_compression,
-    OrthonormalBasis.subtypeIsometry_comp_adjoint, compression_def,
+    (hb s).synthesisMapIsometry_comp_adjoint (by simpa using (b s).toBasis.span_range_coe),
+    compression_def,
     (isSelfAdjoint_starProjection _).adjoint_eq]
 
 end TauCeti.CStarAlgebra
