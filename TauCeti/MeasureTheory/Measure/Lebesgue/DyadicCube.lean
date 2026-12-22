@@ -139,6 +139,13 @@ theorem measurableSet_dyadicCube [Countable ι] (k : ℤ) (m : ι → ℤ) :
   rw [dyadicCube_eq_pi]
   exact MeasurableSet.univ_pi fun _ => measurableSet_Ico
 
+/-- The level-`k` dyadic index map `x ↦ (⌊xᵢ / 2ᵏ⌋)ᵢ` is measurable. -/
+@[fun_prop]
+theorem measurable_dyadicIndex (k : ℤ) : Measurable (dyadicIndex (ι := ι) k) :=
+  .of_eval fun i => by
+    simp only [dyadicIndex_apply]
+    exact Int.measurable_floor.comp ((measurable_pi_apply i).div_const _)
+
 /-- The dyadic index of level `k + 1` is obtained from the one of level `k` by halving and rounding
 down: the parent of a dyadic cube. -/
 theorem dyadicIndex_add_one (k : ℤ) (x : ι → ℝ) :
