@@ -27,7 +27,9 @@ inducing `TauCeti.GlobalNumberFields.integralAdeleEquiv` on `integralAdeles`. Tr
 automorphisms of `K` and `L` compatible with `K → L` commutes with the extension of adeles
 (`TauCeti.GlobalNumberFields.adeleEquiv_adeleExtension`); for finite adeles this also holds
 along isomorphisms `K ≃+* K'` and `L ≃+* L'`
-(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension`).
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension`), and so with evaluating
+polynomials over the finite adeles of `K` at finite adeles of `L`
+(`TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval`).
 
 Place by place, a field isomorphism `e : K ≃+* L` carries a finite place `w` of `K` to the finite
 place `e w` of `L`, the unique finite place with `|e x|_{e w} = |x|_w` for `x ∈ K`
@@ -605,6 +607,24 @@ theorem finiteAdeleEquiv_finiteAdeleExtension [NumberField K] {K' L' : Type*} [F
     ((continuous_finiteAdeleExtension ..).comp (continuous_finiteAdeleEquiv K K' e))
     (funext fun x ↦ by simp [finiteAdeleEquiv_algebraMap, finiteAdeleExtension_algebraMap, hef]))
     a
+
+open scoped NumberField.AdeleRing FiniteAdeleExtension in
+/-- **Transport commutes with evaluation of extended polynomials.** If ring isomorphisms
+`e : K ≃+* K'` and `f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then transporting the
+value at a finite adele `y` of `L` of a polynomial `q` over the finite adeles of `K` along `f` is
+the value at the transport of `y` of `q` with `e` applied to its coefficients. -/
+theorem finiteAdeleEquiv_aeval [NumberField K] {K' L' : Type*} [Field K'] [NumberField K']
+    [Field L'] [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
+    (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (y : 𝔸ᶠ[L]) (q : Polynomial 𝔸ᶠ[K]) :
+    finiteAdeleEquiv L L' f (Polynomial.aeval y q) =
+      Polynomial.aeval (finiteAdeleEquiv L L' f y)
+        (q.map (finiteAdeleEquiv K K' e : 𝔸ᶠ[K] →+* 𝔸ᶠ[K'])) := by
+  have h : (algebraMap 𝔸ᶠ[K'] 𝔸ᶠ[L']).comp (finiteAdeleEquiv K K' e : 𝔸ᶠ[K] →+* 𝔸ᶠ[K']) =
+      (finiteAdeleEquiv L L' f : 𝔸ᶠ[L] →+* 𝔸ᶠ[L']).comp (algebraMap 𝔸ᶠ[K] 𝔸ᶠ[L]) :=
+    RingHom.ext fun a ↦ by
+      simpa only [RingHom.comp_apply, RingHom.coe_coe, algebraMap_finiteAdeleExtensionAlgebra] using
+        (finiteAdeleEquiv_finiteAdeleExtension K L hef a).symm
+  exact Polynomial.map_aeval_eq_aeval_map h q y
 
 /-- **Transport commutes with extension of adeles.** If ring automorphisms `e` of `K` and `f` of
 `L` are compatible with `K → L`, then transporting the extension of an adele `a` along `f` is

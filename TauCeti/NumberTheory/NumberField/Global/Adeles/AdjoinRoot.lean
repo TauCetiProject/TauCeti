@@ -36,7 +36,8 @@ and only if `P` divides `q`.
 * `AdjoinRoot.aeval_finiteAdele_eq_iff`: `q(root) = r(root)` if and only if `P` divides `q - r`.
 * `AdjoinRoot.finiteAdeleEquiv_aeval_finiteAdele`: a ring isomorphism `g : E[X]/(P) ≃ E[X]/(Q)`
   over an automorphism `σ` of `E` carries `q(root)` to the value at `g(root)` of `q` with `σ`
-  applied to its coefficients.
+  applied to its coefficients; the case of adjoined roots of
+  `TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval`.
 
 ## Provenance
 
@@ -130,16 +131,8 @@ theorem finiteAdeleEquiv_aeval_finiteAdele {Q : E[X]} [Fact (Irreducible Q)] {σ
         (aeval (algebraMap (AdjoinRoot P) 𝔸ᶠ[AdjoinRoot P] (root P)) q) =
       aeval (algebraMap (AdjoinRoot Q) 𝔸ᶠ[AdjoinRoot Q] (g (root P)))
         (q.map (TauCeti.GlobalNumberFields.finiteAdeleEquiv E E σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E])) := by
-  have h : (TauCeti.GlobalNumberFields.finiteAdeleEquiv _ _ g : 𝔸ᶠ[AdjoinRoot P] →+*
-      𝔸ᶠ[AdjoinRoot Q]).comp (algebraMap 𝔸ᶠ[E] 𝔸ᶠ[AdjoinRoot P]) =
-      (algebraMap 𝔸ᶠ[E] 𝔸ᶠ[AdjoinRoot Q]).comp
-        (TauCeti.GlobalNumberFields.finiteAdeleEquiv E E σ : 𝔸ᶠ[E] →+* 𝔸ᶠ[E]) := by
-    refine RingHom.ext fun a ↦ ?_
-    simpa only [RingHom.comp_apply, RingHom.coe_coe, algebraMap_finiteAdeleExtensionAlgebra] using
-      TauCeti.GlobalNumberFields.finiteAdeleEquiv_finiteAdeleExtension E (AdjoinRoot P)
-        (L' := AdjoinRoot Q) (e := σ) (f := g)
-        (fun x ↦ by rw [algebraMap_eq, algebraMap_eq]; exact hg x) a
-  rw [aeval_def, aeval_def, eval₂_map, ← h, ← RingHom.coe_coe, hom_eval₂, RingHom.coe_coe,
+  rw [TauCeti.GlobalNumberFields.finiteAdeleEquiv_aeval E (AdjoinRoot P) (L' := AdjoinRoot Q)
+    (fun x ↦ by rw [algebraMap_eq, algebraMap_eq]; exact hg x),
     TauCeti.GlobalNumberFields.finiteAdeleEquiv_algebraMap]
 
 end AdjoinRoot
