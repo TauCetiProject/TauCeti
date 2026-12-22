@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Ergodic.Action.Eigenfunction
 public import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Diagonal
 import TauCeti.Dynamics.Ergodic.Action.WeakMixing.Koopman
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Weak mixing of real flows and spectral measures
@@ -78,8 +79,8 @@ theorem weakMixingVAdd_real_iff_exists_spectralMeasure_nullSingletonClass :
   refine ((koopmanGroup_isUnitary μ ℂ).exists_nullSingletonClass_iff_forall_mem_orthogonal
     f).symm.trans ?_
   have happly (t : ℝ) : koopmanGroup μ ℂ 2 ENNReal.ofNat_ne_top (-t) f =
-      Lp.compMeasurePreservingₗᵢ ℂ (fun x : X ↦ (-t) +ᵥ x) (measurePreserving_vadd (-t) μ) f :=
-    koopmanGroup_apply μ ℂ 2 ENNReal.ofNat_ne_top (-t) f
+      Lp.compMeasurePreservingₗᵢ ℂ (fun x : X ↦ (-t) +ᵥ x) (measurePreserving_vadd (-t) μ) f := by
+    rw [koopmanGroup_apply, Lp.compMeasurePreservingₗᵢ_apply]
   exact exists_congr fun σ ↦ and_congr_right fun _ ↦ and_congr_left fun _ ↦ forall_congr' fun t ↦
     Eq.congr_right (congrArg (fun g : Lp ℂ 2 μ ↦ ⟪f, g⟫_ℂ) (happly t))
 
