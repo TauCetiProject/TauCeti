@@ -7,16 +7,16 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Integrals against the rescaled Cauchy kernel `it / (x + it)`
 
-For an integrable `h : ℝ → ℂ`, the kernels `x ↦ it / (x + it)` are bounded by `1` and tend to `1`
-pointwise as `t → ∞`, so `∫ h(x) · it / (x + it) dx → ∫ h` by dominated convergence
+For `h : ℝ → ℂ` integrable with respect to a measure `μ`, the kernels `x ↦ it / (x + it)` are
+bounded by `1` and tend to `1` pointwise as `t → ∞`, so `∫ h(x) · it / (x + it) dμ(x) → ∫ h dμ`
+by dominated convergence
 (`MeasureTheory.Integrable.tendsto_integral_mul_mul_I_div_ofReal_add_mul_I`). Consequently, if
-`∫ h(x) / (x + it) dx = 0` for all large `t`, then `∫ h = 0`
+`∫ h(x) / (x + it) dμ(x) = 0` for all large `t`, then `∫ h dμ = 0`
 (`MeasureTheory.Integrable.integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero`).
 -/
 
@@ -26,9 +26,11 @@ open Complex Filter MeasureTheory Topology
 
 namespace MeasureTheory.Integrable
 
-/-- For integrable `h : ℝ → ℂ`, `∫ h(x) · it / (x + it) dx → ∫ h` as `t → ∞`. -/
-theorem tendsto_integral_mul_mul_I_div_ofReal_add_mul_I {h : ℝ → ℂ} (hh : Integrable h) :
-    Tendsto (fun t : ℝ ↦ ∫ x : ℝ, h x * (t * I / (x + t * I))) atTop (𝓝 (∫ x, h x)) := by
+/-- For `h : ℝ → ℂ` integrable with respect to `μ`, `∫ h(x) · it / (x + it) dμ(x) → ∫ h dμ` as
+`t → ∞`. -/
+theorem tendsto_integral_mul_mul_I_div_ofReal_add_mul_I {μ : Measure ℝ} {h : ℝ → ℂ}
+    (hh : Integrable h μ) :
+    Tendsto (fun t : ℝ ↦ ∫ x, h x * (t * I / (x + t * I)) ∂μ) atTop (𝓝 (∫ x, h x ∂μ)) := by
   have hne {t : ℝ} (ht : 0 < t) (x : ℝ) : (x : ℂ) + t * I ≠ 0 := fun h ↦ by
     have := congrArg Complex.im h
     simp only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_im, zero_add] at this
@@ -57,15 +59,16 @@ theorem tendsto_integral_mul_mul_I_div_ofReal_add_mul_I {h : ℝ → ℂ} (hh : 
     have hn : (t : ℂ) * I ≠ 0 := mul_ne_zero (ofReal_ne_zero.2 ht.ne') I_ne_zero
     rw [div_add_one hn, inv_div]
 
-/-- If `h : ℝ → ℂ` is integrable and `∫ h(x) / (x + it) dx = 0` for all large `t`, then
-`∫ h = 0`. -/
-theorem integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero {h : ℝ → ℂ}
-    (hh : Integrable h) (h0 : ∀ᶠ t : ℝ in atTop, ∫ x : ℝ, h x / ((x : ℂ) + t * I) = 0) :
-    ∫ x, h x = 0 := by
+/-- If `h : ℝ → ℂ` is integrable with respect to `μ` and `∫ h(x) / (x + it) dμ(x) = 0` for all
+large `t`, then `∫ h dμ = 0`. -/
+theorem integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero {μ : Measure ℝ}
+    {h : ℝ → ℂ} (hh : Integrable h μ)
+    (h0 : ∀ᶠ t : ℝ in atTop, ∫ x, h x / ((x : ℂ) + t * I) ∂μ = 0) :
+    ∫ x, h x ∂μ = 0 := by
   refine tendsto_nhds_unique hh.tendsto_integral_mul_mul_I_div_ofReal_add_mul_I
     (tendsto_const_nhds.congr' ?_)
   filter_upwards [h0] with t ht
-  calc (0 : ℂ) = (t * I) * ∫ x : ℝ, h x / ((x : ℂ) + t * I) := by rw [ht, mul_zero]
+  calc (0 : ℂ) = (t * I) * ∫ x, h x / ((x : ℂ) + t * I) ∂μ := by rw [ht, mul_zero]
     _ = _ := by
         rw [← integral_const_mul]
         exact integral_congr_ae (.of_forall fun x ↦ by ring)

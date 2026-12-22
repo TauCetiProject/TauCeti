@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
-public import TauCeti.Analysis.Normed.Group.LocallyBounded
 import TauCeti.Analysis.Complex.Conformal.Vitali
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.LocallyBounded
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
@@ -40,29 +40,6 @@ open UpperHalfPlane (upperHalfPlaneSet)
 namespace TauCeti
 
 variable {p : ℝ≥0∞}
-
-/-- For `0 < p < ∞`, a norm-bounded family in `H^p(ℂ₊)` is locally bounded on `ℂ₊`. -/
-theorem isLocallyBoundedOn_of_upperHalfPlaneHardyNorm_le {ι : Type*} {F : ι → ℂ → ℂ} (hp : p ≠ 0)
-    (hp_top : p ≠ ∞) (hF : ∀ i, MemUpperHalfPlaneHardy p (F i)) {C : ℝ≥0∞} (hC : C ≠ ∞)
-    (hle : ∀ i, upperHalfPlaneHardyNorm p (F i) ≤ C) : IsLocallyBoundedOn F upperHalfPlaneSet := by
-  refine isLocallyBoundedOn_def.2 fun K hK hKc ↦ ?_
-  have hr : 0 < p.toReal := ENNReal.toReal_pos hp hp_top
-  obtain ⟨δ, hδ, hδK⟩ : ∃ δ : ℝ, 0 < δ ∧ ∀ z ∈ K, δ ≤ z.im := by
-    rcases K.eq_empty_or_nonempty with rfl | hne
-    · exact ⟨1, one_pos, by simp⟩
-    · obtain ⟨z, hz, hmin⟩ := hKc.exists_isMinOn hne continuous_im.continuousOn
-      exact ⟨z.im, hK hz, fun w hw ↦ hmin hw⟩
-  refine ⟨(2 * C.toReal ^ p.toReal / (π * δ)) ^ p.toReal⁻¹, fun i z hz ↦ ?_⟩
-  have hz0 : 0 < z.im := hK hz
-  have hb := MemUpperHalfPlaneHardy.rpow_norm_le (p := p.toReal) hr
-    (by rw [ENNReal.ofReal_toReal hp_top]; exact hF i) hz0
-  rw [ENNReal.ofReal_toReal hp_top] at hb
-  rw [← Real.rpow_le_rpow_iff (norm_nonneg _) (by positivity) hr,
-    Real.rpow_inv_rpow (by positivity) hr.ne']
-  refine hb.trans ?_
-  have h1 := ENNReal.toReal_mono hC (hle i)
-  have h2 := hδK z hz
-  gcongr
 
 /-- **Weak convergence in `H^p(ℂ₊)` implies locally uniform convergence**, `1 < p < ∞`. If
 `F n, G ∈ H^p(ℂ₊)` have boundary functions `u n`, `v`, and `u n → v` weakly in `L^p(ℝ)`, then
