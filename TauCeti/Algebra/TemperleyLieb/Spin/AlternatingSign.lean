@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.TemperleyLieb.MarkovTrace
 public import TauCeti.Algebra.TemperleyLieb.Sign
-import Mathlib.Tactic.Ring
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 
 /-!
 # The spin models of the Temperley–Lieb algebras at `q` and `-q`
@@ -56,6 +56,12 @@ counted from `0`. -/
 def alternatingSign : Matrix (Fin n → Bool) (Fin n → Bool) R :=
   .diagonal fun s ↦ ∏ l : Fin n, if s l ∧ Odd (l : ℕ) then -1 else 1
 
+/-- The defining formula of `alternatingSign`: a diagonal matrix, whose entry at `s` has one factor
+`-1` for each spin `true` at an odd position. -/
+theorem alternatingSign_def :
+    alternatingSign R n =
+      .diagonal fun s ↦ ∏ l : Fin n, if s l ∧ Odd (l : ℕ) then -1 else 1 := (rfl)
+
 /-- The matrix `alternatingSign` is an involution. -/
 @[simp]
 theorem alternatingSign_mul_self : alternatingSign R n * alternatingSign R n = 1 := by
@@ -78,10 +84,9 @@ private theorem prod_spinSign_mul_prod_spinSign {j k : Fin n} (hjk : j ≠ k) {s
     (h : ∀ l ∉ ({j, k} : Finset (Fin n)), s l = t l) :
     (∏ l : Fin n, spinSign l (s l)) * ∏ l : Fin n, spinSign l (t l) =
       spinSign j (s j) * spinSign j (t j) * (spinSign k (s k) * spinSign k (t k) : R) := by
-  rw [← Finset.prod_mul_distrib, ← Finset.prod_pair hjk
-    (f := fun l : Fin n ↦ (spinSign l (s l) * spinSign l (t l) : R))]
-  refine (Finset.prod_subset (Finset.subset_univ _) fun l _ hl ↦ ?_).symm
-  rw [h l hl, spinSign_mul_self]
+  rw [← Finset.prod_mul_distrib]
+  refine Fintype.prod_eq_mul j k hjk fun l hl ↦ ?_
+  rw [h l (by simpa using hl), spinSign_mul_self]
 
 /-- Conjugation by `alternatingSign` sends a generator matrix at `q`, on two strands of opposite
 parity, to minus the generator matrix at `-q`. -/
@@ -104,50 +109,54 @@ variable {δ δ' : R} (q : Rˣ) (hδ : δ = -((q : R) + ((q⁻¹ : Rˣ) : R)))
 
 include hδ hδ' in
 /-- The loop values of the spin models at `q` and `-q` are opposite. -/
-theorem loopValue_add_loopValue_neg : δ + δ' = 0 := by
-  rw [hδ, hδ', inv_neg, Units.val_neg, Units.val_neg]
-  ring
+theorem loopValue_add_loopValue_neg : δ + δ' = 0 :=
+  add_eq_zero_iff_neg_eq.2 ((neg_eq_neg_unit_add_inv hδ).trans hδ'.symm)
+
+variable (R n) in
+/-- The matrix `alternatingSign` as an invertible matrix, equal to its inverse. -/
+private def alternatingSignUnit : GL (Fin n → Bool) R :=
+  ⟨alternatingSign R n, alternatingSign R n, alternatingSign_mul_self, alternatingSign_mul_self⟩
+
+private theorem val_alternatingSignUnit :
+    (alternatingSignUnit R n : Matrix (Fin n → Bool) (Fin n → Bool) R) = alternatingSign R n := rfl
+
+private theorem val_inv_alternatingSignUnit :
+    ((alternatingSignUnit R n)⁻¹ : GL (Fin n → Bool) R).val = alternatingSign R n := rfl
+
+/-- The spin models at `q` and `-q` as algebra homomorphisms, compared by the inner automorphism of
+`alternatingSign`. -/
+private theorem innerAut_comp_spinRep :
+    ((GeneralLinearGroup.innerAut (alternatingSignUnit R n)).restrictScalars R :
+        Matrix (Fin n → Bool) (Fin n → Bool) R →ₐ[R] Matrix (Fin n → Bool) (Fin n → Bool) R).comp
+          (spinRep q hδ) =
+      (spinRep (-q) hδ').comp
+        (signEquivOfAddEqZero (loopValue_add_loopValue_neg q hδ hδ') n).toAlgHom := by
+  refine hom_ext fun i ↦ ?_
+  simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.restrictScalars_apply,
+    GeneralLinearGroup.innerAut_apply, val_alternatingSignUnit, val_inv_alternatingSignUnit,
+    spinRep_e, signEquivOfAddEqZero_e, map_neg]
+  exact alternatingSign_mul_spinGenerator_mul q Nat.odd_add_one
 
 /-- **The spin models at `q` and `-q` are conjugate**, up to the isomorphism `e i ↦ -e i` between
 the Temperley–Lieb algebras with opposite loop values. -/
 theorem alternatingSign_mul_spinRep_mul (x : TemperleyLieb R δ n) :
     alternatingSign R n * spinRep q hδ x * alternatingSign R n =
       spinRep (-q) hδ' (signEquivOfAddEqZero (loopValue_add_loopValue_neg q hδ hδ') n x) := by
-  have hJ := alternatingSign_mul_self (R := R) (n := n)
-  induction x using TemperleyLieb.induction with
-  | e i =>
-    rw [spinRep_e, signEquivOfAddEqZero_e, map_neg, spinRep_e]
-    exact alternatingSign_mul_spinGenerator_mul q Nat.odd_add_one
-  | algebraMap r =>
-    rw [AlgHom.commutes, AlgEquiv.commutes, AlgHom.commutes, ← Algebra.commutes, mul_assoc, hJ,
-      mul_one]
-  | add x y hx hy => rw [map_add, mul_add, add_mul, hx, hy, map_add, map_add]
-  | mul x y hx hy =>
-    rw [map_mul, map_mul, map_mul, ← hx, ← hy]
-    simp only [mul_assoc]
-    rw [← mul_assoc (alternatingSign R n) (alternatingSign R n), hJ, one_mul]
+  simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.restrictScalars_apply,
+    GeneralLinearGroup.innerAut_apply, val_alternatingSignUnit, val_inv_alternatingSignUnit]
+    using DFunLike.congr_fun (innerAut_comp_spinRep q hδ hδ') x
 
 /-- A matrix is in the image of the spin model at `-q` exactly when its conjugate by
 `alternatingSign` is in the image of the spin model at `q`. -/
 theorem mem_range_spinRep_neg_iff {M : Matrix (Fin n → Bool) (Fin n → Bool) R} :
     M ∈ (spinRep (n := n) (-q) hδ').range ↔
       alternatingSign R n * M * alternatingSign R n ∈ (spinRep (n := n) q hδ).range := by
-  have hJ := alternatingSign_mul_self (R := R) (n := n)
-  have h := loopValue_add_loopValue_neg q hδ hδ'
-  have hconj (N : Matrix (Fin n → Bool) (Fin n → Bool) R) :
-      alternatingSign R n * (alternatingSign R n * N * alternatingSign R n) * alternatingSign R n =
-        N := by
-    rw [mul_assoc, mul_assoc, mul_assoc, hJ, mul_one, ← mul_assoc, hJ, one_mul]
-  constructor
-  · rintro ⟨x, rfl⟩
-    refine ⟨(signEquivOfAddEqZero h n).symm x, ?_⟩
-    refine (hconj (spinRep q hδ _)).symm.trans ?_
-    exact congrArg (alternatingSign R n * · * alternatingSign R n)
-      ((alternatingSign_mul_spinRep_mul q hδ hδ' _).trans
-        (congrArg _ ((signEquivOfAddEqZero h n).apply_symm_apply x)))
-  · rintro ⟨x, hx⟩
-    refine ⟨signEquivOfAddEqZero h n x, ?_⟩
-    refine (alternatingSign_mul_spinRep_mul q hδ hδ' x).symm.trans ?_
-    exact (congrArg (alternatingSign R n * · * alternatingSign R n) hx).trans (hconj M)
+  have h := congrArg AlgHom.range (innerAut_comp_spinRep (n := n) q hδ hδ')
+  rw [AlgHom.range_comp, AlgHom.range_comp,
+    (AlgHom.range_eq_top (signEquivOfAddEqZero
+      (loopValue_add_loopValue_neg q hδ hδ') n).toAlgHom).2 (AlgEquiv.surjective _),
+    Algebra.map_top] at h
+  rw [← h, GeneralLinearGroup.mem_map_innerAut_iff, val_alternatingSignUnit,
+    val_inv_alternatingSignUnit]
 
 end TauCeti.TemperleyLieb
