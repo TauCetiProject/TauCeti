@@ -18,10 +18,12 @@ For a set `A` of finite places, coefficients `c` on `G_f` and a function `y` on 
 `tendstoUniformly_rallisSeries`), is bounded by the sum of the moduli times `sup |y|`
 (`norm_rallisSeries_le`) and is continuous for continuous `y` (`continuous_rallisSeries`); it
 commutes with left translations (`rallisSeries_comp_mul_left`).
-If `c` is invariant under `K₀` and multiplicative for disjoint supports, the series is
-multiplicative over the places: for `A₂` disjoint from `A₁ ∪ conj A₁`, the series at `A₁ ∪ A₂` is
-the series at `A₁` of the series at `A₂` (`rallisSeries_union`). On constant functions it is
-multiplication by the sum of the coefficients (`rallisSeries_const`).
+Let `A₂` be disjoint from `A₁ ∪ conj A₁`. On the elements supported on `A₁ ∪ A₂` and its conjugate,
+let `c` be right invariant under `K₀` and multiplicative for disjoint supports. If the moduli of `c`
+are summable at `A₁ ∪ A₂`, and `y` is bounded and fixed by the elements of `K₀` supported on
+`A₁ ∪ A₂` and its conjugate, then the series of `y` at `A₁ ∪ A₂` is the series at `A₁` of its series
+at `A₂` (`rallisSeries_union`). On constant functions the series is multiplication by the sum of the
+coefficients (`rallisSeries_const`).
 The moduli are summable when `E` contains roots of `X² + X + 1` and `X² + 1`, `2n < M` and
 `|c(r(q))| ≤ [L : L ∩ r(q)⁻¹L]^{-M/2}` on the representatives
 (`summable_norm_cosetRep_of_le_vacuumCoeffNorm`).

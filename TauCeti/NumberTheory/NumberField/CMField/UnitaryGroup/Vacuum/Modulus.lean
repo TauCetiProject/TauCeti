@@ -117,6 +117,13 @@ theorem vacuumCoeffNorm_mul_mul_of_mem_integralAdelicUnitaryGroup
   rw [vacuumCoeffNorm_def, vacuumCoeffNorm_def, mul_assoc,
     relIndexLattice_mul_left_of_mem hk, relIndexLattice_mul_right_of_mem hk']
 
+/-- Multiplication on the right by an integral finite point does not change the modulus of the
+vacuum coefficient. -/
+theorem vacuumCoeffNorm_mul_right_of_mem {k : finiteAdelicUnitaryGroup E ι}
+    (hk : k ∈ integralAdelicUnitaryGroup E ι) (M : ℕ) (g : finiteAdelicUnitaryGroup E ι) :
+    vacuumCoeffNorm M (g * k) = vacuumCoeffNorm M g := by
+  rw [vacuumCoeffNorm_def, vacuumCoeffNorm_def, relIndexLattice_mul_right_of_mem hk]
+
 /-- The modulus of the vacuum coefficient is multiplicative for elements with disjoint supports:
 `x` supported on `S` and `y` supported on the complement of `S`. -/
 theorem vacuumCoeffNorm_mul_of_mem_supportedOn_compl (M : ℕ) {S : Set (HeightOneSpectrum (𝓞 E))}

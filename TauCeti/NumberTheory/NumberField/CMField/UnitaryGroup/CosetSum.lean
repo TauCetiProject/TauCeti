@@ -21,9 +21,11 @@ For a set `A` of finite places, let `K_A` be the level at `A`
 
 If `f(u k) = f(u)` for `u ∈ G_f^A` and `k ∈ K₀ ∩ G_f^A`, the sum does not depend on the
 representatives, as long as they lie in `G_f^A` (`cosetSum_eq_tsum`). If moreover `f` is
-multiplicative on elements with disjoint supports in `A`, then absolutely convergent sums are
-multiplicative over disjoint sets of places, and `cosetSum f A` is the product of the sums at the
-pairs `{w, conj w}` with `w ∈ A` (`cosetSum_eq_of_hasProd`).
+multiplicative on elements with disjoint supports in `A ∪ conj A`, then absolutely convergent sums
+are multiplicative over disjoint sets of places (`cosetSum_union_eq_mul`). If also `f(1) = 1`, and
+the sums at the pairs `{w, conj w}` with `w ∈ A` are the products over the pairs of numbers `loc w`,
+equal to `1` for `w ∉ A`, that have the unconditional product `P`, then `cosetSum f A = P`
+(`cosetSum_eq_of_hasProd`).
 
 For the vacuum coefficient `f(g) = (b(det g) Δ(g)^m)⁻¹` of an automorphic character `b` of `U(1)`,
 `cosetSum f A` is the vacuum sum: the eigenvalue on the constant function `1` of the series of
@@ -66,65 +68,6 @@ namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {A B A₁ A₂ : Set (HeightOneSpectrum (𝓞 E))} {X : Type*} {f : finiteAdelicUnitaryGroup E ι → X}
-
-/-! ### Invariant functions at the representatives -/
-
-/-- Let `f(u k) = f(u)` for `u` supported on `A ∪ conj A` and `k ∈ K₀` supported there. Then `f`
-takes the same value at `u` and at the representative of the coset `u K_A`. -/
-theorem apply_cosetRep_mk
-    (hf : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-      ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
-        f (u * k) = f u)
-    {u : finiteAdelicUnitaryGroup E ι} (hu : u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)) :
-    f (cosetRep (u : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) = f u := by
-  simpa only [mul_inv_cancel_left] using hf u hu _ (inv_mul_cosetRep_mem hu)
-
-/-- For `B ⊆ A`, sending a coset of `K_B` to the coset of its representative modulo `K_A` is
-injective. -/
-theorem injective_mk_cosetRep_of_subset (h : B ⊆ A) :
-    Function.Injective fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B ↦
-      (cosetRep q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :=
-  Function.LeftInverse.injective (g := Subgroup.quotientMapOfLE (integralOn_antitone h))
-    fun q ↦ by rw [Subgroup.quotientMapOfLE_apply_mk, mk_cosetRep]
-
-/-- The representative of a coset of `K_B` is supported on `A ∪ conj A` for `B ⊆ A`. -/
-theorem cosetRep_mem_supportedOn_of_subset (h : B ⊆ A)
-    (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B) :
-    cosetRep q ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) :=
-  supportedOn_mono (Set.union_subset_union h (Set.preimage_mono h)) (cosetRep_mem_supportedOn q)
-
-/-- The representatives of the cosets of the level at `A` represent every coset of the level at
-`A ∪ conj A` exactly once: the two levels are equal. -/
-theorem bijective_mk_cosetRep_union_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E))) :
-    Function.Bijective fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
-      (cosetRep q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A ∪ conjPlace ⁻¹' A)) := by
-  refine ⟨injective_mk_cosetRep_of_subset Set.subset_union_left, fun q ↦ ?_⟩
-  induction q using QuotientGroup.induction_on with | H g => ?_
-  refine ⟨g, QuotientGroup.eq.2 ?_⟩
-  rw [integralOn_union_preimage_conjPlace]
-  exact QuotientGroup.eq.1 (mk_cosetRep _)
-
-/-- For every `g ∈ G_f` and every large enough finite set `R` of finite places, the coset `g K_A`
-contains the representative of a coset of the level at `A ∩ R`. -/
-theorem eventually_mem_range_mk_cosetRep_inter (A : Set (HeightOneSpectrum (𝓞 E)))
-    (g : finiteAdelicUnitaryGroup E ι) :
-    ∀ᶠ R : Finset (HeightOneSpectrum (𝓞 E)) in atTop,
-      (g : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) ∈
-        Set.range fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A ∩ R) ↦
-          (cosetRep q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) := by
-  have h_finite := eventually_cofinite.1 (eventually_proj_mem_range g)
-  filter_upwards [eventually_ge_atTop h_finite.toFinset] with R hR
-  set r := cosetRep (g : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A ∩ R)) with hr_def
-  have hr : r⁻¹ * g ∈ integralOn E ι ((A ∩ R) ∪ conjPlace ⁻¹' (A ∩ R)) := by
-    rw [integralOn_union_preimage_conjPlace]
-    exact QuotientGroup.eq.1 (mk_cosetRep _)
-  refine ⟨g, QuotientGroup.eq.2 (mem_integralOn_iff.2 fun w hw ↦ ?_)⟩
-  by_cases hwR : w ∈ (A ∩ R) ∪ conjPlace ⁻¹' (A ∩ R)
-  · exact mem_integralOn_iff.1 hr w hwR
-  · -- Here `r` has component `1` and `g` is integral, as `w` lies outside `R`.
-    have hw_notMem : w ∉ R := fun h ↦ hwR (Or.inl ⟨hw, h⟩)
-    rw [← hr_def, map_mul, map_inv, proj_cosetRep_of_notMem _ hwR, inv_one, one_mul]
-    exact by_contra fun h ↦ hw_notMem (hR (h_finite.mem_toFinset.2 h))
 
 /-! ### The sum over the cosets of a level -/
 
@@ -188,17 +131,18 @@ variable [NormedAddCommGroup X] [CompleteSpace X]
     ∀ k ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A), f (u * k) = f u)
 include hf
 
-/-- Summability over the cosets of the level at `A` gives summability over the cosets of the level
-at every `B ⊆ A`. -/
+/-- If `f(u k) = f(u)` for `u` supported on `A ∪ conj A` and `k ∈ K₀` supported there, summability
+of `f` over the cosets of the level at `A` gives summability over the cosets of the level at every
+`B ⊆ A`. -/
 theorem summable_comp_cosetRep_of_subset (h : B ⊆ A)
     (hs : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ f (cosetRep q)) :
     Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι B ↦ f (cosetRep q) :=
   (hs.comp_injective (injective_mk_cosetRep_of_subset h)).congr fun q ↦
     apply_cosetRep_mk hf (cosetRep_mem_supportedOn_of_subset h q)
 
-/-- **Sums at growing sets of places.** If `f` is absolutely summable over the cosets of the level
-at `A`, the sums at `A ∩ R` tend to the sum at `A` as the finite set `R` of finite places
-grows. -/
+/-- **Sums at growing sets of places.** If `f(u k) = f(u)` for `u` supported on `A ∪ conj A` and
+`k ∈ K₀` supported there, and `f` is absolutely summable over the cosets of the level at `A`, then
+the sums at `A ∩ R` tend to the sum at `A` as the finite set `R` of finite places grows. -/
 theorem tendsto_cosetSum_inter
     (hs : Summable fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ ‖f (cosetRep q)‖) :
     Tendsto (fun R : Finset (HeightOneSpectrum (𝓞 E)) ↦ cosetSum f (A ∩ R)) atTop

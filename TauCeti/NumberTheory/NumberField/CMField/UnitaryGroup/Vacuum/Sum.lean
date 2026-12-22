@@ -90,14 +90,6 @@ theorem relIndexLattice_cosetRep_mk {A : Set (HeightOneSpectrum (𝓞 E))}
   have h := relIndexLattice_mul_right_of_mem (Subgroup.mem_inf.1 (inv_mul_cosetRep_mem hu)).1 u
   rwa [mul_inv_cancel_left] at h
 
-/-- If `u ∈ G_f` is supported on `A ∪ conj A`, the modulus of the vacuum coefficient of the
-representative `r(u K_A)` is that of `u`. -/
-theorem vacuumCoeffNorm_cosetRep_mk {A : Set (HeightOneSpectrum (𝓞 E))}
-    {u : finiteAdelicUnitaryGroup E ι} (hu : u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)) (M : ℕ) :
-    vacuumCoeffNorm M (cosetRep (u : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) =
-      vacuumCoeffNorm M u := by
-  rw [vacuumCoeffNorm_def, vacuumCoeffNorm_def, relIndexLattice_cosetRep_mk hu]
-
 /-- **One step towards the trivial coset.** Let `c₀ ∈ Ô` satisfy `c₀ + conj c₀ = 1`, let `ν` be a
 unit of `Ô` with `conj ν = -ν`, and let `ϖ_w` have valuation `exp (-1)` at the places `w` of
 `A ∪ conj A`. There is a family `ρ` of elements of `G_f`, indexed by the pairs of a place
