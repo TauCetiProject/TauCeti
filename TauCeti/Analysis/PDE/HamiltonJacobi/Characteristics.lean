@@ -288,6 +288,12 @@ theorem charValue_apply (u₀ : E → ℝ) (q : ℝ × E) :
       (hamiltonianField H s (hH.charFlow t₀ u₀ (s, q.2))).1⟫ -
         H s (hH.charFlow t₀ u₀ (s, q.2))) := (rfl)
 
+/-- The characteristic issuing from `y`, as the solution of Hamilton's equations. -/
+theorem charFlow_apply (u₀ : E → ℝ) (q : ℝ × E) :
+    hH.charFlow t₀ u₀ q = ODE.nonautonomousSolution (hamiltonianField H)
+      (fun _ ↦ hH.continuous_hamiltonianField.comp (continuous_id.prodMk continuous_const))
+      hH.lipschitzWith_hamiltonianField t₀ (q.2, gradient u₀ q.2) q.1 := (rfl)
+
 /-- The spacetime position of a characteristic. -/
 theorem charMap_apply (u₀ : E → ℝ) (q : ℝ × E) :
     hH.charMap t₀ u₀ q = (q.1, (hH.charFlow t₀ u₀ q).1) := (rfl)
@@ -383,7 +389,8 @@ private theorem hasDerivAt_dFlow (hu₀ : ContDiff ℝ 2 u₀) (t : ℝ) (y : E)
   simp only [key]
   exact (ODE.hasDerivAt_fderiv_nonautonomousSolution hvc hH.lipschitzWith_hamiltonianField hd
         hH.continuous_fderiv_hamiltonianField t₀ _ t).clm_comp (hasDerivAt_const t _)
-     |>.congr_deriv (by simp [charFlow, ContinuousLinearMap.comp_assoc])
+     |>.congr_deriv (by simp only [charFlow_apply, ContinuousLinearMap.comp_zero, add_zero,
+       Function.comp_def, id, ContinuousLinearMap.comp_assoc])
 
 /-- The derivative in the initial point of the integrand `⟪p, ∂ₚH⟫ - H` of `charValue`. -/
 private noncomputable def dLagrangian (hH : IsRegularHamiltonian H K) (t₀ : ℝ) (u₀ : E → ℝ)
@@ -491,29 +498,31 @@ theorem hasFDerivAt_charValue (hu₀ : ContDiff ℝ 2 u₀) (q : ℝ × E) :
       (hamiltonJacobiCovector H q.1 (hH.charFlow t₀ u₀ q) ∘L fderiv ℝ (hH.charMap t₀ u₀) q)
       q := by
   have hΦ := (hH.contDiff_charFlow t₀ hu₀).continuous
+  -- The time derivative of the value carried by the characteristic issuing from `q'.2`.
+  have hdt (q' : ℝ × E) :
+      HasDerivAt (fun t ↦ hH.charValue t₀ u₀ (t, q'.2)) (hH.lagrangian t₀ u₀ q') q'.1 :=
+    ((hH.continuous_lagrangian t₀ hu₀).comp (continuous_id.prodMk continuous_const)
+      |>.integral_hasStrictDerivAt t₀ q'.1).hasDerivAt.const_add (u₀ q'.2)
   have h := (hasStrictFDerivAt_uncurry_of_hasDerivAt_of_hasFDerivAt (p := q)
     (U := fun t y ↦ hH.charValue t₀ u₀ (t, y)) (g := fun t y ↦ hH.lagrangian t₀ u₀ (t, y))
     (DU := fun t y ↦ innerSL ℝ (hH.charFlow t₀ u₀ (t, y)).2 ∘L ContinuousLinearMap.fst ℝ E E ∘L
         hH.dFlow t₀ u₀ (t, y))
-    (.of_forall fun q ↦ ?_) (.of_forall fun q ↦ hH.hasFDerivAt_charValue_slice t₀ hu₀ q.1 q.2)
+    (.of_forall hdt) (.of_forall fun q ↦ hH.hasFDerivAt_charValue_slice t₀ hu₀ q.1 q.2)
     (hH.continuous_lagrangian t₀ hu₀).continuousAt
     (((innerSL ℝ).continuous.comp hΦ.snd).clm_comp
       (continuous_const.clm_comp (hH.continuous_dFlow t₀ hu₀))).continuousAt).hasFDerivAt
-  · refine h.congr_fderiv ?_
-    have hd := ((hH.contDiff_charFlow t₀ hu₀).differentiable one_ne_zero q).hasFDerivAt
-    have hm := hH.hasFDerivAt_charMap t₀ hu₀ q
-    have hτ : fderiv ℝ (hH.charFlow t₀ u₀) q (1, 0) =
-        hamiltonianField H q.1 (hH.charFlow t₀ u₀ q) :=
-      (HasFDerivAt.comp_hasDerivAt (f := fun s : ℝ ↦ (s, q.2)) q.1 hd
-        (HasDerivAt.prodMk (hasDerivAt_id q.1) (hasDerivAt_const q.1 q.2))).unique
-        (hH.hasDerivAt_charFlow t₀ u₀ q.1 q.2)
-    rw [hm.fderiv]
-    ext w
-    · simp [lagrangian, hτ]
-    · simp [dFlow]
-  · have hc : Continuous fun s ↦ hH.lagrangian t₀ u₀ (s, q.2) :=
-      (hH.continuous_lagrangian t₀ hu₀).comp (continuous_id.prodMk continuous_const)
-    exact (hc.integral_hasStrictDerivAt t₀ q.1).hasDerivAt.const_add (u₀ q.2)
+  refine h.congr_fderiv ?_
+  have hd := ((hH.contDiff_charFlow t₀ hu₀).differentiable one_ne_zero q).hasFDerivAt
+  have hm := hH.hasFDerivAt_charMap t₀ hu₀ q
+  have hτ : fderiv ℝ (hH.charFlow t₀ u₀) q (1, 0) =
+      hamiltonianField H q.1 (hH.charFlow t₀ u₀ q) :=
+    (HasFDerivAt.comp_hasDerivAt (f := fun s : ℝ ↦ (s, q.2)) q.1 hd
+      (HasDerivAt.prodMk (hasDerivAt_id q.1) (hasDerivAt_const q.1 q.2))).unique
+      (hH.hasDerivAt_charFlow t₀ u₀ q.1 q.2)
+  rw [hm.fderiv]
+  ext w
+  · simp [lagrangian, hτ]
+  · simp [dFlow]
 
 end Flow
 
