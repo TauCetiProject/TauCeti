@@ -113,7 +113,8 @@ theorem eLpNorm_norm_sq_smul_fourier_gaussian_pi_sq :
   rw [eLpNorm_congr_ae hae, ← integral_norm_sq_eq_toReal_eLpNorm_sq hm]
   have hint (ξ : ℝ) : ‖((‖ξ‖ ^ 2 : ℝ) : ℂ) • SchwartzMap.gaussian (V := ℝ) (b := (π : ℂ))
       Real.pi_pos ξ‖ ^ 2 = ξ ^ (2 * 2) * Real.exp (-(2 * π) * ξ ^ 2) := by
-    rw [norm_smul, mul_pow, SchwartzMap.norm_gaussian_apply_sq, Complex.norm_real, Complex.ofReal_re,
+    rw [norm_smul, mul_pow, SchwartzMap.norm_gaussian_apply_sq, Complex.norm_real,
+      Complex.ofReal_re,
       norm_pow, norm_norm, Real.norm_eq_abs, sq_abs, ← pow_mul]
   simp_rw [hint]
   rw [integral_pow_two_mul_mul_exp_neg_mul_sq, div_mul_cancel_right₀ Real.pi_ne_zero, Real.sqrt_inv]
