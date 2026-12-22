@@ -68,7 +68,7 @@ theorem not_continuousAt_unitStep {a : ℝ≥0} (ha : 0 < a) : ¬ContinuousAt (u
 /-- For `a > 0`, the path `1_{[a, ∞)}` jumps exactly at `a`. -/
 theorem jumpSize_unitStep_pos_iff {a t : ℝ≥0} (ha : 0 < a) :
     0 < (unitStep a).jumpSize t ↔ t = a := by
-  rw [((unitStep a).jumpSize_nonneg t).lt_iff_ne', ne_eq, jumpSize_eq_zero_iff]
+  rw [jumpSize_pos_iff]
   refine ⟨not_imp_comm.1 continuousAt_unitStep, ?_⟩
   rintro rfl
   exact not_continuousAt_unitStep ha
@@ -82,7 +82,7 @@ theorem measurable_unitStep : Measurable unitStep :=
 -- The point mass at `1_{[1, ∞)}` charges a jump at the time `1` and at no other time.
 example : {t | Measure.dirac (unitStep 1) {x : Cadlag ℝ | 0 < x.jumpSize t} ≠ 0} = {1} := by
   ext t
-  simp [Measure.dirac_apply, jumpSize_unitStep_pos_iff one_pos]
+  simp [Measure.dirac_apply, -jumpSize_pos_iff, jumpSize_unitStep_pos_iff one_pos]
 
 -- The law of `1_{[U, ∞)}`, with `U` uniform on `[0, 1]`, has no fixed jump time, although each of
 -- its paths with `U > 0` jumps.
@@ -127,9 +127,7 @@ example : {t | Measure.dirac floorPath {x : Cadlag ℝ | 0 < x.jumpSize t} ≠ 0
       have : ⌊(n : ℝ≥0) + 1⌋₊ = n + 1 := by exact_mod_cast Nat.floor_natCast (R := ℝ≥0) (n + 1)
       rw [floorPath_apply, this, Nat.cast_add_one]
     linarith
-  have hpos := (floorPath.jumpSize_nonneg _).lt_of_ne'
-    (mt (jumpSize_eq_zero_iff floorPath _).1 hjump)
-  simp [Measure.dirac_apply, hpos]
+  simp [Measure.dirac_apply, hjump]
 
 /-- The spike `1_{[1, 1 + 1 / (n + 1))}`. -/
 def spike (n : ℕ) : Cadlag ℝ := concat (1 + 1 / ((n : ℝ≥0) + 1)) (unitStep 1) (const 0)

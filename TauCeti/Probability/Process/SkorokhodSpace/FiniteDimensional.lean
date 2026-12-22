@@ -20,6 +20,7 @@ import TauCeti.Probability.Process.SkorokhodSpace.Evaluation
 import TauCeti.Probability.Process.SkorokhodSpace.FixedJumps
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 import TauCeti.Probability.Process.SkorokhodSpace.Separable
+import TauCeti.Topology.Separation.Regular
 
 /-!
 # Convergence in law of càdlàg paths and finite-dimensional laws
@@ -160,11 +161,8 @@ theorem eq_of_tendsto_of_tendsto_map_eval [L.NeBot] [L.IsCountablyGenerated]
         (x.isCadlag.isRightContinuous t).tendsto.comp (tendsto_nhdsWithin_iff.2
           ⟨hu t, .of_forall fun k ↦ (huS t k).1⟩))).tendsto
   have hlim : Tendsto (fun k ↦ Q.map fun x (t : J) ↦ x (u t k)) atTop
-      (𝓝 (R.map fun x (t : J) ↦ x t)) := by
-    rw [(closed_nhds_basis _).tendsto_right_iff]
-    rintro V ⟨hV, hVc⟩
-    filter_upwards [(tendsto_prod_swap.eventually (hjoint.eventually hV)).curry] with k hk
-    exact hVc.mem_of_tendsto (hfst k) hk
+      (𝓝 (R.map fun x (t : J) ↦ x t)) :=
+    hjoint.tendsto_of_forall_tendsto' hfst
   simpa using congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique hlim hsnd)
 
 end Pseudo

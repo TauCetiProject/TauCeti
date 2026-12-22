@@ -130,8 +130,6 @@ measure. -/
 theorem countable_setOf_measure_jumpSize_pos {E : Type*} [PseudoMetricSpace E]
     [SecondCountableTopology E] (P : Measure (Cadlag E)) [SFinite P] :
     {t | P {x | 0 < x.jumpSize t} ≠ 0}.Countable := by
-  have h (x : Cadlag E) (t : ℝ≥0) : 0 < x.jumpSize t ↔ ¬ContinuousAt x t := by
-    rw [← jumpSize_eq_zero_iff, (x.jumpSize_nonneg t).lt_iff_ne', ne_eq]
-  simpa only [h, ae_iff] using countable_setOf_not_ae_continuousAt P
+  simpa only [jumpSize_pos_iff, ae_iff] using countable_setOf_not_ae_continuousAt P
 
 end TauCeti.Cadlag
