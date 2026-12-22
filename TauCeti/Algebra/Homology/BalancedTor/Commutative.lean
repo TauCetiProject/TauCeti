@@ -161,9 +161,16 @@ theorem nonempty_torIsoTor' (n : ℕ) :
 
 /-- **Symmetry of `Tor` over a commutative ring**: `Tor_n(X, Y) ≅ Tor_n(Y, X)`. It is the balance
 `torIsoTor'` followed by the symmetry of the tensor product. -/
-def torIsoSwap (X Y : ModuleCat.{u} R) (n : ℕ) :
+def torSwapIso (X Y : ModuleCat.{u} R) (n : ℕ) :
     ((Tor (ModuleCat.{u} R) n).obj X).obj Y ≅ ((Tor (ModuleCat.{u} R) n).obj Y).obj X :=
   ((torIsoTor' R n).app X).app Y ≪≫
     (NatIso.leftDerived (BraidedCategory.tensorLeftIsoTensorRight Y).symm n).app X
+
+/-- The symmetry `torSwapIso` is the component of `torIsoTor'` followed by the left derived functor
+of the braiding `- ⊗ Y ≅ Y ⊗ -` of the tensor product. -/
+theorem torSwapIso_hom (X Y : ModuleCat.{u} R) (n : ℕ) :
+    (torSwapIso R X Y n).hom = ((torIsoTor' R n).hom.app X).app Y ≫
+      (NatIso.leftDerived (BraidedCategory.tensorLeftIsoTensorRight Y).symm n).hom.app X :=
+  (rfl)
 
 end TauCeti
