@@ -316,10 +316,6 @@ instance instFiniteResidueField (O : CoeffRing p) : Finite (ResidueField O.val) 
 theorem isClosed (O : CoeffRing p) : IsClosed (O.val : Set (PadicAlgCl p)) :=
   (isCompact_iff_compactSpace.mpr (instCompactSpace O)).isClosed
 
-/-- The inclusion of a coefficient ring in `PadicAlgCl p` is continuous. -/
-theorem continuous_algebraMap (O : CoeffRing p) : Continuous (algebraMap O.val (PadicAlgCl p)) :=
-  continuous_subtypeVal
-
 /-! ### Directed system and inclusions into `𝒪[PadicAlgCl p]` -/
 
 /-- `CoeffRing p` is nonempty (containing `ofField ⊥`, the integers of `ℚ_p` inside

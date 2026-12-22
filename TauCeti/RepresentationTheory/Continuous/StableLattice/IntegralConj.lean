@@ -96,12 +96,12 @@ theorem eventually_exists_iso_ofFramed (b : Module.Basis n (PadicAlgCl ℓ) V)
     (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) :
     ∀ᶠ O : PadicAlgCl.CoeffRing ℓ in atTop, ∃ u : Γ →ₜ* GL n O.val,
       Nonempty (Iso (ofFramed (framedMap (algebraMap O.val (PadicAlgCl ℓ))
-        O.continuous_algebraMap u)) ρ) := by
+        (continuous_algebraMap O.val _) u)) ρ) := by
   filter_upwards [PadicAlgCl.CoeffRing.eventually_exists_integral_conj_GL (frame b ρ)]
     with O ⟨P, u, hu⟩
   obtain ⟨e⟩ := (nonempty_iso_ofFramed_iff (framedMap (algebraMap O.val (PadicAlgCl ℓ))
-    O.continuous_algebraMap u) (frame b ρ)).2 ⟨P, fun g ↦ by
-      have h : framedMap (algebraMap O.val (PadicAlgCl ℓ)) O.continuous_algebraMap u g =
+    (continuous_algebraMap O.val _) u) (frame b ρ)).2 ⟨P, fun g ↦ by
+      have h : framedMap (algebraMap O.val (PadicAlgCl ℓ)) (continuous_algebraMap O.val _) u g =
         P⁻¹ * frame b ρ g * P := by
         rw [hu g]
         exact Units.ext (coe_framedMap_apply _ _ u g)

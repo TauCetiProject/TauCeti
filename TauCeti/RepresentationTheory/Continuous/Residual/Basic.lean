@@ -52,9 +52,9 @@ the semisimple representation `ρ.residual` up to isomorphism.
 * `TauCeti.ContinuousRep.nonempty_iso_residual_prod`,
   `TauCeti.ContinuousRep.nonempty_iso_residual_dual`,
   `TauCeti.ContinuousRep.nonempty_iso_residual_twist`,
-  `TauCeti.ContinuousRep.nonempty_iso_residual_tprod`,
-  `TauCeti.ContinuousRep.nonempty_iso_residual_res`: compatibility with direct sums, duals, twists,
-  and, up to semisimplification, with tensor products and restriction.
+  `TauCeti.ContinuousRep.nonempty_iso_residual_tprod_semisimplification`,
+  `TauCeti.ContinuousRep.nonempty_iso_residual_res_semisimplification`: compatibility with direct
+  sums, duals, twists, and, up to semisimplification, with tensor products and restriction.
 
 ## References
 
@@ -87,7 +87,7 @@ private theorem exists_residual (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) :
         (Fin (finrank (PadicAlgCl ℓ) V) → 𝓀[PadicAlgCl ℓ]),
       ∃ (O : PadicAlgCl.CoeffRing ℓ) (u : Γ →ₜ* GL (Fin (finrank (PadicAlgCl ℓ) V)) O.val),
         Nonempty (Iso (ofFramed (framedMap (algebraMap O.val (PadicAlgCl ℓ))
-          O.continuous_algebraMap u)) ρ) ∧
+          (continuous_algebraMap O.val _) u)) ρ) ∧
         Nonempty (Iso σ (ofFramed (framedMap (algebraMap O.val 𝓀[PadicAlgCl ℓ])
           O.continuous_algebraMap_residueField u)).semisimplification) := by
   obtain ⟨O, u, hu⟩ := (eventually_exists_iso_ofFramed (finBasis (PadicAlgCl ℓ) V) ρ).exists
@@ -116,7 +116,7 @@ semisimplification of the reduction of `u`. -/
 theorem exists_iso_residual (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V) :
     ∃ (O : PadicAlgCl.CoeffRing ℓ) (u : Γ →ₜ* GL (Fin (finrank (PadicAlgCl ℓ) V)) O.val),
       Nonempty (Iso (ofFramed (framedMap (algebraMap O.val (PadicAlgCl ℓ))
-        O.continuous_algebraMap u)) ρ) ∧
+        (continuous_algebraMap O.val _) u)) ρ) ∧
       Nonempty (Iso ρ.residual (ofFramed (framedMap (algebraMap O.val 𝓀[PadicAlgCl ℓ])
         O.continuous_algebraMap_residueField u)).semisimplification) :=
   (exists_residual ρ).choose_spec
@@ -330,7 +330,7 @@ theorem nonempty_iso_residual_dual [TopologicalSpace (Dual (PadicAlgCl ℓ) V)]
 
 /-- **Tensor products.** `residual (V ⊗ W) ≅ (residual V ⊗ residual W)^ss`. The tensor product of
 semisimple representations in characteristic `ℓ` need not be semisimple. -/
-theorem nonempty_iso_residual_tprod [TopologicalSpace (V ⊗[PadicAlgCl ℓ] W)]
+theorem nonempty_iso_residual_tprod_semisimplification [TopologicalSpace (V ⊗[PadicAlgCl ℓ] W)]
     [IsModuleTopology (PadicAlgCl ℓ) (V ⊗[PadicAlgCl ℓ] W)]
     [TopologicalSpace ((Fin (finrank (PadicAlgCl ℓ) V) → 𝓀[PadicAlgCl ℓ]) ⊗[𝓀[PadicAlgCl ℓ]]
       (Fin (finrank (PadicAlgCl ℓ) W) → 𝓀[PadicAlgCl ℓ]))]
@@ -371,7 +371,7 @@ theorem nonempty_iso_residual_twist (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V)
 compact groups, for instance the inclusion of a closed subgroup. The outer semisimplification is
 needed: the standard representation of `S₃` over `PadicAlgCl 2` has irreducible residual
 representation, whose restriction to a subgroup of order `2` is not semisimple. -/
-theorem nonempty_iso_residual_res {Γ' : Type*} [Group Γ'] [TopologicalSpace Γ']
+theorem nonempty_iso_residual_res_semisimplification {Γ' : Type*} [Group Γ'] [TopologicalSpace Γ']
     [IsTopologicalGroup Γ'] [CompactSpace Γ'] (ρ : ContinuousRep Γ (PadicAlgCl ℓ) V)
     (φ : Γ' →ₜ* Γ) :
     Nonempty (Iso (ρ.res φ).residual (ρ.residual.res φ).semisimplification) := by
