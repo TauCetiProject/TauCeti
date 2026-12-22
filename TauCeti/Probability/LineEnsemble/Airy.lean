@@ -198,7 +198,9 @@ theorem comp_add_right (hA : IsStationaryAiryLineEnsemble P A) (c : ℝ) :
   measurable := (ContinuousMap.continuous_precomp _).measurable.comp hA.measurable
   ae_isStrictlyOrdered := hA.ae_isStrictlyOrdered.mono fun _ h ↦ h.comp _ _ strictMono_id
   exists_isDeterminantal m τ hτ := by
-    simpa using hA.exists_isDeterminantal m (fun j ↦ τ j + c) (hτ.add_const c)
+    simpa only [ContinuousMap.comp_apply, ContinuousMap.prodMap_apply, ContinuousMap.id_apply,
+      ContinuousMap.coe_addRight, Prod.map_apply, extendedAiryKernel_add_right] using
+      hA.exists_isDeterminantal m (fun j ↦ τ j + c) (hτ.add_const c)
 
 end IsStationaryAiryLineEnsemble
 

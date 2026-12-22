@@ -152,16 +152,9 @@ theorem integrableOn_exp_mul_airyAi_add_mul_airyAi_add_Ioi (s x t y : ℝ) :
   filter_upwards [eventually_ge_atTop ((3 * k / 2) ^ 2 - x), eventually_ge_atTop 0] with u hu hu0
   have hv : (3 * k / 2) ^ 2 ≤ x + u := by linarith
   have hv0 : 0 ≤ x + u := (sq_nonneg _).trans hv
-  -- `ζ(v) = (2/3) v √v` is at least `k v` once `√v ≥ 3k/2`.
-  have hζ : k * (x + u) ≤ Real.airyZeta (x + u) := by
-    rw [Real.airyZeta_def, show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num,
-      Real.rpow_add' hv0 (by norm_num), Real.rpow_one, ← Real.sqrt_eq_rpow]
-    nlinarith [mul_le_mul_of_nonneg_left (Real.le_sqrt_of_sq_le hv) hv0]
   have hx : |Real.airyAi (x + u)| ≤ Real.airyAi 0 * Real.exp (-(k * (x + u))) := by
     rw [abs_of_pos (Real.airyAi_pos hv0)]
-    refine (Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta hv0).trans ?_
-    have := (Real.airyAi_pos le_rfl).le
-    gcongr
+    exact Real.airyAi_le_airyAi_zero_mul_exp_neg_mul hv0 (Real.le_sqrt_of_sq_le hv)
   have hexp : -(u * (s - t)) + -(k * (x + u)) ≤ -(k * x) + -1 * u := by
     nlinarith [mul_le_mul_of_nonneg_left (neg_abs_le (s - t)) hu0]
   have hA := (Real.airyAi_pos le_rfl).le

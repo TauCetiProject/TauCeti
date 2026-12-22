@@ -34,6 +34,8 @@ point `x`, so `|Ai(x)| ≤ 2/(π x)` for `x > 0`, and `Ai(x) → 0` as `x → �
 * `Real.strictAntiOn_exp_airyZeta_mul_airyAi`, `Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta`:
   `e^{ζ} Ai` is strictly decreasing on `[0, ∞)`, where `ζ = (2/3) x^{3/2}` is `Real.airyZeta`, so
   `Ai(x) ≤ Ai(0) e^{−ζ}` there.
+* `Real.airyAi_le_airyAi_zero_mul_exp_neg_mul`: `Ai(x) ≤ Ai(0) e^{−k x}` for every rate `k`, once
+  `√x ≥ 3k/2`.
 * `Real.tendsto_deriv_airyAi_atTop`: `Ai′(x) → 0` as `x → ∞`.
 * `Real.exists_abs_airyAi_le_mul_exp_neg`: `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` on
   `[s, ∞)`, for a constant `C` depending on `s`.
@@ -267,6 +269,18 @@ theorem _root_.Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta {x : ℝ} (hx : 0
   simp only [Real.airyZeta_zero, Real.exp_zero, one_mul] at h
   rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
   simpa [mul_comm] using h
+
+/-- **`Ai` decays faster than every exponential**: `Ai(x) ≤ Ai(0) e^{−k x}` for every rate `k`, once
+`x ≥ 0` and `√x ≥ 3k/2`. -/
+theorem _root_.Real.airyAi_le_airyAi_zero_mul_exp_neg_mul {k x : ℝ} (hx : 0 ≤ x)
+    (hk : 3 * k / 2 ≤ √x) : Real.airyAi x ≤ Real.airyAi 0 * Real.exp (-(k * x)) := by
+  -- `ζ(x) = (2/3) x √x` is at least `k x`.
+  have hζ : k * x ≤ Real.airyZeta x := by
+    rw [Real.airyZeta_def, show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num,
+      Real.rpow_add' hx (by norm_num), Real.rpow_one, ← Real.sqrt_eq_rpow]
+    linarith [mul_le_mul_of_nonneg_left hk hx]
+  have := (Real.airyAi_pos le_rfl).le
+  exact (Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta hx).trans (by gcongr)
 
 /-- `−Ai′(x) ≤ Ai(x − 1)` for `x ≥ 1`, by the convexity of `Ai` on `[0, ∞)`. -/
 theorem _root_.Real.neg_deriv_airyAi_le_airyAi_sub_one {x : ℝ} (hx : 1 ≤ x) :
