@@ -88,6 +88,12 @@ theorem ker_constantCoeff_pow_succ_le (n : ℕ) :
             rw [mul_assoc, pow_succ, mul_assoc]; exact Ideal.mul_mono_right hI
   exact hpow.trans (Ideal.mul_le_left.trans (Ideal.span_singleton_pow _ _).le)
 
+variable (p R) in
+/-- In characteristic `p`, the `0`-th coordinate of `p : 𝕎 R` vanishes. -/
+theorem natCast_mem_ker_constantCoeff [CharP R p] :
+    (p : 𝕎 R) ∈ RingHom.ker (constantCoeff : 𝕎 R →+* R) := by
+  rw [RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]
+
 /-- In characteristic `p`, `𝕎 R` is separated for the ideal of Witt vectors with vanishing `0`-th
 coordinate. For `R` perfect this ideal is `(p)`. -/
 instance isHausdorff_ker_constantCoeff [CharP R p] :
@@ -104,10 +110,6 @@ end Separated
 section Hom
 
 variable (p) (k R : Type*) [CommRing k] [CharP k p] [PerfectRing k p] [CommRing R] [CharP R p]
-
-private theorem natCast_mem_ker_constantCoeff :
-    (p : 𝕎 R) ∈ RingHom.ker (constantCoeff : 𝕎 R →+* R) := by
-  rw [RingHom.mem_ker, map_natCast, CharP.cast_eq_zero]
 
 variable {p k R} in
 /-- **A ring homomorphism `𝕎 k →+* 𝕎 R` is determined by the `0`-th coordinates of its values**, for
@@ -193,6 +195,12 @@ theorem mapAlgHomEquiv_symm_coeff_zero (f : 𝕎 k →ₐ[ℤ_[p]] 𝕎 R) (x : 
     (mapAlgHomEquiv p k R).symm f (x.coeff 0) = (f x).coeff 0 :=
   mapHomEquiv_symm_coeff_zero (f : 𝕎 k →+* 𝕎 R) x
 
+/-- The reduction of a `ℤ_p`-algebra homomorphism `f : 𝕎 k → 𝕎 R` sends `a` to the `0`-th
+coordinate of `f [a]`. -/
+theorem mapAlgHomEquiv_symm_apply (f : 𝕎 k →ₐ[ℤ_[p]] 𝕎 R) (a : k) :
+    (mapAlgHomEquiv p k R).symm f a = (f (teichmuller p a)).coeff 0 := by
+  rw [← mapAlgHomEquiv_symm_coeff_zero, teichmuller_coeff_zero]
+
 end AlgHom
 
 section End
@@ -224,6 +232,12 @@ theorem mapEndEquiv_symm_coeff_zero (f : 𝕎 k →ₐ[ℤ_[p]] 𝕎 k) (x : �
     (mapEndEquiv p k).symm f (x.coeff 0) = (f x).coeff 0 :=
   mapAlgHomEquiv_symm_coeff_zero f x
 
+/-- The reduction of a `ℤ_p`-algebra endomorphism `f` of `𝕎 k` sends `a` to the `0`-th coordinate of
+`f [a]`. -/
+theorem mapEndEquiv_symm_apply (f : 𝕎 k →ₐ[ℤ_[p]] 𝕎 k) (a : k) :
+    (mapEndEquiv p k).symm f a = (f (teichmuller p a)).coeff 0 := by
+  rw [← mapEndEquiv_symm_coeff_zero, teichmuller_coeff_zero]
+
 @[simp]
 theorem mapAutEquiv_apply (g : k ≃ₐ[ZMod p] k) (x : 𝕎 k) :
     mapAutEquiv p k g x = map (g : k →+* k) x :=
@@ -233,6 +247,12 @@ theorem mapAutEquiv_apply (g : k ≃ₐ[ZMod p] k) (x : 𝕎 k) :
 theorem mapAutEquiv_symm_coeff_zero (f : 𝕎 k ≃ₐ[ℤ_[p]] 𝕎 k) (x : 𝕎 k) :
     (mapAutEquiv p k).symm f (x.coeff 0) = (f x).coeff 0 :=
   mapEndEquiv_symm_coeff_zero (f : 𝕎 k →ₐ[ℤ_[p]] 𝕎 k) x
+
+/-- The reduction of a `ℤ_p`-algebra automorphism `f` of `𝕎 k` sends `a` to the `0`-th coordinate of
+`f [a]`. -/
+theorem mapAutEquiv_symm_apply (f : 𝕎 k ≃ₐ[ℤ_[p]] 𝕎 k) (a : k) :
+    (mapAutEquiv p k).symm f a = (f (teichmuller p a)).coeff 0 := by
+  rw [← mapAutEquiv_symm_coeff_zero, teichmuller_coeff_zero]
 
 /-- The Frobenius `a ↦ a ^ p` of `k` corresponds to the Witt-vector Frobenius of `𝕎 k`. -/
 theorem mapEndEquiv_frobeniusAlgHom_apply (x : 𝕎 k) :
