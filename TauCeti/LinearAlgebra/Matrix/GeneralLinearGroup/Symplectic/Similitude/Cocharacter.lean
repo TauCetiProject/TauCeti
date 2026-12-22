@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Torus
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 
 /-!
 # The Klingen cocharacters of the symplectic similitude group
@@ -281,19 +282,17 @@ theorem exists_klingenCocharacter_mul_map_eq_iff (hinj : Function.Injective (alg
     by_cases hd : d = a
     · simpa [hd, pow_two] using mul_dvd_mul_right (hrow he) ϖ
     · exact (pow_dvd_pow ϖ (klingenWeight_le_one_of_ne hd)).mul_left _
-  choose A hA using hdvd
-  have hAK : (klingenCocharacter l K a π).val.val * (Matrix.of A).map (algebraMap R K) =
+  obtain ⟨A, hA⟩ := exists_diagonal_mul_eq_mul_diagonal_iff.2 hdvd
+  have hAK : (klingenCocharacter l K a π).val.val * A.map (algebraMap R K) =
       (map l (algebraMap R K) h).val.val * (klingenCocharacter l K a π).val.val := by
     ext d e
-    simpa [diagonal_mul, mul_diagonal, hπ] using (congrArg (algebraMap R K) (hA d e)).symm
-  -- The matrix `A` has the determinant of `h`, and it is a similitude because it is one over `K`.
-  have hdet : IsUnit (Matrix.of A).det := by
-    have h₁ := congrArg Matrix.det hAK
-    rw [det_mul, det_mul, mul_comm (det _) (det (klingenCocharacter l K a π).val.val)] at h₁
-    have h₂ : (Matrix.of A).det = (h : GL (l ⊕ l) R).val.det := hinj <| by
-      simpa [RingHom.map_det] using
-        ((klingenCocharacter l K a π).val.isUnit.map detMonoidHom).mul_left_cancel h₁
-    exact h₂ ▸ (h : GL (l ⊕ l) R).isUnit.map detMonoidHom
+    simpa [diagonal_mul, mul_diagonal, hπ] using
+      congrArg (algebraMap R K) (congrFun (congrFun hA d) e)
+  -- The matrix `A` is invertible, and it is a similitude because it is one over `K`.
+  have hϖ : ϖ ∈ nonZeroDivisors R :=
+    mem_nonZeroDivisors_of_injective hinj (hπ ▸ π.isUnit.mem_nonZeroDivisors)
+  have hdet : IsUnit A.det := isUnit_det_of_diagonal_mul_eq_mul_diagonal
+    (fun _ ↦ pow_mem hϖ _) ((h : GL (l ⊕ l) R).isUnit.map detMonoidHom) hA
   have hG : GeneralLinearGroup.map (algebraMap R K) (GeneralLinearGroup.mk'' _ hdet) =
       ((klingenCocharacter l K a π)⁻¹ * (map l (algebraMap R K) h * klingenCocharacter l K a π) :
         GSp l K) := by

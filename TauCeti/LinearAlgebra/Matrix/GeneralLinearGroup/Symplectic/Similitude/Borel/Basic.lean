@@ -9,6 +9,8 @@ public import Mathlib.Order.Sum.Order
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.IsotropicFlag.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.SiegelParabolic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The Borel subgroup of the symplectic similitude group
@@ -254,9 +256,7 @@ theorem exists_mulVec_single_inr_eq {a : l} (u : Rˣ) (ha : x (Sum.inr a) = u) :
       ((∀ i, flagRank l (Sum.inr a) < flagRank l i → x i = 0) → γ ∈ borel l R) := by
   -- Take `γ = (B⁻¹, B⁻¹ S; 0, Bᵀ)` for the matrix `B`, which is `1` with its `a`-th row replaced by
   -- the lower half of `x`, and a symmetric `S` whose `a`-th column gives the upper half.
-  have hdet : (updateRow 1 a (x ∘ Sum.inr)).det = u := by
-    rw [← ha, ← cramer_transpose_apply]
-    simp
+  have hdet : (updateRow 1 a (x ∘ Sum.inr)).det = u := (det_updateRow_one a _).trans ha
   set B : GL l R := GeneralLinearGroup.mk'' _ (hdet ▸ u.isUnit) with hBx
   set s : l → R := (B : Matrix l l R) *ᵥ (x ∘ Sum.inl) with hs
   set S : Matrix l l R := of fun i j ↦ if j = a then s i else if i = a then s j else 0 with hSs
@@ -303,9 +303,7 @@ private theorem exists_mem_borel_mulVec_single_inl_eq {a : l} (u : Rˣ) (ha : x 
     obtain rfl | hc := eq_or_ne c a
     · simpa using hx (Sum.inl i) (by simpa using hci)
     · simp [hc, Matrix.one_apply_ne' hci.ne]
-  have hdet : (updateCol 1 a (x ∘ Sum.inl)).det = u := by
-    rw [← ha, ← cramer_apply]
-    simp
+  have hdet : (updateCol 1 a (x ∘ Sum.inl)).det = u := (det_one_updateCol a _).trans ha
   set A : GL l R := GeneralLinearGroup.mk'' _ (hdet ▸ u.isUnit) with hAx
   have hAa : Pi.single a 1 ᵥ* ((A⁻¹ : GL l R) : Matrix l l R) = Pi.single a (↑u⁻¹ : R) := by
     rw [show Pi.single a 1 = Pi.single a (↑u⁻¹ : R) ᵥ* (A : Matrix l l R) by
