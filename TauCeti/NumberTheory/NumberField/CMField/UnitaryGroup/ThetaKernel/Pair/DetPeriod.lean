@@ -14,7 +14,7 @@ public import
 -- Non-public: `Matrix.kronecker_mulVec_uncurry` reads the Kronecker action on matrices.
 import TauCeti.LinearAlgebra.Matrix.Vec
 -- Non-public: `χ ∘ det` is a sum of point indicators.
-import TauCeti.Algebra.BigOperators.Units
+import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # Determinant kernels and their periods
