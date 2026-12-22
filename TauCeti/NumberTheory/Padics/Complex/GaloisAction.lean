@@ -251,8 +251,8 @@ theorem _root_.AlgEquiv.mapLinearMap_galoisEquiv (g : PadicAlgCl p ≃ₐ[K] Pad
   simp only [MonoidHom.coe_tateModuleProj_map_unitsMap, RingHom.coe_toMonoidHom,
     RingEquiv.toRingHom_eq_coe, PadicTateTwist.coe_tateModuleProj_smul]
   apply PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one
-  rw [← PadicTateTwist.coe_proj, ← Units.val_pow_eq_pow_val,
-    (PadicTateTwist.proj n x).toMul.property, Units.val_one]
+  rw [← PadicTateTwist.coe_proj]
+  exact (mem_rootsOfUnity' _ _).mp (PadicTateTwist.proj n x).toMul.property
 
 /-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv σ`
 fixes `a` if and only if `σ` fixes `x`. -/

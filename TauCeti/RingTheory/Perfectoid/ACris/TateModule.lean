@@ -100,13 +100,6 @@ theorem BCrisPlus.mapsTo_nonzero_rationalTateLogarithm (e : O ≃+* R) :
   rwa [← RingHom.comp_apply, ← BCrisPlus.map_comp, RingEquiv.symm_toRingHom_comp_toRingHom,
     BCrisPlus.map_id, RingHom.id_apply, map_zero] at he
 
-/-- The rational logarithm is compatible with the change of principal presentation. -/
-theorem BCrisPlus.map_id_rationalTateLogarithm
-    (hη : RingHom.ker (fontaineTheta O p) = Ideal.span {η}) (x : ℚ_[p] ⊗[ℤ_[p]] T) :
-    BCrisPlus.map p hξ hη (RingHom.id O) (rationalTateLogarithm p hξ x) =
-      rationalTateLogarithm p hη x := by
-  simp
-
 variable [IsDomain O] {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)
   (hker : RingHom.ker (fontaineTheta O p) = Ideal.span {xi p ε})
 
