@@ -37,6 +37,12 @@ open LinearEquiv
 
 variable {R M I : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
+/-- A function is a fixed vector of precomposition by `σ` exactly when composing with `σ` does not
+change it. -/
+theorem mem_fixedSubmodule_funCongrLeft_iff {σ : Perm I} {a : I → M} :
+    a ∈ (funCongrLeft R M σ).toLinearMap.fixedSubmodule ↔ a ∘ σ = a :=
+  LinearMap.mem_fixedSubmodule_iff
+
 /-- Functions on permutation cycles are precisely the fixed vectors of precomposition. -/
 def permutationFixedEquiv (σ : Perm I) :
     (Quotient (Perm.SameCycle.setoid σ) → M) ≃ₗ[R]

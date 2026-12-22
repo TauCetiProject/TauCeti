@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.CombinatorialMap.Basic
+public import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
 public import TauCeti.Combinatorics.PermutationTriple.EulerCharacteristic
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
-import TauCeti.Combinatorics.PermutationTriple.ComputedInvariants
 import TauCeti.Combinatorics.PermutationTriple.Decidable
 import TauCeti.GroupTheory.Perm.PermCongr
 
@@ -60,7 +60,7 @@ a ribbon graph to the cartographic group of a map.
   `TauCeti.CombinatorialMap.IsConnected.eulerChar_le_two` and
   `TauCeti.CombinatorialMap.eulerChar_le_two_mul_card_connectedComponent`.
 * `TauCeti.CombinatorialMap.isPlanar_iff_genus_eq_zero`: a map is planar iff it is connected of
-  genus `0`.
+  genus `0`; `TauCeti.CombinatorialMap.isPlanar_iff_ofTwo` decides planarity of a concrete map.
 
 ## References
 
@@ -284,6 +284,15 @@ theorem IsPlanar.vertexCount_sub_edgeCount_add_faceCount (hM : M.IsPlanar) :
     (M.vertexCount : ℤ) - M.edgeCount + M.faceCount = 2 := by
   rw [← eulerChar_eq_vertexCount_sub_edgeCount_add_faceCount, hM.eulerChar_eq_two]
 
+/-- A map on `Fin n` is planar iff its triple through the identity numbering is connected and has
+computed Euler characteristic `2`. For a concrete map this is decided by evaluation. -/
+theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
+    M.IsPlanar ↔ (PermutationTriple.ofTwo M.σ M.α).IsConnected ∧
+      (PermutationTriple.ofTwo M.σ M.α).computedEulerChar = 2 := by
+  rw [isPlanar_iff, ← isConnected_toPermutationTriple_iff M (Equiv.refl _),
+    ← eulerChar_toPermutationTriple M (Equiv.refl _), toPermutationTriple_refl,
+    PermutationTriple.computedEulerChar_eq]
+
 end Finite
 
 /-! ### Worked examples
@@ -294,14 +303,6 @@ the map on the torus with one vertex and one face, and a single edge beside that
 has Euler characteristic `2` without being planar. -/
 
 section Examples
-
-/-- Planarity of a map on `Fin n`, read off its triple through the identity numbering. -/
-private theorem isPlanar_iff_ofTwo {n : ℕ} (M : CombinatorialMap (Fin n)) :
-    M.IsPlanar ↔ (PermutationTriple.ofTwo M.σ M.α).IsConnected ∧
-      (PermutationTriple.ofTwo M.σ M.α).computedEulerChar = 2 := by
-  rw [isPlanar_iff, ← isConnected_toPermutationTriple_iff M (Equiv.refl _),
-    ← eulerChar_toPermutationTriple M (Equiv.refl _), toPermutationTriple_refl,
-    PermutationTriple.computedEulerChar_eq]
 
 /-- The map on two darts with rotation `σ` and the swap as edge involution. -/
 private def ofFinTwo (σ : Perm (Fin 2)) : CombinatorialMap (Fin 2) where

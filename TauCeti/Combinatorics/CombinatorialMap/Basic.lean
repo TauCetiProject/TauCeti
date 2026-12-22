@@ -197,6 +197,17 @@ theorem vertexOf_σ (d : D) : M.vertexOf (M.σ d) = M.vertexOf d :=
 theorem vertexOf_σ_symm (d : D) : M.vertexOf (M.σ.symm d) = M.vertexOf d :=
   M.vertexOf_eq_vertexOf_iff.2 (Perm.sameCycle_symm_apply_left.2 (Perm.SameCycle.refl _ _))
 
+/-- A function on the darts is invariant under the rotation iff it is the composition of a function
+on the vertices with the projection from the darts to the vertices. -/
+theorem comp_σ_eq_self_iff {β : Type*} {a : D → β} :
+    a ∘ M.σ = a ↔ ∃ c : M.Vertex → β, c ∘ M.vertexOf = a := by
+  constructor
+  · intro ha
+    refine ⟨(invariantColouringEquiv M.σ).symm ⟨a, ha⟩, funext fun d ↦ ?_⟩
+    exact invariantColouringEquiv_symm_apply M.σ ⟨a, ha⟩ d
+  · rintro ⟨c, rfl⟩
+    exact funext fun d ↦ congrArg c (M.vertexOf_σ d)
+
 /-- The opposite dart lies in the same edge. -/
 @[simp]
 theorem edgeOf_α (d : D) : M.edgeOf (M.α d) = M.edgeOf d :=
