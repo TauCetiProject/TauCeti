@@ -100,38 +100,30 @@ section BundleMap
 variable {Φ : ∀ x, E x ≃L[ℂ] E x}
   {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E] in
-/-- An operator on smooth sections acting fibrewise by bundle automorphisms commutes with the
-multiplication by smooth functions. -/
-private theorem map_smul_of_apply_eq (hGΦ : ∀ u x, G u x = Φ x (u x))
-    (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    G (f • u) = f • G u :=
-  ContMDiffSection.ext fun x ↦ by
-    simp only [hGΦ, ContMDiffSection.smul_apply_of_normedAlgebra, map_smul]
+omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  [FiniteDimensional ℂ V] [ContinuousFiberNorm V E] in
+variable (Φ) in
+/-- The identification of the smooth sections of `E` with those of the copy carrying the metric
+induced by `Φ` has order `0`. -/
+private theorem contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators_zero :
+    (contMDiffSectionEquiv (V := V) 𝓘(ℝ, CoordinateSpace n) Φ ∞ :
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯) ∈
+      sectionClassicalPseudodifferentialOperators 0 := by
+  simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
+    (k := 0) (contMDiffSectionEquiv_mem_differentialOperators Φ)
 
 omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [FiniteDimensional ℂ V] [ContinuousFiberNorm V E] in
-/-- An operator on smooth sections acting fibrewise by bundle automorphisms has order `0`. -/
-private theorem mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
-    (hGΦ : ∀ u x, G u x = Φ x (u x)) :
-    (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
-  mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
-    (map_smul_of_apply_eq hGΦ)
-
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [FiniteDimensional ℂ V] [ContinuousFiberNorm V E] in
-/-- The inverse of an operator on smooth sections acting fibrewise by bundle automorphisms has
-order `0`. -/
-private theorem symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
-    (hGΦ : ∀ u x, G u x = Φ x (u x)) :
-    (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
-  mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul fun f u ↦ by
-    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq, map_smul_of_apply_eq hGΦ,
-      LinearEquiv.apply_symm_apply]
+variable (Φ) in
+/-- The identification of the smooth sections of the copy carrying the metric induced by `Φ` with
+those of `E` has order `0`. -/
+private theorem contMDiffSectionEquiv_symm_mem_sectionClassicalPseudodifferentialOperators_zero :
+    ((contMDiffSectionEquiv (V := V) 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm :
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯ →ₗ[ℂ]
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 := by
+  simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
+    (k := 0) (contMDiffSectionEquiv_symm_mem_differentialOperators Φ)
 
 omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   [ContinuousFiberNorm V E] in
@@ -141,52 +133,55 @@ private theorem conj_contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentia
     {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     (contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).conj P ∈
-      sectionClassicalPseudodifferentialOperators m := by
-  refine conj_mem_sectionClassicalPseudodifferentialOperators hP _ ?_ ?_
-  · simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-      (k := 0) (contMDiffSectionEquiv_mem_differentialOperators Φ)
-  · simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-      (k := 0) (contMDiffSectionEquiv_symm_mem_differentialOperators Φ)
+      sectionClassicalPseudodifferentialOperators m :=
+  conj_mem_sectionClassicalPseudodifferentialOperators hP _
+    (contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators_zero Φ)
+    (contMDiffSectionEquiv_symm_mem_sectionClassicalPseudodifferentialOperators_zero Φ)
 
-/-- **The unitary of an induced metric acts by an operator of order `0`.** If `G` acts on smooth
-sections by the bundle automorphisms `Φ`, the unitary `L²(E, h(Φ ·, Φ ·), μ) ≃ L²(E, h, μ)` induced
-by `Φ` acts on smooth sections as `G`, read on the sections of the copy carrying the metric induced
-by `Φ`; this operator and its inverse have order `0`. -/
-private theorem withInducedMetricEquiv_toLp_and_mem_sectionClassicalPseudodifferentialOperators
-    [ContinuousFiberNorm V (WithInducedMetric Φ)]
-    (hΦ : Continuous fun z : TotalSpace V E ↦ TotalSpace.mk' V z.proj (Φ z.proj z.snd))
-    (hΦ' : Continuous fun z : TotalSpace V E ↦ TotalSpace.mk' V z.proj ((Φ z.proj).symm z.snd))
-    (hGΦ : ∀ u x, G u x = Φ x (u x)) :
-    (∀ u, LpSection.withInducedMetricEquiv 2 μ hΦ hΦ' (ContMDiffSection.toLp 2 μ u) =
-      ContMDiffSection.toLp 2 μ ((contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm.trans G
-        u)) ∧
+omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  [ContinuousFiberNorm V E] in
+/-- If `G` has order `0`, then so has `G` read on the sections of the copy carrying the metric
+induced by `Φ`. -/
+private theorem symm_trans_mem_sectionClassicalPseudodifferentialOperators_zero
+    (hG : (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
+      sectionClassicalPseudodifferentialOperators 0) :
     (((contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm.trans G :
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0) ∧
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0) := by
+  simpa using comp_mem_sectionClassicalPseudodifferentialOperators hG
+    (contMDiffSectionEquiv_symm_mem_sectionClassicalPseudodifferentialOperators_zero Φ)
+
+omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  [ContinuousFiberNorm V E] in
+/-- If the inverse of `G` has order `0`, then so has the inverse of `G` read on the sections of
+the copy carrying the metric induced by `Φ`. -/
+private theorem symm_trans_symm_mem_sectionClassicalPseudodifferentialOperators_zero
+    (hG' : (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0) :
     ((((contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm.trans G).symm :
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
         Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯) ∈
       sectionClassicalPseudodifferentialOperators 0) := by
-  have hS : (contMDiffSectionEquiv (V := V) 𝓘(ℝ, CoordinateSpace n) Φ ∞ :
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯) ∈
-      sectionClassicalPseudodifferentialOperators 0 := by
-    simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-      (k := 0) (contMDiffSectionEquiv_mem_differentialOperators Φ)
-  have hS' : ((contMDiffSectionEquiv (V := V) 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm :
-      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯ →ₗ[ℂ]
-        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 := by
-    simpa using mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators
-      (k := 0) (contMDiffSectionEquiv_symm_mem_differentialOperators Φ)
-  refine ⟨fun u ↦ ?_, ?_, ?_⟩
-  · have := LpSection.withInducedMetricEquiv_toLp 2 μ hΦ hΦ'
-      ((contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm u)
-      ((contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm.trans G u) fun x ↦ hGΦ _ x
-    rwa [LinearEquiv.apply_symm_apply] at this
-  · simpa using comp_mem_sectionClassicalPseudodifferentialOperators
-      (mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq hGΦ) hS'
-  · simpa using comp_mem_sectionClassicalPseudodifferentialOperators hS
-      (symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq hGΦ)
+  simpa using comp_mem_sectionClassicalPseudodifferentialOperators
+    (contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators_zero Φ) hG'
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+/-- **The unitary of an induced metric on smooth sections.** If `G` acts on smooth sections by the
+bundle automorphisms `Φ`, the unitary `L²(E, h(Φ ·, Φ ·), μ) ≃ L²(E, h, μ)` induced by `Φ` acts on
+smooth sections as `G`, read on the sections of the copy carrying the metric induced by `Φ`. -/
+private theorem withInducedMetricEquiv_toLp_eq_toLp_symm_trans
+    [ContinuousFiberNorm V (WithInducedMetric Φ)]
+    (hΦ : Continuous fun z : TotalSpace V E ↦ TotalSpace.mk' V z.proj (Φ z.proj z.snd))
+    (hΦ' : Continuous fun z : TotalSpace V E ↦ TotalSpace.mk' V z.proj ((Φ z.proj).symm z.snd))
+    (hGΦ : ∀ u x, G u x = Φ x (u x)) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, WithInducedMetric Φ⟯) :
+    LpSection.withInducedMetricEquiv 2 μ hΦ hΦ' (ContMDiffSection.toLp 2 μ u) =
+      ContMDiffSection.toLp 2 μ ((contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm.trans G
+        u) := by
+  have := LpSection.withInducedMetricEquiv_toLp 2 μ hΦ hΦ'
+    ((contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm u)
+    ((contMDiffSectionEquiv 𝓘(ℝ, CoordinateSpace n) Φ ∞).symm.trans G u) fun x ↦ hGΦ _ x
+  rwa [LinearEquiv.apply_symm_apply] at this
 
 end BundleMap
 
@@ -262,9 +257,11 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow_withInduce
   have hG (y : X) := mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq (hGΦ y)
   have hG' (y : X) :=
     symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq (hGΦ y)
-  choose hU hG'' hG''' using fun y ↦
-    withInducedMetricEquiv_toLp_and_mem_sectionClassicalPseudodifferentialOperators (μ := μ)
-      (hΦ y) (hΦ' y) (hGΦ y)
+  have hU (y : X) := withInducedMetricEquiv_toLp_eq_toLp_symm_trans (μ := μ) (hΦ y) (hΦ' y) (hGΦ y)
+  have hG'' (y : X) :=
+    symm_trans_mem_sectionClassicalPseudodifferentialOperators_zero (Φ := Φ y) (hG y)
+  have hG''' (y : X) :=
+    symm_trans_symm_mem_sectionClassicalPseudodifferentialOperators_zero (Φ := Φ y) (hG' y)
   -- The operators `P' y` on the copy and their conjugates `Q y = G y P y (G y)⁻¹` on `E`.
   have hP' (y : X) := conj_contMDiffSectionEquiv_mem_sectionClassicalPseudodifferentialOperators
     (Φ := Φ y) (hP y)
@@ -374,7 +371,7 @@ theorem continuous_of_toSectionChartSobolevSpace_eq_of_toLp_eq_negPow_withInduce
     (fun _ ↦ continuous_sectionChartSobolevExtension_of_map_smul
       (G := fun y ↦ (G y : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
         Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯))
-      (fun y ↦ map_smul_of_apply_eq (hGΦ y))
+      (fun y ↦ ContMDiffSection.map_smul_of_apply_eq (hGΦ y))
       (fun u ↦ by simpa only [LinearEquiv.coe_toLinearMap, hGΦ] using hΦs u) hψ hρψ le_rfl)
     s r L hL
 
