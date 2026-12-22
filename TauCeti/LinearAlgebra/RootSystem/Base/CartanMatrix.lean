@@ -21,8 +21,8 @@ datum, there may be a central torus, as for `GLₙ`, and the two lattices need n
 
 * `RootPairing.Base.cartanMatrix_apply_int`: the entries of the Cartan matrix of an integral root
   datum are pairings.
-* `RootPairing.Base.cartanMatrix_nondegenerate_of_isCrystallographic`: the Cartan matrix is
-  nondegenerate.
+* `RootPairing.Base.cartanMatrix_nondegenerate'`: the Cartan matrix is nondegenerate, without
+  the assumption that the roots and the coroots span.
 -/
 
 public section
@@ -39,7 +39,7 @@ theorem cartanMatrix_apply_int {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y
 /-- **The Cartan matrix of a finite crystallographic root pairing over a domain of characteristic
 zero is nondegenerate.** Unlike in `RootPairing.Base.cartanMatrix_nondegenerate`, the roots and the
 coroots need not span the two modules. -/
-theorem cartanMatrix_nondegenerate_of_isCrystallographic {ι R M N : Type*} [Finite ι] [CommRing R]
+theorem cartanMatrix_nondegenerate' {ι R M N : Type*} [Finite ι] [CommRing R]
     [IsDomain R] [CharZero R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
     {P : RootPairing ι R M N} [P.IsCrystallographic] (b : P.Base) :
     b.cartanMatrix.Nondegenerate := by

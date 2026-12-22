@@ -24,7 +24,8 @@ Let `CM` be a Cartan matrix of finite type, possibly decomposable, and `K` a com
 relations is a finitely generated `K`-module with nondegenerate Killing form.
 
 The proof goes through the Chevalley Lie algebra of a finite reduced root datum `P` with base `b`.
-Its derived ideal over `ℚ` is Killing (`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries`).
+Its derived ideal over `ℚ` is Killing
+(`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries_one`).
 The root vectors of the simple roots and of their negatives form a `LieAlgebra.Basis` of it with
 matrix `b.cartanMatrix` (`RootPairing.Base.chevalleyLieBasis`), and Serre's theorem identifies it
 with the presentation. Every Cartan matrix of finite type is the matrix of such a base, and
@@ -88,6 +89,22 @@ theorem serreDerivedEquiv_serreF :
     b.serreDerivedEquiv c (serreF ℚ b.cartanMatrixᵀ i) =
       c.derivedRoot (P.reflectionPerm i i) := by
   simp [serreDerivedEquiv]
+
+@[simp]
+theorem serreDerivedEquiv_symm_derivedCoroot :
+    (b.serreDerivedEquiv c).symm (c.derivedCoroot i) = serreH ℚ b.cartanMatrixᵀ i :=
+  (b.serreDerivedEquiv c).symm_apply_eq.2 (b.serreDerivedEquiv_serreH c i).symm
+
+@[simp]
+theorem serreDerivedEquiv_symm_derivedRoot :
+    (b.serreDerivedEquiv c).symm (c.derivedRoot i) = serreE ℚ b.cartanMatrixᵀ i :=
+  (b.serreDerivedEquiv c).symm_apply_eq.2 (b.serreDerivedEquiv_serreE c i).symm
+
+@[simp]
+theorem serreDerivedEquiv_symm_derivedRoot_reflectionPerm :
+    (b.serreDerivedEquiv c).symm (c.derivedRoot (P.reflectionPerm i i)) =
+      serreF ℚ b.cartanMatrixᵀ i :=
+  (b.serreDerivedEquiv c).symm_apply_eq.2 (b.serreDerivedEquiv_serreF c i).symm
 
 end SerreDerivedEquiv
 

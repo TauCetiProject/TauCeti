@@ -30,8 +30,8 @@ choice of signs at the nonsimple roots.
 
 It follows that the derived ideal of the rational Chevalley Lie algebra of a finite root datum with
 finitely generated cocharacter lattice is Killing, for every table of Chevalley constants
-(`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries`), since the Lie algebras of two tables
-are isomorphic (`RootPairing.ChevalleyLieAlgebra.exists_lieEquiv`).
+(`RootPairing.ChevalleyLieAlgebra.isKilling_derivedSeries_one`), since the Lie algebras of two
+tables are isomorphic (`RootPairing.ChevalleyLieAlgebra.exists_lieEquiv`).
 
 ## References
 
@@ -406,7 +406,7 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : Roo
 /-- **The derived ideal of the rational Chevalley Lie algebra has nondegenerate Killing form**, for
 every table of Chevalley constants of a finite root datum with finitely generated cocharacter
 lattice `Y`. -/
-instance isKilling_derivedSeries [Module.Finite ℤ Y] :
+instance isKilling_derivedSeries_one [Module.Finite ℤ Y] :
     IsKilling ℚ (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) := by
   have := c.isReduced
   obtain ⟨b⟩ := P.nonempty_base_int

@@ -124,6 +124,21 @@ theorem serreBaseChangeEquiv_serreF :
     serreBaseChangeEquiv R A CM (serreF A CM i) = 1 ⊗ₜ[R] serreF R CM i :=
   serreLift_serreF _ i
 
+@[simp]
+theorem serreBaseChangeEquiv_symm_one_tmul_serreH :
+    (serreBaseChangeEquiv R A CM).symm (1 ⊗ₜ[R] serreH R CM i) = serreH A CM i :=
+  (serreBaseChangeEquiv R A CM).symm_apply_eq.2 (serreBaseChangeEquiv_serreH R A CM i).symm
+
+@[simp]
+theorem serreBaseChangeEquiv_symm_one_tmul_serreE :
+    (serreBaseChangeEquiv R A CM).symm (1 ⊗ₜ[R] serreE R CM i) = serreE A CM i :=
+  (serreBaseChangeEquiv R A CM).symm_apply_eq.2 (serreBaseChangeEquiv_serreE R A CM i).symm
+
+@[simp]
+theorem serreBaseChangeEquiv_symm_one_tmul_serreF :
+    (serreBaseChangeEquiv R A CM).symm (1 ⊗ₜ[R] serreF R CM i) = serreF A CM i :=
+  (serreBaseChangeEquiv R A CM).symm_apply_eq.2 (serreBaseChangeEquiv_serreF R A CM i).symm
+
 end Generators
 
 end TauCeti

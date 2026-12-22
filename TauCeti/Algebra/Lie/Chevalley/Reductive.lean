@@ -20,9 +20,9 @@ import Mathlib.RingTheory.Flat.Equalizer
 Scalar extension retains the full cocharacter lattice of the integral Chevalley algebra.
 Its derived algebra is spanned by all root vectors and the coroot Cartan vectors when two
 is invertible. Over every coefficient ring the derived algebra is a finitely generated module
-(`RootPairing.ChevalleyLieAlgebra.finite_derivedSeries`), and the center is the common kernel of the
-roots in the toral module. Over a `ℚ`-algebra the center and the derived ideal are complementary.
-No splitting of the integral cocharacter lattice is required.
+(`RootPairing.ChevalleyLieAlgebra.finite_derivedSeries_one`), and the center is the common kernel of
+the roots in the toral module. Over a `ℚ`-algebra the center and the derived ideal are
+complementary. No splitting of the integral cocharacter lattice is required.
 
 ## References
 
@@ -152,7 +152,7 @@ theorem tmul_root_mem_derivedSeries_one [Invertible (2 : A)] (i : ι) :
 /-- The derived ideal of the Chevalley Lie algebra of a finite root datum is finitely generated as a
 module, over every commutative ring: over `ℤ` it is contained in the span of the coroots and the
 root vectors, and it commutes with extension of scalars. -/
-instance finite_derivedSeries :
+instance finite_derivedSeries_one :
     Module.Finite A (LieAlgebra.derivedSeries A (A ⊗[ℤ] ChevalleyLieAlgebra c) 1) := by
   obtain ⟨s, hs⟩ := (Submodule.fg_span ((finite_range _).union (finite_range _))).of_le
     (derivedSeries_one_le_span c)

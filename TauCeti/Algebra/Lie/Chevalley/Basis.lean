@@ -197,7 +197,7 @@ noncomputable def chevalleyLieBasis :
   cartan_eq_lieSpan := rfl
   span_ef := b.lieSpan_derivedRoot_eq_top c
   linInd := b.linearIndependent_derivedCoroot c
-  nondegen := b.cartanMatrix_nondegenerate_of_isCrystallographic
+  nondegen := b.cartanMatrix_nondegenerate'
   sl2 i :=
     { h_ne_zero := (b.linearIndependent_derivedCoroot c).ne_zero i
       lie_e_f := c.lie_derivedRoot_reflectionPerm i
