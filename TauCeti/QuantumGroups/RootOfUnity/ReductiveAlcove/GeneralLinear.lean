@@ -11,9 +11,9 @@ public import TauCeti.QuantumGroups.RootOfUnity.ReductiveAlcove
 /-!
 # The level-`ℓ` alcove of `GL_n`
 
-The root datum of `GL_(n+1)` is neither semisimple nor irreducible as a root system in the sense of
-`RootPairing.IsIrreducible`, so its level-`ℓ` alcove is `RootPairing.Base.rootLevelAlcove`, with the
-symmetrizer `1`. An integral weight is a vector `x ∈ ℤ^(n+1)`, and it lies in the alcove exactly
+The root datum of `GL_(n+1)` is not semisimple: the weight `(1, …, 1)` of the determinant is killed
+by every coroot. Its level-`ℓ` alcove is `RootPairing.Base.rootLevelAlcove`, with the symmetrizer
+`1`. An integral weight is a vector `x ∈ ℤ^(n+1)`, and for `ℓ ≥ 1` it lies in the alcove exactly
 when `x₀ ≥ x₁ ≥ ⋯ ≥ x_n` and `x₀ - x_n ≤ ℓ - (n + 1)`.
 
 ## Main results
@@ -21,7 +21,7 @@ when `x₀ ≥ x₁ ≥ ⋯ ≥ x_n` and `x₀ - x_n ≤ ℓ - (n + 1)`.
 * `TauCeti.GeneralLinear.integralWeight_mem_rootLevelAlcove_iff`: the integral weights in the
   alcove of `GL_(n+1)`.
 * `TauCeti.GeneralLinear.rootLevelAlcove_eq_empty_iff`: **the alcove of `GL_(n+1)` is empty exactly
-  when `ℓ < n + 1`.**
+  when `ℓ < n + 1`**, for `ℓ ≥ 1`.
 * `TauCeti.GeneralLinear.infinite_setOf_integralWeight_mem_rootLevelAlcove`: when it is not empty,
   it contains infinitely many integral weights.
 
