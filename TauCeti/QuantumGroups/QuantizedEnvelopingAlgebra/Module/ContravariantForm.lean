@@ -37,6 +37,8 @@ Nondegeneracy, which for generic `q` follows from the simplicity of `V(λ)`, is 
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.isContravariant_iff`: contravariance can be checked on
+  Kashiwara's generators and the `K_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isContravariant_contravariantForm`: it is contravariant.
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_highestVector_negativeHalf_smul`:
   `(u_λ, x⁻ u_λ) = ε(x)`.
@@ -158,6 +160,27 @@ theorem apply_negativeHalf_smul_left {u : M} (hu : ∀ i, e D q i • u = 0) (x 
 end IsContravariant
 
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
+
+/-- A bilinear form is contravariant if and only if `(eᵢ v, w) = (v, fᵢ w)`, `(fᵢ v, w) = (v, eᵢ w)`
+and `(K_y v, w) = (v, K_y w)` for Kashiwara's generators `eᵢ`, `fᵢ` and every `K_y`. -/
+theorem isContravariant_iff {B : LinearMap.BilinForm K M} :
+    IsContravariant D q B ↔
+      (∀ i v w, B (normalizedE D q i • v) w = B v (normalizedF D q i • w)) ∧
+      (∀ i v w, B (normalizedF D q i • v) w = B v (normalizedE D q i • w)) ∧
+      ∀ y v w, B (k D q y • v) w = B v (k D q y • w) := by
+  refine ⟨fun hB => ⟨hB.apply_normalizedE_smul, hB.apply_normalizedF_smul, hB.apply_k_smul⟩,
+    fun ⟨he, hf, hk⟩ => ⟨fun P => ?_⟩⟩
+  induction P using normalized_induction D q with
+  | algebraMap' c => simp [Algebra.algebraMap_eq_smul_one]
+  | e i => simpa using he i
+  | f i => simpa using hf i
+  | k y => simpa using hk y
+  | add a b ha hb =>
+    intro v w
+    simp only [add_smul, map_add, LinearMap.add_apply, unop_add, ha, hb]
+  | mul a b ha hb =>
+    intro v w
+    rw [map_mul, unop_mul, mul_smul, mul_smul, ha, hb]
 
 /-- The linear map `U → M^*`, `P ↦ (w ↦ c(φ(P) w))`. -/
 private def preForm (c : M →ₗ[K] K) : U →ₗ[K] M →ₗ[K] K :=
@@ -310,8 +333,8 @@ theorem isContravariant_contravariantForm : IsContravariant D q (contravariantFo
 
 /-! ### Uniqueness and symmetry -/
 
-/-- Two contravariant forms on `V(λ)` with the same value at `(u_λ, u_λ)` are equal, for every
-weight `λ`. -/
+/-- Two contravariant forms on `V(λ)` with the same value at `(u_λ, u_λ)` are equal, for every `q`,
+including `q = 0`, and every weight `λ`. -/
 theorem IsContravariant.ext_highestVector {B B' : LinearMap.BilinForm K V}
     (hB : IsContravariant D q B) (hB' : IsContravariant D q B')
     (h : B (highestVector D q lam) (highestVector D q lam) =
