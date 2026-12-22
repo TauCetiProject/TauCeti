@@ -25,6 +25,8 @@ exponent `e` with `π_S = u π_T ^ e` for uniformizers `π_S`, `π_T` and a unit
 
 * `TauCeti.IsLocalRing.inertiaDeg_maximalIdeal`:
   `(maximalIdeal B).inertiaDeg A = Module.finrank (ResidueField A) (ResidueField B)`.
+* `TauCeti.IsLocalRing.ramificationIdx_maximalIdeal`: `(maximalIdeal B).ramificationIdx A` is the
+  length of the `B`-module `B ⧸ 𝔪_A B`, with no localization since `B` is already local.
 * `TauCeti.IsDiscreteValuationRing.asIdeal_maximalIdeal` and `maximalIdeal_liesOver`: bridge from
   `IsDiscreteValuationRing.maximalIdeal` to `IsLocalRing.maximalIdeal`.
 * `TauCeti.IsDiscreteValuationRing.map_maximalIdeal_eq_pow_ramificationIdx`: `𝔪_S T = 𝔪_T ^ e` with
@@ -69,6 +71,24 @@ theorem inertiaDeg_maximalIdeal {A B : Type*} [CommRing A] [IsLocalRing A] [Comm
   -- `ResidueField A → ResidueField B` as `Ideal.Quotient.algebraOfLiesOver`, so the right-hand
   -- side unfolds to the residue degree of `Ideal.inertiaDeg_eq_of_isMaximal`.
   exact Ideal.inertiaDeg_eq_of_isMaximal (maximalIdeal A) (maximalIdeal B)
+
+/-- For a local homomorphism `A → B` of local rings, `(maximalIdeal B).ramificationIdx A` is the
+length of the `B`-module `B ⧸ 𝔪_A B` (`0` when the length is infinite). Mathlib defines it through
+the localization of `B` at its maximal ideal, which is `B` itself. -/
+theorem ramificationIdx_maximalIdeal {A B : Type*} [CommRing A] [IsLocalRing A] [CommRing B]
+    [IsLocalRing B] [Algebra A B] [IsLocalHom (algebraMap A B)] :
+    (maximalIdeal B).ramificationIdx A =
+      (Module.length B (B ⧸ (maximalIdeal A).map (algebraMap A B))).toNat := by
+  let Bq := Localization.AtPrime (maximalIdeal B)
+  -- `B` is already local, so its localization at the maximal ideal is `B` itself.
+  let f : B ≃ₐ[B] Bq := IsLocalization.atUnits B (maximalIdeal B).primeCompl (S := Bq)
+    fun _ hx ↦ notMem_maximalIdeal.1 hx
+  have hf : (f : B →+* Bq) = algebraMap B Bq := RingHom.ext fun x ↦ by simpa using f.commutes x
+  let e : (B ⧸ (maximalIdeal A).map (algebraMap A B)) ≃ₐ[B]
+      Bq ⧸ (maximalIdeal A).map (algebraMap A Bq) :=
+    Ideal.quotientEquivAlg _ _ f (by rw [IsScalarTower.algebraMap_eq A B Bq, ← Ideal.map_map, hf])
+  rw [Ideal.ramificationIdx_eq (maximalIdeal A), e.toLinearEquiv.length_eq,
+    Module.length_eq_of_surjective (R := Bq) f.surjective]
 
 end TauCeti.IsLocalRing
 
