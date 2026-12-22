@@ -36,11 +36,6 @@ open unitInterval (arcPoint coe_arcPoint)
 
 namespace TauCeti.Manifold
 
-local notation "NormalPairs[" I ", " M ", " r "]" =>
-  Set.ofPred (fun p : M × M ↦
-    IsNormalDomain I M (Prod.fst p) (ball 0 r) ∧
-      Prod.snd p ∈ riemannianExp I M (Prod.fst p) '' ball 0 r)
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
@@ -51,19 +46,20 @@ variable [IsRiemannianManifold I M]
 
 private theorem normal_straightening_mem_tube {x y : M} (α : Path x y) {n : ℕ}
     (hn : 0 < n) {r : ℝ}
-    (hU : ArcsWithin (NormalPairs[I, M, r]) n α.toContinuousMap)
+    (hU : ArcsWithin (normalDomainPairs I M r) n α.toContinuousMap)
     (t s : unitInterval) :
     ∃ u : unitInterval,
       dist (straightenArcs (normalInterpolation I r) n α.toContinuousMap t s) (α u) < r := by
   have hnear {j : ℕ} (hj : j < n) (a b : unitInterval) :
       normalInterpolation I r (α (arcPoint n j 0), α (arcPoint n j a)) b ∈
         ball (α (arcPoint n j 0)) r := by
-    have hp : (α (arcPoint n j 0), α (arcPoint n j a)) ∈ NormalPairs[I, M, r] := by
+    have hp : (α (arcPoint n j 0), α (arcPoint n j a)) ∈ normalDomainPairs I M r := by
       simpa only [Path.coe_toContinuousMap] using hU j hj a
     rw [normalInterpolation_apply hp]
-    have hx := hp.1.mapsTo_radialGeodesicHomotopy
-      (x := ((b : ℝ), α (arcPoint n j a))) ⟨b.property, hp.2⟩
-    rw [radialGeodesicHomotopy_def, hp.1.image_riemannianExp_ball_eq_ball subset_rfl] at hx
+    obtain ⟨hpNormal, hpImage⟩ := mem_normalDomainPairs.mp hp
+    have hx := hpNormal.mapsTo_radialGeodesicHomotopy
+      (x := ((b : ℝ), α (arcPoint n j a))) ⟨b.property, hpImage⟩
+    rw [radialGeodesicHomotopy_def, hpNormal.image_riemannianExp_ball_eq_ball subset_rfl] at hx
     exact hx
   have hmem : straightenArcs (normalInterpolation I r) n α.toContinuousMap t s ∈
       ⋃ u : unitInterval, ball (α u) r := by
@@ -89,10 +85,11 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
         pathELength I (g j) 0 1 = edist (α (arcPoint n j 0)) (α (arcPoint n j 1))) ∧
       (∑ j, pathELength I (g j) 0 1) ≤ (L : ℝ≥0∞) := by
   have hρ := isPathInterpolation_normalInterpolation (I := I) (M := M) r
-  have hU : ArcsWithin (NormalPairs[I, M, r]) n α.toContinuousMap := by
+  have hU : ArcsWithin (normalDomainPairs I M r) n α.toContinuousMap := by
     intro j hj a
     rw [Path.coe_toContinuousMap]
-    exact ⟨hnormal ⟨j, hj⟩, (hnormal ⟨j, hj⟩).mem_image_riemannianExp_ball subset_rfl
+    exact mem_normalDomainPairs.mpr
+      ⟨hnormal ⟨j, hj⟩, (hnormal ⟨j, hj⟩).mem_image_riemannianExp_ball subset_rfl
       ((hα.dist_arcPoint_le hj a).trans_lt hmesh)⟩
   let β := α.brokenPath hρ hn hU
   let F := α.straightenArcsHomotopy hρ hn hU
@@ -104,11 +101,12 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
     let q := α (arcPoint n j 1)
     riemannianExp I M p (a • riemannianLog I M p (ball 0 r) q)
   have hedge (j : Fin n) :
-      (α (arcPoint n j 0), α (arcPoint n j 1)) ∈ NormalPairs[I, M, r] := by
+      (α (arcPoint n j 0), α (arcPoint n j 1)) ∈ normalDomainPairs I M r := by
     simpa only [Path.coe_toContinuousMap] using hU j j.isLt (1 : unitInterval)
   have hlength (j : Fin n) : pathELength I (g j) 0 1 =
-      edist (α (arcPoint n j 0)) (α (arcPoint n j 1)) :=
-    (hedge j).1.pathELength_riemannianExp_smul_riemannianLog_of_mem_ball subset_rfl (hedge j).2
+      edist (α (arcPoint n j 0)) (α (arcPoint n j 1)) := by
+    obtain ⟨hjNormal, hjImage⟩ := mem_normalDomainPairs.mp (hedge j)
+    exact hjNormal.pathELength_riemannianExp_smul_riemannianLog_of_mem_ball subset_rfl hjImage
   have hβ (j : Fin n) (a : unitInterval) :
       β (arcPoint n j a) = normalInterpolation I r (α (arcPoint n j 0), α (arcPoint n j 1)) a :=
     calc
@@ -128,7 +126,8 @@ theorem _root_.Path.exists_geodesic_polygonal_approximation {x y : M} (α : Path
     rw [hF]
     exact normal_straightening_mem_tube α hn hU t s
   · intro j
-    refine ⟨(hedge j).1.isGeodesicCurveOn_riemannianExp_smul_Icc (riemannianLog_mem (hedge j).2),
+    obtain ⟨hjNormal, hjImage⟩ := mem_normalDomainPairs.mp (hedge j)
+    refine ⟨hjNormal.isGeodesicCurveOn_riemannianExp_smul_Icc (riemannianLog_mem hjImage),
       fun a ↦ ?_, hlength j⟩
     simpa only [g] using (hβ j a).trans (normalInterpolation_apply (hedge j) a)
   · simp_rw [hlength]
