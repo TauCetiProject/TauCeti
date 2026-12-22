@@ -39,7 +39,7 @@ defined, and those over floors from `l` on are carried by `G_l`.
 * `TauCeti.PlaceData.partialGroupMeasure_of_gt`: above the top floors the convolution is the unit
   mass at `1`.
 * `TauCeti.PlaceData.quotientMeasureFrom_eq_mconv`, `TauCeti.PlaceData.quotientMeasureFrom_of_gt`:
-  `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for `l ≤ ϱ + 1`, and the unit mass at `1` above.
+  `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for every `l`, and `θ_{≥l}` is the unit mass at `1` for `ϱ + 1 < l`.
 * `TauCeti.ae_descConv_mem_floorFixingSubgroup`: a descending convolution whose factor of
   floor `a` is carried by `G_a` is carried by `G_l` from floor `l` on.
 * `TauCeti.PlaceData.ae_partialGroupMeasure_mem_floorFixingSubgroup`,
@@ -109,12 +109,6 @@ theorem quotientMeasureFrom_def (l : ℕ) :
 theorem groupMeasure_eq_partialGroupMeasure : F.groupMeasure = F.partialGroupMeasure 0 (ϱ + 2) :=
   (rfl)
 
-/-- For `l ≤ ϱ + 1`, `θ_{≥l} = θ_{≥l+1} ∗ θ_l`. -/
-theorem quotientMeasureFrom_eq_mconv {l : ℕ} (h : l ≤ ϱ + 1) :
-    F.quotientMeasureFrom l = F.quotientMeasureFrom (l + 1) ∗ₘ F.floorMeasure l := by
-  rw [quotientMeasureFrom_def, quotientMeasureFrom_def, show ϱ + 2 - l = ϱ + 2 - (l + 1) + 1 by
-    omega, descConv_succ]
-
 /-- `θ_{≥l}` is the unit mass at `1` above the top floors. -/
 @[simp]
 theorem quotientMeasureFrom_of_gt {l : ℕ} (h : ϱ + 1 < l) : F.quotientMeasureFrom l = .dirac 1 := by
@@ -134,6 +128,17 @@ instance (l : ℕ) : SFinite (F.quotientMeasureFrom l) := by
   infer_instance
 
 variable [ContinuousStar A] [PolishSpace A] [BorelSpace A]
+
+omit [ContinuousStar A] in
+/-- `θ_{≥l} = θ_{≥l+1} ∗ θ_l` for every `l`. Above the top floors all three measures are the unit
+mass at `1`. -/
+theorem quotientMeasureFrom_eq_mconv (l : ℕ) :
+    F.quotientMeasureFrom l = F.quotientMeasureFrom (l + 1) ∗ₘ F.floorMeasure l := by
+  rcases le_or_gt l (ϱ + 1) with h | h
+  · rw [quotientMeasureFrom_def, quotientMeasureFrom_def, show ϱ + 2 - l = ϱ + 2 - (l + 1) + 1 by
+      omega, descConv_succ]
+  · rw [F.quotientMeasureFrom_of_gt h, F.quotientMeasureFrom_of_gt (by omega),
+      F.floorMeasure_of_gt h, Measure.dirac_one_mconv]
 
 omit [ContinuousStar A] in
 /-- The convolution over `i + j` floors from `l` on splits after the first `i` of them. -/
