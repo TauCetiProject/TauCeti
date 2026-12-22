@@ -122,18 +122,24 @@ theorem hasLiminfs_alternating [Preorder O] [OrderBot O] (o : O) : HasLiminfs (a
   hasLiminfs_iff.2 fun _ hβ => ⟨⊥, isLiminfOutcome_alternating hβ⟩
 
 /-- The true path of the alternating guesses is `⊥, ⊥, …`. -/
-@[simp] theorem node_alternating [PartialOrder O] [OrderBot O] (n : ℕ) :
+theorem node_alternating [Preorder O] [OrderBot O] (ho : ⊥ < o) (n : ℕ) :
     node (hasLiminfs_alternating o) n = List.replicate n ⊥ := by
   induction n with
   | zero => simp
   | succ n ih =>
-    -- an outcome above `⊥` has the infinitely many visits to `⊥` on its left
-    have h : truePath (hasLiminfs_alternating o) n = ⊥ := by
-      by_contra hne
-      exact (isLiminfOutcome_iff.1 (isLiminfOutcome_alternating (infinite_visits_node _ n))).1
-        ((isLiminfOutcome_iff.1 (isLiminfOutcome_truePath _ n)).2.subset fun s hs =>
-          mem_leftVisits.2 ⟨⊥, bot_lt_iff_ne_bot.2 hne, mem_visits.1 hs⟩)
-    rw [node_succ, ih, List.replicate_succ', h]
+    obtain ⟨hv, hl⟩ := isLiminfOutcome_iff.1 (isLiminfOutcome_truePath (hasLiminfs_alternating o) n)
+    -- the outcome is an entry of a guess, so it is `⊥` or `o`
+    obtain ⟨s, hs⟩ := hv.nonempty
+    have hmem : truePath (hasLiminfs_alternating o) n = ⊥ ∨
+        truePath (hasLiminfs_alternating o) n = o := by
+      have := (mem_visits.1 hs).subset (List.mem_append_right _ (List.mem_singleton_self _))
+      rw [alternating_def, List.mem_cons, List.mem_replicate] at this
+      split_ifs at this <;> tauto
+    rcases hmem with h | h
+    · rw [node_succ, ih, List.replicate_succ', h]
+    · -- the infinitely many visits to `⊥` lie to the left of `o`
+      refine absurd (hl.subset fun s hs => mem_leftVisits.2 ⟨⊥, by rwa [h], mem_visits.1 hs⟩)
+        (isLiminfOutcome_iff.1 (isLiminfOutcome_alternating (infinite_visits_node _ n))).1
 
 /-- The node `[o]` is initialized exactly at the even stages. -/
 theorem initializedAt_alternating_iff [Preorder O] [OrderBot O] (ho : ⊥ < o) {s : ℕ} :
@@ -142,10 +148,10 @@ theorem initializedAt_alternating_iff [Preorder O] [OrderBot O] (ho : ⊥ < o) {
 
 -- The node `[o]` lies to the right of the true path, and is visited and initialized infinitely
 -- often.
-example [PartialOrder O] [OrderBot O] (ho : ⊥ < o) :
+example [Preorder O] [OrderBot O] (ho : ⊥ < o) :
     LeftOf (node (hasLiminfs_alternating o) 1) [o] ∧ (visits (alternating o) [o]).Infinite ∧
       {s | InitializedAt (alternating o) [o] s}.Infinite := by
-  refine ⟨by simp [ho], ?_, ?_⟩
+  refine ⟨by simp [node_alternating ho, ho], ?_, ?_⟩
   · exact infinite_of_not_even fun s hs => by simp [alternating_def, hs]
   · exact infinite_of_even fun s hs => (initializedAt_alternating_iff ho).2 hs
 
