@@ -50,7 +50,10 @@ whose cones are acyclic.
   quasi-isomorphism exactly when its mapping cone is acyclic.
 * `CochainComplex.mappingCone.isIso_inr_of_isZero` and
   `CochainComplex.mappingCone.isIso_triangle_mor₃_of_isZero`: the mapping cone of `0 ⟶ L` is `L`,
-  and the mapping cone of `K ⟶ 0` is `K⟦1⟧`.
+  and the mapping cone of `K ⟶ 0` is `K⟦1⟧`. Degreewise, `CochainComplex.mappingCone.inr f` is an
+  isomorphism in degree `n` with inverse `(CochainComplex.mappingCone.snd f).v n n _` when `K`
+  vanishes in degree `n + 1` (`CochainComplex.mappingCone.isIso_inr_f_of_isZero`,
+  `CochainComplex.mappingCone.snd_v_inr_f_of_isZero`).
 * `CochainComplex.mappingCone.isIso_map_f`: the map of mapping cones induced by a commutative
   square is an isomorphism in each degree where the vertical maps are.
 * `CochainComplex.mappingCone.map_sub` and `CochainComplex.mappingCone.map_zsmul`: the map of
@@ -193,14 +196,25 @@ monomorphism: it is the inclusion `homotopyCofiber.inr f`. -/
 instance mono_inr : Mono (inr f) :=
   inferInstanceAs (Mono (homotopyCofiber.inr f))
 
+/-- In a degree `n` where the source of `f` vanishes in degree `n + 1`, the second projection of
+the mapping cone followed by the right inclusion is the identity. -/
+@[reassoc]
+lemma snd_v_inr_f_of_isZero (n : ℤ) (hK : IsZero (K.X (n + 1))) :
+    (snd f).v n n (add_zero n) ≫ (inr f).f n = 𝟙 _ := by
+  apply ext_from f (n + 1) n rfl
+  · exact hK.eq_of_src _ _
+  · simp
+
+/-- The right inclusion of the mapping cone is an isomorphism in each degree `n` where the source
+of `f` vanishes in degree `n + 1`. -/
+lemma isIso_inr_f_of_isZero (n : ℤ) (hK : IsZero (K.X (n + 1))) : IsIso ((inr f).f n) :=
+  ⟨(snd f).v n n (add_zero n), by simp, snd_v_inr_f_of_isZero f n hK⟩
+
 /-- The mapping cone of a morphism from a zero complex is its target, through the right
 inclusion. -/
 lemma isIso_inr_of_isZero (hK : IsZero K) : IsIso (inr f) := by
-  have (n : ℤ) : IsIso ((inr f).f n) := by
-    refine ⟨(snd f).v n n (add_zero n), by simp, ?_⟩
-    apply ext_from f (n + 1) n rfl
-    · exact ((HomologicalComplex.eval _ _ (n + 1)).map_isZero hK).eq_of_src _ _
-    · simp
+  have (n : ℤ) : IsIso ((inr f).f n) :=
+    isIso_inr_f_of_isZero f n ((HomologicalComplex.eval _ _ (n + 1)).map_isZero hK)
   exact HomologicalComplex.Hom.isIso_of_components _
 
 end HasHomotopyCofiber
