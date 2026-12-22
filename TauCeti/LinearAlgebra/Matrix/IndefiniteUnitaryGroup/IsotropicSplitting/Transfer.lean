@@ -36,15 +36,6 @@ After base change, the core Levi parameter becomes `x₀⁻¹ g₀ x₀` and the
 parameter becomes `x₀⁻¹ c`; `a` and `b` need no frame change. These elements are the images of
 rational Levi and unipotent elements under `γ ↦ x⁻¹ γ x`.
 
-The coordinate along `k` moved by a unipotent element `n(0, b)` is transported in the same way
-(`TauCeti.IsotropicSplitting.kCoord_mul_val_unipotent_zero_map`): if the coordinates along `k` and
-`l` of a splitting `P` over `S` are those of `D` read through `f` and a matrix `x`, then
-`P.kCoord n_P(0, f b) = f(kCoord n(0, b)) x`. This lemma is ported from the step `h_kCoord` of
-`New.SiegelWeil.zeroTerm_shearSplitting` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
-https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean), stated there for the adelic frames of the
-hyperbolic plane.
-
 ## References
 
 * M.-A. Knus, *Quadratic and Hermitian forms over rings* (1991), the Witt decomposition of a
@@ -305,41 +296,6 @@ theorem unipotent_pullback (c : Matrix n₀ p R) (b : Matrix p p R) :
     D.val_unipotent_pullback hx hx₀ hj c b
 
 end Pullback
-
-/-! ### The coordinate along `k` moved by a unipotent element -/
-
-section UnipotentCoord
-
-variable [DecidableEq n] [Invertible (2 : R)] [Invertible (2 : S)] {f : R →+* S}
-  (hf : ∀ r, f (star r) = star (f r)) {B : Matrix n n S} {B₀ : Matrix n₀ n₀ S}
-  {P : IsotropicSplitting B B₀ p} {x : Matrix n n S} {j : Rˣ} (hj : star (j : R) = -j)
-
-include hf in
-/-- **The coordinate along `k` moved by `n(0, b)`, transported**: if the coordinates along `k`
-and `l` of a splitting `P` over `S` are those of `D` read through `f` and a matrix `x`,
-`P.kCoord = f(kCoord) x` and `P.lCoord = f(lCoord) x`, then
-`P.kCoord n_P(0, f b) = f(kCoord n(0, b)) x`, for the unit `f j` of `S`. -/
-theorem kCoord_mul_val_unipotent_zero_map (hk : P.kCoord = D.kCoord.map f * x)
-    (hl : P.lCoord = D.lCoord.map f * x) (b : Matrix p p R) :
-    P.kCoord * ((P.unipotent (Units.star_coe_map_eq_neg hf hj) 0 (b.map f) : GL n S) :
-        Matrix n n S) =
-      (D.kCoord * ((D.unipotent hj 0 b : GL n R) : Matrix n n R)).map f * x := by
-  -- `f` carries `⅟2` to `⅟2` and `j⁻¹` to `(f j)⁻¹`.
-  have h2 : f ⅟2 = ⅟(2 : S) := by
-    let := Invertible.map f (2 : R)
-    exact (map_invOf f (2 : R)).trans (Invertible.congr _ _ (map_ofNat f 2))
-  have hj' : (↑(Units.map (f : R →* S) j)⁻¹ : S) = f ↑j⁻¹ :=
-    Units.coe_map_inv (f : R →* S) j
-  -- Both sides are `kCoord - ⅟2 (j⁻¹ (b + bᴴ)) lCoord`, read through `f` and `x`.
-  simp only [val_unipotent, Matrix.mul_sub, ← Matrix.mul_assoc, kCoord_mul_k,
-    Matrix.mul_zero, Matrix.zero_mul, conjTranspose_zero, add_zero, sub_zero, Matrix.mul_one,
-    Matrix.one_mul]
-  rw [hk, hl]
-  simp only [Matrix.map_mul, Matrix.map_add _ (map_add f), Matrix.map_sub _ (map_sub f),
-    Matrix.map_smul' _ _ _ (map_mul f), conjTranspose_map f hf, h2, hj', Matrix.sub_mul,
-    Matrix.mul_assoc]
-
-end UnipotentCoord
 
 end IsotropicSplitting
 

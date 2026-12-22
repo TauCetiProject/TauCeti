@@ -72,35 +72,30 @@ theorem unipotentPullback_kCoord :
       D.kCoord * ((D.unipotent hj 0 b : GL n R) : Matrix n n R) :=
   pullback_kCoord ..
 
+/-- The inverse of the unipotent element `n(0, b)`, as a matrix, is `n(0, -b)`. -/
+private theorem val_unipotent_zero_inv :
+    ((D.unipotent hj 0 b : GL n R) : Matrix n n R)⁻¹ =
+      ((D.unipotent hj 0 (-b) : GL n R) : Matrix n n R) := by
+  rw [← coe_units_inv, ← Subgroup.coe_inv, D.unipotent_inv hj, neg_zero]
+
 /-- The pullback by `n(0, b)` has the frame `k` of `D`. -/
 @[simp]
 theorem unipotentPullback_k : (D.unipotentPullback hj b).k = D.k := by
-  have hdet := isUnits_det_units (D.unipotent hj 0 b : GL n R)
-  rw [unipotentPullback, pullback_k]
-  conv_lhs => rw [← D.unipotent_mul_k hj 0 b]
-  exact nonsing_inv_mul_cancel_left _ _ hdet
+  rw [unipotentPullback, pullback_k, val_unipotent_zero_inv, unipotent_mul_k]
 
 /-- The pullback by `n(0, b)` has the core embedding `ι` of `D`. -/
 @[simp]
 theorem unipotentPullback_ι : (D.unipotentPullback hj b).ι = D.ι := by
-  have hdet := isUnits_det_units (D.unipotent hj 0 b : GL n R)
-  rw [unipotentPullback, pullback_ι, Units.val_one, Matrix.mul_one]
-  conv_lhs => rw [← add_zero D.ι, ← show D.k * ((0 : Matrix n₀ p R)ᴴ * A₀) = 0 by simp,
-    ← D.unipotent_mul_ι hj 0 b]
-  exact nonsing_inv_mul_cancel_left _ _ hdet
+  rw [unipotentPullback, pullback_ι, val_unipotent_zero_inv, Units.val_one, Matrix.mul_one,
+    unipotent_mul_ι]
+  simp
 
 /-- The frame `l` of the pullback by `n(0, b)` is `n(0, b)⁻¹ l = l + k ⅟2 (j⁻¹ (b + bᴴ))`, as
 `n(0, b)⁻¹ = n(0, -b)`. -/
 @[simp]
 theorem unipotentPullback_l :
     (D.unipotentPullback hj b).l = D.l + D.k * ((⅟2 : R) • ((↑j⁻¹ : R) • (b + bᴴ))) := by
-  have hinv : ((D.unipotent hj 0 b : GL n R) : Matrix n n R)⁻¹ =
-      ((D.unipotent hj 0 (-b) : GL n R) : Matrix n n R) := by
-    refine Matrix.inv_eq_right_inv ?_
-    have h := congrArg (fun g : A.unitaryGroupOf ↦ ((g : GL n R) : Matrix n n R))
-      (D.unipotent_mul_unipotent hj 0 0 b (-b))
-    simpa using h
-  rw [unipotentPullback, pullback_l, hinv, unipotent_mul_l]
+  rw [unipotentPullback, pullback_l, val_unipotent_zero_inv, unipotent_mul_l]
   simp only [Matrix.mul_zero, sub_zero, conjTranspose_zero, Matrix.zero_mul, add_zero,
     conjTranspose_neg, ← neg_add, smul_neg, Matrix.mul_neg, sub_neg_eq_add]
 

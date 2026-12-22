@@ -26,9 +26,11 @@ The matrix slices of `D_b` differ from those of `D` by a phase
 `Hom(V, T)` along the exchanged splitting is the integral of the slices of `D` against the phase
 (`TauCeti.IsotropicSplitting.measureReal_smul_zeroTerm_homSource_swap_unipotentPullback`):
 `ν(𝓕) · ev(f) = ∫ ψ(½ tr(b x* ε′ x)) · f_D[x] dν(x)`. For the hyperbolic plane with frames `e`
-(`k`) and `e′` (`l`), `p` a point, `T` of rank `m` and `b = β ∈ E⁺`, this is the Siegel–Weil step
-`ev_{Λ_β}(f) = ∫ Ψ(x) ψ(β x* x / 2) dx` along the line `Λ_β` of `e′ + j⁻¹ β e`, with `Ψ` the
-values of `f` in the Schrödinger model of the frame `e`.
+(`k`) and `e′` (`l`), `p` a point, `T` of rank `m` and `b = β ∈ E⁺`, this is the formula behind
+the Siegel–Weil step `ev_{Λ_β}(f) = ∫ Ψ(x) ψ(β x* x / 2) dx` along the line `Λ_β` of
+`e′ + j⁻¹ β e`, with `Ψ` the values of `f` in the Schrödinger model of the frame `e`, once the
+zero term along the exchanged splitting is identified with the zero term along `Λ_β` and
+`ν(𝓕) = 1`; neither step is proved here.
 
 ## Main definitions
 
@@ -73,39 +75,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   {V₀ : FramedHermitianSpace E s₀} (D : IsotropicSplitting V.gram V₀.gram p)
   (T : FramedHermitianSpace E s')
 
-/-! ### The adelic frames moved by a rational unipotent element -/
-
-section Frames
-
-variable {j : Eˣ} (hj : star (j : E) = -j) (b : Matrix p p E)
-
-/-- The archimedean adelic coordinate along `k` moved by the unipotent element `n(0, b)` is the
-coordinate along `k` of the pullback by `n(0, b)`, read through the frame `x_∞`. -/
-theorem infiniteSplitting_kCoord_mul_unipotent :
-    D.infiniteSplitting.kCoord *
-      ((D.infiniteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
-        0 (b.map (algebraMap E _)) : GL n (InfiniteAdeleRing E)) :
-          Matrix n n (InfiniteAdeleRing E)) =
-      (D.unipotentPullback hj b).kCoord.map (algebraMap E _) *
-        (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
-  rw [unipotentPullback_kCoord]
-  exact D.kCoord_mul_val_unipotent_zero_map (fun r ↦ algebraMap_star_comm r) hj
-    D.infiniteSplitting_kCoord D.infiniteSplitting_lCoord b
-
-/-- The finite adelic coordinate along `k` moved by the unipotent element `n(0, b)` is the
-coordinate along `k` of the pullback by `n(0, b)`, read through the frame `x_f`. -/
-theorem finiteSplitting_kCoord_mul_unipotent :
-    D.finiteSplitting.kCoord *
-      ((D.finiteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
-        0 (b.map (algebraMap E _)) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) =
-      (D.unipotentPullback hj b).kCoord.map (algebraMap E _) *
-        (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
-  rw [unipotentPullback_kCoord]
-  exact D.kCoord_mul_val_unipotent_zero_map (fun r ↦ algebraMap_star_comm r) hj
-    D.finiteSplitting_kCoord D.finiteSplitting_lCoord b
-
-end Frames
-
 /-! ### The slices and the exchanged zero term -/
 
 /-- The **phase of the unipotent element** `n(0, b)` on the matrix slices of `Hom(V, T)` at an
@@ -116,6 +85,17 @@ def unipotentSlicePhase (s' : n' → ℤˣ) (b : Matrix p p E)
   (infiniteAdeleAddChar E (⅟2 * (b.map (algebraMap E _) * (X.1ᴴ *
       diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1)).trace) : ℂ) *
     (finiteAdeleAddChar E (⅟2 * (b.map (algebraMap E _) * (X.2ᴴ * X.2)).trace) : ℂ)
+
+omit [DecidableEq p] in
+/-- The phase of `n(0, b)` at `X` is the product of the archimedean character at
+`½ tr(b X_∞* diag(s′) X_∞)` and the finite character at `½ tr(b X_f* X_f)`. -/
+theorem unipotentSlicePhase_def (s' : n' → ℤˣ) (b : Matrix p p E)
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
+    unipotentSlicePhase s' b X =
+      (infiniteAdeleAddChar E (⅟2 * (b.map (algebraMap E _) * (X.1ᴴ *
+          diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1)).trace) : ℂ) *
+        (finiteAdeleAddChar E (⅟2 * (b.map (algebraMap E _) * (X.2ᴴ * X.2)).trace) : ℂ) :=
+  (rfl)
 
 section Slice
 
@@ -167,10 +147,11 @@ theorem homSlice_unipotentPullback
   rw [D.adelicUnipotent_fst hj, D.adelicUnipotent_snd hj] at h
   simp only [Prod.fst_zero, Prod.snd_zero, Matrix.mul_assoc,
     D.infiniteSplitting_kCoord_mul_unipotent hj b, D.finiteSplitting_kCoord_mul_unipotent hj b,
+    ← unipotentPullback_kCoord,
     conjTranspose_zero, Matrix.zero_mul, Matrix.mul_zero, Prod.mk_zero_zero, map_zero,
     HeisenbergDatum.Representation.zero_apply] at h
   rw [homSlice_apply, zeroTerm_homSource_unipotentPullback D T W μ hθ hθ₀ h₄ h₇ hj b,
-    ← homSlice_zero, unipotentSlicePhase]
+    ← homSlice_zero, unipotentSlicePhase_def]
   simpa only [Matrix.mul_assoc] using h
 
 variable [μ.IsAddHaarMeasure]

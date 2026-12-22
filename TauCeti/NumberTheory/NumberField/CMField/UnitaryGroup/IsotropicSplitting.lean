@@ -55,6 +55,9 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicUnipotent_eq_rationalEmbedding`: for rational `c` and `b`, the
   adelic unipotent element of `(x₀⁻¹ c, b)` is the rational point `x⁻¹ n(c, b) x`, so it lies in
   `Γ_V` (`TauCeti.IsotropicSplitting.adelicUnipotent_mem_rationalPoints`).
+* `TauCeti.IsotropicSplitting.infiniteSplitting_kCoord_mul_unipotent` and
+  `TauCeti.IsotropicSplitting.finiteSplitting_kCoord_mul_unipotent`: the adelic coordinate along `k`
+  moved by `n(0, b)` for rational `b` is `kCoord n(0, b)` read through the frame.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_zero_mul_adelicUnipotent`: for `q` over `E`,
   multiplying `n(x₀⁻¹ c, b)` by the rational point `n(x₀⁻¹ q, 0)` adds `q` to `c` and the cocycle of
   `x₀⁻¹ q` and `x₀⁻¹ c` to `b`.
@@ -106,6 +109,9 @@ leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), w
 grh-lean. The triviality of the Levi-unipotent intersection is adapted from
 `New.Exchange.eq_one_of_levi_mem_radical` in `src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the
 same revision, stated there for one line and proved here through the diagonal blocks.
+The coordinate along `k` moved by a rational unipotent element is the step `h_kCoord` of
+`New.SiegelWeil.zeroTerm_shearSplitting` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+the same revision, stated there for the hyperbolic plane.
 
 ## References
 
@@ -526,6 +532,40 @@ theorem adelicUnipotent_eq_rationalEmbedding (c : Matrix n₀ p E) (b : Matrix p
   · rw [adelicUnipotent_snd, finiteSplitting, val_unipotent_pullback, val_unipotent_map _ _ hj]
     simp only [FramedHermitianSpace.coe_rationalEmbedding, Units.val_mul, coe_units_inv,
       GeneralLinearGroup.val_map_apply]
+
+/-- The archimedean adelic coordinate along `k` moved by the unipotent element `n(0, b)` of the
+archimedean adelic frames is `kCoord n(0, b)`, read through the frame `x_∞`. -/
+theorem infiniteSplitting_kCoord_mul_unipotent (b : Matrix p p E) :
+    D.infiniteSplitting.kCoord *
+      ((D.infiniteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+        0 (b.map (algebraMap E _)) : GL n (InfiniteAdeleRing E)) :
+          Matrix n n (InfiniteAdeleRing E)) =
+      (D.kCoord * ((D.unipotent hj 0 b : GL n E) : Matrix n n E)).map (algebraMap E _) *
+        (V.frame.1 : Matrix n n (InfiniteAdeleRing E)) := by
+  have h0 : (0 : Matrix n₀ p (InfiniteAdeleRing E)) =
+      (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * (0 : Matrix n₀ p E).map
+        (algebraMap E _) := by simp
+  rw [h0, infiniteSplitting, val_unipotent_pullback, val_unipotent_map _ _ hj, pullback_kCoord,
+    map_kCoord, Matrix.map_mul]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (V.frame.1 : Matrix n n (InfiniteAdeleRing E)),
+    mul_nonsing_inv _ (isUnits_det_units _), Matrix.one_mul]
+
+/-- The finite adelic coordinate along `k` moved by the unipotent element `n(0, b)` of the finite
+adelic frames is `kCoord n(0, b)`, read through the frame `x_f`. -/
+theorem finiteSplitting_kCoord_mul_unipotent (b : Matrix p p E) :
+    D.finiteSplitting.kCoord *
+      ((D.finiteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+        0 (b.map (algebraMap E _)) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) =
+      (D.kCoord * ((D.unipotent hj 0 b : GL n E) : Matrix n n E)).map (algebraMap E _) *
+        (V.frame.2 : Matrix n n 𝔸ᶠ[E]) := by
+  have h0 : (0 : Matrix n₀ p 𝔸ᶠ[E]) =
+      (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * (0 : Matrix n₀ p E).map (algebraMap E _) := by simp
+  rw [h0, finiteSplitting, val_unipotent_pullback, val_unipotent_map _ _ hj, pullback_kCoord,
+    map_kCoord, Matrix.map_mul]
+  simp only [Matrix.mul_assoc]
+  rw [← Matrix.mul_assoc (V.frame.2 : Matrix n n 𝔸ᶠ[E]),
+    mul_nonsing_inv _ (isUnits_det_units _), Matrix.one_mul]
 
 /-- **Rational unipotent elements lie in `Γ_V`**: for matrices `c` and `b` over `E`, the adelic
 unipotent element of `(x₀⁻¹ c, b)` is a rational point of `V`. -/
