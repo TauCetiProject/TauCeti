@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Smooth.Basic
-public import TauCeti.Topology.Algebra.PointTopology.Smooth.AnalyticChart
+public import TauCeti.Topology.Algebra.PointTopology.AnalyticChart
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.RingTheory.Kaehler.Section
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Chart
@@ -195,7 +195,9 @@ section Smooth
 
 variable [CompleteSpace K] [Algebra.Smooth K A]
 
-/-- Every tangent vector of a smooth algebra is the derivative of a curve in an analytic chart. -/
+/-- For a smooth algebra over a complete field, the differential of the inverse of an analytic
+chart at `x` is bijective: every functional on the cotangent space `𝔪 ⧸ 𝔪 ^ 2` is the differential
+in exactly one coordinate direction. -/
 theorem tangentMap_bijective (he : IsAnalyticChart e) (hx : x ∈ e.source) :
     Function.Bijective (he.tangentMap hx) := by
   refine ⟨he.tangentMap_injective hx, ?_⟩

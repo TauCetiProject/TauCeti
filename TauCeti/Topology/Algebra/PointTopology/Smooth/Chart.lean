@@ -9,8 +9,8 @@ public import Mathlib.Algebra.DualNumber
 public import Mathlib.RingTheory.Smooth.StandardSmoothOfFree
 public import Mathlib.Topology.IsLocalHomeomorph
 public import TauCeti.RingTheory.Extension.Presentation.Submersive
+public import TauCeti.Topology.Algebra.PointTopology.AnalyticChart
 public import TauCeti.Topology.Algebra.PointTopology.Presentation
-public import TauCeti.Topology.Algebra.PointTopology.Smooth.AnalyticChart
 import TauCeti.Analysis.MvPolynomial.Implicit
 import TauCeti.LinearAlgebra.Matrix.MaximalMinor
 import TauCeti.RingTheory.MvPolynomial.DualNumber
@@ -303,8 +303,8 @@ theorem exists_isAnalyticChart [Finite ι] [Fintype ↥(Set.range P.map)ᶜ] (x 
       (LinearMap.funLeft_surjective_of_injective K K _ Subtype.val_injective))
     (P.isCompl_ker x)
   obtain ⟨e, hx, he, hea⟩ := P.exists_isAnalyticChart_of_bijective x T (by
-    simp only [hT]
-    exact L.bijective)
+    convert L.bijective using 2 with v
+    rw [LinearMap.equivProdOfSurjectiveOfIsCompl_apply, Matrix.mulVecLin_apply, hT])
   exact ⟨e, hx, fun y ↦ funext fun i ↦ by simp [he, T], hea⟩
 
 /-- **Local charts on the points of a submersive presentation.** The values of a point at the
@@ -359,7 +359,7 @@ theorem IsStandardSmooth.exists_openPartialHomeomorph_points [IsStandardSmooth K
   obtain ⟨ι, σ, _, _, ⟨P⟩⟩ := ‹IsStandardSmooth K A›.out
   let := Fintype.ofFinite ↥(Set.range P.map)ᶜ
   obtain ⟨e, hx, he, hea⟩ := P.exists_isAnalyticChart x
-  let c := Finite.equivFinOfCardEq (x.finrank_cotangent_ker_of_submersivePresentation P).symm
+  let c := Finite.equivFinOfCardEq (x.finrank_kerCotangent_of_submersivePresentation P).symm
   refine ⟨_, fun i ↦ P.val (c.symm i), hx, fun y i ↦ ?_,
     hea.transHomeomorph_continuousLinearEquiv (.piCongrLeft K (fun _ ↦ K) c)⟩
   obtain ⟨i, rfl⟩ := c.surjective i

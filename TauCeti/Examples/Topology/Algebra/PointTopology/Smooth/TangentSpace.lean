@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.Polynomial.Laurent.Smooth
+public import TauCeti.Algebra.Polynomial.Smooth
 public import TauCeti.Topology.Algebra.PointTopology.Localization
 import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -46,9 +47,6 @@ theorem isAnalyticChart_lineChart : IsAnalyticChart (lineChart (K := K)) where
   exists_eventually_eq _ := ⟨Unit, inferInstance, fun _ ↦ X, fun z ↦ z (),
     (ContinuousLinearMap.proj (R := K) (φ := fun _ : Unit ↦ K) ()).analyticAt _,
     .of_forall fun y ↦ polynomialHomeomorph_apply y⟩
-
-/-- The affine line is smooth. -/
-instance smooth_polynomial : Algebra.Smooth K K[X] := ⟨inferInstance, inferInstance⟩
 
 /-- The coordinate of the affine line has derivative `1` at every point. -/
 example [CompleteSpace K] (x : K[X] →ₐ[K] K) (hx : x ∈ (lineChart (K := K)).source) (v : K)

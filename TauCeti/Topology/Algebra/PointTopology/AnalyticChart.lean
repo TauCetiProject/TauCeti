@@ -48,12 +48,6 @@ variable {K A E E' F : Type*} [NontriviallyNormedField K] [CommRing A] [Algebra 
   [NormedAddCommGroup E] [NormedSpace K E] [NormedAddCommGroup E'] [NormedSpace K E']
   [NormedAddCommGroup F] [NormedSpace K F]
 
-/-- A family of points is continuous at `z` if all its evaluations are analytic at `z`. -/
-theorem continuousAt_of_forall_analyticAt {f : F → A →ₐ[K] K} {z : F}
-    (hf : ∀ a, AnalyticAt K (fun z ↦ f z a) z) : ContinuousAt f z :=
-  isEmbedding_coeFn.isInducing.continuousAt_iff.2 <|
-    continuousAt_pi.2 fun a ↦ (hf a).continuousAt
-
 /-- A chart `e` of the points `A →ₐ[K] K` is **analytic** if every evaluation is analytic in its
 coordinates, and its coordinates are locally analytic functions of finitely many evaluations. -/
 structure IsAnalyticChart (e : OpenPartialHomeomorph (A →ₐ[K] K) E) : Prop where
@@ -93,7 +87,7 @@ theorem analyticAt_comp (he : IsAnalyticChart e) {f : F → A →ₐ[K] K} {z : 
     AnalyticAt K (fun z ↦ e (f z)) z := by
   obtain ⟨ι, _, a, Φ, hΦ, heΦ⟩ := he.exists_eventually_eq hz
   exact (hΦ.comp (f := fun z i ↦ f z (a i)) (AnalyticAt.pi fun i ↦ hf (a i))).congr
-    (EventuallyEq.symm ((continuousAt_of_forall_analyticAt hf).eventually heΦ))
+    (EventuallyEq.symm ((continuousAt_iff.2 fun a ↦ (hf a).continuousAt).eventually heΦ))
 
 /-- **Analyticity is tested on evaluations.** A continuous family of points is analytic in the
 coordinates of an analytic chart if and only if all its evaluations are analytic. -/

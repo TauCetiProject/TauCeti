@@ -22,8 +22,8 @@ tangent vector on the cotangent class of `h`
 Through `Derivation.cotangentLinearEquiv` this compares the tangent space of `G(K)` at the identity
 with the Lie algebra of `G`, the derivations of `H` with values in the counit module: a coordinate
 vector `v` acts on `H` by differentiating evaluations in the direction `v`
-(`TauCeti.PointTopology.IsAnalyticChart.cotangentLinearEquiv_tangentEquiv`). The characteristic of
-`K` is arbitrary.
+(`TauCeti.PointTopology.IsAnalyticChart.algEquivSelf_cotangentLinearEquiv_tangentEquiv_apply`). The
+characteristic of `K` is arbitrary.
 
 ## References
 
@@ -54,7 +54,7 @@ theorem tangentEquiv_cotangentMap (he : IsAnalyticChart e)
 
 /-- The derivation of `H` attached to a coordinate vector `v` differentiates evaluations in the
 direction `v`. -/
-theorem cotangentLinearEquiv_tangentEquiv (he : IsAnalyticChart e)
+theorem algEquivSelf_cotangentLinearEquiv_tangentEquiv_apply (he : IsAnalyticChart e)
     (h₁ : _root_.Bialgebra.counitAlgHom K H ∈ e.source) (v : E) (h : H) :
     Bialgebra.CounitAlgebra.algEquivSelf K H K
         (Derivation.cotangentLinearEquiv (he.tangentEquiv h₁ v) h) =

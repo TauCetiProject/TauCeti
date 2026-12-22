@@ -124,7 +124,7 @@ end Etale
 
 /-- At a section of a standard smooth algebra, the conormal module has rank the number of variables
 of a submersive presentation outside `Set.range P.map`. -/
-theorem finrank_cotangent_ker_of_submersivePresentation [Nontrivial R] {ι σ : Type*}
+theorem finrank_kerCotangent_of_submersivePresentation [Nontrivial R] {ι σ : Type*}
     [_root_.Finite σ] (P : Algebra.SubmersivePresentation R A ι σ) :
     Module.finrank R (RingHom.ker (s : A →+* R)).Cotangent = Nat.card ↥(Set.range P.map)ᶜ := by
   let := s.toAlgebra
