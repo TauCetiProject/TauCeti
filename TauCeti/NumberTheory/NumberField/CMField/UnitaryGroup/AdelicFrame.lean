@@ -647,6 +647,20 @@ theorem rationalCoords_snd (g : adelicUnitaryGroup E s) :
         (V.frame.2 : Matrix ι ι _)⁻¹ := by
   simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
 
+/-- At the infinite places, the rational coordinates of `g⁻¹` are the inverse matrix of those of
+`g`. -/
+@[simp]
+theorem rationalCoords_inv_fst (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g⁻¹).1 = (V.rationalCoords g).1⁻¹ := by
+  simp [rationalCoords_fst, Matrix.mul_inv_rev, Matrix.mul_assoc]
+
+/-- At the finite places, the rational coordinates of `g⁻¹` are the inverse matrix of those of
+`g`. -/
+@[simp]
+theorem rationalCoords_inv_snd (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g⁻¹).2 = (V.rationalCoords g).2⁻¹ := by
+  simp [rationalCoords_snd, Matrix.mul_inv_rev, Matrix.mul_assoc]
+
 /-! ### The moved space -/
 
 /-- The right action of the adelic unitary group `G(s)` on the spaces with an adelic frame of
