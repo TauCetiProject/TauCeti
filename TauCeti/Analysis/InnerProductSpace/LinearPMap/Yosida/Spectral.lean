@@ -36,8 +36,9 @@ uniformly for `t` in bounded sets. The convergence is not in norm in general: fo
 
 ## Main results
 
-* `TauCeti.BoundedBorelFunction.yosidaSymbol`: the symbol `s ↦ r² s / (r² + s²)`.
-* `IsSelfAdjoint.integral_spectralPVM_yosidaSymbol`: `∫ s_r dP_A = S_r`.
+* `TauCeti.BoundedBorelFunction.symmetricYosidaSymbol`: the symbol `s ↦ r² s / (r² + s²)`, with
+  its pointwise limit `TauCeti.BoundedBorelFunction.tendsto_symmetricYosidaSymbol_apply`.
+* `IsSelfAdjoint.integral_spectralPVM_symmetricYosidaSymbol`: `∫ s_r dP_A = S_r`.
 * `IsSelfAdjoint.norm_symmetricYosidaApproximation_le`: `‖S_r‖ ≤ |r| / 2`.
 * `StronglyContinuousGroup.tendstoUniformlyOn_ofBoundedExp_symmetricYosidaApproximation_apply`:
   if `U` is the unitary group with complex generator `i A`, then `exp(i t S_r) ψ → U(t) ψ` as
@@ -68,7 +69,7 @@ namespace TauCeti
 
 namespace BoundedBorelFunction
 
-/-- The real Yosida symbol is bounded by `|r| / 2`, since `2 |r| |s| ≤ r² + s²`. -/
+/-- The real symmetric Yosida symbol is bounded by `|r| / 2`, since `2 |r| |s| ≤ r² + s²`. -/
 private theorem abs_sq_mul_div_sq_add_sq_le (r s : ℝ) :
     |r ^ 2 * s / (r ^ 2 + s ^ 2)| ≤ |r| / 2 := by
   rcases (add_nonneg (sq_nonneg r) (sq_nonneg s)).eq_or_lt with h | h
@@ -77,24 +78,33 @@ private theorem abs_sq_mul_div_sq_add_sq_le (r s : ℝ) :
   rw [abs_div, abs_of_pos h, div_le_iff₀ h, abs_mul, abs_of_nonneg (sq_nonneg r)]
   nlinarith [sq_nonneg (|r| - |s|), abs_nonneg r, abs_nonneg s, sq_abs r, sq_abs s]
 
-/-- The **Yosida symbol** `s ↦ r² s / (r² + s²)` on `ℝ`, a real bounded Borel symbol. Its integral
-against the spectral measure of a self-adjoint operator `A` is the symmetric Yosida approximation
-of `A` (`IsSelfAdjoint.integral_spectralPVM_yosidaSymbol`). At `r = 0` it is `0`. -/
-def yosidaSymbol (r : ℝ) : BoundedBorelFunction ℝ :=
+/-- The **symmetric Yosida symbol** `s ↦ r² s / (r² + s²)` on `ℝ`, a real bounded Borel symbol.
+Its integral against the spectral measure of a self-adjoint operator `A` is the symmetric Yosida
+approximation of `A` (`IsSelfAdjoint.integral_spectralPVM_symmetricYosidaSymbol`). At `r = 0` it
+is `0` (`symmetricYosidaSymbol_zero`), and it converges pointwise to `s ↦ s` as `|r| → ∞`
+(`tendsto_symmetricYosidaSymbol_apply`). -/
+def symmetricYosidaSymbol (r : ℝ) : BoundedBorelFunction ℝ :=
   ofRealFunction (fun s : ℝ => r ^ 2 * s / (r ^ 2 + s ^ 2)) (by fun_prop)
     ⟨|r| / 2, by positivity, abs_sq_mul_div_sq_add_sq_le r⟩
 
 @[simp]
-theorem yosidaSymbol_apply (r s : ℝ) :
-    yosidaSymbol r s = ((r ^ 2 * s / (r ^ 2 + s ^ 2) : ℝ) : ℂ) :=
+theorem symmetricYosidaSymbol_apply (r s : ℝ) :
+    symmetricYosidaSymbol r s = ((r ^ 2 * s / (r ^ 2 + s ^ 2) : ℝ) : ℂ) :=
   ofRealFunction_apply _ _ _ s
 
-/-- The Yosida symbol is bounded by `|r| / 2`. -/
-theorem norm_yosidaSymbol_apply_le (r s : ℝ) : ‖yosidaSymbol r s‖ ≤ |r| / 2 := by
-  rw [yosidaSymbol_apply, norm_real, Real.norm_eq_abs]
+/-- At `r = 0` the symmetric Yosida symbol vanishes. -/
+@[simp]
+theorem symmetricYosidaSymbol_zero : symmetricYosidaSymbol 0 = 0 := by
+  ext s
+  simp
+
+/-- The symmetric Yosida symbol is bounded by `|r| / 2`. -/
+theorem norm_symmetricYosidaSymbol_apply_le (r s : ℝ) :
+    ‖symmetricYosidaSymbol r s‖ ≤ |r| / 2 := by
+  rw [symmetricYosidaSymbol_apply, norm_real, Real.norm_eq_abs]
   exact abs_sq_mul_div_sq_add_sq_le r s
 
-/-- The real Yosida symbols `r² s / (r² + s²)` converge to `s` as `|r| → ∞`. -/
+/-- The real symmetric Yosida symbols `r² s / (r² + s²)` converge to `s` as `|r| → ∞`. -/
 private theorem tendsto_sq_mul_div_sq_add_sq (s : ℝ) :
     Tendsto (fun r : ℝ => r ^ 2 * s / (r ^ 2 + s ^ 2)) (cocompact ℝ) (𝓝 s) := by
   -- `r² s / (r² + s²) = s - s³ / (r² + s²)`, and `r² + s² → ∞`.
@@ -110,6 +120,12 @@ private theorem tendsto_sq_mul_div_sq_add_sq (s : ℝ) :
   field_simp
   ring
 
+/-- The symmetric Yosida symbols converge pointwise to `s ↦ s` as `|r| → ∞`. -/
+theorem tendsto_symmetricYosidaSymbol_apply (s : ℝ) :
+    Tendsto (fun r : ℝ => symmetricYosidaSymbol r s) (cocompact ℝ) (𝓝 (s : ℂ)) := by
+  simp only [symmetricYosidaSymbol_apply]
+  exact (continuous_ofReal.tendsto s).comp (tendsto_sq_mul_div_sq_add_sq s)
+
 end BoundedBorelFunction
 
 end TauCeti
@@ -122,15 +138,12 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 open TauCeti BoundedBorelFunction
 
 /-- **The symmetric Yosida approximation is a spectral integral.** For a self-adjoint operator `A`,
-`S_r = -(r² / 2) (R(ir) + R(-ir))` is the integral of the Yosida symbol `s ↦ r² s / (r² + s²)`
-against the spectral measure of `A`. -/
-theorem integral_spectralPVM_yosidaSymbol (hA : IsSelfAdjoint A) (r : ℝ) :
-    (A.spectralPVM hA).integral (yosidaSymbol r) = A.symmetricYosidaApproximation r := by
+`S_r = -(r² / 2) (R(ir) + R(-ir))` is the integral of the symmetric Yosida symbol
+`s ↦ r² s / (r² + s²)` against the spectral measure of `A`. -/
+theorem integral_spectralPVM_symmetricYosidaSymbol (hA : IsSelfAdjoint A) (r : ℝ) :
+    (A.spectralPVM hA).integral (symmetricYosidaSymbol r) = A.symmetricYosidaApproximation r := by
   rcases eq_or_ne r 0 with rfl | hr
-  · rw [LinearPMap.symmetricYosidaApproximation_zero, ← map_zero (A.spectralPVM hA).integral]
-    congr 1
-    ext s
-    simp
+  · rw [LinearPMap.symmetricYosidaApproximation_zero, symmetricYosidaSymbol_zero, map_zero]
   have hp : (I * (r : ℂ)).im ≠ 0 := by simpa using hr
   have hm : (-I * (r : ℂ)).im ≠ 0 := by simpa using hr
   rw [LinearPMap.symmetricYosidaApproximation_def,
@@ -143,8 +156,8 @@ theorem integral_spectralPVM_yosidaSymbol (hA : IsSelfAdjoint A) (r : ℝ) :
   have h2 : -I * (r : ℂ) - s ≠ 0 := fun h => hm (by simpa using congrArg im h)
   have hprod : (I * (r : ℂ) - s) * (-I * (r : ℂ) - s) = (r : ℂ) ^ 2 + (s : ℂ) ^ 2 := by
     linear_combination (-(r : ℂ) ^ 2) * I_sq
-  simp only [yosidaSymbol_apply, FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply, Pi.add_apply,
-    resolventSymbol_apply, smul_eq_mul]
+  simp only [symmetricYosidaSymbol_apply, FunLike.coe_smul, FunLike.coe_add, Pi.smul_apply,
+    Pi.add_apply, resolventSymbol_apply, smul_eq_mul]
   rw [inv_add_inv h1 h2, hprod]
   push_cast
   field_simp
@@ -153,16 +166,19 @@ theorem integral_spectralPVM_yosidaSymbol (hA : IsSelfAdjoint A) (r : ℝ) :
 /-- The symmetric Yosida approximation of a self-adjoint operator has norm at most `|r| / 2`. -/
 theorem norm_symmetricYosidaApproximation_le (hA : IsSelfAdjoint A) (r : ℝ) :
     ‖A.symmetricYosidaApproximation r‖ ≤ |r| / 2 := by
-  rw [← hA.integral_spectralPVM_yosidaSymbol]
-  exact (A.spectralPVM hA).norm_integral_le (by positivity) (norm_yosidaSymbol_apply_le r)
+  rw [← hA.integral_spectralPVM_symmetricYosidaSymbol]
+  exact (A.spectralPVM hA).norm_integral_le (by positivity)
+    (norm_symmetricYosidaSymbol_apply_le r)
 
 /-- The bounded exponential group of the symmetric Yosida approximation is the spectral integral of
 `s ↦ exp(i t r² s / (r² + s²))`. -/
 private theorem ofBoundedExp_symmetricYosidaApproximation_apply (hA : IsSelfAdjoint A)
     (r t : ℝ) (ψ : H) :
     Semigroups.StronglyContinuousGroup.ofBoundedExp (A.symmetricYosidaApproximation r) t ψ =
-      (A.spectralPVM hA).integral (NormedSpace.exp ((t : ℂ) • (I • yosidaSymbol r))) ψ := by
-  rw [ProjValMeasure.integral_exp, map_smul, map_smul, hA.integral_spectralPVM_yosidaSymbol,
+      (A.spectralPVM hA).integral
+        (NormedSpace.exp ((t : ℂ) • (I • symmetricYosidaSymbol r))) ψ := by
+  rw [ProjValMeasure.integral_exp, map_smul, map_smul,
+    hA.integral_spectralPVM_symmetricYosidaSymbol,
     Semigroups.StronglyContinuousGroup.ofBoundedExp_apply,
     ContinuousLinearMap.coe_restrictScalars']
 
@@ -177,12 +193,14 @@ open BoundedBorelFunction
 
 /-- The phases `exp(i t s)` and `exp(i t s_r(s))` of the limit group and of the Yosida group are
 at distance at most `2`, and at most `|t| |s_r(s) - s|`, since `x ↦ exp(i x)` is `1`-Lipschitz. -/
-private theorem norm_expSymbol_sub_exp_yosidaSymbol_le (t r s : ℝ) :
-    ‖expSymbol t s - NormedSpace.exp ((t : ℂ) • (I • yosidaSymbol r)) s‖ ≤
+private theorem norm_expSymbol_sub_exp_symmetricYosidaSymbol_le (t r s : ℝ) :
+    ‖expSymbol t s - NormedSpace.exp ((t : ℂ) • (I • symmetricYosidaSymbol r)) s‖ ≤
       min 2 (|t| * |r ^ 2 * s / (r ^ 2 + s ^ 2) - s|) := by
   set y := r ^ 2 * s / (r ^ 2 + s ^ 2)
-  have hexp : NormedSpace.exp ((t : ℂ) • (I • yosidaSymbol r)) s = cexp (I * ↑(t * y)) := by
-    simp only [exp_apply, FunLike.coe_smul, Pi.smul_apply, yosidaSymbol_apply, smul_eq_mul, y]
+  have hexp :
+      NormedSpace.exp ((t : ℂ) • (I • symmetricYosidaSymbol r)) s = cexp (I * ↑(t * y)) := by
+    simp only [exp_apply, FunLike.coe_smul, Pi.smul_apply, symmetricYosidaSymbol_apply,
+      smul_eq_mul, y]
     push_cast
     ring_nf
   rw [hexp, expSymbol_apply, ← ofReal_mul]
@@ -250,7 +268,7 @@ theorem tendstoUniformlyOn_ofBoundedExp_symmetricYosidaApproximation_apply
     · rw [Real.norm_of_nonneg (sq_nonneg _), Real.norm_of_nonneg zero_le_four]
       exact (pow_le_pow_left₀ (le_min zero_le_two (by positivity)) (min_le_left _ _) 2).trans_eq
         (by norm_num)
-    · have hx := (norm_expSymbol_sub_exp_yosidaSymbol_le t r s).trans (min_le_min_left _
+    · have hx := (norm_expSymbol_sub_exp_symmetricYosidaSymbol_le t r s).trans (min_le_min_left _
         (mul_le_mul_of_nonneg_right ((hS t ht).trans (le_max_left R 0)) (abs_nonneg _)))
       simpa only [FunLike.coe_sub, Pi.sub_apply] using pow_le_pow_left₀ (norm_nonneg _) hx 2
   rw [Metric.tendstoUniformlyOn_iff]
