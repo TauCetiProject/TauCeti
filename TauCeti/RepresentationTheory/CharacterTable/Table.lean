@@ -15,7 +15,7 @@ import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.RepresentationTheory.FDRep.Basic
 -- Non-public: an irreducible representation is moved onto a coordinate space, and irreducibility
 -- transports along the equivalence.
-import TauCeti.RepresentationTheory.CoordinateSpace
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
 -- Non-public: a linear character is the character of its line `Representation.ofLinearCharacter`.
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
@@ -159,8 +159,8 @@ coordinate space. -/
 theorem character_mem_irreducibleCharacters {V : Type w} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] (σ : Representation k G V) [σ.IsIrreducible] :
     σ.character ∈ irreducibleCharacters k G := by
-  obtain ⟨ρ, ⟨φ⟩⟩ := σ.exists_nonempty_equiv_pi_finrank
-  exact ⟨_, ρ, φ.isIrreducible ‹_›, (_root_.Representation.char_iso φ).symm⟩
+  let φ := σ.transportEquiv (Module.finBasis k V).equivFun
+  exact ⟨_, _, φ.isIrreducible ‹_›, (_root_.Representation.char_iso φ).symm⟩
 
 /-- **The character of a simple object of `FDRep k G` is an irreducible character**, the bundled
 form of `TauCeti.character_mem_irreducibleCharacters`. -/

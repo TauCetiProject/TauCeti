@@ -36,8 +36,12 @@ adelic unitary group `G_f`. Write `‖y_∞‖` for the size `∏_w ‖y_w‖` o
   on `G_∞(s)` with `B > 4 n²`, there is `C'` with
   `∑_{γ ∈ Z} |(k ⊗ φ)(g⁻¹ γ x)| ≤ C' ht_V(x) ^ (4 f n²)` for all `g, x` and every set `Z` of
   rational points, the sum being convergent.
+* `TauCeti.FramedHermitianSpace.exists_tsum_norm_kernelTerm_le_mul_pow`: if `|k(z)| ‖z‖ ^ B` is
+  bounded on `G_∞(s)` with `B ≥ A + j` and `A > 4 n²`, there is `C` such that, for `ρ ≥ 0`, if
+  `ρ ‖(g⁻¹ γ x)_∞‖ ≥ 1` for all `γ ∈ Z` with `φ((g⁻¹ γ x)_f) ≠ 0`, then
+  `∑_{γ ∈ Z} |(k ⊗ φ)(g⁻¹ γ x)| ≤ C ρ ^ j ht_V(x) ^ (4 f n²)`, the sum being convergent.
 
-In particular these hold for the exponents `A = 8 n² + 1` and `B > 8 n²`.
+In particular the first two bounds hold for the exponents `A = 8 n² + 1` and `B > 8 n²`.
 
 The proof compares the sum with an integral. The box `levelBox s δ J` of the points within `δ` of
 the identity at every infinite place with finite part in an open subgroup `J` of
@@ -59,8 +63,9 @@ Ported from `src/Lib/Adelic/TraceFormula/KernelBound.lean` (`New.levelBox`,
 `New.Space.exists_eq_one_of_norm_sub_one_le`, `New.Space.exists_levelBox_disjoint`,
 `New.Space.majorant`, `New.integrable_majorant`, `New.Space.exists_tsum_majorant_le`) and
 `src/Lib/Adelic/TraceFormula/Convergence.lean` (`New.Space.exists_tsum_enorm_kernelTerm_le_height`,
-`New.Space.summable_kernelTerm`) of leanprover-community/riemann-hypothesis at `bc0e48a9c6`
-(Apache 2.0, descended from https://github.com/lsernau/grh-lean). There `G_∞(s)` is a product of
+`New.Space.exists_tsum_enorm_kernelTerm_le`, `New.Space.summable_kernelTerm`) of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended from
+https://github.com/lsernau/grh-lean). There `G_∞(s)` is a product of
 complex unitary groups with its product Haar measure; here the measure on `G_∞(s)` is that product
 Haar measure transported along `TauCeti.infiniteAdelicUnitaryGroup.placeEquiv`
 (`TauCeti.infiniteAdelicUnitaryGroup.placeHaar`), and the integrality of
@@ -457,6 +462,72 @@ theorem exists_tsum_majorant_le {A : ℕ} (hA : 4 * Fintype.card ι ^ 2 < A)
     h_summable h_le
   exact ⟨h.1, h.2.trans_eq (mul_assoc _ _ _).symm⟩
 
+/-- **The kernel sum over points that are large at infinity.** Let `|k(z)| ‖z‖ ^ B` be bounded on
+`G_∞(s)`, where `B ≥ A + j` and `A > 4 n²`, and let `φ` be a bounded compactly supported function
+on `G_f`. There is `C ≥ 0` such that, for `ρ ≥ 0`, if `ρ ‖(g⁻¹ γ x)_∞‖ ≥ 1` for all `γ ∈ Z`
+with `φ((g⁻¹ γ x)_f) ≠ 0`, the sum of `|(k ⊗ φ)(g⁻¹ γ x)|` over `γ ∈ Z` converges and is at most
+`C ρ ^ j ht_V(x) ^ (4 f n²)`. -/
+theorem exists_tsum_norm_kernelTerm_le_mul_pow {A B j : ℕ}
+    (hA : 4 * Fintype.card ι ^ 2 < A) (hB : A + j ≤ B)
+    {k : infiniteAdelicUnitaryGroup E s → ℂ} (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * size z ^ B ≤ C)
+    {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
+    (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (Z : Set (unitaryGroupOf V.gram)) (g x : adelicUnitaryGroup E s) (ρ : ℝ),
+      0 ≤ ρ → (∀ γ ∈ Z, φ (finitePart E s (g⁻¹ * V.rationalEmbedding γ * x)) ≠ 0 →
+        1 ≤ ρ * size (infinitePart E s (g⁻¹ * V.rationalEmbedding γ * x))) →
+      Summable (fun γ ↦ ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖) ∧
+      ∑' γ, ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
+        C * ρ ^ j * V.height x ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- all sizes are `0`, so all terms are zero
+    have h_size (z : infiniteAdelicUnitaryGroup E s) : size z = 0 := by
+      rw [size_def]
+      refine Finset.prod_eq_zero (Finset.mem_univ (Classical.arbitrary (InfinitePlace E))) ?_
+      rw [Subsingleton.elim (Units.val _) 0, norm_zero]
+    refine ⟨0, le_rfl, fun Z g x ρ _ h_large ↦ ?_⟩
+    have h_term (γ : unitaryGroupOf V.gram) : ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ = 0 := by
+      by_cases hγ : γ ∈ Z
+      · have hφ : φ (finitePart E s (g⁻¹ * V.rationalEmbedding γ * x)) = 0 := by
+          by_contra h
+          have h_le := h_large γ hγ h
+          rw [h_size, mul_zero] at h_le
+          exact zero_lt_one.not_ge h_le
+        rw [kernelTerm_def, hφ, mul_zero, mul_zero, norm_zero]
+      · simp [kernelTerm_def, hγ]
+    simp [h_term, summable_zero]
+  obtain ⟨C, hC⟩ := hk
+  have hC₀ : 0 ≤ C := (mul_nonneg (norm_nonneg _) (pow_nonneg (size_nonneg _) _)).trans (hC 1)
+  obtain ⟨D, hD, h_sum⟩ := V.exists_tsum_majorant_le hA hφc hφb
+  refine ⟨C * D, mul_nonneg hC₀ hD, fun Z g x ρ hρ h_large ↦ ?_⟩
+  -- each term is at most `C ρ ^ j` times the majorant of exponent `A`
+  have h_term (γ : unitaryGroupOf V.gram) : ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
+      C * ρ ^ j * majorant φ A (g⁻¹ * V.rationalEmbedding γ * x) := by
+    set y := g⁻¹ * V.rationalEmbedding γ * x
+    have h_nonneg : 0 ≤ C * ρ ^ j * majorant φ A y :=
+      mul_nonneg (by positivity) (majorant_nonneg _ _ _)
+    by_cases hγ : γ ∈ Z
+    swap
+    · simpa [kernelTerm_def, hγ] using h_nonneg
+    by_cases hφ : φ (finitePart E s y) = 0
+    · rw [kernelTerm_def, hφ, mul_zero, mul_zero, norm_zero]
+      exact h_nonneg
+    have h_one := one_le_size (infinitePart E s y)
+    have h_k : ‖k (infinitePart E s y)‖ ≤ C * ρ ^ j / size (infinitePart E s y) ^ A := by
+      rw [le_div_iff₀ (by positivity)]
+      calc _ ≤ ‖k (infinitePart E s y)‖ * size (infinitePart E s y) ^ A *
+              (ρ * size (infinitePart E s y)) ^ j :=
+            le_mul_of_one_le_right (by positivity) (one_le_pow₀ (h_large γ hγ hφ))
+        _ = ‖k (infinitePart E s y)‖ * size (infinitePart E s y) ^ (A + j) * ρ ^ j := by ring
+        _ ≤ ‖k (infinitePart E s y)‖ * size (infinitePart E s y) ^ B * ρ ^ j := by gcongr
+        _ ≤ C * ρ ^ j := by gcongr; exact hC _
+    rw [kernelTerm_def, Set.indicator_of_mem hγ, Pi.one_apply, one_mul, norm_mul, majorant_def]
+    calc _ ≤ C * ρ ^ j / size (infinitePart E s y) ^ A * ‖φ (finitePart E s y)‖ := by gcongr
+      _ = _ := by ring
+  obtain ⟨h_summable, h_le⟩ := h_sum g x
+  have h := summable_and_tsum_le_of_le_mul (fun _ ↦ norm_nonneg _) h_term (by positivity)
+    h_summable h_le
+  exact ⟨h.1, h.2.trans_eq (by ring)⟩
+
 /-- **The kernel sums are bounded by a power of the height.** Let `k` be a function on `G_∞(s)`
 with `|k(z)| ‖z‖ ^ B` bounded, where `‖z‖` is the product of the operator norms at the infinite
 places and `B > 4 n²`, and let `φ` be a bounded compactly supported function on `G_f`.
@@ -484,29 +555,10 @@ theorem exists_tsum_norm_kernelTerm_le {B : ℕ} (hB : 4 * Fintype.card ι ^ 2 <
       (pow_nonneg (V.height_pos x).le _))⟩
     rw [kernelTerm_def, Subsingleton.elim (g⁻¹ * V.rationalEmbedding 1 * x) 1, norm_mul, norm_mul]
     exact mul_le_of_le_one_left (by positivity) (h_ind Z 1)
-  obtain ⟨C, hC⟩ := hk
-  have hC0 : 0 ≤ C := (mul_nonneg (norm_nonneg _) (pow_nonneg (size_nonneg _) _)).trans (hC 1)
-  obtain ⟨D, hD, h_sum⟩ := V.exists_tsum_majorant_le hB hφc hφb
-  refine ⟨C * D, mul_nonneg hC0 hD, fun Z g x ↦ ?_⟩
-  set y : unitaryGroupOf V.gram → adelicUnitaryGroup E s := fun γ ↦
-    g⁻¹ * V.rationalEmbedding γ * x
-  -- each term is at most `C` times the majorant of exponent `B`
-  have h_term (γ : unitaryGroupOf V.gram) : ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
-      C * majorant φ B (y γ) := by
-    -- the size is at least one, so its powers are positive
-    have := one_le_size (infinitePart E s (y γ))
-    have h_k : ‖k (infinitePart E s (y γ))‖ ≤ C / size (infinitePart E s (y γ)) ^ B :=
-      (le_div_iff₀ (by positivity)).2 (hC _)
-    rw [kernelTerm_def, norm_mul, norm_mul]
-    calc _ ≤ ‖k (infinitePart E s (y γ))‖ * ‖φ (finitePart E s (y γ))‖ :=
-          mul_le_of_le_one_left (by positivity) (h_ind Z γ)
-      _ ≤ C / size (infinitePart E s (y γ)) ^ B *
-            ‖φ (finitePart E s (y γ))‖ :=
-          mul_le_mul_of_nonneg_right h_k (norm_nonneg _)
-      _ = _ := by rw [majorant_def]; ring
-  obtain ⟨h_summable, h_le⟩ := h_sum g x
-  have h := summable_and_tsum_le_of_le_mul (fun _ ↦ norm_nonneg _) h_term hC0 h_summable h_le
-  exact ⟨h.1, h.2.trans_eq (mul_assoc _ _ _).symm⟩
+  -- the previous bound with `j = 0` and `ρ = 1`
+  obtain ⟨C, hC, h⟩ := V.exists_tsum_norm_kernelTerm_le_mul_pow (j := 0) hB le_rfl hk hφc hφb
+  exact ⟨C, hC, fun Z g x ↦ by
+    simpa using h Z g x 1 zero_le_one fun γ _ _ ↦ by simpa using one_le_size _⟩
 
 end Measure
 

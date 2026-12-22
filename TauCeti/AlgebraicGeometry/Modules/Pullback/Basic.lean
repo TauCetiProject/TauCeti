@@ -36,8 +36,8 @@ of `M|_V` along `f.resLE V W e`. Thus one can check isomorphisms on an open cove
 local generators and presentations back to the preimage cover. Pullback preserves
 quasi-coherence, finite type, finite presentation and local freeness.
 
-Pullback along an isomorphism agrees with direct image along the inverse. Both pullback in
-this case and the equivalence from the slice site to the open subscheme preserve free modules.
+Pullback along an isomorphism agrees with direct image along the inverse. Pullback preserves
+free modules.
 
 ## Main declarations
 
@@ -90,13 +90,8 @@ this case and the equivalence from the slice site to the open subscheme preserve
 * `AlgebraicGeometry.Scheme.Modules.pullbackOver`: pullback read on the slice sites over `V` and
   `f⁻¹ V`, with `pullbackOverUnitIso` and `pullbackOverObjIso` comparing it with the structure
   sheaves and with the pullback of `𝒪_Y`-modules;
-* `AlgebraicGeometry.Scheme.Modules.overEquivFunctorObjFreeIso`: the identification of modules on
-  the slice at an open `U` with modules on the open subscheme `U` preserves free modules, so
-  trivializations of a module pass between the slice and the open subscheme
-  (`AlgebraicGeometry.Scheme.Modules.restrictIsoFreeOfOverIsoFree`,
-  `AlgebraicGeometry.Scheme.Modules.overIsoFreeOfRestrictIsoFree`), and a trivialization of the
-  pullback along an open immersion `f` is one of the restriction to `f.opensRange`
-  (`AlgebraicGeometry.Scheme.Modules.restrictOpensRangeIsoFree`);
+* `AlgebraicGeometry.Scheme.Modules.restrictOpensRangeIsoFree`: a trivialization of the
+  pullback along an open immersion gives one on its open image;
 * `AlgebraicGeometry.Scheme.Modules.ιFree_pullbackObjFreeIso_inv`: through Mathlib's
   `f^* 𝒪_Y^I ≅ 𝒪_X^I`, the pullback of a basis section is the basis section; multiplied by a
   global function `r`, it is the basis section multiplied by the pullback of `r`
@@ -1337,40 +1332,12 @@ end Over
 
 section Free
 
-/-- The identification of modules on the slice site over an open `U` with modules on the open
-subscheme `U` preserves free modules. -/
-def overEquivFunctorObjFreeIso (U : X.Opens) (I : Type u) :
-    (overEquiv U).functor.obj (SheafOfModules.free I) ≅ SheafOfModules.free I :=
-  -- The functor is rebound with its type as a functor between categories of sheaves of modules,
-  -- where `SheafOfModules.mapFreeIso` seeks its colimit-preservation instance.
-  let F : SheafOfModules (X.ringCatSheaf.over U) ⥤ SheafOfModules (U : Scheme).ringCatSheaf :=
-    (overEquiv U).functor
-  have : PreservesColimitsOfShape (Discrete I) F :=
-    (overEquiv U).toAdjunction.leftAdjoint_preservesColimits.preservesColimitsOfShape
-  (SheafOfModules.mapFreeIso F I (U.sheafOfModulesEquivOverUnit X.ringCatSheaf).symm).symm
-
-/-- A trivialization of `M` on the slice site over an open `U` gives a trivialization of the
-restriction of `M` to the open subscheme `U`. -/
-def restrictIsoFreeOfOverIsoFree (M : X.Modules) (U : X.Opens) {I : Type u}
-    (e : M.over U ≅ SheafOfModules.free I) : M.restrict U.ι ≅ SheafOfModules.free I :=
-  ((overFunctorEquiv U).app M).symm ≪≫ (overEquiv U).functor.mapIso e ≪≫
-    overEquivFunctorObjFreeIso U I
-
-/-- A trivialization of the restriction of `M` to the open subscheme `U` gives a trivialization
-of `M` on the slice site over `U`. -/
-def overIsoFreeOfRestrictIsoFree (M : X.Modules) (U : X.Opens) {I : Type u}
-    (e : M.restrict U.ι ≅ SheafOfModules.free I) : M.over U ≅ SheafOfModules.free I :=
-  (overEquiv U).fullyFaithfulFunctor.preimageIso ((overFunctorEquiv U).app M ≪≫ e ≪≫
-    (overEquivFunctorObjFreeIso U I).symm)
-
 /-- A trivialization of the pullback of `M` along an open immersion `f` gives a trivialization of
 the restriction of `M` to the open image of `f`. -/
 def restrictOpensRangeIsoFree (M : Y.Modules) (f : X ⟶ Y) [IsOpenImmersion f] {I : Type u}
     (e : (pullback f).obj M ≅ SheafOfModules.free I) :
     M.restrict f.opensRange.ι ≅ SheafOfModules.free I :=
-  (restrictFunctorIsoPullback f.opensRange.ι).app M ≪≫
-    (pullbackCongr f.isoOpensRange_inv_comp).symm.app M ≪≫
-    ((pullbackComp f.isoOpensRange.inv f).app M).symm ≪≫
+  (restrictFunctorOpensRangeIsoPullback f).app M ≪≫
     (pullback f.isoOpensRange.inv).mapIso e ≪≫
     SheafOfModules.pullbackObjFreeIso f.isoOpensRange.inv.toRingCatSheafHom I
 

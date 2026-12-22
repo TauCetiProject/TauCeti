@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.CutLevi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation
 
 /-!
@@ -185,9 +186,7 @@ theorem exists_forall_apply_cut_rationalEmbedding_levi_mul_eq_of_supportedOn
     ∃ t : GL Unit E, ∀ (R : Set (HeightOneSpectrum (𝓞 E))) (hR : conjPlace ⁻¹' R = R) g,
       f (adelicUnitaryGroup.cut E s R hR (V.rationalEmbedding (D.levi (t, γ))) * g) = f g := by
   -- The unipotent elements are written with a purely imaginary unit, which every CM field has.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
-    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨j, hj⟩ := exists_unit_star_eq_neg (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
   exact D.exists_forall_apply_cut_rationalEmbedding_levi_mul_eq hj
     (fun c b ↦ D.apply_adelicUnipotent_mul_eq hj hS hSne hf hΓ hfS (0, c) (0, b))
     (fun c b ↦ D.swap.apply_adelicUnipotent_mul_eq hj hS hSne hf hΓ hfS (0, c) (0, b)) γ

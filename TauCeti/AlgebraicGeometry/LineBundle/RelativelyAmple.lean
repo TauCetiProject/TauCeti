@@ -108,6 +108,10 @@ Tag 0C4K): over each of finitely many affine opens of `T` this is the absolute s
   ampleness restricts to open subschemes of the base, and is local on the base.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_isPullback`: relative ampleness
   is stable under base change.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.of_isPullback_comp`: relative
+  ampleness of a class pulled back along one base change of `p` passes to every base change of `p`
+  along a morphism factoring through the base of the first; in particular it does not depend on the
+  chosen pullback square.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.comp_of_isQuasiAffine` and
   `TauCeti.AlgebraicGeometry.LineBundleClass.IsRelativelyAmple.comp_of_isAffineHom`: relative
   ampleness is preserved by composition with a quasi-affine, in particular an affine, morphism.
@@ -483,6 +487,19 @@ theorem IsRelativelyAmple.of_isPullback {X' S' : Scheme.{u}} {f : X ⟶ S} {g : 
   have : IsAffineHom φ := MorphismProperty.of_isPullback hsq.flip inferInstance
   have hφ := (h.isAmple_pullback V V.property).pullback φ
   rwa [pullback_comp, Scheme.Hom.resLE_comp_ι, ← pullback_comp] at hφ
+
+/-- **Relative ampleness along two base changes.** Let `X₁` and `X₂` be base changes of
+`p : X ⟶ Y` along `s₁ : S₁ ⟶ Y` and along `t ≫ s₁` for some `t : S₂ ⟶ S₁`. If the pullback of `a`
+to `X₁` is relatively ample over `S₁`, then its pullback to `X₂` is relatively ample over `S₂`. With
+`t = 𝟙 S₁`, relative ampleness of a pulled-back class does not depend on the chosen pullback
+square. -/
+theorem IsRelativelyAmple.of_isPullback_comp {Y S₁ S₂ X₁ X₂ : Scheme.{u}} {p : X ⟶ Y}
+    {s₁ : S₁ ⟶ Y} {t : S₂ ⟶ S₁} {g₁ : X₁ ⟶ X} {q₁ : X₁ ⟶ S₁} {g₂ : X₂ ⟶ X} {q₂ : X₂ ⟶ S₂}
+    (h₁ : IsPullback g₁ q₁ p s₁) (h₂ : IsPullback g₂ q₂ p (t ≫ s₁)) {a : LineBundleClass X}
+    (ha : (LineBundleClass.pullback g₁ a).IsRelativelyAmple q₁) :
+    (LineBundleClass.pullback g₂ a).IsRelativelyAmple q₂ := by
+  -- `X₂` is the base change of `X₁` along `t`, through the morphism `X₂ ⟶ X₁` induced by `h₁`.
+  simpa only [pullback_comp, IsPullback.lift_fst] using ha.of_isPullback (h₂.of_right' h₁)
 
 /-- **Relative ampleness is preserved by composition with a quasi-affine morphism.** If `a` is
 relatively ample for `f : X ⟶ S` and the preimage under `g : S ⟶ T` of every affine open of `T`

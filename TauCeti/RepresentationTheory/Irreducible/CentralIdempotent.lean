@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Irreducible
 import Mathlib.RepresentationTheory.Maschke
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.CoordinateSpace
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.Idempotents.Module
 import TauCeti.RingTheory.KrullSchmidt.Indecomposable
@@ -60,10 +60,10 @@ theorem MonoidAlgebra.eq_of_forall_asAlgebraHom_eq {k G : Type*} [Field k] [Grou
   have : Module.Finite k M := Module.Finite.trans k[G] M
   let σ := Representation.ofModule' (k := k) (G := G) M
   have hσ : σ.IsIrreducible := (TauCeti.Representation.isIrreducible_ofModule'_iff M).mpr ‹_›
-  obtain ⟨ρ, ⟨φ⟩⟩ := σ.exists_nonempty_equiv_pi_finrank
+  let φ := σ.transportEquiv (Module.finBasis k M).equivFun
   have hxy : σ.asAlgebraHom (x - y) = 0 := by
     refine (φ.toLinearEquiv.conjAlgEquiv k).injective ?_
-    rw [φ.conjAlgEquiv_asAlgebraHom, map_sub, h _ ρ (φ.isIrreducible hσ), sub_self, map_zero]
+    rw [φ.conjAlgEquiv_asAlgebraHom, map_sub, h _ _ (φ.isIrreducible hσ), sub_self, map_zero]
   have := LinearMap.congr_fun hxy (Submodule.Quotient.mk 1)
   rwa [TauCeti.Representation.asAlgebraHom_ofModule'_apply, ← Submodule.Quotient.mk_smul,
     smul_eq_mul, mul_one, LinearMap.zero_apply, Submodule.Quotient.mk_eq_zero] at this
