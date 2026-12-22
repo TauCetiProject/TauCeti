@@ -25,11 +25,11 @@ randomizes the entry `(i, j)` by the product `εᵢ ε'ⱼ` of a row and a colum
   class `M`, of the ratios `doubleNorm ν s (a • x) / doubleNorm ν s x`. For the full class it is
   the constant `αₛ`, for the lower class the triangular truncation constant `Δₛ`.
 
-For a sign-symmetric unimodular law the mask constant is the optimal multiplier in the finite
-test (`TauCeti.TypeCotype.maskConst_le_iff`). For a unit law, such as real signs or complex phases,
-the full mask constant dominates the triangular one and both comparison constants
-`TauCeti.TypeCotype.alphaPlus` and `TauCeti.TypeCotype.alphaMinus`, and for `1 ≤ s` it is at most
-their product:
+For a sign-symmetric unimodular probability law the mask constant is the optimal multiplier in
+the finite test (`TauCeti.TypeCotype.maskConst_le_iff`). For a unit probability law, such as real
+signs or complex phases, the full mask constant dominates the triangular one and both comparison
+constants `TauCeti.TypeCotype.alphaPlus` and `TauCeti.TypeCotype.alphaMinus`, and for `1 ≤ s` it is
+at most their product:
 
 * `TauCeti.TypeCotype.maskConst_le_maskConst_full`: `Δₛ ≤ αₛ`;
 * `TauCeti.TypeCotype.alphaPlus_le_maskConst_full`: `αₛ⁺ ≤ αₛ`;
@@ -107,8 +107,8 @@ variable {𝕜 : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜]
 /-- The mask constant of a class `M` of multipliers: the supremum, over square arrays of every
 size and every multiplier `a` of the class, of the ratio of the double random norm of the
 entrywise product `a • x` to that of `x`. For `Mask.full` this is the contraction constant `αₛ`,
-and for `Mask.lower` the triangular truncation constant `Δₛ`. For a sign-symmetric unimodular law
-it is the optimal multiplier in the corresponding finite test
+and for `Mask.lower` the triangular truncation constant `Δₛ`. For a sign-symmetric unimodular
+probability law it is the optimal multiplier in the corresponding finite test
 (`TauCeti.TypeCotype.maskConst_le_iff`). -/
 def maskConst (M : Mask) (ν : Measure 𝕜) (s : ℝ≥0∞) : ℝ≥0∞ :=
   ⨆ (k : ℕ) (x : Fin k × Fin k → E) (a : Fin k × Fin k → 𝕜) (_ : M.Allowed a),
@@ -150,9 +150,9 @@ section UnitLaw
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν : Measure 𝕜} [IsProbabilityMeasure ν] {M : Mask} {s C : ℝ≥0∞} {k l : ℕ}
 
-/-- For a sign-symmetric unimodular law, the mask constant is an admissible multiplier: the double
-random norm of `a • x` is at most the mask constant times that of `x`, for every multiplier `a` of
-the class. This holds at every moment, including infinity. -/
+/-- For a sign-symmetric unimodular probability law, the mask constant is an admissible
+multiplier: the double random norm of `a • x` is at most the mask constant times that of `x`,
+for every multiplier `a` of the class. This holds at every moment, including infinity. -/
 theorem doubleNorm_smul_le_maskConst_mul [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1)
     (x : Fin k × Fin k → E) {a : Fin k × Fin k → 𝕜} (ha : M.Allowed a) :
     doubleNorm ν s (a • x) ≤ maskConst E M ν s * doubleNorm ν s x := by
@@ -167,8 +167,34 @@ theorem doubleNorm_smul_le_maskConst_mul [ν.IsNegInvariant] (hν : ∀ᵐ z ∂
     (.inl (doubleNorm_ne_top_of_ae_norm_le_one (hν.mono fun _ hz ↦ hz.le) x))).1
     (div_le_maskConst x ha)
 
-/-- For a sign-symmetric unimodular law, a constant bounds the mask constant exactly when it
-passes every finite test with multipliers of the class. -/
+/-- For a sign-symmetric unimodular probability law, multiplying an array entrywise by arbitrary
+scalars costs at most the full mask constant times the supremum norm of the scalar array.
+This holds at every moment, including infinity. -/
+theorem doubleNorm_smul_le_maskConst_full_mul_enorm [ν.IsNegInvariant]
+    (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) (x : Fin k × Fin k → E) (a : Fin k × Fin k → 𝕜) :
+    doubleNorm ν s (a • x) ≤ maskConst E .full ν s * ‖a‖ₑ * doubleNorm ν s x := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  let c : 𝕜 := ‖a‖
+  have hc : ‖c‖ = ‖a‖ := by simp [c]
+  have hc0 : c ≠ 0 := norm_ne_zero_iff.1 (hc.trans_ne (norm_ne_zero_iff.2 ha))
+  have hb : Mask.full.Allowed (c⁻¹ • a) := by
+    intro ij
+    rw [Pi.smul_apply, norm_smul, norm_inv, hc]
+    exact (inv_mul_le_one₀ (norm_pos_iff.2 ha)).2 (norm_le_pi_norm a ij)
+  have hscale : doubleNorm ν s (c • x) = ‖a‖ₑ * doubleNorm ν s x := by
+    simp only [doubleNorm_def, Pi.smul_apply]
+    simp_rw [smul_comm _ c, ← Finset.smul_sum]
+    rw [← Pi.smul_def, eLpNorm_const_smul]
+    simp [← ofReal_norm, hc]
+  have h := doubleNorm_smul_le_maskConst_mul (s := s) hν (c • x) hb
+  have heq : (c⁻¹ • a) • (c • x) = a • x := by
+    ext ij
+    simp [smul_smul, mul_comm, hc0]
+  simpa [heq, hscale, mul_assoc] using h
+
+/-- For a sign-symmetric unimodular probability law, a constant bounds the mask constant exactly
+when it passes every finite test with multipliers of the class. -/
 theorem maskConst_le_iff [ν.IsNegInvariant] (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) : maskConst E M ν s ≤ C ↔
     ∀ (k : ℕ) (x : Fin k × Fin k → E) (a : Fin k × Fin k → 𝕜), M.Allowed a →
       doubleNorm ν s (a • x) ≤ C * doubleNorm ν s x :=
@@ -186,8 +212,8 @@ private theorem ae_allowed_full_smul (hν : IsUnitLaw ν) :
   have h0 : θ ij ≠ 0 := norm_ne_zero_iff.1 ((hθ ij).trans_ne one_ne_zero)
   simp [smul_smul, h0]
 
-/-- On square arrays, for a unit law, the random norm with independent entry coefficients is at
-most the full mask constant times the double random norm. -/
+/-- On square arrays, for a unit probability law, the random norm with independent entry
+coefficients is at most the full mask constant times the double random norm. -/
 private theorem lawNorm_le_maskConst_full_mul (hν : IsUnitLaw ν) (x : Fin k × Fin k → E) :
     lawNorm ν s x ≤ maskConst E .full ν s * doubleNorm ν s x := by
   have := hν.symmetricLaw.isNegInvariant
@@ -198,8 +224,8 @@ private theorem lawNorm_le_maskConst_full_mul (hν : IsUnitLaw ν) (x : Fin k ×
     exact doubleNorm_smul_le_maskConst_mul hν.ae_norm_eq_one x hθ.1
   simpa using h
 
-/-- On square arrays, for a unit law, the double random norm is at most the full mask constant
-times the random norm with independent entry coefficients. -/
+/-- On square arrays, for a unit probability law, the double random norm is at most the full mask
+constant times the random norm with independent entry coefficients. -/
 private theorem doubleNorm_le_maskConst_full_mul (hν : IsUnitLaw ν) (x : Fin k × Fin k → E) :
     doubleNorm ν s x ≤ maskConst E .full ν s * lawNorm ν s x := by
   have := hν.symmetricLaw.isNegInvariant
@@ -217,7 +243,7 @@ private theorem doubleNorm_le_maskConst_full_mul (hν : IsUnitLaw ν) (x : Fin k
   simpa [hθ.2.2] using doubleNorm_smul_le_maskConst_mul hν.ae_norm_eq_one (θ • x) hθ.2.1
 
 /-- Padding a rectangular array with zero rows and columns to a square array preserves both
-random norms. -/
+random norms for a probability coefficient law. -/
 private theorem exists_square (x : Fin k × Fin l → E) :
     ∃ (n : ℕ) (y : Fin n × Fin n → E), lawNorm ν s y = lawNorm ν s x ∧
       doubleNorm ν s y = doubleNorm ν s x :=
@@ -226,8 +252,8 @@ private theorem exists_square (x : Fin k × Fin l → E) :
     by rw [← Function.Embedding.coe_prodMap]; exact lawNorm_extend_zero _ x,
     doubleNorm_extend_zero _ _ x⟩
 
-/-- For a unit law, the comparison constant `αₛ⁺` is at most the full mask constant `αₛ`, at every
-moment, including infinity. -/
+/-- For a unit probability law, the comparison constant `αₛ⁺` is at most the full mask constant
+`αₛ`, at every moment, including infinity. -/
 theorem alphaPlus_le_maskConst_full (hν : IsUnitLaw ν) :
     alphaPlus E ν s ≤ maskConst E .full ν s :=
   alphaPlus_le_of_forall fun _ _ x ↦ by
@@ -235,8 +261,8 @@ theorem alphaPlus_le_maskConst_full (hν : IsUnitLaw ν) :
     rw [← hl, ← hd]
     exact lawNorm_le_maskConst_full_mul hν y
 
-/-- For a unit law, the comparison constant `αₛ⁻` is at most the full mask constant `αₛ`, at every
-moment, including infinity. -/
+/-- For a unit probability law, the comparison constant `αₛ⁻` is at most the full mask constant
+`αₛ`, at every moment, including infinity. -/
 theorem alphaMinus_le_maskConst_full (hν : IsUnitLaw ν) :
     alphaMinus E ν s ≤ maskConst E .full ν s :=
   alphaMinus_le_of_forall fun _ _ x ↦ by
@@ -244,9 +270,9 @@ theorem alphaMinus_le_maskConst_full (hν : IsUnitLaw ν) :
     rw [← hl, ← hd]
     exact doubleNorm_le_maskConst_full_mul hν y
 
-/-- For a unit law and `1 ≤ s ≤ ∞`, the full mask constant `αₛ` is at most the product of the
-comparison constants `αₛ⁺` and `αₛ⁻`: pass to independent entry coefficients, contract there, and
-return to products of row and column coefficients. -/
+/-- For a unit probability law and `1 ≤ s ≤ ∞`, the full mask constant `αₛ` is at most the
+product of the comparison constants `αₛ⁺` and `αₛ⁻`: pass to independent entry coefficients,
+contract there, and return to products of row and column coefficients. -/
 theorem maskConst_full_le_alphaPlus_mul_alphaMinus (hν : IsUnitLaw ν) (hs : 1 ≤ s) :
     maskConst E .full ν s ≤ alphaPlus E ν s * alphaMinus E ν s := by
   have := hν.symmetricLaw.isNegInvariant
