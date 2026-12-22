@@ -12,10 +12,12 @@ public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
@@ -324,31 +326,6 @@ theorem norm_le_one_of_mem_aroots_charpoly_transitionMatrix [DecidableEq S] {κ 
   rw [Matrix.charpoly_map]
   exact Polynomial.isRoot_of_mem_roots hz
 
-/-- The absolute value of the determinant of a real square matrix is the product of the moduli of
-its complex characteristic roots. -/
-private theorem abs_det_eq_prod_map_norm_aroots_charpoly {n : Type*} [Fintype n] [DecidableEq n]
-    (A : Matrix n n ℝ) :
-    |A.det| = ((A.charpoly.aroots ℂ).map (‖·‖)).prod := by
-  have h := Matrix.det_eq_prod_roots_charpoly (A.map (algebraMap ℝ ℂ))
-  have hmap : ((A.det : ℝ) : ℂ) = (A.map (algebraMap ℝ ℂ)).det := by
-    rw [← Complex.coe_algebraMap, RingHom.map_det, RingHom.mapMatrix_apply]
-  rw [Matrix.charpoly_map] at h
-  rw [← Real.norm_eq_abs, ← Complex.norm_real, hmap, h, Multiset.norm_prod]
-
-/-- If a product of real numbers in `[0, 1]` is `1`, then every factor is `1`. -/
-private theorem forall_mem_eq_one_of_prod_map_eq_one {ι : Type*} {s : Multiset ι} {f : ι → ℝ}
-    (h0 : ∀ x ∈ s, 0 ≤ f x) (h1 : ∀ x ∈ s, f x ≤ 1) (h : (s.map f).prod = 1) :
-    ∀ x ∈ s, f x = 1 := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    simp only [Multiset.mem_cons, forall_eq_or_imp, Multiset.map_cons, Multiset.prod_cons] at *
-    have hs0 : 0 ≤ (s.map f).prod := Multiset.prod_map_nonneg h0.2
-    have hs1 : (s.map f).prod ≤ 1 :=
-      (Multiset.prod_map_le_prod_map₀ f (fun _ ↦ 1) h0.2 h1.2).trans_eq (by simp)
-    have ha : f a = 1 := by nlinarith [h0.1, h1.1]
-    exact ⟨ha, ih h0.2 h1.2 (by rwa [ha, one_mul] at h)⟩
-
 /-- **Markov kernels with all eigenvalues on the unit circle.** Every complex characteristic root
 of the transition matrix of a Markov kernel has modulus `1` exactly when the chain moves
 deterministically along a permutation `σ` of the states. -/
@@ -361,9 +338,9 @@ theorem forall_mem_aroots_charpoly_transitionMatrix_norm_eq_one_iff [DecidableEq
   have hperm : (∃ σ : Equiv.Perm S, ∀ x, κ x {σ x} = 1) ↔ |κ.transitionMatrix.det| = 1 := by
     rw [Matrix.abs_det_eq_one_iff_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic]
     simp_rw [eq_comm (a := Equiv.Perm.permMatrix ℝ _), transitionMatrix_eq_permMatrix_iff]
-  rw [hperm, abs_det_eq_prod_map_norm_aroots_charpoly]
+  rw [hperm, ← Real.norm_eq_abs, Matrix.norm_det_eq_prod_map_norm_aroots_charpoly (Ω := ℂ)]
   refine ⟨fun h ↦ Multiset.prod_eq_one (by simpa using h), fun h ↦ ?_⟩
-  simpa using forall_mem_eq_one_of_prod_map_eq_one (fun _ _ ↦ norm_nonneg _)
+  simpa using Multiset.forall_mem_eq_one_of_prod_map_eq_one (fun _ _ ↦ norm_nonneg _)
     (fun _ ↦ norm_le_one_of_mem_aroots_charpoly_transitionMatrix) h
 
 /-! ### Brauer's identity -/

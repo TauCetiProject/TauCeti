@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Data.Multiset.Fintype
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
@@ -34,6 +35,9 @@ index type.
 It also records the determinant form of the spectral mapping theorem: for a polynomial `p`, the
 determinant of `p(A)` is the product of `p(λ)` over the characteristic roots `λ` of `A`, counted
 with algebraic multiplicity. Mathlib's `Matrix.det_eq_prod_roots_charpoly` is the case `p = X`.
+Over a normed field, the norm of the determinant is the product of the norms of the characteristic
+roots in any algebraically closed normed extension; for a real matrix, `|det A|` is the product of
+the moduli of its complex characteristic roots.
 
 More generally, over an integral domain, when the characteristic polynomial of `A` splits, the
 characteristic roots of `p(A)` are the values `p(λ)` at the characteristic roots `λ` of `A`,
@@ -68,6 +72,8 @@ over `E` into linear factors.
   products `A * B` and `B * A` agree, counted with multiplicity.
 * `Matrix.det_aeval_eq_prod_roots_charpoly`: `det (p(A)) = ∏ p(λ)` over the characteristic roots
   `λ` of `A`.
+* `Matrix.norm_det_eq_prod_map_norm_aroots_charpoly`: `‖det A‖ = ∏ ‖λ‖` over the characteristic
+  roots `λ` of `A` in an algebraically closed normed extension.
 * `Matrix.det_aeval_eq_prod_roots_charpoly_of_splits`: the same when the characteristic
   polynomial of `A` splits.
 * `Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_splits`: the characteristic polynomial of
@@ -357,6 +363,16 @@ theorem det_aeval_eq_prod_roots_charpoly (A : Matrix n n K) (p : K[X]) :
   det_aeval_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _) p
 
 end IsAlgClosed
+
+/-- The norm of the determinant of a square matrix over a normed field `K` is the product of the
+norms of its characteristic roots in an algebraically closed normed `K`-algebra `Ω`, counted with
+algebraic multiplicity. For a real matrix and `Ω = ℂ`, `|det A|` is the product of the moduli of
+its complex characteristic roots. -/
+theorem norm_det_eq_prod_map_norm_aroots_charpoly {n K Ω : Type*} [Fintype n] [DecidableEq n]
+    [NormedField K] [NormedField Ω] [NormedAlgebra K Ω] [IsAlgClosed Ω] (A : Matrix n n K) :
+    ‖A.det‖ = ((A.charpoly.aroots Ω).map (‖·‖)).prod := by
+  rw [← norm_algebraMap' Ω, RingHom.map_det, RingHom.mapMatrix_apply,
+    det_eq_prod_roots_charpoly, roots_charpoly_map_eq_aroots, Multiset.norm_prod]
 
 section RootNumbering
 
