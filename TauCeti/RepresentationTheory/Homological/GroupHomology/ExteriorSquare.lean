@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.CharacterModule.Range
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.GroupTheory.GroupExtension.ClassMap
 import TauCeti.GroupTheory.GroupExtension.Of.FactorSet
+import TauCeti.GroupTheory.GroupExtension.Of.Symmetric
 import TauCeti.GroupTheory.LocallyFinite
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.BilinearLift
