@@ -13,14 +13,10 @@ public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 A measure `μ` on `ℤ` has maximal span `d`, carried by the coset `c + dℤ`, in the sense of
 `MeasureTheory.Measure.HasMaximalSpan`. The affine change of variable `k ↦ (k - c) / d` sends such
 a law to a law of maximal span one. This file states this reduction for an integer random variable
-`X`: almost surely `X = c + d Y`, where the law of `Y = (X - c) / d` has maximal span one. It also
-gives a criterion for maximal span `d` in terms of two atoms.
+`X`: almost surely `X = c + d Y`, where the law of `Y = (X - c) / d` has maximal span one.
 
 ## Main results
 
-* `hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero`, in the namespace
-  `MeasureTheory.Measure`: a measure carried by `c + dℤ` with atoms at `k` and `k + d` has maximal
-  span `d`.
 * `MeasureTheory.Measure.HasMaximalSpan.aemeasurable_of_map`: an integer random variable whose law
   has a maximal span is almost everywhere measurable.
 * `MeasureTheory.Measure.HasMaximalSpan.ae_eq_add_mul_sub_ediv_of_map`: `X = c + d ((X - c) / d)`
@@ -39,19 +35,6 @@ public section
 namespace MeasureTheory.Measure
 
 variable {μ : Measure ℤ} {c : ℤ} {d : ℕ}
-
-/-- A measure with atoms at `k` and `k + d`, carried by `c + dℤ` with `d > 0`, has maximal span
-`d` on `c + dℤ`. -/
-theorem hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero {k : ℤ}
-    (hd : 0 < d) (hc : μ {j : ℤ | ¬ (d : ℤ) ∣ j - c} = 0) (hk : μ {k} ≠ 0)
-    (hkd : μ {k + d} ≠ 0) : μ.HasMaximalSpan c d := by
-  rw [hasMaximalSpan_iff_exists_measure_singleton_ne_zero]
-  refine ⟨hd, ae_iff_of_countable.1 (ae_iff.2 hc), fun b h hdh ↦ ?_⟩
-  -- A coset `b + hℤ` that contains both atoms gives `h ∣ d`.
-  by_contra! hb
-  have hdvd : (h : ℤ) ∣ d := by
-    simpa only [sub_sub_sub_cancel_right, add_sub_cancel_left] using dvd_sub (hb _ hkd) (hb _ hk)
-  exact absurd (Nat.le_of_dvd hd (Int.natCast_dvd_natCast.1 hdvd)) (not_le.2 hdh)
 
 /-- If a coset `c + hℤ` carries `μ`, then `μ`-almost every `k` is `c + h ((k - c) / h)`. -/
 theorem ae_eq_add_mul_sub_ediv_of_measure_setOfPred_not_dvd_sub_eq_zero {h : ℤ}

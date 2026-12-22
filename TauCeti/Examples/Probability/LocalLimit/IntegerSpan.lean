@@ -44,8 +44,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → 
     | coe n =>
       rw [WithTop.untopD_coe]
       simp
-  refine hasMaximalSpan_of_measure_singleton_ne_zero_of_measure_singleton_add_ne_zero (k := 1)
-    two_pos ?_ ?_ ?_
+  refine hasMaximalSpan_of_measure_singleton_ne_zero (k := 1) (l := 3) (by decide) rfl ?_ ?_ ?_
   · rw [Measure.map_apply_of_aemeasurable hτ MeasurableSet.of_discrete]
     refine measure_mono_null (fun ω hω ↦ ?_) (ae_iff.1 h.ae_exists_odd_hittingAfter_eq)
     rintro ⟨n, ⟨r, rfl⟩, hτ⟩
@@ -58,7 +57,7 @@ example {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → 
     simp
   · have h3 := hpt 3 (by norm_num)
     simp only [Nat.cast_ofNat] at h3
-    simpa only [Nat.cast_ofNat, Int.reduceAdd, h3, h.measure_hittingAfter_eq_three_eq_inv_eight]
-      using ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top 8)
+    rw [h3, h.measure_hittingAfter_eq_three_eq_inv_eight]
+    simp
 
 end TauCeti.Examples.IntegerSpan
