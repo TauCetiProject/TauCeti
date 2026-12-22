@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Axel Delaval, Jie Xu, Shitan Xu
+Authors: Axel Delaval, Jie Xu, Shitan Xu, The Tau Ceti contributors
 -/
 module
 
@@ -91,7 +91,7 @@ theorem isInvertible_of_pullback_specMap (hφ : φ.hom.FaithfullyFlat)
     (hM : SheafOfModules.isInvertible (Spec S)
       ((Scheme.Modules.pullback (Spec.map φ)).obj M)) :
     SheafOfModules.isInvertible (Spec R) M := by
-  have hfin := ((InvertibleSheaf.toFiniteLocallyFree (Spec S)).obj ⟨_, hM⟩).property
+  have hfin := (Spec S).isInvertible_le_isFiniteLocallyFree _ hM
   let E : FiniteLocallyFreeSheaf (Spec R) :=
     ⟨M, isFiniteLocallyFree_of_pullback_specMap φ hφ M hfin⟩
   apply E.isInvertible_iff_forall_rank_eq_one.mpr

@@ -1,0 +1,98 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Group.Idempotent
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+
+/-!
+# Inner inverses of matrices
+
+A matrix `D` is an *inner inverse* (or generalized inverse) of a matrix `A` when `A * D * A = A`.
+Such a `D` splits the source and the target of `A`: `D * A` and `A * D` are idempotent, the
+idempotent `1 - D * A` has range the kernel of `A`, and the idempotent `1 - A * D` has kernel the
+range of `A`. When `A` is surjective, `D` is a right inverse of `A`; when `A` is injective, it is a
+left inverse.
+
+Inner inverses with explicit entries are the way effective linear algebra writes down projections
+onto kernels and sections of surjections; see `TauCeti.LinearAlgebra.Matrix.Adjugate.Cramer.Inverse`
+for the inner inverse built from a nonzero maximal minor.
+
+## Main results
+
+* `Matrix.isIdempotentElem_mul_of_mul_mul_eq_self` and
+  `Matrix.isIdempotentElem_mul_of_mul_mul_eq_self'`: `D * A` and `A * D` are idempotent.
+* `Matrix.range_mulVecLin_one_sub_mul_of_mul_mul_eq_self`: `1 - D * A` has range `ker A`.
+* `Matrix.ker_mulVecLin_one_sub_mul_of_mul_mul_eq_self`: `1 - A * D` has kernel `range A`.
+* `Matrix.mul_eq_one_of_mul_mul_eq_self_of_surjective` and
+  `Matrix.mul_eq_one_of_mul_mul_eq_self_of_injective`: one-sided inverses.
+-/
+
+public section
+
+namespace Matrix
+
+variable {R m n : Type*} [Fintype m] [Fintype n]
+
+section Semiring
+
+variable [Semiring R] {A : Matrix m n R} {D : Matrix n m R}
+
+/-- If `D` is an inner inverse of `A` (`A * D * A = A`), then `D * A` is idempotent. -/
+theorem isIdempotentElem_mul_of_mul_mul_eq_self (h : A * D * A = A) : IsIdempotentElem (D * A) := by
+  rw [IsIdempotentElem, Matrix.mul_assoc, ← Matrix.mul_assoc A, h]
+
+/-- If `D` is an inner inverse of `A` (`A * D * A = A`), then `A * D` is idempotent. -/
+theorem isIdempotentElem_mul_of_mul_mul_eq_self' (h : A * D * A = A) :
+    IsIdempotentElem (A * D) := by
+  rw [IsIdempotentElem, ← Matrix.mul_assoc, h]
+
+/-- An inner inverse `D` of a surjective matrix `A` (`A * D * A = A`) is a right inverse. -/
+theorem mul_eq_one_of_mul_mul_eq_self_of_surjective [DecidableEq m] (h : A * D * A = A)
+    (hA : Function.Surjective A.mulVec) : A * D = 1 := by
+  refine ext_iff_mulVec.2 fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := hA y
+  rw [mulVec_mulVec, h, one_mulVec]
+
+/-- An inner inverse `D` of an injective matrix `A` (`A * D * A = A`) is a left inverse. -/
+theorem mul_eq_one_of_mul_mul_eq_self_of_injective [DecidableEq n] (h : A * D * A = A)
+    (hA : Function.Injective A.mulVec) : D * A = 1 := by
+  refine ext_iff_mulVec.2 fun x ↦ hA ?_
+  rw [mulVec_mulVec, ← Matrix.mul_assoc, h, one_mulVec]
+
+end Semiring
+
+section CommRing
+
+variable [CommRing R] {A : Matrix m n R} {D : Matrix n m R}
+
+/-- If `D` is an inner inverse of `A` (`A * D * A = A`), then the range of `1 - D * A` is the
+kernel of `A`: the idempotent `1 - D * A` projects onto `ker A`. -/
+theorem range_mulVecLin_one_sub_mul_of_mul_mul_eq_self [DecidableEq n] (h : A * D * A = A) :
+    LinearMap.range (1 - D * A).mulVecLin = LinearMap.ker A.mulVecLin := by
+  refine le_antisymm ?_ fun x hx ↦ ⟨x, ?_⟩
+  · rintro _ ⟨x, rfl⟩
+    rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, Matrix.mul_sub,
+      Matrix.mul_one, ← Matrix.mul_assoc, h, sub_self, zero_mulVec]
+  · rw [LinearMap.mem_ker, mulVecLin_apply] at hx
+    rw [mulVecLin_apply, sub_mulVec, one_mulVec, ← mulVec_mulVec, hx, mulVec_zero, sub_zero]
+
+/-- If `D` is an inner inverse of `A` (`A * D * A = A`), then the kernel of `1 - A * D` is the
+range of `A`: the idempotent `1 - A * D` vanishes exactly on `range A`. -/
+theorem ker_mulVecLin_one_sub_mul_of_mul_mul_eq_self [DecidableEq m] (h : A * D * A = A) :
+    LinearMap.ker (1 - A * D).mulVecLin = LinearMap.range A.mulVecLin := by
+  apply le_antisymm
+  · intro y hy
+    refine ⟨D *ᵥ y, ?_⟩
+    rw [LinearMap.mem_ker, mulVecLin_apply, sub_mulVec, one_mulVec, sub_eq_zero] at hy
+    rw [mulVecLin_apply, mulVec_mulVec, ← hy]
+  · rintro _ ⟨x, rfl⟩
+    rw [LinearMap.mem_ker, mulVecLin_apply, mulVecLin_apply, mulVec_mulVec, Matrix.sub_mul,
+      Matrix.one_mul, h, sub_self, zero_mulVec]
+
+end CommRing
+
+end Matrix
