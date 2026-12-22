@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.RiemannSurface.Marking
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback.Isotopy
 
 /-!
-# The marked-surface quotient in tensor isotopy orbits
+# From the marked-surface quotient to the almost complex isotopy quotient
 
 A marking pulls the canonical almost complex structure of its carrier back to the reference
 surface. Two marked surfaces are equivalent exactly when their pulled-back structures are
@@ -17,9 +17,10 @@ related by a pullback along a diffeomorphism smoothly ambient isotopic to the id
 
 ## Main declarations
 
-* `TauCeti.MarkedRiemannSurface.toTensorIsotopyQuotient` embeds marked classes into the quotient
-  by `I.almostComplexIsotopySetoid S` on the reference surface `S`.
-* `TauCeti.MarkedRiemannSurface.toTensorIsotopyQuotient_mk` computes the image of a representative.
+* `TauCeti.MarkedRiemannSurface.toAlmostComplexIsotopyQuotient` embeds marked classes into
+  `Quotient (I.almostComplexIsotopySetoid S)` on the reference surface `S`.
+* `TauCeti.MarkedRiemannSurface.toAlmostComplexIsotopyQuotient_mk` computes the image of a
+  representative.
 
 ## References
 
@@ -44,9 +45,9 @@ variable {E : Type uE} {H : Type uH} {S : Type uS}
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace S] [ChartedSpace H S]
   [IsManifold I ∞ S] (o : Manifold.Orientation I S (Fin 2))
 
-/-- Pullback along the marking embeds the marked-surface quotient into the isotopy orbit quotient
-of smooth almost complex structures on the reference surface. -/
-def toTensorIsotopyQuotient :
+/-- Pullback along the marking embeds the marked-surface quotient into the almost complex isotopy
+quotient of the reference surface. -/
+def toAlmostComplexIsotopyQuotient :
     Quotient (setoid.{v} o) ↪ Quotient (I.almostComplexIsotopySetoid S) := by
   have hRel (X Y : MarkedRiemannSurface.{v} o) :
       (setoid o).r X Y ↔
@@ -61,10 +62,11 @@ def toTensorIsotopyQuotient :
   simp only [Quotient.map_mk] at hXY
   exact Quotient.sound ((hRel X Y).mpr (Quotient.exact hXY))
 
-/-- The image of a marked representative is the isotopy orbit of its pulled-back structure. -/
+/-- The image of a marked representative in the almost complex isotopy quotient is the class of
+its pulled-back structure. -/
 @[simp]
-theorem toTensorIsotopyQuotient_mk (X : MarkedRiemannSurface.{v} o) :
-    toTensorIsotopyQuotient o (Quotient.mk (setoid o) X) =
+theorem toAlmostComplexIsotopyQuotient_mk (X : MarkedRiemannSurface.{v} o) :
+    toAlmostComplexIsotopyQuotient o (Quotient.mk (setoid o) X) =
       Quotient.mk (I.almostComplexIsotopySetoid S) X.pullbackComplexStructure :=
   (rfl)
 
