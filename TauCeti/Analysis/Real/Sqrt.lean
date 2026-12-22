@@ -21,6 +21,8 @@ kernel `1 + x ^ 2 / a` into `1 + y ^ 2`. A square factor comes out of a square r
 absolute value: `√(x ^ 2 * y) = |x| * √y`, so a nonnegative factor `y` comes out against the
 quotient by it: `√(x * y) = y * √(x / y)`. Conjugating `t` by `√(u / t)` recovers `u`. For
 `0 ≤ a` and `0 ≤ x`, the square roots of `x / a` and `x / b` multiply to `x / √(a b)`.
+For `0 ≤ a` and `0 ≤ t`, a factor common to two square roots comes out:
+`√(a t) √(t b) = t √(a b)`.
 For `x > 0`, rescaling by `x` carries `(1 ± √(1 / x)) ^ 2` to `(1 ± √x) ^ 2`, which relates the
 spectral edges of Marchenko–Pastur laws of reciprocal ratios.
 Doubling the argument does not decrease the square root, with no sign hypothesis since `√x = 0`
@@ -346,6 +348,13 @@ theorem sqrt_div_mul_sqrt_div {a b x : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) :
       sqrt_mul_self hx]
   · rw [sqrt_eq_zero'.2 (div_nonpos_of_nonneg_of_nonpos hx hb.le),
       sqrt_eq_zero'.2 (mul_nonpos_of_nonneg_of_nonpos ha hb.le), mul_zero, div_zero]
+
+/-- A factor common to two square roots comes out: for `0 ≤ a` and `0 ≤ t`,
+`√(a t) √(t b) = t √(a b)`. -/
+theorem sqrt_mul_mul_sqrt_mul {a t : ℝ} (ha : 0 ≤ a) (ht : 0 ≤ t) (b : ℝ) :
+    √(a * t) * √(t * b) = t * √(a * b) := by
+  rw [sqrt_mul ha, sqrt_mul ht, sqrt_mul ha]
+  linear_combination √a * √b * mul_self_sqrt ht
 
 /-- Square roots of reciprocals multiply to `1`: if `0 ≤ a` and `a' * a = 1`, then
 `√a * √a' = 1`. -/

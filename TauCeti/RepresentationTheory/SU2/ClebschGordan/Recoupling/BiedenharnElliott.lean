@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recoupling.SixJ
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recoupling.Pentagon
 
 /-!
@@ -73,41 +74,6 @@ open Finset
 
 /-! ### The Biedenharn–Elliott identity -/
 
-/-- The square roots that the recoupling theorem puts in a term of the Biedenharn–Elliott identity,
-in the doubled arguments: `√((j₃ + 1)(x + 1)) √((j₁' + 1)(l₃ + 1)) √((x + 1)(l₁ + 1)) =
-√((j₁' + 1)(l₁ + 1)) √((j₃ + 1)(l₃ + 1)) (x + 1)`. -/
-private theorem sqrt_mul_sqrt_mul_sqrt (j₃ l₁ l₃ j₁' x : ℕ) :
-    Real.sqrt ((j₃ + 1) * (x + 1)) * Real.sqrt ((j₁' + 1) * (l₃ + 1)) *
-        Real.sqrt ((x + 1) * (l₁ + 1)) =
-      Real.sqrt ((j₁' + 1) * (l₁ + 1)) * Real.sqrt ((j₃ + 1) * (l₃ + 1)) * ((x + 1 : ℕ) : ℝ) := by
-  have hx := Real.mul_self_sqrt (show (0 : ℝ) ≤ x + 1 by positivity)
-  simp (disch := positivity) only [Real.sqrt_mul, Nat.cast_add_one]
-  linear_combination Real.sqrt ((j₃ : ℝ) + 1) * Real.sqrt ((j₁' : ℝ) + 1) *
-    Real.sqrt ((l₃ : ℝ) + 1) * Real.sqrt ((l₁ : ℝ) + 1) * hx
-
-/-- The signs that the recoupling theorem puts in a term of the Biedenharn–Elliott identity, in the
-doubled arguments: if the triples `(j₁ j₂ j₃)`, `(j₂' j₁' j₃)` and `(j₂' j₂ x)` have even
-perimeters, `(-1)^{(j₁ + j₂ + j₂' + j₁')/2} (-1)^{(j₁ + x + l₃' + l₂)/2}
-(-1)^{(j₂ + j₂' + l₃' + l₃)/2}` is `(-1)^{(j₃ + j₂' + l₃' + l₂)/2 + (j₁ + j₂ + l₁ + l₂)/2}` times
-`(-1)^{(j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂)/2} (-1)^{(l₃ + l₃' + x)/2}`. -/
-private theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow (j₁ j₂ j₃ l₁ l₂ l₃ j₁' j₂' l₃' x : ℕ)
-    (h₁ : Even (j₁ + j₂ + j₃)) (h₂ : Even (j₂' + j₁' + j₃)) (h₃ : Even (j₂' + j₂ + x)) :
-    (-1 : ℝ) ^ ((j₁ + j₂ + j₂' + j₁') / 2) * (-1) ^ ((j₁ + x + l₃' + l₂) / 2) *
-        (-1) ^ ((j₂ + j₂' + l₃' + l₃) / 2) =
-      (-1) ^ ((j₃ + j₂' + l₃' + l₂) / 2 + (j₁ + j₂ + l₁ + l₂) / 2) *
-        (-1) ^ ((j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂) / 2) * (-1) ^ ((l₃ + l₃' + x) / 2) := by
-  -- With the three perimeters written `k + k`, the exponents differ by the even number
-  -- `j₃ + l₁ + l₂`; `omega` sees only these three witnesses.
-  obtain ⟨k₁, hk₁⟩ := h₁
-  obtain ⟨k₂, hk₂⟩ := h₂
-  obtain ⟨k₃, hk₃⟩ := h₃
-  have hE : (j₃ + j₂' + l₃' + l₂) / 2 + (j₁ + j₂ + l₁ + l₂) / 2 +
-      (j₁ + j₂ + j₃ + j₁' + j₂' + l₁ + l₂) / 2 + (l₃ + l₃' + x) / 2 =
-        (j₁ + j₂ + j₂' + j₁') / 2 + (j₁ + x + l₃' + l₂) / 2 + (j₂ + j₂' + l₃' + l₃) / 2 +
-          2 * ((j₃ + l₁ + l₂) / 2) := by
-    omega
-  simp only [← pow_add, hE, neg_one_pow_add_two_mul]
-
 /-- A term of the three-recoupling side of the pentagon
 `TauCeti.SU2.recouplingCoefficient_pentagon`, for the four spins `j₁, j₂, j₂', l₃'` of total spin
 `l₂`, with `j₃, j₁', l₁, l₃, j` in the roles of `j₁₂, j₁₂₃, j₃₄, j₂₃₄, j₂₃` (the arguments are
@@ -140,14 +106,22 @@ private theorem recouplingCoefficient_mul_recouplingCoefficient_mul_recouplingCo
   swap
   · rw [sixJ_eq_zero_of_not_isTriad t]
     ring
+  -- The three square roots combine into the common factor times `x + 1`.
+  have hsqrt : Real.sqrt ((j₃ + 1) * (x + 1)) * Real.sqrt ((j₁' + 1) * (l₃ + 1)) *
+      Real.sqrt ((x + 1) * (l₁ + 1)) =
+        Real.sqrt ((j₁' + 1) * (l₁ + 1)) * Real.sqrt ((j₃ + 1) * (l₃ + 1)) * ((x + 1 : ℕ) : ℝ) := by
+    rw [mul_right_comm, Real.sqrt_mul_mul_sqrt_mul (by positivity) (by positivity),
+      Nat.cast_add_one]
+    simp (disch := positivity) only [Real.sqrt_mul]
+    ring
   calc _ = (-1 : ℝ) ^ ((j₁ + j₂ + j₂' + j₁') / 2) * (-1) ^ ((j₁ + x + l₃' + l₂) / 2) *
         (-1) ^ ((j₂ + j₂' + l₃' + l₃) / 2) *
         (Real.sqrt ((j₃ + 1) * (x + 1)) * Real.sqrt ((j₁' + 1) * (l₃ + 1)) *
           Real.sqrt ((x + 1) * (l₁ + 1))) *
         (sixJ j₁ j₁' x j₂' j₂ j₃ * sixJ l₃ l₃' x j₁' j₁ l₂ * sixJ l₃ l₃' x j₂' j₂ l₁) := by ring
     _ = _ := by
-      rw [neg_one_pow_mul_neg_one_pow_mul_neg_one_pow j₁ j₂ j₃ l₁ l₂ l₃ j₁' j₂' l₃' x t.2.1.even
-        t.2.2.1.even t.2.2.2.even, sqrt_mul_sqrt_mul_sqrt]
+      rw [neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_of_even j₁ j₂ j₃ l₁ l₂ l₃ j₁' j₂' l₃' x
+        t.2.1.even t.2.2.1.even t.2.2.2.even, hsqrt]
       ring
 
 /-- **The Biedenharn–Elliott identity** [Edmonds, (6.2.12)]; DLMF 34.5.16; [VK, §8.4.8]:
