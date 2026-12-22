@@ -12,17 +12,21 @@ import TauCeti.GroupTheory.FreeGroup.Basic
 # Evaluation of the invariant word algebra on crossed cocycles
 
 Let `N` be a group functor on commutative `k`-algebras with an action of `Q`, and let `q : Γ →* Q`
-be a homomorphism of groups. An invariant function on `n`-tuples in `N ⋊ Q` and a tuple `γ` in `Γ`
-give an invariant function on the crossed cocycles of `Γ` with values in `N`: a crossed cocycle `c`
-goes to the value at the tuple of the elements `(c (γ i), q (γ i))`. This file defines the
-homomorphism from the invariant word algebra to the invariant functions on crossed cocycles with
-these values.
+be a homomorphism of groups. In this file an *invariant function* is a function on points with
+values in the coefficient algebra that is natural in this algebra and invariant under the group
+functor `N`. The functor `N` acts on tuples in `N ⋊ Q` by conjugation, and on crossed cocycles by
+gauge transformations. Invariance under conjugation by `Q` is not a condition.
 
-For a free group on `n` letters this homomorphism is an isomorphism, because the tuple of the
-letters is a terminal object of the category of marked tuples. For other groups this file makes no
-claim. If `Γ` is a quotient of a free group `F`, then the crossed cocycles of `Γ` are a subfunctor
-of those of `F`, and an invariant function on this subfunctor need not be the restriction of an
-invariant function on the crossed cocycles of `F`.
+An invariant function on `n`-tuples in `N ⋊ Q` and a tuple `γ` in `Γ` give an invariant function on
+the crossed cocycles of `Γ` with values in `N`: a crossed cocycle `c` goes to the value at the tuple
+of the elements `(c (γ i), q (γ i))`. This file defines the homomorphism from the invariant word
+algebra to the invariant functions on crossed cocycles with these values.
+
+For a group with a free basis of `n` letters this homomorphism is an isomorphism, because the tuple
+of the letters is a terminal object of the category of marked tuples. For other groups this file
+makes no claim. If `Γ` is a quotient of a free group `F`, then the crossed cocycles of `Γ` are a
+subfunctor of those of `F`, and an invariant function on this subfunctor need not be the restriction
+of an invariant function on the crossed cocycles of `F`.
 
 The evaluation at one crossed cocycle is a homomorphism from the invariant word algebra to the
 coefficient algebra. It depends only on the gauge orbit. This is how a Langlands parameter gives a
@@ -32,7 +36,8 @@ character of the excursion algebra.
 
 * `TauCeti.InvariantWordAlgebra.cocycleComparison`: the homomorphism to the invariant functions on
   the crossed cocycles of `Γ`.
-* `TauCeti.InvariantWordAlgebra.freeGroupEquiv`: the comparison is an isomorphism for a free group.
+* `TauCeti.InvariantWordAlgebra.freeGroupEquiv`: the comparison is an isomorphism for a
+  free group of finite rank.
 * `TauCeti.InvariantWordAlgebra.evalCocycle`: the evaluation at a crossed cocycle.
 
 ## Main results
@@ -41,6 +46,7 @@ character of the excursion algebra.
 * `TauCeti.InvariantWordAlgebra.cocycleComparison_map`: naturality in the group `Γ`.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_smul`: gauge invariance of the evaluation.
 * `TauCeti.InvariantWordAlgebra.evalCocycle_map`: naturality in the coefficient algebra.
+* `TauCeti.InvariantWordAlgebra.evalCocycle_comap`: naturality in the group `Γ`.
 
 ## References
 
@@ -72,10 +78,10 @@ private theorem cocycleInvariantsMap_mark_comp {X Y : MarkedTuple Γ} (u : X ⟶
   rw [← cocycleInvariantsMap_comp]
   simp only [u.mark_comp]
 
-/-- The homomorphism from the invariant word algebra to the invariant functions on the crossed
-cocycles of `Γ`. The class of `f` at a tuple `γ` goes to the function that sends a crossed cocycle
-`c` to the value of `f` at the tuple of the elements `(c (γ i), q (γ i))`
-(`cocycleComparison_ι_apply`). -/
+/-- The homomorphism from the invariant word algebra to the functions on the crossed cocycles of `Γ`
+that are natural in the coefficient algebra and invariant under the gauge action of `N`. The class
+of `f` at a tuple `γ` goes to the function that sends a crossed cocycle `c` to the value of `f` at
+the tuple of the elements `(c (γ i), q (γ i))` (`cocycleComparison_ι_apply`). -/
 def cocycleComparison : InvariantWordAlgebra N φ hφ q →ₐ[k] cocycleInvariants N φ hφ q :=
   descCocycle q (fun X ↦ cocycleInvariantsMap N φ hφ X.mark rfl)
     (cocycleInvariantsMap_mark_comp N φ hφ q)
@@ -89,11 +95,19 @@ theorem cocycleComparison_ιCocycle (μ : FreeGroup (Fin n) →* Γ)
   descCocycle_ιCocycle q (fun X ↦ cocycleInvariantsMap N φ hφ (η' := q) X.mark rfl)
     (cocycleInvariantsMap_mark_comp N φ hφ q) ⟨n, μ⟩ F
 
+/-- The composite of the comparison with a structure map of the colimit. -/
+@[simp]
+theorem cocycleComparison_comp_ιCocycle (μ : FreeGroup (Fin n) →* Γ) :
+    (cocycleComparison N φ hφ q).comp (ιCocycle N φ hφ q μ) = cocycleInvariantsMap N φ hφ μ rfl :=
+  AlgHom.ext (cocycleComparison_ιCocycle N φ hφ q μ)
+
 /-- The value of the comparison on a generator class. -/
 @[simp]
 theorem cocycleComparison_ι_apply (γ : Fin n → Γ) (f : invariants N φ hφ n) (R : CommAlgCat.{a} k)
     (c : CrossedCocycle ((φ R).comp q)) :
     (cocycleComparison N φ hφ q (ι N φ hφ q γ f)).val R c = f.val R (c.toSemidirectHom ∘ γ) := by
+  -- The restriction `c.comap (FreeGroup.lift γ)` is a crossed cocycle for the homomorphism
+  -- `q.comp (FreeGroup.lift γ)`: the two actions agree by `MonoidHom.comp_assoc`, which is `rfl`.
   rw [cocycleComparison, descCocycle_ι,
     cocycleInvariantsMap_apply_eq N φ hφ (FreeGroup.lift γ) rfl _ c (c.comap (FreeGroup.lift γ))
       (CrossedCocycle.comap_apply c _), toCocycleInvariants_apply]
@@ -105,42 +119,93 @@ theorem cocycleComparison_ι_apply (γ : Fin n → Γ) (f : invariants N φ hφ 
 invariant word algebras and the pullback of invariant functions along the restriction of crossed
 cocycles. -/
 @[simp]
+theorem cocycleComparison_comp_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
+    (hg : q'.comp g = q) :
+    (cocycleComparison N φ hφ q').comp (map N φ hφ g hg) =
+      (cocycleInvariantsMap N φ hφ g hg).comp (cocycleComparison N φ hφ q) :=
+  algHom_ext_ιCocycle fun X ↦ AlgHom.ext fun F ↦ by
+    simp only [AlgHom.comp_apply, map_ιCocycle, cocycleComparison_ιCocycle,
+      cocycleInvariantsMap_cocycleInvariantsMap, MonoidHom.comp_id]
+
+/-- The naturality of the comparison in the group, on elements. -/
+@[simp]
 theorem cocycleComparison_map {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
     (hg : q'.comp g = q) (x : InvariantWordAlgebra N φ hφ q) :
     cocycleComparison N φ hφ q' (map N φ hφ g hg x) =
-      cocycleInvariantsMap N φ hφ g hg (cocycleComparison N φ hφ q x) := by
-  refine AlgHom.congr_fun (φ₁ := (cocycleComparison N φ hφ q').comp (map N φ hφ g hg))
-    (φ₂ := (cocycleInvariantsMap N φ hφ g hg).comp (cocycleComparison N φ hφ q))
-    (algHom_ext_ιCocycle fun X ↦ AlgHom.ext fun F ↦ ?_) x
-  simp only [AlgHom.comp_apply, map_ιCocycle, cocycleComparison_ιCocycle,
-    cocycleInvariantsMap_cocycleInvariantsMap, MonoidHom.comp_id]
+      cocycleInvariantsMap N φ hφ g hg (cocycleComparison N φ hφ q x) :=
+  AlgHom.congr_fun (cocycleComparison_comp_map N φ hφ q g hg) x
 
 section FreeGroup
 
-variable (q : FreeGroup (Fin n) →* Q)
+variable (e : FreeGroup (Fin n) ≃* Γ)
 
-/-- **The invariant word algebra of a free group.** For a free group on `n` letters the comparison
-with the invariant functions on crossed cocycles is an isomorphism. The inverse is the structure map
-at the tuple of the letters. -/
+/-- The pullback along a homomorphism with the values of the identity is the identity. -/
+private theorem cocycleInvariantsMap_eq_self {Δ : Type*} [Group Δ] {η : Δ →* Q} (f : Δ →* Δ)
+    (h : η.comp f = η) (hf : ∀ δ, f δ = δ) (F : cocycleInvariants N φ hφ η) :
+    cocycleInvariantsMap N φ hφ f h F = F :=
+  Subtype.ext <| funext fun _ ↦ funext fun c ↦
+    cocycleInvariantsMap_apply_eq N φ hφ f h F c c fun δ ↦ congrArg c (hf δ).symm
+
+private theorem bijective_cocycleInvariantsMap :
+    Function.Bijective (cocycleInvariantsMap N φ hφ (η' := q) e.toMonoidHom rfl) := by
+  refine Function.bijective_iff_has_inverse.mpr ⟨cocycleInvariantsMap N φ hφ e.symm.toMonoidHom
+    (by ext γ; simp), fun F ↦ ?_, fun F ↦ ?_⟩
+  · rw [cocycleInvariantsMap_cocycleInvariantsMap]
+    exact cocycleInvariantsMap_eq_self N φ hφ _ _ e.symm_apply_apply F
+  · rw [cocycleInvariantsMap_cocycleInvariantsMap]
+    exact cocycleInvariantsMap_eq_self N φ hφ _ _ e.apply_symm_apply F
+
+/-- The structure map at a free basis is bijective, because the tuple of the basis is terminal. -/
+private theorem bijective_ιCocycle : Function.Bijective (ιCocycle N φ hφ q e.toMonoidHom) := by
+  have := (isColimitCocycleInvariantsCocone N φ hφ q).isIso_ι_app_of_isTerminal
+    ⟨n, e.toMonoidHom⟩ (MarkedTuple.isTerminalOfBijective _ e.bijective)
+  exact (CommAlgCat.algEquivOfIso (asIso ((cocycleInvariantsCocone N φ hφ q).ι.app
+    ⟨n, e.toMonoidHom⟩))).bijective.comp ULift.up_bijective
+
+include e in
+private theorem bijective_cocycleComparison :
+    Function.Bijective (cocycleComparison N φ hφ q) := by
+  refine (Function.Bijective.of_comp_iff _ (bijective_ιCocycle N φ hφ q e)).mp ?_
+  convert bijective_cocycleInvariantsMap N φ hφ q e using 1
+  exact funext (cocycleComparison_ιCocycle N φ hφ q e.toMonoidHom)
+
+/-- **The invariant word algebra of a free group of finite rank.** If `e` is a free basis of `Γ`
+with `n` letters, then the comparison with the invariant functions on crossed cocycles is an
+isomorphism.
+The inverse is the pullback along `e.symm`, followed by the structure map at `e`
+(`freeGroupEquiv_symm_apply`). -/
 def freeGroupEquiv : InvariantWordAlgebra N φ hφ q ≃ₐ[k] cocycleInvariants N φ hφ q :=
-  .ofAlgHom (cocycleComparison N φ hφ q) (ιCocycle N φ hφ q (MonoidHom.id _))
-    (AlgHom.ext fun F ↦ (cocycleComparison_ιCocycle N φ hφ q (MonoidHom.id _) F).trans
-      (AlgHom.congr_fun (cocycleInvariantsMap_id N φ hφ) F))
-    (algHom_ext_ιCocycle fun X ↦ AlgHom.ext fun F ↦
-      (congrArg _ (cocycleComparison_ιCocycle N φ hφ q X.mark F)).trans
-        (ιCocycle_cocycleInvariantsMap N φ hφ q X.mark (MonoidHom.id_comp _) F))
+  .ofBijective (cocycleComparison N φ hφ q) (bijective_cocycleComparison N φ hφ q e)
 
-/-- The isomorphism for a free group is the comparison. -/
+/-- The isomorphism for a free group of finite rank is the comparison. -/
 @[simp]
 theorem freeGroupEquiv_apply (x : InvariantWordAlgebra N φ hφ q) :
-    freeGroupEquiv N φ hφ q x = cocycleComparison N φ hφ q x :=
+    freeGroupEquiv N φ hφ q e x = cocycleComparison N φ hφ q x :=
   (rfl)
 
-/-- The inverse of the isomorphism for a free group is the structure map at the identity. -/
+/-- The isomorphism for a free group of finite rank, as a homomorphism of algebras. -/
+@[simp]
+theorem toAlgHom_freeGroupEquiv :
+    (freeGroupEquiv N φ hφ q e).toAlgHom = cocycleComparison N φ hφ q :=
+  AlgHom.ext (freeGroupEquiv_apply N φ hφ q e)
+
+/-- The inverse of the isomorphism for a free group of finite rank is the pullback along `e.symm`,
+followed by the structure map at the free basis `e`. -/
 @[simp]
 theorem freeGroupEquiv_symm_apply (F : cocycleInvariants N φ hφ q) :
-    (freeGroupEquiv N φ hφ q).symm F = ιCocycle N φ hφ q (MonoidHom.id _) F :=
-  (rfl)
+    (freeGroupEquiv N φ hφ q e).symm F = ιCocycle N φ hφ q e.toMonoidHom
+      (cocycleInvariantsMap N φ hφ e.symm.toMonoidHom (by ext γ; simp) F) := by
+  rw [AlgEquiv.symm_apply_eq, freeGroupEquiv_apply, cocycleComparison_ιCocycle,
+    cocycleInvariantsMap_cocycleInvariantsMap]
+  exact (cocycleInvariantsMap_eq_self N φ hφ _ _ e.apply_symm_apply F).symm
+
+/-- The inverse of the isomorphism for a free group of finite rank, as a homomorphism of
+algebras. -/
+@[simp]
+theorem toAlgHom_symm_freeGroupEquiv :
+    (freeGroupEquiv N φ hφ q e).symm.toAlgHom = (ιCocycle N φ hφ q e.toMonoidHom).comp
+      (cocycleInvariantsMap N φ hφ e.symm.toMonoidHom (by ext γ; simp)) :=
+  AlgHom.ext (freeGroupEquiv_symm_apply N φ hφ q e)
 
 end FreeGroup
 
@@ -166,6 +231,14 @@ theorem evalCocycle_ι (c : CrossedCocycle ((φ R).comp q)) (γ : Fin n → Γ)
     evalCocycle c (ι N φ hφ q γ f) = f.val R (c.toSemidirectHom ∘ γ) := by
   rw [evalCocycle_apply, cocycleComparison_ι_apply]
 
+/-- The evaluation on the values of a structure map of the colimit. -/
+@[simp]
+theorem evalCocycle_ιCocycle (c : CrossedCocycle ((φ R).comp q)) (μ : FreeGroup (Fin n) →* Γ)
+    (F : cocycleInvariants N φ hφ (q.comp μ)) :
+    evalCocycle c (ιCocycle N φ hφ q μ F) = F.val R (c.comap μ) := by
+  rw [evalCocycle_apply, cocycleComparison_ιCocycle]
+  exact cocycleInvariantsMap_apply_eq N φ hφ μ rfl F c _ (CrossedCocycle.comap_apply c μ)
+
 /-- Gauge equivalent crossed cocycles give the same evaluation. -/
 @[simp]
 theorem evalCocycle_smul (g : N.obj R) (c : CrossedCocycle ((φ R).comp q)) :
@@ -175,12 +248,34 @@ theorem evalCocycle_smul (g : N.obj R) (c : CrossedCocycle ((φ R).comp q)) :
     exact (mem_cocycleInvariants.mp (cocycleComparison N φ hφ q x).property).2 R g c
 
 /-- The evaluation is natural in the coefficient algebra. -/
+@[simp]
 theorem evalCocycle_map (f : R ⟶ S) (c : CrossedCocycle ((φ R).comp q)) :
     evalCocycle (hφ := hφ) (c.map (N.map f).hom fun γ n ↦ hφ f (q γ) n) =
       f.hom.comp (evalCocycle c) :=
   AlgHom.ext fun x ↦ by
     rw [AlgHom.comp_apply, evalCocycle_apply, evalCocycle_apply]
     exact ((mem_cocycleInvariants.mp (cocycleComparison N φ hφ q x).property).1 f c).symm
+
+/-- The evaluation is natural in the group: for a homomorphism `g : Γ →* Γ'` over `Q`, the
+evaluation at `c` after the map of invariant word algebras is the evaluation at the restriction of
+`c` along `g`. The change of coefficients along the identity only replaces the action through
+`q'.comp g` by the equal action through `q`. -/
+@[simp]
+theorem evalCocycle_comap {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
+    (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) :
+    (evalCocycle c).comp (map N φ hφ g hg) =
+      evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) :=
+  AlgHom.ext fun x ↦ by
+    rw [AlgHom.comp_apply, evalCocycle_apply, evalCocycle_apply, cocycleComparison_map,
+      cocycleInvariantsMap_apply]
+
+/-- The naturality of the evaluation in the group, on elements. -/
+@[simp]
+theorem evalCocycle_comap_apply {Γ' : Type*} [Group Γ'] {q' : Γ' →* Q} (g : Γ →* Γ')
+    (hg : q'.comp g = q) (c : CrossedCocycle ((φ R).comp q')) (x : InvariantWordAlgebra N φ hφ q) :
+    evalCocycle c (map N φ hφ g hg x) =
+      evalCocycle ((c.comap g).map (MonoidHom.id _) fun γ n ↦ by simp [← hg]) x :=
+  AlgHom.congr_fun (evalCocycle_comap g hg c) x
 
 end Eval
 
