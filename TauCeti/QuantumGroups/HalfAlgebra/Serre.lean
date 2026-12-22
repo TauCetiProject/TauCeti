@@ -41,7 +41,7 @@ neighbouring summands to `Lᵢ Sᵢⱼ` cancel in pairs.
 * `TauCeti.serreSum_mem_halfRadical`: the quantum Serre elements lie in the radical `J`.
 * `TauCeti.serreSum_halfGenerator_eq_zero`: the quantum Serre relations hold in `f`.
 * `TauCeti.qCommString_halfGenerator_serreLength_eq_zero`: the same relations as the vanishing of
-  a `q`-commutator string.
+  a `q`-commutator string, if `[1 - aᵢⱼ]! ≠ 0` at `qᵢ`.
 * `TauCeti.star_serreSum`, `TauCeti.diagScale_serreSum`: word reversal and the diagonal
   scalings send `Sᵢⱼ` to a scalar multiple of itself; `TauCeti.diagScale_quantumDividedPower_ι`
   does the same for the divided powers `θᵢ^(r)`.
@@ -248,7 +248,7 @@ theorem serreSum_halfGenerator_eq_zero {i j : I} (hij : i ≠ j)
   simpa only [map_serreSum, halfMk_ι] using h
 
 /-- The `q`-commutator string of `θⱼ` under `θᵢ` of length `1 - aᵢⱼ` vanishes, by the quantum Serre
-relation. -/
+relation, if `[1 - aᵢⱼ]! ≠ 0` at `qᵢ`. -/
 theorem qCommString_halfGenerator_serreLength_eq_zero {i j : I} (hij : i ≠ j)
     (hfac : quantumFactorial (q ^ D.symmetrizer i) (D.serreLength i j) ≠ 0) :
     qCommString (q ^ D.symmetrizer i) (D.cartan i j)
