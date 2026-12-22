@@ -43,7 +43,7 @@ subsequence, with the energy bound `E₀ = A + 2 (B₀ + B₁ + B_∞)`:
   translated by `Rₖ + 3` converge, off the translates of a finite set `Z_q` of the strip, to a
   `C¹` solution `w_q` of the negative PSS plane data of the end Hamiltonian
   `H'_q = TauCeti.Floer.positiveEndHamiltonian H q`
-  (`exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane`).
+  (`exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparison_plane`).
 * **The necks.** Along the neck of each end `q`, the readings `uₖ ∘ φ'_q` converge to a chain of
   Floer cylinders of `H'_q(t) dt` and `J_q(±t)`, sphere bubbles being allowed at their bubbling
   points, with no energy concentrating elsewhere in the neck
@@ -65,9 +65,12 @@ Nondegeneracy enters in two forms, as in the pair-of-pants broken limit
 (`exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_of_cylindrical`): the
 orbits of `H_q` for the end orbits of the limit on the pair of pants, and the orbits of `H'_q` for
 the planes and the levels. They differ only on the output end, where the orbits of `H'_∞` are
-those of `H_∞` run backwards. The bubble trees at the bubbling points of the PSS planes and of the
-levels, the pole of the output plane and the energy carried by the necks between the pieces and the
-levels are not treated here.
+those of `H_∞` run backwards. Along its own subsequence, the limit on each PSS plane piece carries
+a bubble tree at every bubbling point
+(`exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparison_plane`), but these
+trees are not carried into the broken configuration here; nor are the bubble trees at the bubbling
+points of the levels, the pole of the output plane and the energy carried by the necks between the
+pieces and the levels.
 
 ## References
 
@@ -101,7 +104,7 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 /-- The limit of the solutions `u` of the comparison family for the parameters `R` on the PSS plane
 piece of the end `q`, read in the positive end chart translated by `R + 3`, with the threshold `δ`
 and the energy bound `E₀`, as in the conclusion of
-`exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane`. -/
+`exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparison_plane`. -/
 private def IsPlaneLimit (ω : SmoothTwoForm I M) (H : Puncture → ℝ → M → ℝ)
     (J : Puncture → ℝ → SmoothAlmostComplexStructure I M) (h₀ : ω.Compatible J₀)
     (hJ : ∀ q t, ω.Tames (J q t)) (e : M → F) (q : Puncture) (δ E₀ : ℝ) (R : ℕ → ℝ)
@@ -165,7 +168,7 @@ private theorem eventually_tendsto_positiveEndChart_add_atBot (he : Continuous e
   exact (he.tendsto _).comp (hpt (s, 0) (by simpa using hs))
 
 /-- **The limits on the three PSS plane pieces.** Under the hypotheses of
-`exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane` at every end,
+`exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparison_plane` at every end,
 there are thresholds `δP q > 0` such that every sequence `uₖ` of smooth solutions of the comparison
 family for parameters `2 ≤ Rₖ → ∞`, with integrable symplectic area density and area at most `A`,
 has one subsequence along which it converges on the PSS plane pieces of all three ends, with the
@@ -205,12 +208,12 @@ private theorem exists_pos_forall_exists_strictMono_forall_isPlaneLimit [FiniteD
         IsPlaneLimit ω H J h₀ hJ e q (δP q) (A + 2 * ∑ q, B q) (fun n ↦ R (ψ n))
           (fun n ↦ u (ψ n)) := by
   choose δP hδP hP using fun q ↦
-    exists_pos_forall_tendstoUniformly_atBot_off_translates_cappedComparison_plane hω h₀ hJ q
+    exists_pos_forall_tendstoUniformly_atBot_and_isBubbleTree_cappedComparison_plane hω h₀ hJ q
       (hJp q) (hJs q) hH (fun r ↦ (hHs r).of_le (by norm_num)) (hHs q) hB he he_inj hde (hnd' q)
   refine ⟨δP, hδP, fun R u A hR hR2 hu hfl hA harea ↦ extraction_forall_mem_finset
     (fun q _ ψ hψ ↦ ?_) fun q _ ψ ψ' hψ' h ↦ IsPlaneLimit.comp h hψ'⟩
   obtain ⟨ψ', Z, w, m, hψ', hZ, hcard, hconc, -, hw, hwper, hloc, hpt, -, hfl', hint, hm, -,
-    hE, hx⟩ := hP q (R := fun n ↦ R (ψ n)) (u := fun n ↦ u (ψ n)) (hR.comp hψ.tendsto_atTop)
+    hE, -, hx⟩ := hP q (R := fun n ↦ R (ψ n)) (u := fun n ↦ u (ψ n)) (hR.comp hψ.tendsto_atTop)
       (fun _ ↦ hR2 _) (fun _ ↦ hu _) (fun _ ↦ hfl _) (fun _ ↦ hA _) (fun _ ↦ harea _)
   -- The masses of the bubbling points are positive, so the energy of the limit is at most `E₀`.
   have hm0 : 0 ≤ ∑ z ∈ Z, m z := Finset.sum_nonneg fun z hz ↦ (hδP q).le.trans (hm z hz)

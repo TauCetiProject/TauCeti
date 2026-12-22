@@ -289,7 +289,8 @@ theorem isUniformlyMostPowerfulTest_intervalTest (ν : Measure X) (T : X → ℝ
           {η | η₁.val < η.val ∧ η.val < η₂.val} α (fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂) := by
   intro P h₁ h₂
   have hφ : IsStatisticalTest fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂ :=
-    isStatisticalTest_intervalTest hT c₁ c₂ hγ₁ hγ₂
+    isStatisticalTest_intervalTest hT measurable_const measurable_const measurable_const
+      measurable_const (fun _ ↦ hγ₁) (fun _ ↦ hγ₂)
   rcases eq_zero_or_neZero ν with rfl | hν
   · -- For the zero reference measure every power vanishes.
     have hP (η : U) : P η = 0 := exponentialFamilyMeasure_zero_measure T η.val
