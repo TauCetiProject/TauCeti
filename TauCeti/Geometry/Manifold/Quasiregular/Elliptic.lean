@@ -19,7 +19,7 @@ orientation (`TauCeti.Manifold.Orientation.euclideanSpace`). It is quasiregularl
 
 Constant maps are `K`-quasiregular for every `K ≥ 1`, so the maps in the definition have to be
 non-constant: otherwise every nonempty `N` would be elliptic. `ℝⁿ` itself is `K`-quasiregularly
-elliptic for every `K ≥ 1`, through the identity.
+elliptic exactly when `K ≥ 1`, through the identity.
 
 ## Main definitions
 
@@ -105,14 +105,14 @@ theorem IsQuasiregularlyElliptic.eventually_isKQuasiregularlyElliptic
   obtain ⟨K, hK⟩ := isQuasiregularlyElliptic_iff_exists_isKQuasiregularlyElliptic.mp h
   exact Filter.eventually_atTop.mpr ⟨K, fun _ ↦ hK.weaken⟩
 
-/-- `ℝⁿ` is `K`-quasiregularly elliptic for every `K ≥ 1`, through the identity. -/
+/-- `ℝⁿ` with its standard orientation is `K`-quasiregularly elliptic exactly when `1 ≤ K`. -/
 @[simp]
 theorem isKQuasiregularlyElliptic_euclideanSpace_iff :
     IsKQuasiregularlyElliptic (Manifold.Orientation.euclideanSpace n) K ↔ 1 ≤ K := by
   refine ⟨IsKQuasiregularlyElliptic.one_le, fun hK ↦ ⟨id, ?_, exists_pair_ne _⟩⟩
   exact (isKQuasiregularMap_id_iff _).mpr hK
 
-/-- `ℝⁿ` is quasiregularly elliptic. -/
+/-- `ℝⁿ` with its standard orientation is quasiregularly elliptic. -/
 theorem isQuasiregularlyElliptic_euclideanSpace :
     IsQuasiregularlyElliptic (Manifold.Orientation.euclideanSpace n) :=
   (isKQuasiregularlyElliptic_euclideanSpace_iff.mpr le_rfl).isQuasiregularlyElliptic
