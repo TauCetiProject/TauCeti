@@ -7,26 +7,26 @@ module
 
 public import TauCeti.Algebra.MonoidAlgebra.PairingEvaluation
 public import TauCeti.QuantumGroups.RootOfUnity.LevelPairing
-public import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # The lattice `M_ℓ` as the radical of a pairing at a root of unity
 
-Let `P` be a root datum with base `b`, weight lattice `M`, a symmetrizer `d` and a level `ℓ > 0`,
-and let `ℓ_β = ℓ / gcd(ℓ, d_β)`. The lattice `M_ℓ` spanned by the `ℓ_β β`
+Let `P` be a root datum with base `b`, weight lattice `M`, a symmetrizer `d` and a level `ℓ`, and
+let `ℓ_β = ℓ / gcd(ℓ, d_β)`. The lattice `M_ℓ` spanned by the `ℓ_β β`
 (`RootPairing.levelLattice`) is the lattice of translations of the level-`ℓ` affine Weyl group. It
 is spanned by the `ℓ_i α_i` for the simple roots `α_i`
 (`RootPairing.IsSymmetrizer.levelLattice_eq_closure_support`).
 
-Let `u` have order `ℓ`; for a quantum group at `q`, `u = q²`. Consider a pairing `B` of `M` with a
-monoid `G` of evaluation points, with `B(α_i, g) = u ^ (d_i y_i(g))` for integers `y_i(g)`. The
-example is `B(x, ν) = q ^ (2 (x, ν))` for weights `ν`, where `y_i(ν) = ⟨ν, α_i^∨⟩`. The number
-`2 (x, ν)` can be a fraction, with a denominator `e` that does not depend on `x` and `ν`, so this
-`B` is defined after the choice of an `e`-th root of `q`. Suppose that for each `i` there is a point
-`g` with `y_j(g) ≡ δ_ij` modulo `ℓ`; for weights `ν` this holds when the fundamental weights are
-among the points. Then an element of the root lattice pairs trivially with every point exactly when
-it lies in `M_ℓ` (`RootPairing.IsSymmetrizer.pairing_eq_one_iff_mem_levelLattice`).
+Let `u` have order `ℓ`, where `ℓ = 0` means that the order is infinite; for a quantum group at `q`,
+`u = q²`. Consider a pairing `B` of `M` with a monoid `G` of evaluation points, with `B(α_i, g) = u
+^ (d_i y_i(g))` for integers `y_i(g)`. The example is `B(x, ν) = q ^ (2 (x, ν))` for weights `ν`,
+where `y_i(ν) = ⟨ν, α_i^∨⟩`. The number `2 (x, ν)` can be a fraction, with a denominator `e` that
+does not depend on `x` and `ν`, so this `B` is defined after the choice of an `e`-th root of `q`.
+Suppose that for each `i` there is a point `g` with `y_j(g) ≡ δ_ij` modulo `ℓ`; for weights `ν` this
+holds when the fundamental weights are among the points. Then an element of the root lattice pairs
+trivially with every point exactly when it lies in `M_ℓ`
+(`RootPairing.IsSymmetrizer.pairing_eq_one_iff_mem_levelLattice`).
 
 So the evaluations `e^x ↦ r(x) B(x, g)` detect whether an element of the group algebra supported on
 one coset of the root lattice vanishes modulo `M_ℓ`
@@ -96,8 +96,6 @@ theorem reflection_mem_levelLattice (i : ι) {x : M} (hx : x ∈ P.levelLattice 
   | add x y _ _ hx hy => rw [map_add]; exact add_mem hx hy
   | neg x _ hx => rw [map_neg]; exact neg_mem hx
 
-variable [NeZero ℓ]
-
 /-- `ℓ_j` divides `ℓ_i ⟨α_i, α_j^∨⟩`. -/
 theorem rootLevel_dvd_rootLevel_mul_pairing (i j : ι) :
     (rootLevel d ℓ j : ℤ) ∣ rootLevel d ℓ i * P.pairing i j := by
@@ -108,8 +106,8 @@ theorem rootLevel_dvd_rootLevel_mul_pairing (i j : ι) :
   have hi : (rootLevel d ℓ i : ℤ) * (ℓ.gcd (d i) : ℕ) = ℓ := by exact_mod_cast rootLevel_mul_gcd i
   have hj : (rootLevel d ℓ j : ℤ) * (ℓ.gcd (d j) : ℕ) = ℓ := by exact_mod_cast rootLevel_mul_gcd j
   have h0 : ((ℓ.gcd (d i) : ℕ) : ℤ) * (ℓ.gcd (d j) : ℕ) ≠ 0 := by
-    have h (m : ℕ) : ((ℓ.gcd m : ℕ) : ℤ) ≠ 0 :=
-      Nat.cast_ne_zero.mpr (Nat.gcd_pos_of_pos_left _ (NeZero.pos ℓ)).ne'
+    have h (m : ι) : ((ℓ.gcd (d m) : ℕ) : ℤ) ≠ 0 :=
+      Nat.cast_ne_zero.mpr (Nat.gcd_pos_of_pos_right _ (hd.pos m)).ne'
     exact mul_ne_zero (h _) (h _)
   refine ⟨k, mul_right_cancel₀ h0 ?_⟩
   linear_combination ((ℓ.gcd (d j) : ℕ) : ℤ) * P.pairing i j * hi -
@@ -210,7 +208,7 @@ theorem pairing_eq_one_iff_mem_levelLattice {x : M} (hx : x ∈ P.rootSpan ℤ) 
   have h5 : (rootLevel d ℓ i : ℤ) ∣ c i := by
     rw [← Int.natAbs_dvd_natAbs, Int.natAbs_natCast]
     rw [← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast] at h4
-    have hpos := Nat.gcd_pos_of_pos_left (d i) (NeZero.pos ℓ)
+    have hpos := Nat.gcd_pos_of_pos_right ℓ (hd.pos i)
     rw [rootLevel_def]
     refine (Nat.coprime_div_gcd_div_gcd hpos).dvd_of_dvd_mul_right (n := d i / ℓ.gcd (d i)) ?_
     rw [← Nat.mul_div_assoc _ (ℓ.gcd_dvd_right (d i))]
