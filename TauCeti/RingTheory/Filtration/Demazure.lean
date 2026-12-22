@@ -104,6 +104,8 @@ itself.
   type `μ - 1` on `x.comapMkQ`.
 * `Ideal.DemazureFiltration.equivSigma`: Demazure filtrations of type `μ` as pairs of a
   Grassmannian point and a filtration of type `μ - 1` on its kernel.
+* `Ideal.DemazureFiltration.congr`: transport along an equality of ideals and a linear equivalence
+  of modules.
 * `Ideal.DemazureFiltration.ofStableFiltration`: the `I`-adic filtration of a module of exact type
   `μ` over an arbitrary base, whose `I`-adic graded pieces are finite locally free over `A ⧸ I` of
   the column ranks.
@@ -542,6 +544,68 @@ theorem equivSigma_symm_apply
   (rfl)
 
 end Grassmannian
+
+section Congr
+
+variable {J K : Ideal A} {M' M'' : Type*} [AddCommGroup M'] [Module A M'] [AddCommGroup M'']
+  [Module A M'']
+
+/-- The image of a Demazure filtration under a linear equivalence, for an ideal equal to `I`. -/
+private noncomputable def congrAux (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M) :
+    J.DemazureFiltration μ M' :=
+  -- The graded pieces of the image are those of `F`.
+  have hgr i := by
+    have := F.finite_gr i
+    have := F.projective_gr i
+    exact gr_of_linearEquiv (F.rankAtStalk_gr i)
+      ((e.toLinearMap.mapSubquotientEquivOfInjective e.injective (F.N (i + 1)) (F.N i)).baseChange
+        A (A ⧸ I))
+  { N i := (F.N i).map e.toLinearMap
+    mono i := Submodule.map_mono (F.mono i)
+    smul_le i := by
+      rw [← h, ← Submodule.map_smul'']
+      exact Submodule.map_mono (F.smul_le i)
+    N_zero := by rw [F.N_zero, Submodule.map_top, LinearEquiv.range]
+    N_eq_bot_of_forall_le i hi := by rw [F.N_eq_bot_of_forall_le i hi, Submodule.map_bot]
+    finite_gr i := by subst h; exact (hgr i).1
+    projective_gr i := by subst h; exact (hgr i).2.1
+    rankAtStalk_gr i := by subst h; exact (hgr i).2.2 }
+
+/-- **Transport of Demazure filtrations.** An equality `I = J` of ideals and a linear equivalence
+`e : M ≃ₗ[A] M'` identify the Demazure filtrations of type `μ` on `M` for `I` with those on `M'`
+for `J`, by taking images of the steps under `e`. -/
+noncomputable def congr (h : I = J) (e : M ≃ₗ[A] M') :
+    I.DemazureFiltration μ M ≃ J.DemazureFiltration μ M' where
+  toFun := congrAux h e
+  invFun := congrAux h.symm e.symm
+  left_inv F := ext fun i ↦ by simp [congrAux, ← Submodule.map_comp]
+  right_inv F := ext fun i ↦ by simp [congrAux, ← Submodule.map_comp]
+
+/-- The steps of the transported filtration are the images of the steps. -/
+@[simp]
+theorem congr_N (h : I = J) (e : M ≃ₗ[A] M') (F : I.DemazureFiltration μ M) (i : ℕ) :
+    (congr h e F).N i = (F.N i).map e.toLinearMap :=
+  (rfl)
+
+/-- The inverse of transport is transport along the inverse. -/
+@[simp]
+theorem congr_symm (h : I = J) (e : M ≃ₗ[A] M') :
+    (congr h e : I.DemazureFiltration μ M ≃ _).symm = congr h.symm e.symm :=
+  (rfl)
+
+/-- Transport along the identity is the identity. -/
+@[simp]
+theorem congr_refl : (congr rfl (.refl A M) : I.DemazureFiltration μ M ≃ _) = .refl _ :=
+  Equiv.ext fun F ↦ ext fun i ↦ by simp
+
+/-- Transport along a composite is the composite of the transports. -/
+theorem congr_trans (h : I = J) (h' : J = K) (e : M ≃ₗ[A] M') (e' : M' ≃ₗ[A] M'') :
+    (congr h e : I.DemazureFiltration μ M ≃ _).trans (congr h' e') =
+      congr (h.trans h') (e.trans e') :=
+  Equiv.ext fun F ↦ ext fun i ↦ by
+    simp [← LinearEquiv.comp_coe, Submodule.map_comp]
+
+end Congr
 
 section ExactType
 
