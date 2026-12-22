@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Analysis.Sobolev.Local.FirstOrder.Poincare
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Convex.Exhaustion
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
@@ -16,10 +17,8 @@ import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 import TauCeti.MeasureTheory.Function.LocallyAEConst
 import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Integral.Average.Tendsto
-import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # The Poincaré–Wirtinger inequality on `W^{1,p}(Ω)`
@@ -479,6 +478,18 @@ theorem W1p.isClosed_range_gradient_of_convex (hconv : Convex ℝ (Omega : Set E
   refine ⟨fun ⟨v, hv⟩ => ⟨⟨_, hmean v⟩, ?_⟩, fun ⟨v, hv⟩ => ⟨v, hv⟩⟩
   simp only [← hv, map_sub, W1p.gradient_const, sub_zero]
 
+omit [FiniteDimensional ℝ E] in
+/-- The weak derivative and the gradient of `u ∈ W^{1,p}(Ω)` have the same `L^q` norm on every
+subset of `Ω`. -/
+theorem W1p.eLpNorm_innerSL_gradient {q : ℝ≥0∞} {s : Set E} (hs : s ⊆ Omega)
+    (u : W1p mu Omega p) :
+    eLpNorm (fun y ↦ innerSL ℝ (W1p.gradient u y)) q (mu.restrict s) =
+      eLpNorm (W1p.gradient u) q (mu.restrict s) := by
+  have hm : AEStronglyMeasurable (W1p.gradient u) (mu.restrict s) :=
+    (Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_mono hs le_rfl)
+  exact eLpNorm_congr_norm_ae ((innerSL ℝ).continuous.comp_aestronglyMeasurable hm) hm
+    (.of_forall fun y ↦ innerSL_apply_norm ..)
+
 /-- **The Poincaré–Wirtinger inequality on a ball.**  On a ball of radius `R` the constant of
 `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_convex` is `2 ^ (n + 1) * R`: the deviation of
 `u ∈ W^{1,p}(B(c, R))` from its mean over the ball is at most `2 ^ (n + 1) * R` times the `Lᵖ`
@@ -489,21 +500,8 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball {c : E} {R : ℝ}
     eLpNorm (fun x ↦ W1p.value u x - ⨍ y in (Omega : Set E), W1p.value u y ∂mu) p
         (mu.restrict Omega) ≤
       ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * R) * ‖W1p.gradient u‖ₑ := by
-  rcases le_or_gt R 0 with hR | hR
-  · -- The ball is empty, so the measure vanishes.
-    have h0 : mu.restrict (Omega : Set E) = 0 := by
-      rw [hOmega, Metric.ball_eq_empty.2 hR, Measure.restrict_empty]
-    simp [h0]
-  have hpos : mu (Omega : Set E) ≠ 0 := by
-    rw [hOmega]
-    exact (measure_ball_pos mu c hR).ne'
-  have hconst : mu.real (ball 0 1) * diam (Omega : Set E) ^ (finrank ℝ E + 1) /
-      mu.real (Omega : Set E) ≤ 2 ^ (finrank ℝ E + 1) * R := by
-    rw [hOmega]
-    exact mu.addHaar_real_ball_mul_diam_ball_pow_div_le c hR
-  refine (W1p.eLpNorm_value_sub_setAverage_le_of_convex (hOmega ▸ convex_ball c R)
-    (hOmega ▸ Metric.isBounded_ball (x := c) (r := R)) subset_rfl hpos u).trans
-    (mul_le_mul' (ENNReal.ofReal_le_ofReal hconst) le_rfl)
+  have h := (W1p.hasWeakFDerivOn u).eLpNorm_sub_setAverage_ball_le hOmega.ge (Fact.out : 1 ≤ p)
+  rwa [W1p.eLpNorm_innerSL_gradient hOmega.ge, ← hOmega, ← Lp.eNorm_def] at h
 
 /-- **The Poincaré–Wirtinger inequality on a ball inside the domain, in `L²`.**  If
 `u ∈ H¹(Ω)` and `B(c, R) ⊆ Ω`, then `∫_{B(c, R)} |u - ⨍_{B(c, R)} u|²` is at most
@@ -554,48 +552,32 @@ theorem W1p.setIntegral_value_sub_setAverage_sq_le_of_ball_subset {c : E} {R : �
 /-- **The Poincaré–Wirtinger inequality on a ball inside the domain, in `L¹`.**  If
 `u ∈ W^{1,p}(Ω)` and `B(c, R) ⊆ Ω`, then `∫_{B(c, R)} |u - ⨍_{B(c, R)} u|` is at most
 `2 ^ (n + 1) * R` times `∫_{B(c, R)} ‖∇u‖`.  This is
-`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball` at exponent one, for the restriction of
-`u` to the ball, which lies in `W^{1,1}` because the ball has finite measure. -/
+`TauCeti.HasWeakFDerivOn.eLpNorm_sub_setAverage_ball_le` at exponent one. -/
 theorem W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset {c : E} {R : ℝ}
     (hball : ball c R ⊆ (Omega : Set E)) (u : W1p mu Omega p) :
     ∫ x in ball c R, |W1p.value u x - ⨍ y in ball c R, W1p.value u y ∂mu| ∂mu ≤
       2 ^ (finrank ℝ E + 1) * R * ∫ x in ball c R, ‖W1p.gradient u x‖ ∂mu := by
   rcases le_or_gt R 0 with hR | hR
   · simp [Metric.ball_eq_empty.2 hR]
-  -- Restrict `u` to the ball `B = B(c, R)`, viewed as a domain of its own, and lower the
-  -- exponent to one.
-  set B : Opens E := ⟨ball c R, isOpen_ball⟩
-  have hB : B ≤ Omega := hball
-  have : IsFiniteMeasure (mu.restrict (B : Set E)) :=
+  have : IsFiniteMeasure (mu.restrict (ball c R)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  set uB : W1p mu B 1 := W1p.ofExponentLE (Fact.out : 1 ≤ p) (W1p.restrictL hB u)
-  set m := ⨍ y in ball c R, W1p.value u y ∂mu
-  have hval : W1p.value uB =ᵐ[mu.restrict (ball c R)] W1p.value u :=
-    (W1p.coeFn_value_ofExponentLE _ _).eventuallyEq.trans (W1p.value_restrictL_ae hB u)
-  have hgrad : W1p.gradient uB =ᵐ[mu.restrict (ball c R)] W1p.gradient u :=
-    (W1p.coeFn_gradient_ofExponentLE _ _).eventuallyEq.trans (W1p.gradient_restrictL_ae hB u)
-  have hP := W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball (p := 1)
-    (rfl : (B : Set E) = ball c R) uB
-  have havg : ⨍ y in (B : Set E), W1p.value uB y ∂mu = m := average_congr hval
-  rw [havg] at hP
   have hle : mu.restrict (ball c R) ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
   have hint : IntegrableOn (W1p.value u) (ball c R) mu :=
     ((Lp.memLp (W1p.value u)).mono_measure hle).integrable Fact.out
   have hgint : IntegrableOn (W1p.gradient u) (ball c R) mu :=
     ((Lp.memLp (W1p.gradient u)).mono_measure hle).integrable Fact.out
-  -- Both sides of `hP` are the integrals in the statement.
-  rw [eLpNorm_one_eq_lintegral_eNorm (f := fun x ↦ W1p.value uB x - m)
-      ((Lp.aestronglyMeasurable _).sub aestronglyMeasurable_const),
-    Lp.eNorm_def, eLpNorm_one_eq_lintegral_eNorm (Lp.aestronglyMeasurable _)] at hP
+  have hsub := hint.sub (integrable_const (⨍ y in ball c R, W1p.value u y ∂mu))
+  -- Both sides of the inequality for weakly differentiable maps are the integrals here.
+  have hP := (W1p.hasWeakFDerivOn u).eLpNorm_sub_setAverage_ball_le hball le_rfl
+  rw [W1p.eLpNorm_innerSL_gradient hball,
+    eLpNorm_one_eq_lintegral_eNorm
+      (f := fun x ↦ W1p.value u x - ⨍ y in ball c R, W1p.value u y ∂mu) hsub.aestronglyMeasurable,
+    eLpNorm_one_eq_lintegral_eNorm hgint.aestronglyMeasurable] at hP
   simp_rw [← Real.norm_eq_abs]
-  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_mul (by positivity),
-    ofReal_integral_norm_eq_lintegral_eNorm (f := fun x ↦ W1p.value u x - m)
-      (hint.sub (integrable_const m)), ofReal_integral_norm_eq_lintegral_eNorm hgint]
-  refine le_of_eq_of_le (lintegral_congr_ae ?_) (hP.trans_eq ?_)
-  · filter_upwards [hval] with x hx
-    rw [hx]
-  · congr 1
-    exact lintegral_congr_ae (hgrad.mono fun x hx ↦ by simp only [hx])
+  rwa [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_mul (by positivity),
+    ofReal_integral_norm_eq_lintegral_eNorm
+      (f := fun x ↦ W1p.value u x - ⨍ y in ball c R, W1p.value u y ∂mu) hsub,
+    ofReal_integral_norm_eq_lintegral_eNorm hgint]
 
 /-! ### Functions with vanishing gradient -/
 

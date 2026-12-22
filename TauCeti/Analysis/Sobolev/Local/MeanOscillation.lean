@@ -22,7 +22,7 @@ its domain,
 `⨍_B ‖u - u_B‖ ≤ C ‖Du‖_{Lᵈ(B)}`,
 
 with `C` depending only on `E` and `μ`, not on the radius of `B`
-(`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_finrank`).
+(`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank`).
 
 Suppose now that `u` takes values in a set `K ⊆ F` almost everywhere. An average of `u` with a
 weight `ρ` of integral one, vanishing off a ball `B` and bounded by `c / μ(B)` there, such as a
@@ -32,8 +32,8 @@ mollification of `u` at a point, lies near `K`:
 
 (`TauCeti.exists_infEDist_integral_smul_le`). For `u ∈ W^{1,d}_loc(Ω; F)` the right side tends to
 `0` with the radius, uniformly for centres in a compact subset of `Ω`
-(`TauCeti.MemLpLoc.exists_pos_forall_eLpNorm_restrict_ball_le`). Hence all such averages over
-small enough balls centred in a compact set lie in a prescribed neighbourhood of `K`
+(`TauCeti.MemLpLoc.exists_pos_forall_eLpNorm_finrank_restrict_ball_le`). Hence all such averages
+over small enough balls centred in a compact set lie in a prescribed neighbourhood of `K`
 (`TauCeti.MemW1pLoc.exists_pos_forall_infEDist_integral_smul_lt`). This holds although `u` need
 not be continuous at the critical exponent. For a compact submanifold `K`, the mollifications of
 `u` therefore lie in a tubular neighbourhood of `K`, where the nearest-point retraction onto `K`
@@ -81,15 +81,12 @@ theorem exists_infEDist_integral_smul_le :
       (∀ y ∈ ball x r, ‖ρ y‖ ≤ c / μ.real (ball x r)) → ∫ y, ρ y ∂μ = 1 →
       infEDist (∫ y, ρ y • u y ∂μ) K ≤
         (1 + c) * C * eLpNorm D (finrank ℝ E) (μ.restrict (ball x r)) := by
-  have hC : 2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ :=
-    ENNReal.mul_ne_top (by simp) (ENNReal.rpow_ne_top_of_ne_zero
-      (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne)
   refine ⟨(2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹)).toNNReal,
     fun {Ω u D K x r ρ c} hB hD huK hρs hρc hρ1 => ?_⟩
   refine (infEDist_integral_smul_le measurableSet_ball huK hρs hρc hρ1).trans ?_
-  rw [ENNReal.coe_toNNReal hC, mul_assoc]
+  rw [ENNReal.coe_toNNReal two_pow_mul_measure_ball_rpow_ne_top, mul_assoc]
   gcongr
-  exact hD.setLAverage_enorm_sub_setAverage_ball_le_finrank hB
+  exact hD.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hB
 
 /-- **Weighted averages over small balls of a `W^{1,d}_loc` map lie near its values.** Let
 `u ∈ W^{1,d}_loc(Ω; F)`, where `d` is the dimension of `E`, take values in a set `K` almost
@@ -111,14 +108,8 @@ theorem MemW1pLoc.exists_pos_forall_infEDist_integral_smul_lt {Ω : Opens E} {u 
       (ENNReal.mul_ne_top (by simp) ENNReal.coe_ne_top) hε.ne'
     exact ⟨η, hη, by rwa [mul_comm] at h⟩
   obtain ⟨V, -, δ, hδ, -, hVΩ, hδV⟩ := hS.exists_isOpen_closedBall_subset Ω.isOpen hSΩ
-  obtain ⟨r₁, hr₁, hr₁η⟩ : ∃ r₁ > 0, ∀ x ∈ S, ∀ r ≤ r₁,
-      eLpNorm D (finrank ℝ E) (μ.restrict (ball x r)) ≤ η := by
-    rcases subsingleton_or_nontrivial E with hE | hE
-    · -- In dimension zero the derivative vanishes.
-      obtain rfl : D = 0 := Subsingleton.elim _ _
-      exact ⟨1, one_pos, fun x _ r _ => (eLpNorm_zero (ε := E →L[ℝ] F)).trans_le zero_le⟩
-    · exact hDp.exists_pos_forall_eLpNorm_restrict_ball_le (by exact_mod_cast finrank_pos)
-        (ENNReal.natCast_ne_top _) Ω.isOpen hS hSΩ hη
+  obtain ⟨r₁, hr₁, hr₁η⟩ :=
+    hDp.exists_pos_forall_eLpNorm_finrank_restrict_ball_le Ω.isOpen hS hSΩ hη
   refine ⟨min δ r₁, lt_min hδ hr₁, fun x hx r hrr₀ ρ hρs hρc hρ1 => ?_⟩
   have hBΩ : ball x r ⊆ Ω := ball_subset_closedBall.trans <|
     (hδV x hx r (hrr₀.trans (min_le_left _ _))).trans (subset_closure.trans hVΩ)

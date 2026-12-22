@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 public import TauCeti.Analysis.Distribution.TestFunction.Approximation
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Interior mollification of domain Sobolev functions
@@ -22,7 +24,8 @@ the support condition ensures that no boundary term enters the identity.
 
 `HasWeakFDerivOn.hasFDerivAt_indicator_convolution_right` states this for arbitrary kernels.
 `HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed` specializes to normalized smooth bumps,
-with the geometric condition that the closed ball of the outer radius lies inside the domain.
+with the geometric condition that the closed ball of the outer radius lies inside the domain, and
+`HasWeakFDerivOn.hasFDerivAt_normed_convolution` removes the zero extension and the `Lᵖ` conditions.
 `HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply` restates the derivative identity in a
 fixed direction, with the bump as the left factor of the convolution.
 The vector-valued formulation applies to successive weak derivative fields when constructing
@@ -112,6 +115,41 @@ theorem HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed
   rw [phi.tsupport_normed_eq] at hy
   simpa only [Metric.mem_closedBall, dist_eq_norm, sub_sub_cancel_left, norm_neg,
     sub_zero] using hy
+
+omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
+/-- **Mollification commutes with the weak derivative.** Let `U` be a weak derivative of `u` on
+`Omega`. At a point `x` whose closed ball of radius `phi.rOut` lies in `Omega`, the mollification of
+`u` has as derivative the mollification of `U`. Only the local integrability of `u` and `U` on
+`Omega`, which is part of weak differentiability, is used. -/
+theorem HasWeakFDerivOn.hasFDerivAt_normed_convolution
+    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    (h : HasWeakFDerivOn mu Omega u U)
+    (phi : ContDiffBump (0 : E)) {x : E} (hx : Metric.closedBall x phi.rOut ⊆ Omega) :
+    HasFDerivAt (phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] u)
+      ((phi.normed mu ⋆[ContinuousLinearMap.lsmul ℝ ℝ, mu] U) x) x := by
+  -- On an open `W` with compact closure in `Omega`, both `u` and `U` are integrable.
+  obtain ⟨W, hWo, hxW, hWOmega, hWc⟩ :=
+    exists_open_between_and_isCompact_closure (isCompact_closedBall x phi.rOut) Omega.isOpen hx
+  have hW : HasWeakFDerivOn mu ⟨W, hWo⟩ u U := h.mono (subset_closure.trans hWOmega)
+  have hu : MemLp u 1 (mu.restrict W) := memLp_one_iff_integrable.2
+    ((h.locallyIntegrableOn.integrableOn_compact_subset hWOmega hWc).mono_set subset_closure)
+  have hU : MemLp U 1 (mu.restrict W) := memLp_one_iff_integrable.2
+    ((h.locallyIntegrableOn_deriv.integrableOn_compact_subset hWOmega hWc).mono_set subset_closure)
+  have key := hW.hasFDerivAt_indicator_convolution_normed (Omega := ⟨W, hWo⟩) hu hU le_rfl le_rfl
+    phi x hxW
+  rw [convolution_flip, convolution_flip] at key
+  -- Near `x`, the mollifications read `u` and `U` on `W` only.
+  obtain ⟨δ, hδ, hδW⟩ := (isCompact_closedBall x phi.rOut).exists_thickening_subset_open hWo hxW
+  have hread (y : E) (hy : y ∈ Metric.ball x δ) (t : E)
+      (ht : t ∈ Function.support (phi.normed mu)) : y - t ∈ W := by
+    rw [phi.support_normed_eq, mem_ball_zero_iff] at ht
+    refine hδW (Metric.mem_thickening_iff.2 ⟨x - t, ?_, ?_⟩)
+    · simpa [dist_eq_norm] using ht.le
+    · rwa [dist_sub_right]
+  rw [Opens.coe_mk, convolution_indicator_eq_of_forall_sub_mem _
+    (hread x (Metric.mem_ball_self hδ))] at key
+  exact key.congr_of_eventuallyEq <| Filter.eventually_of_mem (Metric.ball_mem_nhds x hδ) fun y hy ↦
+    (convolution_indicator_eq_of_forall_sub_mem _ (hread y hy)).symm
 
 omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
 /-- At a point `x` with `closedBall x phi.rOut ⊆ Omega`, the Fréchet derivative of the

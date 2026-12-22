@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.BumpFunction.MeanOscillation
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Mollification
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompactExhaustion
@@ -38,7 +39,7 @@ not be. For `1 ≤ p ≤ ∞`:
 * `⨍_B ‖u - u_B‖ ≤ C r ^ (1 - n/p) ‖Du‖_{Lᵖ(B)}`, with `C` depending on `n`, `p` and the
   normalization of `μ` (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le`). At
   `p = n` the power of the radius disappears
-  (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_finrank`).
+  (`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank`).
 * If `φ` is a smooth bump centred at `0` with outer radius `r ≤ K φ.rIn`, the same bound holds with
   `u_B` replaced by the value `(φ ⋆ u) x` of the mollification at the centre of `B`, and the
   constant multiplied by `1 + K ^ n`
@@ -116,6 +117,21 @@ private theorem eLpNorm_fderiv_normed_convolution_ball_le (φ : ContDiffBump (0 
         refine eLpNorm_mono_measure _ (Measure.restrict_mono ?_ le_rfl)
         exact (Metric.thickening_ball _ _ _).trans (ball_subset_ball (by linarith))
 
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E]
+  [μ.IsAddHaarMeasure] [NormedSpace ℝ F] in
+/-- Bounds on the `Lᵖ` norms of `v k - c k` pass to the limit when `v k → u` in `L¹` and
+`c k → c₀`. -/
+private theorem eLpNorm_sub_const_le_of_tendsto {v : ℕ → E → F} {c : ℕ → F} {c₀ : F} {C : ℝ≥0∞}
+    (hv : Tendsto (fun k ↦ eLpNorm (v k - u) 1 μ) atTop (𝓝 0)) (hc : Tendsto c atTop (𝓝 c₀))
+    (hvm : ∀ᶠ k in atTop, AEStronglyMeasurable (v k) μ)
+    (hbound : ∀ᶠ k in atTop, eLpNorm (fun y ↦ v k y - c k) p μ ≤ C) :
+    eLpNorm (fun y ↦ u y - c₀) p μ ≤ C := by
+  obtain ⟨K, hK⟩ := eventually_atTop.1 (hbound.and hvm)
+  have hlim := ((tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hv).sub
+    hc.tendstoInMeasure_const).comp (tendsto_add_atTop_nat K)
+  exact eLpNorm_le_of_tendstoInMeasure (.of_forall fun k ↦ (hK _ (Nat.le_add_left K k)).1) hlim
+    fun k ↦ (hK _ (Nat.le_add_left K k)).2.sub aestronglyMeasurable_const
+
 /-- The Poincaré–Wirtinger inequality on a ball, for averages over a smaller concentric ball `B_s`
 and with the derivative on a larger concentric ball. The proof applies the `C¹` inequality to the
 mollifications of `u`, whose derivatives on `B_t` are bounded by that of `u` on `B_r`. -/
@@ -150,32 +166,17 @@ private theorem eLpNorm_sub_setAverage_ball_le_of_lt (h : HasWeakFDerivOn μ Ω 
     simpa only [setAverage_eq,
       Measure.restrict_restrict_of_subset (ball_subset_ball hst)] using this
   have hsm := h.eventually_contDiffAt_and_hasFDerivAt_normed_convolution hφ hc hcΩ
-  obtain ⟨n, hn, hae⟩ :=
-    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hv).exists_seq_tendsto_ae
-  -- Apply the `C¹` inequality to the mollifications.
-  have hbound : ∀ᶠ k in atTop,
-      eLpNorm (fun y ↦ v k y - ⨍ z in ball x s, v k z ∂μ) p (μ.restrict (ball x t)) ≤
-        ENNReal.ofReal ((2 * r) ^ (finrank ℝ E + 1) / s ^ finrank ℝ E) *
-          eLpNorm Du p (μ.restrict (ball x r)) := by
-    filter_upwards [hsm, hφ.eventually (eventually_le_nhds (sub_pos.2 htr))] with k hk hkr
-    have hvC : ContDiffOn ℝ 1 (v k) (ball x t) := fun y hy ↦
-      ((hk y hy).1.of_le (by exact_mod_cast le_top)).contDiffWithinAt
-    refine (eLpNorm_sub_setAverage_le_of_convex (convex_ball x t) isBounded_ball hvC
-      (ball_subset_ball hst) hμs hp hp').trans (mul_le_mul' ?_ ?_)
-    · rw [← ofReal_wirtinger_const (μ := μ) (x := x) hs]
-      gcongr
-      exact (diam_ball ht.le).trans (by gcongr)
-    · exact eLpNorm_fderiv_normed_convolution_ball_le (φ k) (fun y hy ↦ (hk y hy).2) hp hp' hkr
-  -- Pass to the limit along an almost everywhere convergent subsequence.
-  obtain ⟨K, hK⟩ := eventually_atTop.1 (hbound.and hvm)
-  have hnK (k : ℕ) : K ≤ n (k + K) := (Nat.le_add_left K k).trans (hn.le_apply)
-  refine Lp.eLpNorm_le_of_ae_tendsto (u := atTop)
-    (f := fun k y ↦ v (n (k + K)) y - ⨍ z in ball x s, v (n (k + K)) z ∂μ)
-    (.of_forall fun k ↦ (hK _ (hnK k)).1)
-    (fun k ↦ (hK _ (hnK k)).2.aestronglyMeasurable.sub aestronglyMeasurable_const)
-    (huint.aestronglyMeasurable.sub aestronglyMeasurable_const) (hae.mono fun y hy ↦ ?_)
-  exact (hy.comp (tendsto_add_atTop_nat K)).sub
-    (havg.comp (hn.tendsto_atTop.comp (tendsto_add_atTop_nat K)))
+  -- Apply the `C¹` inequality to the mollifications, and pass to the limit.
+  refine eLpNorm_sub_const_le_of_tendsto hv havg (hvm.mono fun k hk ↦ hk.aestronglyMeasurable) ?_
+  filter_upwards [hsm, hφ.eventually (eventually_le_nhds (sub_pos.2 htr))] with k hk hkr
+  have hvC : ContDiffOn ℝ 1 (v k) (ball x t) := fun y hy ↦
+    ((hk y hy).1.of_le (by exact_mod_cast le_top)).contDiffWithinAt
+  refine (eLpNorm_sub_setAverage_le_of_convex (convex_ball x t) isBounded_ball hvC
+    (ball_subset_ball hst) hμs hp hp').trans (mul_le_mul' ?_ ?_)
+  · rw [← ofReal_wirtinger_const (μ := μ) (x := x) hs]
+    gcongr
+    exact (diam_ball ht.le).trans (by gcongr)
+  · exact eLpNorm_fderiv_normed_convolution_ball_le (φ k) (fun y hy ↦ (hk y hy).2) hp hp' hkr
 
 /-- The case `p < ∞` of the Poincaré–Wirtinger inequality on balls. -/
 private theorem eLpNorm_sub_setAverage_ball_le_of_ne_top (h : HasWeakFDerivOn μ Ω u Du)
@@ -274,21 +275,17 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpo
     rw [div_eq_mul_inv, ← ENNReal.rpow_neg_one, ← ENNReal.rpow_add _ _
       hB0 measure_ball_lt_top.ne]
     ring_nf
-  rw [setLAverage_eq, mul_right_comm, mul_assoc, ← hpow, ← mul_div_assoc, ← mul_div_assoc]
-  gcongr
-  exact hPW.trans (by gcongr)
-
-/-- The factor `r μ(B(x, r)) ^ (-q)` scales as `r ^ (1 - n q)`. -/
-private theorem ofReal_mul_measure_ball_rpow (hr : 0 < r) (q : ℝ) :
-    ENNReal.ofReal r * μ (ball x r) ^ (-q) =
-      μ (ball (0 : E) 1) ^ (-q) * ENNReal.ofReal (r ^ (1 - finrank ℝ E * q)) := by
-  have hexp : r ^ (1 - finrank ℝ E * q) = r * (r ^ finrank ℝ E) ^ (-q) := by
-    rw [sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one, neg_mul_eq_mul_neg, Real.rpow_mul hr.le,
-      Real.rpow_natCast]
-  rw [Measure.addHaar_ball_of_pos μ x hr, hexp, ENNReal.ofReal_mul hr.le,
-    ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne,
-    ENNReal.ofReal_rpow_of_pos (by positivity)]
-  ring
+  calc ⨍⁻ y in B, ‖u y - ⨍ z in B, u z ∂μ‖ₑ ∂μ
+      = (∫⁻ y in B, ‖u y - ⨍ z in B, u z ∂μ‖ₑ ∂μ) / μ B := setLAverage_eq _ _ _
+    _ ≤ ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) *
+          (eLpNorm Du p (μ.restrict B) * μ B ^ (1 - p.toReal⁻¹)) / μ B := by
+        gcongr
+        exact hPW.trans (by gcongr)
+    _ = ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * (μ B ^ (1 - p.toReal⁻¹) / μ B) *
+          eLpNorm Du p (μ.restrict B) := by
+        simp only [div_eq_mul_inv]
+        ring
+    _ = _ := by rw [hpow]
 
 /-- **Mean oscillation on balls.** If `u` has a weak derivative `Du` on `Ω ⊇ B(x, r)`, then for
 `1 ≤ p ≤ ∞` the mean oscillation of `u` on `B(x, r)` is at most
@@ -303,15 +300,21 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le (h : HasWeakFDe
   rcases le_or_gt r 0 with hr | hr
   · simp [ball_eq_empty.2 hr]
   refine (h.setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow hB hp).trans_eq ?_
-  rw [ENNReal.ofReal_mul (by positivity), mul_assoc (ENNReal.ofReal _),
-    ofReal_mul_measure_ball_rpow hr, ← div_eq_mul_inv, ← mul_assoc,
-    ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat]
+  calc ENNReal.ofReal (2 ^ (finrank ℝ E + 1) * r) * μ (ball x r) ^ (-p.toReal⁻¹) *
+          eLpNorm Du p (μ.restrict (ball x r))
+      = 2 ^ (finrank ℝ E + 1) * (ENNReal.ofReal r * μ (ball x r) ^ (-p.toReal⁻¹)) *
+          eLpNorm Du p (μ.restrict (ball x r)) := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow zero_le_two,
+          ENNReal.ofReal_ofNat, mul_assoc (2 ^ _)]
+    _ = _ := by
+        rw [Measure.ofReal_mul_addHaar_ball_rpow_neg_inv μ x hr]
+        simp only [mul_assoc]
 
 /-- **Mean oscillation at the critical exponent.** If `u` has a weak derivative `Du` on
 `Ω ⊇ B(x, r)`, then the mean oscillation of `u` on `B(x, r)` is at most
 `2 ^ (n + 1) μ(B(0, 1)) ^ (-1/n) ‖Du‖_{Lⁿ(B(x, r))}`, where `n` is the dimension of the source. The
 constant does not depend on the radius: the bound is invariant under dilations. -/
-theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_finrank
+theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank
     (h : HasWeakFDerivOn μ Ω u Du) (hB : ball x r ⊆ Ω) :
     ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ ≤
       2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
@@ -325,6 +328,14 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_finrank
   · have hn : (finrank ℝ E : ℝ) ≠ 0 := Nat.cast_ne_zero.2 finrank_pos.ne'
     simpa [div_self hn] using h.setLAverage_enorm_sub_setAverage_ball_le (p := finrank ℝ E) hB
       (by exact_mod_cast finrank_pos)
+
+omit [BorelSpace E] in
+/-- The constant `2 ^ (n + 1) μ(B(0, 1)) ^ (-1/n)` of the scale-invariant mean oscillation bound
+`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank` is finite. -/
+theorem two_pow_mul_measure_ball_rpow_ne_top :
+    2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ :=
+  ENNReal.mul_ne_top (by simp) (ENNReal.rpow_ne_top_of_ne_zero
+    (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne)
 
 /-- If `u` has a weak derivative on `Ω ⊇ B(x, r)` which is `L¹` on `B(x, r)`, then `u` is integrable
 on `B(x, r)`, although the closed ball need not lie in `Ω`. -/
@@ -352,26 +363,10 @@ theorem HasWeakFDerivOn.setLAverage_enorm_sub_normed_convolution_le
         μ (ball (0 : E) 1) ^ (-p.toReal⁻¹) *
           ENNReal.ofReal (φ.rOut ^ (1 - finrank ℝ E / p.toReal)) *
             eLpNorm Du p (μ.restrict (ball x φ.rOut)) := by
-  have hK0 : 0 < K := pos_of_mul_pos_left (φ.rOut_pos.trans_le hK) φ.rIn_pos.le
-  set c := ⨍ z in ball x φ.rOut, u z ∂μ
-  set M := ⨍⁻ y in ball x φ.rOut, ‖u y - c‖ₑ ∂μ
-  set v := (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x
-  calc ⨍⁻ y in ball x φ.rOut, ‖u y - v‖ₑ ∂μ
-      ≤ ⨍⁻ y in ball x φ.rOut, (‖u y - c‖ₑ + ‖v - c‖ₑ) ∂μ := by
-        refine laverage_mono_ae (.of_forall fun y ↦ ?_)
-        simp only [← eDist_eq_eNorm_sub]
-        exact edist_triangle_right _ _ _
-    _ = M + ‖v - c‖ₑ := setLAverage_add_const (measure_ball_pos μ x φ.rOut_pos).ne'
-        measure_ball_lt_top.ne _ _
-    _ ≤ M + ENNReal.ofReal (K ^ finrank ℝ E) * M := by
-        gcongr
-        exact φ.enorm_normed_convolution_sub_setAverage_le hK u x
-    _ = ENNReal.ofReal (1 + K ^ finrank ℝ E) * M := by
-        rw [ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one, add_mul, one_mul]
-    _ ≤ _ := by
-        rw [mul_assoc, mul_assoc, mul_assoc]
-        gcongr
-        simpa only [mul_assoc] using h.setLAverage_enorm_sub_setAverage_ball_le hB hp
+  refine (φ.setLAverage_enorm_sub_normed_convolution_le hK u x).trans ?_
+  simp only [mul_assoc]
+  gcongr
+  simpa only [mul_assoc] using h.setLAverage_enorm_sub_setAverage_ball_le hB hp
 
 /-- **Vanishing mean oscillation at the critical exponent.** For `u ∈ W^{1,n}_loc(Ω; F)`, where `n`
 is the dimension of the source, the mean oscillation of `u` about its mollifications tends to `0`
@@ -388,30 +383,20 @@ theorem MemW1pLoc.exists_pos_forall_setLAverage_enorm_sub_normed_convolution_le
   have hball {x : E} (hx : x ∈ S) {φ : ContDiffBump (0 : E)} (hφ : φ.rOut ≤ δ) :
       ball x φ.rOut ⊆ Ω := (ball_subset_closedBall.trans (closedBall_subset_closedBall hφ)).trans
     ((closedBall_subset_cthickening hx δ).trans hδΩ)
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · -- In dimension zero the derivative vanishes.
-    refine ⟨δ, hδ, fun x hx φ hφ hK ↦ ?_⟩
-    have hD : Du = 0 := Subsingleton.elim _ _
-    refine (hDu.setLAverage_enorm_sub_normed_convolution_le φ hK (hball hx hφ) le_rfl).trans ?_
-    rw [hD]
-    exact (mul_eq_zero_of_right _ (eLpNorm_zero (ε := E →L[ℝ] F))).trans_le zero_le
-  have hn : (1 : ℝ≥0∞) ≤ finrank ℝ E := by exact_mod_cast finrank_pos
-  set A : ℝ≥0∞ := ENNReal.ofReal (1 + K ^ finrank ℝ E) * 2 ^ (finrank ℝ E + 1) *
-    μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ≥0∞).toReal⁻¹)
-  have hA : A ≠ ∞ := ENNReal.mul_ne_top
-    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.pow_ne_top ENNReal.ofNat_ne_top))
-    (ENNReal.rpow_ne_top_of_ne_zero (measure_ball_pos μ 0 one_pos).ne' measure_ball_lt_top.ne)
-  obtain ⟨r₁, hr₁, h⟩ := hLp.exists_pos_forall_eLpNorm_restrict_ball_le hn
-    (ENNReal.natCast_ne_top _) Ω.isOpen hS hSΩ (ENNReal.div_pos hε.ne' hA)
+  set A : ℝ≥0∞ := ENNReal.ofReal (1 + K ^ finrank ℝ E) *
+    (2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹))
+  have hA : A ≠ ∞ :=
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top two_pow_mul_measure_ball_rpow_ne_top
+  obtain ⟨r₁, hr₁, h⟩ := hLp.exists_pos_forall_eLpNorm_finrank_restrict_ball_le Ω.isOpen hS hSΩ
+    (ENNReal.div_pos hε.ne' hA)
   refine ⟨min δ r₁, lt_min hδ hr₁, fun x hx φ hφ hK ↦ ?_⟩
   calc ⨍⁻ y in ball x φ.rOut, ‖u y - (φ.normed μ ⋆[lsmul ℝ ℝ, μ] u) x‖ₑ ∂μ
-      ≤ A * ENNReal.ofReal (φ.rOut ^ (1 - finrank ℝ E / (finrank ℝ E : ℝ≥0∞).toReal)) *
-          eLpNorm Du (finrank ℝ E) (μ.restrict (ball x φ.rOut)) :=
-        hDu.setLAverage_enorm_sub_normed_convolution_le φ hK
-          (hball hx (hφ.trans (min_le_left _ _))) hn
-    _ = A * eLpNorm Du (finrank ℝ E) (μ.restrict (ball x φ.rOut)) := by
-        rw [ENNReal.toReal_natCast, div_self (Nat.cast_ne_zero.2 finrank_pos.ne'), sub_self,
-          Real.rpow_zero, ENNReal.ofReal_one, mul_one]
+      ≤ A * eLpNorm Du (finrank ℝ E) (μ.restrict (ball x φ.rOut)) := by
+        refine (φ.setLAverage_enorm_sub_normed_convolution_le hK u x).trans ?_
+        rw [mul_assoc]
+        gcongr
+        exact hDu.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank
+          (hball hx (hφ.trans (min_le_left _ _)))
     _ ≤ A * (ε / A) := by
         gcongr
         exact h x hx _ (hφ.trans (min_le_right _ _))

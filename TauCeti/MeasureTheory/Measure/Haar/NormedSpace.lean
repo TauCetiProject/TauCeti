@@ -80,6 +80,8 @@ gives a set of measure one.
 * `MeasureTheory.Measure.addHaar_real_ball_rpow`: `μ (ball x r) ^ e = r ^ (n e) μ (ball 0 1) ^ e` in
   dimension `n`, and `MeasureTheory.Measure.addHaar_real_ball_rpow_of_finrank_mul_eq`, the same
   with the exponent `s = n e` of `r` given.
+* `MeasureTheory.Measure.ofReal_mul_addHaar_ball_rpow_neg_inv`: `r μ (ball x r) ^ (-1/q)` is
+  `r ^ (1 - n/q) μ (ball 0 1) ^ (-1/q)` in dimension `n`.
 * `MeasureTheory.Measure.addHaar_real_ball_div_rpow_le` and
   `MeasureTheory.Measure.addHaar_ball_div_rpow_le`: `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e`
   for `κ ≥ 1` and `e ≥ -1` in dimension `n`.
@@ -337,6 +339,22 @@ theorem addHaar_real_ball_rpow_of_finrank_mul_eq
     (x : E) {r : ℝ} (hr : 0 < r) {e s : ℝ} (hs : (finrank ℝ E : ℝ) * e = s) :
     mu.real (ball x r) ^ e = r ^ s * mu.real (ball 0 1) ^ e := by
   rw [addHaar_real_ball_rpow _ _ hr, hs]
+
+/-- The factor `r μ (ball x r) ^ (-1 / q)` scales as `r ^ (1 - n / q)`, where `n` is the
+dimension. -/
+theorem ofReal_mul_addHaar_ball_rpow_neg_inv
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (mu : Measure E) [mu.IsAddHaarMeasure]
+    (x : E) {r : ℝ} (hr : 0 < r) (q : ℝ) :
+    ENNReal.ofReal r * mu (ball x r) ^ (-q⁻¹) =
+      mu (ball 0 1) ^ (-q⁻¹) * ENNReal.ofReal (r ^ (1 - finrank ℝ E / q)) := by
+  have hexp : r ^ (1 - finrank ℝ E / q) = r * (r ^ finrank ℝ E) ^ (-q⁻¹) := by
+    rw [sub_eq_add_neg, Real.rpow_add hr, Real.rpow_one, div_eq_mul_inv, neg_mul_eq_mul_neg,
+      Real.rpow_mul hr.le, Real.rpow_natCast]
+  rw [addHaar_ball_of_pos mu x hr, hexp, ENNReal.ofReal_mul hr.le,
+    ENNReal.mul_rpow_of_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne,
+    ENNReal.ofReal_rpow_of_pos (by positivity)]
+  ring
 
 /-- Shrinking the radius of a ball by a factor `κ ≥ 1` divides its real measure by `κⁿ`, where `n`
 is the dimension, so `μ (ball y (R / κ)) ^ e ≤ κⁿ μ (ball x R) ^ e` for every exponent `e ≥ -1`,

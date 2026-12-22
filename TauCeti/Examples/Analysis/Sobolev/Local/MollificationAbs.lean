@@ -27,8 +27,8 @@ bump `φ` centred at `0` of radius `ε = φ.rOut`:
   `sign x` in `L^∞` of every neighbourhood of `0`
   (`TauCeti.Examples.one_le_eLpNorm_fderiv_normed_convolution_abs_sub`).
 
-So the restriction `p < ∞` in `TauCeti.MemW1pLoc.tendsto_eLpNorm_fderiv_normed_convolution_sub`
-cannot be dropped.
+So the restriction `p < ∞` in
+`TauCeti.HasWeakFDerivOn.tendsto_eLpNorm_fderiv_normed_convolution_sub` cannot be dropped.
 -/
 
 public section
@@ -91,7 +91,8 @@ theorem tendsto_eLpNorm_fderiv_normed_convolution_abs_sub {ι : Type*} {l : Filt
     (hp : p ≠ ∞) {s : Set ℝ} (hs : Bornology.IsBounded s) :
     Tendsto (fun i ↦ eLpNorm (fderiv ℝ ((φ i).normed volume ⋆[lsmul ℝ ℝ, volume]
       fun x : ℝ ↦ |x|) - signForm) p (volume.restrict s)) l (𝓝 0) :=
-  (memW1pLoc_abs p ⊤).tendsto_eLpNorm_fderiv_normed_convolution_sub (hasWeakFDerivOn_abs ⊤) hp hφ
+  (hasWeakFDerivOn_abs ⊤).tendsto_eLpNorm_fderiv_normed_convolution_sub
+    ((memW1pLoc_abs p ⊤).memLpLoc_of_hasWeakFDerivOn (hasWeakFDerivOn_abs ⊤)) hp hφ
     hs.isCompact_closure (subset_univ _)
 
 /-- A field of linear forms continuous at `0` is at distance at least `1` from `sign x` in `L^∞` of

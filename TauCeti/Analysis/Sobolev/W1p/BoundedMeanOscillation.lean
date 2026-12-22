@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Poincare
+import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.W1p
 import TauCeti.Analysis.Sobolev.W1p.Extension
 import TauCeti.Analysis.Sobolev.W1p.HolderEmbedding
 import TauCeti.MeasureTheory.Integral.JohnNirenberg
@@ -55,7 +56,7 @@ every `u ∈ W^{1,n}(Ω)`: there are constants `A > 0` and `C`, depending only o
 
 The mean oscillation bounds are those for weakly differentiable maps with values in a normed space,
 `TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow` and
-`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_finrank`.
+`TauCeti.HasWeakFDerivOn.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank`.
 
 ## Main declarations
 
@@ -63,8 +64,6 @@ The mean oscillation bounds are those for weakly differentiable maps with values
   oscillation of `u ∈ W^{1,p}(Ω)` on a ball, for every exponent `p`.
 * `TauCeti.W1p.setLAverage_enorm_value_sub_setAverage_ball_le`: the scale-invariant bound for
   `p = n`, which places `W^{1,n}(Ω)` in `BMO(Ω)`.
-* `TauCeti.two_pow_mul_measure_ball_rpow_ne_top`: the constant `2^(n + 1) ω^(-1/n)` of that
-  bound is finite.
 * `TauCeti.W1p.bmoSeminorm_value_le`: the embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)` with its constant.
 * `TauCeti.W1p.memBMO_value`: `W^{1,p}(ℝⁿ) ⊆ BMO(ℝⁿ)` for `p ≥ n`.
 * `TauCeti.W1p0.bmoSeminorm_indicator_value_le`: the embedding of `W^{1,n}_0(Ω)`, extended by
@@ -97,17 +96,6 @@ variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpa
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
   {Omega : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-omit [FiniteDimensional ℝ E] in
-/-- The weak derivative and the gradient of `u ∈ W^{1,p}(Ω)` have the same `Lᵖ` norm on a ball. -/
-private theorem W1p.eLpNorm_innerSL_gradient {x : E} {r : ℝ} (hball : ball x r ⊆ (Omega : Set E))
-    (u : W1p mu Omega p) :
-    eLpNorm (fun y ↦ innerSL ℝ (W1p.gradient u y)) p (mu.restrict (ball x r)) =
-      eLpNorm (W1p.gradient u) p (mu.restrict (ball x r)) := by
-  have hm : AEStronglyMeasurable (W1p.gradient u) (mu.restrict (ball x r)) :=
-    (Lp.aestronglyMeasurable _).mono_measure (Measure.restrict_mono hball le_rfl)
-  exact eLpNorm_congr_norm_ae ((innerSL ℝ).continuous.comp_aestronglyMeasurable hm) hm
-    (.of_forall fun y ↦ innerSL_apply_norm ..)
-
 /-- **The mean oscillation of a Sobolev function on a ball.** If `u ∈ W^{1,p}(Ω)` and
 `B = B(x, r) ⊆ Ω`, then
 
@@ -124,14 +112,6 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le_mul_measure_rpow {x :
   exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_mul_measure_rpow hball
     Fact.out
 
-omit [BorelSpace E] in
-/-- The constant `2^(n + 1) ω^(-1/n)`, where `ω = μ(B(0, 1))`, of the scale-invariant mean
-oscillation bound `TauCeti.W1p.setLAverage_enorm_value_sub_setAverage_ball_le` is finite. -/
-theorem two_pow_mul_measure_ball_rpow_ne_top :
-    2 ^ (finrank ℝ E + 1) * mu (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ :=
-  ENNReal.mul_ne_top (by simp) (ENNReal.rpow_ne_top_of_ne_zero
-    (measure_ball_pos mu 0 one_pos).ne' measure_ball_lt_top.ne)
-
 /-- **`W^{1,n}(Ω)` has bounded mean oscillation.** If `u ∈ W^{1,n}(Ω)`, where `n` is the
 dimension, then on every ball `B ⊆ Ω`
 
@@ -147,7 +127,7 @@ theorem W1p.setLAverage_enorm_value_sub_setAverage_ball_le (hp : p = finrank ℝ
         eLpNorm (W1p.gradient u) p (mu.restrict (ball x r)) := by
   subst hp
   rw [← W1p.eLpNorm_innerSL_gradient hball u]
-  exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_finrank hball
+  exact (W1p.hasWeakFDerivOn u).setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hball
 
 /-- **The embedding `W^{1,n}(ℝⁿ) ⊆ BMO(ℝⁿ)`.** If `u ∈ W^{1,n}` on the whole space, where `n` is
 the dimension, then the BMO seminorm of `u` is bounded by the `Lⁿ` norm of its gradient:
@@ -249,7 +229,7 @@ theorem W1p.exists_setLIntegral_exp_mul_abs_value_sub_setAverage_ball_le :
   have hN : N ≠ ∞ := ((eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans_lt
     (Lp.eLpNorm_lt_top (W1p.gradient u))).ne
   have hK : K ≠ ∞ := by
-    have hC := two_pow_mul_measure_ball_rpow_ne_top (mu := mu)
+    have hC := two_pow_mul_measure_ball_rpow_ne_top (μ := mu)
     rw [finrank_euclideanSpace] at hC
     exact ENNReal.mul_ne_top hC hN
   have hint : IntegrableOn (W1p.value u) (ball x₀ R) mu := by
