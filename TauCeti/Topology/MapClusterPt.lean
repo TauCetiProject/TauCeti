@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ClusterPt
-public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Continuum
 import TauCeti.Topology.Compactness.Compact
-import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Sets of cluster points
@@ -18,8 +16,6 @@ import TauCeti.Topology.MetricSpace.Equicontinuity
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
 `Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set.
-In a pseudometric space, `MapClusterPt.tendsto_of_tendsto_dist` shows that a map whose distance to
-each point of a set `D` converges tends to each of its cluster points in the closure of `D`.
 For a map eventually taking values in a compact set,
 `IsCompact.exists_mapClusterPt_of_comp` lifts cluster points through continuous postcomposition.
 If a relation `p x i` frequently holds along a filter for some point `x` of a compact set `K`,
@@ -53,27 +49,6 @@ theorem Filter.Tendsto.setOf_mapClusterPt_eq_singleton {ι X : Type*}
     (h : Tendsto u f (𝓝 p)) : {q | MapClusterPt q f u} = {p} := by
   ext q
   exact h.mapClusterPt_iff_eq.trans mem_singleton_iff.symm
-
-/-- **Convergence to a cluster point.** Let `x` be a family in a pseudometric space whose distance
-to each point of a set `D` converges along a filter `l`. Then `x` converges along `l` to each of its
-cluster points in the closure of `D`. For a Fejér monotone sequence, whose distances to the points
-of `D` decrease, one convergent subsequence with limit in `closure D` thus gives convergence of the
-whole sequence. -/
-theorem MapClusterPt.tendsto_of_tendsto_dist {ι X : Type*} [PseudoMetricSpace X] {l : Filter ι}
-    {x : ι → X} {D : Set X} {z : X} (hclu : MapClusterPt z l x) (hz : z ∈ closure D)
-    (hD : ∀ c ∈ D, ∃ a : ℝ, Tendsto (fun i ↦ dist (x i) c) l (𝓝 a)) : Tendsto x l (𝓝 z) := by
-  have : l.NeBot := (hclu.neBot.mono inf_le_right).of_map
-  -- The limit of the distance to `c ∈ D` is the distance `dist z c` from the cluster point.
-  have hDz (c : X) (hc : c ∈ D) : Tendsto (fun i ↦ dist (x i) c) l (𝓝 (dist z c)) := by
-    obtain ⟨a, ha⟩ := hD c hc
-    rwa [(ha.mapClusterPt_iff_eq).1
-      (hclu.continuousAt_comp (LipschitzWith.dist_left c).continuous.continuousAt)]
-  -- The distance functions `dist (x i)` are `1`-Lipschitz, so this extends to `closure D`.
-  have hzz := TauCeti.tendsto_of_mem_closure_of_lipschitzWith
-    (.of_forall fun i ↦ LipschitzWith.dist_right (x i))
-    (((LipschitzWith.dist_right z).continuous.tendsto z).mono_left nhdsWithin_le_nhds) hDz hz
-  rw [dist_self] at hzz
-  exact tendsto_iff_dist_tendsto_zero.2 hzz
 
 /-- Every cluster point of `g ∘ u` lifts to a cluster point of `u` in the compact set `K`,
 provided `u` eventually takes values in `K` and `g` is continuous on `K` with Hausdorff codomain. -/
