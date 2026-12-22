@@ -90,6 +90,8 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
   `Gal(ℚ_pᵃˡᵍ/ℚ_p)` fixing `ι(K_v)` is the subgroup fixing `e(K)`.
 * `TauCeti.PadicAlgCl.apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply`: the image of
   `τ ∈ G_{K_v}` in `D_A` acts on `Ω` as `ι ∘ τ ∘ ι⁻¹` acts on `e(Ω)`.
+* `toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply`:
+  `ι⁻¹ ∘ e` carries the action of `D_A` on `Ω` to the action of `G_{K_v}` on `K_vᵃˡᵍ`.
 * `TauCeti.PadicAlgCl.geometricArtinMapAt_eq_mk`: `Art_A(x)` is the class of the image in `D_A` of
   any representative of the geometric local Artin symbol of `x`.
 * `TauCeti.PadicAlgCl.residue_absoluteGaloisGroupEquivDecompositionSubgroup_smul_eq_pow`,
@@ -252,6 +254,17 @@ theorem apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply
   rw [← decompositionSubgroupEquiv_apply_apply,
     coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup K e τ]
   exact AlgEquiv.restrictScalarsAutCongr_apply_apply _ (algebraicClosureEquiv K e) τ (e x)
+
+/-- The embedding `ι⁻¹ ∘ e : Ω → K_vᵃˡᵍ` carries the action of `D_A` on `Ω` to the action of
+`G_{K_v}` on `K_vᵃˡᵍ`, along `absoluteGaloisGroupEquivDecompositionSubgroup`. -/
+theorem toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply
+    (τ : Gal(AlgebraicClosure Kᵥ/Kᵥ)) (x : Ω) :
+    toAlgebraicClosureAdicCompletion K e
+        ((absoluteGaloisGroupEquivDecompositionSubgroup K e τ : Ω ≃ₐ[K] Ω) x) =
+      τ (toAlgebraicClosureAdicCompletion K e x) := by
+  rw [toAlgebraicClosureAdicCompletion_apply, toAlgebraicClosureAdicCompletion_apply,
+    AlgEquiv.symm_apply_eq]
+  exact apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ x
 
 end Galois
 

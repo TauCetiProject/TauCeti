@@ -91,8 +91,8 @@ theorem finiteIdeleArtinMap_unitsOfAdicCompletion_eq_of_geometricArtinMapAt_eq
   refine congrArg _ (AlgEquiv.ext fun y ↦ f.injective ?_)
   refine (absoluteGaloisGroup_mapOfAlgebra_commutes K Kᵥ τ y).trans ?_
   simpa [f, AlgEquiv.autCongr_apply, RingHom.algebraMap_toAlgebra] using
-    ((AlgEquiv.symm_apply_eq _).mpr
-      (apply_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ (ψ.symm y))).symm
+    (toAlgebraicClosureAdicCompletion_absoluteGaloisGroupEquivDecompositionSubgroup_apply K e τ
+      (ψ.symm y)).symm
 
 /-- **Characters.** For a continuous character `χ` of `G_K` with values in a commutative `T1`
 group, the value of `χ` at `Art_v(x)` is the value at `Art_A(x)` of the restriction of `χ` to
