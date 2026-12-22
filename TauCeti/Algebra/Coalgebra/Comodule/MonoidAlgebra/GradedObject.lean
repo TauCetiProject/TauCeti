@@ -105,7 +105,8 @@ instance : (weightFunctor.{u, v, max v w} R G).EssSurj where
     refine ⟨ComoduleCat.of R (MonoidAlgebra R G) (⨁ g, X g), ⟨GradedObject.isoMk _ _ fun g => ?_⟩⟩
     exact ((LinearEquiv.ofEq _ _
       ((hA.weightSpace_monoidAlgebraComodule g).trans (DirectSum.summand_def R _ g))).trans
-        (LinearEquiv.ofInjective _ (DirectSum.of_injective (β := fun g => X g) g)).symm).toModuleIsoₛ
+        (LinearEquiv.ofInjective _
+          (DirectSum.of_injective (β := fun g => X g) g)).symm).toModuleIsoₛ
 
 variable (R G)
 
