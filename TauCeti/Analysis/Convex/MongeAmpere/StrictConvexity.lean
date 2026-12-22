@@ -424,10 +424,10 @@ private lemma not_eqOn_affineMap_ball [Nontrivial E] (hΩ : IsOpen Ω) (hlam : 0
     · rw [h hy, zero_add, congrFun a.decomp y, Pi.add_apply]
     · rfl
   rw [mongeAmpereMeasure_ite_eq_restrict μ isOpen_ball (convex_ball x r) hrΩ hu] at h0
-  have h1 := Measure.le_iff'.1 hlo (ball x r)
-  rw [Measure.restrict_eq_zero.1 h0, _root_.smul_apply, Measure.restrict_eq_self _ hrΩ, smul_eq_mul,
-    nonpos_iff_eq_zero, mul_eq_zero] at h1
-  exact h1.elim (ENNReal.coe_ne_zero.2 hlam.ne') (measure_ball_pos μ x hr).ne'
+  have h1 := Measure.measure_inter_eq_zero_of_smul_restrict_le (ENNReal.coe_pos.2 hlam) hlo
+    (Measure.restrict_eq_zero.1 h0)
+  rw [inter_eq_right.2 hrΩ] at h1
+  exact (measure_ball_pos μ x hr).ne' h1
 
 /-- **Contact sets of solutions with affine boundary values.** If `λ μ ≤ MA_u ≤ Λ μ` on `Ω`,
 `0 < λ`, and `u` is continuous on the closure of `Ω` and equal to an affine function on its
