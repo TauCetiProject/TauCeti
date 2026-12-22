@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Basic
-import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.Global.Adeles.DyadicCount
 
 /-!
@@ -59,9 +59,12 @@ theorem exists_encard_setOf_isHermitian_twoInf_zpow_mul_mem_le [Fintype ι]
         ((twoInf E ^ (-e i j) : 𝔸[E]ˣ) : 𝔸[E]) * algebraMap E 𝔸[E] (T i j)) ∈ B}.encard ≤
         (C * 2 ^ (Fintype.card (InfinitePlace E) * ∑ i, ∑ j, (e i j).toNat) : ℕ) := by
   obtain ⟨θ, hθ⟩ := IsCMField.exists_star_ne_self E
-  -- pairs `(S, T)` of such matrices inject into the matrices `S + θ T` that scale into `B + θ B`
+  -- pairs `(S, T)` of such matrices inject into the matrices `S + t T` that scale into `B + t B`,
+  -- for the skew-adjoint unit `t = θ - star θ`
+  let t : Eˣ := Units.mk0 (θ - star θ) (sub_ne_zero.2 hθ.symm)
+  have ht : (t : E) ∈ skewAdjoint E := by simp [t, skewAdjoint.mem_iff]
   have hB' : IsCompact ((fun (q : Matrix ι ι 𝔸[E] × Matrix ι ι 𝔸[E]) (p : ι × ι) ↦
-      q.1 p.1 p.2 + algebraMap E 𝔸[E] θ * q.2 p.1 p.2) '' (B ×ˢ B)) :=
+      q.1 p.1 p.2 + algebraMap E 𝔸[E] t * q.2 p.1 p.2) '' (B ×ˢ B)) :=
     (hB.prod hB).image (by fun_prop)
   obtain ⟨C, hC⟩ := exists_encard_setOf_twoInf_zpow_mul_mem_le_four_pow hB'
   refine ⟨C, fun e ↦ ?_⟩
@@ -71,16 +74,19 @@ theorem exists_encard_setOf_isHermitian_twoInf_zpow_mul_mem_le [Fintype ι]
   have hsq : H.encard * H.encard ≤ ((C * 2 ^ n) * (C * 2 ^ n) : ℕ) := by
     rw [← Set.encard_prod]
     refine ((Set.encard_le_encard_of_injOn
-      (f := fun (q : Matrix ι ι E × Matrix ι ι E) (p : ι × ι) ↦ q.1 p.1 p.2 + θ * q.2 p.1 p.2)
+      (f := fun (q : Matrix ι ι E × Matrix ι ι E) (p : ι × ι) ↦ q.1 p.1 p.2 + t * q.2 p.1 p.2)
       ?_ ?_).trans (hC fun p ↦ e p.1 p.2)).trans ?_
     · rintro ⟨S, T⟩ ⟨⟨-, hS⟩, -, hT⟩
       refine ⟨(_, _), ⟨hS, hT⟩, funext fun p ↦ ?_⟩
       simp only [Matrix.of_apply, map_add, map_mul]
       ring
     · rintro ⟨S, T⟩ ⟨hS, hT⟩ ⟨S', T'⟩ ⟨hS', hT'⟩ h
-      exact Prod.ext_iff.2 (hS.1.eq_and_eq_of_add_smul_eq
-        (IsRegular.of_ne_zero (sub_ne_zero.2 hθ.symm)).left hT.1 hS'.1 hT'.1
-        (Matrix.ext fun i j ↦ congrFun h (i, j)))
+      have h' : S + (t : E) • T = S' + (t : E) • T' := Matrix.ext fun i j ↦ congrFun h (i, j)
+      let _ : Invertible (2 : E) := invertibleOfNonzero two_ne_zero
+      obtain ⟨h₁, h₂⟩ := (hS.1.sub hS'.1).isSelfAdjoint.eq_zero_of_add_smul_eq_zero E
+        (hT.1.sub hT'.1).isSelfAdjoint ht (by
+          rw [smul_sub, sub_add_sub_comm, h', sub_self])
+      exact Prod.ext (sub_eq_zero.1 h₁) (sub_eq_zero.1 h₂)
     · rw [Fintype.sum_prod_type, Nat.cast_le]
       calc C * 4 ^ n = C * (2 ^ n * 2 ^ n) := by rw [← mul_pow]; norm_num
         _ ≤ C * C * (2 ^ n * 2 ^ n) := by gcongr; exact Nat.le_mul_self C

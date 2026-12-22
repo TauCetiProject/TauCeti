@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
+import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.LinearAlgebra.Matrix.LDU
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
@@ -33,6 +34,9 @@ rational points over an arithmetic quotient converge.
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.profileBases_map_mul`: the bases at `γ y`, for `γ ∈ GL_ι(K)`, are the
+  products `γ Y` with `Y` a basis at `y`. So their number is a function on `GL_ι(K) \ GL_ι(𝔸_K)`
+  (`Matrix.GeneralLinearGroup.encard_profileBases_map_mul`).
 * `Matrix.GeneralLinearGroup.finite_profileBases`: they are finite in number if `M` is compact.
 * `Matrix.GeneralLinearGroup.exists_isCompact_forall_two_pow_le_mul_encard_profileBases`: the lower
   bound for their number.
@@ -78,6 +82,28 @@ theorem mem_profileBases {M : Set (GL ι 𝔸[K])} {x : ι → ℤ} {y : GL ι �
 theorem profileBases_mono {M N : Set (GL ι 𝔸[K])} (h : M ⊆ N) (x : ι → ℤ) (y : GL ι 𝔸[K]) :
     profileBases M x y ⊆ profileBases N x y :=
   fun _ hY ↦ h hY
+
+/-- Left translation of the point by `γ ∈ GL_ι(K)` translates its bases of profile `x` by `γ`. -/
+theorem profileBases_map_mul (M : Set (GL ι 𝔸[K])) (x : ι → ℤ) (γ : GL ι K) (y : GL ι 𝔸[K]) :
+    profileBases M x (map (algebraMap K 𝔸[K]) γ * y) = γ • profileBases M x y := by
+  ext Y
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul, mem_profileBases, map_mul, map_inv,
+    _root_.mul_inv_rev, mul_assoc]
+
+/-- The matrix `Y` is a basis of profile `x` at `γ y`, for `γ ∈ GL_ι(K)`, exactly when `γ⁻¹ Y` is
+one at `y`. -/
+theorem mem_profileBases_map_mul {M : Set (GL ι 𝔸[K])} {x : ι → ℤ} {γ : GL ι K}
+    {y : GL ι 𝔸[K]} {Y : GL ι K} :
+    Y ∈ profileBases M x (map (algebraMap K 𝔸[K]) γ * y) ↔ γ⁻¹ * Y ∈ profileBases M x y := by
+  rw [profileBases_map_mul, Set.mem_smul_set_iff_inv_smul_mem, smul_eq_mul]
+
+/-- The number of bases of profile `x` at `y` depends only on the class of `y` in
+`GL_ι(K) \ GL_ι(𝔸_K)`. -/
+@[simp]
+theorem encard_profileBases_map_mul (M : Set (GL ι 𝔸[K])) (x : ι → ℤ) (γ : GL ι K)
+    (y : GL ι 𝔸[K]) :
+    (profileBases M x (map (algebraMap K 𝔸[K]) γ * y)).encard = (profileBases M x y).encard := by
+  rw [profileBases_map_mul, Set.encard_smul_set]
 
 /-- For a compact set `M` there are finitely many bases of a given profile at a given point. -/
 theorem finite_profileBases {M : Set (GL ι 𝔸[K])} (hM : IsCompact M) (x : ι → ℤ)
