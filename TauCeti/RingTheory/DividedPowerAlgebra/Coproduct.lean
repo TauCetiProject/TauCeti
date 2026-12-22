@@ -146,9 +146,9 @@ theorem mapIncl_homogeneousCoproduct_dp_mul_dp (a b : ℕ) {s t : ℕ} (hst : s 
     simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
     omega
   · intro fg _
-    ext i <;> fin_cases i <;> rfl
+    ext i <;> fin_cases i <;> simp [Finsupp.equivFunOnFinite_symm_apply_apply]
   · intro pq _
-    rfl
+    simp [Finsupp.equivFunOnFinite_symm_apply_apply]
   · intro fg hfg
     simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_finsuppAntidiag,
       Finset.subset_univ, and_true] at hfg

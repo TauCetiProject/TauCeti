@@ -157,7 +157,8 @@ is the sum, over `p₁ + p₂ = a`, `q₁ + q₂ = b` with `p₁ + q₁ = s` and
 `(-1)^{i₂} c • (x^{[p₁+i₁]} y^{[p₂+i₂]} ⊗ x^{[q₁+i₂]} y^{[q₂+i₁]})`, where
 `c = i₁! i₂! binom(p₁+i₁, p₁) binom(p₂+i₂, p₂) binom(q₁+i₂, q₁) binom(q₂+i₁, q₂)`, that is
 `(p₁+i₁)! (p₂+i₂)! (q₁+i₂)! (q₂+i₁)! / (p₁! p₂! q₁! q₂! i₁! i₂!)`.
-When `x, y` is a basis of `M` these are the coordinates of the map in the monomial bases. -/
+Different summands may give the same monomial. When `x, y` is a basis of `M`, collecting the
+summands with the same monomial gives the coordinates of the map in the monomial bases. -/
 theorem mapIncl_clebschGordan_dp_mul_dp_tmul_dp (a b j : ℕ) {s t : ℕ} (hst : s + t = a + b)
     (x y : M) :
     mapIncl _ _ (clebschGordan R M a b j
@@ -179,8 +180,7 @@ theorem mapIncl_clebschGordan_dp_mul_dp_tmul_dp (a b j : ℕ) {s t : ℕ} (hst :
       dp R pq.1.1 x * dp R i.1 x * (dp R pq.1.2 y * dp R i.2 y) := mul_mul_mul_comm ..
   have h₂ : dp R pq.2.1 x * dp R pq.2.2 y * (dp R i.1 y * dp R i.2 x) =
       dp R pq.2.1 x * dp R i.2 x * (dp R pq.2.2 y * dp R i.1 y) := by ring
-  rw [mul_smul_comm, mul_smul_comm, Algebra.TensorProduct.tmul_mul_tmul, h₁, h₂, dp_mul, dp_mul,
-    dp_mul, dp_mul, smul_mul_smul_comm, smul_mul_smul_comm]
+  simp only [mul_smul_comm, smul_mul_assoc, Algebra.TensorProduct.tmul_mul_tmul, h₁, h₂, dp_mul]
   simp only [← Nat.cast_smul_eq_nsmul R, smul_tmul_smul, smul_smul]
   congr 1
   push_cast
