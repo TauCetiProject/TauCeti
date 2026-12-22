@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Dilation
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint.Dilation
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
 
 import TauCeti.Analysis.Complex.Fuchsian.DilationPeriods
 
@@ -37,7 +36,8 @@ public section
 
 open Matrix MulAction UpperHalfPlane TauCeti.UpperHalfPlane
 open TauCeti (translationLength)
-open Matrix.SpecialLinearGroup (dilation dilation_zpow)
+open Matrix.ProjectiveSpecialLinearGroup (mk_dilation_zpow)
+open Matrix.SpecialLinearGroup (dilation)
 open scoped MatrixGroups OnePoint Pointwise
 
 namespace Subgroup
@@ -91,7 +91,7 @@ theorem exists_zpowers_eq_stabilizer_fixedBy_of_two_lt_abs_trace [DiscreteTopolo
   let γ : Γ := ⟨p * ↑(dilation ℓ) * p⁻¹, mem_dilationPeriods.mp hℓ.1.1⟩
   have hγpow (n : ℤ) : ((γ ^ n : Γ) : PSL(2, ℝ)) = p * ↑(dilation (n * ℓ)) * p⁻¹ := by
     simp only [Subgroup.coe_zpow, γ]
-    rw [conj_zpow, ← QuotientGroup.mk_zpow, dilation_zpow]
+    rw [conj_zpow, mk_dilation_zpow]
   have hγshift (n : ℤ) (t : ℝ) : γ ^ n • geodesicLine p t = geodesicLine p (n * ℓ + t) := by
     rw [Subgroup.smul_def, hγpow, conj_dilation_smul_geodesicLine]
   have hfix : fixedBy (OnePoint ℝ) (A : PSL(2, ℝ)) =

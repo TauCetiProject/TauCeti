@@ -59,6 +59,10 @@ dilation to itself or to its inverse either is a dilation or exchanges `0` and `
   point of `ℍ` to any ideal point.
 * `TauCeti.UpperHalfPlane.dilation_smul_eq_self_iff`: a nontrivial dilation fixes exactly the
   ideal points `0` and `∞`.
+* `TauCeti.UpperHalfPlane.fixedBy_dilation` and `fixedBy_conj_dilation` give the ideal fixed
+  point sets of a nontrivial dilation and its conjugates.
+* `TauCeti.UpperHalfPlane.sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero` gives the
+  square of an element exchanging `0` and `∞`.
 * `TauCeti.UpperHalfPlane.exists_eq_conj_dilation_of_two_lt_abs_trace`: the hyperbolic normal form,
   every hyperbolic element of `PSL(2, ℝ)` is conjugate to a nontrivial dilation.
 * `TauCeti.UpperHalfPlane.exists_eq_dilation_or_antidiag_of_conj_dilation`: an element normalizing
@@ -94,7 +98,8 @@ namespace TauCeti.UpperHalfPlane
 open Matrix.ProjectiveSpecialLinearGroup (upperRightHom upperRightHom_smul_coe
   upperRightHom_smul_infty mk_smul_zero_eq_infty_iff mk_smul_infty_eq_infty_iff
   mk_smul_zero_eq_coe_iff mk_smul_infty_eq_coe_iff)
-open Matrix.SpecialLinearGroup (dilation eq_dilation_two_mul_log)
+open Matrix.SpecialLinearGroup (dilation dilation_add eq_dilation_two_mul_log)
+open MulAction (fixedBy mem_fixedBy smul_fixedBy)
 
 /-! ### Dilations and `pslS` on the ideal boundary -/
 
@@ -135,6 +140,17 @@ theorem dilation_smul_eq_self_iff {s : ℝ} (hs : s ≠ 0) {η : OnePoint ℝ} :
       exact (mul_eq_zero.1 this).resolve_left hs1
     · rintro rfl
       simp
+
+/-- The ideal fixed points of a nontrivial dilation are `0` and `∞`. -/
+theorem fixedBy_dilation {s : ℝ} (hs : s ≠ 0) :
+    fixedBy (OnePoint ℝ) (↑(dilation s) : PSL(2, ℝ)) = {((0 : ℝ) : OnePoint ℝ), ∞} := by
+  ext x
+  rw [mem_fixedBy, Set.mem_insert_iff, Set.mem_singleton_iff, dilation_smul_eq_self_iff hs]
+
+/-- The ideal fixed points of a nontrivial conjugated dilation are its axis endpoints. -/
+theorem fixedBy_conj_dilation (p : PSL(2, ℝ)) {s : ℝ} (hs : s ≠ 0) :
+    fixedBy (OnePoint ℝ) (p * ↑(dilation s) * p⁻¹) = {p • ((0 : ℝ) : OnePoint ℝ), p • ∞} := by
+  rw [← smul_fixedBy, fixedBy_dilation hs, Set.smul_set_insert, Set.smul_set_singleton]
 
 /-- `pslS`, the class of `z ↦ -1/z`, sends the ideal point `0` to `∞`. -/
 @[simp]
@@ -439,6 +455,22 @@ theorem exists_eq_dilation_of_smul_zero_of_smul_infty {k : PSL(2, ℝ)}
       (by simp [h₁]) (by simp [h₀₁]) (by simpa using hneg)]
     simp
   · exact ⟨_, congrArg _ (eq_dilation_two_mul_log h₁ h₀₁ hpos)⟩
+
+/-- A projective transformation exchanging the ideal points `0` and `∞` squares to the
+identity. -/
+theorem sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero {k : PSL(2, ℝ)}
+    (h₀ : k • ((0 : ℝ) : OnePoint ℝ) = ∞) (h₁ : k • (∞ : OnePoint ℝ) = ((0 : ℝ) : OnePoint ℝ)) :
+    k ^ 2 = 1 := by
+  obtain ⟨s, hs⟩ := exists_eq_dilation_of_smul_zero_of_smul_infty (k := k * pslS)
+    (by rw [mul_smul, pslS_smul_zero, h₁]) (by rw [mul_smul, pslS_smul_infty, h₀])
+  have hk : k = ↑(dilation s) * pslS := by
+    rw [← hs, mul_assoc, pslS_mul_self, mul_one]
+  calc
+    k ^ 2 = (↑(dilation s) : PSL(2, ℝ)) * (pslS * ↑(dilation s) * pslS) := by
+      simp only [hk, pow_two, mul_assoc]
+    _ = ↑(dilation (s + -s)) := by
+      rw [pslS_mul_dilation_mul_pslS, dilation_add, QuotientGroup.mk_mul]
+    _ = 1 := by simp
 
 /-- Two elements with the same backward and the same forward endpoint differ by a dilation on the
 right: their geodesic lines are reparametrisations of each other. -/

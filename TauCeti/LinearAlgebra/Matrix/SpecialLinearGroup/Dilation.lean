@@ -30,6 +30,8 @@ by hyperbolic distance `|s|`, upward for `s > 0` and downward for `s < 0`.
 * `Matrix.SpecialLinearGroup.dilation_add`, `dilation_inv`, `dilation_zpow`: the family is a
   one-parameter subgroup.
 * `Matrix.SpecialLinearGroup.commute_dilation`: any two dilations commute.
+* `Matrix.ProjectiveSpecialLinearGroup.dilationHom` sends a real parameter to its projective
+  dilation. Its integer powers are given by `mk_dilation_zpow`.
 * `Matrix.ProjectiveSpecialLinearGroup.conj_mul_dilation_dilation`: shifting the frame by a
   dilation preserves the conjugate of a dilation.
 * `Matrix.SpecialLinearGroup.eq_dilation_two_mul_log`: every diagonal matrix of `SL(2, ℝ)` with
@@ -318,7 +320,25 @@ end Matrix.SpecialLinearGroup
 
 namespace Matrix.ProjectiveSpecialLinearGroup
 
-open Matrix.SpecialLinearGroup (commute_dilation dilation)
+open Matrix.SpecialLinearGroup (commute_dilation dilation dilation_add)
+
+/-- The projective dilations form a one-parameter subgroup with signed arclength as parameter. -/
+def dilationHom : Multiplicative ℝ →* PSL(2, ℝ) where
+  toFun s := ↑(dilation s.toAdd)
+  map_one' := by simp
+  map_mul' s t := by rw [toAdd_mul, dilation_add, QuotientGroup.mk_mul]
+
+/-- The projective dilation homomorphism sends each parameter to the class of its dilation. -/
+@[simp]
+theorem dilationHom_apply (s : Multiplicative ℝ) :
+    dilationHom s = (dilation s.toAdd : PSL(2, ℝ)) :=
+  (rfl)
+
+/-- An integer power of a projective dilation multiplies its signed parameter by the exponent. -/
+theorem mk_dilation_zpow (s : ℝ) (n : ℤ) :
+    (dilation s : PSL(2, ℝ)) ^ n = ↑(dilation (n * s)) := by
+  simpa only [dilationHom_apply, toAdd_zpow, toAdd_ofAdd, zsmul_eq_mul] using
+    (dilationHom.map_zpow (Multiplicative.ofAdd s) n).symm
 
 /-- Right multiplication of the frame by a dilation leaves the conjugate of any dilation
 unchanged. -/

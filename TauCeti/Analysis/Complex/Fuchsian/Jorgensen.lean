@@ -103,9 +103,9 @@ namespace Subgroup
 open TauCeti (jorgensenSeq jorgensenSeq_zero jorgensenSeq_succ jorgensenSeq_mem
   map_jorgensenSeq)
 open Matrix.ProjectiveSpecialLinearGroup (parabolicFixedPoint upperRightHom
-  mk_eq_mk_iff mk_smul_infty_eq_infty_iff mk_inv_mul_mul
+  mk_dilation_zpow mk_eq_mk_iff mk_smul_infty_eq_infty_iff mk_inv_mul_mul
   trace_commutatorElement_sub_two_of_mk_eq_upperRightHom)
-open Matrix.SpecialLinearGroup (dilation dilation_inv dilation_zpow conj_dilation_apply_zero_zero
+open Matrix.SpecialLinearGroup (dilation dilation_inv conj_dilation_apply_zero_zero
   conj_dilation_apply_zero_one conj_dilation_apply_one_zero conj_dilation_apply_one_one
   dilation_conj_apply_zero_zero dilation_conj_apply_zero_one dilation_conj_apply_one_zero
   dilation_conj_apply_one_one diag_or_antidiag_of_conj_dilation trace_dilation
@@ -177,7 +177,7 @@ private theorem mk_dilation_mul_jorgensenSeq_mul_dilation_mem (hD : (dilation s 
     ((dilation (k * s) * jorgensenSeq (dilation s) B n * dilation (-(k * s)) : SL(2, ℝ)) :
       PSL(2, ℝ)) ∈ Γ := by
   have hDk : ((dilation (k * s) : SL(2, ℝ)) : PSL(2, ℝ)) ∈ Γ := by
-    rw [← dilation_zpow, QuotientGroup.mk_zpow]
+    rw [← mk_dilation_zpow]
     exact Γ.zpow_mem hD _
   have hJ : ((jorgensenSeq (dilation s) B n : SL(2, ℝ)) : PSL(2, ℝ)) ∈ Γ := by
     rw [← QuotientGroup.mk'_apply, map_jorgensenSeq]

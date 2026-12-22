@@ -8,8 +8,9 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Length
 public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup
 
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Dilation
+import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Translation
+import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.Dilation
 import TauCeti.Topology.Algebra.Order.Archimedean
 
 /-!
@@ -25,7 +26,8 @@ positive period in that frame (`Subgroup.exists_isLeast_pos_dilationPeriods_of_t
 
 public section
 
-open Matrix.SpecialLinearGroup (coe_dilation dilation dilation_add)
+open Matrix.ProjectiveSpecialLinearGroup (continuous_dilationHom dilationHom dilationHom_apply)
+open Matrix.SpecialLinearGroup (dilation)
 open TauCeti (translationLength)
 open TauCeti.UpperHalfPlane
 open scoped MatrixGroups UpperHalfPlane
@@ -33,12 +35,6 @@ open scoped MatrixGroups UpperHalfPlane
 namespace Subgroup
 
 variable {Γ : Subgroup PSL(2, ℝ)}
-
-/-- The projective dilation homomorphism, with signed arclength as the parameter. -/
-private noncomputable def dilationHom : Multiplicative ℝ →* PSL(2, ℝ) where
-  toFun s := ↑(dilation s.toAdd)
-  map_one' := by simp
-  map_mul' s t := by rw [toAdd_mul, dilation_add, QuotientGroup.mk_mul]
 
 /-- The signed shifts whose dilations in the frame `p` belong to `Γ`. -/
 noncomputable def dilationPeriods (Γ : Subgroup PSL(2, ℝ)) (p : PSL(2, ℝ)) : AddSubgroup ℝ :=
@@ -48,19 +44,20 @@ noncomputable def dilationPeriods (Γ : Subgroup PSL(2, ℝ)) (p : PSL(2, ℝ)) 
 @[simp]
 theorem mem_dilationPeriods {p : PSL(2, ℝ)} {s : ℝ} :
     s ∈ dilationPeriods Γ p ↔ p * (↑(dilation s) : PSL(2, ℝ)) * p⁻¹ ∈ Γ := by
-  simp [dilationPeriods, dilationHom, MulAut.conj_apply]
+  simp [dilationPeriods, MulAut.conj_apply]
 
 /-- The dilation periods of a discrete subgroup are discrete in every frame. -/
-theorem discreteTopology_dilationPeriods [DiscreteTopology Γ] (p : PSL(2, ℝ)) :
+instance discreteTopology_dilationPeriods [DiscreteTopology Γ] (p : PSL(2, ℝ)) :
     DiscreteTopology (dilationPeriods Γ p) := by
-  have hmatrix : Continuous fun s : ℝ ↦ (dilation s : Matrix (Fin 2) (Fin 2) ℝ) := by
-    refine continuous_matrix fun i j ↦ ?_
-    fin_cases i <;> fin_cases j <;> simp only [coe_dilation] <;> fun_prop
-  have hdilation : Continuous fun s : ℝ ↦ (↑(dilation s) : PSL(2, ℝ)) :=
-    QuotientGroup.continuous_mk.comp (continuous_induced_rng.mpr hmatrix)
-  rw [dilationPeriods]
-  exact DiscreteTopology.preimage_of_continuous_injective (Γ : Set PSL(2, ℝ))
-    ((IsTopologicalGroup.continuous_conj p).comp hdilation) (conj_dilation_injective p)
+  have hcarrier : (dilationPeriods Γ p : Set ℝ) =
+      (fun s : ℝ ↦ p * ↑(dilation s) * p⁻¹) ⁻¹' (Γ : Set PSL(2, ℝ)) := by
+    ext s
+    simp only [Set.mem_preimage, SetLike.mem_coe, mem_dilationPeriods]
+  rw [← SetLike.isDiscrete_iff_discreteTopology, hcarrier, isDiscrete_iff_discreteTopology]
+  refine DiscreteTopology.preimage_of_continuous_injective (Γ : Set PSL(2, ℝ)) ?_
+    (conj_dilation_injective p)
+  simpa only [Function.comp_def, dilationHom_apply, toAdd_ofAdd] using
+    (IsTopologicalGroup.continuous_conj p).comp continuous_dilationHom
 
 /-- A hyperbolic element in a discrete subgroup has a frame in which its positive translation
 length is a dilation period, and the frame has a least positive dilation period. -/
@@ -74,7 +71,6 @@ theorem exists_isLeast_pos_dilationPeriods_of_two_lt_abs_trace [DiscreteTopology
   obtain ⟨p, hs, hconj⟩ := exists_eq_conj_dilation_translationLength_of_two_lt_abs_trace htr
   have hs_mem : translationLength ℍ (A : PSL(2, ℝ)) ∈ dilationPeriods Γ p := by
     rwa [mem_dilationPeriods, ← hconj]
-  let := discreteTopology_dilationPeriods (Γ := Γ) p
   have hperiods : dilationPeriods Γ p ≠ ⊥ := fun h ↦ hs.ne'
     ((AddSubgroup.eq_bot_iff_forall _).mp h _ hs_mem)
   obtain ⟨ℓ, hℓ⟩ := AddSubgroup.exists_isLeast_pos_of_discreteTopology hperiods
