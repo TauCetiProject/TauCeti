@@ -38,6 +38,8 @@ general endomorphism `φ` of `T` is a point `g` that moves `q` to `φ ∘ q`.
   unit point of `G`. It is the change of the ring of a point, for example to a geometric point.
 * `TauCeti.ComoduleAlgebra.stabilizer`: the stabilizer of a point `A → T`, a submonoid of the points
   of `H` with values in `T`, and `TauCeti.ComoduleAlgebra.PointHom.ofStabilizer`: its arrows.
+* `TauCeti.ComoduleAlgebra.orbitAlgHom`: the orbit map `A → H` of a point `A → R`. It is equivariant
+  by `TauCeti.ComoduleAlgebra.coact_orbitAlgHom`.
 
 ## References
 
@@ -109,6 +111,65 @@ theorem productMap_one_coact (q : A →ₐ[R] T) (a : A) :
   simp
 
 end Eval
+
+section Orbit
+
+variable (H) [CommSemiring H] [Bialgebra R H] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
+
+/-- The **orbit map** of a point `q : A → R` of a comodule algebra: the algebra map `A → H` with
+`a ↦ ∑ q (a₀) • a₁`. For commutative `A` and `H`, it is the morphism `g ↦ q · g` from `G = Spec H`
+to `X = Spec A` on functions. -/
+noncomputable def orbitAlgHom (q : A →ₐ[R] R) : A →ₐ[R] H :=
+  (productMap ((Algebra.ofId R H).comp q) (.id R H)).comp (coactAlgHom R H A)
+
+variable {H}
+
+theorem orbitAlgHom_def (q : A →ₐ[R] R) : orbitAlgHom H q =
+    (productMap ((Algebra.ofId R H).comp q) (.id R H)).comp (coactAlgHom R H A) :=
+  (rfl)
+
+theorem orbitAlgHom_apply (q : A →ₐ[R] R) (a : A) :
+    orbitAlgHom H q a =
+      productMap ((Algebra.ofId R H).comp q) (.id R H) (coact (R := R) (C := H) a) := by
+  rw [orbitAlgHom_def, AlgHom.comp_apply, coactAlgHom_apply]
+
+/-- **The orbit map is equivariant** for right translation on `H`. -/
+theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
+    coact (R := R) (C := H) (orbitAlgHom H q a) =
+      Algebra.TensorProduct.map (orbitAlgHom H q) (.id R H) (coact (R := R) (C := H) a) := by
+  rw [orbitAlgHom_def]
+  let i : H →ₐ[R] H ⊗[R] H := includeLeft
+  let j : H →ₐ[R] H ⊗[R] H := includeRight
+  have hmul : (WithConv.toConv i * WithConv.toConv j).ofConv = Bialgebra.comulAlgHom R H := by
+    ext b
+    rw [AlgHom.convMul_apply]
+    simp [i, j]
+  have hmap (f : A →ₐ[R] H) : Algebra.TensorProduct.map f (.id R H) = productMap (i.comp f) j := by
+    ext <;> simp [i, j]
+  have hunit : (Bialgebra.comulAlgHom R H).comp (Algebra.ofId R H) =
+      i.comp (Algebra.ofId R H) := Subsingleton.elim _ _
+  -- The comultiplication after the product map of the constant map and the identity.
+  have hcomul : (Bialgebra.comulAlgHom R H).comp
+      (productMap ((Algebra.ofId R H).comp q) (.id R H)) =
+      productMap (i.comp ((Algebra.ofId R H).comp q)) (Bialgebra.comulAlgHom R H) := by
+    rw [Algebra.TensorProduct.comp_productMap, AlgHom.comp_id, ← AlgHom.comp_assoc, hunit,
+      AlgHom.comp_assoc]
+  -- The first inclusion after the orbit map.
+  have hincl : i.comp ((productMap ((Algebra.ofId R H).comp q) (.id R H)).comp
+      (coactAlgHom R H A)) =
+      (productMap (i.comp ((Algebra.ofId R H).comp q)) i).comp (coactAlgHom R H A) := by
+    rw [← AlgHom.comp_assoc, Algebra.TensorProduct.comp_productMap, AlgHom.comp_id]
+  calc
+    _ = (Bialgebra.comulAlgHom R H).comp (productMap ((Algebra.ofId R H).comp q) (.id R H))
+          (coact (R := R) (C := H) a) := by
+      simp only [Comodule.instSelf_coact, AlgHom.comp_apply, coactAlgHom_apply,
+        Bialgebra.comulAlgHom_apply]
+    _ = productMap (i.comp ((Algebra.ofId R H).comp q))
+          (WithConv.toConv i * WithConv.toConv j).ofConv (coact (R := R) (C := H) a) := by
+      rw [hcomul, hmul]
+    _ = _ := by rw [hmap, hincl, productMap_productMap_comp_coact]
+
+end Orbit
 
 section Stabilizer
 

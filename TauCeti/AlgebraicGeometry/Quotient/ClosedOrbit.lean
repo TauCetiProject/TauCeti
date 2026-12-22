@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.PointHom
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ComoduleAction
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
-import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.PointHom
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
@@ -29,8 +30,9 @@ finite type, each closed point of `X // G` is the image of exactly one closed or
 The action is `TauCeti.ComoduleAlgebra.specModObj`, the left action `g • x = x · g⁻¹` of the right
 coaction, and the orbits are the geometric orbits `TauCeti.SchemeAction.orbit`.
 
-The orbit closure of `x` is the zero locus of the kernel of its orbit map `A → H`. This kernel is a
-stable ideal, so disjoint orbit closures have disjoint images
+The orbit closure of `x` is the zero locus of the kernel of its orbit map
+`TauCeti.ComoduleAlgebra.orbitAlgHom : A → H`. This kernel is a stable ideal, so disjoint orbit
+closures have disjoint images
 (`TauCeti.ComoduleAlgebra.disjoint_image_comap_zeroLocus`). A fibre over a closed point is closed
 and stable, so it contains a closed orbit
 (`TauCeti.SchemeAction.exists_isClosed_orbit_subset_of_isClosed`).
@@ -39,14 +41,17 @@ and stable, so it contains a closed orbit
 
 In the namespace `TauCeti.ComoduleAlgebra.AffineQuotient`:
 
-* `smul_left_projection`: the quotient morphism is constant on the orbits of points with values in
-  any scheme.
-* `exists_stableIdeal_zeroLocus_eq_orbitClosure`: the orbit closure of a section is the zero locus
-  of a stable ideal.
+* `overProjection`: the quotient morphism as a morphism over `Spec R`.
+* `smul_overProjection`, `smul_left_projection`: the quotient morphism is constant on the orbits of
+  points with values in any scheme.
+* `orbitMap_eq_map_orbitAlgHom`: the orbit morphism of a section is the spectrum of its orbit map
+  `A → H`, composed with the antipode.
+* `orbitClosure_eq_zeroLocus_ker_orbitAlgHom`: the orbit closure of a section is the zero locus of
+  the kernel of its orbit map.
 * `projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive`: two rational
   points have the same image exactly when their orbit closures meet.
-* `existsUnique_isClosed_orbit_in_fiber_of_isLinearlyReductive`: the fibre over a closed point
-  contains exactly one closed orbit.
+* `existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyReductive`: the fibre over a
+  closed point contains exactly one closed orbit.
 
 ## References
 
@@ -58,7 +63,7 @@ In the namespace `TauCeti.ComoduleAlgebra.AffineQuotient`:
 public section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory Opposite AlgebraicGeometry
-open Algebra.TensorProduct (includeLeft includeRight productMap)
+open Algebra.TensorProduct (productMap)
 open scoped TensorProduct CategoryTheory.MonObj CategoryTheory.Obj
 
 namespace TauCeti.ComoduleAlgebra.AffineQuotient
@@ -82,10 +87,12 @@ variable {R H A : Type u} [CommRing R] [CommRing H] [Bialgebra R H]
 
 variable (R H A) in
 /-- The quotient morphism as a morphism over `Spec R`. -/
-private noncomputable def overProjection : 𝐗[R, A] ⟶ 𝐗[R, coinvariants R H A] :=
+noncomputable def overProjection : 𝐗[R, A] ⟶ 𝐗[R, coinvariants R H A] :=
   (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom (coinvariants R H A).val).op
 
-private theorem overProjection_left : (overProjection R H A).left = projection R H A := by
+/-- The scheme morphism under `overProjection` is the quotient morphism `projection`. -/
+@[simp]
+theorem overProjection_left : (overProjection R H A).left = projection R H A := by
   rw [projection_def]
   rfl
 
@@ -100,10 +107,11 @@ theorem isClosed_singleton_projection {k H A : Type u} [Field k] [CommRing H] [B
   obtain rfl : a = IsLocalRing.closedPoint k :=
     Subsingleton.elim (α := Spec (CommRingCat.of k)) _ _
   have h : projection k H A (x.left (IsLocalRing.closedPoint k)) =
-      (x ≫ overProjection k H A).left (IsLocalRing.closedPoint k) := by
-    rw [← overProjection_left]
-    rfl
-  rw [h]
+      (x.left ≫ projection k H A) (IsLocalRing.closedPoint k) :=
+    (Scheme.Hom.comp_apply _ _ _).symm
+  have h' : (x ≫ overProjection k H A).left = x.left ≫ projection k H A :=
+    (Over.comp_left ..).trans (congrArg (x.left ≫ ·) overProjection_left)
+  rw [h, ← h']
   exact TauCeti.AlgebraicGeometry.isClosed_singleton_of_section
     (Over.w (x ≫ overProjection k H A))
 
@@ -112,7 +120,10 @@ section Invariance
 variable {R H A : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
   [CommRing A] [Algebra R A] [ComoduleAlgebra R H A]
 
-private theorem smul_overProjection {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ 𝐆[R, H])
+/-- The quotient morphism over `Spec R` is invariant: a translate `g • x` of a point `x` of `X` with
+values in any scheme `T` over `Spec R` has the same image in `X // G` as `x`. -/
+@[reassoc (attr := simp)]
+theorem smul_overProjection {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ 𝐆[R, H])
     (x : T ⟶ 𝐗[R, A]) : (g • x) ≫ overProjection R H A = x ≫ overProjection R H A := by
   have h₁ : (CommAlgCat.ofHom (coactAlgHom R H A)).op ≫
         (CommAlgCat.ofHom (coinvariants R H A).val).op =
@@ -136,96 +147,54 @@ theorem smul_left_projection {T : Over (Spec (CommRingCat.of R))} (g : T ⟶ �
   rw [← overProjection_left]
   exact congrArg Over.Hom.left (smul_overProjection g x)
 
-/-- The orbit map `A → H` of a point is equivariant for right translation on `H`. -/
-private theorem comul_productMap_coact (q : A →ₐ[R] R) (a : A) :
-    Comodule.coact (R := R) (C := H)
-        ((productMap ((Algebra.ofId R H).comp q) (.id R H)).comp (coactAlgHom R H A) a) =
-      Algebra.TensorProduct.map
-        ((productMap ((Algebra.ofId R H).comp q) (.id R H)).comp (coactAlgHom R H A)) (.id R H)
-        (Comodule.coact (R := R) (C := H) a) := by
-  let i : H →ₐ[R] H ⊗[R] H := includeLeft
-  let j : H →ₐ[R] H ⊗[R] H := includeRight
-  have hmul : (WithConv.toConv i * WithConv.toConv j).ofConv = Bialgebra.comulAlgHom R H := by
-    ext b
-    rw [AlgHom.convMul_apply]
-    simp [i, j]
-  have hmap (f : A →ₐ[R] H) : Algebra.TensorProduct.map f (.id R H) = productMap (i.comp f) j := by
-    ext <;> simp [i, j]
-  have hunit : (Bialgebra.comulAlgHom R H).comp (Algebra.ofId R H) =
-      i.comp (Algebra.ofId R H) := Subsingleton.elim _ _
-  -- The comultiplication after the product map of the constant map and the identity.
-  have hcomul : (Bialgebra.comulAlgHom R H).comp
-      (productMap ((Algebra.ofId R H).comp q) (.id R H)) =
-      productMap (i.comp ((Algebra.ofId R H).comp q)) (Bialgebra.comulAlgHom R H) := by
-    rw [Algebra.TensorProduct.comp_productMap, AlgHom.comp_id, ← AlgHom.comp_assoc, hunit,
-      AlgHom.comp_assoc]
-  -- The first inclusion after the orbit map.
-  have hincl : i.comp ((productMap ((Algebra.ofId R H).comp q) (.id R H)).comp
-      (coactAlgHom R H A)) =
-      (productMap (i.comp ((Algebra.ofId R H).comp q)) i).comp (coactAlgHom R H A) := by
-    rw [← AlgHom.comp_assoc, Algebra.TensorProduct.comp_productMap, AlgHom.comp_id]
-  calc
-    _ = (Bialgebra.comulAlgHom R H).comp (productMap ((Algebra.ofId R H).comp q) (.id R H))
-          (Comodule.coact (R := R) (C := H) a) := by
-      simp only [Comodule.instSelf_coact, AlgHom.comp_apply, coactAlgHom_apply,
-        Bialgebra.comulAlgHom_apply]
-    _ = productMap (i.comp ((Algebra.ofId R H).comp q))
-          (WithConv.toConv i * WithConv.toConv j).ofConv (Comodule.coact (R := R) (C := H) a) := by
-      rw [hcomul, hmul]
-    _ = _ := by rw [hmap, hincl, productMap_productMap_comp_coact]
+/-- Each section `x` of `X = Spec A` is given by an algebra map `q : A → R`. -/
+theorem exists_toUnit_comp_eq_map (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐗[R, A]) :
+    ∃ q : A →ₐ[R] R,
+      toUnit 𝐗[R, R] ≫ x = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op := by
+  obtain ⟨φ, hφ⟩ := algSpec.fullyFaithful.map_surjective (toUnit 𝐗[R, R] ≫ x)
+  exact ⟨φ.unop.hom, hφ.symm⟩
 
-/-- The orbit morphism is the spectrum of the orbit map, composed with the antipode. -/
-private theorem exists_orbitMap_eq (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐗[R, A]) :
-    ∃ q : A →ₐ[R] R, orbitMap 𝐆[R, H] x = (algSpec (CommRingCat.of R)).map
-      (CommAlgCat.ofHom ((HopfAlgebra.antipodeAlgHom R H).comp
-        ((productMap ((Algebra.ofId R H).comp q) (.id R H)).comp (coactAlgHom R H A)))).op := by
-  obtain ⟨φ, hφ⟩ := algSpec.fullyFaithful.map_surjective
-    (toUnit ((algSpec (CommRingCat.of R)).obj (op (CommAlgCat.of R R))) ≫ x)
-  let q : A →ₐ[R] R := φ.unop.hom
+/-- The orbit morphism `g ↦ g • x` is the spectrum of the orbit map `A → H`, composed with the
+antipode, for the section `x` of `X = Spec A` that is given by `q : A → R`. -/
+theorem orbitMap_eq_map_orbitAlgHom
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐗[R, A]} {q : A →ₐ[R] R}
+    (hq : toUnit 𝐗[R, R] ≫ x = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :
+    orbitMap 𝐆[R, H] x = (algSpec (CommRingCat.of R)).map
+      (CommAlgCat.ofHom ((HopfAlgebra.antipodeAlgHom R H).comp (orbitAlgHom H q))).op := by
   have h₁ : toUnit 𝐆[R, H] ≫ x = (algSpec (CommRingCat.of R)).map
       (CommAlgCat.ofHom ((Algebra.ofId R H).comp q)).op := by
-    have : (CommAlgCat.ofHom ((Algebra.ofId R H).comp q)).op =
-      (CommAlgCat.ofHom (Algebra.ofId R H)).op ≫ φ := by
-      simp only [q, CommAlgCat.ofHom_comp, op_comp, CommAlgCat.ofHom_hom, Quiver.Hom.op_unop]
-    rw [this, Functor.map_comp, hφ, ← Category.assoc]
+    rw [CommAlgCat.ofHom_comp, op_comp, Functor.map_comp, ← hq, ← Category.assoc]
     exact congrArg (· ≫ x) (toUnit_unique _ _)
-  have h₂ : (HopfAlgebra.antipodeAlgHom R H).comp
-      ((productMap ((Algebra.ofId R H).comp q) (.id R H)).comp (coactAlgHom R H A)) =
+  have h₂ : (HopfAlgebra.antipodeAlgHom R H).comp (orbitAlgHom H q) =
       (Algebra.TensorProduct.lift ((Algebra.ofId R H).comp q)
         ((AlgHom.id R H).comp (HopfAlgebra.antipodeAlgHom R H)) fun _ _ ↦ .all _ _).comp
           (coactAlgHom R H A) := by
-    rw [← AlgHom.comp_assoc, Algebra.TensorProduct.comp_productMap, ← AlgHom.comp_assoc,
+    rw [orbitAlgHom_def, ← AlgHom.comp_assoc, Algebra.TensorProduct.comp_productMap,
+      ← AlgHom.comp_assoc,
       Subsingleton.elim ((HopfAlgebra.antipodeAlgHom R H).comp (Algebra.ofId R H))
         (Algebra.ofId R H)]
     -- `productMap f g` is by definition `lift f g` for maps to a commutative algebra.
     rfl
-  refine ⟨q, ?_⟩
   rw [h₂, ← Category.id_comp (orbitMap 𝐆[R, H] x), comp_orbitMap, h₁]
   have h := specModObj_smul_map R H A H (AlgHom.id R H) ((Algebra.ofId R H).comp q)
   have hid : (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom (AlgHom.id R H)).op = 𝟙 𝐆[R, H] :=
     (algSpec (CommRingCat.of R)).map_id _
   rwa [hid] at h
 
-/-- The orbit closure of a section of `X = Spec A` is the zero locus of a stable ideal of `A`, the
-kernel of the orbit map `A → H`. -/
-theorem exists_stableIdeal_zeroLocus_eq_orbitClosure [Module.Flat R H]
-    (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐗[R, A]) :
-    ∃ I : Ideal A, (∀ a ∈ I, Comodule.coact (R := R) (C := H) a ∈
-      I.map (includeLeft : A →ₐ[R] A ⊗[R] H)) ∧
-      SchemeAction.orbitClosure 𝐆[R, H] x = PrimeSpectrum.zeroLocus (I : Set A) := by
-  obtain ⟨q, hq⟩ := exists_orbitMap_eq (H := H) x
-  let f := (productMap ((Algebra.ofId R H).comp q) (.id R H)).comp (coactAlgHom R H A)
-  have hker : RingHom.ker ((HopfAlgebra.antipodeAlgHom R H).comp f).toRingHom =
-      RingHom.ker (f : A →+* H) := by
-    ext a
-    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · have h' := congrArg (HopfAlgebra.antipode R) (RingHom.mem_ker.1 h)
-      simpa [HopfAlgebra.antipode_antipode] using h'
-    · have h' : f a = 0 := h
-      simp [RingHom.mem_ker, h']
-  refine ⟨RingHom.ker (f : A →+* H), fun a ha ↦
-    coact_mem_map_includeLeft_ker f (comul_productMap_coact q) ha, ?_⟩
-  rw [← hker, SchemeAction.orbitClosure_def, SchemeAction.orbit_def, hq]
+/-- **The orbit closure is the zero locus of the kernel of the orbit map** `A → H`, for the section
+`x` of `X = Spec A` that is given by `q : A → R`. If `H` is flat, this kernel is a stable ideal by
+`coact_mem_map_includeLeft_ker` and `coact_orbitAlgHom`. -/
+theorem orbitClosure_eq_zeroLocus_ker_orbitAlgHom
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ 𝐗[R, A]} {q : A →ₐ[R] R}
+    (hq : toUnit 𝐗[R, R] ≫ x = (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom q).op) :
+    SchemeAction.orbitClosure 𝐆[R, H] x =
+      PrimeSpectrum.zeroLocus (RingHom.ker (orbitAlgHom H q : A →+* H) : Set A) := by
+  have hinj : Function.Injective (HopfAlgebra.antipodeAlgHom R H : H →+* H) := by
+    rw [← HopfAlgebra.antipodeAlgEquiv_toRingHom]
+    exact (HopfAlgebra.antipodeAlgEquiv (R := R) (A := H)).injective
+  rw [← RingHom.ker_comp_of_injective (orbitAlgHom H q : A →+* H) hinj,
+    SchemeAction.orbitClosure_def,
+    SchemeAction.orbit_def, orbitMap_eq_map_orbitAlgHom hq]
   exact PrimeSpectrum.closure_range_comap _
 
 end Invariance
@@ -265,8 +234,10 @@ theorem projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive
   constructor
   · intro h
     by_contra hne
-    obtain ⟨I, hI, hxI⟩ := exists_stableIdeal_zeroLocus_eq_orbitClosure (H := H) x
-    obtain ⟨J, hJ, hyJ⟩ := exists_stableIdeal_zeroLocus_eq_orbitClosure (H := H) y
+    obtain ⟨q, hq⟩ := exists_toUnit_comp_eq_map x
+    obtain ⟨r, hr⟩ := exists_toUnit_comp_eq_map y
+    have hxI := orbitClosure_eq_zeroLocus_ker_orbitAlgHom (H := H) hq
+    have hyJ := orbitClosure_eq_zeroLocus_ker_orbitAlgHom (H := H) hr
     have hx := SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] x
       (SchemeAction.left_apply_mem_orbit 𝐆[k, H] x a)
     have hy := SchemeAction.orbit_subset_orbitClosure 𝐆[k, H] y
@@ -275,30 +246,46 @@ theorem projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive
     rw [hxI] at hx
     rw [hyJ] at hy
     rw [projection_def] at h
-    exact (disjoint_image_comap_zeroLocus hH hI hJ hne).ne_of_mem
+    exact (disjoint_image_comap_zeroLocus hH
+      (fun _ ↦ coact_mem_map_includeLeft_ker (orbitAlgHom H q) (coact_orbitAlgHom q))
+      (fun _ ↦ coact_mem_map_includeLeft_ker (orbitAlgHom H r) (coact_orbitAlgHom r)) hne).ne_of_mem
       (Set.mem_image_of_mem _ hx) (Set.mem_image_of_mem _ hy) h
   · rintro ⟨p, hpx, hpy⟩
     exact (orbitClosure_subset_preimage_projection x a hpx).symm.trans
       (orbitClosure_subset_preimage_projection y a hpy)
 
+/-! The group scheme and the scheme are quasi-compact, and of finite type if `H` and `A` are. The
+functors `hopfSpec` and `algSpec` hide the spectra from the search for instances, so the proofs name
+the spectra. -/
+
+private local instance locallyOfFiniteType_hopfSpec [Algebra.FiniteType k H] :
+    LocallyOfFiniteType (𝐆[k, H]).hom := by
+  -- `hopfSpec` sends `H` to the structure morphism `Spec H ⟶ Spec k`, by definition.
+  change LocallyOfFiniteType (Spec.algebraMap k H)
+  infer_instance
+
+omit [ComoduleAlgebra k H A] in
+private local instance locallyOfFiniteType_algSpec [Algebra.FiniteType k A] :
+    LocallyOfFiniteType (𝐗[k, A]).hom := by
+  rw [algSpec_obj_hom]
+  exact inferInstanceAs (LocallyOfFiniteType (Spec.algebraMap k A))
+
+private local instance compactSpace_hopfSpec : CompactSpace (𝐆[k, H]).left :=
+  inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))
+
+private local instance compactSpace_algSpec : CompactSpace (𝐗[k, A]).left :=
+  inferInstanceAs (CompactSpace (Spec (CommRingCat.of A)))
+
 variable [IsAlgClosed k] [Algebra.FiniteType k H] [Algebra.FiniteType k A]
 
 /-- Two closed orbits in the same fibre of `X ⟶ X // G` are equal. -/
-theorem orbit_eq_orbit_of_projection_eq_of_isLinearlyReductive_of_isClosed
+theorem orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
     {x y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
     (hx : IsClosed (SchemeAction.orbit 𝐆[k, H] x)) (hy : IsClosed (SchemeAction.orbit 𝐆[k, H] y))
     (a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left)
     (h : projection k H A (x.left a) = projection k H A (y.left a)) :
     SchemeAction.orbit 𝐆[k, H] x = SchemeAction.orbit 𝐆[k, H] y := by
-  have : LocallyOfFiniteType (𝐆[k, H]).hom := by
-    change LocallyOfFiniteType (Spec.algebraMap k H)
-    infer_instance
-  have : LocallyOfFiniteType (𝐗[k, A]).hom := by
-    change LocallyOfFiniteType (Spec.algebraMap k A)
-    infer_instance
-  have : CompactSpace (𝐆[k, H]).left := inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))
-  have : CompactSpace (𝐗[k, A]).left := inferInstanceAs (CompactSpace (Spec (CommRingCat.of A)))
   rw [projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive hH,
     SchemeAction.orbitClosure_def, SchemeAction.orbitClosure_def, hx.closure_eq, hy.closure_eq] at h
   obtain ⟨z, -, hz⟩ := SchemeAction.exists_isClosed_orbit_subset_of_isClosed 𝐆[k, H]
@@ -318,19 +305,11 @@ theorem orbit_eq_orbit_of_projection_eq_of_isLinearlyReductive_of_isClosed
 `G` of finite type over an algebraically closed field act on an affine scheme `X` of finite type.
 The fibre of `X ⟶ X // G` over a closed point contains exactly one closed orbit of a rational
 point. -/
-theorem existsUnique_isClosed_orbit_in_fiber_of_isLinearlyReductive
+theorem existsUnique_isClosed_orbit_subset_preimage_projection_of_isLinearlyReductive
     (hH : Coalgebra.IsLinearlyReductive.{u, u, u} k H)
     {p : quotient k H A} (hp : IsClosed {p}) :
     ∃! O : Set (𝐗[k, A]).left, IsClosed O ∧ O ⊆ projection k H A ⁻¹' {p} ∧
       ∃ x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A], SchemeAction.orbit 𝐆[k, H] x = O := by
-  have : LocallyOfFiniteType (𝐆[k, H]).hom := by
-    change LocallyOfFiniteType (Spec.algebraMap k H)
-    infer_instance
-  have : LocallyOfFiniteType (𝐗[k, A]).hom := by
-    change LocallyOfFiniteType (Spec.algebraMap k A)
-    infer_instance
-  have : CompactSpace (𝐆[k, H]).left := inferInstanceAs (CompactSpace (Spec (CommRingCat.of H)))
-  have : CompactSpace (𝐗[k, A]).left := inferInstanceAs (CompactSpace (Spec (CommRingCat.of A)))
   obtain ⟨x₀, hx₀⟩ := (surjective_projection_of_isLinearlyReductive (A := A) hH).surj p
   obtain ⟨x, hx, hxp⟩ := SchemeAction.exists_isClosed_orbit_subset_of_isClosed 𝐆[k, H]
     (X := 𝐗[k, A]) (hp.preimage (projection k H A).continuous) ⟨x₀, hx₀⟩ fun g q hq ↦ by
@@ -344,7 +323,7 @@ theorem existsUnique_isClosed_orbit_in_fiber_of_isLinearlyReductive
   refine ⟨_, ⟨hx, hxp, x, rfl⟩, ?_⟩
   rintro _ ⟨hy, hyp, y, rfl⟩
   let a : (𝟙_ (Over (Spec (CommRingCat.of k)))).left := IsLocalRing.closedPoint k
-  exact orbit_eq_orbit_of_projection_eq_of_isLinearlyReductive_of_isClosed hH hy hx a
+  exact orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq hH hy hx a
     ((hyp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] y a)).trans
       (hxp (SchemeAction.left_apply_mem_orbit 𝐆[k, H] x a)).symm)
 
