@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 
-import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Continuity
 
@@ -36,20 +35,19 @@ the principal ideles of `E'`.
 
 ## Main results
 
-* `TauCeti.NumberField.IsCMField.IsStep.isCyclic`: the Galois group of a step is cyclic, and
-  `TauCeti.NumberField.IsCMField.IsStep.exists_ne_one`: it is not trivial.
+* `TauCeti.NumberField.IsCMField.IsStep.prime_finrank`: the degree of a step is prime.
 * `TauCeti.NumberField.IsCMField.IsStep.isOpen_kerCompNorm`,
   `TauCeti.NumberField.IsCMField.IsStep.isClosed_kerCompNorm`: `kerCompNorm E E' μ` is open and
   closed.
 * `TauCeti.NumberField.IsCMField.IsStep.unitEmbedding_mem_kerCompNorm`: it contains the principal
   ideles.
-* `TauCeti.NumberField.IsCMField.IsStep.apply_norm_mul_star_norm`: `μ (N y · star (N y)) = 1` for
-  every finite idele `y` of `E'`.
+* `TauCeti.NumberField.IsCMField.IsStep.apply_unitsMap_finiteAdeleNorm_mul_star_eq_one`:
+  `μ (N y · star (N y)) = 1` for every finite idele `y` of `E'`.
 
 ## References
 
-Adapted from `New.IsStep`, `New.kerCompNorm`, `New.IsStep.isClopen_kerCompNorm` and
-`New.IsStep.exists_gal_ne_one` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of
+Adapted from `New.IsStep`, `New.kerCompNorm` and `New.IsStep.isClopen_kerCompNorm` in
+`src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC). There `μ`
 takes values in `ℂˣ`; here in any commutative group. There `E'` is also a CM field; here it need
@@ -77,7 +75,7 @@ class IsStep (μ : (𝔸ᶠ[E])ˣ →* M) : Prop extends HasEnoughRootsOfUnity E
   /-- The kernel of `μ` is open. -/
   isOpen_ker : IsOpen (μ.ker : Set (𝔸ᶠ[E])ˣ)
   /-- `μ` is trivial on the principal ideles. -/
-  apply_unitEmbedding (x : Eˣ) : μ (FiniteAdeleRing.unitEmbedding (𝓞 E) E x) = 1
+  apply_unitEmbedding_eq_one (x : Eˣ) : μ (FiniteAdeleRing.unitEmbedding (𝓞 E) E x) = 1
   /-- `μ (z · star z) = 1` exactly when `z` is a principal idele times a norm from `E'`. -/
   apply_mul_star_eq_one_iff (z : (𝔸ᶠ[E])ˣ) :
     μ (z * star z) = 1 ↔ ∃ (x : Eˣ) (y : (𝔸ᶠ[E'])ˣ),
@@ -108,21 +106,10 @@ variable [IsStep E E' μ]
 
 include μ
 
-/-- The Galois group of a step is cyclic: its order is the prime degree. -/
-theorem isCyclic : IsCyclic Gal(E'/E) :=
-  have : Fact (Nat.card Gal(E'/E)).Prime := ⟨by
-    rw [IsGalois.card_aut_eq_finrank]; exact prime_finrank E' μ⟩
-  isCyclic_of_prime_card rfl
-
-/-- The Galois group of a step is not trivial. -/
-theorem exists_ne_one : ∃ σ : Gal(E'/E), σ ≠ 1 :=
-  have : Nontrivial Gal(E'/E) := Finite.one_lt_card_iff_nontrivial.mp (by
-    rw [IsGalois.card_aut_eq_finrank]; exact (prime_finrank E' μ).one_lt)
-  exists_ne 1
-
 /-- For a step, `kerCompNorm E E' μ` is open. -/
-theorem isOpen_kerCompNorm : IsOpen (kerCompNorm E E' μ : Set (𝔸ᶠ[E'])ˣ) :=
-  (IsStep.isOpen_ker (E' := E')).preimage
+theorem isOpen_kerCompNorm : IsOpen (kerCompNorm E E' μ : Set (𝔸ᶠ[E'])ˣ) := by
+  rw [kerCompNorm, ← MonoidHom.comap_ker, Subgroup.coe_comap]
+  exact (IsStep.isOpen_ker (E' := E')).preimage
     ((continuous_finiteAdeleNorm E E').units_map (finiteAdeleNorm E E'))
 
 /-- For a step, `kerCompNorm E E' μ` is closed. -/
@@ -133,10 +120,10 @@ theorem isClosed_kerCompNorm : IsClosed (kerCompNorm E E' μ : Set (𝔸ᶠ[E'])
 theorem unitEmbedding_mem_kerCompNorm (x : E'ˣ) :
     FiniteAdeleRing.unitEmbedding (𝓞 E') E' x ∈ kerCompNorm E E' μ := by
   rw [mem_kerCompNorm, unitsMap_finiteAdeleNorm_unitEmbedding]
-  exact apply_unitEmbedding (E' := E') _
+  exact apply_unitEmbedding_eq_one (E' := E') _
 
 /-- For a step, `μ (N y · star (N y)) = 1` for every finite idele `y` of `E'`. -/
-theorem apply_norm_mul_star_norm (y : (𝔸ᶠ[E'])ˣ) :
+theorem apply_unitsMap_finiteAdeleNorm_mul_star_eq_one (y : (𝔸ᶠ[E'])ˣ) :
     μ (Units.map (finiteAdeleNorm E E') y * star (Units.map (finiteAdeleNorm E E') y)) = 1 :=
   (apply_mul_star_eq_one_iff (E' := E') _).mpr ⟨1, y, by simp⟩
 
