@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Expansive
-public import Mathlib.Dynamics.PeriodicPts.Defs
+public import TauCeti.Dynamics.PeriodicPts.Perm
 
 /-!
 # Periodic points of expansive maps
@@ -62,24 +62,13 @@ theorem IsPositivelyExpansive.finite_ptsOfPeriod {T : X → X} (h : IsPositively
   rw [← (mem_ptsOfPeriod.1 hx).iterate_mod_apply m, ← (mem_ptsOfPeriod.1 hy).iterate_mod_apply m]
   exact hxy _ (Nat.mod_lt m hn)
 
-omit [PseudoMetricSpace X] [CompactSpace X] in
-/-- For a point `z` of period `n` of a permutation `T`, the integer power `T ^ m` acts on `z` as
-`T ^ (m % n)`. -/
-private theorem zpow_emod_apply {T : Equiv.Perm X} {z : X} (hz : IsPeriodicPt T n z) (m : ℤ) :
-    (T ^ (m % n)) z = (T ^ m) z := by
-  have hz' : (T ^ (n : ℤ)) z = z := by
-    rw [zpow_natCast, Equiv.Perm.coe_pow]
-    exact hz.eq
-  conv_rhs => rw [← Int.emod_add_mul_ediv m n, zpow_add, zpow_mul, Equiv.Perm.mul_apply,
-    Equiv.Perm.zpow_apply_eq_self_of_apply_eq_self hz']
-
 /-- **An expansive permutation of a compact metric space, for instance an expansive homeomorphism,
 has finitely many points of each period `n ≥ 1`.** -/
 theorem IsExpansive.finite_ptsOfPeriod {T : Equiv.Perm X} (h : IsExpansive T δ) (hδ : 0 < δ)
     (hn : 0 < n) : (ptsOfPeriod T n).Finite := by
   refine finite_ptsOfPeriod_of_forall_lt hδ fun x hx y hy hxy ↦ h.eq_of_forall_dist_le fun m ↦ ?_
   have hm : 0 ≤ m % n := Int.emod_nonneg m (by lia)
-  rw [← zpow_emod_apply (mem_ptsOfPeriod.1 hx), ← zpow_emod_apply (mem_ptsOfPeriod.1 hy),
+  rw [← (mem_ptsOfPeriod.1 hx).zpow_emod_apply, ← (mem_ptsOfPeriod.1 hy).zpow_emod_apply,
     ← Int.toNat_of_nonneg hm, zpow_natCast, Equiv.Perm.coe_pow]
   exact hxy _ (by have := Int.emod_lt_of_pos m (by lia : (0 : ℤ) < n); lia)
 
