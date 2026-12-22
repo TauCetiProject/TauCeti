@@ -36,6 +36,8 @@ Product formulas for factorials:
   `4 ^ n · (3/2) (5/2) ⋯ (n + 1/2) · n! = (2n + 1)!`, since `4 ^ n (3/2) ⋯ (n + 1/2)` is the
   product `2 ^ n · 3 · 5 ⋯ (2n + 1)` and `2 ^ n n!` is the product of the even numbers up to `2n`.
 * `Nat.prod_Ico_natCast_sub`: `∏_{a < k ≤ n} (k - a) = (n - a)!` in a commutative ring.
+* `Multiset.count_mul_prod_factorial_count_erase`: for `i ∈ m`, `m_i (m - i)! = m!`, where
+  `m! = ∏_j (m_j)!` is the product of the factorials of the multiplicities in a multiset `m`.
 * `Nat.prod_erase_abs_natCast_sub`: `∏_{k ≤ n, k ≠ j} |j - k| = j! (n - j)!` for `j ≤ n` in an
   ordered commutative ring.
 * `Nat.prod_erase_abs_sub_natCast_le_factorial`: `∏_{k ≤ n, k ≠ j} |t - k| ≤ n!` for `t ∈ [0, n]`
@@ -304,3 +306,28 @@ theorem factorial_mul_factorial_le_prod_natAbs_sub {s : Finset ℤ} {k : ℕ}
     exact lt_of_le_of_ne (not_lt.1 hji) (mem_erase.1 hj).1.symm
 
 end Finset
+
+namespace Multiset
+
+variable {ι : Type*} [DecidableEq ι]
+
+/-- For `i ∈ m`, the multiplicity of `i` in `m` times `(m - i)!` is `m!`, where
+`m! = ∏_j (m_j)!` is the product of the factorials of the multiplicities. -/
+theorem count_mul_prod_factorial_count_erase {m : Multiset ι} {i : ι} (hi : i ∈ m) :
+    m.count i * ∏ j ∈ (m.erase i).toFinset, ((m.erase i).count j).factorial =
+      ∏ j ∈ m.toFinset, (m.count j).factorial := by
+  obtain ⟨m, rfl⟩ := Multiset.exists_cons_of_mem hi
+  rw [Multiset.erase_cons_head, Multiset.toFinset_cons]
+  -- extend the product over `m.toFinset` to `insert i m.toFinset`, then split off `i`
+  have h₁ : ∏ j ∈ m.toFinset, (m.count j).factorial =
+      ∏ j ∈ insert i m.toFinset, (m.count j).factorial :=
+    Finset.prod_subset (Finset.subset_insert i _) fun j _ hj ↦ by
+      rw [Multiset.count_eq_zero.mpr (Multiset.mem_toFinset.not.mp hj), Nat.factorial_zero]
+  have h₂ : ∏ j ∈ (insert i m.toFinset).erase i, (m.count j).factorial =
+      ∏ j ∈ (insert i m.toFinset).erase i, ((i ::ₘ m).count j).factorial :=
+    Finset.prod_congr rfl fun j hj ↦ by rw [Multiset.count_cons_of_ne (Finset.ne_of_mem_erase hj)]
+  rw [h₁, ← Finset.mul_prod_erase _ _ (Finset.mem_insert_self i _), h₂,
+    ← Finset.mul_prod_erase (insert i m.toFinset) (fun j ↦ ((i ::ₘ m).count j).factorial)
+      (Finset.mem_insert_self i _), Multiset.count_cons_self, Nat.factorial_succ, mul_assoc]
+
+end Multiset
