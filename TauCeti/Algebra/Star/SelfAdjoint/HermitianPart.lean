@@ -10,11 +10,11 @@ public import Mathlib.Algebra.Star.Module
 /-!
 # The hermitian part over scalars with involution
 
-Let `R` be a semiring with involution in which `2` is invertible, and let `A` be an `R`-module with
-a compatible involution, such as the square matrices over a commutative `R` with conjugate
+Let `R` be a semiring in which `2` is invertible, and let `A` be an `R`-module with an additive
+involution, such as the square matrices over a commutative ring `R` with involution, under conjugate
 transposition. The hermitian part of `x` is the self-adjoint element `(x + star x) / 2`. Mathlib's
-`selfAdjointPart` is the same map over scalars with trivial involution, where it is linear; for a
-nontrivial involution on `R` it is only additive.
+`selfAdjointPart` is the same map over scalars with trivial involution, where it is linear; here it
+is only additive. No compatibility between the scalars and the involution of `A` is needed.
 
 ## Main definitions
 
@@ -30,20 +30,25 @@ public section
 
 namespace TauCeti
 
-variable (R : Type*) {A : Type*} [Semiring R] [StarRing R] [Invertible (2 : R)]
-  [AddCommGroup A] [StarAddMonoid A] [Module R A] [StarModule R A]
+variable (R : Type*) {A : Type*} [Semiring R] [Invertible (2 : R)] [AddCommGroup A]
+  [StarAddMonoid A] [Module R A]
 
-/-- The **hermitian part** `(x + star x) / 2` of an element of a module with involution, over
-scalars with a possibly nontrivial involution. -/
-def hermitianPart : A →+ selfAdjoint A where
-  toFun x := ⟨(⅟2 : R) • (x + star x), by
-    have h2 : star (⅟2 : R) = ⅟2 := ((IsSelfAdjoint.invOf_iff (2 : R)).2 (.ofNat 2)).star_eq
-    rw [selfAdjoint.mem_iff, star_smul, h2, star_add, star_star, add_comm]⟩
-  map_zero' := by ext; simp
-  map_add' x y := by
-    ext
-    simp only [star_add, AddSubgroup.coe_add, ← smul_add]
-    rw [add_add_add_comm]
+/-- Half of `x + star x` is self-adjoint, whether or not the involution is compatible with the
+scalars: it is the only element whose double is `x + star x`. -/
+private theorem invOf_two_smul_add_star_mem_selfAdjoint (x : A) :
+    (⅟2 : R) • (x + star x) ∈ selfAdjoint A := by
+  have h_half (y : A) : (⅟2 : R) • (y + y) = y := by
+    rw [smul_add, invOf_two_smul_add_invOf_two_smul]
+  have h_double : (⅟2 : R) • (x + star x) + (⅟2 : R) • (x + star x) = x + star x :=
+    invOf_two_smul_add_invOf_two_smul R _
+  rw [selfAdjoint.mem_iff, ← h_half (star _), ← star_add, h_double, star_add, star_star,
+    add_comm (star x)]
+
+/-- The **hermitian part** `(x + star x) / 2` of an element of a module with involution, over any
+scalars that contain `1 / 2`. -/
+def hermitianPart : A →+ selfAdjoint A :=
+  ((⅟2 : R) • (AddMonoidHom.id A + starAddEquiv.toAddMonoidHom)).codRestrict (selfAdjoint A)
+    (invOf_two_smul_add_star_mem_selfAdjoint R)
 
 /-- The hermitian part of `x` is `(x + star x) / 2`. -/
 @[simp]
@@ -59,7 +64,6 @@ theorem hermitianPart_add_star (x : A) :
 @[simp]
 theorem hermitianPart_coe (x : selfAdjoint A) : hermitianPart R (x : A) = x := by
   ext
-  rw [hermitianPart_apply_coe, selfAdjoint.star_val_eq, smul_add,
-    invOf_two_smul_add_invOf_two_smul]
+  rw [hermitianPart_apply_coe, selfAdjoint.star_val_eq, smul_add, invOf_two_smul_add_invOf_two_smul]
 
 end TauCeti

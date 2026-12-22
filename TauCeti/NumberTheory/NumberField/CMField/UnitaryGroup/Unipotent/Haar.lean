@@ -71,9 +71,8 @@ end Coordinates
 
 /-- Replacing a summand `x` of `a + x + b` by its hermitian part does not change the sum with the
 adjoint. Componentwise, this is why left translation of the unipotent radical is a skew product. -/
-private theorem add_add_add_star_hermitianPart (R : Type*) {A : Type*} [Semiring R] [StarRing R]
-    [Invertible (2 : R)] [AddCommGroup A] [StarAddMonoid A] [Module R A] [StarModule R A]
-    (a x b : A) :
+private theorem add_add_add_star_hermitianPart (R : Type*) {A : Type*} [Semiring R]
+    [Invertible (2 : R)] [AddCommGroup A] [StarAddMonoid A] [Module R A] (a x b : A) :
     a + x + b + star (a + x + b) =
       a + (hermitianPart R x : A) + b + star (a + (hermitianPart R x : A) + b) := by
   simp only [star_add]
