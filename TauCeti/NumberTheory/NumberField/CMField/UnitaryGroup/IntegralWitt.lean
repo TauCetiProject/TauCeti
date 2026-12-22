@@ -242,8 +242,10 @@ theorem exists_mem_integralAdelicUnitaryGroup_toCols₁_eq [Fintype κ] {ζ₄ �
     (hZ : ∀ i j, Z i j ∈ integralAdeles (𝓞 E) E) (hZZ : Zᴴ * Z = 1) :
     ∃ k ∈ integralAdelicUnitaryGroup E (ι ⊕ κ),
       (((k : finiteAdelicUnitaryGroup E (ι ⊕ κ)) : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
-        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₁ = Z :=
-  exists_mem_integralAdelicUnitaryGroup_submatrix_eq h₄ h₇ Sum.inl_injective hZ hZZ
+        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₁ = Z := by
+  obtain ⟨k, hk, hkZ⟩ :=
+    exists_mem_integralAdelicUnitaryGroup_submatrix_eq h₄ h₇ Sum.inl_injective hZ hZZ
+  exact ⟨k, hk, by ext i j; simp [← hkZ]⟩
 
 omit [Finite κ] in
 /-- **Orthonormal integral columns are last columns of `K₀`.** This is
@@ -255,7 +257,9 @@ theorem exists_mem_integralAdelicUnitaryGroup_toCols₂_eq [Fintype κ] {ζ₄ �
     (hZ : ∀ i j, Z i j ∈ integralAdeles (𝓞 E) E) (hZZ : Zᴴ * Z = 1) :
     ∃ k ∈ integralAdelicUnitaryGroup E (ι ⊕ κ),
       (((k : finiteAdelicUnitaryGroup E (ι ⊕ κ)) : GL (ι ⊕ κ) 𝔸ᶠ[E]) :
-        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₂ = Z :=
-  exists_mem_integralAdelicUnitaryGroup_submatrix_eq h₄ h₇ Sum.inr_injective hZ hZZ
+        Matrix (ι ⊕ κ) (ι ⊕ κ) 𝔸ᶠ[E]).toCols₂ = Z := by
+  obtain ⟨k, hk, hkZ⟩ :=
+    exists_mem_integralAdelicUnitaryGroup_submatrix_eq h₄ h₇ Sum.inr_injective hZ hZZ
+  exact ⟨k, hk, by ext i j; simp [← hkZ]⟩
 
 end TauCeti
