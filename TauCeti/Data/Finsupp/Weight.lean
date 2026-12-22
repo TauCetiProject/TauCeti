@@ -107,6 +107,8 @@ the full variable type is infinite.
 * `Finsupp.natCast_weight_eq_of_support_subset`: on monomials supported in a finite set `s`, the
   weight `weight w` agrees with any additive functional on `s → ℤ` taking the value `w i` on the
   `i`-th coordinate vector.
+* `Finset.mem_finsuppAntidiag_iff_degree`: the members of `s.finsuppAntidiag n` are the functions
+  of degree `n` supported in `s`.
 * `Finsupp.finite_degree_eq`, `Finsupp.finite_degree_le`: in finitely many variables there are
   finitely many exponent vectors of each degree, and of degree at most `n`.
 * `Finsupp.fintypeDegreeEq`: for a fintype of variables with decidable equality, the exponent
@@ -527,6 +529,16 @@ theorem natCast_weight_eq_of_support_subset {σ : Type*} [DecidableEq σ] {s : F
   simp
 
 end Finsupp
+
+namespace Finset
+
+/-- The members of `s.finsuppAntidiag n` are the functions of degree `n` supported in `s`. -/
+theorem mem_finsuppAntidiag_iff_degree {ι μ : Type*} [DecidableEq ι] [AddCommMonoid μ]
+    [HasAntidiagonal μ] [DecidableEq μ] {s : Finset ι} {n : μ} {f : ι →₀ μ} :
+    f ∈ s.finsuppAntidiag n ↔ f.degree = n ∧ f.support ⊆ s := by
+  simp only [mem_finsuppAntidiag', Finsupp.sum, Finsupp.degree_apply]
+
+end Finset
 
 namespace Finsupp
 

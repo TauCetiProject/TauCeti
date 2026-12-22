@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.Enumerative.Macaulay.Expansion
 public import TauCeti.Data.Finsupp.LexSegment
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
-import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
 
 /-!
 # How lex segments of monomials grow
@@ -55,21 +54,6 @@ namespace TauCeti
 
 variable {σ : Type*} [LinearOrder σ]
 
-/-- If `X q` is at most every variable of `u`, then `q` is the last variable of `X q * u`. -/
-private theorem le_of_add_single_eq {u u' : σ →₀ ℕ} {q q' : σ} (hu : ∀ j ∈ u.support, j ≤ q)
-    (h : u + single q 1 = u' + single q' 1) : q' ≤ q := by
-  by_contra! hlt
-  have h' := DFunLike.congr_fun h q'
-  simp only [add_apply, single_eq_same, single_eq_of_ne hlt.ne'] at h'
-  exact hlt.not_ge (hu q' (mem_support_iff.2 (by omega)))
-
-/-- Every nonzero monomial is `X q * u`, where `q` is its last variable. -/
-private theorem exists_add_single_eq {v : σ →₀ ℕ} (hv : v ≠ 0) :
-    ∃ q, v q ≠ 0 ∧ (∀ j ∈ v.support, j ≤ q) ∧ v - single q 1 + single q 1 = v := by
-  have hne : v.support.Nonempty := support_nonempty_iff.2 hv
-  have hq := mem_support_iff.1 (v.support.max'_mem hne)
-  exact ⟨_, hq, fun j hj ↦ le_max' _ _ hj, sub_add_single_one_cancel hq⟩
-
 variable [Fintype σ]
 
 /-- The variables `q` that are at least every variable occurring in `u`. -/
@@ -94,15 +78,24 @@ private theorem sum_card_tailVars_eq_card {C E : Finset (σ →₀ ℕ)}
   · obtain ⟨u, q⟩ := x
     obtain ⟨u', q'⟩ := y
     rw [mem_sigma, mem_tailVars] at hx hy
-    obtain rfl := (le_of_add_single_eq hy.2 h.symm).antisymm (le_of_add_single_eq hx.2 h)
+    obtain rfl := (le_of_add_single_eq_add_single hy.2 h.symm).antisymm
+      (le_of_add_single_eq_add_single hx.2 h)
     obtain rfl := add_right_cancel h
     rfl
   · obtain ⟨u, hu, q, hq, rfl⟩ := hsurj v hv
     exact ⟨⟨u, q⟩, mem_sigma.2 ⟨hu, hq⟩, rfl⟩
 
-private theorem tailVars_tsub_single {v : σ →₀ ℕ} {q : σ} (hq : ∀ j ∈ v.support, j ≤ q) :
-    q ∈ tailVars (v - single q 1) :=
-  mem_tailVars.2 fun j hj ↦ hq j (support_mono tsub_le_self hj)
+/-- Every monomial `v` of degree `d + 1` is `X q * u` with `u` of degree `d` and `q ∈ tailVars u`,
+namely with `q` the last variable of `v`. -/
+private theorem exists_mem_tailVars_tsub_single {v : σ →₀ ℕ} {d : ℕ} (hv : v.degree = d + 1) :
+    ∃ q, q ∈ tailVars (v - single q 1) ∧ (v - single q 1).degree = d ∧
+      v - single q 1 + single q 1 = v := by
+  obtain ⟨q, hq, hv'⟩ := exists_forall_le_tsub_single_add_single_eq (v := v) (by
+    rintro rfl; simp at hv)
+  refine ⟨q, mem_tailVars.2 hq, ?_, hv'⟩
+  have := congrArg degree hv'
+  rw [map_add, degree_single, hv] at this
+  omega
 
 /-- For a set `T` of variables closed upwards, the products `X q * u` with `u` a monomial of
 degree `d ≥ 1` in the variables of `T` and `X q` at most every variable of `u` are the monomials
@@ -119,12 +112,9 @@ private theorem sum_card_tailVars_finsuppAntidiag {T : Finset σ}
     exact support_single_subset.trans
       (singleton_subset_iff.2 (hT (hq j hj) (hu.2 hj)))
   · rw [mem_finsuppAntidiag_iff_degree] at hv
-    obtain ⟨q, hvq, hmax, hv'⟩ := exists_add_single_eq (v := v) fun h ↦ by
-      have := hv.1; rw [h, map_zero] at this; omega
-    refine ⟨v - single q 1, ?_, q, tailVars_tsub_single hmax, hv'⟩
-    rw [mem_finsuppAntidiag_iff_degree]
-    have := degree_tsub_single_add_one hvq
-    exact ⟨by omega, (support_mono tsub_le_self).trans hv.2⟩
+    obtain ⟨q, hq, hdeg, hv'⟩ := exists_mem_tailVars_tsub_single hv.1
+    refine ⟨v - single q 1, ?_, q, hq, hv'⟩
+    exact mem_finsuppAntidiag_iff_degree.2 ⟨hdeg, (support_mono tsub_le_self).trans hv.2⟩
 
 private theorem tailVars_add_single {u : σ →₀ ℕ} {s j : σ} (hj : j ∈ u.support) (hsj : s ≤ j) :
     tailVars (u + single s 1) = tailVars u := by
@@ -196,6 +186,17 @@ private theorem card_filter_le_eq (s : σ) :
   ext j
   simp [le_iff_eq_or_lt, eq_comm]
 
+/-- The number of monomials of degree `k` in the variables from `s` on. -/
+private theorem card_finsuppAntidiag_filter_le (s : σ) (k : ℕ) :
+    #(({j | s ≤ j} : Finset σ).finsuppAntidiag k) = (#({j | s < j} : Finset σ) + k).choose k := by
+  rw [card_finsuppAntidiag_nat_eq_choose, card_filter_le_eq, Nat.add_right_comm, Nat.add_sub_cancel]
+
+/-- The number of monomials of degree `k + 1` in the variables after `s`. -/
+private theorem card_finsuppAntidiag_filter_lt (s : σ) (k : ℕ) :
+    #(({j | s < j} : Finset σ).finsuppAntidiag (k + 1)) =
+      (#({j | s < j} : Finset σ) + k).choose (k + 1) := by
+  rw [card_finsuppAntidiag_nat_eq_choose, ← add_assoc, Nat.add_sub_cancel]
+
 private theorem isUpperSet_filter_le (s : σ) : IsUpperSet (({j | s ≤ j} : Finset σ) : Set σ) :=
   fun _ _ hij hi ↦ by
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hi ⊢; exact hi.trans hij
@@ -217,9 +218,7 @@ private theorem card_quotSingle_lt {s : σ} (hsC : ∀ u ∈ C, ∀ j ∈ u.supp
     · have : single s d ∈ quotSingle C s d :=
         h ▸ mem_finsuppAntidiag_iff_degree.2 ⟨by simp, support_single_subset.trans (by simp)⟩
       simpa [← single_add] using (mem_quotSingle.1 this).2
-  have := card_lt_card hsub
-  rwa [card_finsuppAntidiag_nat_eq_choose, card_filter_le_eq,
-    show #({j | s < j} : Finset σ) + 1 + d - 1 = #({j | s < j} : Finset σ) + d by omega] at this
+  exact (card_lt_card hsub).trans_eq (card_finsuppAntidiag_filter_le s d)
 
 /-- The count for `X s` times `quotSingle C s d`, given the count in degree `d`. -/
 private theorem sum_card_tailVars_quotSingle {s : σ}
@@ -268,10 +267,9 @@ private theorem sum_card_tailVars_succ (hC : ∀ u ∈ C, u.degree = d + 1)
   by_cases hsing : single s (d + 1) ∈ C
   · -- `C` is the set of all monomials of degree `d + 1` in the variables from `s` on
     rw [eq_finsuppAntidiag_of_single_mem hC hdown hsC hsing,
-      sum_card_tailVars_finsuppAntidiag (isUpperSet_filter_le s) d.succ_ne_zero,
-      card_finsuppAntidiag_nat_eq_choose, card_finsuppAntidiag_nat_eq_choose,
-      card_filter_le_eq, Nat.macaulayUpper_choose d.succ_pos,
-      show r + 1 + (d + 1) - 1 + 1 = r + 1 + (d + 1 + 1) - 1 by omega]
+      sum_card_tailVars_finsuppAntidiag (isUpperSet_filter_le s) d.add_one_ne_zero,
+      card_finsuppAntidiag_filter_le, card_finsuppAntidiag_filter_le,
+      Nat.macaulayUpper_choose d.add_one_pos, ← add_assoc]
   -- otherwise `C` splits into its monomials in the variables after `s`, which give the leading
   -- binomial term of `#C`, and `X s` times `quotSingle C s d`, which gives the rest
   have hdisj : Disjoint (({j | s < j} : Finset σ).finsuppAntidiag (d + 1))
@@ -280,15 +278,20 @@ private theorem sum_card_tailVars_succ (hC : ∀ u ∈ C, u.degree = d + 1)
     obtain ⟨u, -, rfl⟩ := mem_image.1 hu'
     have : s ∈ (u + single s 1).support := mem_support_iff.2 (by simp)
     simpa using (mem_finsuppAntidiag_iff_degree.1 hu).2 this
-  rw [eq_union_image_quotSingle hC hdown hsC hw hws, sum_union hdisj,
-    card_union_of_disjoint hdisj, sum_image fun _ _ _ _ h ↦ add_right_cancel h,
-    card_image_of_injective _ (add_left_injective _),
-    sum_card_tailVars_quotSingle hdown hsC hsing ih,
-    sum_card_tailVars_finsuppAntidiag (isUpperSet_filter_lt s) d.succ_ne_zero,
-    card_finsuppAntidiag_nat_eq_choose, card_finsuppAntidiag_nat_eq_choose,
-    show r + (d + 1) - 1 = r + d by omega,
-    Nat.macaulayUpper_choose_add (card_quotSingle_lt hsC hsing),
-    show r + (d + 1 + 1) - 1 = r + d + 1 by omega]
+  have hsplit := eq_union_image_quotSingle hC hdown hsC hw hws
+  have hsum : ∑ u ∈ C, #(tailVars u) =
+      #(({j | s < j} : Finset σ).finsuppAntidiag (d + 1 + 1)) +
+        Nat.macaulayUpper d #(quotSingle C s d) := by
+    conv_lhs => rw [hsplit]
+    rw [sum_union hdisj, sum_image fun _ _ _ _ h ↦ add_right_cancel h,
+      sum_card_tailVars_finsuppAntidiag (isUpperSet_filter_lt s) d.add_one_ne_zero,
+      sum_card_tailVars_quotSingle hdown hsC hsing ih]
+  have hcard : #C = (r + d).choose (d + 1) + #(quotSingle C s d) := by
+    conv_lhs => rw [hsplit]
+    rw [card_union_of_disjoint hdisj, card_image_of_injective _ (add_left_injective _),
+      card_finsuppAntidiag_filter_lt]
+  rw [hsum, hcard, Nat.macaulayUpper_choose_add (card_quotSingle_lt hsC hsing),
+    card_finsuppAntidiag_filter_lt, ← add_assoc]
 
 /-- For a set `C` of monomials of degree `d ≥ 1` that is closed under passing to lexicographically
 smaller monomials of degree `d`, the sum of `#(tailVars u)` over `C` is `#C^⟨d⟩`. -/
@@ -323,12 +326,10 @@ private theorem sum_card_tailVars_sdiff {L : Finset (σ →₀ ℕ)} (hL : IsLex
     rw [add_tsub_cancel_right] at hwu
     exact hL.mem_of_toLex_le hw (by simpa using hu.1.1) hwu
   · rw [mem_sdiff, mem_finsuppAntidiag_iff_degree] at hv
-    obtain ⟨q, hvq, hmax, hv'⟩ := exists_add_single_eq (v := v) fun h ↦ by
-      have := hv.1.1; rw [h, map_zero] at this; omega
-    refine ⟨v - single q 1, ?_, q, tailVars_tsub_single hmax, hv'⟩
+    obtain ⟨q, hq, hdeg, hv'⟩ := exists_mem_tailVars_tsub_single hv.1.1
+    refine ⟨v - single q 1, ?_, q, hq, hv'⟩
     rw [mem_sdiff, mem_finsuppAntidiag_iff_degree]
-    have := degree_tsub_single_add_one hvq
-    refine ⟨⟨by omega, subset_univ _⟩, fun h ↦ hv.2 ?_⟩
+    refine ⟨⟨hdeg, subset_univ _⟩, fun h ↦ hv.2 ?_⟩
     rw [← hv']
     exact add_single_mem_monomialUpShadow h q
 
