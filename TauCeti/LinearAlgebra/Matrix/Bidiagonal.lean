@@ -52,6 +52,11 @@ bidiagonal block stacked on a zero block. -/
 def IsUpperBidiagonal [Zero R] (B : Matrix (Fin m) (Fin n) R) : Prop :=
   ∀ i j, B i j ≠ 0 → j.val = i.val ∨ j.val = i.val + 1
 
+/-- Upper bidiagonality in terms of the positions of nonzero entries. -/
+theorem isUpperBidiagonal_def [Zero R] {B : Matrix (Fin m) (Fin n) R} :
+    B.IsUpperBidiagonal ↔ ∀ i j, B i j ≠ 0 → j.val = i.val ∨ j.val = i.val + 1 :=
+  Iff.rfl
+
 /-- A matrix is upper bidiagonal if and only if its entries below the diagonal and above the first
 superdiagonal vanish. -/
 theorem isUpperBidiagonal_iff [Zero R] {B : Matrix (Fin m) (Fin n) R} :
@@ -71,6 +76,11 @@ theorem isUpperBidiagonal_iff [Zero R] {B : Matrix (Fin m) (Fin n) R} :
 namespace IsUpperBidiagonal
 
 variable [Zero R] {B : Matrix (Fin m) (Fin n) R}
+
+/-- A nonzero entry of an upper bidiagonal matrix lies on the diagonal or first superdiagonal. -/
+theorem val_eq_or_eq_add_one_of_ne_zero (hB : B.IsUpperBidiagonal) {i : Fin m} {j : Fin n}
+    (hij : B i j ≠ 0) : j.val = i.val ∨ j.val = i.val + 1 :=
+  hB i j hij
 
 /-- The entries of an upper bidiagonal matrix below the diagonal vanish. -/
 theorem apply_eq_zero_of_lt (hB : B.IsUpperBidiagonal) {i : Fin m} {j : Fin n}
