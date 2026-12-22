@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
+
+import TauCeti.CategoryTheory.Monoidal.Functor
+import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
 # Restriction of torsors is a symmetric monoidal functor
@@ -43,8 +45,8 @@ torsors, as needed for the action of a torsor on the stack of torsors by contrac
   `NatTrans.IsMonoidal (Torsor.overMapPullbackId G U).hom` and
   `NatTrans.IsMonoidal (Torsor.overMapPullbackCompSymm G a b ab h).hom`.
 * Checks: `Torsor.restrictMulIso_hom_mulMap_trivialMulIso` on two trivial torsors, and
-  `Torsor.restrictMulIso_eq_of_subsingleton`: for a sheaf of trivial groups, `restrictMulIso` is
-  the only such isomorphism.
+  `Torsor.restrictMulIso_eq_of_subsingleton`: if the restriction of `G` is a sheaf of trivial
+  groups, `restrictMulIso` is the only such isomorphism.
 
 ## References
 
@@ -74,11 +76,14 @@ variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
 /-- The morphism of sheaves `u_* P × u_* Q ⟶ u_*(P ∧ Q)`, `(p, q) ↦ [p, q]`. -/
 private def restrictToMul (P Q : Torsor G) :
     (P.restrict J u).sheaf ⊗ (Q.restrict J u).sheaf ⟶ ((P.mul Q).restrict J u).sheaf :=
-  ObjectProperty.homMk
-    { app U := ↾fun x ↦ mulMk (P := P) (Q := Q) (U := u.op.obj U) x.1 x.2
-      naturality U V f := by
-        ext x
-        exact (map_mulMk (u.op.map f) x.1 x.2).symm }
+  (u.sheafPushforwardContinuous (Type w) J K).map (toMul P Q)
+
+omit [HasWeakSheafify J (Type w)] [J.WEqualsLocallyBijective (Type w)] in
+/-- The morphism `u_* P × u_* Q ⟶ u_*(P ∧ Q)` sends `(p, q)` to `[p, q]`. -/
+private lemma restrictToMul_hom_app (P Q : Torsor G) {U : Cᵒᵖ}
+    (p : P.sheaf.obj.obj (u.op.obj U)) (q : Q.sheaf.obj.obj (u.op.obj U)) :
+    (restrictToMul J u P Q).hom.app U (p, q) = mulMk p q :=
+  toMul_hom_app_apply (P := P) (Q := Q) (U := u.op.obj U) (p, q)
 
 /-- The contracted product commutes with restriction: `u_*(P ∧ Q) ≅ u_* P ∧ u_* Q`, sending the
 class `[p, q]` of two sections over `u(U)` to the class `[p, q]` of the same sections, seen as
@@ -86,24 +91,32 @@ sections of the restrictions over `U` (`restrictMulIso_hom_hom_hom_app_mulMk`). 
 def restrictMulIso (P Q : Torsor G) :
     (P.mul Q).restrict J u ≅ (P.restrict J u).mul (Q.restrict J u) :=
   (asIso (mulLift (restrictToMul J u P Q)
-    (fun U a p q ↦ mulMk_smul_left (P := P) (Q := Q) (U := u.op.obj U) a p q)
-    (fun U a p q ↦ mulMk_smul_right (P := P) (Q := Q) (U := u.op.obj U) a p q))).symm
+    (fun U a p q ↦ (restrictToMul_hom_app J u P Q _ _).trans
+      ((mulMk_smul_left (P := P) (Q := Q) (U := u.op.obj U) a p q).trans
+        (congrArg ((show G.obj.obj (u.op.obj U) from a) • ·)
+          (restrictToMul_hom_app J u P Q p q).symm)))
+    (fun U a p q ↦ (restrictToMul_hom_app J u P Q _ _).trans
+      ((mulMk_smul_right (P := P) (Q := Q) (U := u.op.obj U) a p q).trans
+        (congrArg ((show G.obj.obj (u.op.obj U) from a) • ·)
+          (restrictToMul_hom_app J u P Q p q).symm))))).symm
 
 /-- The inverse of the isomorphism `u_*(P ∧ Q) ≅ u_* P ∧ u_* Q` sends `[p, q]` to `[p, q]`. Here
 `p` and `q` are sections of `P` and `Q` over `u(U)`, that is, sections of their restrictions over
-`U`. It is not a `simp` lemma, because `Torsor.restrict_sheaf` rewrites the type of the sections
-of the restrictions in its left-hand side. -/
+`U`. It is a `simp↓` lemma, so that it applies before `Torsor.restrict_sheaf` rewrites the type of
+the sections of the restrictions in its left-hand side. -/
+@[simp↓]
 lemma restrictMulIso_inv_hom_hom_app_mulMk (P Q : Torsor G) {U : Cᵒᵖ}
     (p : P.sheaf.obj.obj (u.op.obj U)) (q : Q.sheaf.obj.obj (u.op.obj U)) :
     (restrictMulIso J u P Q).inv.hom.hom.app U
         (mulMk (P := P.restrict J u) (Q := Q.restrict J u) (U := U) p q) =
       mulMk p q := by
   rw [restrictMulIso, Iso.symm_inv, asIso_hom]
-  exact mulLift_hom_app_mulMk _ _ _ _ _
+  exact (mulLift_hom_app_mulMk _ _ _ _ _).trans (restrictToMul_hom_app J u P Q p q)
 
 /-- The isomorphism `u_*(P ∧ Q) ≅ u_* P ∧ u_* Q` sends `[p, q]` to `[p, q]`. Here `p` and `q` are
-sections of `P` and `Q` over `u(U)`, that is, sections of their restrictions over `U`. It is not a
-`simp` lemma, for the reason given at `restrictMulIso_inv_hom_hom_app_mulMk`. -/
+sections of `P` and `Q` over `u(U)`, that is, sections of their restrictions over `U`. It is a
+`simp↓` lemma, for the reason given at `restrictMulIso_inv_hom_hom_app_mulMk`. -/
+@[simp↓]
 lemma restrictMulIso_hom_hom_hom_app_mulMk (P Q : Torsor G) {U : Cᵒᵖ}
     (p : P.sheaf.obj.obj (u.op.obj U)) (q : Q.sheaf.obj.obj (u.op.obj U)) :
     (restrictMulIso J u P Q).hom.hom.hom.app U (mulMk p q) =
@@ -205,30 +218,11 @@ lemma restrictMulIso_inv_mulTrivialIso :
       restrictMap_hom_hom_app, mulTrivialIso_hom_hom_hom_app_mulMk]
     exact (restrict_smul J u P a p).symm
 
-/-- On two trivial torsors, `Torsor.restrictMulIso` followed by the trivializations
-`Torsor.restrictTrivialIso` of the restrictions and by `Torsor.trivialMulIso` is the restriction
-of `Torsor.trivialMulIso` followed by `Torsor.restrictTrivialIso`. -/
-theorem restrictMulIso_hom_mulMap_trivialMulIso :
-    (restrictMulIso J u (trivial G) (trivial G)).hom ≫
-        mulMap (restrictTrivialIso J u G).hom (restrictTrivialIso J u G).hom ≫
-          (trivialMulIso (trivial _)).hom =
-      restrictMap J u (trivialMulIso (trivial G)).hom ≫ (restrictTrivialIso J u G).hom := by
-  have h := trivialMulIso_hom_naturality (restrictTrivialIso J u G).hom
-  rw [← restrictMulIso_inv_trivialMulIso J u (trivial G)] at h
-  -- Split `mulMap η η` as `mulMap η 𝟙 ≫ mulMap 𝟙 η`, move `η` past the left unit isomorphism by
-  -- its naturality, and cancel with the compatibility `restrictMulIso_inv_trivialMulIso`.
-  have e : mulMap (restrictTrivialIso J u G).hom (restrictTrivialIso J u G).hom =
-      mulMap (restrictTrivialIso J u G).hom (𝟙 _) ≫
-        mulMap (𝟙 _) (restrictTrivialIso J u G).hom := by
-    rw [← mulMap_comp, Category.comp_id, Category.id_comp]
-  rw [e, Category.assoc, h]
-  simp [← mulMap_comp_assoc]
-
 variable {P} in
-/-- For a sheaf of trivial groups, `Torsor.restrictMulIso` is the only isomorphism
-`u_*(P ∧ Q) ≅ u_* P ∧ u_* Q`: two sections of a torsor under a trivial group over the same
-object agree. -/
-theorem restrictMulIso_eq_of_subsingleton [∀ U, Subsingleton (G.obj.obj U)]
+/-- If the restriction of `G` is a sheaf of trivial groups, `Torsor.restrictMulIso` is the only
+isomorphism `u_*(P ∧ Q) ≅ u_* P ∧ u_* Q`: two sections of a torsor under a trivial group over the
+same object agree. -/
+theorem restrictMulIso_eq_of_subsingleton [∀ U : Cᵒᵖ, Subsingleton (G.obj.obj (u.op.obj U))]
     (e : (P.mul Q).restrict J u ≅ (P.restrict J u).mul (Q.restrict J u)) :
     restrictMulIso J u P Q = e := by
   ext U x
@@ -292,14 +286,26 @@ isomorphisms `Torsor.mulCommIso`. -/
 instance : (restrictFunctor J u G).Braided where
   braided _ _ := restrictMulIso_inv_mulCommIso J u
 
+/-- On two trivial torsors, `Torsor.restrictMulIso` followed by the trivializations
+`Torsor.restrictTrivialIso` of the restrictions and by `Torsor.trivialMulIso` is the restriction
+of `Torsor.trivialMulIso` followed by `Torsor.restrictTrivialIso`. -/
+theorem restrictMulIso_hom_mulMap_trivialMulIso :
+    (restrictMulIso J u (trivial G) (trivial G)).hom ≫
+        mulMap (restrictTrivialIso J u G).hom (restrictTrivialIso J u G).hom ≫
+          (trivialMulIso (trivial _)).hom =
+      restrictMap J u (trivialMulIso (trivial G)).hom ≫ (restrictTrivialIso J u G).hom :=
+  Functor.OplaxMonoidal.δ_comp_η_tensorHom_comp_leftUnitor_hom (restrictFunctor J u G)
+    (Functor.OplaxMonoidal.η (restrictFunctor J u G))
+
 end Restrict
 
 section Over
 
 variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
-  [∀ V : C, HasWeakSheafify (J.over V) (Type w)]
-  [∀ V : C, (J.over V).WEqualsLocallyBijective (Type w)]
   {G : Sheaf J GrpCat.{w}} [∀ U, IsMulCommutative (G.obj.obj U)] {U V W : C}
+  [HasWeakSheafify (J.over U) (Type w)] [(J.over U).WEqualsLocallyBijective (Type w)]
+  [HasWeakSheafify (J.over V) (Type w)] [(J.over V).WEqualsLocallyBijective (Type w)]
+  [HasWeakSheafify (J.over W) (Type w)] [(J.over W).WEqualsLocallyBijective (Type w)]
 
 /-- The pullback of torsors along `a : V ⟶ U` is a braided monoidal functor for the contracted
 product: it is the restriction of torsors along `Over.map a`. -/
@@ -340,24 +346,13 @@ lemma overMapPullback_η (a : V ⟶ U) :
 
 -- In the coherence proofs, evaluate compositions before rewriting the structure maps: their
 -- sources and targets are only definitionally the corresponding contracted or trivial torsors.
--- For the unit proofs use concrete-category extensionality on the components, so that `simp`
--- can rewrite their applications using `ConcreteCategory.comp_apply`.
+-- Compatibility with the units follows from compatibility with the tensorators, by
+-- `NatTrans.IsMonoidal.of_tensor`.
 variable (G) in
 /-- The identification of the pullback of torsors along an identity with the identity functor is
 monoidal. -/
-instance (U : C) : NatTrans.IsMonoidal (overMapPullbackId G U).hom where
-  unit := by
-    ext X : 4
-    apply ConcreteCategory.hom_ext
-    intro g
-    simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, Functor.LaxMonoidal.id_ε, id_hom,
-      ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
-    simp only [overMapPullback_ε]
-    erw [restrictTrivialIso_inv_hom_hom_app,
-      overMapPullbackId_hom_app_hom_hom_app]
-    exact over_obj_map_apply_of_left_eq_id G ((Over.mapId U).inv.app X.unop) rfl g
-  tensor P Q := mul_hom_ext fun X p q ↦ by
+instance : NatTrans.IsMonoidal (overMapPullbackId G U).hom :=
+  .of_tensor _ fun P Q ↦ mul_hom_ext fun X p q ↦ by
     simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
       ConcreteCategory.comp_apply, Functor.LaxMonoidal.id_μ, tensorHom_eq_mulMap,
       id_hom, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
@@ -371,22 +366,8 @@ variable (G) in
 /-- The identification of the pullback of torsors along a composite with the composite of the
 pullbacks is monoidal. -/
 instance (a : V ⟶ U) (b : W ⟶ V) (ab : W ⟶ U) (h : b ≫ a = ab) :
-    NatTrans.IsMonoidal (overMapPullbackCompSymm G a b ab h).hom where
-  unit := by
-    ext X : 4
-    apply ConcreteCategory.hom_ext
-    intro g
-    simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, Functor.LaxMonoidal.comp_ε]
-    simp only [overMapPullback_ε]
-    erw [restrictTrivialIso_inv_hom_hom_app,
-      overMapPullbackCompSymm_hom_app_hom_hom_app,
-      restrictTrivialIso_inv_hom_hom_app, restrictMap_hom_hom_app,
-      restrictTrivialIso_inv_hom_hom_app]
-    exact over_obj_map_apply_of_left_eq_id G
-      (Over.homMk (𝟙 X.unop.left) (by simp [← h]) :
-        (Over.map a).obj ((Over.map b).obj X.unop) ⟶ (Over.map ab).obj X.unop) rfl g
-  tensor P Q := mul_hom_ext fun X p q ↦ by
+    NatTrans.IsMonoidal (overMapPullbackCompSymm G a b ab h).hom :=
+  .of_tensor _ fun P Q ↦ mul_hom_ext fun X p q ↦ by
     simp only [comp_hom, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
       ConcreteCategory.comp_apply, Functor.LaxMonoidal.comp_μ, tensorHom_eq_mulMap]
     simp only [overMapPullback_μ]
