@@ -20,8 +20,9 @@ these values.
 
 For a free group on `n` letters this homomorphism is an isomorphism, because the tuple of the
 letters is a terminal object of the category of marked tuples. For other groups this file makes no
-claim: the invariants of a quotient of the cocycles of a free group can be more than the images of
-invariant functions.
+claim. If `Γ` is a quotient of a free group `F`, then the crossed cocycles of `Γ` are a subfunctor
+of those of `F`, and an invariant function on this subfunctor need not be the restriction of an
+invariant function on the crossed cocycles of `F`.
 
 The evaluation at one crossed cocycle is a homomorphism from the invariant word algebra to the
 coefficient algebra. It depends only on the gauge orbit. This is how a Langlands parameter gives a
