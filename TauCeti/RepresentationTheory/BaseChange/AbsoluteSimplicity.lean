@@ -23,12 +23,11 @@ module over `L[G]`
 
 The proof goes through absolute irreducibility, not semisimplicity. Simplicity
 of `ρ.asModule` is irreducibility of `ρ`
-(`Representation.irreducible_iff_isSimpleModule_asModule`), and an irreducible
-representation with a one-dimensional endomorphism ring is absolutely
-irreducible, by Jacobson density
-(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`
-in `Irreducible/Absolute.lean`). Absolute irreducibility is invariant under
-extension of scalars (`Representation.isAbsolutelyIrreducible_baseChange_iff`),
+(`Representation.irreducible_iff_isSimpleModule_asModule`), and the
+one-dimensionality hypothesis makes `ρ` absolutely irreducible
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`).
+Absolute irreducibility is invariant under extension of scalars
+(`Representation.isAbsolutelyIrreducible_baseChange_iff`),
 and an absolutely irreducible representation is irreducible, hence simple as a
 module over the monoid algebra. No perfectness hypothesis is needed: the
 density route never asks scalar extension to preserve semisimplicity.
@@ -65,10 +64,10 @@ theorem isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
     (ρ : Representation k G V) [IsSimpleModule k[G] ρ.asModule]
     (h : Module.finrank k (Module.End k[G] ρ.asModule) = 1) :
     IsSimpleModule L[G] (baseChange L ρ).asModule := by
-  have hirr : ρ.IsIrreducible :=
-    (irreducible_iff_isSimpleModule_asModule ρ).mpr inferInstance
+  have habs : ρ.IsAbsolutelyIrreducible :=
+    ((irreducible_iff_isSimpleModule_asModule ρ).mpr
+      inferInstance).isAbsolutelyIrreducible_of_finrank_end_eq_one h
   exact (irreducible_iff_isSimpleModule_asModule _).mp
-    (isAbsolutelyIrreducible_baseChange_iff.mpr
-      (hirr.isAbsolutelyIrreducible_of_finrank_end_eq_one h)).isIrreducible
+    (isAbsolutelyIrreducible_baseChange_iff.mpr habs).isIrreducible
 
 end Representation
