@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.PointHom
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ComoduleAction
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Orbit
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec

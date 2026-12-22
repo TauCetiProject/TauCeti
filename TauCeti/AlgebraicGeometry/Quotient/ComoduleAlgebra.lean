@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.HopfSpec
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 
 /-!
 # The affine quotient `X // G` of an affine scheme by an affine group action
@@ -332,12 +333,12 @@ theorem isClosed_singleton_projection {k H A : Type u} [Field k] [CommRing H] [B
     IsClosed {projection k H A (x.left a)} := by
   obtain rfl : a = IsLocalRing.closedPoint k :=
     Subsingleton.elim (α := Spec (CommRingCat.of k)) _ _
-  have h : projection k H A (x.left (IsLocalRing.closedPoint k)) =
-      (x.left ≫ projection k H A) (IsLocalRing.closedPoint k) :=
-    (Scheme.Hom.comp_apply _ _ _).symm
-  have h' : (x ≫ overProjection k H A).left = x.left ≫ projection k H A :=
-    (Over.comp_left ..).trans (congrArg (x.left ≫ ·) overProjection_left)
-  rw [h, ← h']
+  have h : (x ≫ overProjection k H A).left (IsLocalRing.closedPoint k) =
+      projection k H A (x.left (IsLocalRing.closedPoint k)) :=
+    (Over.Hom.point_comp_apply _ x).trans
+      (congrArg (fun f : (𝐗[k, A]).left ⟶ (𝐗[k, coinvariants k H A]).left ↦ f (x.left _))
+        overProjection_left)
+  rw [← h]
   exact TauCeti.AlgebraicGeometry.isClosed_singleton_of_section
     (Over.w (x ≫ overProjection k H A))
 

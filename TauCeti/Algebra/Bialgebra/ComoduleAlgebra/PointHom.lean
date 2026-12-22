@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 
 /-!
 # Arrows between the points of a comodule algebra
@@ -40,9 +38,6 @@ general endomorphism `φ` of `T` is a point `g` that moves `q` to `φ ∘ q`.
   unit point of `G`. It is the change of the ring of a point, for example to a geometric point.
 * `TauCeti.ComoduleAlgebra.stabilizer`: the stabilizer of a point `A → T`, a submonoid of the points
   of `H` with values in `T`, and `TauCeti.ComoduleAlgebra.PointHom.ofStabilizer`: its arrows.
-* `TauCeti.ComoduleAlgebra.orbitAlgHom`: the orbit map `A → H` of a point `A → R`. Its value at the
-  unit point is the given point (`TauCeti.ComoduleAlgebra.counitAlgHom_comp_orbitAlgHom`), and it is
-  equivariant (`TauCeti.ComoduleAlgebra.coact_orbitAlgHom`).
 
 ## References
 
@@ -114,52 +109,6 @@ theorem productMap_one_coact (q : A →ₐ[R] T) (a : A) :
   simp
 
 end Eval
-
-section Orbit
-
-variable (H) [CommSemiring H] [Bialgebra R H] [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
-
-/-- The **orbit map** of a point `q : A → R` of a comodule algebra: the algebra map `A → H` with
-`a ↦ ∑ q (a₀) • a₁`. It is the translate of `q`, as a point with values in `H`, by the universal
-point `id : H → H`. For commutative `A` and `H`, it is the morphism `g ↦ q · g` from `G = Spec H` to
-`X = Spec A` on functions. -/
-noncomputable def orbitAlgHom (q : A →ₐ[R] R) : A →ₐ[R] H :=
-  ((Algebra.ofId R H).comp q).pointAct (toConv (.id R H))
-
-variable {H}
-
-theorem orbitAlgHom_def (q : A →ₐ[R] R) :
-    orbitAlgHom H q = ((Algebra.ofId R H).comp q).pointAct (toConv (.id R H)) :=
-  (rfl)
-
-/-- The orbit map is the matrix coefficient of the linear form `q`. -/
-theorem orbitAlgHom_apply (q : A →ₐ[R] R) (a : A) :
-    orbitAlgHom H q a = Comodule.matrixCoefficient (R := R) (C := H) q.toLinearMap a := by
-  rw [orbitAlgHom_def, AlgHom.pointAct_apply, Comodule.matrixCoefficient_def]
-  induction coact (R := R) (C := H) a with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a h => simp [Algebra.ofId_apply, Algebra.smul_def]
-
-/-- The value of the orbit map of `q` at the unit point of `G` is `q`. -/
-@[simp]
-theorem counitAlgHom_comp_orbitAlgHom (q : A →ₐ[R] R) :
-    (Bialgebra.counitAlgHom R H).comp (orbitAlgHom H q) = q := by
-  have h : AlgHom.mapValue (Bialgebra.counitAlgHom R H) (toConv (.id R H)) = 1 := by
-    rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, AlgHom.convOne_def]
-    exact congrArg toConv (AlgHom.ext fun _ ↦ rfl)
-  rw [orbitAlgHom_def, AlgHom.comp_pointAct, h, AlgHom.pointAct_one, ← AlgHom.comp_assoc,
-    Algebra.comp_ofId]
-  exact AlgHom.ext fun _ ↦ rfl
-
-/-- **The orbit map is equivariant** for right translation on `H`. -/
-theorem coact_orbitAlgHom (q : A →ₐ[R] R) (a : A) :
-    coact (R := R) (C := H) (orbitAlgHom H q a) =
-      Algebra.TensorProduct.map (orbitAlgHom H q) (.id R H) (coact (R := R) (C := H) a) :=
-  coact_apply_of_toLinearMap_eq (f := Comodule.matrixCoefficientHom (C := H) q.toLinearMap)
-    (LinearMap.ext fun b ↦
-      (Comodule.matrixCoefficientHom_apply _ b).trans (orbitAlgHom_apply q b).symm) a
-
-end Orbit
 
 section Stabilizer
 

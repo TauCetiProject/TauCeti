@@ -6,15 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.AlgebraicGeometry.AffineGroupScheme.ComoduleAction
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Action
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Basic
 public import TauCeti.AlgebraicGeometry.Quotient.ComoduleAlgebra
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Quotient
 import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
-import TauCeti.AlgebraicGeometry.AffineGroupScheme.ComoduleOrbit
+import TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Orbit
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.FiniteType
 import TauCeti.AlgebraicGeometry.GroupAction.ClosedOrbit
 import TauCeti.AlgebraicGeometry.Quotient.Invariance
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -149,18 +150,16 @@ theorem orbit_eq_orbit_of_isLinearlyReductive_of_isClosed_of_projection_eq
     SchemeAction.orbit 𝐆[k, H] x = SchemeAction.orbit 𝐆[k, H] y := by
   rw [projection_eq_iff_nonempty_orbitClosure_inter_of_isLinearlyReductive hH,
     SchemeAction.orbitClosure_def, SchemeAction.orbitClosure_def, hx.closure_eq, hy.closure_eq] at h
-  obtain ⟨z, -, hz⟩ := SchemeAction.exists_isClosed_orbit_subset_of_isClosed 𝐆[k, H]
-    (hx.inter hy) h fun g ↦
-      (Set.mapsTo_iff_image_subset.2
-        (SchemeAction.image_translation_orbit 𝐆[k, H] g x).subset).inter_inter
-          (Set.mapsTo_iff_image_subset.2 (SchemeAction.image_translation_orbit 𝐆[k, H] g y).subset)
+  obtain ⟨z, hz, hzx, hzy⟩ :=
+    (hx.inter hy).isLocallyClosed.exists_rationalPoint_mem (𝐗[k, A]).hom h
+  let z' : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A] := Over.homMk z hz
   have key {w : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, A]}
-      (hw : z.left a ∈ SchemeAction.orbit 𝐆[k, H] w) :
-      SchemeAction.orbit 𝐆[k, H] z = SchemeAction.orbit 𝐆[k, H] w := by
-    obtain ⟨g, rfl⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] w z a).1 hw
+      (hw : z'.left (IsLocalRing.closedPoint k) ∈ SchemeAction.orbit 𝐆[k, H] w) :
+      SchemeAction.orbit 𝐆[k, H] z' = SchemeAction.orbit 𝐆[k, H] w := by
+    obtain ⟨g, hg⟩ := (SchemeAction.left_apply_mem_orbit_iff 𝐆[k, H] w z' _).1 hw
+    rw [← hg]
     exact SchemeAction.orbit_smul 𝐆[k, H] g w
-  have hza := hz (SchemeAction.left_apply_mem_orbit 𝐆[k, H] z a)
-  exact (key hza.1).symm.trans (key hza.2)
+  exact (key hzx).symm.trans (key hzy)
 
 /-- **The unique closed orbit in a fibre of the affine quotient.** Let a linearly reductive group
 `G` of finite type over an algebraically closed field act on an affine scheme `X` of finite type.
