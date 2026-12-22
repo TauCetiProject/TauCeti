@@ -47,10 +47,9 @@ example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [Nonarchimed
     (∃ F ∈ σ.compactInduction, F.val = f) ↔ IsLocallyConstant f ∧ HasCompactSupport f := by
   -- `G ⧸ ⊥` is `G`, by `g ↦ g⁻¹ ⊥`.
   have hq : IsOpenQuotientMap fun g : G ↦ ((g⁻¹ : G) : G ⧸ (⊥ : Subgroup G)) :=
-    QuotientGroup.isOpenQuotientMap_mk.comp (Homeomorph.inv G).isOpenQuotientMap
+    QuotientGroup.isOpenQuotientMap_mk_inv
   have hinj : Injective fun g : G ↦ ((g⁻¹ : G) : G ⧸ (⊥ : Subgroup G)) := fun x y h ↦ by
-    have h' := QuotientGroup.eq.1 h
-    rwa [Subgroup.mem_bot, inv_inv, mul_inv_eq_one] at h'
+    rwa [QuotientGroup.mk_inv_eq_mk_inv_iff, Subgroup.mem_bot, mul_inv_eq_one] at h
   let e : G ≃ₜ G ⧸ (⊥ : Subgroup G) :=
     (Equiv.ofBijective _ ⟨hinj, hq.surjective⟩).toHomeomorphOfContinuousOpen hq.continuous
       hq.isOpenMap
@@ -59,9 +58,8 @@ example {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [Nonarchimed
   have hcov : f ∈ σ.coindV (⊥ : Subgroup G).subtype := mem_coindV.2 fun h x ↦ by
     obtain rfl : h = 1 := Subsingleton.elim _ _
     simp
-  have hc (hf : IsLocallyConstant f) : HasCompactSupport f ↔ IsCompact (support f) := by
-    have hcl : IsClosed (support f) := (hf.isClopen_fiber 0).compl.isClosed
-    rw [HasCompactSupport, tsupport, hcl.closure_eq]
+  have hc (hf : IsLocallyConstant f) : HasCompactSupport f ↔ IsCompact (support f) :=
+    LocallyConstant.hasCompactSupport_iff_isCompact_support (f := ⟨f, hf⟩)
   constructor
   · rintro ⟨F, hF, rfl⟩
     obtain ⟨hl, hcF⟩ := mem_compactInduction_iff_isLocallyConstant.1 hF

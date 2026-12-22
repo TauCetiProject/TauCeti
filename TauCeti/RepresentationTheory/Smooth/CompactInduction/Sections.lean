@@ -50,8 +50,6 @@ representations of `Q`
 
 ## Main results
 
-* `Representation.mem_compactInduction_iff_isLocallyConstant`: compact induction consists of the
-  locally constant covariant functions with compact support modulo `H`.
 * `Representation.exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections`: a compactly
   supported section over any subset extends to a vector of compact induction.
 * `Representation.ker_compactInductionRestrict`,
@@ -65,8 +63,8 @@ representations of `Q`
 
 ## References
 
-* J. N. Bernstein and A. V. Zelevinsky, *Representations of the group `GL(n, F)` where `F` is a
-  non-archimedean local field*, §5.10–5.14, pp. 463–465.
+* I. N. Bernstein and A. V. Zelevinsky, *Induced representations of reductive p-adic groups I*,
+  Ann. Sci. École Norm. Sup. (4) 10 (1977), 441–472, §5.10–5.14, pp. 463–465.
 -/
 
 public section
@@ -75,30 +73,44 @@ noncomputable section
 
 open Function Set Topology
 
+section Support
+
+variable {G V : Type*} [Group G] {H : Subgroup G}
+
+/-- The preimage of a subset `Z` of `G ⧸ H` under the map `g ↦ g⁻¹ H`, whose fibres are the cosets
+`H g`. -/
+abbrev Subgroup.invCosetPreimage (H : Subgroup G) (Z : Set (G ⧸ H)) : Set G :=
+  (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) ⁻¹' Z
+
+namespace TauCeti
+
+variable [Zero V] {Z : Set (G ⧸ H)}
+
+/-- The support in `Z` of a function on the preimage of `Z ⊆ G ⧸ H`: the image of its support. -/
+def sectionSupport (s : H.invCosetPreimage Z → V) : Set Z :=
+  Z.restrictPreimage (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) '' support s
+
+theorem sectionSupport_def (s : H.invCosetPreimage Z → V) :
+    sectionSupport s = Z.restrictPreimage (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) '' support s :=
+  (rfl)
+
+@[simp]
+theorem sectionSupport_zero :
+    sectionSupport (0 : H.invCosetPreimage Z → V) = ∅ := by
+  simp [sectionSupport_def]
+
+end TauCeti
+
+end Support
+
+open TauCeti
+
 namespace Representation
 
 section Sections
 
 variable {A G V : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
   {H : Subgroup G}
-
-/-- The preimage of a subset `Z` of `G ⧸ H` under the map `g ↦ g⁻¹ H`, whose fibres are the cosets
-`H g`. -/
-abbrev _root_.Subgroup.invCosetPreimage (H : Subgroup G) (Z : Set (G ⧸ H)) : Set G :=
-  (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) ⁻¹' Z
-
-/-- The support in `Z` of a function on the preimage of `Z ⊆ G ⧸ H`: the image of its support. -/
-def sectionSupport {Z : Set (G ⧸ H)} (s : H.invCosetPreimage Z → V) : Set Z :=
-  Z.restrictPreimage (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) '' support s
-
-theorem sectionSupport_def {Z : Set (G ⧸ H)} (s : H.invCosetPreimage Z → V) :
-    sectionSupport s = Z.restrictPreimage (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) '' support s :=
-  (rfl)
-
-@[simp]
-theorem sectionSupport_zero {Z : Set (G ⧸ H)} :
-    sectionSupport (0 : H.invCosetPreimage Z → V) = ∅ := by
-  simp [sectionSupport_def]
 
 variable [TopologicalSpace G]
 
@@ -128,21 +140,16 @@ theorem restrictPreimage_mem_sectionSupport_iff (hs : s ∈ σ.coindSections Z)
     Z.restrictPreimage (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) x ∈ sectionSupport s ↔ s x ≠ 0 := by
   refine ⟨?_, fun hx ↦ mem_image_of_mem _ hx⟩
   rintro ⟨y, hy, hyx⟩ hx
-  have h : (y : G) * (x : G)⁻¹ ∈ H := by
-    simpa using QuotientGroup.eq.1 (congrArg Subtype.val hyx)
+  have h : (y : G) * (x : G)⁻¹ ∈ H :=
+    QuotientGroup.mk_inv_eq_mk_inv_iff.1 (congrArg Subtype.val hyx)
   exact hy (by rw [hs.2 ⟨_, h⟩ x y (by simp), hx, map_zero])
 
 variable [IsTopologicalGroup G]
 
-private theorem isOpenQuotientMap_restrictPreimage (Z : Set (G ⧸ H)) :
-    IsOpenQuotientMap (Z.restrictPreimage fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) :=
-  have h : IsOpenQuotientMap fun g : G ↦ ((g⁻¹ : G) : G ⧸ H) :=
-    QuotientGroup.isOpenQuotientMap_mk.comp (Homeomorph.inv G).isOpenQuotientMap
-  h.restrictPreimage Z
-
 /-- The support of a section over `Z` is a closed subset of `Z`. -/
 theorem isClosed_sectionSupport (hs : s ∈ σ.coindSections Z) : IsClosed (sectionSupport s) := by
-  rw [← (isOpenQuotientMap_restrictPreimage Z).isQuotientMap.isCoinducing.isClosed_preimage]
+  rw [← (QuotientGroup.isOpenQuotientMap_mk_inv.restrictPreimage
+    Z).isQuotientMap.isCoinducing.isClosed_preimage]
   have h : Z.restrictPreimage (fun g : G ↦ ((g⁻¹ : G) : G ⧸ H)) ⁻¹' sectionSupport s =
       support s := ext fun x ↦ restrictPreimage_mem_sectionSupport_iff hs
   rw [h]
@@ -174,7 +181,8 @@ theorem compactCoindSections_le_coindSections (σ : Representation A H V) (Z : S
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 private theorem coe_mem_of_invCosetPreimage_one
     (x : H.invCosetPreimage {((1 : G) : G ⧸ H)}) : (x : G) ∈ H := by
-  simpa using QuotientGroup.eq.1 (mem_singleton_iff.1 x.property)
+  simpa using QuotientGroup.mk_inv_eq_mk_inv_iff.1
+    ((mem_singleton_iff.1 x.property).trans (congrArg _ inv_one.symm))
 
 /-- **The fibre at the base point is the inducing module.** For a smooth representation `σ` of `H`,
 evaluation at `1` identifies the sections over the point `H` of `G ⧸ H` with `V`. For `H = G`, the
@@ -202,68 +210,19 @@ theorem coindSectionsEvalOneEquiv_apply (σ : Representation A H V) [IsSmooth σ
     σ.coindSectionsEvalOneEquiv s = s.val ⟨1, by simp⟩ :=
   (rfl)
 
+/-- The section over the base point attached to `v ∈ V` is `h ↦ σ(h) v`. -/
+@[simp]
+theorem coindSectionsEvalOneEquiv_symm_apply (σ : Representation A H V) [IsSmooth σ] (v : V)
+    (h : H) (hh : (h : G) ∈ H.invCosetPreimage {((1 : G) : G ⧸ H)}) :
+    (σ.coindSectionsEvalOneEquiv.symm v).val ⟨h, hh⟩ = σ h v :=
+  (rfl)
+
 end Sections
 
 section Nonarchimedean
 
 variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
   [AddCommMonoid V] [Module A V] {H : Subgroup G} {σ : Representation A H V}
-
-/-- The image of the translate `g K` of an open subgroup is a neighbourhood of the coset of
-`g⁻¹`. -/
-private theorem image_smul_mem_nhds (K : OpenSubgroup G) (g : G) :
-    (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)) ∈ 𝓝 ((g⁻¹ : G) : G ⧸ H) :=
-  ((QuotientGroup.isOpenMap_coe.comp (Homeomorph.inv G).isOpenMap) _
-    (isOpenMap_mul_left g _ K.isOpen)).mem_nhds ⟨g, ⟨1, one_mem K, mul_one g⟩, rfl⟩
-
-/-- A locally constant covariant function with compact support modulo `H` is smooth. -/
-private theorem mem_smoothVectors_of_isLocallyConstant {f : σ.coindV H.subtype}
-    (hf : IsLocallyConstant f.val) (hc : IsCompact (coindSupport f)) :
-    f ∈ (σ.coind H.subtype).smoothVectors := by
-  -- Near each point of the support, hence near the whole support, `f` is invariant under right
-  -- translation by one open subgroup.
-  obtain ⟨K, hK⟩ : ∃ K : OpenSubgroup G, ∀ x : G, ((x⁻¹ : G) : G ⧸ H) ∈ coindSupport f →
-      ∀ k ∈ K, f.val (x * k) = f.val x := by
-    refine hc.induction_on (p := fun S ↦ ∃ K : OpenSubgroup G, ∀ x : G,
-      ((x⁻¹ : G) : G ⧸ H) ∈ S → ∀ k ∈ K, f.val (x * k) = f.val x) ⟨⊤, by simp⟩
-      (fun S T hST ⟨K, hK⟩ ↦ ⟨K, fun x hx ↦ hK x (hST hx)⟩)
-      (fun S T ⟨K, hK⟩ ⟨L, hL⟩ ↦ ⟨K ⊓ L, fun x hx k hk ↦ hx.elim (hK x · k hk.1) (hL x · k hk.2)⟩)
-      fun q _ ↦ ?_
-    obtain ⟨x, rfl⟩ : ∃ x : G, ((x⁻¹ : G) : G ⧸ H) = q := by
-      obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
-      exact ⟨y⁻¹, by rw [inv_inv]⟩
-    obtain ⟨K, hK⟩ := NonarchimedeanGroup.is_nonarchimedean ((x * ·) ⁻¹' {y | f.val y = f.val x})
-      (((hf.isOpen_fiber _).preimage (continuous_const_mul x)).mem_nhds (by simp))
-    refine ⟨_, mem_nhdsWithin_of_mem_nhds (image_smul_mem_nhds K x), K, ?_⟩
-    rintro y ⟨_, ⟨k', hk', rfl⟩, hy⟩ k hk
-    -- `y` lies in `H x k'` with `k' ∈ K`.
-    have hh : y * (x * k')⁻¹ ∈ H := by simpa using QuotientGroup.eq.1 hy.symm
-    have hy' (z : G) : f.val (y * z) = σ ⟨_, hh⟩ (f.val (x * (k' * z))) := by
-      rw [← f.property ⟨_, hh⟩]
-      simp [mul_assoc]
-    have h₁ : f.val (x * (k' * k)) = f.val x := hK (mul_mem hk' hk)
-    have h₂ : f.val (x * (k' * 1)) = f.val x := hK (mul_mem hk' (one_mem K))
-    rw [hy', h₁, ← h₂, ← hy', mul_one]
-  refine mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, fun k hk ↦ mem_stabilizer.2 ?_⟩
-  refine Subtype.ext (funext fun x ↦ ?_)
-  rw [coe_coind_apply]
-  by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ coindSupport f
-  · exact hK x hx k hk
-  by_cases hxk : (((x * k)⁻¹ : G) : G ⧸ H) ∈ coindSupport f
-  · simpa using (hK (x * k) hxk k⁻¹ (inv_mem hk)).symm
-  · rw [coindSupport_mk_inv_mem_iff, not_not] at hx hxk
-    rw [hx, hxk]
-
-/-- **Compact induction consists of the locally constant covariant functions with compact support
-modulo `H`**: such a function is automatically fixed by an open subgroup of the nonarchimedean
-group `G`. -/
-theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
-    f ∈ σ.compactInduction ↔ IsLocallyConstant f.val ∧ IsCompact (coindSupport f) := by
-  rw [mem_compactInduction_iff]
-  refine and_congr_left fun hc ↦
-    ⟨fun hf ↦ ?_, fun hf ↦ mem_smoothVectors_of_isLocallyConstant hf hc⟩
-  simpa [comp_def] using
-    (isLocallyConstant_coindV_inv_of_mem_smoothVectors hf).comp_continuous continuous_inv
 
 /-- Cutting off a vector of compact induction along a clopen subset of the coset space. -/
 private theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
@@ -306,41 +265,32 @@ private theorem exists_mem_compactInduction_forall_mul_eq [IsSmooth σ] (g : G) 
     ∃ (K : OpenSubgroup G) (U : Set (G ⧸ H)), (∀ k ∈ K, g * k ∈ N) ∧
       U = (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)) ∧ IsClopen U ∧ U ⊆ W ∧
       ∃ f ∈ σ.compactInduction, coindSupport f ⊆ U ∧ ∀ k ∈ K, f.val (g * k) = v := by
-  have hπ : Continuous fun x : G ↦ ((x⁻¹ : G) : G ⧸ H) :=
-    QuotientGroup.continuous_mk.comp continuous_inv
-  obtain ⟨O, hO, hOv⟩ := isOpen_induced_iff.1 (IsSmooth.isOpen_stabilizer (ρ := σ) v)
-  have hO1 : (1 : G) ∈ O := by
-    have h : (1 : H) ∈ (Subtype.val ⁻¹' O : Set H) := hOv ▸ (σ.stabilizer v).one_mem
-    exact h
+  have hπ : IsOpenQuotientMap fun x : G ↦ ((x⁻¹ : G) : G ⧸ H) :=
+    QuotientGroup.isOpenQuotientMap_mk_inv
+  obtain ⟨O, hO, hOv⟩ := exists_mem_nhds_one_forall_apply_eq (σ := σ) v g
   -- `K` is a compact open subgroup with `g K ⊆ N`, with the image of `g K` in `W`, and with
   -- `H ∩ g K g⁻¹` in the stabilizer of `v`.
   obtain ⟨K, hKc, hK⟩ := (NonarchimedeanGroup.nhds_one_hasBasis_isCompact_openSubgroup
     (G := G)).mem_iff.1 (Filter.inter_mem (Filter.inter_mem
       ((continuous_const_mul g).continuousAt.preimage_mem_nhds (by simpa using hN))
-      (((hW.preimage hπ).preimage (continuous_const_mul g)).mem_nhds (by simpa using hg)))
-      ((hO.preimage ((continuous_mul_const g⁻¹).comp (continuous_const_mul g))).mem_nhds
-        (by simpa using hO1)))
+      (((hW.preimage hπ.continuous).preimage (continuous_const_mul g)).mem_nhds
+        (by simpa using hg))) hO)
   refine ⟨K, _, fun k hk ↦ (hK hk).1.1, rfl, ⟨?_, ?_⟩, ?_, ?_⟩
   · -- The preimage in `G` of the image of `g K` is `H g K`, whose complement is open.
-    rw [← (QuotientGroup.isOpenQuotientMap_mk.comp
-      (Homeomorph.inv G).isOpenQuotientMap).isQuotientMap.isCoinducing.isClosed_preimage,
-      ← isOpen_compl_iff, isOpen_iff_mem_nhds]
+    rw [← hπ.isQuotientMap.isCoinducing.isClosed_preimage, ← isOpen_compl_iff,
+      isOpen_iff_mem_nhds]
     intro x hx
     refine Filter.mem_of_superset ((isOpenMap_mul_left x _ K.isOpen).mem_nhds
       ⟨1, one_mem K, mul_one x⟩) ?_
     rintro _ ⟨k, hk, rfl⟩ ⟨_, ⟨k', hk', rfl⟩, h⟩
     refine hx ⟨_, ⟨k' * k⁻¹, mul_mem hk' (inv_mem hk), rfl⟩, ?_⟩
     simpa [QuotientGroup.eq, mul_assoc] using h
-  · exact (QuotientGroup.isOpenMap_coe.comp (Homeomorph.inv G).isOpenMap) _
-      (isOpenMap_mul_left g _ K.isOpen)
+  · exact hπ.isOpenMap _ (isOpenMap_mul_left g _ K.isOpen)
   · rintro _ ⟨_, ⟨k, hk, rfl⟩, rfl⟩
     exact (hK hk).1.2
   · -- The function supported on `H g K` with value `σ(h) v` at `h g k`.
     have hcompat : σ.CosetCompatible H.subtype (fun _ : Unit ↦ g) K fun _ ↦ v :=
-      (σ.cosetCompatible_iff _ _ _ _).2 fun h _ _ hh ↦ by
-        have h' : h ∈ (Subtype.val ⁻¹' O : Set H) := by simpa [mul_assoc] using (hK hh).2
-        rw [hOv] at h'
-        exact mem_stabilizer.1 h'
+      (σ.cosetCompatible_iff _ _ _ _).2 fun h _ _ hh ↦ hOv h (hK hh).2
     let f : σ.coindV H.subtype :=
       ⟨σ.cosetExtension H.subtype (fun _ : Unit ↦ g) K fun _ ↦ v,
         mem_coindV.2 (σ.cosetExtension_mul_left _ _ _ _ hcompat)⟩
@@ -355,10 +305,62 @@ private theorem exists_mem_compactInduction_forall_mul_eq [IsSmooth σ] (g : G) 
       refine ⟨_, ⟨_, QuotientGroup.eq.1 hh, rfl⟩, ?_⟩
       simp [mul_assoc]
     refine ⟨f, mem_compactInduction_iff.2 ⟨hfs, ?_⟩, hfU, fun k hk ↦ ?_⟩
-    · exact ((hKc.image (continuous_const_mul g)).image hπ).of_isClosed_subset
+    · exact ((hKc.image (continuous_const_mul g)).image hπ.continuous).of_isClosed_subset
         (isClosed_coindSupport_of_mem_smoothVectors hfs) hfU
     · exact (σ.cosetExtension_mul_right _ _ _ _ g hk).trans
         (σ.cosetExtension_apply_map _ _ _ _ hcompat ())
+
+/-- A function `s` on the preimage of `Z` extends over a clopen subset `U` of `W`: there is a vector
+of compact induction supported in `U` which agrees with `s` wherever both `s` and `U` live. -/
+private def ExtendsOver (σ : Representation A H V) {Z : Set (G ⧸ H)}
+    (s : H.invCosetPreimage Z → V) (W U : Set (G ⧸ H)) : Prop :=
+  IsClopen U ∧ U ⊆ W ∧ ∃ f ∈ σ.compactInduction, coindSupport f ⊆ U ∧
+    ∀ x : H.invCosetPreimage Z, (x : G) ∈ H.invCosetPreimage U → f.val x = s x
+
+omit [WeaklyLocallyCompactSpace G] in
+/-- Extensions over `U₁` and `U₂` glue: add to the first the part of the second supported off
+`U₁`. -/
+private theorem ExtendsOver.union {Z W U₁ U₂ : Set (G ⧸ H)} {s : H.invCosetPreimage Z → V}
+    (h₁ : ExtendsOver σ s W U₁) (h₂ : ExtendsOver σ s W U₂) : ExtendsOver σ s W (U₁ ∪ U₂) := by
+  obtain ⟨hU₁, hU₁W, f₁, hf₁, hfU₁, hfs₁⟩ := h₁
+  obtain ⟨hU₂, hU₂W, f₂, hf₂, hfU₂, hfs₂⟩ := h₂
+  obtain ⟨f₃, hf₃, hf₃'⟩ := exists_mem_compactInduction_indicator hf₂ hU₁.compl
+  have h₁ {x : G} (hx : x ∉ H.invCosetPreimage U₁) : f₁.val x = 0 :=
+    not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU₁ _) hx))
+  have h₂ {x : G} (hx : x ∉ H.invCosetPreimage U₂) : f₂.val x = 0 :=
+    not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU₂ _) hx))
+  refine ⟨hU₁.union hU₂, union_subset hU₁W hU₂W, f₁ + f₃,
+    σ.compactInduction.toSubmodule.add_mem hf₁ hf₃, ?_, fun x hx ↦ ?_⟩
+  · rw [coindSupport_def]
+    rintro _ ⟨x, hx, rfl⟩
+    by_contra hxU
+    rw [mem_union, not_or] at hxU
+    refine hx ?_
+    rw [Submodule.coe_add, Pi.add_apply, h₁ hxU.1, hf₃', zero_add]
+    exact indicator_apply_eq_zero.2 fun _ ↦ h₂ hxU.2
+  · rw [Submodule.coe_add, Pi.add_apply, hf₃']
+    by_cases hx₁ : (x : G) ∈ H.invCosetPreimage U₁
+    · rw [indicator_of_notMem (not_not.2 hx₁), add_zero, hfs₁ x hx₁]
+    · rw [indicator_of_mem hx₁, hfs₂ x (hx.resolve_left hx₁), h₁ hx₁, zero_add]
+
+/-- A section over `Z ⊆ W`, with `W` open, extends over a neighbourhood of each point of `Z`. -/
+private theorem exists_mem_nhds_extendsOver [IsSmooth σ] {Z W : Set (G ⧸ H)} (hW : IsOpen W)
+    (hZW : Z ⊆ W) {s : H.invCosetPreimage Z → V} (hs : s ∈ σ.coindSections Z)
+    (x : H.invCosetPreimage Z) :
+    ∃ U ∈ 𝓝 (((x : G)⁻¹ : G) : G ⧸ H), ExtendsOver σ s W U := by
+  obtain ⟨N, hN, hNs⟩ := isOpen_induced_iff.1 (hs.1.isOpen_fiber (s x))
+  have hNs' (y : H.invCosetPreimage Z) : (y : G) ∈ N ↔ s y = s x := Set.ext_iff.1 hNs y
+  obtain ⟨K, U, hKN, rfl, hU, hUW, f, hf, hfU, hfK⟩ :=
+    exists_mem_compactInduction_forall_mul_eq (σ := σ) (x : G) (s x)
+      (hN.mem_nhds ((hNs' x).2 rfl)) hW (hZW x.property)
+  refine ⟨_, hU.isOpen.mem_nhds ⟨x, ⟨1, one_mem K, mul_one _⟩, rfl⟩, hU, hUW, f, hf, hfU, ?_⟩
+  -- A point `y` over the image of `x K` is `h x k`, where both functions are `σ(h) s(x)`.
+  rintro y ⟨_, ⟨k, hk, rfl⟩, hy⟩
+  have hh : (y : G) * ((x : G) * k)⁻¹ ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hy.symm
+  have hyh : (y : G) = (⟨_, hh⟩ : H) * ((x : G) * k) := (inv_mul_cancel_right _ _).symm
+  have hxk : (x : G) * k ∈ H.invCosetPreimage Z := (congrArg (· ∈ Z) hy).mpr y.property
+  rw [hs.2 ⟨_, hh⟩ ⟨_, hxk⟩ y hyh, (hNs' ⟨_, hxk⟩).1 (hKN k hk)]
+  exact (congrArg f.val hyh).trans ((f.property ⟨_, hh⟩ _).trans (congrArg _ (hfK k hk)))
 
 /-- **Extension of compactly supported sections.** Let `G` be locally profinite and `σ` smooth. A
 compactly supported section over a subset `Z` of `G ⧸ H` is the restriction of a vector of
@@ -368,66 +370,25 @@ theorem exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections [IsSmo
     (hs : s ∈ σ.compactCoindSections Z) :
     ∃ f ∈ σ.compactInduction, coindSupport f ⊆ W ∧
       ∀ x : H.invCosetPreimage Z, f.val x = s x := by
-  obtain ⟨⟨hsl, hsσ⟩, hsc⟩ := hs
+  obtain ⟨hs, hsc⟩ := hs
   -- Glue the extensions near the points of the support, which is compact.
-  obtain ⟨U, -, hsU, hUW, f, hf, hfU, hfs⟩ : ∃ U : Set (G ⧸ H), IsClopen U ∧
-      Subtype.val '' sectionSupport s ⊆ U ∧ U ⊆ W ∧ ∃ f ∈ σ.compactInduction,
-        coindSupport f ⊆ U ∧
-          ∀ x : H.invCosetPreimage Z, (x : G) ∈ H.invCosetPreimage U → f.val x = s x := by
+  obtain ⟨U, hsU, -, hUW, f, hf, hfU, hfs⟩ :
+      ∃ U : Set (G ⧸ H), Subtype.val '' sectionSupport s ⊆ U ∧ ExtendsOver σ s W U := by
     refine (hsc.image continuous_subtypeVal).induction_on
-      (p := fun S ↦ ∃ U : Set (G ⧸ H), IsClopen U ∧ S ⊆ U ∧ U ⊆ W ∧ ∃ f ∈ σ.compactInduction,
-        coindSupport f ⊆ U ∧
-          ∀ x : H.invCosetPreimage Z, (x : G) ∈ H.invCosetPreimage U → f.val x = s x)
-      ⟨∅, isClopen_empty, subset_rfl, empty_subset _, 0, zero_mem σ.compactInduction.toSubmodule,
+      (p := fun S ↦ ∃ U : Set (G ⧸ H), S ⊆ U ∧ ExtendsOver σ s W U)
+      ⟨∅, subset_rfl, isClopen_empty, empty_subset _, 0, zero_mem σ.compactInduction.toSubmodule,
         by simp, fun x hx ↦ hx.elim⟩
-      (fun S T hST ⟨U, hU, hTU, h⟩ ↦ ⟨U, hU, hST.trans hTU, h⟩) ?_ ?_
-    · rintro S T ⟨U₁, hU₁, hSU₁, hU₁W, f₁, hf₁, hfU₁, hfs₁⟩
-        ⟨U₂, hU₂, hTU₂, hU₂W, f₂, hf₂, hfU₂, hfs₂⟩
-      -- Add to `f₁` the part of `f₂` supported off `U₁`.
-      obtain ⟨f₃, hf₃, hf₃'⟩ := exists_mem_compactInduction_indicator hf₂ hU₁.compl
-      refine ⟨U₁ ∪ U₂, hU₁.union hU₂, union_subset_union hSU₁ hTU₂, union_subset hU₁W hU₂W,
-        f₁ + f₃, σ.compactInduction.toSubmodule.add_mem hf₁ hf₃, ?_, fun x hx ↦ ?_⟩
-      · rw [coindSupport_def]
-        rintro _ ⟨x, hx, rfl⟩
-        by_contra hxU
-        rw [mem_union, not_or] at hxU
-        have h₁ : f₁.val x = 0 := not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU₁ _) hxU.1))
-        have h₂ : f₂.val x = 0 := not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU₂ _) hxU.2))
-        refine hx ?_
-        rw [Submodule.coe_add, Pi.add_apply, h₁, hf₃', zero_add]
-        exact indicator_apply_eq_zero.2 fun _ ↦ h₂
-      · rw [Submodule.coe_add, Pi.add_apply, hf₃']
-        by_cases hx₁ : (x : G) ∈ H.invCosetPreimage U₁
-        · rw [indicator_of_notMem (not_not.2 hx₁), add_zero, hfs₁ x hx₁]
-        · rw [indicator_of_mem hx₁, hfs₂ x (hx.resolve_left hx₁)]
-          have h₁ : f₁.val x = 0 :=
-            not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU₁ _) hx₁))
-          rw [h₁, zero_add]
-    · rintro _ ⟨_, ⟨x, -, rfl⟩, rfl⟩
-      obtain ⟨N, hN, hNs⟩ := isOpen_induced_iff.1 (hsl.isOpen_fiber (s x))
-      have hNs' (y : H.invCosetPreimage Z) : (y : G) ∈ N ↔ s y = s x := by
-        rw [← mem_preimage, hNs]
-        rfl
-      obtain ⟨K, U, hKN, rfl, hU, hUW, f, hf, hfU, hfK⟩ :=
-        exists_mem_compactInduction_forall_mul_eq (σ := σ) (x : G) (s x)
-          (hN.mem_nhds ((hNs' x).2 rfl)) hW (hZW x.property)
-      refine ⟨_, mem_nhdsWithin_of_mem_nhds (image_smul_mem_nhds K (x : G)), _, hU, subset_rfl, hUW,
-        f, hf, hfU, ?_⟩
-      -- A point `y` over the image of `x K` is `h x k`, where both functions are `σ(h) s(x)`.
-      rintro y ⟨_, ⟨k, hk, rfl⟩, hy⟩
-      have hh : (y : G) * ((x : G) * k)⁻¹ ∈ H := by simpa using QuotientGroup.eq.1 hy.symm
-      have hyh : (y : G) = (⟨_, hh⟩ : H) * ((x : G) * k) := (inv_mul_cancel_right _ _).symm
-      have hxk : (x : G) * k ∈ H.invCosetPreimage Z := by
-        exact (congrArg (· ∈ Z) hy).mpr y.property
-      rw [hsσ ⟨_, hh⟩ ⟨_, hxk⟩ y hyh, (hNs' ⟨_, hxk⟩).1 (hKN k hk)]
-      exact (congrArg f.val hyh).trans
-        ((f.property ⟨_, hh⟩ _).trans (congrArg _ (hfK k hk)))
+      (fun S T hST ⟨U, hTU, h⟩ ↦ ⟨U, hST.trans hTU, h⟩)
+      (fun S T ⟨U₁, hS, h₁⟩ ⟨U₂, hT, h₂⟩ ↦ ⟨U₁ ∪ U₂, union_subset_union hS hT, h₁.union h₂⟩) ?_
+    rintro _ ⟨_, ⟨x, -, rfl⟩, rfl⟩
+    obtain ⟨U, hU, h⟩ := exists_mem_nhds_extendsOver hW hZW hs x
+    exact ⟨U, mem_nhdsWithin_of_mem_nhds hU, U, subset_rfl, h⟩
   refine ⟨f, hf, hfU.trans hUW, fun x ↦ ?_⟩
   by_cases hx : (x : G) ∈ H.invCosetPreimage U
   · exact hfs x hx
   · rw [not_not.1 (mt coindSupport_mk_inv_mem_iff.2 (mt (@hfU _) hx))]
     by_contra h
-    exact hx (hsU ⟨_, (restrictPreimage_mem_sectionSupport_iff ⟨hsl, hsσ⟩).2 (Ne.symm h), rfl⟩)
+    exact hx (hsU ⟨_, (restrictPreimage_mem_sectionSupport_iff hs).2 (Ne.symm h), rfl⟩)
 
 end Nonarchimedean
 
@@ -658,6 +619,7 @@ def compactCoindSectionsRep (σ : Representation A H V) (Z : SubMulAction Q (G �
   map_mul' q q' := LinearMap.ext fun s ↦ Subtype.ext <| funext fun x ↦
     congrArg s.val (Subtype.ext (by simp [mul_assoc]))
 
+@[simp]
 theorem compactCoindSectionsRep_apply (σ : Representation A H V) (Z : SubMulAction Q (G ⧸ H))
     (q : Q) (s : σ.compactCoindSections (Z : Set (G ⧸ H)))
     (x : H.invCosetPreimage (Z : Set (G ⧸ H))) :
@@ -674,8 +636,10 @@ def compactInductionRestrictCompl (σ : Representation A H V) (Y : SubMulAction 
   toLinearMap := σ.compactInductionRestrict hY
       ((SubMulAction.coe_compl Y).trans (compl_eq_univ_sdiff _)) ∘ₗ
     LinearMap.id.codRestrict _ fun f ↦ by simp
-  isIntertwining' q := LinearMap.ext fun f ↦ Subtype.ext <| funext fun x ↦
-    compactInduction_apply_apply f (q : G) (x : G)
+  isIntertwining' q := LinearMap.ext fun f ↦ Subtype.ext <| funext fun x ↦ by
+    simp only [LinearMap.comp_apply, compactCoindSectionsRep_apply, compactInductionRestrict_apply,
+      LinearMap.codRestrict_apply, LinearMap.id_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
+      compactInduction_apply_apply]
 
 theorem compactInductionRestrictCompl_apply (σ : Representation A H V)
     (Y : SubMulAction Q (G ⧸ H)) (hY : IsOpen (Y : Set (G ⧸ H)))
@@ -700,14 +664,15 @@ def compactCoindSectionsExtendByZero :
   toLinearMap := (σ.compactInductionIn Y).subtype ∘ₗ
     (σ.compactInductionInEquiv hY).symm.toLinearMap
   isIntertwining' q := LinearMap.ext fun s ↦ Subtype.ext <| Subtype.ext <| funext fun x ↦ by
-    refine Eq.trans ?_ (compactInduction_apply_apply _ (q : G) x).symm
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
+      MonoidHom.comp_apply, Subgroup.subtype_apply, compactInduction_apply_apply]
     by_cases hx : x ∈ H.invCosetPreimage (Y : Set (G ⧸ H))
-    · exact (compactInductionInEquiv_symm_apply hY _ ⟨x, hx⟩).trans
-        (compactInductionInEquiv_symm_apply hY s
-          ⟨x * q, (Subgroup.mul_mem_invCosetPreimage_iff Y).2 hx⟩).symm
-    · exact (((σ.compactInductionInEquiv hY).symm _).property x hx).trans
-        (((σ.compactInductionInEquiv hY).symm s).property _
-          (mt (Subgroup.mul_mem_invCosetPreimage_iff Y).1 hx)).symm
+    · have hxq := (Subgroup.mul_mem_invCosetPreimage_iff Y (q := q)).2 hx
+      rw [compactInductionInEquiv_symm_apply hY _ ⟨x, hx⟩, compactCoindSectionsRep_apply,
+        compactInductionInEquiv_symm_apply hY s ⟨x * q, hxq⟩]
+    · rw [((σ.compactInductionInEquiv hY).symm _).property x hx,
+        ((σ.compactInductionInEquiv hY).symm s).property _
+          (mt (Subgroup.mul_mem_invCosetPreimage_iff Y).1 hx)]
 
 variable {σ Y}
 
@@ -765,29 +730,24 @@ theorem isSmooth_compactCoindSectionsRep_compl (hY : IsOpen (Y : Set (G ⧸ H)))
     IsSmooth (σ.compactCoindSectionsRep Yᶜ) :=
   .of_surjective _ (compactInductionRestrictCompl_surjective hY)
 
-omit [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G] in
-private theorem isOpen_coe_top : IsOpen ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H)) := by
-  have h : ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H)) = univ := rfl
-  exact h ▸ isOpen_univ
-
 variable (σ Q) in
 /-- **Compact induction is the space of compactly supported sections over `G ⧸ H`**, as a
 representation of any subgroup `Q` of `G`. -/
 def compactCoindSectionsTopEquiv :
     (σ.compactCoindSectionsRep (⊤ : SubMulAction Q (G ⧸ H))).Equiv
       (σ.compactInduction.toRepresentation.comp Q.subtype) :=
-  let f := σ.compactCoindSectionsExtendByZero (⊤ : SubMulAction Q (G ⧸ H)) isOpen_coe_top
+  let f := σ.compactCoindSectionsExtendByZero (⊤ : SubMulAction Q (G ⧸ H))
+    (by simp)
   Representation.Equiv.mk (.ofBijective f.toLinearMap
     ⟨compactCoindSectionsExtendByZero_injective _, fun _ ↦
-      (mem_range_compactCoindSectionsExtendByZero_iff _).2 fun _ hx ↦ (hx (mem_univ _)).elim⟩)
-    f.isIntertwining'
+      (mem_range_compactCoindSectionsExtendByZero_iff _).2 (by simp)⟩) f.isIntertwining'
 
 @[simp]
 theorem compactCoindSectionsTopEquiv_apply
     (s : σ.compactCoindSections ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H)))
     (x : H.invCosetPreimage ((⊤ : SubMulAction Q (G ⧸ H)) : Set (G ⧸ H))) :
     (compactCoindSectionsTopEquiv Q σ s).val.val x = s.val x :=
-  compactCoindSectionsExtendByZero_apply isOpen_coe_top s x
+  compactCoindSectionsExtendByZero_apply _ s x
 
 end ExactSequence
 

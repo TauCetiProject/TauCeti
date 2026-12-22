@@ -15,6 +15,9 @@ public import TauCeti.Topology.LocallyConstant.CompactSupport
 `Representation.compactInduction` is the subrepresentation of Mathlib's `Representation.coind`
 consisting of smooth vectors with compact support modulo the inducing subgroup. We use the
 coset space `G ⧸ H` via `g ↦ g⁻¹H`. Functions satisfy left covariance and `G` acts by translation.
+For a nonarchimedean group `G`, a covariant function with compact support modulo `H` lies in compact
+induction as soon as it is locally constant
+(`Representation.mem_compactInduction_iff_isLocallyConstant`).
 `Representation.compactInduction_eq_smoothVectors` gives equality with smooth coinduction when
 the coset space is compact. `Representation.IntertwiningMap.compactInductionLift` uses
 `Representation.IntertwiningMap.coindSummand` to extend intertwiners from an open subgroup.
@@ -36,6 +39,22 @@ hence compact induction of a torsion module is torsion
 public section
 
 open Set Function
+
+namespace QuotientGroup
+
+variable {G : Type*} [Group G] {H : Subgroup G}
+
+/-- The cosets of `x⁻¹` and `y⁻¹` in `G ⧸ H` agree exactly when `H x = H y`. -/
+theorem mk_inv_eq_mk_inv_iff {x y : G} :
+    ((x⁻¹ : G) : G ⧸ H) = ((y⁻¹ : G) : G ⧸ H) ↔ x * y⁻¹ ∈ H := by
+  rw [QuotientGroup.eq, inv_inv]
+
+/-- The map `g ↦ g⁻¹ H` is an open quotient map. -/
+theorem isOpenQuotientMap_mk_inv [TopologicalSpace G] [IsTopologicalGroup G] :
+    IsOpenQuotientMap fun g : G ↦ ((g⁻¹ : G) : G ⧸ H) :=
+  isOpenQuotientMap_mk.comp (Homeomorph.inv G).isOpenQuotientMap
+
+end QuotientGroup
 
 namespace Representation
 
@@ -101,6 +120,64 @@ def compactInduction : Subrepresentation (σ.coind H.subtype) where
     f ∈ σ.compactInduction ↔
       f ∈ (σ.coind H.subtype).smoothVectors ∧ IsCompact (coindSupport f) :=
   (Iff.rfl)
+
+section Nonarchimedean
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [NonarchimedeanGroup G] {H : Subgroup G}
+  {σ : Representation A H V}
+
+/-- A locally constant covariant function with compact support modulo `H` is smooth. -/
+private theorem mem_smoothVectors_of_isLocallyConstant {f : σ.coindV H.subtype}
+    (hf : IsLocallyConstant f.val) (hc : IsCompact (coindSupport f)) :
+    f ∈ (σ.coind H.subtype).smoothVectors := by
+  -- Near each point of the support, hence near the whole support, `f` is invariant under right
+  -- translation by one open subgroup.
+  obtain ⟨K, hK⟩ : ∃ K : OpenSubgroup G, ∀ x : G, ((x⁻¹ : G) : G ⧸ H) ∈ coindSupport f →
+      ∀ k ∈ K, f.val (x * k) = f.val x := by
+    refine hc.induction_on (p := fun S ↦ ∃ K : OpenSubgroup G, ∀ x : G,
+      ((x⁻¹ : G) : G ⧸ H) ∈ S → ∀ k ∈ K, f.val (x * k) = f.val x) ⟨⊤, by simp⟩
+      (fun S T hST ⟨K, hK⟩ ↦ ⟨K, fun x hx ↦ hK x (hST hx)⟩)
+      (fun S T ⟨K, hK⟩ ⟨L, hL⟩ ↦ ⟨K ⊓ L, fun x hx k hk ↦ hx.elim (hK x · k hk.1) (hL x · k hk.2)⟩)
+      fun q _ ↦ ?_
+    obtain ⟨x, rfl⟩ : ∃ x : G, ((x⁻¹ : G) : G ⧸ H) = q := by
+      obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective q
+      exact ⟨y⁻¹, by rw [inv_inv]⟩
+    obtain ⟨K, hK⟩ := NonarchimedeanGroup.is_nonarchimedean ((x * ·) ⁻¹' {y | f.val y = f.val x})
+      (((hf.isOpen_fiber _).preimage (continuous_const_mul x)).mem_nhds (by simp))
+    refine ⟨_, mem_nhdsWithin_of_mem_nhds
+      ((QuotientGroup.isOpenQuotientMap_mk_inv.isOpenMap _
+        (isOpenMap_mul_left x _ K.isOpen)).mem_nhds ⟨x, ⟨1, one_mem K, mul_one x⟩, rfl⟩), K, ?_⟩
+    rintro y ⟨_, ⟨k', hk', rfl⟩, hy⟩ k hk
+    -- `y` lies in `H x k'` with `k' ∈ K`.
+    have hh : y * (x * k')⁻¹ ∈ H := QuotientGroup.mk_inv_eq_mk_inv_iff.1 hy.symm
+    have hy' (z : G) : f.val (y * z) = σ ⟨_, hh⟩ (f.val (x * (k' * z))) := by
+      rw [← f.property ⟨_, hh⟩]
+      simp [mul_assoc]
+    have h₁ : f.val (x * (k' * k)) = f.val x := hK (mul_mem hk' hk)
+    have h₂ : f.val (x * (k' * 1)) = f.val x := hK (mul_mem hk' (one_mem K))
+    rw [hy', h₁, ← h₂, ← hy', mul_one]
+  refine mem_smoothVectors_iff_exists_openSubgroup.2 ⟨K, fun k hk ↦ mem_stabilizer.2 ?_⟩
+  refine Subtype.ext (funext fun x ↦ ?_)
+  rw [coe_coind_apply]
+  by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ coindSupport f
+  · exact hK x hx k hk
+  by_cases hxk : (((x * k)⁻¹ : G) : G ⧸ H) ∈ coindSupport f
+  · simpa using (hK (x * k) hxk k⁻¹ (inv_mem hk)).symm
+  · rw [coindSupport_mk_inv_mem_iff, not_not] at hx hxk
+    rw [hx, hxk]
+
+/-- **Compact induction consists of the locally constant covariant functions with compact support
+modulo `H`**: such a function is automatically fixed by an open subgroup of the nonarchimedean
+group `G`. -/
+theorem mem_compactInduction_iff_isLocallyConstant {f : σ.coindV H.subtype} :
+    f ∈ σ.compactInduction ↔ IsLocallyConstant f.val ∧ IsCompact (coindSupport f) := by
+  rw [mem_compactInduction_iff]
+  refine and_congr_left fun hc ↦
+    ⟨fun hf ↦ ?_, fun hf ↦ mem_smoothVectors_of_isLocallyConstant hf hc⟩
+  simpa [comp_def] using
+    (isLocallyConstant_coindV_inv_of_mem_smoothVectors hf).comp_continuous continuous_inv
+
+end Nonarchimedean
 
 /-- For an open inducing subgroup, compact support modulo the subgroup is finite. -/
 theorem finite_coindSupport_of_isOpen (hH : IsOpen (H : Set G))
