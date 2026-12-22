@@ -93,6 +93,8 @@ is used in the affine Dynkin classification.
 * `Matrix.PosSemidef.mulVec_eq_zero_of_posSemidef_sub`: null vectors of `B` are null vectors of
   `A` when `A` and `B - A` are positive semidefinite.
 * `Matrix.PosSemidef.sum_sum_le_card_mul_trace`: `∑ i, ∑ j, A i j ≤ card n * trace A`.
+* `Matrix.PosSemidef.trace_pos`, `Matrix.PosSemidef.re_trace_pos`: a nonzero
+  positive-semidefinite matrix over an `RCLike` field has positive trace.
 * `Matrix.PosSemidef.posDef_of_det_ne_zero`: over a linearly ordered commutative ring with
   trivial star, a positive semidefinite matrix with nonzero determinant is positive definite.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
@@ -383,6 +385,16 @@ theorem toNNReal_re_dotProduct_div_two_eq_zero_iff [Fintype α] {A : Matrix α �
   rw [← NNReal.coe_eq_zero, hA.coe_toNNReal_re_dotProduct_div_two]
   simp
 
+/-- A nonzero positive-semidefinite matrix has positive trace. -/
+theorem trace_pos [Fintype α] {A : Matrix α α 𝕜} (hA : A.PosSemidef) (h : A ≠ 0) :
+    0 < A.trace :=
+  hA.trace_nonneg.lt_of_ne (Ne.symm (mt hA.trace_eq_zero_iff.1 h))
+
+/-- A nonzero positive-semidefinite matrix has positive real trace. -/
+theorem re_trace_pos [Fintype α] {A : Matrix α α 𝕜} (hA : A.PosSemidef) (h : A ≠ 0) :
+    0 < RCLike.re A.trace :=
+  (RCLike.pos_iff.1 (hA.trace_pos h)).1
+
 variable {R ι κ : Type*} [CommRing R] [PartialOrder R] [StarRing R] [StarOrderedRing R]
   [IsProperStar R] {S : Matrix (ι ⊕ κ) (ι ⊕ κ) R}
 
@@ -472,6 +484,23 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   have h := hBA.dotProduct_mulVec_le_of_sub x
   rw [hx, dotProduct_zero] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
+
+/-- A null vector of a positive semidefinite matrix annihilates it by left multiplication. -/
+theorem star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) {z : ι → R} (hz : star z ⬝ᵥ (A *ᵥ z) = 0) : star z ᵥ* A = 0 := by
+  have hzero : A *ᵥ z = 0 := hA.dotProduct_mulVec_zero_iff.mp hz
+  simpa only [hA.isHermitian.eq, star_star, hzero, star_zero] using
+    vecMul_conjTranspose A (star z)
+
+/-- Infinitesimal congruence contributes zero to the quadratic form at a null vector of
+a positive semidefinite matrix. -/
+theorem dotProduct_mul_add_mul_conjTranspose_mulVec_eq_zero [Fintype ι] {A : Matrix ι ι R}
+    (hA : A.PosSemidef) (z : ι → R) (hz : star z ⬝ᵥ (A *ᵥ z) = 0) (L : Matrix ι ι R) :
+    star z ⬝ᵥ ((L * A + A * Lᴴ) *ᵥ z) = 0 := by
+  have hzero : A *ᵥ z = 0 := hA.dotProduct_mulVec_zero_iff.mp hz
+  have hleft := hA.star_vecMul_eq_zero_of_dotProduct_mulVec_eq_zero hz
+  rw [add_mulVec, dotProduct_add, ← mulVec_mulVec, hzero, mulVec_zero, dotProduct_zero,
+    zero_add, ← mulVec_mulVec, dotProduct_mulVec, hleft, zero_dotProduct]
 
 /-- Over a linearly ordered commutative ring with trivial star, a positive semidefinite matrix
 with nonzero determinant is positive definite. -/

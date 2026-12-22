@@ -110,13 +110,13 @@ theorem exists_coefficients_prod_eq_isSquare_div_at_places
       -- Expand the square witness to normalize the scalar and unit coercions.
       simpa [e, IsSquare] using hc j v
     refine Fin.lastCases ?_ hhead i
-    have hp : IsSquare ((∏ i, Units.map
-        (algebraMap K (v.val.adicCompletion K)).toMonoidHom (e i)) / ∏ i, a v i) := by
-      rw [← map_prod, he]
+    have hp : IsSquare (∏ i, Units.map
+        (algebraMap K (v.val.adicCompletion K)).toMonoidHom (e i) / a v i) := by
+      rw [Finset.prod_div_distrib, ← map_prod, he]
       exact ha v
-    exact isSquare_div_of_isSquare_prod_div_prod (Finset.mem_univ (Fin.last n))
-      (a := fun i => Units.map (algebraMap K (v.val.adicCompletion K)).toMonoidHom (e i)) (b := a v)
-      (fun j _ hj ↦ by obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj; exact hhead j) hp
+    exact (isSquare_prod_iff_of_isUnit_of_isSquare (Finset.mem_univ (Fin.last n))
+      (fun _ _ _ ↦ Group.isUnit _)
+      fun j _ hj ↦ by obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj; exact hhead j).mp hp
   · intro w i
     have hhead (j : Fin n) : IsSquare
         (Units.map (embedding_of_isReal w.val.property).toMonoidHom (e j.castSucc) / b w j.castSucc)
@@ -125,12 +125,12 @@ theorem exists_coefficients_prod_eq_isSquare_div_at_places
       -- Expand the square witness to normalize the scalar and unit coercions.
       simpa [e, IsSquare] using hr j w
     refine Fin.lastCases ?_ hhead i
-    have hp : IsSquare ((∏ i, Units.map
-        (embedding_of_isReal w.val.property).toMonoidHom (e i)) / ∏ i, b w i) := by
-      rw [← map_prod, he]
+    have hp : IsSquare (∏ i, Units.map
+        (embedding_of_isReal w.val.property).toMonoidHom (e i) / b w i) := by
+      rw [Finset.prod_div_distrib, ← map_prod, he]
       exact hb w
-    exact isSquare_div_of_isSquare_prod_div_prod (Finset.mem_univ (Fin.last n))
-      (a := fun i => Units.map (embedding_of_isReal w.val.property).toMonoidHom (e i)) (b := b w)
-      (fun j _ hj ↦ by obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj; exact hhead j) hp
+    exact (isSquare_prod_iff_of_isUnit_of_isSquare (Finset.mem_univ (Fin.last n))
+      (fun _ _ _ ↦ Group.isUnit _)
+      fun j _ hj ↦ by obtain ⟨j, rfl⟩ := Fin.exists_castSucc_eq.2 hj; exact hhead j).mp hp
 
 end TauCeti.GlobalNumberFields

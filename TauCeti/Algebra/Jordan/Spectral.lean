@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.Jordan.PowerAssoc
 public import TauCeti.Algebra.Polynomial.Smeval.Spectral
@@ -26,6 +27,11 @@ members multiply coordinatewise (`TauCeti.Jordan.IsCompleteSystem.sum_smul_mul_s
 their span is an image of the product ring. When scalar multiplication cancels nonzero
 coefficients, for instance over a division ring, the members are linearly independent
 (`TauCeti.Jordan.IsCompleteSystem.linearIndependent`), so the span is a copy of the product ring.
+
+For bilinear multiplication, multiplying a linear combination by a member of the system on
+either side extracts its corresponding term (`IsCompleteSystem.mul_sum_smul` and
+`IsCompleteSystem.sum_smul_mul`). Over a commutative ring, each member is thus an eigenvector
+of left multiplication by the combination (`IsCompleteSystem.hasEigenvector_mulLeft_sum_smul`).
 
 A linear combination of a complete system admits a polynomial calculus. Recursive powers
 act on the coefficients separately, so Lagrange interpolation recovers the idempotents
@@ -114,6 +120,14 @@ theorem mul_sum_smul (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
   classical
   simp [Finset.mul_sum, mul_smul_comm, hp.mul_eq]
 
+omit [SMulCommClass R J J] in
+/-- Multiplying a combination of a complete system on the right by one of its members
+extracts the corresponding term. -/
+theorem sum_smul_mul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a : ι → R) (j : ι) :
+    (∑ i, a i • p i) * p j = a j • p j := by
+  classical
+  simp [Finset.sum_mul, smul_mul_assoc, hp.mul_eq]
+
 /-- Combinations of the members of a complete system multiply coordinatewise: the map
 `a ↦ ∑ i, a i • p i` is multiplicative, so their span is an image of the product ring `ι → R`. -/
 theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a b : ι → R) :
@@ -121,6 +135,15 @@ theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a
   simp [Finset.sum_mul, smul_mul_assoc, hp.mul_sum_smul, mul_smul]
 
 end Multiplication
+
+/-- Each member of a complete system is an eigenvector of left multiplication by a linear
+combination of the system, with its coefficient as eigenvalue. -/
+theorem hasEigenvector_mulLeft_sum_smul {R J : Type*} [CommRing R] [NonAssocRing J]
+    [Module R J] [SMulCommClass R J J] [IsScalarTower R J J] {p : ι → J}
+    (hp : IsCompleteSystem p) (a : ι → R) (i : ι) :
+    Module.End.HasEigenvector (LinearMap.mulLeft R (∑ j, a j • p j)) (a i) (p i) := by
+  rw [Module.End.hasEigenvector_iff, Module.End.mem_eigenspace_iff, LinearMap.mulLeft_apply]
+  exact ⟨hp.sum_smul_mul a i, hp.nonzero i⟩
 
 /-- Over a ring without zero divisors acting torsion-freely, for instance a division ring, the
 members of a complete system are linearly independent. -/

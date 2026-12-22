@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate
+public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.Basic
-public import TauCeti.Analysis.Normed.Lp.Reindex
+public import TauCeti.Analysis.Normed.Lp.PiLp.LpEquiv
+import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.UMD.DirectSum
-import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.Analysis.Normed.Module.UMD.Hilbert
 import TauCeti.Analysis.Normed.Module.UMD.ChangeExponent.Basic
 
@@ -38,13 +38,14 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.UMD
 
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+variable {𝕜 E : Type*} [NormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {r : ℝ≥0∞} {C : ℝ≥0}
 
 /-- A cube bound on a fixed ℓᵖ sequence space controls every finite binary mixed-norm
 iterate, with distortion `2 ^ (n * |1 / p.toReal - 1 / q.toReal|)`.
-The outer test exponent is arbitrary, and the fibre need not be complete. -/
+The outer test exponent and normed scalar field are arbitrary, and the fibre need
+not be complete. -/
 theorem CubeBound.qiuIterate (hC : CubeBound 𝕜 (lp (fun _ : ℕ ↦ E) p) r C) (n : ℕ) :
     CubeBound 𝕜 (QiuIterate p q E n) r
       ((2 : ℝ≥0) ^ ((n : ℝ) * |1 / p.toReal - 1 / q.toReal|) * C) := by

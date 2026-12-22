@@ -39,7 +39,7 @@ vector space and subtraction of affine points is continuous.
 
 public section
 
-open Set Filter Topology Matrix Module
+open Set Filter Topology Matrix Module TauCeti
 
 namespace Polygon
 

@@ -38,6 +38,9 @@ member, and two morphisms over a member which agree over the limit agree over so
   locally finitely presented morphism between suitable quasi-compact stage models.
 * `CategoryTheory.Limits.IsLimit.exists_iso_pullback_of_iso`: isomorphism descent for finitely
   presented quasi-compact quasi-separated stage models.
+* `CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_isPullback`: a property stable under base
+  change holds at a stage for a finitely presented `p` once the base change of `p` to the limit is
+  the base change of a finitely presented morphism with the property at some stage.
 * `CategoryTheory.Limits.IsLimit.exists_mono_pullbackMap`: monomorphism inheritance for a
   quasi-compact locally finite type morphism from a quasi-compact quasi-separated stage source.
 * `CategoryTheory.Limits.IsLimit.exists_overPullback_map_comp_eq`: morphism descent for the base
@@ -292,6 +295,46 @@ theorem exists_iso_pullback_of_iso [∀ i, CompactSpace (D.obj i)]
       apply pullback.hom_ext <;> simp [ψ]
     have h' := congrArg (· ≫ b ≫ pullback.snd (D.map hji) q) key
     simpa [e, ψ, bK] using h'.trans h
+
+include hc in
+/-- Let `S = lim Dᵢ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
+transition maps, and let `p : X ⟶ D_{i₀}` be quasi-compact, quasi-separated and locally of finite
+presentation. If the base change of `p` to `S` is the base change of a morphism `q : Y ⟶ Dⱼ` with
+the same finiteness properties and a property `P` stable under base change, then the base change
+of `p` to some `Dₖ` has `P`. -/
+theorem exists_pullback_snd_of_isPullback (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] [∀ i, CompactSpace (D.obj i)]
+    [∀ i, QuasiSeparatedSpace (D.obj i)] {i₀ : I} {X : Scheme.{u}}
+    (p : X ⟶ D.obj i₀) [QuasiCompact p] [QuasiSeparated p] [LocallyOfFinitePresentation p]
+    {j : I} {Y : Scheme.{u}} (q : Y ⟶ D.obj j) [QuasiCompact q] [QuasiSeparated q]
+    [LocallyOfFinitePresentation q] (hq : P q) {g : pullback p (c.π.app i₀) ⟶ Y}
+    (sq : IsPullback g (pullback.snd p (c.π.app i₀)) q (c.π.app j)) :
+    ∃ (k : I) (a : k ⟶ i₀), P (pullback.snd p (D.map a)) := by
+  have : P.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
+  -- Base change `p` and `q` to a common stage `Dₖ`; their base changes to `S` are isomorphic.
+  obtain ⟨k, ki, kj, -⟩ := IsCofilteredOrEmpty.cone_objs i₀ j
+  let p₁ := pullback.snd p (D.map ki)
+  let q₁ := pullback.snd q (D.map kj)
+  have h₁ := (IsPullback.of_hasPullback (c.π.app k) p₁).flip.paste_horiz
+    (IsPullback.of_hasPullback p (D.map ki))
+  rw [c.w ki] at h₁
+  have h₂ := (IsPullback.of_hasPullback (c.π.app k) q₁).flip.paste_horiz
+    (IsPullback.of_hasPullback q (D.map kj))
+  rw [c.w kj] at h₂
+  let e := h₁.isoPullback ≪≫ sq.isoPullback ≪≫ h₂.isoPullback.symm
+  have he : e.hom ≫ pullback.fst (c.π.app k) q₁ = pullback.fst (c.π.app k) p₁ := by
+    simp [e]
+  -- The isomorphism descends to a later stage `Dₗ`, where the base change of `q` has `P`.
+  obtain ⟨l, t, e', he', -⟩ := hc.exists_iso_pullback_of_iso e he
+  have hl : P (pullback.fst (D.map t) p₁) := by
+    rw [← he']
+    exact (P.cancel_left_of_respectsIso _ _).2 (P.pullback_fst _ _ (P.pullback_snd _ _ hq))
+  have hl' : P (pullback.snd p₁ (D.map t)) := by
+    rw [← pullbackSymmetry_hom_comp_fst]
+    exact (P.cancel_left_of_respectsIso _ _).2 hl
+  refine ⟨l, t ≫ ki, ?_⟩
+  rw [D.map_comp]
+  exact MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ hl'
 
 include hc in
 private theorem exists_isIso_overPullback

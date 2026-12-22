@@ -394,6 +394,24 @@ public theorem IntegrableTopForm.fun_smul {φ : RoughForm I M ℝ k} (hφ : Inte
   · simpa [indicator_of_mem hy] using hg'b _
   · simpa [indicator_of_notMem hy] using hC
 
+/-- **Restricting an integrable top form to a chart-measurable set keeps it integrable.** For an
+integrable top form `φ` and a chart-measurable set `s`, such as an open set, the restriction
+`φ.indicator s` of `φ` to `s`, extended by zero, is integrable. Such restrictions are not
+continuous, which is why they are rough forms; their integrals are the integrals of `φ` over `s`. -/
+public theorem IntegrableTopForm.indicator [MeasurableSpace E] [BorelSpace E]
+    {φ : RoughForm I M ℝ k} (hφ : IntegrableTopForm φ) {s : Set M} (hs : IsChartMeasurable I s) :
+    IntegrableTopForm (φ.indicator s) := by
+  have hφs : φ.indicator s = fun x ↦ s.indicator (fun _ ↦ (1 : ℝ)) x • φ x := by
+    funext x
+    by_cases hx : x ∈ s <;> simp [hx]
+  rw [integrableTopForm_iff] at hφ ⊢
+  refine ⟨hφ.1.of_isClosed_subset (isClosed_tsupport _) (φ.tsupport_indicator_subset s), hφ.2.1,
+    fun b α ↦ ?_⟩
+  -- In the chart at `α` the coefficient of the restriction is the coefficient of `φ` restricted to
+  -- the coordinate image of `s`.
+  rw [hφs, funext (RoughForm.signedInChartAt_indicator s φ b α _)]
+  exact (hφ.2.2 b α).indicator ((isChartMeasurable_def s).1 hs α)
+
 /-- **A partition of unity localizes an integrable top form.** If every point `x` of the support of
 an integrable top form `φ` has a neighbourhood `V x`, then `φ` is a finite sum of integrable top
 forms, each supported in `V x` for some point `x` of the support. -/

@@ -152,6 +152,9 @@ compact.
   weakly locally compact group, the complement of a relatively compact set, such as a bounded set
   in a proper metric group, has infinite mass for a left-invariant measure that is positive on
   open sets.
+* `Measure.measure_mul_mem_le_preimage_mul_inv` gives a uniform bound for a right invariant
+  measure on a subgroup `U`. For every `g`, the set of elements `u` of `U` with `u * g ∈ K`
+  has measure at most that of the elements of `U` in `K * K⁻¹`.
 -/
 
 public section
@@ -240,6 +243,12 @@ theorem _root_.MeasureTheory.Measure.measure_inter_addSubgroup_eq_zero_of_encard
 end TauCeti
 
 namespace MeasureTheory.Measure
+
+/-- Right multiplication by a product pushes a measure forward in two steps. -/
+theorem map_mul_right_mul {G : Type*} [Semigroup G] [MeasurableSpace G] [MeasurableMul G]
+    (μ : Measure G) (a b : G) : μ.map (· * (a * b)) = (μ.map (· * a)).map (· * b) := by
+  rw [Measure.map_map (measurable_mul_const _) (measurable_mul_const _)]
+  simp only [Function.comp_def, mul_assoc]
 
 /-- For a measure `μ` invariant under translation and a measurable set `K`, the measure of
 `K − {x, y} = (K − x) ∪ (K − y)` and that of the overlap `K ∩ (K + (x − y))` add up to
@@ -898,3 +907,28 @@ theorem MeasureTheory.Measure.measure_compl_eq_top_of_isCompact_closure_of_isMul
   exact top_unique (h'.ge.trans (measure_mono (Set.compl_subset_compl.2 subset_closure)))
 
 end ComplCompact
+
+namespace MeasureTheory.Measure
+
+variable {G : Type*} [Group G] {U : Subgroup G} [MeasurableSpace U] [MeasurableMul U]
+  (m : Measure U) [m.IsMulRightInvariant]
+
+/-- For any ambient element `g`, the mass of the subgroup elements `u` with
+`u * g ∈ K` is bounded by the mass of the part of `K * K⁻¹` in the subgroup. -/
+theorem measure_mul_mem_le_preimage_mul_inv (K : Set G) (g : G) :
+    m {u : U | u.val * g ∈ K} ≤ m ((Subtype.val : U → G) ⁻¹' (K * K⁻¹)) := by
+  let A := {u : U | u.val * g ∈ K}
+  rcases A.eq_empty_or_nonempty with h | ⟨w, hw⟩
+  · unfold A at h
+    rw [h, measure_empty]
+    exact zero_le
+  rw [← measure_preimage_mul_right m w⁻¹ ((Subtype.val : U → G) ⁻¹' (K * K⁻¹))]
+  apply measure_mono
+  intro u hu
+  rw [Set.mem_preimage, Set.mem_preimage, Subgroup.coe_mul, Subgroup.coe_inv]
+  have he : u.val * w.val⁻¹ = u.val * g * (w.val * g)⁻¹ := by
+    rw [mul_inv_rev, ← mul_assoc, mul_inv_cancel_right]
+  rw [he]
+  exact mul_mem_mul hu (inv_mem_inv.mpr hw)
+
+end MeasureTheory.Measure

@@ -25,7 +25,8 @@ If `ν : U → S¹` has weight `e` and tame part `ψ` on a finite set `Q` of pla
 ## Main results
 
 * `TauCeti.CMType.HasWeightTamePart.apply_detNormOne`: `ν(det k) = ∏_{v ∈ Q} ψ_v(det(k mod v))`.
-* `TauCeti.CMType.IsTameFor.apply_detNormOne`: `ν(det k) = χ(det(k mod 𝔪))`.
+* `TauCeti.CMType.IsTameFor.apply_detNormOne`: `ν(det k) = χ(det(k mod 𝔪))`, and
+  `TauCeti.CMType.IsTameFor.apply_det_ofFinite`: the same for `k` as a point of the adelic group.
 
 ## References
 
@@ -98,6 +99,16 @@ theorem apply_detNormOne (h : Φ.IsTameFor 𝔪 ν d χ) (k : integralAdelicUnit
     integralAdelicUnitaryReduction_apply, MulEquiv.symm_apply_apply,
     GeneralLinearGroup.map_det, GeneralLinearGroup.map_det, GeneralLinearGroup.map_det]
   simp
+
+/-- If `ν` is tame for `𝔪` with character `χ`, then `ν(det (1, k)) = χ(det(k mod 𝔪))` for the point
+`(1, k)` of the adelic unitary group of any signs with finite part `k ∈ K₀`. -/
+theorem apply_det_ofFinite (h : Φ.IsTameFor 𝔪 ν d χ) (s : ι → ℤˣ)
+    (k : integralAdelicUnitaryGroup E ι) :
+    ν (adelicUnitaryGroup.det E s (adelicUnitaryGroup.ofFinite E s k)) =
+      χ (Units.map (FiniteAdeleRing.quotientEquivQuotientCompletedIdeal E h.ne_bot).symm.toMonoidHom
+        (GeneralLinearGroup.det (integralAdelicUnitaryReduction E ι 𝔪 k))) := by
+  rw [← h.apply_detNormOne]
+  exact congrArg ν (Subtype.ext (adelicUnitaryGroup.coe_det_ofFinite _))
 
 end IsTameFor
 

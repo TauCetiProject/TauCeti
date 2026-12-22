@@ -8,7 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Basis.Fin
 public import TauCeti.LinearAlgebra.Orientation.Basis
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.LinearAlgebra.Basis.Exact
 import TauCeti.LinearAlgebra.Ray
 

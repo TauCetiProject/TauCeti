@@ -8,13 +8,14 @@ module
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.SetTheory.Cardinal.Order
+public import TauCeti.CategoryTheory.Pro.Const.Limit
 public import TauCeti.CategoryTheory.Pro.FiniteSystem
 
 /-!
 # Checks for towers of finite sets with finite limit
 
-Checks of `TauCeti.CategoryTheory.CofilteredSystem` and `TauCeti.CategoryTheory.Pro.FiniteSystem`
-on towers `S₀ ← S₁ ← ⋯` indexed by `ℕᵒᵖ`:
+Checks of `TauCeti.CategoryTheory.CofilteredSystem`, `TauCeti.CategoryTheory.Pro.FiniteSystem` and
+`TauCeti.CategoryTheory.Pro.Const.Limit` on towers `S₀ ← S₁ ← ⋯` indexed by `ℕᵒᵖ`:
 
 * the constant tower on `Bool` has all of `Bool`, of size two, as image of its limit at every
   stage, and the comparison for any limit of the constant tower on the empty type is a
@@ -26,7 +27,8 @@ on towers `S₀ ← S₁ ← ⋯` indexed by `ℕᵒᵖ`:
   cardinality `2 ^ ℵ₀` and no projection from the limit is injective, so finite stages alone do
   not give eventual injectivity;
 * a direct sum of copies of the comparison for a cofiltered system of finite abelian groups with
-  finite limit is again a pro-isomorphism.
+  finite limit is again a pro-isomorphism, and the limit of the levelwise direct sums is the direct
+  sum of copies of the limit, for an index set of any cardinality.
 -/
 
 public section
@@ -141,5 +143,14 @@ example {I : Type} [SmallCategory I] [IsCofiltered I] {F : I ⥤ AddCommGrpCat.{
     IsIso (Pro.lift (Pro.const.mapCone ((sigmaConst.flip.obj S).mapCone c))) :=
   have := Pro.isIso_lift_mapCone_of_finite_addCommGrpCat hc
   Pro.isIso_lift_mapCone_mapCone _ c
+
+/-- For a cofiltered system of finite abelian groups with finite limit, the limit of the levelwise
+direct sums of copies indexed by `S` is the direct sum of copies of the limit, whatever the
+cardinality of `S`. -/
+example {I : Type} [SmallCategory I] [IsCofiltered I] {F : I ⥤ AddCommGrpCat.{0}}
+    [∀ i, Finite (F.obj i)] {c : Cone F} (hc : IsLimit c) [Finite c.pt] (S : Type) :
+    IsLimit ((sigmaConst.flip.obj S).mapCone c) :=
+  have := Pro.isIso_lift_mapCone_of_finite_addCommGrpCat hc
+  Pro.isLimitMapConeOfIsIsoLiftMapCone c _
 
 end TauCeti.FiniteTowerExamples
