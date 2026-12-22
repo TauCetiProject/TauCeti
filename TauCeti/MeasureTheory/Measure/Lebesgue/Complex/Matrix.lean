@@ -5,25 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Complex.Module
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+public import TauCeti.LinearAlgebra.Complex.Orientation
 public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 
 /-!
 # Lebesgue measure on complex matrices in real coordinates
 
-The complex `m × n` matrices form a real vector space with the basis `Matrix.realStdBasis` of the
-matrix units `E_ab` and their multiples `i E_ab`. In its coordinates `x`, a matrix has the entries
-`x (0, a, b) + x (1, a, b) i`, and reading a matrix in these coordinates preserves Lebesgue measure.
+The complex `m × n` matrices form a real vector space with the basis
+`(Matrix.stdBasis ℂ m n).complexToReal` of the matrix units `E_ab` and their multiples `i E_ab`.
+In its coordinates `x`, a matrix has the entries `x ((a, b), 0) + x ((a, b), 1) i`, and reading a
+matrix in these coordinates preserves Lebesgue measure.
 
-## Main definitions and results
+## Main results
 
-* `Matrix.realStdBasis`: the real basis of the complex matrices.
-* `Matrix.realStdBasis_apply`, `Matrix.realStdBasis_equivFun_symm_apply`: its vectors and the
-  matrix with given coordinates.
-* `Matrix.volume_preserving_realStdBasis_equivFun_symm`: the coordinates preserve Lebesgue measure.
+* `Matrix.volume_preserving_stdBasis_complexToReal_equivFun_symm`: the coordinates preserve
+  Lebesgue measure.
 
 ## Provenance
 
@@ -40,47 +40,28 @@ open MeasureTheory TauCeti
 
 namespace Matrix
 
-variable (m n : Type*) [Fintype m] [Fintype n]
+variable {m n : Type*} [Fintype m] [Fintype n]
 
-/-- The real basis of the complex `m × n` matrices: the matrix units `E_ab` at the indices
-`(0, a, b)` and their products `i E_ab` with `i` at the indices `(1, a, b)`. -/
-noncomputable def realStdBasis : Module.Basis (Fin 2 × m × n) ℝ (Matrix m n ℂ) :=
-  Complex.basisOneI.smulTower (stdBasis ℂ m n)
-
-variable {m n}
-
-/-- The vector of index `(i, a, b)` is the matrix unit at `(a, b)` with entry `1` or `I`. -/
-@[simp]
-theorem realStdBasis_apply [DecidableEq m] [DecidableEq n] (i : Fin 2) (a : m) (b : n) :
-    realStdBasis m n (i, a, b) = single a b (Complex.basisOneI i) := by
-  simp [realStdBasis, Module.Basis.smulTower_apply, stdBasis_eq_single, smul_single]
-
-/-- The matrix with real coordinates `x` has the entries `x (0, a, b) + x (1, a, b) i`. -/
-@[simp]
-theorem realStdBasis_equivFun_symm_apply (x : Fin 2 × m × n → ℝ) (a : m) (b : n) :
-    (realStdBasis m n).equivFun.symm x a b = x (0, a, b) + x (1, a, b) * Complex.I := by
-  classical
-  simp [Module.Basis.equivFun_symm_apply, realStdBasis_apply, Fintype.sum_prod_type,
-    Matrix.sum_apply, single_apply, ite_and]
-
-/-- Reading the complex matrices in the coordinates of `Matrix.realStdBasis` preserves Lebesgue
-measure. -/
-theorem volume_preserving_realStdBasis_equivFun_symm :
-    MeasurePreserving (realStdBasis m n).equivFun.symm volume volume := by
-  have h₁ := measurePreserving_curry fun (_ : Fin 2) (_ : m × n) ↦ (volume : Measure ℝ)
-  have h₂ := volume_preserving_finTwoArrow (m × n → ℝ)
-  have h₃ := (volume_measurePreserving_arrowProdEquivProdArrow ℝ ℝ (m × n)).symm
-    (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (m × n))
-  have h₄ := volume_preserving_pi fun _ : m × n ↦
-    Complex.volume_preserving_equiv_real_prod.symm Complex.measurableEquivRealProd
-  have h₅ := measurePreserving_curry fun (_ : m) (_ : n) ↦ (volume : Measure ℂ)
-  simp only [← volume_pi] at h₁ h₅
+/-- Reading the complex matrices in the coordinates of the real basis
+`(Matrix.stdBasis ℂ m n).complexToReal` preserves Lebesgue measure. -/
+theorem volume_preserving_stdBasis_complexToReal_equivFun_symm :
+    MeasurePreserving (stdBasis ℂ m n).complexToReal.equivFun.symm volume volume := by
+  -- The index `((a, b), k)` goes to `inl (a, b)` for `k = 0` and to `inr (a, b)` for `k = 1`.
+  let e : (m × n) × Fin 2 ≃ (m × n) ⊕ (m × n) :=
+    (Equiv.prodComm _ _).trans ((finTwoEquiv.prodCongr (.refl _)).trans (Equiv.boolProdEquivSum _))
+  have h₁ := volume_measurePreserving_piCongrLeft (fun _ ↦ ℝ) e
+  have h₂ := (volume_preserving_complexToRealPi (ι := m × n)).symm
+    (complexToRealPi (m × n)).toHomeomorph.toMeasurableEquiv
+  have h₃ := measurePreserving_curry fun (_ : m) (_ : n) ↦ (volume : Measure ℂ)
+  simp only [← volume_pi] at h₃
   refine ((volume_preserving_ofMeasurableEquiv m n ℂ).comp
-    (h₅.comp (h₄.comp (h₃.comp (h₂.comp h₁))))).congr ?_ (ae_of_all _ fun x ↦ ?_)
+    (h₃.comp (h₂.comp h₁))).congr ?_ (ae_of_all _ fun x ↦ ?_)
   · exact (LinearMap.continuous_of_finiteDimensional
-      (realStdBasis m n).equivFun.symm.toLinearMap).measurable
-  · ext a b
-    rw [realStdBasis_equivFun_symm_apply]
-    simp [Complex.ext_iff, MeasurableEquiv.arrowProdEquivProdArrow, Equiv.arrowProdEquivProdArrow]
+      (stdBasis ℂ m n).complexToReal.equivFun.symm.toLinearMap).measurable
+  · classical
+    ext a b
+    simp [e, Fintype.sum_prod_type, stdBasis_eq_single, single_apply, ite_and,
+      Finset.sum_add_distrib, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast,
+      finTwoEquiv]
 
 end Matrix
