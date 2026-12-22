@@ -36,6 +36,9 @@ disjoint union of the topological simplices of its simplices
 (`SSet.isQuotientMap_sigma_nonDegenerate_toTopObjMk`). So it is compact when `X` has finitely many
 nondegenerate simplices (`SSet.compactSpace_toTop_of_finite`).
 
+The image of a realized map only depends on the range of the map, also after applying a functor
+preserving epimorphisms (`SSet.range_map_range_ι`).
+
 ## References
 
 * J. Milnor, *The geometric realization of a semi-simplicial complex*, Ann. of Math. (2) 65
@@ -51,6 +54,16 @@ open CategoryTheory Limits Opposite Simplicial Convexity
 universe v u
 
 namespace SSet
+
+/-- A functor to topological spaces preserving epimorphisms, for instance the realization of an
+iterated subdivision, sends a map of simplicial sets and the inclusion of its range to maps with the
+same image. -/
+lemma range_map_range_ι {X Y : SSet.{u}} (G : SSet.{u} ⥤ TopCat.{v}) [G.PreservesEpimorphisms]
+    (f : Y ⟶ X) :
+    Set.range (G.map (Subcomplex.range f).ι) = Set.range (G.map f) := by
+  have h : Function.Surjective (G.map (Subcomplex.toRange f)) :=
+    (TopCat.epi_iff_surjective _).1 inferInstance
+  conv_rhs => rw [← Subcomplex.toRange_ι f, G.map_comp, TopCat.coe_comp, h.range_comp]
 
 section Points
 
