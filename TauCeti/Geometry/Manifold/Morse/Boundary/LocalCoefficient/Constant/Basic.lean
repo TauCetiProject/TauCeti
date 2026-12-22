@@ -30,7 +30,7 @@ complexes with coefficients in a ring `R` are defined from these data:
 This file identifies the first, for the constant local system with fibre `R`, with the second
 extended along `n ↦ -n` (`ComplexShape.embeddingDownNat`), the regrading `C^{-n} = C_n`
 between cohomological and homological degrees. The twisted boundary with constant coefficients is
-the signed boundary (`IsMorseSmale.twistedMorseBoundary_constant_eq_signedMorseBoundary`), so:
+the signed boundary (`twistedMorseBoundary_constant_eq_signedMorseBoundary`), so:
 
 * **The chains.** In degree `-n`, a chain with coefficients in the constant system `R` is a
   finitely supported `R`-valued function on the critical points of index `n`
@@ -136,7 +136,6 @@ private theorem toConstantChains_mem {n : ℕ}
   mem_twistedMorseGrading_iff.2 fun p hp ↦
     toConstantChains_apply_of_ne g fun h ↦ hp (by rw [h, neg_neg])
 
-include h in
 /-- The twisted boundary with constant coefficients of the chain of a finitely supported function
 of index `n + 1` is the chain of its graded signed boundary. -/
 private theorem twistedMorseBoundary_toConstantChains (n : ℕ)
@@ -147,7 +146,7 @@ private theorem twistedMorseBoundary_toConstantChains (n : ℕ)
       toConstantChains n (hX.signedMorseBoundaryAt 𝔬 hf R n g) := by
   funext q
   rw [toConstantChains_apply, mapDomain_signedMorseBoundaryAt]
-  exact h.twistedMorseBoundary_constant_eq_signedMorseBoundary hf _ q
+  exact twistedMorseBoundary_constant_eq_signedMorseBoundary hf _ q
 
 variable (hf 𝔬) in
 /-- **The chains of degree `-n` with constant coefficients.** The term of degree `-n` of the Morse
@@ -234,7 +233,7 @@ private noncomputable def restrictionIso :
       rw [h.twistedMorseComplexToChains_d (by push_cast; ring), signedMorseComplex_d_apply,
         twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h n]
       exact (congrArg _ (twistedMorseComplexToChains_twistedMorseComplexConstantXEquiv h
-        (n + 1) g)).trans (h.twistedMorseBoundary_toConstantChains n g)
+        (n + 1) g)).trans (twistedMorseBoundary_toConstantChains n g)
     -- The goal is `key g` by definition: the components of `isoOfComponents` are the
     -- `LinearEquiv.toModuleIso` of `twistedMorseComplexConstantXEquiv`, and the differential
     -- `(K.restriction e).d (n + 1) n` of the restriction is `K.d (e.f (n + 1)) (e.f n)`, where

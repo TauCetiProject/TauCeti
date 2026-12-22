@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.InnerProductSpace.Burkholder.Kernel
 public import TauCeti.Analysis.SpecialFunctions.Pow.Burkholder.Majorization
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.Osekowski
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -168,6 +169,59 @@ theorem burkholderSlope_two (x : H) (y : K) :
 @[simp]
 theorem burkholderSlope_zero_zero (p : ℝ) :
     burkholderSlope p (0 : H) (0 : K) = 0 := by simp [burkholderSlope]
+
+/-- Below exponent two, the supporting vectors have an explicit radial formula.
+The inverse radius is interpreted as zero at the origin. -/
+theorem burkholderSlope_of_lt_two [CompleteSpace H] [CompleteSpace K]
+    {p : ℝ} (hp : 1 < p) (h₂ : p < 2) (x : H) (y : K) :
+    burkholderSlope p x y = (p ^ (3 - p) * (2 - p) / 2) •
+      (((‖x‖ + ‖y‖) ^ (p - 1) / (p - 1)) • ((-2 / ‖x‖ : ℝ) • x, (0 : K)) +
+        (-(‖x‖ + ‖y‖) ^ (p - 2) / (p - 2)) • ((-2 : ℝ) • x, (2 : ℝ) • y)) := by
+  by_cases hs : ‖x‖ + ‖y‖ = 0
+  · have hx : x = 0 := norm_eq_zero.mp (by nlinarith [norm_nonneg x, norm_nonneg y])
+    have hy : y = 0 := norm_eq_zero.mp (by nlinarith [norm_nonneg x, norm_nonneg y])
+    ext <;> simp [hx, hy]
+  have hs : 0 < ‖x‖ + ‖y‖ := lt_of_le_of_ne (by positivity) (Ne.symm hs)
+  rw [burkholderSlope, ite_eq_right h₂.ne, burkholderMellinFactor, ite_eq_left h₂]
+  congr 1
+  have hi := integrableOn_osekWeightedSlope hp h₂.ne x y
+  rw [← intervalIntegral.integral_interval_add_Ioi hi (hi.mono_set (Ioi_subset_Ioi hs.le)),
+    intervalIntegral.integral_of_le hs.le]
+  rw [setIntegral_congr_fun measurableSet_Ioc (fun t ht ↦ by
+    rw [osekWeightedSlope_low h₂ ht.1, ite_eq_right (not_lt.mpr ht.2)]),
+    setIntegral_congr_fun measurableSet_Ioi (fun t ht ↦ by
+      rw [osekWeightedSlope_low h₂ (hs.trans ht), ite_eq_left ht.out])]
+  rw [integral_Ioc_eq_integral_Ioo, integral_Ioo_rpow_smul (by linarith) hs.le,
+    integral_smul_const, integral_Ioi_rpow_of_lt (by linarith : p - 3 < -1) hs]
+  have h₁ : p - 2 + 1 = p - 1 := by ring
+  have h₂' : p - 3 + 1 = p - 2 := by ring
+  simp only [h₁, h₂']
+
+/-- Above exponent two, the supporting vectors have an explicit radial formula.
+Division by the second radius is interpreted as zero when that radius vanishes. -/
+theorem burkholderSlope_of_two_lt [CompleteSpace H] [CompleteSpace K]
+    {p : ℝ} (hp : 2 < p) (x : H) (y : K) :
+    burkholderSlope p x y = (p ^ (3 - p) * (p - 1) ^ p * (p - 2) / 2) •
+      (((‖x‖ + ‖y‖) ^ (p - 2) / (p - 2)) • ((-2 : ℝ) • x, (2 : ℝ) • y) -
+        ((‖x‖ + ‖y‖) ^ (p - 1) / (p - 1)) • ((0 : H), (2 / ‖y‖ : ℝ) • y)) := by
+  have hs : 0 ≤ ‖x‖ + ‖y‖ := by positivity
+  rw [burkholderSlope, ite_eq_right hp.ne', burkholderMellinFactor, ite_eq_right (not_lt.mpr hp.le)]
+  congr 1
+  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi Ioo_subset_Ioi_self
+    (fun t ht ↦ by
+      rw [osekWeightedSlope_high hp.le ht.1, ite_eq_right]
+      exact fun h ↦ ht.2 ⟨ht.1, h⟩)]
+  rw [setIntegral_congr_fun measurableSet_Ioo (fun t ht ↦ by
+    rw [osekWeightedSlope_high hp.le ht.1, ite_eq_left ht.2])]
+  have h₀ := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := ‖x‖ + ‖y‖)
+    (by linarith : -1 < p - 3)).1.mono_set Ioo_subset_Ioc_self
+  have h₁ := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := ‖x‖ + ‖y‖)
+    (by linarith : -1 < p - 2)).1.mono_set Ioo_subset_Ioc_self
+  rw [integral_sub (h₀.smul_const _) (h₁.smul_const _),
+    integral_Ioo_rpow_smul (by linarith) hs, integral_Ioo_rpow_smul (by linarith) hs]
+  have h₁ : p - 2 + 1 = p - 1 := by ring
+  have h₂' : p - 3 + 1 = p - 2 := by ring
+  simp only [h₁, h₂']
 
 private theorem integral_kernel_support [CompleteSpace H] [CompleteSpace K]
     {p : ℝ} (hp : 1 < p) (h₂ : p ≠ 2) (x v : H) (y w : K) (hw : ‖w‖ ≤ ‖v‖)
