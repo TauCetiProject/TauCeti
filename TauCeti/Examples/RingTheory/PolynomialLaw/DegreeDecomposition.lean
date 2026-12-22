@@ -16,7 +16,7 @@ public import Mathlib.Algebra.Field.Rat
   the constant law `1`, homogeneous of degree `0`.
 * Over `R = ℚ × ℚ`, with `e₁ = (1, 0)` and `e₂ = (0, 1)`, the law `x ↦ e₁ x + e₂ x²` on `R` is
   multiplicative. Its scalar coefficients are `e₁` in degree `1` and `e₂` in degree `2`, so it is
-  homogeneous of no single degree, while its components on the factors `ℚ × 0` and `0 × ℚ` are
+  homogeneous of no single degree, while its components with values in `ℚ × 0` and `0 × ℚ` are
   homogeneous of degrees `1` and `2`.
 -/
 
@@ -77,16 +77,16 @@ example (d : ℕ) : ¬ law.IsHomogeneousOfDegree d := by
   · simp [h₁.symm, h₂.symm]
 
 -- ... but its component on `ℚ × 0` is the first projection, homogeneous of degree `1`, ...
-example (x : ℚ × ℚ) : (law.degreeComponent 1).ground x = e₁ * x := by
-  rw [ground_degreeComponent, scalarCoeff_law, ground_apply]
+example (x : ℚ × ℚ) : (law.scalarCoeffComponent 1).ground x = e₁ * x := by
+  rw [ground_scalarCoeffComponent, scalarCoeff_law, ground_apply]
   simp only [add_def_apply, smul_def_apply, id_apply', id_eq, power_toFun']
   ext <;> simp
 
-example : (law.degreeComponent 1).IsHomogeneousOfDegree 1 :=
-  isMultiplicative_law.isHomogeneousOfDegree_degreeComponent 1
+example : (law.scalarCoeffComponent 1).IsHomogeneousOfDegree 1 :=
+  isMultiplicative_law.isHomogeneousOfDegree_scalarCoeffComponent 1
 
 -- ... and its component on `0 × ℚ` is homogeneous of degree `2`.
-example : (law.degreeComponent 2).IsHomogeneousOfDegree 2 :=
-  isMultiplicative_law.isHomogeneousOfDegree_degreeComponent 2
+example : (law.scalarCoeffComponent 2).IsHomogeneousOfDegree 2 :=
+  isMultiplicative_law.isHomogeneousOfDegree_scalarCoeffComponent 2
 
 end TauCeti.Examples.DegreeDecomposition
