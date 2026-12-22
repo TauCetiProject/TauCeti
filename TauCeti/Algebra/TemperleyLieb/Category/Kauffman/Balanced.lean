@@ -42,16 +42,8 @@ theorem kauffmanBalanced_twist_one :
     letI := kauffmanBalanced A hA
     (BalancedCategory.twist (C := TLCat R δ)).hom.app (of 1) = (-(A : R) ^ 3) • 𝟙 (of 1) := by
   let := kauffmanBraiding A hA
-  have hδ : η_ (of 1 : TLCat R δ) (of 1) ≫ ε_ (of 1 : TLCat R δ) (of 1) =
-      (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • 𝟙 (𝟙_ (TLCat R δ)) := by
-    rw [coevaluation_comp_evaluation_one, ← hA]
-  have h := kauffmanCrossing_kink hδ
-  have hβ : (BraidedCategory.braiding (of 1 : TLCat R δ) (of 1)).hom =
-      kauffmanCrossing (of 1 : TLCat R δ) A := by
-    refine (kauffmanBraiding_one_one hA).trans ?_
-    rw [kauffmanCrossing_def, coevaluation_one, evaluation_one]
-    rfl
-  rw [← hβ] at h
+  have h := kauffmanCrossing_kink (coevaluation_comp_evaluation_one_of_eq hA)
+  rw [← kauffmanBraiding_one_one_eq_kauffmanCrossing hA] at h
   refine (balancedOfBraidedPivotal_twist_hom_app (C := TLCat R δ) (of 1)).trans ?_
   rw [pivotalIsoApp_hom, Category.id_comp, drinfeldIso_inv_eq]
   exact h

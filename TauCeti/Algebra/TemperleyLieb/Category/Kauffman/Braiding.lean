@@ -8,8 +8,10 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Center
 public import TauCeti.Algebra.TemperleyLieb.Category.Algebra
 public import TauCeti.Algebra.TemperleyLieb.Category.Rigid
-public import TauCeti.CategoryTheory.Monoidal.KauffmanCrossing
+public import TauCeti.CategoryTheory.Monoidal.Rigid.KauffmanCrossing
 import TauCeti.Algebra.TemperleyLieb.Category.Generation
+import TauCeti.Algebra.TemperleyLieb.Category.Presentation
+import TauCeti.CategoryTheory.Monoidal.Center.Basic
 
 /-!
 # The Kauffman braiding of the Temperley–Lieb category
@@ -21,9 +23,9 @@ Let `A` be a unit of `R` and `δ = -(A ^ 2 + A⁻¹ ^ 2)`. The Kauffman crossing
 The construction passes through the Drinfeld centre. First, moving one strand across `m` strands is
 a composite of `m` crossings; it is natural because it is so for the cup and the cap, which generate
 the category (`TauCeti.TLCat.tensor_induction`), by the four identities of
-`TauCeti/CategoryTheory/Monoidal/KauffmanCrossing.lean`. This is a half-braiding on `of 1`. The
-tensor product of the Drinfeld centre then gives half-braidings on all the objects `of n`, and they
-are natural in `of n` by the same argument.
+`TauCeti/CategoryTheory/Monoidal/Rigid/KauffmanCrossing.lean`. This is a half-braiding on `of 1`.
+The tensor product of the Drinfeld centre then gives half-braidings on all the objects `of n`, and
+they are natural in `of n` by the same argument.
 
 The braiding depends on `A`, not only on `δ`, so it is a definition and not an instance.
 
@@ -36,63 +38,7 @@ public section
 
 open CategoryTheory MonoidalCategory
 
-universe v u
-
-/-! ### Half-braidings and tensor products -/
-
-namespace CategoryTheory.HalfBraiding
-
-variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
-
-/-- The composite `a ⊗ (M ⊗ K) ⟶ (M ⊗ a) ⊗ K ⟶ (M ⊗ K) ⊗ a` that moves `a` across `M` and then
-across `K`. -/
-private def across {a M K : C} (f : a ⊗ M ⟶ M ⊗ a) (g : a ⊗ K ⟶ K ⊗ a) :
-    a ⊗ M ⊗ K ⟶ (M ⊗ K) ⊗ a :=
-  (α_ _ _ _).inv ≫ f ▷ K ≫ (α_ _ _ _).hom ≫ M ◁ g ≫ (α_ _ _ _).inv
-
-private theorem across_unit {a M : C} (f : a ⊗ M ⟶ M ⊗ a) :
-    across f ((ρ_ a).hom ≫ (λ_ a).inv) = a ◁ (ρ_ M).hom ≫ f ≫ (ρ_ M).inv ▷ a := by
-  simp only [across]
-  monoidal
-
-private theorem across_assoc {a M K L : C} (f : a ⊗ M ⟶ M ⊗ a) (g : a ⊗ K ⟶ K ⊗ a)
-    (h : a ⊗ L ⟶ L ⊗ a) :
-    a ◁ (α_ M K L).hom ≫ across f (across g h) =
-      across (across f g) h ≫ (α_ M K L).hom ▷ a := by
-  simp only [across]
-  monoidal
-
-private theorem across_natural_right {a M K K' : C} (f : a ⊗ M ⟶ M ⊗ a) {g : a ⊗ K ⟶ K ⊗ a}
-    {g' : a ⊗ K' ⟶ K' ⊗ a} (k : K ⟶ K') (hk : a ◁ k ≫ g' = g ≫ k ▷ a) :
-    a ◁ M ◁ k ≫ across f g' = across f g ≫ (M ◁ k) ▷ a := by
-  simp only [across]
-  calc
-    _ = 𝟙 _ ⊗≫ ((a ⊗ M) ◁ k ≫ f ▷ K') ⊗≫ M ◁ g' ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ f ▷ K ⊗≫ M ◁ (a ◁ k ≫ g') ⊗≫ 𝟙 _ := by rw [whisker_exchange]; monoidal
-    _ = _ := by rw [hk]; monoidal
-
-private theorem across_natural_left {a M M' K : C} {f : a ⊗ M ⟶ M ⊗ a} {f' : a ⊗ M' ⟶ M' ⊗ a}
-    (g : a ⊗ K ⟶ K ⊗ a) (k : M ⟶ M') (hk : a ◁ k ≫ f' = f ≫ k ▷ a) :
-    a ◁ k ▷ K ≫ across f' g = across f g ≫ (k ▷ K) ▷ a := by
-  simp only [across]
-  calc
-    _ = 𝟙 _ ⊗≫ (a ◁ k ≫ f') ▷ K ⊗≫ M' ◁ g ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ f ▷ K ⊗≫ (k ▷ (a ⊗ K) ≫ M' ◁ g) ⊗≫ 𝟙 _ := by rw [hk]; monoidal
-    _ = _ := by rw [← whisker_exchange]; monoidal
-
-/-- If a morphism commutes with half-braidings at `U` and at `U'`, then it does so at `U ⊗ U'`. -/
-private theorem comm_tensor {X Y : C} (bX : HalfBraiding X) (bY : HalfBraiding Y) (f : X ⟶ Y)
-    {U U' : C} (hU : f ▷ U ≫ (bY.β U).hom = (bX.β U).hom ≫ U ◁ f)
-    (hU' : f ▷ U' ≫ (bY.β U').hom = (bX.β U').hom ≫ U' ◁ f) :
-    f ▷ (U ⊗ U') ≫ (bY.β (U ⊗ U')).hom = (bX.β (U ⊗ U')).hom ≫ (U ⊗ U') ◁ f := by
-  rw [bX.monoidal, bY.monoidal]
-  calc
-    _ = 𝟙 _ ⊗≫ (f ▷ U ≫ (bY.β U).hom) ▷ U' ⊗≫ U ◁ (bY.β U').hom ⊗≫ 𝟙 _ := by monoidal
-    _ = 𝟙 _ ⊗≫ (bX.β U).hom ▷ U' ⊗≫ U ◁ (f ▷ U' ≫ (bY.β U').hom) ⊗≫ 𝟙 _ := by
-      rw [hU]; monoidal
-    _ = _ := by rw [hU']; monoidal
-
-end CategoryTheory.HalfBraiding
+universe u
 
 namespace TauCeti.TLCat
 
@@ -100,21 +46,28 @@ open CategoryTheory.HalfBraiding
 
 variable {R : Type u} [CommRing R] {δ : R} {A : Rˣ}
 
-/-! ### One strand across `m` strands -/
+/-! ### One strand across `m` strands
+
+In this section and the next, `of (m + n)` is `of m ⊗ of n` and `of 0` is the unit object by
+definition (`TauCeti.TLCat.tensorObj_of`, `TauCeti.TLCat.tensorUnit_eq`), so the associators and the
+unitors between such objects are identities. The proofs state this where they use it. -/
 
 section Construction
 
 variable (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2))
 
-include hA in
-private theorem circle_one :
+/-- The closed circle on one strand, in terms of `A`. -/
+theorem coevaluation_comp_evaluation_one_of_eq (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
     η_ (of 1 : TLCat R δ) (of 1) ≫ ε_ (of 1 : TLCat R δ) (of 1) =
       (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • 𝟙 (𝟙_ (TLCat R δ)) := by
   rw [coevaluation_comp_evaluation_one, ← hA]
 
 /-- The crossing of two strands. -/
 private noncomputable def cross : (of 1 : TLCat R δ) ⊗ of 1 ≅ of 1 ⊗ of 1 :=
-  kauffmanCrossingIso (circle_one hA)
+  kauffmanCrossingIso (coevaluation_comp_evaluation_one_of_eq hA)
+
+private theorem cross_hom : (cross hA).hom = kauffmanCrossing (of 1) A :=
+  kauffmanCrossingIso_hom _
 
 /-- One strand across `m` strands. -/
 private noncomputable def strand : (m : ℕ) → ((of 1 : TLCat R δ) ⊗ of m ≅ of m ⊗ of 1)
@@ -123,11 +76,10 @@ private noncomputable def strand : (m : ℕ) → ((of 1 : TLCat R δ) ⊗ of m �
       α_ (of m) (of 1) (of 1) ≪≫ whiskerLeftIso (of m) (cross hA) ≪≫
         (α_ (of m) (of 1) (of 1)).symm
 
-private theorem strand_zero :
-    (strand hA 0).hom = (ρ_ (of 1 : TLCat R δ)).hom ≫ (λ_ (of 1)).inv := rfl
-
 private theorem strand_succ (m : ℕ) :
-    (strand hA (m + 1)).hom = across (strand hA m).hom (cross hA).hom := rfl
+    (strand hA (m + 1)).hom = across (strand hA m).hom (cross hA).hom :=
+  -- The left side is the composite in `across_def`, by the definition of `strand`.
+  (across_def _ _).symm
 
 /-- The strand maps are multiplicative in the strands that are crossed. -/
 private theorem strand_add (m k : ℕ) :
@@ -135,12 +87,14 @@ private theorem strand_add (m k : ℕ) :
   induction k with
   | zero =>
     have h := across_unit (strand hA m).hom
+    -- The right unitor of `of m` is the identity of `of m`.
     have hρ : of 1 ◁ (ρ_ (of m : TLCat R δ)).hom = 𝟙 (of 1 ⊗ of m) := whiskerLeft_id _ _
     have hρ' : (ρ_ (of m : TLCat R δ)).inv ▷ of 1 = 𝟙 (of m ⊗ of 1) := id_whiskerRight _ _
     rw [hρ, hρ'] at h
     exact (h.trans ((Category.id_comp _).trans (Category.comp_id _))).symm
   | succ k ih =>
     have h := across_assoc (strand hA m).hom (strand hA k).hom (cross hA).hom
+    -- The associator of `of m`, `of k` and `of 1` is the identity of `of (m + k + 1)`.
     have hα : of 1 ◁ (α_ (of m : TLCat R δ) (of k) (of 1)).hom = 𝟙 (of 1 ⊗ of (m + k + 1)) :=
       whiskerLeft_id _ _
     have hα' : (α_ (of m : TLCat R δ) (of k) (of 1)).hom ▷ of 1 = 𝟙 (of (m + k + 1) ⊗ of 1) :=
@@ -148,20 +102,21 @@ private theorem strand_add (m k : ℕ) :
     rw [hα, hα', ← ih, ← strand_succ, ← strand_succ] at h
     exact ((Category.comp_id _).symm.trans h.symm).trans (Category.id_comp _)
 
-private theorem strand_one : (strand hA 1).hom = (cross hA).hom := by
-  have h : (strand hA 1).hom = across ((ρ_ (of 1 : TLCat R δ)).hom ≫ (λ_ (of 1)).inv)
-      (cross hA).hom := rfl
-  have h' : across ((ρ_ (of 1 : TLCat R δ)).hom ≫ (λ_ (of 1)).inv) (cross hA).hom =
-      of 1 ◁ (λ_ (of 1 : TLCat R δ)).hom ≫ (cross hA).hom ≫ (λ_ (of 1)).inv ▷ of 1 := by
-    simp only [across]
-    monoidal
+private theorem strand_one : (strand hA 1).hom = kauffmanCrossing (of 1) A := by
+  have h := unit_across (cross hA).hom
+  -- The left unitor of `of 1` is the identity of `of 1`.
   have hl : of 1 ◁ (λ_ (of 1 : TLCat R δ)).hom = 𝟙 (of 1 ⊗ of 1) := whiskerLeft_id _ _
   have hl' : (λ_ (of 1 : TLCat R δ)).inv ▷ of 1 = 𝟙 (of 1 ⊗ of 1) := id_whiskerRight _ _
-  rw [h, h', hl, hl']
-  exact (Category.id_comp _).trans (Category.comp_id _)
+  rw [hl, hl'] at h
+  exact ((strand_succ hA 0).trans h).trans
+    (((Category.id_comp _).trans (Category.comp_id _)).trans (cross_hom hA))
 
-private theorem strand_two : (strand hA 2).hom = across (cross hA).hom (cross hA).hom :=
-  (strand_succ hA 1).trans (by rw [strand_one])
+private theorem strand_two : (strand hA 2).hom =
+    (α_ (of 1) (of 1) (of 1)).inv ≫ kauffmanCrossing (of 1) A ▷ of 1 ≫
+      (α_ (of 1) (of 1) (of 1)).hom ≫ of 1 ◁ kauffmanCrossing (of 1) A ≫
+        (α_ (of 1) (of 1) (of 1)).inv := by
+  rw [strand_succ hA 1, strand_one, cross_hom]
+  exact across_def _ _
 
 /-- One strand across `m` strands is natural. -/
 private theorem strand_natural {X Y : TLCat R δ} (f : X ⟶ Y) :
@@ -169,19 +124,18 @@ private theorem strand_natural {X Y : TLCat R δ} (f : X ⟶ Y) :
   induction f using tensor_induction with
   | id X => rw [whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
   | cup =>
-    have h := whiskerLeft_coevaluation_kauffmanCrossing (circle_one hA)
+    have h := whiskerLeft_coevaluation_kauffmanCrossing (coevaluation_comp_evaluation_one_of_eq hA)
     rw [coevaluation_one] at h
     refine (congrArg (of 1 ◁ cup ≫ ·) (strand_two hA)).trans ?_
     have h' := congrArg (· ≫ (α_ (of 1 : TLCat R δ) (of 1) (of 1)).inv) h
     simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h'
     exact h'.trans (Category.assoc _ _ _).symm
   | cap =>
-    have h := kauffmanCrossing_evaluation_whiskerRight (circle_one hA)
+    have h := kauffmanCrossing_evaluation_whiskerRight (coevaluation_comp_evaluation_one_of_eq hA)
     rw [evaluation_one] at h
     refine Eq.trans ?_ (congrArg (· ≫ cap ▷ of 1) (strand_two hA)).symm
     refine h.symm.trans ?_
-    simp only [across, Category.assoc]
-    rfl
+    simp only [Category.assoc]
   | comp f g hf hg =>
     rw [MonoidalCategory.whiskerLeft_comp, Category.assoc, hg, ← Category.assoc, hf,
       Category.assoc, comp_whiskerRight]
@@ -202,7 +156,7 @@ private theorem strand_natural {X Y : TLCat R δ} (f : X ⟶ Y) :
 /-- The half-braiding of one strand. -/
 private noncomputable def halfBraidingOne : HalfBraiding (of 1 : TLCat R δ) where
   β U := strand hA U.as
-  monoidal U U' := by exact strand_add hA U.as U'.as
+  monoidal U U' := by exact (strand_add hA U.as U'.as).trans (across_def _ _)
   naturality f := by exact strand_natural hA f
 
 /-! ### `n` strands across an object -/
@@ -218,6 +172,7 @@ private noncomputable def center (n : ℕ) : Center (TLCat R δ) := ⟨of n, hal
 
 private noncomputable def centerOne : Center (TLCat R δ) := ⟨of 1, halfBraidingOne hA⟩
 
+/-- The recursive step in the definition of `halfBraiding`. -/
 private theorem halfBraiding_succ (n : ℕ) (U : TLCat R δ) :
     ((halfBraiding hA (n + 1)).β U).hom = ((center hA n ⊗ centerOne hA).2.β U).hom := rfl
 
@@ -226,12 +181,14 @@ private theorem halfBraiding_add (n k : ℕ) (U : TLCat R δ) :
   induction k generalizing U with
   | zero =>
     have h := (ρ_ (center hA n)).hom.comm U
+    -- The right unitor of `of n` is the identity of `of n`.
     have hρ : (ρ_ (center hA n)).hom.f ▷ U = 𝟙 (of n ⊗ U) := id_whiskerRight _ _
     have hρ' : U ◁ (ρ_ (center hA n)).hom.f = 𝟙 (U ⊗ of n) := whiskerLeft_id _ _
     rw [hρ, hρ'] at h
     exact ((Category.id_comp _).symm.trans h).trans (Category.comp_id _)
   | succ k ih =>
     have h := (α_ (center hA n) (center hA k) (centerOne hA)).hom.comm U
+    -- The associator of `of n`, `of k` and `of 1` is the identity of `of (n + k + 1)`.
     have hα : (α_ (center hA n) (center hA k) (centerOne hA)).hom.f ▷ U =
         𝟙 (of (n + k + 1) ⊗ U) := id_whiskerRight _ _
     have hα' : U ◁ (α_ (center hA n) (center hA k) (centerOne hA)).hom.f =
@@ -241,6 +198,7 @@ private theorem halfBraiding_add (n k : ℕ) (U : TLCat R δ) :
     refine (halfBraiding_succ hA (n + k) U).trans ?_
     simp only [Center.tensor_β, Iso.trans_hom, Iso.symm_hom, whiskerLeftIso_hom,
       whiskerRightIso_hom]
+    -- `rw [ih]` does not apply, because `ih` is about `of n ⊗ of k` in place of `of (n + k)`.
     exact congrArg (fun t => (α_ (of (n + k)) (of 1) U).hom ≫
       of (n + k) ◁ ((halfBraidingOne hA).β U).hom ≫ (α_ (of (n + k)) U (of 1)).inv ≫
         t ▷ of 1 ≫ (α_ U (of (n + k)) (of 1)).hom) (ih U)
@@ -248,31 +206,11 @@ private theorem halfBraiding_add (n k : ℕ) (U : TLCat R δ) :
 private theorem halfBraiding_one (U : TLCat R δ) :
     ((halfBraiding hA 1).β U).hom = ((halfBraidingOne hA).β U).hom := by
   have h := (λ_ (centerOne hA)).hom.comm U
+  -- The left unitor of `of 1` is the identity of `of 1`.
   have hl : (λ_ (centerOne hA)).hom.f ▷ U = 𝟙 (of 1 ⊗ U) := id_whiskerRight _ _
   have hl' : U ◁ (λ_ (centerOne hA)).hom.f = 𝟙 (U ⊗ of 1) := whiskerLeft_id _ _
   rw [hl, hl'] at h
   exact (((Category.id_comp _).symm.trans h).trans (Category.comp_id _)).symm
-
-/-- A half-braiding of `n` strands across no strands is given by the unitors. -/
-private theorem halfBraiding_unit (n : ℕ) :
-    ((halfBraiding hA n).β (𝟙_ (TLCat R δ))).hom = (ρ_ (of n)).hom ≫ (λ_ (of n)).inv := by
-  induction n with
-  | zero =>
-    change (λ_ (𝟙_ (TLCat R δ))).hom ≫ (ρ_ (𝟙_ (TLCat R δ))).inv =
-      (ρ_ (𝟙_ (TLCat R δ))).hom ≫ (λ_ (𝟙_ (TLCat R δ))).inv
-    rw [unitors_equal, unitors_inv_equal]
-  | succ n ih =>
-    refine (halfBraiding_succ hA n _).trans ?_
-    simp only [Center.tensor_β, Iso.trans_hom, Iso.symm_hom, whiskerLeftIso_hom,
-      whiskerRightIso_hom]
-    have h₁ : ((center hA n).2.β (𝟙_ (TLCat R δ))).hom = (ρ_ (of n)).hom ≫ (λ_ (of n)).inv := ih
-    have h₂ : ((centerOne hA).2.β (𝟙_ (TLCat R δ))).hom = (ρ_ (of 1)).hom ≫ (λ_ (of 1)).inv := rfl
-    rw [h₁, h₂]
-    change (α_ (of n) (of 1) (𝟙_ (TLCat R δ))).hom ≫
-        of n ◁ ((ρ_ (of 1)).hom ≫ (λ_ (of 1)).inv) ≫ (α_ (of n) (𝟙_ (TLCat R δ)) (of 1)).inv ≫
-          ((ρ_ (of n)).hom ≫ (λ_ (of n)).inv) ▷ of 1 ≫ (α_ (𝟙_ (TLCat R δ)) (of n) (of 1)).hom =
-      (ρ_ (of n ⊗ of 1)).hom ≫ (λ_ (of n ⊗ of 1)).inv
-    monoidal
 
 /-- To commute with the half-braidings it is enough to do so with those across one strand. -/
 private theorem comm_of_one {n m : ℕ} (f : (of n : TLCat R δ) ⟶ of m)
@@ -284,16 +222,18 @@ private theorem comm_of_one {n m : ℕ} (f : (of n : TLCat R δ) ⟶ of m)
   | zero =>
     have h₀ : f ▷ 𝟙_ (TLCat R δ) ≫ ((halfBraiding hA m).β (𝟙_ (TLCat R δ))).hom =
         ((halfBraiding hA n).β (𝟙_ (TLCat R δ))).hom ≫ 𝟙_ (TLCat R δ) ◁ f := by
-      rw [halfBraiding_unit, halfBraiding_unit]
+      simp only [β_tensorUnit_hom]
       simp
     exact h₀
-  | succ k ih => exact comm_tensor (halfBraiding hA n) (halfBraiding hA m) f ih h
+  | succ k ih => exact whiskerRight_comp_β_tensor (halfBraiding hA n) (halfBraiding hA m) f ih h
 
 private theorem halfBraiding_two :
     ((halfBraiding hA 2).β (of 1)).hom =
-      (α_ (of 1) (of 1) (of 1)).hom ≫ of 1 ◁ (cross hA).hom ≫ (α_ (of 1) (of 1) (of 1)).inv ≫
-        (cross hA).hom ▷ of 1 ≫ (α_ (of 1) (of 1) (of 1)).hom := by
-  have h₁ : ((halfBraidingOne hA).β (of 1)).hom = (cross hA).hom := strand_one hA
+      (α_ (of 1) (of 1) (of 1)).hom ≫ of 1 ◁ kauffmanCrossing (of 1) A ≫
+        (α_ (of 1) (of 1) (of 1)).inv ≫ kauffmanCrossing (of 1) A ▷ of 1 ≫
+          (α_ (of 1) (of 1) (of 1)).hom := by
+  have h₁ : ((halfBraidingOne hA).β (of 1)).hom = kauffmanCrossing (of 1) A := strand_one hA
+  -- This is the formula `Center.tensor_β` for the tensor product in `halfBraiding_succ`.
   have h₂ : ((halfBraiding hA 2).β (of 1)).hom = (α_ (of 1) (of 1) (of 1)).hom ≫
       of 1 ◁ ((halfBraidingOne hA).β (of 1)).hom ≫ (α_ (of 1) (of 1) (of 1)).inv ≫
         ((halfBraiding hA 1).β (of 1)).hom ▷ of 1 ≫ (α_ (of 1) (of 1) (of 1)).hom := rfl
@@ -306,7 +246,7 @@ private theorem halfBraiding_natural {X Y : TLCat R δ} (f : X ⟶ Y) (U : TLCat
   | id X => rw [whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
   | cup =>
     refine comm_of_one hA cup ?_ U
-    have h := coevaluation_whiskerRight_kauffmanCrossing (circle_one hA)
+    have h := coevaluation_whiskerRight_kauffmanCrossing (coevaluation_comp_evaluation_one_of_eq hA)
     rw [coevaluation_one] at h
     refine (congrArg (cup ▷ of 1 ≫ ·) (halfBraiding_two hA)).trans ?_
     have h' := congrArg (· ≫ (α_ (of 1 : TLCat R δ) (of 1) (of 1)).hom) h
@@ -314,12 +254,11 @@ private theorem halfBraiding_natural {X Y : TLCat R δ} (f : X ⟶ Y) (U : TLCat
     exact h'.trans (Category.assoc _ _ _).symm
   | cap =>
     refine comm_of_one hA cap ?_ U
-    have h := kauffmanCrossing_whiskerLeft_evaluation (circle_one hA)
+    have h := kauffmanCrossing_whiskerLeft_evaluation (coevaluation_comp_evaluation_one_of_eq hA)
     rw [evaluation_one] at h
     refine Eq.trans ?_ (congrArg (· ≫ of 1 ◁ cap) (halfBraiding_two hA)).symm
     refine h.symm.trans ?_
     simp only [Category.assoc]
-    rfl
   | comp f g hf hg =>
     rw [comp_whiskerRight, Category.assoc, hg, ← Category.assoc, hf, Category.assoc,
       MonoidalCategory.whiskerLeft_comp]
@@ -378,16 +317,21 @@ noncomputable def kauffmanBraiding (A : Rˣ) (hA : δ = -((A : R) ^ 2 + (↑A⁻
   hexagon_forward X Y Z := hexagon_forward hA X Y Z
   hexagon_reverse X Y Z := hexagon_reverse hA X Y Z
 
-/-- **The Kauffman braiding on two strands** is the Kauffman crossing. -/
+/-- **The Kauffman braiding on two strands** is the Kauffman crossing of the generating object. -/
+theorem kauffmanBraiding_one_one_eq_kauffmanCrossing
+    (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
+    ((kauffmanBraiding A hA).braiding (of 1) (of 1)).hom = kauffmanCrossing (of 1) A :=
+  (halfBraiding_one hA (of 1)).trans (strand_one hA)
+
+/-- The Kauffman braiding on two strands, in terms of the cap and the cup. -/
+@[simp]
 theorem kauffmanBraiding_one_one (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
     ((kauffmanBraiding A hA).braiding (of 1) (of 1)).hom =
       (A : R) • 𝟙 (of 2) + (↑A⁻¹ : R) • (cap ≫ cup) := by
-  have h : ((halfBraiding hA 1).β (of 1)).hom = (cross hA).hom :=
-    (halfBraiding_one hA (of 1)).trans (strand_one hA)
-  refine h.trans ?_
-  have h' := kauffmanCrossing_def (of 1 : TLCat R δ) A
-  rw [coevaluation_one, evaluation_one] at h'
-  exact h'
+  have h := kauffmanCrossing_def (of 1 : TLCat R δ) A
+  rw [coevaluation_one, evaluation_one] at h
+  -- In `h` the identity is that of `of 1 ⊗ of 1`, which is `of 2` by definition.
+  exact (kauffmanBraiding_one_one_eq_kauffmanCrossing hA).trans h
 
 /-- The Kauffman braiding on two strands is the image of the crossing of the presented
 Temperley–Lieb algebra on two strands. -/
@@ -428,21 +372,15 @@ theorem braiding_hom_ext (b b' : BraidedCategory (TLCat R δ))
 
 /-- **The two Kauffman braidings are inverse to each other**: the inverse of the braiding of `A`
 on `X ⊗ Y` is the braiding of `A⁻¹` on `Y ⊗ X`. -/
-theorem kauffmanBraiding_inv (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2))
-    (hA' : δ = -((↑A⁻¹ : R) ^ 2 + (↑A⁻¹⁻¹ : R) ^ 2)) (X Y : TLCat R δ) :
-    ((kauffmanBraiding A hA).braiding X Y).inv = ((kauffmanBraiding A⁻¹ hA').braiding Y X).hom := by
+theorem kauffmanBraiding_inv (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) (X Y : TLCat R δ) :
+    ((kauffmanBraiding A hA).braiding X Y).inv =
+      ((kauffmanBraiding A⁻¹ (by rw [hA, inv_inv, add_comm])).braiding Y X).hom := by
+  have hA' : δ = -((↑A⁻¹ : R) ^ 2 + (↑A⁻¹⁻¹ : R) ^ 2) := by rw [hA, inv_inv, add_comm]
   refine braiding_hom_ext (@reverseBraiding _ _ _ (kauffmanBraiding A hA))
     (kauffmanBraiding A⁻¹ hA') ?_ Y X
-  have h := kauffmanCrossing_comp_kauffmanCrossing_inv (circle_one hA)
-  have h₁ : ((kauffmanBraiding A hA).braiding (of 1) (of 1)).hom =
-      kauffmanCrossing (of 1 : TLCat R δ) A := by
-    rw [kauffmanBraiding_one_one, kauffmanCrossing_def, coevaluation_one, evaluation_one]
-    rfl
-  have h₂ : ((kauffmanBraiding A⁻¹ hA').braiding (of 1) (of 1)).hom =
-      kauffmanCrossing (of 1 : TLCat R δ) A⁻¹ := by
-    rw [kauffmanBraiding_one_one, kauffmanCrossing_def, coevaluation_one, evaluation_one]
-    rfl
-  rw [← h₁, ← h₂] at h
+  have h := kauffmanCrossing_comp_kauffmanCrossing_inv (coevaluation_comp_evaluation_one_of_eq hA)
+  rw [← kauffmanBraiding_one_one_eq_kauffmanCrossing hA,
+    ← kauffmanBraiding_one_one_eq_kauffmanCrossing hA'] at h
   exact (Iso.inv_ext' h).symm
 
 /-- When `A⁻¹ = A`, so that `δ = -2`, the Kauffman braiding is symmetric. -/
@@ -450,12 +388,37 @@ theorem kauffmanBraiding_symmetry (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2
     (X Y : TLCat R δ) :
     ((kauffmanBraiding A hA).braiding X Y).hom ≫ ((kauffmanBraiding A hA).braiding Y X).hom =
       𝟙 (X ⊗ Y) := by
-  have h₁ := kauffmanBraiding_inv hA (by rw [hA, inv_inv, add_comm]) X Y
+  have h₁ := kauffmanBraiding_inv hA X Y
   have h₂ (B : Rˣ) (hB : δ = -((B : R) ^ 2 + (↑B⁻¹ : R) ^ 2)) (e : B = A) :
       kauffmanBraiding B hB = kauffmanBraiding A hA := by
     subst e
     rfl
   rw [h₂ _ _ h] at h₁
   rw [← h₁, Iso.hom_inv_id]
+
+/-- **The symmetric structure of the Temperley–Lieb category for `A⁻¹ = A`**, that is
+`A ^ 2 = 1` and `δ = -2`, given by the Kauffman braiding. -/
+@[implicit_reducible]
+noncomputable def kauffmanSymmetricCategory (A : Rˣ)
+    (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) (h : A⁻¹ = A) : SymmetricCategory (TLCat R δ) where
+  toBraidedCategory := kauffmanBraiding A hA
+  symmetry X Y := kauffmanBraiding_symmetry hA h X Y
+
+/-- The Kauffman braiding is symmetric if and only if `A⁻¹ = A`: on two strands, the crossings of
+`A` and `A⁻¹` differ in the coefficients `A` and `A⁻¹` of the identity. -/
+theorem kauffmanBraiding_symmetry_iff (hA : δ = -((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) :
+    (∀ X Y : TLCat R δ, ((kauffmanBraiding A hA).braiding X Y).hom ≫
+      ((kauffmanBraiding A hA).braiding Y X).hom = 𝟙 (X ⊗ Y)) ↔ A⁻¹ = A := by
+  refine ⟨fun h => ?_, fun h => kauffmanBraiding_symmetry hA h⟩
+  have hA' : δ = -((↑A⁻¹ : R) ^ 2 + (↑A⁻¹⁻¹ : R) ^ 2) := by rw [hA, inv_inv, add_comm]
+  have h₁ : ((kauffmanBraiding A hA).braiding (of 1) (of 1)).hom =
+      ((kauffmanBraiding A⁻¹ hA').braiding (of 1) (of 1)).hom :=
+    ((Iso.hom_comp_eq_id _).mp (h (of 1) (of 1))).trans (kauffmanBraiding_inv hA (of 1) (of 1))
+  rw [kauffmanBraiding_one_one_eq_crossing hA 0, kauffmanBraiding_one_one_eq_crossing hA' 0] at h₁
+  have h₂ := congrArg TemperleyLieb.aug
+    ((TemperleyLieb.toTLAlg_bijective R δ 2).injective (End.ext h₁))
+  simp only [TemperleyLieb.crossing_def, map_add, map_smul, map_one, TemperleyLieb.aug_e,
+    smul_eq_mul, mul_one, mul_zero, add_zero] at h₂
+  exact Units.ext h₂.symm
 
 end TauCeti.TLCat

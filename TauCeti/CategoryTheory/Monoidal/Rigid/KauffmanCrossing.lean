@@ -51,6 +51,18 @@ omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 theorem kauffmanCrossing_def :
     kauffmanCrossing V A = (A : R) • 𝟙 (V ⊗ V) + (↑A⁻¹ : R) • (ε_ V V ≫ η_ V V) := (rfl)
 
+/-- The Kauffman crossing with an object on the right. -/
+theorem kauffmanCrossing_whiskerRight (Z : C) : kauffmanCrossing V A ▷ Z =
+    (A : R) • 𝟙 ((V ⊗ V) ⊗ Z) + (↑A⁻¹ : R) • (ε_ V V ▷ Z ≫ η_ V V ▷ Z) := by
+  simp only [kauffmanCrossing_def, MonoidalPreadditive.add_whiskerRight,
+    MonoidalLinear.smul_whiskerRight, id_whiskerRight, comp_whiskerRight]
+
+/-- The Kauffman crossing with an object on the left. -/
+theorem whiskerLeft_kauffmanCrossing (Z : C) : Z ◁ kauffmanCrossing V A =
+    (A : R) • 𝟙 (Z ⊗ V ⊗ V) + (↑A⁻¹ : R) • (Z ◁ ε_ V V ≫ Z ◁ η_ V V) := by
+  simp only [kauffmanCrossing_def, MonoidalPreadditive.whiskerLeft_add,
+    MonoidalLinear.whiskerLeft_smul, whiskerLeft_id, MonoidalCategory.whiskerLeft_comp]
+
 variable {V A} (h : η_ V V ≫ ε_ V V = (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • 𝟙 (𝟙_ C))
 
 include h
@@ -69,8 +81,8 @@ theorem kauffmanCrossing_comp_kauffmanCrossing_inv :
   · linear_combination hA
   · linear_combination (-(A : R) ^ 2 - (↑A⁻¹ : R) ^ 2) * hA
 
+omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 /-- The Kauffman crossing as an isomorphism, with inverse the crossing of `A⁻¹`. -/
-@[expose, simps]
 def kauffmanCrossingIso : V ⊗ V ≅ V ⊗ V where
   hom := kauffmanCrossing V A
   inv := kauffmanCrossing V A⁻¹
@@ -78,6 +90,14 @@ def kauffmanCrossingIso : V ⊗ V ≅ V ⊗ V where
   inv_hom_id := by
     simpa only [inv_inv] using kauffmanCrossing_comp_kauffmanCrossing_inv (V := V) (A := A⁻¹)
       (by rw [h, inv_inv, add_comm])
+
+omit [MonoidalPreadditive C] [MonoidalLinear R C] in
+@[simp]
+theorem kauffmanCrossingIso_hom : (kauffmanCrossingIso h).hom = kauffmanCrossing V A := (rfl)
+
+omit [MonoidalPreadditive C] [MonoidalLinear R C] in
+@[simp]
+theorem kauffmanCrossingIso_inv : (kauffmanCrossingIso h).inv = kauffmanCrossing V A⁻¹ := (rfl)
 
 /-- **A strand on the left passes the coevaluation.** -/
 theorem whiskerLeft_coevaluation_kauffmanCrossing :
@@ -89,18 +109,11 @@ theorem whiskerLeft_coevaluation_kauffmanCrossing :
       (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • V ◁ η_ V V := by
     rw [← MonoidalCategory.whiskerLeft_comp_assoc, h, MonoidalLinear.whiskerLeft_smul,
       Linear.smul_comp, whiskerLeft_id, Category.id_comp]
-  have h₂ (Z : C) (k : 𝟙_ C ⊗ V ⟶ Z) : V ◁ η_ V V ≫ (α_ V V V).inv ≫ ε_ V V ▷ V ≫ k =
-      (ρ_ V).hom ≫ (λ_ V).inv ≫ k := by
-    rw [ExactPairing.coevaluation_evaluation_assoc]
-  have h₃ (Z : C) (k : V ⊗ 𝟙_ C ⟶ Z) : η_ V V ▷ V ≫ (α_ V V V).hom ≫ V ◁ ε_ V V ≫ k =
-      (λ_ V).hom ≫ (ρ_ V).inv ≫ k := by
-    rw [ExactPairing.evaluation_coevaluation_assoc]
-  simp only [kauffmanCrossing_def, MonoidalPreadditive.add_whiskerRight,
-    MonoidalPreadditive.whiskerLeft_add, MonoidalLinear.smul_whiskerRight,
-    MonoidalLinear.whiskerLeft_smul, id_whiskerRight, whiskerLeft_id, comp_whiskerRight,
-    MonoidalCategory.whiskerLeft_comp, Preadditive.add_comp, Preadditive.comp_add,
-    Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id, Category.assoc,
-    Iso.inv_hom_id, h₁, h₂, h₃, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc, smul_smul]
+  simp only [kauffmanCrossing_whiskerRight, whiskerLeft_kauffmanCrossing, Preadditive.add_comp,
+    Preadditive.comp_add, Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id,
+    Category.assoc, h₁, ExactPairing.coevaluation_evaluation_assoc,
+    ExactPairing.evaluation_coevaluation_assoc, Iso.inv_hom_id, Iso.inv_hom_id_assoc,
+    Iso.hom_inv_id_assoc, smul_smul]
   match_scalars
   · linear_combination (-(A : R) ^ 2 - (↑A⁻¹ : R) ^ 2) * hA
   · linear_combination hA
@@ -115,17 +128,11 @@ theorem kauffmanCrossing_evaluation_whiskerRight :
       (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • ε_ V V ▷ V := by
     rw [← comp_whiskerRight, h, MonoidalLinear.smul_whiskerRight, Linear.comp_smul,
       id_whiskerRight, Category.comp_id]
-  have h₂ : V ◁ η_ V V ≫ (α_ V V V).inv ≫ ε_ V V ▷ V = (ρ_ V).hom ≫ (λ_ V).inv :=
-    ExactPairing.coevaluation_evaluation V V
-  have h₃ (Z : C) (k : V ⊗ 𝟙_ C ⟶ Z) : η_ V V ▷ V ≫ (α_ V V V).hom ≫ V ◁ ε_ V V ≫ k =
-      (λ_ V).hom ≫ (ρ_ V).inv ≫ k := by
-    rw [ExactPairing.evaluation_coevaluation_assoc]
-  simp only [kauffmanCrossing_def, MonoidalPreadditive.add_whiskerRight,
-    MonoidalPreadditive.whiskerLeft_add, MonoidalLinear.smul_whiskerRight,
-    MonoidalLinear.whiskerLeft_smul, id_whiskerRight, whiskerLeft_id, comp_whiskerRight,
-    MonoidalCategory.whiskerLeft_comp, Preadditive.add_comp, Preadditive.comp_add,
-    Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id, Category.assoc,
-    h₁, h₂, h₃, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id, smul_smul]
+  simp only [kauffmanCrossing_whiskerRight, whiskerLeft_kauffmanCrossing, Preadditive.add_comp,
+    Preadditive.comp_add, Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id,
+    Category.assoc, h₁, ExactPairing.coevaluation_evaluation,
+    ExactPairing.evaluation_coevaluation_assoc, Iso.hom_inv_id, Iso.inv_hom_id_assoc,
+    Iso.hom_inv_id_assoc, smul_smul]
   match_scalars
   · linear_combination (-(A : R) ^ 2 - (↑A⁻¹ : R) ^ 2) * hA
   · linear_combination hA
@@ -140,18 +147,11 @@ theorem coevaluation_whiskerRight_kauffmanCrossing :
       (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • η_ V V ▷ V := by
     rw [← comp_whiskerRight_assoc, h, MonoidalLinear.smul_whiskerRight, Linear.smul_comp,
       id_whiskerRight, Category.id_comp]
-  have h₂ (Z : C) (k : 𝟙_ C ⊗ V ⟶ Z) : V ◁ η_ V V ≫ (α_ V V V).inv ≫ ε_ V V ▷ V ≫ k =
-      (ρ_ V).hom ≫ (λ_ V).inv ≫ k := by
-    rw [ExactPairing.coevaluation_evaluation_assoc]
-  have h₃ (Z : C) (k : V ⊗ 𝟙_ C ⟶ Z) : η_ V V ▷ V ≫ (α_ V V V).hom ≫ V ◁ ε_ V V ≫ k =
-      (λ_ V).hom ≫ (ρ_ V).inv ≫ k := by
-    rw [ExactPairing.evaluation_coevaluation_assoc]
-  simp only [kauffmanCrossing_def, MonoidalPreadditive.add_whiskerRight,
-    MonoidalPreadditive.whiskerLeft_add, MonoidalLinear.smul_whiskerRight,
-    MonoidalLinear.whiskerLeft_smul, id_whiskerRight, whiskerLeft_id, comp_whiskerRight,
-    MonoidalCategory.whiskerLeft_comp, Preadditive.add_comp, Preadditive.comp_add,
-    Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id, Category.assoc,
-    Iso.hom_inv_id, h₁, h₂, h₃, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc, smul_smul]
+  simp only [kauffmanCrossing_whiskerRight, whiskerLeft_kauffmanCrossing, Preadditive.add_comp,
+    Preadditive.comp_add, Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id,
+    Category.assoc, h₁, ExactPairing.coevaluation_evaluation_assoc,
+    ExactPairing.evaluation_coevaluation_assoc, Iso.hom_inv_id, Iso.inv_hom_id_assoc,
+    Iso.hom_inv_id_assoc, smul_smul]
   match_scalars
   · linear_combination (-(A : R) ^ 2 - (↑A⁻¹ : R) ^ 2) * hA
   · linear_combination hA
@@ -166,17 +166,11 @@ theorem kauffmanCrossing_whiskerLeft_evaluation :
       (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • V ◁ ε_ V V := by
     rw [← MonoidalCategory.whiskerLeft_comp, h, MonoidalLinear.whiskerLeft_smul,
       Linear.comp_smul, whiskerLeft_id, Category.comp_id]
-  have h₂ (Z : C) (k : 𝟙_ C ⊗ V ⟶ Z) : V ◁ η_ V V ≫ (α_ V V V).inv ≫ ε_ V V ▷ V ≫ k =
-      (ρ_ V).hom ≫ (λ_ V).inv ≫ k := by
-    rw [ExactPairing.coevaluation_evaluation_assoc]
-  have h₃ : η_ V V ▷ V ≫ (α_ V V V).hom ≫ V ◁ ε_ V V = (λ_ V).hom ≫ (ρ_ V).inv :=
-    ExactPairing.evaluation_coevaluation V V
-  simp only [kauffmanCrossing_def, MonoidalPreadditive.add_whiskerRight,
-    MonoidalPreadditive.whiskerLeft_add, MonoidalLinear.smul_whiskerRight,
-    MonoidalLinear.whiskerLeft_smul, id_whiskerRight, whiskerLeft_id, comp_whiskerRight,
-    MonoidalCategory.whiskerLeft_comp, Preadditive.add_comp, Preadditive.comp_add,
-    Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id, Category.assoc,
-    h₁, h₂, h₃, Iso.hom_inv_id_assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id, smul_smul]
+  simp only [kauffmanCrossing_whiskerRight, whiskerLeft_kauffmanCrossing, Preadditive.add_comp,
+    Preadditive.comp_add, Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id,
+    Category.assoc, h₁, ExactPairing.evaluation_coevaluation,
+    ExactPairing.coevaluation_evaluation_assoc, Iso.hom_inv_id, Iso.inv_hom_id_assoc,
+    Iso.hom_inv_id_assoc, smul_smul]
   match_scalars
   · linear_combination (-(A : R) ^ 2 - (↑A⁻¹ : R) ^ 2) * hA
   · linear_combination hA
@@ -190,16 +184,10 @@ theorem kauffmanCrossing_kink :
       (-((A : R) ^ 2 + (↑A⁻¹ : R) ^ 2)) • k := by
     rw [← MonoidalCategory.whiskerLeft_comp_assoc, h, MonoidalLinear.whiskerLeft_smul,
       whiskerLeft_id, Linear.smul_comp, Category.id_comp]
-  have h₂ (Z : C) (k : 𝟙_ C ⊗ V ⟶ Z) : V ◁ η_ V V ≫ (α_ V V V).inv ≫ ε_ V V ▷ V ≫ k =
-      (ρ_ V).hom ≫ (λ_ V).inv ≫ k := by
-    rw [ExactPairing.coevaluation_evaluation_assoc]
-  have h₃ (Z : C) (k : V ⊗ 𝟙_ C ⟶ Z) : η_ V V ▷ V ≫ (α_ V V V).hom ≫ V ◁ ε_ V V ≫ k =
-      (λ_ V).hom ≫ (ρ_ V).inv ≫ k := by
-    rw [ExactPairing.evaluation_coevaluation_assoc]
-  simp only [kauffmanCrossing_def, MonoidalPreadditive.add_whiskerRight,
-    MonoidalLinear.smul_whiskerRight, id_whiskerRight, comp_whiskerRight, Preadditive.add_comp,
-    Preadditive.comp_add, Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.assoc,
-    h₁, h₂, h₃, Iso.inv_hom_id_assoc, Iso.inv_hom_id, smul_smul]
+  simp only [kauffmanCrossing_whiskerRight, Preadditive.add_comp, Preadditive.comp_add,
+    Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id,
+    Category.assoc, h₁, ExactPairing.coevaluation_evaluation_assoc,
+    ExactPairing.evaluation_coevaluation_assoc, Iso.inv_hom_id, Iso.inv_hom_id_assoc, smul_smul]
   match_scalars
   linear_combination (-(↑A⁻¹ : R)) * hA
 
