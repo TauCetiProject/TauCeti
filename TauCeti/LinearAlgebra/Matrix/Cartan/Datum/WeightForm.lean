@@ -33,6 +33,7 @@ trace form.
 
 ## Main results
 
+* `TauCeti.CartanDatum.WeightForm.form_root_root`: `(αᵢ, αⱼ) = dᵢaᵢⱼ`.
 * `TauCeti.CartanDatum.WeightForm.form_weightAction`: the form is invariant under the Weyl group.
 * `TauCeti.CartanDatum.WeightForm.bichar_root_left`,
   `TauCeti.CartanDatum.WeightForm.bichar_root_right`: the bicharacter takes the value
@@ -85,6 +86,13 @@ theorem form_root_right (i : ι) (x : X) :
     B.form x (D.root i) = B.scale * D.pairing x (D.simpleTorus i) := by
   rw [← B.isSymm.eq, B.form_root]
 
+/-- On the simple roots, `(αᵢ, αⱼ) = dᵢaᵢⱼ` for the rational form `(-, -) = N⁻¹B`. The priority
+makes `simp` use this lemma before `form_root` and `form_root_right`. -/
+@[simp high]
+theorem form_root_root (i j : ι) :
+    B.form (D.root i) (D.root j) = B.scale * (D.symmetrizer i * D.cartan i j) := by
+  rw [B.form_root, D.pairing_root_simpleTorus_comm j i, D.pairing_root_simpleTorus]
+
 /-- A weight form is invariant under the simple reflections. -/
 @[simp]
 theorem form_reflection (i : ι) (x y : X) :
@@ -131,6 +139,11 @@ theorem bichar_root_right {s q : Mˣ} (hs : s ^ B.scale = q) (i : ι) (x : X) :
     B.bichar s x (D.root i) = ↑(q ^ D.pairing x (D.simpleTorus i)) := by
   rw [bichar_comm, B.bichar_root_left hs]
 
+/-- The value at `(αᵢ, αⱼ)` is `q^(dᵢaᵢⱼ)` when `s^N = q`. -/
+theorem bichar_root_root {s q : Mˣ} (hs : s ^ B.scale = q) (i j : ι) :
+    B.bichar s (D.root i) (D.root j) = ↑(q ^ (D.symmetrizer i * D.cartan i j : ℤ)) := by
+  rw [B.bichar_root_left hs, D.pairing_root_simpleTorus_comm j i, D.pairing_root_simpleTorus]
+
 /-- The bicharacter is invariant under the Weyl group. -/
 theorem bichar_weightAction [DecidableEq ι] (s : Mˣ) (w : D.weylGroup) (x y : X) :
     B.bichar s (D.weightAction w x) (D.weightAction w y) = B.bichar s x y := by
@@ -148,10 +161,10 @@ instance instNonemptyWeightForm [Finite ι] : Nonempty D.WeightForm := by
   obtain ⟨a, ha, y, hy⟩ := hf.exists_forall_apply_eq_ite
   obtain ⟨B, hB, h⟩ := LinearMap.BilinForm.exists_isSymm_forall_apply_eq (a := D.root)
     (r := fun i => D.pairing.flip (D.simpleTorus i)) (ψ := fun i => D.pairing.flip (y i)) (c := a)
-    (fun i j => D.pairing_root_simpleTorus_comm j i) hy
+    (fun i j => by simpa using D.pairing_root_simpleTorus_comm j i)
+    (fun i j => by simpa using hy i j)
   refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, hB, fun i x => ?_⟩⟩
-  rw [h, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
-  rfl
+  rw [h, LinearMap.flip_apply, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
 
 end CartanDatum
 

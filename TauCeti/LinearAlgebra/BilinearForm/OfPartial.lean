@@ -28,7 +28,7 @@ public section
 
 namespace LinearMap.BilinForm
 
-variable {R M ι : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R M ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
 
 /-- Let `aᵢ` be a finite family in `M`, let `rᵢ` be functionals on `M` with `rᵢ(aⱼ) = rⱼ(aᵢ)`, and
 let `ψᵢ` be functionals with `ψᵢ(aⱼ) = c δᵢⱼ`. Then there is a symmetric bilinear form `B` on `M`
@@ -50,11 +50,13 @@ theorem exists_isSymm_forall_apply_eq [Finite ι] [DecidableEq ι] {a : ι → M
     · exact congrArg _ (Finset.sum_congr rfl fun i _ => by ring)
     · rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by rw [hr]; ring
-  · rw [hB]
-    simp only [hψ, Finset.sum_add_distrib, ite_mul, mul_ite, zero_mul, mul_zero,
-      Finset.sum_ite_eq', Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.mem_univ, ite_true]
-    rw [Finset.sum_congr rfl fun i _ => by rw [hr i k], mul_add, Finset.mul_sum]
-    rw [Finset.sum_congr rfl fun i _ => (mul_left_comm c (r k (a i)) (ψ i x)), add_sub_cancel_right]
+  · have h₁ : ∑ i, (ψ i (a k) * r i x + r i (a k) * ψ i x) =
+        c * r k x + ∑ i, r k (a i) * ψ i x := by
+      simp [hψ, hr _ k, Finset.sum_add_distrib]
+    have h₂ : ∑ i, ∑ j, r i (a j) * (ψ i (a k) * ψ j x) = c * ∑ j, r k (a j) * ψ j x := by
+      rw [Finset.sum_eq_single k (fun i _ hi => by simp [hψ, hi]) (by simp), Finset.mul_sum]
+      exact Finset.sum_congr rfl fun j _ => by rw [hψ, ite_eq_left rfl, mul_left_comm]
+    rw [hB, h₁, h₂]
     ring
 
 end LinearMap.BilinForm
