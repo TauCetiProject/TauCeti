@@ -31,8 +31,8 @@ where `M ≃ N × N` and `M' ≃ N' × N'` are doubled modules. Let `e` be a bou
   symmetry, `|s - s'| ≤ 1`);
 * (ii) `b ≤ e`;
 * (iii) `𝔪 ^ (e + a)` kills `X`;
-* (iv) for every decomposition `M ≃ ∏ i, R ⧸ 𝔪 ^ d i`, there is an index `i₀` such that the
-  product of the other factors embeds in `X`;
+* (iv) for every decomposition `M ≃ ∏ i, R ⧸ 𝔪 ^ d i` with at least one factor, there is an
+  index `i₀` such that the product of the other factors embeds in `X`;
 * (v) if `𝔪 ^ e'` kills `X`, then `X` embeds in `R ⧸ 𝔪 ^ e' × M'`;
 * (vi) the sorted elementary divisors satisfy `d_{i + 2}(M) ≤ d_i(M')`.
 
@@ -91,6 +91,12 @@ private theorem exists_map_eq_smul_add (g : (R ⧸ maximalIdeal R ^ k) × M →�
   · simp [← hρ, Algebra.smul_def]
   · simp
 
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- `r • Ideal.Quotient.mk I x` vanishes exactly when `r * x ∈ I`. -/
+private theorem smul_mk_eq_zero_iff {I : Ideal R} {r x : R} :
+    r • Ideal.Quotient.mk I x = 0 ↔ r * x ∈ I := by
+  rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+
 variable {a b e : ℕ}
   {g : (R ⧸ maximalIdeal R ^ k) × M →ₗ[R] (R ⧸ maximalIdeal R ^ (k - a)) × (R ⧸ maximalIdeal R ^ b)}
 
@@ -108,11 +114,11 @@ private theorem pow_smul_map_ne_zero {ϖ : R} (hϖ : Irreducible ϖ) (hg : Funct
   -- then `ϖ ^ (k - a - 1)` kills `(1, 0)`, which it does not
   have h1 : ϖ ^ (k - a - 1) •
       ((1, 0) : (R ⧸ maximalIdeal R ^ (k - a)) × (R ⧸ maximalIdeal R ^ b)) = 0 := by
-    rw [← hx, hρ, smul_add, smul_comm, h, smul_zero, zero_add, ← map_smul, Prod.smul_mk,
-      smul_zero, hm, Prod.mk_zero_zero, map_zero]
+    rw [← hx, hρ, smul_add, smul_comm, h]
+    simp [← map_smul, hm, Prod.mk_zero_zero]
   have h2 := congrArg Prod.fst h1
-  rw [Prod.smul_fst, Prod.fst_zero, Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq,
-    Ideal.Quotient.eq_zero_iff_mem, show k - a = k - a - 1 + 1 by omega, ← one_mul (ϖ ^ _)] at h2
+  rw [Prod.smul_fst, Prod.fst_zero, ← map_one (Ideal.Quotient.mk _), smul_mk_eq_zero_iff,
+    mul_one, show k - a = k - a - 1 + 1 by omega, ← one_mul (ϖ ^ _)] at h2
   exact (maximalIdeal.isMaximal R).ne_top ((Ideal.eq_top_iff_one _).2
     (mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hϖ h2))
 
@@ -195,8 +201,8 @@ theorem pow_add_le_annihilator_of_exact (hf : Function.Injective f) (hg : Functi
   have hmem := mem_maximalIdeal_pow_of_smul_map_eq_zero hg hM hk hker
   rw [map_smul, map_zero, pow_add, mul_comm, ← smul_smul, hfx, smul_smul]
   ext
-  · rw [Prod.smul_fst, Prod.fst_zero, Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq,
-      Ideal.Quotient.eq_zero_iff_mem]
+  · rw [Prod.smul_fst, Prod.fst_zero, ← map_one (Ideal.Quotient.mk _), smul_mk_eq_zero_iff,
+      mul_one]
     have := Ideal.mul_mem_mul (Ideal.pow_mem_pow hϖm a) hmem
     rwa [← pow_add, show a + (k - a) = k by omega] at this
   · simp
@@ -257,8 +263,7 @@ private theorem exists_eq_smul_add_smul (hg : Function.Surjective g)
     by_contra hγu
     apply pow_smul_map_ne_zero hϖ hg hM hk
     ext
-    · rw [Prod.smul_fst, Prod.fst_zero, ← hγ, Algebra.smul_def, Ideal.Quotient.algebraMap_eq,
-        ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
+    · rw [Prod.smul_fst, Prod.fst_zero, ← hγ, smul_mk_eq_zero_iff]
       have := Ideal.mul_mem_mul (Ideal.pow_mem_pow hϖm (k - a - 1))
         ((IsLocalRing.mem_maximalIdeal _).2 hγu)
       rwa [← pow_succ, show k - a - 1 + 1 = k - a by omega] at this
@@ -440,40 +445,6 @@ theorem spanFinrank_pow_maximalIdeal_smul_top_le_add_two_of_exact {M' : Type*} [
   have := Finset.card_sub_one_le_card_erase (s := ({i | j < d i} : Finset (Fin n))) (a := i₀)
   split_ifs at hX <;> omega
 
-/-- If the counts of the decreasing family `d` exceed those of `d'` by at most two, then the
-`i + 2`-th member of `d` is at most the `i`-th member of `d'`. -/
-private theorem exists_lt_and_le_of_forall_card_le_add_two {t t' : ℕ} {d : Fin t → ℕ}
-    {d' : Fin t' → ℕ} (hd : Antitone d) (hd' : Antitone d') (hpos : ∀ l, 0 < d l)
-    (h : ∀ j, #{l | j < d l} ≤ #{l | j < d' l} + 2) (i : ℕ) (hi : i + 2 < t) :
-    ∃ hi' : i < t', d ⟨i + 2, hi⟩ ≤ d' ⟨i, hi'⟩ := by
-  obtain ⟨s, rfl⟩ : ∃ s, t = s + 2 := ⟨t - 2, by omega⟩
-  -- the family `d` with its two largest members removed
-  let D : Fin s → ℕ := fun l ↦ d l.succ.succ
-  have hD : Antitone D := fun l l' hll' ↦ hd (Fin.succ_le_succ_iff.2 (Fin.succ_le_succ_iff.2 hll'))
-  have hcount (a : ℕ) : #{l | a ≤ D l} ≤ #{l | a ≤ d' l} := by
-    rcases Nat.eq_zero_or_pos #{l | a ≤ D l} with h0 | hpos'
-    · omega
-    obtain ⟨l₀, hl₀⟩ := Finset.card_pos.1 hpos'
-    have hl₀ : a ≤ d l₀.succ.succ := by simpa [D] using hl₀
-    -- the two largest members of `d` are also at least `a`
-    have h0 : a ≤ d 0 := hl₀.trans (hd (Fin.zero_le _))
-    have h1 : a ≤ d (0 : Fin (s + 1)).succ :=
-      hl₀.trans (hd (Fin.succ_le_succ_iff.2 (Fin.zero_le _)))
-    have hsplit : #{l | a ≤ d l} = #{l | a ≤ D l} + 2 := by
-      rw [Fin.card_filter_univ_succ', Fin.card_filter_univ_succ']
-      simp only [h0, h1, ↓reduceIte, D]
-      omega
-    have hd'' : #{l | a ≤ d l} ≤ #{l | a ≤ d' l} + 2 := by
-      rcases a with _ | j
-      · calc #{l | 0 ≤ d l} = #{l | 0 < d l} := by simp [hpos]
-          _ ≤ #{l | 0 < d' l} + 2 := h 0
-          _ ≤ #{l | 0 ≤ d' l} + 2 :=
-            Nat.add_le_add_right (card_le_card (monotone_filter_right _ fun _ _ ↦ le_of_lt)) _
-      · simpa only [Nat.add_one_le_iff] using h j
-    omega
-  obtain ⟨hi', hle⟩ := Fin.exists_lt_and_le_of_forall_card_le hD hd' hcount ⟨i, by omega⟩
-  exact ⟨hi', hle⟩
-
 /-- **(vi) Comparison of the doubled modules: sorted elementary divisors.** Consider an exact
 sequence `0 → X → R ⧸ 𝔪 ^ k × M → R ⧸ 𝔪 ^ (k - a) × R ⧸ 𝔪 ^ b → 0` in which `𝔪 ^ e` kills `M` and
 `e + a < k`, and an embedding of `X` in `R ⧸ 𝔪 ^ k' × M'`. Write `M ≃ ∏ i < t, R ⧸ 𝔪 ^ d i` and
@@ -490,7 +461,8 @@ theorem exists_lt_and_le_of_exact {M' : Type*} [AddCommGroup M'] [Module R M'] {
     isFiniteLength_quotient_maximalIdeal_pow (A := R) (d l)).of_injective φ.injective
   have hM' : IsFiniteLength R M' := (IsFiniteLength.pi fun l ↦
     isFiniteLength_quotient_maximalIdeal_pow (A := R) (d' l)).of_injective φ'.injective
-  refine exists_lt_and_le_of_forall_card_le_add_two hd hd' hpos (fun j ↦ ?_) i hi
+  refine Fin.exists_lt_and_le_of_forall_card_le_add hd hd'
+    (Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add hpos fun j ↦ ?_) i hi
   have := spanFinrank_pow_maximalIdeal_smul_top_le_add_two_of_exact hM hM' hf hg hfg hMe hk hf' j
   rwa [spanFinrank_pow_maximalIdeal_smul_top φ, spanFinrank_pow_maximalIdeal_smul_top φ'] at this
 

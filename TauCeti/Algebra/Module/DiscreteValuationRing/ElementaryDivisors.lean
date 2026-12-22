@@ -275,18 +275,6 @@ theorem card_filter_lt_le_of_injective {N : Type*} [AddCommGroup N] [Module R N]
     length_pow_maximalIdeal_smul_top_quotient_smul_top fM] at h
   exact_mod_cast h
 
-/-- For positive exponents `e`, comparing the column counts `#{i | k < e i} ≤ #{j | k < e' j}` at
-every `k` compares them at every threshold `a`, in the form `#{i | a ≤ e i} ≤ #{j | a ≤ e' j}`. -/
-private theorem card_filter_le_le_of_forall_card_filter_lt_le {ι κ : Type*} [Fintype ι]
-    [Fintype κ] {e : ι → ℕ} {e' : κ → ℕ} (he : ∀ i, 0 < e i)
-    (h : ∀ k, #{i | k < e i} ≤ #{j | k < e' j}) (a : ℕ) :
-    #{i | a ≤ e i} ≤ #{j | a ≤ e' j} := by
-  rcases a with _ | k
-  · calc #{i | 0 ≤ e i} = #{i | 0 < e i} := by simp [he]
-      _ ≤ #{j | 0 < e' j} := h 0
-      _ ≤ #{j | 0 ≤ e' j} := card_le_card (monotone_filter_right _ fun _ _ ↦ le_of_lt)
-  · simpa only [Nat.add_one_le_iff] using h k
-
 /-- **Elementary divisors grow along injections.** Let `N ≃ ∏ i, R ⧸ 𝔪 ^ e i` and
 `M ≃ ∏ j, R ⧸ 𝔪 ^ e' j` be finitely generated torsion modules over a discrete valuation ring, the
 exponents of `N` being positive. If `N` embeds in `M`, then the summands of `N` inject into those of
@@ -299,7 +287,8 @@ theorem exists_injective_forall_le_of_injective {N : Type*} [AddCommGroup N] [Mo
   let := Fintype.ofFinite ι
   let := Fintype.ofFinite κ
   exact (Fintype.exists_injective_forall_le_iff_forall_card_le e e').mpr
-    (card_filter_le_le_of_forall_card_filter_lt_le he (card_filter_lt_le_of_injective fN fM hg))
+    (Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add (c := 0) he
+      (card_filter_lt_le_of_injective fN fM hg))
 
 /-- **Sorted elementary divisors grow along injections.** Let `N ≃ ∏ i < s, R ⧸ 𝔪 ^ d i` and
 `M ≃ ∏ j < t, R ⧸ 𝔪 ^ d' j` be finitely generated torsion modules over a discrete valuation ring,
@@ -311,7 +300,8 @@ theorem exists_lt_and_le_of_injective {N : Type*} [AddCommGroup N] [Module R N] 
     {g : N →ₗ[R] M} (hg : Function.Injective g) (i : Fin s) :
     ∃ hi : (i : ℕ) < t, d i ≤ d' ⟨i, hi⟩ :=
   Fin.exists_lt_and_le_of_forall_card_le hd hd'
-    (card_filter_le_le_of_forall_card_filter_lt_le hpos (card_filter_lt_le_of_injective fN fM hg)) i
+    (Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add (c := 0) hpos
+      (card_filter_lt_le_of_injective fN fM hg)) i
 
 /-- **Uniqueness of elementary divisors over a discrete valuation ring.** If the products
 `∏ i, R ⧸ 𝔪 ^ e i` and `∏ j, R ⧸ 𝔪 ^ e' j` are isomorphic, all exponents being positive and the
@@ -724,7 +714,7 @@ theorem exists_injective_iff_forall_spanFinrank_le (hN : IsFiniteLength R N)
   simp only [spanFinrank_pow_maximalIdeal_smul_top fN, spanFinrank_pow_maximalIdeal_smul_top fM]
     at h
   obtain ⟨σ, hσ, hle⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le e e').2
-    (card_filter_le_le_of_forall_card_filter_lt_le hpos h)
+    (Fintype.card_filter_le_le_add_of_forall_card_filter_lt_le_add (e' := e') (c := 0) hpos h)
   obtain ⟨g, hg⟩ := exists_injective_pi_quotient_pow (R := R) hσ hle
   exact ⟨fM.symm.toLinearMap ∘ₗ g ∘ₗ fN.toLinearMap, fM.symm.injective.comp (hg.comp fN.injective)⟩
 
