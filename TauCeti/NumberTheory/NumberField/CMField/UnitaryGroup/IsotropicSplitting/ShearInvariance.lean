@@ -17,8 +17,8 @@ unitary group: `F` is shear invariant at `g` if `F(ν g) = F(g)` for every shear
 frame of a rational isotropic splitting `A`, the adelic unipotent elements of `A` with parameters
 supported on `U` are shears. Such an element need not be supported on `U` itself: its matrix also
 contains the conjugates of the parameters. For nonempty `U` and `F` continuous and left invariant
-under the rational points, strong approximation then gives invariance at `g` under all adelic
-unipotent elements of `A`.
+under the rational unipotent elements of `A`, strong approximation then gives invariance at `g`
+under all adelic unipotent elements of `A`.
 
 ## Main definitions
 
@@ -33,8 +33,8 @@ along `u` for `U` at `g`.
 * `TauCeti.FramedHermitianSpace.ShearInvariant.apply_adelicUnipotent_indicatorOne_smul_mul`:
   `F(n g) = F(g)` for the adelic unipotent elements `n` of `A` with parameters supported on `U`.
 * `TauCeti.FramedHermitianSpace.ShearInvariant.apply_adelicUnipotent_mul_eq`: `F(n g) = F(g)` for
-  every adelic unipotent element `n` of `A`, if `U` is nonempty and `F` is continuous and left
-  invariant under the rational points.
+  every adelic unipotent element `n` of `A`, if `U` is nonempty and `F` is continuous, with values
+  in a `T1` space, and left invariant under the rational unipotent elements of `A`.
 
 ## Attribution
 
@@ -121,19 +121,22 @@ theorem ShearInvariant.apply_adelicUnipotent_indicatorOne_smul_mul
     module
 
 /-- **Shear invariance gives invariance under a radical.** Let `A` be a splitting with frame the
-column `u`, and let `F` be continuous and left invariant under the rational points. If `F` is shear
-invariant along `u` at `g` for a nonempty set of finite places, then `F(n g) = F(g)` for every
-adelic unipotent element `n` of `A`. -/
+column `u`, and let `F` be continuous and left invariant under the rational unipotent elements of
+`A`. If `F` is shear invariant along `u` at `g` for a nonempty set of finite places, then
+`F(n g) = F(g)` for every adelic unipotent element `n` of `A`. -/
 theorem ShearInvariant.apply_adelicUnipotent_mul_eq {A : IsotropicSplitting V.gram V₁.gram Unit}
     {U : Set (HeightOneSpectrum (𝓞 E))} (hU : U.Nonempty) {X : Type*} [TopologicalSpace X]
     [T1Space X] {F : adelicUnitaryGroup E s → X} (hF : Continuous F)
-    (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, F (γ * g) = F g) {g : adelicUnitaryGroup E s}
+    (hrat : ∀ (ξ : Matrix n₁ Unit E) (β : Matrix Unit Unit E) (g),
+      F (A.adelicUnipotent hj ((V₁.frame.1 : Matrix n₁ n₁ (InfiniteAdeleRing E))⁻¹ *
+          ξ.map (algebraMap E _), (V₁.frame.2 : Matrix n₁ n₁ 𝔸ᶠ[E])⁻¹ * ξ.map (algebraMap E _))
+        (β.map (algebraMap E _), β.map (algebraMap E _)) * g) = F g)
+    {g : adelicUnitaryGroup E s}
     (h : V.ShearInvariant A.k U F g)
     (c : Matrix n₁ Unit (InfiniteAdeleRing E) × Matrix n₁ Unit 𝔸ᶠ[E])
     (b : Matrix Unit Unit (InfiniteAdeleRing E) × Matrix Unit Unit 𝔸ᶠ[E]) :
     F (A.adelicUnipotent hj c b * g) = F g :=
-  A.apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul hj hU hF
-    (fun ξ β ↦ hΓ _ (A.adelicUnipotent_mem_rationalPoints hj ξ β))
+  A.apply_adelicUnipotent_mul_eq_of_forall_indicatorOne_smul hj hU hF hrat
     (h.apply_adelicUnipotent_indicatorOne_smul_mul hj) c b
 
 end FramedHermitianSpace
