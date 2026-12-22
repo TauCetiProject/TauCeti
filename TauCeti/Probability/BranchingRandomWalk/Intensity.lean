@@ -32,10 +32,14 @@ normalisations of the additive martingale `∑_{|u| = n} wₙ(V(u))` and of the 
 in which `νₜ` is the law of the increments of the random walk along a typical line of descent.
 The weights are multiplicative: `w_{n+k}(x + y) = wₙ(x) w_k(y)`.
 
-Campbell's formula also holds for integrable functions with values in a normed space: if `g` is
-`λ`-integrable, then almost every family has absolutely summable `∑ᵢ g(Xᵢ)`, this sum is
-integrable, and its mean is `∫ g dλ` (`TauCeti.BranchingRandomWalk.integral_intensity`). The same
-holds for the tilted law, with `g` replaced by `w₁ g`.
+Campbell's formula also holds for integrable functions with values in a Banach space: if `g` is
+`λ`-integrable, then almost every family has absolutely summable `∑ᵢ g(Xᵢ)`
+(`TauCeti.BranchingRandomWalk.ae_summable_norm_elim`, in any normed space), this sum is
+integrable (`TauCeti.BranchingRandomWalk.integrable_tsum_elim`, which needs completeness), and its
+mean is `∫ g dλ` (`TauCeti.BranchingRandomWalk.integral_intensity`). The same holds for the tilted
+law, with `g` replaced by `w₁ g`. The integral identities are stated for every normed space, but
+they only have this meaning for complete ones: for an incomplete codomain the Bochner integral is
+zero by convention, so both sides vanish.
 
 ## Main definitions
 
@@ -238,7 +242,9 @@ theorem integrable_tsum_elim [CompleteSpace E] (hg : Integrable g (intensity L))
 variable [NormedSpace ℝ E]
 
 /-- **Campbell's formula for integrable functions**: the integral of an integrable function
-against the offspring intensity is the mean of its sum over the children of a family. -/
+against the offspring intensity is the mean of its sum over the children of a family. This is the
+genuine formula when `E` is complete (then the sum is integrable, by `integrable_tsum_elim`); for
+an incomplete `E` both Bochner integrals are zero by convention. -/
 theorem integral_intensity (hg : Integrable g (intensity L)) :
     ∫ x, g x ∂intensity L = ∫ f, ∑' i, (f i).elim 0 g ∂L := by
   have hslot (i : ℕ) : ∫ x, g x ∂(L.restrict {f | f i ≠ none}).map (fun f ↦ (f i).getD 0) =
@@ -390,7 +396,9 @@ theorem integrable_stepLaw_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace �
   integrable_withDensity_iff_integrable_smul' (measurable_weight t 1) (ae_weight_lt_top t 1)
 
 /-- **Campbell's formula for the tilted step law**: the integral of an integrable function against
-`νₜ` is the mean of its weighted sum over the children of a family. -/
+`νₜ` is the mean of its weighted sum over the children of a family. As for `integral_intensity`,
+this is the genuine formula when `E` is complete; for an incomplete `E` both Bochner integrals are
+zero by convention. -/
 theorem integral_stepLaw {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {t : ℝ}
     {g : ℝ → E} (hg : Integrable g (stepLaw L t)) :
     ∫ x, g x ∂stepLaw L t =
