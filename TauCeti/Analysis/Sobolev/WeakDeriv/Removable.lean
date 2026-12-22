@@ -115,10 +115,12 @@ private theorem integral_one_sub_smul_sub_integral_eq {Ω' : Opens E} {p : E} {u
       -∫ x, (1 - ρ x) • (φ x • u' x) ∂μ := by
   set ψ : E → ℝ := fun x ↦ (1 - ρ x) * φ x
   have hψ : ContDiff ℝ 1 ψ := (contDiff_const.sub hρs).mul hφ
-  have hψs : tsupport ψ ⊆ Ω' :=
-    (tsupport_one_sub_mul_subset_diff_singleton hφs (by
+  have hψs : tsupport ψ ⊆ Ω' := by
+    have hρ' : ρ =ᶠ[𝓝 p] fun _ ↦ 1 := by
       filter_upwards [ball_mem_nhds p hr] with x hx
-      exact hρ1 x (ball_subset_closedBall hx))).trans hΩ'
+      exact hρ1 x (ball_subset_closedBall hx)
+    simpa only [ψ, smul_eq_mul] using
+      (tsupport_one_sub_smul_subset_diff_singleton hφs hρ').trans hΩ'
   have hψd (x : E) : fderiv ℝ ψ x v = (1 - ρ x) * fderiv ℝ φ x v - ρ' x v * φ x := by
     have hd : HasFDerivAt ψ ((1 - ρ x) • fderiv ℝ φ x + φ x • (0 - ρ' x)) x :=
       ((hasFDerivAt_const (1 : ℝ) x).sub (hρd x)).mul
@@ -140,33 +142,6 @@ private theorem integral_one_sub_smul_sub_integral_eq {Ω' : Opens E} {p : E} {u
   simp_rw [← mul_smul]
   rw [← integral_sub hiA hiB, ← h.integral_fderiv_smul_eq_neg_integral_smul hψ hφc.mul_left hψs]
   exact integral_congr_ae (.of_forall fun x ↦ by simp only [hψd, sub_smul])
-
-omit [FiniteDimensional ℝ E] [CompleteSpace F] in
-/-- The error made by the cutoff: if `‖ρ'‖ ≤ C / r`, `ρ'` vanishes off `B(p, 2 r)` and `|φ| ≤ B`,
-then `‖∫ (ρ' v φ) • u‖ ≤ 3 C ‖v‖ B (3 r)⁻¹ ∫_{B(p, 3 r)} ‖u‖`. -/
-private theorem norm_integral_smul_le_of_cutoff {p : E} {u : E → F} {v : E} {φ : E → ℝ}
-    {ρ' : E → E →L[ℝ] ℝ} {r C B : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
-    (hu : IntegrableOn u (ball p (3 * r)) μ)
-    (hρb : ∀ x, ‖ρ' x‖ ≤ C * r⁻¹) (hρ0 : ∀ x, 2 * r < dist x p → ρ' x = 0)
-    (hB : ∀ x, ‖φ x‖ ≤ B) :
-    ‖∫ x, (ρ' x v * φ x) • u x ∂μ‖ ≤
-      3 * (C * ‖v‖ * B) * ((3 * r)⁻¹ * ∫ x in ball p (3 * r), ‖u x‖ ∂μ) := by
-  calc ‖∫ x, (ρ' x v * φ x) • u x ∂μ‖
-      ≤ ∫ x, (ball p (3 * r)).indicator (fun x ↦ C * r⁻¹ * ‖v‖ * B * ‖u x‖) x ∂μ := by
-        refine norm_integral_le_of_norm_le (IntegrableOn.integrable_indicator
-          (Integrable.const_mul hu.norm _) measurableSet_ball) (.of_forall fun x ↦ ?_)
-        by_cases hx : x ∈ ball p (3 * r)
-        · rw [indicator_of_mem hx, norm_smul, norm_mul]
-          gcongr
-          · exact ((ρ' x).le_opNorm v).trans (by gcongr; exact hρb x)
-          · exact hB x
-        · have h2 : 2 * r < dist x p := by
-            rw [mem_ball, not_lt] at hx
-            linarith
-          simp [indicator_of_notMem hx, hρ0 x h2]
-    _ = 3 * (C * ‖v‖ * B) * ((3 * r)⁻¹ * ∫ x in ball p (3 * r), ‖u x‖ ∂μ) := by
-        rw [integral_indicator measurableSet_ball, integral_const_mul]
-        field_simp
 
 /-- **A point is removable for weak derivatives of functions that are small near it.** Let `u`
 and `u'` be locally integrable on `Ω`, and let `u'` be the weak derivative of `u` in the direction
@@ -203,21 +178,27 @@ theorem HasWeakLineDerivOn.of_diff_singleton [NullSingletonClass μ] {Ω' : Open
   obtain ⟨C, hC, hcut⟩ := exists_cutoff_fderiv_bound (E := E)
   choose ρ ρ' hρs hρ01 hρ1 hρ0 hρd hρb hρc hρ'0 using fun n ↦ hcut p (r n) (hr n)
   obtain ⟨B, hB⟩ := hφ.continuous.bounded_above_of_compact_support hφc
-  have hρm (n : ℕ) : Continuous (ρ n) := (hρs n 0).continuous
+  have hρm (n : ℕ) : AEStronglyMeasurable (ρ n) μ := (hρs n 0).continuous.aestronglyMeasurable
   have hA := tendsto_integral_one_sub_smul (measure_singleton p) hr0 hρm hρ01 hρ0
     (hu.integrable_smul_left_of_hasCompactSupport
       ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const).continuousOn
       (hφc.fderiv_apply ℝ v) ((tsupport_fderiv_apply_subset ℝ v).trans hφs))
   have hD := tendsto_integral_one_sub_smul (measure_singleton p) hr0 hρm hρ01 hρ0
     (hu'.integrable_smul_left_of_hasCompactSupport hφ.continuous.continuousOn hφc hφs)
-  -- The error term is at most `3 C ‖v‖ B` times the mean of `‖u‖` over `B(p, 3 r n)`.
   have hBn : Tendsto (fun n ↦ ∫ x, (ρ' n x v * φ x) • u x ∂μ) atTop (𝓝 0) := by
-    have h3 : Tendsto (fun n ↦ 3 * r n) atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
-      ⟨by simpa using hr0.const_mul 3, .of_forall fun n ↦ mul_pos three_pos (hr n)⟩
-    refine squeeze_zero_norm (fun n ↦ norm_integral_smul_le_of_cutoff (hr n) hC
-      (IntegrableOn.mono_set (hu.integrableOn_compact_subset hKΩ (isCompact_closedBall p _))
-        (hr3 n)) (hρb n) (hρ'0 n) hB) ?_
-    simpa using (hp.comp h3).const_mul (3 * (C * ‖v‖ * B))
+    refine tendsto_integral_cutoff_error hr hr0 (K := C * ‖v‖ * B)
+      (fun n ↦ (hu.integrableOn_compact_subset hKΩ (isCompact_closedBall p _)).mono_set
+        (hr3 n)) hp ?_ ?_
+    · intro n x
+      rw [norm_smul, norm_mul]
+      calc
+        _ ≤ (C * (r n)⁻¹ * ‖v‖ * B) * ‖u x‖ := by
+          gcongr
+          · exact ((ρ' n x).le_opNorm v).trans (by gcongr; exact hρb n x)
+          · exact hB x
+        _ = _ := by ring
+    · intro n x hx
+      simp [hρ'0 n x hx]
   have := (hA.sub hBn).congr fun n ↦ integral_one_sub_smul_sub_integral_eq h hΩ' hu hφ hφc
     hφs (hr n) (hρs n 1) (hρ1 n) (hρd n) (hρc n)
   rw [sub_zero] at this

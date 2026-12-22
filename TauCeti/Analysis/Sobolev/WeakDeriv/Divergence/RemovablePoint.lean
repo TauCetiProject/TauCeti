@@ -10,10 +10,9 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.Bochner.OperatorField
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Topology.Algebra.Support
-import TauCeti.Algebra.Order.Ring.Abs
+import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
 # Removal of a point for the inhomogeneous weak divergence equation
@@ -38,41 +37,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {Ω Ω' : Opens E}
   {V : E → E} {g : E → ℝ} {p : E}
 
-omit [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem tendsto_integral_cutoffFlux
-    {r : ℕ → ℝ} (hr : ∀ j, 0 < r j) (hr₀ : Tendsto r atTop (𝓝 0))
-    {K : ℝ} (hV : ∀ j, IntegrableOn V (ball p (3 * r j)) μ)
-    (hp : Tendsto (fun s ↦ s⁻¹ * ∫ x in ball p s, ‖V x‖ ∂μ) (𝓝[>] 0) (𝓝 0))
-    (φ : 𝓓(Ω, ℝ)) {A : ℕ → E → E →L[ℝ] ℝ}
-    (hA : ∀ j x, ‖A j x‖ ≤ K * (r j)⁻¹)
-    (hA₀ : ∀ j x, 2 * r j < dist x p → A j x = 0) :
-    Tendsto (fun j ↦ ∫ x, φ x * A j x (V x) ∂μ) atTop (𝓝 0) := by
-  obtain ⟨B, hB⟩ := φ.continuous.bounded_above_of_compact_support φ.hasCompactSupport
-  have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB p)
-  have h3 : Tendsto (fun j ↦ 3 * r j) atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.2
-    ⟨by simpa using hr₀.const_mul 3, .of_forall fun j ↦ mul_pos three_pos (hr j)⟩
-  have hlim : Tendsto (fun j ↦ (3 * (B * K)) *
-      ((3 * r j)⁻¹ * ∫ x in ball p (3 * r j), ‖V x‖ ∂μ)) atTop (𝓝 0) := by
-    simpa only [Function.comp_def, mul_zero] using (hp.comp h3).const_mul (3 * (B * K))
-  refine squeeze_zero_norm (fun j ↦ ?_) hlim
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ball p (3 * r j))
-      (fun x hx ↦ by
-        have hx' := le_of_not_gt (fun h ↦ hx (mem_ball.2 h))
-        rw [hA₀ j x (by linarith only [hx', hr j]), zero_apply, mul_zero])]
-  refine (norm_integral_le_integral_norm _).trans ?_
-  calc
-    _ ≤ ∫ x in ball p (3 * r j), (B * (K * (r j)⁻¹)) * ‖V x‖ ∂μ := by
-      refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
-        ((hV j).norm.const_mul _) (.of_forall fun x ↦ ?_)
-      dsimp only
-      rw [norm_mul, mul_assoc]
-      exact mul_le_mul (hB x) (((A j x).le_opNorm _).trans
-        (mul_le_mul_of_nonneg_right (hA j x) (norm_nonneg _)))
-        (norm_nonneg _) hB₀
-    _ = (3 * (B * K)) * ((3 * r j)⁻¹ * ∫ x in ball p (3 * r j), ‖V x‖ ∂μ) := by
-      rw [integral_const_mul]
-      field_simp [(hr j).ne']
-
 private theorem integral_cutoff_divergence_eq (h : HasWeakDivergenceOn μ Ω' V g)
     (hΩ : (Ω : Set E) \ {p} ⊆ Ω') (hV : LocallyIntegrableOn V Ω μ)
     (φ : 𝓓(Ω, ℝ)) {χ : E → ℝ} {A : E → E →L[ℝ] ℝ}
@@ -83,9 +47,10 @@ private theorem integral_cutoff_divergence_eq (h : HasWeakDivergenceOn μ Ω' V 
       (∫ x, φ x * A x (V x) ∂μ) = -∫ x, (1 - χ x) * (φ x * g x) ∂μ := by
   let ψ := fun x ↦ (1 - χ x) * φ x
   have hψc : ContDiff ℝ 1 ψ := (contDiff_const.sub hχ).mul (φ.contDiff.of_le (by simp))
-  have hψs : tsupport ψ ⊆ Ω' :=
-    (tsupport_one_sub_mul_subset_diff_singleton φ.tsupport_subset hχ₁).trans hΩ
-  have hbint := φ.integrable_fderiv_apply hV
+  have hψs : tsupport ψ ⊆ Ω' := by
+    simpa only [ψ, smul_eq_mul] using
+      (tsupport_one_sub_smul_subset_diff_singleton φ.tsupport_subset hχ₁).trans hΩ
+  have hbint := φ.integrable_fderiv_apply (by simp) hV
   have hi₁ : Integrable (fun x ↦ (1 - χ x) * fderiv ℝ (φ : E → ℝ) x (V x)) μ := by
     simpa only [Pi.sub_apply] using
       hbint.bdd_mul (continuous_const.sub hχ.continuous).aestronglyMeasurable (ae_of_all _ hcB)
@@ -133,43 +98,25 @@ theorem HasWeakDivergenceOn.of_diff_singleton [NullSingletonClass μ]
   have hlim (a : E → ℝ) (ha : Integrable a μ) :
       Tendsto (fun j ↦ ∫ x, (1 - χ j x) * a x ∂μ) atTop (𝓝 (∫ x, a x ∂μ)) := by
     simpa only [smul_eq_mul] using tendsto_integral_one_sub_smul (measure_singleton p) hr₀
-      (fun j ↦ (hsχ j 1).continuous) hχ hχ₀ ha
+      (fun j ↦ (hsχ j 1).continuous.aestronglyMeasurable) hχ hχ₀ ha
   refine hasWeakDivergenceOn_iff.2 ⟨hV, hg, fun φ ↦ ?_⟩
-  have herr := tendsto_integral_cutoffFlux hr hr₀ hVr hp φ hA hA₀
+  obtain ⟨B, hB⟩ := φ.continuous.bounded_above_of_compact_support φ.hasCompactSupport
+  have herr : Tendsto (fun j ↦ ∫ x, φ x * A j x (V x) ∂μ) atTop (𝓝 0) := by
+    refine tendsto_integral_cutoff_error hr hr₀ (K := B * K) hVr hp ?_ ?_
+    · intro j x
+      have hB₀ : 0 ≤ B := (norm_nonneg _).trans (hB p)
+      simpa only [norm_mul, mul_assoc] using
+        mul_le_mul (hB x) (((A j x).le_opNorm _).trans
+          (mul_le_mul_of_nonneg_right (hA j x) (norm_nonneg _))) (norm_nonneg _) hB₀
+    · intro j x hx
+      rw [hA₀ j x hx, zero_apply, mul_zero]
   have heq (j : ℕ) := integral_cutoff_divergence_eq h hΩ hV φ (hsχ j 1)
     (by filter_upwards [ball_mem_nhds p (hr j)] with x hx
         exact hχ₁ j x (ball_subset_closedBall hx)) (hdχ j) (hcA j) (hcB j)
-  have ht := ((hlim _ (φ.integrable_fderiv_apply hV)).sub herr).congr heq
+  have ht := ((hlim _ (φ.integrable_fderiv_apply (by simp) hV)).sub herr).congr heq
   rw [sub_zero] at ht
   simpa only [inner_gradient_right, RCLike.conj_to_real, smul_eq_mul] using
     tendsto_nhds_unique ht (hlim _ (φ.integrable_smul hg)).neg
-
-private theorem tendsto_inv_mul_integral_norm_of_ae_bound [μ.IsAddHaarMeasure]
-    (hdim : 2 ≤ Module.finrank ℝ E) {R C : ℝ} (hR : 0 < R) (hC : 0 ≤ C)
-    (hV : ∀ᵐ x ∂μ.restrict (ball p R), ‖V x‖ ≤ C) :
-    Tendsto (fun r ↦ r⁻¹ * ∫ x in ball p r, ‖V x‖ ∂μ) (𝓝[>] 0) (𝓝 0) := by
-  have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨d, hd⟩ : ∃ d, Module.finrank ℝ E = d + 2 := ⟨_, (Nat.sub_add_cancel hdim).symm⟩
-  let a := C * μ.real (ball (0 : E) 1)
-  have ht : Tendsto (fun r : ℝ ↦ a * r ^ (d + 1)) (𝓝[>] 0) (𝓝 0) := by
-    have hid : Tendsto (fun r : ℝ ↦ r) (𝓝[>] 0) (𝓝 0) := tendsto_id.mono_left nhdsWithin_le_nhds
-    simpa only [zero_pow (by omega : d + 1 ≠ 0), mul_zero] using (hid.pow (d + 1)).const_mul a
-  refine squeeze_zero' ?_ ?_ ht
-  · filter_upwards [self_mem_nhdsWithin] with r hr
-    exact mul_nonneg (inv_nonneg.mpr (mem_Ioi.mp hr).le) (integral_nonneg fun _ ↦ norm_nonneg _)
-  · filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (gt_mem_nhds hR)] with r hr hrR
-    have hr₀ := mem_Ioi.mp hr
-    have hbound : ∀ᵐ x ∂μ.restrict (ball p r), ‖‖V x‖‖ ≤ C := by
-      filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_ball hrR.le) hV] with x hx
-      rwa [Real.norm_of_nonneg (norm_nonneg _)]
-    have hi := norm_setIntegral_le_of_norm_le_const_ae measure_ball_lt_top hbound
-    rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)] at hi
-    have hic := hi.trans (mul_le_mul_of_nonneg_left
-      (measureReal_mono ball_subset_closedBall measure_closedBall_lt_top.ne) hC)
-    rw [μ.addHaar_real_closedBall p hr₀.le, hd, pow_succ r (d + 1)] at hic
-    refine (mul_le_mul_of_nonneg_left hic (inv_nonneg.mpr hr₀.le)).trans_eq ?_
-    dsimp only [a]
-    field_simp [hr₀.ne']
 
 /-- If the weak divergence equation holds off a point in dimension at least two, it also holds
 across the point when the flux is bounded almost everywhere near it inside the domain and
@@ -187,11 +134,14 @@ theorem HasWeakDivergenceOn.of_diff_singleton_of_bounded [μ.IsAddHaarMeasure]
   have hV := (h.locallyIntegrableOn.mono_set hΩ).of_diff_singleton_of_ae_norm_le
     (measure_singleton p) (ball_mem_nhds p hR) measure_ball_lt_top hVC
   obtain ⟨S, hS, hSΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen p hpΩ
+  have hdim' : (2 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hdim
+  have hs : 1 - (Module.finrank ℝ E : ℝ) < 0 := by linarith
   refine h.of_diff_singleton hΩ hV hg
-    (tendsto_inv_mul_integral_norm_of_ae_bound (C := max C 0) hdim (lt_min hS hR)
-      (le_max_right C 0) ?_)
-  exact (ae_restrict_of_ae_restrict_of_subset
-    (subset_inter ((ball_subset_ball (min_le_left S R)).trans hSΩ)
-      (ball_subset_ball (min_le_right S R))) hVC).mono fun _ hx ↦ hx.trans (le_max_left C 0)
+    (tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_mul_norm_sub_rpow
+      (s := 0) (C := C) hs p (lt_min hS hR) ?_)
+  simpa only [Real.rpow_zero, mul_one] using
+    ae_restrict_of_ae_restrict_of_subset
+      (subset_inter ((ball_subset_ball (min_le_left S R)).trans hSΩ)
+        (ball_subset_ball (min_le_right S R))) hVC
 
 end TauCeti
