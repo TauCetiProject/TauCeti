@@ -110,10 +110,17 @@ have the same type only because the equivalence keeps the underlying torsors by 
         map ψ := CostructuredArrow.homMk ψ.fst (ψ.w.trans (Category.comp_id _))
         map_id _ := CostructuredArrow.hom_ext _ _ rfl
         map_comp _ _ := CostructuredArrow.hom_ext _ _ rfl }
-    -- In both isomorphisms the underlying morphisms of torsors are identities; `simp` reduces the
-    -- compatibilities to equalities of definitionally equal morphisms.
-    unitIso := NatIso.ofComponents (fun L ↦ CostructuredArrow.isoMk (Iso.refl _) (by simp; rfl))
-      (fun _ ↦ CostructuredArrow.hom_ext _ _ (by simp; rfl))
+    -- In both isomorphisms the underlying morphisms of torsors are identities; `simp only` reduces
+    -- the compatibilities to equalities of definitionally equal morphisms.
+    unitIso := NatIso.ofComponents
+      (fun L ↦ CostructuredArrow.isoMk (Iso.refl _) (by
+        simp only [Functor.id_obj, Functor.comp_obj, Iso.refl_hom, Functor.map_id, Category.id_comp]
+        rfl))
+      (fun _ ↦ CostructuredArrow.hom_ext _ _ (by
+        simp only [Functor.id_obj, Functor.comp_obj, Functor.id_map, CostructuredArrow.comp_left,
+          CostructuredArrow.isoMk_hom_left, Iso.refl_hom, Category.comp_id, Functor.comp_map,
+          Category.id_comp]
+        rfl))
     counitIso := NatIso.ofComponents (fun x ↦ CategoricalPullback.mkIso (Iso.refl _)
         (eqToIso (Subsingleton.elim _ _)) (by
           rw [Iso.refl_hom, Functor.map_id, Category.id_comp]

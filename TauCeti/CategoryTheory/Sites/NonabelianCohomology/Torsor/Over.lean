@@ -266,7 +266,11 @@ lemma overMapPullbackId_hom_app_restrict (P : Torsor G) (U : C) :
   apply hom_ext
   rw [overMapPullbackId_hom_app_hom]
   ext X p
-  simp
+  simp only [restrict_sheaf, Functor.id_obj,
+    GrothendieckTopology.overMapPullbackId_hom_app_hom_app,
+    Functor.sheafPushforwardContinuous_obj_obj_map, Over.forget_obj, Over.map_obj_left,
+    Quiver.Hom.unop_op, Over.forget_map, Over.mapId_inv_app_left, op_id, Functor.map_id, id_hom,
+    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app]
   -- Both sides are the identity of the same set of sections, written with two definitionally
   -- equal descriptions of the slice object.
   rfl
@@ -281,7 +285,10 @@ lemma overMapPullbackCompSymm_hom_app_restrict (P : Torsor G) (a : V ⟶ U) (b :
   rw [overMapPullbackCompSymm_hom_app_hom]
   ext X p
   rw [GrothendieckTopology.pseudofunctorOver_mapComp'_hom_app b a ab h]
-  simp
+  simp only [Cat.Hom.comp_toFunctor, restrict_sheaf,
+    Functor.sheafPushforwardContinuous_obj_obj_map, Over.forget_obj, Over.map_obj_left,
+    Quiver.Hom.unop_op, Over.forget_map, Over.homMk_left, op_id, Functor.map_id, Functor.comp_obj,
+    id_hom, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app]
   -- As in `overMapPullbackId_hom_app_restrict`.
   rfl
 
