@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Order.OrderClosed
-public import Mathlib.Topology.Bases
 import Mathlib.Order.OrderIsoNat
 
 /-!
@@ -19,14 +18,18 @@ countable additivity of a measure, known along monotone sequences of sets, gives
 
 ## Main results
 
-* `tendsto_nhdsLT_of_forall_monotone`: limits from the left, tested on nondecreasing sequences.
-* `tendsto_nhdsGT_of_forall_antitone`: limits from the right, tested on nonincreasing sequences.
+* `TauCeti.tendsto_nhdsLT_of_forall_monotone`: limits from the left, tested on nondecreasing
+  sequences.
+* `TauCeti.tendsto_nhdsGT_of_forall_antitone`: limits from the right, tested on nonincreasing
+  sequences.
 -/
 
 public section
 
 open Filter Set
 open scoped Topology
+
+namespace TauCeti
 
 variable {α β : Type*} [LinearOrder α] [TopologicalSpace α] [FirstCountableTopology α]
   {f : α → β} {l : Filter β} {a : α}
@@ -59,3 +62,5 @@ theorem tendsto_nhdsGT_of_forall_antitone [ClosedIciTopology α]
     Tendsto f (𝓝[>] a) l :=
   tendsto_nhdsLT_of_forall_monotone (α := αᵒᵈ) (f := f ∘ OrderDual.ofDual)
     fun u hu ↦ h (OrderDual.ofDual ∘ u) fun _ _ hmn ↦ hu hmn
+
+end TauCeti

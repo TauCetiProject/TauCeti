@@ -8,8 +8,8 @@ module
 public import Mathlib.MeasureTheory.VectorMeasure.BoundedVariation
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 import Mathlib.MeasureTheory.VectorMeasure.AddContent
-import Mathlib.MeasureTheory.VectorMeasure.Variation.Basic
 import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
+import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 
 /-!
 # Stieltjes vector measures on linear orders with gaps
@@ -61,7 +61,10 @@ Adapted from brownian-motion (https://github.com/RemyDegenne/brownian-motion), c
 `stieltjesMeasure_singleton_*`, `variation_stieltjesMeasure_Ioc`,
 `variation_stieltjesMeasure_restrict_compl_botSet` and `stieltjesMeasure_eq_vectorMeasure`. The
 construction there follows Mathlib's `Mathlib/MeasureTheory/VectorMeasure/BoundedVariation.lean`
-(Copyright (c) 2026 Sébastien Gouëzel, author Sébastien Gouëzel, Apache 2.0).
+(Copyright (c) 2026 Sébastien Gouëzel, author Sébastien Gouëzel, Apache 2.0). That this
+construction does not need density is due to Rémy Degenne, who removed the assumption from Mathlib's
+file in commit `e8b8be42accc1531903ec603f41f6e39dce12083` of the branch `RD_stieltjesGaps` of his
+Mathlib fork (https://github.com/RemyDegenne/mathlib4), Apache 2.0, Copyright (c) 2026 Rémy Degenne.
 -/
 
 public section
@@ -74,40 +77,25 @@ namespace BoundedVariationOn
 variable {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   {E : Type*} [NormedAddCommGroup E] {f : α → E} {a b : α}
 
-/-- The cumulative variation of `f.rightLim` is nondecreasing. -/
-private lemma monotone_variationOnFromTo_rightLim (hf : BoundedVariationOn f univ) (x₀ : α) :
-    Monotone (variationOnFromTo f.rightLim univ x₀) :=
-  monotoneOn_univ.1
-    (variationOnFromTo.monotoneOn hf.rightLim.locallyBoundedVariationOn (mem_univ _))
+variable [CompleteSpace E] [SecondCountableTopology α] [mα : MeasurableSpace α] [BorelSpace α]
 
-/-- The increment of the cumulative variation of `f.rightLim` between `a ≤ b` is the variation of
-`f.rightLim` on `[a, b]`. -/
-private lemma ofReal_variationOnFromTo_rightLim_sub (hf : BoundedVariationOn f univ) (x₀ : α)
-    (hab : a ≤ b) :
-    ENNReal.ofReal (variationOnFromTo f.rightLim univ x₀ b -
-      variationOnFromTo f.rightLim univ x₀ a) = eVariationOn f.rightLim (Icc a b) := by
-  rw [variationOnFromTo.sub_right hf.rightLim.locallyBoundedVariationOn (mem_univ _) (mem_univ _)
-    (mem_univ _), variationOnFromTo.eq_of_le _ _ hab, univ_inter,
-    ENNReal.ofReal_toReal (hf.rightLim.mono (subset_univ _))]
+/-- The Stieltjes measure of the cumulative variation of `f.rightLim`, as the measure of Mathlib's
+Stieltjes function `BoundedVariationOn.stieltjesFunctionRightLim`. -/
+private lemma stieltjesMeasureOfMono_variationOnFromTo_eq (hf : BoundedVariationOn f univ)
+    (x₀ : α) :
+    stieltjesMeasureOfMono (variationOnFromTo f.rightLim univ x₀) =
+      (hf.stieltjesFunctionRightLim x₀).toMeasure := by
+  rw [← hf.stieltjesFunctionRightLim_apply, StieltjesFunction.stieltjesMeasureOfMono_eq]
 
-variable [CompleteSpace E]
-
-/-- The cumulative variation of `f.rightLim` is right-continuous. -/
-private lemma isRightContinuous_variationOnFromTo_rightLim (hf : BoundedVariationOn f univ)
-    (x₀ : α) : IsRightContinuous (variationOnFromTo f.rightLim univ x₀) :=
-  isRightContinuous_iff_continuousWithinAt_Ici.2
-    fun _ ↦ hf.continuousWithinAt_variationOnFromTo_rightLim_Ici
-
-variable [SecondCountableTopology α] [CompactIccSpace α] [mα : MeasurableSpace α] [BorelSpace α]
+variable [CompactIccSpace α]
 
 /-- The Stieltjes measure of the cumulative variation of `f.rightLim` is finite. -/
 private lemma isFiniteMeasure_stieltjesMeasureOfMono_variationOnFromTo
     (hf : BoundedVariationOn f univ) (x₀ : α) :
     IsFiniteMeasure (stieltjesMeasureOfMono (variationOnFromTo f.rightLim univ x₀)) := by
-  rw [(hf.monotone_variationOnFromTo_rightLim x₀).stieltjesMeasureOfMono_eq_toMeasure
-    (hf.isRightContinuous_variationOnFromTo_rightLim x₀)]
+  rw [hf.stieltjesMeasureOfMono_variationOnFromTo_eq x₀]
   exact StieltjesFunction.isFiniteMeasure_toMeasure_of_forall_abs_le _
-    fun x ↦ by simpa using variationOnFromTo.abs_le_eVariationOn hf.rightLim (a := x₀) (b := x)
+    fun _ ↦ variationOnFromTo.abs_le_eVariationOn hf.rightLim
 
 /-- The Stieltjes measure of the cumulative variation of `f.rightLim` gives to `(a, b]` the
 variation of `f.rightLim` on `[a, b]`. -/
@@ -115,9 +103,10 @@ private lemma stieltjesMeasureOfMono_variationOnFromTo_Ioc (hf : BoundedVariatio
     (x₀ : α) (hab : a ≤ b) :
     stieltjesMeasureOfMono (variationOnFromTo f.rightLim univ x₀) (Ioc a b) =
       eVariationOn f.rightLim (Icc a b) := by
-  rw [(hf.monotone_variationOnFromTo_rightLim x₀).stieltjesMeasureOfMono_Ioc
-    (hf.isRightContinuous_variationOnFromTo_rightLim x₀),
-    hf.ofReal_variationOnFromTo_rightLim_sub x₀ hab]
+  rw [hf.stieltjesMeasureOfMono_variationOnFromTo_eq x₀, StieltjesFunction.toMeasure_Ioc,
+    hf.stieltjesFunctionRightLim_apply,
+    hf.rightLim.locallyBoundedVariationOn.ofReal_variationOnFromTo_sub (mem_univ _) (mem_univ _)
+      (mem_univ _) hab, univ_inter]
 
 /-- There is a vector measure giving mass `f.rightLim b - f.rightLim a` to `(a, b]` and no mass to a
 bottom element, dominated by the Stieltjes measure of the cumulative variation of `f.rightLim`. -/
@@ -191,6 +180,7 @@ theorem stieltjesMeasure_Ioc (hf : BoundedVariationOn f univ) (hab : a ≤ b) :
 
 /-- The Stieltjes vector measure of `f` gives mass `f.rightLim a - f a` to a bottom element `a`. In
 particular it does not charge `a` when `f` is right-continuous at `a`. -/
+@[simp]
 theorem stieltjesMeasure_singleton_of_isBot (hf : BoundedVariationOn f univ) (ha : IsBot a) :
     hf.stieltjesMeasure {a} = f.rightLim a - f a :=
   hf.exists_stieltjesMeasure.choose_spec.2.1 a ha
@@ -244,10 +234,12 @@ Stieltjes measure of the cumulative variation of `f.rightLim`, computed from any
 theorem variation_stieltjesMeasure_restrict_compl_botSet (hf : BoundedVariationOn f univ) (x₀ : α) :
     hf.stieltjesMeasure.variation.restrict botSetᶜ =
       stieltjesMeasureOfMono (variationOnFromTo f.rightLim univ x₀) := by
-  refine (hf.monotone_variationOnFromTo_rightLim x₀).eq_stieltjesMeasureOfMono_of_measure_Ioc
-    (hf.isRightContinuous_variationOnFromTo_rightLim x₀) (fun a b hab ↦ ?_) ?_
+  rw [hf.stieltjesMeasureOfMono_variationOnFromTo_eq x₀]
+  refine StieltjesFunction.eq_toMeasure_of_measure_Ioc _ (fun a b hab ↦ ?_) ?_
   · rw [Measure.restrict_apply measurableSet_Ioc, ← sdiff_eq, Ioc_sdiff_botSet,
-      hf.variation_stieltjesMeasure_Ioc hab.le, hf.ofReal_variationOnFromTo_rightLim_sub x₀ hab.le]
+      hf.variation_stieltjesMeasure_Ioc hab.le, hf.stieltjesFunctionRightLim_apply,
+      hf.rightLim.locallyBoundedVariationOn.ofReal_variationOnFromTo_sub (mem_univ _) (mem_univ _)
+        (mem_univ _) hab.le, univ_inter]
   · rw [Measure.restrict_apply measurableSet_botSet, inter_compl_self, measure_empty]
 
 /-- In a dense order, the Stieltjes vector measure of `f` is Mathlib's

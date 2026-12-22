@@ -16,21 +16,29 @@ import TauCeti.Topology.Order.SequentialLimit
 # Distribution functions of vector measures
 
 The distribution function of a vector measure `ν` on a linear order is `x ↦ ν (Iic x)`. This file
-shows that it is right-continuous, that its limit from the left at `a` is `ν (Iio a)`, and that its
+shows that it is right-continuous, that it tends to `ν (Iio a)` along `𝓝[<] a`, and that its
 variation on `[a, b]` is at most the variation of `ν` on `(a, b]`. It also shows that a vector
 measure is determined by its values on the intervals `(a, b]` and on the bottom element, if any.
 
-The order need not be dense, so `ℕ` and finite chains are allowed. The two limits need no
-assumption on the variation of `ν`: countable additivity along monotone sequences is enough.
+The order need not be dense, so `ℕ` and finite chains are allowed. When `a` is isolated from the
+left, for instance when it has a predecessor, `𝓝[<] a` is the trivial filter and the limit along it
+carries no information; `ν (Iio a)` is the left limit of the distribution function only when
+`𝓝[<] a` is nontrivial.
+
+The one-sided limits are proved for a first-countable topology with closed principal rays (for
+instance a first-countable order topology) whose open sets are measurable. They need no assumption
+on the variation of `ν`: countable additivity along monotone sequences is enough. That the values
+on the intervals `(a, b]` and on the bottom element determine the measure is proved for a
+second-countable order topology with its Borel σ-algebra.
 
 ## Main results
 
-* `MeasureTheory.VectorMeasure.ext_of_Ioc`: two vector measures which agree on all intervals
-  `(a, b]` and on `botSet` are equal.
+* `MeasureTheory.VectorMeasure.ext_of_Ioc`: on a second-countable order topology with its Borel
+  σ-algebra, two vector measures which agree on all intervals `(a, b]` and on `botSet` are equal.
 * `MeasureTheory.VectorMeasure.continuousWithinAt_Ioi_apply_Iic`: the distribution function is
   right-continuous.
-* `MeasureTheory.VectorMeasure.tendsto_apply_Iic_nhdsLT`: it tends to `ν (Iio a)` from the left
-  of `a`.
+* `MeasureTheory.VectorMeasure.tendsto_apply_Iic_nhdsLT`: it tends to `ν (Iio a)` along
+  `𝓝[<] a`.
 * `MeasureTheory.VectorMeasure.tendsto_apply_Ioc_nhdsLT`: `ν (x, a]` tends to `ν {a}` as `x`
   increases to `a`.
 * `MeasureTheory.VectorMeasure.eVariationOn_Icc_le_variation_Ioc`: a function whose increments on
@@ -56,52 +64,50 @@ open scoped Topology ENNReal
 
 namespace MeasureTheory.VectorMeasure
 
-variable {α : Type*} [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [MeasurableSpace α]
-
-section Group
-
-variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [T2Space M]
+variable {α : Type*} [LinearOrder α] [TopologicalSpace α] [MeasurableSpace α]
 
 section Increments
 
-variable [OpensMeasurableSpace α] {ν : VectorMeasure α M} {a b : α}
-
-/-- The increment of the distribution function of `ν` between `a ≤ b` is `ν (a, b]`. -/
-theorem apply_Iic_sub_apply_Iic (hab : a ≤ b) : ν (Iic b) - ν (Iic a) = ν (Ioc a b) := by
-  rw [← of_sdiff measurableSet_Iic measurableSet_Iic (Iic_subset_Iic.2 hab), Iic_sdiff_Iic]
-
-/-- For `a < b`, the difference of `ν (-∞, b)` and `ν (-∞, a]` is `ν (a, b)`. -/
-theorem apply_Iio_sub_apply_Iic (hab : a < b) : ν (Iio b) - ν (Iic a) = ν (Ioo a b) := by
-  rw [← of_sdiff measurableSet_Iic measurableSet_Iio (Iic_subset_Iio.2 hab), Iio_sdiff_Iic]
-
-variable [FirstCountableTopology α]
+variable [ClosedIicTopology α] [OpensMeasurableSpace α]
 
 /-- The distribution function `x ↦ ν (Iic x)` of a vector measure tends to `ν (Iio a)` from the
-left of `a`. -/
-theorem tendsto_apply_Iic_nhdsLT (ν : VectorMeasure α M) (a : α) :
+left of `a`. The values of `ν` need not have additive inverses. -/
+theorem tendsto_apply_Iic_nhdsLT [FirstCountableTopology α] {M : Type*} [AddCommMonoid M]
+    [TopologicalSpace M] [T2Space M] (ν : VectorMeasure α M) (a : α) :
     Tendsto (fun x ↦ ν (Iic x)) (𝓝[<] a) (𝓝 (ν (Iio a))) := by
-  refine tendsto_nhdsLT_of_forall_monotone fun u hu hu_lt hu_lim ↦ ?_
+  refine TauCeti.tendsto_nhdsLT_of_forall_monotone fun u hu hu_lt hu_lim ↦ ?_
   have hU : ⋃ n, Iic (u n) = Iio a := by
     refine Subset.antisymm (iUnion_subset fun n ↦ Iic_subset_Iio.2 (hu_lt n)) fun x hx ↦ ?_
     obtain ⟨n, hn⟩ := (hu_lim.eventually_const_lt hx).exists
     exact mem_iUnion.2 ⟨n, hn.le⟩
   rw [← hU]
-  exact tendsto_vectorMeasure_iUnion_atTop_nat (fun m n hmn ↦ Iic_subset_Iic.2 (hu hmn))
-    fun _ ↦ measurableSet_Iic
+  exact tendsto_vectorMeasure_iUnion_atTop_nat hu.Iic fun _ ↦ measurableSet_Iic
 
-variable [ContinuousSub M]
+variable {M : Type*} [AddCommGroup M] [TopologicalSpace M] [T2Space M] {ν : VectorMeasure α M}
+  {a b : α}
+
+/-- The increment of the distribution function of `ν` between `a ≤ b` is `ν (a, b]`. -/
+theorem apply_Iic_sub_apply_Iic (hab : a ≤ b) : ν (Iic b) - ν (Iic a) = ν (Ioc a b) := by
+  rw [← of_sdiff measurableSet_Iic measurableSet_Iic (Iic_subset_Iic.2 hab), Iic_sdiff_Iic]
+
+variable [ClosedIciTopology α]
+
+/-- For `a < b`, the difference of `ν (-∞, b)` and `ν (-∞, a]` is `ν (a, b)`. -/
+theorem apply_Iio_sub_apply_Iic (hab : a < b) : ν (Iio b) - ν (Iic a) = ν (Ioo a b) := by
+  rw [← of_sdiff measurableSet_Iic measurableSet_Iio (Iic_subset_Iio.2 hab), Iio_sdiff_Iic]
+
+variable [FirstCountableTopology α] [ContinuousSub M]
 
 /-- The distribution function `x ↦ ν (Iic x)` of a vector measure is right-continuous. -/
 theorem continuousWithinAt_Ioi_apply_Iic (ν : VectorMeasure α M) (a : α) :
     ContinuousWithinAt (fun x ↦ ν (Iic x)) (Ioi a) a := by
-  refine tendsto_nhdsGT_of_forall_antitone fun u hu hu_gt hu_lim ↦ ?_
+  refine TauCeti.tendsto_nhdsGT_of_forall_antitone fun u hu hu_gt hu_lim ↦ ?_
   beta_reduce
   have hI : ⋂ n, Iic (u n) = Iic a :=
     Subset.antisymm (fun x hx ↦ ge_of_tendsto' hu_lim fun n ↦ mem_iInter.1 hx n)
       (subset_iInter fun n ↦ Iic_subset_Iic.2 (hu_gt n).le)
   rw [← hI]
-  exact tendsto_vectorMeasure_iInter_atTop_nat (fun m n hmn ↦ Iic_subset_Iic.2 (hu hmn))
-    fun _ ↦ measurableSet_Iic
+  exact tendsto_vectorMeasure_iInter_atTop_nat hu.Iic fun _ ↦ measurableSet_Iic
 
 /-- The mass of `(x, a]` tends to the mass of `{a}` as `x` tends to `a` from the left. -/
 theorem tendsto_apply_Ioc_nhdsLT (ν : VectorMeasure α M) (a : α) :
@@ -116,7 +122,8 @@ end Increments
 
 /-- Two vector measures on a second-countable linear order which agree on all intervals `(a, b]`
 and on the bottom element, if any, are equal. -/
-theorem ext_of_Ioc [SecondCountableTopology α] [BorelSpace α] {μ ν : VectorMeasure α M}
+theorem ext_of_Ioc [OrderTopology α] [SecondCountableTopology α] [BorelSpace α] {M : Type*}
+    [AddCommGroup M] [TopologicalSpace M] [T2Space M] {μ ν : VectorMeasure α M}
     (h : ∀ a b, a ≤ b → μ (Ioc a b) = ν (Ioc a b)) (hbot : μ botSet = ν botSet) : μ = ν := by
   rcases isEmpty_or_nonempty α with hα | hα
   · ext s -
@@ -126,8 +133,7 @@ theorem ext_of_Ioc [SecondCountableTopology α] [BorelSpace α] {μ ν : VectorM
   -- an increasing union of intervals `(v n, w n]` is `s` without the bottom element
   have key {s : Set α} (hs : MeasurableSet s) (hs' : botSet ⊆ s) {w : ℕ → α} (hw : Monotone w)
       (hU : ⋃ n, Ioc (v n) (w n) = s \ botSet) : μ s = ν s := by
-    have hm : Monotone fun n ↦ Ioc (v n) (w n) :=
-      fun m n hmn ↦ Ioc_subset_Ioc (v_anti hmn) (hw hmn)
+    have hm : Monotone fun n ↦ Ioc (v n) (w n) := v_anti.Ioc hw
     have hIoc (n : ℕ) : μ (Ioc (v n) (w n)) = ν (Ioc (v n) (w n)) := by
       rcases le_total (v n) (w n) with hn | hn
       · exact h _ _ hn
@@ -153,11 +159,9 @@ theorem ext_of_Ioc [SecondCountableTopology α] [BorelSpace α] {μ ν : VectorM
     exact ⟨fun ⟨n, hn⟩ ↦ notMem_botSet_of_lt hn.1,
       fun hx ↦ ((hv' hx).and (hu.eventually_ge_atTop x)).exists⟩
 
-end Group
-
 section Variation
 
-variable [OpensMeasurableSpace α] {E : Type*} [NormedAddCommGroup E]
+variable [ClosedIicTopology α] [OpensMeasurableSpace α] {E : Type*} [NormedAddCommGroup E]
 
 /-- If the increments of `F` on `[a, b]` are the values of the vector measure `ν` on the intervals
 `(x, y]`, then the variation of `F` on `[a, b]` is at most the variation of `ν` on `(a, b]`. -/
@@ -187,13 +191,9 @@ variation of `ν`. In particular the distribution function of a vector measure o
 has bounded variation. -/
 theorem eVariationOn_apply_Iic_le (ν : VectorMeasure α E) (s : Set α) :
     eVariationOn (fun x ↦ ν (Iic x)) s ≤ ν.variation univ := by
-  refine iSup_le fun ⟨n, u, u_mono, _⟩ ↦ ?_
-  calc ∑ i ∈ Finset.range n, edist (ν (Iic (u (i + 1)))) (ν (Iic (u i)))
-    _ ≤ eVariationOn (fun x ↦ ν (Iic x)) (Icc (u 0) (u n)) :=
-      eVariationOn.sum_le_of_monotoneOn_Iic (f := fun x ↦ ν (Iic x)) (u_mono.monotoneOn _)
-        fun i hi ↦ ⟨u_mono i.zero_le, u_mono hi⟩
-    _ ≤ ν.variation univ :=
-      (ν.eVariationOn_apply_Iic_Icc_le _ _).trans (measure_mono (subset_univ _))
+  rw [eVariationOn.eq_biSup_inter_Icc]
+  exact iSup_le fun p ↦ iSup_le fun _ ↦ (eVariationOn.mono _ inter_subset_right).trans
+    ((ν.eVariationOn_apply_Iic_Icc_le _ _).trans (measure_mono (subset_univ _)))
 
 end Variation
 

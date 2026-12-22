@@ -21,7 +21,9 @@ functions, continuity of cumulative variation is equivalent to continuity of the
 closed interval `[c, d] ⊆ s` on which the function is continuous, cumulative variation is continuous
 (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`). On an interval `[c, x] ⊆ s`
 cumulative variation at `x` is its value at `c` plus the variation on `[c, x]`
-(`LocallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc`).
+(`LocallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc`). Between two points
+`x ≤ y` of `s` it increases by the variation on `s ∩ [x, y]`
+(`LocallyBoundedVariationOn.ofReal_variationOnFromTo_sub`).
 
 The file also records that cumulative variation only depends on the function on `s`
 (`variationOnFromTo.eq_of_eqOn`), and the antitone counterpart
@@ -179,14 +181,22 @@ namespace LocallyBoundedVariationOn
 variable {α X : Type*} [LinearOrder α] [TopologicalSpace X] [WeakPseudoEMetricSpace X]
   {f : α → X} {s : Set α}
 
+/-- The increase of the cumulative signed variation between two ordered points `x ≤ y` of `s` is the
+variation on `s ∩ [x, y]`. -/
+theorem ofReal_variationOnFromTo_sub (hf : LocallyBoundedVariationOn f s)
+    {a x y : α} (ha : a ∈ s) (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≤ y) :
+    ENNReal.ofReal (variationOnFromTo f s a y - variationOnFromTo f s a x) =
+      eVariationOn f (s ∩ Icc x y) := by
+  rw [variationOnFromTo.sub_right hf ha hy hx, variationOnFromTo.eq_of_le _ _ hxy,
+    ENNReal.ofReal_toReal (hf x y hx hy)]
+
 /-- The extended distance between two values at ordered points of `s` is at most the increase of
 the cumulative signed variation between them. -/
 theorem edist_le_ofReal_variationOnFromTo_sub (hf : LocallyBoundedVariationOn f s)
     {a x y : α} (ha : a ∈ s) (hx : x ∈ s) (hy : y ∈ s) (hxy : x ≤ y) :
     edist (f x) (f y) ≤
       ENNReal.ofReal (variationOnFromTo f s a y - variationOnFromTo f s a x) := by
-  rw [variationOnFromTo.sub_right hf ha hy hx, variationOnFromTo.eq_of_le _ _ hxy,
-    ENNReal.ofReal_toReal (hf x y hx hy)]
+  rw [hf.ofReal_variationOnFromTo_sub ha hx hy hxy]
   exact eVariationOn.edist_le f ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
 
 /-- On an interval `[c, x] ⊆ s`, `c ≤ x`, the cumulative variation from `a ∈ s` at `x` is its value
