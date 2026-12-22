@@ -97,17 +97,19 @@ omit [PerfectField K] in
 /-- The contragredient of a semisimple automorphism is semisimple. -/
 theorem IsSemisimple.dual_toHomUnits {g : GeneralLinearGroup K V} (hg : IsSemisimple g) :
     IsSemisimple ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) := by
-  rw [isSemisimple_def, MonoidHom.coe_toHomUnits, Representation.dual_apply]
+  rw [isSemisimple_def, MonoidHom.coe_toHomUnits, Representation.dual_apply,
+    Units.coeHom_apply, ← LinearMap.dualMap_def]
   exact ((isSemisimple_def _).1 hg.inv).dualMap
 
 omit [PerfectField K] [FiniteDimensional K V] in
 /-- The contragredient of a unipotent automorphism is unipotent. -/
 theorem IsUnipotent.dual_toHomUnits {g : GeneralLinearGroup K V} (hg : IsUnipotent g) :
     IsUnipotent ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) := by
-  rw [isUnipotent_def, MonoidHom.coe_toHomUnits, Representation.dual_apply]
-  convert ((isUnipotent_def _).1 hg.inv).dualMap using 1
-  ext φ v
-  simp [Dual.transpose_apply]
+  rw [isUnipotent_def, MonoidHom.coe_toHomUnits, Representation.dual_apply,
+    Units.coeHom_apply]
+  have h := ((isUnipotent_def _).1 hg.inv).dualMap
+  rwa [LinearMap.dualMap_def, map_sub, End.one_eq_id, ← LinearMap.dualMap_def LinearMap.id,
+    LinearMap.dualMap_id, ← End.one_eq_id] at h
 
 /-- The semisimple part of the contragredient is the contragredient of the semisimple part. -/
 @[simp]
@@ -132,7 +134,8 @@ variable {K : Type} {V : Type*} [Field K] [AddCommGroup V] [Module K V] (m : ℕ
 /-- The symmetric powers of a unipotent automorphism are unipotent. -/
 theorem IsUnipotent.symmetricPower {g : GeneralLinearGroup K V} (hg : IsUnipotent g) :
     IsUnipotent ((Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits g) := by
-  rw [isUnipotent_def, MonoidHom.coe_toHomUnits, Representation.symmetricPower_apply]
+  rw [isUnipotent_def, MonoidHom.coe_toHomUnits, Representation.symmetricPower_apply,
+    Units.coeHom_apply]
   exact SymmetricPower.isNilpotent_map_sub_one ((isUnipotent_def g).1 hg) m
 
 variable [PerfectField K] [FiniteDimensional K V]
@@ -140,7 +143,8 @@ variable [PerfectField K] [FiniteDimensional K V]
 /-- The symmetric powers of a semisimple automorphism are semisimple. -/
 theorem IsSemisimple.symmetricPower {g : GeneralLinearGroup K V} (hg : IsSemisimple g) :
     IsSemisimple ((Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits g) := by
-  rw [isSemisimple_def, MonoidHom.coe_toHomUnits, Representation.symmetricPower_apply]
+  rw [isSemisimple_def, MonoidHom.coe_toHomUnits, Representation.symmetricPower_apply,
+    Units.coeHom_apply]
   exact ((isSemisimple_def g).1 hg).symmetricPower m
 
 variable (g : GeneralLinearGroup K V)

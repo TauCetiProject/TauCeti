@@ -49,7 +49,9 @@ unipotent of order `p`, and then the semisimple factors of the `r(w)` need not b
   unchanged, and `TauCeti.WeilDeligneParameter.charpoly_frobeniusSemisimplification_r`: so are the
   characteristic polynomials.
 * `TauCeti.WeilDeligneParameter.isFrobeniusSemisimple_frobeniusSemisimplification`: the result is
-  Frobenius semisimple. `TauCeti.WeilDeligneParameter.frobeniusSemisimplification_eq_self_iff`: the
+  Frobenius semisimple. `TauCeti.WeilDeligneParameter.exists_frobeniusSemisimple` collects these
+  properties in one existence statement.
+* `TauCeti.WeilDeligneParameter.frobeniusSemisimplification_eq_self_iff`: the
   construction fixes exactly the Frobenius-semisimple parameters, so it is idempotent
   (`TauCeti.WeilDeligneParameter.frobeniusSemisimplification_idem`).
 
@@ -271,6 +273,18 @@ theorem isSemisimple_frobeniusSemisimplification_r (w : W) :
 theorem isFrobeniusSemisimple_frobeniusSemisimplification :
     (D.frobeniusSemisimplification hI).IsFrobeniusSemisimple :=
   (isFrobeniusSemisimple_def _).2 fun w _ ↦ D.isSemisimple_frobeniusSemisimplification_r hI w
+
+include hI in
+/-- **Existence of the Frobenius semisimplification.** A parameter with finite inertia image over a
+field of characteristic zero has a Frobenius-semisimple companion with the same monodromy, the same
+action of the inertia and the same characteristic polynomials: `D.frobeniusSemisimplification hI`
+is one. -/
+theorem exists_frobeniusSemisimple :
+    ∃ Dss : WeilDeligneParameter E W V deg q, Dss.IsFrobeniusSemisimple ∧ Dss.N = D.N ∧
+      (∀ w ∈ deg.ker, Dss.r w = D.r w) ∧ ∀ w, (Dss.r w).charpoly = (D.r w).charpoly :=
+  ⟨D.frobeniusSemisimplification hI, D.isFrobeniusSemisimple_frobeniusSemisimplification hI,
+    D.frobeniusSemisimplification_N hI, fun _ hw ↦ D.frobeniusSemisimplification_r_of_mem_ker hI hw,
+    D.charpoly_frobeniusSemisimplification_r hI⟩
 
 /-- **Frobenius semisimplification fixes exactly the Frobenius-semisimple parameters.** -/
 @[simp]
