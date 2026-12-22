@@ -31,13 +31,13 @@ Let `ν` be a measure on a finite product `∀ i, X i`, not necessarily a produc
 * If the `X i` are locally compact, Hausdorff and second countable, a locally `ν`-integrable
   function is determined almost everywhere by its integrals against products of compactly supported
   continuous functions of one variable
-  (`MeasureTheory.LocallyIntegrable.ae_eq_of_forall_integral_mul_prod_hasCompactSupport_eq`). For a
+  (`MeasureTheory.LocallyIntegrable.ae_eq_of_forall_integral_mul_prod_compactlySupported_eq`). For a
   finite power `ι → X` these are the test functions `f₁ ⊗ ⋯ ⊗ f_n` against which the correlation
   functions of a field are measured.
 
 In each case the products with the test functions are integrable
 (`MeasureTheory.Integrable.mul_prod_boundedContinuousFunction`,
-`MeasureTheory.LocallyIntegrable.integrable_mul_prod_hasCompactSupport`).
+`MeasureTheory.LocallyIntegrable.integrable_mul_prod_compactlySupported`).
 -/
 
 public section
@@ -124,7 +124,7 @@ variable [∀ i, SecondCountableTopology (X i)] [∀ i, T2Space (X i)]
 
 /-- The product of a locally integrable function on `∀ i, X i` with a product of compactly supported
 continuous functions of one variable is integrable. -/
-theorem LocallyIntegrable.integrable_mul_prod_hasCompactSupport {S : (∀ i, X i) → ℝ}
+theorem LocallyIntegrable.integrable_mul_prod_compactlySupported {S : (∀ i, X i) → ℝ}
     (hS : LocallyIntegrable S ν) (f : ∀ i, C_c(X i, ℝ)) :
     Integrable (fun x ↦ S x * ∏ i, f i (x i)) ν :=
   hS.integrable_smul_right_of_hasCompactSupport (by fun_prop)
@@ -134,7 +134,7 @@ variable [∀ i, LocallyCompactSpace (X i)]
 
 /-- A locally integrable function on `∀ i, X i` whose integrals against all products of compactly
 supported continuous functions of one variable vanish is zero almost everywhere. -/
-theorem LocallyIntegrable.ae_eq_zero_of_forall_integral_mul_prod_hasCompactSupport_eq_zero
+theorem LocallyIntegrable.ae_eq_zero_of_forall_integral_mul_prod_compactlySupported_eq_zero
     {S : (∀ i, X i) → ℝ}
     (hS : LocallyIntegrable S ν)
     (h : ∀ f : ∀ i, C_c(X i, ℝ), ∫ x, S x * ∏ i, f i (x i) ∂ν = 0) :
@@ -148,7 +148,7 @@ theorem LocallyIntegrable.ae_eq_zero_of_forall_integral_mul_prod_hasCompactSuppo
   choose g hg using hg
   have hcut (n : ℕ) : (fun x ↦ S x * ∏ i, g n i (x i)) =ᵐ[ν] 0 := by
     refine Integrable.ae_eq_zero_of_forall_integral_mul_prod_boundedContinuousFunction_eq_zero
-      (hS.integrable_mul_prod_hasCompactSupport (g n)) fun f ↦ ?_
+      (hS.integrable_mul_prod_compactlySupported (g n)) fun f ↦ ?_
     rw [← h fun i ↦ ⟨(f i).toContinuousMap * (g n i).toContinuousMap,
       (g n i).hasCompactSupport.mul_left⟩]
     congr with x
@@ -163,16 +163,16 @@ theorem LocallyIntegrable.ae_eq_zero_of_forall_integral_mul_prod_hasCompactSuppo
 
 /-- Two locally integrable functions on `∀ i, X i` with the same integrals against all products of
 compactly supported continuous functions of one variable agree almost everywhere. -/
-theorem LocallyIntegrable.ae_eq_of_forall_integral_mul_prod_hasCompactSupport_eq
+theorem LocallyIntegrable.ae_eq_of_forall_integral_mul_prod_compactlySupported_eq
     {S S' : (∀ i, X i) → ℝ}
     (hS : LocallyIntegrable S ν) (hS' : LocallyIntegrable S' ν)
     (h : ∀ f : ∀ i, C_c(X i, ℝ), ∫ x, S x * ∏ i, f i (x i) ∂ν =
       ∫ x, S' x * ∏ i, f i (x i) ∂ν) :
     S =ᵐ[ν] S' := by
-  refine ((hS.sub hS').ae_eq_zero_of_forall_integral_mul_prod_hasCompactSupport_eq_zero
+  refine ((hS.sub hS').ae_eq_zero_of_forall_integral_mul_prod_compactlySupported_eq_zero
     fun f ↦ ?_).mono fun x hx ↦ sub_eq_zero.mp hx
   simp_rw [Pi.sub_apply, sub_mul]
-  rw [integral_sub (hS.integrable_mul_prod_hasCompactSupport f)
-    (hS'.integrable_mul_prod_hasCompactSupport f), h f, sub_self]
+  rw [integral_sub (hS.integrable_mul_prod_compactlySupported f)
+    (hS'.integrable_mul_prod_compactlySupported f), h f, sub_self]
 
 end MeasureTheory

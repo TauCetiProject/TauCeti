@@ -159,7 +159,7 @@ theorem of_identDistrib {T' : C_c(X, ℝ) → Ω' → ℝ} {P' : Measure Ω'}
   momentFunctional_eq f := (h.momentFunctional_eq f).symm.trans (hS.momentFunctional_eq f)
 
 /-- Changing a Schwinger function on a null set gives a Schwinger function. -/
-theorem congr_ae (hS : IsSchwingerFunction T P S) (h : S =ᵐ[volume] S') :
+theorem congr (hS : IsSchwingerFunction T P S) (h : S =ᵐ[volume] S') :
     IsSchwingerFunction T P S' where
   locallyIntegrable := hS.locallyIntegrable.congr h
   integrable_prod := hS.integrable_prod
@@ -193,7 +193,7 @@ variable [SecondCountableTopology X] [BorelSpace X]
 everywhere. -/
 theorem ae_eq [LocallyCompactSpace X] [T2Space X] (hS : IsSchwingerFunction T P S)
     (hS' : IsSchwingerFunction T P S') : S =ᵐ[volume] S' :=
-  hS.locallyIntegrable.ae_eq_of_forall_integral_mul_prod_hasCompactSupport_eq
+  hS.locallyIntegrable.ae_eq_of_forall_integral_mul_prod_compactlySupported_eq
     hS'.locallyIntegrable fun f ↦
       (hS.momentFunctional_eq f).symm.trans (hS'.momentFunctional_eq f)
 
@@ -260,7 +260,7 @@ theorem hasOffDiagonalDecay_iff_tendsto :
     exact ⟨r, by filter_upwards [hu] with x hx hrx using htu ⟨hst (hr _ hrx), hx⟩⟩
 
 /-- Decay away from the diagonal is not affected by changing the function on a null set. -/
-theorem hasOffDiagonalDecay_congr_ae (h : S =ᵐ[volume] S') :
+theorem hasOffDiagonalDecay_congr (h : S =ᵐ[volume] S') :
     HasOffDiagonalDecay S ↔ HasOffDiagonalDecay S' := by
   refine forall₂_congr fun ε _ ↦ exists_congr fun r ↦ eventually_congr ?_
   filter_upwards [h] with x hx
@@ -273,7 +273,7 @@ theorem hasOffDiagonalDecay_iff_exists_ae_eq :
     HasOffDiagonalDecay S ↔ ∃ S' : (Fin 2 → X) → ℝ, S =ᵐ[volume] S' ∧
       ∀ ε > 0, ∃ r : ℝ, ∀ x, r ≤ dist (x 0) (x 1) → |S' x| ≤ ε := by
   classical
-  refine ⟨fun h ↦ ?_, fun ⟨S', hS', h⟩ ↦ (hasOffDiagonalDecay_congr_ae hS').mpr fun ε hε ↦ ?_⟩
+  refine ⟨fun h ↦ ?_, fun ⟨S', hS', h⟩ ↦ (hasOffDiagonalDecay_congr hS').mpr fun ε hε ↦ ?_⟩
   · -- Set `S` to zero where one of the bounds for `ε = 1 / (k + 1)` fails.
     choose r hr using fun k : ℕ ↦ h (1 / (k + 1)) Nat.one_div_pos_of_nat
     let S' : (Fin 2 → X) → ℝ := fun x ↦
