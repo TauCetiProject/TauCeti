@@ -118,6 +118,22 @@ theorem positiveIndices_subset {I B : Finset A} {t : B → ℝ} (ht : ∀ α : B
   by_contra hI
   exact hpos.ne' (ht ⟨α, h⟩ hI)
 
+/-- Restricting the parameters to `I` intersects their positive set with `I`. -/
+@[simp]
+theorem positiveIndices_restrict₂ [DecidableEq A] {I B : Finset A} (hIB : I ⊆ B) (t : B → ℝ) :
+    positiveIndices (Finset.restrict₂ (π := fun _ ↦ ℝ) hIB t) = positiveIndices t ∩ I := by
+  ext α
+  simp only [Finset.mem_inter, mem_positiveIndices]
+  exact ⟨fun ⟨hi, hpos⟩ ↦ ⟨⟨hIB hi, hpos⟩, hi⟩, fun ⟨⟨_, hpos⟩, hi⟩ ↦ ⟨hi, hpos⟩⟩
+
+/-- Extending the parameters by zero to a larger index set preserves their positive set. -/
+@[simp]
+theorem positiveIndices_extendByZero₂ [DecidableEq A] {I B : Finset A} (hIB : I ⊆ B) (t : I → ℝ) :
+    positiveIndices (Finset.extendByZero₂ (π := fun _ ↦ ℝ) B t) = positiveIndices t := by
+  ext α
+  simp only [mem_positiveIndices, Finset.extendByZero₂_pos_iff (π := fun _ ↦ ℝ)]
+  exact ⟨fun ⟨_, hi, hpos⟩ ↦ ⟨hi, hpos⟩, fun ⟨hi, hpos⟩ ↦ ⟨hIB hi, hi, hpos⟩⟩
+
 /-- The equations `s_α(x) = t_α e_α` with `t ≥ 0` force `s_α(x) = 0` wherever `t_α` is not
 positive, so `x` lies in the zero set `Z_SJ` for `S = {α | t_α > 0}`, the domain of the footprint
 map `ψ_SJ` of an implicit atlas with Kuranishi maps `s`. -/
@@ -465,6 +481,27 @@ theorem deformationAction_mem_deformationSupport_iff {I J B : Finset A} {hJB : J
   · exact iff_of_false (fun h ↦ h0 (he.1 (mem_deformationSupport.1 h).1))
       fun h ↦ h0 (mem_deformationSupport.1 h).1
 
+section SupportAction
+
+variable (𝒜) {I J B : Finset A} (hJB : J ⊆ B) (K : Set X)
+
+/-- The restriction to `Z_K` of the action on the deformation space. -/
+instance instMulActionDeformationSupport (I : Finset A) :
+    MulAction ((α : B) → Γ α) (𝒜.deformationSupport I hJB K) :=
+  SubMulAction.mulAction (⟨𝒜.deformationSupport I hJB K, fun g _ hp ↦ by
+    rw [deformationSpace_smul_def, deformationAction_mem_deformationSupport_iff]
+    exact hp⟩ : SubMulAction ((α : B) → Γ α) (𝒜.deformationSpace I hJB))
+
+@[simp]
+theorem val_smul_deformationSupport (g : (α : B) → Γ α) (p : 𝒜.deformationSupport I hJB K) :
+    (g • p).val = g • p.val :=
+  (rfl)
+
+instance (I : Finset A) : ContinuousConstSMul ((α : B) → Γ α) (𝒜.deformationSupport I hJB K) :=
+  IsInducing.subtypeVal.continuousConstSMul id fun {g p} ↦ val_smul_deformationSupport 𝒜 hJB K g p
+
+end SupportAction
+
 /-! ### The supports lie over `V_I ∩ V_J` -/
 
 /-- For `I ⊆ J`, a point `(e, t, x)` of `D_(I,J,B)` with `x` in the zero set `Z_∅J` lies over the
@@ -542,12 +579,6 @@ private theorem extend_mem_deformationSpace {I I' J J' B B' : Finset A} (hII' : 
       𝒜.footprintMap hJ'J ⟨_, mem_kuranishiZeroSet_of_mem_deformationSpace hIJ' p.property⟩) ∈
       𝒜.deformationSpace I' (hJ'J.trans (hJB.trans hBB')) := by
   obtain ⟨ht, htI, hs, h, hx, hreg⟩ := p.property
-  -- The extended parameter `t ⊕ 0` is positive at the same indices as `t`.
-  have hpos : positiveIndices (Finset.extendByZero₂ (π := fun _ ↦ ℝ) B' p.val.2.1) =
-      positiveIndices p.val.2.1 := by
-    ext α
-    simp only [mem_positiveIndices, Finset.extendByZero₂_pos_iff (π := fun _ ↦ ℝ)]
-    exact ⟨fun ⟨_, hαB, hα⟩ ↦ ⟨hαB, hα⟩, fun ⟨hαB, hα⟩ ↦ ⟨hBB' hαB, hαB, hα⟩⟩
   refine ⟨Finset.extendByZero₂_nonneg (π := fun _ ↦ ℝ) ht,
     fun α hα ↦ Finset.extendByZero₂_eq_zero_of_forall (π := fun _ ↦ ℝ) htI
       fun hαI ↦ hα (hII' hαI), fun α ↦ ?_, ?_⟩
@@ -555,7 +586,7 @@ private theorem extend_mem_deformationSpace {I I' J J' B B' : Finset A} (hII' : 
       Finset.extendByZero₂_of_mem]
     exact hs ⟨α, hJ'J α.property⟩
   · dsimp only
-    rw [hpos]
+    rw [positiveIndices_extendByZero₂ hBB']
     have hSJ' : positiveIndices p.val.2.1 ⊆ J' := (positiveIndices_subset htI).trans hIJ'
     have hx' := (𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem (I := positiveIndices p.val.2.1) hJ'J
       ⟨_, mem_kuranishiZeroSet_of_mem_deformationSpace hIJ' p.property⟩).1 hx

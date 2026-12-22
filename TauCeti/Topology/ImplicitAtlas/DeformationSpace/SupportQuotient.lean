@@ -41,18 +41,6 @@ namespace TauCeti.ImplicitAtlas
 
 variable {A : Type*}
 
-/-- Restricting parameters to a set containing all positive indices preserves the positive set. -/
-@[simp]
-theorem positiveIndices_restrict₂ {I B : Finset A} (hIB : I ⊆ B) {t : B → ℝ}
-    (ht : positiveIndices t ⊆ I) :
-    positiveIndices (Finset.restrict₂ (π := fun _ ↦ ℝ) hIB t) = positiveIndices t := by
-  ext α
-  refine ⟨fun h ↦ ?_, fun h ↦ mem_positiveIndices.2 ⟨ht h, ?_⟩⟩
-  · obtain ⟨hi, hpos⟩ := mem_positiveIndices.1 h
-    exact mem_positiveIndices.2 ⟨hIB hi, hpos⟩
-  · obtain ⟨_, hpos⟩ := mem_positiveIndices.1 h
-    exact hpos
-
 namespace Core
 
 variable [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
@@ -62,7 +50,9 @@ variable [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Fin
   {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
   {X : Type*} [TopologicalSpace X] (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
 
-/-- The parameter and footprint locus of the deformation support modulo isotropy. -/
+/-- The pairs `(t, y) ∈ ℝ^I × X` with `t ≥ 0` and `y ∈ K ∩ (V_S ∩ V_J)`, where
+`S = {α ∈ I | t_α > 0}`. For `I ⊆ J ⊆ B` this is the quotient of the support `Z_K ⊆ D_(I,J,B)`
+by `Γ_B` (`deformationSupportQuotientHomeomorph`). -/
 def deformationSupportLocus (I J : Finset A) (K : Set X) : Set ((I → ℝ) × X) :=
   {p | (∀ α, 0 ≤ p.1 α) ∧ p.2 ∈ K ∩ (𝒜.footprint (positiveIndices p.1) ∩ 𝒜.footprint J)}
 
@@ -93,6 +83,22 @@ end Locus
 
 variable (𝒜) (hIJ : I ⊆ J) (hJB : J ⊆ B) (K : Set X)
 
+include hIJ in
+private theorem zero_extend_mem_deformationSpace (t : I → ℝ)
+    (x : kuranishiZeroSet 𝒜.kuranishi ∅ J) (ht : ∀ α, 0 ≤ t α)
+    (hS : 𝒜.baseHomeomorph (𝒜.footprintMap (Finset.empty_subset J) x) ∈
+      𝒜.footprint (positiveIndices t)) :
+    (0, Finset.extendByZero₂ (π := fun _ ↦ ℝ) B t, x.val) ∈ 𝒜.deformationSpace I hJB := by
+  have hu : ∀ α : B, α.val ∉ I → Finset.extendByZero₂ (π := fun _ ↦ ℝ) B t α = 0 :=
+    fun α h ↦ Finset.extendByZero₂_of_notMem _ α h
+  refine mem_deformationSpace_of_footprintMap_mem hIJ hJB
+    (Finset.extendByZero₂_nonneg (π := fun _ ↦ ℝ) ht) hu (fun α ↦ ?_)
+    ((𝒜.baseHomeomorph_footprintMap_mem_footprint_iff_of_subset
+      ((positiveIndices_subset hu).trans hIJ) x).1 ?_)
+  · simp only [Pi.zero_apply, smul_zero]
+    exact mem_kuranishiZeroSet.1 x.property α (Finset.notMem_empty _)
+  · rwa [positiveIndices_extendByZero₂ (hIJ.trans hJB)]
+
 /-- Over the support locus, replacing `y` by a lift to the zero set in `X_J` recovers the
 support. The inverse extends the parameters by zero outside `I`. -/
 private noncomputable def supportHomeomorph :
@@ -109,26 +115,14 @@ private noncomputable def supportHomeomorph :
         (mem_deformationSupport_iff_of_eq_zero he).1 p.property, ?_,
         (𝒜.baseHomeomorph_footprintMap_mem_footprint_iff x).2
           (mem_regLocus_of_mem_deformationSpace p.val.property)⟩
-    simp only [Prod.map_fst, id_eq, positiveIndices_restrict₂ _ (positiveIndices_subset htI)]
+    simp only [Prod.map_fst, id_eq, positiveIndices_restrict₂,
+      Finset.inter_eq_left.2 (positiveIndices_subset htI)]
     exact (𝒜.baseHomeomorph_footprintMap_mem_footprint_iff_of_subset hSJ x).2 hreg
-  invFun p := by
-    obtain ⟨⟨t, x⟩, hp⟩ := p
-    obtain ⟨ht, hK, hS, -⟩ := mem_deformationSupportLocus.1 hp
-    let u := Finset.extendByZero₂ (π := fun _ ↦ ℝ) B t
-    have hu : ∀ α : B, α.val ∉ I → u α = 0 :=
-      fun α h ↦ Finset.extendByZero₂_of_notMem _ α h
-    have hpos : positiveIndices t = positiveIndices u := by
-      simpa only [u, Finset.restrict₂_extendByZero₂] using
-        positiveIndices_restrict₂ (hIJ.trans hJB) (positiveIndices_subset hu)
-    have hreg : 𝒜.baseHomeomorph (𝒜.footprintMap (Finset.empty_subset J) x) ∈
-        𝒜.footprint (positiveIndices u) := hpos ▸ hS
-    refine ⟨⟨(0, u, x.val), mem_deformationSpace_of_footprintMap_mem hIJ hJB
-      (Finset.extendByZero₂_nonneg (π := fun _ ↦ ℝ) ht) hu (fun α ↦ ?_)
-      ((𝒜.baseHomeomorph_footprintMap_mem_footprint_iff_of_subset
-        ((positiveIndices_subset hu).trans hIJ) x).1 hreg)⟩,
-      mem_deformationSupport.2 ⟨rfl, x.property, hK⟩⟩
-    simp only [Pi.zero_apply, smul_zero]
-    exact mem_kuranishiZeroSet.1 x.property α (Finset.notMem_empty _)
+  invFun p :=
+    let hp := mem_deformationSupportLocus.1 p.property
+    ⟨⟨(0, Finset.extendByZero₂ (π := fun _ ↦ ℝ) B p.val.1, p.val.2.val),
+      zero_extend_mem_deformationSpace 𝒜 hIJ hJB p.val.1 p.val.2 hp.1 hp.2.2.1⟩,
+      mem_deformationSupport.2 ⟨rfl, p.val.2.property, hp.2.1⟩⟩
   left_inv p := Subtype.ext (Subtype.ext (Prod.ext (mem_deformationSupport.1 p.property).1.symm
     (Prod.ext (Finset.extendByZero₂_restrict₂ (π := fun _ ↦ ℝ) (hIJ.trans hJB)
       (mem_deformationSpace.1 p.val.property).2.1) rfl)))
@@ -177,21 +171,6 @@ theorem isOpenQuotientMap_deformationSupportProj :
         (supportHomeomorph 𝒜 hIJ hJB K).isOpenMap
 
 /-! ### Fibres of the projection -/
-
-/-- The restriction to `Z_K` of the action on the deformation space. -/
-instance instMulActionDeformationSupport (I : Finset A) :
-    MulAction ((α : B) → Γ α) (𝒜.deformationSupport I hJB K) :=
-  SubMulAction.mulAction (⟨𝒜.deformationSupport I hJB K, fun g _ hp ↦ by
-    rw [deformationSpace_smul_def, deformationAction_mem_deformationSupport_iff]
-    exact hp⟩ : SubMulAction ((α : B) → Γ α) (𝒜.deformationSpace I hJB))
-
-@[simp]
-theorem val_smul_deformationSupport (g : (α : B) → Γ α) (p : 𝒜.deformationSupport I hJB K) :
-    (g • p).val = g • p.val :=
-  (rfl)
-
-instance (I : Finset A) : ContinuousConstSMul ((α : B) → Γ α) (𝒜.deformationSupport I hJB K) :=
-  IsInducing.subtypeVal.continuousConstSMul id fun {g p} ↦ val_smul_deformationSupport 𝒜 hJB K g p
 
 /-- Isotropy changes the lift but not the parameter or base point. -/
 @[simp]
