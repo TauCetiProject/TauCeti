@@ -68,12 +68,12 @@ def faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Injective f) :
       F.toPointedCone G.toPointedCone
 
 @[simp]
-theorem faceOrderIso_apply (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)
+theorem toPointedCone_faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)
     (F : C.Face) :
     ((h.faceOrderIso hf F).val).toPointedCone = F.toPointedCone.map f := (rfl)
 
 @[simp]
-theorem faceOrderIso_symm_apply (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)
+theorem toPointedCone_faceOrderIso_symm (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)
     (G : Set.Iic (⟨_, h⟩ : D.Face)) :
     ((h.faceOrderIso hf).symm G).toPointedCone = G.val.toPointedCone.comap f := (rfl)
 
@@ -81,22 +81,22 @@ theorem faceOrderIso_symm_apply (h : (C.map f).IsFaceOf D) (hf : Function.Inject
 theorem mem_faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)
     (F : C.Face) {y : W} :
     y ∈ (h.faceOrderIso hf F).val ↔ ∃ x ∈ F, f x = y := by
-  rw [← Face.mem_toPointedCone, faceOrderIso_apply, mem_map]
+  rw [← Face.mem_toPointedCone, toPointedCone_faceOrderIso, mem_map]
   simp only [Face.mem_toPointedCone]
 
 @[simp]
 theorem mem_faceOrderIso_symm (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)
     (G : Set.Iic (⟨_, h⟩ : D.Face)) {x : V} :
     x ∈ (h.faceOrderIso hf).symm G ↔ f x ∈ G.val := by
-  rw [← Face.mem_toPointedCone, faceOrderIso_symm_apply, mem_comap, Face.mem_toPointedCone]
+  rw [← Face.mem_toPointedCone, toPointedCone_faceOrderIso_symm, mem_comap, Face.mem_toPointedCone]
 
 /-- The face correspondence preserves the dimension of each face. -/
 @[simp]
-theorem faceOrderIso_finrank_span (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)
+theorem finrank_span_faceOrderIso (h : (C.map f).IsFaceOf D) (hf : Function.Injective f)
     (F : C.Face) :
     Module.finrank R (Submodule.span R ((h.faceOrderIso hf F).val.toPointedCone : Set W)) =
       Module.finrank R (Submodule.span R (F.toPointedCone : Set V)) := by
-  rw [faceOrderIso_apply, PointedCone.coe_map, ← Submodule.map_span]
+  rw [toPointedCone_faceOrderIso, PointedCone.coe_map, ← Submodule.map_span]
   exact (Submodule.equivMapOfInjective _ hf _).finrank_eq.symm
 
 end PointedCone.IsFaceOf

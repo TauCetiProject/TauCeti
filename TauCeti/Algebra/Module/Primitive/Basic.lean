@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Free
+public import Mathlib.GroupTheory.Subgroup.Saturated
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -323,13 +324,11 @@ theorem exists_eq_nsmul_isPrimitive [Module.Free ℤ M] {v : M}
 primitive vectors. -/
 theorem IsPrimitive.map_of_saturated {N : Type*} [AddCommGroup N] [Module.Free ℤ N]
     {v : M} (hv : IsPrimitive v) {f : M →+ N} (hf : Function.Injective f)
-    (hsat : ∀ {k : ℤ} {w : N}, k ≠ 0 → k • w ∈ f.range → w ∈ f.range) :
+    (hsat : f.range.NSMulSaturated) :
     IsPrimitive (f v) := by
   obtain ⟨d, w, hd, hw, he⟩ := exists_eq_nsmul_isPrimitive (hv.map_ne_zero hf)
-  have hw' : w ∈ f.range := by
-    apply hsat (k := (d : ℤ)) (by positivity)
-    rw [natCast_zsmul, ← he]
-    exact ⟨v, rfl⟩
+  have hw' : w ∈ f.range :=
+    (hsat (he ▸ ⟨v, rfl⟩ : d • w ∈ f.range)).resolve_left hd.ne'
   obtain ⟨u, rfl⟩ := hw'
   rw [← map_nsmul] at he
   rw [he, hv.eq_one_of_eq_nsmul (hf he), one_smul]
