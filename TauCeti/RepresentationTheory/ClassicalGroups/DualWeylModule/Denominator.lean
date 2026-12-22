@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
@@ -38,6 +39,9 @@ over a commutative ring `R`, multiplication by `c` clears denominators in both d
   vector `w : BoundedSSYT N μ → R`.
 * `TauCeti.DualWeylModule.exists_prodGramMatrix_mulVec_eq_smul`: multi-place version for
   `prodGramMatrix` over any finite family of places `Φ`.
+* `TauCeti.DualWeylModule.exists_sum_prodGramMatrix_mulVec_smul_prod_bideterminant_eq_smul`: every
+  `f` in the multi-place dual Weyl module has `(∏ τ, c τ) • f` in the image of the multi-place Gram
+  polynomial map.
 * `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_bideterminant`: pairing a Gram
   polynomial with a standard bideterminant recovers `c * ξ U`.
 * `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_sum`: pairing two Gram polynomials
@@ -50,6 +54,10 @@ Adapted and generalized from `New.GL.exists_toPoly_eq_smul_of_weylGram_mul`,
 `New.fockPairing_toPoly_toPoly` in `src/Lib/GLn/SchurModule/GramMatrix.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to
 an arbitrary commutative ring `R` and arbitrary cleared inverse `gramMatrix R N μ * F = c • 1`.
+
+The multi-place bound for polynomials is adapted from `New.GL.exists_toPoly_eq_smul_of_weylGram_mul`
+in `src/Lib/GLn/SchurModule/GramMatrix.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0).
 -/
 
 public section
@@ -113,6 +121,28 @@ theorem exists_prodGramMatrix_mulVec_eq_smul {Φ : Type*} [Fintype Φ] [Decidabl
     rw [prodGramMatrix_def, ← kroneckerPi_mul]
     simp only [hGF, kroneckerPi_smul, kroneckerPi_one]
   exact ⟨kroneckerPi F *ᵥ w, mulVec_mulVec_eq_smul_of_mul_eq_smul hprod w⟩
+
+/-- **Multi-place dual Weyl module denominator bound.** Over a finite family of places `Φ`, if
+`gramMatrix R (N τ) (μ τ) * F τ = c τ • 1` at each `τ`, then every `f` in the multi-place dual Weyl
+module satisfies `∑ T, (prodGramMatrix R N μ *ᵥ ζ) T • b_T = (∏ τ, c τ) • f` for some vector `ζ`,
+where `b_T` is the product over `τ` of the standard bideterminants of the `T τ`. -/
+theorem exists_sum_prodGramMatrix_mulVec_smul_prod_bideterminant_eq_smul {Φ : Type*} [Fintype Φ]
+    [DecidableEq Φ] {N n : Φ → ℕ} {μ : Φ → YoungDiagram}
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] {c : Φ → R}
+    {F : ∀ τ, Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) R}
+    (hGF : ∀ τ, gramMatrix R (N τ) (μ τ) * F τ = c τ • 1) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    {f : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R}
+    (hf : f ∈ multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s) :
+    ∃ ζ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R,
+      ∑ T : ∀ τ, BoundedSSYT (N τ) (μ τ), (prodGramMatrix R N μ *ᵥ ζ) T •
+        ∏ τ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))) =
+          (∏ τ, c τ) • f := by
+  have hsum := congrArg Subtype.val ((multiStandardBasis R N hμ).sum_repr ⟨f, hf⟩)
+  simp only [Submodule.coe_sum, Submodule.coe_smul, coe_multiStandardBasis] at hsum
+  obtain ⟨ζ, hζ⟩ := exists_prodGramMatrix_mulVec_eq_smul hGF
+    ((multiStandardBasis R N hμ).repr ⟨f, hf⟩)
+  refine ⟨ζ, ?_⟩
+  simp only [hζ, Pi.smul_apply, smul_assoc, ← Finset.smul_sum, hsum]
 
 /-- **Jet pairing of a Gram polynomial with a standard bideterminant.** If the jet-pairing matrix
 `jetPairingMatrix R N μ hμ` satisfies `gramMatrix R N μ * jetPairingMatrix R N μ hμ = c • 1`, then
