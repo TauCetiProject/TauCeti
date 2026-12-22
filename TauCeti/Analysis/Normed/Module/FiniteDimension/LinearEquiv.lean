@@ -73,35 +73,18 @@ theorem isEmbedding_toContinuousLinearMapMonoidHom :
   -- The module topology on `Module.End 𝕜 E` agrees with the norm topology on `E →L[𝕜] E`.
   have : IsModuleTopology 𝕜 (E →L[𝕜] E) := isModuleTopologyOfFiniteDimensional
   have : CompleteSpace (E →L[𝕜] E) := FiniteDimensional.completeSpace 𝕜 _
-  have := IsModuleTopology.toContinuousAdd 𝕜 (Module.End 𝕜 E)
-  have := IsModuleTopology.toContinuousSMul 𝕜 (Module.End 𝕜 E)
   let ψ := Module.End.toContinuousLinearMap (𝕜 := 𝕜) E
-  let ψh : Module.End 𝕜 E ≃ₜ (E →L[𝕜] E) :=
-    { toEquiv := ψ.toEquiv
-      continuous_toFun := IsModuleTopology.continuous_of_linearMap ψ.toLinearMap
-      continuous_invFun := IsModuleTopology.continuous_of_linearMap ψ.symm.toLinearMap }
-  -- The invertible endomorphisms embed into `Module.End 𝕜 E`: their inverse is
-  -- `ψ⁻¹ ∘ Ring.inverse ∘ ψ`, continuous on the invertible elements.
-  have hval : IsEmbedding (Units.val : (Module.End 𝕜 E)ˣ → Module.End 𝕜 E) := by
-    refine Units.isEmbedding_val_mk' (f := fun T => ψ.symm (Ring.inverse (ψ T)))
-      (fun T hT => ?_) fun u => ?_
-    · obtain ⟨u, rfl⟩ := hT
-      have hinv : ContinuousAt (fun T => Ring.inverse (ψ T)) (u : Module.End 𝕜 E) :=
-        ContinuousAt.comp (g := Ring.inverse)
-          (NormedRing.inverse_continuousAt (Units.map (ψ : Module.End 𝕜 E →* E →L[𝕜] E) u))
-          ψh.continuous.continuousAt
-      exact (ψh.symm.continuous.continuousAt.comp hinv).continuousWithinAt
-    · change ψ.symm (Ring.inverse ((Units.map (ψ : Module.End 𝕜 E →* E →L[𝕜] E) u :
-        (E →L[𝕜] E)ˣ) : E →L[𝕜] E)) = _
-      rw [Ring.inverse_unit, Units.coe_map_inv]
-      exact ψ.symm_apply_apply _
-  -- The forward-and-inverse topology is transported from the invertible endomorphisms.
-  have hfwd : IsEmbedding (fun e : E ≃ₗ[𝕜] E => (e : Module.End 𝕜 E)) := by
-    convert hval.comp TauCeti.generalLinearContinuousMulEquiv.symm.toHomeomorph.isEmbedding
-      using 1
-    funext e
-    exact (TauCeti.coe_generalLinearContinuousMulEquiv_symm_apply e).symm
-  exact ψh.isEmbedding.comp hfwd
+  let ψh : Module.End 𝕜 E ≃ₜ* (E →L[𝕜] E) :=
+    .mk ψ.toMulEquiv (IsModuleTopology.continuous_of_linearMap ψ.toLinearMap)
+      (IsModuleTopology.continuous_of_linearMap ψ.symm.toLinearMap)
+  -- The forward-and-inverse topology is that of the units of `Module.End 𝕜 E`, hence of the units
+  -- of the complete normed algebra `E →L[𝕜] E`, which embed into it (`Units.isOpenEmbedding_val`).
+  convert Units.isOpenEmbedding_val.isEmbedding.comp
+    ((Units.mapContinuousMulEquiv ψh).isEmbedding.comp
+      TauCeti.generalLinearContinuousMulEquiv.symm.isEmbedding) using 1
+  have hψh : ⇑ψh = ψ := ContinuousMulEquiv.coe_mk _ _ _
+  funext e
+  simp [toContinuousLinearMapMonoidHom, hψh, ψ]
 
 /-- `LinearEquiv.toContinuousLinearMapMonoidHom` is continuous. -/
 @[fun_prop]
@@ -113,6 +96,6 @@ theorem continuous_toContinuousLinearMapMonoidHom :
 `(e, x) ↦ e x` is jointly continuous. -/
 instance : ContinuousSMul (E ≃ₗ[𝕜] E) E :=
   ⟨((continuous_toContinuousLinearMapMonoidHom.comp continuous_fst).clm_apply
-    continuous_snd).congr fun _ => rfl⟩
+    continuous_snd).congr fun _ => by simp [LinearEquiv.smul_def]⟩
 
 end LinearEquiv

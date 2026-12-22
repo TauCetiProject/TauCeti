@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlbertAlgebra.Compact.Determinant
 public import TauCeti.Algebra.Algebra.AutomorphismGroup
 import TauCeti.Algebra.AlbertAlgebra.Compact.Jordan
-import TauCeti.Algebra.Jordan.Euclidean
+import TauCeti.Algebra.Jordan.Basic
 
 /-!
 # The Cayley plane as the trace-one idempotents of the compact Albert algebra
@@ -41,8 +41,9 @@ An automorphism of `J` preserves products and, once `3` is invertible, the trace
 gives the action of the automorphism group `TauCeti.automorphismGroup R J` on `𝕆P²`. The three
 diagonal idempotents `Eᵢ` lie in the Cayley plane.
 
-The topology of `𝕆P²` over `ℝ`, its compactness and the compactness of `F₄`, are in
-`TauCeti/Analysis/AlbertAlgebra/CayleyPlane.lean`.
+The topology of `𝕆P²` over `ℝ` and its compactness are in
+`TauCeti/Analysis/AlbertAlgebra/CayleyPlane.lean`, and the compactness of `F₄` is in
+`TauCeti/Analysis/AlbertAlgebra/AutomorphismGroup.lean`.
 
 ## Main definitions
 
