@@ -5,21 +5,31 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
+public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 import Mathlib.Tactic
+import TauCeti.Algebra.Algebra.ScalarCommute
 
 /-!
-# Products of divided powers of `Fᵢ` with the terms of a `q`-commutator string
+# The `q`-commutator string of a weight vector under `Eᵢ`
 
-Let `w` be an element of the quantized enveloping algebra which commutes with `Fᵢ` and has weight
-`-R ≤ 0` for `Kᵢ`, and let `s_t = qCommString qᵢ (-R) Eᵢ w t` be the terms of its string under
-`Eᵢ`. When `[b]ᵢ!` and `[t]ᵢ!` are nonzero and `t ≤ R`, this file expands `Fᵢ^(b) s_t` in the
-products `s_(t-m) Fᵢ^(b-m) Kᵢ^(-m)`. The matching expansion of `Eᵢ^(c) w` in the products
+Let `w` be an element of the quantized enveloping algebra of weight `a` for `Kᵢ`, and let
+`s_t = qCommString qᵢ a Eᵢ w t` be the terms of its string under `Eᵢ`. Then `s_t` has weight
+`a + 2t` for `Kᵢ`. If `w` commutes with `Fᵢ` and `[r + 1]ᵢ! ≠ 0`, then
+`[s_(r+1), Fᵢ] = -[-a - r]ᵢ s_r Kᵢ⁻¹`.
+
+Let `w` commute with `Fᵢ` and have weight `a = -R ≤ 0`. When `[b]ᵢ!` and `[t]ᵢ!` are nonzero and
+`t ≤ R`, this file expands `Fᵢ^(b) s_t` in the products `s_(t-m) Fᵢ^(b-m) Kᵢ^(-m)`. The matching
+expansion of `Eᵢ^(c) w` in the products
 `s_t Eᵢ^(c-t)`, for `[c]ᵢ! ≠ 0`, holds in any algebra and is
 `TauCeti.quantumDividedPower_mul_eq_sum_qCommString`.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.simpleK_mul_qCommString`,
+  `TauCeti.QuantizedEnvelopingAlgebra.simpleKInv_mul_qCommString`: the weights of `s_r`.
+* `TauCeti.QuantizedEnvelopingAlgebra.qCommString_succ_mul_f_sub`: the commutator of `s_(r+1)` and
+  `Fᵢ`, when `[r + 1]ᵢ! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_mul_qCommString`: the expansion of
   `Fᵢ^(b) s_t`.
 
@@ -46,6 +56,120 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 local notation "qi" => q ^ D.symmetrizer i
 local notation "S" => qCommString qi a (e D q i) w
+
+/-! ### Weights, and the commutator with `Fᵢ` -/
+
+/-- If `w` has weight `a` for `Kᵢ`, then `s_r` has weight `a + 2r` for `Kᵢ`. -/
+theorem simpleK_mul_qCommString (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ) :
+    simpleK D q i * S r = qi ^ (a + 2 * r) • (S r * simpleK D q i) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · -- For `q = 0` the relation `Kᵢ Eᵢ = qᵢ² Eᵢ Kᵢ` gives `Eᵢ = 0`, so `s_r = 0` for `r ≠ 0`.
+    have he : e D (0 : K) i = 0 := by
+      have h := simpleK_mul_e D (0 : K) i i
+      rw [D.cartan_apply_self, zero_pow (D.symmetrizer_pos i).ne', zero_zpow _ two_ne_zero,
+        zero_smul] at h
+      rw [← simpleKInv_mul_simpleK_assoc D (0 : K) i (e D (0 : K) i), h, mul_zero]
+    rcases Nat.eq_zero_or_pos r with rfl | hr
+    · simpa using hK
+    · have hS : qCommString ((0 : K) ^ D.symmetrizer i) a (e D (0 : K) i) w r = 0 := by
+        rw [qCommString_def, he]
+        refine sum_eq_zero fun t _ => ?_
+        rcases eq_or_ne t 0 with rfl | ht
+        · rw [quantumDividedPower_zero_elem _ (by omega : r - 0 ≠ 0), zero_mul, zero_mul, smul_zero]
+        · rw [quantumDividedPower_zero_elem _ ht, mul_zero, smul_zero]
+      rw [hS, mul_zero, zero_mul, smul_zero]
+  have hqi : qi ≠ 0 := pow_ne_zero _ hq
+  have hE (n : ℕ) : simpleK D q i * quantumDividedPower qi (e D q i) n =
+      qi ^ (2 * n : ℤ) • (quantumDividedPower qi (e D q i) n * simpleK D q i) := by
+    rw [mul_quantumDividedPower_of_mul_eq_smul_mul qi (simpleK_mul_e D q i i) n,
+      D.cartan_apply_self, ← zpow_natCast, ← zpow_mul]
+  rw [qCommString_def, mul_sum, sum_mul, smul_sum]
+  refine sum_congr rfl fun t ht => ?_
+  have ht : t ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ht)
+  rw [mul_smul_comm, smul_mul_assoc, smul_comm (qi ^ (a + 2 * r))]
+  congr 1
+  rw [mul_mul_of_mul_eq_smul_mul (mul_mul_of_mul_eq_smul_mul (hE (r - t)) hK) (hE t),
+    ← zpow_add₀ hqi, ← zpow_add₀ hqi]
+  congr 2
+  push_cast [Nat.cast_sub ht]
+  ring
+
+/-- If `w` has weight `a` for `Kᵢ`, then `s_r` has weight `-(a + 2r)` for `Kᵢ⁻¹`. -/
+theorem simpleKInv_mul_qCommString (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i))
+    (r : ℕ) : simpleKInv D q i * S r = qi ^ (-(a + 2 * r)) • (S r * simpleKInv D q i) := by
+  have h := congrArg (simpleKInv D q i * · * simpleKInv D q i) (simpleK_mul_qCommString hK r)
+  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK_assoc,
+    simpleK_mul_simpleKInv, mul_one] at h
+  by_cases h0 : qi ^ (a + 2 * r) = 0
+  · have hS : S r = 0 := by
+      rw [← mul_one (S r), ← simpleKInv_mul_simpleK D q i, ← mul_assoc, h, h0, zero_smul, zero_mul]
+    rw [hS, mul_zero, zero_mul, smul_zero]
+  · rw [h, smul_smul, zpow_neg, inv_mul_cancel₀ h0, one_smul]
+
+/-- One step of the recursion for `qCommString_succ_mul_f_sub`: if `[s_r, Fᵢ] = -[-a-r+1] y Kᵢ⁻¹`
+and the twisted commutator of `Eᵢ` with `y` is `[r] s_r`, then
+`[s_(r+1), Fᵢ] = -[-a-r] s_r Kᵢ⁻¹`. -/
+private theorem qCommString_succ_mul_f_sub_step
+    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ)
+    (hr : quantumFactorial qi (r + 1) ≠ 0) (y : QuantizedEnvelopingAlgebra D q)
+    (hδ : S r * f D q i - f D q i * S r =
+      -quantumInteger qi (-a - r + 1) • (y * simpleKInv D q i))
+    (hy : e D q i * y - qi ^ (a + 2 * r - 2) • (y * e D q i) = quantumInteger qi r • S r) :
+    S (r + 1) * f D q i - f D q i * S (r + 1) =
+      -quantumInteger qi (-a - r) • (S r * simpleKInv D q i) := by
+  have hqi : qi ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero r) hr
+  have hKE : simpleKInv D q i * e D q i = qi ^ (-2 : ℤ) • (e D q i * simpleKInv D q i) := by
+    rw [simpleKInv_mul_e, D.cartan_apply_self]
+  have hcomm : (e D q i * f D q i - f D q i * e D q i) * S r -
+      qi ^ (a + 2 * r) • (S r * (e D q i * f D q i - f D q i * e D q i)) =
+      quantumInteger qi (a + 2 * r) • (S r * simpleKInv D q i) := by
+    rw [e_mul_f_sub_f_mul_e_self, quantumInteger_def]
+    simp only [smul_mul_assoc, sub_mul, mul_sub, mul_smul_comm, simpleK_mul_qCommString hK,
+      simpleKInv_mul_qCommString hK, zpow_neg]
+    module
+  have h1 : quantumInteger qi ((r : ℤ) + 1) ≠ 0 :=
+    quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr
+  have hraise := mul_qCommString_sub (a := a) (e D q i) w hr
+  have hw : qi ^ (a + 2 * r) * qi ^ (-2 : ℤ) = qi ^ (a + 2 * r - 2) := by
+    rw [← zpow_add₀ hqi]; ring_nf
+  have hB : e D q i * (S r * f D q i - f D q i * S r) -
+      qi ^ (a + 2 * r) • ((S r * f D q i - f D q i * S r) * e D q i) =
+      -(quantumInteger qi (-a - r + 1) * quantumInteger qi r) • (S r * simpleKInv D q i) := by
+    have hy' := congrArg (· * simpleKInv D q i) hy
+    simp only [sub_mul, smul_mul_assoc, ← hw, ← smul_smul] at hy'
+    rw [hδ, smul_mul_assoc, mul_smul_comm, mul_assoc y, hKE, mul_smul_comm, ← mul_assoc,
+      ← mul_assoc]
+    linear_combination (norm := module) (-quantumInteger qi (-a - r + 1)) • hy'
+  have hsub := quantumInteger_sub qi r (-a - r)
+  rw [show (r : ℤ) - (-a - r) = a + 2 * r by ring] at hsub
+  refine smul_right_injective _ h1 ?_
+  simp only
+  rw [smul_sub, ← smul_mul_assoc, ← mul_smul_comm, ← hraise, commutator_twistedComm_left,
+    hcomm, hB, hsub, smul_smul]
+  module
+
+/-- The commutator of a string term with `Fᵢ`: if `w` commutes with `Fᵢ` and has weight `a` for
+`Kᵢ`, and `[r+1]ᵢ! ≠ 0`, then `[s_(r+1), Fᵢ] = -[-a-r]ᵢ s_r Kᵢ⁻¹`. -/
+theorem qCommString_succ_mul_f_sub (hF : w * f D q i = f D q i * w)
+    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ)
+    (hr : quantumFactorial qi (r + 1) ≠ 0) :
+    S (r + 1) * f D q i - f D q i * S (r + 1) =
+      -quantumInteger qi (-a - r) • (S r * simpleKInv D q i) := by
+  induction r with
+  | zero =>
+    refine qCommString_succ_mul_f_sub_step hK 0 hr 0 ?_ ?_
+    · rw [qCommString_zero, hF, sub_self, zero_mul, smul_zero]
+    · simp
+  | succ r ih =>
+    refine qCommString_succ_mul_f_sub_step hK (r + 1) hr (S r) ?_ ?_
+    · rw [ih (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hr)]
+      congr 3; push_cast; ring_nf
+    · have h := mul_qCommString_sub (a := a) (e D q i) w
+        (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hr)
+      convert h using 3
+      all_goals push_cast; ring_nf
+
+/-! ### Products with divided powers of `Fᵢ` -/
 
 /-- The scalar identity adding the two halves of the recursion for
 `quantumDividedPower_f_mul_qCommString`. -/

@@ -8,8 +8,8 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 
-import TauCeti.Algebra.Algebra.ScalarCommute
 import TauCeti.Data.Nat.Choose.Basic
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.QCommString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 /-!
@@ -29,8 +29,6 @@ the braid images.
 
 * `adStringE_serreLength_eq_zero`: `x_(1 - aᵢⱼ) = 0` for `i ≠ j` with `[1 - aᵢⱼ]_(qᵢ)! ≠ 0`, the
   quantum Serre relation.
-* `qCommString_succ_mul_f_sub`: for the string `sᵣ` under `Eᵢ` of any `w` which commutes with `Fᵢ`
-  and has weight `a` for `Kᵢ`, `sᵣ₊₁ Fᵢ - Fᵢ sᵣ₊₁ = -[-a - r]ᵢ sᵣ Kᵢ⁻¹` when `[r + 1]ᵢ! ≠ 0`.
 * `adStringE_succ_mul_f_sub`: `xᵣ₊₁ Fᵢ - Fᵢ xᵣ₊₁ = -[-aᵢⱼ - r]ᵢ xᵣ Kᵢ⁻¹`, and its Chevalley
   image `adStringF_succ_mul_e_sub`.
 * `adStringE_one_eq_reverse`, `adStringF_one_eq_reverse`: the strings of length one of `j` over
@@ -63,117 +61,7 @@ open Finset
 
 namespace TauCeti
 
-
-
 namespace QuantizedEnvelopingAlgebra
-
-/-! ### Strings of a weight vector commuting with `Fᵢ` -/
-
-section QCommString
-
-variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
-  {D : CartanDatum ι X Y} {q : K} {i : ι} {a : ℤ} {w : QuantizedEnvelopingAlgebra D q}
-
-local notation "qi" => q ^ D.symmetrizer i
-local notation "S" => qCommString qi a (e D q i) w
-
-/-- For `q ≠ 0`, if `w` has weight `a` for `Kᵢ`, then `s_r` has weight `a + 2r` for `Kᵢ`. -/
-theorem simpleK_mul_qCommString (hq : q ≠ 0)
-    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ) :
-    simpleK D q i * S r = qi ^ (a + 2 * r) • (S r * simpleK D q i) := by
-  have hqi : qi ≠ 0 := pow_ne_zero _ hq
-  have hE (n : ℕ) : simpleK D q i * quantumDividedPower qi (e D q i) n =
-      qi ^ (2 * n : ℤ) • (quantumDividedPower qi (e D q i) n * simpleK D q i) := by
-    rw [mul_quantumDividedPower_of_mul_eq_smul_mul qi (simpleK_mul_e D q i i) n,
-      D.cartan_apply_self, ← zpow_natCast, ← zpow_mul]
-  rw [qCommString_def, mul_sum, sum_mul, smul_sum]
-  refine sum_congr rfl fun t ht => ?_
-  have ht : t ≤ r := Nat.lt_succ_iff.mp (mem_range.mp ht)
-  rw [mul_smul_comm, smul_mul_assoc, smul_comm (qi ^ (a + 2 * r))]
-  congr 1
-  rw [mul_mul_of_mul_eq_smul_mul (mul_mul_of_mul_eq_smul_mul (hE (r - t)) hK) (hE t),
-    ← zpow_add₀ hqi, ← zpow_add₀ hqi]
-  congr 2
-  push_cast [Nat.cast_sub ht]
-  ring
-
-/-- For `q ≠ 0`, if `w` has weight `a` for `Kᵢ`, then `s_r` has weight `-(a + 2r)` for `Kᵢ⁻¹`. -/
-theorem simpleKInv_mul_qCommString (hq : q ≠ 0)
-    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ) :
-    simpleKInv D q i * S r = qi ^ (-(a + 2 * r)) • (S r * simpleKInv D q i) := by
-  have hqi : qi ≠ 0 := pow_ne_zero _ hq
-  have h := congrArg (simpleKInv D q i * · * simpleKInv D q i) (simpleK_mul_qCommString hq hK r)
-  simp only [mul_smul_comm, smul_mul_assoc, mul_assoc, simpleKInv_mul_simpleK_assoc,
-    simpleK_mul_simpleKInv, mul_one] at h
-  rw [h, smul_smul, ← zpow_add₀ hqi, neg_add_cancel, zpow_zero, one_smul]
-
-/-- One step of the recursion for `qCommString_succ_mul_f_sub`: if `[s_r, Fᵢ] = -[-a-r+1] y Kᵢ⁻¹`
-and the twisted commutator of `Eᵢ` with `y` is `[r] s_r`, then
-`[s_(r+1), Fᵢ] = -[-a-r] s_r Kᵢ⁻¹`. -/
-private theorem qCommString_succ_mul_f_sub_step
-    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ)
-    (hr : quantumFactorial qi (r + 1) ≠ 0) (y : QuantizedEnvelopingAlgebra D q)
-    (hδ : S r * f D q i - f D q i * S r =
-      -quantumInteger qi (-a - r + 1) • (y * simpleKInv D q i))
-    (hy : e D q i * y - qi ^ (a + 2 * r - 2) • (y * e D q i) = quantumInteger qi r • S r) :
-    S (r + 1) * f D q i - f D q i * S (r + 1) =
-      -quantumInteger qi (-a - r) • (S r * simpleKInv D q i) := by
-  have hqi : qi ≠ 0 := ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero r) hr
-  have hq : q ≠ 0 := by
-    rintro rfl
-    exact hqi (zero_pow (D.symmetrizer_pos i).ne')
-  have hKE : simpleKInv D q i * e D q i = qi ^ (-2 : ℤ) • (e D q i * simpleKInv D q i) := by
-    rw [simpleKInv_mul_e, D.cartan_apply_self]
-  have hcomm : (e D q i * f D q i - f D q i * e D q i) * S r -
-      qi ^ (a + 2 * r) • (S r * (e D q i * f D q i - f D q i * e D q i)) =
-      quantumInteger qi (a + 2 * r) • (S r * simpleKInv D q i) := by
-    rw [e_mul_f_sub_f_mul_e_self, quantumInteger_def]
-    simp only [smul_mul_assoc, sub_mul, mul_sub, mul_smul_comm, simpleK_mul_qCommString hq hK,
-      simpleKInv_mul_qCommString hq hK, zpow_neg]
-    module
-  have h1 : quantumInteger qi ((r : ℤ) + 1) ≠ 0 :=
-    quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr
-  have hraise := mul_qCommString_sub (a := a) (e D q i) w hr
-  have hw : qi ^ (a + 2 * r) * qi ^ (-2 : ℤ) = qi ^ (a + 2 * r - 2) := by
-    rw [← zpow_add₀ hqi]; ring_nf
-  have hB : e D q i * (S r * f D q i - f D q i * S r) -
-      qi ^ (a + 2 * r) • ((S r * f D q i - f D q i * S r) * e D q i) =
-      -(quantumInteger qi (-a - r + 1) * quantumInteger qi r) • (S r * simpleKInv D q i) := by
-    have hy' := congrArg (· * simpleKInv D q i) hy
-    simp only [sub_mul, smul_mul_assoc, ← hw, ← smul_smul] at hy'
-    rw [hδ, smul_mul_assoc, mul_smul_comm, mul_assoc y, hKE, mul_smul_comm, ← mul_assoc,
-      ← mul_assoc]
-    linear_combination (norm := module) (-quantumInteger qi (-a - r + 1)) • hy'
-  have hsub := quantumInteger_sub qi r (-a - r)
-  rw [show (r : ℤ) - (-a - r) = a + 2 * r by ring] at hsub
-  refine smul_right_injective _ h1 ?_
-  simp only
-  rw [smul_sub, ← smul_mul_assoc, ← mul_smul_comm, ← hraise, commutator_twistedComm_left,
-    hcomm, hB, hsub, smul_smul]
-  module
-
-/-- The commutator of a string term with `Fᵢ`: if `w` commutes with `Fᵢ` and has weight `a` for
-`Kᵢ`, and `[r+1]ᵢ! ≠ 0`, then `[s_(r+1), Fᵢ] = -[-a-r]ᵢ s_r Kᵢ⁻¹`. -/
-theorem qCommString_succ_mul_f_sub (hF : w * f D q i = f D q i * w)
-    (hK : simpleK D q i * w = qi ^ a • (w * simpleK D q i)) (r : ℕ)
-    (hr : quantumFactorial qi (r + 1) ≠ 0) :
-    S (r + 1) * f D q i - f D q i * S (r + 1) =
-      -quantumInteger qi (-a - r) • (S r * simpleKInv D q i) := by
-  induction r with
-  | zero =>
-    refine qCommString_succ_mul_f_sub_step hK 0 hr 0 ?_ ?_
-    · rw [qCommString_zero, hF, sub_self, zero_mul, smul_zero]
-    · simp
-  | succ r ih =>
-    refine qCommString_succ_mul_f_sub_step hK (r + 1) hr (S r) ?_ ?_
-    · rw [ih (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hr)]
-      congr 3; push_cast; ring_nf
-    · have h := mul_qCommString_sub (a := a) (e D q i) w
-        (quantumFactorial_ne_zero_of_le (Nat.le_succ _) hr)
-      convert h using 3
-      all_goals push_cast; ring_nf
-
-end QCommString
 
 section AdString
 
