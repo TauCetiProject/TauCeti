@@ -29,8 +29,9 @@ gives the same limit: with `φᵢ`, `mᵢ` the characteristic function and mean 
 
 * `TauCeti.Probability.tendsto_charFun_mul_div_sqrt_pow`: `ψ(σ u / √n)ⁿ` tends to
   `charFun (gaussianReal 0 σ²) u`.
-* `TauCeti.Probability.tendsto_charFun_mul_exp_neg_pow_of_integral_abs_pow_three_le`: the version
-  for triangular arrays with convergent variances and bounded third absolute central moments.
+* `TauCeti.Probability.tendsto_charFun_mul_exp_neg_pow_of_integral_abs_sub_integral_pow_three_le`:
+  the version for triangular arrays with convergent variances and bounded third absolute central
+  moments.
 -/
 
 public section
@@ -60,9 +61,9 @@ be probability laws on `ℝ` with means `mᵢ`, variances converging to `v`, and
 central moments eventually finite and at most `C`, and let `N i → ∞`. If `φᵢ` is the characteristic
 function of `μ i`, then `(φᵢ(u / √Nᵢ) exp (-i (u / √Nᵢ) mᵢ))^Nᵢ` tends to the characteristic
 function `exp (-v u² / 2)` of the centred normal law of variance `v`. -/
-theorem tendsto_charFun_mul_exp_neg_pow_of_integral_abs_pow_three_le {ι : Type*} {l : Filter ι}
-    {N : ι → ℕ} (hN : Tendsto N l atTop) {μ : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (μ i)]
-    {v : ℝ≥0} (hvar : Tendsto (fun i ↦ Var[id; μ i]) l (𝓝 v))
+theorem tendsto_charFun_mul_exp_neg_pow_of_integral_abs_sub_integral_pow_three_le {ι : Type*}
+    {l : Filter ι} {N : ι → ℕ} (hN : Tendsto N l atTop) {μ : ι → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (μ i)] {v : ℝ≥0} (hvar : Tendsto (fun i ↦ Var[id; μ i]) l (𝓝 v))
     (hmem : ∀ᶠ i in l, MemLp id 3 (μ i)) {C : ℝ}
     (hC : ∀ᶠ i in l, ∫ x, |x - ∫ y, y ∂μ i| ^ 3 ∂μ i ≤ C) (u : ℝ) :
     Tendsto (fun i ↦ (charFun (μ i) (u / √(N i)) *

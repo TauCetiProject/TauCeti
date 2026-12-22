@@ -96,8 +96,8 @@ variable {ι : Type*} {l : Filter ι} {N : ι → ℕ} {μ : ι → Measure ℤ}
 
 /-- The laws `μ i` are eventually cubically integrable, and their third absolute central moments
 are eventually at most `8 C`, when the third absolute moments are eventually at most `C`. -/
-private theorem eventually_memLp_and_integral_abs_pow_three_le [∀ i, IsProbabilityMeasure (μ i)]
-    (hC : ∀ᶠ i in l, ∫⁻ k, ‖(k : ℝ)‖ₑ ^ 3 ∂μ i ≤ C) :
+private theorem eventually_memLp_and_integral_abs_sub_integral_pow_three_le
+    [∀ i, IsProbabilityMeasure (μ i)] (hC : ∀ᶠ i in l, ∫⁻ k, ‖(k : ℝ)‖ₑ ^ 3 ∂μ i ≤ C) :
     ∀ᶠ i in l, MemLp id 3 ((μ i).map (Int.cast : ℤ → ℝ)) ∧
       ∫ x, |x - ∫ y, y ∂(μ i).map (Int.cast : ℤ → ℝ)| ^ 3 ∂(μ i).map (Int.cast : ℤ → ℝ) ≤
         8 * C := by
@@ -160,7 +160,7 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
   set V := Var[fun j : ℤ ↦ (j : ℝ); ν]
   obtain ⟨hV, hvar⟩ : 0 < V ∧ Tendsto (fun i ↦ Var[id; (μ i).map (Int.cast : ℤ → ℝ)]) l (𝓝 V) :=
     variance_pos_and_tendsto_variance hweak hν hC
-  have hmom := eventually_memLp_and_integral_abs_pow_three_le hC
+  have hmom := eventually_memLp_and_integral_abs_sub_integral_pow_three_le hC
   -- The characteristic functions `χ i` of the centred laws.
   set m : ι → ℝ := fun i ↦ ∫ x, x ∂(μ i).map (Int.cast : ℤ → ℝ)
   set χ : ι → ℝ → ℂ := fun i t ↦ charFun ((μ i).map (Int.cast : ℤ → ℝ)) t *
@@ -173,7 +173,7 @@ theorem localLimit_lattice_triangularArray [l.IsCountablyGenerated]
       cexp (t * m i * I) * χ i t := by
     rw [mul_left_comm, ← Complex.exp_add, neg_mul, add_neg_cancel, Complex.exp_zero, mul_one]
   have hv : V.toNNReal ≠ 0 := by simpa using hV
-  have hlim (u : ℝ) := tendsto_charFun_mul_exp_neg_pow_of_integral_abs_pow_three_le hN
+  have hlim (u : ℝ) := tendsto_charFun_mul_exp_neg_pow_of_integral_abs_sub_integral_pow_three_le hN
     (by rwa [Real.coe_toNNReal _ hV.le]) (hmom.mono fun _ h ↦ h.1) (hmom.mono fun _ h ↦ h.2) u
   -- The bounds near `0` and away from `0`, both uniform over the late rows.
   obtain ⟨δ₀, hδ₀, hsmall₀⟩ := exists_eventually_forall_norm_charFun_le_exp hV hvar hmom
@@ -241,8 +241,8 @@ theorem localLimit_lattice_triangularArray_of_hasMaximalSpan [l.IsCountablyGener
     push_cast
     gcongr
   filter_upwards [localLimit_lattice_triangularArray hN hμ' hν.hasMaximalSpanOne_map_sub_ediv hC'
-    (d * ε) (by positivity), hdvd, eventually_memLp_and_integral_abs_pow_three_le hC'] with
-    i hi hdi hmem k
+    (d * ε) (by positivity), hdvd,
+    eventually_memLp_and_integral_abs_sub_integral_pow_three_le hC'] with i hi hdi hmem k
   have hmean : ∫ j, (j : ℝ) ∂μ i = c + d * ∫ j, (j : ℝ) ∂(μ i).map f := by
     have hint : Integrable (fun k ↦ (f k : ℝ)) (μ i) :=
       ((hmem.1.integrable (by norm_num)).comp_measurable .of_discrete).comp_measurable .of_discrete
