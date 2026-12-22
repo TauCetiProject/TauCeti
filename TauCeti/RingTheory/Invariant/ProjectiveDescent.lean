@@ -81,7 +81,7 @@ theorem finite_invariants_of_span_fixedPoints_eq_top [Fintype G] [Module.Finite 
       (hspan ▸ Submodule.mem_top : c • n ∈ Submodule.span B (s : Set N))
     rw [← hcn, ← hf, map_sum, AddSubmonoidClass.coe_finsetSum]
     refine sum_mem fun x hx ↦ ?_
-    obtain ⟨a, -, ha⟩ := trace_smul_of_mem_invariants A B G N (f x)
+    obtain ⟨a, -, ha⟩ := exists_normInvariants_smul_eq_smul_of_mem_invariants A B G N (f x)
       ((Representation.mem_invariants _ _).2 fun g ↦ hs hx g)
     rw [ha]
     exact Submodule.smul_mem _ _ (Submodule.subset_span hx)

@@ -111,8 +111,9 @@ variable (A B G : Type*) [CommRing A] [Semiring B] [Algebra A B] [Group G] [MulS
 /-- Let a finite group `G` act on `B` with ring of invariants the image of `A`, and semilinearly
 on `N`. For an invariant `m`, the trace of `b • m` is `a • m`, where `a ∈ A` has as image the trace
 of `b`. -/
-theorem trace_smul_of_mem_invariants [Fintype G] [Algebra.IsInvariant A B G] (b : B)
-    {m : N} (hm : m ∈ (Representation.ofDistribMulAction A G N).invariants) :
+theorem exists_normInvariants_smul_eq_smul_of_mem_invariants [Fintype G]
+    [Algebra.IsInvariant A B G] (b : B) {m : N}
+    (hm : m ∈ (Representation.ofDistribMulAction A G N).invariants) :
     ∃ a : A, algebraMap A B a = ∑ g : G, g • b ∧
       (Representation.ofDistribMulAction A G N).normInvariants (b • m) = a • ⟨m, hm⟩ := by
   obtain ⟨a, ha⟩ := Algebra.IsInvariant.isInvariant (A := A) _ (smul_sum_smul (G := G) · b)
@@ -186,7 +187,8 @@ private theorem bijective_liftBaseChange_subtype_invariants [Finite G] [Algebra.
       have key (p : B × B) :
           p.1 ⊗ₜ[A] (Representation.ofDistribMulAction A G N).normInvariants (p.2 • φ (b ⊗ₜ m)) =
           (p.1 * ∑ g : G, g • (p.2 * b)) ⊗ₜ m := by
-        obtain ⟨a, ha, h⟩ := trace_smul_of_mem_invariants A B G N (p.2 * b) m.property
+        obtain ⟨a, ha, h⟩ :=
+          exists_normInvariants_smul_eq_smul_of_mem_invariants A B G N (p.2 * b) m.property
         simp only [φ, LinearMap.liftBaseChange_tmul, Submodule.subtype_apply, smul_smul, h,
           tmul_smul, smul_tmul', Algebra.smul_def, ← ha, mul_comm _ p.1]
       -- The dual basis identity for `B` itself, acting on itself by multiplication.
