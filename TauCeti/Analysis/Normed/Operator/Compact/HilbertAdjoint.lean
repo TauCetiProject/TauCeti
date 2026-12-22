@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Adjoint
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.Compact
-import TauCeti.Analysis.Normed.Operator.Compact.StrongConvergence
-import TauCeti.Analysis.OperatorIdeal.Family.SymmetricGauge.Density
 
 /-!
 # Compactness of Hilbert-space adjoints
@@ -32,16 +30,11 @@ approximation numbers.
 * `IsCompactOperator.star`: on a Hilbert space, `star T` is compact when `T` is.
 * `ContinuousLinearMap.isCompactOperator_star_iff`: `star T` is compact exactly when `T` is.
 * `IsCompactOperator.conjStarAlgEquiv`: conjugating by a unitary preserves compactness.
-* `IsCompactOperator.tendsto_starProjection_comp_comp`: if orthogonal projections converge
-  strongly to the identity, the compressions `P T P'` of a compact operator `T` converge to `T` in
-  norm. This is the supremum-gauge case of
-  `TauCeti.SymmetricGauge.tendsto_opGauge_sub_starProjection_comp_comp`.
 -/
 
 public section
 
-open Filter
-open scoped InnerProduct NNReal Topology
+open scoped InnerProduct
 
 namespace IsCompactOperator
 
@@ -68,31 +61,6 @@ theorem conjStarAlgEquiv {T : E →L[𝕜] E} (hT : IsCompactOperator T) (U : E 
   rw [LinearIsometryEquiv.conjStarAlgEquiv_apply, ContinuousLinearMap.coe_comp,
     ContinuousLinearMap.coe_comp]
   exact (hT.comp_clm _).clm_comp _
-
-/-- **Compressions of a compact operator converge in norm.** If the orthogonal projections onto
-the closed subspaces `U i` of `E` and `V i` of `F` converge strongly to the identities, then the
-compressions `P_{V i} T P_{U i}` of a compact operator `T : E → F` converge to `T` in norm. -/
-theorem tendsto_starProjection_comp_comp {ι : Type*} {l : Filter ι} {T : E →L[𝕜] F}
-    (hT : IsCompactOperator T) {U : ι → Submodule 𝕜 E} {V : ι → Submodule 𝕜 F}
-    [∀ i, (U i).HasOrthogonalProjection] [∀ i, (V i).HasOrthogonalProjection]
-    (hU : ∀ x, Tendsto (fun i ↦ (U i).starProjection x) l (𝓝 x))
-    (hV : ∀ y, Tendsto (fun i ↦ (V i).starProjection y) l (𝓝 y)) :
-    Tendsto (fun i ↦ (V i).starProjection ∘L T ∘L (U i).starProjection) l (𝓝 T) := by
-  -- The supremum gauge induces the operator norm. In it, compactness of `T` and of `T†` gives the
-  -- two strong-to-norm hypotheses of the gauge approximation theorem.
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp
-    (TauCeti.SymmetricGauge.supGauge.tendsto_opGauge_sub_starProjection_comp_comp (X := T)
-      (fun hA hlim ↦ ?_) (fun hA hlim ↦ ?_) hU hV)).congr fun i ↦ ?_
-  · simp_rw [TauCeti.SymmetricGauge.opGauge_supGauge]
-    exact (continuous_eNorm.tendsto' 0 0 eNorm_zero).comp
-      (ContinuousLinearMap.tendsto_comp_zero_of_isCompactOperator
-        (fun i ↦ by exact_mod_cast hA i) hlim T hT)
-  · simp_rw [TauCeti.SymmetricGauge.opGauge_supGauge]
-    exact (continuous_eNorm.tendsto' 0 0 eNorm_zero).comp
-      (ContinuousLinearMap.tendsto_comp_zero_of_isCompactOperator
-        (fun i ↦ by exact_mod_cast hA i) hlim _ hT.adjoint)
-  · simp [TauCeti.SymmetricGauge.opGauge_supGauge, norm_sub_rev]
 
 end Adjoint
 
