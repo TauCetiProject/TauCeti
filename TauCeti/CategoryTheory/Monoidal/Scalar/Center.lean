@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Center.Preadditive
+public import TauCeti.CategoryTheory.Center.Nilpotent
 public import TauCeti.CategoryTheory.Monoidal.Scalar
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
@@ -17,6 +18,8 @@ the corresponding variable, each scalar gives a natural endomorphism of the iden
 by tensoring on the left or on the right and conjugating by the corresponding unitor.
 Both constructions are ring homomorphisms into the categorical center. Evaluation at
 the unit recovers the scalar, so both are injective. In a braided category they agree.
+The right action on a tensor product `X ⊗ Y` is the action on `Y` whiskered by `X`, and a scalar
+`r` acts nilpotently on `X` exactly when `X ◁ rⁿ = 0` for some `n`.
 The construction extends `TauCeti.WeakSymmetricTensorStructure.unitEndAction`, which gives
 a left monoid action, to additive left and right actions in monoidal categories.
 
@@ -78,6 +81,11 @@ theorem scalarRightRingHom_app_unit [(tensoringRight C).Additive] (r : End (𝟙
   rw [scalarRightRingHom_app, ← unitors_inv_equal, ← unitors_equal, leftUnitor_naturality,
     Iso.inv_hom_id_assoc]
 
+/-- The right action of a scalar on a tensor product is the action on the right factor. -/
+theorem scalarRightRingHom_app_tensor [(tensoringRight C).Additive] (r : End (𝟙_ C)) (X Y : C) :
+    (scalarRightRingHom C r).app (X ⊗ Y) = X ◁ (scalarRightRingHom C r).app Y := by
+  simp [scalarRightRingHom_app]
+
 end CategoryTheory.End
 
 namespace TauCeti
@@ -105,5 +113,23 @@ theorem scalarLeftRingHom_eq_scalarRightRingHom [BraidedCategory C]
   ext r X
   rw [End.scalarLeftRingHom_app, End.scalarRightRingHom_app]
   exact TauCeti.leftUnitor_inv_scalar_whiskerRight_leftUnitor_hom r.asHom X
+
+section RightAdditive
+
+variable [(tensoringRight C).Additive]
+
+/-- Whiskering on the left by an object sends zero to zero when tensoring on the right is
+additive. -/
+@[simp]
+theorem whiskerLeft_zero_of_additive (X : C) {Y Z : C} : X ◁ (0 : Y ⟶ Z) = 0 := by
+  have h := congr_app ((tensoringRight C).map_zero Y Z) X
+  simpa only [Functor.flip_map_app, curriedTensor_obj_map, NatTrans.app_zero] using h
+
+/-- A scalar acts nilpotently on `X` exactly when a power of it vanishes after tensoring `X`. -/
+theorem isNilpotentOn_scalarRightRingHom_iff {r : End (𝟙_ C)} {X : C} :
+    (scalarRightRingHom C r).isNilpotentOn X ↔ ∃ n : ℕ, X ◁ (r ^ n).asHom = 0 := by
+  simp [CatCenter.isNilpotentOn_iff, ← map_pow, End.scalarRightRingHom_app]
+
+end RightAdditive
 
 end TauCeti
