@@ -37,7 +37,8 @@ latter only if it is terminal (`StackInGroupoids.isGerbe_ofSheaf_iff`).
   gerbe over its target.
 * `StackInGroupoids.Hom.IsGerbeOver.comp`, `StackInGroupoids.twoFiberProduct.isGerbeOver_fst`:
   composition and base change.
-* `StackInGroupoids.twoFiberProduct.isGerbeOver_of_fst`: descent along locally essentially
+* `StackInGroupoids.twoFiberProduct.isGerbeOver_of_snd`,
+  `StackInGroupoids.twoFiberProduct.isGerbeOver_of_fst`: descent along locally essentially
   surjective morphisms.
 * `StackInGroupoids.Hom.IsFiberwiseEquiv.isGerbeOver_vcomp_iff_left`,
   `StackInGroupoids.Hom.IsFiberwiseEquiv.isGerbeOver_vcomp_iff_right`: invariance under equivalences
@@ -184,15 +185,21 @@ theorem isGerbeOver_fst (hg : g.IsGerbeOver) :
   ((isFiberwiseEquiv_swap f g).isGerbeOver.comp (isGerbeOver_snd g f hg)).of_iso
     (Stack.twoFiberProduct.swapCompSnd.{u + 1, u} f g)
 
+/-- **Descent.** If `X ×_Z Y` is a gerbe over `Y` and `Y ⟶ Z` is fppf-locally essentially
+surjective, then `X` is a gerbe over `Z` (compare Stacks, Lemma 101.28.5). -/
+theorem isGerbeOver_of_snd [g.IsLocallyEssSurj Scheme.fppfTopology]
+    (h : Hom.IsGerbeOver (X := twoFiberProduct f g)
+      (Stack.twoFiberProduct.snd.{u + 1, u} f g)) : f.IsGerbeOver :=
+  have : (Stack.twoFiberProduct.snd.{u + 1, u} f g).IsRelativeGerbe Scheme.fppfTopology := h
+  Pseudofunctor.StrongTrans.isRelativeGerbe_of_twoFiberProduct_snd f g
+
 /-- **Descent.** If `X ×_Z Y` is a gerbe over `X` and `X ⟶ Z` is fppf-locally essentially
 surjective, then `Y` is a gerbe over `Z` (compare Stacks, Lemma 101.28.5). -/
 theorem isGerbeOver_of_fst [f.IsLocallyEssSurj Scheme.fppfTopology]
     (h : Hom.IsGerbeOver (X := twoFiberProduct f g)
       (Stack.twoFiberProduct.fst.{u + 1, u} f g)) : g.IsGerbeOver :=
-  have : (Stack.twoFiberProduct.snd.{u + 1, u} g f).IsRelativeGerbe Scheme.fppfTopology :=
-    ((isFiberwiseEquiv_swap g f).isGerbeOver.comp h).of_iso
-      (Stack.twoFiberProduct.swapCompFst.{u + 1, u} g f)
-  Pseudofunctor.StrongTrans.isRelativeGerbe_of_twoFiberProduct_snd g f
+  isGerbeOver_of_snd g f (((isFiberwiseEquiv_swap g f).isGerbeOver.comp h).of_iso
+    (Stack.twoFiberProduct.swapCompFst.{u + 1, u} g f))
 
 end twoFiberProduct
 

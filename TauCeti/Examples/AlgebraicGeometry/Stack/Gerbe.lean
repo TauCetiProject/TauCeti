@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Stack.Classifying
+public import TauCeti.AlgebraicGeometry.Stack.Classifying.Basic
 public import TauCeti.AlgebraicGeometry.Stack.Gerbe
 
 /-!
@@ -50,12 +50,13 @@ theorem not_isGerbeOver_classifying {T : Scheme.{u}} [Nontrivial (G.obj.obj (op 
   let A := (Sheaf.MulActionSheaf.point G).actionGroupoid
   let x : (CategoryTheory.GroupoidObject.toPseudofunctor.{u + 1} A).obj (.mk (op T)) :=
     ⟨PUnit.unit⟩
-  have hBG := hp.subsingleton_hom hX
-    (((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.obj x)
-    (((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.obj x)
+  have hBG : ∀ y y' : (Stack.classifying Scheme.fppfTopology G).obj (.mk (op T)),
+      Subsingleton (y ⟶ y') := by
+    rw [← classifying_toSchPseudofunctor]
+    exact hp.subsingleton_hom hX
   have hx : Subsingleton (x ⟶ x) :=
     ⟨fun _ _ ↦ ((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.map_injective
-      (hBG.elim _ _)⟩
+      ((hBG _ _).elim _ _)⟩
   let e := Sheaf.MulActionSheaf.actionGroupoid.homEquiv x x
   exact not_subsingleton (G.obj.obj (op T)) ⟨fun g g' ↦ congrArg Subtype.val
     (e.symm.injective (a₁ := ⟨g, rfl⟩) (a₂ := ⟨g', rfl⟩) (hx.elim _ _))⟩

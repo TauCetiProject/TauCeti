@@ -7,18 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.ContinuousMapGroup
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
-public import TauCeti.AlgebraicGeometry.Stack.Gerbe.Over
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Classifying
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
-# Classifying stacks
-
-For an fppf sheaf of groups `G` on schemes, the classifying stack `BG` is a stack in groupoids
-(`TauCeti.AlgebraicGeometry.StackInGroupoids.classifying`), and it is a gerbe over the terminal
-stack `Spec ℤ`.
-
-## Classifying stacks of sheaves of continuous maps to topological groups
+# Classifying stacks of sheaves of continuous maps to topological groups
 
 For a topological group `G` and a scheme `S`, the continuous maps `T ↦ C(T, G)` form a sheaf of
 groups on the big fppf site of `S`; for a discrete group `G` it is the constant group with value
@@ -28,9 +21,6 @@ then `φ` is surjective: a constant section of `G` lifts to `H` over some nonemp
 
 ## Main results
 
-* `TauCeti.AlgebraicGeometry.StackInGroupoids.classifying`: the classifying stack `BG` of an fppf
-  sheaf of groups on schemes, a gerbe over the terminal stack
-  (`TauCeti.AlgebraicGeometry.StackInGroupoids.classifying.isGerbeOver_terminal_lift`).
 * `AlgebraicGeometry.Scheme.surjective_of_isRelativeGerbe_classifying_map`: if `BH ⟶ BG` is a
   relative gerbe over a nonempty scheme, then `H →ₜ* G` is surjective.
 * `AlgebraicGeometry.Scheme.not_isRelativeGerbe_classifying_map_subgroupSubtype`: over a nonempty
@@ -49,28 +39,6 @@ open TauCeti.ContinuousMonoidHom (subgroupSubtype)
 open scoped Pseudofunctor.StrongTrans
 
 universe u
-
-namespace TauCeti.AlgebraicGeometry.StackInGroupoids
-
-open _root_.AlgebraicGeometry
-
-variable (G : Sheaf Scheme.fppfTopology.{u} GrpCat.{u})
-
-/-- The classifying stack `BG` of an fppf sheaf of groups on schemes. -/
-@[expose]
-noncomputable def classifying : StackInGroupoids.{u} where
-  toSchPseudofunctor := Stack.classifying Scheme.fppfTopology G
-  isGroupoid _ := inferInstance
-  isStack := Stack.isStack_stackification _ _ fun _ _ hR ↦
-    Precoverage.exists_ofArrows_le_of_mem_toGrothendieck _ hR
-
-/-- The classifying stack `BG` is a gerbe over the terminal stack `Spec ℤ`. -/
-theorem classifying.isGerbeOver_terminal_lift :
-    Hom.IsGerbeOver (X := classifying G) (Y := terminal)
-      (Stack.terminal.lift.{u + 1, u} (classifying G).toSchPseudofunctor) :=
-  Stack.classifying.isRelativeGerbe_terminal_lift Scheme.fppfTopology G
-
-end TauCeti.AlgebraicGeometry.StackInGroupoids
 
 namespace AlgebraicGeometry.Scheme
 
