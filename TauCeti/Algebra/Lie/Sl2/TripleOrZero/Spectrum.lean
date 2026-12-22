@@ -79,7 +79,7 @@ theorem exists_int_of_lie_h_eq_smul_of_exists_pow_apply_eq_zero
       (smul_eq_zero.mp (by simpa [hh] using hv.symm)).resolve_right hv0
   · have ht := t.isSl2Triple hh
     obtain ⟨k, P⟩ :=
-      ht.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_eq_zero hv hv0 he
+      ht.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_apply_eq_zero hv hv0 he
     obtain ⟨n, hn⟩ := hf ((toEnd K L M e ^ k) v)
     obtain ⟨N, hN⟩ := P.exists_nat_of_pow_toEnd_f_eq_zero hn
     refine ⟨(N : ℤ) - 2 * k, ?_⟩
