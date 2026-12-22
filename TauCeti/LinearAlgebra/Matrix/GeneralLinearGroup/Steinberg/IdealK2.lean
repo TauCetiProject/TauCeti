@@ -303,28 +303,31 @@ section Exact
 
 variable {S : Type*} [Ring S]
 
-/-- The range of `St(R, ker f) →* St(R)` lies in the kernel of the homomorphism `St(R) →* St(S)`
-induced by a ring homomorphism `f : R →+* S`. -/
-theorem range_toSteinbergGroup_ker_le_ker_map (f : R →+* S) :
-    (toSteinbergGroup (ker f)).range ≤ (IndexedSteinbergGroup.map f).ker := by
+variable {I} in
+/-- For a ring homomorphism `f : R →+* S` killing `I`, the range of `St(R, I) →* St(R)` lies in the
+kernel of the homomorphism `St(R) →* St(S)` induced by `f`. -/
+theorem range_toSteinbergGroup_le_ker_map {f : R →+* S} (h : I ≤ ker f) :
+    (toSteinbergGroup I).range ≤ (IndexedSteinbergGroup.map f).ker := by
   rw [range_toSteinbergGroup]
-  refine IndexedSteinbergGroup.rootNormalClosure_le_iff.2 fun _ _ hij a ha ↦ ?_
-  rw [MonoidHom.mem_ker, IndexedSteinbergGroup.map_x, (mem_ker f).1 ha,
-    IndexedSteinbergGroup.x_zero]
+  exact (IndexedSteinbergGroup.rootNormalClosure_mono fun _ ha ↦
+    RingHom.mem_ker.2 ((mem_ker f).1 (h ha))).trans
+    (IndexedSteinbergGroup.rootNormalClosure_ker_le_ker_map f)
 
 /-- **Exactness of `St(R, ker f) → St(R) → St(S)` at `St(R)`** for a surjective ring homomorphism
 `f : R →+* S`: the range of `St(R, ker f) →* St(R)` is the kernel of `St(R) →* St(S)`. -/
 theorem range_toSteinbergGroup_ker_eq_ker_map {f : R →+* S} (hf : Function.Surjective f) :
     (toSteinbergGroup (ker f)).range = (IndexedSteinbergGroup.map f).ker := by
-  refine le_antisymm (range_toSteinbergGroup_ker_le_ker_map f) ?_
-  rw [IndexedSteinbergGroup.ker_map_of_surjective hf, range_toSteinbergGroup]
-  exact IndexedSteinbergGroup.rootNormalClosure_mono fun a ha ↦ (mem_ker f).2 (RingHom.mem_ker.1 ha)
+  have hker : ((ker f : TwoSidedIdeal R) : Set R) = RingHom.ker f :=
+    Set.ext fun _ ↦ (mem_ker f).trans RingHom.mem_ker.symm
+  rw [range_toSteinbergGroup, IndexedSteinbergGroup.ker_map_of_surjective hf, hker]
 
-/-- The composite `St(R, ker f) →* St(R) →* St(S)` is trivial. -/
+variable {I} in
+/-- For a ring homomorphism `f : R →+* S` killing `I`, the composite
+`St(R, I) →* St(R) →* St(S)` is trivial. -/
 @[simp]
-theorem map_toSteinbergGroup (f : R →+* S) (w : IdealSteinbergGroup (ker f)) :
-    IndexedSteinbergGroup.map f (toSteinbergGroup (ker f) w) = 1 :=
-  range_toSteinbergGroup_ker_le_ker_map f ⟨w, rfl⟩
+theorem map_toSteinbergGroup_eq_one_of_le_ker {f : R →+* S} (h : I ≤ ker f)
+    (w : IdealSteinbergGroup I) : IndexedSteinbergGroup.map f (toSteinbergGroup I w) = 1 :=
+  range_toSteinbergGroup_le_ker_map h ⟨w, rfl⟩
 
 end Exact
 
@@ -413,12 +416,14 @@ section Exact
 
 variable {S : Type*} [Ring S]
 
-/-- The composite `K₂(R, ker f) →* K₂(R) →* K₂(S)` is trivial. -/
+variable {I} in
+/-- For a ring homomorphism `f : R →+* S` killing `I`, the composite
+`K₂(R, I) →* K₂(R) →* K₂(S)` is trivial. -/
 @[simp]
-theorem map_toAlgebraicK2 (f : R →+* S) (x : idealAlgebraicK2 (ker f)) :
-    AlgebraicK2.map f (toAlgebraicK2 (ker f) x) = 1 := by
+theorem map_toAlgebraicK2_eq_one_of_le_ker {f : R →+* S} (h : I ≤ ker f)
+    (x : idealAlgebraicK2 I) : AlgebraicK2.map f (toAlgebraicK2 I x) = 1 := by
   ext
-  simp
+  simp [h]
 
 /-- **Exactness of `K₂(R, ker f) → K₂(R) → K₂(S)` at `K₂(R)`** for a surjective ring homomorphism
 `f : R →+* S`: an element of `K₂(R)` vanishes in `K₂(S)` exactly when it comes from the relative
@@ -431,11 +436,12 @@ theorem mulExact_toAlgebraicK2_map {f : R →+* S} (hf : Function.Surjective f) 
   constructor
   · -- A preimage of `x` in `St(R, ker f)` maps to `1` in `GL(R)`, so it lies in `K₂(R, ker f)`.
     rintro ⟨w, hw⟩
-    refine ⟨⟨w, mem_idealAlgebraicK2_iff.2 ?_⟩, Subtype.ext hw⟩
+    refine ⟨⟨w, mem_idealAlgebraicK2_iff.2 ?_⟩,
+      Subtype.ext ((coe_toAlgebraicK2_apply _ _).trans hw)⟩
     rw [hw]
     exact x.property
   · rintro ⟨y, rfl⟩
-    exact ⟨y, rfl⟩
+    exact ⟨y, (coe_toAlgebraicK2_apply _ y).symm⟩
 
 /-- **Exactness of `K₂(R, I) → K₂(R) → K₂(R ⧸ I)` at `K₂(R)`**: an element of `K₂(R)` vanishes in
 `K₂(R ⧸ I)` exactly when it comes from the relative group `K₂(R, I)`. This continues
