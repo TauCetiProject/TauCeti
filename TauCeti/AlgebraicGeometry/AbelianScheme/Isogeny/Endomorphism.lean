@@ -67,8 +67,9 @@ theorem isIsogeny_of_isFinite (f : A ⟶ A) [IsFinite (toOverHom f).left] : IsIs
   refine (isIsogeny_iff_forall_baseChange_fromSpecResidueField f).mpr fun s ↦ ?_
   -- The fibre of `f` over `s` is a finite endomorphism of an abelian variety over `κ(s)`.
   let g := (baseChangeFunctor (S.fromSpecResidueField s)).map f
-  have : IsFinite (toOverHom g).left :=
-    MorphismProperty.overPullbackMap (S.fromSpecResidueField s) (toOverHom f) ‹_›
+  have : IsFinite (toOverHom g).left := by
+    rw [toOverHom_baseChangeFunctor_map]
+    exact MorphismProperty.overPullbackMap (S.fromSpecResidueField s) (toOverHom f) ‹_›
   refine (isIsogeny_toAbelianVarietyFunctor_map_iff (k := S.residueField s) g).mp ?_
   have h : AbelianVariety.Hom.toSchemeHom
       (toAbelianVarietyFunctor (K := S.residueField s) |>.map g) = (toOverHom g).left :=
