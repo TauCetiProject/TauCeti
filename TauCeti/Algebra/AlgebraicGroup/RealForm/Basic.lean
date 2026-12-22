@@ -114,6 +114,13 @@ theorem pointsEquiv_apply (x : WithConv (H →ₐ[ℂ] ℂ)) (a : F.coordinateRi
   rw [AlgHom.baseChangePointsMulEquiv_symm_apply, BialgEquiv.mapDomainContinuousMulEquiv_apply]
   simp
 
+/-- The extension of a complex point of the real coordinate ring to `H` evaluates on the elements
+`1 ⊗ a` of the complexification as the point does on `a`. -/
+@[simp]
+theorem pointsEquiv_symm_apply_equiv_one_tmul (y : WithConv (F.coordinateRing →ₐ[ℝ] ℂ))
+    (a : F.coordinateRing) : (F.pointsEquiv.symm y).ofConv (F.equiv (1 ⊗ₜ a)) = y.ofConv a := by
+  rw [← pointsEquiv_apply, ContinuousMulEquiv.apply_symm_apply]
+
 /-- Complex points are equal when they agree on the real coordinate ring. -/
 theorem point_ext {x y : WithConv (H →ₐ[ℂ] ℂ)}
     (h : ∀ a : F.coordinateRing, x.ofConv (F.equiv (1 ⊗ₜ a)) = y.ofConv (F.equiv (1 ⊗ₜ a))) :
@@ -191,6 +198,15 @@ theorem coordinateConj_coordinateConj (h : H) : F.coordinateConj (F.coordinateCo
   induction z using TensorProduct.inductionOn with
   | add y z hy hz => simp only [map_add, hy, hz]
   | tmul c a => simp
+
+/-- The coordinate conjugation is its own inverse. -/
+@[simp]
+theorem coordinateConj_symm : F.coordinateConj.symm = F.coordinateConj :=
+  RingEquiv.ext fun h ↦ F.coordinateConj.symm_apply_eq.mpr (F.coordinateConj_coordinateConj h).symm
+
+/-- The coordinate conjugation, as a function, is an involution. -/
+theorem involutive_coordinateConj : Function.Involutive F.coordinateConj :=
+  F.coordinateConj_coordinateConj
 
 /-- **The conjugation of a real form is antiholomorphic**, in algebraic form: for every regular
 function `h` the function `x ↦ conj (h (τ x))` is the regular function `F.coordinateConj h`. -/
@@ -325,8 +341,10 @@ section Uniqueness
 
 variable {F G}
 
-/-- An isomorphism over the identity of `H` identifies the conjugations of two real forms. -/
-theorem conjugation_eq_of_bialgEquiv (α : F.coordinateRing ≃ₐc[ℝ] G.coordinateRing)
+/-- Two real forms have the same conjugation when every function defined over `ℝ` for the first is
+defined over `ℝ` for the second, through a map `α` of real coordinate rings. In particular an
+isomorphism over the identity of `H` identifies the conjugations. -/
+theorem conjugation_eq_of_equiv_one_tmul_eq (α : F.coordinateRing → G.coordinateRing)
     (hα : ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a)) : F.conjugation = G.conjugation :=
   ContinuousMulEquiv.ext fun x ↦ F.point_ext fun a ↦ by
     rw [conjugation_apply_equiv_one_tmul, ← hα, conjugation_apply_equiv_one_tmul]
@@ -384,7 +402,8 @@ theorem conjugation_eq_iff :
     F.conjugation = G.conjugation ↔
       ∃ α : F.coordinateRing ≃ₐc[ℝ] G.coordinateRing,
         ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a) :=
-  ⟨fun h ↦ (existsUnique_bialgEquiv h).exists, fun ⟨α, hα⟩ ↦ conjugation_eq_of_bialgEquiv α hα⟩
+  ⟨fun h ↦ (existsUnique_bialgEquiv h).exists,
+    fun ⟨α, hα⟩ ↦ conjugation_eq_of_equiv_one_tmul_eq α hα⟩
 
 end Uniqueness
 

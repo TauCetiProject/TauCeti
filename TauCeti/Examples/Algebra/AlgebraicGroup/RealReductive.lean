@@ -85,7 +85,7 @@ example (x : WithConv (ℂ ⊗[ℝ] Gm →ₐ[ℂ] ℂ)) (n : Multiplicative ℤ
 
 /-- The two real forms have the same conjugation. -/
 theorem conjugation_invertedForm : invertedForm.conjugation = standardForm.conjugation :=
-  RealForm.conjugation_eq_of_bialgEquiv inversion fun a ↦
+  RealForm.conjugation_eq_of_equiv_one_tmul_eq inversion fun a ↦
     (BialgEquiv.baseChange_tmul (A := ℂ) inversion 1 a).symm
 
 /-- The only isomorphism between the two real forms over the identity of the complex group is

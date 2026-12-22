@@ -69,8 +69,9 @@ theorem conjugation_eq_iff_of_reductive (hH : reductiveCommHopfAlgProperty ℂ H
     {F G : RealForm H} :
     F.conjugation = G.conjugation ↔
       ∃ α : F.coordinateRing ≃ₐc[ℝ] G.coordinateRing,
-        ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a) :=
-  ⟨fun h ↦ (existsUnique_bialgEquiv_of_reductive hH h).exists,
-    fun ⟨α, hα⟩ ↦ conjugation_eq_of_bialgEquiv α hα⟩
+        ∀ a, G.equiv (1 ⊗ₜ α a) = F.equiv (1 ⊗ₜ a) := by
+  have : Algebra.Smooth ℂ H := hH.smooth
+  have : IsReduced H := isReduced_of_smooth ℂ H
+  exact conjugation_eq_iff
 
 end TauCeti.RealForm

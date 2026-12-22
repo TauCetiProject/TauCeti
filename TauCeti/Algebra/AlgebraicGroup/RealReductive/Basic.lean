@@ -73,23 +73,6 @@ structure RealReductiveDatum where
   /-- The open subgroup of the real points. -/
   points : OpenSubgroup (WithConv (coordinateRing →ₐ[ℝ] ℝ))
 
-section Points
-
-variable {H₁ H₂ : FiniteTypeCommHopfAlgCat.{0, 0} ℝ}
-
-private theorem mapDomain_id_mem {U V : OpenSubgroup (WithConv (H₁ →ₐ[ℝ] ℝ))} (h : U ≤ V)
-    {g : WithConv (H₁ →ₐ[ℝ] ℝ)} (hg : g ∈ U) : BialgHom.mapDomain (BialgHom.id ℝ H₁) g ∈ V := by
-  simpa using h hg
-
-private theorem mapDomain_mem_connectedComponentOfOne (φ : H₂ →ₐc[ℝ] H₁) {g : WithConv (H₁ →ₐ[ℝ] ℝ)}
-    (hg : g ∈ OpenSubgroup.connectedComponentOfOne (WithConv (H₁ →ₐ[ℝ] ℝ))) :
-    BialgHom.mapDomain φ g ∈ OpenSubgroup.connectedComponentOfOne (WithConv (H₂ →ₐ[ℝ] ℝ)) :=
-  (OpenSubgroup.mem_connectedComponentOfOne _).mpr <|
-    Subgroup.map_connectedComponentOfOne_le (BialgHom.continuous_mapDomain φ)
-      (Subgroup.mem_map_of_mem _ ((OpenSubgroup.mem_connectedComponentOfOne _).mp hg))
-
-end Points
-
 namespace RealReductiveDatum
 
 variable (D E K : RealReductiveDatum)
@@ -180,7 +163,8 @@ def toFull : D ⟶ D.full where
 /-- The datum of the identity component maps to every datum with the same algebraic group. -/
 def fromIdentityComponent : D.identityComponent ⟶ D where
   comap := BialgHom.id ℝ D.coordinateRing
-  mapDomain_mem _ hg := mapDomain_id_mem (OpenSubgroup.connectedComponentOfOne_le D.points) hg
+  mapDomain_mem _ hg :=
+    Hom.mapDomain_mem (𝟙 D) _ (OpenSubgroup.connectedComponentOfOne_le D.points hg)
 
 /-- The map to the datum of all real points is the identity on coordinate rings. -/
 @[simp]
@@ -198,7 +182,10 @@ identity components. -/
 def homIdentityComponent (φ : E.coordinateRing →ₐc[ℝ] D.coordinateRing) :
     D.identityComponent ⟶ E.identityComponent where
   comap := φ
-  mapDomain_mem _ hg := mapDomain_mem_connectedComponentOfOne φ hg
+  mapDomain_mem _ hg :=
+    (OpenSubgroup.mem_connectedComponentOfOne (WithConv (E.coordinateRing →ₐ[ℝ] ℝ))).mpr <|
+    Subgroup.map_connectedComponentOfOne_le (BialgHom.continuous_mapDomain φ)
+      (Subgroup.mem_map_of_mem _ ((OpenSubgroup.mem_connectedComponentOfOne _).mp hg))
 
 /-- The morphism of identity components is the given homomorphism on coordinate rings. -/
 @[simp]
