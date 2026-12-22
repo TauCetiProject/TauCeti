@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Floor.Semiring
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Holder.Compact
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Holder.ExponentZero
+public import TauCeti.Geometry.Manifold.IsManifold.Floor
 import TauCeti.Algebra.Order.Floor.Semiring
 
 /-!
@@ -82,6 +83,13 @@ noncomputable def inclusionL (h : s ≤ r) : A.CrHolderSpace r F →L[𝕜] A.Cr
 theorem coe_inclusionL (h : s ≤ r) (f : A.CrHolderSpace r F) : ⇑(inclusionL A F h f) = f :=
   CkHolderSpace.coe_inclusionOrderL _ _ _ f
 
+/-- The inclusions of the real scale send a constant map to the same constant map. -/
+@[simp]
+theorem inclusionL_const (h : s ≤ r) (v : F) :
+    inclusionL A F h (CkHolderSpace.const A ⌊r⌋₊ (r - ⌊r⌋₊) v) =
+      CkHolderSpace.const A ⌊s⌋₊ (s - ⌊s⌋₊) v :=
+  CkHolderSpace.ext fun _ ↦ by simp
+
 /-- The inclusions of the real scale are injective. -/
 theorem inclusionL_injective (h : s ≤ r) : Function.Injective (inclusionL A F h) :=
   CkHolderSpace.inclusionOrderL_injective _ _ _
@@ -135,17 +143,17 @@ variable (A F) in
 real scale is the space of `C^k` maps with the weak Whitney topology, which is that of the
 finite-atlas `C^k` norm. This is over `ℝ` or `ℂ`, when the model space is locally compact and `F` is
 complete. -/
-noncomputable def equivContMDiffMap (k : ℕ) [IsManifold I k M] [IsManifold I ⌊(k : ℝ≥0)⌋₊ M] :
+noncomputable def equivContMDiffMap (k : ℕ) [IsManifold I k M] :
     A.CrHolderSpace k F ≃L[𝕜] C^k⟮I, M; 𝓘(𝕜, F), F⟯ :=
   (equivCkHolderSpace A F one_pos (add_zero _).symm).trans (CkHolderSpace.equivContMDiffMap A k F)
 
 @[simp]
-theorem coe_equivContMDiffMap (k : ℕ) [IsManifold I k M] [IsManifold I ⌊(k : ℝ≥0)⌋₊ M]
+theorem coe_equivContMDiffMap (k : ℕ) [IsManifold I k M]
     (f : A.CrHolderSpace k F) : ⇑(equivContMDiffMap A F k f) = f := by
   simp [equivContMDiffMap]
 
 @[simp]
-theorem coe_equivContMDiffMap_symm (k : ℕ) [IsManifold I k M] [IsManifold I ⌊(k : ℝ≥0)⌋₊ M]
+theorem coe_equivContMDiffMap_symm (k : ℕ) [IsManifold I k M]
     (f : C^k⟮I, M; 𝓘(𝕜, F), F⟯) : ⇑((equivContMDiffMap A F k).symm f) = f := by
   simp [equivContMDiffMap]
 

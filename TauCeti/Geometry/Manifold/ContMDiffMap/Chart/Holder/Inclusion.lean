@@ -382,6 +382,13 @@ theorem coe_inclusionOrderL (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0)
     (f : A.CkHolderSpace k α F) : ⇑(inclusionOrderL A F hk hβ h f) = f :=
   coe_inclusionOrderLinearMap hk hβ h f
 
+/-- An inclusion of Hölder spaces of different orders sends a constant map to the same constant
+map. -/
+@[simp]
+theorem inclusionOrderL_const (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0) + β ≤ k + α) (v : F) :
+    inclusionOrderL A F hk hβ h (const A k α v) = const A k' β v :=
+  ext fun _ ↦ by simp
+
 /-- The inclusion `C^{k,α}(M, F) → C^{k',β}(M, F)` is injective. -/
 theorem inclusionOrderL_injective (hk : k' ≤ k) (hβ : β ≤ 1) (h : (k' : ℝ≥0) + β ≤ k + α) :
     Function.Injective (inclusionOrderL A F hk hβ h) :=
