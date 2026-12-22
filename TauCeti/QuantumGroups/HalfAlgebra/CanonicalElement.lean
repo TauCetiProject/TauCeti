@@ -10,7 +10,6 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.PerfectPairing.Casimir
 import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.LidMap
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -104,7 +103,9 @@ theorem lid_rTensor_halfCanonicalElement (ν : I →₀ ℕ) (x : Half χ hχ) :
   have := isPerfPair_halfPairingWithNorms_restrict χ hχ c hc ν
   have h : B x ∘ₗ (V ν).subtype = (B).restrict (V ν) (DirectSum.decompose (V) x ν) :=
     LinearMap.ext (apply_eq_restrict_decompose ν x)
-  rw [halfCanonicalElement, TensorProduct.lid_rTensor_map, h, LinearMap.lid_rTensor_casimir]
+  rw [halfCanonicalElement, ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply,
+    ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply, ← LinearMap.rTensor_comp_apply,
+    h, LinearMap.lid_rTensor_casimir]
   simp only [GradedAlgebra.proj_apply, Submodule.subtype_apply]
 
 include hc in
@@ -172,10 +173,9 @@ theorem rTensor_halfCanonicalElement_eq_lTensor {μ ν : I →₀ ℕ} {F G H : 
       H.lTensor (Half χ hχ) (halfCanonicalElement χ hχ c hc ν) := by
   refine eq_of_forall_lid_rTensor_eq hc fun x => ?_
   have h : B x ∘ₗ G = B (F x) := LinearMap.ext fun y => (hadj x y).symm
-  have hr := TensorProduct.lid_rTensor_map (B x) .id H (halfCanonicalElement χ hχ c hc ν)
-  rw [LinearMap.comp_id, lid_rTensor_halfCanonicalElement] at hr
-  rw [← LinearMap.rTensor_comp_apply, h, lid_rTensor_halfCanonicalElement, hproj]
-  exact hr.symm
+  rw [← LinearMap.rTensor_comp_apply, h, lid_rTensor_halfCanonicalElement, hproj,
+    ← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply,
+    lid_rTensor_halfCanonicalElement]
 
 /-- **The left skew derivative on the first factor is left multiplication on the second**:
 `cᵢ (Lᵢ ⊗ 1) Θ_(ν + αᵢ) = (1 ⊗ θᵢ ·) Θ_ν`. -/
