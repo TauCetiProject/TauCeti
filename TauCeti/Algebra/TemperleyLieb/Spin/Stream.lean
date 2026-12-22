@@ -183,7 +183,6 @@ theorem cupAt_succ (i : ℕ) : cupAt q (i + 1) = shift (cupAt q i) :=
 strands. -/
 theorem genAt_eq_iterate_shift (i : ℕ) : genAt q i = shift^[i] (cupZero q * capZero q) := (rfl)
 
-@[simp]
 theorem genAt_zero : genAt q 0 = cupZero q * capZero q := (rfl)
 
 theorem genAt_succ (i : ℕ) : genAt q (i + 1) = shift (genAt q i) :=

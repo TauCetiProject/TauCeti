@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Spin.CupVector
 public import TauCeti.Combinatorics.Enumerative.DyckWord.BoolWord
 import TauCeti.Algebra.TemperleyLieb.Category.Presentation
-import TauCeti.Data.List.LexInsert
+import TauCeti.Data.List.Lex
 import TauCeti.LinearAlgebra.Basis.OfTriangular
 import Mathlib.Data.Set.Finite.List
 import Mathlib.RingTheory.FiniteType
@@ -132,20 +132,16 @@ private theorem dyckEval_surjective : Function.Surjective (dyckEval (n := n) q h
   have hval (p p') : dyckEval q hδ n (x p) p' = v p (p'.val.boolWord ++ₛ .const false) := by
     rw [dyckEval_apply, hx]
   let b := Pi.basisFun R {p : DyckWord // p.semilength = n}
+  have hb (f) (p) : b.repr f p = f p := Pi.basisFun_repr _ _ _ _
   refine b.eq_top_of_mem_of_sub_smul_mem_span_image_apply_lt w
     (v := fun p ↦ dyckEval q hδ n (x p)) (u := fun p ↦ dyckEval q hδ n (x p) p)
     (fun p ↦ by rw [hval]; exact hu p) (fun p ↦ ?_) (fun p ↦ ⟨x p, rfl⟩)
   rw [Basis.mem_span_image]
   intro p' hp'
-  have hne : (dyckEval q hδ n (x p) - dyckEval q hδ n (x p) p • b p) p' ≠ 0 := by
-    simpa [b] using Finsupp.mem_support_iff.1 hp'
-  have hpp : p' ≠ p := by
-    rintro rfl
-    simp [b] at hne
-  have h : v p (p'.val.boolWord ++ₛ .const false) ≠ 0 := by
-    rw [← hval]
-    simpa [b, hpp] using hne
-  exact lt_of_le_of_ne (hle p _ (w p').property h) fun h ↦ hpp (hw (Subtype.ext h))
+  rw [Finset.mem_coe, map_sub, map_smul, b.repr_self, Finsupp.smul_single_one,
+    ← hb (dyckEval q hδ n (x p)) p, ← Finsupp.erase_eq_sub_single, Finsupp.support_erase,
+    Finset.mem_erase, Finsupp.mem_support_iff, hb, hval] at hp'
+  exact lt_of_le_of_ne (hle p _ (w p').property hp'.2) fun h ↦ hp'.1 (hw (Subtype.ext h))
 
 /-- **Evaluation at the Dyck words is bijective.** An element of the Temperley–Lieb algebra on `n`
 strands is determined by the values at the Dyck words of its action on `n` nested cups, and these

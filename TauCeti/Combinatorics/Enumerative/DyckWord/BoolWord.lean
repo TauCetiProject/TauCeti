@@ -92,14 +92,13 @@ theorem count_false_le_count_true_of_prefix (p : DyckWord) {l : List Bool}
 theorem exists_boolWord_eq {l : List Bool} (h : l.count true = l.count false)
     (hl : ∀ r, r <+: l → r.count false ≤ r.count true) : ∃ p : DyckWord, p.boolWord = l := by
   let f : Bool → DyckStep := fun b ↦ if b then .U else .D
-  have hf (l : List Bool) : (l.map f).map (fun s ↦ decide (s = DyckStep.U)) = l := by
-    rw [List.map_map]
-    exact (List.map_congr_left fun b _ ↦ by cases b <;> rfl).trans (List.map_id l)
+  have hf : Function.LeftInverse (fun s ↦ decide (s = DyckStep.U)) f := fun b ↦ by
+    cases b <;> rfl
   have hc (l : List Bool) : (l.map f).count .U = l.count true ∧
       (l.map f).count .D = l.count false :=
-    have hinj : Function.Injective f := fun b c h ↦ by cases b <;> cases c <;> simp_all [f]
-    ⟨List.count_map_of_injective l f hinj true, List.count_map_of_injective l f hinj false⟩
-  refine ⟨⟨l.map f, by rw [(hc l).1, (hc l).2, h], fun i ↦ ?_⟩, hf l⟩
+    ⟨List.count_map_of_injective l f hf.injective true,
+      List.count_map_of_injective l f hf.injective false⟩
+  refine ⟨⟨l.map f, by rw [(hc l).1, (hc l).2, h], fun i ↦ ?_⟩, hf.list_map l⟩
   rw [← List.map_take, (hc _).1, (hc _).2]
   exact hl _ (List.take_prefix i l)
 
