@@ -77,6 +77,9 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
   of rational automorphisms of a CM extension.
 * `NumberField.IsCMField.under_complexConj_smul`: conjugation commutes with ideal contraction.
+* `NumberField.IsCMField.starRingRingOfIntegers`: complex conjugation as a star structure on the
+  ring of integers, compatible with the star structure of `K`
+  (`NumberField.IsCMField.coe_star_ringOfIntegers`).
 * `NumberField.IsCMField.ringOfIntegersComplexConj_apply_apply`: complex conjugation of the ring of
   integers is an involution.
 * `NumberField.IsCMField.unitsComplexConj_apply_apply`: so is its action on units, and
@@ -331,6 +334,26 @@ theorem ringOfIntegersComplexConj_apply_apply (x : 𝓞 K) :
     ringOfIntegersComplexConj K (ringOfIntegersComplexConj K x) = x := by
   refine RingOfIntegers.ext ?_
   rw [coe_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, complexConj_apply_apply]
+
+/-- The **star structure on the ring of integers** of a CM field `K`: complex conjugation
+`NumberField.IsCMField.ringOfIntegersComplexConj`, the restriction of the star structure
+`NumberField.IsCMField.starRing` of `K`. -/
+noncomputable instance starRingRingOfIntegers : StarRing (𝓞 K) where
+  star x := ringOfIntegersComplexConj K x
+  star_involutive := ringOfIntegersComplexConj_apply_apply K
+  star_mul x y := by rw [map_mul, mul_comm]
+  star_add x y := map_add _ x y
+
+variable {K} in
+/-- The star of an integer of a CM field is its complex conjugate. -/
+@[simp]
+theorem star_eq_ringOfIntegersComplexConj (x : 𝓞 K) : star x = ringOfIntegersComplexConj K x :=
+  (rfl)
+
+variable {K} in
+/-- The star structure on the ring of integers of a CM field is that of the field. -/
+theorem coe_star_ringOfIntegers (x : 𝓞 K) : ((star x : 𝓞 K) : K) = star (x : K) := by
+  rw [star_eq_ringOfIntegersComplexConj, coe_ringOfIntegersComplexConj, star_eq_complexConj]
 
 variable {K} in
 /-- The unit map induced by complex conjugation is `unitsComplexConj K`. -/

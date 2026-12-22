@@ -31,9 +31,8 @@ successive minima of a parallelepiped at one infinite place.
 
 * `TauCeti.NumberField.unitConst`: the threshold `2 ^ d · √|D_K|`, with `2 ≤ unitConst K` and
   `unitConst ℚ = 2`.
-* `TauCeti.NumberField.minkowskiBound_one_eq_ofReal`: the Minkowski bound of `𝓞 K` is
-  `2 ^ (r₁ + r₂) · √|D_K|`; in particular it is at most `unitConst K`
-  (`TauCeti.NumberField.minkowskiBound_one_le_ofReal_unitConst`).
+* `TauCeti.NumberField.minkowskiBound_one_le_ofReal_unitConst`: the Minkowski bound of `𝓞 K` is at
+  most `unitConst K`.
 * `TauCeti.NumberField.exists_ne_zero_forall_infinitePlace_lt_of_sqrt_abs_discr_lt`: if `f ≥ 0` and
   `√|D_K| < ∏ w, f w ^ mult w`, some nonzero `a : 𝓞 K` has `w a < f w` at every infinite place.
 * `TauCeti.NumberField.exists_ne_zero_forall_infinitePlace_lt`: if `f ≥ 0` and
@@ -91,36 +90,18 @@ theorem one_le_unitConst : 1 ≤ unitConst K :=
 theorem unitConst_rat : unitConst ℚ = 2 := by
   simp [unitConst_def]
 
-/-- **The Minkowski bound of `𝓞 K`** is `2 ^ (r₁ + r₂) · √|D_K|`, where `r₁` and `r₂` are the
-numbers of real and complex places of `K`. -/
-theorem minkowskiBound_one_eq_ofReal :
-    minkowskiBound K ↑1 =
-      ENNReal.ofReal (2 ^ (nrRealPlaces K + nrComplexPlaces K) * √|(discr K : ℝ)|) := by
-  classical
-  -- The Minkowski bound is `2⁻¹ ^ r₂ · √|D_K| · 2 ^ d`, and `d = r₁ + 2 r₂`.
-  have hmb : minkowskiBound K ↑1 =
-      (2 : ℝ≥0∞)⁻¹ ^ nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊ * 2 ^ finrank ℚ K := by
-    rw [minkowskiBound, volume_fundamentalDomain_fractionalIdealLatticeBasis,
-      volume_fundamentalDomain_latticeBasis, mixedEmbedding.finrank]
-    simp
-  have h2 : (2 : ℝ≥0∞)⁻¹ ^ nrComplexPlaces K * 2 ^ nrComplexPlaces K = 1 := by
-    rw [← mul_pow, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_pow]
-  rw [hmb, ENNReal.ofReal_mul (by positivity), ← card_add_two_mul_card_eq_rank]
-  simp only [← Int.norm_eq_abs, ← coe_nnNorm, ← Real.coe_sqrt, ENNReal.ofReal_coe_nnreal]
-  rw [ENNReal.ofReal_pow zero_le_two]
-  simp only [ENNReal.ofReal_ofNat, two_mul, pow_add]
-  calc _ = ((2 : ℝ≥0∞)⁻¹ ^ nrComplexPlaces K * 2 ^ nrComplexPlaces K) *
-        (2 ^ nrRealPlaces K * 2 ^ nrComplexPlaces K) * NNReal.sqrt ‖discr K‖₊ := by ring
-    _ = _ := by rw [h2, one_mul]
-
 /-- The Minkowski bound of `𝓞 K` is at most `unitConst K`. -/
 theorem minkowskiBound_one_le_ofReal_unitConst :
     minkowskiBound K ↑1 ≤ ENNReal.ofReal (unitConst K) := by
-  rw [minkowskiBound_one_eq_ofReal, unitConst_def]
-  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right
-    (pow_le_pow_right₀ one_le_two ?_) (Real.sqrt_nonneg _))
-  have := card_add_two_mul_card_eq_rank K
-  omega
+  classical
+  -- The Minkowski bound is `2 ^ (r₁ + r₂) · √|D_K|`, and `r₁ + r₂ ≤ [K : ℚ]`.
+  rw [minkowskiBound_eq_ofReal, unitConst_def]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simp only [Units.val_one, map_one, Rat.cast_one, one_mul]
+  have hle : nrRealPlaces K + nrComplexPlaces K ≤ finrank ℚ K := by
+    have := card_add_two_mul_card_eq_rank K
+    omega
+  exact mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two hle) (Real.sqrt_nonneg _)
 
 variable {K}
 
@@ -140,9 +121,10 @@ theorem exists_ne_zero_forall_infinitePlace_lt_of_sqrt_abs_discr_lt {f : Infinit
     Real.sqrt_pos.2 (abs_pos.2 (Int.cast_ne_zero.2 (discr_ne_zero K)))
   obtain ⟨a, ha, hlt⟩ := exists_ne_zero_mem_ringOfIntegers_lt K (f := g) <| by
     -- Both sides are real: `2 ^ (r₁ + r₂) · √|D_K| < 2 ^ r₁ · π ^ r₂ · ∏ w, f w ^ mult w`.
-    rw [convexBodyLT_volume, minkowskiBound_one_eq_ofReal, ← ENNReal.ofReal_coe_nnreal,
+    rw [convexBodyLT_volume, minkowskiBound_eq_ofReal, ← ENNReal.ofReal_coe_nnreal,
       ← ENNReal.ofReal_coe_nnreal (p := ∏ w, g w ^ mult w),
       ← ENNReal.ofReal_mul (NNReal.coe_nonneg _), coe_convexBodyLTFactor, hg]
+    simp only [Units.val_one, map_one, Rat.cast_one, one_mul]
     refine (ENNReal.ofReal_lt_ofReal_iff (mul_pos (by positivity) (hd.trans h))).2 ?_
     rw [pow_add, mul_assoc, mul_assoc]
     refine mul_lt_mul_of_pos_left ?_ (by positivity)
