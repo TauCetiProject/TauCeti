@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.ACris.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Logarithm
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Equivariance
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
-import TauCeti.RingTheory.Perfectoid.BDeRham.Map
+import TauCeti.RingTheory.Perfectoid.BDeRham.QuotientPow
 
 /-!
 # The map `A_cris → B_dR⁺`
@@ -269,8 +269,6 @@ theorem bDeRhamLogarithm_eq_mul (hker : RingHom.ker (fontaineTheta R p) = span {
     ← ACris.toBDeRhamPlus_logTeichmuller hξ hreg hker x hx,
     logTeichmuller_eq_mul p hker x y hx hy c h, map_mul,
     IsScalarTower.algebraMap_apply ℤ_[p] (_root_.WittVector p (PreTilt R p)) (ACris p ξ),
-    ACris.toBDeRhamPlus_algebraMap]
-  -- The `ℤ_p`-algebra structure of `W(R♭)` used by `ACris` is `padicIntHom`.
-  rfl
+    ACris.toBDeRhamPlus_algebraMap, RingHom.algebraMap_toAlgebra]
 
 end PreTilt

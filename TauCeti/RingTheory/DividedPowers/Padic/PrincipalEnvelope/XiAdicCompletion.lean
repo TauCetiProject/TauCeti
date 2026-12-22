@@ -257,6 +257,40 @@ private theorem reduction_eq_zero {n : ℕ} {d : periodPDEnvelope p A ξ}
     Localization.awayNatCastMap_algebraMap, ← map_pow, hξ]
   simp
 
+/-- The reduction modulo `ξ ^ n` of the tail of a `p`-adically convergent sum vanishes once its
+terms lie in `ξ ^ n A[1/p]`: the tail is `p`-adically small, and its terms are killed. -/
+private theorem toQuotient_sub_sum_eq_zero (hreg : IsWeaklyRegular A [(p : A), ξ])
+    {d : ℕ → periodPDEnvelope p A ξ} {s : periodPDEnvelopeCompletion p A ξ}
+    (hs : HasSum (fun m ↦ algebraMap _ (periodPDEnvelopeCompletion p A ξ) (d m)) s) {n M : ℕ}
+    (hd : ∀ m, M ≤ m → (d m : Localization.Away (p : A)) ∈
+      span {algebraMap A (Localization.Away (p : A)) ξ ^ n}) :
+    toQuotient hreg n
+      (s - algebraMap _ (periodPDEnvelopeCompletion p A ξ) (∑ m ∈ Finset.range M, d m)) = 0 := by
+  let := isAdicComplete_quotient hreg n
+  refine IsHausdorff.haus (I := span {(p : E n)}) inferInstance _ fun k ↦ ?_
+  have hopen : ((span {(p : periodPDEnvelopeCompletion p A ξ)} ^ k : Ideal _) : Set _) ∈
+      nhds (0 : periodPDEnvelopeCompletion p A ξ) :=
+    (isAdic p A ξ).hasBasis_nhds_zero.mem_of_mem trivial
+  have hlim : Filter.Tendsto (fun N ↦ s - ∑ m ∈ Finset.range N,
+      algebraMap _ (periodPDEnvelopeCompletion p A ξ) (d m)) Filter.atTop (nhds 0) := by
+    simpa only [sub_self] using (tendsto_const_nhds (x := s)).sub hs.tendsto_sum_nat
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hlim hopen)
+  obtain ⟨y, hy⟩ := mem_span_singleton'.mp
+    (span_singleton_pow (p : periodPDEnvelopeCompletion p A ξ) k ▸ hN (max M N) (le_max_right M N))
+  have hsplit : s - algebraMap _ (periodPDEnvelopeCompletion p A ξ) (∑ m ∈ Finset.range M, d m) =
+      y * (p : periodPDEnvelopeCompletion p A ξ) ^ k +
+        algebraMap _ _ (∑ m ∈ Finset.range (max M N), d m - ∑ m ∈ Finset.range M, d m) := by
+    dsimp only at hy
+    rw [hy, map_sub, map_sum, map_sum]
+    abel
+  have hzero : reduction n (∑ m ∈ Finset.range (max M N), d m -
+      ∑ m ∈ Finset.range M, d m) = 0 := by
+    rw [← Finset.sum_range_add_sum_Ico _ (le_max_left M N), add_sub_cancel_left, map_sum]
+    exact Finset.sum_eq_zero fun m hm ↦ reduction_eq_zero (hd m (Finset.mem_Ico.mp hm).1)
+  simp only [SModEq.zero, smul_eq_mul, mul_top, hsplit, map_add, toQuotient_algebraMap, hzero,
+    add_zero, map_mul, map_pow, map_natCast, span_singleton_pow]
+  exact mul_mem_left _ _ (mem_span_singleton_self _)
+
 /-- **Truncation of convergent series.** If `s` is the `p`-adic sum of the images of `dₘ ∈ D` and
 `dₘ ∈ ξ ^ n A[1/p]` for every `m ≥ M`, then modulo `J ^ n` the image of `s` in the `J`-adic
 completion of `A[1/p]` is the finite sum `∑ m < M, dₘ`. For instance a divided power series
@@ -271,32 +305,7 @@ theorem evalₐ_toAdicCompletion_of_hasSum (hreg : IsWeaklyRegular A [(p : A), �
       Ideal.Quotient.mk (J ^ n) (∑ m ∈ Finset.range M, (d m : Localization.Away (p : A))) := by
   let := isAdicComplete_quotient hreg n
   let P := algebraMap _ (periodPDEnvelopeCompletion p A ξ) (∑ m ∈ Finset.range M, d m)
-  -- The reduction of the tail `s - P` is `p`-adically small, since the terms from `M` on vanish.
-  have htail : toQuotient hreg n (s - P) = 0 := by
-    refine IsHausdorff.haus (I := span {(p : E n)}) inferInstance _ fun k ↦ ?_
-    have hopen : ((span {(p : periodPDEnvelopeCompletion p A ξ)} ^ k : Ideal _) : Set _) ∈
-        nhds (0 : periodPDEnvelopeCompletion p A ξ) :=
-      (isAdic p A ξ).hasBasis_nhds_zero.mem_of_mem trivial
-    have hlim : Filter.Tendsto (fun N ↦ s - ∑ m ∈ Finset.range N,
-        algebraMap _ (periodPDEnvelopeCompletion p A ξ) (d m)) Filter.atTop (nhds 0) := by
-      simpa only [sub_self] using (tendsto_const_nhds (x := s)).sub hs.tendsto_sum_nat
-    obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (hlim hopen)
-    have hsplit : s - P = (s - ∑ m ∈ Finset.range (max M N),
-        algebraMap _ (periodPDEnvelopeCompletion p A ξ) (d m)) +
-        algebraMap _ _ (∑ m ∈ Finset.range (max M N), d m - ∑ m ∈ Finset.range M, d m) := by
-      simp only [P, map_sub, map_sum]
-      abel
-    have hzero : reduction n (∑ m ∈ Finset.range (max M N), d m -
-        ∑ m ∈ Finset.range M, d m) = 0 := by
-      rw [← Finset.sum_range_add_sum_Ico _ (le_max_left M N), add_sub_cancel_left, map_sum]
-      exact Finset.sum_eq_zero fun m hm ↦ reduction_eq_zero (hd m (Finset.mem_Ico.mp hm).1)
-    have hmem := SetLike.mem_coe.mp (hN (max M N) (le_max_right M N))
-    dsimp only at hmem
-    rw [span_singleton_pow] at hmem
-    obtain ⟨y, hy⟩ := mem_span_singleton'.mp hmem
-    rw [SModEq.zero, smul_eq_mul, mul_top, hsplit, map_add, toQuotient_algebraMap, hzero,
-      add_zero, ← hy, map_mul, map_pow, map_natCast, span_singleton_pow]
-    exact mul_mem_left _ _ (mem_span_singleton_self _)
+  have htail : toQuotient hreg n (s - P) = 0 := toQuotient_sub_sum_eq_zero hreg hs hd
   have hP : AdicCompletion.evalₐ J n (toAdicCompletion hreg hJ P) =
       Ideal.Quotient.mk (J ^ n) (∑ m ∈ Finset.range M, (d m : Localization.Away (p : A))) := by
     simp [P]

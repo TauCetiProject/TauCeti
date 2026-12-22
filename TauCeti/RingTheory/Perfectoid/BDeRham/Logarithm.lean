@@ -125,6 +125,7 @@ theorem bDeRhamLogarithm_sub_mu_mem_sq :
 
 /-- **Naturality of the de Rham logarithm.** The map `B_dR⁺(R) → B_dR⁺(S)` induced by a ring
 homomorphism `f : R →+* S` sends `log [ε]` to `log [f ε]`. -/
+@[simp]
 theorem bDeRhamPlusMap_bDeRhamLogarithm {S : Type*} [CommRing S] [Fact ¬IsUnit (p : S)]
     [IsAdicComplete (span {(p : S)}) S]
     [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus S p)) (BDeRhamPlus S p)]
