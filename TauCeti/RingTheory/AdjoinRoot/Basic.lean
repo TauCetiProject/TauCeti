@@ -70,6 +70,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   unity.
 * `AdjoinRoot.root_X_pow_sub_C_pow`: the class of `X` in `R[X]/(X ^ n - C a)` is an `n`th root
   of `a`, over any commutative ring. Mathlib states this only over a field.
+* `Polynomial.dvd_X_pow_sub_C_iff_root_pow_eq`: for any `f`, `f ∣ X ^ n - C c` exactly when
+  `root f ^ n = of f c`.
 * `AdjoinRoot.root_X_pow_sub_C_pow_eq_mul_pow_mod`: the `k`th power of that root is
   `a ^ (k / n)` times its `(k % n)`th power.
 * `AdjoinRoot.isUnit_root_X_pow_sub_C`: that root is a unit when `a` is a unit and `n ≠ 0`.
@@ -446,6 +448,12 @@ theorem root_X_pow_sub_one_pow (n : ℕ) : root (X ^ n - 1 : R[X]) ^ n = 1 := by
 @[simp]
 protected theorem root_X_pow_sub_C_pow (n : ℕ) (a : R) : root (X ^ n - C a) ^ n = of _ a := by
   rw [← sub_eq_zero, ← eval₂_root, eval₂_sub, eval₂_C, eval₂_pow, eval₂_X]
+
+/-- `f` divides `X ^ n - C c` exactly when the `n`-th power of the class of `X` modulo `f` is the
+class of the constant `c`. -/
+theorem _root_.Polynomial.dvd_X_pow_sub_C_iff_root_pow_eq {f : R[X]} {n : ℕ} {c : R} :
+    f ∣ X ^ n - C c ↔ root f ^ n = of f c := by
+  rw [← mk_eq_mk, map_pow, mk_X, mk_C]
 
 /-- Euclidean reduction of powers of the class of `X` in `R[X]/(X ^ n - C a)`: since its `n`th
 power is `a`, its `k`th power is `a ^ (k / n)` times its `(k % n)`th power. For `n = 0` both

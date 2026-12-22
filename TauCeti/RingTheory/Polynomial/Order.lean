@@ -36,12 +36,6 @@ theorem order_eq_orderOf_root {R : Type*} [CommRing R] (f : R[X]) :
   rw [← dvd_X_pow_sub_one_iff_order_dvd, orderOf_dvd_iff_pow_eq_one,
     ← AdjoinRoot.mk_eq_zero, map_sub, map_pow, AdjoinRoot.mk_X, map_one, sub_eq_zero]
 
-/-- `f` divides `X ^ n - C c` exactly when the `n`-th power of the class of `X` modulo `f` is the
-class of the constant `c`. -/
-theorem dvd_X_pow_sub_C_iff_root_pow_eq {R : Type*} [CommRing R] {f : R[X]} {n : ℕ} {c : R} :
-    f ∣ X ^ n - C c ↔ AdjoinRoot.root f ^ n = AdjoinRoot.of f c := by
-  rw [← AdjoinRoot.mk_eq_mk, map_pow, AdjoinRoot.mk_X, AdjoinRoot.mk_C]
-
 variable {R : Type*} [CommRing R] [Finite R] {f : R[X]}
 
 /-- Over a finite commutative ring a polynomial has order zero precisely when its constant
