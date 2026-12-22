@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
-public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Transport
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
-# Objects of a preadditive category placed in a degree
+# Objects of a category placed in a degree
 
-Let `C` be a preadditive category and `G` a type. A **homogeneous object** is a pair `(X, g)` of an
-object of `C` and a degree `g : G`; a morphism `(X, g) ⟶ (Y, h)` is a morphism `X ⟶ Y` of `C` which
-is zero when `g ≠ h`. The category `TauCeti.HomogeneousObject C G` of these pairs is
-preadditive, and `R`-linear when `C` is. If `C` is monoidal preadditive and `G` is an additive
-monoid, then `(X, g) ⊗ (Y, h) = (X ⊗ Y, g + h)` makes it a monoidal category.
+Let `C` be a category with zero morphisms and `G` a type. A **homogeneous object** is a pair
+`(X, g)` of an object of `C` and a degree `g : G`; a morphism `(X, g) ⟶ (Y, h)` is a morphism
+`X ⟶ Y` of `C` which is zero when `g ≠ h`. The category `TauCeti.HomogeneousObject C G` of these
+pairs has zero morphisms. It is preadditive or `R`-linear when `C` is. If `C` is monoidal
+preadditive and `G` is an additive monoid, then `(X, g) ⊗ (Y, h) = (X ⊗ Y, g + h)` makes it a
+monoidal category.
 
 When `C` has a zero object, this category is equivalent to the full subcategory of the `G`-graded
 objects of `C` on the objects concentrated in one degree. The definition here needs neither zero
@@ -42,7 +43,11 @@ structure HomogeneousObject (C : Type u) (G : Type w) where
 
 namespace HomogeneousObject
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] {G : Type w}
+variable {C : Type u} [Category.{v} C] {G : Type w}
+
+section HasZeroMorphisms
+
+variable [Limits.HasZeroMorphisms C]
 
 /-- A morphism of homogeneous objects: a morphism of the underlying objects which vanishes unless
 the degrees agree. -/
@@ -79,17 +84,38 @@ def isoMk {X Y : HomogeneousObject C G} (e : X.obj ≅ Y.obj) (h : X.deg = Y.deg
   inv := homMk e.inv h.symm
 
 /-- Morphisms between objects of different degrees are zero. -/
-theorem subsingleton_hom {X Y : HomogeneousObject C G} (h : X.deg ≠ Y.deg) :
+theorem subsingleton_hom_of_deg_ne {X Y : HomogeneousObject C G} (h : X.deg ≠ Y.deg) :
     Subsingleton (X ⟶ Y) :=
   ⟨fun f g => hom_ext ((f.hom_eq_zero h).trans (g.hom_eq_zero h).symm)⟩
+
+instance {X Y : HomogeneousObject C G} : Zero (X ⟶ Y) := ⟨⟨0, fun _ => rfl⟩⟩
+
+@[simp]
+theorem zero_hom {X Y : HomogeneousObject C G} : (0 : X ⟶ Y).hom = 0 := (rfl)
+
+instance : Limits.HasZeroMorphisms (HomogeneousObject C G) where
+  comp_zero _ _ := hom_ext Limits.comp_zero
+  zero_comp _ _ _ _ := hom_ext Limits.zero_comp
+
+variable (C G) in
+/-- The functor forgetting the degree. It is faithful. -/
+@[expose, implicit_reducible, simps]
+def forget : HomogeneousObject C G ⥤ C where
+  obj X := X.obj
+  map f := f.hom
+
+instance : (forget C G).Faithful where
+  map_injective h := hom_ext h
+
+instance : (forget C G).PreservesZeroMorphisms where
+
+end HasZeroMorphisms
 
 /-! ### The linear structure -/
 
 section Preadditive
 
-variable {X Y : HomogeneousObject C G}
-
-instance : Zero (X ⟶ Y) := ⟨⟨0, fun _ => rfl⟩⟩
+variable [Preadditive C] {X Y : HomogeneousObject C G}
 
 instance : Add (X ⟶ Y) :=
   ⟨fun f g => ⟨f.hom + g.hom, fun h => by rw [f.hom_eq_zero h, g.hom_eq_zero h, add_zero]⟩⟩
@@ -101,9 +127,6 @@ instance : Sub (X ⟶ Y) :=
 
 instance {S : Type*} [SMulZeroClass S (X.obj ⟶ Y.obj)] : SMul S (X ⟶ Y) :=
   ⟨fun r f => ⟨r • f.hom, fun h => by rw [f.hom_eq_zero h, smul_zero]⟩⟩
-
-@[simp]
-theorem zero_hom : (0 : X ⟶ Y).hom = 0 := (rfl)
 
 @[simp]
 theorem add_hom (f g : X ⟶ Y) : (f + g).hom = f.hom + g.hom := (rfl)
@@ -126,16 +149,6 @@ instance : Preadditive (HomogeneousObject C G) where
   add_comp _ _ _ _ _ _ := hom_ext (Preadditive.add_comp _ _ _ _ _ _)
   comp_add _ _ _ _ _ _ := hom_ext (Preadditive.comp_add _ _ _ _ _ _)
 
-variable (C G) in
-/-- The functor forgetting the degree. It is faithful. -/
-@[expose, implicit_reducible, simps]
-def forget : HomogeneousObject C G ⥤ C where
-  obj X := X.obj
-  map f := f.hom
-
-instance : (forget C G).Faithful where
-  map_injective h := hom_ext h
-
 instance : (forget C G).Additive where
 
 variable (R : Type*) [Semiring R] [Linear R C]
@@ -150,7 +163,9 @@ instance : Linear R (HomogeneousObject C G) where
 
 instance : (forget C G).Linear R where
 
-/-- The morphisms between objects of the same degree are those of the underlying objects. -/
+/-- The morphisms between objects of the same degree are those of the underlying objects. The
+definition is exposed so that the map is `(forget C G).map` by definition. -/
+@[expose]
 def homLinearEquiv (h : X.deg = Y.deg) : (X ⟶ Y) ≃ₗ[R] (X.obj ⟶ Y.obj) where
   toFun f := f.hom
   invFun f := homMk f h
@@ -168,24 +183,21 @@ theorem homLinearEquiv_symm_apply (h : X.deg = Y.deg) (f : X.obj ⟶ Y.obj) :
     (homLinearEquiv R h).symm f = homMk f h := (rfl)
 
 /-- The endomorphisms of a homogeneous object are those of the underlying object. -/
-def endAlgEquiv (S : Type*) [CommSemiring S] [Linear S C] (X : HomogeneousObject C G) :
-    End X ≃ₐ[S] End X.obj :=
-  AlgEquiv.ofLinearEquiv
-    { toFun f := End.of f.asHom.hom
-      invFun g := End.of (homMk g.asHom rfl)
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl } fun _ _ => rfl
+noncomputable def endAlgEquiv (S : Type*) [CommSemiring S] [Linear S C]
+    (X : HomogeneousObject C G) : End X ≃ₐ[S] End X.obj :=
+  AlgEquiv.ofBijective ((forget C G).mapEndAlgHom S X) <|
+    ((forget C G).mapEndAlgHom_bijective_iff S X).mpr (homLinearEquiv S rfl).bijective
 
 @[simp]
 theorem endAlgEquiv_apply (S : Type*) [CommSemiring S] [Linear S C] (X : HomogeneousObject C G)
-    (f : End X) : endAlgEquiv S X f = End.of f.asHom.hom := (rfl)
+    (f : End X) : endAlgEquiv S X f = End.of f.asHom.hom :=
+  End.ext ((forget C G).mapEndAlgHom_asHom S X f)
 
 @[simp]
 theorem endAlgEquiv_symm_apply (S : Type*) [CommSemiring S] [Linear S C]
     (X : HomogeneousObject C G) (g : End X.obj) :
-    (endAlgEquiv S X).symm g = End.of (homMk g.asHom rfl) := (rfl)
+    (endAlgEquiv S X).symm g = End.of (homMk g.asHom rfl) :=
+  (endAlgEquiv S X).symm_apply_eq.mpr (endAlgEquiv_apply S X (End.of (homMk g.asHom rfl))).symm
 
 end Preadditive
 
@@ -193,7 +205,7 @@ end Preadditive
 
 section Monoidal
 
-variable [MonoidalCategory C] [MonoidalPreadditive C]
+variable [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
 
 /-- The tensor product of morphisms: if the sums of the degrees differ, then the degrees of one of
 the two factors differ. -/
@@ -218,17 +230,20 @@ instance : MonoidalCategoryStruct (HomogeneousObject C G) where
   leftUnitor X := isoMk (λ_ X.obj) (zero_add _)
   rightUnitor X := isoMk (ρ_ X.obj) (add_zero _)
 
+/-- The functor forgetting the degree commutes with tensor products. The definition is exposed so
+that the structure morphisms of the monoidal functor are identities by definition. -/
+@[expose]
+def forgetInducingFunctorData : Monoidal.InducingFunctorData (forget C G) where
+  μIso _ _ := Iso.refl _
+  εIso := Iso.refl _
+
 /-- **Homogeneous objects form a monoidal category**, in which degrees add. -/
 instance : MonoidalCategory (HomogeneousObject C G) :=
-  Monoidal.induced (forget C G)
-    { μIso := fun _ _ => Iso.refl _
-      εIso := Iso.refl _ }
+  Monoidal.induced (forget C G) forgetInducingFunctorData
 
 /-- The functor forgetting the degree is monoidal, with identity structure morphisms. -/
 instance : (forget C G).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := Iso.refl _
-      μIso := fun _ _ => Iso.refl _ }
+  Monoidal.fromInducedMonoidal (forget C G) forgetInducingFunctorData
 
 @[simp]
 theorem forget_ε : Functor.LaxMonoidal.ε (forget C G) = 𝟙 (𝟙_ C) := (rfl)
@@ -236,6 +251,13 @@ theorem forget_ε : Functor.LaxMonoidal.ε (forget C G) = 𝟙 (𝟙_ C) := (rfl
 @[simp]
 theorem forget_μ (X Y : HomogeneousObject C G) :
     Functor.LaxMonoidal.μ (forget C G) X Y = 𝟙 (X.obj ⊗ Y.obj) := (rfl)
+
+@[simp]
+theorem forget_η : Functor.OplaxMonoidal.η (forget C G) = 𝟙 (𝟙_ C) := (rfl)
+
+@[simp]
+theorem forget_δ (X Y : HomogeneousObject C G) :
+    Functor.OplaxMonoidal.δ (forget C G) X Y = 𝟙 (X.obj ⊗ Y.obj) := (rfl)
 
 instance : MonoidalPreadditive (HomogeneousObject C G) :=
   monoidalPreadditive_of_faithful (forget C G)

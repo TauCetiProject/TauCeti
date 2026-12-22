@@ -35,22 +35,6 @@ namespace TauCeti
 
 universe u
 
-namespace TLCat
-
-/-- Every morphism `of 2 ⟶ of 0` is a multiple of the cap. -/
-theorem span_cap {R : Type u} [CommRing R] {δ : R} :
-    Submodule.span R {(cap : (of 2 : TLCat R δ) ⟶ of 0)} = ⊤ := by
-  have : Subsingleton (PlanarMatching (2 + 0)) := PlanarMatching.subsingleton_of_le_two le_rfl
-  have h : Set.range (diagBasis (of 2 : TLCat R δ) (of 0)) = {cap} := by
-    rw [cap_eq_diagBasis]
-    refine Set.eq_singleton_iff_unique_mem.mpr ⟨⟨_, rfl⟩, ?_⟩
-    rintro _ ⟨x, rfl⟩
-    exact congrArg _ (Subsingleton.elim x _)
-  rw [← h]
-  exact (diagBasis (of 2 : TLCat R δ) (of 0)).span_eq
-
-end TLCat
-
 variable (R : Type u) [CommRing R] (δ : R)
 
 namespace TLDetCat
@@ -94,49 +78,50 @@ sends `X` to `of X.strands` by definition (`forget_obj`). -/
 @[expose]
 def strands (X : TLDetCat R δ) : ℕ := X.obj.obj.as
 
-/-- The power of the determinant in an object. -/
-def det (X : TLDetCat R δ) : ℤ := (X.obj.deg - X.strands) / 2
+/-- The exponent `a` of the power of the determinant in the object `(n, a)`. -/
+def detExponent (X : TLDetCat R δ) : ℤ := (X.obj.deg - X.strands) / 2
 
 @[simp]
 theorem strands_mk (n : ℕ) (a : ℤ) : (mk n a : TLDetCat R δ).strands = n := (rfl)
 
 @[simp]
-theorem det_mk (n : ℕ) (a : ℤ) : (mk n a : TLDetCat R δ).det = a := by
-  simp [det]
+theorem detExponent_mk (n : ℕ) (a : ℤ) : (mk n a : TLDetCat R δ).detExponent = a := by
+  simp [detExponent]
 
 /-- Every object is `(n, a)` for its number of strands `n` and its power `a`. -/
 @[simp]
-theorem mk_strands_det (X : TLDetCat R δ) : mk X.strands X.det = X := by
+theorem mk_strands_detExponent (X : TLDetCat R δ) : mk X.strands X.detExponent = X := by
   obtain ⟨⟨⟨n⟩, d⟩, h⟩ := X
   have h' : 2 ∣ d - (n : ℤ) := even_iff_two_dvd.mp h
-  simp only [mk, strands, det, ObjectProperty.FullSubcategory.mk.injEq,
+  simp only [mk, strands, detExponent, ObjectProperty.FullSubcategory.mk.injEq,
     HomogeneousObject.mk.injEq]
   exact ⟨trivial, by rw [Int.mul_ediv_cancel' h']; ring⟩
 
 /-- The degree of the homogeneous object underlying `(n, a)` is `n + 2 * a`. -/
-theorem obj_deg (X : TLDetCat R δ) : X.obj.deg = X.strands + 2 * X.det :=
-  (congrArg (fun Y : TLDetCat R δ => Y.obj.deg) (mk_strands_det X)).symm
+theorem obj_deg (X : TLDetCat R δ) : X.obj.deg = X.strands + 2 * X.detExponent :=
+  (congrArg (fun Y : TLDetCat R δ => Y.obj.deg) (mk_strands_detExponent X)).symm
 
 /-- Two objects are equal if they have the same number of strands and the same power. -/
 @[ext]
-theorem ext {X Y : TLDetCat R δ} (h₁ : X.strands = Y.strands) (h₂ : X.det = Y.det) : X = Y := by
-  rw [← mk_strands_det X, ← mk_strands_det Y, h₁, h₂]
+theorem ext {X Y : TLDetCat R δ} (h₁ : X.strands = Y.strands)
+    (h₂ : X.detExponent = Y.detExponent) : X = Y := by
+  rw [← mk_strands_detExponent X, ← mk_strands_detExponent Y, h₁, h₂]
 
 @[simp]
 theorem mk_inj {n m : ℕ} {a b : ℤ} : (mk n a : TLDetCat R δ) = mk m b ↔ n = m ∧ a = b :=
-  ⟨fun h => ⟨by simpa using congrArg strands h, by simpa using congrArg det h⟩, by
+  ⟨fun h => ⟨by simpa using congrArg strands h, by simpa using congrArg detExponent h⟩, by
     rintro ⟨rfl, rfl⟩
     rfl⟩
 
 /-- The objects of the category are the pairs in `ℕ × ℤ`. -/
 def objEquiv : TLDetCat R δ ≃ ℕ × ℤ where
-  toFun X := (X.strands, X.det)
+  toFun X := (X.strands, X.detExponent)
   invFun p := mk p.1 p.2
-  left_inv := mk_strands_det
+  left_inv := mk_strands_detExponent
   right_inv p := by simp
 
 @[simp]
-theorem objEquiv_apply (X : TLDetCat R δ) : objEquiv X = (X.strands, X.det) := (rfl)
+theorem objEquiv_apply (X : TLDetCat R δ) : objEquiv X = (X.strands, X.detExponent) := (rfl)
 
 @[simp]
 theorem objEquiv_symm_apply (p : ℕ × ℤ) :
@@ -160,63 +145,78 @@ theorem strands_tensorObj (X Y : TLDetCat R δ) :
     (X ⊗ Y).strands = X.strands + Y.strands := (rfl)
 
 @[simp]
-theorem det_tensorObj (X Y : TLDetCat R δ) : (X ⊗ Y).det = X.det + Y.det := by
-  rw [← mk_strands_det X, ← mk_strands_det Y, mk_tensor_mk, det_mk, det_mk, det_mk]
+theorem detExponent_tensorObj (X Y : TLDetCat R δ) :
+    (X ⊗ Y).detExponent = X.detExponent + Y.detExponent := by
+  rw [← mk_strands_detExponent X, ← mk_strands_detExponent Y, mk_tensor_mk, detExponent_mk,
+    detExponent_mk, detExponent_mk]
 
 @[simp]
 theorem strands_tensorUnit : (𝟙_ (TLDetCat R δ)).strands = 0 := (rfl)
 
 @[simp]
-theorem det_tensorUnit : (𝟙_ (TLDetCat R δ)).det = 0 := by
-  rw [tensorUnit_eq, det_mk]
+theorem detExponent_tensorUnit : (𝟙_ (TLDetCat R δ)).detExponent = 0 := by
+  rw [tensorUnit_eq, detExponent_mk]
+
+variable (R δ) in
+/-- The functor to the Temperley–Lieb category that forgets the power of the determinant. It is
+faithful and monoidal. -/
+noncomputable abbrev forget : TLDetCat R δ ⥤ TLCat R δ :=
+  (isDetGraded R δ).ι ⋙ HomogeneousObject.forget _ ℤ
+
+/-- The forgetful functor sends `(n, a)` to `of n`. -/
+theorem forget_obj (X : TLDetCat R δ) : (forget R δ).obj X = TLCat.of X.strands := rfl
 
 /-- The morphisms `(n, a) ⟶ (m, b)` with `n + 2 * a = m + 2 * b` are those from `of n` to `of m`. -/
-noncomputable def homLinearEquiv {n m : ℕ} {a b : ℤ} (h : (n : ℤ) + 2 * a = m + 2 * b) :
-    ((mk n a : TLDetCat R δ) ⟶ mk m b) ≃ₗ[R] ((TLCat.of n : TLCat R δ) ⟶ TLCat.of m) where
-  toFun f := f.hom.hom
-  invFun g := ObjectProperty.homMk (HomogeneousObject.homMk g h)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  left_inv _ := rfl
-  right_inv _ := rfl
+noncomputable def homLinearEquiv {X Y : TLDetCat R δ}
+    (h : (X.strands : ℤ) + 2 * X.detExponent = Y.strands + 2 * Y.detExponent) :
+    (X ⟶ Y) ≃ₗ[R] ((TLCat.of X.strands : TLCat R δ) ⟶ TLCat.of Y.strands) :=
+  InducedCategory.homLinearEquiv (F := ObjectProperty.FullSubcategory.obj) ≪≫ₗ
+    HomogeneousObject.homLinearEquiv R (by rw [obj_deg, obj_deg, h])
 
 @[simp]
-theorem homLinearEquiv_apply {n m : ℕ} {a b : ℤ} (h : (n : ℤ) + 2 * a = m + 2 * b)
-    (f : (mk n a : TLDetCat R δ) ⟶ mk m b) : homLinearEquiv h f = f.hom.hom := (rfl)
+theorem homLinearEquiv_apply {X Y : TLDetCat R δ}
+    (h : (X.strands : ℤ) + 2 * X.detExponent = Y.strands + 2 * Y.detExponent) (f : X ⟶ Y) :
+    homLinearEquiv h f = f.hom.hom := (rfl)
 
 @[simp]
-theorem homLinearEquiv_symm_apply_hom_hom {n m : ℕ} {a b : ℤ}
-    (h : (n : ℤ) + 2 * a = m + 2 * b) (f : (TLCat.of n : TLCat R δ) ⟶ TLCat.of m) :
+theorem homLinearEquiv_symm_apply_hom_hom {X Y : TLDetCat R δ}
+    (h : (X.strands : ℤ) + 2 * X.detExponent = Y.strands + 2 * Y.detExponent)
+    (f : (TLCat.of X.strands : TLCat R δ) ⟶ TLCat.of Y.strands) :
     ((homLinearEquiv h).symm f).hom.hom = f := (rfl)
 
 /-- There is only the zero morphism `(n, a) ⟶ (m, b)` when `n + 2 * a ≠ m + 2 * b`. -/
-theorem subsingleton_hom {n m : ℕ} {a b : ℤ} (h : (n : ℤ) + 2 * a ≠ m + 2 * b) :
-    Subsingleton ((mk n a : TLDetCat R δ) ⟶ mk m b) :=
-  ⟨fun f g => ObjectProperty.hom_ext _ ((HomogeneousObject.subsingleton_hom h).elim f.hom g.hom)⟩
+theorem subsingleton_hom_of_ne {X Y : TLDetCat R δ}
+    (h : (X.strands : ℤ) + 2 * X.detExponent ≠ Y.strands + 2 * Y.detExponent) :
+    Subsingleton (X ⟶ Y) :=
+  have := HomogeneousObject.subsingleton_hom_of_deg_ne (X := X.obj) (Y := Y.obj)
+    (by rwa [obj_deg, obj_deg])
+  ⟨fun f g => ObjectProperty.hom_ext _ (Subsingleton.elim f.hom g.hom)⟩
 
 /-- The endomorphisms of `(n, a)` are those of `of n`. -/
-noncomputable def endAlgEquiv (n : ℕ) (a : ℤ) :
-    End (mk n a : TLDetCat R δ) ≃ₐ[R] End (TLCat.of n : TLCat R δ) :=
-  AlgEquiv.ofLinearEquiv
-    { toFun f := End.of f.asHom.hom.hom
-      invFun g := End.of (ObjectProperty.homMk (HomogeneousObject.homMk g.asHom rfl))
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl
-      left_inv _ := rfl
-      right_inv _ := rfl } fun _ _ => rfl
+noncomputable def endAlgEquiv (X : TLDetCat R δ) :
+    End X ≃ₐ[R] End (TLCat.of X.strands : TLCat R δ) :=
+  AlgEquiv.ofBijective ((forget R δ).mapEndAlgHom R X) <|
+    ((forget R δ).mapEndAlgHom_bijective_iff R X).mpr (homLinearEquiv rfl).bijective
 
 @[simp]
-theorem endAlgEquiv_apply (n : ℕ) (a : ℤ) (f : End (mk n a : TLDetCat R δ)) :
-    endAlgEquiv n a f = End.of f.asHom.hom.hom := (rfl)
+theorem endAlgEquiv_apply (X : TLDetCat R δ) (f : End X) :
+    endAlgEquiv X f = End.of f.asHom.hom.hom :=
+  End.ext ((forget R δ).mapEndAlgHom_asHom R X f)
 
 @[simp]
-theorem endAlgEquiv_symm_apply_asHom_hom_hom (n : ℕ) (a : ℤ)
-    (g : End (TLCat.of n : TLCat R δ)) :
-    ((endAlgEquiv n a).symm g).asHom.hom.hom = g.asHom := (rfl)
+theorem endAlgEquiv_symm_apply_asHom_hom_hom (X : TLDetCat R δ)
+    (g : End (TLCat.of X.strands : TLCat R δ)) :
+    ((endAlgEquiv X).symm g).asHom.hom.hom = g.asHom :=
+  congrArg End.asHom <| (endAlgEquiv_apply X _).symm.trans ((endAlgEquiv X).apply_symm_apply g)
 
 /-- The endomorphisms of the power `(0, a)` of the determinant are the scalars. -/
 noncomputable def endZeroAlgEquiv (a : ℤ) : End (mk 0 a : TLDetCat R δ) ≃ₐ[R] R :=
-  (endAlgEquiv 0 a).trans TLCat.endZeroAlgEquiv
+  (endAlgEquiv (mk 0 a)).trans TLCat.endZeroAlgEquiv
+
+@[simp]
+theorem endZeroAlgEquiv_apply (a : ℤ) (f : End (mk 0 a : TLDetCat R δ)) :
+    endZeroAlgEquiv a f = TLCat.endZeroAlgEquiv (End.of f.asHom.hom.hom) :=
+  congrArg TLCat.endZeroAlgEquiv (endAlgEquiv_apply (mk 0 a) f)
 
 @[simp]
 theorem endZeroAlgEquiv_symm_apply (a : ℤ) (r : R) :
@@ -225,11 +225,11 @@ theorem endZeroAlgEquiv_symm_apply (a : ℤ) (r : R) :
 
 /-- The cap `(2, a) ⟶ (0, a + 1)`. -/
 noncomputable def cap (a : ℤ) : (mk 2 a : TLDetCat R δ) ⟶ mk 0 (a + 1) :=
-  (homLinearEquiv (by push_cast; ring)).symm TLCat.cap
+  (homLinearEquiv (by simp; ring)).symm TLCat.cap
 
 /-- The cup `(0, a + 1) ⟶ (2, a)`. -/
 noncomputable def cup (a : ℤ) : (mk 0 (a + 1) : TLDetCat R δ) ⟶ mk 2 a :=
-  (homLinearEquiv (by push_cast; ring)).symm TLCat.cup
+  (homLinearEquiv (by simp; ring)).symm TLCat.cup
 
 @[simp]
 theorem cap_hom_hom (a : ℤ) :
@@ -244,15 +244,22 @@ theorem cup_hom_hom (a : ℤ) :
 /-- Every morphism `(2, a) ⟶ (0, a + 1)` is a multiple of the cap. -/
 theorem span_cap (a : ℤ) :
     Submodule.span R {(cap a : (mk 2 a : TLDetCat R δ) ⟶ mk 0 (a + 1))} = ⊤ := by
-  rw [cap, ← LinearEquiv.coe_toLinearMap, ← Set.image_singleton, ← Submodule.map_span,
-    TLCat.span_cap, Submodule.map_top, LinearEquiv.range]
+  let e := (homLinearEquiv (X := (mk 2 a : TLDetCat R δ)) (Y := mk 0 (a + 1)) (by simp; ring)).symm
+  -- The cap of this category is the image of the cap of `TLCat R δ` by definition.
+  refine (congrArg (Submodule.span R) Set.image_singleton.symm).trans ?_
+  refine (Submodule.map_span e.toLinearMap {TLCat.cap}).symm.trans ?_
+  exact (congrArg (Submodule.map e.toLinearMap) TLCat.span_cap).trans
+    ((Submodule.map_top _).trans e.range)
 
 /-- A closed circle evaluates to `δ` in every degree. -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem cup_comp_cap (a : ℤ) :
     cup a ≫ cap a = δ • 𝟙 (mk 0 (a + 1) : TLDetCat R δ) :=
-  ObjectProperty.hom_ext _ <| HomogeneousObject.hom_ext <|
-    (congrArg₂ (· ≫ ·) (cup_hom_hom a) (cap_hom_hom a)).trans TLCat.cup_comp_cap
+  (forget R δ).map_injective <| by
+    rw [Functor.map_comp, Functor.map_smul, CategoryTheory.Functor.map_id]
+    -- The objects `(forget R δ).obj (mk n a)` and `of n` agree by definition, and the functor sends
+    -- `cup a` and `cap a` to the cup and the cap by `cup_hom_hom` and `cap_hom_hom`.
+    exact (congrArg₂ (· ≫ ·) (cup_hom_hom a) (cap_hom_hom a)).trans TLCat.cup_comp_cap
 
 /-- `(0, a) ⊗ (0, -a)` is the unit object. -/
 theorem mk_zero_tensor_mk_zero_neg (a : ℤ) :
@@ -264,27 +271,18 @@ theorem mk_zero_neg_tensor_mk_zero (a : ℤ) :
     (mk 0 (-a) ⊗ mk 0 a : TLDetCat R δ) = 𝟙_ (TLDetCat R δ) := by
   rw [mk_tensor_mk, tensorUnit_eq, neg_add_cancel]
 
-variable (R δ) in
-/-- The functor to the Temperley–Lieb category that forgets the power of the determinant. It is
-faithful and monoidal. -/
-noncomputable abbrev forget : TLDetCat R δ ⥤ TLCat R δ :=
-  (isDetGraded R δ).ι ⋙ HomogeneousObject.forget _ ℤ
-
-/-- The forgetful functor sends `(n, a)` to `of n`. -/
-theorem forget_obj (X : TLDetCat R δ) : (forget R δ).obj X = TLCat.of X.strands := rfl
-
 /-- Over a nontrivial ring the forgetful functor is not full: the cap `of 2 ⟶ of 0` is not the image
 of a morphism `(2, 0) ⟶ (0, 0)`. -/
 theorem not_full_forget [Nontrivial R] : ¬ (forget R δ).Full := by
   intro hF
   have h₀ : (TLCat.cap : (TLCat.of 2 : TLCat R δ) ⟶ TLCat.of 0) = 0 := by
     obtain ⟨f, hf⟩ := (forget R δ).map_surjective (X := mk 2 0) (Y := mk 0 0) TLCat.cap
-    have := subsingleton_hom (R := R) (δ := δ) (n := 2) (m := 0) (a := 0) (b := 0) (by simp)
+    have := subsingleton_hom_of_ne (X := (mk 2 0 : TLDetCat R δ)) (Y := mk 0 0) (by simp)
     rw [← hf, Subsingleton.elim f 0, Functor.map_zero]
     -- The objects `(forget R δ).obj (mk n a)` and `of n` agree by definition.
     rfl
   rw [TLCat.cap_eq_diagBasis] at h₀
-  exact (TLCat.diagBasis _ _).ne_zero _ h₀
+  exact TLCat.diagBasis_ne_zero _ h₀
 
 end TLDetCat
 
