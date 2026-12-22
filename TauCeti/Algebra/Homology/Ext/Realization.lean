@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.Algebra.Homology.Ext.BaerSum
 import TauCeti.Algebra.Homology.Ext.Efface
-import TauCeti.CategoryTheory.Exact.Abelian
 
 /-!
 # Realizing Ext¹ by short exact sequences
@@ -22,7 +22,7 @@ extension classes give isomorphic sequences with the identity on both endpoints,
 exact sequence has zero extension class exactly when its epimorphism has a section.
 
 This uses `CategoryTheory.Abelian.Ext.exists_mono_comp_mk₀_eq_zero` to express a class as a
-boundary, and `ShortComplex.ShortExact.extClass_naturality` to identify the pullback class. In
+boundary, and `ShortComplex.ShortExact.extClass_pull` to identify the pullback class. In
 particular, the result can turn extension classes with annihilation properties into
 sequences with lifting properties.
 
@@ -51,14 +51,7 @@ theorem _root_.CategoryTheory.Abelian.Ext.exists_extClass_eq {X Y : C} (α : Ext
   have hS := cokernelSequence_shortExact f
   obtain ⟨x, hx⟩ := Ext.covariant_sequence_exact₁ X hS α hf (zero_add 1)
   obtain ⟨a, rfl⟩ := (Ext.mk₀_bijective _ _).surjective x
-  let sq := IsPullback.of_hasPullback (ShortComplex.cokernelSequence f).g a
-  have hT := shortExact_baseChange hS sq
-  refine ⟨_, _, _, _, hT, ?_⟩
-  let φ : ShortComplex.mk (baseChangeι _ sq) (pullback.snd _ a) (by simp) ⟶
-      ShortComplex.cokernelSequence f :=
-    ⟨𝟙 Y, pullback.fst _ a, a, (Category.id_comp f).trans (baseChangeι_fst _ sq).symm,
-      pullback.condition⟩
-  exact (Ext.comp_mk₀_id _).symm.trans ((hT.extClass_naturality hS φ).trans hx)
+  exact ⟨_, _, _, _, hS.pull a, (hS.extClass_pull a).trans hx⟩
 
 /-- Maps on the endpoints extend to a morphism of short exact sequences if and only if
 they respect the associated degree-one extension classes. -/

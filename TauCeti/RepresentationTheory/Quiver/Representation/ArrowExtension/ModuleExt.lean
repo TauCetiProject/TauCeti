@@ -18,14 +18,14 @@ and `N`, the cokernel of the Hom differential `fᵢ ↦ N(a) fᵢ - fⱼ M(a)` i
 to native `Ext¹_{kQ}(F M, F N)`:
 
 ```text
-(⨁_{a : i ⟶ j} Hom_k(Mᵢ, Nⱼ)) ⧸ range (homDifferential M N) ≃ₗ[k] Ext¹_{kQ}(F M, F N).
+(∏_{a : i ⟶ j} Hom_k(Mᵢ, Nⱼ)) ⧸ range (homDifferential M N) ≃ₗ[k] Ext¹_{kQ}(F M, F N).
 ```
 
 The class of an arrow family `c` goes to the extension class of the image in `kQ`-modules of the
 upper triangular extension `0 ⟶ N ⟶ arrowExtension M N c ⟶ M ⟶ 0` with corner `c`
 (`TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt_mk`). The comparison is natural in both
-variables, and for pointwise finite-dimensional representations it turns the Euler form into
-`dim Hom(M, N) - dim Ext¹_{kQ}(F M, F N)`.
+variables. If `Q` also has finitely many arrows, then for pointwise finite-dimensional
+representations it turns the Euler form into `dim Hom(M, N) - dim Ext¹_{kQ}(F M, F N)`.
 
 Neither acyclicity of `Q`, nor finiteness of the arrows, nor finite-dimensionality of the vertex
 spaces is needed for the comparison. It is the representation-category comparison

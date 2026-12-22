@@ -157,8 +157,7 @@ theorem toExt_surjective (Z X : C) :
       (toExt : (ExactStructure.abelian C).Ext1 Z X → Ext.{w} Z X 1) := by
   intro α
   obtain ⟨Y, i, p, h, hT, hα⟩ := α.exists_extClass_eq
-  refine ⟨mk ⟨Y, i, p, h, (abelian_conflation _).mpr hT⟩, ?_⟩
-  simpa only [toExt_mk] using hα
+  exact ⟨mk (Extension.ofShortExact _ hT), hT.toExt_mk_ofShortExact.trans hα⟩
 
 variable (R : Type*) [Ring R] [Linear R C]
 
