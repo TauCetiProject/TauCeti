@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.VectorBundle.LocalFrame
 public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Geometry.Manifold.ContMDiff.ExtChartAt
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Complete
 import TauCeti.Geometry.Manifold.VectorField.Frame.Bound
 import TauCeti.Geometry.Manifold.VectorField.Frame.ChartJet
@@ -47,12 +48,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {ι A : Type*} [Finite ι] {V : ι → Π x : M, TangentSpace I x} {l : Filter A} {f : A → M → F}
 
-omit [I.Boundaryless] in
-/-- A smooth function read in a chart is `C^m` on the chart target. -/
-private theorem contDiffOn_comp_extChartAt_symm {φ : M → F} (hφ : ContMDiff I 𝓘(ℝ, F) ∞ φ) (x : M)
-    (m : ℕ) : ContDiffOn ℝ m (φ ∘ (extChartAt I x).symm) (extChartAt I x).target :=
-  (hφ.comp_contMDiffOn (contMDiffOn_extChartAt_symm x)).contDiffOn.of_le (by simp)
-
 /-- If the frame derivatives of a net of smooth functions are uniformly Cauchy on compact sets, then
 so are the coordinate derivatives on compact subsets of the chart targets. -/
 private theorem uniformCauchySeqOn_iteratedFDerivWithin (hV : IsLocalFrameOn I E ∞ V univ)
@@ -66,7 +61,8 @@ private theorem uniformCauchySeqOn_iteratedFDerivWithin (hV : IsLocalFrameOn I E
     x m hK (by simpa using hKT)
   have hK' : IsCompact ((extChartAt I x).symm '' K) :=
     hK.image_of_continuousOn ((continuousOn_extChartAt_symm x).mono hKT)
-  have hsm (a : A) := contDiffOn_comp_extChartAt_symm (hf a) x m
+  have hsm (a : A) : ContDiffOn ℝ m (f a ∘ (extChartAt I x).symm) (extChartAt I x).target :=
+    ((hf a).contDiffOn_comp_extChartAt_symm x).of_le (by simp)
   intro u hu
   obtain ⟨ε, hε, hεu⟩ := Metric.mem_uniformity_dist.1 hu
   obtain ⟨δ, hδ, hCδ⟩ := exists_pos_mul_lt hε C
@@ -116,8 +112,9 @@ public theorem _root_.IsLocalFrameOn.exists_contMDiff_tendstoUniformlyOn_frameDe
   -- At `x`, all coordinate derivatives of `f a - h` tend to zero, hence so do its frame
   -- derivatives.
   have hx := mem_extChartAt_target (I := I) x
-  have hsm {φ : M → F} (hφ : ContMDiff I 𝓘(ℝ, F) ∞ φ) (m : ℕ) :=
-    contDiffOn_comp_extChartAt_symm hφ x m _ hx
+  have hsm {φ : M → F} (hφ : ContMDiff I 𝓘(ℝ, F) ∞ φ) (m : ℕ) :
+      ContDiffWithinAt ℝ m (φ ∘ (extChartAt I x).symm) (extChartAt I x).target (extChartAt I x x) :=
+    (hφ.contDiffOn_comp_extChartAt_symm x _ hx).of_le (by simp)
   have h0 := tendsto_norm_iteratedFDerivWithin_frameDerivWord_zero (W := V) (l := l)
     (f := fun a ↦ f a - ⇑h) w 0 (fun j ↦ (hVs j).contMDiffOn.of_le (by simp))
     (fun a ↦ ((hf a).sub h.contMDiff).contMDiffOn.of_le (by simp)) hx fun m _ ↦ by

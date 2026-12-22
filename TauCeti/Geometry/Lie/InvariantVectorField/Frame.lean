@@ -65,8 +65,7 @@ theorem isLocalFrameOn_mulRightInvariantVectorField (b : Module.Basis ι 𝕜 (G
       (bijective_mulRightInvariantVectorField g)
   have hb (g : G) : (fun j ↦ mulRightInvariantVectorField (b j) g) = b.map (e g) := by
     funext j
-    rw [Module.Basis.map_apply]
-    rfl
+    simp [e]
   exact
     { linearIndependent := fun {g} _ ↦ by rw [hb g]; exact Module.Basis.linearIndependent _
       generating := fun {g} _ ↦ by rw [hb g, Module.Basis.span_eq]

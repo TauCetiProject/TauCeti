@@ -73,6 +73,17 @@ namespace FixedSupport
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] {C : Set G}
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- The left derivatives of a difference along a word in `b` measure the distance between the
+derivatives along the right-invariant frame of `b`. -/
+private theorem norm_leftDerivWord_map_inclusion_sub {ι : Type*} (b : ι → GroupLieAlgebra I G)
+    (w : List ι) (u v : FixedSupport I G C) (g : G) :
+    ‖leftDerivWord (w.map b) (inclusion I G C (u - v)) g‖ =
+      dist (frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w (inclusion I G C u) g)
+        (frameDerivWord I (fun j ↦ mulRightInvariantVectorField (b j)) w
+          (inclusion I G C v) g) := by
+  simp only [← coe_leftDerivWord_map, map_sub, sub_apply, dist_eq_norm]
+
 /-- **Fixed-support spaces are complete.** For a compact subset `C` of a Lie group, the test
 functions supported in `C` form a complete space for the fixed-support seminorms. With
 `instLocallyConvexSpace` and `instMetrizableSpace`, this says that they form a Fréchet space. -/
@@ -88,10 +99,8 @@ theorem completeSpace (hC : IsCompact C) : CompleteSpace (FixedSupport I G C) :=
       fun w K _ ↦ Metric.uniformCauchySeqOn_iff.2 fun ε hε ↦ by
         obtain ⟨N, hN⟩ := hu w ε hε
         refine ⟨N, fun m hm n hn g _ ↦ lt_of_le_of_lt ?_ (hN m hm n hn)⟩
-        rw [seminormFamily_apply]
-        have hle := norm_leftDerivWord_le (w.map b) (inclusion I G C (u m - u n)) g
-        rwa [map_sub, map_sub, sub_apply, coe_leftDerivWord_map, coe_leftDerivWord_map,
-          ← dist_eq_norm, ← map_sub] at hle
+        rw [seminormFamily_apply, ← norm_leftDerivWord_map_inclusion_sub]
+        exact norm_leftDerivWord_le _ _ g
   -- The limit vanishes outside `C`, so it is a test function supported in `C`.
   have hsupp : tsupport h ⊆ C := closure_minimal (fun g hg ↦ by
     by_contra hgC
@@ -107,8 +116,7 @@ theorem completeSpace (hC : IsCompact C) : CompleteSpace (FixedSupport I G C) :=
   refine lt_of_le_of_lt (fixedSupportSeminorm_le_of_tsupport_subset (w.map b)
     (tsupport_inclusion_subset (u n - mk a hsupp)) (half_pos hε).le fun g hg ↦ ?_)
       (half_lt_self hε)
-  rw [map_sub, inclusion_mk, map_sub, sub_apply, coe_leftDerivWord_map, coe_leftDerivWord_map,
-    ← dist_eq_norm, dist_comm]
+  rw [norm_leftDerivWord_map_inclusion_sub, inclusion_mk, dist_comm]
   exact (hn g hg).le
 
 /-- The fixed-support space of a bundled compact set is complete. -/
