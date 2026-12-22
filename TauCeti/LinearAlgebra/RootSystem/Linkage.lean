@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import Mathlib.Algebra.Order.Archimedean.Basic
+import TauCeti.LinearAlgebra.RootSystem.SimpleReflections
 
 /-!
 # The strong linkage order
@@ -289,26 +290,13 @@ private theorem reflTransGen_down_smul [Archimedean R] [Finite ι] [P.IsCrystall
     (hx : x ∈ dominantChamber P b) (w : P.weylGroup) {u : M}
     (h : Relation.ReflTransGen (b.Down r (0 ≤ ·)) x u) :
     Relation.ReflTransGen (b.Down r (0 ≤ ·)) x (w • u) := by
-  let := P.indexNeg
-  have hneg (j : ι) : P.reflection (-j) = P.reflection j := by
-    ext x; simp [reflection_apply, two_smul]
-  have key (i : ι) : ∀ u, Relation.ReflTransGen (b.Down r (0 ≤ ·)) x u →
-      Relation.ReflTransGen (b.Down r (0 ≤ ·)) x (P.reflection i u) := by
-    refine b.induction_reflect (p := fun i ↦ ∀ u, Relation.ReflTransGen (b.Down r (0 ≤ ·)) x u →
-      Relation.ReflTransGen (b.Down r (0 ≤ ·)) x (P.reflection i u)) i (fun i hi u hu ↦ ?_)
-      (fun j hj u hu ↦ ?_)
-      (fun i j hi hj u hu ↦ ?_)
-    · have := hi u hu
-      rwa [← hneg i] at this
-    · exact reflTransGen_down_reflection hr hj ((mem_dominantChamber P b x).mp hx j hj) hu
-    · rw [reflection_reflectionPerm]
-      exact reflTransGen_down_reflection hr hj ((mem_dominantChamber P b x).mp hx j hj)
-        (hi _ (reflTransGen_down_reflection hr hj ((mem_dominantChamber P b x).mp hx j hj) hu))
-  obtain ⟨g, hg⟩ := w
-  induction hg using weylGroup.induction generalizing u with
-  | mem i => exact key i u h
-  | one => exact h
-  | mul _ _ _ _ ih ih' => exact ih (ih' h)
+  obtain ⟨l, rfl⟩ := exists_wordProd_eq P b w
+  induction l with
+  | nil => simpa using h
+  | cons j l ih =>
+    rw [wordProd_cons, mul_smul]
+    simpa using reflTransGen_down_reflection hr j.property
+      ((mem_dominantChamber P b x).mp hx j j.property) ih
 
 /-- **Strong linkage passes to conjugates under the Weyl group.** Let the root pairing be reduced
 and crystallographic over an Archimedean ring, and let `r` be constant on the orbits of the Weyl
