@@ -19,9 +19,9 @@ eigenfunctions are smooth, `S` can be a space of smooth functions. No topology o
 no density beyond the existence of the eigenbasis.
 
 * **Min–max on a core.** If `φ` is injective and the `λ k`, `k : ℕ`, are nondecreasing, then `λ n`
-  is the minimum, over the `(n + 1)`-dimensional subspaces `W` of `S`, of the maximum of the Rayleigh
-  quotient `q(φ v) / ‖j (φ v)‖²` over the nonzero `v ∈ W`, and both the minimum and the maximum are
-  attained (`TauCeti.CompactFormPair.isLeast_isGreatest_rayleigh`).
+  is the minimum, over the `(n + 1)`-dimensional subspaces `W` of `S`, of the maximum of the
+  Rayleigh quotient `q(φ v) / ‖j (φ v)‖²` over the nonzero `v ∈ W`, and both the minimum and the
+  maximum are attained (`TauCeti.CompactFormPair.isLeast_isGreatest_rayleigh`).
 * **The index on a core.** For a real pair, the largest dimension of a subspace of `S` on which
   `(s, t) ↦ a(φ s, φ t)` is negative definite is the number of negative `λ k`
   (`TauCeti.CompactFormPair.negativeIndex_eq_encard`).
