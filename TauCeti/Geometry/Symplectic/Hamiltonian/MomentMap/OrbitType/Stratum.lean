@@ -182,12 +182,9 @@ theorem properSMul_orbitTypeLevelSubMulAction :
     ProperSMul ↥(Subgroup.normalizer (K : Set G) ⊓
         (Lie.coadjointRepresentation ℝ I G).stabilizer c) (h.orbitTypeLevelSubMulAction K d c) :=
   Topology.IsEmbedding.subtypeVal.properSMul_of_isEmbedding Topology.IsEmbedding.subtypeVal
-    (fun g z ↦ SubMulAction.val_smul g z) fun g y y' hg ↦ by
-      obtain ⟨hyK, -, hyc⟩ := h.mem_orbitTypeLevelSubMulAction.1 y.property
-      obtain ⟨hy'K, -, hy'c⟩ := h.mem_orbitTypeLevelSubMulAction.1 y'.property
-      rw [← hg] at hy'K hy'c
-      exact ⟨⟨g, Subgroup.mem_inf.2 ⟨(stabilizer_smul_eq_iff_mem_normalizer hyK).1 hy'K,
-        h.mem_stabilizer_coadjointRepresentation_of_apply_eq hyc hy'c⟩⟩, rfl⟩
+    (fun g z ↦ SubMulAction.val_smul g z) fun g y y' hg ↦
+      ⟨⟨g, h.mem_normalizer_inf_stabilizer_of_smul_mem_orbitTypeLevelSubMulAction y.property
+        (hg ▸ y'.property)⟩, rfl⟩
 
 /-- **The kernel of the action on an orbit-type piece is closed**, as the intersection of the
 stabilizers of its points, for a proper action of `G` on `M`. -/
