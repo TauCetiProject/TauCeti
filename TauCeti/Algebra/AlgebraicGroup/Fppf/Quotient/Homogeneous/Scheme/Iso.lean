@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Orbit
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
 
 /-!
 # Equivariant isomorphisms of homogeneous quotient schemes
@@ -38,10 +39,6 @@ namespace CommHopfAlgCat
 open TauCeti TauCeti.CommHopfAlgCat
 
 universe u
-
-/-- Fix the bundled base so instance search can reuse Mathlib's braided spectrum functor. -/
-noncomputable local instance algSpecBraided {R : Type u} [CommRing R] :
-    (algSpec (CommRingCat.of R)).Braided := braidedAlgSpec
 
 section Ring
 
@@ -91,43 +88,23 @@ theorem stabilizerHopfIdeal_representedQuotientProjection
     (x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X) [IsClosedImmersion x.left]
     (hx : Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI = toUnit _ ≫ x) :
     SchemeAction.stabilizerHopfIdeal H x = I.conjugate g := by
-  -- Give the spectrum functor's unit its explicit relative-spectrum codomain so rewriting
-  -- does not need to unfold its image of the monoidal unit.
-  let ε : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
-      (Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R)) :=
-    Functor.LaxMonoidal.ε (algSpec (CommRingCat.of R))
-  let p := ε ≫ Spec.mapMulEquiv g
+  let p := (specSectionsMulEquiv R _).symm (Spec.mapMulEquiv g)
   let x₀ := η[(Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))] ≫
     representedQuotientProjection H I eI
-  have hp : toUnit _ ≫ p = Spec.mapMulEquiv g := by
-    dsimp only [p]
-    have : IsIso ε :=
-      inferInstanceAs (IsIso (Functor.LaxMonoidal.ε (algSpec (CommRingCat.of R))))
-    have hε : toUnit _ ≫ ε = 𝟙 _ := by
-      rw [toUnit_unique (toUnit _) (inv ε), IsIso.inv_hom_id]
-    rw [← Category.assoc, hε, Category.id_comp]
-  have hbase : ε ≫ Spec.mapMulEquiv
-      (1 : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) ≫
-        representedQuotientProjection H I eI = x₀ := by
-    simp only [map_one, Hom.one_def, ← Category.assoc, toUnit_unique (_ ≫ _) (toUnit _),
-      toUnit_unit, Category.id_comp, x₀]
   have hpx : p • x₀ = x := by
-    calc
-      p • x₀ = (ε ≫ Spec.mapMulEquiv g) •
-          (ε ≫ Spec.mapMulEquiv 1 ≫ representedQuotientProjection H I eI) := by
-        rw [hbase]
-      _ = ε ≫ Spec.mapMulEquiv g ≫ representedQuotientProjection H I eI := by
-        rw [← ModObj.comp_smul]
-        exact congrArg (ε ≫ ·) (by simpa only [mul_one] using
-          mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eI g 1)
-      _ = x := by
-        simpa only [← Category.assoc, toUnit_unique (_ ≫ _) (toUnit _), toUnit_unit,
-          Category.id_comp] using congrArg (ε ≫ ·) hx
+    let u := toUnit ((Spec (CommRingCat.of R)).asOver (Spec (CommRingCat.of R)))
+    have : IsIso u := by
+      rw [toUnit_unique u (eqToHom (Scheme.Spec_asOver_self_eq_tensorUnit R))]
+      infer_instance
+    rw [← cancel_epi u, ModObj.comp_smul, toUnit_comp_specSectionsMulEquiv_symm, ← hx,
+      ← Category.assoc, ← Hom.one_def, ← map_one Spec.mapMulEquiv]
+    simpa only [mul_one] using
+      mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection eI g 1
   have : IsClosedImmersion x₀.left := by
     have hx₀ : p⁻¹ • x = x₀ := by rw [← hpx, inv_smul_smul]
     rw [← hx₀]
     infer_instance
-  simpa only [hpx, hp, MulEquiv.symm_apply_apply, x₀,
+  simpa only [hpx, p, toUnit_comp_specSectionsMulEquiv_symm, MulEquiv.symm_apply_apply, x₀,
     stabilizerHopfIdeal_representedQuotientProjection_one] using
     SchemeAction.stabilizerHopfIdeal_smul H x₀ p
 

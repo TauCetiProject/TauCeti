@@ -44,8 +44,9 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   `P_J` for a unique label `J`.
 * `isProper_iff_exists_unique_iso_isModHom_flagScheme`: such a scheme is proper exactly when it
   is equivariantly isomorphic to the partial flag scheme of a unique label.
-* `parabolicType_stabilizerHopfIdeal_eq`: the stabilizers of any two rational points of a
-  homogeneous `GLₙ₊₁`-scheme have the same type.
+* `parabolicType_stabilizerHopfIdeal_eq`: the stabilizers of two rational points in the same
+  `GLₙ₊₁(k)`-orbit have the same type, over any field; for a homogeneous scheme as above this
+  applies to any two rational points.
 * `exists_iso_isModHom_iff_parabolicType_stabilizerHopfIdeal_eq` and
   `isIso_hom_iff_parabolicType_stabilizerHopfIdeal_eq_univ`: for a parabolic stabilizer, the
   label of the homogeneous scheme is the type of the stabilizer.

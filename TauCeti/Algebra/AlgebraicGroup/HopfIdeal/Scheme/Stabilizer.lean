@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Classification
 public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
@@ -31,7 +32,9 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
 Stabilizers along an orbit are conjugate: the stabilizer of `g • x` is `g N g⁻¹`, where `N` is
 the stabilizer of `x` (`TauCeti.SchemeAction.stabilizerHopfIdeal_smul`). Thus closed sections in
 the same `G(R)`-orbit have stabilizers conjugate by a point over the base
-(`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`).
+(`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`), so the stabilizer is smooth
+at one such section exactly when it is at the other
+(`TauCeti.SchemeAction.smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff`).
 
 ## Main declarations
 
@@ -49,6 +52,8 @@ the same `G(R)`-orbit have stabilizers conjugate by a point over the base
   the stabilizer of `x` by `g`.
 * `TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`: the stabilizers of
   two closed sections in the same orbit are conjugate.
+* `TauCeti.SchemeAction.smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff`: smoothness
+  of the stabilizer is the same at two closed sections in the same orbit.
 
 ## References
 
@@ -228,6 +233,23 @@ theorem exists_conjugate_stabilizerHopfIdeal_eq
       (stabilizerHopfIdeal H x).conjugate g = stabilizerHopfIdeal H y := by
   obtain ⟨g, rfl⟩ := hy
   exact ⟨_, (stabilizerHopfIdeal_smul H x g).symm⟩
+
+/-- **Smoothness of the stabilizer does not depend on the point.** If closed sections `x` and `y`
+lie in the same `G(R)`-orbit, the scheme-theoretic stabilizer of `y` is smooth
+exactly when that of `x` is, since the two stabilizers are conjugate. -/
+theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X}
+    (y : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)
+    [IsClosedImmersion x.left] [IsClosedImmersion y.left]
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)), g • x = y) :
+    smoothCommHopfAlgProperty R
+        (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H y)) ↔
+      smoothCommHopfAlgProperty R
+        (_root_.CommHopfAlgCat.quotient H (stabilizerHopfIdeal H x)) := by
+  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq H y hy
+  exact (smoothCommHopfAlgProperty R).prop_iff_of_iso
+    (_root_.CommHopfAlgCat.isoMk (HopfIdeal.quotientConjugationEquiv _ _ g hg.symm))
 
 end SchemeAction
 
