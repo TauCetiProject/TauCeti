@@ -76,8 +76,9 @@ abbrev π : ofPresheaf.{u + 1} (yoneda.obj C) ⟶ addActionQuotient E C :=
   TauCeti.Stack.quotient.π (Scheme.fppfTopology.over S) (actionGroupoid E C)
 
 variable {E C} in
-/-- The object of `[C/E]` over `T` which is the image of a point `T ⟶ C`. -/
-def toFiber {T : Over S} (t : T ⟶ C) : (addActionQuotient E C).obj (.mk (op T)) :=
+/-- The object of `[C/E]` over `T` which is the image of a point `T ⟶ C`. It abbreviates a value of
+`TauCeti.Stack.quotient.unitFunctor`, whose lemmas therefore apply to it. -/
+abbrev toFiber {T : Over S} (t : T ⟶ C) : (addActionQuotient E C).obj (.mk (op T)) :=
   (TauCeti.Stack.quotient.unitFunctor (Scheme.fppfTopology.over S) (actionGroupoid E C) T).obj ⟨t⟩
 
 variable {E C} in
