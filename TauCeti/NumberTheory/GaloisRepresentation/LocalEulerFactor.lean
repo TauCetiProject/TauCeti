@@ -5,29 +5,29 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Invariants
-public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Basic
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
-public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
+public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.InertiaInvariants
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.LinearAlgebra.Charpoly.Projective
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Charpoly.Semiconj
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
-import TauCeti.RepresentationTheory.BaseChange.Invariants
+import TauCeti.RepresentationTheory.Charpoly
+import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
 
 /-!
 # Local Euler factors of Galois representations
 
 Let `K` be a nonarchimedean local field with absolute Galois group `G_K` and inertia subgroup
 `I_K`, and let `ρ` be a continuous representation of `G_K` on a finite-dimensional vector space
-`V` over a field `k`. As `I_K` is normal, `G_K` acts on the inertia invariants `V^{I_K}`, through
-an unramified representation. The **local Euler factor** of `ρ` is
+`V` over a field `k`. The **local Euler factor** of `ρ` is
 `L(ρ, X) = det(1 - X ρ(F) | V^{I_K})`,
 where `F` is a geometric Frobenius lift, the inverse of an arithmetic one. It does not depend on
 the lift.
 
 The normalization is geometric: if inertia acts trivially on the line of a character `χ`, then
-`L(χ, X) = 1 - χ(F) X`, so the `ℓ`-adic cyclotomic character has `L(ω, X) = 1 - q⁻¹ X`, where an
-arithmetic lift would give `1 - q X`.
+`L(χ, X) = 1 - χ(F) X`. So for a prime `ℓ` different from the residue characteristic, the `ℓ`-adic
+cyclotomic character has `L(ω, X) = 1 - q⁻¹ X`, where `q` is the cardinality of the residue field.
+An arithmetic lift would give `1 - q X`.
 
 The factor is multiplicative in an exact sequence `0 → V' → V → V'' → 0` when `V^{I_K} → V''^{I_K}`
 is surjective, for instance when inertia acts on `V` through a finite set of operators whose
@@ -36,8 +36,6 @@ trivial character by itself on which inertia acts nontrivially has factor `1 - X
 
 ## Main definitions
 
-* `TauCeti.ContinuousRep.inertiaInvariants`: the submodule fixed by inertia.
-* `TauCeti.ContinuousRep.inertiaInvariantsRep`: the representation of `G_K` on it.
 * `TauCeti.ContinuousRep.localEulerFactor`: the polynomial `det(1 - X ρ(F) | V^{I_K})`.
 
 ## Main results
@@ -57,6 +55,8 @@ trivial character by itself on which inertia acts nontrivially has factor `1 - X
 ## References
 
 * P. Deligne, *Les constantes des équations fonctionnelles des fonctions `L`*, 3.5.1 and 8.12.
+* J. P. Saha, *Conductors in p-adic families*, arXiv:1512.03004, Lemma 2.3, for averaging over a
+  finite image of inertia.
 -/
 
 public section
@@ -70,79 +70,6 @@ namespace TauCeti.ContinuousRep
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
-
-section InertiaInvariants
-
-variable {A M N : Type*} [CommRing A] [AddCommGroup M] [Module A M] [TopologicalSpace M]
-  [AddCommGroup N] [Module A N] [TopologicalSpace N]
-  (ρ : ContinuousRep (Field.absoluteGaloisGroup K) A M)
-  {σ : ContinuousRep (Field.absoluteGaloisGroup K) A N}
-
-/-- The submodule `M^{I_K}` of vectors fixed by the inertia subgroup. -/
-def inertiaInvariants : Submodule A M :=
-  Representation.invariants (ρ.toRepresentation.comp (inertiaSubgroup K).subtype)
-
-variable {ρ} in
-/-- A vector lies in `ρ.inertiaInvariants` exactly when inertia fixes it. -/
-@[simp]
-theorem mem_inertiaInvariants_iff {x : M} :
-    x ∈ ρ.inertiaInvariants ↔ ∀ τ ∈ inertiaSubgroup K, ρ τ x = x := by
-  rw [inertiaInvariants, Representation.mem_invariants]
-  exact ⟨fun h τ hτ ↦ h ⟨τ, hτ⟩, fun h τ ↦ h τ τ.property⟩
-
-/-- The whole Galois group preserves the inertia invariants, as inertia is normal. -/
-theorem apply_mem_inertiaInvariants (g : Field.absoluteGaloisGroup K) {x : M}
-    (hx : x ∈ ρ.inertiaInvariants) : ρ g x ∈ ρ.inertiaInvariants := by
-  rw [mem_inertiaInvariants_iff] at hx ⊢
-  intro τ hτ
-  have h : τ * g = g * (g⁻¹ * τ * g) := by group
-  rw [← mul_apply_eq_comp, ← map_mul, h, map_mul, mul_apply_eq_comp,
-    hx _ (by simpa using (inertiaSubgroup_normal K).conj_mem τ hτ g⁻¹)]
-
-/-- The continuous representation of `G_K` on the inertia invariants `M^{I_K}`. -/
-def inertiaInvariantsRep :
-    ContinuousRep (Field.absoluteGaloisGroup K) A ρ.inertiaInvariants :=
-  ρ.subrepresentation ρ.inertiaInvariants fun g _ ↦ ρ.apply_mem_inertiaInvariants g
-
-@[simp]
-theorem coe_inertiaInvariantsRep_apply (g : Field.absoluteGaloisGroup K)
-    (x : ρ.inertiaInvariants) : (ρ.inertiaInvariantsRep g x : M) = ρ g x :=
-  ρ.coe_subrepresentation_apply _ _ g x
-
-/-- The representation on the inertia invariants is unramified. -/
-theorem isUnramified_inertiaInvariantsRep : ρ.inertiaInvariantsRep.IsUnramified :=
-  isUnramified_iff.2 fun τ hτ ↦ LinearMap.ext fun x ↦ Subtype.ext <|
-    (ρ.coe_inertiaInvariantsRep_apply τ x).trans (mem_inertiaInvariants_iff.1 x.property τ hτ)
-
-variable {ρ}
-
-/-- A representation is unramified exactly when every vector is fixed by inertia. -/
-theorem inertiaInvariants_eq_top_iff : ρ.inertiaInvariants = ⊤ ↔ ρ.IsUnramified := by
-  simp only [Submodule.eq_top_iff', mem_inertiaInvariants_iff, isUnramified_iff,
-    LinearMap.ext_iff, one_apply_eq_self]
-  exact ⟨fun h τ hτ x ↦ h x τ hτ, fun h x τ hτ ↦ h τ hτ x⟩
-
-/-- A morphism of representations sends inertia invariants to inertia invariants. -/
-theorem Hom.apply_mem_inertiaInvariants (f : Hom ρ σ) {x : M} (hx : x ∈ ρ.inertiaInvariants) :
-    f x ∈ σ.inertiaInvariants := by
-  rw [mem_inertiaInvariants_iff] at hx ⊢
-  intro τ hτ
-  rw [← f.isIntertwining, hx τ hτ]
-
-/-- An isomorphism of representations identifies their inertia invariants. -/
-theorem Iso.apply_mem_inertiaInvariants_iff (e : Iso ρ σ) {x : M} :
-    e x ∈ σ.inertiaInvariants ↔ x ∈ ρ.inertiaInvariants := by
-  simp only [mem_inertiaInvariants_iff, ← e.isIntertwining, EmbeddingLike.apply_eq_iff_eq]
-
-/-- An unramified twist does not change the inertia invariants. -/
-theorem inertiaInvariants_twist [TopologicalSpace A] [ContinuousSMul A M]
-    {χ : Field.absoluteGaloisGroup K →ₜ* Aˣ} (hχ : ∀ τ ∈ inertiaSubgroup K, χ τ = 1) :
-    (ρ.twist χ).inertiaInvariants = ρ.inertiaInvariants := by
-  ext x
-  simp only [mem_inertiaInvariants_iff, twist_apply]
-  exact forall₂_congr fun τ hτ ↦ by rw [hχ τ hτ, Units.val_one, one_smul]
-
-end InertiaInvariants
 
 variable {k V V' V'' : Type*} [Field k] [AddCommGroup V] [Module k V] [FiniteDimensional k V]
   [TopologicalSpace V] [AddCommGroup V'] [Module k V'] [FiniteDimensional k V']
@@ -186,40 +113,23 @@ theorem localEulerFactor_ne_zero : ρ.localEulerFactor ≠ 0 := fun h ↦ by
 theorem natDegree_localEulerFactor :
     ρ.localEulerFactor.natDegree = Module.finrank k ρ.inertiaInvariants := by
   rw [localEulerFactor_def, frobCharpolyGeom_def]
-  have h : IsUnit (LinearMap.det (ρ.inertiaInvariantsRep (arithFrobLift K)⁻¹)) := by
-    refine IsUnit.of_mul_eq_one (LinearMap.det (ρ.inertiaInvariantsRep (arithFrobLift K))) ?_
-    rw [← map_mul, ← map_mul, inv_mul_cancel, map_one, map_one]
-  exact LinearMap.natDegree_reverse_charpoly_of_det_ne_zero h.ne_zero
+  exact LinearMap.natDegree_reverse_charpoly_of_det_ne_zero
+    (ρ.inertiaInvariantsRep.toRepresentation.isUnit_det_apply _).ne_zero
 
 /-- **The unramified case.** The local Euler factor of an unramified representation is the reverse
 `det(1 - X ρ(F))` of its geometric Frobenius polynomial. -/
 theorem IsUnramified.localEulerFactor_eq (h : ρ.IsUnramified) :
     ρ.localEulerFactor = ρ.frobCharpolyGeom.reverse := by
-  let e : ρ.inertiaInvariants ≃ₗ[k] V := LinearEquiv.ofTop _ (inertiaInvariants_eq_top_iff.2 h)
-  rw [localEulerFactor_def, frobCharpolyGeom_def, frobCharpolyGeom_def, ← e.charpoly_conj]
-  congr 2
-  refine LinearMap.ext fun v ↦ ?_
-  obtain ⟨x, rfl⟩ := e.surjective v
-  rw [LinearEquiv.conj_apply_apply, e.symm_apply_apply]
-  exact ρ.coe_inertiaInvariantsRep_apply _ x
+  rw [localEulerFactor_def, frobCharpolyGeom_def, frobCharpolyGeom_def,
+    LinearMap.charpoly_eq_of_semiconj (.ofTop _ (inertiaInvariants_eq_top_iff.2 h)) fun x ↦ ?_]
+  rw [LinearEquiv.ofTop_apply, LinearEquiv.ofTop_apply, coe_inertiaInvariantsRep_apply]
 
 /-- **Isomorphic representations have the same local Euler factor.** -/
 theorem Iso.localEulerFactor_eq (e : Iso ρ ρ') : ρ.localEulerFactor = ρ'.localEulerFactor := by
-  let f : ρ.inertiaInvariants ≃ₗ[k] ρ'.inertiaInvariants :=
-    e.toRepresentationEquiv.toLinearEquiv.ofSubmodules _ _ <| by
-      ext y
-      rw [Submodule.mem_map_equiv]
-      rw [← e.apply_mem_inertiaInvariants_iff]
-      exact iff_of_eq (congrArg (· ∈ _) (e.toRepresentationEquiv.toLinearEquiv.apply_symm_apply y))
   rw [localEulerFactor_def, localEulerFactor_def, frobCharpolyGeom_def, frobCharpolyGeom_def,
-    ← f.charpoly_conj]
-  congr 2
-  refine LinearMap.ext fun v ↦ ?_
-  obtain ⟨x, rfl⟩ := f.surjective v
-  rw [LinearEquiv.conj_apply_apply, f.symm_apply_apply]
-  refine Subtype.ext ?_
-  rw [coe_inertiaInvariantsRep_apply]
-  exact (congrArg e (ρ.coe_inertiaInvariantsRep_apply _ x)).trans (e.isIntertwining _ _)
+    LinearMap.charpoly_eq_of_semiconj e.inertiaInvariantsEquiv fun x ↦ Subtype.ext ?_]
+  rw [e.coe_inertiaInvariantsEquiv_apply, coe_inertiaInvariantsRep_apply,
+    coe_inertiaInvariantsRep_apply, e.coe_inertiaInvariantsEquiv_apply, e.isIntertwining]
 
 /-- **Multiplicativity in exact sequences.** For an exact sequence `0 → V' → V → V'' → 0` of
 representations such that every inertia invariant of `V''` lifts to one of `V`,
@@ -232,6 +142,7 @@ theorem localEulerFactor_eq_mul_of_exact (f : Hom ρ' ρ) (g : Hom ρ ρ'')
     f.toLinearMap.restrict fun _ ↦ f.apply_mem_inertiaInvariants
   let π : ρ.inertiaInvariants →ₗ[k] ρ''.inertiaInvariants :=
     g.toLinearMap.restrict fun _ ↦ g.apply_mem_inertiaInvariants
+  -- `f` and `f.toLinearMap` are the same function by definition, and likewise for `g`.
   have hi (x) : (i x : V) = f x := rfl
   have hπ (x) : (π x : V'') = g x := rfl
   simp only [localEulerFactor_def, frobCharpolyGeom_def, ← reverse_mul_of_domain]
@@ -253,14 +164,16 @@ theorem localEulerFactor_eq_mul_of_exact (f : Hom ρ' ρ) (g : Hom ρ ρ'')
 /-- **Multiplicativity when inertia has finite image of invertible order.** If inertia acts on `V`
 through a finite set of operators whose cardinality is nonzero in `k`, for instance through a
 finite quotient in characteristic zero, then the local Euler factor is multiplicative in every
-exact sequence `0 → V' → V → V'' → 0`: averaging lifts inertia invariants. -/
+exact sequence `0 → V' → V → V'' → 0`: averaging lifts inertia invariants (Saha, Lemma 2.3).
+The hypothesis `hcard` includes finiteness, as the `Set.ncard` of an infinite set is `0`. -/
 theorem localEulerFactor_eq_mul_of_exact_of_finite (f : Hom ρ' ρ) (g : Hom ρ ρ'')
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
-    (hfin : (ρ '' (inertiaSubgroup K : Set (Field.absoluteGaloisGroup K))).Finite)
     (hcard : ((ρ '' (inertiaSubgroup K : Set (Field.absoluteGaloisGroup K))).ncard : k) ≠ 0) :
     ρ.localEulerFactor = ρ'.localEulerFactor * ρ''.localEulerFactor := by
   refine localEulerFactor_eq_mul_of_exact f g hf hfg fun y hy ↦ ?_
   obtain ⟨x, rfl⟩ := hg y
+  have hfin : (ρ '' (inertiaSubgroup K : Set (Field.absoluteGaloisGroup K))).Finite :=
+    Set.finite_of_ncard_ne_zero fun h ↦ hcard (by rw [h, Nat.cast_zero])
   let S : Finset (Module.End k V) := hfin.toFinset
   have hS {T : Module.End k V} : T ∈ S ↔ ∃ τ ∈ inertiaSubgroup K, ρ τ = T := by simp [S]
   have hcard' : (S.card : k) ≠ 0 := by rwa [← Set.ncard_eq_toFinset_card _ hfin]
@@ -327,14 +240,15 @@ theorem localEulerFactor_twist [ContinuousSMul k V] {χ : Field.absoluteGaloisGr
     (hχ : ∀ τ ∈ inertiaSubgroup K, χ τ = 1) {Φ : Field.absoluteGaloisGroup K}
     (hΦ : IsArithFrobeniusLift K Φ) :
     (ρ.twist χ).localEulerFactor = ρ.localEulerFactor.comp (C (χ Φ⁻¹ : k) * X) := by
-  rw [localEulerFactor_eq_reverse_charpoly hΦ, localEulerFactor_eq_reverse_charpoly hΦ,
-    ← LinearMap.reverse_charpoly_smul,
-    ← (LinearEquiv.ofEq _ _ (ρ.inertiaInvariants_twist hχ)).charpoly_conj]
-  congr 2
-  refine LinearMap.ext fun x ↦ Subtype.ext ?_
-  rw [LinearEquiv.conj_apply_apply, LinearEquiv.coe_ofEq_apply, coe_inertiaInvariantsRep_apply,
-    twist_apply, LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, LinearMap.smul_apply,
-    Submodule.coe_smul, coe_inertiaInvariantsRep_apply]
+  have h : ((ρ.twist χ).inertiaInvariantsRep Φ⁻¹).charpoly =
+      ((χ Φ⁻¹ : k) • ρ.inertiaInvariantsRep Φ⁻¹).charpoly :=
+    LinearMap.charpoly_eq_of_semiconj (.ofEq _ _ (ρ.inertiaInvariants_twist hχ)) fun x ↦
+      Subtype.ext <| by
+        simp only [LinearEquiv.coe_ofEq_apply, coe_inertiaInvariantsRep_apply, twist_apply,
+          LinearMap.smul_apply, Submodule.coe_smul]
+  rw [localEulerFactor_eq_reverse_charpoly hΦ, localEulerFactor_eq_reverse_charpoly hΦ, h,
+    ← LinearMap.projectiveCharpolyRev_eq_reverse_charpoly,
+    ← LinearMap.projectiveCharpolyRev_eq_reverse_charpoly, LinearMap.projectiveCharpolyRev_smul]
 
 variable [ContinuousMul k]
 
@@ -354,11 +268,9 @@ theorem localEulerFactor_ofCharacter_of_not_isUnramified
     {χ : Field.absoluteGaloisGroup K →ₜ* kˣ} (hχ : ¬ (ofCharacter χ).IsUnramified) :
     (ofCharacter χ).localEulerFactor = 1 := by
   refine localEulerFactor_eq_one_of_inertiaInvariants_eq_bot ?_
-  refine (Submodule.eq_bot_iff _).2 fun x hx ↦ by_contra fun hx0 ↦ hχ ?_
-  refine (isUnramified_ofCharacter_iff χ).2 fun τ hτ ↦ Units.ext ?_
-  have h := mem_inertiaInvariants_iff.1 hx τ hτ
-  rw [ofCharacter_apply] at h
-  exact mul_right_cancel₀ hx0 (h.trans (one_mul x).symm)
+  rw [inertiaInvariants_def, toRepresentation_ofCharacter,
+    Representation.invariants_ofLinearCharacter_comp_subtype_eq_bot_iff]
+  exact fun h ↦ hχ <| (isUnramified_ofCharacter_iff χ).2 fun σ hσ ↦ MonoidHom.mem_ker.1 (h hσ)
 
 end Twist
 
@@ -368,29 +280,14 @@ theorem localEulerFactor_baseChange [TopologicalSpace k] [IsModuleTopology k V] 
     [Field L] [TopologicalSpace L] [IsTopologicalSemiring L] [Algebra k L] [ContinuousSMul k L]
     [TopologicalSpace (L ⊗[k] V)] [IsModuleTopology L (L ⊗[k] V)] :
     (ρ.baseChange L).localEulerFactor = ρ.localEulerFactor.map (algebraMap k L) := by
-  let r : Representation k (inertiaSubgroup K) V :=
-    ρ.toRepresentation.comp (inertiaSubgroup K).subtype
-  have hr : (Representation.baseChange L r).invariants = (ρ.baseChange L).inertiaInvariants := by
-    rw [inertiaInvariants, toRepresentation_baseChange, Representation.baseChange_comp]
-  let e : L ⊗[k] ρ.inertiaInvariants ≃ₗ[L] (ρ.baseChange L).inertiaInvariants :=
-    r.invariantsBaseChangeEquivOfFree.trans (.ofEq _ _ hr)
-  have he (x : L ⊗[k] ρ.inertiaInvariants) :
-      (e x : L ⊗[k] V) = ρ.inertiaInvariants.subtype.lTensor L x :=
-    r.coe_invariantsBaseChangeEquivOfFree x
-  have : Module.Free L (ρ.baseChange L).inertiaInvariants := .of_equiv e
-  have : Module.Finite L (ρ.baseChange L).inertiaInvariants := .equiv e
-  have hconj : e.conj ((ρ.inertiaInvariantsRep (arithFrobLift K)⁻¹).baseChange L) =
-      (ρ.baseChange L).inertiaInvariantsRep (arithFrobLift K)⁻¹ := by
-    refine LinearMap.ext fun v ↦ ?_
-    obtain ⟨x, rfl⟩ := e.surjective v
-    rw [LinearEquiv.conj_apply_apply, e.symm_apply_apply]
-    refine Subtype.ext ?_
-    rw [coe_inertiaInvariantsRep_apply, he, he, baseChange_apply]
-    induction x using TensorProduct.inductionOn with
-    | tmul a x => simp
-    | add x y hx hy => simp only [map_add, hx, hy]
+  have : Module.Free L (ρ.baseChange L).inertiaInvariants :=
+    .of_equiv (ρ.inertiaInvariantsBaseChangeEquiv L)
+  have : Module.Finite L (ρ.baseChange L).inertiaInvariants :=
+    .equiv (ρ.inertiaInvariantsBaseChangeEquiv L)
   rw [localEulerFactor_def, localEulerFactor_def, frobCharpolyGeom_def, frobCharpolyGeom_def,
-    ← hconj, LinearEquiv.charpoly_conj, LinearMap.charpoly_baseChange,
+    ← LinearMap.charpoly_eq_of_semiconj (ρ.inertiaInvariantsBaseChangeEquiv L)
+      (ρ.inertiaInvariantsBaseChangeEquiv_inertiaInvariantsRep_baseChange L _),
+    LinearMap.charpoly_baseChange,
     reverse_map_of_isUnit_leadingCoeff (by simp [(LinearMap.charpoly_monic _).leadingCoeff])]
 
 end TauCeti.ContinuousRep

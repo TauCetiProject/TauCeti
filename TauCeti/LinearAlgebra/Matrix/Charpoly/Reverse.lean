@@ -56,8 +56,7 @@ the dimension.
   functoriality in the coefficient ring and invariance under transposition and relabelling.
 * `Matrix.map_inv_reverse_charpoly`: the power series `det (1 - X A)⁻¹` over a field commutes
   with ring homomorphisms of the coefficients.
-* `Matrix.charpolyRev_smul`, and its form `LinearMap.reverse_charpoly_smul` for endomorphisms:
-  `det (1 - X (c A))` is `det (1 - X A)` evaluated at `c X`.
+* `Matrix.charpolyRev_smul`: `det (1 - X (c A))` is `det (1 - X A)` evaluated at `c X`.
 * `Matrix.aeval_charpolyRev_eq_zero_of_mul_eq_one`: if `B A = 1`, then `B` is a root of
   `det (1 - X A)`.
 * `Matrix.C_det_mul_charpolyRev_of_mul_eq_smul_one`, and its form
@@ -491,14 +490,6 @@ theorem natDegree_reverse_charpoly_of_det_ne_zero {f : Module.End R M} (hf : f.d
   let b := Module.Free.chooseBasis R M
   rw [← charpoly_toMatrix f b, Matrix.reverse_charpoly, Module.finrank_eq_card_chooseBasisIndex]
   exact Matrix.natDegree_charpolyRev_of_det_ne_zero (by rwa [det_toMatrix])
-
-/-- Scaling `f` by `c` rescales the variable of `det (1 - X f)`: `det (1 - X (c f))` is
-`det (1 - X f)` evaluated at `c X`. -/
-theorem reverse_charpoly_smul (c : R) (f : Module.End R M) :
-    (c • f).charpoly.reverse = f.charpoly.reverse.comp (C c * X) := by
-  let b := Module.Free.chooseBasis R M
-  rw [← charpoly_toMatrix _ b, ← charpoly_toMatrix f b, Matrix.reverse_charpoly,
-    Matrix.reverse_charpoly, map_smul, Matrix.charpolyRev_smul]
 
 /-- The polynomial `det (1 - X f)` of the scalar endomorphism `f = c • id` of a finite free module
 is `(1 - c X) ^ rank`. -/

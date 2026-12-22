@@ -29,13 +29,16 @@ example (hℓ : ℓ.Coprime (ringChar 𝓀[K])) :
     (ofCharacter (unitsMapCharacter ℚ_[ℓ]
       (continuousLocalCyclotomicCharacter ℓ K))).localEulerFactor =
         1 - C (Nat.card 𝓀[K] : ℚ_[ℓ])⁻¹ * X := by
-  rw [localEulerFactor_ofCharacter (fun σ hσ ↦ Units.ext ?_) (isArithFrobeniusLift_arithFrobLift K),
-    map_inv, Units.val_inv_eq_inv_val, coe_unitsMapCharacter_apply,
+  have hω : ∀ σ ∈ inertiaSubgroup K,
+      unitsMapCharacter ℚ_[ℓ] (continuousLocalCyclotomicCharacter ℓ K) σ = 1 := fun σ hσ ↦ by
+    ext
+    rw [coe_unitsMapCharacter_apply, continuousLocalCyclotomicCharacter_apply,
+      localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hσ, Units.val_one, map_one,
+      Units.val_one]
+  rw [localEulerFactor_ofCharacter hω (isArithFrobeniusLift_arithFrobLift K), map_inv,
+    Units.val_inv_eq_inv_val, coe_unitsMapCharacter_apply,
     continuousLocalCyclotomicCharacter_apply,
     (isArithFrobeniusLift_arithFrobLift K).coe_localCyclotomicCharacter ℓ hℓ, map_natCast]
-  rw [coe_unitsMapCharacter_apply, continuousLocalCyclotomicCharacter_apply,
-    localCyclotomicCharacter_eq_one_of_mem_inertiaSubgroup ℓ hℓ hσ, Units.val_one, map_one,
-    Units.val_one]
 
 -- ... whereas an arithmetic Frobenius lift gives `1 - q X`.
 example (hℓ : ℓ.Coprime (ringChar 𝓀[K])) {Φ : Field.absoluteGaloisGroup K}
