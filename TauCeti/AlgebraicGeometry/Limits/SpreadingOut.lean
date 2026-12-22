@@ -30,9 +30,9 @@ finite presentation over `R[1/f]` for some `f ∈ M`.
 
 In the other direction, `Spec 𝒪_{S,s}` is the limit of the principal open neighbourhoods of `s` in
 an affine open of `S`. So a property of schemes over `X` that descends from cofiltered limits to
-finite stages spreads out from `X ×_S Spec 𝒪_{S,s}` to `X ×_S V` for an affine open neighbourhood
-`V` of `s`, for `X` quasi-compact and quasi-separated over `S`
-(`AlgebraicGeometry.Scheme.Hom.exists_isOpenImmersion_of_pullback_fst_fromSpecStalk`).
+finite stages spreads out from `X ×_S Spec 𝒪_{S,s}` to the preimage in `X` of an affine open
+neighbourhood of `s`, for `X` quasi-compact and quasi-separated over `S`
+(`AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_of_pullback_fst_fromSpecStalk`).
 
 ## References
 
@@ -121,9 +121,9 @@ open Limits
 
 /-- A property `P` of schemes over `X` which is invariant under isomorphisms and descends from
 cofiltered limits with affine transitions to finite stages spreads out from `X ×_S Spec 𝒪_{S,s}` to
-`X ×_S V` for an affine open neighbourhood `V ⟶ S` of `s`, by presenting `Spec 𝒪_{S,s}` as the limit
-of the principal open neighbourhoods of `s` in an affine open. -/
-theorem Scheme.Hom.exists_isOpenImmersion_of_pullback_fst_fromSpecStalk {X S : Scheme.{u}}
+`f⁻¹ U` for an affine open neighbourhood `U` of `s`, by presenting `Spec 𝒪_{S,s}` as the limit of
+the principal open neighbourhoods of `s` in an affine open. -/
+theorem Scheme.Hom.exists_isAffineOpen_of_pullback_fst_fromSpecStalk {X S : Scheme.{u}}
     (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f] (s : S)
     (P : ∀ {Y : Scheme.{u}}, (Y ⟶ X) → Prop)
     (hiso : ∀ {Y Z : Scheme.{u}} (e : Y ⟶ Z) [IsIso e] (g : Z ⟶ X), P g → P (e ≫ g))
@@ -132,8 +132,7 @@ theorem Scheme.Hom.exists_isOpenImmersion_of_pullback_fst_fromSpecStalk {X S : S
       [∀ i, QuasiSeparatedSpace (F.obj i)] {c : Cone F} (_ : IsLimit c) {i : I} (g : F.obj i ⟶ X),
       P (c.π.app i ≫ g) → ∃ (j : I) (t : j ⟶ i), P (F.map t ≫ g))
     (hP : P (pullback.fst f (S.fromSpecStalk s))) :
-    ∃ (V : Scheme.{u}) (g : V ⟶ S), IsOpenImmersion g ∧ IsAffine V ∧ s ∈ Set.range g ∧
-      P (pullback.fst f g) := by
+    ∃ U : S.Opens, IsAffineOpen U ∧ s ∈ U ∧ P (f ⁻¹ᵁ U).ι := by
   obtain ⟨A, hA, hsA, -⟩ := TopologicalSpace.Opens.isBasis_iff_nbhd.mp S.isBasis_affineOpens
     (TopologicalSpace.Opens.mem_top s)
   have hA : IsAffineOpen A := hA
@@ -163,9 +162,15 @@ theorem Scheme.Hom.exists_isOpenImmersion_of_pullback_fst_fromSpecStalk {X S : S
     simp only [ψ, r, g, D, Category.assoc, pullbackSymmetry_hom_comp_snd_assoc,
       pullbackLeftPullbackSndIso_inv_fst, pullback.congrHom_hom, pullback.lift_fst,
       Category.comp_id]
-  exact ⟨D.obj j.left, g j.left, inferInstance, inferInstance,
-    Scheme.Hom.mem_opensRange.mp (hA.mem_opensRange_specStalkDiagramι hsA j.left),
-    hψ ▸ hiso ψ _ he⟩
+  -- `f⁻¹ U` is the image of the open immersion `X ×_S D_j ⟶ X`, for the image `U` of `D_j` in `S`.
+  have hrange : Set.range (f ⁻¹ᵁ (g j.left).opensRange).ι =
+      Set.range (pullback.fst f (g j.left)) := by
+    rw [Scheme.Opens.range_ι, Scheme.Pullback.range_fst, Scheme.Hom.coe_preimage,
+      Scheme.Hom.coe_opensRange]
+  refine ⟨(g j.left).opensRange, isAffineOpen_opensRange _,
+    hA.mem_opensRange_specStalkDiagramι hsA j.left, ?_⟩
+  rw [← IsOpenImmersion.isoOfRangeEq_hom_fac _ _ hrange]
+  exact hiso _ _ (hψ ▸ hiso ψ _ he)
 
 end Stalk
 
